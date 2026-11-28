@@ -357,7 +357,7 @@ function company(telegram, registry, companyJson = JSON.stringify({ repo: "Entee
       fs.mkdirSync(path.join(bus, "roster"), { recursive: true });
       fs.writeFileSync(
         path.join(bus, "roster", `${role}.json`),
-        JSON.stringify({ role, lastSeen: Date.now() }),
+        JSON.stringify({ role, lastSeen: Date.now(), state: "turn" }),
       );
     },
   };

@@ -619,7 +619,7 @@ let
     without one it runs on claude-opus-5-5.
 
     inside the sandbox:
-      tg roster                  who else is working right now
+      tg roster                  who is working, idle or down; who is not hired
       tg inbox                   messages since you last looked
       tg wait --timeout 300      block until someone says something
       tg send <role> <text>      message one agent (mirrored into 🤖 Bots)
@@ -769,7 +769,7 @@ let
         kickoff="You are $employee (role $role). Start work now, on your own, without waiting to be asked.
 
         First, orient yourself:
-          1. \`tg roster\` — who else is working, and who has not been hired yet
+          1. \`tg roster\` — who is working, idle or down, and who has not been hired yet
           2. \`tg inbox\` — anything already waiting for you
           3. \`board ls\` — the state of the work
 

@@ -392,11 +392,12 @@ function linesOf(section, pane) {
     case "company": {
       const now = Date.now();
       const staff = readStaffFile(ROOT);
-      const { live, stale } = readPresence(ROOT, staff, now);
+      const { live, idle, stale } = readPresence(ROOT, staff, now);
       return companyLines(
         {
           roles: ROLES,
           live,
+          idle,
           stale,
           staff:
             staff === null

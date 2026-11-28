@@ -94,6 +94,8 @@ const DISK_POLL_MS = 60_000;
 
 /** How often a wait looks at the inbox. */
 const POLL_MS = 2000;
+/** How often an idle employee's roster entry is refreshed; the sidecar's rate. */
+export const IDLE_BEAT_MS = 15_000;
 
 /**
  * The pause before the next turn.
@@ -380,7 +382,9 @@ export function hasWaking(dir, employee) {
  * sweep (`wake-idle.mjs`) messages the idle for those (#3100).
  * `changes` answers `board changes --since <token>` (null: the whole
  * board), or `null` while there is no board to read; with none at the
- * start, the wait is on mail alone.
+ * start, the wait is on mail alone. `beat` is called at the start and
+ * every `IDLE_BEAT_MS` after: the heartbeat that says the employee is idle,
+ * not down (#4293).
  *
  * @param {{
  *   seconds: number,
@@ -388,6 +392,7 @@ export function hasWaking(dir, employee) {
  *   mail: () => boolean,
  *   rebooting: () => boolean,
  *   changes: (since: string | null) => Record<string, unknown> | null,
+ *   beat: () => void,
  *   now?: () => number,
  *   pause?: (ms: number) => Promise<unknown>,
  * }} options
@@ -399,16 +404,22 @@ export async function idleWait({
   mail,
   rebooting,
   changes,
+  beat,
   now = Date.now,
   pause = sleep,
 }) {
   const until = now() + limit * 1000;
+  let beaten = Number.NEGATIVE_INFINITY;
   const start = column === null ? null : changes(null);
   let watch =
     column === null || start === null
       ? null
       : { column, token: String(start.token), known: arrivals(new Set(), start, column).known };
   for (;;) {
+    if (now() - beaten >= IDLE_BEAT_MS) {
+      beat();
+      beaten = now();
+    }
     if (mail()) {
       return { by: "message" };
     }
@@ -613,6 +624,13 @@ async function main() {
         mail: () => hasWaking(dir, employee),
         rebooting: () => fs.existsSync(path.join(root, "reboot.json")),
         changes: boardChanges(root),
+        beat: () => {
+          fs.mkdirSync(path.join(root, "bus", "roster"), { recursive: true });
+          fs.writeFileSync(
+            path.join(root, "bus", "roster", `${employee}.json`),
+            `${JSON.stringify({ employee, pid: process.pid, lastSeen: Date.now(), state: "idle" }, null, 2)}\n`,
+          );
+        },
       });
     } finally {
       fs.rmSync(idling, { force: true });
