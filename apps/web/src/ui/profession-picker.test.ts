@@ -2,7 +2,30 @@ import type { ProfessionId } from "@vibewars/game-core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { FakeElement } from "./fake-dom.test-support.js";
-import { mountProfessionPicker, type ProfessionPickerOptions } from "./profession-picker.js";
+import {
+  gridShift,
+  mountProfessionPicker,
+  type ProfessionPickerOptions,
+} from "./profession-picker.js";
+
+describe("an open grid's shift into the window (#4342)", () => {
+  it("does not move a grid that fits", () => {
+    expect(gridShift(20, 300, 390, 8)).toBe(0);
+  });
+
+  it("moves one off the right edge back in", () => {
+    expect(gridShift(200, 374, 390, 8)).toBe(-192);
+  });
+
+  it("moves one off the left edge back in", () => {
+    expect(gridShift(-30, 300, 390, 8)).toBe(38);
+  });
+
+  it("keeps the start margin when the grid is wider than the window allows", () => {
+    expect(gridShift(200, 400, 390, 8)).toBe(-192);
+    expect(gridShift(-30, 400, 390, 8)).toBe(38);
+  });
+});
 
 describe("the profession picker (#4325)", () => {
   let picks: (readonly [ProfessionId, ProfessionId | undefined])[];
@@ -14,7 +37,14 @@ describe("the profession picker (#4325)", () => {
       createElement: () => new FakeElement(),
       addEventListener: () => undefined,
       removeEventListener: () => undefined,
+      documentElement: { clientWidth: 1280 },
     });
+    vi.stubGlobal("window", {
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    });
+    vi.stubGlobal("scrollX", 0);
+    vi.stubGlobal("getComputedStyle", () => ({ direction: "ltr" }));
   });
   afterEach(() => {
     vi.unstubAllGlobals();

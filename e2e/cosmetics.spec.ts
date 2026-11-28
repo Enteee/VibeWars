@@ -86,3 +86,31 @@ test("the preview's profession picker opens its grid and picks on a phone (#4325
   await expect(grid).toHaveCount(0);
   await expect(opener).toHaveAttribute("data-value", picked ?? "");
 });
+
+test("on a phone no profession is cut off, in the grid or on its button (#4342)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("./");
+  await openCosmetics(page);
+  const opener = primaryOpener(page);
+  const grid = page.locator(".cosmetics-professions .profession-grid:not([hidden])");
+  await opener.click();
+  await grid.locator('.profession-cell[data-profession="elementalist"]').click();
+  await expect(opener).toHaveAttribute("data-value", "elementalist");
+  const fits = (node: Element): boolean => node.scrollWidth <= node.clientWidth;
+  expect(await opener.evaluate(fits)).toBe(true);
+  await opener.click();
+  const cells = grid.locator(".profession-cell");
+  await expect(cells.first()).toBeVisible();
+  for (const cell of await cells.all()) {
+    // The grid scrolls in itself: a cell below its fold is brought up first.
+    await cell.scrollIntoViewIfNeeded();
+    const box = await cell.boundingBox();
+    expect(box?.x).toBeGreaterThanOrEqual(8);
+    expect((box?.x ?? 0) + (box?.width ?? Infinity)).toBeLessThanOrEqual(390 - 8);
+  }
+  expect(
+    await grid.locator('.profession-cell[data-profession="elementalist"]').evaluate(fits),
+  ).toBe(true);
+});

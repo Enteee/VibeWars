@@ -1,8 +1,8 @@
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
 
 import { showRail } from "./helpers/menu.js";
 import { PIXEL_8A_LANDSCAPE, PIXEL_8A_PORTRAIT, phoneOffenders } from "./helpers/phone.js";
-import { chooseProfession } from "./helpers/professions.js";
+import { chooseProfession, professionField } from "./helpers/professions.js";
 
 /**
  * The Character Builder on a phone (#3927), measured: a new character
@@ -156,5 +156,53 @@ for (const { held, device } of DEVICES) {
     const out: string[] = [];
     for (const locale of LOCALES) out.push(...(await audit(browser, device, locale)));
     expect(out).toEqual([]);
+  });
+}
+
+/**
+ * Whether `cell` lies across the window with 0.5rem to spare at each
+ * side (#4342). Across only: on its side the phone is too short for the
+ * whole grid, which is not this check's.
+ */
+async function insideAcross(cell: Locator): Promise<boolean> {
+  return cell.evaluate((node) => {
+    const box = node.getBoundingClientRect();
+    const spare = parseFloat(getComputedStyle(document.documentElement).fontSize) / 2;
+    return (
+      box.left >= spare - 0.5 && box.right <= document.documentElement.clientWidth - spare + 0.5
+    );
+  });
+}
+
+/** Each picker's grid opened in turn: every cell lies in the window, which never scrolls sideways (#4342). */
+for (const { held, device } of DEVICES) {
+  test(`held ${held}, either profession grid opens inside the phone's window (#4342)`, async ({
+    browser,
+  }) => {
+    for (const locale of LOCALES) {
+      const context = await browser.newContext({ ...device, locale });
+      const page = await context.newPage();
+      await page.goto("./");
+      await showRail(page);
+      await page.locator('.mode-rail [data-entry="characters"]').tap();
+      await page.locator(".play-card-new").tap();
+      await expect(page.locator("input.editor-name")).toBeVisible();
+      for (const which of ["primary", "secondary"] as const) {
+        await professionField(page, which).tap();
+        const cells = page.locator(".profession-grid:not([hidden]) .profession-cell");
+        await expect(cells.first()).toBeVisible();
+        for (const cell of await cells.all()) {
+          expect(await insideAcross(cell), `${locale}, ${which}`).toBe(true);
+        }
+        const sideways = await page.evaluate(() => {
+          const root = document.scrollingElement ?? document.documentElement;
+          return root.scrollWidth - root.clientWidth;
+        });
+        expect(sideways, `${locale}, ${which}`).toBeLessThanOrEqual(0);
+        await page.keyboard.press("Escape");
+        await expect(cells).toHaveCount(0);
+      }
+      await context.close();
+    }
   });
 }

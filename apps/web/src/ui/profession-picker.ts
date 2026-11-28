@@ -106,6 +106,24 @@ const PICKER_TEXT: Readonly<
   },
 };
 
+/** How far an open grid stays from the window's sides, in px (#4342). */
+const GRID_MARGIN = 8;
+
+/**
+ * The shift, in px along the inline axis, that brings a grid at `left`,
+ * `width` wide, inside `[margin, viewport - margin]` (#4342). A grid too
+ * wide for that keeps its start at the start margin. Physical: a
+ * right-to-left caller passes its distance from the right edge and negates.
+ */
+export function gridShift(left: number, width: number, viewport: number, margin: number): number {
+  const start = margin - left;
+  const end = viewport - margin - (left + width);
+  if (start > 0 || width > viewport - 2 * margin) {
+    return start;
+  }
+  return Math.min(0, end);
+}
+
 /** The two pickers, appended to `host`, showing `options`' pair until `set` says otherwise. */
 export function mountProfessionPicker(
   host: HTMLElement,
@@ -170,10 +188,12 @@ function professionField(
   };
   const close = (): void => {
     grid.hidden = true;
+    grid.style.setProperty("--profession-grid-shift", "");
     // Built afresh on every open, from the pair as it is then.
     grid.replaceChildren();
     opener.setAttribute("aria-expanded", "false");
     document.removeEventListener("pointerdown", onOutside, { capture: true });
+    window.removeEventListener("resize", close);
   };
   const open = (): void => {
     grid.replaceChildren(
@@ -212,8 +232,22 @@ function professionField(
       }),
     );
     grid.hidden = false;
+    // Kept inside the window: a field mid-screen on a phone would run it off
+    // the edge. Until it is shifted, a phone widens the page to what runs off
+    // it, and right to left scrolls the page that far too: measured against
+    // the page's width, not innerWidth, and where it is with no scroll.
+    const rect = grid.getBoundingClientRect();
+    const left = rect.left + scrollX;
+    const viewport = document.documentElement.clientWidth;
+    const shift =
+      getComputedStyle(grid).direction === "rtl"
+        ? -gridShift(viewport - (left + rect.width), rect.width, viewport, GRID_MARGIN)
+        : gridShift(left, rect.width, viewport, GRID_MARGIN);
+    grid.style.setProperty("--profession-grid-shift", `${String(shift)}px`);
     opener.setAttribute("aria-expanded", "true");
     document.addEventListener("pointerdown", onOutside, { capture: true });
+    // Measured once: a rotated or resized window closes it, and the button re-measures.
+    window.addEventListener("resize", close);
     (grid.querySelector<HTMLElement>(".is-current") ?? grid.querySelector("button"))?.focus();
   };
   grid.addEventListener("keydown", (event: KeyboardEvent) => {
