@@ -211,7 +211,8 @@ etiketi** yaz; herkes onu adından sonra görür, `Ente [VIBE]` gibi.
 Etiket ayarlıyken altında **Lonca pelerini** tasarımcısı belirir:
 istediğin pelerin ve kenar rengini seç, bir amblem çiz; bedenin her maçta
 pelerini giyer: dururken kenarında ince bir şeride katlanır, hareket
-ederken arkanda dalgalanır. Menüdeki karakterlerin de onu gösterir.
+ederken arkanda dalgalanır. Amblemi, figürün kameraya sırtını döndüğünde
+pelerinin arkasında görünür. Menüdeki karakterlerin de onu gösterir.
 **Pelerin yok** onu çıkarır. Takımının mavisine ya da rakiplerinin kırmızısına fazla yakın bir renk, çizilirken ondan biraz uzaklaştırılır, böylece hiçbir pelerin bir takıma benzemez.
 
 Bir değişiklik, içinde olduğun lobide hemen geçerli olur.

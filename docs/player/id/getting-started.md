@@ -205,7 +205,8 @@ atau angka di sebelahnya, dan semua orang melihatnya setelah namamu, misalnya
 `Ente [VIBE]`. Begitu tag diisi, perancang **Jubah guild** muncul di
 bawahnya: pilih warna jubah dan pinggiran apa saja, gambar sebuah lambang, dan tubuhmu
 memakai jubah itu di setiap laga: jubah terlipat menjadi pita tipis di tepi tubuhmu saat
-kamu berdiri dan berkibar di belakangmu saat kamu bergerak. Karakter-karaktermu di
+kamu berdiri dan berkibar di belakangmu saat kamu bergerak. Lambangnya tampil di
+punggung jubah setiap kali sosokmu berbalik membelakangi kamera. Karakter-karaktermu di
 menu juga menampilkannya. **Tanpa jubah** melepasnya. Warna yang terlalu dekat dengan biru timmu atau merah lawanmu digeser sedikit menjauh darinya saat digambar, supaya tidak ada jubah yang mirip sebuah tim.
 
 Perubahan langsung berlaku di lobi tempat kamu berada.

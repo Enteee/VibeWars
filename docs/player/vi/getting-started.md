@@ -201,7 +201,8 @@ cạnh, và mọi người sẽ thấy nó sau tên bạn, như `Ente [VIBE]`. K
 công cụ thiết kế **Áo choàng Bang** xuất hiện bên dưới: chọn màu áo choàng
 và màu viền tùy ý, vẽ một biểu tượng, và cơ thể bạn sẽ khoác áo choàng trong mọi trận:
 nó gấp lại thành một dải mỏng trên vành của bạn khi bạn đứng yên và tung bay
-phía sau khi bạn di chuyển. Nhân vật của bạn trong menu cũng hiển thị nó.
+phía sau khi bạn di chuyển. Biểu tượng của nó hiện ở mặt sau áo choàng mỗi
+khi nhân vật của bạn quay lưng lại với camera. Nhân vật của bạn trong menu cũng hiển thị nó.
 **Không áo choàng** cởi nó ra. Màu quá gần màu xanh của đội bạn hoặc màu đỏ của đối thủ sẽ bị đẩy lệch đi một chút khi vẽ, để không áo choàng nào trông giống một đội.
 
 Thay đổi được áp dụng ngay cho sảnh bạn đang ở.
