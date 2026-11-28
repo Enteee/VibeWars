@@ -135,7 +135,6 @@ import {
   southFacingEdges,
   sweptEdges,
   standingDraw,
-  hiddenCrop,
   liftAt,
   occludersOf,
   overhangAt,
@@ -158,6 +157,7 @@ import {
   tunnelOpenings,
   tunnelsHolding,
   traceHiddenPolyline,
+  hiddenAt,
   type Occluder,
 } from "./layer-surfaces.js";
 import {
@@ -625,6 +625,11 @@ const SWITCH_LINK_DOT_RADIUS = 1.6;
 const TUNNEL_CUTAWAY_ALPHA = 0.15;
 /** How long that ground takes to fade out or back in, in seconds. */
 const TUNNEL_CUTAWAY_FADE = 0.2;
+/**
+ * How opaque the team-colour silhouette is that a figure whose feet a
+ * structure covers draws as (ADR-0061, #4323), over the structure.
+ */
+const COVERED_SILHOUETTE_ALPHA = 0.8;
 
 /** A body of water, and its pieces split by the tunnel covers under it (#3350). */
 interface WaterSplit {
@@ -890,8 +895,6 @@ export class ArenaScene extends Phaser.Scene {
   /** The tunnels the local body stands in, whose covers are cut away (#3234). */
   private viewerTunnels: ReadonlySet<number> = new Set();
   private hiddenOutlines: Phaser.GameObjects.Graphics | undefined;
-  /** Each body's symbol where a structure covers it (#2972). */
-  private hiddenGlyphs = new Map<string, Phaser.GameObjects.Image>();
   private readonly strokeHiddenSegment = (ax: number, ay: number, bx: number, by: number): void => {
     this.hiddenOutlines?.lineBetween(ax, ay, bx, by);
   };
@@ -3757,17 +3760,17 @@ export class ArenaScene extends Phaser.Scene {
         box.bottom - box.top + 2 * pad,
       );
     }
-    if (graphics !== undefined && flame?.look.kind === "flame") {
+    if (graphics !== undefined && flame !== undefined) {
       // A small flame after the plate; it flickers, unless motion is reduced.
       const flicker =
-        flame.look.motion === "flicker" && !this.reducedMotion
+        flame.motion === "flicker" && !this.reducedMotion
           ? 1 + 0.12 * Math.sin(this.now * 9 + cuePhase(actor.id))
           : 1;
       const size = screenPx(NAME_FLAME_SIZE, zoom);
       const width = size * 0.7;
       const left = box.right + pad;
       const height = size * flicker;
-      graphics.fillStyle(flame.look.colour, NAME_COSMETIC_ALPHA);
+      graphics.fillStyle(flame.colour, NAME_COSMETIC_ALPHA);
       graphics.fillPoints(
         NAME_FLAME_OUTLINE.map(
           ([x, y]) => new Phaser.Math.Vector2(left + x * width, box.bottom - (1 - y) * height),
@@ -4277,12 +4280,15 @@ export class ArenaScene extends Phaser.Scene {
       const size = (scale * actor.radius) / frame.radius;
       const { x, y } = actor.position;
       const depth = renderOrder({ kind: "character", band, part: "figure" });
+      const covered = hiddenAt(this.occluders, actor.layer, x, y);
       image
         .setOrigin(frame.feetX / frame.width, frame.feetY / frame.height)
         .setDisplaySize(frame.width * size, frame.height * size)
         .setPosition(x, y - rise)
         .setDepth(depth + Math.min(Math.max(y * depthPerY, 0), FIGURE_DEPTH_SPAN * 0.99))
-        .setTint(this.bodyTint(actor) ?? 0xffffff)
+        .setTintMode(covered ? Phaser.TintModes.FILL : Phaser.TintModes.MULTIPLY)
+        .setTint(covered ? teamColour(actor.team) : (this.bodyTint(actor) ?? 0xffffff))
+        .setAlpha(covered ? COVERED_SILHOUETTE_ALPHA : 1)
         .setVisible(true);
     }
     for (const [id, image] of this.bodyFigures) {
@@ -4797,11 +4803,10 @@ export class ArenaScene extends Phaser.Scene {
     this.hiddenOutlines ??= this.add.graphics().setDepth(renderOrder({ kind: "hidden-outline" }));
     const g = this.hiddenOutlines;
     g.clear();
-    const shownGlyphs = new Set<string>();
     if (this.occluders.length > 0) {
       for (const actor of this.drawnActors) {
         if (!actor.dead) {
-          this.drawHiddenBody(g, actor, shownGlyphs);
+          this.drawHiddenBody(g, actor);
         }
       }
       for (const { mark, goneAt } of this.goals.values()) {
@@ -4817,22 +4822,9 @@ export class ArenaScene extends Phaser.Scene {
         );
       }
     }
-    for (const [id, glyph] of this.hiddenGlyphs) {
-      if (!shownGlyphs.has(id)) {
-        glyph.setVisible(false);
-      }
-      if (!this.drawnActors.some((actor) => actor.id === id)) {
-        glyph.destroy();
-        this.hiddenGlyphs.delete(id);
-      }
-    }
   }
 
-  private drawHiddenBody(
-    g: Phaser.GameObjects.Graphics,
-    actor: RenderableActor,
-    shownGlyphs: Set<string>,
-  ): void {
+  private drawHiddenBody(g: Phaser.GameObjects.Graphics, actor: RenderableActor): void {
     g.lineStyle(BODY_EDGE_WIDTH, teamColour(actor.team), 1);
     traceHiddenOutline(
       actor.creatureLook === undefined ? RING_PATH : CREATURE_PATH,
@@ -4860,47 +4852,6 @@ export class ArenaScene extends Phaser.Scene {
         }
       }
     }
-    this.showHiddenGlyph(actor, shownGlyphs);
-  }
-
-  /** The covered part of `actor`'s symbol, in its team's colour: the atlas image has no line path. */
-  private showHiddenGlyph(actor: RenderableActor, shownGlyphs: Set<string>): void {
-    const layout = bodyGlyphLayout(actor);
-    const crop =
-      layout === undefined
-        ? undefined
-        : hiddenCrop(layout.x, layout.y, layout.size, actor.layer, this.occluders);
-    if (layout === undefined || crop === undefined) {
-      return;
-    }
-    const frame =
-      layout.glyph.kind === "creature"
-        ? creatureFrame(layout.glyph.look)
-        : bodyProfessionFrame(layout.glyph.profession);
-    let glyph = this.hiddenGlyphs.get(actor.id);
-    if (glyph === undefined) {
-      glyph = this.add
-        .image(0, 0, ATLAS, frame)
-        .setTintMode(Phaser.TintModes.FILL)
-        .setDepth(renderOrder({ kind: "hidden-outline" }));
-      this.hiddenGlyphs.set(actor.id, glyph);
-    }
-    if (glyph.frame.name !== frame) {
-      glyph.setFrame(frame);
-    }
-    const { realWidth, realHeight } = glyph.frame;
-    glyph
-      .setTint(teamColour(actor.team))
-      .setDisplaySize(layout.size, layout.size)
-      .setPosition(layout.x, layout.y)
-      .setCrop(
-        crop.x * realWidth,
-        crop.y * realHeight,
-        crop.width * realWidth,
-        crop.height * realHeight,
-      )
-      .setVisible(true);
-    shownGlyphs.add(actor.id);
   }
 
   /**

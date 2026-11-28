@@ -91,7 +91,7 @@ import {
 } from "./transport/index.js";
 import type { NostrQueue } from "./transport/nostr-queue.js";
 import { relayRoomsSwitch } from "./relay-room.js";
-import { type RejoinRecord, writeRejoinRecord } from "./rejoin-record.js";
+import { clearRejoinRecord, type RejoinRecord, writeRejoinRecord } from "./rejoin-record.js";
 import type { RelayHold } from "./transport/relay-offer.js";
 import { receiptCrypto, verifyPlayerProof } from "./transport/player-key.js";
 import { rankedWork } from "./transport/ranked-work.js";
@@ -478,6 +478,9 @@ const playing = new WeakMap<
   { readonly matchId: string; readonly connection: PeerMatchConnection }
 >();
 
+/** Each coded lobby's code, by its guest's connection: a queued room's match is not taken back. */
+const codedLobbies = new WeakMap<LobbyConnection, string>();
+
 /**
  * What a page going away from `lobby`, whose code is `code`, leaves for
  * the next one to take its seat back (#4110): only while its match runs,
@@ -500,6 +503,16 @@ function rejoinRecordOf(
     lobbyToken: ticket.token,
     matchToken: now.connection.rejoinToken,
   };
+}
+
+/**
+ * The guest of `lobby` is out of its match (#4329): the record its entry
+ * left goes. Another tab's, such as its host's in the same browser, stays.
+ */
+export function forgetRejoin(lobby: LobbyConnection | undefined): void {
+  if (lobby !== undefined && codedLobbies.has(lobby) && playing.has(lobby)) {
+    clearRejoinRecord();
+  }
 }
 
 /**
@@ -533,6 +546,8 @@ export async function joinLobbyByCode(
     const record =
       joined === undefined || queued !== undefined ? undefined : rejoinRecordOf(joined, code);
     if (record === undefined) {
+      // Out of its match: the record its entry left is no seat (#4329).
+      forgetRejoin(joined);
       void joined?.disconnect();
       return;
     }
@@ -569,6 +584,9 @@ export async function joinLobbyByCode(
         : { rejoin: { hostId: rejoin.hostId, token: rejoin.lobbyToken } }),
     });
     guest.reached(joined.getSnapshot().hostId);
+    if (queued === undefined) {
+      codedLobbies.set(joined, code);
+    }
     joined.onRelayOffers(({ holders }) => {
       guest.listed(holders);
     });
@@ -1280,6 +1298,13 @@ export async function connectMatchFor(
       : { rejoin: { playerId: rejoin.playerId, token: rejoin.matchToken } }),
   });
   playing.set(lobby, { matchId: start.matchId, connection });
+  // Left as the match is entered (#4329), so a reload finds it whatever
+  // else the page did on its way out; the hold is set as it goes.
+  const code = codedLobbies.get(lobby);
+  const record = code === undefined ? undefined : rejoinRecordOf(lobby, code);
+  if (record !== undefined) {
+    writeRejoinRecord(record, null);
+  }
   return connection;
 }
 

@@ -379,8 +379,6 @@ export default {
   "cosmetics.detail": "{name}：{requirement}",
   "cosmetics.locked": "ロック中",
   "cosmetics.previewing": "プレビュー中：{name}",
-  "cosmetics.previewPrimary": "メイン",
-  "cosmetics.previewSecondary": "サブ",
   "cosmetics.height": "身長",
   "cosmetics.heightShort": "低め",
   "cosmetics.heightAverage": "普通",
@@ -390,9 +388,7 @@ export default {
   "cosmetics.buildAverage": "普通",
   "cosmetics.buildHeavy": "がっしり",
   "cosmetics.none": "なし",
-  "cosmetics.requires.streak": {
-    other: "ランク戦{count}連勝",
-  },
+  "cosmetics.flameAuto": "ランク戦で{count}連勝以上すると、名前の横に炎が灯ります。",
   "cosmetics.requires.top": "上位{rank}位",
   "cosmetics.requires.wins": {
     other: "ランク戦{count}勝",
@@ -400,7 +396,6 @@ export default {
   "cosmetics.slot.aura": "足元のオーラ",
   "cosmetics.slot.dissolve": "死亡時の消散",
   "cosmetics.slot.emblemFrame": "紋章の枠",
-  "cosmetics.slot.flame": "連勝の炎",
   "cosmetics.slot.frame": "ネームプレートのフレーム",
   "cosmetics.slot.spawn": "出現スタイル",
   "cosmetics.slot.swing": "武器の軌跡",

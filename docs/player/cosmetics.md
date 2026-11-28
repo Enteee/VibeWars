@@ -25,11 +25,13 @@ Nobody hands them out: anyone can check the leaderboard and see what you earned.
 | Starfall and Stardust dissolve                      | 500 ranked wins        |
 | Orchid frame and the Champion title                 | A place in the Top 100 |
 | Gilded emblem frame                                 | A place in the Top 100 |
-| Win-streak flame                                    | 3 ranked wins in a row |
 
-The Top 100 items and the flame last only while you hold them. Drop out of the Top
-100, or lose a ranked match, and they go back to the default look until you earn
-them again. What you picked stays picked.
+The Top 100 items last only while you hold them. Drop out of the Top 100 and they
+go back to the default look until you earn them again. What you picked stays picked.
+
+The win-streak flame is not something you pick. It lights up by itself beside your
+name at a ranked win streak of 3, and goes out when the streak ends. Every player
+sees it, in the lobby and in the match.
 
 ## On the ground
 
@@ -63,8 +65,8 @@ players see it from the next lobby you join.
 Beside the rows (above them on a phone), your character wears your look and
 wanders about, walking, standing, swinging and casting, so the aura, trail and
 weapon trail show in motion. It stays in view while you scroll. The Primary and
-Secondary pickers under it show the look on any profession pair; they change
-only the preview, never your character. Press and hold a swatch to
+Secondary pickers under it work as in the Character Builder, and show the look on
+any profession pair; they change only the preview, never your character. Press and hold a swatch to
 try it on, even a locked one: the line says what you are previewing and, while
 it is locked, what earns it. Let go on an earned item to wear it. Let go on a
 locked one, or slide off the swatch, and nothing changes. With a keyboard, hold

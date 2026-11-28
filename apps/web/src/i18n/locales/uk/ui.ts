@@ -436,8 +436,6 @@ export default {
   "cosmetics.detail": "{name}: {requirement}",
   "cosmetics.locked": "Закрито",
   "cosmetics.previewing": "Попередній перегляд: {name}",
-  "cosmetics.previewPrimary": "Основна",
-  "cosmetics.previewSecondary": "Другорядна",
   "cosmetics.height": "Зріст",
   "cosmetics.heightShort": "Низький",
   "cosmetics.heightAverage": "Середній",
@@ -447,12 +445,8 @@ export default {
   "cosmetics.buildAverage": "Середня",
   "cosmetics.buildHeavy": "Кремезна",
   "cosmetics.none": "Немає",
-  "cosmetics.requires.streak": {
-    one: "{count} рейтингова перемога поспіль",
-    few: "{count} рейтингові перемоги поспіль",
-    many: "{count} рейтингових перемог поспіль",
-    other: "{count} рейтингової перемоги поспіль",
-  },
+  "cosmetics.flameAuto":
+    "Серія з {count} або більше рейтингових перемог поспіль запалює полум'я біля вашого імені.",
   "cosmetics.requires.top": "Топ {rank}",
   "cosmetics.requires.wins": {
     one: "{count} рейтингова перемога",
@@ -463,7 +457,6 @@ export default {
   "cosmetics.slot.aura": "Аура під ногами",
   "cosmetics.slot.dissolve": "Розчинення при смерті",
   "cosmetics.slot.emblemFrame": "Рамка емблеми",
-  "cosmetics.slot.flame": "Полум’я серії перемог",
   "cosmetics.slot.frame": "Рамка таблички з ім’ям",
   "cosmetics.slot.spawn": "Стиль появи",
   "cosmetics.slot.swing": "Слід зброї",

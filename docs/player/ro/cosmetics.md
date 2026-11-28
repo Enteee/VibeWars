@@ -7,28 +7,30 @@ Elementele cosmetice schimbă felul în care numele tău, pământul de sub tine
 Obții elemente cosmetice cu victorii clasate verificate, așa cum le numără clasamentul public.
 Nimeni nu le împarte: oricine poate verifica clasamentul și vedea ce ai obținut.
 
-| Element                                                                       | Se obține cu               |
-| ----------------------------------------------------------------------------- | -------------------------- |
-| Ramă de jad și titlul Pretendent                                              | 5 victorii clasate         |
-| Aură de mușchi, Urmă de mușchi, Lovitură de mușchi                            | 5 victorii clasate         |
-| Ramă de emblemă în culoarea tivului                                           | 5 victorii clasate         |
-| Ramă roz și titlul Veteran                                                    | 25 de victorii clasate     |
-| Aură de jar, Urmă de jar, Lovitură de jar                                     | 25 de victorii clasate     |
-| Lumină înălțătoare, Destrămare în cenușă                                      | 25 de victorii clasate     |
-| Aură de brumă, Urmă de brumă, Lovitură de brumă                               | 75 de victorii clasate     |
-| Vârtej de frunze, Destrămare în ceață                                         | 75 de victorii clasate     |
-| Ramă de emblemă din fier                                                      | 75 de victorii clasate     |
-| Ramă turcoaz și titlul Senior al războiului                                   | 200 de victorii clasate    |
-| Ploaie de petale, Destrămare în cioburi                                       | 200 de victorii clasate    |
-| Ramă de emblemă din argint                                                    | 200 de victorii clasate    |
-| Aură de lumina stelelor, Urmă de lumina stelelor, Lovitură de lumina stelelor | 500 de victorii clasate    |
-| Ploaie de stele, Destrămare în praf de stele                                  | 500 de victorii clasate    |
-| Ramă orhidee și titlul Campion                                                | Un loc în Top 100          |
-| Ramă de emblemă aurită                                                        | Un loc în Top 100          |
-| Flacăra seriei de victorii                                                    | 3 victorii clasate la rând |
+| Element                                                                       | Se obține cu            |
+| ----------------------------------------------------------------------------- | ----------------------- |
+| Ramă de jad și titlul Pretendent                                              | 5 victorii clasate      |
+| Aură de mușchi, Urmă de mușchi, Lovitură de mușchi                            | 5 victorii clasate      |
+| Ramă de emblemă în culoarea tivului                                           | 5 victorii clasate      |
+| Ramă roz și titlul Veteran                                                    | 25 de victorii clasate  |
+| Aură de jar, Urmă de jar, Lovitură de jar                                     | 25 de victorii clasate  |
+| Lumină înălțătoare, Destrămare în cenușă                                      | 25 de victorii clasate  |
+| Aură de brumă, Urmă de brumă, Lovitură de brumă                               | 75 de victorii clasate  |
+| Vârtej de frunze, Destrămare în ceață                                         | 75 de victorii clasate  |
+| Ramă de emblemă din fier                                                      | 75 de victorii clasate  |
+| Ramă turcoaz și titlul Senior al războiului                                   | 200 de victorii clasate |
+| Ploaie de petale, Destrămare în cioburi                                       | 200 de victorii clasate |
+| Ramă de emblemă din argint                                                    | 200 de victorii clasate |
+| Aură de lumina stelelor, Urmă de lumina stelelor, Lovitură de lumina stelelor | 500 de victorii clasate |
+| Ploaie de stele, Destrămare în praf de stele                                  | 500 de victorii clasate |
+| Ramă orhidee și titlul Campion                                                | Un loc în Top 100       |
+| Ramă de emblemă aurită                                                        | Un loc în Top 100       |
 
-Elementele din Top 100 și flacăra durează doar cât timp le păstrezi. Dacă ieși din Top 100 sau
-pierzi un meci clasat, revin la aspectul implicit până le obții din nou. Ce ai ales rămâne ales.
+Elementele din Top 100 durează doar cât timp le păstrezi. Dacă ieși din Top 100, revin la aspectul
+implicit până le obții din nou. Ce ai ales rămâne ales.
+
+Flacăra seriei de victorii nu e ceva ce alegi. Se aprinde singură lângă numele tău la o serie de 3
+victorii clasate și se stinge când seria se încheie. O vede orice jucător, în lobby și în meci.
 
 ## Pe pământ
 
@@ -58,7 +60,7 @@ albastru. Textul de lângă rând (sub el pe telefon) numește mostra spre care 
 focusul, și ce o deblochează. O mostră blocată e estompată, cu un mic lacăt. Alegerea ta se aplică
 imediat. Ceilalți jucători o văd începând cu următorul lobby în care intri.
 
-Lângă rânduri (deasupra lor pe telefon), personajul tău poartă aspectul tău și se plimbă: merge, stă, lovește și aruncă vrăji, ca să vezi aura, urma și urma armei în mișcare. Rămâne la vedere cât derulezi. Selectoarele Principală și Secundară de sub el arată aspectul pe orice pereche de profesii; schimbă doar previzualizarea, niciodată personajul tău. Ține apăsată o mostră ca s-o probezi, chiar și blocată: rândul spune ce previzualizezi și, cât timp e blocată, ce o deblochează. Eliberează pe un obiect câștigat ca să-l porți. Eliberează pe unul blocat sau alunecă de pe mostră și nu se schimbă nimic. Cu tastatura, ține apăsat Space pe o mostră.
+Lângă rânduri (deasupra lor pe telefon), personajul tău poartă aspectul tău și se plimbă: merge, stă, lovește și aruncă vrăji, ca să vezi aura, urma și urma armei în mișcare. Rămâne la vedere cât derulezi. Selectoarele Principală și Secundară de sub el funcționează ca în Constructorul de personaje și arată aspectul pe orice pereche de profesii; schimbă doar previzualizarea, niciodată personajul tău. Ține apăsată o mostră ca s-o probezi, chiar și blocată: rândul spune ce previzualizezi și, cât timp e blocată, ce o deblochează. Eliberează pe un obiect câștigat ca să-l porți. Eliberează pe unul blocat sau alunecă de pe mostră și nu se schimbă nimic. Cu tastatura, ține apăsat Space pe o mostră.
 
 ## Elementele cosmetice ale altor jucători
 

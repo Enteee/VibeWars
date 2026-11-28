@@ -426,8 +426,6 @@ export default {
   "cosmetics.detail": "{name}: {requirement}",
   "cosmetics.locked": "Blocat",
   "cosmetics.previewing": "Previzualizare: {name}",
-  "cosmetics.previewPrimary": "Principală",
-  "cosmetics.previewSecondary": "Secundară",
   "cosmetics.height": "Înălțime",
   "cosmetics.heightShort": "Scundă",
   "cosmetics.heightAverage": "Medie",
@@ -437,11 +435,8 @@ export default {
   "cosmetics.buildAverage": "Medie",
   "cosmetics.buildHeavy": "Robustă",
   "cosmetics.none": "Niciunul",
-  "cosmetics.requires.streak": {
-    one: "{count} victorie clasată la rând",
-    few: "{count} victorii clasate la rând",
-    other: "{count} de victorii clasate la rând",
-  },
+  "cosmetics.flameAuto":
+    "O serie de {count} sau mai multe victorii clasate aprinde o flacără lângă numele tău.",
   "cosmetics.requires.top": "Top {rank}",
   "cosmetics.requires.wins": {
     one: "{count} victorie clasată",
@@ -451,7 +446,6 @@ export default {
   "cosmetics.slot.aura": "Aură la sol",
   "cosmetics.slot.dissolve": "Destrămare la moarte",
   "cosmetics.slot.emblemFrame": "Ramă de emblemă",
-  "cosmetics.slot.flame": "Flacăra seriei de victorii",
   "cosmetics.slot.frame": "Rama plăcuței cu nume",
   "cosmetics.slot.spawn": "Stil de apariție",
   "cosmetics.slot.swing": "Urmă de armă",
