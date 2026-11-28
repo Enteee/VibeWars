@@ -465,6 +465,8 @@ async function startMatch(page, mapId, stepped, seatLabel) {
   console.log("seats:", JSON.stringify(labels));
   const at = seatLabel === undefined ? 0 : labels.findIndex((label) => seatLabel.test(label));
   if (at < 0) {
+    // Stop the pump first: once the caller closes the context its evaluate rejects, unhandled.
+    await stopPump?.().catch(() => undefined);
     throw new NoSeatError(`no seat matches ${String(seatLabel)} among ${JSON.stringify(labels)}`);
   }
   await liveClick(seats.nth(at));
