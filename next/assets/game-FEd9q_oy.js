@@ -1,2 +1,0 @@
-import{ft as e}from"./main-BjX0Nh8z.js";var t=e;export{t as default};
-//# sourceMappingURL=game-FEd9q_oy.js.map
