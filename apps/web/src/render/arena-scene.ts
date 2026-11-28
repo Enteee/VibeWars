@@ -4472,10 +4472,14 @@ export class ArenaScene extends Phaser.Scene {
   /**
    * The grid and the walls, drawn again only when the bounds, the wall
    * list or the zoom change (#1353): their lines are 1 CSS px at any zoom.
-   * Mid-ease the zoom is held, as `layerZoom` says (#3545).
+   * Mid-ease the zoom is held, as `layerZoom` says (#3545). Nothing
+   * before the first snapshot: the floor's ground is not baked yet (#4309).
    */
   private drawMap(): void {
     const g = this.mapGraphics;
+    if (this.snapshot === EMPTY_SNAPSHOT) {
+      return;
+    }
     const viewZoom = this.view?.zoom ?? 1;
     const zoom = layerZoom(this.drawnMap?.zoom, viewZoom, this.lastViewZoom);
     this.lastViewZoom = viewZoom;
