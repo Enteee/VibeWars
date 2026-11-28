@@ -298,6 +298,7 @@ function bakeEmblem(
 ): void {
   const outfit = outfitOf(look.primary);
   const accent = accentOf(look.secondary);
+  const mirror = bakedFrame(bucket, pose, false);
   const shown = stackEmblemLayers(
     stackSlices(pose, outfit, accent, look.physique),
     bucketFacing(bucket),
@@ -305,6 +306,10 @@ function bakeEmblem(
     stackTones(look.body, look.cape, outfit, accent),
     look.physique.height,
     emblem,
+    {
+      slices: stackSlices(mirror.pose, outfit, accent, look.physique),
+      facing: bucketFacing(mirror.bucket),
+    },
   );
   if (shown === undefined) {
     return;

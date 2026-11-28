@@ -454,6 +454,14 @@ describe("guild emblem on the cape (#4308)", () => {
   };
   const tinted = (all: ReturnType<typeof layers>): number =>
     all.filter((layer) => (layer.colour & ~RED) === 0 || (layer.colour & ~BLUE) === 0).length;
+  /** The frame `bucket` stands on drawn flipped, as the atlas mirrors it. */
+  const mirrorOf = (bucket: number) => {
+    const mirror = bakedFrame(bucket, "stand", false);
+    return {
+      slices: stackSlices(mirror.pose, WARRIOR_OUTFIT, undefined, AVERAGE_BODY),
+      facing: bucketFacing(mirror.bucket),
+    };
+  };
 
   it("paints the emblem on a figure facing away, and none facing the camera or side on", () => {
     const signed = halves(4);
@@ -528,6 +536,7 @@ describe("guild emblem on the cape (#4308)", () => {
         stackTones(0x59c2ff, cape(signed), WARRIOR_OUTFIT, undefined),
         "average",
         emblem,
+        mirrorOf(bucket),
       );
     for (const bucket of STACK_EMBLEM_HEADINGS) {
       const shown = over(bucket);
@@ -541,6 +550,37 @@ describe("guild emblem on the cape (#4308)", () => {
       expect(mean(whole, BLUE, "x")).toBeLessThanOrEqual(shown?.right ?? -Infinity);
     }
     expect(over(4)).toBeUndefined();
+  });
+
+  it("boxes the mirror's emblem, flipped, for a sign on one side only", () => {
+    const left = packEmblem(
+      Array.from({ length: EMBLEM_GRID * EMBLEM_GRID }, (_, i) => (i % EMBLEM_GRID < 2 ? 1 : 0)),
+    );
+    const emblem = stackEmblem(cape(left), undefined);
+    for (const bucket of STACK_EMBLEM_HEADINGS) {
+      const shown =
+        emblem &&
+        stackEmblemLayers(
+          stackSlices("stand", WARRIOR_OUTFIT, undefined, AVERAGE_BODY),
+          bucketFacing(bucket),
+          12,
+          stackTones(0x59c2ff, cape(left), WARRIOR_OUTFIT, undefined),
+          "average",
+          emblem,
+          mirrorOf(bucket),
+        );
+      const mirror = bakedFrame(bucket, "stand", false);
+      const ghost = layers(left, mirror.bucket)
+        .filter((layer) => layer.colour > 0 && (layer.colour & ~RED) === 0)
+        .flatMap((layer) => layer.points);
+      expect(ghost.length).toBeGreaterThan(0);
+      for (const p of ghost) {
+        expect(-p.x).toBeGreaterThanOrEqual(shown?.left ?? Infinity);
+        expect(-p.x).toBeLessThanOrEqual(shown?.right ?? -Infinity);
+        expect(p.y).toBeGreaterThanOrEqual(shown?.top ?? Infinity);
+        expect(p.y).toBeLessThanOrEqual(shown?.bottom ?? -Infinity);
+      }
+    }
   });
 });
 

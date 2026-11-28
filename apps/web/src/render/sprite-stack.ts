@@ -748,11 +748,13 @@ export interface StackEmblemLayers {
 }
 
 /**
- * The layers of `stackLayers` from the lowest lift `emblem`'s cells are
- * on up that reach into the box round the cells (#4308): filled, clipped
- * to the box, over the figure's mirror, flipped, they paint the emblem
- * the right way round and everything over it, as a whole bake would, for
- * a fraction of its fills. `undefined` for a figure showing none.
+ * The layers of `stackLayers` from the lowest lift `emblem`'s cells are on
+ * up that reach into the box round it (#4308): filled, clipped to the
+ * box, over the figure's `mirror`, its slices at its facing drawn
+ * flipped, they paint the emblem the right way round and everything over
+ * it, as a whole bake would, for a fraction of its fills. The box holds
+ * the emblem both here and on the mirror, flipped, so no pixel of the
+ * mirror's emblem is left showing. `undefined` for a figure showing none.
  */
 export function stackEmblemLayers(
   slices: readonly StackSlice[],
@@ -761,14 +763,28 @@ export function stackEmblemLayers(
   tones: Record<StackTone, number>,
   height: Height,
   emblem: StackEmblem,
+  mirror: { readonly slices: readonly StackSlice[]; readonly facing: number },
 ): StackEmblemLayers | undefined {
   const worn = wornSlices(slices, facing, tones, emblem);
-  const step = STACK_STEP * HEIGHT_SCALE[height];
-  const cells = worn.cells.flatMap((i) => worn.slices[i] ?? []);
-  const points = placeSlices(cells, [], facing, r, step).flatMap((layer) => layer.points);
-  if (points.length === 0) {
+  if (worn.cells.length === 0) {
     return undefined;
   }
+  const step = STACK_STEP * HEIGHT_SCALE[height];
+  // The emblem here and on the mirror, flipped: the box paints over the
+  // mirror's emblem wherever its pixels fall, however one-sided.
+  const area = (from: readonly StackSlice[], at: number, flip: number) => {
+    const shown = wornSlices(from, at, tones, emblem);
+    const cells = shown.cells.flatMap((i) => shown.slices[i] ?? []);
+    return {
+      lifts: cells.map((slice) => slice.lift),
+      points: placeSlices(cells, [], at, r, step).flatMap((layer) =>
+        layer.points.map((p) => ({ x: flip * p.x, y: p.y })),
+      ),
+    };
+  };
+  const here = area(slices, facing, 1);
+  const there = area(mirror.slices, mirror.facing, -1);
+  const points = [...here.points, ...there.points];
   const xs = points.map((p) => p.x);
   const ys = points.map((p) => p.y);
   const box = {
@@ -777,7 +793,7 @@ export function stackEmblemLayers(
     right: Math.max(...xs),
     bottom: Math.max(...ys),
   };
-  const lowest = Math.min(...cells.map((slice) => slice.lift));
+  const lowest = Math.min(...here.lifts, ...there.lifts);
   const kept = worn.slices.flatMap((slice, i) =>
     slice.lift >= lowest ? [{ slice, colour: worn.colours[i] ?? STACK_OUTLINE }] : [],
   );
