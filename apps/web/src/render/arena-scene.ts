@@ -98,6 +98,7 @@ import {
   STACK_BAKE_SCALE,
   StackAtlas,
   type BakeContext,
+  type FigureBake,
   type StackFrame,
   type StackLook,
 } from "./stack-atlas.js";
@@ -1211,8 +1212,15 @@ export class ArenaScene extends Phaser.Scene {
   /** The atlas's canvas texture now, and how many it has had. */
   private stackTexture = "";
   private stackTextures = 0;
-  /** Whether the roster's looks are baked: at the first snapshot with bodies in it. */
-  private rosterBaked = false;
+  /** Whether the roster's looks are baking: from the first snapshot with bodies in it. */
+  private rosterBaking = false;
+  /** How the roster bakes: at once in a match, in steps for the menu fight (#4289). */
+  private figureBake: FigureBake = "now";
+  /** Resolves `rosterBaked()`, once every roster look is drawn. */
+  private markRosterBaked = (): void => undefined;
+  private readonly rosterDone = new Promise<void>((resolve) => {
+    this.markRosterBaked = resolve;
+  });
   /** The map the match is played on, whose creatures match start bakes too (#4172). */
   private matchMap: MapData | undefined;
   /** One image per standing body drawn as a figure, by actor id. */
@@ -1328,17 +1336,29 @@ export class ArenaScene extends Phaser.Scene {
     this.bakeRoster();
   }
 
+  /** How the roster bakes, set before the first snapshot (#4289). */
+  public setFigureBake(bake: FigureBake): void {
+    this.figureBake = bake;
+  }
+
+  /** Resolves once every look on the roster is drawn into the atlas. */
+  public rosterBaked(): Promise<void> {
+    return this.rosterDone;
+  }
+
   /**
    * Bake every look on the roster into the figure atlas (ADR-0057), once,
    * at match start: never on a body's first draw, so no look hitches a
    * frame mid-fight. One that turns up later bakes off the frame path.
+   * The menu fight bakes its roster in steps instead (#4289), so the
+   * splash never stalls on it: its bodies are discs until then.
    */
   private bakeRoster(): void {
     const atlas = this.stackAtlas;
-    if (atlas === undefined || this.rosterBaked || this.snapshot.actors.length === 0) {
+    if (atlas === undefined || this.rosterBaking || this.snapshot.actors.length === 0) {
       return;
     }
-    this.rosterBaked = true;
+    this.rosterBaking = true;
     // The creatures on the field too (#4171), in the same build and
     // upload. Every other look the seats' professions and the map can
     // bring on then bakes alone, one per task, off the frame path, so it
@@ -1347,20 +1367,31 @@ export class ArenaScene extends Phaser.Scene {
     const { actors } = this.snapshot;
     const creatures = (looks: Iterable<CreatureLook>): StackLook[] =>
       [...looks].map((look) => ({ kind: "creature", look }));
-    atlas.bake([
+    const roster = [
       ...actors.filter(isStackedFigure).map((actor) => this.stackLook(actor)),
       ...creatures(new Set(actors.flatMap((actor) => actor.creatureLook ?? []))),
-    ]);
-    atlas.bakeLater(
-      creatures(
-        matchCreatureLooks(
-          actors.flatMap((actor) =>
-            actor.creatureLook === undefined ? [actor.profession, actor.secondaryProfession] : [],
-          ),
-          this.matchMap,
+    ];
+    const later = creatures(
+      matchCreatureLooks(
+        actors.flatMap((actor) =>
+          actor.creatureLook === undefined ? [actor.profession, actor.secondaryProfession] : [],
         ),
+        this.matchMap,
       ),
     );
+    if (this.figureBake === "steps") {
+      void atlas.bakeInSteps(roster).then(() => {
+        // Stopped mid-steps: the atlas is dropped, and nothing bakes on.
+        if (this.stackAtlas === atlas) {
+          this.markRosterBaked();
+          atlas.bakeLater(later);
+        }
+      });
+      return;
+    }
+    atlas.bake(roster);
+    this.markRosterBaked();
+    atlas.bakeLater(later);
   }
 
   /**
@@ -1487,6 +1518,7 @@ export class ArenaScene extends Phaser.Scene {
       (bake) => {
         setTimeout(bake, 0);
       },
+      () => performance.now(),
     );
     this.game.renderer.on(Phaser.Renderer.Events.RESTORE_WEBGL, this.rebuildStackAtlas);
     this.bakeRoster();

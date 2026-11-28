@@ -5,6 +5,7 @@ import { CREATURE_LOOKS } from "@vibewars/game-core";
 import {
   STACK_BAKE_RADIUS,
   STACK_BAKE_SCALE,
+  STACK_BAKE_STEP_MS,
   STACK_FRAME_FEET_X,
   STACK_FRAME_FEET_Y,
   STACK_FRAME_HEIGHT,
@@ -53,6 +54,7 @@ class FakeSurface implements AtlasSurface {
   public readonly rects: (readonly [number, number, number, number])[] = [];
   public destroyed = false;
   public fills = 0;
+  public clears = 0;
   public readonly context: BakeContext;
   public readonly width: number;
   public readonly height: number;
@@ -74,7 +76,9 @@ class FakeSurface implements AtlasSurface {
         this.fills += 1;
       },
       stroke: noop,
-      clearRect: noop,
+      clearRect: () => {
+        this.clears += 1;
+      },
       globalAlpha: 1,
     };
   }
@@ -98,7 +102,7 @@ class FakeSurface implements AtlasSurface {
   }
 }
 
-function atlas(): {
+function atlas(msPerFrame = 0): {
   readonly atlas: StackAtlas;
   readonly surfaces: FakeSurface[];
   readonly queued: (() => void)[];
@@ -112,6 +116,8 @@ function atlas(): {
       return surface;
     },
     (bake) => queued.push(bake),
+    // A step clears each frame it draws: its clock reads that many frames' time.
+    () => surfaces.reduce((sum, surface) => sum + surface.clears, 0) * msPerFrame,
   );
   return { atlas: made, surfaces, queued };
 }
@@ -400,5 +406,118 @@ describe("StackAtlas creatures (#4171)", () => {
     expect(made.frame(GOLEM, 0, "stand")).toBeDefined();
     expect(made.frame(PRIEST, 0, "stand")).toBeDefined();
     expect(queued).toHaveLength(3);
+  });
+});
+
+describe("StackAtlas in steps (#4289)", () => {
+  /** Run the queued tasks in order, each task's new figures and rect uploads. */
+  function drain(
+    made: StackAtlas,
+    queued: (() => void)[],
+    surface: () => FakeSurface | undefined,
+  ): { figures: number; rects: number }[] {
+    const tasks: { figures: number; rects: number }[] = [];
+    while (queued.length > 0) {
+      const figures = made.bakedFigures;
+      const rects = surface()?.rects.length ?? 0;
+      queued.shift()?.();
+      tasks.push({
+        figures: made.bakedFigures - figures,
+        rects: (surface()?.rects.length ?? 0) - rects,
+      });
+    }
+    return tasks;
+  }
+
+  it("draws a few frames a task, under the budget, one rect upload each, and nothing up front", async () => {
+    const { atlas: made, surfaces, queued } = atlas(1);
+    const done = made.bakeInSteps([FRIEND, FOE, CAPED]);
+    expect(made.bakedFigures).toBe(0);
+    expect(surfaces).toHaveLength(1);
+    const tasks = drain(made, queued, () => surfaces[0]);
+    // A frame takes 1 ms, so a task draws until 4 ms have passed: 4 frames.
+    expect(tasks).toHaveLength((3 * FRAMES) / STACK_BAKE_STEP_MS);
+    expect(tasks.every((task) => task.figures === STACK_BAKE_STEP_MS && task.rects === 1)).toBe(
+      true,
+    );
+    // Each upload is the strip of frames its task drew, never more.
+    expect(
+      surfaces[0]?.rects.every(
+        ([, , width, height]) =>
+          width === STACK_BAKE_STEP_MS * STACK_FRAME_WIDTH && height === STACK_FRAME_HEIGHT,
+      ),
+    ).toBe(true);
+    expect(made.bakedFigures).toBe(3 * FRAMES);
+    expect(surfaces[0]?.frames.size).toBe(3 * FRAMES);
+    expect(surfaces).toHaveLength(1);
+    await expect(done).resolves.toBeUndefined();
+  });
+
+  it("draws one frame a task when a frame alone takes longer than the budget", () => {
+    const { atlas: made, surfaces, queued } = atlas(STACK_BAKE_STEP_MS * 3);
+    void made.bakeInSteps([FRIEND]);
+    const tasks = drain(made, queued, () => surfaces[0]);
+    expect(tasks).toHaveLength(FRAMES);
+    expect(tasks.every((task) => task.figures === 1)).toBe(true);
+  });
+
+  it("shows a row as a disc until its last frame is drawn, and bakes it no second time meanwhile", () => {
+    const { atlas: made, surfaces, queued } = atlas(1);
+    void made.bakeInSteps([FRIEND, FOE]);
+    const row = FRAMES / STACK_BAKE_STEP_MS;
+    for (let task = 0; task < row - 1; task += 1) {
+      queued.shift()?.();
+    }
+    expect(made.frame(FRIEND, 0, "stand")).toBeUndefined();
+    expect(surfaces[0]?.frames.size).toBe(0);
+    // Asked for mid-steps, a look schedules no bake of its own.
+    expect(queued).toHaveLength(1);
+    queued.shift()?.();
+    expect(made.frame(FRIEND, 0, "stand")).toBeDefined();
+    expect(made.frame(FOE, 0, "stand")).toBeUndefined();
+    expect(surfaces[0]?.frames.size).toBe(FRAMES);
+  });
+
+  it("finishes a row mid-steps at once when match start bakes it, drawing no frame twice", async () => {
+    const { atlas: made, surfaces, queued } = atlas(1);
+    const done = made.bakeInSteps([FRIEND, FOE]);
+    queued.shift()?.();
+    made.bake([FRIEND]);
+    expect(made.bakedFigures).toBe(FRAMES);
+    expect(made.frame(FRIEND, 0, "stand")).toBeDefined();
+    expect(surfaces[0]?.rects.at(-1)).toEqual([
+      STACK_BAKE_STEP_MS * STACK_FRAME_WIDTH,
+      expect.any(Number),
+      (FRAMES - STACK_BAKE_STEP_MS) * STACK_FRAME_WIDTH,
+      STACK_FRAME_HEIGHT,
+    ]);
+    drain(made, queued, () => surfaces[0]);
+    expect(made.bakedFigures).toBe(2 * FRAMES);
+    expect(surfaces).toHaveLength(1);
+    await expect(done).resolves.toBeUndefined();
+  });
+
+  it("redraws every row at once on a lost context mid-steps, and the steps end", async () => {
+    const { atlas: made, surfaces, queued } = atlas(1);
+    const done = made.bakeInSteps([FRIEND, FOE]);
+    queued.shift()?.();
+    made.rebuild();
+    expect(made.bakedFigures).toBe(STACK_BAKE_STEP_MS + 2 * FRAMES);
+    expect(surfaces[1]?.frames.size).toBe(2 * FRAMES);
+    await expect(done).resolves.toBeUndefined();
+    drain(made, queued, () => surfaces[1]);
+    expect(made.bakedFigures).toBe(STACK_BAKE_STEP_MS + 2 * FRAMES);
+  });
+
+  it("draws nothing more once dropped mid-steps, and lets its waiter go", async () => {
+    const { atlas: made, surfaces, queued } = atlas(1);
+    const done = made.bakeInSteps([FRIEND, FOE]);
+    queued.shift()?.();
+    made.destroy();
+    await expect(done).resolves.toBeUndefined();
+    drain(made, queued, () => surfaces[0]);
+    expect(made.bakedFigures).toBe(STACK_BAKE_STEP_MS);
+    expect(surfaces).toHaveLength(1);
+    expect(surfaces[0]?.destroyed).toBe(true);
   });
 });
