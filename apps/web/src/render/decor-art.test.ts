@@ -1,4 +1,4 @@
-import { DECOR_KINDS } from "@vibewars/game-maps/schema";
+import { DECOR_KINDS, WALL_DECOR_KINDS } from "@vibewars/game-maps/schema";
 import { describe, expect, it } from "vitest";
 
 import { BIOME, WATER_LOOK, grade, ungradedMaterials } from "./arena-palette.js";
@@ -11,9 +11,12 @@ import {
   decorShadow,
   decorSway,
   tallDecor,
+  wallDecor,
   type DecorCommand,
   type MapDecor,
 } from "./decor-art.js";
+import { decorBounds } from "./decor-bake.js";
+import { GOTHIC_PIECES, gothicKind } from "./gothic-decor.js";
 
 const prop = (kind: MapDecor["kind"], variant = 0): MapDecor => ({
   kind,
@@ -50,9 +53,8 @@ describe("decor art (#4013)", () => {
         for (const variant of [0, 1, 2, 3]) {
           const commands = decorCommands(prop(kind, variant), materials.decor, 1.7, false);
           expect(commands.length, `${biome} ${kind} ${String(variant)}`).toBeGreaterThan(2);
-          for (const value of [...commands, decorShadow(prop(kind, variant))].flatMap(numbers)) {
-            expect(Number.isFinite(value)).toBe(true);
-          }
+          const values = [...commands, ...decorShadow(prop(kind, variant))].flatMap(numbers);
+          expect(values.every(Number.isFinite), `${biome} ${kind} ${String(variant)}`).toBe(true);
         }
       }
     }
@@ -60,10 +62,11 @@ describe("decor art (#4013)", () => {
 
   it("casts every standing prop's shadow toward +x +y, from the north-west light", () => {
     const flat = ["cinders", "bones", "cairn", "snowdrift"];
-    for (const kind of DECOR_KINDS.filter((kind) => !flat.includes(kind))) {
-      const shadow = decorShadow(prop(kind));
-      expect(shadow.kind).toBe("ellipse");
-      if (shadow.kind === "ellipse") {
+    const older = DECOR_KINDS.filter((kind) => !gothicKind(kind));
+    for (const kind of older.filter((kind) => !flat.includes(kind))) {
+      const [shadow] = decorShadow(prop(kind));
+      expect(shadow?.kind).toBe("ellipse");
+      if (shadow?.kind === "ellipse") {
         expect(shadow.at.x).toBeGreaterThan(400);
         expect(shadow.at.y).toBeGreaterThan(300);
       }
@@ -71,7 +74,7 @@ describe("decor art (#4013)", () => {
   });
 
   it("lays a cinder drift's scorch flat under it, 120 u across at scale 1 (#4018)", () => {
-    const shadow = decorShadow(prop("cinders"));
+    const [shadow] = decorShadow(prop("cinders"));
     expect(shadow).toMatchObject({ kind: "ellipse", at: { x: 400, y: 300 } });
     const { decor } = BIOME.volcanic;
     const xs = decorCommands({ ...prop("cinders"), rotation: 0 }, decor, 0, true).flatMap(
@@ -103,7 +106,7 @@ describe("decor art (#4013)", () => {
   });
 
   it("lays a snowdrift flat, 100 u across at scale 1, matte and unlit (#4022)", () => {
-    expect(decorShadow(prop("snowdrift"))).toMatchObject({
+    expect(decorShadow(prop("snowdrift"))[0]).toMatchObject({
       kind: "ellipse",
       at: { x: 400, y: 300 },
     });
@@ -179,10 +182,11 @@ describe("decor in the gothic look (#4059)", () => {
   it("outlines every kind's top, every variant, in 1 px of near-black", () => {
     for (const kind of DECOR_KINDS) {
       for (const variant of [0, 1, 2, 3]) {
-        const outlines = decorCommands(prop(kind, variant), BIOME.hall.decor, 0, true).filter(
-          (command) => command.kind === "outline",
-        );
-        expect(outlines.length, `${kind} ${String(variant)}`).toBeGreaterThan(0);
+        const commands = decorCommands(prop(kind, variant), BIOME.hall.decor, 0, true);
+        const outlines = commands.filter((command) => command.kind === "outline");
+        // A gothic mark cut in lines, as a crack is, has no top to outline (#4252).
+        const cut = commands.every((command) => command.kind === "line");
+        expect(outlines.length > 0, `${kind} ${String(variant)}`).toBe(!cut);
         for (const command of outlines) {
           expect(command).toMatchObject({ colour: 0x08080a, width: 1, alpha: 1 });
         }
@@ -329,8 +333,8 @@ describe("wilds kinds (#4020)", () => {
       }
       expect(animatedDecor(kind)).toBe(false);
       expect(tallDecor(kind)).toBe(false);
-      const shadow = decorShadow(prop(kind));
-      expect(shadow.kind === "ellipse" && shadow.at).toEqual({ x: 400, y: 300 });
+      const [shadow] = decorShadow(prop(kind));
+      expect(shadow?.kind === "ellipse" && shadow.at).toEqual({ x: 400, y: 300 });
     }
   });
 
@@ -399,5 +403,86 @@ describe("wilds kinds (#4020)", () => {
     expect(cloth).toHaveLength(3);
     expect(extent(cloth).across).toBeCloseTo(40, 0);
     expect(tallDecor("banner")).toBe(false);
+  });
+});
+
+describe("the gothic decor set (#4297)", () => {
+  const gothic = DECOR_KINDS.filter(gothicKind);
+  const { decor } = BIOME.hall;
+
+  it("has a piece for each of the study's 26 kinds, and hangs exactly the wall ones", () => {
+    expect(gothic).toHaveLength(26);
+    for (const kind of gothic) {
+      expect(GOTHIC_PIECES[kind].mount === "wall", kind).toBe(WALL_DECOR_KINDS.includes(kind));
+      expect(wallDecor(kind)).toBe(WALL_DECOR_KINDS.includes(kind));
+      expect(animatedDecor(kind)).toBe(false);
+      expect(tallDecor(kind)).toBe(false);
+    }
+  });
+
+  it("draws every kind and variant, the same each time, inside the box it bakes into", () => {
+    for (const kind of gothic) {
+      for (const variant of [0, 1, 2, 3]) {
+        const label = `${kind} ${String(variant)}`;
+        const commands = decorCommands(prop(kind, variant), decor, 0, true);
+        expect(commands.length, label).toBeGreaterThan(0);
+        expect(decorCommands(prop(kind, variant), decor, 5, true), label).toEqual(commands);
+        const box = decorBounds(commands, 0);
+        expect(commands.flatMap(numbers).every(Number.isFinite), label).toBe(true);
+        for (const command of commands) {
+          const points =
+            command.kind === "line"
+              ? [command.from, command.to]
+              : command.kind === "ellipse"
+                ? [command.at]
+                : command.points;
+          for (const { x, y } of points) {
+            expect(x, label).toBeGreaterThanOrEqual(box.x);
+            expect(x, label).toBeLessThanOrEqual(box.x + box.width);
+            expect(y, label).toBeGreaterThanOrEqual(box.y);
+            expect(y, label).toBeLessThanOrEqual(box.y + box.height);
+          }
+        }
+      }
+    }
+  });
+
+  it("gives each variant its own small shapes", () => {
+    for (const kind of ["floor-crack", "creeping-vines"] as const) {
+      const first = decorCommands(prop(kind, 0), decor, 0, true);
+      expect(decorCommands(prop(kind, 2), decor, 0, true)).not.toEqual(first);
+    }
+  });
+
+  it("never turns a wall piece, and hangs it from its top at `at`", () => {
+    for (const kind of WALL_DECOR_KINDS) {
+      const upright = decorCommands({ ...prop(kind), rotation: 0 }, decor, 0, true);
+      expect(decorCommands({ ...prop(kind), rotation: 90 }, decor, 0, true), kind).toEqual(upright);
+      const box = decorBounds(upright, 0);
+      expect(box.y, kind).toBeGreaterThan(300 - 3);
+      expect(box.y, kind).toBeLessThan(300);
+      expect(decorShadow(prop(kind)), kind).toEqual([]);
+    }
+  });
+
+  it("turns a floor piece about `at`, and casts a stood one's shadow south-east", () => {
+    const flat = decorCommands({ ...prop("fallen-masonry"), rotation: 0 }, decor, 0, true);
+    expect(decorCommands({ ...prop("fallen-masonry"), rotation: 90 }, decor, 0, true)).not.toEqual(
+      flat,
+    );
+    const shadow = decorShadow(prop("fallen-masonry"));
+    expect(shadow.length).toBeGreaterThan(0);
+    expect(shadow.every((command) => command.kind === "poly" && command.alpha < 1)).toBe(true);
+  });
+
+  it("lets only the lit pieces' flames glow, in every biome", () => {
+    for (const materials of Object.values(BIOME)) {
+      for (const kind of gothic) {
+        const glows = decorCommands(prop(kind), materials.decor, 0, true).some(
+          (command) => (command.kind === "poly" || command.kind === "ellipse") && command.glow,
+        );
+        expect(glows, kind).toBe(kind === "torch-bracket-lit" || kind === "torch-candle-niche");
+      }
+    }
   });
 });

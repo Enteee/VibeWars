@@ -1,7 +1,11 @@
 import { RECONNECT_WINDOW_SECONDS } from "@vibewars/game-session";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { attachReconnectCountdown, reconnectSecondsLeft } from "./reconnect-overlay.js";
+import {
+  attachReconnectCountdown,
+  holdUntilDrawn,
+  reconnectSecondsLeft,
+} from "./reconnect-overlay.js";
 
 describe("reconnectSecondsLeft (#602)", () => {
   it("is the whole window at the start, and counts down in whole seconds", () => {
@@ -80,5 +84,35 @@ describe("attachReconnectCountdown (#602)", () => {
     attached.connectionChanged("reconnecting");
     attached.dispose();
     expect(vi.getTimerCount()).toBe(0);
+  });
+});
+
+describe("holdUntilDrawn (#4329)", () => {
+  it("says nothing of the link before the match is drawn", () => {
+    const said: string[] = [];
+    const held = holdUntilDrawn({ connectionChanged: (state) => said.push(state) });
+    held.connectionChanged("reconnecting");
+    held.connectionChanged("online");
+    held.connectionChanged("reconnecting");
+    expect(said).toEqual([]);
+  });
+
+  it("says the latest state as the match is drawn, once, and every one after", () => {
+    const said: string[] = [];
+    const held = holdUntilDrawn({ connectionChanged: (state) => said.push(state) });
+    held.connectionChanged("reconnecting");
+    held.connectionChanged("online");
+    held.drawn();
+    held.drawn();
+    expect(said).toEqual(["online"]);
+    held.connectionChanged("reconnecting");
+    expect(said).toEqual(["online", "reconnecting"]);
+  });
+
+  it("says nothing as the match is drawn when the link never changed", () => {
+    const said: string[] = [];
+    const held = holdUntilDrawn({ connectionChanged: (state) => said.push(state) });
+    held.drawn();
+    expect(said).toEqual([]);
   });
 });

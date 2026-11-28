@@ -4,7 +4,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { createRng, seedFromString } from "@vibewars/game-core";
 
-import { pointInShape } from "../geometry.js";
+import { cameraFacingEdges, pointInShape } from "../geometry.js";
 import {
   ANIMATED_DECOR_KINDS,
   DECOR_KINDS,
@@ -27,6 +27,7 @@ import {
  *   pnpm decor:scatter <map> <kind> <area> <count> --seed <n> [--layer <n>]
  *
  * `<area>` is a rect `x,y,width,height` or a polygon `x1,y1;x2,y2;x3,y3;…`.
+ * A wall kind (#4297) lands on the camera-facing wall edges inside it.
  */
 
 /** What to scatter. */
@@ -40,6 +41,29 @@ export interface ScatterRequest {
 
 /** How near two props may stand, centre to centre, so they never overlap. */
 export const DECOR_SPACING = 48;
+
+/**
+ * How wide each wall piece hangs, at scale 1 (#4297): the study's
+ * footprints. Two on one edge stand this, times the larger scale, and
+ * `WALL_DECOR_GAP` apart.
+ */
+export const WALL_DECOR_WIDTH: Readonly<Partial<Record<DecorKind, number>>> = {
+  "banner-torn": 18,
+  "torch-bracket-unlit": 8,
+  "torch-bracket-lit": 8,
+  "creeping-vines": 17,
+  "hanging-chain": 9,
+  "wall-crack": 7,
+  "iron-grating": 21,
+  "torch-candle-niche": 18,
+  "carved-relief": 22,
+  cobweb: 16,
+  "moss-run": 20,
+  "shield-plaque": 18,
+};
+
+/** The gap between two wall pieces' widths along an edge (#4297). */
+export const WALL_DECOR_GAP = 8;
 
 /** Random spots tried per prop asked for before the tool gives up on the rest. */
 const TRIES_PER_PROP = 200;
@@ -81,27 +105,56 @@ export function scatterDecor(map: MapData, request: ScatterRequest): MapData {
     decor.length < MAX_DECOR &&
     (!animated ||
       decor.filter((prop) => ANIMATED_DECOR_KINDS.includes(prop.kind)).length < MAX_ANIMATED_DECOR);
+  const width = WALL_DECOR_WIDTH[request.kind];
+  // A wall piece's spots: points along the camera-facing edges of its layer's walls.
+  const edges = map.walls
+    .filter((wall) => wall.layer === request.layer)
+    .flatMap((wall) => cameraFacingEdges(wall));
+  const length = edges.reduce((sum, { a, b }) => sum + Math.hypot(b.x - a.x, b.y - a.y), 0);
+  const onEdge = (along: number): { x: number; y: number } => {
+    let left = along;
+    for (const { a, b } of edges) {
+      const side = Math.hypot(b.x - a.x, b.y - a.y);
+      if (left <= side) {
+        const t = side === 0 ? 0 : left / side;
+        // Rounded, as every spot is: under a unit off, well inside the snap.
+        return { x: Math.round(a.x + (b.x - a.x) * t), y: Math.round(a.y + (b.y - a.y) * t) };
+      }
+      left -= side;
+    }
+    return edges.at(-1)?.b ?? { x: 0, y: 0 };
+  };
   let placed = 0;
   for (let tries = 0; placed < request.count && tries < request.count * TRIES_PER_PROP; tries++) {
-    const at = {
-      x: Math.round(box.x + rng.nextFloat() * box.width),
-      y: Math.round(box.y + rng.nextFloat() * box.height),
-    };
-    const rotation = Math.floor(rng.nextFloat() * 360);
+    const at =
+      width === undefined
+        ? {
+            x: Math.round(box.x + rng.nextFloat() * box.width),
+            y: Math.round(box.y + rng.nextFloat() * box.height),
+          }
+        : onEdge(rng.nextFloat() * length);
+    const turn = Math.floor(rng.nextFloat() * 360);
+    const rotation = width === undefined ? turn : 0;
     const scale = Math.round((0.75 + rng.nextFloat() * 0.5) * 100) / 100;
     const variant = Math.floor(rng.nextFloat() * 4);
     if (!room()) {
       break;
     }
-    const spot = { at, layer: request.layer, kind: request.kind };
+    const spot = { at, layer: request.layer, kind: request.kind, rotation };
     if (!pointInShape(at, request.area) || decorRefusal(map, spot) !== undefined) {
       continue;
     }
-    const crowded = decor.some(
-      (prop) =>
-        prop.layer === request.layer &&
-        Math.hypot(prop.at.x - at.x, prop.at.y - at.y) < DECOR_SPACING,
-    );
+    const crowded = decor.some((prop) => {
+      if (prop.layer !== request.layer) {
+        return false;
+      }
+      const apart = Math.hypot(prop.at.x - at.x, prop.at.y - at.y);
+      const other = WALL_DECOR_WIDTH[prop.kind];
+      // Wall pieces keep apart along their edge; a floor piece keeps clear of everything.
+      return width !== undefined && other !== undefined
+        ? apart < ((width + other) / 2) * Math.max(scale, prop.scale) + WALL_DECOR_GAP
+        : width === undefined && other === undefined && apart < DECOR_SPACING;
+    });
     if (crowded) {
       continue;
     }

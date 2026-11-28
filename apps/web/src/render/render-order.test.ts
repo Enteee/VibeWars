@@ -41,14 +41,14 @@ describe("renderOrder (#2810, section 8: 12)", () => {
     expect(renderOrder(character(1))).toBeGreaterThan(deck);
   });
 
-  it("draws a body's health bar over its band's marks, under a deck over it (#3292)", () => {
+  it("draws a body's health bar over its band's marks, and over a deck over it (#3292, #4323)", () => {
     const part = (band: number, p: "marks" | "bar"): number =>
       renderOrder({ kind: "character", band, part: p });
     expect(part(0, "marks")).toBeLessThan(part(0, "bar"));
-    expect(part(0, "bar")).toBeLessThan(renderOrder({ kind: "tunnel-cover", deckLayer: 1 }));
-    expect(part(0, "bar")).toBeLessThan(renderOrder({ kind: "deck", deckLayer: 1 }));
-    expect(part(0, "bar")).toBeLessThan(renderOrder({ kind: "wall", layer: 0 }));
-    expect(part(1, "bar")).toBeGreaterThan(renderOrder({ kind: "deck", deckLayer: 1 }));
+    expect(part(0, "bar")).toBeGreaterThan(renderOrder({ kind: "tunnel-cover", deckLayer: 1 }));
+    expect(part(0, "bar")).toBeGreaterThan(renderOrder({ kind: "deck", deckLayer: 1 }));
+    expect(part(0, "bar")).toBeGreaterThan(renderOrder({ kind: "wall", layer: 0 }));
+    expect(part(0, "bar")).toBeLessThan(part(1, "marks"));
   });
 
   it("draws the ground over a tunnel over whoever is in it, under the ground's deck (#3234)", () => {
@@ -71,12 +71,40 @@ describe("renderOrder (#2810, section 8: 12)", () => {
     expect(renderOrder(character(2))).toBeGreaterThan(deck);
   });
 
-  it("keeps a body's parts together, under the next structure", () => {
+  it("keeps a body's disc under its layer's walls, and its standing parts in order (#4323)", () => {
     const glyph = renderOrder({ kind: "character", band: 0, part: "glyph" });
     const marks = renderOrder({ kind: "character", band: 0, part: "marks" });
+    expect(renderOrder(character(0))).toBeLessThan(renderOrder({ kind: "wall", layer: 0 }));
     expect(renderOrder(character(0))).toBeLessThan(glyph);
     expect(glyph).toBeLessThan(marks);
-    expect(marks).toBeLessThan(renderOrder({ kind: "wall", layer: 0 }));
+  });
+
+  it("draws every standing part of a body over every structure on every layer, under the weather (#4323)", () => {
+    const structures = [0, 1, 2, 3, 4].flatMap((layer): RenderItem[] => [
+      { kind: "wall", layer },
+      { kind: "wall-texture", layer },
+      { kind: "wall-top", layer },
+      { kind: "breakable", layer },
+      { kind: "support", deckLayer: layer },
+      { kind: "side-face", deckLayer: layer },
+      { kind: "tunnel-cover", deckLayer: layer },
+      { kind: "tunnel-grain", deckLayer: layer, part: "lines" },
+      { kind: "lip-grain", deckLayer: layer, part: "lines" },
+      { kind: "tunnel-seam", deckLayer: layer },
+      { kind: "deck", deckLayer: layer },
+      { kind: "overhang", layer },
+      { kind: "ramp", upperLayer: layer },
+      { kind: "lift", upperLayer: layer },
+      { kind: "decor", layer, band: layer, part: "tall" },
+    ]);
+    const top = Math.max(...structures.map(renderOrder));
+    const parts = ["figure", "badge", "glyph", "marks", "bar"] as const;
+    const orders = [0, 1, 2, 3].flatMap((band) =>
+      parts.map((part) => renderOrder({ kind: "character", band, part })),
+    );
+    expect(orders).toEqual([...orders].sort((a, b) => a - b));
+    expect(Math.min(...orders)).toBeGreaterThan(top);
+    expect(Math.max(...orders) + FIGURE_DEPTH_SPAN).toBeLessThan(renderOrder({ kind: "weather" }));
   });
 
   it("draws a stacked figure over its ground marks, then its badge, then its glyph (ADR-0057)", () => {
@@ -145,7 +173,7 @@ describe("renderOrder (#2810, section 8: 12)", () => {
     for (const layer of [0, 1, 2]) {
       const top = renderOrder({ kind: "wall-top", layer });
       expect(renderOrder({ kind: "wall", layer })).toBeLessThan(top);
-      expect(renderOrder({ kind: "character", band: layer, part: "bar" })).toBeLessThan(top);
+      expect(renderOrder({ kind: "character", band: layer, part: "body" })).toBeLessThan(top);
       expect(top).toBeLessThan(renderOrder({ kind: "support", deckLayer: layer + 1 }));
       expect(top).toBeLessThan(renderOrder({ kind: "deck", deckLayer: layer + 1 }));
     }
@@ -194,9 +222,9 @@ describe("the elevation offset (ADR-0051)", () => {
     expect(renderOrder({ kind: "pit" })).toBeLessThan(
       renderOrder({ kind: "character", band: 0, part: "body" }),
     );
-    // The ground over a tunnel or a pit's lip covers the pit's bodies.
+    // The ground over a tunnel or a pit's lip covers the pit's bodies' discs.
     expect(renderOrder({ kind: "deck", deckLayer: 1 })).toBeGreaterThan(
-      renderOrder({ kind: "character", band: 0, part: "marks" }),
+      renderOrder({ kind: "character", band: 0, part: "body" }),
     );
   });
 
@@ -306,11 +334,11 @@ describe("water's place in the order (#2984)", () => {
 });
 
 describe("a ground over pits (#2973)", () => {
-  it("draws the pit, then the ground's cover, water, light and wards, then whoever stands on it and its marks", () => {
+  it("draws the pit, then the ground's cover, water, light and wards, then whoever stands on it", () => {
     const items: readonly RenderItem[] = [
       { kind: "floor" },
       { kind: "pit" },
-      { kind: "character", band: characterBand(0, 3), part: "marks" },
+      { kind: "character", band: characterBand(0, 3), part: "body" },
       { kind: "deck", deckLayer: 1 },
       { kind: "ramp", upperLayer: 1 },
       { kind: "water", layer: 1, part: "surface" },
@@ -318,7 +346,6 @@ describe("a ground over pits (#2973)", () => {
       { kind: "lighting", layer: 1 },
       { kind: "ground-effect", layer: 1 },
       { kind: "character", band: characterBand(1, 3), part: "body" },
-      { kind: "character", band: characterBand(1, 3), part: "marks" },
       { kind: "wall", layer: 1 },
       { kind: "deck", deckLayer: 2 },
     ];
@@ -379,7 +406,7 @@ describe("a ground cosmetic's place in the order (ADR-0056 §4, #3578)", () => {
 
   it("draws a deck's aura on its water, under its light, zones, wards and bodies, and over the stack below", () => {
     const items: readonly RenderItem[] = [
-      { kind: "character", band: characterBand(0, 2), part: "bar" },
+      { kind: "character", band: characterBand(0, 2), part: "body" },
       { kind: "deck", deckLayer: 1 },
       { kind: "water", layer: 1, part: "ripples" },
       { kind: "cosmetic-ground", layer: 1 },
@@ -421,9 +448,9 @@ describe("atmosphere's place in the order (#3032)", () => {
     expect(orders).toEqual([...orders].sort((a, b) => a - b));
   });
 
-  it("draws a plume over the bodies on its band, under its walls and the deck above", () => {
+  it("draws a plume over the bodies' discs on its band, under its walls and the deck above", () => {
     const items: readonly RenderItem[] = [
-      { kind: "character", band: 0, part: "marks" },
+      { kind: "character", band: 0, part: "body" },
       { kind: "plume", band: 0 },
       { kind: "wall", layer: 0 },
       { kind: "deck", deckLayer: 1 },

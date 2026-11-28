@@ -20,16 +20,19 @@ export {
   ANIMATED_DECOR_KINDS,
   DECOR_KINDS,
   ELEVATION_STEP,
+  LIT_DECOR,
   MAX_ANIMATED_DECOR,
   MAX_DECOR,
   MapValidationError,
   TEAM_SIZES_ALL,
+  WALL_DECOR_KINDS,
+  WALL_DECOR_SNAP,
   decorRefusal,
   mapDataSchema,
   validateMapData,
 } from "./schema.js";
 
-export { allWallSegments, wallToSegments } from "./geometry.js";
+export { allWallSegments, cameraFacingEdges, wallToSegments } from "./geometry.js";
 export { sizeClass, type SizeClass } from "./size-class.js";
 
 export { MapNotFoundError, listMapIds, loadAllMaps, loadMap, unseatedTeams } from "./loader.js";

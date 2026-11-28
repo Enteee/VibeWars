@@ -72,6 +72,13 @@ marks, water, fire, a breakable wall's crack glow and bodies are never graded (Â
 **Decor in the gothic look** (#4059): every prop has a 1 px `#08080a` outline
 round its top, and its sides darken toward the ground (contrast 0.75, AO 0.5),
 so its cap is its lightest part. It stays darker and quieter than a body.
+The stacked pieces of the gothic set (#4297, `docs/art/map-decor-study.md`)
+rise in 1.5 px slices from a dark base to a lit top, outlined on the base and
+top slice. A wall piece hangs on a wall's camera-facing face, clipped to it, its
+top 4 px under the face's top edge; under a wall-walk, that face is the
+column below the walk's side. It is never a door, a lever or a blocking
+wall: the grating is dark bars on black, no frame colour, no glow. A lit wall
+piece needs its `torch-` light, as a brazier needs its `brazier-` one.
 
 **Overhangs** (#3293) are roofs nobody stands on. They hang at their layer's
 height over whoever is under them, with a thin eave below their front edge and

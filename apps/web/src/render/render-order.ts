@@ -3,7 +3,10 @@
  * ground water, ground effects, terrain, ground characters, walls, supports, side faces, decks, elevated
  * characters, effects, UI, as plain numbers. One stack per layer: a deck
  * of layer `n` closes the stack below it, so whoever stands under it
- * draws beneath it and whoever stands on it draws above.
+ * draws beneath it and whoever stands on it draws above. Only a body's
+ * disc or ring keeps to that stack; its figure, badge, glyph, marks and
+ * bar draw over every layer's structures (ADR-0061, #4323), the figure
+ * a team-colour silhouette where its feet are under one.
  *
  * Layers here are indices from the bottom, not from the ground (#2973):
  * on a map with pits, layer 0 is the pits' floor, and the ground over a
@@ -21,7 +24,7 @@ export type WaterPart = "surface" | "cells" | "ripples";
 /** An effect zone's parts (#3052): its painted ground, then its moving marks and edge. */
 export type ZonePart = "ground" | "cells" | "marks";
 /** A decor prop's parts (#4013): its shadow, its low strokes, then what stands tall. */
-export type DecorPart = "shadow" | "low" | "tall";
+export type DecorPart = "shadow" | "low" | "tall" | "wall" | "column";
 /**
  * The ground grain's steps (#3484): the outline into the stencil, the
  * grain through it, the outline out, then the grid and the outline's
@@ -123,13 +126,24 @@ const GOAL_MARK = 0.9;
  * Decor (#4013): its shadow and a short prop (a crate, a fern, a brazier)
  * on its layer's floor, lit as a wall is, under its torches, goals and
  * whoever walks through it; a tall one (a tree) over its
- * band's bodies, as a wall top is, and faded off them as an overhang is.
+ * band's bodies, as a wall top is, and faded off them as an overhang is;
+ * a wall piece (#4297) on its wall's face, right over the face and its
+ * texture, under the wall's top and whatever lies on it; on a column
+ * holding up a deck, right over the column, under the deck's side and top
+ * (its `layer` the one under that deck, as the column's is).
  */
-const DECOR: Record<DecorPart, number> = { shadow: 0.62, low: 0.7, tall: 2.07 };
+const DECOR: Record<DecorPart, number> = {
+  shadow: 0.62,
+  low: 0.7,
+  tall: 2.07,
+  wall: 2.03,
+  column: 3.03,
+};
 /**
  * A body's health bar over its band's marks, hit marks and swing arcs
- * included, so a hit never hides it (#3292); still in its band, so a deck
- * over the body covers its bar too.
+ * included, so a hit never hides it (#3292). The body, its disc or ring,
+ * stays on its layer's floor; every other part draws from
+ * `CHARACTER_TOP`, so no structure ever cuts a character (#4323).
  */
 const CHARACTER_PART: Record<CharacterPart, number> = {
   body: 1,
@@ -140,6 +154,13 @@ const CHARACTER_PART: Record<CharacterPart, number> = {
   bar: 1.5,
 };
 
+/**
+ * Where the characters' standing parts start (ADR-0061, #4323): over every
+ * structure of a four-layer map, the highest a layer-4 breakable at 42.1,
+ * under the weather. Each band takes two of it, higher layers in front.
+ */
+const CHARACTER_TOP = 60;
+const CHARACTER_TOP_STACK = 2;
 /**
  * How far up its band's `figure` depth a stacked figure stands, by how far
  * down the arena its feet are (ADR-0057): the nearer one covers the one
@@ -290,7 +311,9 @@ export function renderOrder(item: RenderItem): number {
     case "terrain":
       return 0;
     case "character":
-      return item.band * LAYER_STACK + CHARACTER_PART[item.part];
+      return item.part === "body"
+        ? item.band * LAYER_STACK + CHARACTER_PART.body
+        : CHARACTER_TOP + item.band * CHARACTER_TOP_STACK + CHARACTER_PART[item.part];
     case "wall":
       return item.layer * LAYER_STACK + WALL;
     case "wall-texture":
