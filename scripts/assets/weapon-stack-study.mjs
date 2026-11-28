@@ -53,7 +53,19 @@ const rect = (a0, a1, b0, b1) => [
   [a1, b1],
   [a0, b1],
 ];
-const box = (u0, u1, hv, hw, tone) => prism(rect(u0, u1, -hv, hv), -hw, hw, "uv", tone);
+// Every "box" is a rounded rod: an elliptic cylinder along u (radii hv across, hw up),
+// so a shaft, a guard or a head is as soft as the figure's limbs, never a block.
+const box = (u0, u1, hv, hw, tone) =>
+  prism(
+    Array.from({ length: 10 }, (_, i) => [
+      hv * Math.cos((i / 10) * 2 * Math.PI),
+      hw * Math.sin((i / 10) * 2 * Math.PI),
+    ]),
+    u0,
+    u1,
+    "vw",
+    tone,
+  );
 const disc = (cu, cv, r, n = 8) =>
   Array.from({ length: n }, (_, i) => [
     cu + r * Math.cos((i / n) * 2 * Math.PI),
@@ -739,7 +751,8 @@ function heldDef({
     return {
       z: q.z,
       d: depthOf(q.poly),
-      svg: `<polygon points="${pts}" fill="${shade(col, glow ? 1.15 : light)}" stroke="${OUTLINE}" stroke-width="0.045" stroke-linejoin="round"/>`,
+      svg: `<polygon points="${pts}" fill="${shade(col, glow ? 1.15 : light)}"/>`,
+      pts,
     };
   });
   const bins = new Map();
@@ -764,7 +777,7 @@ function heldDef({
       .join("");
   }
   defs.push(
-    `<g id="${key}">${only ? "" : `<ellipse cx="0" cy="0.08" rx="0.95" ry="0.8" fill="#000" opacity="0.5"/><g fill="${OUTLINE}" stroke="${OUTLINE}" stroke-width="0.19" stroke-linejoin="round">${outline}</g>`}${content}</g>`,
+    `<g id="${key}">${only ? "" : `<ellipse cx="0" cy="0.08" rx="0.95" ry="0.8" fill="#000" opacity="0.5"/><g fill="${OUTLINE}" stroke="${OUTLINE}" stroke-width="0.19" stroke-linejoin="round">${outline}</g>`}<g fill="${OUTLINE}" stroke="${OUTLINE}" stroke-width="0.11" stroke-linejoin="round">${itemSvg.map((q) => `<polygon points="${q.pts}"/>`).join("")}</g>${content}</g>`,
   );
   seen.add(key);
   SYM.set(key, { slices: new Set(sl.map((q) => Math.round(q.z / STEP))).size, polys: sl.length });
