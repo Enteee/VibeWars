@@ -412,8 +412,6 @@ export default {
   "cosmetics.detail": "{name}: {requirement}",
   "cosmetics.locked": "Κλειδωμένο",
   "cosmetics.previewing": "Προεπισκόπηση: {name}",
-  "cosmetics.previewPrimary": "Κύρια",
-  "cosmetics.previewSecondary": "Δευτερεύουσα",
   "cosmetics.height": "Ύψος",
   "cosmetics.heightShort": "Κοντό",
   "cosmetics.heightAverage": "Μέτριο",
@@ -423,10 +421,8 @@ export default {
   "cosmetics.buildAverage": "Μέτριος",
   "cosmetics.buildHeavy": "Εύσωμος",
   "cosmetics.none": "Κανένα",
-  "cosmetics.requires.streak": {
-    one: "{count} βαθμολογημένη νίκη στη σειρά",
-    other: "{count} βαθμολογημένες νίκες στη σειρά",
-  },
+  "cosmetics.flameAuto":
+    "Ένα σερί {count} ή περισσότερων βαθμολογημένων νικών ανάβει μια φλόγα δίπλα στο όνομά σου.",
   "cosmetics.requires.top": "Top {rank}",
   "cosmetics.requires.wins": {
     one: "{count} βαθμολογημένη νίκη",
@@ -435,7 +431,6 @@ export default {
   "cosmetics.slot.aura": "Αύρα εδάφους",
   "cosmetics.slot.dissolve": "Διάλυση θανάτου",
   "cosmetics.slot.emblemFrame": "Πλαίσιο εμβλήματος",
-  "cosmetics.slot.flame": "Φλόγα σερί νικών",
   "cosmetics.slot.frame": "Πλαίσιο ονόματος",
   "cosmetics.slot.spawn": "Στυλ εμφάνισης",
   "cosmetics.slot.swing": "Ίχνος όπλου",

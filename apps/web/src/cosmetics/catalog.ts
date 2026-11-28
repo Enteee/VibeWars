@@ -9,13 +9,12 @@ import type { MessageKey } from "../i18n/index.js";
 
 import { DEATH_SECONDS, RESPAWN_SECONDS } from "../render/body-reactions.js";
 
-import { FLAME_STREAK, TIERS, TOP_RANK } from "./unlocks.js";
+import { TIERS, TOP_RANK } from "./unlocks.js";
 
 /** Every slot (#3577–#3581). */
 export const COSMETIC_SLOTS = [
   "frame",
   "title",
-  "flame",
   "aura",
   "trail",
   "swing",
@@ -28,10 +27,9 @@ export type CosmeticSlot = (typeof COSMETIC_SLOTS)[number];
 
 /**
  * What earns an item, read off the key's leaderboard entry (ADR-0056):
- * verified ranked wins, a current rank, or a current win streak.
+ * verified ranked wins or a current rank.
  */
-export type CosmeticRequirement =
-  { readonly wins: number } | { readonly rankAtMost: number } | { readonly streakAtLeast: number };
+export type CosmeticRequirement = { readonly wins: number } | { readonly rankAtMost: number };
 
 /**
  * Where a look is drawn (ADR-0056 §4): on the name plate, beside the
@@ -84,7 +82,7 @@ export type CosmeticLook = LookBase &
         readonly glow: number;
       }
     | {
-        /** A small flame beside the name, while the streak holds. */
+        /** A small flame beside the name, while the streak holds: `STREAK_FLAME`, no item. */
         readonly kind: "flame";
         readonly colour: number;
       }
@@ -152,8 +150,6 @@ const TIER_3 = { wins: TIERS[3] } as const;
 const TIER_4 = { wins: TIERS[4] } as const;
 const TIER_5 = { wins: TIERS[5] } as const;
 const TOP = { rankAtMost: TOP_RANK } as const;
-/** The streak the flame is lit by (ADR-0056 §5). */
-const STREAK = { streakAtLeast: FLAME_STREAK } as const;
 const PLATE = { layer: "nameplate", motion: "still", ground: null, sound: null } as const;
 /** A ground aura's reach past the rim, and its strength (#3578): inside ADR-0056 §4. */
 const AURA = {
@@ -477,14 +473,18 @@ export const COSMETIC_CATALOG: readonly CosmeticEntry[] = [
     look: { ...EMBLEM_FRAME, colour: GILT, studs: true },
     name: "cosmetics.item.emblemFrameGilt",
   },
-  {
-    id: "flame-streak",
-    slot: "flame",
-    requires: STREAK,
-    look: { ...PLATE, motion: "flicker", kind: "flame", colour: STREAK_GOLD },
-    name: "cosmetics.item.flame",
-  },
 ];
+
+/**
+ * The win-streak flame (ADR-0056 §5, #4325): no item to pick, it burns
+ * by the name of every key whose streak is at least `FLAME_STREAK`.
+ */
+export const STREAK_FLAME: Extract<CosmeticLook, { readonly kind: "flame" }> = {
+  ...PLATE,
+  motion: "flicker",
+  kind: "flame",
+  colour: STREAK_GOLD,
+};
 
 const BY_ID = new Map(COSMETIC_CATALOG.map((entry) => [entry.id, entry]));
 

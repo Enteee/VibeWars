@@ -434,8 +434,6 @@ export default {
   "cosmetics.detail": "{name}: {requirement}",
   "cosmetics.locked": "Zamknuté",
   "cosmetics.previewing": "Náhľad: {name}",
-  "cosmetics.previewPrimary": "Primárna",
-  "cosmetics.previewSecondary": "Sekundárna",
   "cosmetics.height": "Výška",
   "cosmetics.heightShort": "Malá",
   "cosmetics.heightAverage": "Priemerná",
@@ -445,12 +443,8 @@ export default {
   "cosmetics.buildAverage": "Priemerná",
   "cosmetics.buildHeavy": "Mohutná",
   "cosmetics.none": "Žiadne",
-  "cosmetics.requires.streak": {
-    one: "{count} hodnotená výhra v rade",
-    few: "{count} hodnotené výhry v rade",
-    many: "{count} hodnotené výhry v rade",
-    other: "{count} hodnotených výhier v rade",
-  },
+  "cosmetics.flameAuto":
+    "Séria {count} a viac hodnotených výhier za sebou zapáli plameň pri tvojom mene.",
   "cosmetics.requires.top": "Top {rank}",
   "cosmetics.requires.wins": {
     one: "{count} hodnotená výhra",
@@ -461,7 +455,6 @@ export default {
   "cosmetics.slot.aura": "Aura na zemi",
   "cosmetics.slot.dissolve": "Rozplynutie pri smrti",
   "cosmetics.slot.emblemFrame": "Rámik znaku",
-  "cosmetics.slot.flame": "Plameň víťaznej série",
   "cosmetics.slot.frame": "Rámik menovky",
   "cosmetics.slot.spawn": "Štýl príchodu",
   "cosmetics.slot.swing": "Stopa zbrane",

@@ -427,8 +427,6 @@ export default {
   "cosmetics.detail": "{name} : {requirement}",
   "cosmetics.locked": "Verrouillé",
   "cosmetics.previewing": "Aperçu : {name}",
-  "cosmetics.previewPrimary": "Principale",
-  "cosmetics.previewSecondary": "Secondaire",
   "cosmetics.height": "Taille",
   "cosmetics.heightShort": "Petite",
   "cosmetics.heightAverage": "Moyenne",
@@ -438,11 +436,8 @@ export default {
   "cosmetics.buildAverage": "Moyenne",
   "cosmetics.buildHeavy": "Massive",
   "cosmetics.none": "Aucun",
-  "cosmetics.requires.streak": {
-    one: "{count} victoire classée d'affilée",
-    many: "{count} victoires classées d'affilée",
-    other: "{count} victoires classées d'affilée",
-  },
+  "cosmetics.flameAuto":
+    "Une série de {count} victoires classées ou plus allume une flamme à côté de votre nom.",
   "cosmetics.requires.top": "Top {rank}",
   "cosmetics.requires.wins": {
     one: "{count} victoire classée",
@@ -452,7 +447,6 @@ export default {
   "cosmetics.slot.aura": "Aura au sol",
   "cosmetics.slot.dissolve": "Dissolution à la mort",
   "cosmetics.slot.emblemFrame": "Cadre d’emblème",
-  "cosmetics.slot.flame": "Flamme de série",
   "cosmetics.slot.frame": "Cadre de la plaque de nom",
   "cosmetics.slot.spawn": "Style d’apparition",
   "cosmetics.slot.swing": "Traînée d'arme",

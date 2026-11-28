@@ -269,7 +269,9 @@ export function createCosmeticsPreview(
 
   const paintPlate = (worn: WornCosmetics): void => {
     const { name, guildTag } = plate();
-    const key = [name, guildTag, worn.frame?.id, worn.title?.id, worn.flame?.id].join("|");
+    const key = [name, guildTag, worn.frame?.id, worn.title?.id, worn.flame !== undefined].join(
+      "|",
+    );
     if (key === plateKey) {
       return;
     }

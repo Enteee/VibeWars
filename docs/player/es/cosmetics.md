@@ -8,29 +8,31 @@ Consigues cosméticos con victorias clasificatorias verificadas, tal como las cu
 clasificación pública. Nadie los reparte: cualquiera puede consultar la clasificación y ver lo que
 has conseguido.
 
-| Objeto                                                          | Se consigue con                      |
-| --------------------------------------------------------------- | ------------------------------------ |
-| Marco jade y el título Aspirante                                | 5 victorias clasificatorias          |
-| Aura de musgo, Rastro de musgo, Tajo de musgo                   | 5 victorias clasificatorias          |
-| Marco del emblema en el color del ribete                        | 5 victorias clasificatorias          |
-| Marco rosa y el título Veterano                                 | 25 victorias clasificatorias         |
-| Aura de brasas, Rastro de brasas, Tajo de brasas                | 25 victorias clasificatorias         |
-| Luz ascendente, Disolución en ceniza                            | 25 victorias clasificatorias         |
-| Aura de escarcha, Rastro de escarcha, Tajo de escarcha          | 75 victorias clasificatorias         |
-| Remolino de hojas, Disolución en niebla                         | 75 victorias clasificatorias         |
-| Marco del emblema de hierro                                     | 75 victorias clasificatorias         |
-| Marco turquesa y el título Señor de la guerra                   | 200 victorias clasificatorias        |
-| Lluvia de pétalos, Disolución en esquirlas                      | 200 victorias clasificatorias        |
-| Marco del emblema de plata                                      | 200 victorias clasificatorias        |
-| Aura de luz estelar, Rastro de luz estelar, Tajo de luz estelar | 500 victorias clasificatorias        |
-| Lluvia de estrellas, Disolución en polvo estelar                | 500 victorias clasificatorias        |
-| Marco orquídea y el título Campeón                              | Un puesto en el Top 100              |
-| Marco del emblema dorado                                        | Un puesto en el Top 100              |
-| Llama de racha                                                  | 3 victorias clasificatorias seguidas |
+| Objeto                                                          | Se consigue con               |
+| --------------------------------------------------------------- | ----------------------------- |
+| Marco jade y el título Aspirante                                | 5 victorias clasificatorias   |
+| Aura de musgo, Rastro de musgo, Tajo de musgo                   | 5 victorias clasificatorias   |
+| Marco del emblema en el color del ribete                        | 5 victorias clasificatorias   |
+| Marco rosa y el título Veterano                                 | 25 victorias clasificatorias  |
+| Aura de brasas, Rastro de brasas, Tajo de brasas                | 25 victorias clasificatorias  |
+| Luz ascendente, Disolución en ceniza                            | 25 victorias clasificatorias  |
+| Aura de escarcha, Rastro de escarcha, Tajo de escarcha          | 75 victorias clasificatorias  |
+| Remolino de hojas, Disolución en niebla                         | 75 victorias clasificatorias  |
+| Marco del emblema de hierro                                     | 75 victorias clasificatorias  |
+| Marco turquesa y el título Señor de la guerra                   | 200 victorias clasificatorias |
+| Lluvia de pétalos, Disolución en esquirlas                      | 200 victorias clasificatorias |
+| Marco del emblema de plata                                      | 200 victorias clasificatorias |
+| Aura de luz estelar, Rastro de luz estelar, Tajo de luz estelar | 500 victorias clasificatorias |
+| Lluvia de estrellas, Disolución en polvo estelar                | 500 victorias clasificatorias |
+| Marco orquídea y el título Campeón                              | Un puesto en el Top 100       |
+| Marco del emblema dorado                                        | Un puesto en el Top 100       |
 
-Los objetos del Top 100 y la llama solo duran mientras los mantienes. Si sales del Top 100 o
-pierdes una partida clasificatoria, vuelven al aspecto predeterminado hasta que los consigas de
-nuevo. Lo que elegiste sigue elegido.
+Los objetos del Top 100 solo duran mientras los mantienes. Si sales del Top 100, vuelven al aspecto
+predeterminado hasta que los consigas de nuevo. Lo que elegiste sigue elegido.
+
+La llama de racha no es algo que elijas. Se enciende sola junto a tu nombre con una racha de 3
+victorias clasificatorias y se apaga cuando la racha termina. Todos los jugadores la ven, en el
+lobby y en la partida.
 
 ## En el suelo
 
@@ -61,7 +63,7 @@ enfocas, y lo que la consigue. Una muestra bloqueada aparece atenuada, con un pe
 elección se aplica al instante. Los demás jugadores la ven a partir del siguiente lobby al que te
 unas.
 
-Junto a las filas (encima de ellas en un móvil), tu personaje lleva tu aspecto y deambula: camina, se queda quieto, golpea y lanza hechizos, para que el aura, el rastro y la estela del arma se vean en movimiento. Sigue a la vista mientras te desplazas. Los selectores Principal y Secundaria que hay debajo muestran el aspecto con cualquier par de profesiones; solo cambian la vista previa, nunca tu personaje. Mantén pulsada una muestra para probártela, aunque esté bloqueada: la línea dice qué estás previsualizando y, mientras esté bloqueada, qué la consigue. Suelta sobre un objeto conseguido para llevarlo. Suelta sobre uno bloqueado, o desliza fuera de la muestra, y no cambia nada. Con teclado, mantén Espacio sobre una muestra.
+Junto a las filas (encima de ellas en un móvil), tu personaje lleva tu aspecto y deambula: camina, se queda quieto, golpea y lanza hechizos, para que el aura, el rastro y la estela del arma se vean en movimiento. Sigue a la vista mientras te desplazas. Los selectores Principal y Secundaria que hay debajo funcionan como en el Creador de personajes y muestran el aspecto con cualquier par de profesiones; solo cambian la vista previa, nunca tu personaje. Mantén pulsada una muestra para probártela, aunque esté bloqueada: la línea dice qué estás previsualizando y, mientras esté bloqueada, qué la consigue. Suelta sobre un objeto conseguido para llevarlo. Suelta sobre uno bloqueado, o desliza fuera de la muestra, y no cambia nada. Con teclado, mantén Espacio sobre una muestra.
 
 ## Ver los cosméticos de otros jugadores
 

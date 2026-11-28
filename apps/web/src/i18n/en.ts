@@ -405,8 +405,6 @@ export const en = {
   "cosmetics.detail": "{name}: {requirement}",
   "cosmetics.locked": "Locked",
   "cosmetics.previewing": "Previewing: {name}",
-  "cosmetics.previewPrimary": "Primary",
-  "cosmetics.previewSecondary": "Secondary",
   "cosmetics.height": "Height",
   "cosmetics.heightShort": "Short",
   "cosmetics.heightAverage": "Average",
@@ -416,10 +414,7 @@ export const en = {
   "cosmetics.buildAverage": "Average",
   "cosmetics.buildHeavy": "Heavy",
   "cosmetics.none": "None",
-  "cosmetics.requires.streak": {
-    one: "{count} ranked win in a row",
-    other: "{count} ranked wins in a row",
-  },
+  "cosmetics.flameAuto": "A ranked win streak of {count} or more lights a flame by your name.",
   "cosmetics.requires.top": "Top {rank}",
   "cosmetics.requires.wins": {
     one: "{count} ranked win",
@@ -428,7 +423,6 @@ export const en = {
   "cosmetics.slot.aura": "Ground aura",
   "cosmetics.slot.dissolve": "Death dissolve",
   "cosmetics.slot.emblemFrame": "Emblem frame",
-  "cosmetics.slot.flame": "Win-streak flame",
   "cosmetics.slot.frame": "Name plate frame",
   "cosmetics.slot.spawn": "Spawn-in style",
   "cosmetics.slot.swing": "Weapon trail",

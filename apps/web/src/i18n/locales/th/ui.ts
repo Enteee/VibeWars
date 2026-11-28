@@ -374,8 +374,6 @@ export default {
   "cosmetics.detail": "{name}: {requirement}",
   "cosmetics.locked": "ล็อกอยู่",
   "cosmetics.previewing": "กำลังดูตัวอย่าง: {name}",
-  "cosmetics.previewPrimary": "อาชีพหลัก",
-  "cosmetics.previewSecondary": "อาชีพรอง",
   "cosmetics.height": "ส่วนสูง",
   "cosmetics.heightShort": "เตี้ย",
   "cosmetics.heightAverage": "ปานกลาง",
@@ -385,9 +383,7 @@ export default {
   "cosmetics.buildAverage": "ปานกลาง",
   "cosmetics.buildHeavy": "ล่ำสัน",
   "cosmetics.none": "ไม่มี",
-  "cosmetics.requires.streak": {
-    other: "ชนะจัดอันดับติดกัน {count} ครั้ง",
-  },
+  "cosmetics.flameAuto": "ชนะแรงก์ติดต่อกัน {count} ครั้งขึ้นไป จะมีเปลวไฟลุกข้างชื่อของคุณ",
   "cosmetics.requires.top": "อันดับ {rank} แรก",
   "cosmetics.requires.wins": {
     other: "ชนะจัดอันดับ {count} ครั้ง",
@@ -395,7 +391,6 @@ export default {
   "cosmetics.slot.aura": "ออร่าบนพื้น",
   "cosmetics.slot.dissolve": "การสลายเมื่อตาย",
   "cosmetics.slot.emblemFrame": "กรอบตราสัญลักษณ์",
-  "cosmetics.slot.flame": "เปลวไฟชนะติดกัน",
   "cosmetics.slot.frame": "กรอบป้ายชื่อ",
   "cosmetics.slot.spawn": "สไตล์การปรากฏตัว",
   "cosmetics.slot.swing": "รอยอาวุธ",

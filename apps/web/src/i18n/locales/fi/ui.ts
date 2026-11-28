@@ -412,8 +412,6 @@ export default {
   "cosmetics.detail": "{name}: {requirement}",
   "cosmetics.locked": "Lukittu",
   "cosmetics.previewing": "Esikatselu: {name}",
-  "cosmetics.previewPrimary": "Ensisijainen",
-  "cosmetics.previewSecondary": "Toissijainen",
   "cosmetics.height": "Pituus",
   "cosmetics.heightShort": "Lyhyt",
   "cosmetics.heightAverage": "Keskikokoinen",
@@ -423,10 +421,8 @@ export default {
   "cosmetics.buildAverage": "Keskikokoinen",
   "cosmetics.buildHeavy": "Roteva",
   "cosmetics.none": "Ei mitään",
-  "cosmetics.requires.streak": {
-    one: "{count} rankattu voitto putkeen",
-    other: "{count} rankattua voittoa putkeen",
-  },
+  "cosmetics.flameAuto":
+    "Vähintään {count} rankattua voittoa putkeen sytyttää liekin nimesi viereen.",
   "cosmetics.requires.top": "Top {rank}",
   "cosmetics.requires.wins": {
     one: "{count} rankattu voitto",
@@ -435,7 +431,6 @@ export default {
   "cosmetics.slot.aura": "Maa-aura",
   "cosmetics.slot.dissolve": "Kuoleman haihtuminen",
   "cosmetics.slot.emblemFrame": "Tunnuksen kehys",
-  "cosmetics.slot.flame": "Voittoputken liekki",
   "cosmetics.slot.frame": "Nimikilven kehys",
   "cosmetics.slot.spawn": "Ilmestymistyyli",
   "cosmetics.slot.swing": "Asejälki",

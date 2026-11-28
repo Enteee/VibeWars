@@ -423,8 +423,6 @@ export default {
   "cosmetics.detail": "{name}: {requirement}",
   "cosmetics.locked": "Zaključano",
   "cosmetics.previewing": "Pregled: {name}",
-  "cosmetics.previewPrimary": "Primarna",
-  "cosmetics.previewSecondary": "Sekundarna",
   "cosmetics.height": "Visina",
   "cosmetics.heightShort": "Niska",
   "cosmetics.heightAverage": "Prosječna",
@@ -434,11 +432,8 @@ export default {
   "cosmetics.buildAverage": "Prosječna",
   "cosmetics.buildHeavy": "Krupna",
   "cosmetics.none": "Ništa",
-  "cosmetics.requires.streak": {
-    one: "{count} rangirana pobjeda zaredom",
-    few: "{count} rangirane pobjede zaredom",
-    other: "{count} rangiranih pobjeda zaredom",
-  },
+  "cosmetics.flameAuto":
+    "Niz od {count} ili više rangiranih pobjeda zaredom pali plamen uz tvoje ime.",
   "cosmetics.requires.top": "Top {rank}",
   "cosmetics.requires.wins": {
     one: "{count} rangirana pobjeda",
@@ -448,7 +443,6 @@ export default {
   "cosmetics.slot.aura": "Aura na tlu",
   "cosmetics.slot.dissolve": "Rasplinuće pri smrti",
   "cosmetics.slot.emblemFrame": "Okvir amblema",
-  "cosmetics.slot.flame": "Plamen niza pobjeda",
   "cosmetics.slot.frame": "Okvir pločice s imenom",
   "cosmetics.slot.spawn": "Stil pojavljivanja",
   "cosmetics.slot.swing": "Trag oružja",

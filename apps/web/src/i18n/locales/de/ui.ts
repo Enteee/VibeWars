@@ -407,8 +407,6 @@ export default {
   "cosmetics.detail": "{name}: {requirement}",
   "cosmetics.locked": "Gesperrt",
   "cosmetics.previewing": "Vorschau: {name}",
-  "cosmetics.previewPrimary": "Primär",
-  "cosmetics.previewSecondary": "Sekundär",
   "cosmetics.height": "Größe",
   "cosmetics.heightShort": "Klein",
   "cosmetics.heightAverage": "Mittel",
@@ -418,10 +416,8 @@ export default {
   "cosmetics.buildAverage": "Mittel",
   "cosmetics.buildHeavy": "Kräftig",
   "cosmetics.none": "Keine",
-  "cosmetics.requires.streak": {
-    one: "{count} gewerteter Sieg in Folge",
-    other: "{count} gewertete Siege in Folge",
-  },
+  "cosmetics.flameAuto":
+    "Eine Serie von {count} oder mehr gewerteten Siegen entzündet eine Flamme neben deinem Namen.",
   "cosmetics.requires.top": "Top {rank}",
   "cosmetics.requires.wins": {
     one: "{count} gewerteter Sieg",
@@ -430,7 +426,6 @@ export default {
   "cosmetics.slot.aura": "Bodenaura",
   "cosmetics.slot.dissolve": "Todesauflösung",
   "cosmetics.slot.emblemFrame": "Wappenrahmen",
-  "cosmetics.slot.flame": "Siegesserien-Flamme",
   "cosmetics.slot.frame": "Namensschild-Rahmen",
   "cosmetics.slot.spawn": "Erscheinungsstil",
   "cosmetics.slot.swing": "Waffenspur",

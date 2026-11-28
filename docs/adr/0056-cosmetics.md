@@ -60,7 +60,7 @@ There is no server to say who earned what. ADR-0055's leaderboard is public, rep
    - death dissolve;
    - emblem frame;
    - banner shape;
-   - win-streak flame beside the name, shown while the leaderboard's `streak` is ≥ 3.
+   - win-streak flame beside the name, shown while the leaderboard's `streak` is ≥ 3. It is not an item and not picked (#4325): every viewer derives it from the key's leaderboard facts alone, so no id carries it.
 
    Cape pattern removed by operator request (#4219).
 

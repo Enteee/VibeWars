@@ -4,7 +4,13 @@ import type { Leaderboard, LeaderboardEntry } from "../net/leaderboard.js";
 import { loadPlayerKey } from "../net/transport/player-key.js";
 import { DEATH_SECONDS, RESPAWN_SECONDS } from "../render/body-reactions.js";
 import { NO_BODY_CHOICE, bodyFromKey } from "./body.js";
-import { COSMETIC_CATALOG, COSMETIC_SLOTS, cosmeticById, type CosmeticEntry } from "./catalog.js";
+import {
+  COSMETIC_CATALOG,
+  COSMETIC_SLOTS,
+  STREAK_FLAME,
+  cosmeticById,
+  type CosmeticEntry,
+} from "./catalog.js";
 import { checkCosmetic } from "./check.js";
 import {
   buildSelection,
@@ -17,7 +23,7 @@ import {
   wornOf,
 } from "./selection.js";
 import { createCosmeticsStore } from "./store.js";
-import { FLAME_STREAK, TIERS, TOP_RANK, isUnlocked } from "./unlocks.js";
+import { FLAME_STREAK, TIERS, TOP_RANK, isUnlocked, streakFlame } from "./unlocks.js";
 
 /** A `Storage` in memory. */
 function memory(): Storage & { readonly items: Map<string, string> } {
@@ -78,9 +84,16 @@ describe("unlocks (ADR-0056)", () => {
     expect(isUnlocked(entry("frame-orchid"), facts(0, TOP_RANK))).toBe(true);
   });
 
-  it("lights the flame from the streak alone", () => {
-    expect(isUnlocked(entry("flame-streak"), facts(500, 1, FLAME_STREAK - 1))).toBe(false);
-    expect(isUnlocked(entry("flame-streak"), facts(0, null, FLAME_STREAK))).toBe(true);
+  it("lights the flame from the streak alone, and never off the board (#4325)", () => {
+    expect(streakFlame(facts(500, 1, FLAME_STREAK - 1))).toBe(false);
+    expect(streakFlame(facts(0, null, FLAME_STREAK))).toBe(true);
+    expect(streakFlame(undefined)).toBe(false);
+  });
+
+  it("has no flame to pick: it is no item and no slot (#4325)", () => {
+    expect(cosmeticById("flame-streak")).toBeUndefined();
+    expect(COSMETIC_SLOTS).not.toContain("flame");
+    expect(COSMETIC_CATALOG.some((each) => each.look.kind === "flame")).toBe(false);
   });
 
   it("earns nothing off the leaderboard", () => {
@@ -93,6 +106,17 @@ describe("checkCosmetic (ADR-0056 §4)", () => {
     for (const each of COSMETIC_CATALOG) {
       expect(checkCosmetic(each), each.id).toEqual([]);
     }
+  });
+
+  it("passes the streak flame, drawn as an item would be (#4325)", () => {
+    const flame: CosmeticEntry = {
+      id: "streak-flame",
+      slot: "title",
+      requires: { wins: 0 },
+      look: STREAK_FLAME,
+      name: "cosmetics.item.flame",
+    };
+    expect(checkCosmetic(flame)).toEqual([]);
   });
 
   it("fails a team colour, a big or strong ground effect, and one with no size", () => {
@@ -269,6 +293,19 @@ describe("a cosmetic selection (ADR-0056)", () => {
     });
   });
 
+  it("wears the flame at a streak of FLAME_STREAK, whatever the ids (#4325)", () => {
+    expect(wornOf([], facts(0, null, FLAME_STREAK))).toEqual({ flame: STREAK_FLAME });
+    expect(wornOf([], facts(0, null, FLAME_STREAK - 1))).toEqual({});
+    expect(wornOf([], undefined)).toEqual({});
+    expect(wornOf(["frame-jade"], facts(TIERS[1], null, FLAME_STREAK))).toEqual({
+      frame: entry("frame-jade"),
+      flame: STREAK_FLAME,
+    });
+    expect(wornOf(["frame-jade", "flame-streak"], facts(TIERS[1]))).toEqual({
+      frame: entry("frame-jade"),
+    });
+  });
+
   it("keeps a lost Top item picked, but draws it default for you too", () => {
     expect(ownCosmetics({ frame: "frame-orchid" }, facts(0, TOP_RANK))).toEqual({
       frame: entry("frame-orchid"),
@@ -293,6 +330,20 @@ describe("the cosmetics store (ADR-0056)", () => {
     storage.setItem(
       "vibewars.cosmetics",
       JSON.stringify({ choice: { frame: "title-veteran" }, facts: null }),
+    );
+    expect(createCosmeticsStore(storage).choice()).toEqual({});
+    expect(storage.items.has("vibewars.cosmetics")).toBe(false);
+  });
+
+  it("deletes a stored record that picked the flame, now no item (#4325)", () => {
+    const storage = memory();
+    storage.setItem(
+      "vibewars.cosmetics",
+      JSON.stringify({
+        choice: { frame: "frame-jade", flame: "flame-streak" },
+        body: NO_BODY_CHOICE,
+        facts: null,
+      }),
     );
     expect(createCosmeticsStore(storage).choice()).toEqual({});
     expect(storage.items.has("vibewars.cosmetics")).toBe(false);
