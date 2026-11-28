@@ -81,6 +81,7 @@ jobs:
         env:
           SPECS: ${{ steps.select.outputs.specs }}
         run: |
+          set -o pipefail
           # shellcheck disable=SC2086
           matrix=$(devenv shell -- node scripts/ci/select-e2e-specs.mjs --plan $SPECS | tail -n 1)
           echo "$matrix"
