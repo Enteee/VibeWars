@@ -71,7 +71,7 @@ export interface Roughened {
 }
 
 /** FNV-1a, 32 bit: a seed from a string. */
-function hashString(text: string): number {
+export function hashString(text: string): number {
   let hash = 2166136261;
   for (let index = 0; index < text.length; index++) {
     hash = Math.imul(hash ^ text.charCodeAt(index), 16777619);
@@ -166,7 +166,10 @@ function inPolygon(point: Vec2, q: readonly Vec2[]): boolean {
   for (let i = 0, j = q.length - 1; i < q.length; j = i++) {
     const a = at(q, i);
     const b = at(q, j);
-    if (a.y > point.y !== b.y > point.y && point.x < ((b.x - a.x) * (point.y - a.y)) / (b.y - a.y) + a.x) {
+    if (
+      a.y > point.y !== b.y > point.y &&
+      point.x < ((b.x - a.x) * (point.y - a.y)) / (b.y - a.y) + a.x
+    ) {
       inside = !inside;
     }
   }
@@ -268,9 +271,11 @@ export function roughenPolygon(
 }
 
 /**
- * Whether `points` already look roughened as `kind`: more than two points
- * per L of perimeter, which no authored shape has. The tool refuses to
- * roughen a map twice.
+ * Whether `points` already look roughened as `kind`: more than 16 points,
+ * at least one every 2 L of perimeter (the roughening gives one every L
+ * or so). An authored shape that dense is a small round pool of a dozen
+ * corners; one with that many corners is a long, sparse river. The tool
+ * refuses to roughen a map twice.
  */
 export function looksRoughened(points: readonly Vec2[], kind: RoughenKind): boolean {
   let perimeter = 0;
@@ -279,5 +284,5 @@ export function looksRoughened(points: readonly Vec2[], kind: RoughenKind): bool
     const b = at(points, i + 1);
     perimeter += Math.hypot(b.x - a.x, b.y - a.y);
   }
-  return points.length > (2 * perimeter) / ROUGHEN[kind].L;
+  return points.length > 16 && points.length >= perimeter / (2 * ROUGHEN[kind].L);
 }

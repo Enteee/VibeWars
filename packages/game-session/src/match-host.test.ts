@@ -832,6 +832,13 @@ describe("a map's layers (#3017)", () => {
     segment({ x: 920, y: 1200 }, { x: 900, y: 1200 }),
     segment({ x: 900, y: 1200 }, { x: 900, y: 0 }),
   ];
+  /** The strip as a body of deep water. */
+  const POND = [
+    { x: 900, y: 0 },
+    { x: 920, y: 0 },
+    { x: 920, y: 1200 },
+    { x: 900, y: 1200 },
+  ];
 
   /** How far east a team 1 player gets walking east for 2 s. */
   const walkEast = async (layers: MatchLayers): Promise<number> => {
@@ -847,7 +854,7 @@ describe("a map's layers (#3017)", () => {
   };
 
   it("stops a ground player at deep water", async () => {
-    const x = await walkEast({ ...flatLayers(ARENA.walls), deepWater: [STRIP] });
+    const x = await walkEast({ ...flatLayers(ARENA.walls), deepWater: [[POND]] });
     expect(x).toBeLessThan(900);
     expect(x).toBeGreaterThan(850);
   });
