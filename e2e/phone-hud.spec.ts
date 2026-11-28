@@ -189,7 +189,10 @@ async function expectApart(
           (phone === undefined || (frame.width === phone.width && frame.height === phone.height))
         );
       },
-      { timeout: 5_000 },
+      // The toast comes up with the match's music, once the countdown
+      // ends; the countdown waits for the baked ground (#4309), so the
+      // target can come a whole countdown before it.
+      { timeout: 15_000 },
     )
     .toBe(true);
   const boxes = new Map<string, Box>();
