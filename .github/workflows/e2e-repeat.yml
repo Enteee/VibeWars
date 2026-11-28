@@ -75,6 +75,10 @@ jobs:
       # Lists the specs' tests (Playwright), so the plan weighs a spec as it is now (#4347).
       - uses: ./.github/actions/devenv
 
+      # Specs import the packages' dist, which the listing loads.
+      - name: Build
+        run: devenv shell -- pnpm run build
+
       # Packs the specs into jobs; refuses a PR too big for the budget.
       - id: plan
         name: Plan jobs
