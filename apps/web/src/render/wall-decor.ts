@@ -2,11 +2,11 @@ import { distancePointToSegment, type Vec2 } from "@vibewars/game-core";
 import { cameraFacingEdges } from "@vibewars/game-maps/geometry";
 import { WALL_DECOR_SNAP } from "@vibewars/game-maps/schema";
 
-import type { RenderableWall } from "./arena-snapshot.js";
+import type { MapStructure, RenderableWall } from "./arena-snapshot.js";
 import { clipToBox } from "./cover-pieces.js";
 import type { DecorCommand, MapDecor } from "./decor-art.js";
 import type { Box } from "./layer-surfaces.js";
-import { WALL_HEIGHT } from "./layer-surfaces.js";
+import { deckHeldBy, deckSideLow, WALL_HEIGHT } from "./layer-surfaces.js";
 import { elevationOf } from "./render-order.js";
 
 /**
@@ -18,9 +18,14 @@ import { elevationOf } from "./render-order.js";
 /** How far under its face's top edge a wall piece's top hangs, in world units. */
 export const WALL_DECOR_TOP_INSET = 4;
 
-/** Where a wall piece hangs: its wall, how far its art is lifted, and the face it is clipped to. */
+/**
+ * Where a wall piece hangs: its wall, the deck that wall holds up if any,
+ * how far its art is lifted, and the face it is clipped to.
+ */
 export interface WallDecorFace {
   readonly wall: RenderableWall;
+  /** The deck `wall` is a column of: its face is the column's, up to the deck's side. */
+  readonly held: MapStructure["decks"][number] | undefined;
   /** What its commands are lifted by: its top `WALL_DECOR_TOP_INSET` under the face's top. */
   readonly lift: number;
   /** Its wall's face, in the commands' own coordinates, before the lift. */
@@ -29,16 +34,18 @@ export interface WallDecorFace {
 
 /**
  * The face `prop` hangs on: the camera-facing edge of a wall of its layer
- * nearest its `at`, within `WALL_DECOR_SNAP`. `undefined` on a map of one
- * layer, whose walls are drawn flat and show no face, or with no such edge.
+ * nearest its `at`, within `WALL_DECOR_SNAP`. A wall holding up a deck
+ * shows a column, as tall as the foot of the deck's side, and the piece
+ * hangs under that side. `undefined` on a map of one layer, whose walls
+ * are drawn flat and show no face, or with no such edge.
  */
 export function wallDecorFace(
   prop: MapDecor,
   walls: readonly RenderableWall[],
-  ground: number,
-  layerCount: number,
+  structure: Pick<MapStructure, "decks" | "ground" | "layerCount">,
 ): WallDecorFace | undefined {
-  if (layerCount === 1) {
+  const { ground } = structure;
+  if (structure.layerCount === 1) {
     return undefined;
   }
   let best: { wall: RenderableWall; a: Vec2; b: Vec2; apart: number } | undefined;
@@ -58,18 +65,21 @@ export function wallDecorFace(
   }
   const { wall, a, b } = best;
   const base = elevationOf(wall.layer, ground);
-  const lift = base + WALL_HEIGHT - WALL_DECOR_TOP_INSET;
+  const held = deckHeldBy(wall, structure);
+  const top = held === undefined ? base + WALL_HEIGHT : deckSideLow(held, walls, ground);
+  const lift = top - WALL_DECOR_TOP_INSET;
   // The edge's own y under the piece: the face runs from there up to the wall's top.
   const t = b.x === a.x ? 0 : Math.min(1, Math.max(0, (prop.at.x - a.x) / (b.x - a.x)));
   const foot = a.y + (b.y - a.y) * t;
   return {
     wall,
+    held,
     lift,
     clip: {
       left: Math.min(a.x, b.x),
       right: Math.max(a.x, b.x),
       top: foot - WALL_DECOR_TOP_INSET,
-      bottom: foot + WALL_HEIGHT - WALL_DECOR_TOP_INSET,
+      bottom: foot + top - base - WALL_DECOR_TOP_INSET,
     },
   };
 }

@@ -5020,8 +5020,9 @@ export class ArenaScene extends Phaser.Scene {
    * A wall piece (#4297) hung on its wall's face: clipped to that face, in
    * the wall's band right over it, so a body in front covers it and the
    * wall's top is never under it; over a tunnel, in graphics faded with
-   * that tunnel's cover, as the wall's own piece there is. Nothing on a map
-   * whose walls show no face.
+   * that tunnel's cover, as the wall's own piece there is. On a wall
+   * holding up a deck, on its column, right over it and under the deck.
+   * Nothing on a map whose walls show no face.
    */
   private hangDecor(
     prop: MapDecor,
@@ -5032,23 +5033,29 @@ export class ArenaScene extends Phaser.Scene {
     tint: number | undefined,
     bake: (depth: number, entry: () => BakedDecor) => void,
   ): void {
-    const face = wallDecorFace(prop, walls, structure.ground, structure.layerCount);
+    const face = wallDecorFace(prop, walls, structure);
     if (face === undefined) {
       return;
     }
-    const { lift, clip, wall } = face;
-    const item: RenderItem = { kind: "decor", layer: prop.layer, band: 0, part: "wall" };
+    const { lift, clip, wall, held } = face;
+    const item: RenderItem =
+      held === undefined
+        ? { kind: "decor", layer: prop.layer, band: 0, part: "wall" }
+        : { kind: "decor", layer: held.layer - 1, band: 0, part: "column" };
     const commands = clipDecor(decorCommands(prop, colours, 0, true), clip);
     const base = elevationOf(wall.layer, structure.ground);
     const middle = { x: prop.at.x, y: prop.at.y - base - WALL_HEIGHT / 2 };
-    const over = wallPieces(shapeOutline(wall), base, base + WALL_HEIGHT, covers).find(
-      ({ tunnel, box }) =>
-        tunnel !== undefined &&
-        middle.x >= box.left &&
-        middle.x <= box.right &&
-        middle.y >= box.top &&
-        middle.y <= box.bottom,
-    )?.tunnel;
+    const over =
+      held !== undefined
+        ? undefined
+        : wallPieces(shapeOutline(wall), base, base + WALL_HEIGHT, covers).find(
+            ({ tunnel, box }) =>
+              tunnel !== undefined &&
+              middle.x >= box.left &&
+              middle.x <= box.right &&
+              middle.y >= box.top &&
+              middle.y <= box.bottom,
+          )?.tunnel;
     if (over === undefined) {
       bake(renderOrder(item), () => ({ commands, tint, lift }));
       return;

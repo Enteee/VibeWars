@@ -543,7 +543,7 @@ export function shapeHoldsCentre(shape: RenderableShape, wall: RenderableShape):
 /** The deck `wall` holds up, if it stands under one. */
 export function deckHeldBy(
   wall: RenderableWall,
-  structure: MapStructure,
+  structure: Pick<MapStructure, "decks">,
 ): MapStructure["decks"][number] | undefined {
   return structure.decks.find(
     (deck) => deck.layer > wall.layer && shapeHoldsCentre(deck.footprint, wall),
