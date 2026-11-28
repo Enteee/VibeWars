@@ -297,9 +297,11 @@ export const MAX_ZONES = 32;
  * The most corners the `navCopy` of all of a map's harmful zones and
  * teleport entries have together, a rectangle's four included (#3026,
  * #3030, #4303): each is a node of the bots' walk graph, whose build
- * grows about with the cube of its nodes.
+ * grows about with the cube of its nodes. Ember Pits, roughened, reads
+ * 78: 58 for its four molten pits and two scorched patches, 20 for its
+ * two hand-drawn vents.
  */
-export const MAX_HARMFUL_ZONE_POINTS = 64;
+export const MAX_HARMFUL_ZONE_POINTS = 80;
 
 /**
  * The most corners all of a map's harmful zones and teleport entries

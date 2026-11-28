@@ -892,7 +892,18 @@ test("at the arena's bottom edge, an RMB drag down looks past it, and springs ba
   const panned = atWall + 200 / zoom;
   await expect.poll(cameraY).toBeGreaterThan(panned - 3);
   expect(await cameraY()).toBeLessThan(panned + 3);
-  expect(panned).toBeGreaterThan(Math.max(...ARENA.bounds.outline.map(({ y }) => y)));
+  // Below the arena's edge under you: a roughened edge (#4303) is ragged, so not its lowest point.
+  const atX = Number(((await stage.getAttribute("data-camera")) ?? "").split(",")[0]);
+  const outline = ARENA.bounds.outline;
+  const edgeBelow = Math.max(
+    ...outline.flatMap((a, at) => {
+      const b = outline[(at + 1) % outline.length] ?? a;
+      return (a.x - atX) * (b.x - atX) <= 0 && a.x !== b.x
+        ? [a.y + ((atX - a.x) / (b.x - a.x)) * (b.y - a.y)]
+        : [];
+    }),
+  );
+  expect(panned).toBeGreaterThan(edgeBelow);
 
   // Let go: the view is on you again. RETURN_RATE (7/s)
   // brings it within 3 px in about 0.65 s; a loaded runner needs more than

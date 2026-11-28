@@ -1143,8 +1143,23 @@ describe("navCopy (#4303)", () => {
     expect(navCopy(rectangle, { tolerance: NAV_COPY_TOLERANCE, grow: "out" })).toBe(rectangle);
   });
 
+  it("keeps a hand-drawn shape with a small jog as it is", () => {
+    const stair = [
+      vec2(0, 0),
+      vec2(200, 0),
+      vec2(200, 80),
+      vec2(104, 80),
+      vec2(100, 86),
+      vec2(0, 86),
+    ];
+    expect(navCopy(stair, { tolerance: NAV_COPY_TOLERANCE, grow: "in" })).toBe(stair);
+  });
+
   it("gives a sliver too thin to keep its hull", () => {
-    const sliver = [vec2(0, 0), vec2(50, 4), vec2(100, 0), vec2(50, 5), vec2(0, 1)];
+    // 40 corners 10 units apart, never more than 5 off a line: roughened, and nothing to keep.
+    const sliver = Array.from({ length: 40 }, (_, at) =>
+      at < 20 ? vec2(at * 10, at % 2) : vec2((39 - at) * 10, 4 + (at % 2)),
+    );
     const copy = navCopy(sliver, { tolerance: NAV_COPY_TOLERANCE, grow: "out" });
     expect(copy.length).toBeGreaterThanOrEqual(3);
     for (const point of sliver) {
