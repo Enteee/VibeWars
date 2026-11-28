@@ -1206,8 +1206,11 @@ export function mountProfessions(
   const element = h("div", "editor-row editor-professions");
   element.dataset.cause = "professions";
   element.setAttribute("data-tutorial", "professions");
+  // A team editor has no character open yet: `update` shows the real pair.
   const picker = mountProfessionPicker(element, {
-    ...professionOptions(host.current()),
+    primary: "warrior",
+    secondary: undefined,
+    secondaries: "none-allowed",
     // Read when a grid opens: the character as it is then.
     note: (primary, secondary) => professionOptions(host.current()).note?.(primary, secondary),
     onPick: (primary, secondary) => {
