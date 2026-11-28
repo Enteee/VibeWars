@@ -425,8 +425,6 @@ export default {
   "cosmetics.detail": "{name}: {requirement}",
   "cosmetics.locked": "Bloqueado",
   "cosmetics.previewing": "Vista previa: {name}",
-  "cosmetics.previewPrimary": "Principal",
-  "cosmetics.previewSecondary": "Secundaria",
   "cosmetics.height": "Altura",
   "cosmetics.heightShort": "Baja",
   "cosmetics.heightAverage": "Media",
@@ -436,11 +434,8 @@ export default {
   "cosmetics.buildAverage": "Media",
   "cosmetics.buildHeavy": "Robusta",
   "cosmetics.none": "Ninguno",
-  "cosmetics.requires.streak": {
-    one: "{count} victoria clasificatoria seguida",
-    many: "{count} victorias clasificatorias seguidas",
-    other: "{count} victorias clasificatorias seguidas",
-  },
+  "cosmetics.flameAuto":
+    "Una racha de {count} o más victorias clasificatorias enciende una llama junto a tu nombre.",
   "cosmetics.requires.top": "Top {rank}",
   "cosmetics.requires.wins": {
     one: "{count} victoria clasificatoria",
@@ -450,7 +445,6 @@ export default {
   "cosmetics.slot.aura": "Aura de suelo",
   "cosmetics.slot.dissolve": "Disolución al morir",
   "cosmetics.slot.emblemFrame": "Marco del emblema",
-  "cosmetics.slot.flame": "Llama de racha",
   "cosmetics.slot.frame": "Marco de la placa de nombre",
   "cosmetics.slot.spawn": "Estilo de aparición",
   "cosmetics.slot.swing": "Rastro del arma",

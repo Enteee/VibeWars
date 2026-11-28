@@ -7,29 +7,30 @@ Kozmetikler, adının, altındaki zeminin, savuruşunun ve pelerininin diğer oy
 Kozmetikleri, herkese açık lider tablosunun saydığı şekliyle doğrulanmış dereceli galibiyetlerle
 kazanırsın. Kimse onları dağıtmaz: herkes lider tablosuna bakıp ne kazandığını görebilir.
 
-| Öğe                                                          | Nasıl kazanılır               |
-| ------------------------------------------------------------ | ----------------------------- |
-| Yeşim çerçeve ve Rakip unvanı                                | 5 dereceli galibiyet          |
-| Yosun aurası, Yosun izi, Yosun savuruşu                      | 5 dereceli galibiyet          |
-| Kenar renginde amblem çerçevesi                              | 5 dereceli galibiyet          |
-| Gül çerçeve ve Kıdemli unvanı                                | 25 dereceli galibiyet         |
-| Kor aurası, Kor izi, Kor savuruşu                            | 25 dereceli galibiyet         |
-| Yükselen ışık, Küle dönüşme                                  | 25 dereceli galibiyet         |
-| Ayaz aurası, Ayaz izi, Ayaz savuruşu                         | 75 dereceli galibiyet         |
-| Yaprak girdabı, Sise dönüşme                                 | 75 dereceli galibiyet         |
-| Demir amblem çerçevesi                                       | 75 dereceli galibiyet         |
-| Camgöbeği çerçeve ve Savaş lordu unvanı                      | 200 dereceli galibiyet        |
-| Taç yaprağı yağmuru, Kırıklara dönüşme                       | 200 dereceli galibiyet        |
-| Gümüş amblem çerçevesi                                       | 200 dereceli galibiyet        |
-| Yıldız ışığı aurası, Yıldız ışığı izi, Yıldız ışığı savuruşu | 500 dereceli galibiyet        |
-| Yıldız yağmuru, Yıldız tozuna dönüşme                        | 500 dereceli galibiyet        |
-| Orkide çerçeve ve Şampiyon unvanı                            | İlk 100'de bir yer            |
-| Yaldızlı amblem çerçevesi                                    | İlk 100'de bir yer            |
-| Galibiyet serisi alevi                                       | Üst üste 3 dereceli galibiyet |
+| Öğe                                                          | Nasıl kazanılır        |
+| ------------------------------------------------------------ | ---------------------- |
+| Yeşim çerçeve ve Rakip unvanı                                | 5 dereceli galibiyet   |
+| Yosun aurası, Yosun izi, Yosun savuruşu                      | 5 dereceli galibiyet   |
+| Kenar renginde amblem çerçevesi                              | 5 dereceli galibiyet   |
+| Gül çerçeve ve Kıdemli unvanı                                | 25 dereceli galibiyet  |
+| Kor aurası, Kor izi, Kor savuruşu                            | 25 dereceli galibiyet  |
+| Yükselen ışık, Küle dönüşme                                  | 25 dereceli galibiyet  |
+| Ayaz aurası, Ayaz izi, Ayaz savuruşu                         | 75 dereceli galibiyet  |
+| Yaprak girdabı, Sise dönüşme                                 | 75 dereceli galibiyet  |
+| Demir amblem çerçevesi                                       | 75 dereceli galibiyet  |
+| Camgöbeği çerçeve ve Savaş lordu unvanı                      | 200 dereceli galibiyet |
+| Taç yaprağı yağmuru, Kırıklara dönüşme                       | 200 dereceli galibiyet |
+| Gümüş amblem çerçevesi                                       | 200 dereceli galibiyet |
+| Yıldız ışığı aurası, Yıldız ışığı izi, Yıldız ışığı savuruşu | 500 dereceli galibiyet |
+| Yıldız yağmuru, Yıldız tozuna dönüşme                        | 500 dereceli galibiyet |
+| Orkide çerçeve ve Şampiyon unvanı                            | İlk 100'de bir yer     |
+| Yaldızlı amblem çerçevesi                                    | İlk 100'de bir yer     |
 
-İlk 100 öğeleri ve alev yalnızca onları elinde tuttuğun sürece kalır. İlk 100'ün dışına düşersen ya
-da dereceli bir maç kaybedersen, yeniden kazanana kadar varsayılan görünüme dönerler. Seçtiğin şey
-seçili kalır.
+İlk 100 öğeleri yalnızca onları elinde tuttuğun sürece kalır. İlk 100'ün dışına düşersen, yeniden
+kazanana kadar varsayılan görünüme dönerler. Seçtiğin şey seçili kalır.
+
+Galibiyet serisi alevi senin seçtiğin bir şey değildir. 3 dereceli galibiyetlik bir seride adının
+yanında kendiliğinden yanar ve seri bitince söner. Her oyuncu onu görür, lobide ve maçta.
 
 ## Zeminde
 
@@ -60,7 +61,7 @@ odakladığın örneğin adını ve neyle kazanıldığını yazar. Kilitli bir 
 küçük bir asma kilit olur. Seçimin hemen geçerli olur. Diğer oyuncular onu katıldığın bir sonraki
 lobiden itibaren görür.
 
-Sıraların yanında (telefonda üstlerinde) karakterin görünümünü giyer ve ortalıkta dolaşır; yürür, durur, savurur ve büyü yapar, böylece aura, iz ve silah izi hareket halinde görünür. Kaydırırken görünür kalır. Altındaki Birincil ve İkincil seçicileri görünümü herhangi bir meslek çiftinde gösterir; yalnızca önizlemeyi değiştirirler, karakterini asla. Denemek için bir örneğe basılı tut, kilitli olsa bile: satır neyi önizlediğini ve kilitliyken onu neyin kazandırdığını söyler. Kazanılmış bir öğede bırakırsan onu giyersin. Kilitli bir öğede bırakırsan ya da örneğin dışına kaydırırsan hiçbir şey değişmez. Klavyeyle bir örnekte Boşluk tuşunu basılı tut.
+Sıraların yanında (telefonda üstlerinde) karakterin görünümünü giyer ve ortalıkta dolaşır; yürür, durur, savurur ve büyü yapar, böylece aura, iz ve silah izi hareket halinde görünür. Kaydırırken görünür kalır. Altındaki Birincil ve İkincil seçicileri Karakter Oluşturucu'daki gibi çalışır ve görünümü herhangi bir meslek çiftinde gösterir; yalnızca önizlemeyi değiştirirler, karakterini asla. Denemek için bir örneğe basılı tut, kilitli olsa bile: satır neyi önizlediğini ve kilitliyken onu neyin kazandırdığını söyler. Kazanılmış bir öğede bırakırsan onu giyersin. Kilitli bir öğede bırakırsan ya da örneğin dışına kaydırırsan hiçbir şey değişmez. Klavyeyle bir örnekte Boşluk tuşunu basılı tut.
 
 ## Diğer oyuncuların kozmetiklerini görmek
 

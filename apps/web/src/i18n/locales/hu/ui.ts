@@ -405,8 +405,6 @@ export default {
   "cosmetics.detail": "{name}: {requirement}",
   "cosmetics.locked": "Zárolva",
   "cosmetics.previewing": "Előnézet: {name}",
-  "cosmetics.previewPrimary": "Elsődleges",
-  "cosmetics.previewSecondary": "Másodlagos",
   "cosmetics.height": "Magasság",
   "cosmetics.heightShort": "Alacsony",
   "cosmetics.heightAverage": "Átlagos",
@@ -416,10 +414,8 @@ export default {
   "cosmetics.buildAverage": "Átlagos",
   "cosmetics.buildHeavy": "Termetes",
   "cosmetics.none": "Nincs",
-  "cosmetics.requires.streak": {
-    one: "{count} rangsorolt győzelem zsinórban",
-    other: "{count} rangsorolt győzelem zsinórban",
-  },
+  "cosmetics.flameAuto":
+    "Legalább {count} rangsorolt győzelemből álló sorozat lángot gyújt a neved mellett.",
   "cosmetics.requires.top": "Top {rank}",
   "cosmetics.requires.wins": {
     one: "{count} rangsorolt győzelem",
@@ -428,7 +424,6 @@ export default {
   "cosmetics.slot.aura": "Talajaura",
   "cosmetics.slot.dissolve": "Halálkori szertefoszlás",
   "cosmetics.slot.emblemFrame": "Címerkeret",
-  "cosmetics.slot.flame": "Győzelmi sorozat lángja",
   "cosmetics.slot.frame": "Névtábla kerete",
   "cosmetics.slot.spawn": "Megjelenési stílus",
   "cosmetics.slot.swing": "Fegyvernyom",

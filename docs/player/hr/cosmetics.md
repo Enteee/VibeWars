@@ -7,28 +7,30 @@ Kozmetika mijenja kako tvoje ime, tlo pod tobom, tvoj zamah i tvoj plašt izgled
 Kozmetiku zarađuješ provjerenim rangiranim pobjedama, onako kako ih broji javna ljestvica. Nitko je
 ne dijeli: svatko može provjeriti ljestvicu i vidjeti što si zaradio.
 
-| Predmet                                                                          | Kako se zarađuje            |
-| -------------------------------------------------------------------------------- | --------------------------- |
-| Okvir od žada i titula Izazivač                                                  | 5 rangiranih pobjeda        |
-| Aura mahovine, Trag mahovine, Zamah mahovine                                     | 5 rangiranih pobjeda        |
-| Okvir amblema u boji ruba                                                        | 5 rangiranih pobjeda        |
-| Ružičasti okvir i titula Veteran                                                 | 25 rangiranih pobjeda       |
-| Aura žeravice, Trag žeravice, Zamah žeravice                                     | 25 rangiranih pobjeda       |
-| Uzlazna svjetlost, Rasplinuće u pepeo                                            | 25 rangiranih pobjeda       |
-| Aura mraza, Trag mraza, Zamah mraza                                              | 75 rangiranih pobjeda       |
-| Vrtlog lišća, Rasplinuće u maglu                                                 | 75 rangiranih pobjeda       |
-| Željezni okvir amblema                                                           | 75 rangiranih pobjeda       |
-| Tirkizni okvir i titula Vojskovođa                                               | 200 rangiranih pobjeda      |
-| Kiša latica, Rasplinuće u krhotine                                               | 200 rangiranih pobjeda      |
-| Srebrni okvir amblema                                                            | 200 rangiranih pobjeda      |
-| Aura zvjezdane svjetlosti, Trag zvjezdane svjetlosti, Zamah zvjezdane svjetlosti | 500 rangiranih pobjeda      |
-| Kiša zvijezda, Rasplinuće u zvjezdanu prašinu                                    | 500 rangiranih pobjeda      |
-| Okvir orhideje i titula Prvak                                                    | Mjesto u Top 100            |
-| Pozlaćeni okvir amblema                                                          | Mjesto u Top 100            |
-| Plamen niza pobjeda                                                              | 3 rangirane pobjede zaredom |
+| Predmet                                                                          | Kako se zarađuje       |
+| -------------------------------------------------------------------------------- | ---------------------- |
+| Okvir od žada i titula Izazivač                                                  | 5 rangiranih pobjeda   |
+| Aura mahovine, Trag mahovine, Zamah mahovine                                     | 5 rangiranih pobjeda   |
+| Okvir amblema u boji ruba                                                        | 5 rangiranih pobjeda   |
+| Ružičasti okvir i titula Veteran                                                 | 25 rangiranih pobjeda  |
+| Aura žeravice, Trag žeravice, Zamah žeravice                                     | 25 rangiranih pobjeda  |
+| Uzlazna svjetlost, Rasplinuće u pepeo                                            | 25 rangiranih pobjeda  |
+| Aura mraza, Trag mraza, Zamah mraza                                              | 75 rangiranih pobjeda  |
+| Vrtlog lišća, Rasplinuće u maglu                                                 | 75 rangiranih pobjeda  |
+| Željezni okvir amblema                                                           | 75 rangiranih pobjeda  |
+| Tirkizni okvir i titula Vojskovođa                                               | 200 rangiranih pobjeda |
+| Kiša latica, Rasplinuće u krhotine                                               | 200 rangiranih pobjeda |
+| Srebrni okvir amblema                                                            | 200 rangiranih pobjeda |
+| Aura zvjezdane svjetlosti, Trag zvjezdane svjetlosti, Zamah zvjezdane svjetlosti | 500 rangiranih pobjeda |
+| Kiša zvijezda, Rasplinuće u zvjezdanu prašinu                                    | 500 rangiranih pobjeda |
+| Okvir orhideje i titula Prvak                                                    | Mjesto u Top 100       |
+| Pozlaćeni okvir amblema                                                          | Mjesto u Top 100       |
 
-Predmeti iz Top 100 i plamen traju samo dok ih držiš. Ispadneš li iz Top 100 ili izgubiš rangirani
-meč, vraćaju se na zadani izgled dok ih ponovno ne zaradiš. Ono što si odabrao ostaje odabrano.
+Predmeti iz Top 100 traju samo dok ih držiš. Ispadneš li iz Top 100, vraćaju se na zadani izgled dok
+ih ponovno ne zaradiš. Ono što si odabrao ostaje odabrano.
+
+Plamen niza pobjeda nije nešto što biraš. Sam se pali pokraj tvog imena pri nizu od 3 rangirane
+pobjede i gasi se kad niz završi. Vidi ga svaki igrač, u predvorju i u meču.
 
 ## Na tlu
 
@@ -58,7 +60,7 @@ Tekst pokraj reda (ispod njega na mobitelu) imenuje uzorak na koji pokazuješ il
 čime se zarađuje. Zaključan uzorak je zatamnjen, s malim lokotom. Tvoj izbor vrijedi odmah. Drugi
 igrači ga vide od sljedećeg predvorja kojem se pridružiš.
 
-Pokraj redova (iznad njih na mobitelu) tvoj lik nosi tvoj izgled i šeće uokolo: hoda, stoji, zamahuje i baca čarolije, pa se aura, trag i trag oružja vide u pokretu. Ostaje na vidiku dok se pomičeš. Odabiri Primarna i Sekundarna ispod njega prikazuju izgled na bilo kojem paru profesija; mijenjaju samo pregled, nikad tvoj lik. Pritisni i drži uzorak da ga isprobaš, čak i zaključan: redak kaže što pregledavaš i, dok je zaključan, čime se zarađuje. Pusti na zarađenom predmetu da ga nosiš. Pusti na zaključanom ili kliži s uzorka i ništa se ne mijenja. Tipkovnicom drži razmaknicu na uzorku.
+Pokraj redova (iznad njih na mobitelu) tvoj lik nosi tvoj izgled i šeće uokolo: hoda, stoji, zamahuje i baca čarolije, pa se aura, trag i trag oružja vide u pokretu. Ostaje na vidiku dok se pomičeš. Odabiri Primarna i Sekundarna ispod njega rade kao u Uređivaču likova i prikazuju izgled na bilo kojem paru profesija; mijenjaju samo pregled, nikad tvoj lik. Pritisni i drži uzorak da ga isprobaš, čak i zaključan: redak kaže što pregledavaš i, dok je zaključan, čime se zarađuje. Pusti na zarađenom predmetu da ga nosiš. Pusti na zaključanom ili kliži s uzorka i ništa se ne mijenja. Tipkovnicom drži razmaknicu na uzorku.
 
 ## Kozmetika drugih igrača
 

@@ -376,8 +376,6 @@ export default {
   "cosmetics.detail": "{name}: {requirement}",
   "cosmetics.locked": "잠김",
   "cosmetics.previewing": "미리 보기: {name}",
-  "cosmetics.previewPrimary": "주 직업",
-  "cosmetics.previewSecondary": "보조 직업",
   "cosmetics.height": "키",
   "cosmetics.heightShort": "작음",
   "cosmetics.heightAverage": "보통",
@@ -387,9 +385,7 @@ export default {
   "cosmetics.buildAverage": "보통",
   "cosmetics.buildHeavy": "건장함",
   "cosmetics.none": "없음",
-  "cosmetics.requires.streak": {
-    other: "랭크 {count}연승",
-  },
+  "cosmetics.flameAuto": "랭크전 {count}연승 이상이면 이름 옆에 불꽃이 켜집니다.",
   "cosmetics.requires.top": "상위 {rank}위",
   "cosmetics.requires.wins": {
     other: "랭크 {count}승",
@@ -397,7 +393,6 @@ export default {
   "cosmetics.slot.aura": "바닥 오라",
   "cosmetics.slot.dissolve": "사망 소멸",
   "cosmetics.slot.emblemFrame": "문장 테두리",
-  "cosmetics.slot.flame": "연승 불꽃",
   "cosmetics.slot.frame": "이름표 테두리",
   "cosmetics.slot.spawn": "등장 스타일",
   "cosmetics.slot.swing": "무기 궤적",

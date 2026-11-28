@@ -404,8 +404,6 @@ export default {
   "cosmetics.detail": "{name}: {requirement}",
   "cosmetics.locked": "Låst",
   "cosmetics.previewing": "Förhandsvisning: {name}",
-  "cosmetics.previewPrimary": "Primär",
-  "cosmetics.previewSecondary": "Sekundär",
   "cosmetics.height": "Längd",
   "cosmetics.heightShort": "Kort",
   "cosmetics.heightAverage": "Medel",
@@ -415,10 +413,8 @@ export default {
   "cosmetics.buildAverage": "Medel",
   "cosmetics.buildHeavy": "Kraftig",
   "cosmetics.none": "Ingen",
-  "cosmetics.requires.streak": {
-    one: "{count} rankad vinst i rad",
-    other: "{count} rankade vinster i rad",
-  },
+  "cosmetics.flameAuto":
+    "En svit på {count} eller fler rankade segrar tänder en låga vid ditt namn.",
   "cosmetics.requires.top": "Topp {rank}",
   "cosmetics.requires.wins": {
     one: "{count} rankad vinst",
@@ -427,7 +423,6 @@ export default {
   "cosmetics.slot.aura": "Markaura",
   "cosmetics.slot.dissolve": "Dödsupplösning",
   "cosmetics.slot.emblemFrame": "Emblemram",
-  "cosmetics.slot.flame": "Segersvitens låga",
   "cosmetics.slot.frame": "Namnskyltens ram",
   "cosmetics.slot.spawn": "Ankomststil",
   "cosmetics.slot.swing": "Vapenspår",

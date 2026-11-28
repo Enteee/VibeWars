@@ -306,11 +306,10 @@ export function wearCosmetics(label: HTMLElement, worn: WornCosmetics): HTMLElem
     label.style.setProperty("--cosmetic-frame", cssColour(frame.look.colour));
     label.style.setProperty("--cosmetic-frame-width", `${String(frame.look.width)}px`);
   }
-  if (flame?.look.kind === "flame") {
+  if (flame !== undefined) {
     const mark = h("span", "cosmetic-flame");
-    mark.dataset.flame = flame.id;
     mark.setAttribute("aria-label", t("cosmetics.item.flame"));
-    mark.style.setProperty("--cosmetic-flame", cssColour(flame.look.colour));
+    mark.style.setProperty("--cosmetic-flame", cssColour(flame.colour));
     label.append(" ", mark);
   }
   if (title?.look.kind === "title") {

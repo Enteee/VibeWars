@@ -402,8 +402,6 @@ export default {
   "cosmetics.detail": "{name}: {requirement}",
   "cosmetics.locked": "Kilitli",
   "cosmetics.previewing": "Önizleme: {name}",
-  "cosmetics.previewPrimary": "Birincil",
-  "cosmetics.previewSecondary": "İkincil",
   "cosmetics.height": "Boy",
   "cosmetics.heightShort": "Kısa",
   "cosmetics.heightAverage": "Orta",
@@ -413,10 +411,8 @@ export default {
   "cosmetics.buildAverage": "Orta",
   "cosmetics.buildHeavy": "İri",
   "cosmetics.none": "Yok",
-  "cosmetics.requires.streak": {
-    one: "Üst üste {count} dereceli galibiyet",
-    other: "Üst üste {count} dereceli galibiyet",
-  },
+  "cosmetics.flameAuto":
+    "{count} veya daha fazla dereceli galibiyet serisi adının yanında bir alev yakar.",
   "cosmetics.requires.top": "İlk {rank}",
   "cosmetics.requires.wins": {
     one: "{count} dereceli galibiyet",
@@ -425,7 +421,6 @@ export default {
   "cosmetics.slot.aura": "Zemin aurası",
   "cosmetics.slot.dissolve": "Ölüm çözülmesi",
   "cosmetics.slot.emblemFrame": "Amblem çerçevesi",
-  "cosmetics.slot.flame": "Galibiyet serisi alevi",
   "cosmetics.slot.frame": "İsim plakası çerçevesi",
   "cosmetics.slot.spawn": "Belirme stili",
   "cosmetics.slot.swing": "Silah izi",

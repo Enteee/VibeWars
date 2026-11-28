@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { COSMETIC_CATALOG, type CosmeticEntry } from "../cosmetics/catalog.js";
 import { bodyFromKey } from "../cosmetics/body.js";
 import { createCosmeticsStore, type CosmeticsStore } from "../cosmetics/store.js";
+import { FLAME_STREAK } from "../cosmetics/unlocks.js";
 import { setOwnPubkey } from "../cosmetics/view.js";
 import { t } from "../i18n/index.js";
 import type { WornCosmetics } from "../cosmetics/selection.js";
@@ -150,8 +151,11 @@ describe("Options > Cosmetics (#3577, #3988)", () => {
       const swatches = group.all("cosmetics-swatch").map((swatch) => swatch.dataset.item);
       expect(swatches).toEqual(["none", ...items.map((entry) => entry.id)]);
     }
-    // A slot of one item is still a row: None, and that one.
-    expect(slotOf(container, "flame").all("cosmetics-swatch")).toHaveLength(2);
+    // The streak flame is no pick (#4325): no row, a line says it burns by itself.
+    expect(container.all("cosmetics-slot").some((group) => group.dataset.slot === "flame")).toBe(
+      false,
+    );
+    expect(container.all("cosmetics-flame-note")[0]?.textContent).toContain(String(FLAME_STREAK));
   });
 
   it("marks a locked swatch aria-disabled, not disabled, and dims it with a lock, unless it is picked", () => {
@@ -192,8 +196,11 @@ describe("Options > Cosmetics (#3577, #3988)", () => {
     expect(detail?.textContent).toContain(requirementText(entry));
     expect(detail?.textContent).toContain("Locked");
     expect(swatch?.getAttribute("aria-label")).toBe(detail?.textContent);
+    // Clamped to two lines (#4325): its title is the whole text.
+    expect(detail?.title).toBe(detail?.textContent);
     swatch?.fire("blur");
     expect(detail?.textContent).toBe("None");
+    expect(detail?.title).toBe("None");
   });
 
   it("keeps focus on the row picked from the keyboard, on the swatch now picked", () => {
@@ -434,7 +441,11 @@ describe("Options > Cosmetics, held (#3989)", () => {
 
 describe("Options > Cosmetics, the preview's professions (#4177)", () => {
   beforeEach(() => {
-    vi.stubGlobal("document", { createElement: () => new FakeElement() });
+    vi.stubGlobal("document", {
+      createElement: () => new FakeElement(),
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    });
   });
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -443,46 +454,69 @@ describe("Options > Cosmetics, the preview's professions (#4177)", () => {
   /** A monk/necromancer, all the section reads of a character. */
   const MONK = { primary: "monk", secondary: "necromancer" } as unknown as FigureLook;
 
-  const picker = (container: FakeElement, which: "primary" | "secondary"): FakeElement => {
-    const found = container.all(`cosmetics-${which}`)[0];
+  /** The builder's opener (#4325) for `which`. */
+  const opener = (container: FakeElement, which: "primary" | "secondary"): FakeElement => {
+    const found = container.all("editor-profession").find((each) => each.dataset.which === which);
     if (found === undefined) {
       throw new Error(`no ${which} picker`);
     }
     return found;
   };
-  const offered = (select: FakeElement): string[] => select.children.map((option) => option.value);
+  /** What `which`'s grid offers, opened and left open. */
+  const offered = (container: FakeElement, which: "primary" | "secondary"): string[] => {
+    opener(container, which).click();
+    return container
+      .all("profession-cell")
+      .map((cell) => cell.dataset.profession ?? "")
+      .filter((id) => id !== "");
+  };
+  const pick = (container: FakeElement, which: "primary" | "secondary", id: string): void => {
+    opener(container, which).click();
+    container
+      .all("profession-cell")
+      .find((cell) => cell.dataset.profession === id)
+      ?.click();
+  };
 
   it("shows no note above the figure", () => {
     expect(mounted(emptyStore()).all("cosmetics-note")).toHaveLength(0);
   });
 
+  it("is the builder's picker, no native select (#4325)", () => {
+    const container = mounted(emptyStore());
+    expect(container.all("cosmetics-primary")).toHaveLength(0);
+    expect(container.all("editor-profession")).toHaveLength(2);
+  });
+
   it("starts on the character's professions, else the first two", async () => {
     const played = mounted(emptyStore(), CAPE, MONK);
     await Promise.resolve();
-    expect(picker(played, "primary").value).toBe("monk");
-    expect(picker(played, "secondary").value).toBe("necromancer");
+    expect(opener(played, "primary").dataset.value).toBe("monk");
+    expect(opener(played, "secondary").dataset.value).toBe("necromancer");
 
     const fresh = mounted(emptyStore());
     await Promise.resolve();
-    expect(picker(fresh, "primary").value).toBe("warrior");
-    expect(picker(fresh, "secondary").value).toBe("ranger");
+    expect(opener(fresh, "primary").dataset.value).toBe("warrior");
+    expect(opener(fresh, "secondary").dataset.value).toBe("ranger");
     expect(figure.professions).toEqual(["warrior", "ranger"]);
   });
 
-  it("never offers the picked primary as secondary, and moves a clashing secondary off it", async () => {
+  it("offers neither picker the other's profession, and the secondary no (none)", async () => {
     const container = mounted(emptyStore(), CAPE, MONK);
     await Promise.resolve();
-    const primary = picker(container, "primary");
-    const secondary = picker(container, "secondary");
-    expect(offered(primary)).toHaveLength(10);
-    expect(offered(secondary)).not.toContain("monk");
-    expect(offered(secondary)).toHaveLength(9);
+    const primaries = offered(container, "primary");
+    expect(primaries).toHaveLength(9);
+    expect(primaries).not.toContain("necromancer");
+    opener(container, "primary").click();
+    const secondaries = offered(container, "secondary");
+    expect(secondaries).toHaveLength(9);
+    expect(secondaries).not.toContain("monk");
+    expect(secondaries).not.toContain("none");
 
-    primary.value = "necromancer";
-    primary.fire("change");
-    expect(offered(secondary)).not.toContain("necromancer");
-    expect(secondary.value).toBe("warrior");
-    expect(figure.professions).toEqual(["necromancer", "warrior"]);
+    opener(container, "secondary").click();
+    pick(container, "primary", "warrior");
+    expect(opener(container, "primary").dataset.value).toBe("warrior");
+    expect(figure.professions).toEqual(["warrior", "necromancer"]);
   });
 
   it("dresses the figure only: a pick stores nothing", async () => {
@@ -490,9 +524,7 @@ describe("Options > Cosmetics, the preview's professions (#4177)", () => {
     const store = createCosmeticsStore({ getItem: () => null, setItem, removeItem: setItem });
     const container = mounted(store, CAPE, MONK);
     await Promise.resolve();
-    const secondary = picker(container, "secondary");
-    secondary.value = "mesmer";
-    secondary.fire("change");
+    pick(container, "secondary", "mesmer");
     expect(figure.professions).toEqual(["monk", "mesmer"]);
     expect(setItem).not.toHaveBeenCalled();
   });

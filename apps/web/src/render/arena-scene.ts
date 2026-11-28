@@ -3755,17 +3755,17 @@ export class ArenaScene extends Phaser.Scene {
         box.bottom - box.top + 2 * pad,
       );
     }
-    if (graphics !== undefined && flame?.look.kind === "flame") {
+    if (graphics !== undefined && flame !== undefined) {
       // A small flame after the plate; it flickers, unless motion is reduced.
       const flicker =
-        flame.look.motion === "flicker" && !this.reducedMotion
+        flame.motion === "flicker" && !this.reducedMotion
           ? 1 + 0.12 * Math.sin(this.now * 9 + cuePhase(actor.id))
           : 1;
       const size = screenPx(NAME_FLAME_SIZE, zoom);
       const width = size * 0.7;
       const left = box.right + pad;
       const height = size * flicker;
-      graphics.fillStyle(flame.look.colour, NAME_COSMETIC_ALPHA);
+      graphics.fillStyle(flame.colour, NAME_COSMETIC_ALPHA);
       graphics.fillPoints(
         NAME_FLAME_OUTLINE.map(
           ([x, y]) => new Phaser.Math.Vector2(left + x * width, box.bottom - (1 - y) * height),

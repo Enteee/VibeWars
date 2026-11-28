@@ -372,8 +372,6 @@ export default {
   "cosmetics.detail": "{name}: {requirement}",
   "cosmetics.locked": "Đã khóa",
   "cosmetics.previewing": "Đang xem trước: {name}",
-  "cosmetics.previewPrimary": "Chính",
-  "cosmetics.previewSecondary": "Phụ",
   "cosmetics.height": "Chiều cao",
   "cosmetics.heightShort": "Thấp",
   "cosmetics.heightAverage": "Trung bình",
@@ -383,9 +381,8 @@ export default {
   "cosmetics.buildAverage": "Trung bình",
   "cosmetics.buildHeavy": "Vạm vỡ",
   "cosmetics.none": "Không",
-  "cosmetics.requires.streak": {
-    other: "{count} trận thắng xếp hạng liên tiếp",
-  },
+  "cosmetics.flameAuto":
+    "Chuỗi {count} trận thắng xếp hạng trở lên sẽ thắp một ngọn lửa cạnh tên bạn.",
   "cosmetics.requires.top": "Top {rank}",
   "cosmetics.requires.wins": {
     other: "{count} trận thắng xếp hạng",
@@ -393,7 +390,6 @@ export default {
   "cosmetics.slot.aura": "Hào quang mặt đất",
   "cosmetics.slot.dissolve": "Tan biến khi chết",
   "cosmetics.slot.emblemFrame": "Khung huy hiệu",
-  "cosmetics.slot.flame": "Ngọn lửa chuỗi thắng",
   "cosmetics.slot.frame": "Khung bảng tên",
   "cosmetics.slot.spawn": "Kiểu xuất hiện",
   "cosmetics.slot.swing": "Vệt vũ khí",

@@ -377,8 +377,6 @@ export default {
   "cosmetics.detail": "{name}: {requirement}",
   "cosmetics.locked": "Terkunci",
   "cosmetics.previewing": "Pratinjau: {name}",
-  "cosmetics.previewPrimary": "Utama",
-  "cosmetics.previewSecondary": "Sekunder",
   "cosmetics.height": "Tinggi",
   "cosmetics.heightShort": "Pendek",
   "cosmetics.heightAverage": "Sedang",
@@ -388,9 +386,8 @@ export default {
   "cosmetics.buildAverage": "Sedang",
   "cosmetics.buildHeavy": "Kekar",
   "cosmetics.none": "Tidak ada",
-  "cosmetics.requires.streak": {
-    other: "{count} kemenangan peringkat beruntun",
-  },
+  "cosmetics.flameAuto":
+    "Rentetan {count} kemenangan peringkat atau lebih menyalakan nyala api di samping namamu.",
   "cosmetics.requires.top": "Top {rank}",
   "cosmetics.requires.wins": {
     other: "{count} kemenangan peringkat",
@@ -398,7 +395,6 @@ export default {
   "cosmetics.slot.aura": "Aura tanah",
   "cosmetics.slot.dissolve": "Pelarutan kematian",
   "cosmetics.slot.emblemFrame": "Bingkai lambang",
-  "cosmetics.slot.flame": "Api kemenangan beruntun",
   "cosmetics.slot.frame": "Bingkai papan nama",
   "cosmetics.slot.spawn": "Gaya kemunculan",
   "cosmetics.slot.swing": "Jejak senjata",

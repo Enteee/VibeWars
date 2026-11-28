@@ -428,8 +428,6 @@ export default {
   "cosmetics.detail": "{name}: {requirement}",
   "cosmetics.locked": "Bloccato",
   "cosmetics.previewing": "Anteprima: {name}",
-  "cosmetics.previewPrimary": "Primaria",
-  "cosmetics.previewSecondary": "Secondaria",
   "cosmetics.height": "Altezza",
   "cosmetics.heightShort": "Bassa",
   "cosmetics.heightAverage": "Media",
@@ -439,11 +437,8 @@ export default {
   "cosmetics.buildAverage": "Media",
   "cosmetics.buildHeavy": "Robusta",
   "cosmetics.none": "Nessuno",
-  "cosmetics.requires.streak": {
-    one: "{count} vittoria classificata di fila",
-    many: "{count} vittorie classificate di fila",
-    other: "{count} vittorie classificate di fila",
-  },
+  "cosmetics.flameAuto":
+    "Una serie di {count} o più vittorie classificate accende una fiamma accanto al tuo nome.",
   "cosmetics.requires.top": "Top {rank}",
   "cosmetics.requires.wins": {
     one: "{count} vittoria classificata",
@@ -453,7 +448,6 @@ export default {
   "cosmetics.slot.aura": "Aura al suolo",
   "cosmetics.slot.dissolve": "Dissolvenza alla morte",
   "cosmetics.slot.emblemFrame": "Cornice dell’emblema",
-  "cosmetics.slot.flame": "Fiamma della serie",
   "cosmetics.slot.frame": "Cornice della targhetta",
   "cosmetics.slot.spawn": "Stile di comparsa",
   "cosmetics.slot.swing": "Scia dell'arma",

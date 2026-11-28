@@ -29,8 +29,10 @@ export function isUnlocked(entry: CosmeticEntry, facts: UnlockFacts | undefined)
   if ("wins" in requires) {
     return facts.wins >= requires.wins;
   }
-  if ("rankAtMost" in requires) {
-    return facts.rank !== null && facts.rank <= requires.rankAtMost;
-  }
-  return facts.streak >= requires.streakAtLeast;
+  return facts.rank !== null && facts.rank <= requires.rankAtMost;
+}
+
+/** Whether `facts`, a key's leaderboard entry, lights the streak flame (#4325); nothing off the board does. */
+export function streakFlame(facts: UnlockFacts | undefined): boolean {
+  return facts !== undefined && facts.streak >= FLAME_STREAK;
 }

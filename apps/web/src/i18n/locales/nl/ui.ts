@@ -404,8 +404,6 @@ export default {
   "cosmetics.detail": "{name}: {requirement}",
   "cosmetics.locked": "Vergrendeld",
   "cosmetics.previewing": "Voorbeeld: {name}",
-  "cosmetics.previewPrimary": "Primair",
-  "cosmetics.previewSecondary": "Secundair",
   "cosmetics.height": "Lengte",
   "cosmetics.heightShort": "Klein",
   "cosmetics.heightAverage": "Gemiddeld",
@@ -415,10 +413,8 @@ export default {
   "cosmetics.buildAverage": "Gemiddeld",
   "cosmetics.buildHeavy": "Fors",
   "cosmetics.none": "Geen",
-  "cosmetics.requires.streak": {
-    one: "{count} gerankte zege op rij",
-    other: "{count} gerankte zeges op rij",
-  },
+  "cosmetics.flameAuto":
+    "Een reeks van {count} of meer gerankte overwinningen ontsteekt een vlam bij je naam.",
   "cosmetics.requires.top": "Top {rank}",
   "cosmetics.requires.wins": {
     one: "{count} gerankte zege",
@@ -427,7 +423,6 @@ export default {
   "cosmetics.slot.aura": "Grondaura",
   "cosmetics.slot.dissolve": "Doodsoplossing",
   "cosmetics.slot.emblemFrame": "Embleemlijst",
-  "cosmetics.slot.flame": "Zegereeksvlam",
   "cosmetics.slot.frame": "Naambordrand",
   "cosmetics.slot.spawn": "Verschijningsstijl",
   "cosmetics.slot.swing": "Wapenspoor",

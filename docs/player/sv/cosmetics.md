@@ -7,29 +7,30 @@ Kosmetik ändrar hur ditt namn, marken under dig, din sving och din mantel ser u
 Du tjänar in kosmetik med verifierade rankade vinster, så som den offentliga topplistan räknar dem.
 Ingen delar ut den: vem som helst kan kolla topplistan och se vad du har tjänat in.
 
-| Föremål                                         | Tjänas in med           |
-| ----------------------------------------------- | ----------------------- |
-| Jaderam och titeln Utmanare                     | 5 rankade vinster       |
-| Mossaura, Mosspår, Mossving                     | 5 rankade vinster       |
-| Emblemram i bårdens färg                        | 5 rankade vinster       |
-| Rosenram och titeln Veteran                     | 25 rankade vinster      |
-| Glödaura, Glödspår, Glödsving                   | 25 rankade vinster      |
-| Stigande ljus, Askupplösning                    | 25 rankade vinster      |
-| Frostaura, Frostspår, Frostsving                | 75 rankade vinster      |
-| Lövvirvel, Dimupplösning                        | 75 rankade vinster      |
-| Emblemram av järn                               | 75 rankade vinster      |
-| Blågrön ram och titeln Krigsherre               | 200 rankade vinster     |
-| Fallande kronblad, Skärvupplösning              | 200 rankade vinster     |
-| Emblemram av silver                             | 200 rankade vinster     |
-| Stjärnljusaura, Stjärnljusspår, Stjärnljussving | 500 rankade vinster     |
-| Stjärnfall, Stjärnstoftsupplösning              | 500 rankade vinster     |
-| Orkidéram och titeln Mästare                    | En plats på Topp 100    |
-| Förgylld emblemram                              | En plats på Topp 100    |
-| Segersvitens låga                               | 3 rankade vinster i rad |
+| Föremål                                         | Tjänas in med        |
+| ----------------------------------------------- | -------------------- |
+| Jaderam och titeln Utmanare                     | 5 rankade vinster    |
+| Mossaura, Mosspår, Mossving                     | 5 rankade vinster    |
+| Emblemram i bårdens färg                        | 5 rankade vinster    |
+| Rosenram och titeln Veteran                     | 25 rankade vinster   |
+| Glödaura, Glödspår, Glödsving                   | 25 rankade vinster   |
+| Stigande ljus, Askupplösning                    | 25 rankade vinster   |
+| Frostaura, Frostspår, Frostsving                | 75 rankade vinster   |
+| Lövvirvel, Dimupplösning                        | 75 rankade vinster   |
+| Emblemram av järn                               | 75 rankade vinster   |
+| Blågrön ram och titeln Krigsherre               | 200 rankade vinster  |
+| Fallande kronblad, Skärvupplösning              | 200 rankade vinster  |
+| Emblemram av silver                             | 200 rankade vinster  |
+| Stjärnljusaura, Stjärnljusspår, Stjärnljussving | 500 rankade vinster  |
+| Stjärnfall, Stjärnstoftsupplösning              | 500 rankade vinster  |
+| Orkidéram och titeln Mästare                    | En plats på Topp 100 |
+| Förgylld emblemram                              | En plats på Topp 100 |
 
-Topp 100-föremålen och lågan varar bara så länge du håller dem. Faller du ur Topp 100, eller
-förlorar du en rankad match, går de tillbaka till standardutseendet tills du tjänar in dem igen.
-Det du har valt förblir valt.
+Topp 100-föremålen varar bara så länge du håller dem. Faller du ur Topp 100 går de tillbaka till
+standardutseendet tills du tjänar in dem igen. Det du har valt förblir valt.
+
+Segersvitens låga är inget du väljer. Den tänds av sig själv bredvid ditt namn vid en rankad
+segersvit på 3 och slocknar när sviten tar slut. Alla spelare ser den, i lobbyn och i matchen.
 
 ## På marken
 
@@ -59,7 +60,7 @@ har en blå ring. Texten bredvid raden (under den på en telefon) namnger rutan 
 fokus på, och vad som låser upp den. En låst ruta är nedtonad, med ett litet hänglås. Ditt val
 gäller direkt. Andra spelare ser det från nästa lobby du går med i.
 
-Bredvid raderna (ovanför dem på en telefon) bär din karaktär din stil och vandrar omkring: går, står, svingar och kastar besvärjelser, så att auran, spåret och vapenspåret syns i rörelse. Den stannar i bild medan du skrollar. Väljarna Primär och Sekundär under den visar stilen på valfritt yrkespar; de ändrar bara förhandsvisningen, aldrig din karaktär. Tryck och håll på ett prov för att prova det, även ett låst: raden säger vad du förhandsvisar och, så länge det är låst, vad som ger det. Släpp på ett intjänat föremål för att bära det. Släpp på ett låst, eller dra av provet, så ändras ingenting. Med tangentbord håller du ned mellanslag på ett prov.
+Bredvid raderna (ovanför dem på en telefon) bär din karaktär din stil och vandrar omkring: går, står, svingar och kastar besvärjelser, så att auran, spåret och vapenspåret syns i rörelse. Den stannar i bild medan du skrollar. Väljarna Primär och Sekundär under den fungerar som i Karaktärsbyggaren och visar stilen på valfritt yrkespar; de ändrar bara förhandsvisningen, aldrig din karaktär. Tryck och håll på ett prov för att prova det, även ett låst: raden säger vad du förhandsvisar och, så länge det är låst, vad som ger det. Släpp på ett intjänat föremål för att bära det. Släpp på ett låst, eller dra av provet, så ändras ingenting. Med tangentbord håller du ned mellanslag på ett prov.
 
 ## Se andra spelares kosmetik
 

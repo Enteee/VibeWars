@@ -13,14 +13,22 @@ import type { Leaderboard, LeaderboardEntry } from "../net/leaderboard.js";
 import { verifyCosmetics } from "../net/transport/player-key.js";
 
 import { bodyFromKey, bodyOf, type BodyChoice, type FigureBody } from "./body.js";
-import { COSMETIC_SLOTS, cosmeticById, type CosmeticEntry, type CosmeticSlot } from "./catalog.js";
-import { isUnlocked, type UnlockFacts } from "./unlocks.js";
+import {
+  COSMETIC_SLOTS,
+  STREAK_FLAME,
+  cosmeticById,
+  type CosmeticEntry,
+  type CosmeticSlot,
+} from "./catalog.js";
+import { isUnlocked, streakFlame, type UnlockFacts } from "./unlocks.js";
 
 /** At most one id per slot: what a player picked. */
 export type CosmeticChoice = Partial<Readonly<Record<CosmeticSlot, string>>>;
 
-/** What is drawn, per slot: each a known, earned entry. */
-export type WornCosmetics = Partial<Readonly<Record<CosmeticSlot, CosmeticEntry>>>;
+/** What is drawn, per slot: each a known, earned entry; and the streak flame, while it burns. */
+export type WornCosmetics = Partial<Readonly<Record<CosmeticSlot, CosmeticEntry>>> & {
+  readonly flame?: typeof STREAK_FLAME;
+};
 
 /** Nothing worn: the default look. */
 export const DEFAULT_LOOK: WornCosmetics = {};
@@ -83,9 +91,11 @@ export function verifySelection(pubkey: string, cosmetics: WireCosmetics): boole
  * What `ids` draw for a key whose leaderboard entry is `facts`: per slot
  * its first id this build knows and `facts` earns. An unknown id, one
  * from a newer build, is passed over; so is one not earned (any more).
+ * The streak flame is `facts`' alone, whatever `ids` say.
  */
 export function wornOf(ids: readonly string[], facts: UnlockFacts | undefined): WornCosmetics {
-  const worn: Partial<Record<CosmeticSlot, CosmeticEntry>> = {};
+  const worn: Partial<Record<CosmeticSlot, CosmeticEntry>> & { flame?: typeof STREAK_FLAME } =
+    streakFlame(facts) ? { flame: STREAK_FLAME } : {};
   for (const id of ids) {
     const entry = cosmeticById(id);
     if (entry !== undefined && worn[entry.slot] === undefined && isUnlocked(entry, facts)) {

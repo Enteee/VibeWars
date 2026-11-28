@@ -4,7 +4,6 @@ import {
   LARGEST_RANK_COST,
   MAX_ATTRIBUTE_RANK,
   MINIMAL_GW_INSPIRED_PVP_V1,
-  PROFESSIONS,
   accessibleAttributeIds,
   ARMOR_SLOTS,
   WEAPON_SETS,
@@ -32,14 +31,8 @@ import {
   type WeaponSetIndex,
 } from "@vibewars/game-core";
 
-import {
-  attributeName,
-  itemName,
-  professionName,
-  runeName,
-  skillName,
-} from "../i18n/game-names.js";
-import { t, type MessageKey } from "../i18n/index.js";
+import { attributeName, itemName, runeName, skillName } from "../i18n/game-names.js";
+import { t } from "../i18n/index.js";
 import { NoWebGlError } from "../render/arena-viewport.js";
 import {
   exportBuild,
@@ -74,12 +67,12 @@ import {
 import {
   gearIconImg,
   offhandIcon,
-  professionIcon,
   skillIconHtml,
   skillTypeBadgeHtml,
   weaponIcon,
   type GearIcon,
 } from "./icons.js";
+import { mountProfessionPicker, type ProfessionPickerOptions } from "./profession-picker.js";
 import { createSkillTooltip, type SkillTooltip } from "./skill-tooltip.js";
 import {
   button,
@@ -280,60 +273,30 @@ export function setProfessions(
   };
 }
 
-/** One cell of a profession picker's grid (#568). */
-export interface ProfessionChoice {
-  /** `undefined` is the secondary's "(none)". */
-  readonly id: ProfessionId | undefined;
-  readonly name: string;
-  /** The attributes it brings, by name; a primary's own attribute starred. */
-  readonly attributes: readonly string[];
-  /** How many of the bar's skills stay if it is picked, of how many there are. */
-  readonly keeps: number;
-  readonly of: number;
-  readonly current: boolean;
-}
-
 const filled = (bar: StoredCharacter["skillBar"]): number => bar.filter((id) => id !== null).length;
 
 /**
- * The cells of the `which` profession picker (#568): every profession
- * but the other picker's (the same twice is not offered), the
- * secondary's "(none)" first, each with what it brings and what it keeps.
- * "Keeps" runs `setProfessions` on a copy and counts the bar: one rule
- * for what a change drops, not two.
+ * What `character`'s profession pickers show (#568): its pair, the
+ * secondary's "(none)" allowed, and under each cell how many of the bar's
+ * skills it keeps. "Keeps" runs `setProfessions` on a copy and counts the
+ * bar: one rule for what a change drops, not two.
  */
-export function professionChoices(
+export function professionOptions(
   character: StoredCharacter,
-  which: "primary" | "secondary",
-): ProfessionChoice[] {
+): Omit<ProfessionPickerOptions, "onPick"> {
   const of = filled(character.skillBar);
-  const choice = (id: ProfessionId | undefined): ProfessionChoice => {
-    const next =
-      which === "primary"
-        ? id === undefined
-          ? character
-          : setProfessions(character, id, character.secondaryProfession)
-        : setProfessions(character, character.primaryProfession, id);
-    const attributes =
-      id === undefined
-        ? []
-        : PROFESSIONS[id].attributes
-            // A secondary brings everything but its primary attribute.
-            .filter((attribute) => which === "primary" || !attribute.isPrimary)
-            .map((attribute) => `${attributeName(attribute.id)}${attribute.isPrimary ? " ★" : ""}`);
-    return {
-      id,
-      name: id === undefined ? t("buildEditor.noProfession") : professionName(id),
-      attributes,
-      keeps: filled(next.skillBar),
-      of,
-      current:
-        (which === "primary" ? character.primaryProfession : character.secondaryProfession) === id,
-    };
+  return {
+    primary: character.primaryProfession,
+    secondary: character.secondaryProfession,
+    secondaries: "none-allowed",
+    note: (primary, secondary) => {
+      if (of === 0) {
+        return undefined;
+      }
+      const keeps = filled(setProfessions(character, primary, secondary).skillBar);
+      return { text: t("buildEditor.keepsSkills", { keeps, count: of }), loss: keeps < of };
+    },
   };
-  const other = which === "primary" ? character.secondaryProfession : character.primaryProfession;
-  const ids = (Object.keys(PROFESSIONS) as ProfessionId[]).filter((id) => id !== other);
-  return [...(which === "secondary" ? [choice(undefined)] : []), ...ids.map(choice)];
 }
 
 /**
@@ -1243,174 +1206,18 @@ export function mountProfessions(
   const element = h("div", "editor-row editor-professions");
   element.dataset.cause = "professions";
   element.setAttribute("data-tutorial", "professions");
-  const primary = professionPicker(
-    "primary",
-    () => professionChoices(host.current(), "primary"),
-    (value) => {
-      if (value !== undefined) {
-        host.changeProfessions(value, host.current().secondaryProfession);
-      }
+  const picker = mountProfessionPicker(element, {
+    ...professionOptions(host.current()),
+    // Read when a grid opens: the character as it is then.
+    note: (primary, secondary) => professionOptions(host.current()).note?.(primary, secondary),
+    onPick: (primary, secondary) => {
+      host.changeProfessions(primary, secondary);
     },
-  );
-  const secondary = professionPicker(
-    "secondary",
-    () => professionChoices(host.current(), "secondary"),
-    (value) => {
-      host.changeProfessions(host.current().primaryProfession, value);
-    },
-  );
-  element.append(primary.element, secondary.element);
+  });
   return {
     element,
     update(character) {
-      primary.update(character.primaryProfession);
-      secondary.update(character.secondaryProfession);
-    },
-  };
-}
-
-/**
- * A profession field (#568): a button with the chosen profession's icon
- * and name, which opens a grid of every profession it may be. Each cell
- * says what the profession brings and how many of the bar's skills it
- * keeps, so a change is chosen knowing what it costs. Esc, a click
- * outside, or the button again closes it.
- */
-/** The words of the `which` profession picker. */
-const PICKER_TEXT: Readonly<
-  Record<
-    "primary" | "secondary",
-    { readonly label: MessageKey; readonly opener: MessageKey; readonly grid: MessageKey }
-  >
-> = {
-  primary: {
-    label: "buildEditor.primary",
-    opener: "buildEditor.primaryProfession",
-    grid: "buildEditor.choosePrimary",
-  },
-  secondary: {
-    label: "buildEditor.secondary",
-    opener: "buildEditor.secondaryProfession",
-    grid: "buildEditor.chooseSecondary",
-  },
-};
-
-function professionPicker(
-  which: "primary" | "secondary",
-  choices: () => readonly ProfessionChoice[],
-  onChange: (value: ProfessionId | undefined) => void,
-): { readonly element: HTMLElement; update(selected: ProfessionId | undefined): void } {
-  const text = PICKER_TEXT[which];
-  const wrapper = h("div", "editor-field editor-profession-field");
-  wrapper.appendChild(h("span", "editor-label", t(text.label)));
-  // Menus only: in the arena, colour means team.
-  const icon = document.createElement("img");
-  icon.className = "profession-icon";
-  icon.alt = "";
-  const name = h("span", "editor-profession-name");
-  const opener = button("", "editor-profession", () => {
-    if (grid.hidden) {
-      open();
-    } else {
-      close();
-    }
-  });
-  opener.dataset.which = which;
-  opener.setAttribute("aria-haspopup", "dialog");
-  opener.setAttribute("aria-expanded", "false");
-  opener.setAttribute("aria-label", t(text.opener));
-  opener.append(icon, name);
-  const grid = h("div", "profession-grid");
-  grid.setAttribute("role", "dialog");
-  grid.setAttribute("aria-label", t(text.grid));
-  grid.hidden = true;
-  wrapper.append(opener, grid);
-
-  const onOutside = (event: PointerEvent): void => {
-    if (event.target instanceof Node && !wrapper.contains(event.target)) {
-      close();
-    }
-  };
-  const close = (): void => {
-    grid.hidden = true;
-    // Built afresh on every open, from the character as it is then.
-    grid.replaceChildren();
-    opener.setAttribute("aria-expanded", "false");
-    document.removeEventListener("pointerdown", onOutside, { capture: true });
-  };
-  const open = (): void => {
-    grid.replaceChildren(
-      ...choices().map((choice) => {
-        const cell = button("", "profession-cell", () => {
-          close();
-          opener.focus();
-          if (!choice.current) {
-            onChange(choice.id);
-          }
-        });
-        cell.dataset.profession = choice.id ?? "none";
-        cell.classList.toggle("is-current", choice.current);
-        if (choice.current) {
-          cell.setAttribute("aria-current", "true");
-        }
-        const head = h("span", "profession-cell-head");
-        if (choice.id !== undefined) {
-          const glyph = document.createElement("img");
-          glyph.className = "profession-icon";
-          glyph.alt = "";
-          glyph.src = professionIcon(choice.id);
-          head.appendChild(glyph);
-        }
-        head.appendChild(h("span", "profession-cell-name", choice.name));
-        cell.appendChild(head);
-        if (choice.attributes.length > 0) {
-          cell.appendChild(h("span", "profession-cell-attributes", choice.attributes.join(" · ")));
-        }
-        if (choice.of > 0) {
-          const keeps = h(
-            "span",
-            "profession-cell-keeps",
-            t("buildEditor.keepsSkills", { keeps: choice.keeps, count: choice.of }),
-          );
-          keeps.classList.toggle("is-loss", choice.keeps < choice.of);
-          cell.appendChild(keeps);
-        }
-        return cell;
-      }),
-    );
-    grid.hidden = false;
-    opener.setAttribute("aria-expanded", "true");
-    document.addEventListener("pointerdown", onOutside, { capture: true });
-    (grid.querySelector<HTMLElement>(".is-current") ?? grid.querySelector("button"))?.focus();
-  };
-  grid.addEventListener("keydown", (event: KeyboardEvent) => {
-    if (event.key === "Escape") {
-      // The grid's, not the editor's: Esc here closes it and nothing else.
-      event.preventDefault();
-      event.stopPropagation();
-      close();
-      opener.focus();
-    }
-  });
-
-  return {
-    element: wrapper,
-    update(selected) {
-      const shown =
-        selected === undefined ? t("buildEditor.noProfession") : professionName(selected);
-      if (name.textContent !== shown) {
-        name.textContent = shown;
-      }
-      opener.dataset.value = selected ?? "none";
-      if (selected === undefined) {
-        icon.hidden = true;
-        return;
-      }
-      icon.hidden = false;
-      const src = professionIcon(selected);
-      if (icon.getAttribute("src") !== src) {
-        icon.src = src;
-      }
+      picker.set(character.primaryProfession, character.secondaryProfession);
     },
   };
 }
