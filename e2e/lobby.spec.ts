@@ -517,6 +517,14 @@ async function rejoinKey(page: Page): Promise<string> {
   return found ?? "";
 }
 
+/** The rejoin record under `key`, as `page` reads it. */
+async function rejoinRecordIn(page: Page, key: string): Promise<Record<string, unknown>> {
+  return page.evaluate(
+    (name) => JSON.parse(localStorage.getItem(name) ?? "{}") as Record<string, unknown>,
+    key,
+  );
+}
+
 test("a guest whose page reloads mid-match is put back in its seat (#4110)", async ({
   browser,
 }) => {
@@ -526,24 +534,82 @@ test("a guest whose page reloads mid-match is put back in its seat (#4110)", asy
 
   try {
     await startTwoPlayerMatch(host, guest);
+    // Left as the match is entered, with no hold yet (#4329).
+    const name = await rejoinKey(guest);
+    expect((await rejoinRecordIn(guest, name)).expiresAt).toBeNull();
+    // Every overlay text the reloaded page shows, as it shows it (#4329).
+    await guest.addInitScript(() => {
+      const seen: string[] = [];
+      Object.assign(window, { overlayTexts: seen });
+      new MutationObserver(() => {
+        for (const detail of document.querySelectorAll(
+          ".reconnect-overlay:not([hidden]) .reconnect-overlay-detail",
+        )) {
+          const text = detail.textContent;
+          if (seen.at(-1) !== text) {
+            seen.push(text);
+          }
+        }
+      }).observe(document, {
+        subtree: true,
+        childList: true,
+        attributes: true,
+        characterData: true,
+      });
+    });
     // Closing or reloading still asks first: the player says yes.
     guest.on("dialog", (dialog) => void dialog.accept());
     await guest.reload();
 
     // No menu: the countdown, then the same seat in the same match. The
-    // host is fine, and the overlay does not say otherwise.
+    // host is fine, and the overlay does not say otherwise until the
+    // match is drawn (#4329).
     await expect(guest.locator(".reconnect-overlay")).toBeVisible();
     await expect(guest.locator(".reconnect-overlay-detail")).toHaveText(
       "Putting you back in your match. Your seat is held.",
     );
     await expect(guest.locator(".hud-scoreboard")).toContainText("1 v 1", { timeout: 25_000 });
     await expect(guest.locator(".reconnect-overlay:visible")).toHaveCount(0);
+    expect(
+      await guest.evaluate(() => (window as unknown as { overlayTexts: string[] }).overlayTexts),
+    ).toEqual(["Putting you back in your match. Your seat is held."]);
     await expect(guest.locator(".screen-rail")).toHaveCount(0);
     await expect(host.locator(".hud-scoreboard")).toContainText("1 v 1");
-    // Taken as it was read: no other page tries it.
-    expect(
-      await guest.evaluate(() => Object.keys(localStorage).some((k) => k.endsWith(".rejoin"))),
-    ).toBe(false);
+    // The old one taken as it was read; the match entered again leaves a new one, no hold yet.
+    expect((await rejoinRecordIn(guest, name)).expiresAt).toBeNull();
+  } finally {
+    await context.close();
+  }
+});
+
+test("a guest reloading after its host went lands on the menu, told once (#4329)", async ({
+  browser,
+}) => {
+  test.slow();
+  const { context, pages } = await openPeers(browser, 2);
+  const [host, guest] = pages as [Page, Page];
+
+  try {
+    await startTwoPlayerMatch(host, guest);
+    guest.on("dialog", (dialog) => void dialog.accept());
+    host.on("dialog", (dialog) => void dialog.accept());
+    await guest.goto("about:blank");
+    // The hold as good as over (no test hook shortens the host's window),
+    // and the host gone for good: no snapshot can come.
+    const name = await rejoinKey(host);
+    await host.evaluate((key) => {
+      const record = JSON.parse(localStorage.getItem(key) ?? "{}") as Record<string, unknown>;
+      localStorage.setItem(key, JSON.stringify({ ...record, expiresAt: Date.now() + 5000 }));
+    }, name);
+    await host.goto("about:blank");
+
+    await guest.goto("./");
+    await expect(guest.locator(".reconnect-overlay")).toBeVisible();
+    await expect(
+      guest.getByText("Could not rejoin the match: your seat was not held."),
+    ).toHaveCount(1, { timeout: 15_000 });
+    await expect(guest.locator(".reconnect-overlay:visible")).toHaveCount(0);
+    await expect(guest.locator(".hud-scoreboard")).toHaveCount(0);
   } finally {
     await context.close();
   }
