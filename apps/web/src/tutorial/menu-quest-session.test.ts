@@ -184,8 +184,6 @@ describe("the menu quest session", () => {
     gotIt(shown.at(-1));
     expect(shown.at(-1)?.target).toBe("team-member-build");
     gotIt(shown.at(-1));
-    expect(shown.at(-1)?.target).toBe("team-problems");
-    gotIt(shown.at(-1));
     expect(shown.at(-1)?.target).toBe("team-character");
     const copied = teamOf("t1", 2, [teamCharacter(mine, "m1"), blank("m2")]);
     draft(copied);
@@ -195,6 +193,9 @@ describe("the menu quest session", () => {
     const filled = teamOf("t1", 2, [teamCharacter(mine, "m1"), teamCharacter(mine, "m2")]);
     draft(filled);
     expect(shown.at(-1)?.target).toBe("team-save");
+    expect(shown.at(-1)?.line).toBe(
+      "Save your team. Save always stores it, and its hint names anything that still keeps it from being played.",
+    );
     quest.event({ kind: "team-saved", team: filled, isNew: true });
     expect(items.get(KEY)).toBe("menu:modes");
     expect(shown.at(-1)?.target).toBe("rail-random-arena");
@@ -218,7 +219,6 @@ describe("the menu quest session", () => {
     const draft = (team: StoredTeam) =>
       quest.event({ kind: "team-draft", draft: team, isNew: true, characters: [mine] });
     draft(teamOf("t1", 2, [blank("m1"), blank("m2")]));
-    gotIt(shown.at(-1));
     gotIt(shown.at(-1));
     gotIt(shown.at(-1));
     expect(shown.at(-1)?.target).toBe("team-character");

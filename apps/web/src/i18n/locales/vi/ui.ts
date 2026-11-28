@@ -1609,9 +1609,8 @@ export default {
   "tutorial.menu.team.sizeDone": "Cỡ đội là 2v2",
   "tutorial.menu.team.open": "Mở Đội, nơi có các build đội của bạn.",
   "tutorial.menu.team.openDone": "Mở Đội",
-  "tutorial.menu.team.problems":
-    "Lưu luôn lưu đội. Gợi ý của nó nêu điều đầu tiên khiến đội chưa chơi được.",
-  "tutorial.menu.team.save": "Lưu đội của bạn.",
+  "tutorial.menu.team.save":
+    "Lưu đội của bạn. Lưu luôn lưu đội, và gợi ý của nó nêu mọi thứ vẫn khiến đội chưa thể chơi.",
   "tutorial.menu.team.saveDone": "Lưu",
   "tutorial.menu.team.title": "Xây một đội để thành công.",
   "tutorial.gate.hint": "Vào màn sương, theo sau ta.",

@@ -1627,9 +1627,8 @@ export default {
   "tutorial.menu.team.sizeDone": "Ukuran tim 2v2",
   "tutorial.menu.team.open": "Buka Tim, tempat build timmu berada.",
   "tutorial.menu.team.openDone": "Buka Tim",
-  "tutorial.menu.team.problems":
-    "Simpan selalu menyimpan tim. Petunjuknya menyebut hal pertama yang membuat tim belum bisa dimainkan.",
-  "tutorial.menu.team.save": "Simpan timmu.",
+  "tutorial.menu.team.save":
+    "Simpan timmu. Simpan selalu menyimpannya, dan petunjuknya menyebut apa pun yang masih membuat tim tidak bisa dimainkan.",
   "tutorial.menu.team.saveDone": "Simpan",
   "tutorial.menu.team.title": "Bangun tim untuk sukses.",
   "tutorial.gate.hint": "Masuk ke kabut, ikuti aku.",

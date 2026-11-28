@@ -1788,9 +1788,8 @@ export default {
   "tutorial.menu.team.sizeDone": "La dimensione della squadra è 2v2",
   "tutorial.menu.team.open": "Apri Squadre, dove sono le build delle tue squadre.",
   "tutorial.menu.team.openDone": "Apri Squadre",
-  "tutorial.menu.team.problems":
-    "Salva memorizza sempre la squadra. Il suo suggerimento indica la prima cosa che impedisce di giocare la squadra.",
-  "tutorial.menu.team.save": "Salva la tua squadra.",
+  "tutorial.menu.team.save":
+    "Salva la tua squadra. Salva la memorizza sempre, e il suo suggerimento indica tutto ciò che ancora le impedisce di giocare.",
   "tutorial.menu.team.saveDone": "Salva",
   "tutorial.menu.team.title": "Costruisci una squadra per avere successo.",
   "tutorial.gate.hint": "Nella nebbia, dietro di me.",

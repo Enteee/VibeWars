@@ -178,8 +178,6 @@ test.describe("the menu quest (#3540)", () => {
     await bubble.getByRole("button", { name: "Got it" }).click();
     await expect(target("team-member-build").first()).toHaveClass(/tutorial-pulse/);
     await bubble.getByRole("button", { name: "Got it" }).click();
-    await expect(target("team-problems").first()).toHaveClass(/tutorial-pulse/);
-    await bubble.getByRole("button", { name: "Got it" }).click();
 
     // Save is dimmed until its beat: a click on it stores nothing.
     const save = page.locator('#topbar [data-tutorial~="team-save"]');
@@ -229,10 +227,8 @@ test.describe("the menu quest (#3540)", () => {
     await expect(page.locator(".coach-dim")).toBeHidden();
     await back.click();
 
-    // The team editor again, the name's beat done: on to the problems, then Save.
+    // The team editor again, the name's beat done: on to the character, then Save.
     await expect(page.locator(".team-grid")).toBeVisible();
-    await expect(target("team-problems").first()).toHaveClass(/tutorial-pulse/);
-    await bubble.getByRole("button", { name: "Got it" }).click();
     const rows = page.locator(".team-grid .team-row");
     const pick = page.locator(".team-pick").first();
     await expect(panel).toContainText("Put your character in the team");

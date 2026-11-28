@@ -466,7 +466,6 @@ export function mountTeamEditor(
   });
 
   const chip = problemsChip([]);
-  chip.element.setAttribute("data-tutorial", "team-problems");
   const unsaved = h("span", "editor-unsaved", t("teamEditor.unsaved"));
 
   // Save is the way out (#1902): it stores, then leaves as Esc would.
@@ -494,7 +493,7 @@ export function mountTeamEditor(
       },
     );
   });
-  save.setAttribute("data-tutorial", "team-problems team-save");
+  save.setAttribute("data-tutorial", "team-save");
   // A loaded or pasted team opens in place of this one (#577, #3181);
   // edits here are only discarded once the player says so.
   const openLoaded = (loaded: StoredTeam): void => {

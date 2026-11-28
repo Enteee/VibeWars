@@ -1825,9 +1825,8 @@ export default {
   "tutorial.menu.team.sizeDone": "Размер команды 2v2",
   "tutorial.menu.team.open": "Открой «Команды», где лежат билды команд.",
   "tutorial.menu.team.openDone": "Открой «Команды»",
-  "tutorial.menu.team.problems":
-    "«Сохранить» всегда сохраняет команду. Подсказка кнопки называет первое, что мешает играть командой.",
-  "tutorial.menu.team.save": "Сохрани команду.",
+  "tutorial.menu.team.save":
+    "Сохрани команду. Сохранение всегда её записывает, а подсказка называет всё, что ещё мешает ей играть.",
   "tutorial.menu.team.saveDone": "Сохранить",
   "tutorial.menu.team.title": "Собери команду, чтобы побеждать.",
   "tutorial.gate.hint": "В туман, за мной.",

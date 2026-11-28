@@ -1816,9 +1816,8 @@ export default {
   "tutorial.menu.team.sizeDone": "Velikost týmu je 2v2",
   "tutorial.menu.team.open": "Otevři Týmy, kde jsou tvé týmové buildy.",
   "tutorial.menu.team.openDone": "Otevři Týmy",
-  "tutorial.menu.team.problems":
-    "Uložit tým vždy uloží. Jeho nápověda jmenuje první věc, která brání hraní týmu.",
-  "tutorial.menu.team.save": "Ulož svůj tým.",
+  "tutorial.menu.team.save":
+    "Ulož svůj tým. Uložení ho vždy uloží a jeho nápověda jmenuje vše, co ještě brání tým hrát.",
   "tutorial.menu.team.saveDone": "Uložit",
   "tutorial.menu.team.title": "Postav tým, abys uspěl.",
   "tutorial.gate.hint": "Do mlhy, za mnou.",

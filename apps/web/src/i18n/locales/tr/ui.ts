@@ -1700,9 +1700,8 @@ export default {
   "tutorial.menu.team.sizeDone": "Takım boyutu 2v2",
   "tutorial.menu.team.open": "Takım dizilimlerinin bulunduğu Takımlar'ı aç.",
   "tutorial.menu.team.openDone": "Takımlar'ı aç",
-  "tutorial.menu.team.problems":
-    "Kaydet takımı her zaman saklar. İpucu, takımın oynanmasını engelleyen ilk şeyi söyler.",
-  "tutorial.menu.team.save": "Takımını kaydet.",
+  "tutorial.menu.team.save":
+    "Takımını kaydet. Kaydet onu her zaman saklar ve ipucu takımın oynanmasını hâlâ engelleyen her şeyi söyler.",
   "tutorial.menu.team.saveDone": "Kaydet",
   "tutorial.menu.team.title": "Başarılı olmak için bir takım kur.",
   "tutorial.gate.hint": "Sisin içine, peşimden.",

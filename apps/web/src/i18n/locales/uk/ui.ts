@@ -1831,9 +1831,8 @@ export default {
   "tutorial.menu.team.sizeDone": "Розмір команди 2v2",
   "tutorial.menu.team.open": "Відкрий «Команди», де твої командні білди.",
   "tutorial.menu.team.openDone": "Відкрий «Команди»",
-  "tutorial.menu.team.problems":
-    "«Зберегти» завжди зберігає команду. Підказка кнопки називає перше, що заважає грати командою.",
-  "tutorial.menu.team.save": "Збережи команду.",
+  "tutorial.menu.team.save":
+    "Збережи команду. Збереження завжди її записує, а підказка називає все, що ще заважає нею грати.",
   "tutorial.menu.team.saveDone": "Зберегти",
   "tutorial.menu.team.title": "Збери команду, щоб перемагати.",
   "tutorial.gate.hint": "У туман, за мною.",

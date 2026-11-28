@@ -1625,9 +1625,8 @@ export default {
   "tutorial.menu.team.sizeDone": "チーム人数は2v2",
   "tutorial.menu.team.open": "チームビルドがある「チーム」を開こう。",
   "tutorial.menu.team.openDone": "「チーム」を開く",
-  "tutorial.menu.team.problems":
-    "「保存」は常にチームを保存する。そのヒントが、チームをプレイできない最初の理由を示す。",
-  "tutorial.menu.team.save": "チームを保存しよう。",
+  "tutorial.menu.team.save":
+    "チームを保存しよう。保存は必ずチームを保存し、そのヒントはまだプレイを妨げているものを示す。",
   "tutorial.menu.team.saveDone": "保存",
   "tutorial.menu.team.title": "チームを組んで勝利をつかもう。",
   "tutorial.gate.hint": "霧の中へ、私に続いて。",

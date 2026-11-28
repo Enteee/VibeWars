@@ -1728,9 +1728,8 @@ export default {
   "tutorial.menu.team.sizeDone": "Το μέγεθος ομάδας είναι 2v2",
   "tutorial.menu.team.open": "Άνοιξε τις Ομάδες, όπου είναι οι συνθέσεις ομάδων σου.",
   "tutorial.menu.team.openDone": "Άνοιξε τις Ομάδες",
-  "tutorial.menu.team.problems":
-    "Η Αποθήκευση αποθηκεύει πάντα την ομάδα. Η υπόδειξή της ονομάζει το πρώτο που εμποδίζει την ομάδα να παίξει.",
-  "tutorial.menu.team.save": "Αποθήκευσε την ομάδα σου.",
+  "tutorial.menu.team.save":
+    "Αποθήκευσε την ομάδα σου. Η Αποθήκευση την αποθηκεύει πάντα, και η υπόδειξή της ονομάζει ό,τι ακόμη την εμποδίζει να παίξει.",
   "tutorial.menu.team.saveDone": "Αποθήκευση",
   "tutorial.menu.team.title": "Φτιάξε μια ομάδα για να πετύχεις.",
   "tutorial.gate.hint": "Μέσα στην ομίχλη, πίσω μου.",

@@ -1787,9 +1787,8 @@ export default {
   "tutorial.menu.team.sizeDone": "Mărimea echipei e 2v2",
   "tutorial.menu.team.open": "Deschide Echipe, unde sunt build-urile tale de echipă.",
   "tutorial.menu.team.openDone": "Deschide Echipe",
-  "tutorial.menu.team.problems":
-    "Salvează păstrează mereu echipa. Indiciul său numește primul lucru care împiedică jocul cu echipa.",
-  "tutorial.menu.team.save": "Salvează-ți echipa.",
+  "tutorial.menu.team.save":
+    "Salvează-ți echipa. Salvarea o păstrează mereu, iar indiciul ei numește tot ce încă o împiedică să fie jucată.",
   "tutorial.menu.team.saveDone": "Salvează",
   "tutorial.menu.team.title": "Construiește o echipă ca să reușești.",
   "tutorial.gate.hint": "În ceață, după mine.",

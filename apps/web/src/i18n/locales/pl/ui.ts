@@ -1832,9 +1832,8 @@ export default {
   "tutorial.menu.team.sizeDone": "Rozmiar drużyny to 2v2",
   "tutorial.menu.team.open": "Otwórz Drużyny, gdzie są twoje buildy drużyn.",
   "tutorial.menu.team.openDone": "Otwórz Drużyny",
-  "tutorial.menu.team.problems":
-    "Zapisz zawsze zapisuje drużynę. Jego podpowiedź wskazuje pierwszą rzecz, która nie pozwala grać drużyną.",
-  "tutorial.menu.team.save": "Zapisz swoją drużynę.",
+  "tutorial.menu.team.save":
+    "Zapisz swoją drużynę. Zapisz zawsze ją zachowuje, a jego podpowiedź wskazuje wszystko, co wciąż nie pozwala nią grać.",
   "tutorial.menu.team.saveDone": "Zapisz",
   "tutorial.menu.team.title": "Zbuduj drużynę, by odnieść sukces.",
   "tutorial.gate.hint": "W mgłę, za mną.",

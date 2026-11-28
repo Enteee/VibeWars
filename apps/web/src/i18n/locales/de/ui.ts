@@ -1725,9 +1725,8 @@ export default {
   "tutorial.menu.team.sizeDone": "Teamgröße ist 2v2",
   "tutorial.menu.team.open": "Öffne Teams, wo deine Team-Builds sind.",
   "tutorial.menu.team.openDone": "Öffne Teams",
-  "tutorial.menu.team.problems":
-    "Speichern speichert das Team immer. Sein Hinweis nennt das Erste, was das Team am Spielen hindert.",
-  "tutorial.menu.team.save": "Speichere dein Team.",
+  "tutorial.menu.team.save":
+    "Speichere dein Team. Speichern sichert es immer, und der Hinweis nennt alles, was das Team noch am Spielen hindert.",
   "tutorial.menu.team.saveDone": "Speichern",
   "tutorial.menu.team.title": "Bau ein Team, um erfolgreich zu sein.",
   "tutorial.gate.hint": "In den Nebel, mir nach.",

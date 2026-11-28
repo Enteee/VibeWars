@@ -1798,9 +1798,8 @@ export default {
   "tutorial.menu.team.sizeDone": "El tamaño del equipo es 2v2",
   "tutorial.menu.team.open": "Abre Equipos, donde están las builds de tus equipos.",
   "tutorial.menu.team.openDone": "Abre Equipos",
-  "tutorial.menu.team.problems":
-    "Guardar siempre guarda el equipo. Su pista nombra lo primero que impide jugar con el equipo.",
-  "tutorial.menu.team.save": "Guarda tu equipo.",
+  "tutorial.menu.team.save":
+    "Guarda tu equipo. Guardar siempre lo guarda, y su pista nombra lo que aún impide jugar con él.",
   "tutorial.menu.team.saveDone": "Guardar",
   "tutorial.menu.team.title": "Arma un equipo para triunfar.",
   "tutorial.gate.hint": "A la niebla, detrás de mí.",

@@ -1716,9 +1716,8 @@ export default {
   "tutorial.menu.team.sizeDone": "Tiimin koko on 2v2",
   "tutorial.menu.team.open": "Avaa Tiimit, jossa tiimibuildisi ovat.",
   "tutorial.menu.team.openDone": "Avaa Tiimit",
-  "tutorial.menu.team.problems":
-    "Tallenna tallentaa tiimin aina. Sen vihje nimeää ensimmäisen asian, joka estää tiimin pelaamisen.",
-  "tutorial.menu.team.save": "Tallenna tiimisi.",
+  "tutorial.menu.team.save":
+    "Tallenna tiimisi. Tallenna tallentaa sen aina, ja sen vihje nimeää kaiken, mikä vielä estää tiimillä pelaamisen.",
   "tutorial.menu.team.saveDone": "Tallenna",
   "tutorial.menu.team.title": "Rakenna tiimi menestyäksesi.",
   "tutorial.gate.hint": "Sumuun, perässäni.",

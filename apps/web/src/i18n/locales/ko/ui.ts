@@ -1610,9 +1610,8 @@ export default {
   "tutorial.menu.team.sizeDone": "팀 규모는 2v2",
   "tutorial.menu.team.open": "팀 빌드가 있는 팀을 여세요.",
   "tutorial.menu.team.openDone": "팀 열기",
-  "tutorial.menu.team.problems":
-    "저장은 항상 팀을 저장합니다. 그 힌트는 팀을 플레이하지 못하게 하는 첫 번째 이유를 알려 줍니다.",
-  "tutorial.menu.team.save": "팀을 저장하세요.",
+  "tutorial.menu.team.save":
+    "팀을 저장하세요. 저장은 항상 팀을 저장하며, 힌트는 아직 플레이를 막는 문제를 알려 줍니다.",
   "tutorial.menu.team.saveDone": "저장",
   "tutorial.menu.team.title": "성공하려면 팀을 꾸리세요.",
   "tutorial.gate.hint": "안개 속으로, 날 따라와.",

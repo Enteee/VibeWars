@@ -1703,9 +1703,8 @@ export default {
   "tutorial.menu.team.sizeDone": "Размерът на отбора е 2v2",
   "tutorial.menu.team.open": "Отвори „Отбори“, където са отборните ти билдове.",
   "tutorial.menu.team.openDone": "Отвори „Отбори“",
-  "tutorial.menu.team.problems":
-    "„Запази“ винаги съхранява отбора. Подсказката му назовава първото, което пречи отборът да се играе.",
-  "tutorial.menu.team.save": "Запази отбора си.",
+  "tutorial.menu.team.save":
+    "Запази отбора си. Запазването винаги го съхранява, а подсказката му назовава всичко, което още пречи да се играе с него.",
   "tutorial.menu.team.saveDone": "Запази",
   "tutorial.menu.team.title": "Изгради отбор, за да успееш.",
   "tutorial.gate.hint": "Към мъглата, след мен.",

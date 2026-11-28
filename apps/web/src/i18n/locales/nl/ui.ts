@@ -1709,9 +1709,8 @@ export default {
   "tutorial.menu.team.sizeDone": "Teamgrootte is 2v2",
   "tutorial.menu.team.open": "Open Teams, waar je teambuilds staan.",
   "tutorial.menu.team.openDone": "Open Teams",
-  "tutorial.menu.team.problems":
-    "Opslaan slaat het team altijd op. De hint noemt het eerste wat het team tegenhoudt om gespeeld te worden.",
-  "tutorial.menu.team.save": "Sla je team op.",
+  "tutorial.menu.team.save":
+    "Sla je team op. Opslaan bewaart het altijd, en de hint noemt alles wat het team nog verhindert te spelen.",
   "tutorial.menu.team.saveDone": "Opslaan",
   "tutorial.menu.team.title": "Bouw een team om te slagen.",
   "tutorial.gate.hint": "De mist in, achter mij aan.",
