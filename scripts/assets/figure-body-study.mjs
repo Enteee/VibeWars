@@ -11,9 +11,10 @@
 // Usage: node scripts/assets/figure-body-study.mjs   (writes docs/art/figure-body-study.svg, and the .png when inkscape is there)
 import { execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
+import { pathToFileURL } from "node:url";
 
-const STEP = 1 / 12;
-const OUTLINE = "#08080a";
+export const STEP = 1 / 12;
+export const OUTLINE = "#08080a";
 const el = (cx, cy, rx, ry, n = 14) =>
   Array.from({ length: n }, (_, i) => {
     const a = (i / n) * Math.PI * 2;
@@ -27,7 +28,7 @@ const S = (parts, tone, light = 1, same = false, alpha = 1) => ({
   alpha,
 });
 
-const C = {
+export const C = {
   boot: "#1c1a1a",
   skin: "#b89a84",
   visor: "#101014",
@@ -44,10 +45,10 @@ const C = {
   black: "#17171c",
   wrap: "#8a7a5a",
 };
-const TEAMS = { ally: "#59c2ff", foe: "#ff7b72" };
+export const TEAMS = { ally: "#59c2ff", foe: "#ff7b72" };
 
 // ---- outfits: torso, legs, shoulders, head, back ---------------------------
-const OUTFITS = {
+export const OUTFITS = {
   warrior: {
     sleeve: "steel",
     torso: "plate",
@@ -141,9 +142,9 @@ const ACCENTS = {
   ranger: { kind: "belt", tone: "#7aa04a" },
 };
 
-const HEIGHT_SCALE = { short: 0.92, average: 1, tall: 1.08 };
+export const HEIGHT_SCALE = { short: 0.92, average: 1, tall: 1.08 };
 // Widths by region (y), and lean: the forward shift of the upper body (x), in body radii.
-const BUILD_SHAPES = {
+export const BUILD_SHAPES = {
   lean: { shoulder: 0.84, chest: 0.8, waist: 0.76, limb: 0.82, lean: 0 },
   average: { shoulder: 1, chest: 1, waist: 1, limb: 1, lean: 0.04 },
   heavy: { shoulder: 1.24, chest: 1.22, waist: 1.24, limb: 1.2, lean: 0.12 },
@@ -176,7 +177,7 @@ function applyBody(slices, body) {
   return out;
 }
 
-function figure(pose, o, accent, body) {
+export function figure(pose, o, accent, body) {
   let reg = "legs";
   const st = pose === "stride-a" ? 1 : pose === "stride-b" ? -1 : 0;
   const f = 0.3 * st;
@@ -383,8 +384,8 @@ function figure(pose, o, accent, body) {
 }
 
 // ---- rendering -----------------------------------------------------------------
-const hex = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
-const shade = (c, l) => {
+export const hex = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+export const shade = (c, l) => {
   const k = Math.min(1.1, 0.25 + 0.75 * l + 0.12);
   return (
     "#" +
@@ -458,94 +459,101 @@ const plate = (x, y, px, c) =>
 const txt = (x, y, t, s = 12, c = "#d7dee8", anchor = "start") =>
   `<text x="${x}" y="${y}" font-size="${s}" fill="${c}" text-anchor="${anchor}">${t}</text>`;
 
-const ZOOMS = [
-  [640, 20.6],
-  [860, 15.3],
-  [1100, 12],
-  [1400, 9.4],
-];
-const OUT = ["warrior", "monk", "ranger"];
-const AVG = { height: "average", build: "average" };
-const AXES = [
-  ["height", "Height: stack scaled 0.92 / 1 / 1.08 (build average)", ["short", "average", "tall"]],
-  [
-    "build",
-    "Build: lean / average / heavy; posture follows (height average)",
-    ["lean", "average", "heavy"],
-  ],
-];
-const COL = 330,
-  X0 = 50,
-  PANEL = 900;
-const W = X0 + COL * 3 + 20;
-const H = 70 + PANEL * 2 + 420;
-let body = txt(
-  20,
-  28,
-  "Figure body study (#4176): height and build, three options each, freely combined, on the warrior, monk and ranger outfits.",
-  14,
-);
-body += txt(
-  20,
-  48,
-  "Each panel varies one axis; ally east, foe west, the four zooms, and the menu figure (monk, facing the viewer). Team colour, badge, cape and weapon marks unchanged.",
-  12,
-  "#9aa4b2",
-);
-AXES.forEach(([axis, title, values], p) => {
-  const top = 70 + p * PANEL;
-  body += txt(20, top + 20, title, 14, "#e8eef6");
-  values.forEach((v, c) => {
-    const cx = X0 + COL * c + COL / 2;
-    const bd = { ...AVG, [axis]: v };
-    body += txt(cx, top + 50, v, 15, "#e8eef6", "middle");
-    OUT.forEach((id, r) => {
-      const y = top + 225 + r * 210;
-      body += plate(cx - 60, y, 52, TEAMS.ally) + place(id, bd, "ally", cx - 60, y, 52, 0);
-      body += plate(cx + 60, y, 52, TEAMS.foe) + place(id, bd, "foe", cx + 60, y, 52, 4);
-      ZOOMS.forEach(([h, px], j) => {
-        const x = cx - 100 + j * 66;
-        body += plate(x, y + 78, px, TEAMS.ally) + place(id, bd, "ally", x, y + 78, px, 1);
-      });
-      if (c === 0) body += txt(8, y - 90, id, 12, "#9aa4b2");
-    });
-    body += plate(cx, top + 830, 46, TEAMS.ally) + place("monk", bd, "ally", cx, top + 830, 46, 2);
-  });
-});
-// a strip of mixed combinations
-const MIX = [
-  ["warrior", { height: "tall", build: "heavy" }],
-  ["monk", { height: "short", build: "lean" }],
-  ["ranger", { height: "average", build: "lean" }],
-  ["warrior", { height: "short", build: "heavy" }],
-  ["monk", { height: "tall", build: "average" }],
-];
-const sy = 70 + PANEL * 2;
-body += txt(
-  20,
-  sy + 20,
-  "Mixed strip: freely combined, ally and foe (height / build)",
-  14,
-  "#e8eef6",
-);
-MIX.forEach(([id, bd], i) => {
-  const cx = 100 + i * 190;
-  body += plate(cx, sy + 235, 58, i % 2 ? TEAMS.foe : TEAMS.ally);
-  body += place(id, bd, i % 2 ? "foe" : "ally", cx, sy + 235, 58, i % 2 ? 4 : 0);
-  body += plate(cx, sy + 335, 20.6, TEAMS.ally) + place(id, bd, "ally", cx, sy + 335, 20.6, 1);
-  body += txt(cx, sy + 385, `${id}: ${bd.height} ${bd.build}`, 11, "#9aa4b2", "middle");
-});
-const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="sans-serif"><rect width="${W}" height="${H}" fill="#1b1d22"/><defs>${defs.join("")}</defs>${body}</svg>`;
-writeFileSync("docs/art/figure-body-study.svg", svg);
-try {
-  execFileSync(
-    "inkscape",
-    ["docs/art/figure-body-study.svg", "-o", "docs/art/figure-body-study.png"],
-    {
-      stdio: "ignore",
-    },
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const ZOOMS = [
+    [640, 20.6],
+    [860, 15.3],
+    [1100, 12],
+    [1400, 9.4],
+  ];
+  const OUT = ["warrior", "monk", "ranger"];
+  const AVG = { height: "average", build: "average" };
+  const AXES = [
+    [
+      "height",
+      "Height: stack scaled 0.92 / 1 / 1.08 (build average)",
+      ["short", "average", "tall"],
+    ],
+    [
+      "build",
+      "Build: lean / average / heavy; posture follows (height average)",
+      ["lean", "average", "heavy"],
+    ],
+  ];
+  const COL = 330,
+    X0 = 50,
+    PANEL = 900;
+  const W = X0 + COL * 3 + 20;
+  const H = 70 + PANEL * 2 + 420;
+  let body = txt(
+    20,
+    28,
+    "Figure body study (#4176): height and build, three options each, freely combined, on the warrior, monk and ranger outfits.",
+    14,
   );
-} catch {
-  console.error("inkscape failed: the png was not written");
+  body += txt(
+    20,
+    48,
+    "Each panel varies one axis; ally east, foe west, the four zooms, and the menu figure (monk, facing the viewer). Team colour, badge, cape and weapon marks unchanged.",
+    12,
+    "#9aa4b2",
+  );
+  AXES.forEach(([axis, title, values], p) => {
+    const top = 70 + p * PANEL;
+    body += txt(20, top + 20, title, 14, "#e8eef6");
+    values.forEach((v, c) => {
+      const cx = X0 + COL * c + COL / 2;
+      const bd = { ...AVG, [axis]: v };
+      body += txt(cx, top + 50, v, 15, "#e8eef6", "middle");
+      OUT.forEach((id, r) => {
+        const y = top + 225 + r * 210;
+        body += plate(cx - 60, y, 52, TEAMS.ally) + place(id, bd, "ally", cx - 60, y, 52, 0);
+        body += plate(cx + 60, y, 52, TEAMS.foe) + place(id, bd, "foe", cx + 60, y, 52, 4);
+        ZOOMS.forEach(([h, px], j) => {
+          const x = cx - 100 + j * 66;
+          body += plate(x, y + 78, px, TEAMS.ally) + place(id, bd, "ally", x, y + 78, px, 1);
+        });
+        if (c === 0) body += txt(8, y - 90, id, 12, "#9aa4b2");
+      });
+      body +=
+        plate(cx, top + 830, 46, TEAMS.ally) + place("monk", bd, "ally", cx, top + 830, 46, 2);
+    });
+  });
+  // a strip of mixed combinations
+  const MIX = [
+    ["warrior", { height: "tall", build: "heavy" }],
+    ["monk", { height: "short", build: "lean" }],
+    ["ranger", { height: "average", build: "lean" }],
+    ["warrior", { height: "short", build: "heavy" }],
+    ["monk", { height: "tall", build: "average" }],
+  ];
+  const sy = 70 + PANEL * 2;
+  body += txt(
+    20,
+    sy + 20,
+    "Mixed strip: freely combined, ally and foe (height / build)",
+    14,
+    "#e8eef6",
+  );
+  MIX.forEach(([id, bd], i) => {
+    const cx = 100 + i * 190;
+    body += plate(cx, sy + 235, 58, i % 2 ? TEAMS.foe : TEAMS.ally);
+    body += place(id, bd, i % 2 ? "foe" : "ally", cx, sy + 235, 58, i % 2 ? 4 : 0);
+    body += plate(cx, sy + 335, 20.6, TEAMS.ally) + place(id, bd, "ally", cx, sy + 335, 20.6, 1);
+    body += txt(cx, sy + 385, `${id}: ${bd.height} ${bd.build}`, 11, "#9aa4b2", "middle");
+  });
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="sans-serif"><rect width="${W}" height="${H}" fill="#1b1d22"/><defs>${defs.join("")}</defs>${body}</svg>`;
+  writeFileSync("docs/art/figure-body-study.svg", svg);
+  try {
+    execFileSync(
+      "inkscape",
+      ["docs/art/figure-body-study.svg", "-o", "docs/art/figure-body-study.png"],
+      {
+        stdio: "ignore",
+      },
+    );
+  } catch {
+    console.error("inkscape failed: the png was not written");
+  }
+  console.log(`svg ${svg.length} bytes`);
 }
-console.log(`svg ${svg.length} bytes`);
