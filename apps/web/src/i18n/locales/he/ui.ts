@@ -595,6 +595,8 @@ export default {
   "help.label": "עזרה",
   "help.licences": "רישיונות צד שלישי",
   "help.pages": "דפי עזרה",
+  "help.restartTutorial": "התחלת ההדרכה מחדש",
+  "help.restartTutorialBusy": "קודם צא מהמשחק או מהתור",
   "help.source": "קוד מקור",
   "help.trailer": "טריילר",
   "help.trailerDownload": "הורדה",

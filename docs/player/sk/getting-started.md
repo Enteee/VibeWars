@@ -8,7 +8,7 @@ Hraj ju s klávesnicou a myšou alebo dotykom na telefóne či tablete: pozri
 
 ## Výučba
 
-Keď VibeWars otvoríš prvýkrát, ponúkne ti krátku výučbu: prechádzku kaňonom, ktorá ťa naučí pohybovať sa a bojovať. Potom pokračuje v menu, krok za krokom: zmeň zameranie svojej postavy, zostav tím pre dvoch, pozri sa, na čo slúži každý režim, a zaraď ten tím do radu na prvý zápas 2v2 v Tímovej aréne. Kým krok ukazuje na ovládací prvok, zvyšok menu je stmavený. Výučbu môžeš kedykoľvek preskočiť tlačidlom **Preskočiť výučbu**.
+Keď VibeWars otvoríš prvýkrát, ponúkne ti krátku výučbu: prechádzku kaňonom, ktorá ťa naučí pohybovať sa a bojovať. Potom pokračuje v menu, krok za krokom: zmeň zameranie svojej postavy, zostav tím pre dvoch, pozri sa, na čo slúži každý režim, a zaraď ten tím do radu na prvý zápas 2v2 v Tímovej aréne. Kým krok ukazuje na ovládací prvok, zvyšok menu je stmavený. Výučbu môžeš kedykoľvek preskočiť tlačidlom **Preskočiť výučbu**. V menu si ju môžeš kedykoľvek zahrať znova cez **Pomoc → Spustiť výučbu znova**.
 
 ## Lišta režimov
 

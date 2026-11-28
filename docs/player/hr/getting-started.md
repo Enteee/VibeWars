@@ -8,7 +8,7 @@ mobitelu ili tabletu: vidi [Dodir](controls.md#dodir).
 
 ## Vodič
 
-Kad prvi put otvoriš VibeWars, ponudi ti kratak vodič: šetnju kroz kanjon koja te uči kretati se i boriti. Zatim se nastavlja u izborniku, korak po korak: promijeni specijalizaciju svog lika, složi tim od dvoje, pogledaj čemu služi koji način igre i stavi taj tim u red čekanja za prvi meč 2v2 u Timskoj areni. Dok korak pokazuje na neku kontrolu, ostatak izbornika je zatamnjen. Vodič možeš preskočiti bilo kad gumbom **Preskoči vodič**.
+Kad prvi put otvoriš VibeWars, ponudi ti kratak vodič: šetnju kroz kanjon koja te uči kretati se i boriti. Zatim se nastavlja u izborniku, korak po korak: promijeni specijalizaciju svog lika, složi tim od dvoje, pogledaj čemu služi koji način igre i stavi taj tim u red čekanja za prvi meč 2v2 u Timskoj areni. Dok korak pokazuje na neku kontrolu, ostatak izbornika je zatamnjen. Vodič možeš preskočiti bilo kad gumbom **Preskoči vodič**. Možeš ga ponovno igrati bilo kad preko **Pomoć → Ponovno pokreni vodič**, u izborniku.
 
 ## Traka načina
 

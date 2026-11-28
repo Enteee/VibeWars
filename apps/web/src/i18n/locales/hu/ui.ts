@@ -570,6 +570,8 @@ export default {
   "help.label": "Súgó",
   "help.licences": "Külső licencek",
   "help.pages": "súgóoldalak",
+  "help.restartTutorial": "Oktatás újrakezdése",
+  "help.restartTutorialBusy": "Előbb lépj ki a meccsből vagy a sorból",
   "help.source": "Forráskód",
   "help.trailer": "Előzetes",
   "help.trailerDownload": "Letöltés",

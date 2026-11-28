@@ -564,6 +564,8 @@ export default {
   "help.label": "راهنما",
   "help.licences": "مجوزهای شخص ثالث",
   "help.pages": "صفحات راهنما",
+  "help.restartTutorial": "شروع دوبارهٔ آموزش",
+  "help.restartTutorialBusy": "اول از مسابقه یا صف خارج شو",
   "help.source": "کد منبع",
   "help.trailer": "تریلر",
   "help.trailerDownload": "دانلود",

@@ -574,6 +574,8 @@ export default {
   "help.label": "Βοήθεια",
   "help.licences": "Άδειες τρίτων",
   "help.pages": "σελίδες βοήθειας",
+  "help.restartTutorial": "Επανεκκίνηση εκμάθησης",
+  "help.restartTutorialBusy": "Φύγε πρώτα από τον αγώνα ή την ουρά",
   "help.source": "Πηγαίος κώδικας",
   "help.trailer": "Τρέιλερ",
   "help.trailerDownload": "Λήψη",

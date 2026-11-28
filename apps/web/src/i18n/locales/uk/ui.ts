@@ -620,6 +620,8 @@ export default {
   "help.label": "Довідка",
   "help.licences": "Ліцензії сторонніх розробників",
   "help.pages": "сторінки довідки",
+  "help.restartTutorial": "Пройти навчання знову",
+  "help.restartTutorialBusy": "Спершу вийди з матчу або черги",
   "help.source": "Вихідний код",
   "help.trailer": "Трейлер",
   "help.trailerDownload": "Завантажити",

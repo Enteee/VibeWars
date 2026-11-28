@@ -566,6 +566,8 @@ export default {
   "help.label": "Hjälp",
   "help.licences": "Tredjepartslicenser",
   "help.pages": "hjälpsidor",
+  "help.restartTutorial": "Starta om guiden",
+  "help.restartTutorialBusy": "Lämna matchen eller kön först",
   "help.source": "Källkod",
   "help.trailer": "Trailer",
   "help.trailerDownload": "Ladda ned",

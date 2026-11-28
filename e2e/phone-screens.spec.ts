@@ -166,7 +166,8 @@ test("Options > Controls fits a 360 px phone: every key row stacks (#4238)", asy
 test("Help, every page, fits the phone (#3776)", async ({ page }) => {
   await openPhone(page);
   await clickTopbarIcon(page, ".topbar-help");
-  const entries = page.locator(".flyout-rail-entry");
+  // Restart tutorial is an action, not a page (#4333).
+  const entries = page.locator(".flyout-rail-entry:not(.flyout-rail-action)");
   await expect(entries).toHaveCount(14);
   await expectFitsPhone(page, "Help: the list");
   for (let i = 0; i < 14; i += 1) {

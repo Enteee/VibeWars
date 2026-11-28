@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 
+import { clickTopbarIcon } from "./helpers/overlay.js";
 import { FLAT_MAP, pastTheSplash } from "./helpers/tutorial.js";
 
 test.describe("the first-time tutorial (#3218)", () => {
@@ -18,6 +19,31 @@ test.describe("the first-time tutorial (#3218)", () => {
 
   test("a guild link, even through a forced splash, is never offered it", async ({ page }) => {
     await pastTheSplash(page, FLAT_MAP, `#guild=VW.e6c04a.23272e.${"A".repeat(171)}.`);
+    await expect(page.locator(".screen-rail")).toBeVisible();
+    await expect(page.locator(".tutorial-offer")).toHaveCount(0);
+  });
+
+  test("Help's Restart tutorial plays it again from the start, and is never re-offered (#4333)", async ({
+    page,
+  }) => {
+    test.setTimeout(90_000);
+    await pastTheSplash(page, FLAT_MAP);
+    await page.locator(".tutorial-offer").getByRole("button", { name: "Skip" }).click();
+    await expect(page.locator(".screen-rail")).toBeVisible();
+
+    await clickTopbarIcon(page, ".topbar-help");
+    const restart = page.locator(".help-window").getByRole("button", { name: "Restart tutorial" });
+    await expect(restart).not.toHaveAttribute("aria-disabled", "true");
+    await restart.click();
+    await expect(page.locator(".help-window")).toHaveCount(0);
+    const frame = page.locator(".tutorial-frame");
+    await expect(frame).toHaveCount(1, { timeout: 30_000 });
+    await expect(frame.locator(".tutorial-said")).toHaveText(
+      "This war never ends. Walk with me; I have an idea.",
+    );
+
+    // Quit midway: the record it had stays, so the offer never comes back.
+    await pastTheSplash(page, FLAT_MAP);
     await expect(page.locator(".screen-rail")).toBeVisible();
     await expect(page.locator(".tutorial-offer")).toHaveCount(0);
   });

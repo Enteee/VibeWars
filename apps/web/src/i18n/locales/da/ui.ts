@@ -565,6 +565,8 @@ export default {
   "help.label": "Hjælp",
   "help.licences": "Tredjepartslicenser",
   "help.pages": "hjælpesider",
+  "help.restartTutorial": "Start vejledningen forfra",
+  "help.restartTutorialBusy": "Forlad først kampen eller køen",
   "help.source": "Kildekode",
   "help.trailer": "Trailer",
   "help.trailerDownload": "Download",

@@ -654,6 +654,8 @@ export default {
   "help.label": "المساعدة",
   "help.licences": "تراخيص الأطراف الثالثة",
   "help.pages": "صفحات المساعدة",
+  "help.restartTutorial": "إعادة الدرس التعليمي",
+  "help.restartTutorialBusy": "غادر المباراة أو الطابور أولًا",
   "help.source": "الشيفرة المصدرية",
   "help.trailer": "العرض الترويجي",
   "help.trailerDownload": "تنزيل",

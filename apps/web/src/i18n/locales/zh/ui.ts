@@ -514,6 +514,8 @@ export default {
   "help.label": "帮助",
   "help.licences": "第三方许可",
   "help.pages": "帮助页面",
+  "help.restartTutorial": "重新开始教程",
+  "help.restartTutorialBusy": "请先退出比赛或队列",
   "help.source": "源代码",
   "help.trailer": "预告片",
   "help.trailerDownload": "下载",

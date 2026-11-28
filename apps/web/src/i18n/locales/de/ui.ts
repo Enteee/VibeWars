@@ -569,6 +569,8 @@ export default {
   "help.label": "Hilfe",
   "help.licences": "Lizenzen von Drittanbietern",
   "help.pages": "Hilfeseiten",
+  "help.restartTutorial": "Tutorial neu starten",
+  "help.restartTutorialBusy": "Verlasse zuerst das Match oder die Warteschlange",
   "help.source": "Quellcode",
   "help.trailer": "Trailer",
   "help.trailerDownload": "Herunterladen",

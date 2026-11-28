@@ -570,6 +570,8 @@ export default {
   "help.label": "Помощ",
   "help.licences": "Лицензи на трети страни",
   "help.pages": "страници с помощ",
+  "help.restartTutorial": "Започни обучението отново",
+  "help.restartTutorialBusy": "Първо напусни мача или опашката",
   "help.source": "Изходен код",
   "help.trailer": "Трейлър",
   "help.trailerDownload": "Изтегляне",

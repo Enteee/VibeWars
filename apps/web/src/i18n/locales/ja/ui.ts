@@ -524,6 +524,8 @@ export default {
   "help.label": "ヘルプ",
   "help.licences": "サードパーティのライセンス",
   "help.pages": "ヘルプページ",
+  "help.restartTutorial": "チュートリアルをやり直す",
+  "help.restartTutorialBusy": "先に試合かキューから抜けてください",
   "help.source": "ソースコード",
   "help.trailer": "トレーラー",
   "help.trailerDownload": "ダウンロード",
