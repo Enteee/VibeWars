@@ -5,8 +5,8 @@
  * of layer `n` closes the stack below it, so whoever stands under it
  * draws beneath it and whoever stands on it draws above. Only a body's
  * disc or ring keeps to that stack; its figure, badge, glyph, marks and
- * bar draw over every layer's structures (ADR-0061, #4323), faded where
- * their feet are under one.
+ * bar draw over every layer's structures (ADR-0061, #4323), the figure
+ * a team-colour silhouette where its feet are under one.
  *
  * Layers here are indices from the bottom, not from the ground (#2973):
  * on a map with pits, layer 0 is the pits' floor, and the ground over a

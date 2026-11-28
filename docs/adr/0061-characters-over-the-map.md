@@ -1,4 +1,4 @@
-# ADR-0061: Characters draw over the map; a covered one is faded, never cut
+# ADR-0061: Characters draw over the map; a covered one is a silhouette, never cut
 
 ## Status
 
@@ -16,7 +16,7 @@ As a flat disc this rarely showed: the disc stayed on the floor. The stacked fig
 
 **A body's ground parts stay in its layer.** Its disc or ring and the figure's ground shadow keep `band * 10 + 1`. The floor art still reads as above or below it, and a deck still covers the disc of whoever is under it.
 
-**A covered character is faded, not cut.** Where a structure covers the figure's feet point (`hiddenAt`), the whole figure draws at `COVERED_FIGURE_ALPHA = 0.5`. Its badge and bar stay at full alpha. Feet in front of a structure mean the figure is drawn in full. A tunnel the viewer stands in is cut away for them (`seenFrom`), so a body in the same tunnel is drawn in full. The team-colour hidden outline of the ring and weapon mark stays. The hidden-glyph image is gone: the glyph is never covered now.
+**A covered character is a silhouette, not cut.** Where a structure covers the figure's feet point (`hiddenAt`), the whole figure frame is filled with its team colour (`Phaser.TintModes.FILL`) at `COVERED_SILHOUETTE_ALPHA = 0.8` (operator, Q225). Its badge and bar draw normally. Feet in front of a structure mean the figure is drawn in full. A tunnel the viewer stands in is cut away for them (`seenFrom`), so a body in the same tunnel is drawn in full. The team-colour hidden outline of the ring and weapon mark stays. The hidden-glyph image is gone: the glyph is never covered now.
 
 A map of one layer looks as it did: nothing occludes there, and characters were already in front of its walls.
 
@@ -28,6 +28,6 @@ A map of one layer looks as it did: nothing occludes there, and characters were 
 
 ## Consequences
 
-- No structure ever cuts a character. "Under" reads by alpha and by the disc staying beneath the deck.
+- No structure ever cuts a character. "Under" reads by the team-colour silhouette and by the disc staying beneath the deck.
 - Smoke and steam plumes, tall decor and overhangs draw under the figures too. Their fade over bodies is now harmless rather than needed.
 - The pick order is unchanged: clicks still go by the body's depth.

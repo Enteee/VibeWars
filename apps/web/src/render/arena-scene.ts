@@ -624,10 +624,10 @@ const TUNNEL_CUTAWAY_ALPHA = 0.15;
 /** How long that ground takes to fade out or back in, in seconds. */
 const TUNNEL_CUTAWAY_FADE = 0.2;
 /**
- * How much of a figure draws whose feet a structure covers (ADR-0061,
- * #4323): it draws over the structure, faded, so it reads as under it.
+ * How opaque the team-colour silhouette is that a figure whose feet a
+ * structure covers draws as (ADR-0061, #4323), over the structure.
  */
-const COVERED_FIGURE_ALPHA = 0.5;
+const COVERED_SILHOUETTE_ALPHA = 0.8;
 
 /** A body of water, and its pieces split by the tunnel covers under it (#3350). */
 interface WaterSplit {
@@ -4278,13 +4278,15 @@ export class ArenaScene extends Phaser.Scene {
       const size = (scale * actor.radius) / frame.radius;
       const { x, y } = actor.position;
       const depth = renderOrder({ kind: "character", band, part: "figure" });
+      const covered = hiddenAt(this.occluders, actor.layer, x, y);
       image
         .setOrigin(frame.feetX / frame.width, frame.feetY / frame.height)
         .setDisplaySize(frame.width * size, frame.height * size)
         .setPosition(x, y - rise)
         .setDepth(depth + Math.min(Math.max(y * depthPerY, 0), FIGURE_DEPTH_SPAN * 0.99))
-        .setTint(this.bodyTint(actor) ?? 0xffffff)
-        .setAlpha(hiddenAt(this.occluders, actor.layer, x, y) ? COVERED_FIGURE_ALPHA : 1)
+        .setTintMode(covered ? Phaser.TintModes.FILL : Phaser.TintModes.MULTIPLY)
+        .setTint(covered ? teamColour(actor.team) : (this.bodyTint(actor) ?? 0xffffff))
+        .setAlpha(covered ? COVERED_SILHOUETTE_ALPHA : 1)
         .setVisible(true);
     }
     for (const [id, image] of this.bodyFigures) {

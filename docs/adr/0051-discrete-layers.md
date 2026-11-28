@@ -2,7 +2,7 @@
 
 ## Status
 
-Partly superseded by [ADR-0061](0061-characters-over-the-map.md): a body's figure, badge, glyph, marks and bar draw over every structure, faded where a structure covers its feet.
+Partly superseded by [ADR-0061](0061-characters-over-the-map.md): a body's figure, badge, glyph, marks and bar draw over every structure, as a team-colour silhouette where a structure covers its feet.
 
 Accepted (2026-11-08). Issue #2825, epic #2810, operator request. The operator picked art direction D (#2811), recorded in `docs/art/art-direction.md`. Builds on ADR-0001 (the simulation knows nothing of rendering) and ADR-0006 (map format). Replaces the current maps under ADR-0016.
 

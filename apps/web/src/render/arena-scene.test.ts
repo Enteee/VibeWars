@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { ARENA_ATLAS_JSON, ARENA_ATLAS_SVG } from "./arena-atlas.js";
 
 // Phaser probes for a browser when it loads: the scene only needs a base class.
-vi.mock("phaser", () => ({ default: { Scene: Object } }));
+vi.mock("phaser", () => ({ default: { Scene: Object, TintModes: { MULTIPLY: 0, FILL: 1 } } }));
 
 const { ArenaScene, DIAGRAM_RING_SCALE, drawDiagramRing, drawRing } =
   await import("./arena-scene.js");
@@ -382,8 +382,8 @@ describe("ArenaScene wall tops (#3808)", () => {
 });
 
 describe("ArenaScene figures over the map (#4323)", () => {
-  it("fades a figure whose feet a wall covers, and draws one in front of it in full", async () => {
-    const { FLAT_STRUCTURE } = await import("./arena-snapshot.js");
+  it("draws a figure whose feet a wall covers as a team-colour silhouette, and one in front in full", async () => {
+    const { FLAT_STRUCTURE, teamColour } = await import("./arena-snapshot.js");
     const { occludersOf, WALL_HEIGHT } = await import("./layer-surfaces.js");
     const wall = { kind: "rect" as const, layer: 0, x: 150, y: 400, width: 100, height: 40 };
     const structure = { ...FLAT_STRUCTURE, layerCount: 2 };
@@ -401,13 +401,23 @@ describe("ArenaScene figures over the map (#4323)", () => {
         setDisplaySize: () => image,
         setPosition: () => image,
         setDepth: () => image,
-        setTint: () => image,
+        tint: 0xffffff,
+        tintMode: 0,
+        setTint(tint: number) {
+          image.tint = tint;
+          return image;
+        },
+        setTintMode(mode: number) {
+          image.tintMode = mode;
+          return image;
+        },
         setVisible: () => image,
       };
       return image;
     };
     const actor = (id: string, y: number) => ({
       id,
+      team: "enemy" as const,
       layer: 0,
       radius: 14,
       position: { x: 200, y },
@@ -430,7 +440,11 @@ describe("ArenaScene figures over the map (#4323)", () => {
     }) as unknown as { updateBodyFigures(): void };
 
     scene.updateBodyFigures();
-    expect(images.get("behind")?.alpha).toBe(0.5);
-    expect(images.get("front")?.alpha).toBe(1);
+    expect(images.get("behind")).toMatchObject({
+      alpha: 0.8,
+      tintMode: 1,
+      tint: teamColour("enemy"),
+    });
+    expect(images.get("front")).toMatchObject({ alpha: 1, tintMode: 0, tint: 0xffffff });
   });
 });
