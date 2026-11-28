@@ -63,22 +63,18 @@ function elementsOf(map: MapData): Element[] {
     (a, b) => (a.depth === "deep" ? 0 : 1) - (b.depth === "deep" ? 0 : 1),
   );
   return [
-    ...water.map(
-      (body): Element => ({
-        id: body.id,
-        kind: body.depth === "deep" ? "deep-water" : "shallow-water",
-        layer: body.layer,
-        authored: shapeVertices(body.area),
-      }),
-    ),
-    ...(map.zones ?? []).map(
-      (zone): Element => ({
-        id: zone.id,
-        kind: "zone",
-        layer: zone.layer,
-        authored: shapeVertices(zone.area),
-      }),
-    ),
+    ...water.map((body): Element => ({
+      id: body.id,
+      kind: body.depth === "deep" ? "deep-water" : "shallow-water",
+      layer: body.layer,
+      authored: shapeVertices(body.area),
+    })),
+    ...(map.zones ?? []).map((zone): Element => ({
+      id: zone.id,
+      kind: "zone",
+      layer: zone.layer,
+      authored: shapeVertices(zone.area),
+    })),
     {
       id: "outline",
       kind: "map-edge",
@@ -129,7 +125,9 @@ export function roughenMap(map: MapData): RoughenReport {
   for (const element of elements) {
     const peers = elements.filter(
       (other) =>
-        other !== element && family(other.kind) === family(element.kind) && element.kind !== "map-edge",
+        other !== element &&
+        family(other.kind) === family(element.kind) &&
+        element.kind !== "map-edge",
     );
     const container =
       element.kind === "shallow-water"

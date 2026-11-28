@@ -62,7 +62,10 @@ function simplify(polygon: Polygon, tolerance: number): { kept: Vec2[]; strayed:
   const first = corner(polygon, 0);
   let far = 0;
   polygon.forEach((point, index) => {
-    if (dot(sub(point, first), sub(point, first)) > dot(sub(corner(polygon, far), first), sub(corner(polygon, far), first))) {
+    if (
+      dot(sub(point, first), sub(point, first)) >
+      dot(sub(corner(polygon, far), first), sub(corner(polygon, far), first))
+    ) {
       far = index;
     }
   });
@@ -122,7 +125,8 @@ const MITRE_LIMIT = 2;
  */
 function offset(polygon: Polygon, by: number, sign: number): Vec2[] {
   const out: Vec2[] = [];
-  const along = (index: number): Vec2 => normalize(sub(corner(polygon, index + 1), corner(polygon, index)));
+  const along = (index: number): Vec2 =>
+    normalize(sub(corner(polygon, index + 1), corner(polygon, index)));
   const outward = (t: Vec2): Vec2 => vec2(t.y * sign, -t.x * sign);
   const distance = Math.abs(by);
   polygon.forEach((point, index) => {
@@ -168,13 +172,19 @@ function crossing(a: Vec2, b: Vec2, c: Vec2, d: Vec2): Vec2 | undefined {
  */
 function withoutLoops(polygon: Vec2[], sign: number): Polygon {
   let ring = polygon;
-  for (let pass = 0; pass < polygon.length; pass++) {
+  const passes = polygon.length;
+  for (let pass = 0; pass < passes; pass++) {
     const n = ring.length;
     let cut: { i: number; j: number; at: Vec2 } | undefined;
     for (let i = 0; i < n && cut === undefined; i++) {
       for (let j = i + 2; j < n; j++) {
         if (i === 0 && j === n - 1) continue;
-        const at = crossing(corner(ring, i), corner(ring, i + 1), corner(ring, j), corner(ring, j + 1));
+        const at = crossing(
+          corner(ring, i),
+          corner(ring, i + 1),
+          corner(ring, j),
+          corner(ring, j + 1),
+        );
         if (at !== undefined) {
           cut = { i, j, at };
           break;
