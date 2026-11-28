@@ -1390,6 +1390,12 @@ test("(34) Backbreaker lays the melee dummy flat until it rises (#545)", async (
   // Near enough that the view, which follows you (#721), shows the dummy.
   await wholeMap(page);
   await walkTo(page, canvas, { x: 250, y: 210 });
+  // Back to Default, so the probe below lies well inside the body.
+  const stage = page.locator(".training-stage");
+  await stage.hover();
+  await page.mouse.wheel(0, -100);
+  await expect(stage).toHaveAttribute("data-zoom-step", "Default");
+  await settleCamera(page);
 
   // The caster, at (360, 210): the double click walks in and swings.
   const dummy = (await trainingView(page, canvas)).onPage({ x: 360, y: 210 });
