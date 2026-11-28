@@ -1,4 +1,8 @@
-import type { LobbyPlayerSnapshot, LobbySnapshot } from "@vibewars/game-session";
+import {
+  WARMUP_AFTER_MS,
+  type LobbyPlayerSnapshot,
+  type LobbySnapshot,
+} from "@vibewars/game-session";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { t } from "../i18n/index.js";
@@ -719,5 +723,45 @@ describe("Options: what sharing a relay means (#2531)", () => {
     expect(sharedRelayExplanation()).toContain("their own login, good for 1 hour");
     expect(sharedRelayExplanation()).toContain("at most 8 players a lobby");
     expect(sharedRelayExplanation()).toContain("denied-peer-ip");
+  });
+});
+
+describe("lobbyPanel: the warmup countdown (#4292)", () => {
+  const callbacks = {
+    onSelectMap: () => undefined,
+    onChooseTeam: () => undefined,
+    onToggleReady: () => undefined,
+    onStart: () => undefined,
+    onWatch: () => undefined,
+  };
+  /** The countdowns on the lobby of `mode` queued `queuedMs`, as a guest's. */
+  const counts = (mode: LobbySnapshot["mode"], queuedMs: number | null): string[] => {
+    const shown = { ...snapshot("waiting"), mode, selfSessionId: "guest" };
+    const { body } = lobbyPanel(shown, callbacks, undefined, [], {
+      queuedMs,
+      onFindMatch: () => undefined,
+    });
+    return (body as unknown as FakeElement).all("lobby-warmup-count").map((count) => count.text());
+  };
+
+  beforeEach(() => {
+    vi.stubGlobal("document", {
+      createElement: (tagName: string) => Object.assign(new FakeElement(), { tagName }),
+    });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("shows every member the seconds until the warmup, digits only", () => {
+    expect(counts("team-arena", 9_000)).toEqual(["21"]);
+    expect(counts("gvg", WARMUP_AFTER_MS - 800)).toEqual(["1"]);
+  });
+
+  it("shows none once it is due, in Heroes' Ascent, or out of the queue", () => {
+    expect(counts("team-arena", WARMUP_AFTER_MS)).toEqual([]);
+    expect(counts("heroes-ascent", 9_000)).toEqual([]);
+    expect(counts("team-arena", null)).toEqual([]);
   });
 });
