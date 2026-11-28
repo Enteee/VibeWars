@@ -195,6 +195,21 @@ function professionField(
     document.removeEventListener("pointerdown", onOutside, { capture: true });
     window.removeEventListener("resize", close);
   };
+  // Kept inside the window: a field mid-screen on a phone would run it off
+  // the edge. Until it is shifted, a phone widens the page to what runs off
+  // it, and right to left scrolls the page that far too: measured unshifted,
+  // against the page's width, not innerWidth, and where it is with no scroll.
+  const place = (): void => {
+    grid.style.setProperty("--profession-grid-shift", "");
+    const rect = grid.getBoundingClientRect();
+    const left = rect.left + scrollX;
+    const viewport = document.documentElement.clientWidth;
+    const shift =
+      getComputedStyle(grid).direction === "rtl"
+        ? -gridShift(viewport - (left + rect.width), rect.width, viewport, GRID_MARGIN)
+        : gridShift(left, rect.width, viewport, GRID_MARGIN);
+    grid.style.setProperty("--profession-grid-shift", `${String(shift)}px`);
+  };
   const open = (): void => {
     grid.replaceChildren(
       ...cells(which).map((choice) => {
@@ -232,23 +247,14 @@ function professionField(
       }),
     );
     grid.hidden = false;
-    // Kept inside the window: a field mid-screen on a phone would run it off
-    // the edge. Until it is shifted, a phone widens the page to what runs off
-    // it, and right to left scrolls the page that far too: measured against
-    // the page's width, not innerWidth, and where it is with no scroll.
-    const rect = grid.getBoundingClientRect();
-    const left = rect.left + scrollX;
-    const viewport = document.documentElement.clientWidth;
-    const shift =
-      getComputedStyle(grid).direction === "rtl"
-        ? -gridShift(viewport - (left + rect.width), rect.width, viewport, GRID_MARGIN)
-        : gridShift(left, rect.width, viewport, GRID_MARGIN);
-    grid.style.setProperty("--profession-grid-shift", `${String(shift)}px`);
+    place();
     opener.setAttribute("aria-expanded", "true");
     document.addEventListener("pointerdown", onOutside, { capture: true });
-    // Measured once: a rotated or resized window closes it, and the button re-measures.
+    // A rotated or resized window closes it, and the button re-measures.
     window.addEventListener("resize", close);
     (grid.querySelector<HTMLElement>(".is-current") ?? grid.querySelector("button"))?.focus();
+    // Again: bringing the focused cell into view can scroll what holds the field.
+    place();
   };
   grid.addEventListener("keydown", (event: KeyboardEvent) => {
     if (event.key === "Escape") {

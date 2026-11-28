@@ -164,13 +164,29 @@ for (const { held, device } of DEVICES) {
  * side (#4342). Across only: on its side the phone is too short for the
  * whole grid, which is not this check's.
  */
-async function insideAcross(cell: Locator): Promise<boolean> {
+async function insideAcross(cell: Locator): Promise<string> {
   return cell.evaluate((node) => {
     const box = node.getBoundingClientRect();
     const spare = parseFloat(getComputedStyle(document.documentElement).fontSize) / 2;
-    return (
-      box.left >= spare - 0.5 && box.right <= document.documentElement.clientWidth - spare + 0.5
-    );
+    const viewport = document.documentElement.clientWidth;
+    if (box.left >= spare - 0.5 && box.right <= viewport - spare + 0.5) {
+      return "inside";
+    }
+    // Where it is, and what its grid and every scrolled holder say, so a failure explains itself.
+    const grid = node.closest(".profession-grid");
+    const scrolled: string[] = [];
+    for (let up = node.parentElement; up !== null; up = up.parentElement) {
+      if (up.scrollLeft !== 0) {
+        scrolled.push(`${up.tagName.toLowerCase()}.${up.className}@${String(up.scrollLeft)}`);
+      }
+    }
+    const gridBox = grid?.getBoundingClientRect();
+    return [
+      `cell ${String(Math.round(box.left))}..${String(Math.round(box.right))} of ${String(viewport)}`,
+      `grid ${String(Math.round(gridBox?.left ?? NaN))}..${String(Math.round(gridBox?.right ?? NaN))}`,
+      `shift ${grid instanceof HTMLElement ? grid.style.getPropertyValue("--profession-grid-shift") : "?"}`,
+      `scrolled ${scrolled.join(" ") || "none"}`,
+    ].join(", ");
   });
 }
 
@@ -192,7 +208,7 @@ for (const { held, device } of DEVICES) {
         const cells = page.locator(".profession-grid:not([hidden]) .profession-cell");
         await expect(cells.first()).toBeVisible();
         for (const cell of await cells.all()) {
-          expect(await insideAcross(cell), `${locale}, ${which}`).toBe(true);
+          expect(await insideAcross(cell), `${locale}, ${which}`).toBe("inside");
         }
         const { sideways, past } = await page.evaluate(() => {
           const root = document.scrollingElement ?? document.documentElement;
