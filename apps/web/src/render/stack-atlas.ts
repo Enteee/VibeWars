@@ -325,11 +325,38 @@ interface CreatureShelves {
 
 let creatureShelvesOnce: CreatureShelves | undefined;
 
+/**
+ * Each creature look's row, laid out once (#4289): its layers are what
+ * costs, over a second for every look on a loaded runner, so the shelves
+ * and the bake share them, and `bakeInSteps` lays them out a few a task.
+ */
+const creatureRows = new Map<CreatureLook, StackRow | undefined>();
+
+function creatureRowOf(look: CreatureLook): StackRow | undefined {
+  if (!creatureRows.has(look)) {
+    creatureRows.set(look, creatureRow(stackLookKey({ kind: "creature", look }), look));
+  }
+  return creatureRows.get(look);
+}
+
+/** Lay out creature rows not laid out yet until `spent()`; whether every one is. */
+function layCreatureRows(spent: () => boolean): boolean {
+  for (const look of CREATURE_LOOKS) {
+    if (!creatureRows.has(look)) {
+      creatureRowOf(look);
+      if (spent()) {
+        break;
+      }
+    }
+  }
+  return creatureRows.size === CREATURE_LOOKS.length;
+}
+
 function creatureShelves(): CreatureShelves {
   if (creatureShelvesOnce === undefined) {
-    const rows = CREATURE_LOOKS.flatMap(
-      (look) => creatureRow(stackLookKey({ kind: "creature", look }), look) ?? [],
-    ).sort((a, b) => b.height - a.height);
+    const rows = CREATURE_LOOKS.flatMap((look) => creatureRowOf(look) ?? []).sort(
+      (a, b) => b.height - a.height,
+    );
     const span = (row: StackRow): number => row.width * row.frames.length;
     const width = Math.max(ATLAS_WIDTH, ...rows.map(span));
     const at = new Map<string, RowPlace>();
@@ -353,7 +380,7 @@ function creatureShelves(): CreatureShelves {
 
 /** The row `look` bakes into, or `undefined` for a creature still drawn as a disc. */
 function stackRow(key: string, look: StackLook): StackRow | undefined {
-  return look.kind === "body" ? bodyRow(key, look) : creatureRow(key, look.look);
+  return look.kind === "body" ? bodyRow(key, look) : creatureRowOf(look.look);
 }
 
 /**
@@ -410,6 +437,8 @@ export class StackAtlas {
   /** The rows `bakeInSteps` is drawing, in order, and who waits for them. */
   private readonly steps = new Map<string, RowStep>();
   private stepping = false;
+  /** The looks waiting for the creature rows to be laid out, while they are. */
+  private laying: StackLook[] | undefined;
   private waiting: (() => void)[] = [];
   /** Bumped by `destroy`, so a step queued before it draws nothing. */
   private generation = 0;
@@ -477,6 +506,47 @@ export class StackAtlas {
    * every row is.
    */
   public bakeInSteps(looks: Iterable<StackLook>): Promise<void> {
+    const done = new Promise<void>((resolve) => {
+      this.waiting.push(resolve);
+    });
+    if (this.laying === undefined && creatureRows.size === CREATURE_LOOKS.length) {
+      this.stepRows(looks);
+      return done;
+    }
+    // Every row's place depends on the creature shelves, so they are laid
+    // out first, a few rows a task; the looks wait as pending meanwhile.
+    const wanted = [...looks];
+    for (const look of wanted) {
+      const key = stackLookKey(look);
+      if (!this.baked.has(key) && !this.steps.has(key)) {
+        this.pending.add(key);
+      }
+    }
+    if (this.laying !== undefined) {
+      this.laying.push(...wanted);
+      return done;
+    }
+    this.laying = wanted;
+    const generation = this.generation;
+    const lay = (): void => {
+      if (generation !== this.generation) {
+        return;
+      }
+      const start = this.now();
+      if (layCreatureRows(() => this.now() - start >= STACK_BAKE_STEP_MS)) {
+        const laid = this.laying ?? [];
+        this.laying = undefined;
+        this.stepRows(laid);
+      } else {
+        this.schedule(lay);
+      }
+    };
+    this.schedule(lay);
+    return done;
+  }
+
+  /** Place `looks`' rows not baked yet and draw them in steps, or settle if there are none. */
+  private stepRows(looks: Iterable<StackLook>): void {
     const fresh: StackRow[] = [];
     for (const look of looks) {
       const key = stackLookKey(look);
@@ -495,13 +565,10 @@ export class StackAtlas {
       this.lay();
     }
     if (this.steps.size === 0) {
-      return Promise.resolve();
+      this.settle();
+      return;
     }
-    const done = new Promise<void>((resolve) => {
-      this.waiting.push(resolve);
-    });
     this.queueStep();
-    return done;
   }
 
   /**
@@ -581,6 +648,7 @@ export class StackAtlas {
     this.bodiesBottom = 0;
     this.steps.clear();
     this.stepping = false;
+    this.laying = undefined;
     this.generation += 1;
     this.settle();
     this.capacity = 0;

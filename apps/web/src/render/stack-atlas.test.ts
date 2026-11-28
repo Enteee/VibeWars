@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 
 import { CREATURE_LOOKS } from "@vibewars/game-core";
 import { BUILDS, HEIGHTS, type FigureBody } from "@vibewars/game-protocol";
@@ -472,6 +472,12 @@ describe("StackAtlas creatures (#4171)", () => {
 });
 
 describe("StackAtlas in steps (#4289)", () => {
+  // Creature rows are laid out once a process (see "laying out"): these
+  // tests start after, so they count frame tasks alone.
+  beforeAll(() => {
+    atlas().atlas.bake([FRIEND]);
+  });
+
   /** Run the queued tasks in order, each task's new figures and rect uploads. */
   function drain(
     made: StackAtlas,
@@ -578,5 +584,68 @@ describe("StackAtlas in steps (#4289)", () => {
     expect(made.bakedFigures).toBe(STACK_BAKE_STEP_MS);
     expect(surfaces).toHaveLength(1);
     expect(surfaces[0]?.destroyed).toBe(true);
+  });
+});
+
+describe("StackAtlas laying out the creature rows in steps (#4289)", () => {
+  /** A fresh module, whose creature rows are not laid out yet, ticking 1 ms each time it is read. */
+  async function fresh(): Promise<{
+    readonly made: StackAtlas;
+    readonly surfaces: FakeSurface[];
+    readonly queued: (() => void)[];
+  }> {
+    vi.resetModules();
+    const { StackAtlas: Fresh } = await import("./stack-atlas.js");
+    const surfaces: FakeSurface[] = [];
+    const queued: (() => void)[] = [];
+    let ms = 0;
+    const made = new Fresh(
+      (width, height) => {
+        const surface = new FakeSurface(width, height);
+        surfaces.push(surface);
+        return surface;
+      },
+      (bake) => queued.push(bake),
+      () => (ms += 1),
+    );
+    return { made, surfaces, queued };
+  }
+
+  it("lays them out a few a task before any frame, the looks pending and baked no second time", async () => {
+    const { made, surfaces, queued } = await fresh();
+    const ghost: CreatureStackLook = { kind: "creature", look: "ghostly-hero" };
+    const done = made.bakeInSteps([FRIEND, ghost]);
+    expect(surfaces).toHaveLength(0);
+    let laying = 0;
+    while (surfaces.length === 0 && queued.length > 0) {
+      queued.shift()?.();
+      laying += 1;
+      // Pending: a disc, and no bake of its own queued beside the steps.
+      expect(made.frame(FRIEND, 0, "stand")).toBeUndefined();
+      expect(made.frame(ghost, 0, "stand")).toBeUndefined();
+      expect(queued.length).toBeLessThanOrEqual(1);
+    }
+    expect(laying).toBeGreaterThan(1);
+    expect(laying).toBeLessThan(CREATURE_LOOKS.length);
+    while (queued.length > 0) {
+      queued.shift()?.();
+    }
+    expect(made.frame(FRIEND, 0, "stand")).toBeDefined();
+    expect(made.frame(ghost, 0, "stand")).toBeDefined();
+    await expect(done).resolves.toBeUndefined();
+  });
+
+  it("lets every waiter go once dropped mid-layout, and lays out nothing more", async () => {
+    const { made, surfaces, queued } = await fresh();
+    const first = made.bakeInSteps([FRIEND]);
+    const second = made.bakeInSteps([FOE]);
+    queued.shift()?.();
+    made.destroy();
+    await expect(Promise.all([first, second])).resolves.toEqual([undefined, undefined]);
+    while (queued.length > 0) {
+      queued.shift()?.();
+    }
+    expect(surfaces).toHaveLength(0);
+    expect(made.bakedFigures).toBe(0);
   });
 });
