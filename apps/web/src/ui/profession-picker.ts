@@ -51,6 +51,21 @@ export interface ProfessionPicker {
 
 const PROFESSION_IDS = Object.keys(PROFESSIONS) as ProfessionId[];
 
+/** Room kept clear between an open grid and the window's sides, in px. */
+const GRID_MARGIN = 8;
+
+/**
+ * How far to move a grid at `left`, `width` wide, so it lies inside
+ * `[margin, viewport - margin]`: 0 where it fits, and one wider than that
+ * keeps to the start margin (#4342). Left to right; mirror it for RTL.
+ */
+export function gridShift(left: number, width: number, viewport: number, margin: number): number {
+  if (left < margin || width > viewport - 2 * margin) {
+    return margin - left;
+  }
+  return Math.min(0, viewport - margin - (left + width));
+}
+
 /**
  * The cells of the `which` picker, with `primary`/`secondary` picked:
  * every profession but the other picker's, the secondary's "(none)"
@@ -172,8 +187,10 @@ function professionField(
     grid.hidden = true;
     // Built afresh on every open, from the pair as it is then.
     grid.replaceChildren();
+    grid.style.setProperty("--profession-grid-shift", "");
     opener.setAttribute("aria-expanded", "false");
     document.removeEventListener("pointerdown", onOutside, { capture: true });
+    window.removeEventListener("resize", close);
   };
   const open = (): void => {
     grid.replaceChildren(
@@ -212,8 +229,20 @@ function professionField(
       }),
     );
     grid.hidden = false;
+    // Kept inside the window: a field mid-screen on a phone would open it past the edge (#4342).
+    // Where it lies with the page unscrolled: until it is moved, the page may scroll sideways to it.
+    const box = grid.getBoundingClientRect();
+    const left = box.left + window.scrollX;
+    const viewport = document.documentElement.clientWidth;
+    const shift =
+      document.documentElement.dir === "rtl"
+        ? -gridShift(viewport - (left + box.width), box.width, viewport, GRID_MARGIN)
+        : gridShift(left, box.width, viewport, GRID_MARGIN);
+    grid.style.setProperty("--profession-grid-shift", `${String(shift)}px`);
     opener.setAttribute("aria-expanded", "true");
     document.addEventListener("pointerdown", onOutside, { capture: true });
+    // Measured once: a resize or a turned phone closes it, and the opener measures afresh.
+    window.addEventListener("resize", close);
     (grid.querySelector<HTMLElement>(".is-current") ?? grid.querySelector("button"))?.focus();
   };
   grid.addEventListener("keydown", (event: KeyboardEvent) => {

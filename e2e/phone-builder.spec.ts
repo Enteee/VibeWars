@@ -158,3 +158,58 @@ for (const { held, device } of DEVICES) {
     expect(out).toEqual([]);
   });
 }
+
+/** Every cell of the open grid inside the window, half a rem clear of its sides. */
+async function expectGridInside(page: Page, what: string): Promise<void> {
+  const cells = page.locator(".profession-grid:not([hidden]) .profession-cell");
+  await expect(cells.first()).toBeVisible();
+  // Each in turn, scrolled to as a finger would: the grid may be taller than the window.
+  for (const cell of await cells.all()) {
+    await cell.evaluate((node) => {
+      node.scrollIntoView({ block: "center" });
+    });
+    await expect(cell, what).toBeInViewport({ ratio: 1 });
+  }
+  const out = await cells.evaluateAll((nodes) => {
+    const margin = 8;
+    const width = document.documentElement.clientWidth;
+    return nodes
+      .map((node) => ({
+        id: (node as HTMLElement).dataset.profession,
+        box: node.getBoundingClientRect(),
+      }))
+      .filter(({ box }) => box.left < margin - 0.5 || box.right > width - margin + 0.5)
+      .map(
+        ({ id, box }) =>
+          `${id ?? ""} ${String(box.left)}..${String(box.right)} of ${String(width)}`,
+      );
+  });
+  expect(out, what).toEqual([]);
+  const sideways = await page.evaluate(
+    () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+  );
+  expect(sideways, `${what}: the page scrolls sideways`).toBe(false);
+}
+
+for (const { held, device } of DEVICES) {
+  test(`held ${held}, both profession grids open inside the window (#4342)`, async ({
+    browser,
+  }) => {
+    for (const locale of LOCALES) {
+      const context = await browser.newContext({ ...device, locale });
+      const page = await context.newPage();
+      await page.goto("./");
+      await showRail(page);
+      await page.locator('.mode-rail [data-entry="characters"]').tap();
+      await page.locator(".play-card-new").tap();
+      await expect(page.locator("input.editor-name")).toBeVisible();
+      for (const which of ["primary", "secondary"] as const) {
+        await page.locator(`.editor-profession[data-which="${which}"]`).tap();
+        await expectGridInside(page, `${locale}, ${which}`);
+        await page.keyboard.press("Escape");
+        await expect(page.locator(".profession-grid:not([hidden])")).toHaveCount(0);
+      }
+      await context.close();
+    }
+  });
+}

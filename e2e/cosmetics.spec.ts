@@ -86,3 +86,30 @@ test("the preview's profession picker opens its grid and picks on a phone (#4325
   await expect(grid).toHaveCount(0);
   await expect(opener).toHaveAttribute("data-value", picked ?? "");
 });
+
+test("on a phone every cell of the preview's grid is in view, and no name is cut off (#4342)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("./");
+  await openCosmetics(page);
+  const opener = primaryOpener(page);
+  await opener.click();
+  const grid = page.locator(".cosmetics-professions .profession-grid:not([hidden])");
+  const cells = grid.locator(".profession-cell");
+  await expect(cells.first()).toBeVisible();
+  // The grid scrolls in itself: each cell is scrolled to, then wholly in view.
+  for (const cell of await cells.all()) {
+    await cell.evaluate((node) => {
+      node.scrollIntoView({ block: "center" });
+    });
+    await expect(cell).toBeInViewport({ ratio: 1 });
+  }
+  const fits = (node: Element): boolean => node.scrollWidth <= node.clientWidth;
+  expect(
+    await grid.locator('.profession-cell[data-profession="elementalist"]').evaluate(fits),
+  ).toBe(true);
+  await grid.locator('.profession-cell[data-profession="elementalist"]').click();
+  expect(await opener.evaluate(fits)).toBe(true);
+  await expect(opener.locator(".editor-profession-name")).toHaveText("Elementalist");
+});

@@ -2,7 +2,11 @@ import type { ProfessionId } from "@vibewars/game-core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { FakeElement } from "./fake-dom.test-support.js";
-import { mountProfessionPicker, type ProfessionPickerOptions } from "./profession-picker.js";
+import {
+  gridShift,
+  mountProfessionPicker,
+  type ProfessionPickerOptions,
+} from "./profession-picker.js";
 
 describe("the profession picker (#4325)", () => {
   let picks: (readonly [ProfessionId, ProfessionId | undefined])[];
@@ -12,6 +16,12 @@ describe("the profession picker (#4325)", () => {
     vi.stubGlobal("Node", FakeElement);
     vi.stubGlobal("document", {
       createElement: () => new FakeElement(),
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      documentElement: { clientWidth: 390, dir: "ltr" },
+    });
+    vi.stubGlobal("window", {
+      scrollX: 0,
       addEventListener: () => undefined,
       removeEventListener: () => undefined,
     });
@@ -84,5 +94,23 @@ describe("the profession picker (#4325)", () => {
     const values = host.all("editor-profession").map((each) => each.dataset.value);
     expect(values.slice(-2)).toEqual(["ranger", "mesmer"]);
     expect(picks).toEqual([]);
+  });
+});
+
+describe("gridShift (#4342)", () => {
+  it("leaves a grid that fits where it is", () => {
+    expect(gridShift(20, 300, 390, 8)).toBe(0);
+  });
+
+  it("moves one past the right edge left, to the margin", () => {
+    expect(gridShift(200, 300, 390, 8)).toBe(-118);
+  });
+
+  it("moves one past the left edge right, to the margin", () => {
+    expect(gridShift(-40, 300, 390, 8)).toBe(48);
+  });
+
+  it("keeps one wider than the room to the start margin", () => {
+    expect(gridShift(200, 380, 390, 8)).toBe(-192);
   });
 });
