@@ -198,7 +198,8 @@ Scrie lângă el un **Tag de breaslă** de 2 până la 4 litere sau cifre și to
 îl vede după numele tău, de exemplu `Ente [VIBE]`. Cu un tag setat, sub el apare
 creatorul de **Pelerină de breaslă**: alege orice culoare pentru pelerină și margine,
 desenează o emblemă, iar corpul tău poartă pelerina în fiecare meci: se strânge într-o bandă
-subțire pe margine când stai și flutură în spatele tău când te miști. O arată și
+subțire pe margine când stai și flutură în spatele tău când te miști. Emblema ei
+se vede pe spatele pelerinei ori de câte ori figura ta se întoarce cu spatele la cameră. O arată și
 personajele tale din meniu. **Fără pelerină** o scoate. O culoare prea apropiată de albastrul echipei tale sau de roșul adversarilor e abătută puțin de la el când e desenată, ca nicio pelerină să nu semene cu o echipă.
 
 O schimbare se aplică imediat lobby-ului în care ești.

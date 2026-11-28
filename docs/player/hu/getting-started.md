@@ -227,6 +227,7 @@ neved után, például `Ente [VIBE]`. Ha van céhjeled, alatta megjelenik a
 **Céhköpeny** tervező: válassz bármilyen köpeny- és szegélyszínt,
 rajzolj egy címert, és a tested minden meccsen viseli a köpenyt: álló helyzetben
 vékony csíkká hajtódik a peremeden, mozgás közben pedig mögötted lobog.
+A címere a köpeny hátán látszik, valahányszor a figurád elfordul a kamerától.
 A menüben a karaktereid is mutatják. A **Nincs köpeny** leveszi. A csapatod kékjéhez vagy az ellenfeleid pirosához túl közeli szín rajzoláskor kicsit eltolódik tőle, hogy egyik köpeny se hasonlítson egy csapatra.
 
 A módosítás azonnal érvényes abban a lobbiban, amelyikben vagy.

@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
 import { CREATURE_LOOKS } from "@vibewars/game-core";
-import { BUILDS, HEIGHTS, type FigureBody } from "@vibewars/game-protocol";
+import { BUILDS, HEIGHTS, packEmblem, type FigureBody } from "@vibewars/game-protocol";
 
 import {
   STACK_BAKE_RADIUS,
@@ -18,10 +18,13 @@ import {
   type BodyStackLook,
   type CreatureStackLook,
 } from "./stack-atlas.js";
+import { presetEmblem } from "./cape-shape.js";
 import {
   STACK_BAKED_HEADINGS,
+  STACK_EMBLEM_HEADINGS,
   STACK_OUTLINE_WIDTH,
   STACK_POSES,
+  bakedFrame,
   bucketFacing,
   creatureFacing,
   creatureLayers,
@@ -36,23 +39,37 @@ import { CREATURE_DRAWN_RADIUS } from "./creature-shape.js";
 import { PROFESSION_OUTFITS, SECONDARY_ACCENTS } from "./profession-outfits.js";
 
 const BARE = { primary: undefined, secondary: undefined, physique: AVERAGE_BODY } as const;
-const FRIEND: BodyStackLook = { kind: "body", body: 0x59c2ff, cape: undefined, ...BARE };
-const FOE: BodyStackLook = { kind: "body", body: 0xff7b72, cape: undefined, ...BARE };
+const FRIEND: BodyStackLook = {
+  kind: "body",
+  body: 0x59c2ff,
+  cape: undefined,
+  emblemFrame: undefined,
+  ...BARE,
+};
+const FOE: BodyStackLook = {
+  kind: "body",
+  body: 0xff7b72,
+  cape: undefined,
+  emblemFrame: undefined,
+  ...BARE,
+};
 const CAPED: BodyStackLook = {
   kind: "body",
   body: 0x59c2ff,
   cape: { main: 0x203040, trim: 0xc0a060, emblem: "", palette: [] },
+  emblemFrame: undefined,
   ...BARE,
 };
 const FRAMES = STACK_BAKED_HEADINGS.length * STACK_POSES.length;
 
-/** A canvas that draws nothing: records its frames, uploads, rect uploads and whether it was dropped. */
+/** A canvas that draws nothing: records its frames, uploads, rect uploads, mirrors and whether it was dropped. */
 class FakeSurface implements AtlasSurface {
   public readonly frames = new Map<string, number>();
   public readonly areas = new Map<string, number>();
   public readonly boxes = new Map<string, readonly [number, number, number, number]>();
   public refreshes = 0;
   public readonly rects: (readonly [number, number, number, number])[] = [];
+  public readonly mirrors: (readonly [number, number, number, number])[] = [];
   public destroyed = false;
   public fills = 0;
   public clears = 0;
@@ -81,6 +98,10 @@ class FakeSurface implements AtlasSurface {
         this.clears += 1;
       },
       globalAlpha: 1,
+      save: noop,
+      restore: noop,
+      rect: noop,
+      clip: noop,
     };
   }
 
@@ -96,6 +117,10 @@ class FakeSurface implements AtlasSurface {
 
   public refreshRect(x: number, y: number, width: number, height: number): void {
     this.rects.push([x, y, width, height]);
+  }
+
+  public mirrorRect(fromX: number, fromY: number, toX: number, toY: number): void {
+    this.mirrors.push([fromX, fromY, toX, toY]);
   }
 
   public destroy(): void {
@@ -146,6 +171,67 @@ describe("StackAtlas (ADR-0057, #4031)", () => {
     expect(
       stackLookKey({ ...CAPED, cape: CAPED.cape && { ...CAPED.cape, trim: 0xa0a0a0 } }),
     ).not.toBe(stackLookKey(CAPED));
+  });
+
+  it("makes a look of a cape's emblem and its frame, one guild's shared (#4308)", () => {
+    const guild = (name: "chevron" | "cross", colour = 0xe0d080): BodyStackLook => ({
+      ...CAPED,
+      cape: CAPED.cape && {
+        ...CAPED.cape,
+        emblem: packEmblem(presetEmblem(name)),
+        palette: [colour],
+      },
+    });
+    expect(stackLookKey(guild("chevron"))).toBe(stackLookKey(guild("chevron")));
+    expect(stackLookKey(guild("chevron"))).not.toBe(stackLookKey(guild("cross")));
+    expect(stackLookKey(guild("chevron"))).not.toBe(stackLookKey(guild("chevron", 0x80d0e0)));
+    expect(stackLookKey(guild("chevron"))).not.toBe(stackLookKey(CAPED));
+    const framed: BodyStackLook = {
+      ...guild("chevron"),
+      emblemFrame: { colour: "trim", studs: false },
+    };
+    expect(stackLookKey(framed)).not.toBe(stackLookKey(guild("chevron")));
+    // No emblem, no frame to show: the look is the plain cape's.
+    expect(stackLookKey({ ...CAPED, emblemFrame: framed.emblemFrame })).toBe(stackLookKey(CAPED));
+  });
+
+  it("bakes an emblem's look its back headings right of the screen too, on a second line (#4308)", () => {
+    const heavy: BodyStackLook = {
+      ...CAPED,
+      cape: CAPED.cape && {
+        ...CAPED.cape,
+        emblem: packEmblem(presetEmblem("cross")),
+        palette: [0xe0d080],
+      },
+      physique: { height: "tall", build: "heavy" },
+    };
+    const { atlas: made, surfaces } = atlas();
+    made.bake([CAPED, heavy]);
+    const extra = STACK_EMBLEM_HEADINGS.length * STACK_POSES.length;
+    expect(made.bakedFigures).toBe(2 * FRAMES + extra);
+    const surface = surfaces[0];
+    const size = stackFrameSize(heavy.physique);
+    expect(surface?.width).toBe(FRAMES * size.width);
+    expect(surface?.width).toBeLessThanOrEqual(4096);
+    const key = stackLookKey(heavy);
+    const first = surface?.boxes.get(stackFrameName(key, 4, "stand"));
+    for (const bucket of STACK_EMBLEM_HEADINGS) {
+      const frame = made.frame(heavy, bucket, "stand");
+      expect(frame).toMatchObject({ name: stackFrameName(key, bucket, "stand"), flipped: false });
+      expect(surface?.boxes.get(frame?.name ?? "")?.[1]).toBe((first?.[1] ?? 0) + size.height);
+    }
+    expect(made.frame(heavy, 2, "stand")?.flipped).toBe(true);
+    expect(made.frame(CAPED, 13, "stand")?.flipped).toBe(true);
+    // Each emblem heading starts from its mirror, already baked, flipped.
+    expect(surface?.mirrors).toHaveLength(extra);
+    const mirror = bakedFrame(13, "stand", false);
+    const from = surface?.boxes.get(stackFrameName(key, mirror.bucket, mirror.pose));
+    const to = surface?.boxes.get(stackFrameName(key, 13, "stand"));
+    expect(surface?.mirrors).toContainEqual([from?.[0], from?.[1], to?.[0], to?.[1]]);
+    // The rows under it start under its second line.
+    made.bake([FOE]);
+    const foe = surfaces.at(-1)?.boxes.get(stackFrameName(stackLookKey(FOE), 4, "stand"));
+    expect(foe?.[1]).toBe((first?.[1] ?? 0) + 2 * size.height);
   });
 
   it("makes a look of a primary and of a secondary, each its own frames (#4175)", () => {
@@ -229,6 +315,7 @@ describe("StackAtlas (ADR-0057, #4031)", () => {
         kind: "body" as const,
         body: 0x100000 * i + 0x40,
         cape: undefined,
+        emblemFrame: undefined,
         ...BARE,
         physique,
       })),

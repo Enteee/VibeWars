@@ -192,7 +192,8 @@ na przykład `AshenWolf`; wpisz nową, aby ją zmienić. Puste pole oznacza grę
 twojej nazwie, jak `Ente [VIBE]`. Gdy masz tag, pod nim pojawia się projektant
 **Peleryna gildii**: wybierz dowolny kolor peleryny i obszycia, narysuj emblemat, a twoje ciało
 nosi pelerynę w każdym meczu: składa się w cienki pas przy krawędzi, gdy stoisz, i
-powiewa za tobą, gdy się ruszasz. Pokazują ją też twoje postacie w menu. **Bez
+powiewa za tobą, gdy się ruszasz. Jej emblemat widać na plecach peleryny,
+ilekroć twoja postać odwraca się od kamery. Pokazują ją też twoje postacie w menu. **Bez
 peleryny** ją zdejmuje. Kolor zbyt bliski niebieskiemu twojej drużyny lub czerwonemu twoich wrogów jest przy rysowaniu nieco od niego odsuwany, żeby żadna peleryna nie wyglądała jak drużyna.
 
 Zmiana działa od razu w lobby, w którym jesteś.

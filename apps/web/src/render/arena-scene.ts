@@ -548,6 +548,7 @@ import {
   paintFigureGround,
   paintStandingBody,
   paintWeaponMark,
+  type EmblemFrameLook,
   type Painter,
   type StandingBody,
   type WornCape,
@@ -840,6 +841,12 @@ export function drawDiagramRing(g: Phaser.GameObjects.Graphics, marker: SceneMar
   g.lineStyle(2 * 1.5 * DIAGRAM_RING_SCALE, DIAGRAM_RING_UNDER, 0.5);
   strokeRing(g, marker.x, marker.y, marker.dashed, HOVER_RADIUS * DIAGRAM_RING_SCALE);
   drawRing(g, marker.x, marker.y, marker.dashed, DIAGRAM_RING_SCALE);
+}
+
+/** The frame `actor` wears round its cape's emblem (#3581), none on a form's ash cape. */
+function emblemFrameOf(actor: RenderableActor): EmblemFrameLook | undefined {
+  const frame = actor.cosmetics.emblemFrame?.look;
+  return frame?.kind === "emblemFrame" && !actor.formed ? frame : undefined;
 }
 
 function strokeRing(
@@ -1401,7 +1408,7 @@ export class ArenaScene extends Phaser.Scene {
 
   /**
    * What `actor`'s figure is painted in: its team's colour, its cape
-   * (ADR-0056), its professions' outfit and accent (#4175), and its
+   * (ADR-0056) and its emblem's frame (#4308), its professions' outfit and accent (#4175), and its
    * height and build (#4176).
    */
   private stackLook(actor: RenderableActor): StackLook {
@@ -1409,6 +1416,7 @@ export class ArenaScene extends Phaser.Scene {
       kind: "body",
       body: teamColour(actor.team),
       cape: actor.cape,
+      emblemFrame: emblemFrameOf(actor),
       primary: actor.profession,
       secondary: actor.secondaryProfession,
       physique: actor.physique,
@@ -1425,6 +1433,7 @@ export class ArenaScene extends Phaser.Scene {
     }
     this.stackTexture = key;
     const context: BakeContext = texture.context;
+    const scratch = document.createElement("canvas");
     return {
       context,
       addFrame: (name: string, x: number, y: number, w: number, h: number) => {
@@ -1437,6 +1446,16 @@ export class ArenaScene extends Phaser.Scene {
         if (!uploadCanvasRect(this.renderer, texture, x, y, w, h)) {
           texture.refresh();
         }
+      },
+      mirrorRect: (
+        fromX: number,
+        fromY: number,
+        toX: number,
+        toY: number,
+        w: number,
+        h: number,
+      ) => {
+        mirrorRect(texture.context, scratch, fromX, fromY, toX, toY, w, h);
       },
       destroy: () => {
         this.textures.remove(key);
@@ -1835,12 +1854,7 @@ export class ArenaScene extends Phaser.Scene {
     if (actor.cape === undefined || motion === undefined) {
       return undefined;
     }
-    const frame = actor.cosmetics.emblemFrame?.look;
-    return {
-      look: actor.cape,
-      motion,
-      emblemFrame: frame?.kind === "emblemFrame" && !actor.formed ? frame : undefined,
-    };
+    return { look: actor.cape, motion, emblemFrame: emblemFrameOf(actor) };
   }
 
   /** The weapon trail cosmetic behind `actor`'s swing at `frame` (#3579); `undefined` for none. */
@@ -7298,6 +7312,32 @@ export type {
   RenderableWall,
 } from "./arena-snapshot.js";
 export { EMPTY_SNAPSHOT, actorAtPoint, healthFraction, teamColour } from "./arena-snapshot.js";
+
+/**
+ * The `width` × `height` of `context`'s canvas at `fromX`, `fromY` drawn
+ * at `toX`, `toY` mirrored left to right (#4308), by way of `scratch`: a
+ * canvas drawn into itself is copied whole first, a figure atlas each frame.
+ */
+function mirrorRect(
+  context: CanvasRenderingContext2D,
+  scratch: HTMLCanvasElement,
+  fromX: number,
+  fromY: number,
+  toX: number,
+  toY: number,
+  width: number,
+  height: number,
+): void {
+  if (scratch.width < width || scratch.height < height) {
+    [scratch.width, scratch.height] = [width, height];
+  }
+  scratch.getContext("2d")?.putImageData(context.getImageData(fromX, fromY, width, height), 0, 0);
+  context.save();
+  context.translate(toX + width, toY);
+  context.scale(-1, 1);
+  context.drawImage(scratch, 0, 0, width, height, 0, 0, width, height);
+  context.restore();
+}
 
 /**
  * The liquid cells' tile in `look`'s cell colour at its alpha (#4058),
