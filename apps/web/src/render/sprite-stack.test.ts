@@ -27,6 +27,7 @@ import {
   creatureStack,
   bucketFacing,
   headingBucket,
+  stackEmblemLayers,
   stackLayers,
   stackLifts,
   stackPose,
@@ -506,13 +507,40 @@ describe("guild emblem on the cape (#4308)", () => {
       12,
       stackTones(0x59c2ff, cape(signed), WARRIOR_OUTFIT, undefined),
       "average",
-      stackEmblem(cape(signed), { kind: "emblemFrame", colour: gilt, studs: false }),
+      stackEmblem(cape(signed), { colour: gilt, studs: false }),
     );
     expect(framed.some((layer) => layer.colour > 0 && (layer.colour & ~gilt) === 0)).toBe(true);
     // The frame lies beside the emblem: its pixels are all still there.
     expect(tinted(framed)).toBe(tinted(layers(signed, 12)));
-    const trimmed = stackEmblem(cape(signed), { kind: "emblemFrame", colour: "trim", studs: true });
+    const trimmed = stackEmblem(cape(signed), { colour: "trim", studs: true });
     expect(trimmed?.frame).toEqual({ colour: 0xc0a060, studs: true });
+  });
+
+  it("paints over a mirror only the layers round the emblem, every cell of it among them", () => {
+    const signed = halves(4);
+    const emblem = stackEmblem(cape(signed), undefined);
+    const over = (bucket: number) =>
+      emblem &&
+      stackEmblemLayers(
+        stackSlices("stand", WARRIOR_OUTFIT, undefined, AVERAGE_BODY),
+        bucketFacing(bucket),
+        12,
+        stackTones(0x59c2ff, cape(signed), WARRIOR_OUTFIT, undefined),
+        "average",
+        emblem,
+      );
+    for (const bucket of STACK_EMBLEM_HEADINGS) {
+      const shown = over(bucket);
+      const whole = layers(signed, bucket);
+      expect(shown?.layers.length).toBeLessThan(whole.length);
+      expect(tinted([...(shown?.layers ?? [])])).toBe(tinted(whole));
+      for (const layer of shown?.layers ?? []) {
+        expect(whole).toContainEqual(layer);
+      }
+      expect(mean(whole, RED, "x")).toBeGreaterThanOrEqual(shown?.left ?? Infinity);
+      expect(mean(whole, BLUE, "x")).toBeLessThanOrEqual(shown?.right ?? -Infinity);
+    }
+    expect(over(4)).toBeUndefined();
   });
 });
 

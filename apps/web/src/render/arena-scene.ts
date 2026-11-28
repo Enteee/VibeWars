@@ -1430,6 +1430,7 @@ export class ArenaScene extends Phaser.Scene {
     }
     this.stackTexture = key;
     const context: BakeContext = texture.context;
+    const scratch = document.createElement("canvas");
     return {
       context,
       addFrame: (name: string, x: number, y: number, w: number, h: number) => {
@@ -1442,6 +1443,16 @@ export class ArenaScene extends Phaser.Scene {
         if (!uploadCanvasRect(this.renderer, texture, x, y, w, h)) {
           texture.refresh();
         }
+      },
+      mirrorRect: (
+        fromX: number,
+        fromY: number,
+        toX: number,
+        toY: number,
+        w: number,
+        h: number,
+      ) => {
+        mirrorRect(texture.context, scratch, fromX, fromY, toX, toY, w, h);
       },
       destroy: () => {
         this.textures.remove(key);
@@ -7350,6 +7361,32 @@ export type {
   RenderableWall,
 } from "./arena-snapshot.js";
 export { EMPTY_SNAPSHOT, actorAtPoint, healthFraction, teamColour } from "./arena-snapshot.js";
+
+/**
+ * The `width` × `height` of `context`'s canvas at `fromX`, `fromY` drawn
+ * at `toX`, `toY` mirrored left to right (#4308), by way of `scratch`: a
+ * canvas drawn into itself is copied whole first, a figure atlas each frame.
+ */
+function mirrorRect(
+  context: CanvasRenderingContext2D,
+  scratch: HTMLCanvasElement,
+  fromX: number,
+  fromY: number,
+  toX: number,
+  toY: number,
+  width: number,
+  height: number,
+): void {
+  if (scratch.width < width || scratch.height < height) {
+    [scratch.width, scratch.height] = [width, height];
+  }
+  scratch.getContext("2d")?.putImageData(context.getImageData(fromX, fromY, width, height), 0, 0);
+  context.save();
+  context.translate(toX + width, toY);
+  context.scale(-1, 1);
+  context.drawImage(scratch, 0, 0, width, height, 0, 0, width, height);
+  context.restore();
+}
 
 /**
  * The liquid cells' tile in `look`'s cell colour at its alpha (#4058),

@@ -21,6 +21,9 @@ export interface StackEmblem {
   readonly frame: { readonly colour: number; readonly studs: boolean } | undefined;
 }
 
+/** The frame round an emblem (#3581), as much of its cosmetic as a bake reads. */
+export type StackEmblemFrame = Pick<EmblemFrameLook, "colour" | "studs">;
+
 /** Whether `cape` wears an emblem: a grid with a pixel set. */
 export function wearsEmblem(cape: CapeLook | undefined): cape is CapeLook {
   return cape !== undefined && emblemRects(cape.emblem).length > 0;
@@ -32,7 +35,7 @@ export function wearsEmblem(cape: CapeLook | undefined): cape is CapeLook {
  */
 export function stackEmblem(
   cape: CapeLook | undefined,
-  frame: EmblemFrameLook | undefined,
+  frame: StackEmblemFrame | undefined,
 ): StackEmblem | undefined {
   if (!wearsEmblem(cape)) {
     return undefined;
@@ -52,7 +55,7 @@ export function stackEmblem(
  * key: two players of one guild share it, two guilds do not. Empty for a
  * cape without an emblem, so its key is what it was.
  */
-export function emblemKey(cape: CapeLook | undefined, frame: EmblemFrameLook | undefined): string {
+export function emblemKey(cape: CapeLook | undefined, frame: StackEmblemFrame | undefined): string {
   if (!wearsEmblem(cape)) {
     return "";
   }

@@ -24,6 +24,7 @@ import {
   STACK_EMBLEM_HEADINGS,
   STACK_OUTLINE_WIDTH,
   STACK_POSES,
+  bakedFrame,
   bucketFacing,
   creatureFacing,
   creatureLayers,
@@ -61,13 +62,14 @@ const CAPED: BodyStackLook = {
 };
 const FRAMES = STACK_BAKED_HEADINGS.length * STACK_POSES.length;
 
-/** A canvas that draws nothing: records its frames, uploads, rect uploads and whether it was dropped. */
+/** A canvas that draws nothing: records its frames, uploads, rect uploads, mirrors and whether it was dropped. */
 class FakeSurface implements AtlasSurface {
   public readonly frames = new Map<string, number>();
   public readonly areas = new Map<string, number>();
   public readonly boxes = new Map<string, readonly [number, number, number, number]>();
   public refreshes = 0;
   public readonly rects: (readonly [number, number, number, number])[] = [];
+  public readonly mirrors: (readonly [number, number, number, number])[] = [];
   public destroyed = false;
   public fills = 0;
   public clears = 0;
@@ -96,6 +98,10 @@ class FakeSurface implements AtlasSurface {
         this.clears += 1;
       },
       globalAlpha: 1,
+      save: noop,
+      restore: noop,
+      rect: noop,
+      clip: noop,
     };
   }
 
@@ -111,6 +117,10 @@ class FakeSurface implements AtlasSurface {
 
   public refreshRect(x: number, y: number, width: number, height: number): void {
     this.rects.push([x, y, width, height]);
+  }
+
+  public mirrorRect(fromX: number, fromY: number, toX: number, toY: number): void {
+    this.mirrors.push([fromX, fromY, toX, toY]);
   }
 
   public destroy(): void {
@@ -178,7 +188,7 @@ describe("StackAtlas (ADR-0057, #4031)", () => {
     expect(stackLookKey(guild("chevron"))).not.toBe(stackLookKey(CAPED));
     const framed: BodyStackLook = {
       ...guild("chevron"),
-      emblemFrame: { kind: "emblemFrame", colour: "trim", studs: false },
+      emblemFrame: { colour: "trim", studs: false },
     };
     expect(stackLookKey(framed)).not.toBe(stackLookKey(guild("chevron")));
     // No emblem, no frame to show: the look is the plain cape's.
@@ -212,6 +222,12 @@ describe("StackAtlas (ADR-0057, #4031)", () => {
     }
     expect(made.frame(heavy, 2, "stand")?.flipped).toBe(true);
     expect(made.frame(CAPED, 13, "stand")?.flipped).toBe(true);
+    // Each emblem heading starts from its mirror, already baked, flipped.
+    expect(surface?.mirrors).toHaveLength(extra);
+    const mirror = bakedFrame(13, "stand", false);
+    const from = surface?.boxes.get(stackFrameName(key, mirror.bucket, mirror.pose));
+    const to = surface?.boxes.get(stackFrameName(key, 13, "stand"));
+    expect(surface?.mirrors).toContainEqual([from?.[0], from?.[1], to?.[0], to?.[1]]);
     // The rows under it start under its second line.
     made.bake([FOE]);
     const foe = surfaces.at(-1)?.boxes.get(stackFrameName(stackLookKey(FOE), 4, "stand"));

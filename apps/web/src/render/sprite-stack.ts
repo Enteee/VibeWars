@@ -670,6 +670,58 @@ function placeSlices<Tone>(
 const EMBLEM_AWAY = 0.1;
 
 /**
+ * A body's `slices` shaded in `tones`, each cape slice followed, facing
+ * away, by the cells of `emblem` (#4308) on it, lit as it is; and which
+ * of them are cells.
+ */
+function wornSlices(
+  slices: readonly StackSlice[],
+  facing: number,
+  tones: Record<StackTone, number>,
+  emblem: StackEmblem | undefined,
+): {
+  readonly slices: readonly StackSlice[];
+  readonly colours: readonly number[];
+  readonly cells: readonly number[];
+} {
+  let cape = 0;
+  const colours = slices.map((slice) => {
+    let tone = slice.tone;
+    if (tone === "cape") {
+      // The hem is in the trim, as a flat cape's trim runs along it.
+      tone = cape === 0 ? "trim" : "cape";
+      cape += 1;
+    }
+    return stackShade(tones[tone], slice.light);
+  });
+  if (emblem === undefined || Math.sin(facing) > -EMBLEM_AWAY) {
+    return { slices, colours, cells: [] };
+  }
+  const capes = slices.filter((slice) => slice.tone === "cape");
+  const cells = emblemCells(
+    capes.map((slice) => slice.parts[0] ?? []),
+    emblem,
+  );
+  const worn: StackSlice[] = [];
+  const wornColours: number[] = [];
+  const wornCells: number[] = [];
+  cape = 0;
+  slices.forEach((slice, i) => {
+    worn.push(slice);
+    wornColours.push(colours[i] ?? STACK_OUTLINE);
+    if (slice.tone === "cape") {
+      for (const cell of cells[cape] ?? []) {
+        worn.push({ ...slice, parts: [cell.points] });
+        wornColours.push(stackShade(cell.colour, slice.light));
+        wornCells.push(worn.length - 1);
+      }
+      cape += 1;
+    }
+  });
+  return { slices: worn, colours: wornColours, cells: wornCells };
+}
+
+/**
  * A body's `slices`, shaded in `tones`, placed (`placeSlices`) as high as
  * its `height` stacks them (#4176); facing away, its cape wears `emblem`
  * (#4308), each cape slice's cells lit as the slice is and painted over it.
@@ -682,40 +734,67 @@ export function stackLayers(
   height: Height,
   emblem?: StackEmblem,
 ): StackLayer[] {
+  const worn = wornSlices(slices, facing, tones, emblem);
+  return placeSlices(worn.slices, worn.colours, facing, r, STACK_STEP * HEIGHT_SCALE[height]);
+}
+
+/** What of a figure shows its emblem (#4308): a box round it, and the layers in that box. */
+export interface StackEmblemLayers {
+  readonly left: number;
+  readonly top: number;
+  readonly right: number;
+  readonly bottom: number;
+  readonly layers: readonly StackLayer[];
+}
+
+/**
+ * The layers of `stackLayers` from the lowest lift `emblem`'s cells are
+ * on up that reach into the box round the cells (#4308): filled, clipped
+ * to the box, over the figure's mirror, flipped, they paint the emblem
+ * the right way round and everything over it, as a whole bake would, for
+ * a fraction of its fills. `undefined` for a figure showing none.
+ */
+export function stackEmblemLayers(
+  slices: readonly StackSlice[],
+  facing: number,
+  r: number,
+  tones: Record<StackTone, number>,
+  height: Height,
+  emblem: StackEmblem,
+): StackEmblemLayers | undefined {
+  const worn = wornSlices(slices, facing, tones, emblem);
   const step = STACK_STEP * HEIGHT_SCALE[height];
-  let cape = 0;
-  const colours = slices.map((slice) => {
-    let tone = slice.tone;
-    if (tone === "cape") {
-      // The hem is in the trim, as a flat cape's trim runs along it.
-      tone = cape === 0 ? "trim" : "cape";
-      cape += 1;
-    }
-    return stackShade(tones[tone], slice.light);
-  });
-  if (emblem === undefined || Math.sin(facing) > -EMBLEM_AWAY) {
-    return placeSlices(slices, colours, facing, r, step);
+  const cells = worn.cells.flatMap((i) => worn.slices[i] ?? []);
+  const points = placeSlices(cells, [], facing, r, step).flatMap((layer) => layer.points);
+  if (points.length === 0) {
+    return undefined;
   }
-  const capes = slices.filter((slice) => slice.tone === "cape");
-  const cells = emblemCells(
-    capes.map((slice) => slice.parts[0] ?? []),
-    emblem,
+  const xs = points.map((p) => p.x);
+  const ys = points.map((p) => p.y);
+  const box = {
+    left: Math.min(...xs),
+    top: Math.min(...ys),
+    right: Math.max(...xs),
+    bottom: Math.max(...ys),
+  };
+  const lowest = Math.min(...cells.map((slice) => slice.lift));
+  const kept = worn.slices.flatMap((slice, i) =>
+    slice.lift >= lowest ? [{ slice, colour: worn.colours[i] ?? STACK_OUTLINE }] : [],
   );
-  const worn: StackSlice[] = [];
-  const wornColours: number[] = [];
-  cape = 0;
-  slices.forEach((slice, i) => {
-    worn.push(slice);
-    wornColours.push(colours[i] ?? STACK_OUTLINE);
-    if (slice.tone === "cape") {
-      for (const cell of cells[cape] ?? []) {
-        worn.push({ ...slice, parts: [cell.points] });
-        wornColours.push(stackShade(cell.colour, slice.light));
-      }
-      cape += 1;
-    }
-  });
-  return placeSlices(worn, wornColours, facing, r, step);
+  const layers = placeSlices(
+    kept.map(({ slice }) => slice),
+    kept.map(({ colour }) => colour),
+    facing,
+    r,
+    step,
+  ).filter(
+    (layer) =>
+      layer.points.some((p) => p.x >= box.left) &&
+      layer.points.some((p) => p.x <= box.right) &&
+      layer.points.some((p) => p.y >= box.top) &&
+      layer.points.some((p) => p.y <= box.bottom),
+  );
+  return { ...box, layers };
 }
 
 /** A creature's `slices`, shaded in their own colours, placed (`placeSlices`). */
