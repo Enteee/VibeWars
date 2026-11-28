@@ -7,6 +7,7 @@ import {
   STARTER_BUILDS,
   createPathFinder,
   getSkill,
+  isStandable,
   loadoutOf,
   loadoutSpec,
   nearestStandable,
@@ -99,6 +100,8 @@ export interface TutorialWorld {
   readonly simulation: MatchSimulation;
   readonly playerBuild: PlayerBuild;
   readonly tutorBuild: PlayerBuild;
+  /** Where the tutor stands for station 1, beside the mark. */
+  readonly post: Vec2;
   /** Where station 1 sends the player. */
   readonly mark: Vec2;
   /** The teleporter's pad (#3222), north of the start: found in station 2, stepped on in 3. */
@@ -225,12 +228,17 @@ export function body(
   };
 }
 
-/** The player's start, the tutor's post and the mark, laid out from `from`. */
-function placesFrom(graph: NavGraph, from: Vec2): readonly [Vec2, Vec2, Vec2] {
+/**
+ * The player's start, the tutor's post and the mark, laid out from
+ * `from`; `undefined` when the post or the mark is not standable where it
+ * belongs (#4352): snapped out of a wall, both went to one spot, the tutor
+ * stood on the mark, and a tap on the mark targeted the tutor.
+ */
+function placesFrom(graph: NavGraph, from: Vec2): readonly [Vec2, Vec2, Vec2] | undefined {
   const start = nearestStandable(graph, from);
-  const post = nearestStandable(graph, vec2(start.x + TUTOR_POST.x, start.y + TUTOR_POST.y));
-  const mark = nearestStandable(graph, vec2(post.x + MARK_OFFSET.x, post.y + MARK_OFFSET.y));
-  return [start, post, mark];
+  const post = vec2(start.x + TUTOR_POST.x, start.y + TUTOR_POST.y);
+  const mark = vec2(post.x + MARK_OFFSET.x, post.y + MARK_OFFSET.y);
+  return isStandable(graph, post) && isStandable(graph, mark) ? [start, post, mark] : undefined;
 }
 
 /**
@@ -293,32 +301,29 @@ function openAround(covered: (at: Vec2) => boolean): (at: Vec2) => boolean {
 /**
  * The pair's places nearest `from` with open sky over all three (#3221):
  * a first-timer's first look at their body is never a ghost under a deck.
- * `from`'s own when nothing in reach is open.
+ * Throws when nothing in reach is open and laid out whole (#4352); the
+ * test over every map keeps that from shipping.
  */
 function openPlaces(
   graph: NavGraph,
   from: Vec2,
   open: (at: Vec2) => boolean,
 ): readonly [Vec2, Vec2, Vec2] {
-  const first = placesFrom(graph, from);
   for (let ring = 0; ring <= OPEN_SEARCH_RINGS; ring += 1) {
     const angles = ring === 0 ? 1 : OPEN_SEARCH_ANGLES;
     for (let index = 0; index < angles; index += 1) {
       const angle = (index / angles) * Math.PI * 2;
       const radius = ring * OPEN_SEARCH_STEP;
-      const places =
-        ring === 0
-          ? first
-          : placesFrom(
-              graph,
-              vec2(from.x + Math.cos(angle) * radius, from.y + Math.sin(angle) * radius),
-            );
-      if (places.every(open)) {
+      const places = placesFrom(
+        graph,
+        vec2(from.x + Math.cos(angle) * radius, from.y + Math.sin(angle) * radius),
+      );
+      if (places?.every(open) === true) {
         return places;
       }
     }
   }
-  return first;
+  throw new Error(`no open places for the tutorial near ${String(from.x)},${String(from.y)}`);
 }
 
 /**
@@ -414,7 +419,18 @@ export function tutorialWorld(
   );
   // The tutor walks over and stays by the mark.
   simulation.walkTo(TUTOR_ID, post, ground);
-  return { map, simulation, playerBuild, tutorBuild, mark, ground, teleporter, besidePad, foes };
+  return {
+    map,
+    simulation,
+    playerBuild,
+    tutorBuild,
+    post,
+    mark,
+    ground,
+    teleporter,
+    besidePad,
+    foes,
+  };
 }
 
 /** Where a tutorial fight stands (#3334): the battlefield it begins on, or the front it ends at. */
