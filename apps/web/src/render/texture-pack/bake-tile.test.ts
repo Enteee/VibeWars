@@ -1,7 +1,14 @@
 import { BIOMES, type Biome } from "@vibewars/game-maps/schema";
 import { describe, expect, it } from "vitest";
 
-import { bakeCoverMask, bakeNatural, bakeTile, type TilePixels } from "./bake-tile.js";
+import {
+  bakeCoverMask,
+  bakeNatural,
+  bakeTile,
+  noiseP,
+  voronoiPattern,
+  type TilePixels,
+} from "./bake-tile.js";
 import { mapVariant } from "./map-variant.js";
 import { NATURAL, TILE, material } from "./materials.js";
 
@@ -20,7 +27,7 @@ const STUDY_P95: Record<Biome, number> = {
 };
 
 const floorOf = (biome: Biome): TilePixels =>
-  bakeTile(material(biome, "floor", mapVariant(`${biome}-test`)));
+  bakeTile(material(biome, "floor", mapVariant(`${biome}-test`), null));
 
 /** Mean channel difference between texels (x0, y0) and (x1, y1). */
 function diff(t: TilePixels, x0: number, y0: number, x1: number, y1: number): number {
@@ -75,6 +82,38 @@ function luminance(t: TilePixels, i: number): number {
   return 0.2126 * f(t[i] ?? 0) + 0.7152 * f(t[i + 1] ?? 0) + 0.0722 * f(t[i + 2] ?? 0);
 }
 
+describe("the periodic helpers (#4309)", () => {
+  const at = Array.from({ length: 16 }, (_, i) => (i * 0.37) % 1);
+
+  it("give the same noise one period over", () => {
+    for (const freq of [2, 4, 7]) {
+      for (const u of at) {
+        const v = 1 - u;
+        expect(noiseP(11, u + 1, v, freq)).toBeCloseTo(noiseP(11, u, v, freq), 9);
+        expect(noiseP(11, u, v + 1, freq)).toBeCloseTo(noiseP(11, u, v, freq), 9);
+      }
+    }
+  });
+
+  it("give the same Voronoi cell one period over", () => {
+    for (const [n, hexRows] of [
+      [4, false],
+      [6, true],
+    ] as const) {
+      const cellAt = voronoiPattern(5, n, 0.5, hexRows);
+      for (const u of at) {
+        const px = Math.floor(u * TILE);
+        const py = TILE - 1 - px;
+        const cell = cellAt(px, py);
+        for (const other of [cellAt(px + TILE, py), cellAt(px, py + TILE)]) {
+          expect(other.id).toBe(cell.id);
+          expect(other.edge).toBeCloseTo(cell.edge, 6);
+        }
+      }
+    }
+  });
+});
+
 describe("bakeTile (#4309)", () => {
   it("bakes the same bytes from the same material", () => {
     expect(same(floorOf("hall"), floorOf("hall"))).toBe(true);
@@ -97,6 +136,24 @@ describe("bakeTile (#4309)", () => {
       );
       expect(lums[Math.floor(lums.length * 0.95)]).toBeLessThanOrEqual(STUDY_P95[biome] + 0.01);
     }
+  });
+});
+
+describe("material (#4309)", () => {
+  it("takes the Ascent act's tones, so Hall of Heroes stays pale stone", () => {
+    const variant = mapVariant("hall-of-heroes-king");
+    const heavenly = material("hall", "floor", variant, "heavenly").palette;
+    const plain = material("hall", "floor", variant, null).palette;
+    expect(heavenly).not.toEqual(plain);
+    const mean = (tile: TilePixels): number =>
+      Array.from({ length: TILE * TILE }, (_, i) => luminance(tile, i * 4)).reduce(
+        (a, b) => a + b,
+      ) /
+      (TILE * TILE);
+    const volcanic = bakeTile(material("hall", "floor", variant, "volcanic"));
+    expect(mean(bakeTile(material("hall", "floor", variant, "heavenly")))).toBeGreaterThan(
+      mean(volcanic) + 0.2,
+    );
   });
 });
 

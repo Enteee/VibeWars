@@ -1,4 +1,4 @@
-import { BIOMES, type Biome } from "@vibewars/game-maps/schema";
+import { ASCENT_ACTS, BIOMES, type AscentAct, type Biome } from "@vibewars/game-maps/schema";
 
 import {
   bakeCoverMask,
@@ -7,6 +7,7 @@ import {
   type CoverMask,
   type TilePixels,
 } from "./bake-tile.js";
+import type { MapLook } from "../arena-palette.js";
 import { mapVariant } from "./map-variant.js";
 import { COVER, NATURAL, material, type Material } from "./materials.js";
 
@@ -20,8 +21,25 @@ import { COVER, NATURAL, material, type Material } from "./materials.js";
 export interface GroundRequest {
   readonly mapId: string;
   readonly biome: Biome;
+  /** The Heroes' Ascent act whose tones the floor takes (#3618), if any. */
+  readonly ascentAct: AscentAct | null;
   readonly width: number;
   readonly height: number;
+}
+
+/** The ground of map `mapId`, drawn in `look` over an arena of `size`. */
+export function groundRequest(
+  mapId: string,
+  look: MapLook,
+  size: { readonly width: number; readonly height: number },
+): GroundRequest {
+  return {
+    mapId,
+    biome: look.biome,
+    ascentAct: look.ascentAct,
+    width: size.width,
+    height: size.height,
+  };
 }
 
 /** A tile and the world units it covers. */
@@ -46,11 +64,13 @@ export function isGroundRequest(data: unknown): data is GroundRequest {
   if (typeof data !== "object" || data === null) {
     return false;
   }
-  const { mapId, biome, width, height } = data as Record<string, unknown>;
+  const { mapId, biome, ascentAct, width, height } = data as Record<string, unknown>;
   return (
     typeof mapId === "string" &&
     typeof biome === "string" &&
     (BIOMES as readonly string[]).includes(biome) &&
+    (ascentAct === null ||
+      (typeof ascentAct === "string" && (ASCENT_ACTS as readonly string[]).includes(ascentAct))) &&
     typeof width === "number" &&
     typeof height === "number"
   );
@@ -73,12 +93,12 @@ const floorTile = (m: Material): TilePixels => cached(JSON.stringify(m), () => b
 /** `request`'s ground. Pure but for the tile cache, so the worker and a test run it alike. */
 export function bakeGround(request: GroundRequest): GroundBake {
   const started = performance.now();
-  const { biome, mapId } = request;
+  const { biome, ascentAct, mapId } = request;
   const variant = mapVariant(mapId);
-  const floorM = material(biome, "floor", variant);
+  const floorM = material(biome, "floor", variant, ascentAct);
   const cover = COVER[biome];
   const natural = (kind: keyof typeof NATURAL, seed: number): GroundTile => ({
-    pixels: cached(`${kind}:${seed}`, () => bakeNatural(NATURAL[kind], seed)),
+    pixels: cached(`${kind}:${String(seed)}`, () => bakeNatural(NATURAL[kind], seed)),
     scale: NATURAL[kind].scale,
   });
   const floor = { pixels: floorTile(floorM), scale: floorM.scale };

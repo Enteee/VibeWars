@@ -1009,10 +1009,8 @@ const TILED_GROUND: Record<Biome, boolean> = {
   cavern: true,
 };
 
-/** A biome's ground grain and the marks scattered on it (#3484), from its own tones. */
+/** The marks scattered on a biome's ground (#3484), from its own tones. */
 export interface GroundDressingTones {
-  /** The grain's two ends, either side of the ground's own tone. */
-  readonly grain: readonly [dark: number, light: number];
   /** The biome's first mark: a crack, a pebble, a tuft, a cinder or a drift. */
   readonly mark: number;
   /** Its second: grit, stones, ripples or cracks. */
@@ -1023,7 +1021,6 @@ export interface GroundDressingTones {
 
 function dressingTones(tones: BiomeTones, mark: number, accent: number): GroundDressingTones {
   return {
-    grain: [shade(tones.ground, 0.22), mix(tones.ground, tones.stone, 0.14)],
     mark,
     accent,
     outline: shade(tones.ground, 0.55),

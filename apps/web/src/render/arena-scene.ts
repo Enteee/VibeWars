@@ -860,7 +860,7 @@ export class ArenaScene extends Phaser.Scene {
 
   /** Wards on the floor (#1087), under the grid, walls and bodies. */
   private groundGraphics: Phaser.GameObjects.Graphics | undefined;
-  /** The ground's floor and dressing (#3484, #4309), while the map is layered. */
+  /** The ground's floor and, on a layered map, its dressing (#3484, #4309). */
   private grain: GroundGrain | undefined;
   /** The ground on each pit's near lip (#3484), redrawn with the pits. */
   private lipGrain: GroundPatch[] = [];
@@ -6028,8 +6028,8 @@ export class ArenaScene extends Phaser.Scene {
    * tiled from the world's origin with the biome's dressing, over the
    * boxes no deck that is up draws over opaque (#3671), and on a map with
    * a ground outline (#3066) a stencil round them, so they stay inside. A
-   * map of one layer draws flat, so it has none. Built again when the map
-   * or the decks that are up change.
+   * map of one layer draws flat, so it has the floor but no dressing.
+   * Built again when the map or the decks that are up change.
    */
   private drawGrain(structure: MapStructure, palette: ArenaPalette): void {
     const { bounds } = structure;
@@ -6047,21 +6047,21 @@ export class ArenaScene extends Phaser.Scene {
       return;
     }
     this.dropGrain();
-    if (palette.floor === undefined) {
-      return;
-    }
-    const key = this.groundTile(structure);
-    const floor = this.groundQuad(0, 0, width, height).setDepth(GRAIN_FLOOR_DEPTH);
-    const sprites = [
-      floor,
-      ...boxes.map(({ x, y, width: w, height: h }) =>
-        this.add
-          .tileSprite(x, y, w, h, key)
-          .setOrigin(0, 0)
-          .setTilePosition(x, y)
-          .setDepth(GRAIN_DEPTH),
-      ),
+    const sprites: GroundPatch[] = [
+      this.groundQuad(0, 0, width, height).setDepth(GRAIN_FLOOR_DEPTH),
     ];
+    if (palette.floor !== undefined) {
+      const key = this.groundTile(structure);
+      for (const { x, y, width: w, height: h } of boxes) {
+        sprites.push(
+          this.add
+            .tileSprite(x, y, w, h, key)
+            .setOrigin(0, 0)
+            .setTilePosition(x, y)
+            .setDepth(GRAIN_DEPTH),
+        );
+      }
+    }
     if (bounds.kind !== "outline") {
       this.grain = { bounds, tile, cover, objects: sprites };
       return;

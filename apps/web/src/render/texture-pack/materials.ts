@@ -1,6 +1,6 @@
-import type { Biome } from "@vibewars/game-maps/schema";
+import type { AscentAct, Biome } from "@vibewars/game-maps/schema";
 
-import { BIOME_TONES, grade } from "../arena-palette.js";
+import { ACT_TONES, BIOME_TONES, grade } from "../arena-palette.js";
 
 /**
  * The gothic texture pack's materials (#4309, study #4291,
@@ -482,10 +482,20 @@ export const MATERIALS: Record<Biome, { readonly label: string } & Record<Slot, 
   },
 };
 
-/** The full material of one slot of one biome, varied as one map. */
-export function material(biome: Biome, slot: Slot, variant: MapVariant): Material {
+/**
+ * The full material of one slot of one biome, varied as one map. On the
+ * Heroes' Ascent the act's ground and rock tint it (#3618), as they tint
+ * the rest of the map, so Hall of Heroes stays pale stone.
+ */
+export function material(
+  biome: Biome,
+  slot: Slot,
+  variant: MapVariant,
+  ascentAct: AscentAct | null,
+): Material {
   const d = MATERIALS[biome][slot];
-  const t = BIOME_TONES[biome];
+  const t =
+    ascentAct === null ? BIOME_TONES[biome] : { ...BIOME_TONES[biome], ...ACT_TONES[ascentAct] };
   const tone = slot === "floor" ? t.ground : t.rock;
   const lift = (slot === "face" ? 0.52 : 1) * (d.lift ?? 1);
   return {

@@ -62,6 +62,7 @@ import {
   withNames,
   type ArenaSnapshot,
 } from "../render/arena-snapshot.js";
+import { groundRequest, type GroundRequest } from "../render/texture-pack/ground-bake.js";
 import {
   NoWebGlError,
   createArenaViewport,
@@ -227,6 +228,9 @@ interface Session {
   readonly music: MatchMusic;
   /** An illegal build: the clock stops and the overlay says why (#3822). */
   parked: boolean;
+  /** Its map's ground (#4309), and whether the worker has baked it: until then nothing runs. */
+  readonly ground: GroundRequest;
+  groundIn: boolean;
 }
 
 export function createTrainingPanel(): TrainingPanel {
@@ -680,6 +684,13 @@ export function createTrainingPanel(): TrainingPanel {
     appendLog(rows);
   };
 
+  /** Bakes `current`'s ground into the stage's scene, once there is one (#4309). */
+  const loadGround = (current: Session): void => {
+    void viewport?.scene.loadGround(current.ground).then(() => {
+      current.groundIn = true;
+    });
+  };
+
   const startSession = (scenario: TrainingScenario, build: StoredCharacter): void => {
     session?.sounds.dispose();
     session?.music.dispose();
@@ -733,7 +744,10 @@ export function createTrainingPanel(): TrainingPanel {
         },
       }),
       parked: setup.arming.problem !== undefined,
+      ground: groundRequest(setup.map.id, setup.structure.structure, setup.map),
+      groundIn: false,
     };
+    loadGround(session);
     connection.onStep(onStep);
     connection.onCombat((combat) => {
       if (viewport !== undefined && latestMatch !== undefined) {
@@ -1054,6 +1068,9 @@ export function createTrainingPanel(): TrainingPanel {
     }
     viewport = created;
     created.scene.setMatchMap(session === undefined ? undefined : fileMap(session.scenario.mapId));
+    if (session !== undefined) {
+      loadGround(session);
+    }
     // At a match's scale (#709): the small stage shows less of the world
     // instead of all of it shrunk. A match's canvas is the whole window
     // (#viewport; the top bar hides in a match, #454), so that is the box
@@ -1072,7 +1089,7 @@ export function createTrainingPanel(): TrainingPanel {
     // destroyed, so teardown cannot leave an orphan loop behind.
     offFrame = created.onFrame((deltaSeconds) => {
       // An illegal build does not run (#3822): the overlay says why.
-      if (disposed || session === undefined || session.parked) {
+      if (disposed || session === undefined || session.parked || !session.groundIn) {
         return;
       }
       const { connection } = session;

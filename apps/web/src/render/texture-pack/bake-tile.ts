@@ -36,7 +36,7 @@ function lattice(seed: number, ix: number, iy: number): number {
 const smooth = (t: number): number => t * t * (3 - 2 * t);
 
 /** Value noise in [0,1) over a unit tile with `freq` cells per side (an integer). */
-function noiseP(seed: number, u: number, v: number, freq: number): number {
+export function noiseP(seed: number, u: number, v: number, freq: number): number {
   const x = u * freq;
   const y = v * freq;
   const ix = Math.floor(x);
@@ -77,7 +77,7 @@ interface Cell {
 type CellAt = (px: number, py: number) => Cell;
 
 /** Periodic Voronoi on an n x n grid; `hexRows` offsets every other row (columns of basalt). */
-function voronoiPattern(seed: number, n: number, jitter: number, hexRows: boolean): CellAt {
+export function voronoiPattern(seed: number, n: number, jitter: number, hexRows: boolean): CellAt {
   const pts: { x: number; y: number; id: number }[] = [];
   for (let j = 0; j < n; j++) {
     for (let i = 0; i < n; i++) {
