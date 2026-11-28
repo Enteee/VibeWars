@@ -30,6 +30,7 @@ The algorithm is the study's: subdivide by `L`, displace along normals by `A` ti
 ## Consequences
 
 - On a point-symmetric map, the two sides are no longer mirror copies: each element has its own seed (operator's decision). The per-map balance bench watches the swing.
+- In the game: [Ember Pits](../art/organic-edges-ember-pits.webp), [Moss Vale](../art/organic-edges-moss-vale.webp), [Blackwater Ford](../art/organic-edges-blackwater-ford.webp).
 - A roughened map's water, zones and edge are edited by hand, point by point.
 - Decor that a new shoreline puts in deep water, or a new edge puts off the floor, is deleted by the tool and listed.
 - The edge looks (feather, rim chunks, paving stones) are render-only and come in #4304; the other maps are #4305 to #4307.
