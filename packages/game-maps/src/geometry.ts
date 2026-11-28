@@ -148,3 +148,15 @@ export function shapesOverlapInterior(first: WallShape, second: WallShape): bool
 export function shapeInBounds(shape: WallShape, width: number, height: number): boolean {
   return shapeVertices(shape).every(({ x, y }) => x >= 0 && y >= 0 && x <= width && y <= height);
 }
+
+/**
+ * The sides of `shape` that face the camera (#4297): those whose outward
+ * normal points down the screen (`y > 0`), the faces a 2.5D wall shows.
+ * Either winding: the outward side follows from the signed area.
+ */
+export function cameraFacingEdges(shape: WallShape): Segment[] {
+  const sides = wallToSegments(shape);
+  const area = sides.reduce((sum, { a, b }) => sum + a.x * b.y - b.x * a.y, 0);
+  // With y down, a positive area winds clockwise on screen: outward is (dy, -dx).
+  return sides.filter(({ a, b }) => (area > 0 ? a.x - b.x : b.x - a.x) > 0);
+}
