@@ -707,6 +707,15 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+/* Start warmup now's countdown (#4285): digits at its end, two wide, so 10 -> 9 keeps its width. */
+.queue-warmup-count {
+  display: inline-block;
+  min-width: 2ch;
+  margin-inline-start: 0.6em;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
 /* The Leaderboard flyout (#3575): the top 100, scrolling, as the queue's. */
 #topbar .leaderboard-window {
   position: absolute;
@@ -2003,6 +2012,34 @@ body:has(> .splash) #menu-background::after {
 .cosmetics-row {
   display: flex;
   gap: 6px;
+}
+
+/* Height and Build (#4176): free, so words, not swatches to unlock. */
+.cosmetics-pills {
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.cosmetics-pill {
+  min-height: 44px;
+  padding: 0 0.9rem;
+  font: inherit;
+  color: var(--ink-dim);
+  cursor: pointer;
+  background: none;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+}
+
+.cosmetics-pill:hover,
+.cosmetics-pill:focus-visible {
+  border-color: var(--ink-dim);
+}
+
+.cosmetics-pill.is-chosen {
+  color: var(--accent);
+  background: rgb(89 194 255 / 12%);
+  border-color: var(--accent);
 }
 
 .cosmetics-detail {

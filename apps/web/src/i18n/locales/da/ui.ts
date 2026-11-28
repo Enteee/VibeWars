@@ -405,6 +405,14 @@ export default {
   "cosmetics.previewing": "Forhåndsvisning: {name}",
   "cosmetics.previewPrimary": "Primær",
   "cosmetics.previewSecondary": "Sekundær",
+  "cosmetics.height": "Højde",
+  "cosmetics.heightShort": "Lav",
+  "cosmetics.heightAverage": "Middel",
+  "cosmetics.heightTall": "Høj",
+  "cosmetics.build": "Kropsbygning",
+  "cosmetics.buildLean": "Slank",
+  "cosmetics.buildAverage": "Middel",
+  "cosmetics.buildHeavy": "Kraftig",
   "cosmetics.none": "Ingen",
   "cosmetics.requires.streak": {
     one: "{count} rangeret sejr i træk",
@@ -1042,8 +1050,6 @@ export default {
   "queue.sameTeamIn": "I vandt: næste kamp med samme hold om {seconds} s",
   "queue.newTeamIn": "Jeres gruppe har ændret sig: vælg holdet igen om {seconds} s",
   "queue.now": "Nu",
-  "queue.warmupIn":
-    "Intet andet hold endnu. Opvarmningskamp mod bots om {seconds} s. Den tæller ikke, og du bliver i køen.",
   "queue.warmupNow": "Start opvarmning nu",
   "queue.warmupRunning": "Opvarmning — stadig i køen til {queue} ({waited} ventet)",
   "queue.warmupOver": "Kamp fundet — opvarmning slut",

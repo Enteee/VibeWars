@@ -381,6 +381,14 @@ export default {
   "cosmetics.previewing": "プレビュー中：{name}",
   "cosmetics.previewPrimary": "メイン",
   "cosmetics.previewSecondary": "サブ",
+  "cosmetics.height": "身長",
+  "cosmetics.heightShort": "低め",
+  "cosmetics.heightAverage": "普通",
+  "cosmetics.heightTall": "高め",
+  "cosmetics.build": "体格",
+  "cosmetics.buildLean": "細身",
+  "cosmetics.buildAverage": "普通",
+  "cosmetics.buildHeavy": "がっしり",
   "cosmetics.none": "なし",
   "cosmetics.requires.streak": {
     other: "ランク戦{count}連勝",
@@ -1000,8 +1008,6 @@ export default {
   "queue.sameTeamIn": "勝利：{seconds}秒後に同じチームで次のマッチ",
   "queue.newTeamIn": "パーティが変わりました：{seconds}秒後にチームを選び直します",
   "queue.now": "今すぐ",
-  "queue.warmupIn":
-    "まだ他のチームがいません。{seconds} 秒後にボットとのウォームアップ戦。結果は残らず、キューにはそのまま残ります。",
   "queue.warmupNow": "今すぐウォームアップ",
   "queue.warmupRunning": "ウォームアップ — {queue} のキューで待機中（{waited} 経過）",
   "queue.warmupOver": "マッチが見つかりました — ウォームアップ終了",

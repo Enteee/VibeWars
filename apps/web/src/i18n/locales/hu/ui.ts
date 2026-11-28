@@ -407,6 +407,14 @@ export default {
   "cosmetics.previewing": "Előnézet: {name}",
   "cosmetics.previewPrimary": "Elsődleges",
   "cosmetics.previewSecondary": "Másodlagos",
+  "cosmetics.height": "Magasság",
+  "cosmetics.heightShort": "Alacsony",
+  "cosmetics.heightAverage": "Átlagos",
+  "cosmetics.heightTall": "Magas",
+  "cosmetics.build": "Testalkat",
+  "cosmetics.buildLean": "Vékony",
+  "cosmetics.buildAverage": "Átlagos",
+  "cosmetics.buildHeavy": "Termetes",
   "cosmetics.none": "Nincs",
   "cosmetics.requires.streak": {
     one: "{count} rangsorolt győzelem zsinórban",
@@ -1048,8 +1056,6 @@ export default {
   "queue.sameTeamIn": "Nyertetek: következő meccs ugyanazzal a csapattal {seconds} mp múlva",
   "queue.newTeamIn": "A csapatotok megváltozott: válasszatok újra csapatot {seconds} mp múlva",
   "queue.now": "Most",
-  "queue.warmupIn":
-    "Még nincs másik csapat. Bemelegítő meccs botok ellen {seconds} mp múlva. Nem számít, és a sorban maradsz.",
   "queue.warmupNow": "Bemelegítés indítása most",
   "queue.warmupRunning": "Bemelegítés — még sorban: {queue} ({waited} várakozás)",
   "queue.warmupOver": "Meccs megvan — vége a bemelegítésnek",

@@ -407,6 +407,14 @@ export const en = {
   "cosmetics.previewing": "Previewing: {name}",
   "cosmetics.previewPrimary": "Primary",
   "cosmetics.previewSecondary": "Secondary",
+  "cosmetics.height": "Height",
+  "cosmetics.heightShort": "Short",
+  "cosmetics.heightAverage": "Average",
+  "cosmetics.heightTall": "Tall",
+  "cosmetics.build": "Build",
+  "cosmetics.buildLean": "Lean",
+  "cosmetics.buildAverage": "Average",
+  "cosmetics.buildHeavy": "Heavy",
   "cosmetics.none": "None",
   "cosmetics.requires.streak": {
     one: "{count} ranked win in a row",
@@ -1044,8 +1052,6 @@ export const en = {
   "queue.sameTeamIn": "You won: next match with the same team in {seconds} s",
   "queue.newTeamIn": "Your party changed: choose your team again in {seconds} s",
   "queue.now": "Now",
-  "queue.warmupIn":
-    "No other team yet. Warmup match against bots in {seconds} s. It does not count, and you stay in the queue.",
   "queue.warmupNow": "Start warmup now",
   "queue.warmupRunning": "Warmup — still in the queue for {queue} ({waited} waited)",
   "queue.warmupOver": "Match found — warmup over",

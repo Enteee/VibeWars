@@ -404,6 +404,14 @@ export default {
   "cosmetics.previewing": "Önizleme: {name}",
   "cosmetics.previewPrimary": "Birincil",
   "cosmetics.previewSecondary": "İkincil",
+  "cosmetics.height": "Boy",
+  "cosmetics.heightShort": "Kısa",
+  "cosmetics.heightAverage": "Orta",
+  "cosmetics.heightTall": "Uzun",
+  "cosmetics.build": "Vücut yapısı",
+  "cosmetics.buildLean": "İnce",
+  "cosmetics.buildAverage": "Orta",
+  "cosmetics.buildHeavy": "İri",
   "cosmetics.none": "Yok",
   "cosmetics.requires.streak": {
     one: "Üst üste {count} dereceli galibiyet",
@@ -1044,8 +1052,6 @@ export default {
   "queue.sameTeamIn": "Kazandınız: aynı takımla sonraki maç {seconds} sn içinde",
   "queue.newTeamIn": "Grubunuz değişti: {seconds} sn içinde takımınızı yeniden seçin",
   "queue.now": "Şimdi",
-  "queue.warmupIn":
-    "Henüz başka takım yok. {seconds} sn sonra botlara karşı ısınma maçı. Sayılmaz ve sırada kalırsın.",
   "queue.warmupNow": "Isınmayı şimdi başlat",
   "queue.warmupRunning": "Isınma — hâlâ {queue} sırasında ({waited} beklendi)",
   "queue.warmupOver": "Maç bulundu — ısınma bitti",

@@ -427,6 +427,14 @@ export default {
   "cosmetics.previewing": "Pré-visualização: {name}",
   "cosmetics.previewPrimary": "Principal",
   "cosmetics.previewSecondary": "Secundária",
+  "cosmetics.height": "Altura",
+  "cosmetics.heightShort": "Baixa",
+  "cosmetics.heightAverage": "Média",
+  "cosmetics.heightTall": "Alta",
+  "cosmetics.build": "Constituição",
+  "cosmetics.buildLean": "Esguia",
+  "cosmetics.buildAverage": "Média",
+  "cosmetics.buildHeavy": "Robusta",
   "cosmetics.none": "Nenhum",
   "cosmetics.requires.streak": {
     one: "{count} vitória ranqueada seguida",
@@ -1095,8 +1103,6 @@ export default {
   "queue.sameTeamIn": "Vitória: próxima partida com a mesma equipe em {seconds} s",
   "queue.newTeamIn": "Seu grupo mudou: escolha a equipe de novo em {seconds} s",
   "queue.now": "Agora",
-  "queue.warmupIn":
-    "Ainda não há outra equipa. Partida de aquecimento contra bots em {seconds} s. Não conta, e continuas na fila.",
   "queue.warmupNow": "Começar aquecimento agora",
   "queue.warmupRunning": "Aquecimento — ainda na fila de {queue} ({waited} de espera)",
   "queue.warmupOver": "Partida encontrada — fim do aquecimento",

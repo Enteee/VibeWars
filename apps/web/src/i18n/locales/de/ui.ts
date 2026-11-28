@@ -409,6 +409,14 @@ export default {
   "cosmetics.previewing": "Vorschau: {name}",
   "cosmetics.previewPrimary": "Primär",
   "cosmetics.previewSecondary": "Sekundär",
+  "cosmetics.height": "Größe",
+  "cosmetics.heightShort": "Klein",
+  "cosmetics.heightAverage": "Mittel",
+  "cosmetics.heightTall": "Groß",
+  "cosmetics.build": "Statur",
+  "cosmetics.buildLean": "Schlank",
+  "cosmetics.buildAverage": "Mittel",
+  "cosmetics.buildHeavy": "Kräftig",
   "cosmetics.none": "Keine",
   "cosmetics.requires.streak": {
     one: "{count} gewerteter Sieg in Folge",
@@ -1054,8 +1062,6 @@ export default {
   "queue.sameTeamIn": "Gewonnen: nächstes Match mit demselben Team in {seconds} s",
   "queue.newTeamIn": "Eure Gruppe hat sich geändert: Team neu wählen in {seconds} s",
   "queue.now": "Jetzt",
-  "queue.warmupIn":
-    "Noch kein anderes Team. Aufwärmmatch gegen Bots in {seconds} s. Es zählt nicht, und du bleibst in der Warteschlange.",
   "queue.warmupNow": "Aufwärmen jetzt starten",
   "queue.warmupRunning": "Aufwärmen — noch in der Warteschlange für {queue} ({waited} gewartet)",
   "queue.warmupOver": "Match gefunden — Aufwärmen vorbei",

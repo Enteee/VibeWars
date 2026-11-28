@@ -422,6 +422,14 @@ export default {
   "cosmetics.previewing": "תצוגה מקדימה: {name}",
   "cosmetics.previewPrimary": "ראשי",
   "cosmetics.previewSecondary": "משני",
+  "cosmetics.height": "גובה",
+  "cosmetics.heightShort": "נמוך",
+  "cosmetics.heightAverage": "ממוצע",
+  "cosmetics.heightTall": "גבוה",
+  "cosmetics.build": "מבנה גוף",
+  "cosmetics.buildLean": "רזה",
+  "cosmetics.buildAverage": "ממוצע",
+  "cosmetics.buildHeavy": "חסון",
   "cosmetics.none": "ללא",
   "cosmetics.requires.streak": {
     one: "ניצחון מדורג {count} ברצף",
@@ -1102,8 +1110,6 @@ export default {
   "queue.sameTeamIn": "ניצחתם: המשחק הבא עם אותה קבוצה בעוד {seconds} שנ׳",
   "queue.newTeamIn": "הקבוצה שלכם השתנתה: בחרו קבוצה מחדש בעוד {seconds} שנ׳",
   "queue.now": "עכשיו",
-  "queue.warmupIn":
-    "עדיין אין קבוצה אחרת. משחק חימום נגד בוטים בעוד {seconds} ש׳. הוא לא נספר, ואתם נשארים בתור.",
   "queue.warmupNow": "התחילו חימום עכשיו",
   "queue.warmupRunning": "חימום — עדיין בתור ל־{queue} (המתנה של {waited})",
   "queue.warmupOver": "נמצא משחק — החימום הסתיים",
