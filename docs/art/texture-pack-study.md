@@ -6,18 +6,29 @@ Sheets (PNG8, 128 colours, dark low-chroma so they quantise well; docs only, nev
 
 - `texture-pack-study-tiles-1.png`, 126 KB
 - `texture-pack-study-tiles-2.png`, 135 KB
+- `texture-pack-study-natural.png`, 152 KB
 - `texture-pack-study-light-1.png`, 93 KB
 - `texture-pack-study-light-2.png`, 104 KB
-- `texture-pack-study-maps-1.png`, 194 KB
-- `texture-pack-study-maps-2.png`, 164 KB
-- `texture-pack-study-maps-3.png`, 174 KB
-- `texture-pack-study-maps-4.png`, 77 KB
+- `texture-pack-study-maps-1.png`, 279 KB
+- `texture-pack-study-maps-2.png`, 275 KB
+- `texture-pack-study-maps-3.png`, 266 KB
+- `texture-pack-study-maps-4.png`, 121 KB
 
 No `.svg` is written: a noise texture as vector is a million paths. The script is the vector.
 
 ![tiles 1](texture-pack-study-tiles-1.png)
 ![light 1](texture-pack-study-light-1.png)
 ![maps 1](texture-pack-study-maps-1.png)
+
+## Natural grounds and zone materials (operator feedback)
+
+![natural grounds and zones](texture-pack-study-natural.png)
+
+**Natural grounds.** Stone tiles with joints are only one half of a floor. Nine natural grounds (grass, dirt, sand, snow, gravel, mud, leaf litter, ash, moss) have no joints at all: soft drifts of two tones, then single-texel grain, short blade or leaf strokes, small lit pebbles, wet sheen (mud) or ripples (sand, snow). Each is one seamless 128 px tile (`bakeNatural`, a plain loop over a description: base/alt/dark/hi colours, drift, blades, stones, grains, ripple, sheen). Every biome's floor wears two of them (`COVER`: e.g. wilds grass + dirt, desert sand + gravel, volcanic ash + gravel, snow snow + dirt, marsh mud + grass, jungle leaves + grass, hall a little moss + dirt), laid over the stone floor by two slow world-space noise fields (where natural ground replaces stone, and which of the two): soft transitions, no edge, no repeat the eye can lock onto.
+
+**Zones.** The nine zone kinds (scorched, molten, vent, rockfall, mire, foul-water, toxic-fog, spring, grove) are no longer a tint and a ruler line. Each is its own material (`zonePixel`): scorched is black char with ember seams that die out toward the rim; molten is cooled crust plates over a hot sheet; a vent is cracked cinder with a glowing mouth at its centre; rockfall is lit rubble thinning to loose stones; mire is wet mud with sheen and bubbles; foul-water is murky green with slow ripples; toxic-fog is wisps whose alpha follows a cloud noise, not the polygon; a spring is clear teal water with caustic lines; a grove is deep grass with leaf flecks. The edge is decided by the stuff, not by a line: the area is blurred, warped by two noise octaves and thresholded softly, so it ends in tendrils, and a halo of its own kind (soot, wet dark, scorch) starts before the zone does. Water has no outline any more either: wet dark ground, then foam breaking up with noise.
+
+Readability: a zone is recognised by its material and its colour family (ember orange = fire damage, sickly green = poison and mire, teal = benefit), the same families as visual-style §6, and it stays brighter and more saturated than the floor under it. The gameplay shape is still the polygon (damage applies inside it); only its drawn edge is organic, within about 10 world units. If playtests show the soft edge hides where damage starts, the fallback is to tighten the threshold (`smoothstep(0.38, 0.56)`) toward a crisper but still noisy rim, not to bring the outline back.
 
 ## What a material is
 
@@ -101,9 +112,9 @@ Rules the set keeps: floor stays darker and lower in contrast than any zone edge
 
 One baked tile is 128 x 128 RGBA = 64 KiB (+33 % with mipmaps = 85 KiB). A map bakes its floor, wall top, wall face and a deck variant: 4 tiles, **256 KiB, 340 KiB with mipmaps**, once at load, never per frame. All 28 maps together bake 142 distinct tiles in this script, 8.9 MiB; a match needs only its own map's four.
 
-Bake time, as this Node script does it (single thread, unoptimised JS, no WebGL): 142 tiles in 6080 ms, **42.8 ms per tile**, so about 171 ms per map. That is **more than one 50 ms tick** (`docs/development/benchmarks.md`), so the bake must not run in a tick: do it at map load before the countdown, one tile per idle slice or in a worker, cached by the material hash. Smaller tiles (96 px) or fewer octaves trade look for time; the implementation card measures it in a browser first.
+Bake time, as this Node script does it (single thread, unoptimised JS, no WebGL): 142 tiles in 4747 ms, **33.4 ms per tile**, so about 134 ms per map. That is **more than one 50 ms tick** (`docs/development/benchmarks.md`), so the bake must not run in a tick: do it at map load before the countdown, one tile per idle slice or in a worker, cached by the material hash. Smaller tiles (96 px) or fewer octaves trade look for time; the implementation card measures it in a browser first.
 
-The whole script (142 tiles, 8 sheets, 28 map cuts, quantising) ran in 37.0 s.
+The whole script (142 tiles, 9 sheets, 28 map cuts, quantising) ran in 44.0 s.
 
 ## Relation to today's painters
 
@@ -112,7 +123,7 @@ The whole script (142 tiles, 8 sheets, 28 map cuts, quantising) ran in 37.0 s.
 - Decks (`layer-surfaces.ts`): a `deck` variant of the top material at 50 % brightness with its own seed, so a deck top and the floor under it tell apart (shown on every map that has one).
 - `outside-land.ts`: **leave**. The vignettes show the outside as the top texture at 40 %, a stand-in; the organic-edges study (#4251) owns that edge.
 - `arena-palette.ts` biome colours: **stay the source of the palette**. The textures are tinted from them, so a retinted biome retints its textures. They no longer fill a flat floor.
-- Water, zones, decor: **unchanged** and drawn over the floor; the sheets show them untouched.
+- Water and zones: **redrawn** (see Natural grounds and zone materials above): no outline, organic edge. Decor: unchanged.
 
 ## Per map
 

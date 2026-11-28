@@ -1039,6 +1039,437 @@ const ZONE_COL = {
 const WINDOW_W = VW / PPU;
 const WINDOW_H = VH / PPU;
 
+// ---------------------------------------------------------------------------
+// Natural ground and zone textures (operator feedback on #4291): no ruler
+// outlines, no tiling joints. Both are plain descriptions, like the stone.
+
+const smoothstep = (a, b, x) => {
+  const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+/** Non-tiling-looking noise in world space: one 8192-unit period, `feat` units a cell. */
+const WORLD = 8192;
+function wn(seed, wx, wy, feat) {
+  const f = Math.max(1, Math.round(WORLD / feat));
+  return noiseP(seed, (((wx / WORLD) % 1) + 1) % 1, (((wy / WORLD) % 1) + 1) % 1, f);
+}
+const wfbm = (seed, wx, wy, feat, n = 3) => {
+  let s = 0;
+  let t = 0;
+  for (let i = 0; i < n; i++) {
+    const a = 1 / 2 ** i;
+    s += a * wn(seed + i * 17, wx, wy, feat / 2 ** i);
+    t += a;
+  }
+  return s / t;
+};
+
+/**
+ * A natural ground: colours plus how its detail is scattered. `blades` draw
+ * short strokes, `grains` single bright or dark texels, `stones` small lit
+ * pebbles, `drift` large soft light/dark swells, `sheen` wet blotches.
+ */
+const NATURAL = {
+  grass: {
+    label: "grass",
+    base: 0x2f3d24,
+    alt: 0x4a5a2c,
+    dark: 0x1c2616,
+    hi: 0x7a8a40,
+    drift: 0.5,
+    blades: { n: 900, len: 5, hi: 0.55, dark: 0.35 },
+    grains: 0.01,
+    scale: 256,
+  },
+  dirt: {
+    label: "dirt",
+    base: 0x4a3c2e,
+    alt: 0x66523c,
+    dark: 0x2a2018,
+    hi: 0x8a7458,
+    drift: 0.7,
+    stones: { n: 70, size: 2.4 },
+    grains: 0.05,
+    scale: 256,
+  },
+  sand: {
+    label: "sand",
+    base: 0x8a7a58,
+    alt: 0xa89870,
+    dark: 0x5e5238,
+    hi: 0xc8b88c,
+    drift: 0.35,
+    ripple: { waves: 5, amp: 0.05 },
+    grains: 0.12,
+    scale: 256,
+  },
+  snow: {
+    label: "snow",
+    base: 0x9aa6b0,
+    alt: 0xc4ccd4,
+    dark: 0x6c7a8a,
+    hi: 0xeef2f6,
+    drift: 0.6,
+    ripple: { waves: 3, amp: 0.06 },
+    grains: 0.05,
+    scale: 256,
+  },
+  gravel: {
+    label: "gravel",
+    base: 0x585650,
+    alt: 0x7a766c,
+    dark: 0x2c2a26,
+    hi: 0xa09a8c,
+    drift: 0.3,
+    stones: { n: 260, size: 2.2 },
+    grains: 0.08,
+    scale: 256,
+  },
+  mud: {
+    label: "mud",
+    base: 0x33291f,
+    alt: 0x4a3c2c,
+    dark: 0x1a1410,
+    hi: 0x6a5a48,
+    drift: 0.8,
+    sheen: 0.5,
+    stones: { n: 20, size: 2 },
+    grains: 0.02,
+    scale: 256,
+  },
+  leaves: {
+    label: "leaf litter",
+    base: 0x33301c,
+    alt: 0x5a4a24,
+    dark: 0x1c1a10,
+    hi: 0x8a6a30,
+    drift: 0.55,
+    blades: { n: 520, len: 3, hi: 0.5, dark: 0.45, wide: true },
+    grains: 0.03,
+    scale: 256,
+  },
+  ash: {
+    label: "ash and cinder",
+    base: 0x2a2724,
+    alt: 0x45403a,
+    dark: 0x141210,
+    hi: 0x6a645a,
+    drift: 0.7,
+    stones: { n: 90, size: 1.8 },
+    grains: 0.1,
+    scale: 256,
+  },
+  moss: {
+    label: "moss and stone",
+    base: 0x2c3626,
+    alt: 0x45553a,
+    dark: 0x161e14,
+    hi: 0x6a7a50,
+    drift: 0.8,
+    stones: { n: 40, size: 2.6 },
+    blades: { n: 300, len: 3, hi: 0.5, dark: 0.3 },
+    grains: 0.02,
+    scale: 256,
+  },
+};
+
+/** Bakes one seamless 128 px natural tile; a plain loop over the description. */
+function bakeNatural(d, seed) {
+  const base = grade(d.base);
+  const alt = grade(d.alt);
+  const dark = grade(d.dark);
+  const hi = grade(d.hi);
+  const out = new Float32Array(TILE * TILE * 3);
+  const at = (x, y) => (((y % TILE) + TILE) % TILE) * TILE + (((x % TILE) + TILE) % TILE);
+  for (let py = 0; py < TILE; py++)
+    for (let px = 0; px < TILE; px++) {
+      const u = (px + 0.5) / TILE;
+      const v = (py + 0.5) / TILE;
+      const s = fbm(seed, u, v, [
+        { freq: 2, amp: 1 },
+        { freq: 4, amp: 0.7 },
+        { freq: 8, amp: 0.4 },
+        { freq: 16, amp: 0.2 },
+      ]);
+      let col = mix(base, alt, Math.max(0, Math.min(1, (s - 0.5) * 2 * d.drift + 0.4)));
+      if (d.ripple) {
+        const w = fbm(seed + 57, u, v, [{ freq: 3, amp: 1 }]);
+        col = mul(col, 1 + d.ripple.amp * Math.sin((v * d.ripple.waves + w * 1.7) * Math.PI * 2));
+      }
+      if (d.sheen) {
+        const sh = fbm(seed + 12, u, v, [
+          { freq: 5, amp: 1 },
+          { freq: 10, amp: 0.5 },
+        ]);
+        if (sh > 0.62) col = mix(col, hi, (sh - 0.62) * d.sheen * 2.2);
+        else if (sh < 0.36) col = mix(col, dark, (0.36 - sh) * 2);
+      }
+      const o = (py * TILE + px) * 3;
+      out[o] = col[0];
+      out[o + 1] = col[1];
+      out[o + 2] = col[2];
+    }
+  const put = (x, y, c, a) => {
+    const o = at(x, y) * 3;
+    for (let k = 0; k < 3; k++) out[o + k] += (c[k] - out[o + k]) * a;
+  };
+  // Grains: single texels, bright on the lit side of a clump, dark between.
+  for (let y = 0; y < TILE; y++)
+    for (let x = 0; x < TILE; x++) {
+      const r = lattice(seed + 3, x, y);
+      if (r < d.grains) put(x, y, hi, 0.45);
+      else if (r > 1 - d.grains) put(x, y, dark, 0.5);
+    }
+  // Blades / leaves: short strokes leaning one way, a dark root and a bright tip.
+  if (d.blades) {
+    for (let i = 0; i < d.blades.n; i++) {
+      const bx = Math.floor(lattice(seed + 20, i, 1) * TILE);
+      const by = Math.floor(lattice(seed + 21, i, 2) * TILE);
+      const lean = (lattice(seed + 22, i, 3) - 0.5) * 1.4;
+      const len = Math.max(2, Math.round(d.blades.len * (0.6 + lattice(seed + 23, i, 4))));
+      const tint = lattice(seed + 24, i, 5);
+      for (let k = 0; k < len; k++) {
+        const x = Math.round(bx + lean * k * (d.blades.wide ? 1.4 : 0.8));
+        const y = by - k;
+        const t = k / len;
+        if (d.blades.wide) put(x, y, tint < 0.5 ? hi : alt, 0.5);
+        else put(x, y, t > 0.6 ? hi : dark, t > 0.6 ? d.blades.hi : d.blades.dark);
+        if (k === 0) put(x, y + 1, dark, 0.5);
+      }
+    }
+  }
+  // Stones: tiny lit pebbles with a dark underside (wrapped, so seamless).
+  if (d.stones) {
+    for (let i = 0; i < d.stones.n; i++) {
+      const cx = Math.floor(lattice(seed + 40, i, 1) * TILE);
+      const cy = Math.floor(lattice(seed + 41, i, 2) * TILE);
+      const r = 0.8 + lattice(seed + 42, i, 3) * d.stones.size * 0.5;
+      for (let dy = -3; dy <= 3; dy++)
+        for (let dx = -3; dx <= 3; dx++) {
+          const q = Math.hypot(dx, dy);
+          if (q > r + 0.7) continue;
+          const lit = -(dx * LIGHT.x + dy * LIGHT.y) / (r + 1);
+          if (q > r) put(cx + dx, cy + dy, dark, 0.55);
+          else put(cx + dx, cy + dy, lit > 0 ? hi : alt, 0.55 + 0.3 * Math.abs(lit));
+        }
+    }
+  }
+  return out;
+}
+const naturalCache = new Map();
+function naturalTile(kind, seed) {
+  const key = kind + seed;
+  let t = naturalCache.get(key);
+  if (!t) naturalCache.set(key, (t = bakeNatural(NATURAL[kind], seed)));
+  return t;
+}
+/** Which two natural covers a biome's floor wears, and how much of the ground each takes. */
+const COVER = {
+  hall: { a: "moss", b: "dirt", amount: 0.22 },
+  heights: { a: "grass", b: "gravel", amount: 0.5 },
+  wilds: { a: "grass", b: "dirt", amount: 0.7 },
+  desert: { a: "sand", b: "gravel", amount: 0.8 },
+  volcanic: { a: "ash", b: "gravel", amount: 0.75 },
+  snow: { a: "snow", b: "dirt", amount: 0.85 },
+  marsh: { a: "mud", b: "grass", amount: 0.85 },
+  jungle: { a: "leaves", b: "grass", amount: 0.85 },
+  coast: { a: "sand", b: "grass", amount: 0.8 },
+  cavern: { a: "gravel", b: "dirt", amount: 0.6 },
+};
+/** Blend a natural ground into colour `c` at world (wx, wy); soft, no edge line. */
+function naturalCover(biome, seed, wx, wy, c, tiles) {
+  const cv = COVER[biome];
+  // Two slow fields: where natural ground replaces stone, and which of the two.
+  const take = wfbm(seed + 1, wx, wy, 520);
+  const k = smoothstep(0.52 - cv.amount * 0.3, 0.62 - cv.amount * 0.3, take);
+  if (k <= 0) return;
+  const pick = wfbm(seed + 2, wx, wy, 380);
+  const tn = [0, 0, 0];
+  const kb = smoothstep(0.46, 0.58, pick);
+  sample(tiles.a, wx, wy, NATURAL[cv.a].scale, tn);
+  if (kb > 0) {
+    const tb = [0, 0, 0];
+    sample(tiles.b, wx + 91, wy + 37, NATURAL[cv.b].scale, tb);
+    for (let q = 0; q < 3; q++) tn[q] += (tb[q] - tn[q]) * kb;
+  }
+  for (let q = 0; q < 3; q++) c[q] += (tn[q] - c[q]) * k;
+}
+
+/**
+ * Zones are drawn in the zone's own material, with an organic edge: the area
+ * is blurred, warped by noise, and thresholded softly, so the rim is the way
+ * the stuff itself ends (char fading out, crust cooling, mud creeping), never
+ * a drawn line. Each kind returns its colour and how far it reads over the floor.
+ */
+const ZONE_KIND = {
+  scorched: { halo: [10, 8, 8], haloK: 0.55 },
+  molten: { halo: [14, 8, 6], haloK: 0.6 },
+  vent: { halo: [12, 9, 8], haloK: 0.5 },
+  rockfall: { halo: [14, 13, 12], haloK: 0.3 },
+  mire: { halo: [18, 20, 12], haloK: 0.5 },
+  "foul-water": { halo: [20, 24, 12], haloK: 0.45 },
+  "toxic-fog": { halo: [30, 34, 14], haloK: 0.0 },
+  spring: { halo: [14, 30, 34], haloK: 0.35 },
+  grove: { halo: [14, 24, 12], haloK: 0.3 },
+};
+const ORGANIC_ZONES = Object.keys(ZONE_KIND);
+
+/** The zone's own pixel: [r, g, b, alpha 0..1] at world (wx, wy). `d` is how deep inside (0..1). */
+function zonePixel(kind, seed, wx, wy, d, cx, cy, r) {
+  const n1 = wfbm(seed, wx, wy, 90, 3);
+  const n2 = wn(seed + 5, wx, wy, 22);
+  const ridge = 1 - Math.abs(wfbm(seed + 7, wx, wy, 70, 3) - 0.5) * 2; // 1 on a seam
+  const sx = wfbm(seed, wx + 3, wy, 90, 3) - n1;
+  const sy = wfbm(seed, wx, wy + 3, 90, 3) - n1;
+  const lit = 1 - (sx * LIGHT.x + sy * LIGHT.y) * 7;
+  const hot = [255, 120, 30];
+  switch (kind) {
+    case "scorched": {
+      // Black char over the floor, ember seams that die out toward the rim.
+      let col = mul([38, 32, 30], 0.7 + 0.6 * n1);
+      col = mix(col, [20, 17, 16], 0.5 * (1 - n2));
+      const seam = smoothstep(0.93, 0.985, ridge) * smoothstep(0.35, 0.8, d);
+      col = mix(col, hot, seam * 0.9);
+      col = mix(col, [255, 190, 90], smoothstep(0.985, 1, ridge) * seam);
+      return [...col, 0.9];
+    }
+    case "molten": {
+      // Dark crust plates drifting on a hot sheet; the rim is crust, cooled.
+      const gap = smoothstep(0.7, 0.9, ridge);
+      const crust = mul([46, 34, 30], 0.7 + 0.7 * n1 * lit * 0.5 + 0.2);
+      const glow = mix([200, 70, 16], [255, 170, 60], n2);
+      const heat = Math.min(1, gap * 1.2 + 0.1) * smoothstep(0.1, 0.55, d);
+      return [...mix(crust, glow, heat), 1];
+    }
+    case "vent": {
+      // Cracked cinder with a hot breathing mouth at the centre.
+      const rr = Math.hypot(wx - cx, wy - cy) / Math.max(1, r);
+      const mouth = 1 - smoothstep(0.08, 0.38, rr);
+      let col = mul([44, 38, 36], 0.7 + 0.6 * n1);
+      col = mix(col, [20, 16, 15], smoothstep(0.88, 0.97, ridge));
+      col = mix(col, hot, mouth * (0.6 + 0.4 * n2));
+      col = mix(col, [255, 200, 110], mouth * mouth * 0.7);
+      return [...col, 0.92];
+    }
+    case "rockfall": {
+      // Rubble: lit chunks, dark gaps, thinning to scattered stones at the rim.
+      const chunk = smoothstep(0.45, 0.6, wfbm(seed + 9, wx, wy, 26, 2));
+      const stoneLit = Math.max(0.5, Math.min(1.5, lit));
+      let col = mix([22, 20, 18], mul([100, 90, 78], 0.7 + 0.5 * n2), chunk);
+      col = mul(col, chunk ? stoneLit : 1);
+      return [...col, Math.max(chunk * 0.95, 0.6 * smoothstep(0.4, 0.8, d))];
+    }
+    case "mire": {
+      // Black-green mud: wet sheen, slow bubbles, a creeping rim.
+      let col = mix([34, 38, 22], [56, 58, 30], n1);
+      const sheen = smoothstep(0.62, 0.75, wfbm(seed + 3, wx, wy, 40, 2));
+      col = mix(col, [120, 130, 80], sheen * 0.35 * lit);
+      const bub = smoothstep(0.92, 0.97, wn(seed + 8, wx, wy, 14));
+      col = mix(col, [90, 100, 50], bub * 0.6);
+      return [...col, 0.92];
+    }
+    case "foul-water": {
+      const w = 0.5 + 0.5 * Math.sin(wx * 0.06 + Math.sin(wy * 0.04 + n1 * 4) * 2);
+      let col = mix([40, 54, 30], [70, 84, 38], w * 0.5 + n1 * 0.5);
+      col = mix(col, [140, 150, 60], smoothstep(0.9, 0.97, ridge) * 0.4);
+      return [...col, 0.88];
+    }
+    case "toxic-fog": {
+      // Wisps, not a shape: alpha follows the cloud, never the polygon.
+      const cloud = smoothstep(0.35, 0.75, wfbm(seed + 4, wx, wy, 80, 4));
+      const col = mix([88, 100, 40], [150, 160, 70], n2);
+      return [...col, 0.5 * cloud * smoothstep(0, 0.6, d)];
+    }
+    case "spring": {
+      // Clear teal water over pale stone, with caustic lines and a bright shallow rim.
+      const caust =
+        smoothstep(0.9, 0.98, ridge) * 0.5 +
+        smoothstep(0.9, 0.98, 1 - Math.abs(wfbm(seed + 11, wx, wy, 44, 2) - 0.5) * 2) * 0.4;
+      let col = mix([20, 70, 80], [40, 120, 124], n1 * 0.7 + (1 - d) * 0.4);
+      col = mix(col, [170, 240, 230], caust * 0.7);
+      return [...col, 0.85];
+    }
+    case "grove": {
+      // Deep grass, leaf flecks and a few pale flowers.
+      let col = mix([30, 54, 28], [52, 90, 40], n1);
+      col = mul(col, 0.8 + 0.4 * lit * 0.6);
+      const fleck = lattice(seed + 6, Math.floor(wx / 4), Math.floor(wy / 4));
+      if (fleck > 0.965) col = mix(col, [100, 140, 60], 0.5);
+      if (fleck < 0.012) col = mix(col, [230, 220, 200], 0.9);
+      return [...col, 0.92];
+    }
+    default:
+      return [255, 122, 26, 0.5];
+  }
+}
+
+/** Blurred 0..1 coverage of `area` over the vignette's pixels. */
+function areaMask(area, ox, oy) {
+  const m = new Float32Array(VW * VH);
+  for (let y = 0; y < VH; y++)
+    for (let x = 0; x < VW; x++)
+      if (inArea(area, ox + (x + 0.5) / PPU, oy + (y + 0.5) / PPU)) m[y * VW + x] = 1;
+  return blur(m, 5);
+}
+function blur(m, R) {
+  const tmp = new Float32Array(VW * VH);
+  for (let pass = 0; pass < 2; pass++) {
+    for (let y = 0; y < VH; y++)
+      for (let x = 0; x < VW; x++) {
+        let s = 0;
+        for (let k = -R; k <= R; k++) s += m[y * VW + Math.min(VW - 1, Math.max(0, x + k))];
+        tmp[y * VW + x] = s / (2 * R + 1);
+      }
+    for (let y = 0; y < VH; y++)
+      for (let x = 0; x < VW; x++) {
+        let s = 0;
+        for (let k = -R; k <= R; k++) s += tmp[Math.min(VH - 1, Math.max(0, y + k)) * VW + x];
+        m[y * VW + x] = s / (2 * R + 1);
+      }
+  }
+  return m;
+}
+
+/** Paints one zone over `img`: a halo of its own kind, then its texture, edge decided by noise. */
+function paintZone(img, z, ox, oy, seed) {
+  const spec = ZONE_KIND[z.kind];
+  const mask = areaMask(z.area, ox, oy);
+  const ctr = centreOf(z.area);
+  const rad =
+    z.area.kind === "rect"
+      ? Math.min(z.area.width, z.area.height) / 2
+      : Math.sqrt(
+          z.area.points.reduce((s, p) => s + (p.x - ctr.x) ** 2 + (p.y - ctr.y) ** 2, 0) /
+            z.area.points.length,
+        );
+  for (let y = 0; y < VH; y++)
+    for (let x = 0; x < VW; x++) {
+      const m = mask[y * VW + x];
+      if (m < 0.04) continue;
+      const wx = ox + (x + 0.5) / PPU;
+      const wy = oy + (y + 0.5) / PPU;
+      const warp =
+        (wfbm(seed + 31, wx, wy, 60, 3) - 0.5) * 0.7 + (wn(seed + 33, wx, wy, 14) - 0.5) * 0.3;
+      const v = m + warp;
+      const a = smoothstep(0.38, 0.56, v);
+      // The halo: the ground changes before the zone proper begins.
+      const halo = smoothstep(0.12, 0.4, v) * (1 - a) * spec.haloK;
+      if (halo > 0) img.blend(x, y, spec.halo, halo);
+      if (a <= 0) continue;
+      const [r, g, b, al] = zonePixel(
+        z.kind,
+        seed,
+        wx,
+        wy,
+        Math.min(1, Math.max(0, (v - 0.4) * 2)),
+        ctr.x,
+        ctr.y,
+        rad,
+      );
+      img.blend(x, y, [r, g, b], a * al);
+    }
+}
+
 function mapVignette(id) {
   const m = JSON.parse(readFileSync(join(MAPS_DIR, id, "map.json"), "utf8"));
   const seedBase = hashString(id);
@@ -1061,6 +1492,10 @@ function mapVignette(id) {
     top: tileOf(topM),
     face: tileOf(faceM),
     deck: tileOf(deckM),
+    nat: {
+      a: naturalTile(COVER[m.biome].a, seedBase),
+      b: naturalTile(COVER[m.biome].b, seedBase + 1),
+    },
   };
   const outline = m.bounds.outline;
   const walls = (m.walls ?? []).map((w) =>
@@ -1153,6 +1588,7 @@ function mapVignette(id) {
         for (let q = 0; q < 3; q++) c[q] = base[q] * (0.9 + 0.2 * rip);
       } else {
         sample(tiles.floor, wx, wy, floorM.scale, c);
+        naturalCover(m.biome, seedBase, wx, wy, c, tiles.nat);
         if (paving.some((a) => inArea(a, wx, wy))) {
           sample(tiles.top, wx, wy, topM.scale, c);
           shade = 0.62;
@@ -1176,7 +1612,7 @@ function mapVignette(id) {
   for (let y = 0; y < VH; y++)
     for (let x = 0; x < VW; x++) {
       const k = cls[y * VW + x];
-      if (k !== 1 && k !== 2 && k !== 4) continue;
+      if (k !== 1 && k !== 2) continue;
       for (const [dx, dy] of [
         [1, 0],
         [-1, 0],
@@ -1192,19 +1628,21 @@ function mapVignette(id) {
       }
     }
   for (const [x, y] of edge) img.set(x, y, OUTLINE);
-  // Zones: translucent fill and a hard edge two pixels wide, never graded or lit.
-  for (const z of zones) {
-    const col = ZONE_COL[z.kind] ?? ZONE;
-    for (let y = 0; y < VH; y++)
-      for (let x = 0; x < VW; x++) {
-        const wx = ox + (x + 0.5) / PPU;
-        const wy = oy + (y + 0.5) / PPU;
-        if (!inArea(z.area, wx, wy)) continue;
-        const near = (dx, dy) => !inArea(z.area, wx + dx / PPU, wy + dy / PPU);
-        const border = near(2, 0) || near(-2, 0) || near(0, 2) || near(0, -2);
-        img.blend(x, y, col, border ? 0.95 : 0.2);
-      }
-  }
+  // Water: no outline; the shore is wet dark ground, then foam breaking up with noise.
+  const wm = new Float32Array(VW * VH);
+  for (let i = 0; i < wm.length; i++) wm[i] = cls[i] === 4 ? 1 : 0;
+  const wb = blur(wm, 4);
+  for (let y = 0; y < VH; y++)
+    for (let x = 0; x < VW; x++) {
+      const wx = ox + (x + 0.5) / PPU;
+      const wy = oy + (y + 0.5) / PPU;
+      const v = wb[y * VW + x] + (wfbm(seedBase + 61, wx, wy, 40, 3) - 0.5) * 0.45;
+      if (cls[y * VW + x] === 4) {
+        img.blend(x, y, [150, 176, 182], smoothstep(0.62, 0.45, v) * 0.55);
+      } else if (v > 0.18) img.blend(x, y, [8, 12, 14], smoothstep(0.18, 0.4, v) * 0.5);
+    }
+  // Zones: each in its own material with an organic edge, no outline.
+  for (const z of zones) paintZone(img, z, ox, oy, seedBase + hashString(z.kind));
   // Decor stays what it is: dark discs, a warm dot for a fire.
   for (const d of m.decor ?? []) {
     const x = (d.at.x - ox) * PPU;
@@ -1225,6 +1663,101 @@ function mapVignette(id) {
     faceM,
     window: { x: ox, y: oy },
   };
+}
+
+/** One sheet: the natural grounds, each 128 px drawn 2 x 2, then the zone kinds on a flat floor. */
+function naturalSheet() {
+  const kinds = Object.keys(NATURAL);
+  const CW = 2 * TILE + 10;
+  const W = 8 + 5 * CW;
+  const H = 24 + 2 * (2 * TILE + 24) + 2 * (TILE + 24) + 12;
+  const img = new Img(W, H);
+  const labels = [
+    {
+      x: 8,
+      y: 16,
+      text: "Natural grounds (seamless, soft detail, no joints) and the nine zone materials (no outline)",
+    },
+  ];
+  kinds.forEach((k, i) => {
+    const x0 = 8 + (i % 5) * CW;
+    const y0 = 24 + Math.floor(i / 5) * (2 * TILE + 24);
+    const tile = new Img(TILE, TILE);
+    tile.d.set(naturalTile(k, hashString(k)));
+    for (let j = 0; j < 2; j++)
+      for (let a = 0; a < 2; a++) img.paste(tile, x0 + a * TILE, y0 + j * TILE);
+    labels.push({ x: x0, y: y0 + 2 * TILE + 13, text: NATURAL[k].label, fill: "#7a766c" });
+  });
+  const yz = 24 + 2 * (2 * TILE + 24) + 8;
+  const floor = tileOf(material("wilds", "floor"));
+  ORGANIC_ZONES.forEach((k, i) => {
+    const cw = (W - 8) / 5;
+    const x0 = 8 + (i % 5) * cw;
+    const y0 = yz + Math.floor(i / 5) * (TILE + 24);
+    const w = Math.floor(cw - 8);
+    const c = [0, 0, 0];
+    for (let y = 0; y < TILE; y++)
+      for (let x = 0; x < w; x++) {
+        sample(floor, x * 2, y * 2, 384, c);
+        img.set(x0 + x, y0 + y, c);
+      }
+    labels.push({ x: x0, y: y0 + TILE + 13, text: k, fill: "#7a766c" });
+    zoneSwatch(img, k, x0, y0, w, TILE, hashString("sw" + k));
+  });
+  writeSheet("natural", img, labels);
+  return "natural";
+}
+/** A zone drawn into a w x h block at (x0, y0): an oval blob, the edge decided by noise. */
+function zoneSwatch(img, kind, x0, y0, w, h, seed) {
+  const spec = ZONE_KIND[kind];
+  const cx = w / 2;
+  const cy = h / 2;
+  const rad = Math.min(w, h) / 2 - 4;
+  const mask = new Float32Array(w * h);
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) mask[y * w + x] = Math.hypot((x - cx) / 1.25, y - cy) < rad ? 1 : 0;
+  // Same two blur passes the map uses, on this small block.
+  const R = 5;
+  for (let pass = 0; pass < 2; pass++) {
+    const t = new Float32Array(w * h);
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < w; x++) {
+        let sum = 0;
+        for (let k = -R; k <= R; k++) sum += mask[y * w + Math.min(w - 1, Math.max(0, x + k))];
+        t[y * w + x] = sum / (2 * R + 1);
+      }
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < w; x++) {
+        let sum = 0;
+        for (let k = -R; k <= R; k++) sum += t[Math.min(h - 1, Math.max(0, y + k)) * w + x];
+        mask[y * w + x] = sum / (2 * R + 1);
+      }
+  }
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const m = mask[y * w + x];
+      if (m < 0.04) continue;
+      const wx = x / PPU;
+      const wy = y / PPU;
+      const warp =
+        (wfbm(seed + 31, wx, wy, 60, 3) - 0.5) * 0.7 + (wn(seed + 33, wx, wy, 14) - 0.5) * 0.3;
+      const v = m + warp;
+      const a = smoothstep(0.38, 0.56, v);
+      const halo = smoothstep(0.12, 0.4, v) * (1 - a) * spec.haloK;
+      if (halo > 0) img.blend(x0 + x, y0 + y, spec.halo, halo);
+      if (a <= 0) continue;
+      const [r, g, b, al] = zonePixel(
+        kind,
+        seed,
+        wx,
+        wy,
+        Math.min(1, Math.max(0, (v - 0.4) * 2)),
+        cx / PPU,
+        cy / PPU,
+        rad / PPU,
+      );
+      img.blend(x0 + x, y0 + y, [r, g, b], a * al);
+    }
 }
 
 function mapSheets() {
@@ -1273,6 +1806,7 @@ function mapSheets() {
 const t0 = performance.now();
 const tiling = tilingSheets();
 console.log("tiling", Math.round(performance.now() - t0));
+const naturalName = naturalSheet();
 const lighting = lightSheets();
 console.log("light", Math.round(performance.now() - t0));
 const { names: mapNames, info } = mapSheets();
@@ -1280,7 +1814,7 @@ const total = performance.now() - t0;
 
 const fmtC = (c) => "#" + c.map((v) => Math.round(v).toString(16).padStart(2, "0")).join("");
 const pct = (x) => x.toFixed(3);
-const sheetsAll = [...tiling, ...lighting, ...mapNames];
+const sheetsAll = [...tiling, naturalName, ...lighting, ...mapNames];
 const bytes = sheetsAll.map((n) => {
   const s = readFileSync(`${outBase}-${n}.png`).length;
   return { n, s };
@@ -1307,6 +1841,22 @@ lines.push("");
 lines.push("![tiles 1](texture-pack-study-tiles-1.png)");
 lines.push("![light 1](texture-pack-study-light-1.png)");
 lines.push("![maps 1](texture-pack-study-maps-1.png)");
+lines.push("");
+lines.push("## Natural grounds and zone materials (operator feedback)");
+lines.push("");
+lines.push("![natural grounds and zones](texture-pack-study-natural.png)");
+lines.push("");
+lines.push(
+  "**Natural grounds.** Stone tiles with joints are only one half of a floor. Nine natural grounds (grass, dirt, sand, snow, gravel, mud, leaf litter, ash, moss) have no joints at all: soft drifts of two tones, then single-texel grain, short blade or leaf strokes, small lit pebbles, wet sheen (mud) or ripples (sand, snow). Each is one seamless 128 px tile (`bakeNatural`, a plain loop over a description: base/alt/dark/hi colours, drift, blades, stones, grains, ripple, sheen). Every biome's floor wears two of them (`COVER`: e.g. wilds grass + dirt, desert sand + gravel, volcanic ash + gravel, snow snow + dirt, marsh mud + grass, jungle leaves + grass, hall a little moss + dirt), laid over the stone floor by two slow world-space noise fields (where natural ground replaces stone, and which of the two): soft transitions, no edge, no repeat the eye can lock onto.",
+);
+lines.push("");
+lines.push(
+  "**Zones.** The nine zone kinds (scorched, molten, vent, rockfall, mire, foul-water, toxic-fog, spring, grove) are no longer a tint and a ruler line. Each is its own material (`zonePixel`): scorched is black char with ember seams that die out toward the rim; molten is cooled crust plates over a hot sheet; a vent is cracked cinder with a glowing mouth at its centre; rockfall is lit rubble thinning to loose stones; mire is wet mud with sheen and bubbles; foul-water is murky green with slow ripples; toxic-fog is wisps whose alpha follows a cloud noise, not the polygon; a spring is clear teal water with caustic lines; a grove is deep grass with leaf flecks. The edge is decided by the stuff, not by a line: the area is blurred, warped by two noise octaves and thresholded softly, so it ends in tendrils, and a halo of its own kind (soot, wet dark, scorch) starts before the zone does. Water has no outline any more either: wet dark ground, then foam breaking up with noise.",
+);
+lines.push("");
+lines.push(
+  "Readability: a zone is recognised by its material and its colour family (ember orange = fire damage, sickly green = poison and mire, teal = benefit), the same families as visual-style §6, and it stays brighter and more saturated than the floor under it. The gameplay shape is still the polygon (damage applies inside it); only its drawn edge is organic, within about 10 world units. If playtests show the soft edge hides where damage starts, the fallback is to tighten the threshold (`smoothstep(0.38, 0.56)`) toward a crisper but still noisy rim, not to bring the outline back.",
+);
 lines.push("");
 lines.push("## What a material is");
 lines.push("");
@@ -1421,7 +1971,7 @@ lines.push(
   "- `arena-palette.ts` biome colours: **stay the source of the palette**. The textures are tinted from them, so a retinted biome retints its textures. They no longer fill a flat floor.",
 );
 lines.push(
-  "- Water, zones, decor: **unchanged** and drawn over the floor; the sheets show them untouched.",
+  "- Water and zones: **redrawn** (see Natural grounds and zone materials above): no outline, organic edge. Decor: unchanged.",
 );
 lines.push("");
 lines.push("## Per map");
