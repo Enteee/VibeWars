@@ -953,7 +953,6 @@ function floor(x, y, w, h, fam, seed, scale) {
 function wallStrip(x, y, w, fam, scale, faceH = 36) {
   const topH = 12 * scale;
   const faceHpx = faceH * scale;
-  const r = rng(99);
   let joints = "";
   for (let j = 0; j < faceH; j += 12) {
     joints += `<line x1="0" y1="${f((j + 6) * scale)}" x2="${f(w)}" y2="${f((j + 6) * scale)}" stroke="#000" stroke-opacity="0.28" stroke-width="${f(scale)}"/>`;
@@ -961,9 +960,8 @@ function wallStrip(x, y, w, fam, scale, faceH = 36) {
       joints += `<line x1="${f(k * scale)}" y1="${f(j * scale)}" x2="${f(k * scale)}" y2="${f((j + 12) * scale)}" stroke="#000" stroke-opacity="0.28" stroke-width="${f(scale)}"/>`;
     }
   }
-  r;
   parts.push(
-    `<g transform="translate(${f(x)} ${f(y)})"><rect width="${f(w)}" height="${f(topH)}" fill="${fam.top}" stroke="${OUTLINE}" stroke-width="${f(scale)}"/><rect y="${f(topH)}" width="${f(w)}" height="${f(faceHpx)}" fill="${fam.wall}"/>${joints.replace(/y1="/g, `y1="`)}</g>`,
+    `<g transform="translate(${f(x)} ${f(y)})"><rect width="${f(w)}" height="${f(topH)}" fill="${fam.top}" stroke="${OUTLINE}" stroke-width="${f(scale)}"/><rect y="${f(topH)}" width="${f(w)}" height="${f(faceHpx)}" fill="${fam.wall}"/>${joints}</g>`,
   );
   return { faceTop: y + topH };
 }
