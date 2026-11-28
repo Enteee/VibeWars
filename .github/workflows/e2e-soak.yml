@@ -82,7 +82,7 @@ jobs:
             test-results/
           if-no-files-found: ignore
 
-  # The bots' spike-gain check (#2898): eight 60 s simulations, too slow and
+  # The bots' spike-gain check (#2898): 128 simulations of 60 s (64 pooled matches, each with and without the hold), too slow and
   # too load-sensitive for the per-pull-request suite. A red night means a bot
   # change moved the result; cicd-engineer files it as `Bot tuning: spike gain`
   # and nothing is blocked. Do not lower SPIKE_GAIN to turn it green.
