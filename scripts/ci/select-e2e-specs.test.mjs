@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import {
   assertRan,
+  listedBySpec,
   JOB_TIMEOUT_MINUTES,
   MAX_SPEC_SECONDS,
   MAX_JOBS,
@@ -153,6 +154,66 @@ describe("specSeconds", () => {
 
   it("gives a spec the table lacks the median spec", () => {
     expect(specSeconds(["e2e/new.spec.ts"], table)).toEqual({ "e2e/new.spec.ts": 15 });
+  });
+});
+
+describe("specSeconds with a listing", () => {
+  const table = {
+    "e2e/a.spec.ts › x": 10,
+    "e2e/a.spec.ts › g › y": 5,
+    "e2e/a.spec.ts › gone": 400,
+    "e2e/b.spec.ts › z": 3,
+  };
+
+  it("weighs a test the table lacks at the median test and drops a deleted one", () => {
+    const listed = {
+      "e2e/a.spec.ts": ["e2e/a.spec.ts › x", "e2e/a.spec.ts › g › y", "e2e/a.spec.ts › new"],
+    };
+    // median of [3, 5, 10, 400] is 10
+    expect(specSeconds(["e2e/a.spec.ts"], table, listed)).toEqual({ "e2e/a.spec.ts": 25 });
+  });
+
+  it("splits a spec that grew into more jobs, each under the budget", () => {
+    const keys = Array.from({ length: 21 }, (_, i) => `e2e/p.spec.ts › t${String(i)}`);
+    const small = Object.fromEntries(keys.slice(0, 6).map((key) => [key, 16]));
+    const weights = specSeconds(["e2e/p.spec.ts"], small, { "e2e/p.spec.ts": keys });
+    expect(weights["e2e/p.spec.ts"]).toBe(21 * 16);
+    const jobs = planJobs(weights, 10, SECONDS_PER_JOB, MAX_JOBS);
+    expect(jobs.length).toBeGreaterThan(1);
+    for (const job of jobs) expect(job.repeat * 21 * 16).toBeLessThanOrEqual(SECONDS_PER_JOB);
+  });
+
+  it("falls back to the median spec for a spec with no listing", () => {
+    expect(specSeconds(["e2e/new.spec.ts"], table, {})).toEqual({ "e2e/new.spec.ts": 415 });
+  });
+});
+
+describe("listedBySpec", () => {
+  it("keys nested and looped tests as shard-e2e does", () => {
+    const report = JSON.stringify({
+      suites: [
+        {
+          title: "a.spec.ts",
+          specs: [{ title: "top", file: "a.spec.ts", line: 3 }],
+          suites: [
+            {
+              title: "group",
+              specs: [
+                { title: "on a 360 phone", file: "a.spec.ts", line: 9 },
+                { title: "on a 390 phone", file: "a.spec.ts", line: 9 },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+    expect(listedBySpec(report)).toEqual({
+      "e2e/a.spec.ts": [
+        "e2e/a.spec.ts › top",
+        "e2e/a.spec.ts › group › on a 360 phone",
+        "e2e/a.spec.ts › group › on a 390 phone",
+      ],
+    });
   });
 });
 

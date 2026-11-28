@@ -4,7 +4,9 @@ name: e2e repeat
 # on any failure (#216). A `plan` job packs whole specs into jobs (#1566),
 # so every spec gets exactly ten runs across the jobs and a job holds about
 # 800 s of runs (#1884, #3309): the plan weighs each spec by its seconds in
-# scripts/ci/e2e-durations.json (hosted CI shard times), so a job runs ~13 min
+# scripts/ci/e2e-durations.json (hosted CI shard times) test by test, over the
+# tests Playwright lists on the PR (a test the table lacks weighs the median
+# test, #4347), so a job runs ~13 min
 # recorded, ~23 on hosted runners (about 1.75x, #3873), plus setup, inside the 40-minute
 # cap, and at most 5 of up to 22 jobs run at once (#3313, #3396). A PR too big for 22
 # jobs fails `plan` with a refusal, as does a spec too long for one job,
@@ -37,10 +39,11 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Which specs, packed into which jobs. Cheap: no build.
+  # Which specs, packed into which jobs. No build.
   plan:
     name: plan
-    timeout-minutes: 5
+    # The dev shell is only for `playwright --list`: no build, no browser run.
+    timeout-minutes: 10
     runs-on: ubuntu-latest
     outputs:
       specs: ${{ steps.select.outputs.specs }}
@@ -50,6 +53,10 @@ jobs:
         with:
           # The merge base with the pull request's base must be present.
           fetch-depth: 0
+
+      # `playwright test --list` loads playwright.config.ts, which wants
+      # Chromium on PATH and the workspace's node_modules.
+      - uses: ./.github/actions/devenv
 
       # Only the specs the pull request adds, modifies or renames (with or
       # without edits, #430); deleted ones are left out. A helper or
@@ -79,7 +86,7 @@ jobs:
           SPECS: ${{ steps.select.outputs.specs }}
         run: |
           # shellcheck disable=SC2086
-          matrix=$(node scripts/ci/select-e2e-specs.mjs --plan $SPECS)
+          matrix=$(devenv shell -- node scripts/ci/select-e2e-specs.mjs --plan $SPECS)
           echo "$matrix"
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
 

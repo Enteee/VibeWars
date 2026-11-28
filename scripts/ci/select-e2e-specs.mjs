@@ -12,9 +12,11 @@
  *   node scripts/ci/select-e2e-specs.mjs --assert-ran <playwright-json>
  */
 
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
+
+import { listTests } from "./shard-e2e.mjs";
 
 /**
  * With rename detection `--name-only` prints the new path of a rename.
@@ -41,25 +43,50 @@ export const selectSpecs = (base, head = "HEAD", cwd = process.cwd()) =>
     .filter((path) => path !== "");
 
 /**
- * Seconds one run of a spec takes: the sum of its tests in the table
- * `shard-e2e.mjs` keeps (#1883). A spec the table lacks gets the median spec.
- * Playwright's own `--shard` splits by test count and can leave a shard empty
- * (#1566), and a test count mis-sizes a job anyway (builds.spec.ts has 67
- * tests and takes over ten minutes), so the planner packs whole specs by time.
+ * Seconds one run of a spec takes: the sum of its tests as listed on the pull
+ * request, each at its seconds in the table `shard-e2e.mjs` keeps (#1883). A
+ * test the table lacks (new or renamed) weighs the median test, and a table
+ * entry for a test the listing lacks counts for nothing (#4347). A spec with
+ * no listing (the list failed) gets the median spec. Playwright's own
+ * `--shard` splits by test count and can leave a shard empty (#1566), and a
+ * test count mis-sizes a job anyway (builds.spec.ts has 67 tests and takes
+ * over ten minutes), so the planner packs whole specs by time.
  * @param {string[]} specs
  * @param {Record<string, number>} durations seconds by "spec › test" key
+ * @param {Record<string, string[]>} [listed] test keys by spec, from `playwright test --list`
  * @returns {Record<string, number>}
  */
-export const specSeconds = (specs, durations) => {
+export const specSeconds = (specs, durations, listed = {}) => {
   /** @type {Record<string, number>} */
   const totals = {};
   for (const [key, seconds] of Object.entries(durations)) {
     const spec = key.split(" › ")[0] ?? key;
     totals[spec] = (totals[spec] ?? 0) + seconds;
   }
-  const sorted = Object.values(totals).sort((x, y) => x - y);
-  const median = sorted[Math.floor(sorted.length / 2)] ?? 1;
-  return Object.fromEntries(specs.map((spec) => [spec, totals[spec] ?? median]));
+  const median = (/** @type {number[]} */ values) =>
+    [...values].sort((x, y) => x - y)[Math.floor(values.length / 2)] ?? 1;
+  const medianSpec = median(Object.values(totals));
+  const medianTest = median(Object.values(durations));
+  return Object.fromEntries(
+    specs.map((spec) => {
+      const keys = listed[spec] ?? [];
+      if (keys.length === 0) return [spec, totals[spec] ?? medianSpec];
+      return [spec, keys.reduce((sum, key) => sum + (durations[key] ?? medianTest), 0)];
+    }),
+  );
+};
+
+/**
+ * The test keys of each spec in a `playwright test --list --reporter=json`
+ * report, in the shape the durations table uses.
+ * @param {string} reportJson
+ * @returns {Record<string, string[]>}
+ */
+export const listedBySpec = (reportJson) => {
+  /** @type {Record<string, string[]>} */
+  const bySpec = {};
+  for (const { file, key } of listTests(reportJson)) (bySpec[file] ??= []).push(key);
+  return bySpec;
 };
 
 /**
@@ -138,6 +165,26 @@ export const assertRan = (reportJson) => {
   return ran;
 };
 
+/**
+ * Lists the tests of `specs` with Playwright, as it runs them.
+ * @param {string[]} specs
+ */
+const listSpecs = (specs) => {
+  const listing = spawnSync(
+    "pnpm",
+    ["exec", "playwright", "test", "--list", "--reporter=json", ...specs],
+    {
+      encoding: "utf8",
+      maxBuffer: 1 << 26,
+    },
+  );
+  if (listing.status !== 0) {
+    console.error(`::warning::playwright --list failed: ${listing.stderr}`);
+    return {};
+  }
+  return listedBySpec(listing.stdout);
+};
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [first, second] = process.argv.slice(2);
   if (first === "--assert-ran" && second) {
@@ -154,7 +201,14 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         fs.readFileSync(new URL("./e2e-durations.json", import.meta.url), "utf8"),
       );
       const table = /** @type {Record<string, number>} */ (parsed);
-      const weights = specSeconds(process.argv.slice(3), table);
+      const specs = process.argv.slice(3);
+      const listed = specs.length === 0 ? {} : listSpecs(specs);
+      for (const spec of specs) {
+        if (listed[spec] === undefined) {
+          console.error(`::warning::${spec} was not listed; weighed as the median spec`);
+        }
+      }
+      const weights = specSeconds(specs, table, listed);
       // No spec selected: an empty matrix, which the workflow skips.
       const matrix = planJobs(weights, REPEATS, SECONDS_PER_JOB, MAX_JOBS).map((job, i) => ({
         job: i + 1,
