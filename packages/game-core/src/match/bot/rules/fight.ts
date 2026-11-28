@@ -62,7 +62,8 @@ const SPIKE_TOLERANCE = 1e-6;
  * An area skill centred on its target at the foe in the middle of a
  * clump (#4147, `clumpTarget`), unless the target is fixed. A snare at
  * a foe at its elbow, else at one diving its healer or casters (#4156,
- * `snareTarget`), unless the target is a ghost, and never held. Spiking
+ * `snareTarget`), unless the target is a ghost or a spike at it is held
+ * (#4290); one at the team's target is held like any spike skill. Spiking
  * waits only for one cast at the team's target. An unblockable knockdown
  * at a foe whose block stance wastes an ally attacker's blows (#4228,
  * `knockdownTarget`), unless the target is fixed: down, it blocks none.
@@ -202,12 +203,13 @@ const fight: BotRule = {
         ? undefined
         : blindTarget(held, self, allies, foes, held.range, (id) => mayUse(held, id));
     // A snare at a foe at the bot's elbow, else at one diving its healer or
-    // casters (#4156), unless the target is a ghost on the altar. Never at
-    // a clump.
+    // casters (#4156), unless the target is a ghost on the altar, or the
+    // bot holds a spike for it: a snare leaves the team's target only
+    // before a hold opens or after it fires (#4290). Never at a clump.
     const aside = (held: Skill): string | undefined =>
       snareStatus(held) === undefined
         ? (knockdown(held) ?? blind(held) ?? clump(held))
-        : isGhostId(targetId)
+        : isGhostId(targetId) || cursor.spikeTargetId === targetId
           ? undefined
           : snareTarget(held, self, allies, foes, held.range, (id) => mayUse(held, id));
     // Energy denial on a foe healer in range (#4281), not the team's target.
@@ -248,7 +250,6 @@ const fight: BotRule = {
       }
       if (
         !isSpikeSkill(held) ||
-        snareStatus(held) !== undefined ||
         castOn(held) !== targetId ||
         healthFraction(target) < SPIKE_FINISH_FRACTION ||
         cursor.spikeHeldSeconds >= SPIKE_HOLD_MAX_SECONDS

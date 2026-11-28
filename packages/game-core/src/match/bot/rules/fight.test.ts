@@ -604,6 +604,32 @@ describe("snares on the diver (#4156)", () => {
       fight.decide(ruleFor(dived([CRIPPLING_SHOT], ghost), "r", { targetId: ghost })),
     ).toMatchObject({ useSkillId: CRIPPLING_SHOT, targetId: ghost });
   });
+
+  it("holds it at the team target for the spike, and keeps it there while it holds (#4290)", () => {
+    /** `r` with Crippling Shot and a mate `b` whose Hunter's Shot recharges; `d` diving only if `diving`. */
+    const spiking = (diving: boolean): MatchSimulation => {
+      const sim = match([
+        fighter("r", 0, RANGER, vec2(400, 400), { skillBar: [CRIPPLING_SHOT] }),
+        fighter("b", 0, RANGER, vec2(400, 460), { skillBar: [HUNTERS_SHOT] }),
+        fighter("monk", 0, MONK, vec2(300, 600), { behaviour: undefined }),
+        fighter("t", 1, WARRIOR, vec2(800, 400), { behaviour: undefined }),
+        ...(diving ? [fighter("d", 1, WARRIOR, vec2(340, 600), { behaviour: undefined })] : []),
+      ]);
+      if (diving) sim.setTarget("d", "monk");
+      sim.get("b")?.combatant.cast.startRecharge(HUNTERS_SHOT, 10);
+      return sim;
+    };
+    const calm = ruleFor(spiking(false), "r", { targetId: "t" });
+    expect(fight.decide(calm)).toMatchObject({ useSkillId: undefined, attackTargetId: "t" });
+    expect(calm.cursor.spikeTargetId).toBe("t");
+    const holding = ruleFor(spiking(true), "r", { targetId: "t" });
+    holding.cursor.spikeTargetId = "t";
+    expect(fight.decide(holding)).toMatchObject({ useSkillId: undefined, attackTargetId: "t" });
+    expect(fight.decide(ruleFor(spiking(true), "r", { targetId: "t" }))).toMatchObject({
+      useSkillId: CRIPPLING_SHOT,
+      targetId: "d",
+    });
+  });
 });
 
 describe("knocks down a foe blocking an ally's blows (#4228)", () => {
