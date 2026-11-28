@@ -1415,7 +1415,9 @@ test("(34) Backbreaker lays the melee dummy flat until it rises (#545)", async (
   await expect(page.locator(".training-log")).toContainText(
     /Backbreaker \(.+\) knocks down Caster \(60\) \(4 s\)/,
   );
-  expect(await pixel()).not.toEqual(standing);
+  // The log can beat the frame that draws it lying: the view renders
+  // the snapshots a little behind. Down within its 4 s.
+  await expect.poll(pixel, { timeout: 3_000 }).not.toEqual(standing);
   // Up again after its 4 s, drawn from the snapshot alone.
   await expect.poll(pixel, { timeout: 15_000 }).toEqual(standing);
 });
