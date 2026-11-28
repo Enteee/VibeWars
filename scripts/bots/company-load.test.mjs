@@ -49,6 +49,7 @@ const facts = () => ({
   },
   maxAgents: 12,
   live: new Set(["manager", "developer", "developer@2", "qa-tester"]),
+  idle: new Set(),
   stale: new Map(),
   peek: [
     { employee: "manager", state: "turn", lastLineAt: NOW - 30_000, lastLine: "x" },
