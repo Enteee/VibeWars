@@ -2,6 +2,8 @@
 
 ## Status
 
+Partly superseded by [ADR-0061](0061-characters-over-the-map.md): a body's figure, badge, glyph, marks and bar draw over every structure, faded where a structure covers its feet.
+
 Proposed (2026-11-25); the art style, grim gothic, approved by the operator on 2026-11-25 (relayed by the manager at 16:14: "go with the DARKER gothic style"; the scope, all of #3974, is operator question Q190, recorded in #4056). Issue #3977, the spike of epic #3974. Builds on ADR-0051 (discrete layers), ADR-0052 (map lighting), ADR-0054 (no baked chunks) and ADR-0056 (cosmetics).
 
 ## Context

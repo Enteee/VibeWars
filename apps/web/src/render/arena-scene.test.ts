@@ -380,3 +380,57 @@ describe("ArenaScene wall tops (#3808)", () => {
     expect(stencils).toEqual([]);
   });
 });
+
+describe("ArenaScene figures over the map (#4323)", () => {
+  it("fades a figure whose feet a wall covers, and draws one in front of it in full", async () => {
+    const { FLAT_STRUCTURE } = await import("./arena-snapshot.js");
+    const { occludersOf, WALL_HEIGHT } = await import("./layer-surfaces.js");
+    const wall = { kind: "rect" as const, layer: 0, x: 150, y: 400, width: 100, height: 40 };
+    const structure = { ...FLAT_STRUCTURE, layerCount: 2 };
+    const figure = () => {
+      const image = {
+        alpha: 1,
+        texture: { key: "stack" },
+        frame: { name: "f" },
+        setAlpha(alpha: number) {
+          image.alpha = alpha;
+          return image;
+        },
+        setFlipX: () => image,
+        setOrigin: () => image,
+        setDisplaySize: () => image,
+        setPosition: () => image,
+        setDepth: () => image,
+        setTint: () => image,
+        setVisible: () => image,
+      };
+      return image;
+    };
+    const actor = (id: string, y: number) => ({
+      id,
+      layer: 0,
+      radius: 14,
+      position: { x: 200, y },
+    });
+    const behind = actor("behind", 400 - WALL_HEIGHT / 2);
+    const front = actor("front", 460);
+    const frame = { name: "f", radius: 14, width: 40, height: 60, feetX: 20, feetY: 55 };
+    const images = new Map([
+      ["behind", figure()],
+      ["front", figure()],
+    ]);
+    const scene = Object.assign(new ArenaScene(), {
+      arena: { width: 800, height: 800 },
+      stackTexture: "stack",
+      occluders: occludersOf([wall], structure),
+      bodyFigures: images,
+      drawnActors: [behind, front],
+      figures: [behind, front].map((each) => ({ actor: each, frame, band: 0, rise: 0 })),
+      bodyTint: () => undefined,
+    }) as unknown as { updateBodyFigures(): void };
+
+    scene.updateBodyFigures();
+    expect(images.get("behind")?.alpha).toBe(0.5);
+    expect(images.get("front")?.alpha).toBe(1);
+  });
+});

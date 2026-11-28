@@ -3,7 +3,10 @@
  * ground water, ground effects, terrain, ground characters, walls, supports, side faces, decks, elevated
  * characters, effects, UI, as plain numbers. One stack per layer: a deck
  * of layer `n` closes the stack below it, so whoever stands under it
- * draws beneath it and whoever stands on it draws above.
+ * draws beneath it and whoever stands on it draws above. Only a body's
+ * disc or ring keeps to that stack; its figure, badge, glyph, marks and
+ * bar draw over every layer's structures (ADR-0061, #4323), faded where
+ * their feet are under one.
  *
  * Layers here are indices from the bottom, not from the ground (#2973):
  * on a map with pits, layer 0 is the pits' floor, and the ground over a
@@ -127,8 +130,9 @@ const GOAL_MARK = 0.9;
 const DECOR: Record<DecorPart, number> = { shadow: 0.62, low: 0.7, tall: 2.07 };
 /**
  * A body's health bar over its band's marks, hit marks and swing arcs
- * included, so a hit never hides it (#3292); still in its band, so a deck
- * over the body covers its bar too.
+ * included, so a hit never hides it (#3292). The body, its disc or ring,
+ * stays on its layer's floor; every other part draws from
+ * `CHARACTER_TOP`, so no structure ever cuts a character (#4323).
  */
 const CHARACTER_PART: Record<CharacterPart, number> = {
   body: 1,
@@ -139,6 +143,13 @@ const CHARACTER_PART: Record<CharacterPart, number> = {
   bar: 1.5,
 };
 
+/**
+ * Where the characters' standing parts start (ADR-0061, #4323): over every
+ * structure of a four-layer map, the highest a layer-4 breakable at 42.1,
+ * under the weather. Each band takes two of it, higher layers in front.
+ */
+const CHARACTER_TOP = 60;
+const CHARACTER_TOP_STACK = 2;
 /**
  * How far up its band's `figure` depth a stacked figure stands, by how far
  * down the arena its feet are (ADR-0057): the nearer one covers the one
@@ -289,7 +300,9 @@ export function renderOrder(item: RenderItem): number {
     case "terrain":
       return 0;
     case "character":
-      return item.band * LAYER_STACK + CHARACTER_PART[item.part];
+      return item.part === "body"
+        ? item.band * LAYER_STACK + CHARACTER_PART.body
+        : CHARACTER_TOP + item.band * CHARACTER_TOP_STACK + CHARACTER_PART[item.part];
     case "wall":
       return item.layer * LAYER_STACK + WALL;
     case "wall-texture":
