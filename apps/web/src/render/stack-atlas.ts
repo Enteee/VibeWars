@@ -737,15 +737,21 @@ export class StackAtlas {
     if (surface === undefined) {
       return;
     }
-    const drawn = this.draw(surface, step.row, step.next, step.row.frames.length);
-    this.finish(surface, step.row);
-    if (drawn !== undefined) {
-      surface.refreshRect(
-        drawn.left,
-        drawn.top,
-        drawn.right - drawn.left,
-        drawn.bottom - drawn.top,
-      );
+    this.draw(surface, step.row, step.next, step.row.frames.length);
+    this.finishUploaded(surface, step.row);
+  }
+
+  /**
+   * A row drawn in steps is drawn whole: it shows from now, and its
+   * rectangle uploads. Once a row, not once a task: every upload
+   * regenerates the whole atlas's mipmaps, and a row shows only once
+   * whole anyway.
+   */
+  private finishUploaded(surface: AtlasSurface, row: StackRow): void {
+    const place = this.places.get(row.key);
+    this.finish(surface, row);
+    if (place !== undefined) {
+      surface.refreshRect(place.x, place.y, row.width * row.frames.length, row.height);
     }
   }
 
@@ -763,33 +769,24 @@ export class StackAtlas {
     });
   }
 
-  /** One task of `bakeInSteps`: frames until the budget is spent, then one upload of them. */
+  /** One task of `bakeInSteps`: frames until the budget is spent. */
   private step(): void {
     const surface = this.surface;
     if (surface === undefined) {
       return;
     }
     const start = this.now();
-    let drawn: Drawn | undefined;
     do {
       const step = this.steps.values().next().value;
       if (step === undefined) {
         break;
       }
-      drawn = this.draw(surface, step.row, step.next, step.next + 1, drawn);
+      this.draw(surface, step.row, step.next, step.next + 1);
       step.next += 1;
       if (step.next >= step.row.frames.length) {
-        this.finish(surface, step.row);
+        this.finishUploaded(surface, step.row);
       }
     } while (this.steps.size > 0 && this.now() - start < STACK_BAKE_STEP_MS);
-    if (drawn !== undefined) {
-      surface.refreshRect(
-        drawn.left,
-        drawn.top,
-        drawn.right - drawn.left,
-        drawn.bottom - drawn.top,
-      );
-    }
     if (this.steps.size > 0) {
       this.queueStep();
     }

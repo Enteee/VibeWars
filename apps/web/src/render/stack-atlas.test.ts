@@ -491,7 +491,7 @@ describe("StackAtlas in steps (#4289)", () => {
     return tasks;
   }
 
-  it("draws a few frames a task, under the budget, one rect upload each, and nothing up front", async () => {
+  it("draws a few frames a task, under the budget, one rect upload a row, and nothing up front", async () => {
     const { atlas: made, surfaces, queued } = atlas(1);
     const done = made.bakeInSteps([FRIEND, FOE, CAPED]);
     expect(made.bakedFigures).toBe(0);
@@ -499,16 +499,13 @@ describe("StackAtlas in steps (#4289)", () => {
     const tasks = drain(made, queued, () => surfaces[0]);
     // A frame takes 1 ms, so a task draws until 4 ms have passed: 4 frames.
     expect(tasks).toHaveLength((3 * FRAMES) / STACK_BAKE_STEP_MS);
-    expect(tasks.every((task) => task.figures === STACK_BAKE_STEP_MS && task.rects === 1)).toBe(
-      true,
+    expect(tasks.every((task) => task.figures === STACK_BAKE_STEP_MS)).toBe(true);
+    // An upload regenerates the whole atlas's mipmaps: once a row, as it
+    // lands, the row and nothing more, never once a task.
+    expect(tasks.reduce((sum, task) => sum + task.rects, 0)).toBe(3);
+    expect(surfaces[0]?.rects.map(([x, , width, height]) => [x, width, height])).toEqual(
+      Array.from({ length: 3 }, () => [0, FRAMES * STACK_FRAME_WIDTH, STACK_FRAME_HEIGHT]),
     );
-    // Each upload is the strip of frames its task drew, never more.
-    expect(
-      surfaces[0]?.rects.every(
-        ([, , width, height]) =>
-          width === STACK_BAKE_STEP_MS * STACK_FRAME_WIDTH && height === STACK_FRAME_HEIGHT,
-      ),
-    ).toBe(true);
     expect(made.bakedFigures).toBe(3 * FRAMES);
     expect(surfaces[0]?.frames.size).toBe(3 * FRAMES);
     expect(surfaces).toHaveLength(1);
@@ -548,9 +545,9 @@ describe("StackAtlas in steps (#4289)", () => {
     expect(made.bakedFigures).toBe(FRAMES);
     expect(made.frame(FRIEND, 0, "stand")).toBeDefined();
     expect(surfaces[0]?.rects.at(-1)).toEqual([
-      STACK_BAKE_STEP_MS * STACK_FRAME_WIDTH,
+      0,
       expect.any(Number),
-      (FRAMES - STACK_BAKE_STEP_MS) * STACK_FRAME_WIDTH,
+      FRAMES * STACK_FRAME_WIDTH,
       STACK_FRAME_HEIGHT,
     ]);
     drain(made, queued, () => surfaces[0]);
