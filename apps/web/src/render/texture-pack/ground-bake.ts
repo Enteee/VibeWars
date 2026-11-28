@@ -1,0 +1,128 @@
+import { BIOMES, type Biome } from "@vibewars/game-maps/schema";
+
+import {
+  bakeCoverMask,
+  bakeNatural,
+  bakeTile,
+  type CoverMask,
+  type TilePixels,
+} from "./bake-tile.js";
+import { mapVariant } from "./map-variant.js";
+import { COVER, NATURAL, material, type Material } from "./materials.js";
+
+/**
+ * A map's ground, baked (#4309): its biome's floor tile varied as the map,
+ * its two natural covers and where they lie. What the worker is asked for
+ * and what it posts back.
+ */
+
+/** The map whose ground to bake. */
+export interface GroundRequest {
+  readonly mapId: string;
+  readonly biome: Biome;
+  readonly width: number;
+  readonly height: number;
+}
+
+/** A tile and the world units it covers. */
+export interface GroundTile {
+  readonly pixels: TilePixels;
+  readonly scale: number;
+}
+
+export interface GroundBake {
+  readonly mapId: string;
+  readonly floor: GroundTile;
+  /** The biome's first natural cover, and its second (`COVER`). */
+  readonly coverA: GroundTile;
+  readonly coverB: GroundTile;
+  readonly mask: CoverMask;
+  /** How long the bake took in the worker, ms. */
+  readonly ms: number;
+}
+
+/** Whether `data` is a `GroundRequest`. */
+export function isGroundRequest(data: unknown): data is GroundRequest {
+  if (typeof data !== "object" || data === null) {
+    return false;
+  }
+  const { mapId, biome, width, height } = data as Record<string, unknown>;
+  return (
+    typeof mapId === "string" &&
+    typeof biome === "string" &&
+    (BIOMES as readonly string[]).includes(biome) &&
+    typeof width === "number" &&
+    typeof height === "number"
+  );
+}
+
+/** Tiles baked this session, by their material: a map played again bakes only its mask. */
+const tiles = new Map<string, TilePixels>();
+
+function cached(key: string, bake: () => TilePixels): TilePixels {
+  let pixels = tiles.get(key);
+  if (pixels === undefined) {
+    pixels = bake();
+    tiles.set(key, pixels);
+  }
+  return pixels;
+}
+
+const floorTile = (m: Material): TilePixels => cached(JSON.stringify(m), () => bakeTile(m));
+
+/** `request`'s ground. Pure but for the tile cache, so the worker and a test run it alike. */
+export function bakeGround(request: GroundRequest): GroundBake {
+  const started = performance.now();
+  const { biome, mapId } = request;
+  const variant = mapVariant(mapId);
+  const floorM = material(biome, "floor", variant);
+  const cover = COVER[biome];
+  const natural = (kind: keyof typeof NATURAL, seed: number): GroundTile => ({
+    pixels: cached(`${kind}:${seed}`, () => bakeNatural(NATURAL[kind], seed)),
+    scale: NATURAL[kind].scale,
+  });
+  const floor = { pixels: floorTile(floorM), scale: floorM.scale };
+  const coverA = natural(cover.a, variant.seed);
+  const coverB = natural(cover.b, variant.seed + 1);
+  const mask = bakeCoverMask(biome, variant.seed, request.width, request.height);
+  return { mapId, floor, coverA, coverB, mask, ms: performance.now() - started };
+}
+
+/** What `groundBaker` needs of a `Worker`; a test hands in a fake. */
+export interface BakeWorker {
+  onmessage: ((event: MessageEvent<GroundBake>) => void) | null;
+  onerror: ((event: ErrorEvent) => void) | null;
+  postMessage(data: GroundRequest): void;
+}
+
+function createBakeWorker(): BakeWorker {
+  return new Worker(new URL("./bake-worker.ts", import.meta.url), { type: "module" });
+}
+
+/**
+ * Bakes grounds in one worker kept for the session, one at a time, in the
+ * order asked. A worker error is a bug: it rejects, and there is no flat floor.
+ */
+export function groundBaker(
+  deps: { createWorker(): BakeWorker } = { createWorker: createBakeWorker },
+): (request: GroundRequest) => Promise<GroundBake> {
+  let worker: BakeWorker | undefined;
+  let queue: Promise<unknown> = Promise.resolve();
+  return (request) => {
+    const next = queue.then(
+      () =>
+        new Promise<GroundBake>((resolve, reject) => {
+          worker ??= deps.createWorker();
+          worker.onmessage = (event) => {
+            resolve(event.data);
+          };
+          worker.onerror = (event) => {
+            reject(new Error(`ground bake failed: ${event.message}`));
+          };
+          worker.postMessage(request);
+        }),
+    );
+    queue = next.catch(() => undefined);
+    return next;
+  };
+}

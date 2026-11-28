@@ -27,7 +27,7 @@ export type DecorPart = "shadow" | "low" | "tall";
  * grain through it, the outline out, then the grid and the outline's
  * edge over the grain.
  */
-export type GrainPart = "stencil" | "grain" | "release" | "lines";
+export type GrainPart = "stencil" | "floor" | "grain" | "release" | "lines";
 /** The grain on a patch of ground redrawn over a tunnel or a pit (#3484), then its grid. */
 export type PatchGrainPart = "grain" | "lines";
 
@@ -88,12 +88,13 @@ const OUTSIDE = -3;
  */
 const PIT = -1.8;
 /**
- * The ground's grain and dressing (#3484): over the floor, kept inside
- * the ground's outline by a stencil, its grid over it, all under the
- * pits, the paving and everything on the ground.
+ * The ground's floor in its material (#4309), its dressing over that
+ * (#3484), both kept inside the ground's outline by a stencil, its grid
+ * over them, all under the pits, the paving and everything on the ground.
  */
 const GROUND_GRAIN: Record<GrainPart, number> = {
   stencil: -1.97,
+  floor: -1.96,
   grain: -1.95,
   release: -1.93,
   lines: -1.91,

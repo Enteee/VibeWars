@@ -486,7 +486,9 @@ import {
   paintOutsideTile,
   type OutsidePainter,
 } from "./outside-land.js";
-import { GROUND_TILE, grainPixels, groundTileKey, paintDressing } from "./ground-dressing.js";
+import { GROUND_TILE, groundTileKey, paintDressing } from "./ground-dressing.js";
+import { groundBaker, type GroundRequest } from "./texture-pack/ground-bake.js";
+import { GroundQuad, groundTextures, type GroundTextures } from "./texture-pack/ground-quad.js";
 import {
   boxOfPoints,
   paintWallTopTile,
@@ -767,11 +769,11 @@ const IMPACT_OUTLINE_COLOUR = 0x0e1116;
  * cover a badge's top edge.
  */
 const GROUND_DEPTH = renderOrder({ kind: "ground-effect", layer: 0 });
-/** A layered map's opaque floor and the grid: under the water and the ward and trap circles on it. */
+/** The land outside a ground outline (#3066): under the floor. */
 const OUTSIDE_DEPTH = renderOrder({ kind: "outside" });
-const FLOOR_DEPTH = renderOrder({ kind: "floor" });
 /** The ground's grain (#3484): the outline into the stencil, the grain, the outline out. */
 const GRAIN_STENCIL_DEPTH = renderOrder({ kind: "ground-grain", part: "stencil" });
+const GRAIN_FLOOR_DEPTH = renderOrder({ kind: "ground-grain", part: "floor" });
 const GRAIN_DEPTH = renderOrder({ kind: "ground-grain", part: "grain" });
 const GRAIN_RELEASE_DEPTH = renderOrder({ kind: "ground-grain", part: "release" });
 const GRAIN_LINES_DEPTH = renderOrder({ kind: "ground-grain", part: "lines" });
@@ -858,18 +860,18 @@ export class ArenaScene extends Phaser.Scene {
 
   /** Wards on the floor (#1087), under the grid, walls and bodies. */
   private groundGraphics: Phaser.GameObjects.Graphics | undefined;
-  /** The ground's grain and dressing (#3484), while the map is layered. */
+  /** The ground's floor and dressing (#3484, #4309), while the map is layered. */
   private grain: GroundGrain | undefined;
-  /** The grain on each pit's near lip (#3484), redrawn with the pits. */
-  private lipGrain: Phaser.GameObjects.TileSprite[] = [];
+  /** The ground on each pit's near lip (#3484), redrawn with the pits. */
+  private lipGrain: GroundPatch[] = [];
   /** Each ward's icon, by ground effect id (#1087). */
   private groundIcons = new Map<number, Phaser.GameObjects.Image>();
   /** Wards on decks (#2979), one `Graphics` per layer above the ground, made when first needed. */
   private deckGroundGraphics = new Map<number, Phaser.GameObjects.Graphics>();
   /** Each deck ward's icon, by ground effect id; its depth is its layer's, for life. */
   private deckGroundIcons = new Map<number, Phaser.GameObjects.Image>();
-  /** The opaque floor of a layered map, under the wards. */
-  private floorGraphics: Phaser.GameObjects.Graphics | undefined;
+  /** The map's baked ground (#4309), from `loadGround`: what its floor is drawn in. */
+  private ground: GroundTextures | undefined;
   /** The floor's grid and the outline's edge, over its grain (#3484). */
   private floorLines: Phaser.GameObjects.Graphics | undefined;
   /** The grid, the arena's edge and the walls (#1353), over the wards; drawn when they change. */
@@ -911,8 +913,8 @@ export class ArenaScene extends Phaser.Scene {
     {
       readonly ground: Phaser.GameObjects.Graphics;
       readonly seam: Phaser.GameObjects.Graphics;
-      /** The ground grain over its cover's pieces (#3484), faded with it, and the grid over that. */
-      grain: Phaser.GameObjects.TileSprite[];
+      /** The ground over its cover's pieces (#3484), faded with it, and the grid over that. */
+      grain: GroundPatch[];
       readonly lines: Phaser.GameObjects.Graphics;
     }
   >();
@@ -1329,6 +1331,18 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   /**
+   * Bakes the ground of the map `request` names (#4309) in the worker, and
+   * keeps its textures for the floor: awaited before the map's first
+   * snapshot, so the floor is drawn once, in its material. Resolves to
+   * how long the worker took, ms.
+   */
+  public async loadGround(request: GroundRequest): Promise<number> {
+    const bake = await bakeGroundOffThread(request);
+    this.ground = groundTextures(this.textures, bake);
+    return bake.ms;
+  }
+
+  /**
    * Bake every look on the roster into the figure atlas (ADR-0057), once,
    * at match start: never on a body's first draw, so no look hitches a
    * frame mid-fight. One that turns up later bakes off the frame path.
@@ -1502,7 +1516,6 @@ export class ArenaScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.DESTROY, () => {
       this.shutdown();
     });
-    this.floorGraphics = this.add.graphics().setDepth(FLOOR_DEPTH);
     this.floorLines = this.add.graphics().setDepth(GRAIN_LINES_DEPTH);
     this.mapGraphics = this.add.graphics().setDepth(MAP_DEPTH);
     this.bands = Array.from({ length: CHARACTER_BANDS }, (_, band) => ({
@@ -4722,7 +4735,6 @@ export class ArenaScene extends Phaser.Scene {
     this.drawnMap = next;
     this.drawDecor(next.structure, next.lighting);
     this.staticCull.capture([
-      ...(this.floorGraphics === undefined ? [] : [this.floorGraphics]),
       ...(this.floorLines === undefined ? [] : [this.floorLines]),
       g,
       ...this.structureGraphics.values(),
@@ -5528,10 +5540,7 @@ export class ArenaScene extends Phaser.Scene {
         this.fillFan(pit, passage);
       }
       this.drawGroundPatch(cover, lipLines, drawing.lip, line, palette);
-      const grain = this.groundPatchGrain(drawing.lip, structure, palette, "lip-grain");
-      if (grain !== undefined) {
-        this.lipGrain.push(grain);
-      }
+      this.lipGrain.push(...this.groundPatchGrain(drawing.lip, structure, palette, "lip-grain"));
       lipLines.lineStyle(line, palette.wallStroke, 1);
       this.strokeShape(lipLines, each.footprint);
     }
@@ -5558,8 +5567,7 @@ export class ArenaScene extends Phaser.Scene {
       drawn.grain = [];
       for (const piece of tunnelCover(structure, tunnel)) {
         this.drawGroundPatch(drawn.ground, drawn.lines, piece, line, palette);
-        const grain = this.groundPatchGrain(piece, structure, palette, "tunnel-grain");
-        if (grain !== undefined) {
+        for (const grain of this.groundPatchGrain(piece, structure, palette, "tunnel-grain")) {
           drawn.grain.push(grain.setAlpha(drawn.ground.alpha));
         }
       }
@@ -5615,28 +5623,33 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   /**
-   * The ground grain (#3484) over the box `outline`, as `drawGrain` lays
-   * it there, so a patch redrawn over a tunnel or in front of a pit
-   * matches the ground round it; none on a map of one layer.
+   * The ground's floor and dressing (#3484, #4309) over the box
+   * `outline`, as `drawGrain` lays them there, so a patch redrawn over a
+   * tunnel or in front of a pit matches the ground round it; none on a map
+   * of one layer.
    */
   private groundPatchGrain(
     outline: readonly Vec2[],
     structure: MapStructure,
     palette: ArenaPalette,
     kind: "tunnel-grain" | "lip-grain",
-  ): Phaser.GameObjects.TileSprite | undefined {
+  ): GroundPatch[] {
     if (palette.floor === undefined) {
-      return undefined;
+      return [];
     }
     const xs = outline.map(({ x }) => x);
     const ys = outline.map(({ y }) => y);
     const [left, top] = [Math.min(...xs), Math.min(...ys)];
     const [width, height] = [Math.max(...xs) - left, Math.max(...ys) - top];
-    return this.add
-      .tileSprite(left, top, width, height, this.groundTile(structure))
-      .setOrigin(0, 0)
-      .setTilePosition(left, top)
-      .setDepth(renderOrder({ kind, deckLayer: structure.ground, part: "grain" }));
+    const depth = renderOrder({ kind, deckLayer: structure.ground, part: "grain" });
+    return [
+      this.groundQuad(left, top, width, height).setDepth(depth),
+      this.add
+        .tileSprite(left, top, width, height, this.groundTile(structure))
+        .setOrigin(0, 0)
+        .setTilePosition(left, top)
+        .setDepth(depth),
+    ];
   }
 
   /**
@@ -5962,30 +5975,18 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   /**
-   * The floor and its grid, under the water and the ward circles on it
-   * (#2984). On a map with a ground outline (#3066) they are inside it,
-   * over the land outside, and its edge is traced over both. The grid and
+   * The floor's grid, under the water and the ward circles on it (#2984),
+   * over the floor `drawGrain` lays in its material (#4309). On a map with
+   * a ground outline (#3066) its edge is traced over both. The grid and
    * the edge are on `floorLines`, over the floor's grain (#3484).
    */
   private drawFloor(palette: ArenaPalette, line: number): void {
-    const g = this.floorGraphics;
     const lines = this.floorLines;
-    if (g === undefined || lines === undefined) {
+    if (lines === undefined) {
       return;
     }
-    g.clear();
     lines.clear();
     const { bounds } = this.snapshot.structure;
-    // What the decks cover of it, they draw over opaque (#3162).
-    const hidden = deckCovers(this.snapshot.structure, this.snapshot.walls, FLOOR_DEPTH);
-    if (bounds.kind === "outline") {
-      g.fillStyle(palette.floor ?? ARENA_BACKGROUND, 1);
-      this.fillShapeShown(g, { kind: "polygon", points: bounds.outline }, hidden);
-    } else if (palette.floor !== undefined) {
-      g.fillStyle(palette.floor, 1);
-      const { width, height } = this.arena;
-      this.fillShapeShown(g, { kind: "rect", x: 0, y: 0, width, height }, hidden);
-    }
     this.drawGrid(lines, line, palette);
     if (bounds.kind === "outline") {
       paintOutsideEdge(
@@ -6022,8 +6023,9 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   /**
-   * The ground's grain and dressing (#3484), over the floor and its grid:
-   * sprites tiled from the world's origin with the biome's tile, over the
+   * The ground's floor and dressing (#3484, #4309), under its grid: the
+   * floor in its baked material, one quad over the arena, then sprites
+   * tiled from the world's origin with the biome's dressing, over the
    * boxes no deck that is up draws over opaque (#3671), and on a map with
    * a ground outline (#3066) a stencil round them, so they stay inside. A
    * map of one layer draws flat, so it has none. Built again when the map
@@ -6049,13 +6051,17 @@ export class ArenaScene extends Phaser.Scene {
       return;
     }
     const key = this.groundTile(structure);
-    const sprites = boxes.map(({ x, y, width: w, height: h }) =>
-      this.add
-        .tileSprite(x, y, w, h, key)
-        .setOrigin(0, 0)
-        .setTilePosition(x, y)
-        .setDepth(GRAIN_DEPTH),
-    );
+    const floor = this.groundQuad(0, 0, width, height).setDepth(GRAIN_FLOOR_DEPTH);
+    const sprites = [
+      floor,
+      ...boxes.map(({ x, y, width: w, height: h }) =>
+        this.add
+          .tileSprite(x, y, w, h, key)
+          .setOrigin(0, 0)
+          .setTilePosition(x, y)
+          .setDepth(GRAIN_DEPTH),
+      ),
+    ];
     if (bounds.kind !== "outline") {
       this.grain = { bounds, tile, cover, objects: sprites };
       return;
@@ -6076,7 +6082,18 @@ export class ArenaScene extends Phaser.Scene {
     this.grain = { bounds, tile, cover, objects: [stencil, ...sprites, release] };
   }
 
-  /** The map's ground tile (#3484), painted once per game. */
+  /**
+   * A quad of the map's baked ground (#4309) over the world box at (x, y).
+   * A layered map without one is a bug: its ground was never loaded.
+   */
+  private groundQuad(x: number, y: number, width: number, height: number): GroundQuad {
+    if (this.ground === undefined) {
+      throw new Error("ground: drawn before loadGround baked it");
+    }
+    return this.add.existing(new GroundQuad(this, this.ground, x, y, width, height));
+  }
+
+  /** The map's dressing tile (#3484), painted once per game; the floor carries its own grain (#4309). */
   private groundTile(look: MapLook): string {
     const key = groundTileKey(look);
     if (!this.textures.exists(key)) {
@@ -6084,11 +6101,6 @@ export class ArenaScene extends Phaser.Scene {
       if (texture === null) {
         throw new Error("ground: could not create a ground tile");
       }
-      texture.context.putImageData(
-        new ImageData(grainPixels(look), GROUND_TILE, GROUND_TILE),
-        0,
-        0,
-      );
       paintDressing(texture.context, look);
       texture.refresh();
     }
@@ -7067,6 +7079,12 @@ export function outsideTriangles(
 type OutlineBounds = Extract<MapBounds, { readonly kind: "outline" }>;
 
 /** The ground's grain (#3484): one tiled sprite, and on a map with an outline the stencil that keeps it inside. */
+/** A patch of ground (#3484, #4309): its floor, or its dressing over that. */
+type GroundPatch = GroundQuad | Phaser.GameObjects.TileSprite;
+
+/** The map's ground, baked off the main thread in one worker for the session (#4309). */
+const bakeGroundOffThread = groundBaker();
+
 interface GroundGrain {
   readonly bounds: MapBounds;
   /** The ground tile it is laid with. */

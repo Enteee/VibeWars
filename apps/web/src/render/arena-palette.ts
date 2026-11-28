@@ -596,7 +596,7 @@ const HALL_TONES: BiomeTones = {
 };
 
 /** Each biome's tones; the heights are the hall's until their maps are rebuilt (#3064). */
-const BIOME_TONES: Record<Biome, BiomeTones> = {
+export const BIOME_TONES: Record<Biome, BiomeTones> = {
   hall: HALL_TONES,
   heights: HALL_TONES,
   /** Moss on dark earth (#3071): the hall's dressed stone and wood, built in a wood. */
