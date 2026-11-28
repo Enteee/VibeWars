@@ -47,11 +47,13 @@ const DT = 1 / RULESET.tickRateHz;
  * recharged, landed 66.2% of them together; holding them for the team,
  * 73.1%. The share swings with the seed and with every other bot change,
  * so the bar is the gain over bots that don't hold, on the same seeds.
- * #4232's Ranger numbers (Crippling Shot's longer cripple, Burning
- * Arrow's extra damage) took the gain on seeds a-d from 0.11 to 0.048
- * (#4290), with no tactic changed, so the bar followed it to 0.04.
+ * Four seeds measured the seeds, not the tactic (#4290): with the snare
+ * held, the gain per four was a-d 0.048, e-h -0.205, i-l 0.089, m-p
+ * 0.242, q-t 0.096; pooled over all twenty, 0.059 (0.545 / 0.486).
  */
-const SPIKE_GAIN = 0.04;
+const SPIKE_GAIN = 0.05;
+/** The seed's first letter also picks the builds, so twenty mixes them. */
+const SPIKE_SEEDS = Array.from({ length: 20 }, (_, i) => String.fromCharCode(97 + i));
 /** No warrior: nobody here closes in because their weapon is melee. */
 const CASTERS = ["Barrage (R)", "Signet of Suffering (N/A)", "Double Dragon (E)"];
 
@@ -142,19 +144,18 @@ describe("bots spike on Ashen Courtyard (#2631)", () => {
     return { hits: hits.length, together: together.length };
   };
 
-  // The gain check is bot tuning, not a unit: eight 60 s runs, about 55 s, so
+  // The gain check is bot tuning, not a unit: forty 60 s runs, about 3 min, so
   // it runs nightly (e2e-soak.yml, #2898) and when BOTS_NIGHTLY=1 is set by
   // hand on this file.
   it.runIf(process.env.BOTS_NIGHTLY === "1")(
     "lands more of the bots' big hits together than bots that don't hold them",
     () => {
-      const runs = (spikeHold: boolean) =>
-        ["a", "b", "c", "d"].map((seed) => spikes(seed, spikeHold));
+      const runs = (spikeHold: boolean) => SPIKE_SEEDS.map((seed) => spikes(seed, spikeHold));
       const share = (of: readonly { hits: number; together: number }[]) =>
         of.reduce((sum, run) => sum + run.together, 0) / of.reduce((sum, run) => sum + run.hits, 0);
       expect(share(runs(true)) - share(runs(false))).toBeGreaterThanOrEqual(SPIKE_GAIN);
     },
-    120_000,
+    600_000,
   );
 
   it("plays the same for the same seed", () => {
