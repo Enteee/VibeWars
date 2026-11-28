@@ -62,7 +62,8 @@ const SPIKE_TOLERANCE = 1e-6;
  * An area skill centred on its target at the foe in the middle of a
  * clump (#4147, `clumpTarget`), unless the target is fixed. A snare at
  * a foe at its elbow, else at one diving its healer or casters (#4156,
- * `snareTarget`), unless the target is a ghost, and never held. Spiking
+ * `snareTarget`), unless the target is a ghost; one at the team's target
+ * is held like any spike skill (#4290). Spiking
  * waits only for one cast at the team's target. An unblockable knockdown
  * at a foe whose block stance wastes an ally attacker's blows (#4228,
  * `knockdownTarget`), unless the target is fixed: down, it blocks none.
@@ -248,7 +249,6 @@ const fight: BotRule = {
       }
       if (
         !isSpikeSkill(held) ||
-        snareStatus(held) !== undefined ||
         castOn(held) !== targetId ||
         healthFraction(target) < SPIKE_FINISH_FRACTION ||
         cursor.spikeHeldSeconds >= SPIKE_HOLD_MAX_SECONDS
