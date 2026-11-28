@@ -627,6 +627,8 @@ export default {
   "help.label": "Pomoc",
   "help.licences": "Licencje zewnętrzne",
   "help.pages": "strony pomocy",
+  "help.restartTutorial": "Zacznij samouczek od nowa",
+  "help.restartTutorialBusy": "Najpierw opuść mecz lub kolejkę",
   "help.source": "Kod źródłowy",
   "help.trailer": "Zwiastun",
   "help.trailerDownload": "Pobierz",

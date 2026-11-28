@@ -571,6 +571,8 @@ export default {
   "help.label": "Help",
   "help.licences": "Licenties van derden",
   "help.pages": "helppagina's",
+  "help.restartTutorial": "Tutorial opnieuw starten",
+  "help.restartTutorialBusy": "Verlaat eerst de wedstrijd of de wachtrij",
   "help.source": "Broncode",
   "help.trailer": "Trailer",
   "help.trailerDownload": "Downloaden",

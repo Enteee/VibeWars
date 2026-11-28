@@ -573,6 +573,8 @@ export const en = {
   "help.label": "Help",
   "help.licences": "Third-party licences",
   "help.pages": "help pages",
+  "help.restartTutorial": "Restart tutorial",
+  "help.restartTutorialBusy": "Leave the match or queue first",
   "help.source": "Source code",
   "help.trailer": "Trailer",
   "help.trailerDownload": "Download",

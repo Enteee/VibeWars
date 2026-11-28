@@ -4420,6 +4420,18 @@ body:has(> .splash) #menu-background::after {
   color: var(--accent);
 }
 
+/* An action among the pages (#4333): set apart, in accent, never "open". */
+.screen button.flyout-rail-action {
+  margin-block: 0.4rem;
+  border-style: dashed;
+  color: var(--accent);
+}
+
+.screen button.flyout-rail-action[aria-disabled="true"] {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
 .flyout-rail-main {
   display: flex;
   flex-direction: column;

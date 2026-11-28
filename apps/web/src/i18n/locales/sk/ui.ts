@@ -625,6 +625,8 @@ export default {
   "help.label": "Pomoc",
   "help.licences": "Licencie tretích strán",
   "help.pages": "stránky pomocníka",
+  "help.restartTutorial": "Spustiť výučbu znova",
+  "help.restartTutorialBusy": "Najprv opusť zápas alebo rad",
   "help.source": "Zdrojový kód",
   "help.trailer": "Trailer",
   "help.trailerDownload": "Stiahnuť",

@@ -2,7 +2,7 @@ import { isGloballyMuted, onGlobalMute, setGlobalMute } from "../audio/global-mu
 import { t } from "../i18n/index.js";
 import { readPastedLobbyLink } from "../net/fragment.js";
 import { attachFullscreenButton, fullscreenTarget } from "./fullscreen.js";
-import { attachHelpWindow } from "./help-screen.js";
+import { attachHelpWindow, type HelpRestartTutorial } from "./help-screen.js";
 import { paintMuteButton } from "./hud.js";
 import { helpIcon, LOBBY_ICON, lobbyIcon, settingsIcon } from "./icons.js";
 import { attachJukeboxPopover } from "./jukebox.js";
@@ -72,6 +72,8 @@ export interface TopbarCallbacks {
   readonly onLeaveQueue: () => void;
   /** The queue flyout's Start warmup now (#3899): the host's party plays bots, still queued. */
   readonly onStartWarmup: () => void;
+  /** Help's Restart tutorial (#4333), on the menu only. */
+  readonly restartTutorial: HelpRestartTutorial;
 }
 
 /** The lobby the bar names (#1526): this tab's own, or the one it joined. */
@@ -505,7 +507,7 @@ export function mountTopbar(
 
   const help = iconButton("topbar-help", t("topbar.help"), helpIcon());
   // The player docs, over whatever screen shows (#1257, #3552).
-  attachHelpWindow(help);
+  attachHelpWindow(help, { restartTutorial: callbacks.restartTutorial });
 
   // Left of Help while in any queue (#2743).
   const queue = queueButton(bar, callbacks.onLeaveQueue, callbacks.onStartWarmup);

@@ -8,7 +8,7 @@ med tastatur og mus, eller med berøring på en telefon eller en tablet: se
 
 ## Vejledningen
 
-Første gang du åbner VibeWars, tilbyder spillet en kort vejledning: en tur gennem en kløft, der lærer dig at bevæge dig og kæmpe. Derefter fortsætter den i menuen, et trin ad gangen: skift din karakters spec, byg et hold på to, se hvad hver spiltilstand er til, og sæt holdet i kø til en første 2v2-kamp i Holdarena. Mens et trin peger på en knap, er resten af menuen dæmpet. Du kan springe vejledningen over når som helst med **Spring vejledningen over**.
+Første gang du åbner VibeWars, tilbyder spillet en kort vejledning: en tur gennem en kløft, der lærer dig at bevæge dig og kæmpe. Derefter fortsætter den i menuen, et trin ad gangen: skift din karakters spec, byg et hold på to, se hvad hver spiltilstand er til, og sæt holdet i kø til en første 2v2-kamp i Holdarena. Mens et trin peger på en knap, er resten af menuen dæmpet. Du kan springe vejledningen over når som helst med **Spring vejledningen over**. Du kan spille den igen når som helst fra **Hjælp → Start vejledningen forfra**, i menuen.
 
 ## Skinnen med spiltilstande
 

@@ -524,6 +524,8 @@ export default {
   "help.label": "ช่วยเหลือ",
   "help.licences": "สัญญาอนุญาตบุคคลที่สาม",
   "help.pages": "หน้าช่วยเหลือ",
+  "help.restartTutorial": "เริ่มบทฝึกสอนใหม่",
+  "help.restartTutorialBusy": "ออกจากแมตช์หรือคิวก่อน",
   "help.source": "ซอร์สโค้ด",
   "help.trailer": "ตัวอย่างเกม",
   "help.trailerDownload": "ดาวน์โหลด",

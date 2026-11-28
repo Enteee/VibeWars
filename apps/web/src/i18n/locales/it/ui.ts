@@ -610,6 +610,8 @@ export default {
   "help.label": "Aiuto",
   "help.licences": "Licenze di terze parti",
   "help.pages": "pagine di aiuto",
+  "help.restartTutorial": "Ricomincia il tutorial",
+  "help.restartTutorialBusy": "Esci prima dalla partita o dalla coda",
   "help.source": "Codice sorgente",
   "help.trailer": "Trailer",
   "help.trailerDownload": "Scarica",

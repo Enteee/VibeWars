@@ -8,7 +8,7 @@ ponsel atau tablet: lihat [Sentuh](controls.md#sentuh).
 
 ## Tutorial
 
-Saat pertama kali kamu membuka VibeWars, game ini menawarkan tutorial singkat: berjalan melewati ngarai yang mengajarimu bergerak dan bertarung. Lalu tutorial berlanjut di menu, selangkah demi selangkah: ubah spesialisasi karaktermu, buat tim berisi dua, lihat kegunaan setiap mode, dan masukkan tim itu ke antrean untuk pertandingan 2v2 pertama di Arena Tim. Selama satu langkah menunjuk sebuah kontrol, sisa menu diredupkan. Kamu bisa melewati tutorial kapan saja dengan **Lewati tutorial**.
+Saat pertama kali kamu membuka VibeWars, game ini menawarkan tutorial singkat: berjalan melewati ngarai yang mengajarimu bergerak dan bertarung. Lalu tutorial berlanjut di menu, selangkah demi selangkah: ubah spesialisasi karaktermu, buat tim berisi dua, lihat kegunaan setiap mode, dan masukkan tim itu ke antrean untuk pertandingan 2v2 pertama di Arena Tim. Selama satu langkah menunjuk sebuah kontrol, sisa menu diredupkan. Kamu bisa melewati tutorial kapan saja dengan **Lewati tutorial**. Kamu bisa memainkannya lagi kapan saja lewat **Bantuan → Ulangi tutorial**, di menu.
 
 ## Rel mode
 

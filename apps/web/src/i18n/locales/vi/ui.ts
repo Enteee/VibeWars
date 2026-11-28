@@ -522,6 +522,8 @@ export default {
   "help.label": "Hỗ trợ",
   "help.licences": "Giấy phép bên thứ ba",
   "help.pages": "trang hỗ trợ",
+  "help.restartTutorial": "Chơi lại hướng dẫn",
+  "help.restartTutorialBusy": "Hãy rời trận hoặc hàng chờ trước",
   "help.source": "Mã nguồn",
   "help.trailer": "Trailer",
   "help.trailerDownload": "Tải xuống",

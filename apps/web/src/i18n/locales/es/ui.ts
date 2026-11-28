@@ -607,6 +607,8 @@ export default {
   "help.label": "Ayuda",
   "help.licences": "Licencias de terceros",
   "help.pages": "páginas de ayuda",
+  "help.restartTutorial": "Reiniciar tutorial",
+  "help.restartTutorialBusy": "Sal primero de la partida o la cola",
   "help.source": "Código fuente",
   "help.trailer": "Tráiler",
   "help.trailerDownload": "Descargar",

@@ -527,6 +527,8 @@ export default {
   "help.label": "Bantuan",
   "help.licences": "Lisensi pihak ketiga",
   "help.pages": "halaman bantuan",
+  "help.restartTutorial": "Ulangi tutorial",
+  "help.restartTutorialBusy": "Keluar dari pertandingan atau antrean dulu",
   "help.source": "Kode sumber",
   "help.trailer": "Trailer",
   "help.trailerDownload": "Unduh",

@@ -624,6 +624,8 @@ export default {
   "help.label": "Помощь",
   "help.licences": "Сторонние лицензии",
   "help.pages": "страницы помощи",
+  "help.restartTutorial": "Пройти обучение заново",
+  "help.restartTutorialBusy": "Сначала выйди из матча или очереди",
   "help.source": "Исходный код",
   "help.trailer": "Трейлер",
   "help.trailerDownload": "Скачать",

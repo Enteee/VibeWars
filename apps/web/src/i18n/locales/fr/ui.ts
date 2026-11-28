@@ -609,6 +609,8 @@ export default {
   "help.label": "Aide",
   "help.licences": "Licences tierces",
   "help.pages": "pages d'aide",
+  "help.restartTutorial": "Recommencer le tutoriel",
+  "help.restartTutorialBusy": "Quitte d’abord le match ou la file",
   "help.source": "Code source",
   "help.trailer": "Bande-annonce",
   "help.trailerDownload": "Télécharger",

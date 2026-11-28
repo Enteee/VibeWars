@@ -605,6 +605,8 @@ export default {
   "help.label": "Pomoć",
   "help.licences": "Licence trećih strana",
   "help.pages": "stranice pomoći",
+  "help.restartTutorial": "Ponovno pokreni vodič",
+  "help.restartTutorialBusy": "Najprije napusti meč ili red",
   "help.source": "Izvorni kôd",
   "help.trailer": "Trailer",
   "help.trailerDownload": "Preuzmi",

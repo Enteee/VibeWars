@@ -582,6 +582,8 @@ export default {
   "help.label": "Ohje",
   "help.licences": "Kolmansien osapuolten lisenssit",
   "help.pages": "ohjesivut",
+  "help.restartTutorial": "Aloita opetus alusta",
+  "help.restartTutorialBusy": "Poistu ensin ottelusta tai jonosta",
   "help.source": "Lähdekoodi",
   "help.trailer": "Traileri",
   "help.trailerDownload": "Lataa",

@@ -1,7 +1,7 @@
 import { versionLine } from "../build-info.js";
 import { t } from "../i18n/index.js";
 import { SOURCE_URL } from "../source.js";
-import { mountFlyoutRail } from "./flyout-rail.js";
+import { mountFlyoutRail, type FlyoutRailEntry } from "./flyout-rail.js";
 import { h, overlayClose } from "./kit.js";
 import { mountLicences } from "./licences-section.js";
 import { helpDocPages, playerDocTargets, renderPlayerDoc, type DocNode } from "./player-docs.js";
@@ -36,6 +36,19 @@ const LICENCES_PAGE = {
   },
 };
 
+/** Restarting the tutorial from Help (#4333): the top bar's, on the menu only. */
+export interface HelpRestartTutorial {
+  /** Whether it may start now; asked each time Help opens. */
+  readonly canRestartTutorial: () => boolean;
+  readonly onRestartTutorial: () => void;
+}
+
+export interface HelpWindowOptions {
+  readonly onClose?: (() => void) | undefined;
+  /** None, as in a match's HUD: the action shows, disabled. */
+  readonly restartTutorial?: HelpRestartTutorial | undefined;
+}
+
 /** The [?]s that open Help, the latest attached last: `openHelp` uses it. */
 const openers: ((pageId?: string) => void)[] = [];
 
@@ -52,10 +65,10 @@ let helpOpen = false;
  */
 export function attachHelpWindow(
   trigger: HTMLButtonElement,
-  onClose?: () => void,
+  { onClose, restartTutorial }: HelpWindowOptions = {},
 ): { dispose(): void } {
   const popover = attachTopbarPopover(trigger, document.body, (close) => {
-    const help = helpPanel(close, nextPage);
+    const help = helpPanel(close, nextPage, restartTutorial);
     nextPage = undefined;
     help.panel.style.setProperty(
       "--help-top",
@@ -100,6 +113,7 @@ export function isHelpOpen(): boolean {
 function helpPanel(
   close: () => void,
   pageId: string | undefined,
+  restartTutorial: HelpRestartTutorial | undefined,
 ): { readonly panel: HTMLElement; readonly focus: HTMLElement } {
   const panel = h("div", "screen help-screen help-window");
   panel.setAttribute("aria-modal", "false");
@@ -153,7 +167,7 @@ function helpPanel(
   };
   const rail = mountFlyoutRail({
     label: t("help.pages"),
-    entries: [...pages, TRAILER_PAGE, LICENCES_PAGE],
+    entries: [...pages, restartEntry(close, restartTutorial), TRAILER_PAGE, LICENCES_PAGE],
     pane,
     show,
     initial: pageId,
@@ -173,6 +187,26 @@ function helpPanel(
 
   panel.append(rail.element, footer);
   return { panel, focus: rail.focusTarget() };
+}
+
+/**
+ * Restart tutorial, in the rail under the doc pages (#4333): it closes
+ * Help and starts the tutorial from its first station. Disabled, saying
+ * why, off the menu or while anything else is under way.
+ */
+function restartEntry(
+  close: () => void,
+  restart: HelpRestartTutorial | undefined,
+): FlyoutRailEntry {
+  return {
+    id: "restart-tutorial",
+    title: t("help.restartTutorial"),
+    run: () => {
+      close();
+      restart?.onRestartTutorial();
+    },
+    unavailable: restart?.canRestartTutorial() === true ? undefined : t("help.restartTutorialBusy"),
+  };
 }
 
 /** A sanitised node as DOM: only `DocTag`s, attributes set one by one, text as text. */

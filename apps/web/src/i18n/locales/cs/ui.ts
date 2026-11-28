@@ -624,6 +624,8 @@ export default {
   "help.label": "Nápověda",
   "help.licences": "Licence třetích stran",
   "help.pages": "stránky nápovědy",
+  "help.restartTutorial": "Spustit výuku znovu",
+  "help.restartTutorialBusy": "Nejdřív opusť zápas nebo frontu",
   "help.source": "Zdrojový kód",
   "help.trailer": "Trailer",
   "help.trailerDownload": "Stáhnout",

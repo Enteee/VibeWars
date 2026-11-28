@@ -4,7 +4,7 @@ VibeWars je týmový souboj v malé aréně. Každý hráč si přinese jednu po
 
 ## Výuka
 
-Když VibeWars otevřeš poprvé, nabídne ti krátkou výuku: procházku kaňonem, která tě naučí pohybovat se a bojovat. Pak pokračuje v menu, krok za krokem: změň zaměření své postavy, sestav tým o dvou, podívej se, k čemu je který režim, a zařaď ten tým do fronty na první zápas 2v2 v Týmové aréně. Když krok ukazuje na ovládací prvek, zbytek menu je ztmavený. Výuku můžeš kdykoli přeskočit tlačítkem **Přeskočit výuku**.
+Když VibeWars otevřeš poprvé, nabídne ti krátkou výuku: procházku kaňonem, která tě naučí pohybovat se a bojovat. Pak pokračuje v menu, krok za krokem: změň zaměření své postavy, sestav tým o dvou, podívej se, k čemu je který režim, a zařaď ten tým do fronty na první zápas 2v2 v Týmové aréně. Když krok ukazuje na ovládací prvek, zbytek menu je ztmavený. Výuku můžeš kdykoli přeskočit tlačítkem **Přeskočit výuku**. Kdykoli si ji můžeš zahrát znovu přes **Nápověda → Spustit výuku znovu**, v menu.
 
 ## Lišta režimů
 

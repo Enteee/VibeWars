@@ -1039,6 +1039,12 @@ async function main(): Promise<void> {
       onStartWarmup: () => {
         lobby?.startWarmup();
       },
+      restartTutorial: {
+        canRestartTutorial: () => canRestartTutorial(),
+        onRestartTutorial: () => {
+          restartTutorial();
+        },
+      },
     },
     ownOptions,
     playerKey.pubkey,
@@ -3930,6 +3936,42 @@ async function main(): Promise<void> {
         enterMenu();
       },
     });
+  };
+  /** The menu fight's map and size, which the tutorial plays on; none without one. */
+  const menuFight = (): { readonly mapId: string; readonly teamSize: number } | undefined => {
+    const { map: mapId, teamSize } = requireElement("#menu-background").dataset;
+    return mapId === undefined || teamSize === undefined
+      ? undefined
+      : { mapId, teamSize: Number(teamSize) };
+  };
+  /**
+   * Help's Restart tutorial (#4333): only on the menu, alone, with no
+   * match, queue or link, and no tutorial, menu quest or offer showing.
+   */
+  const canRestartTutorial = (): boolean =>
+    idleScreen &&
+    screenRoot.querySelector(".screen-rail") !== null &&
+    !linked &&
+    (lobby === undefined || (hosted !== undefined && isAlone(railParty()))) &&
+    match === undefined &&
+    !enteringMatch &&
+    stay === undefined &&
+    !inAnyQueue() &&
+    rejoining === undefined &&
+    tutorialRun === undefined &&
+    menuQuest === undefined &&
+    closeOffer === undefined &&
+    menuFight() !== undefined;
+  /**
+   * From its first station, as the offer's Learn starts it. The saved
+   * record stays as it is until this run's end writes it.
+   */
+  const restartTutorial = (): void => {
+    const fight = menuFight();
+    if (fight === undefined || !canRestartTutorial()) {
+      return;
+    }
+    void startTutorial(fight.mapId, fight.teamSize);
   };
   let splash: Splash | undefined;
   const seededMenuStep = tutorialMenuStep();

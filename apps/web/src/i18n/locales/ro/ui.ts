@@ -608,6 +608,8 @@ export default {
   "help.label": "Ajutor",
   "help.licences": "Licențe terțe",
   "help.pages": "pagini de ajutor",
+  "help.restartTutorial": "Reia tutorialul",
+  "help.restartTutorialBusy": "Ieși mai întâi din meci sau din coadă",
   "help.source": "Cod sursă",
   "help.trailer": "Trailer",
   "help.trailerDownload": "Descarcă",

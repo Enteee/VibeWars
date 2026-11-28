@@ -572,6 +572,8 @@ export default {
   "help.label": "Yardım",
   "help.licences": "Üçüncü taraf lisansları",
   "help.pages": "yardım sayfaları",
+  "help.restartTutorial": "Öğreticiyi yeniden başlat",
+  "help.restartTutorialBusy": "Önce maçtan veya sıradan çık",
   "help.source": "Kaynak kodu",
   "help.trailer": "Fragman",
   "help.trailerDownload": "İndir",

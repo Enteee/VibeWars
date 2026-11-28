@@ -526,6 +526,8 @@ export default {
   "help.label": "도움말",
   "help.licences": "서드파티 라이선스",
   "help.pages": "도움말 페이지",
+  "help.restartTutorial": "튜토리얼 다시 시작",
+  "help.restartTutorialBusy": "먼저 경기나 대기열에서 나가세요",
   "help.source": "소스 코드",
   "help.trailer": "트레일러",
   "help.trailerDownload": "다운로드",
