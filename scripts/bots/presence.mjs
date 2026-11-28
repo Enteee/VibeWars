@@ -80,12 +80,12 @@ export function employeeStatus(entry, now) {
  * at `<bus>/staff.json` for readers in the jail (#4293).
  *
  * @param {string} bus
- * @returns {Map<string, string>} employee id to role; empty when unreadable
+ * @returns {Map<string, string> | null} employee id to role; null without a readable projection
  */
 export function readHired(bus) {
-  /** @type {Map<string, string>} */
-  const hired = new Map();
   try {
+    /** @type {Map<string, string>} */
+    const hired = new Map();
     const { employees } = obj(JSON.parse(fs.readFileSync(path.join(bus, "staff.json"), "utf8")));
     for (const item of Array.isArray(employees) ? employees : []) {
       const { employee, role } = obj(item);
@@ -93,8 +93,9 @@ export function readHired(bus) {
         hired.set(employee, role);
       }
     }
+    return hired;
   } catch {
-    // No projection yet: nobody is hired as far as this reader can tell.
+    // No projection: this reader cannot tell who is hired.
+    return null;
   }
-  return hired;
 }

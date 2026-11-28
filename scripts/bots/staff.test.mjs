@@ -531,6 +531,17 @@ describe("the CLI claude-llc up runs", () => {
     });
   });
 
+  it("seed refreshes the jail's projection of an existing staff.json (#4293)", () => {
+    const root = tmp();
+    expect(run(root, "seed", "manager").status).toBe(0);
+    const projection = path.join(root, "bus", "staff.json");
+    fs.rmSync(projection);
+    expect(run(root, "seed", "manager").status).toBe(0);
+    expect(JSON.parse(fs.readFileSync(projection, "utf8"))).toEqual({
+      employees: [{ employee: "manager", role: "manager" }],
+    });
+  });
+
   it("refuses to seed a role that is not in the roster", () => {
     const root = tmp();
     expect(run(root, "seed", "developer-3").status).toBe(1);

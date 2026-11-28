@@ -95,8 +95,8 @@ describe("readHired (#4293)", () => {
     fs.rmSync(dir, { recursive: true, force: true });
   });
 
-  it("reads who is hired, and is empty without the projection", () => {
-    expect(readHired(dir)).toEqual(new Map());
+  it("reads who is hired, and is null without the projection", () => {
+    expect(readHired(dir)).toBeNull();
     fs.writeFileSync(
       path.join(dir, "staff.json"),
       JSON.stringify({

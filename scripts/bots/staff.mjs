@@ -644,6 +644,9 @@ if (
       const seeded = seedStaff(roles, Date.now());
       writeStaff(file, seeded);
       console.log(`staff: seeded ${file} with ${Object.keys(seeded.employees).join(", ")}`);
+    } else {
+      // The jail's projection of an existing staff.json, kept current at every start (#4293).
+      writeStaff(file, parseStaff(fs.readFileSync(file, "utf8")));
     }
   } else if (command === "check" && roles.length > 0) {
     /** @type {Staff} */

@@ -345,6 +345,10 @@ function roster() {
   // Hired is `staff.json`'s say, through its projection on the bus; what an
   // employee is doing is the roster entry's (#4293).
   const hired = readHired(BUS);
+  if (hired === null) {
+    console.log("cannot tell who is hired: bus/staff.json is missing; ask the manager");
+    return;
+  }
   const seen = readRoster(ROSTER, [...hired.keys()]);
   const now = Date.now();
 

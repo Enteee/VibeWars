@@ -345,6 +345,15 @@ describe("tg wait, and a company reboot (#345)", () => {
 });
 
 describe("tg roster (#62, #4293)", () => {
+  it("says it cannot tell who is hired without bus/staff.json, rather than 'not hired yet'", () => {
+    const { env } = bus({ employee: "developer@2" });
+
+    const out = spawnSync(process.execPath, [TG, "roster"], { env, encoding: "utf8" }).stdout;
+
+    expect(out).toContain("cannot tell who is hired");
+    expect(out).not.toContain("not hired yet");
+  });
+
   it("lists every hired employee as working, idle or down, in seat order, and roles nobody hired", () => {
     const { root, env } = bus({ employee: "developer@2" });
     const roster = path.join(root, "roster");
