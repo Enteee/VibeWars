@@ -7,6 +7,8 @@ import { STORAGE_NAMESPACE } from "../storage/namespace.js";
  * so the next page it opens takes the seat back while the host holds it:
  * the lobby's code and host, the seat, both tokens, and when the hold
  * ends. Secrets: never logged. One record, gone within the window.
+ * Written as the guest enters its match (#4329), so a reload always
+ * finds one; its hold is set only as the page goes.
  */
 export interface RejoinRecord {
   /** The lobby's invite code. */
@@ -21,6 +23,9 @@ export interface RejoinRecord {
   readonly expiresAt: number;
 }
 
+/** As stored: `expiresAt` is `null` while its page is still in the match (#4329). */
+type StoredRejoinRecord = Omit<RejoinRecord, "expiresAt"> & { readonly expiresAt: number | null };
+
 /** Where the record is kept: `localStorage`, but for tests. */
 type RecordStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
@@ -34,7 +39,7 @@ function isText(value: unknown): value is string {
 }
 
 /** `value` as a record, if it is exactly one; anything else is not. */
-function parseRejoinRecord(value: unknown): RejoinRecord | undefined {
+function parseRejoinRecord(value: unknown): StoredRejoinRecord | undefined {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     return undefined;
   }
@@ -48,21 +53,27 @@ function parseRejoinRecord(value: unknown): RejoinRecord | undefined {
     !isText(playerId) ||
     !isText(lobbyToken) ||
     !isText(matchToken) ||
-    typeof expiresAt !== "number" ||
-    !Number.isFinite(expiresAt)
+    (expiresAt !== null && (typeof expiresAt !== "number" || !Number.isFinite(expiresAt)))
   ) {
     return undefined;
   }
   return { code, hostId, matchId, playerId, lobbyToken, matchToken, expiresAt };
 }
 
-/** Leave `record` for the next page, its hold counted from `nowMs`. Best effort. */
+/**
+ * Leave `record` for the next page, its hold counted from `goneMs`, the
+ * moment the page went; `null` while it is still in the match (#4329).
+ * Best effort.
+ */
 export function writeRejoinRecord(
   record: Omit<RejoinRecord, "expiresAt">,
-  nowMs: number,
+  goneMs: number | null,
   storage: RecordStorage = localStorage,
 ): void {
-  const stored: RejoinRecord = { ...record, expiresAt: nowMs + RECONNECT_WINDOW_SECONDS * 1000 };
+  const stored: StoredRejoinRecord = {
+    ...record,
+    expiresAt: goneMs === null ? null : goneMs + RECONNECT_WINDOW_SECONDS * 1000,
+  };
   try {
     storage.setItem(REJOIN_KEY, JSON.stringify(stored));
   } catch {
@@ -80,13 +91,14 @@ export function clearRejoinRecord(storage: RecordStorage = localStorage): void {
 
 /**
  * The record a page left, taken: it is deleted as it is read, so only one
- * page tries. One whose hold is over is `"expired"`, for the player to be
- * told once; a malformed one is no record.
+ * page tries. One whose hold is over, or malformed, is `"failed"`, for
+ * the player to be told once (#4329). One with no hold yet is another
+ * tab's, still in its match: left alone, and no record here.
  */
 export function takeRejoinRecord(
   nowMs: number,
   storage: RecordStorage = localStorage,
-): RejoinRecord | "expired" | undefined {
+): RejoinRecord | "failed" | undefined {
   let raw: string | null;
   try {
     raw = storage.getItem(REJOIN_KEY);
@@ -96,15 +108,18 @@ export function takeRejoinRecord(
   if (raw === null) {
     return undefined;
   }
-  clearRejoinRecord(storage);
-  let record: RejoinRecord | undefined;
+  let record: StoredRejoinRecord | undefined;
   try {
     record = parseRejoinRecord(JSON.parse(raw));
   } catch {
     record = undefined;
   }
-  if (record === undefined) {
+  if (record?.expiresAt === null) {
     return undefined;
   }
-  return record.expiresAt > nowMs ? record : "expired";
+  clearRejoinRecord(storage);
+  if (record === undefined || record.expiresAt <= nowMs) {
+    return "failed";
+  }
+  return { ...record, expiresAt: record.expiresAt };
 }
