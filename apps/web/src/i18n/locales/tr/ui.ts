@@ -403,8 +403,6 @@ export default {
   "cosmetics.detail": "{name}: {requirement}",
   "cosmetics.locked": "Kilitli",
   "cosmetics.previewing": "Önizleme: {name}",
-  "cosmetics.previewPrimary": "Birincil",
-  "cosmetics.previewSecondary": "İkincil",
   "cosmetics.height": "Boy",
   "cosmetics.heightShort": "Kısa",
   "cosmetics.heightAverage": "Orta",
@@ -414,10 +412,8 @@ export default {
   "cosmetics.buildAverage": "Orta",
   "cosmetics.buildHeavy": "İri",
   "cosmetics.none": "Yok",
-  "cosmetics.requires.streak": {
-    one: "Üst üste {count} dereceli galibiyet",
-    other: "Üst üste {count} dereceli galibiyet",
-  },
+  "cosmetics.flameAuto":
+    "{count} veya daha fazla dereceli galibiyet serisi adının yanında bir alev yakar.",
   "cosmetics.requires.top": "İlk {rank}",
   "cosmetics.requires.wins": {
     one: "{count} dereceli galibiyet",
@@ -426,7 +422,6 @@ export default {
   "cosmetics.slot.aura": "Zemin aurası",
   "cosmetics.slot.dissolve": "Ölüm çözülmesi",
   "cosmetics.slot.emblemFrame": "Amblem çerçevesi",
-  "cosmetics.slot.flame": "Galibiyet serisi alevi",
   "cosmetics.slot.frame": "İsim plakası çerçevesi",
   "cosmetics.slot.spawn": "Belirme stili",
   "cosmetics.slot.swing": "Silah izi",
@@ -573,6 +568,8 @@ export default {
   "help.label": "Yardım",
   "help.licences": "Üçüncü taraf lisansları",
   "help.pages": "yardım sayfaları",
+  "help.restartTutorial": "Öğreticiyi yeniden başlat",
+  "help.restartTutorialBusy": "Önce maçtan veya sıradan çık",
   "help.source": "Kaynak kodu",
   "help.trailer": "Fragman",
   "help.trailerDownload": "İndir",
@@ -1524,12 +1521,6 @@ export default {
   "training.reset": "sıfırla",
   "training.resetDivider": "sıfırlandı",
   "training.scenario": "senaryo",
-  "training.scenario.target-dummy.label": "Hedef kukla",
-  "training.scenario.target-dummy.teaches":
-    "Tek bir büyünün gerçekte ne yaptığı: 60 zırhta, ipucundaki sayının tam kendisi.",
-  "training.scenario.time-to-kill.label": "Öldürme süresi",
-  "training.scenario.time-to-kill.teaches":
-    "Sürekli hasarın: 480 canlı bir büyücü ne kadar dayanıyor, tekrar tekrar.",
   "training.scenario.physical-vs-elemental.label": "Fiziksel ve elementel",
   "training.scenario.physical-vs-elemental.teaches":
     "Zırhın hasar türüne göre işlediği: Warrior ve Stalwart kılıcı yumuşatır ama Fireball'u değil, Ranger Fireball'u yumuşatır ama kılıcı değil.",
@@ -1551,21 +1542,9 @@ export default {
   "training.scenario.blind-denial.label": "Blind",
   "training.scenario.blind-denial.teaches":
     "Blind bir saldırganın on vuruştan dokuzunu ıskaladığı: iki okçu, biri Blind.",
-  "training.scenario.kiting-and-cripple.label": "Kaçarak vurma ve Crippled",
-  "training.scenario.kiting-and-cripple.teaches":
-    "Hareket eden bir hedefin önüne nişan almak ve Crippled bir hedefin yarı hızda yürüdüğü.",
-  "training.scenario.weapon-dps.label": "Silah DPS",
-  "training.scenario.weapon-dps.teaches":
-    "Silahının saniyede ne yaptığı: Space'e bas ve silah satırını oku.",
-  "training.scenario.dodge-drill.label": "Kaçınma alıştırması",
-  "training.scenario.dodge-drill.teaches":
-    "Okun, olacağın yere düştüğü: ok yaydan çıktıktan sonra dön.",
   "training.scenario.obstacles-and-los.label": "Görüş ve menzil",
   "training.scenario.obstacles-and-los.teaches":
     "Bir düşmanı görmenin ona ulaşmak olmadığı: sütunun arkasındakine kullanılan beceri etrafından dolaşır, menzil dışındakine kullanılan yaklaşır.",
-  "training.scenario.fireball-dodge.label": "Fireball'dan kaç",
-  "training.scenario.fireball-dodge.teaches":
-    "Fireball'un bir ok gibi uçtuğu: çıkarken yana adım at, hiçbir şey yanmaz (#535).",
   "training.scenario.block.label": "Engel",
   "training.scenario.block.teaches":
     "Guardian'ın vuruşlarının yarısını savuşturduğu, ama büyünün içinden geçtiği (#534).",
@@ -1575,15 +1554,6 @@ export default {
   "training.scenario.aoe-cluster.label": "Alan: küme",
   "training.scenario.aoe-cluster.teaches":
     "Sıçrayan hasarın hedefini merkez aldığı: ortadakine atılan Fireball beşini de yakar, geride kalan iki kişiden hiçbirini değil.",
-  "training.scenario.aoe-cap.label": "Alan: sınır",
-  "training.scenario.aoe-cap.teaches":
-    "Barrage'ın altıda durduğu: yedisi sıkışık durur ve biri hep kurtulur.",
-  "training.scenario.aoe-friendly-fire.label": "Alan: dost ateşi",
-  "training.scenario.aoe-friendly-fire.teaches":
-    "Sıçrayan hasarın kendi tarafına asla zarar vermediği: kümedeki müttefik hiçbir şey almaz.",
-  "training.scenario.aoe-line-of-sight.label": "Alan: görüş hattı",
-  "training.scenario.aoe-line-of-sight.teaches":
-    "Sıçrayan hasarın duvarlarda durduğu: sütunun önündeki üçü yanar, arkasındaki ikisi yanmaz.",
   "training.scenario.moving-targets.label": "Hareketli hedefler",
   "training.scenario.moving-targets.teaches":
     "Hareket edeni vurmak: koşanın önüne nişan al, kaçanı yakala, seni kovalayana dön.",
@@ -1701,9 +1671,8 @@ export default {
   "tutorial.menu.team.sizeDone": "Takım boyutu 2v2",
   "tutorial.menu.team.open": "Takım dizilimlerinin bulunduğu Takımlar'ı aç.",
   "tutorial.menu.team.openDone": "Takımlar'ı aç",
-  "tutorial.menu.team.problems":
-    "Kaydet takımı her zaman saklar. İpucu, takımın oynanmasını engelleyen ilk şeyi söyler.",
-  "tutorial.menu.team.save": "Takımını kaydet.",
+  "tutorial.menu.team.save":
+    "Takımını kaydet. Kaydet onu her zaman saklar ve ipucu takımın oynanmasını hâlâ engelleyen her şeyi söyler.",
   "tutorial.menu.team.saveDone": "Kaydet",
   "tutorial.menu.team.title": "Başarılı olmak için bir takım kur.",
   "tutorial.gate.hint": "Sisin içine, peşimden.",

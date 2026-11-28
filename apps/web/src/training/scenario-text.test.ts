@@ -12,9 +12,9 @@ describe("scenarioText (#3036)", () => {
   });
 
   it("reads the English text that used to live in game-core", () => {
-    const target = TRAINING_SCENARIOS.find(({ id }) => id === "target-dummy");
-    if (target === undefined) throw new Error("no target-dummy");
-    expect(scenarioText(target, "label")).toBe("Target dummy");
+    const ladder = TRAINING_SCENARIOS.find(({ id }) => id === "armor-ladder");
+    if (ladder === undefined) throw new Error("no armor-ladder");
+    expect(scenarioText(ladder, "label")).toBe("Armor ladder");
   });
 
   it("throws for a scenario the catalog does not know", () => {

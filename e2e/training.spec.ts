@@ -173,8 +173,11 @@ test("(1) the arena is a third column, left of the editor and the library", asyn
 
 test("(2) the arena ignores the keyboard until it is clicked", async ({ page }) => {
   const canvas = await openTraining(page);
+  await page.locator("select.training-scenario").selectOption("armor-ladder");
+  await expect(page.locator(".training-log")).toContainText("── Armor ladder ──");
+  await stillArena(page, canvas);
 
-  // Nobody moves on their own in the target-dummy scenario.
+  // Nobody moves on their own on the armor ladder.
   const first = await arenaShot(page, canvas);
   await page.waitForTimeout(700);
   expect(await arenaShot(page, canvas)).toEqual(first);
@@ -670,12 +673,12 @@ test("(13) a recharging skill shows the clock-wipe and the seconds left, then cl
   await expect(slot).not.toHaveClass(/\bis-recharging\b/);
 });
 
-test("(14) in Weapon DPS, Space swings and the meter's weapon row counts it (#162)", async ({
+test("(14) on the armor ladder, Space swings and the meter's weapon row counts it (#162)", async ({
   page,
 }) => {
   await openTraining(page);
-  await page.locator("select.training-scenario").selectOption("weapon-dps");
-  await expect(page.locator(".training-log")).toContainText("── Weapon DPS ──");
+  await page.locator("select.training-scenario").selectOption("armor-ladder");
+  await expect(page.locator(".training-log")).toContainText("── Armor ladder ──");
   await takeControl(page);
 
   await page.keyboard.press(key("attack"));
@@ -684,7 +687,7 @@ test("(14) in Weapon DPS, Space swings and the meter's weapon row counts it (#16
   // the CPU is loaded (#327), so this waits the default.
   await expect(meter(page, "weapon-skills")).not.toHaveText(/^0 \//);
   // Named for the weapon that swung, by the character who swung it.
-  await expect(page.locator(".training-log")).toContainText(/Wand \(.+\) hits Melee dummy/);
+  await expect(page.locator(".training-log")).toContainText(/Wand \(.+\) hits Caster \(60\)/);
 });
 
 test("(33) in Block, the Guardian dummy blocks some swings, and the log says so (#534)", async ({
@@ -721,8 +724,8 @@ test("(15) an empty bar is never dimmed, and Space still swings (#360)", async (
   await expect(page.locator(FILLED_SLOTS)).toHaveCount(0);
   await expect(overlay).toBeHidden();
 
-  await page.locator("select.training-scenario").selectOption("weapon-dps");
-  await expect(page.locator(".training-log")).toContainText("── Weapon DPS ──");
+  await page.locator("select.training-scenario").selectOption("armor-ladder");
+  await expect(page.locator(".training-log")).toContainText("── Armor ladder ──");
   await expect(overlay).toBeHidden();
   await takeControl(page);
   await page.keyboard.press(key("attack"));
@@ -737,8 +740,8 @@ test("(16) Tab targets in the arena and never leaves it for the name field (#268
   await openTraining(page);
   const name = page.locator("input.editor-name");
   const original = await name.inputValue();
-  await page.locator("select.training-scenario").selectOption("weapon-dps");
-  await expect(page.locator(".training-log")).toContainText("── Weapon DPS ──");
+  await page.locator("select.training-scenario").selectOption("armor-ladder");
+  await expect(page.locator(".training-log")).toContainText("── Armor ladder ──");
   await takeControl(page);
 
   // The repro: Tab used to move focus to the name field, and Space then
@@ -751,7 +754,7 @@ test("(16) Tab targets in the arena and never leaves it for the name field (#268
   // game time, which runs slower than wall time under load (#327), so
   // this waits the default.
   await expect(meter(page, "weapon-skills")).not.toHaveText(/^0 \//);
-  await expect(page.locator(".training-log")).toContainText(/Wand \(.+\) hits Melee dummy/);
+  await expect(page.locator(".training-log")).toContainText(/Wand \(.+\) hits Caster \(60\)/);
 });
 
 test("(17) after Esc releases the arena, Tab is the browser's again (#268)", async ({ page }) => {
@@ -894,23 +897,26 @@ test("(20) a double right click on a far enemy attacks it: you walk there and sw
   await page.getByRole("button", { name: "new character" }).click();
   await expect(professionField(page, "primary")).toHaveAttribute("data-value", "warrior");
   const canvas = page.locator(".training canvas");
-  await page.locator("select.training-scenario").selectOption("weapon-dps");
-  await expect(page.locator(".training-log")).toContainText("── Weapon DPS ──");
+  await page.locator("select.training-scenario").selectOption("armor-ladder");
+  await expect(page.locator(".training-log")).toContainText("── Armor ladder ──");
   await takeControl(page);
   await wholeMap(page);
   // Near enough that the view, which follows you (#721), shows the dummy.
   await walkTo(page, canvas, { x: 250, y: 210 });
 
-  // The bow-range dummy, at (480, 210): far out of a sword's reach.
-  const dummy = (await trainingView(page, canvas)).onPage({ x: 480, y: 210 });
+  // The warded caster, at (460, 210): far out of a sword's reach.
+  const dummy = (await trainingView(page, canvas)).onPage({ x: 460, y: 210 });
   await page.mouse.dblclick(dummy.x, dummy.y, { button: "right" });
 
   await expect(page.locator(".training-attacking")).toBeVisible();
   // Only a body that walked the whole way there can land this. The walk
   // is in game time, which runs slower than wall time under load (#327).
-  await expect(page.locator(".training-log")).toContainText(/Sword \(.+\) hits Bow-range dummy/, {
-    timeout: 20_000,
-  });
+  await expect(page.locator(".training-log")).toContainText(
+    /Sword \(.+\) hits Warded caster \(84\)/,
+    {
+      timeout: 20_000,
+    },
+  );
 });
 
 test("(21) the casting slot is lit, and Esc cancels the cast and flashes it (#300)", async ({
@@ -1242,21 +1248,21 @@ test("(29) an attack skill pressed out of reach walks in, then lands (#415)", as
   await page.locator(".skill-box", { hasText: "Swift Chop" }).locator(".skill-box-equip").click();
   await expectFilledSlots(page, ["Swift Chop"]);
   const canvas = page.locator(".training canvas");
-  await page.locator("select.training-scenario").selectOption("weapon-dps");
-  await expect(page.locator(".training-log")).toContainText("── Weapon DPS ──");
+  await page.locator("select.training-scenario").selectOption("armor-ladder");
+  await expect(page.locator(".training-log")).toContainText("── Armor ladder ──");
   await takeControl(page);
   await wholeMap(page);
   // Near enough that the view, which follows you (#721), shows the dummy.
   await walkTo(page, canvas, { x: 250, y: 210 });
 
-  // Target the bow-range dummy, at (480, 210), far out of an axe's reach.
-  const dummy = (await trainingView(page, canvas)).onPage({ x: 480, y: 210 });
+  // Target the warded caster, at (460, 210), far out of an axe's reach.
+  const dummy = (await trainingView(page, canvas)).onPage({ x: 460, y: 210 });
   await page.mouse.click(dummy.x, dummy.y, { button: "right" });
   await page.keyboard.press(skillKey(0));
 
   // Not refused: no "out of range", and the hero walks there to chop. The
   // walk is in game time, which runs slower than wall time under load (#327).
-  await expect(page.locator(".training-log")).toContainText(/Swift Chop .*Bow-range dummy/, {
+  await expect(page.locator(".training-log")).toContainText(/Swift Chop .*Warded caster \(84\)/, {
     timeout: 20_000,
   });
   await expect(page.locator(".training-log")).not.toContainText("out of range");
@@ -1264,26 +1270,26 @@ test("(29) an attack skill pressed out of reach walks in, then lands (#415)", as
 
 test("(30) a spell pressed out of range walks in, then goes off (#499)", async ({ page }) => {
   const canvas = await openTraining(page);
-  await page.locator("select.training-scenario").selectOption("weapon-dps");
-  await expect(page.locator(".training-log")).toContainText("── Weapon DPS ──");
+  await page.locator("select.training-scenario").selectOption("armor-ladder");
+  await expect(page.locator(".training-log")).toContainText("── Armor ladder ──");
   await takeControl(page);
   await wholeMap(page);
 
-  // Target the bow-range dummy, at (480, 210), from where the view, which
+  // Target the warded caster, at (460, 210), from where the view, which
   // follows you (#721), shows it.
   await walkTo(page, canvas, { x: 250, y: 210 });
-  const dummy = (await trainingView(page, canvas)).onPage({ x: 480, y: 210 });
+  const dummy = (await trainingView(page, canvas)).onPage({ x: 460, y: 210 });
   await page.mouse.click(dummy.x, dummy.y, { button: "right" });
 
   // A left click walks and keeps the target (#438): to the top-left
-  // corner, about 500 from the dummy, out of Fireball's 420.
+  // corner, about 480 from the dummy, out of Fireball's 420.
   await walkTo(page, canvas, { x: 20, y: 20 });
   await page.keyboard.press(skillKey(0));
 
   // Not refused: the hero walks back in and casts. In game time, which
   // runs slower than wall time under load (#327).
   await expect(page.locator('.training-log-row[data-tone="damage"]').first()).toContainText(
-    /Fireball.*Bow-range dummy/,
+    /Fireball.*Warded caster \(84\)/,
     { timeout: 20_000 },
   );
   await expect(page.locator(".training-log")).not.toContainText("out of range");
@@ -1304,8 +1310,8 @@ test("(31) a slot out of reach of the target is marked, and the mark goes once i
   await openLibraryGroup(page, "Axe Mastery");
   await page.locator(".skill-box", { hasText: "Swift Chop" }).locator(".skill-box-equip").click();
   const canvas = page.locator(".training canvas");
-  await page.locator("select.training-scenario").selectOption("weapon-dps");
-  await expect(page.locator(".training-log")).toContainText("── Weapon DPS ──");
+  await page.locator("select.training-scenario").selectOption("armor-ladder");
+  await expect(page.locator(".training-log")).toContainText("── Armor ladder ──");
   await takeControl(page);
   await wholeMap(page);
   const slot = page.locator(FILLED_SLOTS).first();
@@ -1314,8 +1320,8 @@ test("(31) a slot out of reach of the target is marked, and the mark goes once i
   // No target, no mark.
   await expect(slot).not.toHaveClass(/is-out-of-range/);
 
-  // The bow-range dummy, at (480, 210), far out of an axe's reach.
-  const dummy = (await trainingView(page, canvas)).onPage({ x: 480, y: 210 });
+  // The warded caster, at (460, 210), far out of an axe's reach.
+  const dummy = (await trainingView(page, canvas)).onPage({ x: 460, y: 210 });
   await page.mouse.click(dummy.x, dummy.y, { button: "right" });
   await expect(slot).toHaveClass(/is-out-of-range/);
   // A shape, not only a colour: the `↔` in the corner (#719).
@@ -1378,12 +1384,21 @@ test("(34) Backbreaker lays the melee dummy flat until it rises (#545)", async (
   await openLibraryGroup(page, "Hammer Mastery");
   await page.locator(".skill-box", { hasText: "Backbreaker" }).locator(".skill-box-equip").click();
   const canvas = page.locator(".training canvas");
-  await page.locator("select.training-scenario").selectOption("weapon-dps");
-  await expect(page.locator(".training-log")).toContainText("── Weapon DPS ──");
+  await page.locator("select.training-scenario").selectOption("armor-ladder");
+  await expect(page.locator(".training-log")).toContainText("── Armor ladder ──");
   await takeControl(page);
+  // Near enough that the view, which follows you (#721), shows the dummy.
+  await wholeMap(page);
+  await walkTo(page, canvas, { x: 250, y: 210 });
+  // Back to Default, so the probe below lies well inside the body.
+  const stage = page.locator(".training-stage");
+  await stage.hover();
+  await page.mouse.wheel(0, -100);
+  await expect(stage).toHaveAttribute("data-zoom-step", "Default");
+  await settleCamera(page);
 
-  // The melee dummy, at (136, 210), in reach from spawn.
-  const dummy = (await trainingView(page, canvas)).onPage({ x: 136, y: 210 });
+  // The caster, at (360, 210): the double click walks in and swings.
+  const dummy = (await trainingView(page, canvas)).onPage({ x: 360, y: 210 });
   await page.mouse.dblclick(dummy.x, dummy.y, { button: "right" });
   // Backbreaker costs 9 strikes, one a landed blow (#463): about 16 s of
   // swinging, in game time, which runs slower than wall time under load
@@ -1392,10 +1407,11 @@ test("(34) Backbreaker lays the melee dummy flat until it rises (#545)", async (
     timeout: 40_000,
   });
 
-  // One pixel inside the standing disc, across the dummy's facing (it
-  // faces the player, along x): body colour while it stands, floor once
-  // it lies flattened along its facing. Read where the camera is now.
-  const probe = (await trainingView(page, canvas)).onPage({ x: 136, y: 210 + 0.8 * 14 });
+  // One pixel across the dummy's facing (it faces the player, along x),
+  // inside the standing figure's shadow, which reaches about 0.9 r, and
+  // outside the lying body, flattened to 0.55 r along its facing: shadow
+  // while it stands, floor once it lies. Read where the camera is now.
+  const probe = (await trainingView(page, canvas)).onPage({ x: 360, y: 210 + 0.62 * 14 });
   const pixel = (): Promise<Buffer> =>
     page.screenshot({
       clip: { x: Math.round(probe.x), y: Math.round(probe.y), width: 1, height: 1 },
@@ -1404,9 +1420,11 @@ test("(34) Backbreaker lays the melee dummy flat until it rises (#545)", async (
 
   await page.keyboard.press(skillKey(0));
   await expect(page.locator(".training-log")).toContainText(
-    /Backbreaker \(.+\) knocks down Melee dummy \(60 armor\) \(4 s\)/,
+    /Backbreaker \(.+\) knocks down Caster \(60\) \(4 s\)/,
   );
-  expect(await pixel()).not.toEqual(standing);
+  // The log can beat the frame that draws it lying: the view renders
+  // the snapshots a little behind. Down within its 4 s.
+  await expect.poll(pixel, { timeout: 3_000 }).not.toEqual(standing);
   // Up again after its 4 s, drawn from the snapshot alone.
   await expect.poll(pixel, { timeout: 15_000 }).toEqual(standing);
 });
@@ -1623,8 +1641,8 @@ test("(40) an adrenaline skill's slot fills from dark to lit as it charges (#826
   await page.locator(".skill-box", { hasText: "Sever Artery" }).locator(".skill-box-equip").click();
   await expectFilledSlots(page, ["Sever Artery"]);
   const canvas = page.locator(".training canvas");
-  await page.locator("select.training-scenario").selectOption("weapon-dps");
-  await expect(page.locator(".training-log")).toContainText("── Weapon DPS ──");
+  await page.locator("select.training-scenario").selectOption("armor-ladder");
+  await expect(page.locator(".training-log")).toContainText("── Armor ladder ──");
   await takeControl(page);
 
   const slot = page.locator(FILLED_SLOTS).first();
@@ -1638,10 +1656,13 @@ test("(40) an adrenaline skill's slot fills from dark to lit as it charges (#826
   expect(await fill()).toBe(0);
   await expect(slot).toHaveCSS("opacity", "1");
 
-  // The melee dummy, at (136, 210), in reach from spawn. Each landed blow
-  // is a strike (#463), in game time, which runs slower than wall time
-  // under load (#327).
-  const dummy = (await trainingView(page, canvas)).onPage({ x: 136, y: 210 });
+  // Near enough that the view, which follows you (#721), shows the dummy.
+  await wholeMap(page);
+  await walkTo(page, canvas, { x: 250, y: 210 });
+  // The caster, at (360, 210): the double click walks in and swings. Each
+  // landed blow is a strike (#463), in game time, which runs slower than
+  // wall time under load (#327).
+  const dummy = (await trainingView(page, canvas)).onPage({ x: 360, y: 210 });
   await page.mouse.dblclick(dummy.x, dummy.y, { button: "right" });
   await expect.poll(fill, { timeout: 20_000 }).toBeGreaterThan(0);
   expect(await fill()).toBeLessThan(1);
@@ -1666,9 +1687,10 @@ test("(41) a well with no corpse near sacrifices Health and goes off anyway (#11
     .locator(".skill-box", { hasText: "Well of Suffering" })
     .locator(".skill-box-equip")
     .click();
-  // Target dummy, the default: one immortal dummy, so no body ever lies
-  // in the well's reach.
-  await expect(page.locator(".training-log")).toContainText("── Target dummy ──");
+  // The armor ladder: immortal dummies only, so no body ever lies in the
+  // well's reach.
+  await page.locator("select.training-scenario").selectOption("armor-ladder");
+  await expect(page.locator(".training-log")).toContainText("── Armor ladder ──");
   await takeControl(page);
 
   // No corpse: not refused. The well costs 66% of your Health
@@ -1696,6 +1718,8 @@ test("(42) Symbol of Wrath strikes the dummy it was cast at once a second, five 
     .locator(".skill-box", { hasText: "Symbol of Wrath" })
     .locator(".skill-box-equip")
     .click();
+  await page.locator("select.training-scenario").selectOption("armor-ladder");
+  await expect(page.locator(".training-log")).toContainText("── Armor ladder ──");
   await takeControl(page);
 
   // No target: the cast picks the nearest dummy, and the symbol lands
@@ -1725,6 +1749,8 @@ test("(44) a burning dummy wears flames on its top edge until the burning ends (
   const fire = page.getByRole("slider", { name: "Fire Magic" });
   await fire.locator('.attribute-pip[data-pip="12"]').click();
   await expect(fire.locator(".editor-attribute-rank")).toHaveText("12");
+  await page.locator("select.training-scenario").selectOption("armor-ladder");
+  await expect(page.locator(".training-log")).toContainText("── Armor ladder ──");
   await takeControl(page);
   // The view follows you (#721): nearer the dummy, it is on the stage.
   await wholeMap(page);
@@ -1734,12 +1760,12 @@ test("(44) a burning dummy wears flames on its top edge until the burning ends (
   await page.keyboard.press("Tab");
   await expect.poll(() => shownNames(page)).toHaveLength(1);
 
-  // All three flames of the target dummy at (380, 210): from its top edge,
+  // All three flames of the caster at (360, 210), the nearest: from its top edge,
   // r above the centre, to under its health bar, r + 8.
   const flame = async (): Promise<Buffer> => {
     const view = await trainingView(page, canvas);
-    const from = view.onPage({ x: 380 - 10, y: 210 - 22 });
-    const to = view.onPage({ x: 380 + 10, y: 210 - 14 });
+    const from = view.onPage({ x: 360 - 10, y: 210 - 22 });
+    const to = view.onPage({ x: 360 + 10, y: 210 - 14 });
     return page.screenshot({
       clip: { x: from.x, y: from.y, width: to.x - from.x, height: to.y - from.y },
     });
@@ -1947,26 +1973,26 @@ test("(47) under Show names, a right click on a name only targets it; a left cli
   await page.getByRole("button", { name: "new character" }).click();
   await expect(professionField(page, "primary")).toHaveAttribute("data-value", "warrior");
   const canvas = page.locator(".training canvas");
-  await page.locator("select.training-scenario").selectOption("weapon-dps");
-  await expect(page.locator(".training-log")).toContainText("── Weapon DPS ──");
+  await page.locator("select.training-scenario").selectOption("armor-ladder");
+  await expect(page.locator(".training-log")).toContainText("── Armor ladder ──");
   await takeControl(page);
   await wholeMap(page);
   await walkTo(page, canvas, { x: 250, y: 210 });
   const stage = page.locator(".training-stage");
   const before = await stage.getAttribute("data-positions");
 
-  // The bow-range dummy's name: its bottom 3 px over the cast bar's top,
+  // The warded caster's name: its bottom 3 px over the cast bar's top,
   // 19 world units over the body's 14 radius and its figure (`nameBand`); 11 px text.
   await page.keyboard.down(key("show-names"));
   const view = await trainingView(page, canvas);
-  const bottom = view.onPage({ x: 480, y: 210 - 14 - stackOverheadRise(14) - 19 });
+  const bottom = view.onPage({ x: 460, y: 210 - 14 - stackOverheadRise(14) - 19 });
   const name = { x: bottom.x, y: bottom.y - 3 - 6 };
   await page.mouse.dblclick(name.x, name.y, { button: "right" });
   await page.keyboard.up(key("show-names"));
   await page.mouse.move(1, 1);
 
   // Targeted: only its name shows now.
-  await expect.poll(() => shownNames(page)).toEqual(["ranged"]);
+  await expect.poll(() => shownNames(page)).toEqual(["armor-84"]);
   // Long enough for an attack, or a walk, to have started.
   await page.waitForTimeout(1000);
   await expect(page.locator(".training-attacking")).toBeHidden();
@@ -2009,7 +2035,7 @@ for (const { locale, ui } of [
         .getByRole("button", { name: ui["rail.characters"], exact: true })
         .click();
       await page.getByRole("button", { name: ui["menu.newCharacter"], exact: true }).click();
-      await page.locator("select.training-scenario").selectOption("weapon-dps");
+      await page.locator("select.training-scenario").selectOption("armor-ladder");
       await takeControl(page);
       const attacking = page.locator(".training-attacking");
       const panel = page.locator(".training");

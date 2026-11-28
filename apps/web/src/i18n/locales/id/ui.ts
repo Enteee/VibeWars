@@ -379,8 +379,6 @@ export default {
   "cosmetics.detail": "{name}: {requirement}",
   "cosmetics.locked": "Terkunci",
   "cosmetics.previewing": "Pratinjau: {name}",
-  "cosmetics.previewPrimary": "Utama",
-  "cosmetics.previewSecondary": "Sekunder",
   "cosmetics.height": "Tinggi",
   "cosmetics.heightShort": "Pendek",
   "cosmetics.heightAverage": "Sedang",
@@ -390,9 +388,8 @@ export default {
   "cosmetics.buildAverage": "Sedang",
   "cosmetics.buildHeavy": "Kekar",
   "cosmetics.none": "Tidak ada",
-  "cosmetics.requires.streak": {
-    other: "{count} kemenangan peringkat beruntun",
-  },
+  "cosmetics.flameAuto":
+    "Rentetan {count} kemenangan peringkat atau lebih menyalakan nyala api di samping namamu.",
   "cosmetics.requires.top": "Top {rank}",
   "cosmetics.requires.wins": {
     other: "{count} kemenangan peringkat",
@@ -400,7 +397,6 @@ export default {
   "cosmetics.slot.aura": "Aura tanah",
   "cosmetics.slot.dissolve": "Pelarutan kematian",
   "cosmetics.slot.emblemFrame": "Bingkai lambang",
-  "cosmetics.slot.flame": "Api kemenangan beruntun",
   "cosmetics.slot.frame": "Bingkai papan nama",
   "cosmetics.slot.spawn": "Gaya kemunculan",
   "cosmetics.slot.swing": "Jejak senjata",
@@ -529,6 +525,8 @@ export default {
   "help.label": "Bantuan",
   "help.licences": "Lisensi pihak ketiga",
   "help.pages": "halaman bantuan",
+  "help.restartTutorial": "Ulangi tutorial",
+  "help.restartTutorialBusy": "Keluar dari pertandingan atau antrean dulu",
   "help.source": "Kode sumber",
   "help.trailer": "Trailer",
   "help.trailerDownload": "Unduh",
@@ -1451,12 +1449,6 @@ export default {
   "training.reset": "reset",
   "training.resetDivider": "reset",
   "training.scenario": "skenario",
-  "training.scenario.target-dummy.label": "Boneka sasaran",
-  "training.scenario.target-dummy.teaches":
-    "Apa yang sebenarnya dilakukan satu cast: pada armor 60, tepat angka di tooltip.",
-  "training.scenario.time-to-kill.label": "Waktu membunuh",
-  "training.scenario.time-to-kill.teaches":
-    "Damage berkelanjutanmu: berapa lama caster dengan 480 Darah bertahan, lagi dan lagi.",
   "training.scenario.physical-vs-elemental.label": "Fisik vs elemental",
   "training.scenario.physical-vs-elemental.teaches":
     "Bahwa armor menjawab jenis damage: Warrior dengan Stalwart Insignia meredam pedang tapi tidak Fireball, Ranger meredam Fireball tapi tidak pedang.",
@@ -1478,21 +1470,9 @@ export default {
   "training.scenario.blind-denial.label": "Blind",
   "training.scenario.blind-denial.teaches":
     "Bahwa penyerang yang Blind meleset sembilan dari sepuluh pukulan: dua pemanah, satu di antaranya Blind.",
-  "training.scenario.kiting-and-cripple.label": "Kiting dan Crippled",
-  "training.scenario.kiting-and-cripple.teaches":
-    "Membidik di depan sasaran yang bergerak, dan bahwa sasaran yang Crippled berjalan setengah kecepatan.",
-  "training.scenario.weapon-dps.label": "DPS senjata",
-  "training.scenario.weapon-dps.teaches":
-    "Apa yang dilakukan senjatamu per detik: tekan Space dan baca baris senjata.",
-  "training.scenario.dodge-drill.label": "Latihan menghindar",
-  "training.scenario.dodge-drill.teaches":
-    "Bahwa panah mendarat di tempat kamu tadinya berada: berbelok setelah panah lepas dari busur.",
   "training.scenario.obstacles-and-los.label": "Pandangan dan jangkauan",
   "training.scenario.obstacles-and-los.teaches":
     "Bahwa melihat Musuh tidak sama dengan mencapainya: Skill pada Musuh di balik pilar berjalan memutarinya, dan pada Musuh di luar jangkauan berjalan mendekat.",
-  "training.scenario.fireball-dodge.label": "Hindari Fireball",
-  "training.scenario.fireball-dodge.teaches":
-    "Bahwa Fireball terbang seperti panah: melangkah ke samping saat dilepaskan dan tidak ada yang terbakar (#535).",
   "training.scenario.block.label": "Tangkis",
   "training.scenario.block.teaches":
     "Bahwa Guardian menangkis separuh pukulanmu, dan Mantra menembusnya (#534).",
@@ -1502,15 +1482,6 @@ export default {
   "training.scenario.aoe-cluster.label": "Area: kerumunan",
   "training.scenario.aoe-cluster.teaches":
     "Bahwa serangan area berpusat pada sasarannya: Fireball di tengah membakar kelima-limanya, dan tidak satu pun yang tercecer.",
-  "training.scenario.aoe-cap.label": "Area: batas",
-  "training.scenario.aoe-cap.teaches":
-    "Bahwa Barrage berhenti di enam: tujuh berdesakan, dan satu selalu selamat.",
-  "training.scenario.aoe-friendly-fire.label": "Area: tembakan kawan",
-  "training.scenario.aoe-friendly-fire.teaches":
-    "Bahwa serangan area tidak pernah melukai pihakmu sendiri: sekutu di kerumunan tidak kena apa-apa.",
-  "training.scenario.aoe-line-of-sight.label": "Area: garis pandang",
-  "training.scenario.aoe-line-of-sight.teaches":
-    "Bahwa serangan area berhenti di dinding: tiga di depan pilar terbakar, dua di belakangnya tidak.",
   "training.scenario.moving-targets.label": "Sasaran bergerak",
   "training.scenario.moving-targets.teaches":
     "Mengenai yang bergerak: bidik di depan pelari, kejar yang kabur, dan berbalik pada yang mengejarmu.",
@@ -1629,9 +1600,8 @@ export default {
   "tutorial.menu.team.sizeDone": "Ukuran tim 2v2",
   "tutorial.menu.team.open": "Buka Tim, tempat build timmu berada.",
   "tutorial.menu.team.openDone": "Buka Tim",
-  "tutorial.menu.team.problems":
-    "Simpan selalu menyimpan tim. Petunjuknya menyebut hal pertama yang membuat tim belum bisa dimainkan.",
-  "tutorial.menu.team.save": "Simpan timmu.",
+  "tutorial.menu.team.save":
+    "Simpan timmu. Simpan selalu menyimpannya, dan petunjuknya menyebut apa pun yang masih membuat tim tidak bisa dimainkan.",
   "tutorial.menu.team.saveDone": "Simpan",
   "tutorial.menu.team.title": "Bangun tim untuk sukses.",
   "tutorial.gate.hint": "Masuk ke kabut, ikuti aku.",

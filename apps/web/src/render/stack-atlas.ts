@@ -6,6 +6,7 @@ import { CREATURE_DRAWN_RADIUS } from "./creature-shape.js";
 import { accentOf, outfitOf } from "./profession-outfits.js";
 import {
   STACK_BAKED_HEADINGS,
+  STACK_EMBLEM_HEADINGS,
   STACK_HEIGHT,
   STACK_OUTLINE,
   STACK_OUTLINE_WIDTH,
@@ -18,6 +19,7 @@ import {
   creaturePose,
   creatureSlices,
   creatureStack,
+  stackEmblemLayers,
   stackLayers,
   stackSlices,
   stackTones,
@@ -25,6 +27,13 @@ import {
   type StackLayer,
   type StackPose,
 } from "./sprite-stack.js";
+import {
+  emblemKey,
+  stackEmblem,
+  wearsEmblem,
+  type StackEmblem,
+  type StackEmblemFrame,
+} from "./stack-emblem.js";
 
 /**
  * Every stacked figure of a match baked once into one atlas (ADR-0057,
@@ -37,13 +46,15 @@ import {
  */
 
 /**
- * A body's figure: its body colour, the cape it wears, the professions
- * its outfit and accent follow (#4175), and its height and build (#4176).
+ * A body's figure: its body colour, the cape it wears and the frame
+ * round its emblem (#4308), the professions its outfit and accent follow
+ * (#4175), and its height and build (#4176).
  */
 export interface BodyStackLook {
   readonly kind: "body";
   readonly body: number;
   readonly cape: CapeLook | undefined;
+  readonly emblemFrame: StackEmblemFrame | undefined;
   readonly primary: ProfessionId | undefined;
   readonly secondary: ProfessionId | undefined;
   readonly physique: FigureBody;
@@ -110,6 +121,10 @@ export type BakeContext = Pick<
   | "fill"
   | "stroke"
   | "clearRect"
+  | "save"
+  | "restore"
+  | "rect"
+  | "clip"
 >;
 
 /** Where an atlas lives: a canvas texture, in a match Phaser's. */
@@ -124,6 +139,18 @@ export interface AtlasSurface {
    * space a surface already had, so the rest of it is on the GPU as is.
    */
   refreshRect(x: number, y: number, width: number, height: number): void;
+  /**
+   * Draw the `width` × `height` of the canvas at `fromX`, `fromY` at
+   * `toX`, `toY`, mirrored left to right (#4308).
+   */
+  mirrorRect(
+    fromX: number,
+    fromY: number,
+    toX: number,
+    toY: number,
+    width: number,
+    height: number,
+  ): void;
   destroy(): void;
 }
 
@@ -132,13 +159,19 @@ export type SurfaceFactory = (width: number, height: number) => AtlasSurface;
 
 const css = (colour: number): string => `#${colour.toString(16).padStart(6, "0")}`;
 
-/** A look's name: a body's colours, professions and physique, or a creature's look, which is all a bake depends on. */
+/**
+ * A look's name: a body's colours, its emblem (#4308), professions and
+ * physique, or a creature's look, which is all a bake depends on.
+ */
 export function stackLookKey(look: StackLook): string {
   if (look.kind === "creature") {
     return `creature:${look.look}`;
   }
   const { cape } = look;
-  const worn = cape === undefined ? "" : `/${css(cape.main)}${css(cape.trim)}`;
+  const worn =
+    cape === undefined
+      ? ""
+      : `/${css(cape.main)}${css(cape.trim)}${emblemKey(cape, look.emblemFrame)}`;
   const { height, build } = look.physique;
   return `${css(look.body)}${worn}+${look.primary ?? ""}+${look.secondary ?? ""}+${height}+${build}`;
 }
@@ -167,6 +200,40 @@ export function stackFrameName(
   return `${key}:${String(bucket)}:${pose}`;
 }
 
+/** `points`, offset by `x`, `y`, as `context`'s path. */
+function trace(
+  context: BakeContext,
+  x: number,
+  y: number,
+  points: readonly { readonly x: number; readonly y: number }[],
+): void {
+  context.beginPath();
+  points.forEach((p, i) => {
+    if (i === 0) {
+      context.moveTo(x + p.x, y + p.y);
+    } else {
+      context.lineTo(x + p.x, y + p.y);
+    }
+  });
+  context.closePath();
+}
+
+/** Every one of `layers` filled into `context`, the centre of the feet at `x`, `y`. */
+function fillLayers(
+  context: BakeContext,
+  x: number,
+  y: number,
+  layers: readonly StackLayer[],
+): void {
+  for (const layer of layers) {
+    context.fillStyle = css(layer.colour);
+    context.globalAlpha = layer.alpha;
+    trace(context, x, y, layer.points);
+    context.fill();
+  }
+  context.globalAlpha = 1;
+}
+
 /**
  * `layers` into `context` with the centre of the feet at `x`, `y`: every
  * layer's outline, then every layer, so the outline shows only round the
@@ -178,31 +245,14 @@ function bakeLayers(
   y: number,
   layers: readonly StackLayer[],
 ): void {
-  const trace = (points: readonly { readonly x: number; readonly y: number }[]): void => {
-    context.beginPath();
-    points.forEach((p, i) => {
-      if (i === 0) {
-        context.moveTo(x + p.x, y + p.y);
-      } else {
-        context.lineTo(x + p.x, y + p.y);
-      }
-    });
-    context.closePath();
-  };
   context.strokeStyle = css(STACK_OUTLINE);
   context.lineWidth = STACK_OUTLINE_WIDTH * 2 * STACK_BAKE_SCALE;
   context.lineJoin = "round";
   for (const layer of layers) {
-    trace(layer.points);
+    trace(context, x, y, layer.points);
     context.stroke();
   }
-  for (const layer of layers) {
-    context.fillStyle = css(layer.colour);
-    context.globalAlpha = layer.alpha;
-    trace(layer.points);
-    context.fill();
-  }
-  context.globalAlpha = 1;
+  fillLayers(context, x, y, layers);
 }
 
 /** One body's figure into `context` with the centre of its feet at `x`, `y`. */
@@ -227,16 +277,69 @@ export function bakeFigure(
       r,
       stackTones(look.body, look.cape, outfit, accent),
       look.physique.height,
+      stackEmblem(look.cape, look.emblemFrame),
     ),
   );
 }
 
+/**
+ * The emblem `look` wears at `bucket` in `pose` filled into `context`
+ * over its figure's mirror, already there flipped, with the centre of its
+ * feet at `x`, `y` (#4308): the layers in the box round the emblem.
+ */
+function bakeEmblem(
+  context: BakeContext,
+  x: number,
+  y: number,
+  look: BodyStackLook,
+  emblem: StackEmblem,
+  bucket: number,
+  pose: StackPose,
+): void {
+  const outfit = outfitOf(look.primary);
+  const accent = accentOf(look.secondary);
+  const mirror = bakedFrame(bucket, pose, false);
+  const shown = stackEmblemLayers(
+    stackSlices(pose, outfit, accent, look.physique),
+    bucketFacing(bucket),
+    STACK_BAKE_RADIUS * STACK_BAKE_SCALE,
+    stackTones(look.body, look.cape, outfit, accent),
+    look.physique.height,
+    emblem,
+    {
+      slices: stackSlices(mirror.pose, outfit, accent, look.physique),
+      facing: bucketFacing(mirror.bucket),
+    },
+  );
+  if (shown === undefined) {
+    return;
+  }
+  // Clipped to whole pixels round the emblem, so its box leaves no seam.
+  const left = Math.floor(x + shown.left);
+  const top = Math.floor(y + shown.top);
+  context.save();
+  context.beginPath();
+  context.rect(left, top, Math.ceil(x + shown.right) - left, Math.ceil(y + shown.bottom) - top);
+  context.clip();
+  fillLayers(context, x, y, shown.layers);
+  context.restore();
+}
 /** How tall the figure stands over its feet, world units, at radius `r`. */
 export function stackRise(r: number): number {
   return STACK_HEIGHT * r;
 }
 
-/** One look's row of the atlas: its frames, all one size. */
+/** Where a row's first frame sits on the atlas, pixels. */
+interface RowPlace {
+  readonly x: number;
+  readonly y: number;
+}
+
+/**
+ * One look's row of the atlas: its frames, all one size, `perLine` of
+ * them a line, the rest on lines under it. A frame with a `mirror` is
+ * that frame of the row flipped, `bake` drawing over it (#4308).
+ */
 interface StackRow {
   readonly key: string;
   readonly width: number;
@@ -244,26 +347,70 @@ interface StackRow {
   readonly feetX: number;
   readonly feetY: number;
   readonly radius: number;
+  readonly perLine: number;
   readonly frames: readonly {
     readonly name: string;
+    readonly mirror: number | undefined;
     readonly bake: (context: BakeContext, x: number, y: number) => void;
   }[];
 }
 
-/** A body look's row: its baked headings by its poses, in its physique's frame. */
+/** How much of the atlas `row` covers, pixels: its lines of frames. */
+function rowSpan(row: StackRow): { readonly width: number; readonly height: number } {
+  return {
+    width: row.width * Math.min(row.frames.length, row.perLine),
+    height: row.height * Math.ceil(row.frames.length / row.perLine),
+  };
+}
+
+/** Where `row`'s frame `i` sits on the atlas, its row at `place`. */
+function frameAt(row: StackRow, place: RowPlace, i: number): RowPlace {
+  return {
+    x: place.x + (i % row.perLine) * row.width,
+    y: place.y + Math.floor(i / row.perLine) * row.height,
+  };
+}
+
+/**
+ * A body look's row: its baked headings by its poses, in its physique's
+ * frame; with an emblem (#4308), its emblem headings by its poses on a
+ * second line, so a heavy body's row stays narrower than a GPU's texture.
+ * An emblem heading is its mirror flipped, its emblem filled over it the
+ * right way round, a fraction of a whole bake.
+ */
 function bodyRow(key: string, look: BodyStackLook): StackRow {
+  const baked: StackRow["frames"] = STACK_POSES.flatMap((pose) =>
+    STACK_BAKED_HEADINGS.map((bucket) => ({
+      name: stackFrameName(key, bucket, pose),
+      mirror: undefined,
+      bake: (context: BakeContext, x: number, y: number) => {
+        bakeFigure(context, x, y, look, bucket, pose);
+      },
+    })),
+  );
+  const emblem = stackEmblem(look.cape, look.emblemFrame);
+  const worn: StackRow["frames"] =
+    emblem === undefined
+      ? []
+      : STACK_POSES.flatMap((pose) =>
+          STACK_EMBLEM_HEADINGS.map((bucket) => {
+            const mirrored = bakedFrame(bucket, pose, false);
+            const name = stackFrameName(key, mirrored.bucket, mirrored.pose);
+            return {
+              name: stackFrameName(key, bucket, pose),
+              mirror: baked.findIndex((frame) => frame.name === name),
+              bake: (context: BakeContext, x: number, y: number) => {
+                bakeEmblem(context, x, y, look, emblem, bucket, pose);
+              },
+            };
+          }),
+        );
   return {
     key,
     ...stackFrameSize(look.physique),
     radius: STACK_BAKE_RADIUS,
-    frames: STACK_POSES.flatMap((pose) =>
-      STACK_BAKED_HEADINGS.map((bucket) => ({
-        name: stackFrameName(key, bucket, pose),
-        bake: (context: BakeContext, x: number, y: number) => {
-          bakeFigure(context, x, y, look, bucket, pose);
-        },
-      })),
-    ),
+    perLine: baked.length,
+    frames: [...baked, ...worn],
   };
 }
 
@@ -297,19 +444,15 @@ function creatureRow(key: string, look: CreatureLook): StackRow | undefined {
     feetX,
     feetY,
     radius,
+    perLine: frames.length,
     frames: frames.map(({ name, layers }) => ({
       name,
+      mirror: undefined,
       bake: (context: BakeContext, x: number, y: number) => {
         bakeLayers(context, x, y, layers);
       },
     })),
   };
-}
-
-/** Where a row's first frame sits on the atlas, pixels. */
-interface RowPlace {
-  readonly x: number;
-  readonly y: number;
 }
 
 /**
@@ -600,7 +743,7 @@ export class StackAtlas {
               false,
             );
       }
-      const baked = bakedFrame(bucket, pose);
+      const baked = bakedFrame(bucket, pose, wearsEmblem(look.cape));
       return at(stackFrameName(key, baked.bucket, baked.pose), baked.flipped);
     }
     this.bakeLater([look]);
@@ -668,7 +811,7 @@ export class StackAtlas {
     const shelf = shelves.at.get(row.key);
     if (shelf === undefined) {
       this.places.set(row.key, { x: 0, y: shelves.height + this.bodiesBottom });
-      this.bodiesBottom += row.height;
+      this.bodiesBottom += rowSpan(row).height;
     } else {
       this.places.set(row.key, shelf);
     }
@@ -683,10 +826,7 @@ export class StackAtlas {
   private room(fresh: boolean): number {
     const shelves = creatureShelves();
     const height = shelves.height + this.bodiesBottom;
-    const across = Math.max(
-      shelves.width,
-      ...this.rows.map((row) => row.width * row.frames.length),
-    );
+    const across = Math.max(shelves.width, ...this.rows.map((row) => rowSpan(row).width));
     if (this.surface === undefined || fresh || height > this.capacity || across > this.width) {
       this.surface?.destroy();
       this.capacity = Math.max(height, this.capacity * 2);
@@ -765,18 +905,21 @@ export class StackAtlas {
     if (place === undefined || from >= to) {
       return drawn;
     }
-    const left = place.x + from * row.width;
-    const width = (to - from) * row.width;
-    surface.context.clearRect(left, place.y, width, row.height);
+    let covered = drawn;
     for (let i = from; i < to; i += 1) {
-      row.frames[i]?.bake(
-        surface.context,
-        place.x + i * row.width + row.feetX,
-        place.y + row.feetY,
-      );
+      const { x, y } = frameAt(row, place, i);
+      const frame = row.frames[i];
+      surface.context.clearRect(x, y, row.width, row.height);
+      if (frame?.mirror !== undefined) {
+        // Its mirror is a frame before it, so already drawn on this surface.
+        const mirror = frameAt(row, place, frame.mirror);
+        surface.mirrorRect(mirror.x, mirror.y, x, y, row.width, row.height);
+      }
+      frame?.bake(surface.context, x + row.feetX, y + row.feetY);
       this.bakes += 1;
+      covered = cover(covered, x, y, row.width, row.height);
     }
-    return cover(drawn, left, place.y, width, row.height);
+    return covered;
   }
 
   private addFrames(surface: AtlasSurface, row: StackRow): void {
@@ -785,7 +928,8 @@ export class StackAtlas {
       return;
     }
     row.frames.forEach((frame, i) => {
-      surface.addFrame(frame.name, place.x + i * row.width, place.y, row.width, row.height);
+      const { x, y } = frameAt(row, place, i);
+      surface.addFrame(frame.name, x, y, row.width, row.height);
     });
   }
 
@@ -819,7 +963,8 @@ export class StackAtlas {
     const place = this.places.get(row.key);
     this.finish(surface, row);
     if (place !== undefined) {
-      surface.refreshRect(place.x, place.y, row.width * row.frames.length, row.height);
+      const { width, height } = rowSpan(row);
+      surface.refreshRect(place.x, place.y, width, height);
     }
   }
 

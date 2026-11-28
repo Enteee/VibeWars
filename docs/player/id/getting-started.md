@@ -8,7 +8,7 @@ ponsel atau tablet: lihat [Sentuh](controls.md#sentuh).
 
 ## Tutorial
 
-Saat pertama kali kamu membuka VibeWars, game ini menawarkan tutorial singkat: berjalan melewati ngarai yang mengajarimu bergerak dan bertarung. Lalu tutorial berlanjut di menu, selangkah demi selangkah: ubah spesialisasi karaktermu, buat tim berisi dua, lihat kegunaan setiap mode, dan masukkan tim itu ke antrean untuk pertandingan 2v2 pertama di Arena Tim. Selama satu langkah menunjuk sebuah kontrol, sisa menu diredupkan. Kamu bisa melewati tutorial kapan saja dengan **Lewati tutorial**.
+Saat pertama kali kamu membuka VibeWars, game ini menawarkan tutorial singkat: berjalan melewati ngarai yang mengajarimu bergerak dan bertarung. Lalu tutorial berlanjut di menu, selangkah demi selangkah: ubah spesialisasi karaktermu, buat tim berisi dua, lihat kegunaan setiap mode, dan masukkan tim itu ke antrean untuk pertandingan 2v2 pertama di Arena Tim. Selama satu langkah menunjuk sebuah kontrol, sisa menu diredupkan. Kamu bisa melewati tutorial kapan saja dengan **Lewati tutorial**. Kamu bisa memainkannya lagi kapan saja lewat **Bantuan → Ulangi tutorial**, di menu.
 
 ## Rel mode
 
@@ -205,7 +205,8 @@ atau angka di sebelahnya, dan semua orang melihatnya setelah namamu, misalnya
 `Ente [VIBE]`. Begitu tag diisi, perancang **Jubah guild** muncul di
 bawahnya: pilih warna jubah dan pinggiran apa saja, gambar sebuah lambang, dan tubuhmu
 memakai jubah itu di setiap laga: jubah terlipat menjadi pita tipis di tepi tubuhmu saat
-kamu berdiri dan berkibar di belakangmu saat kamu bergerak. Karakter-karaktermu di
+kamu berdiri dan berkibar di belakangmu saat kamu bergerak. Lambangnya tampil di
+punggung jubah setiap kali sosokmu berbalik membelakangi kamera. Karakter-karaktermu di
 menu juga menampilkannya. **Tanpa jubah** melepasnya. Warna yang terlalu dekat dengan biru timmu atau merah lawanmu digeser sedikit menjauh darinya saat digambar, supaya tidak ada jubah yang mirip sebuah tim.
 
 Perubahan langsung berlaku di lobi tempat kamu berada.

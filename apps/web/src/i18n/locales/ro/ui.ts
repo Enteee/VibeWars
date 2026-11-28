@@ -428,8 +428,6 @@ export default {
   "cosmetics.detail": "{name}: {requirement}",
   "cosmetics.locked": "Blocat",
   "cosmetics.previewing": "Previzualizare: {name}",
-  "cosmetics.previewPrimary": "Principală",
-  "cosmetics.previewSecondary": "Secundară",
   "cosmetics.height": "Înălțime",
   "cosmetics.heightShort": "Scundă",
   "cosmetics.heightAverage": "Medie",
@@ -439,11 +437,8 @@ export default {
   "cosmetics.buildAverage": "Medie",
   "cosmetics.buildHeavy": "Robustă",
   "cosmetics.none": "Niciunul",
-  "cosmetics.requires.streak": {
-    one: "{count} victorie clasată la rând",
-    few: "{count} victorii clasate la rând",
-    other: "{count} de victorii clasate la rând",
-  },
+  "cosmetics.flameAuto":
+    "O serie de {count} sau mai multe victorii clasate aprinde o flacără lângă numele tău.",
   "cosmetics.requires.top": "Top {rank}",
   "cosmetics.requires.wins": {
     one: "{count} victorie clasată",
@@ -453,7 +448,6 @@ export default {
   "cosmetics.slot.aura": "Aură la sol",
   "cosmetics.slot.dissolve": "Destrămare la moarte",
   "cosmetics.slot.emblemFrame": "Ramă de emblemă",
-  "cosmetics.slot.flame": "Flacăra seriei de victorii",
   "cosmetics.slot.frame": "Rama plăcuței cu nume",
   "cosmetics.slot.spawn": "Stil de apariție",
   "cosmetics.slot.swing": "Urmă de armă",
@@ -610,6 +604,8 @@ export default {
   "help.label": "Ajutor",
   "help.licences": "Licențe terțe",
   "help.pages": "pagini de ajutor",
+  "help.restartTutorial": "Reia tutorialul",
+  "help.restartTutorialBusy": "Ieși mai întâi din meci sau din coadă",
   "help.source": "Cod sursă",
   "help.trailer": "Trailer",
   "help.trailerDownload": "Descarcă",
@@ -1608,12 +1604,6 @@ export default {
   "training.reset": "resetare",
   "training.resetDivider": "resetare",
   "training.scenario": "scenariu",
-  "training.scenario.target-dummy.label": "Manechin de antrenament",
-  "training.scenario.target-dummy.teaches":
-    "Ce face de fapt o singură lansare: la 60 armură, exact numărul din descriere.",
-  "training.scenario.time-to-kill.label": "Timp de ucidere",
-  "training.scenario.time-to-kill.teaches":
-    "Daunele tale susținute: cât rezistă un vrăjitor cu 480 viață, iar și iar.",
   "training.scenario.physical-vs-elemental.label": "Fizic vs elemental",
   "training.scenario.physical-vs-elemental.teaches":
     "Că armura răspunde unui tip de daune: un Warrior cu Stalwart atenuează o sabie, nu un Fireball; un Ranger atenuează un Fireball, nu o sabie.",
@@ -1635,21 +1625,9 @@ export default {
   "training.scenario.blind-denial.label": "Blind",
   "training.scenario.blind-denial.teaches":
     "Că un atacator Blind ratează nouă lovituri din zece: doi arcași, unul dintre ei Blind.",
-  "training.scenario.kiting-and-cripple.label": "Kiting și Crippled",
-  "training.scenario.kiting-and-cripple.teaches":
-    "Ochitul înaintea unei ținte în mișcare și că una Crippled merge cu jumătate din viteză.",
-  "training.scenario.weapon-dps.label": "DPS-ul armei",
-  "training.scenario.weapon-dps.teaches":
-    "Cât face arma ta pe secundă: apasă Space și citește rândul armei.",
-  "training.scenario.dodge-drill.label": "Exercițiu de eschivă",
-  "training.scenario.dodge-drill.teaches":
-    "Că o săgeată aterizează unde ai fi fost: întoarce-te după ce pleacă din arc.",
   "training.scenario.obstacles-and-los.label": "Vedere și rază",
   "training.scenario.obstacles-and-los.teaches":
     "Că a vedea un inamic nu înseamnă a-l ajunge: o abilitate pe unul din spatele stâlpului te duce în jurul lui, iar pe unul în afara razei te apropie.",
-  "training.scenario.fireball-dodge.label": "Eschivează Fireball",
-  "training.scenario.fireball-dodge.teaches":
-    "Că un Fireball zboară ca o săgeată: fă un pas lateral când pleacă și nu arde nimic (#535).",
   "training.scenario.block.label": "Blocare",
   "training.scenario.block.teaches":
     "Că Guardian abate jumătate din loviturile tale, iar o vrajă trece prin el (#534).",
@@ -1659,15 +1637,6 @@ export default {
   "training.scenario.aoe-cluster.label": "Zonă: grupul",
   "training.scenario.aoe-cluster.teaches":
     "Că daunele în zonă se centrează pe țintă: un Fireball în centru îi arde pe toți cinci și pe niciunul dintre rătăciți.",
-  "training.scenario.aoe-cap.label": "Zonă: plafonul",
-  "training.scenario.aoe-cap.teaches":
-    "Că Barrage se oprește la șase: șapte înghesuiți, iar unul scapă mereu.",
-  "training.scenario.aoe-friendly-fire.label": "Zonă: foc prietenesc",
-  "training.scenario.aoe-friendly-fire.teaches":
-    "Că daunele în zonă nu-ți rănesc niciodată tabăra: aliatul din grup nu primește nimic.",
-  "training.scenario.aoe-line-of-sight.label": "Zonă: câmp vizual",
-  "training.scenario.aoe-line-of-sight.teaches":
-    "Că daunele în zonă se opresc la ziduri: cei trei din fața stâlpului ard, cei doi din spatele lui nu.",
   "training.scenario.moving-targets.label": "Ținte în mișcare",
   "training.scenario.moving-targets.teaches":
     "Să lovești ce se mișcă: ochește înaintea celui care aleargă, prinde-l pe cel care fuge și întoarce-te spre cel care te urmărește.",
@@ -1789,9 +1758,8 @@ export default {
   "tutorial.menu.team.sizeDone": "Mărimea echipei e 2v2",
   "tutorial.menu.team.open": "Deschide Echipe, unde sunt build-urile tale de echipă.",
   "tutorial.menu.team.openDone": "Deschide Echipe",
-  "tutorial.menu.team.problems":
-    "Salvează păstrează mereu echipa. Indiciul său numește primul lucru care împiedică jocul cu echipa.",
-  "tutorial.menu.team.save": "Salvează-ți echipa.",
+  "tutorial.menu.team.save":
+    "Salvează-ți echipa. Salvarea o păstrează mereu, iar indiciul ei numește tot ce încă o împiedică să fie jucată.",
   "tutorial.menu.team.saveDone": "Salvează",
   "tutorial.menu.team.title": "Construiește o echipă ca să reușești.",
   "tutorial.gate.hint": "În ceață, după mine.",

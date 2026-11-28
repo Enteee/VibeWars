@@ -8,7 +8,7 @@ mobitelu ili tabletu: vidi [Dodir](controls.md#dodir).
 
 ## Vodič
 
-Kad prvi put otvoriš VibeWars, ponudi ti kratak vodič: šetnju kroz kanjon koja te uči kretati se i boriti. Zatim se nastavlja u izborniku, korak po korak: promijeni specijalizaciju svog lika, složi tim od dvoje, pogledaj čemu služi koji način igre i stavi taj tim u red čekanja za prvi meč 2v2 u Timskoj areni. Dok korak pokazuje na neku kontrolu, ostatak izbornika je zatamnjen. Vodič možeš preskočiti bilo kad gumbom **Preskoči vodič**.
+Kad prvi put otvoriš VibeWars, ponudi ti kratak vodič: šetnju kroz kanjon koja te uči kretati se i boriti. Zatim se nastavlja u izborniku, korak po korak: promijeni specijalizaciju svog lika, složi tim od dvoje, pogledaj čemu služi koji način igre i stavi taj tim u red čekanja za prvi meč 2v2 u Timskoj areni. Dok korak pokazuje na neku kontrolu, ostatak izbornika je zatamnjen. Vodič možeš preskočiti bilo kad gumbom **Preskoči vodič**. Možeš ga ponovno igrati bilo kad preko **Pomoć → Ponovno pokreni vodič**, u izborniku.
 
 ## Traka načina
 
@@ -202,7 +202,8 @@ ili znamenke pokraj njega i svi je vide iza tvog imena, poput
 `Ente [VIBE]`. S postavljenom oznakom ispod se pojavljuje dizajner **Plašta ceha**:
 odaberi bilo koju boju plašta i ruba, nacrtaj amblem, i tvoje tijelo
 nosi plašt u svakom meču: skuplja se u tanku traku na tvom rubu dok
-stojiš i vijori se iza tebe dok se krećeš. Prikazuju ga i tvoji likovi u
+stojiš i vijori se iza tebe dok se krećeš. Njegov amblem vidi se na leđima
+plašta kad god se tvoj lik okrene od kamere. Prikazuju ga i tvoji likovi u
 izborniku. **Bez plašta** ga skida. Boja preblizu plavoj boji tvog tima ili crvenoj boji tvojih protivnika pri crtanju se malo odmakne od nje, da nijedan plašt ne izgleda kao tim.
 
 Promjena odmah vrijedi za sobu u kojoj si.

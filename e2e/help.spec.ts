@@ -257,7 +257,8 @@ for (const code of ["en", "de", "ar", "ru", "hu", "fi"] satisfies LanguageCode[]
       const help = page.getByRole("dialog");
       const pane = help.locator(".help-page");
       // Narrow, the rail is a list: each page is drilled into, then back (#4216).
-      const entries = help.locator(".flyout-rail-entry");
+      // Restart tutorial is an action, not a page (#4333).
+      const entries = help.locator(".flyout-rail-entry:not(.flyout-rail-action)");
       for (const id of await entries.evaluateAll((nodes) =>
         nodes.map((node) => (node as HTMLElement).dataset.id ?? ""),
       )) {

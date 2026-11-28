@@ -73,7 +73,7 @@ test("a phone puts its character in the team by tap and Put here (#3876)", async
   await expect(page.locator(".mode-rail")).toBeHidden();
   await target("team-new").tap();
   await expect(page.locator(".team-grid .team-row")).toHaveCount(2);
-  for (let read = 0; read < 3; read += 1) {
+  for (let read = 0; read < 2; read += 1) {
     await bubble.getByRole("button", { name: "Got it" }).tap();
   }
 

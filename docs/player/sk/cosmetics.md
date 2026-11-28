@@ -7,29 +7,30 @@ Kozmetika mení, ako tvoje meno, zem pod tebou, tvoj švih a tvoj plášť vyzer
 Kozmetiku získavaš overenými hodnotenými výhrami, tak ako ich počíta verejný rebríček. Nikto ju
 nerozdáva: ktokoľvek si môže rebríček skontrolovať a vidieť, čo si získal.
 
-| Predmet                                      | Získaš za                  |
-| -------------------------------------------- | -------------------------- |
-| Nefritový rámik a titul Vyzývateľ            | 5 hodnotených výhier       |
-| Machová aura, Machová stopa, Machový švih    | 5 hodnotených výhier       |
-| Rámik znaku vo farbe lemu                    | 5 hodnotených výhier       |
-| Ružový rámik a titul Veterán                 | 25 hodnotených výhier      |
-| Žeravá aura, Žeravá stopa, Žeravý švih       | 25 hodnotených výhier      |
-| Stúpajúce svetlo, Rozpad na popol            | 25 hodnotených výhier      |
-| Mrazivá aura, Mrazivá stopa, Mrazivý švih    | 75 hodnotených výhier      |
-| Vír lístia, Rozpad na hmlu                   | 75 hodnotených výhier      |
-| Železný rámik znaku                          | 75 hodnotených výhier      |
-| Tyrkysový rámik a titul Vojvodca             | 200 hodnotených výhier     |
-| Padajúce lupene, Rozpad na črepiny           | 200 hodnotených výhier     |
-| Strieborný rámik znaku                       | 200 hodnotených výhier     |
-| Hviezdna aura, Hviezdna stopa, Hviezdny švih | 500 hodnotených výhier     |
-| Padajúce hviezdy, Rozpad na hviezdny prach   | 500 hodnotených výhier     |
-| Orchideový rámik a titul Šampión             | Miesto v Top 100           |
-| Pozlátený rámik znaku                        | Miesto v Top 100           |
-| Plameň víťaznej série                        | 3 hodnotené výhry za sebou |
+| Predmet                                      | Získaš za              |
+| -------------------------------------------- | ---------------------- |
+| Nefritový rámik a titul Vyzývateľ            | 5 hodnotených výhier   |
+| Machová aura, Machová stopa, Machový švih    | 5 hodnotených výhier   |
+| Rámik znaku vo farbe lemu                    | 5 hodnotených výhier   |
+| Ružový rámik a titul Veterán                 | 25 hodnotených výhier  |
+| Žeravá aura, Žeravá stopa, Žeravý švih       | 25 hodnotených výhier  |
+| Stúpajúce svetlo, Rozpad na popol            | 25 hodnotených výhier  |
+| Mrazivá aura, Mrazivá stopa, Mrazivý švih    | 75 hodnotených výhier  |
+| Vír lístia, Rozpad na hmlu                   | 75 hodnotených výhier  |
+| Železný rámik znaku                          | 75 hodnotených výhier  |
+| Tyrkysový rámik a titul Vojvodca             | 200 hodnotených výhier |
+| Padajúce lupene, Rozpad na črepiny           | 200 hodnotených výhier |
+| Strieborný rámik znaku                       | 200 hodnotených výhier |
+| Hviezdna aura, Hviezdna stopa, Hviezdny švih | 500 hodnotených výhier |
+| Padajúce hviezdy, Rozpad na hviezdny prach   | 500 hodnotených výhier |
+| Orchideový rámik a titul Šampión             | Miesto v Top 100       |
+| Pozlátený rámik znaku                        | Miesto v Top 100       |
 
-Predmety z Top 100 a plameň vydržia, len kým ich držíš. Vypadni z Top 100 alebo prehraj hodnotený
-zápas, a vrátia sa k predvolenému vzhľadu, kým ich znova nezískaš. Čo si si vybral, zostáva
-vybrané.
+Predmety z Top 100 vydržia, len kým ich držíš. Vypadni z Top 100, a vrátia sa k predvolenému
+vzhľadu, kým ich znova nezískaš. Čo si si vybral, zostáva vybrané.
+
+Plameň víťaznej série si nevyberáš. Rozhorí sa sám vedľa tvojho mena pri sérii 3 hodnotených výhier
+a zhasne, keď séria skončí. Vidí ho každý hráč, v lobby aj v zápase.
 
 ## Na zemi
 
@@ -59,7 +60,7 @@ krúžok. Text vedľa radu (na telefóne pod ním) pomenúva vzorku, na ktorú u
 fokus, a za čo sa získava. Zamknutá vzorka je stlmená, s malým zámkom. Tvoja voľba platí hneď.
 Ostatní hráči ju uvidia od najbližšej lobby, do ktorej vstúpiš.
 
-Vedľa radov (na telefóne nad nimi) má tvoja postava na sebe tvoj vzhľad a prechádza sa okolo: chodí, stojí, máva zbraňou a zosiela kúzla, takže auru, stopu aj stopu zbrane vidíš v pohybe. Pri posúvaní zostáva na očiach. Výbery Primárna a Sekundárna pod ňou ukazujú vzhľad na ľubovoľnej dvojici profesií; menia len náhľad, nikdy tvoju postavu. Podrž vzorku a vyskúšaš si ju, aj zamknutú: riadok hovorí, čo si prezeráš, a kým je zamknutá, čím sa získava. Pusti na získanej položke a budeš ju nosiť. Pusti na zamknutej alebo zíď zo vzorky a nič sa nezmení. Na klávesnici podrž na vzorke medzerník.
+Vedľa radov (na telefóne nad nimi) má tvoja postava na sebe tvoj vzhľad a prechádza sa okolo: chodí, stojí, máva zbraňou a zosiela kúzla, takže auru, stopu aj stopu zbrane vidíš v pohybe. Pri posúvaní zostáva na očiach. Výbery Primárna a Sekundárna pod ňou fungujú ako v Tvorbe postáv a ukazujú vzhľad na ľubovoľnej dvojici profesií; menia len náhľad, nikdy tvoju postavu. Podrž vzorku a vyskúšaš si ju, aj zamknutú: riadok hovorí, čo si prezeráš, a kým je zamknutá, čím sa získava. Pusti na získanej položke a budeš ju nosiť. Pusti na zamknutej alebo zíď zo vzorky a nič sa nezmení. Na klávesnici podrž na vzorke medzerník.
 
 ## Kozmetika ostatných hráčov
 

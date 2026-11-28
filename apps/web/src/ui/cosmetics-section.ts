@@ -11,9 +11,8 @@ import {
 } from "../cosmetics/catalog.js";
 import { ownCosmetics, type WornCosmetics } from "../cosmetics/selection.js";
 import type { CosmeticsStore } from "../cosmetics/store.js";
-import { isUnlocked } from "../cosmetics/unlocks.js";
+import { FLAME_STREAK, isUnlocked } from "../cosmetics/unlocks.js";
 import { ownBodyOf } from "../cosmetics/view.js";
-import { professionName } from "../i18n/game-names.js";
 import { locale, t, type MessageKey } from "../i18n/index.js";
 import { LANGUAGES } from "../i18n/languages.js";
 import type { FigureLook } from "./character-card.js";
@@ -21,6 +20,7 @@ import type { createCosmeticsPreview } from "./cosmetics-preview.js";
 import { button, h } from "./kit.js";
 import type { OptionsSection } from "./options-sections.js";
 import { loadPlayerName, playerGuildTag } from "./player-section.js";
+import { mountProfessionPicker } from "./profession-picker.js";
 
 /**
  * Options > Cosmetics (ADR-0056, #3577): one row of swatches per slot
@@ -32,7 +32,6 @@ import { loadPlayerName, playerGuildTag } from "./player-section.js";
 const SLOT_LABEL: Record<CosmeticSlot, MessageKey> = {
   frame: "cosmetics.slot.frame",
   title: "cosmetics.slot.title",
-  flame: "cosmetics.slot.flame",
   aura: "cosmetics.slot.aura",
   trail: "cosmetics.slot.trail",
   swing: "cosmetics.slot.swing",
@@ -47,10 +46,7 @@ export function requirementText(entry: CosmeticEntry): string {
   if ("wins" in requires) {
     return t("cosmetics.requires.wins", { count: requires.wins });
   }
-  if ("rankAtMost" in requires) {
-    return t("cosmetics.requires.top", { rank: requires.rankAtMost });
-  }
-  return t("cosmetics.requires.streak", { count: requires.streakAtLeast });
+  return t("cosmetics.requires.top", { rank: requires.rankAtMost });
 }
 
 /** The cape a swatch draws a trim frame in: the player's own. */
@@ -273,11 +269,16 @@ function slotPicker(
   const detail = h("p", "cosmetics-detail");
   const pickedDetail =
     (swatches.find((swatch) => swatch.id === picked) ?? swatches[0])?.detail ?? "";
-  detail.textContent = pickedDetail;
+  // Clamped to two lines (#4325): the whole text is its title.
+  const say = (text: string): void => {
+    detail.textContent = text;
+    detail.title = text;
+  };
+  say(pickedDetail);
   // Back to the swatch with focus, if the row has it, else the picked one.
   const restore = (): void => {
     const focused = buttons.find((each) => each === document.activeElement);
-    detail.textContent = focused?.getAttribute("aria-label") ?? pickedDetail;
+    say(focused?.getAttribute("aria-label") ?? pickedDetail);
   };
   const press = (event: PressEvent, swatch: Swatch): void => {
     const outcome = previewPress(presses.state, event, { unlocked });
@@ -293,7 +294,7 @@ function slotPicker(
       }, HOLD_MS);
     }
     if (outcome.preview !== null) {
-      detail.textContent = swatch.previewing;
+      say(swatch.previewing);
       onPreview(outcome.preview);
     } else if (outcome.state.pressing === null) {
       if (event.kind !== "click") {
@@ -333,7 +334,7 @@ function slotPicker(
     }
     const show = (): void => {
       if (presses.state.pressing === null) {
-        detail.textContent = swatch.detail;
+        say(swatch.detail);
       }
     };
     const hide = (): void => {
@@ -447,7 +448,7 @@ function slotPicker(
     }
     next.focus();
   });
-  // The detail ends the row while there is room for it, and goes under it on a phone.
+  // The detail under the row, always two lines tall, so no text moves the rows below.
   const line = h("div", "cosmetics-line");
   line.append(row, detail);
   group.appendChild(line);
@@ -586,57 +587,27 @@ interface ProfessionPickers {
 }
 
 /**
- * The Primary and Secondary pickers under the preview (#4177): every
- * profession, Secondary never the picked Primary. A look only: nothing
- * picked is kept or sent.
+ * The Primary and Secondary pickers under the preview (#4177): the
+ * Character Builder's (#4325), every profession, Secondary never "(none)"
+ * nor the picked Primary. A look only: nothing picked is kept or sent.
  */
 function professionPickers(
   picked: (primary: ProfessionId, secondary: ProfessionId) => void,
 ): ProfessionPickers {
   const element = h("div", "cosmetics-professions");
-  const picker = (label: MessageKey, className: string): HTMLSelectElement => {
-    const field = h("label", "field");
-    field.appendChild(h("span", "field-label", t(label)));
-    const select = document.createElement("select");
-    select.className = className;
-    field.appendChild(select);
-    element.appendChild(field);
-    return select;
-  };
-  const primaryPicker = picker("cosmetics.previewPrimary", "cosmetics-primary");
-  const secondaryPicker = picker("cosmetics.previewSecondary", "cosmetics-secondary");
-  const options = (select: HTMLSelectElement, ids: readonly ProfessionId[]): void => {
-    select.replaceChildren(
-      ...ids.map((id) => {
-        const option = document.createElement("option");
-        option.value = id;
-        option.textContent = professionName(id);
-        return option;
-      }),
-    );
-  };
-  options(primaryPicker, PROFESSION_IDS);
   let shown = professionPair(PROFESSION_IDS[0] ?? "warrior", undefined);
+  const picker = mountProfessionPicker(element, {
+    ...shown,
+    secondaries: "required",
+    onPick: (primary, secondary) => {
+      set(primary, secondary);
+      picked(shown.primary, shown.secondary);
+    },
+  });
   const set = (primary: ProfessionId, secondary: ProfessionId | undefined): void => {
     shown = professionPair(primary, secondary);
-    options(
-      secondaryPicker,
-      PROFESSION_IDS.filter((id) => id !== shown.primary),
-    );
-    primaryPicker.value = shown.primary;
-    secondaryPicker.value = shown.secondary;
+    picker.set(shown.primary, shown.secondary);
   };
-  const read = (select: HTMLSelectElement): ProfessionId | undefined =>
-    PROFESSION_IDS.find((id) => id === select.value);
-  primaryPicker.addEventListener("change", () => {
-    set(read(primaryPicker) ?? shown.primary, shown.secondary);
-    picked(shown.primary, shown.secondary);
-  });
-  secondaryPicker.addEventListener("change", () => {
-    set(shown.primary, read(secondaryPicker) ?? shown.secondary);
-    picked(shown.primary, shown.secondary);
-  });
-  set(shown.primary, shown.secondary);
   return { element, set, shown: () => shown };
 }
 
@@ -704,6 +675,12 @@ export function cosmeticsSection(
         };
       // The rows close together, not spaced as the pane's sections are.
       const slots = h("div", "cosmetics-slots");
+      // The streak flame is no pick (#4325): said once, above the rows.
+      const flame = h(
+        "p",
+        "cosmetics-flame-note",
+        t("cosmetics.flameAuto", { count: FLAME_STREAK }),
+      );
       // The figure stays in view at the side, or on top on a phone, while the rows scroll.
       const column = h("div", "cosmetics-preview-column");
       column.append(preview.element, professions.element);
@@ -730,7 +707,7 @@ export function cosmeticsSection(
             slotPicker(store, slot, worn, presses, onPreview(slot)),
           ),
         ];
-        slots.replaceChildren(...groups);
+        slots.replaceChildren(flame, ...groups);
         const group = groups.find((each) => each.dataset.slot === focusedSlot);
         [".cosmetics-swatch", ".cosmetics-pill"]
           .flatMap((selector) => Array.from(group?.querySelectorAll<HTMLElement>(selector) ?? []))

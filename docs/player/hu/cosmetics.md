@@ -7,29 +7,31 @@ A kozmetikumok azt változtatják meg, hogyan látják a nevedet, az alattad lé
 Kozmetikumokat ellenőrzött rangsorolt győzelmekkel szerzel, ahogy a nyilvános ranglista számolja
 őket. Senki sem osztogatja őket: bárki megnézheti a ranglistát, és láthatja, mit szereztél.
 
-| Tárgy                                                    | Megszerezhető                           |
-| -------------------------------------------------------- | --------------------------------------- |
-| Jádekeret és a Kihívó cím                                | 5 rangsorolt győzelemmel                |
-| Moha aura, Moha nyom, Moha suhintás                      | 5 rangsorolt győzelemmel                |
-| Címerkeret a szegély színében                            | 5 rangsorolt győzelemmel                |
-| Rózsakeret és a Veterán cím                              | 25 rangsorolt győzelemmel               |
-| Parázs aura, Parázs nyom, Parázs suhintás                | 25 rangsorolt győzelemmel               |
-| Felszálló fény, Hamuvá foszlás                           | 25 rangsorolt győzelemmel               |
-| Dér aura, Dér nyom, Dér suhintás                         | 75 rangsorolt győzelemmel               |
-| Levélörvény, Köddé foszlás                               | 75 rangsorolt győzelemmel               |
-| Vas címerkeret                                           | 75 rangsorolt győzelemmel               |
-| Kékeszöld keret és a Hadúr cím                           | 200 rangsorolt győzelemmel              |
-| Szirmok hullása, Szilánkokra hullás                      | 200 rangsorolt győzelemmel              |
-| Ezüst címerkeret                                         | 200 rangsorolt győzelemmel              |
-| Csillagfény aura, Csillagfény nyom, Csillagfény suhintás | 500 rangsorolt győzelemmel              |
-| Csillaghullás, Csillagporrá foszlás                      | 500 rangsorolt győzelemmel              |
-| Orchideakeret és a Bajnok cím                            | Egy hellyel a Top 100-ban               |
-| Aranyozott címerkeret                                    | Egy hellyel a Top 100-ban               |
-| Győzelmi sorozat lángja                                  | 3 egymást követő rangsorolt győzelemmel |
+| Tárgy                                                    | Megszerezhető              |
+| -------------------------------------------------------- | -------------------------- |
+| Jádekeret és a Kihívó cím                                | 5 rangsorolt győzelemmel   |
+| Moha aura, Moha nyom, Moha suhintás                      | 5 rangsorolt győzelemmel   |
+| Címerkeret a szegély színében                            | 5 rangsorolt győzelemmel   |
+| Rózsakeret és a Veterán cím                              | 25 rangsorolt győzelemmel  |
+| Parázs aura, Parázs nyom, Parázs suhintás                | 25 rangsorolt győzelemmel  |
+| Felszálló fény, Hamuvá foszlás                           | 25 rangsorolt győzelemmel  |
+| Dér aura, Dér nyom, Dér suhintás                         | 75 rangsorolt győzelemmel  |
+| Levélörvény, Köddé foszlás                               | 75 rangsorolt győzelemmel  |
+| Vas címerkeret                                           | 75 rangsorolt győzelemmel  |
+| Kékeszöld keret és a Hadúr cím                           | 200 rangsorolt győzelemmel |
+| Szirmok hullása, Szilánkokra hullás                      | 200 rangsorolt győzelemmel |
+| Ezüst címerkeret                                         | 200 rangsorolt győzelemmel |
+| Csillagfény aura, Csillagfény nyom, Csillagfény suhintás | 500 rangsorolt győzelemmel |
+| Csillaghullás, Csillagporrá foszlás                      | 500 rangsorolt győzelemmel |
+| Orchideakeret és a Bajnok cím                            | Egy hellyel a Top 100-ban  |
+| Aranyozott címerkeret                                    | Egy hellyel a Top 100-ban  |
 
-A Top 100 tárgyai és a láng csak addig maradnak, amíg tartod őket. Ha kiesel a Top 100-ból, vagy
-elveszítesz egy rangsorolt meccset, visszaállnak az alapértelmezett kinézetre, amíg újra meg nem
-szerzed őket. Amit kiválasztottál, kiválasztva marad.
+A Top 100 tárgyai csak addig maradnak, amíg tartod őket. Ha kiesel a Top 100-ból, visszaállnak az
+alapértelmezett kinézetre, amíg újra meg nem szerzed őket. Amit kiválasztottál, kiválasztva marad.
+
+A győzelmi sorozat lángját nem te választod ki. Magától gyullad meg a neved mellett 3 rangsorolt
+győzelemből álló sorozatnál, és kialszik, amikor a sorozat véget ér. Minden játékos látja, a
+lobbiban és a meccsen is.
 
 ## A talajon
 
@@ -60,7 +62,7 @@ amelyre mutatsz vagy amelyen a fókusz van, és hogy mivel szerezhető meg. A z�
 rajta egy kis lakattal. A választásod azonnal érvényes. Más játékosok a következő lobbitól kezdve
 látják, amelyhez csatlakozol.
 
-A sorok mellett (telefonon fölöttük) a karaktered a kinézetedet viseli és fel-alá járkál: sétál, áll, suhint és varázsol, így az aura, a nyom és a fegyvernyom mozgás közben látszik. Görgetés közben is látható marad. Az alatta lévő Elsődleges és Másodlagos választó bármely hivatáspáron megmutatja a kinézetet; csak az előnézetet változtatják meg, a karakteredet soha. Tarts lenyomva egy mintát, hogy felpróbáld, akár zároltat is: a sor megmondja, mit nézel előnézetben, és amíg zárolt, mivel szerezhető meg. Engedd el egy megszerzett tárgyon, hogy viseld. Engedd el egy zároltan, vagy csússz le a mintáról, és semmi sem változik. Billentyűzettel tartsd lenyomva a szóközt egy mintán.
+A sorok mellett (telefonon fölöttük) a karaktered a kinézetedet viseli és fel-alá járkál: sétál, áll, suhint és varázsol, így az aura, a nyom és a fegyvernyom mozgás közben látszik. Görgetés közben is látható marad. Az alatta lévő Elsődleges és Másodlagos választó úgy működik, mint a Karakterszerkesztőben, és bármely hivatáspáron megmutatja a kinézetet; csak az előnézetet változtatják meg, a karakteredet soha. Tarts lenyomva egy mintát, hogy felpróbáld, akár zároltat is: a sor megmondja, mit nézel előnézetben, és amíg zárolt, mivel szerezhető meg. Engedd el egy megszerzett tárgyon, hogy viseld. Engedd el egy zároltan, vagy csússz le a mintáról, és semmi sem változik. Billentyűzettel tartsd lenyomva a szóközt egy mintán.
 
 ## Más játékosok kozmetikumainak megtekintése
 

@@ -18,6 +18,10 @@ const NARROW = "(width <= 52rem)";
 export interface FlyoutRailEntry {
   readonly id: string;
   readonly title: string;
+  /** An action rather than a page (#4333): a press runs it, and no page opens. */
+  readonly run?: (() => void) | undefined;
+  /** Why the action cannot run now: it shows disabled, saying so as its tooltip. */
+  readonly unavailable?: string | undefined;
 }
 
 export interface FlyoutRail {
@@ -71,6 +75,22 @@ export function mountFlyoutRail({
     button.textContent = entry.title;
     button.type = "button";
     button.dataset.id = entry.id;
+    const run = entry.run;
+    if (run !== undefined) {
+      button.classList.add("flyout-rail-action");
+      // Not `disabled`: it keeps its focus and its tooltip, as the mode rail's do (#1526).
+      if (entry.unavailable !== undefined) {
+        button.setAttribute("aria-disabled", "true");
+        button.title = entry.unavailable;
+      }
+      button.addEventListener("click", () => {
+        if (entry.unavailable === undefined) {
+          run();
+        }
+      });
+      nav.appendChild(button);
+      return button;
+    }
     button.addEventListener("click", () => {
       select(entry.id);
       element.classList.add("is-drilled");
@@ -84,7 +104,7 @@ export function mountFlyoutRail({
 
   const select = (id: string): void => {
     const entry = entries.find((candidate) => candidate.id === id);
-    if (entry === undefined) {
+    if (entry === undefined || entry.run !== undefined) {
       return;
     }
     current = id;
@@ -132,7 +152,8 @@ export function mountFlyoutRail({
     }
   });
 
-  select(entries.some((entry) => entry.id === initial) ? (initial ?? "") : (entries[0]?.id ?? ""));
+  const pages = entries.filter((entry) => entry.run === undefined);
+  select(pages.some((entry) => entry.id === initial) ? (initial ?? "") : (pages[0]?.id ?? ""));
   element.classList.toggle("is-drilled", drilled);
   return {
     element,

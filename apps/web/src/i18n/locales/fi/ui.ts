@@ -414,8 +414,6 @@ export default {
   "cosmetics.detail": "{name}: {requirement}",
   "cosmetics.locked": "Lukittu",
   "cosmetics.previewing": "Esikatselu: {name}",
-  "cosmetics.previewPrimary": "Ensisijainen",
-  "cosmetics.previewSecondary": "Toissijainen",
   "cosmetics.height": "Pituus",
   "cosmetics.heightShort": "Lyhyt",
   "cosmetics.heightAverage": "Keskikokoinen",
@@ -425,10 +423,8 @@ export default {
   "cosmetics.buildAverage": "Keskikokoinen",
   "cosmetics.buildHeavy": "Roteva",
   "cosmetics.none": "Ei mitään",
-  "cosmetics.requires.streak": {
-    one: "{count} rankattu voitto putkeen",
-    other: "{count} rankattua voittoa putkeen",
-  },
+  "cosmetics.flameAuto":
+    "Vähintään {count} rankattua voittoa putkeen sytyttää liekin nimesi viereen.",
   "cosmetics.requires.top": "Top {rank}",
   "cosmetics.requires.wins": {
     one: "{count} rankattu voitto",
@@ -437,7 +433,6 @@ export default {
   "cosmetics.slot.aura": "Maa-aura",
   "cosmetics.slot.dissolve": "Kuoleman haihtuminen",
   "cosmetics.slot.emblemFrame": "Tunnuksen kehys",
-  "cosmetics.slot.flame": "Voittoputken liekki",
   "cosmetics.slot.frame": "Nimikilven kehys",
   "cosmetics.slot.spawn": "Ilmestymistyyli",
   "cosmetics.slot.swing": "Asejälki",
@@ -584,6 +579,8 @@ export default {
   "help.label": "Ohje",
   "help.licences": "Kolmansien osapuolten lisenssit",
   "help.pages": "ohjesivut",
+  "help.restartTutorial": "Aloita opetus alusta",
+  "help.restartTutorialBusy": "Poistu ensin ottelusta tai jonosta",
   "help.source": "Lähdekoodi",
   "help.trailer": "Traileri",
   "help.trailerDownload": "Lataa",
@@ -1539,12 +1536,6 @@ export default {
   "training.reset": "nollaa",
   "training.resetDivider": "nollattu",
   "training.scenario": "skenaario",
-  "training.scenario.target-dummy.label": "Harjoitusnukke",
-  "training.scenario.target-dummy.teaches":
-    "Mitä yksi loitsu oikeasti tekee: 60 panssarilla täsmälleen työkaluvihjeen luku.",
-  "training.scenario.time-to-kill.label": "Aika tappoon",
-  "training.scenario.time-to-kill.teaches":
-    "Jatkuva vahinkotehosi: kuinka kauan 480 terveyden loitsija kestää, yhä uudelleen.",
   "training.scenario.physical-vs-elemental.label": "Fyysinen vai elementaalinen",
   "training.scenario.physical-vs-elemental.teaches":
     "Että panssari vastaa vahinkotyyppiin: Warrior ja Stalwart Insignia vaimentavat miekkaa mutta eivät Fireballia, Ranger vaimentaa Fireballia mutta ei miekkaa.",
@@ -1566,21 +1557,9 @@ export default {
   "training.scenario.blind-denial.label": "Blind",
   "training.scenario.blind-denial.teaches":
     "Että Blind-tilassa oleva hyökkääjä ohittaa yhdeksän iskua kymmenestä: kaksi jousiampujaa, joista toinen sokaistu.",
-  "training.scenario.kiting-and-cripple.label": "Etäisyyden pito ja Crippled",
-  "training.scenario.kiting-and-cripple.teaches":
-    "Liikkuvan kohteen ennakointi, ja että Crippled-tilassa oleva kävelee puolella nopeudella.",
-  "training.scenario.weapon-dps.label": "Aseen DPS",
-  "training.scenario.weapon-dps.teaches":
-    "Mitä aseesi tekee sekunnissa: paina Space ja lue aserivi.",
-  "training.scenario.dodge-drill.label": "Väistöharjoitus",
-  "training.scenario.dodge-drill.teaches":
-    "Että nuoli osuu sinne, missä olisit ollut: käänny, kun se on lähtenyt jousesta.",
   "training.scenario.obstacles-and-los.label": "Näkö ja kantama",
   "training.scenario.obstacles-and-los.teaches":
     "Että vihollisen näkeminen ei ole sen tavoittamista: taito pilarin takana olevaan kiertää pilarin, ja kantaman ulkopuolella olevaan kävelee lähemmäs.",
-  "training.scenario.fireball-dodge.label": "Väistä Fireball",
-  "training.scenario.fireball-dodge.teaches":
-    "Että Fireball lentää kuin nuoli: astu sivuun sen lähtiessä, eikä mikään pala (#535).",
   "training.scenario.block.label": "Torjunta",
   "training.scenario.block.teaches":
     "Että Guardian torjuu puolet iskuistasi, ja loitsu menee sen läpi (#534).",
@@ -1590,15 +1569,6 @@ export default {
   "training.scenario.aoe-cluster.label": "Alue: rykelmä",
   "training.scenario.aoe-cluster.teaches":
     "Että aluevahinko keskittyy kohteeseensa: keskelle osuva Fireball polttaa kaikki viisi, eikä kumpaakaan jälkeen jäänyttä.",
-  "training.scenario.aoe-cap.label": "Alue: katto",
-  "training.scenario.aoe-cap.teaches":
-    "Että Barrage pysähtyy kuuteen: seitsemän tiiviisti yhdessä, ja yksi säästyy aina.",
-  "training.scenario.aoe-friendly-fire.label": "Alue: oma tuli",
-  "training.scenario.aoe-friendly-fire.teaches":
-    "Että aluevahinko ei koskaan satuta omaa puoltasi: rykelmässä oleva liittolainen ei ota mitään.",
-  "training.scenario.aoe-line-of-sight.label": "Alue: näkölinja",
-  "training.scenario.aoe-line-of-sight.teaches":
-    "Että aluevahinko pysähtyy seiniin: pilarin edessä olevat kolme palavat, sen takana olevat kaksi eivät.",
   "training.scenario.moving-targets.label": "Liikkuvat kohteet",
   "training.scenario.moving-targets.teaches":
     "Liikkuvaan osuminen: ennakoi juoksijaa, saavuta pakenija ja käänny jahtaajaasi vastaan.",
@@ -1718,9 +1688,8 @@ export default {
   "tutorial.menu.team.sizeDone": "Tiimin koko on 2v2",
   "tutorial.menu.team.open": "Avaa Tiimit, jossa tiimibuildisi ovat.",
   "tutorial.menu.team.openDone": "Avaa Tiimit",
-  "tutorial.menu.team.problems":
-    "Tallenna tallentaa tiimin aina. Sen vihje nimeää ensimmäisen asian, joka estää tiimin pelaamisen.",
-  "tutorial.menu.team.save": "Tallenna tiimisi.",
+  "tutorial.menu.team.save":
+    "Tallenna tiimisi. Tallenna tallentaa sen aina, ja sen vihje nimeää kaiken, mikä vielä estää tiimillä pelaamisen.",
   "tutorial.menu.team.saveDone": "Tallenna",
   "tutorial.menu.team.title": "Rakenna tiimi menestyäksesi.",
   "tutorial.gate.hint": "Sumuun, perässäni.",

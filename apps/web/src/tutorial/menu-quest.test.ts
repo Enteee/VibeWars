@@ -331,8 +331,8 @@ describe("the team step (#3542)", () => {
   });
 
   it("explains the editor, then waits for the character in the team", () => {
-    expect(teamAfter(fold([teams, size2, draft(opened)]), true)).toBe(6);
-    expect(teamAfter(fold([teams, size2, draft(opened), draft(copied)]), true)).toBe(7);
+    expect(teamAfter(fold([teams, size2, draft(opened)]), true)).toBe(5);
+    expect(teamAfter(fold([teams, size2, draft(opened), draft(copied)]), true)).toBe(6);
   });
 
   it("shows the way Back over a member's build opened from its name, and counts its beat done (#3785)", () => {
@@ -374,25 +374,25 @@ describe("the team step (#3542)", () => {
   it("keeps the character ticked once in, even if replaced later", () => {
     const state = fold([teams, size2, draft(opened), draft(copied), draft(opened)]);
     expect(state.characterInTeam).toBe(true);
-    expect(teamAfter(state, true)).toBe(7);
+    expect(teamAfter(state, true)).toBe(6);
   });
 
   it("is filled only with every member built and no problem", () => {
-    expect(teamAfter(fold([teams, size2, draft(opened), draft(filled)]), true)).toBe(8);
+    expect(teamAfter(fold([teams, size2, draft(opened), draft(filled)]), true)).toBe(7);
     const unnamed = { ...filled, name: " " };
     expect(
       teamAfter(fold([teams, size2, draft(opened), draft(copied), draft(unnamed)]), true),
-    ).toBe(7);
+    ).toBe(6);
   });
 
   it("completes Save on the new team saved, playable, and remembers its id", () => {
     const ready = fold([teams, size2, draft(opened), draft(filled)]);
     const unnamed = { ...filled, name: "" };
     const refused = foldMenuQuestEvent(ready, { kind: "team-saved", team: unnamed, isNew: true });
-    expect(teamAfter(refused, true)).toBe(8);
+    expect(teamAfter(refused, true)).toBe(7);
     expect(refused.questTeamId).toBeUndefined();
     const old = foldMenuQuestEvent(ready, { kind: "team-saved", team: filled, isNew: false });
-    expect(teamAfter(old, true)).toBe(8);
+    expect(teamAfter(old, true)).toBe(7);
     const saved = foldMenuQuestEvent(ready, { kind: "team-saved", team: filled, isNew: true });
     expect(teamAfter(saved, true)).toBe("past");
     expect(saved.questTeamId).toBe("t1");

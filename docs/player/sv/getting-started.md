@@ -8,7 +8,7 @@ telefon eller en surfplatta: se [Touch](controls.md#touch).
 
 ## Guiden
 
-Första gången du öppnar VibeWars erbjuder spelet en kort guide: en promenad genom en kanjon som lär dig att röra dig och slåss. Sedan fortsätter den i menyn, ett steg i taget: byt din karaktärs inriktning, bygg ett lag på två, se vad varje läge är till för och ställ laget i kö till en första 2v2-match på Lagarena. Medan ett steg pekar på en kontroll är resten av menyn nedtonad. Du kan hoppa över guiden när som helst med **Hoppa över guiden**.
+Första gången du öppnar VibeWars erbjuder spelet en kort guide: en promenad genom en kanjon som lär dig att röra dig och slåss. Sedan fortsätter den i menyn, ett steg i taget: byt din karaktärs inriktning, bygg ett lag på två, se vad varje läge är till för och ställ laget i kö till en första 2v2-match på Lagarena. Medan ett steg pekar på en kontroll är resten av menyn nedtonad. Du kan hoppa över guiden när som helst med **Hoppa över guiden**. Du kan spela den igen när som helst via **Hjälp → Starta om guiden**, i menyn.
 
 ## Lägesraden
 
@@ -206,7 +206,8 @@ den efter ditt namn, som `Ente [VIBE]`. När en tagg är satt visas
 designverktyget **Gillesmantel** under den: välj vilken färg du vill
 på mantel och kant, rita ett emblem, så bär din kropp manteln i varje match:
 den viks ihop till ett smalt band vid din kant när du står still och
-fladdrar ut bakom dig när du rör dig. Dina karaktärer i menyn visar den
+fladdrar ut bakom dig när du rör dig. Dess emblem syns på mantelns
+baksida när din figur vänder sig bort från kameran. Dina karaktärer i menyn visar den
 också. **Ingen mantel** tar av den. En färg för nära ditt lags blå eller dina fienders röda vrids lite bort från den när den ritas, så att ingen mantel ser ut som ett lag.
 
 En ändring gäller direkt i den lobby du är i.
