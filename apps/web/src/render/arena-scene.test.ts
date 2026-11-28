@@ -2,8 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 
 import { ARENA_ATLAS_JSON, ARENA_ATLAS_SVG } from "./arena-atlas.js";
 
-// Phaser probes for a browser when it loads: the scene only needs a base class.
-vi.mock("phaser", () => ({ default: { Scene: Object } }));
+// Phaser probes for a browser when it loads: the scene and the ground quad only need base classes.
+vi.mock("phaser", () => ({ default: { Scene: Object, GameObjects: { Shader: Object } } }));
 
 const { ArenaScene, DIAGRAM_RING_SCALE, drawDiagramRing, drawRing } =
   await import("./arena-scene.js");
