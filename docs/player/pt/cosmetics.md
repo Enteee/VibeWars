@@ -8,29 +8,31 @@ Obténs cosméticos com vitórias ranqueadas verificadas, tal como a tabela de l
 conta. Ninguém os distribui: qualquer pessoa pode consultar a tabela de líderes e ver o que
 obtiveste.
 
-| Item                                                             | Obtido com                     |
-| ---------------------------------------------------------------- | ------------------------------ |
-| Moldura jade e o título Desafiante                               | 5 vitórias ranqueadas          |
-| Aura de musgo, Rastro de musgo, Golpe de musgo                   | 5 vitórias ranqueadas          |
-| Moldura do emblema na cor do debrum                              | 5 vitórias ranqueadas          |
-| Moldura rosa e o título Veterano                                 | 25 vitórias ranqueadas         |
-| Aura de brasa, Rastro de brasa, Golpe de brasa                   | 25 vitórias ranqueadas         |
-| Luz ascendente, Dissolução em cinzas                             | 25 vitórias ranqueadas         |
-| Aura de geada, Rastro de geada, Golpe de geada                   | 75 vitórias ranqueadas         |
-| Redemoinho de folhas, Dissolução em névoa                        | 75 vitórias ranqueadas         |
-| Moldura do emblema de ferro                                      | 75 vitórias ranqueadas         |
-| Moldura azul-petróleo e o título Senhor da guerra                | 200 vitórias ranqueadas        |
-| Chuva de pétalas, Dissolução em estilhaços                       | 200 vitórias ranqueadas        |
-| Moldura do emblema de prata                                      | 200 vitórias ranqueadas        |
-| Aura de luz estelar, Rastro de luz estelar, Golpe de luz estelar | 500 vitórias ranqueadas        |
-| Chuva de estrelas, Dissolução em poeira estelar                  | 500 vitórias ranqueadas        |
-| Moldura orquídea e o título Campeão                              | Um lugar no Top 100            |
-| Moldura do emblema dourada                                       | Um lugar no Top 100            |
-| Chama de sequência                                               | 3 vitórias ranqueadas seguidas |
+| Item                                                             | Obtido com              |
+| ---------------------------------------------------------------- | ----------------------- |
+| Moldura jade e o título Desafiante                               | 5 vitórias ranqueadas   |
+| Aura de musgo, Rastro de musgo, Golpe de musgo                   | 5 vitórias ranqueadas   |
+| Moldura do emblema na cor do debrum                              | 5 vitórias ranqueadas   |
+| Moldura rosa e o título Veterano                                 | 25 vitórias ranqueadas  |
+| Aura de brasa, Rastro de brasa, Golpe de brasa                   | 25 vitórias ranqueadas  |
+| Luz ascendente, Dissolução em cinzas                             | 25 vitórias ranqueadas  |
+| Aura de geada, Rastro de geada, Golpe de geada                   | 75 vitórias ranqueadas  |
+| Redemoinho de folhas, Dissolução em névoa                        | 75 vitórias ranqueadas  |
+| Moldura do emblema de ferro                                      | 75 vitórias ranqueadas  |
+| Moldura azul-petróleo e o título Senhor da guerra                | 200 vitórias ranqueadas |
+| Chuva de pétalas, Dissolução em estilhaços                       | 200 vitórias ranqueadas |
+| Moldura do emblema de prata                                      | 200 vitórias ranqueadas |
+| Aura de luz estelar, Rastro de luz estelar, Golpe de luz estelar | 500 vitórias ranqueadas |
+| Chuva de estrelas, Dissolução em poeira estelar                  | 500 vitórias ranqueadas |
+| Moldura orquídea e o título Campeão                              | Um lugar no Top 100     |
+| Moldura do emblema dourada                                       | Um lugar no Top 100     |
 
-Os itens do Top 100 e a chama só duram enquanto os mantiveres. Se saíres do Top 100, ou perderes
-uma partida ranqueada, voltam ao visual predefinido até os obteres de novo. O que escolheste
-continua escolhido.
+Os itens do Top 100 só duram enquanto os mantiveres. Se saíres do Top 100, voltam ao visual
+predefinido até os obteres de novo. O que escolheste continua escolhido.
+
+A chama de sequência não é algo que escolhes. Acende-se sozinha ao lado do teu nome numa sequência
+de 3 vitórias ranqueadas e apaga-se quando a sequência acaba. Todos os jogadores a veem, no lobby e
+na partida.
 
 ## No chão
 
@@ -61,7 +63,7 @@ que tens em foco, e o que a desbloqueia. Uma amostra bloqueada aparece esbatida,
 cadeado. A tua escolha aplica-se de imediato. Os outros jogadores veem-na a partir do próximo lobby
 em que entrares.
 
-Ao lado das filas (acima delas num telemóvel), a tua personagem veste o teu visual e anda por ali: caminha, fica parada, golpeia e lança feitiços, para veres a aura, o rasto e o rasto da arma em movimento. Continua à vista enquanto deslizas. Os seletores Principal e Secundária por baixo mostram o visual em qualquer par de profissões; mudam só a pré-visualização, nunca a tua personagem. Mantém premida uma amostra para a experimentar, mesmo bloqueada: a linha diz o que estás a pré-visualizar e, enquanto estiver bloqueada, o que a desbloqueia. Larga num item conquistado para o usar. Larga num bloqueado, ou desliza para fora da amostra, e nada muda. Com teclado, mantém Espaço premido numa amostra.
+Ao lado das filas (acima delas num telemóvel), a tua personagem veste o teu visual e anda por ali: caminha, fica parada, golpeia e lança feitiços, para veres a aura, o rasto e o rasto da arma em movimento. Continua à vista enquanto deslizas. Os seletores Principal e Secundária por baixo funcionam como no Criador de Personagem e mostram o visual em qualquer par de profissões; mudam só a pré-visualização, nunca a tua personagem. Mantém premida uma amostra para a experimentar, mesmo bloqueada: a linha diz o que estás a pré-visualizar e, enquanto estiver bloqueada, o que a desbloqueia. Larga num item conquistado para o usar. Larga num bloqueado, ou desliza para fora da amostra, e nada muda. Com teclado, mantém Espaço premido numa amostra.
 
 ## Ver os cosméticos de outros jogadores
 

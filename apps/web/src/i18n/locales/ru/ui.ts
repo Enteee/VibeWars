@@ -433,8 +433,6 @@ export default {
   "cosmetics.detail": "{name}: {requirement}",
   "cosmetics.locked": "Закрыто",
   "cosmetics.previewing": "Предпросмотр: {name}",
-  "cosmetics.previewPrimary": "Основная",
-  "cosmetics.previewSecondary": "Вторичная",
   "cosmetics.height": "Рост",
   "cosmetics.heightShort": "Низкий",
   "cosmetics.heightAverage": "Средний",
@@ -444,12 +442,8 @@ export default {
   "cosmetics.buildAverage": "Среднее",
   "cosmetics.buildHeavy": "Крупное",
   "cosmetics.none": "Нет",
-  "cosmetics.requires.streak": {
-    one: "{count} рейтинговая победа подряд",
-    few: "{count} рейтинговые победы подряд",
-    many: "{count} рейтинговых побед подряд",
-    other: "{count} рейтинговой победы подряд",
-  },
+  "cosmetics.flameAuto":
+    "Серия из {count} или более рейтинговых побед подряд зажигает пламя рядом с вашим именем.",
   "cosmetics.requires.top": "Топ {rank}",
   "cosmetics.requires.wins": {
     one: "{count} рейтинговая победа",
@@ -460,7 +454,6 @@ export default {
   "cosmetics.slot.aura": "Аура под ногами",
   "cosmetics.slot.dissolve": "Растворение при смерти",
   "cosmetics.slot.emblemFrame": "Рамка эмблемы",
-  "cosmetics.slot.flame": "Пламя серии побед",
   "cosmetics.slot.frame": "Рамка таблички с именем",
   "cosmetics.slot.spawn": "Стиль появления",
   "cosmetics.slot.swing": "След оружия",

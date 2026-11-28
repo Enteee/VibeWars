@@ -436,8 +436,6 @@ export default {
   "cosmetics.detail": "{name}: {requirement}",
   "cosmetics.locked": "Zablokowane",
   "cosmetics.previewing": "Podgląd: {name}",
-  "cosmetics.previewPrimary": "Główna",
-  "cosmetics.previewSecondary": "Drugorzędna",
   "cosmetics.height": "Wzrost",
   "cosmetics.heightShort": "Niski",
   "cosmetics.heightAverage": "Średni",
@@ -447,12 +445,8 @@ export default {
   "cosmetics.buildAverage": "Średnia",
   "cosmetics.buildHeavy": "Masywna",
   "cosmetics.none": "Brak",
-  "cosmetics.requires.streak": {
-    one: "{count} rankingowa wygrana z rzędu",
-    few: "{count} rankingowe wygrane z rzędu",
-    many: "{count} rankingowych wygranych z rzędu",
-    other: "{count} rankingowej wygranej z rzędu",
-  },
+  "cosmetics.flameAuto":
+    "Seria {count} lub więcej rankingowych zwycięstw z rzędu zapala płomień przy twoim imieniu.",
   "cosmetics.requires.top": "Top {rank}",
   "cosmetics.requires.wins": {
     one: "{count} rankingowa wygrana",
@@ -463,7 +457,6 @@ export default {
   "cosmetics.slot.aura": "Aura na ziemi",
   "cosmetics.slot.dissolve": "Rozpad po śmierci",
   "cosmetics.slot.emblemFrame": "Ramka herbu",
-  "cosmetics.slot.flame": "Płomień serii zwycięstw",
   "cosmetics.slot.frame": "Ramka tabliczki z imieniem",
   "cosmetics.slot.spawn": "Styl pojawienia się",
   "cosmetics.slot.swing": "Ślad broni",

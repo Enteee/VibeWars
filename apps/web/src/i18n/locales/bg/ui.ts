@@ -408,8 +408,6 @@ export default {
   "cosmetics.detail": "{name}: {requirement}",
   "cosmetics.locked": "Заключено",
   "cosmetics.previewing": "Преглед: {name}",
-  "cosmetics.previewPrimary": "Основна",
-  "cosmetics.previewSecondary": "Второстепенна",
   "cosmetics.height": "Ръст",
   "cosmetics.heightShort": "Нисък",
   "cosmetics.heightAverage": "Среден",
@@ -419,10 +417,8 @@ export default {
   "cosmetics.buildAverage": "Средно",
   "cosmetics.buildHeavy": "Едро",
   "cosmetics.none": "Няма",
-  "cosmetics.requires.streak": {
-    one: "{count} класирана победа подред",
-    other: "{count} класирани победи подред",
-  },
+  "cosmetics.flameAuto":
+    "Серия от {count} или повече поредни класирани победи запалва пламък до името ви.",
   "cosmetics.requires.top": "Топ {rank}",
   "cosmetics.requires.wins": {
     one: "{count} класирана победа",
@@ -431,7 +427,6 @@ export default {
   "cosmetics.slot.aura": "Аура по земята",
   "cosmetics.slot.dissolve": "Разпадане при смърт",
   "cosmetics.slot.emblemFrame": "Рамка на емблемата",
-  "cosmetics.slot.flame": "Пламък на победна серия",
   "cosmetics.slot.frame": "Рамка на табелката с име",
   "cosmetics.slot.spawn": "Стил на появяване",
   "cosmetics.slot.swing": "Следа от оръжието",

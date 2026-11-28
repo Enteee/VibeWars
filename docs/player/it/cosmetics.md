@@ -7,29 +7,31 @@ I cosmetici cambiano l’aspetto del tuo nome, del terreno sotto i tuoi piedi, d
 Ottieni i cosmetici con vittorie classificate verificate, così come le conta la classifica
 pubblica. Nessuno li regala: chiunque può controllare la classifica e vedere cosa hai ottenuto.
 
-| Oggetto                                                                 | Si ottiene con                  |
-| ----------------------------------------------------------------------- | ------------------------------- |
-| Cornice giada e il titolo Sfidante                                      | 5 vittorie classificate         |
-| Aura di muschio, Scia di muschio, Fendente di muschio                   | 5 vittorie classificate         |
-| Cornice dell’emblema color bordo                                        | 5 vittorie classificate         |
-| Cornice rosa e il titolo Veterano                                       | 25 vittorie classificate        |
-| Aura di brace, Scia di brace, Fendente di brace                         | 25 vittorie classificate        |
-| Luce ascendente, Dissolvenza in cenere                                  | 25 vittorie classificate        |
-| Aura di brina, Scia di brina, Fendente di brina                         | 75 vittorie classificate        |
-| Vortice di foglie, Dissolvenza in nebbia                                | 75 vittorie classificate        |
-| Cornice dell’emblema in ferro                                           | 75 vittorie classificate        |
-| Cornice verde acqua e il titolo Signore della guerra                    | 200 vittorie classificate       |
-| Pioggia di petali, Dissolvenza in schegge                               | 200 vittorie classificate       |
-| Cornice dell’emblema in argento                                         | 200 vittorie classificate       |
-| Aura di luce stellare, Scia di luce stellare, Fendente di luce stellare | 500 vittorie classificate       |
-| Pioggia di stelle, Dissolvenza in polvere di stelle                     | 500 vittorie classificate       |
-| Cornice orchidea e il titolo Campione                                   | Un posto nella Top 100          |
-| Cornice dell’emblema dorata                                             | Un posto nella Top 100          |
-| Fiamma della serie                                                      | 3 vittorie classificate di fila |
+| Oggetto                                                                 | Si ottiene con            |
+| ----------------------------------------------------------------------- | ------------------------- |
+| Cornice giada e il titolo Sfidante                                      | 5 vittorie classificate   |
+| Aura di muschio, Scia di muschio, Fendente di muschio                   | 5 vittorie classificate   |
+| Cornice dell’emblema color bordo                                        | 5 vittorie classificate   |
+| Cornice rosa e il titolo Veterano                                       | 25 vittorie classificate  |
+| Aura di brace, Scia di brace, Fendente di brace                         | 25 vittorie classificate  |
+| Luce ascendente, Dissolvenza in cenere                                  | 25 vittorie classificate  |
+| Aura di brina, Scia di brina, Fendente di brina                         | 75 vittorie classificate  |
+| Vortice di foglie, Dissolvenza in nebbia                                | 75 vittorie classificate  |
+| Cornice dell’emblema in ferro                                           | 75 vittorie classificate  |
+| Cornice verde acqua e il titolo Signore della guerra                    | 200 vittorie classificate |
+| Pioggia di petali, Dissolvenza in schegge                               | 200 vittorie classificate |
+| Cornice dell’emblema in argento                                         | 200 vittorie classificate |
+| Aura di luce stellare, Scia di luce stellare, Fendente di luce stellare | 500 vittorie classificate |
+| Pioggia di stelle, Dissolvenza in polvere di stelle                     | 500 vittorie classificate |
+| Cornice orchidea e il titolo Campione                                   | Un posto nella Top 100    |
+| Cornice dell’emblema dorata                                             | Un posto nella Top 100    |
 
-Gli oggetti della Top 100 e la fiamma durano solo finché li mantieni. Esci dalla Top 100, o perdi
-una partita classificata, e tornano all’aspetto predefinito finché non li ottieni di nuovo. Ciò che
-hai scelto resta scelto.
+Gli oggetti della Top 100 durano solo finché li mantieni. Esci dalla Top 100 e tornano all’aspetto
+predefinito finché non li ottieni di nuovo. Ciò che hai scelto resta scelto.
+
+La fiamma della serie non si sceglie. Si accende da sola accanto al tuo nome con una serie di 3
+vittorie classificate e si spegne quando la serie finisce. La vedono tutti i giocatori, nella lobby
+e in partita.
 
 ## A terra
 
@@ -59,7 +61,7 @@ anello blu. La riga accanto alla fila (sotto, su un telefono) nomina il campione
 il focus, e ciò che lo fa ottenere. Un campione bloccato è attenuato, con un piccolo lucchetto. La
 tua scelta vale subito. Gli altri giocatori la vedono dalla prossima lobby in cui entri.
 
-Accanto alle righe (sopra, su un telefono), il tuo personaggio indossa il tuo aspetto e si aggira: cammina, sta fermo, colpisce e lancia incantesimi, così aura, scia e scia dell'arma si vedono in movimento. Resta visibile mentre scorri. I selettori Primaria e Secondaria sotto di esso mostrano l'aspetto su qualsiasi coppia di professioni; cambiano solo l'anteprima, mai il tuo personaggio. Tieni premuto un campione per provarlo, anche bloccato: la riga dice cosa stai visualizzando in anteprima e, finché è bloccato, cosa lo sblocca. Rilascia su un oggetto ottenuto per indossarlo. Rilascia su uno bloccato, o scivola fuori dal campione, e non cambia nulla. Con la tastiera, tieni premuto Spazio su un campione.
+Accanto alle righe (sopra, su un telefono), il tuo personaggio indossa il tuo aspetto e si aggira: cammina, sta fermo, colpisce e lancia incantesimi, così aura, scia e scia dell'arma si vedono in movimento. Resta visibile mentre scorri. I selettori Primaria e Secondaria sotto di esso funzionano come nell'Editor personaggi e mostrano l'aspetto su qualsiasi coppia di professioni; cambiano solo l'anteprima, mai il tuo personaggio. Tieni premuto un campione per provarlo, anche bloccato: la riga dice cosa stai visualizzando in anteprima e, finché è bloccato, cosa lo sblocca. Rilascia su un oggetto ottenuto per indossarlo. Rilascia su uno bloccato, o scivola fuori dal campione, e non cambia nulla. Con la tastiera, tieni premuto Spazio su un campione.
 
 ## Vedere i cosmetici degli altri giocatori
 

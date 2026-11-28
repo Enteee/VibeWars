@@ -403,8 +403,6 @@ export default {
   "cosmetics.detail": "{name}: {requirement}",
   "cosmetics.locked": "Låst",
   "cosmetics.previewing": "Forhåndsvisning: {name}",
-  "cosmetics.previewPrimary": "Primær",
-  "cosmetics.previewSecondary": "Sekundær",
   "cosmetics.height": "Højde",
   "cosmetics.heightShort": "Lav",
   "cosmetics.heightAverage": "Middel",
@@ -414,10 +412,8 @@ export default {
   "cosmetics.buildAverage": "Middel",
   "cosmetics.buildHeavy": "Kraftig",
   "cosmetics.none": "Ingen",
-  "cosmetics.requires.streak": {
-    one: "{count} rangeret sejr i træk",
-    other: "{count} rangerede sejre i træk",
-  },
+  "cosmetics.flameAuto":
+    "En stribe på {count} eller flere rangerede sejre tænder en flamme ved dit navn.",
   "cosmetics.requires.top": "Top {rank}",
   "cosmetics.requires.wins": {
     one: "{count} rangeret sejr",
@@ -426,7 +422,6 @@ export default {
   "cosmetics.slot.aura": "Jordaura",
   "cosmetics.slot.dissolve": "Dødsopløsning",
   "cosmetics.slot.emblemFrame": "Emblemramme",
-  "cosmetics.slot.flame": "Sejrsstimens flamme",
   "cosmetics.slot.frame": "Navneskiltets ramme",
   "cosmetics.slot.spawn": "Ankomststil",
   "cosmetics.slot.swing": "Våbenspor",

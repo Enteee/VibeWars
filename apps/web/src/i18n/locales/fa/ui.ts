@@ -403,8 +403,6 @@ export default {
   "cosmetics.detail": "{name}: {requirement}",
   "cosmetics.locked": "قفل",
   "cosmetics.previewing": "پیش‌نمایش: {name}",
-  "cosmetics.previewPrimary": "اصلی",
-  "cosmetics.previewSecondary": "فرعی",
   "cosmetics.height": "قد",
   "cosmetics.heightShort": "کوتاه",
   "cosmetics.heightAverage": "متوسط",
@@ -414,10 +412,7 @@ export default {
   "cosmetics.buildAverage": "متوسط",
   "cosmetics.buildHeavy": "تنومند",
   "cosmetics.none": "هیچ",
-  "cosmetics.requires.streak": {
-    one: "{count} برد رتبه‌بندی پیاپی",
-    other: "{count} برد رتبه‌بندی پیاپی",
-  },
+  "cosmetics.flameAuto": "یک رشتهٔ {count} برد رتبه‌ای یا بیشتر، شعله‌ای کنار نام تو روشن می‌کند.",
   "cosmetics.requires.top": "برترین {rank}",
   "cosmetics.requires.wins": {
     one: "{count} برد رتبه‌بندی",
@@ -426,7 +421,6 @@ export default {
   "cosmetics.slot.aura": "هاله زمینی",
   "cosmetics.slot.dissolve": "محو شدن مرگ",
   "cosmetics.slot.emblemFrame": "قاب نشان",
-  "cosmetics.slot.flame": "شعلهٔ برد پیاپی",
   "cosmetics.slot.frame": "قاب نام",
   "cosmetics.slot.spawn": "سبک ظاهر شدن",
   "cosmetics.slot.swing": "رد سلاح",

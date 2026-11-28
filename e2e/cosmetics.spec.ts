@@ -5,7 +5,8 @@ import { clickTopbarIcon, optionsEntry } from "./helpers/overlay.js";
 /**
  * Options > Cosmetics (#4177): the figure wearing the shown look stays in
  * view while the slot rows scroll, beside them on a wide window and on top
- * of them on a phone.
+ * of them on a phone. A description never moves the rows (#4325), and the
+ * profession pickers are the Character Builder's.
  */
 
 /** A short wide window and a phone: the rows outgrow both. */
@@ -36,6 +37,52 @@ for (const viewport of VIEWPORTS) {
     expect(await window.evaluate((node) => node.scrollTop)).toBeGreaterThan(0);
     await expect(page.locator(".cosmetics-slot").last()).toBeInViewport();
     await expect(page.locator(".cosmetics-preview")).toBeInViewport();
-    await expect(page.locator(".cosmetics-primary")).toBeVisible();
+    await expect(primaryOpener(page)).toBeVisible();
   });
 }
+
+/** The cosmetics preview's Primary picker: the Character Builder's (#4325). */
+function primaryOpener(page: Page) {
+  return page.locator('.cosmetics-professions .editor-profession[data-which="primary"]');
+}
+
+test("a description is always two lines tall, so the rows below never move (#4325)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("./");
+  await openCosmetics(page);
+  const group = page.locator('.cosmetics-slot[data-slot="aura"]');
+  const detail = group.locator(".cosmetics-detail");
+  const next = page.locator('.cosmetics-slot[data-slot="trail"]');
+  // None says one word; a locked aura its name, what earns it and that it is locked.
+  await group.locator('.cosmetics-swatch[data-item="none"]').focus();
+  const short = await detail.boundingBox();
+  const nextShort = await next.boundingBox();
+  await group.locator(".cosmetics-swatch").nth(1).focus();
+  await expect(detail).not.toHaveText(/^None$/);
+  const long = await detail.boundingBox();
+  const nextLong = await next.boundingBox();
+  expect(short?.height).toBeGreaterThan(0);
+  expect(long?.height).toBe(short?.height);
+  expect(nextLong?.y).toBe(nextShort?.y);
+  await expect(detail).toHaveAttribute("title", (await detail.textContent()) ?? "");
+});
+
+test("the preview's profession picker opens its grid and picks on a phone (#4325)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("./");
+  await openCosmetics(page);
+  const opener = primaryOpener(page);
+  await opener.click();
+  const grid = page.locator(".cosmetics-professions .profession-grid:not([hidden])");
+  await expect(grid).toBeVisible();
+  await expect(grid).toBeInViewport({ ratio: 1 });
+  const cell = grid.locator(".profession-cell:not(.is-current)").first();
+  const picked = await cell.getAttribute("data-profession");
+  await cell.click();
+  await expect(grid).toHaveCount(0);
+  await expect(opener).toHaveAttribute("data-value", picked ?? "");
+});

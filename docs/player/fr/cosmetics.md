@@ -8,29 +8,31 @@ Tu obtiens des cosmétiques avec des victoires classées vérifiées, telles que
 les compte. Personne ne les distribue : n’importe qui peut consulter le classement et voir ce que
 tu as obtenu.
 
-| Objet                                                                                | Obtenu avec                    |
-| ------------------------------------------------------------------------------------ | ------------------------------ |
-| Cadre jade et le titre Prétendant                                                    | 5 victoires classées           |
-| Aura de mousse, Traînée de mousse, Frappe de mousse                                  | 5 victoires classées           |
-| Cadre d’emblème couleur liseré                                                       | 5 victoires classées           |
-| Cadre rose et le titre Vétéran                                                       | 25 victoires classées          |
-| Aura de braise, Traînée de braise, Frappe de braise                                  | 25 victoires classées          |
-| Lumière ascendante, Dissolution en cendres                                           | 25 victoires classées          |
-| Aura de givre, Traînée de givre, Frappe de givre                                     | 75 victoires classées          |
-| Tourbillon de feuilles, Dissolution en brume                                         | 75 victoires classées          |
-| Cadre d’emblème en fer                                                               | 75 victoires classées          |
-| Cadre sarcelle et le titre Seigneur de guerre                                        | 200 victoires classées         |
-| Pluie de pétales, Dissolution en éclats                                              | 200 victoires classées         |
-| Cadre d’emblème en argent                                                            | 200 victoires classées         |
-| Aura de lumière stellaire, Traînée de lumière stellaire, Frappe de lumière stellaire | 500 victoires classées         |
-| Pluie d’étoiles, Dissolution en poussière d’étoiles                                  | 500 victoires classées         |
-| Cadre orchidée et le titre Champion                                                  | Une place dans le Top 100      |
-| Cadre d’emblème doré                                                                 | Une place dans le Top 100      |
-| Flamme de série                                                                      | 3 victoires classées d’affilée |
+| Objet                                                                                | Obtenu avec               |
+| ------------------------------------------------------------------------------------ | ------------------------- |
+| Cadre jade et le titre Prétendant                                                    | 5 victoires classées      |
+| Aura de mousse, Traînée de mousse, Frappe de mousse                                  | 5 victoires classées      |
+| Cadre d’emblème couleur liseré                                                       | 5 victoires classées      |
+| Cadre rose et le titre Vétéran                                                       | 25 victoires classées     |
+| Aura de braise, Traînée de braise, Frappe de braise                                  | 25 victoires classées     |
+| Lumière ascendante, Dissolution en cendres                                           | 25 victoires classées     |
+| Aura de givre, Traînée de givre, Frappe de givre                                     | 75 victoires classées     |
+| Tourbillon de feuilles, Dissolution en brume                                         | 75 victoires classées     |
+| Cadre d’emblème en fer                                                               | 75 victoires classées     |
+| Cadre sarcelle et le titre Seigneur de guerre                                        | 200 victoires classées    |
+| Pluie de pétales, Dissolution en éclats                                              | 200 victoires classées    |
+| Cadre d’emblème en argent                                                            | 200 victoires classées    |
+| Aura de lumière stellaire, Traînée de lumière stellaire, Frappe de lumière stellaire | 500 victoires classées    |
+| Pluie d’étoiles, Dissolution en poussière d’étoiles                                  | 500 victoires classées    |
+| Cadre orchidée et le titre Champion                                                  | Une place dans le Top 100 |
+| Cadre d’emblème doré                                                                 | Une place dans le Top 100 |
 
-Les objets du Top 100 et la flamme ne durent que tant que tu les détiens. Sors du Top 100, ou perds
-un match classé, et ils reviennent à l’apparence par défaut jusqu’à ce que tu les obtiennes de
-nouveau. Ce que tu as choisi reste choisi.
+Les objets du Top 100 ne durent que tant que tu les détiens. Sors du Top 100 et ils reviennent à
+l’apparence par défaut jusqu’à ce que tu les obtiennes de nouveau. Ce que tu as choisi reste choisi.
+
+La flamme de série ne se choisit pas. Elle s’allume d’elle-même à côté de ton nom dès une série de 3
+victoires classées, et s’éteint quand la série prend fin. Tous les joueurs la voient, dans le lobby
+et pendant le match.
 
 ## Au sol
 
@@ -61,7 +63,7 @@ tu pointes ou qui a le focus, et ce qui la débloque. Une vignette verrouillée 
 petit cadenas. Ton choix s’applique aussitôt. Les autres joueurs le voient à partir du prochain
 lobby que tu rejoins.
 
-À côté des rangées (au-dessus sur un téléphone), ton personnage porte ton apparence et se promène : il marche, attend, frappe et lance des sorts, pour que l'aura, la trace et la traînée d'arme se voient en mouvement. Il reste visible pendant que tu fais défiler. Les sélecteurs Principale et Secondaire en dessous montrent l'apparence sur n'importe quelle paire de professions ; ils ne changent que l'aperçu, jamais ton personnage. Maintiens une pastille appuyée pour l'essayer, même verrouillée : la ligne dit ce que tu prévisualises et, tant qu'elle est verrouillée, ce qui la débloque. Relâche sur un objet obtenu pour le porter. Relâche sur un objet verrouillé, ou glisse hors de la pastille, et rien ne change. Au clavier, maintiens Espace sur une pastille.
+À côté des rangées (au-dessus sur un téléphone), ton personnage porte ton apparence et se promène : il marche, attend, frappe et lance des sorts, pour que l'aura, la trace et la traînée d'arme se voient en mouvement. Il reste visible pendant que tu fais défiler. Les sélecteurs Principale et Secondaire en dessous fonctionnent comme dans l'Atelier de personnages et montrent l'apparence sur n'importe quelle paire de professions ; ils ne changent que l'aperçu, jamais ton personnage. Maintiens une pastille appuyée pour l'essayer, même verrouillée : la ligne dit ce que tu prévisualises et, tant qu'elle est verrouillée, ce qui la débloque. Relâche sur un objet obtenu pour le porter. Relâche sur un objet verrouillé, ou glisse hors de la pastille, et rien ne change. Au clavier, maintiens Espace sur une pastille.
 
 ## Voir les cosmétiques des autres joueurs
 

@@ -370,8 +370,6 @@ export default {
   "cosmetics.detail": "{name}：{requirement}",
   "cosmetics.locked": "未解锁",
   "cosmetics.previewing": "预览：{name}",
-  "cosmetics.previewPrimary": "主职业",
-  "cosmetics.previewSecondary": "副职业",
   "cosmetics.height": "身高",
   "cosmetics.heightShort": "矮",
   "cosmetics.heightAverage": "中等",
@@ -381,9 +379,7 @@ export default {
   "cosmetics.buildAverage": "中等",
   "cosmetics.buildHeavy": "魁梧",
   "cosmetics.none": "无",
-  "cosmetics.requires.streak": {
-    other: "排位 {count} 连胜",
-  },
+  "cosmetics.flameAuto": "排位连胜 {count} 场或以上，你的名字旁会燃起火焰。",
   "cosmetics.requires.top": "前 {rank} 名",
   "cosmetics.requires.wins": {
     other: "排位 {count} 胜",
@@ -391,7 +387,6 @@ export default {
   "cosmetics.slot.aura": "地面光环",
   "cosmetics.slot.dissolve": "死亡消散",
   "cosmetics.slot.emblemFrame": "纹章边框",
-  "cosmetics.slot.flame": "连胜火焰",
   "cosmetics.slot.frame": "名牌边框",
   "cosmetics.slot.spawn": "登场样式",
   "cosmetics.slot.swing": "武器拖尾",
