@@ -922,6 +922,8 @@ export interface DecorColours {
   readonly ember: number;
   readonly spark: number;
   readonly flame: readonly number[];
+  /** The study's grey stone in this biome's rock (#4297): what the gothic set's colours are pulled toward. */
+  readonly gothicStone: number;
 }
 
 /** How many tones a brazier's flame is stacked in, from its foot to its tip (#4059). */
@@ -956,6 +958,7 @@ function decorColours(tones: BiomeTones): DecorColours {
     flame: Array.from({ length: FLAME_TONES }, (_, k) =>
       mix(0xd8401a, 0xffe890, k / (FLAME_TONES - 1)),
     ),
+    gothicStone: tint(0x5b6272, "rock", tones),
   };
 }
 

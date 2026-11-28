@@ -203,6 +203,7 @@ import {
   type WalkMarker,
 } from "./walk-marker.js";
 import { deckVignetteTops, Vignette } from "./vignette.js";
+import { clipDecor, wallDecorFace } from "./wall-decor.js";
 import { wholeScreenPasses } from "./whole-screen-passes.js";
 import { weaponMarkLayout, weaponTipAt } from "./weapon-mark.js";
 import { AttackClock, REST_FRAME, shownFrame, type AttackFrame } from "./attack-clock.js";
@@ -383,6 +384,7 @@ import {
   decorCommands,
   decorOutline,
   decorShadow,
+  wallDecor,
   tallDecor,
   type DecorCommand,
   type MapDecor,
@@ -4720,7 +4722,7 @@ export class ArenaScene extends Phaser.Scene {
     this.mapOccluders = occludersOf(next.walls, next.structure);
     this.occluders = seenFrom(this.mapOccluders, this.viewerTunnels);
     this.drawnMap = next;
-    this.drawDecor(next.structure, next.lighting);
+    this.drawDecor(next.structure, next.walls, next.lighting);
     this.staticCull.capture([
       ...(this.floorGraphics === undefined ? [] : [this.floorGraphics]),
       ...(this.floorLines === undefined ? [] : [this.floorLines]),
@@ -4951,7 +4953,11 @@ export class ArenaScene extends Phaser.Scene {
    * does; a moving one alone, redrawn by `drawMovingDecor`. A moving one
    * stays live under reduced motion too: that can be turned off mid-match.
    */
-  private drawDecor(structure: MapStructure, lighting: MapLighting | undefined): void {
+  private drawDecor(
+    structure: MapStructure,
+    walls: readonly RenderableWall[],
+    lighting: MapLighting | undefined,
+  ): void {
     const colours = materialsOf(structure).decor;
     const baked = this.decorBaked;
     const rebake = baked?.structure !== structure || baked.lighting !== lighting;
@@ -4965,12 +4971,17 @@ export class ArenaScene extends Phaser.Scene {
         still.set(depth, [...(still.get(depth) ?? []), entry()]);
       }
     };
+    const covers = tunnelCoverBoxes(structure);
     for (const prop of structure.decor) {
       const lift = elevationOf(prop.layer, structure.ground);
       const tint = this.tintAt(prop.at, prop.layer);
       const band = characterBand(prop.layer, structure.layerCount);
+      if (wallDecor(prop.kind)) {
+        this.hangDecor(prop, structure, walls, covers, colours, tint, bake);
+        continue;
+      }
       const shadow = renderOrder({ kind: "decor", layer: prop.layer, band, part: "shadow" });
-      bake(shadow, () => ({ commands: [decorShadow(prop)], tint: undefined, lift }));
+      bake(shadow, () => ({ commands: decorShadow(prop), tint: undefined, lift }));
       const tall = tallDecor(prop.kind);
       const moving = animatedDecor(prop.kind);
       if (!tall && !moving) {
@@ -5003,6 +5014,46 @@ export class ArenaScene extends Phaser.Scene {
         images: [...still].flatMap(([depth, entries]) => this.bakeDecor(depth, entries)),
       };
     }
+  }
+
+  /**
+   * A wall piece (#4297) hung on its wall's face: clipped to that face, in
+   * the wall's band right over it, so a body in front covers it and the
+   * wall's top is never under it; over a tunnel, in graphics faded with
+   * that tunnel's cover, as the wall's own piece there is. Nothing on a map
+   * whose walls show no face.
+   */
+  private hangDecor(
+    prop: MapDecor,
+    structure: MapStructure,
+    walls: readonly RenderableWall[],
+    covers: readonly TunnelCoverBox[],
+    colours: DecorColours,
+    tint: number | undefined,
+    bake: (depth: number, entry: () => BakedDecor) => void,
+  ): void {
+    const face = wallDecorFace(prop, walls, structure.ground, structure.layerCount);
+    if (face === undefined) {
+      return;
+    }
+    const { lift, clip, wall } = face;
+    const item: RenderItem = { kind: "decor", layer: prop.layer, band: 0, part: "wall" };
+    const commands = clipDecor(decorCommands(prop, colours, 0, true), clip);
+    const base = elevationOf(wall.layer, structure.ground);
+    const middle = { x: prop.at.x, y: prop.at.y - base - WALL_HEIGHT / 2 };
+    const over = wallPieces(shapeOutline(wall), base, base + WALL_HEIGHT, covers).find(
+      ({ tunnel, box }) =>
+        tunnel !== undefined &&
+        middle.x >= box.left &&
+        middle.x <= box.right &&
+        middle.y >= box.top &&
+        middle.y <= box.bottom,
+    )?.tunnel;
+    if (over === undefined) {
+      bake(renderOrder(item), () => ({ commands, tint, lift }));
+      return;
+    }
+    paintDecor(this.overTunnel(over, item), commands, tint, lift);
   }
 
   /**
