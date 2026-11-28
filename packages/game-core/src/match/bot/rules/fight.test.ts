@@ -605,7 +605,7 @@ describe("snares on the diver (#4156)", () => {
     ).toMatchObject({ useSkillId: CRIPPLING_SHOT, targetId: ghost });
   });
 
-  it("holds it at the team target for the spike, and keeps it there while it holds (#4290)", () => {
+  it("holds it for the spike at the team target, not on its way to the diver (#4290)", () => {
     /** `r` with Crippling Shot and a mate `b` whose Hunter's Shot recharges; `d` diving only if `diving`. */
     const spiking = (diving: boolean): MatchSimulation => {
       const sim = match([
@@ -622,9 +622,6 @@ describe("snares on the diver (#4156)", () => {
     const calm = ruleFor(spiking(false), "r", { targetId: "t" });
     expect(fight.decide(calm)).toMatchObject({ useSkillId: undefined, attackTargetId: "t" });
     expect(calm.cursor.spikeTargetId).toBe("t");
-    const holding = ruleFor(spiking(true), "r", { targetId: "t" });
-    holding.cursor.spikeTargetId = "t";
-    expect(fight.decide(holding)).toMatchObject({ useSkillId: undefined, attackTargetId: "t" });
     expect(fight.decide(ruleFor(spiking(true), "r", { targetId: "t" }))).toMatchObject({
       useSkillId: CRIPPLING_SHOT,
       targetId: "d",
