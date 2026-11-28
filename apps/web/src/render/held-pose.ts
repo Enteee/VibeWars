@@ -4,10 +4,10 @@ import { isWeaponId, type WeaponId } from "@vibewars/game-core";
 import type { AttackClip } from "./weapon-pose.js";
 import type { AttackFrame } from "./attack-clock.js";
 import { BUILD_SHAPES, HEIGHT_SCALE } from "./figure-body.js";
-import { anchorOn, type HeldItems, type HeldPhysique } from "./held-item-geometry.js";
+import { anchorOn, heldItems, type HeldItems, type HeldPhysique } from "./held-item-geometry.js";
 import { STACK_SQUASH, STACK_STEP } from "./sprite-stack.js";
 import { weaponPose } from "./weapon-pose.js";
-import type { Point } from "./weapon-mark-geometry.js";
+import { WEAPON_MARK_GEOMETRY, type Point } from "./weapon-mark-geometry.js";
 
 /**
  * Where a held item is and which of its key frames shows (#4348,
@@ -16,6 +16,9 @@ import type { Point } from "./weapon-mark-geometry.js";
  * them, and the item itself is the nearer baked frame, never rotated.
  * No Phaser here: plain numbers, so it can be tested in Node.
  */
+
+/** Every held item's geometry: the bows' curves are the weapon marks'. */
+export const HELD_ITEMS: HeldItems = heldItems(WEAPON_MARK_GEOMETRY);
 
 /** The shoulder, lean and height a hand anchor depends on. */
 export function heldPhysique(body: FigureBody): HeldPhysique {

@@ -3,6 +3,7 @@ import {
   STACK_BAKE_SCALE,
   STACK_BAKE_STEP_MS,
   type AtlasSurface,
+  type BakeContext,
   type SurfaceFactory,
 } from "./stack-atlas.js";
 import type { HeldItems, HeldPart, HeldTone } from "./held-item-geometry.js";
@@ -289,53 +290,25 @@ export class HeldAtlas {
     }
   }
 
-  /** One part at one heading into its place: one outline under every slice, then the slices. */
+  /** One part at one heading into its place. */
   private draw(placed: Placed, look: HeldLook, part: HeldPart, bucket: number): void {
     const context = this.surface?.context;
     if (context === undefined) {
       return;
     }
-    const facing = bucketFacing(bucket);
-    const cos = Math.cos(facing);
-    const sin = Math.sin(facing);
-    const cx = placed.x + placed.frame.pivotX;
-    const cy = placed.y + placed.frame.pivotY;
-    const zs = part.slices.map((s) => s.z);
-    const low = Math.min(...zs);
-    const span = Math.max(...zs) - low || 1;
-    const ordered = [...part.slices].sort((a, b) => a.z - b.z);
-    const trace = (poly: readonly (readonly [number, number])[], z: number): void => {
-      context.beginPath();
-      poly.forEach(([u, v], i) => {
-        const px = cx + (u * cos - v * sin) * R;
-        const py = cy + ((u * sin + v * cos) * STACK_SQUASH - z) * R;
-        if (i === 0) {
-          context.moveTo(px, py);
-        } else {
-          context.lineTo(px, py);
-        }
-      });
-      context.closePath();
-    };
     context.save();
     context.beginPath();
     context.rect(placed.x, placed.y, placed.frame.width, placed.frame.height);
     context.clip();
-    context.strokeStyle = css(STACK_OUTLINE);
-    context.lineWidth = STACK_OUTLINE_WIDTH * 2 * STACK_BAKE_SCALE;
-    context.lineJoin = "round";
-    context.globalAlpha = 1;
-    for (const slice of ordered) {
-      trace(slice.poly, slice.z);
-      context.stroke();
-    }
-    for (const slice of ordered) {
-      const base = slice.tone === "accent" ? look.accent : TONES[slice.tone];
-      const light = BASE_LIGHT + (TOP_LIGHT - BASE_LIGHT) * ((slice.z - low) / span);
-      context.fillStyle = css(stackShade(base, light));
-      trace(slice.poly, slice.z);
-      context.fill();
-    }
+    paintHeldPart(
+      context,
+      placed.x + placed.frame.pivotX,
+      placed.y + placed.frame.pivotY,
+      look.accent,
+      part,
+      bucketFacing(bucket),
+      R,
+    );
     context.restore();
     placed.ready = true;
     this.bakes += 1;
@@ -347,5 +320,55 @@ export class HeldAtlas {
       right: Math.max(this.dirty?.right ?? right, right),
       bottom: Math.max(this.dirty?.bottom ?? bottom, bottom),
     };
+  }
+}
+
+/**
+ * `part` into `context`, its grip at `cx`, `cy`, turned to `facing`, `px`
+ * pixels to a body radius: one `#08080a` outline under every slice, then
+ * the slices from the lowest up, each lit from a dark base to a lit top
+ * over the part's own height (ADR-0057).
+ */
+export function paintHeldPart(
+  context: BakeContext,
+  cx: number,
+  cy: number,
+  accent: number,
+  part: HeldPart,
+  facing: number,
+  px: number,
+): void {
+  const cos = Math.cos(facing);
+  const sin = Math.sin(facing);
+  const zs = part.slices.map((s) => s.z);
+  const low = Math.min(...zs);
+  const span = Math.max(...zs) - low || 1;
+  const ordered = [...part.slices].sort((a, b) => a.z - b.z);
+  const trace = (poly: readonly (readonly [number, number])[], z: number): void => {
+    context.beginPath();
+    poly.forEach(([u, v], i) => {
+      const x = cx + (u * cos - v * sin) * px;
+      const y = cy + ((u * sin + v * cos) * STACK_SQUASH - z) * px;
+      if (i === 0) {
+        context.moveTo(x, y);
+      } else {
+        context.lineTo(x, y);
+      }
+    });
+    context.closePath();
+  };
+  context.strokeStyle = css(STACK_OUTLINE);
+  context.lineWidth = STACK_OUTLINE_WIDTH * 2 * (px / STACK_BAKE_RADIUS);
+  context.lineJoin = "round";
+  for (const slice of ordered) {
+    trace(slice.poly, slice.z);
+    context.stroke();
+  }
+  for (const slice of ordered) {
+    const base = slice.tone === "accent" ? accent : TONES[slice.tone];
+    const light = BASE_LIGHT + (TOP_LIGHT - BASE_LIGHT) * ((slice.z - low) / span);
+    context.fillStyle = css(stackShade(base, light));
+    trace(slice.poly, slice.z);
+    context.fill();
   }
 }

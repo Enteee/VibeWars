@@ -216,9 +216,7 @@ import {
   type AttackFrame,
 } from "./attack-clock.js";
 import { HeldAtlas, type HeldFrame } from "./held-atlas.js";
-import { heldItems } from "./held-item-geometry.js";
-import { heldPhysique, heldSprites, heldTip, type HeldBody } from "./held-pose.js";
-import { WEAPON_MARK_GEOMETRY } from "./weapon-mark-geometry.js";
+import { HELD_ITEMS, heldPhysique, heldSprites, heldTip, type HeldBody } from "./held-pose.js";
 import { CAST_GLOW_CORE, CAST_GLOW_CORE_LIFT, castGlow } from "./cast-beats.js";
 import { impactMarks, mergeImpacts, type Impact } from "./body-impacts.js";
 import { conditionMarks, cuePhase } from "./body-conditions.js";
@@ -878,8 +876,6 @@ function strokeRing(
   }
 }
 
-/** Every held item's geometry: the bows' curves are the weapon marks'. */
-const HELD_ITEMS = heldItems(WEAPON_MARK_GEOMETRY);
 /** How far a held item's depth sits over or under its figure's. */
 const HELD_DEPTH_STEP = FIGURE_DEPTH_SPAN * 0.001;
 

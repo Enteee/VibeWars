@@ -7,16 +7,13 @@ import {
   type ProfessionId,
 } from "@vibewars/game-core";
 
-import { BODY_GLYPH_SIZE, FOCUS_ANGLE, teamColour } from "../render/arena-snapshot.js";
+import { BODY_GLYPH_SIZE, teamColour } from "../render/arena-snapshot.js";
 import { REST_FRAME } from "../render/attack-clock.js";
+import { paintHeldPart } from "../render/held-atlas.js";
+import { HELD_ITEMS, heldPhysique, heldSprites } from "../render/held-pose.js";
 import { newCapeMotion } from "../render/cape-motion.js";
 import type { CapeLook } from "../render/cape-shape.js";
-import {
-  paintBodyMarks,
-  paintFigureGround,
-  type Painter,
-  type StandingBody,
-} from "../render/body-painter.js";
+import { paintFigureGround, type Painter, type StandingBody } from "../render/body-painter.js";
 import {
   STACK_BADGE_FILL,
   STACK_BADGE_RIM,
@@ -63,9 +60,6 @@ const BODY_RADIUS = RULES.collision.playerRadius;
 const MARK_ROOM = 10;
 /** Three-quarter, towards you and to the right: the figure shows its face and its weapon. */
 const FIGURE_FACING = Math.PI / 4;
-/** In its box, the weapon is held out to the right of the feet and the off-hand to the left (#4082). */
-const BOX_WEAPON_FACING = 0;
-const BOX_OFFHAND_FACING = Math.PI + FOCUS_ANGLE;
 /** How far the bake's shadow reaches below the feet, in radii (`STACK_FRAME_HEIGHT`). */
 const SHADOW_DROP = 0.91;
 /**
@@ -170,11 +164,9 @@ export type FigureWearing = Pick<BodyStackLook, "primary" | "secondary" | "physi
 /** What a figure's slices are drawn into: a bake's calls, and a transform to place them. */
 export type FigureContext = BakeContext & Pick<CanvasRenderingContext2D, "translate" | "scale">;
 
-/** Where a figure's badge and marks go: the badge's centre, and which way each mark is held. */
+/** Where a figure's badge goes: the badge's centre. */
 export interface FigureDecor {
   readonly badge: { readonly x: number; readonly y: number };
-  readonly weaponFacing: number;
-  readonly offhandFacing: number;
 }
 
 /**
@@ -185,8 +177,6 @@ export function matchDecor(body: StandingBody, physique: FigureBody): FigureDeco
   const tall = STACK_HEIGHT * HEIGHT_SCALE[physique.height];
   return {
     badge: { x: body.x, y: body.y - stackBadge(body.r, tall).rise },
-    weaponFacing: body.facing,
-    offhandFacing: body.facing,
   };
 }
 
@@ -199,8 +189,6 @@ export function boxDecor(body: StandingBody): FigureDecor {
   const rim = stackBadge(body.r).radius + 1;
   return {
     badge: { x: body.x - body.r - MARK_ROOM + rim, y: body.y - HELMET_TOP + rim },
-    weaponFacing: BOX_WEAPON_FACING,
-    offhandFacing: BOX_OFFHAND_FACING,
   };
 }
 
@@ -232,19 +220,51 @@ export function paintFigure(
     physique: wearing.physique,
   };
   const size = body.r / (STACK_BAKE_RADIUS * STACK_BAKE_SCALE);
+  // The items it holds: those behind the body's centre under the figure, the rest over it.
+  const heading = headingBucket(body.facing);
+  const facing = bucketFacing(heading);
+  const held = heldSprites(
+    HELD_ITEMS,
+    {
+      weaponId: body.weaponId,
+      offhandId: body.offhandId,
+      physique: heldPhysique(wearing.physique),
+      facing,
+      casting: false,
+    },
+    body.frame,
+  );
+  const paintHeld = (front: boolean): void => {
+    for (const sprite of held.filter((s) => s.front === front)) {
+      const part = HELD_ITEMS.partsOf(sprite.item, sprite.key).find((p) => p.hand === sprite.hand);
+      if (part !== undefined) {
+        context.globalAlpha = sprite.alpha;
+        paintHeldPart(
+          context,
+          body.x + sprite.dx * body.r,
+          body.y + sprite.dy * body.r,
+          teamColour(body.team),
+          part,
+          facing,
+          body.r,
+        );
+      }
+    }
+    context.globalAlpha = 1;
+  };
+  paintHeld(false);
   context.save();
   context.translate(body.x, body.y);
   context.scale(size, size);
-  bakeFigure(context, 0, 0, look, headingBucket(body.facing), pose);
+  bakeFigure(context, 0, 0, look, heading, pose);
   context.restore();
+  paintHeld(true);
   const badge = stackBadge(body.r);
   painter.fillStyle(STACK_BADGE_RIM, 1);
   painter.fillCircle(decor.badge.x, decor.badge.y, badge.radius + 1);
   painter.fillStyle(STACK_BADGE_FILL, 1);
   painter.fillCircle(decor.badge.x, decor.badge.y, badge.radius);
   paintGlyph();
-  paintBodyMarks(painter, { ...body, facing: decor.offhandFacing, weaponId: undefined });
-  paintBodyMarks(painter, { ...body, facing: decor.weaponFacing, offhandId: undefined });
 }
 
 /** A canvas 2D context as the painter a body is drawn through. */

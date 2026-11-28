@@ -132,7 +132,7 @@ const quad = (a: Pt, c: Pt, b: Pt, n: number): Pt[] =>
   });
 
 // ---- transforms ------------------------------------------------------------------
-function turn([u, v, w]: Vec, { yaw, pitch, roll }: Ori): Vec {
+export function turn([u, v, w]: Vec, { yaw, pitch, roll }: Ori): Vec {
   let [a, b, c] = [u, v, w];
   const r = roll * D;
   [b, c] = [b * Math.cos(r) - c * Math.sin(r), b * Math.sin(r) + c * Math.cos(r)];
@@ -142,7 +142,7 @@ function turn([u, v, w]: Vec, { yaw, pitch, roll }: Ori): Vec {
   [a, b] = [a * Math.cos(y) - b * Math.sin(y), a * Math.sin(y) + b * Math.cos(y)];
   return [a, b, c];
 }
-const place = (prims: readonly Prim[], origin: Vec, ori: Ori): Prim[] =>
+export const place = (prims: readonly Prim[], origin: Vec, ori: Ori): Prim[] =>
   prims.map((p) => ({
     ...p,
     V: p.V.map((q): Vec => {
@@ -151,7 +151,7 @@ const place = (prims: readonly Prim[], origin: Vec, ori: Ori): Prim[] =>
     }),
   }));
 /** A thin rod between two points (a bow string, an arrow). */
-function bone(A: Vec, B: Vec, r: number, tone: HeldTone): Prim {
+export function bone(A: Vec, B: Vec, r: number, tone: HeldTone): Prim {
   const d: Vec = [B[0] - A[0], B[1] - A[1], B[2] - A[2]];
   const l = Math.hypot(...d) || 1;
   const n: Vec = [d[0] / l, d[1] / l, d[2] / l];
@@ -215,7 +215,7 @@ function cut(prim: Prim, z: number): Pt[] | undefined {
   return h.length >= 3 ? h : undefined;
 }
 /** Slices of a placed prim list: one plane per `STEP`, at least one per prim. */
-function slices(prims: readonly Prim[]): HeldSlice[] {
+export function slices(prims: readonly Prim[]): HeldSlice[] {
   const out: HeldSlice[] = [];
   for (const pr of prims) {
     const zs = pr.V.map((q) => q[2]);
@@ -659,6 +659,9 @@ function buildItems(marks: Marks) {
   }
 
   return {
+    items: ITEMS,
+    poses: POSES,
+    bowPoses: BOW_POSES,
     keysOf: (id: string): string[] => Object.keys(POSES[id] ?? {}),
     partsOf,
   };

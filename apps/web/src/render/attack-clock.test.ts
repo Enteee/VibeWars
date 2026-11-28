@@ -8,6 +8,7 @@ import {
   RAISE_SECONDS,
   REST_FRAME,
   attackCastOf,
+  heldFrame,
   shownFrame,
   spellCastOf,
 } from "./attack-clock.js";
@@ -422,5 +423,27 @@ describe("attackCastOf (#562)", () => {
   it("is undefined for a spell, and for no cast", () => {
     expect(attackCastOf("elementalist.fireball", 1, 2)).toBeUndefined();
     expect(attackCastOf(undefined, 0, 0)).toBeUndefined();
+  });
+});
+
+describe("heldFrame (#4348)", () => {
+  it("shows the carry under reduced motion, until a hit holds", () => {
+    const clock = attacking(INTERVAL + TICK);
+    expect(heldFrame(clock, INTERVAL + SWORD.hold + SWORD.recover / 2, "sword", true)).toEqual(
+      REST_FRAME,
+    );
+    expect(heldFrame(attacking(INTERVAL - TICK), WIND_AT + TICK, "sword", true)).toEqual(
+      REST_FRAME,
+    );
+    expect(heldFrame(clock, INTERVAL + SWORD.hold / 2, "sword", true).clip.phase).toBe("hold");
+    expect(heldFrame(clock, INTERVAL + SWORD.hold + SWORD.recover / 2, "sword", true)).toEqual(
+      REST_FRAME,
+    );
+  });
+
+  it("plays the whole swing otherwise", () => {
+    const clock = attacking(INTERVAL - TICK);
+    expect(heldFrame(clock, WIND_AT + TICK, "sword", false).clip.phase).toBe("wind-up");
+    expect(heldFrame(undefined, 5, "sword", false)).toEqual(REST_FRAME);
   });
 });
