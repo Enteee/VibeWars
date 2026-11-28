@@ -425,7 +425,7 @@ export const MAX_WIRE_CRACKS = 16;
 export const MAX_WIRE_SWITCHES = 6;
 
 /** The most corners of a ground outline (#3066), as `MAX_OUTLINE_POINTS` in game-maps. */
-export const MAX_WIRE_OUTLINE_POINTS = 32;
+export const MAX_WIRE_OUTLINE_POINTS = 512;
 
 /** The most teleports a map holds (#3030), as `MAX_TELEPORTS` in game-maps. */
 export const MAX_WIRE_TELEPORTS = 6;

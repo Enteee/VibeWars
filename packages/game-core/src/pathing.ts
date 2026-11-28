@@ -7,10 +7,12 @@ import {
   pointInPolygon,
   pointAlong,
   polygonCentre,
+  polygonSides,
   type Polygon,
   type Segment,
 } from "./geometry.js";
 import { SHALLOW_WATER_PACE } from "./movement.js";
+import { NAV_COPY_TOLERANCE, navCopy } from "./nav-copy.js";
 import { add, distance, dot, length, scale, sub, vec2, type Vec2 } from "./vec2.js";
 
 /**
@@ -1129,6 +1131,8 @@ export interface LayeredPathFinder {
 /** One layer of a map, as `buildLayeredNavGraph` reads it. */
 export interface NavLayer {
   readonly walls: readonly Segment[];
+  /** Its deep water (#2983), one polygon a body: walls to a route, as `walls`. */
+  readonly water: readonly Polygon[];
   /** Its decks and ramps; empty: everywhere, the ground. */
   readonly walkable: readonly Polygon[];
   /** Walls that stop a body but enclose nothing: its ramp rims (#2975). */
@@ -1144,6 +1148,8 @@ export interface NavGate {
 /**
  * One `GatedNavGraph` per layer. Each keeps every gate, so a gate's bit
  * means the same on all of them; a gate on another layer has no segments.
+ * Deep water, walkable areas and cost zones are read as their `navCopy`
+ * (#4303): a roughened shore's hundreds of corners would swamp the graph.
  */
 export function buildLayeredNavGraph(
   layers: readonly NavLayer[],
@@ -1152,14 +1158,18 @@ export function buildLayeredNavGraph(
   clearance: number,
   zones: readonly NavZone[],
 ): readonly GatedNavGraph[] {
+  const avoided = (polygon: Polygon): Polygon =>
+    navCopy(polygon, { tolerance: NAV_COPY_TOLERANCE, grow: "out" });
   return layers.map((layer, at) =>
     buildGatedNavGraph(
-      layer.walls,
+      [...layer.walls, ...layer.water.flatMap((body) => polygonSides(avoided(body)))],
       gates.map((gate) => (gate.layer === at ? gate.segments : [])),
       bounds,
       clearance,
-      zones.filter((zone) => zone.layer === at),
-      layer.walkable,
+      zones
+        .filter((zone) => zone.layer === at)
+        .map((zone) => ({ ...zone, polygon: avoided(zone.polygon) })),
+      layer.walkable.map((area) => navCopy(area, { tolerance: NAV_COPY_TOLERANCE, grow: "in" })),
       layer.open,
     ),
   );

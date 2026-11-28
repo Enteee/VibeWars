@@ -761,10 +761,10 @@ export interface MatchLayers {
   /** Stretches of a raised edge a body steps off onto the layer below, never up (#3069). */
   readonly dropOffs: readonly NavDropOff[];
   /**
-   * Each layer's deep water (#2983), indexed by layer, as its outline: it
-   * stops bodies and paths as a wall does, but never sight or shots.
+   * Each layer's deep water (#2983), indexed by layer, one polygon a
+   * body: it stops bodies and paths as a wall does, but never sight or shots.
    */
-  readonly deepWater: readonly (readonly Segment[])[];
+  readonly deepWater: readonly (readonly Polygon[])[];
   /**
    * Each layer's shallow water (#3463), indexed by layer, one polygon a
    * body: it slows a body walking in it to `SHALLOW_WATER_PACE`.
@@ -1836,9 +1836,10 @@ export class MatchSimulation {
     this.#rampRims = this.#layers === undefined ? [] : rampRims(this.#layers);
     this.#gatedGraphs = buildLayeredNavGraph(
       this.#layers === undefined
-        ? [{ walls: this.#mapWalls, walkable: [], open: [] }]
+        ? [{ walls: this.#mapWalls, water: [], walkable: [], open: [] }]
         : this.#layers.walls.map((walls, layer) => ({
-            walls: [...walls, ...(this.#layers?.deepWater[layer] ?? [])],
+            walls,
+            water: this.#layers?.deepWater[layer] ?? [],
             walkable: this.#walkable[layer] ?? [],
             open: this.#rampRims[layer] ?? [],
           })),
@@ -8015,7 +8016,7 @@ export class MatchSimulation {
       ...(layer === this.#ground && this.#layers?.outline?.blocksSight === false
         ? this.#outlineEdge
         : []),
-      ...(this.#layers?.deepWater[layer] ?? []),
+      ...(this.#layers?.deepWater[layer] ?? []).flatMap(polygonSides),
       ...(this.#rampRims[layer] ?? []),
       ...this.#switchedDecks
         .filter((deck) => !deck.up && deck.layer === layer)
