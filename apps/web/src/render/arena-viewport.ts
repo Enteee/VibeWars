@@ -4,6 +4,7 @@ import { vec2, type Vec2 } from "@vibewars/game-core";
 
 import { captureClock } from "../capture-clock.js";
 import type { ArenaScene } from "./arena-scene.js";
+import type { FigureBake } from "./stack-atlas.js";
 import { ARENA_BACKGROUND } from "./arena-palette.js";
 import {
   WHEEL_IDLE,
@@ -120,6 +121,8 @@ export function hasWebGl(): boolean {
 export interface ArenaViewportOptions {
   /** At most this many frames a second (#3119); a match's is not capped. */
   readonly fpsLimit?: number;
+  /** How the roster's figures bake (#4289); a match bakes them at once. */
+  readonly figureBake?: FigureBake;
 }
 
 /** The pointer events a finger sends, in `onFinger`. */
@@ -179,6 +182,8 @@ export async function createArenaViewport(
       }
     });
   });
+
+  scene.setFigureBake(options.figureBake ?? "now");
 
   // A finger on the arena is a tap, drag, pinch or long-press of ours
   // (#3781, #3878): the browser neither scrolls, zooms, selects nor opens

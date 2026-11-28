@@ -1,10 +1,15 @@
 import { STARTER_BUILDS } from "@vibewars/game-core";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { hostMap, mapStructure, teamArenaMapIds } from "../net/maps.js";
 import { toRenderableWall } from "../match-view.js";
 import { pickSurface } from "../render/layer-surfaces.js";
-import { splashConnection, splashParticipants, splashSimulation } from "./splash-fight.js";
+import {
+  splashConnection,
+  splashParticipants,
+  splashSimulation,
+  startSplashFight,
+} from "./splash-fight.js";
 
 describe("the splash fight's simulation (#3222)", () => {
   // CI (#3222): on Crossroads, whose ground is its layer 1, a flat world
@@ -127,5 +132,62 @@ describe("the splash fight on a three-team map (#3633)", () => {
     expect(new Set([...simulation.participants()].map((body) => body.combatant.team))).toEqual(
       new Set([0, 1, 2]),
     );
+  });
+});
+
+/** A viewport that draws nothing: a frame steps when the test says, the roster bakes when it says. */
+const viewport = vi.hoisted(() => {
+  let step: ((deltaSeconds: number) => void) | undefined;
+  let bake = (): void => undefined;
+  const baked = new Promise<void>((resolve) => {
+    bake = resolve;
+  });
+  return {
+    frame: (): void => step?.(1 / 30),
+    bake: (): void => {
+      bake();
+    },
+    hold: vi.fn<() => void>(),
+    fake: {
+      canvas: undefined,
+      setArenaBounds: (): void => undefined,
+      setCamera: (): void => undefined,
+      size: () => ({ width: 800, height: 450 }),
+      destroy: () => Promise.resolve(),
+      onFrame: (handler: (deltaSeconds: number) => void) => {
+        step = handler;
+        return (): void => undefined;
+      },
+      scene: { setSnapshot: (): void => undefined, rosterBaked: () => baked },
+    },
+  };
+});
+
+vi.mock("../render/arena-viewport.js", () => ({
+  createArenaViewport: () => Promise.resolve({ ...viewport.fake, hold: viewport.hold }),
+}));
+
+describe("the splash fight's first frame (#4289)", () => {
+  it("waits for the roster's figures, baked in steps, before it is drawn or held still", async () => {
+    const [mapId = ""] = teamArenaMapIds(2);
+    const fight = await startSplashFight({} as unknown as HTMLElement, {
+      mapId,
+      teamSize: 2,
+      still: true,
+    });
+    let drawn = false;
+    void fight.firstFrame.then(() => {
+      drawn = true;
+    });
+    viewport.frame();
+    viewport.frame();
+    await Promise.resolve();
+    expect(drawn).toBe(false);
+    expect(viewport.hold).not.toHaveBeenCalled();
+    viewport.bake();
+    await Promise.resolve();
+    viewport.frame();
+    await expect(fight.firstFrame).resolves.toBeUndefined();
+    expect(viewport.hold).toHaveBeenCalled();
   });
 });
