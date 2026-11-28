@@ -1,7 +1,15 @@
 import { MINIMAL_GW_INSPIRED_PVP_V1 as RULESET, type Vec2 } from "@vibewars/game-core";
-import { ANIMATED_DECOR_KINDS, type DecorKind } from "@vibewars/game-maps/schema";
+import { ANIMATED_DECOR_KINDS, WALL_DECOR_KINDS, type DecorKind } from "@vibewars/game-maps/schema";
 
 import { WATER_LOOK, type DecorColours } from "./arena-palette.js";
+import {
+  GOTHIC_PIECES,
+  gothicKind,
+  gothicRandom,
+  type GothicPiece,
+  type GothicSlice,
+  type OlderKind,
+} from "./gothic-decor.js";
 
 /**
  * Map decor (#4013, ADR-0060): braziers, crates, trees, fern tufts,
@@ -139,6 +147,11 @@ export function animatedDecor(kind: DecorKind): boolean {
   return ANIMATED_DECOR_KINDS.includes(kind);
 }
 
+/** Whether `kind` hangs on a wall's camera-facing face (#4297), not on the floor. */
+export function wallDecor(kind: DecorKind): boolean {
+  return WALL_DECOR_KINDS.includes(kind);
+}
+
 /** Whether `kind` stands taller than a body, and fades off one. */
 export function tallDecor(kind: DecorKind): boolean {
   return TALL_DECOR_KINDS.includes(kind);
@@ -207,7 +220,7 @@ export function brazierFlicker(prop: MapDecor, now: number, still: boolean): num
  * how wide its foot is. A drift, bones and a cairn lie flat: their shadow
  * is the dark under them, cast nowhere.
  */
-const SHADOW_SIZE: Record<DecorKind, { readonly height: number; readonly foot: number }> = {
+const SHADOW_SIZE: Record<OlderKind, { readonly height: number; readonly foot: number }> = {
   tree: { height: TRUNK_HEIGHT + CROWN_RADIUS, foot: CROWN_RADIUS },
   cinders: { height: 0, foot: CINDER_RADIUS * 0.85 },
   crates: { height: CRATE_HEIGHT, foot: CRATE_SIZE * 0.8 },
@@ -224,19 +237,26 @@ const SHADOW_SIZE: Record<DecorKind, { readonly height: number; readonly foot: n
 
 /**
  * The shadow a prop casts on its floor: drawn under every body, whatever
- * stands over them, so a tall prop's shadow never fades with it.
+ * stands over them, so a tall prop's shadow never fades with it. A gothic
+ * floor piece's is its base pushed south-east (#4297); a wall piece casts
+ * none on the floor.
  */
-export function decorShadow(prop: MapDecor): DecorCommand {
-  const { at, scale: s } = prop;
-  const { height, foot } = SHADOW_SIZE[prop.kind];
+export function decorShadow(prop: MapDecor): readonly DecorCommand[] {
+  const { kind, at, scale: s } = prop;
+  if (gothicKind(kind)) {
+    return gothicShadow(prop, GOTHIC_PIECES[kind]);
+  }
+  const { height, foot } = SHADOW_SIZE[kind];
   const reach = height * 0.3 * s;
-  return ellipse(
-    { x: at.x + reach, y: at.y + reach * 0.45 },
-    foot * s + reach * 0.8,
-    foot * s * 0.55 + reach * 0.3,
-    SHADOW,
-    SHADOW_ALPHA,
-  );
+  return [
+    ellipse(
+      { x: at.x + reach, y: at.y + reach * 0.45 },
+      foot * s + reach * 0.8,
+      foot * s * 0.55 + reach * 0.3,
+      SHADOW,
+      SHADOW_ALPHA,
+    ),
+  ];
 }
 
 /**
@@ -963,6 +983,141 @@ function snowdrift(prop: MapDecor, c: DecorColours): DecorCommand[] {
   });
 }
 
+/** How far each slice of a gothic piece stands over the last (#4297): a body's `STACK_STEP`. */
+const GOTHIC_STEP = 1.5;
+/** How dark a gothic piece's base slice is against its top: the study's 0.62. */
+const GOTHIC_BASE_SHADE = 0.62;
+/** How far the biome's stone pulls a gothic piece's colours, as the study's families do. */
+const GOTHIC_BIOME_SHARE = 0.2;
+/**
+ * How each variant nudges a gothic piece's tint: as cut, greyer, warmer, and
+ * cooler (the 4th seed), each the study's 0.14.
+ */
+const GOTHIC_VARIANT_TINT: readonly (readonly [number, number] | undefined)[] = [
+  undefined,
+  [0x6a6a6a, 0.14],
+  [0x3a2a1a, 0.14],
+  [0x2a3440, 0.14],
+];
+/** A gothic floor piece's shadow: its base pushed south-east, as the study's. */
+const GOTHIC_SHADOW = { dx: 1.6, dy: 1.2, alpha: 0.35 };
+
+/** `from` moved `share` of the way to `to`, channel by channel. */
+function mixed(from: number, to: number, share: number): number {
+  const channel = (at: number): number =>
+    Math.round(((from >> at) & 0xff) + (((to >> at) & 0xff) - ((from >> at) & 0xff)) * share) << at;
+  return channel(16) | channel(8) | channel(0);
+}
+
+/** A stable seed for a gothic piece's variant: its kind's name, then the variant. */
+function gothicSeed(kind: DecorKind, variant: number): number {
+  let h = 0x811c9dc5;
+  for (const char of kind) {
+    h = Math.imul(h ^ char.charCodeAt(0), 0x01000193);
+  }
+  return Math.imul(h ^ (variant + 1), 0x9e3779b1) >>> 0;
+}
+
+/**
+ * A gothic piece's slices on its floor: its variant's shapes, mirrored on
+ * an odd variant, turned about `at` if it stands on the floor, scaled, and
+ * each slice lifted `GOTHIC_STEP` over the last. A wall piece hangs from
+ * `at`: its top there, centred on it across.
+ */
+function gothicSlices(
+  prop: MapDecor,
+  piece: GothicPiece,
+): readonly (GothicSlice & { readonly points: (shape: number) => Vec2[] })[] {
+  const slices = piece.build(gothicRandom(gothicSeed(prop.kind, prop.variant)));
+  const mirror = prop.variant % 2 === 1 ? -1 : 1;
+  const wall = piece.mount === "wall";
+  const radians = wall ? 0 : (prop.rotation * Math.PI) / 180;
+  const cos = Math.cos(radians);
+  const sin = Math.sin(radians);
+  const s = prop.scale;
+  const local = (x: number, y: number, lift: number): Vec2 => ({
+    x: (x * mirror * cos - y * sin) * s,
+    y: (x * mirror * sin + y * cos - lift) * s,
+  });
+  const top = wall
+    ? Math.min(
+        ...slices.flatMap((slice, k) =>
+          slice.shapes.flatMap((shape) =>
+            shape.pts.map(([x, y]) => local(x, y, k * GOTHIC_STEP).y),
+          ),
+        ),
+      )
+    : 0;
+  return slices.map((slice, k) => ({
+    ...slice,
+    points: (shape) =>
+      (slice.shapes[shape]?.pts ?? []).map(([x, y]) => {
+        const at = local(x, y, k * GOTHIC_STEP);
+        return { x: prop.at.x + at.x, y: prop.at.y + at.y - top };
+      }),
+  }));
+}
+
+/** A gothic floor piece's shadow (#4297): its base slice pushed south-east, when it stands three slices or more. */
+function gothicShadow(prop: MapDecor, piece: GothicPiece): readonly DecorCommand[] {
+  const slices = gothicSlices(prop, piece);
+  const base = slices[0];
+  if (piece.mount === "wall" || base === undefined || slices.length <= 2) {
+    return [];
+  }
+  const { dx, dy, alpha } = GOTHIC_SHADOW;
+  return base.shapes.flatMap((shape, k) =>
+    shape.t === "poly"
+      ? [
+          poly(
+            base.points(k).map(({ x, y }) => ({ x: x + dx * prop.scale, y: y + dy * prop.scale })),
+            SHADOW,
+            alpha,
+          ),
+        ]
+      : [],
+  );
+}
+
+/**
+ * A piece of the gothic set (#4252, #4297) as the study draws it: each
+ * slice from a dark base up to a lit top, pulled toward the biome's stone
+ * and its variant's tint, a 1 px outline round its base and top slices'
+ * shapes; a flame slice in its own light, never shaded or tinted.
+ */
+function gothic(prop: MapDecor, piece: GothicPiece, c: DecorColours): DecorCommand[] {
+  const slices = gothicSlices(prop, piece);
+  const last = slices.length - 1;
+  const variantTint = GOTHIC_VARIANT_TINT[prop.variant];
+  return slices.flatMap((slice, k) => {
+    const light = slice.light === true;
+    const t = last > 0 ? k / last : 1;
+    const shaded = scaled(slice.c, GOTHIC_BASE_SHADE + (1 - GOTHIC_BASE_SHADE) * t);
+    const biome = mixed(shaded, c.gothicStone, GOTHIC_BIOME_SHARE);
+    const colour = light
+      ? slice.c
+      : variantTint === undefined
+        ? biome
+        : mixed(biome, variantTint[0], variantTint[1]);
+    const edged = k === 0 || k === last;
+    return slice.shapes.flatMap((shape, at): DecorCommand[] => {
+      const points = slice.points(at);
+      if (shape.t === "line") {
+        const width = shape.w * prop.scale;
+        return points.slice(1).map((to, n) => ({
+          kind: "line",
+          from: points[n] ?? to,
+          to,
+          width,
+          colour,
+          alpha: 1,
+        }));
+      }
+      return [poly(points, colour, 1, light), ...(edged ? [outline(points)] : [])];
+    });
+  });
+}
+
 /** Shallow water's tint over a wading prop's foot, and the front half of a ripple round it. */
 function waterline(at: Vec2, r: number): DecorCommand[] {
   const look = WATER_LOOK.shallow;
@@ -991,7 +1146,11 @@ export function decorCommands(
   now: number,
   still: boolean,
 ): readonly DecorCommand[] {
-  switch (prop.kind) {
+  const { kind } = prop;
+  if (gothicKind(kind)) {
+    return gothic(prop, GOTHIC_PIECES[kind], colours);
+  }
+  switch (kind) {
     case "tree":
       return tree(prop, colours, decorSway(prop, now, still));
     case "crates":

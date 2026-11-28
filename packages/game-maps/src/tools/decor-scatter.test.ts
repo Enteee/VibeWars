@@ -1,8 +1,15 @@
 import { describe, expect, it } from "vitest";
 
 import { loadMap } from "../loader.js";
-import { decorRefusal, mapDataSchema } from "../schema.js";
-import { DECOR_SPACING, parseArea, scatterDecor, type ScatterRequest } from "./decor-scatter.js";
+import { WALL_DECOR_KINDS, decorRefusal, mapDataSchema } from "../schema.js";
+import {
+  DECOR_SPACING,
+  WALL_DECOR_GAP,
+  WALL_DECOR_WIDTH,
+  parseArea,
+  scatterDecor,
+  type ScatterRequest,
+} from "./decor-scatter.js";
 
 describe("decor scatter (#4013)", () => {
   const map = { ...loadMap("ashen-courtyard"), decor: [] };
@@ -60,6 +67,28 @@ describe("decor scatter (#4013)", () => {
     for (const prop of decor) {
       expect(decorRefusal(map, prop)).toBeUndefined();
     }
+  });
+
+  it("hangs a wall kind only on camera-facing wall edges, upright and spaced (#4297)", () => {
+    const { decor } = scatterDecor(map, { ...request, kind: "shield-plaque", count: 12 });
+    expect(decor).toHaveLength(12);
+    const width = WALL_DECOR_WIDTH["shield-plaque"] ?? 0;
+    for (const prop of decor) {
+      // The schema's own question: on a camera-facing edge of a wall of its layer.
+      expect(decorRefusal(map, prop)).toBeUndefined();
+      expect(prop.rotation).toBe(0);
+      for (const other of decor.filter((other) => other !== prop)) {
+        const apart = Math.hypot(other.at.x - prop.at.x, other.at.y - prop.at.y);
+        expect(apart).toBeGreaterThanOrEqual(
+          width * Math.max(prop.scale, other.scale) + WALL_DECOR_GAP,
+        );
+      }
+    }
+    expect(mapDataSchema.safeParse({ ...map, decor }).success).toBe(true);
+  });
+
+  it("knows how wide every wall kind hangs", () => {
+    expect(Object.keys(WALL_DECOR_WIDTH).sort()).toEqual([...WALL_DECOR_KINDS].sort());
   });
 
   it("reads a rect and a polygon", () => {

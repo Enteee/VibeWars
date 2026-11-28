@@ -16,7 +16,6 @@ import {
   besideDropOff,
   brokenLip,
   deckSideLow,
-  hiddenCrop,
   DECK_SLAB,
   HIDDEN_DASH,
   HIDDEN_GAP,
@@ -42,6 +41,7 @@ import {
   traceHiddenOutline,
   traceHiddenPolyline,
   seenFrom,
+  hiddenAt,
   shapeOutline,
   tunnelsHolding,
 } from "./layer-surfaces.js";
@@ -451,6 +451,12 @@ describe("a body under a raised ramp (#2975)", () => {
     expect(traceHiddenPolyline(across(behind.y, 390, 410), 0, occluders)).not.toHaveLength(0);
     expect(traceHiddenPolyline(across(450, 310, 360), 0, occluders)).toHaveLength(0);
   });
+
+  it("covers a figure's feet behind the ground ramp, not on it or in front of it (#4323)", () => {
+    expect(hiddenAt(occluders, 0, behind.x, behind.y)).toBe(true);
+    expect(hiddenAt(occluders, 0, 330, 450)).toBe(false);
+    expect(hiddenAt(occluders, 0, 370, 570)).toBe(false);
+  });
 });
 
 describe("the hidden part of a weapon and symbol (#2972)", () => {
@@ -512,19 +518,6 @@ describe("the hidden part of a weapon and symbol (#2972)", () => {
     ];
     expect(traceHiddenPolyline(clear, 0, occluders)).toEqual([]);
     expect(traceHiddenPolyline(above, 1, occluders)).toEqual([]);
-  });
-
-  it("crops a symbol half under the deck to its hidden half", () => {
-    expect(hiddenCrop(100, under, 16, 0, occluders)).toEqual({
-      x: 0.5,
-      y: 0,
-      width: 0.5,
-      height: 1,
-    });
-  });
-
-  it("has no crop for a symbol in the clear", () => {
-    expect(hiddenCrop(40, under, 16, 0, occluders)).toBeUndefined();
   });
 });
 
@@ -802,7 +795,7 @@ describe("structures with height", () => {
   };
   const pillar = { kind: "rect" as const, layer: 0, x: 450, y: 420, width: 24, height: 24 };
   const structure: MapStructure = { ...FLAT_STRUCTURE, layerCount: 2, decks: [deck] };
-  const hiddenAt = (y: number): number => {
+  const hiddenPieces = (y: number): number => {
     let pieces = 0;
     traceHiddenOutline(RING_PATH, 200, y, 10, 0, occludersOf([wall], structure), () => {
       pieces += 1;
@@ -825,8 +818,14 @@ describe("structures with height", () => {
   });
 
   it("hides a body north of a wall within the wall's height, not beyond", () => {
-    expect(hiddenAt(400 - WALL_HEIGHT / 2)).toBeGreaterThan(0);
-    expect(hiddenAt(400 - WALL_HEIGHT - 12)).toBe(0);
+    expect(hiddenPieces(400 - WALL_HEIGHT / 2)).toBeGreaterThan(0);
+    expect(hiddenPieces(400 - WALL_HEIGHT - 12)).toBe(0);
+  });
+
+  it("covers a figure's feet north of a wall's face, not south of it (#4323)", () => {
+    const occluders = occludersOf([wall], structure);
+    expect(hiddenAt(occluders, 0, 200, 400 - WALL_HEIGHT / 2)).toBe(true);
+    expect(hiddenAt(occluders, 0, 200, 460)).toBe(false);
   });
 
   it("finds the south edges of a shape, whichever way it winds", () => {
@@ -891,6 +890,13 @@ describe("a level under the ground (#2973)", () => {
   it("hides a pit's body behind the near lip, and shows it in the open pit", () => {
     expect(hidden(600, 640, 0)).toBeGreaterThan(0);
     expect(hidden(600, 560, 0)).toBe(0);
+  });
+
+  it("covers a figure's feet under the tunnel's cover and the near lip, not in the open pit (#4323)", () => {
+    expect(hiddenAt(occluders, 0, 840, 585 + STEP)).toBe(true);
+    expect(hiddenAt(occluders, 1, 840, 585)).toBe(false);
+    expect(hiddenAt(occluders, 0, 600, 640 + STEP)).toBe(true);
+    expect(hiddenAt(occluders, 0, 600, 560 + STEP)).toBe(false);
   });
 
   it("names the pit's floor where it is drawn, and nothing above it", () => {
@@ -1360,6 +1366,14 @@ describe("a click over a tunnel (#3234)", () => {
     );
     expect(underRoad).toBeDefined();
     expect(hidden(inWest, TUNNEL, underRoad ?? inWest)).toBeGreaterThan(0);
+  });
+
+  it("covers a figure's feet in a tunnel from the ground, not from in that tunnel (#4323)", () => {
+    const open = { x: inWest.x, y: inWest.y + 150 + STEP };
+    const fromTunnel = seenFrom(occluders, tunnelsHolding(structure, inWest, TUNNEL));
+    const fromGround = seenFrom(occluders, tunnelsHolding(structure, inWest, GROUND));
+    expect(hiddenAt(fromTunnel, TUNNEL, open.x, open.y)).toBe(false);
+    expect(hiddenAt(fromGround, TUNNEL, open.x, open.y)).toBe(true);
   });
 
   it("still hides a body in another tunnel from a viewer in one", () => {

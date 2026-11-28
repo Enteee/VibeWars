@@ -55,9 +55,9 @@ describe("decorBounds (#4017)", () => {
   });
 
   it("holds a shadow's whole ellipse", () => {
-    const shadow = decorShadow(crates);
-    const box = decorBounds([shadow], 0);
-    if (shadow.kind !== "ellipse") {
+    const [shadow] = decorShadow(crates);
+    const box = decorBounds(decorShadow(crates), 0);
+    if (shadow?.kind !== "ellipse") {
       throw new Error("a shadow is an ellipse");
     }
     expect(box.x).toBeLessThan(shadow.at.x - shadow.rx);
