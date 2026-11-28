@@ -47,8 +47,11 @@ const DT = 1 / RULESET.tickRateHz;
  * recharged, landed 66.2% of them together; holding them for the team,
  * 73.1%. The share swings with the seed and with every other bot change,
  * so the bar is the gain over bots that don't hold, on the same seeds.
+ * #4232's Ranger numbers (Crippling Shot's longer cripple, Burning
+ * Arrow's extra damage) took the gain on seeds a-d from 0.11 to 0.048
+ * (#4290), with no tactic changed, so the bar followed it to 0.04.
  */
-const SPIKE_GAIN = 0.05;
+const SPIKE_GAIN = 0.04;
 /** No warrior: nobody here closes in because their weapon is melee. */
 const CASTERS = ["Barrage (R)", "Signet of Suffering (N/A)", "Double Dragon (E)"];
 
