@@ -1692,9 +1692,8 @@ export const en = {
   "tutorial.menu.team.sizeDone": "Team size is 2v2",
   "tutorial.menu.team.open": "Open Teams, where your team builds are.",
   "tutorial.menu.team.openDone": "Open Teams",
-  "tutorial.menu.team.problems":
-    "Save always stores the team. Its hint names the first thing that keeps the team from being played.",
-  "tutorial.menu.team.save": "Save your team.",
+  "tutorial.menu.team.save":
+    "Save your team. Save always stores it, and its hint names anything that still keeps it from being played.",
   "tutorial.menu.team.saveDone": "Save",
   "tutorial.menu.team.title": "Build a team to be successful.",
   "tutorial.gate.hint": "Into the mist, after me.",

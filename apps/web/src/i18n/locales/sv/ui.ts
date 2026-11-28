@@ -1691,9 +1691,8 @@ export default {
   "tutorial.menu.team.sizeDone": "Lagstorleken är 2v2",
   "tutorial.menu.team.open": "Öppna Lag, där dina lagbuilds finns.",
   "tutorial.menu.team.openDone": "Öppna Lag",
-  "tutorial.menu.team.problems":
-    "Spara sparar alltid laget. Dess tips nämner det första som hindrar laget från att spelas.",
-  "tutorial.menu.team.save": "Spara ditt lag.",
+  "tutorial.menu.team.save":
+    "Spara ditt lag. Spara lagrar det alltid, och tipset nämner allt som fortfarande hindrar laget från att spelas.",
   "tutorial.menu.team.saveDone": "Spara",
   "tutorial.menu.team.title": "Bygg ett lag för att lyckas.",
   "tutorial.gate.hint": "In i dimman, efter mig.",

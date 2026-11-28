@@ -1690,9 +1690,8 @@ export default {
   "tutorial.menu.team.sizeDone": "Holdstørrelsen er 2v2",
   "tutorial.menu.team.open": "Åbn Hold, hvor dine holdbuilds er.",
   "tutorial.menu.team.openDone": "Åbn Hold",
-  "tutorial.menu.team.problems":
-    "Gem gemmer altid holdet. Dets tip nævner det første, der forhindrer holdet i at blive spillet.",
-  "tutorial.menu.team.save": "Gem dit hold.",
+  "tutorial.menu.team.save":
+    "Gem dit hold. Gem gemmer det altid, og tippet nævner alt, der stadig forhindrer, at holdet kan spilles.",
   "tutorial.menu.team.saveDone": "Gem",
   "tutorial.menu.team.title": "Byg et hold for at få succes.",
   "tutorial.gate.hint": "Ind i tågen, efter mig.",

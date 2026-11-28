@@ -393,7 +393,6 @@ export const MENU_QUEST_STEPS = [
         // The line invites the click: the build it opens is the beat done.
         passed: (state) => state.memberBuildOpened,
       },
-      { kind: "explain", target: "team-problems", line: "tutorial.menu.team.problems" },
       {
         kind: "do",
         target: "team-character",

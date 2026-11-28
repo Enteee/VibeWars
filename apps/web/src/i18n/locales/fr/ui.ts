@@ -1795,9 +1795,8 @@ export default {
   "tutorial.menu.team.sizeDone": "La taille d'équipe est 2v2",
   "tutorial.menu.team.open": "Ouvre Équipes, où sont tes builds d'équipe.",
   "tutorial.menu.team.openDone": "Ouvre Équipes",
-  "tutorial.menu.team.problems":
-    "Sauver enregistre toujours l'équipe. Son indice nomme la première chose qui empêche de jouer l'équipe.",
-  "tutorial.menu.team.save": "Sauve ton équipe.",
+  "tutorial.menu.team.save":
+    "Sauve ton équipe. Sauver l'enregistre toujours, et son indice nomme tout ce qui l'empêche encore d'être jouée.",
   "tutorial.menu.team.saveDone": "Sauver",
   "tutorial.menu.team.title": "Bâtis une équipe pour réussir.",
   "tutorial.gate.hint": "Dans la brume, derrière moi.",

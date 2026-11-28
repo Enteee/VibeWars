@@ -1764,9 +1764,8 @@ export default {
   "tutorial.menu.team.sizeDone": "Veličina tima je 2v2",
   "tutorial.menu.team.open": "Otvori Timove, gdje su tvoji timski sastavi.",
   "tutorial.menu.team.openDone": "Otvori Timove",
-  "tutorial.menu.team.problems":
-    "Spremi uvijek sprema tim. Njegov savjet navodi prvu stvar koja sprječava igranje tima.",
-  "tutorial.menu.team.save": "Spremi svoj tim.",
+  "tutorial.menu.team.save":
+    "Spremi svoj tim. Spremanje ga uvijek sprema, a njegov savjet navodi sve što još sprječava igranje s timom.",
   "tutorial.menu.team.saveDone": "Spremi",
   "tutorial.menu.team.title": "Složi tim da uspiješ.",
   "tutorial.gate.hint": "U maglu, za mnom.",

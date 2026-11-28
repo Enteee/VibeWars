@@ -1879,9 +1879,8 @@ export default {
   "tutorial.menu.team.sizeDone": "حجم الفريق 2v2",
   "tutorial.menu.team.open": "افتح «الفرق»، حيث بنى فرقك.",
   "tutorial.menu.team.openDone": "افتح «الفرق»",
-  "tutorial.menu.team.problems":
-    "«حفظ» يخزّن الفريق دائمًا. تلميحه يسمّي أول ما يمنع الفريق من اللعب.",
-  "tutorial.menu.team.save": "احفظ فريقك.",
+  "tutorial.menu.team.save":
+    "احفظ فريقك. الحفظ يخزّن الفريق دائمًا، وتلميحه يذكر أي شيء لا يزال يمنع اللعب به.",
   "tutorial.menu.team.saveDone": "حفظ",
   "tutorial.menu.team.title": "ابنِ فريقًا لتنجح.",
   "tutorial.gate.hint": "إلى الضباب، خلفي.",

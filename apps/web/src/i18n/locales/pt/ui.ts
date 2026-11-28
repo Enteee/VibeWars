@@ -1773,9 +1773,8 @@ export default {
   "tutorial.menu.team.sizeDone": "O tamanho da equipe é 2v2",
   "tutorial.menu.team.open": "Abra Equipes, onde ficam suas builds de equipe.",
   "tutorial.menu.team.openDone": "Abra Equipes",
-  "tutorial.menu.team.problems":
-    "Salvar sempre guarda a equipe. A dica dele aponta a primeira coisa que impede a equipe de jogar.",
-  "tutorial.menu.team.save": "Salve sua equipe.",
+  "tutorial.menu.team.save":
+    "Salve sua equipe. Salvar sempre a guarda, e a dica dele aponta tudo o que ainda impede de jogar com ela.",
   "tutorial.menu.team.saveDone": "Salvar",
   "tutorial.menu.team.title": "Monte uma equipe para ter sucesso.",
   "tutorial.gate.hint": "Para a névoa, atrás de mim.",

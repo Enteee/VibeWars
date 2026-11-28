@@ -1593,9 +1593,8 @@ export default {
   "tutorial.menu.team.sizeDone": "ขนาดทีมเป็น 2v2",
   "tutorial.menu.team.open": "เปิดทีม ซึ่งเก็บทีมบิลด์ของคุณไว้",
   "tutorial.menu.team.openDone": "เปิดทีม",
-  "tutorial.menu.team.problems":
-    "บันทึกจะเก็บทีมไว้เสมอ คำแนะนำของปุ่มจะบอกสิ่งแรกที่ทำให้ยังเล่นทีมนี้ไม่ได้",
-  "tutorial.menu.team.save": "บันทึกทีมของคุณ",
+  "tutorial.menu.team.save":
+    "บันทึกทีมของคุณ ปุ่มบันทึกจะเก็บทีมไว้เสมอ และคำแนะนำของมันจะบอกทุกอย่างที่ยังทำให้เล่นทีมนี้ไม่ได้",
   "tutorial.menu.team.saveDone": "บันทึก",
   "tutorial.menu.team.title": "สร้างทีมเพื่อความสำเร็จ",
   "tutorial.gate.hint": "เข้าไปในหมอก ตามฉันมา",

@@ -1750,9 +1750,8 @@ export default {
   "tutorial.menu.team.sizeDone": "גודל הקבוצה הוא 2v2",
   "tutorial.menu.team.open": "פתחו את קבוצות, שם נמצאים מבני הקבוצות שלכם.",
   "tutorial.menu.team.openDone": "פתחו את קבוצות",
-  "tutorial.menu.team.problems":
-    "שמור תמיד שומר את הקבוצה. הרמז שלו מציין את הדבר הראשון שמונע לשחק בקבוצה.",
-  "tutorial.menu.team.save": "שמרו את הקבוצה שלכם.",
+  "tutorial.menu.team.save":
+    "שמרו את הקבוצה שלכם. שמירה תמיד שומרת אותה, והרמז שלה מציין כל דבר שעדיין מונע לשחק בה.",
   "tutorial.menu.team.saveDone": "שמור",
   "tutorial.menu.team.title": "בנו קבוצה כדי להצליח.",
   "tutorial.gate.hint": "אל תוך הערפל, אחריי.",

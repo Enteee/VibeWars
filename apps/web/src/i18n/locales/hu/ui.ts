@@ -1706,9 +1706,8 @@ export default {
   "tutorial.menu.team.sizeDone": "A csapatméret 2v2",
   "tutorial.menu.team.open": "Nyisd meg a Csapatokat, ahol a csapatbuildjeid vannak.",
   "tutorial.menu.team.openDone": "Nyisd meg a Csapatokat",
-  "tutorial.menu.team.problems":
-    "A Mentés mindig eltárolja a csapatot. A tippje megnevezi az első dolgot, ami miatt a csapat nem játszható.",
-  "tutorial.menu.team.save": "Mentsd el a csapatod.",
+  "tutorial.menu.team.save":
+    "Mentsd el a csapatod. A Mentés mindig eltárolja, és a tippje megnevez mindent, ami még akadályozza, hogy játszani lehessen vele.",
   "tutorial.menu.team.saveDone": "Mentés",
   "tutorial.menu.team.title": "Építs csapatot a sikerhez.",
   "tutorial.gate.hint": "Be a ködbe, utánam.",

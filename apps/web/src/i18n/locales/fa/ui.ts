@@ -1691,9 +1691,8 @@ export default {
   "tutorial.menu.team.sizeDone": "اندازهٔ تیم 2v2 است",
   "tutorial.menu.team.open": "«تیم‌ها» را باز کن، جایی که بیلدهای تیمی‌ات هستند.",
   "tutorial.menu.team.openDone": "«تیم‌ها» را باز کن",
-  "tutorial.menu.team.problems":
-    "«ذخیره» همیشه تیم را نگه می‌دارد. راهنمایش اولین چیزی را که مانع بازی تیم می‌شود نام می‌برد.",
-  "tutorial.menu.team.save": "تیمت را ذخیره کن.",
+  "tutorial.menu.team.save":
+    "تیمت را ذخیره کن. ذخیره همیشه تیم را نگه می‌دارد و راهنمایش هر چیزی را که هنوز مانع بازی با آن است نام می‌برد.",
   "tutorial.menu.team.saveDone": "ذخیره",
   "tutorial.menu.team.title": "برای موفقیت یک تیم بساز.",
   "tutorial.gate.hint": "به درون مه، پشت سر من.",

@@ -1570,8 +1570,8 @@ export default {
   "tutorial.menu.team.sizeDone": "队伍人数为2v2",
   "tutorial.menu.team.open": "打开「队伍」，你的队伍配置都在那里。",
   "tutorial.menu.team.openDone": "打开「队伍」",
-  "tutorial.menu.team.problems": "「保存」总会保存队伍。它的提示会指出让队伍无法出战的第一个问题。",
-  "tutorial.menu.team.save": "保存你的队伍。",
+  "tutorial.menu.team.save":
+    "保存你的队伍。「保存」总会保存队伍，它的提示会指出仍让队伍无法出战的任何问题。",
   "tutorial.menu.team.saveDone": "保存",
   "tutorial.menu.team.title": "组建一支队伍，走向成功。",
   "tutorial.gate.hint": "进入雾中，跟着我。",
