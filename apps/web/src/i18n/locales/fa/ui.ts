@@ -14,6 +14,7 @@ export default {
   "app.malformedRelayLink": "این لینک رله معتبر نیست. چیزی ذخیره نشد.",
   "app.ownLobby": "این لابی خودت است",
 
+  "arenaNotice.groundFailed": "زمین این نقشه بارگیری نشد. برای تلاش دوباره صفحه را بازخوانی کن.",
   "arenaNotice.noWebGl":
     "آرنا به WebGL نیاز دارد و این مرورگر آن را خاموش کرده است. شتاب سخت‌افزاری را روشن کن یا مرورگر دیگری را امتحان کن.",
   "arenaNotice.watching": "در حال تماشا، {seconds} ثانیه عقب‌تر…",

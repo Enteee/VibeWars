@@ -14,6 +14,7 @@ export default {
   "app.malformedRelayLink": "Bu relay bağlantısı geçersiz. Hiçbir şey kaydedilmedi.",
   "app.ownLobby": "Bu senin lobin",
 
+  "arenaNotice.groundFailed": "Bu haritanın zemini yüklenmedi. Tekrar denemek için sayfayı yenile.",
   "arenaNotice.noWebGl":
     "Arena için WebGL gerekli, bu tarayıcıda kapalı. Donanım hızlandırmayı aç ya da başka bir tarayıcı dene.",
   "arenaNotice.watching": "İzleniyor, {seconds} sn geriden…",

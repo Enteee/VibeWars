@@ -36,7 +36,6 @@ export type PatchGrainPart = "grain" | "lines";
 
 export type RenderItem =
   | { readonly kind: "outside" }
-  | { readonly kind: "floor" }
   | { readonly kind: "ground-grain"; readonly part: GrainPart }
   | { readonly kind: "pit" }
   | { readonly kind: "paving"; readonly layer: number }
@@ -268,8 +267,6 @@ export function renderOrder(item: RenderItem): number {
   switch (item.kind) {
     case "outside":
       return OUTSIDE;
-    case "floor":
-      return -2;
     case "ground-grain":
       return GROUND_GRAIN[item.part];
     case "pit":

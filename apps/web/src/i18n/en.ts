@@ -19,6 +19,7 @@ export const en = {
   "app.malformedRelayLink": "That relay link is not valid. Nothing was saved.",
   "app.ownLobby": "That is your own lobby",
 
+  "arenaNotice.groundFailed": "This map's ground did not load. Reload the page to try again.",
   "arenaNotice.noWebGl":
     "The arena needs WebGL, and this browser has it turned off. Turn on hardware acceleration, or try another browser.",
   "arenaNotice.watching": "Watching, {seconds} s behind…",

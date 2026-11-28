@@ -14,6 +14,8 @@ export default {
   "app.malformedRelayLink": "Relay-linkki ei kelpaa. Mitään ei tallennettu.",
   "app.ownLobby": "Tämä on oma aulasi",
 
+  "arenaNotice.groundFailed":
+    "Tämän kartan maasto ei latautunut. Lataa sivu uudelleen ja yritä uudestaan.",
   "arenaNotice.noWebGl":
     "Areena tarvitsee WebGL:n, ja se on tässä selaimessa pois päältä. Laita laitteistokiihdytys päälle tai kokeile toista selainta.",
   "arenaNotice.watching": "Katsot, {seconds} s jäljessä…",

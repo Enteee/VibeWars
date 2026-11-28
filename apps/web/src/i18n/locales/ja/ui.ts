@@ -14,6 +14,8 @@ export default {
   "app.malformedRelayLink": "このリレーリンクは無効です。何も保存されていません。",
   "app.ownLobby": "自分のロビーです",
 
+  "arenaNotice.groundFailed":
+    "このマップの地面を読み込めませんでした。ページを再読み込みしてもう一度お試しください。",
   "arenaNotice.noWebGl":
     "アリーナにはWebGLが必要ですが、このブラウザでは無効になっています。ハードウェアアクセラレーションを有効にするか、別のブラウザをお試しください。",
   "arenaNotice.watching": "観戦中、{seconds}秒遅れ…",

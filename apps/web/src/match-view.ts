@@ -131,7 +131,7 @@ import {
   renderableStand,
 } from "./render/flag-objects.js";
 import { compassReach, createCompass } from "./ui/compass.js";
-import { noWebGlNotice, watchingNotice } from "./ui/arena-notice.js";
+import { groundFailedNotice, noWebGlNotice, watchingNotice } from "./ui/arena-notice.js";
 import { attachFullscreenButton, fullscreenTarget } from "./ui/fullscreen.js";
 import { attachHelpWindow, isHelpOpen } from "./ui/help-screen.js";
 import { attachJukeboxPopover } from "./ui/jukebox.js";
@@ -715,9 +715,16 @@ export async function startMatchView(
   // The floor's material bakes in a worker (#4309): nothing is drawn, so
   // the host's countdown does not start, until it is in.
   let groundIn = viewport === undefined;
-  void viewport?.scene.loadGround(groundRequest(viewed.map.id, structure, viewed.map)).then(() => {
-    groundIn = true;
-  });
+  void viewport?.scene.loadGround(groundRequest(viewed.map.id, structure, viewed.map)).then(
+    () => {
+      groundIn = true;
+    },
+    (error: unknown) => {
+      console.error("[web] the ground did not bake", error);
+      notice = groundFailedNotice();
+      parent.appendChild(notice);
+    },
+  );
   const flagField = mapFlagField(viewed.map.id);
   const relicField = mapRelicField(viewed.map.id, viewed.map.teamCount);
   const camera =

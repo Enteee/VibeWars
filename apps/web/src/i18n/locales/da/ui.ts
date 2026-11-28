@@ -14,6 +14,8 @@ export default {
   "app.malformedRelayLink": "Det relay-link er ikke gyldigt. Intet blev gemt.",
   "app.ownLobby": "Det er din egen lobby",
 
+  "arenaNotice.groundFailed":
+    "Kortets underlag blev ikke indlæst. Genindlæs siden for at prøve igen.",
   "arenaNotice.noWebGl":
     "Arenaen kræver WebGL, og det er slået fra i denne browser. Slå hardwareacceleration til, eller prøv en anden browser.",
   "arenaNotice.watching": "Ser med, {seconds} s bagud…",

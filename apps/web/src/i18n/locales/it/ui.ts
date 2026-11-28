@@ -15,6 +15,8 @@ export default {
   "app.malformedRelayLink": "Il link del relay non è valido. Non è stato salvato nulla.",
   "app.ownLobby": "Questa è la tua lobby",
 
+  "arenaNotice.groundFailed":
+    "Il terreno di questa mappa non si è caricato. Ricarica la pagina per riprovare.",
   "arenaNotice.noWebGl":
     "L'arena richiede WebGL, che in questo browser è disattivato. Attiva l'accelerazione hardware o prova un altro browser.",
   "arenaNotice.watching": "Spettatore, {seconds} s di ritardo…",

@@ -14,6 +14,8 @@ export default {
   "app.malformedRelayLink": "Ce lien de relais n'est pas valide. Rien n'a été enregistré.",
   "app.ownLobby": "C'est ton propre salon",
 
+  "arenaNotice.groundFailed":
+    "Le sol de cette carte n’a pas chargé. Recharge la page pour réessayer.",
   "arenaNotice.noWebGl":
     "L'arène a besoin de WebGL, désactivé dans ce navigateur. Active l'accélération matérielle ou essaie un autre navigateur.",
   "arenaNotice.watching": "Spectateur, {seconds} s de retard…",

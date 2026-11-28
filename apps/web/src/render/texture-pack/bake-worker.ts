@@ -7,8 +7,9 @@ import { bakeGround, isGroundRequest } from "./ground-bake.js";
 
 onmessage = (event: MessageEvent<unknown>) => {
   const { data } = event;
+  // Thrown, not dropped: the page's `onerror` rejects the bake that waits on it.
   if (!isGroundRequest(data)) {
-    return;
+    throw new Error("not a ground request");
   }
   const bake = bakeGround(data);
   postMessage(bake, { transfer: [bake.mask.data.buffer] });

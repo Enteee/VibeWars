@@ -14,6 +14,8 @@ export default {
   "app.malformedRelayLink": "Die relaylink is ongeldig. Er is niets opgeslagen.",
   "app.ownLobby": "Dat is je eigen lobby",
 
+  "arenaNotice.groundFailed":
+    "De ondergrond van deze kaart is niet geladen. Herlaad de pagina om het opnieuw te proberen.",
   "arenaNotice.noWebGl":
     "De arena heeft WebGL nodig, en dat staat uit in deze browser. Zet hardwareversnelling aan of probeer een andere browser.",
   "arenaNotice.watching": "Je kijkt mee, {seconds} s achter…",

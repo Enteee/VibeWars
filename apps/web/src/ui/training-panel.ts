@@ -92,6 +92,7 @@ import {
   type LogRow,
   type MeterTotals,
 } from "./combat-readouts.js";
+import { groundFailedNotice } from "./arena-notice.js";
 import { changedSlots, describeRefusal, MESSAGE_SECONDS, SKILL_SLOT_ICON_PX } from "./hud.js";
 import { percent, setHidden, setStyle, setText } from "./dom-write.js";
 import { isEliteSkill, skillBadgeHtml, skillIconHtml } from "./icons.js";
@@ -369,6 +370,8 @@ export function createTrainingPanel(): TrainingPanel {
   let latestMatch: MatchSnapshot | undefined;
   let latestArena: ArenaSnapshot = EMPTY_SNAPSHOT;
   let messageTimer: ReturnType<typeof setTimeout> | undefined;
+  /** On the stage while the last ground asked for failed to bake (#4309). */
+  let groundNotice: HTMLElement | undefined;
   let skillButtons: HTMLButtonElement[] = [];
   /** The skill each slot was painted with: a copy standing in one redraws the bar (#469). */
   let paintedSkills: readonly (string | null)[] = [];
@@ -686,9 +689,18 @@ export function createTrainingPanel(): TrainingPanel {
 
   /** Bakes `current`'s ground into the stage's scene, once there is one (#4309). */
   const loadGround = (current: Session): void => {
-    void viewport?.scene.loadGround(current.ground).then(() => {
-      current.groundIn = true;
-    });
+    groundNotice?.remove();
+    groundNotice = undefined;
+    void viewport?.scene.loadGround(current.ground).then(
+      () => {
+        current.groundIn = true;
+      },
+      (error: unknown) => {
+        console.error("[web] the ground did not bake", error);
+        groundNotice = groundFailedNotice();
+        stage.appendChild(groundNotice);
+      },
+    );
   };
 
   const startSession = (scenario: TrainingScenario, build: StoredCharacter): void => {

@@ -14,6 +14,8 @@ export default {
   "app.malformedRelayLink": "Ez a relay link érvénytelen. Semmi sem lett mentve.",
   "app.ownLobby": "Ez a saját lobbid",
 
+  "arenaNotice.groundFailed":
+    "A térkép talaja nem töltődött be. Töltsd újra az oldalt, és próbáld újra.",
   "arenaNotice.noWebGl":
     "Az arénához WebGL kell, de ebben a böngészőben ki van kapcsolva. Kapcsold be a hardveres gyorsítást, vagy próbálj másik böngészőt.",
   "arenaNotice.watching": "Nézed, {seconds} mp késéssel…",

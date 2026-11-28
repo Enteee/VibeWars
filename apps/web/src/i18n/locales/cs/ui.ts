@@ -14,6 +14,7 @@ export default {
   "app.malformedRelayLink": "Tento odkaz na relay není platný. Nic se neuložilo.",
   "app.ownLobby": "To je tvoje vlastní lobby",
 
+  "arenaNotice.groundFailed": "Povrch této mapy se nenačetl. Obnov stránku a zkus to znovu.",
   "arenaNotice.noWebGl":
     "Aréna potřebuje WebGL a tento prohlížeč ho má vypnuté. Zapni hardwarovou akceleraci nebo zkus jiný prohlížeč.",
   "arenaNotice.watching": "Sleduješ, zpoždění {seconds} s…",

@@ -14,6 +14,7 @@ export default {
   "app.malformedRelayLink": "유효하지 않은 릴레이 링크예요. 아무것도 저장되지 않았어요.",
   "app.ownLobby": "내 로비예요",
 
+  "arenaNotice.groundFailed": "이 맵의 지면을 불러오지 못했어요. 새로고침하고 다시 시도하세요.",
   "arenaNotice.noWebGl":
     "아레나를 실행하려면 WebGL이 필요한데 이 브라우저에서 꺼져 있어요. 하드웨어 가속을 켜거나 다른 브라우저를 사용해 보세요.",
   "arenaNotice.watching": "관전 중, {seconds}초 지연…",

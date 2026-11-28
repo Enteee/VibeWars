@@ -14,6 +14,8 @@ export default {
   "app.malformedRelayLink": "Linkul de releu nu este valid. Nu s-a salvat nimic.",
   "app.ownLobby": "Acesta e lobby-ul tău",
 
+  "arenaNotice.groundFailed":
+    "Terenul acestei hărți nu s-a încărcat. Reîncarcă pagina pentru a încerca din nou.",
   "arenaNotice.noWebGl":
     "Arena are nevoie de WebGL, iar browserul acesta îl are dezactivat. Activează accelerarea hardware sau încearcă alt browser.",
   "arenaNotice.watching": "Urmărești, cu {seconds} s întârziere…",

@@ -14,6 +14,8 @@ export default {
   "app.malformedRelayLink": "Link relay này không hợp lệ. Chưa có gì được lưu.",
   "app.ownLobby": "Đây là sảnh của bạn",
 
+  "arenaNotice.groundFailed":
+    "Mặt đất của bản đồ này không tải được. Hãy tải lại trang để thử lại.",
   "arenaNotice.noWebGl":
     "Đấu trường cần WebGL, nhưng trình duyệt này đang tắt. Hãy bật tăng tốc phần cứng hoặc dùng trình duyệt khác.",
   "arenaNotice.watching": "Đang xem, trễ {seconds} s…",

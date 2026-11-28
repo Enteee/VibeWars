@@ -14,6 +14,7 @@ export default {
   "app.malformedRelayLink": "该中继链接无效。未保存任何内容。",
   "app.ownLobby": "这是你自己的大厅",
 
+  "arenaNotice.groundFailed": "此地图的地面未能加载。请刷新页面重试。",
   "arenaNotice.noWebGl":
     "竞技场需要 WebGL，但此浏览器已将其关闭。请开启硬件加速，或换用其他浏览器。",
   "arenaNotice.watching": "观战中，延迟 {seconds} 秒…",
