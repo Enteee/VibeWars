@@ -1517,12 +1517,6 @@ export const en = {
   "training.reset": "reset",
   "training.resetDivider": "reset",
   "training.scenario": "scenario",
-  "training.scenario.target-dummy.label": "Target dummy",
-  "training.scenario.target-dummy.teaches":
-    "What one cast actually does: at 60 armor, the tooltip's number exactly.",
-  "training.scenario.time-to-kill.label": "Time to kill",
-  "training.scenario.time-to-kill.teaches":
-    "Your sustained output: how long a 480-health caster lasts, again and again.",
   "training.scenario.physical-vs-elemental.label": "Physical vs elemental",
   "training.scenario.physical-vs-elemental.teaches":
     "That armor answers to a damage type: a Warrior and Stalwart blunt a sword and not a Fireball, a Ranger blunts a Fireball and not a sword.",
@@ -1544,21 +1538,9 @@ export const en = {
   "training.scenario.blind-denial.label": "Blind",
   "training.scenario.blind-denial.teaches":
     "That a blinded attacker misses nine blows in ten: two archers, one of them blind.",
-  "training.scenario.kiting-and-cripple.label": "Kiting and Cripple",
-  "training.scenario.kiting-and-cripple.teaches":
-    "Leading a moving target, and that a crippled one walks at half speed.",
-  "training.scenario.weapon-dps.label": "Weapon DPS",
-  "training.scenario.weapon-dps.teaches":
-    "What your weapon does per second: press Space and read the weapon row.",
-  "training.scenario.dodge-drill.label": "Dodge drill",
-  "training.scenario.dodge-drill.teaches":
-    "That an arrow lands where you would have been: turn after it leaves the bow.",
   "training.scenario.obstacles-and-los.label": "Sight and range",
   "training.scenario.obstacles-and-los.teaches":
     "That seeing a foe is not reaching it: a skill at one behind the pillar walks round it, and at one out of range walks in.",
-  "training.scenario.fireball-dodge.label": "Dodge the Fireball",
-  "training.scenario.fireball-dodge.teaches":
-    "That a Fireball flies like an arrow: step aside as it leaves and nothing burns (#535).",
   "training.scenario.block.label": "Block",
   "training.scenario.block.teaches":
     "That Guardian turns half your blows aside, and a spell goes through it (#534).",
@@ -1568,15 +1550,6 @@ export const en = {
   "training.scenario.aoe-cluster.label": "Area: the cluster",
   "training.scenario.aoe-cluster.teaches":
     "That a splash centres on its target: a Fireball at the centre burns all five, and neither straggler.",
-  "training.scenario.aoe-cap.label": "Area: the cap",
-  "training.scenario.aoe-cap.teaches":
-    "That Barrage stops at six: seven packed together, and one is always spared.",
-  "training.scenario.aoe-friendly-fire.label": "Area: friendly fire",
-  "training.scenario.aoe-friendly-fire.teaches":
-    "That a splash never hurts your own side: the ally in the cluster takes nothing.",
-  "training.scenario.aoe-line-of-sight.label": "Area: line of sight",
-  "training.scenario.aoe-line-of-sight.teaches":
-    "That a splash stops at walls: the three in front of the pillar burn, the two behind it do not.",
   "training.scenario.moving-targets.label": "Moving targets",
   "training.scenario.moving-targets.teaches":
     "Hitting what moves: lead a runner, catch one that flees, and turn on one that chases you.",

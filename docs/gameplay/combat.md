@@ -1208,8 +1208,7 @@ is then. Sidestep it and it is dodged: no damage, no splash, the cost and
 recharge spent all the same. A wall along its flight stops it
 ("obstructed"). Blind does not touch it, it cannot be blocked or crit,
 it lands if its caster dies in flight, and does nothing to a target
-that died. Interrupted before completion, nothing flies. The Training
-Ground's "Dodge the Fireball" drills it.
+that died. Interrupted before completion, nothing flies.
 
 **Critical hits.** Any weapon blow can crit: a swing, each blow of a
 double strike, each cleave victim, an attack skill, a landing shot.

@@ -1431,12 +1431,6 @@ export default {
   "training.reset": "đặt lại",
   "training.resetDivider": "đặt lại",
   "training.scenario": "kịch bản",
-  "training.scenario.target-dummy.label": "Hình nộm",
-  "training.scenario.target-dummy.teaches":
-    "Một lần dùng phép thực sự gây ra gì: ở 60 giáp, đúng bằng con số trong chú giải.",
-  "training.scenario.time-to-kill.label": "Thời gian hạ gục",
-  "training.scenario.time-to-kill.teaches":
-    "Sát thương duy trì của bạn: một pháp sư 480 máu trụ được bao lâu, lặp đi lặp lại.",
   "training.scenario.physical-vs-elemental.label": "Vật lý và nguyên tố",
   "training.scenario.physical-vs-elemental.teaches":
     "Giáp ứng với từng loại sát thương: Warrior và Stalwart giảm đòn kiếm chứ không giảm Fireball, Ranger giảm Fireball chứ không giảm đòn kiếm.",
@@ -1458,21 +1452,9 @@ export default {
   "training.scenario.blind-denial.label": "Blind",
   "training.scenario.blind-denial.teaches":
     "Kẻ tấn công bị Blind trượt chín đòn trên mười: hai cung thủ, một người bị Blind.",
-  "training.scenario.kiting-and-cripple.label": "Thả diều và Crippled",
-  "training.scenario.kiting-and-cripple.teaches":
-    "Bắn đón đầu mục tiêu đang di chuyển, và mục tiêu bị Crippled chỉ đi được nửa tốc độ.",
-  "training.scenario.weapon-dps.label": "DPS vũ khí",
-  "training.scenario.weapon-dps.teaches":
-    "Vũ khí của bạn gây bao nhiêu mỗi giây: nhấn Space và xem dòng vũ khí.",
-  "training.scenario.dodge-drill.label": "Luyện né",
-  "training.scenario.dodge-drill.teaches":
-    "Mũi tên rơi vào chỗ lẽ ra bạn sẽ đứng: đổi hướng sau khi nó rời cung.",
   "training.scenario.obstacles-and-los.label": "Tầm nhìn và tầm đánh",
   "training.scenario.obstacles-and-los.teaches":
     "Thấy kẻ địch chưa phải là với tới: kỹ năng nhắm kẻ sau cột sẽ đi vòng qua cột, nhắm kẻ ngoài tầm sẽ đi lại gần.",
-  "training.scenario.fireball-dodge.label": "Né Fireball",
-  "training.scenario.fireball-dodge.teaches":
-    "Fireball bay như mũi tên: bước sang bên khi nó vừa bay ra và không gì bị cháy (#535).",
   "training.scenario.block.label": "Đỡ",
   "training.scenario.block.teaches":
     "Guardian gạt đi một nửa đòn đánh của bạn, còn phép thì xuyên qua (#534).",
@@ -1482,15 +1464,6 @@ export default {
   "training.scenario.aoe-cluster.label": "Diện rộng: cụm",
   "training.scenario.aoe-cluster.teaches":
     "Sát thương lan lấy mục tiêu làm tâm: Fireball vào kẻ ở giữa đốt cả năm, nhưng không trúng hai kẻ lạc đàn.",
-  "training.scenario.aoe-cap.label": "Diện rộng: giới hạn",
-  "training.scenario.aoe-cap.teaches":
-    "Barrage dừng ở sáu mục tiêu: bảy kẻ đứng sát nhau, và luôn có một kẻ thoát.",
-  "training.scenario.aoe-friendly-fire.label": "Diện rộng: bắn nhầm đồng đội",
-  "training.scenario.aoe-friendly-fire.teaches":
-    "Sát thương lan không bao giờ gây hại phe mình: đồng minh trong cụm không mất gì.",
-  "training.scenario.aoe-line-of-sight.label": "Diện rộng: tầm nhìn",
-  "training.scenario.aoe-line-of-sight.teaches":
-    "Sát thương lan dừng ở tường: ba kẻ trước cột bị cháy, hai kẻ sau cột thì không.",
   "training.scenario.moving-targets.label": "Mục tiêu di động",
   "training.scenario.moving-targets.teaches":
     "Đánh trúng thứ đang di chuyển: bắn đón đầu kẻ chạy, đuổi kịp kẻ bỏ trốn, và quay lại đánh kẻ đang đuổi bạn.",

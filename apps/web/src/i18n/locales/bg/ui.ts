@@ -1522,12 +1522,6 @@ export default {
   "training.reset": "нулирай",
   "training.resetDivider": "нулиране",
   "training.scenario": "сценарий",
-  "training.scenario.target-dummy.label": "Тренировъчна кукла",
-  "training.scenario.target-dummy.teaches":
-    "Какво всъщност прави едно изричане: при 60 броня точно числото от подсказката.",
-  "training.scenario.time-to-kill.label": "Време за убийство",
-  "training.scenario.time-to-kill.teaches":
-    "Твоите постоянни щети: колко издържа заклинател с 480 здраве, отново и отново.",
   "training.scenario.physical-vs-elemental.label": "Физически срещу стихийни",
   "training.scenario.physical-vs-elemental.teaches":
     "Че бронята отговаря на вид щети: Warrior и Stalwart Insignia омекотяват меч, но не Fireball, а Ranger омекотява Fireball, но не меч.",
@@ -1549,21 +1543,9 @@ export default {
   "training.scenario.blind-denial.label": "Blind",
   "training.scenario.blind-denial.teaches":
     "Че ослепен нападател пропуска девет удара от десет: двама стрелци, единият сляп.",
-  "training.scenario.kiting-and-cripple.label": "Кайтване и Crippled",
-  "training.scenario.kiting-and-cripple.teaches":
-    "Стрелба с изпреварване по движеща се цел и че цел с Crippled върви с половин скорост.",
-  "training.scenario.weapon-dps.label": "DPS на оръжието",
-  "training.scenario.weapon-dps.teaches":
-    "Какво прави оръжието ти за секунда: натисни Space и прочети реда на оръжието.",
-  "training.scenario.dodge-drill.label": "Упражнение по избягване",
-  "training.scenario.dodge-drill.teaches":
-    "Че стрелата пада там, където щеше да си: завий, след като напусне лъка.",
   "training.scenario.obstacles-and-los.label": "Видимост и обхват",
   "training.scenario.obstacles-and-los.teaches":
     "Че да видиш враг не значи да го достигнеш: умение срещу някой зад колоната я заобикаля, а срещу някой извън обхват се приближава.",
-  "training.scenario.fireball-dodge.label": "Избегни Fireball",
-  "training.scenario.fireball-dodge.teaches":
-    "Че Fireball лети като стрела: отстъпи встрани, щом излети, и нищо не гори (#535).",
   "training.scenario.block.label": "Блокиране",
   "training.scenario.block.teaches":
     "Че Guardian отклонява половината ти удари, а заклинание минава през него (#534).",
@@ -1573,15 +1555,6 @@ export default {
   "training.scenario.aoe-cluster.label": "Област: групата",
   "training.scenario.aoe-cluster.teaches":
     "Че ударът по площ е центриран в целта си: Fireball в центъра изгаря всичките петима и нито един от двамата изостанали.",
-  "training.scenario.aoe-cap.label": "Област: таванът",
-  "training.scenario.aoe-cap.teaches":
-    "Че Barrage спира на шест: седем един до друг и един винаги е пощаден.",
-  "training.scenario.aoe-friendly-fire.label": "Област: приятелски огън",
-  "training.scenario.aoe-friendly-fire.teaches":
-    "Че ударът по площ никога не наранява твоите: съюзникът в групата не поема нищо.",
-  "training.scenario.aoe-line-of-sight.label": "Област: полезрение",
-  "training.scenario.aoe-line-of-sight.teaches":
-    "Че ударът по площ спира в стените: тримата пред колоната горят, двамата зад нея — не.",
   "training.scenario.moving-targets.label": "Движещи се цели",
   "training.scenario.moving-targets.teaches":
     "Да уцелиш движещото се: изпревари бегач, догони бягащ и се обърни към преследвача си.",

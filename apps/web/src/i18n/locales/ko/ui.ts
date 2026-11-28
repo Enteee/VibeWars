@@ -1435,12 +1435,6 @@ export default {
   "training.reset": "초기화",
   "training.resetDivider": "초기화",
   "training.scenario": "시나리오",
-  "training.scenario.target-dummy.label": "훈련용 허수아비",
-  "training.scenario.target-dummy.teaches":
-    "시전 한 번이 실제로 하는 일: 방어력 60에서 툴팁의 숫자 그대로.",
-  "training.scenario.time-to-kill.label": "처치 시간",
-  "training.scenario.time-to-kill.teaches":
-    "지속 화력: 체력 480의 캐스터가 얼마나 버티는지, 몇 번이고.",
   "training.scenario.physical-vs-elemental.label": "물리 대 원소",
   "training.scenario.physical-vs-elemental.teaches":
     "방어력은 피해 유형에 따라 작용해요: Warrior와 Stalwart Insignia는 검을 막지만 Fireball은 못 막고, Ranger는 Fireball을 막지만 검은 못 막아요.",
@@ -1462,20 +1456,9 @@ export default {
   "training.scenario.blind-denial.label": "Blind",
   "training.scenario.blind-denial.teaches":
     "Blind 상태의 공격자는 열 번 중 아홉 번 빗나가요: 궁수 둘, 그중 하나가 Blind.",
-  "training.scenario.kiting-and-cripple.label": "카이팅과 Crippled",
-  "training.scenario.kiting-and-cripple.teaches":
-    "움직이는 대상을 앞서 노리기, 그리고 Crippled 상태의 대상은 절반 속도로 걷는다는 것.",
-  "training.scenario.weapon-dps.label": "무기 DPS",
-  "training.scenario.weapon-dps.teaches": "무기의 초당 피해: Space를 누르고 무기 줄을 읽어요.",
-  "training.scenario.dodge-drill.label": "회피 훈련",
-  "training.scenario.dodge-drill.teaches":
-    "화살은 당신이 있었을 자리에 떨어져요: 활을 떠난 뒤에 방향을 트세요.",
   "training.scenario.obstacles-and-los.label": "시야와 사거리",
   "training.scenario.obstacles-and-los.teaches":
     "적이 보인다고 닿는 건 아니에요: 기둥 뒤의 적에게 쓴 스킬은 돌아서 걸어가고, 사거리 밖의 적에게는 다가가요.",
-  "training.scenario.fireball-dodge.label": "Fireball 피하기",
-  "training.scenario.fireball-dodge.teaches":
-    "Fireball은 화살처럼 날아가요: 날아올 때 옆으로 비키면 아무것도 타지 않아요 (#535).",
   "training.scenario.block.label": "방어",
   "training.scenario.block.teaches":
     "Guardian은 공격의 절반을 막아내지만, 주문은 그대로 통과해요 (#534).",
@@ -1485,15 +1468,6 @@ export default {
   "training.scenario.aoe-cluster.label": "범위: 밀집",
   "training.scenario.aoe-cluster.teaches":
     "범위 공격은 대상을 중심으로 터져요: 중앙에 쏜 Fireball은 다섯 모두를 태우고, 떨어진 둘은 맞지 않아요.",
-  "training.scenario.aoe-cap.label": "범위: 상한",
-  "training.scenario.aoe-cap.teaches":
-    "Barrage는 여섯에서 멈춰요: 일곱이 뭉쳐 있어도 하나는 늘 무사해요.",
-  "training.scenario.aoe-friendly-fire.label": "범위: 아군 피해",
-  "training.scenario.aoe-friendly-fire.teaches":
-    "범위 공격은 절대 아군을 해치지 않아요: 무리 속의 아군은 아무 피해도 받지 않아요.",
-  "training.scenario.aoe-line-of-sight.label": "범위: 시야",
-  "training.scenario.aoe-line-of-sight.teaches":
-    "범위 공격은 벽에서 멈춰요: 기둥 앞의 셋은 타고, 뒤의 둘은 타지 않아요.",
   "training.scenario.moving-targets.label": "움직이는 대상",
   "training.scenario.moving-targets.teaches":
     "움직이는 것 맞히기: 달리는 대상은 앞서 노리고, 도망치는 대상은 따라잡고, 쫓아오는 대상에게는 돌아서세요.",

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { NO_RANKS, getTrainingScenario } from "@vibewars/game-core";
+import { NO_RANKS, getTrainingScenario, type TrainingScenario } from "@vibewars/game-core";
 import { packEmblem, type CastRefusedMessage, type WireCape } from "@vibewars/game-protocol";
 import { NO_GUILD, type CombatMessage } from "@vibewars/game-session";
 
@@ -27,11 +27,20 @@ const CAPE: WireCape = {
   emblem: packEmblem([0, 1, 2]),
 };
 
-function targetDummy(character = pyro()) {
-  const scenario = getTrainingScenario("target-dummy");
-  if (scenario === undefined) {
-    throw new Error("the target-dummy scenario is gone");
+/** One immortal, idle dummy at 60 armor: armor-ladder's `armor-60`, alone (#4324). */
+const DUMMY = "armor-60";
+
+function oneDummy(): TrainingScenario {
+  const ladder = getTrainingScenario("armor-ladder");
+  const dummy = ladder?.dummies.find(({ id }) => id === DUMMY);
+  if (ladder === undefined || dummy === undefined) {
+    throw new Error("armor-ladder has no armor-60");
   }
+  return { ...ladder, dummies: [dummy] };
+}
+
+function targetDummy(character = pyro()) {
+  const scenario = oneDummy();
   const setup = setupScenario(scenario, character);
   return {
     setup,
@@ -63,7 +72,7 @@ describe("createLocalConnection", () => {
 
   it("gives each status its end on the match clock, its length and its caster (#803)", () => {
     const { setup, connection } = targetDummy();
-    setup.simulation.get(SELF_ID)?.combatant.statuses.apply("bleeding", 8, "dummy", NO_RANKS);
+    setup.simulation.get(SELF_ID)?.combatant.statuses.apply("bleeding", 8, DUMMY, NO_RANKS);
     for (let i = 0; i < 10; i += 1) {
       connection.advance(TICK_SECONDS);
     }
@@ -71,7 +80,7 @@ describe("createLocalConnection", () => {
     const snapshot = connection.getSnapshot();
     const remaining = setup.simulation.get(SELF_ID)?.combatant.statuses.get("bleeding");
     const [shown] = snapshot.players.find((p) => p.sessionId === SELF_ID)?.statuses ?? [];
-    expect(shown).toMatchObject({ id: "bleeding", durationSeconds: 8, casterId: "dummy" });
+    expect(shown).toMatchObject({ id: "bleeding", durationSeconds: 8, casterId: DUMMY });
     // To 0.1 s: on 20 Hz ticks, the rounding is off by 0 or exactly 0.05.
     const left = (shown?.endsAt ?? 0) - snapshot.elapsedSeconds;
     expect(Math.abs(left - (remaining?.remainingSeconds ?? 0))).toBeLessThan(0.051);
@@ -81,7 +90,7 @@ describe("createLocalConnection", () => {
     const { connection } = targetDummy();
     const snapshot = connection.getSnapshot();
     expect(snapshot.selfSessionId).toBe(SELF_ID);
-    expect(snapshot.players.map((p) => p.sessionId).sort()).toEqual(["dummy", SELF_ID].sort());
+    expect(snapshot.players.map((p) => p.sessionId).sort()).toEqual([DUMMY, SELF_ID].sort());
     // Every slot in its place, the empty ones null (#347).
     expect(connection.skillBar.map((slot) => slot?.id ?? null)).toEqual([
       "elementalist.fireball",
@@ -115,7 +124,7 @@ describe("createLocalConnection", () => {
 
     expect(steps).toBe(80);
     expect(combat).toContain("damage");
-    const dummy = connection.getSnapshot().players.find((p) => p.sessionId === "dummy");
+    const dummy = connection.getSnapshot().players.find((p) => p.sessionId === DUMMY);
     expect(dummy?.health).toBeLessThan(dummy?.maxHealth ?? 0);
     // Fireball splashes, so the hit carries where it landed, as the
     // server's does: without it training would draw no flash.
@@ -130,15 +139,15 @@ describe("createLocalConnection", () => {
         swings.push(message);
       }
     });
-    connection.sendIntent({ kind: "attack", targetId: "dummy" });
+    connection.sendIntent({ kind: "attack", targetId: DUMMY });
     const self = () => connection.getSnapshot().players.find((p) => p.sessionId === SELF_ID);
-    expect(self()?.attackTargetSessionId).toBe("dummy");
+    expect(self()?.attackTargetSessionId).toBe(DUMMY);
     for (let i = 0; i < 400 && swings.length === 0; i += 1) {
       connection.advance(TICK_SECONDS);
     }
     expect(swings[0]?.casterSessionId).toBe(SELF_ID);
     expect(swings[0]?.skillId).toBe("");
-    expect(swings[0]?.events[0]?.targetId).toBe("dummy");
+    expect(swings[0]?.events[0]?.targetId).toBe(DUMMY);
 
     connection.sendIntent({ kind: "cancel" });
     expect(self()?.attackTargetSessionId).toBeUndefined();
@@ -153,7 +162,7 @@ describe("createLocalConnection", () => {
         swings += 1;
       }
     });
-    connection.sendIntent({ kind: "attack", targetId: "dummy" });
+    connection.sendIntent({ kind: "attack", targetId: DUMMY });
     const clock = new AttackClock();
     const phases: string[] = [];
     let hits = 0;
@@ -203,9 +212,9 @@ describe("createLocalConnection", () => {
   it("reports a spell walking in as walking, so Esc drops it unpaid (#499)", () => {
     const { setup, connection } = targetDummy();
     const me = setup.simulation.get(SELF_ID);
-    const dummy = setup.simulation.get("dummy");
+    const dummy = setup.simulation.get(DUMMY);
     if (me === undefined || dummy === undefined) {
-      throw new Error("the target-dummy scenario lost a participant");
+      throw new Error("the one-dummy scenario lost a participant");
     }
     const self = () => connection.getSnapshot().players.find((p) => p.sessionId === SELF_ID);
     // Opposite corners of the hall, past Fireball range.
@@ -214,7 +223,7 @@ describe("createLocalConnection", () => {
     const combat: string[] = [];
     connection.onCombat((message) => combat.push(message.cause));
 
-    connection.sendIntent({ kind: "target", targetSessionId: "dummy" });
+    connection.sendIntent({ kind: "target", targetSessionId: DUMMY });
     connection.sendIntent({ kind: "use-skill", slot: 0 });
     connection.advance(TICK_SECONDS);
     expect(self()?.walking).toBe(true);
@@ -348,10 +357,7 @@ describe("the bar a Ranger with Expertise sees (#528)", () => {
     let character = setProfessions(newCharacter("c1"), "ranger", undefined);
     character = setRank(character, "ranger.expertise", 12);
     character = setSkill(character, 0, "ranger.broad-head-arrow");
-    const scenario = getTrainingScenario("target-dummy");
-    if (scenario === undefined) {
-      throw new Error("the target-dummy scenario is gone");
-    }
+    const scenario = oneDummy();
     const setup = setupScenario(scenario, character);
     const connection = createLocalConnection({
       simulation: setup.simulation,
@@ -425,8 +431,8 @@ describe("the bar in Primal Echoes' range (#1920)", () => {
 describe("calls in the Training Ground (#443)", () => {
   it("calls the dummy and pings for your team, and the ping runs out", () => {
     const { connection } = targetDummy();
-    connection.sendCall({ kind: "target", targetId: "dummy" });
-    expect(connection.getCalls().target).toEqual({ targetId: "dummy", callerId: SELF_ID });
+    connection.sendCall({ kind: "target", targetId: DUMMY });
+    expect(connection.getCalls().target).toEqual({ targetId: DUMMY, callerId: SELF_ID });
     // A second later, past the one-a-second limit; tick by tick, as the frame loop does.
     for (let i = 0; i < 20; i += 1) {
       connection.advance(TICK_SECONDS);
@@ -461,7 +467,7 @@ describe("calls in the Training Ground (#443)", () => {
       throw new Error("no player");
     }
     self.combatant.dead = true;
-    connection.sendCall({ kind: "target", targetId: "dummy" });
+    connection.sendCall({ kind: "target", targetId: DUMMY });
     connection.sendCall({ kind: "ping", x: 100, y: 100 });
     expect(connection.getCalls()).toEqual({ target: null, pings: [], strokes: [] });
   });
@@ -473,10 +479,7 @@ describe("a pet's armed attack (#1167)", () => {
     character = setRank(character, "ranger.beast-mastery", 12);
     character = setSkill(character, 0, "ranger.charm-animal");
     character = setSkill(character, 1, "ranger.brutal-strike");
-    const scenario = getTrainingScenario("target-dummy");
-    if (scenario === undefined) {
-      throw new Error("the target-dummy scenario is gone");
-    }
+    const scenario = oneDummy();
     const setup = setupScenario(scenario, character);
     const connection = createLocalConnection({
       simulation: setup.simulation,

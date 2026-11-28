@@ -137,25 +137,6 @@ const CLUSTER: readonly TrainingDummy[] = [
   target("south", "South (60 armor)", vec2(380, 260), 60),
 ];
 
-/**
- * Barrage's pack (#111): six on a ring 36 round the centre, every one
- * adjacent to it (AREA_ADJACENT, 40) and 36 from its neighbours. Seven,
- * so one is spared: with the player, the arena's cap of eight (ADR-0020).
- */
-const PACK: readonly TrainingDummy[] = [
-  target("centre", "Centre (60 armor)", CLUSTER_CENTRE, 60),
-  ...[
-    vec2(416, 210),
-    vec2(398, 241),
-    vec2(362, 241),
-    vec2(344, 210),
-    vec2(362, 179),
-    vec2(398, 179),
-  ].map((position, i) =>
-    target(`ring-${String(i + 1)}`, `Ring ${String(i + 1)} (60 armor)`, position, 60),
-  ),
-];
-
 /** A dummy's gear: its armor, its profession's and its guard's, and its weapon if it has one. */
 function dummyEquipment(dummy: TrainingDummy): ResolvedEquipment {
   const guard = dummy.physicalGuard;
@@ -191,7 +172,7 @@ function dummyEquipment(dummy: TrainingDummy): ResolvedEquipment {
   };
 }
 
-/** An immortal longbow dummy that shoots the player (#111), as dodge-drill's. */
+/** An immortal longbow dummy that shoots the player (#111): blind-denial's. */
 function archer(id: string, label: string, position: Vec2): TrainingDummy {
   return {
     ...target(id, label, position, 60),
@@ -256,34 +237,7 @@ function burner(id: string, label: string, position: Vec2, patientId: string): T
   };
 }
 
-/** Walking a lane from the top of the hall to the bottom and back (#111). */
-function lane(x: number): Behaviour {
-  return { kind: "patrol", waypoints: [vec2(x, 90), vec2(x, 330)], loop: true };
-}
-
 export const TRAINING_SCENARIOS: readonly TrainingScenario[] = [
-  {
-    id: "target-dummy",
-    mapId: "training-hall",
-    exercises: ["spell-damage"],
-    knobs: [],
-    dummies: [target("dummy", "Caster dummy (60 armor)", vec2(380, 210), 60)],
-  },
-  {
-    id: "time-to-kill",
-    mapId: "training-hall",
-    exercises: ["spell-damage", "auto-attacks"],
-    knobs: [],
-    // Mortal, and back at full health 2 s after each death, so the meter
-    // reads kill after kill.
-    dummies: [
-      {
-        ...target("dummy", "Caster dummy (60 armor, mortal)", vec2(380, 210), 60),
-        maxHealth: MINIMAL_GW_INSPIRED_PVP_V1.combat.baseHealth,
-        reset: { kind: "on-death", afterSeconds: 2 },
-      },
-    ],
-  },
   {
     id: "physical-vs-elemental",
     mapId: "training-hall",
@@ -473,8 +427,8 @@ export const TRAINING_SCENARIOS: readonly TrainingScenario[] = [
     mapId: "training-hall",
     exercises: ["auto-attacks", "conditions"],
     knobs: [],
-    // Two longbows in reach of the spawn at (100, 210), as dodge-drill's
-    // archer. The blind one renews its own Blind before it runs out.
+    // Two longbow archers in reach of the spawn at (100, 210). The blind
+    // one renews its own Blind before it runs out.
     dummies: [
       {
         ...archer("blinded", "Blinded archer", vec2(480, 150)),
@@ -496,70 +450,6 @@ export const TRAINING_SCENARIOS: readonly TrainingScenario[] = [
     ],
   },
   {
-    id: "kiting-and-cripple",
-    mapId: "training-hall",
-    exercises: ["movement", "conditions"],
-    knobs: [],
-    // Up and down two lanes in spell range of the spawn at (100, 210);
-    // the second keeps itself crippled.
-    dummies: [
-      {
-        ...target("runner", "Runner (60 armor)", vec2(380, 90), 60),
-        behaviour: lane(380),
-      },
-      {
-        ...target("crippled", "Crippled runner (60 armor)", vec2(460, 90), 60),
-        behaviour: {
-          kind: "parallel",
-          behaviours: [
-            lane(460),
-            {
-              kind: "apply-status-cadence",
-              statusId: "crippled",
-              durationSeconds: 10,
-              everySeconds: 5,
-              targeting: { kind: "self" },
-            },
-          ],
-        },
-      },
-    ],
-  },
-  {
-    id: "weapon-dps",
-    mapId: "training-hall",
-    exercises: ["auto-attacks"],
-    knobs: [],
-    // One in melee reach of the spawn at (100, 210), bodies just apart,
-    // and one out at bow range, inside even a shortbow's reach.
-    dummies: [
-      target("melee", "Melee dummy (60 armor)", vec2(136, 210), 60),
-      target("ranged", "Bow-range dummy (60 armor)", vec2(480, 210), 60),
-    ],
-  },
-  {
-    id: "dodge-drill",
-    mapId: "training-hall",
-    exercises: ["dodging"],
-    knobs: [],
-    dummies: [
-      {
-        id: "archer",
-        label: "Longbow dummy",
-        team: 1,
-        position: vec2(500, 210),
-        layer: 0,
-        armor: 60,
-        maxHealth: IMMORTAL,
-        skillBar: [],
-        attributeRanks: { "ranger.marksmanship": 12 },
-        baseEnergyPips: 0,
-        behaviour: { kind: "auto-attack", targeting: { kind: "nearest-enemy" }, reach: undefined },
-        weapon: "longbow",
-      },
-    ],
-  },
-  {
     id: "obstacles-and-los",
     mapId: "training-pillars",
     exercises: ["spell-damage", "line-of-sight", "range"],
@@ -573,41 +463,11 @@ export const TRAINING_SCENARIOS: readonly TrainingScenario[] = [
     ],
   },
   {
-    id: "fireball-dodge",
-    mapId: "training-hall",
-    exercises: ["dodging", "spell-damage"],
-    knobs: [],
-    // Inside Fireball's range of the spawn at (100, 210), far enough that
-    // the flight leaves time to turn.
-    dummies: [
-      {
-        id: "pyro",
-        label: "Fireball dummy",
-        team: 1,
-        position: vec2(480, 210),
-        layer: 0,
-        armor: 60,
-        maxHealth: IMMORTAL,
-        skillBar: ["elementalist.fireball"],
-        attributeRanks: { "elementalist.fire-magic": 12 },
-        // An elementalist: it casts Fireball each time it recharges.
-        baseEnergyPips: baseEnergyPipsFor("elementalist"),
-        behaviour: {
-          kind: "cast-loop",
-          skillIds: ["elementalist.fireball"],
-          targeting: { kind: "nearest-enemy" },
-          gapSeconds: 0,
-          firstLegal: true,
-        },
-      },
-    ],
-  },
-  {
     id: "block",
     mapId: "training-hall",
     exercises: ["auto-attacks", "blocking"],
     knobs: [],
-    // In melee reach of the spawn at (100, 210), as weapon-dps's.
+    // In melee reach of the spawn at (100, 210), bodies just apart.
     dummies: [
       {
         id: "guardian",
@@ -657,41 +517,6 @@ export const TRAINING_SCENARIOS: readonly TrainingScenario[] = [
       ...CLUSTER,
       target("straggler-north", "Straggler north (60 armor)", vec2(380, 90), 60),
       target("straggler-south", "Straggler south (60 armor)", vec2(380, 330), 60),
-    ],
-  },
-  {
-    id: "aoe-cap",
-    mapId: "training-hall",
-    exercises: ["auto-attacks", "area-damage"],
-    knobs: [],
-    dummies: PACK,
-  },
-  {
-    id: "aoe-friendly-fire",
-    mapId: "training-hall",
-    exercises: ["spell-damage", "area-damage"],
-    knobs: [],
-    // In the gap between east and south, 49 from the centre: well inside
-    // the splash, and bodies apart from both.
-    dummies: [
-      ...CLUSTER,
-      { ...target("ally", "Ally (60 armor)", vec2(415, 245), 60), team: PLAYER_TEAM },
-    ],
-  },
-  {
-    id: "aoe-line-of-sight",
-    mapId: "training-pillars",
-    exercises: ["spell-damage", "area-damage", "line-of-sight"],
-    knobs: [],
-    // The pillar is 250–290 by 170–250. Hit "front", against its west
-    // face: the two behind its east face are 72 away, inside Fireball's
-    // 81, but the pillar stands between.
-    dummies: [
-      target("front", "In front (60 armor)", vec2(235, 210), 60),
-      target("front-north", "In front, north (60 armor)", vec2(220, 170), 60),
-      target("front-south", "In front, south (60 armor)", vec2(220, 250), 60),
-      target("behind-north", "Behind, north (60 armor)", vec2(305, 190), 60),
-      target("behind-south", "Behind, south (60 armor)", vec2(305, 230), 60),
     ],
   },
   {

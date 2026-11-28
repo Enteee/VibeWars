@@ -336,7 +336,7 @@
   "e2e/training.spec.ts › (11) every skill button shows its skill-type badge, as the HUD does": 2.5,
   "e2e/training.spec.ts › (12) the health and energy numbers read at 4.5:1 on the fill and the track": 2.1,
   "e2e/training.spec.ts › (13) a recharging skill shows the clock-wipe and the seconds left, then clears (#152)": 10.7,
-  "e2e/training.spec.ts › (14) in Weapon DPS, Space swings and the meter's weapon row counts it (#162)": 4.4,
+  "e2e/training.spec.ts › (14) on the armor ladder, Space swings and the meter's weapon row counts it (#162)": 4.4,
   "e2e/training.spec.ts › (15) an empty bar is never dimmed, and Space still swings (#360)": 5.1,
   "e2e/training.spec.ts › (16) Tab targets in the arena and never leaves it for the name field (#268)": 6.4,
   "e2e/training.spec.ts › (17) after Esc releases the arena, Tab is the browser's again (#268)": 3.4,
