@@ -43,7 +43,7 @@ import {
 } from "./reconcile.mjs";
 import { ROLES } from "./hub-policy.mjs";
 import { betweenTurns, drainStep, parseReboot } from "./reboot.mjs";
-import { parseStaff, withoutEmployees, withStaffLock } from "./staff.mjs";
+import { parseStaff, withoutEmployees, withStaffLock, writeStaff } from "./staff.mjs";
 
 /**
  * @typedef {{
@@ -233,8 +233,7 @@ async function reconcilePanes(cfg, started) {
     withStaffLock(p.staff, () => {
       const current = parseStaff(fs.readFileSync(p.staff, "utf8"));
       const next = withoutEmployees(current, plan.forget);
-      fs.writeFileSync(`${p.staff}.part`, `${JSON.stringify(next, null, 2)}\n`);
-      fs.renameSync(`${p.staff}.part`, p.staff);
+      writeStaff(p.staff, next);
     });
     for (const employee of plan.forget) {
       clearEmployee(cfg, employee);

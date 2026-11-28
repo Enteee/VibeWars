@@ -586,6 +586,26 @@ export function writeAtomic(dir, name, text) {
 }
 
 /**
+ * Write `staff.json`, and beside it `bus/staff.json`: who is hired, for the
+ * readers in the jail, which cannot see `.bots/staff.json` (#4293). A
+ * projection of the same data, never read back on the host.
+ *
+ * @param {string} file `staff.json`
+ * @param {Staff} staff
+ */
+export function writeStaff(file, staff) {
+  const root = path.dirname(file);
+  writeAtomic(root, path.basename(file), `${JSON.stringify(staff, null, 2)}\n`);
+  const bus = path.join(root, "bus");
+  fs.mkdirSync(bus, { recursive: true });
+  const employees = Object.entries(staff.employees).map(([employee, { role }]) => ({
+    employee,
+    role,
+  }));
+  writeAtomic(bus, "staff.json", `${JSON.stringify({ employees }, null, 2)}\n`);
+}
+
+/**
  * @param {number} ms epoch milliseconds
  * @returns {string} `HH:MM`, local time
  */
@@ -622,7 +642,7 @@ if (
   if (command === "seed" && roles.length > 0) {
     if (!fs.existsSync(file)) {
       const seeded = seedStaff(roles, Date.now());
-      writeAtomic(root, "staff.json", `${JSON.stringify(seeded, null, 2)}\n`);
+      writeStaff(file, seeded);
       console.log(`staff: seeded ${file} with ${Object.keys(seeded.employees).join(", ")}`);
     }
   } else if (command === "check" && roles.length > 0) {
@@ -636,7 +656,7 @@ if (
     }
     const checked = checkStaff(staff, ROLES, roles, Date.now());
     if (checked.notice !== null) {
-      writeAtomic(root, "staff.json", `${JSON.stringify(checked.staff, null, 2)}\n`);
+      writeStaff(file, checked.staff);
       console.error(`staff: ${checked.notice}`);
       // To General, as the sidecar's own words.
       const outbox = path.join(root, "bus", SYSTEM, "outbox");

@@ -521,7 +521,14 @@ describe("the CLI claude-llc up runs", () => {
     expect(parseStaff(fs.readFileSync(file, "utf8"))).toEqual(seeded);
     expect(run(root, "check", "manager", "qa-tester").status).toBe(0);
     expect(parseStaff(fs.readFileSync(file, "utf8"))).toEqual(seeded);
-    expect(fs.existsSync(path.join(root, "bus"))).toBe(false);
+    expect(fs.existsSync(path.join(root, "bus", "_system"))).toBe(false);
+    // The projection the jail reads: who is hired, nothing else (#4293).
+    expect(JSON.parse(fs.readFileSync(path.join(root, "bus", "staff.json"), "utf8"))).toEqual({
+      employees: [
+        { employee: "manager", role: "manager" },
+        { employee: "qa-tester", role: "qa-tester" },
+      ],
+    });
   });
 
   it("refuses to seed a role that is not in the roster", () => {
