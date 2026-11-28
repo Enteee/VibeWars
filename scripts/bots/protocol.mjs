@@ -364,9 +364,11 @@ export function inboxesOf(address, employees) {
  *   roles: readonly string[],
  *   employees: ReadonlyMap<string, string>,
  *   present: ReadonlySet<string>,
+ *   idle: ReadonlySet<string>,
  *   now: number,
  * }} context `employees` is employee id to role, from `staff.json`;
- *   `present` holds the employees running right now
+ *   `present` holds the employees working or idle right now, `idle` those
+ *   asleep between turns, who wake on a message (#4293)
  * @returns {{
  *   deliveries: { employee: string, line: InboxLine }[],
  *   notice: InboxLine | null,
@@ -485,17 +487,24 @@ export function deliverPeer(raw, context) {
   };
   const absent =
     to === "all" ? [] : recipients.filter((employee) => !context.present.has(employee));
+  const asleep = to === "all" ? [] : recipients.filter((employee) => context.idle.has(employee));
+  const notes = [];
+  if (absent.length > 0) {
+    notes.push(
+      `delivered to ${absent.join(", ")}'s inbox, but ${absent.join(", ")} ` +
+        `${absent.length === 1 ? "is" : "are"} not running right now; ` +
+        "they will read it when they start. Do not wait on them.",
+    );
+  }
+  if (asleep.length > 0) {
+    notes.push(
+      `delivered; ${asleep.join(", ")} ${asleep.length === 1 ? "is" : "are"} idle and wake${asleep.length === 1 ? "s" : ""} on it.`,
+    );
+  }
   return {
     ...none,
     deliveries: recipients.map((employee) => ({ employee, line })),
-    notice:
-      absent.length > 0
-        ? fromLink(
-            `delivered to ${absent.join(", ")}'s inbox, but ${absent.join(", ")} ` +
-              `${absent.length === 1 ? "is" : "are"} not running right now; ` +
-              "they will read it when they start. Do not wait on them.",
-          )
-        : null,
+    notice: notes.length > 0 ? fromLink(notes.join(" ")) : null,
     mirror: { from: context.from, to, text },
   };
 }

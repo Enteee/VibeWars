@@ -25,7 +25,7 @@
  *                           block until a message for you arrives, then print
  *                           everything unread; --all wakes on a plain
  *                           broadcast too
- *   tg roster               who is online, one line per employee
+ *   tg roster               who is working, idle or down, one line per hired employee
  *
  * `wait` is the important one: it is how an agent yields to a peer instead of
  * busy-polling or guessing.
@@ -43,7 +43,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 // yet" rather than silently omitted.
 import { contextFile, contextState, isOver, kilo, overLine, sayAtExit } from "./context.mjs";
 import { ROLES } from "./hub-policy.mjs";
-import { readRoster } from "./presence.mjs";
+import { employeeStatus, readHired, readRoster } from "./presence.mjs";
 import {
   ASKERS,
   MAX_OPTION_CHARS,
@@ -56,7 +56,7 @@ import {
   wakes,
 } from "./protocol.mjs";
 import { readSidecar, sidecarDown } from "./sidecar.mjs";
-import { roleOf, WORK_COLUMN } from "./staff.mjs";
+import { WORK_COLUMN } from "./staff.mjs";
 import { appendWait } from "./waits.mjs";
 
 // Who this agent is (#62): the bus directory is the employee's, and what it
@@ -342,41 +342,52 @@ function seat(employee) {
 
 /** @returns {void} */
 function roster() {
-  /** @type {string[]} */
-  let entries = [];
-  try {
-    entries = fs.readdirSync(ROSTER);
-  } catch {
-    // No roster directory yet: nobody has come online.
+  // Hired is `staff.json`'s say, through its projection on the bus; what an
+  // employee is doing is the roster entry's (#4293).
+  const hired = readHired(BUS);
+  if (hired === null) {
+    console.log("cannot tell who is hired: bus/staff.json is missing; ask the manager");
+    return;
   }
-  const employees = entries
-    .filter((name) => name.endsWith(".json"))
-    .map((name) => name.slice(0, -".json".length))
-    .filter((employee) => roleOf(employee) !== null);
-  const seen = readRoster(ROSTER, employees, Date.now());
+  const seen = readRoster(ROSTER, [...hired.keys()]);
+  const now = Date.now();
 
   // Every role is listed, hired or not. The company runs with a partial
   // roster, and an agent that cannot tell "nobody has reviewed my pull
   // request yet" from "there is no reviewer" waits forever for a colleague
   // who was never hired. A role with employees gets a line for each.
   for (const role of ROLES) {
-    const mine = [...seen]
-      .filter(([employee]) => roleOf(employee) === role)
-      .sort(([a], [b]) => seat(a) - seat(b));
+    const mine = [...hired]
+      .filter(([, hiredRole]) => hiredRole === role)
+      .map(([employee]) => employee)
+      .sort((a, b) => seat(a) - seat(b));
     if (mine.length === 0) {
       console.log(`${role.padEnd(16)} not hired yet`);
       continue;
     }
-    for (const [employee, entry] of mine) {
+    for (const employee of mine) {
       const self = employee === EMPLOYEE ? " (you)" : "";
-      const ageSeconds = Math.round((Date.now() - entry.lastSeen) / 1000);
-      // The sidecar heartbeats every 15s and removes its own entry on a clean
-      // exit, so anything past a minute died without cleaning up. Its age is
-      // then meaningless, so say "stale" and stop there.
       console.log(
-        `${employee.padEnd(16)} ${entry.fresh ? `online, ${String(ageSeconds)}s ago` : "stale"}${self}`,
+        `${employee.padEnd(16)} ${statusText(employeeStatus(seen.get(employee), now))}${self}`,
       );
     }
+  }
+}
+
+/**
+ * @param {import("./presence.mjs").EmployeeStatus} status
+ * @returns {string}
+ */
+function statusText(status) {
+  switch (status.kind) {
+    case "working":
+      return `working, ${String(Math.round(status.ageMs / 1000))}s ago`;
+    case "idle":
+      return "idle, wakes on a message or card";
+    case "down":
+      return status.since === null
+        ? "down"
+        : `down since ${new Date(status.since).toTimeString().slice(0, 5)}`;
   }
 }
 

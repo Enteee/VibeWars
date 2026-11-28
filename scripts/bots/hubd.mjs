@@ -209,6 +209,7 @@ import {
   staffAllowed,
   staffReader,
   withStaffLock,
+  writeStaff,
 } from "./staff.mjs";
 import {
   ISSUE_EDITORS,
@@ -3803,7 +3804,7 @@ function readyToStop(employee) {
       if (marked === null) {
         return false;
       }
-      writeAtomic(STAFF, `${JSON.stringify(marked, null, 2)}\n`);
+      writeStaff(STAFF, marked);
       return true;
     });
   } catch {
@@ -4090,10 +4091,7 @@ function recordStaff(role, argv, cfg) {
   if (!allowed.ok) {
     return refuse(allowed.reason);
   }
-  writeAtomic(
-    STAFF,
-    `${JSON.stringify(applyStaff(current, request, allowed.employee, now), null, 2)}\n`,
-  );
+  writeStaff(STAFF, applyStaff(current, request, allowed.employee, now));
   audit({ role, kind, argv, decision: "allowed" });
   if (verb === "hire") {
     seedSchedules(who);

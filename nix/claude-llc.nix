@@ -750,7 +750,9 @@ in
           export VIBEWARS_PEEK_DIR="$root/peek"
           # However the loop ends, Ctrl-C and a killed window included, it is
           # no longer between turns.
-          trap 'rm -f "$between" "$state/limit-pause"' EXIT
+          # Its roster entry goes too: only a loop that ended for good is no
+          # longer hired-and-asleep (#4293).
+          trap 'rm -f "$between" "$state/limit-pause" "$root/bus/roster/$employee.json"' EXIT
 
           stopped() {
             echo "claude-llc-agent: stopped $employee."
