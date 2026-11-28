@@ -194,11 +194,19 @@ for (const { held, device } of DEVICES) {
         for (const cell of await cells.all()) {
           expect(await insideAcross(cell), `${locale}, ${which}`).toBe(true);
         }
-        const sideways = await page.evaluate(() => {
+        const { sideways, past } = await page.evaluate(() => {
           const root = document.scrollingElement ?? document.documentElement;
-          return root.scrollWidth - root.clientWidth;
+          // What runs past the right edge, named so a failure says what widened the page.
+          const past = [...document.querySelectorAll("body *")]
+            .filter((node) => node.getBoundingClientRect().right > root.clientWidth + 0.5)
+            .slice(0, 8)
+            .map((node) => {
+              const { left, right } = node.getBoundingClientRect();
+              return `${node.tagName.toLowerCase()}.${node.className} ${String(Math.round(left))}..${String(Math.round(right))}`;
+            });
+          return { sideways: root.scrollWidth - root.clientWidth, past };
         });
-        expect(sideways, `${locale}, ${which}`).toBeLessThanOrEqual(0);
+        expect(sideways, `${locale}, ${which}: ${past.join("; ")}`).toBeLessThanOrEqual(0);
         await page.keyboard.press("Escape");
         await expect(cells).toHaveCount(0);
       }
