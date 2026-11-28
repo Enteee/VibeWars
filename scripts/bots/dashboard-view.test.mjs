@@ -421,6 +421,7 @@ describe("companyLines", () => {
       {
         roles,
         live: new Set(["manager", "architect"]),
+        idle: new Set(),
         stale: new Map(),
         staff: staffFacts({ manager: {}, architect: {} }),
         budget,
@@ -451,6 +452,7 @@ describe("companyLines", () => {
         {
           roles,
           live: new Set(["manager"]),
+          idle: new Set(),
           stale: new Map(),
           staff: staffFacts({ manager: {} }),
           budget,
@@ -489,6 +491,7 @@ describe("companyLines", () => {
         {
           roles,
           live: new Set(),
+          idle: new Set(),
           stale: new Map(),
           staff: null,
           budget: null,
@@ -513,6 +516,7 @@ describe("companyLines", () => {
         {
           roles,
           live: new Set(),
+          idle: new Set(),
           stale: new Map(),
           staff: null,
           budget: null,
@@ -540,6 +544,7 @@ describe("companyLines", () => {
       {
         roles,
         live: new Set(),
+        idle: new Set(),
         stale: new Map(),
         staff: null,
         budget: null,
@@ -582,6 +587,7 @@ describe("companyLines", () => {
       {
         roles,
         live: new Set(),
+        idle: new Set(),
         stale: new Map(),
         staff: null,
         budget: null,
@@ -642,6 +648,7 @@ describe("companyLines", () => {
       {
         roles,
         live: new Set(),
+        idle: new Set(),
         stale: new Map(),
         staff: null,
         budget: null,
@@ -678,6 +685,7 @@ describe("companyLines", () => {
         {
           roles,
           live: new Set(),
+          idle: new Set(),
           stale: new Map(),
           staff: null,
           budget: null,
@@ -820,6 +828,7 @@ describe("companyLines", () => {
         {
           roles,
           live: new Set(),
+          idle: new Set(),
           stale: new Map(),
           staff: null,
           budget:
@@ -940,6 +949,7 @@ describe("companyLines", () => {
       {
         roles,
         live: new Set(),
+        idle: new Set(),
         stale: new Map(),
         staff: null,
         budget: null,
@@ -963,13 +973,14 @@ describe("companyLines", () => {
 
     /**
      * @param {import("./dashboard-view.mjs").StaffFacts | null} staff
-     * @param {{ live?: readonly string[], stale?: Map<string, number>, width?: number }} [presence]
+     * @param {{ live?: readonly string[], idle?: readonly string[], stale?: Map<string, number>, width?: number }} [presence]
      */
-    const section = (staff, { live = [], stale = new Map(), width = 80 } = {}) => {
+    const section = (staff, { live = [], idle = [], stale = new Map(), width = 80 } = {}) => {
       const raw = companyLines(
         {
           roles,
           live: new Set(live),
+          idle: new Set(idle),
           stale,
           staff,
           budget: null,
@@ -1044,6 +1055,16 @@ describe("companyLines", () => {
       expect(raw[1]).not.toContain("\x1b");
       expect(lines[3]).toBe(`  developer        1   developer down since ${hhmm(lastSeen)}`);
       expect(lines[4]).toBe("  lead-dev         1   lead-dev not running");
+    });
+
+    it("says idle for an employee asleep between turns, not not running (#4293)", () => {
+      const lines = section(staffFacts({ manager: {}, developer: {} }), {
+        live: ["manager", "developer"],
+        idle: ["developer"],
+      }).map(plain);
+      expect(lines[1]).not.toContain("not running");
+      expect(lines.join("\n")).toContain("developer idle");
+      expect(lines.join("\n")).not.toContain("manager idle");
     });
 
     it("shows ? for a company.json without maxAgents", () => {
@@ -1143,6 +1164,7 @@ describe("companyLines", () => {
         {
           roles,
           live: new Set(),
+          idle: new Set(),
           stale: new Map(),
           staff: staffFacts({}),
           budget: null,
@@ -1252,6 +1274,7 @@ describe("companyLines", () => {
         {
           roles,
           live: new Set(),
+          idle: new Set(),
           stale: new Map(),
           staff: null,
           budget: null,
@@ -1307,6 +1330,7 @@ describe("companyLines", () => {
         {
           roles,
           live,
+          idle: new Set(),
           stale: new Map(),
           staff: null,
           budget: null,
@@ -1365,6 +1389,7 @@ describe("companyLines", () => {
         {
           roles,
           live,
+          idle: new Set(),
           stale: new Map(),
           staff: null,
           budget: null,
@@ -1408,6 +1433,7 @@ describe("companyLines", () => {
           {
             roles,
             live,
+            idle: new Set(),
             stale: new Map(),
             staff: null,
             budget: null,

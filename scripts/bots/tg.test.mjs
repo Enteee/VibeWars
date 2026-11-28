@@ -344,24 +344,52 @@ describe("tg wait, and a company reboot (#345)", () => {
   });
 });
 
-describe("tg roster (#62)", () => {
-  it("lists every employee online, in seat order, and roles nobody runs", () => {
+describe("tg roster (#62, #4293)", () => {
+  it("says it cannot tell who is hired without bus/staff.json, rather than 'not hired yet'", () => {
+    const { env } = bus({ employee: "developer@2" });
+
+    const out = spawnSync(process.execPath, [TG, "roster"], { env, encoding: "utf8" }).stdout;
+
+    expect(out).toContain("cannot tell who is hired");
+    expect(out).not.toContain("not hired yet");
+  });
+
+  it("lists every hired employee as working, idle or down, in seat order, and roles nobody hired", () => {
     const { root, env } = bus({ employee: "developer@2" });
     const roster = path.join(root, "roster");
     fs.mkdirSync(roster);
     const now = Date.now();
-    for (const [employee, lastSeen] of /** @type {const} */ ([
-      ["developer@10", now],
-      ["developer@2", now],
-      ["developer", now],
-      ["architect", now - 120_000],
+    for (const [employee, lastSeen, state] of /** @type {const} */ ([
+      ["developer@10", now, "turn"],
+      ["developer@2", now, "turn"],
+      ["developer", now, "idle"],
+      ["architect", now - 120_000, "turn"],
+      ["qa-tester", now - 120_000, "idle"],
     ])) {
       fs.writeFileSync(
         path.join(roster, `${employee}.json`),
-        JSON.stringify({ employee, lastSeen }),
+        JSON.stringify({ employee, lastSeen, state }),
       );
     }
-    fs.writeFileSync(path.join(roster, "not an id.json"), JSON.stringify({ lastSeen: now }));
+    // Hired, with no entry at all: down. Not in the projection: not hired,
+    // whatever its entry says.
+    fs.writeFileSync(
+      path.join(roster, "lead-dev.json"),
+      JSON.stringify({ lastSeen: now, state: "turn" }),
+    );
+    fs.writeFileSync(
+      path.join(root, "staff.json"),
+      JSON.stringify({
+        employees: [
+          { employee: "developer@10", role: "developer" },
+          { employee: "developer@2", role: "developer" },
+          { employee: "developer", role: "developer" },
+          { employee: "architect", role: "architect" },
+          { employee: "qa-tester", role: "qa-tester" },
+          { employee: "asset-designer", role: "asset-designer" },
+        ],
+      }),
+    );
 
     const out = spawnSync(process.execPath, [TG, "roster"], { env, encoding: "utf8" }).stdout;
 
@@ -371,10 +399,13 @@ describe("tg roster (#62)", () => {
       "developer@2",
       "developer@10",
     ]);
-    expect(out).toMatch(/^developer@2 +online, \d+s ago \(you\)$/m);
-    expect(lines).toContain("architect        stale");
+    expect(out).toMatch(/^developer@2 +working, \d+s ago \(you\)$/m);
+    expect(out).toMatch(/^developer +idle, wakes on a message or card$/m);
+    expect(out).toMatch(/^architect +down since \d\d:\d\d$/m);
+    expect(out).toMatch(/^qa-tester +down since \d\d:\d\d$/m);
+    expect(lines).toContain("asset-designer   down");
     expect(lines).toContain("manager          not hired yet");
-    expect(out).not.toContain("not an id");
+    expect(lines).toContain("lead-dev         not hired yet");
   });
 });
 

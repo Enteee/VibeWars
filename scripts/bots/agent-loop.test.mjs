@@ -18,6 +18,7 @@ import {
   boardChanges,
   gaveUpText,
   hasWaking,
+  IDLE_BEAT_MS,
   IDLE_PAUSE,
   idleWait,
   idleWoke,
@@ -241,16 +242,20 @@ describe("idleWait (#1694)", () => {
    *   rebooting?: (t: number) => boolean,
    *   board?: boolean,
    * }} options
+   * @param {number[]} [beats] filled with the time of each heartbeat
    */
-  async function idle({
-    items = [item(8, "Ready")],
-    later = items,
-    at = Infinity,
-    column = "Ready",
-    mail = () => false,
-    rebooting = () => false,
-    board = true,
-  }) {
+  async function idle(
+    {
+      items = [item(8, "Ready")],
+      later = items,
+      at = Infinity,
+      column = "Ready",
+      mail = () => false,
+      rebooting = () => false,
+      board = true,
+    },
+    beats = [],
+  ) {
     let t = 0;
     const first = sweep(null, items, 0, "e1", REPO);
     const second = sweep(first, later, 1, "e1", REPO);
@@ -261,6 +266,9 @@ describe("idleWait (#1694)", () => {
       column,
       mail: () => mail(t),
       rebooting: () => rebooting(t),
+      beat: () => {
+        beats.push(t);
+      },
       changes: (since) => {
         polls.push(t);
         return board
@@ -281,6 +289,14 @@ describe("idleWait (#1694)", () => {
     expect(IDLE_PAUSE).toBe(50 * 60);
     expect(woken).toEqual({ by: "timer" });
     expect(t).toBe(IDLE_PAUSE * 1000);
+  });
+
+  it("heartbeats idle at the start and every IDLE_BEAT_MS while it waits (#4293)", async () => {
+    /** @type {number[]} */
+    const beats = [];
+    await idle({ mail: (now) => now >= 40_000 }, beats);
+    expect(IDLE_BEAT_MS).toBe(15_000);
+    expect(beats).toEqual([0, 16_000, 32_000]);
   });
 
   it("wakes on mail", async () => {

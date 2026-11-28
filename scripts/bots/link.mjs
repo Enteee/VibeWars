@@ -41,7 +41,7 @@ import { ROLES } from "./hub-policy.mjs";
 import { takeLock } from "./instance-lock.mjs";
 import { openJailDir, withJailDir } from "./jail-fs.mjs";
 import { unreadOf } from "./unread.mjs";
-import { readRoster } from "./presence.mjs";
+import { employeeStatus, readRoster } from "./presence.mjs";
 import { HEARTBEAT_MS, SIDECAR_DIR, SIDECAR_FILE, writeSidecar } from "./sidecar.mjs";
 import {
   SUPPORT_BUSY,
@@ -490,15 +490,30 @@ function takeOutbox(dir, employee, take) {
 }
 
 /**
- * Employees with a running agent right now, from their presence heartbeats.
+ * Employees with a working or idle agent right now, from their heartbeats,
+ * and those of them asleep between turns (#4293).
  *
  * @param {string} bus
  * @param {ReadonlyMap<string, string>} employees
- * @returns {Set<string>}
+ * @returns {{ present: Set<string>, idle: Set<string> }}
  */
-function present(bus, employees) {
-  const roster = readRoster(path.join(bus, "roster"), [...employees.keys()], Date.now());
-  return new Set([...roster].filter(([, entry]) => entry.fresh).map(([employee]) => employee));
+function presentAndIdle(bus, employees) {
+  const roster = readRoster(path.join(bus, "roster"), [...employees.keys()]);
+  const now = Date.now();
+  /** @type {Set<string>} */
+  const present = new Set();
+  /** @type {Set<string>} */
+  const idle = new Set();
+  for (const [employee, entry] of roster) {
+    const { kind } = employeeStatus(entry, now);
+    if (kind !== "down") {
+      present.add(employee);
+    }
+    if (kind === "idle") {
+      idle.add(employee);
+    }
+  }
+  return { present, idle };
 }
 
 /* -------------------------------------------------------------------------- */
@@ -853,7 +868,7 @@ async function drainOutboxes(company, mirror) {
             from: sender,
             roles: ROLES,
             employees,
-            present: present(company.at.bus, employees),
+            ...presentAndIdle(company.at.bus, employees),
             now: Date.now(),
           });
           for (const { employee, line } of delivered.deliveries) {
@@ -1293,8 +1308,9 @@ async function presence(employee) {
   const raw = process.env.VIBEWARS_BOT_LAUNCHER_PID;
   const launcher = raw === undefined ? Number.NaN : Number.parseInt(raw, 10);
 
+  // The entry stays: the loop goes on to sleep idle, and removes it only
+  // when it ends for good (#4293). Left behind by a kill, it goes stale.
   const leave = () => {
-    fs.rmSync(roster, { force: true });
     process.exit(0);
   };
   process.on("SIGINT", leave);
@@ -1303,7 +1319,7 @@ async function presence(employee) {
   for (;;) {
     fs.writeFileSync(
       roster,
-      `${JSON.stringify({ employee, pid: process.pid, lastSeen: Date.now() }, null, 2)}\n`,
+      `${JSON.stringify({ employee, pid: process.pid, lastSeen: Date.now(), state: "turn" }, null, 2)}\n`,
     );
     await sleep(15_000);
     if (Number.isFinite(launcher)) {

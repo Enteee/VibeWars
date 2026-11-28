@@ -352,7 +352,8 @@ export function boardScreenLines(snapshot, boardColumns, live, nudgeFacts, { row
 /**
  * @typedef {object} CompanyFacts
  * @property {readonly string[]} roles every role, in org-chart order
- * @property {ReadonlySet<string>} live the employees running right now
+ * @property {ReadonlySet<string>} live the employees running right now, working or idle
+ * @property {ReadonlySet<string>} idle those of them asleep between turns (#4293)
  * @property {ReadonlyMap<string, number>} stale employees whose agent died without cleaning up, to when it was last seen (#363)
  * @property {StaffFacts | null} staff null while `staff.json` is missing or malformed (#386)
  * @property {GithubBudget | null} budget null before hubd has checked
@@ -410,11 +411,11 @@ function seat(id) {
  * down, or not running at all. `company load` (#747) says it too.
  *
  * @param {string} id
- * @param {Pick<CompanyFacts, "live" | "stale">} facts
+ * @param {Pick<CompanyFacts, "live" | "idle" | "stale">} facts
  * @param {Pick<StaffFacts, "staff" | "now">} staff
  * @returns {string | null} null for an employee at work
  */
-export function staffNote(id, { live, stale }, { staff, now }) {
+export function staffNote(id, { live, idle, stale }, { staff, now }) {
   const employee = staff.employees[id];
   if (employee?.state === "firing") {
     if (employee.readyAt !== null) {
@@ -435,6 +436,9 @@ export function staffNote(id, { live, stale }, { staff, now }) {
   const lastSeen = stale.get(id);
   if (lastSeen !== undefined) {
     return `${id} down since ${hhmm(lastSeen)}`;
+  }
+  if (idle.has(id)) {
+    return `${id} idle`;
   }
   return live.has(id) ? null : `${id} not running`;
 }

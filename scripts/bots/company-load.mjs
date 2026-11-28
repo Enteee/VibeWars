@@ -23,6 +23,7 @@ const STATE_TEXT = { turn: "in turn", between: "between", limited: "usage limit"
  * @property {import("./staff.mjs").Staff | null} staff null while `staff.json` is missing or malformed
  * @property {number | null} maxAgents null when `company.json` has none
  * @property {ReadonlySet<string>} live employees whose roster entry is fresh
+ * @property {ReadonlySet<string>} idle live employees waiting in `tg wait`
  * @property {ReadonlyMap<string, number>} stale employees whose roster entry went stale, last seen
  * @property {readonly import("./peek.mjs").PeekRow[]} peek every employee's last turn state
  * @property {import("./claude-usage.mjs").UsageSummary | null} usage null with no usage logs

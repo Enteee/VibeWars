@@ -10,6 +10,7 @@ import { keySignet } from "../identity/key-signet.js";
 import { LOBBY_FRAGMENT_KEY } from "../net/fragment.js";
 import { arenaMap } from "../net/maps.js";
 import { button, findMatchButton, h, readyButton, toast, type ShareLine } from "./kit.js";
+import { warmupSeconds } from "./queue-popover.js";
 import {
   SIGNET_ROW_PX,
   playerLabelElement,
@@ -279,6 +280,17 @@ export function lobbyPanel(
   if (matchmaking !== undefined && !snapshot.isHost && matchmaking.queuedMs === null) {
     // A guest's word on a team-mode screen: matchmaking is the host's.
     panel.appendChild(h("div", "screen-info lobby-waiting", t("lobby.hostStartsMatchmaking")));
+  }
+  // Every member's: the seconds until the warmup, digits only, as on the
+  // queue flyout's Start warmup now (#4292). The lobby repaints while queued.
+  const seconds =
+    matchmaking === undefined || matchmaking.queuedMs === null
+      ? undefined
+      : warmupSeconds(snapshot.mode, matchmaking.queuedMs);
+  if (seconds !== undefined) {
+    const warmup = h("div", "screen-info lobby-warmup");
+    warmup.appendChild(h("span", "lobby-warmup-count", String(seconds)));
+    panel.appendChild(warmup);
   }
   // Everyone sees it, not only the host: a guest who is the one being
   // waited for should know. Nobody waits on Ready for matchmaking.
