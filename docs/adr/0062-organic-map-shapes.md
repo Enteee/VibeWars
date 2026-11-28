@@ -1,4 +1,4 @@
-# ADR-0061: Organic map shapes are map data, and the bots path on a nav copy
+# ADR-0062: Organic map shapes are map data, and the bots path on a nav copy
 
 ## Status
 

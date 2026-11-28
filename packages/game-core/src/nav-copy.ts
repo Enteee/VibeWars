@@ -35,7 +35,7 @@ export function harmfulNavCopies(polygons: readonly Polygon[]): Polygon[] {
 }
 
 /**
- * The bots' copy of a polygon (#4303, ADR-0061): a roughened shore or
+ * The bots' copy of a polygon (#4303, ADR-0062): a roughened shore or
  * zone edge has hundreds of corners, and every corner is a node of the
  * walk graph, whose build grows with the square of its nodes. The copy
  * is the polygon simplified (Douglas-Peucker at `tolerance`), then moved

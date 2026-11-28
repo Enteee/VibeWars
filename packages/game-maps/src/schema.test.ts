@@ -16,6 +16,7 @@ import {
   DECK_LOOKS,
   DECOR_KINDS,
   ELEVATION_STEP,
+  LIT_DECOR,
   MAX_ANIMATED_DECOR,
   MAX_DECOR,
   MAX_AFTER_CROSSINGS,
@@ -32,6 +33,8 @@ import {
   MAX_ZONE_PATH_POINTS,
   MapValidationError,
   TRANSITION_LOOKS,
+  WALL_DECOR_KINDS,
+  WALL_DECOR_SNAP,
   mapDataSchema,
   validateMapData,
   type Wall,
@@ -1969,13 +1972,16 @@ describe("decor (#4013)", () => {
     expect(validateMapData(validMap).decor).toEqual([]);
   });
 
-  it("takes every kind, turned, scaled and varied", () => {
+  it("takes every floor kind that needs no light, turned, scaled and varied", () => {
+    const floor = DECOR_KINDS.filter(
+      (kind) => LIT_DECOR[kind] === undefined && !WALL_DECOR_KINDS.includes(kind),
+    );
     accepts(
-      DECOR_KINDS.filter((kind) => kind !== "brazier").map((kind, at) =>
+      floor.map((kind, at) =>
         prop({
           id: kind,
           kind,
-          at: { x: 800 + at * 60, y: 900 },
+          at: { x: 250 + at * 60, y: 900 },
           rotation: 359.5,
           scale: 1.5,
           variant: 3,
@@ -2042,6 +2048,91 @@ describe("decor (#4013)", () => {
     });
     refuses([brazier], /decor\.0\.at: decor fire needs/, {
       lighting: lit([{ ...brazierLight, position: { x: 1041, y: 1000 } }]),
+    });
+  });
+});
+
+describe("wall decor (#4297)", () => {
+  // The room's wall on layer 0 faces the camera along y = 1600, x 1400 to 1600.
+  const room = {
+    ...validMap,
+    width: 2000,
+    height: 2000,
+    walls: [
+      ...validMap.walls,
+      { kind: "rect", layer: 0, x: 1400, y: 1400, width: 200, height: 200 },
+    ],
+  };
+  const hung = (overrides: object = {}) => ({
+    id: "banner",
+    kind: "banner-torn",
+    at: { x: 1500, y: 1600 },
+    layer: 0,
+    rotation: 0,
+    scale: 1,
+    variant: 1,
+    ...overrides,
+  });
+  const torch = {
+    id: "torch-a",
+    position: { x: 1500, y: 1620 },
+    layer: 0,
+    radius: 150,
+    colour: 0xffb060,
+    intensity: 1,
+    flicker: 0.4,
+  };
+  const lighting = (lights: unknown[]) => ({
+    ambient: { colour: 0x8090a0, intensity: 0.8 },
+    indoorAmbient: { colour: 0x8090a0, intensity: 0.8 },
+    indoor: [],
+    lights,
+  });
+  const check =
+    (decor: unknown[], extra: object = {}) =>
+    () =>
+      validateMapData({ ...room, ...extra, decor });
+
+  it("takes a wall piece on a camera-facing edge, within the snap", () => {
+    expect(check([hung()])).not.toThrow();
+    expect(check([hung({ at: { x: 1450, y: 1600 + WALL_DECOR_SNAP } })])).not.toThrow();
+  });
+
+  it("hangs where a floor piece is refused as in the wall", () => {
+    expect(check([hung({ kind: "skull" })])).toThrow(/decor banner is in a wall/);
+  });
+
+  it("refuses a wall piece on an edge facing away, or off every edge", () => {
+    expect(check([hung({ at: { x: 1500, y: 1400 } })])).toThrow(
+      /decor banner is not within 2 of a camera-facing wall edge/,
+    );
+    expect(check([hung({ at: { x: 1500, y: 1603 } })])).toThrow(/camera-facing wall edge/);
+    expect(check([hung({ at: { x: 1000, y: 1000 } })])).toThrow(/camera-facing wall edge/);
+  });
+
+  it("refuses a turned wall piece: it mirrors through its variant only", () => {
+    expect(check([hung({ rotation: 90 })])).toThrow(
+      /decor banner is a wall piece and does not turn/,
+    );
+  });
+
+  it("refuses a lit piece without its torch- light beside it", () => {
+    for (const kind of ["torch-bracket-lit", "torch-candle-niche"]) {
+      expect(check([hung({ kind })], { lighting: lighting([torch]) })).not.toThrow();
+      expect(check([hung({ kind })])).toThrow(/needs a torch- light within 40/);
+      expect(
+        check([hung({ kind })], { lighting: lighting([{ ...torch, id: "brazier-a" }]) }),
+      ).toThrow(/needs a torch- light/);
+      expect(
+        check([hung({ kind })], {
+          lighting: lighting([{ ...torch, position: { x: 1500, y: 1641 } }]),
+        }),
+      ).toThrow(/needs a torch- light/);
+    }
+    expect(LIT_DECOR).toEqual({
+      brazier: "brazier-",
+      "torch-bracket-lit": "torch-",
+      "torch-candle-niche": "torch-",
     });
   });
 });

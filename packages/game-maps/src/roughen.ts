@@ -2,7 +2,7 @@ import type { Vec2 } from "@vibewars/game-core";
 
 /**
  * The organic roughening of a map's water, zones and edge (#4251, #4303,
- * ADR-0061): an authored polygon gets coves, points and a ragged rim.
+ * ADR-0062): an authored polygon gets coves, points and a ragged rim.
  * `pnpm maps:roughen` runs it once and writes the result into the map,
  * so the simulation, the bots and the renderer read one shape and never
  * call this. The study (`scripts/assets/organic-edges-study.mjs`) draws

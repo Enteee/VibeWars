@@ -9,7 +9,7 @@ import { looksRoughened, roughenPolygon, type RoughenKind } from "../roughen.js"
 import { decorRefusal, mapDataSchema, type MapData, type Shape } from "../schema.js";
 
 /**
- * The roughening tool (#4303, ADR-0061): writes a map's water, zones and
+ * The roughening tool (#4303, ADR-0062): writes a map's water, zones and
  * edge as organic polygons, once. Afterwards the polygons are the map's
  * data, edited by hand like any other; a map that already looks
  * roughened is refused.

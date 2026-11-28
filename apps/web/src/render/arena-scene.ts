@@ -135,7 +135,6 @@ import {
   southFacingEdges,
   sweptEdges,
   standingDraw,
-  hiddenCrop,
   liftAt,
   occludersOf,
   overhangAt,
@@ -158,6 +157,7 @@ import {
   tunnelOpenings,
   tunnelsHolding,
   traceHiddenPolyline,
+  hiddenAt,
   type Occluder,
 } from "./layer-surfaces.js";
 import {
@@ -204,6 +204,7 @@ import {
   type WalkMarker,
 } from "./walk-marker.js";
 import { deckVignetteTops, Vignette } from "./vignette.js";
+import { clipDecor, wallDecorFace } from "./wall-decor.js";
 import { wholeScreenPasses } from "./whole-screen-passes.js";
 import { weaponMarkLayout, weaponTipAt } from "./weapon-mark.js";
 import { AttackClock, REST_FRAME, shownFrame, type AttackFrame } from "./attack-clock.js";
@@ -384,6 +385,7 @@ import {
   decorCommands,
   decorOutline,
   decorShadow,
+  wallDecor,
   tallDecor,
   type DecorCommand,
   type MapDecor,
@@ -623,6 +625,11 @@ const SWITCH_LINK_DOT_RADIUS = 1.6;
 const TUNNEL_CUTAWAY_ALPHA = 0.15;
 /** How long that ground takes to fade out or back in, in seconds. */
 const TUNNEL_CUTAWAY_FADE = 0.2;
+/**
+ * How opaque the team-colour silhouette is that a figure whose feet a
+ * structure covers draws as (ADR-0061, #4323), over the structure.
+ */
+const COVERED_SILHOUETTE_ALPHA = 0.8;
 
 /** A body of water, and its pieces split by the tunnel covers under it (#3350). */
 interface WaterSplit {
@@ -888,8 +895,6 @@ export class ArenaScene extends Phaser.Scene {
   /** The tunnels the local body stands in, whose covers are cut away (#3234). */
   private viewerTunnels: ReadonlySet<number> = new Set();
   private hiddenOutlines: Phaser.GameObjects.Graphics | undefined;
-  /** Each body's symbol where a structure covers it (#2972). */
-  private hiddenGlyphs = new Map<string, Phaser.GameObjects.Image>();
   private readonly strokeHiddenSegment = (ax: number, ay: number, bx: number, by: number): void => {
     this.hiddenOutlines?.lineBetween(ax, ay, bx, by);
   };
@@ -4275,12 +4280,15 @@ export class ArenaScene extends Phaser.Scene {
       const size = (scale * actor.radius) / frame.radius;
       const { x, y } = actor.position;
       const depth = renderOrder({ kind: "character", band, part: "figure" });
+      const covered = hiddenAt(this.occluders, actor.layer, x, y);
       image
         .setOrigin(frame.feetX / frame.width, frame.feetY / frame.height)
         .setDisplaySize(frame.width * size, frame.height * size)
         .setPosition(x, y - rise)
         .setDepth(depth + Math.min(Math.max(y * depthPerY, 0), FIGURE_DEPTH_SPAN * 0.99))
-        .setTint(this.bodyTint(actor) ?? 0xffffff)
+        .setTintMode(covered ? Phaser.TintModes.FILL : Phaser.TintModes.MULTIPLY)
+        .setTint(covered ? teamColour(actor.team) : (this.bodyTint(actor) ?? 0xffffff))
+        .setAlpha(covered ? COVERED_SILHOUETTE_ALPHA : 1)
         .setVisible(true);
     }
     for (const [id, image] of this.bodyFigures) {
@@ -4752,7 +4760,7 @@ export class ArenaScene extends Phaser.Scene {
     this.mapOccluders = occludersOf(next.walls, next.structure);
     this.occluders = seenFrom(this.mapOccluders, this.viewerTunnels);
     this.drawnMap = next;
-    this.drawDecor(next.structure, next.lighting);
+    this.drawDecor(next.structure, next.walls, next.lighting);
     this.staticCull.capture([
       ...(this.floorGraphics === undefined ? [] : [this.floorGraphics]),
       ...(this.floorLines === undefined ? [] : [this.floorLines]),
@@ -4795,11 +4803,10 @@ export class ArenaScene extends Phaser.Scene {
     this.hiddenOutlines ??= this.add.graphics().setDepth(renderOrder({ kind: "hidden-outline" }));
     const g = this.hiddenOutlines;
     g.clear();
-    const shownGlyphs = new Set<string>();
     if (this.occluders.length > 0) {
       for (const actor of this.drawnActors) {
         if (!actor.dead) {
-          this.drawHiddenBody(g, actor, shownGlyphs);
+          this.drawHiddenBody(g, actor);
         }
       }
       for (const { mark, goneAt } of this.goals.values()) {
@@ -4815,22 +4822,9 @@ export class ArenaScene extends Phaser.Scene {
         );
       }
     }
-    for (const [id, glyph] of this.hiddenGlyphs) {
-      if (!shownGlyphs.has(id)) {
-        glyph.setVisible(false);
-      }
-      if (!this.drawnActors.some((actor) => actor.id === id)) {
-        glyph.destroy();
-        this.hiddenGlyphs.delete(id);
-      }
-    }
   }
 
-  private drawHiddenBody(
-    g: Phaser.GameObjects.Graphics,
-    actor: RenderableActor,
-    shownGlyphs: Set<string>,
-  ): void {
+  private drawHiddenBody(g: Phaser.GameObjects.Graphics, actor: RenderableActor): void {
     g.lineStyle(BODY_EDGE_WIDTH, teamColour(actor.team), 1);
     traceHiddenOutline(
       actor.creatureLook === undefined ? RING_PATH : CREATURE_PATH,
@@ -4858,47 +4852,6 @@ export class ArenaScene extends Phaser.Scene {
         }
       }
     }
-    this.showHiddenGlyph(actor, shownGlyphs);
-  }
-
-  /** The covered part of `actor`'s symbol, in its team's colour: the atlas image has no line path. */
-  private showHiddenGlyph(actor: RenderableActor, shownGlyphs: Set<string>): void {
-    const layout = bodyGlyphLayout(actor);
-    const crop =
-      layout === undefined
-        ? undefined
-        : hiddenCrop(layout.x, layout.y, layout.size, actor.layer, this.occluders);
-    if (layout === undefined || crop === undefined) {
-      return;
-    }
-    const frame =
-      layout.glyph.kind === "creature"
-        ? creatureFrame(layout.glyph.look)
-        : bodyProfessionFrame(layout.glyph.profession);
-    let glyph = this.hiddenGlyphs.get(actor.id);
-    if (glyph === undefined) {
-      glyph = this.add
-        .image(0, 0, ATLAS, frame)
-        .setTintMode(Phaser.TintModes.FILL)
-        .setDepth(renderOrder({ kind: "hidden-outline" }));
-      this.hiddenGlyphs.set(actor.id, glyph);
-    }
-    if (glyph.frame.name !== frame) {
-      glyph.setFrame(frame);
-    }
-    const { realWidth, realHeight } = glyph.frame;
-    glyph
-      .setTint(teamColour(actor.team))
-      .setDisplaySize(layout.size, layout.size)
-      .setPosition(layout.x, layout.y)
-      .setCrop(
-        crop.x * realWidth,
-        crop.y * realHeight,
-        crop.width * realWidth,
-        crop.height * realHeight,
-      )
-      .setVisible(true);
-    shownGlyphs.add(actor.id);
   }
 
   /**
@@ -4983,7 +4936,11 @@ export class ArenaScene extends Phaser.Scene {
    * does; a moving one alone, redrawn by `drawMovingDecor`. A moving one
    * stays live under reduced motion too: that can be turned off mid-match.
    */
-  private drawDecor(structure: MapStructure, lighting: MapLighting | undefined): void {
+  private drawDecor(
+    structure: MapStructure,
+    walls: readonly RenderableWall[],
+    lighting: MapLighting | undefined,
+  ): void {
     const colours = materialsOf(structure).decor;
     const baked = this.decorBaked;
     const rebake = baked?.structure !== structure || baked.lighting !== lighting;
@@ -4997,12 +4954,17 @@ export class ArenaScene extends Phaser.Scene {
         still.set(depth, [...(still.get(depth) ?? []), entry()]);
       }
     };
+    const covers = tunnelCoverBoxes(structure);
     for (const prop of structure.decor) {
       const lift = elevationOf(prop.layer, structure.ground);
       const tint = this.tintAt(prop.at, prop.layer);
       const band = characterBand(prop.layer, structure.layerCount);
+      if (wallDecor(prop.kind)) {
+        this.hangDecor(prop, structure, walls, covers, colours, tint, bake);
+        continue;
+      }
       const shadow = renderOrder({ kind: "decor", layer: prop.layer, band, part: "shadow" });
-      bake(shadow, () => ({ commands: [decorShadow(prop)], tint: undefined, lift }));
+      bake(shadow, () => ({ commands: decorShadow(prop), tint: undefined, lift }));
       const tall = tallDecor(prop.kind);
       const moving = animatedDecor(prop.kind);
       if (!tall && !moving) {
@@ -5035,6 +4997,53 @@ export class ArenaScene extends Phaser.Scene {
         images: [...still].flatMap(([depth, entries]) => this.bakeDecor(depth, entries)),
       };
     }
+  }
+
+  /**
+   * A wall piece (#4297) hung on its wall's face: clipped to that face, in
+   * the wall's band right over it, so a body in front covers it and the
+   * wall's top is never under it; over a tunnel, in graphics faded with
+   * that tunnel's cover, as the wall's own piece there is. On a wall
+   * holding up a deck, on its column, right over it and under the deck.
+   * Nothing on a map whose walls show no face.
+   */
+  private hangDecor(
+    prop: MapDecor,
+    structure: MapStructure,
+    walls: readonly RenderableWall[],
+    covers: readonly TunnelCoverBox[],
+    colours: DecorColours,
+    tint: number | undefined,
+    bake: (depth: number, entry: () => BakedDecor) => void,
+  ): void {
+    const face = wallDecorFace(prop, walls, structure);
+    if (face === undefined) {
+      return;
+    }
+    const { lift, clip, wall, held } = face;
+    const item: RenderItem =
+      held === undefined
+        ? { kind: "decor", layer: prop.layer, band: 0, part: "wall" }
+        : { kind: "decor", layer: held.layer - 1, band: 0, part: "column" };
+    const commands = clipDecor(decorCommands(prop, colours, 0, true), clip);
+    const base = elevationOf(wall.layer, structure.ground);
+    const middle = { x: prop.at.x, y: prop.at.y - base - WALL_HEIGHT / 2 };
+    const over =
+      held !== undefined
+        ? undefined
+        : wallPieces(shapeOutline(wall), base, base + WALL_HEIGHT, covers).find(
+            ({ tunnel, box }) =>
+              tunnel !== undefined &&
+              middle.x >= box.left &&
+              middle.x <= box.right &&
+              middle.y >= box.top &&
+              middle.y <= box.bottom,
+          )?.tunnel;
+    if (over === undefined) {
+      bake(renderOrder(item), () => ({ commands, tint, lift }));
+      return;
+    }
+    paintDecor(this.overTunnel(over, item), commands, tint, lift);
   }
 
   /**

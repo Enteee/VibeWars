@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { ARENA_ATLAS_JSON, ARENA_ATLAS_SVG } from "./arena-atlas.js";
 
 // Phaser probes for a browser when it loads: the scene only needs a base class.
-vi.mock("phaser", () => ({ default: { Scene: Object } }));
+vi.mock("phaser", () => ({ default: { Scene: Object, TintModes: { MULTIPLY: 0, FILL: 1 } } }));
 
 const { ArenaScene, DIAGRAM_RING_SCALE, drawDiagramRing, drawRing } =
   await import("./arena-scene.js");
@@ -378,5 +378,73 @@ describe("ArenaScene wall tops (#3808)", () => {
     (scene as Draws).drawWallTextures(structure, layers, 1, undefined);
     expect(sprites).toEqual([]);
     expect(stencils).toEqual([]);
+  });
+});
+
+describe("ArenaScene figures over the map (#4323)", () => {
+  it("draws a figure whose feet a wall covers as a team-colour silhouette, and one in front in full", async () => {
+    const { FLAT_STRUCTURE, teamColour } = await import("./arena-snapshot.js");
+    const { occludersOf, WALL_HEIGHT } = await import("./layer-surfaces.js");
+    const wall = { kind: "rect" as const, layer: 0, x: 150, y: 400, width: 100, height: 40 };
+    const structure = { ...FLAT_STRUCTURE, layerCount: 2 };
+    const figure = () => {
+      const image = {
+        alpha: 1,
+        texture: { key: "stack" },
+        frame: { name: "f" },
+        setAlpha(alpha: number) {
+          image.alpha = alpha;
+          return image;
+        },
+        setFlipX: () => image,
+        setOrigin: () => image,
+        setDisplaySize: () => image,
+        setPosition: () => image,
+        setDepth: () => image,
+        tint: 0xffffff,
+        tintMode: 0,
+        setTint(tint: number) {
+          image.tint = tint;
+          return image;
+        },
+        setTintMode(mode: number) {
+          image.tintMode = mode;
+          return image;
+        },
+        setVisible: () => image,
+      };
+      return image;
+    };
+    const actor = (id: string, y: number) => ({
+      id,
+      team: "enemy" as const,
+      layer: 0,
+      radius: 14,
+      position: { x: 200, y },
+    });
+    const behind = actor("behind", 400 - WALL_HEIGHT / 2);
+    const front = actor("front", 460);
+    const frame = { name: "f", radius: 14, width: 40, height: 60, feetX: 20, feetY: 55 };
+    const images = new Map([
+      ["behind", figure()],
+      ["front", figure()],
+    ]);
+    const scene = Object.assign(new ArenaScene(), {
+      arena: { width: 800, height: 800 },
+      stackTexture: "stack",
+      occluders: occludersOf([wall], structure),
+      bodyFigures: images,
+      drawnActors: [behind, front],
+      figures: [behind, front].map((each) => ({ actor: each, frame, band: 0, rise: 0 })),
+      bodyTint: () => undefined,
+    }) as unknown as { updateBodyFigures(): void };
+
+    scene.updateBodyFigures();
+    expect(images.get("behind")).toMatchObject({
+      alpha: 0.8,
+      tintMode: 1,
+      tint: teamColour("enemy"),
+    });
+    expect(images.get("front")).toMatchObject({ alpha: 1, tintMode: 0, tint: 0xffffff });
   });
 });

@@ -23,6 +23,7 @@ import { z } from "zod";
 
 import {
   allWallSegments,
+  cameraFacingEdges,
   pointInShape,
   segmentsCross,
   shapesOverlapInterior,
@@ -491,6 +492,33 @@ export const DECOR_KINDS = [
   "cairn",
   "banner",
   "snowdrift",
+  // The gothic set (#4252, #4297): ground pieces, then wall pieces.
+  "floor-crack",
+  "moss-patch",
+  "bone-scatter",
+  "skull",
+  "rubble-heap",
+  "fallen-masonry",
+  "grave-slab",
+  "rune-circle",
+  "puddle",
+  "roots",
+  "ash-drift",
+  "broken-sword",
+  "chain-pile",
+  "broken-urn",
+  "banner-torn",
+  "torch-bracket-unlit",
+  "torch-bracket-lit",
+  "creeping-vines",
+  "hanging-chain",
+  "wall-crack",
+  "iron-grating",
+  "torch-candle-niche",
+  "carved-relief",
+  "cobweb",
+  "moss-run",
+  "shield-plaque",
 ] as const;
 
 /** A decor kind (#4013). */
@@ -518,8 +546,40 @@ export const MAX_ANIMATED_DECOR = 16;
 /** How far from every spawn point a decor prop stands (#4013), clear of the spawn bubble. */
 export const DECOR_SPAWN_CLEARANCE = 300;
 
-/** How near a brazier its `brazier-` light stands (#4013), so art and light cannot drift. */
+/** How near a lit piece its light stands (#4013), so art and light cannot drift. */
 export const BRAZIER_LIGHT_REACH = 40;
+
+/**
+ * The kinds hung on a wall's camera-facing face (#4297), not stood on the
+ * floor: `at` lies on that face's edge, and they never turn.
+ */
+export const WALL_DECOR_KINDS: readonly DecorKind[] = [
+  "banner-torn",
+  "torch-bracket-unlit",
+  "torch-bracket-lit",
+  "creeping-vines",
+  "hanging-chain",
+  "wall-crack",
+  "iron-grating",
+  "torch-candle-niche",
+  "carved-relief",
+  "cobweb",
+  "moss-run",
+  "shield-plaque",
+];
+
+/** How far from a camera-facing wall edge a wall piece's `at` may lie (#4297). */
+export const WALL_DECOR_SNAP = 2;
+
+/**
+ * The kinds that burn (#4013, #4297), and the prefix of the light each
+ * needs within `BRAZIER_LIGHT_REACH` on its layer.
+ */
+export const LIT_DECOR: Readonly<Partial<Record<DecorKind, string>>> = {
+  brazier: "brazier-",
+  "torch-bracket-lit": "torch-",
+  "torch-candle-niche": "torch-",
+};
 
 /**
  * A prop on one layer's floor (#4013): drawn by the renderer, walked
@@ -1009,42 +1069,64 @@ export type Decor = z.infer<typeof decorSchema>;
 /**
  * Why a decor prop may not stand where it is (#4013), or undefined: off
  * its layer's floor (outside the bounds, in a pit, off every deck), in a
- * wall or deep water of its layer, within a spawn bubble, or a brazier
- * without its `brazier-` light beside it. The schema and the scatter tool
- * ask the same question.
+ * wall or deep water of its layer, within a spawn bubble, or a lit kind
+ * without its light beside it. A wall kind (#4297) hangs on a wall instead:
+ * its `at` lies on a camera-facing edge of a wall of its layer, and it
+ * never turns. The schema and the scatter tool ask the same question.
  */
 export function decorRefusal(
   map: LayeredMap & Pick<MapData, "water" | "spawnPoints" | "lighting">,
-  prop: Pick<Decor, "at" | "layer" | "kind">,
+  prop: Pick<Decor, "at" | "layer" | "kind" | "rotation">,
 ): string | undefined {
   const { at, layer } = prop;
   const inside = at.x >= 0 && at.y >= 0 && at.x <= map.width && at.y <= map.height;
-  if (!inside || !onFloor(map, at, layer)) {
+  if (!inside) {
     return "is off its layer's floor";
   }
-  if (map.walls.some((wall) => wall.layer === layer && pointInShape(at, wall))) {
-    return "is in a wall";
+  if (WALL_DECOR_KINDS.includes(prop.kind)) {
+    const hung = map.walls.some(
+      (wall) =>
+        wall.layer === layer &&
+        cameraFacingEdges(wall).some((edge) => distancePointToSegment(at, edge) <= WALL_DECOR_SNAP),
+    );
+    if (!hung) {
+      return `is not within ${String(WALL_DECOR_SNAP)} of a camera-facing wall edge on its layer`;
+    }
+    if (prop.rotation !== 0) {
+      return "is a wall piece and does not turn";
+    }
+  } else {
+    if (!onFloor(map, at, layer)) {
+      return "is off its layer's floor";
+    }
+    if (map.walls.some((wall) => wall.layer === layer && pointInShape(at, wall))) {
+      return "is in a wall";
+    }
+    const deep = (map.water ?? []).filter((body) => body.depth === "deep" && body.layer === layer);
+    if (deep.some((body) => pointInShape(at, body.area))) {
+      return "is in deep water";
+    }
+    const near = map.spawnPoints.some(
+      (spawn) =>
+        Math.hypot(spawn.position.x - at.x, spawn.position.y - at.y) <= DECOR_SPAWN_CLEARANCE,
+    );
+    if (near) {
+      return `is within ${String(DECOR_SPAWN_CLEARANCE)} of a spawn point`;
+    }
   }
-  const deep = (map.water ?? []).filter((body) => body.depth === "deep" && body.layer === layer);
-  if (deep.some((body) => pointInShape(at, body.area))) {
-    return "is in deep water";
-  }
-  const near = map.spawnPoints.some(
-    (spawn) =>
-      Math.hypot(spawn.position.x - at.x, spawn.position.y - at.y) <= DECOR_SPAWN_CLEARANCE,
-  );
-  if (near) {
-    return `is within ${String(DECOR_SPAWN_CLEARANCE)} of a spawn point`;
+  const prefix = LIT_DECOR[prop.kind];
+  if (prefix === undefined) {
+    return undefined;
   }
   const lit = (map.lighting?.lights ?? []).some(
     (light) =>
-      light.id.startsWith("brazier-") &&
+      light.id.startsWith(prefix) &&
       light.layer === layer &&
       Math.hypot(light.position.x - at.x, light.position.y - at.y) <= BRAZIER_LIGHT_REACH,
   );
-  return prop.kind === "brazier" && !lit
-    ? `needs a brazier- light within ${String(BRAZIER_LIGHT_REACH)} on its layer`
-    : undefined;
+  return lit
+    ? undefined
+    : `needs a ${prefix} light within ${String(BRAZIER_LIGHT_REACH)} on its layer`;
 }
 
 /** Points along a drop-off, `DROP_OFF_SAMPLE` apart, ends included. */
