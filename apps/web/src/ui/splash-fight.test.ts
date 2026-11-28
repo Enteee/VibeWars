@@ -158,7 +158,11 @@ const viewport = vi.hoisted(() => {
         step = handler;
         return (): void => undefined;
       },
-      scene: { setSnapshot: (): void => undefined, rosterBaked: () => baked },
+      scene: {
+        setSnapshot: (): void => undefined,
+        rosterBaked: () => baked,
+        loadGround: () => Promise.resolve(0),
+      },
     },
   };
 });
