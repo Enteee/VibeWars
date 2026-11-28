@@ -40,7 +40,7 @@ jobs:
   # Which specs, packed into which jobs. Cheap: no build.
   plan:
     name: plan
-    timeout-minutes: 5
+    timeout-minutes: 15
     runs-on: ubuntu-latest
     outputs:
       specs: ${{ steps.select.outputs.specs }}
@@ -72,6 +72,9 @@ jobs:
           fi
           echo "specs=$specs" >> "$GITHUB_OUTPUT"
 
+      # Lists the specs' tests (Playwright), so the plan weighs a spec as it is now (#4347).
+      - uses: ./.github/actions/devenv
+
       # Packs the specs into jobs; refuses a PR too big for the budget.
       - id: plan
         name: Plan jobs
@@ -79,7 +82,7 @@ jobs:
           SPECS: ${{ steps.select.outputs.specs }}
         run: |
           # shellcheck disable=SC2086
-          matrix=$(node scripts/ci/select-e2e-specs.mjs --plan $SPECS)
+          matrix=$(devenv shell -- node scripts/ci/select-e2e-specs.mjs --plan $SPECS | tail -n 1)
           echo "$matrix"
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
 
