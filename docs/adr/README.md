@@ -66,3 +66,4 @@ rewriting history.
 | [0058](0058-music-transitions.md)             | Music changes by fading at its own tempo; one song per trailer     |
 | [0059](0059-gw1-energy-pool.md)               | The energy pool is GW1's: 20, plus armor and staff, per profession |
 | [0060](0060-map-decor.md)                     | Map decor is renderer-only data; cover is a wall, never decor      |
+| [0061](0061-organic-map-shapes.md)            | Organic map shapes are map data; the bots path on a nav copy       |
