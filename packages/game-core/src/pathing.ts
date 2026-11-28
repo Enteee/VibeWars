@@ -12,7 +12,7 @@ import {
   type Segment,
 } from "./geometry.js";
 import { SHALLOW_WATER_PACE } from "./movement.js";
-import { NAV_COPY_TOLERANCE, navCopy } from "./nav-copy.js";
+import { NAV_COPY_TOLERANCE, harmfulNavCopies, navCopy } from "./nav-copy.js";
 import { add, distance, dot, length, scale, sub, vec2, type Vec2 } from "./vec2.js";
 
 /**
@@ -1150,6 +1150,7 @@ export interface NavGate {
  * means the same on all of them; a gate on another layer has no segments.
  * Deep water, walkable areas and cost zones are read as their `navCopy`
  * (#4303): a roughened shore's hundreds of corners would swamp the graph.
+ * Zones at `HARMFUL_ZONE_COST` are read as `harmfulNavCopies`.
  */
 export function buildLayeredNavGraph(
   layers: readonly NavLayer[],
@@ -1160,15 +1161,20 @@ export function buildLayeredNavGraph(
 ): readonly GatedNavGraph[] {
   const avoided = (polygon: Polygon): Polygon =>
     navCopy(polygon, { tolerance: NAV_COPY_TOLERANCE, grow: "out" });
+  // Harmful zones and teleport entries, on every layer, share the bots' corner budget.
+  const harmful = zones.filter((zone) => zone.cost === HARMFUL_ZONE_COST);
+  const harmfulCopies = harmfulNavCopies(harmful.map((zone) => zone.polygon));
+  const copied = zones.map((zone) => {
+    const at = harmful.indexOf(zone);
+    return { ...zone, polygon: harmfulCopies[at] ?? avoided(zone.polygon) };
+  });
   return layers.map((layer, at) =>
     buildGatedNavGraph(
       [...layer.walls, ...layer.water.flatMap((body) => polygonSides(avoided(body)))],
       gates.map((gate) => (gate.layer === at ? gate.segments : [])),
       bounds,
       clearance,
-      zones
-        .filter((zone) => zone.layer === at)
-        .map((zone) => ({ ...zone, polygon: avoided(zone.polygon) })),
+      copied.filter((zone) => zone.layer === at),
       layer.walkable.map((area) => navCopy(area, { tolerance: NAV_COPY_TOLERANCE, grow: "in" })),
       layer.open,
     ),

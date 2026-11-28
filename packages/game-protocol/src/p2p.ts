@@ -2546,6 +2546,14 @@ function parsePoint(value: unknown): { x: number; y: number } | undefined {
     : undefined;
 }
 
+/** A point in whole units, as a ground outline's corners are (#4303). */
+function parseWholePoint(value: unknown): { x: number; y: number } | undefined {
+  const point = parsePoint(value);
+  return point !== undefined && Number.isInteger(point.x) && Number.isInteger(point.y)
+    ? point
+    : undefined;
+}
+
 function parseMap(value: unknown): MapDescriptor | undefined {
   const raw = fields(value);
   if (
@@ -2598,7 +2606,7 @@ function parseBounds(value: unknown): MapBoundsDescriptor | undefined {
   if (raw?.kind !== "outline") {
     return undefined;
   }
-  const outline = parseArray(raw.outline, MAX_WIRE_OUTLINE_POINTS, parsePoint);
+  const outline = parseArray(raw.outline, MAX_WIRE_OUTLINE_POINTS, parseWholePoint);
   const outside = OUTSIDE_KINDS.find((kind) => kind === raw.outside);
   return outline === undefined || outline.length < 3 || outside === undefined
     ? undefined

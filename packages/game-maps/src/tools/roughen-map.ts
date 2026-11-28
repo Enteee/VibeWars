@@ -109,7 +109,8 @@ function allInside(inner: readonly Vec2[], outer: readonly Vec2[]): boolean {
 
 /**
  * `map` with its water, zones and edge roughened (`roughenPolygon`). An
- * element that cannot be roughened stays as authored. A `rect` bounds
+ * element that cannot be roughened, or lies below ground on a pit's
+ * floor, stays as authored. A `rect` bounds
  * becomes an outline, with `cliff` beyond it. Decor the new shapes put
  * in deep water or off the floor is deleted and listed.
  */
@@ -123,6 +124,12 @@ export function roughenMap(map: MapData): RoughenReport {
   const elements = elementsOf(map);
   const notes: string[] = [];
   for (const element of elements) {
+    if (element.layer < map.groundLayer) {
+      // A pit floor's edge is its walls and its lip, which hides whatever roughening pushes under it.
+      notes.push(`${element.id}: below ground, stayed as authored`);
+      element.shape = element.authored;
+      continue;
+    }
     const peers = elements.filter(
       (other) =>
         other !== element &&
@@ -165,6 +172,10 @@ export function roughenMap(map: MapData): RoughenReport {
     return found.shape;
   };
   const isWater = (kind: RoughenKind): boolean => family(kind) === "water";
+  const authored = (id: string, kind: (k: RoughenKind) => boolean): boolean =>
+    elements.some(
+      (element) => element.id === id && kind(element.kind) && element.shape === element.authored,
+    );
   const reshaped: MapData = {
     ...map,
     bounds: {
@@ -175,15 +186,20 @@ export function roughenMap(map: MapData): RoughenReport {
     ...(map.water === undefined
       ? {}
       : {
-          water: map.water.map((body) => ({ ...body, area: polygon(shapeOf(body.id, isWater)) })),
+          water: map.water.map((body) =>
+            authored(body.id, isWater)
+              ? body
+              : { ...body, area: polygon(shapeOf(body.id, isWater)) },
+          ),
         }),
     ...(map.zones === undefined
       ? {}
       : {
-          zones: map.zones.map((zone) => ({
-            ...zone,
-            area: polygon(shapeOf(zone.id, (kind) => kind === "zone")),
-          })),
+          zones: map.zones.map((zone) =>
+            authored(zone.id, (kind) => kind === "zone")
+              ? zone
+              : { ...zone, area: polygon(shapeOf(zone.id, (kind) => kind === "zone")) },
+          ),
         }),
   };
   const refusedBefore = new Set(

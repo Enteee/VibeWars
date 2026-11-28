@@ -4,6 +4,8 @@ import {
   GUARD_ROLE_IDS,
   MINIMAL_GW_INSPIRED_PVP_V1,
   minRampLength,
+  harmfulNavCopies,
+  MAX_HARMFUL_ZONE_POINTS,
   NAV_COPY_TOLERANCE,
   navCopy,
   rampLength,
@@ -250,18 +252,28 @@ const belowGroundSchema = z.object({
  */
 export const MAX_OUTLINE_POINTS = 512;
 
+/**
+ * The most corners of a ground outline's `navCopy` (#4303): each is a
+ * node of the bots' walk graph, as a harmful zone's.
+ */
+export const MAX_OUTLINE_NAV_POINTS = 128;
+
 /** What lies beyond a ground outline (#3066), each its own art; cliffs and deep water leave sight open. */
 export const OUTSIDE_KINDS = ["cliff", "rock", "forest", "deep-water", "basalt"] as const;
 
 /**
  * A map's ground (#3066): its whole rectangle, or a simple polygon inside
- * it, natural impassable land outside. Required, as `gates`.
+ * it, natural impassable land outside. Required, as `gates`. Its corners
+ * are whole units (#4303): it goes on the wire in the welcome, all 512.
  */
 const boundsSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("rect") }),
   z.object({
     kind: z.literal("outline"),
-    outline: z.array(vec2Schema).min(3).max(MAX_OUTLINE_POINTS),
+    outline: z
+      .array(z.object({ x: z.number().int(), y: z.number().int() }))
+      .min(3)
+      .max(MAX_OUTLINE_POINTS),
     outside: z.enum(OUTSIDE_KINDS),
   }),
 ]);
@@ -292,16 +304,6 @@ const waterSchema = z.object({
 
 /** The most effect zones on a map (#3024). */
 export const MAX_ZONES = 32;
-
-/**
- * The most corners the `navCopy` of all of a map's harmful zones and
- * teleport entries have together, a rectangle's four included (#3026,
- * #3030, #4303): each is a node of the bots' walk graph, whose build
- * grows about with the cube of its nodes. Ember Pits, roughened, reads
- * 78: 58 for its four molten pits and two scorched patches, 20 for its
- * two hand-drawn vents.
- */
-export const MAX_HARMFUL_ZONE_POINTS = 80;
 
 /**
  * The most corners all of a map's harmful zones and teleport entries
@@ -1324,6 +1326,14 @@ export const mapDataSchema = z
           message: "the ground's outline must not cross itself",
         });
       }
+      const navPoints = navCopy(outline, { tolerance: NAV_COPY_TOLERANCE, grow: "in" }).length;
+      if (navPoints > MAX_OUTLINE_NAV_POINTS) {
+        context.addIssue({
+          code: "custom",
+          path: ["bounds", "outline"],
+          message: `the ground's outline has ${String(navPoints)} corners for the bots, more than ${String(MAX_OUTLINE_NAV_POINTS)}`,
+        });
+      }
     }
     // Spawns, objectives, levers and plates stand on the ground through
     // `standsClear`; a deck may overhang the outside, it is a floor above.
@@ -1939,11 +1949,7 @@ export const mapDataSchema = z
         message: `harmful zones and teleport entries have ${String(storedPoints)} corners, more than ${String(MAX_HARMFUL_ZONE_STORED_POINTS)}`,
       });
     }
-    const harmfulPoints = harmful.reduce(
-      (sum, polygon) =>
-        sum + navCopy(polygon, { tolerance: NAV_COPY_TOLERANCE, grow: "out" }).length,
-      0,
-    );
+    const harmfulPoints = harmfulNavCopies(harmful).reduce((sum, copy) => sum + copy.length, 0);
     if (harmfulPoints > MAX_HARMFUL_ZONE_POINTS) {
       context.addIssue({
         code: "custom",

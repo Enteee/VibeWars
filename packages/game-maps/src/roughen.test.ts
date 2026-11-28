@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { shapeVertices } from "./geometry.js";
 import { loadAllMaps } from "./loader.js";
 import {
+  looksRoughened,
   polygonIsSimple,
   ROUGHEN_KEEP_OUT,
   roughenPolygon,
@@ -106,7 +107,22 @@ describe("roughenPolygon (#4303)", () => {
     };
     expect(counted("blackwater-ford")).toEqual({ water: 327, zones: 76, edge: 428 });
     expect(counted("ember-pits")).toEqual({ water: 0, zones: 266, edge: 309 });
-    expect(counted("moss-vale")).toEqual({ water: 400, zones: 96, edge: 435 });
+    // Moss Vale's falls pool and pit pools stay as authored, below ground.
+    expect(counted("moss-vale")).toEqual({ water: 302, zones: 96, edge: 435 });
+  });
+
+  it("leaves a pit's floor as authored, so nothing it holds reaches under the lip", () => {
+    for (const id of ROUGHENED) {
+      const map = loadMap(id);
+      const below = [...(map.water ?? []), ...(map.zones ?? [])].filter(
+        ({ layer }) => layer < map.groundLayer,
+      );
+      for (const { area } of below) {
+        expect(looksRoughened(shapeVertices(area), "zone"), id).toBe(false);
+      }
+    }
+    const mossVale = loadMap("moss-vale");
+    expect(mossVale.water?.some(({ layer }) => layer < mossVale.groundLayer)).toBe(true);
   });
 
   it("knows a roughened map, so the tool refuses to roughen it twice", () => {

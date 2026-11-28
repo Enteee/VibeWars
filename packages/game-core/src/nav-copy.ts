@@ -5,6 +5,36 @@ import { add, dot, length, normalize, scale, sub, vec2, type Vec2 } from "./vec2
 export const NAV_COPY_TOLERANCE = 12;
 
 /**
+ * The most corners the nav copies of all of a map's harmful zones and
+ * teleport entries have together, a rectangle's four included (#3026,
+ * #3030, #4303): each is a node of the bots' walk graph, whose build
+ * grows with the square of its nodes.
+ */
+export const MAX_HARMFUL_ZONE_POINTS = 64;
+
+/** The tolerances `harmfulNavCopies` tries, finest first, in units (#4303). */
+export const HARMFUL_NAV_TOLERANCES = [NAV_COPY_TOLERANCE, 16, 24, 32] as const;
+
+/**
+ * The bots' copies of the ground a route goes round, harmful zones and
+ * teleport entries (#4303): `navCopy` grown out at the finest of
+ * `HARMFUL_NAV_TOLERANCES` whose copies have `MAX_HARMFUL_ZONE_POINTS`
+ * corners or fewer together, else the coarsest. A coarser copy only
+ * covers more, so a bot keeps more margin, never less. The map schema
+ * refuses a map whose coarsest copies are still over.
+ */
+export function harmfulNavCopies(polygons: readonly Polygon[]): Polygon[] {
+  let copies: Polygon[] = [];
+  for (const tolerance of HARMFUL_NAV_TOLERANCES) {
+    copies = polygons.map((polygon) => navCopy(polygon, { tolerance, grow: "out" }));
+    if (copies.reduce((sum, copy) => sum + copy.length, 0) <= MAX_HARMFUL_ZONE_POINTS) {
+      break;
+    }
+  }
+  return copies;
+}
+
+/**
  * The bots' copy of a polygon (#4303, ADR-0061): a roughened shore or
  * zone edge has hundreds of corners, and every corner is a node of the
  * walk graph, whose build grows with the square of its nodes. The copy

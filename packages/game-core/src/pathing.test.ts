@@ -11,7 +11,12 @@ import {
   type Polygon,
   type Segment,
 } from "./geometry.js";
-import { NAV_COPY_TOLERANCE, navCopy } from "./nav-copy.js";
+import {
+  MAX_HARMFUL_ZONE_POINTS,
+  NAV_COPY_TOLERANCE,
+  harmfulNavCopies,
+  navCopy,
+} from "./nav-copy.js";
 import {
   buildGatedNavGraph,
   buildNavGraph,
@@ -1153,6 +1158,28 @@ describe("navCopy (#4303)", () => {
       vec2(0, 86),
     ];
     expect(navCopy(stair, { tolerance: NAV_COPY_TOLERANCE, grow: "in" })).toBe(stair);
+  });
+
+  it("copies harmful zones coarser until they fit the bots' budget, still covering them", () => {
+    const fine = navCopy(RAGGED, { tolerance: NAV_COPY_TOLERANCE, grow: "out" }).length;
+    const ponds = Array.from(
+      { length: Math.floor(MAX_HARMFUL_ZONE_POINTS / fine) + 1 },
+      () => RAGGED,
+    );
+    const copies = harmfulNavCopies(ponds);
+    const corners = copies.reduce((sum, copy) => sum + copy.length, 0);
+    expect(corners).toBeLessThan(fine * ponds.length);
+    expect(corners).toBeLessThanOrEqual(MAX_HARMFUL_ZONE_POINTS);
+    for (const point of RAGGED) {
+      expect(pointInPolygon(point, copies[0] ?? []) || onOutline(point, copies[0] ?? [])).toBe(
+        true,
+      );
+    }
+  });
+
+  it("keeps harmful zones at the finest copy when they fit", () => {
+    const copies = harmfulNavCopies([RAGGED]);
+    expect(copies[0]).toEqual(navCopy(RAGGED, { tolerance: NAV_COPY_TOLERANCE, grow: "out" }));
   });
 
   it("gives a sliver too thin to keep its hull", () => {

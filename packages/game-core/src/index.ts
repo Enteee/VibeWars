@@ -60,7 +60,13 @@ export type {
 
 export type { Polygon, Segment } from "./geometry.js";
 export { closestPointOnPolygon, pointInPolygon, polygonCentre, progressAlong } from "./geometry.js";
-export { NAV_COPY_TOLERANCE, navCopy } from "./nav-copy.js";
+export {
+  HARMFUL_NAV_TOLERANCES,
+  MAX_HARMFUL_ZONE_POINTS,
+  NAV_COPY_TOLERANCE,
+  harmfulNavCopies,
+  navCopy,
+} from "./nav-copy.js";
 export {
   buildLayeredNavGraph,
   buildNavGraph,
