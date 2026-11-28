@@ -379,6 +379,14 @@ export default {
   "cosmetics.previewing": "Pratinjau: {name}",
   "cosmetics.previewPrimary": "Utama",
   "cosmetics.previewSecondary": "Sekunder",
+  "cosmetics.height": "Tinggi",
+  "cosmetics.heightShort": "Pendek",
+  "cosmetics.heightAverage": "Sedang",
+  "cosmetics.heightTall": "Tinggi",
+  "cosmetics.build": "Perawakan",
+  "cosmetics.buildLean": "Ramping",
+  "cosmetics.buildAverage": "Sedang",
+  "cosmetics.buildHeavy": "Kekar",
   "cosmetics.none": "Tidak ada",
   "cosmetics.requires.streak": {
     other: "{count} kemenangan peringkat beruntun",
@@ -999,8 +1007,6 @@ export default {
   "queue.sameTeamIn": "Kamu menang: pertandingan berikutnya dengan tim yang sama dalam {seconds} s",
   "queue.newTeamIn": "Rombonganmu berubah: pilih tim lagi dalam {seconds} s",
   "queue.now": "Kini",
-  "queue.warmupIn":
-    "Belum ada tim lain. Pertandingan pemanasan melawan bot dalam {seconds} dtk. Tidak dihitung, dan kamu tetap dalam antrean.",
   "queue.warmupNow": "Mulai pemanasan sekarang",
   "queue.warmupRunning": "Pemanasan — masih dalam antrean {queue} ({waited} menunggu)",
   "queue.warmupOver": "Pertandingan ditemukan — pemanasan selesai",

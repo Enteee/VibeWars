@@ -436,6 +436,14 @@ export default {
   "cosmetics.previewing": "Náhľad: {name}",
   "cosmetics.previewPrimary": "Primárna",
   "cosmetics.previewSecondary": "Sekundárna",
+  "cosmetics.height": "Výška",
+  "cosmetics.heightShort": "Malá",
+  "cosmetics.heightAverage": "Priemerná",
+  "cosmetics.heightTall": "Vysoká",
+  "cosmetics.build": "Postava",
+  "cosmetics.buildLean": "Štíhla",
+  "cosmetics.buildAverage": "Priemerná",
+  "cosmetics.buildHeavy": "Mohutná",
   "cosmetics.none": "Žiadne",
   "cosmetics.requires.streak": {
     one: "{count} hodnotená výhra v rade",
@@ -1135,8 +1143,6 @@ export default {
   "queue.sameTeamIn": "Vyhrali ste: ďalší zápas s rovnakým tímom o {seconds} s",
   "queue.newTeamIn": "Vaša skupina sa zmenila: zvoľte tím znova o {seconds} s",
   "queue.now": "Teraz",
-  "queue.warmupIn":
-    "Zatiaľ žiadny iný tím. Rozcvičkový zápas proti botom o {seconds} s. Nepočíta sa a zostávaš v rade.",
   "queue.warmupNow": "Začať rozcvičku hneď",
   "queue.warmupRunning": "Rozcvička — stále v rade na {queue} ({waited} čakania)",
   "queue.warmupOver": "Zápas nájdený — rozcvička skončila",

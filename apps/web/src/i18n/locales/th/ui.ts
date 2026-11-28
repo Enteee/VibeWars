@@ -376,6 +376,14 @@ export default {
   "cosmetics.previewing": "กำลังดูตัวอย่าง: {name}",
   "cosmetics.previewPrimary": "อาชีพหลัก",
   "cosmetics.previewSecondary": "อาชีพรอง",
+  "cosmetics.height": "ส่วนสูง",
+  "cosmetics.heightShort": "เตี้ย",
+  "cosmetics.heightAverage": "ปานกลาง",
+  "cosmetics.heightTall": "สูง",
+  "cosmetics.build": "รูปร่าง",
+  "cosmetics.buildLean": "ผอม",
+  "cosmetics.buildAverage": "ปานกลาง",
+  "cosmetics.buildHeavy": "ล่ำสัน",
   "cosmetics.none": "ไม่มี",
   "cosmetics.requires.streak": {
     other: "ชนะจัดอันดับติดกัน {count} ครั้ง",
@@ -991,8 +999,6 @@ export default {
   "queue.sameTeamIn": "ชนะแล้ว: แมตช์ถัดไปด้วยทีมเดิมใน {seconds} วิ",
   "queue.newTeamIn": "ปาร์ตี้ของคุณเปลี่ยนไป: เลือกทีมใหม่ใน {seconds} วิ",
   "queue.now": "ตอนนี้",
-  "queue.warmupIn":
-    "ยังไม่มีทีมอื่น แมตช์วอร์มอัพกับบอทใน {seconds} วิ ไม่นับผล และคุณยังอยู่ในคิว",
   "queue.warmupNow": "เริ่มวอร์มอัพเลย",
   "queue.warmupRunning": "วอร์มอัพ — ยังอยู่ในคิว {queue} (รอแล้ว {waited})",
   "queue.warmupOver": "พบแมตช์แล้ว — จบวอร์มอัพ",

@@ -374,6 +374,14 @@ export default {
   "cosmetics.previewing": "Đang xem trước: {name}",
   "cosmetics.previewPrimary": "Chính",
   "cosmetics.previewSecondary": "Phụ",
+  "cosmetics.height": "Chiều cao",
+  "cosmetics.heightShort": "Thấp",
+  "cosmetics.heightAverage": "Trung bình",
+  "cosmetics.heightTall": "Cao",
+  "cosmetics.build": "Vóc dáng",
+  "cosmetics.buildLean": "Mảnh khảnh",
+  "cosmetics.buildAverage": "Trung bình",
+  "cosmetics.buildHeavy": "Vạm vỡ",
   "cosmetics.none": "Không",
   "cosmetics.requires.streak": {
     other: "{count} trận thắng xếp hạng liên tiếp",
@@ -991,8 +999,6 @@ export default {
   "queue.sameTeamIn": "Bạn đã thắng: trận tiếp theo với cùng đội sau {seconds} giây",
   "queue.newTeamIn": "Nhóm của bạn đã thay đổi: chọn lại đội sau {seconds} giây",
   "queue.now": "Ngay",
-  "queue.warmupIn":
-    "Chưa có đội khác. Trận khởi động với bot sau {seconds} giây. Trận này không tính, và bạn vẫn ở trong hàng chờ.",
   "queue.warmupNow": "Khởi động ngay",
   "queue.warmupRunning": "Khởi động — vẫn trong hàng chờ {queue} (đã chờ {waited})",
   "queue.warmupOver": "Đã tìm thấy trận — hết khởi động",

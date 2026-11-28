@@ -438,6 +438,14 @@ export default {
   "cosmetics.previewing": "Попередній перегляд: {name}",
   "cosmetics.previewPrimary": "Основна",
   "cosmetics.previewSecondary": "Другорядна",
+  "cosmetics.height": "Зріст",
+  "cosmetics.heightShort": "Низький",
+  "cosmetics.heightAverage": "Середній",
+  "cosmetics.heightTall": "Високий",
+  "cosmetics.build": "Статура",
+  "cosmetics.buildLean": "Худорлява",
+  "cosmetics.buildAverage": "Середня",
+  "cosmetics.buildHeavy": "Кремезна",
   "cosmetics.none": "Немає",
   "cosmetics.requires.streak": {
     one: "{count} рейтингова перемога поспіль",
@@ -1138,8 +1146,6 @@ export default {
   "queue.sameTeamIn": "Перемога: наступний матч тією ж командою за {seconds} с",
   "queue.newTeamIn": "Склад групи змінився: оберіть команду знову за {seconds} с",
   "queue.now": "Зараз",
-  "queue.warmupIn":
-    "Іншої команди поки немає. Розминковий матч проти ботів через {seconds} с. Він не зараховується, і ви лишаєтеся в черзі.",
   "queue.warmupNow": "Почати розминку зараз",
   "queue.warmupRunning": "Розминка — досі в черзі на {queue} (очікування {waited})",
   "queue.warmupOver": "Матч знайдено — розминку завершено",

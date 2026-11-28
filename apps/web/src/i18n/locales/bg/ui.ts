@@ -410,6 +410,14 @@ export default {
   "cosmetics.previewing": "Преглед: {name}",
   "cosmetics.previewPrimary": "Основна",
   "cosmetics.previewSecondary": "Второстепенна",
+  "cosmetics.height": "Ръст",
+  "cosmetics.heightShort": "Нисък",
+  "cosmetics.heightAverage": "Среден",
+  "cosmetics.heightTall": "Висок",
+  "cosmetics.build": "Телосложение",
+  "cosmetics.buildLean": "Слабо",
+  "cosmetics.buildAverage": "Средно",
+  "cosmetics.buildHeavy": "Едро",
   "cosmetics.none": "Няма",
   "cosmetics.requires.streak": {
     one: "{count} класирана победа подред",
@@ -1046,8 +1054,6 @@ export default {
   "queue.sameTeamIn": "Победихте: следващ мач със същия отбор след {seconds} с",
   "queue.newTeamIn": "Групата ви се промени: изберете отбора отново след {seconds} с",
   "queue.now": "Сега",
-  "queue.warmupIn":
-    "Все още няма друг отбор. Загрявъчен мач срещу ботове след {seconds} с. Не се брои и оставаш в опашката.",
   "queue.warmupNow": "Започни загрявка сега",
   "queue.warmupRunning": "Загрявка — още в опашката за {queue} ({waited} чакане)",
   "queue.warmupOver": "Мач намерен — загрявката свърши",

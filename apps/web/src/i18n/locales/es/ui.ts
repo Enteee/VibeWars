@@ -427,6 +427,14 @@ export default {
   "cosmetics.previewing": "Vista previa: {name}",
   "cosmetics.previewPrimary": "Principal",
   "cosmetics.previewSecondary": "Secundaria",
+  "cosmetics.height": "Altura",
+  "cosmetics.heightShort": "Baja",
+  "cosmetics.heightAverage": "Media",
+  "cosmetics.heightTall": "Alta",
+  "cosmetics.build": "Complexión",
+  "cosmetics.buildLean": "Delgada",
+  "cosmetics.buildAverage": "Media",
+  "cosmetics.buildHeavy": "Robusta",
   "cosmetics.none": "Ninguno",
   "cosmetics.requires.streak": {
     one: "{count} victoria clasificatoria seguida",
@@ -1110,8 +1118,6 @@ export default {
   "queue.sameTeamIn": "Habéis ganado: siguiente partida con el mismo equipo en {seconds} s",
   "queue.newTeamIn": "Vuestro grupo ha cambiado: elegid el equipo de nuevo en {seconds} s",
   "queue.now": "Ya",
-  "queue.warmupIn":
-    "Todavía no hay otro equipo. Partida de calentamiento contra bots en {seconds} s. No cuenta y sigues en la cola.",
   "queue.warmupNow": "Empezar calentamiento ya",
   "queue.warmupRunning": "Calentamiento — sigues en la cola de {queue} ({waited} de espera)",
   "queue.warmupOver": "Partida encontrada — fin del calentamiento",

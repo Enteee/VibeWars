@@ -428,6 +428,14 @@ export default {
   "cosmetics.previewing": "Previzualizare: {name}",
   "cosmetics.previewPrimary": "Principală",
   "cosmetics.previewSecondary": "Secundară",
+  "cosmetics.height": "Înălțime",
+  "cosmetics.heightShort": "Scundă",
+  "cosmetics.heightAverage": "Medie",
+  "cosmetics.heightTall": "Înaltă",
+  "cosmetics.build": "Constituție",
+  "cosmetics.buildLean": "Zveltă",
+  "cosmetics.buildAverage": "Medie",
+  "cosmetics.buildHeavy": "Robustă",
   "cosmetics.none": "Niciunul",
   "cosmetics.requires.streak": {
     one: "{count} victorie clasată la rând",
@@ -1102,8 +1110,6 @@ export default {
   "queue.sameTeamIn": "Ați câștigat: următorul meci cu aceeași echipă în {seconds} s",
   "queue.newTeamIn": "Grupul s-a schimbat: alegeți din nou echipa în {seconds} s",
   "queue.now": "Acum",
-  "queue.warmupIn":
-    "Încă nicio altă echipă. Meci de încălzire contra boților în {seconds} s. Nu contează și rămâi în coadă.",
   "queue.warmupNow": "Începe încălzirea acum",
   "queue.warmupRunning": "Încălzire — încă în coadă pentru {queue} ({waited} de așteptare)",
   "queue.warmupOver": "Meci găsit — încălzirea s-a terminat",

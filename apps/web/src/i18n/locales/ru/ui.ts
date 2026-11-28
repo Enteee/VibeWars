@@ -435,6 +435,14 @@ export default {
   "cosmetics.previewing": "Предпросмотр: {name}",
   "cosmetics.previewPrimary": "Основная",
   "cosmetics.previewSecondary": "Вторичная",
+  "cosmetics.height": "Рост",
+  "cosmetics.heightShort": "Низкий",
+  "cosmetics.heightAverage": "Средний",
+  "cosmetics.heightTall": "Высокий",
+  "cosmetics.build": "Телосложение",
+  "cosmetics.buildLean": "Худощавое",
+  "cosmetics.buildAverage": "Среднее",
+  "cosmetics.buildHeavy": "Крупное",
   "cosmetics.none": "Нет",
   "cosmetics.requires.streak": {
     one: "{count} рейтинговая победа подряд",
@@ -1133,8 +1141,6 @@ export default {
   "queue.sameTeamIn": "Победа: следующий матч той же командой через {seconds} с",
   "queue.newTeamIn": "Состав группы изменился: выберите команду заново через {seconds} с",
   "queue.now": "Сейчас",
-  "queue.warmupIn":
-    "Другой команды пока нет. Разминочный матч против ботов через {seconds} с. Он не засчитывается, и вы остаётесь в очереди.",
   "queue.warmupNow": "Начать разминку сейчас",
   "queue.warmupRunning": "Разминка — всё ещё в очереди на {queue} (ожидание {waited})",
   "queue.warmupOver": "Матч найден — разминка окончена",

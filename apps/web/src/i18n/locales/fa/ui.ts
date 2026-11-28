@@ -405,6 +405,14 @@ export default {
   "cosmetics.previewing": "پیش‌نمایش: {name}",
   "cosmetics.previewPrimary": "اصلی",
   "cosmetics.previewSecondary": "فرعی",
+  "cosmetics.height": "قد",
+  "cosmetics.heightShort": "کوتاه",
+  "cosmetics.heightAverage": "متوسط",
+  "cosmetics.heightTall": "بلند",
+  "cosmetics.build": "هیکل",
+  "cosmetics.buildLean": "لاغر",
+  "cosmetics.buildAverage": "متوسط",
+  "cosmetics.buildHeavy": "تنومند",
   "cosmetics.none": "هیچ",
   "cosmetics.requires.streak": {
     one: "{count} برد رتبه‌بندی پیاپی",
@@ -1046,8 +1054,6 @@ export default {
   "queue.sameTeamIn": "بردید: مسابقهٔ بعد با همین تیم تا {seconds} ثانیه دیگر",
   "queue.newTeamIn": "گروه شما تغییر کرد: تیم را دوباره انتخاب کنید تا {seconds} ثانیه دیگر",
   "queue.now": "الان",
-  "queue.warmupIn":
-    "هنوز تیم دیگری نیست. مسابقهٔ گرم‌کردن با ربات‌ها تا {seconds} ثانیه دیگر. حساب نمی‌شود و در صف می‌مانید.",
   "queue.warmupNow": "همین حالا گرم‌کردن را شروع کن",
   "queue.warmupRunning": "گرم‌کردن — هنوز در صف {queue} ({waited} انتظار)",
   "queue.warmupOver": "مسابقه پیدا شد — گرم‌کردن تمام شد",

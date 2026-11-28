@@ -406,6 +406,14 @@ export default {
   "cosmetics.previewing": "Voorbeeld: {name}",
   "cosmetics.previewPrimary": "Primair",
   "cosmetics.previewSecondary": "Secundair",
+  "cosmetics.height": "Lengte",
+  "cosmetics.heightShort": "Klein",
+  "cosmetics.heightAverage": "Gemiddeld",
+  "cosmetics.heightTall": "Lang",
+  "cosmetics.build": "Postuur",
+  "cosmetics.buildLean": "Slank",
+  "cosmetics.buildAverage": "Gemiddeld",
+  "cosmetics.buildHeavy": "Fors",
   "cosmetics.none": "Geen",
   "cosmetics.requires.streak": {
     one: "{count} gerankte zege op rij",
@@ -1046,8 +1054,6 @@ export default {
   "queue.sameTeamIn": "Gewonnen: volgende match met hetzelfde team over {seconds} s",
   "queue.newTeamIn": "Je groep is veranderd: kies je team opnieuw over {seconds} s",
   "queue.now": "Nu",
-  "queue.warmupIn":
-    "Nog geen ander team. Opwarmpotje tegen bots over {seconds} s. Het telt niet, en je blijft in de wachtrij.",
   "queue.warmupNow": "Nu opwarmen",
   "queue.warmupRunning": "Opwarmen — nog in de wachtrij voor {queue} ({waited} gewacht)",
   "queue.warmupOver": "Wedstrijd gevonden — opwarmen voorbij",
