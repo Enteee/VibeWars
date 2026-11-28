@@ -47,8 +47,16 @@ const DT = 1 / RULESET.tickRateHz;
  * recharged, landed 66.2% of them together; holding them for the team,
  * 73.1%. The share swings with the seed and with every other bot change,
  * so the bar is the gain over bots that don't hold, on the same seeds.
+ * Four seeds measured the seeds and their builds, not the tactic (#4290):
+ * with the snare held, the gain per four was a-d 0.048, e-h -0.205, i-l
+ * 0.089, m-p 0.242, q-t 0.096. So the bar is pooled over 64 matches whose
+ * first builds step evenly through every built-in build.
  */
 const SPIKE_GAIN = 0.05;
+const SPIKE_RUNS = Array.from({ length: 64 }, (_, i) => ({
+  seed: String(i),
+  firstBuild: Math.floor((i * STARTER_BUILDS.length) / 64),
+}));
 /** No warrior: nobody here closes in because their weapon is melee. */
 const CASTERS = ["Barrage (R)", "Signet of Suffering (N/A)", "Double Dragon (E)"];
 
@@ -78,19 +86,19 @@ describe("bots spike on Ashen Courtyard (#2631)", () => {
   const map = loadAllMaps().find((candidate) => candidate.id === "ashen-courtyard");
 
   /**
-   * Of 60 s of a 4v4 mirror of the bot bench's builds on Ashen Courtyard,
-   * one per seed, the spike-skill hits on a foe and those landing within a
+   * Of 60 s of a 4v4 mirror of four consecutive built-in builds from
+   * `firstBuild` on Ashen Courtyard, the spike-skill hits on a foe and those landing within a
    * second of a teammate's spike-skill hit on the same foe. `spikeHold`:
    * whether the bots hold their spike skills for the team's.
    */
-  const spikes = (seed: string, spikeHold: boolean) => {
+  const spikes = (seed: string, firstBuild: number, spikeHold: boolean) => {
     if (map === undefined) throw new Error("no Ashen Courtyard");
     const participants = [0, 1].flatMap((team) =>
       map.spawnPoints
         .filter((spawn) => spawn.team === team)
         .slice(0, 4)
         .map((spawn, i): ParticipantSpec => {
-          const build = STARTER_BUILDS[(i + seed.charCodeAt(0)) % STARTER_BUILDS.length];
+          const build = STARTER_BUILDS[(firstBuild + i) % STARTER_BUILDS.length];
           if (build === undefined) throw new Error("no built-in builds");
           return {
             ...playBuildBot(build, `${String(team)}-${String(i)}`, team, spawn, 0),
@@ -139,23 +147,23 @@ describe("bots spike on Ashen Courtyard (#2631)", () => {
     return { hits: hits.length, together: together.length };
   };
 
-  // The gain check is bot tuning, not a unit: eight 60 s runs, about 55 s, so
+  // The gain check is bot tuning, not a unit: 128 60 s runs, about 7 min, so
   // it runs nightly (e2e-soak.yml, #2898) and when BOTS_NIGHTLY=1 is set by
   // hand on this file.
   it.runIf(process.env.BOTS_NIGHTLY === "1")(
     "lands more of the bots' big hits together than bots that don't hold them",
     () => {
       const runs = (spikeHold: boolean) =>
-        ["a", "b", "c", "d"].map((seed) => spikes(seed, spikeHold));
+        SPIKE_RUNS.map(({ seed, firstBuild }) => spikes(seed, firstBuild, spikeHold));
       const share = (of: readonly { hits: number; together: number }[]) =>
         of.reduce((sum, run) => sum + run.together, 0) / of.reduce((sum, run) => sum + run.hits, 0);
       expect(share(runs(true)) - share(runs(false))).toBeGreaterThanOrEqual(SPIKE_GAIN);
     },
-    120_000,
+    1_200_000,
   );
 
   it("plays the same for the same seed", () => {
-    expect(spikes("a", true)).toEqual(spikes("a", true));
+    expect(spikes("a", 0, true)).toEqual(spikes("a", 0, true));
   }, 120_000);
 });
 
@@ -352,11 +360,11 @@ describe("King of the Hill bots (#2582)", () => {
   it("a 4v4 caster mirror is won by either team, as the seed falls, not always by team 0 (#2624)", () => {
     // Before #2624 a bot's reaction times and dodges were a hash of its id
     // alone, so team 0's ids had the same luck in every match: 6 of 6.
-    // The seeds are ordered only for speed: "a" and "g" have different winners,
+    // The seeds are ordered only for speed: "a" and "f" have different winners,
     // so a passing run plays two matches. If a bot change shifts the outcomes
     // the test gets slower, not wrong; reorder them then.
     const winners = new Set<number | undefined>();
-    for (const seed of ["a", "g", "b", "h", "c", "i"]) {
+    for (const seed of ["a", "f", "b", "j", "c", "l"]) {
       winners.add(winner(seed));
       if (winners.has(0) && winners.has(1)) break;
     }
