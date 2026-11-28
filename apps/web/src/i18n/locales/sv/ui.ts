@@ -1519,12 +1519,6 @@ export default {
   "training.reset": "återställ",
   "training.resetDivider": "återställd",
   "training.scenario": "scenario",
-  "training.scenario.target-dummy.label": "Träningsdocka",
-  "training.scenario.target-dummy.teaches":
-    "Vad ett enda kast faktiskt gör: vid 60 i rustning exakt siffran i beskrivningen.",
-  "training.scenario.time-to-kill.label": "Tid till död",
-  "training.scenario.time-to-kill.teaches":
-    "Din uthålliga skada: hur länge en besvärjare med 480 hälsa håller, om och om igen.",
   "training.scenario.physical-vs-elemental.label": "Fysisk mot elementär",
   "training.scenario.physical-vs-elemental.teaches":
     "Att rustning svarar mot en skadetyp: en Warrior med Stalwart dämpar ett svärd men inte en Fireball, en Ranger dämpar en Fireball men inte ett svärd.",
@@ -1546,21 +1540,9 @@ export default {
   "training.scenario.blind-denial.label": "Blind",
   "training.scenario.blind-denial.teaches":
     "Att en anfallare med Blind missar nio slag av tio: två bågskyttar, den ena med Blind.",
-  "training.scenario.kiting-and-cripple.label": "Kiting och Crippled",
-  "training.scenario.kiting-and-cripple.teaches":
-    "Att sikta framför ett rörligt mål, och att ett mål med Crippled går i halv fart.",
-  "training.scenario.weapon-dps.label": "Vapen-DPS",
-  "training.scenario.weapon-dps.teaches":
-    "Vad ditt vapen gör per sekund: tryck Space och läs vapenraden.",
-  "training.scenario.dodge-drill.label": "Undvikandeövning",
-  "training.scenario.dodge-drill.teaches":
-    "Att en pil landar där du skulle ha varit: vänd när den lämnat bågen.",
   "training.scenario.obstacles-and-los.label": "Sikt och räckvidd",
   "training.scenario.obstacles-and-los.teaches":
     "Att se en fiende är inte att nå den: en förmåga mot en bakom pelaren går runt den, och mot en utom räckhåll går närmare.",
-  "training.scenario.fireball-dodge.label": "Undvik Fireball",
-  "training.scenario.fireball-dodge.teaches":
-    "Att en Fireball flyger som en pil: kliv åt sidan när den lämnar och inget brinner (#535).",
   "training.scenario.block.label": "Blockering",
   "training.scenario.block.teaches":
     "Att Guardian vänder bort hälften av dina slag, och att en formel går rakt igenom (#534).",
@@ -1570,15 +1552,6 @@ export default {
   "training.scenario.aoe-cluster.label": "Område: klungan",
   "training.scenario.aoe-cluster.teaches":
     "Att områdesskada centreras på sitt mål: en Fireball i mitten bränner alla fem och ingen av eftersläntrarna.",
-  "training.scenario.aoe-cap.label": "Område: taket",
-  "training.scenario.aoe-cap.teaches":
-    "Att Barrage stannar vid sex: sju tätt packade, och en klarar sig alltid.",
-  "training.scenario.aoe-friendly-fire.label": "Område: egen eld",
-  "training.scenario.aoe-friendly-fire.teaches":
-    "Att områdesskada aldrig skadar din egen sida: den allierade i klungan tar ingenting.",
-  "training.scenario.aoe-line-of-sight.label": "Område: siktlinje",
-  "training.scenario.aoe-line-of-sight.teaches":
-    "Att områdesskada stannar vid väggar: de tre framför pelaren brinner, de två bakom den gör det inte.",
   "training.scenario.moving-targets.label": "Rörliga mål",
   "training.scenario.moving-targets.teaches":
     "Att träffa det som rör sig: sikta framför en löpare, fånga en som flyr och vänd dig mot en som jagar dig.",

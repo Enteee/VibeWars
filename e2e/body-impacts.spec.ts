@@ -12,8 +12,8 @@ const SPRINT = starterKey(SPRINTER, "warrior.sprint");
 const RADIUS = 14;
 
 /**
- * The Training Ground's hall (#2): its one dummy stands and takes it, so
- * nothing but your own skill marks you. A match's foe fights back (#3888).
+ * The Training Ground's hall (#2), on the armor ladder: its dummies stand
+ * and take it, so nothing but your own skill marks you. A match's foe fights back (#3888).
  */
 const arena = JSON.parse(
   readFileSync(
@@ -109,6 +109,8 @@ test("a skill that lands glows on the body it helped, then is gone (#1139)", asy
   // The frozen form: held 0.3 s at full alpha, then removed.
   await page.emulateMedia({ reducedMotion: "reduce" });
   await importStarter(page, SPRINTER);
+  await page.locator("select.training-scenario").selectOption("armor-ladder");
+  await expect(page.locator(".training-log")).toContainText("── Armor ladder ──");
   await page.locator(".training-stage").click({ position: { x: 12, y: 12 } });
   await expect(page.locator(".training")).toHaveClass(/is-armed/);
   await settleCamera(page);

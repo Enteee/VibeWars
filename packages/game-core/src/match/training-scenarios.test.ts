@@ -9,7 +9,7 @@ import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { RANGE_SPELL } from "../distances.js";
 import { getSkill } from "../skills/catalog.js";
 import { MISSING_MECHANIC_DESCRIPTIONS } from "../skills/coverage.js";
-import { armorMultiplier, weaponAttributeMultiplier } from "../skills/damage.js";
+import { armorMultiplier } from "../skills/damage.js";
 import { describeSkill } from "../skills/describe.js";
 import { HEALTH_PER_PIP } from "../skills/status.js";
 import { distance, vec2, type Vec2 } from "../vec2.js";
@@ -115,6 +115,25 @@ describe("every training scenario", () => {
   it("are found by id", () => {
     expect(getTrainingScenario("armor-ladder")?.dummies).toHaveLength(6);
     expect(getTrainingScenario("no-such-scenario")).toBeUndefined();
+  });
+
+  it("leaves out the nine the operator removed (#4324)", () => {
+    const ids = TRAINING_SCENARIOS.map((scenario) => scenario.id);
+    for (const removed of [
+      "target-dummy",
+      "time-to-kill",
+      "kiting-and-cripple",
+      "weapon-dps",
+      "dodge-drill",
+      "fireball-dodge",
+      "aoe-cap",
+      "aoe-friendly-fire",
+      "aoe-line-of-sight",
+    ]) {
+      expect(ids).not.toContain(removed);
+    }
+    expect(ids).toHaveLength(14);
+    expect(ids[0]).toBe("physical-vs-elemental");
   });
 });
 
@@ -288,27 +307,6 @@ function armedArena(played: TrainingScenario, seed: string, weapon: Weapon): Mat
     ],
   });
 }
-
-describe("time-to-kill, headless (#111)", () => {
-  it("dies to the player's sword, and is back at full health 2 s later", () => {
-    const sim = armedArena(scenario("time-to-kill"), "ttk", WEAPONS.sword);
-    expect(sim.requestAttack("player", "dummy")).toEqual({ ok: true });
-    let diedAt: number | undefined;
-    let backAt: number | undefined;
-    for (let i = 0; i < Math.round(120 / DT) && backAt === undefined; i += 1) {
-      sim.step(DT);
-      const dummy = sim.get("dummy")?.combatant;
-      if (diedAt === undefined && dummy?.dead === true) {
-        diedAt = i * DT;
-      } else if (diedAt !== undefined && dummy?.dead === false) {
-        backAt = i * DT;
-        expect(dummy.health).toBe(RULES.combat.baseHealth);
-      }
-    }
-    expect(diedAt).toBeDefined();
-    expect(Math.round(((backAt ?? Infinity) - (diedAt ?? 0)) / DT)).toBe(2 / DT);
-  });
-});
 
 describe("physical-vs-elemental, headless (#111)", () => {
   /** Every damage `targetId` takes in `seconds`, in order. */
@@ -571,55 +569,6 @@ describe("blind-denial, headless (#111)", () => {
   });
 });
 
-describe("kiting-and-cripple, headless (#111)", () => {
-  it("walks two lanes, the crippled runner at half the other's speed", () => {
-    const sim = arena(scenario("kiting-and-cripple"), "kite");
-    const start = {
-      runner: sim.get("runner")?.position ?? vec2(0, 0),
-      crippled: sim.get("crippled")?.position ?? vec2(0, 0),
-    };
-    // One second: less than a lane's length (240) at full speed, so
-    // neither has turned back yet.
-    for (let i = 0; i < Math.round(1 / DT); i += 1) {
-      sim.step(DT);
-    }
-    const runner = distance(start.runner, sim.get("runner")?.position ?? vec2(0, 0));
-    const crippled = distance(start.crippled, sim.get("crippled")?.position ?? vec2(0, 0));
-    expect(runner).toBeGreaterThan(50);
-    expect(crippled / runner).toBeCloseTo(0.5, 1);
-    expect(sim.get("crippled")?.combatant.statuses.has("crippled")).toBe(true);
-  });
-});
-
-describe("weapon-dps, headless", () => {
-  it("measures a sword at its own damage range, swing interval and rank", () => {
-    const sword = WEAPONS.sword;
-    const sim = armedArena(scenario("weapon-dps"), "dps", sword);
-    expect(sim.requestAttack("player", "melee")).toEqual({ ok: true });
-
-    const seconds = 30;
-    const hits: number[] = [];
-    for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-      for (const entry of sim.step(DT).log) {
-        if (entry.cause === "weapon" && entry.sourceId === "player") {
-          expect(entry.weaponId).toBe("sword");
-          for (const event of entry.events) {
-            if (event.kind === "damage" && event.targetId === "melee") {
-              hits.push(event.amount);
-            }
-          }
-        }
-      }
-    }
-    // Already in reach: the first swing lands one interval in.
-    expect(hits).toHaveLength(Math.floor(seconds / sword.attackIntervalSeconds));
-    const scale = weaponAttributeMultiplier(12, RULES.combat) * armorMultiplier(60, RULES.combat);
-    const average = hits.reduce((sum, hit) => sum + hit, 0) / hits.length;
-    expect(average).toBeGreaterThanOrEqual(sword.damageMin * scale);
-    expect(average).toBeLessThanOrEqual(sword.damageMax * scale);
-  });
-});
-
 /**
  * The pillar in `training-pillars` (250–290 by 170–250), as segments:
  * copied, since `game-core` must not import `game-maps`. The other two
@@ -677,21 +626,6 @@ function fireballHits(sim: MatchSimulation, seconds: number): { hit: Set<string>
   return at === undefined ? { hit } : { hit, at };
 }
 
-describe("aoe-line-of-sight, headless (#111)", () => {
-  it("a Fireball at the front burns the three in front of the pillar, not the two behind", () => {
-    const sim = pillarArena(scenario("aoe-line-of-sight"), "pillar");
-    // The two behind are inside the splash by straight-line distance.
-    const radius = fireballRadius();
-    for (const id of ["behind-north", "behind-south"]) {
-      const behind = scenario("aoe-line-of-sight").dummies.find((dummy) => dummy.id === id);
-      expect(distance(behind?.position ?? vec2(0, 0), vec2(235, 210))).toBeLessThan(radius);
-    }
-    sim.setTarget("player", "front");
-    expect(sim.requestSkill("player", 0)?.check).toEqual({ ok: true });
-    expect([...fireballHits(sim, 3).hit].sort()).toEqual(["front", "front-north", "front-south"]);
-  });
-});
-
 describe("obstacles-and-los, headless (#111)", () => {
   it("a Fireball at the one behind the pillar walks out of its shadow, then lands", () => {
     const sim = pillarArena(scenario("obstacles-and-los"), "hidden");
@@ -712,116 +646,6 @@ describe("obstacles-and-los, headless (#111)", () => {
     expect([...hit]).toEqual(["far"]);
     // 446 away at the start, spell range 420.
     expect(distance(sim.get("player")?.position ?? vec2(0, 0), vec2(90, 210))).toBeGreaterThan(20);
-  });
-});
-
-describe("fireball-dodge, headless", () => {
-  /**
-   * Three Fireballs land on a player who walks round the caster as `turn`
-   * says, as dodge-drill's player does: a tangent walk drifts outward, and
-   * a fourth would find the player out of range. How many of the three hit.
-   */
-  function hitsOutOfThree(turn: (released: boolean) => 0 | 1 | -1): number {
-    const sim = armedArena(scenario("fireball-dodge"), "fireball", WEAPONS.sword);
-    let landed = 0;
-    let hits = 0;
-    let flying = 0;
-    for (let i = 0; i < Math.round(60 / DT) && landed < 3; i += 1) {
-      const released = sim.projectiles.length > flying;
-      flying = sim.projectiles.length;
-      const from = sim.get("pyro")?.position ?? vec2(0, 0);
-      const at = sim.get("player")?.position ?? vec2(0, 0);
-      const way = turn(released);
-      sim.setInputDirection("player", vec2(-(at.y - from.y) * way, (at.x - from.x) * way));
-      for (const entry of sim.step(DT).log) {
-        if (entry.skillId !== "elementalist.fireball") {
-          continue;
-        }
-        for (const event of entry.events) {
-          if (event.kind === "damage" || event.kind === "attack-dodged") {
-            landed += 1;
-            hits += event.kind === "damage" ? 1 : 0;
-          }
-        }
-      }
-    }
-    expect(landed).toBe(3);
-    return hits;
-  }
-
-  it("burns a player who stands still, every time", () => {
-    expect(hitsOutOfThree(() => 0)).toBe(3);
-  });
-
-  it("never burns a player who turns round as each Fireball leaves", () => {
-    let way: 1 | -1 = 1;
-    expect(
-      hitsOutOfThree((released) => {
-        if (released) {
-          way = way === 1 ? -1 : 1;
-        }
-        return way;
-      }),
-    ).toBe(0);
-  });
-});
-
-describe("dodge-drill, headless", () => {
-  /**
-   * Ten of the archer's shots land on a player who walks round it as
-   * `turn` says: 0 stands still, 1 or -1 walks the circle one way or the
-   * other. `released` is true on the tick a new shot leaves the bow. How
-   * many of the ten hit. Round it, not away, so the walk never leaves the
-   * bow's reach and the archer never stops to close in.
-   */
-  function hitsOutOfTen(turn: (released: boolean) => 0 | 1 | -1): number {
-    const sim = armedArena(scenario("dodge-drill"), "dodge", WEAPONS.sword);
-    let landed = 0;
-    let hits = 0;
-    let shots = 0;
-    for (let i = 0; i < Math.round(60 / DT) && landed < 10; i += 1) {
-      const released = sim.projectiles.length > shots;
-      shots = sim.projectiles.length;
-      const from = sim.get("archer")?.position ?? vec2(0, 0);
-      const at = sim.get("player")?.position ?? vec2(0, 0);
-      const way = turn(released);
-      // Along the tangent: a steady walk at a steady distance.
-      sim.setInputDirection("player", vec2(-(at.y - from.y) * way, (at.x - from.x) * way));
-      for (const entry of sim.step(DT).log) {
-        if (entry.cause !== "weapon" || entry.sourceId !== "archer") {
-          continue;
-        }
-        expect(entry.weaponId).toBe("longbow");
-        for (const event of entry.events) {
-          if (event.kind === "damage" || event.kind === "attack-dodged") {
-            landed += 1;
-            hits += event.kind === "damage" ? 1 : 0;
-          }
-        }
-      }
-    }
-    expect(landed).toBe(10);
-    return hits;
-  }
-
-  it("hits a player who stands still, every time", () => {
-    expect(hitsOutOfTen(() => 0)).toBe(10);
-  });
-
-  it("hits a player who walks steadily, every time: the shot leads them", () => {
-    expect(hitsOutOfTen(() => 1)).toBe(10);
-  });
-
-  it("never hits a player who turns round as each arrow leaves the bow", () => {
-    let way: 1 | -1 = 1;
-    expect(
-      hitsOutOfTen((released) => {
-        if (released) {
-          way = way === 1 ? -1 : 1;
-        }
-        return way;
-      }),
-    ).toBe(0);
   });
 });
 
@@ -884,53 +708,6 @@ describe("the area scenarios, headless (#111)", () => {
     sim.setTarget("player", "centre");
     expect(sim.requestSkill("player", 0)?.check).toEqual({ ok: true });
     expect([...hits(sim, FIREBALL, 3).bySkill].sort()).toEqual(FIVE);
-  });
-
-  it("aoe-friendly-fire: the same Fireball burns the five, and the ally in it takes nothing", () => {
-    const sim = arena(scenario("aoe-friendly-fire"), "friendly");
-    sim.setTarget("player", "centre");
-    expect(sim.requestSkill("player", 0)?.check).toEqual({ ok: true });
-    const { bySkill, anyDamage } = hits(sim, FIREBALL, 3);
-    expect([...bySkill].sort()).toEqual(FIVE);
-    expect(anyDamage.has("ally")).toBe(false);
-  });
-
-  it("aoe-cap: Barrage at the centre of seven hits exactly six", () => {
-    const played = scenario("aoe-cap");
-    const map = MAPS[played.mapId];
-    if (map === undefined) {
-      throw new Error(`no map ${played.mapId}`);
-    }
-    const sim = new MatchSimulation({
-      seed: "cap",
-      participants: [
-        {
-          id: "player",
-          team: PLAYER_TEAM,
-          skillBar: ["ranger.barrage"],
-          attributeRanks: new Map([["ranger.marksmanship", 12]]),
-          equipment: {
-            ...unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-            mainHand: {
-              weapon: WEAPONS.longbow,
-              attributeId: "ranger.marksmanship",
-              damageType: WEAPONS.longbow.damageType,
-              requirementMet: true,
-              creatureDamageScale: undefined,
-            },
-          },
-          spawn: map.playerSpawn,
-          facing: 0,
-          baseEnergyPips: baseEnergyPipsFor("ranger"),
-        },
-        ...scenarioParticipants(played, map.playerSpawn),
-      ],
-    });
-    sim.setTarget("player", "centre");
-    expect(sim.requestSkill("player", 0)?.check).toEqual({ ok: true });
-    const { bySkill } = hits(sim, "ranger.barrage", 4);
-    expect(bySkill.size).toBe(6);
-    expect(bySkill.has("centre")).toBe(true);
   });
 });
 

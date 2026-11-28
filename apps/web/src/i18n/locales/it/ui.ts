@@ -1606,12 +1606,6 @@ export default {
   "training.reset": "reset",
   "training.resetDivider": "reset",
   "training.scenario": "scenario",
-  "training.scenario.target-dummy.label": "Manichino",
-  "training.scenario.target-dummy.teaches":
-    "Cosa fa davvero un lancio: con 60 di armatura, esattamente il numero del tooltip.",
-  "training.scenario.time-to-kill.label": "Tempo per uccidere",
-  "training.scenario.time-to-kill.teaches":
-    "Il tuo danno sostenuto: quanto dura un incantatore con 480 di Salute, ancora e ancora.",
   "training.scenario.physical-vs-elemental.label": "Fisico contro elementale",
   "training.scenario.physical-vs-elemental.teaches":
     "Che l'armatura risponde a un tipo di danno: un Guerriero con Insegna robusta attutisce una spada ma non una Palla di fuoco, un Ranger attutisce una Palla di fuoco ma non una spada.",
@@ -1633,21 +1627,9 @@ export default {
   "training.scenario.blind-denial.label": "Cecità",
   "training.scenario.blind-denial.teaches":
     "Che un attaccante con Cecità manca nove colpi su dieci: due arcieri, uno dei due accecato.",
-  "training.scenario.kiting-and-cripple.label": "Kiting e Azzoppato",
-  "training.scenario.kiting-and-cripple.teaches":
-    "Anticipare un bersaglio in movimento, e che uno azzoppato cammina a metà velocità.",
-  "training.scenario.weapon-dps.label": "DPS dell'arma",
-  "training.scenario.weapon-dps.teaches":
-    "Cosa fa la tua arma al secondo: premi Space e leggi la riga dell'arma.",
-  "training.scenario.dodge-drill.label": "Esercizio di schivata",
-  "training.scenario.dodge-drill.teaches":
-    "Che una freccia arriva dove saresti stato: gira dopo che ha lasciato l'arco.",
   "training.scenario.obstacles-and-los.label": "Vista e portata",
   "training.scenario.obstacles-and-los.teaches":
     "Che vedere un nemico non è raggiungerlo: un'abilità su uno dietro la colonna la aggira, e su uno fuori portata si avvicina.",
-  "training.scenario.fireball-dodge.label": "Schiva la Palla di fuoco",
-  "training.scenario.fireball-dodge.teaches":
-    "Che una Palla di fuoco vola come una freccia: spostati quando parte e niente brucia (#535).",
   "training.scenario.block.label": "Parata",
   "training.scenario.block.teaches":
     "Che Guardiano devia metà dei tuoi colpi, e un incantesimo lo attraversa (#534).",
@@ -1657,15 +1639,6 @@ export default {
   "training.scenario.aoe-cluster.label": "Area: il gruppo",
   "training.scenario.aoe-cluster.teaches":
     "Che un'esplosione si centra sul bersaglio: una Palla di fuoco al centro brucia tutti e cinque, e nessuno dei due isolati.",
-  "training.scenario.aoe-cap.label": "Area: il limite",
-  "training.scenario.aoe-cap.teaches":
-    "Che Sbarramento si ferma a sei: sette ammassati, e uno è sempre risparmiato.",
-  "training.scenario.aoe-friendly-fire.label": "Area: fuoco amico",
-  "training.scenario.aoe-friendly-fire.teaches":
-    "Che un'esplosione non ferisce mai la tua squadra: l'alleato nel gruppo non subisce nulla.",
-  "training.scenario.aoe-line-of-sight.label": "Area: linea di vista",
-  "training.scenario.aoe-line-of-sight.teaches":
-    "Che un'esplosione si ferma ai muri: i tre davanti alla colonna bruciano, i due dietro no.",
   "training.scenario.moving-targets.label": "Bersagli in movimento",
   "training.scenario.moving-targets.teaches":
     "Colpire ciò che si muove: anticipa chi corre, raggiungi chi fugge e girati verso chi ti insegue.",

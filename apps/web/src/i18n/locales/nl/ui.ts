@@ -1528,12 +1528,6 @@ export default {
   "training.reset": "reset",
   "training.resetDivider": "reset",
   "training.scenario": "scenario",
-  "training.scenario.target-dummy.label": "Oefenpop",
-  "training.scenario.target-dummy.teaches":
-    "Wat één cast echt doet: bij 60 pantser precies het getal uit de tooltip.",
-  "training.scenario.time-to-kill.label": "Tijd tot doden",
-  "training.scenario.time-to-kill.teaches":
-    "Je volgehouden schade: hoe lang een caster met 480 gezondheid het uithoudt, keer op keer.",
   "training.scenario.physical-vs-elemental.label": "Fysiek tegen elementair",
   "training.scenario.physical-vs-elemental.teaches":
     "Dat pantser hoort bij een schadesoort: een Krijger met Standvastig insigne vangt een zwaard op maar geen Vuurbal, een Jager vangt een Vuurbal op maar geen zwaard.",
@@ -1555,21 +1549,9 @@ export default {
   "training.scenario.blind-denial.label": "Blind",
   "training.scenario.blind-denial.teaches":
     "Dat een verblinde aanvaller negen van de tien klappen mist: twee boogschutters, één van hen blind.",
-  "training.scenario.kiting-and-cripple.label": "Kiten en Verlamd",
-  "training.scenario.kiting-and-cripple.teaches":
-    "Voor een bewegend doelwit uit mikken, en dat een verlamd doelwit op halve snelheid loopt.",
-  "training.scenario.weapon-dps.label": "Wapen-DPS",
-  "training.scenario.weapon-dps.teaches":
-    "Wat je wapen per seconde doet: druk op Space en lees de wapenrij.",
-  "training.scenario.dodge-drill.label": "Ontwijkoefening",
-  "training.scenario.dodge-drill.teaches":
-    "Dat een pijl landt waar je zou zijn geweest: draai af nadat hij de boog verlaat.",
   "training.scenario.obstacles-and-los.label": "Zicht en bereik",
   "training.scenario.obstacles-and-los.teaches":
     "Dat een vijand zien niet hetzelfde is als hem bereiken: een skill op een vijand achter de pilaar loopt eromheen, en op een vijand buiten bereik loopt ernaartoe.",
-  "training.scenario.fireball-dodge.label": "Ontwijk de Vuurbal",
-  "training.scenario.fireball-dodge.teaches":
-    "Dat een Vuurbal vliegt als een pijl: stap opzij als hij vertrekt en er brandt niets (#535).",
   "training.scenario.block.label": "Blokkeren",
   "training.scenario.block.teaches":
     "Dat Hoeder de helft van je klappen afweert, en een spreuk er dwars doorheen gaat (#534).",
@@ -1579,15 +1561,6 @@ export default {
   "training.scenario.aoe-cluster.label": "Gebied: de groep",
   "training.scenario.aoe-cluster.teaches":
     "Dat een gebiedsaanval rond zijn doelwit valt: een Vuurbal in het midden raakt alle vijf, en geen van de achterblijvers.",
-  "training.scenario.aoe-cap.label": "Gebied: de limiet",
-  "training.scenario.aoe-cap.teaches":
-    "Dat Spervuur bij zes stopt: zeven dicht op elkaar, en er blijft er altijd één gespaard.",
-  "training.scenario.aoe-friendly-fire.label": "Gebied: eigen vuur",
-  "training.scenario.aoe-friendly-fire.teaches":
-    "Dat een gebiedsaanval nooit je eigen kant raakt: de bondgenoot in de groep krijgt niets.",
-  "training.scenario.aoe-line-of-sight.label": "Gebied: zichtlijn",
-  "training.scenario.aoe-line-of-sight.teaches":
-    "Dat een gebiedsaanval bij muren stopt: de drie voor de pilaar branden, de twee erachter niet.",
   "training.scenario.moving-targets.label": "Bewegende doelwitten",
   "training.scenario.moving-targets.teaches":
     "Raken wat beweegt: mik voor een renner uit, haal er een in die vlucht, en draai je om naar een die je achtervolgt.",
