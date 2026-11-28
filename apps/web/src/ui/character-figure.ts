@@ -227,6 +227,7 @@ export function paintFigure(
     kind: "body",
     body: teamColour(body.team),
     cape: cape?.look,
+    emblemFrame: cape?.emblemFrame,
     primary: wearing.primary,
     secondary: wearing.secondary,
     physique: wearing.physique,

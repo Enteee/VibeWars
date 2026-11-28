@@ -30,6 +30,7 @@ import {
   type TorsoKind,
 } from "./profession-outfits.js";
 import { beastSlices } from "./stack-beasts.js";
+import { emblemCells, type StackEmblem } from "./stack-emblem.js";
 import { minionSlices } from "./stack-minions.js";
 import type { Point } from "./weapon-mark-geometry.js";
 
@@ -663,8 +664,15 @@ function placeSlices<Tone>(
 }
 
 /**
+ * How far past a side heading a figure turns away before its cape's back,
+ * and the emblem on it, faces the camera: the sine of its facing.
+ */
+const EMBLEM_AWAY = 0.1;
+
+/**
  * A body's `slices`, shaded in `tones`, placed (`placeSlices`) as high as
- * its `height` stacks them (#4176).
+ * its `height` stacks them (#4176); facing away, its cape wears `emblem`
+ * (#4308), each cape slice's cells lit as the slice is and painted over it.
  */
 export function stackLayers(
   slices: readonly StackSlice[],
@@ -672,7 +680,9 @@ export function stackLayers(
   r: number,
   tones: Record<StackTone, number>,
   height: Height,
+  emblem?: StackEmblem,
 ): StackLayer[] {
+  const step = STACK_STEP * HEIGHT_SCALE[height];
   let cape = 0;
   const colours = slices.map((slice) => {
     let tone = slice.tone;
@@ -683,7 +693,29 @@ export function stackLayers(
     }
     return stackShade(tones[tone], slice.light);
   });
-  return placeSlices(slices, colours, facing, r, STACK_STEP * HEIGHT_SCALE[height]);
+  if (emblem === undefined || Math.sin(facing) > -EMBLEM_AWAY) {
+    return placeSlices(slices, colours, facing, r, step);
+  }
+  const capes = slices.filter((slice) => slice.tone === "cape");
+  const cells = emblemCells(
+    capes.map((slice) => slice.parts[0] ?? []),
+    emblem,
+  );
+  const worn: StackSlice[] = [];
+  const wornColours: number[] = [];
+  cape = 0;
+  slices.forEach((slice, i) => {
+    worn.push(slice);
+    wornColours.push(colours[i] ?? STACK_OUTLINE);
+    if (slice.tone === "cape") {
+      for (const cell of cells[cape] ?? []) {
+        worn.push({ ...slice, parts: [cell.points] });
+        wornColours.push(stackShade(cell.colour, slice.light));
+      }
+      cape += 1;
+    }
+  });
+  return placeSlices(worn, wornColours, facing, r, step);
 }
 
 /** A creature's `slices`, shaded in their own colours, placed (`placeSlices`). */
@@ -805,6 +837,16 @@ export const STACK_BAKED_HEADINGS: readonly number[] = Array.from(
   (_, i) => STACK_HEADINGS / 4 + i,
 );
 
+/**
+ * The buckets a look with an emblem bakes as well (#4308): those facing
+ * away right of the screen, whose mirror would show its emblem flipped.
+ * The side bucket shows no emblem, so it stays a mirror.
+ */
+export const STACK_EMBLEM_HEADINGS: readonly number[] = Array.from(
+  { length: STACK_HEADINGS / 4 - 1 },
+  (_, i) => (STACK_HEADINGS * 3) / 4 + 1 + i,
+);
+
 /** A pose seen in a mirror: the other foot leads, the cape sways the other way. */
 function mirroredPose(pose: StackPose): StackPose {
   switch (pose) {
@@ -825,13 +867,15 @@ function mirroredPose(pose: StackPose): StackPose {
  * Where a figure at `bucket` in `pose` is in the atlas (#4060). A figure
  * is the same both sides of its spine, so one facing right of the screen
  * is the one facing as far left, in the mirrored pose, flipped: the atlas
- * bakes only `STACK_BAKED_HEADINGS`.
+ * bakes only `STACK_BAKED_HEADINGS`, and for a look with an `emblem`,
+ * whose mirror would flip it, `STACK_EMBLEM_HEADINGS` too (#4308).
  */
 export function bakedFrame(
   bucket: number,
   pose: StackPose,
+  emblem: boolean,
 ): { readonly bucket: number; readonly pose: StackPose; readonly flipped: boolean } {
-  if (STACK_BAKED_HEADINGS.includes(bucket)) {
+  if (STACK_BAKED_HEADINGS.includes(bucket) || (emblem && STACK_EMBLEM_HEADINGS.includes(bucket))) {
     return { bucket, pose, flipped: false };
   }
   return { bucket: bucketOf(STACK_HEADINGS / 2 - bucket), pose: mirroredPose(pose), flipped: true };

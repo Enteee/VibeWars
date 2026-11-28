@@ -548,6 +548,7 @@ import {
   paintFigureGround,
   paintStandingBody,
   paintWeaponMark,
+  type EmblemFrameLook,
   type Painter,
   type StandingBody,
   type WornCape,
@@ -835,6 +836,12 @@ export function drawDiagramRing(g: Phaser.GameObjects.Graphics, marker: SceneMar
   g.lineStyle(2 * 1.5 * DIAGRAM_RING_SCALE, DIAGRAM_RING_UNDER, 0.5);
   strokeRing(g, marker.x, marker.y, marker.dashed, HOVER_RADIUS * DIAGRAM_RING_SCALE);
   drawRing(g, marker.x, marker.y, marker.dashed, DIAGRAM_RING_SCALE);
+}
+
+/** The frame `actor` wears round its cape's emblem (#3581), none on a form's ash cape. */
+function emblemFrameOf(actor: RenderableActor): EmblemFrameLook | undefined {
+  const frame = actor.cosmetics.emblemFrame?.look;
+  return frame?.kind === "emblemFrame" && !actor.formed ? frame : undefined;
 }
 
 function strokeRing(
@@ -1398,7 +1405,7 @@ export class ArenaScene extends Phaser.Scene {
 
   /**
    * What `actor`'s figure is painted in: its team's colour, its cape
-   * (ADR-0056), its professions' outfit and accent (#4175), and its
+   * (ADR-0056) and its emblem's frame (#4308), its professions' outfit and accent (#4175), and its
    * height and build (#4176).
    */
   private stackLook(actor: RenderableActor): StackLook {
@@ -1406,6 +1413,7 @@ export class ArenaScene extends Phaser.Scene {
       kind: "body",
       body: teamColour(actor.team),
       cape: actor.cape,
+      emblemFrame: emblemFrameOf(actor),
       primary: actor.profession,
       secondary: actor.secondaryProfession,
       physique: actor.physique,
@@ -1832,12 +1840,7 @@ export class ArenaScene extends Phaser.Scene {
     if (actor.cape === undefined || motion === undefined) {
       return undefined;
     }
-    const frame = actor.cosmetics.emblemFrame?.look;
-    return {
-      look: actor.cape,
-      motion,
-      emblemFrame: frame?.kind === "emblemFrame" && !actor.formed ? frame : undefined,
-    };
+    return { look: actor.cape, motion, emblemFrame: emblemFrameOf(actor) };
   }
 
   /** The weapon trail cosmetic behind `actor`'s swing at `frame` (#3579); `undefined` for none. */

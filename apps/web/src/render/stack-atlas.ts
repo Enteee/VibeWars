@@ -1,11 +1,13 @@
 import { CREATURE_LOOKS, type CreatureLook, type ProfessionId } from "@vibewars/game-core";
 import type { FigureBody } from "@vibewars/game-protocol";
 
+import type { EmblemFrameLook } from "./body-painter.js";
 import type { CapeLook } from "./cape-shape.js";
 import { CREATURE_DRAWN_RADIUS } from "./creature-shape.js";
 import { accentOf, outfitOf } from "./profession-outfits.js";
 import {
   STACK_BAKED_HEADINGS,
+  STACK_EMBLEM_HEADINGS,
   STACK_HEIGHT,
   STACK_OUTLINE,
   STACK_OUTLINE_WIDTH,
@@ -25,6 +27,7 @@ import {
   type StackLayer,
   type StackPose,
 } from "./sprite-stack.js";
+import { emblemKey, stackEmblem, wearsEmblem } from "./stack-emblem.js";
 
 /**
  * Every stacked figure of a match baked once into one atlas (ADR-0057,
@@ -37,13 +40,15 @@ import {
  */
 
 /**
- * A body's figure: its body colour, the cape it wears, the professions
- * its outfit and accent follow (#4175), and its height and build (#4176).
+ * A body's figure: its body colour, the cape it wears and the frame
+ * round its emblem (#4308), the professions its outfit and accent follow
+ * (#4175), and its height and build (#4176).
  */
 export interface BodyStackLook {
   readonly kind: "body";
   readonly body: number;
   readonly cape: CapeLook | undefined;
+  readonly emblemFrame: EmblemFrameLook | undefined;
   readonly primary: ProfessionId | undefined;
   readonly secondary: ProfessionId | undefined;
   readonly physique: FigureBody;
@@ -132,13 +137,19 @@ export type SurfaceFactory = (width: number, height: number) => AtlasSurface;
 
 const css = (colour: number): string => `#${colour.toString(16).padStart(6, "0")}`;
 
-/** A look's name: a body's colours, professions and physique, or a creature's look, which is all a bake depends on. */
+/**
+ * A look's name: a body's colours, its emblem (#4308), professions and
+ * physique, or a creature's look, which is all a bake depends on.
+ */
 export function stackLookKey(look: StackLook): string {
   if (look.kind === "creature") {
     return `creature:${look.look}`;
   }
   const { cape } = look;
-  const worn = cape === undefined ? "" : `/${css(cape.main)}${css(cape.trim)}`;
+  const worn =
+    cape === undefined
+      ? ""
+      : `/${css(cape.main)}${css(cape.trim)}${emblemKey(cape, look.emblemFrame)}`;
   const { height, build } = look.physique;
   return `${css(look.body)}${worn}+${look.primary ?? ""}+${look.secondary ?? ""}+${height}+${build}`;
 }
@@ -227,6 +238,7 @@ export function bakeFigure(
       r,
       stackTones(look.body, look.cape, outfit, accent),
       look.physique.height,
+      stackEmblem(look.cape, look.emblemFrame),
     ),
   );
 }
@@ -236,7 +248,16 @@ export function stackRise(r: number): number {
   return STACK_HEIGHT * r;
 }
 
-/** One look's row of the atlas: its frames, all one size. */
+/** Where a row's first frame sits on the atlas, pixels. */
+interface RowPlace {
+  readonly x: number;
+  readonly y: number;
+}
+
+/**
+ * One look's row of the atlas: its frames, all one size, `perLine` of
+ * them a line, the rest on lines under it.
+ */
 interface StackRow {
   readonly key: string;
   readonly width: number;
@@ -244,26 +265,51 @@ interface StackRow {
   readonly feetX: number;
   readonly feetY: number;
   readonly radius: number;
+  readonly perLine: number;
   readonly frames: readonly {
     readonly name: string;
     readonly bake: (context: BakeContext, x: number, y: number) => void;
   }[];
 }
 
-/** A body look's row: its baked headings by its poses, in its physique's frame. */
-function bodyRow(key: string, look: BodyStackLook): StackRow {
+/** How much of the atlas `row` covers, pixels: its lines of frames. */
+function rowSpan(row: StackRow): { readonly width: number; readonly height: number } {
   return {
-    key,
-    ...stackFrameSize(look.physique),
-    radius: STACK_BAKE_RADIUS,
-    frames: STACK_POSES.flatMap((pose) =>
-      STACK_BAKED_HEADINGS.map((bucket) => ({
+    width: row.width * Math.min(row.frames.length, row.perLine),
+    height: row.height * Math.ceil(row.frames.length / row.perLine),
+  };
+}
+
+/** Where `row`'s frame `i` sits on the atlas, its row at `place`. */
+function frameAt(row: StackRow, place: RowPlace, i: number): RowPlace {
+  return {
+    x: place.x + (i % row.perLine) * row.width,
+    y: place.y + Math.floor(i / row.perLine) * row.height,
+  };
+}
+
+/**
+ * A body look's row: its baked headings by its poses, in its physique's
+ * frame; with an emblem (#4308), its emblem headings by its poses on a
+ * second line, so a heavy body's row stays narrower than a GPU's texture.
+ */
+function bodyRow(key: string, look: BodyStackLook): StackRow {
+  const frames = (buckets: readonly number[]): StackRow["frames"] =>
+    STACK_POSES.flatMap((pose) =>
+      buckets.map((bucket) => ({
         name: stackFrameName(key, bucket, pose),
         bake: (context: BakeContext, x: number, y: number) => {
           bakeFigure(context, x, y, look, bucket, pose);
         },
       })),
-    ),
+    );
+  const baked = frames(STACK_BAKED_HEADINGS);
+  return {
+    key,
+    ...stackFrameSize(look.physique),
+    radius: STACK_BAKE_RADIUS,
+    perLine: baked.length,
+    frames: wearsEmblem(look.cape) ? [...baked, ...frames(STACK_EMBLEM_HEADINGS)] : baked,
   };
 }
 
@@ -297,6 +343,7 @@ function creatureRow(key: string, look: CreatureLook): StackRow | undefined {
     feetX,
     feetY,
     radius,
+    perLine: frames.length,
     frames: frames.map(({ name, layers }) => ({
       name,
       bake: (context: BakeContext, x: number, y: number) => {
@@ -304,12 +351,6 @@ function creatureRow(key: string, look: CreatureLook): StackRow | undefined {
       },
     })),
   };
-}
-
-/** Where a row's first frame sits on the atlas, pixels. */
-interface RowPlace {
-  readonly x: number;
-  readonly y: number;
 }
 
 /**
@@ -600,7 +641,7 @@ export class StackAtlas {
               false,
             );
       }
-      const baked = bakedFrame(bucket, pose);
+      const baked = bakedFrame(bucket, pose, wearsEmblem(look.cape));
       return at(stackFrameName(key, baked.bucket, baked.pose), baked.flipped);
     }
     this.bakeLater([look]);
@@ -668,7 +709,7 @@ export class StackAtlas {
     const shelf = shelves.at.get(row.key);
     if (shelf === undefined) {
       this.places.set(row.key, { x: 0, y: shelves.height + this.bodiesBottom });
-      this.bodiesBottom += row.height;
+      this.bodiesBottom += rowSpan(row).height;
     } else {
       this.places.set(row.key, shelf);
     }
@@ -683,10 +724,7 @@ export class StackAtlas {
   private room(fresh: boolean): number {
     const shelves = creatureShelves();
     const height = shelves.height + this.bodiesBottom;
-    const across = Math.max(
-      shelves.width,
-      ...this.rows.map((row) => row.width * row.frames.length),
-    );
+    const across = Math.max(shelves.width, ...this.rows.map((row) => rowSpan(row).width));
     if (this.surface === undefined || fresh || height > this.capacity || across > this.width) {
       this.surface?.destroy();
       this.capacity = Math.max(height, this.capacity * 2);
@@ -765,18 +803,15 @@ export class StackAtlas {
     if (place === undefined || from >= to) {
       return drawn;
     }
-    const left = place.x + from * row.width;
-    const width = (to - from) * row.width;
-    surface.context.clearRect(left, place.y, width, row.height);
+    let covered = drawn;
     for (let i = from; i < to; i += 1) {
-      row.frames[i]?.bake(
-        surface.context,
-        place.x + i * row.width + row.feetX,
-        place.y + row.feetY,
-      );
+      const { x, y } = frameAt(row, place, i);
+      surface.context.clearRect(x, y, row.width, row.height);
+      row.frames[i]?.bake(surface.context, x + row.feetX, y + row.feetY);
       this.bakes += 1;
+      covered = cover(covered, x, y, row.width, row.height);
     }
-    return cover(drawn, left, place.y, width, row.height);
+    return covered;
   }
 
   private addFrames(surface: AtlasSurface, row: StackRow): void {
@@ -785,7 +820,8 @@ export class StackAtlas {
       return;
     }
     row.frames.forEach((frame, i) => {
-      surface.addFrame(frame.name, place.x + i * row.width, place.y, row.width, row.height);
+      const { x, y } = frameAt(row, place, i);
+      surface.addFrame(frame.name, x, y, row.width, row.height);
     });
   }
 
@@ -819,7 +855,8 @@ export class StackAtlas {
     const place = this.places.get(row.key);
     this.finish(surface, row);
     if (place !== undefined) {
-      surface.refreshRect(place.x, place.y, row.width * row.frames.length, row.height);
+      const { width, height } = rowSpan(row);
+      surface.refreshRect(place.x, place.y, width, height);
     }
   }
 
