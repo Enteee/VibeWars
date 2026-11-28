@@ -34,6 +34,7 @@ import {
   followHost,
   hostLobby,
   joinFailureNotice,
+  forgetRejoin,
   joinLobbyByCode,
   lobbyClosedNotice,
   matchEndedNotice,
@@ -455,7 +456,7 @@ async function main(): Promise<void> {
   const lobbyLink = takeLobbyLink();
   // A page back from a reload mid-match (#4110): taken, so only this one tries.
   const rejoinTaken = takeRejoinRecord(Date.now());
-  const rejoinRecord = rejoinTaken === "expired" ? undefined : rejoinTaken;
+  const rejoinRecord = rejoinTaken === "failed" ? undefined : rejoinTaken;
   // Every screen reads its text in the player's language (#2648).
   await loadLocale();
   const screenRoot = requireElement("#screens");
@@ -681,14 +682,15 @@ async function main(): Promise<void> {
   let enteringMatch = false;
   /**
    * A page back from a reload taking its seat back (#4110), from startup
-   * until its match is entered or it gives up; no own lobby meanwhile.
+   * until its match's first snapshot is drawn (#4329) or it gives up; no
+   * own lobby meanwhile. One overlay, one deadline: the record's.
    */
   let rejoining:
     | {
         readonly record: RejoinRecord;
         readonly overlay: ReconnectOverlay;
         readonly tick: number;
-        readonly deadline: number;
+        deadline: number;
       }
     | undefined;
   /** The match in view has its result: nothing said over it. */
@@ -1681,6 +1683,32 @@ async function main(): Promise<void> {
     seatLobby(name, joined, entrant, false);
   };
 
+  /**
+   * A rejoined match's view is up (#4110): its overlay stays until the
+   * host's first snapshot is drawn (#4329), or until the record's hold is
+   * over, which lands on the menu, told. Without `rejoin`, any rejoin ends.
+   */
+  const awaitRejoinDrawn = (view: MatchView, rejoin: RejoinRecord | undefined): void => {
+    const now = rejoining;
+    if (rejoin === undefined || now?.record !== rejoin) {
+      endRejoin();
+      return;
+    }
+    now.deadline = window.setTimeout(
+      () => {
+        if (rejoining === now) {
+          void failRejoin();
+        }
+      },
+      Math.max(0, rejoin.expiresAt - Date.now()),
+    );
+    void view.firstSnapshot().then(() => {
+      if (rejoining === now) {
+        endRejoin();
+      }
+    });
+  };
+
   /** The rejoin over (#4110), in or not: its countdown and timers go. */
   const endRejoin = (): void => {
     if (rejoining !== undefined) {
@@ -1691,9 +1719,21 @@ async function main(): Promise<void> {
     rejoining = undefined;
   };
 
-  /** The seat was not held (#4110): out of its lobby, and to the menu, told once. */
+  /**
+   * The seat was not held (#4110), or its match never drawn (#4329): out
+   * of the match and its lobby, and to the menu, told once.
+   */
   const failRejoin = async (): Promise<void> => {
     endRejoin();
+    forgetRejoin(lobby);
+    const leaving = match;
+    match = undefined;
+    enteringMatch = false;
+    if (leaving !== undefined) {
+      hallWatch.resume();
+      await leaving.dispose();
+      leaveScreen();
+    }
     await closeLobby();
     menuNotice = t("app.rejoinFailed");
     enterMenu();
@@ -3262,6 +3302,8 @@ async function main(): Promise<void> {
     if (match === undefined) {
       return;
     }
+    // Out of it: nothing to take back on a reload (#4329).
+    forgetRejoin(lobby);
     if (matchWarmup) {
       // Its end, whoever ended it, is no news: the party is still queued (#3899).
       await dropWarmupView();
@@ -3547,6 +3589,11 @@ async function main(): Promise<void> {
           // in a match (#454).
           onConnectionChange: (state) => {
             const notice = matchEndedNotice(state);
+            if (notice !== undefined && rejoining !== undefined) {
+              // Lost before the rejoined match was drawn (#4329): told as a rejoin.
+              void failRejoin();
+              return;
+            }
             if (notice !== undefined && matchWarmup) {
               // A warmup ended early (#3899): the party, still queued, is fine.
               void exitMatch();
@@ -3645,11 +3692,12 @@ async function main(): Promise<void> {
           connect: () =>
             connectMatchFor(from, start, name, entrant.guild, entrant.build, keepReplay, rejoin),
           ranked: rankedSigned,
+          rejoining: rejoin !== undefined,
         },
         ownOptions,
       );
       hallWatch.pause();
-      endRejoin();
+      awaitRejoinDrawn(match, rejoin);
       // Said by the match about to begin, never by the next one.
       rankedSigned = false;
       // In the match, the status has nothing to say until it is lost.
@@ -3960,8 +4008,9 @@ async function main(): Promise<void> {
   } else if (rejoinRecord !== undefined) {
     // Back into the match this tab played before its reload (#4110).
     void rejoinMatch(rejoinRecord);
-  } else if (rejoinTaken === "expired") {
-    // Back after the host's hold ended (#4110): the menu, told once.
+  } else if (rejoinTaken === "failed") {
+    // Back after the host's hold ended, or with a record that does not
+    // read (#4110, #4329): the menu, told once.
     menuNotice = t("app.rejoinFailed");
     enterMenu();
   } else if (

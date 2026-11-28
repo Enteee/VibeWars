@@ -105,3 +105,39 @@ export function attachReconnectCountdown(
     },
   };
 }
+
+export interface HeldReconnect {
+  connectionChanged(state: ConnectionState): void;
+  /** The match's first snapshot is drawn: the link's state from now on is said. */
+  drawn(): void;
+}
+
+/**
+ * `countdown` for a page back from a reload (#4329): the shell's rejoin
+ * overlay is up until the match is drawn, so until then the link's state
+ * is only kept, and the latest is said as the match is drawn.
+ */
+export function holdUntilDrawn(
+  countdown: Pick<ReconnectCountdown, "connectionChanged">,
+): HeldReconnect {
+  let drawn = false;
+  let held: ConnectionState | undefined;
+  return {
+    connectionChanged(state) {
+      if (drawn) {
+        countdown.connectionChanged(state);
+      } else {
+        held = state;
+      }
+    },
+    drawn() {
+      if (drawn) {
+        return;
+      }
+      drawn = true;
+      if (held !== undefined) {
+        countdown.connectionChanged(held);
+      }
+    },
+  };
+}

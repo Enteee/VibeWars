@@ -137,7 +137,11 @@ import { attachJukeboxPopover } from "./ui/jukebox.js";
 import { attachOptionsWindow, isOptionsWindowOpen } from "./ui/options-screen.js";
 import type { OptionsOwner } from "./ui/options-sections.js";
 import { createPartyWindow } from "./ui/party-window.js";
-import { attachReconnectCountdown, mountReconnectOverlay } from "./ui/reconnect-overlay.js";
+import {
+  attachReconnectCountdown,
+  holdUntilDrawn,
+  mountReconnectOverlay,
+} from "./ui/reconnect-overlay.js";
 import { chartRoster, chartUsable, renderMatchCharts } from "./ui/match-charts.js";
 import { renderSummary, summaryTables, type SummaryTable } from "./ui/match-summary.js";
 import { flashSlot, slotFlashes } from "./ui/skill-slot-state.js";
@@ -199,6 +203,11 @@ export type MatchViewOptions =
       readonly connect: () => Promise<MatchConnection>;
       /** A ranked match (#3680), whose leave question says it counts as a loss. */
       readonly ranked: boolean;
+      /**
+       * A page back from a reload (#4329): the shell's rejoin overlay is up
+       * until `firstSnapshot`, so this view says nothing of the link before.
+       */
+      readonly rejoining?: boolean;
       readonly tutorial?: {
         readonly party: readonly string[];
         readonly goals: () => readonly GoalMark[];
@@ -295,6 +304,8 @@ export interface MatchView {
   setLabel(line: HTMLElement | undefined): void;
   /** What the camera shows (#3222), or nothing before its first frame or without a canvas. */
   camera(): CameraLook | undefined;
+  /** Settles once a snapshot of the match from the host is drawn (#4329); a seat's own body is in it. */
+  firstSnapshot(): Promise<void>;
   dispose(): Promise<void>;
 }
 
@@ -1124,8 +1135,19 @@ export async function startMatchView(
   };
   const reconnectOverlay = mountReconnectOverlay(parent);
   const reconnectCountdown = attachReconnectCountdown(reconnectOverlay);
+  // A page back from a reload (#4329): the shell's overlay is up until the
+  // host's first snapshot is drawn. After, a drop is said.
+  const reconnectSaid = holdUntilDrawn(reconnectCountdown);
+  if (options.kind !== "play" || options.rejoining !== true) {
+    reconnectSaid.drawn();
+  }
+  let drawn = false;
+  let markDrawn: () => void = () => undefined;
+  const firstDrawn = new Promise<void>((resolve) => {
+    markDrawn = resolve;
+  });
   viewed.onConnectionChange((state) => {
-    reconnectCountdown.connectionChanged(state);
+    reconnectSaid.connectionChanged(state);
     matchSounds.connectionChanged(state);
     matchMusic.connectionChanged(state);
     callbacks.onConnectionChange?.(state);
@@ -1208,6 +1230,15 @@ export async function startMatchView(
       waiting.remove();
       waiting = undefined;
       hud.top.hidden = false;
+    }
+    // Before the host's first, a seat's snapshot is an empty stand-in.
+    if (
+      !drawn &&
+      (seat === undefined || match.players.some((p) => p.sessionId === viewed.selfSessionId))
+    ) {
+      drawn = true;
+      reconnectSaid.drawn();
+      markDrawn();
     }
     cadence?.(match.elapsedSeconds);
     latestMatch = match;
@@ -1486,6 +1517,7 @@ export async function startMatchView(
   let label: HTMLElement | undefined;
 
   return {
+    firstSnapshot: () => firstDrawn,
     summary: () => summary?.tables,
     chart: () => lastMatch?.chart,
     record: () => {
