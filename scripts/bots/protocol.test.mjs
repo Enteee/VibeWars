@@ -389,6 +389,7 @@ describe("deliverPeer", () => {
     roles: ROLES,
     employees: EMPLOYEES,
     present: new Set(ROLES),
+    idle: new Set(),
     now: 1000,
   };
 
@@ -423,6 +424,15 @@ describe("deliverPeer", () => {
 
   it("treats a missing recipient as a broadcast", () => {
     expect(deliverPeer({ text: "x" }, base).deliveries).toHaveLength(3);
+  });
+
+  it("tells the sender an idle recipient wakes on the message", () => {
+    const delivered = deliverPeer(
+      { to: "lead-dev", text: "review #30" },
+      { ...base, idle: new Set(["lead-dev"]) },
+    );
+    expect(delivered.deliveries.map((d) => d.employee)).toEqual(["lead-dev"]);
+    expect(delivered.notice?.text).toBe("delivered; lead-dev is idle and wakes on it.");
   });
 
   it("still delivers to a real role that is not running, and says so to the sender", () => {
@@ -879,7 +889,13 @@ describe("ROLE_STYLE", () => {
 });
 
 describe("questions for the operator", () => {
-  const base = { roles: ROLES, employees: EMPLOYEES, present: new Set(ROLES), now: 1000 };
+  const base = {
+    roles: ROLES,
+    employees: EMPLOYEES,
+    present: new Set(ROLES),
+    idle: new Set(),
+    now: 1000,
+  };
   /**
    * @param {string} from
    * @param {unknown} entry

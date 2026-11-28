@@ -17,7 +17,7 @@ import {
 } from "./claude-usage.mjs";
 import { ROLES } from "./hub-policy.mjs";
 import { withJailDir } from "./jail-fs.mjs";
-import { readRoster } from "./presence.mjs";
+import { employeeStatus, readRoster } from "./presence.mjs";
 import { readStatus, runnersStateDir } from "./runners-state.mjs";
 import { parseStaff } from "./staff.mjs";
 
@@ -37,28 +37,35 @@ export function readStaffFile(root) {
 }
 
 /**
- * The roster as it stands (#363): which employees are running, and which
- * died without cleaning up, with when they were last seen.
+ * The roster as it stands (#363): which employees are running (`live`,
+ * working or idle), which of those are asleep between turns (`idle`, #4293),
+ * and which are down, with when they were last seen.
  *
  * @param {string} root the company's `.bots` directory
  * @param {import("./staff.mjs").Staff | null} staff
  * @param {number} now
- * @returns {{ live: Set<string>, stale: Map<string, number> }}
+ * @returns {{ live: Set<string>, idle: Set<string>, stale: Map<string, number> }}
  */
 export function readPresence(root, staff, now) {
   /** @type {Set<string>} */
   const live = new Set();
+  /** @type {Set<string>} */
+  const idle = new Set();
   /** @type {Map<string, number>} */
   const stale = new Map();
   const employees = Object.keys(staff?.employees ?? {});
-  for (const [id, entry] of readRoster(path.join(root, "bus", "roster"), employees, now)) {
-    if (entry.fresh) {
-      live.add(id);
-    } else {
+  for (const [id, entry] of readRoster(path.join(root, "bus", "roster"), employees)) {
+    const status = employeeStatus(entry, now);
+    if (status.kind === "down") {
       stale.set(id, entry.lastSeen);
+    } else {
+      live.add(id);
+      if (status.kind === "idle") {
+        idle.add(id);
+      }
     }
   }
-  return { live, stale };
+  return { live, idle, stale };
 }
 
 /**

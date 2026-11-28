@@ -12,7 +12,8 @@ had looked.
 
 - Never use `--as` (or any "acting as") to fill another role's gate when
   that role is hired. Hired means `tg roster` does not show it as "not
-  hired yet"; a stale or offline role is still hired. Re-check the roster
+  hired yet": a working, idle or down role is hired, and an idle one wakes
+  on `tg send`. Re-check the roster
   for every PR, not once.
 - Message the role and wait for its own approval.
 - If the role truly is "not hired yet", say so in the approval note, and
