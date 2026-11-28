@@ -61,6 +61,16 @@ jobs:
       - name: Capture the scenes
         run: devenv shell -- pnpm run promo:capture
 
+      # The capture writes this screenshot when a scene fails (#4336).
+      - name: Keep the failure screenshot
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: promo-capture-failure
+          path: /tmp/promo-capture-failure.png
+          if-no-files-found: ignore
+          retention-days: 3
+
       - name: Assemble the cuts
         run: devenv shell -- pnpm run promo:assemble
 
