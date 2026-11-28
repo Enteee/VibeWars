@@ -1407,10 +1407,11 @@ test("(34) Backbreaker lays the melee dummy flat until it rises (#545)", async (
     timeout: 40_000,
   });
 
-  // One pixel inside the standing disc, across the dummy's facing (it
-  // faces the player, along x): body colour while it stands, floor once
-  // it lies flattened along its facing. Read where the camera is now.
-  const probe = (await trainingView(page, canvas)).onPage({ x: 360, y: 210 + 0.8 * 14 });
+  // One pixel across the dummy's facing (it faces the player, along x),
+  // inside the standing figure's shadow, which reaches about 0.9 r, and
+  // outside the lying body, flattened to 0.55 r along its facing: shadow
+  // while it stands, floor once it lies. Read where the camera is now.
+  const probe = (await trainingView(page, canvas)).onPage({ x: 360, y: 210 + 0.62 * 14 });
   const pixel = (): Promise<Buffer> =>
     page.screenshot({
       clip: { x: Math.round(probe.x), y: Math.round(probe.y), width: 1, height: 1 },
