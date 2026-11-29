@@ -1473,6 +1473,330 @@
       "rotation": 99,
       "scale": 1.25,
       "variant": 1
+    },
+    {
+      "id": "fallen-masonry-1",
+      "kind": "fallen-masonry",
+      "at": { "x": 1985, "y": 903 },
+      "layer": 2,
+      "rotation": 308,
+      "scale": 1.09,
+      "variant": 1
+    },
+    {
+      "id": "grave-slab-1",
+      "kind": "grave-slab",
+      "at": { "x": 1246, "y": 1407 },
+      "layer": 2,
+      "rotation": 337,
+      "scale": 1.22,
+      "variant": 0
+    },
+    {
+      "id": "rune-circle-1",
+      "kind": "rune-circle",
+      "at": { "x": 2045, "y": 805 },
+      "layer": 2,
+      "rotation": 190,
+      "scale": 1.01,
+      "variant": 2
+    },
+    {
+      "id": "rune-circle-2",
+      "kind": "rune-circle",
+      "at": { "x": 1949, "y": 846 },
+      "layer": 2,
+      "rotation": 191,
+      "scale": 1.21,
+      "variant": 2
+    },
+    {
+      "id": "ash-drift-1",
+      "kind": "ash-drift",
+      "at": { "x": 1297, "y": 1561 },
+      "layer": 2,
+      "rotation": 26,
+      "scale": 0.76,
+      "variant": 3
+    },
+    {
+      "id": "broken-sword-1",
+      "kind": "broken-sword",
+      "at": { "x": 1918, "y": 667 },
+      "layer": 2,
+      "rotation": 201,
+      "scale": 0.97,
+      "variant": 1
+    },
+    {
+      "id": "broken-sword-2",
+      "kind": "broken-sword",
+      "at": { "x": 1817, "y": 641 },
+      "layer": 2,
+      "rotation": 249,
+      "scale": 1.23,
+      "variant": 0
+    },
+    {
+      "id": "chain-pile-1",
+      "kind": "chain-pile",
+      "at": { "x": 1477, "y": 778 },
+      "layer": 1,
+      "rotation": 139,
+      "scale": 0.85,
+      "variant": 1
+    },
+    {
+      "id": "broken-urn-1",
+      "kind": "broken-urn",
+      "at": { "x": 2903, "y": 342 },
+      "layer": 1,
+      "rotation": 195,
+      "scale": 0.8,
+      "variant": 3
+    },
+    {
+      "id": "broken-urn-2",
+      "kind": "broken-urn",
+      "at": { "x": 2787, "y": 376 },
+      "layer": 1,
+      "rotation": 4,
+      "scale": 0.92,
+      "variant": 3
+    },
+    {
+      "id": "broken-urn-3",
+      "kind": "broken-urn",
+      "at": { "x": 2966, "y": 432 },
+      "layer": 1,
+      "rotation": 334,
+      "scale": 1.02,
+      "variant": 2
+    },
+    {
+      "id": "floor-crack-1",
+      "kind": "floor-crack",
+      "at": { "x": 1193, "y": 1621 },
+      "layer": 1,
+      "rotation": 17,
+      "scale": 0.84,
+      "variant": 3
+    },
+    {
+      "id": "floor-crack-2",
+      "kind": "floor-crack",
+      "at": { "x": 1182, "y": 1672 },
+      "layer": 1,
+      "rotation": 96,
+      "scale": 0.99,
+      "variant": 1
+    },
+    {
+      "id": "floor-crack-3",
+      "kind": "floor-crack",
+      "at": { "x": 1132, "y": 1649 },
+      "layer": 1,
+      "rotation": 218,
+      "scale": 0.93,
+      "variant": 3
+    },
+    {
+      "id": "bone-scatter-1",
+      "kind": "bone-scatter",
+      "at": { "x": 2714, "y": 1456 },
+      "layer": 1,
+      "rotation": 335,
+      "scale": 1.19,
+      "variant": 3
+    },
+    {
+      "id": "bone-scatter-2",
+      "kind": "bone-scatter",
+      "at": { "x": 2819, "y": 1426 },
+      "layer": 1,
+      "rotation": 85,
+      "scale": 0.9,
+      "variant": 3
+    },
+    {
+      "id": "bone-scatter-3",
+      "kind": "bone-scatter",
+      "at": { "x": 2638, "y": 1500 },
+      "layer": 1,
+      "rotation": 136,
+      "scale": 0.97,
+      "variant": 0
+    },
+    {
+      "id": "skull-1",
+      "kind": "skull",
+      "at": { "x": 656, "y": 892 },
+      "layer": 1,
+      "rotation": 306,
+      "scale": 1.23,
+      "variant": 3
+    },
+    {
+      "id": "skull-2",
+      "kind": "skull",
+      "at": { "x": 746, "y": 1067 },
+      "layer": 1,
+      "rotation": 65,
+      "scale": 1.1,
+      "variant": 0
+    },
+    {
+      "id": "rubble-heap-1",
+      "kind": "rubble-heap",
+      "at": { "x": 1804, "y": 1004 },
+      "layer": 1,
+      "rotation": 332,
+      "scale": 1.22,
+      "variant": 1
+    },
+    {
+      "id": "rubble-heap-2",
+      "kind": "rubble-heap",
+      "at": { "x": 1678, "y": 1002 },
+      "layer": 1,
+      "rotation": 48,
+      "scale": 0.87,
+      "variant": 0
+    },
+    {
+      "id": "fallen-masonry-2",
+      "kind": "fallen-masonry",
+      "at": { "x": 1260, "y": 1333 },
+      "layer": 1,
+      "rotation": 313,
+      "scale": 0.82,
+      "variant": 2
+    },
+    {
+      "id": "banner-torn-1",
+      "kind": "banner-torn",
+      "at": { "x": 1428, "y": 376 },
+      "layer": 1,
+      "rotation": 0,
+      "scale": 0.85,
+      "variant": 1
+    },
+    {
+      "id": "torch-bracket-unlit-1",
+      "kind": "torch-bracket-unlit",
+      "at": { "x": 1963, "y": 1243 },
+      "layer": 1,
+      "rotation": 0,
+      "scale": 1.15,
+      "variant": 1
+    },
+    {
+      "id": "hanging-chain-1",
+      "kind": "hanging-chain",
+      "at": { "x": 2130, "y": 841 },
+      "layer": 1,
+      "rotation": 0,
+      "scale": 1.2,
+      "variant": 1
+    },
+    {
+      "id": "iron-grating-1",
+      "kind": "iron-grating",
+      "at": { "x": 1302, "y": 1857 },
+      "layer": 1,
+      "rotation": 0,
+      "scale": 1.05,
+      "variant": 1
+    },
+    {
+      "id": "shield-plaque-1",
+      "kind": "shield-plaque",
+      "at": { "x": 1979, "y": 800 },
+      "layer": 2,
+      "rotation": 0,
+      "scale": 0.88,
+      "variant": 3
+    },
+    {
+      "id": "wall-crack-1",
+      "kind": "wall-crack",
+      "at": { "x": 633, "y": 1065 },
+      "layer": 1,
+      "rotation": 0,
+      "scale": 0.88,
+      "variant": 0
+    },
+    {
+      "id": "torch-bracket-unlit-2",
+      "kind": "torch-bracket-unlit",
+      "at": { "x": 1751, "y": 1351 },
+      "layer": 1,
+      "rotation": 0,
+      "scale": 0.78,
+      "variant": 2
+    },
+    {
+      "id": "shield-plaque-2",
+      "kind": "shield-plaque",
+      "at": { "x": 2791, "y": 449 },
+      "layer": 1,
+      "rotation": 0,
+      "scale": 1.14,
+      "variant": 1
+    },
+    {
+      "id": "iron-grating-2",
+      "kind": "iron-grating",
+      "at": { "x": 1468, "y": 1616 },
+      "layer": 1,
+      "rotation": 0,
+      "scale": 1.04,
+      "variant": 0
+    },
+    {
+      "id": "iron-grating-3",
+      "kind": "iron-grating",
+      "at": { "x": 1921, "y": 800 },
+      "layer": 2,
+      "rotation": 0,
+      "scale": 0.79,
+      "variant": 3
+    },
+    {
+      "id": "torch-bracket-lit-1",
+      "kind": "torch-bracket-lit",
+      "at": { "x": 1468, "y": 356 },
+      "layer": 1,
+      "rotation": 0,
+      "scale": 0.87,
+      "variant": 1
+    },
+    {
+      "id": "torch-bracket-lit-2",
+      "kind": "torch-bracket-lit",
+      "at": { "x": 2007, "y": 800 },
+      "layer": 2,
+      "rotation": 0,
+      "scale": 1.16,
+      "variant": 0
+    },
+    {
+      "id": "torch-bracket-lit-3",
+      "kind": "torch-bracket-lit",
+      "at": { "x": 1480, "y": 917 },
+      "layer": 1,
+      "rotation": 0,
+      "scale": 1.18,
+      "variant": 3
+    },
+    {
+      "id": "torch-bracket-lit-4",
+      "kind": "torch-bracket-lit",
+      "at": { "x": 1733, "y": 1039 },
+      "layer": 1,
+      "rotation": 0,
+      "scale": 0.97,
+      "variant": 3
     }
   ],
   "gates": [],
@@ -1727,6 +2051,42 @@
         "colour": 16756832,
         "intensity": 0.6,
         "flicker": 0.2
+      },
+      {
+        "id": "torch-gothic-1",
+        "position": { "x": 1468, "y": 356 },
+        "layer": 1,
+        "radius": 150,
+        "colour": 16756832,
+        "intensity": 0.6,
+        "flicker": 0.3
+      },
+      {
+        "id": "torch-gothic-2",
+        "position": { "x": 2007, "y": 800 },
+        "layer": 2,
+        "radius": 150,
+        "colour": 16756832,
+        "intensity": 0.6,
+        "flicker": 0.3
+      },
+      {
+        "id": "torch-gothic-3",
+        "position": { "x": 1480, "y": 917 },
+        "layer": 1,
+        "radius": 150,
+        "colour": 16756832,
+        "intensity": 0.6,
+        "flicker": 0.3
+      },
+      {
+        "id": "torch-gothic-4",
+        "position": { "x": 1733, "y": 1039 },
+        "layer": 1,
+        "radius": 150,
+        "colour": 16756832,
+        "intensity": 0.6,
+        "flicker": 0.3
       }
     ]
   },

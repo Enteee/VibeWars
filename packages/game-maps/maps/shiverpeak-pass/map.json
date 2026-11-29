@@ -1867,6 +1867,321 @@
       "rotation": 142,
       "scale": 1.17,
       "variant": 0
+    },
+    {
+      "id": "rune-circle-1",
+      "kind": "rune-circle",
+      "at": { "x": 1220, "y": 1406 },
+      "layer": 2,
+      "rotation": 337,
+      "scale": 1.22,
+      "variant": 0
+    },
+    {
+      "id": "ash-drift-1",
+      "kind": "ash-drift",
+      "at": { "x": 3538, "y": 662 },
+      "layer": 2,
+      "rotation": 190,
+      "scale": 1.01,
+      "variant": 2
+    },
+    {
+      "id": "ash-drift-2",
+      "kind": "ash-drift",
+      "at": { "x": 3442, "y": 702 },
+      "layer": 2,
+      "rotation": 191,
+      "scale": 1.21,
+      "variant": 2
+    },
+    {
+      "id": "broken-sword-1",
+      "kind": "broken-sword",
+      "at": { "x": 1380, "y": 1436 },
+      "layer": 2,
+      "rotation": 26,
+      "scale": 0.76,
+      "variant": 3
+    },
+    {
+      "id": "broken-sword-2",
+      "kind": "broken-sword",
+      "at": { "x": 1347, "y": 1495 },
+      "layer": 2,
+      "rotation": 158,
+      "scale": 1.07,
+      "variant": 3
+    },
+    {
+      "id": "floor-crack-1",
+      "kind": "floor-crack",
+      "at": { "x": 3958, "y": 1045 },
+      "layer": 3,
+      "rotation": 201,
+      "scale": 0.97,
+      "variant": 1
+    },
+    {
+      "id": "floor-crack-2",
+      "kind": "floor-crack",
+      "at": { "x": 3835, "y": 1007 },
+      "layer": 3,
+      "rotation": 242,
+      "scale": 0.86,
+      "variant": 1
+    },
+    {
+      "id": "bone-scatter-1",
+      "kind": "bone-scatter",
+      "at": { "x": 798, "y": 816 },
+      "layer": 1,
+      "rotation": 326,
+      "scale": 0.93,
+      "variant": 0
+    },
+    {
+      "id": "skull-1",
+      "kind": "skull",
+      "at": { "x": 3851, "y": 1594 },
+      "layer": 1,
+      "rotation": 20,
+      "scale": 0.86,
+      "variant": 2
+    },
+    {
+      "id": "rubble-heap-1",
+      "kind": "rubble-heap",
+      "at": { "x": 1763, "y": 2871 },
+      "layer": 1,
+      "rotation": 83,
+      "scale": 0.83,
+      "variant": 0
+    },
+    {
+      "id": "rubble-heap-2",
+      "kind": "rubble-heap",
+      "at": { "x": 1783, "y": 2941 },
+      "layer": 1,
+      "rotation": 3,
+      "scale": 0.93,
+      "variant": 2
+    },
+    {
+      "id": "grave-slab-1",
+      "kind": "grave-slab",
+      "at": { "x": 3513, "y": 2865 },
+      "layer": 1,
+      "rotation": 249,
+      "scale": 1.23,
+      "variant": 0
+    },
+    {
+      "id": "grave-slab-2",
+      "kind": "grave-slab",
+      "at": { "x": 3652, "y": 2888 },
+      "layer": 1,
+      "rotation": 139,
+      "scale": 0.85,
+      "variant": 1
+    },
+    {
+      "id": "grave-slab-3",
+      "kind": "grave-slab",
+      "at": { "x": 3466, "y": 3058 },
+      "layer": 1,
+      "rotation": 329,
+      "scale": 0.92,
+      "variant": 1
+    },
+    {
+      "id": "rune-circle-2",
+      "kind": "rune-circle",
+      "at": { "x": 1438, "y": 1656 },
+      "layer": 1,
+      "rotation": 187,
+      "scale": 1.22,
+      "variant": 0
+    },
+    {
+      "id": "rune-circle-3",
+      "kind": "rune-circle",
+      "at": { "x": 1494, "y": 1630 },
+      "layer": 1,
+      "rotation": 156,
+      "scale": 1.21,
+      "variant": 3
+    },
+    {
+      "id": "rune-circle-4",
+      "kind": "rune-circle",
+      "at": { "x": 1603, "y": 1536 },
+      "layer": 1,
+      "rotation": 124,
+      "scale": 1.05,
+      "variant": 1
+    },
+    {
+      "id": "ash-drift-3",
+      "kind": "ash-drift",
+      "at": { "x": 3073, "y": 1341 },
+      "layer": 1,
+      "rotation": 17,
+      "scale": 0.84,
+      "variant": 3
+    },
+    {
+      "id": "broken-sword-3",
+      "kind": "broken-sword",
+      "at": { "x": 1441, "y": 2331 },
+      "layer": 1,
+      "rotation": 335,
+      "scale": 0.78,
+      "variant": 2
+    },
+    {
+      "id": "floor-crack-3",
+      "kind": "floor-crack",
+      "at": { "x": 3002, "y": 2934 },
+      "layer": 1,
+      "rotation": 247,
+      "scale": 1.11,
+      "variant": 2
+    },
+    {
+      "id": "floor-crack-4",
+      "kind": "floor-crack",
+      "at": { "x": 2836, "y": 2833 },
+      "layer": 1,
+      "rotation": 32,
+      "scale": 1.01,
+      "variant": 2
+    },
+    {
+      "id": "floor-crack-5",
+      "kind": "floor-crack",
+      "at": { "x": 3033, "y": 2885 },
+      "layer": 1,
+      "rotation": 198,
+      "scale": 1.01,
+      "variant": 3
+    },
+    {
+      "id": "banner-torn-1",
+      "kind": "banner-torn",
+      "at": { "x": 1903, "y": 1702 },
+      "layer": 1,
+      "rotation": 0,
+      "scale": 1.1,
+      "variant": 0
+    },
+    {
+      "id": "torch-bracket-unlit-1",
+      "kind": "torch-bracket-unlit",
+      "at": { "x": 3362, "y": 2748 },
+      "layer": 1,
+      "rotation": 0,
+      "scale": 0.79,
+      "variant": 1
+    },
+    {
+      "id": "wall-crack-1",
+      "kind": "wall-crack",
+      "at": { "x": 1003, "y": 840 },
+      "layer": 2,
+      "rotation": 0,
+      "scale": 1.13,
+      "variant": 0
+    },
+    {
+      "id": "shield-plaque-1",
+      "kind": "shield-plaque",
+      "at": { "x": 4324, "y": 1573 },
+      "layer": 1,
+      "rotation": 0,
+      "scale": 1.1,
+      "variant": 3
+    },
+    {
+      "id": "carved-relief-1",
+      "kind": "carved-relief",
+      "at": { "x": 2487, "y": 2992 },
+      "layer": 1,
+      "rotation": 0,
+      "scale": 0.76,
+      "variant": 3
+    },
+    {
+      "id": "torch-bracket-unlit-2",
+      "kind": "torch-bracket-unlit",
+      "at": { "x": 4232, "y": 1150 },
+      "layer": 2,
+      "rotation": 0,
+      "scale": 0.88,
+      "variant": 0
+    },
+    {
+      "id": "wall-crack-2",
+      "kind": "wall-crack",
+      "at": { "x": 1530, "y": 1549 },
+      "layer": 1,
+      "rotation": 0,
+      "scale": 0.76,
+      "variant": 1
+    },
+    {
+      "id": "banner-torn-2",
+      "kind": "banner-torn",
+      "at": { "x": 2610, "y": 3269 },
+      "layer": 1,
+      "rotation": 0,
+      "scale": 1.02,
+      "variant": 3
+    },
+    {
+      "id": "carved-relief-2",
+      "kind": "carved-relief",
+      "at": { "x": 1735, "y": 734 },
+      "layer": 2,
+      "rotation": 0,
+      "scale": 1.02,
+      "variant": 3
+    },
+    {
+      "id": "shield-plaque-2",
+      "kind": "shield-plaque",
+      "at": { "x": 3889, "y": 1545 },
+      "layer": 1,
+      "rotation": 0,
+      "scale": 1.01,
+      "variant": 0
+    },
+    {
+      "id": "torch-bracket-lit-1",
+      "kind": "torch-bracket-lit",
+      "at": { "x": 557, "y": 1193 },
+      "layer": 1,
+      "rotation": 0,
+      "scale": 0.83,
+      "variant": 1
+    },
+    {
+      "id": "torch-bracket-lit-2",
+      "kind": "torch-bracket-lit",
+      "at": { "x": 3897, "y": 1150 },
+      "layer": 2,
+      "rotation": 0,
+      "scale": 0.92,
+      "variant": 0
+    },
+    {
+      "id": "torch-bracket-lit-3",
+      "kind": "torch-bracket-lit",
+      "at": { "x": 724, "y": 1422 },
+      "layer": 1,
+      "rotation": 0,
+      "scale": 0.75,
+      "variant": 0
     }
   ],
   "gates": [],
@@ -2076,6 +2391,33 @@
         "colour": 16756832,
         "intensity": 0.9,
         "flicker": 0.35
+      },
+      {
+        "id": "torch-gothic-1",
+        "position": { "x": 557, "y": 1193 },
+        "layer": 1,
+        "radius": 150,
+        "colour": 16756832,
+        "intensity": 0.6,
+        "flicker": 0.3
+      },
+      {
+        "id": "torch-gothic-2",
+        "position": { "x": 3897, "y": 1150 },
+        "layer": 2,
+        "radius": 150,
+        "colour": 16756832,
+        "intensity": 0.6,
+        "flicker": 0.3
+      },
+      {
+        "id": "torch-gothic-3",
+        "position": { "x": 724, "y": 1422 },
+        "layer": 1,
+        "radius": 150,
+        "colour": 16756832,
+        "intensity": 0.6,
+        "flicker": 0.3
       }
     ]
   },
