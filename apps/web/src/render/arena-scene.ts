@@ -506,6 +506,7 @@ import {
   ZONE_EDGE_WIDTH,
   ZONE_LOOK,
   strikeEdgeScale,
+  zoneFillAlpha,
   zoneRinged,
 } from "./zone-look.js";
 import { HAZARD_ART, hazardKindOf, pathMotionAt, phaseProgressAt } from "./hazard-marks.js";
@@ -1484,18 +1485,24 @@ export class ArenaScene extends Phaser.Scene {
     // Its zones' materials take a second on a map of lava (#4311): baked
     // next, they never hold the first frame up. A zone has no ground until
     // they come, and a map left by then never takes them.
-    this.zonesDone = bakeGroundOffThread.zones(request.zones).then((zones) => {
-      if (this.ground?.mapId !== request.mapId) {
-        return;
-      }
-      this.zoneBakes = new Map(
-        zones.zones.flatMap((zone, index) => {
-          const art = request.zones[index];
-          return art === undefined ? [] : [[zoneMaterialKey(art), zone] as const];
-        }),
-      );
-      this.dropZoneGrounds();
-    });
+    this.zonesDone = bakeGroundOffThread.zones(request.zones).then(
+      (zones) => {
+        if (this.ground?.mapId !== request.mapId) {
+          return;
+        }
+        this.zoneBakes = new Map(
+          zones.zones.flatMap((zone, index) => {
+            const art = request.zones[index];
+            return art === undefined ? [] : [[zoneMaterialKey(art), zone] as const];
+          }),
+        );
+        this.dropZoneGrounds();
+      },
+      (error: unknown) => {
+        // Its zones keep their flat stand-ins (drawZones).
+        console.error(`[arena] zone materials for "${request.mapId}" failed to bake`, error);
+      },
+    );
     return bake.ms;
   }
 
@@ -6905,7 +6912,12 @@ export class ArenaScene extends Phaser.Scene {
       g.save();
       g.translateCanvas(moved.x, moved.y - lift);
       const painted = grounds[index];
-      if (painted !== undefined) {
+      if (painted === undefined) {
+        // Until its material is baked, or for good if the bake failed, a
+        // zone stands in as its flat fill: never unseen lava (#4311).
+        g.fillStyle(look.fill, zoneFillAlpha(look, this.now, this.reducedMotion));
+        this.fillShape(g, zone.area);
+      } else {
         const { left, top } = painted.material.bounds;
         const { art } = painted;
         const alpha =

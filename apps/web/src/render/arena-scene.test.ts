@@ -18,6 +18,7 @@ const { ArenaScene, DIAGRAM_RING_SCALE, drawDiagramRing, drawRing } =
 // their time (#3672).
 const { mapStructure } = await import("../net/maps.js");
 const { FLAT_STRUCTURE } = await import("./arena-snapshot.js");
+const { ZONE_LOOK } = await import("./zone-look.js");
 
 describe("ArenaScene preload (#1671)", () => {
   it("queues the icon sheet and its map, and nothing else, whatever the catalog", () => {
@@ -572,5 +573,47 @@ describe("ArenaScene warmup in steps (#4318)", () => {
     await drain();
     expect(warm()).toBe(true);
     expect(ran).toEqual(["outside"]);
+  });
+});
+
+describe("ArenaScene zones before their materials (#4311)", () => {
+  /** A Graphics that records each call by name and its arguments. */
+  const recording = () => {
+    const calls: { name: string; args: unknown[] }[] = [];
+    const graphics: object = new Proxy(
+      {},
+      {
+        get:
+          (_, name) =>
+          (...args: unknown[]) => {
+            calls.push({ name: String(name), args });
+            return graphics;
+          },
+      },
+    );
+    return { calls, graphics };
+  };
+
+  it("fills every zone flat in its own colour while it has no baked ground", () => {
+    const { structure } = mapStructure("ember-pits");
+    expect(structure.zones.length).toBeGreaterThan(0);
+    const { calls, graphics } = recording();
+    const filled: unknown[] = [];
+    const scene = Object.assign(new ArenaScene(), {
+      snapshot: { structure, clock: 0 },
+      add: { graphics: () => graphics },
+      now: 0,
+      reducedMotion: true,
+      zoneGroundsOf: () => structure.zones.map(() => undefined),
+      fillShape: (_: unknown, shape: unknown) => filled.push(shape),
+      strokeShape: () => undefined,
+    }) as unknown as { drawZones(): void };
+
+    scene.drawZones();
+    const fills = calls.filter((call) => call.name === "fillStyle").map((call) => call.args[0]);
+    for (const zone of structure.zones) {
+      expect(fills).toContain(ZONE_LOOK[zone.kind].fill);
+      expect(filled).toContain(zone.area);
+    }
   });
 });
