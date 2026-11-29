@@ -370,6 +370,8 @@ describe("a party lobby's matchmaking (#1766)", () => {
     await settle();
     expect(party.map(phaseOf)).toEqual(["in-match", "in-match"]);
     expect(party.map((who) => who.connection.getSnapshot().warmup)).toEqual([true, true]);
+    // It counts for nothing, so its host publishes no record (#4418).
+    expect(lobby.matches[0]?.plan.warmup).toBe(true);
     expect(party.map((who) => who.connection.getSnapshot().queueNonce)).toEqual([NONCE, NONCE]);
     const seats = [...(lobby.matches[0]?.plan.seats.values() ?? [])];
     expect(seats.filter((seat) => seat.team === 0).map((seat) => seat.bot)).toEqual([

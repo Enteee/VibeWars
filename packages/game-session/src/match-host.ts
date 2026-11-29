@@ -303,6 +303,8 @@ export interface MatchHostOptions {
    * never for a match the host closed or everyone left.
    */
   readonly publishRecord: (record: MatchRecord) => void;
+  /** A queued party's warmup against bots (#3899): it publishes no record (#4418). */
+  readonly warmup: boolean;
   /** Wall-clock unix seconds, for the record's `endedAt`. */
   readonly nowSeconds: () => number;
   /**
@@ -1890,8 +1892,9 @@ export function createMatchHost(options: MatchHostOptions): MatchHost {
         transport.send("match-chart", part, live);
       }
       sendReplay(live);
-      // The Elite Zaishen Battle has no opposing players to record (#2692).
-      if (map.startLine === undefined) {
+      // The Elite Zaishen Battle has no opposing players to record (#2692),
+      // and a warmup counts for nothing (#4418).
+      if (map.startLine === undefined && !options.warmup) {
         options.publishRecord(record(sim.outcome.reason ?? "time"));
       }
     }

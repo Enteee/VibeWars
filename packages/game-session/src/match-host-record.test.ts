@@ -47,6 +47,23 @@ describe("a finished match's record (#2528)", () => {
     expect(records).toHaveLength(0);
   });
 
+  it("is not published for a warmup, and is for the same match that is none (#4418)", async () => {
+    for (const warmup of [true, false]) {
+      const { records, publishRecord } = recording();
+      const match = startMatch({
+        matchRules: { ...ANNIHILATION_MATCH_RULES, timeLimitSeconds: 1 },
+        publishRecord,
+        warmup,
+      });
+      await match.joinLocal(helloAs("Warrior/Monk"));
+
+      await match.step(2);
+
+      expect(match.host.phase).toBe("finished");
+      expect(records).toHaveLength(warmup ? 0 : 1);
+    }
+  });
+
   it("is published once, with both teams' names, builds and the result", async () => {
     const { records, publishRecord } = recording();
     const match = startMatch({
