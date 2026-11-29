@@ -484,6 +484,7 @@ describe("ArenaScene warmup in steps (#4318)", () => {
         },
       },
     }) as unknown as {
+      readonly warm: boolean;
       setWarmup(warmup: "now" | "steps"): void;
       warmedUp(): Promise<void>;
       warmUpInSteps(): void;
@@ -508,7 +509,7 @@ describe("ArenaScene warmup in steps (#4318)", () => {
     return { scene, ran, tasks, drain, warm: () => warm };
   };
 
-  it("makes each texture, then the lighting, then the map, one a task, and is warm after the roster", async () => {
+  it("makes each texture, then the lighting, then the map, one a task, draws then, and is warm after the roster", async () => {
     const { scene, ran, tasks, drain, warm } = warmingScene();
     scene.warmUpInSteps();
     expect(ran).toEqual([]);
@@ -516,6 +517,7 @@ describe("ArenaScene warmup in steps (#4318)", () => {
     expect(ran).toEqual(["outside"]);
     tasks.shift()?.();
     expect(ran).toEqual(["outside", "paving"]);
+    expect(scene.warm).toBe(false);
     await drain();
     expect(ran).toEqual([
       "outside",
@@ -526,6 +528,8 @@ describe("ArenaScene warmup in steps (#4318)", () => {
       "lighting",
       "map",
     ]);
+    // The fight draws, its bodies discs, while the roster still bakes.
+    expect(scene.warm).toBe(true);
     expect(warm()).toBe(false);
     scene.markRosterBaked();
     await drain();

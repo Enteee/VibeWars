@@ -1245,7 +1245,7 @@ export class ArenaScene extends Phaser.Scene {
    * match, in steps before it for the menu fight (#4289, #4318).
    */
   private warmup: Warmup = "now";
-  /** Whether the warmup in steps has started, and whether it has ended. */
+  /** Whether the warmup in steps has started, and whether its map is made and the fight draws. */
   private warming = false;
   private warm = false;
   /** Counts the warmups ended early: a step of one ended does nothing. */
@@ -4655,19 +4655,14 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   /**
-   * The grid and the walls, drawn again only when the bounds, the wall
-   * list or the zoom change (#1353): their lines are 1 CSS px at any zoom.
-   * Mid-ease the zoom is held, as `layerZoom` says (#3545). Nothing
-   * before the first snapshot: the floor's ground is not baked yet (#4309).
-   */
-  /**
    * The menu fight's first frame, in steps (#4318), started by the first
    * update with a snapshot: each canvas texture the map makes and uploads
    * in a task of its own (the land outside, the paving, the water's
    * cells, the zones' grounds), then the lighting a layer a task, then the
-   * rest of the map, which finds those made. The roster bakes in steps
-   * meanwhile. A map's water, paving or zones that are not there make no
-   * texture, and their task is short.
+   * rest of the map, which finds those made. The fight draws from then on,
+   * never held for the roster, which bakes in steps meanwhile and can take
+   * far longer: `warmedUp()` waits for it too. A map's water, paving or
+   * zones that are not there make no texture, and their task is short.
    */
   private warmUpInSteps(): void {
     if (this.warming || this.snapshot === EMPTY_SNAPSHOT) {
@@ -4718,15 +4713,27 @@ export class ArenaScene extends Phaser.Scene {
           alive,
         ),
       )
-      .then(() => this.rosterDone)
       .then(() => {
+        // The map is made: the fight draws from the next update, its
+        // bodies discs until their figures are baked.
         if (alive()) {
           this.warm = true;
+        }
+        return this.rosterDone;
+      })
+      .then(() => {
+        if (generation === this.warmupGeneration) {
           this.markWarmedUp();
         }
       });
   }
 
+  /**
+   * The grid and the walls, drawn again only when the bounds, the wall
+   * list or the zoom change (#1353): their lines are 1 CSS px at any zoom.
+   * Mid-ease the zoom is held, as `layerZoom` says (#3545). Nothing
+   * before the first snapshot: the floor's ground is not baked yet (#4309).
+   */
   private drawMap(): void {
     const g = this.mapGraphics;
     if (this.snapshot === EMPTY_SNAPSHOT) {
