@@ -96,7 +96,15 @@ describe("healHurt (#4373)", () => {
     const page = {
       /** @param {string} selector */
       locator: (selector) => ({
-        evaluateAll: () => Promise.resolve(selector.startsWith(".hud-skills") ? slots : members),
+        // Every slot button, empty ones too, so a slot's index is its key.
+        evaluateAll: () =>
+          Promise.resolve(
+            selector === ".hud-skills .hud-skill"
+              ? slots
+              : selector.startsWith(".party-row")
+                ? members
+                : [],
+          ),
         dispatchEvent: () => Promise.resolve(void done.push(`click ${selector}`)),
       }),
       keyboard: {
@@ -123,6 +131,18 @@ describe("healHurt (#4373)", () => {
     );
     expect(await healHurt(page, stepper, healRule)).toBe("healed an ally");
     expect(done).toEqual(['click .party-row[data-member="b"]', "Digit2", "Digit3"]);
+  });
+
+  it("presses a heal by its slot when an empty slot comes before it", async () => {
+    const { page, stepper, done } = hud(
+      ["bolt", "", "heal"],
+      [
+        { id: "me", self: true, health: 100 },
+        { id: "a", self: false, health: 50 },
+      ],
+    );
+    expect(await healHurt(page, stepper, healRule)).toBe("healed an ally");
+    expect(done).toEqual(['click .party-row[data-member="a"]', "Digit3"]);
   });
 
   it("heals self with the heals that may target self", async () => {

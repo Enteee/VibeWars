@@ -109,15 +109,16 @@ const ON_OTHER = new Set([
 ]);
 
 /**
- * What the HUD shows a player: the skill bar's skill ids, slot 1 first, and
- * the party window's living members with their health in percent.
+ * What the HUD shows a player: the skill bar's skill ids by slot, slot 1
+ * first and "" for an empty slot, and the party window's living members
+ * with their health in percent.
  *
  * @param {import("@playwright/test").Page} page
  * @returns {Promise<{ slots: string[], members: { id: string, self: boolean, health: number }[] }>}
  */
 export async function readHud(page) {
   const slots = await page
-    .locator(".hud-skills [data-skill-id]")
+    .locator(".hud-skills .hud-skill")
     .evaluateAll((all) => all.map((slot) => slot.getAttribute("data-skill-id") ?? ""));
   const members = await page.locator(".party-row:not(.is-dead)").evaluateAll((all) =>
     all.map((row) => ({
