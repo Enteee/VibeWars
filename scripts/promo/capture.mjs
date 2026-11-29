@@ -28,7 +28,7 @@ import { parseArgs } from "node:util";
 import { chromium } from "@playwright/test";
 
 import { getSkill } from "../../packages/game-core/dist/index.js";
-import { advance, captureState, cycleSkills, waitEvent, walkTo } from "./actions.mjs";
+import { advance, captureState, cycleSkills, describeTry, waitEvent, walkTo } from "./actions.mjs";
 import { musicSettled } from "./plan.mjs";
 
 const PORT = 4322;
@@ -71,6 +71,25 @@ const towerMap = JSON.parse(
 const TOWER_GATES = /** @type {{ gates: GateDef[] }} */ (towerMap).gates;
 /** The seat an action shot takes: an Elementalist's, for a cast with something to see (#3982). */
 const CASTER_SEAT = /Elementalist|\(E\/|\/E\)/;
+/** The wall time one try of a scene may take: 60 s of match time is about 12 min at 12x on a slow runner. */
+const TRY_WALL_MS = 15 * 60_000;
+/** The wall time all tries of one scene may take together. */
+const SCENE_WALL_MS = 35 * 60_000;
+/**
+ * The wall deadlines of a scene's tries: `next(tries)` is the deadline of the
+ * coming try, and throws once the scene's budget is spent.
+ *
+ * @param {string} id
+ */
+function sceneBudget(id) {
+  const end = Date.now() + SCENE_WALL_MS;
+  return (/** @type {number} */ tries) => {
+    if (Date.now() >= end) {
+      throw new Error(`${id}: out of time after ${String(tries)} tries`);
+    }
+    return Math.min(Date.now() + TRY_WALL_MS, end);
+  };
+}
 /** The longest an action shot waits for its event, ms. */
 const ACTION_MS = 60_000;
 /** @typedef {{ kind: string, skillId: string, own: boolean }} Combat */
@@ -522,7 +541,9 @@ async function pageEvents(page) {
  * @param {string} url
  */
 async function fight(browser, url) {
+  const budget = sceneBudget("fight");
   for (let attempt = 1; attempt <= FIGHT_TRIES; attempt += 1) {
+    const deadline = budget(attempt - 1);
     const scene = await openScene(browser, "fight", url, "stepped");
     const frame = stepper(scene.page);
     scene.stepper = frame;
@@ -537,7 +558,11 @@ async function fight(browser, url) {
     await scene.page.keyboard.up("KeyW");
     let watched = 0;
     let seen = await pageEvents(scene.page);
-    while (watched < FIGHT_MS && !seen.events.some((e) => e.kind === "interrupted" && e.t > 0)) {
+    while (
+      watched < FIGHT_MS &&
+      Date.now() < deadline &&
+      !seen.events.some((e) => e.kind === "interrupted" && e.t > 0)
+    ) {
       await scene.page.keyboard.press("Space");
       await frame.steps(frames(2000));
       watched += 2000;
@@ -703,7 +728,9 @@ async function waitLiveStepped(page, stepper) {
  */
 async function actionScene(browser, url, name, mapId, wanted) {
   const id = `act-${name}`;
+  const budget = sceneBudget(id);
   for (let attempt = 1; attempt <= SCENE_TRIES; attempt += 1) {
+    const deadline = budget(attempt - 1);
     const scene = await openScene(browser, id, url, "stepped");
     const frame = stepper(scene.page);
     scene.stepper = frame;
@@ -724,10 +751,17 @@ async function actionScene(browser, url, name, mapId, wanted) {
     await scene.page.mouse.move(960, 540);
     // Closer, so the bodies are more than a smudge.
     await scene.page.mouse.wheel(0, -500);
-    const hit = await waitEvent(scene.page, frame, wanted, ACTION_MS, async () => {
-      await advance(scene.page, frame, 1500);
-      await cycleSkills(scene.page, frame);
-    });
+    const hit = await waitEvent(
+      scene.page,
+      frame,
+      wanted,
+      ACTION_MS,
+      async () => {
+        await advance(scene.page, frame, 1500);
+        await cycleSkills(scene.page, frame);
+      },
+      deadline,
+    );
     if (hit !== undefined) {
       const seen = await pageEvents(scene.page);
       // The shot opens where the cast starts: the hit lands when the cast time is up.
@@ -739,9 +773,9 @@ async function actionScene(browser, url, name, mapId, wanted) {
       await closeScene(scene, id, after.events, seen.timeOrigin);
       return;
     }
+    console.error(`${id} try ${String(attempt)}: no event; ${await describeTry(scene.page)}`);
     const { events, timeOrigin } = await pageEvents(scene.page);
     await closeScene(scene, id, events, timeOrigin);
-    console.error(`${id} try ${String(attempt)}: no event`);
   }
   throw new Error(`${id}: no event in ${String(SCENE_TRIES)} tries`);
 }
@@ -757,7 +791,9 @@ async function actionScene(browser, url, name, mapId, wanted) {
  */
 async function gateScene(browser, url) {
   const id = "act-gate";
+  const budget = sceneBudget(id);
   for (let attempt = 1; attempt <= SCENE_TRIES; attempt += 1) {
+    const deadline = budget(attempt - 1);
     const scene = await openScene(browser, id, url, "stepped");
     const frame = stepper(scene.page);
     scene.stepper = frame;
@@ -791,6 +827,7 @@ async function gateScene(browser, url) {
       own.plate,
       (s) => s.gatesOpen[own.index] === true,
       ACTION_MS,
+      deadline,
     );
     const seen = await pageEvents(scene.page);
     if (opened) {
@@ -800,8 +837,10 @@ async function gateScene(browser, url) {
       await closeScene(scene, id, seen.events, seen.timeOrigin);
       return;
     }
+    console.error(
+      `${id} try ${String(attempt)}: the gate stayed shut; ${await describeTry(scene.page)}`,
+    );
     await closeScene(scene, id, seen.events, seen.timeOrigin);
-    console.error(`${id} try ${String(attempt)}: the gate stayed shut`);
   }
   throw new Error(`${id}: no open gate in ${String(SCENE_TRIES)} tries`);
 }
