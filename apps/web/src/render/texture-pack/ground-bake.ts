@@ -26,7 +26,7 @@ export interface GroundRequest {
   readonly ascentAct: AscentAct | null;
   readonly width: number;
   readonly height: number;
-  /** Its zones' materials, in the map's order. */
+  /** Its zones' materials, in the map's order, then its shallow waters' banks. */
   readonly zones: readonly ZoneMaterialArt[];
 }
 

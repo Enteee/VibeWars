@@ -18,7 +18,9 @@ export type ZoneMaterial =
   | "toxic-fog"
   | "spring"
   | "grove"
-  | "spire";
+  | "spire"
+  /** Not a zone: a shallow water's bank, foam over wet ground. */
+  | "shore";
 
 export type Rgb = readonly [number, number, number];
 
@@ -34,6 +36,7 @@ const HALO: Record<ZoneMaterial, { readonly colour: Rgb; readonly strength: numb
   spring: { colour: [14, 30, 34], strength: 0.35 },
   grove: { colour: [14, 24, 12], strength: 0.3 },
   spire: { colour: [16, 12, 22], strength: 0.4 },
+  shore: { colour: [12, 16, 16], strength: 0.45 },
 };
 
 /** A vent's hot mouth. */
@@ -196,9 +199,10 @@ export function zoneMaterialField(art: ZoneMaterialArt, scale: number): Material
       }
       const wx = left + (x + 0.5) / scale;
       const wy = top + (y + 0.5) / scale;
+      // A broad push bends the rim; a fine one frays it into tendrils.
       const warp =
-        (wfbm(art.seed + 31, wx, wy, 60, 3) - 0.5) * 0.7 +
-        (wn(art.seed + 33, wx, wy, 14) - 0.5) * 0.3;
+        (wfbm(art.seed + 31, wx, wy, 40, 3) - 0.5) * 1.2 +
+        (wn(art.seed + 33, wx, wy, 7) - 0.5) * 0.9;
       field[i] = m + warp * 4 * m * (1 - m);
     }
   }
@@ -402,6 +406,14 @@ function materialPixel(
       // The draining spire's violet wash, its ring drawn over it.
       return [mix([42, 34, 54], [74, 58, 106], n1 * 0.7 + n2 * 0.3), 0.6];
     }
+    case "shore": {
+      // Foam breaking up where the water meets the bank, a lace of it a
+      // little further in, then clear: the water's own fill shows.
+      const froth =
+        smoothstep(0.45, 0.65, read(noise.bubble, wx, wy)) * (1 - smoothstep(0.05, 0.4, d));
+      const lace = smoothstep(0.9, 0.97, read(noise.vein, wx, wy)) * (1 - smoothstep(0.2, 0.6, d));
+      return [mix([168, 210, 218], [226, 244, 246], n2), Math.min(0.85, froth * 0.75 + lace * 0.5)];
+    }
   }
 }
 
@@ -419,7 +431,8 @@ export function paintZoneMaterial(art: ZoneMaterialArt, scale: number): Material
   for (let y = 0; y < height; y += 1) {
     for (let x = 0; x < width; x += 1) {
       const v = field[y * width + x] ?? 0;
-      if (v <= 0) {
+      // A bank is clear water deep inside: a river's middle costs nothing.
+      if (v <= 0 || (art.material === "shore" && v > 0.95)) {
         continue;
       }
       const a = materialAlpha(v);

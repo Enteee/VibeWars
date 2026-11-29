@@ -519,7 +519,7 @@ import {
 import { GROUND_TILE, groundTileKey, paintDressing } from "./ground-dressing.js";
 import { groundBaker, type GroundRequest } from "./texture-pack/ground-bake.js";
 import { zoneMaterialKey, type ZoneBake, type ZoneMaterialArt } from "./zone-material.js";
-import { zoneMaterialOf } from "./zone-material-art.js";
+import { shoreMaterialOf, zoneMaterialOf } from "./zone-material-art.js";
 import { GroundQuad, groundTextures, type GroundTextures } from "./texture-pack/ground-quad.js";
 import {
   boxOfPoints,
@@ -591,6 +591,7 @@ import type {
   RenderableWall,
   RenderableShape,
   MapStructure,
+  MapWater,
   MapZone,
 } from "./arena-snapshot.js";
 
@@ -1104,9 +1105,20 @@ export class ArenaScene extends Phaser.Scene {
         readonly overTunnels: ReadonlyMap<number, readonly Phaser.GameObjects.Image[]>;
       }
     | undefined;
-  /** Each painted zone's ground (#3052), one canvas texture per zone, made when the map changes. */
+  /**
+   * Each painted zone's ground (#3052), one canvas texture per zone, and
+   * each shallow water's bank (#4311), made when the map changes.
+   */
   private zoneGrounds:
-    | { readonly zones: readonly MapZone[]; readonly grounds: readonly (ZoneGround | undefined)[] }
+    | {
+        readonly zones: readonly MapZone[];
+        readonly water: readonly MapWater[];
+        readonly grounds: readonly (ZoneGround | undefined)[];
+        readonly shores: readonly {
+          readonly image: Phaser.GameObjects.Image;
+          readonly key: string;
+        }[];
+      }
     | undefined;
   /**
    * The map's lighting with its zones' lights (#3052) and its portals'
@@ -6656,7 +6668,7 @@ export class ArenaScene extends Phaser.Scene {
     }
     const line = 1 / (this.view?.zoom ?? 1);
     const { zones, ground } = this.snapshot.structure;
-    const grounds = this.zoneGroundsOf(zones);
+    const grounds = this.zoneGroundsOf(this.snapshot.structure);
     for (const [index, zone] of zones.entries()) {
       let g = this.zoneGraphics.get(zone.layer);
       if (g === undefined) {
@@ -6828,8 +6840,9 @@ export class ArenaScene extends Phaser.Scene {
    * once: a kind still drawn flat has none. Made again only when the map's
    * zones change.
    */
-  private zoneGroundsOf(zones: readonly MapZone[]): readonly (ZoneGround | undefined)[] {
-    if (this.zoneGrounds?.zones === zones) {
+  private zoneGroundsOf(structure: MapStructure): readonly (ZoneGround | undefined)[] {
+    const { zones, water, ground } = structure;
+    if (this.zoneGrounds?.zones === zones && this.zoneGrounds.water === water) {
       return this.zoneGrounds.grounds;
     }
     this.dropZoneGrounds();
@@ -6846,7 +6859,20 @@ export class ArenaScene extends Phaser.Scene {
         art === undefined ? undefined : this.zoneCausticsOf(art, material, zone.layer, ground.key);
       return { material, art, ...ground, caustics };
     });
-    this.zoneGrounds = { zones, grounds };
+    // A bank is still and stays where its water is: placed once, on its layer.
+    const shores = water.flatMap((body, index) => {
+      const material = shoreMaterialOf(body, index);
+      const bake =
+        material === undefined ? undefined : this.zoneBakes.get(zoneMaterialKey(material));
+      if (material === undefined || bake === undefined) {
+        return [];
+      }
+      const depth = renderOrder({ kind: "water", layer: body.layer, part: "shore" });
+      const shore = this.materialGround(material, bake, depth);
+      shore.image.y -= elevationOf(body.layer, ground);
+      return [shore];
+    });
+    this.zoneGrounds = { zones, water, grounds, shores };
     return grounds;
   }
 
@@ -7104,6 +7130,10 @@ export class ArenaScene extends Phaser.Scene {
         this.textures.remove(painted.key);
         painted.caustics?.shader.destroy();
       }
+    }
+    for (const shore of this.zoneGrounds?.shores ?? []) {
+      shore.image.destroy();
+      this.textures.remove(shore.key);
     }
     this.zoneGrounds = undefined;
   }

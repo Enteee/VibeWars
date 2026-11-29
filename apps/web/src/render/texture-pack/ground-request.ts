@@ -1,6 +1,6 @@
 import type { MapLook } from "../arena-palette.js";
-import type { MapZone } from "../arena-snapshot.js";
-import { zoneMaterialOf } from "../zone-material-art.js";
+import type { MapWater, MapZone } from "../arena-snapshot.js";
+import { shoreMaterialOf, zoneMaterialOf } from "../zone-material-art.js";
 import type { GroundRequest } from "./ground-bake.js";
 
 /*
@@ -8,10 +8,13 @@ import type { GroundRequest } from "./ground-bake.js";
  * zone's material takes the renderer's shapes, and they stay on the page.
  */
 
-/** The ground of map `mapId`, drawn in `look` with its zones over an arena of `size`. */
+/**
+ * The ground of map `mapId`, drawn in `look` with its zones over an arena
+ * of `size`. Its shallow waters' banks are materials too, after the zones.
+ */
 export function groundRequest(
   mapId: string,
-  look: MapLook & { readonly zones: readonly MapZone[] },
+  look: MapLook & { readonly zones: readonly MapZone[]; readonly water: readonly MapWater[] },
   size: { readonly width: number; readonly height: number },
 ): GroundRequest {
   return {
@@ -20,6 +23,9 @@ export function groundRequest(
     ascentAct: look.ascentAct,
     width: size.width,
     height: size.height,
-    zones: look.zones.map(zoneMaterialOf),
+    zones: [
+      ...look.zones.map(zoneMaterialOf),
+      ...look.water.flatMap((water, index) => shoreMaterialOf(water, index) ?? []),
+    ],
   };
 }

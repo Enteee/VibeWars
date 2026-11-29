@@ -90,7 +90,7 @@ const CELL_LAYERS: readonly CellLayer[] = [{ scale: 0.5 }, { scale: 0.32 }];
 /**
  * Water drawn from its look's colours (#4058). Deep: the far shore's
  * sunk wall, the fill, rings darker toward the middle, a stone lip. Shallow:
- * the see-through fill and a thin lighter shore.
+ * the see-through fill alone, its bank baked as foam over wet ground (#4311).
  */
 function proceduralWater(depth: MapWater["depth"]): WaterArt {
   const look = WATER_LOOK[depth];
@@ -114,8 +114,6 @@ function proceduralWater(depth: MapWater["depth"]): WaterArt {
         painter.fillOutline(insetShore(shape.outline, shore, wall + ring * step));
       }
       if (!look.lip) {
-        painter.lineStyle(look.shoreWidth * line, look.shore, 1);
-        strokeShore(painter, shore, 0);
         return;
       }
       painter.lineStyle((LIP_WIDTH + 2) * line, edge.outline, 1);

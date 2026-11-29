@@ -1,7 +1,7 @@
 import { pointInPolygon, ZONE_KINDS } from "@vibewars/game-core";
 import { describe, expect, it } from "vitest";
 
-import type { MapZone } from "./arena-snapshot.js";
+import type { MapWater, MapZone } from "./arena-snapshot.js";
 import { shoreDistance } from "./water-shape.js";
 import {
   materialAlpha,
@@ -9,7 +9,7 @@ import {
   ZONE_MATERIAL_REACH,
   zoneMaterialField,
 } from "./zone-material.js";
-import { zoneMaterialOf } from "./zone-material-art.js";
+import { shoreMaterialOf, zoneMaterialOf } from "./zone-material-art.js";
 
 const zone = (kind: MapZone["kind"]): MapZone => ({
   kind,
@@ -82,5 +82,42 @@ describe("zone materials (#4311)", () => {
     });
     expect(width).toBeGreaterThan(0);
     expect(rim / rimCount).toBeLessThan((middle / middleCount) * 1.15);
+  });
+});
+
+describe("a shallow water's bank (#4311)", () => {
+  const water = (depth: MapWater["depth"]): MapWater => ({
+    layer: 0,
+    depth,
+    area: { kind: "rect", x: 100, y: 100, width: 300, height: 200 },
+  });
+  const bank = (index: number): ReturnType<typeof paintZoneMaterial> => {
+    const art = shoreMaterialOf(water("shallow"), index);
+    if (art === undefined) {
+      throw new Error("shallow water has a bank");
+    }
+    return paintZoneMaterial(art, SCALE);
+  };
+
+  it("is deep water's lip, not a bank: deep water has none", () => {
+    expect(shoreMaterialOf(water("deep"), 0)).toBeUndefined();
+  });
+
+  it("is deterministic per water, and differs between waters", () => {
+    expect(bank(1).data).toEqual(bank(1).data);
+    expect(bank(2).data).not.toEqual(bank(1).data);
+  });
+
+  it("is foam at the edge and clear in the middle, so the water's own fill shows", () => {
+    const { width, data } = bank(0);
+    const alphaAt = (wx: number, wy: number): number =>
+      data[((wy - 100 + ZONE_MATERIAL_REACH) * width + (wx - 100 + ZONE_MATERIAL_REACH)) * 4 + 3] ??
+      0;
+    expect(alphaAt(250, 200)).toBe(0);
+    let foam = 0;
+    for (let x = 100; x < 400; x += 1) {
+      foam = Math.max(foam, alphaAt(x, 102), alphaAt(x, 298));
+    }
+    expect(foam).toBeGreaterThan(100);
   });
 });
