@@ -1419,6 +1419,8 @@ export default {
     one: "Visar builds för {size} spelare · {count} annan dold",
     other: "Visar builds för {size} spelare · {count} andra dolda",
   },
+  "teamLobby.editBuild": "Redigera",
+  "teamLobby.editBuildLabel": "Redigera {name}",
   "teamLobby.escClose": "Esc ✕",
   "teamLobby.invalid": "Ogiltig",
   "teamLobby.leave": "Lämna",
@@ -1429,7 +1431,7 @@ export default {
   "teamLobby.noTeamBuilds": "Du har inga lagbuilds. Skapa en i Lagbyggaren.",
   "teamLobby.openSeat": "Ledig: {professions}-build",
   "teamLobby.proposals": "Förslag",
-  "teamLobby.proposeBuild": "Föreslå builden",
+  "teamLobby.proposeBuild": "Föreslå {name}",
   "teamLobby.proposed": "föreslagen",
   "teamLobby.proposerBuild": "Lagbuild från {name}",
   "teamLobby.search": "Sök bland dina lagbuilds…",
@@ -1442,7 +1444,7 @@ export default {
   "teamLobby.spectating": "Lagen väljer sina builds",
   "teamLobby.teamNote": "Lag: {team}",
   "teamLobby.voteTitle": "Välj en lagbuild",
-  "teamLobby.withdrawProposal": "Dra tillbaka förslag",
+  "teamLobby.withdrawProposal": "Dra tillbaka förslaget: {name}",
   "teamLobby.yourVote": "Din röst ✓",
 
   "teamPlay.buildCodeLoad": "Det är ett enskilt bygge. Ladda det i Karaktärsbyggaren.",
@@ -1601,7 +1603,8 @@ export default {
   "tutorial.menu.arena.queue":
     "Rösta på ditt lag och ta sedan en karaktär. När båda är gjorda står din grupp i kön.",
   "tutorial.menu.arena.queueDone": "Ställ dig i kön",
-  "tutorial.menu.arena.signup": "Öppna Dina lagbuilds, välj laget du gjorde och föreslå det.",
+  "tutorial.menu.arena.signup":
+    "Öppna Dina lagbuilds och klicka på laget du gjorde för att föreslå det.",
   "tutorial.menu.arena.signupDone": "Föreslå ditt lag",
   "tutorial.menu.arena.signupTimeout": "Tiden tog slut, så lobbyn valde ett lag åt dig.",
   "tutorial.menu.arena.size": "Sätt lagstorleken till 2v2. Bara lag av samma storlek möts.",

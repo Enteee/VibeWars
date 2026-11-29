@@ -1538,6 +1538,8 @@ export default {
     many: "Билды на {size} игроков · ещё {count} скрыто",
     other: "Билды на {size} игроков · ещё {count} скрыто",
   },
+  "teamLobby.editBuild": "Изменить",
+  "teamLobby.editBuildLabel": "Изменить {name}",
   "teamLobby.escClose": "Esc ✕",
   "teamLobby.invalid": "Неверный",
   "teamLobby.leave": "Выйти",
@@ -1550,7 +1552,7 @@ export default {
   "teamLobby.noTeamBuilds": "У тебя нет командных билдов. Создай в Конструкторе команд.",
   "teamLobby.openSeat": "Свободно: билд {professions}",
   "teamLobby.proposals": "Предложения",
-  "teamLobby.proposeBuild": "Предложить билд",
+  "teamLobby.proposeBuild": "Предложить {name}",
   "teamLobby.proposed": "предложен",
   "teamLobby.proposerBuild": "Командный билд: {name}",
   "teamLobby.search": "Поиск командных билдов…",
@@ -1563,7 +1565,7 @@ export default {
   "teamLobby.spectating": "Команды выбирают билды",
   "teamLobby.teamNote": "Команда: {team}",
   "teamLobby.voteTitle": "Выбери командный билд",
-  "teamLobby.withdrawProposal": "Отозвать предложение",
+  "teamLobby.withdrawProposal": "Отозвать предложение: {name}",
   "teamLobby.yourVote": "Твой голос ✓",
 
   "teamPlay.buildCodeLoad": "Это одиночный билд. Загрузи его в Конструкторе персонажа.",
@@ -1727,7 +1729,7 @@ export default {
     "Проголосуй за свою команду, затем возьми персонажа. Когда сделаешь и то и другое, группа встанет в очередь.",
   "tutorial.menu.arena.queueDone": "Встань в очередь",
   "tutorial.menu.arena.signup":
-    "Открой Твои командные билды, выбери созданную команду и предложи её.",
+    "Открой Твои командные билды и нажми на созданную команду, чтобы предложить её.",
   "tutorial.menu.arena.signupDone": "Предложи свою команду",
   "tutorial.menu.arena.signupTimeout": "Время вышло, и лобби выбрало команду за тебя.",
   "tutorial.menu.arena.size":

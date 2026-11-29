@@ -1421,6 +1421,8 @@ export default {
     one: "{size} oyunculuk dizilimler gösteriliyor · {count} gizli",
     other: "{size} oyunculuk dizilimler gösteriliyor · {count} gizli",
   },
+  "teamLobby.editBuild": "Düzenle",
+  "teamLobby.editBuildLabel": "{name} düzenle",
   "teamLobby.escClose": "Esc ✕",
   "teamLobby.invalid": "Geçersiz",
   "teamLobby.leave": "Ayrıl",
@@ -1433,7 +1435,7 @@ export default {
   "teamLobby.noTeamBuilds": "Takım Dizilimin yok. Takım Oluşturucu'da bir tane yap.",
   "teamLobby.openSeat": "Boş: {professions} dizilimi",
   "teamLobby.proposals": "Öneriler",
-  "teamLobby.proposeBuild": "Bu dizilimi öner",
+  "teamLobby.proposeBuild": "{name} öner",
   "teamLobby.proposed": "önerildi",
   "teamLobby.proposerBuild": "{name}: takım dizilimi",
   "teamLobby.search": "Takım Dizilimlerinde ara…",
@@ -1446,7 +1448,7 @@ export default {
   "teamLobby.spectating": "Takımlar dizilimlerini seçiyor",
   "teamLobby.teamNote": "Takım: {team}",
   "teamLobby.voteTitle": "Bir takım dizilimi seç",
-  "teamLobby.withdrawProposal": "Öneriyi geri çek",
+  "teamLobby.withdrawProposal": "Öneriyi geri çek: {name}",
   "teamLobby.yourVote": "Oyun ✓",
 
   "teamPlay.buildCodeLoad": "Bu tek bir yapı. Onu Karakter Oluşturucu'da yükle.",
@@ -1605,7 +1607,7 @@ export default {
   "tutorial.menu.arena.queue":
     "Takımına oy ver, sonra bir karakter al. İkisi de bitince grubun sıraya girer.",
   "tutorial.menu.arena.queueDone": "Sıraya gir",
-  "tutorial.menu.arena.signup": "Takım Dizilimlerin'i aç, yaptığın takımı seç ve öner.",
+  "tutorial.menu.arena.signup": "Takım Dizilimlerin'i aç ve önermek için yaptığın takıma tıkla.",
   "tutorial.menu.arena.signupDone": "Takımını öner",
   "tutorial.menu.arena.signupTimeout": "Süre doldu, bu yüzden lobi senin için bir takım seçti.",
   "tutorial.menu.arena.size":

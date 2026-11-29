@@ -373,6 +373,7 @@ describe("the Team Lobby's body (#1460)", () => {
   const callbacks: TeamLobbyCallbacks = {
     onVote: (proposerId) => sent.push({ kind: "vote", value: proposerId }),
     onPropose: (teamId) => sent.push({ kind: "propose", value: teamId }),
+    onEdit: (teamId) => sent.push({ kind: "edit", value: teamId }),
     onClaim: (slot) => sent.push({ kind: "claim", value: slot }),
     onPickSolo: (key) => sent.push({ kind: "pick", value: key }),
     onLeave: () => undefined,
@@ -482,14 +483,14 @@ describe("the Team Lobby's body (#1460)", () => {
     expect(sent).toEqual([{ kind: "vote", value: "aria" }]);
   });
 
-  /** The drawer's tab, the drawer, and its rows' heads, in `shown`. */
+  /** The drawer's tab, the drawer, its rows' heads and Edit buttons, in `shown`. */
   const drawerOf = (shown: FakeElement) => ({
     tab: shown.all("team-lobby-drawer-tab")[0],
     drawer: shown.all("team-lobby-drawer")[0],
     search: shown.all("team-lobby-drawer-search")[0],
     rows: () => shown.all("team-lobby-drawer-row"),
     heads: () => shown.all("team-lobby-drawer-row-head"),
-    go: () => shown.all("team-lobby-drawer-go")[0],
+    edits: () => shown.all("team-lobby-drawer-edit"),
   });
 
   it("keeps Your Team Builds in a closed drawer behind a tab, which opens it on the search (#2116)", () => {
@@ -509,12 +510,12 @@ describe("the Team Lobby's body (#1460)", () => {
     ]);
   });
 
-  it("expands one row at a time to its members; Propose proposes and closes (#2116)", () => {
+  it("proposes a row on its click and closes, with no member preview (#2116, #4383)", () => {
     const shown = body(lobby("aria", "vote", voteSide([])), [
       team("four", "Four", 4),
       team("quad", "Quad", 4),
     ]);
-    const { tab, drawer, rows, heads, go } = drawerOf(shown);
+    const { tab, drawer, rows, heads } = drawerOf(shown);
     tab?.click();
     expect(rows().map((row) => row.all("team-lobby-drawer-row-name")[0]?.textContent)).toEqual([
       "Four",
@@ -526,18 +527,63 @@ describe("the Team Lobby's body (#1460)", () => {
         ?.all("team-lobby-drawer-chip")
         .map((chip) => chip.textContent),
     ).toEqual(["W", "W", "W", "W"]);
-    expect(go()).toBeUndefined();
-    heads()[0]?.click();
+    expect(heads().map((head) => head.attributes.get("aria-label"))).toEqual([
+      "Propose Four",
+      "Propose Quad",
+    ]);
+    expect(shown.all("team-lobby-drawer")[0]?.all("character-figure")).toEqual([]);
     heads()[1]?.click();
-    // Only Quad's is open now, its four members drawn with their weapons.
-    expect(rows().map((row) => row.has("is-expanded"))).toEqual([false, true]);
-    expect(heads()[1]?.attributes.get("aria-expanded")).toBe("true");
-    expect(rows()[1]?.all("character-figure")).toHaveLength(4);
-    expect(go()?.textContent).toBe("Propose this build");
-    go()?.click();
     expect(sent).toEqual([{ kind: "propose", value: "quad" }]);
     expect(drawer?.hidden).toBe(true);
     expect(focusLog.at(-1)).toBe(tab);
+  });
+
+  it("proposes a double click once, and a later click again (#4383)", () => {
+    const teams = [team("four", "Four", 4)];
+    const shown = body(lobby("aria", "vote", voteSide([])), teams);
+    const { tab, heads } = drawerOf(shown);
+    tab?.click();
+    heads()[0]?.click();
+    // The proposal lands before the second click: it would withdraw it.
+    refresh(lobby("aria", "vote", voteSide([])), teams, "four");
+    tab?.click();
+    vi.advanceTimersByTime(399);
+    heads()[0]?.click();
+    expect(sent).toEqual([{ kind: "propose", value: "four" }]);
+    vi.advanceTimersByTime(1);
+    heads()[0]?.click();
+    expect(sent).toEqual([
+      { kind: "propose", value: "four" },
+      { kind: "propose", value: undefined },
+    ]);
+  });
+
+  it("opens a row in Team Builder on its Edit button, a button of its own beside the row's (#4383)", () => {
+    const shown = body(
+      lobby("aria", "vote", voteSide([])),
+      [team("four", "Four", 4), team("quad", "Quad", 4)],
+      "four",
+    );
+    const { tab, drawer, rows, edits } = drawerOf(shown);
+    tab?.click();
+    const quad = rows()[1];
+    const edit = edits()[1];
+    expect(edit?.tagName).toBe("BUTTON");
+    expect(edit?.textContent).toBe("Edit");
+    expect(edit?.attributes.get("aria-label")).toBe("Edit Quad");
+    // Not inside the row's button: a tap on Edit never also proposes.
+    expect(quad?.children.map((child) => child.className)).toEqual([
+      "team-lobby-drawer-row-head",
+      "team-lobby-drawer-edit",
+    ]);
+    // Enter and Space on a button are its click.
+    edit?.click();
+    edits()[0]?.click();
+    expect(sent).toEqual([
+      { kind: "edit", value: "quad" },
+      { kind: "edit", value: "four" },
+    ]);
+    expect(drawer?.hidden).toBe(false);
   });
 
   it("updates in place: a proposal, a vote or a tick keeps the screen, its scroll and the drawer's (#3929)", () => {
@@ -634,13 +680,13 @@ describe("the Team Lobby's body (#1460)", () => {
     expect(pressedIn(vote, "team-lobby-proposals")).toBe(brann);
   });
 
-  it("marks your proposal, whose button withdraws it (#1862, #2116)", () => {
+  it("marks your proposal, whose click withdraws it (#1862, #2116, #4383)", () => {
     const shown = body(
       lobby("aria", "vote", voteSide([])),
       [team("four", "Four", 4), team("quad", "Quad", 4)],
       "four",
     );
-    const { tab, rows, heads, go } = drawerOf(shown);
+    const { tab, drawer, rows, heads } = drawerOf(shown);
     tab?.click();
     expect(rows().map((row) => row.has("is-proposed"))).toEqual([true, false]);
     expect(
@@ -648,10 +694,11 @@ describe("the Team Lobby's body (#1460)", () => {
         ?.all("team-lobby-drawer-tag")
         .map((tag) => tag.textContent),
     ).toEqual(["proposed"]);
+    expect(heads()[0]?.attributes.get("aria-label")).toBe("Withdraw proposal: Four");
+    expect(heads().map((head) => head.attributes.get("aria-pressed"))).toEqual(["true", "false"]);
     heads()[0]?.click();
-    expect(go()?.textContent).toBe("Withdraw proposal");
-    go()?.click();
     expect(sent).toEqual([{ kind: "propose", value: undefined }]);
+    expect(drawer?.hidden).toBe(true);
   });
 
   it("filters as you type, and says so when no name matches (#2116)", () => {

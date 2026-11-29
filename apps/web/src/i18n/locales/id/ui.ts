@@ -1356,6 +1356,8 @@ export default {
   "teamLobby.drawerShowingHidden": {
     other: "Menampilkan build {size} pemain · {count} lainnya disembunyikan",
   },
+  "teamLobby.editBuild": "Ubah",
+  "teamLobby.editBuildLabel": "Ubah {name}",
   "teamLobby.escClose": "Esc ✕",
   "teamLobby.invalid": "Invalid",
   "teamLobby.leave": "Keluar",
@@ -1367,7 +1369,7 @@ export default {
   "teamLobby.noTeamBuilds": "Kamu belum punya Build Tim. Buat satu di Pembuat Tim.",
   "teamLobby.openSeat": "Kosong: build {professions}",
   "teamLobby.proposals": "Usulan",
-  "teamLobby.proposeBuild": "Usulkan build ini",
+  "teamLobby.proposeBuild": "Usulkan {name}",
   "teamLobby.proposed": "diusulkan",
   "teamLobby.proposerBuild": "Build tim {name}",
   "teamLobby.search": "Cari Build Timmu…",
@@ -1380,7 +1382,7 @@ export default {
   "teamLobby.spectating": "Tim sedang memilih build",
   "teamLobby.teamNote": "Tim: {team}",
   "teamLobby.voteTitle": "Pilih build tim",
-  "teamLobby.withdrawProposal": "Tarik usulan",
+  "teamLobby.withdrawProposal": "Tarik usulan: {name}",
   "teamLobby.yourVote": "Suaramu ✓",
 
   "teamPlay.buildCodeLoad": "Itu satu build saja. Muat di Pembuat Karakter.",
@@ -1533,7 +1535,8 @@ export default {
   "tutorial.menu.arena.queue":
     "Pilih timmu, lalu ambil satu karakter. Setelah keduanya selesai, rombonganmu masuk antrean.",
   "tutorial.menu.arena.queueDone": "Masuk antrean",
-  "tutorial.menu.arena.signup": "Buka Build Timmu, pilih tim yang kamu buat, lalu usulkan.",
+  "tutorial.menu.arena.signup":
+    "Buka Build Timmu dan klik tim yang kamu buat untuk mengusulkannya.",
   "tutorial.menu.arena.signupDone": "Usulkan timmu",
   "tutorial.menu.arena.signupTimeout": "Waktu habis, jadi lobi memilihkan tim untukmu.",
   "tutorial.menu.arena.size":

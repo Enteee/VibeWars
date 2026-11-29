@@ -36,6 +36,8 @@ export interface TeamLobbyCallbacks {
   readonly onVote: (proposerId: string) => void;
   /** Propose the saved Team Build `teamId`, or withdraw with `undefined`. */
   readonly onPropose: (teamId: string | undefined) => void;
+  /** Open the saved Team Build `teamId` in Team Builder, keeping the seat (#4383). */
+  readonly onEdit: (teamId: string) => void;
   /** Take seat `slot` of the chosen build. */
   readonly onClaim: (slot: number) => void;
   /** At 1v1 (#2387), play the character of the chooser's entry `key`. */
@@ -422,7 +424,7 @@ export function mountTeamLobbyScreen(
   const status = h("div", "team-lobby-status");
   status.append(stage, clock);
 
-  const drawer = buildsDrawer(callbacks.onPropose);
+  const drawer = buildsDrawer(callbacks.onPropose, callbacks.onEdit);
   const proposals = h("div", "play-cards team-lobby-proposals");
   const noProposals = h("div", "team-lobby-empty", t("teamLobby.noProposals"));
   const soloCards = h("div", "play-cards team-lobby-solo");
@@ -607,8 +609,8 @@ function syncSeats(
 /**
  * The Your Team Builds drawer (#2116): the tab on the right edge and
  * the drawer it opens, over the lobby's right side and never dimming
- * it, so the vote stays clickable beside it. Its state, open, search
- * and one expanded row, lives as long as the screen and outlives every
+ * it, so the vote stays clickable beside it. Its state, open and
+ * search, lives as long as the screen and outlives every
  * snapshot; the vote's end forgets it.
  */
 interface BuildsDrawer {
@@ -617,7 +619,7 @@ interface BuildsDrawer {
   update(teams: readonly StoredTeam[], size: number, proposedTeamId: string | undefined): void;
   /** Close it, focus back on its tab; true when it was open. */
   readonly putAway: () => boolean;
-  /** Closed, its search empty, nothing expanded. */
+  /** Closed, its search empty. */
   forget(): void;
 }
 
@@ -635,23 +637,25 @@ function professionChip({ character }: StoredTeam["members"][number]): HTMLEleme
 }
 
 /**
- * One of your Team Builds in the drawer (#2116): a compact row, which a
- * click expands to its members, holding their weapons and skills, and
- * the button that proposes it, or withdraws it when it is yours (#1862).
+ * One of your Team Builds in the drawer (#2116): a compact row, whose
+ * click proposes it, or withdraws it when it is yours (#1862, #4383),
+ * and beside it, never inside it, the Edit button that opens it in Team
+ * Builder.
  */
 function drawerRow(
   team: StoredTeam,
   proposed: boolean,
-  expanded: boolean,
-  onToggle: () => void,
-  onPropose: (teamId: string | undefined) => void,
-): { readonly row: HTMLElement; readonly head: HTMLButtonElement } {
+  onPick: () => void,
+  onEdit: () => void,
+): HTMLElement {
   const row = h("div", "team-lobby-drawer-row");
   row.classList.toggle("is-proposed", proposed);
-  row.classList.toggle("is-expanded", expanded);
-  const head = button("", "team-lobby-drawer-row-head", onToggle);
-  head.setAttribute("aria-expanded", String(expanded));
-  head.setAttribute("aria-label", team.name);
+  const head = button("", "team-lobby-drawer-row-head", onPick);
+  head.setAttribute(
+    "aria-label",
+    t(proposed ? "teamLobby.withdrawProposal" : "teamLobby.proposeBuild", { name: team.name }),
+  );
+  head.setAttribute("aria-pressed", String(proposed));
   const title = h("span", "team-lobby-drawer-row-title");
   title.appendChild(h("span", "team-lobby-drawer-row-name", team.name));
   if (proposed) {
@@ -661,39 +665,22 @@ function drawerRow(
   const chips = h("span", "team-lobby-drawer-chips");
   chips.append(...team.members.map(professionChip));
   head.append(title, chips);
-  row.appendChild(head);
-  if (expanded) {
-    const members = h("div", "team-lobby-drawer-members");
-    for (const { character } of team.members) {
-      const member = h("div", "team-lobby-drawer-member");
-      const name = h("b", "team-lobby-drawer-member-name", character.name);
-      name.title = character.name;
-      member.append(
-        name,
-        // No cape: a team's members wear none, as on Team Builder.
-        characterFigureCard(lookOfCharacter(character, undefined, ownBody()), { size: "card" }),
-      );
-      members.appendChild(member);
-    }
-    const action = button(
-      t(proposed ? "teamLobby.withdrawProposal" : "teamLobby.proposeBuild"),
-      proposed ? "team-lobby-drawer-go" : "primary team-lobby-drawer-go",
-      () => {
-        onPropose(proposed ? undefined : team.id);
-      },
-    );
-    row.append(members, action);
-  }
-  return { row, head };
+  const edit = button(t("teamLobby.editBuild"), "team-lobby-drawer-edit", onEdit);
+  edit.setAttribute("aria-label", t("teamLobby.editBuildLabel", { name: team.name }));
+  row.append(head, edit);
+  return row;
 }
 
+/** How long a second click on the same row is the same click (#4383): a double click proposes once. */
+const SAME_CLICK_MS = 400;
+
 /** The drawer, built once per screen; `update` and the player's typing redraw only its rows. */
-function buildsDrawer(onPropose: (teamId: string | undefined) => void): BuildsDrawer {
-  const state: { open: boolean; query: string; expanded: string | undefined } = {
-    open: false,
-    query: "",
-    expanded: undefined,
-  };
+function buildsDrawer(
+  onPropose: (teamId: string | undefined) => void,
+  onEdit: (teamId: string) => void,
+): BuildsDrawer {
+  const state: { open: boolean; query: string } = { open: false, query: "" };
+  let lastPick: { readonly teamId: string; readonly at: number } | undefined;
   let shown: {
     readonly teams: readonly StoredTeam[];
     readonly size: number;
@@ -731,7 +718,6 @@ function buildsDrawer(onPropose: (teamId: string | undefined) => void): BuildsDr
   const showing = h("div", "team-lobby-drawer-showing");
   const noMatch = h("div", "team-lobby-drawer-empty");
   const list = h("div", "team-lobby-drawer-list");
-  const heads = new Map<string, HTMLButtonElement>();
 
   /** The body's parts, put in again only when which of them show changes. */
   const parts = (wanted: readonly HTMLElement[]): void => {
@@ -765,25 +751,24 @@ function buildsDrawer(onPropose: (teamId: string | undefined) => void): BuildsDr
       list,
       rows,
       (team) => team.id,
-      (team) => JSON.stringify([team, team.id === proposedTeamId, team.id === state.expanded]),
-      (team) => {
-        const { row, head: rowHead } = drawerRow(
+      (team) => JSON.stringify([team, team.id === proposedTeamId]),
+      (team) =>
+        drawerRow(
           team,
           team.id === proposedTeamId,
-          team.id === state.expanded,
           () => {
-            state.expanded = state.expanded === team.id ? undefined : team.id;
-            fill();
-            heads.get(team.id)?.focus({ preventScroll: true });
-          },
-          (teamId) => {
-            onPropose(teamId);
+            const at = performance.now();
+            if (lastPick?.teamId === team.id && at - lastPick.at < SAME_CLICK_MS) {
+              return;
+            }
+            lastPick = { teamId: team.id, at };
+            onPropose(team.id === shown.proposedTeamId ? undefined : team.id);
             close();
           },
-        );
-        heads.set(team.id, rowHead);
-        return row;
-      },
+          () => {
+            onEdit(team.id);
+          },
+        ),
     );
   };
 
@@ -799,7 +784,6 @@ function buildsDrawer(onPropose: (teamId: string | undefined) => void): BuildsDr
   };
   const close = (): void => {
     state.open = false;
-    state.expanded = undefined;
     place();
     fill();
     tab.focus({ preventScroll: true });
@@ -835,7 +819,6 @@ function buildsDrawer(onPropose: (teamId: string | undefined) => void): BuildsDr
     forget: () => {
       state.open = false;
       state.query = "";
-      state.expanded = undefined;
       search.value = "";
       place();
     },

@@ -322,9 +322,11 @@ Lobby is ready. Voting and taking a seat mark you ready.
 
 **Vote.** Anyone on a side may propose a Team Build of exactly that
 side's size, one proposal each. Your Team Builds open from the **Your
-Team Builds** tab on the right: search them by name, click one to see
-its members, then **Propose this build**; on yours, **Withdraw
-proposal**. Esc closes it. Only your Team Builds of that size and with
+Team Builds** tab on the right: search them by name, and click one to
+propose it, or your proposed one again to withdraw it. **Edit**, beside
+each, opens it in Team Builder while you keep your seat: Save or Back
+returns you to the lobby, and saving your proposed build proposes it
+again as it is now. Esc closes the drawer. Only your Team Builds of that size and with
 no problems are listed; the drawer says how many of other sizes it
 leaves out. Anyone may vote for one of their
 side's proposals, their own included. Each proposal is a card

@@ -267,8 +267,10 @@ Jede Phase dauert 30 Sekunden und endet früher, sobald alle in der Team-Lobby b
 ![Nach dem Beitreten: Du bist als Host in deinem Team, noch nicht bereit](../img/team-arena-2.png)
 
 **Abstimmen.** Jeder auf einer Seite darf einen Team-Build genau in der Größe dieser Seite vorschlagen, ein Vorschlag pro
-Spieler. Deine Team-Builds öffnen sich über den Tab **Deine Team-Builds** rechts: Suche sie nach Namen, klick auf einen,
-um seine Mitglieder zu sehen, dann **Diesen Build vorschlagen**; bei deinem **Vorschlag zurückziehen**. Esc schließt es.
+Spieler. Deine Team-Builds öffnen sich über den Tab **Deine Team-Builds** rechts: Suche sie nach Namen und klick auf einen, um ihn vorzuschlagen, oder
+erneut auf deinen vorgeschlagenen, um ihn zurückzuziehen. **Bearbeiten** neben jedem öffnet ihn im Team-Editor, während du deinen Platz behältst:
+Speichern oder Zurück bringt dich in die Lobby zurück, und speicherst du deinen vorgeschlagenen Build, wird er so, wie er jetzt ist, erneut
+vorgeschlagen. Esc schließt das Fenster.
 Nur deine Team-Builds dieser Größe und ohne Probleme werden gezeigt; das Fenster sagt, wie viele anderer Größen es
 weglässt. Jeder darf für einen der Vorschläge seiner Seite stimmen, auch den eigenen. Jeder Vorschlag ist eine Karte,
 die jedes Mitglied mit seinen Waffen zeigt, mit seinen Skills und den Initialen derer, die dafür gestimmt haben: Klick

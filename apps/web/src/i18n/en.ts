@@ -1418,6 +1418,8 @@ export const en = {
     one: "Showing {size}-player builds · {count} other hidden",
     other: "Showing {size}-player builds · {count} others hidden",
   },
+  "teamLobby.editBuild": "Edit",
+  "teamLobby.editBuildLabel": "Edit {name}",
   "teamLobby.escClose": "Esc ✕",
   "teamLobby.invalid": "Invalid",
   "teamLobby.leave": "Leave",
@@ -1429,7 +1431,7 @@ export const en = {
   "teamLobby.noTeamBuilds": "You have no Team Builds. Make one in Team Builder.",
   "teamLobby.openSeat": "Open: {professions} build",
   "teamLobby.proposals": "Proposals",
-  "teamLobby.proposeBuild": "Propose this build",
+  "teamLobby.proposeBuild": "Propose {name}",
   "teamLobby.proposed": "proposed",
   "teamLobby.proposerBuild": "{name}'s team build",
   "teamLobby.search": "Search your Team Builds…",
@@ -1443,7 +1445,7 @@ export const en = {
   "teamLobby.spectating": "Teams are choosing their builds",
   "teamLobby.teamNote": "Team: {team}",
   "teamLobby.voteTitle": "Choose a team build",
-  "teamLobby.withdrawProposal": "Withdraw proposal",
+  "teamLobby.withdrawProposal": "Withdraw proposal: {name}",
   "teamLobby.yourVote": "Your vote ✓",
 
   "teamPlay.buildCodeLoad": "That is a single build. Load it in the Character Builder.",
@@ -1601,7 +1603,7 @@ export const en = {
   "tutorial.menu.arena.queue":
     "Vote for your team, then take a character. Once both are done, your party is queued.",
   "tutorial.menu.arena.queueDone": "Join the queue",
-  "tutorial.menu.arena.signup": "Open Your Team Builds, pick the team you made, and propose it.",
+  "tutorial.menu.arena.signup": "Open Your Team Builds and click the team you made to propose it.",
   "tutorial.menu.arena.signupDone": "Propose your team",
   "tutorial.menu.arena.signupTimeout": "Time ran out, so the lobby picked a team for you.",
   "tutorial.menu.arena.size":

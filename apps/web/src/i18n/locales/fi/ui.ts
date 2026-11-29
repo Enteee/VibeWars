@@ -1437,6 +1437,8 @@ export default {
     one: "Näytetään {size} pelaajan buildit · {count} muu piilotettu",
     other: "Näytetään {size} pelaajan buildit · {count} muuta piilotettu",
   },
+  "teamLobby.editBuild": "Muokkaa",
+  "teamLobby.editBuildLabel": "Muokkaa: {name}",
   "teamLobby.escClose": "Esc ✕",
   "teamLobby.invalid": "Virheellinen",
   "teamLobby.leave": "Poistu",
@@ -1448,7 +1450,7 @@ export default {
   "teamLobby.noTeamBuilds": "Sinulla ei ole tiimibuildeja. Luo sellainen tiimieditorissa.",
   "teamLobby.openSeat": "Vapaa: {professions}-buildi",
   "teamLobby.proposals": "Ehdotukset",
-  "teamLobby.proposeBuild": "Ehdota tätä buildia",
+  "teamLobby.proposeBuild": "Ehdota: {name}",
   "teamLobby.proposed": "ehdotettu",
   "teamLobby.proposerBuild": "Tiimibuildi: {name}",
   "teamLobby.search": "Hae tiimibuildeistasi…",
@@ -1461,7 +1463,7 @@ export default {
   "teamLobby.spectating": "Tiimit valitsevat buildejaan",
   "teamLobby.teamNote": "Tiimi: {team}",
   "teamLobby.voteTitle": "Valitse tiimibuildi",
-  "teamLobby.withdrawProposal": "Peru ehdotus",
+  "teamLobby.withdrawProposal": "Peru ehdotus: {name}",
   "teamLobby.yourVote": "Äänesi ✓",
 
   "teamPlay.buildCodeLoad": "Tämä on yksittäinen build. Lataa se Hahmoeditorissa.",
@@ -1620,7 +1622,8 @@ export default {
   "tutorial.menu.arena.queue":
     "Äänestä tiimiäsi ja ota sitten hahmo. Kun molemmat on tehty, porukkasi on jonossa.",
   "tutorial.menu.arena.queueDone": "Liity jonoon",
-  "tutorial.menu.arena.signup": "Avaa Omat tiimibuildit, valitse tekemäsi tiimi ja ehdota sitä.",
+  "tutorial.menu.arena.signup":
+    "Avaa Omat tiimibuildit ja ehdota tekemääsi tiimiä napsauttamalla sitä.",
   "tutorial.menu.arena.signupDone": "Ehdota tiimiäsi",
   "tutorial.menu.arena.signupTimeout": "Aika loppui, joten aula valitsi joukkueen puolestasi.",
   "tutorial.menu.arena.size":

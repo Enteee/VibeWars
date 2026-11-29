@@ -1545,6 +1545,8 @@ export default {
     many: "Buildy dla {size} graczy · {count} innych ukrytych",
     other: "Buildy dla {size} graczy · {count} innego ukrytego",
   },
+  "teamLobby.editBuild": "Edytuj",
+  "teamLobby.editBuildLabel": "Edytuj {name}",
   "teamLobby.escClose": "Esc ✕",
   "teamLobby.invalid": "Błędny",
   "teamLobby.leave": "Opuść",
@@ -1557,7 +1559,7 @@ export default {
   "teamLobby.noTeamBuilds": "Nie masz buildów drużyn. Stwórz je w Kreatorze drużyn.",
   "teamLobby.openSeat": "Wolne: build {professions}",
   "teamLobby.proposals": "Propozycje",
-  "teamLobby.proposeBuild": "Zaproponuj ten build",
+  "teamLobby.proposeBuild": "Zaproponuj {name}",
   "teamLobby.proposed": "zaproponowano",
   "teamLobby.proposerBuild": "Build drużyny: {name}",
   "teamLobby.search": "Szukaj w buildach drużyn…",
@@ -1571,7 +1573,7 @@ export default {
   "teamLobby.spectating": "Drużyny wybierają buildy",
   "teamLobby.teamNote": "Drużyna: {team}",
   "teamLobby.voteTitle": "Wybierz build drużyny",
-  "teamLobby.withdrawProposal": "Wycofaj propozycję",
+  "teamLobby.withdrawProposal": "Wycofaj propozycję: {name}",
   "teamLobby.yourVote": "Twój głos ✓",
 
   "teamPlay.buildCodeLoad": "To pojedynczy build. Wczytaj go w Kreatorze postaci.",
@@ -1736,7 +1738,7 @@ export default {
     "Zagłosuj na swoją drużynę, potem weź postać. Gdy zrobisz jedno i drugie, twoja grupa trafi do kolejki.",
   "tutorial.menu.arena.queueDone": "Dołącz do kolejki",
   "tutorial.menu.arena.signup":
-    "Otwórz Twoje buildy drużyn, wybierz utworzoną drużynę i zaproponuj ją.",
+    "Otwórz Twoje buildy drużyn i kliknij utworzoną drużynę, aby ją zaproponować.",
   "tutorial.menu.arena.signupDone": "Zaproponuj drużynę",
   "tutorial.menu.arena.signupTimeout": "Czas minął, więc lobby wybrało drużynę za ciebie.",
   "tutorial.menu.arena.size":

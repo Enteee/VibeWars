@@ -1441,6 +1441,8 @@ export default {
     one: "Συνθέσεις για {size} παίκτες · {count} ακόμη κρυφή",
     other: "Συνθέσεις για {size} παίκτες · {count} ακόμη κρυφές",
   },
+  "teamLobby.editBuild": "Επεξεργασία",
+  "teamLobby.editBuildLabel": "Επεξεργασία {name}",
   "teamLobby.escClose": "Esc ✕",
   "teamLobby.invalid": "Άκυρο",
   "teamLobby.leave": "Έξοδος",
@@ -1453,7 +1455,7 @@ export default {
   "teamLobby.noTeamBuilds": "Δεν έχεις Συνθέσεις ομάδας. Φτιάξε μία στη Δημιουργία ομάδας.",
   "teamLobby.openSeat": "Ελεύθερη: σύνθεση {professions}",
   "teamLobby.proposals": "Προτάσεις",
-  "teamLobby.proposeBuild": "Πρότεινε αυτή τη σύνθεση",
+  "teamLobby.proposeBuild": "Πρότεινε {name}",
   "teamLobby.proposed": "προτάθηκε",
   "teamLobby.proposerBuild": "Σύνθεση ομάδας: {name}",
   "teamLobby.search": "Αναζήτηση στις Συνθέσεις ομάδας…",
@@ -1467,7 +1469,7 @@ export default {
   "teamLobby.spectating": "Οι ομάδες διαλέγουν συνθέσεις",
   "teamLobby.teamNote": "Ομάδα: {team}",
   "teamLobby.voteTitle": "Διάλεξε σύνθεση ομάδας",
-  "teamLobby.withdrawProposal": "Απόσυρση πρότασης",
+  "teamLobby.withdrawProposal": "Απόσυρση πρότασης: {name}",
   "teamLobby.yourVote": "Η ψήφος σου ✓",
 
   "teamPlay.buildCodeLoad": "Αυτό είναι ένα μεμονωμένο build. Φόρτωσέ το στη Δημιουργία χαρακτήρα.",
@@ -1629,7 +1631,7 @@ export default {
     "Ψήφισε την ομάδα σου και μετά πάρε έναν χαρακτήρα. Μόλις γίνουν και τα δύο, η παρέα σου μπαίνει στην ουρά.",
   "tutorial.menu.arena.queueDone": "Μπες στην ουρά",
   "tutorial.menu.arena.signup":
-    "Άνοιξε τις Συνθέσεις ομάδας σου, διάλεξε την ομάδα που έφτιαξες και πρότεινέ την.",
+    "Άνοιξε τις Συνθέσεις ομάδας σου και πάτησε την ομάδα που έφτιαξες για να την προτείνεις.",
   "tutorial.menu.arena.signupDone": "Πρότεινε την ομάδα σου",
   "tutorial.menu.arena.signupTimeout":
     "Ο χρόνος τελείωσε, οπότε το λόμπι διάλεξε μια ομάδα για σένα.",

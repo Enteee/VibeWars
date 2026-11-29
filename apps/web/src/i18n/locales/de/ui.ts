@@ -1439,6 +1439,8 @@ export default {
     one: "Builds für {size} Spieler · {count} weiterer ausgeblendet",
     other: "Builds für {size} Spieler · {count} weitere ausgeblendet",
   },
+  "teamLobby.editBuild": "Bearbeiten",
+  "teamLobby.editBuildLabel": "{name} bearbeiten",
   "teamLobby.escClose": "Esc ✕",
   "teamLobby.invalid": "Ungültig",
   "teamLobby.leave": "Verlassen",
@@ -1451,7 +1453,7 @@ export default {
   "teamLobby.noTeamBuilds": "Du hast keine Team-Builds. Erstelle einen im Team-Editor.",
   "teamLobby.openSeat": "Frei: {professions}-Build",
   "teamLobby.proposals": "Vorschläge",
-  "teamLobby.proposeBuild": "Diesen Build vorschlagen",
+  "teamLobby.proposeBuild": "{name} vorschlagen",
   "teamLobby.proposed": "vorgeschlagen",
   "teamLobby.proposerBuild": "Team-Build von {name}",
   "teamLobby.search": "Deine Team-Builds suchen…",
@@ -1464,7 +1466,7 @@ export default {
   "teamLobby.spectating": "Die Teams wählen ihre Builds",
   "teamLobby.teamNote": "Team: {team}",
   "teamLobby.voteTitle": "Wähle einen Team-Build",
-  "teamLobby.withdrawProposal": "Vorschlag zurückziehen",
+  "teamLobby.withdrawProposal": "Vorschlag zurückziehen: {name}",
   "teamLobby.yourVote": "Deine Stimme ✓",
 
   "teamPlay.buildCodeLoad": "Das ist ein einzelner Build. Lade ihn im Charakter-Editor.",
@@ -1626,7 +1628,7 @@ export default {
     "Stimm für dein Team, dann nimm einen Charakter. Sobald beides erledigt ist, steht deine Gruppe in der Warteschlange.",
   "tutorial.menu.arena.queueDone": "Tritt der Warteschlange bei",
   "tutorial.menu.arena.signup":
-    "Öffne Deine Team-Builds, wähle das Team, das du gebaut hast, und schlag es vor.",
+    "Öffne Deine Team-Builds und klick auf das Team, das du gebaut hast, um es vorzuschlagen.",
   "tutorial.menu.arena.signupDone": "Schlag dein Team vor",
   "tutorial.menu.arena.signupTimeout":
     "Die Zeit ist abgelaufen, also hat die Lobby ein Team für dich gewählt.",

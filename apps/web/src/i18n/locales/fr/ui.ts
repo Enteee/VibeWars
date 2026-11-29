@@ -1512,6 +1512,8 @@ export default {
     many: "Builds à {size} joueurs affichés · {count} autres masqués",
     other: "Builds à {size} joueurs affichés · {count} autres masqués",
   },
+  "teamLobby.editBuild": "Modifier",
+  "teamLobby.editBuildLabel": "Modifier {name}",
   "teamLobby.escClose": "Esc ✕",
   "teamLobby.invalid": "Invalide",
   "teamLobby.leave": "Quitter",
@@ -1524,7 +1526,7 @@ export default {
   "teamLobby.noTeamBuilds": "Tu n'as aucun Build d'équipe. Crées-en un dans l'Atelier d'équipes.",
   "teamLobby.openSeat": "Libre : build {professions}",
   "teamLobby.proposals": "Propositions",
-  "teamLobby.proposeBuild": "Proposer ce build",
+  "teamLobby.proposeBuild": "Proposer {name}",
   "teamLobby.proposed": "proposé",
   "teamLobby.proposerBuild": "Build d'équipe de {name}",
   "teamLobby.search": "Chercher dans tes Builds d'équipe…",
@@ -1538,7 +1540,7 @@ export default {
   "teamLobby.spectating": "Les équipes choisissent leurs builds",
   "teamLobby.teamNote": "Équipe : {team}",
   "teamLobby.voteTitle": "Choisis un build d'équipe",
-  "teamLobby.withdrawProposal": "Retirer la proposition",
+  "teamLobby.withdrawProposal": "Retirer la proposition : {name}",
   "teamLobby.yourVote": "Ton vote ✓",
 
   "teamPlay.buildCodeLoad": "C'est un build seul. Charge-le dans l'Atelier de personnages.",
@@ -1701,7 +1703,7 @@ export default {
     "Vote pour ton équipe, puis prends un personnage. Une fois les deux faits, ton groupe est dans la file.",
   "tutorial.menu.arena.queueDone": "Rejoins la file",
   "tutorial.menu.arena.signup":
-    "Ouvre Tes Builds d'équipe, choisis l'équipe que tu as créée et propose-la.",
+    "Ouvre Tes Builds d'équipe et clique sur l'équipe que tu as créée pour la proposer.",
   "tutorial.menu.arena.signupDone": "Propose ton équipe",
   "tutorial.menu.arena.signupTimeout":
     "Le temps est écoulé, le salon a donc choisi une équipe pour toi.",

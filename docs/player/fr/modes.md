@@ -333,9 +333,10 @@ Salon d'équipe est prêt. Voter et prendre une place te marquent comme prêt.
 
 **Vote.** Toute personne d'un camp peut proposer un Build d'équipe d'exactement
 la taille de ce camp, une proposition chacun. Tes Builds d'équipe s'ouvrent depuis
-l'onglet **Tes Builds d'équipe** à droite : cherche-les par nom, clique sur l'un
-pour voir ses membres, puis **Proposer ce build** ; sur les tiens, **Retirer la
-proposition**. Esc le ferme. Seuls tes Builds d'équipe de cette taille et sans
+l'onglet **Tes Builds d'équipe** à droite : cherche-les par nom, et clique sur l'un pour le proposer, ou
+de nouveau sur celui que tu proposes pour le retirer. **Modifier**, à côté de chacun, l'ouvre dans
+l'Atelier d'équipes sans que tu perdes ta place : Sauver ou Retour te ramène au salon, et sauver le
+build que tu proposes le propose de nouveau tel qu'il est maintenant. Esc ferme le panneau. Seuls tes Builds d'équipe de cette taille et sans
 problème sont listés ; le panneau indique combien il en masque d'autres tailles.
 Chacun peut voter pour l'une des propositions de son camp, la sienne comprise.
 Chaque proposition est une carte montrant chaque membre tenant ses armes, avec

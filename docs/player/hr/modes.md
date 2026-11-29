@@ -317,9 +317,10 @@ sobi spremni. Glasanje i uzimanje mjesta označavaju te kao spremnog.
 
 **Glasaj.** Svatko na strani može predložiti timski sastav točno te
 veličine strane, po jedan prijedlog. Tvoji se timski sastavi otvaraju s kartice **Tvoji
-timski sastavi** desno: pretražuj ih po imenu, klikni jedan da vidiš
-njegove članove, zatim **Predloži ovaj sastav**; na svom, **Povuci
-prijedlog**. Esc ga zatvara. Navedeni su samo tvoji timski sastavi te veličine i
+timski sastavi** desno: pretražuj ih po imenu i klikni jedan da ga predložiš, ili ponovno
+svoj predloženi da ga povučeš. **Uredi**, pokraj svakoga, otvara ga u Uređivaču timova dok
+zadržavaš svoje mjesto: Spremi ili Natrag vraća te u sobu, a spremanje tvog predloženog
+sastava ponovno ga predlaže onakvog kakav je sada. Esc zatvara ladicu. Navedeni su samo tvoji timski sastavi te veličine i
 bez problema; ladica kaže koliko ih je drugih veličina
 izostavila. Svatko može glasati za jedan od prijedloga
 svoje strane, uključujući vlastiti. Svaki je prijedlog kartica

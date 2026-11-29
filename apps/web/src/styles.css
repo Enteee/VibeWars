@@ -5160,6 +5160,8 @@ body:has(> .splash) #menu-background::after {
 }
 
 .team-lobby-drawer-row {
+  display: flex;
+  align-items: stretch;
   border: 1px solid var(--line);
   border-radius: 5px;
   background: var(--bg);
@@ -5173,8 +5175,10 @@ body:has(> .splash) #menu-background::after {
 .screen .team-lobby-drawer-row-head {
   display: flex;
   flex-direction: column;
+  flex: 1;
   gap: 0.35rem;
-  width: 100%;
+  min-width: 0;
+  min-height: 44px;
   padding: 0.5rem 0.6rem;
   border: 0;
   background: none;
@@ -5220,38 +5224,17 @@ body:has(> .splash) #menu-background::after {
   font-size: 0.7rem;
 }
 
-.team-lobby-drawer-members {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.4rem;
-  margin: 0 0.6rem;
-  padding-top: 0.5rem;
-  border-top: 1px solid var(--line);
-}
-
-.team-lobby-drawer-member {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  min-width: 0;
-  padding: 0.3rem;
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  background: var(--panel);
-  font-size: 0.75rem;
-}
-
-.team-lobby-drawer-member-name {
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.screen .team-lobby-drawer-go {
-  display: block;
-  margin-block: 0.5rem 0.6rem;
-  margin-inline: auto 0.6rem;
+/* Beside the row's button, never inside it (#4383): a tap on Edit
+   never also proposes. */
+.screen .team-lobby-drawer-edit {
+  min-width: 44px;
+  min-height: 44px;
+  margin: 0;
+  border: 0;
+  border-inline-start: 1px solid var(--line);
+  border-radius: 0 5px 5px 0;
+  background: none;
+  color: var(--ink-dim);
 }
 
 /* A vote's state on the shared team card (#1864): yours, and the build

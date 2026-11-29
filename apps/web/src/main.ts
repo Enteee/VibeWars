@@ -2035,6 +2035,7 @@ async function main(): Promise<void> {
         // The sidebar comes back at the size the build was saved at (#3794).
         saveTeamSize("teams", saved.size);
         menuQuest?.event({ kind: "team-saved", team: saved, isNew: !state.stored });
+        await teamsChanged(saved.id);
       },
       onDraft: (draft) => {
         menuQuest?.event({
@@ -2046,13 +2047,16 @@ async function main(): Promise<void> {
       },
       onDuplicate: (source) => {
         void (async () => {
-          await teams.save(duplicateTeam(source, crypto.randomUUID()));
+          const copy = duplicateTeam(source, crypto.randomUUID());
+          await teams.save(copy);
+          await teamsChanged(copy.id);
           showMenu();
         })();
       },
       onDelete: (id) => {
         void (async () => {
           await teams.delete(id);
+          await teamsChanged(id);
           showMenu();
         })();
       },
@@ -2853,6 +2857,34 @@ async function main(): Promise<void> {
   };
 
   /**
+   * Saved Team Builds changed while a Team Lobby is open (#4383): its
+   * drawer lists them again, and a change to the proposed one in the
+   * vote proposes it again, or withdraws it once it is gone or no
+   * longer proposable.
+   */
+  const teamsChanged = async (changedId: string): Promise<void> => {
+    const picks = teamPicks;
+    if (picks === undefined) {
+      return;
+    }
+    const [{ teams: saved }, { characters: roster }] = await Promise.all([
+      teams.list(),
+      characters.list(),
+    ]);
+    if (teamPicks !== picks) {
+      return;
+    }
+    picks.teams = saved;
+    picks.solo = soloEntries(rosterOrder(roster, loadStarterCharacterId()), saved);
+    const snapshot = lobby?.getSnapshot();
+    if (picks.proposed !== changedId || snapshot?.teamLobby?.stage !== "vote") {
+      lobbyChanged();
+      return;
+    }
+    proposeTeam(proposableTeams(saved, snapshot.teamSize).find(({ id }) => id === changedId)?.id);
+  };
+
+  /**
    * At 1v1 (#2141, #2387) there are no Team Builds: a player on a side
    * proposes the chooser's pick in the vote, the active character until a
    * click, and again once that changes. In the claim stage it takes its
@@ -2945,6 +2977,18 @@ async function main(): Promise<void> {
           lobby?.vote(proposerId);
         },
         onPropose: proposeTeam,
+        // The seat stays (Q230): the editor's way out comes back to the lobby.
+        onEdit: (teamId) => {
+          void (async () => {
+            const [team, { characters: roster }] = await Promise.all([
+              teams.load(teamId),
+              characters.list(),
+            ]);
+            if (team !== undefined && lobby === joined) {
+              showTeamEditor(openedTeam(team, true), roster);
+            }
+          })();
+        },
         onPickSolo: pickSolo,
         onClaim: (slot) => {
           lobby?.claim(slot);

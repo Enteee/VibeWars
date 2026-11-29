@@ -311,8 +311,11 @@ Lobby-ul de echipă sunt gata. Votul și ocuparea unui loc te marchează ca fiin
 
 **Vot.** Oricine dintr-o parte poate propune un Build de echipă de exact mărimea acelei
 părți, câte o propunere de persoană. Buildurile tale se deschid din fila **Buildurile
-tale de echipă** din dreapta: caută-le după nume, dă clic pe unul ca să-i vezi membrii,
-apoi **Propune acest build**; pe al tău, **Retrage propunerea**. Esc o închide. Sunt
+tale de echipă** din dreapta: caută-le după nume și dă clic pe unul ca să-l propui, sau
+din nou pe cel propus de tine ca să-l retragi. **Editează**, lângă fiecare, îl deschide
+în Constructorul de echipe cât timp îți păstrezi locul: Salvează sau Înapoi te întoarce
+în lobby, iar salvarea buildului propus de tine îl propune din nou așa cum este acum. Esc
+închide sertarul. Sunt
 listate doar Buildurile tale de echipă de acea mărime și fără probleme; sertarul spune
 câte de alte mărimi lasă deoparte. Oricine poate vota una dintre propunerile părții lui,
 inclusiv pe a sa. Fiecare propunere este o carte care arată fiecare membru cu armele în
