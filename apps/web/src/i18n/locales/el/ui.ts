@@ -16,6 +16,8 @@ export default {
   "app.malformedRelayLink": "Ο σύνδεσμος αναμεταδότη δεν είναι έγκυρος. Δεν αποθηκεύτηκε τίποτα.",
   "app.ownLobby": "Αυτό είναι το δικό σου λόμπι",
 
+  "arenaNotice.groundFailed":
+    "Το έδαφος αυτού του χάρτη δεν φορτώθηκε. Φόρτωσε ξανά τη σελίδα για να δοκιμάσεις πάλι.",
   "arenaNotice.noWebGl":
     "Η αρένα χρειάζεται WebGL, που είναι απενεργοποιημένο σε αυτόν τον browser. Ενεργοποίησε την επιτάχυνση υλικού ή δοκίμασε άλλον browser.",
   "arenaNotice.watching": "Παρακολούθηση, {seconds} δ πίσω…",
@@ -412,8 +414,6 @@ export default {
   "cosmetics.detail": "{name}: {requirement}",
   "cosmetics.locked": "Κλειδωμένο",
   "cosmetics.previewing": "Προεπισκόπηση: {name}",
-  "cosmetics.previewPrimary": "Κύρια",
-  "cosmetics.previewSecondary": "Δευτερεύουσα",
   "cosmetics.height": "Ύψος",
   "cosmetics.heightShort": "Κοντό",
   "cosmetics.heightAverage": "Μέτριο",
@@ -423,10 +423,8 @@ export default {
   "cosmetics.buildAverage": "Μέτριος",
   "cosmetics.buildHeavy": "Εύσωμος",
   "cosmetics.none": "Κανένα",
-  "cosmetics.requires.streak": {
-    one: "{count} βαθμολογημένη νίκη στη σειρά",
-    other: "{count} βαθμολογημένες νίκες στη σειρά",
-  },
+  "cosmetics.flameAuto":
+    "Ένα σερί {count} ή περισσότερων βαθμολογημένων νικών ανάβει μια φλόγα δίπλα στο όνομά σου.",
   "cosmetics.requires.top": "Top {rank}",
   "cosmetics.requires.wins": {
     one: "{count} βαθμολογημένη νίκη",
@@ -435,7 +433,6 @@ export default {
   "cosmetics.slot.aura": "Αύρα εδάφους",
   "cosmetics.slot.dissolve": "Διάλυση θανάτου",
   "cosmetics.slot.emblemFrame": "Πλαίσιο εμβλήματος",
-  "cosmetics.slot.flame": "Φλόγα σερί νικών",
   "cosmetics.slot.frame": "Πλαίσιο ονόματος",
   "cosmetics.slot.spawn": "Στυλ εμφάνισης",
   "cosmetics.slot.swing": "Ίχνος όπλου",
@@ -579,6 +576,8 @@ export default {
   "help.label": "Βοήθεια",
   "help.licences": "Άδειες τρίτων",
   "help.pages": "σελίδες βοήθειας",
+  "help.restartTutorial": "Επανεκκίνηση εκμάθησης",
+  "help.restartTutorialBusy": "Φύγε πρώτα από τον αγώνα ή την ουρά",
   "help.source": "Πηγαίος κώδικας",
   "help.trailer": "Τρέιλερ",
   "help.trailerDownload": "Λήψη",
@@ -1545,12 +1544,6 @@ export default {
   "training.reset": "επαναφορά",
   "training.resetDivider": "επαναφορά",
   "training.scenario": "σενάριο",
-  "training.scenario.target-dummy.label": "Ομοίωμα στόχου",
-  "training.scenario.target-dummy.teaches":
-    "Τι κάνει πραγματικά μία εκτέλεση: με 60 πανοπλία, ακριβώς τον αριθμό της επεξήγησης.",
-  "training.scenario.time-to-kill.label": "Χρόνος εξόντωσης",
-  "training.scenario.time-to-kill.teaches":
-    "Η σταθερή σου απόδοση: πόσο αντέχει ένας μάγος με 480 υγεία, ξανά και ξανά.",
   "training.scenario.physical-vs-elemental.label": "Φυσική έναντι στοιχειακής",
   "training.scenario.physical-vs-elemental.teaches":
     "Ότι η πανοπλία απαντά σε τύπο ζημιάς: ένας Warrior και το Stalwart Insignia μετριάζουν ένα σπαθί και όχι ένα Fireball, ένας Ranger μετριάζει ένα Fireball και όχι ένα σπαθί.",
@@ -1572,21 +1565,9 @@ export default {
   "training.scenario.blind-denial.label": "Blind",
   "training.scenario.blind-denial.teaches":
     "Ότι ένας τυφλωμένος επιτιθέμενος αστοχεί σε εννέα χτυπήματα στα δέκα: δύο τοξότες, ο ένας τυφλός.",
-  "training.scenario.kiting-and-cripple.label": "Kiting και Crippled",
-  "training.scenario.kiting-and-cripple.teaches":
-    "Σημάδεμα μπροστά από κινούμενο στόχο, και ότι ένας στόχος με Crippled περπατά με μισή ταχύτητα.",
-  "training.scenario.weapon-dps.label": "DPS όπλου",
-  "training.scenario.weapon-dps.teaches":
-    "Τι κάνει το όπλο σου ανά δευτερόλεπτο: πάτα Space και διάβασε τη γραμμή του όπλου.",
-  "training.scenario.dodge-drill.label": "Άσκηση αποφυγής",
-  "training.scenario.dodge-drill.teaches":
-    "Ότι ένα βέλος πέφτει εκεί που θα ήσουν: στρίψε αφού φύγει από το τόξο.",
   "training.scenario.obstacles-and-los.label": "Ορατότητα και εμβέλεια",
   "training.scenario.obstacles-and-los.teaches":
     "Ότι το να βλέπεις έναν εχθρό δεν σημαίνει ότι τον φτάνεις: μια ικανότητα σε κάποιον πίσω από την κολόνα την παρακάμπτει, και σε κάποιον εκτός εμβέλειας πλησιάζει.",
-  "training.scenario.fireball-dodge.label": "Απόφυγε το Fireball",
-  "training.scenario.fireball-dodge.teaches":
-    "Ότι ένα Fireball πετά σαν βέλος: κάνε στην άκρη μόλις φύγει και τίποτα δεν καίγεται (#535).",
   "training.scenario.block.label": "Απόκρουση",
   "training.scenario.block.teaches":
     "Ότι το Guardian αποκρούει τα μισά σου χτυπήματα, ενώ ένα ξόρκι περνά (#534).",
@@ -1596,15 +1577,6 @@ export default {
   "training.scenario.aoe-cluster.label": "Περιοχή: η ομάδα",
   "training.scenario.aoe-cluster.teaches":
     "Ότι η ζημιά περιοχής κεντράρεται στον στόχο της: ένα Fireball στο κέντρο καίει και τους πέντε και κανέναν από τους δύο ουραγούς.",
-  "training.scenario.aoe-cap.label": "Περιοχή: το όριο",
-  "training.scenario.aoe-cap.teaches":
-    "Ότι το Barrage σταματά στους έξι: επτά στριμωγμένοι, και ένας γλιτώνει πάντα.",
-  "training.scenario.aoe-friendly-fire.label": "Περιοχή: φίλια πυρά",
-  "training.scenario.aoe-friendly-fire.teaches":
-    "Ότι η ζημιά περιοχής δεν πληγώνει ποτέ τη δική σου πλευρά: ο σύμμαχος μέσα στην ομάδα δεν παθαίνει τίποτα.",
-  "training.scenario.aoe-line-of-sight.label": "Περιοχή: οπτική επαφή",
-  "training.scenario.aoe-line-of-sight.teaches":
-    "Ότι η ζημιά περιοχής σταματά στους τοίχους: οι τρεις μπροστά από την κολόνα καίγονται, οι δύο πίσω της όχι.",
   "training.scenario.moving-targets.label": "Κινούμενοι στόχοι",
   "training.scenario.moving-targets.teaches":
     "Να χτυπάς ό,τι κινείται: σημάδεψε μπροστά από έναν δρομέα, πρόλαβε κάποιον που φεύγει και γύρνα σε όποιον σε κυνηγά.",
@@ -1728,9 +1700,8 @@ export default {
   "tutorial.menu.team.sizeDone": "Το μέγεθος ομάδας είναι 2v2",
   "tutorial.menu.team.open": "Άνοιξε τις Ομάδες, όπου είναι οι συνθέσεις ομάδων σου.",
   "tutorial.menu.team.openDone": "Άνοιξε τις Ομάδες",
-  "tutorial.menu.team.problems":
-    "Η Αποθήκευση αποθηκεύει πάντα την ομάδα. Η υπόδειξή της ονομάζει το πρώτο που εμποδίζει την ομάδα να παίξει.",
-  "tutorial.menu.team.save": "Αποθήκευσε την ομάδα σου.",
+  "tutorial.menu.team.save":
+    "Αποθήκευσε την ομάδα σου. Η Αποθήκευση την αποθηκεύει πάντα, και η υπόδειξή της ονομάζει ό,τι ακόμη την εμποδίζει να παίξει.",
   "tutorial.menu.team.saveDone": "Αποθήκευση",
   "tutorial.menu.team.title": "Φτιάξε μια ομάδα για να πετύχεις.",
   "tutorial.gate.hint": "Μέσα στην ομίχλη, πίσω μου.",

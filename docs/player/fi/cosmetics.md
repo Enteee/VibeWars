@@ -8,29 +8,30 @@ Ansaitset kosmetiikkaa vahvistetuilla rankatuilla voitoilla, sellaisina kuin jul
 ne laskee. Kukaan ei jaa niitä: kuka tahansa voi tarkistaa tulostaulun ja nähdä, mitä olet
 ansainnut.
 
-| Esine                                        | Miten ansaitaan               |
-| -------------------------------------------- | ----------------------------- |
-| Jadekehys ja arvonimi Haastaja               | 5 rankattua voittoa           |
-| Sammalaura, Sammaljälki, Sammalisku          | 5 rankattua voittoa           |
-| Tunnuksen kehys reunuksen värissä            | 5 rankattua voittoa           |
-| Ruusukehys ja arvonimi Veteraani             | 25 rankattua voittoa          |
-| Hiillosaura, Hiillosjälki, Hiillosisku       | 25 rankattua voittoa          |
-| Nouseva valo, Tuhkahaihtuminen               | 25 rankattua voittoa          |
-| Huurreaura, Huurrejälki, Huurreisku          | 75 rankattua voittoa          |
-| Lehtipyörre, Usvahaihtuminen                 | 75 rankattua voittoa          |
-| Rautainen tunnuksen kehys                    | 75 rankattua voittoa          |
-| Sinivihreä kehys ja arvonimi Sotaherra       | 200 rankattua voittoa         |
-| Terälehtisade, Sirpalehaihtuminen            | 200 rankattua voittoa         |
-| Hopeinen tunnuksen kehys                     | 200 rankattua voittoa         |
-| Tähtivaloaura, Tähtivalojälki, Tähtivaloisku | 500 rankattua voittoa         |
-| Tähtisade, Tähtipölyhaihtuminen              | 500 rankattua voittoa         |
-| Orkideakehys ja arvonimi Mestari             | Sija Top 100:ssa              |
-| Kullattu tunnuksen kehys                     | Sija Top 100:ssa              |
-| Voittoputken liekki                          | 3 rankattua voittoa peräkkäin |
+| Esine                                        | Miten ansaitaan       |
+| -------------------------------------------- | --------------------- |
+| Jadekehys ja arvonimi Haastaja               | 5 rankattua voittoa   |
+| Sammalaura, Sammaljälki, Sammalisku          | 5 rankattua voittoa   |
+| Tunnuksen kehys reunuksen värissä            | 5 rankattua voittoa   |
+| Ruusukehys ja arvonimi Veteraani             | 25 rankattua voittoa  |
+| Hiillosaura, Hiillosjälki, Hiillosisku       | 25 rankattua voittoa  |
+| Nouseva valo, Tuhkahaihtuminen               | 25 rankattua voittoa  |
+| Huurreaura, Huurrejälki, Huurreisku          | 75 rankattua voittoa  |
+| Lehtipyörre, Usvahaihtuminen                 | 75 rankattua voittoa  |
+| Rautainen tunnuksen kehys                    | 75 rankattua voittoa  |
+| Sinivihreä kehys ja arvonimi Sotaherra       | 200 rankattua voittoa |
+| Terälehtisade, Sirpalehaihtuminen            | 200 rankattua voittoa |
+| Hopeinen tunnuksen kehys                     | 200 rankattua voittoa |
+| Tähtivaloaura, Tähtivalojälki, Tähtivaloisku | 500 rankattua voittoa |
+| Tähtisade, Tähtipölyhaihtuminen              | 500 rankattua voittoa |
+| Orkideakehys ja arvonimi Mestari             | Sija Top 100:ssa      |
+| Kullattu tunnuksen kehys                     | Sija Top 100:ssa      |
 
-Top 100:n esineet ja liekki säilyvät vain niin kauan kuin pidät ne. Jos putoat Top 100:sta tai
-häviät rankatun ottelun, ne palaavat oletusulkoasuun, kunnes ansaitset ne uudelleen. Valintasi
-pysyy valittuna.
+Top 100:n esineet säilyvät vain niin kauan kuin pidät ne. Jos putoat Top 100:sta, ne palaavat
+oletusulkoasuun, kunnes ansaitset ne uudelleen. Valintasi pysyy valittuna.
+
+Voittoputken liekkiä et valitse itse. Se syttyy itsestään nimesi viereen, kun sinulla on 3 rankatun
+voiton putki, ja sammuu, kun putki päättyy. Jokainen pelaaja näkee sen, aulassa ja ottelussa.
 
 ## Maassa
 
@@ -61,7 +62,7 @@ johon osoitat tai joka on kohdistettuna, sekä sen, millä sen ansaitsee. Lukitt
 himmennetty, ja siinä on pieni riippulukko. Valintasi tulee voimaan heti. Muut pelaajat näkevät sen
 seuraavasta aulasta alkaen, johon liityt.
 
-Rivien vieressä (puhelimella niiden yläpuolella) hahmosi pitää ulkoasuasi ja kuljeskelee ympäriinsä: kävelee, seisoo, lyö ja loitsii, joten aura, jälki ja aseen jälki näkyvät liikkeessä. Se pysyy näkyvissä, kun vierität. Sen alla olevat Ensisijainen- ja Toissijainen-valitsimet näyttävät ulkoasun millä tahansa ammattiparilla; ne muuttavat vain esikatselua, eivät koskaan hahmoasi. Pidä näytettä painettuna kokeillaksesi sitä, lukittuakin: rivi kertoo, mitä esikatselet, ja niin kauan kuin se on lukittu, millä sen ansaitsee. Päästä irti ansaitun esineen kohdalla pukeaksesi sen. Päästä irti lukitun kohdalla tai liu'uta pois näytteeltä, eikä mikään muutu. Näppäimistöllä pidä välilyöntiä pohjassa näytteen kohdalla.
+Rivien vieressä (puhelimella niiden yläpuolella) hahmosi pitää ulkoasuasi ja kuljeskelee ympäriinsä: kävelee, seisoo, lyö ja loitsii, joten aura, jälki ja aseen jälki näkyvät liikkeessä. Se pysyy näkyvissä, kun vierität. Sen alla olevat Ensisijainen- ja Toissijainen-valitsimet toimivat kuten Hahmoeditorissa ja näyttävät ulkoasun millä tahansa ammattiparilla; ne muuttavat vain esikatselua, eivät koskaan hahmoasi. Pidä näytettä painettuna kokeillaksesi sitä, lukittuakin: rivi kertoo, mitä esikatselet, ja niin kauan kuin se on lukittu, millä sen ansaitsee. Päästä irti ansaitun esineen kohdalla pukeaksesi sen. Päästä irti lukitun kohdalla tai liu'uta pois näytteeltä, eikä mikään muutu. Näppäimistöllä pidä välilyöntiä pohjassa näytteen kohdalla.
 
 ## Muiden pelaajien kosmetiikan näkeminen
 

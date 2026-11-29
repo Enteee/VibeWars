@@ -8,7 +8,7 @@ dokunarak oyna: bkz. [Dokunmatik](controls.md#dokunmatik).
 
 ## Öğretici
 
-VibeWars'ı ilk açtığında sana kısa bir öğretici önerir: hareket etmeyi ve dövüşmeyi öğreten bir kanyon yürüyüşü. Ardından menüde adım adım devam eder: karakterinin uzmanlığını değiştir, iki kişilik bir takım kur, her modun ne işe yaradığını gör ve o takımı Takım Arenası'nda ilk 2v2 maçı için sıraya koy. Bir adım bir kontrolü gösterirken menünün geri kalanı karartılır. Öğreticiyi istediğin an **Öğreticiyi atla** ile atlayabilirsin.
+VibeWars'ı ilk açtığında sana kısa bir öğretici önerir: hareket etmeyi ve dövüşmeyi öğreten bir kanyon yürüyüşü. Ardından menüde adım adım devam eder: karakterinin uzmanlığını değiştir, iki kişilik bir takım kur, her modun ne işe yaradığını gör ve o takımı Takım Arenası'nda ilk 2v2 maçı için sıraya koy. Bir adım bir kontrolü gösterirken menünün geri kalanı karartılır. Öğreticiyi istediğin an **Öğreticiyi atla** ile atlayabilirsin. Menüdeyken **Yardım → Öğreticiyi yeniden başlat** ile istediğin an yeniden oynayabilirsin.
 
 ## Mod şeridi
 
@@ -211,7 +211,8 @@ etiketi** yaz; herkes onu adından sonra görür, `Ente [VIBE]` gibi.
 Etiket ayarlıyken altında **Lonca pelerini** tasarımcısı belirir:
 istediğin pelerin ve kenar rengini seç, bir amblem çiz; bedenin her maçta
 pelerini giyer: dururken kenarında ince bir şeride katlanır, hareket
-ederken arkanda dalgalanır. Menüdeki karakterlerin de onu gösterir.
+ederken arkanda dalgalanır. Amblemi, figürün kameraya sırtını döndüğünde
+pelerinin arkasında görünür. Menüdeki karakterlerin de onu gösterir.
 **Pelerin yok** onu çıkarır. Takımının mavisine ya da rakiplerinin kırmızısına fazla yakın bir renk, çizilirken ondan biraz uzaklaştırılır, böylece hiçbir pelerin bir takıma benzemez.
 
 Bir değişiklik, içinde olduğun lobide hemen geçerli olur.

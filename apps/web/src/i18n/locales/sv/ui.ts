@@ -14,6 +14,7 @@ export default {
   "app.malformedRelayLink": "Relälänken är ogiltig. Inget sparades.",
   "app.ownLobby": "Det är din egen lobby",
 
+  "arenaNotice.groundFailed": "Kartans mark laddades inte. Ladda om sidan för att försöka igen.",
   "arenaNotice.noWebGl":
     "Arenan behöver WebGL, och den här webbläsaren har det avstängt. Slå på hårdvaruacceleration eller prova en annan webbläsare.",
   "arenaNotice.watching": "Tittar, {seconds} s efter…",
@@ -404,8 +405,6 @@ export default {
   "cosmetics.detail": "{name}: {requirement}",
   "cosmetics.locked": "Låst",
   "cosmetics.previewing": "Förhandsvisning: {name}",
-  "cosmetics.previewPrimary": "Primär",
-  "cosmetics.previewSecondary": "Sekundär",
   "cosmetics.height": "Längd",
   "cosmetics.heightShort": "Kort",
   "cosmetics.heightAverage": "Medel",
@@ -415,10 +414,8 @@ export default {
   "cosmetics.buildAverage": "Medel",
   "cosmetics.buildHeavy": "Kraftig",
   "cosmetics.none": "Ingen",
-  "cosmetics.requires.streak": {
-    one: "{count} rankad vinst i rad",
-    other: "{count} rankade vinster i rad",
-  },
+  "cosmetics.flameAuto":
+    "En svit på {count} eller fler rankade segrar tänder en låga vid ditt namn.",
   "cosmetics.requires.top": "Topp {rank}",
   "cosmetics.requires.wins": {
     one: "{count} rankad vinst",
@@ -427,7 +424,6 @@ export default {
   "cosmetics.slot.aura": "Markaura",
   "cosmetics.slot.dissolve": "Dödsupplösning",
   "cosmetics.slot.emblemFrame": "Emblemram",
-  "cosmetics.slot.flame": "Segersvitens låga",
   "cosmetics.slot.frame": "Namnskyltens ram",
   "cosmetics.slot.spawn": "Ankomststil",
   "cosmetics.slot.swing": "Vapenspår",
@@ -571,6 +567,8 @@ export default {
   "help.label": "Hjälp",
   "help.licences": "Tredjepartslicenser",
   "help.pages": "hjälpsidor",
+  "help.restartTutorial": "Starta om guiden",
+  "help.restartTutorialBusy": "Lämna matchen eller kön först",
   "help.source": "Källkod",
   "help.trailer": "Trailer",
   "help.trailerDownload": "Ladda ned",
@@ -1519,12 +1517,6 @@ export default {
   "training.reset": "återställ",
   "training.resetDivider": "återställd",
   "training.scenario": "scenario",
-  "training.scenario.target-dummy.label": "Träningsdocka",
-  "training.scenario.target-dummy.teaches":
-    "Vad ett enda kast faktiskt gör: vid 60 i rustning exakt siffran i beskrivningen.",
-  "training.scenario.time-to-kill.label": "Tid till död",
-  "training.scenario.time-to-kill.teaches":
-    "Din uthålliga skada: hur länge en besvärjare med 480 hälsa håller, om och om igen.",
   "training.scenario.physical-vs-elemental.label": "Fysisk mot elementär",
   "training.scenario.physical-vs-elemental.teaches":
     "Att rustning svarar mot en skadetyp: en Warrior med Stalwart dämpar ett svärd men inte en Fireball, en Ranger dämpar en Fireball men inte ett svärd.",
@@ -1546,21 +1538,9 @@ export default {
   "training.scenario.blind-denial.label": "Blind",
   "training.scenario.blind-denial.teaches":
     "Att en anfallare med Blind missar nio slag av tio: två bågskyttar, den ena med Blind.",
-  "training.scenario.kiting-and-cripple.label": "Kiting och Crippled",
-  "training.scenario.kiting-and-cripple.teaches":
-    "Att sikta framför ett rörligt mål, och att ett mål med Crippled går i halv fart.",
-  "training.scenario.weapon-dps.label": "Vapen-DPS",
-  "training.scenario.weapon-dps.teaches":
-    "Vad ditt vapen gör per sekund: tryck Space och läs vapenraden.",
-  "training.scenario.dodge-drill.label": "Undvikandeövning",
-  "training.scenario.dodge-drill.teaches":
-    "Att en pil landar där du skulle ha varit: vänd när den lämnat bågen.",
   "training.scenario.obstacles-and-los.label": "Sikt och räckvidd",
   "training.scenario.obstacles-and-los.teaches":
     "Att se en fiende är inte att nå den: en förmåga mot en bakom pelaren går runt den, och mot en utom räckhåll går närmare.",
-  "training.scenario.fireball-dodge.label": "Undvik Fireball",
-  "training.scenario.fireball-dodge.teaches":
-    "Att en Fireball flyger som en pil: kliv åt sidan när den lämnar och inget brinner (#535).",
   "training.scenario.block.label": "Blockering",
   "training.scenario.block.teaches":
     "Att Guardian vänder bort hälften av dina slag, och att en formel går rakt igenom (#534).",
@@ -1570,15 +1550,6 @@ export default {
   "training.scenario.aoe-cluster.label": "Område: klungan",
   "training.scenario.aoe-cluster.teaches":
     "Att områdesskada centreras på sitt mål: en Fireball i mitten bränner alla fem och ingen av eftersläntrarna.",
-  "training.scenario.aoe-cap.label": "Område: taket",
-  "training.scenario.aoe-cap.teaches":
-    "Att Barrage stannar vid sex: sju tätt packade, och en klarar sig alltid.",
-  "training.scenario.aoe-friendly-fire.label": "Område: egen eld",
-  "training.scenario.aoe-friendly-fire.teaches":
-    "Att områdesskada aldrig skadar din egen sida: den allierade i klungan tar ingenting.",
-  "training.scenario.aoe-line-of-sight.label": "Område: siktlinje",
-  "training.scenario.aoe-line-of-sight.teaches":
-    "Att områdesskada stannar vid väggar: de tre framför pelaren brinner, de två bakom den gör det inte.",
   "training.scenario.moving-targets.label": "Rörliga mål",
   "training.scenario.moving-targets.teaches":
     "Att träffa det som rör sig: sikta framför en löpare, fånga en som flyr och vänd dig mot en som jagar dig.",
@@ -1696,9 +1667,8 @@ export default {
   "tutorial.menu.team.sizeDone": "Lagstorleken är 2v2",
   "tutorial.menu.team.open": "Öppna Lag, där dina lagbuilds finns.",
   "tutorial.menu.team.openDone": "Öppna Lag",
-  "tutorial.menu.team.problems":
-    "Spara sparar alltid laget. Dess tips nämner det första som hindrar laget från att spelas.",
-  "tutorial.menu.team.save": "Spara ditt lag.",
+  "tutorial.menu.team.save":
+    "Spara ditt lag. Spara lagrar det alltid, och tipset nämner allt som fortfarande hindrar laget från att spelas.",
   "tutorial.menu.team.saveDone": "Spara",
   "tutorial.menu.team.title": "Bygg ett lag för att lyckas.",
   "tutorial.gate.hint": "In i dimman, efter mig.",

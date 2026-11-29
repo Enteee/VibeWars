@@ -14,6 +14,8 @@ export default {
   "app.malformedRelayLink": "Ce lien de relais n'est pas valide. Rien n'a été enregistré.",
   "app.ownLobby": "C'est ton propre salon",
 
+  "arenaNotice.groundFailed":
+    "Le sol de cette carte n’a pas chargé. Recharge la page pour réessayer.",
   "arenaNotice.noWebGl":
     "L'arène a besoin de WebGL, désactivé dans ce navigateur. Active l'accélération matérielle ou essaie un autre navigateur.",
   "arenaNotice.watching": "Spectateur, {seconds} s de retard…",
@@ -427,8 +429,6 @@ export default {
   "cosmetics.detail": "{name} : {requirement}",
   "cosmetics.locked": "Verrouillé",
   "cosmetics.previewing": "Aperçu : {name}",
-  "cosmetics.previewPrimary": "Principale",
-  "cosmetics.previewSecondary": "Secondaire",
   "cosmetics.height": "Taille",
   "cosmetics.heightShort": "Petite",
   "cosmetics.heightAverage": "Moyenne",
@@ -438,11 +438,8 @@ export default {
   "cosmetics.buildAverage": "Moyenne",
   "cosmetics.buildHeavy": "Massive",
   "cosmetics.none": "Aucun",
-  "cosmetics.requires.streak": {
-    one: "{count} victoire classée d'affilée",
-    many: "{count} victoires classées d'affilée",
-    other: "{count} victoires classées d'affilée",
-  },
+  "cosmetics.flameAuto":
+    "Une série de {count} victoires classées ou plus allume une flamme à côté de votre nom.",
   "cosmetics.requires.top": "Top {rank}",
   "cosmetics.requires.wins": {
     one: "{count} victoire classée",
@@ -452,7 +449,6 @@ export default {
   "cosmetics.slot.aura": "Aura au sol",
   "cosmetics.slot.dissolve": "Dissolution à la mort",
   "cosmetics.slot.emblemFrame": "Cadre d’emblème",
-  "cosmetics.slot.flame": "Flamme de série",
   "cosmetics.slot.frame": "Cadre de la plaque de nom",
   "cosmetics.slot.spawn": "Style d’apparition",
   "cosmetics.slot.swing": "Traînée d'arme",
@@ -609,6 +605,8 @@ export default {
   "help.label": "Aide",
   "help.licences": "Licences tierces",
   "help.pages": "pages d'aide",
+  "help.restartTutorial": "Recommencer le tutoriel",
+  "help.restartTutorialBusy": "Quitte d’abord le match ou la file",
   "help.source": "Code source",
   "help.trailer": "Bande-annonce",
   "help.trailerDownload": "Télécharger",
@@ -1618,12 +1616,6 @@ export default {
   "training.reset": "réinit.",
   "training.resetDivider": "réinit.",
   "training.scenario": "scénario",
-  "training.scenario.target-dummy.label": "Mannequin d'entraînement",
-  "training.scenario.target-dummy.teaches":
-    "Ce que fait vraiment une incantation : à 60 d'armure, exactement le chiffre de l'infobulle.",
-  "training.scenario.time-to-kill.label": "Temps pour tuer",
-  "training.scenario.time-to-kill.teaches":
-    "Tes dégâts soutenus : combien de temps tient un lanceur de sorts à 480 de santé, encore et encore.",
   "training.scenario.physical-vs-elemental.label": "Physique contre élémentaire",
   "training.scenario.physical-vs-elemental.teaches":
     "Que l'armure répond à un type de dégâts : un Guerrier avec l'Insigne vaillant amortit une épée et pas une Boule de feu, un Rôdeur amortit une Boule de feu et pas une épée.",
@@ -1645,21 +1637,9 @@ export default {
   "training.scenario.blind-denial.label": "Cécité",
   "training.scenario.blind-denial.teaches":
     "Qu'un attaquant en Cécité rate neuf coups sur dix : deux archers, dont un aveuglé.",
-  "training.scenario.kiting-and-cripple.label": "Kiting et Infirmité",
-  "training.scenario.kiting-and-cripple.teaches":
-    "Anticiper une cible en mouvement, et qu'une cible en Infirmité marche à mi-vitesse.",
-  "training.scenario.weapon-dps.label": "DPS de l'arme",
-  "training.scenario.weapon-dps.teaches":
-    "Ce que fait ton arme par seconde : appuie sur Space et lis la ligne de l'arme.",
-  "training.scenario.dodge-drill.label": "Exercice d'esquive",
-  "training.scenario.dodge-drill.teaches":
-    "Qu'une flèche tombe là où tu aurais été : tourne une fois qu'elle a quitté l'arc.",
   "training.scenario.obstacles-and-los.label": "Vue et portée",
   "training.scenario.obstacles-and-los.teaches":
     "Que voir un ennemi n'est pas l'atteindre : une compétence lancée sur un ennemi derrière le pilier te le fait contourner, et sur un ennemi hors de portée te fait avancer.",
-  "training.scenario.fireball-dodge.label": "Esquiver la Boule de feu",
-  "training.scenario.fireball-dodge.teaches":
-    "Qu'une Boule de feu vole comme une flèche : écarte-toi quand elle part et rien ne brûle (#535).",
   "training.scenario.block.label": "Blocage",
   "training.scenario.block.teaches":
     "Que Gardien détourne la moitié de tes coups, et qu'un sort passe à travers (#534).",
@@ -1669,15 +1649,6 @@ export default {
   "training.scenario.aoe-cluster.label": "Zone : le groupe",
   "training.scenario.aoe-cluster.teaches":
     "Qu'un effet de zone se centre sur sa cible : une Boule de feu au centre brûle les cinq, et aucun des retardataires.",
-  "training.scenario.aoe-cap.label": "Zone : le plafond",
-  "training.scenario.aoe-cap.teaches":
-    "Que Barrage s'arrête à six : sept serrés les uns contre les autres, et un est toujours épargné.",
-  "training.scenario.aoe-friendly-fire.label": "Zone : tir ami",
-  "training.scenario.aoe-friendly-fire.teaches":
-    "Qu'un effet de zone ne blesse jamais ton camp : l'allié dans le groupe ne subit rien.",
-  "training.scenario.aoe-line-of-sight.label": "Zone : ligne de vue",
-  "training.scenario.aoe-line-of-sight.teaches":
-    "Qu'un effet de zone s'arrête aux murs : les trois devant le pilier brûlent, les deux derrière non.",
   "training.scenario.moving-targets.label": "Cibles mobiles",
   "training.scenario.moving-targets.teaches":
     "Toucher ce qui bouge : anticipe un coureur, rattrape celui qui fuit et retourne-toi contre celui qui te poursuit.",
@@ -1801,9 +1772,8 @@ export default {
   "tutorial.menu.team.sizeDone": "La taille d'équipe est 2v2",
   "tutorial.menu.team.open": "Ouvre Équipes, où sont tes builds d'équipe.",
   "tutorial.menu.team.openDone": "Ouvre Équipes",
-  "tutorial.menu.team.problems":
-    "Sauver enregistre toujours l'équipe. Son indice nomme la première chose qui empêche de jouer l'équipe.",
-  "tutorial.menu.team.save": "Sauve ton équipe.",
+  "tutorial.menu.team.save":
+    "Sauve ton équipe. Sauver l'enregistre toujours, et son indice nomme tout ce qui l'empêche encore d'être jouée.",
   "tutorial.menu.team.saveDone": "Sauver",
   "tutorial.menu.team.title": "Bâtis une équipe pour réussir.",
   "tutorial.gate.hint": "Dans la brume, derrière moi.",

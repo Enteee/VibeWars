@@ -7,29 +7,30 @@ Kosmetyki zmieniają to, jak twoje imię, ziemia pod tobą, twoje cięcia i twoj
 Kosmetyki zdobywasz zweryfikowanymi zwycięstwami rankingowymi, tak jak liczy je publiczna tabela
 wyników. Nikt ich nie rozdaje: każdy może sprawdzić tabelę wyników i zobaczyć, co zdobyłeś.
 
-| Przedmiot                                                    | Zdobywany za                    |
-| ------------------------------------------------------------ | ------------------------------- |
-| Nefrytowa ramka i tytuł Pretendent                           | 5 zwycięstw rankingowych        |
-| Aura mchu, Ślad mchu, Cięcie mchu                            | 5 zwycięstw rankingowych        |
-| Ramka herbu w kolorze lamówki                                | 5 zwycięstw rankingowych        |
-| Różana ramka i tytuł Weteran                                 | 25 zwycięstw rankingowych       |
-| Aura żaru, Ślad żaru, Cięcie żaru                            | 25 zwycięstw rankingowych       |
-| Wznoszące się światło, Rozpad w popiół                       | 25 zwycięstw rankingowych       |
-| Aura szronu, Ślad szronu, Cięcie szronu                      | 75 zwycięstw rankingowych       |
-| Wir liści, Rozpad w mgłę                                     | 75 zwycięstw rankingowych       |
-| Żelazna ramka herbu                                          | 75 zwycięstw rankingowych       |
-| Morska ramka i tytuł Watażka                                 | 200 zwycięstw rankingowych      |
-| Deszcz płatków, Rozpad w odłamki                             | 200 zwycięstw rankingowych      |
-| Srebrna ramka herbu                                          | 200 zwycięstw rankingowych      |
-| Aura blasku gwiazd, Ślad blasku gwiazd, Cięcie blasku gwiazd | 500 zwycięstw rankingowych      |
-| Deszcz gwiazd, Rozpad w gwiezdny pył                         | 500 zwycięstw rankingowych      |
-| Storczykowa ramka i tytuł Czempion                           | Miejsce w Top 100               |
-| Złocona ramka herbu                                          | Miejsce w Top 100               |
-| Płomień serii zwycięstw                                      | 3 zwycięstwa rankingowe z rzędu |
+| Przedmiot                                                    | Zdobywany za               |
+| ------------------------------------------------------------ | -------------------------- |
+| Nefrytowa ramka i tytuł Pretendent                           | 5 zwycięstw rankingowych   |
+| Aura mchu, Ślad mchu, Cięcie mchu                            | 5 zwycięstw rankingowych   |
+| Ramka herbu w kolorze lamówki                                | 5 zwycięstw rankingowych   |
+| Różana ramka i tytuł Weteran                                 | 25 zwycięstw rankingowych  |
+| Aura żaru, Ślad żaru, Cięcie żaru                            | 25 zwycięstw rankingowych  |
+| Wznoszące się światło, Rozpad w popiół                       | 25 zwycięstw rankingowych  |
+| Aura szronu, Ślad szronu, Cięcie szronu                      | 75 zwycięstw rankingowych  |
+| Wir liści, Rozpad w mgłę                                     | 75 zwycięstw rankingowych  |
+| Żelazna ramka herbu                                          | 75 zwycięstw rankingowych  |
+| Morska ramka i tytuł Watażka                                 | 200 zwycięstw rankingowych |
+| Deszcz płatków, Rozpad w odłamki                             | 200 zwycięstw rankingowych |
+| Srebrna ramka herbu                                          | 200 zwycięstw rankingowych |
+| Aura blasku gwiazd, Ślad blasku gwiazd, Cięcie blasku gwiazd | 500 zwycięstw rankingowych |
+| Deszcz gwiazd, Rozpad w gwiezdny pył                         | 500 zwycięstw rankingowych |
+| Storczykowa ramka i tytuł Czempion                           | Miejsce w Top 100          |
+| Złocona ramka herbu                                          | Miejsce w Top 100          |
 
-Przedmioty z Top 100 i płomień trwają tylko, dopóki je utrzymujesz. Wypadnij z Top 100 albo
-przegraj mecz rankingowy, a wrócą do domyślnego wyglądu, dopóki znów ich nie zdobędziesz. To, co
-wybrałeś, pozostaje wybrane.
+Przedmioty z Top 100 trwają tylko, dopóki je utrzymujesz. Wypadnij z Top 100, a wrócą do domyślnego
+wyglądu, dopóki znów ich nie zdobędziesz. To, co wybrałeś, pozostaje wybrane.
+
+Płomienia serii zwycięstw nie wybierasz. Zapala się sam obok twojego imienia przy serii 3 zwycięstw
+rankingowych i gaśnie, gdy seria się kończy. Widzi go każdy gracz, w lobby i w meczu.
 
 ## Na ziemi
 
@@ -60,7 +61,7 @@ wskazujesz lub która ma fokus, i to, za co się ją zdobywa. Zablokowana próbk
 małą kłódką. Twój wybór działa od razu. Inni gracze widzą go od następnego lobby, do którego
 dołączysz.
 
-Obok rzędów (nad nimi na telefonie) twoja postać nosi twój wygląd i krąży wokoło: chodzi, stoi, wymachuje bronią i rzuca czary, więc aurę, ślad i smugę broni widać w ruchu. Zostaje na widoku, gdy przewijasz. Wybory Główna i Drugorzędna pod nią pokazują wygląd na dowolnej parze profesji; zmieniają tylko podgląd, nigdy twoją postać. Przytrzymaj próbkę, aby ją przymierzyć, nawet zablokowaną: wiersz mówi, co oglądasz, a dopóki jest zablokowana, czym się ją zdobywa. Puść na zdobytym przedmiocie, aby go nosić. Puść na zablokowanym albo zsuń palec z próbki, a nic się nie zmieni. Na klawiaturze przytrzymaj spację na próbce.
+Obok rzędów (nad nimi na telefonie) twoja postać nosi twój wygląd i krąży wokoło: chodzi, stoi, wymachuje bronią i rzuca czary, więc aurę, ślad i smugę broni widać w ruchu. Zostaje na widoku, gdy przewijasz. Wybory Główna i Drugorzędna pod nią działają jak w Kreatorze postaci i pokazują wygląd na dowolnej parze profesji; zmieniają tylko podgląd, nigdy twoją postać. Przytrzymaj próbkę, aby ją przymierzyć, nawet zablokowaną: wiersz mówi, co oglądasz, a dopóki jest zablokowana, czym się ją zdobywa. Puść na zdobytym przedmiocie, aby go nosić. Puść na zablokowanym albo zsuń palec z próbki, a nic się nie zmieni. Na klawiaturze przytrzymaj spację na próbce.
 
 ## Kosmetyki innych graczy
 

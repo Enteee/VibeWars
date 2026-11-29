@@ -7,29 +7,31 @@ Trang trí thay đổi cách tên của bạn, mặt đất dưới chân bạn,
 Bạn nhận trang trí bằng các trận thắng xếp hạng đã được xác minh, theo cách bảng xếp hạng công khai
 đếm chúng. Không ai phát chúng: ai cũng có thể xem bảng xếp hạng và thấy bạn đã nhận được gì.
 
-| Vật phẩm                                                 | Nhận được khi                   |
-| -------------------------------------------------------- | ------------------------------- |
-| Khung ngọc bích và danh hiệu Kẻ thách đấu                | 5 trận thắng xếp hạng           |
-| Hào quang rêu, Vệt rêu, Đường chém rêu                   | 5 trận thắng xếp hạng           |
-| Khung huy hiệu màu viền                                  | 5 trận thắng xếp hạng           |
-| Khung hồng và danh hiệu Lão binh                         | 25 trận thắng xếp hạng          |
-| Hào quang than hồng, Vệt than hồng, Đường chém than hồng | 25 trận thắng xếp hạng          |
-| Ánh sáng dâng lên, Tan thành tro                         | 25 trận thắng xếp hạng          |
-| Hào quang sương giá, Vệt sương giá, Đường chém sương giá | 75 trận thắng xếp hạng          |
-| Lốc lá, Tan thành sương                                  | 75 trận thắng xếp hạng          |
-| Khung huy hiệu sắt                                       | 75 trận thắng xếp hạng          |
-| Khung xanh mòng két và danh hiệu Lãnh chúa               | 200 trận thắng xếp hạng         |
-| Mưa cánh hoa, Tan thành mảnh vỡ                          | 200 trận thắng xếp hạng         |
-| Khung huy hiệu bạc                                       | 200 trận thắng xếp hạng         |
-| Hào quang ánh sao, Vệt ánh sao, Đường chém ánh sao       | 500 trận thắng xếp hạng         |
-| Mưa sao, Tan thành bụi sao                               | 500 trận thắng xếp hạng         |
-| Khung lan tím và danh hiệu Nhà vô địch                   | Một vị trí trong Top 100        |
-| Khung huy hiệu mạ vàng                                   | Một vị trí trong Top 100        |
-| Ngọn lửa chuỗi thắng                                     | 3 trận thắng xếp hạng liên tiếp |
+| Vật phẩm                                                 | Nhận được khi            |
+| -------------------------------------------------------- | ------------------------ |
+| Khung ngọc bích và danh hiệu Kẻ thách đấu                | 5 trận thắng xếp hạng    |
+| Hào quang rêu, Vệt rêu, Đường chém rêu                   | 5 trận thắng xếp hạng    |
+| Khung huy hiệu màu viền                                  | 5 trận thắng xếp hạng    |
+| Khung hồng và danh hiệu Lão binh                         | 25 trận thắng xếp hạng   |
+| Hào quang than hồng, Vệt than hồng, Đường chém than hồng | 25 trận thắng xếp hạng   |
+| Ánh sáng dâng lên, Tan thành tro                         | 25 trận thắng xếp hạng   |
+| Hào quang sương giá, Vệt sương giá, Đường chém sương giá | 75 trận thắng xếp hạng   |
+| Lốc lá, Tan thành sương                                  | 75 trận thắng xếp hạng   |
+| Khung huy hiệu sắt                                       | 75 trận thắng xếp hạng   |
+| Khung xanh mòng két và danh hiệu Lãnh chúa               | 200 trận thắng xếp hạng  |
+| Mưa cánh hoa, Tan thành mảnh vỡ                          | 200 trận thắng xếp hạng  |
+| Khung huy hiệu bạc                                       | 200 trận thắng xếp hạng  |
+| Hào quang ánh sao, Vệt ánh sao, Đường chém ánh sao       | 500 trận thắng xếp hạng  |
+| Mưa sao, Tan thành bụi sao                               | 500 trận thắng xếp hạng  |
+| Khung lan tím và danh hiệu Nhà vô địch                   | Một vị trí trong Top 100 |
+| Khung huy hiệu mạ vàng                                   | Một vị trí trong Top 100 |
 
-Vật phẩm Top 100 và ngọn lửa chỉ tồn tại khi bạn còn giữ được chúng. Rớt khỏi Top 100, hoặc thua
-một trận xếp hạng, và chúng trở về giao diện mặc định cho đến khi bạn nhận lại. Thứ bạn đã chọn vẫn
-được giữ nguyên.
+Vật phẩm Top 100 chỉ tồn tại khi bạn còn giữ được chúng. Rớt khỏi Top 100 và chúng trở về giao diện
+mặc định cho đến khi bạn nhận lại. Thứ bạn đã chọn vẫn được giữ nguyên.
+
+Ngọn lửa chuỗi thắng không phải thứ bạn chọn. Nó tự bừng lên bên cạnh tên bạn khi bạn có chuỗi 3
+trận thắng xếp hạng, và tắt khi chuỗi kết thúc. Mọi người chơi đều thấy nó, trong sảnh và trong
+trận.
 
 ## Trên mặt đất
 
@@ -59,7 +61,7 @@ lam. Dòng bên cạnh hàng (bên dưới trên điện thoại) cho biết tê
 điểm, kèm điều kiện để nhận. Mẫu bị khóa sẽ mờ đi, kèm một ổ khóa nhỏ. Lựa chọn của bạn có hiệu lực
 ngay. Người chơi khác thấy nó từ sảnh tiếp theo mà bạn tham gia.
 
-Bên cạnh các hàng (trên điện thoại thì ở phía trên), nhân vật của bạn mặc diện mạo của bạn và đi lại xung quanh: đi, đứng, vung vũ khí và thi triển phép, để bạn thấy hào quang, dấu chân và vệt vũ khí khi chuyển động. Nhân vật vẫn hiện trong khi bạn cuộn. Hai bộ chọn Chính và Phụ bên dưới cho thấy diện mạo trên bất kỳ cặp nghề nào; chúng chỉ thay đổi bản xem trước, không bao giờ thay đổi nhân vật của bạn. Nhấn giữ một mẫu để thử, kể cả mẫu đang khóa: dòng chữ cho biết bạn đang xem trước gì và, khi còn khóa, cách để nhận được. Thả tay trên vật phẩm đã nhận để mặc. Thả trên vật phẩm đang khóa, hoặc trượt ra khỏi mẫu, thì không có gì thay đổi. Với bàn phím, giữ Space trên một mẫu.
+Bên cạnh các hàng (trên điện thoại thì ở phía trên), nhân vật của bạn mặc diện mạo của bạn và đi lại xung quanh: đi, đứng, vung vũ khí và thi triển phép, để bạn thấy hào quang, dấu chân và vệt vũ khí khi chuyển động. Nhân vật vẫn hiện trong khi bạn cuộn. Hai bộ chọn Chính và Phụ bên dưới hoạt động như trong Tạo Nhân Vật và cho thấy diện mạo trên bất kỳ cặp nghề nào; chúng chỉ thay đổi bản xem trước, không bao giờ thay đổi nhân vật của bạn. Nhấn giữ một mẫu để thử, kể cả mẫu đang khóa: dòng chữ cho biết bạn đang xem trước gì và, khi còn khóa, cách để nhận được. Thả tay trên vật phẩm đã nhận để mặc. Thả trên vật phẩm đang khóa, hoặc trượt ra khỏi mẫu, thì không có gì thay đổi. Với bàn phím, giữ Space trên một mẫu.
 
 ## Xem trang trí của người chơi khác
 

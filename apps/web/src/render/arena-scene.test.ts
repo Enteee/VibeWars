@@ -2,8 +2,10 @@ import { describe, expect, it, vi } from "vitest";
 
 import { ARENA_ATLAS_JSON, ARENA_ATLAS_SVG } from "./arena-atlas.js";
 
-// Phaser probes for a browser when it loads: the scene only needs a base class.
-vi.mock("phaser", () => ({ default: { Scene: Object, TintModes: { MULTIPLY: 0, FILL: 1 } } }));
+// Phaser probes for a browser when it loads: the scene and the ground quad only need base classes.
+vi.mock("phaser", () => ({
+  default: { Scene: Object, GameObjects: { Shader: Object }, TintModes: { MULTIPLY: 0, FILL: 1 } },
+}));
 
 const { ArenaScene, DIAGRAM_RING_SCALE, drawDiagramRing, drawRing } =
   await import("./arena-scene.js");
@@ -435,7 +437,7 @@ describe("ArenaScene figures over the map (#4323)", () => {
       occluders: occludersOf([wall], structure),
       bodyFigures: images,
       drawnActors: [behind, front],
-      figures: [behind, front].map((each) => ({ actor: each, frame, band: 0, rise: 0 })),
+      figures: [behind, front].map((each) => ({ actor: each, frame, band: 0, rise: 0, alpha: 1 })),
       bodyTint: () => undefined,
     }) as unknown as { updateBodyFigures(): void };
 

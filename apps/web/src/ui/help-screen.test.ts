@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { attachHelpWindow, isHelpOpen, openHelp } from "./help-screen.js";
+import { attachHelpWindow, isHelpOpen, openHelp, type HelpWindowOptions } from "./help-screen.js";
 import { helpDocPages } from "./player-docs.js";
 import { attachTopbarPopover, closeTopbarPopover } from "./topbar-popover.js";
 
@@ -171,9 +171,12 @@ afterEach(() => {
 });
 
 /** A [?] with Help attached, and the window while it is open. */
-function helpButton(): { trigger: FakeElement; window: () => FakeElement | undefined } {
+function helpButton(options?: HelpWindowOptions): {
+  trigger: FakeElement;
+  window: () => FakeElement | undefined;
+} {
   const trigger = new FakeElement("button");
-  attachHelpWindow(trigger as unknown as HTMLButtonElement);
+  attachHelpWindow(trigger as unknown as HTMLButtonElement, options);
   return { trigger, window: () => body.find("help-window") };
 }
 
@@ -270,5 +273,61 @@ describe("Help as a window from [?] (#3552)", () => {
     // Open already: it moves to the page asked for.
     openHelp("glossary");
     expect(shownPage(window())).toBe("glossary");
+  });
+});
+
+describe("Restart tutorial in Help (#4333)", () => {
+  const restart = (window: FakeElement | undefined): FakeElement | undefined =>
+    window?.all().find((node) => node.dataset.id === "restart-tutorial");
+
+  it("sits under the doc pages, above the trailer, as an action", () => {
+    const { trigger, window } = helpButton();
+    trigger.fire("click");
+    const ids = window()
+      ?.all()
+      .filter((node) => node.classList.contains("flyout-rail-entry"))
+      .map((node) => node.dataset.id);
+    expect(ids?.slice(-3)).toEqual(["restart-tutorial", "trailer", "licences"]);
+    expect(restart(window())?.classList.contains("flyout-rail-action")).toBe(true);
+    expect(restart(window())?.textContent).toBe("Restart tutorial");
+  });
+
+  it("on the menu, closes Help and restarts the tutorial", () => {
+    const onRestartTutorial = vi.fn();
+    const { trigger, window } = helpButton({
+      restartTutorial: { canRestartTutorial: () => true, onRestartTutorial },
+    });
+    trigger.fire("click");
+    const page = shownPage(window());
+    expect(restart(window())?.getAttribute("aria-disabled")).toBeNull();
+    restart(window())?.fire("click");
+    expect(onRestartTutorial).toHaveBeenCalledTimes(1);
+    expect(isHelpOpen()).toBe(false);
+    // It is no page: the one shown stayed until Help shut.
+    expect(page).toBe(helpDocPages()[0]?.id);
+  });
+
+  it("is disabled, saying why, off the menu and in a match's HUD, and does nothing", () => {
+    let can = false;
+    const onRestartTutorial = vi.fn();
+    const { trigger, window } = helpButton({
+      restartTutorial: { canRestartTutorial: () => can, onRestartTutorial },
+    });
+    trigger.fire("click");
+    expect(restart(window())?.getAttribute("aria-disabled")).toBe("true");
+    expect(restart(window())?.title).toBe("Leave the match or queue first");
+    restart(window())?.fire("click");
+    expect(onRestartTutorial).not.toHaveBeenCalled();
+    expect(isHelpOpen()).toBe(true);
+    // Asked again each time Help opens.
+    trigger.fire("click");
+    can = true;
+    trigger.fire("click");
+    expect(restart(window())?.getAttribute("aria-disabled")).toBeNull();
+    closeTopbarPopover();
+
+    const hud = helpButton();
+    hud.trigger.fire("click");
+    expect(restart(hud.window())?.getAttribute("aria-disabled")).toBe("true");
   });
 });

@@ -8,7 +8,7 @@ tablet por toque: veja [Toque](controls.md#toque).
 
 ## O tutorial
 
-Na primeira vez que você abre o VibeWars, ele oferece um tutorial curto: uma caminhada por um cânion que ensina a se mover e a lutar. Depois ele continua no menu, um passo de cada vez: mude a especialização do seu personagem, monte uma equipe de dois, veja para que serve cada modo e coloque essa equipe na fila para uma primeira partida 2v2 na Arena de Equipes. Enquanto um passo aponta para um controle, o resto do menu fica escurecido. Você pode pular o tutorial a qualquer momento com **Saltar tutorial**.
+Na primeira vez que você abre o VibeWars, ele oferece um tutorial curto: uma caminhada por um cânion que ensina a se mover e a lutar. Depois ele continua no menu, um passo de cada vez: mude a especialização do seu personagem, monte uma equipe de dois, veja para que serve cada modo e coloque essa equipe na fila para uma primeira partida 2v2 na Arena de Equipes. Enquanto um passo aponta para um controle, o resto do menu fica escurecido. Você pode pular o tutorial a qualquer momento com **Saltar tutorial**. Podes jogá-lo de novo a qualquer momento em **Ajuda → Reiniciar tutorial**, no menu.
 
 ## A barra de modos
 
@@ -214,7 +214,8 @@ ou dígitos, e todos a veem depois do seu nome, como `Ente [VIBE]`. Com
 uma tag definida, o criador de **Capa da guilda** aparece embaixo: escolha
 a cor que quiser para a capa e a barra, desenhe um emblema, e seu corpo usa a capa em toda
 partida: ela se dobra em uma faixa fina na borda quando você para e
-esvoaça atrás de você quando anda. Seus personagens no menu também a
+esvoaça atrás de você quando anda. O emblema dela aparece nas costas da capa
+sempre que sua figura se vira de costas para a câmera. Seus personagens no menu também a
 mostram. **Sem capa** a remove. Uma cor perto demais do azul do seu time ou do vermelho dos seus inimigos é desviada um pouco dele ao ser desenhada, para que nenhuma capa pareça um time.
 
 Uma mudança vale na hora para a sala em que você está.

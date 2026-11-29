@@ -1,19 +1,26 @@
 import { describe, expect, it } from "vitest";
 
 import { CREATURE_LOOKS } from "@vibewars/game-core";
-import { BUILDS, HEIGHTS, type FigureBody } from "@vibewars/game-protocol";
+import { BUILDS, EMBLEM_GRID, HEIGHTS, packEmblem, type FigureBody } from "@vibewars/game-protocol";
 
 import { AVERAGE_BODY } from "./figure-body.js";
 import { CREATURE_DRAWN_RADIUS } from "./creature-shape.js";
-import { STACK_BAKE_RADIUS } from "./stack-atlas.js";
+import { STACK_BAKE_RADIUS, STACK_BAKE_SCALE, lyingFrameSize } from "./stack-atlas.js";
+import { stackEmblem } from "./stack-emblem.js";
 
 import {
+  KNOCKDOWN_FALL_SECONDS,
+  KNOCKDOWN_RISE_SECONDS,
+  LYING_LIFTS,
+  LYING_PIVOT,
   STACK_BAKED_HEADINGS,
   STACK_CAPE_SETTLE_SECONDS,
+  STACK_EMBLEM_HEADINGS,
   STACK_HEADINGS,
   STACK_HEIGHT,
   STACK_POSES,
   STACK_SLICES,
+  STACK_SQUASH,
   STACK_STEP,
   STACK_STRIDE_UNITS,
   STACK_TURN_SECONDS,
@@ -25,6 +32,11 @@ import {
   creatureStack,
   bucketFacing,
   headingBucket,
+  knockdownBlend,
+  lyingLayers,
+  lyingShadow,
+  lyingSlices,
+  stackEmblemLayers,
   stackLayers,
   stackLifts,
   stackPose,
@@ -178,7 +190,7 @@ describe("sprite-stack (ADR-0057, #4031)", () => {
     expect(STACK_BAKED_HEADINGS).toEqual([4, 5, 6, 7, 8, 9, 10, 11, 12]);
     for (let bucket = 0; bucket < STACK_HEADINGS; bucket += 1) {
       for (const pose of STACK_POSES) {
-        const frame = bakedFrame(bucket, pose);
+        const frame = bakedFrame(bucket, pose, false);
         expect(STACK_BAKED_HEADINGS).toContain(frame.bucket);
         if (!frame.flipped) {
           expect(frame).toEqual({ bucket, pose, flipped: false });
@@ -410,6 +422,174 @@ describe("sprite-stack (ADR-0057, #4031)", () => {
     const helmet = (slices: typeof caped): number | undefined =>
       slices.find((slice) => slice.tone === "visor")?.lift;
     expect(helmet(bare)).toBe(helmet(caped));
+  });
+});
+
+describe("guild emblem on the cape (#4308)", () => {
+  const RED = 0xff0000;
+  const BLUE = 0x0000ff;
+  /** Red in the emblem's left `columns`, blue in its right ones, every row: a sign that reads flipped. */
+  const halves = (columns: number): string =>
+    packEmblem(
+      Array.from({ length: EMBLEM_GRID * EMBLEM_GRID }, (_, i) => {
+        const column = i % EMBLEM_GRID;
+        if (column < columns) {
+          return 1;
+        }
+        return column >= EMBLEM_GRID - columns ? 2 : 0;
+      }),
+    );
+  const cape = (emblem: string) => ({
+    main: 0x203040,
+    trim: 0xc0a060,
+    emblem,
+    palette: [RED, BLUE],
+  });
+  const layers = (emblem: string, bucket: number, body: FigureBody = AVERAGE_BODY) =>
+    stackLayers(
+      stackSlices("stand", WARRIOR_OUTFIT, undefined, body),
+      bucketFacing(bucket),
+      12,
+      stackTones(0x59c2ff, cape(emblem), WARRIOR_OUTFIT, undefined),
+      body.height,
+      stackEmblem(cape(emblem), undefined),
+    );
+  /** The mean of `axis` over every corner of the layers in pure red, or in pure blue. */
+  const mean = (all: ReturnType<typeof layers>, pure: number, axis: "x" | "y"): number => {
+    const points = all
+      .filter((layer) => layer.colour > 0 && (layer.colour & ~pure) === 0)
+      .flatMap((layer) => layer.points.map((p) => p[axis]));
+    return points.reduce((sum, v) => sum + v, 0) / points.length;
+  };
+  const tinted = (all: ReturnType<typeof layers>): number =>
+    all.filter((layer) => (layer.colour & ~RED) === 0 || (layer.colour & ~BLUE) === 0).length;
+  /** The frame `bucket` stands on drawn flipped, as the atlas mirrors it. */
+  const mirrorOf = (bucket: number) => {
+    const mirror = bakedFrame(bucket, "stand", false);
+    return {
+      slices: stackSlices(mirror.pose, WARRIOR_OUTFIT, undefined, AVERAGE_BODY),
+      facing: bucketFacing(mirror.bucket),
+    };
+  };
+
+  it("paints the emblem on a figure facing away, and none facing the camera or side on", () => {
+    const signed = halves(4);
+    for (const bucket of [9, 10, 11, 12, ...STACK_EMBLEM_HEADINGS]) {
+      expect(tinted(layers(signed, bucket))).toBeGreaterThan(0);
+    }
+    for (const bucket of [0, 1, 2, 3, 4, 5, 6, 7, 8]) {
+      expect(layers(signed, bucket)).toEqual(
+        stackLayers(
+          stackSlices("stand", WARRIOR_OUTFIT, undefined, AVERAGE_BODY),
+          bucketFacing(bucket),
+          12,
+          stackTones(0x59c2ff, cape(signed), WARRIOR_OUTFIT, undefined),
+          "average",
+        ),
+      );
+    }
+  });
+
+  it("wears no emblem from an empty grid, so the cape bakes as it did", () => {
+    const empty = packEmblem(Array.from({ length: EMBLEM_GRID * EMBLEM_GRID }, () => 0));
+    expect(stackEmblem(cape(empty), undefined)).toBeUndefined();
+    expect(stackEmblem(undefined, undefined)).toBeUndefined();
+  });
+
+  it("keeps the emblem's left on the viewer's left at every heading it bakes, its top up", () => {
+    const signed = halves(4);
+    for (const body of [AVERAGE_BODY, { height: "tall", build: "heavy" } as const]) {
+      for (const bucket of [10, 11, 12, ...STACK_EMBLEM_HEADINGS]) {
+        const all = layers(signed, bucket, body);
+        expect(mean(all, RED, "x")).toBeLessThan(mean(all, BLUE, "x"));
+        expect(bakedFrame(bucket, "stand", true).flipped).toBe(false);
+      }
+    }
+    // A sign red over blue stands red on top.
+    const upright = packEmblem(
+      Array.from({ length: EMBLEM_GRID * EMBLEM_GRID }, (_, i) =>
+        i < (EMBLEM_GRID * EMBLEM_GRID) / 2 ? 1 : 2,
+      ),
+    );
+    const all = layers(upright, 12);
+    expect(mean(all, RED, "y")).toBeLessThan(mean(all, BLUE, "y"));
+  });
+
+  it("frames the emblem in its frame's colour, outside its pixels", () => {
+    const gilt = 0x00ff00;
+    const signed = halves(4);
+    const framed = stackLayers(
+      stackSlices("stand", WARRIOR_OUTFIT, undefined, AVERAGE_BODY),
+      bucketFacing(12),
+      12,
+      stackTones(0x59c2ff, cape(signed), WARRIOR_OUTFIT, undefined),
+      "average",
+      stackEmblem(cape(signed), { colour: gilt, studs: false }),
+    );
+    expect(framed.some((layer) => layer.colour > 0 && (layer.colour & ~gilt) === 0)).toBe(true);
+    // The frame lies beside the emblem: its pixels are all still there.
+    expect(tinted(framed)).toBe(tinted(layers(signed, 12)));
+    const trimmed = stackEmblem(cape(signed), { colour: "trim", studs: true });
+    expect(trimmed?.frame).toEqual({ colour: 0xc0a060, studs: true });
+  });
+
+  it("paints over a mirror only the layers round the emblem, every cell of it among them", () => {
+    const signed = halves(4);
+    const emblem = stackEmblem(cape(signed), undefined);
+    const over = (bucket: number) =>
+      emblem &&
+      stackEmblemLayers(
+        stackSlices("stand", WARRIOR_OUTFIT, undefined, AVERAGE_BODY),
+        bucketFacing(bucket),
+        12,
+        stackTones(0x59c2ff, cape(signed), WARRIOR_OUTFIT, undefined),
+        "average",
+        emblem,
+        mirrorOf(bucket),
+      );
+    for (const bucket of STACK_EMBLEM_HEADINGS) {
+      const shown = over(bucket);
+      const whole = layers(signed, bucket);
+      expect(shown?.layers.length).toBeLessThan(whole.length);
+      expect(tinted([...(shown?.layers ?? [])])).toBe(tinted(whole));
+      for (const layer of shown?.layers ?? []) {
+        expect(whole).toContainEqual(layer);
+      }
+      expect(mean(whole, RED, "x")).toBeGreaterThanOrEqual(shown?.left ?? Infinity);
+      expect(mean(whole, BLUE, "x")).toBeLessThanOrEqual(shown?.right ?? -Infinity);
+    }
+    expect(over(4)).toBeUndefined();
+  });
+
+  it("boxes the mirror's emblem, flipped, for a sign on one side only", () => {
+    const left = packEmblem(
+      Array.from({ length: EMBLEM_GRID * EMBLEM_GRID }, (_, i) => (i % EMBLEM_GRID < 2 ? 1 : 0)),
+    );
+    const emblem = stackEmblem(cape(left), undefined);
+    for (const bucket of STACK_EMBLEM_HEADINGS) {
+      const shown =
+        emblem &&
+        stackEmblemLayers(
+          stackSlices("stand", WARRIOR_OUTFIT, undefined, AVERAGE_BODY),
+          bucketFacing(bucket),
+          12,
+          stackTones(0x59c2ff, cape(left), WARRIOR_OUTFIT, undefined),
+          "average",
+          emblem,
+          mirrorOf(bucket),
+        );
+      const mirror = bakedFrame(bucket, "stand", false);
+      const ghost = layers(left, mirror.bucket)
+        .filter((layer) => layer.colour > 0 && (layer.colour & ~RED) === 0)
+        .flatMap((layer) => layer.points);
+      expect(ghost.length).toBeGreaterThan(0);
+      for (const p of ghost) {
+        expect(-p.x).toBeGreaterThanOrEqual(shown?.left ?? Infinity);
+        expect(-p.x).toBeLessThanOrEqual(shown?.right ?? -Infinity);
+        expect(p.y).toBeGreaterThanOrEqual(shown?.top ?? Infinity);
+        expect(p.y).toBeLessThanOrEqual(shown?.bottom ?? -Infinity);
+      }
+    }
   });
 });
 
@@ -761,5 +941,167 @@ describe("pet and NPC figures (#4173)", () => {
     expect(stackLifts(creatureSlices("guard", "stand") ?? [])).toBe(
       stackLifts(creatureSlices("guard", "stride-a") ?? []),
     );
+  });
+});
+
+describe("a figure lying on its back (#4286)", () => {
+  const OUTFITS = [WARRIOR_OUTFIT, ...Object.values(PROFESSION_OUTFITS)];
+  const PHYSIQUES: readonly FigureBody[] = HEIGHTS.flatMap((height) =>
+    BUILDS.map((build) => ({ height, build })),
+  );
+
+  it("is painted only in the tones its standing figure uses, at full opacity", () => {
+    for (const outfit of OUTFITS) {
+      for (const accent of [undefined, accentOf("monk")]) {
+        const own = new Set(stackSlices("stand", outfit, accent, AVERAGE_BODY).map((s) => s.tone));
+        for (const slice of lyingSlices(outfit, accent, AVERAGE_BODY)) {
+          expect(own).toContain(slice.tone);
+          expect(slice.alpha).toBe(1);
+          expect(slice.rise).toBe(0);
+        }
+      }
+    }
+  });
+
+  it("wears a visor on top of a helmet, and none on a bare head", () => {
+    const visors = (outfit: Outfit): readonly StackSlice[] =>
+      lyingSlices(outfit, undefined, AVERAGE_BODY).filter((slice) => slice.tone === "visor");
+    expect(visors(WARRIOR_OUTFIT)).toHaveLength(1);
+    expect(visors(WARRIOR_OUTFIT)[0]?.lift).toBe(LYING_LIFTS - 1);
+    expect(visors(outfitOf("monk"))).toHaveLength(0);
+  });
+
+  it("lies behind its feet, away from its facing, at most five lifts high", () => {
+    for (const outfit of OUTFITS) {
+      for (const body of PHYSIQUES) {
+        const slices = lyingSlices(outfit, undefined, body);
+        expect(stackLifts(slices)).toBeLessThanOrEqual(LYING_LIFTS);
+        for (const slice of slices) {
+          for (const part of slice.parts) {
+            const xs = part.map((p) => p.x);
+            // Its middle behind the feet; a boot's toes reach just past them.
+            expect((Math.min(...xs) + Math.max(...xs)) / 2).toBeLessThan(0);
+          }
+        }
+      }
+    }
+  });
+
+  it("has 28 slices give or take 3 for every outfit, fewer than it stands in", () => {
+    for (const outfit of OUTFITS) {
+      const lying = lyingSlices(outfit, undefined, AVERAGE_BODY);
+      expect(Math.abs(lying.length - 28)).toBeLessThanOrEqual(3);
+      expect(lying.length).toBeLessThan(
+        stackSlices("stand", outfit, undefined, AVERAGE_BODY).length,
+      );
+    }
+  });
+
+  it("fits its frame, worked out from its slices, at all sixteen headings, pivoted on its middle", () => {
+    const r = STACK_BAKE_RADIUS * STACK_BAKE_SCALE;
+    for (const primary of ["warrior", "monk", "dervish"] as const) {
+      const outfit = outfitOf(primary);
+      for (const physique of PHYSIQUES) {
+        const frame = lyingFrameSize({
+          kind: "body",
+          body: 0x59c2ff,
+          cape: undefined,
+          emblemFrame: undefined,
+          primary,
+          secondary: undefined,
+          physique,
+        });
+        expect(frame.feetX).toBe(frame.width / 2);
+        expect(frame.feetY).toBe(frame.height / 2);
+        // About square: it turns in it.
+        expect(Math.abs(frame.width - frame.height)).toBeLessThanOrEqual(8);
+        const slices = lyingSlices(outfit, undefined, physique);
+        const tones = stackTones(0x59c2ff, undefined, outfit, undefined);
+        let across = 0;
+        let down = 0;
+        for (let bucket = 0; bucket < STACK_HEADINGS; bucket += 1) {
+          const facing = bucketFacing(bucket);
+          for (const layer of lyingLayers(slices, facing, r, tones, physique.height)) {
+            for (const p of layer.points) {
+              across = Math.max(across, Math.abs(p.x));
+              down = Math.max(down, Math.abs(p.y));
+            }
+          }
+        }
+        // The outline, 1.5 px past the edge, inside it too.
+        expect(across + 1.5).toBeLessThanOrEqual(frame.feetX);
+        expect(down + 1.5).toBeLessThanOrEqual(frame.feetY);
+      }
+    }
+  });
+
+  it("places its layers round its middle, LYING_PIVOT stations behind its feet", () => {
+    const slices = lyingSlices(WARRIOR_OUTFIT, undefined, AVERAGE_BODY);
+    const tones = stackTones(0x59c2ff, undefined, WARRIOR_OUTFIT, undefined);
+    const xs = lyingLayers(slices, 0, 1, tones, "average").flatMap((layer) =>
+      layer.points.map((p) => p.x),
+    );
+    // Facing +x, it lies toward -x: the toes just ahead of the feet, the head far behind.
+    expect(Math.max(...xs)).toBeGreaterThan(LYING_PIVOT * STACK_STEP);
+    expect(Math.max(...xs)).toBeLessThan(LYING_PIVOT * STACK_STEP + 0.2);
+    expect(Math.min(...xs)).toBeLessThan(-0.8);
+  });
+
+  it("lays its shadow 1.5 by 0.65 radii along its body, centred 1.2 radii behind its feet", () => {
+    const shadow = lyingShadow(100, 50, 10, 0);
+    const xs = shadow.map((p) => p.x);
+    const ys = shadow.map((p) => p.y);
+    expect((Math.min(...xs) + Math.max(...xs)) / 2).toBeCloseTo(88);
+    expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(30);
+    expect(Math.max(...ys) - Math.min(...ys)).toBeLessThanOrEqual(13 * STACK_SQUASH);
+    // Facing the camera, it lies up the screen, squashed onto the ground.
+    const down = lyingShadow(100, 50, 10, Math.PI / 2).map((p) => p.y);
+    expect((Math.min(...down) + Math.max(...down)) / 2).toBeCloseTo(50 - 12 * STACK_SQUASH);
+  });
+});
+
+describe("knockdownBlend (#4286)", () => {
+  it("tips over at the start of a 2 s knockdown, lies in the middle, and gets up at the end", () => {
+    expect(knockdownBlend(2, 2, false)).toEqual({
+      standingAlpha: 1,
+      lyingAlpha: 0,
+      lyingStretch: 1.3,
+    });
+    const half = knockdownBlend(2 - KNOCKDOWN_FALL_SECONDS / 2, 2, false);
+    expect(half.lyingAlpha).toBeCloseTo(0.5);
+    expect(half.standingAlpha).toBeCloseTo(0.5);
+    expect(half.lyingStretch).toBeCloseTo(1.15);
+    expect(knockdownBlend(1, 2, false)).toEqual({
+      standingAlpha: 0,
+      lyingAlpha: 1,
+      lyingStretch: 1,
+    });
+    const rising = knockdownBlend(KNOCKDOWN_RISE_SECONDS / 2, 2, false);
+    expect(rising.lyingAlpha).toBeCloseTo(0.5);
+    expect(rising.standingAlpha).toBeCloseTo(0.5);
+    expect(knockdownBlend(0, 2, false).standingAlpha).toBe(1);
+  });
+
+  it("shares a 0.3 s knockdown between its fall and its rise, never both faded out", () => {
+    const share = 0.3 / (KNOCKDOWN_FALL_SECONDS + KNOCKDOWN_RISE_SECONDS);
+    const fall = KNOCKDOWN_FALL_SECONDS * share;
+    // Down at the moment the fall ends and the rise begins.
+    expect(knockdownBlend(0.3 - fall, 0.3, false).lyingAlpha).toBeCloseTo(1);
+    for (let remaining = 0.3; remaining >= 0; remaining -= 0.01) {
+      const blend = knockdownBlend(remaining, 0.3, false);
+      expect(blend.standingAlpha).toBeGreaterThanOrEqual(0);
+      expect(blend.lyingAlpha).toBeGreaterThanOrEqual(0);
+      expect(blend.standingAlpha + blend.lyingAlpha).toBeCloseTo(1);
+    }
+  });
+
+  it("lies the whole knockdown, unstretched, with reduced motion", () => {
+    for (const remaining of [2, 1.95, 1, 0.1, 0]) {
+      expect(knockdownBlend(remaining, 2, true)).toEqual({
+        standingAlpha: 0,
+        lyingAlpha: 1,
+        lyingStretch: 1,
+      });
+    }
   });
 });

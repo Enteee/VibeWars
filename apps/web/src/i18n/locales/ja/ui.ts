@@ -14,6 +14,8 @@ export default {
   "app.malformedRelayLink": "このリレーリンクは無効です。何も保存されていません。",
   "app.ownLobby": "自分のロビーです",
 
+  "arenaNotice.groundFailed":
+    "このマップの地面を読み込めませんでした。ページを再読み込みしてもう一度お試しください。",
   "arenaNotice.noWebGl":
     "アリーナにはWebGLが必要ですが、このブラウザでは無効になっています。ハードウェアアクセラレーションを有効にするか、別のブラウザをお試しください。",
   "arenaNotice.watching": "観戦中、{seconds}秒遅れ…",
@@ -379,8 +381,6 @@ export default {
   "cosmetics.detail": "{name}：{requirement}",
   "cosmetics.locked": "ロック中",
   "cosmetics.previewing": "プレビュー中：{name}",
-  "cosmetics.previewPrimary": "メイン",
-  "cosmetics.previewSecondary": "サブ",
   "cosmetics.height": "身長",
   "cosmetics.heightShort": "低め",
   "cosmetics.heightAverage": "普通",
@@ -390,9 +390,7 @@ export default {
   "cosmetics.buildAverage": "普通",
   "cosmetics.buildHeavy": "がっしり",
   "cosmetics.none": "なし",
-  "cosmetics.requires.streak": {
-    other: "ランク戦{count}連勝",
-  },
+  "cosmetics.flameAuto": "ランク戦で{count}連勝以上すると、名前の横に炎が灯ります。",
   "cosmetics.requires.top": "上位{rank}位",
   "cosmetics.requires.wins": {
     other: "ランク戦{count}勝",
@@ -400,7 +398,6 @@ export default {
   "cosmetics.slot.aura": "足元のオーラ",
   "cosmetics.slot.dissolve": "死亡時の消散",
   "cosmetics.slot.emblemFrame": "紋章の枠",
-  "cosmetics.slot.flame": "連勝の炎",
   "cosmetics.slot.frame": "ネームプレートのフレーム",
   "cosmetics.slot.spawn": "出現スタイル",
   "cosmetics.slot.swing": "武器の軌跡",
@@ -529,6 +526,8 @@ export default {
   "help.label": "ヘルプ",
   "help.licences": "サードパーティのライセンス",
   "help.pages": "ヘルプページ",
+  "help.restartTutorial": "チュートリアルをやり直す",
+  "help.restartTutorialBusy": "先に試合かキューから抜けてください",
   "help.source": "ソースコード",
   "help.trailer": "トレーラー",
   "help.trailerDownload": "ダウンロード",
@@ -1452,12 +1451,6 @@ export default {
   "training.reset": "リセット",
   "training.resetDivider": "リセット",
   "training.scenario": "シナリオ",
-  "training.scenario.target-dummy.label": "練習用カカシ",
-  "training.scenario.target-dummy.teaches":
-    "1回の詠唱が実際に与えるもの: 防御力60なら、ツールチップの数値そのまま。",
-  "training.scenario.time-to-kill.label": "撃破時間",
-  "training.scenario.time-to-kill.teaches":
-    "持続火力: ヘルス480のキャスターが何秒もつか、何度でも。",
   "training.scenario.physical-vs-elemental.label": "物理 対 属性",
   "training.scenario.physical-vs-elemental.teaches":
     "防御力はダメージの種類ごとに効く: WarriorとStalwart Insigniaは剣を軽減してもFireballは軽減せず、RangerはFireballを軽減しても剣は軽減しない。",
@@ -1479,20 +1472,9 @@ export default {
   "training.scenario.blind-denial.label": "Blind",
   "training.scenario.blind-denial.teaches":
     "Blind状態の攻撃者は10回中9回外す: 2人の弓兵、そのうち1人がBlind。",
-  "training.scenario.kiting-and-cripple.label": "引き撃ちとCrippled",
-  "training.scenario.kiting-and-cripple.teaches":
-    "動く標的への偏差撃ち、そしてCrippled状態の標的は半分の速さで歩くこと。",
-  "training.scenario.weapon-dps.label": "武器のDPS",
-  "training.scenario.weapon-dps.teaches": "武器の毎秒ダメージ: Spaceを押して武器の行を読む。",
-  "training.scenario.dodge-drill.label": "回避練習",
-  "training.scenario.dodge-drill.teaches":
-    "矢はあなたがいたはずの場所に着く: 弓から放たれた後に向きを変えよう。",
   "training.scenario.obstacles-and-los.label": "視界と射程",
   "training.scenario.obstacles-and-los.teaches":
     "敵が見えても届くとは限らない: 柱の向こうの敵へのスキルは回り込んで歩き、射程外の敵へは近づいて歩く。",
-  "training.scenario.fireball-dodge.label": "Fireballを避ける",
-  "training.scenario.fireball-dodge.teaches":
-    "Fireballは矢のように飛ぶ: 放たれた瞬間に横へ動けば何も燃えない (#535)。",
   "training.scenario.block.label": "ブロック",
   "training.scenario.block.teaches": "Guardianは攻撃の半分をそらすが、スペルは素通りする (#534)。",
   "training.scenario.survivability.label": "生存力",
@@ -1501,14 +1483,6 @@ export default {
   "training.scenario.aoe-cluster.label": "範囲: 密集",
   "training.scenario.aoe-cluster.teaches":
     "範囲攻撃は標的を中心にする: 中心へのFireballは5人全員を焼き、はぐれた2人には当たらない。",
-  "training.scenario.aoe-cap.label": "範囲: 上限",
-  "training.scenario.aoe-cap.teaches": "Barrageは6人で止まる: 7人が密集していても、必ず1人は無傷。",
-  "training.scenario.aoe-friendly-fire.label": "範囲: 味方への被弾",
-  "training.scenario.aoe-friendly-fire.teaches":
-    "範囲攻撃は自軍を傷つけない: 密集の中の味方はダメージを受けない。",
-  "training.scenario.aoe-line-of-sight.label": "範囲: 視線",
-  "training.scenario.aoe-line-of-sight.teaches":
-    "範囲攻撃は壁で止まる: 柱の手前の3人は燃え、奥の2人は燃えない。",
   "training.scenario.moving-targets.label": "動く標的",
   "training.scenario.moving-targets.teaches":
     "動くものを当てる: 走る者には偏差を取り、逃げる者は追いつき、追ってくる者には向き直る。",
@@ -1625,9 +1599,8 @@ export default {
   "tutorial.menu.team.sizeDone": "チーム人数は2v2",
   "tutorial.menu.team.open": "チームビルドがある「チーム」を開こう。",
   "tutorial.menu.team.openDone": "「チーム」を開く",
-  "tutorial.menu.team.problems":
-    "「保存」は常にチームを保存する。そのヒントが、チームをプレイできない最初の理由を示す。",
-  "tutorial.menu.team.save": "チームを保存しよう。",
+  "tutorial.menu.team.save":
+    "チームを保存しよう。保存は必ずチームを保存し、そのヒントはまだプレイを妨げているものを示す。",
   "tutorial.menu.team.saveDone": "保存",
   "tutorial.menu.team.title": "チームを組んで勝利をつかもう。",
   "tutorial.gate.hint": "霧の中へ、私に続いて。",

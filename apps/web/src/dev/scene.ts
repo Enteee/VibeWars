@@ -10,9 +10,10 @@ import {
 import { allWallSegments } from "@vibewars/game-maps/geometry";
 import { NO_GUILD } from "@vibewars/game-session";
 
-import { gateWalls, toArenaSnapshot, toRenderableWall } from "../match-view.js";
+import { KnockdownLengths, gateWalls, toArenaSnapshot, toRenderableWall } from "../match-view.js";
 import { hostMap, mapStructure } from "../net/maps.js";
 import { createArenaViewport } from "../render/arena-viewport.js";
+import { groundRequest } from "../render/texture-pack/ground-bake.js";
 import { NO_COVER } from "../render/camera-rig.js";
 import {
   NO_PROFESSIONS,
@@ -161,10 +162,12 @@ export async function showScene(parent: HTMLElement, scene: DiagramScene): Promi
   );
   const gated = { ...map.descriptor, gateLayers, gateLooks, switchTargets };
   viewport.setArenaBounds(map.descriptor.width, map.descriptor.height);
+  await viewport.scene.loadGround(groundRequest(map.descriptor.id, structure, map.descriptor));
   viewport.scene.setFixedMarkers(scene.markers);
   const live = BENCH_SCENES.includes(scene);
   viewport.scene.setCreatureFigures(!new URLSearchParams(window.location.search).has("discs"));
   let framesSince = -1;
+  const knockdowns = new KnockdownLengths();
   viewport.onFrame(() => {
     if (framesSince >= 0) {
       framesSince += 1;
@@ -184,6 +187,7 @@ export async function showScene(parent: HTMLElement, scene: DiagramScene): Promi
       withCreatures(
         toArenaSnapshot(
           match,
+          knockdowns,
           blocking(match.gates, match.breakables).walls,
           [],
           undefined,

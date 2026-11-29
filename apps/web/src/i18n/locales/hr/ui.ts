@@ -14,6 +14,8 @@ export default {
   "app.malformedRelayLink": "Ta poveznica releja nije valjana. Ništa nije spremljeno.",
   "app.ownLobby": "To je tvoja soba",
 
+  "arenaNotice.groundFailed":
+    "Tlo ove karte nije se učitalo. Ponovno učitaj stranicu i pokušaj opet.",
   "arenaNotice.noWebGl":
     "Arena treba WebGL, a ovaj ga preglednik ima isključen. Uključi hardversko ubrzanje ili probaj drugi preglednik.",
   "arenaNotice.watching": "Gledaš, {seconds} s kašnjenja…",
@@ -423,8 +425,6 @@ export default {
   "cosmetics.detail": "{name}: {requirement}",
   "cosmetics.locked": "Zaključano",
   "cosmetics.previewing": "Pregled: {name}",
-  "cosmetics.previewPrimary": "Primarna",
-  "cosmetics.previewSecondary": "Sekundarna",
   "cosmetics.height": "Visina",
   "cosmetics.heightShort": "Niska",
   "cosmetics.heightAverage": "Prosječna",
@@ -434,11 +434,8 @@ export default {
   "cosmetics.buildAverage": "Prosječna",
   "cosmetics.buildHeavy": "Krupna",
   "cosmetics.none": "Ništa",
-  "cosmetics.requires.streak": {
-    one: "{count} rangirana pobjeda zaredom",
-    few: "{count} rangirane pobjede zaredom",
-    other: "{count} rangiranih pobjeda zaredom",
-  },
+  "cosmetics.flameAuto":
+    "Niz od {count} ili više rangiranih pobjeda zaredom pali plamen uz tvoje ime.",
   "cosmetics.requires.top": "Top {rank}",
   "cosmetics.requires.wins": {
     one: "{count} rangirana pobjeda",
@@ -448,7 +445,6 @@ export default {
   "cosmetics.slot.aura": "Aura na tlu",
   "cosmetics.slot.dissolve": "Rasplinuće pri smrti",
   "cosmetics.slot.emblemFrame": "Okvir amblema",
-  "cosmetics.slot.flame": "Plamen niza pobjeda",
   "cosmetics.slot.frame": "Okvir pločice s imenom",
   "cosmetics.slot.spawn": "Stil pojavljivanja",
   "cosmetics.slot.swing": "Trag oružja",
@@ -605,6 +601,8 @@ export default {
   "help.label": "Pomoć",
   "help.licences": "Licence trećih strana",
   "help.pages": "stranice pomoći",
+  "help.restartTutorial": "Ponovno pokreni vodič",
+  "help.restartTutorialBusy": "Najprije napusti meč ili red",
   "help.source": "Izvorni kôd",
   "help.trailer": "Trailer",
   "help.trailerDownload": "Preuzmi",
@@ -1594,12 +1592,6 @@ export default {
   "training.reset": "reset",
   "training.resetDivider": "reset",
   "training.scenario": "scenarij",
-  "training.scenario.target-dummy.label": "Lutka za vježbu",
-  "training.scenario.target-dummy.teaches":
-    "Što jedno bacanje stvarno čini: uz 60 oklopa, točno broj iz opisa.",
-  "training.scenario.time-to-kill.label": "Vrijeme do ubojstva",
-  "training.scenario.time-to-kill.teaches":
-    "Tvoja trajna šteta: koliko dugo izdrži bacač sa 480 zdravlja, iznova i iznova.",
   "training.scenario.physical-vs-elemental.label": "Fizičko protiv elementalnog",
   "training.scenario.physical-vs-elemental.teaches":
     "Da oklop odgovara na vrstu štete: Ratnik s Oznakom postojanih ublažava mač, a ne Vatrenu loptu; Lovac ublažava Vatrenu loptu, a ne mač.",
@@ -1621,21 +1613,9 @@ export default {
   "training.scenario.blind-denial.label": "Zaslijepljenost",
   "training.scenario.blind-denial.teaches":
     "Da zaslijepljeni napadač promaši devet udaraca od deset: dva strijelca, jedan od njih zaslijepljen.",
-  "training.scenario.kiting-and-cripple.label": "Kiting i Osakaćenost",
-  "training.scenario.kiting-and-cripple.teaches":
-    "Gađanje pokretne mete s predujmom, i da osakaćena meta hoda upola sporije.",
-  "training.scenario.weapon-dps.label": "DPS oružja",
-  "training.scenario.weapon-dps.teaches":
-    "Što tvoje oružje čini u sekundi: pritisni Space i pročitaj redak oružja.",
-  "training.scenario.dodge-drill.label": "Vježba izmicanja",
-  "training.scenario.dodge-drill.teaches":
-    "Da strijela pada tamo gdje bi bio: skreni nakon što napusti luk.",
   "training.scenario.obstacles-and-los.label": "Vid i domet",
   "training.scenario.obstacles-and-los.teaches":
     "Da vidjeti neprijatelja ne znači dosegnuti ga: vještina na onoga iza stupa vodi te oko stupa, a na onoga izvan dometa vodi te bliže.",
-  "training.scenario.fireball-dodge.label": "Izmakni Vatrenoj lopti",
-  "training.scenario.fireball-dodge.teaches":
-    "Da Vatrena lopta leti kao strijela: makni se u stranu kad krene i ništa ne gori (#535).",
   "training.scenario.block.label": "Blokiranje",
   "training.scenario.block.teaches":
     "Da Čuvar odbija polovicu tvojih udaraca, a čarolija prolazi kroz njega (#534).",
@@ -1645,15 +1625,6 @@ export default {
   "training.scenario.aoe-cluster.label": "Područje: skupina",
   "training.scenario.aoe-cluster.teaches":
     "Da je učinak po području usredišten na metu: Vatrena lopta u središtu pali svih pet, a nijednog zaostalog.",
-  "training.scenario.aoe-cap.label": "Područje: granica",
-  "training.scenario.aoe-cap.teaches":
-    "Da Plotun staje na šest: sedam zbijenih, i jedan je uvijek pošteđen.",
-  "training.scenario.aoe-friendly-fire.label": "Područje: prijateljska vatra",
-  "training.scenario.aoe-friendly-fire.teaches":
-    "Da učinak po području nikad ne šteti tvojoj strani: saveznik u skupini ne prima ništa.",
-  "training.scenario.aoe-line-of-sight.label": "Područje: linija vida",
-  "training.scenario.aoe-line-of-sight.teaches":
-    "Da učinak po području staje kod zidova: troje ispred stupa gori, dvoje iza njega ne.",
   "training.scenario.moving-targets.label": "Pokretne mete",
   "training.scenario.moving-targets.teaches":
     "Pogađanje onoga što se kreće: gađaj trkača s predujmom, uhvati onoga koji bježi i okreni se prema onome koji te progoni.",
@@ -1770,9 +1741,8 @@ export default {
   "tutorial.menu.team.sizeDone": "Veličina tima je 2v2",
   "tutorial.menu.team.open": "Otvori Timove, gdje su tvoji timski sastavi.",
   "tutorial.menu.team.openDone": "Otvori Timove",
-  "tutorial.menu.team.problems":
-    "Spremi uvijek sprema tim. Njegov savjet navodi prvu stvar koja sprječava igranje tima.",
-  "tutorial.menu.team.save": "Spremi svoj tim.",
+  "tutorial.menu.team.save":
+    "Spremi svoj tim. Spremanje ga uvijek sprema, a njegov savjet navodi sve što još sprječava igranje s timom.",
   "tutorial.menu.team.saveDone": "Spremi",
   "tutorial.menu.team.title": "Složi tim da uspiješ.",
   "tutorial.gate.hint": "U maglu, za mnom.",

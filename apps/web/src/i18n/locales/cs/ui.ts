@@ -14,6 +14,7 @@ export default {
   "app.malformedRelayLink": "Tento odkaz na relay není platný. Nic se neuložilo.",
   "app.ownLobby": "To je tvoje vlastní lobby",
 
+  "arenaNotice.groundFailed": "Povrch této mapy se nenačetl. Obnov stránku a zkus to znovu.",
   "arenaNotice.noWebGl":
     "Aréna potřebuje WebGL a tento prohlížeč ho má vypnuté. Zapni hardwarovou akceleraci nebo zkus jiný prohlížeč.",
   "arenaNotice.watching": "Sleduješ, zpoždění {seconds} s…",
@@ -433,8 +434,6 @@ export default {
   "cosmetics.detail": "{name}: {requirement}",
   "cosmetics.locked": "Zamčeno",
   "cosmetics.previewing": "Náhled: {name}",
-  "cosmetics.previewPrimary": "Primární",
-  "cosmetics.previewSecondary": "Sekundární",
   "cosmetics.height": "Výška",
   "cosmetics.heightShort": "Malá",
   "cosmetics.heightAverage": "Průměrná",
@@ -444,12 +443,8 @@ export default {
   "cosmetics.buildAverage": "Průměrná",
   "cosmetics.buildHeavy": "Mohutná",
   "cosmetics.none": "Žádné",
-  "cosmetics.requires.streak": {
-    one: "{count} hodnocená výhra v řadě",
-    few: "{count} hodnocené výhry v řadě",
-    many: "{count} hodnocené výhry v řadě",
-    other: "{count} hodnocených výher v řadě",
-  },
+  "cosmetics.flameAuto":
+    "Série {count} a více hodnocených výher v řadě zapálí plamen u tvého jména.",
   "cosmetics.requires.top": "Top {rank}",
   "cosmetics.requires.wins": {
     one: "{count} hodnocená výhra",
@@ -460,7 +455,6 @@ export default {
   "cosmetics.slot.aura": "Aura na zemi",
   "cosmetics.slot.dissolve": "Rozplynutí při smrti",
   "cosmetics.slot.emblemFrame": "Rámeček znaku",
-  "cosmetics.slot.flame": "Plamen vítězné série",
   "cosmetics.slot.frame": "Rámeček jmenovky",
   "cosmetics.slot.spawn": "Styl příchodu",
   "cosmetics.slot.swing": "Stopa zbraně",
@@ -624,6 +618,8 @@ export default {
   "help.label": "Nápověda",
   "help.licences": "Licence třetích stran",
   "help.pages": "stránky nápovědy",
+  "help.restartTutorial": "Spustit výuku znovu",
+  "help.restartTutorialBusy": "Nejdřív opusť zápas nebo frontu",
   "help.source": "Zdrojový kód",
   "help.trailer": "Trailer",
   "help.trailerDownload": "Stáhnout",
@@ -1640,12 +1636,6 @@ export default {
   "training.reset": "reset",
   "training.resetDivider": "reset",
   "training.scenario": "scénář",
-  "training.scenario.target-dummy.label": "Cvičná figurína",
-  "training.scenario.target-dummy.teaches":
-    "Co jedno seslání skutečně udělá: při 60 brnění přesně číslo z popisku.",
-  "training.scenario.time-to-kill.label": "Čas do zabití",
-  "training.scenario.time-to-kill.teaches":
-    "Tvůj trvalý výkon: jak dlouho vydrží sesílatel s 480 zdraví, znovu a znovu.",
   "training.scenario.physical-vs-elemental.label": "Fyzické vs. živelné",
   "training.scenario.physical-vs-elemental.teaches":
     "Že brnění odpovídá typu poškození: Válečník a Neochvějná insignie tlumí meč, ne Ohnivou kouli; Hraničář tlumí Ohnivou kouli, ne meč.",
@@ -1667,20 +1657,9 @@ export default {
   "training.scenario.blind-denial.label": "Slepota",
   "training.scenario.blind-denial.teaches":
     "Že oslepený útočník mine devět ran z deseti: dva lučištníci, jeden z nich slepý.",
-  "training.scenario.kiting-and-cripple.label": "Kiting a Ochromení",
-  "training.scenario.kiting-and-cripple.teaches":
-    "Mířit s předstihem na pohyblivý cíl, a že ochromený cíl jde polovičním tempem.",
-  "training.scenario.weapon-dps.label": "DPS zbraně",
-  "training.scenario.weapon-dps.teaches":
-    "Co tvá zbraň udělá za sekundu: stiskni Space a přečti řádek zbraně.",
-  "training.scenario.dodge-drill.label": "Cvičení úhybu",
-  "training.scenario.dodge-drill.teaches": "Že šíp dopadne tam, kde bys byl: uhni, až opustí luk.",
   "training.scenario.obstacles-and-los.label": "Výhled a dosah",
   "training.scenario.obstacles-and-los.teaches":
     "Že vidět nepřítele neznamená na něj dosáhnout: dovednost na cíl za sloupem ho obejde, na cíl mimo dosah dojde blíž.",
-  "training.scenario.fireball-dodge.label": "Uhni Ohnivé kouli",
-  "training.scenario.fireball-dodge.teaches":
-    "Že Ohnivá koule letí jako šíp: ukroč stranou, když vyletí, a nic nehoří (#535).",
   "training.scenario.block.label": "Blok",
   "training.scenario.block.teaches":
     "Že Strážce odrazí polovinu tvých ran a kouzlo jím projde (#534).",
@@ -1690,14 +1669,6 @@ export default {
   "training.scenario.aoe-cluster.label": "Plocha: shluk",
   "training.scenario.aoe-cluster.teaches":
     "Že plošný zásah má střed v cíli: Ohnivá koule doprostřed spálí všech pět a ani jednoho z opozdilců.",
-  "training.scenario.aoe-cap.label": "Plocha: strop",
-  "training.scenario.aoe-cap.teaches": "Že Salva končí u šesti: sedm natěsno a jeden vždy vyvázne.",
-  "training.scenario.aoe-friendly-fire.label": "Plocha: přátelská palba",
-  "training.scenario.aoe-friendly-fire.teaches":
-    "Že plošný zásah nikdy nezraní tvou stranu: spojenec ve shluku neutrpí nic.",
-  "training.scenario.aoe-line-of-sight.label": "Plocha: přímá viditelnost",
-  "training.scenario.aoe-line-of-sight.teaches":
-    "Že plošný zásah se zastaví o zdi: tři před sloupem hoří, dva za ním ne.",
   "training.scenario.moving-targets.label": "Pohyblivé cíle",
   "training.scenario.moving-targets.teaches":
     "Zasáhnout, co se hýbe: miř před běžce, dostihni prchajícího a otoč se na toho, kdo tě honí.",
@@ -1816,9 +1787,8 @@ export default {
   "tutorial.menu.team.sizeDone": "Velikost týmu je 2v2",
   "tutorial.menu.team.open": "Otevři Týmy, kde jsou tvé týmové buildy.",
   "tutorial.menu.team.openDone": "Otevři Týmy",
-  "tutorial.menu.team.problems":
-    "Uložit tým vždy uloží. Jeho nápověda jmenuje první věc, která brání hraní týmu.",
-  "tutorial.menu.team.save": "Ulož svůj tým.",
+  "tutorial.menu.team.save":
+    "Ulož svůj tým. Uložení ho vždy uloží a jeho nápověda jmenuje vše, co ještě brání tým hrát.",
   "tutorial.menu.team.saveDone": "Uložit",
   "tutorial.menu.team.title": "Postav tým, abys uspěl.",
   "tutorial.gate.hint": "Do mlhy, za mnou.",

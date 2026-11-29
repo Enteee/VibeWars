@@ -68,6 +68,7 @@ import {
   type SwingFlash,
   isDoor,
   isBreakableWall,
+  lyingMiddle,
   recordBody,
   selfLayer,
 } from "./arena-snapshot.js";
@@ -85,6 +86,11 @@ import {
 import {
   STACK_BADGE_FILL,
   STACK_BADGE_RIM,
+  STACK_SHADOW_ALPHA,
+  STACK_SQUASH,
+  bucketFacing,
+  knockdownBlend,
+  lyingShadow,
   stackBadge,
   headingBucket,
   stackOverheadRise,
@@ -98,6 +104,7 @@ import {
   STACK_BAKE_SCALE,
   StackAtlas,
   type BakeContext,
+  type BodyStackLook,
   type FigureBake,
   type StackFrame,
   type StackLook,
@@ -489,7 +496,9 @@ import {
   paintOutsideTile,
   type OutsidePainter,
 } from "./outside-land.js";
-import { GROUND_TILE, grainPixels, groundTileKey, paintDressing } from "./ground-dressing.js";
+import { GROUND_TILE, groundTileKey, paintDressing } from "./ground-dressing.js";
+import { groundBaker, type GroundRequest } from "./texture-pack/ground-bake.js";
+import { GroundQuad, groundTextures, type GroundTextures } from "./texture-pack/ground-quad.js";
 import {
   boxOfPoints,
   paintWallTopTile,
@@ -548,6 +557,7 @@ import {
   paintFigureGround,
   paintStandingBody,
   paintWeaponMark,
+  type EmblemFrameLook,
   type Painter,
   type StandingBody,
   type WornCape,
@@ -580,6 +590,9 @@ const BEACON_BOLT_CORE = 0xf0f6ff;
 const SIDE_FACE_SLICE = 2;
 /** How far outside the view a moving decor prop is still redrawn (#4013): a crown reaches this far. */
 const DECOR_VIEW_MARGIN = 80;
+/** The key of the image a knocked-down body's lying figure draws in (#4286), beside its standing one's. */
+const lyingImage = (id: string): string => `${id}#lying`;
+
 /** The cell, world units, a fill leaves out where a deck covers it (#3162), and how far past the deck's edge. */
 const SHOWN_FILL_CELL = 32;
 const SHOWN_FILL_MARGIN = 2;
@@ -775,11 +788,11 @@ const IMPACT_OUTLINE_COLOUR = 0x0e1116;
  * cover a badge's top edge.
  */
 const GROUND_DEPTH = renderOrder({ kind: "ground-effect", layer: 0 });
-/** A layered map's opaque floor and the grid: under the water and the ward and trap circles on it. */
+/** The land outside a ground outline (#3066): under the floor. */
 const OUTSIDE_DEPTH = renderOrder({ kind: "outside" });
-const FLOOR_DEPTH = renderOrder({ kind: "floor" });
 /** The ground's grain (#3484): the outline into the stencil, the grain, the outline out. */
 const GRAIN_STENCIL_DEPTH = renderOrder({ kind: "ground-grain", part: "stencil" });
+const GRAIN_FLOOR_DEPTH = renderOrder({ kind: "ground-grain", part: "floor" });
 const GRAIN_DEPTH = renderOrder({ kind: "ground-grain", part: "grain" });
 const GRAIN_RELEASE_DEPTH = renderOrder({ kind: "ground-grain", part: "release" });
 const GRAIN_LINES_DEPTH = renderOrder({ kind: "ground-grain", part: "lines" });
@@ -842,6 +855,12 @@ export function drawDiagramRing(g: Phaser.GameObjects.Graphics, marker: SceneMar
   drawRing(g, marker.x, marker.y, marker.dashed, DIAGRAM_RING_SCALE);
 }
 
+/** The frame `actor` wears round its cape's emblem (#3581), none on a form's ash cape. */
+function emblemFrameOf(actor: RenderableActor): EmblemFrameLook | undefined {
+  const frame = actor.cosmetics.emblemFrame?.look;
+  return frame?.kind === "emblemFrame" && !actor.formed ? frame : undefined;
+}
+
 function strokeRing(
   g: Phaser.GameObjects.Graphics,
   x: number,
@@ -866,18 +885,18 @@ export class ArenaScene extends Phaser.Scene {
 
   /** Wards on the floor (#1087), under the grid, walls and bodies. */
   private groundGraphics: Phaser.GameObjects.Graphics | undefined;
-  /** The ground's grain and dressing (#3484), while the map is layered. */
+  /** The ground's floor and, on a layered map, its dressing (#3484, #4309). */
   private grain: GroundGrain | undefined;
-  /** The grain on each pit's near lip (#3484), redrawn with the pits. */
-  private lipGrain: Phaser.GameObjects.TileSprite[] = [];
+  /** The ground on each pit's near lip (#3484), redrawn with the pits. */
+  private lipGrain: GroundPatch[] = [];
   /** Each ward's icon, by ground effect id (#1087). */
   private groundIcons = new Map<number, Phaser.GameObjects.Image>();
   /** Wards on decks (#2979), one `Graphics` per layer above the ground, made when first needed. */
   private deckGroundGraphics = new Map<number, Phaser.GameObjects.Graphics>();
   /** Each deck ward's icon, by ground effect id; its depth is its layer's, for life. */
   private deckGroundIcons = new Map<number, Phaser.GameObjects.Image>();
-  /** The opaque floor of a layered map, under the wards. */
-  private floorGraphics: Phaser.GameObjects.Graphics | undefined;
+  /** The map's baked ground (#4309), from `loadGround`: what its floor is drawn in. */
+  private ground: GroundTextures | undefined;
   /** The floor's grid and the outline's edge, over its grain (#3484). */
   private floorLines: Phaser.GameObjects.Graphics | undefined;
   /** The grid, the arena's edge and the walls (#1353), over the wards; drawn when they change. */
@@ -917,8 +936,8 @@ export class ArenaScene extends Phaser.Scene {
     {
       readonly ground: Phaser.GameObjects.Graphics;
       readonly seam: Phaser.GameObjects.Graphics;
-      /** The ground grain over its cover's pieces (#3484), faded with it, and the grid over that. */
-      grain: Phaser.GameObjects.TileSprite[];
+      /** The ground over its cover's pieces (#3484), faded with it, and the grid over that. */
+      grain: GroundPatch[];
       readonly lines: Phaser.GameObjects.Graphics;
     }
   >();
@@ -1228,7 +1247,10 @@ export class ArenaScene extends Phaser.Scene {
   });
   /** The map the match is played on, whose creatures match start bakes too (#4172). */
   private matchMap: MapData | undefined;
-  /** One image per standing body drawn as a figure, by actor id. */
+  /**
+   * One image per body drawn as a figure, by actor id, and one more by
+   * `lyingImage` of its id while it lies knocked down (#4286).
+   */
   private bodyFigures = new Map<string, Phaser.GameObjects.Image>();
   /** The figures this frame draws, gathered as their bodies are drawn. */
   private figures: {
@@ -1237,6 +1259,10 @@ export class ArenaScene extends Phaser.Scene {
     readonly band: number;
     /** How far over its feet it is drawn, world units: a spirit's bob (#4171). */
     readonly rise: number;
+    /** How opaque: a standing figure fades as it tips over or gets up (#4286). */
+    readonly alpha: number;
+    /** Lying on its back (#4286): how much longer than it lies, as it tips over. */
+    readonly lying?: { readonly stretch: number };
   }[] = [];
   /** The casting skill's type badge by each cast bar, one pooled image per actor (#1125). */
   private castBadges = new Map<string, Phaser.GameObjects.Image>();
@@ -1352,6 +1378,18 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   /**
+   * Bakes the ground of the map `request` names (#4309) in the worker, and
+   * keeps its textures for the floor: awaited before the map's first
+   * snapshot, so the floor is drawn once, in its material. Resolves to
+   * how long the worker took, ms.
+   */
+  public async loadGround(request: GroundRequest): Promise<number> {
+    const bake = await bakeGroundOffThread(request);
+    this.ground = groundTextures(this.textures, bake);
+    return bake.ms;
+  }
+
+  /**
    * Bake every look on the roster into the figure atlas (ADR-0057), once,
    * at match start: never on a body's first draw, so no look hitches a
    * frame mid-fight. One that turns up later bakes off the frame path.
@@ -1401,14 +1439,15 @@ export class ArenaScene extends Phaser.Scene {
 
   /**
    * What `actor`'s figure is painted in: its team's colour, its cape
-   * (ADR-0056), its professions' outfit and accent (#4175), and its
+   * (ADR-0056) and its emblem's frame (#4308), its professions' outfit and accent (#4175), and its
    * height and build (#4176).
    */
-  private stackLook(actor: RenderableActor): StackLook {
+  private stackLook(actor: RenderableActor): BodyStackLook {
     return {
       kind: "body",
       body: teamColour(actor.team),
       cape: actor.cape,
+      emblemFrame: emblemFrameOf(actor),
       primary: actor.profession,
       secondary: actor.secondaryProfession,
       physique: actor.physique,
@@ -1425,6 +1464,7 @@ export class ArenaScene extends Phaser.Scene {
     }
     this.stackTexture = key;
     const context: BakeContext = texture.context;
+    const scratch = document.createElement("canvas");
     return {
       context,
       addFrame: (name: string, x: number, y: number, w: number, h: number) => {
@@ -1437,6 +1477,16 @@ export class ArenaScene extends Phaser.Scene {
         if (!uploadCanvasRect(this.renderer, texture, x, y, w, h)) {
           texture.refresh();
         }
+      },
+      mirrorRect: (
+        fromX: number,
+        fromY: number,
+        toX: number,
+        toY: number,
+        w: number,
+        h: number,
+      ) => {
+        mirrorRect(texture.context, scratch, fromX, fromY, toX, toY, w, h);
       },
       destroy: () => {
         this.textures.remove(key);
@@ -1539,7 +1589,6 @@ export class ArenaScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.DESTROY, () => {
       this.shutdown();
     });
-    this.floorGraphics = this.add.graphics().setDepth(FLOOR_DEPTH);
     this.floorLines = this.add.graphics().setDepth(GRAIN_LINES_DEPTH);
     this.mapGraphics = this.add.graphics().setDepth(MAP_DEPTH);
     this.bands = Array.from({ length: CHARACTER_BANDS }, (_, band) => ({
@@ -1835,12 +1884,7 @@ export class ArenaScene extends Phaser.Scene {
     if (actor.cape === undefined || motion === undefined) {
       return undefined;
     }
-    const frame = actor.cosmetics.emblemFrame?.look;
-    return {
-      look: actor.cape,
-      motion,
-      emblemFrame: frame?.kind === "emblemFrame" && !actor.formed ? frame : undefined,
-    };
+    return { look: actor.cape, motion, emblemFrame: emblemFrameOf(actor) };
   }
 
   /** The weapon trail cosmetic behind `actor`'s swing at `frame` (#3579); `undefined` for none. */
@@ -2442,6 +2486,63 @@ export class ArenaScene extends Phaser.Scene {
       1,
     );
     g.strokePoints(points, true);
+  }
+
+  /**
+   * A knocked-down body (#4286): its figure lying on its back on its
+   * shadow, the weapon dropped beside it, cross-fading from its standing
+   * figure as it tips over and back as it gets up (`knockdownBlend`).
+   * Down, it snaps to its heading: it does not turn on its back. The flat
+   * lying body while its look has no lying frame yet.
+   */
+  private drawKnockedDown(band: (typeof this.bands)[number], actor: RenderableActor): void {
+    const { body: g, marks } = band;
+    const look = this.stackLook(actor);
+    const heading = headingBucket(actor.facing);
+    const lying = this.stackAtlas?.lyingFrame(look, heading);
+    if (lying === undefined) {
+      this.drawLyingBody(g, marks, actor);
+      return;
+    }
+    const blend = knockdownBlend(
+      actor.knockdownRemaining,
+      actor.knockdownTotal,
+      this.reducedMotion,
+    );
+    const { x, y } = actor.position;
+    const r = actor.radius;
+    const facing = bucketFacing(heading);
+    g.fillStyle(0x000000, STACK_SHADOW_ALPHA);
+    tracePath(g, lyingShadow(x, y, r, facing));
+    g.fillPath();
+    if (actor.team === "self") {
+      g.lineStyle(2, SELF_RIM, 1);
+      tracePath(g, lyingShadow(x, y, r - 2, facing));
+      g.strokePath();
+    }
+    const middle = lyingMiddle(actor, facing, 1);
+    this.drawWeaponMark(marks, actor, lyingPose(middle.x, middle.y, r, facing).weapon);
+    this.drawFigureBadge(band.badge, actor);
+    const figureBand = characterBand(actor.layer, this.snapshot.structure.layerCount);
+    this.figures.push({
+      actor,
+      frame: lying,
+      band: figureBand,
+      rise: 0,
+      alpha: blend.lyingAlpha,
+      lying: { stretch: blend.lyingStretch },
+    });
+    const standing =
+      blend.standingAlpha > 0 ? this.stackAtlas?.frame(look, heading, "stand") : undefined;
+    if (standing !== undefined) {
+      this.figures.push({
+        actor,
+        frame: standing,
+        band: figureBand,
+        rise: 0,
+        alpha: blend.standingAlpha,
+      });
+    }
   }
 
   /**
@@ -3231,7 +3332,7 @@ export class ArenaScene extends Phaser.Scene {
     if (actor.creatureLook !== undefined) {
       this.drawCreature(band, actor, actor.creatureLook);
     } else if (actor.knockedDown) {
-      this.drawLyingBody(g, marks, actor);
+      this.drawKnockedDown(band, actor);
     } else {
       const frame = this.weaponFrame(actor);
       const body: StandingBody = {
@@ -3264,6 +3365,7 @@ export class ArenaScene extends Phaser.Scene {
           frame: figure,
           band: characterBand(actor.layer, this.snapshot.structure.layerCount),
           rise: 0,
+          alpha: 1,
         });
       }
       this.drawCastGlow(marks, actor, frame);
@@ -3357,6 +3459,7 @@ export class ArenaScene extends Phaser.Scene {
         frame: figure,
         band: characterBand(actor.layer, this.snapshot.structure.layerCount),
         rise: -bob,
+        alpha: 1,
       });
       return;
     }
@@ -3760,17 +3863,17 @@ export class ArenaScene extends Phaser.Scene {
         box.bottom - box.top + 2 * pad,
       );
     }
-    if (graphics !== undefined && flame?.look.kind === "flame") {
+    if (graphics !== undefined && flame !== undefined) {
       // A small flame after the plate; it flickers, unless motion is reduced.
       const flicker =
-        flame.look.motion === "flicker" && !this.reducedMotion
+        flame.motion === "flicker" && !this.reducedMotion
           ? 1 + 0.12 * Math.sin(this.now * 9 + cuePhase(actor.id))
           : 1;
       const size = screenPx(NAME_FLAME_SIZE, zoom);
       const width = size * 0.7;
       const left = box.right + pad;
       const height = size * flicker;
-      graphics.fillStyle(flame.look.colour, NAME_COSMETIC_ALPHA);
+      graphics.fillStyle(flame.colour, NAME_COSMETIC_ALPHA);
       graphics.fillPoints(
         NAME_FLAME_OUTLINE.map(
           ([x, y]) => new Phaser.Math.Vector2(left + x * width, box.bottom - (1 - y) * height),
@@ -4254,21 +4357,24 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   /**
-   * The stacked figure of every standing body drawn this frame (ADR-0057):
-   * one atlas image each, its feet on the body's centre, tinted by the
-   * light there (ADR-0052), the nearer over the one behind; an actor no
-   * longer drawn as one hides its image, and one that left takes it along.
+   * The stacked figure of every body drawn this frame (ADR-0057): one
+   * atlas image each, its feet on the body's centre, tinted by the light
+   * there (ADR-0052), the nearer over the one behind; an actor no longer
+   * drawn as one hides its image, and one that left takes it along. A
+   * knocked-down body's lying figure is an image of its own (#4286), its
+   * middle behind its feet, stretched along its length as it tips over.
    */
   private updateBodyFigures(): void {
     const shown = new Set<string>();
     const scale = 1 / STACK_BAKE_SCALE;
     const depthPerY = this.arena.height > 0 ? FIGURE_DEPTH_SPAN / this.arena.height : 0;
-    for (const { actor, frame, band, rise } of this.figures) {
-      shown.add(actor.id);
-      let image = this.bodyFigures.get(actor.id);
+    for (const { actor, frame, band, rise, alpha, lying } of this.figures) {
+      const key = lying === undefined ? actor.id : lyingImage(actor.id);
+      shown.add(key);
+      let image = this.bodyFigures.get(key);
       if (image === undefined) {
         image = this.add.image(0, 0, this.stackTexture, frame.name);
-        this.bodyFigures.set(actor.id, image);
+        this.bodyFigures.set(key, image);
       }
       if (image.texture.key !== this.stackTexture) {
         image.setTexture(this.stackTexture, frame.name);
@@ -4281,21 +4387,30 @@ export class ArenaScene extends Phaser.Scene {
       const { x, y } = actor.position;
       const depth = renderOrder({ kind: "character", band, part: "figure" });
       const covered = hiddenAt(this.occluders, actor.layer, x, y);
+      let [at, width, height] = [{ x, y }, frame.width * size, frame.height * size];
+      if (lying !== undefined) {
+        const facing = bucketFacing(headingBucket(actor.facing));
+        at = lyingMiddle(actor, facing, lying.stretch);
+        // Longer along its length on screen, the feet kept where they are.
+        const along = Math.atan2(Math.sin(facing) * STACK_SQUASH, Math.cos(facing));
+        width *= 1 + (lying.stretch - 1) * Math.abs(Math.cos(along));
+        height *= 1 + (lying.stretch - 1) * Math.abs(Math.sin(along));
+      }
       image
         .setOrigin(frame.feetX / frame.width, frame.feetY / frame.height)
-        .setDisplaySize(frame.width * size, frame.height * size)
-        .setPosition(x, y - rise)
+        .setDisplaySize(width, height)
+        .setPosition(at.x, at.y - rise)
         .setDepth(depth + Math.min(Math.max(y * depthPerY, 0), FIGURE_DEPTH_SPAN * 0.99))
         .setTintMode(covered ? Phaser.TintModes.FILL : Phaser.TintModes.MULTIPLY)
         .setTint(covered ? teamColour(actor.team) : (this.bodyTint(actor) ?? 0xffffff))
-        .setAlpha(covered ? COVERED_SILHOUETTE_ALPHA : 1)
-        .setVisible(true);
+        .setAlpha((covered ? COVERED_SILHOUETTE_ALPHA : 1) * alpha)
+        .setVisible(alpha > 0);
     }
     for (const [id, image] of this.bodyFigures) {
       if (shown.has(id)) {
         continue;
       }
-      if (this.drawnActors.some((actor) => actor.id === id)) {
+      if (this.drawnActors.some((actor) => actor.id === id || lyingImage(actor.id) === id)) {
         image.setVisible(false);
       } else {
         image.destroy();
@@ -4499,10 +4614,14 @@ export class ArenaScene extends Phaser.Scene {
   /**
    * The grid and the walls, drawn again only when the bounds, the wall
    * list or the zoom change (#1353): their lines are 1 CSS px at any zoom.
-   * Mid-ease the zoom is held, as `layerZoom` says (#3545).
+   * Mid-ease the zoom is held, as `layerZoom` says (#3545). Nothing
+   * before the first snapshot: the floor's ground is not baked yet (#4309).
    */
   private drawMap(): void {
     const g = this.mapGraphics;
+    if (this.snapshot === EMPTY_SNAPSHOT) {
+      return;
+    }
     const viewZoom = this.view?.zoom ?? 1;
     const zoom = layerZoom(this.drawnMap?.zoom, viewZoom, this.lastViewZoom);
     this.lastViewZoom = viewZoom;
@@ -4762,7 +4881,6 @@ export class ArenaScene extends Phaser.Scene {
     this.drawnMap = next;
     this.drawDecor(next.structure, next.walls, next.lighting);
     this.staticCull.capture([
-      ...(this.floorGraphics === undefined ? [] : [this.floorGraphics]),
       ...(this.floorLines === undefined ? [] : [this.floorLines]),
       g,
       ...this.structureGraphics.values(),
@@ -5569,10 +5687,7 @@ export class ArenaScene extends Phaser.Scene {
         this.fillFan(pit, passage);
       }
       this.drawGroundPatch(cover, lipLines, drawing.lip, line, palette);
-      const grain = this.groundPatchGrain(drawing.lip, structure, palette, "lip-grain");
-      if (grain !== undefined) {
-        this.lipGrain.push(grain);
-      }
+      this.lipGrain.push(...this.groundPatchGrain(drawing.lip, structure, palette, "lip-grain"));
       lipLines.lineStyle(line, palette.wallStroke, 1);
       this.strokeShape(lipLines, each.footprint);
     }
@@ -5599,8 +5714,7 @@ export class ArenaScene extends Phaser.Scene {
       drawn.grain = [];
       for (const piece of tunnelCover(structure, tunnel)) {
         this.drawGroundPatch(drawn.ground, drawn.lines, piece, line, palette);
-        const grain = this.groundPatchGrain(piece, structure, palette, "tunnel-grain");
-        if (grain !== undefined) {
+        for (const grain of this.groundPatchGrain(piece, structure, palette, "tunnel-grain")) {
           drawn.grain.push(grain.setAlpha(drawn.ground.alpha));
         }
       }
@@ -5656,28 +5770,33 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   /**
-   * The ground grain (#3484) over the box `outline`, as `drawGrain` lays
-   * it there, so a patch redrawn over a tunnel or in front of a pit
-   * matches the ground round it; none on a map of one layer.
+   * The ground's floor and dressing (#3484, #4309) over the box
+   * `outline`, as `drawGrain` lays them there, so a patch redrawn over a
+   * tunnel or in front of a pit matches the ground round it; none on a map
+   * of one layer.
    */
   private groundPatchGrain(
     outline: readonly Vec2[],
     structure: MapStructure,
     palette: ArenaPalette,
     kind: "tunnel-grain" | "lip-grain",
-  ): Phaser.GameObjects.TileSprite | undefined {
+  ): GroundPatch[] {
     if (palette.floor === undefined) {
-      return undefined;
+      return [];
     }
     const xs = outline.map(({ x }) => x);
     const ys = outline.map(({ y }) => y);
     const [left, top] = [Math.min(...xs), Math.min(...ys)];
     const [width, height] = [Math.max(...xs) - left, Math.max(...ys) - top];
-    return this.add
-      .tileSprite(left, top, width, height, this.groundTile(structure))
-      .setOrigin(0, 0)
-      .setTilePosition(left, top)
-      .setDepth(renderOrder({ kind, deckLayer: structure.ground, part: "grain" }));
+    const depth = renderOrder({ kind, deckLayer: structure.ground, part: "grain" });
+    return [
+      this.groundQuad(left, top, width, height).setDepth(depth),
+      this.add
+        .tileSprite(left, top, width, height, this.groundTile(structure))
+        .setOrigin(0, 0)
+        .setTilePosition(left, top)
+        .setDepth(depth),
+    ];
   }
 
   /**
@@ -6003,30 +6122,18 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   /**
-   * The floor and its grid, under the water and the ward circles on it
-   * (#2984). On a map with a ground outline (#3066) they are inside it,
-   * over the land outside, and its edge is traced over both. The grid and
+   * The floor's grid, under the water and the ward circles on it (#2984),
+   * over the floor `drawGrain` lays in its material (#4309). On a map with
+   * a ground outline (#3066) its edge is traced over both. The grid and
    * the edge are on `floorLines`, over the floor's grain (#3484).
    */
   private drawFloor(palette: ArenaPalette, line: number): void {
-    const g = this.floorGraphics;
     const lines = this.floorLines;
-    if (g === undefined || lines === undefined) {
+    if (lines === undefined) {
       return;
     }
-    g.clear();
     lines.clear();
     const { bounds } = this.snapshot.structure;
-    // What the decks cover of it, they draw over opaque (#3162).
-    const hidden = deckCovers(this.snapshot.structure, this.snapshot.walls, FLOOR_DEPTH);
-    if (bounds.kind === "outline") {
-      g.fillStyle(palette.floor ?? ARENA_BACKGROUND, 1);
-      this.fillShapeShown(g, { kind: "polygon", points: bounds.outline }, hidden);
-    } else if (palette.floor !== undefined) {
-      g.fillStyle(palette.floor, 1);
-      const { width, height } = this.arena;
-      this.fillShapeShown(g, { kind: "rect", x: 0, y: 0, width, height }, hidden);
-    }
     this.drawGrid(lines, line, palette);
     if (bounds.kind === "outline") {
       paintOutsideEdge(
@@ -6063,12 +6170,13 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   /**
-   * The ground's grain and dressing (#3484), over the floor and its grid:
-   * sprites tiled from the world's origin with the biome's tile, over the
+   * The ground's floor and dressing (#3484, #4309), under its grid: the
+   * floor in its baked material, one quad over the arena, then sprites
+   * tiled from the world's origin with the biome's dressing, over the
    * boxes no deck that is up draws over opaque (#3671), and on a map with
    * a ground outline (#3066) a stencil round them, so they stay inside. A
-   * map of one layer draws flat, so it has none. Built again when the map
-   * or the decks that are up change.
+   * map of one layer draws flat, so it has the floor but no dressing.
+   * Built again when the map or the decks that are up change.
    */
   private drawGrain(structure: MapStructure, palette: ArenaPalette): void {
     const { bounds } = structure;
@@ -6086,17 +6194,21 @@ export class ArenaScene extends Phaser.Scene {
       return;
     }
     this.dropGrain();
-    if (palette.floor === undefined) {
-      return;
+    const sprites: GroundPatch[] = [
+      this.groundQuad(0, 0, width, height).setDepth(GRAIN_FLOOR_DEPTH),
+    ];
+    if (palette.floor !== undefined) {
+      const key = this.groundTile(structure);
+      for (const { x, y, width: w, height: h } of boxes) {
+        sprites.push(
+          this.add
+            .tileSprite(x, y, w, h, key)
+            .setOrigin(0, 0)
+            .setTilePosition(x, y)
+            .setDepth(GRAIN_DEPTH),
+        );
+      }
     }
-    const key = this.groundTile(structure);
-    const sprites = boxes.map(({ x, y, width: w, height: h }) =>
-      this.add
-        .tileSprite(x, y, w, h, key)
-        .setOrigin(0, 0)
-        .setTilePosition(x, y)
-        .setDepth(GRAIN_DEPTH),
-    );
     if (bounds.kind !== "outline") {
       this.grain = { bounds, tile, cover, objects: sprites };
       return;
@@ -6117,7 +6229,18 @@ export class ArenaScene extends Phaser.Scene {
     this.grain = { bounds, tile, cover, objects: [stencil, ...sprites, release] };
   }
 
-  /** The map's ground tile (#3484), painted once per game. */
+  /**
+   * A quad of the map's baked ground (#4309) over the world box at (x, y).
+   * A layered map without one is a bug: its ground was never loaded.
+   */
+  private groundQuad(x: number, y: number, width: number, height: number): GroundQuad {
+    if (this.ground === undefined) {
+      throw new Error("ground: drawn before loadGround baked it");
+    }
+    return this.add.existing(new GroundQuad(this, this.ground, x, y, width, height));
+  }
+
+  /** The map's dressing tile (#3484), painted once per game; the floor carries its own grain (#4309). */
   private groundTile(look: MapLook): string {
     const key = groundTileKey(look);
     if (!this.textures.exists(key)) {
@@ -6125,11 +6248,6 @@ export class ArenaScene extends Phaser.Scene {
       if (texture === null) {
         throw new Error("ground: could not create a ground tile");
       }
-      texture.context.putImageData(
-        new ImageData(grainPixels(look), GROUND_TILE, GROUND_TILE),
-        0,
-        0,
-      );
       paintDressing(texture.context, look);
       texture.refresh();
     }
@@ -7108,6 +7226,12 @@ export function outsideTriangles(
 type OutlineBounds = Extract<MapBounds, { readonly kind: "outline" }>;
 
 /** The ground's grain (#3484): one tiled sprite, and on a map with an outline the stencil that keeps it inside. */
+/** A patch of ground (#3484, #4309): its floor, or its dressing over that. */
+type GroundPatch = GroundQuad | Phaser.GameObjects.TileSprite;
+
+/** The map's ground, baked off the main thread in one worker for the session (#4309). */
+const bakeGroundOffThread = groundBaker();
+
 interface GroundGrain {
   readonly bounds: MapBounds;
   /** The ground tile it is laid with. */
@@ -7298,6 +7422,32 @@ export type {
   RenderableWall,
 } from "./arena-snapshot.js";
 export { EMPTY_SNAPSHOT, actorAtPoint, healthFraction, teamColour } from "./arena-snapshot.js";
+
+/**
+ * The `width` × `height` of `context`'s canvas at `fromX`, `fromY` drawn
+ * at `toX`, `toY` mirrored left to right (#4308), by way of `scratch`: a
+ * canvas drawn into itself is copied whole first, a figure atlas each frame.
+ */
+function mirrorRect(
+  context: CanvasRenderingContext2D,
+  scratch: HTMLCanvasElement,
+  fromX: number,
+  fromY: number,
+  toX: number,
+  toY: number,
+  width: number,
+  height: number,
+): void {
+  if (scratch.width < width || scratch.height < height) {
+    [scratch.width, scratch.height] = [width, height];
+  }
+  scratch.getContext("2d")?.putImageData(context.getImageData(fromX, fromY, width, height), 0, 0);
+  context.save();
+  context.translate(toX + width, toY);
+  context.scale(-1, 1);
+  context.drawImage(scratch, 0, 0, width, height, 0, 0, width, height);
+  context.restore();
+}
 
 /**
  * The liquid cells' tile in `look`'s cell colour at its alpha (#4058),

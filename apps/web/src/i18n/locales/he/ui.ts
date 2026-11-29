@@ -14,6 +14,7 @@ export default {
   "app.malformedRelayLink": "קישור ה-relay הזה אינו תקין. שום דבר לא נשמר.",
   "app.ownLobby": "זה הלובי שלך",
 
+  "arenaNotice.groundFailed": "הקרקע של המפה הזאת לא נטענה. טען מחדש את הדף כדי לנסות שוב.",
   "arenaNotice.noWebGl":
     "הזירה דורשת WebGL, והוא כבוי בדפדפן הזה. הפעל האצת חומרה או נסה דפדפן אחר.",
   "arenaNotice.watching": "צופה, {seconds} שנ׳ מאחור…",
@@ -420,8 +421,6 @@ export default {
   "cosmetics.detail": "{name}: {requirement}",
   "cosmetics.locked": "נעול",
   "cosmetics.previewing": "תצוגה מקדימה: {name}",
-  "cosmetics.previewPrimary": "ראשי",
-  "cosmetics.previewSecondary": "משני",
   "cosmetics.height": "גובה",
   "cosmetics.heightShort": "נמוך",
   "cosmetics.heightAverage": "ממוצע",
@@ -431,11 +430,7 @@ export default {
   "cosmetics.buildAverage": "ממוצע",
   "cosmetics.buildHeavy": "חסון",
   "cosmetics.none": "ללא",
-  "cosmetics.requires.streak": {
-    one: "ניצחון מדורג {count} ברצף",
-    two: "{count} ניצחונות מדורגים ברצף",
-    other: "{count} ניצחונות מדורגים ברצף",
-  },
+  "cosmetics.flameAuto": "רצף של {count} ניצחונות מדורגים או יותר מדליק להבה ליד שמך.",
   "cosmetics.requires.top": "{rank} המובילים",
   "cosmetics.requires.wins": {
     one: "ניצחון מדורג {count}",
@@ -445,7 +440,6 @@ export default {
   "cosmetics.slot.aura": "הילת קרקע",
   "cosmetics.slot.dissolve": "התפוגגות במוות",
   "cosmetics.slot.emblemFrame": "מסגרת סמל",
-  "cosmetics.slot.flame": "להבת רצף ניצחונות",
   "cosmetics.slot.frame": "מסגרת תג השם",
   "cosmetics.slot.spawn": "סגנון הופעה",
   "cosmetics.slot.swing": "עקבות נשק",
@@ -602,6 +596,8 @@ export default {
   "help.label": "עזרה",
   "help.licences": "רישיונות צד שלישי",
   "help.pages": "דפי עזרה",
+  "help.restartTutorial": "התחלת ההדרכה מחדש",
+  "help.restartTutorialBusy": "קודם צא מהמשחק או מהתור",
   "help.source": "קוד מקור",
   "help.trailer": "טריילר",
   "help.trailerDownload": "הורדה",
@@ -1589,12 +1585,6 @@ export default {
   "training.reset": "איפוס",
   "training.resetDivider": "איפוס",
   "training.scenario": "תרחיש",
-  "training.scenario.target-dummy.label": "בובת אימון",
-  "training.scenario.target-dummy.teaches":
-    "מה הטלה אחת עושה באמת: בשריון 60, בדיוק המספר שבחלונית.",
-  "training.scenario.time-to-kill.label": "זמן להריגה",
-  "training.scenario.time-to-kill.teaches":
-    "התפוקה המתמשכת שלך: כמה זמן מטיל עם 480 חיים שורד, שוב ושוב.",
   "training.scenario.physical-vs-elemental.label": "פיזי מול יסודי",
   "training.scenario.physical-vs-elemental.teaches":
     "ששריון עונה לסוג נזק: Warrior ו-Stalwart מקהים חרב ולא Fireball, Ranger מקהה Fireball ולא חרב.",
@@ -1616,20 +1606,9 @@ export default {
   "training.scenario.blind-denial.label": "עיוורון",
   "training.scenario.blind-denial.teaches":
     "שתוקף עיוור מחטיא תשע מכות מעשר: שני קשתים, אחד מהם עיוור.",
-  "training.scenario.kiting-and-cripple.label": "נסיגה ונכות",
-  "training.scenario.kiting-and-cripple.teaches":
-    "לכוון לפני מטרה נעה, ושמטרה נכה הולכת בחצי מהירות.",
-  "training.scenario.weapon-dps.label": "נזק נשק לשנייה",
-  "training.scenario.weapon-dps.teaches": "מה הנשק שלך עושה בשנייה: לחץ Space וקרא את שורת הנשק.",
-  "training.scenario.dodge-drill.label": "תרגיל התחמקות",
-  "training.scenario.dodge-drill.teaches":
-    "שחץ נוחת איפה שהיית אמור להיות: פנה אחרי שהוא עוזב את הקשת.",
   "training.scenario.obstacles-and-los.label": "ראייה וטווח",
   "training.scenario.obstacles-and-los.teaches":
     "שלראות אויב זה לא להגיע אליו: מיומנות על מי שמאחורי העמוד מקיפה אותו, ועל מי שמחוץ לטווח נכנסת פנימה.",
-  "training.scenario.fireball-dodge.label": "התחמק מ-Fireball",
-  "training.scenario.fireball-dodge.teaches":
-    "ש-Fireball עף כמו חץ: זוז הצידה כשהוא יוצא ושום דבר לא בוער (#535).",
   "training.scenario.block.label": "חסימה",
   "training.scenario.block.teaches": "ש-Guardian מסיט חצי מהמכות שלך, ולחש עובר דרכו (#534).",
   "training.scenario.survivability.label": "שרידות",
@@ -1638,14 +1617,6 @@ export default {
   "training.scenario.aoe-cluster.label": "שטח: הגוש",
   "training.scenario.aoe-cluster.teaches":
     "שהתזה מתמקדת במטרה שלה: Fireball במרכז שורף את כל החמישה, ואף לא אחד משני המאחרים.",
-  "training.scenario.aoe-cap.label": "שטח: התקרה",
-  "training.scenario.aoe-cap.teaches": "ש-Barrage נעצר בשישה: שבעה צפופים יחד, ותמיד אחד ניצל.",
-  "training.scenario.aoe-friendly-fire.label": "שטח: אש ידידותית",
-  "training.scenario.aoe-friendly-fire.teaches":
-    "שהתזה אף פעם לא פוגעת בצד שלך: בן הברית שבגוש לא סופג כלום.",
-  "training.scenario.aoe-line-of-sight.label": "שטח: קו ראייה",
-  "training.scenario.aoe-line-of-sight.teaches":
-    "שהתזה נעצרת בקירות: השלושה שלפני העמוד בוערים, השניים שמאחוריו לא.",
   "training.scenario.moving-targets.label": "מטרות נעות",
   "training.scenario.moving-targets.teaches":
     "לפגוע במה שזז: כוון לפני רץ, תפוס את מי שבורח, והסתובב אל מי שרודף אחריך.",
@@ -1757,9 +1728,8 @@ export default {
   "tutorial.menu.team.sizeDone": "גודל הקבוצה הוא 2v2",
   "tutorial.menu.team.open": "פתחו את קבוצות, שם נמצאים מבני הקבוצות שלכם.",
   "tutorial.menu.team.openDone": "פתחו את קבוצות",
-  "tutorial.menu.team.problems":
-    "שמור תמיד שומר את הקבוצה. הרמז שלו מציין את הדבר הראשון שמונע לשחק בקבוצה.",
-  "tutorial.menu.team.save": "שמרו את הקבוצה שלכם.",
+  "tutorial.menu.team.save":
+    "שמרו את הקבוצה שלכם. שמירה תמיד שומרת אותה, והרמז שלה מציין כל דבר שעדיין מונע לשחק בה.",
   "tutorial.menu.team.saveDone": "שמור",
   "tutorial.menu.team.title": "בנו קבוצה כדי להצליח.",
   "tutorial.gate.hint": "אל תוך הערפל, אחריי.",

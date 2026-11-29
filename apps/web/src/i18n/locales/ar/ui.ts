@@ -14,6 +14,7 @@ export default {
   "app.malformedRelayLink": "رابط المرحّل هذا غير صالح. لم يُحفظ شيء.",
   "app.ownLobby": "هذه ردهتك أنت",
 
+  "arenaNotice.groundFailed": "لم تُحمَّل أرضية هذه الخريطة. أعد تحميل الصفحة للمحاولة مجددًا.",
   "arenaNotice.noWebGl":
     "تحتاج الساحة إلى WebGL، وهو معطّل في هذا المتصفح. فعّل تسريع العتاد أو جرّب متصفحًا آخر.",
   "arenaNotice.watching": "مشاهدة، متأخر {seconds} ث…",
@@ -455,8 +456,6 @@ export default {
   "cosmetics.detail": "{name}: {requirement}",
   "cosmetics.locked": "مقفل",
   "cosmetics.previewing": "معاينة: {name}",
-  "cosmetics.previewPrimary": "الأساسية",
-  "cosmetics.previewSecondary": "الثانوية",
   "cosmetics.height": "الطول",
   "cosmetics.heightShort": "قصير",
   "cosmetics.heightAverage": "متوسط",
@@ -466,14 +465,7 @@ export default {
   "cosmetics.buildAverage": "متوسط",
   "cosmetics.buildHeavy": "ضخم",
   "cosmetics.none": "لا شيء",
-  "cosmetics.requires.streak": {
-    zero: "{count} فوز مصنّف متتالٍ",
-    one: "{count} فوز مصنّف متتالٍ",
-    two: "{count} فوزان مصنّفان متتاليان",
-    few: "{count} انتصارات مصنّفة متتالية",
-    many: "{count} فوزًا مصنّفًا متتاليًا",
-    other: "{count} فوز مصنّف متتالٍ",
-  },
+  "cosmetics.flameAuto": "سلسلة انتصارات مصنّفة من {count} أو أكثر تُشعل لهبًا بجوار اسمك.",
   "cosmetics.requires.top": "أفضل {rank}",
   "cosmetics.requires.wins": {
     zero: "{count} فوز مصنّف",
@@ -486,7 +478,6 @@ export default {
   "cosmetics.slot.aura": "هالة أرضية",
   "cosmetics.slot.dissolve": "تلاشي الموت",
   "cosmetics.slot.emblemFrame": "إطار الشعار",
-  "cosmetics.slot.flame": "شعلة سلسلة الانتصارات",
   "cosmetics.slot.frame": "إطار لوحة الاسم",
   "cosmetics.slot.spawn": "أسلوب الظهور",
   "cosmetics.slot.swing": "أثر السلاح",
@@ -664,6 +655,8 @@ export default {
   "help.label": "المساعدة",
   "help.licences": "تراخيص الأطراف الثالثة",
   "help.pages": "صفحات المساعدة",
+  "help.restartTutorial": "إعادة الدرس التعليمي",
+  "help.restartTutorialBusy": "غادر المباراة أو الطابور أولًا",
   "help.source": "الشيفرة المصدرية",
   "help.trailer": "العرض الترويجي",
   "help.trailerDownload": "تنزيل",
@@ -1722,11 +1715,6 @@ export default {
   "training.reset": "إعادة ضبط",
   "training.resetDivider": "إعادة ضبط",
   "training.scenario": "السيناريو",
-  "training.scenario.target-dummy.label": "دمية التدريب",
-  "training.scenario.target-dummy.teaches":
-    "ما تفعله رمية واحدة فعلًا: عند درع 60، الرقم الذي في التلميح تمامًا.",
-  "training.scenario.time-to-kill.label": "زمن القتل",
-  "training.scenario.time-to-kill.teaches": "ناتجك المستمر: كم يصمد ساحر بصحة 480، مرة بعد مرة.",
   "training.scenario.physical-vs-elemental.label": "مادي مقابل عنصري",
   "training.scenario.physical-vs-elemental.teaches":
     "أن الدرع يستجيب لنوع الضرر: Warrior و Stalwart يخففان السيف لا Fireball، و Ranger يخفف Fireball لا السيف.",
@@ -1748,19 +1736,9 @@ export default {
   "training.scenario.blind-denial.label": "العمى",
   "training.scenario.blind-denial.teaches":
     "أن المهاجم الأعمى يخطئ تسع ضربات من عشر: راميان، أحدهما أعمى.",
-  "training.scenario.kiting-and-cripple.label": "المراوغة والإعاقة",
-  "training.scenario.kiting-and-cripple.teaches":
-    "التصويب أمام الهدف المتحرك، وأن الهدف المُعاق يمشي بنصف السرعة.",
-  "training.scenario.weapon-dps.label": "ضرر السلاح في الثانية",
-  "training.scenario.weapon-dps.teaches": "ما يفعله سلاحك في الثانية: اضغط Space واقرأ صف السلاح.",
-  "training.scenario.dodge-drill.label": "تمرين التفادي",
-  "training.scenario.dodge-drill.teaches": "أن السهم يقع حيث كنت ستكون: استدر بعد أن يغادر القوس.",
   "training.scenario.obstacles-and-los.label": "الرؤية والمدى",
   "training.scenario.obstacles-and-los.teaches":
     "أن رؤية العدو ليست بلوغه: مهارة على من خلف العمود تدور حوله، وعلى من هو خارج المدى تتقدم إليه.",
-  "training.scenario.fireball-dodge.label": "تفادَ Fireball",
-  "training.scenario.fireball-dodge.teaches":
-    "أن Fireball تطير كالسهم: تنحَّ جانبًا لحظة انطلاقها ولن يحترق شيء (#535).",
   "training.scenario.block.label": "الصد",
   "training.scenario.block.teaches":
     "أن Guardian يصدّ نصف ضرباتك، وأن التعويذة تنفذ من خلاله (#534).",
@@ -1770,15 +1748,6 @@ export default {
   "training.scenario.aoe-cluster.label": "المنطقة: التجمّع",
   "training.scenario.aoe-cluster.teaches":
     "أن الرشقة تتمركز على هدفها: Fireball على الوسط تحرق الخمسة كلهم، ولا أحد من المتخلفَين.",
-  "training.scenario.aoe-cap.label": "المنطقة: الحد الأقصى",
-  "training.scenario.aoe-cap.teaches":
-    "أن Barrage يتوقف عند ستة: سبعة متلاصقون، وواحد ينجو دائمًا.",
-  "training.scenario.aoe-friendly-fire.label": "المنطقة: النيران الصديقة",
-  "training.scenario.aoe-friendly-fire.teaches":
-    "أن الرشقة لا تؤذي جانبك أبدًا: الحليف في التجمّع لا يصيبه شيء.",
-  "training.scenario.aoe-line-of-sight.label": "المنطقة: خط الرؤية",
-  "training.scenario.aoe-line-of-sight.teaches":
-    "أن الرشقة تتوقف عند الجدران: الثلاثة أمام العمود يحترقون، والاثنان خلفه لا.",
   "training.scenario.moving-targets.label": "أهداف متحركة",
   "training.scenario.moving-targets.teaches":
     "إصابة ما يتحرك: صوّب أمام العدّاء، والحق بمن يهرب، واستدر على من يطاردك.",
@@ -1889,9 +1858,8 @@ export default {
   "tutorial.menu.team.sizeDone": "حجم الفريق 2v2",
   "tutorial.menu.team.open": "افتح «الفرق»، حيث بنى فرقك.",
   "tutorial.menu.team.openDone": "افتح «الفرق»",
-  "tutorial.menu.team.problems":
-    "«حفظ» يخزّن الفريق دائمًا. تلميحه يسمّي أول ما يمنع الفريق من اللعب.",
-  "tutorial.menu.team.save": "احفظ فريقك.",
+  "tutorial.menu.team.save":
+    "احفظ فريقك. الحفظ يخزّن الفريق دائمًا، وتلميحه يذكر أي شيء لا يزال يمنع اللعب به.",
   "tutorial.menu.team.saveDone": "حفظ",
   "tutorial.menu.team.title": "ابنِ فريقًا لتنجح.",
   "tutorial.gate.hint": "إلى الضباب، خلفي.",

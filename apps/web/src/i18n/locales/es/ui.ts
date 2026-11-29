@@ -14,6 +14,8 @@ export default {
   "app.malformedRelayLink": "Ese enlace de relay no es válido. No se guardó nada.",
   "app.ownLobby": "Esa es tu propia sala",
 
+  "arenaNotice.groundFailed":
+    "El suelo de este mapa no se cargó. Recarga la página para volver a intentarlo.",
   "arenaNotice.noWebGl":
     "La arena necesita WebGL y este navegador lo tiene desactivado. Activa la aceleración por hardware o prueba otro navegador.",
   "arenaNotice.watching": "Observando, {seconds} s de retraso…",
@@ -425,8 +427,6 @@ export default {
   "cosmetics.detail": "{name}: {requirement}",
   "cosmetics.locked": "Bloqueado",
   "cosmetics.previewing": "Vista previa: {name}",
-  "cosmetics.previewPrimary": "Principal",
-  "cosmetics.previewSecondary": "Secundaria",
   "cosmetics.height": "Altura",
   "cosmetics.heightShort": "Baja",
   "cosmetics.heightAverage": "Media",
@@ -436,11 +436,8 @@ export default {
   "cosmetics.buildAverage": "Media",
   "cosmetics.buildHeavy": "Robusta",
   "cosmetics.none": "Ninguno",
-  "cosmetics.requires.streak": {
-    one: "{count} victoria clasificatoria seguida",
-    many: "{count} victorias clasificatorias seguidas",
-    other: "{count} victorias clasificatorias seguidas",
-  },
+  "cosmetics.flameAuto":
+    "Una racha de {count} o más victorias clasificatorias enciende una llama junto a tu nombre.",
   "cosmetics.requires.top": "Top {rank}",
   "cosmetics.requires.wins": {
     one: "{count} victoria clasificatoria",
@@ -450,7 +447,6 @@ export default {
   "cosmetics.slot.aura": "Aura de suelo",
   "cosmetics.slot.dissolve": "Disolución al morir",
   "cosmetics.slot.emblemFrame": "Marco del emblema",
-  "cosmetics.slot.flame": "Llama de racha",
   "cosmetics.slot.frame": "Marco de la placa de nombre",
   "cosmetics.slot.spawn": "Estilo de aparición",
   "cosmetics.slot.swing": "Rastro del arma",
@@ -607,6 +603,8 @@ export default {
   "help.label": "Ayuda",
   "help.licences": "Licencias de terceros",
   "help.pages": "páginas de ayuda",
+  "help.restartTutorial": "Reiniciar tutorial",
+  "help.restartTutorialBusy": "Sal primero de la partida o la cola",
   "help.source": "Código fuente",
   "help.trailer": "Tráiler",
   "help.trailerDownload": "Descargar",
@@ -1615,12 +1613,6 @@ export default {
   "training.reset": "reiniciar",
   "training.resetDivider": "reinicio",
   "training.scenario": "escenario",
-  "training.scenario.target-dummy.label": "Muñeco de entrenamiento",
-  "training.scenario.target-dummy.teaches":
-    "Lo que hace de verdad un lanzamiento: con 60 de armadura, justo el número de la descripción.",
-  "training.scenario.time-to-kill.label": "Tiempo para matar",
-  "training.scenario.time-to-kill.teaches":
-    "Tu daño sostenido: cuánto aguanta un lanzador de 480 de salud, una y otra vez.",
   "training.scenario.physical-vs-elemental.label": "Físico contra elemental",
   "training.scenario.physical-vs-elemental.teaches":
     "Que la armadura responde a un tipo de daño: un Guerrero con Insignia incondicional amortigua una espada y no una Bola de fuego; un Guardabosques amortigua una Bola de fuego y no una espada.",
@@ -1642,21 +1634,9 @@ export default {
   "training.scenario.blind-denial.label": "Ceguera",
   "training.scenario.blind-denial.teaches":
     "Que un atacante con Ceguera falla nueve golpes de cada diez: dos arqueros, uno de ellos cegado.",
-  "training.scenario.kiting-and-cripple.label": "Kiteo y Lisiado",
-  "training.scenario.kiting-and-cripple.teaches":
-    "Anticipar a un objetivo en movimiento, y que uno Lisiado camina a media velocidad.",
-  "training.scenario.weapon-dps.label": "DPS del arma",
-  "training.scenario.weapon-dps.teaches":
-    "Lo que hace tu arma por segundo: pulsa Space y lee la fila del arma.",
-  "training.scenario.dodge-drill.label": "Ejercicio de esquiva",
-  "training.scenario.dodge-drill.teaches":
-    "Que una flecha cae donde habrías estado: gira después de que salga del arco.",
   "training.scenario.obstacles-and-los.label": "Visión y alcance",
   "training.scenario.obstacles-and-los.teaches":
     "Que ver a un enemigo no es alcanzarlo: una habilidad contra uno tras el pilar te hace rodearlo, y contra uno fuera de alcance te hace acercarte.",
-  "training.scenario.fireball-dodge.label": "Esquiva la Bola de fuego",
-  "training.scenario.fireball-dodge.teaches":
-    "Que una Bola de fuego vuela como una flecha: apártate cuando sale y nada arde (#535).",
   "training.scenario.block.label": "Bloqueo",
   "training.scenario.block.teaches":
     "Que Guardián desvía la mitad de tus golpes, y un hechizo lo atraviesa (#534).",
@@ -1666,15 +1646,6 @@ export default {
   "training.scenario.aoe-cluster.label": "Área: el grupo",
   "training.scenario.aoe-cluster.teaches":
     "Que el daño en área se centra en su objetivo: una Bola de fuego en el centro quema a los cinco, y a ninguno de los rezagados.",
-  "training.scenario.aoe-cap.label": "Área: el límite",
-  "training.scenario.aoe-cap.teaches":
-    "Que Andanada se detiene en seis: siete apiñados, y uno siempre se salva.",
-  "training.scenario.aoe-friendly-fire.label": "Área: fuego amigo",
-  "training.scenario.aoe-friendly-fire.teaches":
-    "Que el daño en área nunca daña a tu bando: el aliado del grupo no recibe nada.",
-  "training.scenario.aoe-line-of-sight.label": "Área: línea de visión",
-  "training.scenario.aoe-line-of-sight.teaches":
-    "Que el daño en área se detiene en los muros: los tres delante del pilar arden, los dos detrás no.",
   "training.scenario.moving-targets.label": "Objetivos móviles",
   "training.scenario.moving-targets.teaches":
     "Acertar a lo que se mueve: anticipa a un corredor, alcanza a uno que huye y gírate contra uno que te persigue.",
@@ -1798,9 +1769,8 @@ export default {
   "tutorial.menu.team.sizeDone": "El tamaño del equipo es 2v2",
   "tutorial.menu.team.open": "Abre Equipos, donde están las builds de tus equipos.",
   "tutorial.menu.team.openDone": "Abre Equipos",
-  "tutorial.menu.team.problems":
-    "Guardar siempre guarda el equipo. Su pista nombra lo primero que impide jugar con el equipo.",
-  "tutorial.menu.team.save": "Guarda tu equipo.",
+  "tutorial.menu.team.save":
+    "Guarda tu equipo. Guardar siempre lo guarda, y su pista nombra lo que aún impide jugar con él.",
   "tutorial.menu.team.saveDone": "Guardar",
   "tutorial.menu.team.title": "Arma un equipo para triunfar.",
   "tutorial.gate.hint": "A la niebla, detrás de mí.",

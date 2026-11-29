@@ -7,29 +7,31 @@ Kosmetik ændrer, hvordan dit navn, jorden under dig, dit sving og din kappe ser
 Du optjener kosmetik med verificerede rangerede sejre, sådan som den offentlige rangliste tæller
 dem. Ingen deler det ud: alle kan tjekke ranglisten og se, hvad du har optjent.
 
-| Genstand                                        | Optjenes med             |
-| ----------------------------------------------- | ------------------------ |
-| Jadegrøn ramme og titlen Udfordrer              | 5 rangerede sejre        |
-| Mosaura, Mosspor, Mossving                      | 5 rangerede sejre        |
-| Emblemramme i kantfarven                        | 5 rangerede sejre        |
-| Rosa ramme og titlen Veteran                    | 25 rangerede sejre       |
-| Glødeaura, Glødespor, Glødesving                | 25 rangerede sejre       |
-| Stigende lys, Askeopløsning                     | 25 rangerede sejre       |
-| Frostaura, Frostspor, Frostsving                | 75 rangerede sejre       |
-| Bladhvirvel, Tågeopløsning                      | 75 rangerede sejre       |
-| Emblemramme af jern                             | 75 rangerede sejre       |
-| Blågrøn ramme og titlen Krigsherre              | 200 rangerede sejre      |
-| Faldende kronblade, Skåropløsning               | 200 rangerede sejre      |
-| Emblemramme af sølv                             | 200 rangerede sejre      |
-| Stjernelysaura, Stjernelysspor, Stjernelyssving | 500 rangerede sejre      |
-| Stjerneskud, Stjernestøvsopløsning              | 500 rangerede sejre      |
-| Orkidéramme og titlen Mester                    | En plads i Top 100       |
-| Forgyldt emblemramme                            | En plads i Top 100       |
-| Sejrsstimens flamme                             | 3 rangerede sejre i træk |
+| Genstand                                        | Optjenes med        |
+| ----------------------------------------------- | ------------------- |
+| Jadegrøn ramme og titlen Udfordrer              | 5 rangerede sejre   |
+| Mosaura, Mosspor, Mossving                      | 5 rangerede sejre   |
+| Emblemramme i kantfarven                        | 5 rangerede sejre   |
+| Rosa ramme og titlen Veteran                    | 25 rangerede sejre  |
+| Glødeaura, Glødespor, Glødesving                | 25 rangerede sejre  |
+| Stigende lys, Askeopløsning                     | 25 rangerede sejre  |
+| Frostaura, Frostspor, Frostsving                | 75 rangerede sejre  |
+| Bladhvirvel, Tågeopløsning                      | 75 rangerede sejre  |
+| Emblemramme af jern                             | 75 rangerede sejre  |
+| Blågrøn ramme og titlen Krigsherre              | 200 rangerede sejre |
+| Faldende kronblade, Skåropløsning               | 200 rangerede sejre |
+| Emblemramme af sølv                             | 200 rangerede sejre |
+| Stjernelysaura, Stjernelysspor, Stjernelyssving | 500 rangerede sejre |
+| Stjerneskud, Stjernestøvsopløsning              | 500 rangerede sejre |
+| Orkidéramme og titlen Mester                    | En plads i Top 100  |
+| Forgyldt emblemramme                            | En plads i Top 100  |
 
-Top 100-genstandene og flammen varer kun, så længe du holder dem. Falder du ud af Top 100, eller
-taber du en rangeret kamp, går de tilbage til standardudseendet, indtil du optjener dem igen. Det,
-du har valgt, forbliver valgt.
+Top 100-genstandene varer kun, så længe du holder dem. Falder du ud af Top 100, går de tilbage til
+standardudseendet, indtil du optjener dem igen. Det, du har valgt, forbliver valgt.
+
+Sejrsstimens flamme er ikke noget, du vælger. Den tændes af sig selv ved siden af dit navn ved en
+rangeret sejrsstime på 3 og går ud, når stimen slutter. Alle spillere ser den, i lobbyen og i
+kampen.
 
 ## På jorden
 
@@ -59,7 +61,7 @@ har en blå ring. Teksten ved siden af rækken (under den på en telefon) navngi
 på eller har fokus på, og hvad der optjener den. En låst prøve er nedtonet, med en lille hængelås.
 Dit valg gælder med det samme. Andre spillere ser det fra den næste lobby, du går ind i.
 
-Ved siden af rækkerne (over dem på en telefon) bærer din karakter dit look og vandrer rundt: går, står, svinger og kaster besværgelser, så auraen, sporet og våbensporet ses i bevægelse. Den bliver i syne, mens du scroller. Vælgerne Primær og Sekundær under den viser looket på ethvert professionspar; de ændrer kun forhåndsvisningen, aldrig din karakter. Tryk og hold på en prøve for at prøve den, også en låst: linjen siger, hvad du forhåndsviser, og mens den er låst, hvad der optjener den. Slip på en optjent ting for at bære den. Slip på en låst, eller glid væk fra prøven, og intet ændres. Med tastatur holder du mellemrum nede på en prøve.
+Ved siden af rækkerne (over dem på en telefon) bærer din karakter dit look og vandrer rundt: går, står, svinger og kaster besværgelser, så auraen, sporet og våbensporet ses i bevægelse. Den bliver i syne, mens du scroller. Vælgerne Primær og Sekundær under den virker som i Figureditoren og viser looket på ethvert professionspar; de ændrer kun forhåndsvisningen, aldrig din karakter. Tryk og hold på en prøve for at prøve den, også en låst: linjen siger, hvad du forhåndsviser, og mens den er låst, hvad der optjener den. Slip på en optjent ting for at bære den. Slip på en låst, eller glid væk fra prøven, og intet ændres. Med tastatur holder du mellemrum nede på en prøve.
 
 ## Se andre spilleres kosmetik
 

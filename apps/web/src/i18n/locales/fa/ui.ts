@@ -14,6 +14,7 @@ export default {
   "app.malformedRelayLink": "این لینک رله معتبر نیست. چیزی ذخیره نشد.",
   "app.ownLobby": "این لابی خودت است",
 
+  "arenaNotice.groundFailed": "زمین این نقشه بارگیری نشد. برای تلاش دوباره صفحه را بازخوانی کن.",
   "arenaNotice.noWebGl":
     "آرنا به WebGL نیاز دارد و این مرورگر آن را خاموش کرده است. شتاب سخت‌افزاری را روشن کن یا مرورگر دیگری را امتحان کن.",
   "arenaNotice.watching": "در حال تماشا، {seconds} ثانیه عقب‌تر…",
@@ -403,8 +404,6 @@ export default {
   "cosmetics.detail": "{name}: {requirement}",
   "cosmetics.locked": "قفل",
   "cosmetics.previewing": "پیش‌نمایش: {name}",
-  "cosmetics.previewPrimary": "اصلی",
-  "cosmetics.previewSecondary": "فرعی",
   "cosmetics.height": "قد",
   "cosmetics.heightShort": "کوتاه",
   "cosmetics.heightAverage": "متوسط",
@@ -414,10 +413,7 @@ export default {
   "cosmetics.buildAverage": "متوسط",
   "cosmetics.buildHeavy": "تنومند",
   "cosmetics.none": "هیچ",
-  "cosmetics.requires.streak": {
-    one: "{count} برد رتبه‌بندی پیاپی",
-    other: "{count} برد رتبه‌بندی پیاپی",
-  },
+  "cosmetics.flameAuto": "یک رشتهٔ {count} برد رتبه‌ای یا بیشتر، شعله‌ای کنار نام تو روشن می‌کند.",
   "cosmetics.requires.top": "برترین {rank}",
   "cosmetics.requires.wins": {
     one: "{count} برد رتبه‌بندی",
@@ -426,7 +422,6 @@ export default {
   "cosmetics.slot.aura": "هاله زمینی",
   "cosmetics.slot.dissolve": "محو شدن مرگ",
   "cosmetics.slot.emblemFrame": "قاب نشان",
-  "cosmetics.slot.flame": "شعلهٔ برد پیاپی",
   "cosmetics.slot.frame": "قاب نام",
   "cosmetics.slot.spawn": "سبک ظاهر شدن",
   "cosmetics.slot.swing": "رد سلاح",
@@ -570,6 +565,8 @@ export default {
   "help.label": "راهنما",
   "help.licences": "مجوزهای شخص ثالث",
   "help.pages": "صفحات راهنما",
+  "help.restartTutorial": "شروع دوبارهٔ آموزش",
+  "help.restartTutorialBusy": "اول از مسابقه یا صف خارج شو",
   "help.source": "کد منبع",
   "help.trailer": "تریلر",
   "help.trailerDownload": "دانلود",
@@ -1518,12 +1515,6 @@ export default {
   "training.reset": "بازنشانی",
   "training.resetDivider": "بازنشانی",
   "training.scenario": "سناریو",
-  "training.scenario.target-dummy.label": "آدمک تمرینی",
-  "training.scenario.target-dummy.teaches":
-    "یک اجرا واقعاً چه می‌کند: در زره 60، دقیقاً همان عدد راهنما.",
-  "training.scenario.time-to-kill.label": "زمان کشتن",
-  "training.scenario.time-to-kill.teaches":
-    "خروجی پایدارت: یک جادوگر با 480 سلامتی چقدر دوام می‌آورد، بارها و بارها.",
   "training.scenario.physical-vs-elemental.label": "فیزیکی در برابر عنصری",
   "training.scenario.physical-vs-elemental.teaches":
     "اینکه زره به نوع آسیب پاسخ می‌دهد: Warrior و Stalwart شمشیر را کند می‌کنند نه Fireball را، Ranger Fireball را کند می‌کند نه شمشیر را.",
@@ -1545,21 +1536,9 @@ export default {
   "training.scenario.blind-denial.label": "کوری",
   "training.scenario.blind-denial.teaches":
     "اینکه مهاجم کور از هر ده ضربه نُه تا را خطا می‌زند: دو کماندار، یکی‌شان کور.",
-  "training.scenario.kiting-and-cripple.label": "عقب‌کشی و لنگی",
-  "training.scenario.kiting-and-cripple.teaches":
-    "نشانه‌گیری جلوتر از هدف متحرک، و اینکه هدف لنگ با نصف سرعت راه می‌رود.",
-  "training.scenario.weapon-dps.label": "آسیب سلاح در ثانیه",
-  "training.scenario.weapon-dps.teaches":
-    "سلاحت در هر ثانیه چه می‌کند: Space را بزن و ردیف سلاح را بخوان.",
-  "training.scenario.dodge-drill.label": "تمرین جاخالی",
-  "training.scenario.dodge-drill.teaches":
-    "اینکه تیر جایی فرود می‌آید که تو می‌بودی: بعد از رها شدنش از کمان بچرخ.",
   "training.scenario.obstacles-and-los.label": "دید و برد",
   "training.scenario.obstacles-and-los.teaches":
     "اینکه دیدن دشمن رسیدن به او نیست: مهارتی روی کسی پشت ستون، دور ستون راه می‌رود، و روی کسی بیرون از برد، جلو می‌رود.",
-  "training.scenario.fireball-dodge.label": "جاخالی از Fireball",
-  "training.scenario.fireball-dodge.teaches":
-    "اینکه Fireball مثل تیر پرواز می‌کند: هنگام رها شدنش کنار برو و هیچ چیز نمی‌سوزد (#535).",
   "training.scenario.block.label": "دفع",
   "training.scenario.block.teaches":
     "اینکه Guardian نیمی از ضربه‌هایت را دفع می‌کند، و طلسم از آن می‌گذرد (#534).",
@@ -1569,15 +1548,6 @@ export default {
   "training.scenario.aoe-cluster.label": "ناحیه: خوشه",
   "training.scenario.aoe-cluster.teaches":
     "اینکه پاشش روی هدفش متمرکز است: یک Fireball روی مرکز هر پنج نفر را می‌سوزاند، و هیچ‌یک از دو جامانده را نه.",
-  "training.scenario.aoe-cap.label": "ناحیه: سقف",
-  "training.scenario.aoe-cap.teaches":
-    "اینکه Barrage در شش نفر می‌ایستد: هفت نفر فشرده کنار هم، و همیشه یکی در امان می‌ماند.",
-  "training.scenario.aoe-friendly-fire.label": "ناحیه: آتش خودی",
-  "training.scenario.aoe-friendly-fire.teaches":
-    "اینکه پاشش هرگز به طرف خودت آسیب نمی‌زند: هم‌تیمی درون خوشه هیچ آسیبی نمی‌بیند.",
-  "training.scenario.aoe-line-of-sight.label": "ناحیه: خط دید",
-  "training.scenario.aoe-line-of-sight.teaches":
-    "اینکه پاشش پشت دیوار می‌ایستد: سه نفر جلوی ستون می‌سوزند، دو نفر پشت آن نه.",
   "training.scenario.moving-targets.label": "هدف‌های متحرک",
   "training.scenario.moving-targets.teaches":
     "زدن چیزی که حرکت می‌کند: جلوتر از دونده نشانه بگیر، فراری را بگیر، و به سوی کسی که دنبالت می‌کند برگرد.",
@@ -1697,9 +1667,8 @@ export default {
   "tutorial.menu.team.sizeDone": "اندازهٔ تیم 2v2 است",
   "tutorial.menu.team.open": "«تیم‌ها» را باز کن، جایی که بیلدهای تیمی‌ات هستند.",
   "tutorial.menu.team.openDone": "«تیم‌ها» را باز کن",
-  "tutorial.menu.team.problems":
-    "«ذخیره» همیشه تیم را نگه می‌دارد. راهنمایش اولین چیزی را که مانع بازی تیم می‌شود نام می‌برد.",
-  "tutorial.menu.team.save": "تیمت را ذخیره کن.",
+  "tutorial.menu.team.save":
+    "تیمت را ذخیره کن. ذخیره همیشه تیم را نگه می‌دارد و راهنمایش هر چیزی را که هنوز مانع بازی با آن است نام می‌برد.",
   "tutorial.menu.team.saveDone": "ذخیره",
   "tutorial.menu.team.title": "برای موفقیت یک تیم بساز.",
   "tutorial.gate.hint": "به درون مه، پشت سر من.",

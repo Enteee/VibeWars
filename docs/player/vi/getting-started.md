@@ -8,7 +8,7 @@ thoại hay máy tính bảng: xem [Cảm ứng](controls.md#cảm-ứng).
 
 ## Hướng dẫn
 
-Lần đầu bạn mở VibeWars, trò chơi sẽ mời bạn một hướng dẫn ngắn: đi qua một hẻm núi để học di chuyển và chiến đấu. Sau đó hướng dẫn tiếp tục trong menu, từng bước một: đổi hướng đi của nhân vật, lập một đội hai người, xem mỗi chế độ để làm gì, rồi đưa đội đó vào hàng chờ cho trận 2v2 đầu tiên ở Đấu trường đội. Khi một bước chỉ vào một nút, phần còn lại của menu bị làm tối. Bạn có thể bỏ qua hướng dẫn bất cứ lúc nào bằng **Bỏ qua hướng dẫn**.
+Lần đầu bạn mở VibeWars, trò chơi sẽ mời bạn một hướng dẫn ngắn: đi qua một hẻm núi để học di chuyển và chiến đấu. Sau đó hướng dẫn tiếp tục trong menu, từng bước một: đổi hướng đi của nhân vật, lập một đội hai người, xem mỗi chế độ để làm gì, rồi đưa đội đó vào hàng chờ cho trận 2v2 đầu tiên ở Đấu trường đội. Khi một bước chỉ vào một nút, phần còn lại của menu bị làm tối. Bạn có thể bỏ qua hướng dẫn bất cứ lúc nào bằng **Bỏ qua hướng dẫn**. Bạn có thể chơi lại bất cứ lúc nào từ **Hỗ trợ → Chơi lại hướng dẫn**, ở menu.
 
 ## Thanh chế độ
 
@@ -201,7 +201,8 @@ cạnh, và mọi người sẽ thấy nó sau tên bạn, như `Ente [VIBE]`. K
 công cụ thiết kế **Áo choàng Bang** xuất hiện bên dưới: chọn màu áo choàng
 và màu viền tùy ý, vẽ một biểu tượng, và cơ thể bạn sẽ khoác áo choàng trong mọi trận:
 nó gấp lại thành một dải mỏng trên vành của bạn khi bạn đứng yên và tung bay
-phía sau khi bạn di chuyển. Nhân vật của bạn trong menu cũng hiển thị nó.
+phía sau khi bạn di chuyển. Biểu tượng của nó hiện ở mặt sau áo choàng mỗi
+khi nhân vật của bạn quay lưng lại với camera. Nhân vật của bạn trong menu cũng hiển thị nó.
 **Không áo choàng** cởi nó ra. Màu quá gần màu xanh của đội bạn hoặc màu đỏ của đối thủ sẽ bị đẩy lệch đi một chút khi vẽ, để không áo choàng nào trông giống một đội.
 
 Thay đổi được áp dụng ngay cho sảnh bạn đang ở.

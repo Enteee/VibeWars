@@ -359,6 +359,8 @@ function recording(at: (x: number, y: number, radius?: number) => void = () => u
     scale: (k) => {
       shift = { ...shift, k: shift.k * k };
     },
+    rect: () => undefined,
+    clip: () => undefined,
   };
   return { context, fills };
 }

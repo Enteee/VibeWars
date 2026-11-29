@@ -427,6 +427,9 @@ async function openRail(page, label) {
   await entry.and(page.locator('[aria-pressed="true"]')).waitFor();
 }
 
+/** The proposed build has no seat the scene asked for; the next try draws a new build. */
+class NoSeatError extends Error {}
+
 /**
  * A Hosted Game on `mapId`, 8 a side, the host in a seat (as
  * `readme-shots.mjs` does it); resolves when the match canvas is up.
@@ -462,7 +465,9 @@ async function startMatch(page, mapId, stepped, seatLabel) {
   console.log("seats:", JSON.stringify(labels));
   const at = seatLabel === undefined ? 0 : labels.findIndex((label) => seatLabel.test(label));
   if (at < 0) {
-    throw new Error(`no seat matches ${String(seatLabel)} among ${JSON.stringify(labels)}`);
+    // Stop the pump first: once the caller closes the context its evaluate rejects, unhandled.
+    await stopPump?.().catch(() => undefined);
+    throw new NoSeatError(`no seat matches ${String(seatLabel)} among ${JSON.stringify(labels)}`);
   }
   await liveClick(seats.nth(at));
   step = "match";
@@ -702,7 +707,17 @@ async function actionScene(browser, url, name, mapId, wanted) {
     const scene = await openScene(browser, id, url, "stepped");
     const frame = stepper(scene.page);
     scene.stepper = frame;
-    await startMatch(scene.page, mapId, { stepper: frame, name: id }, CASTER_SEAT);
+    try {
+      await startMatch(scene.page, mapId, { stepper: frame, name: id }, CASTER_SEAT);
+    } catch (error) {
+      if (!(error instanceof NoSeatError)) {
+        throw error;
+      }
+      console.error(`${id} try ${String(attempt)}: ${error.message}`);
+      await scene.context.close();
+      fs.rmSync(scene.dir, { recursive: true, force: true });
+      continue;
+    }
     scene.marks.matchStart = scene.now();
     step = id;
     await waitLiveStepped(scene.page, frame);
@@ -828,7 +843,7 @@ async function friends(browser, url) {
   await page
     .locator(".lobby-panel", { hasText: /Spectating:.+,/ })
     .first()
-    .waitFor();
+    .waitFor({ timeout: 60_000 }); // the join crosses a loaded runner: 20 s was not always enough (v0.14.0)
   await sleep(1500);
   step = "friends ready";
   await guest.getByRole("button", { name: "join team 2" }).click();

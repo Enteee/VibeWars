@@ -32,7 +32,10 @@ jobs:
   build:
     name: build
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    # The capture is real time on a loaded hosted runner (rAF p50 100-300 ms),
+    # and a build with no caster seat redraws its scene: run 46199919828
+    # was making progress when the old 60 min cap cancelled it (#4336).
+    timeout-minutes: 120
     steps:
       - name: Check the tag
         run: |
@@ -60,6 +63,16 @@ jobs:
 
       - name: Capture the scenes
         run: devenv shell -- pnpm run promo:capture
+
+      # The capture writes this screenshot when a scene fails (#4336).
+      - name: Keep the failure screenshot
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: promo-capture-failure
+          path: /tmp/promo-capture-failure.png
+          if-no-files-found: ignore
+          retention-days: 3
 
       - name: Assemble the cuts
         run: devenv shell -- pnpm run promo:assemble
