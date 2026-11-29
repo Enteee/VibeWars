@@ -208,6 +208,8 @@ export interface Figure {
   readonly motion: PoseMotion;
   /** Shape the slices pushed from now on as `region` of the body (#4176). */
   readonly region: (region: BodyRegion) => void;
+  /** Whether the arms are in the stack: a match bakes them apart (#4349). */
+  readonly arms: boolean;
 }
 
 /** The cape's back at `hem` (1 at the hem, 0 at the shoulders), swayed. */
@@ -302,6 +304,12 @@ function skirtSlices(
 }
 
 /** A torso's radii, waist up, and what its sleeves and hands are in. */
+/** The tones of the sleeve and the hand an outfit's torso wears (#4349). */
+export function armTones(outfit: Outfit): { readonly sleeve: StackTone; readonly hand: StackTone } {
+  const { sleeve, hand } = torsoShape(outfit.torso);
+  return { sleeve, hand };
+}
+
 function torsoShape(kind: TorsoKind): {
   readonly radii: readonly number[];
   readonly sleeve: StackTone;
@@ -372,9 +380,11 @@ function torsoSlices(figure: Figure, outfit: Outfit, accent: Accent | undefined)
       }
       backSlices(figure, outfit.back, i, x - 0.52);
     }
-    figure.region("arms");
-    push(arms(i), i < 2 ? hand : sleeve, i < 2 ? 0.9 : 0.7 + 0.04 * i, true);
-    figure.region("torso");
+    if (figure.arms) {
+      figure.region("arms");
+      push(arms(i), i < 2 ? hand : sleeve, i < 2 ? 0.9 : 0.7 + 0.04 * i, true);
+      figure.region("torso");
+    }
   }
 }
 
@@ -495,7 +505,8 @@ function headSlices({ push, motion }: Figure, kind: HeadKind): void {
  * The slices of a figure wearing `outfit` and `accent` in `pose`, boots
  * first (#4175), shaped to `body`'s build (#4176); its height is the
  * placing's (`stackLayers`). Without its cape (`caped` false) every other
- * slice keeps its lift.
+ * slice keeps its lift, and without its `arms` the body's arms are left to
+ * the arm layer (#4349).
  */
 export function stackSlices(
   pose: StackPose,
@@ -503,6 +514,7 @@ export function stackSlices(
   accent: Accent | undefined,
   body: FigureBody,
   caped = true,
+  arms = true,
 ): readonly StackSlice[] {
   const motion = poseMotion(pose);
   const slices: StackSlice[] = [];
@@ -518,6 +530,7 @@ export function stackSlices(
   };
   const figure: Figure = {
     motion,
+    arms,
     push,
     region: (next) => {
       region = next;
