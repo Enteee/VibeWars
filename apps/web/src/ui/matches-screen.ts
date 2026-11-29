@@ -402,10 +402,19 @@ function matchDetail(shown: ShownMatch, onCloneTeam: (team: MatchRecordTeam) => 
   return detail;
 }
 
-/** A kind's icon, a mask in the kind's colour (#2741). */
-function kindIcon(mode: LobbyMode): HTMLElement {
+/**
+ * A kind's icon, a mask in the kind's colour (#2741). Beside a label it is
+ * decoration; `named`, it stands in for the label and says the kind (#4419).
+ */
+function kindIcon(mode: LobbyMode, named = false): HTMLElement {
   const icon = h("span", "match-kind-icon");
-  icon.setAttribute("aria-hidden", "true");
+  if (named) {
+    icon.setAttribute("role", "img");
+    icon.setAttribute("aria-label", railLabel(mode));
+    icon.title = railLabel(mode);
+  } else {
+    icon.setAttribute("aria-hidden", "true");
+  }
   icon.setAttribute("style", `--icon: url("${railIconUrl(mode)}")`);
   return icon;
 }
@@ -511,10 +520,10 @@ function matchRow(shown: ShownMatch, onCloneTeam: (team: MatchRecordTeam) => voi
   head.type = "button";
   head.className = "match-row-head";
   head.setAttribute("aria-expanded", "false");
-  // The closed row is one scoreboard line (#2585): names wait for the opened row.
+  // The closed row is one scoreboard line (#2585): names wait for the opened row,
+  // and the kind is its icon and colour alone (#4419).
   head.append(
-    kindIcon(record.mode),
-    h("span", "match-mode", railLabel(record.mode)),
+    kindIcon(record.mode, true),
     ...record.teams.flatMap((players, team) => [
       ...(team === 0 ? [] : [h("span", "match-result", resultMark(record))]),
       teamIcons(record, team, players, kept?.selfTeam === team),

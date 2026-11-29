@@ -2833,9 +2833,10 @@ body:has(> .splash) #menu-background::after {
   height: 14px;
 }
 
+/* One line at every width (#4419): the map name gives way first. */
 .screen .match-row-head {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 0.4rem 0.9rem;
   align-items: center;
   width: 100%;
@@ -2846,8 +2847,46 @@ body:has(> .splash) #menu-background::after {
   text-align: start;
 }
 
-.match-mode {
-  color: var(--ink);
+.match-row-head > * {
+  flex-shrink: 0;
+}
+
+/* The map name gives way first. */
+.match-row-head > .match-map {
+  flex-shrink: 1000;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The host badge gives way next, before any team's icons do. */
+.match-row-head > .match-host-reported {
+  flex-shrink: 100;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A big team's icons crowd together rather than push the row onto two lines. */
+.match-row-head > .match-team {
+  flex-shrink: 1;
+  min-width: 0;
+  gap: 1px;
+}
+
+.match-row-head .match-player-icon {
+  flex-shrink: 1;
+  min-width: 0;
+  object-fit: cover;
+}
+
+/* Below 600 px the row may wrap (#4419, Q236 open). */
+@media (width < 600px) {
+  .screen .match-row-head {
+    flex-wrap: wrap;
+  }
 }
 
 .match-host-reported {

@@ -292,12 +292,16 @@ describe("the Matches page (#2532)", () => {
     expect(note.textContent).toBe(t("matches.offline"));
   });
 
-  it("shows a record as one line: mode, each player's profession, winner, map, duration, when, badge (#2585)", () => {
+  it("shows a record as one line: each player's profession, winner, map, duration, when, badge (#2585)", () => {
     const { root } = render();
     hear("a");
     const [row] = root.all("match-row");
     expect(root.one("matches-note").hidden).toBe(true);
-    expect(row?.one("match-mode").textContent).toBe("Random Arena");
+    // The kind is the row's icon, not its text (#4419).
+    expect(row?.all("match-mode")).toEqual([]);
+    expect(row?.one("match-row-head").children.map((each) => each.textContent)).not.toContain(
+      "Random Arena",
+    );
     expect(row?.one("match-when").textContent).toBe(t("matches.minutesAgo", { count: 2 }));
     expect(row?.one("match-duration").textContent).toBe("5:05");
     const badge = row?.one("match-host-reported");
@@ -627,6 +631,19 @@ describe("the Matches page (#2532)", () => {
       "team-arena",
     ]);
     expect(rows[0]?.one("match-row-head").children[0]?.className).toBe("match-kind-icon");
+  });
+
+  it("names the kind on the row's icon, and leaves a chip's icon to its label (#4419)", () => {
+    const { root } = render();
+    hear("a");
+    const icon = root.one("match-row").one("match-kind-icon");
+    expect(icon.attributes.get("role")).toBe("img");
+    expect(icon.attributes.get("aria-label")).toBe("Random Arena");
+    expect(icon.title).toBe("Random Arena");
+    expect(icon.attributes.get("aria-hidden")).toBeUndefined();
+    const chip = root.one("match-chip").one("match-kind-icon");
+    expect(chip.attributes.get("aria-hidden")).toBe("true");
+    expect(chip.attributes.get("role")).toBeUndefined();
   });
 
   it("filters by kind AND size, toggling aria-pressed, and says when nothing fits (#2741)", () => {
