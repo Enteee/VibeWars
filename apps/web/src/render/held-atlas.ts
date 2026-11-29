@@ -262,6 +262,8 @@ export class HeldAtlas {
     }
     this.pumping = true;
     const generation = this.generation;
+    const began = this.now();
+    const spent = { tasks: 0, paint: 0, upload: 0 };
     const step = (): void => {
       if (generation !== this.generation) {
         return;
@@ -270,11 +272,17 @@ export class HeldAtlas {
       do {
         this.queue.shift()?.();
       } while (this.queue.length > 0 && this.now() - start < STACK_BAKE_STEP_MS);
+      const painted = this.now();
       this.upload();
+      spent.tasks += 1;
+      spent.paint += painted - start;
+      spent.upload += this.now() - painted;
       if (this.queue.length > 0) {
         this.schedule(step);
       } else {
         this.pumping = false;
+        // How long the bake took, and what in (#4400): what a regression shows in.
+        performance.measure("held-bake", { start: began, end: this.now(), detail: spent });
       }
     };
     this.schedule(step);
