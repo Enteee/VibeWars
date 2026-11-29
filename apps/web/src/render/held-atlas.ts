@@ -81,6 +81,18 @@ export function heldFrameName(
 
 const lookKey = (look: HeldLook): string => `${look.item}:${look.accent.toString(16)}`;
 
+/** What one bake spent: tasks, and ms painting and uploading. */
+interface BakeSpent {
+  tasks: number;
+  paint: number;
+  upload: number;
+}
+
+/** How long a bake took, and what in (#4400): what a regression shows in. No console output. */
+function measureBake(start: number, end: number, spent: BakeSpent): void {
+  performance.measure("held-bake", { start, end, detail: spent });
+}
+
 /** A frame laid out on the surface, and whether it is drawn yet. */
 interface Placed {
   readonly frame: HeldFrame;
@@ -132,13 +144,41 @@ export class HeldAtlas {
 
   /**
    * Bake every key frame of `looks` not baked yet, a frame a task. The
-   * roster's items: what match start and the menu fight's warmup call.
+   * roster's items in the menu fight's warmup, so the splash never stalls.
    */
   public bake(looks: Iterable<HeldLook>): void {
     for (const look of looks) {
       this.want(look);
     }
     this.pump();
+  }
+
+  /**
+   * Bake every key frame of `looks` not baked yet in this task, and upload
+   * them once: the roster's items at match start (#4400). Every item shows
+   * from the first frame, and a hidden page, whose timers the browser
+   * throttles to about one a second, holds nothing back for seconds.
+   */
+  public bakeNow(looks: Iterable<HeldLook>): void {
+    for (const look of looks) {
+      this.want(look);
+    }
+    if (this.queue.length === 0) {
+      return;
+    }
+    const began = this.now();
+    const queue = this.queue;
+    this.queue = [];
+    for (const task of queue) {
+      task();
+    }
+    const painted = this.now();
+    this.upload();
+    measureBake(began, this.now(), {
+      tasks: 1,
+      paint: painted - began,
+      upload: this.now() - painted,
+    });
   }
 
   /**
@@ -162,11 +202,11 @@ export class HeldAtlas {
     return undefined;
   }
 
-  /** Bake every look asked for again: the WebGL context was restored. */
+  /** Bake every look asked for again, at once: the WebGL context was restored. */
   public rebuild(): void {
     const looks = [...this.looks.values()];
     this.reset();
-    this.bake(looks);
+    this.bakeNow(looks);
   }
 
   public destroy(): void {
@@ -281,8 +321,7 @@ export class HeldAtlas {
         this.schedule(step);
       } else {
         this.pumping = false;
-        // How long the bake took, and what in (#4400): what a regression shows in.
-        performance.measure("held-bake", { start: began, end: this.now(), detail: spent });
+        measureBake(began, this.now(), spent);
       }
     };
     this.schedule(step);

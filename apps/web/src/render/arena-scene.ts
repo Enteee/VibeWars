@@ -1465,16 +1465,22 @@ export class ArenaScene extends Phaser.Scene {
       return;
     }
     this.rosterBaking = true;
-    this.heldAtlas?.bake(
-      this.snapshot.actors.filter(isStackedFigure).flatMap((actor) => {
-        const accent = teamColour(actor.team);
-        const weapon =
-          actor.weaponId !== undefined && isWeaponId(actor.weaponId) ? actor.weaponId : "unarmed";
-        const offhand =
-          actor.offhandId === "shield" || actor.offhandId === "focus" ? [actor.offhandId] : [];
-        return [weapon, ...offhand].map((item) => ({ item, accent }));
-      }),
-    );
+    // The roster's held items bake with the bodies, in this task (#4400):
+    // a bake in steps left them bare for its first seconds, and on a
+    // hidden page, whose timers run about once a second, for ten.
+    const held = this.snapshot.actors.filter(isStackedFigure).flatMap((actor) => {
+      const accent = teamColour(actor.team);
+      const weapon =
+        actor.weaponId !== undefined && isWeaponId(actor.weaponId) ? actor.weaponId : "unarmed";
+      const offhand =
+        actor.offhandId === "shield" || actor.offhandId === "focus" ? [actor.offhandId] : [];
+      return [weapon, ...offhand].map((item) => ({ item, accent }));
+    });
+    if (this.warmup === "steps") {
+      this.heldAtlas?.bake(held);
+    } else {
+      this.heldAtlas?.bakeNow(held);
+    }
     // The creatures on the field too (#4171), in the same build and
     // upload. Every other look the seats' professions and the map can
     // bring on then bakes alone, one per task, off the frame path, so it

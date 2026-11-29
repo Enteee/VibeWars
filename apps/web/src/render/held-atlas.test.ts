@@ -14,6 +14,7 @@ import { STACK_HEADINGS } from "./sprite-stack.js";
 class FakeSurface implements AtlasSurface {
   public readonly frames = new Map<string, readonly [number, number, number, number]>();
   public fills = 0;
+  public uploads = 0;
   public destroyed = false;
   public readonly context: BakeContext;
 
@@ -50,7 +51,7 @@ class FakeSurface implements AtlasSurface {
   }
 
   public refreshRect(): void {
-    // nothing to upload
+    this.uploads += 1;
   }
 
   public mirrorRect(): void {
@@ -155,6 +156,34 @@ describe("HeldAtlas (#4348)", () => {
     expect(drain()).toBeGreaterThan(2);
   });
 
+  it("bakes a roster now in one task and one upload, the same frames as in steps (#4400)", () => {
+    const looks = [SWORD, { item: "longbow", accent: 1 }];
+    const stepped = held(1);
+    stepped.atlas.bake(looks);
+    stepped.drain();
+    const now = held(1);
+    now.atlas.bakeNow(looks);
+    expect(now.queued).toHaveLength(0);
+    expect(now.surfaces[0]?.uploads).toBe(1);
+    expect(now.atlas.bakedFrames).toBe(stepped.atlas.bakedFrames);
+    expect([...(now.surfaces[0]?.frames.entries() ?? [])]).toEqual([
+      ...(stepped.surfaces[0]?.frames.entries() ?? []),
+    ]);
+    now.atlas.bakeNow(looks);
+    expect(now.surfaces[0]?.uploads).toBe(1);
+  });
+
+  it("bakes what a bake in steps had left at once, and its steps then draw nothing (#4400)", () => {
+    const { atlas, queued, drain } = held(1);
+    atlas.bake([SWORD]);
+    queued.shift()?.();
+    atlas.bakeNow([SWORD]);
+    const frames = HELD_ITEMS.keysOf("sword").length * STACK_HEADINGS;
+    expect(atlas.bakedFrames).toBe(frames);
+    drain();
+    expect(atlas.bakedFrames).toBe(frames);
+  });
+
   it("draws nothing more once dropped mid-bake", () => {
     const { atlas, surfaces, queued, drain } = held(1);
     atlas.bake([SWORD]);
@@ -173,7 +202,7 @@ describe("HeldAtlas (#4348)", () => {
     drain();
     const first = atlas.bakedFrames;
     atlas.rebuild();
-    drain();
+    expect(drain()).toBe(0);
     expect(surfaces).toHaveLength(2);
     expect(surfaces[0]?.destroyed).toBe(true);
     expect(atlas.bakedFrames).toBe(2 * first);
