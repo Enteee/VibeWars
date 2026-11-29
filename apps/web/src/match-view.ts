@@ -435,9 +435,40 @@ const UNGATED: GatedMap = {
   switchTargets: [],
 };
 
+/**
+ * Each knocked-down body's knockdown length (#4286), by session id, for
+ * one view. The wire carries only the time left, so the length is the
+ * most seen, as `knockdownDrain` keeps it: a body already down cannot be
+ * knocked down again. Each caller of `toArenaSnapshot` keeps its own, so
+ * a menu fight's bodies never leak into a match.
+ */
+export class KnockdownLengths {
+  private readonly lengths = new Map<string, number>();
+
+  /** Forget every body not in `match`, so one that left while down falls again. */
+  keepOnly(match: MatchSnapshot): void {
+    const here = new Set(match.players.map((player) => player.sessionId));
+    for (const id of this.lengths.keys()) {
+      if (!here.has(id)) this.lengths.delete(id);
+    }
+  }
+
+  /** How long the knockdown of `id` is, `remaining` seconds left, 0 standing. */
+  total(id: string, remaining: number): number {
+    if (remaining <= 0) {
+      this.lengths.delete(id);
+      return 0;
+    }
+    const total = Math.max(remaining, this.lengths.get(id) ?? 0);
+    this.lengths.set(id, total);
+    return total;
+  }
+}
+
 /** Project the wire snapshot onto the renderer's own shape (ADR-0001). */
 export function toArenaSnapshot(
   match: MatchSnapshot,
+  knockdowns: KnockdownLengths,
   walls: readonly RenderableWall[],
   shrines: readonly MapShrine[],
   flagField: FlagField | undefined,
@@ -445,6 +476,7 @@ export function toArenaSnapshot(
   gated: GatedMap = UNGATED,
   structure: MapStructure = FLAT_STRUCTURE,
 ): ArenaSnapshot {
+  knockdowns.keepOnly(match);
   const self = match.players.find((player) => player.sessionId === match.selfSessionId);
   const names = playerNames(match);
   // Drawn in the ally colour: your own side, or a watcher's team 1, as
@@ -571,6 +603,8 @@ export function toArenaSnapshot(
         // From the snapshot, not the event, so a dropped event or a late
         // joiner still draws it right, and it stands up the moment it is 0.
         knockedDown: player.knockdownRemaining > 0,
+        knockdownRemaining: Math.max(0, player.knockdownRemaining),
+        knockdownTotal: knockdowns.total(player.sessionId, player.knockdownRemaining),
         castProgress:
           // The server's total, not the skill's activation time: dazed
           // doubles a cast, and the bar must fill over the real one.
@@ -1128,6 +1162,7 @@ export async function startMatchView(
   /** The match as the last frame drew it; a watcher's is `undefined` until its first (#480). */
   let latestMatch: MatchSnapshot | undefined;
   let latestArena: ArenaSnapshot | undefined;
+  const knockdowns = new KnockdownLengths();
   // The names key shows every name; the cursor shows one (#253).
   const nameReveal = attachNameReveal(window, keymap);
   // While the match runs, closing or reloading the tab asks first: an
@@ -1350,6 +1385,7 @@ export async function startMatchView(
     const arena = withNames(
       toArenaSnapshot(
         match,
+        knockdowns,
         blocking(match.gates, match.breakables).walls,
         shrines,
         flagField,

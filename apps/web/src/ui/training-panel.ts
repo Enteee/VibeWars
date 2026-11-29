@@ -45,6 +45,7 @@ import { attachNameReveal } from "../input/name-reveal.js";
 import { closestTarget, nextTabTarget, selfTargetIntent } from "../input/tab-target.js";
 import {
   gateWalls,
+  KnockdownLengths,
   switchedStructure,
   toArenaSnapshot,
   toRenderableWall,
@@ -369,6 +370,7 @@ export function createTrainingPanel(): TrainingPanel {
   let sinceMeterPaint = 0;
   let latestMatch: MatchSnapshot | undefined;
   let latestArena: ArenaSnapshot = EMPTY_SNAPSHOT;
+  const knockdowns = new KnockdownLengths();
   let messageTimer: ReturnType<typeof setTimeout> | undefined;
   /** On the stage while the last ground asked for failed to bake (#4309). */
   let groundNotice: HTMLElement | undefined;
@@ -1118,6 +1120,7 @@ export function createTrainingPanel(): TrainingPanel {
           // The Training Ground has no flags (#1225) or relics (#1374).
           toArenaSnapshot(
             latestMatch,
+            knockdowns,
             session.blocking(latestMatch.gates, latestMatch.breakables).walls,
             session.shrines,
             undefined,
