@@ -73,10 +73,13 @@ export const ELEVATION_STEP = 56;
 /** A discrete layer (ADR-0051): the map's `groundLayer` is the ground; its `layers` bounds it. */
 const layerSchema = z.number().int().nonnegative();
 
-/** A shape standing on one layer: walls on other layers do not count (ADR-0051). */
+/**
+ * A shape standing on one layer: walls on other layers do not count (ADR-0051).
+ * `rock` draws it as one rock, not built stone (#4379): presentation only.
+ */
 const wallSchema = z.discriminatedUnion("kind", [
-  rectWallSchema.extend({ layer: layerSchema }),
-  polygonWallSchema.extend({ layer: layerSchema }),
+  rectWallSchema.extend({ layer: layerSchema, rock: z.literal(true).optional() }),
+  polygonWallSchema.extend({ layer: layerSchema, rock: z.literal(true).optional() }),
 ]);
 
 /** The acts of the Heroes' Ascent's look, in climbing order (#3589, docs/art/visual-style.md §1b). */

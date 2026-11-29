@@ -267,6 +267,7 @@ export function bakeFigure(
   look: BodyStackLook,
   bucket: number,
   pose: StackPose,
+  arms = true,
 ): void {
   const r = STACK_BAKE_RADIUS * STACK_BAKE_SCALE;
   const outfit = outfitOf(look.primary);
@@ -276,7 +277,7 @@ export function bakeFigure(
     x,
     y,
     stackLayers(
-      stackSlices(pose, outfit, accent, look.physique),
+      stackSlices(pose, outfit, accent, look.physique, true, arms),
       bucketFacing(bucket),
       r,
       stackTones(look.body, look.cape, outfit, accent),
@@ -304,14 +305,14 @@ function bakeEmblem(
   const accent = accentOf(look.secondary);
   const mirror = bakedFrame(bucket, pose, false);
   const shown = stackEmblemLayers(
-    stackSlices(pose, outfit, accent, look.physique),
+    stackSlices(pose, outfit, accent, look.physique, true, false),
     bucketFacing(bucket),
     STACK_BAKE_RADIUS * STACK_BAKE_SCALE,
     stackTones(look.body, look.cape, outfit, accent),
     look.physique.height,
     emblem,
     {
-      slices: stackSlices(mirror.pose, outfit, accent, look.physique),
+      slices: stackSlices(mirror.pose, outfit, accent, look.physique, true, false),
       facing: bucketFacing(mirror.bucket),
     },
   );
@@ -429,7 +430,7 @@ function bodyRow(key: string, look: BodyStackLook): StackRow {
       name: stackFrameName(key, bucket, pose),
       mirror: undefined,
       bake: (context: BakeContext, x: number, y: number) => {
-        bakeFigure(context, x, y, look, bucket, pose);
+        bakeFigure(context, x, y, look, bucket, pose, false);
       },
     })),
   );
