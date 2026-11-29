@@ -68,6 +68,7 @@ import {
   type SwingFlash,
   isDoor,
   isBreakableWall,
+  lyingMiddle,
   recordBody,
   selfLayer,
 } from "./arena-snapshot.js";
@@ -85,8 +86,12 @@ import {
 import {
   STACK_BADGE_FILL,
   STACK_BADGE_RIM,
-  stackBadge,
+  STACK_SHADOW_ALPHA,
+  STACK_SQUASH,
   bucketFacing,
+  knockdownBlend,
+  lyingShadow,
+  stackBadge,
   headingBucket,
   stackOverheadRise,
   stackPose,
@@ -99,6 +104,7 @@ import {
   STACK_BAKE_SCALE,
   StackAtlas,
   type BakeContext,
+  type BodyStackLook,
   type FigureBake,
   type StackFrame,
   type StackLook,
@@ -591,6 +597,9 @@ const BEACON_BOLT_CORE = 0xf0f6ff;
 const SIDE_FACE_SLICE = 2;
 /** How far outside the view a moving decor prop is still redrawn (#4013): a crown reaches this far. */
 const DECOR_VIEW_MARGIN = 80;
+/** The key of the image a knocked-down body's lying figure draws in (#4286), beside its standing one's. */
+const lyingImage = (id: string): string => `${id}#lying`;
+
 /** The cell, world units, a fill leaves out where a deck covers it (#3162), and how far past the deck's edge. */
 const SHOWN_FILL_CELL = 32;
 const SHOWN_FILL_MARGIN = 2;
@@ -1261,7 +1270,10 @@ export class ArenaScene extends Phaser.Scene {
   });
   /** The map the match is played on, whose creatures match start bakes too (#4172). */
   private matchMap: MapData | undefined;
-  /** One image per standing body drawn as a figure, by actor id. */
+  /**
+   * One image per body drawn as a figure, by actor id, and one more by
+   * `lyingImage` of its id while it lies knocked down (#4286).
+   */
   private bodyFigures = new Map<string, Phaser.GameObjects.Image>();
   /** The figures this frame draws, gathered as their bodies are drawn. */
   private figures: {
@@ -1270,6 +1282,10 @@ export class ArenaScene extends Phaser.Scene {
     readonly band: number;
     /** How far over its feet it is drawn, world units: a spirit's bob (#4171). */
     readonly rise: number;
+    /** How opaque: a standing figure fades as it tips over or gets up (#4286). */
+    readonly alpha: number;
+    /** Lying on its back (#4286): how much longer than it lies, as it tips over. */
+    readonly lying?: { readonly stretch: number };
   }[] = [];
   /** Every held item's frames, baked for the roster (#4348), and its canvas texture now. */
   private heldAtlas: HeldAtlas | undefined;
@@ -1467,7 +1483,7 @@ export class ArenaScene extends Phaser.Scene {
    * (ADR-0056) and its emblem's frame (#4308), its professions' outfit and accent (#4175), and its
    * height and build (#4176).
    */
-  private stackLook(actor: RenderableActor): StackLook {
+  private stackLook(actor: RenderableActor): BodyStackLook {
     return {
       kind: "body",
       body: teamColour(actor.team),
@@ -2539,6 +2555,63 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   /**
+   * A knocked-down body (#4286): its figure lying on its back on its
+   * shadow, the weapon dropped beside it, cross-fading from its standing
+   * figure as it tips over and back as it gets up (`knockdownBlend`).
+   * Down, it snaps to its heading: it does not turn on its back. The flat
+   * lying body while its look has no lying frame yet.
+   */
+  private drawKnockedDown(band: (typeof this.bands)[number], actor: RenderableActor): void {
+    const { body: g } = band;
+    const look = this.stackLook(actor);
+    const heading = headingBucket(actor.facing);
+    const lying = this.stackAtlas?.lyingFrame(look, heading);
+    if (lying === undefined) {
+      this.drawLyingBody(g, actor);
+      return;
+    }
+    const blend = knockdownBlend(
+      actor.knockdownRemaining,
+      actor.knockdownTotal,
+      this.reducedMotion,
+    );
+    const { x, y } = actor.position;
+    const r = actor.radius;
+    const facing = bucketFacing(heading);
+    g.fillStyle(0x000000, STACK_SHADOW_ALPHA);
+    tracePath(g, lyingShadow(x, y, r, facing));
+    g.fillPath();
+    if (actor.team === "self") {
+      g.lineStyle(2, SELF_RIM, 1);
+      tracePath(g, lyingShadow(x, y, r - 2, facing));
+      g.strokePath();
+    }
+    const middle = lyingMiddle(actor, facing, 1);
+    this.queueDropped(actor, lyingPose(middle.x, middle.y, r, facing).weapon);
+    this.drawFigureBadge(band.badge, actor);
+    const figureBand = characterBand(actor.layer, this.snapshot.structure.layerCount);
+    this.figures.push({
+      actor,
+      frame: lying,
+      band: figureBand,
+      rise: 0,
+      alpha: blend.lyingAlpha,
+      lying: { stretch: blend.lyingStretch },
+    });
+    const standing =
+      blend.standingAlpha > 0 ? this.stackAtlas?.frame(look, heading, "stand") : undefined;
+    if (standing !== undefined) {
+      this.figures.push({
+        actor,
+        frame: standing,
+        band: figureBand,
+        rise: 0,
+        alpha: blend.standingAlpha,
+      });
+    }
+  }
+
+  /**
    * A knocked-down body (#545): the disc flattened along its facing, edged
    * as a standing one is, with its weapon dropped beside it (#4348). The
    * off-hand is not drawn: one dropped thing reads, two clutter.
@@ -3442,7 +3515,7 @@ export class ArenaScene extends Phaser.Scene {
     if (actor.creatureLook !== undefined) {
       this.drawCreature(band, actor, actor.creatureLook);
     } else if (actor.knockedDown) {
-      this.drawLyingBody(g, actor);
+      this.drawKnockedDown(band, actor);
     } else {
       const frame = this.weaponFrame(actor);
       let held: HeldBody | undefined;
@@ -3472,6 +3545,7 @@ export class ArenaScene extends Phaser.Scene {
           frame: figure,
           band: characterBand(actor.layer, this.snapshot.structure.layerCount),
           rise: 0,
+          alpha: 1,
         });
         held = this.queueHeld(actor, heading);
       }
@@ -3566,6 +3640,7 @@ export class ArenaScene extends Phaser.Scene {
         frame: figure,
         band: characterBand(actor.layer, this.snapshot.structure.layerCount),
         rise: -bob,
+        alpha: 1,
       });
       return;
     }
@@ -4463,21 +4538,24 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   /**
-   * The stacked figure of every standing body drawn this frame (ADR-0057):
-   * one atlas image each, its feet on the body's centre, tinted by the
-   * light there (ADR-0052), the nearer over the one behind; an actor no
-   * longer drawn as one hides its image, and one that left takes it along.
+   * The stacked figure of every body drawn this frame (ADR-0057): one
+   * atlas image each, its feet on the body's centre, tinted by the light
+   * there (ADR-0052), the nearer over the one behind; an actor no longer
+   * drawn as one hides its image, and one that left takes it along. A
+   * knocked-down body's lying figure is an image of its own (#4286), its
+   * middle behind its feet, stretched along its length as it tips over.
    */
   private updateBodyFigures(): void {
     const shown = new Set<string>();
     const scale = 1 / STACK_BAKE_SCALE;
     const depthPerY = this.arena.height > 0 ? FIGURE_DEPTH_SPAN / this.arena.height : 0;
-    for (const { actor, frame, band, rise } of this.figures) {
-      shown.add(actor.id);
-      let image = this.bodyFigures.get(actor.id);
+    for (const { actor, frame, band, rise, alpha, lying } of this.figures) {
+      const key = lying === undefined ? actor.id : lyingImage(actor.id);
+      shown.add(key);
+      let image = this.bodyFigures.get(key);
       if (image === undefined) {
         image = this.add.image(0, 0, this.stackTexture, frame.name);
-        this.bodyFigures.set(actor.id, image);
+        this.bodyFigures.set(key, image);
       }
       if (image.texture.key !== this.stackTexture) {
         image.setTexture(this.stackTexture, frame.name);
@@ -4490,21 +4568,30 @@ export class ArenaScene extends Phaser.Scene {
       const { x, y } = actor.position;
       const depth = renderOrder({ kind: "character", band, part: "figure" });
       const covered = hiddenAt(this.occluders, actor.layer, x, y);
+      let [at, width, height] = [{ x, y }, frame.width * size, frame.height * size];
+      if (lying !== undefined) {
+        const facing = bucketFacing(headingBucket(actor.facing));
+        at = lyingMiddle(actor, facing, lying.stretch);
+        // Longer along its length on screen, the feet kept where they are.
+        const along = Math.atan2(Math.sin(facing) * STACK_SQUASH, Math.cos(facing));
+        width *= 1 + (lying.stretch - 1) * Math.abs(Math.cos(along));
+        height *= 1 + (lying.stretch - 1) * Math.abs(Math.sin(along));
+      }
       image
         .setOrigin(frame.feetX / frame.width, frame.feetY / frame.height)
-        .setDisplaySize(frame.width * size, frame.height * size)
-        .setPosition(x, y - rise)
+        .setDisplaySize(width, height)
+        .setPosition(at.x, at.y - rise)
         .setDepth(depth + Math.min(Math.max(y * depthPerY, 0), FIGURE_DEPTH_SPAN * 0.99))
         .setTintMode(covered ? Phaser.TintModes.FILL : Phaser.TintModes.MULTIPLY)
         .setTint(covered ? teamColour(actor.team) : (this.bodyTint(actor) ?? 0xffffff))
-        .setAlpha(covered ? COVERED_SILHOUETTE_ALPHA : 1)
-        .setVisible(true);
+        .setAlpha((covered ? COVERED_SILHOUETTE_ALPHA : 1) * alpha)
+        .setVisible(alpha > 0);
     }
     for (const [id, image] of this.bodyFigures) {
       if (shown.has(id)) {
         continue;
       }
-      if (this.drawnActors.some((actor) => actor.id === id)) {
+      if (this.drawnActors.some((actor) => actor.id === id || lyingImage(actor.id) === id)) {
         image.setVisible(false);
       } else {
         image.destroy();
