@@ -2157,8 +2157,8 @@
       "variant": 0
     },
     {
-      "id": "torch-bracket-lit-1",
-      "kind": "torch-bracket-lit",
+      "id": "torch-bracket-unlit-3",
+      "kind": "torch-bracket-unlit",
       "at": { "x": 557, "y": 1193 },
       "layer": 1,
       "rotation": 0,
@@ -2166,8 +2166,8 @@
       "variant": 1
     },
     {
-      "id": "torch-bracket-lit-2",
-      "kind": "torch-bracket-lit",
+      "id": "torch-bracket-unlit-4",
+      "kind": "torch-bracket-unlit",
       "at": { "x": 3897, "y": 1150 },
       "layer": 2,
       "rotation": 0,
@@ -2175,8 +2175,8 @@
       "variant": 0
     },
     {
-      "id": "torch-bracket-lit-3",
-      "kind": "torch-bracket-lit",
+      "id": "torch-bracket-unlit-5",
+      "kind": "torch-bracket-unlit",
       "at": { "x": 724, "y": 1422 },
       "layer": 1,
       "rotation": 0,

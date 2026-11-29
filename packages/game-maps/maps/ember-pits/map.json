@@ -3763,8 +3763,8 @@
       "variant": 3
     },
     {
-      "id": "torch-bracket-lit-1",
-      "kind": "torch-bracket-lit",
+      "id": "torch-bracket-unlit-3",
+      "kind": "torch-bracket-unlit",
       "at": { "x": 1468, "y": 356 },
       "layer": 1,
       "rotation": 0,
@@ -3772,8 +3772,8 @@
       "variant": 1
     },
     {
-      "id": "torch-bracket-lit-2",
-      "kind": "torch-bracket-lit",
+      "id": "torch-bracket-unlit-4",
+      "kind": "torch-bracket-unlit",
       "at": { "x": 2007, "y": 800 },
       "layer": 2,
       "rotation": 0,
@@ -3781,8 +3781,8 @@
       "variant": 0
     },
     {
-      "id": "torch-bracket-lit-3",
-      "kind": "torch-bracket-lit",
+      "id": "torch-bracket-unlit-5",
+      "kind": "torch-bracket-unlit",
       "at": { "x": 1480, "y": 917 },
       "layer": 1,
       "rotation": 0,
@@ -3790,8 +3790,8 @@
       "variant": 3
     },
     {
-      "id": "torch-bracket-lit-4",
-      "kind": "torch-bracket-lit",
+      "id": "torch-bracket-unlit-6",
+      "kind": "torch-bracket-unlit",
       "at": { "x": 1733, "y": 1039 },
       "layer": 1,
       "rotation": 0,
