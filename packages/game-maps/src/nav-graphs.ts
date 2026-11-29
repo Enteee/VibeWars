@@ -1,10 +1,10 @@
 import {
-  buildLayeredNavGraph,
   HARMFUL_ZONE_COST,
   navGraphFor,
   rampIsLinked,
   rampRims,
   shallowWaterZones,
+  sharedLayeredNavGraph,
   type NavGraph,
   type NavLayer,
   walkableAreas,
@@ -35,23 +35,30 @@ export function mapNavGraphs(
     walkable: walkable[layer] ?? [],
     open: rims[layer] ?? [],
   }));
-  return buildLayeredNavGraph(layers, [], { width: map.width, height: map.height }, clearance, [
-    ...matchTeleports(map).map(({ from }) => ({
-      layer: from.layer,
-      polygon: from.area,
-      cost: HARMFUL_ZONE_COST,
-    })),
-    ...(harmful
-      ? matchZones(map)
-          .filter(({ kind }) => ZONE_RULES[kind].harmful)
-          .map(({ layer, polygon, path }) => ({
-            layer,
-            polygon: zoneReach(polygon, path),
-            cost: HARMFUL_ZONE_COST,
-          }))
-      : []),
-    ...shallowWaterZones(match.shallowWater),
-  ]).map((gated) => navGraphFor(gated, 0));
+  return sharedLayeredNavGraph(
+    match,
+    layers,
+    [],
+    { width: map.width, height: map.height },
+    clearance,
+    [
+      ...matchTeleports(map).map(({ from }) => ({
+        layer: from.layer,
+        polygon: from.area,
+        cost: HARMFUL_ZONE_COST,
+      })),
+      ...(harmful
+        ? matchZones(map)
+            .filter(({ kind }) => ZONE_RULES[kind].harmful)
+            .map(({ layer, polygon, path }) => ({
+              layer,
+              polygon: zoneReach(polygon, path),
+              cost: HARMFUL_ZONE_COST,
+            }))
+        : []),
+      ...shallowWaterZones(match.shallowWater),
+    ],
+  ).map((gated) => navGraphFor(gated, 0));
 }
 
 /**
