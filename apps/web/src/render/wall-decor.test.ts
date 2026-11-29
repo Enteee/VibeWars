@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 
+import { ARENA_MAPS, structureOf } from "../net/maps.js";
+import { TRAINING_MAPS } from "../training/maps.js";
+import { BIOME } from "./arena-palette.js";
 import type { MapDeck, RenderableWall } from "./arena-snapshot.js";
-import type { DecorCommand, MapDecor } from "./decor-art.js";
+import { decorCommands, wallDecor, type DecorCommand, type MapDecor } from "./decor-art.js";
 import { deckSideLow, WALL_HEIGHT } from "./layer-surfaces.js";
 import { elevationOf, renderOrder } from "./render-order.js";
 import { WALL_DECOR_TOP_INSET, clipDecor, wallDecorFace } from "./wall-decor.js";
@@ -79,5 +82,24 @@ describe("wall-mounted decor (#4297)", () => {
     expect(Math.min(...ys)).toBe(0);
     expect(Math.max(...ys)).toBe(10);
     expect(line).toMatchObject({ kind: "line", from: { x: 5, y: 0 }, to: { x: 5, y: 5 } });
+  });
+});
+
+describe("every shipped wall piece shows (#4299)", () => {
+  it("hangs on a face with room for some of its art, never on a column a deck's side covers", () => {
+    const hidden = [...ARENA_MAPS, ...TRAINING_MAPS.values()].flatMap((map) => {
+      const { structure } = structureOf(map);
+      return structure.decor.flatMap((prop, index) => {
+        const face = wallDecor(prop.kind) ? wallDecorFace(prop, map.walls, structure) : undefined;
+        if (face === undefined) {
+          return [];
+        }
+        const commands = decorCommands(prop, BIOME[structure.biome].decor, 0, true);
+        return clipDecor(commands, face.clip).length === 0
+          ? [`${map.id}: ${map.decor[index]?.id ?? String(index)}`]
+          : [];
+      });
+    });
+    expect(hidden).toEqual([]);
   });
 });
