@@ -272,8 +272,12 @@ test.describe("the menu quest (#3540)", () => {
     await expect(page.locator(".team-lobby-stage")).toHaveText("Take a character");
     await page.locator(".team-lobby-seat").first().click();
 
-    // Queued: the dim is gone, the closing line shows, and the record is done.
+    // Queued: the closing line shows. It dismisses itself after 5 s, so the click
+    // that takes it away comes right after this assertion, before any other check.
     await expect(panel).toHaveText(/You're in the queue\. Good luck\./);
+    // A click takes the line away; the party stays queued.
+    await panel.click();
+    await expect(page.locator(".coach")).toHaveCount(0);
     await expect(page.locator(".coach-dim")).toBeHidden();
     await expect(page.locator(".coach-hole")).toBeHidden();
     await expect(page.locator("#topbar .topbar-queue")).toBeVisible();
@@ -284,10 +288,6 @@ test.describe("the menu quest (#3540)", () => {
           .map((key) => localStorage.getItem(key)),
       ),
     ).toEqual(["done"]);
-    // A click takes the line away; the party stays queued.
-    await panel.click();
-    await expect(page.locator(".coach")).toHaveCount(0);
-    await expect(page.locator("#topbar .topbar-queue")).toBeVisible();
   });
 
   test("the Team Lobby's vote timer picking the team carries the quest on (#3785)", async ({
