@@ -277,7 +277,7 @@ test.describe("the menu quest (#3540)", () => {
     // Queued: the dim is gone, the closing line shows, and the record is done.
     await expect(panel).toHaveText(/You're in the queue\. Good luck\./);
     // Freeze time: the farewell's 5 s auto-dismiss must not race the checks below (#4388).
-    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1));
+    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
     await expect(page.locator(".coach-dim")).toBeHidden();
     await expect(page.locator(".coach-hole")).toBeHidden();
     await expect(page.locator("#topbar .topbar-queue")).toBeVisible();
