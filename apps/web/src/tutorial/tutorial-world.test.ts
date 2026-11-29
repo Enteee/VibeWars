@@ -10,7 +10,7 @@ import { describe, expect, it, vi } from "vitest";
 import { ELEVATION_STEP } from "@vibewars/game-maps/schema";
 
 import { toRenderableWall } from "../match-view.js";
-import { hostMap, mapStructure, teamArenaMapIds } from "../net/maps.js";
+import { arenaIds, arenaMap, hostMap, mapStructure, teamArenaMapIds } from "../net/maps.js";
 import { ACTOR_RADIUS, type RenderableWall } from "../render/arena-snapshot.js";
 import { DEFAULT_STEP, zoomFor } from "../render/camera-rig.js";
 import { pickSurface } from "../render/layer-surfaces.js";
@@ -464,4 +464,33 @@ describe("frontWorld (#3334)", () => {
     }
     expect(nearest).toBeLessThan(start / 2);
   }, 60_000);
+});
+
+describe("the tutorial on every map the menu background pins (#4356)", () => {
+  // As `pinnedChoice` takes it: a map with a size, at its largest.
+  const pinned = arenaIds().flatMap((mapId) => {
+    const map = arenaMap(mapId);
+    return map === undefined || map.teamSizes.length === 0
+      ? []
+      : [{ mapId, teams: map.teams, size: Math.max(...map.teamSizes) }];
+  });
+
+  it("pins a three-team map", () => {
+    expect(pinned.some(({ teams }) => teams === 3)).toBe(true);
+  });
+
+  it.each(pinned)("seats two sides on $mapId ($teams teams), and steps", ({ mapId, size }) => {
+    const worlds = [
+      tutorialWorld(mapId, size, `pinned-${mapId}`, "monk", VIEWPORT).simulation,
+      frontWorld(`pinned-${mapId}`, mapId, size, tutorialPlayerBuild(), tutorialPlayerBuild())
+        .simulation,
+    ];
+    for (const simulation of worlds) {
+      const teams = new Set([...simulation.participants()].map((body) => body.combatant.team));
+      expect([...teams].sort(), mapId).toEqual([0, 1]);
+      for (let tick = 0; tick < 10; tick += 1) {
+        simulation.step(TICK);
+      }
+    }
+  });
 });

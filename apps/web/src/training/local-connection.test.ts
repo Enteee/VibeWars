@@ -6,7 +6,7 @@ import { NO_GUILD, type CombatMessage } from "@vibewars/game-session";
 
 import { DEFAULT_LOOK } from "../cosmetics/selection.js";
 import { cosmeticsStore } from "../cosmetics/store.js";
-import { toArenaSnapshot } from "../match-view.js";
+import { KnockdownLengths, toArenaSnapshot } from "../match-view.js";
 import { AttackClock } from "../render/attack-clock.js";
 import { setProfessions, setRank, setSkill, newCharacter } from "../ui/build-editor.js";
 import { setWeapon } from "../ui/gear-editor.js";
@@ -520,7 +520,14 @@ describe("your cosmetics in the Training Ground (#3765)", () => {
     cosmeticsStore.pick("trail", "trail-moss");
     try {
       const { connection } = targetDummy();
-      const actors = toArenaSnapshot(connection.getSnapshot(), [], [], undefined, undefined).actors;
+      const actors = toArenaSnapshot(
+        connection.getSnapshot(),
+        new KnockdownLengths(),
+        [],
+        [],
+        undefined,
+        undefined,
+      ).actors;
       const self = actors.find((actor) => actor.id === SELF_ID);
       expect(self?.cosmetics.aura?.id).toBe("aura-starlight");
       expect(self?.cosmetics.trail?.id).toBe("trail-moss");
@@ -540,7 +547,14 @@ describe("your cosmetics in the Training Ground (#3765)", () => {
     cosmeticsStore.pick("aura", "aura-starlight");
     try {
       const { connection } = targetDummy();
-      const actors = toArenaSnapshot(connection.getSnapshot(), [], [], undefined, undefined).actors;
+      const actors = toArenaSnapshot(
+        connection.getSnapshot(),
+        new KnockdownLengths(),
+        [],
+        [],
+        undefined,
+        undefined,
+      ).actors;
       expect(actors.find((actor) => actor.id === SELF_ID)?.cosmetics.aura).toBeUndefined();
     } finally {
       cosmeticsStore.pick("aura", undefined);

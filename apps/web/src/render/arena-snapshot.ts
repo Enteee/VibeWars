@@ -38,11 +38,16 @@ import type { ConditionCue } from "./body-conditions.js";
 import type { RenderableBreakable } from "./breakable-objects.js";
 import type { CapeLook } from "./cape-shape.js";
 import {
+  LYING_LIFTS,
+  LYING_PIVOT,
   STACK_GLYPH_TINT,
   STACK_HEIGHT,
+  STACK_SQUASH,
   STACK_STEP,
+  bucketFacing,
   creatureSlices,
   creatureStack,
+  headingBucket,
   stackBadge,
   stackLifts,
   stackOverheadRise,
@@ -61,7 +66,6 @@ import type {
 import type { GoalMark } from "./goal-mark.js";
 import type { SpawnBubble } from "./spawn-bubble.js";
 import { harmsViewer } from "./ground-effect-look.js";
-import { LYING_WIDTH } from "./lying-pose.js";
 import { nearestWithin, pickAt, type ClickableKind, type DrawnClickable } from "./pick.js";
 import type { RenderableProjectile } from "./projectiles.js";
 import { screenPx } from "./screen-text.js";
@@ -138,8 +142,18 @@ export interface RenderableActor {
   readonly dead: boolean;
   /** A corpse a skill has exploited (#466): drawn darker. */
   readonly exploited: boolean;
-  /** Lying down from a knockdown (#545): drawn flattened, the weapon dropped beside it. */
+  /**
+   * Lying down from a knockdown (#545): a body's figure on its back
+   * (#4286), a creature flattened, the weapon dropped beside it.
+   */
   readonly knockedDown: boolean;
+  /** Seconds left of its knockdown (#4286), which its fall and its rise follow; 0 standing. */
+  readonly knockdownRemaining: number;
+  /**
+   * How long its knockdown is (#4286), the wire carrying only the time
+   * left: the first `knockdownRemaining` seen for it; 0 standing.
+   */
+  readonly knockdownTotal: number;
   /** Fraction of the current cast done, 0 … 1, or `undefined`. */
   readonly castProgress: number | undefined;
   /** The casting skill's type, for the badge by the cast bar (#1125); only with `castProgress`. */
@@ -794,7 +808,49 @@ export function teamColour(team: RenderableActor["team"]): number {
 /** Record `actor` in `out` as drawn this frame (#3634): where it shows, lifted and eased. */
 export function recordBody(out: DrawnClickable[], actor: RenderableActor, depth: number): void {
   const { x, y } = actor.position;
-  out.push({ kind: "body", id: actor.id, hit: { circle: { x, y, r: hitRadius(actor) } }, depth });
+  const hit =
+    actor.knockedDown && !actor.dead && actor.creatureLook === undefined
+      ? { polygon: lyingHit(actor) }
+      : { circle: { x, y, r: hitRadius(actor) } };
+  out.push({ kind: "body", id: actor.id, hit, depth });
+}
+
+/**
+ * Where on the ground the middle of `actor`'s lying figure is (#4286),
+ * lying along `facing`: `LYING_PIVOT` stations behind its feet, `stretch`
+ * times further as it tips over. The scene draws it here, and a click
+ * finds it round here.
+ */
+export function lyingMiddle(actor: RenderableActor, facing: number, stretch: number): Vec2 {
+  const back =
+    LYING_PIVOT * STACK_STEP * HEIGHT_SCALE[actor.physique.height] * actor.radius * stretch;
+  return {
+    x: actor.position.x - Math.cos(facing) * back,
+    y: actor.position.y - Math.sin(facing) * back * STACK_SQUASH,
+  };
+}
+
+/** How many points each round end of a lying body's hit has. */
+const LYING_HIT_CAP = 6;
+
+/**
+ * Where a click finds the knocked-down `actor` (#4286): a capsule of its
+ * hit radius from its feet to its head, along the heading its figure is
+ * drawn at, so the head and torso pick it as the feet do.
+ */
+export function lyingHit(actor: RenderableActor): readonly Vec2[] {
+  const facing = bucketFacing(headingBucket(actor.facing));
+  const feet = actor.position;
+  const middle = lyingMiddle(actor, facing, 1);
+  const head = { x: 2 * middle.x - feet.x, y: 2 * middle.y - feet.y };
+  const along = Math.atan2(head.y - feet.y, head.x - feet.x);
+  const r = hitRadius(actor);
+  const cap = (centre: Vec2, from: number): Vec2[] =>
+    Array.from({ length: LYING_HIT_CAP + 1 }, (_, at) => {
+      const angle = from + (Math.PI * at) / LYING_HIT_CAP;
+      return { x: centre.x + Math.cos(angle) * r, y: centre.y + Math.sin(angle) * r };
+    });
+  return [...cap(head, along - Math.PI / 2), ...cap(feet, along + Math.PI / 2)];
 }
 
 /**
@@ -892,22 +948,49 @@ function inColumn(
   let bestDistance = Number.POSITIVE_INFINITY;
   for (const clickable of drawn) {
     const tag = tagBoxes.get(clickable.id);
-    if (tag === undefined || !("circle" in clickable.hit) || !accepts(clickable)) {
+    const body = bodyBounds(clickable);
+    if (tag === undefined || body === undefined || !accepts(clickable)) {
       continue;
     }
-    const { x, y, r } = clickable.hit.circle;
     const inside =
-      point.x >= Math.min(tag.left, x - r) &&
-      point.x <= Math.max(tag.right, x + r) &&
+      point.x >= Math.min(tag.left, body.left) &&
+      point.x <= Math.max(tag.right, body.right) &&
       point.y >= tag.top &&
-      point.y <= y + r;
-    const d = Vec.distance({ x, y }, point);
+      point.y <= body.bottom;
+    const d = Vec.distance(body.centre, point);
     if (inside && d < bestDistance) {
       best = clickable;
       bestDistance = d;
     }
   }
   return best;
+}
+
+/**
+ * How far a drawn body reaches left, right and down, and its centre;
+ * nothing for a wall's column, which no body is.
+ */
+function bodyBounds(clickable: DrawnClickable):
+  | {
+      readonly left: number;
+      readonly right: number;
+      readonly bottom: number;
+      readonly centre: Vec2;
+    }
+  | undefined {
+  const { hit } = clickable;
+  if ("circle" in hit) {
+    const { x, y, r } = hit.circle;
+    return { left: x - r, right: x + r, bottom: y + r, centre: { x, y } };
+  }
+  if ("polygon" in hit) {
+    const xs = hit.polygon.map((corner) => corner.x);
+    const ys = hit.polygon.map((corner) => corner.y);
+    const [left, right] = [Math.min(...xs), Math.max(...xs)];
+    const [top, bottom] = [Math.min(...ys), Math.max(...ys)];
+    return { left, right, bottom, centre: { x: (left + right) / 2, y: (top + bottom) / 2 } };
+  }
+  return undefined;
 }
 
 /** How much bigger a body in a form draws (#3229, docs/art/3191-skill-visuals.md). */
@@ -1017,11 +1100,12 @@ export function nameLabelBottom(actor: RenderableActor, zoom: number): number {
 }
 
 /**
- * Whether `actor` stands as a stacked figure (ADR-0057, #4031): a living
- * body on its feet. A creature, a corpse and a body knocked down stay flat.
+ * Whether `actor` is drawn as a stacked figure (ADR-0057, #4031): a living
+ * body, on its feet or knocked down on its back (#4286). A creature and a
+ * corpse stay flat.
  */
 export function isStackedFigure(actor: RenderableActor): boolean {
-  return !actor.dead && !actor.knockedDown && actor.creatureLook === undefined;
+  return !actor.dead && actor.creatureLook === undefined;
 }
 
 /**
@@ -1054,12 +1138,15 @@ const creatureTalls = new Map<CreatureLook, number>();
 
 /**
  * How tall `actor`'s figure stands, radii: a body's at its height
- * (#4176), or its creature's own (#4172).
+ * (#4176), or lying on its back, as high as its head lies (#4286); or its
+ * creature's own (#4172).
  */
 export function figureTall(actor: RenderableActor): number {
   const look = actor.creatureLook;
   if (look === undefined) {
-    return STACK_HEIGHT * HEIGHT_SCALE[actor.physique.height];
+    return actor.knockedDown
+      ? LYING_LIFTS * STACK_STEP
+      : STACK_HEIGHT * HEIGHT_SCALE[actor.physique.height];
   }
   let tall = creatureTalls.get(look);
   if (tall === undefined) {
@@ -1287,9 +1374,8 @@ export interface BodyGlyphLayout {
  * The glyph inside `actor`'s body (#1037): upright, centred, a dark mark
  * on the team colour, under the weapon mark. World sized, so it scales
  * with the body at every zoom. A player's is its primary profession's: on
- * the badge on top of its figure, pale and opaque, while it stands
- * (ADR-0057); at 60 %, shrunk to fit its flattened disc, when knocked
- * down; a creature's
+ * the badge on top of its figure, pale and opaque, standing (ADR-0057)
+ * or lying on its back (#4286); a creature's
  * is its kind's (#1162), opaque, and its shape never lies down; a
  * Ghostly Hero's on its badge as a player's, its figure being a body's
  * (#4171), and pale when knocked down (#1377). A corpse greys it.
@@ -1339,7 +1425,7 @@ export function bodyGlyphLayout(actor: RenderableActor): BodyGlyphLayout | undef
     glyph,
     x,
     y,
-    size: actor.knockedDown && !creature ? size * LYING_WIDTH : size,
+    size,
     tint: actor.creatureLook === "ghostly-hero" ? GHOST_GLYPH_TINT : BODY_EDGE,
     alpha: creature ? 1 : BODY_GLYPH_ALPHA,
   };
