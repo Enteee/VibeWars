@@ -29,9 +29,6 @@ const ROUGHENED = [
   "broken-tower",
   "elite-zaishen-battle",
   "ember-pits",
-  "hall-of-heroes-capture",
-  "hall-of-heroes-king",
-  "hall-of-heroes-relic",
   "moss-vale",
   "threefold-keep",
 ];
