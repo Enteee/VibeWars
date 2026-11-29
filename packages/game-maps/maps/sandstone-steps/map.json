@@ -1211,15 +1211,6 @@
       "variant": 0
     },
     {
-      "id": "hanging-chain-1",
-      "kind": "hanging-chain",
-      "at": { "x": 364, "y": 1010 },
-      "layer": 1,
-      "rotation": 0,
-      "scale": 1.15,
-      "variant": 2
-    },
-    {
       "id": "wall-crack-1",
       "kind": "wall-crack",
       "at": { "x": 1372, "y": 800 },
@@ -1240,7 +1231,7 @@
     {
       "id": "banner-torn-2",
       "kind": "banner-torn",
-      "at": { "x": 2318, "y": 997 },
+      "at": { "x": 1885, "y": 1630 },
       "layer": 1,
       "rotation": 0,
       "scale": 1.21,
@@ -1267,7 +1258,7 @@
     {
       "id": "iron-grating-1",
       "kind": "iron-grating",
-      "at": { "x": 373, "y": 1035 },
+      "at": { "x": 1017, "y": 1630 },
       "layer": 1,
       "rotation": 0,
       "scale": 1.09,
@@ -1303,7 +1294,7 @@
     {
       "id": "iron-grating-2",
       "kind": "iron-grating",
-      "at": { "x": 385, "y": 1066 },
+      "at": { "x": 1050, "y": 1630 },
       "layer": 1,
       "rotation": 0,
       "scale": 1.15,
