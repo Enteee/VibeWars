@@ -2549,18 +2549,6 @@
       "variant": 3
     },
     {
-      "id": "moss-run-1",
-      "kind": "moss-run",
-      "at": {
-        "x": 1156,
-        "y": 613
-      },
-      "layer": 1,
-      "rotation": 0,
-      "scale": 1.14,
-      "variant": 3
-    },
-    {
       "id": "hanging-chain-1",
       "kind": "hanging-chain",
       "at": {

@@ -2115,18 +2115,6 @@
       "variant": 3
     },
     {
-      "id": "bone-scatter-3",
-      "kind": "bone-scatter",
-      "at": {
-        "x": 1648,
-        "y": 1076
-      },
-      "layer": 2,
-      "rotation": 42,
-      "scale": 1.18,
-      "variant": 1
-    },
-    {
       "id": "roots-5",
       "kind": "roots",
       "at": {

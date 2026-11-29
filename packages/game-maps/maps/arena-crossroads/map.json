@@ -2124,18 +2124,6 @@
       "variant": 0
     },
     {
-      "id": "cobweb-1",
-      "kind": "cobweb",
-      "at": {
-        "x": 1133,
-        "y": 690
-      },
-      "layer": 1,
-      "rotation": 0,
-      "scale": 1.14,
-      "variant": 3
-    },
-    {
       "id": "torch-bracket-unlit-1",
       "kind": "torch-bracket-unlit",
       "at": {
@@ -2229,18 +2217,6 @@
       "layer": 1,
       "rotation": 0,
       "scale": 1.21,
-      "variant": 3
-    },
-    {
-      "id": "moss-run-2",
-      "kind": "moss-run",
-      "at": {
-        "x": 3331,
-        "y": 752
-      },
-      "layer": 1,
-      "rotation": 0,
-      "scale": 0.99,
       "variant": 3
     }
   ],

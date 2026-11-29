@@ -2733,18 +2733,6 @@
       "variant": 0
     },
     {
-      "id": "bone-scatter-5",
-      "kind": "bone-scatter",
-      "at": {
-        "x": 1413,
-        "y": 2189
-      },
-      "layer": 3,
-      "rotation": 252,
-      "scale": 0.86,
-      "variant": 0
-    },
-    {
       "id": "torch-bracket-unlit-1",
       "kind": "torch-bracket-unlit",
       "at": {
