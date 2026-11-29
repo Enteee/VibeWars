@@ -236,6 +236,8 @@ test.describe("the menu quest (#3540)", () => {
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect(page.locator(".toast")).toHaveText("Saved");
 
+    // The clock runs as usual until it is paused before the queue below.
+    await page.clock.install();
     await page.goto(`./?menu-background=${FLAT_MAP}&tutorial-menu=arena`);
     const panel = page.locator(".coach-panel");
     const bubble = page.locator(".coach-bubble");
@@ -270,6 +272,8 @@ test.describe("the menu quest (#3540)", () => {
     // The only vote ends the stage, the only seat taken the next.
     await page.locator(".team-lobby-proposals .play-card-open").first().click();
     await expect(page.locator(".team-lobby-stage")).toHaveText("Take a character");
+    // Freeze the clock so the closing line's own auto-dismiss cannot race the click below.
+    await page.clock.pauseAt(new Date(Date.now() + 1000));
     await page.locator(".team-lobby-seat").first().click();
 
     // Queued: the dim is gone, the closing line shows, and the record is done.
