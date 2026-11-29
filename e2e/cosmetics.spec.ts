@@ -46,21 +46,6 @@ function primaryOpener(page: Page) {
   return page.locator('.cosmetics-professions .editor-profession[data-which="primary"]');
 }
 
-/**
- * Opens the Primary picker's grid. A resize closes it by design, and a
- * phone's window can still be settling as the opener is clicked, so it is
- * clicked again until the grid shows.
- */
-async function openPrimaryGrid(page: Page): Promise<void> {
-  const grid = page.locator(".cosmetics-professions .profession-grid:not([hidden])");
-  await expect(async () => {
-    if (!(await grid.isVisible())) {
-      await primaryOpener(page).click();
-    }
-    await expect(grid).toBeVisible({ timeout: 1000 });
-  }).toPass();
-}
-
 test("a description is always two lines tall, so the rows below never move (#4325)", async ({
   page,
 }) => {
@@ -110,12 +95,21 @@ test("on a phone no profession is cut off, in the grid or on its button (#4342)"
   await openCosmetics(page);
   const opener = primaryOpener(page);
   const grid = page.locator(".cosmetics-professions .profession-grid:not([hidden])");
-  await openPrimaryGrid(page);
-  await grid.locator('.profession-cell[data-profession="elementalist"]').click();
-  await expect(opener).toHaveAttribute("data-value", "elementalist");
+  // The longest name, unless it is the secondary, which the grid leaves out.
+  const secondary = page.locator(
+    '.cosmetics-professions .editor-profession[data-which="secondary"]',
+  );
+  const longest =
+    (await secondary.getAttribute("data-value")) === "elementalist"
+      ? "necromancer"
+      : "elementalist";
+  const longestCell = grid.locator(`.profession-cell[data-profession="${longest}"]`);
+  await opener.click();
+  await longestCell.click();
+  await expect(opener).toHaveAttribute("data-value", longest);
   const fits = (node: Element): boolean => node.scrollWidth <= node.clientWidth;
   expect(await opener.evaluate(fits)).toBe(true);
-  await openPrimaryGrid(page);
+  await opener.click();
   const cells = grid.locator(".profession-cell");
   await expect(cells.first()).toBeVisible();
   for (const cell of await cells.all()) {
@@ -125,7 +119,5 @@ test("on a phone no profession is cut off, in the grid or on its button (#4342)"
     expect(box?.x).toBeGreaterThanOrEqual(8);
     expect((box?.x ?? 0) + (box?.width ?? Infinity)).toBeLessThanOrEqual(390 - 8);
   }
-  expect(
-    await grid.locator('.profession-cell[data-profession="elementalist"]').evaluate(fits),
-  ).toBe(true);
+  expect(await longestCell.evaluate(fits)).toBe(true);
 });
