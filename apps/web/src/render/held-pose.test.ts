@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
 
 import { REST_FRAME } from "./attack-clock.js";
-import { HELD_ITEMS, heldSprites, heldTip, keyBlend, type HeldBody } from "./held-pose.js";
+import {
+  HELD_ITEMS,
+  armSprites,
+  heldSprites,
+  heldTip,
+  keyBlend,
+  type HeldBody,
+} from "./held-pose.js";
 import { REST_CLIP } from "./weapon-pose.js";
 
 const BODY: HeldBody = {
@@ -127,5 +134,24 @@ describe("heldTip (#4348)", () => {
     expect(
       heldTip(HELD_ITEMS, { ...BODY, weaponId: undefined }, REST_FRAME, 0, 0, 14),
     ).toBeUndefined();
+  });
+});
+
+describe("armSprites (#4349)", () => {
+  const still = { stride: 0, lean: 0 };
+  it("reaches a held item with its hand and leaves the free hand to swing", () => {
+    const body: HeldBody = { ...BODY, weaponId: "sword", offhandId: undefined };
+    const arms = armSprites(HELD_ITEMS, body, REST_FRAME, "average", "average", {
+      stride: 1,
+      lean: 0,
+    });
+    expect(arms.find((a) => a.hand === "r")?.key).toBe("carry");
+    expect(arms.find((a) => a.hand === "l")?.key).toBe("free-a");
+  });
+
+  it("draws the nearer shoulder over the figure and the farther under it", () => {
+    const body: HeldBody = { ...BODY, weaponId: "sword", offhandId: undefined };
+    const arms = armSprites(HELD_ITEMS, body, REST_FRAME, "average", "average", still);
+    expect(arms.filter((a) => a.front)).toHaveLength(1);
   });
 });
