@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { ARM_CLASSES, armClassOf, armItemOf, freeArmClass } from "./arm-geometry.js";
+import { BUILD_SHAPES, HEIGHT_SCALE } from "./figure-body.js";
+import type { Build, Height } from "@vibewars/game-protocol";
 import { HELD_ITEMS } from "./held-pose.js";
 import {
   HELD_ATLAS_HEIGHT,
@@ -237,6 +239,38 @@ describe("arms in the held atlas (#4349)", () => {
     expect(frames).toHaveLength(16 * ARM_CLASSES.length * 2 * STACK_HEADINGS);
     const bytes = frames.reduce((sum, [, , w, h]) => sum + w * h * 4, 0);
     expect(bytes).toBeLessThan(10 * 1024 * 1024);
+  });
+
+  it("fits every item and 16 arm looks in one atlas, every frame ready (8v8)", () => {
+    const { atlas, surfaces, drain } = held();
+    const items = Object.keys(HELD_ITEMS.items).filter((id) => HELD_ITEMS.keysOf(id).length > 0);
+    const itemLooks = [0xcc2222, 0x2255cc].flatMap((accent) =>
+      items.map((item) => ({ item, accent })),
+    );
+    const builds = Object.keys(BUILD_SHAPES) as Build[];
+    const heights = Object.keys(HEIGHT_SCALE) as Height[];
+    const armLooks: HeldLook[] = Array.from({ length: 16 }, (_, i) => ({
+      item: armItemOf(
+        builds[i % builds.length] ?? "average",
+        heights[i % heights.length] ?? "average",
+      ),
+      accent: i % 2 ? 0x2255cc : 0xcc2222,
+      sleeve: 0x100000 + i,
+      hand: 0xb89a84 + (i % 4),
+    }));
+    atlas.bake([...itemLooks, ...armLooks]);
+    drain();
+    for (const look of armLooks) {
+      for (const cls of ARM_CLASSES) {
+        for (const hand of ["r", "l"] as const) {
+          for (let bucket = 0; bucket < STACK_HEADINGS; bucket++) {
+            expect(atlas.frame(look, cls, hand, bucket), `${look.item} ${cls}`).toBeDefined();
+          }
+        }
+      }
+    }
+    const used = Math.max(...[...(surfaces[0]?.frames.values() ?? [])].map(([, y, , h]) => y + h));
+    expect(used).toBeLessThanOrEqual(HELD_ATLAS_HEIGHT);
   });
 
   it("puts the right hand on the right of the body and the left on the left", () => {
