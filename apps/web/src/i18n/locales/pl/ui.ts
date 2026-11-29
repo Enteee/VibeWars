@@ -14,6 +14,8 @@ export default {
   "app.malformedRelayLink": "Ten link przekaźnika jest nieprawidłowy. Nic nie zapisano.",
   "app.ownLobby": "To twoje własne lobby",
 
+  "arenaNotice.groundFailed":
+    "Podłoże tej mapy się nie wczytało. Odśwież stronę, aby spróbować ponownie.",
   "arenaNotice.noWebGl":
     "Arena wymaga WebGL, a ta przeglądarka ma go wyłączonego. Włącz akcelerację sprzętową lub użyj innej przeglądarki.",
   "arenaNotice.watching": "Oglądasz z opóźnieniem {seconds} s…",
@@ -620,6 +622,8 @@ export default {
   "help.label": "Pomoc",
   "help.licences": "Licencje zewnętrzne",
   "help.pages": "strony pomocy",
+  "help.restartTutorial": "Zacznij samouczek od nowa",
+  "help.restartTutorialBusy": "Najpierw opuść mecz lub kolejkę",
   "help.source": "Kod źródłowy",
   "help.trailer": "Zwiastun",
   "help.trailerDownload": "Pobierz",
@@ -1647,12 +1651,6 @@ export default {
   "training.reset": "reset",
   "training.resetDivider": "reset",
   "training.scenario": "scenariusz",
-  "training.scenario.target-dummy.label": "Manekin treningowy",
-  "training.scenario.target-dummy.teaches":
-    "Co naprawdę robi jedno rzucenie: przy 60 pancerza dokładnie liczba z podpowiedzi.",
-  "training.scenario.time-to-kill.label": "Czas zabicia",
-  "training.scenario.time-to-kill.teaches":
-    "Twoje stałe obrażenia: ile wytrzymuje czarodziej z 480 zdrowia, raz za razem.",
   "training.scenario.physical-vs-elemental.label": "Fizyczne a żywiołowe",
   "training.scenario.physical-vs-elemental.teaches":
     "Że pancerz odpowiada na rodzaj obrażeń: Wojownik z Niezłomną Insygnią tłumi miecz, ale nie Kulę Ognia, a Łowca tłumi Kulę Ognia, ale nie miecz.",
@@ -1674,21 +1672,9 @@ export default {
   "training.scenario.blind-denial.label": "Oślepienie",
   "training.scenario.blind-denial.teaches":
     "Że napastnik z Oślepieniem chybia dziewięć ciosów na dziesięć: dwóch łuczników, jeden z nich oślepiony.",
-  "training.scenario.kiting-and-cripple.label": "Kiting i Okaleczenie",
-  "training.scenario.kiting-and-cripple.teaches":
-    "Celowanie z wyprzedzeniem w ruchomy cel i to, że cel z Okaleczeniem idzie o połowę wolniej.",
-  "training.scenario.weapon-dps.label": "DPS broni",
-  "training.scenario.weapon-dps.teaches":
-    "Ile twoja broń zadaje na sekundę: naciśnij Space i odczytaj wiersz broni.",
-  "training.scenario.dodge-drill.label": "Ćwiczenie uników",
-  "training.scenario.dodge-drill.teaches":
-    "Że strzała ląduje tam, gdzie byłbyś: skręć, gdy opuści łuk.",
   "training.scenario.obstacles-and-los.label": "Wzrok i zasięg",
   "training.scenario.obstacles-and-los.teaches":
     "Że widzieć wroga to nie to samo, co go dosięgnąć: z umiejętnością na cel za filarem obchodzisz filar, a na cel poza zasięgiem podchodzisz bliżej.",
-  "training.scenario.fireball-dodge.label": "Unik przed Kulą Ognia",
-  "training.scenario.fireball-dodge.teaches":
-    "Że Kula Ognia leci jak strzała: odsuń się, gdy wylatuje, a nic nie zapłonie (#535).",
   "training.scenario.block.label": "Blok",
   "training.scenario.block.teaches":
     "Że Strażnik odbija połowę twoich ciosów, a zaklęcie przez niego przechodzi (#534).",
@@ -1698,15 +1684,6 @@ export default {
   "training.scenario.aoe-cluster.label": "Obszar: skupisko",
   "training.scenario.aoe-cluster.teaches":
     "Że rozprysk ma środek w celu: Kula Ognia w środek pali całą piątkę, ale żadnego z maruderów.",
-  "training.scenario.aoe-cap.label": "Obszar: limit",
-  "training.scenario.aoe-cap.teaches":
-    "Że Grad Strzał zatrzymuje się na sześciu: siedmiu stoi ciasno, a jeden zawsze ocaleje.",
-  "training.scenario.aoe-friendly-fire.label": "Obszar: ogień sojuszniczy",
-  "training.scenario.aoe-friendly-fire.teaches":
-    "Że rozprysk nigdy nie rani twojej strony: sojusznik w skupisku nie traci nic.",
-  "training.scenario.aoe-line-of-sight.label": "Obszar: linia wzroku",
-  "training.scenario.aoe-line-of-sight.teaches":
-    "Że rozprysk zatrzymuje się na ścianach: trzech przed filarem płonie, dwóch za nim nie.",
   "training.scenario.moving-targets.label": "Ruchome cele",
   "training.scenario.moving-targets.teaches":
     "Trafianie w ruchu: celuj przed biegnącym, dogoń uciekającego i odwróć się do goniącego.",
@@ -1825,9 +1802,8 @@ export default {
   "tutorial.menu.team.sizeDone": "Rozmiar drużyny to 2v2",
   "tutorial.menu.team.open": "Otwórz Drużyny, gdzie są twoje buildy drużyn.",
   "tutorial.menu.team.openDone": "Otwórz Drużyny",
-  "tutorial.menu.team.problems":
-    "Zapisz zawsze zapisuje drużynę. Jego podpowiedź wskazuje pierwszą rzecz, która nie pozwala grać drużyną.",
-  "tutorial.menu.team.save": "Zapisz swoją drużynę.",
+  "tutorial.menu.team.save":
+    "Zapisz swoją drużynę. Zapisz zawsze ją zachowuje, a jego podpowiedź wskazuje wszystko, co wciąż nie pozwala nią grać.",
   "tutorial.menu.team.saveDone": "Zapisz",
   "tutorial.menu.team.title": "Zbuduj drużynę, by odnieść sukces.",
   "tutorial.gate.hint": "W mgłę, za mną.",

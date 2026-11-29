@@ -82,70 +82,35 @@ test.describe("the menu quest (#3540)", () => {
     // A walk through the whole builder: ~50 s on a loaded runner, past the default.
     test.setTimeout(180_000);
     await page.goto(`./?menu-background=${FLAT_MAP}&tutorial-menu=spec`);
-    const panel = page.locator(".coach-panel");
-    await expect(panel).toContainText("Change your spec.");
+    await walkSpec(page);
+  });
+
+  test("a character other than the one saved counts in the team (#4335)", async ({ page }) => {
+    // The whole builder, then the team editor: past the default on a loaded runner.
+    test.setTimeout(240_000);
+    await page.goto(`./?menu-background=${FLAT_MAP}&tutorial-menu=spec`);
+    await walkSpec(page);
     const target = (id: string): Locator => page.locator(`[data-tutorial~="${id}"]`);
-
-    await expect(target("rail-characters")).toHaveClass(/tutorial-pulse/);
-    await target("rail-characters").click();
-    // A fresh player's one character is the rolled Random one: said, not opened (#3786).
-    const random = target("character-random");
-    await expect(random).toHaveClass(/tutorial-pulse/);
-    await expect(random).toContainText("Random");
     const bubble = page.locator(".coach-bubble");
-    await expect(bubble).toContainText("This is your Random character");
-    // Teams is dimmed: a click on it never reaches the menu.
-    await target("rail-teams").click({ force: true });
-    await expect(page.locator(".screen-teams")).toHaveCount(0);
+    await target("rail-teams").click();
+    const stepper = page.locator('.mode-rail-stepper[data-tutorial~="team-build-size"]');
+    await stepper.getByRole("button", { name: "Smaller team" }).click();
+    await target("team-new").click();
     await bubble.getByRole("button", { name: "Got it" }).click();
-    await expect(target("character-new")).toHaveClass(/tutorial-pulse/);
-    await expect(bubble).toContainText("Make your own: press New character.");
-    await target("character-new").click();
+    await bubble.getByRole("button", { name: "Got it" }).click();
 
-    await expect(target("professions")).toHaveClass(/tutorial-pulse/);
-    await expect(panel).toContainText("Switch a profession");
-    await expect(bubble).toContainText("a Warrior's Strength, a Monk's Divine Favor");
-    // Save is dimmed until its beat: a click on it saves nothing.
-    await target("save").click({ force: true });
-    await expect(page.locator(".editor-professions")).toBeVisible();
-    // A new character has no secondary: take one.
-    await professionField(page, "secondary").click();
-    const cells = target("professions").locator(".profession-grid .profession-cell");
-    await cells.and(page.locator(':not([data-profession="none"])')).first().click();
-
-    await expect(target("attributes").first()).toHaveClass(/tutorial-pulse/);
-    // No point is spent yet: a first rank always goes through.
-    await page.locator('.editor-attribute .attribute-pip[data-pip="1"]').first().click();
-
-    await expect(target("skills").first()).toHaveClass(/tutorial-pulse/);
-    await openLibraryGroup(page);
-    const slot = page.locator(".skill-slot").last();
-    const fresh = page.locator(".skill-library .skill-box:not(.is-equipped):not(.is-elite)");
-    expect(await fresh.count()).toBeGreaterThan(0);
-    await fresh.first().dragTo(slot);
-
-    await expect(target("weapons").first()).toHaveClass(/tutorial-pulse/);
-    const weapon = page.locator(".gear-slot").first();
-    const held = (await weapon.textContent()) ?? "";
-    await weapon.click();
-    await page
-      .locator(".gear-box")
-      .filter({ hasText: held.includes("Hammer") ? "Axe" : "Hammer" })
-      .first()
-      .click();
-
-    await expect(target("gear").first()).toHaveClass(/tutorial-pulse/);
-    await page.locator('.paper-doll-hotspot[data-slot="head"]').click();
-    const popover = page.locator(".paper-doll-popover");
-    await popover.locator('.paper-doll-choice[aria-selected="false"]').first().click();
-    await page.keyboard.press("Escape");
-
-    await expect(target("save")).toHaveClass(/tutorial-pulse/);
-    await target("save").click();
-    // The builder is left, and the quest goes on to the team step (#3542).
-    await expect(page.locator(".editor-professions")).toHaveCount(0);
-    await expect(panel).toContainText("Build a team to be successful.");
-    await expect(target("rail-teams")).toHaveClass(/tutorial-pulse/);
+    const panel = page.locator(".coach-panel");
+    await expect(panel).toContainText("Put your character in the team");
+    // The roster's first is the Random character, not the one just saved.
+    const picks = page.locator(".team-pick");
+    await expect(picks).toHaveCount(2);
+    const rows = page.locator(".team-grid .team-row");
+    await picks.first().dragTo(rows.nth(0));
+    await expect(panel).toContainText("Fill the team");
+    await picks.first().dragTo(rows.nth(1));
+    await expect(page.locator('#topbar [data-tutorial~="team-save"]')).toHaveClass(
+      /tutorial-pulse/,
+    );
   });
 
   test("builds and saves a team of two in the team editor (#3542)", async ({ page }) => {
@@ -177,8 +142,6 @@ test.describe("the menu quest (#3540)", () => {
     await expect(target("team-members")).toHaveClass(/tutorial-pulse/);
     await bubble.getByRole("button", { name: "Got it" }).click();
     await expect(target("team-member-build").first()).toHaveClass(/tutorial-pulse/);
-    await bubble.getByRole("button", { name: "Got it" }).click();
-    await expect(target("team-problems").first()).toHaveClass(/tutorial-pulse/);
     await bubble.getByRole("button", { name: "Got it" }).click();
 
     // Save is dimmed until its beat: a click on it stores nothing.
@@ -229,10 +192,8 @@ test.describe("the menu quest (#3540)", () => {
     await expect(page.locator(".coach-dim")).toBeHidden();
     await back.click();
 
-    // The team editor again, the name's beat done: on to the problems, then Save.
+    // The team editor again, the name's beat done: on to the character, then Save.
     await expect(page.locator(".team-grid")).toBeVisible();
-    await expect(target("team-problems").first()).toHaveClass(/tutorial-pulse/);
-    await bubble.getByRole("button", { name: "Got it" }).click();
     const rows = page.locator(".team-grid .team-row");
     const pick = page.locator(".team-pick").first();
     await expect(panel).toContainText("Put your character in the team");
@@ -375,6 +336,74 @@ test.describe("the menu quest (#3540)", () => {
     await expect(page.locator(".tutorial-offer")).toHaveCount(0);
   });
 });
+
+/** The spec step, from its first beat to the character saved (#3541). */
+async function walkSpec(page: Page): Promise<void> {
+  const panel = page.locator(".coach-panel");
+  await expect(panel).toContainText("Change your spec.");
+  const target = (id: string): Locator => page.locator(`[data-tutorial~="${id}"]`);
+
+  await expect(target("rail-characters")).toHaveClass(/tutorial-pulse/);
+  await target("rail-characters").click();
+  // A fresh player's one character is the rolled Random one: said, not opened (#3786).
+  const random = target("character-random");
+  await expect(random).toHaveClass(/tutorial-pulse/);
+  await expect(random).toContainText("Random");
+  const bubble = page.locator(".coach-bubble");
+  await expect(bubble).toContainText("This is your Random character");
+  // Teams is dimmed: a click on it never reaches the menu.
+  await target("rail-teams").click({ force: true });
+  await expect(page.locator(".screen-teams")).toHaveCount(0);
+  await bubble.getByRole("button", { name: "Got it" }).click();
+  await expect(target("character-new")).toHaveClass(/tutorial-pulse/);
+  await expect(bubble).toContainText("Make your own: press New character.");
+  await target("character-new").click();
+
+  await expect(target("professions")).toHaveClass(/tutorial-pulse/);
+  await expect(panel).toContainText("Switch a profession");
+  await expect(bubble).toContainText("a Warrior's Strength, a Monk's Divine Favor");
+  // Save is dimmed until its beat: a click on it saves nothing.
+  await target("save").click({ force: true });
+  await expect(page.locator(".editor-professions")).toBeVisible();
+  // A new character has no secondary: take one.
+  await professionField(page, "secondary").click();
+  const cells = target("professions").locator(".profession-grid .profession-cell");
+  await cells.and(page.locator(':not([data-profession="none"])')).first().click();
+
+  await expect(target("attributes").first()).toHaveClass(/tutorial-pulse/);
+  // No point is spent yet: a first rank always goes through.
+  await page.locator('.editor-attribute .attribute-pip[data-pip="1"]').first().click();
+
+  await expect(target("skills").first()).toHaveClass(/tutorial-pulse/);
+  await openLibraryGroup(page);
+  const slot = page.locator(".skill-slot").last();
+  const fresh = page.locator(".skill-library .skill-box:not(.is-equipped):not(.is-elite)");
+  expect(await fresh.count()).toBeGreaterThan(0);
+  await fresh.first().dragTo(slot);
+
+  await expect(target("weapons").first()).toHaveClass(/tutorial-pulse/);
+  const weapon = page.locator(".gear-slot").first();
+  const held = (await weapon.textContent()) ?? "";
+  await weapon.click();
+  await page
+    .locator(".gear-box")
+    .filter({ hasText: held.includes("Hammer") ? "Axe" : "Hammer" })
+    .first()
+    .click();
+
+  await expect(target("gear").first()).toHaveClass(/tutorial-pulse/);
+  await page.locator('.paper-doll-hotspot[data-slot="head"]').click();
+  const popover = page.locator(".paper-doll-popover");
+  await popover.locator('.paper-doll-choice[aria-selected="false"]').first().click();
+  await page.keyboard.press("Escape");
+
+  await expect(target("save")).toHaveClass(/tutorial-pulse/);
+  await target("save").click();
+  // The builder is left, and the quest goes on to the team step (#3542).
+  await expect(page.locator(".editor-professions")).toHaveCount(0);
+  await expect(panel).toContainText("Build a team to be successful.");
+  await expect(target("rail-teams")).toHaveClass(/tutorial-pulse/);
+}
 
 /** The modes step (#3990): each mode lit on the rail with its line, and passed with Got it alone. */
 async function walkModes(page: Page): Promise<void> {

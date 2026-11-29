@@ -16,6 +16,8 @@ export default {
   "app.malformedRelayLink": "Це посилання на ретранслятор недійсне. Нічого не збережено.",
   "app.ownLobby": "Це твоє власне лобі",
 
+  "arenaNotice.groundFailed":
+    "Поверхня цієї мапи не завантажилася. Перезавантаж сторінку, щоб спробувати знову.",
   "arenaNotice.noWebGl":
     "Арені потрібен WebGL, а в цьому браузері його вимкнено. Увімкни апаратне прискорення або спробуй інший браузер.",
   "arenaNotice.watching": "Перегляд із затримкою {seconds} с…",
@@ -620,6 +622,8 @@ export default {
   "help.label": "Довідка",
   "help.licences": "Ліцензії сторонніх розробників",
   "help.pages": "сторінки довідки",
+  "help.restartTutorial": "Пройти навчання знову",
+  "help.restartTutorialBusy": "Спершу вийди з матчу або черги",
   "help.source": "Вихідний код",
   "help.trailer": "Трейлер",
   "help.trailerDownload": "Завантажити",
@@ -1644,12 +1648,6 @@ export default {
   "training.reset": "скинути",
   "training.resetDivider": "скидання",
   "training.scenario": "сценарій",
-  "training.scenario.target-dummy.label": "Манекен",
-  "training.scenario.target-dummy.teaches":
-    "Що насправді робить одне вміння: при 60 броні — рівно число з підказки.",
-  "training.scenario.time-to-kill.label": "Час до вбивства",
-  "training.scenario.time-to-kill.teaches":
-    "Ваша стала шкода: скільки протримається заклинач із 480 здоров'я, знову і знову.",
   "training.scenario.physical-vs-elemental.label": "Фізична проти стихійної",
   "training.scenario.physical-vs-elemental.teaches":
     "Що броня діє проти типу шкоди: Warrior і Stalwart пом'якшують меч, але не Fireball, а Ranger пом'якшує Fireball, але не меч.",
@@ -1671,21 +1669,9 @@ export default {
   "training.scenario.blind-denial.label": "Blind",
   "training.scenario.blind-denial.teaches":
     "Що нападник під Blind промахується дев'ять разів із десяти: двоє лучників, один із них під Blind.",
-  "training.scenario.kiting-and-cripple.label": "Кайтинг і Crippled",
-  "training.scenario.kiting-and-cripple.teaches":
-    "Стріляти на випередження по рухомій цілі, і що ціль під Crippled ходить удвічі повільніше.",
-  "training.scenario.weapon-dps.label": "DPS зброї",
-  "training.scenario.weapon-dps.teaches":
-    "Що робить ваша зброя за секунду: натисніть Space і подивіться на рядок зброї.",
-  "training.scenario.dodge-drill.label": "Тренування ухилення",
-  "training.scenario.dodge-drill.teaches":
-    "Що стріла летить туди, де ви мали б бути: поверніть, щойно вона зірветься з лука.",
   "training.scenario.obstacles-and-los.label": "Видимість і дальність",
   "training.scenario.obstacles-and-los.teaches":
     "Що бачити ворога — ще не дістати його: вміння на ціль за колоною обходить її, а на ціль поза досяжністю підходить ближче.",
-  "training.scenario.fireball-dodge.label": "Ухиліться від Fireball",
-  "training.scenario.fireball-dodge.teaches":
-    "Що Fireball летить, як стріла: відступіть убік, щойно він вилетить, і нічого не згорить (#535).",
   "training.scenario.block.label": "Блок",
   "training.scenario.block.teaches":
     "Що Guardian відбиває половину ваших ударів, а закляття проходить крізь нього (#534).",
@@ -1695,15 +1681,6 @@ export default {
   "training.scenario.aoe-cluster.label": "Область: скупчення",
   "training.scenario.aoe-cluster.teaches":
     "Що шкода по області має центр у цілі: Fireball у центральну ціль спалює всіх п'ятьох і жодного з двох відсталих.",
-  "training.scenario.aoe-cap.label": "Область: межа",
-  "training.scenario.aoe-cap.teaches":
-    "Що Barrage зупиняється на шести: семеро стоять щільно, і один завжди вціліє.",
-  "training.scenario.aoe-friendly-fire.label": "Область: дружній вогонь",
-  "training.scenario.aoe-friendly-fire.teaches":
-    "Що шкода по області ніколи не ранить своїх: союзник у скупченні нічого не отримує.",
-  "training.scenario.aoe-line-of-sight.label": "Область: лінія видимості",
-  "training.scenario.aoe-line-of-sight.teaches":
-    "Що шкода по області зупиняється на стінах: троє перед колоною горять, двоє за нею — ні.",
   "training.scenario.moving-targets.label": "Рухомі цілі",
   "training.scenario.moving-targets.teaches":
     "Влучати в те, що рухається: стріляйте на випередження в того, хто біжить, наздоженіть того, хто тікає, і поверніться до того, хто женеться за вами.",
@@ -1824,9 +1801,8 @@ export default {
   "tutorial.menu.team.sizeDone": "Розмір команди 2v2",
   "tutorial.menu.team.open": "Відкрий «Команди», де твої командні білди.",
   "tutorial.menu.team.openDone": "Відкрий «Команди»",
-  "tutorial.menu.team.problems":
-    "«Зберегти» завжди зберігає команду. Підказка кнопки називає перше, що заважає грати командою.",
-  "tutorial.menu.team.save": "Збережи команду.",
+  "tutorial.menu.team.save":
+    "Збережи команду. Збереження завжди її записує, а підказка називає все, що ще заважає нею грати.",
   "tutorial.menu.team.saveDone": "Зберегти",
   "tutorial.menu.team.title": "Збери команду, щоб перемагати.",
   "tutorial.gate.hint": "У туман, за мною.",

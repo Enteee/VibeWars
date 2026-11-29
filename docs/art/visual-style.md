@@ -264,15 +264,16 @@ outlines, and the noise fill on a map without one.
   pale hooded robe with a staff; the guild lord the largest figure, 1.25 of
   a body, dark plate trimmed gold `#c9a227`, a dark red cape and a sword.
   Their weapons are baked, so no arms or facing tick are drawn over them.
-  Only a knocked-down creature and fallen bodies stay discs. At match zoom:
+  Only a knocked-down creature and dead bodies stay discs; a knocked-down
+  body lies as its figure on its back (#4286). At match zoom:
   `creature-stack-match.png`, discs left, figures right, and
   `npc-stack-match.png` (scene `npc-figures`), a guild hall's guards, lord and
   priest with a pet and rats: discs and figures at Default zoom, then Close.
   **A wall top**, a deck edge and a cover cap have a 1 px gothic outline,
   `WALL_STROKE` `#08080a`, in every biome (#4056); a prop has a 2 px dark outline. **A zone** has a hard
   bright edge, 2 lines wide, never softer than its fill.
-- **No fill is flat** (a zone's is not: `zone-painter.ts`, #3052; nor a layered
-  map's floor: `ground-dressing.ts`, #3484; nor a wall top on a map with an
+- **No fill is flat** (a zone's is not: `zone-painter.ts`, #3052; nor any
+  map's floor: its biome's baked material, `texture-pack/`, #4309; nor a wall top on a map with an
   outline: `wall-tops.ts`, #3808; other walls still are). Use noise: fractal noise, 3 octaves, at a scale of
   about **one feature per body** (30 units): grain finer than that is lost at
   zoom 1, coarser reads as a blotch. Keep it at 50 to 80 % opacity over the
@@ -298,15 +299,16 @@ on it, the grid over both.
 
 ![ground grain](visual-style/ground-grain.png)
 
-Recipe (now): `ground-dressing.ts` paints one 256-unit tile per biome, once
-per game: value noise in 3 octaves (about one feature per 30 units) between
-the biome's `GROUND_DRESSING` grain tones (`arena-palette.ts`) at
-`GRAIN_ALPHA` 0.65, then its marks, each one shape, one tone and one outline
-and at most `MARK_MAX` 16 units. `arena-scene.ts` lays it as a tile sprite
-from the world's origin, stencilled to the ground's outline, under paving,
-pits and bodies; the grid and the outline's edge draw over it. A patch of
-ground redrawn over a tunnel or in front of a pit gets the same tile at the
-same place. A map of one layer draws flat, so it has none.
+Recipe (now): the floor is the biome's stone material (#4309,
+`texture-pack/`, study `texture-pack-study.md`), baked in a worker at map load with two
+natural covers laid over it in soft patches, varied per map by a seed, scale
+and wear from its id; it carries its own grain. On a layered map
+`ground-dressing.ts` scatters the biome's marks over it, each one shape, one
+tone and one outline and at most `MARK_MAX` 16 units, as a tile sprite from
+the world's origin. Both are stencilled to the ground's outline, under
+paving, pits and bodies; the grid and the outline's edge draw over them. A
+patch of ground redrawn over a tunnel or in front of a pit gets the same
+ground at the same place.
 
 ## 5. Animation timing
 

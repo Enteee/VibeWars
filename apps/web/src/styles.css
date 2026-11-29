@@ -874,7 +874,8 @@ body {
   line-height: 1.4;
 }
 
-#viewport > .arena-notice {
+#viewport > .arena-notice,
+.training-stage > .arena-notice {
   max-width: 32rem;
   padding: 1rem;
   border: 1px solid var(--line);
@@ -4450,6 +4451,18 @@ body:has(> .splash) #menu-background::after {
 .screen button.flyout-rail-entry[aria-current="page"] {
   border-color: var(--accent);
   color: var(--accent);
+}
+
+/* An action among the pages (#4333): set apart, in accent, never "open". */
+.screen button.flyout-rail-action {
+  margin-block: 0.4rem;
+  border-style: dashed;
+  color: var(--accent);
+}
+
+.screen button.flyout-rail-action[aria-disabled="true"] {
+  opacity: 0.4;
+  cursor: not-allowed;
 }
 
 .flyout-rail-main {

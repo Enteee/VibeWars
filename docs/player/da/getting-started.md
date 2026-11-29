@@ -8,7 +8,7 @@ med tastatur og mus, eller med berøring på en telefon eller en tablet: se
 
 ## Vejledningen
 
-Første gang du åbner VibeWars, tilbyder spillet en kort vejledning: en tur gennem en kløft, der lærer dig at bevæge dig og kæmpe. Derefter fortsætter den i menuen, et trin ad gangen: skift din karakters spec, byg et hold på to, se hvad hver spiltilstand er til, og sæt holdet i kø til en første 2v2-kamp i Holdarena. Mens et trin peger på en knap, er resten af menuen dæmpet. Du kan springe vejledningen over når som helst med **Spring vejledningen over**.
+Første gang du åbner VibeWars, tilbyder spillet en kort vejledning: en tur gennem en kløft, der lærer dig at bevæge dig og kæmpe. Derefter fortsætter den i menuen, et trin ad gangen: skift din karakters spec, byg et hold på to, se hvad hver spiltilstand er til, og sæt holdet i kø til en første 2v2-kamp i Holdarena. Mens et trin peger på en knap, er resten af menuen dæmpet. Du kan springe vejledningen over når som helst med **Spring vejledningen over**. Du kan spille den igen når som helst fra **Hjælp → Start vejledningen forfra**, i menuen.
 
 ## Skinnen med spiltilstande
 
@@ -208,7 +208,8 @@ du det stå tomt, spiller du som `Spiller`. Skriv et **Laugsmærke** på 2 til
 som `Ente [VIBE]`. Med et mærke sat dukker **Laugskappe**-designeren op
 under det: vælg en hvilken som helst farve til kappe og kant, tegn et emblem, så bærer din
 krop kappen i hver kamp: den foldes til et tyndt bånd på din kant, når du
-står stille, og flagrer bag dig, når du bevæger dig. Dine figurer i
+står stille, og flagrer bag dig, når du bevæger dig. Dens emblem ses på
+bagsiden af kappen, når din figur vender sig væk fra kameraet. Dine figurer i
 menuen viser den også. **Ingen kappe** tager den af. En farve for tæt på dit holds blå eller dine fjenders røde drejes lidt væk fra den, når den tegnes, så ingen kappe ligner et hold.
 
 En ændring gælder med det samme for den lobby, du er i.

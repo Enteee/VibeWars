@@ -4,7 +4,7 @@ VibeWars è uno scontro a squadre in una piccola arena. Ogni giocatore porta un 
 
 ## Il tutorial
 
-La prima volta che apri VibeWars, ti propone un breve tutorial: una camminata in un canyon che ti insegna a muoverti e a combattere. Poi prosegue nel menu, un passo alla volta: cambia la specializzazione del tuo personaggio, crea una squadra di due, scopri a cosa serve ogni modalità e metti quella squadra in coda per una prima partita 2v2 dell'Arena a squadre. Mentre un passo indica un comando, il resto del menu è oscurato. Puoi saltare il tutorial in qualsiasi momento con **Salta tutorial**.
+La prima volta che apri VibeWars, ti propone un breve tutorial: una camminata in un canyon che ti insegna a muoverti e a combattere. Poi prosegue nel menu, un passo alla volta: cambia la specializzazione del tuo personaggio, crea una squadra di due, scopri a cosa serve ogni modalità e metti quella squadra in coda per una prima partita 2v2 dell'Arena a squadre. Mentre un passo indica un comando, il resto del menu è oscurato. Puoi saltare il tutorial in qualsiasi momento con **Salta tutorial**. Puoi rigiocarlo quando vuoi da **Aiuto → Ricomincia il tutorial**, nel menu.
 
 ## La barra delle modalità
 
@@ -60,7 +60,7 @@ In **Arena a squadre** (2, 4 o 8 per lato, la **Dim. squadra** dell'host), **Asc
 
 ## Nome, tag di gilda e mantello
 
-Apri **Opzioni** con la ⚙ nella barra superiore: la sezione **giocatore** contiene ciò che è tuo qualunque cosa giochi. Alla prima visita il gioco ti dà un **Nome**, come `AshenWolf`; scrivici sopra per cambiarlo. Se lo lasci vuoto, giochi come `Giocatore`. Scrivi accanto un **Tag gilda** di 2-4 lettere o cifre, e tutti lo vedranno dopo il tuo nome, come `Ente [VIBE]`. Con un tag impostato, sotto compare il designer di **Mantello gilda**: scegli qualsiasi colore per mantello e bordo, disegna un emblema, e il tuo corpo porterà il mantello in ogni partita: quando sei fermo si ripiega in una sottile fascia sul bordo, e ondeggia dietro di te quando ti muovi. Lo mostrano anche i tuoi personaggi nel menu. **Nessun mantello** lo toglie. Un colore troppo vicino al blu della tua squadra o al rosso dei tuoi avversari viene spostato un po' lontano da esso quando è disegnato, così nessun mantello sembra una squadra.
+Apri **Opzioni** con la ⚙ nella barra superiore: la sezione **giocatore** contiene ciò che è tuo qualunque cosa giochi. Alla prima visita il gioco ti dà un **Nome**, come `AshenWolf`; scrivici sopra per cambiarlo. Se lo lasci vuoto, giochi come `Giocatore`. Scrivi accanto un **Tag gilda** di 2-4 lettere o cifre, e tutti lo vedranno dopo il tuo nome, come `Ente [VIBE]`. Con un tag impostato, sotto compare il designer di **Mantello gilda**: scegli qualsiasi colore per mantello e bordo, disegna un emblema, e il tuo corpo porterà il mantello in ogni partita: quando sei fermo si ripiega in una sottile fascia sul bordo, e ondeggia dietro di te quando ti muovi. Il suo emblema compare sul retro del mantello ogni volta che la tua figura volta le spalle alla telecamera. Lo mostrano anche i tuoi personaggi nel menu. **Nessun mantello** lo toglie. Un colore troppo vicino al blu della tua squadra o al rosso dei tuoi avversari viene spostato un po' lontano da esso quando è disegnato, così nessun mantello sembra una squadra.
 
 Una modifica vale subito per la lobby in cui sei.
 

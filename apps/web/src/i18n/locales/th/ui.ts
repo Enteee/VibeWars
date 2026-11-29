@@ -14,6 +14,7 @@ export default {
   "app.malformedRelayLink": "ลิงก์รีเลย์นี้ไม่ถูกต้อง ไม่มีการบันทึกใดๆ",
   "app.ownLobby": "นี่คือล็อบบี้ของคุณเอง",
 
+  "arenaNotice.groundFailed": "พื้นของแผนที่นี้โหลดไม่สำเร็จ โหลดหน้าใหม่เพื่อลองอีกครั้ง",
   "arenaNotice.noWebGl":
     "อารีนาต้องใช้ WebGL แต่เบราว์เซอร์นี้ปิดไว้ เปิดการเร่งความเร็วด้วยฮาร์ดแวร์ หรือลองใช้เบราว์เซอร์อื่น",
   "arenaNotice.watching": "กำลังรับชม ช้ากว่า {seconds} วิ…",
@@ -519,6 +520,8 @@ export default {
   "help.label": "ช่วยเหลือ",
   "help.licences": "สัญญาอนุญาตบุคคลที่สาม",
   "help.pages": "หน้าช่วยเหลือ",
+  "help.restartTutorial": "เริ่มบทฝึกสอนใหม่",
+  "help.restartTutorialBusy": "ออกจากแมตช์หรือคิวก่อน",
   "help.source": "ซอร์สโค้ด",
   "help.trailer": "ตัวอย่างเกม",
   "help.trailerDownload": "ดาวน์โหลด",
@@ -1422,12 +1425,6 @@ export default {
   "training.reset": "รีเซ็ต",
   "training.resetDivider": "รีเซ็ต",
   "training.scenario": "สถานการณ์",
-  "training.scenario.target-dummy.label": "หุ่นเป้า",
-  "training.scenario.target-dummy.teaches":
-    "การร่ายหนึ่งครั้งทำอะไรได้จริง: ที่เกราะ 60 ได้ตัวเลขตรงกับในคำอธิบายพอดี",
-  "training.scenario.time-to-kill.label": "เวลาสังหาร",
-  "training.scenario.time-to-kill.teaches":
-    "ดาเมจต่อเนื่องของคุณ: ผู้ร่ายเวทพลังชีวิต 480 อยู่ได้นานแค่ไหน ซ้ำแล้วซ้ำเล่า",
   "training.scenario.physical-vs-elemental.label": "กายภาพกับธาตุ",
   "training.scenario.physical-vs-elemental.teaches":
     "เกราะตอบสนองต่อประเภทดาเมจ: Warrior และ Stalwart ลดดาเมจดาบแต่ไม่ลด Fireball ส่วน Ranger ลด Fireball แต่ไม่ลดดาบ",
@@ -1449,21 +1446,9 @@ export default {
   "training.scenario.blind-denial.label": "Blind",
   "training.scenario.blind-denial.teaches":
     "ผู้โจมตีที่ติด Blind พลาดเก้าในสิบครั้ง: นักธนูสองคน หนึ่งในนั้นติด Blind",
-  "training.scenario.kiting-and-cripple.label": "การล่อและ Crippled",
-  "training.scenario.kiting-and-cripple.teaches":
-    "ยิงดักหน้าเป้าที่เคลื่อนที่ และเป้าที่ติด Crippled จะเดินด้วยความเร็วครึ่งเดียว",
-  "training.scenario.weapon-dps.label": "DPS อาวุธ",
-  "training.scenario.weapon-dps.teaches":
-    "อาวุธของคุณทำดาเมจได้เท่าไรต่อวินาที: กด Space แล้วดูแถวอาวุธ",
-  "training.scenario.dodge-drill.label": "ฝึกหลบ",
-  "training.scenario.dodge-drill.teaches":
-    "ลูกธนูตกตรงที่ที่คุณกำลังจะไปอยู่: เลี้ยวหลังจากมันออกจากคันธนู",
   "training.scenario.obstacles-and-los.label": "การมองเห็นและระยะ",
   "training.scenario.obstacles-and-los.teaches":
     "มองเห็นศัตรูไม่ได้แปลว่าถึงตัว: สกิลใส่ศัตรูที่อยู่หลังเสาจะเดินอ้อมเสา และใส่ศัตรูที่อยู่นอกระยะจะเดินเข้าไป",
-  "training.scenario.fireball-dodge.label": "หลบ Fireball",
-  "training.scenario.fireball-dodge.teaches":
-    "Fireball บินเหมือนลูกธนู: ก้าวหลบตอนที่มันถูกปล่อยแล้วจะไม่มีอะไรไหม้ (#535)",
   "training.scenario.block.label": "บล็อก",
   "training.scenario.block.teaches":
     "Guardian ปัดการโจมตีของคุณออกไปครึ่งหนึ่ง แต่เวทผ่านไปได้ (#534)",
@@ -1473,15 +1458,6 @@ export default {
   "training.scenario.aoe-cluster.label": "พื้นที่: กลุ่มก้อน",
   "training.scenario.aoe-cluster.teaches":
     "ดาเมจกระจายมีศูนย์กลางที่เป้าหมาย: Fireball ที่ตัวกลางเผาทั้งห้าตัว แต่ไม่โดนสองตัวที่อยู่ห่างออกไป",
-  "training.scenario.aoe-cap.label": "พื้นที่: เพดาน",
-  "training.scenario.aoe-cap.teaches":
-    "Barrage หยุดที่หกเป้า: เจ็ดตัวอยู่ชิดกัน และจะมีหนึ่งตัวรอดเสมอ",
-  "training.scenario.aoe-friendly-fire.label": "พื้นที่: ยิงโดนพวกเดียวกัน",
-  "training.scenario.aoe-friendly-fire.teaches":
-    "ดาเมจกระจายไม่ทำร้ายฝ่ายเดียวกัน: พันธมิตรในกลุ่มไม่โดนอะไรเลย",
-  "training.scenario.aoe-line-of-sight.label": "พื้นที่: แนวสายตา",
-  "training.scenario.aoe-line-of-sight.teaches":
-    "ดาเมจกระจายหยุดที่กำแพง: สามตัวหน้าเสาถูกเผา สองตัวหลังเสาไม่โดน",
   "training.scenario.moving-targets.label": "เป้าเคลื่อนที่",
   "training.scenario.moving-targets.teaches":
     "การโจมตีเป้าที่เคลื่อนที่: ยิงดักหน้าคนที่วิ่ง ไล่ให้ทันคนที่หนี และหันกลับไปสู้คนที่ไล่คุณ",
@@ -1593,9 +1569,8 @@ export default {
   "tutorial.menu.team.sizeDone": "ขนาดทีมเป็น 2v2",
   "tutorial.menu.team.open": "เปิดทีม ซึ่งเก็บทีมบิลด์ของคุณไว้",
   "tutorial.menu.team.openDone": "เปิดทีม",
-  "tutorial.menu.team.problems":
-    "บันทึกจะเก็บทีมไว้เสมอ คำแนะนำของปุ่มจะบอกสิ่งแรกที่ทำให้ยังเล่นทีมนี้ไม่ได้",
-  "tutorial.menu.team.save": "บันทึกทีมของคุณ",
+  "tutorial.menu.team.save":
+    "บันทึกทีมของคุณ ปุ่มบันทึกจะเก็บทีมไว้เสมอ และคำแนะนำของมันจะบอกทุกอย่างที่ยังทำให้เล่นทีมนี้ไม่ได้",
   "tutorial.menu.team.saveDone": "บันทึก",
   "tutorial.menu.team.title": "สร้างทีมเพื่อความสำเร็จ",
   "tutorial.gate.hint": "เข้าไปในหมอก ตามฉันมา",

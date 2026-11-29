@@ -168,8 +168,7 @@ export function figureBody(
 export type FigureWearing = Pick<BodyStackLook, "primary" | "secondary" | "physique">;
 
 /** What a figure's slices are drawn into: a bake's calls, and a transform to place them. */
-export type FigureContext = BakeContext &
-  Pick<CanvasRenderingContext2D, "save" | "restore" | "translate" | "scale">;
+export type FigureContext = BakeContext & Pick<CanvasRenderingContext2D, "translate" | "scale">;
 
 /** Where a figure's badge and marks go: the badge's centre, and which way each mark is held. */
 export interface FigureDecor {
@@ -227,6 +226,7 @@ export function paintFigure(
     kind: "body",
     body: teamColour(body.team),
     cape: cape?.look,
+    emblemFrame: cape?.emblemFrame,
     primary: wearing.primary,
     secondary: wearing.secondary,
     physique: wearing.physique,

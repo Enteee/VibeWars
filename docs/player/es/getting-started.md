@@ -8,7 +8,7 @@ tacto: consulta [Táctil](controls.md#táctil).
 
 ## El tutorial
 
-La primera vez que abres VibeWars, te ofrece un tutorial corto: un paseo por un cañón que te enseña a moverte y a luchar. Después sigue en el menú, paso a paso: cambia la especialización de tu personaje, crea un equipo de dos, mira para qué sirve cada modo y pon ese equipo en la cola para una primera partida 2v2 de Arena por equipos. Mientras un paso señala un control, el resto del menú queda atenuado. Puedes saltarte el tutorial en cualquier momento con **Saltar tutorial**.
+La primera vez que abres VibeWars, te ofrece un tutorial corto: un paseo por un cañón que te enseña a moverte y a luchar. Después sigue en el menú, paso a paso: cambia la especialización de tu personaje, crea un equipo de dos, mira para qué sirve cada modo y pon ese equipo en la cola para una primera partida 2v2 de Arena por equipos. Mientras un paso señala un control, el resto del menú queda atenuado. Puedes saltarte el tutorial en cualquier momento con **Saltar tutorial**. Puedes volver a jugarlo cuando quieras desde **Ayuda → Reiniciar tutorial**, en el menú.
 
 ## La barra de modos
 
@@ -207,7 +207,8 @@ o dígitos al lado, y todos la verán tras tu nombre, como `Ente [VIBE]`. Con un
 etiqueta puesta, aparece debajo el diseñador de **Capa de gremio**: elige el
 color que quieras para la capa y el ribete, dibuja un emblema, y tu cuerpo llevará la capa en
 cada partida: se pliega en una banda fina en tu borde cuando estás quieto y
-ondea detrás de ti cuando te mueves. Tus personajes del menú también la
+ondea detrás de ti cuando te mueves. Su emblema se ve en la espalda de la capa
+siempre que tu figura da la espalda a la cámara. Tus personajes del menú también la
 muestran. **Sin capa** te la quita. Un color demasiado cercano al azul de tu equipo o al rojo de tus rivales se aparta un poco de él al dibujarse, para que ninguna capa parezca un equipo.
 
 Un cambio se aplica al instante a la sala en la que estás.

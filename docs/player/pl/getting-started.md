@@ -8,7 +8,7 @@ klawiaturą i myszą albo dotykiem na telefonie lub tablecie: zobacz
 
 ## Samouczek
 
-Gdy pierwszy raz otworzysz VibeWars, gra zaproponuje krótki samouczek: spacer przez kanion, który uczy poruszania się i walki. Potem samouczek trwa dalej w menu, krok po kroku: zmień specjalizację swojej postaci, zbuduj drużynę dwuosobową, zobacz, do czego służy każdy tryb, i wstaw tę drużynę do kolejki na pierwszy mecz 2v2 na Arenie drużynowej. Gdy krok wskazuje jakiś element, reszta menu jest przyciemniona. Samouczek możesz w każdej chwili pominąć przyciskiem **Pomiń samouczek**.
+Gdy pierwszy raz otworzysz VibeWars, gra zaproponuje krótki samouczek: spacer przez kanion, który uczy poruszania się i walki. Potem samouczek trwa dalej w menu, krok po kroku: zmień specjalizację swojej postaci, zbuduj drużynę dwuosobową, zobacz, do czego służy każdy tryb, i wstaw tę drużynę do kolejki na pierwszy mecz 2v2 na Arenie drużynowej. Gdy krok wskazuje jakiś element, reszta menu jest przyciemniona. Samouczek możesz w każdej chwili pominąć przyciskiem **Pomiń samouczek**. W menu możesz go w każdej chwili przejść ponownie: **Pomoc → Zacznij samouczek od nowa**.
 
 ## Pasek trybów
 
@@ -192,7 +192,8 @@ na przykład `AshenWolf`; wpisz nową, aby ją zmienić. Puste pole oznacza grę
 twojej nazwie, jak `Ente [VIBE]`. Gdy masz tag, pod nim pojawia się projektant
 **Peleryna gildii**: wybierz dowolny kolor peleryny i obszycia, narysuj emblemat, a twoje ciało
 nosi pelerynę w każdym meczu: składa się w cienki pas przy krawędzi, gdy stoisz, i
-powiewa za tobą, gdy się ruszasz. Pokazują ją też twoje postacie w menu. **Bez
+powiewa za tobą, gdy się ruszasz. Jej emblemat widać na plecach peleryny,
+ilekroć twoja postać odwraca się od kamery. Pokazują ją też twoje postacie w menu. **Bez
 peleryny** ją zdejmuje. Kolor zbyt bliski niebieskiemu twojej drużyny lub czerwonemu twoich wrogów jest przy rysowaniu nieco od niego odsuwany, żeby żadna peleryna nie wyglądała jak drużyna.
 
 Zmiana działa od razu w lobby, w którym jesteś.

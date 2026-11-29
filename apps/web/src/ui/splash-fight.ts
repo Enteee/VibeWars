@@ -18,9 +18,10 @@ import {
 import { allWallSegments } from "@vibewars/game-maps/geometry";
 import { NO_GUILD } from "@vibewars/game-session";
 
-import { toArenaSnapshot, toRenderableWall } from "../match-view.js";
+import { KnockdownLengths, toArenaSnapshot, toRenderableWall } from "../match-view.js";
 import { hostMap, mapStructure } from "../net/maps.js";
 import { createArenaViewport } from "../render/arena-viewport.js";
+import { groundRequest } from "../render/texture-pack/ground-bake.js";
 import { NO_COVER, VIEW_ASPECT, VIEW_STEPS, zoomFor } from "../render/camera-rig.js";
 import {
   NO_PROFESSIONS,
@@ -244,6 +245,7 @@ export async function startSplashFight(
   const walls = map.descriptor.walls.map((wall, at) => toRenderableWall(wall, wallLayers[at] ?? 0));
   const { width, height } = map.descriptor;
   viewport.setArenaBounds(width, height);
+  await viewport.scene.loadGround(groundRequest(map.descriptor.id, structure, map.descriptor));
   let drawn = (): void => undefined;
   const firstFrame = new Promise<void>((resolve) => {
     drawn = resolve;
@@ -252,6 +254,7 @@ export async function startSplashFight(
   // snapshot's, its figures baked, is the first that finds it on screen.
   // The figures bake in steps (#4289), so the splash never stalls on them.
   let snapshotSet = false;
+  const knockdowns = new KnockdownLengths();
   let figuresBaked = false;
   void viewport.scene.rosterBaked().then(() => {
     figuresBaked = true;
@@ -274,6 +277,7 @@ export async function startSplashFight(
     viewport.scene.setSnapshot(
       toArenaSnapshot(
         connection.getSnapshot(),
+        knockdowns,
         walls,
         [],
         undefined,

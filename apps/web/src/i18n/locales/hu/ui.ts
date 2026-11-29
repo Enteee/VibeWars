@@ -14,6 +14,8 @@ export default {
   "app.malformedRelayLink": "Ez a relay link érvénytelen. Semmi sem lett mentve.",
   "app.ownLobby": "Ez a saját lobbid",
 
+  "arenaNotice.groundFailed":
+    "A térkép talaja nem töltődött be. Töltsd újra az oldalt, és próbáld újra.",
   "arenaNotice.noWebGl":
     "Az arénához WebGL kell, de ebben a böngészőben ki van kapcsolva. Kapcsold be a hardveres gyorsítást, vagy próbálj másik böngészőt.",
   "arenaNotice.watching": "Nézed, {seconds} mp késéssel…",
@@ -570,6 +572,8 @@ export default {
   "help.label": "Súgó",
   "help.licences": "Külső licencek",
   "help.pages": "súgóoldalak",
+  "help.restartTutorial": "Oktatás újrakezdése",
+  "help.restartTutorialBusy": "Előbb lépj ki a meccsből vagy a sorból",
   "help.source": "Forráskód",
   "help.trailer": "Előzetes",
   "help.trailerDownload": "Letöltés",
@@ -1526,12 +1530,6 @@ export default {
   "training.reset": "alaphelyzet",
   "training.resetDivider": "alaphelyzet",
   "training.scenario": "forgatókönyv",
-  "training.scenario.target-dummy.label": "Gyakorlóbábu",
-  "training.scenario.target-dummy.teaches":
-    "Mit tesz valójában egy varázslás: 60 páncélnál pontosan a leírásban álló szám.",
-  "training.scenario.time-to-kill.label": "Ölési idő",
-  "training.scenario.time-to-kill.teaches":
-    "A folyamatos sebzésed: meddig bír ki egy 480 életerejű varázsló, újra és újra.",
   "training.scenario.physical-vs-elemental.label": "Fizikai kontra elemi",
   "training.scenario.physical-vs-elemental.teaches":
     "Hogy a páncél sebzéstípusra felel: egy Warrior Stalwart Insigniával tompítja a kardot, de a Fireballt nem, egy Ranger tompítja a Fireballt, de a kardot nem.",
@@ -1553,21 +1551,9 @@ export default {
   "training.scenario.blind-denial.label": "Blind",
   "training.scenario.blind-denial.teaches":
     "Hogy egy Blind támadó tízből kilenc csapást elhibáz: két íjász, egyikük vak.",
-  "training.scenario.kiting-and-cripple.label": "Távolságtartás és Crippled",
-  "training.scenario.kiting-and-cripple.teaches":
-    "Mozgó célpont elé célzás, és hogy egy Crippled célpont fél sebességgel jár.",
-  "training.scenario.weapon-dps.label": "Fegyver DPS",
-  "training.scenario.weapon-dps.teaches":
-    "Mit tesz a fegyvered másodpercenként: nyomd meg a Space-t, és olvasd le a fegyver sorát.",
-  "training.scenario.dodge-drill.label": "Kitérési gyakorlat",
-  "training.scenario.dodge-drill.teaches":
-    "Hogy a nyílvessző oda érkezik, ahol lettél volna: fordulj el, miután elhagyta az íjat.",
   "training.scenario.obstacles-and-los.label": "Látás és hatótáv",
   "training.scenario.obstacles-and-los.teaches":
     "Hogy látni egy ellenfelet még nem elérni: az oszlop mögötti ellenfélre használt készséggel megkerülöd az oszlopot, a hatótávon kívülire használttal közelebb sétálsz.",
-  "training.scenario.fireball-dodge.label": "Térj ki a Fireball elől",
-  "training.scenario.fireball-dodge.teaches":
-    "Hogy a Fireball úgy repül, mint egy nyíl: lépj félre, amikor elindul, és semmi sem ég (#535).",
   "training.scenario.block.label": "Blokkolás",
   "training.scenario.block.teaches":
     "Hogy a Guardian a csapásaid felét hárítja, egy varázslat viszont átmegy rajta (#534).",
@@ -1577,15 +1563,6 @@ export default {
   "training.scenario.aoe-cluster.label": "Terület: a csoport",
   "training.scenario.aoe-cluster.teaches":
     "Hogy a területi sebzés a célpontjára összpontosul: a középre lőtt Fireball mind az ötöt megégeti, a két lemaradót egyiket sem.",
-  "training.scenario.aoe-cap.label": "Terület: a felső határ",
-  "training.scenario.aoe-cap.teaches":
-    "Hogy a Barrage hatnál megáll: heten szorosan egymás mellett, és egy mindig megmenekül.",
-  "training.scenario.aoe-friendly-fire.label": "Terület: baráti tűz",
-  "training.scenario.aoe-friendly-fire.teaches":
-    "Hogy a területi sebzés soha nem sebzi a saját oldaladat: a csoportban álló szövetséges semmit sem kap.",
-  "training.scenario.aoe-line-of-sight.label": "Terület: látóvonal",
-  "training.scenario.aoe-line-of-sight.teaches":
-    "Hogy a területi sebzést megállítják a falak: az oszlop előtti három ég, a mögötte álló kettő nem.",
   "training.scenario.moving-targets.label": "Mozgó célpontok",
   "training.scenario.moving-targets.teaches":
     "Eltalálni, ami mozog: célozz a futó elé, kapd el a menekülőt, és fordulj szembe azzal, aki üldöz.",
@@ -1706,9 +1683,8 @@ export default {
   "tutorial.menu.team.sizeDone": "A csapatméret 2v2",
   "tutorial.menu.team.open": "Nyisd meg a Csapatokat, ahol a csapatbuildjeid vannak.",
   "tutorial.menu.team.openDone": "Nyisd meg a Csapatokat",
-  "tutorial.menu.team.problems":
-    "A Mentés mindig eltárolja a csapatot. A tippje megnevezi az első dolgot, ami miatt a csapat nem játszható.",
-  "tutorial.menu.team.save": "Mentsd el a csapatod.",
+  "tutorial.menu.team.save":
+    "Mentsd el a csapatod. A Mentés mindig eltárolja, és a tippje megnevez mindent, ami még akadályozza, hogy játszani lehessen vele.",
   "tutorial.menu.team.saveDone": "Mentés",
   "tutorial.menu.team.title": "Építs csapatot a sikerhez.",
   "tutorial.gate.hint": "Be a ködbe, utánam.",

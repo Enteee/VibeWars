@@ -4,7 +4,7 @@ VibeWars je týmový souboj v malé aréně. Každý hráč si přinese jednu po
 
 ## Výuka
 
-Když VibeWars otevřeš poprvé, nabídne ti krátkou výuku: procházku kaňonem, která tě naučí pohybovat se a bojovat. Pak pokračuje v menu, krok za krokem: změň zaměření své postavy, sestav tým o dvou, podívej se, k čemu je který režim, a zařaď ten tým do fronty na první zápas 2v2 v Týmové aréně. Když krok ukazuje na ovládací prvek, zbytek menu je ztmavený. Výuku můžeš kdykoli přeskočit tlačítkem **Přeskočit výuku**.
+Když VibeWars otevřeš poprvé, nabídne ti krátkou výuku: procházku kaňonem, která tě naučí pohybovat se a bojovat. Pak pokračuje v menu, krok za krokem: změň zaměření své postavy, sestav tým o dvou, podívej se, k čemu je který režim, a zařaď ten tým do fronty na první zápas 2v2 v Týmové aréně. Když krok ukazuje na ovládací prvek, zbytek menu je ztmavený. Výuku můžeš kdykoli přeskočit tlačítkem **Přeskočit výuku**. Kdykoli si ji můžeš zahrát znovu přes **Nápověda → Spustit výuku znovu**, v menu.
 
 ## Lišta režimů
 
@@ -60,7 +60,7 @@ V **Týmové aréně** (2, 4 nebo 8 na stranu, podle **Velikosti týmu** hostite
 
 ## Tvoje jméno, značka cechu a plášť
 
-Otevři **Možnosti** přes ⚙ v horní liště: jejich sekce **hráč** obsahuje to, co je tvoje bez ohledu na to, co hraješ. Hra ti při první návštěvě přidělí **Jméno**, například `AshenWolf`; přepsáním ho změníš. Když ho necháš prázdné, hraješ jako `Player`. Vedle něj napiš **Značku cechu** ze 2 až 4 písmen nebo číslic a každý ji uvidí za tvým jménem, například `Ente [VIBE]`. S nastavenou značkou se pod ní objeví návrhář **Pláště cechu**: vyber libovolnou barvu pláště a lemu, nakresli znak a tvoje tělo bude plášť nosit v každém zápase: když stojíš, složí se do tenkého proužku na tvém okraji, a když se pohybuješ, vlaje za tebou. Ukazují ho i tvoje postavy v menu. **Bez pláště** ho sundá. Barva příliš blízká modré tvého týmu nebo červené tvých nepřátel se při kreslení trochu odchýlí, aby žádný plášť nevypadal jako tým.
+Otevři **Možnosti** přes ⚙ v horní liště: jejich sekce **hráč** obsahuje to, co je tvoje bez ohledu na to, co hraješ. Hra ti při první návštěvě přidělí **Jméno**, například `AshenWolf`; přepsáním ho změníš. Když ho necháš prázdné, hraješ jako `Player`. Vedle něj napiš **Značku cechu** ze 2 až 4 písmen nebo číslic a každý ji uvidí za tvým jménem, například `Ente [VIBE]`. S nastavenou značkou se pod ní objeví návrhář **Pláště cechu**: vyber libovolnou barvu pláště a lemu, nakresli znak a tvoje tělo bude plášť nosit v každém zápase: když stojíš, složí se do tenkého proužku na tvém okraji, a když se pohybuješ, vlaje za tebou. Jeho znak je vidět na zádech pláště, kdykoli se tvoje postava otočí zády ke kameře. Ukazují ho i tvoje postavy v menu. **Bez pláště** ho sundá. Barva příliš blízká modré tvého týmu nebo červené tvých nepřátel se při kreslení trochu odchýlí, aby žádný plášť nevypadal jako tým.
 
 Změna platí okamžitě pro lobby, ve které jsi.
 

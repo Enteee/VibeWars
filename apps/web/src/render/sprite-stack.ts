@@ -30,6 +30,7 @@ import {
   type TorsoKind,
 } from "./profession-outfits.js";
 import { beastSlices } from "./stack-beasts.js";
+import { emblemCells, type StackEmblem } from "./stack-emblem.js";
 import { minionSlices } from "./stack-minions.js";
 import type { Point } from "./weapon-mark-geometry.js";
 
@@ -564,6 +565,299 @@ export const STACK_SLICES = Math.max(
 /** How far a figure's top rises over its feet, in body radii. */
 export const STACK_HEIGHT = STACK_SLICES * STACK_STEP;
 
+/**
+ * Stations from a lying figure's feet to its middle (#4286), the waist:
+ * its frame is pivoted there, so it fits every heading in a square.
+ */
+export const LYING_PIVOT = 14;
+
+/** The most lifts a lying figure has (#4286): its head, and the visor on it. */
+export const LYING_LIFTS = 5;
+
+/** Sides of each of a lying figure's ellipses (#4286). */
+const LYING_SIDES = 14;
+
+/** How much a lying region's top slice is shrunk, radii, against its bottom one (#4286). */
+const LYING_SHRINK = 0.12;
+
+/** One polygon of a standing slice: its lift, tone and box, and whether it is out at the side. */
+interface StandingCell {
+  readonly lift: number;
+  readonly tone: StackTone;
+  readonly x0: number;
+  readonly x1: number;
+  readonly y0: number;
+  readonly y1: number;
+  readonly limb: boolean;
+}
+
+/** Every polygon of `slices`, boxed. A limb (an arm, a pauldron) is centred over 0.5 out. */
+function standingCells(slices: readonly StackSlice[]): StandingCell[] {
+  return slices.flatMap((slice) =>
+    slice.parts.map((part) => {
+      const xs = part.map((p) => p.x);
+      const ys = part.map((p) => p.y);
+      const y0 = Math.min(...ys);
+      const y1 = Math.max(...ys);
+      return {
+        lift: slice.lift,
+        tone: slice.tone,
+        x0: Math.min(...xs),
+        x1: Math.max(...xs),
+        y0,
+        y1,
+        limb: Math.abs((y0 + y1) / 2) > 0.5,
+      };
+    }),
+  );
+}
+
+/**
+ * The cape lying spread out under a figure (#4286): from its top to three
+ * stations past, swelling in the middle, and a second 0.8× narrower on top,
+ * the first in the hem's trim (`wornSlices`).
+ */
+function lyingCape(cells: readonly StandingCell[], station: number): StackSlice[] {
+  const cape = cells.filter((cell) => cell.tone === "cape");
+  if (cape.length === 0) {
+    return [];
+  }
+  const k0 = Math.min(...cape.map((cell) => cell.lift));
+  const k1 = Math.max(...cape.map((cell) => cell.lift)) + 3;
+  const wide = Math.max(...cape.map((cell) => cell.y1)) * 1.25;
+  const side: Point[] = [];
+  for (let k = k0; k <= k1 + 1; k += 1) {
+    const t = (k - k0) / (k1 + 1 - k0);
+    side.push({ x: -k * station, y: wide * (0.8 + 0.2 * Math.sin(t * Math.PI)) });
+  }
+  const poly = [...side, ...side.map((p) => ({ x: p.x, y: -p.y })).reverse()];
+  return [0.4, 0.5].map((light, i) => ({
+    parts: [i === 0 ? poly : poly.map((p) => ({ x: p.x, y: p.y * 0.8 }))],
+    tone: "cape",
+    light,
+    lift: 0,
+    rise: 0,
+    alpha: 1,
+  }));
+}
+
+/**
+ * A figure wearing `outfit` and `accent`, of `body`, lying on its back
+ * (#4286, the lying study's option A): a low ellipse per body region,
+ * every dimension read from its own standing slices, so a new outfit
+ * needs no lying code. Its feet are at 0 and it lies toward -x, its head
+ * away from its facing, one station (a standing lift, stretched by its
+ * height) per standing lift; each region rises `n` slices, shrinking and
+ * lighting toward its top, `LYING_LIFTS` at most. Only the look's own
+ * tones, no new ones.
+ */
+export function lyingSlices(
+  outfit: Outfit,
+  accent: Accent | undefined,
+  body: FigureBody,
+): StackSlice[] {
+  const cells = standingCells(stackSlices("stand", outfit, accent, body));
+  const station = STACK_STEP * HEIGHT_SCALE[body.height];
+  const at = (k: number): number => -k * station;
+  const lifts = (cell: StandingCell): number => cell.lift;
+  const arms = cells.filter((cell) => cell.limb && cell.lift < 18);
+  const torsoStart = Math.min(...cells.filter((cell) => cell.tone === "team").map(lifts));
+  const limbTop = Math.max(...arms.map(lifts));
+  const limbLow = Math.min(...arms.map(lifts));
+  const headStart = Math.min(
+    ...cells.filter((cell) => cell.lift > limbTop && cell.y1 < 0.5).map(lifts),
+  );
+  const slices = lyingCape(cells, station);
+  /** A region of `n` slices of the ellipses `[cx, cy, rx, ry]`, lit `lo` up to `hi`. */
+  const region = (
+    shapes: readonly (readonly [number, number, number, number])[],
+    tone: StackTone,
+    lo: number,
+    hi: number,
+    n: number,
+  ): void => {
+    for (let j = 0; j < n; j += 1) {
+      const shrink = (j / n) * LYING_SHRINK;
+      slices.push({
+        parts: shapes.map(([cx, cy, rx, ry]) =>
+          ellipse(cx, cy, Math.max(0.05, rx - shrink), Math.max(0.05, ry - shrink), LYING_SIDES),
+        ),
+        tone,
+        light: lo + ((hi - lo) * j) / Math.max(1, n - 1),
+        lift: j,
+        rise: 0,
+        alpha: 1,
+      });
+    }
+  };
+  // Legs: one each, as long as the standing legs are tall.
+  const legs = cells.filter((cell) => cell.lift === 3 && !cell.limb);
+  region(
+    legs.map((cell) => [
+      (at(1) + at(torsoStart)) / 2,
+      (cell.y0 + cell.y1) / 2,
+      Math.abs(at(1) - at(torsoStart)) / 2,
+      (cell.y1 - cell.y0) / 2,
+    ]),
+    legs[0]?.tone ?? "trouser",
+    0.55,
+    0.8,
+    3,
+  );
+  // Boots, toes up at the feet.
+  const boots = cells.filter((cell) => cell.lift === 0 && cell.tone === "boot");
+  region(
+    boots.map((cell) => [at(0.2) - 0.08, (cell.y0 + cell.y1) / 2, 0.24, (cell.y1 - cell.y0) / 2]),
+    "boot",
+    0.7,
+    1,
+    4,
+  );
+  // Torso: the waist to the shoulders in the body colour, the belt across it.
+  const torso = cells.filter(
+    (cell) => cell.lift >= torsoStart && cell.lift <= limbTop && !cell.limb && cell.tone !== "cape",
+  );
+  const torsoWide = Math.max(...torso.map((cell) => cell.y1));
+  const torsoMid = (at(torsoStart) + at(limbTop + 1)) / 2;
+  const torsoHalf = Math.abs(at(torsoStart) - at(limbTop + 1)) / 2;
+  region([[torsoMid, 0, torsoHalf, torsoWide]], "team", 0.6, 1, 5);
+  const belt = torso.find((cell) => cell.tone === "belt" || cell.tone === "rope");
+  if (belt !== undefined) {
+    region([[at(belt.lift + 0.5), 0, 0.5 * station, belt.y1]], belt.tone, 0.8, 0.95, 5);
+  }
+  // Arms on the ground either side of the torso, the hands over them.
+  const armTone = cells.find((cell) => cell.limb && cell.lift === limbLow)?.tone ?? "skin";
+  const handTone = cells.find((cell) => cell.limb && cell.lift === limbTop)?.tone ?? armTone;
+  const armY = torsoWide + 0.14;
+  region(
+    [-1, 1].map((side) => [torsoMid, side * armY, torsoHalf * 0.92, 0.17]),
+    armTone,
+    0.6,
+    0.9,
+    2,
+  );
+  region(
+    [-1, 1].map((side) => [torsoMid - torsoHalf * 0.1, side * armY, torsoHalf * 0.75, 0.12]),
+    handTone,
+    0.85,
+    1,
+    1,
+  );
+  // Pauldrons across the top of the torso, on an outfit that has them.
+  const shoulders = cells.filter(
+    (cell) => cell.lift > limbTop && cell.lift < headStart && cell.y1 > 0.5 && !cell.limb,
+  );
+  const pauldron = shoulders[shoulders.length - 1];
+  if (pauldron !== undefined) {
+    region(
+      [
+        [
+          at(limbTop + 1.5),
+          0,
+          0.22 * HEIGHT_SCALE[body.height],
+          Math.max(...shoulders.map((cell) => cell.y1)),
+        ],
+      ],
+      pauldron.tone,
+      0.7,
+      1,
+      4,
+    );
+  }
+  // Head: as deep as the standing head, long on the axis; a helmet's visor on top.
+  const head = cells.filter((cell) => cell.lift >= headStart && cell.tone !== "cape" && !cell.limb);
+  const headDeep = (Math.max(...head.map((c) => c.x1)) - Math.min(...head.map((c) => c.x0))) / 2;
+  const headWide = (Math.max(...head.map((c) => c.y1)) - Math.min(...head.map((c) => c.y0))) / 2;
+  const headMid = at(headStart) - headDeep * 0.9;
+  const crown = head.find((cell) => cell.lift === headStart + 3) ?? head[0];
+  region([[headMid, 0, headDeep, headWide]], crown?.tone ?? "skin", 0.6, 1.05, LYING_LIFTS);
+  const visor = head.find((cell) => cell.tone === "visor");
+  if (visor !== undefined) {
+    slices.push({
+      parts: [ellipse(headMid, 0, headDeep * 0.55, (visor.y1 - visor.y0) / 2, LYING_SIDES)],
+      tone: "visor",
+      light: 1,
+      lift: LYING_LIFTS - 1,
+      rise: 0,
+      alpha: 1,
+    });
+  }
+  return slices;
+}
+
+/**
+ * A lying figure's `slices` (`lyingSlices`) of `height`, shaded in
+ * `tones` and placed as `stackLayers` places a standing one's, but
+ * relative to its middle, `LYING_PIVOT` stations behind its feet, where
+ * its frame is pivoted (#4286). A lift counts a `STACK_STEP` at every
+ * height: only its length grows.
+ */
+export function lyingLayers(
+  slices: readonly StackSlice[],
+  facing: number,
+  r: number,
+  tones: Record<StackTone, number>,
+  height: Height,
+): StackLayer[] {
+  const middle = LYING_PIVOT * STACK_STEP * HEIGHT_SCALE[height];
+  const pivoted = slices.map((slice) => ({
+    ...slice,
+    parts: slice.parts.map((part) => part.map((p) => ({ x: p.x + middle, y: p.y }))),
+  }));
+  const worn = wornSlices(pivoted, facing, tones, undefined);
+  return placeSlices(worn.slices, worn.colours, facing, r, STACK_STEP);
+}
+
+/**
+ * A lying figure's shadow (#4286), a body of radius `r` at `x`, `y`
+ * facing `facing`: an ellipse 1.5 r long by 0.65 r along its body,
+ * centred 1.2 r behind its feet, squashed onto the ground.
+ */
+export function lyingShadow(x: number, y: number, r: number, facing: number): Point[] {
+  const cos = Math.cos(facing);
+  const sin = Math.sin(facing);
+  return ellipse(-1.2 * r, 0, 1.5 * r, 0.65 * r, STACK_SEGMENTS).map((p) => ({
+    x: x + p.x * cos - p.y * sin,
+    y: y + (p.x * sin + p.y * cos) * STACK_SQUASH,
+  }));
+}
+
+/** Seconds a knocked-down figure takes to tip over (#4286). */
+export const KNOCKDOWN_FALL_SECONDS = 0.15;
+/** Seconds a knocked-down figure takes to get up, at the end of its knockdown (#4286). */
+export const KNOCKDOWN_RISE_SECONDS = 0.2;
+/** How much longer than it lies the lying frame starts as it tips over (#4286). */
+const KNOCKDOWN_STRETCH = 1.3;
+
+/**
+ * How a knocked-down figure shows (#4286), `remaining` seconds left of a
+ * knockdown `total` long: the standing frame fading out over the fall as
+ * the lying one fades in, stretched along its length from 1.3× to 1×,
+ * and back over the rise. A knockdown too short for both shares itself
+ * between them, so they meet. Reduced motion lies the whole time.
+ */
+export function knockdownBlend(
+  remaining: number,
+  total: number,
+  reducedMotion: boolean,
+): { readonly standingAlpha: number; readonly lyingAlpha: number; readonly lyingStretch: number } {
+  const share = Math.min(1, total / (KNOCKDOWN_FALL_SECONDS + KNOCKDOWN_RISE_SECONDS));
+  const fall = KNOCKDOWN_FALL_SECONDS * share;
+  const rise = KNOCKDOWN_RISE_SECONDS * share;
+  const elapsed = total - remaining;
+  let lying = 1;
+  if (!reducedMotion && elapsed < fall) {
+    lying = Math.max(0, elapsed / fall);
+  } else if (!reducedMotion && remaining < rise) {
+    lying = Math.max(0, remaining / rise);
+  }
+  return {
+    standingAlpha: 1 - lying,
+    lyingAlpha: lying,
+    lyingStretch: KNOCKDOWN_STRETCH - (KNOCKDOWN_STRETCH - 1) * lying,
+  };
+}
+
 /** The bucket `facing` (radians) turns a figure into: the nearest of `STACK_HEADINGS`. */
 export function headingBucket(facing: number): number {
   const turn = Math.round(facing / ((Math.PI * 2) / STACK_HEADINGS));
@@ -663,16 +957,26 @@ function placeSlices<Tone>(
 }
 
 /**
- * A body's `slices`, shaded in `tones`, placed (`placeSlices`) as high as
- * its `height` stacks them (#4176).
+ * How far past a side heading a figure turns away before its cape's back,
+ * and the emblem on it, faces the camera: the sine of its facing.
  */
-export function stackLayers(
+const EMBLEM_AWAY = 0.1;
+
+/**
+ * A body's `slices` shaded in `tones`, each cape slice followed, facing
+ * away, by the cells of `emblem` (#4308) on it, lit as it is; and which
+ * of them are cells.
+ */
+function wornSlices(
   slices: readonly StackSlice[],
   facing: number,
-  r: number,
   tones: Record<StackTone, number>,
-  height: Height,
-): StackLayer[] {
+  emblem: StackEmblem | undefined,
+): {
+  readonly slices: readonly StackSlice[];
+  readonly colours: readonly number[];
+  readonly cells: readonly number[];
+} {
   let cape = 0;
   const colours = slices.map((slice) => {
     let tone = slice.tone;
@@ -683,7 +987,123 @@ export function stackLayers(
     }
     return stackShade(tones[tone], slice.light);
   });
-  return placeSlices(slices, colours, facing, r, STACK_STEP * HEIGHT_SCALE[height]);
+  if (emblem === undefined || Math.sin(facing) > -EMBLEM_AWAY) {
+    return { slices, colours, cells: [] };
+  }
+  const capes = slices.filter((slice) => slice.tone === "cape");
+  const cells = emblemCells(
+    capes.map((slice) => slice.parts[0] ?? []),
+    emblem,
+  );
+  const worn: StackSlice[] = [];
+  const wornColours: number[] = [];
+  const wornCells: number[] = [];
+  cape = 0;
+  slices.forEach((slice, i) => {
+    worn.push(slice);
+    wornColours.push(colours[i] ?? STACK_OUTLINE);
+    if (slice.tone === "cape") {
+      for (const cell of cells[cape] ?? []) {
+        worn.push({ ...slice, parts: [cell.points] });
+        wornColours.push(stackShade(cell.colour, slice.light));
+        wornCells.push(worn.length - 1);
+      }
+      cape += 1;
+    }
+  });
+  return { slices: worn, colours: wornColours, cells: wornCells };
+}
+
+/**
+ * A body's `slices`, shaded in `tones`, placed (`placeSlices`) as high as
+ * its `height` stacks them (#4176); facing away, its cape wears `emblem`
+ * (#4308), each cape slice's cells lit as the slice is and painted over it.
+ */
+export function stackLayers(
+  slices: readonly StackSlice[],
+  facing: number,
+  r: number,
+  tones: Record<StackTone, number>,
+  height: Height,
+  emblem?: StackEmblem,
+): StackLayer[] {
+  const worn = wornSlices(slices, facing, tones, emblem);
+  return placeSlices(worn.slices, worn.colours, facing, r, STACK_STEP * HEIGHT_SCALE[height]);
+}
+
+/** What of a figure shows its emblem (#4308): a box round it, and the layers in that box. */
+export interface StackEmblemLayers {
+  readonly left: number;
+  readonly top: number;
+  readonly right: number;
+  readonly bottom: number;
+  readonly layers: readonly StackLayer[];
+}
+
+/**
+ * The layers of `stackLayers` from the lowest lift `emblem`'s cells are on
+ * up that reach into the box round it (#4308): filled, clipped to the
+ * box, over the figure's `mirror`, its slices at its facing drawn
+ * flipped, they paint the emblem the right way round and everything over
+ * it, as a whole bake would, for a fraction of its fills. The box holds
+ * the emblem both here and on the mirror, flipped, so no pixel of the
+ * mirror's emblem is left showing. `undefined` for a figure showing none.
+ */
+export function stackEmblemLayers(
+  slices: readonly StackSlice[],
+  facing: number,
+  r: number,
+  tones: Record<StackTone, number>,
+  height: Height,
+  emblem: StackEmblem,
+  mirror: { readonly slices: readonly StackSlice[]; readonly facing: number },
+): StackEmblemLayers | undefined {
+  const worn = wornSlices(slices, facing, tones, emblem);
+  if (worn.cells.length === 0) {
+    return undefined;
+  }
+  const step = STACK_STEP * HEIGHT_SCALE[height];
+  // The emblem here and on the mirror, flipped: the box paints over the
+  // mirror's emblem wherever its pixels fall, however one-sided.
+  const area = (from: readonly StackSlice[], at: number, flip: number) => {
+    const shown = wornSlices(from, at, tones, emblem);
+    const cells = shown.cells.flatMap((i) => shown.slices[i] ?? []);
+    return {
+      lifts: cells.map((slice) => slice.lift),
+      points: placeSlices(cells, [], at, r, step).flatMap((layer) =>
+        layer.points.map((p) => ({ x: flip * p.x, y: p.y })),
+      ),
+    };
+  };
+  const here = area(slices, facing, 1);
+  const there = area(mirror.slices, mirror.facing, -1);
+  const points = [...here.points, ...there.points];
+  const xs = points.map((p) => p.x);
+  const ys = points.map((p) => p.y);
+  const box = {
+    left: Math.min(...xs),
+    top: Math.min(...ys),
+    right: Math.max(...xs),
+    bottom: Math.max(...ys),
+  };
+  const lowest = Math.min(...here.lifts, ...there.lifts);
+  const kept = worn.slices.flatMap((slice, i) =>
+    slice.lift >= lowest ? [{ slice, colour: worn.colours[i] ?? STACK_OUTLINE }] : [],
+  );
+  const layers = placeSlices(
+    kept.map(({ slice }) => slice),
+    kept.map(({ colour }) => colour),
+    facing,
+    r,
+    step,
+  ).filter(
+    (layer) =>
+      layer.points.some((p) => p.x >= box.left) &&
+      layer.points.some((p) => p.x <= box.right) &&
+      layer.points.some((p) => p.y >= box.top) &&
+      layer.points.some((p) => p.y <= box.bottom),
+  );
+  return { ...box, layers };
 }
 
 /** A creature's `slices`, shaded in their own colours, placed (`placeSlices`). */
@@ -805,6 +1225,16 @@ export const STACK_BAKED_HEADINGS: readonly number[] = Array.from(
   (_, i) => STACK_HEADINGS / 4 + i,
 );
 
+/**
+ * The buckets a look with an emblem bakes as well (#4308): those facing
+ * away right of the screen, whose mirror would show its emblem flipped.
+ * The side bucket shows no emblem, so it stays a mirror.
+ */
+export const STACK_EMBLEM_HEADINGS: readonly number[] = Array.from(
+  { length: STACK_HEADINGS / 4 - 1 },
+  (_, i) => (STACK_HEADINGS * 3) / 4 + 1 + i,
+);
+
 /** A pose seen in a mirror: the other foot leads, the cape sways the other way. */
 function mirroredPose(pose: StackPose): StackPose {
   switch (pose) {
@@ -825,13 +1255,15 @@ function mirroredPose(pose: StackPose): StackPose {
  * Where a figure at `bucket` in `pose` is in the atlas (#4060). A figure
  * is the same both sides of its spine, so one facing right of the screen
  * is the one facing as far left, in the mirrored pose, flipped: the atlas
- * bakes only `STACK_BAKED_HEADINGS`.
+ * bakes only `STACK_BAKED_HEADINGS`, and for a look with an `emblem`,
+ * whose mirror would flip it, `STACK_EMBLEM_HEADINGS` too (#4308).
  */
 export function bakedFrame(
   bucket: number,
   pose: StackPose,
+  emblem: boolean,
 ): { readonly bucket: number; readonly pose: StackPose; readonly flipped: boolean } {
-  if (STACK_BAKED_HEADINGS.includes(bucket)) {
+  if (STACK_BAKED_HEADINGS.includes(bucket) || (emblem && STACK_EMBLEM_HEADINGS.includes(bucket))) {
     return { bucket, pose, flipped: false };
   }
   return { bucket: bucketOf(STACK_HEADINGS / 2 - bucket), pose: mirroredPose(pose), flipped: true };

@@ -189,7 +189,13 @@ async function expectApart(
           (phone === undefined || (frame.width === phone.width && frame.height === phone.height))
         );
       },
-      { timeout: 5_000 },
+      // The toast comes up with the match's music, once the countdown
+      // ends; the countdown waits for the match's second frame, which
+      // waits for the baked ground (#4309). On the software renderer the
+      // specs run on, the bake and the first frame drawing its quad took
+      // 1.5 s and 3.7 s more than before, so the toast came 3.5 s after
+      // the target instead of with it; the CI runner is slower again.
+      { timeout: 15_000 },
     )
     .toBe(true);
   const boxes = new Map<string, Box>();

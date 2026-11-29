@@ -18,6 +18,9 @@ test.use(PIXEL_8A_PORTRAIT);
 
 const stage = (page: Page): Locator => page.locator(".training-stage");
 
+/** The armor ladder's caster, at (360, 210) (training-scenarios.ts). */
+const DUMMY = "armor-60";
+
 /** Where the arena draws `id`, world units, from the stage's `data-positions` hook (#497). */
 async function shownAt(page: Page, id: string): Promise<{ x: number; y: number } | undefined> {
   const value = (await stage(page).getAttribute("data-positions")) ?? "";
@@ -32,7 +35,11 @@ async function shownAt(page: Page, id: string): Promise<{ x: number; y: number }
   return { x, y };
 }
 
-/** A new elementalist with Fireball on the bar, its Training Ground on screen. */
+/**
+ * A new elementalist with Fireball on the bar, its Training Ground on
+ * screen, on the armor ladder: `DUMMY` is the one still dummy the
+ * tests aim at.
+ */
 async function openTraining(page: Page): Promise<Locator> {
   await page.goto("./");
   await openRail(page, "Character Builder");
@@ -41,6 +48,8 @@ async function openTraining(page: Page): Promise<Locator> {
   await openLibraryGroup(page, "Fire Magic");
   await page.locator(".skill-box", { hasText: "Fireball" }).locator(".skill-box-equip").click();
   await expect(page.locator(".training-skill:not(.is-empty)")).toHaveText([codeLabel(skillKey(0))]);
+  await page.locator("select.training-scenario").selectOption("armor-ladder");
+  await expect(page.locator(".training-log")).toContainText("── Armor ladder ──");
   const canvas = page.locator(".training canvas");
   await canvas.scrollIntoViewIfNeeded();
   await expect(canvas).toBeVisible();
@@ -94,7 +103,7 @@ async function walkNearDummy(
   page: Page,
   canvas: Locator,
 ): Promise<{ readonly x: number; readonly y: number }> {
-  const dummy = await shownAt(page, "dummy");
+  const dummy = await shownAt(page, DUMMY);
   if (dummy === undefined) {
     throw new Error("no dummy on the stage");
   }
@@ -134,7 +143,7 @@ test("a tap walks, a tap on the dummy targets it, a double tap attacks it", asyn
   // The dummy: targeted, and you stand still.
   const before = await shownAt(page, "you");
   await tapWorld(page, canvas, dummy);
-  await expect(stage(page)).toHaveAttribute("data-target", "dummy");
+  await expect(stage(page)).toHaveAttribute("data-target", DUMMY);
   await page.waitForTimeout(500);
   expect(await shownAt(page, "you")).toEqual(before);
   await expect(page.locator(".training-log")).not.toContainText(/Wand \(.+\) hits/);
@@ -145,7 +154,7 @@ test("a tap walks, a tap on the dummy targets it, a double tap attacks it", asyn
   const nearby = { x: at.x, y: at.y + 14 * view.zoom + 12 };
   await page.touchscreen.tap(nearby.x, nearby.y);
   await page.touchscreen.tap(nearby.x, nearby.y);
-  await expect(stage(page)).toHaveAttribute("data-target", "dummy");
+  await expect(stage(page)).toHaveAttribute("data-target", DUMMY);
   await expect(page.locator(".training-log")).toContainText(/Wand \(.+\) hits/, {
     timeout: 45_000,
   });
@@ -158,7 +167,7 @@ test("a tap on a skill slot casts it on the target", async ({ page }) => {
   await takeControl(page, canvas);
   const dummy = await walkNearDummy(page, canvas);
   await tapWorld(page, canvas, dummy);
-  await expect(stage(page)).toHaveAttribute("data-target", "dummy");
+  await expect(stage(page)).toHaveAttribute("data-target", DUMMY);
   await page.locator(".training-skill").first().tap();
   await expect(page.locator('.training-log-row[data-tone="damage"]').first()).toContainText(
     "Fireball",

@@ -14,6 +14,8 @@ export default {
   "app.malformedRelayLink": "Dieser Relay-Link ist ungültig. Es wurde nichts gespeichert.",
   "app.ownLobby": "Das ist deine eigene Lobby",
 
+  "arenaNotice.groundFailed":
+    "Der Boden dieser Karte wurde nicht geladen. Lade die Seite neu, um es erneut zu versuchen.",
   "arenaNotice.noWebGl":
     "Die Arena braucht WebGL, und das ist in diesem Browser ausgeschaltet. Schalte die Hardwarebeschleunigung ein oder nimm einen anderen Browser.",
   "arenaNotice.watching": "Zuschauen, {seconds} s Verzögerung…",
@@ -569,6 +571,8 @@ export default {
   "help.label": "Hilfe",
   "help.licences": "Lizenzen von Drittanbietern",
   "help.pages": "Hilfeseiten",
+  "help.restartTutorial": "Tutorial neu starten",
+  "help.restartTutorialBusy": "Verlasse zuerst das Match oder die Warteschlange",
   "help.source": "Quellcode",
   "help.trailer": "Trailer",
   "help.trailerDownload": "Herunterladen",
@@ -1537,12 +1541,6 @@ export default {
   "training.reset": "Reset",
   "training.resetDivider": "Reset",
   "training.scenario": "Szenario",
-  "training.scenario.target-dummy.label": "Trainingspuppe",
-  "training.scenario.target-dummy.teaches":
-    "Was ein Wirken wirklich bewirkt: bei 60 Rüstung genau die Zahl aus dem Tooltip.",
-  "training.scenario.time-to-kill.label": "Zeit bis zum Kill",
-  "training.scenario.time-to-kill.teaches":
-    "Dein Dauerschaden: wie lange ein Zauberwirker mit 480 Leben durchhält, immer wieder.",
   "training.scenario.physical-vs-elemental.label": "Physisch gegen elementar",
   "training.scenario.physical-vs-elemental.teaches":
     "Dass Rüstung auf eine Schadensart antwortet: Krieger und Unerschütterliche Insignie dämpfen ein Schwert, aber keinen Feuerball; ein Waldläufer dämpft einen Feuerball, aber kein Schwert.",
@@ -1564,21 +1562,9 @@ export default {
   "training.scenario.blind-denial.label": "Blindheit",
   "training.scenario.blind-denial.teaches":
     "Dass ein geblendeter Angreifer neun von zehn Schlägen verfehlt: zwei Bogenschützen, einer davon blind.",
-  "training.scenario.kiting-and-cripple.label": "Kiten und Verkrüppelt",
-  "training.scenario.kiting-and-cripple.teaches":
-    "Vorhalten auf ein bewegtes Ziel, und dass ein verkrüppeltes nur halb so schnell läuft.",
-  "training.scenario.weapon-dps.label": "Waffen-DPS",
-  "training.scenario.weapon-dps.teaches":
-    "Was deine Waffe pro Sekunde macht: Drück Space und lies die Waffenzeile.",
-  "training.scenario.dodge-drill.label": "Ausweichübung",
-  "training.scenario.dodge-drill.teaches":
-    "Dass ein Pfeil dort landet, wo du gewesen wärst: Dreh ab, nachdem er den Bogen verlassen hat.",
   "training.scenario.obstacles-and-los.label": "Sicht und Reichweite",
   "training.scenario.obstacles-and-los.teaches":
     "Dass einen Gegner sehen nicht heißt, ihn zu erreichen: Ein Skill auf einen hinter der Säule läuft um sie herum, einer auf einen außer Reichweite läuft heran.",
-  "training.scenario.fireball-dodge.label": "Dem Feuerball ausweichen",
-  "training.scenario.fireball-dodge.teaches":
-    "Dass ein Feuerball wie ein Pfeil fliegt: Tritt beim Abschuss zur Seite, und nichts brennt (#535).",
   "training.scenario.block.label": "Blocken",
   "training.scenario.block.teaches":
     "Dass Wächter die Hälfte deiner Schläge abwehrt und ein Zauber hindurchgeht (#534).",
@@ -1588,15 +1574,6 @@ export default {
   "training.scenario.aoe-cluster.label": "Fläche: die Gruppe",
   "training.scenario.aoe-cluster.teaches":
     "Dass Flächenschaden um sein Ziel herum wirkt: Ein Feuerball in die Mitte verbrennt alle fünf und keinen der beiden Nachzügler.",
-  "training.scenario.aoe-cap.label": "Fläche: die Obergrenze",
-  "training.scenario.aoe-cap.teaches":
-    "Dass Sperrfeuer bei sechs aufhört: sieben dicht beisammen, und einer bleibt immer verschont.",
-  "training.scenario.aoe-friendly-fire.label": "Fläche: Eigenbeschuss",
-  "training.scenario.aoe-friendly-fire.teaches":
-    "Dass Flächenschaden nie die eigene Seite trifft: Der Verbündete in der Gruppe bekommt nichts ab.",
-  "training.scenario.aoe-line-of-sight.label": "Fläche: Sichtlinie",
-  "training.scenario.aoe-line-of-sight.teaches":
-    "Dass Flächenschaden an Wänden endet: Die drei vor der Säule brennen, die zwei dahinter nicht.",
   "training.scenario.moving-targets.label": "Bewegte Ziele",
   "training.scenario.moving-targets.teaches":
     "Treffen, was sich bewegt: Halte bei einem Läufer vor, erwisch einen Fliehenden und dreh dich zu einem, der dich jagt.",
@@ -1720,9 +1697,8 @@ export default {
   "tutorial.menu.team.sizeDone": "Teamgröße ist 2v2",
   "tutorial.menu.team.open": "Öffne Teams, wo deine Team-Builds sind.",
   "tutorial.menu.team.openDone": "Öffne Teams",
-  "tutorial.menu.team.problems":
-    "Speichern speichert das Team immer. Sein Hinweis nennt das Erste, was das Team am Spielen hindert.",
-  "tutorial.menu.team.save": "Speichere dein Team.",
+  "tutorial.menu.team.save":
+    "Speichere dein Team. Speichern sichert es immer, und der Hinweis nennt alles, was das Team noch am Spielen hindert.",
   "tutorial.menu.team.saveDone": "Speichern",
   "tutorial.menu.team.title": "Bau ein Team, um erfolgreich zu sein.",
   "tutorial.gate.hint": "In den Nebel, mir nach.",

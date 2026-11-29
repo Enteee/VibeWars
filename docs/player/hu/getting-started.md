@@ -9,7 +9,7 @@ böngészőlapban fut. Játszhatsz billentyűzettel és egérrel, vagy
 
 ## Az oktatás
 
-Amikor először nyitod meg a VibeWarst, rövid oktatást ajánl: egy sétát egy kanyonon át, ami megtanít mozogni és harcolni. Utána a menüben folytatódik, lépésről lépésre: változtasd meg a karaktered specializációját, rakj össze egy kétfős csapatot, nézd meg, mire való az egyes módok, majd állítsd sorba ezt a csapatot egy első 2v2-es Csapataréna-meccsre. Amíg egy lépés egy vezérlőre mutat, a menü többi része elsötétül. Az oktatást bármikor kihagyhatod az **Oktatás kihagyása** gombbal.
+Amikor először nyitod meg a VibeWarst, rövid oktatást ajánl: egy sétát egy kanyonon át, ami megtanít mozogni és harcolni. Utána a menüben folytatódik, lépésről lépésre: változtasd meg a karaktered specializációját, rakj össze egy kétfős csapatot, nézd meg, mire való az egyes módok, majd állítsd sorba ezt a csapatot egy első 2v2-es Csapataréna-meccsre. Amíg egy lépés egy vezérlőre mutat, a menü többi része elsötétül. Az oktatást bármikor kihagyhatod az **Oktatás kihagyása** gombbal. A menüben bármikor újrajátszhatod: **Súgó → Oktatás újrakezdése**.
 
 ## A módsáv
 
@@ -227,6 +227,7 @@ neved után, például `Ente [VIBE]`. Ha van céhjeled, alatta megjelenik a
 **Céhköpeny** tervező: válassz bármilyen köpeny- és szegélyszínt,
 rajzolj egy címert, és a tested minden meccsen viseli a köpenyt: álló helyzetben
 vékony csíkká hajtódik a peremeden, mozgás közben pedig mögötted lobog.
+A címere a köpeny hátán látszik, valahányszor a figurád elfordul a kamerától.
 A menüben a karaktereid is mutatják. A **Nincs köpeny** leveszi. A csapatod kékjéhez vagy az ellenfeleid pirosához túl közeli szín rajzoláskor kicsit eltolódik tőle, hogy egyik köpeny se hasonlítson egy csapatra.
 
 A módosítás azonnal érvényes abban a lobbiban, amelyikben vagy.

@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
 import { CREATURE_LOOKS } from "@vibewars/game-core";
-import { BUILDS, HEIGHTS, type FigureBody } from "@vibewars/game-protocol";
+import { BUILDS, HEIGHTS, packEmblem, type FigureBody } from "@vibewars/game-protocol";
 
 import {
   STACK_BAKE_RADIUS,
@@ -10,6 +10,7 @@ import {
   STACK_FRAME_HEIGHT,
   STACK_FRAME_WIDTH,
   StackAtlas,
+  lyingFrameSize,
   stackFrameName,
   stackFrameSize,
   stackLookKey,
@@ -18,10 +19,13 @@ import {
   type BodyStackLook,
   type CreatureStackLook,
 } from "./stack-atlas.js";
+import { presetEmblem } from "./cape-shape.js";
 import {
   STACK_BAKED_HEADINGS,
+  STACK_EMBLEM_HEADINGS,
   STACK_OUTLINE_WIDTH,
   STACK_POSES,
+  bakedFrame,
   bucketFacing,
   creatureFacing,
   creatureLayers,
@@ -36,23 +40,42 @@ import { CREATURE_DRAWN_RADIUS } from "./creature-shape.js";
 import { PROFESSION_OUTFITS, SECONDARY_ACCENTS } from "./profession-outfits.js";
 
 const BARE = { primary: undefined, secondary: undefined, physique: AVERAGE_BODY } as const;
-const FRIEND: BodyStackLook = { kind: "body", body: 0x59c2ff, cape: undefined, ...BARE };
-const FOE: BodyStackLook = { kind: "body", body: 0xff7b72, cape: undefined, ...BARE };
+const FRIEND: BodyStackLook = {
+  kind: "body",
+  body: 0x59c2ff,
+  cape: undefined,
+  emblemFrame: undefined,
+  ...BARE,
+};
+const FOE: BodyStackLook = {
+  kind: "body",
+  body: 0xff7b72,
+  cape: undefined,
+  emblemFrame: undefined,
+  ...BARE,
+};
 const CAPED: BodyStackLook = {
   kind: "body",
   body: 0x59c2ff,
   cape: { main: 0x203040, trim: 0xc0a060, emblem: "", palette: [] },
+  emblemFrame: undefined,
   ...BARE,
 };
 const FRAMES = STACK_BAKED_HEADINGS.length * STACK_POSES.length;
+/** A body look's lying frames (#4286), one per baked heading, and all its frames. */
+const LYING = STACK_BAKED_HEADINGS.length;
+const LOOK = FRAMES + LYING;
+/** Whether a frame is a lying one (#4286). */
+const lying = (name: string): boolean => name.endsWith(":lying");
 
-/** A canvas that draws nothing: records its frames, uploads, rect uploads and whether it was dropped. */
+/** A canvas that draws nothing: records its frames, uploads, rect uploads, mirrors and whether it was dropped. */
 class FakeSurface implements AtlasSurface {
   public readonly frames = new Map<string, number>();
   public readonly areas = new Map<string, number>();
   public readonly boxes = new Map<string, readonly [number, number, number, number]>();
   public refreshes = 0;
   public readonly rects: (readonly [number, number, number, number])[] = [];
+  public readonly mirrors: (readonly [number, number, number, number])[] = [];
   public destroyed = false;
   public fills = 0;
   public clears = 0;
@@ -81,6 +104,10 @@ class FakeSurface implements AtlasSurface {
         this.clears += 1;
       },
       globalAlpha: 1,
+      save: noop,
+      restore: noop,
+      rect: noop,
+      clip: noop,
     };
   }
 
@@ -96,6 +123,10 @@ class FakeSurface implements AtlasSurface {
 
   public refreshRect(x: number, y: number, width: number, height: number): void {
     this.rects.push([x, y, width, height]);
+  }
+
+  public mirrorRect(fromX: number, fromY: number, toX: number, toY: number): void {
+    this.mirrors.push([fromX, fromY, toX, toY]);
   }
 
   public destroy(): void {
@@ -124,12 +155,12 @@ function atlas(msPerFrame = 0): {
 }
 
 describe("StackAtlas (ADR-0057, #4031)", () => {
-  it("bakes a look shared by eight bodies once: 9 baked headings by 8 poses, one upload (#4060)", () => {
+  it("bakes a look shared by eight bodies once: 9 baked headings by 8 poses and 9 lying, one upload (#4060, #4286)", () => {
     const { atlas: made, surfaces } = atlas();
     made.bake(Array.from({ length: 8 }, () => FRIEND));
-    expect(made.bakedFigures).toBe(FRAMES);
+    expect(made.bakedFigures).toBe(LOOK);
     expect(surfaces).toHaveLength(1);
-    expect(surfaces[0]?.frames.size).toBe(FRAMES);
+    expect(surfaces[0]?.frames.size).toBe(LOOK);
     expect(surfaces[0]?.refreshes).toBe(1);
     expect(surfaces[0]?.rects).toEqual([]);
     expect(surfaces[0]?.fills).toBeGreaterThan(0);
@@ -138,14 +169,79 @@ describe("StackAtlas (ADR-0057, #4031)", () => {
   it("bakes each distinct look once, a row each; a cape and its colours make a look", () => {
     const { atlas: made, surfaces } = atlas();
     made.bake([FRIEND, FOE, CAPED, FOE, FRIEND]);
-    expect(made.bakedFigures).toBe(3 * FRAMES);
+    expect(made.bakedFigures).toBe(3 * LOOK);
     expect(new Set([FRIEND, FOE, CAPED].map(stackLookKey)).size).toBe(3);
-    const rows = [...new Set(surfaces[0]?.frames.values())].sort((a, b) => a - b);
-    const top = rows[0] ?? 0;
-    expect(rows).toEqual([0, 1, 2].map((r) => top + r * STACK_FRAME_HEIGHT));
+    const frames = [...(surfaces[0]?.frames.entries() ?? [])];
+    const rows = new Set(frames.filter(([name]) => !lying(name)).map(([, y]) => y));
+    expect(rows.size).toBe(3);
+    // Their lying rows share one line, under the first row (#4286).
+    const lines = [...new Set(frames.filter(([name]) => lying(name)).map(([, y]) => y))];
+    expect(lines).toEqual([Math.min(...rows) + STACK_FRAME_HEIGHT]);
     expect(
       stackLookKey({ ...CAPED, cape: CAPED.cape && { ...CAPED.cape, trim: 0xa0a0a0 } }),
     ).not.toBe(stackLookKey(CAPED));
+  });
+
+  it("makes a look of a cape's emblem and its frame, one guild's shared (#4308)", () => {
+    const guild = (name: "chevron" | "cross", colour = 0xe0d080): BodyStackLook => ({
+      ...CAPED,
+      cape: CAPED.cape && {
+        ...CAPED.cape,
+        emblem: packEmblem(presetEmblem(name)),
+        palette: [colour],
+      },
+    });
+    expect(stackLookKey(guild("chevron"))).toBe(stackLookKey(guild("chevron")));
+    expect(stackLookKey(guild("chevron"))).not.toBe(stackLookKey(guild("cross")));
+    expect(stackLookKey(guild("chevron"))).not.toBe(stackLookKey(guild("chevron", 0x80d0e0)));
+    expect(stackLookKey(guild("chevron"))).not.toBe(stackLookKey(CAPED));
+    const framed: BodyStackLook = {
+      ...guild("chevron"),
+      emblemFrame: { colour: "trim", studs: false },
+    };
+    expect(stackLookKey(framed)).not.toBe(stackLookKey(guild("chevron")));
+    // No emblem, no frame to show: the look is the plain cape's.
+    expect(stackLookKey({ ...CAPED, emblemFrame: framed.emblemFrame })).toBe(stackLookKey(CAPED));
+  });
+
+  it("bakes an emblem's look its back headings right of the screen too, on a second line (#4308)", () => {
+    const heavy: BodyStackLook = {
+      ...CAPED,
+      cape: CAPED.cape && {
+        ...CAPED.cape,
+        emblem: packEmblem(presetEmblem("cross")),
+        palette: [0xe0d080],
+      },
+      physique: { height: "tall", build: "heavy" },
+    };
+    const { atlas: made, surfaces } = atlas();
+    made.bake([CAPED, heavy]);
+    const extra = STACK_EMBLEM_HEADINGS.length * STACK_POSES.length;
+    expect(made.bakedFigures).toBe(2 * LOOK + extra);
+    const surface = surfaces[0];
+    const size = stackFrameSize(heavy.physique);
+    expect(surface?.width).toBe(FRAMES * size.width);
+    expect(surface?.width).toBeLessThanOrEqual(4096);
+    const key = stackLookKey(heavy);
+    const first = surface?.boxes.get(stackFrameName(key, 4, "stand"));
+    for (const bucket of STACK_EMBLEM_HEADINGS) {
+      const frame = made.frame(heavy, bucket, "stand");
+      expect(frame).toMatchObject({ name: stackFrameName(key, bucket, "stand"), flipped: false });
+      expect(surface?.boxes.get(frame?.name ?? "")?.[1]).toBe((first?.[1] ?? 0) + size.height);
+    }
+    expect(made.frame(heavy, 2, "stand")?.flipped).toBe(true);
+    expect(made.frame(CAPED, 13, "stand")?.flipped).toBe(true);
+    // Each emblem heading starts from its mirror, already baked, flipped.
+    expect(surface?.mirrors).toHaveLength(extra);
+    const mirror = bakedFrame(13, "stand", false);
+    const from = surface?.boxes.get(stackFrameName(key, mirror.bucket, mirror.pose));
+    const to = surface?.boxes.get(stackFrameName(key, 13, "stand"));
+    expect(surface?.mirrors).toContainEqual([from?.[0], from?.[1], to?.[0], to?.[1]]);
+    // The rows under it start under its second line, and its lying row's
+    // own line (#4286): too tall for the average lying row's.
+    made.bake([FOE]);
+    const foe = surfaces.at(-1)?.boxes.get(stackFrameName(stackLookKey(FOE), 4, "stand"));
+    expect(foe?.[1]).toBe((first?.[1] ?? 0) + 2 * size.height + lyingFrameSize(heavy).height);
   });
 
   it("makes a look of a primary and of a secondary, each its own frames (#4175)", () => {
@@ -153,7 +249,7 @@ describe("StackAtlas (ADR-0057, #4031)", () => {
     const healer: BodyStackLook = { ...monk, secondary: "ranger" };
     const { atlas: made } = atlas();
     made.bake([FRIEND, monk, healer]);
-    expect(made.bakedFigures).toBe(3 * FRAMES);
+    expect(made.bakedFigures).toBe(3 * LOOK);
     expect(new Set([FRIEND, monk, healer].map(stackLookKey)).size).toBe(3);
     const names = [FRIEND, monk, healer].map((look) => made.frame(look, 4, "stand")?.name);
     expect(new Set(names).size).toBe(3);
@@ -165,7 +261,7 @@ describe("StackAtlas (ADR-0057, #4031)", () => {
     const heavy: BodyStackLook = { ...FRIEND, physique: { height: "average", build: "heavy" } };
     const { atlas: made } = atlas();
     made.bake([FRIEND, tall, heavy, { ...tall }, FRIEND]);
-    expect(made.bakedFigures).toBe(3 * FRAMES);
+    expect(made.bakedFigures).toBe(3 * LOOK);
     expect(new Set([FRIEND, tall, heavy].map(stackLookKey)).size).toBe(3);
   });
 
@@ -180,6 +276,54 @@ describe("StackAtlas (ADR-0057, #4031)", () => {
       name: stackFrameName(stackLookKey(FOE), 7, "contact-b"),
       flipped: true,
     });
+  });
+
+  it("bakes a body look's lying row, one frame per baked heading, the rest mirrored (#4286)", () => {
+    const { atlas: made, surfaces } = atlas();
+    made.bake([FOE]);
+    const key = stackLookKey(FOE);
+    const size = lyingFrameSize(FOE);
+    for (const bucket of STACK_BAKED_HEADINGS) {
+      const name = stackFrameName(key, bucket, "lying");
+      expect(surfaces[0]?.boxes.get(name)?.slice(2)).toEqual([size.width, size.height]);
+      expect(made.lyingFrame(FOE, bucket)).toEqual({
+        name,
+        flipped: false,
+        ...size,
+        radius: STACK_BAKE_RADIUS,
+      });
+    }
+    // Mirrored exactly as the standing frames are.
+    for (const bucket of [0, 1, 2, 3, 13, 14, 15]) {
+      const standing = made.frame(FOE, bucket, "stand");
+      expect(made.lyingFrame(FOE, bucket)).toMatchObject({
+        name: stackFrameName(key, Number(standing?.name.split(":").at(-2)), "lying"),
+        flipped: true,
+      });
+    }
+  });
+
+  it("frames a lying figure in a square round its middle, sized from its slices, not its standing frame (#4286)", () => {
+    const { atlas: made } = atlas();
+    const tall: BodyStackLook = { ...FRIEND, physique: { height: "tall", build: "heavy" } };
+    made.bake([FRIEND, tall]);
+    for (const look of [FRIEND, tall]) {
+      const frame = made.lyingFrame(look, 4);
+      const standing = stackFrameSize(look.physique);
+      expect(frame?.feetX).toBe((frame?.width ?? 0) / 2);
+      expect(frame?.feetY).toBe((frame?.height ?? 0) / 2);
+      expect(Math.abs((frame?.width ?? 0) - (frame?.height ?? 0))).toBeLessThanOrEqual(4);
+      // Wider than standing, as it lies along the ground, and lower.
+      expect(frame?.width).toBeGreaterThan(standing.width);
+      expect(frame?.height).toBeLessThan(standing.height);
+    }
+    expect(made.lyingFrame(tall, 4)?.width).toBeGreaterThan(made.lyingFrame(FRIEND, 4)?.width ?? 0);
+  });
+
+  it("bakes no lying row for a creature, which stays flat knocked down (#4286)", () => {
+    const { atlas: made, surfaces } = atlas();
+    made.bake([{ kind: "creature", look: "ghostly-hero" }]);
+    expect([...(surfaces[0]?.frames.keys() ?? [])].filter(lying)).toEqual([]);
   });
 
   it.each(HEIGHTS.flatMap((height) => BUILDS.map((build) => ({ height, build }))))(
@@ -229,6 +373,7 @@ describe("StackAtlas (ADR-0057, #4031)", () => {
         kind: "body" as const,
         body: 0x100000 * i + 0x40,
         cape: undefined,
+        emblemFrame: undefined,
         ...BARE,
         physique,
       })),
@@ -237,17 +382,19 @@ describe("StackAtlas (ADR-0057, #4031)", () => {
     return surfaces.at(-1);
   };
 
-  it("holds sixteen looks and every creature in under 20 MB, a row no wider than 4096 px (#4060)", () => {
+  it("holds sixteen looks and every creature in under 23 MB, a row no wider than 4096 px (#4060, #4286)", () => {
     const surface = sixteen(AVERAGE_BODY);
     expect(surface?.width).toBe(FRAMES * STACK_FRAME_WIDTH);
     expect(surface?.width).toBeLessThanOrEqual(4096);
     // 72 frames of 44 × 75 a look, 4 bytes a pixel: 15.2 MB for sixteen,
     // and the creature rows' 3.5 MB allowance on top: the architect raised
     // it from #4171's 2 MB once every look was a figure (#4172, #4173).
-    expect((surface?.width ?? 0) * (surface?.height ?? 0) * 4).toBeLessThan(20e6);
+    // The lying rows, 9 frames of 62 × 62 a look, five to a line, put it
+    // at 22.7 MB: raised from 20 MB for #4286.
+    expect((surface?.width ?? 0) * (surface?.height ?? 0) * 4).toBeLessThan(23e6);
   });
 
-  it("holds sixteen tall heavy looks and every creature in under 26 MB, within 4096 px a side (#4176)", () => {
+  it("holds sixteen tall heavy looks and every creature in under 30 MB, within 4096 px a side (#4176, #4286)", () => {
     const surface = sixteen({ height: "tall", build: "heavy" });
     const frame = stackFrameSize({ height: "tall", build: "heavy" });
     expect(surface?.width).toBe(FRAMES * frame.width);
@@ -255,8 +402,9 @@ describe("StackAtlas (ADR-0057, #4031)", () => {
     expect(surface?.height).toBeLessThanOrEqual(4096);
     // The operator OK'd 26 MB for this worst case (Q220).
     // 72 frames of 54 × 82 a look: 20.4 MB for sixteen, and the creature
-    // band, 5.3 MB at this width, on top.
-    expect((surface?.width ?? 0) * (surface?.height ?? 0) * 4).toBeLessThan(26e6);
+    // band, 5.3 MB at this width, on top. The lying rows, 9 frames of
+    // 66 × 66 a look, put it at 29.8 MB: raised to 30 MB for #4286.
+    expect((surface?.width ?? 0) * (surface?.height ?? 0) * 4).toBeLessThan(30e6);
   });
 
   it("sizes a body's frame by its physique: the average frame for an average, short or lean body (#4176)", () => {
@@ -282,7 +430,7 @@ describe("StackAtlas (ADR-0057, #4031)", () => {
     const heavy: BodyStackLook = { ...FOE, physique: { height: "average", build: "heavy" } };
     made.bake([FRIEND, heavy]);
     expect(surfaces.at(-1)?.width).toBe(FRAMES * stackFrameSize(heavy.physique).width);
-    expect(surfaces.at(-1)?.frames.size).toBe(2 * FRAMES);
+    expect(surfaces.at(-1)?.frames.size).toBe(2 * LOOK);
     expect(made.frame(heavy, 4, "stand")).toMatchObject({ width: 54, feetX: 27 });
   });
 
@@ -292,12 +440,12 @@ describe("StackAtlas (ADR-0057, #4031)", () => {
     expect(made.frame(FOE, 0, "stand")).toBeUndefined();
     expect(made.frame(FOE, 0, "stand")).toBeUndefined();
     expect(queued).toHaveLength(1);
-    expect(made.bakedFigures).toBe(FRAMES);
+    expect(made.bakedFigures).toBe(LOOK);
     queued[0]?.();
     // A second row does not fit the first canvas: both bake onto a new one.
-    expect(made.bakedFigures).toBe(3 * FRAMES);
+    expect(made.bakedFigures).toBe(3 * LOOK);
     queued[0]?.();
-    expect(made.bakedFigures).toBe(3 * FRAMES);
+    expect(made.bakedFigures).toBe(3 * LOOK);
     expect(made.frame(FOE, 4, "stand")?.name).toBe(stackFrameName(stackLookKey(FOE), 4, "stand"));
   });
 
@@ -307,7 +455,7 @@ describe("StackAtlas (ADR-0057, #4031)", () => {
     made.bake([FOE]);
     expect(surfaces).toHaveLength(2);
     expect(surfaces[0]?.destroyed).toBe(true);
-    expect(surfaces[1]?.frames.size).toBe(2 * FRAMES);
+    expect(surfaces[1]?.frames.size).toBe(2 * LOOK);
     // A new canvas uploads whole (#4271).
     expect(surfaces[1]?.refreshes).toBe(1);
     expect(surfaces[1]?.rects).toEqual([]);
@@ -319,10 +467,10 @@ describe("StackAtlas (ADR-0057, #4031)", () => {
     made.rebuild();
     expect(surfaces).toHaveLength(2);
     expect(surfaces[0]?.destroyed).toBe(true);
-    expect(surfaces[1]?.frames.size).toBe(2 * FRAMES);
+    expect(surfaces[1]?.frames.size).toBe(2 * LOOK);
     expect(surfaces[1]?.refreshes).toBe(1);
     expect(surfaces[1]?.rects).toEqual([]);
-    expect(made.bakedFigures).toBe(4 * FRAMES);
+    expect(made.bakedFigures).toBe(4 * LOOK);
     made.destroy();
     expect(surfaces[1]?.destroyed).toBe(true);
     expect(made.frame(FRIEND, 0, "stand")).toBeUndefined();
@@ -421,7 +569,7 @@ describe("StackAtlas creatures (#4171)", () => {
     expect(made.frame(SPIRIT, 0, "stand")).toBeUndefined();
     queued[0]?.();
     expect(surfaces).toHaveLength(1);
-    expect(made.bakedFigures).toBe(2 * FRAMES + 1);
+    expect(made.bakedFigures).toBe(2 * LOOK + 1);
     expect(made.frame(SPIRIT, 0, "stand")).toBeDefined();
     // It uploads its own shelf and nothing else (#4271).
     expect(surfaces[0]?.refreshes).toBe(1);
@@ -440,13 +588,20 @@ describe("StackAtlas creatures (#4171)", () => {
     made.bake([CAPED]);
     expect(surfaces).toHaveLength(2);
     expect(surfaces[1]?.refreshes).toBe(1);
-    const row = [...(surfaces[1]?.boxes.entries() ?? [])]
-      .filter(([name]) => name.startsWith(stackLookKey(CAPED)))
-      .map(([, box]) => box);
-    const top = Math.min(...row.map(([, y]) => y));
-    const right = Math.max(...row.map(([x, , w]) => x + w));
-    const height = row[0]?.[3] ?? 0;
-    expect(surfaces[1]?.rects).toEqual([[0, top, right, height]]);
+    const boxes = [...(surfaces[1]?.boxes.entries() ?? [])].filter(([name]) =>
+      name.startsWith(stackLookKey(CAPED)),
+    );
+    const rect = (row: readonly (readonly [number, number, number, number])[]) => [
+      Math.min(...row.map(([x]) => x)),
+      Math.min(...row.map(([, y]) => y)),
+      Math.max(...row.map(([x, , w]) => x + w)) - Math.min(...row.map(([x]) => x)),
+      row[0]?.[3] ?? 0,
+    ];
+    const standing = boxes.filter(([name]) => !lying(name)).map(([, box]) => box);
+    const down = boxes.filter(([name]) => lying(name)).map(([, box]) => box);
+    // Its lying row, beside the others' up the canvas (#4286), uploads as its own rect.
+    expect(surfaces[1]?.rects).toEqual([rect(standing), rect(down)]);
+    expect(rect(down)[0]).toBeGreaterThan(0);
   });
 
   it("bakes each look a match may bring on later, one task each, once (#4172, #4173)", () => {
@@ -504,16 +659,21 @@ describe("StackAtlas in steps (#4289)", () => {
     expect(surfaces).toHaveLength(1);
     const tasks = drain(made, queued, () => surfaces[0]);
     // A frame takes 1 ms, so a task draws until 4 ms have passed: 4 frames.
-    expect(tasks).toHaveLength((3 * FRAMES) / STACK_BAKE_STEP_MS);
-    expect(tasks.every((task) => task.figures === STACK_BAKE_STEP_MS)).toBe(true);
+    expect(tasks).toHaveLength(Math.ceil((3 * LOOK) / STACK_BAKE_STEP_MS));
+    expect(tasks.slice(0, -1).every((task) => task.figures === STACK_BAKE_STEP_MS)).toBe(true);
     // An upload regenerates the whole atlas's mipmaps: once a row, as it
-    // lands, the row and nothing more, never once a task.
-    expect(tasks.reduce((sum, task) => sum + task.rects, 0)).toBe(3);
-    expect(surfaces[0]?.rects.map(([x, , width, height]) => [x, width, height])).toEqual(
-      Array.from({ length: 3 }, () => [0, FRAMES * STACK_FRAME_WIDTH, STACK_FRAME_HEIGHT]),
+    // lands, the row and nothing more, never once a task; a look's lying
+    // row is a row of its own (#4286).
+    expect(tasks.reduce((sum, task) => sum + task.rects, 0)).toBe(6);
+    const down = lyingFrameSize(FRIEND);
+    expect(surfaces[0]?.rects.map(([, , width, height]) => [width, height])).toEqual(
+      Array.from({ length: 3 }, () => [
+        [FRAMES * STACK_FRAME_WIDTH, STACK_FRAME_HEIGHT],
+        [LYING * down.width, down.height],
+      ]).flat(),
     );
-    expect(made.bakedFigures).toBe(3 * FRAMES);
-    expect(surfaces[0]?.frames.size).toBe(3 * FRAMES);
+    expect(made.bakedFigures).toBe(3 * LOOK);
+    expect(surfaces[0]?.frames.size).toBe(3 * LOOK);
     expect(surfaces).toHaveLength(1);
     await expect(done).resolves.toBeUndefined();
   });
@@ -522,7 +682,7 @@ describe("StackAtlas in steps (#4289)", () => {
     const { atlas: made, surfaces, queued } = atlas(STACK_BAKE_STEP_MS * 3);
     void made.bakeInSteps([FRIEND]);
     const tasks = drain(made, queued, () => surfaces[0]);
-    expect(tasks).toHaveLength(FRAMES);
+    expect(tasks).toHaveLength(LOOK);
     expect(tasks.every((task) => task.figures === 1)).toBe(true);
   });
 
@@ -541,6 +701,9 @@ describe("StackAtlas in steps (#4289)", () => {
     expect(made.frame(FRIEND, 0, "stand")).toBeDefined();
     expect(made.frame(FOE, 0, "stand")).toBeUndefined();
     expect(surfaces[0]?.frames.size).toBe(FRAMES);
+    // Standing before its lying row is drawn (#4286): knocked down, it lies flat meanwhile.
+    expect(made.lyingFrame(FRIEND, 4)).toBeUndefined();
+    expect(queued).toHaveLength(1);
   });
 
   it("finishes a row mid-steps at once when match start bakes it, drawing no frame twice", async () => {
@@ -548,16 +711,17 @@ describe("StackAtlas in steps (#4289)", () => {
     const done = made.bakeInSteps([FRIEND, FOE]);
     queued.shift()?.();
     made.bake([FRIEND]);
-    expect(made.bakedFigures).toBe(FRAMES);
+    expect(made.bakedFigures).toBe(LOOK);
     expect(made.frame(FRIEND, 0, "stand")).toBeDefined();
-    expect(surfaces[0]?.rects.at(-1)).toEqual([
+    expect(made.lyingFrame(FRIEND, 0)).toBeDefined();
+    expect(surfaces[0]?.rects.at(-2)).toEqual([
       0,
       expect.any(Number),
       FRAMES * STACK_FRAME_WIDTH,
       STACK_FRAME_HEIGHT,
     ]);
     drain(made, queued, () => surfaces[0]);
-    expect(made.bakedFigures).toBe(2 * FRAMES);
+    expect(made.bakedFigures).toBe(2 * LOOK);
     expect(surfaces).toHaveLength(1);
     await expect(done).resolves.toBeUndefined();
   });
@@ -567,11 +731,11 @@ describe("StackAtlas in steps (#4289)", () => {
     const done = made.bakeInSteps([FRIEND, FOE]);
     queued.shift()?.();
     made.rebuild();
-    expect(made.bakedFigures).toBe(STACK_BAKE_STEP_MS + 2 * FRAMES);
-    expect(surfaces[1]?.frames.size).toBe(2 * FRAMES);
+    expect(made.bakedFigures).toBe(STACK_BAKE_STEP_MS + 2 * LOOK);
+    expect(surfaces[1]?.frames.size).toBe(2 * LOOK);
     await expect(done).resolves.toBeUndefined();
     drain(made, queued, () => surfaces[1]);
-    expect(made.bakedFigures).toBe(STACK_BAKE_STEP_MS + 2 * FRAMES);
+    expect(made.bakedFigures).toBe(STACK_BAKE_STEP_MS + 2 * LOOK);
   });
 
   it("draws nothing more once dropped mid-steps, and lets its waiter go", async () => {
