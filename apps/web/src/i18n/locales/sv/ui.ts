@@ -14,6 +14,7 @@ export default {
   "app.malformedRelayLink": "Relälänken är ogiltig. Inget sparades.",
   "app.ownLobby": "Det är din egen lobby",
 
+  "arenaNotice.groundFailed": "Kartans mark laddades inte. Ladda om sidan för att försöka igen.",
   "arenaNotice.noWebGl":
     "Arenan behöver WebGL, och den här webbläsaren har det avstängt. Slå på hårdvaruacceleration eller prova en annan webbläsare.",
   "arenaNotice.watching": "Tittar, {seconds} s efter…",

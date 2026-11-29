@@ -6,25 +6,16 @@ import { hash } from "./hazard-marks.js";
 import { OUTSIDE_TILE, wrapped } from "./outside-land.js";
 
 /**
- * The ground's grain and dressing (#3484, docs/art/visual-style.md §4):
- * one tile per biome, painted once and repeated over the floor inside
- * its outline, so the ground reads as earth, sand, ice or flagstone and
- * not a flat colour. Fractal noise in the biome's tones, then a sparse
- * scatter of its own small marks, each one shape, one colour and one
- * outline. Decoration only: nothing in it collides, costs a walk or
+ * The ground's dressing (#3484, docs/art/visual-style.md §4): one tile
+ * per biome, painted once and repeated over the floor inside its
+ * outline. A sparse scatter of the biome's own small marks, each one
+ * shape, one colour and one outline; the floor's material carries the
+ * grain (#4309). Decoration only: nothing in it collides, costs a walk or
  * means anything to the fight.
  */
 
 /** A tile's side, world units and pixels: the outside's, so `wrapped` seams it too. */
 export const GROUND_TILE = OUTSIDE_TILE;
-/** How opaque the grain lies over the ground's own tone: 50 to 80 %, so the base still names it. */
-export const GRAIN_ALPHA = 0.65;
-/** The noise's octaves, as lattice cells across a tile, and their weights: the first is a feature per body (32 u). */
-const OCTAVES = [
-  { cells: 8, weight: 0.57 },
-  { cells: 16, weight: 0.29 },
-  { cells: 32, weight: 0.14 },
-] as const;
 /** A mark's largest side, world units: a mark, not a drawing, at zoom 1. */
 export const MARK_MAX = 16;
 
@@ -109,65 +100,9 @@ function seedOf(biome: Biome): number {
   return 31 + BIOMES.indexOf(biome) * 7919;
 }
 
-/** `colour` as RGB bytes. */
-function channels(colour: number): readonly [number, number, number] {
-  return [(colour >> 16) & 0xff, (colour >> 8) & 0xff, colour & 0xff];
-}
-
 /** `colour` as a CSS colour, for a canvas. */
 function css(colour: number): string {
   return `#${colour.toString(16).padStart(6, "0")}`;
-}
-
-/** The noise lattice's value at a corner, wrapping at the tile's side so the tile repeats without a seam. */
-function corner(seed: number, cells: number, column: number, row: number): number {
-  const c = ((column % cells) + cells) % cells;
-  const r = ((row % cells) + cells) % cells;
-  return hash(seed + cells * 1013 + r * cells + c);
-}
-
-/** Smoothed value noise, 0 to 1, of one octave at a pixel. */
-function octave(seed: number, cells: number, x: number, y: number): number {
-  const fx = (x / GROUND_TILE) * cells;
-  const fy = (y / GROUND_TILE) * cells;
-  const column = Math.floor(fx);
-  const row = Math.floor(fy);
-  const smooth = (t: number): number => t * t * (3 - 2 * t);
-  const sx = smooth(fx - column);
-  const sy = smooth(fy - row);
-  const top =
-    corner(seed, cells, column, row) * (1 - sx) + corner(seed, cells, column + 1, row) * sx;
-  const bottom =
-    corner(seed, cells, column, row + 1) * (1 - sx) + corner(seed, cells, column + 1, row + 1) * sx;
-  return top * (1 - sy) + bottom * sy;
-}
-
-/**
- * A biome's grain, `GROUND_TILE` square, as RGBA bytes: three octaves of
- * value noise between its dark and light grain tones, at `GRAIN_ALPHA`
- * all over, so it lies over the floor's own fill.
- */
-export function grainPixels(look: MapLook): Uint8ClampedArray<ArrayBuffer> {
-  const seed = seedOf(look.biome);
-  const [dark, light] = materialsOf(look).dressing.grain.map(channels);
-  const pixels = new Uint8ClampedArray(GROUND_TILE * GROUND_TILE * 4);
-  const alpha = Math.round(GRAIN_ALPHA * 255);
-  for (let y = 0; y < GROUND_TILE; y += 1) {
-    for (let x = 0; x < GROUND_TILE; x += 1) {
-      const n = OCTAVES.reduce(
-        (total, { cells, weight }) => total + octave(seed, cells, x + 0.5, y + 0.5) * weight,
-        0,
-      );
-      const at = (y * GROUND_TILE + x) * 4;
-      for (let channel = 0; channel < 3; channel += 1) {
-        const from = dark?.[channel] ?? 0;
-        const to = light?.[channel] ?? 0;
-        pixels[at + channel] = Math.round(from + (to - from) * n);
-      }
-      pixels[at + 3] = alpha;
-    }
-  }
-  return pixels;
 }
 
 /** One mark of `kind`, `size` across, at `at`, turned `angle`. */

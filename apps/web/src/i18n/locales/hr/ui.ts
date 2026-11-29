@@ -14,6 +14,8 @@ export default {
   "app.malformedRelayLink": "Ta poveznica releja nije valjana. Ništa nije spremljeno.",
   "app.ownLobby": "To je tvoja soba",
 
+  "arenaNotice.groundFailed":
+    "Tlo ove karte nije se učitalo. Ponovno učitaj stranicu i pokušaj opet.",
   "arenaNotice.noWebGl":
     "Arena treba WebGL, a ovaj ga preglednik ima isključen. Uključi hardversko ubrzanje ili probaj drugi preglednik.",
   "arenaNotice.watching": "Gledaš, {seconds} s kašnjenja…",

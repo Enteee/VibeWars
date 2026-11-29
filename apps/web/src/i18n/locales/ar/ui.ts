@@ -14,6 +14,7 @@ export default {
   "app.malformedRelayLink": "رابط المرحّل هذا غير صالح. لم يُحفظ شيء.",
   "app.ownLobby": "هذه ردهتك أنت",
 
+  "arenaNotice.groundFailed": "لم تُحمَّل أرضية هذه الخريطة. أعد تحميل الصفحة للمحاولة مجددًا.",
   "arenaNotice.noWebGl":
     "تحتاج الساحة إلى WebGL، وهو معطّل في هذا المتصفح. فعّل تسريع العتاد أو جرّب متصفحًا آخر.",
   "arenaNotice.watching": "مشاهدة، متأخر {seconds} ث…",

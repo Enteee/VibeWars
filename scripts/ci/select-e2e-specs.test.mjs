@@ -156,6 +156,21 @@ describe("specSeconds", () => {
   });
 });
 
+describe("specSeconds with a listing", () => {
+  const table = { "e2e/a.spec.ts › x": 10, "e2e/a.spec.ts › y": 20, "e2e/b.spec.ts › z": 30 };
+
+  it("weighs a test the table lacks as the median test (#4347)", () => {
+    const listed = { "e2e/a.spec.ts": ["x", "y", "n1", "n2"].map((t) => `e2e/a.spec.ts › ${t}`) };
+    // the median test of 10, 20, 30 is 20
+    expect(specSeconds(["e2e/a.spec.ts"], table, listed)).toEqual({ "e2e/a.spec.ts": 70 });
+  });
+
+  it("drops a recorded test the spec no longer has", () => {
+    const listed = { "e2e/a.spec.ts": ["e2e/a.spec.ts › x"] };
+    expect(specSeconds(["e2e/a.spec.ts"], table, listed)).toEqual({ "e2e/a.spec.ts": 10 });
+  });
+});
+
 describe("the plan under the real budget", () => {
   it("keeps the four tutorial specs within MAX_JOBS and every job within the budget", () => {
     const weights = {
