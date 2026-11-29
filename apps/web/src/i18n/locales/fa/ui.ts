@@ -14,6 +14,7 @@ export default {
   "app.malformedRelayLink": "این لینک رله معتبر نیست. چیزی ذخیره نشد.",
   "app.ownLobby": "این لابی خودت است",
 
+  "arenaNotice.groundFailed": "زمین این نقشه بارگیری نشد. برای تلاش دوباره صفحه را بازخوانی کن.",
   "arenaNotice.noWebGl":
     "آرنا به WebGL نیاز دارد و این مرورگر آن را خاموش کرده است. شتاب سخت‌افزاری را روشن کن یا مرورگر دیگری را امتحان کن.",
   "arenaNotice.watching": "در حال تماشا، {seconds} ثانیه عقب‌تر…",
@@ -1514,12 +1515,6 @@ export default {
   "training.reset": "بازنشانی",
   "training.resetDivider": "بازنشانی",
   "training.scenario": "سناریو",
-  "training.scenario.target-dummy.label": "آدمک تمرینی",
-  "training.scenario.target-dummy.teaches":
-    "یک اجرا واقعاً چه می‌کند: در زره 60، دقیقاً همان عدد راهنما.",
-  "training.scenario.time-to-kill.label": "زمان کشتن",
-  "training.scenario.time-to-kill.teaches":
-    "خروجی پایدارت: یک جادوگر با 480 سلامتی چقدر دوام می‌آورد، بارها و بارها.",
   "training.scenario.physical-vs-elemental.label": "فیزیکی در برابر عنصری",
   "training.scenario.physical-vs-elemental.teaches":
     "اینکه زره به نوع آسیب پاسخ می‌دهد: Warrior و Stalwart شمشیر را کند می‌کنند نه Fireball را، Ranger Fireball را کند می‌کند نه شمشیر را.",
@@ -1541,21 +1536,9 @@ export default {
   "training.scenario.blind-denial.label": "کوری",
   "training.scenario.blind-denial.teaches":
     "اینکه مهاجم کور از هر ده ضربه نُه تا را خطا می‌زند: دو کماندار، یکی‌شان کور.",
-  "training.scenario.kiting-and-cripple.label": "عقب‌کشی و لنگی",
-  "training.scenario.kiting-and-cripple.teaches":
-    "نشانه‌گیری جلوتر از هدف متحرک، و اینکه هدف لنگ با نصف سرعت راه می‌رود.",
-  "training.scenario.weapon-dps.label": "آسیب سلاح در ثانیه",
-  "training.scenario.weapon-dps.teaches":
-    "سلاحت در هر ثانیه چه می‌کند: Space را بزن و ردیف سلاح را بخوان.",
-  "training.scenario.dodge-drill.label": "تمرین جاخالی",
-  "training.scenario.dodge-drill.teaches":
-    "اینکه تیر جایی فرود می‌آید که تو می‌بودی: بعد از رها شدنش از کمان بچرخ.",
   "training.scenario.obstacles-and-los.label": "دید و برد",
   "training.scenario.obstacles-and-los.teaches":
     "اینکه دیدن دشمن رسیدن به او نیست: مهارتی روی کسی پشت ستون، دور ستون راه می‌رود، و روی کسی بیرون از برد، جلو می‌رود.",
-  "training.scenario.fireball-dodge.label": "جاخالی از Fireball",
-  "training.scenario.fireball-dodge.teaches":
-    "اینکه Fireball مثل تیر پرواز می‌کند: هنگام رها شدنش کنار برو و هیچ چیز نمی‌سوزد (#535).",
   "training.scenario.block.label": "دفع",
   "training.scenario.block.teaches":
     "اینکه Guardian نیمی از ضربه‌هایت را دفع می‌کند، و طلسم از آن می‌گذرد (#534).",
@@ -1565,15 +1548,6 @@ export default {
   "training.scenario.aoe-cluster.label": "ناحیه: خوشه",
   "training.scenario.aoe-cluster.teaches":
     "اینکه پاشش روی هدفش متمرکز است: یک Fireball روی مرکز هر پنج نفر را می‌سوزاند، و هیچ‌یک از دو جامانده را نه.",
-  "training.scenario.aoe-cap.label": "ناحیه: سقف",
-  "training.scenario.aoe-cap.teaches":
-    "اینکه Barrage در شش نفر می‌ایستد: هفت نفر فشرده کنار هم، و همیشه یکی در امان می‌ماند.",
-  "training.scenario.aoe-friendly-fire.label": "ناحیه: آتش خودی",
-  "training.scenario.aoe-friendly-fire.teaches":
-    "اینکه پاشش هرگز به طرف خودت آسیب نمی‌زند: هم‌تیمی درون خوشه هیچ آسیبی نمی‌بیند.",
-  "training.scenario.aoe-line-of-sight.label": "ناحیه: خط دید",
-  "training.scenario.aoe-line-of-sight.teaches":
-    "اینکه پاشش پشت دیوار می‌ایستد: سه نفر جلوی ستون می‌سوزند، دو نفر پشت آن نه.",
   "training.scenario.moving-targets.label": "هدف‌های متحرک",
   "training.scenario.moving-targets.teaches":
     "زدن چیزی که حرکت می‌کند: جلوتر از دونده نشانه بگیر، فراری را بگیر، و به سوی کسی که دنبالت می‌کند برگرد.",

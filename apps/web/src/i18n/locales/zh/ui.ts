@@ -14,6 +14,7 @@ export default {
   "app.malformedRelayLink": "该中继链接无效。未保存任何内容。",
   "app.ownLobby": "这是你自己的大厅",
 
+  "arenaNotice.groundFailed": "此地图的地面未能加载。请刷新页面重试。",
   "arenaNotice.noWebGl":
     "竞技场需要 WebGL，但此浏览器已将其关闭。请开启硬件加速，或换用其他浏览器。",
   "arenaNotice.watching": "观战中，延迟 {seconds} 秒…",
@@ -1411,12 +1412,6 @@ export default {
   "training.reset": "重置",
   "training.resetDivider": "重置",
   "training.scenario": "场景",
-  "training.scenario.target-dummy.label": "训练假人",
-  "training.scenario.target-dummy.teaches":
-    "一次施法的真实效果：在 60 护甲下，正好是提示中的数字。",
-  "training.scenario.time-to-kill.label": "击杀时间",
-  "training.scenario.time-to-kill.teaches":
-    "你的持续输出：一个 480 生命的施法者能撑多久，一次又一次。",
   "training.scenario.physical-vs-elemental.label": "物理与元素",
   "training.scenario.physical-vs-elemental.teaches":
     "护甲针对伤害类型：Warrior 和 Stalwart 能减轻剑击而不能减轻 Fireball，Ranger 能减轻 Fireball 而不能减轻剑击。",
@@ -1437,19 +1432,9 @@ export default {
   "training.scenario.blind-denial.label": "Blind",
   "training.scenario.blind-denial.teaches":
     "处于 Blind 的攻击者十次攻击会落空九次：两名弓箭手，其中一名处于 Blind。",
-  "training.scenario.kiting-and-cripple.label": "风筝与 Crippled",
-  "training.scenario.kiting-and-cripple.teaches":
-    "对移动目标提前瞄准，以及处于 Crippled 的目标只能以一半速度行走。",
-  "training.scenario.weapon-dps.label": "武器 DPS",
-  "training.scenario.weapon-dps.teaches": "你的武器每秒造成多少伤害：按 Space，查看武器那一行。",
-  "training.scenario.dodge-drill.label": "闪避训练",
-  "training.scenario.dodge-drill.teaches": "箭会落在你本该在的位置：在箭离弦后转向。",
   "training.scenario.obstacles-and-los.label": "视线与射程",
   "training.scenario.obstacles-and-los.teaches":
     "看得见敌人不等于够得着：对柱子后的敌人使用技能会绕过柱子，对射程外的敌人使用会走近。",
-  "training.scenario.fireball-dodge.label": "闪避 Fireball",
-  "training.scenario.fireball-dodge.teaches":
-    "Fireball 像箭一样飞行：在它出手时侧身一步，便什么也不会燃烧 (#535)。",
   "training.scenario.block.label": "格挡",
   "training.scenario.block.teaches": "Guardian 能挡开你一半的攻击，而法术可以穿透它 (#534)。",
   "training.scenario.survivability.label": "生存能力",
@@ -1458,13 +1443,6 @@ export default {
   "training.scenario.aoe-cluster.label": "范围：密集",
   "training.scenario.aoe-cluster.teaches":
     "溅射以目标为中心：命中中间的 Fireball 会烧到全部五个，而两个掉队的都不会。",
-  "training.scenario.aoe-cap.label": "范围：上限",
-  "training.scenario.aoe-cap.teaches": "Barrage 最多命中六个：七个挤在一起，总有一个幸免。",
-  "training.scenario.aoe-friendly-fire.label": "范围：友军误伤",
-  "training.scenario.aoe-friendly-fire.teaches": "溅射永远不会伤到己方：群中的队友毫发无伤。",
-  "training.scenario.aoe-line-of-sight.label": "范围：视线",
-  "training.scenario.aoe-line-of-sight.teaches":
-    "溅射会被墙挡住：柱子前的三个被烧到，柱子后的两个不会。",
   "training.scenario.moving-targets.label": "移动目标",
   "training.scenario.moving-targets.teaches":
     "命中移动中的目标：对奔跑者提前瞄准，追上逃跑者，转身迎击追你的人。",

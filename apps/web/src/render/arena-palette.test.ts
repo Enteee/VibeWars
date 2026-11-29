@@ -120,7 +120,7 @@ describe("BIOME", () => {
     const { dressing: heightsDressing, ...heights } = BIOME.heights;
     const { dressing: hallDressing, ...hall } = BIOME.hall;
     expect(heights).toEqual(hall);
-    expect(heightsDressing.grain).toEqual(hallDressing.grain);
+    expect(heightsDressing.outline).toEqual(hallDressing.outline);
   });
 
   it("gives every biome every deck and transition look", () => {

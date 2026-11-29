@@ -32,7 +32,10 @@ jobs:
   build:
     name: build
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    # The capture is real time on a loaded hosted runner (rAF p50 100-300 ms),
+    # and a build with no caster seat redraws its scene: run 46199919828
+    # was making progress when the old 60 min cap cancelled it (#4336).
+    timeout-minutes: 120
     steps:
       - name: Check the tag
         run: |

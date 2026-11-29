@@ -874,7 +874,8 @@ body {
   line-height: 1.4;
 }
 
-#viewport > .arena-notice {
+#viewport > .arena-notice,
+.training-stage > .arena-notice {
   max-width: 32rem;
   padding: 1rem;
   border: 1px solid var(--line);

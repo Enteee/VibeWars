@@ -14,6 +14,8 @@ export default {
   "app.malformedRelayLink": "Relay-linkki ei kelpaa. Mitään ei tallennettu.",
   "app.ownLobby": "Tämä on oma aulasi",
 
+  "arenaNotice.groundFailed":
+    "Tämän kartan maasto ei latautunut. Lataa sivu uudelleen ja yritä uudestaan.",
   "arenaNotice.noWebGl":
     "Areena tarvitsee WebGL:n, ja se on tässä selaimessa pois päältä. Laita laitteistokiihdytys päälle tai kokeile toista selainta.",
   "arenaNotice.watching": "Katsot, {seconds} s jäljessä…",
@@ -1534,12 +1536,6 @@ export default {
   "training.reset": "nollaa",
   "training.resetDivider": "nollattu",
   "training.scenario": "skenaario",
-  "training.scenario.target-dummy.label": "Harjoitusnukke",
-  "training.scenario.target-dummy.teaches":
-    "Mitä yksi loitsu oikeasti tekee: 60 panssarilla täsmälleen työkaluvihjeen luku.",
-  "training.scenario.time-to-kill.label": "Aika tappoon",
-  "training.scenario.time-to-kill.teaches":
-    "Jatkuva vahinkotehosi: kuinka kauan 480 terveyden loitsija kestää, yhä uudelleen.",
   "training.scenario.physical-vs-elemental.label": "Fyysinen vai elementaalinen",
   "training.scenario.physical-vs-elemental.teaches":
     "Että panssari vastaa vahinkotyyppiin: Warrior ja Stalwart Insignia vaimentavat miekkaa mutta eivät Fireballia, Ranger vaimentaa Fireballia mutta ei miekkaa.",
@@ -1561,21 +1557,9 @@ export default {
   "training.scenario.blind-denial.label": "Blind",
   "training.scenario.blind-denial.teaches":
     "Että Blind-tilassa oleva hyökkääjä ohittaa yhdeksän iskua kymmenestä: kaksi jousiampujaa, joista toinen sokaistu.",
-  "training.scenario.kiting-and-cripple.label": "Etäisyyden pito ja Crippled",
-  "training.scenario.kiting-and-cripple.teaches":
-    "Liikkuvan kohteen ennakointi, ja että Crippled-tilassa oleva kävelee puolella nopeudella.",
-  "training.scenario.weapon-dps.label": "Aseen DPS",
-  "training.scenario.weapon-dps.teaches":
-    "Mitä aseesi tekee sekunnissa: paina Space ja lue aserivi.",
-  "training.scenario.dodge-drill.label": "Väistöharjoitus",
-  "training.scenario.dodge-drill.teaches":
-    "Että nuoli osuu sinne, missä olisit ollut: käänny, kun se on lähtenyt jousesta.",
   "training.scenario.obstacles-and-los.label": "Näkö ja kantama",
   "training.scenario.obstacles-and-los.teaches":
     "Että vihollisen näkeminen ei ole sen tavoittamista: taito pilarin takana olevaan kiertää pilarin, ja kantaman ulkopuolella olevaan kävelee lähemmäs.",
-  "training.scenario.fireball-dodge.label": "Väistä Fireball",
-  "training.scenario.fireball-dodge.teaches":
-    "Että Fireball lentää kuin nuoli: astu sivuun sen lähtiessä, eikä mikään pala (#535).",
   "training.scenario.block.label": "Torjunta",
   "training.scenario.block.teaches":
     "Että Guardian torjuu puolet iskuistasi, ja loitsu menee sen läpi (#534).",
@@ -1585,15 +1569,6 @@ export default {
   "training.scenario.aoe-cluster.label": "Alue: rykelmä",
   "training.scenario.aoe-cluster.teaches":
     "Että aluevahinko keskittyy kohteeseensa: keskelle osuva Fireball polttaa kaikki viisi, eikä kumpaakaan jälkeen jäänyttä.",
-  "training.scenario.aoe-cap.label": "Alue: katto",
-  "training.scenario.aoe-cap.teaches":
-    "Että Barrage pysähtyy kuuteen: seitsemän tiiviisti yhdessä, ja yksi säästyy aina.",
-  "training.scenario.aoe-friendly-fire.label": "Alue: oma tuli",
-  "training.scenario.aoe-friendly-fire.teaches":
-    "Että aluevahinko ei koskaan satuta omaa puoltasi: rykelmässä oleva liittolainen ei ota mitään.",
-  "training.scenario.aoe-line-of-sight.label": "Alue: näkölinja",
-  "training.scenario.aoe-line-of-sight.teaches":
-    "Että aluevahinko pysähtyy seiniin: pilarin edessä olevat kolme palavat, sen takana olevat kaksi eivät.",
   "training.scenario.moving-targets.label": "Liikkuvat kohteet",
   "training.scenario.moving-targets.teaches":
     "Liikkuvaan osuminen: ennakoi juoksijaa, saavuta pakenija ja käänny jahtaajaasi vastaan.",

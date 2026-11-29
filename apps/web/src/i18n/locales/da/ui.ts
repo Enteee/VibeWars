@@ -14,6 +14,8 @@ export default {
   "app.malformedRelayLink": "Det relay-link er ikke gyldigt. Intet blev gemt.",
   "app.ownLobby": "Det er din egen lobby",
 
+  "arenaNotice.groundFailed":
+    "Kortets underlag blev ikke indlæst. Genindlæs siden for at prøve igen.",
   "arenaNotice.noWebGl":
     "Arenaen kræver WebGL, og det er slået fra i denne browser. Slå hardwareacceleration til, eller prøv en anden browser.",
   "arenaNotice.watching": "Ser med, {seconds} s bagud…",
@@ -1514,12 +1516,6 @@ export default {
   "training.reset": "nulstil",
   "training.resetDivider": "nulstillet",
   "training.scenario": "scenarie",
-  "training.scenario.target-dummy.label": "Træningsdukke",
-  "training.scenario.target-dummy.teaches":
-    "Hvad én kastning faktisk gør: ved 60 rustning præcis tallet i værktøjstippet.",
-  "training.scenario.time-to-kill.label": "Tid til drab",
-  "training.scenario.time-to-kill.teaches":
-    "Din vedvarende skade: hvor længe en caster med 480 liv holder, igen og igen.",
   "training.scenario.physical-vs-elemental.label": "Fysisk mod elementar",
   "training.scenario.physical-vs-elemental.teaches":
     "At rustning svarer til en skadetype: en Warrior og Stalwart Insignia dæmper et sværd og ikke en Fireball, en Ranger dæmper en Fireball og ikke et sværd.",
@@ -1541,21 +1537,9 @@ export default {
   "training.scenario.blind-denial.label": "Blind",
   "training.scenario.blind-denial.teaches":
     "At en blindet angriber misser ni slag ud af ti: to bueskytter, den ene blind.",
-  "training.scenario.kiting-and-cripple.label": "Kiting og Crippled",
-  "training.scenario.kiting-and-cripple.teaches":
-    "At sigte foran et mål i bevægelse, og at et mål med Crippled går med halv fart.",
-  "training.scenario.weapon-dps.label": "Våben-DPS",
-  "training.scenario.weapon-dps.teaches":
-    "Hvad dit våben gør i sekundet: tryk Space og læs våbenrækken.",
-  "training.scenario.dodge-drill.label": "Undvigeøvelse",
-  "training.scenario.dodge-drill.teaches":
-    "At en pil lander, hvor du ville have været: drej, når den har forladt buen.",
   "training.scenario.obstacles-and-los.label": "Syn og rækkevidde",
   "training.scenario.obstacles-and-los.teaches":
     "At se en fjende er ikke at nå den: en evne mod én bag søjlen går uden om den, og mod én uden for rækkevidde går tættere på.",
-  "training.scenario.fireball-dodge.label": "Undvig Fireball",
-  "training.scenario.fireball-dodge.teaches":
-    "At en Fireball flyver som en pil: træd til siden, når den affyres, og intet brænder (#535).",
   "training.scenario.block.label": "Blokering",
   "training.scenario.block.teaches":
     "At Guardian afværger halvdelen af dine slag, og at en besværgelse går igennem (#534).",
@@ -1565,15 +1549,6 @@ export default {
   "training.scenario.aoe-cluster.label": "Område: klyngen",
   "training.scenario.aoe-cluster.teaches":
     "At områdeskade centreres på sit mål: en Fireball i midten brænder alle fem og ingen af de to efternølere.",
-  "training.scenario.aoe-cap.label": "Område: loftet",
-  "training.scenario.aoe-cap.teaches":
-    "At Barrage stopper ved seks: syv tæt samlet, og én går altid fri.",
-  "training.scenario.aoe-friendly-fire.label": "Område: egen ild",
-  "training.scenario.aoe-friendly-fire.teaches":
-    "At områdeskade aldrig rammer din egen side: den allierede i klyngen tager intet.",
-  "training.scenario.aoe-line-of-sight.label": "Område: synslinje",
-  "training.scenario.aoe-line-of-sight.teaches":
-    "At områdeskade stopper ved vægge: de tre foran søjlen brænder, de to bag den gør ikke.",
   "training.scenario.moving-targets.label": "Mål i bevægelse",
   "training.scenario.moving-targets.teaches":
     "At ramme det, der bevæger sig: sigt foran en løber, fang én, der flygter, og vend dig mod én, der jagter dig.",

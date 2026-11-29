@@ -608,17 +608,15 @@ function copies(member: TeamCharacter, character: TeamCharacter): boolean {
 }
 
 /**
- * Whether `team` holds a copy of the player's character (#3542): the one
- * saved in the spec step, or, in a quest resumed at the team step, which
- * saw no save, any of `characters`.
+ * Whether `team` holds a copy of one of the player's characters (#3542):
+ * any of `characters`, or one saved in the spec step (#4335).
  */
 function holdsCharacter(
   state: MenuQuestState,
   team: StoredTeam,
   characters: readonly StoredCharacter[],
 ): boolean {
-  const saved = state.charactersSaved.map(({ after }) => after);
-  const sources = saved.length > 0 ? saved : characters;
+  const sources = [...characters, ...state.charactersSaved.map(({ after }) => after)];
   return team.members.some(({ character }) => sources.some((source) => copies(character, source)));
 }
 
@@ -653,17 +651,16 @@ export function foldMenuQuestEvent(state: MenuQuestState, event: MenuQuestEvent)
         teamDraft: { team: event.draft, isNew: event.isNew },
         characterInTeam:
           state.characterInTeam ||
-          (event.isNew && holdsCharacter(state, event.draft, event.characters)),
+          (event.draft.size === 2 && holdsCharacter(state, event.draft, event.characters)),
       };
     case "team-saved":
       return {
         ...state,
         teamsSaved: [...state.teamsSaved, { team: event.team, isNew: event.isNew }],
-        // A new team of two, playable: the one the modes step picks.
+        // A team of two, playable, saved new or again (#4335): the one the
+        // modes step picks.
         questTeamId:
-          event.isNew && event.team.size === 2 && teamFilled(event.team)
-            ? event.team.id
-            : state.questTeamId,
+          event.team.size === 2 && teamFilled(event.team) ? event.team.id : state.questTeamId,
       };
     case "team-size":
       return { ...state, teamSize: event.size };
