@@ -335,7 +335,8 @@ export function tutorialWorld(
   tutorProfession: ProfessionId,
   viewport: Size,
 ): TutorialWorld {
-  const map = hostMap(mapId);
+  // Two sides, as the front has: a third team's spawn and objectives go (#4356).
+  const map = hostMap(mapId, 2);
   if (map === undefined) {
     throw new Error(`no map ${mapId} for the tutorial`);
   }
@@ -455,6 +456,7 @@ function fightOn(
           seed,
           ruleset: RULESET,
           matchRules: SPLASH_RULES,
+          teamCount: map.descriptor.teamCount,
           walls: map.walls,
           bounds: map.bounds,
           // Its layers, as a match has them: a walk on a map whose ground is not
