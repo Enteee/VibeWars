@@ -2,15 +2,16 @@ import {
   MINIMAL_GW_INSPIRED_PVP_V1,
   createPathFinder,
   getSkill,
+  isStandable,
   validatePlayerBuild,
   type Vec2,
 } from "@vibewars/game-core";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { ELEVATION_STEP } from "@vibewars/game-maps/schema";
 
 import { toRenderableWall } from "../match-view.js";
 import { hostMap, mapStructure, teamArenaMapIds } from "../net/maps.js";
-import type { RenderableWall } from "../render/arena-snapshot.js";
+import { ACTOR_RADIUS, type RenderableWall } from "../render/arena-snapshot.js";
 import { DEFAULT_STEP, zoomFor } from "../render/camera-rig.js";
 import { pickSurface } from "../render/layer-surfaces.js";
 import { splashGraph, splashSpawn } from "../ui/splash-fight.js";
@@ -31,6 +32,14 @@ import {
   tutorialPlayerBuild,
   tutorialWorld,
 } from "./tutorial-world.js";
+
+// The catalog as the e2e's bench build has it (#4352): bench-flat, where
+// the tutor stood on the mark, is in no other build.
+vi.stubGlobal("__VIBEWARS_BENCH_REFERENCE__", true);
+vi.resetModules();
+const benchMaps = await import("../net/maps.js");
+const benchWorld = await import("./tutorial-world.js");
+vi.unstubAllGlobals();
 
 const TICK = 1 / MINIMAL_GW_INSPIRED_PVP_V1.tickRateHz;
 const WALK_SPEED = MINIMAL_GW_INSPIRED_PVP_V1.movement.maxSpeedUnitsPerSecond;
@@ -305,6 +314,30 @@ describe("tutorialWorld (#3221)", () => {
     // At walking speed, a straight walk and a little for the bodies about.
     const straight = Math.hypot(teleporter.x - mark.x, teleporter.y - mark.y);
     expect(walk(teleporter, (straight * 1.5) / WALK_SPEED)).toBe(true);
+  });
+
+  // #4352: on bench-flat a wall snapped the post and the mark to one
+  // spot, the tutor stood on the mark, and a tap there targeted the tutor.
+  // Every two-team arena of the bench build, at every size it seats: the
+  // tutorial fights two sides.
+  it.each(
+    benchMaps
+      .arenaIds()
+      .flatMap((mapId) =>
+        benchMaps.hostMap(mapId)?.descriptor.teamCount !== 2
+          ? []
+          : (benchMaps.arenaMap(mapId)?.teamSizes ?? []).map(
+              (teamSize) => [mapId, teamSize] as const,
+            ),
+      ),
+  )("keeps the tutor's post out of a tap's reach of the mark on %s, %i a side", (mapId, size) => {
+    const { map, post, mark } = benchWorld.tutorialWorld(mapId, size, "post", "monk", VIEWPORT);
+    const graph = splashGraph(map);
+    expect(isStandable(graph, post)).toBe(true);
+    expect(isStandable(graph, mark)).toBe(true);
+    // The player on the mark stands MARK_REACH off it, and the tutor's
+    // body is found ACTOR_RADIUS round the post.
+    expect(Math.hypot(mark.x - post.x, mark.y - post.y)).toBeGreaterThan(MARK_REACH + ACTOR_RADIUS);
   });
 });
 
