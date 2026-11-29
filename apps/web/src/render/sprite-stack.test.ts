@@ -1105,3 +1105,13 @@ describe("knockdownBlend (#4286)", () => {
     }
   });
 });
+
+describe("a body without its arms (#4349)", () => {
+  it("keeps every lift of the body, and has fewer slices", () => {
+    const whole = stackSlices("stand", WARRIOR_OUTFIT, undefined, AVERAGE_BODY);
+    const bare = stackSlices("stand", WARRIOR_OUTFIT, undefined, AVERAGE_BODY, true, false);
+    expect(bare.length).toBeLessThan(whole.length);
+    expect(stackLifts(bare)).toBe(stackLifts(whole));
+    expect(bare.length).toBe(whole.length - 7);
+  });
+});

@@ -347,8 +347,10 @@ export function tutorialWorld(
   }
   const fight = { mapId, teamSize, still: false } as const;
   const graph = splashGraph(map);
-  const { structure, wallLayers } = mapStructure(mapId);
-  const walls = map.descriptor.walls.map((wall, at) => toRenderableWall(wall, wallLayers[at] ?? 0));
+  const { structure, wallLayers, wallRocks } = mapStructure(mapId);
+  const walls = map.descriptor.walls.map((wall, at) =>
+    toRenderableWall(wall, wallLayers[at] ?? 0, wallRocks[at]),
+  );
   const ground = structure.ground;
   // Inward from the background's spawn, so the view is filled.
   const edge = splashSpawn(graph, map, fight, 0, teamSize);

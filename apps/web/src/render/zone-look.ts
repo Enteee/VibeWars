@@ -1,4 +1,4 @@
-import type { Vec2, ZoneKind, ZonePhase } from "@vibewars/game-core";
+import { ZONE_RULES, type Vec2, type ZoneKind, type ZonePhase } from "@vibewars/game-core";
 
 import type { RenderableShape } from "./arena-snapshot.js";
 import { shapeOutline } from "./layer-surfaces.js";
@@ -125,14 +125,22 @@ export const ZONE_LOOK: Record<ZoneKind, ZoneLook> = {
 
 /**
  * A timed or moving hazard's edge by phase (#3029, #3053): its width as a
- * multiple of `ZONE_EDGE_WIDTH`. Idle, a plain ring, so it is seen before
- * it fires; telegraphing and active, two and a half times as wide, the
- * brightest thing there, over any ground. Its mark (`hazard-marks.ts`)
- * shows the rest. A matter of play, not decoration, so still motion
- * changes nothing.
+ * multiple of `ZONE_EDGE_WIDTH`. Telegraphing and active, two and a half
+ * times as wide, the brightest thing there, over any ground. Its mark
+ * (`hazard-marks.ts`) shows the rest. A matter of play, not decoration,
+ * so still motion changes nothing.
  */
 export function strikeEdgeScale(phase: ZonePhase): number {
   return phase === "idle" ? 1 : 2.5;
+}
+
+/**
+ * Whether a zone of `kind` in `phase` is ringed: only a strike about to
+ * fire or firing (#3029). Every other zone ends in its material, with no
+ * line (Q224, #4311).
+ */
+export function zoneRinged(kind: ZoneKind, phase: ZonePhase): boolean {
+  return ZONE_RULES[kind].trigger === "strike" && phase !== "idle";
 }
 
 /**

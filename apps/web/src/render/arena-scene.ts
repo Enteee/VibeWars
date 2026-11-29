@@ -15,7 +15,6 @@ import {
   getSkill,
   isStatusId,
   isWeaponId,
-  ZONE_RULES,
   zoneOffsetAt,
   zonePhaseAt,
   polygonCentre,
@@ -221,10 +220,12 @@ import {
   shownFrame,
   type AttackFrame,
 } from "./attack-clock.js";
+import { armLookOf, armMotionOf, shaftKeysOf } from "./arm-geometry.js";
 import { HeldAtlas, type HeldFrame } from "./held-atlas.js";
 import {
   HELD_DISPLAY_BOOST,
   HELD_ITEMS,
+  armSprites,
   heldPhysique,
   heldSprites,
   heldTip,
@@ -502,7 +503,14 @@ import {
 } from "./water-painter.js";
 import { waterPieces, waterShapeOf, type WaterPiece, type WaterShape } from "./water-shape.js";
 import { WaterFx, paintWaterFx, type WaterAt } from "./water-fx.js";
-import { SPIRE_LOOK, ZONE_EDGE_WIDTH, ZONE_LOOK, strikeEdgeScale } from "./zone-look.js";
+import {
+  SPIRE_LOOK,
+  ZONE_EDGE_WIDTH,
+  ZONE_LOOK,
+  strikeEdgeScale,
+  zoneFillAlpha,
+  zoneRinged,
+} from "./zone-look.js";
 import { HAZARD_ART, hazardKindOf, pathMotionAt, phaseProgressAt } from "./hazard-marks.js";
 import {
   OUTSIDE_TILE,
@@ -514,6 +522,8 @@ import {
 } from "./outside-land.js";
 import { GROUND_TILE, groundTileKey, paintDressing } from "./ground-dressing.js";
 import { groundBaker, type GroundRequest } from "./texture-pack/ground-bake.js";
+import { zoneMaterialKey, type ZoneBake, type ZoneMaterialArt } from "./zone-material.js";
+import { shoreMaterialOf, zoneMaterialOf } from "./zone-material-art.js";
 import {
   GroundQuad,
   groundTextures,
@@ -521,6 +531,7 @@ import {
   type SurfaceTile,
 } from "./texture-pack/ground-quad.js";
 import { TILE } from "./texture-pack/materials.js";
+import { rockWallArt, type RockTones } from "./rock-wall.js";
 import { boxOfPoints, faceShades, stencilSteps, type DrawnWall } from "./wall-tops.js";
 import {
   isStonePaving,
@@ -552,8 +563,6 @@ import {
   groundArtOf,
   liquidOf,
   paintZoneGround,
-  paintZoneRelief,
-  paintZoneShadow,
   paintZoneMotion,
   zoneArtOf,
   zoneGroundAlpha,
@@ -587,6 +596,7 @@ import type {
   RenderableWall,
   RenderableShape,
   MapStructure,
+  MapWater,
   MapZone,
 } from "./arena-snapshot.js";
 
@@ -628,9 +638,14 @@ let zoneGroundTextures = 0;
 /** Pavings painted so far: each texture gets a key of its own, across maps and restarts. */
 let pavingTextures = 0;
 
-/** A painted zone's ground (#3052): its art, its image and the texture the image shows. */
+/**
+ * A zone's ground: its material (#4311), the image of its bake and the
+ * texture the image shows, and the art its motion is drawn by (#3052),
+ * which a hazard has none of.
+ */
 interface ZoneGround {
-  readonly art: ZoneArt;
+  readonly material: ZoneMaterialArt;
+  readonly art: ZoneArt | undefined;
   readonly image: Phaser.GameObjects.Image;
   readonly key: string;
   /** A liquid's caustics (#4062) over it, or none. */
@@ -909,6 +924,10 @@ interface HeldDraw {
   readonly band: number;
   readonly front: boolean;
   readonly alpha: number;
+  /** How much larger than its bake it is drawn: held items, not arms (#4349). */
+  readonly boost: number;
+  /** How far over or under its figure's depth it sits, in `HELD_DEPTH_STEP`s. */
+  readonly depth: number;
 }
 
 export class ArenaScene extends Phaser.Scene {
@@ -928,6 +947,10 @@ export class ArenaScene extends Phaser.Scene {
   private deckGroundIcons = new Map<number, Phaser.GameObjects.Image>();
   /** The map's baked ground (#4309), from `loadGround`: what its floor is drawn in. */
   private ground: GroundTextures | undefined;
+  /** Its zones' baked materials (#4311), by `zoneMaterialKey`. */
+  private zoneBakes: ReadonlyMap<string, ZoneBake> = new Map();
+  /** Settles once the zones' materials `loadGround` asked for are in. */
+  private zonesDone: Promise<void> = Promise.resolve();
   /** The floor's grid and the outline's edge, over its grain (#3484). */
   private floorLines: Phaser.GameObjects.Graphics | undefined;
   /** The grid, the arena's edge and the walls (#1353), over the wards; drawn when they change. */
@@ -1094,9 +1117,20 @@ export class ArenaScene extends Phaser.Scene {
         readonly overTunnels: ReadonlyMap<number, readonly Phaser.GameObjects.Image[]>;
       }
     | undefined;
-  /** Each painted zone's ground (#3052), one canvas texture per zone, made when the map changes. */
+  /**
+   * Each painted zone's ground (#3052), one canvas texture per zone, and
+   * each shallow water's bank (#4311), made when the map changes.
+   */
   private zoneGrounds:
-    | { readonly zones: readonly MapZone[]; readonly grounds: readonly (ZoneGround | undefined)[] }
+    | {
+        readonly zones: readonly MapZone[];
+        readonly water: readonly MapWater[];
+        readonly grounds: readonly (ZoneGround | undefined)[];
+        readonly shores: readonly {
+          readonly image: Phaser.GameObjects.Image;
+          readonly key: string;
+        }[];
+      }
     | undefined;
   /**
    * The map's lighting with its zones' lights (#3052) and its portals'
@@ -1431,6 +1465,11 @@ export class ArenaScene extends Phaser.Scene {
     this.warmup = warmup;
   }
 
+  /** Resolves once the last `loadGround`'s zone materials (#4311) are in, or are not wanted. */
+  public zonesLoaded(): Promise<void> {
+    return this.zonesDone;
+  }
+
   /**
    * Resolves once the first frame's work is done: after the first update
    * that draws, or in steps, once the map, its lighting and the roster's
@@ -1444,11 +1483,33 @@ export class ArenaScene extends Phaser.Scene {
    * Bakes the ground of the map `request` names (#4309) in the worker, and
    * keeps its textures for the floor: awaited before the map's first
    * snapshot, so the floor is drawn once, in its material. Resolves to
-   * how long the worker took, ms.
+   * how long the worker took on the floor, ms.
    */
   public async loadGround(request: GroundRequest): Promise<number> {
-    const bake = await bakeGroundOffThread(request);
+    this.zoneBakes = new Map();
+    const bake = await bakeGroundOffThread.floor(request);
     this.ground = groundTextures(this.textures, bake);
+    // Its zones' materials take a second on a map of lava (#4311): baked
+    // next, they never hold the first frame up. A zone has no ground until
+    // they come, and a map left by then never takes them.
+    this.zonesDone = bakeGroundOffThread.zones(request.zones).then(
+      (zones) => {
+        if (this.ground?.mapId !== request.mapId) {
+          return;
+        }
+        this.zoneBakes = new Map(
+          zones.zones.flatMap((zone, index) => {
+            const art = request.zones[index];
+            return art === undefined ? [] : [[zoneMaterialKey(art), zone] as const];
+          }),
+        );
+        this.dropZoneGrounds();
+      },
+      (error: unknown) => {
+        // Its zones keep their flat stand-ins (drawZones).
+        console.error(`[arena] zone materials for "${request.mapId}" failed to bake`, error);
+      },
+    );
     return bake.ms;
   }
 
@@ -1472,9 +1533,24 @@ export class ArenaScene extends Phaser.Scene {
           actor.weaponId !== undefined && isWeaponId(actor.weaponId) ? actor.weaponId : "unarmed";
         const offhand =
           actor.offhandId === "shield" || actor.offhandId === "focus" ? [actor.offhandId] : [];
-        return [weapon, ...offhand].map((item) => ({ item, accent }));
+        return [
+          ...[weapon, ...offhand].map((item) => ({ item, accent })),
+          armLookOf(this.stackLook(actor)),
+        ];
       }),
     );
+    const armLooks = this.snapshot.actors
+      .filter(isStackedFigure)
+      .map((actor) => armLookOf(this.stackLook(actor)));
+    this.heldAtlas?.bakeReaches(armLooks);
+    for (const actor of this.snapshot.actors.filter(isStackedFigure)) {
+      if (actor.weaponId !== undefined) {
+        this.heldAtlas?.bakeKeys(
+          armLookOf(this.stackLook(actor)),
+          shaftKeysOf(HELD_ITEMS, actor.weaponId),
+        );
+      }
+    }
     // The creatures on the field too (#4171), in the same build and
     // upload. Every other look the seats' professions and the map can
     // bring on then bakes alone, one per task, off the frame path, so it
@@ -2705,7 +2781,7 @@ export class ArenaScene extends Phaser.Scene {
    * off-hand at their hand anchors, queued to be drawn with its figure.
    * An item not baked yet is none: never a flat mark.
    */
-  private queueHeld(actor: RenderableActor, heading: number): HeldBody {
+  private queueHeld(actor: RenderableActor, heading: number, pose: StackPose): HeldBody {
     const body: HeldBody = {
       weaponId: actor.weaponId,
       offhandId: actor.offhandId,
@@ -2720,7 +2796,35 @@ export class ArenaScene extends Phaser.Scene {
     const accent = teamColour(actor.team);
     const band = characterBand(actor.layer, this.snapshot.structure.layerCount);
     const { x, y } = actor.position;
-    heldSprites(HELD_ITEMS, body, this.heldFrameOf(actor)).forEach((sprite, i) => {
+    const look = this.stackLook(actor);
+    const arms = armLookOf(look);
+    const held = this.heldFrameOf(actor);
+    armSprites(
+      HELD_ITEMS,
+      body,
+      held,
+      look.physique.build,
+      look.physique.height,
+      armMotionOf(pose),
+    ).forEach((sprite) => {
+      const frame = atlas.frame(arms, sprite.key, sprite.hand, heading);
+      if (frame !== undefined) {
+        this.heldDraws.push({
+          id: `${actor.id}#arm-${sprite.hand}`,
+          actor,
+          frame,
+          x: x + sprite.dx * actor.radius,
+          y: y + sprite.dy * actor.radius,
+          depthY: y,
+          band,
+          front: sprite.front,
+          alpha: 1,
+          boost: 1,
+          depth: 0.5,
+        });
+      }
+    });
+    heldSprites(HELD_ITEMS, body, held).forEach((sprite, i) => {
       const frame = atlas.frame({ item: sprite.item, accent }, sprite.key, sprite.hand, heading);
       if (frame !== undefined) {
         this.heldDraws.push({
@@ -2733,6 +2837,8 @@ export class ArenaScene extends Phaser.Scene {
           band,
           front: sprite.front,
           alpha: sprite.alpha,
+          boost: HELD_DISPLAY_BOOST,
+          depth: 1,
         });
       }
     });
@@ -2767,6 +2873,8 @@ export class ArenaScene extends Phaser.Scene {
         band: characterBand(actor.layer, this.snapshot.structure.layerCount),
         front: false,
         alpha: 1,
+        boost: HELD_DISPLAY_BOOST,
+        depth: 1,
       });
     }
   }
@@ -2793,7 +2901,7 @@ export class ArenaScene extends Phaser.Scene {
       } else if (image.frame.name !== frame.name) {
         image.setFrame(frame.name);
       }
-      const size = (actor.radius / frame.radius) * HELD_DISPLAY_BOOST;
+      const size = (actor.radius / frame.radius) * draw.boost;
       const base = renderOrder({ kind: "character", band: draw.band, part: "figure" });
       const depth = base + Math.min(Math.max(draw.depthY * depthPerY, 0), FIGURE_DEPTH_SPAN * 0.99);
       const covered = hiddenAt(this.occluders, actor.layer, draw.x, draw.y);
@@ -2801,7 +2909,7 @@ export class ArenaScene extends Phaser.Scene {
         .setOrigin(frame.pivotX / frame.width, frame.pivotY / frame.height)
         .setDisplaySize(frame.width * size, frame.height * size)
         .setPosition(draw.x, draw.y)
-        .setDepth(depth + (draw.front ? HELD_DEPTH_STEP : -HELD_DEPTH_STEP))
+        .setDepth(depth + (draw.front ? draw.depth : -draw.depth) * HELD_DEPTH_STEP)
         .setTint(this.bodyTint(actor) ?? 0xffffff)
         .setAlpha(draw.alpha)
         .setVisible(!covered);
@@ -3585,7 +3693,8 @@ export class ArenaScene extends Phaser.Scene {
         swingTrail: this.swingTrail(actor, frame),
       };
       const heading = this.figureHeading(actor);
-      const figure = this.stackAtlas?.frame(this.stackLook(actor), heading, this.figurePose(actor));
+      const pose = this.figurePose(actor);
+      const figure = this.stackAtlas?.frame(this.stackLook(actor), heading, pose);
       if (figure === undefined) {
         // Its look is still baking: the flat disc until it is (ADR-0057).
         paintStandingBody(phaserPainter(g), body, phaserPainter(marks));
@@ -3599,7 +3708,7 @@ export class ArenaScene extends Phaser.Scene {
           rise: 0,
           alpha: 1,
         });
-        held = this.queueHeld(actor, heading);
+        held = this.queueHeld(actor, heading, pose);
       }
       this.drawCastGlow(marks, actor, frame, held);
     }
@@ -4875,7 +4984,7 @@ export class ArenaScene extends Phaser.Scene {
         this.buildWaterCells(structure.ground);
       },
       (): void => {
-        this.zoneGroundsOf(structure.zones);
+        this.zoneGroundsOf(structure);
       },
     ];
     void runInSteps(textures, this.schedule, alive)
@@ -5040,7 +5149,7 @@ export class ArenaScene extends Phaser.Scene {
     const drawn = (layer: number, wall: TexturedWall): void => {
       drawnWalls.set(layer, [...(drawnWalls.get(layer) ?? []), wall]);
     };
-    for (const wall of next.walls) {
+    for (const [index, wall] of next.walls.entries()) {
       const held = deckHeldBy(wall, next.structure);
       const g = this.structureAt(
         held === undefined
@@ -5086,6 +5195,21 @@ export class ArenaScene extends Phaser.Scene {
         continue;
       }
       const lit = litStructurePalette(palette, next.lighting, wall, wall.layer);
+      // A rock wall is one rock (#4379), in its own art: it shuts the stone of a wall behind it.
+      // Over a tunnel it draws built, as its pieces fade with the cover (no map has one).
+      if (wall.rock === true && held === undefined && over === undefined) {
+        const flat = next.structure.layerCount === 1;
+        const box = texturedWall(
+          wall,
+          flat ? 0 : base,
+          flat ? 0 : base + WALL_HEIGHT,
+          lit,
+          undefined,
+        );
+        this.paintRockWall(g, box, index, line, next.lighting, materialsOf(next.structure).decor);
+        drawn(wall.layer, box);
+        continue;
+      }
       if (next.structure.layerCount === 1) {
         this.drawFlatWall(g, wall, line, lit);
         drawn(wall.layer, texturedWall(wall, 0, 0, lit, undefined));
@@ -6199,6 +6323,49 @@ export class ArenaScene extends Phaser.Scene {
     this.strokeShape(g, wall);
   }
 
+  /**
+   * A rock wall (#4379) as one rock: `rockWallArt` of its top and faces
+   * in the biome's boulder stone, lit by the light where it stands as a
+   * textured wall is. Drawn once with the map.
+   */
+  private paintRockWall(
+    g: Phaser.GameObjects.Graphics,
+    box: TexturedWall,
+    seed: number,
+    line: number,
+    lighting: MapLighting | undefined,
+    tones: RockTones,
+  ): void {
+    const { wall, top, drawn, shades } = box;
+    const light = lighting === undefined ? 0xffffff : structureTint(lighting, wall, wall.layer);
+    const art = rockWallArt(
+      {
+        outline: shapeOutline(wall).map(({ x, y }) => ({ x, y: y - top })),
+        triangles: drawn.top,
+      },
+      drawn.faces.map((polygon, at) => ({ polygon, shades: shades[at] ?? [] })),
+      seed,
+      tones,
+    );
+    for (const { points, colours } of art.fills) {
+      shadeFan(
+        g,
+        points,
+        colours.map((colour) => multiplyColour(colour, light)),
+      );
+    }
+    for (const { points, colour, width, closed } of art.lines) {
+      g.lineStyle(line * width, multiplyColour(colour, light), 1);
+      const ends = closed ? points.length : points.length - 1;
+      for (let at = 0; at < ends; at += 1) {
+        const [from, to] = [points[at], points[(at + 1) % points.length]];
+        if (from !== undefined && to !== undefined) {
+          g.lineBetween(from.x, from.y, to.x, to.y);
+        }
+      }
+    }
+  }
+
   /** A wall with height: its front face, its top, and a lit edge along the top's front. */
   private drawWallBox(
     g: Phaser.GameObjects.Graphics,
@@ -6842,7 +7009,7 @@ export class ArenaScene extends Phaser.Scene {
     }
     const line = 1 / (this.view?.zoom ?? 1);
     const { zones, ground } = this.snapshot.structure;
-    const grounds = this.zoneGroundsOf(zones);
+    const grounds = this.zoneGroundsOf(this.snapshot.structure);
     for (const [index, zone] of zones.entries()) {
       let g = this.zoneGraphics.get(zone.layer);
       if (g === undefined) {
@@ -6858,16 +7025,25 @@ export class ArenaScene extends Phaser.Scene {
       g.save();
       g.translateCanvas(moved.x, moved.y - lift);
       const painted = grounds[index];
-      if (painted !== undefined) {
-        const { left, top } = painted.art.bounds;
-        const alpha = zoneGroundAlpha(painted.art, look, this.now, this.reducedMotion);
+      if (painted === undefined) {
+        // Until its material is baked, or for good if the bake failed, a
+        // zone stands in as its flat fill: never unseen lava (#4311).
+        g.fillStyle(look.fill, zoneFillAlpha(look, this.now, this.reducedMotion));
+        this.fillShape(g, zone.area);
+      } else {
+        const { left, top } = painted.material.bounds;
+        const { art } = painted;
+        const alpha =
+          art === undefined ? 1 : zoneGroundAlpha(art, look, this.now, this.reducedMotion);
         painted.image.setPosition(left + moved.x, top + moved.y - lift).setAlpha(alpha);
         if (painted.caustics !== undefined) {
           painted.caustics.shader.setPosition(left + moved.x, top + moved.y - lift);
           painted.caustics.uniforms.time = this.reducedMotion ? 0 : this.now;
           painted.caustics.uniforms.alpha = alpha;
         }
-        paintZoneMotion(this.zoneMotionPainter(g), painted.art, line, this.now, this.reducedMotion);
+        if (art !== undefined) {
+          paintZoneMotion(this.zoneMotionPainter(g), art, line, this.now, this.reducedMotion);
+        }
       }
       // A timed or moving hazard (#3029) is drawn by its phase on the match
       // clock, where its path has taken it: the host strikes by the same.
@@ -6885,16 +7061,19 @@ export class ArenaScene extends Phaser.Scene {
           ...pathMotionAt(zone.path, clock),
         });
       }
-      const edgeScale = ZONE_RULES[zone.kind].trigger === "strike" ? strikeEdgeScale(phase) : 1;
-      // A zone with a ground is drawn by its rounded outline, its shadow under its edge (#4037).
+      // A zone ends in its material, with no line (Q224, #4311): only a
+      // strike telegraphing or striking is ringed, as that ring is gameplay.
       const drawn: RenderableShape =
-        painted === undefined ? zone.area : { kind: "polygon", points: painted.art.outline };
-      if (painted !== undefined) {
-        paintZoneShadow(this.zoneMotionPainter(g), painted.art.outline, line);
+        painted === undefined ? zone.area : { kind: "polygon", points: painted.material.outline };
+      if (zoneRinged(zone.kind, phase)) {
+        // A boulder's edge stays faint: the rock is what is seen coming.
+        g.lineStyle(
+          ZONE_EDGE_WIDTH * strikeEdgeScale(phase) * line,
+          look.edge,
+          hazard === "boulder" ? 0.4 : 1,
+        );
+        this.strokeShape(g, drawn);
       }
-      // A boulder's edge stays faint: the rock is what is seen coming.
-      g.lineStyle(ZONE_EDGE_WIDTH * edgeScale * line, look.edge, hazard === "boulder" ? 0.4 : 1);
-      this.strokeShape(g, drawn);
       if (zone.kind === "draining-spire") {
         this.drawSpire(g, drawn, line);
       }
@@ -7007,21 +7186,39 @@ export class ArenaScene extends Phaser.Scene {
    * once: a kind still drawn flat has none. Made again only when the map's
    * zones change.
    */
-  private zoneGroundsOf(zones: readonly MapZone[]): readonly (ZoneGround | undefined)[] {
-    if (this.zoneGrounds?.zones === zones) {
+  private zoneGroundsOf(structure: MapStructure): readonly (ZoneGround | undefined)[] {
+    const { zones, water, ground } = structure;
+    if (this.zoneGrounds?.zones === zones && this.zoneGrounds.water === water) {
       return this.zoneGrounds.grounds;
     }
     this.dropZoneGrounds();
     const grounds = zones.map((zone, index) => {
-      const art = zoneArtOf(zone, index);
-      if (art === undefined) {
+      const material = zoneMaterialOf(zone, index);
+      const bake = this.zoneBakes.get(zoneMaterialKey(material));
+      if (bake === undefined) {
         return undefined;
       }
+      const art = zoneArtOf(zone, index);
       const depth = renderOrder({ kind: "zone", layer: zone.layer, part: "ground" });
-      const ground = this.paintGround(art, 0, depth, true);
-      return { art, ...ground, caustics: this.zoneCausticsOf(art, zone.layer, ground.key) };
+      const ground = this.materialGround(material, bake, depth);
+      const caustics =
+        art === undefined ? undefined : this.zoneCausticsOf(art, material, zone.layer, ground.key);
+      return { material, art, ...ground, caustics };
     });
-    this.zoneGrounds = { zones, grounds };
+    // A bank is still and stays where its water is: placed once, on its layer.
+    const shores = water.flatMap((body, index) => {
+      const material = shoreMaterialOf(body, index);
+      const bake =
+        material === undefined ? undefined : this.zoneBakes.get(zoneMaterialKey(material));
+      if (material === undefined || bake === undefined) {
+        return [];
+      }
+      const depth = renderOrder({ kind: "water", layer: body.layer, part: "shore" });
+      const shore = this.materialGround(material, bake, depth);
+      shore.image.y -= elevationOf(body.layer, ground);
+      return [shore];
+    });
+    this.zoneGrounds = { zones, water, grounds, shores };
     return grounds;
   }
 
@@ -7033,6 +7230,7 @@ export class ArenaScene extends Phaser.Scene {
    */
   private zoneCausticsOf(
     art: ZoneArt,
+    material: ZoneMaterialArt,
     layer: number,
     ground: string,
   ): ZoneCausticsDraw | undefined {
@@ -7041,7 +7239,7 @@ export class ArenaScene extends Phaser.Scene {
       return undefined;
     }
     const { colour, cell, strength } = ZONE_CAUSTICS[liquid];
-    const { left, top, width, height } = art.bounds;
+    const { left, top, width, height } = material.bounds;
     const uniforms = { time: 0, alpha: 1 };
     const shader = this.add
       .shader(
@@ -7075,16 +7273,36 @@ export class ArenaScene extends Phaser.Scene {
     return { shader, uniforms };
   }
 
+  /** A zone's material, baked in the worker (#4311), as an image at `depth` over its bounds. */
+  private materialGround(
+    material: ZoneMaterialArt,
+    bake: ZoneBake,
+    depth: number,
+  ): { readonly image: Phaser.GameObjects.Image; readonly key: string } {
+    const key = `zone-ground-${String(zoneGroundTextures)}`;
+    zoneGroundTextures += 1;
+    const texture = this.textures.createCanvas(key, bake.width, bake.height);
+    if (texture === null) {
+      throw new Error("zones: could not create a zone's ground");
+    }
+    texture.context.putImageData(new ImageData(bake.data, bake.width, bake.height), 0, 0);
+    texture.refresh();
+    const image = this.add
+      .image(material.bounds.left, material.bounds.top, key)
+      .setOrigin(0, 0)
+      .setScale(1 / bake.scale)
+      .setDepth(depth);
+    return { image, key };
+  }
+
   /**
    * `art`'s still ground painted once onto a canvas texture of its own,
-   * as an image `lift` world units up at `depth`: a zone's, with its
-   * `relief` (#4037), or lava paving's (#3245), without.
+   * as an image `lift` world units up at `depth`: lava paving's (#3245).
    */
   private paintGround(
     art: ZoneArt,
     lift: number,
     depth: number,
-    relief: boolean,
   ): { readonly image: Phaser.GameObjects.Image; readonly key: string } {
     const { width, height } = art.bounds;
     const scale = Math.min(ZONE_TEXTURE_SCALE, ZONE_TEXTURE_MAX_SIDE / Math.max(1, width, height));
@@ -7099,9 +7317,6 @@ export class ArenaScene extends Phaser.Scene {
       throw new Error("zones: could not create a zone's ground");
     }
     paintZoneGround(texture.context, art, scale);
-    if (relief) {
-      paintZoneRelief(texture.context, art, scale);
-    }
     texture.refresh();
     const image = this.add
       .image(art.bounds.left, art.bounds.top - lift, key)
@@ -7170,7 +7385,6 @@ export class ArenaScene extends Phaser.Scene {
           groundArtOf("lava", paving.area, index),
           elevationOf(paving.layer, structure.ground),
           renderOrder({ kind: "paving", layer: paving.layer }),
-          false,
         ),
       );
     const covers = structure.tunnels.flatMap((tunnel, at) =>
@@ -7265,6 +7479,10 @@ export class ArenaScene extends Phaser.Scene {
         this.textures.remove(painted.key);
         painted.caustics?.shader.destroy();
       }
+    }
+    for (const shore of this.zoneGrounds?.shores ?? []) {
+      shore.image.destroy();
+      this.textures.remove(shore.key);
     }
     this.zoneGrounds = undefined;
   }
@@ -7589,7 +7807,7 @@ function greyOf(share: number): number {
  * bright each corner of each of its faces is, where its top is, and its
  * lit colours.
  */
-interface TexturedWall {
+export interface TexturedWall {
   readonly drawn: DrawnWall;
   /** Per face in `drawn.faces`, per corner: `faceShades`. */
   readonly shades: readonly (readonly number[])[];
@@ -7600,9 +7818,10 @@ interface TexturedWall {
 
 /**
  * What a wall standing from lift `base` to `top` draws, through `piece`'s
- * box when it is split over tunnels: its front faces, and its top.
+ * box when it is split over tunnels: its front faces, and its top. A rock
+ * wall (#4379) is one rock in its own art, so not in the stone's stencil.
  */
-function texturedWall(
+export function texturedWall(
   wall: RenderableWall,
   base: number,
   top: number,
@@ -7625,7 +7844,7 @@ function texturedWall(
     shades: faces.map(({ shades }) => shades),
     drawn: {
       group: piece?.tunnel,
-      textured: true,
+      textured: wall.rock !== true,
       faces: faces.map(({ polygon }) => polygon),
       top: cut(
         shapeTriangles(wall).map((corners) => corners.map(({ x, y }) => ({ x, y: y - top }))),
