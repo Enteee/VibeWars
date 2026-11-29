@@ -9,11 +9,12 @@ import {
 } from "./bake-tile.js";
 import type { MapLook } from "../arena-palette.js";
 import { mapVariant } from "./map-variant.js";
-import { COVER, NATURAL, material, type Material } from "./materials.js";
+import { COVER, NATURAL, dimmed, material, type Material } from "./materials.js";
 
 /**
  * A map's ground, baked (#4309): its biome's floor tile varied as the map,
- * its two natural covers and where they lie. What the worker is asked for
+ * its two natural covers and where they lie, and the stone its walls,
+ * decks and pavings are built of (#4310). What the worker is asked for
  * and what it posts back.
  */
 
@@ -55,6 +56,11 @@ export interface GroundBake {
   readonly coverA: GroundTile;
   readonly coverB: GroundTile;
   readonly mask: CoverMask;
+  /** The biome's built stone (#4310): a wall's top and face, a deck's top, a paving's stones. */
+  readonly top: GroundTile;
+  readonly face: GroundTile;
+  readonly deck: GroundTile;
+  readonly paving: GroundTile;
   /** How long the bake took in the worker, ms. */
   readonly ms: number;
 }
@@ -88,24 +94,44 @@ function cached(key: string, bake: () => TilePixels): TilePixels {
   return pixels;
 }
 
-const floorTile = (m: Material): TilePixels => cached(JSON.stringify(m), () => bakeTile(m));
+const tileOf = (m: Material): GroundTile => ({
+  pixels: cached(JSON.stringify(m), () => bakeTile(m)),
+  scale: m.scale,
+});
+
+/** A deck's top and a paving's stones: the wall top at this brightness (study #4291). */
+const DECK_LIFT = 0.5;
+const PAVING_LIFT = 0.62;
+/** How far a deck's seed is moved off the top's, so the two do not line up. */
+const DECK_SEED = 3;
 
 /** `request`'s ground. Pure but for the tile cache, so the worker and a test run it alike. */
 export function bakeGround(request: GroundRequest): GroundBake {
   const started = performance.now();
   const { biome, ascentAct, mapId } = request;
   const variant = mapVariant(mapId);
-  const floorM = material(biome, "floor", variant, ascentAct);
+  const topM = material(biome, "top", variant, ascentAct);
   const cover = COVER[biome];
   const natural = (kind: keyof typeof NATURAL, seed: number): GroundTile => ({
     pixels: cached(`${kind}:${String(seed)}`, () => bakeNatural(NATURAL[kind], seed)),
     scale: NATURAL[kind].scale,
   });
-  const floor = { pixels: floorTile(floorM), scale: floorM.scale };
+  const floor = tileOf(material(biome, "floor", variant, ascentAct));
   const coverA = natural(cover.a, variant.seed);
   const coverB = natural(cover.b, variant.seed + 1);
   const mask = bakeCoverMask(biome, variant.seed, request.width, request.height);
-  return { mapId, floor, coverA, coverB, mask, ms: performance.now() - started };
+  return {
+    mapId,
+    floor,
+    coverA,
+    coverB,
+    mask,
+    top: tileOf(topM),
+    face: tileOf(material(biome, "face", variant, ascentAct)),
+    deck: tileOf(dimmed(topM, DECK_LIFT, DECK_SEED)),
+    paving: tileOf(dimmed(topM, PAVING_LIFT, 0)),
+    ms: performance.now() - started,
+  };
 }
 
 /** What `groundBaker` needs of a `Worker`; a test hands in a fake. */

@@ -4,7 +4,12 @@ import { ARENA_ATLAS_JSON, ARENA_ATLAS_SVG } from "./arena-atlas.js";
 
 // Phaser probes for a browser when it loads: the scene and the ground quad only need base classes.
 vi.mock("phaser", () => ({
-  default: { Scene: Object, GameObjects: { Shader: Object }, TintModes: { MULTIPLY: 0, FILL: 1 } },
+  default: {
+    Scene: Object,
+    GameObjects: { Shader: Object },
+    TintModes: { MULTIPLY: 0, FILL: 1 },
+    BlendModes: { MULTIPLY: 2 },
+  },
 }));
 
 const { ArenaScene, DIAGRAM_RING_SCALE, drawDiagramRing, drawRing } =
@@ -310,17 +315,26 @@ describe("ArenaScene tunnel cutaway (#3272)", () => {
   });
 });
 
-describe("ArenaScene wall tops (#3808)", () => {
+describe("ArenaScene wall tops and faces (#3808, #4310)", () => {
   /** A scene whose factories write down the sprites they make. */
-  const sceneLog = (): { scene: object; sprites: string[]; stencils: number[] } => {
+  const sceneLog = (): {
+    scene: object;
+    sprites: string[];
+    stencils: number[];
+    wallTextures: unknown[];
+    overTunnels: Map<number, unknown[]>;
+  } => {
     const sprites: string[] = [];
     const stencils: number[] = [];
     const chain = (): object =>
       new Proxy({}, { get: (_target, name) => (name === "then" ? undefined : () => chain()) });
+    const overTunnels = new Map<number, unknown[]>();
+    const tile = (key: string) => ({ key, scale: 128 });
     const scene = Object.assign(new ArenaScene(), {
       wallTextures: [],
       decksOverTunnels: new Map(),
-      textures: { exists: () => true },
+      wallTexturesOverTunnels: overTunnels,
+      ground: { face: tile("ground-face"), top: tile("ground-top") },
       make: { graphics: chain },
       add: {
         graphics: chain,
@@ -334,52 +348,55 @@ describe("ArenaScene wall tops (#3808)", () => {
         },
       },
     });
-    return { scene, sprites, stencils };
+    return {
+      scene,
+      sprites,
+      stencils,
+      get wallTextures() {
+        return (scene as unknown as { wallTextures: unknown[] }).wallTextures;
+      },
+      overTunnels,
+    };
   };
   const square = [
     { x: 0, y: 0 },
     { x: 100, y: 0 },
     { x: 100, y: 100 },
   ];
-  const layers = new Map([
-    [
-      1,
+  const layers = (group: number | undefined) =>
+    new Map([
       [
-        {
-          drawn: { group: undefined, faces: [], top: [square] },
-          wall: { kind: "rect", x: 0, y: 0, width: 100, height: 100 },
-          top: 0,
-          lit: { wallStroke: 0, wallLit: 0 },
-        },
+        1,
+        [
+          {
+            drawn: { group, textured: true, faces: [square], top: [square] },
+            shades: [[0.5, 0.5, 1]],
+            wall: { kind: "rect", x: 0, y: 0, width: 100, height: 100 },
+            top: 0,
+            lit: { wallStroke: 0, wallLit: 0 },
+          },
+        ],
       ],
-    ],
-  ]);
+    ]);
   interface Draws {
     drawWallTextures(...args: unknown[]): void;
   }
 
-  it("tops an outlined basalt map's walls with the basalt tile, through a stencil of the tops", () => {
+  it("lays the face stone, then the top stone, each through a stencil shut round it", () => {
     const { scene, sprites, stencils } = sceneLog();
-    const structure = { bounds: { kind: "outline", outside: "basalt", outline: [] } };
-    (scene as Draws).drawWallTextures(structure, layers, 1, undefined);
-    expect(sprites).toEqual(["wall-top-basalt"]);
-    // Shut the box, open the tops, open the box again after.
-    expect(stencils).toEqual([1, 0, 0]);
+    (scene as Draws).drawWallTextures(layers(undefined), 1, undefined);
+    expect(sprites).toEqual(["ground-face", "ground-top"]);
+    // The box is shut first, and opened again after the tops.
+    expect(stencils[0]).toBe(1);
+    expect(stencils.at(-1)).toBe(0);
   });
 
-  it("gives a forest map's walls the rock tile", () => {
-    const { scene, sprites } = sceneLog();
-    const structure = { bounds: { kind: "outline", outside: "forest", outline: [] } };
-    (scene as Draws).drawWallTextures(structure, layers, 1, undefined);
-    expect(sprites).toEqual(["wall-top-rock"]);
-  });
-
-  it("leaves a rectangular map's walls flat", () => {
-    const { scene, sprites, stencils } = sceneLog();
-    const structure = { bounds: { kind: "rect" } };
-    (scene as Draws).drawWallTextures(structure, layers, 1, undefined);
-    expect(sprites).toEqual([]);
-    expect(stencils).toEqual([]);
+  it("puts the stone of a wall over a tunnel with that tunnel, to fade with its cover", () => {
+    const log = sceneLog();
+    (log.scene as Draws).drawWallTextures(layers(7), 1, undefined);
+    expect(log.overTunnels.get(7)).toHaveLength(2);
+    // Only the stencils stay with the map's own textures.
+    expect(log.wallTextures).toHaveLength(log.stencils.length);
   });
 });
 
