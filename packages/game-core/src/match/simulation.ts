@@ -75,8 +75,8 @@ import {
   sharesFloor,
   type FloorTransition,
 } from "./layer-rules.js";
+import { sharedLayeredNavGraph } from "./nav-cache.js";
 import {
-  buildLayeredNavGraph,
   createLayeredPathFinder,
   navGraphFor,
   isStandable,
@@ -1838,7 +1838,8 @@ export class MatchSimulation {
     this.#outlineEdge = polygonSides(this.#layers?.outline?.polygon ?? []);
     this.#mapWalls = options.walls ?? [];
     this.#rampRims = this.#layers === undefined ? [] : rampRims(this.#layers);
-    this.#gatedGraphs = buildLayeredNavGraph(
+    this.#gatedGraphs = sharedLayeredNavGraph(
+      this.#layers,
       this.#layers === undefined
         ? [{ walls: this.#mapWalls, water: [], walkable: [], open: [] }]
         : this.#layers.walls.map((walls, layer) => ({
