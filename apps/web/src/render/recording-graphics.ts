@@ -102,6 +102,21 @@ export class RecordingGraphics {
     return this;
   }
 
+  /** A gradient fill (a wall face's shade, #4310): as solid as its least solid corner. */
+  public fillGradientStyle(
+    _topLeft: number,
+    _topRight: number,
+    _bottomLeft: number,
+    _bottomRight: number,
+    alphaTopLeft = 1,
+    alphaTopRight = alphaTopLeft,
+    alphaBottomLeft = alphaTopLeft,
+    alphaBottomRight = alphaTopLeft,
+  ): this {
+    this.fillAlpha = Math.min(alphaTopLeft, alphaTopRight, alphaBottomLeft, alphaBottomRight);
+    return this;
+  }
+
   public fillPoints(points: readonly Vec2[]): this {
     this.record(points);
     return this;

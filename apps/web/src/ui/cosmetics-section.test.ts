@@ -445,7 +445,14 @@ describe("Options > Cosmetics, the preview's professions (#4177)", () => {
       createElement: () => new FakeElement(),
       addEventListener: () => undefined,
       removeEventListener: () => undefined,
+      documentElement: { clientWidth: 1280 },
     });
+    vi.stubGlobal("window", {
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    });
+    vi.stubGlobal("scrollX", 0);
+    vi.stubGlobal("getComputedStyle", () => ({ direction: "ltr" }));
   });
   afterEach(() => {
     vi.unstubAllGlobals();

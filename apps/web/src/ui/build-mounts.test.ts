@@ -50,6 +50,7 @@ describe("the Character Builder's parts, on any screen that hosts a build (#2226
       createTextNode: (text: string) => Object.assign(new FakeElement(), { textContent: text }),
       addEventListener: () => undefined,
       removeEventListener: () => undefined,
+      documentElement: { clientWidth: 1366 },
     });
     vi.stubGlobal("window", {
       innerWidth: 1366,
@@ -57,6 +58,8 @@ describe("the Character Builder's parts, on any screen that hosts a build (#2226
       addEventListener: () => undefined,
       removeEventListener: () => undefined,
     });
+    vi.stubGlobal("scrollX", 0);
+    vi.stubGlobal("getComputedStyle", () => ({ direction: "ltr" }));
     character = member();
     set = 0;
     commits = [];

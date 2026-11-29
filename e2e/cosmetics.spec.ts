@@ -86,3 +86,38 @@ test("the preview's profession picker opens its grid and picks on a phone (#4325
   await expect(grid).toHaveCount(0);
   await expect(opener).toHaveAttribute("data-value", picked ?? "");
 });
+
+test("on a phone no profession is cut off, in the grid or on its button (#4342)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("./");
+  await openCosmetics(page);
+  const opener = primaryOpener(page);
+  const grid = page.locator(".cosmetics-professions .profession-grid:not([hidden])");
+  // The longest name, unless it is the secondary, which the grid leaves out.
+  const secondary = page.locator(
+    '.cosmetics-professions .editor-profession[data-which="secondary"]',
+  );
+  const longest =
+    (await secondary.getAttribute("data-value")) === "elementalist"
+      ? "necromancer"
+      : "elementalist";
+  const longestCell = grid.locator(`.profession-cell[data-profession="${longest}"]`);
+  await opener.click();
+  await longestCell.click();
+  await expect(opener).toHaveAttribute("data-value", longest);
+  const fits = (node: Element): boolean => node.scrollWidth <= node.clientWidth;
+  expect(await opener.evaluate(fits)).toBe(true);
+  await opener.click();
+  const cells = grid.locator(".profession-cell");
+  await expect(cells.first()).toBeVisible();
+  for (const cell of await cells.all()) {
+    // The grid scrolls in itself: a cell below its fold is brought up first.
+    await cell.scrollIntoViewIfNeeded();
+    const box = await cell.boundingBox();
+    expect(box?.x).toBeGreaterThanOrEqual(8);
+    expect((box?.x ?? 0) + (box?.width ?? Infinity)).toBeLessThanOrEqual(390 - 8);
+  }
+  expect(await longestCell.evaluate(fits)).toBe(true);
+});
