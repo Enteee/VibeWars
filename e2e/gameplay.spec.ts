@@ -1054,6 +1054,9 @@ test("the HUD's energy bar shows its regeneration as arrows (#504)", async ({ pa
 test("an RMB drag pans; a left click then walks to the panned point; letting go comes back (#442)", async ({
   page,
 }) => {
+  // A solo match's start (~45 s on a loaded runner), the zoom, the pan and
+  // three walks outrun the default 60 s.
+  test.slow();
   // Narrow and tall, so the arena is wider than the view and the pan has
   // room: every arena today fits a 16:9 window's view across.
   await page.setViewportSize({ width: 600, height: 900 });
