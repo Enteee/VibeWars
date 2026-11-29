@@ -28,7 +28,16 @@ import { parseArgs } from "node:util";
 import { chromium } from "@playwright/test";
 
 import { getSkill } from "../../packages/game-core/dist/index.js";
-import { advance, captureState, cycleSkills, describeTry, waitEvent, walkTo } from "./actions.mjs";
+import {
+  advance,
+  captureState,
+  cycleSkills,
+  describeTry,
+  healHurt,
+  readHud,
+  waitEvent,
+  walkTo,
+} from "./actions.mjs";
 import { musicSettled } from "./plan.mjs";
 
 const PORT = 4322;
@@ -71,6 +80,8 @@ const towerMap = JSON.parse(
 const TOWER_GATES = /** @type {{ gates: GateDef[] }} */ (towerMap).gates;
 /** The seat an action shot takes: an Elementalist's, for a cast with something to see (#3982). */
 const CASTER_SEAT = /Elementalist|\(E\/|\/E\)/;
+/** The heal shot's seat: a Monk's, whose bar holds the heals (#4373). */
+const HEALER_SEAT = /Monk|\(Mo\/|\/Mo\)/;
 /** The wall time one try of a scene may take: 35 s of match time is about 7 min at 12x on a slow runner. */
 const TRY_WALL_MS = 8 * 60_000;
 /** The wall time all tries of one scene may take together. */
@@ -94,13 +105,47 @@ function sceneBudget(id) {
 const ACTION_MS = 35_000;
 /** @typedef {{ kind: string, skillId: string, own: boolean }} Combat */
 /**
- * The action shots: the map, and the event that starts each.
- * @type {Record<string, { map: string, wanted: (event: Combat) => boolean }>}
+ * A heal skill's target rule (#4373); undefined for a skill that heals nobody.
+ *
+ * @param {string} skillId
+ */
+function healRule(skillId) {
+  const skill = getSkill(skillId);
+  return skill !== undefined && JSON.stringify(skill.effects).includes('"kind":"heal"')
+    ? skill.target
+    : undefined;
+}
+/** @typedef {import("./actions.mjs").Steps} Steps */
+/** @type {(page: import("@playwright/test").Page, stepper: Steps) => Promise<string>} */
+const castAll = async (page, stepper) => {
+  await cycleSkills(page, stepper);
+  return "cast all";
+};
+/**
+ * The action shots: the map, the seat taken, what the player presses
+ * between waits (it says what it did, for the try's log), and the event
+ * that starts each.
+ * @type {Record<string, { map: string, seat: RegExp, play: typeof castAll, wanted: (event: Combat) => boolean }>}
  */
 const ACTIONS = {
-  cast: { map: "arena-canyon", wanted: (e) => e.own && e.kind === "damage" && e.skillId !== "" },
-  heal: { map: "ember-pits", wanted: (e) => e.own && e.kind === "heal" && e.skillId !== "" },
-  ramp: { map: "broken-tower", wanted: (e) => e.own && e.kind === "damage" },
+  cast: {
+    map: "arena-canyon",
+    seat: CASTER_SEAT,
+    play: castAll,
+    wanted: (e) => e.own && e.kind === "damage" && e.skillId !== "",
+  },
+  heal: {
+    map: "ember-pits",
+    seat: HEALER_SEAT,
+    play: (page, stepper) => healHurt(page, stepper, healRule),
+    wanted: (e) => e.own && e.kind === "heal" && e.skillId !== "",
+  },
+  ramp: {
+    map: "broken-tower",
+    seat: CASTER_SEAT,
+    play: castAll,
+    wanted: (e) => e.own && e.kind === "damage",
+  },
 };
 
 /**
@@ -488,6 +533,7 @@ async function startMatch(page, mapId, stepped, seatLabel) {
     await stopPump?.().catch(() => undefined);
     throw new NoSeatError(`no seat matches ${String(seatLabel)} among ${JSON.stringify(labels)}`);
   }
+  console.log("seat:", labels[at]);
   await liveClick(seats.nth(at));
   step = "match";
   await page.locator("#viewport canvas:not(.compass)").waitFor({ timeout: 90_000 });
@@ -723,10 +769,9 @@ async function waitLiveStepped(page, stepper) {
  * @param {import("@playwright/test").Browser} browser
  * @param {string} url
  * @param {string} name  the scene, `act-<name>`
- * @param {string} mapId
- * @param {(event: Combat) => boolean} wanted
+ * @param {(typeof ACTIONS)[string]} shot
  */
-async function actionScene(browser, url, name, mapId, wanted) {
+async function actionScene(browser, url, name, shot) {
   const id = `act-${name}`;
   const budget = sceneBudget(id);
   for (let attempt = 1; attempt <= SCENE_TRIES; attempt += 1) {
@@ -735,7 +780,7 @@ async function actionScene(browser, url, name, mapId, wanted) {
     const frame = stepper(scene.page);
     scene.stepper = frame;
     try {
-      await startMatch(scene.page, mapId, { stepper: frame, name: id }, CASTER_SEAT);
+      await startMatch(scene.page, shot.map, { stepper: frame, name: id }, shot.seat);
     } catch (error) {
       if (!(error instanceof NoSeatError)) {
         throw error;
@@ -751,14 +796,22 @@ async function actionScene(browser, url, name, mapId, wanted) {
     await scene.page.mouse.move(960, 540);
     // Closer, so the bodies are more than a smudge.
     await scene.page.mouse.wheel(0, -500);
+    const bar = (await readHud(scene.page)).slots;
+    const heals = bar.filter((skillId) => healRule(skillId) !== undefined);
+    console.log(
+      `${id} try ${String(attempt)}: bar ${JSON.stringify(bar)}, heals ${JSON.stringify(heals)}`,
+    );
+    /** @type {Record<string, number>} */
+    const played = {};
     const hit = await waitEvent(
       scene.page,
       frame,
-      wanted,
+      shot.wanted,
       ACTION_MS,
       async () => {
         await advance(scene.page, frame, 1500);
-        await cycleSkills(scene.page, frame);
+        const did = await shot.play(scene.page, frame);
+        played[did] = (played[did] ?? 0) + 1;
       },
       deadline,
     );
@@ -773,7 +826,9 @@ async function actionScene(browser, url, name, mapId, wanted) {
       await closeScene(scene, id, after.events, seen.timeOrigin);
       return;
     }
-    console.error(`${id} try ${String(attempt)}: no event; ${await describeTry(scene.page)}`);
+    console.error(
+      `${id} try ${String(attempt)}: no event; ${await describeTry(scene.page)}; played ${JSON.stringify(played)}`,
+    );
     const { events, timeOrigin } = await pageEvents(scene.page);
     await closeScene(scene, id, events, timeOrigin);
   }
@@ -960,7 +1015,7 @@ const SCENES = {
     Object.entries(ACTIONS).map(([name, shot]) => [
       `act-${name}`,
       (/** @type {import("@playwright/test").Browser} */ b, /** @type {string} */ u) =>
-        actionScene(b, u, name, shot.map, shot.wanted),
+        actionScene(b, u, name, shot),
     ]),
   ),
 };
