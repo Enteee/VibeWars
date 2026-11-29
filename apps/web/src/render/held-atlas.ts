@@ -40,6 +40,9 @@ const TOP_LIGHT = 1;
 /** An unlit gem: the cast's glow colours it. */
 const GEM = 0x7d8a99;
 
+/** The class an arm stands in at rest: baked before any other. */
+const ARM_IDLE = "carry";
+
 /** What an arm's sleeve and hand are when the look names none. */
 const ARM_GREY = 0x808080;
 
@@ -178,7 +181,15 @@ export class HeldAtlas {
    */
   public bake(looks: Iterable<HeldLook>): void {
     for (const look of looks) {
-      // An arm bakes the reaches; the shaft of a two-hander is `bakeKeys`' to ask for.
+      // An arm bakes its idle class first (#4349): `bakeReaches` queues the rest behind every item.
+      this.want(look, look.item.startsWith("arm:") ? [ARM_IDLE] : this.items.keysOf(look.item));
+    }
+    this.pump();
+  }
+
+  /** Queue the other reach classes of the arm `looks`, behind whatever is queued; a two-hander's shaft is `bakeKeys`' to ask for. */
+  public bakeReaches(looks: Iterable<HeldLook>): void {
+    for (const look of looks) {
       this.want(
         look,
         this.items.keysOf(look.item).filter((key) => !key.startsWith("s:")),

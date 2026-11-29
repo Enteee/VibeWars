@@ -1471,14 +1471,6 @@ export class ArenaScene extends Phaser.Scene {
       return;
     }
     this.rosterBaking = true;
-    for (const actor of this.snapshot.actors.filter(isStackedFigure)) {
-      if (actor.weaponId !== undefined) {
-        this.heldAtlas?.bakeKeys(
-          armLookOf(this.stackLook(actor), teamColour(actor.team)),
-          shaftKeysOf(HELD_ITEMS, actor.weaponId),
-        );
-      }
-    }
     this.heldAtlas?.bake(
       this.snapshot.actors.filter(isStackedFigure).flatMap((actor) => {
         const accent = teamColour(actor.team);
@@ -1488,10 +1480,22 @@ export class ArenaScene extends Phaser.Scene {
           actor.offhandId === "shield" || actor.offhandId === "focus" ? [actor.offhandId] : [];
         return [
           ...[weapon, ...offhand].map((item) => ({ item, accent })),
-          armLookOf(this.stackLook(actor), accent),
+          armLookOf(this.stackLook(actor)),
         ];
       }),
     );
+    const armLooks = this.snapshot.actors
+      .filter(isStackedFigure)
+      .map((actor) => armLookOf(this.stackLook(actor)));
+    this.heldAtlas?.bakeReaches(armLooks);
+    for (const actor of this.snapshot.actors.filter(isStackedFigure)) {
+      if (actor.weaponId !== undefined) {
+        this.heldAtlas?.bakeKeys(
+          armLookOf(this.stackLook(actor)),
+          shaftKeysOf(HELD_ITEMS, actor.weaponId),
+        );
+      }
+    }
     // The creatures on the field too (#4171), in the same build and
     // upload. Every other look the seats' professions and the map can
     // bring on then bakes alone, one per task, off the frame path, so it
@@ -2738,7 +2742,7 @@ export class ArenaScene extends Phaser.Scene {
     const band = characterBand(actor.layer, this.snapshot.structure.layerCount);
     const { x, y } = actor.position;
     const look = this.stackLook(actor);
-    const arms = armLookOf(look, accent);
+    const arms = armLookOf(look);
     const held = this.heldFrameOf(actor);
     armSprites(
       HELD_ITEMS,
