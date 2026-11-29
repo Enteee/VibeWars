@@ -2471,8 +2471,8 @@
     {
       "id": "hanging-chain-1",
       "kind": "hanging-chain",
-      "at": { "x": 1802, "y": 950 },
-      "layer": 2,
+      "at": { "x": 1802, "y": 1300 },
+      "layer": 1,
       "rotation": 0,
       "scale": 1.23,
       "variant": 3
@@ -2480,8 +2480,8 @@
     {
       "id": "carved-relief-1",
       "kind": "carved-relief",
-      "at": { "x": 4383, "y": 2544 },
-      "layer": 2,
+      "at": { "x": 4434, "y": 2663 },
+      "layer": 1,
       "rotation": 0,
       "scale": 1.19,
       "variant": 0
@@ -2507,8 +2507,8 @@
     {
       "id": "cobweb-2",
       "kind": "cobweb",
-      "at": { "x": 1345, "y": 1080 },
-      "layer": 2,
+      "at": { "x": 1367, "y": 1334 },
+      "layer": 1,
       "rotation": 0,
       "scale": 0.84,
       "variant": 3

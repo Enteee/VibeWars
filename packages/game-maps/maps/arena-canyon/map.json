@@ -1486,7 +1486,7 @@
     {
       "id": "cobweb-1",
       "kind": "cobweb",
-      "at": { "x": 1732, "y": 360 },
+      "at": { "x": 1621, "y": 441 },
       "layer": 2,
       "rotation": 0,
       "scale": 0.85,
@@ -1576,7 +1576,7 @@
     {
       "id": "torch-bracket-unlit-4",
       "kind": "torch-bracket-unlit",
-      "at": { "x": 1808, "y": 360 },
+      "at": { "x": 2066, "y": 356 },
       "layer": 2,
       "rotation": 0,
       "scale": 0.94,

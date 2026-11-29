@@ -1933,7 +1933,7 @@
     {
       "id": "grave-slab-3",
       "kind": "grave-slab",
-      "at": { "x": 2940, "y": 802 },
+      "at": { "x": 2940, "y": 842 },
       "layer": 1,
       "rotation": 283,
       "scale": 1.17,
@@ -2041,8 +2041,8 @@
     {
       "id": "torch-bracket-unlit-1",
       "kind": "torch-bracket-unlit",
-      "at": { "x": 2799, "y": 1680 },
-      "layer": 2,
+      "at": { "x": 2800, "y": 1800 },
+      "layer": 1,
       "rotation": 0,
       "scale": 0.93,
       "variant": 1
@@ -2077,7 +2077,7 @@
     {
       "id": "shield-plaque-2",
       "kind": "shield-plaque",
-      "at": { "x": 3080, "y": 1680 },
+      "at": { "x": 3327, "y": 1732 },
       "layer": 2,
       "rotation": 0,
       "scale": 1.02,
@@ -2113,8 +2113,8 @@
     {
       "id": "carved-relief-1",
       "kind": "carved-relief",
-      "at": { "x": 2735, "y": 1680 },
-      "layer": 2,
+      "at": { "x": 2736, "y": 1800 },
+      "layer": 1,
       "rotation": 0,
       "scale": 1.12,
       "variant": 0

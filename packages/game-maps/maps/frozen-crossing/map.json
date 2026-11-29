@@ -1695,8 +1695,8 @@
     {
       "id": "wall-crack-1",
       "kind": "wall-crack",
-      "at": { "x": 625, "y": 932 },
-      "layer": 1,
+      "at": { "x": 762, "y": 1230 },
+      "layer": 0,
       "rotation": 0,
       "scale": 1.22,
       "variant": 0
@@ -1713,8 +1713,8 @@
     {
       "id": "carved-relief-1",
       "kind": "carved-relief",
-      "at": { "x": 1944, "y": 985 },
-      "layer": 1,
+      "at": { "x": 1754, "y": 640 },
+      "layer": 0,
       "rotation": 0,
       "scale": 0.86,
       "variant": 0
@@ -1731,8 +1731,8 @@
     {
       "id": "torch-bracket-unlit-2",
       "kind": "torch-bracket-unlit",
-      "at": { "x": 1821, "y": 879 },
-      "layer": 1,
+      "at": { "x": 1732, "y": 640 },
+      "layer": 0,
       "rotation": 0,
       "scale": 0.81,
       "variant": 3
@@ -1758,8 +1758,8 @@
     {
       "id": "banner-torn-3",
       "kind": "banner-torn",
-      "at": { "x": 1048, "y": 685 },
-      "layer": 1,
+      "at": { "x": 1195, "y": 713 },
+      "layer": 0,
       "rotation": 0,
       "scale": 1.19,
       "variant": 3
@@ -1776,8 +1776,8 @@
     {
       "id": "carved-relief-3",
       "kind": "carved-relief",
-      "at": { "x": 2161, "y": 979 },
-      "layer": 1,
+      "at": { "x": 2461, "y": 1005 },
+      "layer": 0,
       "rotation": 0,
       "scale": 1.25,
       "variant": 2
@@ -1803,8 +1803,8 @@
     {
       "id": "torch-bracket-unlit-6",
       "kind": "torch-bracket-unlit",
-      "at": { "x": 2270, "y": 963 },
-      "layer": 1,
+      "at": { "x": 2463, "y": 971 },
+      "layer": 0,
       "rotation": 0,
       "scale": 0.96,
       "variant": 2
@@ -1821,8 +1821,8 @@
     {
       "id": "torch-bracket-unlit-8",
       "kind": "torch-bracket-unlit",
-      "at": { "x": 1909, "y": 959 },
-      "layer": 1,
+      "at": { "x": 1715, "y": 640 },
+      "layer": 0,
       "rotation": 0,
       "scale": 1.1,
       "variant": 1

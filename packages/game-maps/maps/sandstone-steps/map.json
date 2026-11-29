@@ -1213,8 +1213,8 @@
     {
       "id": "hanging-chain-1",
       "kind": "hanging-chain",
-      "at": { "x": 620, "y": 790 },
-      "layer": 2,
+      "at": { "x": 364, "y": 1010 },
+      "layer": 1,
       "rotation": 0,
       "scale": 1.15,
       "variant": 2
@@ -1240,8 +1240,8 @@
     {
       "id": "banner-torn-2",
       "kind": "banner-torn",
-      "at": { "x": 2050, "y": 800 },
-      "layer": 2,
+      "at": { "x": 2318, "y": 997 },
+      "layer": 1,
       "rotation": 0,
       "scale": 1.21,
       "variant": 1
@@ -1267,8 +1267,8 @@
     {
       "id": "iron-grating-1",
       "kind": "iron-grating",
-      "at": { "x": 438, "y": 700 },
-      "layer": 2,
+      "at": { "x": 373, "y": 1035 },
+      "layer": 1,
       "rotation": 0,
       "scale": 1.09,
       "variant": 3
@@ -1285,8 +1285,8 @@
     {
       "id": "cobweb-3",
       "kind": "cobweb",
-      "at": { "x": 2218, "y": 800 },
-      "layer": 2,
+      "at": { "x": 2303, "y": 1020 },
+      "layer": 1,
       "rotation": 0,
       "scale": 1.01,
       "variant": 1
@@ -1303,8 +1303,8 @@
     {
       "id": "iron-grating-2",
       "kind": "iron-grating",
-      "at": { "x": 584, "y": 790 },
-      "layer": 2,
+      "at": { "x": 385, "y": 1066 },
+      "layer": 1,
       "rotation": 0,
       "scale": 1.15,
       "variant": 2
@@ -1321,8 +1321,8 @@
     {
       "id": "torch-bracket-unlit-3",
       "kind": "torch-bracket-unlit",
-      "at": { "x": 2166, "y": 800 },
-      "layer": 2,
+      "at": { "x": 2275, "y": 1062 },
+      "layer": 1,
       "rotation": 0,
       "scale": 1.14,
       "variant": 1
@@ -1339,8 +1339,8 @@
     {
       "id": "torch-bracket-unlit-5",
       "kind": "torch-bracket-unlit",
-      "at": { "x": 2124, "y": 800 },
-      "layer": 2,
+      "at": { "x": 2266, "y": 1076 },
+      "layer": 1,
       "rotation": 0,
       "scale": 0.99,
       "variant": 3

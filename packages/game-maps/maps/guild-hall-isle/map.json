@@ -1205,8 +1205,8 @@
     {
       "id": "banner-torn-1",
       "kind": "banner-torn",
-      "at": { "x": 1037, "y": 1650 },
-      "layer": 2,
+      "at": { "x": 1038, "y": 1750 },
+      "layer": 1,
       "rotation": 0,
       "scale": 0.86,
       "variant": 2
@@ -1223,8 +1223,8 @@
     {
       "id": "hanging-chain-1",
       "kind": "hanging-chain",
-      "at": { "x": 4971, "y": 1650 },
-      "layer": 2,
+      "at": { "x": 4972, "y": 1750 },
+      "layer": 1,
       "rotation": 0,
       "scale": 0.88,
       "variant": 0
@@ -1241,8 +1241,8 @@
     {
       "id": "cobweb-1",
       "kind": "cobweb",
-      "at": { "x": 954, "y": 1650 },
-      "layer": 2,
+      "at": { "x": 955, "y": 1750 },
+      "layer": 1,
       "rotation": 0,
       "scale": 0.92,
       "variant": 1
@@ -1259,8 +1259,8 @@
     {
       "id": "hanging-chain-2",
       "kind": "hanging-chain",
-      "at": { "x": 4823, "y": 1650 },
-      "layer": 2,
+      "at": { "x": 4824, "y": 1750 },
+      "layer": 1,
       "rotation": 0,
       "scale": 0.81,
       "variant": 2
@@ -1277,8 +1277,8 @@
     {
       "id": "banner-torn-3",
       "kind": "banner-torn",
-      "at": { "x": 1188, "y": 1650 },
-      "layer": 2,
+      "at": { "x": 1189, "y": 1750 },
+      "layer": 1,
       "rotation": 0,
       "scale": 1.01,
       "variant": 0

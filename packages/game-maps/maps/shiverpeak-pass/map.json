@@ -2087,8 +2087,8 @@
     {
       "id": "wall-crack-1",
       "kind": "wall-crack",
-      "at": { "x": 1003, "y": 840 },
-      "layer": 2,
+      "at": { "x": 546, "y": 1178 },
+      "layer": 1,
       "rotation": 0,
       "scale": 1.13,
       "variant": 0
@@ -2114,8 +2114,8 @@
     {
       "id": "torch-bracket-unlit-2",
       "kind": "torch-bracket-unlit",
-      "at": { "x": 4232, "y": 1150 },
-      "layer": 2,
+      "at": { "x": 4496, "y": 1356 },
+      "layer": 1,
       "rotation": 0,
       "scale": 0.88,
       "variant": 0
@@ -2141,8 +2141,8 @@
     {
       "id": "carved-relief-2",
       "kind": "carved-relief",
-      "at": { "x": 1735, "y": 734 },
-      "layer": 2,
+      "at": { "x": 1970, "y": 1385 },
+      "layer": 1,
       "rotation": 0,
       "scale": 1.02,
       "variant": 3
@@ -2168,8 +2168,8 @@
     {
       "id": "torch-bracket-unlit-4",
       "kind": "torch-bracket-unlit",
-      "at": { "x": 3897, "y": 1150 },
-      "layer": 2,
+      "at": { "x": 3863, "y": 1543 },
+      "layer": 1,
       "rotation": 0,
       "scale": 0.92,
       "variant": 0

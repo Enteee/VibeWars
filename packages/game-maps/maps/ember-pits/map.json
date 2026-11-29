@@ -3720,8 +3720,8 @@
     {
       "id": "shield-plaque-1",
       "kind": "shield-plaque",
-      "at": { "x": 1979, "y": 800 },
-      "layer": 2,
+      "at": { "x": 1954, "y": 930 },
+      "layer": 1,
       "rotation": 0,
       "scale": 0.88,
       "variant": 3
@@ -3756,8 +3756,8 @@
     {
       "id": "iron-grating-3",
       "kind": "iron-grating",
-      "at": { "x": 1921, "y": 800 },
-      "layer": 2,
+      "at": { "x": 1922, "y": 930 },
+      "layer": 1,
       "rotation": 0,
       "scale": 0.79,
       "variant": 3
@@ -3774,8 +3774,8 @@
     {
       "id": "torch-bracket-unlit-4",
       "kind": "torch-bracket-unlit",
-      "at": { "x": 2007, "y": 800 },
-      "layer": 2,
+      "at": { "x": 2104, "y": 871 },
+      "layer": 1,
       "rotation": 0,
       "scale": 1.16,
       "variant": 0
