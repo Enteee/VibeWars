@@ -8,8 +8,8 @@ import {
   paintZoneMaterial,
   ZONE_MATERIAL_REACH,
   zoneMaterialField,
-  zoneMaterialOf,
 } from "./zone-material.js";
+import { zoneMaterialOf } from "./zone-material-art.js";
 
 const zone = (kind: MapZone["kind"]): MapZone => ({
   kind,
@@ -34,22 +34,25 @@ describe("zone materials (#4311)", () => {
     expect(art.bounds.width).toBe(150 + 2 * ZONE_MATERIAL_REACH);
   });
 
-  it.each(ZONE_KINDS)("%s ends in a soft edge: nothing past 12 u, whole at its centroid", (kind) => {
-    const art = zoneMaterialOf(zone(kind), 3);
-    const { width, height, field } = zoneMaterialField(art, SCALE);
-    const { data } = paintZoneMaterial(art, SCALE);
-    const at = (wx: number, wy: number): number =>
-      Math.floor(wy - art.bounds.top) * width + Math.floor(wx - art.bounds.left);
-    expect(materialAlpha(field[at(art.centroid.x, art.centroid.y)] ?? 0)).toBeGreaterThan(0.9);
-    for (let y = 0; y < height; y += 1) {
-      for (let x = 0; x < width; x += 1) {
-        const p = { x: art.bounds.left + x + 0.5, y: art.bounds.top + y + 0.5 };
-        if (!pointInPolygon(p, art.outline) && shoreDistance(p, art.outline) > 12) {
-          expect(data[(y * width + x) * 4 + 3]).toBe(0);
+  it.each(ZONE_KINDS)(
+    "%s ends in a soft edge: nothing past 12 u, whole at its centroid",
+    (kind) => {
+      const art = zoneMaterialOf(zone(kind), 3);
+      const { width, height, field } = zoneMaterialField(art, SCALE);
+      const { data } = paintZoneMaterial(art, SCALE);
+      const at = (wx: number, wy: number): number =>
+        Math.floor(wy - art.bounds.top) * width + Math.floor(wx - art.bounds.left);
+      expect(materialAlpha(field[at(art.centroid.x, art.centroid.y)] ?? 0)).toBeGreaterThan(0.9);
+      for (let y = 0; y < height; y += 1) {
+        for (let x = 0; x < width; x += 1) {
+          const p = { x: art.bounds.left + x + 0.5, y: art.bounds.top + y + 0.5 };
+          if (!pointInPolygon(p, art.outline) && shoreDistance(p, art.outline) > 12) {
+            expect(data[(y * width + x) * 4 + 3]).toBe(0);
+          }
         }
       }
-    }
-  });
+    },
+  );
 
   it("is deterministic per zone, and differs between zones", () => {
     const one = paintZoneMaterial(zoneMaterialOf(zone("mire"), 2), SCALE).data;

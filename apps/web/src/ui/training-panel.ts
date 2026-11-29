@@ -63,7 +63,8 @@ import {
   withNames,
   type ArenaSnapshot,
 } from "../render/arena-snapshot.js";
-import { groundRequest, type GroundRequest } from "../render/texture-pack/ground-bake.js";
+import type { GroundRequest } from "../render/texture-pack/ground-bake.js";
+import { groundRequest } from "../render/texture-pack/ground-request.js";
 import {
   NoWebGlError,
   createArenaViewport,

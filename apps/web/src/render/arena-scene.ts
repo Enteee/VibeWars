@@ -15,7 +15,6 @@ import {
   getSkill,
   isStatusId,
   isWeaponId,
-  ZONE_RULES,
   zoneOffsetAt,
   zonePhaseAt,
   polygonCentre,
@@ -501,7 +500,13 @@ import {
 } from "./water-painter.js";
 import { waterPieces, waterShapeOf, type WaterPiece, type WaterShape } from "./water-shape.js";
 import { WaterFx, paintWaterFx, type WaterAt } from "./water-fx.js";
-import { SPIRE_LOOK, ZONE_EDGE_WIDTH, ZONE_LOOK, strikeEdgeScale } from "./zone-look.js";
+import {
+  SPIRE_LOOK,
+  ZONE_EDGE_WIDTH,
+  ZONE_LOOK,
+  strikeEdgeScale,
+  zoneRinged,
+} from "./zone-look.js";
 import { HAZARD_ART, hazardKindOf, pathMotionAt, phaseProgressAt } from "./hazard-marks.js";
 import {
   OUTSIDE_TILE,
@@ -513,6 +518,8 @@ import {
 } from "./outside-land.js";
 import { GROUND_TILE, groundTileKey, paintDressing } from "./ground-dressing.js";
 import { groundBaker, type GroundRequest } from "./texture-pack/ground-bake.js";
+import { zoneMaterialKey, type ZoneBake, type ZoneMaterialArt } from "./zone-material.js";
+import { zoneMaterialOf } from "./zone-material-art.js";
 import { GroundQuad, groundTextures, type GroundTextures } from "./texture-pack/ground-quad.js";
 import {
   boxOfPoints,
@@ -551,8 +558,6 @@ import {
   groundArtOf,
   liquidOf,
   paintZoneGround,
-  paintZoneRelief,
-  paintZoneShadow,
   paintZoneMotion,
   zoneArtOf,
   zoneGroundAlpha,
@@ -627,9 +632,14 @@ let zoneGroundTextures = 0;
 /** Pavings painted so far: each texture gets a key of its own, across maps and restarts. */
 let pavingTextures = 0;
 
-/** A painted zone's ground (#3052): its art, its image and the texture the image shows. */
+/**
+ * A zone's ground: its material (#4311), the image of its bake and the
+ * texture the image shows, and the art its motion is drawn by (#3052),
+ * which a hazard has none of.
+ */
 interface ZoneGround {
-  readonly art: ZoneArt;
+  readonly material: ZoneMaterialArt;
+  readonly art: ZoneArt | undefined;
   readonly image: Phaser.GameObjects.Image;
   readonly key: string;
   /** A liquid's caustics (#4062) over it, or none. */
@@ -927,6 +937,8 @@ export class ArenaScene extends Phaser.Scene {
   private deckGroundIcons = new Map<number, Phaser.GameObjects.Image>();
   /** The map's baked ground (#4309), from `loadGround`: what its floor is drawn in. */
   private ground: GroundTextures | undefined;
+  /** Its zones' baked materials (#4311), by `zoneMaterialKey`. */
+  private zoneBakes: ReadonlyMap<string, ZoneBake> = new Map();
   /** The floor's grid and the outline's edge, over its grain (#3484). */
   private floorLines: Phaser.GameObjects.Graphics | undefined;
   /** The grid, the arena's edge and the walls (#1353), over the wards; drawn when they change. */
@@ -1419,11 +1431,27 @@ export class ArenaScene extends Phaser.Scene {
    * Bakes the ground of the map `request` names (#4309) in the worker, and
    * keeps its textures for the floor: awaited before the map's first
    * snapshot, so the floor is drawn once, in its material. Resolves to
-   * how long the worker took, ms.
+   * how long the worker took on the floor, ms.
    */
   public async loadGround(request: GroundRequest): Promise<number> {
-    const bake = await bakeGroundOffThread(request);
+    this.zoneBakes = new Map();
+    const bake = await bakeGroundOffThread.floor(request);
     this.ground = groundTextures(this.textures, bake);
+    // Its zones' materials take a second on a map of lava (#4311): baked
+    // next, they never hold the first frame up. A zone has no ground until
+    // they come, and a map left by then never takes them.
+    void bakeGroundOffThread.zones(request.zones).then((zones) => {
+      if (this.ground?.mapId !== request.mapId) {
+        return;
+      }
+      this.zoneBakes = new Map(
+        zones.zones.flatMap((zone, index) => {
+          const art = request.zones[index];
+          return art === undefined ? [] : [[zoneMaterialKey(art), zone] as const];
+        }),
+      );
+      this.dropZoneGrounds();
+    });
     return bake.ms;
   }
 
@@ -6638,15 +6666,19 @@ export class ArenaScene extends Phaser.Scene {
       g.translateCanvas(moved.x, moved.y - lift);
       const painted = grounds[index];
       if (painted !== undefined) {
-        const { left, top } = painted.art.bounds;
-        const alpha = zoneGroundAlpha(painted.art, look, this.now, this.reducedMotion);
+        const { left, top } = painted.material.bounds;
+        const { art } = painted;
+        const alpha =
+          art === undefined ? 1 : zoneGroundAlpha(art, look, this.now, this.reducedMotion);
         painted.image.setPosition(left + moved.x, top + moved.y - lift).setAlpha(alpha);
         if (painted.caustics !== undefined) {
           painted.caustics.shader.setPosition(left + moved.x, top + moved.y - lift);
           painted.caustics.uniforms.time = this.reducedMotion ? 0 : this.now;
           painted.caustics.uniforms.alpha = alpha;
         }
-        paintZoneMotion(this.zoneMotionPainter(g), painted.art, line, this.now, this.reducedMotion);
+        if (art !== undefined) {
+          paintZoneMotion(this.zoneMotionPainter(g), art, line, this.now, this.reducedMotion);
+        }
       }
       // A timed or moving hazard (#3029) is drawn by its phase on the match
       // clock, where its path has taken it: the host strikes by the same.
@@ -6664,16 +6696,19 @@ export class ArenaScene extends Phaser.Scene {
           ...pathMotionAt(zone.path, clock),
         });
       }
-      const edgeScale = ZONE_RULES[zone.kind].trigger === "strike" ? strikeEdgeScale(phase) : 1;
-      // A zone with a ground is drawn by its rounded outline, its shadow under its edge (#4037).
+      // A zone ends in its material, with no line (Q224, #4311): only a
+      // strike telegraphing or striking is ringed, as that ring is gameplay.
       const drawn: RenderableShape =
-        painted === undefined ? zone.area : { kind: "polygon", points: painted.art.outline };
-      if (painted !== undefined) {
-        paintZoneShadow(this.zoneMotionPainter(g), painted.art.outline, line);
+        painted === undefined ? zone.area : { kind: "polygon", points: painted.material.outline };
+      if (zoneRinged(zone.kind, phase)) {
+        // A boulder's edge stays faint: the rock is what is seen coming.
+        g.lineStyle(
+          ZONE_EDGE_WIDTH * strikeEdgeScale(phase) * line,
+          look.edge,
+          hazard === "boulder" ? 0.4 : 1,
+        );
+        this.strokeShape(g, drawn);
       }
-      // A boulder's edge stays faint: the rock is what is seen coming.
-      g.lineStyle(ZONE_EDGE_WIDTH * edgeScale * line, look.edge, hazard === "boulder" ? 0.4 : 1);
-      this.strokeShape(g, drawn);
       if (zone.kind === "draining-spire") {
         this.drawSpire(g, drawn, line);
       }
@@ -6792,13 +6827,17 @@ export class ArenaScene extends Phaser.Scene {
     }
     this.dropZoneGrounds();
     const grounds = zones.map((zone, index) => {
-      const art = zoneArtOf(zone, index);
-      if (art === undefined) {
+      const material = zoneMaterialOf(zone, index);
+      const bake = this.zoneBakes.get(zoneMaterialKey(material));
+      if (bake === undefined) {
         return undefined;
       }
+      const art = zoneArtOf(zone, index);
       const depth = renderOrder({ kind: "zone", layer: zone.layer, part: "ground" });
-      const ground = this.paintGround(art, 0, depth, true);
-      return { art, ...ground, caustics: this.zoneCausticsOf(art, zone.layer, ground.key) };
+      const ground = this.materialGround(material, bake, depth);
+      const caustics =
+        art === undefined ? undefined : this.zoneCausticsOf(art, material, zone.layer, ground.key);
+      return { material, art, ...ground, caustics };
     });
     this.zoneGrounds = { zones, grounds };
     return grounds;
@@ -6812,6 +6851,7 @@ export class ArenaScene extends Phaser.Scene {
    */
   private zoneCausticsOf(
     art: ZoneArt,
+    material: ZoneMaterialArt,
     layer: number,
     ground: string,
   ): ZoneCausticsDraw | undefined {
@@ -6820,7 +6860,7 @@ export class ArenaScene extends Phaser.Scene {
       return undefined;
     }
     const { colour, cell, strength } = ZONE_CAUSTICS[liquid];
-    const { left, top, width, height } = art.bounds;
+    const { left, top, width, height } = material.bounds;
     const uniforms = { time: 0, alpha: 1 };
     const shader = this.add
       .shader(
@@ -6854,16 +6894,36 @@ export class ArenaScene extends Phaser.Scene {
     return { shader, uniforms };
   }
 
+  /** A zone's material, baked in the worker (#4311), as an image at `depth` over its bounds. */
+  private materialGround(
+    material: ZoneMaterialArt,
+    bake: ZoneBake,
+    depth: number,
+  ): { readonly image: Phaser.GameObjects.Image; readonly key: string } {
+    const key = `zone-ground-${String(zoneGroundTextures)}`;
+    zoneGroundTextures += 1;
+    const texture = this.textures.createCanvas(key, bake.width, bake.height);
+    if (texture === null) {
+      throw new Error("zones: could not create a zone's ground");
+    }
+    texture.context.putImageData(new ImageData(bake.data, bake.width, bake.height), 0, 0);
+    texture.refresh();
+    const image = this.add
+      .image(material.bounds.left, material.bounds.top, key)
+      .setOrigin(0, 0)
+      .setScale(1 / bake.scale)
+      .setDepth(depth);
+    return { image, key };
+  }
+
   /**
    * `art`'s still ground painted once onto a canvas texture of its own,
-   * as an image `lift` world units up at `depth`: a zone's, with its
-   * `relief` (#4037), or lava paving's (#3245), without.
+   * as an image `lift` world units up at `depth`: lava paving's (#3245).
    */
   private paintGround(
     art: ZoneArt,
     lift: number,
     depth: number,
-    relief: boolean,
   ): { readonly image: Phaser.GameObjects.Image; readonly key: string } {
     const { width, height } = art.bounds;
     const scale = Math.min(ZONE_TEXTURE_SCALE, ZONE_TEXTURE_MAX_SIDE / Math.max(1, width, height));
@@ -6878,9 +6938,6 @@ export class ArenaScene extends Phaser.Scene {
       throw new Error("zones: could not create a zone's ground");
     }
     paintZoneGround(texture.context, art, scale);
-    if (relief) {
-      paintZoneRelief(texture.context, art, scale);
-    }
     texture.refresh();
     const image = this.add
       .image(art.bounds.left, art.bounds.top - lift, key)
@@ -6946,7 +7003,6 @@ export class ArenaScene extends Phaser.Scene {
           groundArtOf("lava", paving.area, index),
           elevationOf(paving.layer, structure.ground),
           renderOrder({ kind: "paving", layer: paving.layer }),
-          false,
         ),
       );
     const covers = structure.tunnels.flatMap((tunnel, at) =>

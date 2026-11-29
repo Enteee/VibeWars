@@ -13,7 +13,7 @@ import { NO_GUILD } from "@vibewars/game-session";
 import { KnockdownLengths, gateWalls, toArenaSnapshot, toRenderableWall } from "../match-view.js";
 import { hostMap, mapStructure } from "../net/maps.js";
 import { createArenaViewport } from "../render/arena-viewport.js";
-import { groundRequest } from "../render/texture-pack/ground-bake.js";
+import { groundRequest } from "../render/texture-pack/ground-request.js";
 import { NO_COVER } from "../render/camera-rig.js";
 import {
   NO_PROFESSIONS,

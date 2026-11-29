@@ -1,10 +1,6 @@
 import type { Vec2 } from "@vibewars/game-core";
 
-import type { MapZone } from "./arena-snapshot.js";
-import { shapeOutline } from "./layer-surfaces.js";
 import { lattice, smoothstep } from "./texture-pack/bake-tile.js";
-import { zoneCentroid } from "./zone-look.js";
-import { drawnOutline } from "./zone-painter.js";
 
 /**
  * A zone is its own material with no hard edge (Q224, #4311, study
@@ -24,23 +20,7 @@ export type ZoneMaterial =
   | "grove"
   | "spire";
 
-type Rgb = readonly [number, number, number];
-
-/** The material each zone kind is painted in: the three without one of their own take the nearest. */
-const MATERIAL: Record<MapZone["kind"], ZoneMaterial> = {
-  scorched: "scorched",
-  molten: "molten",
-  "toxic-fog": "toxic-fog",
-  mire: "mire",
-  "foul-water": "foul-water",
-  spring: "spring",
-  grove: "grove",
-  "tainted-water": "foul-water",
-  "draining-spire": "spire",
-  vent: "vent",
-  "gas-spout": "vent",
-  rockfall: "rockfall",
-};
+export type Rgb = readonly [number, number, number];
 
 /** What the ground turns into just outside a material, and how strongly. */
 const HALO: Record<ZoneMaterial, { readonly colour: Rgb; readonly strength: number }> = {
@@ -56,11 +36,9 @@ const HALO: Record<ZoneMaterial, { readonly colour: Rgb; readonly strength: numb
   spire: { colour: [16, 12, 22], strength: 0.4 },
 };
 
-/** A vent's hot mouth; a gas spout's is its own sickly green. */
-const VENT_HOT: Rgb = [255, 120, 30];
-const VENT_CORE: Rgb = [255, 200, 110];
-const SPOUT_HOT: Rgb = [154, 214, 42];
-const SPOUT_CORE: Rgb = [230, 255, 106];
+/** A vent's hot mouth. */
+export const VENT_HOT: Rgb = [255, 120, 30];
+export const VENT_CORE: Rgb = [255, 200, 110];
 
 /** World units the area is blurred by, per pass of two: it reaches twice that past the polygon. */
 const BLUR_UNITS = 5;
@@ -115,35 +93,6 @@ export interface ZoneMaterialArt {
   readonly hot: Rgb;
   readonly core: Rgb;
   readonly seed: number;
-}
-
-/** `zone`'s material, the `index`th on its map. */
-export function zoneMaterialOf(zone: MapZone, index: number): ZoneMaterialArt {
-  const outline = shapeOutline(drawnOutline(zone.area));
-  const xs = outline.map((corner) => corner.x);
-  const ys = outline.map((corner) => corner.y);
-  const left = Math.min(...xs) - ZONE_MATERIAL_REACH;
-  const top = Math.min(...ys) - ZONE_MATERIAL_REACH;
-  const centroid = zoneCentroid(zone.area);
-  const radius =
-    outline.reduce((sum, p) => sum + Math.hypot(p.x - centroid.x, p.y - centroid.y), 0) /
-    Math.max(1, outline.length);
-  const spout = zone.kind === "gas-spout";
-  return {
-    material: MATERIAL[zone.kind],
-    outline,
-    bounds: {
-      left,
-      top,
-      width: Math.max(...xs) + ZONE_MATERIAL_REACH - left,
-      height: Math.max(...ys) + ZONE_MATERIAL_REACH - top,
-    },
-    centroid,
-    radius,
-    hot: spout ? SPOUT_HOT : VENT_HOT,
-    core: spout ? SPOUT_CORE : VENT_CORE,
-    seed: (index + 1) * 7919 + Math.round(centroid.x) * 31 + Math.round(centroid.y),
-  };
 }
 
 /** RGBA pixels, not premultiplied, row by row: what `putImageData` takes. */
@@ -202,7 +151,8 @@ function blur(m: Float32Array, width: number, r: number): void {
   ): void => {
     for (let line = 0; line < count; line += 1) {
       const base = line * next;
-      const at = (k: number): number => from[base + Math.min(length - 1, Math.max(0, k)) * step] ?? 0;
+      const at = (k: number): number =>
+        from[base + Math.min(length - 1, Math.max(0, k)) * step] ?? 0;
       let s = 0;
       for (let k = -r; k <= r; k += 1) {
         s += at(k);
@@ -247,7 +197,8 @@ export function zoneMaterialField(art: ZoneMaterialArt, scale: number): Material
       const wx = left + (x + 0.5) / scale;
       const wy = top + (y + 0.5) / scale;
       const warp =
-        (wfbm(art.seed + 31, wx, wy, 60, 3) - 0.5) * 0.7 + (wn(art.seed + 33, wx, wy, 14) - 0.5) * 0.3;
+        (wfbm(art.seed + 31, wx, wy, 60, 3) - 0.5) * 0.7 +
+        (wn(art.seed + 33, wx, wy, 14) - 0.5) * 0.3;
       field[i] = m + warp * 4 * m * (1 - m);
     }
   }
@@ -272,16 +223,103 @@ const mix = (a: Rgb, b: Rgb, t: number): Rgb => [
 const mul = (c: Rgb, f: number): Rgb => [c[0] * f, c[1] * f, c[2] * f];
 
 /** The material's own colour and alpha at world (wx, wy); `d` is how deep inside it is, 0 to 1. */
-function materialPixel(art: ZoneMaterialArt, wx: number, wy: number, d: number): readonly [Rgb, number] {
-  const { seed } = art;
-  const n1 = wfbm(seed, wx, wy, 90, 3);
-  const n2 = wn(seed + 5, wx, wy, 22);
+/** A noise over world units. */
+type Noise = (wx: number, wy: number) => number;
+
+/** World units between a material's noise samples: well under its finest feature, 11 u. */
+const NOISE_STEP = 3;
+
+/**
+ * A noise sampled every `NOISE_STEP` over a material's bounds, the first
+ * time it is read, then read between samples: a pixel costs four reads,
+ * not a dozen noise lookups. The material's thresholds still apply per
+ * pixel, so its seams stay sharp.
+ */
+interface Sampled {
+  readonly noise: Noise;
+  readonly left: number;
+  readonly top: number;
+  readonly cols: number;
+  readonly rows: number;
+  grid: Float32Array | undefined;
+}
+
+function sampled(art: ZoneMaterialArt, noise: Noise): Sampled {
+  const { left, top, width, height } = art.bounds;
+  const cols = Math.ceil(width / NOISE_STEP) + 2;
+  const rows = Math.ceil(height / NOISE_STEP) + 2;
+  return { noise, left, top, cols, rows, grid: undefined };
+}
+
+/** `s` at world `wx`, `wy`, between its samples. */
+function read(s: Sampled, wx: number, wy: number): number {
+  const { cols, rows, left, top } = s;
+  let grid = s.grid;
+  if (grid === undefined) {
+    grid = new Float32Array(cols * rows);
+    for (let r = 0; r < rows; r += 1) {
+      for (let c = 0; c < cols; c += 1) {
+        grid[r * cols + c] = s.noise(left + c * NOISE_STEP, top + r * NOISE_STEP);
+      }
+    }
+    s.grid = grid;
+  }
+  const gx = Math.min(cols - 1.001, Math.max(0, (wx - left) / NOISE_STEP));
+  const gy = Math.min(rows - 1.001, Math.max(0, (wy - top) / NOISE_STEP));
+  const c = Math.floor(gx);
+  const r = Math.floor(gy);
+  const fx = gx - c;
+  const fy = gy - r;
+  const i = r * cols + c;
+  const p = grid[i] ?? 0;
+  const q = grid[i + 1] ?? 0;
+  const u = grid[i + cols] ?? 0;
+  const v = grid[i + cols + 1] ?? 0;
+  return p + (q - p) * fx + (u - p) * fy + (p - q - u + v) * fx * fy;
+}
+
+/** The noises a material is painted with, each sampled once over its bounds. */
+interface MaterialNoise {
+  readonly n1: Sampled;
+  readonly n2: Sampled;
   /** 1 on a seam of the noise. */
-  const ridge = (): number => 1 - Math.abs(wfbm(seed + 7, wx, wy, 70, 3) - 0.5) * 2;
+  readonly ridge: Sampled;
+  readonly chunk: Sampled;
+  readonly sheen: Sampled;
+  readonly bubble: Sampled;
+  readonly cloud: Sampled;
+  readonly vein: Sampled;
+}
+
+function materialNoise(art: ZoneMaterialArt): MaterialNoise {
+  const { seed } = art;
+  return {
+    n1: sampled(art, (wx, wy) => wfbm(seed, wx, wy, 90, 3)),
+    n2: sampled(art, (wx, wy) => wn(seed + 5, wx, wy, 22)),
+    ridge: sampled(art, (wx, wy) => 1 - Math.abs(wfbm(seed + 7, wx, wy, 70, 3) - 0.5) * 2),
+    chunk: sampled(art, (wx, wy) => wfbm(seed + 9, wx, wy, 26, 2)),
+    sheen: sampled(art, (wx, wy) => wfbm(seed + 3, wx, wy, 40, 2)),
+    bubble: sampled(art, (wx, wy) => wn(seed + 8, wx, wy, 14)),
+    cloud: sampled(art, (wx, wy) => wfbm(seed + 4, wx, wy, 80, 4)),
+    vein: sampled(art, (wx, wy) => 1 - Math.abs(wfbm(seed + 11, wx, wy, 44, 2) - 0.5) * 2),
+  };
+}
+
+function materialPixel(
+  art: ZoneMaterialArt,
+  noise: MaterialNoise,
+  wx: number,
+  wy: number,
+  d: number,
+): readonly [Rgb, number] {
+  const { seed } = art;
+  const n1 = read(noise.n1, wx, wy);
+  const n2 = read(noise.n2, wx, wy);
+  const ridge = (): number => read(noise.ridge, wx, wy);
   /** How much the noise's slope faces the light. */
   const lit = (): number => {
-    const sx = wfbm(seed, wx + 3, wy, 90, 3) - n1;
-    const sy = wfbm(seed, wx, wy + 3, 90, 3) - n1;
+    const sx = read(noise.n1, wx + 3, wy) - n1;
+    const sy = read(noise.n1, wx, wy + 3) - n1;
     return 1 - (sx * LIGHT.x + sy * LIGHT.y) * 7;
   };
   switch (art.material) {
@@ -306,14 +344,18 @@ function materialPixel(art: ZoneMaterialArt, wx: number, wy: number, d: number):
       // Cracked cinder with a hot mouth at the centre.
       const rr = Math.hypot(wx - art.centroid.x, wy - art.centroid.y) / Math.max(1, art.radius);
       const mouth = 1 - smoothstep(0.08, 0.38, rr);
-      let col = mix(mul([44, 38, 36], 0.7 + 0.6 * n1), [20, 16, 15], smoothstep(0.88, 0.97, ridge()));
+      let col = mix(
+        mul([44, 38, 36], 0.7 + 0.6 * n1),
+        [20, 16, 15],
+        smoothstep(0.88, 0.97, ridge()),
+      );
       col = mix(col, art.hot, mouth * (0.6 + 0.4 * n2));
       col = mix(col, art.core, mouth * mouth * 0.7);
       return [col, 0.92];
     }
     case "rockfall": {
       // Lit rubble and dark gaps, thinning to loose stones at the rim.
-      const chunk = smoothstep(0.45, 0.6, wfbm(seed + 9, wx, wy, 26, 2));
+      const chunk = smoothstep(0.45, 0.6, read(noise.chunk, wx, wy));
       const col = mix([22, 20, 18], mul([100, 90, 78], 0.7 + 0.5 * n2), chunk);
       const stone = chunk > 0 ? Math.max(0.5, Math.min(1.5, lit())) : 1;
       return [mul(col, stone), Math.max(chunk * 0.95, 0.6 * smoothstep(0.4, 0.8, d))];
@@ -321,9 +363,9 @@ function materialPixel(art: ZoneMaterialArt, wx: number, wy: number, d: number):
     case "mire": {
       // Wet mud: a sheen, slow bubbles, a creeping rim.
       let col = mix([34, 38, 22], [56, 58, 30], n1);
-      const sheen = smoothstep(0.62, 0.75, wfbm(seed + 3, wx, wy, 40, 2));
+      const sheen = smoothstep(0.62, 0.75, read(noise.sheen, wx, wy));
       col = mix(col, [120, 130, 80], Math.min(1, sheen * 0.35 * lit()));
-      col = mix(col, [90, 100, 50], smoothstep(0.92, 0.97, wn(seed + 8, wx, wy, 14)) * 0.6);
+      col = mix(col, [90, 100, 50], smoothstep(0.92, 0.97, read(noise.bubble, wx, wy)) * 0.6);
       return [col, 0.92];
     }
     case "foul-water": {
@@ -334,14 +376,14 @@ function materialPixel(art: ZoneMaterialArt, wx: number, wy: number, d: number):
     }
     case "toxic-fog": {
       // Wisps, not a shape: the alpha follows a cloud, never the polygon.
-      const cloud = smoothstep(0.35, 0.75, wfbm(seed + 4, wx, wy, 80, 4));
+      const cloud = smoothstep(0.35, 0.75, read(noise.cloud, wx, wy));
       return [mix([88, 100, 40], [150, 160, 70], n2), 0.5 * cloud * smoothstep(0, 0.6, d)];
     }
     case "spring": {
       // Clear teal water with caustic lines, brighter in the shallows.
       const caustic =
         smoothstep(0.9, 0.98, ridge()) * 0.5 +
-        smoothstep(0.9, 0.98, 1 - Math.abs(wfbm(seed + 11, wx, wy, 44, 2) - 0.5) * 2) * 0.4;
+        smoothstep(0.9, 0.98, read(noise.vein, wx, wy)) * 0.4;
       const col = mix([20, 70, 80], [40, 120, 124], Math.min(1, n1 * 0.7 + (1 - d) * 0.4));
       return [mix(col, [170, 240, 230], caustic * 0.7), 0.85];
     }
@@ -372,6 +414,7 @@ export function paintZoneMaterial(art: ZoneMaterialArt, scale: number): Material
   const { width, height, field } = zoneMaterialField(art, scale);
   const data = new Uint8ClampedArray(width * height * 4);
   const halo = HALO[art.material];
+  const noise = materialNoise(art);
   const { left, top } = art.bounds;
   for (let y = 0; y < height; y += 1) {
     for (let x = 0; x < width; x += 1) {
@@ -386,6 +429,7 @@ export function paintZoneMaterial(art: ZoneMaterialArt, scale: number): Material
       if (a > 0) {
         const [colour, own] = materialPixel(
           art,
+          noise,
           left + (x + 0.5) / scale,
           top + (y + 0.5) / scale,
           Math.min(1, Math.max(0, (v - 0.4) * 2)),
@@ -402,4 +446,30 @@ export function paintZoneMaterial(art: ZoneMaterialArt, scale: number): Material
     }
   }
   return { width, height, data };
+}
+
+/**
+ * Pixels per world unit a zone's material is baked at: the floor's
+ * grain, smoothed when drawn. Its paint costs some microseconds a
+ * pixel, so it is baked in the ground worker, once per map (#4309).
+ */
+export const ZONE_MATERIAL_SCALE = 1;
+/** The longest side of a zone's material, in pixels, however large the zone. */
+const ZONE_MATERIAL_MAX_SIDE = 2048;
+
+/** A zone's material, baked, and the pixels a world unit it was baked at. */
+export interface ZoneBake extends MaterialPixels {
+  readonly scale: number;
+}
+
+/** `art` baked as the ground worker bakes it. */
+export function bakeZoneMaterial(art: ZoneMaterialArt): ZoneBake {
+  const { width, height } = art.bounds;
+  const scale = Math.min(ZONE_MATERIAL_SCALE, ZONE_MATERIAL_MAX_SIDE / Math.max(1, width, height));
+  return { ...paintZoneMaterial(art, scale), scale };
+}
+
+/** What tells `art`'s bake from any other zone's: the scene finds a zone's bake by it. */
+export function zoneMaterialKey(art: ZoneMaterialArt): string {
+  return `${art.material}:${String(art.seed)}:${JSON.stringify(art.outline)}`;
 }
