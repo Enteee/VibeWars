@@ -1,2 +1,0 @@
-import{x as e}from"./dist-Buz_shBy.js";var t=e;export{t as default};
-//# sourceMappingURL=describe-C5nw9Thp.js.map
