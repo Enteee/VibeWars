@@ -216,8 +216,8 @@ export class HeldAtlas {
   /**
    * Bake every key frame of `looks` not baked yet in this task, and upload
    * them once: the roster's items at match start (#4400). Every item shows
-   * from the first frame, and a hidden page, whose timers the browser
-   * throttles to about one a second, holds nothing back for seconds. An
+   * from the first frame, where a bake in steps left them bare for seconds
+   * on a slow machine, a timer task per 4 ms of painting. An
    * arm's other reach classes are still `bakeReaches`', in steps.
    */
   public bakeNow(looks: Iterable<HeldLook>): void {

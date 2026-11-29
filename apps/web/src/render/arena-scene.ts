@@ -1527,8 +1527,8 @@ export class ArenaScene extends Phaser.Scene {
     }
     this.rosterBaking = true;
     // The roster's held items and arms bake with the bodies, in this task
-    // (#4400): a bake in steps left them bare for its first seconds, and
-    // on a hidden page, whose timers run about once a second, for ten.
+    // (#4400): a bake in steps left them bare for its first seconds, for
+    // ten and more on a slow machine.
     const held = this.snapshot.actors.filter(isStackedFigure).flatMap((actor) => {
       const accent = teamColour(actor.team);
       const weapon =
