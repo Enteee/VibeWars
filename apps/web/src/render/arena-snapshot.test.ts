@@ -21,6 +21,7 @@ import {
   nameLabelBottom,
   overheadRise,
   figureTall,
+  isStackedFigure,
   nameShown,
   nameTagBox,
   spiritRingAlpha,
@@ -47,9 +48,14 @@ import {
   type Rect,
   type RenderableActor,
 } from "./arena-snapshot.js";
-import { STACK_GLYPH_TINT, creatureStack, stackBadge, stackOverheadRise } from "./sprite-stack.js";
+import {
+  STACK_GLYPH_TINT,
+  STACK_STEP,
+  creatureStack,
+  stackBadge,
+  stackOverheadRise,
+} from "./sprite-stack.js";
 import { PROFESSION_GLYPH_SIZE } from "./arena-atlas.js";
-import { LYING_WIDTH } from "./lying-pose.js";
 import { recordBreakable } from "./breakable-objects.js";
 import {
   FLAG_PICK_RADIUS,
@@ -193,6 +199,8 @@ function actor(
     dead: false,
     exploited: false,
     knockedDown: false,
+    knockdownRemaining: 0,
+    knockdownTotal: 0,
     castProgress: undefined,
     castType: undefined,
     statuses: [],
@@ -651,6 +659,26 @@ describe("area flashes", () => {
   });
 });
 
+describe("isStackedFigure (ADR-0057, #4286)", () => {
+  it("draws a living body as a figure, standing or knocked down on its back", () => {
+    expect(isStackedFigure(actor("a", 100, 100))).toBe(true);
+    expect(isStackedFigure(actor("a", 100, 100, 14, { knockedDown: true }))).toBe(true);
+  });
+
+  it("keeps a knocked-down creature and a dead body flat", () => {
+    for (const look of ["ghostly-hero", "beast", "bone-minion", "spirit"] as const) {
+      expect(isStackedFigure(actor("c", 100, 100, 10, { creatureLook: look }))).toBe(false);
+      expect(
+        isStackedFigure(actor("c", 100, 100, 10, { creatureLook: look, knockedDown: true })),
+      ).toBe(false);
+    }
+    expect(isStackedFigure(actor("a", 100, 100, 14, { dead: true }))).toBe(false);
+    expect(isStackedFigure(actor("a", 100, 100, 14, { dead: true, knockedDown: true }))).toBe(
+      false,
+    );
+  });
+});
+
 describe("nameLabelBottom", () => {
   it("keeps a living actor's name clear of its health and cast bars", () => {
     const living = actor("a", 100, 100);
@@ -671,10 +699,23 @@ describe("nameLabelBottom", () => {
       stackBadge(14).rise + stackBadge(14).radius,
     );
     expect(overheadRise(actor("a", 100, 100, 14, { dead: true }))).toBe(0);
-    expect(overheadRise(actor("a", 100, 100, 14, { knockedDown: true }))).toBe(0);
     expect(overheadRise(actor("a", 100, 100, 10, { creatureLook: "spirit" }))).toBe(0);
     // A beast stands as a figure since #4173, so it wears the badge too.
     expect(overheadRise(actor("a", 100, 100, 10, { creatureLook: "beast" }))).toBeGreaterThan(0);
+  });
+
+  it("lowers its bars and name to a lying figure's top, five steps up, knocked down (#4286)", () => {
+    const down = actor("a", 100, 100, 14, { knockedDown: true });
+    expect(figureTall(down)).toBe(5 * STACK_STEP);
+    expect(overheadRise(down)).toBe(stackOverheadRise(14, 5 * STACK_STEP));
+    expect(overheadRise(down)).toBeGreaterThan(0);
+    expect(overheadRise(down)).toBeLessThan(overheadRise(actor("a", 100, 100)));
+    // The same at every height: a lift is a step, only the length grows.
+    const tall = actor("a", 100, 100, 14, {
+      knockedDown: true,
+      physique: { height: "tall", build: "heavy" },
+    });
+    expect(overheadRise(tall)).toBe(overheadRise(down));
   });
 
   it("keeps the gap over the cast bar the same on screen at every zoom (#456)", () => {
@@ -1079,12 +1120,15 @@ describe("bodyGlyphLayout (#1037)", () => {
     expect(layout).toMatchObject({ tint: EXPLOITED_CORPSE_COLOUR, alpha: 1 });
   });
 
-  it("shrinks it to fit the flattened disc of a knocked-down body", () => {
-    const layout = bodyGlyphLayout(
-      actor("m", 200, 100, 14, { profession: "warrior", knockedDown: true }),
-    );
-    expect(layout?.size).toBeCloseTo(13 * LYING_WIDTH, 9);
-    expect(layout).toMatchObject({ x: 200, y: 100, tint: BODY_EDGE, alpha: 0.6 });
+  it("keeps a knocked-down body's glyph on its badge, over its lying figure (#4286)", () => {
+    const down = actor("m", 200, 100, 14, { profession: "warrior", knockedDown: true });
+    expect(bodyGlyphLayout(down)).toMatchObject({
+      x: 200,
+      y: 100 - stackBadge(14, figureTall(down)).rise,
+      size: 13,
+      tint: STACK_GLYPH_TINT,
+      alpha: 1,
+    });
   });
 
   it("draws none without a profession", () => {

@@ -38,6 +38,7 @@ import type { ConditionCue } from "./body-conditions.js";
 import type { RenderableBreakable } from "./breakable-objects.js";
 import type { CapeLook } from "./cape-shape.js";
 import {
+  LYING_LIFTS,
   STACK_GLYPH_TINT,
   STACK_HEIGHT,
   STACK_STEP,
@@ -61,7 +62,6 @@ import type {
 import type { GoalMark } from "./goal-mark.js";
 import type { SpawnBubble } from "./spawn-bubble.js";
 import { harmsViewer } from "./ground-effect-look.js";
-import { LYING_WIDTH } from "./lying-pose.js";
 import { nearestWithin, pickAt, type ClickableKind, type DrawnClickable } from "./pick.js";
 import type { RenderableProjectile } from "./projectiles.js";
 import { screenPx } from "./screen-text.js";
@@ -138,8 +138,18 @@ export interface RenderableActor {
   readonly dead: boolean;
   /** A corpse a skill has exploited (#466): drawn darker. */
   readonly exploited: boolean;
-  /** Lying down from a knockdown (#545): drawn flattened, the weapon dropped beside it. */
+  /**
+   * Lying down from a knockdown (#545): a body's figure on its back
+   * (#4286), a creature flattened, the weapon dropped beside it.
+   */
   readonly knockedDown: boolean;
+  /** Seconds left of its knockdown (#4286), which its fall and its rise follow; 0 standing. */
+  readonly knockdownRemaining: number;
+  /**
+   * How long its knockdown is (#4286), the wire carrying only the time
+   * left: the first `knockdownRemaining` seen for it; 0 standing.
+   */
+  readonly knockdownTotal: number;
   /** Fraction of the current cast done, 0 … 1, or `undefined`. */
   readonly castProgress: number | undefined;
   /** The casting skill's type, for the badge by the cast bar (#1125); only with `castProgress`. */
@@ -1017,11 +1027,12 @@ export function nameLabelBottom(actor: RenderableActor, zoom: number): number {
 }
 
 /**
- * Whether `actor` stands as a stacked figure (ADR-0057, #4031): a living
- * body on its feet. A creature, a corpse and a body knocked down stay flat.
+ * Whether `actor` is drawn as a stacked figure (ADR-0057, #4031): a living
+ * body, on its feet or knocked down on its back (#4286). A creature and a
+ * corpse stay flat.
  */
 export function isStackedFigure(actor: RenderableActor): boolean {
-  return !actor.dead && !actor.knockedDown && actor.creatureLook === undefined;
+  return !actor.dead && actor.creatureLook === undefined;
 }
 
 /**
@@ -1054,12 +1065,15 @@ const creatureTalls = new Map<CreatureLook, number>();
 
 /**
  * How tall `actor`'s figure stands, radii: a body's at its height
- * (#4176), or its creature's own (#4172).
+ * (#4176), or lying on its back, as high as its head lies (#4286); or its
+ * creature's own (#4172).
  */
 export function figureTall(actor: RenderableActor): number {
   const look = actor.creatureLook;
   if (look === undefined) {
-    return STACK_HEIGHT * HEIGHT_SCALE[actor.physique.height];
+    return actor.knockedDown
+      ? LYING_LIFTS * STACK_STEP
+      : STACK_HEIGHT * HEIGHT_SCALE[actor.physique.height];
   }
   let tall = creatureTalls.get(look);
   if (tall === undefined) {
@@ -1287,9 +1301,8 @@ export interface BodyGlyphLayout {
  * The glyph inside `actor`'s body (#1037): upright, centred, a dark mark
  * on the team colour, under the weapon mark. World sized, so it scales
  * with the body at every zoom. A player's is its primary profession's: on
- * the badge on top of its figure, pale and opaque, while it stands
- * (ADR-0057); at 60 %, shrunk to fit its flattened disc, when knocked
- * down; a creature's
+ * the badge on top of its figure, pale and opaque, standing (ADR-0057)
+ * or lying on its back (#4286); a creature's
  * is its kind's (#1162), opaque, and its shape never lies down; a
  * Ghostly Hero's on its badge as a player's, its figure being a body's
  * (#4171), and pale when knocked down (#1377). A corpse greys it.
@@ -1339,7 +1352,7 @@ export function bodyGlyphLayout(actor: RenderableActor): BodyGlyphLayout | undef
     glyph,
     x,
     y,
-    size: actor.knockedDown && !creature ? size * LYING_WIDTH : size,
+    size,
     tint: actor.creatureLook === "ghostly-hero" ? GHOST_GLYPH_TINT : BODY_EDGE,
     alpha: creature ? 1 : BODY_GLYPH_ALPHA,
   };

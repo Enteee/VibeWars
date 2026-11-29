@@ -264,7 +264,8 @@ outlines, and the noise fill on a map without one.
   pale hooded robe with a staff; the guild lord the largest figure, 1.25 of
   a body, dark plate trimmed gold `#c9a227`, a dark red cape and a sword.
   Their weapons are baked, so no arms or facing tick are drawn over them.
-  Only a knocked-down creature and fallen bodies stay discs. At match zoom:
+  Only a knocked-down creature and dead bodies stay discs; a knocked-down
+  body lies as its figure on its back (#4286). At match zoom:
   `creature-stack-match.png`, discs left, figures right, and
   `npc-stack-match.png` (scene `npc-figures`), a guild hall's guards, lord and
   priest with a pet and rats: discs and figures at Default zoom, then Close.

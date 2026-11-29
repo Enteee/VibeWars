@@ -135,6 +135,18 @@ describe("toArenaSnapshot", () => {
     ]);
   });
 
+  it("keeps a knockdown's length, the most time left seen, until it ends (#4286)", () => {
+    const seen = (left: number) =>
+      toArenaSnapshot(match([player("kd", left)]), [], [], undefined, undefined).actors[0];
+    expect(seen(2)).toMatchObject({ knockdownRemaining: 2, knockdownTotal: 2 });
+    expect(seen(1.5)).toMatchObject({ knockdownRemaining: 1.5, knockdownTotal: 2 });
+    expect(seen(0.5)).toMatchObject({ knockdownRemaining: 0.5, knockdownTotal: 2 });
+    expect(seen(0)).toMatchObject({ knockedDown: false, knockdownRemaining: 0, knockdownTotal: 0 });
+    // A new knockdown starts over.
+    expect(seen(1)).toMatchObject({ knockdownRemaining: 1, knockdownTotal: 1 });
+    seen(0);
+  });
+
   it("lays a body down while its knockdown lasts, and stands it up at 0 (#545)", () => {
     const arena = toArenaSnapshot(
       match([player("me", 0), player("down", 2.5)]),

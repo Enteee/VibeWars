@@ -434,6 +434,25 @@ const UNGATED: GatedMap = {
   switchTargets: [],
 };
 
+/** Each knocked-down body's knockdown length (#4286), by session id. */
+const knockdowns = new Map<string, number>();
+
+/**
+ * How long the knockdown of the body `id` is, `remaining` seconds left of
+ * it (#4286), 0 standing. The wire carries only the time left, so it is
+ * the most seen, as `knockdownDrain` keeps it: a body already down cannot
+ * be knocked down again.
+ */
+function knockdownTotal(id: string, remaining: number): number {
+  if (remaining <= 0) {
+    knockdowns.delete(id);
+    return 0;
+  }
+  const total = Math.max(remaining, knockdowns.get(id) ?? 0);
+  knockdowns.set(id, total);
+  return total;
+}
+
 /** Project the wire snapshot onto the renderer's own shape (ADR-0001). */
 export function toArenaSnapshot(
   match: MatchSnapshot,
@@ -570,6 +589,8 @@ export function toArenaSnapshot(
         // From the snapshot, not the event, so a dropped event or a late
         // joiner still draws it right, and it stands up the moment it is 0.
         knockedDown: player.knockdownRemaining > 0,
+        knockdownRemaining: Math.max(0, player.knockdownRemaining),
+        knockdownTotal: knockdownTotal(player.sessionId, player.knockdownRemaining),
         castProgress:
           // The server's total, not the skill's activation time: dazed
           // doubles a cast, and the bar must fill over the real one.

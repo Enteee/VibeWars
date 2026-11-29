@@ -794,8 +794,8 @@ every body also shows its primary profession's glyph inside its circle
   weapon is the more urgent read.
 - **A corpse**: the glyph in `dead` at full opacity, same size, inside the
   hollow circle, so you can tell whom to resurrect or exploit.
-- **Knocked down**: centred, upright, scaled by the lying width (0.55, about
-  7 units), so it stays inside the flattened disc.
+- **Knocked down**: on the badge over the figure lying on its back (#4286),
+  lowered to its top, five steps up.
 - No profession: no glyph, as the name plate does.
 
 B works where C did not because the glyph is a 60 % shadow under the
