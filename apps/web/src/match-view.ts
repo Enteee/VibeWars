@@ -74,7 +74,7 @@ import {
 } from "./render/arena-snapshot.js";
 import { attackCastOf, spellCastOf } from "./render/attack-clock.js";
 import { CREATURE_ARMS } from "./render/creature-arms.js";
-import { groundRequest } from "./render/texture-pack/ground-bake.js";
+import { groundRequest } from "./render/texture-pack/ground-request.js";
 import { CREATURE_DRAWN_RADIUS } from "./render/creature-shape.js";
 import type { GoalMark } from "./render/goal-mark.js";
 import { spawnBubbleContact, type SpawnBubble } from "./render/spawn-bubble.js";
