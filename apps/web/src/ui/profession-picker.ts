@@ -188,27 +188,42 @@ function professionField(
   };
   const close = (): void => {
     grid.hidden = true;
-    grid.style.setProperty("--profession-grid-shift", "");
+    shiftTo(0);
     // Built afresh on every open, from the pair as it is then.
     grid.replaceChildren();
     opener.setAttribute("aria-expanded", "false");
     document.removeEventListener("pointerdown", onOutside, { capture: true });
     window.removeEventListener("resize", close);
   };
+  let shift = 0;
+  const shiftTo = (px: number): void => {
+    shift = px;
+    grid.style.setProperty("--profession-grid-shift", px === 0 ? "" : `${String(px)}px`);
+  };
   // Kept inside the window: a field mid-screen on a phone would run it off
-  // the edge. Until it is shifted, a phone widens the page to what runs off
-  // it, and right to left scrolls the page that far too: measured unshifted,
-  // against the page's width, not innerWidth, and where it is with no scroll.
-  const place = (): void => {
-    grid.style.setProperty("--profession-grid-shift", "");
-    const rect = grid.getBoundingClientRect();
-    const left = rect.left + scrollX;
+  // the edge. Laid out even once past it, a phone widens the page to it and
+  // keeps it wide, so it is never measured there: shown first at the window's
+  // edge on its own side, where nothing it holds can reach past, and moved in
+  // from that. Measured against the page's width, not innerWidth.
+  const preplace = (rtl: boolean): void => {
+    let holder = wrapper;
+    while (holder.parentElement !== null && getComputedStyle(holder).position === "static") {
+      holder = holder.parentElement;
+    }
+    const box = holder.getBoundingClientRect();
     const viewport = document.documentElement.clientWidth;
-    const shift =
-      getComputedStyle(grid).direction === "rtl"
+    shiftTo(rtl ? viewport - GRID_MARGIN - box.right : GRID_MARGIN - box.left);
+  };
+  const place = (rtl: boolean): void => {
+    const rect = grid.getBoundingClientRect();
+    // Where it opens unshifted, and with no scroll.
+    const left = rect.left - shift + scrollX;
+    const viewport = document.documentElement.clientWidth;
+    shiftTo(
+      rtl
         ? -gridShift(viewport - (left + rect.width), rect.width, viewport, GRID_MARGIN)
-        : gridShift(left, rect.width, viewport, GRID_MARGIN);
-    grid.style.setProperty("--profession-grid-shift", `${String(shift)}px`);
+        : gridShift(left, rect.width, viewport, GRID_MARGIN),
+    );
   };
   const open = (): void => {
     grid.replaceChildren(
@@ -246,15 +261,17 @@ function professionField(
         return cell;
       }),
     );
+    const rtl = getComputedStyle(grid).direction === "rtl";
+    preplace(rtl);
     grid.hidden = false;
-    place();
+    place(rtl);
     opener.setAttribute("aria-expanded", "true");
     document.addEventListener("pointerdown", onOutside, { capture: true });
     // A rotated or resized window closes it, and the button re-measures.
     window.addEventListener("resize", close);
     (grid.querySelector<HTMLElement>(".is-current") ?? grid.querySelector("button"))?.focus();
     // Again: bringing the focused cell into view can scroll what holds the field.
-    place();
+    place(rtl);
   };
   grid.addEventListener("keydown", (event: KeyboardEvent) => {
     if (event.key === "Escape") {
