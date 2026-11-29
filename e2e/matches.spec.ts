@@ -230,7 +230,8 @@ test("My matches keeps the ended match: builds, scores and charts; not one left 
     // The pages share one storage, so the guest's would be listed too.
     const rows = host.locator(".match-row");
     await expect(rows).toHaveCount(1);
-    await expect(rows.first().locator(".match-you")).toHaveText("You");
+    // Your result on the row, the teams in the opened row (#4419).
+    await expect(rows.first().locator(".match-result")).toHaveText(/^(Won|Lost|Draw|Unfinished)$/);
     await rows.first().locator(".match-row-head").click();
     const views = host.locator(".match-view-tabs");
     await expect(views.getByRole("tab")).toHaveText(["Builds", "Stats", "Diagram"]);
@@ -244,10 +245,10 @@ test("My matches keeps the ended match: builds, scores and charts; not one left 
   }
 });
 
-test("an 8v8 row stays one line from 600 px up, the map name giving way (#4419)", async ({
+test("an 8v8 row stays one line on a 360 px phone, the map name giving way (#4419)", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 600, height: 640 });
+  await page.setViewportSize({ width: 360, height: 640 });
   const now = Date.now();
   const side = (bot: string) => ({
     players: Array.from({ length: 8 }, (_, at) => ({
@@ -264,7 +265,8 @@ test("an 8v8 row stays one line from 600 px up, the map name giving way (#4419)"
     map: "arena-crossroads",
     endedAt: Math.floor(now / 1000) - 60,
     durationSeconds: 845,
-    winningTeam: 1,
+    // A draw, so the row carries a result mark too.
+    winningTeam: null,
     endReason: "annihilation",
     teams: [side("Red"), side("Blue")],
   };
@@ -285,6 +287,7 @@ test("an 8v8 row stays one line from 600 px up, the map name giving way (#4419)"
   );
   const head = page.locator(".match-row-head");
   await expect(head.getByRole("img", { name: "GvG" })).toBeVisible();
+  await expect(head.locator(".match-result")).toHaveText("Draw");
   const { tops, overflow } = await head.evaluate((row) => {
     const children = [...row.children].map((child) => child.getBoundingClientRect());
     const edge = row.getBoundingClientRect().right;

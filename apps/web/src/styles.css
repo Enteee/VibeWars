@@ -2860,7 +2860,7 @@ body:has(> .splash) #menu-background::after {
   white-space: nowrap;
 }
 
-/* The host badge gives way next, before any team's icons do. */
+/* The host badge gives way next. */
 .match-row-head > .match-host-reported {
   flex-shrink: 100;
   min-width: 0;
@@ -2869,23 +2869,12 @@ body:has(> .splash) #menu-background::after {
   white-space: nowrap;
 }
 
-/* A big team's icons crowd together rather than push the row onto two lines. */
-.match-row-head > .match-team {
-  flex-shrink: 1;
-  min-width: 0;
-  gap: 1px;
-}
-
-.match-row-head .match-player-icon {
-  flex-shrink: 1;
-  min-width: 0;
-  object-fit: cover;
-}
-
-/* Below 600 px the row may wrap (#4419, Q236 open). */
+/* A phone's row is smaller and tighter, so it still fits one line (#4419). */
 @media (width < 600px) {
   .screen .match-row-head {
-    flex-wrap: wrap;
+    gap: 0.35rem;
+    padding: 0.5rem;
+    font-size: 0.85em;
   }
 }
 
@@ -2895,33 +2884,6 @@ body:has(> .splash) #menu-background::after {
   border: 1px solid var(--line);
   border-radius: 3px;
   font-size: 0.8em;
-}
-
-/* Your team on a kept match's row (#3903). */
-.match-you {
-  padding: 0 0.3rem;
-  border-radius: 3px;
-  background: rgb(89 194 255 / 14%);
-  color: var(--accent);
-  font-size: 0.75em;
-}
-
-/* The closed row's teams (#2585): a primary profession icon per player. */
-.match-team {
-  display: inline-flex;
-  gap: 0.2rem;
-  align-items: center;
-  padding-bottom: 2px;
-  border-bottom: 2px solid transparent;
-}
-
-.match-team.is-winner {
-  border-bottom-color: var(--accent);
-}
-
-.match-player-icon {
-  width: 18px;
-  height: 18px;
 }
 
 .match-player-heading {
@@ -2935,11 +2897,6 @@ body:has(> .splash) #menu-background::after {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.match-player-icon.is-unknown {
-  text-align: center;
-  line-height: 18px;
 }
 
 .match-result {

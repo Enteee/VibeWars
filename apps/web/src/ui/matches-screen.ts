@@ -29,9 +29,7 @@ import { decodeTemplate } from "../storage/gw1-template.js";
 import type { MatchRecord as KeptMatch } from "../storage/match-history.js";
 import { isTeamBuildSize } from "../storage/schema.js";
 import { lookOfCharacter, teamFigureCard, type TeamFigureMember } from "./character-card.js";
-import { professionLabel } from "./character-preview.js";
 import { formatClock } from "./hud.js";
-import { professionIcon } from "./icons.js";
 import { button, h, screenBar, syncList, wordmark } from "./kit.js";
 import { chartRoster, renderMatchCharts } from "./match-charts.js";
 import { renderSummary, summaryTables } from "./match-summary.js";
@@ -164,65 +162,17 @@ function teamResult(record: ShownRecord, team: number): string {
 }
 
 /**
- * A team on the closed row (#2585): one primary profession icon per
- * player, the name and both professions on hover, and the winner's
- * underlined. A build it can't read is a question mark.
+ * The closed row's result (#4419): yours when you played it, else only a
+ * draw. Whoever else won waits for the opened row, which names the teams.
  */
-function teamIcons(
-  record: ShownRecord,
-  team: number,
-  players: MatchRecordTeam,
-  yours: boolean,
-): HTMLElement {
-  const icons = h("span", record.winningTeam === team ? "match-team is-winner" : "match-team");
-  if (yours) {
-    icons.appendChild(h("span", "match-you", t("matches.you")));
+function rowResult({ record, kept }: ShownMatch): string | undefined {
+  if (kept !== undefined) {
+    return teamResult(record, kept.selfTeam);
   }
-  for (const player of players.players) {
-    const name = playerLabelText(player.name, player.guildTag, 0);
-    const label = player.bot ? t("matches.bot", { name }) : name;
-    if (player.pubkey !== null) {
-      icons.appendChild(signetElement(keySignet(player.pubkey), 12));
-    }
-    const decoded = decodeTemplateCode(player.template);
-    if (!decoded.ok) {
-      const unknown = icons.appendChild(h("span", "match-player-icon is-unknown", "?"));
-      unknown.title = t("matches.playerBuild", {
-        player: label,
-        build: t("matches.buildUnreadable"),
-      });
-      continue;
-    }
-    const { primaryProfession, secondaryProfession } = decoded.build;
-    const icon = document.createElement("img");
-    icon.className = "match-player-icon";
-    icon.src = professionIcon(primaryProfession);
-    icon.alt = t("matches.playerBuild", {
-      player: label,
-      build: professionLabel(primaryProfession, secondaryProfession),
-    });
-    icon.title = icon.alt;
-    icons.appendChild(icon);
-  }
-  return icons;
-}
-
-/**
- * Between two teams: which side won, or a draw; neither when the host
- * left (#3903). Three teams (#2684) are
- * just set apart: the winner's underline says who won.
- */
-function resultMark(record: ShownRecord): string {
-  if (record.endReason === "host-left") {
-    return t("matches.versus");
-  }
-  if (record.winningTeam === null) {
+  if (record.winningTeam === null && record.endReason !== "host-left") {
     return t("matches.draw");
   }
-  if (record.teams.length > 2) {
-    return t("matches.versus");
-  }
-  return t(record.winningTeam === 0 ? "matches.wonLeft" : "matches.wonRight");
+  return undefined;
 }
 
 /** A player as a team card's member row: its name, and the look its template says. */
@@ -520,14 +470,12 @@ function matchRow(shown: ShownMatch, onCloneTeam: (team: MatchRecordTeam) => voi
   head.type = "button";
   head.className = "match-row-head";
   head.setAttribute("aria-expanded", "false");
-  // The closed row is one scoreboard line (#2585): names wait for the opened row,
-  // and the kind is its icon and colour alone (#4419).
+  // The closed row is one line (#2585): the kind is its icon and colour alone,
+  // and the teams wait for the opened row (#4419).
+  const result = rowResult(shown);
   head.append(
     kindIcon(record.mode, true),
-    ...record.teams.flatMap((players, team) => [
-      ...(team === 0 ? [] : [h("span", "match-result", resultMark(record))]),
-      teamIcons(record, team, players, kept?.selfTeam === team),
-    ]),
+    ...(result === undefined ? [] : [h("span", "match-result", result)]),
     h("span", "match-map", mapName(record.map)),
     h("span", "match-duration", formatClock(record.durationSeconds)),
     when,
