@@ -22,6 +22,7 @@ import {
   MAX_AFTER_CROSSINGS,
   MAX_FOG_BANKS,
   MAX_LIGHTS,
+  MAX_MAP_LIGHTS,
   MAX_PAVING,
   MAX_OUTLINE_NAV_POINTS,
   MAX_OUTLINE_POINTS,
@@ -1727,11 +1728,15 @@ describe("lighting (#2986, ADR-0052)", () => {
     expect(withLights([light, light])).toBe(false);
   });
 
-  it("holds at most MAX_LIGHTS", () => {
+  it("holds at most MAX_MAP_LIGHTS, and names the limit when over (#4374)", () => {
     const many = (count: number): unknown[] =>
       Array.from({ length: count }, (_, index) => ({ ...light, id: `torch-${String(index)}` }));
-    expect(withLights(many(MAX_LIGHTS))).toBe(true);
-    expect(withLights(many(MAX_LIGHTS + 1))).toBe(false);
+    expect(MAX_MAP_LIGHTS).toBe(24);
+    expect(MAX_MAP_LIGHTS).toBeLessThan(MAX_LIGHTS);
+    expect(withLights(many(MAX_MAP_LIGHTS))).toBe(true);
+    expect(() =>
+      validateMapData({ ...validMap, lighting: { ...lighting, lights: many(MAX_MAP_LIGHTS + 1) } }),
+    ).toThrow(String(MAX_MAP_LIGHTS));
   });
 });
 
