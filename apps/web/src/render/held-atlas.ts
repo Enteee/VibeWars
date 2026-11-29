@@ -39,7 +39,7 @@ const TOP_LIGHT = 1;
 const GEM = 0x7d8a99;
 
 const TONES: Readonly<Record<Exclude<HeldTone, "accent">, number>> = {
-  metal: 0x8d949c,
+  metal: 0xc3cbd6,
   wood: 0x6a4c34,
   leather: 0x4a3626,
   gem: GEM,
@@ -371,5 +371,11 @@ export function paintHeldPart(
     context.fillStyle = css(stackShade(base, light));
     trace(slice.poly, slice.z);
     context.fill();
+    if (slice.tone === "metal") {
+      // A light edge on steel, so a blade reads against a dark floor (#4348).
+      context.strokeStyle = css(stackShade(TONES.metal, 1.25));
+      context.lineWidth = STACK_OUTLINE_WIDTH * (px / STACK_BAKE_RADIUS);
+      context.stroke();
+    }
   }
 }
