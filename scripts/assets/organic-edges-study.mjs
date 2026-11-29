@@ -6,175 +6,53 @@
 //
 //   node scripts/assets/organic-edges-study.mjs
 //
-// Writes docs/art/organic-edges-study.png (via inkscape; its svg goes to the temp dir, 4 MB) and .md. The
-// shapes are read from packages/game-maps/maps/<id>/map.json. The look is the
-// game's own numbers (WATER_LOOK, ZONE_LOOK, OUTSIDE_EDGE), drawn here as
+// Writes docs/art/organic-edges-study.png (via inkscape; its svg goes to the temp dir, 4 MB) and .md. The look
+// is the game's own numbers (WATER_LOOK, ZONE_LOOK, OUTSIDE_EDGE), drawn here as
 // SVG, with the biome tones graded dark as arena-palette.ts does.
 //
-// `roughen` below is the algorithm the .md proposes; the implementation
-// cards port it, so it takes only plain points and numbers.
+// The roughening is the game's own `roughenPolygon` (game-maps, #4303), run
+// on the maps as they were authored, before `pnpm maps:roughen` wrote them.
 
 import { execFileSync } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+
+import { hashString, ROUGHEN, roughenPolygon } from "../../packages/game-maps/dist/roughen.js";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const base = join(root, "docs", "art", "organic-edges-study");
 const OUTLINE = "#08080a";
 
 // ---------------------------------------------------------------------------
-// The algorithm: deterministic, shareable by the sim and the renderer.
-
-/** FNV-1a, 32 bit: a seed from a string. */
-function hashString(s) {
-  let h = 2166136261;
-  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
-  return h >>> 0;
-}
-/** A lattice value in [0, 1) from a seed and two integers. */
-function lattice(seed, ix, iy) {
-  let h = Math.imul(seed ^ Math.imul(ix, 374761393) ^ Math.imul(iy, 668265263), 1274126177);
-  h = Math.imul(h ^ (h >>> 13), 1103515245);
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-}
-const smooth = (t) => t * t * (3 - 2 * t);
-/** 2D value noise in [0, 1). */
-function noise2(seed, x, y) {
-  const ix = Math.floor(x);
-  const iy = Math.floor(y);
-  const fx = smooth(x - ix);
-  const fy = smooth(y - iy);
-  const a = lattice(seed, ix, iy);
-  const b = lattice(seed, ix + 1, iy);
-  const c = lattice(seed, ix, iy + 1);
-  const d = lattice(seed, ix + 1, iy + 1);
-  return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
-}
-/**
- * The displacement field at a point, in [-1, 1]: three octaves, weights
- * 0.57 / 0.29 / 0.14 (visual-style §4), wavelengths F, F/2, F/4. The first
- * octave is seeded by the map and the element's group, so a shallow inside
- * its deep water drifts with it; the other two by the element's own id.
- */
-function field(groupSeed, ownSeed, x, y, F) {
-  const o1 = noise2(groupSeed, x / F, y / F);
-  const o2 = noise2(ownSeed, x / (F / 2) + 17.3, y / (F / 2) - 5.1);
-  const o3 = noise2(ownSeed + 1, x / (F / 4) - 9.7, y / (F / 4) + 31.9);
-  return Math.max(-1, Math.min(1, ((0.57 * o1 + 0.29 * o2 + 0.14 * o3) * 2 - 1) * 2.2));
-}
+// The algorithm lives in game-maps (#4303), so the study and the game
+// cannot drift. Build it first: `tsc --build tsconfig.build.json`.
 
 const area2 = (p) =>
   p.reduce((s, a, i) => s + (a.x * p[(i + 1) % p.length].y - p[(i + 1) % p.length].x * a.y), 0);
-function segCross(a, b, c, d) {
-  const o = (p, q, r) => (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x);
-  return o(a, b, c) * o(a, b, d) < 0 && o(c, d, a) * o(c, d, b) < 0;
-}
-/** True when no two edges of the closed polygon cross. */
-function simple(p) {
-  const n = p.length;
-  for (let i = 0; i < n; i++) {
-    for (let j = i + 2; j < n; j++) {
-      if (i === 0 && j === n - 1) continue;
-      if (segCross(p[i], p[(i + 1) % n], p[j], p[(j + 1) % n])) return false;
-    }
-  }
-  return true;
-}
-function crosses(p, q) {
-  for (let i = 0; i < p.length; i++)
-    for (let j = 0; j < q.length; j++)
-      if (segCross(p[i], p[(i + 1) % p.length], q[j], q[(j + 1) % q.length])) return true;
-  return false;
-}
 
-/**
- * Roughen a closed polygon. Every edge is cut into segments of at most `L`
- * units; every point moves along the local normal by `A * field`, and
- * moves less inside `keep` (spawns and objectives): not at all within 60
- * units, fully at 120. The result is simple and crosses nothing in `others`
- * that the authored shape did not cross; a shape that lay inside `inside`
- * stays inside it. A point on another element's authored edge (`pin`) does
- * not move, so shapes that meet keep meeting. If a check fails, the
- * amplitude halves, up to three times, then the shape stays as authored.
- *
- * @param {{x:number,y:number}[]} poly
- * @param {{ L: number, A: number, F: number, group: string, id: string, keep: {x:number,y:number}[], others: {x:number,y:number}[][], pin: {x:number,y:number}[][], inside: {x:number,y:number}[] | null }} o
- */
-function roughen(poly, o) {
-  const groupSeed = hashString(o.group);
-  const ownSeed = hashString(o.id);
-  const sign = Math.sign(area2(poly)) || 1;
-  const cut = [];
-  for (let i = 0; i < poly.length; i++) {
-    const a = poly[i];
-    const b = poly[(i + 1) % poly.length];
-    const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / o.L));
-    for (let k = 0; k < n; k++)
-      cut.push({ x: a.x + ((b.x - a.x) * k) / n, y: a.y + ((b.y - a.y) * k) / n });
-  }
-  const normal = (i) => {
-    const p = cut[(i + cut.length - 1) % cut.length];
-    const q = cut[(i + 1) % cut.length];
-    const dx = q.x - p.x;
-    const dy = q.y - p.y;
-    const len = Math.hypot(dx, dy) || 1;
-    return { x: (dy / len) * sign, y: (-dx / len) * sign };
-  };
-  const onEdge = (pt, q) => {
-    for (let i = 0; i < q.length; i++) {
-      const a = q[i];
-      const b = q[(i + 1) % q.length];
-      const dx = b.x - a.x;
-      const dy = b.y - a.y;
-      const t = Math.max(
-        0,
-        Math.min(1, ((pt.x - a.x) * dx + (pt.y - a.y) * dy) / (dx * dx + dy * dy || 1)),
-      );
-      if (Math.hypot(pt.x - (a.x + dx * t), pt.y - (a.y + dy * t)) < 2) return true;
-    }
-    return false;
-  };
-  const inPoly = (pt, q) => {
-    let on = false;
-    for (let i = 0, j = q.length - 1; i < q.length; j = i++) {
-      if (
-        q[i].y > pt.y !== q[j].y > pt.y &&
-        pt.x < ((q[j].x - q[i].x) * (pt.y - q[i].y)) / (q[j].y - q[i].y) + q[i].x
-      )
-        on = !on;
-    }
-    return on;
-  };
-  const calm = (pt) => {
-    if (o.pin.some((q) => onEdge(pt, q))) return 0;
-    let d = 1e9;
-    for (const k of o.keep) d = Math.min(d, Math.hypot(pt.x - k.x, pt.y - k.y));
-    return Math.max(0, Math.min(1, (d - 60) / 60));
-  };
-  const crossedBefore = o.others.map((q) => crosses(poly, q));
-  for (let tries = 0, A = o.A; tries < 4; tries++, A /= 2) {
-    const out = cut.map((pt, i) => {
-      const nrm = normal(i);
-      const d = A * field(groupSeed, ownSeed, pt.x, pt.y, o.F) * calm(pt);
-      return { x: Math.round(pt.x + nrm.x * d), y: Math.round(pt.y + nrm.y * d) };
-    });
-    if (
-      simple(out) &&
-      o.others.every((q, i) => crossedBefore[i] || !crosses(out, q)) &&
-      (!o.inside || out.every((pt) => inPoly(pt, o.inside)))
-    )
-      return { points: out, A, tries };
-  }
-  return { points: poly, A: 0, tries: 4 };
+/** The game's `roughenPolygon`, in the study's report shape: `A` 0 when it stayed authored. */
+function roughen(poly, kind, o) {
+  const r = roughenPolygon(poly, { kind, ...o });
+  return r === undefined
+    ? { points: poly, A: 0, tries: 4 }
+    : { points: r.points, A: ROUGHEN[kind].A / 2 ** r.halvings, tries: r.halvings };
 }
 
 // ---------------------------------------------------------------------------
 // The maps.
 
+/** The last commit before `pnpm maps:roughen` wrote the study's maps (#4303): their authored shapes. */
+const AUTHORED_AT = "aa5da2a55";
 const load = (id) =>
-  JSON.parse(readFileSync(join(root, "packages", "game-maps", "maps", id, "map.json"), "utf8"));
+  JSON.parse(
+    execFileSync("git", ["show", `${AUTHORED_AT}:packages/game-maps/maps/${id}/map.json`], {
+      cwd: root,
+      encoding: "utf8",
+      maxBuffer: 1 << 26,
+    }),
+  );
 const shapeOf = (a) =>
   a.kind === "polygon"
     ? a.points.map((p) => ({ ...p }))
@@ -197,12 +75,9 @@ const insideAuth = (pt, q) => {
   return on;
 };
 
-const KINDS = {
-  water: { L: 36, A: 56, F: 190, shallowA: 56 },
-  zone: { L: 40, A: 24, F: 200 },
-  edge: { L: 30, A: 40, F: 260 },
-  paving: { L: 20, A: 9, F: 100 },
-};
+/** The kind `roughenPolygon` reads for one of the study's elements. */
+const kindOf = (e) =>
+  e.type === "water" ? `${e.depth}-water` : e.type === "edge" ? "map-edge" : e.type;
 
 /** Authored and organic shapes of a map's water, zones, outline, paving. */
 function build(id) {
@@ -211,13 +86,6 @@ function build(id) {
     ...m.spawnPoints.map((s) => s.position),
     ...m.objectives.map((o) => o.position ?? o.centre ?? o).filter((p) => typeof p.x === "number"),
   ];
-  const kinds = KINDS;
-  const _unused = {
-    water: { L: 36, A: 56, F: 190, shallowA: 56 },
-    zone: { L: 40, A: 24, F: 200 },
-    edge: { L: 30, A: 40, F: 260 },
-    paving: { L: 20, A: 9, F: 100 },
-  };
   const els = [];
   for (const w of [...(m.water ?? [])].sort(
     (a, b) => (a.depth === "deep" ? 0 : 1) - (b.depth === "deep" ? 0 : 1),
@@ -227,10 +95,7 @@ function build(id) {
     els.push({ type: "zone", id: z.id, layer: z.layer, zone: z.kind, auth: shapeOf(z.area) });
   for (const p of m.paving ?? []) els.push({ type: "paving", id: p.id, auth: shapeOf(p.area) });
   els.push({ type: "edge", id: "outline", auth: m.bounds.outline.map((p) => ({ ...p })) });
-  const report = [];
   for (const e of els) {
-    const k = kinds[e.type];
-    const A = e.type === "water" && e.depth === "shallow" ? k.shallowA : k.A;
     const peers = els.filter(
       (x) => x !== e && x.type === e.type && x.type !== "paving" && x.type !== "edge",
     );
@@ -239,16 +104,14 @@ function build(id) {
       e.type === "water" && e.depth === "shallow"
         ? peers.find((x) => x.depth === "deep" && e.auth.every((pt) => insideAuth(pt, x.auth)))
         : undefined;
-    const r = roughen(e.auth, {
-      L: k.L,
-      A,
-      F: k.F,
-      group: `${id}:${e.type}`,
-      id: `${id}:${e.id}`,
-      keep,
-      others: same.map((x) => x.org ?? x.auth),
-      pin: peers.filter((x) => x !== container).map((x) => x.auth),
-      inside: container ? container.org : null,
+    const r = roughen(e.auth, kindOf(e), {
+      mapId: id,
+      elementId: e.id,
+      keepOut: keep,
+      siblings: same.map((x) => x.org ?? x.auth),
+      pinned: peers.filter((x) => x !== container).map((x) => x.auth),
+      ...(container ? { inside: container.org } : {}),
+      within: { width: m.width, height: m.height },
     });
     e.org = r.points;
     e.used = r;
@@ -831,11 +694,11 @@ md.push(
   "",
   "| Element | L (u) | A (u) | F (u) | Notes |",
   "| ------- | ----- | ----- | ----- | ----- |",
-  `| Deep water | ${KINDS.water.L} | ${KINDS.water.A} | ${KINDS.water.F} | coves and points |`,
-  `| Shallow water | ${KINDS.water.L} | ${KINDS.water.shallowA} | ${KINDS.water.F} | shares the deep water's coarse octave and must stay inside it |`,
-  `| Zone | ${KINDS.zone.L} | ${KINDS.zone.A} | ${KINDS.zone.F} | hard edge follows the shape |`,
-  `| Map edge | ${KINDS.edge.L} | ${KINDS.edge.A} | ${KINDS.edge.F} | rim chunks are render-only, not shapes |`,
-  `| Paving | ${KINDS.paving.L} | ${KINDS.paving.A} | ${KINDS.paving.F} | stones over the ragged edge are render-only |`,
+  `| Deep water | ${ROUGHEN["deep-water"].L} | ${ROUGHEN["deep-water"].A} | ${ROUGHEN["deep-water"].F} | coves and points |`,
+  `| Shallow water | ${ROUGHEN["deep-water"].L} | ${ROUGHEN["shallow-water"].A} | ${ROUGHEN["deep-water"].F} | shares the deep water's coarse octave and must stay inside it |`,
+  `| Zone | ${ROUGHEN.zone.L} | ${ROUGHEN.zone.A} | ${ROUGHEN.zone.F} | hard edge follows the shape |`,
+  `| Map edge | ${ROUGHEN["map-edge"].L} | ${ROUGHEN["map-edge"].A} | ${ROUGHEN["map-edge"].F} | rim chunks are render-only, not shapes |`,
+  `| Paving | ${ROUGHEN.paving.L} | ${ROUGHEN.paving.A} | ${ROUGHEN.paving.F} | stones over the ragged edge are render-only |`,
   "",
   "Render-only parts (rim chunks, paving stones, the feather) are drawn from the same seed and never move a hit shape.",
   "",

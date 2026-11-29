@@ -467,6 +467,24 @@ export class AttackClock {
   }
 }
 
+/**
+ * The frame an actor's held item shows (#4348): reduced motion shows the
+ * carry, and the strike while a hit holds, which is gameplay information;
+ * the wind-up and the follow-through are skipped.
+ */
+export function heldFrame(
+  clock: AttackClock | undefined,
+  at: number,
+  weaponId: WeaponId,
+  reducedMotion: boolean,
+): AttackFrame {
+  if (clock === undefined) {
+    return REST_FRAME;
+  }
+  const frame = clock.frame(at, weaponId);
+  return !reducedMotion || frame.clip.phase === "hold" ? frame : REST_FRAME;
+}
+
 /** The frame an actor's mark shows: always at rest under reduced motion (#536 §9). */
 export function shownFrame(
   clock: AttackClock | undefined,

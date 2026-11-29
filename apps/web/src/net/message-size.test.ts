@@ -459,6 +459,7 @@ describe("every message fits in one Trystero chunk (#403)", () => {
       messageBytes(b) > messageBytes(a) ? b : a,
     );
     expect(biggest).toBeDefined();
+    const WIDEST = Math.max(...ARENA_MAPS.flatMap((map) => [map.width, map.height]));
     const welcome: PeerWelcome = {
       protocolVersion: PROTOCOL_VERSION,
       playerId: `${PEER_ID}0`,
@@ -481,10 +482,13 @@ describe("every message fits in one Trystero chunk (#403)", () => {
           decks: [],
           lifts: [],
         }),
-        // Whatever ground it has, the largest an outline can be (#3066).
+        // Whatever ground it has, the largest an outline can be (#3066), in whole units (#4303).
         bounds: {
           kind: "outline",
-          outline: Array.from({ length: MAX_WIRE_OUTLINE_POINTS }, () => ({ x: FLOAT, y: FLOAT })),
+          outline: Array.from({ length: MAX_WIRE_OUTLINE_POINTS }, () => ({
+            x: WIDEST,
+            y: WIDEST,
+          })),
           outside: "deep-water",
         },
       },

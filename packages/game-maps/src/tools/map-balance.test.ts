@@ -716,13 +716,18 @@ describe("walks and high ground (#3070)", () => {
       [0, 1].forEach((team) => {
         expect(farFord[team] ?? 0).toBeGreaterThan((nearFord[team] ?? 0) + 150);
       });
+      // Over the bridge onto the far approach, then down its stair: in one walk, the far
+      // ford may be the shorter way, and the walk would wade instead (#4303).
+      const ownStairs = ["west-approach-south-stair", "east-approach-north-stair"];
+      const farStairs = ["east-approach-south-stair", "west-approach-north-stair"];
+      const farApproaches = [
+        { x: 3424, y: 1384 },
+        { x: 1800, y: 1400 },
+      ];
       within(
-        toOwn(shut, foes, 1, (team) =>
-          only(
-            team === 0
-              ? ["west-approach-south-stair", "east-approach-south-stair"]
-              : ["east-approach-north-stair", "west-approach-north-stair"],
-          ),
+        sum(
+          toOwn(shut, farApproaches, 2, (team) => only([ownStairs[team] ?? ""])),
+          toOwn(from(shut, farApproaches, 2), foes, 1, (team) => only([farStairs[team] ?? ""])),
         ),
         0.1,
       );

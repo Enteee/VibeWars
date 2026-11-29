@@ -184,12 +184,15 @@ describe("figureBody (#1250, #4032)", () => {
     }
   });
 
-  it("holds the weapon and off-hand beside the feet, not under them (#4082)", () => {
+  it("holds the weapon and off-hand as sprite stacks, over and under the figure (#4348)", () => {
     const body = figureBody({ weaponId: "sword", offhandId: "shield" }, undefined);
-    const { marks } = drawn(body);
-    expect(marks.left).toBeLessThan(body.x - body.r);
-    expect(marks.right).toBeGreaterThan(body.x + body.r);
-    expect(marks.bottom).toBeLessThan(body.y + body.r);
+    const { context, fills } = recording();
+    paintFigure(silent, context, body, BARE, "stand", boxDecor(body), () => undefined);
+    const bare = figureBody({ weaponId: "sword", offhandId: undefined }, undefined);
+    const alone = recording();
+    paintFigure(silent, alone.context, bare, BARE, "stand", boxDecor(bare), () => undefined);
+    expect(fills.length).toBeGreaterThan(alone.fills.length);
+    expect(alone.fills.length).toBeGreaterThan(arenaFills(bare).length);
   });
 
   it("fills about nine tenths of its box at either size, nothing past its edges (#4082)", () => {
@@ -376,6 +379,16 @@ function arenaFills(body: StandingBody): string[] {
   ).map((layer) => `#${layer.colour.toString(16).padStart(6, "0")}`);
 }
 
+/**
+ * Where `expected` runs inside `fills` (#4348): the held items fill before and
+ * after the figure's slices, and the slices are one unbroken run.
+ */
+function runOf(fills: readonly string[], expected: readonly string[]): number {
+  const at = fills.findIndex((_, i) => expected.every((colour, k) => fills[i + k] === colour));
+  expect(at).toBeGreaterThanOrEqual(0);
+  return at;
+}
+
 /** How far past `body`'s centre anything `paint` draws through a painter reaches, its badge on top aside. */
 function reach(body: StandingBody, paint: (painter: Painter) => void): number {
   let farthest = 0;
@@ -437,7 +450,7 @@ describe("paintFigure (#1290, #4032)", () => {
         glyphAfter = circles.length;
       },
     );
-    expect(fills).toEqual(arenaFills(body));
+    runOf(fills, arenaFills(body));
     expect(circles).toEqual([
       { y: decor.badge.y, radius: badge.radius + 1 },
       { y: decor.badge.y, radius: badge.radius },
@@ -449,32 +462,33 @@ describe("paintFigure (#1290, #4032)", () => {
     const body = figureBody(characterAppearance(newCharacter("c1")), cape);
     const { context, fills } = recording();
     paintFigure(silent, context, body, BARE, "stand", boxDecor(body), () => undefined);
-    expect(fills).toEqual(arenaFills(body));
+    const start = runOf(fills, arenaFills(body));
     const tones = stackSlices("stand", WARRIOR_OUTFIT, undefined, AVERAGE_BODY).flatMap((slice) =>
       slice.parts.map(() => slice.tone),
     );
     const capes = tones.flatMap((tone, i) => (tone === "cape" ? [i] : []));
     const bare = arenaFills(figureBody(characterAppearance(newCharacter("c1")), undefined));
-    expect(capes.every((i) => fills[i] !== bare[i])).toBe(true);
+    expect(capes.every((i) => fills[start + i] !== bare[i])).toBe(true);
     expect(Math.min(...capes)).toBeGreaterThan(tones.lastIndexOf("trouser"));
     expect(Math.max(...capes)).toBeLessThan(tones.indexOf("skin"));
   });
 
-  it("draws a fresh character's weapon past its body's edge", () => {
+  it("holds a fresh character's weapon past its body's edge, drawn through the context (#4348)", () => {
     const body = figureBody(characterAppearance(newCharacter("c1")), undefined);
-    expect(
-      reach(body, (painter) =>
-        paintFigure(
-          painter,
-          recording().context,
-          body,
-          BARE,
-          "stand",
-          matchDecor(body, AVERAGE_BODY),
-          () => undefined,
-        ),
-      ),
-    ).toBeGreaterThan(body.r + 2);
+    let farthest = 0;
+    const { context } = recording((x, y) => {
+      farthest = Math.max(farthest, Math.hypot(x - body.x, y - body.y));
+    });
+    paintFigure(
+      silent,
+      context,
+      body,
+      BARE,
+      "stand",
+      matchDecor(body, AVERAGE_BODY),
+      () => undefined,
+    );
+    expect(farthest).toBeGreaterThan(body.r + 2);
   });
 
   it("draws an invalid build's bare body no further than its edge", () => {

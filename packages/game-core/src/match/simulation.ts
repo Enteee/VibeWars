@@ -22,6 +22,7 @@ import {
   type Polygon,
 } from "../geometry.js";
 import type { Segment } from "../geometry.js";
+import { indexSegments, segmentsInBox } from "../segment-grid.js";
 import {
   AREA_ADJACENT,
   AREA_EARSHOT,
@@ -761,10 +762,10 @@ export interface MatchLayers {
   /** Stretches of a raised edge a body steps off onto the layer below, never up (#3069). */
   readonly dropOffs: readonly NavDropOff[];
   /**
-   * Each layer's deep water (#2983), indexed by layer, as its outline: it
-   * stops bodies and paths as a wall does, but never sight or shots.
+   * Each layer's deep water (#2983), indexed by layer, one polygon a
+   * body: it stops bodies and paths as a wall does, but never sight or shots.
    */
-  readonly deepWater: readonly (readonly Segment[])[];
+  readonly deepWater: readonly (readonly Polygon[])[];
   /**
    * Each layer's shallow water (#3463), indexed by layer, one polygon a
    * body: it slows a body walking in it to `SHALLOW_WATER_PACE`.
@@ -1181,6 +1182,9 @@ const SWING_EPSILON = 1e-9;
 
 /** How far inside the ground's edge a body put back on it lands (#3066), so it is not on the line. */
 const OUTLINE_INSET = 1e-3;
+
+/** How far past a body `#resolveWalls` looks for sides, and how far their pushes may move it before it looks at all (#4303). */
+const WALL_REACH = 32;
 
 /** How close to zero a knockdown may be and count as over: 4 s in 0.05 s ticks leaves a float crumb. */
 const KNOCKDOWN_EPSILON = 1e-9;
@@ -1836,9 +1840,10 @@ export class MatchSimulation {
     this.#rampRims = this.#layers === undefined ? [] : rampRims(this.#layers);
     this.#gatedGraphs = buildLayeredNavGraph(
       this.#layers === undefined
-        ? [{ walls: this.#mapWalls, walkable: [], open: [] }]
+        ? [{ walls: this.#mapWalls, water: [], walkable: [], open: [] }]
         : this.#layers.walls.map((walls, layer) => ({
-            walls: [...walls, ...(this.#layers?.deepWater[layer] ?? [])],
+            walls,
+            water: this.#layers?.deepWater[layer] ?? [],
             walkable: this.#walkable[layer] ?? [],
             open: this.#rampRims[layer] ?? [],
           })),
@@ -1872,8 +1877,8 @@ export class MatchSimulation {
       ],
     );
     const walls = this.#currentWallSet();
-    this.#walls = walls.walls;
-    this.#sightWalls = walls.sight;
+    this.#walls = indexSegments(walls.walls);
+    this.#sightWalls = indexSegments(walls.sight);
     this.#graphs = walls.graphs;
     this.#paths = walls.paths;
     this.#layerWalls = this.#wallsByLayer(false);
@@ -7985,23 +7990,25 @@ export class MatchSimulation {
    * stand now, for `sight` without the barriers; `[]` on a map of one layer.
    */
   #wallsByLayer(sight: boolean): readonly (readonly Segment[])[] {
-    return (this.#layers?.walls ?? []).map((walls, layer) => [
-      ...walls,
-      ...(layer === this.#ground && this.#layers?.outline?.blocksSight === true
-        ? this.#outlineEdge
-        : []),
-      ...this.#gates
-        .filter(
-          (gate) =>
-            !gate.open &&
-            (gate.layer ?? this.#ground) === layer &&
-            !(sight && gate.blocks === "bodies-and-shots"),
-        )
-        .flatMap((gate) => gate.segments),
-      ...this.#breakables
-        .filter((breakable) => standing(breakable) && breakable.layer === layer)
-        .flatMap((breakable) => breakable.segments),
-    ]);
+    return (this.#layers?.walls ?? []).map((walls, layer) =>
+      indexSegments([
+        ...walls,
+        ...(layer === this.#ground && this.#layers?.outline?.blocksSight === true
+          ? this.#outlineEdge
+          : []),
+        ...this.#gates
+          .filter(
+            (gate) =>
+              !gate.open &&
+              (gate.layer ?? this.#ground) === layer &&
+              !(sight && gate.blocks === "bodies-and-shots"),
+          )
+          .flatMap((gate) => gate.segments),
+        ...this.#breakables
+          .filter((breakable) => standing(breakable) && breakable.layer === layer)
+          .flatMap((breakable) => breakable.segments),
+      ]),
+    );
   }
 
   /**
@@ -8010,18 +8017,20 @@ export class MatchSimulation {
    * (#3079), indexed by layer.
    */
   #blockersByLayer(): readonly (readonly Segment[])[] {
-    return this.#layerWalls.map((walls, layer) => [
-      ...walls,
-      ...(layer === this.#ground && this.#layers?.outline?.blocksSight === false
-        ? this.#outlineEdge
-        : []),
-      ...(this.#layers?.deepWater[layer] ?? []),
-      ...(this.#rampRims[layer] ?? []),
-      ...this.#switchedDecks
-        .filter((deck) => !deck.up && deck.layer === layer)
-        .flatMap((deck) => deckSegments(deck)),
-      ...this.#lifts.filter((lift) => liftClosedOn(lift, layer)).flatMap(liftSegments),
-    ]);
+    return this.#layerWalls.map((walls, layer) =>
+      indexSegments([
+        ...walls,
+        ...(layer === this.#ground && this.#layers?.outline?.blocksSight === false
+          ? this.#outlineEdge
+          : []),
+        ...(this.#layers?.deepWater[layer] ?? []).flatMap(polygonSides),
+        ...(this.#rampRims[layer] ?? []),
+        ...this.#switchedDecks
+          .filter((deck) => !deck.up && deck.layer === layer)
+          .flatMap((deck) => deckSegments(deck)),
+        ...this.#lifts.filter((lift) => liftClosedOn(lift, layer)).flatMap(liftSegments),
+      ]),
+    );
   }
 
   /** The match's decks less each switched deck that is down (#3068). */
@@ -8664,8 +8673,8 @@ export class MatchSimulation {
    */
   #refreshWalls(closing: readonly Gate[], sinking: readonly SwitchedDeck[]): void {
     const set = this.#currentWallSet();
-    this.#walls = set.walls;
-    this.#sightWalls = set.sight;
+    this.#walls = indexSegments(set.walls);
+    this.#sightWalls = indexSegments(set.sight);
     this.#layerWalls = this.#wallsByLayer(false);
     this.#layerSight = this.#wallsByLayer(true);
     this.#layerBlockers = this.#blockersByLayer();
@@ -11725,9 +11734,7 @@ export class MatchSimulation {
     // and a wall ends up outside the wall rather than inside it — being
     // pushed through level geometry is far worse than overlapping a
     // teammate for one tick.
-    for (const wallSegment of this.#blockersOn(mover.layer)) {
-      position = resolveCircleSegmentCollision(position, radius, wallSegment);
-    }
+    position = this.#resolveWalls(position, radius, this.#blockersOn(mover.layer));
 
     // The map's edge last (#244), so nobody walks off it out of sight.
     // Every wall that meets an edge on today's maps is perpendicular to it,
@@ -11740,6 +11747,34 @@ export class MatchSimulation {
       );
     }
     return this.#clampToLayer(position, mover.layer);
+  }
+
+  /**
+   * `position` pushed out of each of `blockers` in turn, testing only the
+   * sides near it (#4303). A side outside the box `WALL_REACH` past the
+   * body cannot touch it while the pushes have moved it less than that, so
+   * the result is the full scan's; a body pushed further is resolved
+   * against every side again, as the full scan would.
+   */
+  #resolveWalls(position: Vec2, radius: number, blockers: readonly Segment[]): Vec2 {
+    const reach = radius + WALL_REACH;
+    const near = segmentsInBox(
+      blockers,
+      vec2(position.x - reach, position.y - reach),
+      vec2(position.x + reach, position.y + reach),
+    );
+    let moved = position;
+    for (const wallSegment of near) {
+      moved = resolveCircleSegmentCollision(moved, radius, wallSegment);
+      if (Math.max(Math.abs(moved.x - position.x), Math.abs(moved.y - position.y)) > WALL_REACH) {
+        moved = position;
+        for (const every of blockers) {
+          moved = resolveCircleSegmentCollision(moved, radius, every);
+        }
+        return moved;
+      }
+    }
+    return moved;
   }
 
   /**

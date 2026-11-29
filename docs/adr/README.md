@@ -67,3 +67,4 @@ rewriting history.
 | [0059](0059-gw1-energy-pool.md)               | The energy pool is GW1's: 20, plus armor and staff, per profession     |
 | [0060](0060-map-decor.md)                     | Map decor is renderer-only data; cover is a wall, never decor          |
 | [0061](0061-characters-over-the-map.md)       | Characters draw over the map; a covered one is a silhouette, never cut |
+| [0062](0062-organic-map-shapes.md)            | Organic map shapes are map data; the bots path on a nav copy           |

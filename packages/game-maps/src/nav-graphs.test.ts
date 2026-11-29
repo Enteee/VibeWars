@@ -4,14 +4,19 @@ import {
   distancePointToSegment,
   isStandable,
   MINIMAL_GW_INSPIRED_PVP_V1,
+  NAV_COPY_TOLERANCE,
+  navCopy,
   pointInPolygon,
   walkCost,
   walkIsClear,
+  ZONE_RULES,
   type NavGraph,
   type Vec2,
 } from "@vibewars/game-core";
 import { describe, expect, it } from "vitest";
 
+import { shapeVertices } from "./geometry.js";
+import { layeredFinder } from "./layered-finder.test-support.js";
 import { loadAllMaps, loadMap } from "./loader.js";
 import { mapsIn } from "./maps-in.test-support.js";
 import { mapNavGraphs, unlinkedTransitions } from "./nav-graphs.js";
@@ -128,4 +133,91 @@ describe("the nav graph's corner nodes (#3451)", () => {
       });
     },
   );
+});
+
+describe("the roughened maps' nav copies (#4303)", () => {
+  const ROUGHENED = ["blackwater-ford", "ember-pits", "moss-vale"].map((id) => loadMap(id));
+  const covered = (point: Vec2, polygon: readonly Vec2[]): boolean =>
+    pointInPolygon(point, polygon) ||
+    polygon.some(
+      (a, at) =>
+        distancePointToSegment(point, { a, b: polygon[(at + 1) % polygon.length] ?? a }) < 1e-6,
+    );
+
+  it("covers every deep water and zone, and keeps inside the edge", () => {
+    for (const map of ROUGHENED) {
+      const avoided = [
+        ...(map.water ?? []).filter(({ depth }) => depth === "deep").map(({ area }) => area),
+        ...(map.zones ?? []).map(({ area }) => area),
+      ].map((area) => shapeVertices(area));
+      for (const full of avoided) {
+        const copy = navCopy(full, { tolerance: NAV_COPY_TOLERANCE, grow: "out" });
+        expect(
+          full.filter((point) => !covered(point, copy)),
+          map.id,
+        ).toEqual([]);
+      }
+      if (map.bounds.kind !== "outline") throw new Error(`${map.id} has no outline`);
+      const edge = map.bounds.outline;
+      const inner = navCopy(edge, { tolerance: NAV_COPY_TOLERANCE, grow: "in" });
+      expect(
+        inner.filter((point) => !covered(point, edge)),
+        map.id,
+      ).toEqual([]);
+      expect(inner.length, map.id).toBeLessThan(edge.length / 3);
+    }
+  });
+
+  it("keeps each map's walk graph within the bots' budget", () => {
+    for (const map of ROUGHENED) {
+      for (const harmful of [false, true]) {
+        expect(layeredFinder(map, RADIUS, { harmful }).nodeCount, map.id).toBeLessThanOrEqual(600);
+      }
+    }
+  });
+
+  it("walks a bot round ember-pits' harmful zones, and across the caldera flow only by its width", () => {
+    const pits = ROUGHENED.find(({ id }) => id === "ember-pits");
+    if (pits === undefined) throw new Error("no ember-pits");
+    // The caldera flow runs edge to edge between the bases: every way across crosses it.
+    const ACROSS = "caldera-flow";
+    const zones = (pits.zones ?? [])
+      .filter(({ kind }) => ZONE_RULES[kind].harmful)
+      .map(({ id, area }) => ({ id, polygon: shapeVertices(area) }));
+    const finder = layeredFinder(pits, RADIUS, { harmful: true });
+    const stops = [
+      ...pits.spawnPoints,
+      ...pits.objectives.flatMap((objective) =>
+        "position" in objective ? [{ position: objective.position, layer: pits.groundLayer }] : [],
+      ),
+    ];
+    const STEP = 4;
+    for (const from of stops) {
+      for (const to of stops) {
+        if (from === to) continue;
+        const route = finder.find(from.position, from.layer, to.position, to.layer) ?? [];
+        const inside = new Map<string, number>();
+        let at: Vec2 = from.position;
+        for (const next of route) {
+          const steps = Math.ceil(Math.hypot(next.x - at.x, next.y - at.y) / STEP);
+          for (let step = 1; step <= steps; step++) {
+            const point = {
+              x: at.x + ((next.x - at.x) * step) / steps,
+              y: at.y + ((next.y - at.y) * step) / steps,
+            };
+            for (const { id, polygon } of zones) {
+              if (pointInPolygon(point, polygon)) inside.set(id, (inside.get(id) ?? 0) + STEP);
+            }
+          }
+          at = next;
+        }
+        const label = `${JSON.stringify(from.position)} to ${JSON.stringify(to.position)}`;
+        expect(
+          [...inside.keys()].filter((id) => id !== ACROSS),
+          label,
+        ).toEqual([]);
+        expect(inside.get(ACROSS) ?? 0, label).toBeLessThanOrEqual(200);
+      }
+    }
+  });
 });

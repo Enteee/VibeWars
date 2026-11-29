@@ -3452,6 +3452,26 @@ describe("the P2P validators (#82)", () => {
     }
   });
 
+  it("take a ground outline only in whole units (#4303)", () => {
+    const outlined = (x: number) => ({
+      ...welcome,
+      map: {
+        ...welcome.map,
+        bounds: {
+          kind: "outline",
+          outline: [
+            { x, y: 0 },
+            { x: 100, y: 0 },
+            { x: 100, y: 100 },
+          ],
+          outside: "rock",
+        },
+      },
+    });
+    expect(parsePeerWelcome(outlined(0))?.map.bounds).toEqual(outlined(0).map.bounds);
+    expect(parsePeerWelcome(outlined(0.5))?.map.bounds).not.toEqual(outlined(0.5).map.bounds);
+  });
+
   it("cut a summary name to MAX_WIRE_TEXT (#1057)", () => {
     const long = { ...ended, summary: [{ ...summaryRow, name: "x".repeat(MAX_WIRE_TEXT + 5) }] };
     expect(parseWireEnded(long)?.summary[0]?.name).toHaveLength(MAX_WIRE_TEXT);

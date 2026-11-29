@@ -1,5 +1,7 @@
 import {
   LONG_BOW_RANGE,
+  NAV_COPY_TOLERANCE,
+  navCopy,
   MatchSimulation,
   MINIMAL_GW_INSPIRED_PVP_V1,
   buildNavGraph,
@@ -30,7 +32,13 @@ import layerTest from "../test-maps/layer-test/map.json" with { type: "json" };
 import outlineTest from "../test-maps/outline-test/map.json" with { type: "json" };
 import structuresData from "../test-maps/structures/map.json" with { type: "json" };
 import heightsData from "../training/training-heights/map.json" with { type: "json" };
-import { MAX_OUTLINE_POINTS, OUTSIDE_KINDS, mapDataSchema, type MapData } from "./schema.js";
+import {
+  MAX_OUTLINE_NAV_POINTS,
+  MAX_OUTLINE_POINTS,
+  OUTSIDE_KINDS,
+  mapDataSchema,
+  type MapData,
+} from "./schema.js";
 
 /**
  * Every arena, old and new (#444): valid, fair by a half turn about its
@@ -1008,15 +1016,23 @@ describe("a ground outline's nav nodes (#3066)", () => {
     const largest = MAPS.reduce((most, map) =>
       map.width * map.height > most.width * most.height ? map : most,
     );
-    // A jagged ring of the most points, in and out, hugging the map's edge.
+    // A ring of the most points, hugging the map's edge: a jagged ring in and
+    // out, as many corners as its nav copy may keep (#4303), each side
+    // roughened by points within the copy's tolerance.
+    const step = MAX_OUTLINE_POINTS / MAX_OUTLINE_NAV_POINTS;
     const outline = Array.from({ length: MAX_OUTLINE_POINTS }, (_, k) => {
       const angle = (k / MAX_OUTLINE_POINTS) * 2 * Math.PI;
-      const reach = k % 2 === 0 ? 0.5 : 0.47;
+      const jag = k % (2 * step);
+      const reach = 0.47 + (0.03 * Math.abs(jag - step)) / step;
+      const rough = k % step === 0 ? 0 : (k % 2 === 0 ? 1 : -1) * (NAV_COPY_TOLERANCE / 3);
       return {
-        x: largest.width / 2 + Math.cos(angle) * largest.width * reach,
-        y: largest.height / 2 + Math.sin(angle) * largest.height * reach,
+        x: largest.width / 2 + Math.cos(angle) * (largest.width * reach + rough),
+        y: largest.height / 2 + Math.sin(angle) * (largest.height * reach + rough),
       };
     });
+    expect(
+      navCopy(outline, { tolerance: NAV_COPY_TOLERANCE, grow: "in" }).length,
+    ).toBeLessThanOrEqual(MAX_OUTLINE_NAV_POINTS);
     const outlined: MapData = {
       ...largest,
       bounds: { kind: "outline", outline, outside: "rock" },
