@@ -8,7 +8,7 @@ A piece is pure decoration: no collision, no walk cost, no meaning in the fight 
 - Palette: the graded biome tones of `visual-style.md` §1, muted; piece colours stay within about one step of the floor in value. Nothing is warm except the lit fire pieces, nothing is blue (friend, help), red (foe, damage) or bright green (nature).
 - Stacking (ADR-0057): dark base to lit top, `STEP` 1.5 px a slice, 1 px outline `#08080a` on the base and the top slice. Ground pieces cast a soft south-east shadow (sun north-west, §2).
 - Readability (§6): decoration is darker and lower in contrast than any zone edge or body, and sits under bodies. Wall pieces hang on the wall face, never on the walkable floor, and never read as a door, a lever or a blocking wall: the grating is dark bars on black, no frame colour, no glow.
-- Only `torch-`/`fire-`/`brazier-` pieces light (§2). Here: `torch-bracket-lit` (torch light `#ffb060`, radius 150) and `torch-candle-niche` (small, radius 90). They count toward a map's 16 lights, so a map places few.
+- Only `torch-`/`fire-`/`brazier-` pieces light (§2). Here: `torch-bracket-lit` (torch light `#ffb060`, radius 150) and `torch-candle-niche` (small, radius 90). They count toward a map's 24 lights (`MAX_MAP_LIGHTS`), so a map places few.
 - Originals: no GW1 name, shape or look.
 - Under 16 px across at zoom 1, a piece is a mark (one shape, one colour, one outline): `skull`, `broken-sword`, `chain-pile` and the wall bracket are the smallest and keep to that.
 

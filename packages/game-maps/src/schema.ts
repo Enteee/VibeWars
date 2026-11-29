@@ -431,6 +431,11 @@ const ambientSchema = z.object({ colour: colourSchema, intensity: intensitySchem
 
 /** The most lights on a map (ADR-0052): the frame budget is sized for this many. */
 export const MAX_LIGHTS = 32;
+/**
+ * The most lights a map may place (Q227, #4374). The rest of `MAX_LIGHTS` is
+ * left for zone glow (`apps/web/src/render/zone-light.ts`).
+ */
+export const MAX_MAP_LIGHTS = 24;
 
 /** A point light standing on one layer (ADR-0052); its `id` also seeds its flicker. */
 const lightSchema = z.object({
@@ -460,7 +465,7 @@ const lightingSchema = z.object({
       intensity: intensitySchema,
     })
     .optional(),
-  lights: z.array(lightSchema).max(MAX_LIGHTS),
+  lights: z.array(lightSchema).max(MAX_MAP_LIGHTS),
 });
 
 /** The most paved areas on a map (#3210). */

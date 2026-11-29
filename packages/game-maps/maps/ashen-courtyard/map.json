@@ -2467,10 +2467,10 @@
         "flicker": 0.25
       },
       {
-        "id": "torch-stair-w",
+        "id": "torch-stair-lever-west",
         "position": {
-          "x": 480,
-          "y": 1712
+          "x": 420,
+          "y": 1776
         },
         "layer": 2,
         "radius": 150,
@@ -2479,10 +2479,10 @@
         "flicker": 0.25
       },
       {
-        "id": "torch-stair-e",
+        "id": "torch-stair-lever-east",
         "position": {
-          "x": 4640,
-          "y": 2032
+          "x": 4700,
+          "y": 2016
         },
         "layer": 2,
         "radius": 150,
@@ -2507,30 +2507,6 @@
         "position": {
           "x": 3984,
           "y": 3232
-        },
-        "layer": 2,
-        "radius": 150,
-        "colour": 16756832,
-        "intensity": 0.9,
-        "flicker": 0.25
-      },
-      {
-        "id": "torch-lever-west",
-        "position": {
-          "x": 360,
-          "y": 1840
-        },
-        "layer": 2,
-        "radius": 150,
-        "colour": 16756832,
-        "intensity": 0.9,
-        "flicker": 0.25
-      },
-      {
-        "id": "torch-lever-east",
-        "position": {
-          "x": 4760,
-          "y": 2000
         },
         "layer": 2,
         "radius": 150,

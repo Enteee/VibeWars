@@ -173,7 +173,7 @@ sun's height and colour, never its direction, so a player learns it once.
   Magic: `#6fa8ff` or violet, radius 150, flicker 0 (it does not flutter).
 - **How many.** A light per area, not per object: about one every 250 units
   across open ground, one on each door and lever, one per hearth. A map stays
-  at 16 or fewer, half of `MAX_LIGHTS` (32), so zone glow fits.
+  at 24 or fewer (`MAX_MAP_LIGHTS`), so zone glow fits in `MAX_LIGHTS` (32).
 - **Nothing that matters is darkened.** Bodies never below 0.7
   (`BODY_LIGHT_FLOOR`), surfaces never below 0.45 (`SURFACE_LIGHT_FLOOR`).
   Zones, telegraphs and hidden outlines are drawn after lighting, unlit.
@@ -628,7 +628,7 @@ A reviewer or QA ticks these on a map or world-art PR, from a screenshot.
 
 - [ ] No signal colour is used as scenery.
 - [ ] One sun, from the north-west; shadows fall south-east.
-- [ ] 16 lights or fewer; fire is warm, magic is cold.
+- [ ] 24 lights or fewer; fire is warm, magic is cold.
 - [ ] Every height step reads: lit top, lip, darker face, shadow or pit.
 - [ ] The map names its biome.
 - [ ] An Ascent map states its `ascentAct` and follows the §1b palette; bodies and signals read as well in the dark act as in the bright one.
