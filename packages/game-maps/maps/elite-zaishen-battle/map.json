@@ -1459,15 +1459,6 @@
       "variant": 1
     },
     {
-      "id": "bone-scatter-2",
-      "kind": "bone-scatter",
-      "at": { "x": 1491, "y": 1017 },
-      "layer": 2,
-      "rotation": 232,
-      "scale": 1.23,
-      "variant": 2
-    },
-    {
       "id": "floor-crack-5",
       "kind": "floor-crack",
       "at": { "x": 2276, "y": 954 },
