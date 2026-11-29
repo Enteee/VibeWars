@@ -234,12 +234,11 @@ a lit top edge, a darker front face, a shadow thrown south-east.
 
 ![rock wall](visual-style/rock-wall.svg)
 
-Recipe (now): the palette in `arena-palette.ts`: top `#4b5a70`, face that
-shaded 40 %, lit edge `#a9bbd0`, stroke `#3b4759`. On a map with an outline,
-the top is the outside land's tile under a wash of its pale tone (rock 22 %,
-basalt 32 %; `wall-tops.ts`, [#3808](3808-wall-top-texture.md)), so an island
-reads as the same rock as the land round the map. **Target**: irregular
-outlines, and the noise fill on a map without one.
+Recipe (now): every wall top is its biome's baked `top` stone and every face
+the `face` stone, darkened to 50 % at its foot (`wall-tops.ts`,
+`texture-pack/`, #4310); a deck top is the top stone at 50 %, seed + 3, and
+a paving's stones the top stone at 62 %. Lit edge and stroke stay as drawn.
+**Target**: irregular outlines.
 
 ## 4. Outline and texture
 
@@ -273,8 +272,8 @@ outlines, and the noise fill on a map without one.
   `WALL_STROKE` `#08080a`, in every biome (#4056); a prop has a 2 px dark outline. **A zone** has a hard
   bright edge, 2 lines wide, never softer than its fill.
 - **No fill is flat** (a zone's is not: `zone-painter.ts`, #3052; nor any
-  map's floor: its biome's baked material, `texture-pack/`, #4309; nor a wall top on a map with an
-  outline: `wall-tops.ts`, #3808; other walls still are). Use noise: fractal noise, 3 octaves, at a scale of
+  map's floor: its biome's baked material, `texture-pack/`, #4309; nor a wall top, wall face, deck or
+  paving: its biome's baked stone, #4310). Use noise: fractal noise, 3 octaves, at a scale of
   about **one feature per body** (30 units): grain finer than that is lost at
   zoom 1, coarser reads as a blotch. Keep it at 50 to 80 % opacity over the
   base tone, so the base still names the material.

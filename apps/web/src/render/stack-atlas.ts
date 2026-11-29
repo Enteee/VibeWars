@@ -624,9 +624,6 @@ function rowKeys(key: string, look: StackLook): string[] {
  */
 export const STACK_BAKE_STEP_MS = 4;
 
-/** How a scene bakes its roster: at once, as a match does, or in steps (#4289). */
-export type FigureBake = "now" | "steps";
-
 /** A row `bakeInSteps` is drawing: placed on the surface, `next` its first frame not drawn. */
 interface RowStep {
   readonly row: StackRow;

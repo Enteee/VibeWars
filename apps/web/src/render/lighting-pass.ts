@@ -26,6 +26,7 @@ import {
 } from "./lighting-model.js";
 import { elevationOf, renderOrder } from "./render-order.js";
 import { FADING_TOP_LOOKS } from "./structure-art.js";
+import { runInSteps, type Schedule } from "./warmup.js";
 import {
   layerLightShadows,
   layerSunShadows,
@@ -735,6 +736,8 @@ export class LightingPass {
   private height = 0;
   private stage: LightingStage = "full";
   private readonly budget = new LightingBudget();
+  /** Counts the maps dropped: a build in steps ends when it moves on (#4318). */
+  private generation = 0;
   private readonly rebuild = (): void => {
     this.build();
   };
@@ -760,6 +763,40 @@ export class LightingPass {
     height: number,
     reducedMotion: boolean,
   ): void {
+    if (this.take(lighting, structure, walls, width, height, reducedMotion)) {
+      this.build();
+    }
+  }
+
+  /**
+   * As `show`, but builds the maps one layer a task through `schedule`
+   * (#4318), for the menu fight's first frame. Resolves once every layer
+   * is built, at once when nothing is to be built. A build at once
+   * meanwhile, after a lost WebGL context, or a drop ends it.
+   */
+  public showInSteps(
+    lighting: MapLighting | undefined,
+    structure: MapStructure,
+    walls: readonly RenderableWall[],
+    width: number,
+    height: number,
+    reducedMotion: boolean,
+    schedule: Schedule,
+  ): Promise<void> {
+    return this.take(lighting, structure, walls, width, height, reducedMotion)
+      ? this.buildInSteps(schedule)
+      : Promise.resolve();
+  }
+
+  /** Takes what is to be shown; whether it differs from what was. */
+  private take(
+    lighting: MapLighting | undefined,
+    structure: MapStructure,
+    walls: readonly RenderableWall[],
+    width: number,
+    height: number,
+    reducedMotion: boolean,
+  ): boolean {
     const stage = shownStage(this.budget.stage, reducedMotion);
     if (
       lighting === this.lighting &&
@@ -769,7 +806,7 @@ export class LightingPass {
       height === this.height &&
       stage === this.stage
     ) {
-      return;
+      return false;
     }
     this.lighting = lighting;
     this.structure = structure;
@@ -777,7 +814,7 @@ export class LightingPass {
     this.width = width;
     this.height = height;
     this.stage = stage;
-    this.build();
+    return true;
   }
 
   /** Whether the lights shown flicker: bodies are lit the same way as the maps. */
@@ -823,6 +860,7 @@ export class LightingPass {
   }
 
   private drop(): void {
+    this.generation += 1;
     const textures = this.scene.textures;
     for (const map of this.layers) {
       for (const { image } of map.images) {
@@ -858,6 +896,33 @@ export class LightingPass {
     if (stageShadows(this.stage)) {
       this.budget.record(performance.now() - started);
     }
+  }
+
+  /**
+   * `build`, one layer a task (#4318). None on a map not lit: no step
+   * runs empty. The time it took is the budget's, as `build`'s is.
+   */
+  private buildInSteps(schedule: Schedule): Promise<void> {
+    this.drop();
+    const { lighting, structure } = this;
+    if (lighting === undefined || structure === undefined) {
+      return Promise.resolve();
+    }
+    const generation = this.generation;
+    let took = 0;
+    const layers = Array.from({ length: structure.layerCount }, (_, layer) => (): void => {
+      const started = performance.now();
+      if (layer === 0) {
+        this.ensureFalloff();
+      }
+      this.layers.push(this.buildLayer(lighting, structure, layer));
+      took += performance.now() - started;
+    });
+    return runInSteps(layers, schedule, () => generation === this.generation).then(() => {
+      if (generation === this.generation && stageShadows(this.stage)) {
+        this.budget.record(took);
+      }
+    });
   }
 
   private ensureFalloff(): void {

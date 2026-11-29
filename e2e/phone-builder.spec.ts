@@ -1,8 +1,8 @@
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
 
 import { showRail } from "./helpers/menu.js";
 import { PIXEL_8A_LANDSCAPE, PIXEL_8A_PORTRAIT, phoneOffenders } from "./helpers/phone.js";
-import { chooseProfession } from "./helpers/professions.js";
+import { chooseProfession, professionField } from "./helpers/professions.js";
 
 /**
  * The Character Builder on a phone (#3927), measured: a new character
@@ -156,5 +156,88 @@ for (const { held, device } of DEVICES) {
     const out: string[] = [];
     for (const locale of LOCALES) out.push(...(await audit(browser, device, locale)));
     expect(out).toEqual([]);
+  });
+}
+
+/**
+ * Whether `cell` lies across the window with 0.5rem to spare at each
+ * side (#4342). Across only: on its side the phone is too short for the
+ * whole grid, which is not this check's.
+ */
+async function insideAcross(cell: Locator): Promise<string> {
+  return cell.evaluate((node) => {
+    const box = node.getBoundingClientRect();
+    const spare = parseFloat(getComputedStyle(document.documentElement).fontSize) / 2;
+    const viewport = document.documentElement.clientWidth;
+    if (box.left >= spare - 0.5 && box.right <= viewport - spare + 0.5) {
+      return "inside";
+    }
+    // Where it is, and what its grid and every scrolled holder say, so a failure explains itself.
+    const grid = node.closest(".profession-grid");
+    const scrolled: string[] = [];
+    for (let up = node.parentElement; up !== null; up = up.parentElement) {
+      if (up.scrollLeft !== 0) {
+        scrolled.push(`${up.tagName.toLowerCase()}.${up.className}@${String(up.scrollLeft)}`);
+      }
+    }
+    const gridBox = grid?.getBoundingClientRect();
+    return [
+      `cell ${String(Math.round(box.left))}..${String(Math.round(box.right))} of ${String(viewport)}`,
+      `grid ${String(Math.round(gridBox?.left ?? NaN))}..${String(Math.round(gridBox?.right ?? NaN))}`,
+      `shift ${grid instanceof HTMLElement ? grid.style.getPropertyValue("--profession-grid-shift") : "?"}`,
+      `scrolled ${scrolled.join(" ") || "none"}`,
+    ].join(", ");
+  });
+}
+
+/** Each picker's grid opened in turn: every cell lies in the window, which never scrolls sideways (#4342). */
+for (const { held, device } of DEVICES) {
+  test(`held ${held}, either profession grid opens inside the phone's window (#4342)`, async ({
+    browser,
+  }) => {
+    test.slow();
+    for (const locale of LOCALES) {
+      const context = await browser.newContext({ ...device, locale });
+      const page = await context.newPage();
+      await page.goto("./");
+      await showRail(page);
+      await page.locator('.mode-rail [data-entry="characters"]').tap();
+      await page.locator(".play-card-new").tap();
+      await expect(page.locator("input.editor-name")).toBeVisible();
+      for (const which of ["primary", "secondary"] as const) {
+        await professionField(page, which).tap();
+        const cells = page.locator(".profession-grid:not([hidden]) .profession-cell");
+        await expect(cells.first()).toBeVisible();
+        const { sideways, past } = await page.evaluate(() => {
+          const root = document.scrollingElement ?? document.documentElement;
+          // What runs past the right edge, named so a failure says what widened the page.
+          const past = [...document.querySelectorAll("body *")]
+            .filter((node) => node.getBoundingClientRect().right > root.clientWidth + 0.5)
+            .slice(0, 8)
+            .map((node) => {
+              const { left, right } = node.getBoundingClientRect();
+              const holders: string[] = [];
+              for (
+                let up = node.parentElement;
+                up !== null && holders.length < 3;
+                up = up.parentElement
+              ) {
+                holders.push(
+                  `${up.tagName.toLowerCase()}${up.id === "" ? "" : "#" + up.id}.${up.className}`,
+                );
+              }
+              return `${String(Math.round(left))}..${String(Math.round(right))} ${node.outerHTML.slice(0, 120)} in ${holders.join(" < ")}`;
+            });
+          return { sideways: root.scrollWidth - root.clientWidth, past };
+        });
+        expect(sideways, `${locale}, ${which}: ${past.join("; ")}`).toBeLessThanOrEqual(0);
+        for (const cell of await cells.all()) {
+          expect(await insideAcross(cell), `${locale}, ${which}`).toBe("inside");
+        }
+        await page.keyboard.press("Escape");
+        await expect(cells).toHaveCount(0);
+      }
+      await context.close();
+    }
   });
 }
