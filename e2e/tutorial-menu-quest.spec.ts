@@ -236,8 +236,6 @@ test.describe("the menu quest (#3540)", () => {
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect(page.locator(".toast")).toHaveText("Saved");
 
-    // The clock runs as usual until it is paused before the queue below.
-    await page.clock.install();
     await page.goto(`./?menu-background=${FLAT_MAP}&tutorial-menu=arena`);
     const panel = page.locator(".coach-panel");
     const bubble = page.locator(".coach-bubble");
@@ -272,12 +270,14 @@ test.describe("the menu quest (#3540)", () => {
     // The only vote ends the stage, the only seat taken the next.
     await page.locator(".team-lobby-proposals .play-card-open").first().click();
     await expect(page.locator(".team-lobby-stage")).toHaveText("Take a character");
-    // Freeze the clock so the closing line's own auto-dismiss cannot race the click below.
-    await page.clock.pauseAt(new Date(Date.now() + 1000));
     await page.locator(".team-lobby-seat").first().click();
 
-    // Queued: the dim is gone, the closing line shows, and the record is done.
+    // Queued: the closing line shows. It dismisses itself after 5 s, so the click
+    // that takes it away comes right after this assertion, before any other check.
     await expect(panel).toHaveText(/You're in the queue\. Good luck\./);
+    // A click takes the line away; the party stays queued.
+    await panel.click();
+    await expect(page.locator(".coach")).toHaveCount(0);
     await expect(page.locator(".coach-dim")).toBeHidden();
     await expect(page.locator(".coach-hole")).toBeHidden();
     await expect(page.locator("#topbar .topbar-queue")).toBeVisible();
@@ -288,10 +288,6 @@ test.describe("the menu quest (#3540)", () => {
           .map((key) => localStorage.getItem(key)),
       ),
     ).toEqual(["done"]);
-    // A click takes the line away; the party stays queued.
-    await panel.click();
-    await expect(page.locator(".coach")).toHaveCount(0);
-    await expect(page.locator("#topbar .topbar-queue")).toBeVisible();
   });
 
   test("the Team Lobby's vote timer picking the team carries the quest on (#3785)", async ({
