@@ -59,6 +59,8 @@ function actor(
     dead: false,
     exploited: false,
     knockedDown: false,
+    knockdownRemaining: 0,
+    knockdownTotal: 0,
     castProgress: undefined,
     castType: undefined,
     statuses: [],

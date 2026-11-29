@@ -5,10 +5,14 @@ import { BUILDS, EMBLEM_GRID, HEIGHTS, packEmblem, type FigureBody } from "@vibe
 
 import { AVERAGE_BODY } from "./figure-body.js";
 import { CREATURE_DRAWN_RADIUS } from "./creature-shape.js";
-import { STACK_BAKE_RADIUS } from "./stack-atlas.js";
+import { STACK_BAKE_RADIUS, STACK_BAKE_SCALE, lyingFrameSize } from "./stack-atlas.js";
 import { stackEmblem } from "./stack-emblem.js";
 
 import {
+  KNOCKDOWN_FALL_SECONDS,
+  KNOCKDOWN_RISE_SECONDS,
+  LYING_LIFTS,
+  LYING_PIVOT,
   STACK_BAKED_HEADINGS,
   STACK_CAPE_SETTLE_SECONDS,
   STACK_EMBLEM_HEADINGS,
@@ -16,6 +20,7 @@ import {
   STACK_HEIGHT,
   STACK_POSES,
   STACK_SLICES,
+  STACK_SQUASH,
   STACK_STEP,
   STACK_STRIDE_UNITS,
   STACK_TURN_SECONDS,
@@ -27,6 +32,10 @@ import {
   creatureStack,
   bucketFacing,
   headingBucket,
+  knockdownBlend,
+  lyingLayers,
+  lyingShadow,
+  lyingSlices,
   stackEmblemLayers,
   stackLayers,
   stackLifts,
@@ -932,5 +941,167 @@ describe("pet and NPC figures (#4173)", () => {
     expect(stackLifts(creatureSlices("guard", "stand") ?? [])).toBe(
       stackLifts(creatureSlices("guard", "stride-a") ?? []),
     );
+  });
+});
+
+describe("a figure lying on its back (#4286)", () => {
+  const OUTFITS = [WARRIOR_OUTFIT, ...Object.values(PROFESSION_OUTFITS)];
+  const PHYSIQUES: readonly FigureBody[] = HEIGHTS.flatMap((height) =>
+    BUILDS.map((build) => ({ height, build })),
+  );
+
+  it("is painted only in the tones its standing figure uses, at full opacity", () => {
+    for (const outfit of OUTFITS) {
+      for (const accent of [undefined, accentOf("monk")]) {
+        const own = new Set(stackSlices("stand", outfit, accent, AVERAGE_BODY).map((s) => s.tone));
+        for (const slice of lyingSlices(outfit, accent, AVERAGE_BODY)) {
+          expect(own).toContain(slice.tone);
+          expect(slice.alpha).toBe(1);
+          expect(slice.rise).toBe(0);
+        }
+      }
+    }
+  });
+
+  it("wears a visor on top of a helmet, and none on a bare head", () => {
+    const visors = (outfit: Outfit): readonly StackSlice[] =>
+      lyingSlices(outfit, undefined, AVERAGE_BODY).filter((slice) => slice.tone === "visor");
+    expect(visors(WARRIOR_OUTFIT)).toHaveLength(1);
+    expect(visors(WARRIOR_OUTFIT)[0]?.lift).toBe(LYING_LIFTS - 1);
+    expect(visors(outfitOf("monk"))).toHaveLength(0);
+  });
+
+  it("lies behind its feet, away from its facing, at most five lifts high", () => {
+    for (const outfit of OUTFITS) {
+      for (const body of PHYSIQUES) {
+        const slices = lyingSlices(outfit, undefined, body);
+        expect(stackLifts(slices)).toBeLessThanOrEqual(LYING_LIFTS);
+        for (const slice of slices) {
+          for (const part of slice.parts) {
+            const xs = part.map((p) => p.x);
+            // Its middle behind the feet; a boot's toes reach just past them.
+            expect((Math.min(...xs) + Math.max(...xs)) / 2).toBeLessThan(0);
+          }
+        }
+      }
+    }
+  });
+
+  it("has 28 slices give or take 3 for every outfit, fewer than it stands in", () => {
+    for (const outfit of OUTFITS) {
+      const lying = lyingSlices(outfit, undefined, AVERAGE_BODY);
+      expect(Math.abs(lying.length - 28)).toBeLessThanOrEqual(3);
+      expect(lying.length).toBeLessThan(
+        stackSlices("stand", outfit, undefined, AVERAGE_BODY).length,
+      );
+    }
+  });
+
+  it("fits its frame, worked out from its slices, at all sixteen headings, pivoted on its middle", () => {
+    const r = STACK_BAKE_RADIUS * STACK_BAKE_SCALE;
+    for (const primary of ["warrior", "monk", "dervish"] as const) {
+      const outfit = outfitOf(primary);
+      for (const physique of PHYSIQUES) {
+        const frame = lyingFrameSize({
+          kind: "body",
+          body: 0x59c2ff,
+          cape: undefined,
+          emblemFrame: undefined,
+          primary,
+          secondary: undefined,
+          physique,
+        });
+        expect(frame.feetX).toBe(frame.width / 2);
+        expect(frame.feetY).toBe(frame.height / 2);
+        // About square: it turns in it.
+        expect(Math.abs(frame.width - frame.height)).toBeLessThanOrEqual(8);
+        const slices = lyingSlices(outfit, undefined, physique);
+        const tones = stackTones(0x59c2ff, undefined, outfit, undefined);
+        let across = 0;
+        let down = 0;
+        for (let bucket = 0; bucket < STACK_HEADINGS; bucket += 1) {
+          const facing = bucketFacing(bucket);
+          for (const layer of lyingLayers(slices, facing, r, tones, physique.height)) {
+            for (const p of layer.points) {
+              across = Math.max(across, Math.abs(p.x));
+              down = Math.max(down, Math.abs(p.y));
+            }
+          }
+        }
+        // The outline, 1.5 px past the edge, inside it too.
+        expect(across + 1.5).toBeLessThanOrEqual(frame.feetX);
+        expect(down + 1.5).toBeLessThanOrEqual(frame.feetY);
+      }
+    }
+  });
+
+  it("places its layers round its middle, LYING_PIVOT stations behind its feet", () => {
+    const slices = lyingSlices(WARRIOR_OUTFIT, undefined, AVERAGE_BODY);
+    const tones = stackTones(0x59c2ff, undefined, WARRIOR_OUTFIT, undefined);
+    const xs = lyingLayers(slices, 0, 1, tones, "average").flatMap((layer) =>
+      layer.points.map((p) => p.x),
+    );
+    // Facing +x, it lies toward -x: the toes just ahead of the feet, the head far behind.
+    expect(Math.max(...xs)).toBeGreaterThan(LYING_PIVOT * STACK_STEP);
+    expect(Math.max(...xs)).toBeLessThan(LYING_PIVOT * STACK_STEP + 0.2);
+    expect(Math.min(...xs)).toBeLessThan(-0.8);
+  });
+
+  it("lays its shadow 1.5 by 0.65 radii along its body, centred 1.2 radii behind its feet", () => {
+    const shadow = lyingShadow(100, 50, 10, 0);
+    const xs = shadow.map((p) => p.x);
+    const ys = shadow.map((p) => p.y);
+    expect((Math.min(...xs) + Math.max(...xs)) / 2).toBeCloseTo(88);
+    expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(30);
+    expect(Math.max(...ys) - Math.min(...ys)).toBeLessThanOrEqual(13 * STACK_SQUASH);
+    // Facing the camera, it lies up the screen, squashed onto the ground.
+    const down = lyingShadow(100, 50, 10, Math.PI / 2).map((p) => p.y);
+    expect((Math.min(...down) + Math.max(...down)) / 2).toBeCloseTo(50 - 12 * STACK_SQUASH);
+  });
+});
+
+describe("knockdownBlend (#4286)", () => {
+  it("tips over at the start of a 2 s knockdown, lies in the middle, and gets up at the end", () => {
+    expect(knockdownBlend(2, 2, false)).toEqual({
+      standingAlpha: 1,
+      lyingAlpha: 0,
+      lyingStretch: 1.3,
+    });
+    const half = knockdownBlend(2 - KNOCKDOWN_FALL_SECONDS / 2, 2, false);
+    expect(half.lyingAlpha).toBeCloseTo(0.5);
+    expect(half.standingAlpha).toBeCloseTo(0.5);
+    expect(half.lyingStretch).toBeCloseTo(1.15);
+    expect(knockdownBlend(1, 2, false)).toEqual({
+      standingAlpha: 0,
+      lyingAlpha: 1,
+      lyingStretch: 1,
+    });
+    const rising = knockdownBlend(KNOCKDOWN_RISE_SECONDS / 2, 2, false);
+    expect(rising.lyingAlpha).toBeCloseTo(0.5);
+    expect(rising.standingAlpha).toBeCloseTo(0.5);
+    expect(knockdownBlend(0, 2, false).standingAlpha).toBe(1);
+  });
+
+  it("shares a 0.3 s knockdown between its fall and its rise, never both faded out", () => {
+    const share = 0.3 / (KNOCKDOWN_FALL_SECONDS + KNOCKDOWN_RISE_SECONDS);
+    const fall = KNOCKDOWN_FALL_SECONDS * share;
+    // Down at the moment the fall ends and the rise begins.
+    expect(knockdownBlend(0.3 - fall, 0.3, false).lyingAlpha).toBeCloseTo(1);
+    for (let remaining = 0.3; remaining >= 0; remaining -= 0.01) {
+      const blend = knockdownBlend(remaining, 0.3, false);
+      expect(blend.standingAlpha).toBeGreaterThanOrEqual(0);
+      expect(blend.lyingAlpha).toBeGreaterThanOrEqual(0);
+      expect(blend.standingAlpha + blend.lyingAlpha).toBeCloseTo(1);
+    }
+  });
+
+  it("lies the whole knockdown, unstretched, with reduced motion", () => {
+    for (const remaining of [2, 1.95, 1, 0.1, 0]) {
+      expect(knockdownBlend(remaining, 2, true)).toEqual({
+        standingAlpha: 0,
+        lyingAlpha: 1,
+        lyingStretch: 1,
+      });
+    }
   });
 });
