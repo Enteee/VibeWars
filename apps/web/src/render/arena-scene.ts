@@ -939,6 +939,8 @@ export class ArenaScene extends Phaser.Scene {
   private ground: GroundTextures | undefined;
   /** Its zones' baked materials (#4311), by `zoneMaterialKey`. */
   private zoneBakes: ReadonlyMap<string, ZoneBake> = new Map();
+  /** Settles once the zones' materials `loadGround` asked for are in. */
+  private zonesDone: Promise<void> = Promise.resolve();
   /** The floor's grid and the outline's edge, over its grain (#3484). */
   private floorLines: Phaser.GameObjects.Graphics | undefined;
   /** The grid, the arena's edge and the walls (#1353), over the wards; drawn when they change. */
@@ -1422,6 +1424,11 @@ export class ArenaScene extends Phaser.Scene {
     this.figureBake = bake;
   }
 
+  /** Resolves once the last `loadGround`'s zone materials (#4311) are in, or are not wanted. */
+  public zonesLoaded(): Promise<void> {
+    return this.zonesDone;
+  }
+
   /** Resolves once every look on the roster is drawn into the atlas. */
   public rosterBaked(): Promise<void> {
     return this.rosterDone;
@@ -1440,7 +1447,7 @@ export class ArenaScene extends Phaser.Scene {
     // Its zones' materials take a second on a map of lava (#4311): baked
     // next, they never hold the first frame up. A zone has no ground until
     // they come, and a map left by then never takes them.
-    void bakeGroundOffThread.zones(request.zones).then((zones) => {
+    this.zonesDone = bakeGroundOffThread.zones(request.zones).then((zones) => {
       if (this.ground?.mapId !== request.mapId) {
         return;
       }

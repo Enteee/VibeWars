@@ -163,6 +163,8 @@ export async function showScene(parent: HTMLElement, scene: DiagramScene): Promi
   const gated = { ...map.descriptor, gateLayers, gateLooks, switchTargets };
   viewport.setArenaBounds(map.descriptor.width, map.descriptor.height);
   await viewport.scene.loadGround(groundRequest(map.descriptor.id, structure, map.descriptor));
+  // A still scene is shot with its zones' materials (#4311), which come after the floor.
+  await viewport.scene.zonesLoaded();
   viewport.scene.setFixedMarkers(scene.markers);
   const live = BENCH_SCENES.includes(scene);
   viewport.scene.setCreatureFigures(!new URLSearchParams(window.location.search).has("discs"));
