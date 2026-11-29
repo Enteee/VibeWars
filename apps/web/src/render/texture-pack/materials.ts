@@ -508,6 +508,20 @@ export function material(
   };
 }
 
+/**
+ * `m` at `lift` of its brightness with its seed moved by `seed` (#4310):
+ * its cells and their alt dimmed, its joints as they were, as `palette`
+ * lifts. A deck is the top at 50 %, so a deck and the floor under it tell
+ * apart; a paving's stones are the top at 62 %.
+ */
+export function dimmed(m: Material, lift: number, seed: number): Material {
+  return {
+    ...m,
+    palette: { ...m.palette, base: mul(m.palette.base, lift), alt: mul(m.palette.alt, lift) },
+    seed: m.seed + seed,
+  };
+}
+
 /** Scattered short strokes: grass blades, or leaves when `wide`. */
 export interface Blades {
   readonly n: number;
