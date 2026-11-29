@@ -70,6 +70,7 @@ export type RenderItem =
   | { readonly kind: "tunnel-grain"; readonly deckLayer: number; readonly part: PatchGrainPart }
   | { readonly kind: "lip-grain"; readonly deckLayer: number; readonly part: PatchGrainPart }
   | { readonly kind: "tunnel-seam"; readonly deckLayer: number }
+  | { readonly kind: "deck-texture"; readonly deckLayer: number }
   | { readonly kind: "deck"; readonly deckLayer: number }
   | { readonly kind: "overhang"; readonly layer: number }
   | { readonly kind: "ramp"; readonly upperLayer: number }
@@ -221,9 +222,9 @@ const PLUME = 1.6;
 const WEATHER = 89;
 const WALL = 2;
 /**
- * The outside land's texture on a layer's wall tops (#3808): its stencil,
- * tiled sprite, light and edges, in that order at one depth, just over
- * the walls and under what lies on them.
+ * The baked stone on a layer's wall faces and tops (#3808, #4310): their
+ * stencils, tiled sprites, shade, light and edges, in that order at one
+ * depth, just over the walls and under what lies on them.
  */
 const WALL_TEXTURE = 2.02;
 /**
@@ -242,6 +243,12 @@ const SIDE_FACE = 4;
 const TUNNEL_COVER = 4.9;
 /** The grain on the ground over a tunnel (#3484), then its grid: over its cover, faded with it, under the deck. */
 const TUNNEL_GRAIN: Record<PatchGrainPart, number> = { grain: 4.92, lines: 4.94 };
+/**
+ * The baked stone of a stone deck's top (#4310): its stencil and tiled
+ * sprite, over the ground and tunnel under it, under the deck's outline
+ * and art, which draw on it.
+ */
+const DECK_TEXTURE = 4.96;
 const DECK = 5;
 /** The grain on a pit's near lip (#3484), then its grid and the pit's edge: over the lip, drawn with the deck. */
 const LIP_GRAIN: Record<PatchGrainPart, number> = { grain: 5.01, lines: 5.02 };
@@ -331,6 +338,8 @@ export function renderOrder(item: RenderItem): number {
       return (item.deckLayer - 1) * LAYER_STACK + LIP_GRAIN[item.part];
     case "tunnel-seam":
       return (item.deckLayer - 1) * LAYER_STACK + TUNNEL_SEAM;
+    case "deck-texture":
+      return (item.deckLayer - 1) * LAYER_STACK + DECK_TEXTURE;
     case "deck":
       return (item.deckLayer - 1) * LAYER_STACK + DECK;
     case "overhang":

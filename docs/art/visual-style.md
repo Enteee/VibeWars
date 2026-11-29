@@ -173,7 +173,7 @@ sun's height and colour, never its direction, so a player learns it once.
   Magic: `#6fa8ff` or violet, radius 150, flicker 0 (it does not flutter).
 - **How many.** A light per area, not per object: about one every 250 units
   across open ground, one on each door and lever, one per hearth. A map stays
-  at 16 or fewer, half of `MAX_LIGHTS` (32), so zone glow fits.
+  at 24 or fewer (`MAX_MAP_LIGHTS`), so zone glow fits in `MAX_LIGHTS` (32).
 - **Nothing that matters is darkened.** Bodies never below 0.7
   (`BODY_LIGHT_FLOOR`), surfaces never below 0.45 (`SURFACE_LIGHT_FLOOR`).
   Zones, telegraphs and hidden outlines are drawn after lighting, unlit.
@@ -234,12 +234,11 @@ a lit top edge, a darker front face, a shadow thrown south-east.
 
 ![rock wall](visual-style/rock-wall.svg)
 
-Recipe (now): the palette in `arena-palette.ts`: top `#4b5a70`, face that
-shaded 40 %, lit edge `#a9bbd0`, stroke `#3b4759`. On a map with an outline,
-the top is the outside land's tile under a wash of its pale tone (rock 22 %,
-basalt 32 %; `wall-tops.ts`, [#3808](3808-wall-top-texture.md)), so an island
-reads as the same rock as the land round the map. **Target**: irregular
-outlines, and the noise fill on a map without one.
+Recipe (now): every wall top is its biome's baked `top` stone and every face
+the `face` stone, darkened to 50 % at its foot (`wall-tops.ts`,
+`texture-pack/`, #4310); a deck top is the top stone at 50 %, seed + 3, and
+a paving's stones the top stone at 62 %. Lit edge and stroke stay as drawn.
+**Target**: irregular outlines.
 
 ## 4. Outline and texture
 
@@ -273,8 +272,8 @@ outlines, and the noise fill on a map without one.
   `WALL_STROKE` `#08080a`, in every biome (#4056); a prop has a 2 px dark outline. **A zone** has a hard
   bright edge, 2 lines wide, never softer than its fill.
 - **No fill is flat** (a zone's is not: `zone-painter.ts`, #3052; nor any
-  map's floor: its biome's baked material, `texture-pack/`, #4309; nor a wall top on a map with an
-  outline: `wall-tops.ts`, #3808; other walls still are). Use noise: fractal noise, 3 octaves, at a scale of
+  map's floor: its biome's baked material, `texture-pack/`, #4309; nor a wall top, wall face, deck or
+  paving: its biome's baked stone, #4310). Use noise: fractal noise, 3 octaves, at a scale of
   about **one feature per body** (30 units): grain finer than that is lost at
   zoom 1, coarser reads as a blotch. Keep it at 50 to 80 % opacity over the
   base tone, so the base still names the material.
@@ -628,7 +627,7 @@ A reviewer or QA ticks these on a map or world-art PR, from a screenshot.
 
 - [ ] No signal colour is used as scenery.
 - [ ] One sun, from the north-west; shadows fall south-east.
-- [ ] 16 lights or fewer; fire is warm, magic is cold.
+- [ ] 24 lights or fewer; fire is warm, magic is cold.
 - [ ] Every height step reads: lit top, lip, darker face, shadow or pit.
 - [ ] The map names its biome.
 - [ ] An Ascent map states its `ascentAct` and follows the §1b palette; bodies and signals read as well in the dark act as in the bright one.

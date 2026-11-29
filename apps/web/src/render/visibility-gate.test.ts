@@ -48,8 +48,9 @@ vi.mock("phaser", async () => {
   return {
     default: {
       Scene: Object,
-      GameObjects: { Shader },
-      BlendModes: { ADD: 1 },
+      // The static cull asks whether a cover is a Graphics (#4310): here, any object is.
+      GameObjects: { Shader, Graphics: Object },
+      BlendModes: { ADD: 1, MULTIPLY: 2 },
       Geom: { Polygon: { Earcut } },
       Math: { Vector2 },
     },
@@ -138,6 +139,10 @@ function paint(
     mask: "",
     scales: [1, 1, 1],
     maskSpan: [1, 1],
+    top: { key: "", scale: 1 },
+    face: { key: "", scale: 1 },
+    deck: { key: "", scale: 1 },
+    paving: { key: "", scale: 1 },
   };
   scene.mapGraphics = graphics().setDepth(renderOrder({ kind: "terrain" }));
   const structureAt = scene.structureAt.bind(scene);
@@ -325,7 +330,7 @@ describe("recordingGraphics (#3251)", () => {
 
   it("throws on a fill it does not record, so the gate never passes blind", () => {
     const g = recordingGraphics();
-    for (const fill of ["fill", "fillGradientStyle", "fillSomethingNew"]) {
+    for (const fill of ["fill", "fillSomethingNew"]) {
       expect(() => Reflect.get(g, fill), fill).toThrow(fill);
     }
   });
@@ -333,7 +338,9 @@ describe("recordingGraphics (#3251)", () => {
   it("records every fill it does know", () => {
     const g = recordingGraphics();
     g.fillStyle(0xffffff, 0.5).fillRect(0, 0, 10, 10).fillCircle(0, 0, 5);
-    expect(g.fills.map(({ alpha }) => alpha)).toEqual([0.5, 0.5]);
+    // A wall face's shade (#4310): as solid as its least solid corner.
+    g.fillGradientStyle(0, 0, 0, 0, 1, 1, 0.25, 1).fillTriangle(0, 0, 10, 0, 0, 10);
+    expect(g.fills.map(({ alpha }) => alpha)).toEqual([0.5, 0.5, 0.25]);
   });
 });
 
