@@ -238,7 +238,7 @@ export async function startSplashFight(
   }
   const viewport = await createArenaViewport(parent, {
     fpsLimit: FPS_LIMIT,
-    figureBake: "steps",
+    warmup: "steps",
   });
   const connection = splashConnection(map, fight, `splash-${String(Math.random())}`);
   const { structure, wallLayers } = mapStructure(map.descriptor.id);
@@ -251,15 +251,16 @@ export async function startSplashFight(
     drawn = resolve;
   });
   // A step comes before its frame is drawn, so the one after the first
-  // snapshot's, its figures baked, is the first that finds it on screen.
-  // The figures bake in steps (#4289), so the splash never stalls on them.
+  // snapshot's, its map, lighting and figures made, is the first that
+  // finds it on screen. They are made in steps (#4289, #4318), so the
+  // splash never stalls on them.
   let snapshotSet = false;
-  let figuresBaked = false;
-  void viewport.scene.rosterBaked().then(() => {
-    figuresBaked = true;
+  let warmedUp = false;
+  void viewport.scene.warmedUp().then(() => {
+    warmedUp = true;
   });
   const offFrame = viewport.onFrame((deltaSeconds) => {
-    if (snapshotSet && figuresBaked) {
+    if (snapshotSet && warmedUp) {
       drawn();
       // Under reduced motion the fight is a still picture: drawn, then held (#3157).
       if (fight.still) {

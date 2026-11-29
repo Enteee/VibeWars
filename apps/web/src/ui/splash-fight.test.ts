@@ -160,7 +160,7 @@ const viewport = vi.hoisted(() => {
       },
       scene: {
         setSnapshot: (): void => undefined,
-        rosterBaked: () => baked,
+        warmedUp: () => baked,
         loadGround: () => Promise.resolve(0),
       },
     },
@@ -171,8 +171,8 @@ vi.mock("../render/arena-viewport.js", () => ({
   createArenaViewport: () => Promise.resolve({ ...viewport.fake, hold: viewport.hold }),
 }));
 
-describe("the splash fight's first frame (#4289)", () => {
-  it("waits for the roster's figures, baked in steps, before it is drawn or held still", async () => {
+describe("the splash fight's first frame (#4289, #4318)", () => {
+  it("waits for its warmup in steps, map, lighting and figures, before it is drawn or held still", async () => {
     const [mapId = ""] = teamArenaMapIds(2);
     const fight = await startSplashFight({} as unknown as HTMLElement, {
       mapId,

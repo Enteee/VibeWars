@@ -12,6 +12,7 @@ const { ArenaScene, DIAGRAM_RING_SCALE, drawDiagramRing, drawRing } =
 // Loaded once here, not in the tunnel tests: the first import is most of
 // their time (#3672).
 const { mapStructure } = await import("../net/maps.js");
+const { FLAT_STRUCTURE } = await import("./arena-snapshot.js");
 
 describe("ArenaScene preload (#1671)", () => {
   it("queues the icon sheet and its map, and nothing else, whatever the catalog", () => {
@@ -385,7 +386,7 @@ describe("ArenaScene wall tops (#3808)", () => {
 
 describe("ArenaScene figures over the map (#4323)", () => {
   it("draws a figure whose feet a wall covers as a team-colour silhouette, and one in front in full", async () => {
-    const { FLAT_STRUCTURE, teamColour } = await import("./arena-snapshot.js");
+    const { teamColour } = await import("./arena-snapshot.js");
     const { occludersOf, WALL_HEIGHT } = await import("./layer-surfaces.js");
     const wall = { kind: "rect" as const, layer: 0, x: 150, y: 400, width: 100, height: 40 };
     const structure = { ...FLAT_STRUCTURE, layerCount: 2 };
@@ -448,5 +449,107 @@ describe("ArenaScene figures over the map (#4323)", () => {
       tint: teamColour("enemy"),
     });
     expect(images.get("front")).toMatchObject({ alpha: 1, tintMode: 0, tint: 0xffffff });
+  });
+});
+
+describe("ArenaScene warmup in steps (#4318)", () => {
+  /** A scene in steps whose map work only records what ran, its schedule held by the test. */
+  const warmingScene = () => {
+    const ran: string[] = [];
+    const tasks: (() => void)[] = [];
+    const record = (unit: string) => (): void => {
+      ran.push(unit);
+    };
+    const scene = Object.assign(new ArenaScene(), {
+      snapshot: { structure: { ...FLAT_STRUCTURE, layerCount: 2 }, walls: [], actors: [] },
+      arena: { width: 400, height: 400 },
+      schedule: (task: () => void) => tasks.push(task),
+      activeLighting: () => undefined,
+      drawOutside: record("outside"),
+      drawPaving: record("paving"),
+      splitWater: record("split water"),
+      buildWaterCells: record("water cells"),
+      zoneGroundsOf: record("zone grounds"),
+      drawMap: record("map"),
+      lightingPass: {
+        destroy: () => undefined,
+        showInSteps: (...args: unknown[]) => {
+          const schedule = args[6] as (task: () => void) => void;
+          return new Promise<void>((resolve) => {
+            schedule(() => {
+              ran.push("lighting");
+              resolve();
+            });
+          });
+        },
+      },
+    }) as unknown as {
+      setWarmup(warmup: "now" | "steps"): void;
+      warmedUp(): Promise<void>;
+      warmUpInSteps(): void;
+      markRosterBaked(): void;
+      endWarmup(): void;
+      shutdown(): void;
+    };
+    scene.setWarmup("steps");
+    let warm = false;
+    void scene.warmedUp().then(() => {
+      warm = true;
+    });
+    /** Runs every task held, the promises between them settled. */
+    const drain = async (): Promise<void> => {
+      for (let i = 0; i < 50; i += 1) {
+        await new Promise<void>((resolve) => {
+          setTimeout(resolve, 0);
+        });
+        tasks.shift()?.();
+      }
+    };
+    return { scene, ran, tasks, drain, warm: () => warm };
+  };
+
+  it("makes each texture, then the lighting, then the map, one a task, and is warm after the roster", async () => {
+    const { scene, ran, tasks, drain, warm } = warmingScene();
+    scene.warmUpInSteps();
+    expect(ran).toEqual([]);
+    tasks.shift()?.();
+    expect(ran).toEqual(["outside"]);
+    tasks.shift()?.();
+    expect(ran).toEqual(["outside", "paving"]);
+    await drain();
+    expect(ran).toEqual([
+      "outside",
+      "paving",
+      "split water",
+      "water cells",
+      "zone grounds",
+      "lighting",
+      "map",
+    ]);
+    expect(warm()).toBe(false);
+    scene.markRosterBaked();
+    await drain();
+    expect(warm()).toBe(true);
+  });
+
+  it("paints nothing more once the scene shuts down mid-steps", async () => {
+    const { scene, ran, tasks, drain, warm } = warmingScene();
+    scene.warmUpInSteps();
+    tasks.shift()?.();
+    scene.shutdown();
+    scene.markRosterBaked();
+    await drain();
+    expect(ran).toEqual(["outside"]);
+    expect(warm()).toBe(false);
+  });
+
+  it("is warm at once after a lost context, its steps left doing nothing", async () => {
+    const { scene, ran, tasks, drain, warm } = warmingScene();
+    scene.warmUpInSteps();
+    tasks.shift()?.();
+    scene.endWarmup();
+    await drain();
+    expect(warm()).toBe(true);
+    expect(ran).toEqual(["outside"]);
   });
 });
