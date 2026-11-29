@@ -220,10 +220,12 @@ import {
   shownFrame,
   type AttackFrame,
 } from "./attack-clock.js";
+import { armLookOf, armMotionOf, shaftKeysOf } from "./arm-geometry.js";
 import { HeldAtlas, type HeldFrame } from "./held-atlas.js";
 import {
   HELD_DISPLAY_BOOST,
   HELD_ITEMS,
+  armSprites,
   heldPhysique,
   heldSprites,
   heldTip,
@@ -921,6 +923,10 @@ interface HeldDraw {
   readonly band: number;
   readonly front: boolean;
   readonly alpha: number;
+  /** How much larger than its bake it is drawn: held items, not arms (#4349). */
+  readonly boost: number;
+  /** How far over or under its figure's depth it sits, in `HELD_DEPTH_STEP`s. */
+  readonly depth: number;
 }
 
 export class ArenaScene extends Phaser.Scene {
@@ -1526,9 +1532,24 @@ export class ArenaScene extends Phaser.Scene {
           actor.weaponId !== undefined && isWeaponId(actor.weaponId) ? actor.weaponId : "unarmed";
         const offhand =
           actor.offhandId === "shield" || actor.offhandId === "focus" ? [actor.offhandId] : [];
-        return [weapon, ...offhand].map((item) => ({ item, accent }));
+        return [
+          ...[weapon, ...offhand].map((item) => ({ item, accent })),
+          armLookOf(this.stackLook(actor)),
+        ];
       }),
     );
+    const armLooks = this.snapshot.actors
+      .filter(isStackedFigure)
+      .map((actor) => armLookOf(this.stackLook(actor)));
+    this.heldAtlas?.bakeReaches(armLooks);
+    for (const actor of this.snapshot.actors.filter(isStackedFigure)) {
+      if (actor.weaponId !== undefined) {
+        this.heldAtlas?.bakeKeys(
+          armLookOf(this.stackLook(actor)),
+          shaftKeysOf(HELD_ITEMS, actor.weaponId),
+        );
+      }
+    }
     // The creatures on the field too (#4171), in the same build and
     // upload. Every other look the seats' professions and the map can
     // bring on then bakes alone, one per task, off the frame path, so it
@@ -2759,7 +2780,7 @@ export class ArenaScene extends Phaser.Scene {
    * off-hand at their hand anchors, queued to be drawn with its figure.
    * An item not baked yet is none: never a flat mark.
    */
-  private queueHeld(actor: RenderableActor, heading: number): HeldBody {
+  private queueHeld(actor: RenderableActor, heading: number, pose: StackPose): HeldBody {
     const body: HeldBody = {
       weaponId: actor.weaponId,
       offhandId: actor.offhandId,
@@ -2774,7 +2795,35 @@ export class ArenaScene extends Phaser.Scene {
     const accent = teamColour(actor.team);
     const band = characterBand(actor.layer, this.snapshot.structure.layerCount);
     const { x, y } = actor.position;
-    heldSprites(HELD_ITEMS, body, this.heldFrameOf(actor)).forEach((sprite, i) => {
+    const look = this.stackLook(actor);
+    const arms = armLookOf(look);
+    const held = this.heldFrameOf(actor);
+    armSprites(
+      HELD_ITEMS,
+      body,
+      held,
+      look.physique.build,
+      look.physique.height,
+      armMotionOf(pose),
+    ).forEach((sprite) => {
+      const frame = atlas.frame(arms, sprite.key, sprite.hand, heading);
+      if (frame !== undefined) {
+        this.heldDraws.push({
+          id: `${actor.id}#arm-${sprite.hand}`,
+          actor,
+          frame,
+          x: x + sprite.dx * actor.radius,
+          y: y + sprite.dy * actor.radius,
+          depthY: y,
+          band,
+          front: sprite.front,
+          alpha: 1,
+          boost: 1,
+          depth: 0.5,
+        });
+      }
+    });
+    heldSprites(HELD_ITEMS, body, held).forEach((sprite, i) => {
       const frame = atlas.frame({ item: sprite.item, accent }, sprite.key, sprite.hand, heading);
       if (frame !== undefined) {
         this.heldDraws.push({
@@ -2787,6 +2836,8 @@ export class ArenaScene extends Phaser.Scene {
           band,
           front: sprite.front,
           alpha: sprite.alpha,
+          boost: HELD_DISPLAY_BOOST,
+          depth: 1,
         });
       }
     });
@@ -2821,6 +2872,8 @@ export class ArenaScene extends Phaser.Scene {
         band: characterBand(actor.layer, this.snapshot.structure.layerCount),
         front: false,
         alpha: 1,
+        boost: HELD_DISPLAY_BOOST,
+        depth: 1,
       });
     }
   }
@@ -2847,7 +2900,7 @@ export class ArenaScene extends Phaser.Scene {
       } else if (image.frame.name !== frame.name) {
         image.setFrame(frame.name);
       }
-      const size = (actor.radius / frame.radius) * HELD_DISPLAY_BOOST;
+      const size = (actor.radius / frame.radius) * draw.boost;
       const base = renderOrder({ kind: "character", band: draw.band, part: "figure" });
       const depth = base + Math.min(Math.max(draw.depthY * depthPerY, 0), FIGURE_DEPTH_SPAN * 0.99);
       const covered = hiddenAt(this.occluders, actor.layer, draw.x, draw.y);
@@ -2855,7 +2908,7 @@ export class ArenaScene extends Phaser.Scene {
         .setOrigin(frame.pivotX / frame.width, frame.pivotY / frame.height)
         .setDisplaySize(frame.width * size, frame.height * size)
         .setPosition(draw.x, draw.y)
-        .setDepth(depth + (draw.front ? HELD_DEPTH_STEP : -HELD_DEPTH_STEP))
+        .setDepth(depth + (draw.front ? draw.depth : -draw.depth) * HELD_DEPTH_STEP)
         .setTint(this.bodyTint(actor) ?? 0xffffff)
         .setAlpha(draw.alpha)
         .setVisible(!covered);
@@ -3639,7 +3692,8 @@ export class ArenaScene extends Phaser.Scene {
         swingTrail: this.swingTrail(actor, frame),
       };
       const heading = this.figureHeading(actor);
-      const figure = this.stackAtlas?.frame(this.stackLook(actor), heading, this.figurePose(actor));
+      const pose = this.figurePose(actor);
+      const figure = this.stackAtlas?.frame(this.stackLook(actor), heading, pose);
       if (figure === undefined) {
         // Its look is still baking: the flat disc until it is (ADR-0057).
         paintStandingBody(phaserPainter(g), body, phaserPainter(marks));
@@ -3653,7 +3707,7 @@ export class ArenaScene extends Phaser.Scene {
           rise: 0,
           alpha: 1,
         });
-        held = this.queueHeld(actor, heading);
+        held = this.queueHeld(actor, heading, pose);
       }
       this.drawCastGlow(marks, actor, frame, held);
     }
