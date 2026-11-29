@@ -71,6 +71,12 @@ const HANDS: Readonly<Record<ArmClass, readonly [number, number, number]>> = {
   "free-lean": [0, 0.66, 11.5],
 };
 
+/** Where the hand of `cls` reaches, the average body's numbers; `hand` picks the side. */
+export function armHandOf(cls: ArmClass, hand: "r" | "l"): readonly [number, number, number] {
+  const [x, y, z] = HANDS[cls];
+  return [x, hand === "r" ? y : -y, z];
+}
+
 /** The class of a hand held at `anchor`, the average body's numbers (a key frame's). */
 export function armClassOf(anchor: readonly [number, number, number]): ArmClass {
   const [x, , z] = anchor;
@@ -123,7 +129,7 @@ function armPart(cls: ArmClass, hand: "r" | "l", ph: HeldPhysique): HeldPart {
     const w = (to[2] - from[2]) * t + i * 1e-4;
     slices.push({
       z: w,
-      poly: ring(u, v).map(([a, b]) => [a, b] as [number, number]),
+      poly: ring(u, v),
       tone: i >= count - HAND_SLICES ? "hand" : "sleeve",
     });
   }
@@ -131,7 +137,7 @@ function armPart(cls: ArmClass, hand: "r" | "l", ph: HeldPhysique): HeldPart {
   return {
     hand,
     anchor: [0, 0, 0],
-    slices: slices.map((s) => ({ ...s, z: s.z })),
+    slices,
   };
 }
 

@@ -6,6 +6,7 @@ import type { AttackFrame } from "./attack-clock.js";
 import { BUILD_SHAPES, HEIGHT_SCALE } from "./figure-body.js";
 import {
   armClassOf,
+  armHandOf,
   armItemOf,
   armShoulder,
   freeArmClass,
@@ -159,18 +160,11 @@ export function heldSprites(items: HeldItems, body: HeldBody, frame: AttackFrame
   const out: HeldSprite[] = [];
   const add = (item: string, blend: KeyBlend, alpha: number): void => {
     const shown = blend.t < 0.5 ? blend.from : blend.to;
-    const other = blend.t < 0.5 ? blend.to : blend.from;
     const fresh = items.partsOf(item, shown);
-    const mate = items.partsOf(item, other);
     for (const part of fresh) {
-      const twin = mate.find((p) => p.hand === part.hand) ?? part;
-      const k = shown === blend.from ? blend.t : 1 - blend.t;
-      const a = anchorOn(part.anchor, body.physique);
-      const b = anchorOn(twin.anchor, body.physique);
+      // The grip sits in the baked arm's hand, so the two never drift apart.
       const spot = project(
-        a[0] + (b[0] - a[0]) * k,
-        a[1] + (b[1] - a[1]) * k,
-        a[2] + (b[2] - a[2]) * k,
+        ...anchorOn(armHandOf(armClassOf(part.anchor), part.hand), body.physique),
         body.facing,
       );
       out.push({
