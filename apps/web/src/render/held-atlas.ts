@@ -32,8 +32,8 @@ const HELD_SCALE = 1;
 const R = STACK_BAKE_RADIUS * HELD_SCALE;
 /** The atlas surface, pixels: one square texture, shelf-packed. */
 export const HELD_ATLAS_SIZE = 2048;
-/** Its height: all 16 items in two accents use 1520 px of it (perf-sec, #4348), so 12.6 MB, not 16.8. */
-export const HELD_ATLAS_HEIGHT = 1632;
+/** Its height: every item in three accents plus 24 arm looks (a three-team 8v8 map, perf-sec #4349) need 2432-2560 px: 21 MB. */
+export const HELD_ATLAS_HEIGHT = 2560;
 /** How dark an item's lowest slice is, and its top: the ramp over its own height. */
 const BASE_LIGHT = 0.6;
 const TOP_LIGHT = 1;

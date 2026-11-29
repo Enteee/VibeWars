@@ -203,7 +203,7 @@ describe("HeldAtlas (#4348)", () => {
     expect(items.length).toBeGreaterThanOrEqual(16);
     const used = Math.max(...[...(surfaces[0]?.frames.values() ?? [])].map(([, y, , h]) => y + h));
     expect(used).toBeLessThanOrEqual(HELD_ATLAS_HEIGHT);
-    expect(HELD_ATLAS_SIZE * HELD_ATLAS_HEIGHT * 4).toBeLessThan(13 * 1024 * 1024);
+    expect(HELD_ATLAS_SIZE * HELD_ATLAS_HEIGHT * 4).toBeLessThan(22 * 1024 * 1024);
   });
 });
 
@@ -258,20 +258,20 @@ describe("arms in the held atlas (#4349)", () => {
     expect(bytes).toBeLessThan(10 * 1024 * 1024);
   });
 
-  it("fits every item and 16 arm looks in one atlas, every frame ready (8v8)", () => {
+  it("fits every item in three accents and 24 arm looks in one atlas, every frame ready (8v8)", () => {
     const { atlas, surfaces, drain } = held();
     const items = Object.keys(HELD_ITEMS.items).filter((id) => HELD_ITEMS.keysOf(id).length > 0);
-    const itemLooks = [0xcc2222, 0x2255cc].flatMap((accent) =>
+    const itemLooks = [0xcc2222, 0x2255cc, 0x22aa44].flatMap((accent) =>
       items.map((item) => ({ item, accent })),
     );
     const builds = Object.keys(BUILD_SHAPES) as Build[];
     const heights = Object.keys(HEIGHT_SCALE) as Height[];
-    const armLooks: HeldLook[] = Array.from({ length: 16 }, (_, i) => ({
+    const armLooks: HeldLook[] = Array.from({ length: 24 }, (_, i) => ({
       item: armItemOf(
         builds[i % builds.length] ?? "average",
         heights[i % heights.length] ?? "average",
       ),
-      accent: i % 2 ? 0x2255cc : 0xcc2222,
+      accent: 0,
       sleeve: 0x100000 + i,
       hand: 0xb89a84 + (i % 4),
     }));
