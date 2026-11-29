@@ -241,8 +241,10 @@ export async function startSplashFight(
     warmup: "steps",
   });
   const connection = splashConnection(map, fight, `splash-${String(Math.random())}`);
-  const { structure, wallLayers } = mapStructure(map.descriptor.id);
-  const walls = map.descriptor.walls.map((wall, at) => toRenderableWall(wall, wallLayers[at] ?? 0));
+  const { structure, wallLayers, wallRocks } = mapStructure(map.descriptor.id);
+  const walls = map.descriptor.walls.map((wall, at) =>
+    toRenderableWall(wall, wallLayers[at] ?? 0, wallRocks[at]),
+  );
   const { width, height } = map.descriptor;
   viewport.setArenaBounds(width, height);
   await viewport.scene.loadGround(groundRequest(map.descriptor.id, structure, map.descriptor));

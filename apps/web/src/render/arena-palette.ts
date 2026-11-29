@@ -811,7 +811,7 @@ export interface PavingLookColours {
 }
 
 /** `from` moved `share` of the way to `to`, channel by channel. */
-function mix(from: number, to: number, share: number): number {
+export function mix(from: number, to: number, share: number): number {
   const channel = (at: number): number =>
     Math.round(((from >> at) & 0xff) + (((to >> at) & 0xff) - ((from >> at) & 0xff)) * share) << at;
   return channel(16) | channel(8) | channel(0);

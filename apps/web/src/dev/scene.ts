@@ -148,7 +148,7 @@ export async function showScene(parent: HTMLElement, scene: DiagramScene): Promi
   document.querySelector<HTMLElement>("#screens")?.style.setProperty("display", "none");
   document.querySelector<HTMLElement>("#topbar")?.style.setProperty("display", "none");
   const viewport = await createArenaViewport(parent);
-  const { structure, wallLayers, gateLayers, gateLooks, switchTargets } = mapStructure(
+  const { structure, wallLayers, wallRocks, gateLayers, gateLooks, switchTargets } = mapStructure(
     map.descriptor.id,
   );
   // Gates, levers and breakable walls drawn as the match starts: shut, up, whole.
@@ -156,7 +156,9 @@ export async function showScene(parent: HTMLElement, scene: DiagramScene): Promi
     map.descriptor.gates,
     gateLayers,
     gateLooks,
-    map.descriptor.walls.map((wall, at) => toRenderableWall(wall, wallLayers[at] ?? 0)),
+    map.descriptor.walls.map((wall, at) =>
+      toRenderableWall(wall, wallLayers[at] ?? 0, wallRocks[at]),
+    ),
     allWallSegments(map.descriptor.walls),
     map.descriptor.breakables,
   );

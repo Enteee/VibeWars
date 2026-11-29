@@ -310,10 +310,24 @@ export interface MatchView {
   dispose(): Promise<void>;
 }
 
-export function toRenderableWall(wall: WallDescriptor, layer: number): RenderableWall {
+/** `wall` on `layer`, as one rock when `rock` (#4379): a gate or a breakable never is. */
+export function toRenderableWall(
+  wall: WallDescriptor,
+  layer: number,
+  rock = false,
+): RenderableWall {
+  const marked = rock ? { rock: true as const } : {};
   return wall.kind === "rect"
-    ? { kind: "rect", x: wall.x, y: wall.y, width: wall.width, height: wall.height, layer }
-    : { kind: "polygon", points: wall.points, layer };
+    ? {
+        kind: "rect",
+        x: wall.x,
+        y: wall.y,
+        width: wall.width,
+        height: wall.height,
+        layer,
+        ...marked,
+      }
+    : { kind: "polygon", points: wall.points, layer, ...marked };
 }
 
 /**
@@ -728,10 +742,12 @@ export async function startMatchView(
   }
   // A watcher has none (#480): nothing below sends an intent without it.
   const { seat } = viewed;
-  const { structure, wallLayers, gateLayers, gateLooks, switchTargets } = mapStructure(
+  const { structure, wallLayers, wallRocks, gateLayers, gateLooks, switchTargets } = mapStructure(
     viewed.map.id,
   );
-  const walls = viewed.map.walls.map((wall, at) => toRenderableWall(wall, wallLayers[at] ?? 0));
+  const walls = viewed.map.walls.map((wall, at) =>
+    toRenderableWall(wall, wallLayers[at] ?? 0, wallRocks[at]),
+  );
   // Once per match, for the skill bar's line-of-sight hint (#485).
   const wallSegments = allWallSegments(viewed.map.walls);
   const blocking = gateWalls(
