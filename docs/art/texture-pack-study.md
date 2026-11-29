@@ -216,7 +216,7 @@ Copy-pasteable, one map:
 
 ## In the game: walls, decks and paving (#4310)
 
-The real renderer at Default zoom. Wall tops wear the biome's `top` stone, faces the `face` stone darkened to 50 % at their foot, stone decks the top at 50 % (seed + 3), and a paving's stones the top at 62 %. Wooden walks keep their planks. Snow holds its contrast: the dark stone top reads well against the pale floor, so its `lift` is unchanged. The worker bakes all seven tiles of a map in 162 to 328 ms in Chrome.
+The real renderer, wheeled in as close as it goes (zoom 0.78; a match starts at 0.45). Wall tops wear the biome's `top` stone, faces the `face` stone darkened to 50 % at their foot, stone decks the top at 50 % (seed + 3), and a paving's stones the top at 62 %. Wooden walks keep their planks. Snow holds its contrast: the dark stone top reads well against the pale floor, so its `lift` is unchanged. The worker bakes all seven tiles of a map in 162 to 328 ms in Chrome.
 
 ![frozen-crossing](texture-pack-2-frozen-crossing.webp)
 ![jungle-ruins](texture-pack-2-jungle-ruins.webp)
