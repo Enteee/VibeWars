@@ -215,6 +215,18 @@ describe("arms in the held atlas (#4349)", () => {
     hand: 0xb89a84,
   };
 
+  it("bakes the idle class first, the other reaches behind it", () => {
+    const { atlas, surfaces, drain } = held();
+    atlas.bake([ARM]);
+    drain();
+    expect(surfaces[0]?.frames.size).toBe(2 * STACK_HEADINGS);
+    expect(atlas.frame(ARM, "carry", "r", 0)).toBeDefined();
+    expect(atlas.frame(ARM, "forward", "r", 0)).toBeUndefined();
+    atlas.bakeReaches([ARM]);
+    drain();
+    expect(atlas.frame(ARM, "forward", "r", 0)).toBeDefined();
+  });
+
   it("bakes only the class asked for, a hand and heading each, none mirrored", () => {
     const { atlas, surfaces, drain } = held();
     expect(atlas.frame(ARM, "forward", "r", 0)).toBeUndefined();
@@ -233,7 +245,9 @@ describe("arms in the held atlas (#4349)", () => {
 
   it("holds every class of sixteen arm looks in a fraction of the canvas", () => {
     const { atlas, surfaces, drain } = held();
-    atlas.bake(Array.from({ length: 16 }, (_, i) => ({ ...ARM, sleeve: 0x100000 + i })));
+    const looks = Array.from({ length: 16 }, (_, i) => ({ ...ARM, sleeve: 0x100000 + i }));
+    atlas.bake(looks);
+    atlas.bakeReaches(looks);
     drain();
     const frames = [...(surfaces[0]?.frames.values() ?? [])];
     const perLook = HELD_ITEMS.keysOf(ARM.item)
@@ -262,6 +276,7 @@ describe("arms in the held atlas (#4349)", () => {
       hand: 0xb89a84 + (i % 4),
     }));
     atlas.bake([...itemLooks, ...armLooks]);
+    atlas.bakeReaches(armLooks);
     // Sixteen wielders spread over the two-handers, each baking its own weapon's shafts.
     const twoHanders = Object.keys(HELD_ITEMS.items)
       .map((id) => shaftKeysOf(HELD_ITEMS, id))

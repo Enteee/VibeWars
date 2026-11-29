@@ -291,14 +291,14 @@ export function withArms(items: HeldItems): HeldItems {
   };
 }
 
-/** The arm item and colours a body `look` wears, in its team's `accent`. */
-export function armLookOf(look: BodyStackLook, accent: number): HeldLook {
+/** The arm item and colours a body `look` wears: no team accent, so two teams of one build share a bake. */
+export function armLookOf(look: BodyStackLook): HeldLook {
   const outfit = outfitOf(look.primary);
   const tones = stackTones(look.body, look.cape, outfit, accentOf(look.secondary));
   const { sleeve, hand } = armTones(outfit);
   return {
     item: armItemOf(look.physique.build, look.physique.height),
-    accent,
+    accent: 0,
     sleeve: tones[sleeve],
     hand: tones[hand],
   };
