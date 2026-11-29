@@ -213,3 +213,14 @@ Copy-pasteable, one map:
 - Drawn by a Node script, not by the game's renderer: the light is the arena's two-term model (cold ambient, warm torch), not `lighting-model.ts` itself, and the camera is flat, not the 2.5D projection. The look under the real renderer is the first thing the implementation card checks.
 - Layers (`layer-surfaces.ts`) are flattened: every deck draws as a deck top, every wall as a wall top.
 - Decor pieces are shown as marks, not pieces. They come from #4252 and must sit on these floors; the palette is shared.
+
+## In the game: walls, decks and paving (#4310)
+
+The real renderer at Default zoom. Wall tops wear the biome's `top` stone, faces the `face` stone darkened to 50 % at their foot, stone decks the top at 50 % (seed + 3), and a paving's stones the top at 62 %. Wooden walks keep their planks. Snow holds its contrast: the dark stone top reads well against the pale floor, so its `lift` is unchanged. The worker bakes all seven tiles of a map in 162 to 328 ms in Chrome.
+
+![frozen-crossing](texture-pack-2-frozen-crossing.webp)
+![jungle-ruins](texture-pack-2-jungle-ruins.webp)
+![hall-of-heroes-king](texture-pack-2-hall-of-heroes-king.webp)
+![threefold-keep](texture-pack-2-threefold-keep.webp)
+![sunken-bastion](texture-pack-2-sunken-bastion.webp)
+![sunken-bastion walk](texture-pack-2-sunken-bastion-walk.webp)
