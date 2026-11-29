@@ -1300,3 +1300,29 @@ describe("picked where drawn, on every layer (#3634)", () => {
     expect(pickAt(drawn, vec2(500, 500))).toBeUndefined();
   });
 });
+
+describe("a knocked-down body is picked where its figure lies (#4286)", () => {
+  // Lying east, its head about 2.3 radii west of its feet.
+  const down = actor("down", 500, 500, 14, { knockedDown: true, facing: 0 });
+
+  it("picks it by the head, the torso and the feet", () => {
+    const drawn: DrawnClickable[] = [];
+    recordBody(drawn, down, 0);
+    for (const x of [470, 485, 500]) {
+      expect(pickAt(drawn, vec2(x, 500))?.id).toBe("down");
+    }
+    expect(actorAtPoint(atRest({ ...EMPTY_SNAPSHOT, actors: [down] }), vec2(470, 500))?.id).toBe(
+      "down",
+    );
+  });
+
+  it("misses past its feet and beside it, and a standing body by its head", () => {
+    const drawn: DrawnClickable[] = [];
+    recordBody(drawn, down, 0);
+    expect(pickAt(drawn, vec2(516, 500))).toBeUndefined();
+    expect(pickAt(drawn, vec2(485, 516))).toBeUndefined();
+    const standing: DrawnClickable[] = [];
+    recordBody(standing, { ...down, knockedDown: false }, 0);
+    expect(pickAt(standing, vec2(470, 500))).toBeUndefined();
+  });
+});

@@ -3,7 +3,13 @@ import { CREATURE_LOOKS, MINIMAL_GW_INSPIRED_PVP_V1, type StatusId } from "@vibe
 import type { MatchSnapshot, PlayerSnapshot, StatusSnapshot } from "@vibewars/game-session";
 import { packEmblem } from "@vibewars/game-protocol";
 
-import { gateWalls, outcomeArrived, switchedStructure, toArenaSnapshot } from "./match-view.js";
+import {
+  gateWalls,
+  KnockdownLengths,
+  outcomeArrived,
+  switchedStructure,
+  toArenaSnapshot,
+} from "./match-view.js";
 import {
   ACTOR_RADIUS,
   CREATURE_RADIUS,
@@ -108,6 +114,7 @@ describe("toArenaSnapshot", () => {
         { ...player("mo", 0), primaryProfession: "monk", secondaryProfession: "elementalist" },
         player("bare", 0),
       ]),
+      new KnockdownLengths(),
       [],
       [],
       undefined,
@@ -124,6 +131,7 @@ describe("toArenaSnapshot", () => {
   it("draws a watcher's team 1 in the ally colour and team 2 in the enemy one (#480)", () => {
     const arena = toArenaSnapshot(
       { ...match([player("a", 0), { ...player("b", 0), team: 1 }]), selfSessionId: "watcher" },
+      new KnockdownLengths(),
       [],
       [],
       undefined,
@@ -136,20 +144,48 @@ describe("toArenaSnapshot", () => {
   });
 
   it("keeps a knockdown's length, the most time left seen, until it ends (#4286)", () => {
+    const knockdowns = new KnockdownLengths();
     const seen = (left: number) =>
-      toArenaSnapshot(match([player("kd", left)]), [], [], undefined, undefined).actors[0];
+      toArenaSnapshot(match([player("kd", left)]), knockdowns, [], [], undefined, undefined)
+        .actors[0];
     expect(seen(2)).toMatchObject({ knockdownRemaining: 2, knockdownTotal: 2 });
     expect(seen(1.5)).toMatchObject({ knockdownRemaining: 1.5, knockdownTotal: 2 });
     expect(seen(0.5)).toMatchObject({ knockdownRemaining: 0.5, knockdownTotal: 2 });
     expect(seen(0)).toMatchObject({ knockedDown: false, knockdownRemaining: 0, knockdownTotal: 0 });
     // A new knockdown starts over.
     expect(seen(1)).toMatchObject({ knockdownRemaining: 1, knockdownTotal: 1 });
-    seen(0);
+  });
+
+  it("forgets a body that left while down, so its next knockdown falls again (#4286)", () => {
+    const knockdowns = new KnockdownLengths();
+    const seen = (players: readonly PlayerSnapshot[]) =>
+      toArenaSnapshot(match(players), knockdowns, [], [], undefined, undefined).actors;
+    seen([player("me", 0), player("kd", 3)]);
+    seen([player("me", 0)]);
+    expect(seen([player("me", 0), player("kd", 1)])[1]).toMatchObject({
+      knockdownRemaining: 1,
+      knockdownTotal: 1,
+    });
+  });
+
+  it("keeps each view's knockdowns apart (#4286)", () => {
+    const menu = new KnockdownLengths();
+    toArenaSnapshot(match([player("kd", 3)]), menu, [], [], undefined, undefined);
+    const arena = toArenaSnapshot(
+      match([player("kd", 1)]),
+      new KnockdownLengths(),
+      [],
+      [],
+      undefined,
+      undefined,
+    );
+    expect(arena.actors[0]).toMatchObject({ knockdownRemaining: 1, knockdownTotal: 1 });
   });
 
   it("lays a body down while its knockdown lasts, and stands it up at 0 (#545)", () => {
     const arena = toArenaSnapshot(
       match([player("me", 0), player("down", 2.5)]),
+      new KnockdownLengths(),
       [],
       [],
       undefined,
@@ -174,7 +210,14 @@ describe("toArenaSnapshot", () => {
         auraRadius: null,
       },
     };
-    const arena = toArenaSnapshot(match([player("me", 0), minion]), [], [], undefined, undefined);
+    const arena = toArenaSnapshot(
+      match([player("me", 0), minion]),
+      new KnockdownLengths(),
+      [],
+      [],
+      undefined,
+      undefined,
+    );
     expect(arena.actors.map((actor) => actor.radius)).toEqual([
       MINIMAL_GW_INSPIRED_PVP_V1.collision.playerRadius,
       MINIMAL_GW_INSPIRED_PVP_V1.collision.creatureRadius,
@@ -200,6 +243,7 @@ describe("toArenaSnapshot", () => {
     }));
     const arena = toArenaSnapshot(
       match([player("me", 0), ...creatures]),
+      new KnockdownLengths(),
       [],
       [],
       undefined,
@@ -225,7 +269,16 @@ describe("toArenaSnapshot", () => {
     });
     const pick = (look: "beast" | "guild-lord"): string | undefined =>
       actorAtPoint(
-        atRest(toArenaSnapshot(match([creature("it", look)]), [], [], undefined, undefined)),
+        atRest(
+          toArenaSnapshot(
+            match([creature("it", look)]),
+            new KnockdownLengths(),
+            [],
+            [],
+            undefined,
+            undefined,
+          ),
+        ),
         {
           x: 13,
           y: 0,
@@ -251,6 +304,7 @@ describe("toArenaSnapshot", () => {
           },
         })),
       ),
+      new KnockdownLengths(),
       [],
       [],
       undefined,
@@ -279,6 +333,7 @@ describe("toArenaSnapshot", () => {
     };
     const arena = toArenaSnapshot(
       match([enchanted, stanced, hexed, dead]),
+      new KnockdownLengths(),
       [],
       [],
       undefined,
@@ -315,7 +370,14 @@ describe("toArenaSnapshot", () => {
       statuses: [avatar],
     };
     const dead = { ...player("dead", 0), dead: true, guildCape: cape, statuses: [avatar] };
-    const arena = toArenaSnapshot(match([formed, dead]), [], [], undefined, undefined);
+    const arena = toArenaSnapshot(
+      match([formed, dead]),
+      new KnockdownLengths(),
+      [],
+      [],
+      undefined,
+      undefined,
+    );
     const [body, corpse] = arena.actors;
     expect(body?.formed).toBe(true);
     expect(body?.radius).toBeCloseTo(ACTOR_RADIUS * 1.35, 9);
@@ -327,7 +389,9 @@ describe("toArenaSnapshot", () => {
     // Targeted by the body it collides as, not the bigger one drawn.
     const inside = { x: ACTOR_RADIUS - 1, y: 0 };
     const drawnOnly = { x: ACTOR_RADIUS * 1.2, y: 0 };
-    const solo = atRest(toArenaSnapshot(match([formed]), [], [], undefined, undefined));
+    const solo = atRest(
+      toArenaSnapshot(match([formed]), new KnockdownLengths(), [], [], undefined, undefined),
+    );
     expect(actorAtPoint(solo, inside)?.id).toBe("formed");
     expect(actorAtPoint(solo, drawnOnly)).toBeUndefined();
     // Its name-and-body column ends at the same body, not the drawn one.
@@ -343,6 +407,7 @@ describe("toArenaSnapshot", () => {
     const dead = { ...player("dead", 0), invulnerableSeconds: 4.2, dead: true };
     const arena = toArenaSnapshot(
       match([player("me", 0), raised, dead]),
+      new KnockdownLengths(),
       [],
       [],
       undefined,
@@ -364,7 +429,14 @@ describe("toArenaSnapshot", () => {
     };
     const alive = { ...player("alive", 0), statuses: [burning] };
     const dead = { ...player("dead", 0), dead: true, statuses: [burning] };
-    const arena = toArenaSnapshot(match([alive, dead]), [], [], undefined, undefined);
+    const arena = toArenaSnapshot(
+      match([alive, dead]),
+      new KnockdownLengths(),
+      [],
+      [],
+      undefined,
+      undefined,
+    );
     expect(arena.actors.map((actor) => [actor.id, actor.conditionCues])).toEqual([
       ["alive", ["burning"]],
       ["dead", []],
@@ -385,6 +457,7 @@ describe("toArenaSnapshot", () => {
         casting("unknown", "nobody.no-such-skill", 2),
         player("idle", 0),
       ]),
+      new KnockdownLengths(),
       [],
       [],
       undefined,

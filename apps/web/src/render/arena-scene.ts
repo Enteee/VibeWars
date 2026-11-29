@@ -68,6 +68,7 @@ import {
   type SwingFlash,
   isDoor,
   isBreakableWall,
+  lyingMiddle,
   recordBody,
   selfLayer,
 } from "./arena-snapshot.js";
@@ -83,12 +84,10 @@ import {
   type RenderItem,
 } from "./render-order.js";
 import {
-  LYING_PIVOT,
   STACK_BADGE_FILL,
   STACK_BADGE_RIM,
   STACK_SHADOW_ALPHA,
   STACK_SQUASH,
-  STACK_STEP,
   bucketFacing,
   knockdownBlend,
   lyingShadow,
@@ -110,7 +109,6 @@ import {
   type StackFrame,
   type StackLook,
 } from "./stack-atlas.js";
-import { HEIGHT_SCALE } from "./figure-body.js";
 import {
   ARENA_BACKGROUND,
   DECK_LIP,
@@ -592,24 +590,6 @@ const SIDE_FACE_SLICE = 2;
 const DECOR_VIEW_MARGIN = 80;
 /** The key of the image a knocked-down body's lying figure draws in (#4286), beside its standing one's. */
 const lyingImage = (id: string): string => `${id}#lying`;
-
-/**
- * Where on the ground the middle of `actor`'s figure lies (#4286), lying
- * along `facing`: `LYING_PIVOT` stations behind its feet, `stretch`
- * times further as it tips over.
- */
-function lyingMiddle(
-  actor: RenderableActor,
-  facing: number,
-  stretch: number,
-): { readonly x: number; readonly y: number } {
-  const back =
-    LYING_PIVOT * STACK_STEP * HEIGHT_SCALE[actor.physique.height] * actor.radius * stretch;
-  return {
-    x: actor.position.x - Math.cos(facing) * back,
-    y: actor.position.y - Math.sin(facing) * back * STACK_SQUASH,
-  };
-}
 
 /** The cell, world units, a fill leaves out where a deck covers it (#3162), and how far past the deck's edge. */
 const SHOWN_FILL_CELL = 32;

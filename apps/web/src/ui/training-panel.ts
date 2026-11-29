@@ -45,6 +45,7 @@ import { attachNameReveal } from "../input/name-reveal.js";
 import { closestTarget, nextTabTarget, selfTargetIntent } from "../input/tab-target.js";
 import {
   gateWalls,
+  KnockdownLengths,
   switchedStructure,
   toArenaSnapshot,
   toRenderableWall,
@@ -364,6 +365,7 @@ export function createTrainingPanel(): TrainingPanel {
   let sinceMeterPaint = 0;
   let latestMatch: MatchSnapshot | undefined;
   let latestArena: ArenaSnapshot = EMPTY_SNAPSHOT;
+  const knockdowns = new KnockdownLengths();
   let messageTimer: ReturnType<typeof setTimeout> | undefined;
   let skillButtons: HTMLButtonElement[] = [];
   /** The skill each slot was painted with: a copy standing in one redraws the bar (#469). */
@@ -1089,6 +1091,7 @@ export function createTrainingPanel(): TrainingPanel {
           // The Training Ground has no flags (#1225) or relics (#1374).
           toArenaSnapshot(
             latestMatch,
+            knockdowns,
             session.blocking(latestMatch.gates, latestMatch.breakables).walls,
             session.shrines,
             undefined,
