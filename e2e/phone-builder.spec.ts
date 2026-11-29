@@ -207,9 +207,6 @@ for (const { held, device } of DEVICES) {
         await professionField(page, which).tap();
         const cells = page.locator(".profession-grid:not([hidden]) .profession-cell");
         await expect(cells.first()).toBeVisible();
-        for (const cell of await cells.all()) {
-          expect(await insideAcross(cell), `${locale}, ${which}`).toBe("inside");
-        }
         const { sideways, past } = await page.evaluate(() => {
           const root = document.scrollingElement ?? document.documentElement;
           // What runs past the right edge, named so a failure says what widened the page.
@@ -218,11 +215,24 @@ for (const { held, device } of DEVICES) {
             .slice(0, 8)
             .map((node) => {
               const { left, right } = node.getBoundingClientRect();
-              return `${node.tagName.toLowerCase()}.${node.className} ${String(Math.round(left))}..${String(Math.round(right))}`;
+              const holders: string[] = [];
+              for (
+                let up = node.parentElement;
+                up !== null && holders.length < 3;
+                up = up.parentElement
+              ) {
+                holders.push(
+                  `${up.tagName.toLowerCase()}${up.id === "" ? "" : "#" + up.id}.${up.className}`,
+                );
+              }
+              return `${String(Math.round(left))}..${String(Math.round(right))} ${node.outerHTML.slice(0, 120)} in ${holders.join(" < ")}`;
             });
           return { sideways: root.scrollWidth - root.clientWidth, past };
         });
         expect(sideways, `${locale}, ${which}: ${past.join("; ")}`).toBeLessThanOrEqual(0);
+        for (const cell of await cells.all()) {
+          expect(await insideAcross(cell), `${locale}, ${which}`).toBe("inside");
+        }
         await page.keyboard.press("Escape");
         await expect(cells).toHaveCount(0);
       }
