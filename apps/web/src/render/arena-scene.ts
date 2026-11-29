@@ -222,7 +222,14 @@ import {
   type AttackFrame,
 } from "./attack-clock.js";
 import { HeldAtlas, type HeldFrame } from "./held-atlas.js";
-import { HELD_ITEMS, heldPhysique, heldSprites, heldTip, type HeldBody } from "./held-pose.js";
+import {
+  HELD_DISPLAY_BOOST,
+  HELD_ITEMS,
+  heldPhysique,
+  heldSprites,
+  heldTip,
+  type HeldBody,
+} from "./held-pose.js";
 import { CAST_GLOW_CORE, CAST_GLOW_CORE_LIFT, castGlow } from "./cast-beats.js";
 import { impactMarks, mergeImpacts, type Impact } from "./body-impacts.js";
 import { conditionMarks, cuePhase } from "./body-conditions.js";
@@ -2741,7 +2748,7 @@ export class ArenaScene extends Phaser.Scene {
       } else if (image.frame.name !== frame.name) {
         image.setFrame(frame.name);
       }
-      const size = actor.radius / frame.radius;
+      const size = (actor.radius / frame.radius) * HELD_DISPLAY_BOOST;
       const base = renderOrder({ kind: "character", band: draw.band, part: "figure" });
       const depth = base + Math.min(Math.max(draw.depthY * depthPerY, 0), FIGURE_DEPTH_SPAN * 0.99);
       const covered = hiddenAt(this.occluders, actor.layer, draw.x, draw.y);

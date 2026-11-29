@@ -33,7 +33,7 @@ const R = STACK_BAKE_RADIUS * HELD_SCALE;
 /** The atlas surface, pixels: one square texture, shelf-packed. */
 export const HELD_ATLAS_SIZE = 2048;
 /** How dark an item's lowest slice is, and its top: the ramp over its own height. */
-const BASE_LIGHT = 0.45;
+const BASE_LIGHT = 0.6;
 const TOP_LIGHT = 1;
 /** An unlit gem: the cast's glow colours it. */
 const GEM = 0x7d8a99;

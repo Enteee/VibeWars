@@ -211,6 +211,9 @@ const TWO_HANDED: ReadonlySet<string> = new Set([
  * in screen pixels for a body of radius `r` at `x`, `y`; `undefined` with
  * no weapon.
  */
+/** Held items are drawn this much larger than the bake's true size, so they read at the default zoom (qa-tester, #4348). */
+export const HELD_DISPLAY_BOOST = 1.4;
+
 export function heldTip(
   items: HeldItems,
   body: HeldBody,
@@ -235,10 +238,10 @@ export function heldTip(
   let best: { readonly px: number; readonly py: number; readonly d: number } | undefined;
   for (const slice of part.slices) {
     for (const [u, v] of slice.poly) {
-      const wx = u * cos - v * sin;
-      const wy = u * sin + v * cos;
+      const wx = (u * cos - v * sin) * HELD_DISPLAY_BOOST;
+      const wy = (u * sin + v * cos) * HELD_DISPLAY_BOOST;
       const px = sprite.dx + wx;
-      const py = sprite.dy + wy * STACK_SQUASH - slice.z;
+      const py = sprite.dy + wy * STACK_SQUASH - slice.z * HELD_DISPLAY_BOOST;
       const d = px * px + py * py;
       if (best === undefined || d > best.d) {
         best = { px, py, d };
