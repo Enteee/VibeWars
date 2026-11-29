@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { REST_FRAME } from "./attack-clock.js";
+import { armClassOf, armHandOf, shaftClassOf } from "./arm-geometry.js";
+import { turn } from "./held-item-geometry.js";
 import {
   HELD_ITEMS,
   armSprites,
@@ -204,5 +206,36 @@ describe("the hand holds the grip (#4349)", () => {
       }
     }
     expect(checked).toBeGreaterThan(500);
+  });
+});
+
+describe("the off hand holds the shaft (#4349)", () => {
+  it("is within 0.1 r of the second grip at every key frame of every two-hander", () => {
+    let checked = 0;
+    for (const [id, poses] of Object.entries(HELD_ITEMS.poses)) {
+      for (const [key, frame] of Object.entries(poses)) {
+        const cls = shaftClassOf(frame);
+        if (cls === undefined || frame.r === undefined || frame.g === undefined) {
+          continue;
+        }
+        const [hx, hy, hz] = armHandOf(armClassOf(frame.r), "r");
+        const [dx, dy, dz] = turn([frame.g, 0, 0], frame.o);
+        const [tx, ty, tz] = armHandOf(cls, "l");
+        expect(Math.hypot(tx - hx - dx, ty - hy - dy, tz - hz - dz), `${id} ${key}`).toBeLessThan(
+          0.1,
+        );
+        checked++;
+      }
+    }
+    expect(checked).toBeGreaterThanOrEqual(12);
+  });
+
+  it("gives a staff wielder's left arm the shaft class, not a free swing", () => {
+    const body: HeldBody = { ...BODY, weaponId: "staff", offhandId: undefined };
+    const arms = armSprites(HELD_ITEMS, body, REST_FRAME, "average", "average", {
+      stride: 1,
+      lean: 0,
+    });
+    expect(arms.find((a) => a.hand === "l")?.key.startsWith("s:")).toBe(true);
   });
 });

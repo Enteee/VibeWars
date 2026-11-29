@@ -10,6 +10,7 @@ import {
   armItemOf,
   armShoulder,
   freeArmClass,
+  shaftClassOf,
   withArms,
   type ArmClass,
 } from "./arm-geometry.js";
@@ -164,7 +165,7 @@ export function heldSprites(items: HeldItems, body: HeldBody, frame: AttackFrame
     for (const part of fresh) {
       // The grip sits in the baked arm's hand, so the two never drift apart.
       const spot = project(
-        ...anchorOn(armHandOf(armClassOf(part.anchor), part.hand), body.physique),
+        ...anchorOn(armHandOf(armClassOf(part.anchor, part.hand), part.hand), body.physique),
         body.facing,
       );
       out.push({
@@ -280,7 +281,13 @@ export function armSprites(
   for (const sprite of heldSprites(items, body, frame)) {
     const part = items.partsOf(sprite.item, sprite.key).find((p) => p.hand === sprite.hand);
     if (part !== undefined) {
-      held.set(sprite.hand, armClassOf(part.anchor));
+      held.set(sprite.hand, armClassOf(part.anchor, sprite.hand));
+    }
+    // A two-hander's off hand takes the shaft.
+    const frameOf = items.poses[sprite.item]?.[sprite.key];
+    const shaft = frameOf === undefined ? undefined : shaftClassOf(frameOf);
+    if (sprite.hand === "r" && shaft !== undefined) {
+      held.set("l", shaft);
     }
   }
   const item = armItemOf(build as Build, height as Height);

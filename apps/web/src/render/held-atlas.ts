@@ -33,7 +33,7 @@ const R = STACK_BAKE_RADIUS * HELD_SCALE;
 /** The atlas surface, pixels: one square texture, shelf-packed. */
 export const HELD_ATLAS_SIZE = 2048;
 /** Its height: all 16 items in two accents use 1520 px of it (perf-sec, #4348), so 12.6 MB, not 16.8. */
-export const HELD_ATLAS_HEIGHT = 1536;
+export const HELD_ATLAS_HEIGHT = 1632;
 /** How dark an item's lowest slice is, and its top: the ramp over its own height. */
 const BASE_LIGHT = 0.6;
 const TOP_LIGHT = 1;
@@ -178,8 +178,18 @@ export class HeldAtlas {
    */
   public bake(looks: Iterable<HeldLook>): void {
     for (const look of looks) {
-      this.want(look, this.items.keysOf(look.item));
+      // An arm bakes the reaches; the shaft of a two-hander is `bakeKeys`' to ask for.
+      this.want(
+        look,
+        this.items.keysOf(look.item).filter((key) => !key.startsWith("s:")),
+      );
     }
+    this.pump();
+  }
+
+  /** Bake `keys` of `look` too: an arm's shaft classes, for the weapon its wielder holds. */
+  public bakeKeys(look: HeldLook, keys: readonly string[]): void {
+    this.want(look, keys);
     this.pump();
   }
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { ARM_CLASSES, armClassOf, armItemOf, freeArmClass } from "./arm-geometry.js";
+import { shaftKeysOf, armClassOf, armItemOf, freeArmClass } from "./arm-geometry.js";
 import { BUILD_SHAPES, HEIGHT_SCALE } from "./figure-body.js";
 import type { Build, Height } from "@vibewars/game-protocol";
 import { HELD_ITEMS } from "./held-pose.js";
@@ -236,7 +236,10 @@ describe("arms in the held atlas (#4349)", () => {
     atlas.bake(Array.from({ length: 16 }, (_, i) => ({ ...ARM, sleeve: 0x100000 + i })));
     drain();
     const frames = [...(surfaces[0]?.frames.values() ?? [])];
-    expect(frames).toHaveLength(16 * ARM_CLASSES.length * 2 * STACK_HEADINGS);
+    const perLook = HELD_ITEMS.keysOf(ARM.item)
+      .filter((cls) => !cls.startsWith("s:"))
+      .flatMap((cls) => HELD_ITEMS.partsOf(ARM.item, cls)).length;
+    expect(frames).toHaveLength(16 * perLook * STACK_HEADINGS);
     const bytes = frames.reduce((sum, [, , w, h]) => sum + w * h * 4, 0);
     expect(bytes).toBeLessThan(10 * 1024 * 1024);
   });
@@ -259,12 +262,24 @@ describe("arms in the held atlas (#4349)", () => {
       hand: 0xb89a84 + (i % 4),
     }));
     atlas.bake([...itemLooks, ...armLooks]);
+    // Sixteen wielders spread over the two-handers, each baking its own weapon's shafts.
+    const twoHanders = Object.keys(HELD_ITEMS.items)
+      .map((id) => shaftKeysOf(HELD_ITEMS, id))
+      .filter((keys) => keys.length > 0);
+    expect(twoHanders.length).toBeGreaterThanOrEqual(4);
+    const shafts = armLooks.map((_, i) => twoHanders[i % twoHanders.length] ?? []);
+    armLooks.forEach((look, i) => {
+      atlas.bakeKeys(look, shafts[i] ?? []);
+    });
     drain();
-    for (const look of armLooks) {
-      for (const cls of ARM_CLASSES) {
-        for (const hand of ["r", "l"] as const) {
+    for (const [i, look] of armLooks.entries()) {
+      for (const cls of [
+        ...HELD_ITEMS.keysOf(look.item).filter((c) => !c.startsWith("s:")),
+        ...(shafts[i] ?? []),
+      ]) {
+        for (const part of HELD_ITEMS.partsOf(look.item, cls)) {
           for (let bucket = 0; bucket < STACK_HEADINGS; bucket++) {
-            expect(atlas.frame(look, cls, hand, bucket), `${look.item} ${cls}`).toBeDefined();
+            expect(atlas.frame(look, cls, part.hand, bucket), `${look.item} ${cls}`).toBeDefined();
           }
         }
       }
@@ -284,7 +299,8 @@ describe("arms in the held atlas (#4349)", () => {
     expect(armClassOf([0.45, 0.72, 13.4])).toBe("carry");
     expect(armClassOf([-0.15, 0.55, 21.5])).toBe("overhead");
     expect(armClassOf([0.85, 0.35, 14.5])).toBe("forward");
-    expect(armClassOf([0.9, -0.4, 17])).toBe("forward");
+    expect(armClassOf([0.9, -0.4, 17], "l")).toBe("forward");
+    expect(armClassOf([0.35, -0.45, 14.5])).toBe("cross");
     expect(armClassOf([0.3, 0.5, 17])).toBe("raised");
     expect(freeArmClass(1, 0)).toBe("free-a");
     expect(freeArmClass(0, 1)).toBe("free-lean");
