@@ -779,7 +779,8 @@
           "y": 1336.35
         }
       ],
-      "layer": 1
+      "layer": 1,
+      "rock": true
     },
     {
       "kind": "polygon",
@@ -809,7 +810,8 @@
           "y": 1420.35
         }
       ],
-      "layer": 1
+      "layer": 1,
+      "rock": true
     },
     {
       "kind": "polygon",
@@ -839,7 +841,8 @@
           "y": 2436.35
         }
       ],
-      "layer": 1
+      "layer": 1,
+      "rock": true
     },
     {
       "kind": "polygon",
@@ -869,7 +872,8 @@
           "y": 386.35
         }
       ],
-      "layer": 1
+      "layer": 1,
+      "rock": true
     }
   ],
   "water": [

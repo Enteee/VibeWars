@@ -877,7 +877,8 @@
           "y": 1191.44
         }
       ],
-      "layer": 1
+      "layer": 1,
+      "rock": true
     },
     {
       "kind": "polygon",
@@ -907,7 +908,8 @@
           "y": 1129.22
         }
       ],
-      "layer": 1
+      "layer": 1,
+      "rock": true
     },
     {
       "kind": "polygon",
@@ -937,7 +939,8 @@
           "y": 1146.44
         }
       ],
-      "layer": 1
+      "layer": 1,
+      "rock": true
     },
     {
       "kind": "polygon",
@@ -967,7 +970,8 @@
           "y": 1309.22
         }
       ],
-      "layer": 1
+      "layer": 1,
+      "rock": true
     },
     {
       "kind": "polygon",
@@ -997,7 +1001,8 @@
           "y": 1426.44
         }
       ],
-      "layer": 1
+      "layer": 1,
+      "rock": true
     },
     {
       "kind": "polygon",
@@ -1027,7 +1032,8 @@
           "y": 1399.22
         }
       ],
-      "layer": 1
+      "layer": 1,
+      "rock": true
     },
     {
       "kind": "polygon",
@@ -1057,7 +1063,8 @@
           "y": 1922.29
         }
       ],
-      "layer": 1
+      "layer": 1,
+      "rock": true
     },
     {
       "kind": "polygon",
@@ -1087,7 +1094,8 @@
           "y": 492.29
         }
       ],
-      "layer": 1
+      "layer": 1,
+      "rock": true
     },
     {
       "kind": "polygon",
@@ -1117,7 +1125,8 @@
           "y": 2052.29
         }
       ],
-      "layer": 1
+      "layer": 1,
+      "rock": true
     },
     {
       "kind": "polygon",
@@ -1147,7 +1156,8 @@
           "y": 612.29
         }
       ],
-      "layer": 1
+      "layer": 1,
+      "rock": true
     },
     {
       "kind": "polygon",
@@ -1177,7 +1187,8 @@
           "y": 1396.44
         }
       ],
-      "layer": 1
+      "layer": 1,
+      "rock": true
     },
     {
       "kind": "polygon",
@@ -1207,7 +1218,8 @@
           "y": 1146.44
         }
       ],
-      "layer": 1
+      "layer": 1,
+      "rock": true
     },
     {
       "kind": "polygon",

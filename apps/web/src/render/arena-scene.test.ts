@@ -12,12 +12,13 @@ vi.mock("phaser", () => ({
   },
 }));
 
-const { ArenaScene, DIAGRAM_RING_SCALE, drawDiagramRing, drawRing } =
+const { ArenaScene, DIAGRAM_RING_SCALE, drawDiagramRing, drawRing, texturedWall } =
   await import("./arena-scene.js");
 // Loaded once here, not in the tunnel tests: the first import is most of
 // their time (#3672).
 const { mapStructure } = await import("../net/maps.js");
 const { FLAT_STRUCTURE } = await import("./arena-snapshot.js");
+const { ZONE_LOOK } = await import("./zone-look.js");
 
 describe("ArenaScene preload (#1671)", () => {
   it("queues the icon sheet and its map, and nothing else, whatever the catalog", () => {
@@ -399,6 +400,17 @@ describe("ArenaScene wall tops and faces (#3808, #4310)", () => {
     // Only the stencils stay with the map's own textures.
     expect(log.wallTextures).toHaveLength(log.stencils.length);
   });
+
+  it("leaves a rock wall out of the stone's stencil: it is one rock in its own art (#4379)", async () => {
+    const { stencilSteps } = await import("./wall-tops.js");
+    const built = { kind: "rect" as const, layer: 0, x: 0, y: 0, width: 100, height: 40 };
+    const lit = { wallStroke: 0, wallLit: 0 } as unknown as Parameters<typeof texturedWall>[3];
+    const rock = texturedWall({ ...built, rock: true }, 0, 56, lit, undefined);
+    expect(rock.drawn.textured).toBe(false);
+    expect(texturedWall(built, 0, 56, lit, undefined).drawn.textured).toBe(true);
+    // It opens no stone; it only shuts what of a wall before it it covers.
+    expect(stencilSteps([rock.drawn], undefined, "top").filter(({ open }) => open)).toEqual([]);
+  });
 });
 
 describe("ArenaScene figures over the map (#4323)", () => {
@@ -572,5 +584,47 @@ describe("ArenaScene warmup in steps (#4318)", () => {
     await drain();
     expect(warm()).toBe(true);
     expect(ran).toEqual(["outside"]);
+  });
+});
+
+describe("ArenaScene zones before their materials (#4311)", () => {
+  /** A Graphics that records each call by name and its arguments. */
+  const recording = () => {
+    const calls: { name: string; args: unknown[] }[] = [];
+    const graphics: object = new Proxy(
+      {},
+      {
+        get:
+          (_, name) =>
+          (...args: unknown[]) => {
+            calls.push({ name: String(name), args });
+            return graphics;
+          },
+      },
+    );
+    return { calls, graphics };
+  };
+
+  it("fills every zone flat in its own colour while it has no baked ground", () => {
+    const { structure } = mapStructure("ember-pits");
+    expect(structure.zones.length).toBeGreaterThan(0);
+    const { calls, graphics } = recording();
+    const filled: unknown[] = [];
+    const scene = Object.assign(new ArenaScene(), {
+      snapshot: { structure, clock: 0 },
+      add: { graphics: () => graphics },
+      now: 0,
+      reducedMotion: true,
+      zoneGroundsOf: () => structure.zones.map(() => undefined),
+      fillShape: (_: unknown, shape: unknown) => filled.push(shape),
+      strokeShape: () => undefined,
+    }) as unknown as { drawZones(): void };
+
+    scene.drawZones();
+    const fills = calls.filter((call) => call.name === "fillStyle").map((call) => call.args[0]);
+    for (const zone of structure.zones) {
+      expect(fills).toContain(ZONE_LOOK[zone.kind].fill);
+      expect(filled).toContain(zone.area);
+    }
   });
 });
