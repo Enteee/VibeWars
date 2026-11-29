@@ -111,7 +111,7 @@ describe("playerArming", () => {
 });
 
 describe("matchLayers' water (#2983)", () => {
-  it("hands the simulation deep water as an outline on its layer, and no shallow water", () => {
+  it("hands the simulation deep water as one polygon a body on its layer, and no shallow water", () => {
     const map = TRAINING_MAPS.get("training-heights");
     if (map === undefined) throw new Error("no training-heights");
     const area = { kind: "rect", x: 10, y: 10, width: 20, height: 20 } as const;
@@ -123,8 +123,8 @@ describe("matchLayers' water (#2983)", () => {
       ],
     });
     expect(layers.deepWater).toHaveLength(map.layers);
-    expect(layers.deepWater[0]).toHaveLength(4);
-    expect(layers.deepWater[0]?.every(({ a }) => a.x <= 30)).toBe(true);
+    expect(layers.deepWater[0]).toHaveLength(1);
+    expect(layers.deepWater[0]?.[0]?.every(({ x }) => x <= 30)).toBe(true);
     expect(layers.deepWater.slice(1).flat()).toEqual([]);
   });
 });

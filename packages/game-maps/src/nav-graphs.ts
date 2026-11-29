@@ -30,7 +30,8 @@ export function mapNavGraphs(
   const rims = rampRims(match);
   const walkable = walkableAreas(match);
   const layers: NavLayer[] = match.walls.map((walls, layer) => ({
-    walls: [...walls, ...(match.deepWater[layer] ?? [])],
+    walls,
+    water: match.deepWater[layer] ?? [],
     walkable: walkable[layer] ?? [],
     open: rims[layer] ?? [],
   }));

@@ -4,7 +4,12 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
-import { MATCH_MODES, circleIntersectsSegment, hasLineOfSight } from "@vibewars/game-core";
+import {
+  MATCH_MODES,
+  MAX_HARMFUL_ZONE_POINTS,
+  circleIntersectsSegment,
+  hasLineOfSight,
+} from "@vibewars/game-core";
 
 import { allWallSegments } from "./geometry.js";
 import {
@@ -18,12 +23,12 @@ import {
   MAX_FOG_BANKS,
   MAX_LIGHTS,
   MAX_PAVING,
+  MAX_OUTLINE_NAV_POINTS,
   MAX_OUTLINE_POINTS,
   MAX_PLUMES,
   MAX_SHAFTS,
   MAX_WATER_BODIES,
   MAX_WATER_POINTS,
-  MAX_HARMFUL_ZONE_POINTS,
   MAX_ZONES,
   MAX_ZONE_PATH_POINTS,
   MapValidationError,
@@ -2536,6 +2541,23 @@ describe("a ground outline (#3066)", () => {
       return { x: 800 + 590 * Math.cos(angle), y: 600 + 590 * Math.sin(angle) };
     });
     refuses(outline(ring), /bounds/);
+  });
+
+  it("refuses an outline whose nav copy keeps more than MAX_OUTLINE_NAV_POINTS corners (#4303)", () => {
+    const jagged = Array.from({ length: MAX_OUTLINE_POINTS }, (_, k) => {
+      const angle = (k / MAX_OUTLINE_POINTS) * 2 * Math.PI;
+      const reach = k % 2 === 0 ? 590 : 560;
+      return {
+        x: Math.round(800 + reach * Math.cos(angle)),
+        y: Math.round(600 + reach * Math.sin(angle)),
+      };
+    });
+    refuses(
+      outline(jagged),
+      new RegExp(
+        `outline has \\d+ corners for the bots, more than ${String(MAX_OUTLINE_NAV_POINTS)}`,
+      ),
+    );
   });
 
   it("refuses a spawn outside the outline, in the L's missing corner", () => {

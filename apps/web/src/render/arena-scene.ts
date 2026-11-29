@@ -214,7 +214,22 @@ import { deckVignetteTops, Vignette } from "./vignette.js";
 import { clipDecor, wallDecorFace } from "./wall-decor.js";
 import { wholeScreenPasses } from "./whole-screen-passes.js";
 import { weaponMarkLayout, weaponTipAt } from "./weapon-mark.js";
-import { AttackClock, REST_FRAME, shownFrame, type AttackFrame } from "./attack-clock.js";
+import {
+  AttackClock,
+  REST_FRAME,
+  heldFrame,
+  shownFrame,
+  type AttackFrame,
+} from "./attack-clock.js";
+import { HeldAtlas, type HeldFrame } from "./held-atlas.js";
+import {
+  HELD_DISPLAY_BOOST,
+  HELD_ITEMS,
+  heldPhysique,
+  heldSprites,
+  heldTip,
+  type HeldBody,
+} from "./held-pose.js";
 import { CAST_GLOW_CORE, CAST_GLOW_CORE_LIFT, castGlow } from "./cast-beats.js";
 import { impactMarks, mergeImpacts, type Impact } from "./body-impacts.js";
 import { conditionMarks, cuePhase } from "./body-conditions.js";
@@ -557,7 +572,6 @@ import {
   paintFormAura,
   paintFigureGround,
   paintStandingBody,
-  paintWeaponMark,
   type EmblemFrameLook,
   type Painter,
   type StandingBody,
@@ -879,6 +893,22 @@ function strokeRing(
     g.arc(x, y, radius, 2 * k * dash, (2 * k + 1) * dash);
     g.strokePath();
   }
+}
+
+/** How far a held item's depth sits over or under its figure's. */
+const HELD_DEPTH_STEP = FIGURE_DEPTH_SPAN * 0.001;
+
+/** A held sprite to draw this frame: its frame, where its grip is and what it sorts with. */
+interface HeldDraw {
+  readonly id: string;
+  readonly actor: RenderableActor;
+  readonly frame: HeldFrame;
+  readonly x: number;
+  readonly y: number;
+  readonly depthY: number;
+  readonly band: number;
+  readonly front: boolean;
+  readonly alpha: number;
 }
 
 export class ArenaScene extends Phaser.Scene {
@@ -1266,6 +1296,14 @@ export class ArenaScene extends Phaser.Scene {
     /** Lying on its back (#4286): how much longer than it lies, as it tips over. */
     readonly lying?: { readonly stretch: number };
   }[] = [];
+  /** Every held item's frames, baked for the roster (#4348), and its canvas texture now. */
+  private heldAtlas: HeldAtlas | undefined;
+  private heldTexture = "";
+  private heldTextures = 0;
+  /** One image per held sprite, by `<actor>#<n>` or the dropped weapon's id. */
+  private heldImages = new Map<string, Phaser.GameObjects.Image>();
+  /** The held sprites this frame draws, gathered as their bodies are drawn. */
+  private heldDraws: HeldDraw[] = [];
   /** The casting skill's type badge by each cast bar, one pooled image per actor (#1125). */
   private castBadges = new Map<string, Phaser.GameObjects.Image>();
   /** Status ids the server sent that this client has no icon for. */
@@ -1404,6 +1442,16 @@ export class ArenaScene extends Phaser.Scene {
       return;
     }
     this.rosterBaking = true;
+    this.heldAtlas?.bake(
+      this.snapshot.actors.filter(isStackedFigure).flatMap((actor) => {
+        const accent = teamColour(actor.team);
+        const weapon =
+          actor.weaponId !== undefined && isWeaponId(actor.weaponId) ? actor.weaponId : "unarmed";
+        const offhand =
+          actor.offhandId === "shield" || actor.offhandId === "focus" ? [actor.offhandId] : [];
+        return [weapon, ...offhand].map((item) => ({ item, accent }));
+      }),
+    );
     // The creatures on the field too (#4171), in the same build and
     // upload. Every other look the seats' professions and the map can
     // bring on then bakes alone, one per task, off the frame path, so it
@@ -1459,12 +1507,26 @@ export class ArenaScene extends Phaser.Scene {
   /** A canvas texture for the figure atlas, `width` × `height`: a new key every time. */
   private stackSurface(width: number, height: number) {
     this.stackTextures += 1;
-    const key = `stack-atlas-${String(this.stackTextures)}`;
+    return this.atlasSurface(`stack-atlas-${String(this.stackTextures)}`, width, height, (key) => {
+      this.stackTexture = key;
+    });
+  }
+
+  /** A canvas texture for the held atlas (#4348): a new key every time. */
+  private heldSurface(width: number, height: number) {
+    this.heldTextures += 1;
+    return this.atlasSurface(`held-atlas-${String(this.heldTextures)}`, width, height, (key) => {
+      this.heldTexture = key;
+    });
+  }
+
+  /** A canvas texture `key`, `width` × `height`, as an atlas surface; `named` is told the key. */
+  private atlasSurface(key: string, width: number, height: number, named: (key: string) => void) {
     const texture = this.textures.createCanvas(key, width, height);
     if (texture === null) {
-      throw new Error(`[arena] could not make the figure atlas ${key}`);
+      throw new Error(`[arena] could not make the atlas ${key}`);
     }
-    this.stackTexture = key;
+    named(key);
     const context: BakeContext = texture.context;
     const scratch = document.createElement("canvas");
     return {
@@ -1498,6 +1560,7 @@ export class ArenaScene extends Phaser.Scene {
 
   private readonly rebuildStackAtlas = (): void => {
     this.stackAtlas?.rebuild();
+    this.heldAtlas?.rebuild();
   };
 
   /** Replace the props to draw from the next frame: none clears them. */
@@ -1574,6 +1637,14 @@ export class ArenaScene extends Phaser.Scene {
     this.vignette = new Vignette(this);
     this.stackAtlas = new StackAtlas(
       (width, height) => this.stackSurface(width, height),
+      (bake) => {
+        setTimeout(bake, 0);
+      },
+      () => performance.now(),
+    );
+    this.heldAtlas = new HeldAtlas(
+      HELD_ITEMS,
+      (width, height) => this.heldSurface(width, height),
       (bake) => {
         setTimeout(bake, 0);
       },
@@ -1709,6 +1780,7 @@ export class ArenaScene extends Phaser.Scene {
     }
     this.drawProps();
     this.figures.length = 0;
+    this.heldDraws.length = 0;
     for (const actor of this.drawnActors) {
       const band = this.bandOf(actor.layer);
       if (band !== undefined) {
@@ -1755,6 +1827,7 @@ export class ArenaScene extends Phaser.Scene {
     }
     this.drawShoutChevrons();
     this.updateBodyFigures();
+    this.updateHeldImages();
     this.updateBodyGlyphs();
     this.updateCastBadges();
     this.updateProjectiles(time / 1000);
@@ -2498,12 +2571,12 @@ export class ArenaScene extends Phaser.Scene {
    * lying body while its look has no lying frame yet.
    */
   private drawKnockedDown(band: (typeof this.bands)[number], actor: RenderableActor): void {
-    const { body: g, marks } = band;
+    const { body: g } = band;
     const look = this.stackLook(actor);
     const heading = headingBucket(actor.facing);
     const lying = this.stackAtlas?.lyingFrame(look, heading);
     if (lying === undefined) {
-      this.drawLyingBody(g, marks, actor);
+      this.drawLyingBody(g, actor);
       return;
     }
     const blend = knockdownBlend(
@@ -2523,7 +2596,7 @@ export class ArenaScene extends Phaser.Scene {
       g.strokePath();
     }
     const middle = lyingMiddle(actor, facing, 1);
-    this.drawWeaponMark(marks, actor, lyingPose(middle.x, middle.y, r, facing).weapon);
+    this.queueDropped(actor, lyingPose(middle.x, middle.y, r, facing).weapon);
     this.drawFigureBadge(band.badge, actor);
     const figureBand = characterBand(actor.layer, this.snapshot.structure.layerCount);
     this.figures.push({
@@ -2549,14 +2622,10 @@ export class ArenaScene extends Phaser.Scene {
 
   /**
    * A knocked-down body (#545): the disc flattened along its facing, edged
-   * as a standing one is, with the weapon mark dropped beside it. The
+   * as a standing one is, with its weapon dropped beside it (#4348). The
    * off-hand is not drawn: one dropped thing reads, two clutter.
    */
-  private drawLyingBody(
-    g: Phaser.GameObjects.Graphics,
-    marks: Phaser.GameObjects.Graphics,
-    actor: RenderableActor,
-  ): void {
+  private drawLyingBody(g: Phaser.GameObjects.Graphics, actor: RenderableActor): void {
     const { x, y } = actor.position;
     const pose = lyingPose(x, y, actor.radius, actor.facing);
     g.fillStyle(this.lit(teamColour(actor.team), actor), 1);
@@ -2569,26 +2638,143 @@ export class ArenaScene extends Phaser.Scene {
       tracePath(g, lyingPose(x, y, actor.radius - 2, actor.facing).body);
       g.strokePath();
     }
-    this.drawWeaponMark(marks, actor, pose.weapon);
+    this.queueDropped(actor, pose.weapon);
   }
 
   /**
-   * The weapon mark (#188, #418), in its swing frame; where a knocked-down
-   * body dropped it (#545), lying still at rest.
+   * Where `actor`'s weapon is in its swing, as its held item shows it: a
+   * reduced-motion player sees the carry, and the strike for as long as a
+   * hit holds (#4348).
    */
-  private drawWeaponMark(
-    g: Phaser.GameObjects.Graphics,
+  private heldFrameOf(actor: RenderableActor): AttackFrame {
+    return actor.weaponId === undefined || !isWeaponId(actor.weaponId)
+      ? REST_FRAME
+      : heldFrame(
+          this.attackClocks.get(actor.id),
+          this.clock.read(this.now),
+          actor.weaponId,
+          this.reducedMotion,
+        );
+  }
+
+  /**
+   * The items `actor` holds this frame (#4348): the weapon and the
+   * off-hand at their hand anchors, queued to be drawn with its figure.
+   * An item not baked yet is none: never a flat mark.
+   */
+  private queueHeld(actor: RenderableActor, heading: number): HeldBody {
+    const body: HeldBody = {
+      weaponId: actor.weaponId,
+      offhandId: actor.offhandId,
+      physique: heldPhysique(actor.physique),
+      facing: bucketFacing(heading),
+      casting: actor.castProgress !== undefined,
+    };
+    const atlas = this.heldAtlas;
+    if (atlas === undefined) {
+      return body;
+    }
+    const accent = teamColour(actor.team);
+    const band = characterBand(actor.layer, this.snapshot.structure.layerCount);
+    const { x, y } = actor.position;
+    heldSprites(HELD_ITEMS, body, this.heldFrameOf(actor)).forEach((sprite, i) => {
+      const frame = atlas.frame({ item: sprite.item, accent }, sprite.key, sprite.hand, heading);
+      if (frame !== undefined) {
+        this.heldDraws.push({
+          id: `${actor.id}#${String(i)}`,
+          actor,
+          frame,
+          x: x + sprite.dx * actor.radius,
+          y: y + sprite.dy * actor.radius,
+          depthY: y,
+          band,
+          front: sprite.front,
+          alpha: sprite.alpha,
+        });
+      }
+    });
+    return body;
+  }
+
+  /**
+   * The weapon a knocked-down body dropped (#545), `at` where it lies:
+   * its item's lying-flat frame, in its team's accent, so it stays
+   * attributable (#4348).
+   */
+  private queueDropped(
     actor: RenderableActor,
-    dropped?: {
-      readonly x: number;
-      readonly y: number;
-      readonly r: number;
-      readonly facing: number;
-    },
+    at: { readonly x: number; readonly y: number; readonly r: number; readonly facing: number },
   ): void {
-    const at = dropped ?? { ...actor.position, r: actor.radius, facing: actor.facing };
-    const frame = dropped === undefined ? this.weaponFrame(actor) : REST_FRAME;
-    paintWeaponMark(phaserPainter(g), at, actor.weaponId, frame);
+    const item =
+      actor.weaponId !== undefined && isWeaponId(actor.weaponId) ? actor.weaponId : "unarmed";
+    const frame = this.heldAtlas?.frame(
+      { item, accent: teamColour(actor.team) },
+      "drop",
+      "r",
+      headingBucket(at.facing),
+    );
+    if (frame !== undefined) {
+      this.heldDraws.push({
+        id: `${actor.id}#drop`,
+        actor,
+        frame,
+        x: at.x,
+        y: at.y,
+        depthY: at.y,
+        band: characterBand(actor.layer, this.snapshot.structure.layerCount),
+        front: false,
+        alpha: 1,
+      });
+    }
+  }
+
+  /**
+   * One image per held sprite drawn this frame (#4348): its grip at the
+   * hand anchor, lit by the light at the body as its figure is, over the
+   * figure when nearer the camera than the body's centre and under it
+   * otherwise; one no longer drawn hides, and one whose body left goes.
+   */
+  private updateHeldImages(): void {
+    const shown = new Set<string>();
+    const depthPerY = this.arena.height > 0 ? FIGURE_DEPTH_SPAN / this.arena.height : 0;
+    for (const draw of this.heldDraws) {
+      const { actor, frame } = draw;
+      shown.add(draw.id);
+      let image = this.heldImages.get(draw.id);
+      if (image === undefined) {
+        image = this.add.image(0, 0, this.heldTexture, frame.name);
+        this.heldImages.set(draw.id, image);
+      }
+      if (image.texture.key !== this.heldTexture) {
+        image.setTexture(this.heldTexture, frame.name);
+      } else if (image.frame.name !== frame.name) {
+        image.setFrame(frame.name);
+      }
+      const size = (actor.radius / frame.radius) * HELD_DISPLAY_BOOST;
+      const base = renderOrder({ kind: "character", band: draw.band, part: "figure" });
+      const depth = base + Math.min(Math.max(draw.depthY * depthPerY, 0), FIGURE_DEPTH_SPAN * 0.99);
+      const covered = hiddenAt(this.occluders, actor.layer, draw.x, draw.y);
+      image
+        .setOrigin(frame.pivotX / frame.width, frame.pivotY / frame.height)
+        .setDisplaySize(frame.width * size, frame.height * size)
+        .setPosition(draw.x, draw.y)
+        .setDepth(depth + (draw.front ? HELD_DEPTH_STEP : -HELD_DEPTH_STEP))
+        .setTint(this.bodyTint(actor) ?? 0xffffff)
+        .setAlpha(draw.alpha)
+        .setVisible(!covered);
+    }
+    for (const [id, image] of this.heldImages) {
+      if (shown.has(id)) {
+        continue;
+      }
+      const owner = id.slice(0, id.lastIndexOf("#"));
+      if (this.drawnActors.some((actor) => actor.id === owner)) {
+        image.setVisible(false);
+      } else {
+        image.destroy();
+        this.heldImages.delete(id);
+      }
+    }
   }
 
   /**
@@ -2600,6 +2786,7 @@ export class ArenaScene extends Phaser.Scene {
     g: Phaser.GameObjects.Graphics,
     actor: RenderableActor,
     frame: AttackFrame,
+    held: HeldBody | undefined,
   ): void {
     const clock = this.attackClocks.get(actor.id);
     const glow = castGlow(clock?.castBeat(this.clock.read(this.now)), this.reducedMotion);
@@ -2607,7 +2794,10 @@ export class ArenaScene extends Phaser.Scene {
       return;
     }
     const { x, y } = actor.position;
-    const tip = weaponTipAt(x, y, actor.radius, actor.facing, actor.weaponId, frame);
+    const tip =
+      held === undefined
+        ? weaponTipAt(x, y, actor.radius, actor.facing, actor.weaponId, frame)
+        : heldTip(HELD_ITEMS, held, this.heldFrameOf(actor), x, y, actor.radius);
     if (tip === undefined) {
       return;
     }
@@ -3337,6 +3527,7 @@ export class ArenaScene extends Phaser.Scene {
       this.drawKnockedDown(band, actor);
     } else {
       const frame = this.weaponFrame(actor);
+      let held: HeldBody | undefined;
       const body: StandingBody = {
         x,
         y,
@@ -3350,17 +3541,13 @@ export class ArenaScene extends Phaser.Scene {
         tint: this.bodyTint(actor),
         swingTrail: this.swingTrail(actor, frame),
       };
-      const figure = this.stackAtlas?.frame(
-        this.stackLook(actor),
-        this.figureHeading(actor),
-        this.figurePose(actor),
-      );
+      const heading = this.figureHeading(actor);
+      const figure = this.stackAtlas?.frame(this.stackLook(actor), heading, this.figurePose(actor));
       if (figure === undefined) {
         // Its look is still baking: the flat disc until it is (ADR-0057).
         paintStandingBody(phaserPainter(g), body, phaserPainter(marks));
       } else {
         paintFigureGround(phaserPainter(g), body);
-        paintBodyMarks(phaserPainter(marks), body);
         this.drawFigureBadge(band.badge, actor);
         this.figures.push({
           actor,
@@ -3369,8 +3556,9 @@ export class ArenaScene extends Phaser.Scene {
           rise: 0,
           alpha: 1,
         });
+        held = this.queueHeld(actor, heading);
       }
-      this.drawCastGlow(marks, actor, frame);
+      this.drawCastGlow(marks, actor, frame, held);
     }
     // On the body layer, after the body and its self rim: every mark draws over the rings.
     this.drawBodyRings(g, actor);
@@ -6826,6 +7014,9 @@ export class ArenaScene extends Phaser.Scene {
       this.stackAtlas.destroy();
       this.stackAtlas = undefined;
     }
+    this.heldAtlas?.destroy();
+    this.heldAtlas = undefined;
+    this.heldImages.clear();
     this.dropOutside();
     this.dropGrain();
     this.dropZoneGrounds();

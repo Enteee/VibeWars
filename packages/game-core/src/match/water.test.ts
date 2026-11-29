@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { WEAPONS } from "../equipment/weapons.js";
 import { unarmedResolvedEquipment } from "../equipment/resolve.js";
-import type { Polygon, Segment } from "../geometry.js";
+import type { Polygon } from "../geometry.js";
 import { NO_RANKS } from "../skills/status.js";
 import { vec2, type Vec2 } from "../vec2.js";
 import { BOUNDS, DT, ELEMENTALIST, fighter, RANGER, RULESET } from "./bot/rules/test-support.js";
@@ -23,21 +23,12 @@ const rect = (x: number, y: number, width: number, height: number): Polygon => [
   vec2(x + width, y + height),
   vec2(x, y + height),
 ];
-/** A body of water is a closed outline, as a wall is. */
-const outline = (x: number, y: number, width: number, height: number): Segment[] => {
-  const corners = rect(x, y, width, height);
-  return corners.flatMap((a, at) => {
-    const b = corners[(at + 1) % corners.length];
-    return b === undefined ? [] : [{ a, b }];
-  });
-};
-
 /**
  * A pond across the ground from y 100 to 700, with a way round it at
  * either end, and a pool on a deck to its east, over open ground.
  */
-const POND = outline(700, 100, 100, 600);
-const POOL_ON_DECK = outline(1300, 320, 60, 160);
+const POND = rect(700, 100, 100, 600);
+const POOL_ON_DECK = rect(1300, 320, 60, 160);
 const LAYERS: MatchLayers = {
   count: 2,
   ground: 0,
@@ -46,7 +37,7 @@ const LAYERS: MatchLayers = {
   decks: [{ layer: 1, footprint: rect(1100, 300, 400, 200) }],
   transitions: [{ from: 0, to: 1, area: rect(950, 300, 170, 200), uphill: UPHILL.e, pace: 1 }],
   outline: undefined,
-  deepWater: [POND, POOL_ON_DECK],
+  deepWater: [[POND], [POOL_ON_DECK]],
   shallowWater: [[], []],
   dropOffs: [],
 };

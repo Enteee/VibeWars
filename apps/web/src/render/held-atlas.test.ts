@@ -1,0 +1,205 @@
+import { describe, expect, it } from "vitest";
+
+import { HELD_ITEMS } from "./held-pose.js";
+import {
+  HELD_ATLAS_HEIGHT,
+  HELD_ATLAS_SIZE,
+  HeldAtlas,
+  heldFrameName,
+  type HeldLook,
+} from "./held-atlas.js";
+import type { AtlasSurface, BakeContext } from "./stack-atlas.js";
+import { STACK_HEADINGS } from "./sprite-stack.js";
+
+class FakeSurface implements AtlasSurface {
+  public readonly frames = new Map<string, readonly [number, number, number, number]>();
+  public fills = 0;
+  public destroyed = false;
+  public readonly context: BakeContext;
+
+  public constructor() {
+    const noop = (): void => undefined;
+    this.context = {
+      fillStyle: "",
+      strokeStyle: "",
+      lineWidth: 0,
+      lineJoin: "miter",
+      globalAlpha: 1,
+      beginPath: noop,
+      moveTo: noop,
+      lineTo: noop,
+      closePath: noop,
+      fill: () => {
+        this.fills += 1;
+      },
+      stroke: noop,
+      clearRect: noop,
+      save: noop,
+      restore: noop,
+      rect: noop,
+      clip: noop,
+    };
+  }
+
+  public addFrame(name: string, x: number, y: number, width: number, height: number): void {
+    this.frames.set(name, [x, y, width, height]);
+  }
+
+  public refresh(): void {
+    // nothing to upload
+  }
+
+  public refreshRect(): void {
+    // nothing to upload
+  }
+
+  public mirrorRect(): void {
+    // nothing to mirror
+  }
+
+  public destroy(): void {
+    this.destroyed = true;
+  }
+}
+
+function held(msPerFrame = 0) {
+  const surfaces: FakeSurface[] = [];
+  const queued: (() => void)[] = [];
+  let clock = 0;
+  const atlas = new HeldAtlas(
+    HELD_ITEMS,
+    () => {
+      const surface = new FakeSurface();
+      surfaces.push(surface);
+      return surface;
+    },
+    (task) => {
+      queued.push(task);
+    },
+    () => {
+      clock += msPerFrame;
+      return clock;
+    },
+  );
+  /** Runs queued tasks until none are left. */
+  const drain = (): number => {
+    let tasks = 0;
+    for (let next = queued.shift(); next !== undefined; next = queued.shift()) {
+      next();
+      tasks += 1;
+    }
+    return tasks;
+  };
+  return { atlas, surfaces, queued, drain };
+}
+
+const SWORD: HeldLook = { item: "sword", accent: 0xff0000 };
+
+describe("HeldAtlas (#4348)", () => {
+  it("bakes only the items asked for, and nothing before any is", () => {
+    const { atlas, surfaces, drain } = held();
+    expect(surfaces).toHaveLength(0);
+    atlas.bake([SWORD]);
+    drain();
+    const names = [...(surfaces[0]?.frames.keys() ?? [])];
+    expect(names.length).toBeGreaterThan(0);
+    expect(names.every((n) => n.startsWith("sword:"))).toBe(true);
+  });
+
+  it("bakes every key frame at all 16 headings, none mirrored", () => {
+    const { atlas, surfaces, drain } = held();
+    atlas.bake([SWORD]);
+    drain();
+    const keys = HELD_ITEMS.keysOf("sword");
+    expect(atlas.bakedFrames).toBe(keys.length * STACK_HEADINGS);
+    for (const key of keys) {
+      for (let bucket = 0; bucket < STACK_HEADINGS; bucket++) {
+        expect(atlas.frame(SWORD, key, "r", bucket)?.name).toBe(
+          heldFrameName(SWORD, key, "r", bucket),
+        );
+      }
+    }
+    expect(surfaces).toHaveLength(1);
+  });
+
+  it("bakes a dagger pair as two frames sets, one per hand, neither a mirror", () => {
+    const { atlas, drain } = held();
+    const look = { item: "daggers", accent: 1 };
+    atlas.bake([look]);
+    drain();
+    expect(atlas.frame(look, "carry", "r", 3)).toBeDefined();
+    expect(atlas.frame(look, "carry", "l", 3)).toBeDefined();
+  });
+
+  it("shows nothing for a frame not baked, and queues its item once", () => {
+    const { atlas, queued, drain } = held();
+    expect(atlas.frame(SWORD, "carry", "r", 0)).toBeUndefined();
+    const scheduled = queued.length;
+    expect(scheduled).toBe(1);
+    expect(atlas.frame(SWORD, "carry", "r", 1)).toBeUndefined();
+    expect(queued.length).toBe(scheduled);
+    drain();
+    expect(atlas.frame(SWORD, "carry", "r", 0)).toBeDefined();
+  });
+
+  it("keeps each team's accent apart", () => {
+    const { atlas, drain } = held();
+    atlas.bake([SWORD, { item: "sword", accent: 0x0000ff }]);
+    drain();
+    expect(atlas.bakedFrames).toBe(2 * HELD_ITEMS.keysOf("sword").length * STACK_HEADINGS);
+  });
+
+  it("splits a roster's bake into tasks, each short", () => {
+    const { atlas, drain } = held(1);
+    atlas.bake([SWORD, { item: "longbow", accent: 1 }]);
+    expect(drain()).toBeGreaterThan(2);
+  });
+
+  it("draws nothing more once dropped mid-bake", () => {
+    const { atlas, surfaces, queued, drain } = held(1);
+    atlas.bake([SWORD]);
+    queued.shift()?.();
+    const drawn = atlas.bakedFrames;
+    atlas.destroy();
+    drain();
+    expect(atlas.bakedFrames).toBe(drawn);
+    expect(surfaces[0]?.destroyed).toBe(true);
+    expect(atlas.frame(SWORD, "carry", "r", 0)).toBeUndefined();
+  });
+
+  it("bakes every look again on a rebuild", () => {
+    const { atlas, surfaces, drain } = held();
+    atlas.bake([SWORD]);
+    drain();
+    const first = atlas.bakedFrames;
+    atlas.rebuild();
+    drain();
+    expect(surfaces).toHaveLength(2);
+    expect(surfaces[0]?.destroyed).toBe(true);
+    expect(atlas.bakedFrames).toBe(2 * first);
+  });
+
+  it("bakes every item in two team accents with every frame ready (8v8)", () => {
+    const { atlas, drain, surfaces } = held();
+    const items = Object.keys(HELD_ITEMS.items).filter((id) => HELD_ITEMS.keysOf(id).length > 0);
+    const looks = [0xcc2222, 0x2255cc].flatMap((accent) => items.map((item) => ({ item, accent })));
+    atlas.bake(looks);
+    drain();
+    let expected = 0;
+    for (const look of looks) {
+      for (const key of HELD_ITEMS.keysOf(look.item)) {
+        for (const part of HELD_ITEMS.partsOf(look.item, key)) {
+          for (let bucket = 0; bucket < STACK_HEADINGS; bucket++) {
+            expected += 1;
+            expect(atlas.frame(look, key, part.hand, bucket), `${look.item} ${key}`).toBeDefined();
+          }
+        }
+      }
+    }
+    expect(atlas.bakedFrames).toBe(expected);
+    expect(items.length).toBeGreaterThanOrEqual(16);
+    const used = Math.max(...[...(surfaces[0]?.frames.values() ?? [])].map(([, y, , h]) => y + h));
+    expect(used).toBeLessThanOrEqual(HELD_ATLAS_HEIGHT);
+    expect(HELD_ATLAS_SIZE * HELD_ATLAS_HEIGHT * 4).toBeLessThan(13 * 1024 * 1024);
+  });
+});

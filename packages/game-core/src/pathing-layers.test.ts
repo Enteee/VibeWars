@@ -49,8 +49,8 @@ const EAST_PORTAL = vec2(1165, 400);
 
 function graphs(groundWalls: readonly Segment[] = []): readonly NavGraph[] {
   const layers: readonly NavLayer[] = [
-    { walls: groundWalls, walkable: [], open: [] },
-    { walls: [], walkable: [DECK, WEST, EAST], open: [] },
+    { walls: groundWalls, water: [], walkable: [], open: [] },
+    { walls: [], water: [], walkable: [DECK, WEST, EAST], open: [] },
   ];
   return buildLayeredNavGraph(layers, [], BOUNDS, RADIUS, []).map((gated) => navGraphFor(gated, 0));
 }
@@ -75,7 +75,7 @@ describe("a ramp's waypoints (#2972)", () => {
 
   const navOf = (walkable: readonly (readonly Polygon[])[]): readonly NavGraph[] =>
     buildLayeredNavGraph(
-      walkable.map((areas) => ({ walls: [], walkable: areas, open: [] })),
+      walkable.map((areas) => ({ walls: [], water: [], walkable: areas, open: [] })),
       [],
       BOUNDS,
       RADIUS,
@@ -139,13 +139,14 @@ describe("a ramp's waypoints (#2972)", () => {
     };
     const nav = buildLayeredNavGraph(
       [
-        { walls: [], walkable: [], open: sides(NORTH_RAMP) },
+        { walls: [], water: [], walkable: [], open: sides(NORTH_RAMP) },
         {
           walls: [],
+          water: [],
           walkable: [DECK, NORTH_RAMP, MID_RAMP],
           open: [...sides(NORTH_RAMP), ...sides(MID_RAMP)],
         },
-        { walls: [], walkable: [UPPER, MID_RAMP], open: sides(MID_RAMP) },
+        { walls: [], water: [], walkable: [UPPER, MID_RAMP], open: sides(MID_RAMP) },
       ],
       [],
       BOUNDS,
@@ -230,8 +231,8 @@ describe("paths across layers (ADR-0051)", () => {
   it("gives a ramp no link where a body does not fit on both layers", () => {
     const narrow = rect(350, 300, 170, 10);
     const layers: readonly NavLayer[] = [
-      { walls: [], walkable: [], open: [] },
-      { walls: [], walkable: [DECK, narrow], open: [] },
+      { walls: [], water: [], walkable: [], open: [] },
+      { walls: [], water: [], walkable: [DECK, narrow], open: [] },
     ];
     const built = buildLayeredNavGraph(layers, [], BOUNDS, RADIUS, []).map((gated) =>
       navGraphFor(gated, 0),
@@ -248,8 +249,8 @@ describe("paths across layers (ADR-0051)", () => {
       { a: vec2(520, 500), b: vec2(350, 500) },
     ];
     const layers: readonly NavLayer[] = [
-      { walls: [], walkable: [], open: rim },
-      { walls: [], walkable: [DECK, WEST], open: [] },
+      { walls: [], water: [], walkable: [], open: rim },
+      { walls: [], water: [], walkable: [DECK, WEST], open: [] },
     ];
     const built = buildLayeredNavGraph(layers, [], BOUNDS, RADIUS, []).map((gated) =>
       navGraphFor(gated, 0),
@@ -461,8 +462,8 @@ describe("drop-offs and climbing pace (#3069)", () => {
     createLayeredPathFinder(
       buildLayeredNavGraph(
         [
-          { walls: [], walkable: [], open: [] },
-          { walls: [], walkable: [DECK, NORTH_HALF, SOUTH_HALF], open: [] },
+          { walls: [], water: [], walkable: [], open: [] },
+          { walls: [], water: [], walkable: [DECK, NORTH_HALF, SOUTH_HALF], open: [] },
         ],
         [],
         BOUNDS,
@@ -498,9 +499,13 @@ describe("a route that avoids bodies (#3702)", () => {
   /** Open ground with walls `walls` alone. */
   const flat = (walls: readonly Segment[]) =>
     createLayeredPathFinder(
-      buildLayeredNavGraph([{ walls, walkable: [], open: [] }], [], BOUNDS, RADIUS, []).map(
-        (gated) => navGraphFor(gated, 0),
-      ),
+      buildLayeredNavGraph(
+        [{ walls, water: [], walkable: [], open: [] }],
+        [],
+        BOUNDS,
+        RADIUS,
+        [],
+      ).map((gated) => navGraphFor(gated, 0)),
       [],
     );
   const from = vec2(300, 400);

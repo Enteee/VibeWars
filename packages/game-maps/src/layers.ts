@@ -50,7 +50,7 @@ export function matchLayers(map: MapData): MatchLayers {
     deepWater: Array.from({ length: map.layers }, (_, layer) =>
       (map.water ?? [])
         .filter((water) => water.layer === layer && water.depth === "deep")
-        .flatMap((water) => wallToSegments(water.area)),
+        .map((water) => shapeVertices(water.area)),
     ),
     shallowWater: Array.from({ length: map.layers }, (_, layer) =>
       (map.water ?? [])

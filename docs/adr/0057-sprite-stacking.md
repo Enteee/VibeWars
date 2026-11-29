@@ -98,3 +98,5 @@ The grade darkens the world, never the actors: bodies, team colours, gameplay ma
 - **The x-ray outline** needs no change: it outlines the footprint, which the stack keeps.
 - **The atlas** is rebuilt after a lost WebGL context, as every other texture is, and the bake is a render path that has to stay in step with `sprite-stack.ts` geometry: one source, drawn into the atlas, never a second hand-kept copy.
 - The prototype is not merged. Follow-up children of #3974 implement this decision; the `?stack` switch and `BENCH_STACK` do not survive into main.
+
+**Amended for #4348:** the held-item atlas is one 2048 × 1536 canvas, 12.6 MB, outside the body atlas's figures above. All 16 items in two accents use 1520 px of its height; `held-atlas.test` holds it under 13 MB.
