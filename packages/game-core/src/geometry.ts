@@ -1,3 +1,4 @@
+import { segmentsAlong } from "./segment-grid.js";
 import { add, distance, dot, equals, scale, sub, type Vec2 } from "./vec2.js";
 
 /**
@@ -224,7 +225,7 @@ export function hasLineOfSight(from: Vec2, to: Vec2, blockers: readonly Segment[
     return true;
   }
   const sightLine = segment(from, to);
-  for (const blocker of blockers) {
+  for (const blocker of segmentsAlong(blockers, from, to)) {
     if (segmentsIntersect(sightLine, blocker)) {
       return false;
     }
@@ -243,7 +244,7 @@ export function firstHit(from: Vec2, to: Vec2, blockers: readonly Segment[]): Ve
   const r = sub(to, from);
   const lengthSq = dot(r, r);
   let nearest: number | undefined;
-  for (const blocker of blockers) {
+  for (const blocker of segmentsAlong(blockers, from, to)) {
     if (!segmentsIntersect(path, blocker)) {
       continue;
     }

@@ -425,7 +425,7 @@ export const MAX_WIRE_CRACKS = 16;
 export const MAX_WIRE_SWITCHES = 6;
 
 /** The most corners of a ground outline (#3066), as `MAX_OUTLINE_POINTS` in game-maps. */
-export const MAX_WIRE_OUTLINE_POINTS = 32;
+export const MAX_WIRE_OUTLINE_POINTS = 512;
 
 /** The most teleports a map holds (#3030), as `MAX_TELEPORTS` in game-maps. */
 export const MAX_WIRE_TELEPORTS = 6;
@@ -2546,6 +2546,14 @@ function parsePoint(value: unknown): { x: number; y: number } | undefined {
     : undefined;
 }
 
+/** A point in whole units, as a ground outline's corners are (#4303). */
+function parseWholePoint(value: unknown): { x: number; y: number } | undefined {
+  const point = parsePoint(value);
+  return point !== undefined && Number.isInteger(point.x) && Number.isInteger(point.y)
+    ? point
+    : undefined;
+}
+
 function parseMap(value: unknown): MapDescriptor | undefined {
   const raw = fields(value);
   if (
@@ -2598,7 +2606,7 @@ function parseBounds(value: unknown): MapBoundsDescriptor | undefined {
   if (raw?.kind !== "outline") {
     return undefined;
   }
-  const outline = parseArray(raw.outline, MAX_WIRE_OUTLINE_POINTS, parsePoint);
+  const outline = parseArray(raw.outline, MAX_WIRE_OUTLINE_POINTS, parseWholePoint);
   const outside = OUTSIDE_KINDS.find((kind) => kind === raw.outside);
   return outline === undefined || outline.length < 3 || outside === undefined
     ? undefined

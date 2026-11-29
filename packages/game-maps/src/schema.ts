@@ -4,6 +4,10 @@ import {
   GUARD_ROLE_IDS,
   MINIMAL_GW_INSPIRED_PVP_V1,
   minRampLength,
+  harmfulNavCopies,
+  MAX_HARMFUL_ZONE_POINTS,
+  NAV_COPY_TOLERANCE,
+  navCopy,
   rampLength,
   TWO_TEAM_MODES,
   UPHILL,
@@ -243,29 +247,43 @@ const belowGroundSchema = z.object({
 });
 
 /**
- * The most corners of a ground outline (#3066): each one is a nav node on
- * the ground, against the 600-node budget the bots path with.
+ * The most corners of a ground outline (#3066): a roughened edge (#4303)
+ * has one every 30 units or so. The bots path on its `navCopy`, which
+ * has far fewer, against their 600-node budget.
  */
-export const MAX_OUTLINE_POINTS = 32;
+export const MAX_OUTLINE_POINTS = 512;
+
+/**
+ * The most corners of a ground outline's `navCopy` (#4303): each is a
+ * node of the bots' walk graph, as a harmful zone's.
+ */
+export const MAX_OUTLINE_NAV_POINTS = 128;
 
 /** What lies beyond a ground outline (#3066), each its own art; cliffs and deep water leave sight open. */
 export const OUTSIDE_KINDS = ["cliff", "rock", "forest", "deep-water", "basalt"] as const;
 
 /**
  * A map's ground (#3066): its whole rectangle, or a simple polygon inside
- * it, natural impassable land outside. Required, as `gates`.
+ * it, natural impassable land outside. Required, as `gates`. Its corners
+ * are whole units (#4303): it goes on the wire in the welcome, all 512.
  */
 const boundsSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("rect") }),
   z.object({
     kind: z.literal("outline"),
-    outline: z.array(vec2Schema).min(3).max(MAX_OUTLINE_POINTS),
+    outline: z
+      .array(z.object({ x: z.number().int(), y: z.number().int() }))
+      .min(3)
+      .max(MAX_OUTLINE_POINTS),
     outside: z.enum(OUTSIDE_KINDS),
   }),
 ]);
 
-/** The most points round one body of water (#2983): a curved shore is a polygon with more. */
-export const MAX_WATER_POINTS = 64;
+/**
+ * The most points round one body of water (#2983), or one zone: a
+ * roughened shore (#4303) has one every 36 units or so.
+ */
+export const MAX_WATER_POINTS = 144;
 
 /** The most bodies of water on a map (#2983). */
 export const MAX_WATER_BODIES = 32;
@@ -290,11 +308,10 @@ export const MAX_ZONES = 32;
 
 /**
  * The most corners all of a map's harmful zones and teleport entries
- * have together, a rectangle's four included (#3026, #3030): each is a
- * node of the bots' walk graph, whose build grows about with the cube
- * of its nodes.
+ * have together as stored (#4303): a roughened zone has one every 40
+ * units or so, and the bots read far fewer (`MAX_HARMFUL_ZONE_POINTS`).
  */
-export const MAX_HARMFUL_ZONE_POINTS = 64;
+export const MAX_HARMFUL_ZONE_STORED_POINTS = 416;
 
 /**
  * The most points on a moving zone's path (#3029): the simulation walks
@@ -1391,6 +1408,14 @@ export const mapDataSchema = z
           message: "the ground's outline must not cross itself",
         });
       }
+      const navPoints = navCopy(outline, { tolerance: NAV_COPY_TOLERANCE, grow: "in" }).length;
+      if (navPoints > MAX_OUTLINE_NAV_POINTS) {
+        context.addIssue({
+          code: "custom",
+          path: ["bounds", "outline"],
+          message: `the ground's outline has ${String(navPoints)} corners for the bots, more than ${String(MAX_OUTLINE_NAV_POINTS)}`,
+        });
+      }
     }
     // Spawns, objectives, levers and plates stand on the ground through
     // `standsClear`; a deck may overhang the outside, it is a floor above.
@@ -1990,17 +2015,28 @@ export const mapDataSchema = z
       });
     });
 
-    // A teleport's entry is ground routes go round as well (#3030).
-    const harmfulPoints =
-      (map.zones ?? [])
+    // A teleport's entry is ground routes go round as well (#3030). The
+    // bots read each as its nav copy (#4303).
+    const harmful = [
+      ...(map.zones ?? [])
         .filter((zone) => ZONE_RULES[zone.kind].harmful)
-        .reduce((sum, zone) => sum + zoneReach(shapeVertices(zone.area), zone.path).length, 0) +
-      (map.teleports ?? []).reduce((sum, { from }) => sum + shapeVertices(from.area).length, 0);
+        .map((zone) => zoneReach(shapeVertices(zone.area), zone.path)),
+      ...(map.teleports ?? []).map(({ from }) => shapeVertices(from.area)),
+    ];
+    const storedPoints = harmful.reduce((sum, polygon) => sum + polygon.length, 0);
+    if (storedPoints > MAX_HARMFUL_ZONE_STORED_POINTS) {
+      context.addIssue({
+        code: "custom",
+        path: ["zones"],
+        message: `harmful zones and teleport entries have ${String(storedPoints)} corners, more than ${String(MAX_HARMFUL_ZONE_STORED_POINTS)}`,
+      });
+    }
+    const harmfulPoints = harmfulNavCopies(harmful).reduce((sum, copy) => sum + copy.length, 0);
     if (harmfulPoints > MAX_HARMFUL_ZONE_POINTS) {
       context.addIssue({
         code: "custom",
         path: ["zones"],
-        message: `harmful zones and teleport entries have ${String(harmfulPoints)} corners, more than ${String(MAX_HARMFUL_ZONE_POINTS)}`,
+        message: `harmful zones and teleport entries have ${String(harmfulPoints)} corners for the bots, more than ${String(MAX_HARMFUL_ZONE_POINTS)}`,
       });
     }
     const zoneIds = new Set<string>();

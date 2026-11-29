@@ -6,10 +6,17 @@ import {
   distanceSegmentToSegment,
   resolveCircleSegmentCollision,
   lengthInPolygon,
+  pointInPolygon,
   segment,
   type Polygon,
   type Segment,
 } from "./geometry.js";
+import {
+  MAX_HARMFUL_ZONE_POINTS,
+  NAV_COPY_TOLERANCE,
+  harmfulNavCopies,
+  navCopy,
+} from "./nav-copy.js";
 import {
   buildGatedNavGraph,
   buildNavGraph,
@@ -1092,6 +1099,98 @@ describe("mirror images (#3596)", () => {
         expect(image?.[index]?.x).toBeCloseTo(reflected.x, 6);
         expect(image?.[index]?.y).toBeCloseTo(reflected.y, 6);
       });
+    }
+  });
+});
+
+describe("navCopy (#4303)", () => {
+  /** A roughened pond: 240 corners round (600, 600), ragged at three scales. */
+  const RAGGED: Polygon = Array.from({ length: 240 }, (_, at) => {
+    const angle = (at / 240) * Math.PI * 2;
+    const radius =
+      300 + 40 * Math.sin(7 * angle) + 18 * Math.sin(23 * angle) + 7 * Math.sin(61 * angle);
+    return vec2(
+      Math.round(600 + Math.cos(angle) * radius),
+      Math.round(600 + Math.sin(angle) * radius),
+    );
+  });
+  const onOutline = (point: Vec2, polygon: Polygon): boolean =>
+    polygon.some(
+      (a, at) =>
+        distancePointToSegment(point, segment(a, polygon[(at + 1) % polygon.length] ?? a)) < 1e-6,
+    );
+
+  it("grows out over every corner of the full polygon, with far fewer of its own", () => {
+    const copy = navCopy(RAGGED, { tolerance: NAV_COPY_TOLERANCE, grow: "out" });
+    expect(copy.length).toBeLessThan(RAGGED.length / 3);
+    for (const point of RAGGED) {
+      expect(pointInPolygon(point, copy) || onOutline(point, copy), JSON.stringify(point)).toBe(
+        true,
+      );
+    }
+  });
+
+  it("shrinks a walkable outline so it lies inside the full one", () => {
+    const copy = navCopy(RAGGED, { tolerance: NAV_COPY_TOLERANCE, grow: "in" });
+    expect(copy.length).toBeLessThan(RAGGED.length / 3);
+    for (const point of copy) {
+      expect(pointInPolygon(point, RAGGED) || onOutline(point, RAGGED)).toBe(true);
+    }
+    for (const point of RAGGED) {
+      expect(!pointInPolygon(point, copy) || onOutline(point, copy), JSON.stringify(point)).toBe(
+        true,
+      );
+    }
+  });
+
+  it("keeps a plain rectangle as it is", () => {
+    const rectangle = [vec2(0, 0), vec2(100, 0), vec2(100, 50), vec2(0, 50)];
+    expect(navCopy(rectangle, { tolerance: NAV_COPY_TOLERANCE, grow: "out" })).toBe(rectangle);
+  });
+
+  it("keeps a hand-drawn shape with a small jog as it is", () => {
+    const stair = [
+      vec2(0, 0),
+      vec2(200, 0),
+      vec2(200, 80),
+      vec2(104, 80),
+      vec2(100, 86),
+      vec2(0, 86),
+    ];
+    expect(navCopy(stair, { tolerance: NAV_COPY_TOLERANCE, grow: "in" })).toBe(stair);
+  });
+
+  it("copies harmful zones coarser until they fit the bots' budget, still covering them", () => {
+    const fine = navCopy(RAGGED, { tolerance: NAV_COPY_TOLERANCE, grow: "out" }).length;
+    const ponds = Array.from(
+      { length: Math.floor(MAX_HARMFUL_ZONE_POINTS / fine) + 1 },
+      () => RAGGED,
+    );
+    const copies = harmfulNavCopies(ponds);
+    const corners = copies.reduce((sum, copy) => sum + copy.length, 0);
+    expect(corners).toBeLessThan(fine * ponds.length);
+    expect(corners).toBeLessThanOrEqual(MAX_HARMFUL_ZONE_POINTS);
+    for (const point of RAGGED) {
+      expect(pointInPolygon(point, copies[0] ?? []) || onOutline(point, copies[0] ?? [])).toBe(
+        true,
+      );
+    }
+  });
+
+  it("keeps harmful zones at the finest copy when they fit", () => {
+    const copies = harmfulNavCopies([RAGGED]);
+    expect(copies[0]).toEqual(navCopy(RAGGED, { tolerance: NAV_COPY_TOLERANCE, grow: "out" }));
+  });
+
+  it("gives a sliver too thin to keep its hull", () => {
+    // 40 corners 10 units apart, never more than 5 off a line: roughened, and nothing to keep.
+    const sliver = Array.from({ length: 40 }, (_, at) =>
+      at < 20 ? vec2(at * 10, at % 2) : vec2((39 - at) * 10, 4 + (at % 2)),
+    );
+    const copy = navCopy(sliver, { tolerance: NAV_COPY_TOLERANCE, grow: "out" });
+    expect(copy.length).toBeGreaterThanOrEqual(3);
+    for (const point of sliver) {
+      expect(pointInPolygon(point, copy) || onOutline(point, copy)).toBe(true);
     }
   });
 });
