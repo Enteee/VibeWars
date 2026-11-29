@@ -115,4 +115,36 @@ describe("the profession picker (#4325)", () => {
     expect(values.slice(-2)).toEqual(["ranger", "mesmer"]);
     expect(picks).toEqual([]);
   });
+
+  it("stays open when only the height changes, and closes when the width does", () => {
+    const page = { clientWidth: 390 };
+    const onResize: (() => void)[] = [];
+    vi.stubGlobal("document", {
+      createElement: () => new FakeElement(),
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      documentElement: page,
+    });
+    vi.stubGlobal("window", {
+      addEventListener: (type: string, listener: () => void) => {
+        if (type === "resize") {
+          onResize.push(listener);
+        }
+      },
+      removeEventListener: () => undefined,
+    });
+    const host = mounted();
+    open(host, "primary");
+    const grid = host.all("profession-grid")[0];
+    // The URL bar sliding away on scroll: same width, taller window.
+    onResize.forEach((listener) => {
+      listener();
+    });
+    expect(grid?.hidden).toBe(false);
+    page.clientWidth = 844;
+    onResize.forEach((listener) => {
+      listener();
+    });
+    expect(grid?.hidden).toBe(true);
+  });
 });

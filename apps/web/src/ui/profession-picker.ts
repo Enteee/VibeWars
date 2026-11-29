@@ -193,7 +193,15 @@ function professionField(
     grid.replaceChildren();
     opener.setAttribute("aria-expanded", "false");
     document.removeEventListener("pointerdown", onOutside, { capture: true });
-    window.removeEventListener("resize", close);
+    window.removeEventListener("resize", onResize);
+  };
+  // A phone fires resize as its URL bar slides away on scroll or its keyboard
+  // shows: only a change of width, a rotation, closes it.
+  let openWidth = 0;
+  const onResize = (): void => {
+    if (document.documentElement.clientWidth !== openWidth) {
+      close();
+    }
   };
   let shift = 0;
   const shiftTo = (px: number): void => {
@@ -267,8 +275,9 @@ function professionField(
     place(rtl);
     opener.setAttribute("aria-expanded", "true");
     document.addEventListener("pointerdown", onOutside, { capture: true });
-    // A rotated or resized window closes it, and the button re-measures.
-    window.addEventListener("resize", close);
+    // A rotated or narrowed window closes it, and the button re-measures.
+    openWidth = document.documentElement.clientWidth;
+    window.addEventListener("resize", onResize);
     (grid.querySelector<HTMLElement>(".is-current") ?? grid.querySelector("button"))?.focus();
     // Again: bringing the focused cell into view can scroll what holds the field.
     place(rtl);
