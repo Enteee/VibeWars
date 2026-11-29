@@ -521,6 +521,7 @@ import {
   type SurfaceTile,
 } from "./texture-pack/ground-quad.js";
 import { TILE } from "./texture-pack/materials.js";
+import { rockWallArt, type RockTones } from "./rock-wall.js";
 import { boxOfPoints, faceShades, stencilSteps, type DrawnWall } from "./wall-tops.js";
 import {
   isStonePaving,
@@ -5040,7 +5041,7 @@ export class ArenaScene extends Phaser.Scene {
     const drawn = (layer: number, wall: TexturedWall): void => {
       drawnWalls.set(layer, [...(drawnWalls.get(layer) ?? []), wall]);
     };
-    for (const wall of next.walls) {
+    for (const [index, wall] of next.walls.entries()) {
       const held = deckHeldBy(wall, next.structure);
       const g = this.structureAt(
         held === undefined
@@ -5086,6 +5087,21 @@ export class ArenaScene extends Phaser.Scene {
         continue;
       }
       const lit = litStructurePalette(palette, next.lighting, wall, wall.layer);
+      // A rock wall is one rock (#4379), in its own art: it shuts the stone of a wall behind it.
+      // Over a tunnel it draws built, as its pieces fade with the cover (no map has one).
+      if (wall.rock === true && held === undefined && over === undefined) {
+        const flat = next.structure.layerCount === 1;
+        const box = texturedWall(
+          wall,
+          flat ? 0 : base,
+          flat ? 0 : base + WALL_HEIGHT,
+          lit,
+          undefined,
+        );
+        this.paintRockWall(g, box, index, line, next.lighting, materialsOf(next.structure).decor);
+        drawn(wall.layer, box);
+        continue;
+      }
       if (next.structure.layerCount === 1) {
         this.drawFlatWall(g, wall, line, lit);
         drawn(wall.layer, texturedWall(wall, 0, 0, lit, undefined));
@@ -6197,6 +6213,49 @@ export class ArenaScene extends Phaser.Scene {
     g.lineStyle(line, palette.wallStroke, 1);
     this.fillShape(g, wall);
     this.strokeShape(g, wall);
+  }
+
+  /**
+   * A rock wall (#4379) as one rock: `rockWallArt` of its top and faces
+   * in the biome's boulder stone, lit by the light where it stands as a
+   * textured wall is. Drawn once with the map.
+   */
+  private paintRockWall(
+    g: Phaser.GameObjects.Graphics,
+    box: TexturedWall,
+    seed: number,
+    line: number,
+    lighting: MapLighting | undefined,
+    tones: RockTones,
+  ): void {
+    const { wall, top, drawn, shades } = box;
+    const light = lighting === undefined ? 0xffffff : structureTint(lighting, wall, wall.layer);
+    const art = rockWallArt(
+      {
+        outline: shapeOutline(wall).map(({ x, y }) => ({ x, y: y - top })),
+        triangles: drawn.top,
+      },
+      drawn.faces.map((polygon, at) => ({ polygon, shades: shades[at] ?? [] })),
+      seed,
+      tones,
+    );
+    for (const { points, colours } of art.fills) {
+      shadeFan(
+        g,
+        points,
+        colours.map((colour) => multiplyColour(colour, light)),
+      );
+    }
+    for (const { points, colour, width, closed } of art.lines) {
+      g.lineStyle(line * width, multiplyColour(colour, light), 1);
+      const ends = closed ? points.length : points.length - 1;
+      for (let at = 0; at < ends; at += 1) {
+        const [from, to] = [points[at], points[(at + 1) % points.length]];
+        if (from !== undefined && to !== undefined) {
+          g.lineBetween(from.x, from.y, to.x, to.y);
+        }
+      }
+    }
   }
 
   /** A wall with height: its front face, its top, and a lit edge along the top's front. */
@@ -7589,7 +7648,7 @@ function greyOf(share: number): number {
  * bright each corner of each of its faces is, where its top is, and its
  * lit colours.
  */
-interface TexturedWall {
+export interface TexturedWall {
   readonly drawn: DrawnWall;
   /** Per face in `drawn.faces`, per corner: `faceShades`. */
   readonly shades: readonly (readonly number[])[];
@@ -7600,9 +7659,10 @@ interface TexturedWall {
 
 /**
  * What a wall standing from lift `base` to `top` draws, through `piece`'s
- * box when it is split over tunnels: its front faces, and its top.
+ * box when it is split over tunnels: its front faces, and its top. A rock
+ * wall (#4379) is one rock in its own art, so not in the stone's stencil.
  */
-function texturedWall(
+export function texturedWall(
   wall: RenderableWall,
   base: number,
   top: number,
@@ -7625,7 +7685,7 @@ function texturedWall(
     shades: faces.map(({ shades }) => shades),
     drawn: {
       group: piece?.tunnel,
-      textured: true,
+      textured: wall.rock !== true,
       faces: faces.map(({ polygon }) => polygon),
       top: cut(
         shapeTriangles(wall).map((corners) => corners.map(({ x, y }) => ({ x, y: y - top }))),

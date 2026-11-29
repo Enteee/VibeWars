@@ -199,6 +199,8 @@ export interface PolygonRenderableWall {
 export type RenderableWall = (RectRenderableWall | PolygonRenderableWall) & {
   /** The layer it stands on (ADR-0051). */
   readonly layer: number;
+  /** Drawn as one rock, not built stone (#4379). */
+  readonly rock?: true;
 };
 
 /** A shut gate's door (#3061): it blocks as a wall does, and draws as a door. */

@@ -737,7 +737,11 @@ export function createTrainingPanel(): TrainingPanel {
         setup.structure.gateLayers,
         setup.structure.gateLooks,
         setup.map.walls.map((wall, at) =>
-          toRenderableWall(wall, setup.structure.wallLayers[at] ?? 0),
+          toRenderableWall(
+            wall,
+            setup.structure.wallLayers[at] ?? 0,
+            setup.structure.wallRocks[at],
+          ),
         ),
         allWallSegments(setup.map.walls),
         setup.map.breakables,

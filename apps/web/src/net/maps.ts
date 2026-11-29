@@ -406,6 +406,8 @@ export function mapShrines(mapId: string, teamCount: number): readonly MapShrine
 export interface LoadedStructure {
   readonly structure: MapStructure;
   readonly wallLayers: readonly number[];
+  /** Whether each wall draws as one rock (#4379), in the order of its `walls`. */
+  readonly wallRocks: readonly boolean[];
   /** Each gate's layer, in the map's order: the wire's gates carry none. */
   readonly gateLayers: readonly number[];
   /** Each gate's look while shut (#3068), in the map's order. */
@@ -487,6 +489,7 @@ export function structureOf(map: MapData): LoadedStructure {
             ...(BARE_REFERENCE && map.id === benchReference.id ? { bare: true } : {}),
           },
     wallLayers: map.walls.map((wall) => wall.layer),
+    wallRocks: map.walls.map((wall) => wall.rock === true),
     gateLayers: map.gates.map((gate) => gate.wall.layer),
     gateLooks: map.gates.map((gate) => gate.look),
     switchTargets: (map.switches ?? []).map((lever) => linkTargets(lever.id, map)),
@@ -497,6 +500,7 @@ export function structureOf(map: MapData): LoadedStructure {
 const NO_STRUCTURE: LoadedStructure = {
   structure: FLAT_STRUCTURE,
   wallLayers: [],
+  wallRocks: [],
   gateLayers: [],
   gateLooks: [],
   switchTargets: [],

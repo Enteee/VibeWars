@@ -758,7 +758,8 @@
           "y": 1032.29
         }
       ],
-      "layer": 1
+      "layer": 1,
+      "rock": true
     },
     {
       "kind": "polygon",
@@ -918,7 +919,8 @@
           "y": 1367.71
         }
       ],
-      "layer": 1
+      "layer": 1,
+      "rock": true
     },
     {
       "kind": "polygon",

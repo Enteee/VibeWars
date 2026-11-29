@@ -12,7 +12,7 @@ vi.mock("phaser", () => ({
   },
 }));
 
-const { ArenaScene, DIAGRAM_RING_SCALE, drawDiagramRing, drawRing } =
+const { ArenaScene, DIAGRAM_RING_SCALE, drawDiagramRing, drawRing, texturedWall } =
   await import("./arena-scene.js");
 // Loaded once here, not in the tunnel tests: the first import is most of
 // their time (#3672).
@@ -398,6 +398,17 @@ describe("ArenaScene wall tops and faces (#3808, #4310)", () => {
     expect(log.overTunnels.get(7)).toHaveLength(2);
     // Only the stencils stay with the map's own textures.
     expect(log.wallTextures).toHaveLength(log.stencils.length);
+  });
+
+  it("leaves a rock wall out of the stone's stencil: it is one rock in its own art (#4379)", async () => {
+    const { stencilSteps } = await import("./wall-tops.js");
+    const built = { kind: "rect" as const, layer: 0, x: 0, y: 0, width: 100, height: 40 };
+    const lit = { wallStroke: 0, wallLit: 0 } as unknown as Parameters<typeof texturedWall>[3];
+    const rock = texturedWall({ ...built, rock: true }, 0, 56, lit, undefined);
+    expect(rock.drawn.textured).toBe(false);
+    expect(texturedWall(built, 0, 56, lit, undefined).drawn.textured).toBe(true);
+    // It opens no stone; it only shuts what of a wall before it it covers.
+    expect(stencilSteps([rock.drawn], undefined, "top").filter(({ open }) => open)).toEqual([]);
   });
 });
 
