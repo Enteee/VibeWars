@@ -46,7 +46,7 @@ concurrency:
 jobs:
   analyze:
     name: analyze
-    runs-on: ${{ (vars.COMPANY_RUNNERS == '1' && (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository))) && fromJSON('["self-hosted","vibewars-company"]') || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest
     permissions:
       contents: read
       actions: read
@@ -62,7 +62,7 @@ jobs:
           build-mode: none
           config-file: ./.github/codeql/codeql-config.yml
 
-      # `upload: never`: the scan runs on a company runner, which holds no
+      # `upload: never`: the scan holds no
       # write token. The `upload` job sends the SARIF from a hosted runner.
       - uses: github/codeql-action/analyze@24c54180a607b1449ed407dd24f251e4e9147c8d # v4.38.3
         continue-on-error: true
