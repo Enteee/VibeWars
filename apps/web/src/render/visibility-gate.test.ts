@@ -39,9 +39,16 @@ vi.mock("phaser", async () => {
       this.y = y;
     }
   }
+  /** The ground quad (#4309) paints in a shader, nothing a Graphics records. */
+  class Shader {
+    setOrigin(): this {
+      return this;
+    }
+  }
   return {
     default: {
       Scene: Object,
+      GameObjects: { Shader },
       BlendModes: { ADD: 1 },
       Geom: { Polygon: { Earcut } },
       Math: { Vector2 },
@@ -71,7 +78,7 @@ interface GatedScene {
   snapshot: ArenaSnapshot;
   arena: { width: number; height: number };
   mapGraphics: RecordingGraphics | undefined;
-  floorGraphics: RecordingGraphics | undefined;
+  ground: unknown;
   add: unknown;
   make: unknown;
   textures: unknown;
@@ -123,7 +130,15 @@ function paint(
   };
   scene.arena = { width: map.width, height: map.height };
   scene.snapshot = { ...scene.snapshot, walls, structure, breakables: [], lifts: [] };
-  scene.floorGraphics = graphics().setDepth(renderOrder({ kind: "floor" }));
+  // The floor is a shader quad of its baked ground (#4309): it paints nothing recorded.
+  scene.ground = {
+    floor: "",
+    coverA: "",
+    coverB: "",
+    mask: "",
+    scales: [1, 1, 1],
+    maskSpan: [1, 1],
+  };
   scene.mapGraphics = graphics().setDepth(renderOrder({ kind: "terrain" }));
   const structureAt = scene.structureAt.bind(scene);
   scene.structureAt = (item) => {

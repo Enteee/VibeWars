@@ -14,6 +14,8 @@ export default {
   "app.malformedRelayLink": "Ten link przekaźnika jest nieprawidłowy. Nic nie zapisano.",
   "app.ownLobby": "To twoje własne lobby",
 
+  "arenaNotice.groundFailed":
+    "Podłoże tej mapy się nie wczytało. Odśwież stronę, aby spróbować ponownie.",
   "arenaNotice.noWebGl":
     "Arena wymaga WebGL, a ta przeglądarka ma go wyłączonego. Włącz akcelerację sprzętową lub użyj innej przeglądarki.",
   "arenaNotice.watching": "Oglądasz z opóźnieniem {seconds} s…",

@@ -14,6 +14,8 @@ export default {
   "app.malformedRelayLink": "Link relay itu tidak valid. Belum ada yang disimpan.",
   "app.ownLobby": "Itu lobi kamu sendiri",
 
+  "arenaNotice.groundFailed":
+    "Permukaan peta ini gagal dimuat. Muat ulang halaman untuk mencoba lagi.",
   "arenaNotice.noWebGl":
     "Arena butuh WebGL, tapi browser ini mematikannya. Nyalakan akselerasi perangkat keras, atau coba browser lain.",
   "arenaNotice.watching": "Menonton, tertinggal {seconds} s…",

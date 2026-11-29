@@ -1,0 +1,663 @@
+import type { AscentAct, Biome } from "@vibewars/game-maps/schema";
+
+import { ACT_TONES, BIOME_TONES, grade } from "../arena-palette.js";
+
+/**
+ * The gothic texture pack's materials (#4309, study #4291,
+ * docs/art/texture-pack-study.md): per biome a floor, a wall top and a
+ * wall face, each a plain description that `bakeTile` turns into a tile,
+ * and the natural grounds a floor wears in patches. The colours come from
+ * the arena's biome tones in the gothic grade, so a retinted biome
+ * retints its textures.
+ */
+
+/** A colour as 0..255 channels. */
+export type Rgb = readonly [number, number, number];
+
+/** One octave of value noise: `freq` cells per tile side (an integer). */
+export interface Octave {
+  readonly freq: number;
+  readonly amp: number;
+}
+
+/** Slow darkening over every cell. */
+export interface Grime {
+  readonly amount: number;
+  readonly octaves: readonly Octave[];
+}
+
+/** How a tile is cut into cells: stones, courses of blocks, or none. */
+export type Pattern =
+  | { readonly kind: "voronoi"; readonly n: number; readonly jitter: number; readonly hex?: true }
+  | {
+      readonly kind: "course";
+      readonly rows: number;
+      readonly cols: number;
+      readonly stagger: boolean;
+    }
+  | { readonly kind: "none" };
+
+/** Sand and snow drift: a warped sine. */
+export interface Ripple {
+  readonly waves: number;
+  readonly amp: number;
+}
+
+/** One slot of a biome as the study writes it: no colour, seed or variant yet. */
+export interface MaterialShape {
+  readonly pattern: Pattern;
+  /** How far a cell's tone reaches from base to alt. */
+  readonly tone: number;
+  /** Joint width, px. */
+  readonly mortar: number;
+  readonly bevelWidth: number;
+  readonly bevel: number;
+  readonly grime: Grime;
+  readonly cracks?: number;
+  readonly moss?: number;
+  readonly ripple?: Ripple;
+  readonly pebbles?: true;
+  /** Darkens the slot's palette: snow and coast floors, so marks still read on them. */
+  readonly lift?: number;
+  /** World units one tile covers. */
+  readonly scale: number;
+}
+
+/** A material's colours: a cell's base and lighter alt, its joints, its moss. */
+export interface MaterialPalette {
+  readonly base: Rgb;
+  readonly alt: Rgb;
+  readonly dark: Rgb;
+  readonly moss: Rgb;
+}
+
+/** A slot ready to bake: its shape with a palette and a seed. */
+export interface Material extends MaterialShape {
+  readonly palette: MaterialPalette;
+  readonly seed: number;
+}
+
+export type Slot = "floor" | "top" | "face";
+
+/** How one map varies its biome (`mapVariant`). */
+export interface MapVariant {
+  readonly seed: number;
+  readonly scaleK: number;
+  readonly wearK: number;
+}
+
+/** The tile's side, px. */
+export const TILE = 128;
+
+/** `colour` as channels. */
+export const rgb = (colour: number): Rgb => [
+  (colour >> 16) & 255,
+  (colour >> 8) & 255,
+  colour & 255,
+];
+
+const clamp255 = (v: number): number => Math.max(0, Math.min(255, v));
+export const mul = (c: Rgb, f: number): Rgb => [
+  clamp255(c[0] * f),
+  clamp255(c[1] * f),
+  clamp255(c[2] * f),
+];
+export const mix = (a: Rgb, b: Rgb, t: number): Rgb => [
+  a[0] + (b[0] - a[0]) * t,
+  a[1] + (b[1] - a[1]) * t,
+  a[2] + (b[2] - a[2]) * t,
+];
+
+/** FNV-1a over `s`, unsigned. */
+export function hashString(s: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) {
+    h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+  }
+  return h >>> 0;
+}
+
+/** A palette from a tone: base, a lighter alt, a dark joint colour. */
+function palette(tone: number, plant: number, lift: number): MaterialPalette {
+  const base = rgb(grade(tone));
+  return {
+    base: mul(base, lift),
+    alt: mul(base, 1.28 * lift),
+    dark: mul(base, 0.34),
+    moss: mul(rgb(grade(plant)), 0.95),
+  };
+}
+
+function J<K extends Pattern["kind"]>(
+  kind: K,
+  o: Omit<Extract<Pattern, { kind: K }>, "kind">,
+): Extract<Pattern, { kind: K }> {
+  return { kind, ...o } as Extract<Pattern, { kind: K }>;
+}
+
+const OCT = (amount: number, f: readonly number[] = [3, 6, 12, 24]): Grime => ({
+  amount,
+  octaves: f.map((freq, i) => ({ freq, amp: 1 / 2 ** i })),
+});
+
+/**
+ * Per biome: floor, top (wall top), face (wall face). `scale` is the world
+ * units one 128 px tile covers; the floor's is the biggest, a wall's smallest.
+ */
+export const MATERIALS: Record<Biome, { readonly label: string } & Record<Slot, MaterialShape>> = {
+  hall: {
+    label: "flagstone hall",
+    floor: {
+      pattern: J("voronoi", { n: 4, jitter: 0.38 }),
+      tone: 0.55,
+      mortar: 1.6,
+      bevelWidth: 3,
+      bevel: 0.35,
+      grime: OCT(0.8),
+      cracks: 0.35,
+      scale: 384,
+    },
+    top: {
+      pattern: J("course", { rows: 4, cols: 3, stagger: true }),
+      tone: 0.5,
+      mortar: 1.5,
+      bevelWidth: 3,
+      bevel: 0.3,
+      grime: OCT(0.6),
+      cracks: 0.2,
+      scale: 256,
+    },
+    face: {
+      pattern: J("course", { rows: 8, cols: 4, stagger: true }),
+      tone: 0.5,
+      mortar: 1.2,
+      bevelWidth: 2,
+      bevel: 0.3,
+      grime: OCT(0.9),
+      cracks: 0.25,
+      scale: 256,
+    },
+  },
+  heights: {
+    label: "cut slab, weathered",
+    floor: {
+      pattern: J("voronoi", { n: 3, jitter: 0.22 }),
+      tone: 0.6,
+      mortar: 1.8,
+      bevelWidth: 4,
+      bevel: 0.4,
+      grime: OCT(1.0),
+      cracks: 0.5,
+      scale: 448,
+    },
+    top: {
+      pattern: J("course", { rows: 3, cols: 2, stagger: true }),
+      tone: 0.6,
+      mortar: 1.6,
+      bevelWidth: 3,
+      bevel: 0.35,
+      grime: OCT(0.9),
+      cracks: 0.4,
+      scale: 320,
+    },
+    face: {
+      pattern: J("course", { rows: 6, cols: 3, stagger: true }),
+      tone: 0.55,
+      mortar: 1.3,
+      bevelWidth: 2,
+      bevel: 0.3,
+      grime: OCT(1.1),
+      cracks: 0.4,
+      scale: 320,
+    },
+  },
+  wilds: {
+    label: "mossy earth and stone",
+    floor: {
+      pattern: J("none", {}),
+      tone: 0,
+      mortar: 0,
+      bevelWidth: 1,
+      bevel: 0,
+      grime: OCT(1.5, [2, 4, 8, 16, 32]),
+      moss: 0.45,
+      cracks: 0,
+      scale: 384,
+      pebbles: true,
+    },
+    top: {
+      pattern: J("voronoi", { n: 5, jitter: 0.6 }),
+      tone: 0.7,
+      mortar: 1.6,
+      bevelWidth: 3,
+      bevel: 0.35,
+      grime: OCT(1.0),
+      moss: 0.55,
+      scale: 256,
+    },
+    face: {
+      pattern: J("voronoi", { n: 4, jitter: 0.5 }),
+      tone: 0.6,
+      mortar: 1.4,
+      bevelWidth: 3,
+      bevel: 0.35,
+      grime: OCT(1.1),
+      moss: 0.4,
+      scale: 256,
+    },
+  },
+  desert: {
+    label: "sand and sandstone",
+    floor: {
+      pattern: J("none", {}),
+      tone: 0,
+      mortar: 0,
+      bevelWidth: 1,
+      bevel: 0,
+      grime: OCT(0.9, [2, 4, 8, 16]),
+      ripple: { waves: 5, amp: 0.05 },
+      scale: 448,
+    },
+    top: {
+      pattern: J("course", { rows: 4, cols: 3, stagger: true }),
+      tone: 0.45,
+      mortar: 1.5,
+      bevelWidth: 3,
+      bevel: 0.3,
+      grime: OCT(0.8),
+      cracks: 0.3,
+      scale: 256,
+    },
+    face: {
+      pattern: J("course", { rows: 8, cols: 4, stagger: true }),
+      tone: 0.5,
+      mortar: 1.2,
+      bevelWidth: 2,
+      bevel: 0.25,
+      grime: OCT(1.0),
+      cracks: 0.35,
+      scale: 256,
+    },
+  },
+  volcanic: {
+    label: "basalt crust",
+    floor: {
+      pattern: J("voronoi", { n: 6, jitter: 0.2, hex: true }),
+      tone: 0.5,
+      mortar: 1.5,
+      bevelWidth: 3,
+      bevel: 0.4,
+      grime: OCT(0.9),
+      cracks: 0.5,
+      scale: 384,
+    },
+    top: {
+      pattern: J("voronoi", { n: 4, jitter: 0.2, hex: true }),
+      tone: 0.5,
+      mortar: 1.5,
+      bevelWidth: 3,
+      bevel: 0.45,
+      grime: OCT(0.8),
+      scale: 256,
+    },
+    face: {
+      pattern: J("voronoi", { n: 4, jitter: 0.25, hex: true }),
+      tone: 0.55,
+      mortar: 1.4,
+      bevelWidth: 3,
+      bevel: 0.45,
+      grime: OCT(1.0),
+      cracks: 0.3,
+      scale: 256,
+    },
+  },
+  snow: {
+    label: "river ice and packed snow",
+    floor: {
+      lift: 0.42,
+      pattern: J("voronoi", { n: 3, jitter: 0.7 }),
+      tone: 0.35,
+      mortar: 0.9,
+      bevelWidth: 2,
+      bevel: 0.15,
+      grime: OCT(0.7, [2, 4, 8, 16]),
+      cracks: 0.6,
+      scale: 448,
+    },
+    top: {
+      pattern: J("course", { rows: 3, cols: 2, stagger: true }),
+      tone: 0.3,
+      mortar: 1.4,
+      bevelWidth: 4,
+      bevel: 0.3,
+      grime: OCT(0.6),
+      scale: 256,
+    },
+    face: {
+      pattern: J("course", { rows: 6, cols: 3, stagger: true }),
+      tone: 0.3,
+      mortar: 1.2,
+      bevelWidth: 3,
+      bevel: 0.3,
+      grime: OCT(0.8),
+      cracks: 0.3,
+      scale: 256,
+    },
+  },
+  marsh: {
+    label: "wet silt and old stone",
+    floor: {
+      pattern: J("none", {}),
+      tone: 0,
+      mortar: 0,
+      bevelWidth: 1,
+      bevel: 0,
+      grime: OCT(1.4, [2, 4, 8, 16, 32]),
+      moss: 0.25,
+      scale: 384,
+      pebbles: true,
+    },
+    top: {
+      pattern: J("voronoi", { n: 4, jitter: 0.45 }),
+      tone: 0.6,
+      mortar: 1.6,
+      bevelWidth: 3,
+      bevel: 0.3,
+      grime: OCT(1.0),
+      moss: 0.35,
+      scale: 256,
+    },
+    face: {
+      pattern: J("course", { rows: 6, cols: 3, stagger: true }),
+      tone: 0.55,
+      mortar: 1.3,
+      bevelWidth: 2,
+      bevel: 0.3,
+      grime: OCT(1.2),
+      moss: 0.3,
+      scale: 256,
+    },
+  },
+  jungle: {
+    label: "moss-flag temple floor",
+    floor: {
+      pattern: J("voronoi", { n: 4, jitter: 0.4 }),
+      tone: 0.5,
+      mortar: 1.8,
+      bevelWidth: 3,
+      bevel: 0.3,
+      grime: OCT(1.0),
+      moss: 0.6,
+      cracks: 0.4,
+      scale: 384,
+    },
+    top: {
+      pattern: J("course", { rows: 4, cols: 3, stagger: true }),
+      tone: 0.5,
+      mortar: 1.5,
+      bevelWidth: 3,
+      bevel: 0.3,
+      grime: OCT(0.9),
+      moss: 0.5,
+      cracks: 0.3,
+      scale: 256,
+    },
+    face: {
+      pattern: J("course", { rows: 8, cols: 4, stagger: true }),
+      tone: 0.5,
+      mortar: 1.3,
+      bevelWidth: 2,
+      bevel: 0.3,
+      grime: OCT(1.1),
+      moss: 0.5,
+      scale: 256,
+    },
+  },
+  coast: {
+    label: "wet sand and sea rock",
+    floor: {
+      lift: 0.62,
+      pattern: J("none", {}),
+      tone: 0,
+      mortar: 0,
+      bevelWidth: 1,
+      bevel: 0,
+      grime: OCT(0.9, [2, 4, 8, 16]),
+      ripple: { waves: 7, amp: 0.045 },
+      scale: 448,
+      pebbles: true,
+    },
+    top: {
+      pattern: J("voronoi", { n: 5, jitter: 0.6 }),
+      tone: 0.6,
+      mortar: 1.6,
+      bevelWidth: 3,
+      bevel: 0.35,
+      grime: OCT(0.8),
+      scale: 256,
+    },
+    face: {
+      pattern: J("voronoi", { n: 4, jitter: 0.5 }),
+      tone: 0.6,
+      mortar: 1.4,
+      bevelWidth: 3,
+      bevel: 0.35,
+      grime: OCT(1.0),
+      cracks: 0.3,
+      scale: 256,
+    },
+  },
+  cavern: {
+    label: "cold slate",
+    floor: {
+      pattern: J("voronoi", { n: 4, jitter: 0.5 }),
+      tone: 0.5,
+      mortar: 1.5,
+      bevelWidth: 3,
+      bevel: 0.35,
+      grime: OCT(1.1),
+      cracks: 0.45,
+      scale: 384,
+    },
+    top: {
+      pattern: J("course", { rows: 3, cols: 2, stagger: true }),
+      tone: 0.5,
+      mortar: 1.5,
+      bevelWidth: 3,
+      bevel: 0.3,
+      grime: OCT(1.0),
+      cracks: 0.35,
+      scale: 256,
+    },
+    face: {
+      pattern: J("voronoi", { n: 3, jitter: 0.4 }),
+      tone: 0.6,
+      mortar: 1.3,
+      bevelWidth: 3,
+      bevel: 0.4,
+      grime: OCT(1.2),
+      cracks: 0.4,
+      scale: 256,
+    },
+  },
+};
+
+/**
+ * The full material of one slot of one biome, varied as one map. On the
+ * Heroes' Ascent the act's ground and rock tint it (#3618), as they tint
+ * the rest of the map, so Hall of Heroes stays pale stone.
+ */
+export function material(
+  biome: Biome,
+  slot: Slot,
+  variant: MapVariant,
+  ascentAct: AscentAct | null,
+): Material {
+  const d = MATERIALS[biome][slot];
+  const t =
+    ascentAct === null ? BIOME_TONES[biome] : { ...BIOME_TONES[biome], ...ACT_TONES[ascentAct] };
+  const tone = slot === "floor" ? t.ground : t.rock;
+  const lift = (slot === "face" ? 0.52 : 1) * (d.lift ?? 1);
+  return {
+    ...d,
+    palette: palette(tone, t.plant, lift),
+    seed: variant.seed + hashString(slot),
+    scale: Math.round(d.scale * variant.scaleK),
+    ...(d.cracks === undefined ? {} : { cracks: Math.min(0.8, d.cracks * variant.wearK) }),
+    ...(d.moss === undefined ? {} : { moss: Math.min(0.85, d.moss * variant.wearK) }),
+  };
+}
+
+/** Scattered short strokes: grass blades, or leaves when `wide`. */
+export interface Blades {
+  readonly n: number;
+  readonly len: number;
+  readonly hi: number;
+  readonly dark: number;
+  readonly wide?: true;
+}
+
+/**
+ * A natural ground: colours plus how its detail is scattered. `blades` draw
+ * short strokes, `grains` single bright or dark texels, `stones` small lit
+ * pebbles, `drift` large soft light/dark swells, `sheen` wet blotches.
+ */
+export interface NaturalShape {
+  readonly label: string;
+  readonly base: number;
+  readonly alt: number;
+  readonly dark: number;
+  readonly hi: number;
+  readonly drift: number;
+  readonly blades?: Blades;
+  readonly stones?: { readonly n: number; readonly size: number };
+  readonly ripple?: Ripple;
+  readonly sheen?: number;
+  readonly grains: number;
+  /** World units one tile covers. */
+  readonly scale: number;
+}
+
+export type NaturalKind =
+  "grass" | "dirt" | "sand" | "snow" | "gravel" | "mud" | "leaves" | "ash" | "moss";
+
+export const NATURAL: Record<NaturalKind, NaturalShape> = {
+  grass: {
+    label: "grass",
+    base: 0x2f3d24,
+    alt: 0x4a5a2c,
+    dark: 0x1c2616,
+    hi: 0x7a8a40,
+    drift: 0.5,
+    blades: { n: 900, len: 5, hi: 0.55, dark: 0.35 },
+    grains: 0.01,
+    scale: 256,
+  },
+  dirt: {
+    label: "dirt",
+    base: 0x4a3c2e,
+    alt: 0x66523c,
+    dark: 0x2a2018,
+    hi: 0x8a7458,
+    drift: 0.7,
+    stones: { n: 70, size: 2.4 },
+    grains: 0.05,
+    scale: 256,
+  },
+  sand: {
+    label: "sand",
+    base: 0x8a7a58,
+    alt: 0xa89870,
+    dark: 0x5e5238,
+    hi: 0xc8b88c,
+    drift: 0.35,
+    ripple: { waves: 5, amp: 0.05 },
+    grains: 0.12,
+    scale: 256,
+  },
+  snow: {
+    label: "snow",
+    base: 0x9aa6b0,
+    alt: 0xc4ccd4,
+    dark: 0x6c7a8a,
+    hi: 0xeef2f6,
+    drift: 0.6,
+    ripple: { waves: 3, amp: 0.06 },
+    grains: 0.05,
+    scale: 256,
+  },
+  gravel: {
+    label: "gravel",
+    base: 0x585650,
+    alt: 0x7a766c,
+    dark: 0x2c2a26,
+    hi: 0xa09a8c,
+    drift: 0.3,
+    stones: { n: 260, size: 2.2 },
+    grains: 0.08,
+    scale: 256,
+  },
+  mud: {
+    label: "mud",
+    base: 0x33291f,
+    alt: 0x4a3c2c,
+    dark: 0x1a1410,
+    hi: 0x6a5a48,
+    drift: 0.8,
+    sheen: 0.5,
+    stones: { n: 20, size: 2 },
+    grains: 0.02,
+    scale: 256,
+  },
+  leaves: {
+    label: "leaf litter",
+    base: 0x33301c,
+    alt: 0x5a4a24,
+    dark: 0x1c1a10,
+    hi: 0x8a6a30,
+    drift: 0.55,
+    blades: { n: 520, len: 3, hi: 0.5, dark: 0.45, wide: true },
+    grains: 0.03,
+    scale: 256,
+  },
+  ash: {
+    label: "ash and cinder",
+    base: 0x2a2724,
+    alt: 0x45403a,
+    dark: 0x141210,
+    hi: 0x6a645a,
+    drift: 0.7,
+    stones: { n: 90, size: 1.8 },
+    grains: 0.1,
+    scale: 256,
+  },
+  moss: {
+    label: "moss and stone",
+    base: 0x2c3626,
+    alt: 0x45553a,
+    dark: 0x161e14,
+    hi: 0x6a7a50,
+    drift: 0.8,
+    stones: { n: 40, size: 2.6 },
+    blades: { n: 300, len: 3, hi: 0.5, dark: 0.3 },
+    grains: 0.02,
+    scale: 256,
+  },
+};
+
+/** Which two natural covers a biome's floor wears, and how much of the ground each takes. */
+export const COVER: Record<
+  Biome,
+  { readonly a: NaturalKind; readonly b: NaturalKind; readonly amount: number }
+> = {
+  hall: { a: "moss", b: "dirt", amount: 0.22 },
+  heights: { a: "grass", b: "gravel", amount: 0.5 },
+  wilds: { a: "grass", b: "dirt", amount: 0.7 },
+  desert: { a: "sand", b: "gravel", amount: 0.8 },
+  volcanic: { a: "ash", b: "gravel", amount: 0.75 },
+  snow: { a: "snow", b: "dirt", amount: 0.85 },
+  marsh: { a: "mud", b: "grass", amount: 0.85 },
+  jungle: { a: "leaves", b: "grass", amount: 0.85 },
+  coast: { a: "sand", b: "grass", amount: 0.8 },
+  cavern: { a: "gravel", b: "dirt", amount: 0.6 },
+};

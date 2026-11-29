@@ -158,7 +158,7 @@ describe("renderOrder (#2810, section 8: 12)", () => {
       expect(goal).toBeLessThan(renderOrder(character(layer)));
       expect(goal).toBeLessThan(renderOrder({ kind: "wall", layer }));
     }
-    expect(renderOrder({ kind: "floor" })).toBeLessThan(
+    expect(renderOrder({ kind: "ground-grain", part: "floor" })).toBeLessThan(
       renderOrder({ kind: "goal-mark", layer: 0 }),
     );
     expect(renderOrder({ kind: "deck", deckLayer: 1 })).toBeLessThan(
@@ -218,7 +218,9 @@ describe("the elevation offset (ADR-0051)", () => {
   });
 
   it("draws a pit's floor over the floor and under whoever is in it (#2973)", () => {
-    expect(renderOrder({ kind: "pit" })).toBeGreaterThan(renderOrder({ kind: "floor" }));
+    expect(renderOrder({ kind: "pit" })).toBeGreaterThan(
+      renderOrder({ kind: "ground-grain", part: "floor" }),
+    );
     expect(renderOrder({ kind: "pit" })).toBeLessThan(
       renderOrder({ kind: "character", band: 0, part: "body" }),
     );
@@ -230,8 +232,8 @@ describe("the elevation offset (ADR-0051)", () => {
 
   it("draws the ground's grain over the floor, its grid over the grain, both under the pits and the paving (#3484)", () => {
     const order: readonly RenderItem[] = [
-      { kind: "floor" },
       { kind: "ground-grain", part: "stencil" },
+      { kind: "ground-grain", part: "floor" },
       { kind: "ground-grain", part: "grain" },
       { kind: "ground-grain", part: "release" },
       { kind: "ground-grain", part: "lines" },
@@ -288,7 +290,9 @@ describe("a fall off a drop-off (#3069)", () => {
 
 describe("the outside's place in the order (#3066)", () => {
   it("draws the land outside a ground outline under the floor, which is the ground inside it", () => {
-    expect(renderOrder({ kind: "outside" })).toBeLessThan(renderOrder({ kind: "floor" }));
+    expect(renderOrder({ kind: "outside" })).toBeLessThan(
+      renderOrder({ kind: "ground-grain", part: "floor" }),
+    );
     expect(renderOrder({ kind: "outside" })).toBeLessThan(renderOrder({ kind: "pit" }));
   });
 });
@@ -302,7 +306,7 @@ describe("water's place in the order (#2984)", () => {
 
   it("draws ground water over the floor, its ripples over it, both under the ward circles, the terrain and the light", () => {
     const items: readonly RenderItem[] = [
-      { kind: "floor" },
+      { kind: "ground-grain", part: "floor" },
       water(0, "surface"),
       water(0, "cells"),
       water(0, "ripples"),
@@ -336,7 +340,7 @@ describe("water's place in the order (#2984)", () => {
 describe("a ground over pits (#2973)", () => {
   it("draws the pit, then the ground's cover, water, light and wards, then whoever stands on it", () => {
     const items: readonly RenderItem[] = [
-      { kind: "floor" },
+      { kind: "ground-grain", part: "floor" },
       { kind: "pit" },
       { kind: "character", band: characterBand(0, 3), part: "body" },
       { kind: "deck", deckLayer: 1 },
@@ -358,7 +362,7 @@ describe("a ground over pits (#2973)", () => {
 describe("an effect zone's place in the order (ADR-0053, #3024)", () => {
   it("draws a ground zone, its painted ground then its marks, over the ground's water and light, under its torches and bodies", () => {
     const items: readonly RenderItem[] = [
-      { kind: "floor" },
+      { kind: "ground-grain", part: "floor" },
       { kind: "water", layer: 0, part: "ripples" },
       { kind: "lighting", layer: 0 },
       { kind: "zone", layer: 0, part: "ground" },
@@ -500,7 +504,7 @@ describe("paving's place in the order (#3210)", () => {
   it("draws ground paving over the floor, the outside and a pit's floor, under the water, wards, terrain, light and bodies", () => {
     const items: readonly RenderItem[] = [
       { kind: "outside" },
-      { kind: "floor" },
+      { kind: "ground-grain", part: "floor" },
       { kind: "pit" },
       { kind: "paving", layer: 0 },
       { kind: "water", layer: 0, part: "surface" },

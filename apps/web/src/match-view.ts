@@ -74,6 +74,7 @@ import {
 } from "./render/arena-snapshot.js";
 import { attackCastOf, spellCastOf } from "./render/attack-clock.js";
 import { CREATURE_ARMS } from "./render/creature-arms.js";
+import { groundRequest } from "./render/texture-pack/ground-bake.js";
 import { CREATURE_DRAWN_RADIUS } from "./render/creature-shape.js";
 import type { GoalMark } from "./render/goal-mark.js";
 import { spawnBubbleContact, type SpawnBubble } from "./render/spawn-bubble.js";
@@ -130,7 +131,7 @@ import {
   renderableStand,
 } from "./render/flag-objects.js";
 import { compassReach, createCompass } from "./ui/compass.js";
-import { noWebGlNotice, watchingNotice } from "./ui/arena-notice.js";
+import { groundFailedNotice, noWebGlNotice, watchingNotice } from "./ui/arena-notice.js";
 import { attachFullscreenButton, fullscreenTarget } from "./ui/fullscreen.js";
 import { attachHelpWindow, isHelpOpen } from "./ui/help-screen.js";
 import { attachJukeboxPopover } from "./ui/jukebox.js";
@@ -711,6 +712,19 @@ export async function startMatchView(
   const mode = mapMode(viewed.map.id);
   const shrines = mapShrines(viewed.map.id, viewed.map.teamCount);
   viewport?.scene.setMatchMap(fileMap(viewed.map.id));
+  // The floor's material bakes in a worker (#4309): nothing is drawn, so
+  // the host's countdown does not start, until it is in.
+  let groundIn = viewport === undefined;
+  void viewport?.scene.loadGround(groundRequest(viewed.map.id, structure, viewed.map)).then(
+    () => {
+      groundIn = true;
+    },
+    (error: unknown) => {
+      console.error("[web] the ground did not bake", error);
+      notice = groundFailedNotice();
+      parent.appendChild(notice);
+    },
+  );
   const flagField = mapFlagField(viewed.map.id);
   const relicField = mapRelicField(viewed.map.id, viewed.map.teamCount);
   const camera =
@@ -1217,6 +1231,9 @@ export async function startMatchView(
   const stats = frameTiming();
   const cadence = stats === undefined ? undefined : snapshotCadence(stats, () => now());
   const onFrame = (deltaSeconds: number): void => {
+    if (!groundIn) {
+      return;
+    }
     const match = viewed.getSnapshot();
     if (match === undefined) {
       if (waiting === undefined) {

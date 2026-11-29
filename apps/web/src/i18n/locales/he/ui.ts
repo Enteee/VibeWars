@@ -14,6 +14,7 @@ export default {
   "app.malformedRelayLink": "קישור ה-relay הזה אינו תקין. שום דבר לא נשמר.",
   "app.ownLobby": "זה הלובי שלך",
 
+  "arenaNotice.groundFailed": "הקרקע של המפה הזאת לא נטענה. טען מחדש את הדף כדי לנסות שוב.",
   "arenaNotice.noWebGl":
     "הזירה דורשת WebGL, והוא כבוי בדפדפן הזה. הפעל האצת חומרה או נסה דפדפן אחר.",
   "arenaNotice.watching": "צופה, {seconds} שנ׳ מאחור…",

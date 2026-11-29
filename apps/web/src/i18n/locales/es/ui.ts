@@ -14,6 +14,8 @@ export default {
   "app.malformedRelayLink": "Ese enlace de relay no es válido. No se guardó nada.",
   "app.ownLobby": "Esa es tu propia sala",
 
+  "arenaNotice.groundFailed":
+    "El suelo de este mapa no se cargó. Recarga la página para volver a intentarlo.",
   "arenaNotice.noWebGl":
     "La arena necesita WebGL y este navegador lo tiene desactivado. Activa la aceleración por hardware o prueba otro navegador.",
   "arenaNotice.watching": "Observando, {seconds} s de retraso…",
