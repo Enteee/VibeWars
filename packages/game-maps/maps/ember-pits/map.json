@@ -3720,7 +3720,7 @@
     {
       "id": "shield-plaque-1",
       "kind": "shield-plaque",
-      "at": { "x": 1954, "y": 930 },
+      "at": { "x": 1790, "y": 998 },
       "layer": 1,
       "rotation": 0,
       "scale": 0.88,
@@ -3756,7 +3756,7 @@
     {
       "id": "iron-grating-3",
       "kind": "iron-grating",
-      "at": { "x": 1922, "y": 930 },
+      "at": { "x": 1838, "y": 1322 },
       "layer": 1,
       "rotation": 0,
       "scale": 0.79,
