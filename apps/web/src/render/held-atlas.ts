@@ -32,6 +32,8 @@ const HELD_SCALE = 1;
 const R = STACK_BAKE_RADIUS * HELD_SCALE;
 /** The atlas surface, pixels: one square texture, shelf-packed. */
 export const HELD_ATLAS_SIZE = 2048;
+/** Its height: all 16 items in two accents use 1520 px of it (perf-sec, #4348), so 12.6 MB, not 16.8. */
+export const HELD_ATLAS_HEIGHT = 1536;
 /** How dark an item's lowest slice is, and its top: the ramp over its own height. */
 const BASE_LIGHT = 0.6;
 const TOP_LIGHT = 1;
@@ -236,10 +238,10 @@ export class HeldAtlas {
       this.cursorY += this.rowHeight;
       this.rowHeight = 0;
     }
-    if (this.cursorY + side > HELD_ATLAS_SIZE) {
+    if (this.cursorY + side > HELD_ATLAS_HEIGHT) {
       return undefined;
     }
-    this.surface ??= this.create(HELD_ATLAS_SIZE, HELD_ATLAS_SIZE);
+    this.surface ??= this.create(HELD_ATLAS_SIZE, HELD_ATLAS_HEIGHT);
     const placed: Placed = {
       frame: { name, width: side, height: side, pivotX: side / 2, pivotY: side / 2, radius: R },
       x: this.cursorX,

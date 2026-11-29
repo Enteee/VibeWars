@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import { HELD_ITEMS } from "./held-pose.js";
-import { HELD_ATLAS_SIZE, HeldAtlas, heldFrameName, type HeldLook } from "./held-atlas.js";
+import {
+  HELD_ATLAS_HEIGHT,
+  HELD_ATLAS_SIZE,
+  HeldAtlas,
+  heldFrameName,
+  type HeldLook,
+} from "./held-atlas.js";
 import type { AtlasSurface, BakeContext } from "./stack-atlas.js";
 import { STACK_HEADINGS } from "./sprite-stack.js";
 
@@ -193,6 +199,7 @@ describe("HeldAtlas (#4348)", () => {
     expect(atlas.bakedFrames).toBe(expected);
     expect(items.length).toBeGreaterThanOrEqual(16);
     const used = Math.max(...[...(surfaces[0]?.frames.values() ?? [])].map(([, y, , h]) => y + h));
-    expect(used).toBeLessThanOrEqual(HELD_ATLAS_SIZE * 0.85);
+    expect(used).toBeLessThanOrEqual(HELD_ATLAS_HEIGHT);
+    expect(HELD_ATLAS_SIZE * HELD_ATLAS_HEIGHT * 4).toBeLessThan(13 * 1024 * 1024);
   });
 });
