@@ -38,10 +38,12 @@ export function faceShades(
  * What of one wall draws in its layer's graphics, in draw order: its
  * front faces and its top, each as convex polygons in drawn coordinates.
  * `group` is the sprites it textures with: the layer's, or a tunnel's
- * when it is a piece faded with that tunnel's cover.
+ * when it is a piece faded with that tunnel's cover. One not `textured`,
+ * a shut door in its own art, only shuts what it covers.
  */
 export interface DrawnWall {
   readonly group: number | undefined;
+  readonly textured: boolean;
   readonly faces: readonly (readonly Vec2[])[];
   readonly top: readonly (readonly Vec2[])[];
 }
@@ -84,7 +86,7 @@ export function stencilSteps(
     });
   for (const wall of walls) {
     for (const drawn of ["faces", "top"] as const) {
-      if (wall.group === group && drawn === part) {
+      if (wall.textured && wall.group === group && drawn === part) {
         push(true, wall[drawn]);
         opened.push(...wall[drawn].flatMap((polygon) => boxOfPoints(polygon) ?? []));
       } else {

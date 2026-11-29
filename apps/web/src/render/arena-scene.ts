@@ -4773,6 +4773,16 @@ export class ArenaScene extends Phaser.Scene {
           palette: litStructurePalette(look, next.lighting, wall, wall.layer),
         });
         shut.restore();
+        // Its own art, under the layer's stone: it shuts the stone of a wall behind it.
+        const lit = litStructurePalette(palette, next.lighting, wall, wall.layer);
+        const box = texturedWall(
+          wall,
+          flat ? 0 : base,
+          flat ? 0 : base + WALL_HEIGHT,
+          lit,
+          undefined,
+        );
+        drawn(wall.layer, { ...box, drawn: { ...box.drawn, group: over, textured: false } });
         continue;
       }
       const lit = litStructurePalette(palette, next.lighting, wall, wall.layer);
@@ -5979,8 +5989,9 @@ export class ArenaScene extends Phaser.Scene {
         ...walls.filter(({ drawn }) => drawn.group !== undefined),
       ];
       const depth = renderOrder({ kind: "wall-texture", layer });
-      for (const group of new Set(ordered.map(({ drawn }) => drawn.group))) {
-        const mine = ordered.filter(({ drawn }) => drawn.group === group);
+      const stone = ordered.filter(({ drawn }) => drawn.textured);
+      for (const group of new Set(stone.map(({ drawn }) => drawn.group))) {
+        const mine = stone.filter(({ drawn }) => drawn.group === group);
         const box = boxOfPoints(...mine.flatMap(({ drawn }) => [...drawn.faces, ...drawn.top]));
         if (box === undefined) {
           continue;
@@ -7299,6 +7310,7 @@ function texturedWall(
     shades: faces.map(({ shades }) => shades),
     drawn: {
       group: piece?.tunnel,
+      textured: true,
       faces: faces.map(({ polygon }) => polygon),
       top: cut(
         shapeTriangles(wall).map((corners) => corners.map(({ x, y }) => ({ x, y: y - top }))),

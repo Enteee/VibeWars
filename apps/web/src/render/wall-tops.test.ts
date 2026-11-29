@@ -17,8 +17,9 @@ const square = (x: number, y: number, side: number): readonly Vec2[] => [
 ];
 
 /** A wall whose top is a 100 square at `x, y`, its front face the 56 high strip under it. */
-const wall = (x: number, y: number, group?: number): DrawnWall => ({
+const wall = (x: number, y: number, group?: number, textured = true): DrawnWall => ({
   group,
+  textured,
   top: [square(x, y, 100)],
   faces: [
     [
@@ -68,6 +69,16 @@ describe("stencilSteps", () => {
       { open: true, polygons: [...back.faces, ...front.faces] },
       { open: false, polygons: front.top },
     ]);
+  });
+
+  it("shuts a door drawn in front of a wall, and never opens it (#4310)", () => {
+    const back = wall(0, 0);
+    const door = wall(0, 120, undefined, false);
+    expect(stencilSteps([back, door], undefined, "faces")).toEqual([
+      { open: true, polygons: back.faces },
+      { open: false, polygons: door.top },
+    ]);
+    expect(stencilSteps([door], undefined, "top")).toEqual([]);
   });
 
   it("has no step for a group with no wall", () => {
