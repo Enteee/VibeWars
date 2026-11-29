@@ -1259,6 +1259,348 @@
       "rotation": 122,
       "scale": 1.13,
       "variant": 2
+    },
+    {
+      "id": "rubble-heap-1",
+      "kind": "rubble-heap",
+      "at": { "x": 2583, "y": 933 },
+      "layer": 1,
+      "rotation": 175,
+      "scale": 1.16,
+      "variant": 0
+    },
+    {
+      "id": "fallen-masonry-1",
+      "kind": "fallen-masonry",
+      "at": { "x": 2563, "y": 1151 },
+      "layer": 1,
+      "rotation": 331,
+      "scale": 0.87,
+      "variant": 1
+    },
+    {
+      "id": "floor-crack-1",
+      "kind": "floor-crack",
+      "at": { "x": 2339, "y": 1093 },
+      "layer": 1,
+      "rotation": 197,
+      "scale": 0.96,
+      "variant": 3
+    },
+    {
+      "id": "broken-urn-1",
+      "kind": "broken-urn",
+      "at": { "x": 2521, "y": 1015 },
+      "layer": 1,
+      "rotation": 246,
+      "scale": 1.04,
+      "variant": 1
+    },
+    {
+      "id": "bone-scatter-1",
+      "kind": "bone-scatter",
+      "at": { "x": 4618, "y": 2109 },
+      "layer": 1,
+      "rotation": 333,
+      "scale": 1,
+      "variant": 2
+    },
+    {
+      "id": "skull-1",
+      "kind": "skull",
+      "at": { "x": 4747, "y": 2110 },
+      "layer": 1,
+      "rotation": 180,
+      "scale": 0.95,
+      "variant": 0
+    },
+    {
+      "id": "broken-sword-1",
+      "kind": "broken-sword",
+      "at": { "x": 4665, "y": 2135 },
+      "layer": 1,
+      "rotation": 287,
+      "scale": 1.13,
+      "variant": 2
+    },
+    {
+      "id": "chain-pile-1",
+      "kind": "chain-pile",
+      "at": { "x": 4737, "y": 2179 },
+      "layer": 1,
+      "rotation": 53,
+      "scale": 1.21,
+      "variant": 1
+    },
+    {
+      "id": "grave-slab-1",
+      "kind": "grave-slab",
+      "at": { "x": 4671, "y": 179 },
+      "layer": 1,
+      "rotation": 53,
+      "scale": 1.19,
+      "variant": 1
+    },
+    {
+      "id": "rune-circle-1",
+      "kind": "rune-circle",
+      "at": { "x": 4722, "y": 192 },
+      "layer": 1,
+      "rotation": 66,
+      "scale": 0.99,
+      "variant": 2
+    },
+    {
+      "id": "floor-crack-2",
+      "kind": "floor-crack",
+      "at": { "x": 4701, "y": 250 },
+      "layer": 1,
+      "rotation": 301,
+      "scale": 1.02,
+      "variant": 0
+    },
+    {
+      "id": "skull-2",
+      "kind": "skull",
+      "at": { "x": 4748, "y": 284 },
+      "layer": 1,
+      "rotation": 243,
+      "scale": 1.06,
+      "variant": 3
+    },
+    {
+      "id": "moss-patch-1",
+      "kind": "moss-patch",
+      "at": { "x": 770, "y": 2224 },
+      "layer": 1,
+      "rotation": 350,
+      "scale": 1.09,
+      "variant": 2
+    },
+    {
+      "id": "roots-1",
+      "kind": "roots",
+      "at": { "x": 719, "y": 2190 },
+      "layer": 1,
+      "rotation": 243,
+      "scale": 0.93,
+      "variant": 2
+    },
+    {
+      "id": "puddle-1",
+      "kind": "puddle",
+      "at": { "x": 717, "y": 2121 },
+      "layer": 1,
+      "rotation": 92,
+      "scale": 0.8,
+      "variant": 2
+    },
+    {
+      "id": "floor-crack-3",
+      "kind": "floor-crack",
+      "at": { "x": 653, "y": 2224 },
+      "layer": 1,
+      "rotation": 269,
+      "scale": 1.15,
+      "variant": 3
+    },
+    {
+      "id": "fallen-masonry-2",
+      "kind": "fallen-masonry",
+      "at": { "x": 717, "y": 190 },
+      "layer": 1,
+      "rotation": 147,
+      "scale": 0.96,
+      "variant": 0
+    },
+    {
+      "id": "rubble-heap-2",
+      "kind": "rubble-heap",
+      "at": { "x": 765, "y": 248 },
+      "layer": 1,
+      "rotation": 53,
+      "scale": 0.91,
+      "variant": 0
+    },
+    {
+      "id": "chain-pile-2",
+      "kind": "chain-pile",
+      "at": { "x": 671, "y": 281 },
+      "layer": 1,
+      "rotation": 158,
+      "scale": 0.84,
+      "variant": 1
+    },
+    {
+      "id": "ash-drift-1",
+      "kind": "ash-drift",
+      "at": { "x": 699, "y": 240 },
+      "layer": 1,
+      "rotation": 181,
+      "scale": 0.85,
+      "variant": 3
+    },
+    {
+      "id": "floor-crack-4",
+      "kind": "floor-crack",
+      "at": { "x": 1783, "y": 611 },
+      "layer": 2,
+      "rotation": 135,
+      "scale": 0.83,
+      "variant": 2
+    },
+    {
+      "id": "rubble-heap-3",
+      "kind": "rubble-heap",
+      "at": { "x": 3672, "y": 175 },
+      "layer": 3,
+      "rotation": 161,
+      "scale": 1.13,
+      "variant": 1
+    },
+    {
+      "id": "bone-scatter-2",
+      "kind": "bone-scatter",
+      "at": { "x": 1491, "y": 1017 },
+      "layer": 2,
+      "rotation": 232,
+      "scale": 1.23,
+      "variant": 2
+    },
+    {
+      "id": "floor-crack-5",
+      "kind": "floor-crack",
+      "at": { "x": 2276, "y": 954 },
+      "layer": 2,
+      "rotation": 358,
+      "scale": 1.07,
+      "variant": 3
+    },
+    {
+      "id": "rubble-heap-4",
+      "kind": "rubble-heap",
+      "at": { "x": 2411, "y": 1787 },
+      "layer": 2,
+      "rotation": 90,
+      "scale": 1.1,
+      "variant": 0
+    },
+    {
+      "id": "bone-scatter-3",
+      "kind": "bone-scatter",
+      "at": { "x": 1186, "y": 2228 },
+      "layer": 3,
+      "rotation": 101,
+      "scale": 0.76,
+      "variant": 2
+    },
+    {
+      "id": "floor-crack-6",
+      "kind": "floor-crack",
+      "at": { "x": 3976, "y": 1333 },
+      "layer": 2,
+      "rotation": 115,
+      "scale": 1.1,
+      "variant": 1
+    },
+    {
+      "id": "rubble-heap-5",
+      "kind": "rubble-heap",
+      "at": { "x": 3021, "y": 1554 },
+      "layer": 2,
+      "rotation": 262,
+      "scale": 1.17,
+      "variant": 3
+    },
+    {
+      "id": "cobweb-1",
+      "kind": "cobweb",
+      "at": { "x": 2047, "y": 700 },
+      "layer": 1,
+      "rotation": 0,
+      "scale": 1.1,
+      "variant": 0
+    },
+    {
+      "id": "carved-relief-1",
+      "kind": "carved-relief",
+      "at": { "x": 2701, "y": 700 },
+      "layer": 1,
+      "rotation": 0,
+      "scale": 1.11,
+      "variant": 2
+    },
+    {
+      "id": "shield-plaque-1",
+      "kind": "shield-plaque",
+      "at": { "x": 2381, "y": 2250 },
+      "layer": 1,
+      "rotation": 0,
+      "scale": 0.99,
+      "variant": 1
+    },
+    {
+      "id": "hanging-chain-1",
+      "kind": "hanging-chain",
+      "at": { "x": 4499, "y": 2250 },
+      "layer": 1,
+      "rotation": 0,
+      "scale": 0.96,
+      "variant": 2
+    },
+    {
+      "id": "moss-run-1",
+      "kind": "moss-run",
+      "at": { "x": 1412, "y": 700 },
+      "layer": 1,
+      "rotation": 0,
+      "scale": 1.06,
+      "variant": 2
+    },
+    {
+      "id": "torch-bracket-unlit-1",
+      "kind": "torch-bracket-unlit",
+      "at": { "x": 3629, "y": 700 },
+      "layer": 1,
+      "rotation": 0,
+      "scale": 0.97,
+      "variant": 1
+    },
+    {
+      "id": "banner-torn-1",
+      "kind": "banner-torn",
+      "at": { "x": 1024, "y": 2250 },
+      "layer": 1,
+      "rotation": 0,
+      "scale": 1,
+      "variant": 2
+    },
+    {
+      "id": "creeping-vines-1",
+      "kind": "creeping-vines",
+      "at": { "x": 3819, "y": 2250 },
+      "layer": 1,
+      "rotation": 0,
+      "scale": 1.04,
+      "variant": 1
+    },
+    {
+      "id": "wall-crack-1",
+      "kind": "wall-crack",
+      "at": { "x": 1442, "y": 700 },
+      "layer": 1,
+      "rotation": 0,
+      "scale": 0.96,
+      "variant": 1
+    },
+    {
+      "id": "iron-grating-1",
+      "kind": "iron-grating",
+      "at": { "x": 3006, "y": 1085 },
+      "layer": 1,
+      "rotation": 0,
+      "scale": 1.04,
+      "variant": 2
     }
   ],
   "gates": [
