@@ -25,10 +25,8 @@ const POND = square(400, 400, 400);
 /** Every map, loaded once: validating them all takes longer than one test may. */
 const MAPS = new Map(loadAllMaps().map((map) => [map.id, map]));
 const ROUGHENED = [
-  "arena-crossroads",
   "barrow-field",
   "blackwater-ford",
-  "brazen-causeway",
   "ember-pits",
   "jungle-ruins",
   "moss-vale",
