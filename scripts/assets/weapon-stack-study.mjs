@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call, @typescript-eslint/restrict-plus-operands, @typescript-eslint/restrict-template-expressions, @typescript-eslint/no-unused-vars, @typescript-eslint/no-unsafe-unary-minus, @typescript-eslint/no-unnecessary-condition -- an untyped SVG generator: points and slices are plain arrays and numbers go into strings. */
+/* eslint-disable @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call, @typescript-eslint/restrict-plus-operands, @typescript-eslint/restrict-template-expressions, @typescript-eslint/no-unused-vars, @typescript-eslint/no-unnecessary-condition -- an untyped SVG generator: points and slices are plain arrays and numbers go into strings. */
 // Weapon stack study (#4302, epic #3974): every weapon and both offhands as
 // sprite-stacked 2.5D solids (ADR-0057: dark base up to a lit top, 1 px outline),
 // gripped in posed hands on the real stacked figure (figure-body-study.mjs, arms
@@ -31,405 +31,17 @@ import { WEAPON_MARK_GEOMETRY } from "../../apps/web/src/render/weapon-mark-geom
 
 const R14 = 14; // world units per body radius (WEAPON_MARK_RADIUS)
 const D = Math.PI / 180;
+import {
+  heldItems,
+  turn,
+  place,
+  bone,
+  slices,
+} from "../../apps/web/src/render/held-item-geometry.ts";
+
+// The items, key frames and slicing are game code: one shape, drawn here and in the atlas.
+const { items: ITEMS, poses: POSES, bowPoses } = heldItems(WEAPON_MARK_GEOMETRY);
 const f2 = (n) => +n.toFixed(2);
-
-// ---- convex prisms ---------------------------------------------------------------
-// {V: [[x,y,z]], E: [[i,j]], tone}. Slicing a convex solid by a plane = hull of
-// the edge crossings.
-function prism(poly, t0, t1, plane, tone) {
-  const V = [];
-  const n = poly.length;
-  for (const t of [t0, t1])
-    for (const [a, b] of poly) V.push(plane === "uv" ? [a, b, t] : [t, a, b]);
-  const E = [];
-  for (let k = 0; k < n; k++) {
-    E.push([k, (k + 1) % n], [n + k, n + ((k + 1) % n)], [k, n + k]);
-  }
-  return { V, E, tone };
-}
-const rect = (a0, a1, b0, b1) => [
-  [a0, b0],
-  [a1, b0],
-  [a1, b1],
-  [a0, b1],
-];
-// Every "box" is a rounded rod: an elliptic cylinder along u (radii hv across, hw up),
-// so a shaft, a guard or a head is as soft as the figure's limbs, never a block.
-const box = (u0, u1, hv, hw, tone) =>
-  prism(
-    Array.from({ length: 10 }, (_, i) => [
-      hv * Math.cos((i / 10) * 2 * Math.PI),
-      hw * Math.sin((i / 10) * 2 * Math.PI),
-    ]),
-    u0,
-    u1,
-    "vw",
-    tone,
-  );
-const disc = (cu, cv, r, n = 8) =>
-  Array.from({ length: n }, (_, i) => [
-    cu + r * Math.cos((i / n) * 2 * Math.PI),
-    cv + r * Math.sin((i / n) * 2 * Math.PI),
-  ]);
-/** A curve [(u, v)] as a chain of convex quads, `wd` half-width, `hw` half-thickness. */
-function ribbon(curve, wd, hw, tone) {
-  const out = [];
-  const nrm = (i) => {
-    const a = curve[Math.max(0, i - 1)];
-    const b = curve[Math.min(curve.length - 1, i + 1)];
-    const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
-    return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l];
-  };
-  const w = typeof wd === "function" ? wd : () => wd;
-  for (let i = 0; i + 1 < curve.length; i++) {
-    const [n0, n1] = [nrm(i), nrm(i + 1)];
-    const [w0, w1] = [w(i / (curve.length - 1)), w((i + 1) / (curve.length - 1))];
-    const [a, b] = [curve[i], curve[i + 1]];
-    out.push(
-      prism(
-        [
-          [a[0] + n0[0] * w0, a[1] + n0[1] * w0],
-          [b[0] + n1[0] * w1, b[1] + n1[1] * w1],
-          [b[0] - n1[0] * w1, b[1] - n1[1] * w1],
-          [a[0] - n0[0] * w0, a[1] - n0[1] * w0],
-        ],
-        -hw,
-        hw,
-        "uv",
-        tone,
-      ),
-    );
-  }
-  return out;
-}
-const quad = (a, c, b, n) =>
-  Array.from({ length: n + 1 }, (_, k) => {
-    const t = k / n;
-    const u = 1 - t;
-    return [
-      u * u * a[0] + 2 * u * t * c[0] + t * t * b[0],
-      u * u * a[1] + 2 * u * t * c[1] + t * t * b[1],
-    ];
-  });
-
-// ---- the items: local frame, grip at the origin ----------------------------------
-// tone: metal | wood | leather | gem | accent (team grip wrap, at most one small piece)
-const bowCurve = (id) => {
-  const g = WEAPON_MARK_GEOMETRY[id];
-  const pts = g.strokes[0];
-  const apex = Math.max(...pts.map((q) => q.x));
-  // mark frame (x forward, y right) -> bow frame: u forward, v along the limbs
-  return {
-    curve: pts.map((q) => [(q.x - apex) / R14, q.y / R14]),
-    string: g.strings[0].map((q) => [(q.x - apex) / R14, q.y / R14]),
-  };
-};
-const ITEMS = {
-  unarmed: () => ({
-    prims: [box(-0.02, 0.2, 0.1, 0.09, "leather"), box(0.16, 0.22, 0.1, 0.09, "metal")],
-    grip2: null,
-  }),
-  sword: () => ({
-    prims: [
-      box(-0.18, 0.1, 0.035, 0.035, "leather"),
-      box(-0.24, -0.18, 0.05, 0.05, "metal"),
-      box(0.1, 0.15, 0.22, 0.055, "metal"),
-      prism(
-        [
-          [0.15, -0.13],
-          [1.0, -0.1],
-          [1.42, 0],
-          [1.0, 0.1],
-          [0.15, 0.13],
-        ],
-        -0.04,
-        0.04,
-        "uv",
-        "metal",
-      ),
-      box(-0.14, -0.04, 0.045, 0.045, "accent"),
-    ],
-  }),
-  axe: () => ({
-    prims: [
-      box(-0.25, 0.95, 0.055, 0.055, "wood"),
-      prism(
-        [
-          [0.62, 0],
-          [0.62, 0.1],
-          [0.92, 0.46],
-          [1.08, 0.3],
-          [1.0, 0.04],
-        ],
-        -0.04,
-        0.04,
-        "uv",
-        "metal",
-      ),
-      prism(
-        [
-          [0.7, 0],
-          [0.62, -0.02],
-          [0.66, -0.2],
-          [0.8, -0.04],
-        ],
-        -0.035,
-        0.035,
-        "uv",
-        "metal",
-      ),
-      box(-0.12, -0.02, 0.05, 0.05, "accent"),
-    ],
-    grip2: 0.1,
-  }),
-  spear: () => ({
-    prims: [
-      box(-1.1, 0.95, 0.05, 0.05, "wood"),
-      prism(
-        [
-          [0.92, 0],
-          [1.0, -0.09],
-          [1.42, 0],
-          [1.0, 0.09],
-        ],
-        -0.03,
-        0.03,
-        "uv",
-        "metal",
-      ),
-      box(0.85, 0.95, 0.07, 0.05, "leather"),
-      box(-0.12, 0, 0.045, 0.045, "accent"),
-    ],
-    grip2: -0.5,
-  }),
-  wand: () => ({
-    prims: [
-      box(-0.12, 0.7, 0.04, 0.04, "wood"),
-      prism(disc(0.84, 0, 0.1, 4), -0.1, 0.1, "uv", "gem"),
-      prism(rect(0.76, 0.92, -0.04, 0.04), -0.1, 0.1, "uv", "gem"),
-      box(0.66, 0.74, 0.06, 0.05, "metal"),
-    ],
-  }),
-  hammer: () => ({
-    prims: [
-      box(-0.3, 1.0, 0.055, 0.055, "wood"),
-      box(0.88, 1.22, 0.3, 0.2, "metal"),
-      box(0.8, 0.88, 0.06, 0.06, "leather"),
-      box(-0.18, -0.08, 0.05, 0.05, "accent"),
-    ],
-    grip2: -0.1,
-  }),
-  scythe: () => ({
-    prims: [
-      box(-1.05, 1.0, 0.05, 0.05, "wood"),
-      ...ribbon(
-        quad([0.98, 0], [1.5, 0.1], [0.95, -0.85], 7),
-        (t) => 0.11 * (1 - 0.8 * t) + 0.02,
-        0.03,
-        "metal",
-      ),
-      box(0.92, 1.02, 0.06, 0.06, "leather"),
-      box(-0.12, 0, 0.045, 0.045, "accent"),
-    ],
-    grip2: -0.55,
-  }),
-  daggers: () => ({
-    prims: [
-      box(-0.1, 0.06, 0.03, 0.03, "leather"),
-      box(0.06, 0.1, 0.11, 0.03, "metal"),
-      prism(
-        [
-          [0.1, -0.08],
-          [0.5, -0.06],
-          [0.74, 0],
-          [0.5, 0.06],
-          [0.1, 0.08],
-        ],
-        -0.03,
-        0.03,
-        "uv",
-        "metal",
-      ),
-      box(-0.08, -0.02, 0.035, 0.035, "accent"),
-    ],
-    pair: true,
-  }),
-  staff: () => ({
-    prims: [
-      box(-0.95, 1.0, 0.055, 0.055, "wood"),
-      prism(disc(1.12, 0, 0.13, 8), -0.13, 0.13, "uv", "gem"),
-      box(0.98, 1.0, 0.1, 0.07, "metal"),
-      box(-0.15, -0.05, 0.05, 0.05, "accent"),
-    ],
-    grip2: -0.55,
-  }),
-  shield: () => ({
-    // plate in the (v, w) plane, thickness along u: a heater, pointed down.
-    prims: [
-      prism(
-        [
-          [-0.34, 0.34],
-          [0.34, 0.34],
-          [0.38, 0.1],
-          [0.26, -0.18],
-          [0, -0.42],
-          [-0.26, -0.18],
-          [-0.38, 0.1],
-        ],
-        -0.05,
-        0.05,
-        "vw",
-        "wood",
-      ),
-      prism(
-        [
-          [-0.3, 0.3],
-          [0.3, 0.3],
-          [0.34, 0.1],
-          [0.23, -0.15],
-          [0, -0.37],
-          [-0.23, -0.15],
-          [-0.34, 0.1],
-        ],
-        0.05,
-        0.085,
-        "vw",
-        "metal",
-      ),
-      prism(
-        disc(0, 0.1, 0.09, 8).map(([a, b]) => [a, b]),
-        0.085,
-        0.14,
-        "vw",
-        "metal",
-      ),
-      prism(rect(-0.05, 0.05, -0.3, 0.3), 0.085, 0.1, "vw", "accent"),
-    ],
-  }),
-  focus: () => ({
-    prims: [
-      box(-0.06, 0.08, 0.05, 0.05, "leather"),
-      prism(disc(0.2, 0, 0.17, 8), 0.2, 0.26, "uv", "metal"),
-      prism(disc(0.2, 0, 0.1, 6), 0.0, 0.0, "uv", "metal"),
-      prism(disc(0.2, 0, 0.1, 4), -0.02, 0.22, "uv", "gem"),
-      prism(disc(0.2, 0, 0.2, 8), -0.04, -0.02, "uv", "metal"),
-    ],
-  }),
-};
-for (const id of ["shortbow", "longbow", "flatbow", "recurve-bow", "hornbow"]) {
-  ITEMS[id] = () => {
-    const { curve, string } = bowCurve(id);
-    return {
-      // limbs along v; the belly points forward (+u). Grip at the apex.
-      prims: [
-        ...ribbon(curve, 0.07, 0.065, "wood"),
-        box(-0.07, 0.04, 0.06, 0.05, "leather"),
-        box(-0.05, 0.02, 0.05, 0.05, "accent"),
-      ],
-      string,
-      bow: true,
-    };
-  };
-}
-ITEMS.focus = () => ({
-  prims: [
-    box(-0.08, 0.1, 0.05, 0.05, "leather"),
-    prism(disc(0.24, 0, 0.2, 8), -0.045, -0.015, "uv", "metal"),
-    prism(disc(0.24, 0, 0.12, 4), -0.05, 0.2, "uv", "gem"),
-    prism(disc(0.24, 0, 0.06, 4), 0.2, 0.28, "uv", "gem"),
-  ],
-});
-
-// ---- transforms ------------------------------------------------------------------
-function turn([u, v, w], { yaw = 0, pitch = 0, roll = 0 }) {
-  let [a, b, c] = [u, v, w];
-  const r = roll * D;
-  [b, c] = [b * Math.cos(r) - c * Math.sin(r), b * Math.sin(r) + c * Math.cos(r)];
-  const p = pitch * D; // tip up
-  [a, c] = [a * Math.cos(p) - c * Math.sin(p), a * Math.sin(p) + c * Math.cos(p)];
-  const y = yaw * D; // toward +y (right)
-  [a, b] = [a * Math.cos(y) - b * Math.sin(y), a * Math.sin(y) + b * Math.cos(y)];
-  return [a, b, c];
-}
-const place = (prims, at, ori) =>
-  prims.map((p) => ({
-    ...p,
-    V: p.V.map((q) => {
-      const t = turn(q, ori);
-      return [t[0] + at[0], t[1] + at[1], t[2] + at[2]];
-    }),
-  }));
-/** A box between two world points (an arm bone). */
-function bone(A, B, r, tone) {
-  const d = [B[0] - A[0], B[1] - A[1], B[2] - A[2]];
-  const l = Math.hypot(...d) || 1;
-  const n = d.map((x) => x / l);
-  let s = [n[1], -n[0], 0];
-  if (Math.hypot(...s) < 1e-3) s = [0, 1, 0];
-  const sl = Math.hypot(...s);
-  s = s.map((x) => (x / sl) * r);
-  const t = [n[1] * s[2] - n[2] * s[1], n[2] * s[0] - n[0] * s[2], n[0] * s[1] - n[1] * s[0]];
-  const V = [];
-  for (const P of [A, B])
-    for (const [a, b] of [
-      [1, 1],
-      [1, -1],
-      [-1, -1],
-      [-1, 1],
-    ])
-      V.push([P[0] + s[0] * a + t[0] * b, P[1] + s[1] * a + t[1] * b, P[2] + s[2] * a + t[2] * b]);
-  const E = [];
-  for (let k = 0; k < 4; k++) E.push([k, (k + 1) % 4], [4 + k, 4 + ((k + 1) % 4)], [k, 4 + k]);
-  return { V, E, tone };
-}
-
-// ---- slicing ---------------------------------------------------------------------
-function hull(pts) {
-  const p = [...pts].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-  if (p.length < 3) return p;
-  const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
-  const lo = [];
-  for (const q of p) {
-    while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], q) <= 1e-9) lo.pop();
-    lo.push(q);
-  }
-  const up = [];
-  for (const q of [...p].reverse()) {
-    while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], q) <= 1e-9) up.pop();
-    up.push(q);
-  }
-  return [...lo.slice(0, -1), ...up.slice(0, -1)];
-}
-function cut(prim, z) {
-  const pts = [];
-  for (const [i, j] of prim.E) {
-    const a = prim.V[i];
-    const b = prim.V[j];
-    if ((a[2] - z) * (b[2] - z) > 0) continue;
-    const dz = b[2] - a[2];
-    const t = Math.abs(dz) < 1e-9 ? 0 : (z - a[2]) / dz;
-    pts.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
-  }
-  const h = hull(pts);
-  return h.length >= 3 ? h : null;
-}
-/** Slices of a placed prim list: [{z, poly, tone}], one plane per STEP, at least one per prim. */
-function slices(prims) {
-  const out = [];
-  for (const pr of prims) {
-    const zs = pr.V.map((q) => q[2]);
-    const z0 = Math.min(...zs);
-    const z1 = Math.max(...zs);
-    let planes = [];
-    for (let j = Math.ceil(z0 / STEP); j * STEP <= z1; j++) planes.push(j * STEP);
-    if (!planes.length) planes = [(z0 + z1) / 2];
-    for (const z of planes) {
-      const poly = cut(pr, z);
-      if (poly) out.push({ z, poly, tone: pr.tone });
-    }
-  }
-  return out;
-}
 
 // ---- hands, arms, poses ----------------------------------------------------------
 const SHOULDER_Z = 17.2; // lifts; the figure's arm slices are lifts 12..18
@@ -445,81 +57,6 @@ const anchor = (p, ph) => [p[0] + ph.lean * 0.8, p[1] * ph.sh, p[2] * STEP * ph.
 // `g` is the grip offset along the item for the second hand (two-handed items).
 // P = pose id. Every item has carry; the rest follow its class.
 const DEG = (yaw, pitch, roll = 0) => ({ yaw, pitch, roll });
-const POSES = {
-  sword: {
-    carry: { r: [0.45, 0.72, 13.4], o: DEG(8, 62, 90) },
-    windup: { r: [-0.05, 0.9, 19.5], o: DEG(35, 80, 90) },
-    strike: { r: [0.75, 0.15, 15.5], o: DEG(-8, 6, 90) },
-    follow: { r: [0.35, -0.45, 14.5], o: DEG(-75, 4, 90) },
-  },
-  axe: {
-    carry: { r: [0.45, 0.72, 13.4], o: DEG(6, 58, 90) },
-    windup: { r: [-0.1, 0.85, 20], o: DEG(30, 85, 90) },
-    strike: { r: [0.7, 0.2, 15], o: DEG(-8, 8, 90) },
-    follow: { r: [0.3, -0.4, 14], o: DEG(-70, 4, 90) },
-  },
-  spear: {
-    carry: { r: [0.3, 0.72, 12.6], o: DEG(4, 72, 0), g: -0.5 },
-    windup: { r: [-0.15, 0.55, 14.5], o: DEG(2, 4, 0), g: -0.5 },
-    strike: { r: [0.85, 0.35, 14.5], o: DEG(-2, 2, 0), g: -0.5 },
-    follow: { r: [0.65, 0.35, 14], o: DEG(-2, 2, 0), g: -0.5 },
-  },
-  hammer: {
-    carry: { r: [0.1, 0.68, 16.5], o: DEG(2, 112, 0), g: -0.1 },
-    windup: { r: [-0.15, 0.55, 21.5], o: DEG(2, 128, 0), g: -0.1 },
-    strike: { r: [0.85, 0.3, 11], o: DEG(-4, -18, 0), g: -0.1 },
-    follow: { r: [0.8, 0.3, 8.5], o: DEG(-4, -44, 0), g: -0.1 },
-  },
-  scythe: {
-    carry: { r: [0.3, 0.72, 12.8], o: DEG(4, 76, 0), g: -0.55 },
-    windup: { r: [0.1, 0.9, 14.5], o: DEG(70, 14, 0), g: -0.55 },
-    strike: { r: [0.7, 0.25, 12.5], o: DEG(-15, 6, 0), g: -0.55 },
-    follow: { r: [0.35, -0.5, 13], o: DEG(-95, 6, 0), g: -0.55 },
-  },
-  daggers: {
-    carry: { r: [0.5, 0.72, 13], o: DEG(14, 24, 90), l: [0.5, -0.72, 13], lo: DEG(-14, 24, 90) },
-    windup: {
-      r: [-0.05, 0.85, 15.5],
-      o: DEG(60, 20, 90),
-      l: [0.7, -0.45, 14.5],
-      lo: DEG(-10, 10, 90),
-    },
-    strike: { r: [0.8, 0.3, 14.5], o: DEG(-6, 8, 90), l: [0.0, -0.8, 14], lo: DEG(-60, 16, 90) },
-    follow: { r: [0.45, -0.3, 14], o: DEG(-50, 8, 90), l: [0.3, -0.65, 14], lo: DEG(-30, 10, 90) },
-  },
-  wand: {
-    carry: { r: [0.45, 0.7, 13.6], o: DEG(8, 55, 0) },
-    raise: { r: [0.5, 0.55, 19], o: DEG(2, 78, 0) },
-    release: { r: [0.9, 0.25, 17], o: DEG(-3, 14, 0) },
-  },
-  staff: {
-    carry: { r: [0.35, 0.72, 12.8], o: DEG(4, 80, 0), g: -0.55 },
-    raise: { r: [0.5, 0.5, 20], o: DEG(2, 62, 0), g: -0.55 },
-    release: { r: [0.95, 0.2, 17.5], o: DEG(-2, 28, 0), g: -0.55 },
-  },
-  unarmed: {
-    carry: { r: [0.45, 0.62, 13.8], o: DEG(10, 0, 0), l: [0.45, -0.62, 13.8], lo: DEG(-10, 0, 0) },
-    windup: { r: [0.0, 0.7, 15.5], o: DEG(20, 0, 0), l: [0.6, -0.4, 15], lo: DEG(0, 0, 0) },
-    strike: { r: [0.9, 0.25, 15.5], o: DEG(-6, 0, 0), l: [0.2, -0.7, 14.5], lo: DEG(-20, 0, 0) },
-  },
-  shield: {
-    carry: { l: [0.4, -0.6, 13.5], o: DEG(-30, 0, 0) },
-    raised: { l: [0.62, -0.42, 16], o: DEG(-12, 0, 0) },
-  },
-  focus: {
-    carry: { l: [0.45, -0.55, 14], o: DEG(-20, 52, 0) },
-    held: { l: [0.62, -0.38, 19.5], o: DEG(-10, 70, 0) },
-  },
-};
-// bows: the left hand holds the bow (belly forward, limbs vertical), the right draws the string.
-const BOW_POSES = {
-  carry: { l: [0.6, -0.62, 13.8], o: DEG(-12, 58, 90), draw: 0, rest: true },
-  draw: { l: [0.9, -0.4, 17], o: DEG(-6, 0, 90), draw: 0.22 },
-  full: { l: [0.95, -0.35, 17], o: DEG(-4, 0, 90), draw: 0.5 },
-  release: { l: [0.95, -0.35, 17], o: DEG(-4, 0, 90), draw: -0.05, fling: true },
-};
-for (const id of ["shortbow", "longbow", "flatbow", "recurve-bow", "hornbow"])
-  POSES[id] = BOW_POSES;
 const WEAPON_POSE_SETS = {
   melee: ["carry", "windup", "strike", "follow"],
   bow: ["carry", "draw", "full", "release"],
@@ -617,6 +154,7 @@ const TONES = {
   gem: "#9fd3ff",
   accent: "#c9a227",
   string: "#d8d0bc",
+  bone: "#d9d2bd",
   skin: C.skin,
 };
 const defs = [];
@@ -1036,8 +574,8 @@ measure();
   ROWS.forEach(([id, cls], r) => {
     const y = 70 + r * ROW;
     b += txt(10, y + 80, id, 12, "#e8eef6");
-    const set = cls === "bow" ? BOW_POSES : POSES[id];
-    const names = Object.keys(set);
+    const set = cls === "bow" ? bowPoses : POSES[id];
+    const names = Object.keys(set).filter((k) => k !== "drop");
     names.forEach((pn, c) => {
       const x = 120 + c * CELL + CELL / 2;
       const o =
@@ -1127,7 +665,9 @@ console.log(
 
 // ---- the record ------------------------------------------------------------------
 const f1 = (n) => n.toFixed(1);
-const KEYS = Object.fromEntries(ITEM_IDS.map((id) => [id, Object.keys(POSES[id])]));
+const KEYS = Object.fromEntries(
+  ITEM_IDS.map((id) => [id, Object.keys(POSES[id]).filter((k) => k !== "drop")]),
+);
 const keyframes = ITEM_IDS.reduce((s, id) => s + KEYS[id].length, 0);
 // Geometry time per key frame (slicing every prism), measured here; the raster step is estimated.
 const tg0 = performance.now();

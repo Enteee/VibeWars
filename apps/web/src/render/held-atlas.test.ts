@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { HELD_ITEMS } from "./held-pose.js";
-import { HeldAtlas, heldFrameName, type HeldLook } from "./held-atlas.js";
+import { HELD_ATLAS_SIZE, HeldAtlas, heldFrameName, type HeldLook } from "./held-atlas.js";
 import type { AtlasSurface, BakeContext } from "./stack-atlas.js";
 import { STACK_HEADINGS } from "./sprite-stack.js";
 
@@ -171,5 +171,28 @@ describe("HeldAtlas (#4348)", () => {
     expect(surfaces).toHaveLength(2);
     expect(surfaces[0]?.destroyed).toBe(true);
     expect(atlas.bakedFrames).toBe(2 * first);
+  });
+
+  it("bakes every item in two team accents with every frame ready (8v8)", () => {
+    const { atlas, drain, surfaces } = held();
+    const items = Object.keys(HELD_ITEMS.items).filter((id) => HELD_ITEMS.keysOf(id).length > 0);
+    const looks = [0xcc2222, 0x2255cc].flatMap((accent) => items.map((item) => ({ item, accent })));
+    atlas.bake(looks);
+    drain();
+    let expected = 0;
+    for (const look of looks) {
+      for (const key of HELD_ITEMS.keysOf(look.item)) {
+        for (const part of HELD_ITEMS.partsOf(look.item, key)) {
+          for (let bucket = 0; bucket < STACK_HEADINGS; bucket++) {
+            expected += 1;
+            expect(atlas.frame(look, key, part.hand, bucket), `${look.item} ${key}`).toBeDefined();
+          }
+        }
+      }
+    }
+    expect(atlas.bakedFrames).toBe(expected);
+    expect(items.length).toBeGreaterThanOrEqual(16);
+    const used = Math.max(...[...(surfaces[0]?.frames.values() ?? [])].map(([, y, , h]) => y + h));
+    expect(used).toBeLessThanOrEqual(HELD_ATLAS_SIZE * 0.85);
   });
 });

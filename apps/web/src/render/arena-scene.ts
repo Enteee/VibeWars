@@ -2682,7 +2682,13 @@ export class ArenaScene extends Phaser.Scene {
         .setVisible(!covered);
     }
     for (const [id, image] of this.heldImages) {
-      if (!shown.has(id)) {
+      if (shown.has(id)) {
+        continue;
+      }
+      const owner = id.slice(0, id.lastIndexOf("#"));
+      if (this.drawnActors.some((actor) => actor.id === owner)) {
+        image.setVisible(false);
+      } else {
         image.destroy();
         this.heldImages.delete(id);
       }

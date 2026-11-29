@@ -1,6 +1,5 @@
 import {
   STACK_BAKE_RADIUS,
-  STACK_BAKE_SCALE,
   STACK_BAKE_STEP_MS,
   type AtlasSurface,
   type BakeContext,
@@ -27,8 +26,10 @@ import {
  * mark.
  */
 
+/** Held items bake at 1 px per unit (the figure bakes at 1.5): they are small, and 16 items in two accents must fit. */
 /** Pixels per body radius in the bake. */
-const R = STACK_BAKE_RADIUS * STACK_BAKE_SCALE;
+const HELD_SCALE = 1;
+const R = STACK_BAKE_RADIUS * HELD_SCALE;
 /** The atlas surface, pixels: one square texture, shelf-packed. */
 export const HELD_ATLAS_SIZE = 2048;
 /** How dark an item's lowest slice is, and its top: the ramp over its own height. */
@@ -223,7 +224,7 @@ export class HeldAtlas {
         }
       }
     }
-    const side = 2 * Math.ceil(reach * R + STACK_OUTLINE_WIDTH * STACK_BAKE_SCALE + 2);
+    const side = 2 * Math.ceil(reach * R + STACK_OUTLINE_WIDTH * HELD_SCALE + 1);
     this.sides.set(item, side);
     return side;
   }
