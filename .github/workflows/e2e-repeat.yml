@@ -37,7 +37,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Which specs, packed into which jobs. Cheap: no build.
+  # Which specs, packed into which jobs. It builds, to list the tests.
   plan:
     name: plan
     timeout-minutes: 15
