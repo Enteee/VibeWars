@@ -71,8 +71,8 @@ const towerMap = JSON.parse(
 const TOWER_GATES = /** @type {{ gates: GateDef[] }} */ (towerMap).gates;
 /** The seat an action shot takes: an Elementalist's, for a cast with something to see (#3982). */
 const CASTER_SEAT = /Elementalist|\(E\/|\/E\)/;
-/** The wall time one try of a scene may take: 60 s of match time is about 12 min at 12x on a slow runner. */
-const TRY_WALL_MS = 15 * 60_000;
+/** The wall time one try of a scene may take: 35 s of match time is about 7 min at 12x on a slow runner. */
+const TRY_WALL_MS = 8 * 60_000;
 /** The wall time all tries of one scene may take together. */
 const SCENE_WALL_MS = 35 * 60_000;
 /**
@@ -91,7 +91,7 @@ function sceneBudget(id) {
   };
 }
 /** The longest an action shot waits for its event, ms. */
-const ACTION_MS = 60_000;
+const ACTION_MS = 35_000;
 /** @typedef {{ kind: string, skillId: string, own: boolean }} Combat */
 /**
  * The action shots: the map, and the event that starts each.
