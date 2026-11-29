@@ -112,6 +112,10 @@ function ring(st) {
 const body = (x, y, c) =>
   `<g transform="translate(${x} ${y})"><ellipse cx="0" cy="0" rx="9" ry="4.5" fill="#000" opacity=".4"/><rect x="-6" y="-38" width="12" height="38" rx="5" fill="${c}" stroke="#101418" stroke-width="1.5"/><circle cx="0" cy="-42" r="6" fill="#d8c4a8" stroke="#101418" stroke-width="1.5"/></g>`;
 
+// A body whose feet the shrine covers (ADR-0061): drawn over it as a team-colour silhouette, alpha .8.
+const behind = (x, y, c) =>
+  `<g transform="translate(${x} ${y})" opacity=".8"><rect x="-6" y="-38" width="12" height="38" rx="5" fill="${c}" stroke="#101418" stroke-width="1.5"/><circle cx="0" cy="-42" r="6" fill="${c}" stroke="#101418" stroke-width="1.5"/></g>`;
+
 const states = [
   { label: "1 neutral", st: {}, body: null },
   {
@@ -126,6 +130,7 @@ const states = [
       beam: FOE,
     },
     body: [FOE, 22, 18],
+    behind: [FOE, -8, -6],
   },
   {
     label: "3 contested",
@@ -152,6 +157,7 @@ const states = [
       beam: FRIEND,
     },
     body: null,
+    behind: [FRIEND, 6, -6],
   },
 ];
 const W = 200,
@@ -176,11 +182,15 @@ floors.forEach((f, r) => {
     svg += sh.svg;
     // bodies in front (y-sort: lower y draws later)
     for (const b of [s.body, s.body2]) if (b) svg += body(b[1], b[2], b[0]);
+    // bodies behind the shrine draw over it as silhouettes (characters over the map)
+    if (s.behind) svg += behind(s.behind[1], s.behind[2], s.behind[0]);
     svg += `</g><text x="6" y="14" fill="#eef6ff" font-size="11">${f.name}: ${s.label}</text></g>`;
   });
 });
-// legend: shapes
-svg += `<g transform="translate(0 ${Hh * 2})"><rect width="${W * 4}" height="40" fill="#14181f"/><text x="8" y="16" fill="#eef6ff" font-size="11">Not colour alone: your side</text>${shape("self", 175, 12, 5, FRIEND)}<text x="188" y="16" fill="#eef6ff" font-size="11">foe</text>${shape("enemy", 236, 12, 5, FOE)}<text x="250" y="16" fill="#eef6ff" font-size="11">third</text>${shape("third", 290, 13, 5, THIRD)}<text x="8" y="33" fill="#9fb0c4" font-size="10">Shrine = 1.4 body heights, footprint 18 u of 21 u allowed; bodies (12 px wide here) stand in front, never hidden.</text></g>`;
+// legend: shapes, each label right of its own shape
+const lt = (x, y, t, fill = "#eef6ff", sz = 11) =>
+  `<text x="${x}" y="${y}" fill="${fill}" font-size="${sz}">${t}</text>`;
+svg += `<g transform="translate(0 ${Hh * 2})"><rect width="${W * 4}" height="40" fill="#14181f"/>${lt(8, 16, "Not colour alone:")}${shape("self", 130, 12, 5, FRIEND)}${lt(140, 16, "your side")}${shape("enemy", 214, 12, 5, FOE)}${lt(225, 16, "foe")}${shape("third", 270, 13, 5, THIRD)}${lt(281, 16, "third")}${lt(8, 33, "Shrine = 1.4 body heights, footprint 18 u of 21 u. A body behind it (feet covered) draws over it as a team-colour silhouette, ADR-0061.", "#9fb0c4", 9)}</g>`;
 svg += `</svg>`;
 const dir = mkdtempSync(join(tmpdir(), "shrine-"));
 writeFileSync(join(dir, "m.svg"), svg);

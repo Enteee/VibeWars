@@ -12,9 +12,10 @@ floor (bottom), with two bodies for scale. Regenerate with
   `#101418` outline (§4). It is baked once per point at load.
 - **Vessel:** a faceted crystal bowl on the plinth, 0.9 body heights, so the whole shrine is
   **1.4 body heights**. Neutral it is unlit grey `#2a2e34`.
-- **Footprint:** radius 18 u, inside 0.35 × `CAPTURE_REACH_UNITS` (21 u). A body walks in front
-  of it by y-sort (the shrine is drawn at the point's y, with the bodies); the shrine is
-  narrow, so a body behind it is only hidden by its width, never its whole figure.
+- **Footprint:** radius 18 u, inside 0.35 × `CAPTURE_REACH_UNITS` (21 u). Bodies draw over the shrine (ADR-0061, #4323): a
+  body in front is drawn in full; one whose feet the plinth covers (just behind it, the shrine
+  is 36 u wide and 64 px tall, a body 12x46 px) draws as its team-colour silhouette at 0.8
+  alpha, so it stays readable. The mock shows one behind the shrine in states 2 and 4.
 - **Team shape** on the plinth's front: ● your side, ◆ foe, ▲ third, none when neutral. The shape
   is the team colour with a dark outline, 11 px across at zoom 1.
 
