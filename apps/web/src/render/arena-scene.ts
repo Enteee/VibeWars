@@ -105,10 +105,10 @@ import {
   StackAtlas,
   type BakeContext,
   type BodyStackLook,
-  type FigureBake,
   type StackFrame,
   type StackLook,
 } from "./stack-atlas.js";
+import { runInSteps, type Schedule, type Warmup } from "./warmup.js";
 import {
   ARENA_BACKGROUND,
   DECK_LIP,
@@ -1030,6 +1030,8 @@ export class ArenaScene extends Phaser.Scene {
    * by the tunnel covers under it (#3350).
    */
   private waterShapes: readonly WaterSplit[] = [];
+  /** The structure `waterShapes` were split from, by its water and tunnels. */
+  private waterSplitFrom: MapStructure | undefined;
   /**
    * The surface and ripples of the water over each tunnel (#3350), by its
    * index: faded with its cover.
@@ -1270,13 +1272,30 @@ export class ArenaScene extends Phaser.Scene {
   private stackTextures = 0;
   /** Whether the roster's looks are baking: from the first snapshot with bodies in it. */
   private rosterBaking = false;
-  /** How the roster bakes: at once in a match, in steps for the menu fight (#4289). */
-  private figureBake: FigureBake = "now";
-  /** Resolves `rosterBaked()`, once every roster look is drawn. */
+  /**
+   * How the first frame is made: map, lighting and roster at once in a
+   * match, in steps before it for the menu fight (#4289, #4318).
+   */
+  private warmup: Warmup = "now";
+  /** Whether the warmup in steps has started, and whether its map is made and the fight draws. */
+  private warming = false;
+  private warm = false;
+  /** Counts the warmups ended early: a step of one ended does nothing. */
+  private warmupGeneration = 0;
+  /** Resolves `warmedUp()`, once the first frame's work is done. */
+  private markWarmedUp = (): void => undefined;
+  private readonly warmedUpDone = new Promise<void>((resolve) => {
+    this.markWarmedUp = resolve;
+  });
+  /** Resolves once every roster look is drawn. */
   private markRosterBaked = (): void => undefined;
   private readonly rosterDone = new Promise<void>((resolve) => {
     this.markRosterBaked = resolve;
   });
+  /** Runs a task off the frame: the atlas's late bakes and the warmup's steps. */
+  private readonly schedule: Schedule = (task) => {
+    setTimeout(task, 0);
+  };
   /** The map the match is played on, whose creatures match start bakes too (#4172). */
   private matchMap: MapData | undefined;
   /**
@@ -1407,14 +1426,18 @@ export class ArenaScene extends Phaser.Scene {
     this.bakeRoster();
   }
 
-  /** How the roster bakes, set before the first snapshot (#4289). */
-  public setFigureBake(bake: FigureBake): void {
-    this.figureBake = bake;
+  /** How the first frame is made, set before the first snapshot (#4318). */
+  public setWarmup(warmup: Warmup): void {
+    this.warmup = warmup;
   }
 
-  /** Resolves once every look on the roster is drawn into the atlas. */
-  public rosterBaked(): Promise<void> {
-    return this.rosterDone;
+  /**
+   * Resolves once the first frame's work is done: after the first update
+   * that draws, or in steps, once the map, its lighting and the roster's
+   * figures are (#4318).
+   */
+  public warmedUp(): Promise<void> {
+    return this.warmedUpDone;
   }
 
   /**
@@ -1472,7 +1495,7 @@ export class ArenaScene extends Phaser.Scene {
         this.matchMap,
       ),
     );
-    if (this.figureBake === "steps") {
+    if (this.warmup === "steps") {
       void atlas.bakeInSteps(roster).then(() => {
         // Stopped mid-steps: the atlas is dropped, and nothing bakes on.
         if (this.stackAtlas === atlas) {
@@ -1563,6 +1586,18 @@ export class ArenaScene extends Phaser.Scene {
     this.heldAtlas?.rebuild();
   };
 
+  /**
+   * Ends a warmup in steps where it is (#4318): its steps left do nothing.
+   * After a lost context the next update draws everything at once.
+   */
+  private readonly endWarmup = (): void => {
+    if (this.warming && !this.warm) {
+      this.warmupGeneration += 1;
+      this.warm = true;
+      this.markWarmedUp();
+    }
+  };
+
   /** Replace the props to draw from the next frame: none clears them. */
   public setProps(props: readonly TutorialProp[]): void {
     this.props = props;
@@ -1637,9 +1672,7 @@ export class ArenaScene extends Phaser.Scene {
     this.vignette = new Vignette(this);
     this.stackAtlas = new StackAtlas(
       (width, height) => this.stackSurface(width, height),
-      (bake) => {
-        setTimeout(bake, 0);
-      },
+      this.schedule,
       () => performance.now(),
     );
     this.heldAtlas = new HeldAtlas(
@@ -1651,6 +1684,7 @@ export class ArenaScene extends Phaser.Scene {
       () => performance.now(),
     );
     this.game.renderer.on(Phaser.Renderer.Events.RESTORE_WEBGL, this.rebuildStackAtlas);
+    this.game.renderer.on(Phaser.Renderer.Events.RESTORE_WEBGL, this.endWarmup);
     this.bakeRoster();
     this.alt = trackAlt(window);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
@@ -1701,6 +1735,12 @@ export class ArenaScene extends Phaser.Scene {
     const { body: g } = floor;
     this.now = time / 1000;
     this.reducedMotion = prefersReducedMotion();
+    // The menu fight is not on screen until its first frame's work is
+    // done in steps (#4318): nothing of it is drawn meanwhile.
+    if (this.warmup === "steps" && !this.warm) {
+      this.warmUpInSteps();
+      return;
+    }
     this.recording = [];
     this.drawnActors = this.reactActors(this.liftActors(dt), dt);
     this.clock.observe(this.snapshot.clock, this.now);
@@ -1711,6 +1751,9 @@ export class ArenaScene extends Phaser.Scene {
     decayShoutMarks(this.shoutMarks, dt);
     this.updateGroundEffects();
     this.drawMap();
+    if (this.warmup === "now" && this.snapshot !== EMPTY_SNAPSHOT) {
+      this.markWarmedUp();
+    }
     // Only what the camera shows is tessellated (#3240): the map cut once in
     // a while, the zones and the fog, drawn every frame, every frame.
     const view = this.cameraView();
@@ -4802,6 +4845,80 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   /**
+   * The menu fight's first frame, in steps (#4318), started by the first
+   * update with a snapshot: each canvas texture the map makes and uploads
+   * in a task of its own (the land outside, the paving, the water's
+   * cells, the zones' grounds), then the lighting a layer a task, then the
+   * rest of the map, which finds those made. The fight draws from then on,
+   * never held for the roster, which bakes in steps meanwhile and can take
+   * far longer: `warmedUp()` waits for it too. A map's water, paving or
+   * zones that are not there make no texture, and their task is short.
+   */
+  private warmUpInSteps(): void {
+    if (this.warming || this.snapshot === EMPTY_SNAPSHOT) {
+      return;
+    }
+    this.warming = true;
+    const generation = this.warmupGeneration;
+    const alive = (): boolean => generation === this.warmupGeneration;
+    const { structure, walls } = this.snapshot;
+    const lighting = this.activeLighting();
+    const textures = [
+      (): void => {
+        this.drawOutside(structure.bounds, lighting);
+      },
+      (): void => {
+        this.drawPaving(structure);
+      },
+      (): void => {
+        this.splitWater(structure);
+        this.buildWaterCells(structure.ground);
+      },
+      (): void => {
+        this.zoneGroundsOf(structure.zones);
+      },
+    ];
+    void runInSteps(textures, this.schedule, alive)
+      .then(() =>
+        alive()
+          ? this.lightingPass?.showInSteps(
+              lighting,
+              structure,
+              walls,
+              this.arena.width,
+              this.arena.height,
+              this.reducedMotion,
+              this.schedule,
+            )
+          : undefined,
+      )
+      .then(() =>
+        runInSteps(
+          [
+            (): void => {
+              this.drawMap();
+            },
+          ],
+          this.schedule,
+          alive,
+        ),
+      )
+      .then(() => {
+        // The map is made: the fight draws from the next update, its
+        // bodies discs until their figures are baked.
+        if (alive()) {
+          this.warm = true;
+        }
+        return this.rosterDone;
+      })
+      .then(() => {
+        if (generation === this.warmupGeneration) {
+          this.markWarmedUp();
+        }
+      });
+  }
+
+  /**
    * The grid and the walls, drawn again only when the bounds, the wall
    * list or the zoom change (#1353): their lines are 1 CSS px at any zoom.
    * Mid-ease the zoom is held, as `layerZoom` says (#3545). Nothing
@@ -4852,12 +4969,7 @@ export class ArenaScene extends Phaser.Scene {
     for (const graphics of this.structureGraphics.values()) {
       graphics.clear();
     }
-    if (
-      next.structure.water !== this.drawnMap?.structure.water ||
-      next.structure.tunnels !== this.drawnMap.structure.tunnels
-    ) {
-      this.waterShapes = splitWater(next.structure);
-    }
+    this.splitWater(next.structure);
     for (const [at, { surface, ripples }] of this.waterOverTunnels) {
       surface.clear();
       if (at >= next.structure.tunnels.length) {
@@ -7004,6 +7116,8 @@ export class ArenaScene extends Phaser.Scene {
    * restart, so a lever seen last match is first seen afresh (#3087).
    */
   private shutdown(): void {
+    // A warmup's steps left paint nothing on a stopped scene (#4318).
+    this.warmupGeneration += 1;
     this.lightingPass?.destroy();
     this.lightingPass = undefined;
     this.vignette?.destroy();
@@ -7011,6 +7125,7 @@ export class ArenaScene extends Phaser.Scene {
     // `create` listens for a restored context while it holds an atlas.
     if (this.stackAtlas !== undefined) {
       this.game.renderer.off(Phaser.Renderer.Events.RESTORE_WEBGL, this.rebuildStackAtlas);
+      this.game.renderer.off(Phaser.Renderer.Events.RESTORE_WEBGL, this.endWarmup);
       this.stackAtlas.destroy();
       this.stackAtlas = undefined;
     }
@@ -7247,6 +7362,15 @@ export class ArenaScene extends Phaser.Scene {
    * The cells hold to the world, so two bodies that meet show no seam.
    * Water over a tunnel fades with its cover and has none.
    */
+  /** Splits `structure`'s water, unless it is what `waterShapes` were split from. */
+  private splitWater(structure: MapStructure): void {
+    const from = this.waterSplitFrom;
+    if (from?.water !== structure.water || from.tunnels !== structure.tunnels) {
+      this.waterShapes = splitWater(structure);
+      this.waterSplitFrom = structure;
+    }
+  }
+
   private buildWaterCells(ground: number): void {
     if (this.waterCells?.shapes === this.waterShapes) {
       return;
