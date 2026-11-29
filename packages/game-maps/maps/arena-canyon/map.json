@@ -1918,42 +1918,6 @@
         "colour": 16756832,
         "intensity": 0.6,
         "flicker": 0.2
-      },
-      {
-        "id": "torch-gothic-1",
-        "position": { "x": 178, "y": 1800 },
-        "layer": 1,
-        "radius": 150,
-        "colour": 16756832,
-        "intensity": 0.6,
-        "flicker": 0.3
-      },
-      {
-        "id": "torch-gothic-2",
-        "position": { "x": 1808, "y": 360 },
-        "layer": 2,
-        "radius": 150,
-        "colour": 16756832,
-        "intensity": 0.6,
-        "flicker": 0.3
-      },
-      {
-        "id": "torch-gothic-3",
-        "position": { "x": 680, "y": 869 },
-        "layer": 1,
-        "radius": 150,
-        "colour": 16756832,
-        "intensity": 0.6,
-        "flicker": 0.3
-      },
-      {
-        "id": "torch-gothic-4",
-        "position": { "x": 1650, "y": 451 },
-        "layer": 2,
-        "radius": 150,
-        "colour": 16756832,
-        "intensity": 0.6,
-        "flicker": 0.3
       }
     ]
   },

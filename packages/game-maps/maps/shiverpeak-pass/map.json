@@ -2391,33 +2391,6 @@
         "colour": 16756832,
         "intensity": 0.9,
         "flicker": 0.35
-      },
-      {
-        "id": "torch-gothic-1",
-        "position": { "x": 557, "y": 1193 },
-        "layer": 1,
-        "radius": 150,
-        "colour": 16756832,
-        "intensity": 0.6,
-        "flicker": 0.3
-      },
-      {
-        "id": "torch-gothic-2",
-        "position": { "x": 3897, "y": 1150 },
-        "layer": 2,
-        "radius": 150,
-        "colour": 16756832,
-        "intensity": 0.6,
-        "flicker": 0.3
-      },
-      {
-        "id": "torch-gothic-3",
-        "position": { "x": 724, "y": 1422 },
-        "layer": 1,
-        "radius": 150,
-        "colour": 16756832,
-        "intensity": 0.6,
-        "flicker": 0.3
       }
     ]
   },
