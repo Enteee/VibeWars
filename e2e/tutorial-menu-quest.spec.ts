@@ -236,6 +236,8 @@ test.describe("the menu quest (#3540)", () => {
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect(page.locator(".toast")).toHaveText("Saved");
 
+    // A fake clock the test freezes once the farewell shows (#4388).
+    await page.clock.install();
     await page.goto(`./?menu-background=${FLAT_MAP}&tutorial-menu=arena`);
     const panel = page.locator(".coach-panel");
     const bubble = page.locator(".coach-bubble");
@@ -274,6 +276,8 @@ test.describe("the menu quest (#3540)", () => {
 
     // Queued: the dim is gone, the closing line shows, and the record is done.
     await expect(panel).toHaveText(/You're in the queue\. Good luck\./);
+    // Freeze time: the farewell's 5 s auto-dismiss must not race the checks below (#4388).
+    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1));
     await expect(page.locator(".coach-dim")).toBeHidden();
     await expect(page.locator(".coach-hole")).toBeHidden();
     await expect(page.locator("#topbar .topbar-queue")).toBeVisible();
