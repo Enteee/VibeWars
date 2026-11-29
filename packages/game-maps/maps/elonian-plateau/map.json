@@ -2478,15 +2478,6 @@
       "variant": 3
     },
     {
-      "id": "torch-bracket-unlit-2",
-      "kind": "torch-bracket-unlit",
-      "at": { "x": 3613, "y": 868 },
-      "layer": 1,
-      "rotation": 0,
-      "scale": 0.91,
-      "variant": 1
-    },
-    {
       "id": "carved-relief-1",
       "kind": "carved-relief",
       "at": { "x": 4383, "y": 2544 },
@@ -2503,15 +2494,6 @@
       "rotation": 0,
       "scale": 0.99,
       "variant": 0
-    },
-    {
-      "id": "torch-bracket-unlit-3",
-      "kind": "torch-bracket-unlit",
-      "at": { "x": 749, "y": 966 },
-      "layer": 1,
-      "rotation": 0,
-      "scale": 1.06,
-      "variant": 1
     },
     {
       "id": "carved-relief-2",

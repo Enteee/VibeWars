@@ -993,15 +993,6 @@
       "variant": 0
     },
     {
-      "id": "rubble-heap-1",
-      "kind": "rubble-heap",
-      "at": { "x": 1464, "y": 2015 },
-      "layer": 2,
-      "rotation": 26,
-      "scale": 0.76,
-      "variant": 3
-    },
-    {
       "id": "fallen-masonry-1",
       "kind": "fallen-masonry",
       "at": { "x": 3332, "y": 2074 },

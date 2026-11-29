@@ -1868,15 +1868,6 @@
       "variant": 1
     },
     {
-      "id": "bone-scatter-1",
-      "kind": "bone-scatter",
-      "at": { "x": 3110, "y": 313 },
-      "layer": 2,
-      "rotation": 127,
-      "scale": 0.79,
-      "variant": 2
-    },
-    {
       "id": "bone-scatter-2",
       "kind": "bone-scatter",
       "at": { "x": 3088, "y": 396 },

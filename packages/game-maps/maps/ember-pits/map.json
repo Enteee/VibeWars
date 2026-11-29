@@ -1484,15 +1484,6 @@
       "variant": 1
     },
     {
-      "id": "grave-slab-1",
-      "kind": "grave-slab",
-      "at": { "x": 1246, "y": 1407 },
-      "layer": 2,
-      "rotation": 337,
-      "scale": 1.22,
-      "variant": 0
-    },
-    {
       "id": "rune-circle-1",
       "kind": "rune-circle",
       "at": { "x": 2045, "y": 805 },
@@ -1664,42 +1655,6 @@
       "variant": 0
     },
     {
-      "id": "fallen-masonry-2",
-      "kind": "fallen-masonry",
-      "at": { "x": 1260, "y": 1333 },
-      "layer": 1,
-      "rotation": 313,
-      "scale": 0.82,
-      "variant": 2
-    },
-    {
-      "id": "banner-torn-1",
-      "kind": "banner-torn",
-      "at": { "x": 1428, "y": 376 },
-      "layer": 1,
-      "rotation": 0,
-      "scale": 0.85,
-      "variant": 1
-    },
-    {
-      "id": "torch-bracket-unlit-1",
-      "kind": "torch-bracket-unlit",
-      "at": { "x": 1963, "y": 1243 },
-      "layer": 1,
-      "rotation": 0,
-      "scale": 1.15,
-      "variant": 1
-    },
-    {
-      "id": "hanging-chain-1",
-      "kind": "hanging-chain",
-      "at": { "x": 2130, "y": 841 },
-      "layer": 1,
-      "rotation": 0,
-      "scale": 1.2,
-      "variant": 1
-    },
-    {
       "id": "iron-grating-1",
       "kind": "iron-grating",
       "at": { "x": 1302, "y": 1857 },
@@ -1734,15 +1689,6 @@
       "rotation": 0,
       "scale": 0.78,
       "variant": 2
-    },
-    {
-      "id": "shield-plaque-2",
-      "kind": "shield-plaque",
-      "at": { "x": 2791, "y": 449 },
-      "layer": 1,
-      "rotation": 0,
-      "scale": 1.14,
-      "variant": 1
     },
     {
       "id": "iron-grating-2",
