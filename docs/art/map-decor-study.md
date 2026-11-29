@@ -55,7 +55,7 @@ Like the bodies of ADR-0057, a piece is baked once at match start into an atlas,
 - **Draw**: a sprite per piece. A typical scatter of 40 ground and 15 wall pieces is about 36,580 px², about **1.83 ms** a frame at ADR-0054's 50 ns per textured pixel, if all are on screen. A camera sees about a third of a map: expect **under 1 ms**. The 8v8 crowd costs 1.35 ms of update (benchmarks.md), so a dressed map adds up to half of that in the worst case; the bench must show it before the follow-up switches it on.
 - **Bake**: 26 pieces × 3 variants = 78 images, about 195 KB of texture per biome (4 B a pixel), baked once at load. A map bakes only the pieces it lists.
 - **Cheaper still**: ground pieces under 16 px can be painted into the ground tile (`ground-dressing.ts`), at zero draw cost, as repeats. The study's `floor-crack`, `moss-patch`, `ash-drift` and `puddle` suit that; the rest are placed sprites.
-- **Lights**: at most 4 lit pieces on a map (of the 16 allowed).
+- **Lights**: at most 4 lit pieces on a map (of the 24 allowed).
 
 ## Not in this study
 
