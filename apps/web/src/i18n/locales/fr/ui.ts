@@ -1703,7 +1703,7 @@ export default {
     "Vote pour ton équipe, puis prends un personnage. Une fois les deux faits, ton groupe est dans la file.",
   "tutorial.menu.arena.queueDone": "Rejoins la file",
   "tutorial.menu.arena.signup":
-    "Ouvre Tes Builds d'équipe et clique sur l'équipe que tu as créée pour la proposer.",
+    "Ouvre Tes Builds d'équipe et choisis l'équipe que tu as créée pour la proposer.",
   "tutorial.menu.arena.signupDone": "Propose ton équipe",
   "tutorial.menu.arena.signupTimeout":
     "Le temps est écoulé, le salon a donc choisi une équipe pour toi.",

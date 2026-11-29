@@ -1494,7 +1494,7 @@ export default {
   "tutorial.menu.arena.queue":
     "给你的队伍投票，然后选一个角色。两件事都完成后，你的小队就进入队列。",
   "tutorial.menu.arena.queueDone": "进入队列",
-  "tutorial.menu.arena.signup": "打开你的队伍配置，点击你做的队伍即可提议它。",
+  "tutorial.menu.arena.signup": "打开你的队伍配置，选择你做的队伍即可提议它。",
   "tutorial.menu.arena.signupDone": "提议你的队伍",
   "tutorial.menu.arena.signupTimeout": "时间到了，大厅为你选了一支队伍。",
   "tutorial.menu.arena.size": "把队伍人数设为2v2。只有人数相同的队伍才会相遇。",

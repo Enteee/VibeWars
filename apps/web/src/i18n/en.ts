@@ -1603,7 +1603,7 @@ export const en = {
   "tutorial.menu.arena.queue":
     "Vote for your team, then take a character. Once both are done, your party is queued.",
   "tutorial.menu.arena.queueDone": "Join the queue",
-  "tutorial.menu.arena.signup": "Open Your Team Builds and click the team you made to propose it.",
+  "tutorial.menu.arena.signup": "Open Your Team Builds and choose the team you made to propose it.",
   "tutorial.menu.arena.signupDone": "Propose your team",
   "tutorial.menu.arena.signupTimeout": "Time ran out, so the lobby picked a team for you.",
   "tutorial.menu.arena.size":

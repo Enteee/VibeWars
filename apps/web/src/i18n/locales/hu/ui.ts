@@ -1617,7 +1617,7 @@ export default {
     "Szavazz a csapatodra, majd válassz egy karaktert. Ha mindkettő megvan, a csapatod sorba áll.",
   "tutorial.menu.arena.queueDone": "Állj sorba",
   "tutorial.menu.arena.signup":
-    "Nyisd meg a Csapatbuildjeid fület, és kattints az általad készített csapatra, hogy javasold.",
+    "Nyisd meg a Csapatbuildjeid fület, és válaszd ki az általad készített csapatot, hogy javasold.",
   "tutorial.menu.arena.signupDone": "Javasold a csapatod",
   "tutorial.menu.arena.signupTimeout": "Lejárt az idő, ezért a lobby választott neked csapatot.",
   "tutorial.menu.arena.size":

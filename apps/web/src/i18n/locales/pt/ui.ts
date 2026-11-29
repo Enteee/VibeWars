@@ -1683,7 +1683,7 @@ export default {
     "Vote na sua equipe e depois pegue um personagem. Feitas as duas coisas, seu grupo entra na fila.",
   "tutorial.menu.arena.queueDone": "Entre na fila",
   "tutorial.menu.arena.signup":
-    "Abra Suas Builds de Equipe e clique na equipe que você criou para propô-la.",
+    "Abra Suas Builds de Equipe e escolha a equipe que você criou para propô-la.",
   "tutorial.menu.arena.signupDone": "Proponha sua equipe",
   "tutorial.menu.arena.signupTimeout":
     "O tempo acabou, por isso o lobby escolheu uma equipa por ti.",

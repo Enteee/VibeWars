@@ -1628,7 +1628,7 @@ export default {
     "Stimm für dein Team, dann nimm einen Charakter. Sobald beides erledigt ist, steht deine Gruppe in der Warteschlange.",
   "tutorial.menu.arena.queueDone": "Tritt der Warteschlange bei",
   "tutorial.menu.arena.signup":
-    "Öffne Deine Team-Builds und klick auf das Team, das du gebaut hast, um es vorzuschlagen.",
+    "Öffne Deine Team-Builds und wähle das Team, das du gebaut hast, um es vorzuschlagen.",
   "tutorial.menu.arena.signupDone": "Schlag dein Team vor",
   "tutorial.menu.arena.signupTimeout":
     "Die Zeit ist abgelaufen, also hat die Lobby ein Team für dich gewählt.",

@@ -1700,7 +1700,7 @@ export default {
     "Vota por tu equipo y luego toma un personaje. Cuando hayas hecho ambas cosas, tu grupo entra en la cola.",
   "tutorial.menu.arena.queueDone": "Entra en la cola",
   "tutorial.menu.arena.signup":
-    "Abre Tus builds de equipo y haz clic en el equipo que creaste para proponerlo.",
+    "Abre Tus builds de equipo y elige el equipo que creaste para proponerlo.",
   "tutorial.menu.arena.signupDone": "Propón tu equipo",
   "tutorial.menu.arena.signupTimeout":
     "Se acabó el tiempo, así que la sala eligió un equipo por ti.",

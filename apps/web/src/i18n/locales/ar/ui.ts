@@ -1800,7 +1800,7 @@ export default {
   "tutorial.menu.arena.queue":
     "صوّت لفريقك، ثم خذ شخصية. عندما تنتهي من الاثنين، تدخل مجموعتك الطابور.",
   "tutorial.menu.arena.queueDone": "ادخل الطابور",
-  "tutorial.menu.arena.signup": "افتح بنى فرقك وانقر الفريق الذي صنعته لتقترحه.",
+  "tutorial.menu.arena.signup": "افتح بنى فرقك واختر الفريق الذي صنعته لتقترحه.",
   "tutorial.menu.arena.signupDone": "اقترح فريقك",
   "tutorial.menu.arena.signupTimeout": "انتهى الوقت، فاختارت الردهة فريقًا لك.",
   "tutorial.menu.arena.size": "اضبط حجم الفريق على 2v2. لا تتقابل إلا الفرق ذات الحجم نفسه.",

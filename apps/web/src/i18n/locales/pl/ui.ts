@@ -1738,7 +1738,7 @@ export default {
     "Zagłosuj na swoją drużynę, potem weź postać. Gdy zrobisz jedno i drugie, twoja grupa trafi do kolejki.",
   "tutorial.menu.arena.queueDone": "Dołącz do kolejki",
   "tutorial.menu.arena.signup":
-    "Otwórz Twoje buildy drużyn i kliknij utworzoną drużynę, aby ją zaproponować.",
+    "Otwórz Twoje buildy drużyn i wybierz utworzoną drużynę, aby ją zaproponować.",
   "tutorial.menu.arena.signupDone": "Zaproponuj drużynę",
   "tutorial.menu.arena.signupTimeout": "Czas minął, więc lobby wybrało drużynę za ciebie.",
   "tutorial.menu.arena.size":

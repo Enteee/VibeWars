@@ -1614,7 +1614,7 @@ export default {
     "Stem op je team en neem dan een personage. Zodra beide gedaan zijn, staat je groep in de wachtrij.",
   "tutorial.menu.arena.queueDone": "Ga in de wachtrij",
   "tutorial.menu.arena.signup":
-    "Open Jouw Teambuilds en klik op het team dat je maakte om het voor te stellen.",
+    "Open Jouw Teambuilds en kies het team dat je maakte om het voor te stellen.",
   "tutorial.menu.arena.signupDone": "Stel je team voor",
   "tutorial.menu.arena.signupTimeout":
     "De tijd is om, dus de lobby heeft een team voor je gekozen.",

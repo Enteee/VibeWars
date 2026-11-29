@@ -1521,7 +1521,7 @@ export default {
   "tutorial.menu.arena.queue":
     "팀에 투표한 뒤 캐릭터를 고르세요. 둘 다 마치면 파티가 대기열에 들어갑니다.",
   "tutorial.menu.arena.queueDone": "대기열 참가",
-  "tutorial.menu.arena.signup": "내 팀 빌드를 열고, 만든 팀을 클릭해 제안하세요.",
+  "tutorial.menu.arena.signup": "내 팀 빌드를 열고, 만든 팀을 골라 제안하세요.",
   "tutorial.menu.arena.signupDone": "팀 제안하기",
   "tutorial.menu.arena.signupTimeout": "시간이 다 되어 로비가 팀을 대신 골랐습니다.",
   "tutorial.menu.arena.size": "팀 규모를 2v2로 정하세요. 같은 규모의 팀끼리만 만납니다.",

@@ -1678,7 +1678,7 @@ export default {
     "Glasaj za svoj tim, zatim uzmi lik. Kad obaviš oboje, tvoja družina je u redu čekanja.",
   "tutorial.menu.arena.queueDone": "Uđi u red čekanja",
   "tutorial.menu.arena.signup":
-    "Otvori Tvoji timski sastavi i klikni tim koji si napravio da ga predložiš.",
+    "Otvori Tvoji timski sastavi i odaberi tim koji si napravio da ga predložiš.",
   "tutorial.menu.arena.signupDone": "Predloži svoj tim",
   "tutorial.menu.arena.signupTimeout": "Vrijeme je isteklo, pa je predvorje odabralo tim za tebe.",
   "tutorial.menu.arena.size": "Postavi veličinu tima na 2v2. Sastaju se samo timovi iste veličine.",

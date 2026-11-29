@@ -1602,7 +1602,7 @@ export default {
     "به تیمت رأی بده، بعد یک شخصیت بردار. وقتی هر دو انجام شد، گروهت در صف قرار می‌گیرد.",
   "tutorial.menu.arena.queueDone": "وارد صف شو",
   "tutorial.menu.arena.signup":
-    "بیلدهای تیمی تو را باز کن و روی تیمی که ساختی کلیک کن تا پیشنهادش بدهی.",
+    "بیلدهای تیمی تو را باز کن و تیمی را که ساختی انتخاب کن تا پیشنهادش بدهی.",
   "tutorial.menu.arena.signupDone": "تیمت را پیشنهاد بده",
   "tutorial.menu.arena.signupTimeout": "زمان تمام شد، پس لابی برایت تیمی انتخاب کرد.",
   "tutorial.menu.arena.size":

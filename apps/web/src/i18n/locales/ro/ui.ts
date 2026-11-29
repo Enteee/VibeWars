@@ -1691,7 +1691,7 @@ export default {
     "Votează-ți echipa, apoi ia un personaj. După ce le faci pe amândouă, grupul tău intră în coadă.",
   "tutorial.menu.arena.queueDone": "Intră în coadă",
   "tutorial.menu.arena.signup":
-    "Deschide Buildurile tale de echipă și dă clic pe echipa pe care ai făcut-o ca s-o propui.",
+    "Deschide Buildurile tale de echipă și alege echipa pe care ai făcut-o ca s-o propui.",
   "tutorial.menu.arena.signupDone": "Propune-ți echipa",
   "tutorial.menu.arena.signupTimeout":
     "Timpul a expirat, așa că lobby-ul a ales o echipă pentru tine.",

@@ -1723,7 +1723,7 @@ export default {
     "Hlasuj pro svůj tým a pak si vezmi postavu. Jakmile uděláš obojí, tvoje parta je ve frontě.",
   "tutorial.menu.arena.queueDone": "Vstup do fronty",
   "tutorial.menu.arena.signup":
-    "Otevři Tvoje Týmové buildy a klikni na tým, který jsi vytvořil, abys ho navrhl.",
+    "Otevři Tvoje Týmové buildy a vyber tým, který jsi vytvořil, abys ho navrhl.",
   "tutorial.menu.arena.signupDone": "Navrhni svůj tým",
   "tutorial.menu.arena.signupTimeout": "Čas vypršel, takže lobby vybrala tým za tebe.",
   "tutorial.menu.arena.size":

@@ -1623,7 +1623,7 @@ export default {
     "Äänestä tiimiäsi ja ota sitten hahmo. Kun molemmat on tehty, porukkasi on jonossa.",
   "tutorial.menu.arena.queueDone": "Liity jonoon",
   "tutorial.menu.arena.signup":
-    "Avaa Omat tiimibuildit ja ehdota tekemääsi tiimiä napsauttamalla sitä.",
+    "Avaa Omat tiimibuildit ja ehdota tekemääsi tiimiä valitsemalla se.",
   "tutorial.menu.arena.signupDone": "Ehdota tiimiäsi",
   "tutorial.menu.arena.signupTimeout": "Aika loppui, joten aula valitsi joukkueen puolestasi.",
   "tutorial.menu.arena.size":

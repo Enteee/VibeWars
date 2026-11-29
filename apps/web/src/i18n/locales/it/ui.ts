@@ -1691,7 +1691,7 @@ export default {
     "Vota la tua squadra, poi prendi un personaggio. Fatte entrambe le cose, il tuo gruppo è in coda.",
   "tutorial.menu.arena.queueDone": "Entra in coda",
   "tutorial.menu.arena.signup":
-    "Apri Le tue Build di squadra e fai clic sulla squadra che hai creato per proporla.",
+    "Apri Le tue Build di squadra e scegli la squadra che hai creato per proporla.",
   "tutorial.menu.arena.signupDone": "Proponi la tua squadra",
   "tutorial.menu.arena.signupTimeout":
     "Il tempo è scaduto, quindi la lobby ha scelto una squadra per te.",

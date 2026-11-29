@@ -1727,7 +1727,7 @@ export default {
     "Hlasuj za svoj tím a potom si vezmi postavu. Keď urobíš oboje, tvoja partia je v rade.",
   "tutorial.menu.arena.queueDone": "Postav sa do radu",
   "tutorial.menu.arena.signup":
-    "Otvor Tvoje tímové buildy a klikni na tím, ktorý si vytvoril, aby si ho navrhol.",
+    "Otvor Tvoje tímové buildy a vyber tím, ktorý si vytvoril, aby si ho navrhol.",
   "tutorial.menu.arena.signupDone": "Navrhni svoj tím",
   "tutorial.menu.arena.signupTimeout": "Čas vypršal, takže lobby vybralo tím za teba.",
   "tutorial.menu.arena.size":

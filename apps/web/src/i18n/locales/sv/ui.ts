@@ -1604,7 +1604,7 @@ export default {
     "Rösta på ditt lag och ta sedan en karaktär. När båda är gjorda står din grupp i kön.",
   "tutorial.menu.arena.queueDone": "Ställ dig i kön",
   "tutorial.menu.arena.signup":
-    "Öppna Dina lagbuilds och klicka på laget du gjorde för att föreslå det.",
+    "Öppna Dina lagbuilds och välj laget du gjorde för att föreslå det.",
   "tutorial.menu.arena.signupDone": "Föreslå ditt lag",
   "tutorial.menu.arena.signupTimeout": "Tiden tog slut, så lobbyn valde ett lag åt dig.",
   "tutorial.menu.arena.size": "Sätt lagstorleken till 2v2. Bara lag av samma storlek möts.",

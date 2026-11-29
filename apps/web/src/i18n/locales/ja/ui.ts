@@ -1535,7 +1535,7 @@ export default {
   "tutorial.menu.arena.queue":
     "自分のチームに投票し、キャラクターを選ぼう。両方終わると、パーティーがキューに入る。",
   "tutorial.menu.arena.queueDone": "キューに入る",
-  "tutorial.menu.arena.signup": "チームビルドを開き、作ったチームをクリックして提案しよう。",
+  "tutorial.menu.arena.signup": "チームビルドを開き、作ったチームを選んで提案しよう。",
   "tutorial.menu.arena.signupDone": "チームを提案する",
   "tutorial.menu.arena.signupTimeout": "時間切れになったので、ロビーがチームを選んだ。",
   "tutorial.menu.arena.size": "チーム人数を2v2にしよう。同じ人数のチーム同士だけが対戦する。",

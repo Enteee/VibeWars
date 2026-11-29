@@ -1607,7 +1607,7 @@ export default {
   "tutorial.menu.arena.queue":
     "Takımına oy ver, sonra bir karakter al. İkisi de bitince grubun sıraya girer.",
   "tutorial.menu.arena.queueDone": "Sıraya gir",
-  "tutorial.menu.arena.signup": "Takım Dizilimlerin'i aç ve önermek için yaptığın takıma tıkla.",
+  "tutorial.menu.arena.signup": "Takım Dizilimlerin'i aç ve önermek için yaptığın takımı seç.",
   "tutorial.menu.arena.signupDone": "Takımını öner",
   "tutorial.menu.arena.signupTimeout": "Süre doldu, bu yüzden lobi senin için bir takım seçti.",
   "tutorial.menu.arena.size":

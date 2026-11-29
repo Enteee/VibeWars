@@ -1510,7 +1510,7 @@ export default {
   "tutorial.menu.arena.queue":
     "โหวตให้ทีมของคุณ แล้วเลือกตัวละคร เมื่อทำครบทั้งสองอย่าง ปาร์ตี้ของคุณจะเข้าคิว",
   "tutorial.menu.arena.queueDone": "เข้าคิว",
-  "tutorial.menu.arena.signup": "เปิดทีมบิลด์ของคุณ แล้วคลิกทีมที่คุณสร้างเพื่อเสนอทีมนั้น",
+  "tutorial.menu.arena.signup": "เปิดทีมบิลด์ของคุณ แล้วเลือกทีมที่คุณสร้างเพื่อเสนอทีมนั้น",
   "tutorial.menu.arena.signupDone": "เสนอทีมของคุณ",
   "tutorial.menu.arena.signupTimeout": "หมดเวลาแล้ว ล็อบบี้จึงเลือกทีมให้คุณ",
   "tutorial.menu.arena.size": "ตั้งขนาดทีมเป็น 2v2 จะเจอกันเฉพาะทีมที่ขนาดเท่ากันเท่านั้น",

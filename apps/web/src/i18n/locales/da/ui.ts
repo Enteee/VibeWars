@@ -1603,7 +1603,7 @@ export default {
     "Stem på dit hold, og tag så en karakter. Når begge dele er gjort, står din gruppe i køen.",
   "tutorial.menu.arena.queueDone": "Gå i køen",
   "tutorial.menu.arena.signup":
-    "Åbn Dine Holdbuilds, og klik på det hold, du lavede, for at foreslå det.",
+    "Åbn Dine Holdbuilds, og vælg det hold, du lavede, for at foreslå det.",
   "tutorial.menu.arena.signupDone": "Foreslå dit hold",
   "tutorial.menu.arena.signupTimeout": "Tiden løb ud, så lobbyen valgte et hold for dig.",
   "tutorial.menu.arena.size":

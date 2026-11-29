@@ -1536,7 +1536,7 @@ export default {
     "Pilih timmu, lalu ambil satu karakter. Setelah keduanya selesai, rombonganmu masuk antrean.",
   "tutorial.menu.arena.queueDone": "Masuk antrean",
   "tutorial.menu.arena.signup":
-    "Buka Build Timmu dan klik tim yang kamu buat untuk mengusulkannya.",
+    "Buka Build Timmu dan pilih tim yang kamu buat untuk mengusulkannya.",
   "tutorial.menu.arena.signupDone": "Usulkan timmu",
   "tutorial.menu.arena.signupTimeout": "Waktu habis, jadi lobi memilihkan tim untukmu.",
   "tutorial.menu.arena.size":
