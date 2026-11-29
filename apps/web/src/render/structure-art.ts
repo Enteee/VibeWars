@@ -756,6 +756,22 @@ const nothing = (): void => undefined;
 /** The looks walked under, whose top fades while a body is under it, as an overhang does (#3312). */
 export const FADING_TOP_LOOKS: ReadonlySet<DeckLook> = new Set<DeckLook>(["arch"]);
 
+/**
+ * The looks built of stone, whose top is the biome's baked deck stone
+ * (#4310): not wood, earth, plaster or snow, which keep their own top.
+ */
+export const STONE_TOP_LOOKS: ReadonlySet<DeckLook> = new Set<DeckLook>([
+  "platform",
+  "tower",
+  "wall-walk",
+  "bridge-stone",
+  "ledge",
+  "ruin",
+  "arch",
+  "gatehouse-roof",
+  "plinth",
+]);
+
 export const DECK_ART: Record<DeckLook, DeckArt> = {
   /**
    * A raised block of built stone (#3484): planked north to south, a lit

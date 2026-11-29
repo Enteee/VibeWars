@@ -9,7 +9,8 @@ import { shapeOutline } from "./layer-surfaces.js";
  * paint it: no Phaser here, so it can be tested in Node. The scene bakes
  * them into one texture per paving when the map changes, never per frame.
  * The pattern is seeded from the paving's id, so it is the same on every
- * reload and every peer.
+ * reload and every peer. A cobble or a flagstone is the biome's baked
+ * stone (#4310), filled with its tile's pattern.
  */
 
 export type PavingCommand =
@@ -25,7 +26,8 @@ export type PavingCommand =
       readonly alpha: number;
       readonly width: number;
       readonly points: readonly Vec2[];
-    };
+    }
+  | { readonly kind: "stone"; readonly points: readonly Vec2[] };
 
 export interface PavingDrawing {
   /** The world rectangle the commands draw in: the area and its soft edge. */
@@ -103,13 +105,19 @@ export function pavingDrawing(paving: StonePaving, colours: PavingLookColours): 
     fill(colours.bed, 1, outline);
   }
   for (const stone of stones) {
-    const tone = shade(colours.stone, random() * 0.18);
+    const darker = random() * 0.18;
     fill(
       colours.rim,
       0.6,
       stone.map((corner) => ({ x: corner.x + 0.8, y: corner.y + 1 })),
     );
-    fill(tone, 1, stone);
+    if (paving.look === "dirt") {
+      fill(shade(colours.stone, darker), 1, stone);
+    } else {
+      // Each stone a shade off the next, as `shade` darkens a flat one.
+      commands.push({ kind: "stone", points: stone });
+      fill(0x000000, darker, stone);
+    }
     fill(colours.light, 0.35, shrunk(stone, 0.55, { x: -0.6, y: -0.8 }));
   }
   if (paving.look !== "dirt") {
@@ -304,6 +312,9 @@ export type PavingCanvas = Pick<
   | "globalAlpha"
 >;
 
+/** What a paving's stones are filled with: its biome's top tile as a pattern in world units. */
+export type PavingStone = CanvasRenderingContext2D["fillStyle"];
+
 /** Pixels per world unit of a paving's texture at most, however small the map's pavings are. */
 export const PAVING_TEXTURE_SCALE = 2;
 /** The longest side of one paving's texture. */
@@ -351,11 +362,12 @@ export function pavingTextureSizes(
 export function paintPaving(
   context: PavingCanvas,
   drawing: PavingDrawing,
+  stone: PavingStone,
   scale: number,
   pieces: readonly PavingTunnelPiece[],
   holes: readonly PavingPixels[],
 ): void {
-  paintCommands(context, drawing, scale, { left: 0, top: 0 });
+  paintCommands(context, drawing, stone, scale, { left: 0, top: 0 });
   context.setTransform(1, 0, 0, 1, 0, 0);
   for (const pixels of [...pieces.map((piece) => piece.pixels), ...holes]) {
     context.clearRect(pixels.left, pixels.top, pixels.width, pixels.height);
@@ -456,16 +468,21 @@ function pavingPixelsOver(
 export function paintPavingPiece(
   context: PavingCanvas,
   drawing: PavingDrawing,
+  stone: PavingStone,
   scale: number,
   piece: PavingTunnelPiece,
 ): void {
-  paintCommands(context, drawing, scale, piece.pixels);
+  paintCommands(context, drawing, stone, scale, piece.pixels);
 }
 
-/** `drawing`'s commands at `scale`, the texture's pixel `origin` at the canvas's corner. */
+/**
+ * `drawing`'s commands at `scale`, the texture's pixel `origin` at the
+ * canvas's corner, its stones in `stone`.
+ */
 function paintCommands(
   context: PavingCanvas,
   drawing: PavingDrawing,
+  stone: PavingStone,
   scale: number,
   origin: { readonly left: number; readonly top: number },
 ): void {
@@ -483,6 +500,12 @@ function paintCommands(
       context.lineTo(corner.x, corner.y);
     }
     context.closePath();
+    if (command.kind === "stone") {
+      context.globalAlpha = 1;
+      context.fillStyle = stone;
+      context.fill();
+      continue;
+    }
     const colour = `#${command.colour.toString(16).padStart(6, "0")}`;
     context.globalAlpha = command.alpha;
     if (command.kind === "fill") {

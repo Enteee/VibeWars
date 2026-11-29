@@ -2,7 +2,30 @@ import type { ProfessionId } from "@vibewars/game-core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { FakeElement } from "./fake-dom.test-support.js";
-import { mountProfessionPicker, type ProfessionPickerOptions } from "./profession-picker.js";
+import {
+  gridShift,
+  mountProfessionPicker,
+  type ProfessionPickerOptions,
+} from "./profession-picker.js";
+
+describe("an open grid's shift into the window (#4342)", () => {
+  it("does not move a grid that fits", () => {
+    expect(gridShift(20, 300, 390, 8)).toBe(0);
+  });
+
+  it("moves one off the right edge back in", () => {
+    expect(gridShift(200, 374, 390, 8)).toBe(-192);
+  });
+
+  it("moves one off the left edge back in", () => {
+    expect(gridShift(-30, 300, 390, 8)).toBe(38);
+  });
+
+  it("keeps the start margin when the grid is wider than the window allows", () => {
+    expect(gridShift(200, 400, 390, 8)).toBe(-192);
+    expect(gridShift(-30, 400, 390, 8)).toBe(38);
+  });
+});
 
 describe("the profession picker (#4325)", () => {
   let picks: (readonly [ProfessionId, ProfessionId | undefined])[];
@@ -14,7 +37,14 @@ describe("the profession picker (#4325)", () => {
       createElement: () => new FakeElement(),
       addEventListener: () => undefined,
       removeEventListener: () => undefined,
+      documentElement: { clientWidth: 1280 },
     });
+    vi.stubGlobal("window", {
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    });
+    vi.stubGlobal("scrollX", 0);
+    vi.stubGlobal("getComputedStyle", () => ({ direction: "ltr" }));
   });
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -84,5 +114,37 @@ describe("the profession picker (#4325)", () => {
     const values = host.all("editor-profession").map((each) => each.dataset.value);
     expect(values.slice(-2)).toEqual(["ranger", "mesmer"]);
     expect(picks).toEqual([]);
+  });
+
+  it("stays open when only the height changes, and closes when the width does", () => {
+    const page = { clientWidth: 390 };
+    const onResize: (() => void)[] = [];
+    vi.stubGlobal("document", {
+      createElement: () => new FakeElement(),
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      documentElement: page,
+    });
+    vi.stubGlobal("window", {
+      addEventListener: (type: string, listener: () => void) => {
+        if (type === "resize") {
+          onResize.push(listener);
+        }
+      },
+      removeEventListener: () => undefined,
+    });
+    const host = mounted();
+    open(host, "primary");
+    const grid = host.all("profession-grid")[0];
+    // The URL bar sliding away on scroll: same width, taller window.
+    onResize.forEach((listener) => {
+      listener();
+    });
+    expect(grid?.hidden).toBe(false);
+    page.clientWidth = 844;
+    onResize.forEach((listener) => {
+      listener();
+    });
+    expect(grid?.hidden).toBe(true);
   });
 });

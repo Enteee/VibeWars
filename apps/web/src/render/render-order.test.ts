@@ -91,6 +91,7 @@ describe("renderOrder (#2810, section 8: 12)", () => {
       { kind: "tunnel-grain", deckLayer: layer, part: "lines" },
       { kind: "lip-grain", deckLayer: layer, part: "lines" },
       { kind: "tunnel-seam", deckLayer: layer },
+      { kind: "deck-texture", deckLayer: layer },
       { kind: "deck", deckLayer: layer },
       { kind: "overhang", layer },
       { kind: "ramp", upperLayer: layer },

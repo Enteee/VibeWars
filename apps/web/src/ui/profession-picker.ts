@@ -106,6 +106,24 @@ const PICKER_TEXT: Readonly<
   },
 };
 
+/** How far an open grid stays from the window's sides, in px (#4342). */
+const GRID_MARGIN = 8;
+
+/**
+ * The shift, in px along the inline axis, that brings a grid at `left`,
+ * `width` wide, inside `[margin, viewport - margin]` (#4342). A grid too
+ * wide for that keeps its start at the start margin. Physical: a
+ * right-to-left caller passes its distance from the right edge and negates.
+ */
+export function gridShift(left: number, width: number, viewport: number, margin: number): number {
+  const start = margin - left;
+  const end = viewport - margin - (left + width);
+  if (start > 0 || width > viewport - 2 * margin) {
+    return start;
+  }
+  return Math.min(0, end);
+}
+
 /** The two pickers, appended to `host`, showing `options`' pair until `set` says otherwise. */
 export function mountProfessionPicker(
   host: HTMLElement,
@@ -170,10 +188,50 @@ function professionField(
   };
   const close = (): void => {
     grid.hidden = true;
+    shiftTo(0);
     // Built afresh on every open, from the pair as it is then.
     grid.replaceChildren();
     opener.setAttribute("aria-expanded", "false");
     document.removeEventListener("pointerdown", onOutside, { capture: true });
+    window.removeEventListener("resize", onResize);
+  };
+  // A phone fires resize as its URL bar slides away on scroll or its keyboard
+  // shows: only a change of width, a rotation, closes it.
+  let openWidth = 0;
+  const onResize = (): void => {
+    if (document.documentElement.clientWidth !== openWidth) {
+      close();
+    }
+  };
+  let shift = 0;
+  const shiftTo = (px: number): void => {
+    shift = px;
+    grid.style.setProperty("--profession-grid-shift", px === 0 ? "" : `${String(px)}px`);
+  };
+  // Kept inside the window: a field mid-screen on a phone would run it off
+  // the edge. Laid out even once past it, a phone widens the page to it and
+  // keeps it wide, so it is never measured there: shown first at the window's
+  // edge on its own side, where nothing it holds can reach past, and moved in
+  // from that. Measured against the page's width, not innerWidth.
+  const preplace = (rtl: boolean): void => {
+    let holder = wrapper;
+    while (holder.parentElement !== null && getComputedStyle(holder).position === "static") {
+      holder = holder.parentElement;
+    }
+    const box = holder.getBoundingClientRect();
+    const viewport = document.documentElement.clientWidth;
+    shiftTo(rtl ? viewport - GRID_MARGIN - box.right : GRID_MARGIN - box.left);
+  };
+  const place = (rtl: boolean): void => {
+    const rect = grid.getBoundingClientRect();
+    // Where it opens unshifted, and with no scroll.
+    const left = rect.left - shift + scrollX;
+    const viewport = document.documentElement.clientWidth;
+    shiftTo(
+      rtl
+        ? -gridShift(viewport - (left + rect.width), rect.width, viewport, GRID_MARGIN)
+        : gridShift(left, rect.width, viewport, GRID_MARGIN),
+    );
   };
   const open = (): void => {
     grid.replaceChildren(
@@ -211,10 +269,18 @@ function professionField(
         return cell;
       }),
     );
+    const rtl = getComputedStyle(grid).direction === "rtl";
+    preplace(rtl);
     grid.hidden = false;
+    place(rtl);
     opener.setAttribute("aria-expanded", "true");
     document.addEventListener("pointerdown", onOutside, { capture: true });
+    // A rotated or narrowed window closes it, and the button re-measures.
+    openWidth = document.documentElement.clientWidth;
+    window.addEventListener("resize", onResize);
     (grid.querySelector<HTMLElement>(".is-current") ?? grid.querySelector("button"))?.focus();
+    // Again: bringing the focused cell into view can scroll what holds the field.
+    place(rtl);
   };
   grid.addEventListener("keydown", (event: KeyboardEvent) => {
     if (event.key === "Escape") {

@@ -23,6 +23,8 @@ import {
 } from "./paving-painter.js";
 
 const colours = BIOME.desert.paving;
+/** What the scene fills stones with: its biome's top tile, as a pattern (#4310). */
+const STONE = {} as CanvasPattern;
 const LOOKS = ["cobbles", "flagstones", "dirt"] as const;
 
 /** Inside `outline`, or on its edge, where a stone cut by it ends. */
@@ -90,6 +92,36 @@ describe("paving (#3210)", () => {
       );
     }
   });
+
+  it.each(["cobbles", "flagstones"] as const)(
+    "fills each stone of %s with the stone pattern, its joints in their colour (#4310)",
+    (look) => {
+      const drawing = pavingDrawing(street({ look }), colours[look]);
+      const filled: unknown[] = [];
+      const style: { fill: unknown } = { fill: undefined };
+      const context = new Proxy({} as PavingCanvas, {
+        get:
+          (_target, name) =>
+          (..._args: unknown[]) => {
+            if (name === "fill") {
+              filled.push(style.fill);
+            }
+          },
+        set: (_target, name, value: unknown) => {
+          if (name === "fillStyle") {
+            style.fill = value;
+          }
+          return true;
+        },
+      });
+      paintPaving(context, drawing, STONE, 1, [], []);
+      const hex = (colour: number): string => `#${colour.toString(16).padStart(6, "0")}`;
+      expect(filled.filter((fill) => fill === STONE)).toHaveLength(drawing.stones.length);
+      expect(filled).not.toContain(hex(colours[look].stone));
+      expect(filled).toContain(hex(colours[look].rim));
+      expect(filled).toContain(hex(colours[look].bed));
+    },
+  );
 
   it("is laid in the biome's tones, and in the flat palette's on a map of one layer", () => {
     expect(BIOME.desert.paving.cobbles.stone).not.toBe(BIOME.hall.paving.cobbles.stone);
@@ -283,12 +315,12 @@ describe("pavingTunnelPieces (#3272)", () => {
       return seen;
     };
     const whole = calls((context) => {
-      paintPaving(context, drawing, size.scale, [piece], []);
+      paintPaving(context, drawing, STONE, size.scale, [piece], []);
     });
     const { left, top, width, height } = piece.pixels;
     expect(whole.at(-1)).toEqual(["clearRect", left, top, width, height]);
     const part = calls((context) => {
-      paintPavingPiece(context, drawing, size.scale, piece);
+      paintPavingPiece(context, drawing, STONE, size.scale, piece);
     });
     const [, a, b, c, d, e, f] = part[0] ?? [];
     expect([a, b, c, d]).toEqual([size.scale, 0, 0, size.scale]);
@@ -318,7 +350,7 @@ describe("pavingTunnelPieces (#3272)", () => {
         },
       set: () => true,
     });
-    paintPaving(context, drawing, size.scale, [], cut);
+    paintPaving(context, drawing, STONE, size.scale, [], cut);
     expect(seen.at(-1)).toEqual(["clearRect", hole.left, hole.top, hole.width, hole.height]);
   });
 

@@ -764,6 +764,71 @@ describe("LightingPass", () => {
     expect(images.every(({ visible }) => visible)).toBe(true);
   });
 
+  describe("built in steps (#4318)", () => {
+    const LAYERED: MapStructure = { ...STRUCTURE, layerCount: 3 };
+    const LIT: MapLighting = { ...SUNLIT, lights: [light("lamp", 1, 0)] };
+    /** A schedule that holds its tasks until the test runs them. */
+    const heldSchedule = (): { tasks: (() => void)[]; schedule: (task: () => void) => void } => {
+      const tasks: (() => void)[] = [];
+      return { tasks, schedule: (task) => tasks.push(task) };
+    };
+    const runAll = (tasks: (() => void)[]): number => {
+      let ran = 0;
+      for (let task = tasks.shift(); task !== undefined; task = tasks.shift()) {
+        task();
+        ran += 1;
+      }
+      return ran;
+    };
+
+    it("builds one layer a task, and ends as a build at once does", async () => {
+      const once = fakeScene();
+      new LightingPass(once.scene).show(LIT, LAYERED, [], 400, 400, false);
+      const stepped = fakeScene();
+      const { tasks, schedule } = heldSchedule();
+      const built = new LightingPass(stepped.scene).showInSteps(
+        LIT,
+        LAYERED,
+        [],
+        400,
+        400,
+        false,
+        schedule,
+      );
+      expect(stepped.flats).toHaveLength(0);
+      for (let layer = 1; layer <= LAYERED.layerCount; layer += 1) {
+        tasks.shift()?.();
+        expect(stepped.flats).toHaveLength(layer);
+      }
+      runAll(tasks);
+      await built;
+      expect(stepped.flats.length).toBe(once.flats.length);
+      expect(stepped.images.length).toBe(once.images.length);
+      expect(stepped.drawn).toEqual(once.drawn);
+    });
+
+    it("leaves the layers after a destroy unbuilt, and still resolves", async () => {
+      const { scene, flats } = fakeScene();
+      const { tasks, schedule } = heldSchedule();
+      const pass = new LightingPass(scene);
+      const built = pass.showInSteps(LIT, LAYERED, [], 400, 400, false, schedule);
+      tasks.shift()?.();
+      expect(flats).toHaveLength(1);
+      pass.destroy();
+      runAll(tasks);
+      await built;
+      expect(flats).toHaveLength(1);
+    });
+
+    it("runs no step on a map not lit", async () => {
+      const { scene, flats } = fakeScene();
+      const { tasks, schedule } = heldSchedule();
+      await new LightingPass(scene).showInSteps(undefined, LAYERED, [], 400, 400, false, schedule);
+      expect(tasks).toHaveLength(0);
+      expect(flats).toHaveLength(0);
+    });
+  });
+
   describe("a tunnel's lights (#3350)", () => {
     const TUNNELLED: MapStructure = {
       ...STRUCTURE,
