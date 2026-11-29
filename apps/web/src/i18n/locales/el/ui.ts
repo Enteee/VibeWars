@@ -474,6 +474,8 @@ export default {
   "flyout.back": "Πίσω στη λίστα",
   "fullscreen.enter": "Πλήρης οθόνη",
   "fullscreen.leave": "Έξοδος από πλήρη οθόνη",
+  "fullscreen.escHint":
+    "Αυτό το πρόγραμμα περιήγησης βγαίνει από την πλήρη οθόνη με Esc. Το ⛶ την επαναφέρει.",
 
   "gearEditor.armor": "+{amount} πανοπλία",
   "gearEditor.armorPerSignet": "+{amount} πανοπλία ανά σφραγίδα στην μπάρα",

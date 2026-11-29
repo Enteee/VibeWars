@@ -100,6 +100,8 @@ pozostałe przyciski ekranu chowają się pod **☰**; na wierzchu zostaje tylko
 [?] otwiera Pomoc tak samo, jako okno pod nim z listą stron po lewej; mecz toczy się za nim dalej.
 Pomoc zamyka jej ×, Esc, kliknięcie poza oknem lub ponowne naciśnięcie [?].
 
+W Chrome lub Edge krótkie Esc na pełnym ekranie robi to, co Esc w grze; przytrzymaj Esc, aby wyjść z pełnego ekranu. W innych przeglądarkach Esc z niego wychodzi, a ⛶ go przywraca.
+
 **Podziel się bitem ze swoim lobby.** W edytorze bitów (♪, potem **Edytuj**)
 **Udostępnij w lobby** wysyła to, co wpisano, zapisane lub nie, wszystkim innym
 w lobby, które hostujesz lub do którego dołączono przez link (nigdy w lobby

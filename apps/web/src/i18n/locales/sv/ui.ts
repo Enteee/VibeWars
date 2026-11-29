@@ -465,6 +465,7 @@ export default {
   "flyout.back": "Tillbaka till listan",
   "fullscreen.enter": "Helskärm",
   "fullscreen.leave": "Lämna helskärm",
+  "fullscreen.escHint": "Den här webbläsaren lämnar helskärm med Esc. ⛶ tar tillbaka den.",
 
   "gearEditor.armor": "+{amount} rustning",
   "gearEditor.armorPerSignet": "+{amount} rustning per sigill på raden",

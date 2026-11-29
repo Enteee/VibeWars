@@ -469,6 +469,7 @@ export default {
   "flyout.back": "Zurück zur Liste",
   "fullscreen.enter": "Vollbild",
   "fullscreen.leave": "Vollbild beenden",
+  "fullscreen.escHint": "Dieser Browser beendet das Vollbild mit Esc. ⛶ holt es zurück.",
 
   "gearEditor.armor": "+{amount} Rüstung",
   "gearEditor.armorPerSignet": "+{amount} Rüstung pro Siegel auf deiner Leiste",

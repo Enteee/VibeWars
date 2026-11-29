@@ -1,6 +1,14 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { attachFullscreenButton, fullscreenButtonState, fullscreenTarget } from "./fullscreen.js";
+import {
+  attachFullscreenButton,
+  fullscreenButtonState,
+  fullscreenTarget,
+  type FullscreenKeyboard,
+} from "./fullscreen.js";
+
+const { toast } = vi.hoisted(() => ({ toast: vi.fn(() => () => undefined) }));
+vi.mock("./kit.js", () => ({ toast }));
 
 /** Just enough of a button: its icon, attributes and click listener. */
 class FakeButton {
@@ -24,6 +32,9 @@ class FakeButton {
   }
 }
 
+/** What goes fullscreen, the same in every fake document, as \`<html>\` is. */
+const ENTRY = {} as Element;
+
 /** A document whose fullscreen the test flips, as the browser would. */
 function fakeDocument(enabled: boolean) {
   let change: (() => void) | undefined;
@@ -42,13 +53,25 @@ function fakeDocument(enabled: boolean) {
     doc,
     /** The browser enters or leaves fullscreen, by a click or its own Esc. */
     set(fullscreen: boolean) {
-      doc.fullscreenElement = fullscreen ? ({} as Element) : null;
+      doc.fullscreenElement = fullscreen ? ENTRY : null;
       change?.();
     },
   };
 }
 
-function attach(enabled = true) {
+/** Keyboard Lock as Chromium has it: `lock` resolves, or is refused. */
+function fakeKeyboard(refuse = false) {
+  return {
+    lock: vi.fn((_keys: string[]) =>
+      refuse ? Promise.reject(new Error("not allowed")) : Promise.resolve(),
+    ),
+    unlock: vi.fn(),
+  };
+}
+
+/** \`keyboard\` undefined is a browser without Keyboard Lock, as Firefox. */
+function attach(enabled = true, ...keyboards: [FullscreenKeyboard?]) {
+  const keyboard = keyboards.length === 0 ? fakeKeyboard() : keyboards[0];
   const button = new FakeButton();
   const target = { requestFullscreen: vi.fn(() => Promise.resolve()) };
   const page = fakeDocument(enabled);
@@ -56,8 +79,14 @@ function attach(enabled = true) {
     button as unknown as HTMLButtonElement,
     target as unknown as HTMLElement,
     page.doc,
+    keyboard,
   );
   return { button, target, page, detach };
+}
+
+/** Let a refused `lock`'s catch run. */
+function settle(): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, 0));
 }
 
 describe("the fullscreen button (#454)", () => {
@@ -98,6 +127,73 @@ describe("the fullscreen button (#454)", () => {
     expect(button.click).toBeUndefined();
     page.set(true);
     expect(button.icon.src).toMatch(/\/fullscreen\.svg$/);
+  });
+});
+
+describe("Esc in fullscreen (#4413)", () => {
+  afterEach(() => {
+    toast.mockClear();
+    vi.restoreAllMocks();
+  });
+
+  it("holds only Esc while fullscreen, and lets go on leaving", () => {
+    const keyboard = fakeKeyboard();
+    const { page } = attach(true, keyboard);
+    page.set(true);
+    expect(keyboard.lock).toHaveBeenCalledOnce();
+    expect(keyboard.lock).toHaveBeenCalledWith(["Escape"]);
+    expect(keyboard.unlock).not.toHaveBeenCalled();
+    page.set(false);
+    expect(keyboard.unlock).toHaveBeenCalledOnce();
+  });
+
+  it("lets go of Esc when detached", () => {
+    const keyboard = fakeKeyboard();
+    const { page, detach } = attach(true, keyboard);
+    page.set(true);
+    detach();
+    expect(keyboard.unlock).toHaveBeenCalledOnce();
+    page.set(false);
+  });
+
+  it("says Esc leaves where there is no Keyboard Lock", () => {
+    const { page } = attach(true, undefined);
+    expect(() => page.set(true)).not.toThrow();
+    expect(toast).toHaveBeenCalledOnce();
+    expect(toast).toHaveBeenCalledWith(expect.stringContaining("⛶"));
+    page.set(false);
+  });
+
+  it("warns and says Esc leaves when the lock is refused", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const { page } = attach(true, fakeKeyboard(true));
+    page.set(true);
+    await settle();
+    expect(warn).toHaveBeenCalledOnce();
+    expect(toast).toHaveBeenCalledOnce();
+    page.set(false);
+  });
+
+  it("says nothing where the lock was taken", async () => {
+    const { page } = attach();
+    page.set(true);
+    await settle();
+    expect(toast).not.toHaveBeenCalled();
+    page.set(false);
+  });
+
+  it("says it once per entry, however many buttons are attached", () => {
+    const first = attach(true, undefined);
+    const second = attach(true, undefined);
+    // One document: both buttons hear the same change.
+    first.page.set(true);
+    second.page.set(true);
+    expect(toast).toHaveBeenCalledTimes(1);
+    first.page.set(false);
+    second.page.set(false);
+    first.page.set(true);
+    expect(toast).toHaveBeenCalledTimes(2);
+    first.page.set(false);
   });
 });
 

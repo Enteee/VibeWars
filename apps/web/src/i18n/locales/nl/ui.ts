@@ -466,6 +466,7 @@ export default {
   "flyout.back": "Terug naar de lijst",
   "fullscreen.enter": "Volledig scherm",
   "fullscreen.leave": "Volledig scherm uit",
+  "fullscreen.escHint": "Deze browser verlaat volledig scherm met Esc. ⛶ zet het terug.",
 
   "gearEditor.armor": "+{amount} pantser",
   "gearEditor.armorPerSignet": "+{amount} pantser per zegel op je balk",

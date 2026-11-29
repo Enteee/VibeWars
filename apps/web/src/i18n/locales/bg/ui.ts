@@ -470,6 +470,7 @@ export default {
   "flyout.back": "Обратно към списъка",
   "fullscreen.enter": "Цял екран",
   "fullscreen.leave": "Изход от цял екран",
+  "fullscreen.escHint": "Този браузър излиза от цял екран с Esc. ⛶ го връща.",
 
   "gearEditor.armor": "+{amount} броня",
   "gearEditor.armorPerSignet": "+{amount} броня за всеки печат в лентата",

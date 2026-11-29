@@ -1,5 +1,6 @@
 import { t } from "../i18n/index.js";
 import { fullscreenIcon } from "./icons.js";
+import { toast } from "./kit.js";
 
 /**
  * The ⛶ button (#454), in the top bar and in a match's HUD: the whole app
@@ -32,15 +33,41 @@ export interface FullscreenDocument {
 }
 
 /**
+ * The part of `navigator.keyboard` (Keyboard Lock) the button needs.
+ * Chromium has it; Firefox and Safari do not.
+ */
+export type FullscreenKeyboard =
+  { lock(keys: string[]): Promise<void>; unlock(): void } | undefined;
+
+/**
+ * The fullscreen entry the Esc hint was shown for (#4413): once per entry,
+ * however many buttons are attached. Cleared when fullscreen is left.
+ */
+let hinted: Element | null = null;
+
+/** Tell the player, once per entry, that Esc leaves fullscreen here. */
+function hintEsc(doc: FullscreenDocument): void {
+  const entry = doc.fullscreenElement;
+  if (entry === null || entry === hinted) {
+    return;
+  }
+  hinted = entry;
+  toast(t("fullscreen.escHint"));
+}
+
+/**
  * Make `button` toggle fullscreen on `target`. Its icon follows the
  * window, so leaving with the browser's own Esc updates it too. Hidden
- * where there is no fullscreen to have, as on an iPhone. Returns the
- * cleanup.
+ * where there is no fullscreen to have, as on an iPhone. In fullscreen
+ * the game holds Esc with `keyboard` (#4413), so a short press is the
+ * game's and a long one leaves; without it, a toast says Esc leaves.
+ * Returns the cleanup.
  */
 export function attachFullscreenButton(
   button: HTMLButtonElement,
   target: HTMLElement,
   doc: FullscreenDocument = document,
+  keyboard: FullscreenKeyboard = (navigator as { readonly keyboard?: FullscreenKeyboard }).keyboard,
 ): () => void {
   button.hidden = !doc.fullscreenEnabled;
   const paint = (): void => {
@@ -61,12 +88,34 @@ export function attachFullscreenButton(
       console.warn("[web] fullscreen refused", error);
     });
   };
+  const holdEsc = (): void => {
+    if (doc.fullscreenElement === null) {
+      hinted = null;
+      keyboard?.unlock();
+      return;
+    }
+    if (keyboard === undefined) {
+      hintEsc(doc);
+      return;
+    }
+    // Only Esc: no keys at all would lock every key, system ones too.
+    keyboard.lock(["Escape"]).catch((error: unknown) => {
+      // A frame without permission, an insecure page: Esc is the browser's.
+      console.warn("[web] keyboard lock refused", error);
+      hintEsc(doc);
+    });
+  };
+  const change = (): void => {
+    paint();
+    holdEsc();
+  };
   paint();
   button.addEventListener("click", toggle);
-  doc.addEventListener("fullscreenchange", paint);
+  doc.addEventListener("fullscreenchange", change);
   return () => {
     button.removeEventListener("click", toggle);
-    doc.removeEventListener("fullscreenchange", paint);
+    doc.removeEventListener("fullscreenchange", change);
+    keyboard?.unlock();
   };
 }
 

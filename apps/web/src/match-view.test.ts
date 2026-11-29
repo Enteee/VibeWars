@@ -19,6 +19,7 @@ import {
   type MapDeck,
 } from "./render/arena-snapshot.js";
 import { atRest } from "./render/pick.test-support.js";
+import { escapeIntent } from "./input/attack-key.js";
 
 function player(sessionId: string, knockdownRemaining: number): PlayerSnapshot {
   return {
@@ -108,6 +109,17 @@ describe("outcomeArrived (#2692)", () => {
 });
 
 describe("toArenaSnapshot", () => {
+  it("drops the target ring once Esc's clear lands (#1151, #4413)", () => {
+    const foe = { ...player("foe", 0), team: 1 };
+    const targeted = match([{ ...player("me", 0), targetSessionId: "foe" }, foe]);
+    expect(escapeIntent(targeted)).toBe("clear-target");
+    const ring = (snapshot: MatchSnapshot) =>
+      toArenaSnapshot(snapshot, new KnockdownLengths(), [], [], undefined, undefined).targetId;
+    expect(ring(targeted)).toBe("foe");
+    // The server took `{ kind: "target", targetSessionId: null }`.
+    expect(ring(match([player("me", 0), foe]))).toBeUndefined();
+  });
+
   it("carries a player's primary and secondary profession to its figure (#4175)", () => {
     const arena = toArenaSnapshot(
       match([

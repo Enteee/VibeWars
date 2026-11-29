@@ -433,6 +433,7 @@ export default {
   "flyout.back": "กลับไปที่รายการ",
   "fullscreen.enter": "เต็มจอ",
   "fullscreen.leave": "ออกจากเต็มจอ",
+  "fullscreen.escHint": "เบราว์เซอร์นี้ออกจากเต็มจอเมื่อกด Esc ⛶ จะกลับเข้าเต็มจออีกครั้ง",
 
   "gearEditor.armor": "+{amount} เกราะ",
   "gearEditor.armorPerSignet": "+{amount} เกราะ ต่อตราผนึกบนแถบ",

@@ -497,6 +497,7 @@ export default {
   "flyout.back": "Înapoi la listă",
   "fullscreen.enter": "Ecran complet",
   "fullscreen.leave": "Ieși din ecran complet",
+  "fullscreen.escHint": "Acest browser iese din ecran complet la Esc. ⛶ îl readuce.",
 
   "gearEditor.armor": "+{amount} armură",
   "gearEditor.armorPerSignet": "+{amount} armură per sigiliu pe bară",

@@ -433,6 +433,7 @@ export default {
   "flyout.back": "Quay lại danh sách",
   "fullscreen.enter": "Toàn màn hình",
   "fullscreen.leave": "Thoát toàn màn hình",
+  "fullscreen.escHint": "Trình duyệt này thoát toàn màn hình khi nhấn Esc. ⛶ đưa nó trở lại.",
 
   "gearEditor.armor": "+{amount} giáp",
   "gearEditor.armorPerSignet": "+{amount} giáp mỗi ấn ký trên thanh",

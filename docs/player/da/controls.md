@@ -99,6 +99,8 @@ skærmens andre knapper ind i **☰**; kun dens hovedknap bliver ude.
 [?] åbner Hjælp på samme måde, som et vindue under den med sine sider listet ned langs venstre side; en kamp kører videre bagved.
 Hjælp lukkes med vinduets ×, Esc, et klik udenfor eller endnu et tryk på [?].
 
+I Chrome eller Edge gør et kort tryk på Esc i fuld skærm det, Esc gør i spillet; hold Esc nede for at forlade fuld skærm. I andre browsere forlader Esc den, og ⛶ bringer den tilbage.
+
 **Del et beat med din lobby.** I beat-editoren (♪, derefter **Ret**)
 sender **Del med lobby** det, du har skrevet, gemt eller ej, til alle
 andre i en lobby, du var vært for eller deltog i via link (aldrig en, køen

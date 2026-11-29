@@ -510,6 +510,7 @@ export default {
   "flyout.back": "Wróć do listy",
   "fullscreen.enter": "Pełny ekran",
   "fullscreen.leave": "Wyjdź z pełnego ekranu",
+  "fullscreen.escHint": "Ta przeglądarka wychodzi z pełnego ekranu po Esc. ⛶ go przywraca.",
 
   "gearEditor.armor": "+{amount} pancerza",
   "gearEditor.armorPerSignet": "+{amount} pancerza za każdy sygnet na pasku",

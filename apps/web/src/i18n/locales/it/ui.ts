@@ -499,6 +499,7 @@ export default {
   "flyout.back": "Torna all'elenco",
   "fullscreen.enter": "Schermo intero",
   "fullscreen.leave": "Esci da schermo intero",
+  "fullscreen.escHint": "Questo browser esce dallo schermo intero con Esc. ⛶ lo ripristina.",
 
   "gearEditor.armor": "+{amount} armatura",
   "gearEditor.armorPerSignet": "+{amount} armatura per sigillo nella barra",

@@ -496,6 +496,7 @@ export default {
   "flyout.back": "Volver a la lista",
   "fullscreen.enter": "Pantalla completa",
   "fullscreen.leave": "Salir de pantalla completa",
+  "fullscreen.escHint": "Este navegador sale de pantalla completa con Esc. ⛶ la recupera.",
 
   "gearEditor.armor": "+{amount} de armadura",
   "gearEditor.armorPerSignet": "+{amount} de armadura por sello en tu barra",
