@@ -221,7 +221,7 @@ import {
   shownFrame,
   type AttackFrame,
 } from "./attack-clock.js";
-import { armLookOf, armMotionOf } from "./arm-geometry.js";
+import { armLookOf, armMotionOf, shaftKeysOf } from "./arm-geometry.js";
 import { HeldAtlas, type HeldFrame } from "./held-atlas.js";
 import {
   HELD_DISPLAY_BOOST,
@@ -1471,6 +1471,14 @@ export class ArenaScene extends Phaser.Scene {
       return;
     }
     this.rosterBaking = true;
+    for (const actor of this.snapshot.actors.filter(isStackedFigure)) {
+      if (actor.weaponId !== undefined) {
+        this.heldAtlas?.bakeKeys(
+          armLookOf(this.stackLook(actor), teamColour(actor.team)),
+          shaftKeysOf(HELD_ITEMS, actor.weaponId),
+        );
+      }
+    }
     this.heldAtlas?.bake(
       this.snapshot.actors.filter(isStackedFigure).flatMap((actor) => {
         const accent = teamColour(actor.team);
