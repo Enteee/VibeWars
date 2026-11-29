@@ -9,6 +9,16 @@ vi.mock("phaser", () => ({
     GameObjects: { Shader: Object },
     TintModes: { MULTIPLY: 0, FILL: 1 },
     BlendModes: { MULTIPLY: 2 },
+    Math: {
+      Vector2: class {
+        readonly x: number;
+        readonly y: number;
+        constructor(x: number, y: number) {
+          this.x = x;
+          this.y = y;
+        }
+      },
+    },
   },
 }));
 
@@ -70,6 +80,53 @@ describe("the hover ring (#2831, #3716)", () => {
       `line ${String(line)} d7dee8 0.8`,
       ...Array(8).fill(`arc 5,6 r${String(radius)}`),
     ]);
+  });
+});
+
+describe("the target's marks (#1151, #4413)", () => {
+  const foe = { id: "foe", team: "enemy" as const, dead: false, radius: 14 };
+
+  it("rings your target, and not the frame after Esc's clear lands", () => {
+    const scene = Object.assign(new ArenaScene(), {
+      snapshot: { targetId: "foe" },
+    }) as unknown as {
+      snapshot: { targetId: string | undefined };
+      drawTargetRing(g: unknown, actor: unknown): void;
+    };
+    const actor = { ...foe, position: { x: 10, y: 20 } };
+    const targeted = strokeLog();
+    scene.drawTargetRing(targeted.g, actor);
+    expect(targeted.log).toEqual(["line 2 ffd866 1", "circle 10,20 r23"]);
+    scene.snapshot = { targetId: undefined };
+    const cleared = strokeLog();
+    scene.drawTargetRing(cleared.g, actor);
+    expect(cleared.log).toEqual([]);
+  });
+
+  it("outlines your off-screen target's edge marker, and not once cleared", () => {
+    const strokes: number[] = [];
+    const g = {
+      clear: () => undefined,
+      fillStyle: () => undefined,
+      fillPoints: () => undefined,
+      lineStyle: (_width: number, colour: number) => strokes.push(colour),
+      strokePoints: () => undefined,
+    };
+    const scene = Object.assign(new ArenaScene(), {
+      markerGraphics: g,
+      view: { x: 0, y: 0, zoom: 1 },
+      scale: { width: 400, height: 300 },
+      cover: { top: 0, bottom: 0, keepOut: [] },
+      drawnActors: [{ ...foe, position: { x: 5_000, y: 0 } }],
+      snapshot: { targetId: "foe", stand: undefined, altar: undefined, capturePoints: [] },
+    }) as unknown as { snapshot: { targetId: string | undefined }; updateEdgeMarkers(): void };
+    scene.updateEdgeMarkers();
+    expect(strokes).toEqual([0xffd866]);
+    scene.snapshot = { ...scene.snapshot, targetId: undefined };
+    strokes.length = 0;
+    scene.updateEdgeMarkers();
+    expect(strokes).toHaveLength(1);
+    expect(strokes).not.toContain(0xffd866);
   });
 });
 
