@@ -18,7 +18,7 @@ import {
 import { allWallSegments } from "@vibewars/game-maps/geometry";
 import { NO_GUILD } from "@vibewars/game-session";
 
-import { toArenaSnapshot, toRenderableWall } from "../match-view.js";
+import { KnockdownLengths, toArenaSnapshot, toRenderableWall } from "../match-view.js";
 import { hostMap, mapStructure } from "../net/maps.js";
 import { createArenaViewport } from "../render/arena-viewport.js";
 import { groundRequest } from "../render/texture-pack/ground-bake.js";
@@ -255,6 +255,7 @@ export async function startSplashFight(
   // finds it on screen. They are made in steps (#4289, #4318), so the
   // splash never stalls on them.
   let snapshotSet = false;
+  const knockdowns = new KnockdownLengths();
   let warmedUp = false;
   void viewport.scene.warmedUp().then(() => {
     warmedUp = true;
@@ -277,6 +278,7 @@ export async function startSplashFight(
     viewport.scene.setSnapshot(
       toArenaSnapshot(
         connection.getSnapshot(),
+        knockdowns,
         walls,
         [],
         undefined,

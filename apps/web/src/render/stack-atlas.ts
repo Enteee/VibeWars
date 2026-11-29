@@ -7,6 +7,7 @@ import { accentOf, outfitOf } from "./profession-outfits.js";
 import {
   STACK_BAKED_HEADINGS,
   STACK_EMBLEM_HEADINGS,
+  STACK_HEADINGS,
   STACK_HEIGHT,
   STACK_OUTLINE,
   STACK_OUTLINE_WIDTH,
@@ -19,6 +20,8 @@ import {
   creaturePose,
   creatureSlices,
   creatureStack,
+  lyingLayers,
+  lyingSlices,
   stackEmblemLayers,
   stackLayers,
   stackSlices,
@@ -42,7 +45,8 @@ import {
  * body shows its flat disc until it has. A frame then draws one small
  * image per body, tinted by the light at its feet, never the slices.
  * A creature (#4171) is a row of its own look, never its team's: the
- * plate under it carries the team.
+ * plate under it carries the team. A body look bakes a second row, its
+ * figure lying on its back (#4286), what a knockdown draws.
  */
 
 /**
@@ -191,11 +195,11 @@ export interface StackFrame {
   readonly radius: number;
 }
 
-/** The frame a look's figure is in, at a heading bucket and pose. */
+/** The frame a look's figure is in, at a heading bucket and pose, or lying (#4286). */
 export function stackFrameName(
   key: string,
   bucket: number,
-  pose: StackPose | CreaturePose,
+  pose: StackPose | CreaturePose | "lying",
 ): string {
   return `${key}:${String(bucket)}:${pose}`;
 }
@@ -324,6 +328,45 @@ function bakeEmblem(
   fillLayers(context, x, y, shown.layers);
   context.restore();
 }
+/** The name of a body look's lying row (#4286), beside its standing row's `key`. */
+function lyingKey(key: string): string {
+  return `${key}:lying`;
+}
+
+/**
+ * The frame a body look's figure lying on its back bakes into (#4286):
+ * the box round its middle, the frame's centre, that every one of
+ * `STACK_HEADINGS` fits in, outline and all, so a lying figure turns
+ * without a frame of its own per heading. Worked out from its slices.
+ */
+export function lyingFrameSize(look: BodyStackLook): {
+  readonly width: number;
+  readonly height: number;
+  readonly feetX: number;
+  readonly feetY: number;
+} {
+  const outfit = outfitOf(look.primary);
+  const accent = accentOf(look.secondary);
+  const slices = lyingSlices(outfit, accent, look.physique);
+  const tones = stackTones(look.body, look.cape, outfit, accent);
+  const r = STACK_BAKE_RADIUS * STACK_BAKE_SCALE;
+  let across = 0;
+  let down = 0;
+  for (let bucket = 0; bucket < STACK_HEADINGS; bucket += 1) {
+    const layers = lyingLayers(slices, bucketFacing(bucket), r, tones, look.physique.height);
+    for (const { points } of layers) {
+      for (const p of points) {
+        across = Math.max(across, Math.abs(p.x));
+        down = Math.max(down, Math.abs(p.y));
+      }
+    }
+  }
+  const pad = STACK_OUTLINE_WIDTH * STACK_BAKE_SCALE + 1;
+  const feetX = Math.ceil(across + pad);
+  const feetY = Math.ceil(down + pad);
+  return { width: 2 * feetX, height: 2 * feetY, feetX, feetY };
+}
+
 /** How tall the figure stands over its feet, world units, at radius `r`. */
 export function stackRise(r: number): number {
   return STACK_HEIGHT * r;
@@ -342,6 +385,8 @@ interface RowPlace {
  */
 interface StackRow {
   readonly key: string;
+  /** A body's lying row (#4286): short, so several share a line of the canvas. */
+  readonly lying: boolean;
   readonly width: number;
   readonly height: number;
   readonly feetX: number;
@@ -407,10 +452,43 @@ function bodyRow(key: string, look: BodyStackLook): StackRow {
         );
   return {
     key,
+    lying: false,
     ...stackFrameSize(look.physique),
     radius: STACK_BAKE_RADIUS,
     perLine: baked.length,
     frames: [...baked, ...worn],
+  };
+}
+
+/**
+ * A body look's lying row (#4286): one frame per baked heading, the rest
+ * drawn mirrored as the standing ones are, each its figure on its back
+ * with its middle on the frame's centre (`feetX`, `feetY`).
+ */
+function lyingRow(key: string, look: BodyStackLook): StackRow {
+  const outfit = outfitOf(look.primary);
+  const accent = accentOf(look.secondary);
+  const slices = lyingSlices(outfit, accent, look.physique);
+  const tones = stackTones(look.body, look.cape, outfit, accent);
+  const r = STACK_BAKE_RADIUS * STACK_BAKE_SCALE;
+  return {
+    key: lyingKey(key),
+    lying: true,
+    ...lyingFrameSize(look),
+    radius: STACK_BAKE_RADIUS,
+    perLine: STACK_BAKED_HEADINGS.length,
+    frames: STACK_BAKED_HEADINGS.map((bucket) => ({
+      name: stackFrameName(key, bucket, "lying"),
+      mirror: undefined,
+      bake: (context: BakeContext, x: number, y: number) => {
+        bakeLayers(
+          context,
+          x,
+          y,
+          lyingLayers(slices, bucketFacing(bucket), r, tones, look.physique.height),
+        );
+      },
+    })),
   };
 }
 
@@ -439,6 +517,7 @@ function creatureRow(key: string, look: CreatureLook): StackRow | undefined {
   const feetY = Math.ceil(pad - Math.min(...points.map((p) => p.y)));
   return {
     key,
+    lying: false,
     width: Math.ceil(feetX + Math.max(...points.map((p) => p.x)) + pad),
     height: Math.ceil(feetY + Math.max(...points.map((p) => p.y)) + pad),
     feetX,
@@ -521,9 +600,21 @@ function creatureShelves(): CreatureShelves {
   return creatureShelvesOnce;
 }
 
-/** The row `look` bakes into, or `undefined` for a creature still drawn as a disc. */
-function stackRow(key: string, look: StackLook): StackRow | undefined {
-  return look.kind === "body" ? bodyRow(key, look) : creatureRowOf(look.look);
+/**
+ * The rows `look` bakes into: a body's standing row and its lying one
+ * (#4286), a creature's row, or none for a creature still drawn as a disc.
+ */
+function stackRows(key: string, look: StackLook): StackRow[] {
+  if (look.kind === "body") {
+    return [bodyRow(key, look), lyingRow(key, look)];
+  }
+  const row = creatureRowOf(look.look);
+  return row === undefined ? [] : [row];
+}
+
+/** The names of the rows `look` bakes into, its `key` first. */
+function rowKeys(key: string, look: StackLook): string[] {
+  return look.kind === "body" ? [key, lyingKey(key)] : [key];
 }
 
 /**
@@ -574,6 +665,8 @@ export class StackAtlas {
   /** Where each row's first frame sits, and how far down the body rows reach. */
   private readonly places = new Map<string, RowPlace>();
   private bodiesBottom = 0;
+  /** The line lying rows are being put side by side on (#4286), and how far along it they reach. */
+  private lyingLine: { x: number; readonly y: number; readonly height: number } | undefined;
   /** The rows `bakeInSteps` is drawing, in order, and who waits for them. */
   private readonly steps = new Map<string, RowStep>();
   private stepping = false;
@@ -614,21 +707,20 @@ export class StackAtlas {
     let added = false;
     for (const look of looks) {
       const key = stackLookKey(look);
-      if (this.baked.has(key)) {
-        continue;
-      }
-      const step = this.steps.get(key);
-      if (step !== undefined) {
+      // A look mid-steps finishes every row of it still being drawn.
+      const steps = rowKeys(key, look).flatMap((name) => this.steps.get(name) ?? []);
+      for (const step of steps) {
         this.finishStep(step);
+      }
+      if (steps.length > 0 || this.baked.has(key) || this.places.has(key)) {
         continue;
       }
-      if (this.places.has(key)) {
-        continue;
-      }
-      const row = stackRow(key, look);
-      if (row !== undefined) {
+      const rows = stackRows(key, look);
+      if (rows.length > 0) {
         this.pending.delete(key);
-        this.add(row);
+        for (const row of rows) {
+          this.add(row);
+        }
         added = true;
       }
     }
@@ -693,11 +785,10 @@ export class StackAtlas {
       if (this.baked.has(key) || this.steps.has(key)) {
         continue;
       }
-      const row = stackRow(key, look);
-      if (row !== undefined) {
+      for (const row of stackRows(key, look)) {
         this.pending.add(key);
         this.add(row);
-        this.steps.set(key, { row, next: 0 });
+        this.steps.set(row.key, { row, next: 0 });
         fresh.push(row);
       }
     }
@@ -748,6 +839,32 @@ export class StackAtlas {
   }
 
   /**
+   * The frame `look`'s figure lies on its back in at heading `bucket`
+   * (#4286), mirrored as a standing figure's is, or `undefined` while its
+   * lying row is not baked yet: then its bake is scheduled, once. Its
+   * `feetX`, `feetY` are the figure's middle, `LYING_PIVOT` stations
+   * behind its feet.
+   */
+  public lyingFrame(look: BodyStackLook, bucket: number): StackFrame | undefined {
+    const key = stackLookKey(look);
+    const row = this.baked.get(lyingKey(key));
+    if (row === undefined) {
+      this.bakeLater([look]);
+      return undefined;
+    }
+    const baked = bakedFrame(bucket, "stand", false);
+    return {
+      name: stackFrameName(key, baked.bucket, "lying"),
+      flipped: baked.flipped,
+      width: row.width,
+      height: row.height,
+      feetX: row.feetX,
+      feetY: row.feetY,
+      radius: row.radius,
+    };
+  }
+
+  /**
    * Bake each of `looks` not baked yet alone, off the frame path, each
    * once (#4172): a look a match may bring on, warmed before it does.
    */
@@ -786,6 +903,7 @@ export class StackAtlas {
     this.pending.clear();
     this.places.clear();
     this.bodiesBottom = 0;
+    this.lyingLine = undefined;
     this.steps.clear();
     this.stepping = false;
     this.laying = undefined;
@@ -800,18 +918,35 @@ export class StackAtlas {
    * Append `row`, at its place: every creature row has its place kept on
    * the shelves at the top (#4172), which a body row never takes, so a
    * summon's late row bakes alone, never every body's again mid-fight.
-   * Body rows stack down the canvas under them.
+   * Body rows stack down the canvas under them, lying rows side by side
+   * on lines of their own (#4286), as wide as an average body's row.
    */
   private add(row: StackRow): void {
     const shelves = creatureShelves();
     this.rows.push(row);
     const shelf = shelves.at.get(row.key);
-    if (shelf === undefined) {
-      this.places.set(row.key, { x: 0, y: shelves.height + this.bodiesBottom });
-      this.bodiesBottom += rowSpan(row).height;
-    } else {
+    if (shelf !== undefined) {
       this.places.set(row.key, shelf);
+      return;
     }
+    const span = rowSpan(row);
+    const line = this.lyingLine;
+    if (
+      row.lying &&
+      line !== undefined &&
+      line.x + span.width <= ATLAS_WIDTH &&
+      span.height <= line.height
+    ) {
+      this.places.set(row.key, { x: line.x, y: line.y });
+      line.x += span.width;
+      return;
+    }
+    const y = shelves.height + this.bodiesBottom;
+    if (row.lying) {
+      this.lyingLine = { x: span.width, y, height: span.height };
+    }
+    this.places.set(row.key, { x: 0, y });
+    this.bodiesBottom += span.height;
   }
 
   /**
@@ -861,7 +996,8 @@ export class StackAtlas {
    * they no longer fit, or `fresh`: one canvas, one upload. A row being
    * drawn in steps that this draws is finished, and its steps end. A new
    * surface uploads whole; rows added to one upload only the rectangle
-   * they cover (#4271), not the whole 17.8 MB again.
+   * they cover (#4271), not the whole 17.8 MB again: a look's lying row
+   * put beside others higher up (#4286) is a rectangle of its own.
    */
   private build(fresh = false): void {
     const from = this.room(fresh);
@@ -869,40 +1005,46 @@ export class StackAtlas {
     if (surface === undefined) {
       return;
     }
-    let drawn: Drawn | undefined;
+    const drawn: Drawn[] = [];
     this.rows.slice(from).forEach((row) => {
       if (from > 0 && this.steps.has(row.key)) {
         return;
       }
-      drawn = this.draw(surface, row, 0, row.frames.length, drawn);
+      const last = drawn.at(-1);
+      const covered = this.draw(surface, row, 0, row.frames.length);
+      if (covered !== undefined) {
+        // Rows that meet upload as one rectangle; one apart, as its own.
+        if (last !== undefined && covered.top <= last.bottom && covered.bottom >= last.top) {
+          drawn[drawn.length - 1] = cover(
+            last,
+            covered.left,
+            covered.top,
+            covered.right - covered.left,
+            covered.bottom - covered.top,
+          );
+        } else {
+          drawn.push(covered);
+        }
+      }
       this.finish(surface, row);
     });
     this.filled = this.rows.length;
-    if (from === 0 || drawn === undefined) {
+    if (from === 0 || drawn.length === 0) {
       surface.refresh();
-    } else {
-      surface.refreshRect(
-        drawn.left,
-        drawn.top,
-        drawn.right - drawn.left,
-        drawn.bottom - drawn.top,
-      );
+      return;
+    }
+    for (const rect of drawn) {
+      surface.refreshRect(rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top);
     }
   }
 
-  /** Draw `row`'s frames `from` up to `to` at its place, and what that covers with `drawn`. */
-  private draw(
-    surface: AtlasSurface,
-    row: StackRow,
-    from: number,
-    to: number,
-    drawn?: Drawn,
-  ): Drawn | undefined {
+  /** Draw `row`'s frames `from` up to `to` at its place, and what that covers. */
+  private draw(surface: AtlasSurface, row: StackRow, from: number, to: number): Drawn | undefined {
     const place = this.places.get(row.key);
     if (place === undefined || from >= to) {
-      return drawn;
+      return undefined;
     }
-    let covered = drawn;
+    let covered: Drawn | undefined;
     for (let i = from; i < to; i += 1) {
       const { x, y } = frameAt(row, place, i);
       const frame = row.frames[i];
