@@ -28,7 +28,15 @@ import { parseArgs } from "node:util";
 import { chromium } from "@playwright/test";
 
 import { getSkill } from "../../packages/game-core/dist/index.js";
-import { advance, captureState, cycleSkills, describeTry, waitEvent, walkTo } from "./actions.mjs";
+import {
+  advance,
+  captureState,
+  cycleSkills,
+  describeTry,
+  healSelf,
+  waitEvent,
+  walkTo,
+} from "./actions.mjs";
 import { musicSettled } from "./plan.mjs";
 
 const PORT = 4322;
@@ -71,6 +79,8 @@ const towerMap = JSON.parse(
 const TOWER_GATES = /** @type {{ gates: GateDef[] }} */ (towerMap).gates;
 /** The seat an action shot takes: an Elementalist's, for a cast with something to see (#3982). */
 const CASTER_SEAT = /Elementalist|\(E\/|\/E\)/;
+/** The seat the heal shot takes: a Monk's, whose bar holds the heals (#4373). Labels read "Primary / Secondary". */
+const HEALER_SEAT = /^Monk/;
 /** The wall time one try of a scene may take: 35 s of match time is about 7 min at 12x on a slow runner. */
 const TRY_WALL_MS = 8 * 60_000;
 /** The wall time all tries of one scene may take together. */
@@ -95,12 +105,32 @@ const ACTION_MS = 35_000;
 /** @typedef {{ kind: string, skillId: string, own: boolean }} Combat */
 /**
  * The action shots: the map, and the event that starts each.
- * @type {Record<string, { map: string, wanted: (event: Combat) => boolean }>}
+ * @type {Record<string, {
+ *   map: string,
+ *   seat: RegExp,
+ *   cycle: typeof cycleSkills,
+ *   wanted: (event: Combat) => boolean,
+ * }>}
  */
 const ACTIONS = {
-  cast: { map: "arena-canyon", wanted: (e) => e.own && e.kind === "damage" && e.skillId !== "" },
-  heal: { map: "ember-pits", wanted: (e) => e.own && e.kind === "heal" && e.skillId !== "" },
-  ramp: { map: "broken-tower", wanted: (e) => e.own && e.kind === "damage" },
+  cast: {
+    map: "arena-canyon",
+    seat: CASTER_SEAT,
+    cycle: cycleSkills,
+    wanted: (e) => e.own && e.kind === "damage" && e.skillId !== "",
+  },
+  heal: {
+    map: "ember-pits",
+    seat: HEALER_SEAT,
+    cycle: healSelf,
+    wanted: (e) => e.own && e.kind === "heal" && e.skillId !== "",
+  },
+  ramp: {
+    map: "broken-tower",
+    seat: CASTER_SEAT,
+    cycle: cycleSkills,
+    wanted: (e) => e.own && e.kind === "damage",
+  },
 };
 
 /**
@@ -723,10 +753,9 @@ async function waitLiveStepped(page, stepper) {
  * @param {import("@playwright/test").Browser} browser
  * @param {string} url
  * @param {string} name  the scene, `act-<name>`
- * @param {string} mapId
- * @param {(event: Combat) => boolean} wanted
+ * @param {(typeof ACTIONS)[string]} shot  its map, seat, input and wanted event
  */
-async function actionScene(browser, url, name, mapId, wanted) {
+async function actionScene(browser, url, name, shot) {
   const id = `act-${name}`;
   const budget = sceneBudget(id);
   for (let attempt = 1; attempt <= SCENE_TRIES; attempt += 1) {
@@ -735,7 +764,7 @@ async function actionScene(browser, url, name, mapId, wanted) {
     const frame = stepper(scene.page);
     scene.stepper = frame;
     try {
-      await startMatch(scene.page, mapId, { stepper: frame, name: id }, CASTER_SEAT);
+      await startMatch(scene.page, shot.map, { stepper: frame, name: id }, shot.seat);
     } catch (error) {
       if (!(error instanceof NoSeatError)) {
         throw error;
@@ -754,11 +783,11 @@ async function actionScene(browser, url, name, mapId, wanted) {
     const hit = await waitEvent(
       scene.page,
       frame,
-      wanted,
+      shot.wanted,
       ACTION_MS,
       async () => {
         await advance(scene.page, frame, 1500);
-        await cycleSkills(scene.page, frame);
+        await shot.cycle(scene.page, frame);
       },
       deadline,
     );
@@ -773,6 +802,7 @@ async function actionScene(browser, url, name, mapId, wanted) {
       await closeScene(scene, id, after.events, seen.timeOrigin);
       return;
     }
+    await scene.page.screenshot({ path: path.join(OUT, `${id}-try-${String(attempt)}.png`) });
     console.error(`${id} try ${String(attempt)}: no event; ${await describeTry(scene.page)}`);
     const { events, timeOrigin } = await pageEvents(scene.page);
     await closeScene(scene, id, events, timeOrigin);
@@ -960,7 +990,7 @@ const SCENES = {
     Object.entries(ACTIONS).map(([name, shot]) => [
       `act-${name}`,
       (/** @type {import("@playwright/test").Browser} */ b, /** @type {string} */ u) =>
-        actionScene(b, u, name, shot.map, shot.wanted),
+        actionScene(b, u, name, shot),
     ]),
   ),
 };

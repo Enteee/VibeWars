@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { waitEvent, walkTo } from "./actions.mjs";
+import { healSelf, waitEvent, walkTo } from "./actions.mjs";
 
 const FPS = 20;
 /** The player's speed, units per second: about what the game gives a walking character. */
@@ -79,5 +79,20 @@ describe("waitEvent (#4365)", () => {
     const hit = await waitEvent(page, w.stepper, () => true, 10_000, undefined, Date.now() - 1);
     expect(hit).toBeUndefined();
     expect(w.stepper.seconds()).toBe(0);
+  });
+});
+
+describe("healSelf (#4373)", () => {
+  it("takes yourself, never a foe, then presses the eight slots", async () => {
+    const w = world({ x: 0, y: 0 }, { x: 0, y: 0 });
+    /** @type {string[]} */
+    const pressed = [];
+    const page = /** @type {never} */ ({
+      keyboard: { press: (/** @type {string} */ key) => Promise.resolve(void pressed.push(key)) },
+    });
+    await healSelf(page, w.stepper);
+    expect(pressed[0]).toBe("KeyF");
+    expect(pressed).not.toContain("Tab");
+    expect(pressed.slice(1)).toEqual(Array.from({ length: 8 }, (_, i) => `Digit${String(i + 1)}`));
   });
 });

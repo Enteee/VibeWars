@@ -84,6 +84,22 @@ export async function castAt(page, slot) {
 }
 
 /**
+ * Take yourself (F, Classic keys) and press every skill slot once, left to
+ * right: a heal lands on the player, who the fight has hurt, where Tab would
+ * hand it a foe. Offensive slots find a friendly target and do nothing.
+ *
+ * @param {import("@playwright/test").Page} page
+ * @param {Steps} stepper
+ */
+export async function healSelf(page, stepper) {
+  await page.keyboard.press("KeyF");
+  for (let slot = 1; slot <= 8; slot += 1) {
+    await page.keyboard.press(`Digit${String(slot)}`);
+    await stepper.steps(frames(250));
+  }
+}
+
+/**
  * Press every skill slot once, left to right, then attack: the build's
  * own mix goes off, and whichever slot is the AoE or the heal is among them.
  *
