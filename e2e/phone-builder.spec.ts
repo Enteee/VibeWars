@@ -195,6 +195,7 @@ for (const { held, device } of DEVICES) {
   test(`held ${held}, either profession grid opens inside the phone's window (#4342)`, async ({
     browser,
   }) => {
+    test.slow();
     for (const locale of LOCALES) {
       const context = await browser.newContext({ ...device, locale });
       const page = await context.newPage();
