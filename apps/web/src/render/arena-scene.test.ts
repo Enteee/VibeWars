@@ -369,7 +369,7 @@ describe("ArenaScene wall tops and faces (#3808, #4310)", () => {
         1,
         [
           {
-            drawn: { group, faces: [square], top: [square] },
+            drawn: { group, textured: true, faces: [square], top: [square] },
             shades: [[0.5, 0.5, 1]],
             wall: { kind: "rect", x: 0, y: 0, width: 100, height: 100 },
             top: 0,
