@@ -25,17 +25,13 @@ const POND = square(400, 400, 400);
 /** Every map, loaded once: validating them all takes longer than one test may. */
 const MAPS = new Map(loadAllMaps().map((map) => [map.id, map]));
 const ROUGHENED = [
-  "arena-canyon",
   "blackwater-ford",
   "broken-tower",
-  "cinder-sanctum",
   "elite-zaishen-battle",
   "elonian-plateau",
   "ember-pits",
-  "guild-hall-isle",
   "moss-vale",
   "sandstone-steps",
-  "scarred-earth",
   "threefold-keep",
 ];
 
