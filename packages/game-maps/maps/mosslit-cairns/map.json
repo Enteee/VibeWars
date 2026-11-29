@@ -2395,6 +2395,267 @@
       "rotation": 9,
       "scale": 1.12,
       "variant": 0
+    },
+    {
+      "id": "broken-urn-1",
+      "kind": "broken-urn",
+      "at": { "x": 1347, "y": 858 },
+      "layer": 2,
+      "rotation": 188,
+      "scale": 0.84,
+      "variant": 0
+    },
+    {
+      "id": "broken-urn-2",
+      "kind": "broken-urn",
+      "at": { "x": 1418, "y": 852 },
+      "layer": 2,
+      "rotation": 37,
+      "scale": 0.85,
+      "variant": 0
+    },
+    {
+      "id": "moss-patch-1",
+      "kind": "moss-patch",
+      "at": { "x": 4170, "y": 765 },
+      "layer": 2,
+      "rotation": 272,
+      "scale": 1.06,
+      "variant": 0
+    },
+    {
+      "id": "moss-patch-2",
+      "kind": "moss-patch",
+      "at": { "x": 4084, "y": 868 },
+      "layer": 2,
+      "rotation": 157,
+      "scale": 0.75,
+      "variant": 2
+    },
+    {
+      "id": "bone-scatter-1",
+      "kind": "bone-scatter",
+      "at": { "x": 1228, "y": 2124 },
+      "layer": 2,
+      "rotation": 287,
+      "scale": 1.24,
+      "variant": 2
+    },
+    {
+      "id": "skull-1",
+      "kind": "skull",
+      "at": { "x": 4020, "y": 2153 },
+      "layer": 2,
+      "rotation": 326,
+      "scale": 0.87,
+      "variant": 1
+    },
+    {
+      "id": "skull-2",
+      "kind": "skull",
+      "at": { "x": 4121, "y": 2111 },
+      "layer": 2,
+      "rotation": 272,
+      "scale": 1.19,
+      "variant": 1
+    },
+    {
+      "id": "grave-slab-1",
+      "kind": "grave-slab",
+      "at": { "x": 2095, "y": 1227 },
+      "layer": 1,
+      "rotation": 141,
+      "scale": 0.79,
+      "variant": 1
+    },
+    {
+      "id": "grave-slab-2",
+      "kind": "grave-slab",
+      "at": { "x": 2046, "y": 1233 },
+      "layer": 1,
+      "rotation": 116,
+      "scale": 1.15,
+      "variant": 1
+    },
+    {
+      "id": "puddle-1",
+      "kind": "puddle",
+      "at": { "x": 3445, "y": 1097 },
+      "layer": 1,
+      "rotation": 56,
+      "scale": 1.08,
+      "variant": 2
+    },
+    {
+      "id": "roots-1",
+      "kind": "roots",
+      "at": { "x": 1874, "y": 2001 },
+      "layer": 1,
+      "rotation": 20,
+      "scale": 0.79,
+      "variant": 2
+    },
+    {
+      "id": "roots-2",
+      "kind": "roots",
+      "at": { "x": 1995, "y": 2049 },
+      "layer": 1,
+      "rotation": 278,
+      "scale": 0.94,
+      "variant": 1
+    },
+    {
+      "id": "ash-drift-1",
+      "kind": "ash-drift",
+      "at": { "x": 3351, "y": 2447 },
+      "layer": 1,
+      "rotation": 311,
+      "scale": 0.84,
+      "variant": 1
+    },
+    {
+      "id": "broken-sword-1",
+      "kind": "broken-sword",
+      "at": { "x": 2342, "y": 1245 },
+      "layer": 1,
+      "rotation": 239,
+      "scale": 0.77,
+      "variant": 0
+    },
+    {
+      "id": "chain-pile-1",
+      "kind": "chain-pile",
+      "at": { "x": 4095, "y": 978 },
+      "layer": 1,
+      "rotation": 49,
+      "scale": 0.81,
+      "variant": 2
+    },
+    {
+      "id": "broken-urn-3",
+      "kind": "broken-urn",
+      "at": { "x": 1698, "y": 1604 },
+      "layer": 1,
+      "rotation": 233,
+      "scale": 0.86,
+      "variant": 0
+    },
+    {
+      "id": "broken-urn-4",
+      "kind": "broken-urn",
+      "at": { "x": 1602, "y": 1599 },
+      "layer": 1,
+      "rotation": 90,
+      "scale": 1,
+      "variant": 3
+    },
+    {
+      "id": "moss-patch-3",
+      "kind": "moss-patch",
+      "at": { "x": 4311, "y": 2093 },
+      "layer": 1,
+      "rotation": 59,
+      "scale": 1.04,
+      "variant": 3
+    },
+    {
+      "id": "moss-patch-4",
+      "kind": "moss-patch",
+      "at": { "x": 4182, "y": 2064 },
+      "layer": 1,
+      "rotation": 128,
+      "scale": 0.87,
+      "variant": 1
+    },
+    {
+      "id": "bone-scatter-2",
+      "kind": "bone-scatter",
+      "at": { "x": 1303, "y": 1117 },
+      "layer": 1,
+      "rotation": 270,
+      "scale": 0.79,
+      "variant": 2
+    },
+    {
+      "id": "skull-3",
+      "kind": "skull",
+      "at": { "x": 3290, "y": 1145 },
+      "layer": 1,
+      "rotation": 212,
+      "scale": 1.05,
+      "variant": 0
+    },
+    {
+      "id": "grave-slab-3",
+      "kind": "grave-slab",
+      "at": { "x": 1712, "y": 1719 },
+      "layer": 1,
+      "rotation": 153,
+      "scale": 0.91,
+      "variant": 2
+    },
+    {
+      "id": "creeping-vines-1",
+      "kind": "creeping-vines",
+      "at": { "x": 1416, "y": 900 },
+      "layer": 1,
+      "rotation": 0,
+      "scale": 1.25,
+      "variant": 1
+    },
+    {
+      "id": "moss-run-1",
+      "kind": "moss-run",
+      "at": { "x": 3713, "y": 1578 },
+      "layer": 1,
+      "rotation": 0,
+      "scale": 0.95,
+      "variant": 3
+    },
+    {
+      "id": "hanging-chain-1",
+      "kind": "hanging-chain",
+      "at": { "x": 4150, "y": 880 },
+      "layer": 1,
+      "rotation": 0,
+      "scale": 1.07,
+      "variant": 1
+    },
+    {
+      "id": "hanging-chain-2",
+      "kind": "hanging-chain",
+      "at": { "x": 2374, "y": 1730 },
+      "layer": 1,
+      "rotation": 0,
+      "scale": 1.22,
+      "variant": 3
+    },
+    {
+      "id": "torch-bracket-unlit-2",
+      "kind": "torch-bracket-unlit",
+      "at": { "x": 1322, "y": 900 },
+      "layer": 1,
+      "rotation": 0,
+      "scale": 0.94,
+      "variant": 0
+    },
+    {
+      "id": "cobweb-1",
+      "kind": "cobweb",
+      "at": { "x": 2892, "y": 1730 },
+      "layer": 1,
+      "rotation": 0,
+      "scale": 0.8,
+      "variant": 1
+    },
+    {
+      "id": "creeping-vines-2",
+      "kind": "creeping-vines",
+      "at": { "x": 3970, "y": 900 },
+      "layer": 1,
+      "rotation": 0,
+      "scale": 1.11,
+      "variant": 2
     }
   ],
   "gates": [
