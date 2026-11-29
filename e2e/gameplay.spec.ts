@@ -1125,6 +1125,9 @@ test("an RMB drag pans; a left click then walks to the panned point; letting go 
 test("a wheel click on a foe calls it for your team, and the other team never sees it (#443)", async ({
   page,
 }) => {
+  // Two match pages starve a software renderer: the start takes ~35 s on a
+  // loaded runner, and the walk across the map, past the default 60 s (#4396).
+  test.slow();
   const opponent = await page.context().newPage();
   const canvas = await startLobbyMatch(page, [opponent]);
   const stage = page.locator("#viewport");
@@ -1170,6 +1173,9 @@ test("a click on the target bar calls your target for your team (#2737)", async 
 test("a click on the compass pings, and a drag on it draws a line gone by 4 s later (#2391)", async ({
   page,
 }) => {
+  // A solo match is two pages too: its start, the clicks and the 4 s line
+  // outrun the default 60 s on a loaded runner (#4396).
+  test.slow();
   await startSoloMatch(page);
   const stage = page.locator("#viewport");
   const compass = await page.locator(".compass").boundingBox();
@@ -1197,6 +1203,9 @@ test("a click on the compass pings, and a drag on it draws a line gone by 4 s la
 test("⚙ opens Options over the match: Esc closes it, and the attack and the match go on (#454)", async ({
   page,
 }) => {
+  // Two match pages starve a software renderer: the start takes ~35 s on a
+  // loaded runner, and each HUD click seconds, past the default 60 s (#4396).
+  test.slow();
   // A lobby of two, so there is an attack to keep going.
   const opponent = await page.context().newPage();
   await startLobbyMatch(page, [opponent]);
