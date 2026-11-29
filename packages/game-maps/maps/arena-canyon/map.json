@@ -909,7 +909,8 @@
           "y": 460
         }
       ],
-      "layer": 2
+      "layer": 2,
+      "rock": true
     },
     {
       "kind": "polygon",
@@ -931,7 +932,8 @@
           "y": 362
         }
       ],
-      "layer": 2
+      "layer": 2,
+      "rock": true
     },
     {
       "kind": "rect",

@@ -100,3 +100,5 @@ The grade darkens the world, never the actors: bodies, team colours, gameplay ma
 - The prototype is not merged. Follow-up children of #3974 implement this decision; the `?stack` switch and `BENCH_STACK` do not survive into main.
 
 **Amended for #4348:** the held-item atlas is one 2048 × 1536 canvas, 12.6 MB, outside the body atlas's figures above. All 16 items in two accents use 1520 px of its height; `held-atlas.test` holds it under 13 MB.
+
+**Amended for #4349:** the held atlas grows to 2048 × 2560, 21 MB, because arms are held-atlas items too. On a three-team 8v8 map every item in three accents plus 24 arm looks need 2432-2560 px (perf-sec); at 1632 rows a full atlas meant a figure with no arm. `held-atlas.test` pins that case under 22 MB. Arm looks carry no team accent, so teams of one build share a bake.

@@ -204,10 +204,8 @@ export interface WaterLook {
   readonly rings: number;
   readonly ring: number;
   readonly ringAlpha: number;
-  /** Deep water's lip and sunk wall; shallow water's thin shore line. */
+  /** Deep water's lip and sunk wall; shallow water has none, its bank is foam (#4311). */
   readonly lip: boolean;
-  readonly shore: number;
-  readonly shoreWidth: number;
   readonly ripple: number;
   readonly rippleAlpha: number;
   readonly cell: number;
@@ -228,8 +226,6 @@ export const WATER_LOOK: Record<"deep" | "shallow", WaterLook> = {
     ring: 0x040c10,
     ringAlpha: 0.3,
     lip: true,
-    shore: 0x0e2228,
-    shoreWidth: 3,
     ripple: 0xb4d2dc,
     rippleAlpha: 0.35,
     cell: 0x3c6a78,
@@ -242,8 +238,6 @@ export const WATER_LOOK: Record<"deep" | "shallow", WaterLook> = {
     ring: 0x040c10,
     ringAlpha: 0,
     lip: false,
-    shore: 0xa8d8e0,
-    shoreWidth: 1,
     ripple: 0xd2ecf2,
     rippleAlpha: 0.4,
     cell: 0x8cc0cc,
@@ -817,7 +811,7 @@ export interface PavingLookColours {
 }
 
 /** `from` moved `share` of the way to `to`, channel by channel. */
-function mix(from: number, to: number, share: number): number {
+export function mix(from: number, to: number, share: number): number {
   const channel = (at: number): number =>
     Math.round(((from >> at) & 0xff) + (((to >> at) & 0xff) - ((from >> at) & 0xff)) * share) << at;
   return channel(16) | channel(8) | channel(0);

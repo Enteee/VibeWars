@@ -13,7 +13,7 @@ import { NO_GUILD } from "@vibewars/game-session";
 import { KnockdownLengths, gateWalls, toArenaSnapshot, toRenderableWall } from "../match-view.js";
 import { hostMap, mapStructure } from "../net/maps.js";
 import { createArenaViewport } from "../render/arena-viewport.js";
-import { groundRequest } from "../render/texture-pack/ground-bake.js";
+import { groundRequest } from "../render/texture-pack/ground-request.js";
 import { NO_COVER } from "../render/camera-rig.js";
 import {
   NO_PROFESSIONS,
@@ -148,7 +148,7 @@ export async function showScene(parent: HTMLElement, scene: DiagramScene): Promi
   document.querySelector<HTMLElement>("#screens")?.style.setProperty("display", "none");
   document.querySelector<HTMLElement>("#topbar")?.style.setProperty("display", "none");
   const viewport = await createArenaViewport(parent);
-  const { structure, wallLayers, gateLayers, gateLooks, switchTargets } = mapStructure(
+  const { structure, wallLayers, wallRocks, gateLayers, gateLooks, switchTargets } = mapStructure(
     map.descriptor.id,
   );
   // Gates, levers and breakable walls drawn as the match starts: shut, up, whole.
@@ -156,13 +156,17 @@ export async function showScene(parent: HTMLElement, scene: DiagramScene): Promi
     map.descriptor.gates,
     gateLayers,
     gateLooks,
-    map.descriptor.walls.map((wall, at) => toRenderableWall(wall, wallLayers[at] ?? 0)),
+    map.descriptor.walls.map((wall, at) =>
+      toRenderableWall(wall, wallLayers[at] ?? 0, wallRocks[at]),
+    ),
     allWallSegments(map.descriptor.walls),
     map.descriptor.breakables,
   );
   const gated = { ...map.descriptor, gateLayers, gateLooks, switchTargets };
   viewport.setArenaBounds(map.descriptor.width, map.descriptor.height);
   await viewport.scene.loadGround(groundRequest(map.descriptor.id, structure, map.descriptor));
+  // A still scene is shot with its zones' materials (#4311), which come after the floor.
+  await viewport.scene.zonesLoaded();
   viewport.scene.setFixedMarkers(scene.markers);
   const live = BENCH_SCENES.includes(scene);
   viewport.scene.setCreatureFigures(!new URLSearchParams(window.location.search).has("discs"));

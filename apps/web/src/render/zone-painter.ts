@@ -271,10 +271,6 @@ const ZONE_CORNER_SHARE = 0.2;
 const ZONE_ROUNDED_MIN_SIDE = 30;
 /** Points on each rounded corner's arc, its two ends included. */
 const ZONE_CORNER_POINTS = 4;
-/** World units of a zone's relief band, inside its edge (#4037). */
-const ZONE_RELIEF_BAND = 6;
-/** Where the light comes from: the north-west, as on the spire's obelisk. */
-const TO_SUN = { x: -Math.SQRT1_2, y: -Math.SQRT1_2 };
 
 /**
  * `area` as a zone with a ground is drawn (#4037): a rect with its corners
@@ -307,36 +303,6 @@ export function drawnOutline(area: RenderableShape): RenderableShape {
     }),
   );
   return { kind: "polygon", points };
-}
-
-/** One edge of an outline, and how squarely it faces the sun from outside: 1 towards, -1 away. */
-export interface ReliefEdge {
-  readonly from: Vec2;
-  readonly to: Vec2;
-  readonly outward: Vec2;
-  readonly facing: number;
-}
-
-/** `outline`'s edges, each with its outward normal, whichever way the outline winds. */
-export function reliefEdges(outline: readonly Vec2[]): readonly ReliefEdge[] {
-  let twiceArea = 0;
-  outline.forEach((from, at) => {
-    const to = outline[(at + 1) % outline.length] ?? from;
-    twiceArea += from.x * to.y - to.x * from.y;
-  });
-  const winding = twiceArea >= 0 ? 1 : -1;
-  return outline.flatMap((from, at) => {
-    const to = outline[(at + 1) % outline.length] ?? from;
-    const length = Math.hypot(to.x - from.x, to.y - from.y);
-    if (length === 0) {
-      return [];
-    }
-    const outward = {
-      x: (winding * (to.y - from.y)) / length,
-      y: (winding * -(to.x - from.x)) / length,
-    };
-    return [{ from, to, outward, facing: outward.x * TO_SUN.x + outward.y * TO_SUN.y }];
-  });
 }
 
 /** `zone`'s art, the `index`th on its map; `undefined` for a hazard, which is its mark. */
@@ -687,62 +653,6 @@ export function paintZoneGround(canvas: ZoneCanvas, art: ZoneArt, scale: number)
     }
   }
   canvas.restore();
-}
-
-/**
- * A zone's relief (#4037), onto the canvas its ground is painted on: a
- * band inside its edge, dark under the lip on the side towards the sun
- * and lit on the far side, as a slight dip catches the light. Clipped by
- * the outline, as the ground is.
- */
-export function paintZoneRelief(canvas: ZoneCanvas, art: ZoneArt, scale: number): void {
-  const { left, top } = art.bounds;
-  canvas.save();
-  canvas.setTransform(scale, 0, 0, scale, -left * scale, -top * scale);
-  polyline(canvas, art.outline);
-  canvas.closePath();
-  canvas.clip();
-  canvas.lineCap = "butt";
-  // Three strokes on the edge, each half inside it: darkest at the lip, soft inwards.
-  for (const share of [1, 0.6, 0.25]) {
-    canvas.lineWidth = 2 * ZONE_RELIEF_BAND * share;
-    for (const { from, to, facing } of reliefEdges(art.outline)) {
-      if (Math.abs(facing) < 0.05) {
-        continue;
-      }
-      canvas.strokeStyle = facing > 0 ? "#000000" : "#ffffff";
-      canvas.globalAlpha = (facing > 0 ? 0.16 : 0.08) * Math.abs(facing);
-      polyline(canvas, [from, to]);
-      canvas.stroke();
-    }
-  }
-  canvas.globalAlpha = 1;
-  canvas.restore();
-}
-
-/**
- * A zone's soft drop shadow (#4037), just outside the edges of `outline`
- * that face away from the sun; drawn each frame under the zone's edge,
- * `line` 1 CSS px in world units.
- */
-export function paintZoneShadow(
-  painter: ZoneMotionPainter,
-  outline: readonly Vec2[],
-  line: number,
-): void {
-  for (const { from, to, outward, facing } of reliefEdges(outline)) {
-    if (facing > -0.05) {
-      continue;
-    }
-    const away = 1.5 * line;
-    painter.lineStyle(2 * line, 0x000000, 0.3 * -facing);
-    painter.lineBetween(
-      from.x + outward.x * away,
-      from.y + outward.y * away,
-      to.x + outward.x * away,
-      to.y + outward.y * away,
-    );
-  }
 }
 
 /** The texture's alpha at render time `seconds`: it breathes by its look's `pulse`, down from its mean. */

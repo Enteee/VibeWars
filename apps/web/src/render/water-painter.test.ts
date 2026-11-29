@@ -94,18 +94,12 @@ describe("water art (#2984, #4058)", () => {
     expect(surface(shallow).some((call) => call.includes(String(edge.wall)))).toBe(false);
   });
 
-  it("leaves the floor showing through shallow water, its shore one thin lighter line", () => {
+  it("leaves the floor showing through shallow water, with no shore line: its bank is foam (#4311)", () => {
     expect(surface(shallow)).toEqual([
       `fillStyle(${String(WATER_LOOK.shallow.fill)}, ${String(WATER_LOOK.shallow.fillAlpha)})`,
       "fillOutline(0 0, 120 0, 120 80, 0 80)",
-      `lineStyle(0.5, ${String(WATER_LOOK.shallow.shore)}, 1)`,
-      "lineBetween(0, 0, 120, 0)",
-      "lineBetween(120, 0, 120, 80)",
-      "lineBetween(120, 80, 0, 80)",
-      "lineBetween(0, 80, 0, 0)",
     ]);
     expect(WATER_LOOK.shallow.fillAlpha).toBeLessThan(WATER_LOOK.deep.fillAlpha);
-    expect(lightness(WATER_LOOK.shallow.shore)).toBeGreaterThan(lightness(WATER_LOOK.shallow.fill));
   });
 
   it("tells deep from shallow by value, at least 15 L* apart", () => {

@@ -21,7 +21,8 @@ type Vec = [number, number, number];
 type Pt = [number, number];
 
 /** The tones an item is made of; the atlas gives each its colour. */
-export type HeldTone = "metal" | "wood" | "leather" | "gem" | "accent" | "string" | "bone";
+export type HeldTone =
+  "metal" | "wood" | "leather" | "gem" | "accent" | "string" | "bone" | "sleeve" | "hand";
 
 /** A convex solid: vertices, the edges between them and its tone. */
 interface Prim {
