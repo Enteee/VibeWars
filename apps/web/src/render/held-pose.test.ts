@@ -10,6 +10,7 @@ import {
   type HeldBody,
 } from "./held-pose.js";
 import { REST_CLIP } from "./weapon-pose.js";
+import { STACK_SQUASH } from "./sprite-stack.js";
 
 const BODY: HeldBody = {
   weaponId: "sword",
@@ -153,5 +154,55 @@ describe("armSprites (#4349)", () => {
     const body: HeldBody = { ...BODY, weaponId: "sword", offhandId: undefined };
     const arms = armSprites(HELD_ITEMS, body, REST_FRAME, "average", "average", still);
     expect(arms.filter((a) => a.front)).toHaveLength(1);
+  });
+});
+
+describe("the hand holds the grip (#4349)", () => {
+  const clips = (["wind-up", "strike", "hold", "recover", "settle"] as const).flatMap((phase) =>
+    [0, 0.25, 0.5, 0.75, 1].map((progress) => ({
+      phase,
+      progress,
+      sinceHit: 0,
+      from: { phase: "hold", progress: 0, sinceHit: 0 },
+    })),
+  );
+  const items = ["sword", "axe", "hammer", "spear", "daggers", "shortbow", "wand", "scythe"];
+
+  it("ends the arm within 0.1 r of the item's grip at every frame of every swing, every heading", () => {
+    let checked = 0;
+    for (const weaponId of items) {
+      for (const clip of clips) {
+        for (let h = 0; h < 16; h++) {
+          const facing = (h / 16) * Math.PI * 2;
+          const body: HeldBody = { ...BODY, weaponId, facing };
+          const frame = { ...REST_FRAME, clip: clip as never };
+          const arms = armSprites(HELD_ITEMS, body, frame, "average", "average", {
+            stride: 0,
+            lean: 0,
+          });
+          for (const sprite of heldSprites(HELD_ITEMS, body, frame)) {
+            if (sprite.item !== weaponId) {
+              continue;
+            }
+            const arm = arms.find((a) => a.hand === sprite.hand);
+            const part = HELD_ITEMS.partsOf(arm?.item ?? "", arm?.key ?? "").find(
+              (p) => p.hand === sprite.hand,
+            );
+            const tip = part?.slices.at(-1)?.poly;
+            expect(tip).toBeDefined();
+            const n = tip?.length ?? 1;
+            const u = (tip ?? []).reduce((s, q) => s + q[0], 0) / n;
+            const v = (tip ?? []).reduce((s, q) => s + q[1], 0) / n;
+            const w = part?.slices.at(-1)?.z ?? 0;
+            const hx = (arm?.dx ?? 0) + u * Math.cos(facing) - v * Math.sin(facing);
+            const hy =
+              (arm?.dy ?? 0) + (u * Math.sin(facing) + v * Math.cos(facing)) * STACK_SQUASH - w;
+            expect(Math.hypot(hx - sprite.dx, hy - sprite.dy)).toBeLessThan(0.1);
+            checked++;
+          }
+        }
+      }
+    }
+    expect(checked).toBeGreaterThan(500);
   });
 });
