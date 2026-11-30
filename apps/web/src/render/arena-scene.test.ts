@@ -628,3 +628,48 @@ describe("ArenaScene zones before their materials (#4311)", () => {
     }
   });
 });
+
+describe("ArenaScene lifts before their state (#4380)", () => {
+  it("draws each lift's platform at rest at its foot while the snapshot has no lifts", async () => {
+    const { liftFrame } = await import("./lift-art.js");
+    const { arenaPalette } = await import("./arena-palette.js");
+    const { structure } = mapStructure("elonian-plateau");
+    const palette = arenaPalette(structure);
+    const frames = structure.transitions
+      .filter((transition) => transition.lift !== null)
+      .map((transition) => ({
+        frame: liftFrame(structure, transition, 1, palette),
+        upperLayer: Math.max(transition.from, transition.to),
+      }));
+    expect(frames).toHaveLength(3);
+    const planks: number[] = [];
+    let fill = -1;
+    const graphics: object = new Proxy(
+      {},
+      {
+        get: (_, name) =>
+          name === "fillStyle"
+            ? (colour: number) => {
+                fill = colour;
+                return graphics;
+              }
+            : name === "fillRect"
+              ? (_x: number, y: number) => {
+                  if (fill === palette.rampTop) {
+                    planks.push(y);
+                  }
+                  return graphics;
+                }
+              : () => graphics,
+      },
+    );
+    const scene = Object.assign(new ArenaScene(), {
+      snapshot: { lifts: [] },
+      liftFrames: frames,
+      add: { graphics: () => graphics },
+    }) as unknown as { drawLifts(): void };
+
+    scene.drawLifts();
+    expect(planks).toEqual(frames.map(({ frame }) => frame.top - frame.foot));
+  });
+});
