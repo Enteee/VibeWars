@@ -31,6 +31,8 @@ import {
   type FigureWearing,
 } from "./character-figure.js";
 import { teamColour } from "../render/arena-snapshot.js";
+import { armLookOf } from "../render/arm-geometry.js";
+import { HELD_ITEMS, armSprites, heldPhysique, heldSprites } from "../render/held-pose.js";
 import { type Painter, type StandingBody } from "../render/body-painter.js";
 import {
   STACK_SHADOW_ALPHA,
@@ -38,6 +40,7 @@ import {
   headingBucket,
   stackBadge,
   stackLayers,
+  stackShade,
   stackSlices,
   stackTones,
 } from "../render/sprite-stack.js";
@@ -322,13 +325,18 @@ const silent: Painter = {
 function recording(at: (x: number, y: number, radius?: number) => void = () => undefined): {
   readonly context: FigureContext;
   readonly fills: string[];
+  /** Every filled polygon, as `fills` has its colour: its points on the screen. */
+  readonly shapes: (readonly (readonly [number, number])[])[];
 } {
   const fills: string[] = [];
+  const shapes: (readonly (readonly [number, number])[])[] = [];
+  let path: [number, number][] = [];
   let shift = { x: 0, y: 0, k: 1 };
   const saved: (typeof shift)[] = [];
   let polygon = false;
   const point = (x: number, y: number): void => {
     polygon = true;
+    path.push([shift.x + x * shift.k, shift.y + y * shift.k]);
     at(shift.x + x * shift.k, shift.y + y * shift.k);
   };
   const context: FigureContext = {
@@ -339,6 +347,7 @@ function recording(at: (x: number, y: number, radius?: number) => void = () => u
     globalAlpha: 1,
     beginPath: () => {
       polygon = false;
+      path = [];
     },
     moveTo: point,
     lineTo: point,
@@ -346,6 +355,7 @@ function recording(at: (x: number, y: number, radius?: number) => void = () => u
     fill: () => {
       if (polygon && typeof context.fillStyle === "string") {
         fills.push(context.fillStyle);
+        shapes.push(path);
       }
     },
     stroke: () => undefined,
@@ -365,13 +375,17 @@ function recording(at: (x: number, y: number, radius?: number) => void = () => u
     rect: () => undefined,
     clip: () => undefined,
   };
-  return { context, fills };
+  return { context, fills, shapes };
 }
 
-/** The colours, bottom to top, of the arena's own slices of a standing figure turned to `facing`. */
-function arenaFills(body: StandingBody): string[] {
+/**
+ * The colours, bottom to top, of the arena's own slices of a standing
+ * figure turned to `facing`: without its arms, which the arm layer draws
+ * (#4349), unless `arms`.
+ */
+function arenaFills(body: StandingBody, arms = false): string[] {
   return stackLayers(
-    stackSlices("stand", WARRIOR_OUTFIT, undefined, AVERAGE_BODY),
+    stackSlices("stand", WARRIOR_OUTFIT, undefined, AVERAGE_BODY, true, arms),
     bucketFacing(headingBucket(body.facing)),
     STACK_BAKE_RADIUS * STACK_BAKE_SCALE,
     stackTones(teamColour(body.team), body.cape?.look, WARRIOR_OUTFIT, undefined),
@@ -463,9 +477,14 @@ describe("paintFigure (#1290, #4032)", () => {
     const { context, fills } = recording();
     paintFigure(silent, context, body, BARE, "stand", boxDecor(body), () => undefined);
     const start = runOf(fills, arenaFills(body));
-    const tones = stackSlices("stand", WARRIOR_OUTFIT, undefined, AVERAGE_BODY).flatMap((slice) =>
-      slice.parts.map(() => slice.tone),
-    );
+    const tones = stackSlices(
+      "stand",
+      WARRIOR_OUTFIT,
+      undefined,
+      AVERAGE_BODY,
+      true,
+      false,
+    ).flatMap((slice) => slice.parts.map(() => slice.tone));
     const capes = tones.flatMap((tone, i) => (tone === "cape" ? [i] : []));
     const bare = arenaFills(figureBody(characterAppearance(newCharacter("c1")), undefined));
     expect(capes.every((i) => fills[start + i] !== bare[i])).toBe(true);
@@ -489,6 +508,65 @@ describe("paintFigure (#1290, #4032)", () => {
       () => undefined,
     );
     expect(farthest).toBeGreaterThan(body.r + 2);
+  });
+
+  it("bakes the body without its arms and draws the arm layer, the hand on the grip at all 16 headings (#4376)", () => {
+    const tones = armLookOf({
+      kind: "body",
+      body: teamColour("self"),
+      cape: undefined,
+      emblemFrame: undefined,
+      primary: undefined,
+      secondary: undefined,
+      physique: AVERAGE_BODY,
+    });
+    for (const weaponId of ["sword", "staff"]) {
+      for (let h = 0; h < 16; h++) {
+        const facing = bucketFacing(h);
+        const body = { ...figureBody({ weaponId, offhandId: undefined }, undefined), facing };
+        const { context, fills, shapes } = recording();
+        paintFigure(silent, context, body, BARE, "stand", boxDecor(body), () => undefined);
+        const start = runOf(fills, arenaFills(body));
+        expect(
+          fills.some((_, i) => arenaFills(body, true).every((c, k) => fills[i + k] === c)),
+        ).toBe(false);
+        const holder = {
+          weaponId,
+          offhandId: undefined,
+          physique: heldPhysique(AVERAGE_BODY),
+          facing,
+          casting: false,
+        };
+        const grip = heldSprites(HELD_ITEMS, holder, REST_FRAME).find((s) => s.hand === "r");
+        const arm = armSprites(HELD_ITEMS, holder, REST_FRAME, "average", "average", {
+          stride: 0,
+          lean: 0,
+        }).find((s) => s.hand === "r");
+        const part = HELD_ITEMS.partsOf(arm?.item ?? "", arm?.key ?? "").find(
+          (p) => p.hand === "r",
+        );
+        // The hand's last slice, in the shade the arm layer lights it.
+        const zs = (part?.slices ?? []).map((slice) => slice.z);
+        const low = Math.min(...zs);
+        const end = zs.at(-1) ?? 0;
+        const light = 0.6 + 0.4 * ((end - low) / (Math.max(...zs) - low || 1));
+        const shade = `#${stackShade(tones.hand ?? 0, light)
+          .toString(16)
+          .padStart(6, "0")}`;
+        const gx = body.x + (grip?.dx ?? 0) * body.r;
+        const gy = body.y + (grip?.dy ?? 0) * body.r;
+        const near = shapes
+          .filter(
+            (_, i) => fills[i] === shade && (i < start || i >= start + arenaFills(body).length),
+          )
+          .map((points) => {
+            const x = points.reduce((sum, [px]) => sum + px, 0) / points.length;
+            const y = points.reduce((sum, [, py]) => sum + py, 0) / points.length;
+            return Math.hypot(x - gx, y - gy) / body.r;
+          });
+        expect(Math.min(...near), `${weaponId} heading ${String(h)}`).toBeLessThan(0.1);
+      }
+    }
   });
 
   it("draws an invalid build's bare body no further than its edge", () => {
