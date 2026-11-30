@@ -100,7 +100,7 @@ test("#1272: the editor's Discard question takes the status's room: the bar stay
 for (const editor of [
   { rail: "Team Builder", open: "New team build" },
   { rail: "Character Builder", open: "New character" },
-]) {
+] as const) {
   test(`#4466: on a phone, the ${editor.rail}'s Discard question stays out with Save, where it can be answered`, async ({
     page,
   }) => {
