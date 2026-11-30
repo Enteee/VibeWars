@@ -920,13 +920,16 @@ export function observedSnapshot(
     breakables: snapshot.breakables,
     decks: snapshot.decks,
     lifts: snapshot.lifts,
-    capturePoints: snapshot.capturePoints.map(({ x, y, layer, owner, capturer, progress }) => ({
-      position: { x, y },
-      layer,
-      owner,
-      capturer,
-      progress,
-    })),
+    capturePoints: snapshot.capturePoints.map(
+      ({ x, y, layer, owner, capturer, progress, contested }) => ({
+        position: { x, y },
+        layer,
+        owner,
+        capturer,
+        progress,
+        contested,
+      }),
+    ),
     // Only the host's `ended` carries it, and `match-chart` after it.
     summary: undefined,
     chart: undefined,

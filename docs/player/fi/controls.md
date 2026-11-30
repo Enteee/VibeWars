@@ -106,6 +106,8 @@ näkymän muut painikkeet taittuvat **☰**-valikkoon; vain sen pääpainike jä
 [?] avaa Ohjeen samalla tavalla, ikkunana sen alle, sivut lueteltuina vasemmalla; ottelu jatkuu sen takana.
 Ohje sulkeutuu sen ×:llä, Escillä, napsautuksella ikkunan ulkopuolelle tai painamalla [?] uudelleen.
 
+Chromessa tai Edgessä lyhyt Esc koko näytössä tekee sen, mitä Esc tekee pelissä; pidä Esc pohjassa poistuaksesi koko näytöstä. Muissa selaimissa Esc poistuu siitä, ja ⛶ palauttaa sen.
+
 **Jaa biitti aulasi kanssa.** Biittieditorissa (♪, sitten **Muokkaa**)
 **Jaa aulaan** lähettää kirjoittamasi, tallennettuna tai ei, kaikille
 muille aulassa, jota isännöit tai johon liityit linkillä (ei koskaan

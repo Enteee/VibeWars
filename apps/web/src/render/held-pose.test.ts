@@ -1,8 +1,18 @@
 import { describe, expect, it } from "vitest";
 
 import { REST_FRAME } from "./attack-clock.js";
-import { HELD_ITEMS, heldSprites, heldTip, keyBlend, type HeldBody } from "./held-pose.js";
+import { armClassOf, armHandOf, shaftClassOf } from "./arm-geometry.js";
+import { turn } from "./held-item-geometry.js";
+import {
+  HELD_ITEMS,
+  armSprites,
+  heldSprites,
+  heldTip,
+  keyBlend,
+  type HeldBody,
+} from "./held-pose.js";
 import { REST_CLIP } from "./weapon-pose.js";
+import { STACK_SQUASH } from "./sprite-stack.js";
 
 const BODY: HeldBody = {
   weaponId: "sword",
@@ -127,5 +137,105 @@ describe("heldTip (#4348)", () => {
     expect(
       heldTip(HELD_ITEMS, { ...BODY, weaponId: undefined }, REST_FRAME, 0, 0, 14),
     ).toBeUndefined();
+  });
+});
+
+describe("armSprites (#4349)", () => {
+  const still = { stride: 0, lean: 0 };
+  it("reaches a held item with its hand and leaves the free hand to swing", () => {
+    const body: HeldBody = { ...BODY, weaponId: "sword", offhandId: undefined };
+    const arms = armSprites(HELD_ITEMS, body, REST_FRAME, "average", "average", {
+      stride: 1,
+      lean: 0,
+    });
+    expect(arms.find((a) => a.hand === "r")?.key).toBe("carry");
+    expect(arms.find((a) => a.hand === "l")?.key).toBe("free-a");
+  });
+
+  it("draws the nearer shoulder over the figure and the farther under it", () => {
+    const body: HeldBody = { ...BODY, weaponId: "sword", offhandId: undefined };
+    const arms = armSprites(HELD_ITEMS, body, REST_FRAME, "average", "average", still);
+    expect(arms.filter((a) => a.front)).toHaveLength(1);
+  });
+});
+
+describe("the hand holds the grip (#4349)", () => {
+  const clips = (["wind-up", "strike", "hold", "recover", "settle"] as const).flatMap((phase) =>
+    [0, 0.25, 0.5, 0.75, 1].map((progress) => ({
+      phase,
+      progress,
+      sinceHit: 0,
+      from: { phase: "hold", progress: 0, sinceHit: 0 },
+    })),
+  );
+  const items = ["sword", "axe", "hammer", "spear", "daggers", "shortbow", "wand", "scythe"];
+
+  it("ends the arm within 0.1 r of the item's grip at every frame of every swing, every heading", () => {
+    let checked = 0;
+    for (const weaponId of items) {
+      for (const clip of clips) {
+        for (let h = 0; h < 16; h++) {
+          const facing = (h / 16) * Math.PI * 2;
+          const body: HeldBody = { ...BODY, weaponId, facing };
+          const frame = { ...REST_FRAME, clip: clip as never };
+          const arms = armSprites(HELD_ITEMS, body, frame, "average", "average", {
+            stride: 0,
+            lean: 0,
+          });
+          for (const sprite of heldSprites(HELD_ITEMS, body, frame)) {
+            if (sprite.item !== weaponId) {
+              continue;
+            }
+            const arm = arms.find((a) => a.hand === sprite.hand);
+            const part = HELD_ITEMS.partsOf(arm?.item ?? "", arm?.key ?? "").find(
+              (p) => p.hand === sprite.hand,
+            );
+            const tip = part?.slices.at(-1)?.poly;
+            expect(tip).toBeDefined();
+            const n = tip?.length ?? 1;
+            const u = (tip ?? []).reduce((s, q) => s + q[0], 0) / n;
+            const v = (tip ?? []).reduce((s, q) => s + q[1], 0) / n;
+            const w = part?.slices.at(-1)?.z ?? 0;
+            const hx = (arm?.dx ?? 0) + u * Math.cos(facing) - v * Math.sin(facing);
+            const hy =
+              (arm?.dy ?? 0) + (u * Math.sin(facing) + v * Math.cos(facing)) * STACK_SQUASH - w;
+            expect(Math.hypot(hx - sprite.dx, hy - sprite.dy)).toBeLessThan(0.1);
+            checked++;
+          }
+        }
+      }
+    }
+    expect(checked).toBeGreaterThan(500);
+  });
+});
+
+describe("the off hand holds the shaft (#4349)", () => {
+  it("is within 0.1 r of the second grip at every key frame of every two-hander", () => {
+    let checked = 0;
+    for (const [id, poses] of Object.entries(HELD_ITEMS.poses)) {
+      for (const [key, frame] of Object.entries(poses)) {
+        const cls = shaftClassOf(frame);
+        if (cls === undefined || frame.r === undefined || frame.g === undefined) {
+          continue;
+        }
+        const [hx, hy, hz] = armHandOf(armClassOf(frame.r), "r");
+        const [dx, dy, dz] = turn([frame.g, 0, 0], frame.o);
+        const [tx, ty, tz] = armHandOf(cls, "l");
+        expect(Math.hypot(tx - hx - dx, ty - hy - dy, tz - hz - dz), `${id} ${key}`).toBeLessThan(
+          0.1,
+        );
+        checked++;
+      }
+    }
+    expect(checked).toBeGreaterThanOrEqual(12);
+  });
+
+  it("gives a staff wielder's left arm the shaft class, not a free swing", () => {
+    const body: HeldBody = { ...BODY, weaponId: "staff", offhandId: undefined };
+    const arms = armSprites(HELD_ITEMS, body, REST_FRAME, "average", "average", {
+      stride: 1,
+      lean: 0,
+    });
+    expect(arms.find((a) => a.hand === "l")?.key.startsWith("s:")).toBe(true);
   });
 });

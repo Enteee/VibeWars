@@ -18,8 +18,11 @@ import { ELEVATION_STEP } from "@vibewars/game-maps/schema";
 /** A body's parts on one character band, in the order they draw. */
 export type CharacterPart = "body" | "figure" | "badge" | "glyph" | "marks" | "bar";
 
-/** A body of water's parts (#2984): its fill and shore, its drifting cells (#4058), then the ripples on it. */
-export type WaterPart = "surface" | "cells" | "ripples";
+/**
+ * A body of water's parts (#2984): its fill, its drifting cells (#4058),
+ * the ripples on it, then a shallow one's bank of foam and wet ground (#4311).
+ */
+export type WaterPart = "surface" | "cells" | "ripples" | "shore";
 
 /** An effect zone's parts (#3052): its painted ground, then its moving marks and edge. */
 export type ZonePart = "ground" | "cells" | "marks";
@@ -73,6 +76,7 @@ export type RenderItem =
   | { readonly kind: "deck-texture"; readonly deckLayer: number }
   | { readonly kind: "deck"; readonly deckLayer: number }
   | { readonly kind: "overhang"; readonly layer: number }
+  | { readonly kind: "lift-pad"; readonly upperLayer: number }
   | { readonly kind: "ramp"; readonly upperLayer: number }
   | { readonly kind: "lift"; readonly upperLayer: number }
   | { readonly kind: "hidden-outline" }
@@ -181,8 +185,18 @@ const GROUND_PAVING = -1.7;
 const DECK_PAVING = 5.55;
 /** A covered tunnel's seam (#3236): over the paving on the ground above it, under its water. */
 const TUNNEL_SEAM = 5.57;
-const GROUND_WATER: Record<WaterPart, number> = { surface: -1.6, cells: -1.55, ripples: -1.5 };
-const DECK_WATER: Record<WaterPart, number> = { surface: 5.6, cells: 5.65, ripples: 5.7 };
+const GROUND_WATER: Record<WaterPart, number> = {
+  surface: -1.6,
+  cells: -1.55,
+  ripples: -1.5,
+  shore: -1.45,
+};
+const DECK_WATER: Record<WaterPart, number> = {
+  surface: 5.6,
+  cells: 5.65,
+  ripples: 5.7,
+  shore: 5.72,
+};
 /**
  * A ground aura or footstep trail (ADR-0056 §4, #3578): on its layer's
  * floor and water, lit as they are, under every ward, trap, zone, torch
@@ -252,6 +266,8 @@ const DECK_TEXTURE = 4.96;
 const DECK = 5;
 /** The grain on a pit's near lip (#3484), then its grid and the pit's edge: over the lip, drawn with the deck. */
 const LIP_GRAIN: Record<PatchGrainPart, number> = { grain: 5.01, lines: 5.02 };
+/** A lift's landing pad (#4380): its baked stone, under its rim and frame, drawn at the ramps' place. */
+const LIFT_PAD = 5.45;
 const RAMP = 5.5;
 /**
  * An awning, lean-to or canopy (#3293): at its layer's height, over the
@@ -344,6 +360,8 @@ export function renderOrder(item: RenderItem): number {
       return (item.deckLayer - 1) * LAYER_STACK + DECK;
     case "overhang":
       return (item.layer - 1) * LAYER_STACK + OVERHANG;
+    case "lift-pad":
+      return (item.upperLayer - 1) * LAYER_STACK + LIFT_PAD;
     case "ramp":
       return (item.upperLayer - 1) * LAYER_STACK + RAMP;
     case "lift":

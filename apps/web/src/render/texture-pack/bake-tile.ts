@@ -27,7 +27,8 @@ export type TilePixels = Uint8ClampedArray<ArrayBuffer>;
 /** The light the bevels and stones catch: from the upper left, as the arena's sun. */
 const LIGHT = { x: -0.6, y: -0.8 };
 
-function lattice(seed: number, ix: number, iy: number): number {
+/** A hash of a lattice point to [0,1). */
+export function lattice(seed: number, ix: number, iy: number): number {
   let h = Math.imul(seed ^ Math.imul(ix, 374761393) ^ Math.imul(iy, 668265263), 1274126177);
   h = Math.imul(h ^ (h >>> 13), 1103515245);
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
@@ -382,7 +383,7 @@ export function bakeNatural(d: NaturalShape, seed: number): TilePixels {
   return toRgba(bakeNaturalRgb(d, seed));
 }
 
-const smoothstep = (a: number, b: number, x: number): number => {
+export const smoothstep = (a: number, b: number, x: number): number => {
   const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
 };

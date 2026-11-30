@@ -6,6 +6,9 @@ match. You need no account and nothing to install: the game runs in
 this browser tab. Play it with a keyboard and mouse, or on a phone or a
 tablet by touch: see [Touch](controls.md#touch).
 
+Without hardware graphics acceleration, the arena is drawn without its
+lights and shadows, so that it stays smooth.
+
 ## The tutorial
 
 The first time you open VibeWars, it offers a short tutorial: a walk through a canyon that teaches you to move and fight. It then carries on in the menu, one step at a time: change your character's spec, build a team of two, see what each mode is for, and queue that team for a first 2v2 Team Arena match. While a step points at a control, the rest of the menu is dimmed. You can skip the tutorial at any time with **Skip tutorial**. You can play it again any time from **Help → Restart tutorial**, on the menu.
@@ -102,8 +105,8 @@ phone the charts sit under the scores, which show you and two others until
 ## Host or join a match
 
 You are always in a lobby: from the moment the page opens it hosts one
-of your own. The lobby is your party: **Lobby** in the top bar, between
-Options and Music, opens a window with the invite link, Open/Closed and
+of your own. The lobby is your party: **Lobby** in the top bar, between the
+Leaderboard and Music, opens a window with the invite link, Open/Closed and
 Leave, and a list of who is in it; its badge counts them.
 
 - **Invite:** press **Copy invite link** in the Lobby window and send the

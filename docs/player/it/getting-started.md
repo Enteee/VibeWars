@@ -2,6 +2,8 @@
 
 VibeWars è uno scontro a squadre in una piccola arena. Ogni giocatore porta un personaggio con otto abilità. La squadra che vince lo scontro vince la partita. Non servono account né installazioni: il gioco funziona in questa scheda del browser. Giocalo con tastiera e mouse, oppure al tocco su un telefono o un tablet: vedi [Tocco](controls.md#tocco).
 
+Senza accelerazione grafica hardware, l’arena viene disegnata senza le sue luci e ombre, perché resti fluida.
+
 ## Il tutorial
 
 La prima volta che apri VibeWars, ti propone un breve tutorial: una camminata in un canyon che ti insegna a muoverti e a combattere. Poi prosegue nel menu, un passo alla volta: cambia la specializzazione del tuo personaggio, crea una squadra di due, scopri a cosa serve ogni modalità e metti quella squadra in coda per una prima partita 2v2 dell'Arena a squadre. Mentre un passo indica un comando, il resto del menu è oscurato. Puoi saltare il tutorial in qualsiasi momento con **Salta tutorial**. Puoi rigiocarlo quando vuoi da **Aiuto → Ricomincia il tutorial**, nel menu.
@@ -41,7 +43,7 @@ Ogni partita termina sui suoi punteggi, in coda, ospitata o in una lobby, e acca
 
 ## Ospita o entra in una partita
 
-Sei sempre in una lobby: dal momento in cui apri la pagina ne ospiti una tua. La lobby è il tuo gruppo: **Lobby** nella barra superiore, tra Opzioni e Musica, apre una finestra con il link d'invito, Aperta/Chiusa ed Esci, e l'elenco di chi c'è; il badge li conta.
+Sei sempre in una lobby: dal momento in cui apri la pagina ne ospiti una tua. La lobby è il tuo gruppo: **Lobby** nella barra superiore, tra Classifica e Musica, apre una finestra con il link d'invito, Aperta/Chiusa ed Esci, e l'elenco di chi c'è; il badge li conta.
 
 - **Invita:** premi **Copia link d'invito** nella finestra Lobby e manda il link ai tuoi amici. Contiene la chiave segreta della tua lobby, quindi condividilo solo con chi vuoi far entrare. Se il browser rifiuta di copiare, il link appare selezionato: copialo a mano.
 - **Apri la tua lobby** prima che gli amici entrino: la tua lobby parte **Chiusa** (un lucchetto chiuso), e nessuno può entrare, nemmeno col link. Premi **Chiusa** nella finestra Lobby per aprirla: diventa una porta aperta evidenziata, **Aperta**, e chiunque abbia il link può entrare. Premilo di nuovo per chiuderla: gli amici già dentro restano, e non entra nessun altro. Un ospite vede il lucchetto e "Lobby chiusa" nella finestra Lobby finché è chiusa.

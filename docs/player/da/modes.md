@@ -270,7 +270,9 @@ tilbage til neutral. En helligdom, som et andet hold ejer, drænes først
 til neutral og fyldes derefter for dig, så det tager dobbelt så lang tid
 at tage den. Går du væk, bliver fremskridtet stående, hvor det var; en
 helligdom, du ejer, forbliver din, indtil en fjende tager den.
-Helligdommene vises på kompasset som □ i ejerens farve.
+Helligdommene vises på kompasset som □ i ejerens farve, blinkende i
+erobrerens, mens en bliver taget. Uden for skærmen peger en pil ved kanten
+på hver, med ejerens mærke og hvor langt den er taget.
 
 Hvert 30. sekund scorer hver helligdom, dit hold ejer, et point, og en
 besked og en lyd annoncerer, hvad hver side scorede. For hvert 60.
@@ -285,10 +287,18 @@ mange point det, der holder flest helligdomme, derefter det hold, der
 sidst var alene i front, og hvis intet nogensinde var det, er det
 uafgjort. Drab giver ingen point.
 
-Hver helligdom er en ring på jorden i ejerens farve, grå mens ingen ejer
-den, med en bue rundt om, der viser, hvor langt den er på vej mod den,
-der er ved at tage den. Resultattavlen viser pointene, jeres først, og
-uret.
+Hver helligdom er en stensokkel, der bærer et krystalkar, i en ring på
+jorden, der viser, hvor det tæller at stå. En helligdom, ingen ejer, er
+uoplyst grå i en svag stenring. Mens et hold tager den, fyldes karret
+nedefra i holdets farve, en lysstråle stiger op fra det, og en bue rundt
+om ringen viser, hvor langt den er; en tømning tømmer det på samme måde.
+Når holdene på den ophæver hinanden, står alt stille: karrets kant og
+ringen bliver til striber i deres farver under et ✕. En ejet helligdom
+gløder i ejerens farve, ånder langsomt, med et blødt skær inden i
+ringen, og blusser op, når den skifter hænder. Farve er aldrig det
+eneste tegn: dit holds mærke er ●, fjendens ▲ og et tredje holds ◆, på
+forsiden af en helligdom, holdet ejer, og over en, det er ved at tage.
+Resultattavlen viser pointene, jeres først, og uret.
 
 Bots spreder sig ud over de helligdomme, dit hold ikke ejer endnu, og står
 på dem, indtil de er taget. En fjende inden for besværgelsesrækkevidde

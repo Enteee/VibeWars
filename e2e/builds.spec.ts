@@ -613,7 +613,7 @@ test("a new team is stored only on Save, which leaves the editor (#573, #1902)",
 
   // The name is the last crumb, and Save and ⋯ are the bar's only buttons.
   const bar = page.locator("#topbar");
-  await expect(bar.locator("span.topbar-crumb")).toHaveText(["VibeWars", "Team Builder"]);
+  await expect(bar.locator("span.topbar-crumb")).toHaveText(["VibeWars"]);
   await expect(bar.locator(".topbar-crumb").last()).toHaveAttribute("aria-label", "team name");
   await expect(bar.getByRole("textbox", { name: "team name", exact: true })).toBeVisible();
   await expect(bar.getByRole("button", { name: "Back", exact: true })).toHaveCount(0);

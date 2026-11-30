@@ -75,8 +75,8 @@ import {
   sharesFloor,
   type FloorTransition,
 } from "./layer-rules.js";
+import { sharedLayeredNavGraph } from "./nav-cache.js";
 import {
-  buildLayeredNavGraph,
   createLayeredPathFinder,
   navGraphFor,
   isStandable,
@@ -1034,6 +1034,37 @@ export interface MatchSimulationOptions {
   readonly wallSetLimit?: number;
 }
 
+/**
+ * The simulation options a map fills in, every one required: all but the
+ * seed, rules, teams and players. The one list of them (#4482): game-maps
+ * builds it, a host carries it and hands it on whole, so a field added
+ * here reaches every match or fails to compile on the way.
+ */
+export type MatchMapFields = {
+  readonly layers: MatchLayers;
+  readonly bounds: NonNullable<MatchSimulationOptions["bounds"]>;
+} & Required<
+  Pick<
+    MatchSimulationOptions,
+    | "walls"
+    | "zones"
+    | "gates"
+    | "switches"
+    | "teleports"
+    | "breakables"
+    | "switchedDecks"
+    | "lifts"
+    | "shrines"
+    | "guildLords"
+    | "flagField"
+    | "relicField"
+    | "ghostField"
+    | "capturePoints"
+    | "startLine"
+    | "guards"
+  >
+>;
+
 export interface StepResult {
   readonly tick: number;
   readonly elapsedSeconds: number;
@@ -1838,7 +1869,8 @@ export class MatchSimulation {
     this.#outlineEdge = polygonSides(this.#layers?.outline?.polygon ?? []);
     this.#mapWalls = options.walls ?? [];
     this.#rampRims = this.#layers === undefined ? [] : rampRims(this.#layers);
-    this.#gatedGraphs = buildLayeredNavGraph(
+    this.#gatedGraphs = sharedLayeredNavGraph(
+      this.#layers,
       this.#layers === undefined
         ? [{ walls: this.#mapWalls, water: [], walkable: [], open: [] }]
         : this.#layers.walls.map((walls, layer) => ({

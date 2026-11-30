@@ -1,6 +1,7 @@
 import type { Vec2 } from "@vibewars/game-core";
 
 import type { CameraView, Cover, ScreenRect, Size } from "./camera-rig.js";
+import type { RenderableCapturePoint } from "./flag-objects.js";
 
 /**
  * Off-screen markers (#437 §4, #440): for each living body outside the
@@ -11,12 +12,17 @@ import type { CameraView, Cover, ScreenRect, Size } from "./camera-rig.js";
 
 export type EdgeMarkerKind = "foe" | "friend" | "self" | "objective";
 
+/** A shrine's marker (#4385): its owner's shape, and its capture's arc. */
+export type EdgeShrine = Pick<RenderableCapturePoint, "owner" | "capture">;
+
 /** A body, or an objective (#1413): a capture shrine, the altar or the flag stand. */
 export interface EdgeThing {
   readonly id: string;
   readonly kind: EdgeMarkerKind;
   /** An `"objective"`'s colour (#1413); `undefined` for a body, whose kind says it. */
   readonly colour: number | undefined;
+  /** A capture shrine's owner and capture (#4385); `undefined` for anything else. */
+  readonly shrine: EdgeShrine | undefined;
   readonly position: Vec2;
   readonly dead: boolean;
   /** Your target: its marker gets the target outline. */
@@ -27,6 +33,7 @@ export interface EdgeMarker {
   readonly id: string;
   readonly kind: EdgeMarkerKind;
   readonly colour: number | undefined;
+  readonly shrine: EdgeShrine | undefined;
   readonly targeted: boolean;
   /** Screen px. */
   readonly x: number;
@@ -87,6 +94,7 @@ export function edgeMarkers(
       id: thing.id,
       kind: thing.kind,
       colour: thing.colour,
+      shrine: thing.shrine,
       targeted: thing.targeted,
       x: slid.x,
       y: slid.y,

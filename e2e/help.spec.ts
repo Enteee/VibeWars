@@ -3,7 +3,12 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import type { LanguageCode } from "../apps/web/src/i18n/languages.js";
 import { hudMenuRow } from "./helpers/hud-menu.js";
 import { lobbyWindow, openRail } from "./helpers/menu.js";
-import { OVERLAY_VIEWPORTS, clickTopbarIcon, expectCloseAtTopRight } from "./helpers/overlay.js";
+import {
+  OVERLAY_VIEWPORTS,
+  clickTopbarIcon,
+  expectCloseAtTopRight,
+  expectOnlyThePageScrolls,
+} from "./helpers/overlay.js";
 import { startSoloMatch } from "./helpers/peers.js";
 
 /**
@@ -146,6 +151,18 @@ test("a Help link to a section opens its page at that heading, not the top (#381
     })
     .toBeLessThan(40);
   expect(await pane.evaluate((node) => node.scrollTop)).toBeGreaterThan(0);
+});
+
+test("a long Help page scrolls in its pane; the page list stays in view (#4441)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 600 });
+  await page.goto("./");
+  await page.locator(".topbar-help").click();
+  const help = page.getByRole("dialog", { name: "Help" });
+  await entry(help, "modes").click();
+  await expect(help.locator(".help-page")).toHaveAttribute("data-page", "modes");
+  await expectOnlyThePageScrolls(page.locator(".help-window"), help.locator(".help-page"));
 });
 
 /** Help on its Third-party licences page, as a player reaches it. */

@@ -32,7 +32,7 @@ import {
 
 /** A shrine at `position`, `owner`'s at `progress`; neutral and empty by default. */
 function shrine(position: Vec2, owner: number | null = null, progress = 0): CapturePoint {
-  return { position, layer: 0, owner, capturer: owner, progress };
+  return { position, layer: 0, owner, capturer: owner, progress, contested: [] };
 }
 
 const playing = (...capturePoints: CapturePoint[]): BotObjectives => ({

@@ -7,6 +7,7 @@ import {
   strikeEdgeScale,
   zoneCentroid,
   zoneFillAlpha,
+  zoneRinged,
 } from "./zone-look.js";
 
 describe("ZONE_LOOK (ADR-0053, #3024)", () => {
@@ -84,5 +85,16 @@ describe("a timed hazard's edge (#3029)", () => {
   it("widens its ring as it telegraphs, and keeps it wide while it strikes", () => {
     expect(strikeEdgeScale("telegraph")).toBeGreaterThan(strikeEdgeScale("idle"));
     expect(strikeEdgeScale("active")).toBe(strikeEdgeScale("telegraph"));
+    expect(strikeEdgeScale("telegraph")).toBe(2.5);
+  });
+
+  it("is the only ring: an idle zone, or any zone that does not strike, ends in its material (Q224, #4311)", () => {
+    for (const kind of ZONE_KINDS) {
+      const strikes = ZONE_RULES[kind].trigger === "strike";
+      expect(zoneRinged(kind, "idle")).toBe(false);
+      expect(zoneRinged(kind, "telegraph")).toBe(strikes);
+      expect(zoneRinged(kind, "active")).toBe(strikes);
+    }
+    expect(ZONE_KINDS.some((kind) => zoneRinged(kind, "telegraph"))).toBe(true);
   });
 });

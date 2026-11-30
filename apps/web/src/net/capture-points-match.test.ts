@@ -42,6 +42,7 @@ describe("a hosted 4v4 on Scarred Earth (#2735)", () => {
       isSpectator: () => false,
       mode: "hosted-game",
       publishRecord: (record) => records.push(record),
+      warmup: false,
       nowSeconds: () => 0,
       signetOf: () => 0,
       recordReplay: false,

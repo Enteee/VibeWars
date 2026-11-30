@@ -24,7 +24,18 @@ const POND = square(400, 400, 400);
 
 /** Every map, loaded once: validating them all takes longer than one test may. */
 const MAPS = new Map(loadAllMaps().map((map) => [map.id, map]));
-const ROUGHENED = ["barrow-field", "blackwater-ford", "ember-pits", "jungle-ruins", "moss-vale"];
+const ROUGHENED = [
+  "barrow-field",
+  "blackwater-ford",
+  "broken-tower",
+  "elite-zaishen-battle",
+  "elonian-plateau",
+  "ember-pits",
+  "jungle-ruins",
+  "moss-vale",
+  "sandstone-steps",
+  "threefold-keep",
+];
 
 function loadMap(id: string): MapData {
   const map = MAPS.get(id);

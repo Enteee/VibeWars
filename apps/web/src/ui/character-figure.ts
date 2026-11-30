@@ -9,8 +9,15 @@ import {
 
 import { BODY_GLYPH_SIZE, teamColour } from "../render/arena-snapshot.js";
 import { REST_FRAME } from "../render/attack-clock.js";
+import { armLookOf, armMotionOf } from "../render/arm-geometry.js";
 import { paintHeldPart } from "../render/held-atlas.js";
-import { HELD_ITEMS, heldPhysique, heldSprites } from "../render/held-pose.js";
+import {
+  HELD_ITEMS,
+  armSprites,
+  heldPhysique,
+  heldSprites,
+  type HeldBody,
+} from "../render/held-pose.js";
 import { newCapeMotion } from "../render/cape-motion.js";
 import type { CapeLook } from "../render/cape-shape.js";
 import { paintFigureGround, type Painter, type StandingBody } from "../render/body-painter.js";
@@ -220,22 +227,34 @@ export function paintFigure(
     physique: wearing.physique,
   };
   const size = body.r / (STACK_BAKE_RADIUS * STACK_BAKE_SCALE);
-  // The items it holds: those behind the body's centre under the figure, the rest over it.
+  // Its arms and the items it holds, as a match draws them (#4349): those
+  // behind the body's centre under the figure, the rest over it, and an
+  // item further from the body than the arm holding it.
   const heading = headingBucket(body.facing);
   const facing = bucketFacing(heading);
-  const held = heldSprites(
+  const holder: HeldBody = {
+    weaponId: body.weaponId,
+    offhandId: body.offhandId,
+    physique: heldPhysique(wearing.physique),
+    facing,
+    casting: false,
+  };
+  const arm = armLookOf(look);
+  const sleeves = { sleeve: arm.sleeve ?? 0, hand: arm.hand ?? 0 };
+  const arms = armSprites(
     HELD_ITEMS,
-    {
-      weaponId: body.weaponId,
-      offhandId: body.offhandId,
-      physique: heldPhysique(wearing.physique),
-      facing,
-      casting: false,
-    },
+    holder,
     body.frame,
-  );
-  const paintHeld = (front: boolean): void => {
-    for (const sprite of held.filter((s) => s.front === front)) {
+    wearing.physique.build,
+    wearing.physique.height,
+    armMotionOf(pose),
+  ).map((sprite) => ({ ...sprite, alpha: 1, accent: 0 }));
+  const items = heldSprites(HELD_ITEMS, holder, body.frame).map((sprite) => ({
+    ...sprite,
+    accent: teamColour(body.team),
+  }));
+  const paintHeld = (sprites: typeof items): void => {
+    for (const sprite of sprites) {
       const part = HELD_ITEMS.partsOf(sprite.item, sprite.key).find((p) => p.hand === sprite.hand);
       if (part !== undefined) {
         context.globalAlpha = sprite.alpha;
@@ -243,22 +262,24 @@ export function paintFigure(
           context,
           body.x + sprite.dx * body.r,
           body.y + sprite.dy * body.r,
-          teamColour(body.team),
+          sprite.accent,
           part,
           facing,
           body.r,
+          sleeves,
         );
       }
     }
     context.globalAlpha = 1;
   };
-  paintHeld(false);
+  const behind = (s: { readonly front: boolean }): boolean => !s.front;
+  paintHeld([...items.filter(behind), ...arms.filter(behind)]);
   context.save();
   context.translate(body.x, body.y);
   context.scale(size, size);
-  bakeFigure(context, 0, 0, look, heading, pose);
+  bakeFigure(context, 0, 0, look, heading, pose, false);
   context.restore();
-  paintHeld(true);
+  paintHeld([...arms.filter((s) => s.front), ...items.filter((s) => s.front)]);
   const badge = stackBadge(body.r);
   painter.fillStyle(STACK_BADGE_RIM, 1);
   painter.fillCircle(decor.badge.x, decor.badge.y, badge.radius + 1);

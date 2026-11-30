@@ -161,6 +161,14 @@ describe("lobby host", () => {
     expect(seats?.get(lobby.host.transport.selfId)?.guildTag).toBeNull();
   });
 
+  it("plans a hosted match as no warmup, so it publishes its record (#4418)", async () => {
+    const lobby = await openLobby();
+    const guest = await lobby.join("Ann");
+    await seat([lobby.host, guest], [0, 1]);
+    await start(lobby);
+    expect(lobby.matches[0]?.plan.warmup).toBe(false);
+  });
+
   it("plays a member's cape in the lobby's match, and none without a valid tag (#1422)", async () => {
     const lobby = await openLobby();
     const cape = {
