@@ -444,7 +444,7 @@ test.describe("a Pixel 8a held on its side, its target under many effects (#4484
     await phoneMatch(page, phone, undefined, true);
     // A foe's twenty effects, put in and measured in one task, so no
     // frame's update takes them out before they are measured.
-    const { before, after, monitor } = await page.evaluate(() => {
+    const { before, after, monitor, debug } = await page.evaluate(() => {
       const frame = document.querySelector<HTMLElement>(".hud-target");
       const list = frame?.querySelector<HTMLElement>(".effects-monitor");
       if (frame === null || list === null || list === undefined) {
@@ -466,8 +466,19 @@ test.describe("a Pixel 8a held on its side, its target under many effects (#4484
         list.append(effect);
       }
       list.hidden = false;
-      return { before: shown, after: boxOf(frame), monitor: boxOf(list) };
+      const debug = JSON.stringify([
+        JSON.stringify(
+          [...(frame.parentElement?.children ?? [])].map((c) => [c.className, boxOf(c)]),
+        ),
+        getComputedStyle(frame).display,
+        getComputedStyle(document.documentElement).fontSize,
+        matchMedia("(pointer: coarse)").matches,
+        document.documentElement.style.cssText,
+        navigator.userAgent,
+      ]);
+      return { before: shown, after: boxOf(frame), monitor: boxOf(list), debug };
     });
+    console.log("BOX4484", JSON.stringify({ before, after, monitor }), debug);
     expect(after.height, "the frame is as tall as with no effects").toBeCloseTo(before.height, 0);
     expect(after.y + after.height, "the frame ends above the arena's middle").toBeLessThan(
       (phone.height * (1 - 0.3)) / 2,
