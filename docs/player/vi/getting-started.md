@@ -6,6 +6,8 @@ Bạn không cần tài khoản và không cần cài gì: game chạy ngay tron
 duyệt này. Hãy chơi bằng bàn phím và chuột, hoặc bằng cảm ứng trên điện
 thoại hay máy tính bảng: xem [Cảm ứng](controls.md#cảm-ứng).
 
+Không có tăng tốc đồ họa phần cứng, đấu trường được vẽ không có ánh sáng và bóng đổ, để vẫn mượt mà.
+
 ## Hướng dẫn
 
 Lần đầu bạn mở VibeWars, trò chơi sẽ mời bạn một hướng dẫn ngắn: đi qua một hẻm núi để học di chuyển và chiến đấu. Sau đó hướng dẫn tiếp tục trong menu, từng bước một: đổi hướng đi của nhân vật, lập một đội hai người, xem mỗi chế độ để làm gì, rồi đưa đội đó vào hàng chờ cho trận 2v2 đầu tiên ở Đấu trường đội. Khi một bước chỉ vào một nút, phần còn lại của menu bị làm tối. Bạn có thể bỏ qua hướng dẫn bất cứ lúc nào bằng **Bỏ qua hướng dẫn**. Bạn có thể chơi lại bất cứ lúc nào từ **Hỗ trợ → Chơi lại hướng dẫn**, ở menu.
@@ -100,8 +102,8 @@ nằm dưới điểm số, nơi hiện bạn và hai người khác cho đến 
 ## Tạo hoặc vào trận
 
 Bạn luôn ở trong một sảnh: ngay từ lúc trang mở ra, nó đã tạo một sảnh của
-riêng bạn. Sảnh là tổ đội của bạn: **Sảnh** trên thanh trên cùng, giữa Tùy
-chọn và Nhạc, mở một cửa sổ có link mời, Mở/Đóng và Rời, cùng danh sách
+riêng bạn. Sảnh là tổ đội của bạn: **Sảnh** trên thanh trên cùng, giữa Bảng xếp
+hạng và Nhạc, mở một cửa sổ có link mời, Mở/Đóng và Rời, cùng danh sách
 những ai đang ở trong; huy hiệu số của nó đếm số người.
 
 - **Mời:** nhấn **Chép link mời** trong cửa sổ Sảnh và gửi link cho bạn bè.

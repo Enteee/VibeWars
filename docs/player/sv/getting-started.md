@@ -6,6 +6,8 @@ behöver inget konto och inget att installera: spelet körs i den här
 webbläsarfliken. Spela det med tangentbord och mus, eller med touch på en
 telefon eller en surfplatta: se [Touch](controls.md#touch).
 
+Utan hårdvaruacceleration av grafiken ritas arenan utan sina ljus och skuggor, så att den förblir jämn.
+
 ## Guiden
 
 Första gången du öppnar VibeWars erbjuder spelet en kort guide: en promenad genom en kanjon som lär dig att röra dig och slåss. Sedan fortsätter den i menyn, ett steg i taget: byt din karaktärs inriktning, bygg ett lag på två, se vad varje läge är till för och ställ laget i kö till en första 2v2-match på Lagarena. Medan ett steg pekar på en kontroll är resten av menyn nedtonad. Du kan hoppa över guiden när som helst med **Hoppa över guiden**. Du kan spela den igen när som helst via **Hjälp → Starta om guiden**, i menyn.
@@ -103,7 +105,7 @@ diagrammen under poängen, som visar dig och två andra tills **Visa alla**.
 ## Var värd för eller gå med i en match
 
 Du är alltid i en lobby: från det att sidan öppnas är du värd för en egen.
-Lobbyn är din grupp: **Lobby** i den övre raden, mellan Alternativ och
+Lobbyn är din grupp: **Lobby** i den övre raden, mellan Topplista och
 Musik, öppnar ett fönster med inbjudningslänken, Öppen/Stängd och Lämna,
 och en lista över vilka som är med; dess märke räknar dem.
 

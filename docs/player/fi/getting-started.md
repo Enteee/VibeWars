@@ -6,6 +6,8 @@ ottelun. Et tarvitse tiliä etkä asenna mitään: peli toimii tässä
 selaimen välilehdessä. Pelaa näppäimistöllä ja hiirellä tai kosketuksella
 puhelimella tai tabletilla: katso [Kosketus](controls.md#kosketus).
 
+Ilman grafiikan laitteistokiihdytystä areena piirretään ilman valojaan ja varjojaan, jotta se pysyy sujuvana.
+
 ## Opetus
 
 Kun avaat VibeWarsin ensimmäistä kertaa, se tarjoaa lyhyen opetuksen: kävelyn kanjonin läpi, joka opettaa liikkumaan ja taistelemaan. Sen jälkeen opetus jatkuu valikossa askel kerrallaan: vaihda hahmosi erikoistumista, kokoa kahden hengen tiimi, katso mihin kukin pelitila on tarkoitettu ja laita tiimi jonoon ensimmäiseen 2v2-otteluun Tiimiareenalla. Kun askel osoittaa jotain säädintä, muu valikko on himmennetty. Voit ohittaa opetuksen milloin tahansa painikkeella **Ohita opetus**. Voit pelata sen uudelleen milloin tahansa valikosta: **Ohje → Aloita opetus alusta**.
@@ -105,7 +107,7 @@ näyttävät sinut ja kaksi muuta, kunnes painat **Näytä kaikki**.
 ## Isännöi ottelu tai liity siihen
 
 Olet aina aulassa: siitä hetkestä, kun sivu avautuu, se isännöi omaa
-aulaasi. Aula on ryhmäsi: yläpalkin **Aula**, Asetusten ja Musiikin
+aulaasi. Aula on ryhmäsi: yläpalkin **Aula**, Tulostaulun ja Musiikin
 välissä, avaa ikkunan, jossa ovat kutsulinkki, Avoin/Suljettu ja Poistu
 sekä luettelo aulassa olevista; sen merkki laskee heidät.
 

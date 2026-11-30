@@ -2580,6 +2580,27 @@ body:has(> .splash) #menu-background::after {
   display: none;
 }
 
+/* Beside a shown rail its highlighted entry says where the player is: the
+   heading is only read out, and its empty head takes no room (#4444). */
+@media not ((pointer: coarse) and (width <= 30rem)) {
+  .rail-body {
+    position: relative;
+  }
+
+  .rail-head {
+    display: contents;
+  }
+
+  .rail-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
 /* Who is in this lobby (#1526), in the top bar's Lobby window (#2385). */
 .lobby-window-body {
   display: flex;

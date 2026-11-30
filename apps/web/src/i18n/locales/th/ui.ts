@@ -1276,7 +1276,6 @@ export default {
   "teamEditor.costEnergy": "{amount}e",
   "teamEditor.cannotCreateCharacter": "สร้างตัวละครไม่ได้: {problem}",
   "teamEditor.characterCreated": "สร้างตัวละคร {name} แล้ว",
-  "teamEditor.crumb": "สร้างทีม",
   "teamEditor.delete": "ลบ",
   "teamEditor.deleteNamed": "ลบ {name} ไหม?",
   "teamEditor.deleteUnnamed": "ลบทีมนี้ไหม?",

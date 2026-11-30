@@ -1297,7 +1297,6 @@ export default {
   "teamEditor.costEnergy": "{amount}e",
   "teamEditor.cannotCreateCharacter": "Tidak bisa membuat karakter: {problem}",
   "teamEditor.characterCreated": "Karakter {name} dibuat",
-  "teamEditor.crumb": "Pembuat Tim",
   "teamEditor.delete": "Hapus",
   "teamEditor.deleteNamed": "Hapus {name}?",
   "teamEditor.deleteUnnamed": "Hapus tim ini?",

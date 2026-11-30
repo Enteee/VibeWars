@@ -6,6 +6,8 @@ meču. Ne trebaš račun ni instalaciju: igra radi u
 ovoj kartici preglednika. Igraj ga tipkovnicom i mišem ili dodirom na
 mobitelu ili tabletu: vidi [Dodir](controls.md#dodir).
 
+Bez hardverskog ubrzanja grafike arena se crta bez svojih svjetala i sjena, kako bi ostala glatka.
+
 ## Vodič
 
 Kad prvi put otvoriš VibeWars, ponudi ti kratak vodič: šetnju kroz kanjon koja te uči kretati se i boriti. Zatim se nastavlja u izborniku, korak po korak: promijeni specijalizaciju svog lika, složi tim od dvoje, pogledaj čemu služi koji način igre i stavi taj tim u red čekanja za prvi meč 2v2 u Timskoj areni. Dok korak pokazuje na neku kontrolu, ostatak izbornika je zatamnjen. Vodič možeš preskočiti bilo kad gumbom **Preskoči vodič**. Možeš ga ponovno igrati bilo kad preko **Pomoć → Ponovno pokreni vodič**, u izborniku.
@@ -102,7 +104,7 @@ koji prikazuju tebe i još dvoje dok ne pritisneš **Prikaži sve**.
 
 Uvijek si u sobi: od trenutka kad se stranica otvori vodi jednu
 svoju. Soba je tvoja grupa: **Soba** na gornjoj traci, između
-Opcija i Glazbe, otvara prozor s pozivnicom, Otvoreno/Zatvoreno i
+Ljestvice i Glazbe, otvara prozor s pozivnicom, Otvoreno/Zatvoreno i
 Izađi te popisom tko je u njoj; značka ih broji.
 
 - **Pozovi:** pritisni **Kopiraj pozivnicu** u prozoru Sobe i pošalji

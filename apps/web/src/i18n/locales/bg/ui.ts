@@ -1362,7 +1362,6 @@ export default {
   "teamEditor.costEnergy": "{amount}е",
   "teamEditor.cannotCreateCharacter": "Не може да се създаде герой: {problem}",
   "teamEditor.characterCreated": "Създаден е герой {name}",
-  "teamEditor.crumb": "Редактор на отбори",
   "teamEditor.delete": "Изтрий",
   "teamEditor.deleteNamed": "Да изтрия ли {name}?",
   "teamEditor.deleteUnnamed": "Да изтрия ли този отбор?",
