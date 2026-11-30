@@ -1034,6 +1034,37 @@ export interface MatchSimulationOptions {
   readonly wallSetLimit?: number;
 }
 
+/**
+ * The simulation options a map fills in, every one required: all but the
+ * seed, rules, teams and players. The one list of them (#4482): game-maps
+ * builds it, a host carries it and hands it on whole, so a field added
+ * here reaches every match or fails to compile on the way.
+ */
+export type MatchMapFields = {
+  readonly layers: MatchLayers;
+  readonly bounds: NonNullable<MatchSimulationOptions["bounds"]>;
+} & Required<
+  Pick<
+    MatchSimulationOptions,
+    | "walls"
+    | "zones"
+    | "gates"
+    | "switches"
+    | "teleports"
+    | "breakables"
+    | "switchedDecks"
+    | "lifts"
+    | "shrines"
+    | "guildLords"
+    | "flagField"
+    | "relicField"
+    | "ghostField"
+    | "capturePoints"
+    | "startLine"
+    | "guards"
+  >
+>;
+
 export interface StepResult {
   readonly tick: number;
   readonly elapsedSeconds: number;

@@ -20,22 +20,7 @@ import {
   type Participant,
   type PlayerBuild,
   type ProfessionId,
-  type GateField,
-  type SwitchField,
-  type TeleportField,
-  type BreakableField,
-  type SwitchedDeckField,
-  type MatchLayers,
-  type MatchZone,
-  type Segment,
-  type FlagField,
-  type RelicField,
-  type GhostField,
-  type StartLine,
-  type GuildLord,
-  type BaseGuard,
-  type CapturePointSite,
-  type Shrine,
+  type MatchMapFields,
 } from "@vibewars/game-core";
 import {
   MAX_WIRE_COMBATS,
@@ -224,44 +209,12 @@ export const PRE_MATCH_E2E: PreMatchTimes = {
 };
 
 /** The arena, already built from game-maps by the caller: game-session does not depend on it. */
-export interface HostMap {
+export type HostMap = MatchMapFields & {
   readonly descriptor: MapDescriptor;
   /** The mode its matches play (#476): the caller builds `matchRules` from it. */
   readonly mode: MatchMode;
-  readonly walls: readonly Segment[];
-  /** Its layers (ADR-0051, #3017): each one's walls and deep water, its decks, pits and ramps. */
-  readonly layers: MatchLayers;
-  /** Its effect zones (ADR-0053, #3024), in its order. */
-  readonly zones: readonly MatchZone[];
-  /** Its gates (#2691), in the descriptor's order. */
-  readonly gates: readonly GateField[];
-  /** Its switches (#3025), in the descriptor's order, naming gates and teleports by index. */
-  readonly switches: readonly SwitchField[];
-  /** Its teleports (#3030), in the descriptor's order. */
-  readonly teleports: readonly TeleportField[];
-  /** Its breakable walls (#3031), in the descriptor's order. */
-  readonly breakables: readonly BreakableField[];
-  /** Its switched decks (#3068), in its map file's order. */
-  readonly switchedDecks: readonly SwitchedDeckField[];
-  readonly bounds: { readonly width: number; readonly height: number };
   readonly spawns: readonly SpawnPoint[];
-  /** Its resurrection shrines (#1186), `[]` but on a Priest Annihilation or Guild Battle map. */
-  readonly shrines: readonly Shrine[];
-  /** Its Guild Lords (#1222), `[]` but on a Guild Battle map. */
-  readonly guildLords: readonly GuildLord[];
-  /** Its flag stand and flag spawns (#1225), `undefined` but on a Guild Battle map. */
-  readonly flagField: FlagField | undefined;
-  /** Its altar and relic spawns (#1374), `undefined` but on a Relic Run map. */
-  readonly relicField: RelicField | undefined;
-  /** Its ghost spawns and any altar (#1377, #2689), `undefined` on a map without ghosts. */
-  readonly ghostField: GhostField | undefined;
-  /** Its shrines (#1378), `[]` but on a Capture Points map. */
-  readonly capturePoints: readonly CapturePointSite[];
-  /** Its start line (#2692), `undefined` but on the Elite Zaishen Battle. */
-  readonly startLine: StartLine | undefined;
-  /** Its base guards (#1223), in the map's order, `[]` but on a Guild Battle map. */
-  readonly guards: readonly BaseGuard[];
-}
+};
 
 export interface MatchHostOptions {
   /** The room every peer is in. */
