@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { softwareRenderer } from "./software-gl.js";
+import { fullLightingAsked, softwareRenderer } from "./software-gl.js";
 
 describe("softwareRenderer (#4432)", () => {
   it("names a software rasterizer", () => {
@@ -20,5 +20,15 @@ describe("softwareRenderer (#4432)", () => {
     expect(softwareRenderer("Apple M2")).toBe(false);
     expect(softwareRenderer("Mesa Intel(R) UHD Graphics 620 (KBL GT2)")).toBe(false);
     expect(softwareRenderer("")).toBe(false);
+  });
+});
+
+describe("fullLightingAsked (#4432)", () => {
+  it("is ?lighting=full alone", () => {
+    expect(fullLightingAsked("?lighting=full")).toBe(true);
+    expect(fullLightingAsked("?frametiming&lighting=full")).toBe(true);
+    expect(fullLightingAsked("?lighting")).toBe(false);
+    expect(fullLightingAsked("?lighting=flat")).toBe(false);
+    expect(fullLightingAsked("")).toBe(false);
   });
 });

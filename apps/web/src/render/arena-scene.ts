@@ -438,7 +438,7 @@ import {
 } from "./cover-pieces.js";
 import { liftFrame, liftPlatform, liftShaft, type LiftFrame } from "./lift-art.js";
 import { paintDeckShadows, sunShadowOffset } from "./shadow-geometry.js";
-import { rendererName, softwareRenderer } from "./software-gl.js";
+import { fullLightingAsked, rendererName, softwareRenderer } from "./software-gl.js";
 import { passEnd, passStart } from "./pass-timing.js";
 import { FootstepTrails, auraOf, paintAura, paintMotes } from "./cosmetic-ground.js";
 import { swingRibbon } from "./cosmetic-trail.js";
@@ -1754,7 +1754,8 @@ export class ArenaScene extends Phaser.Scene {
     this.lightingPass = new LightingPass(
       this,
       this.renderer instanceof Phaser.Renderer.WebGL.WebGLRenderer &&
-        softwareRenderer(rendererName(this.renderer.gl)),
+        softwareRenderer(rendererName(this.renderer.gl)) &&
+        !fullLightingAsked(window.location.search),
     );
     this.vignette = new Vignette(this);
     this.stackAtlas = new StackAtlas(
