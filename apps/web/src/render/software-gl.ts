@@ -14,3 +14,12 @@ export function rendererName(gl: WebGLRenderingContext): string {
   const name: unknown = gl.getParameter(info === null ? gl.RENDERER : info.UNMASKED_RENDERER_WEBGL);
   return typeof name === "string" ? name : "";
 }
+
+/**
+ * Whether the page asked for full lighting whatever draws it:
+ * `?lighting=full`, which the render bench and one e2e pass so CI's
+ * SwiftShader still drives the light maps (#4432).
+ */
+export function fullLightingAsked(search: string): boolean {
+  return new URLSearchParams(search).get("lighting") === "full";
+}

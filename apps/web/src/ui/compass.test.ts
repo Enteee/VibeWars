@@ -9,10 +9,15 @@ import {
   FLAT_STRUCTURE,
   type ArenaSnapshot,
   type RenderableActor,
+  teamColour,
 } from "../render/arena-snapshot.js";
+import type { RenderableCapturePoint } from "../render/flag-objects.js";
+import { cssColour } from "./character-preview.js";
 import { AVERAGE_BODY } from "../render/figure-body.js";
 import {
+  CAPTURE_BLINK_SECONDS,
   STROKE_BATCH_MS,
+  capturePointStroke,
   compassReach,
   compassView,
   createStrokeRecorder,
@@ -84,6 +89,14 @@ const arena = (more: Partial<ArenaSnapshot>): ArenaSnapshot => ({
   ...more,
   actors: [me, ...(more.actors ?? [])],
 });
+
+function shrine(
+  position: RenderableCapturePoint["position"],
+  owner: RenderableCapturePoint["owner"],
+  capture?: RenderableCapturePoint["capture"],
+): RenderableCapturePoint {
+  return { position, layer: 0, owner, capture, contested: [] };
+}
 
 describe("compassView (#1056)", () => {
   it("puts you at the centre, a body 850 east at half radius on +x, north on -y", () => {
@@ -269,11 +282,11 @@ describe("compassView (#1056)", () => {
     const view = compassView(
       arena({
         capturePoints: [
-          { position: vec2(1000, 1850), owner: "ally", ring: undefined },
-          { position: vec2(1850, 1000), owner: "enemy", ring: undefined },
-          { position: vec2(1000, 150), owner: undefined, ring: { side: "ally", fraction: 0.5 } },
+          shrine(vec2(1000, 1850), "ally"),
+          shrine(vec2(1850, 1000), "third"),
+          shrine(vec2(1000, 150), undefined, { team: "ally", fraction: 0.5 }),
           // Out of reach: not pinned to the rim.
-          { position: vec2(3000, 1000), owner: "enemy", ring: undefined },
+          shrine(vec2(3000, 1000), "enemy"),
         ],
       }),
       "me",
@@ -281,11 +294,23 @@ describe("compassView (#1056)", () => {
       RANGE_COMPASS,
     );
     expect(view?.capturePoints).toEqual([
-      { x: 0, y: 40, owner: "ally" },
-      { x: 40, y: 0, owner: "enemy" },
-      { x: 0, y: -40, owner: undefined },
+      { x: 0, y: 40, owner: "ally", capturer: undefined },
+      { x: 40, y: 0, owner: "third", capturer: undefined },
+      { x: 0, y: -40, owner: undefined, capturer: "ally" },
     ]);
     expect(compassView(arena({}), "me", SIZE, RANGE_COMPASS)?.capturePoints).toEqual([]);
+  });
+
+  it("strokes a shrine in its owner's real colour, blinking its capturer's while taken (#4385)", () => {
+    const third = cssColour(teamColour("third"));
+    const foe = cssColour(teamColour("enemy"));
+    const held = { x: 0, y: 0, owner: "third", capturer: undefined } as const;
+    expect(capturePointStroke(held, 0, false)).toBe(third);
+    const taken = { ...held, capturer: "enemy" } as const;
+    expect(capturePointStroke(taken, 0, false)).toBe(foe);
+    expect(capturePointStroke(taken, CAPTURE_BLINK_SECONDS, false)).toBe(third);
+    // Reduced motion holds it on the capturer's colour.
+    expect(capturePointStroke(taken, CAPTURE_BLINK_SECONDS, true)).toBe(foe);
   });
 
   it("clips a wall crossing the disc's edge, keeps one inside whole, skips one outside", () => {

@@ -10,7 +10,6 @@ import type {
 
 import {
   ALTAR_REACH_UNITS,
-  CAPTURE_REACH_UNITS,
   GATE_PLATE_REACH_UNITS,
   getSkill,
   isStatusId,
@@ -200,7 +199,7 @@ import {
   shotFadeAlpha,
 } from "./projectiles.js";
 import { NO_COVER, frameClock, snapView, type CameraView, type Cover } from "./camera-rig.js";
-import { edgeMarkers, type EdgeMarker, type EdgeThing } from "./edge-markers.js";
+import { edgeMarkers, type EdgeMarker, type EdgeShrine, type EdgeThing } from "./edge-markers.js";
 import { statusRowLayout } from "./status-icons.js";
 import {
   decayWalkMarker,
@@ -308,7 +307,7 @@ import {
   recordFlag,
   recordStand,
   recordSwitch,
-  type RenderableCapturePoint,
+  type Team,
   type RenderableGate,
   type RenderableSwitch,
   type RenderableTeleport,
@@ -413,6 +412,13 @@ import {
   type DecorCommand,
   type MapDecor,
 } from "./decor-art.js";
+import {
+  shapeMark,
+  shrineGround,
+  shrineOccluders,
+  shrinePlinth,
+  shrineVessel,
+} from "./shrine-art.js";
 import { DECOR_TEXTURE_SCALE, DecorTextureKeys, decorBounds, packDecor } from "./decor-bake.js";
 import {
   DECK_ART,
@@ -438,7 +444,7 @@ import {
 } from "./cover-pieces.js";
 import { liftFrame, liftPlatform, liftShaft, type LiftFrame } from "./lift-art.js";
 import { paintDeckShadows, sunShadowOffset } from "./shadow-geometry.js";
-import { rendererName, softwareRenderer } from "./software-gl.js";
+import { fullLightingAsked, rendererName, softwareRenderer } from "./software-gl.js";
 import { passEnd, passStart } from "./pass-timing.js";
 import { FootstepTrails, auraOf, paintAura, paintMotes } from "./cosmetic-ground.js";
 import { swingRibbon } from "./cosmetic-trail.js";
@@ -736,6 +742,8 @@ const FLAG_PENNANT_LENGTH = 16;
 const FLAG_CARRIED_LIFT = 22;
 /** The flag stand nobody holds, neutral grey (#1225). */
 const STAND_NEUTRAL = 0x8b949e;
+/** A shrine's vessel over its plinth, in the same y-sort (#4385). */
+const SHRINE_VESSEL_STEP = 0.001;
 /** The altar on an edge marker (#1413): the palette's `altar` gold, as the compass draws it (#1388). */
 const ALTAR_GOLD = 0xc8a45a;
 const FLAG_POLE_COLOUR = 0xd8dee9;
@@ -801,6 +809,10 @@ const NAME_FLAME_CORE = 0xffffff;
 /** An off-screen marker's length, tip to base, and width, screen px (#440). */
 const EDGE_MARKER_LENGTH = 12;
 const EDGE_MARKER_WIDTH = 10;
+/** A shrine's marker (#4385): how far behind its arrow, how big its shape, how wide its arc, px. */
+const EDGE_SHRINE_GAP = 9;
+const EDGE_SHRINE_SCALE = 0.8;
+const EDGE_SHRINE_ARC = 7;
 /** A skill impact's spikes and ring (#1139). */
 const IMPACT_LINE_WIDTH = 1.5;
 /** An outlined impact spike's dark edge (#3292): this much wider than the spike, the sprites' outline colour. */
@@ -966,6 +978,23 @@ export class ArenaScene extends Phaser.Scene {
   private mapOccluders: readonly Occluder[] = [];
   /** `mapOccluders` as the local body sees them: its own tunnel cut away (#3234). */
   private occluders: readonly Occluder[] = [];
+  /**
+   * Each Capture Points shrine (#4385), by index: its ring on its floor,
+   * its plinth painted once, its vessel redrawn every frame, and whose it
+   * was and since when, for a capture's burst; with the map they are for.
+   */
+  private shrines: {
+    readonly map: MapLayer | undefined;
+    readonly drawings: readonly {
+      readonly ground: Phaser.GameObjects.Graphics;
+      readonly plinth: Phaser.GameObjects.Graphics;
+      readonly vessel: Phaser.GameObjects.Graphics;
+      owner: Team | undefined;
+      changedAt: number | undefined;
+    }[];
+    /** What of the shrines hides a body behind them (#4323). */
+    readonly occluders: readonly Occluder[];
+  } = { map: undefined, drawings: [], occluders: [] };
   /** The tunnels the local body stands in, whose covers are cut away (#3234). */
   private viewerTunnels: ReadonlySet<number> = new Set();
   private hiddenOutlines: Phaser.GameObjects.Graphics | undefined;
@@ -1754,7 +1783,8 @@ export class ArenaScene extends Phaser.Scene {
     this.lightingPass = new LightingPass(
       this,
       this.renderer instanceof Phaser.Renderer.WebGL.WebGLRenderer &&
-        softwareRenderer(rendererName(this.renderer.gl)),
+        softwareRenderer(rendererName(this.renderer.gl)) &&
+        !fullLightingAsked(window.location.search),
     );
     this.vignette = new Vignette(this);
     this.stackAtlas = new StackAtlas(
@@ -1875,9 +1905,7 @@ export class ArenaScene extends Phaser.Scene {
     this.drawSpawnBubble();
     this.drawStand();
     this.drawAltar(g);
-    for (const point of this.snapshot.capturePoints) {
-      this.drawCapturePoint(g, point);
-    }
+    this.drawShrines();
     for (const gate of this.snapshot.gates) {
       this.drawGate(g, gate);
     }
@@ -2478,26 +2506,78 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   /**
-   * A Capture Points shrine (#1378): the stand's marker as wide as a
-   * player must come to count on it, in its owner's colour, neutral grey
-   * with none; round it, clockwise from the top, its capturer's progress.
+   * The Capture Points shrines (#1378, #4385): each a stone plinth and a
+   * vessel standing on its point's floor, in the bodies' y-sort, and its
+   * presence ring on that floor under them. Rebuilt with the map; the
+   * vessel and the ring redraw every frame, for the fill, breath and burst.
    */
-  private drawCapturePoint(g: Phaser.GameObjects.Graphics, point: RenderableCapturePoint): void {
-    const { x, y } = point.position;
-    const colour = point.owner === undefined ? STAND_NEUTRAL : teamColour(point.owner);
-    g.fillStyle(colour, 0.18);
-    g.fillCircle(x, y, CAPTURE_REACH_UNITS);
-    g.lineStyle(3, colour, 0.9);
-    g.strokeCircle(x, y, CAPTURE_REACH_UNITS);
-    g.fillStyle(BODY_EDGE, 1);
-    g.fillCircle(x, y, 5);
-    if (point.ring !== undefined) {
-      const top = -Math.PI / 2;
-      g.lineStyle(5, teamColour(point.ring.side), 1);
-      g.beginPath();
-      g.arc(x, y, CAPTURE_REACH_UNITS + 6, top, top + point.ring.fraction * 2 * Math.PI);
-      g.strokePath();
+  private drawShrines(): void {
+    const points = this.snapshot.capturePoints;
+    const { structure } = this.snapshot;
+    if (this.shrines.map !== this.drawnMap || this.shrines.drawings.length !== points.length) {
+      for (const { ground, plinth, vessel } of this.shrines.drawings) {
+        ground.destroy();
+        plinth.destroy();
+        vessel.destroy();
+      }
+      const colours = materialsOf(structure).decor;
+      this.shrines = {
+        map: this.drawnMap,
+        drawings: points.map((point) => {
+          const band = characterBand(point.layer, structure.layerCount);
+          const tall = renderOrder({ kind: "decor", layer: point.layer, band, part: "tall" });
+          const plinth = this.add.graphics().setDepth(tall);
+          paintDecor(
+            plinth,
+            shrinePlinth(point.position, colours),
+            this.tintAt(point.position, point.layer),
+            elevationOf(point.layer, structure.ground),
+          );
+          return {
+            ground: this.add
+              .graphics()
+              .setDepth(renderOrder({ kind: "goal-mark", layer: point.layer })),
+            plinth,
+            vessel: this.add.graphics().setDepth(tall + SHRINE_VESSEL_STEP),
+            owner: point.owner,
+            changedAt: undefined,
+          };
+        }),
+        occluders: points.flatMap((point) =>
+          shrineOccluders(point.position, point.layer, elevationOf(point.layer, structure.ground)),
+        ),
+      };
+      this.occluders = [
+        ...seenFrom(this.mapOccluders, this.viewerTunnels),
+        ...this.shrines.occluders,
+      ];
     }
+    points.forEach((point, at) => {
+      const drawing = this.shrines.drawings[at];
+      if (drawing === undefined) {
+        return;
+      }
+      if (point.owner !== drawing.owner) {
+        drawing.owner = point.owner;
+        drawing.changedAt = this.now;
+      }
+      const lift = elevationOf(point.layer, structure.ground);
+      const age = drawing.changedAt === undefined ? undefined : this.now - drawing.changedAt;
+      drawing.ground.clear();
+      paintDecor(
+        drawing.ground,
+        shrineGround(point, this.now, this.reducedMotion, age),
+        undefined,
+        lift,
+      );
+      drawing.vessel.clear();
+      paintDecor(
+        drawing.vessel,
+        shrineVessel(point, this.now, this.reducedMotion),
+        this.tintAt(point.position, point.layer),
+        lift,
+      );
+    });
   }
 
   /**
@@ -2619,6 +2699,7 @@ export class ArenaScene extends Phaser.Scene {
       id: actor.id,
       kind: actor.team === "self" ? "self" : actor.team === "ally" ? "friend" : "foe",
       colour: undefined,
+      shrine: undefined,
       position: actor.position,
       dead: actor.dead,
       targeted: actor.id === this.snapshot.targetId,
@@ -2633,19 +2714,25 @@ export class ArenaScene extends Phaser.Scene {
   /** The objectives a mode is played around (#1413), each in the colour the arena draws it. */
   private objectiveEdgeThings(): EdgeThing[] {
     const { stand, altar, capturePoints } = this.snapshot;
-    const objective = (id: string, position: Vec2, colour: number): EdgeThing => ({
+    const objective = (
+      id: string,
+      position: Vec2,
+      colour: number,
+      shrine?: EdgeShrine,
+    ): EdgeThing => ({
       id,
       kind: "objective",
       colour,
+      shrine,
       position,
       dead: false,
       targeted: false,
     });
-    const owned = (side: "ally" | "enemy" | undefined): number =>
+    const owned = (side: Team | undefined): number =>
       side === undefined ? STAND_NEUTRAL : teamColour(side);
     return [
       ...capturePoints.map((point, index) =>
-        objective(`capture-point/${String(index)}`, point.position, owned(point.owner)),
+        objective(`capture-point/${String(index)}`, point.position, owned(point.owner), point),
       ),
       ...(altar === undefined ? [] : [objective("altar", altar, ALTAR_GOLD)]),
       ...(stand === undefined ? [] : [objective(stand.id, stand.position, owned(stand.holder))]),
@@ -2679,6 +2766,9 @@ export class ArenaScene extends Phaser.Scene {
       // Stroked, not filled, so it never reads as a body (#1413).
       g.lineStyle(2 / view.zoom, marker.colour ?? STAND_NEUTRAL, 1);
       g.strokePoints(points, true);
+      if (marker.shrine !== undefined) {
+        this.drawEdgeShrine(g, marker.shrine, at(-EDGE_MARKER_LENGTH - EDGE_SHRINE_GAP, 0), view);
+      }
       return;
     }
     const fill =
@@ -2691,6 +2781,47 @@ export class ArenaScene extends Phaser.Scene {
       1,
     );
     g.strokePoints(points, true);
+  }
+
+  /**
+   * A shrine's marker beside its arrow (#4385): its owner's shape, none
+   * for nobody's, and round it its capture's arc, clockwise from the top.
+   */
+  private drawEdgeShrine(
+    g: Phaser.GameObjects.Graphics,
+    shrine: EdgeShrine,
+    centre: Phaser.Math.Vector2,
+    view: CameraView,
+  ): void {
+    const px = 1 / view.zoom;
+    if (shrine.owner !== undefined) {
+      for (const command of shapeMark(shrine.owner, { x: 0, y: 0 })) {
+        const points = command.kind === "poly" || command.kind === "outline" ? command.points : [];
+        const placed = points.map((p) => ({
+          x: centre.x + p.x * EDGE_SHRINE_SCALE * px,
+          y: centre.y + p.y * EDGE_SHRINE_SCALE * px,
+        }));
+        if (command.kind === "poly") {
+          g.fillStyle(command.colour, command.alpha);
+          tracePath(g, placed);
+          g.fillPath();
+        } else if (command.kind === "outline") {
+          g.lineStyle(px, command.colour, command.alpha);
+          tracePath(g, placed);
+          g.strokePath();
+        }
+      }
+    }
+    if (shrine.capture !== undefined) {
+      const top = -Math.PI / 2;
+      const r = EDGE_SHRINE_ARC * px;
+      g.lineStyle(3 * px, BODY_EDGE, 0.8);
+      g.strokeCircle(centre.x, centre.y, r);
+      g.lineStyle(2 * px, teamColour(shrine.capture.team), 1);
+      g.beginPath();
+      g.arc(centre.x, centre.y, r, top, top + shrine.capture.fraction * 2 * Math.PI);
+      g.strokePath();
+    }
   }
 
   /**
@@ -5319,7 +5450,10 @@ export class ArenaScene extends Phaser.Scene {
       this.drawDropOff(dropOff, ground, line);
     }
     this.mapOccluders = occludersOf(next.walls, next.structure);
-    this.occluders = seenFrom(this.mapOccluders, this.viewerTunnels);
+    this.occluders = [
+      ...seenFrom(this.mapOccluders, this.viewerTunnels),
+      ...this.shrines.occluders,
+    ];
     this.drawnMap = next;
     this.drawDecor(next.structure, next.walls, next.lighting);
     this.staticCull.capture([
@@ -5433,7 +5567,7 @@ export class ArenaScene extends Phaser.Scene {
       [...inside].some((id) => !this.viewerTunnels.has(id))
     ) {
       this.viewerTunnels = inside;
-      this.occluders = seenFrom(this.mapOccluders, inside);
+      this.occluders = [...seenFrom(this.mapOccluders, inside), ...this.shrines.occluders];
     }
     const step = this.reducedMotion ? 1 : (dt * (1 - TUNNEL_CUTAWAY_ALPHA)) / TUNNEL_CUTAWAY_FADE;
     for (const [at, { ground, seam, grain, lines }] of this.tunnelCovers) {

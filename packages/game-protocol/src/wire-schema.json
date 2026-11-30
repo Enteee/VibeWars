@@ -7553,6 +7553,11 @@
           "optional": false,
           "type": { "union": ["null", { "literal": 0 }, { "literal": 1 }, { "literal": 2 }] }
         },
+        {
+          "name": "contested",
+          "optional": false,
+          "type": { "array": { "union": [{ "literal": 0 }, { "literal": 1 }, { "literal": 2 }] } }
+        },
         { "name": "layer", "optional": false, "type": "number" },
         {
           "name": "owner",
@@ -9549,6 +9554,13 @@
                     "union": ["null", { "literal": 0 }, { "literal": 1 }, { "literal": 2 }]
                   }
                 },
+                {
+                  "name": "contested",
+                  "optional": false,
+                  "type": {
+                    "array": { "union": [{ "literal": 0 }, { "literal": 1 }, { "literal": 2 }] }
+                  }
+                },
                 { "name": "layer", "optional": false, "type": "number" },
                 {
                   "name": "owner",
@@ -10041,6 +10053,13 @@
                   "optional": false,
                   "type": {
                     "union": ["null", { "literal": 0 }, { "literal": 1 }, { "literal": 2 }]
+                  }
+                },
+                {
+                  "name": "contested",
+                  "optional": false,
+                  "type": {
+                    "array": { "union": [{ "literal": 0 }, { "literal": 1 }, { "literal": 2 }] }
                   }
                 },
                 { "name": "layer", "optional": false, "type": "number" },
