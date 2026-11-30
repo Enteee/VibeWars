@@ -1234,7 +1234,14 @@ describe("picked where drawn, on every layer (#3634)", () => {
       record: (out, layer) =>
         recordFlag(
           out,
-          { id: "flag", side: "ally", position: at, layer, carried: false, onStand: false },
+          {
+            id: "flag",
+            kind: "flag",
+            team: "ally",
+            position: at,
+            layer,
+            spot: { place: "home" },
+          },
           GROUND,
           0,
         ),
@@ -1243,7 +1250,12 @@ describe("picked where drawn, on every layer (#3634)", () => {
       kind: "stand",
       radius: STAND_RADIUS,
       record: (out, layer) =>
-        recordStand(out, { id: "stand", position: at, layer, holder: undefined }, GROUND, 0),
+        recordStand(
+          out,
+          { id: "stand", position: at, layer, holder: undefined, held: 0 },
+          GROUND,
+          0,
+        ),
     },
     {
       kind: "body",

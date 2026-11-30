@@ -30,6 +30,18 @@ außerhalb des Bildschirms oder unter dem HUD einen umrandeten Pfeil am Bildschi
 Flaggenstand oder ein Schrein in der Farbe seines Besitzers, grau, wenn er niemandem gehört, der
 Altar in Gold. Der gefüllte Pfeil eines Spielers wird darüber gezeichnet.
 
+Auf dem Feld zeigt jedes Ziel seinen Zustand. Eine Flagge ist ein Banner in der Farbe ihres Teams
+mit der Form ihres Teams darauf; ein Relikt ist eine Steinurne, deren Edelstein in der Farbe seines
+Trägers leuchtet, mit der Form dieses Teams auf der Urne. Ein Träger hat einen Ring in der Farbe
+seines Teams unter sich, und eine fallen gelassene Flagge oder ein Relikt liegt auf der Seite in
+einem pulsierenden Ring. Der Flaggenstand ist grauer Stein, solange er leer ist; gehalten leuchten
+seine Fassungen in der Farbe des Halters, und ein Bogen um ihn füllt sich im Uhrzeigersinn bis zum
+Schub nach 2 Minuten. Die Oberseite des Altars ist grau, solange ihn niemand hält, und leuchtet in
+der Farbe des Halters mit dessen Form auf der Vorderseite. Der Auferstehungsschrein eines Teams
+leuchtet in seiner Farbe und Form. Ein Ring blitzt vom Stand auf, wenn sich sein Bogen füllt, vom
+Altar, wenn sein Halter wechselt, und von einem Schrein, wenn er seine Toten zurückholt. Ist in
+deinem System reduzierte Bewegung eingeschaltet, schwankt, atmet und blitzt nichts.
+
 Ein Match beginnt damit, dass jedes Team gemeinsam in seinem Startbereich festgehalten wird: Du kannst dich darin überall bewegen und jede Fertigkeit einsetzen, also bereite Verzauberungen, Haltungen, Geister oder Schutzzauber vor, bevor sich die Tore öffnen; das andere Team wird weit entfernt in seinem eigenen Startbereich festgehalten. Energie und Leben regenerieren, während du wartest, und auch Bots bereiten sich vor. Eine schimmernde Wand um den Startbereich deines Teams zeigt, wie weit du gehen kannst. Eine Zeile oben zählt die Spieler, die das Match geladen haben. Haben alle geladen, zählt sie 10 Sekunden herunter, und das Match beginnt, mit ihm seine Uhr. Auf einen Spieler, der nach 20 Sekunden nicht geladen hat, wird nicht gewartet: Der Countdown beginnt ohne ihn, und er kann später noch dazukommen.
 
 ## Vernichtung

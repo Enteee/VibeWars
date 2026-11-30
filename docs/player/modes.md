@@ -33,6 +33,20 @@ objective off screen or under the HUD gets an outlined arrow at the
 screen edge: the stand or a shrine in its owner's colour, grey for
 nobody's, the altar in gold. A player's filled arrow draws over it.
 
+On the field, each objective shows its state. A flag is a banner in its
+team's colour with its team's shape on it; a relic is a stone urn whose
+gem lights in its carrier's colour, with that team's shape on the urn. A
+carrier has a ring in its team's colour under it, and a dropped flag or
+relic lies on its side in a pulsing ring. The flag stand is
+grey stone while empty; held, its sockets glow in the holder's colour
+and an arc round it fills clockwise toward the 2-minute boost. The
+altar's top is grey while nobody holds it, and glows in the holder's
+colour with the holder's shape on its front. A team's resurrection
+shrine glows in its colour and shape. A ring flashes out from the stand
+when its arc fills, from the altar when its holder changes, and from a
+shrine when it brings its dead back. With reduced motion turned on in
+your system, nothing sways, breathes or flashes.
+
 A match opens with each team held together in its start area: you can walk anywhere inside it and use any skill, so prepare enchantments, stances, spirits or wards before the doors open; the other team is held far away in its own start area. Energy and Health regenerate while you wait, and bots prepare too. A shimmering wall around your team's start area shows how far you can go. A line at the top counts the players who have loaded the match. Once everyone has loaded, it counts down 10 seconds and the match starts, and its clock with it. A player who has not loaded after 20 seconds is not waited for: the countdown starts without them, and they can still join later.
 
 ## Annihilation

@@ -32,6 +32,20 @@ nằm ngoài màn hình hoặc dưới HUD có một mũi tên viền ở mép m
 hoặc đền mang màu của chủ sở hữu, xám nếu chưa thuộc về ai, tế đàn màu vàng.
 Mũi tên đặc của người chơi được vẽ đè lên nó.
 
+Trên chiến trường, mỗi mục tiêu cho thấy trạng thái của nó. Lá cờ là một
+ngọn cờ mang màu của đội nó với hình dạng của đội nó trên đó; thánh tích là
+một chiếc bình đá có viên ngọc sáng lên theo màu của người mang, với hình
+dạng của đội đó trên bình. Người mang có một vòng màu của đội mình bên dưới,
+và lá cờ hoặc thánh tích bị đánh rơi nằm nghiêng trong một vòng nhấp nháy
+theo nhịp. Bệ cờ là đá xám khi còn trống; khi bị giữ, các hốc của nó phát
+sáng theo màu của đội giữ và một cung quanh nó đầy dần theo chiều kim đồng
+hồ tới lần tăng sĩ khí sau mỗi 2 phút. Mặt trên tế đàn có màu xám khi không
+ai giữ, và phát sáng theo màu của đội giữ với hình dạng của đội giữ ở mặt
+trước. Đền hồi sinh của mỗi đội phát sáng theo màu và hình dạng của đội đó.
+Một vòng lóe ra từ bệ khi cung của nó đầy, từ tế đàn khi đội giữ thay đổi,
+và từ đền khi nó đưa người chết của mình trở lại. Nếu hệ thống của bạn bật
+giảm chuyển động, không có gì đung đưa, phập phồng hay lóe sáng.
+
 Trận đấu mở đầu với mỗi đội bị giữ cùng nhau trong khu vực xuất phát của mình: bạn có thể đi bất cứ đâu bên trong khu vực đó và dùng bất kỳ kỹ năng nào, nên hãy chuẩn bị phù phép, tư thế, linh hồn hoặc kết giới trước khi cổng mở; đội kia bị giữ ở xa trong khu vực xuất phát của riêng họ. Năng lượng và Máu hồi lại trong lúc chờ, và bot cũng chuẩn bị. Một bức tường lấp lánh quanh khu vực xuất phát của đội bạn cho bạn thấy mình đi được bao xa. Một dòng ở trên cùng đếm số người chơi đã tải xong trận. Khi mọi người đã tải xong, nó đếm ngược 10 giây rồi trận đấu bắt đầu, cùng với đồng hồ của trận. Người chơi chưa tải xong sau 20 giây sẽ không được chờ: đếm ngược bắt đầu mà không có họ, và họ vẫn có thể vào sau.
 
 ## Hủy diệt

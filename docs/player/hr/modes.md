@@ -32,6 +32,20 @@ cilj izvan zaslona ili pod HUD-om dobiva obrubljenu strelicu na
 rubu zaslona: stalak ili svetište u boji vlasnika, sivo za
 ničije, oltar zlatan. Ispunjena strelica igrača crta se preko nje.
 
+Na terenu svaki cilj pokazuje svoje stanje. Zastava je barjak u boji
+svog tima s oblikom svog tima na sebi; relikvija je kamena urna čiji
+dragulj svijetli u boji nositelja, s oblikom tog tima na urni. Nositelj
+ispod sebe ima prsten u boji svog tima, a ispuštena zastava ili relikvija
+leži na boku u pulsirajućem prstenu. Stalak za zastavu je od sivog kamena
+dok je prazan; kad ga netko drži, njegova ležišta svijetle u boji onoga
+tko ga drži, a luk oko njega puni se u smjeru kazaljke na satu prema
+pojačanju svake 2 minute. Vrh oltara je siv dok ga nitko ne drži, a
+svijetli u boji onoga tko ga drži, s njegovim oblikom sprijeda. Svetište
+uskrsnuća svakog tima svijetli u njegovoj boji i obliku. Prsten bljesne
+iz stalka kad mu se luk napuni, iz oltara kad se promijeni tko ga drži i
+iz svetišta kad vrati svoje mrtve. Ako je u tvom sustavu uključeno
+smanjeno kretanje, ništa se ne njiše, ne diše niti bljeska.
+
 Meč počinje sa svakim timom zadržanim zajedno u njegovu početnom području: možeš hodati bilo kamo unutar njega i koristiti bilo koju vještinu, pa pripremi začaranja, stavove, duhove ili zaštite prije nego što se vrata otvore; drugi tim zadržan je daleko, u svom početnom području. Energija i zdravlje obnavljaju se dok čekaš, a i botovi se pripremaju. Svjetlucavi zid oko početnog područja tvog tima pokazuje dokle možeš ići. Redak na vrhu broji igrače koji su učitali meč. Kad ga svi učitaju, odbrojava 10 sekundi i meč počinje, a s njim i njegov sat. Na igrača koji ga nije učitao nakon 20 sekundi ne čeka se: odbrojavanje počinje bez njega, a on se i dalje može pridružiti kasnije.
 
 ## Uništenje

@@ -286,6 +286,7 @@ export async function startSplashFight(
         undefined,
         undefined,
         undefined,
+        undefined,
         structure,
       ),
     );

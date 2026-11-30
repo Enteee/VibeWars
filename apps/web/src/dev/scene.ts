@@ -196,6 +196,7 @@ export async function showScene(parent: HTMLElement, scene: DiagramScene): Promi
           [],
           undefined,
           undefined,
+          undefined,
           gated,
           structure,
         ),

@@ -34,6 +34,20 @@ saa ääriviivoitetun nuolen näytön reunaan: teline tai pyhäkkö omistajansa
 värissä, harmaana, jos se ei ole kenenkään, alttari kultaisena. Pelaajan
 täytetty nuoli piirtyy sen päälle.
 
+Kentällä jokainen tavoite näyttää tilansa. Lippu on viiri tiiminsä
+värissä tiiminsä muoto päällään; reliikki on kiviuurna, jonka jalokivi
+hehkuu kantajansa värissä, ja uurnassa on tämän tiimin muoto. Kantajan
+alla on rengas sen tiimin värissä, ja pudotettu lippu tai reliikki
+makaa kyljellään sykkivässä renkaassa. Lipputeline on harmaata kiveä,
+kun se on tyhjä; pidettynä sen kannat hehkuvat pitäjän värissä, ja
+kaari sen ympärillä täyttyy myötäpäivään kohti 2 minuutin
+moraalinnousua. Alttarin yläosa on harmaa, kun kukaan ei pidä sitä, ja
+hehkuu pitäjän värissä pitäjän muoto edessään. Tiimin
+ylösnousemuspyhäkkö hehkuu sen värissä ja muodossa. Rengas välähtää
+telineestä, kun sen kaari täyttyy, alttarista, kun sen pitäjä vaihtuu,
+ja pyhäköstä, kun se tuo kuolleensa takaisin. Jos järjestelmässäsi on
+vähennetty liike päällä, mikään ei huoju, hengitä eikä välähdä.
+
 Ottelu alkaa jokainen joukkue pidettynä yhdessä lähtöalueellaan: voit kävellä missä tahansa sen sisällä ja käyttää mitä tahansa taitoa, joten valmistele lumoukset, asennot, henget tai suojat ennen kuin portit aukeavat; toinen joukkue pidetään kaukana omalla lähtöalueellaan. Energia ja terveys palautuvat odottaessasi, ja myös botit valmistautuvat. Joukkueesi lähtöalueen ympärillä hohtava seinä näyttää, kuinka pitkälle voit kävellä. Ylhäällä oleva rivi laskee pelaajat, jotka ovat ladanneet ottelun. Kun kaikki ovat ladanneet, se laskee 10 sekuntia ja ottelu alkaa, ja sen kello sen mukana. Pelaajaa, joka ei ole ladannut 20 sekunnin jälkeen, ei odoteta: lähtölaskenta alkaa ilman häntä, ja hän voi silti liittyä myöhemmin.
 
 ## Tuho

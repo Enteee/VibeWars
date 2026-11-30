@@ -35,6 +35,21 @@ détourée au bord de l'écran : le socle ou un sanctuaire à la couleur de son
 propriétaire, gris s'il n'est à personne, l'autel en or. La flèche pleine d'un
 joueur s'affiche par-dessus.
 
+Sur le terrain, chaque objectif montre son état. Un drapeau est une bannière à
+la couleur de son équipe, avec la forme de son équipe dessus ; une relique est
+une urne de pierre dont la gemme s'allume à la couleur de son porteur, avec la
+forme de cette équipe sur l'urne. Un porteur a sous lui un anneau à la couleur
+de son équipe, et un drapeau ou une relique lâché repose sur le flanc dans un
+anneau qui pulse. Le socle est en pierre grise tant qu'il est vide ; tenu, ses
+logements brillent à la couleur du détenteur et un arc autour de lui se
+remplit dans le sens des aiguilles d'une montre jusqu'au bonus de 2 minutes. Le
+dessus de l'autel est gris tant que personne ne le tient, et brille à la
+couleur du détenteur avec la forme du détenteur sur sa face. Le sanctuaire de
+résurrection d'une équipe brille à sa couleur et à sa forme. Un anneau jaillit
+du socle quand son arc est plein, de l'autel quand son détenteur change, et
+d'un sanctuaire quand il ramène ses morts. Si ton système demande des
+animations réduites, rien ne se balance, ne respire ni ne clignote.
+
 Un match s'ouvre avec chaque équipe retenue ensemble dans sa zone de départ : tu peux aller n'importe où à l'intérieur et utiliser n'importe quelle compétence, alors prépare enchantements, postures, esprits ou protections avant que les portes s'ouvrent ; l'autre équipe est retenue loin, dans sa propre zone de départ. L'énergie et la santé se régénèrent pendant l'attente, et les bots se préparent aussi. Un mur chatoyant autour de la zone de départ de ton équipe montre jusqu'où tu peux aller. Une ligne en haut compte les joueurs qui ont chargé le match. Une fois que tout le monde a chargé, elle décompte 10 secondes et le match commence, et son chrono avec lui. Un joueur qui n'a pas chargé après 20 secondes n'est pas attendu : le décompte commence sans lui, et il peut encore rejoindre plus tard.
 
 ## Annihilation
