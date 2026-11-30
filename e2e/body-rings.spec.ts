@@ -35,23 +35,32 @@ const SAMPLES = 5;
 const POLL = { timeout: SAMPLES * (SAMPLE_MS + INTERVAL_MS), intervals: [INTERVAL_MS] };
 
 /**
- * Waits until `sample` is `want`. A cached projection gone stale would
- * fail it falsely, so the last try re-projects. If that fails too, the
- * page's frame rate goes on the report: a canvas that stopped presenting
- * (#4469) is not a ring that was never drawn.
+ * Waits until `sample` is `want`. On a failure the page's frame rate
+ * goes on the report: a canvas that stopped presenting (#4469) is not a
+ * ring that was never drawn. And the camera is read again: if it moved,
+ * the `before` shot shows another strip, so the failure says that, and
+ * nothing retries: a fresh clip would differ from it whatever is drawn.
  */
 async function until(page: Page, sample: () => Promise<boolean>, want: boolean): Promise<void> {
   try {
     await expect.poll(sample, POLL).toBe(want);
   } catch (error) {
-    views.delete(page);
-    if ((await sample()) === want) {
-      return;
-    }
     test.info().annotations.push({
       type: "frames in 2 s",
       description: String(await framesIn2s(page)),
     });
+    const cached = views.get(page);
+    views.delete(page);
+    const fresh = await viewOf(page);
+    if (cached !== undefined) {
+      const was = cached.onPage(ownSpawn());
+      const is = fresh.onPage(ownSpawn());
+      if (was.x !== is.x || was.y !== is.y || cached.zoom !== fresh.zoom) {
+        throw new Error("the camera moved since the before shot; the comparison is void", {
+          cause: error,
+        });
+      }
+    }
     throw error;
   }
 }
@@ -137,6 +146,15 @@ async function viewOf(page: Page): Promise<Projection> {
   return view;
 }
 
+/** Your spawn on ember-pits, team 0's: where you stand all match. */
+function ownSpawn(): { readonly x: number; readonly y: number } {
+  const self = arena.spawnPoints.find((spawn) => spawn.team === 0)?.position;
+  if (self === undefined) {
+    throw new Error("ember-pits has no team 0 spawn");
+  }
+  return self;
+}
+
 /**
  * Your body, from `left` to `right` and `top` to `bottom` world units
  * off its centre at your spawn: you stand still there all match.
@@ -148,10 +166,7 @@ async function aroundYou(
   right: number,
   bottom: number,
 ): Promise<Buffer> {
-  const self = arena.spawnPoints.find((spawn) => spawn.team === 0)?.position;
-  if (self === undefined) {
-    throw new Error("ember-pits has no team 0 spawn");
-  }
+  const self = ownSpawn();
   const view = await viewOf(page);
   const from = view.onPage({ x: self.x + left, y: self.y + top });
   const to = view.onPage({ x: self.x + right, y: self.y + bottom });
