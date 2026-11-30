@@ -78,10 +78,14 @@
   unicode-bidi: isolate;
 }
 
+/* The page itself never scrolls: every screen scrolls inside its own
+   panel. A phone's keyboard that scrolled it to show the chat box leaves
+   nothing scrolled behind it, the HUD's bottom over black (#4488). */
 html,
 body {
   margin: 0;
   height: 100%;
+  overflow: hidden;
   background: var(--bg);
   color: var(--ink);
 }
