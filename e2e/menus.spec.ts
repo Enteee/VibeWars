@@ -352,6 +352,21 @@ for (const screen of ["Random Arena", "Character Builder"] as const) {
   });
 }
 
+test("#4444: beside the shown rail a screen's title is not drawn, yet still names the screen", async ({
+  page,
+}) => {
+  await openMenu(page);
+  await openRail(page, "Random Arena");
+  await expect(page.getByRole("heading", { name: "Random Arena" })).toHaveCount(1);
+  // Visually hidden, not display: none, so its box is a single clipped pixel.
+  const box = await page.locator(".rail-title").boundingBox();
+  expect(box?.width).toBeLessThanOrEqual(1);
+  expect(box?.height).toBeLessThanOrEqual(1);
+  // Its empty head takes no room either: the screen's content starts at the top.
+  const head = await page.locator(".rail-head").evaluate((node) => node.getClientRects().length);
+  expect(head).toBe(0);
+});
+
 test("#1525: on a phone, the ⋯, the global icons and the Lobby window's Copy invite link stay on screen", async ({
   page,
 }) => {
