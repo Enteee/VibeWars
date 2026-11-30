@@ -336,8 +336,8 @@ och båda sidor spelar exakt så många; laglobbyn visar ingen Lagstorlek. En g�
 inte passar för flyttar lobbyn till den första karta som passar. Den går
 aldrig under en sidas antal spelare, och en sida som har lika många
 spelare som lagstorleken tar inte emot någon mer. Ett 1v1 listar alla
-dina karaktärer, lagmedlemmar märkta med sitt lag: klicka på en för att
-spela den, eller vänta och spela din aktiva karaktär.
+dina karaktärer, lagmedlemmar märkta med sitt lag, din aktiva markerad:
+klicka på en för att spela den.
 **Lämna** på ditt lag
 tar dig från det utan att lämna lobbyn.
 En köad grupp ([Hitta match](getting-started.md#var-värd-för-eller-gå-med-i-en-match)
@@ -350,8 +350,8 @@ en grupp som har väntat 30 s uppvärmningar mot bottar, fortfarande i kön,
 tills ett lag hittas ([uppvärmningar](getting-started.md#var-värd-för-eller-gå-med-i-en-match)).
 När alla i gruppen har lämnat en uppvärmning tar den slut och ingen ny startar
 av sig själv: värden trycker på **Starta uppvärmning nu** för att spela en till.
-Varje steg varar 30 sekunder och slutar tidigt när alla i laglobbyn är
-redo. Att rösta och ta en plats gör dig redo.
+Varje steg slutar när alla i laglobbyn är redo, hur lång tid det än tar:
+det finns ingen klocka. Att rösta och ta en plats gör dig redo.
 
 ![Lagarena: pilarna för lagstorlek längst ner i listen och din lobbys lag att gå med i](../img/team-arena-1.png)
 
@@ -366,15 +366,16 @@ till lobbyn, och sparar du din föreslagna build föreslås den igen som den är
 lådan. Bara dina lagbuilds av den
 storleken och utan problem listas; lådan säger hur många av andra
 storlekar den utelämnar. Vem som helst får rösta på ett av sin
-sidas förslag, sitt eget inräknat. Varje förslag är ett kort
+sidas förslag, sitt eget inräknat, eller på **Slumpat förvalt lag**, alltid
+det sista kortet, även när ingen har föreslagit något. Varje förslag är ett kort
 som visar varje medlem med sina vapen, med sina förmågor, och initialerna
 för dem som röstat på det: klicka på ett kort för att rösta, eller på ett
 annat för att ändra din röst; en röst kan inte tas tillbaka. Inget föreslås åt dig: menyn bara
 skapar och ändrar lagbuilds. Ett nytt förslag ersätter ditt gamla, och
 rösterna på det går tillbaka till noll. Flest röster vinner. Vid lika
 avgör kaptenens röst: värden på värdens sida, den som gick med
-först på den andra. Med förslag men inga röster väljs ett slumpmässigt.
-Utan förslag spelar sidan ett slumpat förvalt lag av sin storlek, den
+först på den andra. Annars väljs ett av de lika slumpmässigt. Vinner
+Slumpat förvalt lag, eller har sidan ingen spelare, spelar sidan ett slumpat förvalt lag av sin storlek, den
 sort Lagbyggare ger dig från början; en sida på en spelar en slumpad
 startbuild. En köad grupp vars lagplan inte godtas (en plats saknas, en
 otillåten build) spelar också ett slumpat förvalt lag, och får veta det
@@ -383,12 +384,14 @@ Ingen sida ser den andras förslag, röster eller val.
 
 **Ta plats.** Den valda buildens karaktärer är platser, var och en
 karaktären med sina vapen över sina förmågor: klicka på en ledig plats
-för att ta den, eller på en annan ledig för att flytta, först till kvarn, en var. Den som inte tog någon får den första lediga, och
+för att ta den, eller på en annan ledig för att flytta, först till kvarn, en var. Att ta plats väntar tills varje spelare har en plats, och
 bottar spelar resten, under sin karaktärs namn. Sedan startar matchen,
 eller så ställer sig en köad grupp i kön.
 
 Den som lämnar under laglobbyn lämnar sin karaktär till en bot, så att
-sidan behåller sin storlek. Den som går med då får bara titta.
+sidan behåller sin storlek, och steget väntar inte längre på den. Den som
+tappar anslutningen väntas på i 30 sekunder och räknas sedan som att ha
+lämnat. Den som går med då får bara titta.
 
 Efter en köad lagmatch köar vinnarna igen av sig själva efter
 20 sekunder, och förlorarna (även vid oavgjort) återvänder till menyn;

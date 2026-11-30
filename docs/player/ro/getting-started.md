@@ -163,8 +163,9 @@ puncte, iar **GvG** pe cele de Bătălie de bresle. **Joc găzduit** oferă toat
 **Buildurile tale de echipă** sunt doar la **Constructor de echipe** și nu alegi niciunul
 înainte de lobby. La **Joc găzduit**, când gazda pornește, lobby-ul deschide
 [Lobby-ul de echipă](modes.md#lobby-de-echipă): propune acolo un Build de echipă, dă clic
-pe o carte, care arată armele și abilitățile fiecărui membru, ca să votezi unul, apoi dă
-clic pe un loc ca să iei unul dintre personajele lui. Locurile listează jucătorii și
+pe o carte, care arată armele și abilitățile fiecărui membru, ca să votezi unul, sau
+votează **Echipă presetată aleatorie**, apoi dă clic pe un loc ca să iei unul dintre
+personajele lui. Fiecare pas așteaptă până când toți jucătorii l-au făcut. Locurile listează jucătorii și
 clasele lor; numele unui personaj apare în meci.
 
 La **Arenă de echipe** (2, 4 sau 8 de fiecare parte, după **Mărime echipă** a gazdei),

@@ -334,8 +334,8 @@ mapas feitos para esse tamanho, e um tamanho que não serve ao mapa move a
 sala para o primeiro mapa que sirva. Ele nunca fica abaixo dos jogadores
 de um lado, e um lado com tantos jogadores quanto o tamanho da equipe não
 aceita mais ninguém. Um 1v1 lista todos os seus personagens, com os
-membros de equipe marcados com sua equipe: clique em um para jogar com
-ele, ou espere e jogue com seu personagem ativo.
+membros de equipe marcados com sua equipe e o seu ativo destacado: clique
+em um para jogar com ele.
 **Sair** da sua equipe tira você dela sem sair da sala.
 Um grupo na fila ([Buscar partida](getting-started.md#hospedar-ou-entrar-em-uma-partida)
 em Arena de Equipes, Ascensão dos Heróis ou GvG) recebe uma Sala de Equipe
@@ -348,8 +348,8 @@ que esperou 30 s joga aquecimentos contra bots, ainda na fila, até uma
 equipe ser encontrada ([aquecimentos](getting-started.md#hospedar-ou-entrar-em-uma-partida)).
 Quando todos do grupo saem de um aquecimento, ele termina e nenhum novo começa
 sozinho: o host pressiona **Começar aquecimento agora** para jogar outro.
-Cada etapa dura 30 segundos e termina antes quando todos na Sala de
-Equipe estiverem prontos. Votar e pegar um assento marcam você como pronto.
+Cada etapa termina quando todos na Sala de Equipe estiverem prontos, não
+importa quanto tempo leve: não há relógio. Votar e pegar um assento marcam você como pronto.
 
 ![Arena de Equipes: as setas de tamanho da equipe no pé da barra e a equipe da sua sala para entrar](../img/team-arena-1.png)
 
@@ -363,14 +363,16 @@ Equipes enquanto você mantém seu lugar: Salvar ou Voltar leva você de volta �
 você propôs a propõe de novo como está agora. Esc fecha a gaveta. Só aparecem suas Builds de Equipe
 desse tamanho e sem problemas; a gaveta diz quantas de outros tamanhos
 ficaram de fora. Qualquer pessoa pode votar em uma das propostas do seu
-lado, inclusive a própria. Cada proposta é um cartão que mostra cada
+lado, inclusive a própria, ou em **Equipe predefinida aleatória**, sempre o
+último cartão, mesmo quando ninguém propôs nada. Cada proposta é um cartão que mostra cada
 membro segurando as armas, com as habilidades e as iniciais de quem votou
 nela: clique em um cartão para votar, ou em outro para mudar seu
 voto; não é possível retirá-lo. Ninguém propõe nada em seu lugar: o menu só cria e edita Builds de Equipe.
 Uma proposta nova substitui a anterior, e os votos nela voltam a zero.
 Vence quem tiver mais votos. Em um empate, decide o voto do capitão: o
-host no lado do host, o primeiro a entrar no outro. Com propostas e sem
-votos, uma é sorteada. Sem proposta, o lado joga uma equipe predefinida
+host no lado do host, o primeiro a entrar no outro. Fora isso, uma das
+empatadas é sorteada. Se Equipe predefinida aleatória vencer, ou se o lado
+não tiver jogador, o lado joga uma equipe predefinida
 aleatória do seu tamanho, do tipo que o Criador de Equipes dá no início;
 um lado de um só joga uma build inicial aleatória. Um grupo na fila cujo
 plano de equipe não é aceito (um assento faltando, uma build ilegal)
@@ -381,12 +383,14 @@ lado vê as propostas, os votos ou a escolha do outro.
 **Escolha.** Os personagens da build escolhida são assentos, cada um com o
 personagem segurando as armas sobre as habilidades: clique em um assento
 livre para pegá-lo, ou em outro livre para trocar, quem chegar primeiro leva, um
-cada. Quem não pegou nada recebe o primeiro livre, e os bots jogam os
+cada. A escolha espera até todo jogador ter um assento, e os bots jogam os
 outros, com o nome do personagem. Então a partida começa, ou um grupo na
 fila entra na fila.
 
 Quem sai durante a Sala de Equipe deixa seu personagem para um bot, para o
-lado manter o tamanho. Quem entra nessa hora só assiste.
+lado manter o tamanho, e a etapa não espera mais por ele. Quem perde a
+conexão é esperado por 30 segundos e depois conta como tendo saído. Quem
+entra nessa hora só assiste.
 
 Depois de uma partida de equipe na fila, os vencedores voltam à fila
 sozinhos depois de 20 segundos, e os perdedores (e em empate também)
