@@ -305,6 +305,7 @@ Een gehoste lobby start de match niet zodra iedereen klaar is. Hij opent eerst d
 **Verlaten** bij je team haalt je eruit zonder de lobby te verlaten.
 Een groep in de wachtrij ([Match zoeken](getting-started.md#een-match-hosten-of-meedoen) op Team Arena, Heroes' Ascent of GvG) krijgt een Teamlobby van alleen zijn eigen kant, zo groot als het team van de modus (de gekozen grootte in Team Arena, 8 voor de andere), ongeacht hoeveel er in de groep zitten; bots spelen de stoelen die niemand claimt.
 Zolang hij in de wachtrij staat, mag je de andere modi bekijken: de groep houdt zijn modus en grootte tot hij de wachtrij verlaat. In Team Arena en GvG speelt een groep die 30 s heeft gewacht opwarmpotjes tegen bots, nog steeds in de wachtrij, tot er een team is gevonden ([opwarmpotjes](getting-started.md#een-match-hosten-of-meedoen)).
+Zodra iedereen in de groep een opwarmpotje heeft verlaten, eindigt het en start er niet vanzelf een nieuw: de host drukt op **Nu opwarmen** om er nog een te spelen.
 Elke fase duurt 30 seconden en eindigt eerder zodra iedereen in de Teamlobby klaar is. Stemmen en een stoel nemen zet je op klaar.
 
 ![Teamarena: de pijlen voor teamgrootte onder aan de balk, en het team van je lobby om bij aan te sluiten](../img/team-arena-1.png)

@@ -98,6 +98,8 @@ tombol-tombol lain di layar terlipat ke dalam **☰**; hanya tombol utamanya yan
 [?] membuka Bantuan dengan cara yang sama, sebagai jendela di bawahnya dengan halaman-halamannya terdaftar di sisi kiri; laga tetap berjalan di belakangnya.
 Bantuan ditutup dengan ×-nya, Esc, klik di luarnya, atau menekan [?] sekali lagi.
 
+Di Chrome atau Edge, Esc singkat dalam layar penuh melakukan apa yang Esc lakukan di game; tahan Esc untuk keluar dari layar penuh. Di peramban lain Esc keluar darinya, dan ⛶ mengembalikannya.
+
 **Bagikan beat ke lobimu.** Di editor beat (♪, lalu **Edit**),
 **Bagikan ke lobi** mengirim apa yang sudah kamu ketik, tersimpan atau belum, ke semua orang
 lain di lobi yang kamu host atau masuki lewat link (tidak pernah lobi yang ditemukan antrean;

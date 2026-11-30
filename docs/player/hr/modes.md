@@ -332,6 +332,8 @@ način i veličinu dok ne napusti red.
 U Timskoj areni i GvG-u grupa koja je čekala 30 s igra zagrijavanja protiv
 botova, još u redu, dok se ne pronađe tim
 ([zagrijavanja](getting-started.md#budi-domaćin-ili-se-pridruži-meču)).
+Kad svi u grupi napuste zagrijavanje, ono završava i novo ne počinje samo:
+domaćin pritisne **Započni zagrijavanje odmah** da bi se igralo još jedno.
 Svaka faza traje 30 sekundi i završava ranije kad su svi u Timskoj
 sobi spremni. Glasanje i uzimanje mjesta označavaju te kao spremnog.
 

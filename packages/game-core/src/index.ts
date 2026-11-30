@@ -268,6 +268,7 @@ export type {
   CreatureLook,
   GroundEffect,
   MatchLayers,
+  MatchMapFields,
   MatchSimulationOptions,
   Participant,
   ParticipantSpec,

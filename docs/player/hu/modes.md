@@ -379,6 +379,8 @@ módját és a méretét, amíg el nem hagyja a sort.
 A Csapatarénában és a GvG-ben az osztag, amely 30 mp-et várt, bemelegítő
 meccseket játszik botok ellen, továbbra is sorban, amíg csapat nem akad
 ([bemelegítések](getting-started.md#meccs-indítása-vagy-csatlakozás)).
+Ha az osztagban mindenki elhagyta a bemelegítést, az véget ér, és új nem indul
+magától: a házigazda a **Bemelegítés indítása most** gombbal indít egy újabbat.
 Minden szakasz 30 másodpercig tart, és korábban véget ér, ha a
 Csapatlobbiban mindenki kész. A szavazás és a hely elfoglalása késznek
 jelöl.

@@ -352,6 +352,9 @@ atabilirsin: grup sıradan çıkana kadar modunu ve boyutunu korur. Takım
 Arenası ve GvG'de 30 sn beklemiş bir grup, bir takım bulunana kadar hâlâ
 sıradayken botlara karşı ısınmalar oynar
 ([ısınmalar](getting-started.md#maç-kur-ya-da-katıl)).
+Gruptaki herkes bir ısınmadan ayrıldığında ısınma biter ve yenisi
+kendiliğinden başlamaz: kurucu bir tane daha oynamak için
+**Isınmayı şimdi başlat**'a basar.
 Her aşama 30 saniye sürer ve Takım Lobisi'ndeki herkes hazır olunca
 erken biter. Oy vermek ve bir yer almak seni hazır işaretler.
 

@@ -477,6 +477,7 @@ export default {
   "flyout.back": "Takaisin luetteloon",
   "fullscreen.enter": "Koko näyttö",
   "fullscreen.leave": "Poistu koko näytöstä",
+  "fullscreen.escHint": "Tämä selain poistuu koko näytöstä Esc-näppäimellä. ⛶ palauttaa sen.",
 
   "gearEditor.armor": "+{amount} panssaria",
   "gearEditor.armorPerSignet": "+{amount} panssaria per sinetti palkissa",

@@ -4041,10 +4041,7 @@ export class ArenaScene extends Phaser.Scene {
     this.drawBodyRings(g, actor);
     this.drawConditionCues(g, actor);
 
-    if (actor.id === this.snapshot.targetId) {
-      marks.lineStyle(2, TARGET_RING, 1);
-      marks.strokeCircle(x, y, actor.radius + TARGET_RING_OFFSET);
-    }
+    this.drawTargetRing(marks, actor);
     if (actor.id === this.snapshot.calledId) {
       this.drawCallChevron(marks, actor);
     }
@@ -4183,6 +4180,18 @@ export class ArenaScene extends Phaser.Scene {
     tracePath(g, spiritWisp(x, y, r, SPIRIT_CORE_SCALE));
     g.fillStyle(this.lit(SPIRIT_CORE, actor), 1);
     g.fillPath();
+  }
+
+  /**
+   * The ring round your target, the one the server confirmed: gone the
+   * frame after Esc's clear lands (#1151, #4413).
+   */
+  private drawTargetRing(marks: Phaser.GameObjects.Graphics, actor: RenderableActor): void {
+    if (actor.id === this.snapshot.targetId) {
+      const { x, y } = actor.position;
+      marks.lineStyle(2, TARGET_RING, 1);
+      marks.strokeCircle(x, y, actor.radius + TARGET_RING_OFFSET);
+    }
   }
 
   /**

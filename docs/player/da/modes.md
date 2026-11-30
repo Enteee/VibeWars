@@ -356,6 +356,8 @@ beholder sin spiltilstand og størrelse, indtil den forlader køen. I
 Holdarena og GvG spiller en gruppe, der har ventet 30 s, opvarmninger mod
 bots, stadig i køen, indtil et hold er fundet
 ([opvarmninger](getting-started.md#vær-vært-for-eller-deltag-i-en-kamp)).
+Når alle i gruppen har forladt en opvarmning, slutter den, og ingen ny starter
+af sig selv: værten trykker på **Start opvarmning nu** for at spille en til.
 Hvert trin varer 30 sekunder og slutter tidligt, så snart alle i
 Holdlobbyen er klar. At stemme og at tage en plads markerer dig som klar.
 

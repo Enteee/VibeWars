@@ -1480,7 +1480,12 @@ export async function startMatchView(
       viewport?.scene.setProps(tutorial.props());
     }
     compass.update(latestArena, viewed.selfSessionId);
-    // For the e2e specs: who your team has called.
+    // For the e2e specs: whom the scene rings as your target (#4413).
+    const ringed = latestArena.targetId ?? "";
+    if (parent.dataset.target !== ringed) {
+      parent.dataset.target = ringed;
+    }
+    // And who your team has called.
     const called = latestArena.calledId ?? "";
     if (parent.dataset.called !== called) {
       parent.dataset.called = called;

@@ -336,7 +336,10 @@ que nadie reclama. Mientras está en cola puedes ver los otros modos: el grupo
 conserva su modo y tamaño hasta salir de la cola. En Arena por equipos y GvG, un
 grupo que ha esperado 30 s juega calentamientos contra bots, todavía en cola,
 hasta que se encuentra un equipo
-([calentamientos](getting-started.md#alojar-o-unirse-a-una-partida)). Cada etapa dura 30 segundos y
+([calentamientos](getting-started.md#alojar-o-unirse-a-una-partida)).
+Cuando todos en el grupo han salido de un calentamiento, este termina y no empieza
+otro solo: el anfitrión pulsa **Empezar calentamiento ya** para jugar otro.
+Cada etapa dura 30 segundos y
 termina antes si todos en la Sala de equipo están listos. Votar y tomar un asiento te marcan como listo.
 
 ![Arena por equipos: las flechas del tamaño del equipo al pie de la barra y el equipo de tu sala para unirte](../img/team-arena-1.png)

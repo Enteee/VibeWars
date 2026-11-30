@@ -798,6 +798,23 @@ describe("a lobby's bots (#1193)", () => {
     expect(match.host.phase).toBe("active");
   });
 
+  it("has no humans once its last one says bye, never while one is on the way (#4480)", async () => {
+    const match = startMatch({
+      seats: new Map<string, PlannedSeat>([bot(1, "Warrior Bot", "Warrior/Monk"), human(0)]),
+    });
+    await match.step(1);
+    // Bots seated, the human still awaited: not over before it began.
+    expect(match.host.noHumans).toBe(false);
+    const local = await match.joinLocal();
+    await match.step(TICK);
+    expect(match.host.noHumans).toBe(false);
+    await local.disconnect();
+    await match.step(TICK);
+    expect(match.host.noHumans).toBe(true);
+    // Its bots still seated: abandoned stays false, as before.
+    expect(match.host.abandoned).toBe(false);
+  });
+
   it("fights the foe its team called", async () => {
     const match = startMatch({
       seats: new Map<string, PlannedSeat>([

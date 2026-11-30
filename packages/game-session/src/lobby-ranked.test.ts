@@ -120,6 +120,7 @@ function fakeMatch(): FakeMatch {
       return winner;
     },
     abandoned: false,
+    noHumans: false,
     droppedWeaponSwaps: 0,
     get replay() {
       return replay;

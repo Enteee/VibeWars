@@ -337,6 +337,8 @@ While it is queued you may browse the other modes: the party keeps its
 mode and size until it leaves the queue. In Team Arena and GvG, a party
 that has waited 30 s plays warmups against bots, still in the queue, until
 a team is found ([warmups](getting-started.md#host-or-join-a-match)).
+Once everyone in the party has left a warmup, it ends and no new one starts
+on its own: the host presses **Start warmup now** to play another.
 Each stage lasts 30 seconds and ends early once everyone in the Team
 Lobby is ready. Voting and taking a seat mark you ready.
 
