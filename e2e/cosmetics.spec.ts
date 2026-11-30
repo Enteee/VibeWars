@@ -29,12 +29,13 @@ for (const viewport of VIEWPORTS) {
     await page.setViewportSize(viewport);
     await page.goto("./");
     await openCosmetics(page);
-    const window = page.locator(".options-window");
-    await window.evaluate((node) => {
+    // The pane scrolls, not the window (#4441).
+    const pane = page.locator(".options-pane");
+    await pane.evaluate((node) => {
       node.scrollTop = node.scrollHeight;
     });
     // It did scroll: the rows are taller than the window, and the last is in view.
-    expect(await window.evaluate((node) => node.scrollTop)).toBeGreaterThan(0);
+    expect(await pane.evaluate((node) => node.scrollTop)).toBeGreaterThan(0);
     await expect(page.locator(".cosmetics-slot").last()).toBeInViewport();
     await expect(page.locator(".cosmetics-preview")).toBeInViewport();
     await expect(primaryOpener(page)).toBeVisible();
