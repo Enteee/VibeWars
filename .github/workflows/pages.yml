@@ -37,6 +37,12 @@ env:
 jobs:
   build:
     name: build
+    # A newer push to the same branch supersedes this build: only its deploy
+    # matters, so the older build stops holding a runner (#4443). build deploys
+    # nothing, and the deploy job below keeps its own serial group.
+    concurrency:
+      group: pages-build-${{ github.event_name == 'push' && github.ref || github.run_id }}
+      cancel-in-progress: ${{ github.event_name == 'push' }}
     runs-on: ubuntu-latest
     outputs:
       sha: ${{ steps.built.outputs.sha }}
