@@ -3912,6 +3912,9 @@ async function main(): Promise<void> {
     tutorialRun = run;
     // The match view's, so the menu background stops: one fight at a time.
     showViewport(true);
+    // The tutorial has a chat of its own (#4486): a lobby's waits off the
+    // page until the menu takes it back.
+    chat?.root.remove();
     try {
       const session = await startTutorialSession(viewport, {
         mapId,

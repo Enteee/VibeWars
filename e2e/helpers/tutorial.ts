@@ -117,6 +117,18 @@ export const AT_THE_REJOIN = { x: 6150, y: 700 };
 export const IN_THE_MIST_GATE = { x: 7600, y: 700 };
 /** The tutor's id, as its party row names it. */
 export const TUTOR_ID = "tutorial-tutor";
+
+/** The tutor's latest line in the chat (#4486). */
+export function tutorSaid(page: Page): Locator {
+  return page
+    .locator(`#viewport > .chat .chat-line[data-from="${TUTOR_ID}"] .chat-line-text`)
+    .last();
+}
+
+/** The latest hint under a tutor's line, what to press: a notice of the chat's own (#4486). */
+export function tutorHow(page: Page): Locator {
+  return page.locator("#viewport > .chat .chat-notice").last();
+}
 /** The furthest a click in the canyon sends the player, in world units: well inside the view. */
 export const STRIDE = 250;
 
@@ -218,12 +230,13 @@ export async function learn(page: Page, mapId: string, station: number): Promise
   // A seeded start shows it once its canyon map is built, which a slow
   // runner takes a while over.
   await expect(frame).toHaveCount(1, { timeout: 30_000 });
-  // The guide's praise shows for 2.5 s only, which a slow runner can
-  // outlast: keep every line said on the body, which outlives the frame,
-  // starting with the one said already.
-  await frame.evaluate((element) => {
+  // The guide's praise is its latest line for 2.5 s only, which a slow
+  // runner can outlast: keep every line it says in the chat on the body,
+  // which outlives the tutorial, starting with the one said already.
+  await page.locator("#viewport > .chat .chat-lines").evaluate((element, tutor) => {
     const keep = (): void => {
-      const text = element.querySelector(".tutorial-said")?.textContent ?? "";
+      const lines = element.querySelectorAll(`.chat-line[data-from="${tutor}"] .chat-line-text`);
+      const text = lines[lines.length - 1]?.textContent ?? "";
       const said = document.body.getAttribute("data-said-log") ?? "";
       if (!said.endsWith(`|${text}`)) {
         document.body.setAttribute("data-said-log", `${said}|${text}`);
@@ -235,7 +248,7 @@ export async function learn(page: Page, mapId: string, station: number): Promise
       characterData: true,
       subtree: true,
     });
-  });
+  }, TUTOR_ID);
   const saidLog = page.locator("body");
   const hasSaid = async (line: string): Promise<boolean> =>
     ((await saidLog.getAttribute("data-said-log")) ?? "").split("|").includes(line);
@@ -268,10 +281,8 @@ export function learnTests(mapId: string): void {
     // draws: a loaded runner takes most of a minute (#3222).
     test.setTimeout(240_000);
     const { frame, stage, hasSaid } = await learn(page, mapId, 1);
-    await expect(frame.locator(".tutorial-said")).toHaveText(
-      "This war never ends. Walk with me; I have an idea.",
-    );
-    await expect(frame.locator(".tutorial-how")).toContainText("W");
+    await expect(tutorSaid(page)).toHaveText("This war never ends. Walk with me; I have an idea.");
+    await expect(tutorHow(page)).toContainText("W");
     // Only the pair in the party window, and no scoreline (#3221).
     await expect(page.locator(".party-window .party-row")).toHaveCount(2);
     await expect(page.locator(".hud-scoreboard")).toBeHidden();
