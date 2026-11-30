@@ -656,6 +656,7 @@ export default {
   "hud.leaveYes": "da",
   "hud.lordPercent": "Lord {percent}%",
   "hud.menu": "Meniu",
+  "hud.menuWarmup": "Meniu — încălzire, încă în coadă",
   "hud.moraleBoostOurs": "Impuls de moral! +{percent}%",
   "hud.moraleBoostTheirs": "Impuls de moral inamic",
   "hud.music": "Muzică",

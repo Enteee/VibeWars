@@ -221,12 +221,7 @@ import {
 } from "./ui/team-play.js";
 import { mountTopbar, paintStatus, type StatusState } from "./ui/topbar.js";
 import { closeTopbarPopover, isTopbarPopoverOpen } from "./ui/topbar-popover.js";
-import {
-  queueButton,
-  queueStatus,
-  type QueueButton,
-  type QueueStatusInput,
-} from "./ui/queue-popover.js";
+import { queueStatus, type QueueStatusInput } from "./ui/queue-popover.js";
 import { rankLineElement, standingOf, type Standing } from "./ui/leaderboard-window.js";
 import { duplicateTeam, newTeam, replaceMember, teamCharacter } from "./ui/team-builder.js";
 import {
@@ -663,13 +658,6 @@ async function main(): Promise<void> {
    * entered. Kept by lobby, as the queue has ended by then.
    */
   let warmupFoundIn: LobbyConnection | undefined;
-  /**
-   * A warmup's line over its match (#3899): the top bar is hidden there
-   * (#454), so the queue's ring, its flyout and Leave Queue come with it.
-   */
-  let warmupLine:
-    | { readonly element: HTMLElement; readonly text: HTMLElement; readonly queue: QueueButton }
-    | undefined;
   /** The lobby's chat (#479), for as long as the lobby: on its screen, then over its match. */
   let chat: ChatPanel | undefined;
   /**
@@ -2453,34 +2441,27 @@ async function main(): Promise<void> {
     }
   };
 
-  /** A warmup's line over its match (#3899): the queue it is still in, how long, and its flyout. */
+  /**
+   * A warmup in its match's ☰ (#4416): the top bar is hidden there (#454),
+   * so ☰ turns as the queue's ring, the queue it is still in and how long
+   * its tooltip, and Leave Queue is in its list for whoever may leave.
+   */
   const paintWarmup = (): void => {
     if (match === undefined || !matchWarmup) {
       return;
     }
-    const input = queueInput();
-    const status = queueStatus(input, Date.now());
-    if (status === undefined) {
-      match.setLabel(undefined);
-      return;
-    }
-    if (warmupLine === undefined) {
-      const element = document.createElement("div");
-      element.className = "hud-warmup";
-      const queue = queueButton(element, leaveAnyQueue, () => {
-        lobby?.startWarmup();
-      });
-      const text = document.createElement("span");
-      queue.element.append(text);
-      element.append(queue.element);
-      warmupLine = { element, text, queue };
-    }
-    warmupLine.queue.setQueue(input);
-    warmupLine.text.textContent = t("queue.warmupRunning", {
-      queue: status.title,
-      waited: status.waited,
-    });
-    match.setLabel(warmupLine.element);
+    const status = queueStatus(queueInput(), Date.now());
+    match.setWarmup(
+      status === undefined
+        ? undefined
+        : {
+            title: t("queue.warmupRunning", { queue: status.title, waited: status.waited }),
+            // A guest's leaveAnyQueue does nothing: the host leaves for the party.
+            canLeave:
+              queue !== undefined ||
+              (teamQueue !== undefined && lobby?.getSnapshot().isHost === true),
+          },
+    );
   };
 
   /**
@@ -3551,8 +3532,6 @@ async function main(): Promise<void> {
     }
     match = undefined;
     matchWarmup = false;
-    warmupLine?.queue.dispose();
-    warmupLine = undefined;
     hallWatch.resume();
     enteringMatch = false;
     await leaving.dispose();
@@ -3625,6 +3604,7 @@ async function main(): Promise<void> {
           onLeave: () => {
             void exitMatch();
           },
+          onLeaveQueue: leaveAnyQueue,
           onFinished: (finished) => {
             matchFinished = true;
             if (matchWarmup) {

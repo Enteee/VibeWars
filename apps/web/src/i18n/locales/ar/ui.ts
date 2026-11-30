@@ -707,6 +707,7 @@ export default {
   "hud.leaveYes": "نعم",
   "hud.lordPercent": "السيد {percent}%",
   "hud.menu": "قائمة",
+  "hud.menuWarmup": "القائمة — إحماء، ما زلت في قائمة الانتظار",
   "hud.moraleBoostOurs": "رفع المعنويات! +{percent}%",
   "hud.moraleBoostTheirs": "رفع معنويات العدو",
   "hud.music": "الموسيقى",

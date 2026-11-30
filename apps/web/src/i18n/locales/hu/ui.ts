@@ -624,6 +624,7 @@ export default {
   "hud.leaveYes": "igen",
   "hud.lordPercent": "Céhúr {percent}%",
   "hud.menu": "Menü",
+  "hud.menuWarmup": "Menü — bemelegítés, még a sorban",
   "hud.moraleBoostOurs": "Morálnövelés! +{percent}%",
   "hud.moraleBoostTheirs": "Ellenséges morálnövelés",
   "hud.music": "Zene",

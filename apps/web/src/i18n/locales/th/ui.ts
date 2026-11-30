@@ -572,6 +572,7 @@ export default {
   "hud.leaveYes": "ใช่",
   "hud.lordPercent": "ลอร์ด {percent}%",
   "hud.menu": "เมนู",
+  "hud.menuWarmup": "เมนู — วอร์มอัพ ยังอยู่ในคิว",
   "hud.moraleBoostOurs": "บูสต์ขวัญกำลังใจ! +{percent}%",
   "hud.moraleBoostTheirs": "ศัตรูได้บูสต์ขวัญกำลังใจ",
   "hud.music": "เพลง",

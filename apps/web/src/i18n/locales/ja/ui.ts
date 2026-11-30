@@ -578,6 +578,7 @@ export default {
   "hud.leaveYes": "はい",
   "hud.lordPercent": "ロード {percent}%",
   "hud.menu": "メニュー",
+  "hud.menuWarmup": "メニュー — ウォームアップ中、まだキューにいます",
   "hud.moraleBoostOurs": "モラルブースト! +{percent}%",
   "hud.moraleBoostTheirs": "敵のモラルブースト",
   "hud.music": "音楽",

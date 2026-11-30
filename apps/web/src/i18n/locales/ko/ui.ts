@@ -575,6 +575,7 @@ export default {
   "hud.leaveYes": "네",
   "hud.lordPercent": "로드 {percent}%",
   "hud.menu": "메뉴",
+  "hud.menuWarmup": "메뉴 — 워밍업 중, 아직 대기열에 있음",
   "hud.moraleBoostOurs": "사기 상승! +{percent}%",
   "hud.moraleBoostTheirs": "적 사기 상승",
   "hud.music": "음악",

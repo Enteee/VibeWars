@@ -670,6 +670,7 @@ export default {
   "hud.leaveYes": "ano",
   "hud.lordPercent": "Pán {percent} %",
   "hud.menu": "Nabídka",
+  "hud.menuWarmup": "Nabídka — rozcvička, stále ve frontě",
   "hud.moraleBoostOurs": "Zvýšení morálky! +{percent} %",
   "hud.moraleBoostTheirs": "Zvýšení morálky nepřátel",
   "hud.music": "Hudba",

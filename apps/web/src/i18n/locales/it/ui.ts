@@ -658,6 +658,7 @@ export default {
   "hud.leaveYes": "sì",
   "hud.lordPercent": "Signore {percent}%",
   "hud.menu": "Menu",
+  "hud.menuWarmup": "Menu — riscaldamento, ancora in coda",
   "hud.moraleBoostOurs": "Bonus morale! +{percent}%",
   "hud.moraleBoostTheirs": "Bonus morale nemico",
   "hud.music": "Musica",

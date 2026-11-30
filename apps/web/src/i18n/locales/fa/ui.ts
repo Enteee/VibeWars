@@ -617,6 +617,7 @@ export default {
   "hud.leaveYes": "بله",
   "hud.lordPercent": "ارباب {percent}%",
   "hud.menu": "منو",
+  "hud.menuWarmup": "منو — گرم‌کردن، هنوز در صف",
   "hud.moraleBoostOurs": "تقویت روحیه! +{percent}%",
   "hud.moraleBoostTheirs": "تقویت روحیهٔ دشمن",
   "hud.music": "موسیقی",

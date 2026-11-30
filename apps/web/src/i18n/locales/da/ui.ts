@@ -619,6 +619,7 @@ export default {
   "hud.leaveYes": "ja",
   "hud.lordPercent": "Herre {percent}%",
   "hud.menu": "Menu",
+  "hud.menuWarmup": "Menu — opvarmning, stadig i køen",
   "hud.moraleBoostOurs": "Moralløft! +{percent}%",
   "hud.moraleBoostTheirs": "Fjendens moralløft",
   "hud.music": "Musik",

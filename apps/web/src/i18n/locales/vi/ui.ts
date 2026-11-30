@@ -572,6 +572,7 @@ export default {
   "hud.leaveYes": "có",
   "hud.lordPercent": "Lãnh chúa {percent}%",
   "hud.menu": "Trình đơn",
+  "hud.menuWarmup": "Menu — khởi động, vẫn trong hàng chờ",
   "hud.moraleBoostOurs": "Tăng sĩ khí! +{percent}%",
   "hud.moraleBoostTheirs": "Địch tăng sĩ khí",
   "hud.music": "Nhạc",
