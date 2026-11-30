@@ -10425,16 +10425,16 @@ body:has(> .splash) #app {
     );
   }
 
-  /* Wrapped within what the column leaves on its left, which is at least
+  /* Wrapped within what the column leaves at its start, which is at least
      half of the room's remainder, as the column is centred. */
   .hud-top > .hud-pre-match {
     position: absolute;
-    top: 0;
-    right: 100%;
-    margin-right: 0.4rem;
+    inset-block-start: 0;
+    inset-inline-end: 100%;
+    margin-inline-end: 0.4rem;
     inline-size: max-content;
     max-inline-size: calc((100vw - var(--hud-top-room)) / 2 - 0.8rem);
-    text-align: right;
+    text-align: end;
   }
 
   .hud-target {
