@@ -4024,6 +4024,23 @@ body:has(> .splash) #menu-background::after {
   visibility: hidden;
 }
 
+/* On a phone the question wraps where it must rather than run off the
+   window, and the bar grows a row for it (#4466). */
+@media (width <= 45rem), (height <= 30rem) {
+  #topbar.has-more .topbar-tools:has(.inline-confirm),
+  #topbar .topbar-screen-actions:has(.inline-confirm) {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  #topbar .inline-confirm {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    min-width: 0;
+    white-space: normal;
+  }
+}
+
 /* Harm, not accent: the button that throws something away. */
 .inline-confirm button.danger {
   border-color: var(--damage);
