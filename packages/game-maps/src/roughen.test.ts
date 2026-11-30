@@ -28,8 +28,10 @@ const ROUGHENED = [
   "blackwater-ford",
   "broken-tower",
   "elite-zaishen-battle",
+  "elonian-plateau",
   "ember-pits",
   "moss-vale",
+  "sandstone-steps",
   "threefold-keep",
 ];
 
