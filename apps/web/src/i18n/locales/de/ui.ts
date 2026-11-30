@@ -1377,7 +1377,6 @@ export default {
   "teamEditor.costEnergy": "{amount}E",
   "teamEditor.cannotCreateCharacter": "Charakter kann nicht erstellt werden: {problem}",
   "teamEditor.characterCreated": "Charakter {name} erstellt",
-  "teamEditor.crumb": "Team-Editor",
   "teamEditor.delete": "Löschen",
   "teamEditor.deleteNamed": "{name} löschen?",
   "teamEditor.deleteUnnamed": "Dieses Team löschen?",

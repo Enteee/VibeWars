@@ -1438,7 +1438,6 @@ export default {
   "teamEditor.costEnergy": "{amount}e",
   "teamEditor.cannotCreateCharacter": "Nu se poate crea un personaj: {problem}",
   "teamEditor.characterCreated": "Personajul {name} a fost creat",
-  "teamEditor.crumb": "Constructor de echipe",
   "teamEditor.delete": "Șterge",
   "teamEditor.deleteNamed": "Ștergi {name}?",
   "teamEditor.deleteUnnamed": "Ștergi această echipă?",

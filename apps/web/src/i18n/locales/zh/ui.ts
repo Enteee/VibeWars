@@ -1263,7 +1263,6 @@ export default {
   "teamEditor.costEnergy": "{amount}e",
   "teamEditor.cannotCreateCharacter": "无法创建角色：{problem}",
   "teamEditor.characterCreated": "已创建角色 {name}",
-  "teamEditor.crumb": "队伍配置",
   "teamEditor.delete": "删除",
   "teamEditor.deleteNamed": "删除 {name}？",
   "teamEditor.deleteUnnamed": "删除此队伍？",

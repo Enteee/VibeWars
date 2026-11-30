@@ -630,8 +630,8 @@ describe("objectiveScoreToast in King of the Hill (#1399)", () => {
 
 describe("objectiveScoreToast in Capture Points (#1408)", () => {
   const shrines = [
-    { position: { x: 0, y: 0 }, layer: 0, owner: 0, capturer: null, progress: 1 },
-    { position: { x: 9, y: 0 }, layer: 0, owner: 1, capturer: null, progress: 1 },
+    { position: { x: 0, y: 0 }, layer: 0, owner: 0, capturer: null, progress: 1, contested: [] },
+    { position: { x: 9, y: 0 }, layer: 0, owner: 1, capturer: null, progress: 1, contested: [] },
   ];
   const score = (scoreTeam0: number, scoreTeam1: number) => ({
     score: [scoreTeam0, scoreTeam1],

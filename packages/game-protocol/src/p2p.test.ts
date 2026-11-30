@@ -389,9 +389,9 @@ const hill: WireSnapshotPart = {
 const shrined: WireSnapshotPart = {
   ...snapshot,
   capturePoints: [
-    { x: 480, y: 700, layer: 0, owner: 0, capturer: 0, progress: 1 },
-    { x: 1100, y: 700, layer: 0, owner: 0, capturer: 0, progress: 0.4 },
-    { x: 1720, y: 700, layer: 0, owner: null, capturer: null, progress: 0 },
+    { x: 480, y: 700, layer: 0, owner: 0, capturer: 0, progress: 1, contested: [] },
+    { x: 1100, y: 700, layer: 0, owner: 0, capturer: 0, progress: 0.4, contested: [] },
+    { x: 1720, y: 700, layer: 0, owner: null, capturer: null, progress: 0, contested: [] },
   ],
 };
 
@@ -3380,6 +3380,7 @@ describe("the P2P validators (#82)", () => {
         owner: null,
         capturer: null,
         progress: 0,
+        contested: [],
       })),
     };
     expect(parseWireSnapshotPart(seven)).toEqual(seven);
@@ -3428,7 +3429,9 @@ describe("the P2P validators (#82)", () => {
         ...relicked.relics,
         { team: 2, place: "spawn", carrierId: null, x: null, y: null, layer: null },
       ],
-      capturePoints: [{ x: 10, y: 20, layer: 0, owner: 2, capturer: 1, progress: 0.5 }],
+      capturePoints: [
+        { x: 10, y: 20, layer: 0, owner: 2, capturer: 1, progress: 0.5, contested: [1, 2] },
+      ],
     };
     expect(parseWireSnapshotPartOf(three, 3)).toEqual(three);
     expect(parseWireSnapshotPartOf(three, 2)).toBeUndefined();

@@ -16,7 +16,7 @@ import {
 import type { GateDescriptor, SwitchDescriptor, TeleportDescriptor } from "@vibewars/game-protocol";
 import type { GateLook } from "@vibewars/game-maps/schema";
 import type { PlayerSnapshot } from "@vibewars/game-session";
-import type { RenderableShape } from "./arena-snapshot.js";
+import { teamSide, type RenderableActor, type RenderableShape } from "./arena-snapshot.js";
 import type { DrawnClickable } from "./pick.js";
 import { elevationOf } from "./render-order.js";
 import type { SwitchTarget } from "./switch-link.js";
@@ -216,17 +216,24 @@ export function recordStand(
   return lift;
 }
 
+/** A team as the arena colours it: yours, the foe, or a third (#2684). */
+export type Team = RenderableActor["team"];
+
 /**
- * A Capture Points shrine (#1378) as the arena draws it: the stand's
- * marker in its owner's colour, neutral grey with none, and round it how
- * far toward its capturer it is, while that is not the whole of it.
+ * A Capture Points shrine (#1378) as the arena draws it (#4385): whose
+ * it is, who is taking it and how far, and which teams contest it, each
+ * in its real team colour, so a third team never looks like the foe.
  */
 export interface RenderableCapturePoint {
   readonly position: Vec2;
-  /** Whose it is; `undefined`, neutral grey, for nobody's. */
-  readonly owner: FlagSide | undefined;
-  /** The progress ring: whose colour, and how much of the circle; `undefined` for none. */
-  readonly ring: { readonly side: FlagSide; readonly fraction: number } | undefined;
+  /** The layer it stands on (ADR-0051): its shrine stands on that floor. */
+  readonly layer: number;
+  /** Whose it is; `undefined`, neutral stone, for nobody's. */
+  readonly owner: Team | undefined;
+  /** Who is filling or draining it, and how far it is; only while `0 < progress < 1`. */
+  readonly capture: { readonly team: Team; readonly fraction: number } | undefined;
+  /** The teams standing on it when two or more are, its progress frozen; `[]` otherwise. */
+  readonly contested: readonly Team[];
 }
 
 /** A gate (#2691): its pressure plate in your side's colour, or none for anyone's. */
@@ -385,16 +392,16 @@ export function renderableCapturePoints(
   points: readonly CapturePoint[],
   selfTeam: number | undefined,
 ): RenderableCapturePoint[] {
-  return points.map((point) => {
-    // Owned and full, the marker says it all; nobody's progress, nothing to show.
-    const settled = point.progress >= 1 && point.owner === point.capturer;
-    return {
-      position: point.position,
-      owner: point.owner === null ? undefined : sideOf(point.owner, selfTeam),
-      ring:
-        point.capturer === null || point.progress <= 0 || settled
-          ? undefined
-          : { side: sideOf(point.capturer, selfTeam), fraction: point.progress },
-    };
-  });
+  // A spectator reads team 0 as theirs, as the scoreboard does.
+  const side = (team: number): Team => teamSide(team, selfTeam ?? 0);
+  return points.map((point) => ({
+    position: point.position,
+    layer: point.layer,
+    owner: point.owner === null ? undefined : side(point.owner),
+    capture:
+      point.capturer === null || point.progress <= 0 || point.progress >= 1
+        ? undefined
+        : { team: side(point.capturer), fraction: point.progress },
+    contested: point.contested.map(side),
+  }));
 }

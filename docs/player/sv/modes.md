@@ -270,7 +270,9 @@ töms bara tillbaka till neutral. En helgedom som ett annat lag äger töms
 först till neutral och fylls sedan för dig, så att ta den tar dubbelt så
 lång tid. Går du därifrån står dess framsteg kvar där det var; en
 helgedom du äger förblir din tills en fiende tar den. Helgedomarna syns
-på kompassen som □ i ägarens färg.
+på kompassen som □ i ägarens färg, blinkande i erövrarens medan en tas.
+Utanför skärmen pekar en pil vid kanten på var och en, med ägarens märke
+och hur långt den är tagen.
 
 Var 30:e sekund ger varje helgedom ditt lag äger en poäng, och ett
 meddelande och ett ljud tillkännager vad varje sida fick. Var 60:e sekund på matchklockan reser sig ditt lags döda vid din bas helgedom med full hälsa och energi, även om en fiende står där, om inte deras moral är på botten. Resultattavlan räknar ned till nästa våg. Varje död kostar moral, och ett spöke reser sig med samma våg, på sin egen plats.
@@ -280,9 +282,18 @@ poäng det som håller flest helgedomar, sedan laget som senast ledde
 ensamt, och om inget någonsin gjorde det är det oavgjort. Dödanden ger
 inga poäng.
 
-Varje helgedom är en ring på marken i ägarens färg, grå medan ingen äger
-den, med en båge runt den som visar hur långt den har kommit mot den som
-tar den. Resultattavlan visar poängen, era först, och klockan.
+Varje helgedom är en stensockel som bär ett kristallkärl, i en ring på
+marken som visar var det räknas att stå. En helgedom som ingen äger är
+otänd grå i en svag stenring. Medan ett lag tar den fylls kärlet
+nerifrån i lagets färg, en ljusstråle stiger ur det och en båge runt
+ringen visar hur långt den har kommit; en tömning tömmer det på samma
+sätt. När lagen på den tar ut varandra rör sig ingenting: kärlets
+kant och ringen blir ränder i deras färger under ett ✕. En ägd helgedom
+glöder i ägarens färg, andas långsamt, med ett mjukt sken inuti ringen,
+och flammar upp när den byter ägare. Färg är aldrig den enda ledtråden:
+ditt lags märke är ●, fiendens ▲ och ett tredje lags ◆, på framsidan av
+en helgedom som laget äger och ovanför en som det håller på att ta.
+Resultattavlan visar poängen, era först, och klockan.
 
 Bottar sprider ut sig över helgedomarna ditt lag inte äger än och står
 på dem tills de är tagna. En fiende inom besvärjelseräckhåll lockar inte

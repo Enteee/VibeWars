@@ -1358,7 +1358,6 @@ export default {
   "teamEditor.costEnergy": "{amount}e",
   "teamEditor.cannotCreateCharacter": "Kan ikke oprette en karakter: {problem}",
   "teamEditor.characterCreated": "Karakteren {name} er oprettet",
-  "teamEditor.crumb": "Holdeditor",
   "teamEditor.delete": "Slet",
   "teamEditor.deleteNamed": "Slet {name}?",
   "teamEditor.deleteUnnamed": "Slet dette hold?",

@@ -1475,7 +1475,6 @@ export default {
   "teamEditor.costEnergy": "{amount}э",
   "teamEditor.cannotCreateCharacter": "Не удалось создать персонажа: {problem}",
   "teamEditor.characterCreated": "Персонаж {name} создан",
-  "teamEditor.crumb": "Конструктор команд",
   "teamEditor.delete": "Удалить",
   "teamEditor.deleteNamed": "Удалить {name}?",
   "teamEditor.deleteUnnamed": "Удалить эту команду?",

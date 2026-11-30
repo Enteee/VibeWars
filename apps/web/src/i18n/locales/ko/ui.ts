@@ -1287,7 +1287,6 @@ export default {
   "teamEditor.costEnergy": "{amount}e",
   "teamEditor.cannotCreateCharacter": "캐릭터를 만들 수 없습니다: {problem}",
   "teamEditor.characterCreated": "캐릭터 {name}을(를) 만들었습니다",
-  "teamEditor.crumb": "팀 빌더",
   "teamEditor.delete": "삭제",
   "teamEditor.deleteNamed": "{name}을(를) 삭제할까요?",
   "teamEditor.deleteUnnamed": "이 팀을 삭제할까요?",
