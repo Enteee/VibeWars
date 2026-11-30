@@ -1,9 +1,19 @@
-import type { FigureBody } from "@vibewars/game-protocol";
+import type { Build, FigureBody, Height } from "@vibewars/game-protocol";
 import { isWeaponId, type WeaponId } from "@vibewars/game-core";
 
 import type { AttackClip } from "./weapon-pose.js";
 import type { AttackFrame } from "./attack-clock.js";
 import { BUILD_SHAPES, HEIGHT_SCALE } from "./figure-body.js";
+import {
+  armClassOf,
+  armHandOf,
+  armItemOf,
+  armShoulder,
+  freeArmClass,
+  shaftClassOf,
+  withArms,
+  type ArmClass,
+} from "./arm-geometry.js";
 import { anchorOn, heldItems, type HeldItems, type HeldPhysique } from "./held-item-geometry.js";
 import { STACK_SQUASH, STACK_STEP } from "./sprite-stack.js";
 import { weaponPose } from "./weapon-pose.js";
@@ -18,7 +28,7 @@ import { WEAPON_MARK_GEOMETRY, type Point } from "./weapon-mark-geometry.js";
  */
 
 /** Every held item's geometry: the bows' curves are the weapon marks'. */
-export const HELD_ITEMS: HeldItems = heldItems(WEAPON_MARK_GEOMETRY);
+export const HELD_ITEMS: HeldItems = withArms(heldItems(WEAPON_MARK_GEOMETRY));
 
 /** The shoulder, lean and height a hand anchor depends on. */
 export function heldPhysique(body: FigureBody): HeldPhysique {
@@ -151,18 +161,11 @@ export function heldSprites(items: HeldItems, body: HeldBody, frame: AttackFrame
   const out: HeldSprite[] = [];
   const add = (item: string, blend: KeyBlend, alpha: number): void => {
     const shown = blend.t < 0.5 ? blend.from : blend.to;
-    const other = blend.t < 0.5 ? blend.to : blend.from;
     const fresh = items.partsOf(item, shown);
-    const mate = items.partsOf(item, other);
     for (const part of fresh) {
-      const twin = mate.find((p) => p.hand === part.hand) ?? part;
-      const k = shown === blend.from ? blend.t : 1 - blend.t;
-      const a = anchorOn(part.anchor, body.physique);
-      const b = anchorOn(twin.anchor, body.physique);
+      // The grip sits in the baked arm's hand, so the two never drift apart.
       const spot = project(
-        a[0] + (b[0] - a[0]) * k,
-        a[1] + (b[1] - a[1]) * k,
-        a[2] + (b[2] - a[2]) * k,
+        ...anchorOn(armHandOf(armClassOf(part.anchor, part.hand), part.hand), body.physique),
         body.facing,
       );
       out.push({
@@ -249,4 +252,49 @@ export function heldTip(
     }
   }
   return best === undefined ? undefined : { x: x + best.px * r, y: y + best.py * r };
+}
+
+/** One arm to draw (#4349): its class, whose it is and where its shoulder is, as a held sprite's. */
+export interface ArmSprite {
+  readonly item: string;
+  readonly key: ArmClass;
+  readonly hand: "r" | "l";
+  readonly dx: number;
+  readonly dy: number;
+  readonly front: boolean;
+}
+
+/**
+ * The two arms of a body at `frame` (#4349): a hand holding an item
+ * reaches the class its key frame's anchor is in, a free one hangs and
+ * swings with `stride`, or leans with a cast.
+ */
+export function armSprites(
+  items: HeldItems,
+  body: HeldBody,
+  frame: AttackFrame,
+  build: string,
+  height: string,
+  motion: { readonly stride: number; readonly lean: number },
+): ArmSprite[] {
+  const held = new Map<"r" | "l", ArmClass>();
+  for (const sprite of heldSprites(items, body, frame)) {
+    const part = items.partsOf(sprite.item, sprite.key).find((p) => p.hand === sprite.hand);
+    if (part !== undefined) {
+      held.set(sprite.hand, armClassOf(part.anchor, sprite.hand));
+    }
+    // A two-hander's off hand takes the shaft.
+    const frameOf = items.poses[sprite.item]?.[sprite.key];
+    const shaft = frameOf === undefined ? undefined : shaftClassOf(frameOf);
+    if (sprite.hand === "r" && shaft !== undefined) {
+      held.set("l", shaft);
+    }
+  }
+  const item = armItemOf(build as Build, height as Height);
+  return (["r", "l"] as const).map((hand) => {
+    const key = held.get(hand) ?? freeArmClass(motion.stride, motion.lean);
+    const [x, y, z] = armShoulder(key);
+    const spot = project(...anchorOn([x, hand === "r" ? y : -y, z], body.physique), body.facing);
+    return { item, key, hand, dx: spot.dx, dy: spot.dy, front: spot.ground > 0 };
+  });
 }

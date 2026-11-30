@@ -6,6 +6,8 @@ de cont și nu trebuie să instalezi nimic: jocul rulează în această filă de
 browser. Joacă-l cu tastatura și mouse-ul sau prin atingere pe un telefon ori o
 tabletă: vezi [Atingere](controls.md#atingere).
 
+Fără accelerare grafică hardware, arena este desenată fără luminile și umbrele ei, ca să rămână fluidă.
+
 ## Tutorialul
 
 Prima dată când deschizi VibeWars, îți oferă un tutorial scurt: o plimbare printr-un canion care te învață să te miști și să lupți. Apoi continuă în meniu, pas cu pas: schimbă specializarea personajului tău, fă o echipă de doi, vezi la ce e bun fiecare mod și pune echipa la coadă pentru un prim meci 2v2 în Arena de echipe. Cât timp un pas arată spre un control, restul meniului e întunecat. Poți sări peste tutorial oricând cu **Sari peste tutorial**. Îl poți juca din nou oricând din **Ajutor → Reia tutorialul**, în meniu.
@@ -102,7 +104,7 @@ graficele stau sub scoruri, care te arată pe tine și pe încă doi până la
 ## Găzduiește un meci sau intră într-unul
 
 Ești mereu într-un lobby: din clipa în care se deschide pagina, găzduiește unul al
-tău. Lobby-ul este grupul tău: **Lobby** din bara de sus, între Opțiuni și Muzică,
+tău. Lobby-ul este grupul tău: **Lobby** din bara de sus, între Clasament și Muzică,
 deschide o fereastră cu linkul de invitație, Deschis/Închis și Ieși, plus o listă
 cu cine e în el; insigna îi numără.
 

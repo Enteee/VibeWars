@@ -9,15 +9,26 @@ vi.mock("phaser", () => ({
     GameObjects: { Shader: Object },
     TintModes: { MULTIPLY: 0, FILL: 1 },
     BlendModes: { MULTIPLY: 2 },
+    Math: {
+      Vector2: class {
+        readonly x: number;
+        readonly y: number;
+        constructor(x: number, y: number) {
+          this.x = x;
+          this.y = y;
+        }
+      },
+    },
   },
 }));
 
-const { ArenaScene, DIAGRAM_RING_SCALE, drawDiagramRing, drawRing } =
+const { ArenaScene, DIAGRAM_RING_SCALE, drawDiagramRing, drawRing, texturedWall } =
   await import("./arena-scene.js");
 // Loaded once here, not in the tunnel tests: the first import is most of
 // their time (#3672).
 const { mapStructure } = await import("../net/maps.js");
 const { FLAT_STRUCTURE } = await import("./arena-snapshot.js");
+const { ZONE_LOOK } = await import("./zone-look.js");
 
 describe("ArenaScene preload (#1671)", () => {
   it("queues the icon sheet and its map, and nothing else, whatever the catalog", () => {
@@ -69,6 +80,53 @@ describe("the hover ring (#2831, #3716)", () => {
       `line ${String(line)} d7dee8 0.8`,
       ...Array(8).fill(`arc 5,6 r${String(radius)}`),
     ]);
+  });
+});
+
+describe("the target's marks (#1151, #4413)", () => {
+  const foe = { id: "foe", team: "enemy" as const, dead: false, radius: 14 };
+
+  it("rings your target, and not the frame after Esc's clear lands", () => {
+    const scene = Object.assign(new ArenaScene(), {
+      snapshot: { targetId: "foe" },
+    }) as unknown as {
+      snapshot: { targetId: string | undefined };
+      drawTargetRing(g: unknown, actor: unknown): void;
+    };
+    const actor = { ...foe, position: { x: 10, y: 20 } };
+    const targeted = strokeLog();
+    scene.drawTargetRing(targeted.g, actor);
+    expect(targeted.log).toEqual(["line 2 ffd866 1", "circle 10,20 r23"]);
+    scene.snapshot = { targetId: undefined };
+    const cleared = strokeLog();
+    scene.drawTargetRing(cleared.g, actor);
+    expect(cleared.log).toEqual([]);
+  });
+
+  it("outlines your off-screen target's edge marker, and not once cleared", () => {
+    const strokes: number[] = [];
+    const g = {
+      clear: () => undefined,
+      fillStyle: () => undefined,
+      fillPoints: () => undefined,
+      lineStyle: (_width: number, colour: number) => strokes.push(colour),
+      strokePoints: () => undefined,
+    };
+    const scene = Object.assign(new ArenaScene(), {
+      markerGraphics: g,
+      view: { x: 0, y: 0, zoom: 1 },
+      scale: { width: 400, height: 300 },
+      cover: { top: 0, bottom: 0, keepOut: [] },
+      drawnActors: [{ ...foe, position: { x: 5_000, y: 0 } }],
+      snapshot: { targetId: "foe", stand: undefined, altar: undefined, capturePoints: [] },
+    }) as unknown as { snapshot: { targetId: string | undefined }; updateEdgeMarkers(): void };
+    scene.updateEdgeMarkers();
+    expect(strokes).toEqual([0xffd866]);
+    scene.snapshot = { ...scene.snapshot, targetId: undefined };
+    strokes.length = 0;
+    scene.updateEdgeMarkers();
+    expect(strokes).toHaveLength(1);
+    expect(strokes).not.toContain(0xffd866);
   });
 });
 
@@ -399,6 +457,17 @@ describe("ArenaScene wall tops and faces (#3808, #4310)", () => {
     // Only the stencils stay with the map's own textures.
     expect(log.wallTextures).toHaveLength(log.stencils.length);
   });
+
+  it("leaves a rock wall out of the stone's stencil: it is one rock in its own art (#4379)", async () => {
+    const { stencilSteps } = await import("./wall-tops.js");
+    const built = { kind: "rect" as const, layer: 0, x: 0, y: 0, width: 100, height: 40 };
+    const lit = { wallStroke: 0, wallLit: 0 } as unknown as Parameters<typeof texturedWall>[3];
+    const rock = texturedWall({ ...built, rock: true }, 0, 56, lit, undefined);
+    expect(rock.drawn.textured).toBe(false);
+    expect(texturedWall(built, 0, 56, lit, undefined).drawn.textured).toBe(true);
+    // It opens no stone; it only shuts what of a wall before it it covers.
+    expect(stencilSteps([rock.drawn], undefined, "top").filter(({ open }) => open)).toEqual([]);
+  });
 });
 
 describe("ArenaScene figures over the map (#4323)", () => {
@@ -572,5 +641,92 @@ describe("ArenaScene warmup in steps (#4318)", () => {
     await drain();
     expect(warm()).toBe(true);
     expect(ran).toEqual(["outside"]);
+  });
+});
+
+describe("ArenaScene zones before their materials (#4311)", () => {
+  /** A Graphics that records each call by name and its arguments. */
+  const recording = () => {
+    const calls: { name: string; args: unknown[] }[] = [];
+    const graphics: object = new Proxy(
+      {},
+      {
+        get:
+          (_, name) =>
+          (...args: unknown[]) => {
+            calls.push({ name: String(name), args });
+            return graphics;
+          },
+      },
+    );
+    return { calls, graphics };
+  };
+
+  it("fills every zone flat in its own colour while it has no baked ground", () => {
+    const { structure } = mapStructure("ember-pits");
+    expect(structure.zones.length).toBeGreaterThan(0);
+    const { calls, graphics } = recording();
+    const filled: unknown[] = [];
+    const scene = Object.assign(new ArenaScene(), {
+      snapshot: { structure, clock: 0 },
+      add: { graphics: () => graphics },
+      now: 0,
+      reducedMotion: true,
+      zoneGroundsOf: () => structure.zones.map(() => undefined),
+      fillShape: (_: unknown, shape: unknown) => filled.push(shape),
+      strokeShape: () => undefined,
+    }) as unknown as { drawZones(): void };
+
+    scene.drawZones();
+    const fills = calls.filter((call) => call.name === "fillStyle").map((call) => call.args[0]);
+    for (const zone of structure.zones) {
+      expect(fills).toContain(ZONE_LOOK[zone.kind].fill);
+      expect(filled).toContain(zone.area);
+    }
+  });
+});
+
+describe("ArenaScene lifts before their state (#4380)", () => {
+  it("draws each lift's platform at rest at its foot while the snapshot has no lifts", async () => {
+    const { liftFrame } = await import("./lift-art.js");
+    const { arenaPalette } = await import("./arena-palette.js");
+    const { structure } = mapStructure("elonian-plateau");
+    const palette = arenaPalette(structure);
+    const frames = structure.transitions
+      .filter((transition) => transition.lift !== null)
+      .map((transition) => ({
+        frame: liftFrame(structure, transition, 1, palette),
+        upperLayer: Math.max(transition.from, transition.to),
+      }));
+    expect(frames).toHaveLength(3);
+    const planks: number[] = [];
+    let fill = -1;
+    const graphics: object = new Proxy(
+      {},
+      {
+        get: (_, name) =>
+          name === "fillStyle"
+            ? (colour: number) => {
+                fill = colour;
+                return graphics;
+              }
+            : name === "fillRect"
+              ? (_x: number, y: number) => {
+                  if (fill === palette.rampTop) {
+                    planks.push(y);
+                  }
+                  return graphics;
+                }
+              : () => graphics,
+      },
+    );
+    const scene = Object.assign(new ArenaScene(), {
+      snapshot: { lifts: [] },
+      liftFrames: frames,
+      add: { graphics: () => graphics },
+    }) as unknown as { drawLifts(): void };
+
+    scene.drawLifts();
+    expect(planks).toEqual(frames.map(({ frame }) => frame.top - frame.foot));
   });
 });

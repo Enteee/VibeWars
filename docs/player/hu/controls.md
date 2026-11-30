@@ -106,6 +106,8 @@ A ⚙ az Opciókat ablakként nyitja meg a sáv alatt, a képernyővel mögötte
 A [?] ugyanígy nyitja meg a Súgót, alatta lévő ablakként, bal oldalon felsorolt oldalaival; a meccs mögötte tovább fut.
 A Súgó a saját ×-ével, az Esc-kel, egy kívülre kattintással vagy a [?] újabb megnyomásával zárul be.
 
+Chrome-ban vagy Edge-ben egy rövid Esc teljes képernyőn azt teszi, amit az Esc a játékban; a teljes képernyőből az Esc nyomva tartásával lépsz ki. Más böngészőkben az Esc kilép belőle, és a ⛶ visszahozza.
+
 **Ossz meg egy ütemet a lobbiddal.** Az ütemszerkesztőben (♪, majd **Szerk.**)
 a **Megosztás a lobbival** elküldi, amit begépeltél, akár mentetted, akár nem, mindenki
 másnak egy olyan lobbiban, amelyet te hoztál létre, vagy amelybe linkkel léptél be (sosem

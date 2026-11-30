@@ -267,7 +267,9 @@ santuário que tenha dono só é drenado até neutro. Um santuário de outra
 equipe primeiro é drenado até neutro e depois preenchido para você, então
 tomá-lo leva o dobro do tempo. Saia e o progresso fica onde estava; um
 santuário seu continua seu até um inimigo tomá-lo. Os santuários aparecem
-na bússola como □ na cor do dono.
+na bússola como □ na cor do dono, piscando na cor de quem o toma enquanto
+um está sendo capturado. Fora da tela, uma seta na borda aponta para cada
+um, com a marca do dono e o quanto já foi tomado.
 
 A cada 30 segundos, cada santuário da sua equipe marca um ponto, e um
 aviso e um som anunciam quanto cada lado marcou. A cada 60 segundos do relógio da partida, os mortos da sua equipe levantam no santuário da sua base com vida e energia cheias, mesmo com um inimigo ali, a menos que a moral deles esteja no piso. O placar faz a contagem até a próxima onda. Cada morte custa moral, e um fantasma levanta na mesma onda, no seu próprio lugar.
@@ -276,9 +278,19 @@ mais pontos; em pontos iguais, a que controla mais santuários, depois a
 equipe que ficou por último à frente sozinha e, se nenhuma ficou, é
 empate. Abates não marcam nada.
 
-Cada santuário é um anel no chão na cor do dono, cinza enquanto não é de
-ninguém, com um arco em volta que mostra o quanto falta para quem o está
-tomando. O placar mostra os pontos, os seus primeiro, e o relógio.
+Cada santuário é um pedestal de pedra com um vaso de cristal, dentro de
+um anel no chão que mostra onde ficar conta. Um santuário sem dono é
+cinza e apagado, num anel de pedra tênue. Enquanto uma equipe o toma, o
+vaso se enche de baixo para cima na cor dessa equipe, um feixe de luz
+sobe dele e um arco em volta do anel mostra o quanto avançou; ao ser
+esvaziado, ele se esvazia do mesmo jeito. Quando as equipes sobre ele
+se anulam, nada se move: a borda do vaso e o anel viram listras
+das cores delas sob um ✕. Um santuário com dono brilha na cor do dono,
+pulsando devagar, com um brilho suave dentro do anel, e lampeja quando
+muda de mãos. A cor nunca é a única pista: a marca da sua equipe é ●, a
+do inimigo ▲ e a de uma terceira equipe ◆, na frente de um santuário que
+a equipe possui e acima de um que ela está tomando. O placar mostra os
+pontos, os seus primeiro, e o relógio.
 
 Os bots se espalham pelos santuários que sua equipe ainda não tem e ficam
 sobre eles até serem tomados. Um inimigo ao alcance de feitiço não os

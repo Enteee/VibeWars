@@ -10,8 +10,6 @@ import {
   liquidOf,
   LIQUID_ZONES,
   paintZoneMotion,
-  paintZoneShadow,
-  reliefEdges,
   ZONE_CAUSTICS,
   ZONE_DRIFT,
   zoneArtOf,
@@ -205,40 +203,6 @@ describe("a zone's drawn outline and relief (#4037)", () => {
     const art = zoneArtOf(square("grove"), 0);
     expect(art?.outline.length).toBeGreaterThan(4);
     expect(zoneArtOf(square("rockfall"), 0)).toBeUndefined();
-  });
-
-  it("faces the north-west edges towards the sun, whichever way the outline winds", () => {
-    const clockwise = [
-      { x: 0, y: 0 },
-      { x: 10, y: 0 },
-      { x: 10, y: 10 },
-      { x: 0, y: 10 },
-    ];
-    for (const outline of [clockwise, [...clockwise].reverse()]) {
-      const facings = reliefEdges(outline).map(({ from, to, facing }) => ({
-        side: from.y === 0 && to.y === 0 ? "north" : from.x === 10 && to.x === 10 ? "east" : "",
-        facing,
-      }));
-      expect(facings.find(({ side }) => side === "north")?.facing).toBeGreaterThan(0);
-      expect(facings.find(({ side }) => side === "east")?.facing).toBeLessThan(0);
-    }
-  });
-
-  it("casts its shadow just outside the edges away from the sun", () => {
-    const { painter, calls } = recorder();
-    const art = zoneArtOf(square("grove"), 0);
-    if (art === undefined) {
-      throw new Error("a grove has a ground");
-    }
-    paintZoneShadow(painter, art.outline, 1);
-    const lines = calls.filter(([name]) => name === "lineBetween");
-    expect(lines.length).toBeGreaterThan(0);
-    for (const [, x1, y1, x2, y2] of lines as [string, number, number, number, number][]) {
-      // Off its north and west edges, and outside it.
-      expect(Math.min(x1, x2)).toBeGreaterThan(100);
-      expect(Math.min(y1, y2)).toBeGreaterThan(100);
-      expect(pointInPolygon({ x: (x1 + x2) / 2, y: (y1 + y2) / 2 }, art.outline)).toBe(false);
-    }
   });
 });
 

@@ -466,6 +466,7 @@ export const en = {
 
   "fullscreen.enter": "Fullscreen",
   "fullscreen.leave": "Leave fullscreen",
+  "fullscreen.escHint": "This browser leaves fullscreen on Esc. ⛶ brings it back.",
 
   "gearEditor.armor": "+{amount} armor",
   "gearEditor.armorPerSignet": "+{amount} armor per signet on your bar",
@@ -869,7 +870,6 @@ export const en = {
   "matches.noMatches": "No matches yet.",
   "matches.noneFit": "No matches fit these filters.",
   "matches.offline": "Can't reach the match relays right now.",
-  "matches.playerBuild": "{player}: {build}",
   "matches.sizeChip": "{size}v{size}",
   "matches.tabBuilds": "Builds",
   "matches.tabDiagram": "Diagram",
@@ -878,11 +878,7 @@ export const en = {
   "matches.teamTab": "Team {team} · {result}",
   "matches.teamUnreadable": "A build in this team can't be read",
   "matches.unfinished": "Unfinished",
-  "matches.versus": "vs",
   "matches.won": "Won",
-  "matches.wonLeft": "‹ Won",
-  "matches.wonRight": "Won ›",
-  "matches.you": "You",
 
   "menu.characterBuilder": "Character Builder",
   "menu.clone": "Clone",
@@ -1363,7 +1359,6 @@ export const en = {
   "teamEditor.costEnergy": "{amount}e",
   "teamEditor.cannotCreateCharacter": "Cannot create a character: {problem}",
   "teamEditor.characterCreated": "Created character {name}",
-  "teamEditor.crumb": "Team Builder",
   "teamEditor.delete": "Delete",
   "teamEditor.deleteNamed": "Delete {name}?",
   "teamEditor.deleteUnnamed": "Delete this team?",

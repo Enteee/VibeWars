@@ -94,6 +94,7 @@ describe("renderOrder (#2810, section 8: 12)", () => {
       { kind: "deck-texture", deckLayer: layer },
       { kind: "deck", deckLayer: layer },
       { kind: "overhang", layer },
+      { kind: "lift-pad", upperLayer: layer },
       { kind: "ramp", upperLayer: layer },
       { kind: "lift", upperLayer: layer },
       { kind: "decor", layer, band: layer, part: "tall" },

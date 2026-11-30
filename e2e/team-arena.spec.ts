@@ -280,8 +280,7 @@ test("#3899: a queued party warms up against bots, and goes to its match once an
     await formParty([ann, bea], ["Ann", "Bea"]);
     await runTeamLobby([ann, bea]);
     // Every member sees the warmup's countdown on Start warmup now (#4285);
-    // only the host may press it. The lobby shows the same bare number (#4292).
-    await expect(bea.locator(".lobby-warmup-count")).toHaveText(/^\d+$/);
+    // only the host may press it. The lobby shows no number of its own (#4425).
     await bea.locator("#topbar .topbar-queue").click();
     const guestFlyout = bea.locator("#topbar .queue-window");
     await expect(guestFlyout.locator(".queue-warmup-now")).toBeDisabled();
@@ -332,6 +331,40 @@ test("#3899: a queued party warms up against bots, and goes to its match once an
   }
 });
 
+/** Ann and Bea, a party of two, in a warmup against bots (#3899) while queued. */
+async function warmUp(ann: Page, bea: Page): Promise<void> {
+  // Two pages draw the warmup at once: 2v2 keeps it to two bots, and
+  // the party's votes end the vote stage rather than its 30 s.
+  await ann.goto("./");
+  await openRail(ann, "Team Builder");
+  await expect(ann.getByRole("button", { name: "New team build", exact: true })).toBeVisible();
+  await paste(ann.locator(".screen"), teamCode("Duo", QUAD.slice(0, 2)));
+  await ann.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(ann.locator(".toast")).toHaveText("Saved");
+  await formParty([ann, bea], ["Ann", "Bea"]);
+  await ann.bringToFront();
+  await setTeamSize(ann, 2);
+  await expectTeamSize(bea, 2, { locked: true });
+  await runTeamLobby([ann, bea], () => voteTeam(ann, bea, "Duo"), 2);
+  await press(ann, ann.locator("#topbar .topbar-queue"));
+  await press(
+    ann,
+    ann.locator("#topbar .queue-window").getByRole("button", { name: "Start warmup now" }),
+  );
+  await expect(ann.locator(".hud-warmup .topbar-queue")).toContainText(
+    "Warmup — still in the queue",
+    { timeout: 25_000 },
+  );
+}
+
+/** Off the match onto the menu's screens, really (#4417): not a black viewport around a disposed match. */
+async function expectLanded(page: Page): Promise<void> {
+  await expect(page.locator("#viewport")).toBeHidden();
+  await expect(page.locator("#screens")).toBeVisible();
+  await expect(page.locator("#screens .screen")).toBeVisible();
+  await expect(page.locator("#topbar")).toBeVisible();
+}
+
 test("#3899: over a warmup, the queue's flyout leaves the queue, and the party is back in its lobby, fine", async ({
   browser,
 }) => {
@@ -340,26 +373,8 @@ test("#3899: over a warmup, the queue's flyout leaves the queue, and the party i
   const [ann, bea] = pages as [Page, Page];
 
   try {
-    // Two pages draw the warmup at once: 2v2 keeps it to two bots, and
-    // the party's votes end the vote stage rather than its 30 s.
-    await ann.goto("./");
-    await openRail(ann, "Team Builder");
-    await expect(ann.getByRole("button", { name: "New team build", exact: true })).toBeVisible();
-    await paste(ann.locator(".screen"), teamCode("Duo", QUAD.slice(0, 2)));
-    await ann.getByRole("button", { name: "Save", exact: true }).click();
-    await expect(ann.locator(".toast")).toHaveText("Saved");
-    await formParty([ann, bea], ["Ann", "Bea"]);
-    await ann.bringToFront();
-    await setTeamSize(ann, 2);
-    await expectTeamSize(bea, 2, { locked: true });
-    await runTeamLobby([ann, bea], () => voteTeam(ann, bea, "Duo"), 2);
-    await press(ann, ann.locator("#topbar .topbar-queue"));
-    await press(
-      ann,
-      ann.locator("#topbar .queue-window").getByRole("button", { name: "Start warmup now" }),
-    );
+    await warmUp(ann, bea);
     const line = ann.locator(".hud-warmup .topbar-queue");
-    await expect(line).toContainText("Warmup — still in the queue", { timeout: 25_000 });
 
     // The top bar is hidden in a match (#454): the warmup's line opens the flyout.
     await press(ann, line);
@@ -375,7 +390,29 @@ test("#3899: over a warmup, the queue's flyout leaves the queue, and the party i
         "data-state",
         "error",
       );
+      await expectLanded(page);
     }
+  } finally {
+    await context.close();
+  }
+});
+
+test("#4417: leaving a warmup from ☰ lands on the party's screens, still in the queue", async ({
+  browser,
+}) => {
+  test.setTimeout(90_000);
+  const { context, pages } = await openPeers(browser, 2);
+  const [ann, bea] = pages as [Page, Page];
+
+  try {
+    await warmUp(ann, bea);
+    const leave = await hudMenuRow(ann, "leave");
+    await leave.getByRole("button", { name: "leave match" }).click();
+    await leave.getByRole("button", { name: "yes" }).click();
+    await expect(ann.locator(".hud-warmup")).toHaveCount(0, { timeout: 15_000 });
+    await expectLanded(ann);
+    // Only the warmup is left: Leave Queue is the way out of the queue.
+    await expect(ann.locator("#topbar .topbar-queue")).toBeVisible();
   } finally {
     await context.close();
   }

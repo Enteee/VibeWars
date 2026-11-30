@@ -189,6 +189,21 @@ describe("validateMapData", () => {
     ).toThrow(MapValidationError);
   });
 
+  it("takes `rock: true` on a rect or a polygon wall, and nothing else for it (#4379)", () => {
+    const [rect, polygon] = validMap.walls;
+    const withRock = (rock: unknown): boolean =>
+      mapDataSchema.safeParse({
+        ...validMap,
+        walls: [
+          { ...rect, rock },
+          { ...polygon, rock },
+        ],
+      }).success;
+    expect(withRock(true)).toBe(true);
+    expect(withRock(false)).toBe(false);
+    expect(withRock("yes")).toBe(false);
+  });
+
   it("rejects an unrecognized wall kind rather than silently dropping it", () => {
     expect(() =>
       validateMapData({

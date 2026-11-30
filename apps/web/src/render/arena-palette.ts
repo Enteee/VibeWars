@@ -189,8 +189,16 @@ export function pitFloor(palette: ArenaPalette): number {
 export function pitWall(palette: ArenaPalette): number {
   return shade(palette.wallTop, 0.6);
 }
-/** Where a tunnel leaves a pit: near black, so it reads as a way in. */
-export const TUNNEL_MOUTH = 0x05070a;
+/**
+ * How much darker than the floor a tunnel's mouth is (#4380): dark enough
+ * to read as an opening into shade under its rim, never a hole into nothing.
+ */
+const TUNNEL_MOUTH_SHADE = 0.3;
+
+/** Where a tunnel leaves a pit: the floor's tone `TUNNEL_MOUTH_SHADE` darker, so it reads as a way in. */
+export function tunnelMouth(palette: ArenaPalette): number {
+  return shade(palette.floor ?? ARENA_BACKGROUND, TUNNEL_MOUTH_SHADE);
+}
 
 /**
  * How a depth of water looks (#2984, #4058): line widths are CSS px. Deep
@@ -204,10 +212,8 @@ export interface WaterLook {
   readonly rings: number;
   readonly ring: number;
   readonly ringAlpha: number;
-  /** Deep water's lip and sunk wall; shallow water's thin shore line. */
+  /** Deep water's lip and sunk wall; shallow water has none, its bank is foam (#4311). */
   readonly lip: boolean;
-  readonly shore: number;
-  readonly shoreWidth: number;
   readonly ripple: number;
   readonly rippleAlpha: number;
   readonly cell: number;
@@ -228,8 +234,6 @@ export const WATER_LOOK: Record<"deep" | "shallow", WaterLook> = {
     ring: 0x040c10,
     ringAlpha: 0.3,
     lip: true,
-    shore: 0x0e2228,
-    shoreWidth: 3,
     ripple: 0xb4d2dc,
     rippleAlpha: 0.35,
     cell: 0x3c6a78,
@@ -242,8 +246,6 @@ export const WATER_LOOK: Record<"deep" | "shallow", WaterLook> = {
     ring: 0x040c10,
     ringAlpha: 0,
     lip: false,
-    shore: 0xa8d8e0,
-    shoreWidth: 1,
     ripple: 0xd2ecf2,
     rippleAlpha: 0.4,
     cell: 0x8cc0cc,
@@ -817,7 +819,7 @@ export interface PavingLookColours {
 }
 
 /** `from` moved `share` of the way to `to`, channel by channel. */
-function mix(from: number, to: number, share: number): number {
+export function mix(from: number, to: number, share: number): number {
   const channel = (at: number): number =>
     Math.round(((from >> at) & 0xff) + (((to >> at) & 0xff) - ((from >> at) & 0xff)) * share) << at;
   return channel(16) | channel(8) | channel(0);

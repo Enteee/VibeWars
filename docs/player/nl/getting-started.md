@@ -6,6 +6,8 @@ Je hebt geen account nodig en hoeft niets te installeren: het spel draait in
 dit browsertabblad. Speel het met toetsenbord en muis, of met aanraking op een
 telefoon of tablet: zie [Aanraking](controls.md#aanraking).
 
+Zonder hardwareversnelling van de graphics wordt de arena zonder lichten en schaduwen getekend, zodat hij vloeiend blijft.
+
 ## De tutorial
 
 De eerste keer dat je VibeWars opent, biedt het een korte tutorial aan: een wandeling door een kloof die je leert bewegen en vechten. Daarna gaat hij verder in het menu, stap voor stap: verander de specialisatie van je personage, stel een team van twee samen, bekijk waar elke modus voor is en zet dat team in de wachtrij voor een eerste 2v2-match in de Team Arena. Zolang een stap naar een knop wijst, is de rest van het menu gedimd. Je kunt de tutorial altijd overslaan met **Tutorial overslaan**. Je kunt hem altijd opnieuw spelen via **Help → Tutorial opnieuw starten**, in het menu.
@@ -104,7 +106,7 @@ tot **Alles tonen**.
 
 Je zit altijd in een lobby: vanaf het moment dat de pagina opent, host hij er
 een van jezelf. De lobby is je groep: **Lobby** in de bovenste balk, tussen
-Opties en Muziek, opent een venster met de uitnodigingslink, Open/Gesloten en
+Ranglijst en Muziek, opent een venster met de uitnodigingslink, Open/Gesloten en
 Verlaten, en een lijst van wie erin zit; de badge telt ze.
 
 - **Uitnodigen:** druk in het Lobby-venster op **Link kopiëren** en stuur de

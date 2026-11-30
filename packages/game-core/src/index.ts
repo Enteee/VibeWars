@@ -268,6 +268,7 @@ export type {
   CreatureLook,
   GroundEffect,
   MatchLayers,
+  MatchMapFields,
   MatchSimulationOptions,
   Participant,
   ParticipantSpec,
@@ -289,6 +290,7 @@ export {
   walkableAreas,
 } from "./match/simulation.js";
 export { deckBlocksSight, rampRims, UPHILL, type Uphill } from "./match/layer-rules.js";
+export { sharedLayeredNavGraph } from "./match/nav-cache.js";
 export type { CorpseCandidate } from "./match/corpses.js";
 export { isFreshCorpse, nearestFreshCorpse } from "./match/corpses.js";
 export {

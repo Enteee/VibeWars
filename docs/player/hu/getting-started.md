@@ -7,6 +7,8 @@ böngészőlapban fut. Játszhatsz billentyűzettel és egérrel, vagy
 érintéssel telefonon vagy táblagépen: lásd
 [Érintés](controls.md#érintés).
 
+Hardveres grafikus gyorsítás nélkül az aréna fények és árnyékok nélkül rajzolódik ki, hogy gördülékeny maradjon.
+
 ## Az oktatás
 
 Amikor először nyitod meg a VibeWarst, rövid oktatást ajánl: egy sétát egy kanyonon át, ami megtanít mozogni és harcolni. Utána a menüben folytatódik, lépésről lépésre: változtasd meg a karaktered specializációját, rakj össze egy kétfős csapatot, nézd meg, mire való az egyes módok, majd állítsd sorba ezt a csapatot egy első 2v2-es Csapataréna-meccsre. Amíg egy lépés egy vezérlőre mutat, a menü többi része elsötétül. Az oktatást bármikor kihagyhatod az **Oktatás kihagyása** gombbal. A menüben bármikor újrajátszhatod: **Súgó → Oktatás újrakezdése**.
@@ -111,8 +113,8 @@ A [Meccsek](modes.md#meccsjegyzőkönyvek) oldal **Saját meccsek** gombja az ut
 ## Meccs indítása vagy csatlakozás
 
 Mindig egy lobbiban vagy: attól a pillanattól, hogy az oldal megnyílik,
-egy saját lobbit tart fenn. A lobbi az osztagod: a felső sávon az
-Opciók és a Zene között lévő **Lobbi** egy ablakot nyit a meghívó
+egy saját lobbit tart fenn. A lobbi az osztagod: a felső sávon a
+Ranglista és a Zene között lévő **Lobbi** egy ablakot nyit a meghívó
 linkkel, a Nyitva/Zárva és a Kilép gombbal, és azzal a listával, hogy
 ki van benne; a jelvénye megszámolja őket.
 

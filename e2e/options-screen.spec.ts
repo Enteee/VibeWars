@@ -12,6 +12,7 @@ import {
   OVERLAY_VIEWPORTS,
   clickTopbarIcon,
   expectCloseAtTopRight,
+  expectOnlyThePageScrolls,
   optionsEntry,
 } from "./helpers/overlay.js";
 import { chooseProfession } from "./helpers/professions.js";
@@ -213,6 +214,15 @@ test("(4) Back leaves Options for the menu; on a narrow screen a section is dril
   await page.getByRole("button", { name: "Close", exact: true }).click();
   await expect(page.locator(".options-screen")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "VibeWars" })).toBeVisible();
+});
+
+test("Controls scrolls in its pane; the section list stays in view, as Help's (#4441)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 600 });
+  await page.goto("./");
+  await openKeys(page);
+  await expectOnlyThePageScrolls(page.locator(".options-window"), page.locator(".options-pane"));
 });
 
 test("the top bar's ⚙ opens Options over the screen; Esc closes it and leaves the screen as it was (#454)", async ({

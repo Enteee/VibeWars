@@ -248,7 +248,9 @@ nimeni, iar un sanctuar deținut de cineva doar se golește înapoi la neutru. U
 deținut de altă echipă e mai întâi golit la neutru, apoi umplut pentru tine, așa că
 durează de două ori mai mult. Dacă pleci, progresul rămâne unde era; un sanctuar pe
 care îl deții rămâne al tău până îl ia un inamic. Sanctuarele apar pe busolă ca □ în
-culoarea proprietarului.
+culoarea proprietarului, clipind în cea a cuceritorului cât timp unul e cucerit. În
+afara ecranului, o săgeată la margine arată spre fiecare, cu semnul proprietarului și
+cât de departe e cucerit.
 
 La fiecare 30 de secunde, fiecare sanctuar deținut de echipa ta marchează un punct, iar
 un mesaj și un sunet anunță ce a marcat fiecare parte. La fiecare 60 de secunde de pe
@@ -262,9 +264,18 @@ puncte; la egalitate de puncte, cea care ține mai multe sanctuare, apoi echipa 
 fost ultima singură în frunte, iar dacă nu a fost niciuna, e remiză. Uciderile nu aduc
 puncte.
 
-Fiecare sanctuar este un cerc pe sol în culoarea proprietarului, gri cât timp nu e al
-nimănui, cu un arc în jur care arată cât de departe a ajuns cel care îl cucerește.
-Tabela de scor arată punctele, ale tale primele, și ceasul.
+Fiecare sanctuar este un soclu de piatră care poartă un vas de cristal, într-un cerc
+pe sol care arată unde contează să stai. Un sanctuar al nimănui e gri și stins,
+într-un cerc de piatră palid. Cât timp o echipă îl cucerește, vasul se umple de jos
+în culoarea acelei echipe, un fascicul de lumină se ridică din el, iar un arc în
+jurul cercului arată cât de departe a ajuns; golirea îl golește la fel. Când echipele
+de pe el se anulează reciproc, nimic nu se mișcă: marginea vasului și cercul devin
+dungi în culorile lor sub un ✕. Un sanctuar cu proprietar strălucește în culoarea
+proprietarului, respirând încet, cu o lumină blândă în interiorul cercului, și se
+aprinde puternic când își schimbă stăpânul. Culoarea nu e niciodată singurul indiciu:
+semnul echipei tale e ●, al inamicului ▲, iar al unei a treia echipe ◆, pe fața unui
+sanctuar pe care echipa îl deține și deasupra unuia pe care îl cucerește. Tabela de
+scor arată punctele, ale tale primele, și ceasul.
 
 Boții se împrăștie pe sanctuarele pe care echipa ta nu le deține încă și stau pe ele
 până sunt cucerite. Un inamic aflat la distanță de vrajă nu îi trage de acolo: urcă pe

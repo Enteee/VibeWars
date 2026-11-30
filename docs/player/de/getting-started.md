@@ -6,6 +6,8 @@ Du brauchst kein Konto und musst nichts installieren: Das Spiel läuft in diesem
 Browser-Tab. Spiel es mit Tastatur und Maus oder per Touch auf dem Handy oder
 Tablet: siehe [Touch](controls.md#touch).
 
+Ohne Hardwarebeschleunigung der Grafik wird die Arena ohne ihre Lichter und Schatten gezeichnet, damit sie flüssig bleibt.
+
 ## Das Tutorial
 
 Beim ersten Öffnen bietet dir VibeWars ein kurzes Tutorial an: einen Gang durch eine Schlucht, der dir Bewegen und Kämpfen beibringt. Danach geht es im Menü weiter, Schritt für Schritt: Ändere die Ausrichtung deines Charakters, bau ein Team aus zwei, sieh dir an, wofür jeder Modus da ist, und stell dieses Team für ein erstes 2v2-Match in der Teamarena in die Warteschlange. Solange ein Schritt auf ein Bedienelement zeigt, ist der Rest des Menüs abgedunkelt. Mit **Tutorial überspringen** kannst du jederzeit aussteigen. Im Menü kannst du es jederzeit über **Hilfe → Tutorial neu starten** noch einmal spielen.
@@ -103,7 +105,7 @@ die dich und zwei andere zeigen, bis du **Alle zeigen** drückst.
 ## Match hosten oder beitreten
 
 Du bist immer in einer Lobby: Ab dem Moment, in dem die Seite öffnet, hostet sie eine
-eigene. Die Lobby ist deine Gruppe: **Lobby** in der oberen Leiste, zwischen Optionen
+eigene. Die Lobby ist deine Gruppe: **Lobby** in der oberen Leiste, zwischen Rangliste
 und Musik, öffnet ein Fenster mit dem Einladungslink, Offen/Zu und Verlassen und einer
 Liste, wer drin ist; das Abzeichen zählt sie.
 

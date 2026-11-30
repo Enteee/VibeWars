@@ -240,7 +240,9 @@ dwóch; jeśli te dwie mają przewagę, nikt nie przejmuje, a kapliczka, którą
 tylko opada do neutralnej. Kapliczka innej drużyny najpierw opada do neutralnej, a potem
 wypełnia się dla ciebie, więc jej zdobycie trwa dwa razy dłużej. Odejdź, a jej postęp
 zostanie tam, gdzie był; twoja kapliczka pozostaje twoja, dopóki wróg jej nie przejmie.
-Kapliczki pokazują się na kompasie jako □ w kolorze właściciela.
+Kapliczki pokazują się na kompasie jako □ w kolorze właściciela, migając w kolorze
+przejmującego, gdy któraś jest przejmowana. Poza ekranem strzałka na krawędzi wskazuje
+każdą, ze znakiem właściciela i tym, jak daleko zaszło przejmowanie.
 
 Co 30 sekund każda kapliczka twojej drużyny zdobywa punkt, a komunikat i dźwięk ogłaszają, ile zdobyła każda strona. Co 60 sekund zegara meczu polegli twojej drużyny powstają na kapliczce twojej bazy z pełnym Zdrowiem i Energią, nawet jeśli stoi tam wróg, chyba że ich morale jest na najniższym poziomie. Tablica wyników odlicza do następnej fali. Każda śmierć kosztuje morale, a duch powstaje z tą samą falą, w swoim miejscu.
 Zdobądź **20 punktów przewagi** nad każdą inną drużyną, aby wygrać od razu. Wybicie nie
@@ -249,9 +251,17 @@ drużyna z większą liczbą punktów; przy równej liczbie ta, która trzyma wi
 potem drużyna, która ostatnia była sama na prowadzeniu, a jeśli żadna nigdy nie była,
 jest remis. Zabójstwa nie dają punktów.
 
-Każda kapliczka to pierścień na ziemi w kolorze właściciela, szary, gdy nie ma
-właściciela, z łukiem pokazującym postęp przejmującego. Tablica wyników pokazuje punkty,
-najpierw wasze, oraz zegar.
+Każda kapliczka to kamienny cokół z kryształowym naczyniem, w pierścieniu na ziemi,
+który pokazuje, gdzie stanie się liczy. Niczyja kapliczka jest nieoświetlona i szara w
+bladym kamiennym pierścieniu. Gdy drużyna ją przejmuje, naczynie napełnia się od dołu
+kolorem tej drużyny, wznosi się z niego promień światła, a łuk wokół pierścienia
+pokazuje postęp; opróżnianie opróżnia je w ten sam sposób. Gdy drużyny na niej
+znoszą się nawzajem, nic się nie rusza: brzeg naczynia i pierścień zmieniają się w pasy
+ich kolorów pod ✕. Kapliczka z właścicielem świeci w jego kolorze, powoli pulsując, z
+miękką poświatą wewnątrz pierścienia, i rozbłyska, gdy zmienia właściciela. Kolor nigdy
+nie jest jedyną wskazówką: znak twojej drużyny to ●, wroga ▲, a trzeciej drużyny ◆, z
+przodu kapliczki, którą drużyna posiada, i nad tą, którą przejmuje. Tablica wyników
+pokazuje punkty, najpierw wasze, oraz zegar.
 
 Boty rozchodzą się po kapliczkach, których twoja drużyna jeszcze nie posiada, i stoją
 na nich, aż zostaną przejęte. Wróg w zasięgu czaru ich nie odciąga: wchodzą na kapliczkę

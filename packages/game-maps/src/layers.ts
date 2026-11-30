@@ -14,12 +14,24 @@ import {
 import { shapeVertices, wallToSegments } from "./geometry.js";
 import { dropOffOutward, type MapData } from "./schema.js";
 
+const LAYERS = new WeakMap<MapData, MatchLayers>();
+
 /**
  * `map`'s layers, as the simulation and its path finder take them
  * (ADR-0051): a tunnel is a deck of the ground, over the layer under it
- * (#2973).
+ * (#2973). The same object for the same `map`, so every match on it
+ * shares one nav graph (#4403).
  */
 export function matchLayers(map: MapData): MatchLayers {
+  let layers = LAYERS.get(map);
+  if (layers === undefined) {
+    layers = buildMatchLayers(map);
+    LAYERS.set(map, layers);
+  }
+  return layers;
+}
+
+function buildMatchLayers(map: MapData): MatchLayers {
   return {
     count: map.layers,
     ground: map.groundLayer,

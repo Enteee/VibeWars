@@ -45,9 +45,23 @@ function zipOf(name, text) {
 const before = (i) =>
   JSON.stringify({
     type: "before",
+    callId: "c" + String(i),
     apiName: "locator.click",
     startTime: i,
     params: { selector: "#b" + String(i) },
+  });
+
+/**
+ * @param {number} i
+ * @param {number} end
+ * @param {string} [error]
+ */
+const after = (i, end, error) =>
+  JSON.stringify({
+    type: "after",
+    callId: "c" + String(i),
+    endTime: end,
+    ...(error === undefined ? {} : { error: { message: error } }),
   });
 
 /**
@@ -73,15 +87,59 @@ describe("print-failures", () => {
   it("keeps the last 30 actions", () => {
     const text = Array.from({ length: 40 }, (_, i) => before(i)).join("\n");
     const out = traceSummary(text);
-    expect(out).toHaveLength(30);
-    expect(out[29]).toBe("39 locator.click #b39");
+    expect(out).toHaveLength(2 + 30);
+    expect(out.at(-1)).toMatch(/^\+ +39 +- +locator\.click #b39/);
+  });
+
+  it("pairs before and after by callId: relative start and duration", () => {
+    const text = [before(1000), after(1000, 1312), before(2000), after(2000, 2100)].join("\n");
+    const out = traceSummary(text);
+    expect(out[0]).toBe("trace span 1100 ms, 0 actions over 5 s");
+    expect(out[2]).toBe("+     0    312  locator.click #b1000");
+    expect(out[3]).toBe("+  1000    100  locator.click #b2000");
+  });
+
+  it("marks an action with no after as still running and keeps it when old", () => {
+    const done = Array.from({ length: 40 }, (_, i) => [before(i + 10), after(i + 10, i + 11)]);
+    const out = traceSummary([before(1), ...done.flat()].join("\n"));
+    expect(out.join("\n")).toContain("locator.click #b1   (still running at end)");
+    expect(out).toHaveLength(2 + 31);
+  });
+
+  it("prints the first line of an after error, cut to 200 chars", () => {
+    const text = [before(1), after(1, 9000, "x".repeat(300) + "\nsecond")].join("\n");
+    const out = traceSummary(text);
+    expect(out[0]).toContain("1 actions over 5 s");
+    expect(out[2]).toContain("  ERR " + "x".repeat(200));
+    expect(out[2]).not.toContain("x".repeat(201));
+    expect(out[2]).not.toContain("second");
+  });
+
+  it("keeps an old errored action, at most ten of them", () => {
+    const errored = Array.from({ length: 12 }, (_, i) => [before(i), after(i, i + 1, "boom")]);
+    const rest = Array.from({ length: 40 }, (_, i) => [before(i + 100), after(i + 100, i + 101)]);
+    const out = traceSummary([...errored.flat(), ...rest.flat()].join("\n"));
+    expect(out.filter((l) => l.includes("ERR boom"))).toHaveLength(10);
+    expect(out).toHaveLength(2 + 40);
+  });
+
+  it("ignores garbage lines, events without callId and an unpaired after", () => {
+    const text = [
+      'not json "before"',
+      JSON.stringify({ type: "before", startTime: 1, apiName: "x" }),
+      after(5, 6),
+      before(7),
+    ].join("\n");
+    const out = traceSummary(text);
+    expect(out).toHaveLength(3);
+    expect(out[2]).toContain("locator.click #b7");
   });
 
   it("prints the context and the trace in a group", () => {
     const out = printFailures(fixture(zipOf("trace.trace", before(1)))).join("\n");
     expect(out).toContain("::group::tutorial-flake");
     expect(out).toContain('- heading "Hi"');
-    expect(out).toContain("1 locator.click #b1");
+    expect(out).toContain("locator.click #b1");
     expect(out).toContain("::endgroup::");
   });
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { vec2, type FlagField, type RelicField } from "@vibewars/game-core";
+import { vec2, type CapturePoint, type FlagField, type RelicField } from "@vibewars/game-core";
 import type { PlayerSnapshot } from "@vibewars/game-session";
 import type { Vec2 } from "@vibewars/game-core";
 
@@ -207,39 +207,47 @@ describe("flagObjectAtPoint", () => {
 
 describe("Capture Points' shrines as the arena draws them (#1378)", () => {
   const at = vec2(1100, 700);
+  const point = (
+    owner: number | null,
+    capturer: number | null,
+    progress: number,
+    contested: number[] = [],
+  ): CapturePoint => ({ position: at, layer: 0, owner, capturer, progress, contested });
 
-  it("tints each by its owner from your team, grey for nobody's", () => {
-    const points = renderableCapturePoints(
-      [
-        { position: at, layer: 0, owner: 1, capturer: 1, progress: 1 },
-        { position: at, layer: 0, owner: null, capturer: null, progress: 0 },
-      ],
-      1,
-    );
-    expect(points.map((point) => point.owner)).toEqual(["ally", undefined]);
+  it("colours each by its owner's real team from yours, none for nobody's", () => {
+    const points = renderableCapturePoints([point(1, 1, 1), point(null, null, 0)], 1);
+    expect(points.map(({ owner }) => owner)).toEqual(["ally", undefined]);
     // A spectator reads team 0 as theirs, as the scoreboard does.
-    expect(
-      renderableCapturePoints(
-        [{ position: at, layer: 0, owner: 1, capturer: 1, progress: 1 }],
-        undefined,
-      )[0]?.owner,
-    ).toBe("enemy");
+    expect(renderableCapturePoints([point(1, 1, 1)], undefined)[0]?.owner).toBe("enemy");
   });
 
-  it("rings the capturer's progress, and none on a shrine owned in full or untouched", () => {
-    const [draining, filling, held, untouched] = renderableCapturePoints(
-      [
-        { position: at, layer: 0, owner: 0, capturer: 0, progress: 0.25 },
-        { position: at, layer: 0, owner: null, capturer: 1, progress: 0.6 },
-        { position: at, layer: 0, owner: 0, capturer: 0, progress: 1 },
-        { position: at, layer: 0, owner: null, capturer: null, progress: 0 },
-      ],
+  it("keeps a third team apart from the foe (#4385)", () => {
+    const points = renderableCapturePoints(
+      [point(2, 2, 1), point(1, 1, 1), point(null, 2, 0.4)],
       0,
     );
-    expect(draining).toMatchObject({ owner: "ally", ring: { side: "ally", fraction: 0.25 } });
-    expect(filling).toMatchObject({ owner: undefined, ring: { side: "enemy", fraction: 0.6 } });
-    expect(held?.ring).toBeUndefined();
-    expect(untouched?.ring).toBeUndefined();
+    expect(points.map(({ owner }) => owner)).toEqual(["third", "enemy", undefined]);
+    expect(points[2]?.capture).toEqual({ team: "third", fraction: 0.4 });
+  });
+
+  it("says who is taking it only while it is part way", () => {
+    const [draining, filling, held, untouched] = renderableCapturePoints(
+      [point(0, 0, 0.25), point(null, 1, 0.6), point(0, 0, 1), point(null, null, 0)],
+      0,
+    );
+    expect(draining).toMatchObject({ owner: "ally", capture: { team: "ally", fraction: 0.25 } });
+    expect(filling).toMatchObject({ owner: undefined, capture: { team: "enemy", fraction: 0.6 } });
+    expect(held?.capture).toBeUndefined();
+    expect(untouched?.capture).toBeUndefined();
+  });
+
+  it("lists the teams that contest it, and none on a shrine one team holds", () => {
+    const [tied, alone] = renderableCapturePoints(
+      [point(null, null, 0, [0, 1, 2]), point(1, 1, 1)],
+      1,
+    );
+    expect(tied?.contested).toEqual(["enemy", "ally", "third"]);
+    expect(alone?.contested).toEqual([]);
   });
 });
 

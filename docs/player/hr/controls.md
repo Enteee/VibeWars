@@ -97,6 +97,8 @@ ostali gumbi zaslona sklapaju u **☰**; vani ostaje samo glavni gumb.
 [?] otvara Pomoć na isti način, kao prozor ispod njega sa svojim stranicama navedenima lijevo; meč se iza njega nastavlja.
 Pomoć se zatvara svojim ×, s Esc, klikom izvan nje ili ponovnim pritiskom na [?].
 
+U Chromeu ili Edgeu kratki Esc u cijelom zaslonu radi ono što Esc radi u igri; drži Esc da izađeš iz cijelog zaslona. U drugim preglednicima Esc izlazi iz njega, a ⛶ ga vraća.
+
 **Podijeli ritam sa sobom.** U uređivaču ritma (♪, zatim **Uredi**),
 **Podijeli sa sobom** šalje ono što si upisao, spremljeno ili ne, svima
 ostalima u sobi koju si vodio ili u koju si ušao putem poveznice (nikad u sobi koju je našao red;

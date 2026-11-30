@@ -32,15 +32,21 @@ const HELD_SCALE = 1;
 const R = STACK_BAKE_RADIUS * HELD_SCALE;
 /** The atlas surface, pixels: one square texture, shelf-packed. */
 export const HELD_ATLAS_SIZE = 2048;
-/** Its height: all 16 items in two accents use 1520 px of it (perf-sec, #4348), so 12.6 MB, not 16.8. */
-export const HELD_ATLAS_HEIGHT = 1536;
+/** Its height: every item in three accents plus 24 arm looks (a three-team 8v8 map, perf-sec #4349) need 2432-2560 px: 21 MB. */
+export const HELD_ATLAS_HEIGHT = 2560;
 /** How dark an item's lowest slice is, and its top: the ramp over its own height. */
 const BASE_LIGHT = 0.6;
 const TOP_LIGHT = 1;
 /** An unlit gem: the cast's glow colours it. */
 const GEM = 0x7d8a99;
 
-const TONES: Readonly<Record<Exclude<HeldTone, "accent">, number>> = {
+/** The class an arm stands in at rest: baked before any other. */
+const ARM_IDLE = "carry";
+
+/** What an arm's sleeve and hand are when the look names none. */
+const ARM_GREY = 0x808080;
+
+const TONES: Readonly<Record<Exclude<HeldTone, "accent" | "sleeve" | "hand">, number>> = {
   metal: 0xc3cbd6,
   wood: 0x6a4c34,
   leather: 0x4a3626,
@@ -56,6 +62,9 @@ export interface HeldLook {
   readonly item: string;
   /** The body's team colour: the grip wrap, the shield's stripe. */
   readonly accent: number;
+  /** An arm's sleeve and hand colours (#4349). */
+  readonly sleeve?: number;
+  readonly hand?: number;
 }
 
 /** One baked frame: where the grip sits, pixels from its top-left. */
@@ -76,10 +85,23 @@ export function heldFrameName(
   hand: "r" | "l",
   bucket: number,
 ): string {
-  return `${look.item}:${look.accent.toString(16)}:${key}:${hand}:${String(bucket)}`;
+  return `${lookKey(look)}:${key}:${hand}:${String(bucket)}`;
 }
 
-const lookKey = (look: HeldLook): string => `${look.item}:${look.accent.toString(16)}`;
+const lookKey = (look: HeldLook): string =>
+  `${look.item}:${look.accent.toString(16)}:${(look.sleeve ?? 0).toString(16)}:${(look.hand ?? 0).toString(16)}`;
+
+/** What one bake spent: tasks, and ms painting and uploading. */
+interface BakeSpent {
+  tasks: number;
+  paint: number;
+  upload: number;
+}
+
+/** How long a bake took, and what in (#4400): what a regression shows in. No console output. */
+function measureBake(start: number, end: number, spent: BakeSpent): void {
+  performance.measure("held-bake", { start, end, detail: spent });
+}
 
 /** A frame laid out on the surface, and whether it is drawn yet. */
 interface Placed {
@@ -87,6 +109,43 @@ interface Placed {
   readonly x: number;
   readonly y: number;
   ready: boolean;
+}
+
+/** What a frame covers round the grip: its size and where the grip is, pixels. */
+interface Extent {
+  readonly width: number;
+  readonly height: number;
+  readonly pivotX: number;
+  readonly pivotY: number;
+}
+
+/** The box `part` fills turned to `bucket`, the outline round it, with the grip in it. */
+function heldExtent(part: HeldPart, bucket: number): Extent {
+  const facing = bucketFacing(bucket);
+  const cos = Math.cos(facing);
+  const sin = Math.sin(facing);
+  let [left, top, right, bottom] = [0, 0, 0, 0];
+  for (const slice of part.slices) {
+    for (const [u, v] of slice.poly) {
+      const x = (u * cos - v * sin) * R;
+      const y = ((u * sin + v * cos) * STACK_SQUASH - slice.z) * R;
+      [left, top, right, bottom] = [
+        Math.min(left, x),
+        Math.min(top, y),
+        Math.max(right, x),
+        Math.max(bottom, y),
+      ];
+    }
+  }
+  const pad = Math.ceil(STACK_OUTLINE_WIDTH * HELD_SCALE) + 1;
+  const pivotX = Math.ceil(-left) + pad;
+  const pivotY = Math.ceil(-top) + pad;
+  return {
+    width: pivotX + Math.ceil(right) + pad,
+    height: pivotY + Math.ceil(bottom) + pad,
+    pivotX,
+    pivotY,
+  };
 }
 
 /** The atlas of one match's held items. */
@@ -97,8 +156,8 @@ export class HeldAtlas {
   private readonly now: () => number;
   private surface: AtlasSurface | undefined;
   private readonly placed = new Map<string, Placed>();
-  /** Every look asked for, so a rebuild bakes them again. */
-  private readonly looks = new Map<string, HeldLook>();
+  /** Every look asked for and the key frames of it, so a rebuild bakes them again. */
+  private readonly looks = new Map<string, { look: HeldLook; keys: Set<string> }>();
   private queue: (() => void)[] = [];
   private pumping = false;
   /** Bumped by `rebuild` and `destroy`, so a task queued before it draws nothing. */
@@ -110,8 +169,6 @@ export class HeldAtlas {
   /** What was drawn since the last upload. */
   private dirty: { left: number; top: number; right: number; bottom: number } | undefined;
   private bakes = 0;
-  /** The side of an item's frames, pixels. */
-  private readonly sides = new Map<string, number>();
 
   public constructor(
     items: HeldItems,
@@ -132,13 +189,40 @@ export class HeldAtlas {
 
   /**
    * Bake every key frame of `looks` not baked yet, a frame a task. The
-   * roster's items: what match start and the menu fight's warmup call.
+   * roster's items in the menu fight's warmup, so the splash never stalls.
    */
   public bake(looks: Iterable<HeldLook>): void {
+    this.wantRoster(looks);
+    this.pump();
+  }
+
+  /** Queue the other reach classes of the arm `looks`, behind whatever is queued; a two-hander's shaft is `bakeKeys`' to ask for. */
+  public bakeReaches(looks: Iterable<HeldLook>): void {
     for (const look of looks) {
-      this.want(look);
+      this.want(
+        look,
+        this.items.keysOf(look.item).filter((key) => !key.startsWith("s:")),
+      );
     }
     this.pump();
+  }
+
+  /** Bake `keys` of `look` too: an arm's shaft classes, for the weapon its wielder holds. */
+  public bakeKeys(look: HeldLook, keys: readonly string[]): void {
+    this.want(look, keys);
+    this.pump();
+  }
+
+  /**
+   * Bake every key frame of `looks` not baked yet in this task, and upload
+   * them once: the roster's items at match start (#4400). Every item shows
+   * from the first frame, where a bake in steps left them bare for seconds
+   * on a slow machine, a timer task per 4 ms of painting. An
+   * arm's other reach classes are still `bakeReaches`', in steps.
+   */
+  public bakeNow(looks: Iterable<HeldLook>): void {
+    this.wantRoster(looks);
+    this.drain();
   }
 
   /**
@@ -155,18 +239,26 @@ export class HeldAtlas {
     if (placed?.ready === true) {
       return placed.frame;
     }
-    if (placed === undefined && !this.looks.has(lookKey(look))) {
-      this.want(look);
+    if (placed === undefined && this.looks.get(lookKey(look))?.keys.has(key) !== true) {
+      this.want(look, this.armOrAll(look, key));
       this.pump();
     }
     return undefined;
   }
 
-  /** Bake every look asked for again: the WebGL context was restored. */
+  /** An arm is asked for a class at a time; any other item's key frames come all together. */
+  private armOrAll(look: HeldLook, key: string): readonly string[] {
+    return look.item.startsWith("arm:") ? [key] : this.items.keysOf(look.item);
+  }
+
+  /** Bake every look asked for again, at once: the WebGL context was restored. */
   public rebuild(): void {
-    const looks = [...this.looks.values()];
+    const asked = [...this.looks.values()];
     this.reset();
-    this.bake(looks);
+    for (const { look, keys } of asked) {
+      this.want(look, [...keys]);
+    }
+    this.drain();
   }
 
   public destroy(): void {
@@ -187,18 +279,22 @@ export class HeldAtlas {
     this.dirty = undefined;
   }
 
-  /** Lay out and queue every frame of `look`, once. */
-  private want(look: HeldLook): void {
+  /** Lay out and queue the frames of `look`'s key frames `keys` not laid out yet. */
+  private want(look: HeldLook, keys: readonly string[]): void {
     const id = lookKey(look);
-    if (this.looks.has(id)) {
-      return;
-    }
-    this.looks.set(id, look);
-    const side = this.sideOf(look.item);
-    for (const key of this.items.keysOf(look.item)) {
+    const entry = this.looks.get(id) ?? { look, keys: new Set<string>() };
+    this.looks.set(id, entry);
+    for (const key of keys) {
+      if (entry.keys.has(key)) {
+        continue;
+      }
+      entry.keys.add(key);
       for (const part of this.items.partsOf(look.item, key)) {
         for (let bucket = 0; bucket < STACK_HEADINGS; bucket++) {
-          const placed = this.place(heldFrameName(look, key, part.hand, bucket), side);
+          const placed = this.place(
+            heldFrameName(look, key, part.hand, bucket),
+            heldExtent(part, bucket),
+          );
           if (placed === undefined) {
             return;
           }
@@ -210,49 +306,63 @@ export class HeldAtlas {
     }
   }
 
-  /** The side of `item`'s square frames: its farthest point from the grip, in every pose. */
-  private sideOf(item: string): number {
-    const known = this.sides.get(item);
-    if (known !== undefined) {
-      return known;
-    }
-    let reach = 0;
-    for (const key of this.items.keysOf(item)) {
-      for (const part of this.items.partsOf(item, key)) {
-        for (const slice of part.slices) {
-          for (const [u, v] of slice.poly) {
-            reach = Math.max(reach, Math.hypot(u, v, slice.z));
-          }
-        }
-      }
-    }
-    const side = 2 * Math.ceil(reach * R + STACK_OUTLINE_WIDTH * HELD_SCALE + 1);
-    this.sides.set(item, side);
-    return side;
-  }
-
-  /** A `side` × `side` frame on the next free spot of the shelf, or `undefined` when the atlas is full. */
-  private place(name: string, side: number): Placed | undefined {
-    if (this.cursorX + side > HELD_ATLAS_SIZE) {
+  /** A frame of `extent` on the next free spot of the shelf, or `undefined` when the atlas is full. */
+  private place(name: string, extent: Extent): Placed | undefined {
+    const { width, height } = extent;
+    if (this.cursorX + width > HELD_ATLAS_SIZE) {
       this.cursorX = 0;
       this.cursorY += this.rowHeight;
       this.rowHeight = 0;
     }
-    if (this.cursorY + side > HELD_ATLAS_HEIGHT) {
+    if (this.cursorY + height > HELD_ATLAS_HEIGHT) {
       return undefined;
     }
     this.surface ??= this.create(HELD_ATLAS_SIZE, HELD_ATLAS_HEIGHT);
     const placed: Placed = {
-      frame: { name, width: side, height: side, pivotX: side / 2, pivotY: side / 2, radius: R },
+      frame: {
+        name,
+        width,
+        height,
+        pivotX: extent.pivotX,
+        pivotY: extent.pivotY,
+        radius: R,
+      },
       x: this.cursorX,
       y: this.cursorY,
       ready: false,
     };
-    this.cursorX += side;
-    this.rowHeight = Math.max(this.rowHeight, side);
-    this.surface.addFrame(name, placed.x, placed.y, side, side);
+    this.cursorX += width;
+    this.rowHeight = Math.max(this.rowHeight, height);
+    this.surface.addFrame(name, placed.x, placed.y, width, height);
     this.placed.set(name, placed);
     return placed;
+  }
+
+  /** Lay out and queue the roster's `looks`: every item whole, an arm its idle class first (#4349), `bakeReaches` queuing the rest. */
+  private wantRoster(looks: Iterable<HeldLook>): void {
+    for (const look of looks) {
+      this.want(look, look.item.startsWith("arm:") ? [ARM_IDLE] : this.items.keysOf(look.item));
+    }
+  }
+
+  /** Run every queued frame in this task, and upload them once. */
+  private drain(): void {
+    if (this.queue.length === 0) {
+      return;
+    }
+    const began = this.now();
+    const queue = this.queue;
+    this.queue = [];
+    for (const task of queue) {
+      task();
+    }
+    const painted = this.now();
+    this.upload();
+    measureBake(began, this.now(), {
+      tasks: 1,
+      paint: painted - began,
+      upload: this.now() - painted,
+    });
   }
 
   /** Run queued frames until a task has taken `STACK_BAKE_STEP_MS`, then upload and go on later. */
@@ -262,6 +372,8 @@ export class HeldAtlas {
     }
     this.pumping = true;
     const generation = this.generation;
+    const began = this.now();
+    const spent = { tasks: 0, paint: 0, upload: 0 };
     const step = (): void => {
       if (generation !== this.generation) {
         return;
@@ -270,11 +382,16 @@ export class HeldAtlas {
       do {
         this.queue.shift()?.();
       } while (this.queue.length > 0 && this.now() - start < STACK_BAKE_STEP_MS);
+      const painted = this.now();
       this.upload();
+      spent.tasks += 1;
+      spent.paint += painted - start;
+      spent.upload += this.now() - painted;
       if (this.queue.length > 0) {
         this.schedule(step);
       } else {
         this.pumping = false;
+        measureBake(began, this.now(), spent);
       }
     };
     this.schedule(step);
@@ -311,6 +428,7 @@ export class HeldAtlas {
       part,
       bucketFacing(bucket),
       R,
+      { sleeve: look.sleeve ?? ARM_GREY, hand: look.hand ?? ARM_GREY },
     );
     context.restore();
     placed.ready = true;
@@ -340,6 +458,7 @@ export function paintHeldPart(
   part: HeldPart,
   facing: number,
   px: number,
+  arm: { readonly sleeve: number; readonly hand: number } = { sleeve: ARM_GREY, hand: ARM_GREY },
 ): void {
   const cos = Math.cos(facing);
   const sin = Math.sin(facing);
@@ -368,7 +487,14 @@ export function paintHeldPart(
     context.stroke();
   }
   for (const slice of ordered) {
-    const base = slice.tone === "accent" ? accent : TONES[slice.tone];
+    const base =
+      slice.tone === "accent"
+        ? accent
+        : slice.tone === "sleeve"
+          ? arm.sleeve
+          : slice.tone === "hand"
+            ? arm.hand
+            : TONES[slice.tone];
     const light = BASE_LIGHT + (TOP_LIGHT - BASE_LIGHT) * ((slice.z - low) / span);
     context.fillStyle = css(stackShade(base, light));
     trace(slice.poly, slice.z);

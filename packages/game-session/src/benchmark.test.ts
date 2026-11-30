@@ -114,6 +114,7 @@ async function runScenario(scenario: Scenario): Promise<Result> {
     isSpectator: () => false,
     mode: "random-arena",
     publishRecord: () => undefined,
+    warmup: false,
     nowSeconds: () => 0,
     signetOf: testSignet,
     recordReplay: false,

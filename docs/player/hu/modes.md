@@ -286,7 +286,10 @@ másik csapat birtokában lévő szentély előbb semlegesre ürül, aztán
 neked telik fel, így az elfoglalása kétszer annyi ideig tart. Ha
 elsétálsz, a haladása ott marad, ahol volt; a birtokodban lévő
 szentély a tiéd marad, amíg egy ellenség el nem foglalja. A szentélyek
-az iránytűn □ jellel látszanak a birtokos színében.
+az iránytűn □ jellel látszanak a birtokos színében, és a foglaló
+színében villognak, amíg valamelyiket elfoglalják. A képernyőn kívül a
+szélén egy nyíl mutat mindegyikre, a birtokos jelével és azzal, hogy
+mennyire jár a foglalás.
 
 30 másodpercenként minden szentély, amely a csapatodé, pontot szerez,
 és egy felugró üzenet meg egy hang bejelenti, mit szerzett az egyes
@@ -302,10 +305,19 @@ pontszámnál az, amelyik több szentélyt tart, aztán az a csapat, amelyik
 utoljára vezetett egyedül, és ha egyik sem vezetett soha, döntetlen. Az
 ölés nem ér pontot.
 
-Minden szentély egy gyűrű a földön a birtokosa színében, szürkén, amíg
-senkié, körülötte egy ívvel, amely mutatja, mennyire jár azon, aki
-éppen elfoglalja. Az eredményjelző mutatja a pontokat, a tiédet elöl, és
-az órát.
+Minden szentély egy kőtalapzat, amely kristályedényt hordoz, egy
+gyűrűben a földön, amely mutatja, hol számít az állás. A senkié szentély
+kivilágítatlan szürke egy halvány kőgyűrűben. Amíg egy csapat
+elfoglalja, az edény alulról megtelik a csapat színével, fénysugár
+emelkedik ki belőle, és egy ív a gyűrű körül mutatja, mennyire jár; a
+lecsapolás ugyanígy üríti ki. Amikor a rajta álló csapatok kioltják egymást, semmi
+sem mozdul: az edény pereme és a gyűrű a színeik csíkjaivá válik egy ✕
+alatt. A birtokolt szentély a birtokosa színében izzik, lassan
+lélegezve, lágy fénnyel a gyűrűjén belül, és fellobban, amikor gazdát
+cserél. A szín sosem az egyetlen jel: a csapatod jele ●, az ellenfélé ▲,
+egy harmadik csapaté ◆, a csapat birtokában lévő szentély elején és
+afölött, amelyet éppen elfoglal. Az eredményjelző mutatja a pontokat, a
+tiédet elöl, és az órát.
 
 A botok szétszóródnak azokon a szentélyeken, amelyek még nem a csapatodéi,
 és rajtuk állnak, amíg el nem foglalják őket. A varázslattávolságon

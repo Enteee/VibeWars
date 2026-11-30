@@ -3344,6 +3344,21 @@ async function main(): Promise<void> {
   };
 
   /**
+   * Where a way out of a match lands (#4417), `notice` said there. The lobby
+   * goes back to waiting by itself once the match is over (#44), so another
+   * can start straight away (brief §46): the party, on its host's mode
+   * (#1526), or its Team Lobby; else the menu.
+   */
+  const landAfterMatch = (notice?: string): void => {
+    if (lobby !== undefined) {
+      lobbyNotice = notice ?? lobbyNotice;
+    } else {
+      menuNotice = notice ?? menuNotice;
+    }
+    showMenu();
+  };
+
+  /**
    * Back to where the player came from: the lobby if there is one, else
    * the menu, with `notice` on it. A no-op once the match is gone, so a
    * lost connection racing a leave click exits once.
@@ -3357,7 +3372,10 @@ async function main(): Promise<void> {
     if (matchWarmup) {
       // Its end, whoever ended it, is no news: the party is still queued (#3899).
       await dropWarmupView();
-      lobbyChanged();
+      // Landed as from any match (#4417), unless the found one has the screen.
+      if (!inMatch()) {
+        landAfterMatch();
+      }
       return;
     }
     // Out before its countdown is over, or by it (#1997): no second exit.
@@ -3411,15 +3429,7 @@ async function main(): Promise<void> {
       await leaveLobby(notice);
       return;
     }
-    // The lobby goes back to waiting by itself once the match is over
-    // (#44), so another can start straight away (brief §46): the party,
-    // on its host's mode (#1526).
-    if (lobby !== undefined) {
-      lobbyNotice = said ?? lobbyNotice;
-    } else {
-      menuNotice = said ?? menuNotice;
-    }
-    showMenu();
+    landAfterMatch(said);
   };
 
   /**

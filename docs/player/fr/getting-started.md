@@ -6,6 +6,8 @@ match. Pas de compte, rien à installer : le jeu tourne dans cet onglet du
 navigateur. Joue au clavier et à la souris, ou au toucher sur téléphone ou
 tablette : vois [Tactile](controls.md#tactile).
 
+Sans accélération graphique matérielle, l’arène est dessinée sans ses lumières ni ses ombres, pour rester fluide.
+
 ## Le tutoriel
 
 La première fois que tu ouvres VibeWars, il te propose un court tutoriel : une marche dans un canyon qui t'apprend à te déplacer et à combattre. Il continue ensuite dans le menu, une étape à la fois : change la spécialisation de ton personnage, monte une équipe de deux, découvre à quoi sert chaque mode, puis inscris cette équipe dans la file pour un premier match 2v2 en Arène d'équipe. Tant qu'une étape désigne un contrôle, le reste du menu est assombri. Tu peux passer le tutoriel à tout moment avec **Passer le tutoriel**. Tu peux le rejouer à tout moment depuis **Aide → Recommencer le tutoriel**, dans le menu.
@@ -109,7 +111,7 @@ placent sous les scores, qui te montrent avec deux autres joueurs jusqu'à
 ## Héberger ou rejoindre un match
 
 Tu es toujours dans un salon : dès que la page s'ouvre, elle en héberge un à
-toi. Le salon est ton groupe : **Salon** dans la barre du haut, entre Options
+toi. Le salon est ton groupe : **Salon** dans la barre du haut, entre Classement
 et Musique, ouvre une fenêtre avec le lien d'invitation, Ouvert/Fermé et
 Quitter, et la liste de qui s'y trouve ; sa pastille les compte.
 

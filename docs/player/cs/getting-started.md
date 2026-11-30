@@ -2,6 +2,8 @@
 
 VibeWars je týmový souboj v malé aréně. Každý hráč si přinese jednu postavu s osmi dovednostmi. Tým, který vyhraje boj, vyhrává zápas. Nepotřebuješ účet ani nic instalovat: hra běží v této kartě prohlížeče. Hraj ji s klávesnicí a myší, nebo dotykem na telefonu či tabletu: viz [Dotyk](controls.md#dotyk).
 
+Bez hardwarové akcelerace grafiky se aréna kreslí bez svých světel a stínů, aby zůstala plynulá.
+
 ## Výuka
 
 Když VibeWars otevřeš poprvé, nabídne ti krátkou výuku: procházku kaňonem, která tě naučí pohybovat se a bojovat. Pak pokračuje v menu, krok za krokem: změň zaměření své postavy, sestav tým o dvou, podívej se, k čemu je který režim, a zařaď ten tým do fronty na první zápas 2v2 v Týmové aréně. Když krok ukazuje na ovládací prvek, zbytek menu je ztmavený. Výuku můžeš kdykoli přeskočit tlačítkem **Přeskočit výuku**. Kdykoli si ji můžeš zahrát znovu přes **Nápověda → Spustit výuku znovu**, v menu.
@@ -41,7 +43,7 @@ Každý zápas končí svým skóre, ať z fronty, založený, nebo v lobby, a v
 
 ## Založ zápas nebo se připoj
 
-Vždycky jsi v lobby: od chvíle, kdy se stránka otevře, hostuje jednu tvoji vlastní. Lobby je tvoje skupina: **Lobby** v horní liště, mezi Možnostmi a Hudbou, otevře okno s odkazem na pozvánku, Otevřeno/Zavřeno a Opustit a se seznamem toho, kdo v ní je; její odznak je počítá.
+Vždycky jsi v lobby: od chvíle, kdy se stránka otevře, hostuje jednu tvoji vlastní. Lobby je tvoje skupina: **Lobby** v horní liště, mezi Žebříčkem a Hudbou, otevře okno s odkazem na pozvánku, Otevřeno/Zavřeno a Opustit a se seznamem toho, kdo v ní je; její odznak je počítá.
 
 - **Pozvat:** stiskni **Kopírovat pozvánku** v okně Lobby a pošli odkaz přátelům. Obsahuje tajný klíč tvojí lobby, takže ho sdílej jen s lidmi, které v ní chceš mít. Pokud prohlížeč odmítne kopírování, zobrazí se odkaz označený: zkopíruj ho ručně.
 - **Otevři svoji lobby**, než se přátelé připojí: tvoje lobby začíná jako **Zavřeno** (zamčený zámek) a nikdo se do ní nedostane, ani s odkazem. Otevřeš ji stisknutím **Zavřeno** v okně Lobby: změní se na zvýrazněné otevřené dveře, **Otevřeno**, a pak se může připojit kdokoli s odkazem. Dalším stisknutím ji zavřeš: přátelé, kteří už jsou uvnitř, zůstanou a nikdo nový se nedostane. Host vidí v okně Lobby, dokud je zavřená, zámek a "Lobby zavřené".

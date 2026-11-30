@@ -474,6 +474,8 @@ export default {
   "flyout.back": "Πίσω στη λίστα",
   "fullscreen.enter": "Πλήρης οθόνη",
   "fullscreen.leave": "Έξοδος από πλήρη οθόνη",
+  "fullscreen.escHint":
+    "Αυτό το πρόγραμμα περιήγησης βγαίνει από την πλήρη οθόνη με Esc. Το ⛶ την επαναφέρει.",
 
   "gearEditor.armor": "+{amount} πανοπλία",
   "gearEditor.armorPerSignet": "+{amount} πανοπλία ανά σφραγίδα στην μπάρα",
@@ -881,7 +883,6 @@ export default {
   "matches.noMatches": "Δεν υπάρχουν αγώνες ακόμη.",
   "matches.noneFit": "Κανένας αγώνας δεν ταιριάζει στα φίλτρα.",
   "matches.offline": "Δεν υπάρχει πρόσβαση στους αναμεταδότες αγώνων αυτή τη στιγμή.",
-  "matches.playerBuild": "{player}: {build}",
   "matches.sizeChip": "{size}v{size}",
   "matches.tabBuilds": "Builds",
   "matches.tabDiagram": "Διάγραμμα",
@@ -890,11 +891,7 @@ export default {
   "matches.teamTab": "Ομάδα {team} · {result}",
   "matches.teamUnreadable": "Μια σύνθεση αυτής της ομάδας δεν διαβάζεται",
   "matches.unfinished": "Ημιτελής",
-  "matches.versus": "κατά",
   "matches.won": "Νίκη",
-  "matches.wonLeft": "‹ Νίκη",
-  "matches.wonRight": "Νίκη ›",
-  "matches.you": "Εσύ",
 
   "menu.characterBuilder": "Δημιουργία χαρακτήρα",
   "menu.clone": "Κλώνος",
@@ -1385,7 +1382,6 @@ export default {
   "teamEditor.costEnergy": "{amount}ε",
   "teamEditor.cannotCreateCharacter": "Δεν είναι δυνατή η δημιουργία χαρακτήρα: {problem}",
   "teamEditor.characterCreated": "Δημιουργήθηκε ο χαρακτήρας {name}",
-  "teamEditor.crumb": "Δημιουργία ομάδας",
   "teamEditor.delete": "Διαγραφή",
   "teamEditor.deleteNamed": "Διαγραφή: {name};",
   "teamEditor.deleteUnnamed": "Διαγραφή ομάδας;",

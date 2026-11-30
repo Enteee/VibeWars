@@ -435,6 +435,8 @@ export default {
   "flyout.back": "목록으로 돌아가기",
   "fullscreen.enter": "전체 화면",
   "fullscreen.leave": "전체 화면 종료",
+  "fullscreen.escHint":
+    "이 브라우저는 Esc를 누르면 전체 화면을 종료합니다. ⛶로 되돌릴 수 있습니다.",
 
   "gearEditor.armor": "방어력 +{amount}",
   "gearEditor.armorPerSignet": "스킬 바의 인장당 방어력 +{amount}",
@@ -823,7 +825,6 @@ export default {
   "matches.noMatches": "아직 매치가 없어요.",
   "matches.noneFit": "필터에 맞는 매치가 없어요.",
   "matches.offline": "지금은 매치 릴레이에 연결할 수 없어요.",
-  "matches.playerBuild": "{player}: {build}",
   "matches.sizeChip": "{size}v{size}",
   "matches.tabBuilds": "빌드",
   "matches.tabDiagram": "그래프",
@@ -832,11 +833,7 @@ export default {
   "matches.teamTab": "{team} 팀 · {result}",
   "matches.teamUnreadable": "이 팀의 빌드를 읽을 수 없어요",
   "matches.unfinished": "미완료",
-  "matches.versus": "vs",
   "matches.won": "승리",
-  "matches.wonLeft": "‹ 승리",
-  "matches.wonRight": "승리 ›",
-  "matches.you": "나",
 
   "menu.characterBuilder": "캐릭터 빌더",
   "menu.clone": "복제",
@@ -1292,7 +1289,6 @@ export default {
   "teamEditor.costEnergy": "{amount}e",
   "teamEditor.cannotCreateCharacter": "캐릭터를 만들 수 없습니다: {problem}",
   "teamEditor.characterCreated": "캐릭터 {name}을(를) 만들었습니다",
-  "teamEditor.crumb": "팀 빌더",
   "teamEditor.delete": "삭제",
   "teamEditor.deleteNamed": "{name}을(를) 삭제할까요?",
   "teamEditor.deleteUnnamed": "이 팀을 삭제할까요?",
