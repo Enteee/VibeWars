@@ -572,6 +572,14 @@ export function mapFlagField(mapId: string): FlagField | undefined {
   return flagFieldOf(map?.objectives ?? []);
 }
 
+/**
+ * The layer of `mapId`'s altar (#4387), whatever its mode: a King of the
+ * Hill altar too, which has no relic field. `undefined` for no altar.
+ */
+export function mapAltarLayer(mapId: string): number | undefined {
+  return fileMap(mapId)?.objectives.find((objective) => objective.kind === "altar")?.layer;
+}
+
 /** The altar and relic spawns on `mapId` (#1374), for the renderer: as `mapFlagField`. */
 export function mapRelicField(mapId: string, teamCount: number): RelicField | undefined {
   const map = fileMap(mapId);

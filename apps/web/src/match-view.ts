@@ -117,6 +117,7 @@ import {
   fileMap,
   mapFlagField,
   mapMode,
+  mapAltarLayer,
   mapRelicField,
   mapShrines,
   mapStructure,
@@ -518,6 +519,7 @@ export function toArenaSnapshot(
   shrines: readonly MapShrine[],
   flagField: FlagField | undefined,
   relicField: RelicField | undefined,
+  altarLayer: number | undefined,
   gated: GatedMap = UNGATED,
   structure: MapStructure = FLAT_STRUCTURE,
 ): ArenaSnapshot {
@@ -540,7 +542,7 @@ export function toArenaSnapshot(
       ...renderableRelics(match.relics, relicField, match.players, self?.team),
     ],
     stand: renderableStand(match.stand, flagField, self?.team),
-    altar: renderableAltar(relicField, match.altar, match.altarHolder, self?.team),
+    altar: renderableAltar(altarLayer, match.altar, match.altarHolder, self?.team),
     capturePoints: renderableCapturePoints(match.capturePoints, self?.team),
     gates: renderableGates(gated.gates, gated.gateLayers, gated.gateLooks, match.gates, self?.team),
     switches: renderableSwitches(gated.switches, match.switches, gated.switchTargets, match),
@@ -805,6 +807,7 @@ export async function startMatchView(
   );
   const flagField = mapFlagField(viewed.map.id);
   const relicField = mapRelicField(viewed.map.id, viewed.map.teamCount);
+  const altarLayer = mapAltarLayer(viewed.map.id);
   const camera =
     viewport === undefined
       ? undefined
@@ -1450,6 +1453,7 @@ export async function startMatchView(
         shrines,
         flagField,
         relicField,
+        altarLayer,
         { ...viewed.map, gateLayers, gateLooks, switchTargets },
         standing(match.decks),
       ),

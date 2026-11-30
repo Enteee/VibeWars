@@ -82,12 +82,12 @@ const wallBoxes = new WeakMap<
   { left: number; top: number; right: number; bottom: number }
 >();
 
-/** Whether `wall`'s box comes within `reach` of `centre` on either axis: only then can it cross the disc. */
 /** A team as the compass's two colours read it: yours, or any foe's, a third team's too. */
 function compassSide(team: Team): "ally" | "enemy" {
   return team === "self" || team === "ally" ? "ally" : "enemy";
 }
 
+/** Whether `wall`'s box comes within `reach` of `centre` on either axis: only then can it cross the disc. */
 function nearWall(wall: RenderableWall, centre: Vec2, reach: number): boolean {
   let box = wallBoxes.get(wall);
   if (box === undefined) {

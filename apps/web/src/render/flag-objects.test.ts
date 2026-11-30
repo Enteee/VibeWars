@@ -163,25 +163,17 @@ describe("renderableStand", () => {
 });
 
 describe("renderableAltar and renderableShrines (#4387)", () => {
-  const RELICS: RelicField = {
-    altar: vec2(1100, 700),
-    altarLayer: 2,
-    relicTarget: "altar",
-    relicCarry: "own",
-    spawns: [],
-  };
-
   it("maps the altar's holder to its real team, on its layer, unlit for nobody", () => {
     const altar = (holder: number | undefined, selfTeam: number | undefined) =>
-      renderableAltar(RELICS, vec2(1100, 700), holder, selfTeam);
+      renderableAltar(2, vec2(1100, 700), holder, selfTeam);
     expect(altar(undefined, 0)).toEqual({ position: vec2(1100, 700), layer: 2, holder: undefined });
     expect(altar(0, 0)?.holder).toBe("ally");
     expect(altar(1, 0)?.holder).toBe("enemy");
     expect(altar(2, 0)?.holder).toBe("third");
     // A spectator reads team 0 as theirs.
     expect(altar(1, undefined)?.holder).toBe("enemy");
-    expect(renderableAltar(undefined, vec2(5, 5), 0, 0)?.layer).toBe(0);
-    expect(renderableAltar(RELICS, undefined, 0, 0)).toBeUndefined();
+    expect(renderableAltar(2, undefined, 0, 0)).toBeUndefined();
+    expect(renderableAltar(undefined, vec2(5, 5), 0, 0)).toBeUndefined();
   });
 
   it("gives each team's shrine its real team, on its layer", () => {

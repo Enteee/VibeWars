@@ -226,17 +226,17 @@ export function renderableStand(
 
 /** The altar, lit for its holder; `undefined` on a map without one. */
 export function renderableAltar(
-  field: RelicField | undefined,
+  layer: number | undefined,
   altar: Vec2 | undefined,
   holder: number | undefined,
   selfTeam: number | undefined,
 ): RenderableAltar | undefined {
-  if (altar === undefined) {
+  if (altar === undefined || layer === undefined) {
     return undefined;
   }
   return {
     position: altar,
-    layer: field?.altarLayer ?? 0,
+    layer,
     holder: holder === undefined ? undefined : teamOf(holder, selfTeam),
   };
 }
