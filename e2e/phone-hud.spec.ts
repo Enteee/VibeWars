@@ -550,7 +550,14 @@ for (const viewport of [
         expect(after.x + after.width, "the frame ends left of the compass").toBeLessThanOrEqual(
           compass.x,
         );
-        expect(monitor.x, "the effects are right of the bars").toBeGreaterThan(after.x + 100);
+        // The frame reads from its start: right to left, the effects are left of the bars.
+        if (dir === "ltr") {
+          expect(monitor.x, "the effects are right of the bars").toBeGreaterThan(after.x + 100);
+        } else {
+          expect(monitor.x + monitor.width, "the effects are left of the bars").toBeLessThan(
+            after.x + after.width - 100,
+          );
+        }
         expect(monitor.y + monitor.height, "the effects end inside the frame").toBeLessThanOrEqual(
           after.y + after.height,
         );
