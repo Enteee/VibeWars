@@ -912,6 +912,7 @@ export default {
   "matches.kindHosted": "מאורח",
   "matches.kindRandom": "אקראי",
   "matches.kindTeam": "קבוצה",
+  "matches.losers": "מפסידים",
   "matches.lost": "הפסד",
   "matches.mine": "המשחקים שלי",
   "matches.minutesAgo": {
@@ -919,6 +920,7 @@ export default {
     two: "לפני {count} דק׳",
     other: "לפני {count} דק׳",
   },
+  "matches.morePlayers": "+{count}",
   "matches.noMatches": "אין משחקים עדיין.",
   "matches.noneFit": "אין משחקים שמתאימים לסינון.",
   "matches.offline": "אין גישה לשרתי המשחקים כרגע.",
@@ -926,10 +928,12 @@ export default {
   "matches.tabBuilds": "בילדים",
   "matches.tabDiagram": "תרשים",
   "matches.tabStats": "סטטיסטיקה",
+  "matches.teamN": "קבוצה {n}",
   "matches.teamResult": "קבוצה {team}: {result}",
   "matches.teamTab": "קבוצה {team} · {result}",
   "matches.teamUnreadable": "מבנה בקבוצה הזו לא קריא",
   "matches.unfinished": "לא הסתיים",
+  "matches.winners": "מנצחים",
   "matches.won": "ניצחון",
 
   "menu.characterBuilder": "בונה הדמויות",

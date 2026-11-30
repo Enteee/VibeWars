@@ -945,6 +945,7 @@ export default {
   "matches.kindHosted": "Власні",
   "matches.kindRandom": "Випадкові",
   "matches.kindTeam": "Командні",
+  "matches.losers": "Переможені",
   "matches.lost": "Поразка",
   "matches.mine": "Мої матчі",
   "matches.minutesAgo": {
@@ -953,6 +954,7 @@ export default {
     many: "{count} хв тому",
     other: "{count} хв тому",
   },
+  "matches.morePlayers": "+{count}",
   "matches.noMatches": "Матчів ще немає.",
   "matches.noneFit": "Немає матчів за цими фільтрами.",
   "matches.offline": "Зараз не вдається зв'язатися з ретрансляторами матчів.",
@@ -960,10 +962,12 @@ export default {
   "matches.tabBuilds": "Білди",
   "matches.tabDiagram": "Діаграма",
   "matches.tabStats": "Статистика",
+  "matches.teamN": "Команда {n}",
   "matches.teamResult": "Команда {team}: {result}",
   "matches.teamTab": "Команда {team} · {result}",
   "matches.teamUnreadable": "Не вдається прочитати білд у цій команді",
   "matches.unfinished": "Не завершено",
+  "matches.winners": "Переможці",
   "matches.won": "Перемога",
 
   "menu.characterBuilder": "Редактор персонажів",

@@ -2947,6 +2947,77 @@ body:has(> .splash) #menu-background::after {
   text-transform: uppercase;
 }
 
+/* The closed row's humans (#4504): winners | losers, a signet and a
+   profession icon each, the losers dimmed and the winners underlined. */
+.match-row-players {
+  display: inline-flex;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+.match-players {
+  display: inline-flex;
+  gap: 0.3rem;
+  align-items: center;
+  padding-bottom: 2px;
+  border-bottom: 2px solid transparent;
+}
+
+.match-players:empty {
+  display: none;
+}
+
+.match-players.is-winner {
+  border-bottom-color: var(--accent);
+}
+
+.match-players.is-loser {
+  opacity: 0.6;
+}
+
+.match-split {
+  align-self: stretch;
+  width: 1px;
+  background: var(--line);
+}
+
+.match-unit {
+  display: inline-flex;
+  gap: 0.1rem;
+  align-items: center;
+}
+
+.match-player-icon {
+  width: 18px;
+  height: 18px;
+}
+
+.match-player-icon.is-unknown {
+  text-align: center;
+  line-height: 18px;
+}
+
+.match-more {
+  font-size: 0.8em;
+}
+
+/* Each side shows ROW_PLAYERS_WIDE units, a phone ROW_PLAYERS_NARROW, then
+   its `+N`: both counts are drawn, the width picks one. */
+.match-more.is-narrow {
+  display: none;
+}
+
+@media (width <= 30rem) {
+  .match-unit.is-wide-only,
+  .match-more.is-wide {
+    display: none;
+  }
+
+  .match-more.is-narrow {
+    display: inline;
+  }
+}
+
 .match-tabs {
   display: flex;
   gap: 0.3rem;

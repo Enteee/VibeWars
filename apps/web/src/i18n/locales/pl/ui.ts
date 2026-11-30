@@ -945,6 +945,7 @@ export default {
   "matches.kindHosted": "Prywatny",
   "matches.kindRandom": "Losowy",
   "matches.kindTeam": "Drużyna",
+  "matches.losers": "Przegrani",
   "matches.lost": "Porażka",
   "matches.mine": "Moje mecze",
   "matches.minutesAgo": {
@@ -953,6 +954,7 @@ export default {
     many: "{count} min temu",
     other: "{count} min temu",
   },
+  "matches.morePlayers": "+{count}",
   "matches.noMatches": "Nie ma jeszcze meczów.",
   "matches.noneFit": "Żaden mecz nie pasuje do tych filtrów.",
   "matches.offline": "Brak połączenia z przekaźnikami meczów.",
@@ -960,10 +962,12 @@ export default {
   "matches.tabBuilds": "Buildy",
   "matches.tabDiagram": "Wykres",
   "matches.tabStats": "Statystyki",
+  "matches.teamN": "Drużyna {n}",
   "matches.teamResult": "Drużyna {team}: {result}",
   "matches.teamTab": "Drużyna {team} · {result}",
   "matches.teamUnreadable": "Nie można odczytać buildu w tej drużynie",
   "matches.unfinished": "Nierozstrzygnięty",
+  "matches.winners": "Zwycięzcy",
   "matches.won": "Wygrana",
 
   "menu.characterBuilder": "Kreator postaci",

@@ -941,6 +941,7 @@ export default {
   "matches.kindHosted": "Своя",
   "matches.kindRandom": "Случайная",
   "matches.kindTeam": "Команда",
+  "matches.losers": "Проигравшие",
   "matches.lost": "Поражение",
   "matches.mine": "Мои матчи",
   "matches.minutesAgo": {
@@ -949,6 +950,7 @@ export default {
     many: "{count} мин назад",
     other: "{count} мин назад",
   },
+  "matches.morePlayers": "+{count}",
   "matches.noMatches": "Матчей пока нет.",
   "matches.noneFit": "Нет матчей под эти фильтры.",
   "matches.offline": "Серверы матчей сейчас недоступны.",
@@ -956,10 +958,12 @@ export default {
   "matches.tabBuilds": "Билды",
   "matches.tabDiagram": "Диаграмма",
   "matches.tabStats": "Статистика",
+  "matches.teamN": "Команда {n}",
   "matches.teamResult": "Команда {team}: {result}",
   "matches.teamTab": "Команда {team} · {result}",
   "matches.teamUnreadable": "Билд в этой команде не читается",
   "matches.unfinished": "Не завершён",
+  "matches.winners": "Победители",
   "matches.won": "Победа",
 
   "menu.characterBuilder": "Конструктор персонажа",

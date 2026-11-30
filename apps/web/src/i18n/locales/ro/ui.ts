@@ -913,6 +913,7 @@ export default {
   "matches.kindHosted": "Găzduit",
   "matches.kindRandom": "Aleator",
   "matches.kindTeam": "Echipă",
+  "matches.losers": "Învinși",
   "matches.lost": "Pierdut",
   "matches.mine": "Meciurile mele",
   "matches.minutesAgo": {
@@ -920,6 +921,7 @@ export default {
     few: "acum {count} min",
     other: "acum {count} min",
   },
+  "matches.morePlayers": "+{count}",
   "matches.noMatches": "Niciun meci încă.",
   "matches.noneFit": "Niciun meci nu corespunde filtrelor.",
   "matches.offline": "Releele de meciuri nu pot fi contactate acum.",
@@ -927,10 +929,12 @@ export default {
   "matches.tabBuilds": "Builduri",
   "matches.tabDiagram": "Diagramă",
   "matches.tabStats": "Statistici",
+  "matches.teamN": "Echipa {n}",
   "matches.teamResult": "Echipa {team}: {result}",
   "matches.teamTab": "Echipa {team} · {result}",
   "matches.teamUnreadable": "Un build din această echipă nu poate fi citit",
   "matches.unfinished": "Neterminat",
+  "matches.winners": "Câștigători",
   "matches.won": "Câștigat",
 
   "menu.characterBuilder": "Constructor de personaje",

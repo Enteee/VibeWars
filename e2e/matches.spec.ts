@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { en } from "../apps/web/src/i18n/en.js";
 import { RECORDS_CHANNEL, recordMessage } from "../apps/web/src/net/transport/broadcast-records.js";
@@ -246,17 +246,15 @@ test("My matches keeps the ended match: builds, scores and charts; not one left 
   }
 });
 
-test("a row stays one line on a 360 px phone and keeps some of its map name (#4419)", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 360, height: 640 });
+/** Two rows of humans (#4504): an 8v8 draw and a won 4v4, heard on the Matches page. */
+async function hearCrowdedRows(page: Page): Promise<Locator> {
   const now = Date.now();
-  const side = (bot: string, size: number) => ({
+  const side = (team: string, size: number) => ({
     players: Array.from({ length: size }, (_, at) => ({
-      name: `${bot} ${String(at)}`,
+      name: `${team} ${String(at)}`,
       guildTag: null,
-      bot: true,
-      pubkey: null,
+      bot: false,
+      pubkey: `${team === "Red" ? "a" : "b"}${String(at)}`.padEnd(64, "0"),
       template: played(at % 4),
     })),
   });
@@ -305,12 +303,38 @@ test("a row stays one line on a 360 px phone and keeps some of its map name (#44
   );
   const heads = page.locator(".match-row-head");
   await expect(heads).toHaveCount(2);
+  return heads;
+}
+
+test("a row stays one line on a 360 px phone and keeps some of its map name (#4419)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  const heads = await hearCrowdedRows(page);
   await expect(heads.first().getByRole("img", { name: "GvG" })).toBeVisible();
+  // Four of a side's eight humans, then +4 (#4504).
+  await expect(heads.first().locator(".match-unit:visible")).toHaveCount(8);
+  await expect(heads.first().locator(".match-more:visible")).toHaveText(["+4", "+4"]);
   await expect(heads.first().locator(".match-result")).toHaveText("Draw");
   // On a phone the host badge shrinks to a mark, still named, so the map name has room.
   await expect(
     heads.first().getByRole("img", { name: en["matches.hostReportedTitle"] }),
   ).toBeVisible();
+  await expectOneLine(heads);
+});
+
+test("a row on a wide screen shows every human of an 8v8, on one line (#4504)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  const heads = await hearCrowdedRows(page);
+  await expect(heads.first().locator(".match-unit:visible")).toHaveCount(16);
+  await expect(heads.first().locator(".match-more:visible")).toHaveCount(0);
+  await expectOneLine(heads);
+});
+
+/** Every piece of each row on one line, inside it, with some of its map name (#4419). */
+async function expectOneLine(heads: Locator): Promise<void> {
   for (const head of await heads.all()) {
     const { tops, overflow, map } = await head.evaluate((row) => {
       // What shows: a hidden child has no box to measure.
@@ -330,4 +354,4 @@ test("a row stays one line on a 360 px phone and keeps some of its map name (#44
     // The map tells a match apart: the badge gives way first, so some of it shows.
     expect(map).toBeGreaterThan(24);
   }
-});
+}

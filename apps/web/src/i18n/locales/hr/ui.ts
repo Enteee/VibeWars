@@ -909,6 +909,7 @@ export default {
   "matches.kindHosted": "Domaćin",
   "matches.kindRandom": "Nasumično",
   "matches.kindTeam": "Timski",
+  "matches.losers": "Poraženi",
   "matches.lost": "Poraz",
   "matches.mine": "Moji mečevi",
   "matches.minutesAgo": {
@@ -916,6 +917,7 @@ export default {
     few: "prije {count} min",
     other: "prije {count} min",
   },
+  "matches.morePlayers": "+{count}",
   "matches.noMatches": "Još nema mečeva.",
   "matches.noneFit": "Nijedan meč ne odgovara filtrima.",
   "matches.offline": "Releji mečeva trenutno nisu dostupni.",
@@ -923,10 +925,12 @@ export default {
   "matches.tabBuilds": "Buildovi",
   "matches.tabDiagram": "Dijagram",
   "matches.tabStats": "Statistika",
+  "matches.teamN": "Tim {n}",
   "matches.teamResult": "Tim {team}: {result}",
   "matches.teamTab": "Tim {team} · {result}",
   "matches.teamUnreadable": "Jedan sastav u ovom timu nije čitljiv",
   "matches.unfinished": "Nedovršeno",
+  "matches.winners": "Pobjednici",
   "matches.won": "Pobjeda",
 
   "menu.characterBuilder": "Uređivač likova",

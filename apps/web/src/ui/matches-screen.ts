@@ -29,6 +29,8 @@ import { decodeTemplate } from "../storage/gw1-template.js";
 import type { MatchRecord as KeptMatch } from "../storage/match-history.js";
 import { isTeamBuildSize } from "../storage/schema.js";
 import { lookOfCharacter, teamFigureCard, type TeamFigureMember } from "./character-card.js";
+import { professionLabel } from "./character-preview.js";
+import { professionIcon } from "./icons.js";
 import { formatClock } from "./hud.js";
 import { button, h, screenBar, syncList, wordmark } from "./kit.js";
 import { chartRoster, renderMatchCharts } from "./match-charts.js";
@@ -173,6 +175,106 @@ function rowResult({ record, kept }: ShownMatch): string | undefined {
     return t("matches.draw");
   }
   return undefined;
+}
+
+/** How many units a closed row's group shows before `+N`, on a phone and wider (#4504). */
+export const ROW_PLAYERS_NARROW = 4;
+export const ROW_PLAYERS_WIDE = 8;
+
+/**
+ * A human on the closed row (#4504): their signet and primary profession
+ * icon, no name. A build it can't read is a question mark.
+ */
+function playerUnit(pubkey: string, template: string, className: string): HTMLElement {
+  const unit = h("span", className);
+  unit.appendChild(signetElement(keySignet(pubkey), 12));
+  const decoded = decodeTemplateCode(template);
+  if (!decoded.ok) {
+    const unknown = unit.appendChild(h("span", "match-player-icon is-unknown", "?"));
+    unknown.setAttribute("role", "img");
+    unknown.setAttribute("aria-label", t("matches.buildUnreadable"));
+    return unit;
+  }
+  const { primaryProfession, secondaryProfession } = decoded.build;
+  const icon = unit.appendChild(document.createElement("img"));
+  icon.className = "match-player-icon";
+  icon.src = professionIcon(primaryProfession);
+  icon.alt = professionLabel(primaryProfession, secondaryProfession);
+  return unit;
+}
+
+/**
+ * One side of the closed row: its humans' units, the first
+ * `ROW_PLAYERS_WIDE`, then `+N` for the rest. Each unit past
+ * `ROW_PLAYERS_NARROW` and both counts are there, and the page's width
+ * picks which show (CSS), so a resize needs no redraw.
+ */
+function playerGroup(
+  players: readonly MatchRecordPlayer[],
+  label: string,
+  result: "" | " is-winner" | " is-loser",
+): HTMLElement {
+  const group = h("span", `match-players${result}`);
+  group.setAttribute("role", "group");
+  group.setAttribute("aria-label", label);
+  const humans = players.filter(
+    (player): player is MatchRecordPlayer & { readonly pubkey: string } =>
+      !player.bot && player.pubkey !== null,
+  );
+  humans.slice(0, ROW_PLAYERS_WIDE).forEach(({ pubkey, template }, index) => {
+    group.appendChild(
+      playerUnit(
+        pubkey,
+        template,
+        index < ROW_PLAYERS_NARROW ? "match-unit" : "match-unit is-wide-only",
+      ),
+    );
+  });
+  for (const [cap, which] of [
+    [ROW_PLAYERS_NARROW, "is-narrow"],
+    [ROW_PLAYERS_WIDE, "is-wide"],
+  ] as const) {
+    if (humans.length > cap) {
+      group.appendChild(
+        h("span", `match-more ${which}`, t("matches.morePlayers", { count: humans.length - cap })),
+      );
+    }
+  }
+  return group;
+}
+
+/**
+ * The closed row's players (#4504), humans only: the winners, a divider,
+ * then every other team's. A draw or an unfinished match is its teams in
+ * order, a divider between each. A side of bots only shows nothing, and
+ * with no humans at all there is nothing.
+ */
+function rowPlayers(record: ShownRecord): HTMLElement[] {
+  const winner = record.endReason === "host-left" ? null : record.winningTeam;
+  const groups =
+    winner === null
+      ? record.teams.map(({ players }, team) =>
+          playerGroup(players, t("matches.teamN", { n: team + 1 }), ""),
+        )
+      : [
+          playerGroup(record.teams[winner]?.players ?? [], t("matches.winners"), " is-winner"),
+          playerGroup(
+            record.teams.flatMap(({ players }, team) => (team === winner ? [] : players)),
+            t("matches.losers"),
+            " is-loser",
+          ),
+        ];
+  if (groups.every((group) => group.children.length === 0)) {
+    return [];
+  }
+  const row = h("span", "match-row-players");
+  groups.forEach((group, at) => {
+    if (at > 0) {
+      row.appendChild(h("span", "match-split")).setAttribute("aria-hidden", "true");
+    }
+    row.appendChild(group);
+  });
+  return [row];
 }
 
 /** A player as a team card's member row: its name, and the look its template says. */
@@ -471,11 +573,13 @@ function matchRow(shown: ShownMatch, onCloneTeam: (team: MatchRecordTeam) => voi
   head.className = "match-row-head";
   head.setAttribute("aria-expanded", "false");
   // The closed row is one line (#2585): the kind is its icon and colour alone,
-  // and the teams wait for the opened row (#4419).
+  // and the players are their signets and professions (#4504): names wait
+  // for the opened row (#4419).
   const result = rowResult(shown);
   head.append(
     kindIcon(record.mode, true),
     ...(result === undefined ? [] : [h("span", "match-result", result)]),
+    ...rowPlayers(record),
     h("span", "match-map", mapName(record.map)),
     h("span", "match-duration", formatClock(record.durationSeconds)),
     when,

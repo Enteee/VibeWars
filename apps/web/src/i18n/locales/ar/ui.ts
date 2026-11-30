@@ -986,6 +986,7 @@ export default {
   "matches.kindHosted": "مستضافة",
   "matches.kindRandom": "عشوائية",
   "matches.kindTeam": "فرق",
+  "matches.losers": "الخاسرون",
   "matches.lost": "خسارة",
   "matches.mine": "مبارياتي",
   "matches.minutesAgo": {
@@ -996,6 +997,7 @@ export default {
     many: "قبل {count} د",
     other: "قبل {count} د",
   },
+  "matches.morePlayers": "+{count}",
   "matches.noMatches": "لا مباريات بعد.",
   "matches.noneFit": "لا مباريات تطابق هذه المرشحات.",
   "matches.offline": "يتعذّر الوصول إلى مرحّلات المباريات الآن.",
@@ -1003,10 +1005,12 @@ export default {
   "matches.tabBuilds": "البنيات",
   "matches.tabDiagram": "المخطط",
   "matches.tabStats": "الإحصاءات",
+  "matches.teamN": "الفريق {n}",
   "matches.teamResult": "الفريق {team}: {result}",
   "matches.teamTab": "الفريق {team} · {result}",
   "matches.teamUnreadable": "تعذّرت قراءة بنية في هذا الفريق",
   "matches.unfinished": "لم تكتمل",
+  "matches.winners": "الفائزون",
   "matches.won": "فوز",
 
   "menu.characterBuilder": "منشئ الشخصيات",

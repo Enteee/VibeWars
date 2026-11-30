@@ -941,6 +941,7 @@ export default {
   "matches.kindHosted": "Vlastná",
   "matches.kindRandom": "Náhodná",
   "matches.kindTeam": "Tímová",
+  "matches.losers": "Porazení",
   "matches.lost": "Prehra",
   "matches.mine": "Moje zápasy",
   "matches.minutesAgo": {
@@ -949,6 +950,7 @@ export default {
     many: "pred {count} min",
     other: "pred {count} min",
   },
+  "matches.morePlayers": "+{count}",
   "matches.noMatches": "Zatiaľ žiadne zápasy.",
   "matches.noneFit": "Týmto filtrom nezodpovedajú žiadne zápasy.",
   "matches.offline": "Relé zápasov sú momentálne nedostupné.",
@@ -956,10 +958,12 @@ export default {
   "matches.tabBuilds": "Buildy",
   "matches.tabDiagram": "Diagram",
   "matches.tabStats": "Štatistiky",
+  "matches.teamN": "Tím {n}",
   "matches.teamResult": "Tím {team}: {result}",
   "matches.teamTab": "Tím {team} · {result}",
   "matches.teamUnreadable": "Build v tomto tíme sa nedá prečítať",
   "matches.unfinished": "Nedohrané",
+  "matches.winners": "Víťazi",
   "matches.won": "Výhra",
 
   "menu.characterBuilder": "Tvorba postáv",

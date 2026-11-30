@@ -921,6 +921,7 @@ export default {
   "matches.kindHosted": "Alojada",
   "matches.kindRandom": "Aleatoria",
   "matches.kindTeam": "Equipo",
+  "matches.losers": "Perdedores",
   "matches.lost": "Perdió",
   "matches.mine": "Mis partidas",
   "matches.minutesAgo": {
@@ -928,6 +929,7 @@ export default {
     many: "hace {count} min",
     other: "hace {count} min",
   },
+  "matches.morePlayers": "+{count}",
   "matches.noMatches": "Aún no hay partidas.",
   "matches.noneFit": "Ninguna partida coincide con estos filtros.",
   "matches.offline": "Ahora mismo no se puede conectar con los relays de partidas.",
@@ -935,10 +937,12 @@ export default {
   "matches.tabBuilds": "Builds",
   "matches.tabDiagram": "Diagrama",
   "matches.tabStats": "Estadísticas",
+  "matches.teamN": "Equipo {n}",
   "matches.teamResult": "Equipo {team}: {result}",
   "matches.teamTab": "Equipo {team} · {result}",
   "matches.teamUnreadable": "No se puede leer una build de este equipo",
   "matches.unfinished": "Sin terminar",
+  "matches.winners": "Ganadores",
   "matches.won": "Ganó",
 
   "menu.characterBuilder": "Creador de personajes",
