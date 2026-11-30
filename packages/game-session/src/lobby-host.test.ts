@@ -1892,6 +1892,40 @@ describe("a Team Lobby (#1458)", () => {
     expect(sideOf(host)?.chosen).toMatchObject({ proposerId: idOf(host), reason: "votes" });
   });
 
+  it.each(["withdraws", "re-proposes", "leaves"] as const)(
+    "asks a voter again when the proposer it voted for %s (#4447)",
+    async (how) => {
+      const { lobby, members } = await teamLobby(["Ann", "Bob"], [0, 0, 0]);
+      const [host, ann, bob] = members;
+      if (host === undefined || ann === undefined || bob === undefined) {
+        throw new Error("three members");
+      }
+      await begin(lobby);
+      ann.connection.propose([WARRIOR, RANGER, MONK, NECRO]);
+      await settle();
+      bob.connection.vote(idOf(ann));
+      await settle();
+      if (how === "withdraws") {
+        ann.connection.propose(null);
+      } else if (how === "re-proposes") {
+        ann.connection.propose([RANGER, WARRIOR, MONK, NECRO]);
+      } else {
+        await ann.connection.disconnect();
+      }
+      await settle();
+      expect(hasVoted(bob)).toBe(false);
+      host.connection.vote(null);
+      if (how !== "leaves") {
+        ann.connection.vote(null);
+      }
+      await settle();
+      expect(teamOf(host)?.stage).toBe("vote");
+      bob.connection.vote(null);
+      await settle();
+      expect(teamOf(host)?.stage).toBe("claim");
+    },
+  );
+
   it("waits in the vote for a human away until its window runs out, then goes on without it (#4447)", async () => {
     const { lobby, members } = await teamLobby(["Ann"], [0, 0]);
     const [host, ann] = members;
@@ -1938,15 +1972,18 @@ describe("a Team Lobby (#1458)", () => {
     await settle();
     expect(readyOf("Ann")).toBe(true);
     expect(readyOf("Bob")).toBe(false);
-    // The proposal it voted for withdrawn: the vote drops, ready stays.
+    // The proposal it voted for withdrawn: the vote drops, and it is asked again (#4447).
     ann.connection.vote(idOf(host));
     await settle();
     host.connection.propose(null);
     await settle();
     expect(sideOf(ann)?.proposals.flatMap(({ voterIds }) => voterIds)).toEqual([]);
-    expect(readyOf("Ann")).toBe(true);
+    expect(readyOf("Ann")).toBe(false);
     host.connection.vote(idOf(ann));
     bob.connection.vote(idOf(bob));
+    await settle();
+    expect(teamOf(host)?.stage).toBe("vote");
+    ann.connection.vote(idOf(ann));
     await settle();
     expect(teamOf(host)?.stage).toBe("claim");
   });
@@ -2140,7 +2177,9 @@ describe("a Team Lobby (#1458)", () => {
       ["Host", 0, false],
       ["Bob", 0, false],
     ]);
-    // The rest had voted: the vote is over at once, with a preset team.
+    // The rest voted for it, so are asked again (#4447).
+    expect(teamOf(host)?.stage).toBe("vote");
+    await finishVote([host, bob]);
     expect(sideOf(host)?.chosen?.reason).toBe("preset");
   });
 

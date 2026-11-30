@@ -1792,11 +1792,18 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
       (member) => member.bot !== null || member.team === null || member.ready,
     );
 
-  /** `proposerId`'s proposal gone, and the votes for it back to none. */
+  /**
+   * `proposerId`'s proposal gone, and the votes for it back to none. In the
+   * vote, its voters are asked again: readiness alone ends the stage (#4447).
+   */
   const dropProposal = (side: TeamSide, proposerId: string): boolean => {
     for (const [voterId, votedFor] of side.votes) {
       if (votedFor === proposerId) {
         side.votes.delete(voterId);
+        const voter = members.get(voterId);
+        if (voter !== undefined && teamLobby?.stage === "vote") {
+          voter.ready = false;
+        }
       }
     }
     return side.proposals.delete(proposerId);
