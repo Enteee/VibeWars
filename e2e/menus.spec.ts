@@ -97,6 +97,36 @@ test("#1272: the editor's Discard question takes the status's room: the bar stay
   await expect(bar.getByRole("button", { name: "Save", exact: true })).toBeInViewport();
 });
 
+for (const editor of [
+  { rail: "Team Builder", open: "New team build" },
+  { rail: "Character Builder", open: "New character" },
+]) {
+  test(`#4466: on a phone, the ${editor.rail}'s Discard question stays out with Save, where it can be answered`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 400, height: 760 });
+    await page.goto("./");
+    await openRail(page, editor.rail);
+    await page.getByRole("button", { name: editor.open, exact: true }).click();
+    await page.locator("input.editor-name").fill("Rurik");
+    const bar = page.locator("#topbar");
+    const discard = bar.getByRole("button", { name: "Discard", exact: true });
+    const keep = bar.getByRole("button", { name: "Keep editing", exact: true });
+
+    await page.keyboard.press("Escape");
+    await expect(bar.getByText("Discard changes?")).toBeInViewport();
+    await expect(discard).toBeInViewport();
+    await expect(keep).toBeInViewport();
+    await keep.click();
+    await expect(bar.getByRole("button", { name: "Save", exact: true })).toBeInViewport();
+    await expect(page.locator("input.editor-name")).toHaveValue("Rurik");
+
+    await page.keyboard.press("Escape");
+    await discard.click();
+    await expect(page.locator("input.editor-name")).toHaveCount(0);
+  });
+}
+
 test("#1526: a guest joins from the title bar, follows the host's mode, and leaves to a lobby of its own", async ({
   browser,
 }) => {

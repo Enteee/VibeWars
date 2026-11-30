@@ -273,9 +273,10 @@ body {
   }
 
   /* An editor's own ⋯ stays out with Save: its menu cannot open
-     from inside this one (#1902). */
+     from inside this one (#1902). So does the question standing in for
+     Save, as "Discard changes?" (#4466). */
   #topbar.has-more .topbar-actions,
-  #topbar.has-more .topbar-screen-actions > :not(.primary, .editor-more-wrap) {
+  #topbar.has-more .topbar-screen-actions > :not(.primary, .editor-more-wrap, .inline-confirm) {
     display: none;
   }
 
