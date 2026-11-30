@@ -45,6 +45,13 @@ export type FullscreenKeyboard =
  */
 let hinted: Element | null = null;
 
+/**
+ * The fullscreen entry Esc was asked for (#4413): once per entry, however
+ * many buttons are attached. Chromium aborts a `lock` superseded by a
+ * second one, which would read as a refusal. Cleared when fullscreen is left.
+ */
+let held: Element | null = null;
+
 /** Tell the player, once per entry, that Esc leaves fullscreen here. */
 function hintEsc(doc: FullscreenDocument): void {
   const entry = doc.fullscreenElement;
@@ -91,6 +98,7 @@ export function attachFullscreenButton(
   const holdEsc = (): void => {
     if (doc.fullscreenElement === null) {
       hinted = null;
+      held = null;
       keyboard?.unlock();
       return;
     }
@@ -98,6 +106,10 @@ export function attachFullscreenButton(
       hintEsc(doc);
       return;
     }
+    if (doc.fullscreenElement === held) {
+      return;
+    }
+    held = doc.fullscreenElement;
     // Only Esc: no keys at all would lock every key, system ones too.
     keyboard.lock(["Escape"]).catch((error: unknown) => {
       // A frame without permission, an insecure page: Esc is the browser's.
@@ -111,8 +123,9 @@ export function attachFullscreenButton(
   };
   paint();
   // A match's button comes and goes inside one fullscreen: it takes Esc
-  // on arrival, and its cleanup never lets go, since the top bar's button
-  // stays attached. Leaving fullscreen lets go (#4413).
+  // on arrival unless another button already has, and its cleanup never
+  // lets go, since the top bar's button stays attached. Leaving fullscreen
+  // lets go (#4413).
   if (doc.fullscreenElement !== null) {
     holdEsc();
   }

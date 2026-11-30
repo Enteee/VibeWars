@@ -61,12 +61,26 @@ function fakeDocument(enabled: boolean) {
   };
 }
 
-/** Keyboard Lock as Chromium has it: `lock` resolves, or is refused. */
+/**
+ * Keyboard Lock as Chromium has it: `lock` resolves, or is refused, and a
+ * second `lock` before the first settles aborts the first.
+ */
 function fakeKeyboard(refuse = false) {
+  let pending: ((error: Error) => void) | null = null;
   return {
-    lock: vi.fn((_keys: string[]) =>
-      refuse ? Promise.reject(new Error("not allowed")) : Promise.resolve(),
-    ),
+    lock: vi.fn((_keys: string[]) => {
+      pending?.(new DOMException("superseded by a subsequent lock()", "AbortError"));
+      if (refuse) {
+        return Promise.reject(new Error("not allowed"));
+      }
+      return new Promise<void>((resolve, reject) => {
+        pending = reject;
+        setTimeout(() => {
+          pending = null;
+          resolve();
+        }, 0);
+      });
+    }),
     unlock: vi.fn(),
   };
 }
@@ -164,13 +178,31 @@ describe("Esc in fullscreen (#4413)", () => {
     expect(keyboard.unlock).toHaveBeenCalledOnce();
   });
 
-  it("holds Esc when attached while already fullscreen", () => {
+  it("holds Esc when attached while already fullscreen, once a button has it", () => {
+    const keyboard = fakeKeyboard();
+    const page = fakeDocument(true);
+    page.doc.fullscreenElement = ENTRY;
+    attachTo(page, keyboard);
+    expect(keyboard.lock).toHaveBeenCalledOnce();
+    expect(keyboard.lock).toHaveBeenLastCalledWith(["Escape"]);
+    attachTo(page, keyboard);
+    expect(keyboard.lock).toHaveBeenCalledOnce();
+    page.set(false);
+  });
+
+  it("asks once per entry with two buttons, so Chromium aborts nothing", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const keyboard = fakeKeyboard();
     const topbar = attach(true, keyboard);
-    topbar.page.set(true);
     attachTo(topbar.page, keyboard);
+    topbar.page.set(true);
+    await settle();
+    expect(keyboard.lock).toHaveBeenCalledOnce();
+    expect(warn).not.toHaveBeenCalled();
+    expect(toast).not.toHaveBeenCalled();
+    topbar.page.set(false);
+    topbar.page.set(true);
     expect(keyboard.lock).toHaveBeenCalledTimes(2);
-    expect(keyboard.lock).toHaveBeenLastCalledWith(["Escape"]);
     topbar.page.set(false);
   });
 
