@@ -45,36 +45,68 @@ export function readZipEntry(zip, name) {
 }
 
 /**
- * @typedef {{ type?: string, apiName?: string, class?: string, method?: string, startTime: number, params?: { selector?: string, url?: string, expression?: string } }} TraceEvent
+ * @typedef {{ type?: string, callId?: string, apiName?: string, class?: string, method?: string, startTime?: number, endTime?: number, error?: { message?: string }, params?: { selector?: string, url?: string, expression?: string } }} TraceEvent
  */
 
+const SLOW_MS = 5000;
+const MAX_ERRORED = 10;
+
 /**
- * The last actions of a trace.trace (JSON lines): time, name, target.
+ * The timeline of a trace.trace (JSON lines): each action's start relative to
+ * the first, its duration, name, target and error. An action with no `after`
+ * is the one the test died in. The last `limit` actions are kept, plus every
+ * running one and the last ten errored ones, however old.
  * @param {string} traceText
  * @param {number} [limit]
  * @returns {string[]}
  */
 export function traceSummary(traceText, limit = TRACE_ACTIONS) {
-  const actions = [];
+  /** @type {Map<string, { start: number, name: string, target: string, end?: number, err?: string }>} */
+  const calls = new Map();
   for (const line of traceText.split("\n")) {
-    if (!line.includes('"before"')) continue;
+    if (!line.includes('"before"') && !line.includes('"after"')) continue;
     /** @type {TraceEvent} */
     let ev;
     try {
       const parsed = /** @type {unknown} */ (JSON.parse(line));
-      ev = /** @type {TraceEvent} */ (parsed);
+      ev = /** @type {TraceEvent} */ (parsed ?? {});
     } catch {
       continue;
     }
-    if (ev.type !== "before") continue;
-    const p = ev.params ?? {};
-    const target = p.selector ?? p.url ?? p.expression ?? "";
-    const name = ev.apiName ?? (ev.class ?? "") + "." + (ev.method ?? "");
-    actions.push(
-      String(Math.round(ev.startTime)) + " " + name + " " + target.slice(0, 200).trimEnd(),
-    );
+    if (typeof ev.callId !== "string") continue;
+    if (ev.type === "before" && typeof ev.startTime === "number") {
+      const p = ev.params ?? {};
+      calls.set(ev.callId, {
+        start: ev.startTime,
+        name: ev.apiName ?? (ev.class ?? "") + "." + (ev.method ?? ""),
+        target: (p.selector ?? p.url ?? p.expression ?? "").slice(0, 200).trimEnd(),
+      });
+    } else if (ev.type === "after") {
+      const c = calls.get(ev.callId);
+      if (!c) continue;
+      if (typeof ev.endTime === "number") c.end = ev.endTime;
+      const msg = ev.error?.message;
+      if (typeof msg === "string") c.err = (msg.split("\n")[0] ?? "").slice(0, 200);
+    }
   }
-  return actions.slice(-limit);
+  const all = [...calls.values()];
+  if (all.length === 0) return [];
+  const t0 = Math.min(...all.map((c) => c.start));
+  const span = Math.round(Math.max(...all.map((c) => c.end ?? c.start)) - t0);
+  const slow = all.filter((c) => c.end !== undefined && c.end - c.start > SLOW_MS).length;
+  const keep = new Set(all.slice(-limit));
+  for (const c of all) if (c.end === undefined) keep.add(c);
+  for (const c of all.filter((x) => x.err !== undefined).slice(-MAX_ERRORED)) keep.add(c);
+  const rows = all
+    .filter((c) => keep.has(c))
+    .map((c) => {
+      const start = String(Math.round(c.start - t0)).padStart(7);
+      const dur = (c.end === undefined ? "-" : String(Math.round(c.end - c.start))).padStart(6);
+      const err = c.err === undefined ? "" : "  ERR " + c.err;
+      const run = c.end === undefined ? "  (still running at end)" : "";
+      return `+${start} ${dur}  ${c.name}  ${c.target}${err}${run}`.replace(/ +(?=\n|$)/, "");
+    });
+  return [`trace spans ${String(span)} ms, ${String(slow)} actions over 5 s`, ...rows];
 }
 
 /** @param {string} root */
@@ -98,7 +130,10 @@ export function describeFailure(dir, title) {
   if (existsSync(tracePath)) {
     try {
       const trace = readZipEntry(readFileSync(tracePath), TRACE_ENTRY).toString("utf8");
-      out.push("--- last actions (ms, action, target) ---", ...traceSummary(trace));
+      out.push(
+        "--- actions (start +ms, duration ms, action, target[, error]) ---",
+        ...traceSummary(trace),
+      );
     } catch (e) {
       out.push("trace unreadable: " + (e instanceof Error ? e.message : String(e)));
     }
