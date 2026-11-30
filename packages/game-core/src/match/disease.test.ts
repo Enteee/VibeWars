@@ -370,7 +370,7 @@ describe("Disease spreads to the same kind of body (#3881)", () => {
     const match = standing([
       body("w", 1, vec2(0, 0)),
       creature("ghost", vec2(300, 0), "ghostly-hero", "ghostly-hero"),
-      creature("spirit", vec2(600, 0), "spirit", "spirit"),
+      creature("spirit", vec2(600, 0), "spirit", "binding-spirit"),
     ]);
     for (const id of ["ghost", "spirit"]) {
       get(match, id).statuses.apply("bleeding", 10, "w", NO_RANKS);

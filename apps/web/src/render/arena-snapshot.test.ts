@@ -57,6 +57,7 @@ import {
 } from "./sprite-stack.js";
 import { PROFESSION_GLYPH_SIZE } from "./arena-atlas.js";
 import { recordBreakable } from "./breakable-objects.js";
+import { isSpiritLook } from "./creature-shape.js";
 import {
   FLAG_PICK_RADIUS,
   STAND_RADIUS,
@@ -666,7 +667,13 @@ describe("isStackedFigure (ADR-0057, #4286)", () => {
   });
 
   it("keeps a knocked-down creature and a dead body flat", () => {
-    for (const look of ["ghostly-hero", "beast", "bone-minion", "spirit"] as const) {
+    for (const look of [
+      "ghostly-hero",
+      "beast",
+      "bone-minion",
+      "nature-spirit",
+      "binding-spirit",
+    ] as const) {
       expect(isStackedFigure(actor("c", 100, 100, 10, { creatureLook: look }))).toBe(false);
       expect(
         isStackedFigure(actor("c", 100, 100, 10, { creatureLook: look, knockedDown: true })),
@@ -699,7 +706,7 @@ describe("nameLabelBottom", () => {
       stackBadge(14).rise + stackBadge(14).radius,
     );
     expect(overheadRise(actor("a", 100, 100, 14, { dead: true }))).toBe(0);
-    expect(overheadRise(actor("a", 100, 100, 10, { creatureLook: "spirit" }))).toBe(0);
+    expect(overheadRise(actor("a", 100, 100, 10, { creatureLook: "binding-spirit" }))).toBe(0);
     // A beast stands as a figure since #4173, so it wears the badge too.
     expect(overheadRise(actor("a", 100, 100, 10, { creatureLook: "beast" }))).toBeGreaterThan(0);
   });
@@ -810,7 +817,7 @@ describe("placeFloatingText", () => {
 });
 
 describe("spiritRingAlpha (#3306)", () => {
-  const spirit = actor("winds", 100, 100, 10, { creatureLook: "spirit", auraRadius: 1190 });
+  const spirit = actor("winds", 100, 100, 10, { creatureLook: "binding-spirit", auraRadius: 1190 });
   const arena = (overrides: Partial<ArenaSnapshot>): ArenaSnapshot => ({
     ...EMPTY_SNAPSHOT,
     actors: [spirit],
@@ -1137,7 +1144,7 @@ describe("bodyGlyphLayout (#1037)", () => {
 
   it("gives a creature its kind's glyph, opaque, and keeps its size knocked down (#1162)", () => {
     for (const look of CREATURE_LOOKS.filter(
-      (look) => look !== "spirit" && creatureStack(look) === undefined,
+      (look) => !isSpiritLook(look) && creatureStack(look) === undefined,
     )) {
       const standing = bodyGlyphLayout(actor("c", 200, 100, 10, { creatureLook: look }));
       expect(standing).toEqual({
@@ -1193,10 +1200,12 @@ describe("bodyGlyphLayout (#1037)", () => {
   });
 
   it("gives a living spirit none, its wisp is its glyph, and greys a dead one's (#3306)", () => {
-    expect(bodyGlyphLayout(actor("c", 200, 100, 10, { creatureLook: "spirit" }))).toBeUndefined();
     expect(
-      bodyGlyphLayout(actor("c", 200, 100, 10, { creatureLook: "spirit", dead: true })),
-    ).toMatchObject({ glyph: { kind: "creature", look: "spirit" }, tint: DEAD_COLOUR });
+      bodyGlyphLayout(actor("c", 200, 100, 10, { creatureLook: "binding-spirit" })),
+    ).toBeUndefined();
+    expect(
+      bodyGlyphLayout(actor("c", 200, 100, 10, { creatureLook: "binding-spirit", dead: true })),
+    ).toMatchObject({ glyph: { kind: "creature", look: "binding-spirit" }, tint: DEAD_COLOUR });
   });
 
   it("greys a dead pet's glyph (#1162)", () => {

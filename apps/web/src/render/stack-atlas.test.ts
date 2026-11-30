@@ -23,6 +23,7 @@ import { presetEmblem } from "./cape-shape.js";
 import {
   STACK_BAKED_HEADINGS,
   STACK_EMBLEM_HEADINGS,
+  STACK_HEADINGS,
   STACK_OUTLINE_WIDTH,
   STACK_POSES,
   bakedFrame,
@@ -478,12 +479,12 @@ describe("StackAtlas (ADR-0057, #4031)", () => {
 });
 
 describe("StackAtlas creatures (#4171)", () => {
-  const SPIRIT: CreatureStackLook = { kind: "creature", look: "spirit" };
+  const SPIRIT: CreatureStackLook = { kind: "creature", look: "nature-spirit" };
   const GHOST: CreatureStackLook = { kind: "creature", look: "ghostly-hero" };
 
   it("bakes a creature look once, whoever's team summons it: a spirit 1 frame, a ghost 8 × 3", () => {
     const { atlas: made, surfaces } = atlas();
-    made.bake([SPIRIT, GHOST, SPIRIT, { kind: "creature", look: "spirit" }]);
+    made.bake([SPIRIT, GHOST, SPIRIT, { kind: "creature", look: "nature-spirit" }]);
     expect(made.bakedFigures).toBe(1 + 24);
     expect(surfaces.at(-1)?.frames.size).toBe(25);
     expect(made.frame(SPIRIT, 9, "contact-a")).toMatchObject({
@@ -495,19 +496,38 @@ describe("StackAtlas creatures (#4171)", () => {
     );
   });
 
+  it("bakes a binding spirit's ghost in its 16 headings, each its own frame (#4428)", () => {
+    const { atlas: made } = atlas();
+    const BOUND: CreatureStackLook = { kind: "creature", look: "binding-spirit" };
+    made.bake([BOUND, SPIRIT, BOUND]);
+    expect(made.bakedFigures).toBe(STACK_HEADINGS + 1);
+    const names = new Set(
+      Array.from(
+        { length: STACK_HEADINGS },
+        (_, bucket) => made.frame(BOUND, bucket, "contact-a")?.name,
+      ),
+    );
+    expect(names.size).toBe(STACK_HEADINGS);
+    expect(made.frame(BOUND, 3, "cast")).toMatchObject({
+      name: stackFrameName(stackLookKey(BOUND), 3, "stand"),
+      flipped: false,
+      radius: CREATURE_DRAWN_RADIUS["binding-spirit"],
+    });
+  });
+
   it("sizes a creature's frame by its drawn radius, every frame fitting, outline and all", () => {
     const { atlas: made } = atlas();
     made.bake([SPIRIT, GHOST]);
     const spirit = made.frame(SPIRIT, 0, "stand");
     const ghost = made.frame(GHOST, 0, "stand");
-    expect(spirit?.radius).toBe(CREATURE_DRAWN_RADIUS.spirit);
+    expect(spirit?.radius).toBe(CREATURE_DRAWN_RADIUS["nature-spirit"]);
     expect(ghost?.radius).toBe(CREATURE_DRAWN_RADIUS["ghostly-hero"]);
     expect((spirit?.width ?? 0) * (spirit?.height ?? 0)).toBeLessThan(
       (ghost?.width ?? 0) * (ghost?.height ?? 0),
     );
     const pad = STACK_OUTLINE_WIDTH * STACK_BAKE_SCALE;
     for (const [look, frame] of [
-      ["spirit", spirit],
+      ["nature-spirit", spirit],
       ["ghostly-hero", ghost],
     ] as const) {
       const stack = creatureStack(look);

@@ -246,7 +246,12 @@ describe("toArenaSnapshot", () => {
       ...player(`me/c${String(i + 1)}`, 0),
       creature: {
         ownerId: "me",
-        kind: look === "beast" ? "pet" : look === "spirit" ? "spirit" : "minion",
+        kind:
+          look === "beast"
+            ? "pet"
+            : look === "nature-spirit" || look === "binding-spirit"
+              ? "spirit"
+              : "minion",
         look,
         mode: null,
         armedAttack: null,

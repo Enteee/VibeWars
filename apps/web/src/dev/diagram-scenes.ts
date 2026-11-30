@@ -110,7 +110,7 @@ export const BENCH_SCENES: readonly DiagramScene[] = [
       y: i < 8 ? 960 : 1240,
     })),
     creatures: Array.from({ length: 24 }, (_, i) => ({
-      look: i < 8 ? "spirit" : "bone-minion",
+      look: i < 4 ? "nature-spirit" : i < 8 ? "binding-spirit" : "bone-minion",
       team: i % 2,
       x: 1400 + (i % 12) * 36,
       y: i < 12 ? 1060 : 1140,
@@ -124,9 +124,9 @@ export const BENCH_SCENES: readonly DiagramScene[] = [
     camera: { x: 1600, y: 1100, zoom: 2.4 },
     actors: [{ profession: "ritualist", team: 0, x: 1520, y: 1080 }],
     creatures: [
-      { look: "spirit", team: 0, x: 1560, y: 1050 },
-      { look: "spirit", team: 0, x: 1590, y: 1090 },
-      { look: "spirit", team: 1, x: 1550, y: 1130 },
+      { look: "binding-spirit", team: 0, x: 1560, y: 1050 },
+      { look: "binding-spirit", team: 0, x: 1590, y: 1090 },
+      { look: "binding-spirit", team: 1, x: 1550, y: 1130 },
       { look: "ghostly-hero", team: 0, x: 1660, y: 1060 },
       { look: "ghostly-hero", team: 1, x: 1690, y: 1130 },
     ],

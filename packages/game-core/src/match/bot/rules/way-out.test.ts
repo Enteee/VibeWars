@@ -25,7 +25,7 @@ describe("play-build's way out (#1930)", () => {
       creature: {
         ownerId: "sin",
         kind: "spirit",
-        look: "spirit",
+        look: "binding-spirit",
         name: id,
         expiresInSeconds: Number.POSITIVE_INFINITY,
         ageSeconds: 0,

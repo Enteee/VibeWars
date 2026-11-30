@@ -118,7 +118,7 @@ describe("creature ornaments (#2047)", () => {
 
   it("gives a spirit no dashed aura (#3306) and keeps the other rings whole", () => {
     const [halo] = creatureOrnament("ghostly-hero", 0, 0, 13.5, 0);
-    expect(creatureOrnament("spirit", 0, 0, 10, 0)).toEqual([]);
+    expect(creatureOrnament("binding-spirit", 0, 0, 10, 0)).toEqual([]);
     expect(halo?.kind === "ring" && halo.arcs).toEqual([{ from: 0, to: 2 * Math.PI }]);
   });
 

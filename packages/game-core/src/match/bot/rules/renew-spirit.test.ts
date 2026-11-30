@@ -28,7 +28,7 @@ describe("play-build renews a spirit near its end (#1947)", () => {
         creature: {
           ownerId: "r",
           kind: "spirit",
-          look: "spirit",
+          look: "binding-spirit",
           name: "s",
           expiresInSeconds: left,
           ageSeconds: 60 - left,

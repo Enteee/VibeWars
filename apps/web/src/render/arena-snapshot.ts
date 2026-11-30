@@ -37,6 +37,7 @@ import type { AttackCast, SpellCast } from "./attack-clock.js";
 import type { ConditionCue } from "./body-conditions.js";
 import type { RenderableBreakable } from "./breakable-objects.js";
 import type { CapeLook } from "./cape-shape.js";
+import { isSpiritLook } from "./creature-shape.js";
 import {
   LYING_LIFTS,
   LYING_PIVOT,
@@ -1061,7 +1062,7 @@ export function spiritRingAlpha(
   snapshot: Pick<ArenaSnapshot, "targetId" | "hoverId">,
   actor: RenderableActor,
 ): number | undefined {
-  if (actor.creatureLook !== "spirit" || actor.dead || actor.auraRadius === undefined) {
+  if (!isSpiritLook(actor.creatureLook) || actor.dead || actor.auraRadius === undefined) {
     return undefined;
   }
   const focused = actor.id === snapshot.targetId || actor.id === snapshot.hoverId;
@@ -1386,7 +1387,7 @@ export interface BodyGlyphLayout {
  * living spirit, whose wisp is its glyph and whose core it would hide (#3306).
  */
 export function bodyGlyphLayout(actor: RenderableActor): BodyGlyphLayout | undefined {
-  if (actor.creatureLook === "spirit" && !actor.dead) {
+  if (isSpiritLook(actor.creatureLook) && !actor.dead) {
     return undefined;
   }
   const creature = actor.creatureLook !== undefined;
