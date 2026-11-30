@@ -1001,9 +1001,9 @@ test("a 1v1 lists every character, team members too, and one click plays the one
 test("a spectator presses Watch and follows the match 10 s late, with nothing to act with (#480)", async ({
   browser,
 }) => {
-  // The pre-match countdown (#3818), the boot, the 10 s delay and what is
-  // left of the arena's build after it come before the first look: 34-38 s
-  // after the click locally (#4462). 120 s until #4432 cuts the build.
+  // The pre-match countdown (#3818), the boot and the 10 s delay come before
+  // the first look, the arena built inside the delay (#4462): 22-23 s after
+  // the click, 75-79 s for the whole test locally: 120 s is 1.5x that.
   test.setTimeout(120_000);
   const { context, pages } = await openPeers(browser, 3);
   const [host, guest, watcher] = pages as [Page, Page, Page];
@@ -1033,10 +1033,10 @@ test("a spectator presses Watch and follows the match 10 s late, with nothing to
       )
       .toEqual({ notice: "Watching, 10 s behind…", hudTop: true });
     // The first delayed snapshot: the arena, following team 1's first seat.
-    // 15-20 s after the notice locally: the delay, then on software GL what
-    // of the build did not fit in it (#4462).
+    // 10.5-11.5 s after the notice locally: the delay, its build fitting in
+    // it on software GL since #4432 (#4462).
     const target = watcher.locator(".hud-target-text");
-    await expect(target).toHaveText("Host", { timeout: 30_000 });
+    await expect(target).toHaveText("Host", { timeout: 20_000 });
     await expect(watcher.locator(".hud-watching")).toHaveText("Watching · 10 s delay");
     await expect(watcher.locator(".arena-notice")).toHaveCount(0);
     await expect(watcher.locator("#viewport canvas:not(.compass)")).toBeVisible();
