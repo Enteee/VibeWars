@@ -436,6 +436,83 @@ for (const [held, device, free] of [
   });
 }
 
+for (const viewport of [PIXEL_8A_LANDSCAPE.viewport, { width: 844, height: 390 }]) {
+  test.describe(`a phone held on its side at ${String(viewport.width)}x${String(viewport.height)}, before the start, its target under many effects (#4484)`, () => {
+    test.use({ ...PIXEL_8A_LANDSCAPE, viewport });
+
+    test("the line before the start sits beside the scoreboard, the effects beside the target's bars: the frame grows no taller, the arena's middle free", async ({
+      page,
+    }) => {
+      await phoneMatch(page, viewport, undefined, true);
+      // The line before the start and a foe's twenty effects, put in and
+      // measured in one task, so no frame's update takes them out first.
+      const { before, after, monitor, line, scoreboard, compass } = await page.evaluate(() => {
+        const frame = document.querySelector<HTMLElement>(".hud-target");
+        const list = frame?.querySelector<HTMLElement>(".effects-monitor");
+        const pre = document.querySelector<HTMLElement>(".hud-pre-match");
+        const score = document.querySelector<HTMLElement>(".hud-scoreboard");
+        const rose = document.querySelector<HTMLElement>(".compass");
+        if (
+          frame === null ||
+          list === null ||
+          list === undefined ||
+          pre === null ||
+          score === null ||
+          rose === null
+        ) {
+          throw new Error(
+            "no target frame, effects monitor, pre-match line, scoreboard or compass",
+          );
+        }
+        const boxOf = (element: Element): Box => {
+          const { x, y, width, height } = element.getBoundingClientRect();
+          return { x, y, width, height };
+        };
+        pre.hidden = true;
+        const shown = boxOf(frame);
+        for (let i = 0; i < 20; i += 1) {
+          const effect = document.createElement("div");
+          effect.className = "effect";
+          const icon = document.createElement("img");
+          icon.className = "effect-icon";
+          const bar = document.createElement("div");
+          bar.className = "effect-bar";
+          effect.append(icon, bar);
+          list.append(effect);
+        }
+        list.hidden = false;
+        pre.textContent = "Starting in 3";
+        pre.hidden = false;
+        return {
+          before: shown,
+          after: boxOf(frame),
+          monitor: boxOf(list),
+          line: boxOf(pre),
+          scoreboard: boxOf(score),
+          compass: boxOf(rose),
+        };
+      });
+      expect(after.height, "the frame is as tall as with no effects").toBeCloseTo(before.height, 0);
+      expect(after.y, "the frame stays where it was").toBeCloseTo(before.y, 0);
+      expect(after.y + after.height, "the frame ends above the arena's middle").toBeLessThan(
+        (viewport.height * (1 - 0.3)) / 2,
+      );
+      expect(after.x + after.width, "the frame ends left of the compass").toBeLessThanOrEqual(
+        compass.x,
+      );
+      expect(monitor.x, "the effects are right of the bars").toBeGreaterThan(after.x + 100);
+      expect(monitor.y + monitor.height, "the effects end inside the frame").toBeLessThanOrEqual(
+        after.y + after.height,
+      );
+      expect(overlaps(line, scoreboard), "the line misses the scoreboard").toBe(false);
+      expect(overlaps(line, after), "the line misses the frame").toBe(false);
+      expect(line.x + line.width, "the line ends left of the compass").toBeLessThanOrEqual(
+        compass.x,
+      );
+    });
+  });
+}
+
 for (const [held, device] of [
   ["upright, 360 px wide", { ...PIXEL_8A_PORTRAIT, viewport: { width: 360, height: 780 } }],
   ["on its side", PIXEL_8A_LANDSCAPE],

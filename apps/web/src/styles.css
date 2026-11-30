@@ -10422,6 +10422,81 @@ body:has(> .splash) #app {
   }
 }
 
+/* A phone on its side (#4484): the arena's middle starts just under the
+   target frame, so nothing grows the top column downwards. The line before
+   the start sits beside the scoreboard, not between it and the frame; the
+   target's effects sit beside its bars, as tall as they are, and scroll
+   there. The bars take what is left of the top column's room (.hud-top),
+   less the effects, the frame's padding, border and chain mark. */
+@media (pointer: coarse) and (width > 30rem) and (height <= 30rem) {
+  :root {
+    --hud-top-room: min(
+      max(calc(100vw - 30rem), 18rem),
+      calc(100vw - 2 * (var(--compass-right) + var(--compass-size) + 0.5rem))
+    );
+    --hud-target-effects: calc(4 * 16px + 3 * 4px);
+    --hud-target-bars: min(
+      260px,
+      calc(var(--hud-top-room) - var(--hud-target-effects) - 1.9rem - 18px)
+    );
+  }
+
+  .hud-top {
+    display: grid;
+    grid-template-columns: 1fr auto auto 1fr;
+    justify-content: center;
+    justify-items: center;
+    column-gap: 0;
+  }
+
+  .hud-top > * {
+    grid-column: 1 / -1;
+  }
+
+  .hud-top > .hud-scoreboard {
+    grid-row: 1;
+    grid-column: 2;
+  }
+
+  .hud-top > .hud-pre-match {
+    grid-row: 1;
+    grid-column: 3;
+    margin-inline-start: 0.4rem;
+  }
+
+  .hud-target {
+    display: grid;
+    grid-template-columns: auto auto;
+    column-gap: 0.4rem;
+    justify-items: center;
+  }
+
+  .hud-target > :not(.effects-monitor) {
+    grid-column: 1;
+  }
+
+  .hud-target-health {
+    width: var(--hud-target-bars);
+  }
+
+  .hud-target-cast {
+    width: min(220px, var(--hud-target-bars));
+  }
+
+  /* Sized as if empty, so only the bars beside it give the frame its height. */
+  .hud-target > .effects-monitor {
+    grid-row: 1 / span 3;
+    grid-column: 2;
+    align-self: stretch;
+    align-content: flex-start;
+    justify-content: flex-start;
+    width: var(--hud-target-effects);
+    contain: size;
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+}
+
 /* A finger in the editors (#3777): the same 12 px floor. */
 @media (pointer: coarse) {
   .weapon-set-key,
