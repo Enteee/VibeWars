@@ -37,16 +37,16 @@ const ENTRY = {} as Element;
 
 /** A document whose fullscreen the test flips, as the browser would. */
 function fakeDocument(enabled: boolean) {
-  let change: (() => void) | undefined;
+  const listeners = new Set<() => void>();
   const doc = {
     fullscreenEnabled: enabled,
     fullscreenElement: null as Element | null,
     exitFullscreen: vi.fn(() => Promise.resolve()),
     addEventListener: (_type: string, listener: () => void) => {
-      change = listener;
+      listeners.add(listener);
     },
-    removeEventListener: () => {
-      change = undefined;
+    removeEventListener: (_type: string, listener: () => void) => {
+      listeners.delete(listener);
     },
   };
   return {
@@ -54,7 +54,9 @@ function fakeDocument(enabled: boolean) {
     /** The browser enters or leaves fullscreen, by a click or its own Esc. */
     set(fullscreen: boolean) {
       doc.fullscreenElement = fullscreen ? ENTRY : null;
-      change?.();
+      for (const listener of [...listeners]) {
+        listener();
+      }
     },
   };
 }
@@ -72,9 +74,13 @@ function fakeKeyboard(refuse = false) {
 /** \`keyboard\` undefined is a browser without Keyboard Lock, as Firefox. */
 function attach(enabled = true, ...keyboards: [FullscreenKeyboard?]) {
   const keyboard = keyboards.length === 0 ? fakeKeyboard() : keyboards[0];
+  return attachTo(fakeDocument(enabled), keyboard);
+}
+
+/** Another button on `page`, as the top bar's and a match's share one. */
+function attachTo(page: ReturnType<typeof fakeDocument>, keyboard: FullscreenKeyboard) {
   const button = new FakeButton();
   const target = { requestFullscreen: vi.fn(() => Promise.resolve()) };
-  const page = fakeDocument(enabled);
   const detach = attachFullscreenButton(
     button as unknown as HTMLButtonElement,
     target as unknown as HTMLElement,
@@ -147,13 +153,25 @@ describe("Esc in fullscreen (#4413)", () => {
     expect(keyboard.unlock).toHaveBeenCalledOnce();
   });
 
-  it("lets go of Esc when detached", () => {
+  it("keeps Esc held when one of two buttons is detached in fullscreen", () => {
     const keyboard = fakeKeyboard();
-    const { page, detach } = attach(true, keyboard);
-    page.set(true);
-    detach();
+    const topbar = attach(true, keyboard);
+    const match = attachTo(topbar.page, keyboard);
+    topbar.page.set(true);
+    match.detach();
+    expect(keyboard.unlock).not.toHaveBeenCalled();
+    topbar.page.set(false);
     expect(keyboard.unlock).toHaveBeenCalledOnce();
-    page.set(false);
+  });
+
+  it("holds Esc when attached while already fullscreen", () => {
+    const keyboard = fakeKeyboard();
+    const topbar = attach(true, keyboard);
+    topbar.page.set(true);
+    attachTo(topbar.page, keyboard);
+    expect(keyboard.lock).toHaveBeenCalledTimes(2);
+    expect(keyboard.lock).toHaveBeenLastCalledWith(["Escape"]);
+    topbar.page.set(false);
   });
 
   it("says Esc leaves where there is no Keyboard Lock", () => {

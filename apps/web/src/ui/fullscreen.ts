@@ -110,12 +110,17 @@ export function attachFullscreenButton(
     holdEsc();
   };
   paint();
+  // A match's button comes and goes inside one fullscreen: it takes Esc
+  // on arrival, and its cleanup never lets go, since the top bar's button
+  // stays attached. Leaving fullscreen lets go (#4413).
+  if (doc.fullscreenElement !== null) {
+    holdEsc();
+  }
   button.addEventListener("click", toggle);
   doc.addEventListener("fullscreenchange", change);
   return () => {
     button.removeEventListener("click", toggle);
     doc.removeEventListener("fullscreenchange", change);
-    keyboard?.unlock();
   };
 }
 
