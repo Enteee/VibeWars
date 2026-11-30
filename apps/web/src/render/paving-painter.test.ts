@@ -1,9 +1,10 @@
 import { distancePointToSegment, pointInPolygon, type Vec2 } from "@vibewars/game-core";
+import { ROUGHEN } from "@vibewars/game-maps/roughen";
 import type { MapPaving } from "@vibewars/game-maps/schema";
 import { describe, expect, it } from "vitest";
 
 import { BIOME, pavingPalette } from "./arena-palette.js";
-import { tunnelCover, tunnelsHolding } from "./layer-surfaces.js";
+import { shapeOutline, tunnelCover, tunnelsHolding } from "./layer-surfaces.js";
 import { elevationOf } from "./render-order.js";
 import {
   MAX_PAVING_STONES,
@@ -20,6 +21,7 @@ import {
   pavingTextureSizes,
   pavingHoles,
   pavingTunnelPieces,
+  roughPavings,
 } from "./paving-painter.js";
 
 const colours = BIOME.desert.paving;
@@ -116,7 +118,9 @@ describe("paving (#3210)", () => {
       });
       paintPaving(context, drawing, STONE, 1, [], []);
       const hex = (colour: number): string => `#${colour.toString(16).padStart(6, "0")}`;
-      expect(filled.filter((fill) => fill === STONE)).toHaveLength(drawing.stones.length);
+      expect(filled.filter((fill) => fill === STONE)).toHaveLength(
+        drawing.stones.length + drawing.loose.length,
+      );
       expect(filled).not.toContain(hex(colours[look].stone));
       expect(filled).toContain(hex(colours[look].rim));
       expect(filled).toContain(hex(colours[look].bed));
@@ -358,5 +362,49 @@ describe("pavingTunnelPieces (#3272)", () => {
     expect(pavingHoles(drawing, 2, size, [{ layer: 0, outline: box(150, 120, 190, 160) }])).toEqual(
       [],
     );
+  });
+});
+
+describe("roughPavings (#4304)", () => {
+  const map = { id: "moss-vale", width: 1000, height: 1000 };
+  const lava: MapPaving = { ...street({ id: "flow" }), look: "lava" };
+
+  it("roughens a stone paving the same on every load, a point every L at most", () => {
+    const [rough] = roughPavings(map, [street()]);
+    expect(roughPavings(map, [street()])).toEqual([rough]);
+    const outline = rough === undefined ? [] : shapeOutline(rough.area);
+    const authored = shapeOutline(street().area);
+    const cuts = authored.reduce((sum, p, k) => {
+      const q = authored[(k + 1) % authored.length] ?? p;
+      return sum + Math.ceil(Math.hypot(q.x - p.x, q.y - p.y) / ROUGHEN.paving.L);
+    }, 0);
+    expect(outline).toHaveLength(cuts);
+    expect(outline).not.toEqual(authored);
+    const [other] = roughPavings({ ...map, id: "ember-pits" }, [street()]);
+    expect(other).not.toEqual(rough);
+  });
+
+  it("leaves lava as its zone's shape", () => {
+    expect(roughPavings(map, [lava])).toEqual([lava]);
+  });
+
+  it("lays a few loose stones over the ragged edge, inside the drawing's bounds", () => {
+    const [rough] = roughPavings(map, [street()]);
+    if (rough === undefined || !isStonePaving(rough)) {
+      throw new Error("the street stays a stone paving");
+    }
+    const drawing = pavingDrawing(rough, colours[rough.look]);
+    expect(drawing.loose.length).toBeGreaterThan(0);
+    expect(
+      drawing.loose.every((stone) => stone.some((corner) => !within(corner, drawing.outline))),
+    ).toBe(true);
+    const { x, y, width, height } = drawing.bounds;
+    for (const stone of drawing.loose) {
+      for (const corner of stone) {
+        expect(
+          corner.x >= x && corner.x <= x + width && corner.y >= y && corner.y <= y + height,
+        ).toBe(true);
+      }
+    }
   });
 });

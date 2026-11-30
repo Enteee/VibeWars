@@ -1261,7 +1261,13 @@ export const OUTSIDE_LOOK = {
     lip: 0xa9bbd0,
     deep: 0x0b0f14,
   }),
-  rock: gradeAll({ base: 0x3f3c37, grain: [0x36332f, 0x4a4640], crevice: 0x14120f, rim: 0xb4ad9f }),
+  rock: gradeAll({
+    base: 0x3f3c37,
+    grain: [0x36332f, 0x4a4640],
+    crevice: 0x14120f,
+    rim: 0xb4ad9f,
+    chunk: 0x55504a,
+  }),
   forest: gradeAll({
     base: 0x1c2a1f,
     grain: [0x18241a, 0x223226],

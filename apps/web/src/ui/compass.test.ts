@@ -368,6 +368,7 @@ describe("compassView (#1056)", () => {
           kind: "outline",
           outline: [vec2(0, 0), vec2(1850, 0), vec2(1850, 2000), vec2(0, 2000)],
           outside: "cliff",
+          rim: { rim: [], chunks: [] },
         },
       },
     });
