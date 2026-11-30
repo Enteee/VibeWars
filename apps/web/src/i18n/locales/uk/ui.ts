@@ -674,6 +674,7 @@ export default {
   "hud.leaveYes": "так",
   "hud.lordPercent": "Лорд {percent}%",
   "hud.menu": "Меню",
+  "hud.menuWarmup": "Меню — розминка, досі в черзі",
   "hud.moraleBoostOurs": "Бойовий дух! +{percent}%",
   "hud.moraleBoostTheirs": "Бойовий дух ворога",
   "hud.music": "Музика",

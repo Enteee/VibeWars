@@ -336,7 +336,7 @@ export function attackingSpirit(
 ): CreatureTemplate {
   return {
     kind: "spirit",
-    look: "spirit",
+    look: "binding-spirit",
     name,
     ...spiritBody(attributeId, levels),
     attack: {
@@ -380,7 +380,7 @@ export function protectiveSpirit(
 ): CreatureTemplate {
   return {
     kind: "spirit",
-    look: "spirit",
+    look: "binding-spirit",
     name,
     ...spiritBody(attributeId, levels),
     attack: undefined,

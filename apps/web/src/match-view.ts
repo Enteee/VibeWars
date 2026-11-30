@@ -99,6 +99,7 @@ import {
   flashTargetCast,
   renderLeave,
   attachHudMenu,
+  attachWarmup,
   renderKeyLabels,
   renderMute,
   refreshSkillBar,
@@ -111,6 +112,7 @@ import {
   updateFollowed,
   updateHud,
   updateRecharges,
+  type HudWarmup,
 } from "./ui/hud.js";
 import { labelWeaponSets, renderWeaponSets, weaponSetSlots } from "./ui/weapon-set-slots.js";
 import {
@@ -166,6 +168,8 @@ import type { MatchRecordFields } from "./storage/match-history.js";
 
 export interface MatchViewCallbacks {
   readonly onLeave: () => void;
+  /** Leave Queue in ☰ during a warmup (#4416); a match that is never one has none. */
+  readonly onLeaveQueue?: () => void;
   /** Surfaces connection trouble so the shell can tell the player. */
   readonly onConnectionChange?: (state: ConnectionState) => void;
   /** Once, on the first snapshot of the match finished (#881): how it ended for this player. */
@@ -304,8 +308,8 @@ export interface MatchView {
   record(): MatchRecordFields | undefined;
   /** Shows `line` over the result, or none. */
   setEndLine(line: EndLine | undefined): void;
-  /** A warmup's line under the score (#3899), `line`, kept up until set to none. */
-  setLabel(line: HTMLElement | undefined): void;
+  /** A warmup (#3899) as ☰ shows it (#4416), kept up until set to none. */
+  setWarmup(warmup: HudWarmup | undefined): void;
   /** What the camera shows (#3222), or nothing before its first frame or without a canvas. */
   camera(): CameraLook | undefined;
   /** Settles once a snapshot of the match from the host is drawn (#4329); a seat's own body is in it. */
@@ -992,6 +996,9 @@ export async function startMatchView(
   const leave = renderLeave(hud, callbacks.onLeave, options.kind === "play" && options.ranked);
   // Leave and the rest under one ☰ (#3923).
   const menu = attachHudMenu(hud, leave);
+  const setWarmup = attachWarmup(hud, () => {
+    callbacks.onLeaveQueue?.();
+  });
   // Options over the match (#454), a window like the music's (#2386): the
   // match goes on underneath.
   const optionsWindow = attachOptionsWindow(hud.options, parent, owner);
@@ -1635,8 +1642,6 @@ export async function startMatchView(
 
   /** The end line (#1997), made the first time it is set. */
   const setEndLine = endLineSetter(hud.end);
-  /** The warmup's line (#3899), while one is set. */
-  let label: HTMLElement | undefined;
 
   return {
     firstSnapshot: () => firstDrawn,
@@ -1680,16 +1685,7 @@ export async function startMatchView(
     },
     camera: () => camera?.look(),
     setEndLine,
-    setLabel(line) {
-      if (line === label) {
-        return;
-      }
-      label?.remove();
-      label = line;
-      if (line !== undefined) {
-        hud.top.insertBefore(line, hud.carriers);
-      }
-    },
+    setWarmup,
     async dispose(): Promise<void> {
       // Order matters: stop listening before tearing down, so a late
       // event cannot touch a destroyed scene.

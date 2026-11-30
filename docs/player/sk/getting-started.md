@@ -187,7 +187,9 @@ potom sa vrátite do svojho lobby. Hostiteľ môže kedykoľvek opustiť frontu 
 nepríde žiadny iný tím, okno krúžku odpočítava 30 s do
 **rozcvičky** na svojom tlačidle **Začať rozcvičku hneď**: zápasu vo vlastnom lobby proti náhodnému prednastavenému
 tímu botov. Nič sa za ňu nezapočítava, žiadne hodnotenie ani História
-zápasov, a celý čas zostávate vo fronte: hovorí to aj štítok v zápase.
+zápasov, a celý čas zostávate vo fronte: ☰ zápasu sa zmení na točiaci sa
+krúžok, ktorý to hovorí, a hostiteľ nájde **Opustiť frontu** v jeho zozname
+ako prvé.
 Rozcvičky idú jedna za druhou, kým sa nenájde tím; potom sa rozcvička
 okamžite skončí a idete do svojho zápasu. Hostiteľ môže
 stlačiť **Začať rozcvičku hneď** a nečakať; hosť vidí tlačidlo sivé. Vo

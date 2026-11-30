@@ -380,7 +380,7 @@ describe("spirits and spreading conditions across layers (ADR-0051)", () => {
       creature: {
         ownerId: "owner",
         kind: "spirit",
-        look: "spirit",
+        look: "binding-spirit",
         name: id,
         expiresInSeconds: Number.POSITIVE_INFINITY,
         ageSeconds: 0,

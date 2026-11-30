@@ -192,8 +192,9 @@ forlade køen fra ringens vindue; en gæst, der forlader den, tager hele
 gruppen ud af den. Så længe intet andet hold kommer, tæller ringens vindue
 30 s ned til en **opvarmning**, vist på dets knap **Start opvarmning nu**: en kamp i jeres egen lobby
 mod et tilfældigt forudindstillet hold af bots. Den tæller ikke for noget,
-ingen rating og ingen Kamphistorik, og du bliver i køen hele tiden: en
-etiket i kampen siger det. Den ene opvarmning følger den anden, indtil et
+ingen rating og ingen Kamphistorik, og du bliver i køen hele tiden: kampens
+☰ bliver til en snurrende ring, der siger det, og værten finder **Forlad
+kø** først i dens liste. Den ene opvarmning følger den anden, indtil et
 hold er fundet; så slutter opvarmningen med det samme, og du går til din
 kamp. Værten kan trykke på **Start opvarmning nu** i stedet for at
 vente; en gæst ser knappen gråtonet. Der er ingen opvarmninger i

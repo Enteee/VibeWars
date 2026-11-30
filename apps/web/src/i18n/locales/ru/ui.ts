@@ -671,6 +671,7 @@ export default {
   "hud.leaveYes": "да",
   "hud.lordPercent": "Лорд {percent}%",
   "hud.menu": "Меню",
+  "hud.menuWarmup": "Меню — разминка, всё ещё в очереди",
   "hud.moraleBoostOurs": "Прилив морали! +{percent}%",
   "hud.moraleBoostTheirs": "Прилив морали у врага",
   "hud.music": "Музыка",

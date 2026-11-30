@@ -648,6 +648,7 @@ export default {
   "hud.leaveYes": "כן",
   "hud.lordPercent": "לורד {percent}%",
   "hud.menu": "תפריט",
+  "hud.menuWarmup": "תפריט — חימום, עדיין בתור",
   "hud.moraleBoostOurs": "חיזוק מורל! +{percent}%",
   "hud.moraleBoostTheirs": "חיזוק מורל לאויב",
   "hud.music": "מוזיקה",

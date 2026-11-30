@@ -480,7 +480,7 @@ describe("wireIdentity (#1052)", () => {
       creature: {
         ...minion("p1").creature,
         kind: "spirit" as const,
-        look: "spirit" as const,
+        look: "nature-spirit" as const,
         name: "Favorable Winds",
         aura: summon?.kind === "summon" ? summon.creature.aura : undefined,
       },

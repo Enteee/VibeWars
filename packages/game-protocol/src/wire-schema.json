@@ -7895,6 +7895,7 @@
           "type": {
             "union": [
               { "literal": "beast" },
+              { "literal": "binding-spirit" },
               { "literal": "bone-fiend" },
               { "literal": "bone-horror" },
               { "literal": "bone-minion" },
@@ -7903,10 +7904,10 @@
               { "literal": "guard" },
               { "literal": "guild-lord" },
               { "literal": "jagged-horror" },
+              { "literal": "nature-spirit" },
               { "literal": "priest" },
               { "literal": "rat" },
               { "literal": "shambling-horror" },
-              { "literal": "spirit" },
               { "literal": "vampiric-horror" }
             ]
           }
@@ -9018,6 +9019,7 @@
                     "type": {
                       "union": [
                         { "literal": "beast" },
+                        { "literal": "binding-spirit" },
                         { "literal": "bone-fiend" },
                         { "literal": "bone-horror" },
                         { "literal": "bone-minion" },
@@ -9026,10 +9028,10 @@
                         { "literal": "guard" },
                         { "literal": "guild-lord" },
                         { "literal": "jagged-horror" },
+                        { "literal": "nature-spirit" },
                         { "literal": "priest" },
                         { "literal": "rat" },
                         { "literal": "shambling-horror" },
-                        { "literal": "spirit" },
                         { "literal": "vampiric-horror" }
                       ]
                     }
@@ -9778,6 +9780,7 @@
                             "type": {
                               "union": [
                                 { "literal": "beast" },
+                                { "literal": "binding-spirit" },
                                 { "literal": "bone-fiend" },
                                 { "literal": "bone-horror" },
                                 { "literal": "bone-minion" },
@@ -9786,10 +9789,10 @@
                                 { "literal": "guard" },
                                 { "literal": "guild-lord" },
                                 { "literal": "jagged-horror" },
+                                { "literal": "nature-spirit" },
                                 { "literal": "priest" },
                                 { "literal": "rat" },
                                 { "literal": "shambling-horror" },
-                                { "literal": "spirit" },
                                 { "literal": "vampiric-horror" }
                               ]
                             }
@@ -10281,6 +10284,7 @@
                             "type": {
                               "union": [
                                 { "literal": "beast" },
+                                { "literal": "binding-spirit" },
                                 { "literal": "bone-fiend" },
                                 { "literal": "bone-horror" },
                                 { "literal": "bone-minion" },
@@ -10289,10 +10293,10 @@
                                 { "literal": "guard" },
                                 { "literal": "guild-lord" },
                                 { "literal": "jagged-horror" },
+                                { "literal": "nature-spirit" },
                                 { "literal": "priest" },
                                 { "literal": "rat" },
                                 { "literal": "shambling-horror" },
-                                { "literal": "spirit" },
                                 { "literal": "vampiric-horror" }
                               ]
                             }

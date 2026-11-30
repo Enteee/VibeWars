@@ -79,7 +79,9 @@ export const CREATURE_DRAWN_RADIUS: Readonly<Record<CreatureLook, number>> = {
   "shambling-horror": 11.5,
   "jagged-horror": 11.5,
   "bone-fiend": 11.5,
-  spirit: 10,
+  "nature-spirit": 10,
+  // A ghost is 0.9 of a body's 14 (#4428).
+  "binding-spirit": 12.5,
   priest: 12,
   // The largest human figure: 1.25 of a body's 14 (#4173).
   "guild-lord": 17.5,
@@ -206,8 +208,9 @@ export function creatureOrnament(
     case "flesh-golem":
       // Its stacked figure is the cue the rim was (#4172).
       return [];
-    case "spirit":
-      // Its wisp is the plate (#3306), and its range ring is on the ground.
+    case "nature-spirit":
+    case "binding-spirit":
+      // Its wisp or its ghost is the plate (#3306), and its range ring is on the ground.
       return [];
     case "priest":
       return [ring(x, y, r * 1.45, "ink", 1.6)];
@@ -264,6 +267,11 @@ export function creatureOrnament(
       ];
     }
   }
+}
+
+/** Whether `look` is a spirit's (#4428): a ranger's nature spirit or a ritualist's binding spirit. */
+export function isSpiritLook(look: CreatureLook | undefined): boolean {
+  return look === "nature-spirit" || look === "binding-spirit";
 }
 
 /** A spirit's wisp (#3306): the Ritual row's pale green, round a near-white core. */

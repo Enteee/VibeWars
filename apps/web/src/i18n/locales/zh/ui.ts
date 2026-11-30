@@ -567,6 +567,7 @@ export default {
   "hud.leaveYes": "是",
   "hud.lordPercent": "领主 {percent}%",
   "hud.menu": "菜单",
+  "hud.menuWarmup": "菜单 — 热身中，仍在排队",
   "hud.moraleBoostOurs": "士气提升！+{percent}%",
   "hud.moraleBoostTheirs": "敌方士气提升",
   "hud.music": "音乐",

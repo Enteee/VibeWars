@@ -191,7 +191,8 @@ gäst som lämnar tar hela gruppen ur kön. Så länge inget annat lag dyker
 upp räknar ringens fönster ner 30 s till en **uppvärmning**, på sin knapp **Starta uppvärmning nu**:
 en match i er egen lobby mot ett slumpat förvalt lag av bottar. Den räknas
 inte, ingen rating och ingen Matchhistorik, och ni står kvar i kön hela
-tiden: en etikett i matchen säger det. Den ena uppvärmningen följer på den
+tiden: matchens ☰ blir en snurrande ring som säger det, och värden hittar
+**Lämna kön** först i dess lista. Den ena uppvärmningen följer på den
 andra tills ett lag hittas; då slutar uppvärmningen direkt och ni går till
 er match. Värden kan trycka på **Starta uppvärmning nu** i stället för att
 vänta; en gäst ser knappen gråtonad. Det finns inga uppvärmningar i

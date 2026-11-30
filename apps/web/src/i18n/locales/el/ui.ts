@@ -629,6 +629,7 @@ export default {
   "hud.leaveYes": "ναι",
   "hud.lordPercent": "Άρχοντας {percent}%",
   "hud.menu": "Μενού",
+  "hud.menuWarmup": "Μενού — προθέρμανση, ακόμα στην ουρά",
   "hud.moraleBoostOurs": "Ενίσχυση ηθικού! +{percent}%",
   "hud.moraleBoostTheirs": "Εχθρική ενίσχυση ηθικού",
   "hud.music": "Μουσική",

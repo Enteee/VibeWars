@@ -183,7 +183,8 @@ Warteschlange. Solange kein anderes Team kommt, zählt das Fenster des Rings 30 
 bis zum **Aufwärmen** herunter, angezeigt auf seinem Knopf **Aufwärmen jetzt starten**:
 ein Match in deiner eigenen Lobby gegen ein zufälliges
 vorgefertigtes Team aus Bots. Es zählt für nichts, keine Wertung und kein Spielverlauf, und du
-bleibst die ganze Zeit in der Warteschlange: Ein Hinweis im Match sagt es. Ein Aufwärmen folgt
+bleibst die ganze Zeit in der Warteschlange: Das ☰ des Matches wird zu einem sich drehenden Ring,
+der es sagt, und der Host findet **Abmelden** zuerst in seiner Liste. Ein Aufwärmen folgt
 dem nächsten, bis ein Team gefunden ist; dann endet das Aufwärmen sofort und du gehst zu deinem
 Match. Der Host kann **Aufwärmen jetzt starten** drücken, statt zu warten; ein Gast sieht
 den Knopf ausgegraut.

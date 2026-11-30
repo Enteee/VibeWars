@@ -473,7 +473,7 @@ export const RITUALIST_SKILLS: readonly Skill[] = [
         count: 1,
         creature: {
           kind: "spirit",
-          look: "spirit",
+          look: "binding-spirit",
           name: "Recuperation",
           ...spiritBody("ritualist.restoration-magic", [1, 10]),
           attack: undefined,
@@ -3177,7 +3177,7 @@ export const RITUALIST_SKILLS: readonly Skill[] = [
         count: 1,
         creature: {
           kind: "spirit",
-          look: "spirit",
+          look: "binding-spirit",
           name: "Agony",
           ...spiritBody("ritualist.channeling-magic", [1, 8]),
           attack: undefined,
@@ -3564,7 +3564,7 @@ export const RITUALIST_SKILLS: readonly Skill[] = [
     // after 90 seconds." At 12: level 8.2, 94 Health, to the most hurt.
     creature: {
       kind: "spirit",
-      look: "spirit",
+      look: "binding-spirit",
       name: "Preservation",
       ...spiritBody("ritualist.restoration-magic", [1, 10]),
       attack: undefined,
@@ -3673,7 +3673,7 @@ export const RITUALIST_SKILLS: readonly Skill[] = [
     // the status's.
     creature: {
       kind: "spirit",
-      look: "spirit",
+      look: "binding-spirit",
       name: "Empowerment",
       ...spiritBody("ritualist.spawning-power", [1, 10]),
       attack: undefined,
@@ -4313,7 +4313,7 @@ function burstingSpirit(
 ): CreatureTemplate {
   return {
     kind: "spirit",
-    look: "spirit",
+    look: "binding-spirit",
     name,
     ...spiritBody(attributeId, [1, 10]),
     attack: undefined,

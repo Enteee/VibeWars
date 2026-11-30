@@ -144,7 +144,7 @@ describe("resolveTargets", () => {
       creature: {
         ownerId: "caster",
         kind,
-        look: kind === "pet" ? "beast" : kind === "minion" ? "bone-minion" : "spirit",
+        look: kind === "pet" ? "beast" : kind === "minion" ? "bone-minion" : "binding-spirit",
         name: id,
         expiresInSeconds: Infinity,
         ageSeconds: 0,

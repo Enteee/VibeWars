@@ -835,6 +835,7 @@ describe("carriedBundle (#1225, #1374)", () => {
     expect(controls.children).toEqual([hud.menuToggle, hud.menu]);
     expect(menu.hidden).toBe(true);
     expect(menu.children.map((row) => row.className)).toEqual([
+      "hud-leave-queue",
       "hud-leave",
       "hud-mute",
       "hud-help",
@@ -843,6 +844,7 @@ describe("carriedBundle (#1225, #1374)", () => {
       "hud-music",
     ]);
     expect(menu.children).toEqual([
+      hud.leaveQueue,
       hud.leave,
       hud.mute,
       hud.help,

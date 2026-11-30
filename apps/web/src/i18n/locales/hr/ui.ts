@@ -653,6 +653,7 @@ export default {
   "hud.leaveYes": "da",
   "hud.lordPercent": "Gospodar {percent}%",
   "hud.menu": "Izbornik",
+  "hud.menuWarmup": "Izbornik — zagrijavanje, još u redu",
   "hud.moraleBoostOurs": "Podizanje morala! +{percent}%",
   "hud.moraleBoostTheirs": "Neprijateljsko podizanje morala",
   "hud.music": "Glazba",

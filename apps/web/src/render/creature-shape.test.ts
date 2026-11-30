@@ -118,13 +118,13 @@ describe("creature ornaments (#2047)", () => {
 
   it("gives a spirit no dashed aura (#3306) and keeps the other rings whole", () => {
     const [halo] = creatureOrnament("ghostly-hero", 0, 0, 13.5, 0);
-    expect(creatureOrnament("spirit", 0, 0, 10, 0)).toEqual([]);
+    expect(creatureOrnament("binding-spirit", 0, 0, 10, 0)).toEqual([]);
     expect(halo?.kind === "ring" && halo.arcs).toEqual([{ from: 0, to: 2 * Math.PI }]);
   });
 
   it("keeps every ornament round its creature: past the plate, within 1.8 × its radius", () => {
     // The study's ear tips reach 1.69 r and the Lord's gems 1.77 r.
-    const bare = new Set<string>(["spirit", ...MINION_LOOKS]);
+    const bare = new Set<string>(["binding-spirit", "nature-spirit", ...MINION_LOOKS]);
     for (const look of CREATURE_LOOKS.filter((look) => !bare.has(look))) {
       const r = CREATURE_DRAWN_RADIUS[look];
       const ornaments = creatureOrnament(look, 40, -20, r, 1);

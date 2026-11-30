@@ -197,8 +197,9 @@ voltam à sua sala depois. O host pode sair da fila pela janela do anel a qualqu
 nenhuma outra equipe aparece, a janela do anel faz uma contagem
 regressiva de 30 s até um **aquecimento**, no seu botão **Começar aquecimento agora**: uma partida na sua própria sala
 contra uma equipe predefinida aleatória de bots. Ele não conta para nada, nem
-classificação nem Histórico de partidas, e você continua na fila o tempo todo: um
-rótulo na partida avisa isso. Um aquecimento segue o outro até uma equipe ser
+classificação nem Histórico de partidas, e você continua na fila o tempo todo: o ☰
+da partida vira um anel giratório que avisa isso, e o host encontra **Sair da
+fila** em primeiro lugar na lista dele. Um aquecimento segue o outro até uma equipe ser
 encontrada; então o aquecimento termina na hora e você vai para a sua partida.
 Em vez de esperar, o host pode pressionar **Começar aquecimento agora**;
 um convidado vê o botão acinzentado. Não há aquecimentos em

@@ -1347,6 +1347,26 @@ describe("routeAnswer", () => {
       };
     };
 
+    it("turns the operator's tap on a branch proposal into a decision for hubd (#4507)", () => {
+      const proposal = { id: "c".repeat(32), by: "hub", at: 1, expiresAt: 2, branches: [] };
+      const open = { ...withOpen, branchProposal: { proposal, messageId: PROPOSAL_MESSAGE } };
+      const data = `b:${proposal.id}:approve`;
+      expect(routeAnswer(press(data), store(false), open)?.branchDecision).toEqual({
+        id: proposal.id,
+        decision: "approve",
+      });
+      expect(
+        routeAnswer(press(`b:${proposal.id}:reject`), store(false), open)?.branchDecision,
+      ).toEqual({ id: proposal.id, decision: "reject" });
+      for (const update of [
+        press(data, { messageId: 999 }),
+        press(data, { from: { id: 999, first_name: "Someone" } }),
+      ]) {
+        expect(routeAnswer(update, store(false), open)?.branchDecision).toBeUndefined();
+      }
+      expect(routeAnswer(press(data), store(false), withOpen)?.branchDecision).toBeUndefined();
+    });
+
     it("turns the operator's tap on Cancel into a cancel for that reset (#2794)", () => {
       const plan = { id: "b".repeat(32), sleepAt: 1, wakeAt: 2, reset: 3 };
       const open = { ...withOpen, sleepPlan: { plan, messageId: PROPOSAL_MESSAGE } };
