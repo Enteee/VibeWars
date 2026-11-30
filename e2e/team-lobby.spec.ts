@@ -148,12 +148,11 @@ test("#1460: two players and a bot propose, vote, take seats and play the claime
     const added = host.locator(".team-picker .skill-box:not(.is-elite):not(.is-equipped)").first();
     const addedName = (await added.locator(".skill-box-name").textContent()) ?? "";
     expect(addedName).not.toBe("");
+    const addedId = (await added.getAttribute("data-skill-id")) ?? "";
+    expect(addedId).not.toBe("");
     const last = host.locator(".team-grid .team-row").first().locator(".team-skill").last();
     await added.dragTo(last);
-    await expect(last).toHaveAttribute(
-      "data-skill-id",
-      (await added.getAttribute("data-skill-id")) ?? "",
-    );
+    await expect(last).toHaveAttribute("data-skill-id", addedId);
     await host.getByRole("button", { name: "Save", exact: true }).click();
     await expect(
       guest
