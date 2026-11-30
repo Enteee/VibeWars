@@ -197,7 +197,7 @@ describe("summon (#1052)", () => {
     expect(creatures(sim).map((p) => p.creature?.look)).toEqual([
       "bone-minion",
       "bone-minion",
-      "spirit",
+      "binding-spirit",
     ]);
   });
 
