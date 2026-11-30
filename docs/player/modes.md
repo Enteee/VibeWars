@@ -262,7 +262,9 @@ only drained back to neutral. A shrine another team owns is first drained to
 neutral, then filled for you, so taking it takes twice as long. Walk
 away and its progress stays where it was; a shrine you own stays yours
 until a foe takes it. The shrines show on the compass as □ in the
-owner's colour.
+owner's colour, blinking in the taker's while one is being captured. Off
+screen, an arrow at the edge points to each, with its owner's mark and
+how far it is taken.
 
 Every 30 seconds, each shrine your team owns scores a point, and a toast
 and a sound announce what each side scored. Every 60 seconds of match clock, your team's dead rise at your base's shrine with full Health and Energy, even if a foe stands there, unless their morale is at the floor. The scoreboard counts down to the next wave. Each death costs morale, and a ghost rises on the same wave, at its own spot.
@@ -271,10 +273,18 @@ win at once. A wipe does not end the match, but a team whose players have all le
 points, the one holding more shrines, then the team that was last ahead
 alone, and if none ever was, it is a draw. Kills score nothing.
 
-Each shrine is a ring on the ground in its owner's colour, grey while
-nobody owns it, with an arc round it showing how far it is toward
-whoever is taking it. The scoreboard shows the points, yours first, and
-the clock.
+Each shrine is a stone plinth carrying a crystal vessel, in a ring on
+the ground that shows where standing counts. Nobody's shrine is unlit
+grey in a faint stone ring. While a team takes it, the vessel fills from
+the bottom in that team's colour, a beam of light rises from it, and an
+arc round the ring shows how far it is; a drain empties it the same
+way. While two or more teams stand on it, nothing moves: the vessel's
+rim and the ring turn to stripes of their colours under a ✕. An owned
+shrine glows in its owner's colour, breathing slowly, with a soft glow
+inside its ring, and flares when it changes hands. Colour is never the
+only cue: your team's mark is ●, the foe's ▲ and a third team's ◆, on
+the front of a shrine the team owns and above one it is taking. The
+scoreboard shows the points, yours first, and the clock.
 
 Bots spread out over the shrines your team does not own yet and stand
 on them until they are taken. A foe in spell range does not draw them

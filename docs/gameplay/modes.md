@@ -160,9 +160,9 @@ its next point, or a grey `▲ —`. Threefold Keep plays it, and no
 Random Arena does.
 
 **Capture Points** (GW1's Heroes' Ascent, Forgotten Shrines, #1378):
-hold the shrines. A Capture Points map has one to five
+hold the shrines. A Capture Points map has one to seven
 `"capture-point"` objectives, shared by no team; one with none, or more
-than five, is refused. A living player within 60 units of a shrine is
+than seven, is refused. A living player within 60 units of a shrine is
 on it, a pip; a team's Ghostly Hero is 4 pips, and any other creature
 none (#2690). The team with the most pips nets them against the sum of
 every other team's, and the net is capped at 4 (GW1 wiki Pip): 8 against
@@ -181,9 +181,14 @@ come first. The dead pay the death penalty and rise at their base's shrine on th
 other team wins at once. At **8 minutes** the most points win; on equal points the team
 holding the most shrines, then the one that last led every other alone;
 tied teams none of which ever led alone draw. Kills score nothing. The scoreboard reads the points as Kill Count
-reads kills. Each shrine draws as the flag stand's ring in its owner's
-colour, grey while neutral, with an arc of its progress in the
-capturer's colour. Scarred Earth plays it: a cratered battlefield, four shrines on wrecked
+reads kills. Each shrine draws as a stone plinth and a crystal vessel
+in its presence ring (#4385, docs/art/4385-shrine.md): the vessel fills
+with the capturer's colour up to its progress, an arc round the ring
+shows it, and a light column marks it; while two or more teams stand on
+it (the snapshot's `contested`) the rim and ring are striped in their
+colours under a ✕; owned, it glows and breathes in the owner's colour.
+Every team colour is the real one, a third team never the foe's, and
+each carries its mark: yours ●, the foe ▲, a third ◆. Scarred Earth plays it: a cratered battlefield, four shrines on wrecked
 siege towers and the centre one on the great tower's deck, each beside a crater, two
 lever-gated trenches under the field. In the Heroes' Ascent, The Warden's Gallery plays it:
 a sunlit sculpture gallery, the centre shrine on the great plinth's top, a trio a team near its
