@@ -6,6 +6,8 @@
  * kind of proposal can sit beside it without sharing a file.
  */
 
+import { keepReason } from "./hub-branches.mjs";
+
 /** A proposal nobody answers lapses after this long. */
 export const BRANCH_PROPOSAL_MS = 24 * 60 * 60_000;
 
@@ -76,6 +78,38 @@ export function parseBranchDecision(value) {
   return isBranchProposalId(id) && (decision === "approve" || decision === "reject")
     ? { id, decision }
     : null;
+}
+
+/**
+ * The proposal's branches the keep rules still allow to go, on a fresh read.
+ *
+ * @param {BranchProposal} proposal
+ * @param {readonly import("./hub-branches.mjs").BranchRow[]} rows
+ * @param {import("./hub-branches.mjs").ActiveCards} active
+ * @returns {BranchProposal["branches"]}
+ */
+export function approvedBranches(proposal, rows, active) {
+  const byName = new Map(rows.map((row) => [row.name, row]));
+  return proposal.branches.filter((entry) => {
+    const row = byName.get(entry.name);
+    return row !== undefined && keepReason(row, active) === null;
+  });
+}
+
+/**
+ * What to do with the open proposal, given the operator's decision file.
+ * A decision for another proposal is ignored.
+ *
+ * @param {BranchProposal} proposal
+ * @param {{ id: string, decision: "approve" | "reject" } | null} decision
+ * @param {number} now ms since the epoch
+ * @returns {"approve" | "reject" | "expire" | "wait"}
+ */
+export function settleAction(proposal, decision, now) {
+  if (decision?.id === proposal.id) {
+    return decision.decision;
+  }
+  return now > proposal.expiresAt ? "expire" : "wait";
 }
 
 /**

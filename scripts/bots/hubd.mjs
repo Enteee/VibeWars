@@ -226,7 +226,9 @@ import {
 } from "./hub-policy.mjs";
 import {
   BRANCH_PROPOSAL_MS,
+  approvedBranches,
   parseBranchDecision,
+  settleAction,
   parseBranchProposal,
 } from "./hub-branch-proposal.mjs";
 import { HeavyLeases } from "./heavy-lease.mjs";
@@ -1923,6 +1925,12 @@ async function removeBranches(cfg, chosen, by) {
         return "error";
       }
     },
+    record: (row) => {
+      fs.appendFileSync(
+        BRANCH_LOG,
+        `${JSON.stringify({ ts: Date.now(), name: row.name, sha: row.sha, rule: row.rule, by })}\n`,
+      );
+    },
     remove: async (name) => {
       const result = await gh([
         "api",
@@ -1940,12 +1948,6 @@ async function removeBranches(cfg, chosen, by) {
   });
   if (done.stoppedAt !== null) {
     console.error(`hubd: branches: stopped at ${done.stoppedAt}; the next sweep goes on`);
-  }
-  for (const row of done.deleted) {
-    fs.appendFileSync(
-      BRANCH_LOG,
-      `${JSON.stringify({ ts: Date.now(), name: row.name, sha: row.sha, rule: row.rule, by })}\n`,
-    );
   }
   branchPlan = { at: 0, rows: [] };
   return done.deleted;
@@ -2017,7 +2019,8 @@ async function settleBranchProposal(cfg) {
     fs.rmSync(BRANCH_PROPOSAL, { force: true });
     tellSidecar("branch-closed", { branchClosed: proposal.id, outcome, note });
   };
-  if (decision?.id === proposal.id && decision.decision === "reject") {
+  const action = settleAction(proposal, decision, Date.now());
+  if (action === "reject") {
     writeAtomic(
       BRANCH_KEPT,
       JSON.stringify({
@@ -2029,18 +2032,14 @@ async function settleBranchProposal(cfg) {
     close("rejected", "");
     return;
   }
-  if (decision?.id === proposal.id) {
+  if (action === "approve") {
     const planned = await planBranches(cfg, true);
     if ("error" in planned) {
       // The tap is spent; a proposal made again is a fresh question.
       close("void", planned.error);
       return;
     }
-    const rows = new Map(planned.rows.map((row) => [row.name, row]));
-    const allowed = proposal.branches.filter((entry) => {
-      const row = rows.get(entry.name);
-      return row !== undefined && keepReason(row, planned.active) === null;
-    });
+    const allowed = approvedBranches(proposal, planned.rows, planned.active);
     audit({
       role: "operator",
       kind: "branch",
@@ -2051,7 +2050,7 @@ async function settleBranchProposal(cfg) {
     close("approved", `${String(gone.length)} of ${String(proposal.branches.length)} deleted`);
     return;
   }
-  if (Date.now() > proposal.expiresAt) {
+  if (action === "expire") {
     close("expired", "");
   }
 }
@@ -6507,7 +6506,11 @@ async function main() {
         console.error(`hubd: tracking: ${error instanceof Error ? error.message : "failed"}`);
       }
     }
-    await settleBranchProposal(cfg);
+    try {
+      await settleBranchProposal(cfg);
+    } catch (error) {
+      console.error(`hubd: branch proposal: ${error instanceof Error ? error.message : "failed"}`);
+    }
     if (Date.now() - lastBranchSweep >= BRANCH_SWEEP_MS && Date.now() >= limitedUntil) {
       lastBranchSweep = Date.now();
       try {

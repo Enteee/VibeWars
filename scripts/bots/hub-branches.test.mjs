@@ -112,7 +112,7 @@ describe("branchesToPrune", () => {
 
   it("keeps the closed PR head of a card still in a working column", () => {
     const closed = [pr({ state: "CLOSED", closedAt: NOW - 8 * DAY, closes: [44] })];
-    for (const column of ["Ready", "In Progress", "In Review", "QA"]) {
+    for (const column of ["Ready", "In Progress", "In Review", "QA", "Blocked"]) {
       expect(rules({ prs: closed }, [[44, column]])).toEqual([]);
     }
     expect(rules({ prs: closed })).toEqual(["closed #7 8d"]);
@@ -185,6 +185,26 @@ describe("deleteBranches", () => {
     const out = await deleteBranches(chosen, gh);
     expect(gh.removed).toEqual(["bot/a/one", "bot/a/two"]);
     expect(out.deleted).toHaveLength(2);
+  });
+
+  it("records each branch before it removes it", async () => {
+    const gh = github({ "bot/a/one": { sha: "1" }, "bot/a/two": { sha: "2" } });
+    /** @type {string[]} */
+    const order = [];
+    await deleteBranches(chosen, {
+      ...gh,
+      record: (row) => order.push(`record ${row.name}`),
+      remove: (name) => {
+        order.push(`remove ${name}`);
+        return gh.remove(name);
+      },
+    });
+    expect(order).toEqual([
+      "record bot/a/one",
+      "remove bot/a/one",
+      "record bot/a/two",
+      "remove bot/a/two",
+    ]);
   });
 
   it("keeps a branch pushed to since", async () => {

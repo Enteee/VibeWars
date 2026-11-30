@@ -4,6 +4,8 @@ import {
   parseBranchDecision,
   parseBranchNotice,
   parseBranchProposal,
+  approvedBranches,
+  settleAction,
 } from "./hub-branch-proposal.mjs";
 
 const ID = "a".repeat(32);
@@ -14,6 +16,42 @@ const proposal = {
   expiresAt: 2,
   branches: [{ name: "feat/old", sha: "abc", rule: "idle 9d" }],
 };
+
+const row = (/** @type {string} */ name) => ({
+  name,
+  sha: "abc",
+  committedAt: 0,
+  inMain: false,
+  prs: /** @type {never[]} */ ([]),
+});
+
+describe("settling a branch proposal (#4507)", () => {
+  it("acts only on a decision for this proposal", () => {
+    expect(settleAction(proposal, { id: ID, decision: "approve" }, 0)).toBe("approve");
+    expect(settleAction(proposal, { id: ID, decision: "reject" }, 0)).toBe("reject");
+    expect(settleAction(proposal, { id: "b".repeat(32), decision: "approve" }, 0)).toBe("wait");
+    expect(settleAction(proposal, null, 1)).toBe("wait");
+  });
+
+  it("lets an unanswered proposal lapse, and a late decision still count", () => {
+    expect(settleAction(proposal, null, 3)).toBe("expire");
+    expect(settleAction(proposal, { id: ID, decision: "reject" }, 3)).toBe("reject");
+  });
+
+  it("re-checks the keep rules on approval: a branch gone or now held stays", () => {
+    const wide = {
+      ...proposal,
+      branches: [
+        { name: "feat/old", sha: "abc", rule: "idle" },
+        { name: "feat/card-7", sha: "abc", rule: "idle" },
+        { name: "feat/gone", sha: "abc", rule: "idle" },
+      ],
+    };
+    const rows = [row("feat/old"), row("feat/card-7")];
+    expect(approvedBranches(wide, rows, new Map())).toEqual([wide.branches[0], wide.branches[1]]);
+    expect(approvedBranches(wide, rows, new Map([[7, "Blocked"]]))).toEqual([wide.branches[0]]);
+  });
+});
 
 describe("branch proposal (#4507)", () => {
   it("parses what it wrote and nothing else", () => {

@@ -10,7 +10,7 @@
 export const BRANCH_IDLE_DAYS = 7;
 
 /** A card in one of these columns keeps its branches. */
-export const ACTIVE_COLUMNS = ["Ready", "In Progress", "In Review", "QA"];
+export const ACTIVE_COLUMNS = ["Ready", "In Progress", "In Review", "QA", "Blocked"];
 
 const DAY_MS = 24 * 60 * 60_000;
 
@@ -169,12 +169,14 @@ export function refPath(name) {
  * Delete the chosen branches, one at a time. Just before each delete the ref
  * is read again: a tip that moved since the sweep read it is kept, and only a
  * confirmed "not found" counts as already gone. Anything else GitHub says
- * (rate limit, 5xx, network) stops the sweep: never delete on a guess.
+ * (rate limit, 5xx, network) stops the sweep: never delete on a guess. `record`
+ * runs just before each remove, so the tip is on file before the branch goes.
  *
  * @param {readonly Prune[]} chosen
  * @param {{
  *   readRef: (name: string) => Promise<{ sha: string } | "gone" | "error">,
  *   remove: (name: string) => Promise<"deleted" | "gone" | "error">,
+ *   record?: (row: Prune) => void,
  * }} github
  * @returns {Promise<{ deleted: Prune[], skipped: number, stoppedAt: string | null }>}
  */
@@ -195,6 +197,7 @@ export async function deleteBranches(chosen, github) {
       skipped += 1;
       continue;
     }
+    github.record?.(row);
     const result = await github.remove(row.name);
     if (result === "error") {
       return { deleted, skipped, stoppedAt: row.name };

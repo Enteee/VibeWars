@@ -196,7 +196,7 @@ The other three are worth naming because they are design-level, not typos:
 
 The repository collects a remote branch per pull request. hubd prunes them
 (`scripts/bots/hub-branches.mjs`). A branch is kept while it has an open PR,
-a card in Ready, In Progress, In Review or QA names it (by its PR's
+a card in Ready, In Progress, In Review, QA or Blocked names it (by its PR's
 `Closes #N` or a number in its name), or it is `main`, `gh-pages` or
 `release/*`. Of the rest, a `bot/*` branch goes by itself if its PR merged,
 its PR was closed unmerged over 7 days ago, it is in main, or it has no PR and
