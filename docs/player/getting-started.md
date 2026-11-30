@@ -6,6 +6,9 @@ match. You need no account and nothing to install: the game runs in
 this browser tab. Play it with a keyboard and mouse, or on a phone or a
 tablet by touch: see [Touch](controls.md#touch).
 
+Without hardware graphics acceleration, the arena is drawn without its
+lights and shadows, so that it stays smooth.
+
 ## The tutorial
 
 The first time you open VibeWars, it offers a short tutorial: a walk through a canyon that teaches you to move and fight. It then carries on in the menu, one step at a time: change your character's spec, build a team of two, see what each mode is for, and queue that team for a first 2v2 Team Arena match. While a step points at a control, the rest of the menu is dimmed. You can skip the tutorial at any time with **Skip tutorial**. You can play it again any time from **Help → Restart tutorial**, on the menu.
