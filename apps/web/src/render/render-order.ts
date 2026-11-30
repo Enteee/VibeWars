@@ -30,12 +30,12 @@ export type ZonePart = "ground" | "cells" | "marks";
 export type DecorPart = "shadow" | "low" | "tall" | "wall" | "column";
 /**
  * The ground grain's steps (#3484): the outline into the stencil, the
- * grain through it, the outline out, then the grid and the outline's
- * edge over the grain.
+ * grain through it, the outline out, then the floor's edge over the
+ * grain.
  */
 export type GrainPart = "stencil" | "floor" | "grain" | "release" | "lines";
-/** The grain on a patch of ground redrawn over a tunnel or a pit (#3484), then its grid. */
-export type PatchGrainPart = "grain" | "lines";
+/** The grain on a pit's near lip (#3484), then the pit's edge. */
+export type LipGrainPart = "grain" | "lines";
 
 export type RenderItem =
   | { readonly kind: "outside" }
@@ -70,8 +70,8 @@ export type RenderItem =
   | { readonly kind: "support"; readonly deckLayer: number }
   | { readonly kind: "side-face"; readonly deckLayer: number }
   | { readonly kind: "tunnel-cover"; readonly deckLayer: number }
-  | { readonly kind: "tunnel-grain"; readonly deckLayer: number; readonly part: PatchGrainPart }
-  | { readonly kind: "lip-grain"; readonly deckLayer: number; readonly part: PatchGrainPart }
+  | { readonly kind: "tunnel-grain"; readonly deckLayer: number }
+  | { readonly kind: "lip-grain"; readonly deckLayer: number; readonly part: LipGrainPart }
   | { readonly kind: "tunnel-seam"; readonly deckLayer: number }
   | { readonly kind: "deck-texture"; readonly deckLayer: number }
   | { readonly kind: "deck"; readonly deckLayer: number }
@@ -96,7 +96,7 @@ const OUTSIDE = -3;
 const PIT = -1.8;
 /**
  * The ground's floor in its material (#4309), its dressing over that
- * (#3484), both kept inside the ground's outline by a stencil, its grid
+ * (#3484), both kept inside the ground's outline by a stencil, its edge
  * over them, all under the pits, the paving and everything on the ground.
  */
 const GROUND_GRAIN: Record<GrainPart, number> = {
@@ -106,7 +106,7 @@ const GROUND_GRAIN: Record<GrainPart, number> = {
   release: -1.93,
   lines: -1.91,
 };
-/** Over the grid and deck shadows, under the first body; the wards draw just over it. */
+/** Over the floor's edge and deck shadows, under the first body; the wards draw just over it. */
 const GROUND_LIGHTING = 0.5;
 const LIT_GROUND_EFFECT = 0.6;
 /**
@@ -255,8 +255,8 @@ const SIDE_FACE = 4;
  * own, so it can be cut away for whoever is in it, under the deck.
  */
 const TUNNEL_COVER = 4.9;
-/** The grain on the ground over a tunnel (#3484), then its grid: over its cover, faded with it, under the deck. */
-const TUNNEL_GRAIN: Record<PatchGrainPart, number> = { grain: 4.92, lines: 4.94 };
+/** The grain on the ground over a tunnel (#3484): over its cover, faded with it, under the deck. */
+const TUNNEL_GRAIN = 4.92;
 /**
  * The baked stone of a stone deck's top (#4310): its stencil and tiled
  * sprite, over the ground and tunnel under it, under the deck's outline
@@ -264,8 +264,8 @@ const TUNNEL_GRAIN: Record<PatchGrainPart, number> = { grain: 4.92, lines: 4.94 
  */
 const DECK_TEXTURE = 4.96;
 const DECK = 5;
-/** The grain on a pit's near lip (#3484), then its grid and the pit's edge: over the lip, drawn with the deck. */
-const LIP_GRAIN: Record<PatchGrainPart, number> = { grain: 5.01, lines: 5.02 };
+/** The grain on a pit's near lip (#3484), then the pit's edge: over the lip, drawn with the deck. */
+const LIP_GRAIN: Record<LipGrainPart, number> = { grain: 5.01, lines: 5.02 };
 /** A lift's landing pad (#4380): its baked stone, under its rim and frame, drawn at the ramps' place. */
 const LIFT_PAD = 5.45;
 const RAMP = 5.5;
@@ -349,7 +349,7 @@ export function renderOrder(item: RenderItem): number {
     case "tunnel-cover":
       return (item.deckLayer - 1) * LAYER_STACK + TUNNEL_COVER;
     case "tunnel-grain":
-      return (item.deckLayer - 1) * LAYER_STACK + TUNNEL_GRAIN[item.part];
+      return (item.deckLayer - 1) * LAYER_STACK + TUNNEL_GRAIN;
     case "lip-grain":
       return (item.deckLayer - 1) * LAYER_STACK + LIP_GRAIN[item.part];
     case "tunnel-seam":
