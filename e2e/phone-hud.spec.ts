@@ -388,10 +388,12 @@ for (const [held, device, free] of [
       await expect(toggle).toHaveAttribute("aria-expanded", "false");
     });
 
-    test("every control is a finger's size, and no key's hint shows (#3889)", async ({ page }) => {
+    test("every control but the weapon sets is a finger's size, and no key's hint shows (#3889)", async ({
+      page,
+    }) => {
       await phoneMatch(page, phone, undefined, true);
       const small = await page
-        .locator(".hud button, .hud-controls button, #topbar button")
+        .locator(".hud button:not(.weapon-set), .hud-controls button, #topbar button")
         .filter({ visible: true })
         .evaluateAll(
           (nodes, target) =>
@@ -570,3 +572,38 @@ test.describe("a Pixel 8a at the end of a match (#3778)", () => {
     await expectFitsPhone(page, "match summary", [".hud-end"]);
   });
 });
+
+for (const [held, device] of [
+  ["upright", PIXEL_8A_PORTRAIT],
+  ["on its side", PIXEL_8A_LANDSCAPE],
+] as const) {
+  test.describe(`a touch phone held ${held}, its small buttons (#4487)`, () => {
+    test.use(device);
+
+    test("each weapon set is square and as tall as health over energy; the chat icon is 28 px", async ({
+      page,
+    }) => {
+      await phoneMatch(page, device.viewport, undefined, true);
+      const health = await page.locator(".hud-bar-health").boundingBox();
+      const energy = await page.locator(".hud-bar-energy").boundingBox();
+      expect(health).not.toBeNull();
+      expect(energy).not.toBeNull();
+      if (health === null || energy === null) return;
+      const bars = energy.y + energy.height - health.y;
+      const sets = await page
+        .locator(".hud .weapon-set")
+        .evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().toJSON() as Box));
+      expect(sets).toHaveLength(4);
+      for (const set of sets) {
+        expect(set.height).toBeLessThanOrEqual(bars + 1);
+        expect(set.height).toBeGreaterThanOrEqual(bars - 1);
+        expect(Math.abs(set.width - set.height)).toBeLessThanOrEqual(1);
+      }
+      const icon = await page.locator(".chat-toggle").boundingBox();
+      expect(icon).not.toBeNull();
+      if (icon === null) return;
+      expect(Math.abs(icon.width - 28)).toBeLessThanOrEqual(1);
+      expect(Math.abs(icon.height - 28)).toBeLessThanOrEqual(1);
+    });
+  });
+}
