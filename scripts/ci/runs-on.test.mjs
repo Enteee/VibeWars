@@ -76,3 +76,23 @@ describe("runner selection", () => {
     expect(runnerOf("    runs-on: ubuntu-latest\n")).toBe("hosted");
   });
 });
+
+describe("codeql.yml upload job", () => {
+  it("the job with security-events: write is hosted and runs nothing", () => {
+    const jobs = Object.entries(workflows["codeql.yml"]?.jobs ?? {});
+    const writers = jobs.filter(([, b]) => /security-events:\s*write/.test(b));
+    expect(writers.map(([id]) => id)).toEqual(["upload"]);
+    for (const [, block] of writers) {
+      expect(runnerOf(block)).toBe("hosted");
+      expect(block).not.toMatch(/actions\/checkout/);
+      expect(block).not.toMatch(/^\s+(- )?run:/m);
+      const uses = [...block.matchAll(/^\s+(?:- )?uses:\s+(\S+)/gm)].map((m) => m[1] ?? "");
+      expect(uses.length).toBeGreaterThan(0);
+      for (const u of uses) expect(u, u).toMatch(/@[0-9a-f]{40}$/);
+      expect(block).not.toMatch(/run-id|github-token|checkout_path/);
+    }
+    const analyze = jobs.find(([id]) => id === "analyze")?.[1] ?? "";
+    expect(runnerOf(analyze)).toBe("hosted");
+    expect(analyze).not.toMatch(/security-events/);
+  });
+});

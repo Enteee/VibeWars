@@ -5,8 +5,8 @@
 #
 # It is the backstop against a fork's pull request that edits `runs-on` to
 # land on the company's runners. A job runs only for an event on the
-# allowlist, runner-events.json, which the workflows' `runs-on` is tested
-# against too (#1891): an event in `any` always, one in `sameRepository`
+# allowlist, runner-events.json (no workflow names a company runner now, #4433):
+# an event in `any` always, one in `sameRepository`
 # only when the pull request's head is a branch of this repository.
 # Anything else, and anything unreadable, fails the job. jq parses both.
 #
