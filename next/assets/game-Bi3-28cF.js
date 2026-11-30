@@ -1,0 +1,2 @@
+import{Lt as e}from"./main-DCGTuCIC.js";var t=e;export{t as default};
+//# sourceMappingURL=game-Bi3-28cF.js.map
