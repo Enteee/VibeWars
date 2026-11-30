@@ -273,9 +273,10 @@ body {
   }
 
   /* An editor's own ⋯ stays out with Save: its menu cannot open
-     from inside this one (#1902). */
+     from inside this one (#1902). So does the question standing in for
+     Save, as "Discard changes?" (#4466). */
   #topbar.has-more .topbar-actions,
-  #topbar.has-more .topbar-screen-actions > :not(.primary, .editor-more-wrap) {
+  #topbar.has-more .topbar-screen-actions > :not(.primary, .editor-more-wrap, .inline-confirm) {
     display: none;
   }
 
@@ -4021,6 +4022,23 @@ body:has(> .splash) #menu-background::after {
   flex: 0 0 0;
   width: 0;
   visibility: hidden;
+}
+
+/* On a phone the question wraps where it must rather than run off the
+   window, and the bar grows a row for it (#4466). */
+@media (width <= 45rem), (height <= 30rem) {
+  #topbar.has-more .topbar-tools:has(.inline-confirm),
+  #topbar .topbar-screen-actions:has(.inline-confirm) {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  #topbar .inline-confirm {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    min-width: 0;
+    white-space: normal;
+  }
 }
 
 /* Harm, not accent: the button that throws something away. */

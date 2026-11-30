@@ -2,6 +2,8 @@
 
 VibeWars je týmový souboj v malé aréně. Každý hráč si přinese jednu postavu s osmi dovednostmi. Tým, který vyhraje boj, vyhrává zápas. Nepotřebuješ účet ani nic instalovat: hra běží v této kartě prohlížeče. Hraj ji s klávesnicí a myší, nebo dotykem na telefonu či tabletu: viz [Dotyk](controls.md#dotyk).
 
+Bez hardwarové akcelerace grafiky se aréna kreslí bez svých světel a stínů, aby zůstala plynulá.
+
 ## Výuka
 
 Když VibeWars otevřeš poprvé, nabídne ti krátkou výuku: procházku kaňonem, která tě naučí pohybovat se a bojovat. Pak pokračuje v menu, krok za krokem: změň zaměření své postavy, sestav tým o dvou, podívej se, k čemu je který režim, a zařaď ten tým do fronty na první zápas 2v2 v Týmové aréně. Když krok ukazuje na ovládací prvek, zbytek menu je ztmavený. Výuku můžeš kdykoli přeskočit tlačítkem **Přeskočit výuku**. Kdykoli si ji můžeš zahrát znovu přes **Nápověda → Spustit výuku znovu**, v menu.
