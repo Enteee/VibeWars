@@ -507,7 +507,7 @@ primele, iar cele noi apar pe măsură ce se joacă. Un rând înseamnă o linie
 care au jucat, fiecare ca sigiliul său și pictograma clasei sale principale, fără nume
 și fără boți. Câștigătorii vin primii, subliniați, apoi un separator și învinșii,
 estompați; la egalitate fiecare echipă apare pe rând. O parte cu mai mulți decât încap
-se termină în **+N** pentru restul: unul pe parte pe telefon, opt pe ecrane mai late.
+se termină în **+N** pentru restul: unul pe parte pe telefon, mai mulți pe măsură ce rândul se lărgește, până la opt.
 Apoi harta, durata și când; pe telefon
 durata rămâne pentru rândul deschis, iar când se scurtează la 5m sau 2h. Fiecare rând este
 marcat **raportat de gazdă**. Dă clic pe unul ca să vezi echipele, câte o filă pentru

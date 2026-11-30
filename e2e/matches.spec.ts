@@ -335,6 +335,26 @@ test("a row on a wide screen shows every human of an 8v8, on one line (#4504)", 
   await expectOneLine(heads);
 });
 
+test("between a phone and a wide screen a row shows fewer of each side, on one line (#4504)", async ({
+  page,
+}) => {
+  const heads = await hearCrowdedRows(page);
+  // Tablets, landscape phones and small laptops: the caps step with the row's width.
+  for (const [width, cap] of [
+    [600, 1],
+    [800, 2],
+    [1024, 4],
+  ] as const) {
+    await page.setViewportSize({ width, height: 720 });
+    await expect(heads.first().locator(".match-unit:visible")).toHaveCount(2 * cap);
+    await expect(heads.first().locator(".match-more:visible")).toHaveText([
+      `+${String(8 - cap)}`,
+      `+${String(8 - cap)}`,
+    ]);
+    await expectOneLine(heads);
+  }
+});
+
 /** Every piece of each row on one line, inside it, with some of its map name (#4419). */
 async function expectOneLine(heads: Locator): Promise<void> {
   for (const head of await heads.all()) {

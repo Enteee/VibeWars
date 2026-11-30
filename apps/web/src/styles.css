@@ -3001,16 +3001,65 @@ body:has(> .splash) #menu-background::after {
   font-size: 0.8em;
 }
 
-/* Each side shows ROW_PLAYERS_WIDE units, a phone ROW_PLAYERS_NARROW, then
-   its `+N`: both counts are drawn, the width picks one. */
-.match-more.is-narrow,
+/* Each side steps through ROW_PLAYER_CAPS with its row's width: the units
+   and the `+N` of every step are drawn, the row's width picks one (#4504).
+   The widths are measured: a unit is ~40px, the rest of the row ~320px. */
+.match-row {
+  container: match-row / inline-size;
+}
+
+.match-unit:not([data-step="0"]),
+.match-more:not([data-step="0"]),
 .match-when-short {
   display: none;
 }
 
-/* A phone's row has room for the players only without the duration, which
-   the opened row has, and with when in short: 5m, 2h (#4504). */
-@media (width <= 30rem) {
+@container match-row (width >= 39rem) {
+  .match-unit[data-step="1"] {
+    display: inline-flex;
+  }
+
+  .match-more[data-step="0"] {
+    display: none;
+  }
+
+  .match-more[data-step="1"] {
+    display: inline;
+  }
+}
+
+@container match-row (width >= 49rem) {
+  .match-unit[data-step="2"] {
+    display: inline-flex;
+  }
+
+  .match-more[data-step="1"] {
+    display: none;
+  }
+
+  .match-more[data-step="2"] {
+    display: inline;
+  }
+}
+
+@container match-row (width >= 69rem) {
+  .match-unit[data-step="3"] {
+    display: inline-flex;
+  }
+
+  .match-more[data-step="2"] {
+    display: none;
+  }
+
+  .match-more[data-step="3"] {
+    display: inline;
+  }
+}
+
+/* A phone's row has room for its players only without the duration, which
+   the opened row has, with when in short (5m, 2h), and each unit its
+   profession icon with the signet a badge on its corner. */
+@container match-row (width < 32.5rem) {
   .match-row-head > .match-duration,
   .match-when-long {
     display: none;
@@ -3020,17 +3069,6 @@ body:has(> .splash) #menu-background::after {
     display: inline;
   }
 
-  .match-unit.is-wide-only,
-  .match-more.is-wide {
-    display: none;
-  }
-
-  .match-more.is-narrow {
-    display: inline;
-  }
-
-  /* A phone's unit is its profession icon alone wide, the signet a badge on
-     its corner, so one a side still leaves the map name room. */
   .match-unit {
     position: relative;
   }

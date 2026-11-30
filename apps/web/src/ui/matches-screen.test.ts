@@ -427,7 +427,7 @@ describe("the Matches page (#2532)", () => {
       expect(root.one("match-row-head").one("match-player-icon").textContent).toBe("?");
     });
 
-    it("shows one a side on a phone and eight wider, then +N for the rest", () => {
+    it("steps a side through 1, 2, 4 and 8 with the row's width, then +N for the rest", () => {
       const { root } = render();
       const many = (count: number, key: string): MatchRecordPlayer[] =>
         Array.from({ length: count }, () => human(key));
@@ -437,15 +437,23 @@ describe("the Matches page (#2532)", () => {
         teams: [team(...many(6, "a")), team(...many(5, "b")), team(...many(5, "c"))],
       });
       const [winners, losers] = root.one("match-row-head").all("match-players");
-      expect(winners?.all("match-unit")).toHaveLength(6);
-      expect(winners?.all("is-wide-only")).toHaveLength(5);
-      expect(winners?.all("match-more").map((more) => more.className)).toEqual([
-        "match-more is-narrow",
+      const steps = (group: typeof winners, className: string): (string | undefined)[] =>
+        group?.all(className).map((each) => each.attributes.get("data-step")) ?? [];
+      expect(steps(winners, "match-unit")).toEqual(["0", "1", "2", "2", "3", "3"]);
+      expect(winners?.all("match-more").map((more) => more.textContent)).toEqual([
+        "+5",
+        "+4",
+        "+2",
       ]);
-      expect(winners?.one("match-more").textContent).toBe("+5");
-      // Ten losers: eight shown wide, then +2; one on a phone, then +9.
+      expect(steps(winners, "match-more")).toEqual(["0", "1", "2"]);
+      // Ten losers: at most eight shown, and a count at every step.
       expect(losers?.all("match-unit")).toHaveLength(8);
-      expect(losers?.all("match-more").map((more) => more.textContent)).toEqual(["+9", "+2"]);
+      expect(losers?.all("match-more").map((more) => more.textContent)).toEqual([
+        "+9",
+        "+8",
+        "+6",
+        "+2",
+      ]);
     });
 
     it("shows nothing for a match of bots only", () => {

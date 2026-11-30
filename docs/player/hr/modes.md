@@ -481,7 +481,7 @@ red: ljudi koji su igrali, svaki kao svoj pečat i ikona primarne profesije,
 bez imena i bez botova. Pobjednici dolaze prvi, podcrtani, zatim razdjelnik
 i poraženi, prigušeni; kod neriješenog svaki se tim prikazuje redom. Strana
 s više igrača nego što stane završava s **+N** za ostale: jedan po strani
-na mobitelu, osam na širem zaslonu. Zatim karta, trajanje i kada; na mobitelu
+na mobitelu, više kako se redak širi, do osam. Zatim karta, trajanje i kada; na mobitelu
 trajanje ostaje za otvoreni redak, a kada se skraćuje na 5 min ili 2 h. Svaki je redak označen s **prijavio domaćin**. Klikni jedan da
 vidiš timove, po jedna kartica za svaki, pobjednikov prvi: kartica tima. **Kloniraj** kopira tim iz
 završenog meča u tvoje timske sastave, sastav svakog igrača pod

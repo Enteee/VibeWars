@@ -468,7 +468,7 @@ línea: los humanos que jugaron, cada uno como su sello y el icono de su profesi
 principal, sin nombres y sin bots. Los ganadores van primero, subrayados, luego un
 separador y los perdedores, atenuados; un empate muestra cada equipo por turno. Un
 bando con más de los que caben termina en **+N** por el resto: uno por bando en un
-móvil, ocho en pantallas más anchas. Luego el mapa, la duración y cuándo; en un
+móvil, más a medida que la fila se ensancha, hasta ocho. Luego el mapa, la duración y cuándo; en un
 móvil la duración queda para la fila abierta y cuándo se acorta a 5m o 2h. Cada fila lleva la marca **del anfitrión**. Haz clic en una para ver
 los equipos, una pestaña por equipo, primero la del ganador: la carta de equipo.
 **Clonar** copia un equipo de una partida terminada a tus builds de equipo, con la

@@ -193,16 +193,18 @@ function rowResult({ record, kept }: ShownMatch): string | undefined {
   return undefined;
 }
 
-/** How many units a closed row's group shows before `+N`, on a phone and wider (#4504). */
-export const ROW_PLAYERS_NARROW = 1;
-export const ROW_PLAYERS_WIDE = 8;
+/**
+ * How many units a closed row's group shows before `+N` (#4504), one cap
+ * per step of the row's width: the narrowest row shows the first.
+ */
+export const ROW_PLAYER_CAPS = [1, 2, 4, 8] as const;
 
 /**
  * A human on the closed row (#4504): their signet and primary profession
  * icon, no name. A build it can't read is a question mark.
  */
-function playerUnit(pubkey: string, template: string, className: string): HTMLElement {
-  const unit = h("span", className);
+function playerUnit(pubkey: string, template: string): HTMLElement {
+  const unit = h("span", "match-unit");
   unit.appendChild(signetElement(keySignet(pubkey), 12));
   const decoded = decodeTemplateCode(template);
   if (!decoded.ok) {
@@ -220,10 +222,10 @@ function playerUnit(pubkey: string, template: string, className: string): HTMLEl
 }
 
 /**
- * One side of the closed row: its humans' units, the first
- * `ROW_PLAYERS_WIDE`, then `+N` for the rest. Each unit past
- * `ROW_PLAYERS_NARROW` and both counts are there, and the page's width
- * picks which show (CSS), so a resize needs no redraw.
+ * One side of the closed row: its humans' units, up to the widest cap,
+ * then a `+N` for the rest at each cap it passes. Each unit and each
+ * count carries the step it shows from (`data-step`), and the row's width
+ * picks the step (CSS), so a resize needs no redraw.
  */
 function playerGroup(
   players: readonly MatchRecordPlayer[],
@@ -237,25 +239,19 @@ function playerGroup(
     (player): player is MatchRecordPlayer & { readonly pubkey: string } =>
       !player.bot && player.pubkey !== null,
   );
-  humans.slice(0, ROW_PLAYERS_WIDE).forEach(({ pubkey, template }, index) => {
-    group.appendChild(
-      playerUnit(
-        pubkey,
-        template,
-        index < ROW_PLAYERS_NARROW ? "match-unit" : "match-unit is-wide-only",
-      ),
-    );
+  humans.slice(0, ROW_PLAYER_CAPS.at(-1)).forEach(({ pubkey, template }, index) => {
+    const step = ROW_PLAYER_CAPS.findIndex((cap) => index < cap);
+    group.appendChild(playerUnit(pubkey, template)).setAttribute("data-step", String(step));
   });
-  for (const [cap, which] of [
-    [ROW_PLAYERS_NARROW, "is-narrow"],
-    [ROW_PLAYERS_WIDE, "is-wide"],
-  ] as const) {
+  ROW_PLAYER_CAPS.forEach((cap, step) => {
     if (humans.length > cap) {
-      group.appendChild(
-        h("span", `match-more ${which}`, t("matches.morePlayers", { count: humans.length - cap })),
-      );
+      group
+        .appendChild(
+          h("span", "match-more", t("matches.morePlayers", { count: humans.length - cap })),
+        )
+        .setAttribute("data-step", String(step));
     }
-  }
+  });
   return group;
 }
 

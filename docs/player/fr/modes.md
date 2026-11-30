@@ -493,7 +493,7 @@ et l'icône de sa profession principale, sans noms ni bots. Les gagnants viennen
 premier, soulignés, puis un séparateur et les perdants, estompés ; en cas d'égalité,
 chaque équipe s'affiche à son tour. Un camp qui compte plus de joueurs que la place
 n'en permet se termine par **+N** pour le reste : un par camp sur un téléphone,
-huit sur un écran plus large. Puis la carte, la durée et quand ; sur un
+plus à mesure que la ligne s'élargit, jusqu'à huit. Puis la carte, la durée et quand ; sur un
 téléphone, la durée est laissée à la ligne ouverte et quand se raccourcit en 5min ou 2h. Chaque ligne est marquée **déclaré par
 l'hôte**. Clique sur l'une pour voir les équipes, un onglet chacune, le gagnant
 d'abord : la carte d'équipe. **Cloner** copie une équipe d'un match terminé dans tes
