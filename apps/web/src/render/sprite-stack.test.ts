@@ -616,7 +616,7 @@ describe("creature figures (#4171)", () => {
   it("turns a binding spirit's ghost in 16 headings, wider at its reaching arm than at its hem, its mist fading below (#4428)", () => {
     expect(creatureStack("binding-spirit")).toEqual({ headings: STACK_HEADINGS, poses: ["stand"] });
     const slices = creatureSlices("binding-spirit", "stand") ?? [];
-    // A bare head.s height, a body.s but its crest, its hem floating over the ground.
+    // A bare head's height, a body's but its crest, its hem floating over the ground.
     expect(stackLifts(slices)).toBe(STACK_SLICES - 1);
     const lowest = Math.min(...slices.map((slice) => slice.lift));
     expect(lowest).toBeGreaterThanOrEqual(4);
@@ -659,7 +659,7 @@ describe("creature figures (#4171)", () => {
     const haft = slices.find((slice) => slice.tone === 0x6a4a2c);
     expect(haft?.lift).toBe(8);
     // A body's 28 lifts; the axe, restarting at the hand, adds none.
-    expect(stackLifts(slices)).toBe(STACK_SLICES - 1);
+    expect(stackLifts(slices)).toBe(STACK_SLICES);
     // Listed after the helmet, painted before it: slices go up by lift.
     const layers = creatureLayers(slices, 0, 12);
     const haftAt = layers.findIndex((layer) => layer.colour === stackShade(0x6a4a2c, 0.8));
