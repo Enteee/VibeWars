@@ -34,7 +34,7 @@ describe("superseded main pushes", () => {
   it("pages.yml cancels only the build of an older push, and its deploy stays serial", () => {
     const t = read("pages.yml");
     expect(t).toMatch(
-      /group: pages-build-\$\{\{ github\.event_name == 'push' && github\.ref \|\| github\.run_id \}\}\n\s+cancel-in-progress: \$\{\{ github\.event_name == 'push' \}\}/,
+      /group: pages-build-\$\{\{ github\.ref == 'refs\/heads\/main' && github\.event_name == 'push' && github\.ref \|\| github\.run_id \}\}\n\s+cancel-in-progress: \$\{\{ github\.ref == 'refs\/heads\/main' && github\.event_name == 'push' \}\}/,
     );
     expect(t).toMatch(/cancel-in-progress: \$\{\{ needs\.build\.outputs\.target == 'rc' \}\}/);
   });
