@@ -507,8 +507,9 @@ primele, iar cele noi apar pe măsură ce se joacă. Un rând înseamnă o linie
 care au jucat, fiecare ca sigiliul său și pictograma clasei sale principale, fără nume
 și fără boți. Câștigătorii vin primii, subliniați, apoi un separator și învinșii,
 estompați; la egalitate fiecare echipă apare pe rând. O parte cu mai mulți decât încap
-se termină în **+N** pentru restul: doi pe parte pe telefon, opt pe ecrane mai late.
-Apoi harta, durata și când. Fiecare rând este
+se termină în **+N** pentru restul: unul pe parte pe telefon, opt pe ecrane mai late.
+Apoi harta, durata și când; pe telefon
+durata rămâne pentru rândul deschis, iar când se scurtează la 5m sau 2h. Fiecare rând este
 marcat **raportat de gazdă**. Dă clic pe unul ca să vezi echipele, câte o filă pentru
 fiecare, a câștigătoarei prima: cartea echipei. **Clonează** copiază o echipă dintr-un
 meci terminat în Buildurile tale de echipă, cu buildul fiecărui jucător sub numele lui, și

@@ -388,8 +388,9 @@ Match.
 Du siehst sie auf der Seite **Matches**, unter dem Team-Editor: die 50 neuesten der letzten 7 Tage, neueste zuerst, und neue erscheinen, während sie
 gespielt werden. Jeder Eintrag ist eine Zeile: die Menschen, die gespielt haben, jeder als sein Siegel und das Symbol seiner Primärklasse,
 ohne Namen und ohne Bots. Die Gewinner kommen zuerst, unterstrichen, dann ein Trenner und die Verlierer, abgeblendet; bei einem
-Unentschieden kommt jedes Team der Reihe nach. Eine Seite mit mehr, als hineinpassen, endet in **+N** für den Rest: zwei pro Seite auf
-einem Handy, acht auf breiteren Bildschirmen. Dann die Karte, Dauer und Zeitpunkt. Jede Zeile ist mit **vom Host gemeldet**
+Unentschieden kommt jedes Team der Reihe nach. Eine Seite mit mehr, als hineinpassen, endet in **+N** für den Rest: einer pro Seite auf
+einem Handy, acht auf breiteren Bildschirmen. Dann die Karte, Dauer und Zeitpunkt; auf einem Handy
+steht die Dauer erst in der geöffneten Zeile, und der Zeitpunkt wird zu 5m oder 2h verkürzt. Jede Zeile ist mit **vom Host gemeldet**
 markiert. Klick auf eine, um die Teams zu sehen, ein Tab pro Team, das des Gewinners zuerst: die Teamkarte. **Klonen** kopiert ein Team
 aus einem beendeten Match in deine Team-Builds, jeden Build unter dem Namen seines Spielers, und öffnet es. Bei einer 1v1-Seite speichert Klonen den Build des Spielers als neuen Charakter und öffnet ihn, denn ein Team-Build hat 2, 4 oder 8 Mitglieder.
 

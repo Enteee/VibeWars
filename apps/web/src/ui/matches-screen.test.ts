@@ -302,7 +302,11 @@ describe("the Matches page (#2532)", () => {
     expect(row?.one("match-row-head").children.map((each) => each.textContent)).not.toContain(
       "Random Arena",
     );
-    expect(row?.one("match-when").textContent).toBe(t("matches.minutesAgo", { count: 2 }));
+    expect(row?.one("match-when-long").textContent).toBe(t("matches.minutesAgo", { count: 2 }));
+    // A phone's row has the short form (#4504).
+    expect(row?.one("match-when-short").textContent).toBe(
+      t("matches.minutesAgoShort", { count: 2 }),
+    );
     expect(row?.one("match-duration").textContent).toBe("5:05");
     const badge = row?.one("match-host-reported");
     expect(badge?.title).toBe(t("matches.hostReportedTitle"));
@@ -423,7 +427,7 @@ describe("the Matches page (#2532)", () => {
       expect(root.one("match-row-head").one("match-player-icon").textContent).toBe("?");
     });
 
-    it("shows two a side on a phone and eight wider, then +N for the rest", () => {
+    it("shows one a side on a phone and eight wider, then +N for the rest", () => {
       const { root } = render();
       const many = (count: number, key: string): MatchRecordPlayer[] =>
         Array.from({ length: count }, () => human(key));
@@ -434,14 +438,14 @@ describe("the Matches page (#2532)", () => {
       });
       const [winners, losers] = root.one("match-row-head").all("match-players");
       expect(winners?.all("match-unit")).toHaveLength(6);
-      expect(winners?.all("is-wide-only")).toHaveLength(4);
+      expect(winners?.all("is-wide-only")).toHaveLength(5);
       expect(winners?.all("match-more").map((more) => more.className)).toEqual([
         "match-more is-narrow",
       ]);
-      expect(winners?.one("match-more").textContent).toBe("+4");
-      // Ten losers: eight shown wide, then +2; two on a phone, then +8.
+      expect(winners?.one("match-more").textContent).toBe("+5");
+      // Ten losers: eight shown wide, then +2; one on a phone, then +9.
       expect(losers?.all("match-unit")).toHaveLength(8);
-      expect(losers?.all("match-more").map((more) => more.textContent)).toEqual(["+8", "+2"]);
+      expect(losers?.all("match-more").map((more) => more.textContent)).toEqual(["+9", "+2"]);
     });
 
     it("shows nothing for a match of bots only", () => {
@@ -456,7 +460,7 @@ describe("the Matches page (#2532)", () => {
     hear("old", { ...RECORD, endedAt: RECORD.endedAt - 600 });
     hear("new");
     hear("older", { ...RECORD, endedAt: RECORD.endedAt - 3600 });
-    expect(root.all("match-when").map((when) => when.textContent)).toEqual([
+    expect(root.all("match-when-long").map((when) => when.textContent)).toEqual([
       t("matches.minutesAgo", { count: 2 }),
       t("matches.minutesAgo", { count: 12 }),
       t("matches.hoursAgo", { count: 1 }),
@@ -839,7 +843,7 @@ describe("the Matches page (#2532)", () => {
     // Never published, so not marked as the host's report; your result on the row (#4419).
     expect(rows[0]?.all("match-host-reported")).toEqual([]);
     expect(rows[0]?.one("match-result").textContent).toBe(t("matches.lost"));
-    expect(rows[0]?.one("match-when").textContent).toBe(t("matches.hoursAgo", { count: 1 }));
+    expect(rows[0]?.one("match-when-long").textContent).toBe(t("matches.hoursAgo", { count: 1 }));
     expect(rows[0]?.one("match-duration").textContent).toBe("2:05");
 
     mine.click();
@@ -981,6 +985,18 @@ describe("a match's relative time (#2532)", () => {
     expect(relativeTime(now - 2 * 3600, now)).toBe(t("matches.hoursAgo", { count: 2 }));
     expect(relativeTime(now - 3 * 86_400, now)).toBe(t("matches.daysAgo", { count: 3 }));
     expect(relativeTime(now + 60, now)).toBe(t("matches.justNow"));
+  });
+
+  it("has a short form for a phone's row (#4504)", () => {
+    const now = 1_000_000;
+    expect(relativeTime(now - 30, now, "short")).toBe(t("matches.justNowShort"));
+    expect(relativeTime(now - 125, now, "short")).toBe(t("matches.minutesAgoShort", { count: 2 }));
+    expect(relativeTime(now - 2 * 3600, now, "short")).toBe(
+      t("matches.hoursAgoShort", { count: 2 }),
+    );
+    expect(relativeTime(now - 3 * 86_400, now, "short")).toBe(
+      t("matches.daysAgoShort", { count: 3 }),
+    );
   });
 });
 

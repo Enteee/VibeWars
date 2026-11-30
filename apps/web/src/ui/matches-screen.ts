@@ -137,19 +137,35 @@ export function recentMatches(
     .slice(0, MATCHES_KEPT);
 }
 
+/** The words for how long ago, in full and as a phone's row has room for (#4504). */
+const AGO_KEYS = {
+  long: ["matches.justNow", "matches.minutesAgo", "matches.hoursAgo", "matches.daysAgo"],
+  short: [
+    "matches.justNowShort",
+    "matches.minutesAgoShort",
+    "matches.hoursAgoShort",
+    "matches.daysAgoShort",
+  ],
+} as const;
+
 /** `endedAt` (unix seconds) as how long before `nowSeconds` it was. */
-export function relativeTime(endedAt: number, nowSeconds: number): string {
+export function relativeTime(
+  endedAt: number,
+  nowSeconds: number,
+  form: keyof typeof AGO_KEYS = "long",
+): string {
+  const [now, minutes, hours, days] = AGO_KEYS[form];
   const ago = Math.max(0, nowSeconds - endedAt);
   if (ago < 60) {
-    return t("matches.justNow");
+    return t(now);
   }
   if (ago < 3600) {
-    return t("matches.minutesAgo", { count: Math.floor(ago / 60) });
+    return t(minutes, { count: Math.floor(ago / 60) });
   }
   if (ago < 86_400) {
-    return t("matches.hoursAgo", { count: Math.floor(ago / 3600) });
+    return t(hours, { count: Math.floor(ago / 3600) });
   }
-  return t("matches.daysAgo", { count: Math.floor(ago / 86_400) });
+  return t(days, { count: Math.floor(ago / 86_400) });
 }
 
 /** "Won", "Lost", "Draw" or, its host gone, "Unfinished", for team `team` of `record`. */
@@ -178,7 +194,7 @@ function rowResult({ record, kept }: ShownMatch): string | undefined {
 }
 
 /** How many units a closed row's group shows before `+N`, on a phone and wider (#4504). */
-export const ROW_PLAYERS_NARROW = 2;
+export const ROW_PLAYERS_NARROW = 1;
 export const ROW_PLAYERS_WIDE = 8;
 
 /**
@@ -566,7 +582,9 @@ function matchRow(shown: ShownMatch, onCloneTeam: (team: MatchRecordTeam) => voi
   const { record, kept } = shown;
   const row = h("li", "match-row");
   row.setAttribute("data-kind", record.mode);
+  // Both forms of when: a phone's row shows the short one (#4504).
   const when = h("span", "match-when");
+  when.append(h("span", "match-when-long"), h("span", "match-when-short"));
   rowWhen.set(row, when);
   const head = row.appendChild(document.createElement("button"));
   head.type = "button";
@@ -667,7 +685,11 @@ export function renderMatchesScreen(
       (element, match) => {
         const when = rowWhen.get(element);
         if (when !== undefined) {
-          when.textContent = relativeTime(match.record.endedAt, nowSeconds);
+          const [long, short] = when.children;
+          if (long !== undefined && short !== undefined) {
+            long.textContent = relativeTime(match.record.endedAt, nowSeconds);
+            short.textContent = relativeTime(match.record.endedAt, nowSeconds, "short");
+          }
         }
       },
     );

@@ -525,8 +525,9 @@ rivi: pelanneet ihmiset, kukin sinettinään ja pääammattinsa kuvakkeena,
 ilman nimiä ja ilman botteja. Voittajat tulevat ensin alleviivattuina,
 sitten erotin ja häviäjät himmennettyinä; tasapelissä kukin tiimi näkyy
 vuorollaan. Puoli, jossa on enemmän kuin mahtuu, päättyy merkintään
-**+N** lopuista: kaksi puolta kohden puhelimessa, kahdeksan leveämmällä
-näytöllä. Sitten kartta, kesto ja ajankohta. Jokainen rivi on merkitty **isännän
+**+N** lopuista: yksi puolta kohden puhelimessa, kahdeksan leveämmällä
+näytöllä. Sitten kartta, kesto ja ajankohta; puhelimessa
+kesto jää avatulle riville ja ajankohta lyhenee muotoon 5min tai 2t. Jokainen rivi on merkitty **isännän
 ilmoittama**. Napsauta yhtä nähdäksesi tiimit, yksi välilehti kullekin,
 voittajan ensin: tiimikortti. **Kloonaa** kopioi päättyneen ottelun
 tiimin tiimibuildeihisi, jokaisen pelaajan buildin hänen nimellään, ja

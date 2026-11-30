@@ -557,8 +557,9 @@ tek bir çizgidir: oynayan insanlar, her biri mührü ve ana mesleğinin
 simgesi olarak, ad yok ve bot yok. Önce kazananlar gelir, altı çizili,
 sonra bir ayırıcı ve kaybedenler, soluk; beraberlikte her takım sırayla
 gösterilir. Sığandan fazlası olan bir taraf geri kalanlar için **+N** ile
-biter: telefonda taraf başına iki, daha geniş ekranda sekiz. Ardından
-harita, süre ve zaman. Her satır **kurucu bildirdi** olarak işaretlidir.
+biter: telefonda taraf başına bir, daha geniş ekranda sekiz. Ardından
+harita, süre ve zaman; telefonda süre açılan
+satıra bırakılır ve zaman 5dk ya da 2sa olarak kısalır. Her satır **kurucu bildirdi** olarak işaretlidir.
 Takımları, her biri bir sekmede, kazananınki önce, görmek için birine
 tıkla: takım kartı. **Kopyala**, biten bir maçtan bir takımı, her
 oyuncunun dizilimi kendi adı altında olacak şekilde Takım Dizilimlerine

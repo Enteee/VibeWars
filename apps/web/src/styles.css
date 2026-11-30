@@ -3003,11 +3003,23 @@ body:has(> .splash) #menu-background::after {
 
 /* Each side shows ROW_PLAYERS_WIDE units, a phone ROW_PLAYERS_NARROW, then
    its `+N`: both counts are drawn, the width picks one. */
-.match-more.is-narrow {
+.match-more.is-narrow,
+.match-when-short {
   display: none;
 }
 
+/* A phone's row has room for the players only without the duration, which
+   the opened row has, and with when in short: 5m, 2h (#4504). */
 @media (width <= 30rem) {
+  .match-row-head > .match-duration,
+  .match-when-long {
+    display: none;
+  }
+
+  .match-when-short {
+    display: inline;
+  }
+
   .match-unit.is-wide-only,
   .match-more.is-wide {
     display: none;
@@ -3018,7 +3030,7 @@ body:has(> .splash) #menu-background::after {
   }
 
   /* A phone's unit is its profession icon alone wide, the signet a badge on
-     its corner, so two a side still leave the map name room. */
+     its corner, so one a side still leaves the map name room. */
   .match-unit {
     position: relative;
   }
