@@ -8,10 +8,9 @@ import {
   type FlagField,
   type GhostField,
   type GuildLord,
-  type MatchLayers,
+  type MatchMapFields,
   type MatchMode,
   type MatchRules,
-  type MatchSimulationOptions,
   type RelicField,
   type StartLine,
   type Vec2,
@@ -43,34 +42,8 @@ export interface MapShrine {
   readonly layer: number;
 }
 
-/** The simulation options a map fills in: all but the seed, rules and players. */
-export type MapSimulationFields = {
-  readonly layers: MatchLayers;
-  readonly bounds: NonNullable<MatchSimulationOptions["bounds"]>;
-} & Required<
-  Pick<
-    MatchSimulationOptions,
-    | "walls"
-    | "zones"
-    | "gates"
-    | "switches"
-    | "teleports"
-    | "breakables"
-    | "switchedDecks"
-    | "lifts"
-    | "shrines"
-    | "guildLords"
-    | "flagField"
-    | "relicField"
-    | "ghostField"
-    | "capturePoints"
-    | "startLine"
-    | "guards"
-  >
->;
-
 /** `map` in a match of `teamCount` teams, without the objectives of a team not seated. */
-export function mapSimulationFields(map: MapData, teamCount: number): MapSimulationFields {
+export function mapSimulationFields(map: MapData, teamCount: number): MatchMapFields {
   const objectives = seatedObjectives(map.objectives, teamCount);
   return {
     walls: allWallSegments(map.walls),

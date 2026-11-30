@@ -4,7 +4,12 @@ import { describe, expect, it } from "vitest";
 
 import { ARENA, startMatch } from "./match-harness.test-support.js";
 import type { HostMap } from "./match-host.js";
-import { createMatchSimulation, participantSpec, type SeatSetup } from "./match-setup.js";
+import {
+  createMatchSimulation,
+  matchSimulationOptions,
+  participantSpec,
+  type SeatSetup,
+} from "./match-setup.js";
 
 const build = TEST_BUILDS[0];
 if (build === undefined) {
@@ -53,6 +58,17 @@ describe("createMatchSimulation", () => {
   it("builds the map's lifts into the match (#4482)", () => {
     const sim = createMatchSimulation(LIFT_ARENA, "seed", ANNIHILATION_MATCH_RULES);
     expect(sim.lifts.map(({ id }) => id)).toEqual(["lift"]);
+  });
+
+  it("hands the simulation every field of its map, each the very one (#4482)", () => {
+    const options = new Map(
+      Object.entries(matchSimulationOptions(LIFT_ARENA, "seed", ANNIHILATION_MATCH_RULES)),
+    );
+    const { descriptor: _descriptor, mode: _mode, spawns: _spawns, ...fields } = LIFT_ARENA;
+    for (const [key, value] of Object.entries(fields)) {
+      expect(options.get(key), key).toBe(value);
+    }
+    expect(Object.keys(fields)).toContain("lifts");
   });
 
   it("runs a lift through the host: its snapshot rises, then rests high (#4482)", async () => {

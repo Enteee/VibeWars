@@ -20,8 +20,7 @@ import {
   type Participant,
   type PlayerBuild,
   type ProfessionId,
-  type MatchLayers,
-  type MatchSimulationOptions,
+  type MatchMapFields,
 } from "@vibewars/game-core";
 import {
   MAX_WIRE_COMBATS,
@@ -209,40 +208,8 @@ export const PRE_MATCH_E2E: PreMatchTimes = {
   joinTimeoutSeconds: JOIN_TIMEOUT_SECONDS,
 };
 
-/**
- * The map half of a match's simulation options, every field required
- * (#4482): `createMatchSimulation` builds this whole type from a `HostMap`,
- * so a field named here but not passed on is a type error, not a map
- * whose lifts never run. The same keys as game-maps' `MapSimulationFields`.
- */
-export type HostMapFields = {
-  /** Its layers (ADR-0051, #3017): each one's walls and deep water, its decks, pits and ramps. */
-  readonly layers: MatchLayers;
-  readonly bounds: { readonly width: number; readonly height: number };
-} & Required<
-  Pick<
-    MatchSimulationOptions,
-    | "walls"
-    | "zones"
-    | "gates"
-    | "switches"
-    | "teleports"
-    | "breakables"
-    | "switchedDecks"
-    | "lifts"
-    | "shrines"
-    | "guildLords"
-    | "flagField"
-    | "relicField"
-    | "ghostField"
-    | "capturePoints"
-    | "startLine"
-    | "guards"
-  >
->;
-
 /** The arena, already built from game-maps by the caller: game-session does not depend on it. */
-export type HostMap = HostMapFields & {
+export type HostMap = MatchMapFields & {
   readonly descriptor: MapDescriptor;
   /** The mode its matches play (#476): the caller builds `matchRules` from it. */
   readonly mode: MatchMode;

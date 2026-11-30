@@ -7,12 +7,13 @@ import {
   resolveLoadout,
   spawnFacing,
   type MatchRules,
+  type MatchSimulationOptions,
   type ParticipantSpec,
   type PlayerBuild,
 } from "@vibewars/game-core";
 import type { WireTeam } from "@vibewars/game-protocol";
 
-import type { HostMap, HostMapFields } from "./match-host.js";
+import type { HostMap } from "./match-host.js";
 import { spawnPoint } from "./spawn-points.js";
 
 /**
@@ -24,34 +25,24 @@ export function createMatchSimulation(
   seed: string,
   matchRules: MatchRules,
 ): MatchSimulation {
-  // Every field of the map's half, named: one left out fails to compile (#4482).
-  const fields: HostMapFields = {
-    walls: map.walls,
-    gates: map.gates,
-    switches: map.switches,
-    teleports: map.teleports,
-    breakables: map.breakables,
-    switchedDecks: map.switchedDecks,
-    lifts: map.lifts,
-    bounds: map.bounds,
-    layers: map.layers,
-    zones: map.zones,
-    shrines: map.shrines,
-    guildLords: map.guildLords,
-    flagField: map.flagField,
-    relicField: map.relicField,
-    ghostField: map.ghostField,
-    capturePoints: map.capturePoints,
-    startLine: map.startLine,
-    guards: map.guards,
-  };
-  return new MatchSimulation({
+  return new MatchSimulation(matchSimulationOptions(map, seed, matchRules));
+}
+
+/** What `createMatchSimulation` builds from. */
+export function matchSimulationOptions(
+  map: HostMap,
+  seed: string,
+  matchRules: MatchRules,
+): MatchSimulationOptions {
+  // The map's fields whole, by rest: no list here to leave one out of (#4482).
+  const { descriptor, mode: _mode, spawns: _spawns, ...fields } = map;
+  return {
     seed,
     ruleset: RULESET,
     matchRules,
-    teamCount: map.descriptor.teamCount,
+    teamCount: descriptor.teamCount,
     ...fields,
-  });
+  };
 }
 
 /** Who a seat is, as a replay keeps it (#3572): enough to seat it again alike. */
