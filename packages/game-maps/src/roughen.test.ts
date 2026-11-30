@@ -1,7 +1,7 @@
 import { distancePointToSegment, pointInPolygon, type Vec2 } from "@vibewars/game-core";
 import { describe, expect, it } from "vitest";
 
-import { shapeVertices } from "./geometry.js";
+import { shapesOverlap, shapeVertices } from "./geometry.js";
 import { loadAllMaps } from "./loader.js";
 import {
   looksRoughened,
@@ -9,9 +9,10 @@ import {
   ROUGHEN_KEEP_OUT,
   roughenPolygon,
   type RoughenOptions,
+  type Symmetry,
 } from "./roughen.js";
-import { alreadyRoughened } from "./tools/roughen-map.js";
-import type { MapData } from "./schema.js";
+import { MAX_OUTLINE_POINTS, type MapData } from "./schema.js";
+import { alreadyRoughened, edgeSegment } from "./tools/roughen-map.js";
 
 const square = (x: number, y: number, size: number): Vec2[] => [
   { x, y },
@@ -25,14 +26,26 @@ const POND = square(400, 400, 400);
 /** Every map, loaded once: validating them all takes longer than one test may. */
 const MAPS = new Map(loadAllMaps().map((map) => [map.id, map]));
 const ROUGHENED = [
+  "arena-long-hall",
+  "ashen-courtyard",
   "blackwater-ford",
   "broken-tower",
+  "canthan-terraces",
   "elite-zaishen-battle",
   "elonian-plateau",
   "ember-pits",
+  "frozen-crossing",
+  "hall-of-heroes-capture",
+  "hall-of-heroes-king",
+  "hall-of-heroes-relic",
+  "hollow-deep",
   "moss-vale",
+  "mosslit-cairns",
   "sandstone-steps",
+  "shiverpeak-pass",
+  "sunken-bastion",
   "threefold-keep",
+  "wardens-gallery",
 ];
 
 function loadMap(id: string): MapData {
@@ -101,6 +114,85 @@ describe("roughenPolygon (#4303)", () => {
 
   it("gives up, undefined, when no amplitude fits", () => {
     expect(roughenPolygon(POND, options({ inside: square(0, 0, 100) }))).toBeUndefined();
+  });
+
+  it("keeps a zone that touches the edge inside it, whatever the element (#4369)", () => {
+    const edge = square(100, 100, 1000);
+    // A spring against the edge's west side, sharing it.
+    const zone = square(100, 500, 200);
+    for (const elementId of ["outline", "rim", "edge-2", "x"]) {
+      const out = roughenPolygon(
+        edge,
+        options({ elementId, kind: "map-edge", contains: [zone], pinned: [zone] }),
+      );
+      expect(out, elementId).toBeDefined();
+      for (const point of zone) {
+        const inside =
+          pointInPolygon(point, out?.points ?? []) || offOutline(point, out?.points ?? []) < 2;
+        expect(inside, `${elementId} ${JSON.stringify(point)}`).toBe(true);
+      }
+    }
+  });
+
+  it("grows no water over what it keeps apart from (#4369)", () => {
+    const ramp = square(820, 500, 120);
+    for (const elementId of ["pond", "lake", "ford-2"]) {
+      const out = roughenPolygon(POND, options({ elementId, apart: [ramp] }));
+      expect(out, elementId).toBeDefined();
+      expect(
+        shapesOverlap(
+          { kind: "polygon", points: out?.points ?? [] },
+          { kind: "polygon", points: ramp },
+        ),
+        elementId,
+      ).toBe(false);
+    }
+  });
+
+  it("cuts a long edge into no more corners than the schema allows (#4369)", () => {
+    const edge = square(0, 0, 9000);
+    const table = roughenPolygon(
+      edge,
+      options({ kind: "map-edge", within: { width: 9000, height: 9000 } }),
+    );
+    // At the table's L the edge overflows; at the tool's segment it fits.
+    expect(table?.points.length ?? 0).toBeGreaterThan(MAX_OUTLINE_POINTS);
+    const capped = roughenPolygon(
+      edge,
+      options({
+        kind: "map-edge",
+        within: { width: 9000, height: 9000 },
+        segment: edgeSegment(edge),
+      }),
+    );
+    expect(capped).toBeDefined();
+    expect(capped?.points.length ?? Infinity).toBeLessThanOrEqual(MAX_OUTLINE_POINTS);
+  });
+
+  it("gives a shape its map's symmetry takes onto itself the same edge at every image (#4369)", () => {
+    const centre = { x: 600, y: 600 };
+    const turn =
+      (angle: number): Symmetry =>
+      ({ x, y }) => ({
+        x: centre.x + (x - centre.x) * Math.cos(angle) - (y - centre.y) * Math.sin(angle),
+        y: centre.y + (x - centre.x) * Math.sin(angle) + (y - centre.y) * Math.cos(angle),
+      });
+    const symmetry = [0, 1, 2].map((k) => turn((2 * Math.PI * k) / 3));
+    const dodecagon = Array.from({ length: 12 }, (_, k) =>
+      turn((Math.PI * k) / 6)({ x: 600, y: 100 }),
+    );
+    const out = roughenPolygon(dodecagon, options({ kind: "map-edge", symmetry }));
+    if (out === undefined) throw new Error("the edge stayed authored");
+    expect(out.points.some((point) => offOutline(point, dodecagon) > 5)).toBe(true);
+    for (const image of symmetry) {
+      for (const point of out.points) {
+        const moved = image(point);
+        const nearest = Math.min(
+          ...out.points.map((other) => Math.hypot(other.x - moved.x, other.y - moved.y)),
+        );
+        expect(nearest).toBeLessThanOrEqual(1.5);
+      }
+    }
   });
 
   it("wrote the study's point counts into its three maps", () => {

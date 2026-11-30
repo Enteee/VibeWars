@@ -14,6 +14,7 @@ import { mapsIn } from "./maps-in.test-support.js";
 import { loadAllMaps, loadMap } from "./loader.js";
 import type { MapData } from "./schema.js";
 import { timeMatchTicks } from "./tools/map-balance.js";
+import { MAX_NAV_NODES } from "./tools/roughen-map.js";
 
 /**
  * The tick bench (#542) on an arena (#444): `BENCH_MAP=arena-long-hall
@@ -124,15 +125,12 @@ describe("the host tick on a whole map (#3240)", () => {
 });
 
 describe("the nav graph on every map (#2544)", () => {
-  /** The most wall corners a map's graph may have: what pathing stays cheap at. */
-  const MAX_NODES = 600;
-
   it.each(
     [...loadAllMaps(), ...mapsIn("training"), ...mapsIn("tutorial")].map(
       (map) => [map.id, map] as const,
     ),
   )("%s has at most 600 nav nodes", (_, map) => {
     const finder = layeredFinder(map, MINIMAL_GW_INSPIRED_PVP_V1.collision.playerRadius);
-    expect(finder.nodeCount).toBeLessThanOrEqual(MAX_NODES);
+    expect(finder.nodeCount).toBeLessThanOrEqual(MAX_NAV_NODES);
   });
 });

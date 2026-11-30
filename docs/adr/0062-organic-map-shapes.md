@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (2026-11-28). Issue #4303, following the organic-edges study (`docs/art/organic-edges-study.md`, #4251, PR 4256; operator approval Q212: gameplay shapes follow the organic outline). Builds on ADR-0006 (map format) and ADR-0016 (no backwards compatibility).
+Accepted (2026-11-28). Issue #4303, following the organic-edges study (`docs/art/organic-edges-study.md`, #4251, PR 4256; operator approval Q212: gameplay shapes follow the organic outline). Builds on ADR-0006 (map format) and ADR-0016 (no backwards compatibility). Amended by #4369: keep-outs, the map-level fit and mirror mode.
 
 ## Context
 
@@ -15,6 +15,10 @@ A roughened shape has a corner every 30 to 40 units, so hundreds per map. Every 
 **A roughened shape is map data.** `pnpm maps:roughen <map>` (`packages/game-maps/src/tools/roughen-map.ts`) runs `roughenPolygon` (`packages/game-maps/src/roughen.ts`) once and writes the result into `map.json`: deep and shallow water, zones and the `bounds`, a `rect` bounds becoming an `outline` with `cliff` beyond it. The simulation, the nav build, the bots and the renderer read the map as before: one shape, one truth, and the content hash and the wire change only in size. Nothing roughens a gameplay shape at run time. The tool refuses a map that already looks roughened, so a later change is a hand edit of the polygon. Teleport entries, gates, walls and decks are never roughened, nor anything below ground on a pit's floor, which its lip would hide.
 
 The algorithm is the study's: subdivide by `L`, displace along normals by `A` times three octaves of FNV-1a value noise (the coarse one seeded by map and kind, so a shallow drifts with its deep water, the fine ones by map and element), nothing moved within 60 units of a spawn, objective, lever or gate, full strength at 120, then pin and validate with up to three halvings of `A`. It is deterministic and gives integer coordinates. A ground outline's corners must be whole units, in the schema and on the wire, so all 512 fit the welcome. The study's script imports it, so study and game cannot drift.
+
+**What a shape keeps clear of (#4369).** A drop-off's whole stretch and a ramp's corners are keep-outs too, so a landing stays standable and no shape swings across a stair. Water may not overlap a ramp, gate, breakable wall or start line on its layer, and a border it shares with one stays put. The edge must hold every ground zone and water and every ramp, and the corners where one meets it are keep-outs. A long edge is cut into longer segments, `edgeSegment`, so it never passes `MAX_OUTLINE_POINTS`. Then the map as a whole must pass the schema, the 600-node budget and the harmful-zone corners. If it does not, the tool keeps elements as authored, one at a time, each time the one whose new shape costs the most. A dense map such as Mosslit Cairns keeps its edge and two pools, and roughens the rest.
+
+**Mirror mode (#4369).** `pnpm maps:roughen <map> --mirror` is for a map every team of which has the same ground. It finds the turn by a third, or for two teams a half turn or a mirror, about the map's middle that takes every water, zone and the edge onto one of its kind. A shape that is an earlier one's image becomes that image of its roughened outline. A shape that maps onto itself, such as the edge, is roughened once and each point is set to its first image's image, moving only as far as keeps every image on the map. The Hall of Heroes maps are roughened so, and every team's edges are the same.
 
 **The bots path on a nav copy.** `navCopy(polygon, { tolerance: 12, grow })` in game-core simplifies a polygon by Douglas-Peucker at 12 units, then offsets each side by as far as the corners it dropped strayed from it (at most 12), so a stretch of shore the roughening pinned, such as at a stair's foot, keeps its gap: outward for what a route avoids (deep water, harmful and other cost zones, teleport entries), inward for the walkable outline. The copy only ever over-covers what to avoid, so a bot stays out of the real shape and may keep up to 12 units more margin than it needs. A copy too small to keep three corners becomes the polygon's convex hull. Only a roughened shape gets a copy: one with more than 16 corners and a mean side of at most 80 units. A shape drawn by hand, such as a deck, a stair or a round mire, is its own copy, so authored maps path exactly as before.
 
@@ -29,7 +33,7 @@ The algorithm is the study's: subdivide by `L`, displace along normals by `A` ti
 
 ## Consequences
 
-- On a point-symmetric map, the two sides are no longer mirror copies: each element has its own seed (operator's decision). The per-map balance bench watches the swing.
+- On a point-symmetric map roughened without `--mirror`, the two sides are no longer mirror copies: each element has its own seed (operator's decision). The per-map balance bench watches the swing. A map whose bench tips, as the halls' did (#4305), is roughened with `--mirror`.
 - In the game: [Ember Pits](../art/organic-edges-ember-pits.webp), [Moss Vale](../art/organic-edges-moss-vale.webp), [Blackwater Ford](../art/organic-edges-blackwater-ford.webp).
 - A roughened map's water, zones and edge are edited by hand, point by point.
 - Decor that a new shoreline puts in deep water, or a new edge puts off the floor, is deleted by the tool and listed.
