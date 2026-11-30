@@ -527,6 +527,7 @@ describe("your cosmetics in the Training Ground (#3765)", () => {
         [],
         undefined,
         undefined,
+        undefined,
       ).actors;
       const self = actors.find((actor) => actor.id === SELF_ID);
       expect(self?.cosmetics.aura?.id).toBe("aura-starlight");
@@ -552,6 +553,7 @@ describe("your cosmetics in the Training Ground (#3765)", () => {
         new KnockdownLengths(),
         [],
         [],
+        undefined,
         undefined,
         undefined,
       ).actors;

@@ -34,6 +34,20 @@ konturpil vid skärmkanten: stället eller en helgedom i ägarens färg,
 grå om ingen äger den, altaret i guld. En spelares fyllda pil ritas
 ovanpå.
 
+På fältet visar varje mål sitt läge. En flagga är ett baner i sitt lags
+färg med sitt lags form på; en relik är en stenurna vars ädelsten lyser i
+bärarens färg, med det lagets form på urnan. En bärare har en ring i sitt
+lags färg under sig, och en tappad flagga eller relik ligger på sidan i en
+pulserande ring. Flaggstället är grå sten medan det är tomt; hållet lyser
+dess fästen i innehavarens färg och en båge runt det fylls medurs mot
+höjningen varannan minut. Altarets topp är grå medan ingen håller det, och
+lyser i innehavarens färg med innehavarens form på framsidan. Ett lags
+återuppståndelsehelgedom lyser i dess färg och form. En ring blixtrar ut
+från stället när dess båge fylls, från altaret när dess innehavare byts,
+och från en helgedom när den tar tillbaka sina döda. Har du slagit på
+minskad rörelse i ditt system är det inget som svajar, andas eller
+blixtrar.
+
 En match börjar med varje lag fasthållet tillsammans i sitt startområde: du kan gå var som helst inom det och använda vilken färdighet som helst, så förbered förtrollningar, ställningar, andar eller skydd innan portarna öppnas; det andra laget hålls långt borta i sitt eget startområde. Energi och hälsa återhämtar sig medan du väntar, och bottar förbereder sig också. En skimrande vägg runt ditt lags startområde visar hur långt du kan gå. En rad överst räknar spelarna som har läst in matchen. När alla har läst in den räknar den ner 10 sekunder och matchen börjar, och dess klocka med den. En spelare som inte har läst in den efter 20 sekunder väntar man inte på: nedräkningen börjar utan dem, och de kan fortfarande ansluta senare.
 
 ## Förintelse
