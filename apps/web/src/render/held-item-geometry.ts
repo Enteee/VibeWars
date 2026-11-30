@@ -664,7 +664,26 @@ function buildItems(marks: Marks) {
     poses: POSES,
     bowPoses: BOW_POSES,
     keysOf: (id: string): string[] => Object.keys(POSES[id] ?? {}),
-    partsOf,
+    partsOf: keptParts(partsOf),
+  };
+}
+
+/**
+ * `partsOf`, each item and key built once: the parts are pure, and every
+ * frame asks for them again, several times a body (#4432).
+ */
+export function keptParts(
+  partsOf: (id: string, key: string) => readonly HeldPart[],
+): (id: string, key: string) => readonly HeldPart[] {
+  const kept = new Map<string, readonly HeldPart[]>();
+  return (id, key) => {
+    const name = `${id}\n${key}`;
+    let parts = kept.get(name);
+    if (parts === undefined) {
+      parts = partsOf(id, key);
+      kept.set(name, parts);
+    }
+    return parts;
   };
 }
 

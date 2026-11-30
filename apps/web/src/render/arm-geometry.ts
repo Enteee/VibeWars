@@ -1,5 +1,6 @@
 import {
   anchorOn,
+  keptParts,
   turn,
   HELD_STEP,
   type HeldItems,
@@ -271,7 +272,7 @@ export function withArms(items: HeldItems): HeldItems {
     ...items,
     keysOf: (id: string): string[] =>
       physiqueOfArm(id) === undefined ? items.keysOf(id) : armKeysOf(items),
-    partsOf: (id: string, key: string): HeldPart[] => {
+    partsOf: keptParts((id: string, key: string): readonly HeldPart[] => {
       const ph = physiqueOfArm(id);
       if (ph === undefined) {
         return items.partsOf(id, key);
@@ -287,7 +288,7 @@ export function withArms(items: HeldItems): HeldItems {
       return (["r", "l"] as const)
         .filter((hand) => cls.startsWith("free") || used.has(`${cls}:${hand}`))
         .map((hand) => armPart(cls, hand, ph));
-    },
+    }),
   };
 }
 
