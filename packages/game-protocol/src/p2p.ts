@@ -2260,14 +2260,7 @@ export function parsePeerHello(value: unknown): PeerHello | undefined {
 
 export function parsePeerObserve(value: unknown): PeerObserve | undefined {
   const raw = fields(value);
-  const contested =
-    raw === undefined
-      ? undefined
-      : parseArray(raw.contested, 3, (team) => (isTeam(team) ? team : undefined));
-  return raw !== undefined &&
-    contested !== undefined &&
-    isString(raw.protocolVersion) &&
-    isString(raw.matchId)
+  return raw !== undefined && isString(raw.protocolVersion) && isString(raw.matchId)
     ? { protocolVersion: raw.protocolVersion, matchId: raw.matchId }
     : undefined;
 }
