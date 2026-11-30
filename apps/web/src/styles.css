@@ -10425,16 +10425,24 @@ body:has(> .splash) #app {
     );
   }
 
-  /* Wrapped within what the column leaves at its start, which is at least
+  /* Left of the column on the same side in every language, as the compass
+     and ☰ are on the right in every language (#2655), like the chat.
+     Wrapped within what the column leaves on its left, which is at least
      half of the room's remainder, as the column is centred. */
   .hud-top > .hud-pre-match {
     position: absolute;
-    inset-block-start: 0;
-    inset-inline-end: 100%;
-    margin-inline-end: 0.4rem;
+    top: 0;
+    right: 100%;
+    margin-right: 0.4rem;
     inline-size: max-content;
     max-inline-size: calc((100vw - var(--hud-top-room)) / 2 - 0.8rem);
     text-align: end;
+  }
+
+  /* The now-playing toast's corner is the line's while it shows: the line
+     is what to read then, and the toast's track is in the music settings. */
+  body:has(.hud-pre-match:not([hidden])) .now-playing {
+    display: none;
   }
 
   .hud-target {
