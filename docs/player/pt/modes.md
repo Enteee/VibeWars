@@ -332,6 +332,8 @@ Enquanto está na fila, você pode ver os outros modos: o grupo mantém o
 modo e o tamanho até sair da fila. Em Arena de Equipes e GvG, um grupo
 que esperou 30 s joga aquecimentos contra bots, ainda na fila, até uma
 equipe ser encontrada ([aquecimentos](getting-started.md#hospedar-ou-entrar-em-uma-partida)).
+Quando todos do grupo saem de um aquecimento, ele termina e nenhum novo começa
+sozinho: o host pressiona **Começar aquecimento agora** para jogar outro.
 Cada etapa dura 30 segundos e termina antes quando todos na Sala de
 Equipe estiverem prontos. Votar e pegar um assento marcam você como pronto.
 

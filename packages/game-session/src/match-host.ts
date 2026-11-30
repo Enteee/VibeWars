@@ -390,6 +390,11 @@ export interface MatchHost {
    * ends it, as the server did with a room everyone left.
    */
   readonly abandoned: boolean;
+  /**
+   * No human is playing it any more, nor still on the way (#4480): only
+   * bots are seated. A warmup like that is over.
+   */
+  readonly noHumans: boolean;
   /** Weapon-set intents dropped over `WEAPON_SWAPS_PER_SECOND` (#489), every seat together. */
   readonly droppedWeaponSwaps: number;
   /**
@@ -1947,6 +1952,9 @@ export function createMatchHost(options: MatchHostOptions): MatchHost {
     },
     get abandoned() {
       return planned !== null && awaited.size === 0 && seats.size === 0;
+    },
+    get noHumans() {
+      return awaited.size === 0 && [...seats.values()].every((seat) => seat.bot);
     },
     get replay() {
       return recorded;

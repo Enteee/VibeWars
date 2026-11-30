@@ -314,6 +314,9 @@ mode dan ukurannya sampai keluar dari antrean.
 Di Arena Tim dan GvG, party yang sudah menunggu 30 detik memainkan pemanasan
 melawan bot, tetap di antrean, sampai tim ditemukan
 ([pemanasan](getting-started.md#menjadi-host-atau-bergabung-ke-laga)).
+Begitu semua orang di party sudah keluar dari pemanasan, pemanasan itu berakhir
+dan tidak ada yang baru dimulai sendiri: host menekan
+**Mulai pemanasan sekarang** untuk memainkan satu lagi.
 Setiap tahap berlangsung 30 detik dan berakhir lebih cepat begitu semua orang di Lobi
 Tim siap. Memberi suara dan mengambil kursi menandaimu siap.
 

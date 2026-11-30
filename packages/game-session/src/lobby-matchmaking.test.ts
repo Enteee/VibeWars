@@ -78,6 +78,8 @@ interface FakeMatch {
   readonly winningTeam: 0 | 1 | null;
   /** Still sending its end, until a test says otherwise. */
   draining: boolean;
+  /** Every human gone from it, when a test says (#4480). */
+  noHumans: boolean;
   /** How it was let go: retired to drain, or closed as `close` does. */
   readonly retired: boolean;
   readonly closed: boolean;
@@ -101,6 +103,7 @@ function fakeMatch(): FakeMatch {
       return winner;
     },
     draining: false,
+    noHumans: false,
     get retired() {
       return retired;
     },
@@ -498,6 +501,38 @@ describe("a party lobby's matchmaking (#1766)", () => {
 
     expect(matches).toHaveLength(1);
     expect(party.map(phaseOf)).toEqual(["queued", "queued"]);
+  });
+
+  it("drops a warmup its last human left, still queued, and plays no next one on its own (#4480)", async () => {
+    const matches: FakeMatch[] = [];
+    const { lobby, party } = await keyedPair(() => {
+      const match = fakeMatch();
+      matches.push(match);
+      return match;
+    });
+    const [host] = party as [Member, Member];
+    host.connection.startWarmup();
+    await settle();
+    await lobby.step(1);
+    expect(party.map(phaseOf)).toEqual(["in-match", "in-match"]);
+
+    if (matches[0] !== undefined) {
+      matches[0].noHumans = true;
+    }
+    await lobby.step(1);
+    expect(party.map(phaseOf)).toEqual(["queued", "queued"]);
+    expect(host.connection.getSnapshot()).toMatchObject({ warmup: false, queueNonce: NONCE });
+    expect(host.connection.getSnapshot().players.filter((player) => player.bot)).toEqual([]);
+    expect(matches[0]?.closed).toBe(true);
+    lobby.lobby.advance((WARMUP_GAP_MS + WARMUP_AFTER_MS) / 1000);
+    await settle();
+    expect(matches).toHaveLength(1);
+
+    // "Start warmup now" is how they get back in.
+    host.connection.startWarmup();
+    await settle();
+    expect(party.map(phaseOf)).toEqual(["in-match", "in-match"]);
+    expect(matches).toHaveLength(2);
   });
 
   it("takes the party out of the queue on Leave the queue mid-warmup (#3899)", async () => {

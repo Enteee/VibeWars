@@ -418,6 +418,39 @@ test("#4417: leaving a warmup from ☰ lands on the party's screens, still in th
   }
 });
 
+test("#4480: a warmup both its humans left from ☰ is dropped, and Start warmup now plays another", async ({
+  browser,
+}) => {
+  test.setTimeout(90_000);
+  const { context, pages } = await openPeers(browser, 2);
+  const [ann, bea] = pages as [Page, Page];
+
+  try {
+    await warmUp(ann, bea);
+    for (const page of [bea, ann]) {
+      const leave = await hudMenuRow(page, "leave");
+      await leave.getByRole("button", { name: "leave match" }).click();
+      await leave.getByRole("button", { name: "yes" }).click();
+      await expect(page.locator(".hud-warmup")).toHaveCount(0, { timeout: 15_000 });
+    }
+    // Only bots were left in it: the lobby is the party's again, not a
+    // match still running, and no warmup comes back on its own.
+    await expect(ann.getByText("A match is still running")).toHaveCount(0, { timeout: 10_000 });
+    await press(ann, ann.locator("#topbar .topbar-queue"));
+    const start = ann
+      .locator("#topbar .queue-window")
+      .getByRole("button", { name: /^Start warmup now/ });
+    await expect(start).toBeEnabled();
+    await press(ann, start);
+    await expect(ann.locator(".hud-warmup .topbar-queue")).toContainText(
+      "Warmup — still in the queue",
+      { timeout: 25_000 },
+    );
+  } finally {
+    await context.close();
+  }
+});
+
 test("#2107: a Team Arena leader picks 2v2, and the party queues for Team Arena 2v2", async ({
   browser,
 }) => {

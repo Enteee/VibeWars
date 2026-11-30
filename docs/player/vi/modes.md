@@ -316,6 +316,8 @@ xếp hàng, bạn có thể xem các chế độ khác: tổ đội giữ chế
 cho đến khi rời hàng chờ. Ở Đấu trường đội và GvG, một tổ đội đã chờ 30
 giây sẽ chơi các trận khởi động với bot, vẫn trong hàng chờ, cho đến khi
 tìm thấy một đội ([khởi động](getting-started.md#tạo-hoặc-vào-trận)).
+Khi mọi người trong tổ đội đã rời một trận khởi động, trận đó kết thúc và không
+trận mới nào tự bắt đầu: chủ phòng nhấn **Khởi động ngay** để chơi trận khác.
 Mỗi giai đoạn kéo dài 30 giây và kết thúc sớm khi
 mọi người trong Sảnh Đội đã sẵn sàng. Bỏ phiếu và nhận chỗ sẽ đánh dấu bạn
 sẵn sàng.

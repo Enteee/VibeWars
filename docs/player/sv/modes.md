@@ -334,6 +334,8 @@ Medan den står i kö får du bläddra bland de andra lägena: gruppen behåller
 sitt läge och sin storlek tills den lämnar kön. I Lagarena och GvG spelar
 en grupp som har väntat 30 s uppvärmningar mot bottar, fortfarande i kön,
 tills ett lag hittas ([uppvärmningar](getting-started.md#var-värd-för-eller-gå-med-i-en-match)).
+När alla i gruppen har lämnat en uppvärmning tar den slut och ingen ny startar
+av sig själv: värden trycker på **Starta uppvärmning nu** för att spela en till.
 Varje steg varar 30 sekunder och slutar tidigt när alla i laglobbyn är
 redo. Att rösta och ta en plats gör dig redo.
 
