@@ -60,7 +60,9 @@ import type {
   RenderableGate,
   RenderableSwitch,
   RenderableTeleport,
+  RenderableAltar,
   RenderableFlag,
+  RenderableShrine,
   RenderableStand,
 } from "./flag-objects.js";
 import type { GoalMark } from "./goal-mark.js";
@@ -631,11 +633,6 @@ export function toRenderableGroundEffect(
 export const SHRINE_RADIUS = 40;
 
 /** A team's resurrection shrine on the ground (#1199), in its side's colour. */
-export interface RenderableShrine {
-  readonly position: Vec2;
-  readonly side: "ally" | "enemy";
-}
-
 export interface ArenaSnapshot {
   readonly actors: readonly RenderableActor[];
   readonly walls: readonly RenderableWall[];
@@ -650,7 +647,7 @@ export interface ArenaSnapshot {
   /** A Guild Battle's flag stand (#1225); `undefined` on any other map. */
   readonly stand: RenderableStand | undefined;
   /** A Relic Run or King of the Hill altar (#1374, #1377); `undefined` on any other map. */
-  readonly altar: Vec2 | undefined;
+  readonly altar: RenderableAltar | undefined;
   /** Capture Points' shrines (#1378); `[]` on any other map. */
   readonly capturePoints: readonly RenderableCapturePoint[];
   /** The map's gates and their plates (#2691); `[]` on a map without them. */

@@ -1428,8 +1428,7 @@ export default {
   "teamLobby.captainMark": "K",
   "teamLobby.claimTitle": "Ota hahmo",
   "teamLobby.closeBuildsDrawer": "Sulje omat tiimibuildit",
-  "teamLobby.crumb": "Tiimiaula",
-  "teamLobby.crumbTeam": "Tiimiaula · Tiimi {team}",
+  "teamLobby.crumb": "Tiimin valinta",
   "teamLobby.drawerShowing": "Näytetään {size} pelaajan buildit",
   "teamLobby.drawerShowingHidden": {
     one: "Näytetään {size} pelaajan buildit · {count} muu piilotettu",

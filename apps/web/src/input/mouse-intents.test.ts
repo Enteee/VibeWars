@@ -182,14 +182,14 @@ describe("secondaryClickIntents", () => {
       flags: [
         {
           id: "flag/0",
-          side: "ally",
+          kind: "flag",
+          team: "ally",
           position: vec2(0, 300),
           layer: 0,
-          carried: false,
-          onStand: false,
+          spot: { place: "home" },
         },
       ],
-      stand: { id: "flag-stand", position: vec2(500, 300), layer: 0, holder: undefined },
+      stand: { id: "flag-stand", position: vec2(500, 300), layer: 0, holder: undefined, held: 0 },
     });
     const double = createDoubleClick();
     expect(secondaryClickIntents(MATCH, arena, vec2(5, 290), double, 0, false)).toEqual([
@@ -210,14 +210,14 @@ describe("secondaryClickIntents", () => {
       flags: [
         {
           id: "flag/0",
-          side: "ally",
+          kind: "flag",
+          team: "ally",
           position: vec2(0, 0),
           layer: 0,
-          carried: false,
-          onStand: false,
+          spot: { place: "home" },
         },
       ],
-      stand: { id: "flag-stand", position: vec2(200, 0), layer: 0, holder: undefined },
+      stand: { id: "flag-stand", position: vec2(200, 0), layer: 0, holder: undefined, held: 0 },
     });
     expect(secondaryClickIntents(MATCH, arena, vec2(0, 0), createDoubleClick(), 0, false)).toEqual([
       { kind: "target", targetSessionId: "flag/0" },
@@ -225,7 +225,7 @@ describe("secondaryClickIntents", () => {
     const onStand: ArenaSnapshot = atRest({
       ...arena,
       flags: [],
-      stand: { id: "flag-stand", position: vec2(0, 0), layer: 0, holder: undefined },
+      stand: { id: "flag-stand", position: vec2(0, 0), layer: 0, holder: undefined, held: 0 },
     });
     const double = createDoubleClick();
     expect(secondaryClickIntents(MATCH, onStand, vec2(0, 0), double, 0, false)).toEqual([
@@ -240,7 +240,7 @@ describe("secondaryClickIntents", () => {
   it("targets a foe standing on the stand, not the stand (#1299)", () => {
     const arena: ArenaSnapshot = atRest({
       ...ARENA,
-      stand: { id: "flag-stand", position: vec2(200, 0), layer: 0, holder: undefined },
+      stand: { id: "flag-stand", position: vec2(200, 0), layer: 0, holder: undefined, held: 0 },
     });
     expect(
       secondaryClickIntents(MATCH, arena, vec2(200, 0), createDoubleClick(), 0, false),
@@ -558,7 +558,7 @@ describe("tapIntents (#3781)", () => {
   it("falls through your own body to the stand under it, else walks", () => {
     const onStand: ArenaSnapshot = atRest({
       ...ARENA,
-      stand: { id: "flag-stand", position: vec2(0, 0), layer: 0, holder: undefined },
+      stand: { id: "flag-stand", position: vec2(0, 0), layer: 0, holder: undefined, held: 0 },
     });
     expect(tapIntents(MATCH, onStand, vec2(0, 0), createDoubleClick(), 0, SLOP)).toEqual([
       { kind: "target", targetSessionId: "flag-stand" },

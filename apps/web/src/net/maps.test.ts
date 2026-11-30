@@ -31,6 +31,7 @@ import {
   hostMap,
   mapFlagField,
   mapMode,
+  mapAltarLayer,
   mapRelicField,
   mapShrines,
   mapsForSize,
@@ -539,6 +540,14 @@ describe("hostMap (#476)", () => {
     expect(hostMap("guild-hall-isle")?.relicField).toBeUndefined();
     expect(hostMap("threefold-keep")?.relicField).toBeUndefined();
     expect(mapRelicField("training-hall", 2)).toBeUndefined();
+  });
+
+  it("gives every altar its own layer, King of the Hill's too (#4387)", () => {
+    // Both King of the Hill altars stand on the hill, two layers over the ground.
+    expect(mapAltarLayer("hall-of-heroes-king")).toBe(3);
+    expect(mapAltarLayer("threefold-keep")).toBe(3);
+    expect(mapAltarLayer("hall-of-heroes-relic")).toBe(3);
+    expect(mapAltarLayer("guild-hall-isle")).toBeUndefined();
   });
 
   it("carries a ghost map's level and ghost spawns, King of the Hill's altar, and none elsewhere (#1377, #2689)", () => {

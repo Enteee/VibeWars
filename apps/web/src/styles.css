@@ -9125,12 +9125,13 @@ body:has(#screens[style*="none"]) .now-playing {
   --chat-reserve: calc(var(--chat-toggle-size) + var(--chat-inset) + 0.5rem);
 }
 
-/* A finger's icon on every screen (#3934), not only in a match, and the
-   reserve with it. Every screen's end scrolls clear of it: the shared
-   scrollers leave the reserve, so the editor's own (#3887) gives way. */
+/* A touch icon on every screen (#3934), small enough to leave the arena
+   be (#4487), not only in a match, and the reserve with it. Every
+   screen's end scrolls clear of it: the shared scrollers leave the
+   reserve, so the editor's own (#3887) gives way. */
 @media (pointer: coarse) {
   :root {
-    --chat-toggle-size: 44px;
+    --chat-toggle-size: 28px;
   }
 
   #screens,
@@ -10292,20 +10293,25 @@ body:has(> .splash) #app {
     flex-wrap: nowrap;
   }
 
-  /* The weapon sets take a finger too (#3889): a row of four left of the
-     bar, where two by two would hang below the screen. */
+  /* The weapon sets are as tall as health over energy and their gap
+     (#4487), square: a row of four left of the bar, where two by two
+     would hang below the screen. */
+  .hud {
+    --weapon-set-size: calc(2 * 16px + 0.3rem);
+  }
+
   .hud .weapon-sets {
-    grid-template-columns: repeat(4, 44px);
+    grid-template-columns: repeat(4, var(--weapon-set-size));
   }
 
   .hud .weapon-set {
-    width: 44px;
-    height: 44px;
+    width: var(--weapon-set-size);
+    height: var(--weapon-set-size);
   }
 
   .hud .weapon-set-off {
-    width: 20px;
-    height: 20px;
+    width: 16px;
+    height: 16px;
   }
 
   .hud-target {
@@ -10376,7 +10382,7 @@ body:has(> .splash) #app {
 
   #viewport > .chat .chat-toggle {
     position: relative;
-    padding: 0.5rem;
+    padding: 0.25rem;
   }
 
   /* A line came while it was closed: a dot on the icon, not the line. */
@@ -10724,15 +10730,15 @@ body:has(> .splash) #app {
   }
 
   .hud .weapon-sets {
-    grid-template-columns: repeat(2, 44px);
+    grid-template-columns: repeat(2, var(--weapon-set-size));
   }
 
   .hud-bars {
-    margin-inline-start: calc(2 * 44px + 4px + 8px);
+    margin-inline-start: calc(2 * var(--weapon-set-size) + 4px + 8px);
   }
 
   [dir="rtl"] .hud-bars {
-    margin-inline: 0 calc(2 * 44px + 4px + 8px);
+    margin-inline: 0 calc(2 * var(--weapon-set-size) + 4px + 8px);
   }
 }
 

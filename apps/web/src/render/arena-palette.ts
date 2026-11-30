@@ -98,8 +98,6 @@ function gradeEach<Look extends string, LookColours extends GradedColours<LookCo
 export interface ArenaPalette {
   /** The ground's fill; `undefined` leaves the scene's background showing. */
   readonly floor: number | undefined;
-  /** The tile grid over the ground; `undefined` where the ground is not laid in tiles, as river ice is not. */
-  readonly grid: number | undefined;
   readonly wallTop: number;
   readonly wallFace: number;
   readonly wallLit: number;
@@ -125,7 +123,6 @@ function gradePalette(palette: ArenaPalette): ArenaPalette {
 
 const FLAT: ArenaPalette = gradePalette({
   floor: undefined,
-  grid: 0x1a212c,
   wallTop: 0x202836,
   wallFace: 0x202836,
   wallLit: 0x3b4759,
@@ -142,7 +139,6 @@ const FLAT: ArenaPalette = gradePalette({
 /** Direction D: docs/art/art-direction.md, "2.5D: Graphic layers". */
 const GRAPHIC_LAYERS: ArenaPalette = {
   floor: 0x26303f,
-  grid: 0x34415a,
   wallTop: 0x4b5a70,
   wallFace: shade(0x4b5a70, 0.4),
   wallLit: 0xa9bbd0,
@@ -729,7 +725,6 @@ export const ACT_TONES: Record<AscentAct, Pick<BiomeTones, "ground" | "rock">> =
 /** What each colour of the arena is made of. */
 const PALETTE_MATERIAL: Record<keyof ArenaPalette, Material> = {
   floor: "ground",
-  grid: "ground",
   wallTop: "rock",
   wallFace: "rock",
   wallLit: "rock",
@@ -997,23 +992,6 @@ function lookColours<
   ) as Record<Look, Colours>;
 }
 
-/**
- * Whether a biome's ground is laid in tiles, and drawn with the grid on it:
- * dressed stone and packed earth are; river ice is one sheet (#3286).
- */
-const TILED_GROUND: Record<Biome, boolean> = {
-  hall: true,
-  heights: true,
-  wilds: true,
-  desert: true,
-  volcanic: true,
-  snow: false,
-  marsh: true,
-  jungle: true,
-  coast: true,
-  cavern: true,
-};
-
 /** The marks scattered on a biome's ground (#3484), from its own tones. */
 export interface GroundDressingTones {
   /** The biome's first mark: a crack, a pebble, a tuft, a cinder or a drift. */
@@ -1061,10 +1039,9 @@ const GROUND_MARKS: Record<Biome, (tones: BiomeTones) => readonly [mark: number,
   };
 
 /** A biome's materials tinted from the hall's by `tones`, before the gothic grade. */
-function tintedMaterials(biome: Biome, tones: BiomeTones, tiled: boolean): BiomeMaterials {
-  const palette = tintAll(GRAPHIC_LAYERS, (slot) => PALETTE_MATERIAL[slot], tones);
+function tintedMaterials(biome: Biome, tones: BiomeTones): BiomeMaterials {
   return {
-    palette: tiled ? palette : { ...palette, grid: undefined },
+    palette: tintAll(GRAPHIC_LAYERS, (slot) => PALETTE_MATERIAL[slot], tones),
     deck: lookColours(DECK_LOOK, DECK_MATERIAL, tones),
     transition: lookColours(TRANSITION_LOOK, TRANSITION_MATERIAL, tones),
     paving: pavingColours(tones),
@@ -1077,13 +1054,13 @@ function tintedMaterials(biome: Biome, tones: BiomeTones, tiled: boolean): Biome
 
 /** A biome's materials, before the gothic grade: what its test compares against (#4056). */
 export function ungradedMaterials(biome: Biome): BiomeMaterials {
-  return tintedMaterials(biome, BIOME_TONES[biome], TILED_GROUND[biome]);
+  return tintedMaterials(biome, BIOME_TONES[biome]);
 }
 
 /** Every material in the gothic grade (#4056), decor too (#4059), here and only here. */
-function biomeMaterials(biome: Biome, tones: BiomeTones, tiled: boolean): BiomeMaterials {
+function biomeMaterials(biome: Biome, tones: BiomeTones): BiomeMaterials {
   const { palette, deck, transition, paving, overhang, dressing, breakable, decor } =
-    tintedMaterials(biome, tones, tiled);
+    tintedMaterials(biome, tones);
   return {
     palette: gradePalette(palette),
     deck: gradeEach(deck),
@@ -1098,16 +1075,16 @@ function biomeMaterials(biome: Biome, tones: BiomeTones, tiled: boolean): BiomeM
 
 /** Each biome's materials (#3172), tinted from the hall's by its tones. */
 export const BIOME: Record<Biome, BiomeMaterials> = {
-  hall: biomeMaterials("hall", BIOME_TONES.hall, TILED_GROUND.hall),
-  heights: biomeMaterials("heights", BIOME_TONES.heights, TILED_GROUND.heights),
-  wilds: biomeMaterials("wilds", BIOME_TONES.wilds, TILED_GROUND.wilds),
-  desert: biomeMaterials("desert", BIOME_TONES.desert, TILED_GROUND.desert),
-  volcanic: biomeMaterials("volcanic", BIOME_TONES.volcanic, TILED_GROUND.volcanic),
-  snow: biomeMaterials("snow", BIOME_TONES.snow, TILED_GROUND.snow),
-  marsh: biomeMaterials("marsh", BIOME_TONES.marsh, TILED_GROUND.marsh),
-  jungle: biomeMaterials("jungle", BIOME_TONES.jungle, TILED_GROUND.jungle),
-  coast: biomeMaterials("coast", BIOME_TONES.coast, TILED_GROUND.coast),
-  cavern: biomeMaterials("cavern", BIOME_TONES.cavern, TILED_GROUND.cavern),
+  hall: biomeMaterials("hall", BIOME_TONES.hall),
+  heights: biomeMaterials("heights", BIOME_TONES.heights),
+  wilds: biomeMaterials("wilds", BIOME_TONES.wilds),
+  desert: biomeMaterials("desert", BIOME_TONES.desert),
+  volcanic: biomeMaterials("volcanic", BIOME_TONES.volcanic),
+  snow: biomeMaterials("snow", BIOME_TONES.snow),
+  marsh: biomeMaterials("marsh", BIOME_TONES.marsh),
+  jungle: biomeMaterials("jungle", BIOME_TONES.jungle),
+  coast: biomeMaterials("coast", BIOME_TONES.coast),
+  cavern: biomeMaterials("cavern", BIOME_TONES.cavern),
 };
 
 /** What a map is drawn in: its biome, and the Ascent act laid over it (#3618). */
@@ -1115,17 +1092,6 @@ export interface MapLook {
   readonly biome: Biome;
   readonly ascentAct: AscentAct | null;
 }
-
-/**
- * Whether an act's ground takes the tile grid. The grid is lighter than
- * its floor, and nothing is lighter than the heavenly marble: tinted that
- * pale, it clips to white, so that floor is laid as one sheet.
- */
-const ACT_TILED: Record<AscentAct, boolean> = {
-  volcanic: true,
-  underworld: true,
-  heavenly: false,
-};
 
 const ACT_MATERIALS = new Map<string, BiomeMaterials>();
 
@@ -1144,11 +1110,7 @@ export function materialsOf(map: MapLook): BiomeMaterials {
   if (known !== undefined) {
     return known;
   }
-  const materials = biomeMaterials(
-    biome,
-    { ...BIOME_TONES[biome], ...ACT_TONES[ascentAct] },
-    TILED_GROUND[biome] && ACT_TILED[ascentAct],
-  );
+  const materials = biomeMaterials(biome, { ...BIOME_TONES[biome], ...ACT_TONES[ascentAct] });
   ACT_MATERIALS.set(key, materials);
   return materials;
 }
