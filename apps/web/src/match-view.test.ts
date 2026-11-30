@@ -7,6 +7,7 @@ import {
   gateWalls,
   KnockdownLengths,
   outcomeArrived,
+  startingArena,
   switchedStructure,
   toArenaSnapshot,
 } from "./match-view.js";
@@ -531,5 +532,36 @@ describe("switchedStructure (#3068)", () => {
     ];
     expect(standing(states)).toBe(standing([...states]));
     expect(standing(states)).not.toBe(standing([states[0] ?? { up: true, cracks: 0 }]));
+  });
+});
+
+describe("startingArena (#4462)", () => {
+  const door = { kind: "rect", x: 244, y: 680, width: 16, height: 80 } as const;
+  const gate = { wall: door, blocks: "all", opener: { kind: "switch" } } as const;
+  const blocking = gateWalls([gate], [0], ["door"], [], [], []);
+  const footprint = { kind: "rect", x: 0, y: 0, width: 100, height: 40 } as const;
+  const switched = { whenDown: "fall", hinge: null, afterCrossings: null, cracks: 0 } as const;
+  const up: MapDeck = {
+    layer: 2,
+    footprint,
+    look: "bridge-plank",
+    switched: { ...switched, at: 1, up: true },
+  };
+  const down: MapDeck = { ...up, switched: { ...switched, at: 0, up: false } };
+  const structure = { ...FLAT_STRUCTURE, layerCount: 3, decks: [up], downDecks: [down] };
+  const standing = switchedStructure(structure);
+  const map = { gates: [gate], breakables: [], teleports: [] };
+
+  it("builds on the very walls and structure the match's first snapshot brings, so nothing builds twice", () => {
+    const arena = startingArena(map, [], structure, blocking, standing);
+    // As the host sends them at the start: the gate shut, the decks as they start.
+    expect(arena.walls).toBe(blocking([false], []).walls);
+    expect(arena.structure).toBe(
+      standing([
+        { up: false, cracks: 0 },
+        { up: true, cracks: 0 },
+      ]),
+    );
+    expect(arena.actors).toEqual([]);
   });
 });
