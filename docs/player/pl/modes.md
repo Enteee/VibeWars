@@ -31,6 +31,19 @@ ekranem lub pod interfejsem dostaje konturową strzałkę przy krawędzi ekranu:
 lub kapliczka w kolorze właściciela, szara, gdy nie ma właściciela, ołtarz w złocie.
 Wypełniona strzałka gracza rysuje się na niej.
 
+Na polu każdy cel pokazuje swój stan. Flaga to sztandar w kolorze swojej drużyny z
+kształtem swojej drużyny; relikwia to kamienna urna, której klejnot świeci w kolorze
+niosącego, z kształtem jego drużyny na urnie. Niosący ma pod sobą pierścień w kolorze
+swojej drużyny, a upuszczona flaga lub relikwia leży na boku w pulsującym pierścieniu.
+Stojak flagi jest z szarego kamienia, dopóki jest pusty; utrzymywany, jego gniazda
+świecą w kolorze utrzymującego, a łuk wokół niego wypełnia się zgodnie z ruchem
+wskazówek zegara aż do premii co 2 minuty. Wierzch ołtarza jest szary, dopóki nikt go
+nie utrzymuje, i świeci w kolorze utrzymującego z jego kształtem z przodu. Kapliczka
+wskrzeszenia każdej drużyny świeci w jej kolorze i kształcie. Pierścień błyska ze
+stojaka, gdy jego łuk się wypełni, z ołtarza, gdy zmieni się utrzymujący, i z
+kapliczki, gdy przywraca swoich poległych. Jeśli w systemie masz włączone ograniczenie
+ruchu, nic się nie kołysze, nie oddycha ani nie błyska.
+
 Mecz zaczyna się od zatrzymania każdej drużyny razem w jej strefie startowej: możesz chodzić po niej, gdzie chcesz, i używać dowolnej umiejętności, więc przygotuj zaczarowania, postawy, duchy lub osłony, zanim otworzą się wrota; druga drużyna jest zatrzymana daleko, we własnej strefie startowej. Energia i Zdrowie odnawiają się, gdy czekasz, a boty też się przygotowują. Migocząca ściana wokół strefy startowej twojej drużyny pokazuje, jak daleko możesz zajść. Wiersz u góry liczy graczy, którzy wczytali mecz. Gdy wczytają go wszyscy, odlicza 10 sekund i mecz się zaczyna, a z nim jego zegar. Na gracza, który nie wczytał go po 20 sekundach, się nie czeka: odliczanie zaczyna się bez niego, a on wciąż może dołączyć później.
 
 ## Anihilacja

@@ -108,6 +108,8 @@ describe("flagArt for a relic (#4387)", () => {
     const art = flagArt(carried, AT, carrier, STONE, 0, true);
     expect(colours(art.standing).has(teamColour(carrier))).toBe(true);
     expect(colours(art.ground)).toEqual(new Set([teamColour(carrier)]));
+    expect(wearsShape(art.standing, carrier)).toBe(true);
+    expect(reach(art.standing)).toBeLessThanOrEqual(RELIC_FOOTPRINT);
   });
 
   it("lies dropped in a ring of its own team's colour", () => {

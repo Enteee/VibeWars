@@ -33,6 +33,19 @@ puncte, un obiectiv din afara ecranului sau de sub HUD primește o săgeată con
 la marginea ecranului: suportul sau un sanctuar în culoarea proprietarului, gri dacă
 nu e al nimănui, altarul în auriu. Săgeata plină a unui jucător se desenează peste ea.
 
+Pe teren, fiecare obiectiv își arată starea. Un steag este un drapel în culoarea
+echipei sale, cu forma echipei sale pe el; o relicvă este o urnă de piatră a cărei
+gemă se aprinde în culoarea purtătorului, cu forma acelei echipe pe urnă. Un purtător
+are sub el un inel în culoarea echipei sale, iar un steag sau o relicvă lăsată zace pe
+o parte într-un inel care pulsează. Suportul de steag e din piatră gri cât timp e gol;
+ținut, locașurile lui strălucesc în culoarea deținătorului, iar un arc în jurul lui se
+umple în sensul acelor de ceasornic spre impulsul de 2 minute. Vârful altarului e gri
+cât timp nu îl deține nimeni și strălucește în culoarea deținătorului, cu forma
+deținătorului pe față. Sanctuarul de înviere al unei echipe strălucește în culoarea și
+forma ei. Un inel țâșnește din suport când arcul i se umple, din altar când i se schimbă
+deținătorul și dintr-un sanctuar când își readuce morții. Dacă sistemul tău cere
+mișcare redusă, nimic nu se leagănă, nu respiră și nu clipește.
+
 Un meci începe cu fiecare echipă ținută laolaltă în zona ei de start: poți merge oriunde în interiorul ei și poți folosi orice abilitate, așa că pregătește farmece, posturi, spirite sau protecții înainte să se deschidă porțile; cealaltă echipă este ținută departe, în propria zonă de start. Energia și Viața se regenerează cât aștepți, iar boții se pregătesc și ei. Un zid sclipitor în jurul zonei de start a echipei tale arată până unde poți merge. Un rând sus numără jucătorii care au încărcat meciul. Când l-au încărcat toți, numără invers 10 secunde și meciul începe, iar odată cu el și ceasul său. Un jucător care nu l-a încărcat după 20 de secunde nu este așteptat: numărătoarea începe fără el și se poate alătura și mai târziu.
 
 ## Anihilare

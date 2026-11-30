@@ -32,6 +32,20 @@ sasaran yang di luar layar atau tertutup HUD mendapat panah bergaris tepi di
 tepi layar: tiang atau kuil dalam warna pemiliknya, abu-abu kalau
 belum dimiliki siapa pun, altar dalam warna emas. Panah terisi milik pemain digambar di atasnya.
 
+Di medan, setiap sasaran menunjukkan keadaannya. Bendera adalah panji
+dalam warna timnya dengan bentuk timnya di atasnya; relik adalah guci batu yang
+permatanya menyala dalam warna pembawanya, dengan bentuk tim itu di guci. Pembawa
+punya cincin dalam warna timnya di bawahnya, dan bendera atau relik yang jatuh
+tergeletak miring di dalam cincin yang berdenyut. Tiang bendera berupa batu abu-abu
+selama kosong; saat dikuasai, soketnya menyala dalam warna penguasanya dan sebuah
+busur di sekelilingnya terisi searah jarum jam menuju dorongan 2 menit. Puncak
+altar abu-abu selama tak ada yang menguasainya, dan menyala dalam warna penguasa
+dengan bentuk penguasa di bagian depannya. Kuil kebangkitan setiap tim menyala
+dalam warna dan bentuknya. Sebuah cincin memancar keluar dari tiang saat busurnya
+penuh, dari altar saat penguasanya berganti, dan dari kuil saat kuil itu
+menghidupkan kembali yang mati. Jika sistemmu menyalakan gerakan yang dikurangi,
+tidak ada yang bergoyang, bernapas, atau berkedip.
+
 Pertandingan dibuka dengan setiap tim ditahan bersama di area awalnya: kamu bisa berjalan ke mana saja di dalamnya dan memakai skill apa pun, jadi siapkan berkah, kuda-kuda, roh, atau pelindung sebelum gerbang terbuka; tim lawan ditahan jauh di area awalnya sendiri. Energi dan Darah pulih selama kamu menunggu, dan bot juga bersiap. Dinding berkilau di sekitar area awal timmu menunjukkan seberapa jauh kamu bisa pergi. Satu baris di atas menghitung pemain yang sudah selesai memuat pertandingan. Begitu semua selesai memuat, baris itu menghitung mundur 10 detik dan pertandingan dimulai, beserta jamnya. Pemain yang belum selesai memuat setelah 20 detik tidak ditunggu: hitung mundur dimulai tanpanya, dan ia masih bisa bergabung nanti.
 
 ## Pemusnahan

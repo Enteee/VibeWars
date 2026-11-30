@@ -33,6 +33,20 @@ mål uden for skærmen eller under HUD'en en pil med omrids ved
 skærmkanten: standen eller en helligdom i ejerens farve, grå hvis ingen
 ejer den, alteret i guld. En spillers udfyldte pil tegnes oven på den.
 
+På banen viser hvert mål sin tilstand. Et flag er et banner i sit holds
+farve med sit holds form på; en relikvie er en stenurne, hvis ædelsten
+lyser i bærerens farve, med det holds form på urnen. En bærer har en
+ring i sit holds farve under sig, og et tabt flag eller en tabt relikvie
+ligger på siden i en pulserende ring. Standen er grå sten, mens den er
+tom; holdt lyser dens fatninger i holderens farve, og en bue rundt om den
+fyldes med uret hen mod løftet hvert 2. minut. Alterets top er grå, mens
+ingen holder det, og lyser i holderens farve med holderens form på
+forsiden. Et holds genopstandelseshelligdom lyser i dets farve og form.
+En ring blinker ud fra standen, når dens bue er fyldt, fra alteret, når
+dets holder skifter, og fra en helligdom, når den bringer sine døde
+tilbage. Har du slået reduceret bevægelse til i dit system, er der intet,
+der svajer, ånder eller blinker.
+
 En kamp åbner med hvert hold holdt samlet i sit startområde: du kan gå overalt inden for det og bruge enhver færdighed, så forbered fortryllelser, kampstillinger, ånder eller værn, før portene åbner; det andet hold holdes langt væk i sit eget startområde. Energi og liv regenererer, mens du venter, og bots forbereder sig også. En glitrende væg omkring dit holds startområde viser, hvor langt du kan gå. En linje øverst tæller de spillere, der har indlæst kampen. Når alle har indlæst den, tæller den 10 sekunder ned, og kampen starter, og dens ur med den. Der ventes ikke på en spiller, der ikke har indlæst kampen efter 20 sekunder: nedtællingen starter uden dem, og de kan stadig komme med senere.
 
 ## Udslettelse

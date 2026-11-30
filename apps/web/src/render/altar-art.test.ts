@@ -48,8 +48,10 @@ function colours(commands: readonly DecorCommand[]): Set<number> {
 }
 
 describe("altarArt (#4387)", () => {
-  it("is unlit stone with nobody holding it, inside its footprint", () => {
+  it("is plain grey stone with nobody holding it, inside its footprint", () => {
     const art = altarArt(altar(undefined), STONE, 0, false, undefined);
+    // Lit stone grey, never black.
+    expect(colours(art.top).has(0x7d8898)).toBe(true);
     for (const team of TEAMS) {
       expect(colours([...art.ground, ...art.top]).has(teamColour(team))).toBe(false);
     }

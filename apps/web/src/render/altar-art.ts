@@ -7,7 +7,6 @@ import { standingOccluder, type Occluder } from "./layer-surfaces.js";
 import {
   SHINE,
   SQUASH,
-  UNLIT,
   annulus,
   breathing,
   burstRing,
@@ -22,7 +21,7 @@ import {
 
 /**
  * A Relic Run or King of the Hill altar (#4387, docs/art/4387-objectives.md):
- * a broad stone dais with an inset slab, unlit for nobody, lit in its
+ * a broad stone dais with an inset slab, plain grey for nobody, lit in its
  * holder's colour with the holder's shape on its front and a glow round
  * it. Phaser-free, as decor is: the scene paints the commands.
  */
@@ -34,6 +33,8 @@ export const ALTAR_HEIGHT = 16;
 
 const DAIS = 22;
 const SLAB = 14;
+/** A neutral slab: lit stone grey, never black. */
+const NEUTRAL_SLAB = 0x7d8898;
 const NEUTRAL_RING = 0x8a96a8;
 const NEUTRAL_RING_ALPHA = 0.35;
 
@@ -74,7 +75,7 @@ export function altarTop(altar: RenderableAltar, clock: number, still: boolean):
   const top = y - ALTAR_HEIGHT;
   const slab = halfRing({ x, y: top }, SLAB, SLAB * SQUASH, 0, 2 * Math.PI);
   if (altar.holder === undefined) {
-    return [poly(slab, UNLIT), outline(slab)];
+    return [poly(slab, NEUTRAL_SLAB), outline(slab)];
   }
   const breath = still ? 1 : breathing(clock, 0.15);
   return [

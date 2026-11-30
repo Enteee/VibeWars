@@ -79,6 +79,7 @@ const URN: readonly Vec2[] = [
   { x: -9, y: 7 },
 ];
 const GEM_RADIUS = 4.5;
+const URN_SHAPE = 6;
 
 /** A flag's or relic's strokes: on the ground, under bodies; and standing, over them. */
 export interface FlagArt {
@@ -220,6 +221,8 @@ function reliquary(foot: Vec2, lit: Team | undefined, stone: Stone, k: number): 
     poly(gem, lit === undefined ? UNLIT : teamColour(lit), 1, lit !== undefined),
     ...(lit === undefined ? [] : [poly(clip(gem, 1, 0, x - 1), SHINE, 0.35, true)]),
     outline(gem),
+    // Its carrier's shape on the urn's front.
+    ...(lit === undefined ? [] : shapeMark(lit, { x, y: y - 11 * k }, URN_SHAPE * k)),
   ];
 }
 

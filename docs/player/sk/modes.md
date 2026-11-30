@@ -32,6 +32,19 @@ cieľ mimo obrazovky alebo pod HUD obrysovú šípku na okraji
 obrazovky: stojan alebo svätyňa vo farbe svojho vlastníka, sivá, ak nikomu
 nepatrí, oltár v zlatej. Vyplnená šípka hráča sa kreslí cez ňu.
 
+Na bojisku každý cieľ ukazuje svoj stav. Vlajka je zástava vo farbe svojho
+tímu s tvarom svojho tímu; relikvia je kamenná urna, ktorej drahokam svieti
+vo farbe nositeľa, s tvarom jeho tímu na urne. Nositeľ má pod sebou kruh vo
+farbe svojho tímu a položená vlajka alebo relikvia leží na boku v pulzujúcom
+kruhu. Stojan na vlajku je zo sivého kameňa, kým je prázdny; keď ho niekto
+drží, jeho objímky žiaria vo farbe držiteľa a oblúk okolo neho sa plní v
+smere hodinových ručičiek k dvojminútovej posile. Vrch oltára je sivý, kým
+ho nikto nedrží, a žiari vo farbe držiteľa s tvarom držiteľa vpredu.
+Svätyňa vzkriesenia každého tímu žiari v jeho farbe a tvare. Kruh vyšľahne
+zo stojana, keď sa jeho oblúk naplní, z oltára, keď sa zmení jeho držiteľ,
+a zo svätyne, keď vráti svojich mŕtvych. Ak máš v systéme zapnutý obmedzený
+pohyb, nič sa nehojdá, nedýcha ani nebliká.
+
 Zápas sa začína s každým tímom drženým spolu v jeho štartovej oblasti: môžeš v nej chodiť kamkoľvek a použiť akúkoľvek schopnosť, takže si pred otvorením brán priprav očarovania, postoje, duchov alebo ochrany; druhý tím je držaný ďaleko vo svojej vlastnej štartovej oblasti. Energia a zdravie sa počas čakania obnovujú a boti sa pripravujú tiež. Trblietavá stena okolo štartovej oblasti tvojho tímu ukazuje, kam až môžeš dôjsť. Riadok hore počíta hráčov, ktorým sa zápas načítal. Keď sa načíta všetkým, odpočíta 10 sekúnd a zápas sa začne, a s ním aj jeho čas. Na hráča, ktorému sa zápas nenačítal ani po 20 sekundách, sa nečaká: odpočítavanie začne bez neho a pripojiť sa môže aj neskôr.
 
 ## Anihilácia
