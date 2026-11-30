@@ -1416,8 +1416,7 @@ export default {
   "teamLobby.captainMark": "K",
   "teamLobby.claimTitle": "Válassz karaktert",
   "teamLobby.closeBuildsDrawer": "Csapatbuildjeid bezárása",
-  "teamLobby.crumb": "Csapatlobbi",
-  "teamLobby.crumbTeam": "Csapatlobbi · {team}. csapat",
+  "teamLobby.crumb": "Csapatválasztás",
   "teamLobby.drawerShowing": "{size} fős buildek",
   "teamLobby.drawerShowingHidden": {
     one: "{size} fős buildek · {count} további elrejtve",

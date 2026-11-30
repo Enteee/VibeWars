@@ -1593,8 +1593,7 @@ export default {
   "teamLobby.captainMark": "ق",
   "teamLobby.claimTitle": "اختر شخصية",
   "teamLobby.closeBuildsDrawer": "إغلاق بنى فرقك",
-  "teamLobby.crumb": "ردهة الفريق",
-  "teamLobby.crumbTeam": "ردهة الفريق · الفريق {team}",
+  "teamLobby.crumb": "اختيار الفريق",
   "teamLobby.drawerShowing": "عرض بنى {size} لاعبين",
   "teamLobby.drawerShowingHidden": {
     zero: "عرض بنى {size} لاعبين · {count} مخفية",

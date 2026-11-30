@@ -1427,8 +1427,7 @@ export default {
   "teamLobby.captainMark": "K",
   "teamLobby.claimTitle": "Nimm einen Charakter",
   "teamLobby.closeBuildsDrawer": "Deine Team-Builds schließen",
-  "teamLobby.crumb": "Team-Lobby",
-  "teamLobby.crumbTeam": "Team-Lobby · Team {team}",
+  "teamLobby.crumb": "Team-Auswahl",
   "teamLobby.drawerShowing": "Builds für {size} Spieler",
   "teamLobby.drawerShowingHidden": {
     one: "Builds für {size} Spieler · {count} weiterer ausgeblendet",

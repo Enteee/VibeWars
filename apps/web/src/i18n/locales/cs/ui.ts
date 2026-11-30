@@ -1518,8 +1518,7 @@ export default {
   "teamLobby.captainMark": "K",
   "teamLobby.claimTitle": "Vezmi si postavu",
   "teamLobby.closeBuildsDrawer": "Zavřít Tvoje Týmové buildy",
-  "teamLobby.crumb": "Týmové lobby",
-  "teamLobby.crumbTeam": "Týmové lobby · Tým {team}",
+  "teamLobby.crumb": "Výběr týmu",
   "teamLobby.drawerShowing": "Zobrazeny buildy pro velikost {size}",
   "teamLobby.drawerShowingHidden": {
     one: "Zobrazeny buildy pro velikost {size} · {count} další skrytý",

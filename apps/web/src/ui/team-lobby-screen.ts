@@ -440,7 +440,7 @@ export function mountTeamLobbyScreen(
     none: [],
   };
   let region: Region | undefined;
-  let crumb: string | undefined;
+  let barShown = false;
   let clockFrom: string | undefined;
   let ticking: ReturnType<typeof setInterval> | undefined;
   panel.appendChild(notice);
@@ -487,12 +487,11 @@ export function mountTeamLobbyScreen(
     }
     const team = snapshot.players.find((p) => p.sessionId === snapshot.selfSessionId)?.team ?? null;
     const side = team === null || team === 2 ? null : lobby.sides[team];
-    const title =
-      team === null ? t("teamLobby.crumb") : t("teamLobby.crumbTeam", { team: team + 1 });
-    if (title !== crumb) {
-      crumb = title;
+    // One title for both sides and a spectator (#4446), so the bar is shown once.
+    if (!barShown) {
+      barShown = true;
       screenBar({
-        crumbs: [wordmark("topbar-wordmark"), title],
+        crumbs: [wordmark("topbar-wordmark"), t("teamLobby.crumb")],
         back: { label: t("teamLobby.leave"), onBack: callbacks.onLeave },
         // Esc puts the builds drawer away before it leaves (#2116).
         putAway: drawer.putAway,

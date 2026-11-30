@@ -1524,8 +1524,7 @@ export default {
   "teamLobby.captainMark": "К",
   "teamLobby.claimTitle": "Возьми персонажа",
   "teamLobby.closeBuildsDrawer": "Закрыть твои командные билды",
-  "teamLobby.crumb": "Командное лобби",
-  "teamLobby.crumbTeam": "Командное лобби · Команда {team}",
+  "teamLobby.crumb": "Выбор команды",
   "teamLobby.drawerShowing": "Билды на {size} игроков",
   "teamLobby.drawerShowingHidden": {
     one: "Билды на {size} игроков · ещё {count} скрыт",

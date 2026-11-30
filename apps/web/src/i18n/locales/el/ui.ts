@@ -1430,8 +1430,7 @@ export default {
   "teamLobby.captainMark": "Α",
   "teamLobby.claimTitle": "Πάρε χαρακτήρα",
   "teamLobby.closeBuildsDrawer": "Κλείσιμο: Οι Συνθέσεις ομάδας σου",
-  "teamLobby.crumb": "Λόμπι ομάδας",
-  "teamLobby.crumbTeam": "Λόμπι ομάδας · Ομάδα {team}",
+  "teamLobby.crumb": "Επιλογή ομάδας",
   "teamLobby.drawerShowing": "Συνθέσεις για {size} παίκτες",
   "teamLobby.drawerShowingHidden": {
     one: "Συνθέσεις για {size} παίκτες · {count} ακόμη κρυφή",

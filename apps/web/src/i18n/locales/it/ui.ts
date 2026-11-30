@@ -1487,8 +1487,7 @@ export default {
   "teamLobby.captainMark": "C",
   "teamLobby.claimTitle": "Prendi un personaggio",
   "teamLobby.closeBuildsDrawer": "Chiudi Le tue Build di squadra",
-  "teamLobby.crumb": "Lobby squadra",
-  "teamLobby.crumbTeam": "Lobby squadra · Squadra {team}",
+  "teamLobby.crumb": "Selezione squadra",
   "teamLobby.drawerShowing": "Build da {size} giocatori",
   "teamLobby.drawerShowingHidden": {
     one: "Build da {size} giocatori · {count} altra nascosta",

@@ -1407,8 +1407,7 @@ export default {
   "teamLobby.captainMark": "K",
   "teamLobby.claimTitle": "Ta en karaktär",
   "teamLobby.closeBuildsDrawer": "Stäng Dina lagbuilds",
-  "teamLobby.crumb": "Laglobby",
-  "teamLobby.crumbTeam": "Laglobby · Lag {team}",
+  "teamLobby.crumb": "Lagval",
   "teamLobby.drawerShowing": "Visar builds för {size} spelare",
   "teamLobby.drawerShowingHidden": {
     one: "Visar builds för {size} spelare · {count} annan dold",

@@ -1345,8 +1345,7 @@ export default {
   "teamLobby.captainMark": "K",
   "teamLobby.claimTitle": "Ambil karakter",
   "teamLobby.closeBuildsDrawer": "Tutup Build Timmu",
-  "teamLobby.crumb": "Lobi Tim",
-  "teamLobby.crumbTeam": "Lobi Tim · Tim {team}",
+  "teamLobby.crumb": "Pemilihan Tim",
   "teamLobby.drawerShowing": "Menampilkan build {size} pemain",
   "teamLobby.drawerShowingHidden": {
     other: "Menampilkan build {size} pemain · {count} lainnya disembunyikan",
