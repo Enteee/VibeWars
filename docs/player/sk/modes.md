@@ -323,6 +323,8 @@ Kým je vo fronte, môžeš si prezerať ostatné režimy: družina si ponecháv
 režim a veľkosť, kým neopustí frontu. V Tímovej aréne a GvG hrá družina,
 ktorá čakala 30 s, rozcvičky proti botom, stále vo fronte, kým sa nenájde
 tím ([rozcvičky](getting-started.md#hostiť-zápas-alebo-sa-pripojiť)).
+Keď všetci v družine opustia rozcvičku, skončí a nová sa sama nezačne:
+hostiteľ stlačí **Začať rozcvičku hneď**, aby ste hrali ďalšiu.
 Každá fáza trvá 30 sekúnd a skončí skôr, len čo sú všetci v tímovom
 lobby pripravení. Hlasovanie a zabratie miesta ťa označia ako pripraveného.
 

@@ -337,6 +337,9 @@ le groupe garde son mode et sa taille jusqu'à ce qu'il quitte la file.
 En Arène d'équipe et en GvG, un groupe qui a attendu 30 s joue des
 échauffements contre des bots, toujours en file, jusqu'à ce qu'une équipe soit
 trouvée ([échauffements](getting-started.md#héberger-ou-rejoindre-un-match)).
+Une fois que tout le monde dans le groupe a quitté un échauffement, il prend fin
+et aucun autre ne démarre tout seul : l'hôte appuie sur
+**Lancer l'échauffement** pour en jouer un autre.
 Chaque étape dure 30 secondes et se termine plus tôt quand tout le monde dans le
 Salon d'équipe est prêt. Voter et prendre une place te marquent comme prêt.
 
