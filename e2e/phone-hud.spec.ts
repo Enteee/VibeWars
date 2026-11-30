@@ -434,7 +434,11 @@ for (const [held, device, free] of [
   });
 }
 
-for (const viewport of [PIXEL_8A_LANDSCAPE.viewport, { width: 844, height: 390 }]) {
+for (const viewport of [
+  PIXEL_8A_LANDSCAPE.viewport,
+  { width: 844, height: 390 },
+  { width: 740, height: 360 },
+]) {
   test.describe(`a phone held on its side at ${String(viewport.width)}x${String(viewport.height)}, before the start, its target under many effects (#4484)`, () => {
     test.use({ ...PIXEL_8A_LANDSCAPE, viewport });
 

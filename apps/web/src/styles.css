@@ -10458,6 +10458,13 @@ body:has(> .splash) #app {
     margin-inline-start: 0.4rem;
   }
 
+  /* One line each, even where the two outgrow the column (#4502): the
+     row then spills evenly past both its sides, not down onto the frame. */
+  .hud-top > .hud-scoreboard,
+  .hud-top > .hud-pre-match {
+    white-space: nowrap;
+  }
+
   .hud-target {
     display: grid;
     grid-template-columns: auto auto;
