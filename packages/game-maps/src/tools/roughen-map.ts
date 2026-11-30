@@ -2,11 +2,34 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-import type { Vec2 } from "@vibewars/game-core";
+import {
+  createLayeredPathFinder,
+  harmfulNavCopies,
+  MAX_HARMFUL_ZONE_POINTS,
+  MINIMAL_GW_INSPIRED_PVP_V1,
+  ZONE_RULES,
+  zoneReach,
+  type Vec2,
+} from "@vibewars/game-core";
 
 import { shapeVertices } from "../geometry.js";
-import { looksRoughened, roughenPolygon, type RoughenKind } from "../roughen.js";
-import { decorRefusal, mapDataSchema, type MapData, type Shape } from "../schema.js";
+import { matchLayers, matchTeleports } from "../layers.js";
+import { mapNavGraphs } from "../nav-graphs.js";
+import { findSymmetry, orbits } from "./map-symmetry.js";
+import {
+  looksRoughened,
+  ROUGHEN_KEEP_OUT,
+  roughenPolygon,
+  type RoughenKind,
+  type Symmetry,
+} from "../roughen.js";
+import {
+  decorRefusal,
+  mapDataSchema,
+  MAX_OUTLINE_POINTS,
+  type MapData,
+  type Shape,
+} from "../schema.js";
 
 /**
  * The roughening tool (#4303, ADR-0062): writes a map's water, zones and
@@ -14,7 +37,7 @@ import { decorRefusal, mapDataSchema, type MapData, type Shape } from "../schema
  * data, edited by hand like any other; a map that already looks
  * roughened is refused.
  *
- *   pnpm maps:roughen <map>
+ *   pnpm maps:roughen <map> [--mirror]
  */
 
 /** One shape the tool roughens, as it goes. */
@@ -87,6 +110,33 @@ function elementsOf(map: MapData): Element[] {
 /** What the roughening's checks group together: water with water, a zone with zones. */
 const family = (kind: RoughenKind): string => (kind.endsWith("water") ? "water" : kind);
 
+/** The length of a closed polygon's outline. */
+function perimeter(points: readonly Vec2[]): number {
+  return points.reduce((sum, a, index) => {
+    const b = points[(index + 1) % points.length] ?? a;
+    return sum + Math.hypot(b.x - a.x, b.y - a.y);
+  }, 0);
+}
+
+/**
+ * The longest segment a map edge is cut into (#4369): on a long edge,
+ * longer than its kind's `L`, so that it never has more corners than
+ * the schema allows. A side of length l is cut into at most l / segment
+ * + 1 pieces.
+ */
+export function edgeSegment(points: readonly Vec2[]): number {
+  return perimeter(points) / (MAX_OUTLINE_POINTS - points.length);
+}
+
+/** Points along a drop-off (#3069) no farther apart than a keep-out: its landing stays where it was. */
+function alongDropOff(from: Vec2, to: Vec2): Vec2[] {
+  const steps = Math.max(1, Math.ceil(Math.hypot(to.x - from.x, to.y - from.y) / ROUGHEN_KEEP_OUT));
+  return Array.from({ length: steps + 1 }, (_, k) => ({
+    x: from.x + ((to.x - from.x) * k) / steps,
+    y: from.y + ((to.y - from.y) * k) / steps,
+  }));
+}
+
 /** Whether every corner of `inner` is inside `outer`, by crossings. */
 function allInside(inner: readonly Vec2[], outer: readonly Vec2[]): boolean {
   return inner.every((point) => {
@@ -110,25 +160,170 @@ function allInside(inner: readonly Vec2[], outer: readonly Vec2[]): boolean {
 /**
  * `map` with its water, zones and edge roughened (`roughenPolygon`). An
  * element that cannot be roughened, or lies below ground on a pit's
- * floor, stays as authored. A `rect` bounds
+ * floor, stays as authored. So does one whose new shape the whole map
+ * refuses (#4369): the schema, the bots' 600-node graph or their
+ * harmful-zone corners. The tool keeps the fewest such elements
+ * authored, one at a time, each the one that helps most. A `rect` bounds
  * becomes an outline, with `cliff` beyond it. Decor the new shapes put
  * in deep water or off the floor is deleted and listed.
  */
-export function roughenMap(map: MapData): RoughenReport {
+export function roughenMap(map: MapData, options: RoughenMapOptions = {}): RoughenReport {
+  const all = elementsOf(map);
+  const symmetry = options.mirror === true ? mirrorOf(map, all) : undefined;
+  // In mirror mode an image is kept as authored with the shape it is the image of.
+  const ids = all
+    .filter((_, index) => symmetry === undefined || symmetry.orbits[index]?.of === index)
+    .map(({ id, kind }) => key(id, kind));
+  const kept = new Set<string>();
+  const roughenOnce = (keep: ReadonlySet<string>): RoughenReport =>
+    roughenWith(map, keep, symmetry);
+  let report = roughenOnce(kept);
+  let cost = misfit(report.map);
+  while (cost > 0) {
+    let best: { id: string; cost: number } | undefined;
+    for (const id of ids.filter((id) => !kept.has(id))) {
+      const tried = misfit(roughenOnce(new Set([...kept, id])).map);
+      if (tried < (best?.cost ?? cost)) {
+        best = { id, cost: tried };
+      }
+    }
+    if (best === undefined) {
+      break;
+    }
+    kept.add(best.id);
+    report = roughenOnce(kept);
+    cost = best.cost;
+  }
+  return report;
+}
+
+/** How `roughenMap` goes about a map. */
+export interface RoughenMapOptions {
+  /**
+   * Mirror mode (#4369), for a map every team of which has the same
+   * ground: the shapes are roughened with a symmetric field, and each
+   * that is another's image under the map's symmetry becomes that
+   * image, so every team's edges are the same.
+   */
+  readonly mirror?: boolean;
+}
+
+/** A map's symmetries, and for each element the one it is an image of. */
+interface Mirror {
+  readonly symmetry: readonly Symmetry[];
+  readonly orbits: readonly { readonly of: number; readonly image: Symmetry }[];
+}
+
+/** `map`'s symmetry over its elements, or an error: mirror mode needs one. */
+function mirrorOf(map: MapData, elements: readonly Element[]): Mirror {
+  const shapes = elements.map(({ kind, authored }) => ({ kind, points: authored }));
+  const symmetry = findSymmetry(map.width, map.height, map.teams, shapes);
+  if (symmetry === undefined) {
+    throw new Error(`${map.id} has no symmetry that takes every water, zone and its edge onto one`);
+  }
+  return { symmetry, orbits: orbits(shapes, symmetry) };
+}
+
+/** Which element an id is: a zone and a water may share one. */
+const key = (id: string, kind: RoughenKind): string => `${family(kind)}:${id}`;
+
+/** The most nodes the bots' graph may have over every layer (#2544): what pathing stays cheap at. */
+export const MAX_NAV_NODES = 600;
+
+/** How many nodes the bots' path finder has on `map`, every gate open and every teleport on, as the match builds it. */
+export function navNodeCount(map: MapData): number {
+  const teleports = matchTeleports(map).map(({ from, to }) => ({
+    from: from.layer,
+    area: from.area,
+    to: to.layer,
+    exit: to.position,
+  }));
+  return createLayeredPathFinder(
+    mapNavGraphs(map, MINIMAL_GW_INSPIRED_PVP_V1.collision.playerRadius),
+    matchLayers(map).transitions,
+    teleports,
+  ).nodeCount;
+}
+
+/**
+ * How far `map` is from fitting, 0 when it does: each schema issue
+ * outweighs any overrun, then the nodes over the bots' budget and the
+ * harmful-zone corners over theirs, which the schema counts as one issue
+ * however far over.
+ */
+function misfit(map: MapData): number {
+  const checked = mapDataSchema.safeParse(map);
+  const harmful = [
+    ...(map.zones ?? [])
+      .filter((zone) => ZONE_RULES[zone.kind].harmful)
+      .map((zone) => zoneReach(shapeVertices(zone.area), zone.path)),
+    ...(map.teleports ?? []).map(({ from }) => shapeVertices(from.area)),
+  ];
+  const corners = harmfulNavCopies(harmful).reduce((sum, copy) => sum + copy.length, 0);
+  return (
+    (checked.success ? 0 : checked.error.issues.length * 100_000) +
+    Math.max(0, navNodeCount(map) - MAX_NAV_NODES) +
+    Math.max(0, corners - MAX_HARMFUL_ZONE_POINTS)
+  );
+}
+
+/** `roughenMap` with the elements in `kept` as authored, mirrored if `mirror` is given. */
+function roughenWith(
+  map: MapData,
+  kept: ReadonlySet<string>,
+  mirror: Mirror | undefined,
+): RoughenReport {
   const keepOut: Vec2[] = [
     ...map.spawnPoints.map(({ position }) => position),
     ...map.objectives.flatMap((objective) => ("position" in objective ? [objective.position] : [])),
     ...(map.switches ?? []).map(({ position }) => position),
     ...map.gates.flatMap(({ wall }) => shapeVertices(wall)),
+    ...map.dropOffs.flatMap(({ from, to }) => alongDropOff(from, to)),
+    // A ramp's corners: an edge or water beside one never swings across it.
+    ...map.transitions.flatMap(({ area }) => shapeVertices(area)),
   ];
+  // What water never grows over, by layer: ramps and stairs, gates, breakable walls, the start line.
+  const dry = (layer: number): Vec2[][] => [
+    ...map.transitions
+      .filter(({ from, to }) => from === layer || to === layer)
+      .map(({ area }) => shapeVertices(area)),
+    ...[...map.gates, ...(map.breakables ?? [])]
+      .filter(({ wall }) => wall.layer === layer)
+      .map(({ wall }) => shapeVertices(wall)),
+    ...map.objectives.flatMap((objective) =>
+      objective.kind === "start-line" && objective.layer === layer
+        ? [shapeVertices(objective.area)]
+        : [],
+    ),
+  ];
+  // Every transition stands on the ground, whatever its layers.
+  const transitions = map.transitions.map(({ area }) => shapeVertices(area));
   const elements = elementsOf(map);
   const notes: string[] = [];
-  for (const element of elements) {
+  elements.forEach((element, index) => {
+    const orbit = mirror?.orbits[index];
+    const original = orbit === undefined ? undefined : elements[orbit.of];
+    if (orbit !== undefined && original !== element && original?.shape !== undefined) {
+      // An image: the shape it is the image of, moved, unless that stayed.
+      element.shape =
+        original.shape === original.authored
+          ? element.authored
+          : original.shape.map((point) => {
+              const { x, y } = orbit.image(point);
+              return { x: Math.round(x), y: Math.round(y) };
+            });
+      return;
+    }
     if (element.layer < map.groundLayer) {
       // A pit floor's edge is its walls and its lip, which hides whatever roughening pushes under it.
       notes.push(`${element.id}: below ground, stayed as authored`);
       element.shape = element.authored;
-      continue;
+      return;
+    }
+    if (kept.has(key(element.id, element.kind))) {
+      notes.push(`${element.id}: the map refused its new shape, stayed as authored`);
+      element.shape = element.authored;
+      return;
     }
     const peers = elements.filter(
       (other) =>
@@ -142,16 +337,39 @@ export function roughenMap(map: MapData): RoughenReport {
             (other) => other.kind === "deep-water" && allInside(element.authored, other.authored),
           )
         : undefined;
+    const water = family(element.kind) === "water";
+    const edge = element.kind === "map-edge";
+    const apart = water ? dry(element.layer) : [];
+    // Every zone and water on the ground stays on it, as does every ramp.
+    const contains = edge
+      ? [
+          ...elements
+            .filter((other) => other !== element && other.layer === map.groundLayer)
+            .map((other) => other.shape ?? other.authored),
+          ...transitions,
+        ]
+      : [];
     const out = roughenPolygon(element.authored, {
       mapId: map.id,
       elementId: element.id,
       kind: element.kind,
-      keepOut,
-      pinned: peers.filter((other) => other !== container).map((other) => other.authored),
+      // In mirror mode what one team keeps clear every team does, so the field stays symmetric.
+      keepOut:
+        mirror === undefined ? keepOut : mirror.symmetry.flatMap((image) => keepOut.map(image)),
+      // A border shared with what it keeps apart or holds stays where it is.
+      pinned: [
+        ...peers.filter((other) => other !== container).map((other) => other.authored),
+        ...apart,
+        ...contains,
+      ],
       siblings: peers
         .filter((other) => other.layer === element.layer)
         .map((other) => other.shape ?? other.authored),
+      apart,
+      contains,
       ...(container?.shape === undefined ? {} : { inside: container.shape }),
+      ...(edge ? { segment: edgeSegment(element.authored) } : {}),
+      ...(mirror === undefined ? {} : { symmetry: mirror.symmetry }),
       within: map,
     });
     if (out === undefined) {
@@ -163,7 +381,7 @@ export function roughenMap(map: MapData): RoughenReport {
       }
       element.shape = out.points;
     }
-  }
+  });
   const shapeOf = (id: string, kind: (k: RoughenKind) => boolean): readonly Vec2[] => {
     const found = elements.find((element) => element.id === id && kind(element.kind));
     if (found?.shape === undefined) {
@@ -228,9 +446,10 @@ function mapFile(mapId: string): string {
 }
 
 function main(args: string[]): void {
-  const [mapId] = args;
+  const mirror = args.includes("--mirror");
+  const [mapId] = args.filter((arg) => arg !== "--mirror");
   if (mapId === undefined) {
-    throw new Error("usage: maps:roughen <map>");
+    throw new Error("usage: maps:roughen <map> [--mirror]");
   }
   const file = mapFile(mapId);
   const raw: unknown = JSON.parse(readFileSync(file, "utf8"));
@@ -238,13 +457,19 @@ function main(args: string[]): void {
   if (alreadyRoughened(map)) {
     throw new Error(`${mapId} is already roughened: edit its polygons by hand`);
   }
-  const { map: out, notes, deletedDecor } = roughenMap(map);
+  const { map: out, notes, deletedDecor } = roughenMap(map, { mirror });
   const checked = mapDataSchema.safeParse(out);
   if (!checked.success) {
     for (const issue of checked.error.issues) {
       console.error(`${issue.path.join(".")}: ${issue.message}`);
     }
     throw new Error(`${mapId}: the roughened map fails the schema; nothing written`);
+  }
+  const nodes = navNodeCount(out);
+  if (nodes > MAX_NAV_NODES) {
+    throw new Error(
+      `${mapId}: the roughened map has ${String(nodes)} nav nodes, more than ${String(MAX_NAV_NODES)}; nothing written`,
+    );
   }
   // Only these fields change: the rest of the file keeps its own shape and order.
   const json =
