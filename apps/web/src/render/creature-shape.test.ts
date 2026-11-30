@@ -124,7 +124,7 @@ describe("creature ornaments (#2047)", () => {
 
   it("keeps every ornament round its creature: past the plate, within 1.8 × its radius", () => {
     // The study's ear tips reach 1.69 r and the Lord's gems 1.77 r.
-    const bare = new Set<string>(["spirit", ...MINION_LOOKS]);
+    const bare = new Set<string>(["binding-spirit", "nature-spirit", ...MINION_LOOKS]);
     for (const look of CREATURE_LOOKS.filter((look) => !bare.has(look))) {
       const r = CREATURE_DRAWN_RADIUS[look];
       const ornaments = creatureOrnament(look, 40, -20, r, 1);
