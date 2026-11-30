@@ -434,6 +434,52 @@ for (const [held, device, free] of [
   });
 }
 
+test.describe("a Pixel 8a held on its side, its target under many effects (#4484)", () => {
+  test.use(PIXEL_8A_LANDSCAPE);
+  const phone = PIXEL_8A_LANDSCAPE.viewport;
+
+  test("the effects sit beside the target's bars: the frame grows no taller, the arena's middle free", async ({
+    page,
+  }) => {
+    await phoneMatch(page, phone, undefined, true);
+    // A foe's twenty effects, put in and measured in one task, so no
+    // frame's update takes them out before they are measured.
+    const { before, after, monitor } = await page.evaluate(() => {
+      const frame = document.querySelector<HTMLElement>(".hud-target");
+      const list = frame?.querySelector<HTMLElement>(".effects-monitor");
+      if (frame === null || list === null || list === undefined) {
+        throw new Error("no target frame or effects monitor");
+      }
+      const boxOf = (element: Element): Box => {
+        const { x, y, width, height } = element.getBoundingClientRect();
+        return { x, y, width, height };
+      };
+      const shown = boxOf(frame);
+      for (let i = 0; i < 20; i += 1) {
+        const effect = document.createElement("div");
+        effect.className = "effect";
+        const icon = document.createElement("img");
+        icon.className = "effect-icon";
+        const bar = document.createElement("div");
+        bar.className = "effect-bar";
+        effect.append(icon, bar);
+        list.append(effect);
+      }
+      list.hidden = false;
+      return { before: shown, after: boxOf(frame), monitor: boxOf(list) };
+    });
+    expect(after.height, "the frame is as tall as with no effects").toBeCloseTo(before.height, 0);
+    expect(after.y + after.height, "the frame ends above the arena's middle").toBeLessThan(
+      (phone.height * (1 - 0.3)) / 2,
+    );
+    expect(after.x + after.width, "the frame ends on screen").toBeLessThanOrEqual(phone.width);
+    expect(monitor.x, "the effects are right of the bars").toBeGreaterThan(after.x + 100);
+    expect(monitor.y + monitor.height, "the effects end inside the frame").toBeLessThanOrEqual(
+      after.y + after.height,
+    );
+  });
+});
+
 for (const [held, device] of [
   ["upright, 360 px wide", { ...PIXEL_8A_PORTRAIT, viewport: { width: 360, height: 780 } }],
   ["on its side", PIXEL_8A_LANDSCAPE],

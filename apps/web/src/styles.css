@@ -10416,6 +10416,35 @@ body:has(> .splash) #app {
   }
 }
 
+/* A phone on its side (#4484): the arena's middle starts just under the
+   target frame, so the target's effects sit beside its bars, as tall as
+   they are, and scroll there rather than grow the frame downwards. */
+@media (pointer: coarse) and (width > 30rem) and (height <= 30rem) {
+  .hud-target {
+    display: grid;
+    grid-template-columns: auto auto;
+    column-gap: 0.4rem;
+    justify-items: center;
+  }
+
+  .hud-target > :not(.effects-monitor) {
+    grid-column: 1;
+  }
+
+  /* Sized as if empty, so only the bars beside it give the frame its height. */
+  .hud-target > .effects-monitor {
+    grid-row: 1 / span 3;
+    grid-column: 2;
+    align-self: stretch;
+    align-content: flex-start;
+    justify-content: flex-start;
+    width: calc(5 * var(--effect-size) + 4 * 4px);
+    contain: size;
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+}
+
 /* A finger in the editors (#3777): the same 12 px floor. */
 @media (pointer: coarse) {
   .weapon-set-key,
