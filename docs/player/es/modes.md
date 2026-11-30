@@ -333,9 +333,10 @@ termina antes si todos en la Sala de equipo están listos. Votar y tomar un asie
 
 **Votar.** Cualquiera de un bando puede proponer una build de equipo de exactamente
 el tamaño de ese bando, una propuesta cada uno. Tus builds de equipo se abren desde
-la pestaña **Tus builds de equipo** de la derecha: búscalas por nombre, haz clic en
-una para ver sus miembros y luego en **Proponer esta build**; en la tuya, **Retirar
-propuesta**. Esc la cierra. Solo aparecen tus builds de equipo de ese tamaño y sin
+la pestaña **Tus builds de equipo** de la derecha: búscalas por nombre y haz clic en una para
+proponerla, o de nuevo en la que propusiste para retirarla. **Editar**, junto a cada una, la abre en el
+Creador de equipos sin que pierdas tu sitio: Guardar o Atrás te devuelve a la sala, y guardar la build
+que propusiste la vuelve a proponer tal como está ahora. Esc cierra el panel. Solo aparecen tus builds de equipo de ese tamaño y sin
 problemas; el panel indica cuántas de otros tamaños deja fuera. Cualquiera puede
 votar una de las propuestas de su bando, incluida la suya. Cada propuesta es una
 carta que muestra a cada miembro con sus armas, con sus habilidades, y las iniciales

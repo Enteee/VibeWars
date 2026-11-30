@@ -343,9 +343,10 @@ Equipe estiverem prontos. Votar e pegar um assento marcam você como pronto.
 
 **Votação.** Qualquer pessoa de um lado pode propor uma Build de Equipe
 exatamente do tamanho desse lado, uma proposta cada. Suas Builds de
-Equipe abrem pela aba **Suas Builds de Equipe** à direita: busque pelo
-nome, clique em uma para ver os membros e depois em **Propor esta build**;
-na sua, **Retirar proposta**. Esc fecha. Só aparecem suas Builds de Equipe
+Equipe abrem pela aba **Suas Builds de Equipe** à direita: busque pelo nome e clique em uma para propô-la,
+ou de novo na que você propôs para retirá-la. **Editar**, ao lado de cada uma, abre-a no Criador de
+Equipes enquanto você mantém seu lugar: Salvar ou Voltar leva você de volta à sala, e salvar a build que
+você propôs a propõe de novo como está agora. Esc fecha a gaveta. Só aparecem suas Builds de Equipe
 desse tamanho e sem problemas; a gaveta diz quantas de outros tamanhos
 ficaram de fora. Qualquer pessoa pode votar em uma das propostas do seu
 lado, inclusive a própria. Cada proposta é um cartão que mostra cada

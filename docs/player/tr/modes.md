@@ -350,9 +350,11 @@ erken biter. Oy vermek ve bir yer almak seni hazır işaretler.
 
 **Oy ver.** Bir taraftaki herkes, tam o tarafın boyutunda bir Takım
 Dizilimi önerebilir, kişi başına bir öneri. Takım Dizilimlerin sağdaki
-**Takım Dizilimlerin** sekmesinden açılır: adlarıyla ara, üyelerini
-görmek için birine tıkla, sonra **Bu dizilimi öner**; seninkinde
-**Öneriyi geri çek**. Esc onu kapatır. Yalnızca o boyuttaki ve sorunsuz
+**Takım Dizilimlerin** sekmesinden açılır: adlarıyla ara ve önermek için
+birine, geri çekmek için de önerdiğine yeniden tıkla. Her birinin
+yanındaki **Düzenle**, yerini korurken onu Takım Oluşturucu'da açar:
+Kaydet veya Geri seni lobiye döndürür, önerdiğin dizilimi kaydetmek de
+onu şimdiki hâliyle yeniden önerir. Esc çekmeceyi kapatır. Yalnızca o boyuttaki ve sorunsuz
 Takım Dizilimlerin listelenir; çekmece diğer boyutlardan kaçını dışarıda
 bıraktığını söyler. Herkes kendi tarafının önerilerinden birine, kendi
 önerisi dahil, oy verebilir. Her öneri, her üyeyi silahlarını tutarken,

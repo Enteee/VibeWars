@@ -1538,6 +1538,8 @@ export default {
     many: "Показано білди розміру {size} · {count} інших приховано",
     other: "Показано білди розміру {size} · {count} іншого приховано",
   },
+  "teamLobby.editBuild": "Редагувати",
+  "teamLobby.editBuildLabel": "Редагувати {name}",
   "teamLobby.escClose": "Esc ✕",
   "teamLobby.invalid": "Недійсний",
   "teamLobby.leave": "Вийти",
@@ -1550,7 +1552,7 @@ export default {
   "teamLobby.noTeamBuilds": "У тебе немає командних білдів. Створи один у Редакторі команд.",
   "teamLobby.openSeat": "Вільно: білд {professions}",
   "teamLobby.proposals": "Пропозиції",
-  "teamLobby.proposeBuild": "Запропонувати білд",
+  "teamLobby.proposeBuild": "Запропонувати {name}",
   "teamLobby.proposed": "запропоновано",
   "teamLobby.proposerBuild": "Командний білд: {name}",
   "teamLobby.search": "Шукати у своїх командних білдах…",
@@ -1563,7 +1565,7 @@ export default {
   "teamLobby.spectating": "Команди вибирають білди",
   "teamLobby.teamNote": "Команда: {team}",
   "teamLobby.voteTitle": "Вибери командний білд",
-  "teamLobby.withdrawProposal": "Відкликати пропозицію",
+  "teamLobby.withdrawProposal": "Відкликати пропозицію: {name}",
   "teamLobby.yourVote": "Твій голос ✓",
 
   "teamPlay.buildCodeLoad": "Це окремий білд. Завантаж його в Редакторі персонажів.",
@@ -1728,7 +1730,7 @@ export default {
     "Проголосуй за свою команду, потім візьми персонажа. Коли зробиш і те, і те, група стане в чергу.",
   "tutorial.menu.arena.queueDone": "Стань у чергу",
   "tutorial.menu.arena.signup":
-    "Відкрий Твої командні білди, вибери створену команду й запропонуй її.",
+    "Відкрий Твої командні білди й вибери створену команду, щоб запропонувати її.",
   "tutorial.menu.arena.signupDone": "Запропонуй свою команду",
   "tutorial.menu.arena.signupTimeout": "Час вийшов, тож лобі вибрало команду за тебе.",
   "tutorial.menu.arena.size":

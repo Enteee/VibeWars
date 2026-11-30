@@ -1413,6 +1413,8 @@ export default {
     one: "Viser builds til {size} spillere · {count} anden skjult",
     other: "Viser builds til {size} spillere · {count} andre skjult",
   },
+  "teamLobby.editBuild": "Rediger",
+  "teamLobby.editBuildLabel": "Rediger {name}",
   "teamLobby.escClose": "Esc ✕",
   "teamLobby.invalid": "Ugyldig",
   "teamLobby.leave": "Forlad",
@@ -1423,7 +1425,7 @@ export default {
   "teamLobby.noTeamBuilds": "Du har ingen Holdbuilds. Lav et i Holdeditoren.",
   "teamLobby.openSeat": "Åben: {professions}-build",
   "teamLobby.proposals": "Forslag",
-  "teamLobby.proposeBuild": "Foreslå dette build",
+  "teamLobby.proposeBuild": "Foreslå {name}",
   "teamLobby.proposed": "foreslået",
   "teamLobby.proposerBuild": "Holdbuild fra {name}",
   "teamLobby.search": "Søg i dine Holdbuilds…",
@@ -1436,7 +1438,7 @@ export default {
   "teamLobby.spectating": "Holdene vælger deres builds",
   "teamLobby.teamNote": "Hold: {team}",
   "teamLobby.voteTitle": "Vælg et holdbuild",
-  "teamLobby.withdrawProposal": "Træk forslag tilbage",
+  "teamLobby.withdrawProposal": "Træk forslag tilbage: {name}",
   "teamLobby.yourVote": "Din stemme ✓",
 
   "teamPlay.buildCodeLoad": "Det er et enkelt build. Indlæs det i Figureditor.",
@@ -1595,7 +1597,8 @@ export default {
   "tutorial.menu.arena.queue":
     "Stem på dit hold, og tag så en karakter. Når begge dele er gjort, står din gruppe i køen.",
   "tutorial.menu.arena.queueDone": "Gå i køen",
-  "tutorial.menu.arena.signup": "Åbn Dine Holdbuilds, vælg det hold, du lavede, og foreslå det.",
+  "tutorial.menu.arena.signup":
+    "Åbn Dine Holdbuilds, og vælg det hold, du lavede, for at foreslå det.",
   "tutorial.menu.arena.signupDone": "Foreslå dit hold",
   "tutorial.menu.arena.signupTimeout": "Tiden løb ud, så lobbyen valgte et hold for dig.",
   "tutorial.menu.arena.size":

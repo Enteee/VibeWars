@@ -345,9 +345,11 @@ redo. Att rösta och ta en plats gör dig redo.
 
 **Rösta.** Vem som helst på en sida får föreslå en lagbuild av exakt den
 sidans storlek, ett förslag var. Dina lagbuilds öppnas från fliken
-**Dina lagbuilds** till höger: sök efter dem med namn, klicka på en för
-att se dess medlemmar, och sedan **Föreslå builden**; på ditt eget,
-**Dra tillbaka förslag**. Esc stänger den. Bara dina lagbuilds av den
+**Dina lagbuilds** till höger: sök efter dem med namn, och klicka på en för att föreslå den,
+eller på din föreslagna igen för att dra tillbaka den. **Redigera**, bredvid var och en,
+öppnar den i Lagbyggare medan du behåller din plats: Spara eller Tillbaka tar dig tillbaka
+till lobbyn, och sparar du din föreslagna build föreslås den igen som den är nu. Esc stänger
+lådan. Bara dina lagbuilds av den
 storleken och utan problem listas; lådan säger hur många av andra
 storlekar den utelämnar. Vem som helst får rösta på ett av sin
 sidas förslag, sitt eget inräknat. Varje förslag är ett kort

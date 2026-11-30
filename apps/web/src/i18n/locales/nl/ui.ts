@@ -1421,6 +1421,8 @@ export default {
     one: "Builds voor {size} spelers · {count} andere verborgen",
     other: "Builds voor {size} spelers · {count} andere verborgen",
   },
+  "teamLobby.editBuild": "Bewerken",
+  "teamLobby.editBuildLabel": "{name} bewerken",
   "teamLobby.escClose": "Esc ✕",
   "teamLobby.invalid": "Ongeldig",
   "teamLobby.leave": "Verlaten",
@@ -1432,7 +1434,7 @@ export default {
   "teamLobby.noTeamBuilds": "Je hebt geen Teambuilds. Maak er een in de Teambouwer.",
   "teamLobby.openSeat": "Vrij: {professions}-build",
   "teamLobby.proposals": "Voorstellen",
-  "teamLobby.proposeBuild": "Deze build voorstellen",
+  "teamLobby.proposeBuild": "{name} voorstellen",
   "teamLobby.proposed": "voorgesteld",
   "teamLobby.proposerBuild": "Teambuild van {name}",
   "teamLobby.search": "Doorzoek je Teambuilds…",
@@ -1445,7 +1447,7 @@ export default {
   "teamLobby.spectating": "Teams kiezen hun builds",
   "teamLobby.teamNote": "Team: {team}",
   "teamLobby.voteTitle": "Kies een teambuild",
-  "teamLobby.withdrawProposal": "Voorstel intrekken",
+  "teamLobby.withdrawProposal": "Voorstel intrekken: {name}",
   "teamLobby.yourVote": "Jouw stem ✓",
 
   "teamPlay.buildCodeLoad": "Dat is een losse build. Laad hem in de Personagebouwer.",
@@ -1607,7 +1609,7 @@ export default {
     "Stem op je team en neem dan een personage. Zodra beide gedaan zijn, staat je groep in de wachtrij.",
   "tutorial.menu.arena.queueDone": "Ga in de wachtrij",
   "tutorial.menu.arena.signup":
-    "Open Jouw Teambuilds, kies het team dat je maakte en stel het voor.",
+    "Open Jouw Teambuilds en kies het team dat je maakte om het voor te stellen.",
   "tutorial.menu.arena.signupDone": "Stel je team voor",
   "tutorial.menu.arena.signupTimeout":
     "De tijd is om, dus de lobby heeft een team voor je gekozen.",

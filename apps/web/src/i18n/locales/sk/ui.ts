@@ -1531,6 +1531,8 @@ export default {
     many: "Zobrazené buildy pre {size} hráčov · {count} ďalšieho skrytého",
     other: "Zobrazené buildy pre {size} hráčov · {count} ďalších skrytých",
   },
+  "teamLobby.editBuild": "Upraviť",
+  "teamLobby.editBuildLabel": "Upraviť {name}",
   "teamLobby.escClose": "Esc ✕",
   "teamLobby.invalid": "Neplatné",
   "teamLobby.leave": "Odísť",
@@ -1543,7 +1545,7 @@ export default {
   "teamLobby.noTeamBuilds": "Nemáš žiadne tímové buildy. Vytvor si jeden v Tvorbe tímov.",
   "teamLobby.openSeat": "Voľné: build {professions}",
   "teamLobby.proposals": "Návrhy",
-  "teamLobby.proposeBuild": "Navrhnúť tento build",
+  "teamLobby.proposeBuild": "Navrhnúť {name}",
   "teamLobby.proposed": "navrhnuté",
   "teamLobby.proposerBuild": "Tímový build: {name}",
   "teamLobby.search": "Hľadať v tímových buildoch…",
@@ -1556,7 +1558,7 @@ export default {
   "teamLobby.spectating": "Tímy si vyberajú buildy",
   "teamLobby.teamNote": "Tím: {team}",
   "teamLobby.voteTitle": "Vyber tímový build",
-  "teamLobby.withdrawProposal": "Stiahnuť návrh",
+  "teamLobby.withdrawProposal": "Stiahnuť návrh: {name}",
   "teamLobby.yourVote": "Tvoj hlas ✓",
 
   "teamPlay.buildCodeLoad": "To je jeden build. Načítaj ho v Tvorbe postáv.",
@@ -1720,7 +1722,7 @@ export default {
     "Hlasuj za svoj tím a potom si vezmi postavu. Keď urobíš oboje, tvoja partia je v rade.",
   "tutorial.menu.arena.queueDone": "Postav sa do radu",
   "tutorial.menu.arena.signup":
-    "Otvor Tvoje tímové buildy, vyber tím, ktorý si vytvoril, a navrhni ho.",
+    "Otvor Tvoje tímové buildy a vyber tím, ktorý si vytvoril, aby si ho navrhol.",
   "tutorial.menu.arena.signupDone": "Navrhni svoj tím",
   "tutorial.menu.arena.signupTimeout": "Čas vypršal, takže lobby vybralo tím za teba.",
   "tutorial.menu.arena.size":

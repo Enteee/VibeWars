@@ -1411,6 +1411,8 @@ export default {
     one: "نمایش بیلدهای {size} نفره · {count} مورد دیگر پنهان",
     other: "نمایش بیلدهای {size} نفره · {count} مورد دیگر پنهان",
   },
+  "teamLobby.editBuild": "ویرایش",
+  "teamLobby.editBuildLabel": "ویرایش {name}",
   "teamLobby.escClose": "Esc ✕",
   "teamLobby.invalid": "نامعتبر",
   "teamLobby.leave": "خروج",
@@ -1422,7 +1424,7 @@ export default {
   "teamLobby.noTeamBuilds": "بیلد تیمی نداری. یکی در تیم‌ساز بساز.",
   "teamLobby.openSeat": "باز: بیلد {professions}",
   "teamLobby.proposals": "پیشنهادها",
-  "teamLobby.proposeBuild": "پیشنهاد این بیلد",
+  "teamLobby.proposeBuild": "پیشنهاد {name}",
   "teamLobby.proposed": "پیشنهاد شد",
   "teamLobby.proposerBuild": "بیلد تیمی {name}",
   "teamLobby.search": "جستجوی بیلدهای تیمی‌ات…",
@@ -1435,7 +1437,7 @@ export default {
   "teamLobby.spectating": "تیم‌ها در حال انتخاب بیلدند",
   "teamLobby.teamNote": "تیم: {team}",
   "teamLobby.voteTitle": "یک بیلد تیمی انتخاب کن",
-  "teamLobby.withdrawProposal": "پس گرفتن پیشنهاد",
+  "teamLobby.withdrawProposal": "پس گرفتن پیشنهاد: {name}",
   "teamLobby.yourVote": "رأی تو ✓",
 
   "teamPlay.buildCodeLoad": "این یک بیلد تکی است. آن را در شخصیت‌ساز بارگذاری کن.",
@@ -1595,7 +1597,7 @@ export default {
     "به تیمت رأی بده، بعد یک شخصیت بردار. وقتی هر دو انجام شد، گروهت در صف قرار می‌گیرد.",
   "tutorial.menu.arena.queueDone": "وارد صف شو",
   "tutorial.menu.arena.signup":
-    "بیلدهای تیمی تو را باز کن، تیمی را که ساختی انتخاب کن و پیشنهادش بده.",
+    "بیلدهای تیمی تو را باز کن و تیمی را که ساختی انتخاب کن تا پیشنهادش بدهی.",
   "tutorial.menu.arena.signupDone": "تیمت را پیشنهاد بده",
   "tutorial.menu.arena.signupTimeout": "زمان تمام شد، پس لابی برایت تیمی انتخاب کرد.",
   "tutorial.menu.arena.size":

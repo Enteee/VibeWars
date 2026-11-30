@@ -1495,6 +1495,8 @@ export default {
     few: "Se afișează builduri de {size} jucători · alte {count} ascunse",
     other: "Se afișează builduri de {size} jucători · alte {count} de ascunse",
   },
+  "teamLobby.editBuild": "Editează",
+  "teamLobby.editBuildLabel": "Editează {name}",
   "teamLobby.escClose": "Esc ✕",
   "teamLobby.invalid": "Invalid",
   "teamLobby.leave": "Ieși",
@@ -1507,7 +1509,7 @@ export default {
   "teamLobby.noTeamBuilds": "Nu ai builduri de echipă. Creează unul în Constructorul de echipe.",
   "teamLobby.openSeat": "Liber: build {professions}",
   "teamLobby.proposals": "Propuneri",
-  "teamLobby.proposeBuild": "Propune acest build",
+  "teamLobby.proposeBuild": "Propune {name}",
   "teamLobby.proposed": "propus",
   "teamLobby.proposerBuild": "Buildul de echipă al lui {name}",
   "teamLobby.search": "Caută în buildurile tale de echipă…",
@@ -1521,7 +1523,7 @@ export default {
   "teamLobby.spectating": "Echipele își aleg buildurile",
   "teamLobby.teamNote": "Echipă: {team}",
   "teamLobby.voteTitle": "Alege un build de echipă",
-  "teamLobby.withdrawProposal": "Retrage propunerea",
+  "teamLobby.withdrawProposal": "Retrage propunerea: {name}",
   "teamLobby.yourVote": "Votul tău ✓",
 
   "teamPlay.buildCodeLoad": "Acesta e un singur build. Încarcă-l în Constructorul de personaje.",
@@ -1684,7 +1686,7 @@ export default {
     "Votează-ți echipa, apoi ia un personaj. După ce le faci pe amândouă, grupul tău intră în coadă.",
   "tutorial.menu.arena.queueDone": "Intră în coadă",
   "tutorial.menu.arena.signup":
-    "Deschide Buildurile tale de echipă, alege echipa pe care ai făcut-o și propune-o.",
+    "Deschide Buildurile tale de echipă și alege echipa pe care ai făcut-o ca s-o propui.",
   "tutorial.menu.arena.signupDone": "Propune-ți echipa",
   "tutorial.menu.arena.signupTimeout":
     "Timpul a expirat, așa că lobby-ul a ales o echipă pentru tine.",

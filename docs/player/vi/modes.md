@@ -328,9 +328,11 @@ sẵn sàng.
 
 **Bỏ phiếu.** Bất kỳ ai ở một bên đều có thể đề xuất một Build đội đúng cỡ
 của bên đó, mỗi người một đề xuất. Build đội của bạn mở từ thẻ **Build đội
-của bạn** bên phải: tìm theo tên, nhấn vào một build để xem các thành viên,
-rồi **Đề xuất build này**; trên đề xuất của bạn, **Rút đề xuất**. Esc đóng
-nó. Chỉ Build đội của bạn có cỡ đó và không có vấn đề mới được liệt kê; ngăn
+của bạn** bên phải: tìm theo tên, và nhấn vào một build để đề xuất nó, hoặc
+nhấn lại build bạn đã đề xuất để rút nó. **Sửa**, bên cạnh mỗi build, mở nó
+trong Tạo Đội trong khi bạn vẫn giữ chỗ của mình: Lưu hoặc Quay lại đưa bạn
+về sảnh, và lưu build bạn đã đề xuất sẽ đề xuất lại nó như hiện tại. Esc đóng
+ngăn kéo. Chỉ Build đội của bạn có cỡ đó và không có vấn đề mới được liệt kê; ngăn
 kéo cho biết nó bỏ qua bao nhiêu build cỡ khác. Ai cũng có thể bầu cho một
 trong các đề xuất của bên mình, kể cả đề xuất của chính mình. Mỗi đề xuất là
 một thẻ hiển thị từng thành viên cầm vũ khí của mình, cùng kỹ năng, và chữ

@@ -363,8 +363,11 @@ sinut valmiiksi.
 **Äänestä.** Kuka tahansa puolella voi ehdottaa tiimibuildia, joka on
 täsmälleen puolen kokoinen, yhden ehdotuksen kukin. Tiimibuildisi
 aukeavat oikealla olevalta **Omat tiimibuildit** -välilehdeltä: hae niitä
-nimellä, napsauta yhtä nähdäksesi sen jäsenet, sitten **Ehdota tätä
-buildia**; omassasi **Peru ehdotus**. Esc sulkee sen. Vain sen kokoiset ja
+nimellä ja napsauta yhtä ehdottaaksesi sitä tai ehdottamaasi uudelleen
+peruaksesi sen. Kunkin vieressä oleva **Muokkaa** avaa sen
+Tiimieditorissa, ja paikkasi säilyy: Tallenna tai Takaisin palauttaa sinut
+aulaan, ja ehdottamasi buildin tallentaminen ehdottaa sitä uudelleen
+sellaisena kuin se nyt on. Esc sulkee laatikon. Vain sen kokoiset ja
 ongelmattomat tiimibuildisi luetellaan; laatikko kertoo, montako muun
 kokoista se jättää pois. Kuka tahansa voi äänestää yhtä oman puolensa
 ehdotuksista, omansa mukaan lukien. Jokainen ehdotus on kortti, joka
