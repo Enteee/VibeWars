@@ -84,9 +84,15 @@ test("keys typed into chat never cast or move (#479)", async ({ page }) => {
   const effects = page.getByRole("list", { name: "your effects" }).getByRole("listitem");
   await expect(effects).toHaveCount(0);
   // Not the energy bar: the solo foe's Chaos Storm drains it once the foe
-  // is in range, and a slow page gives it the time (#4117). What a leaked
-  // key does instead is start a skill, any of the eight, free ones too,
-  // or walk the hero, and no foe can fake either.
+  // is in range, and a slow page gives it the time (#4117). Nor any effect
+  // on you: the foe's Deep Wound lands too (#4473). What a leaked key does
+  // instead is start a skill, any of the eight, free ones too, put one of
+  // the eight on you, or walk the hero, and no foe can fake any of that.
+  const bar = await page
+    .locator(".hud-skills")
+    .getByRole("button")
+    .evaluateAll((buttons) => buttons.map((button) => button.getAttribute("aria-label") ?? ""));
+  expect(bar).toHaveLength(8);
   const stage = page.locator("#viewport");
   await settleCamera(stage, "the camera should settle on the spawn");
   const camera = await stage.getAttribute("data-camera");
@@ -114,7 +120,10 @@ test("keys typed into chat never cast or move (#479)", async ({ page }) => {
   await page.waitForTimeout(1500);
   await expect(page.locator(".hud-skill.is-casting")).toHaveCount(0);
   await expect(page.locator(".hud-skill .recharge-overlay")).toHaveCount(0);
-  await expect(effects).toHaveCount(0);
+  const onYou = await effects
+    .getByRole("img")
+    .evaluateAll((icons) => icons.map((icon) => icon.getAttribute("alt") ?? ""));
+  expect(onYou.filter((name) => bar.includes(name))).toEqual([]);
   await expect(stage).toHaveAttribute("data-camera", camera ?? "");
 });
 
