@@ -35,8 +35,6 @@ export const FLAG_PICK_RADIUS = 24;
 /** The stand's ring, and how far from its centre a right click picks it. */
 export const STAND_RADIUS = 36;
 
-export type FlagSide = "ally" | "enemy";
-
 /**
  * Where a flag or relic is (#4387): at its spawn, on the stand, on a
  * carrier, or lying where it fell.
@@ -94,11 +92,6 @@ export interface RenderableShrine {
 /** `team` from `selfTeam`'s view; a spectator reads team 0 as theirs, as the scoreboard does. */
 function teamOf(team: number, selfTeam: number | undefined): Team {
   return teamSide(team, selfTeam ?? 0);
-}
-
-/** Your team's side, or the foe's; a spectator reads team 0 as theirs, as the scoreboard does. */
-function sideOf(team: number, selfTeam: number | undefined): FlagSide {
-  return team === (selfTeam ?? 0) ? "ally" : "enemy";
 }
 
 /**
@@ -316,10 +309,10 @@ export interface RenderableCapturePoint {
   readonly contested: readonly Team[];
 }
 
-/** A gate (#2691): its pressure plate in your side's colour, or none for anyone's. */
+/** A gate (#2691): its pressure plate in its team's colour (#4393), or none for anyone's. */
 export interface RenderableGate {
   /** A switch's gate (#3025) has no plate. */
-  readonly plate: { readonly position: Vec2; readonly side: FlagSide | undefined } | undefined;
+  readonly plate: { readonly position: Vec2; readonly team: Team | undefined } | undefined;
   readonly open: boolean;
   /**
    * What it stops while closed (#3031): `all`, a door of the map's walls;
@@ -347,7 +340,7 @@ export function renderableGates(
       opener.kind === "plate"
         ? {
             position: opener.plate,
-            side: opener.team === null ? undefined : sideOf(opener.team, selfTeam),
+            team: opener.team === null ? undefined : teamOf(opener.team, selfTeam),
           }
         : undefined,
     open: open[at] === true,
@@ -431,7 +424,12 @@ export interface RenderableTeleport {
   /** Where a body that goes stands. */
   readonly to: { readonly layer: number; readonly position: Vec2 };
   readonly on: boolean;
+  /** Which pair hue it wears (#4393), so an entry matches its exit: its place in the map's list, mod 4. */
+  readonly pair: number;
 }
+
+/** How many pair hues there are (#4393): a fifth portal wears the first's again. */
+export const TELEPORT_PAIRS = 4;
 
 /** Every teleport, on or off as `on` says; `[]` on a map without them. */
 export function renderableTeleports(
@@ -443,6 +441,7 @@ export function renderableTeleports(
     from: { layer: from.layer, area: from.area.points },
     to,
     on: on[at] === true,
+    pair: at % TELEPORT_PAIRS,
   }));
 }
 

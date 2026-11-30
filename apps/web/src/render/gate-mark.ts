@@ -1,10 +1,13 @@
-import type { Vec2 } from "@vibewars/game-core";
+import { polygonCentre, type Vec2 } from "@vibewars/game-core";
 import type { GateLook } from "@vibewars/game-maps/schema";
 
 import type { ArenaPalette } from "./arena-palette.js";
 import { GATE_DOOR_LOOK, GATE_PORTCULLIS_LOOK } from "./arena-palette.js";
-import type { RenderableShape } from "./arena-snapshot.js";
+import { teamColour, type RenderableShape } from "./arena-snapshot.js";
+import type { DecorCommand } from "./decor-art.js";
+import type { Team } from "./flag-objects.js";
 import { southFacingEdges } from "./layer-surfaces.js";
+import { shapeMark } from "./objective-art.js";
 
 /**
  * A gate's door (#3061, #3053), drawn through one lookup keyed by whether
@@ -353,10 +356,16 @@ export const GATE_ART: {
   open: { door: open, portcullis: portcullisOpen, secret: secretOpen },
 };
 
-/** The few drawing calls a pressure plate needs, in Phaser `Graphics` terms. */
-export interface PlatePainter {
+/** The few drawing calls a team's shape needs (#4393), in Phaser `Graphics` terms. */
+export interface MarkPainter {
   fillStyle(colour: number, alpha: number): void;
   lineStyle(width: number, colour: number, alpha: number): void;
+  fillPoints(points: Vec2[], closeShape: boolean): void;
+  strokePoints(points: Vec2[], closeShape: boolean): void;
+}
+
+/** The few drawing calls a pressure plate needs, in Phaser `Graphics` terms. */
+export interface PlatePainter extends MarkPainter {
   fillEllipse(x: number, y: number, width: number, height: number): void;
   strokeEllipse(x: number, y: number, width: number, height: number): void;
 }
@@ -365,16 +374,35 @@ export interface PlatePainter {
 const PLATE_WIDTH = 30;
 const PLATE_DEPTH = 12;
 const PLATE_LIFT = 3;
+/** A team's shape on a plate's face, and on the gate it opens (#4393), at zoom 1. */
+const PLATE_SHAPE = 11;
+const GATE_SHAPE = 9;
+
+/** `commands`, a team's shape as `shapeMark` gives it, outlined `line` wide. */
+function paintShape(painter: MarkPainter, commands: readonly DecorCommand[], line: number): void {
+  for (const command of commands) {
+    if (command.kind === "poly") {
+      painter.fillStyle(command.colour, command.alpha);
+      painter.fillPoints([...command.points], true);
+    } else if (command.kind === "outline") {
+      painter.lineStyle(line, command.colour, command.alpha);
+      painter.strokePoints([...command.points], true);
+    }
+  }
+}
 
 /**
  * A gate's pressure plate (#3053): a stone disc with a front face, standing
- * proud; held, it sinks flush, its face gone, and its ring turns brass.
+ * proud; held, it sinks flush, its face gone, and its ring turns brass. A
+ * plate only one team may press (#4393) wears that team's shape on its
+ * face and its colour on its ring, held or not.
  */
 export function paintPlate(
   painter: PlatePainter,
   at: { x: number; y: number },
   held: boolean,
   line: number,
+  team: Team | undefined,
 ): void {
   const { x, y } = at;
   if (!held) {
@@ -386,10 +414,26 @@ export function paintPlate(
   painter.fillEllipse(x, top, PLATE_WIDTH, PLATE_DEPTH);
   painter.lineStyle(line, GATE_DOOR_LOOK.plateOutline, 1);
   painter.strokeEllipse(x, top, PLATE_WIDTH, PLATE_DEPTH);
-  painter.lineStyle(
-    line * (held ? 2 : 1),
-    held ? GATE_DOOR_LOOK.knob : GATE_DOOR_LOOK.plateFace,
-    1,
-  );
+  const ring =
+    team !== undefined ? teamColour(team) : held ? GATE_DOOR_LOOK.knob : GATE_DOOR_LOOK.plateFace;
+  painter.lineStyle(line * (held || team !== undefined ? 2 : 1), ring, 1);
   painter.strokeEllipse(x, top, PLATE_WIDTH * 0.55, PLATE_DEPTH * 0.55);
+  if (team !== undefined) {
+    paintShape(painter, shapeMark(team, { x, y: top }, PLATE_SHAPE), line);
+  }
+}
+
+/** Where a gate's team mark goes (#4393): the middle of its door or barrier. */
+export function gateCentre(wall: RenderableShape): Vec2 {
+  return wall.kind === "rect"
+    ? { x: wall.x + wall.width / 2, y: wall.y + wall.height / 2 }
+    : polygonCentre(wall.points);
+}
+
+/**
+ * The shape of the team whose plate opens a gate (#4393), small, at `at`
+ * on its door or barrier: so a player sees whose side it is for.
+ */
+export function paintGateTeamMark(painter: MarkPainter, at: Vec2, team: Team, line: number): void {
+  paintShape(painter, shapeMark(team, at, GATE_SHAPE), line);
 }

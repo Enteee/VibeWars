@@ -422,7 +422,7 @@ import {
   standTop,
   type FlagArt,
 } from "./flag-art.js";
-import { shapeMark } from "./objective-art.js";
+import { burstRing, glowDisc, shapeMark } from "./objective-art.js";
 import {
   rezShrineBase,
   rezShrineGround,
@@ -468,9 +468,21 @@ import {
 } from "./cosmetic-reactions.js";
 import { LIGHT_MARK_ART, lightMarkKey } from "./light-mark.js";
 import { SWITCH_MARK_ART, leverThrown, switchMarkKey } from "./switch-mark.js";
-import { paintArrival, paintTeleportEntry, paintTeleportExit } from "./teleport-mark.js";
+import {
+  paintArrival,
+  paintTeleportEntry,
+  paintTeleportExit,
+  paintTeleportReady,
+} from "./teleport-mark.js";
 import { dotsAlong, switchFlashAlpha, switchLinkAlpha } from "./switch-link.js";
-import { doorPalette, GATE_ART, paintPlate, type GatePainter } from "./gate-mark.js";
+import {
+  doorPalette,
+  GATE_ART,
+  gateCentre,
+  paintGateTeamMark,
+  paintPlate,
+  type GatePainter,
+} from "./gate-mark.js";
 import {
   BARRIER_ART,
   BREAK_SECONDS,
@@ -748,6 +760,8 @@ interface BodyMotion {
 const FLAG_CARRIED_LIFT = 22;
 /** The flag stand nobody holds, neutral grey (#1225). */
 const STAND_NEUTRAL = 0x8b949e;
+/** How far a held team plate's glow reaches round it (#4393), in world units. */
+const GATE_PLATE_GLOW_UNITS = 22;
 /** A shrine's vessel over its plinth, in the same y-sort (#4385). */
 const SHRINE_VESSEL_STEP = 0.001;
 
@@ -1142,6 +1156,23 @@ export class ArenaScene extends Phaser.Scene {
     string,
     { readonly readyAt: number; readonly at: Vec2; readonly layer: number }
   >();
+  /**
+   * Each gate (#4393), by its place in the map's list: whether it was open
+   * and since when, for a team plate's gate's opening burst; with the map
+   * they are for.
+   */
+  private gateOpenings: {
+    readonly map: MapLayer | undefined;
+    readonly drawings: { open: boolean; changedAt: number | undefined }[];
+  } = { map: undefined, drawings: [] };
+  /**
+   * Whether your own portal cooldown ran last frame, and when it last
+   * ended (#4393): every entry bursts as you may go again.
+   */
+  private readonly teleportCooling: { cooling: boolean; endedAt: number | undefined } = {
+    cooling: false,
+    endedAt: undefined,
+  };
   /** Each layer's ground auras and footstep trails (ADR-0056 §4, #3578). */
   private readonly cosmeticGraphics = new Map<
     number,
@@ -1943,9 +1974,24 @@ export class ArenaScene extends Phaser.Scene {
     this.drawSpawnBubble();
     this.drawPlaces();
     this.drawShrines();
-    for (const gate of this.snapshot.gates) {
-      this.drawGate(g, gate);
+    if (
+      this.gateOpenings.map !== this.drawnMap ||
+      this.gateOpenings.drawings.length !== this.snapshot.gates.length
+    ) {
+      this.gateOpenings = {
+        map: this.drawnMap,
+        drawings: this.snapshot.gates.map(({ open }) => ({ open, changedAt: undefined })),
+      };
     }
+    this.snapshot.gates.forEach((gate, at) => {
+      const opening = this.gateOpenings.drawings[at];
+      if (opening !== undefined && opening.open !== gate.open) {
+        opening.open = gate.open;
+        opening.changedAt = gate.open ? this.now : undefined;
+      }
+      const age = opening?.changedAt === undefined ? undefined : this.now - opening.changedAt;
+      this.drawGate(g, gate, age);
+    });
     // Each overlay on its own layer's band (#3409): over the deck it
     // stands on, under the bodies there, covered as a body there would be.
     for (const lever of this.snapshot.switches) {
@@ -1954,8 +2000,9 @@ export class ArenaScene extends Phaser.Scene {
         this.drawSwitch(band.body, lever);
       }
     }
+    const ready = this.teleportCooldown();
     for (const teleport of this.snapshot.teleports) {
-      this.drawTeleport(teleport);
+      this.drawTeleport(teleport, ready);
     }
     for (const breakable of this.snapshot.breakables) {
       this.drawBreakableOverlay(effects, breakable);
@@ -2179,26 +2226,44 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   /**
-   * A gate's plate (#2691): its reach in its side's colour, a stone plate
-   * that sinks while held (#3053); an open gate's door swung aside on its
-   * layer (#3061, #3053).
+   * A gate's plate (#2691): its reach in its team's colour, a stone plate
+   * that sinks while held (#3053), a team's breathing under it while held
+   * (#4393); an open gate's door swung aside on its layer (#3061, #3053).
+   * A team plate's gate wears that team's shape, and bursts in its colour
+   * `opened` seconds after it opens.
    */
-  private drawGate(g: Phaser.GameObjects.Graphics, gate: RenderableGate): void {
+  private drawGate(
+    g: Phaser.GameObjects.Graphics,
+    gate: RenderableGate,
+    opened: number | undefined,
+  ): void {
     const line = 1 / (this.view?.zoom ?? 1);
     const plate = gate.plate;
+    const team = plate?.team;
     if (plate !== undefined) {
       const { x, y } = plate.position;
-      const colour = plate.side === undefined ? STAND_NEUTRAL : teamColour(plate.side);
+      const colour = team === undefined ? STAND_NEUTRAL : teamColour(team);
       g.fillStyle(colour, gate.open ? 0.3 : 0.12);
       g.fillCircle(x, y, GATE_PLATE_REACH_UNITS);
       g.lineStyle(2, colour, 0.9);
       g.strokeCircle(x, y, GATE_PLATE_REACH_UNITS);
-      paintPlate(g, plate.position, gate.open, line);
+      if (team !== undefined && gate.open) {
+        paintDecor(
+          g,
+          glowDisc(plate.position, GATE_PLATE_GLOW_UNITS, team, this.now, this.reducedMotion),
+          undefined,
+          0,
+        );
+      }
+      paintPlate(g, plate.position, gate.open, line, team);
     }
     // The plate lies on the ground; the gate stands on its own layer (#3409).
     const body = this.bandOf(gate.layer)?.body;
     if (body === undefined) {
       return;
+    }
+    if (team !== undefined) {
+      this.drawGateTeam(body, gate, team, opened, line);
     }
     if (gate.blocks === "bodies-and-shots") {
       this.drawBarrier(body, gate, line);
@@ -2217,6 +2282,31 @@ export class ArenaScene extends Phaser.Scene {
       });
       body.restore();
     }
+  }
+
+  /**
+   * Whose plate opens `gate` (#4393): `team`'s shape on its door's top, or
+   * on the ground in its doorway once open, and its burst `opened` seconds
+   * after it opened, out to the door's width.
+   */
+  private drawGateTeam(
+    g: Phaser.GameObjects.Graphics,
+    gate: RenderableGate,
+    team: Team,
+    opened: number | undefined,
+    line: number,
+  ): void {
+    const { layerCount, ground } = this.snapshot.structure;
+    const centre = gateCentre(gate.wall);
+    const height = layerCount === 1 || gate.open ? 0 : WALL_HEIGHT;
+    const reach =
+      gate.wall.kind === "rect" ? Math.max(gate.wall.width, gate.wall.height) / 2 : WALL_HEIGHT;
+    const lift = elevationOf(gate.layer, ground);
+    paintDecor(g, burstRing(centre, 0, reach, team, opened, this.reducedMotion), undefined, lift);
+    g.save();
+    g.translateCanvas(0, -lift - height);
+    paintGateTeamMark(g, centre, team, line);
+    g.restore();
   }
 
   /**
@@ -2473,23 +2563,45 @@ export class ArenaScene extends Phaser.Scene {
    * A portal (#3030): its entry's swirl and its exit's ring, each on its
    * own layer and in that layer's band (#3409).
    */
-  private drawTeleport(teleport: RenderableTeleport): void {
+  private drawTeleport(teleport: RenderableTeleport, ready: number | undefined): void {
     const { ground } = this.snapshot.structure;
     const time = this.reducedMotion ? 0 : this.now;
     const entry = this.bandOf(teleport.from.layer)?.body;
     if (entry !== undefined) {
+      const at = polygonCentre(teleport.from.area);
       entry.save();
       entry.translateCanvas(0, -elevationOf(teleport.from.layer, ground));
-      paintTeleportEntry(entry, polygonCentre(teleport.from.area), teleport.on, time);
+      paintTeleportEntry(entry, at, teleport.on, time, teleport.pair, ready);
+      const ended = this.teleportCooling.endedAt;
+      if (teleport.on && ended !== undefined && !this.reducedMotion) {
+        paintTeleportReady(entry, at, teleport.pair, this.now - ended);
+      }
       entry.restore();
     }
     const exit = this.bandOf(teleport.to.layer)?.body;
     if (exit !== undefined) {
       exit.save();
       exit.translateCanvas(0, -elevationOf(teleport.to.layer, ground));
-      paintTeleportExit(exit, teleport.to.position, teleport.on);
+      paintTeleportExit(exit, teleport.to.position, teleport.on, teleport.pair);
       exit.restore();
     }
+  }
+
+  /**
+   * How much of your own portal cooldown is left, 0..1 (#4393), and when
+   * it ends, the moment every entry bursts; `undefined` while you may go,
+   * and for a spectator, who has none.
+   */
+  private teleportCooldown(): number | undefined {
+    const { actors, clock } = this.snapshot;
+    const self = actors.find(({ team }) => team === "self");
+    const left = self === undefined ? 0 : self.teleportReadyAt - clock;
+    const cooling = left > 0;
+    if (this.teleportCooling.cooling && !cooling) {
+      this.teleportCooling.endedAt = this.now;
+    }
+    this.teleportCooling.cooling = cooling;
+    return cooling ? Math.min(1, left / TELEPORT_COOLDOWN_SECONDS) : undefined;
   }
 
   /**
@@ -3452,7 +3564,14 @@ export class ArenaScene extends Phaser.Scene {
       g.save();
       g.translateCanvas(0, -elevationOf(goal.mark.layer, ground));
       if (goal.mark.kind === "portal") {
-        paintTeleportEntry(g, goal.mark.position, true, this.reducedMotion ? 0 : this.now);
+        paintTeleportEntry(
+          g,
+          goal.mark.position,
+          true,
+          this.reducedMotion ? 0 : this.now,
+          0,
+          undefined,
+        );
         g.restore();
         continue;
       }
