@@ -494,6 +494,7 @@ export default {
   "flyout.back": "Natrag na popis",
   "fullscreen.enter": "Cijeli zaslon",
   "fullscreen.leave": "Izađi iz cijelog zaslona",
+  "fullscreen.escHint": "Ovaj preglednik izlazi iz cijelog zaslona tipkom Esc. ⛶ ga vraća.",
 
   "gearEditor.armor": "+{amount} oklopa",
   "gearEditor.armorPerSignet": "+{amount} oklopa po pečatu na traci",

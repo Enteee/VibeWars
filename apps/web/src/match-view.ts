@@ -479,6 +479,35 @@ export class KnockdownLengths {
   }
 }
 
+/**
+ * The arena as its match starts, with nobody in it (#4462): what a
+ * watcher's scene builds while its delay fills. Its walls and structure
+ * come out of the same `blocking` and `standing` as every snapshot's, and
+ * its teleports, which the map's light reads, as they start: so the first
+ * snapshot draws on what is built, unless a gate, a wall or a deck has
+ * moved by then.
+ */
+export function startingArena(
+  map: Pick<MapDescriptor, "gates" | "breakables" | "teleports">,
+  teleportsOn: readonly boolean[],
+  structure: MapStructure,
+  blocking: ReturnType<typeof gateWalls>,
+  standing: ReturnType<typeof switchedStructure>,
+): ArenaSnapshot {
+  const decks = [...structure.decks, ...structure.downDecks]
+    .flatMap(({ switched }) => (switched === null ? [] : [switched]))
+    .sort((a, b) => a.at - b.at)
+    .map(({ up, cracks }) => ({ up, cracks }));
+  const closed = map.gates.map(() => false);
+  const whole = map.breakables.map(({ maxHealth }) => maxHealth);
+  return {
+    ...EMPTY_SNAPSHOT,
+    walls: blocking(closed, whole).walls,
+    structure: standing(decks),
+    teleports: renderableTeleports(map.teleports, teleportsOn),
+  };
+}
+
 /** Project the wire snapshot onto the renderer's own shape (ADR-0001). */
 export function toArenaSnapshot(
   match: MatchSnapshot,
@@ -1291,6 +1320,19 @@ export async function startMatchView(
         waiting = watchingNotice(viewed.delaySeconds);
         parent.appendChild(waiting);
         hud.top.hidden = true;
+        // Its lighting, decor and shaders build now, while the delay
+        // fills, not after it: ~10 s on software GL (#4462). In steps, as
+        // the menu fight's (#4318), so the page answers meanwhile.
+        viewport?.scene.setWarmup("steps");
+        viewport?.scene.setSnapshot(
+          startingArena(
+            viewed.map,
+            (fileMap(viewed.map.id)?.teleports ?? []).map(({ enabled }) => enabled),
+            structure,
+            blocking,
+            standing,
+          ),
+        );
       }
       return;
     }
@@ -1298,6 +1340,9 @@ export async function startMatchView(
       waiting.remove();
       waiting = undefined;
       hud.top.hidden = false;
+      // The bodies bake at once, as a player's do (#4400), and what is
+      // left of the arena with them.
+      viewport?.scene.setWarmup("now");
     }
     // Before the host's first, a seat's snapshot is an empty stand-in.
     if (
@@ -1432,7 +1477,12 @@ export async function startMatchView(
       viewport?.scene.setProps(tutorial.props());
     }
     compass.update(latestArena, viewed.selfSessionId);
-    // For the e2e specs: who your team has called.
+    // For the e2e specs: whom the scene rings as your target (#4413).
+    const ringed = latestArena.targetId ?? "";
+    if (parent.dataset.target !== ringed) {
+      parent.dataset.target = ringed;
+    }
+    // And who your team has called.
     const called = latestArena.calledId ?? "";
     if (parent.dataset.called !== called) {
       parent.dataset.called = called;

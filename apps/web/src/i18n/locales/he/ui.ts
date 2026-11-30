@@ -489,6 +489,7 @@ export default {
   "flyout.back": "חזרה לרשימה",
   "fullscreen.enter": "מסך מלא",
   "fullscreen.leave": "צא ממסך מלא",
+  "fullscreen.escHint": "דפדפן זה יוצא ממסך מלא ב-Esc. ⛶ מחזיר אותו.",
 
   "gearEditor.armor": "+{amount} שריון",
   "gearEditor.armorPerSignet": "+{amount} שריון לכל חותם בסרגל",

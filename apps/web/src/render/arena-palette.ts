@@ -189,8 +189,16 @@ export function pitFloor(palette: ArenaPalette): number {
 export function pitWall(palette: ArenaPalette): number {
   return shade(palette.wallTop, 0.6);
 }
-/** Where a tunnel leaves a pit: near black, so it reads as a way in. */
-export const TUNNEL_MOUTH = 0x05070a;
+/**
+ * How much darker than the floor a tunnel's mouth is (#4380): dark enough
+ * to read as an opening into shade under its rim, never a hole into nothing.
+ */
+const TUNNEL_MOUTH_SHADE = 0.3;
+
+/** Where a tunnel leaves a pit: the floor's tone `TUNNEL_MOUTH_SHADE` darker, so it reads as a way in. */
+export function tunnelMouth(palette: ArenaPalette): number {
+  return shade(palette.floor ?? ARENA_BACKGROUND, TUNNEL_MOUTH_SHADE);
+}
 
 /**
  * How a depth of water looks (#2984, #4058): line widths are CSS px. Deep

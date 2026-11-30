@@ -498,6 +498,7 @@ export default {
   "flyout.back": "Retour à la liste",
   "fullscreen.enter": "Plein écran",
   "fullscreen.leave": "Quitter le plein écran",
+  "fullscreen.escHint": "Ce navigateur quitte le plein écran avec Échap. ⛶ le rétablit.",
 
   "gearEditor.armor": "+{amount} armure",
   "gearEditor.armorPerSignet": "+{amount} armure par sceau sur ta barre",

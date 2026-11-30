@@ -100,6 +100,8 @@ celelalte butoane ale ecranului se strâng în **☰**; doar butonul principal r
 [?] deschide Ajutorul la fel, ca fereastră sub el cu paginile sale listate în stânga; meciul continuă în spate.
 Ajutorul se închide cu propriul ×, cu Esc, cu un clic în afară sau apăsând din nou [?].
 
+În Chrome sau Edge, o apăsare scurtă pe Esc în ecran complet face ce face Esc în joc; ține apăsat Esc ca să ieși din ecran complet. În alte browsere Esc iese din el, iar ⛶ îl readuce.
+
 **Trimite un beat lobby-ului tău.** În editorul de beaturi (♪, apoi **Editează**),
 **Trimite lobby-ului** trimite ce ai scris, salvat sau nu, tuturor celorlalți
 dintr-un lobby pe care l-ai găzduit sau în care ai intrat prin link (niciodată unul găsit de coadă;

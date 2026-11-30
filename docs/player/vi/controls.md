@@ -107,6 +107,8 @@ cách, thành một cửa sổ dưới nó với các trang được liệt kê 
 diễn phía sau. Hỗ trợ đóng bằng dấu × của nó, Esc, nhấn ra ngoài, hoặc nhấn
 [?] lần nữa.
 
+Trên Chrome hoặc Edge, nhấn Esc nhanh khi toàn màn hình sẽ làm điều Esc làm trong trò chơi; giữ Esc để thoát toàn màn hình. Trên các trình duyệt khác, Esc thoát toàn màn hình và ⛶ đưa nó trở lại.
+
 **Chia sẻ beat với sảnh.** Trong trình sửa beat (♪, rồi **Sửa**), **Chia sẻ
 với sảnh** gửi những gì bạn đã gõ, đã lưu hay chưa, tới mọi người khác trong
 sảnh bạn đã làm chủ hoặc vào bằng link (không bao giờ là sảnh do hàng chờ
