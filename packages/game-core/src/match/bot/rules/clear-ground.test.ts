@@ -67,6 +67,7 @@ describe("clear-ground: a bot in a fight steps out of harmful ground (#3026)", (
       owner: null,
       capturer: null,
       progress: 0,
+      contested: [],
     };
     const rule = ruleFor(
       sim,

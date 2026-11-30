@@ -266,7 +266,10 @@ bir tapınak yalnızca tarafsıza geri boşaltılır. Başka bir takımın sahip
 olduğu bir tapınak önce tarafsıza boşaltılır, sonra senin için
 doldurulur, yani onu almak iki kat uzun sürer. Uzaklaşırsan ilerlemesi
 olduğu yerde kalır; sahip olduğun bir tapınak bir düşman onu alana kadar
-senin kalır. Tapınaklar pusulada sahiplerinin renginde □ olarak görünür.
+senin kalır. Tapınaklar pusulada sahiplerinin renginde □ olarak görünür;
+biri alınırken alanın renginde yanıp söner. Ekran dışındayken kenardaki
+bir ok her birini gösterir, sahibinin işaretiyle ve ne kadar alındığıyla
+birlikte.
 
 Her 30 saniyede takımının sahip olduğu her tapınak bir puan getirir ve
 bir bildirim ile bir ses her tarafın ne kadar puan aldığını duyurur.
@@ -280,9 +283,20 @@ maçı bitirmez, ama tüm oyuncuları ayrılmış bir takım oyun dışı kalır
 tapınak tutan, sonra en son tek başına önde olan takım; hiçbiri hiç
 önde olmadıysa beraberliktir. Leşler puan getirmez.
 
-Her tapınak yerde sahibinin renginde bir halkadır, kimsenin değilken
-gridir; çevresindeki bir yay onu alan tarafa ne kadar yaklaştığını
-gösterir. Skor tablosu puanları, seninki önce, ve saati gösterir.
+Her tapınak, kristal bir kap taşıyan taş bir kaidedir ve durmanın
+nerede sayıldığını gösteren yerdeki bir halkanın içindedir. Kimsenin
+olmayan tapınak, soluk bir taş halka içinde ışıksız gridir. Bir
+takım onu alırken kap alttan o takımın rengiyle dolar, içinden bir
+ışık huzmesi yükselir ve halkanın çevresindeki bir yay ne kadar
+ilerlediğini gösterir; boşaltma da onu aynı şekilde boşaltır. Üzerindeki
+takımlar birbirini götürdüğünde hiçbir şey kıpırdamaz: kabın
+ağzı ve halka bir ✕ altında onların renklerinden şeritlere döner.
+Sahibi olan bir tapınak sahibinin renginde, yavaşça nefes alır gibi
+parlar, halkasının içinde yumuşak bir ışıltı olur ve el
+değiştirdiğinde parlayarak alevlenir. Renk asla tek ipucu değildir:
+takımının işareti ●, düşmanınki ▲ ve üçüncü bir takımınki ◆; takımın
+sahip olduğu bir tapınağın önünde ve aldığı bir tapınağın üstünde
+durur. Skor tablosu puanları, seninki önce, ve saati gösterir.
 
 Botlar takımının henüz sahip olmadığı tapınaklara dağılır ve alınana
 kadar üstlerinde durur. Büyü menzilindeki bir düşman onları oradan

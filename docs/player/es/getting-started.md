@@ -104,7 +104,7 @@ que pulses **Mostrar todo**.
 ## Alojar o unirse a una partida
 
 Siempre estás en una sala: desde que se abre la página aloja una propia. La
-sala es tu grupo: **Sala** en la barra superior, entre Opciones y Música, abre
+sala es tu grupo: **Sala** en la barra superior, entre Clasificación y Música, abre
 una ventana con el enlace de invitación, Abierta/Cerrada y Salir, y una lista
 de quién está dentro; su insignia los cuenta.
 

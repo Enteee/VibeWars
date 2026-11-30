@@ -292,13 +292,52 @@ test("a match renders the arena and a populated HUD", async ({ page }) => {
   expect(energy.y + energy.height).toBeLessThanOrEqual(skills.y);
   expect(Math.abs(health.width - skills.width)).toBeLessThan(2);
   expect(Math.abs(energy.width - skills.width)).toBeLessThan(2);
-  // The compass (#1056): top right, under the match buttons.
+  // The compass (#1056): top right, on ☰'s row, left of it (#4427).
   await expect(page.locator(".compass")).toBeVisible();
   const compass = await box(".compass");
   // ☰ alone while its list is closed (#3923).
   const controls = await box(".hud-controls");
-  expect(compass.y).toBeGreaterThan(controls.y + controls.height);
-  expect(1280 - (compass.x + compass.width)).toBeLessThan(30);
+  expect(Math.abs(compass.y - controls.y)).toBeLessThanOrEqual(2);
+  expect(compass.x + compass.width).toBeLessThan(controls.x);
+  expect(controls.x - (compass.x + compass.width)).toBeLessThan(12);
+});
+
+test("the compass, ☰, the top centre and the party window stay apart on a desktop (#4427)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await startSoloMatch(page);
+  await expect(page.locator(".compass")).toBeVisible();
+  const parts = [".compass", ".hud-controls", ".hud-top", ".party-window"];
+  for (const viewport of [
+    { width: 1366, height: 768 },
+    { width: 1920, height: 1080 },
+  ]) {
+    await page.setViewportSize(viewport);
+    const boxes = [];
+    for (const part of parts) {
+      const found = page.locator(part);
+      // A 1v1 shows no party window unless the house hands out a pet.
+      if (await found.isVisible()) {
+        const box = await found.boundingBox();
+        expect(box, `${part} has a box`).not.toBeNull();
+        if (box !== null) {
+          boxes.push({ part, box });
+        }
+      }
+    }
+    expect(boxes.length).toBeGreaterThanOrEqual(3);
+    for (const [i, { part, box }] of boxes.entries()) {
+      for (const other of boxes.slice(i + 1)) {
+        const apart =
+          box.x + box.width <= other.box.x ||
+          other.box.x + other.box.width <= box.x ||
+          box.y + box.height <= other.box.y ||
+          other.box.y + other.box.height <= box.y;
+        expect(apart, `${part} and ${other.part} at ${String(viewport.width)}`).toBe(true);
+      }
+    }
+  }
 });
 
 test("hovering a slot shows its tooltip at the host's ranks, above the bar (#485)", async ({

@@ -104,7 +104,7 @@ dan dua orang lain sampai **Tampilkan semua**.
 
 Kamu selalu berada di sebuah lobi: sejak halaman dibuka, kamu menjadi host
 lobimu sendiri. Lobi adalah party-mu: **Lobi** di bilah atas, di antara
-Opsi dan Musik, membuka jendela berisi link undangan, Buka/Tertutup dan
+Papan peringkat dan Musik, membuka jendela berisi link undangan, Buka/Tertutup dan
 Keluar, serta daftar siapa saja yang ada di dalamnya; lencananya menghitung jumlah mereka.
 
 - **Undang:** tekan **Salin link undangan** di jendela Lobi lalu kirim

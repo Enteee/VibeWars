@@ -105,7 +105,7 @@ näyttävät sinut ja kaksi muuta, kunnes painat **Näytä kaikki**.
 ## Isännöi ottelu tai liity siihen
 
 Olet aina aulassa: siitä hetkestä, kun sivu avautuu, se isännöi omaa
-aulaasi. Aula on ryhmäsi: yläpalkin **Aula**, Asetusten ja Musiikin
+aulaasi. Aula on ryhmäsi: yläpalkin **Aula**, Tulostaulun ja Musiikin
 välissä, avaa ikkunan, jossa ovat kutsulinkki, Avoin/Suljettu ja Poistu
 sekä luettelo aulassa olevista; sen merkki laskee heidät.
 

@@ -282,8 +282,10 @@ vain tyhjennetään takaisin neutraaliksi. Toisen tiimin omistama pyhäkkö
 tyhjennetään ensin neutraaliksi ja täytetään sitten sinulle, joten sen
 valtaaminen kestää kaksi kertaa kauemmin. Kävele pois, niin sen edistys
 jää siihen, mihin se jäi; omistamasi pyhäkkö pysyy sinun, kunnes
-vihollinen valtaa sen. Pyhäköt näkyvät kompassissa merkillä □
-omistajansa värissä.
+vihollinen valtaa sen. Pyhäköt näkyvät kompassissa merkillä □ omistajansa
+värissä, ja valtaajan värissä vilkkuen, kun jotakin vallataan. Ruudun
+ulkopuolella reunan nuoli osoittaa kuhunkin, ja siinä on omistajan merkki
+ja se, kuinka pitkälle valtaus on edennyt.
 
 Joka 30. sekunti jokainen tiimisi omistama pyhäkkö tuo pisteen, ja ilmoitus
 ja ääni kertovat, mitä kumpikin puoli sai. Ottelukellon joka 60. sekunti tiimisi kuolleet nousevat tukikohtasi pyhäköllä täydellä terveydellä ja energialla, vaikka vihollinen seisoisi siellä, ellei heidän moraalinsa ole pohjalla. Tulostaulu laskee aikaa seuraavaan aaltoon. Jokainen kuolema vie moraalia, ja aave nousee samassa aallossa omalla paikallaan.
@@ -293,10 +295,20 @@ se, jolla on enemmän pyhäkköjä, sitten tiimi, joka oli viimeksi yksin
 johdossa, ja jos kukaan ei koskaan ollut, tulos on tasapeli. Tapoista ei
 saa pisteitä.
 
-Jokainen pyhäkkö on maassa oleva rengas omistajansa värissä, harmaa, kun
-kukaan ei omista sitä, ja sen ympärillä on kaari, joka näyttää, kuinka
-pitkällä se on valtaajaansa kohti. Tulostaulu näyttää pisteet, omasi
-ensin, ja kellon.
+Jokainen pyhäkkö on kivijalusta, jonka päällä on kristalliastia, maassa
+olevan renkaan sisällä, joka näyttää, missä seisominen lasketaan.
+Pyhäkkö, jota kukaan ei omista, on valaisematon harmaa haalean
+kivirenkaan sisällä. Kun joukkue valtaa sitä, astia täyttyy pohjasta
+alkaen joukkueen värillä, siitä nousee valonsäde ja renkaan ympärillä
+oleva kaari näyttää, kuinka pitkällä se on; tyhjentäminen tyhjentää sen
+samalla tavalla. Kun sen päällä olevat joukkueet kumoavat toisensa, mikään
+ei liiku: astian reuna ja rengas muuttuvat niiden värien raidoiksi
+✕-merkin alla. Omistettu pyhäkkö hehkuu omistajansa värissä hitaasti
+hengittäen, renkaansa sisällä pehmeä hehku, ja leimahtaa, kun se vaihtaa
+omistajaa. Väri ei ole koskaan ainoa vihje: joukkueesi merkki on ●,
+vihollisen ▲ ja kolmannen joukkueen ◆, joukkueen omistaman pyhäkön
+etupuolella ja sen pyhäkön yläpuolella, jota se valtaa. Tulostaulu
+näyttää pisteet, omasi ensin, ja kellon.
 
 Botit levittäytyvät pyhäköille, joita tiimisi ei vielä omista, ja
 seisovat niillä, kunnes ne on vallattu. Loitsukantaman sisällä oleva

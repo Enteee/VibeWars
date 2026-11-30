@@ -104,7 +104,7 @@ tot **Alles tonen**.
 
 Je zit altijd in een lobby: vanaf het moment dat de pagina opent, host hij er
 een van jezelf. De lobby is je groep: **Lobby** in de bovenste balk, tussen
-Opties en Muziek, opent een venster met de uitnodigingslink, Open/Gesloten en
+Ranglijst en Muziek, opent een venster met de uitnodigingslink, Open/Gesloten en
 Verlaten, en een lijst van wie erin zit; de badge telt ze.
 
 - **Uitnodigen:** druk in het Lobby-venster op **Link kopiëren** en stuur de

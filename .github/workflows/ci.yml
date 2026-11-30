@@ -136,7 +136,6 @@ jobs:
         shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
-      - uses: ./.github/actions/devenv
 
       # A layered map must draw within 2.7x a frozen reference map in software GL (#3157,
       # #3164, #3243): a ratio on this runner, so a slow runner does not trip it.
@@ -158,6 +157,11 @@ jobs:
           fi
           echo "applies=$applies" >> "$GITHUB_OUTPUT"
           [ "$applies" = true ] || echo "no renderer or map change on a pull request: render bench skipped"
+
+      # After the check, so a pull request the bench does not apply to does not
+      # spend a hosted runner on devenv setup (#4443).
+      - uses: ./.github/actions/devenv
+        if: steps.applies.outputs.applies == 'true'
 
       # What the bench's own `vite build` needs and `ci`'s earlier steps
       # used to leave behind: the rendered sound effects, and the workspace

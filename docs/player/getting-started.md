@@ -102,8 +102,8 @@ phone the charts sit under the scores, which show you and two others until
 ## Host or join a match
 
 You are always in a lobby: from the moment the page opens it hosts one
-of your own. The lobby is your party: **Lobby** in the top bar, between
-Options and Music, opens a window with the invite link, Open/Closed and
+of your own. The lobby is your party: **Lobby** in the top bar, between the
+Leaderboard and Music, opens a window with the invite link, Open/Closed and
 Leave, and a list of who is in it; its badge counts them.
 
 - **Invite:** press **Copy invite link** in the Lobby window and send the

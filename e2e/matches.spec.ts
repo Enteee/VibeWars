@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { en } from "../apps/web/src/i18n/en.js";
 import { RECORDS_CHANNEL, recordMessage } from "../apps/web/src/net/transport/broadcast-records.js";
 import { matchRecordEvent } from "../apps/web/src/net/transport/match-records.js";
 import { STARTER_BUILDS } from "../packages/game-core/src/starter-builds.js";
@@ -230,7 +231,8 @@ test("My matches keeps the ended match: builds, scores and charts; not one left 
     // The pages share one storage, so the guest's would be listed too.
     const rows = host.locator(".match-row");
     await expect(rows).toHaveCount(1);
-    await expect(rows.first().locator(".match-you")).toHaveText("You");
+    // Your result on the row, the teams in the opened row (#4419).
+    await expect(rows.first().locator(".match-result")).toHaveText(/^(Won|Lost|Draw|Unfinished)$/);
     await rows.first().locator(".match-row-head").click();
     const views = host.locator(".match-view-tabs");
     await expect(views.getByRole("tab")).toHaveText(["Builds", "Stats", "Diagram"]);
@@ -241,5 +243,91 @@ test("My matches keeps the ended match: builds, scores and charts; not one left 
     await expect(host.locator(".match-detail .match-charts-svg")).toBeVisible();
   } finally {
     await context.close();
+  }
+});
+
+test("a row stays one line on a 360 px phone and keeps some of its map name (#4419)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  const now = Date.now();
+  const side = (bot: string, size: number) => ({
+    players: Array.from({ length: size }, (_, at) => ({
+      name: `${bot} ${String(at)}`,
+      guildTag: null,
+      bot: true,
+      pubkey: null,
+      template: played(at % 4),
+    })),
+  });
+  const records: MatchRecord[] = [
+    {
+      v: MATCH_RECORD_VERSION,
+      mode: "gvg",
+      map: "arena-crossroads",
+      endedAt: Math.floor(now / 1000) - 60,
+      durationSeconds: 845,
+      // A draw, so the row carries a result mark too.
+      winningTeam: null,
+      endReason: "annihilation",
+      teams: [side("Red", 8), side("Blue", 8)],
+    },
+    {
+      v: MATCH_RECORD_VERSION,
+      mode: "team-arena",
+      map: "arena-canyon",
+      endedAt: Math.floor(now / 1000) - 600,
+      durationSeconds: 245,
+      winningTeam: 0,
+      endReason: "annihilation",
+      teams: [side("Red", 4), side("Blue", 4)],
+    },
+  ];
+  const messages = records.map((record) => {
+    const event = matchRecordEvent(record, now);
+    if (event === undefined) {
+      throw new Error("record too big");
+    }
+    return recordMessage(event);
+  });
+
+  await page.goto("./");
+  await openRail(page, "Matches");
+  await page.evaluate(
+    ([channel, sent]) => {
+      const post = new BroadcastChannel(channel);
+      for (const message of sent) {
+        post.postMessage(message);
+      }
+      post.close();
+    },
+    [RECORDS_CHANNEL, messages] as const,
+  );
+  const heads = page.locator(".match-row-head");
+  await expect(heads).toHaveCount(2);
+  await expect(heads.first().getByRole("img", { name: "GvG" })).toBeVisible();
+  await expect(heads.first().locator(".match-result")).toHaveText("Draw");
+  // On a phone the host badge shrinks to a mark, still named, so the map name has room.
+  await expect(
+    heads.first().getByRole("img", { name: en["matches.hostReportedTitle"] }),
+  ).toBeVisible();
+  for (const head of await heads.all()) {
+    const { tops, overflow, map } = await head.evaluate((row) => {
+      // What shows: a hidden child has no box to measure.
+      const children = [...row.children]
+        .filter((child) => child.getClientRects().length > 0)
+        .map((child) => child.getBoundingClientRect());
+      const edge = row.getBoundingClientRect().right;
+      return {
+        tops: children.map(({ top }) => Math.round(top)),
+        overflow: Math.max(...children.map(({ right }) => right)) - edge,
+        map: row.querySelector(".match-map")?.clientWidth ?? 0,
+      };
+    });
+    // Every piece on one line, and inside the row: nothing wraps, nothing spills.
+    expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(12);
+    expect(overflow).toBeLessThanOrEqual(0);
+    // The map tells a match apart: the badge gives way first, so some of it shows.
+    expect(map).toBeGreaterThan(24);
   }
 });

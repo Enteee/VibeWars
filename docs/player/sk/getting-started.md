@@ -103,7 +103,7 @@ ukazuje teba a dvoch ďalších, kým nestlačíš **Zobraziť všetko**.
 
 Vždy si v lobby: od chvíle, keď sa stránka otvorí, hostí jedno
 vlastné. Lobby je tvoja družina: **Lobby** v hornej lište, medzi
-Nastaveniami a Hudbou, otvorí okno s pozývacím odkazom, voľbami
+Rebríčkom a Hudbou, otvorí okno s pozývacím odkazom, voľbami
 Otvorené/Zatvorené a Odísť a zoznamom toho, kto v ňom je; odznak ich
 spočíta.
 

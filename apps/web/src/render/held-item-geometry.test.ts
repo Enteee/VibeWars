@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import { WEAPON_MARK_GEOMETRY } from "./weapon-mark-geometry.js";
+import { armItemOf } from "./arm-geometry.js";
 import { anchorOn, heldItems } from "./held-item-geometry.js";
+import { HELD_ITEMS } from "./held-pose.js";
 
 const ITEMS = heldItems(WEAPON_MARK_GEOMETRY);
 const IDS = [...Object.keys(WEAPON_MARK_GEOMETRY), "shield", "focus"];
@@ -77,5 +79,19 @@ describe("held item geometry (#4348)", () => {
     expect(tall[2]).toBeGreaterThan(z);
     expect(heavy[1]).toBeGreaterThan(y);
     expect(heavy[0]).toBeGreaterThan(x);
+  });
+});
+
+describe("held parts, built once (#4432)", () => {
+  it("hands back the same parts for an item and key, the arms' too: a frame asks for them again", () => {
+    const arm = armItemOf("average", "average");
+    for (const [id, key] of [
+      ["sword", "carry"],
+      [arm, HELD_ITEMS.keysOf(arm)[0] ?? ""],
+    ] as const) {
+      const parts = HELD_ITEMS.partsOf(id, key);
+      expect(parts.length, `${id} ${key}`).toBeGreaterThan(0);
+      expect(HELD_ITEMS.partsOf(id, key), `${id} ${key}`).toBe(parts);
+    }
   });
 });

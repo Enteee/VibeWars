@@ -102,7 +102,7 @@ koji prikazuju tebe i još dvoje dok ne pritisneš **Prikaži sve**.
 
 Uvijek si u sobi: od trenutka kad se stranica otvori vodi jednu
 svoju. Soba je tvoja grupa: **Soba** na gornjoj traci, između
-Opcija i Glazbe, otvara prozor s pozivnicom, Otvoreno/Zatvoreno i
+Ljestvice i Glazbe, otvara prozor s pozivnicom, Otvoreno/Zatvoreno i
 Izađi te popisom tko je u njoj; značka ih broji.
 
 - **Pozovi:** pritisni **Kopiraj pozivnicu** u prozoru Sobe i pošalji

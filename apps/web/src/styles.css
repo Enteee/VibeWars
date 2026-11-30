@@ -794,15 +794,17 @@ body {
 }
 
 /* Options as a window (#2386), no backdrop: in a match under the HUD's
-   cluster, as the music's; from the bar, just under it. Its pane scrolls. */
+   cluster, as the music's; from the bar, just under it. Its rail and pane
+   scroll each on their own, as Help's (#4441). */
 .screen.options-screen.options-window {
   position: absolute;
   top: calc(5.8rem + var(--build-banner-space, 0px));
   inset-inline-end: 0.9rem;
   z-index: 20;
+  display: flex;
+  flex-direction: column;
   width: min(56rem, calc(100vw - 1.8rem));
   max-height: calc(100vh - 6.8rem - var(--build-banner-space, 0px));
-  overflow-y: auto;
   padding: 1rem;
   background: rgb(14 17 22 / 96%);
   border: 1px solid var(--line);
@@ -919,14 +921,18 @@ body {
 /* Top centre (#1042): the scoreboard, and the target frame under it. As
    wide as its line, not half the view its left: 50% leaves it, and clear
    of the match buttons both sides, so a Guild Battle's long line wraps
-   rather than run under them (#1226). */
+   rather than run under them (#1226). On a narrow window it never
+   reaches the compass and ☰ beside it, the same room either side (#4427). */
 .hud-top {
   position: absolute;
-  top: calc(0.6rem + var(--build-banner-space, 0px));
+  top: var(--hud-row-top);
   left: 50%;
   transform: translateX(-50%);
   width: max-content;
-  max-width: max(calc(100% - 30rem), 18rem);
+  max-width: min(
+    max(calc(100% - 30rem), 18rem),
+    calc(100% - 2 * (var(--compass-right) + var(--compass-size) + 0.5rem))
+  );
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -2265,11 +2271,6 @@ body:has(> .splash) #menu-background::after {
   gap: 0.4rem;
 }
 
-/* The pane would scroll sideways and so hold the sticky figure fast: Cosmetics never needs it. */
-.options-pane:has(.cosmetics-layout) {
-  overflow-x: visible;
-}
-
 /* The builder's pickers (#4325); a grid opens under both, across the column, not off its side. */
 .cosmetics-professions {
   position: relative;
@@ -2326,11 +2327,9 @@ body:has(> .splash) #menu-background::after {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  /* Stuck over the window's padding too, so no swatch ring peeks out round it. */
+  /* Stuck at the top of the pane, which scrolls itself (#4441); opaque, so no row shows through. */
   .cosmetics-preview-column {
-    top: -1rem;
-    margin: -1rem -0.5rem 0;
-    padding: 1rem 0.5rem 0.4rem;
+    padding-bottom: 0.4rem;
     background: rgb(14 17 22);
   }
 
@@ -2581,6 +2580,27 @@ body:has(> .splash) #menu-background::after {
   display: none;
 }
 
+/* Beside a shown rail its highlighted entry says where the player is: the
+   heading is only read out, and its empty head takes no room (#4444). */
+@media not ((pointer: coarse) and (width <= 30rem)) {
+  .rail-body {
+    position: relative;
+  }
+
+  .rail-head {
+    display: contents;
+  }
+
+  .rail-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
 /* Who is in this lobby (#1526), in the top bar's Lobby window (#2385). */
 .lobby-window-body {
   display: flex;
@@ -2829,9 +2849,10 @@ body:has(> .splash) #menu-background::after {
   height: 14px;
 }
 
+/* One line at every width (#4419): the map name gives way first. */
 .screen .match-row-head {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 0.4rem 0.9rem;
   align-items: center;
   width: 100%;
@@ -2842,8 +2863,35 @@ body:has(> .splash) #menu-background::after {
   text-align: start;
 }
 
-.match-mode {
-  color: var(--ink);
+.match-row-head > * {
+  flex-shrink: 0;
+}
+
+/* The host badge gives way first: it is the same on every published row. */
+.match-row-head > .match-host-reported {
+  flex-shrink: 1000;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The map name gives way next: it is what tells a match apart. */
+.match-row-head > .match-map {
+  flex-shrink: 100;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A phone's row is smaller and tighter, so it still fits one line (#4419). */
+@media (width < 600px) {
+  .screen .match-row-head {
+    gap: 0.35rem;
+    padding: 0.5rem;
+    font-size: 0.85em;
+  }
 }
 
 .match-host-reported {
@@ -2854,31 +2902,28 @@ body:has(> .splash) #menu-background::after {
   font-size: 0.8em;
 }
 
-/* Your team on a kept match's row (#3903). */
-.match-you {
-  padding: 0 0.3rem;
-  border-radius: 3px;
-  background: rgb(89 194 255 / 14%);
-  color: var(--accent);
-  font-size: 0.75em;
-}
+/* A phone's row has no room for the badge's word: it shrinks to a mark on the
+   kind icon's corner that keeps its name, and the map name gets the room (#4419). */
+@media (width < 600px) {
+  .screen .match-row-head {
+    position: relative;
+  }
 
-/* The closed row's teams (#2585): a primary profession icon per player. */
-.match-team {
-  display: inline-flex;
-  gap: 0.2rem;
-  align-items: center;
-  padding-bottom: 2px;
-  border-bottom: 2px solid transparent;
-}
+  .match-row-head > .match-host-reported {
+    position: absolute;
+    top: 0.1rem;
+    inset-inline-start: calc(0.5rem + 11px);
+    padding: 0 0.2rem;
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 0;
+    line-height: 1;
+  }
 
-.match-team.is-winner {
-  border-bottom-color: var(--accent);
-}
-
-.match-player-icon {
-  width: 18px;
-  height: 18px;
+  .match-row-head > .match-host-reported::before {
+    content: "?";
+    font-size: 0.65rem;
+  }
 }
 
 .match-player-heading {
@@ -2892,11 +2937,6 @@ body:has(> .splash) #menu-background::after {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.match-player-icon.is-unknown {
-  text-align: center;
-  line-height: 18px;
 }
 
 .match-result {
@@ -4421,21 +4461,32 @@ body:has(> .splash) #menu-background::after {
   overflow-x: auto;
 }
 
+/* The pane scrolls (#4441): its sections keep their height, never squeezed to fit. */
+.options-pane > * {
+  flex-shrink: 0;
+}
+
 /* --- flyout rail (#4216) ------------------------------------------------ */
 
 /* A flyout's sub-pages, Help's and Options': a rail of entries beside the
-   page. A long title wraps to two lines rather than being cut. */
+   page. A long title wraps to two lines rather than being cut. The rail
+   and the page scroll each on their own, filling the window's column
+   between its × and its foot, which stay put (#4216, #4441). */
 .flyout-rail {
   display: grid;
+  flex: 1 1 auto;
   grid-template-columns: 11rem minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   gap: 1.2rem;
-  align-items: start;
+  min-height: 0;
 }
 
 .flyout-rail-nav {
   display: flex;
   flex-direction: column;
   gap: 0.3rem;
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .screen button.flyout-rail-entry {
@@ -4465,6 +4516,14 @@ body:has(> .splash) #menu-background::after {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  min-height: 0;
+}
+
+/* The page, under the narrow back bar. */
+.flyout-rail-main > :last-child {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
 }
 
 /* The back arrow and the page's title: only on a drilled-in narrow page. */
@@ -4559,7 +4618,8 @@ body:has(> .splash) #menu-background::after {
 
 /* A window just under the [?] that opened it (#3552), no backdrop: the
    screen or match goes on beside it. Fixed, so it sits over the tutorial's
-   dim (`.coach`, z 55) from the bar and the HUD alike. It scrolls inside. */
+   dim (`.coach`, z 55) from the bar and the HUD alike. Its rail and page
+   scroll inside (#4441). */
 .screen.help-screen.help-window {
   position: fixed;
   top: calc(var(--help-top, 3rem) + 0.3rem);
@@ -4570,7 +4630,6 @@ body:has(> .splash) #menu-background::after {
   gap: 0.8rem;
   width: min(800px, calc(100vw - 16px));
   max-height: calc(100vh - var(--help-top, 3rem) - 0.3rem - 8px);
-  overflow-y: auto;
   padding: 1rem;
   background: rgb(14 17 22 / 96%);
   border: 1px solid var(--line);
@@ -4580,33 +4639,9 @@ body:has(> .splash) #menu-background::after {
   letter-spacing: normal;
 }
 
-/* The rail and the page scroll each on their own, between the × and the
-   foot, which stay put (#4216). */
-.help-window .flyout-rail {
-  flex: 1 1 auto;
-  min-height: 0;
-  grid-template-rows: minmax(0, 1fr);
-  align-items: stretch;
-}
-
-.help-window .flyout-rail-nav {
-  min-height: 0;
-  overflow-y: auto;
-}
-
-.help-window .flyout-rail-main {
-  min-height: 0;
-}
-
 /* Clear of the × at the window's top right. */
 .help-window .flyout-rail-main {
   padding-top: 2rem;
-}
-
-.help-window .help-page {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
 }
 
 .help-footer {
@@ -5603,15 +5638,14 @@ body:has(> .splash) #menu-background::after {
 /*
  * The match's buttons, top right (#454), folded into one ☰ (#3923). Its
  * list drops under it, against the screen's edge, a row each: the icon
- * and its name. Opaque, over the map and the target frame; it scrolls
- * rather than reach down to the chat or the skill bar.
+ * and its name. Opaque, over the map, the compass and the target frame;
+ * it scrolls rather than reach down to the chat or the skill bar.
  */
 .hud-controls {
-  --hud-menu-toggle-size: 2.2rem;
   --hud-menu-floor: 0.6rem;
 
   position: absolute;
-  top: calc(0.6rem + var(--build-banner-space, 0px));
+  top: var(--hud-row-top);
   right: 0.9rem;
   z-index: 15;
   display: flex;
@@ -8665,14 +8699,14 @@ body:has(#screens[style*="none"]) .now-playing {
 
 /*
  * A phone in a match (#1297): the centred scoreboard and target frame are
- * wider than the room left of the compass. So they go under ☰ (#3923),
- * left, clear of the compass; and the toast takes the top left corner
- * they leave, on one line. The target frame's bar and effects shrink to
+ * wider than the room left of the compass and ☰. So they go down a row
+ * (#3923), left, clear of both (#4427); and the toast takes the top left
+ * corner they leave, on one line. The target frame's bar and effects shrink to
  * that room, less its padding, border and chain mark.
  */
 @media (width <= 30rem) {
   :root {
-    --hud-top-width: calc(100vw - var(--compass-size) - 2rem);
+    --hud-top-width: calc(100vw - var(--compass-right) - var(--compass-size) - 1.1rem);
   }
 
   /* Fitted against the right-hand compass: the same side in every language. */
@@ -8748,15 +8782,18 @@ body:has(#screens[style*="none"]) .now-playing {
 }
 
 /*
- * The compass (#486): GW1's radar, top right under the match buttons,
- * centred on you, north up. A canvas `ui/compass.ts` draws; hidden keeps
- * its box, so its size is there to read. Smaller on a narrow window, clear
+ * The compass (#486): GW1's radar, top right, left of ☰ on its row
+ * (#4427), centred on you, north up. A canvas `ui/compass.ts` draws;
+ * hidden keeps its box, so its size is there to read. Smaller on a narrow window, clear
  * of the scoreboard. It takes the pointer (#2391): a click pings, a drag
  * draws, and neither reaches the arena under it.
  */
 :root {
-  /* Under the match buttons, so down with them under the banner (#1283). */
-  --compass-top: calc(5.8rem + var(--build-banner-space, 0px));
+  /* ☰, the compass and the top centre share one row, all down under the
+     banner (#1283). */
+  --hud-row-top: calc(0.6rem + var(--build-banner-space, 0px));
+  --hud-menu-toggle-size: 2.2rem;
+  --compass-right: calc(0.9rem + var(--hud-menu-toggle-size) + 8px);
   --compass-size: 160px;
 }
 
@@ -8768,8 +8805,8 @@ body:has(#screens[style*="none"]) .now-playing {
 
 .compass {
   position: absolute;
-  top: var(--compass-top);
-  right: 0.9rem;
+  top: var(--hud-row-top);
+  right: var(--compass-right);
   display: block;
   width: var(--compass-size);
   height: var(--compass-size);
@@ -8809,7 +8846,7 @@ body:has(#screens[style*="none"]) .now-playing {
 }
 
 .party-dock::before {
-  min-height: calc(var(--compass-top) + var(--compass-size) + 8px);
+  min-height: calc(var(--hud-row-top) + var(--compass-size) + 8px);
 }
 
 .party-dock::after {
@@ -10681,14 +10718,9 @@ body:has(> .splash) #app {
 
 /* The match's ☰ and its list take a finger too (#3889, #3923): they sit
    beside the HUD, not in it, so the HUD's own rules miss them. Leave's
-   yes and no grow inside their row. The compass stays a little lower
-   than with a mouse, out of an upright phone's middle. */
+   yes and no grow inside their row. */
 @media (pointer: coarse) {
   :root {
-    --compass-top: calc(0.6rem + 2 * 44px + 0.4rem + 0.2rem + var(--build-banner-space, 0px));
-  }
-
-  .hud-controls {
     --hud-menu-toggle-size: 44px;
   }
 

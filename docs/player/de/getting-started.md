@@ -103,7 +103,7 @@ die dich und zwei andere zeigen, bis du **Alle zeigen** drückst.
 ## Match hosten oder beitreten
 
 Du bist immer in einer Lobby: Ab dem Moment, in dem die Seite öffnet, hostet sie eine
-eigene. Die Lobby ist deine Gruppe: **Lobby** in der oberen Leiste, zwischen Optionen
+eigene. Die Lobby ist deine Gruppe: **Lobby** in der oberen Leiste, zwischen Rangliste
 und Musik, öffnet ein Fenster mit dem Einladungslink, Offen/Zu und Verlassen und einer
 Liste, wer drin ist; das Abzeichen zählt sie.
 
