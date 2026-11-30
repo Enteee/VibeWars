@@ -916,14 +916,36 @@ function authorizeAs(role, request, acting, employee) {
   }
   if (request.kind === "branch") {
     // `hub branch prune [--dry-run]` (#3533): anyone may ask what would go,
-    // only the manager makes hubd sweep now. hubd alone deletes.
-    const [verb, flag, ...rest] = argv;
-    if (verb !== "prune" || rest.length > 0 || (flag !== undefined && flag !== "--dry-run")) {
-      return { allow: false, reason: "usage: hub branch prune [--dry-run]" };
+    // only the manager makes hubd sweep now. `hub branch delete [--dry-run]
+    // <branch>...` (#4507): only the cicd-engineer asks the operator to
+    // confirm deleting these. hubd alone deletes, and only after the operator.
+    const [verb, ...rest] = argv;
+    const usage = "usage: hub branch prune [--dry-run] | hub branch delete [--dry-run] <branch>...";
+    if (verb === "prune") {
+      if (rest.length > 1 || (rest[0] !== undefined && rest[0] !== "--dry-run")) {
+        return { allow: false, reason: usage };
+      }
+      return rest[0] === "--dry-run" || role === "manager"
+        ? { allow: true }
+        : {
+            allow: false,
+            reason: "only the manager prunes branches; --dry-run shows what would go",
+          };
     }
-    return flag === "--dry-run" || role === "manager"
-      ? { allow: true }
-      : { allow: false, reason: "only the manager prunes branches; --dry-run shows what would go" };
+    if (verb === "delete") {
+      const names = rest.filter((word) => word !== "--dry-run");
+      if (
+        names.length === 0 ||
+        rest.filter((word) => word === "--dry-run").length > 1 ||
+        names.some((name) => !/^[A-Za-z0-9._/@-]+$/.test(name) || name.startsWith("-"))
+      ) {
+        return { allow: false, reason: usage };
+      }
+      return role === "cicd-engineer"
+        ? { allow: true }
+        : { allow: false, reason: "only the cicd-engineer proposes branch deletions" };
+    }
+    return { allow: false, reason: usage };
   }
   if (request.kind === "rank") {
     // The Backlog's order is the manager's to keep (#351). hubd checks the

@@ -1252,6 +1252,10 @@ export function parseSleepNotice(raw) {
 }
 
 /**
+ * @typedef {{ proposal: import("./hub-branch-proposal.mjs").BranchProposal, messageId: number | null }} OpenBranchProposal
+ */
+
+/**
  * @typedef {{ plan: import("./hub-sleep.mjs").SleepPlan, messageId: number | null }} OpenSleepPlan
  */
 
@@ -1299,6 +1303,7 @@ export function parseSleepNotice(raw) {
  *   chatId: string, operatorId: number, operatorTopicId: number | null, now: number,
  *   proposal: OpenProposal | null,
  *   sleepPlan?: OpenSleepPlan | null,
+ *   branchProposal?: OpenBranchProposal | null,
  * }} context `operatorId` is the operator's Telegram user id
  * @returns {{
  *   deliveries: { employee: string, line: InboxLine }[],
@@ -1307,6 +1312,7 @@ export function parseSleepNotice(raw) {
  *   answered: { n: number, question: Question } | null,
  *   decision: { id: string, decision: "approve" | "reject" } | null,
  *   sleepCancel?: { id: string, reset: number },
+ *   branchDecision?: { id: string, decision: "approve" | "reject" },
  * } | null} `null` when the update is not for the Operator topic
  */
 export function routeAnswer(raw, store, context) {
@@ -1386,6 +1392,26 @@ export function routeAnswer(raw, store, context) {
           ack(stale === null ? undefined : `${proposalName(id)} no longer applies: ${stale}`),
         ],
         decision: { id, decision: decision === "approve" ? "approve" : "reject" },
+      };
+    }
+    const branchTap =
+      typeof query.data === "string"
+        ? /^b:([0-9a-f]{32}):(approve|reject)$/.exec(query.data)
+        : null;
+    if (branchTap !== null) {
+      const [, id = "", decision] = branchTap;
+      const branches = context.branchProposal;
+      if (branches?.proposal.id !== id) {
+        return { ...none, immediate: [ack("This proposal no longer applies")] };
+      }
+      // As for a question: the tap must be on the proposal's own message.
+      if (branches.messageId === null || message.message_id !== branches.messageId) {
+        return { ...none, immediate: [ack(undefined)] };
+      }
+      return {
+        ...none,
+        immediate: [ack(undefined)],
+        branchDecision: { id, decision: decision === "approve" ? "approve" : "reject" },
       };
     }
     const sleepTap =
@@ -1522,6 +1548,7 @@ export function routeAnswer(raw, store, context) {
  * @property {number} [question] the Q number, whose message id must be recorded
  * @property {string} [proposal] the reboot proposal's id (#960), whose message id must be recorded
  * @property {string} [sleepPlan] the sleep plan's id (#2794), whose message id must be recorded
+ * @property {string} [branchProposal] the branch proposal's id (#4507), whose message id must be recorded
  * @property {number} [edit] edit this message instead of sending a new one
  * @property {number} [replyTo] send as a reply to this message
  */
