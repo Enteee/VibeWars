@@ -919,14 +919,18 @@ body {
 /* Top centre (#1042): the scoreboard, and the target frame under it. As
    wide as its line, not half the view its left: 50% leaves it, and clear
    of the match buttons both sides, so a Guild Battle's long line wraps
-   rather than run under them (#1226). */
+   rather than run under them (#1226). On a narrow window it never
+   reaches the compass and ☰ beside it, the same room either side (#4427). */
 .hud-top {
   position: absolute;
-  top: calc(0.6rem + var(--build-banner-space, 0px));
+  top: var(--hud-row-top);
   left: 50%;
   transform: translateX(-50%);
   width: max-content;
-  max-width: max(calc(100% - 30rem), 18rem);
+  max-width: min(
+    max(calc(100% - 30rem), 18rem),
+    calc(100% - 2 * (var(--compass-right) + var(--compass-size) + 0.5rem))
+  );
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -5603,15 +5607,14 @@ body:has(> .splash) #menu-background::after {
 /*
  * The match's buttons, top right (#454), folded into one ☰ (#3923). Its
  * list drops under it, against the screen's edge, a row each: the icon
- * and its name. Opaque, over the map and the target frame; it scrolls
- * rather than reach down to the chat or the skill bar.
+ * and its name. Opaque, over the map, the compass and the target frame;
+ * it scrolls rather than reach down to the chat or the skill bar.
  */
 .hud-controls {
-  --hud-menu-toggle-size: 2.2rem;
   --hud-menu-floor: 0.6rem;
 
   position: absolute;
-  top: calc(0.6rem + var(--build-banner-space, 0px));
+  top: var(--hud-row-top);
   right: 0.9rem;
   z-index: 15;
   display: flex;
@@ -8665,14 +8668,14 @@ body:has(#screens[style*="none"]) .now-playing {
 
 /*
  * A phone in a match (#1297): the centred scoreboard and target frame are
- * wider than the room left of the compass. So they go under ☰ (#3923),
- * left, clear of the compass; and the toast takes the top left corner
- * they leave, on one line. The target frame's bar and effects shrink to
+ * wider than the room left of the compass and ☰. So they go down a row
+ * (#3923), left, clear of both (#4427); and the toast takes the top left
+ * corner they leave, on one line. The target frame's bar and effects shrink to
  * that room, less its padding, border and chain mark.
  */
 @media (width <= 30rem) {
   :root {
-    --hud-top-width: calc(100vw - var(--compass-size) - 2rem);
+    --hud-top-width: calc(100vw - var(--compass-right) - var(--compass-size) - 1.1rem);
   }
 
   /* Fitted against the right-hand compass: the same side in every language. */
@@ -8748,15 +8751,18 @@ body:has(#screens[style*="none"]) .now-playing {
 }
 
 /*
- * The compass (#486): GW1's radar, top right under the match buttons,
- * centred on you, north up. A canvas `ui/compass.ts` draws; hidden keeps
- * its box, so its size is there to read. Smaller on a narrow window, clear
+ * The compass (#486): GW1's radar, top right, left of ☰ on its row
+ * (#4427), centred on you, north up. A canvas `ui/compass.ts` draws;
+ * hidden keeps its box, so its size is there to read. Smaller on a narrow window, clear
  * of the scoreboard. It takes the pointer (#2391): a click pings, a drag
  * draws, and neither reaches the arena under it.
  */
 :root {
-  /* Under the match buttons, so down with them under the banner (#1283). */
-  --compass-top: calc(5.8rem + var(--build-banner-space, 0px));
+  /* ☰, the compass and the top centre share one row, all down under the
+     banner (#1283). */
+  --hud-row-top: calc(0.6rem + var(--build-banner-space, 0px));
+  --hud-menu-toggle-size: 2.2rem;
+  --compass-right: calc(0.9rem + var(--hud-menu-toggle-size) + 8px);
   --compass-size: 160px;
 }
 
@@ -8768,8 +8774,8 @@ body:has(#screens[style*="none"]) .now-playing {
 
 .compass {
   position: absolute;
-  top: var(--compass-top);
-  right: 0.9rem;
+  top: var(--hud-row-top);
+  right: var(--compass-right);
   display: block;
   width: var(--compass-size);
   height: var(--compass-size);
@@ -8809,7 +8815,7 @@ body:has(#screens[style*="none"]) .now-playing {
 }
 
 .party-dock::before {
-  min-height: calc(var(--compass-top) + var(--compass-size) + 8px);
+  min-height: calc(var(--hud-row-top) + var(--compass-size) + 8px);
 }
 
 .party-dock::after {
@@ -10681,14 +10687,9 @@ body:has(> .splash) #app {
 
 /* The match's ☰ and its list take a finger too (#3889, #3923): they sit
    beside the HUD, not in it, so the HUD's own rules miss them. Leave's
-   yes and no grow inside their row. The compass stays a little lower
-   than with a mouse, out of an upright phone's middle. */
+   yes and no grow inside their row. */
 @media (pointer: coarse) {
   :root {
-    --compass-top: calc(0.6rem + 2 * 44px + 0.4rem + 0.2rem + var(--build-banner-space, 0px));
-  }
-
-  .hud-controls {
     --hud-menu-toggle-size: 44px;
   }
 
