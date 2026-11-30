@@ -98,6 +98,8 @@ de andere knoppen van het scherm in tot **☰**; alleen de hoofdknop blijft staa
 [?] opent Help op dezelfde manier, als venster eronder met zijn pagina's links onder elkaar; een match loopt erachter door.
 Help sluit met zijn ×, Esc, een klik erbuiten, of nog een druk op [?].
 
+In Chrome of Edge doet een korte Esc in volledig scherm wat Esc in het spel doet; houd Esc ingedrukt om volledig scherm te verlaten. In andere browsers verlaat Esc het, en ⛶ zet het terug.
+
 **Deel een beat met je lobby.** In de beat-editor (♪, dan **Bewerken**)
 stuurt **Delen met lobby** wat je getypt hebt, opgeslagen of niet, naar
 iedereen in een lobby die je gehost hebt of via een link binnenkwam (nooit een

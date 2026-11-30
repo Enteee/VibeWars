@@ -803,6 +803,16 @@ test("Tab targets the nearest enemy (#55)", async ({ page }) => {
   // The browser kept its focus where it was: Tab is the game's now.
   expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
 
+  // Nothing running, so Esc lets the target go (#1151): the frame and the
+  // ring both, one round trip later (#4413).
+  const ring = page.locator("#viewport");
+  await expect(ring).toHaveAttribute("data-target", /^\S+$/);
+  await page.keyboard.press("Escape");
+  await expect(target).toHaveText("no target", { timeout: 2000 });
+  await expect(ring).toHaveAttribute("data-target", "", { timeout: 2000 });
+  await page.keyboard.press("Tab");
+  await expect(target).not.toHaveText("no target");
+
   // Cleared again when the target leaves.
   await leaveMatch(opponent);
   await expect(target).toHaveText("no target");

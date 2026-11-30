@@ -106,6 +106,8 @@ barre, l'écran restant derrière ; Esc, × ou un clic à l'extérieur la ferme.
 [?] ouvre l'Aide de la même façon, dans une fenêtre sous lui avec ses pages listées sur la gauche ; un match continue derrière.
 L'Aide se ferme avec son ×, Esc, un clic à l'extérieur, ou un nouvel appui sur [?].
 
+Dans Chrome ou Edge, un appui bref sur Échap en plein écran fait ce qu'Échap fait dans le jeu ; maintiens Échap pour quitter le plein écran. Dans les autres navigateurs, Échap le quitte, et ⛶ le rétablit.
+
 **Partage un beat avec ton salon.** Dans l'éditeur de beat (♪, puis
 **Éditer**), **Partager au salon** envoie ce que tu as tapé, enregistré ou
 non, à tous les autres dans un salon que tu as hébergé ou rejoint par lien

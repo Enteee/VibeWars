@@ -101,6 +101,8 @@ skärmens andra knappar in i **☰**; bara dess huvudknapp står kvar utanför.
 [?] öppnar Hjälp på samma sätt, som ett fönster under den med sina sidor listade längs vänsterkanten; en match fortsätter bakom.
 Hjälp stängs med fönstrets ×, Esc, ett klick utanför, eller ett nytt tryck på [?].
 
+I Chrome eller Edge gör ett kort tryck på Esc i helskärm det Esc gör i spelet; håll ned Esc för att lämna helskärm. I andra webbläsare lämnar Esc den, och ⛶ tar tillbaka den.
+
 **Dela en beat med din lobby.** I beat-redigeraren (♪, sedan **Ändra**)
 skickar **Dela med lobbyn** det du har skrivit, sparat eller inte, till
 alla andra i en lobby du var värd för eller gick med i via länk (aldrig

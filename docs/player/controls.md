@@ -99,6 +99,8 @@ the screen's other buttons fold into **☰**; only its main button stays out.
 [?] opens Help the same way, as a window under it with its pages listed down the left; a match keeps running behind it.
 Help closes with its ×, Esc, a click outside, or another press of [?].
 
+In Chrome or Edge, a short Esc in fullscreen does what Esc does in the game; hold Esc to leave fullscreen. In other browsers Esc leaves it, and ⛶ goes back.
+
 **Share a beat with your lobby.** In the beat editor (♪, then **Edit**),
 **Share with lobby** sends what you have typed, saved or not, to everyone
 else in a lobby you hosted or joined by link (never one the queue found;
