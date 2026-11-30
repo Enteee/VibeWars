@@ -9,7 +9,6 @@ import type {
 } from "@vibewars/game-maps/schema";
 
 import {
-  ALTAR_REACH_UNITS,
   GATE_PLATE_REACH_UNITS,
   getSkill,
   isStatusId,
@@ -412,13 +411,24 @@ import {
   type DecorCommand,
   type MapDecor,
 } from "./decor-art.js";
+import { altarBase, altarGround, altarOccluders, altarTop } from "./altar-art.js";
 import {
-  shapeMark,
-  shrineGround,
-  shrineOccluders,
-  shrinePlinth,
-  shrineVessel,
-} from "./shrine-art.js";
+  STAND_HEIGHT,
+  flagArt,
+  standBase,
+  standGround,
+  standOccluders,
+  standTop,
+  type FlagArt,
+} from "./flag-art.js";
+import { shapeMark } from "./objective-art.js";
+import {
+  rezShrineBase,
+  rezShrineGround,
+  rezShrineOccluders,
+  rezShrineTop,
+} from "./rez-shrine-art.js";
+import { shrineGround, shrineOccluders, shrinePlinth, shrineVessel } from "./shrine-art.js";
 import { DECOR_TEXTURE_SCALE, DecorTextureKeys, decorBounds, packDecor } from "./decor-bake.js";
 import {
   DECK_ART,
@@ -733,20 +743,27 @@ interface BodyMotion {
   walked: number;
   turn: StackTurn | undefined;
 }
-/** A flag's pole, world units up from its foot (#1225): stand-in shapes until its asset. */
-const FLAG_POLE = 26;
-/** Its pennant, along the pole and out from it. */
-const FLAG_PENNANT_HEIGHT = 11;
-const FLAG_PENNANT_LENGTH = 16;
 /** A carried flag stands on its carrier's head: this far up from the body's centre. */
 const FLAG_CARRIED_LIFT = 22;
 /** The flag stand nobody holds, neutral grey (#1225). */
 const STAND_NEUTRAL = 0x8b949e;
 /** A shrine's vessel over its plinth, in the same y-sort (#4385). */
 const SHRINE_VESSEL_STEP = 0.001;
+
+/**
+ * A flag stand, altar or resurrection shrine as drawn (#4387): its ground,
+ * its stone painted once, its top; and the team it last showed, and since
+ * when, for its burst.
+ */
+interface PlaceDrawing {
+  readonly ground: Phaser.GameObjects.Graphics;
+  readonly base: Phaser.GameObjects.Graphics;
+  readonly top: Phaser.GameObjects.Graphics;
+  shown: Team | undefined;
+  changedAt: number | undefined;
+}
 /** The altar on an edge marker (#1413): the palette's `altar` gold, as the compass draws it (#1388). */
 const ALTAR_GOLD = 0xc8a45a;
-const FLAG_POLE_COLOUR = 0xd8dee9;
 const HEALTH_BAR_BG = 0x11161d;
 const HEALTH_BAR_FILL = 0x7ee787;
 const HEALTH_BAR_LOW = 0xff7b72;
@@ -995,6 +1012,21 @@ export class ArenaScene extends Phaser.Scene {
     /** What of the shrines hides a body behind them (#4323). */
     readonly occluders: readonly Occluder[];
   } = { map: undefined, drawings: [], occluders: [] };
+  /**
+   * The flag stand, the altar and each resurrection shrine (#4387): each
+   * one's ground under the bodies, its stone painted once, its top redrawn
+   * every frame, and what it last showed and since when, for its burst;
+   * with the map they are for.
+   */
+  private places: {
+    readonly map: MapLayer | undefined;
+    readonly stand: PlaceDrawing | undefined;
+    readonly altar: PlaceDrawing | undefined;
+    readonly shrines: readonly PlaceDrawing[];
+    readonly occluders: readonly Occluder[];
+  } = { map: undefined, stand: undefined, altar: undefined, shrines: [], occluders: [] };
+  /** Who was dead last frame, so a body rising at its shrine bursts it (#4387). */
+  private deadLastFrame: ReadonlySet<string> = new Set();
   /** The tunnels the local body stands in, whose covers are cut away (#3234). */
   private viewerTunnels: ReadonlySet<number> = new Set();
   private hiddenOutlines: Phaser.GameObjects.Graphics | undefined;
@@ -1903,8 +1935,7 @@ export class ArenaScene extends Phaser.Scene {
     }
     this.drawGoals();
     this.drawSpawnBubble();
-    this.drawStand();
-    this.drawAltar(g);
+    this.drawPlaces();
     this.drawShrines();
     for (const gate of this.snapshot.gates) {
       this.drawGate(g, gate);
@@ -1935,6 +1966,10 @@ export class ArenaScene extends Phaser.Scene {
         const breath = formAuraBreath(this.now, cuePhase(actor.id), this.reducedMotion);
         paintFormAura(phaserPainter(band.body), x, y, actor.radius, breath);
       }
+    }
+    // Each flag's glow or ring under the bodies; the flag itself over them.
+    for (const flag of this.snapshot.flags) {
+      this.drawFlagGround(flag);
     }
     this.drawProps();
     this.figures.length = 0;
@@ -2135,24 +2170,6 @@ export class ArenaScene extends Phaser.Scene {
       this.reducedMotion,
     );
     return ribbon === undefined ? undefined : { ribbon, colour: look.colour };
-  }
-
-  /**
-   * A Relic Run or King of the Hill altar (#1374, #1377): a neutral ring
-   * on the ground as wide as a relic or ghost must come to score, and a
-   * stone at its centre.
-   */
-  private drawAltar(g: Phaser.GameObjects.Graphics): void {
-    const altar = this.snapshot.altar;
-    if (altar === undefined) {
-      return;
-    }
-    g.fillStyle(STAND_NEUTRAL, 0.14);
-    g.fillCircle(altar.x, altar.y, ALTAR_REACH_UNITS);
-    g.lineStyle(3, STAND_NEUTRAL, 0.9);
-    g.strokeCircle(altar.x, altar.y, ALTAR_REACH_UNITS);
-    g.fillStyle(FLAG_POLE_COLOUR, 1);
-    g.fillRect(altar.x - 9, altar.y - 9, 18, 18);
   }
 
   /**
@@ -2549,7 +2566,7 @@ export class ArenaScene extends Phaser.Scene {
       };
       this.occluders = [
         ...seenFrom(this.mapOccluders, this.viewerTunnels),
-        ...this.shrines.occluders,
+        ...this.objectOccluders(),
       ];
     }
     points.forEach((point, at) => {
@@ -2580,75 +2597,233 @@ export class ArenaScene extends Phaser.Scene {
     });
   }
 
-  /**
-   * The flag stand (#1225): a ring on the ground in its holder's colour,
-   * neutral grey with none, round a pole; the target ring when selected.
-   */
-  private drawStand(): void {
-    const stand = this.snapshot.stand;
-    const band = stand === undefined ? undefined : this.bandOf(stand.layer);
-    if (stand === undefined || band === undefined) {
-      return;
-    }
-    // On its layer's band, lifted as a lever is (#3634).
-    const { body: g, marks } = band;
-    const lift = recordStand(this.recording, stand, this.snapshot.structure.ground, g.depth);
-    const { x } = stand.position;
-    const y = stand.position.y - lift;
-    const colour = stand.holder === undefined ? STAND_NEUTRAL : teamColour(stand.holder);
-    g.fillStyle(colour, 0.18);
-    g.fillCircle(x, y, STAND_RADIUS);
-    g.lineStyle(3, colour, 0.9);
-    g.strokeCircle(x, y, STAND_RADIUS);
-    g.fillStyle(BODY_EDGE, 1);
-    g.fillCircle(x, y, 5);
-    if (!this.snapshot.flags.some((flag) => flag.onStand)) {
-      g.lineStyle(3, FLAG_POLE_COLOUR, 1);
-      g.lineBetween(x, y, x, y - FLAG_POLE);
-    }
-    if (stand.id === this.snapshot.targetId) {
-      marks.lineStyle(2, TARGET_RING, 1);
-      marks.strokeCircle(x, y, STAND_RADIUS + TARGET_RING_OFFSET);
-    }
+  /** What of the shrines, the stand and the altar hides a body behind them (#4323, #4387). */
+  private objectOccluders(): Occluder[] {
+    return [...this.shrines.occluders, ...this.places.occluders];
   }
 
   /**
-   * A flag (#1225): a pole with a pennant in its team's colour, standing
-   * at its foot, or on its carrier's head; the target ring when selected.
+   * The flag stand, the altar and each team's resurrection shrine (#4387):
+   * a lit stone base standing on its floor, in the bodies' y-sort, its top
+   * lit for its holder or team, and its glow, ring and arc on that floor
+   * under them. Rebuilt with the map; the top and ground redraw every frame.
+   */
+  private drawPlaces(): void {
+    const { stand, altar, shrines, structure } = this.snapshot;
+    if (
+      this.places.map !== this.drawnMap ||
+      (this.places.stand === undefined) !== (stand === undefined) ||
+      (this.places.altar === undefined) !== (altar === undefined) ||
+      this.places.shrines.length !== shrines.length
+    ) {
+      for (const drawing of [
+        ...(this.places.stand === undefined ? [] : [this.places.stand]),
+        ...(this.places.altar === undefined ? [] : [this.places.altar]),
+        ...this.places.shrines,
+      ]) {
+        drawing.ground.destroy();
+        drawing.base.destroy();
+        drawing.top.destroy();
+      }
+      const stone = materialsOf(structure).decor;
+      this.places = {
+        map: this.drawnMap,
+        stand:
+          stand === undefined
+            ? undefined
+            : this.placeDrawing(stand.position, stand.layer, standBase(stand.position, stone)),
+        altar:
+          altar === undefined
+            ? undefined
+            : this.placeDrawing(altar.position, altar.layer, altarBase(altar.position, stone)),
+        shrines: shrines.map((shrine) =>
+          this.placeDrawing(shrine.position, shrine.layer, rezShrineBase(shrine.position, stone)),
+        ),
+        occluders: [
+          ...(stand === undefined
+            ? []
+            : standOccluders(stand.position, stand.layer, this.floorLift(stand.layer))),
+          ...(altar === undefined
+            ? []
+            : altarOccluders(altar.position, altar.layer, this.floorLift(altar.layer))),
+          ...shrines.flatMap((shrine) =>
+            rezShrineOccluders(shrine.position, shrine.layer, this.floorLift(shrine.layer)),
+          ),
+        ],
+      };
+      this.occluders = [
+        ...seenFrom(this.mapOccluders, this.viewerTunnels),
+        ...this.objectOccluders(),
+      ];
+    }
+    const still = this.reducedMotion;
+    const now = this.now;
+    if (stand !== undefined && this.places.stand !== undefined) {
+      const drawing = this.places.stand;
+      // The burst fires as the arc fills, not as the holder changes (#4387).
+      const shown = stand.holder !== undefined && stand.held >= 1 ? stand.holder : undefined;
+      const lift = recordStand(this.recording, stand, structure.ground, drawing.base.depth);
+      const flagOn = this.snapshot.flags.some((flag) => flag.spot.place === "stand");
+      this.paintPlace(
+        drawing,
+        shown,
+        stand.position,
+        stand.layer,
+        lift,
+        (age) => standGround(stand, now, still, age),
+        standTop(stand, flagOn),
+      );
+      if (stand.id === this.snapshot.targetId) {
+        drawing.ground.lineStyle(2, TARGET_RING, 1);
+        drawing.ground.strokeCircle(
+          stand.position.x,
+          stand.position.y - lift,
+          STAND_RADIUS + TARGET_RING_OFFSET,
+        );
+      }
+    }
+    if (altar !== undefined && this.places.altar !== undefined) {
+      this.paintPlace(
+        this.places.altar,
+        altar.holder,
+        altar.position,
+        altar.layer,
+        this.floorLift(altar.layer),
+        (age) => altarGround(altar, now, still, age),
+        altarTop(altar, now, still),
+      );
+    }
+    // A body that rose this frame at its own team's shrine bursts it, once
+    // a wave however many rose.
+    const risen = this.snapshot.actors.filter(
+      (actor) => !actor.dead && this.deadLastFrame.has(actor.id),
+    );
+    this.deadLastFrame = new Set(
+      this.snapshot.actors.filter((actor) => actor.dead).map((actor) => actor.id),
+    );
+    shrines.forEach((shrine, at) => {
+      const drawing = this.places.shrines[at];
+      if (drawing === undefined) {
+        return;
+      }
+      const rose = risen.some(
+        (actor) =>
+          (actor.team === "self" ? "ally" : actor.team) === shrine.team &&
+          Math.hypot(actor.position.x - shrine.position.x, actor.position.y - shrine.position.y) <=
+            SHRINE_RADIUS,
+      );
+      if (rose) {
+        drawing.changedAt = now;
+      }
+      this.paintPlace(
+        drawing,
+        drawing.shown,
+        shrine.position,
+        shrine.layer,
+        this.floorLift(shrine.layer),
+        (age) => rezShrineGround(shrine, now, still, age),
+        rezShrineTop(shrine, now, still),
+      );
+    });
+  }
+
+  /** How high `layer`'s floor lifts what stands on it (ADR-0051). */
+  private floorLift(layer: number): number {
+    return elevationOf(layer, this.snapshot.structure.ground);
+  }
+
+  /** A place's three drawings on `layer`, its stone painted once. */
+  private placeDrawing(position: Vec2, layer: number, base: readonly DecorCommand[]): PlaceDrawing {
+    const { structure } = this.snapshot;
+    const band = characterBand(layer, structure.layerCount);
+    const tall = renderOrder({ kind: "decor", layer, band, part: "tall" });
+    const stone = this.add.graphics().setDepth(tall);
+    paintDecor(stone, base, this.tintAt(position, layer), elevationOf(layer, structure.ground));
+    return {
+      ground: this.add.graphics().setDepth(renderOrder({ kind: "goal-mark", layer })),
+      base: stone,
+      top: this.add.graphics().setDepth(tall + SHRINE_VESSEL_STEP),
+      shown: undefined,
+      changedAt: undefined,
+    };
+  }
+
+  /**
+   * Redraw a place's ground and top; when what it shows changes to a team,
+   * its burst starts. `ground` takes how long ago that was.
+   */
+  private paintPlace(
+    drawing: PlaceDrawing,
+    shown: Team | undefined,
+    position: Vec2,
+    layer: number,
+    lift: number,
+    ground: (burstAge: number | undefined) => readonly DecorCommand[],
+    top: readonly DecorCommand[],
+  ): void {
+    if (shown !== drawing.shown) {
+      drawing.shown = shown;
+      drawing.changedAt = shown === undefined ? undefined : this.now;
+    }
+    const age = drawing.changedAt === undefined ? undefined : this.now - drawing.changedAt;
+    drawing.ground.clear();
+    paintDecor(drawing.ground, ground(age), undefined, lift);
+    drawing.top.clear();
+    paintDecor(drawing.top, top, this.tintAt(position, layer), lift);
+  }
+
+  /** A flag's or relic's glow, ring or fallen self on its floor, under the bodies (#4387). */
+  private drawFlagGround(flag: RenderableFlag): void {
+    const band = this.bandOf(flag.layer);
+    if (band === undefined) {
+      return;
+    }
+    const art = this.flagArtOf(flag);
+    paintDecor(band.body, art.ground, undefined, this.floorLift(flag.layer));
+  }
+
+  /**
+   * A flag (#1225, #4387): a banner standing at its foot, on the stand, or
+   * small on its carrier's back; a relic its reliquary; the target ring
+   * when selected.
    */
   private drawFlag(marks: Phaser.GameObjects.Graphics, flag: RenderableFlag): void {
     const lift = recordFlag(this.recording, flag, this.snapshot.structure.ground, marks.depth);
-    const x = flag.position.x;
+    const art = this.flagArtOf(flag);
+    paintDecor(marks, art.standing, this.tintAt(flag.position, flag.layer), lift);
+    const { x } = flag.position;
     const y = flag.position.y - lift;
-    // A carrier is a standing figure: the flag stands over its badge (ADR-0057).
-    const foot = y - (flag.carried ? FLAG_CARRIED_LIFT + stackOverheadRise(STACK_BAKE_RADIUS) : 0);
-    const top = foot - FLAG_POLE;
-    marks.lineStyle(3, BODY_EDGE, 1);
-    marks.lineBetween(x, foot, x, top);
-    marks.lineStyle(2, FLAG_POLE_COLOUR, 1);
-    marks.lineBetween(x, foot, x, top);
-    marks.fillStyle(teamColour(flag.side), 1);
-    marks.fillTriangle(
-      x + 1,
-      top,
-      x + 1 + FLAG_PENNANT_LENGTH,
-      top + FLAG_PENNANT_HEIGHT / 2,
-      x + 1,
-      top + FLAG_PENNANT_HEIGHT,
-    );
-    marks.lineStyle(1, BODY_EDGE, 1);
-    marks.strokeTriangle(
-      x + 1,
-      top,
-      x + 1 + FLAG_PENNANT_LENGTH,
-      top + FLAG_PENNANT_HEIGHT / 2,
-      x + 1,
-      top + FLAG_PENNANT_HEIGHT,
-    );
-    if (flag.id === this.snapshot.targetId && !flag.carried && !flag.onStand) {
+    if (
+      flag.id === this.snapshot.targetId &&
+      (flag.spot.place === "home" || flag.spot.place === "ground")
+    ) {
       marks.lineStyle(2, TARGET_RING, 1);
       marks.strokeCircle(x, y, FLAG_PICK_RADIUS);
     }
+  }
+
+  /** `flag`'s art this frame, its foot where it stands: on a carrier's back, the stand's top. */
+  private flagArtOf(flag: RenderableFlag): FlagArt {
+    const spot = flag.spot;
+    const { x, y } = flag.position;
+    const rise =
+      spot.place === "carried"
+        ? FLAG_CARRIED_LIFT + stackOverheadRise(STACK_BAKE_RADIUS)
+        : spot.place === "stand"
+          ? STAND_HEIGHT
+          : 0;
+    const carrier =
+      spot.place === "carried"
+        ? this.snapshot.actors.find((actor) => actor.id === spot.carrierId)?.team
+        : undefined;
+    return flagArt(
+      flag,
+      { x, y: y - rise },
+      carrier,
+      materialsOf(this.snapshot.structure).decor,
+      this.now,
+      this.reducedMotion,
+    );
   }
 
   /** Hand each attack clock its actor's swing timer; forget those who left. */
@@ -2734,7 +2909,7 @@ export class ArenaScene extends Phaser.Scene {
       ...capturePoints.map((point, index) =>
         objective(`capture-point/${String(index)}`, point.position, owned(point.owner), point),
       ),
-      ...(altar === undefined ? [] : [objective("altar", altar, ALTAR_GOLD)]),
+      ...(altar === undefined ? [] : [objective("altar", altar.position, ALTAR_GOLD)]),
       ...(stand === undefined ? [] : [objective(stand.id, stand.position, owned(stand.holder))]),
     ];
   }
@@ -4594,12 +4769,6 @@ export class ArenaScene extends Phaser.Scene {
       return;
     }
     g.clear();
-    // Each team's resurrection shrine (#1199): a ring in its side's colour,
-    // under the wards, whether its priest stands or not.
-    for (const shrine of this.snapshot.shrines) {
-      g.lineStyle(2, teamColour(shrine.side), 0.7);
-      g.strokeCircle(shrine.position.x, shrine.position.y, SHRINE_RADIUS);
-    }
     for (const deck of this.deckGroundGraphics.values()) {
       deck.clear();
     }
@@ -5452,7 +5621,7 @@ export class ArenaScene extends Phaser.Scene {
     this.mapOccluders = occludersOf(next.walls, next.structure);
     this.occluders = [
       ...seenFrom(this.mapOccluders, this.viewerTunnels),
-      ...this.shrines.occluders,
+      ...this.objectOccluders(),
     ];
     this.drawnMap = next;
     this.drawDecor(next.structure, next.walls, next.lighting);
@@ -5567,7 +5736,7 @@ export class ArenaScene extends Phaser.Scene {
       [...inside].some((id) => !this.viewerTunnels.has(id))
     ) {
       this.viewerTunnels = inside;
-      this.occluders = [...seenFrom(this.mapOccluders, inside), ...this.shrines.occluders];
+      this.occluders = [...seenFrom(this.mapOccluders, inside), ...this.objectOccluders()];
     }
     const step = this.reducedMotion ? 1 : (dt * (1 - TUNNEL_CUTAWAY_ALPHA)) / TUNNEL_CUTAWAY_FADE;
     for (const [at, { ground, seam, grain, lines }] of this.tunnelCovers) {

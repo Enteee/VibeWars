@@ -83,6 +83,11 @@ const wallBoxes = new WeakMap<
 >();
 
 /** Whether `wall`'s box comes within `reach` of `centre` on either axis: only then can it cross the disc. */
+/** A team as the compass's two colours read it: yours, or any foe's, a third team's too. */
+function compassSide(team: Team): "ally" | "enemy" {
+  return team === "self" || team === "ally" ? "ally" : "enemy";
+}
+
 function nearWall(wall: RenderableWall, centre: Vec2, reach: number): boolean {
   let box = wallBoxes.get(wall);
   if (box === undefined) {
@@ -333,7 +338,7 @@ export function compassView(
       .map((stroke) => ({ points: stroke.points.map(local), remaining: stroke.remaining })),
     shrines: arena.shrines
       .filter((shrine) => within(shrine.position))
-      .map((shrine) => ({ ...local(shrine.position), side: shrine.side })),
+      .map((shrine) => ({ ...local(shrine.position), side: compassSide(shrine.team) })),
     capturePoints: arena.capturePoints
       .filter((point) => within(point.position))
       .map((point) => ({
@@ -351,12 +356,18 @@ export function compassView(
       })),
     flags: arena.flags
       .filter((flag) => within(flag.position))
-      .map((flag) => ({ ...local(flag.position), side: flag.side })),
+      .map((flag) => ({ ...local(flag.position), side: compassSide(flag.team) })),
     stand:
       arena.stand === undefined || !within(arena.stand.position)
         ? undefined
-        : { ...local(arena.stand.position), holder: arena.stand.holder },
-    altar: arena.altar === undefined || !within(arena.altar) ? undefined : local(arena.altar),
+        : {
+            ...local(arena.stand.position),
+            holder: arena.stand.holder === undefined ? undefined : compassSide(arena.stand.holder),
+          },
+    altar:
+      arena.altar === undefined || !within(arena.altar.position)
+        ? undefined
+        : local(arena.altar.position),
     walls: arena.walls
       .filter((wall) => nearWall(wall, self.position, reach))
       .flatMap((wall) => clipOutline(outline(wall).map(local), sizePx / 2)),

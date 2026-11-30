@@ -129,6 +129,8 @@ import {
   renderableFlags,
   renderableRelics,
   renderableStand,
+  renderableAltar,
+  renderableShrines,
 } from "./render/flag-objects.js";
 import { compassReach, createCompass } from "./ui/compass.js";
 import { groundFailedNotice, noWebGlNotice, watchingNotice } from "./ui/arena-notice.js";
@@ -509,17 +511,14 @@ export function toArenaSnapshot(
       ...renderableRelics(match.relics, relicField, match.players, self?.team),
     ],
     stand: renderableStand(match.stand, flagField, self?.team),
-    altar: match.altar,
+    altar: renderableAltar(relicField, match.altar, match.altarHolder, self?.team),
     capturePoints: renderableCapturePoints(match.capturePoints, self?.team),
     gates: renderableGates(gated.gates, gated.gateLayers, gated.gateLooks, match.gates, self?.team),
     switches: renderableSwitches(gated.switches, match.switches, gated.switchTargets, match),
     teleports: renderableTeleports(gated.teleports, match.teleports),
     breakables: renderableBreakables(gated.breakables, match.breakables),
     lifts: match.lifts,
-    shrines: shrines.map((shrine) => ({
-      position: shrine.position,
-      side: shrine.team === side ? "ally" : "enemy",
-    })),
+    shrines: renderableShrines(shrines, self?.team),
     clock: match.elapsedSeconds,
     projectiles: match.projectiles.map((shot) => {
       const shooter = match.players.find((player) => player.sessionId === shot.attackerId);

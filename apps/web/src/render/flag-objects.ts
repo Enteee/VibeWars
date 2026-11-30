@@ -1,5 +1,6 @@
 import {
   FLAG_STAND_ID,
+  STAND_HOLD_SECONDS,
   flagId,
   relicId,
   switchTargetId,
@@ -14,6 +15,7 @@ import {
   type Vec2,
 } from "@vibewars/game-core";
 import type { GateDescriptor, SwitchDescriptor, TeleportDescriptor } from "@vibewars/game-protocol";
+import type { MapShrine } from "@vibewars/game-maps/match-fields";
 import type { GateLook } from "@vibewars/game-maps/schema";
 import type { PlayerSnapshot } from "@vibewars/game-session";
 import { teamSide, type RenderableActor, type RenderableShape } from "./arena-snapshot.js";
@@ -35,19 +37,30 @@ export const STAND_RADIUS = 36;
 
 export type FlagSide = "ally" | "enemy";
 
-/** A flag or a relic where it is: at its spawn, on the ground, on the stand or over its carrier's head. */
+/**
+ * Where a flag or relic is (#4387): at its spawn, on the stand, on a
+ * carrier, or lying where it fell.
+ */
+export type FlagSpot =
+  | { readonly place: "home" }
+  | { readonly place: "stand" }
+  | { readonly place: "carried"; readonly carrierId: string }
+  | { readonly place: "ground" };
+
+/** A flag or a relic where it is: at its spawn, on the ground, on the stand or on its carrier's back. */
 export interface RenderableFlag {
   /** Its target id, `flag/<team>` or `relic/<team>`. */
   readonly id: string;
-  readonly side: FlagSide;
+  /** A banner, or a relic's reliquary (#4387). */
+  readonly kind: "flag" | "relic";
+  /** Its team, in its real colour (#4387): a third team's is never the foe's. */
+  readonly team: Team;
   /** Its foot: the carrier's position while carried. */
   readonly position: Vec2;
   /** The layer it lies on, or its carrier stands on (ADR-0051): drawn lifted by it. */
   readonly layer: number;
-  /** On a carrier, drawn over the head; nowhere to pick. */
-  readonly carried: boolean;
-  /** On the stand: the stand is what a click picks. */
-  readonly onStand: boolean;
+  /** Carried, nowhere to pick; on the stand, the stand is what a click picks. */
+  readonly spot: FlagSpot;
 }
 
 export interface RenderableStand {
@@ -55,8 +68,32 @@ export interface RenderableStand {
   readonly position: Vec2;
   /** The layer it stands on (ADR-0051): drawn lifted by it. */
   readonly layer: number;
-  /** Whose flag is on it; `undefined`, neutral grey, for nobody's. */
-  readonly holder: FlagSide | undefined;
+  /** Whose flag is on it; `undefined`, unlit, for nobody's. */
+  readonly holder: Team | undefined;
+  /** How far its holder is toward `STAND_HOLD_SECONDS`, 0..1 (#4387). */
+  readonly held: number;
+}
+
+/** A Relic Run or King of the Hill altar (#1374, #1377) and who holds it (#4387). */
+export interface RenderableAltar {
+  readonly position: Vec2;
+  /** The layer it stands on (ADR-0051). */
+  readonly layer: number;
+  /** King of the Hill's holder; `undefined`, unlit, for nobody, and on a Relic Run. */
+  readonly holder: Team | undefined;
+}
+
+/** A team's resurrection shrine (#1199, #4387), in its real team colour. */
+export interface RenderableShrine {
+  readonly position: Vec2;
+  /** The layer it stands on (ADR-0051). */
+  readonly layer: number;
+  readonly team: Team;
+}
+
+/** `team` from `selfTeam`'s view; a spectator reads team 0 as theirs, as the scoreboard does. */
+function teamOf(team: number, selfTeam: number | undefined): Team {
+  return teamSide(team, selfTeam ?? 0);
 }
 
 /** Your team's side, or the foe's; a spectator reads team 0 as theirs, as the scoreboard does. */
@@ -86,10 +123,10 @@ export function renderableFlags(
       : [
           {
             id: flagId(team),
-            side: sideOf(team, selfTeam),
+            kind: "flag",
+            team: teamOf(team, selfTeam),
             ...foot,
-            carried: place.kind === "carried",
-            onStand: place.kind === "stand",
+            spot: spotOf(place),
           },
         ];
   });
@@ -115,13 +152,26 @@ export function renderableRelics(
       : [
           {
             id: relicId(team),
-            side: sideOf(team, selfTeam),
+            kind: "relic",
+            team: teamOf(team, selfTeam),
             ...foot,
-            carried: place.kind === "carried",
-            onStand: false,
+            spot: spotOf(place),
           },
         ];
   });
+}
+
+function spotOf(place: FlagPlace): FlagSpot {
+  switch (place.kind) {
+    case "spawn":
+      return { place: "home" };
+    case "stand":
+      return { place: "stand" };
+    case "carried":
+      return { place: "carried", carrierId: place.carrierId };
+    case "ground":
+      return { place: "ground" };
+  }
 }
 
 /** A point on a layer (ADR-0051). */
@@ -169,8 +219,38 @@ export function renderableStand(
     id: FLAG_STAND_ID,
     position: field.stand,
     layer: field.standLayer,
-    holder: stand.holder === undefined ? undefined : sideOf(stand.holder, selfTeam),
+    holder: stand.holder === undefined ? undefined : teamOf(stand.holder, selfTeam),
+    held: Math.min(1, Math.max(0, stand.heldSeconds / STAND_HOLD_SECONDS)),
   };
+}
+
+/** The altar, lit for its holder; `undefined` on a map without one. */
+export function renderableAltar(
+  field: RelicField | undefined,
+  altar: Vec2 | undefined,
+  holder: number | undefined,
+  selfTeam: number | undefined,
+): RenderableAltar | undefined {
+  if (altar === undefined) {
+    return undefined;
+  }
+  return {
+    position: altar,
+    layer: field?.altarLayer ?? 0,
+    holder: holder === undefined ? undefined : teamOf(holder, selfTeam),
+  };
+}
+
+/** Each team's resurrection shrine (#1199), from `selfTeam`'s view. */
+export function renderableShrines(
+  shrines: readonly MapShrine[],
+  selfTeam: number | undefined,
+): RenderableShrine[] {
+  return shrines.map(({ team, position, layer }) => ({
+    position,
+    layer,
+    team: teamOf(team, selfTeam),
+  }));
 }
 
 /**
@@ -186,7 +266,7 @@ export function recordFlag(
   depth: number,
 ): number {
   const lift = elevationOf(flag.layer, ground);
-  if (!flag.carried && !flag.onStand) {
+  if (flag.spot.place === "home" || flag.spot.place === "ground") {
     const { x, y } = flag.position;
     out.push({
       kind: "flag",
@@ -393,7 +473,7 @@ export function renderableCapturePoints(
   selfTeam: number | undefined,
 ): RenderableCapturePoint[] {
   // A spectator reads team 0 as theirs, as the scoreboard does.
-  const side = (team: number): Team => teamSide(team, selfTeam ?? 0);
+  const side = (team: number): Team => teamOf(team, selfTeam);
   return points.map((point) => ({
     position: point.position,
     layer: point.layer,

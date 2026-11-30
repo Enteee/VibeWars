@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { vec2, type CapturePoint, type FlagField, type RelicField } from "@vibewars/game-core";
+import {
+  STAND_HOLD_SECONDS,
+  vec2,
+  type CapturePoint,
+  type FlagField,
+  type RelicField,
+} from "@vibewars/game-core";
 import type { PlayerSnapshot } from "@vibewars/game-session";
 import type { Vec2 } from "@vibewars/game-core";
 
@@ -14,6 +20,8 @@ import {
   renderableFlags,
   renderableRelics,
   renderableStand,
+  renderableAltar,
+  renderableShrines,
   recordFlag,
   recordStand,
   recordSwitch,
@@ -75,19 +83,19 @@ describe("renderableFlags", () => {
     expect(flags).toEqual([
       {
         id: "flag/0",
-        side: "enemy",
+        kind: "flag",
+        team: "enemy",
         position: vec2(560, 1000),
         layer: 0,
-        carried: false,
-        onStand: false,
+        spot: { place: "home" },
       },
       {
         id: "flag/1",
-        side: "ally",
+        kind: "flag",
+        team: "ally",
         position: vec2(1200, 900),
         layer: 1,
-        carried: true,
-        onStand: false,
+        spot: { place: "carried", carrierId: "x" },
       },
     ]);
   });
@@ -103,9 +111,22 @@ describe("renderableFlags", () => {
       0,
     );
     // Each on its own layer (#3634), so it is drawn and picked lifted.
-    expect(flags.map((flag) => [flag.position, flag.layer, flag.onStand])).toEqual([
-      [FIELD.stand, 1, true],
-      [vec2(10, 20), 2, false],
+    expect(flags.map((flag) => [flag.position, flag.layer, flag.spot])).toEqual([
+      [FIELD.stand, 1, { place: "stand" }],
+      [vec2(10, 20), 2, { place: "ground" }],
+    ]);
+  });
+
+  it("keeps a third team's flag its own, never the foe's (#4387)", () => {
+    const field: FlagField = {
+      ...FIELD,
+      spawns: [...FIELD.spawns, { team: 2, position: vec2(1500, 300), layer: 0 }],
+    };
+    const spawned = [0, 1, 2].map((team) => ({ team, place: { kind: "spawn" } as const }));
+    expect(renderableFlags(spawned, field, [], 0).map((flag) => flag.team)).toEqual([
+      "ally",
+      "enemy",
+      "third",
     ]);
   });
 
@@ -123,10 +144,56 @@ describe("renderableStand", () => {
     ).toBeUndefined();
     expect(renderableStand({ holder: 1, heldSeconds: 4 }, FIELD, 0)?.holder).toBe("enemy");
     expect(renderableStand({ holder: 1, heldSeconds: 4 }, FIELD, 1)?.holder).toBe("ally");
+    expect(renderableStand({ holder: 2, heldSeconds: 4 }, FIELD, 0)?.holder).toBe("third");
     expect(renderableStand(undefined, undefined, 0)).toBeUndefined();
     expect(
       renderableStand({ holder: undefined, heldSeconds: 0 }, { ...FIELD, standLayer: 2 }, 0)?.layer,
     ).toBe(2);
+  });
+
+  it("fills toward the win, clamped to 0..1 (#4387)", () => {
+    const held = (heldSeconds: number): number | undefined =>
+      renderableStand({ holder: 0, heldSeconds }, FIELD, 0)?.held;
+    expect(held(0)).toBe(0);
+    expect(held(STAND_HOLD_SECONDS / 2)).toBe(0.5);
+    expect(held(STAND_HOLD_SECONDS)).toBe(1);
+    expect(held(STAND_HOLD_SECONDS + 7)).toBe(1);
+    expect(held(-1)).toBe(0);
+  });
+});
+
+describe("renderableAltar and renderableShrines (#4387)", () => {
+  const RELICS: RelicField = {
+    altar: vec2(1100, 700),
+    altarLayer: 2,
+    relicTarget: "altar",
+    relicCarry: "own",
+    spawns: [],
+  };
+
+  it("maps the altar's holder to its real team, on its layer, unlit for nobody", () => {
+    const altar = (holder: number | undefined, selfTeam: number | undefined) =>
+      renderableAltar(RELICS, vec2(1100, 700), holder, selfTeam);
+    expect(altar(undefined, 0)).toEqual({ position: vec2(1100, 700), layer: 2, holder: undefined });
+    expect(altar(0, 0)?.holder).toBe("ally");
+    expect(altar(1, 0)?.holder).toBe("enemy");
+    expect(altar(2, 0)?.holder).toBe("third");
+    // A spectator reads team 0 as theirs.
+    expect(altar(1, undefined)?.holder).toBe("enemy");
+    expect(renderableAltar(undefined, vec2(5, 5), 0, 0)?.layer).toBe(0);
+    expect(renderableAltar(RELICS, undefined, 0, 0)).toBeUndefined();
+  });
+
+  it("gives each team's shrine its real team, on its layer", () => {
+    const shrines = renderableShrines(
+      [0, 1, 2].map((team) => ({ team, position: vec2(team, 0), layer: team })),
+      1,
+    );
+    expect(shrines).toEqual([
+      { position: vec2(0, 0), layer: 0, team: "enemy" },
+      { position: vec2(1, 0), layer: 1, team: "ally" },
+      { position: vec2(2, 0), layer: 2, team: "third" },
+    ]);
   });
 });
 
@@ -155,19 +222,19 @@ describe("renderableRelics (#1374)", () => {
     expect(relics).toEqual([
       {
         id: "relic/0",
-        side: "ally",
+        kind: "relic",
+        team: "ally",
         position: vec2(600, 400),
         layer: 0,
-        carried: false,
-        onStand: false,
+        spot: { place: "ground" },
       },
       {
         id: "relic/1",
-        side: "enemy",
+        kind: "relic",
+        team: "enemy",
         position: vec2(1200, 900),
         layer: 1,
-        carried: true,
-        onStand: false,
+        spot: { place: "carried", carrierId: "x" },
       },
     ]);
     expect(flagObjectAtPoint(relics, undefined, vec2(605, 400))).toBe("relic/0");
