@@ -1365,7 +1365,6 @@ export default {
   "teamEditor.costEnergy": "{amount}e",
   "teamEditor.cannotCreateCharacter": "Karakter oluşturulamıyor: {problem}",
   "teamEditor.characterCreated": "{name} karakteri oluşturuldu",
-  "teamEditor.crumb": "Takım Oluşturucu",
   "teamEditor.delete": "Sil",
   "teamEditor.deleteNamed": "{name} silinsin mi?",
   "teamEditor.deleteUnnamed": "Bu takım silinsin mi?",

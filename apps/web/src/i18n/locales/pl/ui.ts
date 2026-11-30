@@ -1487,7 +1487,6 @@ export default {
   "teamEditor.costEnergy": "{amount}e",
   "teamEditor.cannotCreateCharacter": "Nie można utworzyć postaci: {problem}",
   "teamEditor.characterCreated": "Utworzono postać {name}",
-  "teamEditor.crumb": "Kreator drużyn",
   "teamEditor.delete": "Usuń",
   "teamEditor.deleteNamed": "Usunąć {name}?",
   "teamEditor.deleteUnnamed": "Usunąć tę drużynę?",

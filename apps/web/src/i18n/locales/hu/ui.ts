@@ -1373,7 +1373,6 @@ export default {
   "teamEditor.costEnergy": "{amount}e",
   "teamEditor.cannotCreateCharacter": "Nem lehet karaktert létrehozni: {problem}",
   "teamEditor.characterCreated": "{name} karakter létrehozva",
-  "teamEditor.crumb": "Csapatszerkesztő",
   "teamEditor.delete": "Törlés",
   "teamEditor.deleteNamed": "Törlöd? {name}",
   "teamEditor.deleteUnnamed": "Törlöd ezt a csapatot?",

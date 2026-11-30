@@ -1475,7 +1475,6 @@ export default {
   "teamEditor.costEnergy": "{amount}e",
   "teamEditor.cannotCreateCharacter": "Postavu nelze vytvořit: {problem}",
   "teamEditor.characterCreated": "Vytvořena postava {name}",
-  "teamEditor.crumb": "Tvůrce týmů",
   "teamEditor.delete": "Smazat",
   "teamEditor.deleteNamed": "Smazat {name}?",
   "teamEditor.deleteUnnamed": "Smazat tento tým?",

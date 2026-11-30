@@ -1371,7 +1371,6 @@ export default {
   "teamEditor.costEnergy": "{amount}e",
   "teamEditor.cannotCreateCharacter": "Kan geen personage maken: {problem}",
   "teamEditor.characterCreated": "Personage {name} gemaakt",
-  "teamEditor.crumb": "Teambouwer",
   "teamEditor.delete": "Wissen",
   "teamEditor.deleteNamed": "{name} verwijderen?",
   "teamEditor.deleteUnnamed": "Dit team verwijderen?",

@@ -1361,7 +1361,6 @@ export default {
   "teamEditor.costEnergy": "{amount} انر",
   "teamEditor.cannotCreateCharacter": "ساخت شخصیت ممکن نیست: {problem}",
   "teamEditor.characterCreated": "شخصیت {name} ساخته شد",
-  "teamEditor.crumb": "تیم‌ساز",
   "teamEditor.delete": "حذف",
   "teamEditor.deleteNamed": "{name} حذف شود؟",
   "teamEditor.deleteUnnamed": "این تیم حذف شود؟",

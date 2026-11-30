@@ -1288,7 +1288,6 @@ export default {
   "teamEditor.costEnergy": "{amount}NL",
   "teamEditor.cannotCreateCharacter": "Không thể tạo nhân vật: {problem}",
   "teamEditor.characterCreated": "Đã tạo nhân vật {name}",
-  "teamEditor.crumb": "Tạo Đội",
   "teamEditor.delete": "Xóa",
   "teamEditor.deleteNamed": "Xóa {name}?",
   "teamEditor.deleteUnnamed": "Xóa đội này?",

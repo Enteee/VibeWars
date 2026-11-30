@@ -1550,7 +1550,6 @@ export default {
   "teamEditor.costEnergy": "{amount}ط",
   "teamEditor.cannotCreateCharacter": "تعذّر إنشاء شخصية: {problem}",
   "teamEditor.characterCreated": "تم إنشاء الشخصية {name}",
-  "teamEditor.crumb": "منشئ الفرق",
   "teamEditor.delete": "حذف",
   "teamEditor.deleteNamed": "حذف {name}؟",
   "teamEditor.deleteUnnamed": "حذف هذا الفريق؟",

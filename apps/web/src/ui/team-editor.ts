@@ -556,7 +556,7 @@ export function mountTeamEditor(
   );
 
   screenBar({
-    crumbs: [wordmark("topbar-wordmark"), t("teamEditor.crumb"), nameInput],
+    crumbs: [wordmark("topbar-wordmark"), nameInput],
     escape: () => {
       leave(callbacks.onClose);
     },

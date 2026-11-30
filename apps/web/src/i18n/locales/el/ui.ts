@@ -1385,7 +1385,6 @@ export default {
   "teamEditor.costEnergy": "{amount}ε",
   "teamEditor.cannotCreateCharacter": "Δεν είναι δυνατή η δημιουργία χαρακτήρα: {problem}",
   "teamEditor.characterCreated": "Δημιουργήθηκε ο χαρακτήρας {name}",
-  "teamEditor.crumb": "Δημιουργία ομάδας",
   "teamEditor.delete": "Διαγραφή",
   "teamEditor.deleteNamed": "Διαγραφή: {name};",
   "teamEditor.deleteUnnamed": "Διαγραφή ομάδας;",

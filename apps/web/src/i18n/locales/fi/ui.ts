@@ -1382,7 +1382,6 @@ export default {
   "teamEditor.costEnergy": "{amount}e",
   "teamEditor.cannotCreateCharacter": "Hahmoa ei voi luoda: {problem}",
   "teamEditor.characterCreated": "Hahmo {name} luotu",
-  "teamEditor.crumb": "Tiimieditori",
   "teamEditor.delete": "Poista",
   "teamEditor.deleteNamed": "Poistetaanko {name}?",
   "teamEditor.deleteUnnamed": "Poistetaanko tämä tiimi?",

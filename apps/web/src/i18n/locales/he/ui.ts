@@ -1429,7 +1429,6 @@ export default {
   "teamEditor.costEnergy": "{amount} אנ׳",
   "teamEditor.cannotCreateCharacter": "לא ניתן ליצור דמות: {problem}",
   "teamEditor.characterCreated": "הדמות {name} נוצרה",
-  "teamEditor.crumb": "בונה הקבוצות",
   "teamEditor.delete": "מחק",
   "teamEditor.deleteNamed": "למחוק את {name}?",
   "teamEditor.deleteUnnamed": "למחוק את הקבוצה הזו?",

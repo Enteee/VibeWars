@@ -1305,7 +1305,6 @@ export default {
   "teamEditor.costEnergy": "{amount}E",
   "teamEditor.cannotCreateCharacter": "キャラクターを作成できません: {problem}",
   "teamEditor.characterCreated": "キャラクター {name} を作成しました",
-  "teamEditor.crumb": "チーム編集",
   "teamEditor.delete": "削除",
   "teamEditor.deleteNamed": "{name}を削除しますか?",
   "teamEditor.deleteUnnamed": "このチームを削除しますか?",
