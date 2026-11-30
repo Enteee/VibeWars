@@ -421,7 +421,8 @@ test("#4417: leaving a warmup from ☰ lands on the party's screens, still in th
 test("#4480: a warmup both its humans left from ☰ is dropped, and Start warmup now plays another", async ({
   browser,
 }) => {
-  test.setTimeout(90_000);
+  // The queue's 30 s before its first warmup are waited out, on top.
+  test.setTimeout(150_000);
   const { context, pages } = await openPeers(browser, 2);
   const [ann, bea] = pages as [Page, Page];
 
@@ -440,6 +441,10 @@ test("#4480: a warmup both its humans left from ☰ is dropped, and Start warmup
     const start = ann
       .locator("#topbar .queue-window")
       .getByRole("button", { name: /^Start warmup now/ });
+    await expect(start).toBeEnabled();
+    // Past the queue's countdown too, when an automatic warmup would have
+    // come and gone: still the way back in.
+    await expect(start.locator(".queue-warmup-count")).toHaveText("", { timeout: 40_000 });
     await expect(start).toBeEnabled();
     await press(ann, start);
     await expect(ann.locator(".hud-warmup .topbar-queue")).toContainText(
