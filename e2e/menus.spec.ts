@@ -297,8 +297,8 @@ test("#579: Random Arena's cards are buttons: Enter or Space chooses; Edit is on
   await expect(page.locator("#topbar .topbar-screen-actions").getByRole("button")).toHaveCount(0);
   await expect(page.locator("#topbar .topbar-options")).toBeVisible();
   await expect(page.locator("#topbar .topbar-music")).toBeVisible();
-  // The Leaderboard follows Help (#3575), Match history it (#3848); Lobby sits between Options and
-  // Music (#2385); the queue icon, before Help, hides while nothing is queued (#2743).
+  // Options follows Help (#4442), the Leaderboard Options (#3575), Lobby the Leaderboard (#2385);
+  // the queue icon, before Help, hides while nothing is queued (#2743).
   await expect(page.locator("#topbar .topbar-queue")).toBeHidden();
   expect(
     await page
@@ -307,8 +307,8 @@ test("#579: Random Arena's cards are buttons: Enter or Space chooses; Edit is on
   ).toEqual([
     "topbar-queue",
     "topbar-help",
-    "topbar-leaderboard",
     "topbar-options",
+    "topbar-leaderboard",
     "topbar-lobby-button",
     "topbar-music",
     "topbar-mute",

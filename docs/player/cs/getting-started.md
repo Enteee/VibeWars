@@ -41,7 +41,7 @@ Každý zápas končí svým skóre, ať z fronty, založený, nebo v lobby, a v
 
 ## Založ zápas nebo se připoj
 
-Vždycky jsi v lobby: od chvíle, kdy se stránka otevře, hostuje jednu tvoji vlastní. Lobby je tvoje skupina: **Lobby** v horní liště, mezi Možnostmi a Hudbou, otevře okno s odkazem na pozvánku, Otevřeno/Zavřeno a Opustit a se seznamem toho, kdo v ní je; její odznak je počítá.
+Vždycky jsi v lobby: od chvíle, kdy se stránka otevře, hostuje jednu tvoji vlastní. Lobby je tvoje skupina: **Lobby** v horní liště, mezi Žebříčkem a Hudbou, otevře okno s odkazem na pozvánku, Otevřeno/Zavřeno a Opustit a se seznamem toho, kdo v ní je; její odznak je počítá.
 
 - **Pozvat:** stiskni **Kopírovat pozvánku** v okně Lobby a pošli odkaz přátelům. Obsahuje tajný klíč tvojí lobby, takže ho sdílej jen s lidmi, které v ní chceš mít. Pokud prohlížeč odmítne kopírování, zobrazí se odkaz označený: zkopíruj ho ručně.
 - **Otevři svoji lobby**, než se přátelé připojí: tvoje lobby začíná jako **Zavřeno** (zamčený zámek) a nikdo se do ní nedostane, ani s odkazem. Otevřeš ji stisknutím **Zavřeno** v okně Lobby: změní se na zvýrazněné otevřené dveře, **Otevřeno**, a pak se může připojit kdokoli s odkazem. Dalším stisknutím ji zavřeš: přátelé, kteří už jsou uvnitř, zůstanou a nikdo nový se nedostane. Host vidí v okně Lobby, dokud je zavřená, zámek a "Lobby zavřené".

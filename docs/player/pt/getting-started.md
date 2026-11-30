@@ -106,7 +106,7 @@ até **Mostrar tudo**.
 ## Hospedar ou entrar em uma partida
 
 Você está sempre em uma sala: desde que a página abre, ela hospeda uma
-sala sua. A sala é o seu grupo: **Sala** na barra superior, entre Opções e
+sala sua. A sala é o seu grupo: **Sala** na barra superior, entre Tabela de líderes e
 Música, abre uma janela com o link de convite, Aberta/Fechada e Sair, e
 uma lista de quem está nela; o selo conta as pessoas.
 
