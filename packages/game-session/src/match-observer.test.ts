@@ -341,6 +341,7 @@ describe("an observe said again (#1805)", () => {
       isSpectator: (peerId) => peerId === "viewer",
       mode: "random-arena",
       publishRecord: () => undefined,
+      warmup: false,
       nowSeconds: () => 0,
       signetOf: testSignet,
       recordReplay: false,
