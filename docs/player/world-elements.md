@@ -65,17 +65,20 @@ frame says what the next throw does, such as _Lever · opens Portcullis_.
 Some gates open from a **pressure plate** instead: a stone disc that
 sinks and turns brass while someone stands on it. The gate closes when
 the last one steps off, and its plate opens it again half a second
-later. Some plates answer only to one team.
+later. Some plates answer only to one team: such a plate wears that
+team's shape and colour, and the gate it opens shows the same shape.
 
 ## Portals
 
 Walk into a **portal** and you appear at once at its exit. A portal only
-goes one way. A working portal is a ring of rune stones round an aqua
-swirl; one that is switched off is a dark dish with a dashed grey ring,
+goes one way. A working portal is a ring of rune stones round a glowing
+swirl, and its exit glows in the same colour, so on a map with several
+portals you can tell which exit is whose. One that is switched off is a dark dish with a dashed grey ring,
 and a lever may switch it on. When you arrive, a white burst and a
 spreading ring mark the moment. After a jump, no portal takes you again
 for a few seconds, so you cannot bounce straight back; anyone else can
-still go through.
+still go through. While you wait, portals look dim to you, with a thin
+arc filling up round each; when it closes, they take you again.
 
 ## Shimmering gates and cracked walls
 

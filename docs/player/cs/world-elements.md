@@ -43,11 +43,11 @@ s tečkovanou čarou od páky k němu, i skrz zem nad tím. Když páku kdokoli
 přepne, to, co ovládá, blikne. Rámeček cíle říká, co udělá příští
 přepnutí, například _Páka · otevře mříž_.
 
-Některé brány se místo toho otevírají **nášlapnou deskou**: kamenným kotoučem, který se propadne a zbarví do mosazna, dokud na něm někdo stojí. Brána se zavře, když z ní sestoupí poslední, a její deska ji znovu otevře o půl sekundy později. Některé desky reagují jen na jeden tým.
+Některé brány se místo toho otevírají **nášlapnou deskou**: kamenným kotoučem, který se propadne a zbarví do mosazna, dokud na něm někdo stojí. Brána se zavře, když z ní sestoupí poslední, a její deska ji znovu otevře o půl sekundy později. Některé desky reagují jen na jeden tým: taková deska nese tvar a barvu toho týmu a brána, kterou otevírá, ukazuje stejný tvar.
 
 ## Portály
 
-Vejdeš-li do **portálu**, okamžitě se objevíš u jeho výstupu. Portál vede jen jedním směrem. Funkční portál je kruh runových kamenů kolem tyrkysového víru; vypnutý je tmavá mísa s přerušovaným šedým kruhem a páka ho může zapnout. Když dorazíš, okamžik označí bílý záblesk a rozšiřující se kruh. Po skoku tě pár sekund žádný portál znovu nevezme, takže se nemůžeš hned odrazit zpátky; kdokoli jiný jím ale projít může.
+Vejdeš-li do **portálu**, okamžitě se objevíš u jeho výstupu. Portál vede jen jedním směrem. Funkční portál je kruh runových kamenů kolem zářícího víru a jeho výstup září stejnou barvou, takže na mapě s více portály poznáš, který výstup patří ke kterému. Vypnutý je tmavá mísa s přerušovaným šedým kruhem a páka ho může zapnout. Když dorazíš, okamžik označí bílý záblesk a rozšiřující se kruh. Po skoku tě pár sekund žádný portál znovu nevezme, takže se nemůžeš hned odrazit zpátky; kdokoli jiný jím ale projít může. Zatímco čekáš, portály ti připadají ztlumené a kolem každého se plní tenký oblouk; když se uzavře, zase tě vezmou.
 
 ## Třpytivé brány a popraskané zdi
 

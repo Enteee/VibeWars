@@ -1316,6 +1316,11 @@ export class ArenaScene extends Phaser.Scene {
   private goals = new Map<string, { mark: GoalMark; goneAt: number | undefined }>();
   private readonly goalGraphics = new Map<number, Phaser.GameObjects.Graphics>();
   /**
+   * The team marks on plate-opened gates (#4393), one graphics per layer's
+   * wall-top depth, so a mark lies over its shut door rather than under it.
+   */
+  private readonly gateTeamGraphics = new Map<number, Phaser.GameObjects.Graphics>();
+  /**
    * Your spawn bubble (#3909), with when it left the snapshot, so it fades
    * at the start; and your last bump against it, for its ripple.
    */
@@ -1983,6 +1988,9 @@ export class ArenaScene extends Phaser.Scene {
         drawings: this.snapshot.gates.map(({ open }) => ({ open, changedAt: undefined })),
       };
     }
+    for (const graphics of this.gateTeamGraphics.values()) {
+      graphics.clear();
+    }
     this.snapshot.gates.forEach((gate, at) => {
       const opening = this.gateOpenings.drawings[at];
       if (opening !== undefined && opening.open !== gate.open) {
@@ -2263,7 +2271,7 @@ export class ArenaScene extends Phaser.Scene {
       return;
     }
     if (team !== undefined) {
-      this.drawGateTeam(body, gate, team, opened, line);
+      this.drawGateTeam(this.gateTeamGraphicsOn(gate.layer), gate, team, opened, line);
     }
     if (gate.blocks === "bodies-and-shots") {
       this.drawBarrier(body, gate, line);
@@ -2282,6 +2290,17 @@ export class ArenaScene extends Phaser.Scene {
       });
       body.restore();
     }
+  }
+
+  /** The graphics a gate's team mark on `layer` draws in (#4393), made on first use. */
+  private gateTeamGraphicsOn(layer: number): Phaser.GameObjects.Graphics {
+    const depth = renderOrder({ kind: "wall-top", layer });
+    let g = this.gateTeamGraphics.get(depth);
+    if (g === undefined) {
+      g = this.add.graphics().setDepth(depth);
+      this.gateTeamGraphics.set(depth, g);
+    }
+    return g;
   }
 
   /**

@@ -67,17 +67,23 @@ bewirkt, etwa _Hebel · öffnet das Fallgitter_.
 Manche Tore öffnen sich stattdessen über eine **Druckplatte**: eine Steinscheibe,
 die einsinkt und messingfarben wird, solange jemand darauf steht. Das Tor
 schließt sich, wenn der Letzte heruntertritt, und seine Platte öffnet es eine halbe
-Sekunde später wieder. Manche Platten reagieren nur auf ein Team.
+Sekunde später wieder. Manche Platten reagieren nur auf ein Team: Eine solche
+Platte trägt die Form und Farbe dieses Teams, und das Tor, das sie öffnet,
+zeigt dieselbe Form.
 
 ## Portale
 
 Läufst du in ein **Portal**, erscheinst du sofort an seinem Ausgang. Ein Portal
 führt nur in eine Richtung. Ein aktives Portal ist ein Ring aus Runensteinen um
-einen türkisen Wirbel; ein abgeschaltetes ist eine dunkle Schale mit einem
+einen leuchtenden Wirbel, und sein Ausgang leuchtet in derselben Farbe, sodass
+du auf einer Karte mit mehreren Portalen erkennst, welcher Ausgang zu welchem
+gehört. Ein abgeschaltetes ist eine dunkle Schale mit einem
 gestrichelten grauen Ring, und ein Hebel kann es einschalten. Wenn du ankommst,
 markieren ein weißer Blitz und ein sich ausbreitender Ring den Moment. Nach
 einem Sprung nimmt dich ein paar Sekunden lang kein Portal mit, sodass du
 nicht sofort zurückspringen kannst; alle anderen können weiterhin hindurch.
+Solange du wartest, wirken die Portale für dich gedämpft, und um jedes füllt
+sich ein dünner Bogen; schließt er sich, nehmen sie dich wieder mit.
 
 ## Schimmernde Tore und rissige Mauern
 

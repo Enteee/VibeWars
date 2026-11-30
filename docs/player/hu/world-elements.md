@@ -66,16 +66,21 @@ _Kar · kinyitja: csapórács_.
 Néhány kapu ehelyett **nyomólappal** nyílik: kőkoronggal, amely
 besüllyed és sárgarezessé válik, amíg valaki rajta áll. A kapu bezárul,
 amikor az utolsó is lelép, és a lap fél másodperccel később újra
-kinyitja. Néhány lap csak az egyik csapatnak engedelmeskedik.
+kinyitja. Néhány lap csak az egyik csapatnak engedelmeskedik: az ilyen lap
+annak a csapatnak a formáját és színét viseli, és a kapu, amelyet nyit,
+ugyanazt a formát mutatja.
 
 ## Portálok
 
 Lépj egy **portálba**, és azonnal a kijáratánál termsz. A portál csak egy
-irányba visz. A működő portál rúnakövek gyűrűje egy akvamarinszínű örvény
-körül; a kikapcsolt portál sötét tál szaggatott szürke gyűrűvel, és egy kar
+irányba visz. A működő portál rúnakövek gyűrűje egy izzó örvény körül, és a
+kijárata ugyanabban a színben izzik, így egy több portálos pályán
+megmondhatod, melyik kijárat melyikhez tartozik. A kikapcsolt portál sötét tál szaggatott szürke gyűrűvel, és egy kar
 bekapcsolhatja. Érkezéskor fehér villanás és egy táguló gyűrű jelzi a
 pillanatot. Ugrás után néhány másodpercig egyik portál sem visz újra,
 így nem pattanhatsz azonnal vissza; bárki más viszont továbbra is átmehet.
+Amíg vársz, a portálok halványnak látszanak számodra, és mindegyik körül
+egy vékony ív telik meg; amikor bezárul, újra visznek.
 
 ## Csillámló kapuk és repedt falak
 

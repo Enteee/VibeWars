@@ -66,17 +66,22 @@ vad nästa drag gör, till exempel _Spak · öppnar fällgallret_.
 Vissa portar öppnas i stället av en **tryckplatta**: en stenskiva som
 sjunker och blir mässingsfärgad medan någon står på den. Porten stängs
 när den sista kliver av, och plattan öppnar porten igen en halv
-sekund senare. Vissa plattor svarar bara på ett lag.
+sekund senare. Vissa plattor svarar bara på ett lag: en sådan platta bär
+lagets form och färg, och porten den öppnar visar samma form.
 
 ## Portaler
 
 Gå in i en **portal** så dyker du genast upp vid dess utgång. En portal
 går bara åt ett håll. En portal som fungerar är en ring av runstenar runt
-en akvamarinblå virvel; en som är avslagen är en mörk skål med en
+en glödande virvel, och dess utgång glöder i samma färg, så på en karta
+med flera portaler kan du se vilken utgång som hör till vilken. En som är
+avslagen är en mörk skål med en
 streckad grå ring, och en spak kan slå på den. När du kommer fram markerar
 en vit blixt och en ring som breder ut sig ögonblicket. Efter ett hopp
 tar ingen portal dig igen på några sekunder, så du kan inte studsa rakt
-tillbaka; alla andra kan fortfarande gå igenom.
+tillbaka; alla andra kan fortfarande gå igenom. Medan du väntar ser
+portalerna dämpade ut för dig, med en tunn båge som fylls runt var och en;
+när den sluts tar de dig igen.
 
 ## Skimrande portar och spruckna murar
 

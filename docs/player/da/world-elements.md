@@ -65,17 +65,22 @@ _Håndtag · åbner faldgitteret_.
 Nogle porte åbner i stedet fra en **trykplade**: en stenskive, der synker og
 bliver messingfarvet, mens nogen står på den. Porten lukker, når den sidste
 træder af, og dens plade åbner den igen et halvt sekund senere.
-Nogle plader svarer kun til ét hold.
+Nogle plader svarer kun til ét hold: sådan en plade bærer holdets form og
+farve, og porten, den åbner, viser den samme form.
 
 ## Portaler
 
 Gå ind i en **portal**, og du dukker straks op ved dens udgang. En portal går
 kun én vej. En portal, der virker, er en ring af runesten omkring en
-akvablå hvirvel; en, der er slukket, er en mørk skål med en stiplet grå ring,
+glødende hvirvel, og dens udgang gløder i samme farve, så du på et kort med
+flere portaler kan se, hvilken udgang der hører til hvilken. En, der er
+slukket, er en mørk skål med en stiplet grå ring,
 og et håndtag kan tænde den. Når du ankommer, markerer et hvidt glimt og en
 ring, der breder sig, øjeblikket. Efter et hop tager ingen portal dig igen i
 et par sekunder, så du ikke kan springe direkte tilbage; alle andre kan
-stadig gå igennem.
+stadig gå igennem. Mens du venter, ser portalerne dæmpede ud for dig, med
+en tynd bue, der fyldes op rundt om hver; når den lukker sig, tager de dig
+igen.
 
 ## Glitrende porte og revnede mure
 
