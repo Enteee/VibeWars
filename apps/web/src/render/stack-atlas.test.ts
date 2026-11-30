@@ -550,7 +550,7 @@ describe("StackAtlas creatures (#4171)", () => {
     }
   });
 
-  // All 14 looks at once, the worst case: a match bakes only those on the
+  // All 15 looks at once, the worst case: a match bakes only those on the
   // field. Raised from 2 MB by the architect for #4172 and #4173, and to
   // 4 MB for #4428, whose binding spirits turn in 16 headings, with room
   // for #4430's holy animal.
