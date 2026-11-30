@@ -29,8 +29,10 @@ import {
 
 // The figure draws on a canvas, which Node has none of: a bare one,
 // naming what it holds as the real one does.
-/** The title bar's status, as the last screen drawn put it there. */
+/** The title bar's crumbs and status, as the last screen drawn put them there, and how often. */
 const bar = vi.hoisted(() => ({
+  crumbs: [] as readonly unknown[],
+  shown: 0,
   status: [] as readonly unknown[],
   actions: [] as readonly unknown[],
 }));
@@ -38,9 +40,12 @@ const bar = vi.hoisted(() => ({
 vi.mock("./kit.js", async (original) => ({
   ...(await original<typeof Kit>()),
   screenBar: (options: {
+    readonly crumbs?: readonly unknown[];
     readonly status?: readonly unknown[];
     readonly actions?: readonly unknown[];
   }) => {
+    bar.crumbs = options.crumbs ?? [];
+    bar.shown += 1;
     bar.status = options.status ?? [];
     bar.actions = options.actions ?? [];
     return { back: undefined, release: () => undefined };
@@ -874,6 +879,17 @@ describe("the Team Lobby's body (#1460)", () => {
     expect(root.all("play-card")).toEqual([]);
     refresh(lobby("brann", "vote", { ...voteSide([]), size: 1 }));
     expect((bar.status as readonly FakeElement[])[0]?.text()).toContain(t("teamLobby.soloTitle"));
+  });
+
+  it("titles the bar Team Selection for either side and a spectator, drawn once (#4446)", () => {
+    for (const self of ["aria", "eli", "watcher"]) {
+      const shown = lobby(self, "vote", voteSide([]));
+      bar.shown = 0;
+      body(shown);
+      refresh(shown);
+      expect(bar.crumbs.at(-1)).toBe("Team Selection");
+      expect(bar.shown).toBe(1);
+    }
   });
 
   it("shows a spectator one line and nothing of either side", () => {

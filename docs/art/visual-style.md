@@ -302,7 +302,7 @@ swells and pops bubbles every frame.
 
 Worked example, ground (`ground-grain.png`, Arena Crossroads, before and
 after): the floor mottled in its own tones, grass tufts and stones scattered
-on it, the grid over both.
+on it.
 
 ![ground grain](visual-style/ground-grain.png)
 
@@ -313,7 +313,7 @@ and wear from its id; it carries its own grain. On a layered map
 `ground-dressing.ts` scatters the biome's marks over it, each one shape, one
 tone and one outline and at most `MARK_MAX` 16 units, as a tile sprite from
 the world's origin. Both are stencilled to the ground's outline, under
-paving, pits and bodies; the grid and the outline's edge draw over them. A
+paving, pits and bodies; the outline's edge draws over them; the floor has no grid (#4384). A
 patch of ground redrawn over a tunnel or in front of a pit gets the same
 ground at the same place.
 

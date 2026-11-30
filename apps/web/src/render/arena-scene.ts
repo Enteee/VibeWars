@@ -561,7 +561,7 @@ import {
   pavingTunnelPieces,
 } from "./paving-painter.js";
 import { withZoneLights } from "./zone-light.js";
-import { insideRuns, shownBoxes, shownFill } from "./cell-cover.js";
+import { shownBoxes, shownFill } from "./cell-cover.js";
 import {
   AtmosphereParticles,
   fogArtOf,
@@ -865,8 +865,6 @@ const OVERLAY_DEPTH = renderOrder({ kind: "ui" });
 const SHOT_GLOW_DEPTH = renderOrder({ kind: "shot-glow" });
 /** Over every world object, names and numbers included. */
 const EDGE_MARKER_DEPTH = renderOrder({ kind: "edge-marker" });
-/** How far apart the floor's grid lines are, world units. */
-const GRID_STEP = 64;
 /** The arena's icon sheet (#1671) and its frame map, as Phaser keys them. */
 const ATLAS = "arena-atlas";
 const ATLAS_MAP = "arena-atlas-map";
@@ -1052,9 +1050,8 @@ export class ArenaScene extends Phaser.Scene {
     {
       readonly ground: Phaser.GameObjects.Graphics;
       readonly seam: Phaser.GameObjects.Graphics;
-      /** The ground over its cover's pieces (#3484), faded with it, and the grid over that. */
+      /** The ground over its cover's pieces (#3484), faded with it. */
       grain: GroundPatch[];
-      readonly lines: Phaser.GameObjects.Graphics;
     }
   >();
   /**
@@ -5386,7 +5383,7 @@ export class ArenaScene extends Phaser.Scene {
     const line = 1 / next.zoom;
     const palette = arenaPalette(next.structure);
     const { ground } = next.structure;
-    this.drawFloor(palette, line);
+    this.drawFloor(line);
     this.drawGrain(next.structure, palette);
     this.drawOutside(next.structure.bounds, next.lighting);
     this.drawPaving(next.structure);
@@ -5648,11 +5645,7 @@ export class ArenaScene extends Phaser.Scene {
       ...(this.floorLines === undefined ? [] : [this.floorLines]),
       g,
       ...this.structureGraphics.values(),
-      ...[...this.tunnelCovers.values()].flatMap(({ ground, lines, seam }) => [
-        ground,
-        lines,
-        seam,
-      ]),
+      ...[...this.tunnelCovers.values()].flatMap(({ ground, seam }) => [ground, seam]),
       ...[...this.waterOverTunnels.values()].map(({ surface }) => surface),
       ...[...this.decksOverTunnels.values()].flat(),
       ...this.coversDrawn.flatMap(({ graphics }) =>
@@ -5758,7 +5751,7 @@ export class ArenaScene extends Phaser.Scene {
       this.occluders = [...seenFrom(this.mapOccluders, inside), ...this.objectOccluders()];
     }
     const step = this.reducedMotion ? 1 : (dt * (1 - TUNNEL_CUTAWAY_ALPHA)) / TUNNEL_CUTAWAY_FADE;
-    for (const [at, { ground, seam, grain, lines }] of this.tunnelCovers) {
+    for (const [at, { ground, seam, grain }] of this.tunnelCovers) {
       const target = inside.has(at) ? TUNNEL_CUTAWAY_ALPHA : 1;
       const alpha = ground.alpha;
       if (alpha !== target) {
@@ -5766,7 +5759,6 @@ export class ArenaScene extends Phaser.Scene {
           alpha < target ? Math.min(target, alpha + step) : Math.max(target, alpha - step);
         ground.setAlpha(next);
         seam.setAlpha(next);
-        lines.setAlpha(next);
         grain.forEach((piece) => piece.setAlpha(next));
       }
       for (const piece of this.pavingDrawn?.overTunnels.get(at) ?? []) {
@@ -6440,11 +6432,10 @@ export class ArenaScene extends Phaser.Scene {
    * so it covers them, each tunnel's seam over its paving (#3236).
    */
   private drawPits(structure: MapStructure, line: number, palette: ArenaPalette): void {
-    for (const [at, { ground, seam, grain, lines }] of this.tunnelCovers) {
+    for (const [at, { ground, seam, grain }] of this.tunnelCovers) {
       if (at >= structure.tunnels.length) {
         ground.destroy();
         seam.destroy();
-        lines.destroy();
         grain.forEach((piece) => {
           piece.destroy();
         });
@@ -6488,7 +6479,7 @@ export class ArenaScene extends Phaser.Scene {
       for (const passage of drawing.passages) {
         this.fillFan(pit, passage);
       }
-      this.drawGroundPatch(cover, lipLines, drawing.lip, line, palette);
+      this.drawGroundPatch(cover, drawing.lip, palette);
       this.lipGrain.push(...this.groundPatchGrain(drawing.lip, structure, palette, "lip-grain"));
       lipLines.lineStyle(line, palette.wallStroke, 1);
       this.strokeShape(lipLines, each.footprint);
@@ -6501,21 +6492,17 @@ export class ArenaScene extends Phaser.Scene {
           ground: this.add.graphics().setDepth(renderOrder({ kind: "tunnel-cover", deckLayer })),
           seam: this.add.graphics().setDepth(renderOrder({ kind: "tunnel-seam", deckLayer })),
           grain: [],
-          lines: this.add
-            .graphics()
-            .setDepth(renderOrder({ kind: "tunnel-grain", deckLayer, part: "lines" })),
         };
         this.tunnelCovers.set(at, drawn);
       }
       drawn.ground.clear();
       drawn.seam.clear();
-      drawn.lines.clear();
       drawn.grain.forEach((piece) => {
         piece.destroy();
       });
       drawn.grain = [];
       for (const piece of tunnelCover(structure, tunnel)) {
-        this.drawGroundPatch(drawn.ground, drawn.lines, piece, line, palette);
+        this.drawGroundPatch(drawn.ground, piece, palette);
         for (const grain of this.groundPatchGrain(piece, structure, palette, "tunnel-grain")) {
           drawn.grain.push(grain.setAlpha(drawn.ground.alpha));
         }
@@ -6590,7 +6577,10 @@ export class ArenaScene extends Phaser.Scene {
     const ys = outline.map(({ y }) => y);
     const [left, top] = [Math.min(...xs), Math.min(...ys)];
     const [width, height] = [Math.max(...xs) - left, Math.max(...ys) - top];
-    const depth = renderOrder({ kind, deckLayer: structure.ground, part: "grain" });
+    const deckLayer = structure.ground;
+    const depth = renderOrder(
+      kind === "tunnel-grain" ? { kind, deckLayer } : { kind, deckLayer, part: "grain" },
+    );
     return [
       this.groundQuad(left, top, width, height).setDepth(depth),
       this.add
@@ -6601,15 +6591,10 @@ export class ArenaScene extends Phaser.Scene {
     ];
   }
 
-  /**
-   * The floor over the box `outline`, as `drawFloor` draws it there, and
-   * its grid on `lines`, which draws over the patch's grain (#3484).
-   */
+  /** The floor over the box `outline`, as `drawFloor` draws it there. */
   private drawGroundPatch(
     g: Phaser.GameObjects.Graphics,
-    lines: Phaser.GameObjects.Graphics,
     outline: readonly Vec2[],
-    line: number,
     palette: ArenaPalette,
   ): void {
     const xs = outline.map(({ x }) => x);
@@ -6618,16 +6603,6 @@ export class ArenaScene extends Phaser.Scene {
     const [top, bottom] = [Math.min(...ys), Math.max(...ys)];
     g.fillStyle(palette.floor ?? 0, 1);
     g.fillRect(left, top, right - left, bottom - top);
-    if (palette.grid === undefined) {
-      return;
-    }
-    lines.lineStyle(line, palette.grid, 1);
-    for (let x = Math.ceil(left / GRID_STEP) * GRID_STEP; x <= right; x += GRID_STEP) {
-      lines.lineBetween(x, top, x, bottom);
-    }
-    for (let y = Math.ceil(top / GRID_STEP) * GRID_STEP; y <= bottom; y += GRID_STEP) {
-      lines.lineBetween(left, y, right, y);
-    }
   }
 
   /**
@@ -7043,20 +7018,24 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   /**
-   * The floor's grid, under the water and the ward circles on it (#2984),
-   * over the floor `drawGrain` lays in its material (#4309). On a map with
-   * a ground outline (#3066) its edge is traced over both. The grid and
-   * the edge are on `floorLines`, over the floor's grain (#3484).
+   * The floor's edge, under the water and the ward circles on it (#2984),
+   * over the floor `drawGrain` lays in its material (#4309): the arena's
+   * rectangle edged in `wall-stroke`, or on a map with a ground outline
+   * (#3066) that outline traced. It is on `floorLines`, over the floor's
+   * grain (#3484).
    */
-  private drawFloor(palette: ArenaPalette, line: number): void {
+  private drawFloor(line: number): void {
     const lines = this.floorLines;
     if (lines === undefined) {
       return;
     }
     lines.clear();
     const { bounds } = this.snapshot.structure;
-    this.drawGrid(lines, line, palette);
-    if (bounds.kind === "outline") {
+    if (bounds.kind === "rect") {
+      const { width, height } = this.arena;
+      lines.lineStyle(line, WALL_STROKE, 1);
+      lines.strokeRect(0, 0, width, height);
+    } else {
       paintOutsideEdge(
         {
           lineStyle: (width, colour, alpha) => lines.lineStyle(width, colour, alpha),
@@ -7091,7 +7070,7 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   /**
-   * The ground's floor and dressing (#3484, #4309), under its grid: the
+   * The ground's floor and dressing (#3484, #4309), under its edge: the
    * floor in its baked material, one quad over the arena, then sprites
    * tiled from the world's origin with the biome's dressing, over the
    * boxes no deck that is up draws over opaque (#3671), and on a map with
@@ -8078,46 +8057,6 @@ export class ArenaScene extends Phaser.Scene {
       shore: (outline) =>
         outline.map((a, k) => [a, outline[(k + 1) % outline.length] ?? a] as const),
     };
-  }
-
-  /**
-   * The grid over the arena's bounds, not the screen: over its rectangle,
-   * edged in `wall-stroke`, or inside its outline (#3066), whose edge the
-   * outside draws. Past either is `bg` or the outside. A ground not
-   * laid in tiles, as river ice is not, has no grid.
-   */
-  private drawGrid(g: Phaser.GameObjects.Graphics, line: number, palette: ArenaPalette): void {
-    const { width, height } = this.arena;
-    const { bounds } = this.snapshot.structure;
-    const { grid } = palette;
-    if (bounds.kind === "outline") {
-      if (grid === undefined) {
-        return;
-      }
-      g.lineStyle(line, grid, 1);
-      for (let x = 0; x <= width; x += GRID_STEP) {
-        for (const [from, to] of insideRuns(bounds.outline, "x", x)) {
-          g.lineBetween(x, from, x, to);
-        }
-      }
-      for (let y = 0; y <= height; y += GRID_STEP) {
-        for (const [from, to] of insideRuns(bounds.outline, "y", y)) {
-          g.lineBetween(from, y, to, y);
-        }
-      }
-      return;
-    }
-    if (grid !== undefined) {
-      g.lineStyle(line, grid, 1);
-      for (let x = 0; x <= width; x += GRID_STEP) {
-        g.lineBetween(x, 0, x, height);
-      }
-      for (let y = 0; y <= height; y += GRID_STEP) {
-        g.lineBetween(0, y, width, y);
-      }
-    }
-    g.lineStyle(line, WALL_STROKE, 1);
-    g.strokeRect(0, 0, width, height);
   }
 }
 

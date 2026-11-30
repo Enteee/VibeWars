@@ -1411,8 +1411,7 @@ export default {
   "teamLobby.captainMark": "K",
   "teamLobby.claimTitle": "Bir karakter al",
   "teamLobby.closeBuildsDrawer": "Takım Dizilimlerini kapat",
-  "teamLobby.crumb": "Takım Lobisi",
-  "teamLobby.crumbTeam": "Takım Lobisi · Takım {team}",
+  "teamLobby.crumb": "Takım Seçimi",
   "teamLobby.drawerShowing": "{size} oyunculuk dizilimler gösteriliyor",
   "teamLobby.drawerShowingHidden": {
     one: "{size} oyunculuk dizilimler gösteriliyor · {count} gizli",

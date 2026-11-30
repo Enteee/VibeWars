@@ -1503,8 +1503,7 @@ export default {
   "teamLobby.captainMark": "C",
   "teamLobby.claimTitle": "Prends un personnage",
   "teamLobby.closeBuildsDrawer": "Fermer tes Builds d'équipe",
-  "teamLobby.crumb": "Salon d'équipe",
-  "teamLobby.crumbTeam": "Salon d'équipe · Équipe {team}",
+  "teamLobby.crumb": "Sélection d'équipe",
   "teamLobby.drawerShowing": "Builds à {size} joueurs affichés",
   "teamLobby.drawerShowingHidden": {
     one: "Builds à {size} joueurs affichés · {count} autre masqué",

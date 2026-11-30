@@ -1531,8 +1531,7 @@ export default {
   "teamLobby.captainMark": "К",
   "teamLobby.claimTitle": "Візьми персонажа",
   "teamLobby.closeBuildsDrawer": "Закрити «Твої командні білди»",
-  "teamLobby.crumb": "Командне лобі",
-  "teamLobby.crumbTeam": "Командне лобі · Команда {team}",
+  "teamLobby.crumb": "Вибір команди",
   "teamLobby.drawerShowing": "Показано білди розміру {size}",
   "teamLobby.drawerShowingHidden": {
     one: "Показано білди розміру {size} · {count} інший приховано",
