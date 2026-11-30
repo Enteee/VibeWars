@@ -108,4665 +108,4671 @@
       "w": 48,
       "h": 48
     },
-    "creature/spirit": {
+    "creature/binding-spirit": {
       "x": 392,
+      "y": 49,
+      "w": 48,
+      "h": 48
+    },
+    "creature/nature-spirit": {
+      "x": 441,
       "y": 49,
       "w": 48,
       "h": 48
     },
     "creature/priest": {
-      "x": 441,
-      "y": 49,
+      "x": 0,
+      "y": 98,
       "w": 48,
       "h": 48
     },
     "creature/guild-lord": {
-      "x": 0,
+      "x": 49,
       "y": 98,
       "w": 48,
       "h": 48
     },
     "creature/guard": {
-      "x": 49,
+      "x": 98,
       "y": 98,
       "w": 48,
       "h": 48
     },
     "creature/ghostly-hero": {
-      "x": 98,
+      "x": 147,
       "y": 98,
       "w": 48,
       "h": 48
     },
     "creature/rat": {
-      "x": 147,
+      "x": 196,
       "y": 98,
       "w": 48,
       "h": 48
     },
     "ground/ranger.barbed-trap": {
-      "x": 196,
+      "x": 245,
       "y": 98,
       "w": 48,
       "h": 48
     },
     "ground/ranger.flame-trap": {
-      "x": 245,
+      "x": 294,
       "y": 98,
       "w": 48,
       "h": 48
     },
     "ground/ranger.dust-trap": {
-      "x": 294,
+      "x": 343,
       "y": 98,
       "w": 48,
       "h": 48
     },
     "ground/ranger.spike-trap": {
-      "x": 343,
+      "x": 392,
       "y": 98,
       "w": 48,
       "h": 48
     },
     "ground/ranger.vipers-nest": {
-      "x": 392,
+      "x": 441,
       "y": 98,
       "w": 48,
       "h": 48
     },
     "ground/ranger.tripwire": {
-      "x": 441,
-      "y": 98,
+      "x": 0,
+      "y": 147,
       "w": 48,
       "h": 48
     },
     "ground/ranger.smoke-trap": {
-      "x": 0,
+      "x": 49,
       "y": 147,
       "w": 48,
       "h": 48
     },
     "ground/ranger.healing-spring": {
-      "x": 49,
+      "x": 98,
       "y": 147,
       "w": 48,
       "h": 48
     },
     "ground/ranger.snare": {
-      "x": 98,
+      "x": 147,
       "y": 147,
       "w": 48,
       "h": 48
     },
     "ground/ranger.piercing-trap": {
-      "x": 147,
+      "x": 196,
       "y": 147,
       "w": 48,
       "h": 48
     },
     "ground/monk.symbol-of-wrath": {
-      "x": 196,
+      "x": 245,
       "y": 147,
       "w": 48,
       "h": 48
     },
     "ground/monk.ray-of-judgment": {
-      "x": 245,
+      "x": 294,
       "y": 147,
       "w": 48,
       "h": 48
     },
     "ground/monk.kirins-wrath": {
-      "x": 294,
+      "x": 343,
       "y": 147,
       "w": 48,
       "h": 48
     },
     "ground/necromancer.well-of-suffering": {
-      "x": 343,
+      "x": 392,
       "y": 147,
       "w": 48,
       "h": 48
     },
     "ground/necromancer.well-of-the-profane": {
-      "x": 392,
+      "x": 441,
       "y": 147,
       "w": 48,
       "h": 48
     },
     "ground/necromancer.well-of-silence": {
-      "x": 441,
-      "y": 147,
+      "x": 0,
+      "y": 196,
       "w": 48,
       "h": 48
     },
     "ground/necromancer.well-of-darkness": {
-      "x": 0,
+      "x": 49,
       "y": 196,
       "w": 48,
       "h": 48
     },
     "ground/necromancer.well-of-ruin": {
-      "x": 49,
+      "x": 98,
       "y": 196,
       "w": 48,
       "h": 48
     },
     "ground/necromancer.well-of-blood": {
-      "x": 98,
+      "x": 147,
       "y": 196,
       "w": 48,
       "h": 48
     },
     "ground/necromancer.well-of-power": {
-      "x": 147,
+      "x": 196,
       "y": 196,
       "w": 48,
       "h": 48
     },
     "ground/necromancer.well-of-weariness": {
-      "x": 196,
+      "x": 245,
       "y": 196,
       "w": 48,
       "h": 48
     },
     "ground/necromancer.putrid-explosion": {
-      "x": 245,
+      "x": 294,
       "y": 196,
       "w": 48,
       "h": 48
     },
     "ground/mesmer.chaos-storm": {
-      "x": 294,
+      "x": 343,
       "y": 196,
       "w": 48,
       "h": 48
     },
     "ground/elementalist.ward-against-melee": {
-      "x": 343,
+      "x": 392,
       "y": 196,
       "w": 48,
       "h": 48
     },
     "ground/elementalist.meteor-shower": {
-      "x": 392,
+      "x": 441,
       "y": 196,
       "w": 48,
       "h": 48
     },
     "ground/elementalist.fire-storm": {
-      "x": 441,
-      "y": 196,
+      "x": 0,
+      "y": 245,
       "w": 48,
       "h": 48
     },
     "ground/elementalist.maelstrom": {
-      "x": 0,
+      "x": 49,
       "y": 245,
       "w": 48,
       "h": 48
     },
     "ground/elementalist.lava-font": {
-      "x": 49,
+      "x": 98,
       "y": 245,
       "w": 48,
       "h": 48
     },
     "ground/elementalist.ward-against-elements": {
-      "x": 98,
+      "x": 147,
       "y": 245,
       "w": 48,
       "h": 48
     },
     "ground/elementalist.unsteady-ground": {
-      "x": 147,
+      "x": 196,
       "y": 245,
       "w": 48,
       "h": 48
     },
     "ground/elementalist.ward-against-foes": {
-      "x": 196,
+      "x": 245,
       "y": 245,
       "w": 48,
       "h": 48
     },
     "ground/elementalist.ward-of-stability": {
-      "x": 245,
+      "x": 294,
       "y": 245,
       "w": 48,
       "h": 48
     },
     "ground/elementalist.eruption": {
-      "x": 294,
+      "x": 343,
       "y": 245,
       "w": 48,
       "h": 48
     },
     "ground/elementalist.breath-of-fire": {
-      "x": 343,
-      "y": 245,
-      "w": 48,
-      "h": 48
-    },
-    "ground/elementalist.ward-against-harm": {
       "x": 392,
       "y": 245,
       "w": 48,
       "h": 48
     },
-    "ground/elementalist.churning-earth": {
+    "ground/elementalist.ward-against-harm": {
       "x": 441,
       "y": 245,
       "w": 48,
       "h": 48
     },
-    "ground/elementalist.searing-heat": {
+    "ground/elementalist.churning-earth": {
       "x": 0,
       "y": 294,
       "w": 48,
       "h": 48
     },
-    "ground/elementalist.bed-of-coals": {
+    "ground/elementalist.searing-heat": {
       "x": 49,
       "y": 294,
       "w": 48,
       "h": 48
     },
-    "ground/elementalist.ward-of-weakness": {
+    "ground/elementalist.bed-of-coals": {
       "x": 98,
       "y": 294,
       "w": 48,
       "h": 48
     },
-    "ground/elementalist.savannah-heat": {
+    "ground/elementalist.ward-of-weakness": {
       "x": 147,
       "y": 294,
       "w": 48,
       "h": 48
     },
-    "ground/elementalist.teinais-heat": {
+    "ground/elementalist.savannah-heat": {
       "x": 196,
       "y": 294,
       "w": 48,
       "h": 48
     },
-    "ground/elementalist.sandstorm": {
+    "ground/elementalist.teinais-heat": {
       "x": 245,
       "y": 294,
       "w": 48,
       "h": 48
     },
-    "ground/ritualist.spirit-rift": {
+    "ground/elementalist.sandstorm": {
       "x": 294,
       "y": 294,
       "w": 48,
       "h": 48
     },
-    "skill-type/attack": {
+    "ground/ritualist.spirit-rift": {
       "x": 343,
+      "y": 294,
+      "w": 48,
+      "h": 48
+    },
+    "skill-type/attack": {
+      "x": 392,
       "y": 294,
       "w": 32,
       "h": 32
     },
     "skill-type/binding-ritual": {
-      "x": 376,
+      "x": 425,
       "y": 294,
       "w": 32,
       "h": 32
     },
     "skill-type/chant": {
-      "x": 409,
+      "x": 458,
       "y": 294,
       "w": 32,
       "h": 32
     },
     "skill-type/echo": {
-      "x": 442,
-      "y": 294,
+      "x": 0,
+      "y": 343,
       "w": 32,
       "h": 32
     },
     "skill-type/enchantment": {
-      "x": 475,
-      "y": 294,
+      "x": 33,
+      "y": 343,
       "w": 32,
       "h": 32
     },
     "skill-type/form": {
-      "x": 0,
+      "x": 66,
       "y": 343,
       "w": 32,
       "h": 32
     },
     "skill-type/glyph": {
-      "x": 33,
-      "y": 343,
-      "w": 32,
-      "h": 32
-    },
-    "skill-type/hex": {
-      "x": 66,
-      "y": 343,
-      "w": 32,
-      "h": 32
-    },
-    "skill-type/item-spell": {
       "x": 99,
       "y": 343,
       "w": 32,
       "h": 32
     },
-    "skill-type/nature-ritual": {
+    "skill-type/hex": {
       "x": 132,
       "y": 343,
       "w": 32,
       "h": 32
     },
-    "skill-type/pet-attack": {
+    "skill-type/item-spell": {
       "x": 165,
       "y": 343,
       "w": 32,
       "h": 32
     },
-    "skill-type/preparation": {
+    "skill-type/nature-ritual": {
       "x": 198,
+      "y": 343,
+      "w": 32,
+      "h": 32
+    },
+    "skill-type/pet-attack": {
+      "x": 231,
+      "y": 343,
+      "w": 32,
+      "h": 32
+    },
+    "skill-type/preparation": {
+      "x": 264,
       "y": 343,
       "w": 32,
       "h": 32
     },
     "skill-type/shout": {
-      "x": 231,
+      "x": 297,
       "y": 343,
       "w": 32,
       "h": 32
     },
     "skill-type/signet": {
-      "x": 264,
+      "x": 330,
       "y": 343,
       "w": 32,
       "h": 32
     },
     "skill-type/skill": {
-      "x": 297,
+      "x": 363,
       "y": 343,
       "w": 32,
       "h": 32
     },
     "skill-type/spell": {
-      "x": 330,
+      "x": 396,
       "y": 343,
       "w": 32,
       "h": 32
     },
     "skill-type/stance": {
-      "x": 363,
-      "y": 343,
-      "w": 32,
-      "h": 32
-    },
-    "skill-type/trap": {
-      "x": 396,
-      "y": 343,
-      "w": 32,
-      "h": 32
-    },
-    "skill-type/ward": {
       "x": 429,
       "y": 343,
       "w": 32,
       "h": 32
     },
-    "skill-type/weapon-spell": {
+    "skill-type/trap": {
       "x": 462,
       "y": 343,
       "w": 32,
       "h": 32
     },
-    "skill-type/well": {
+    "skill-type/ward": {
       "x": 0,
+      "y": 376,
+      "w": 32,
+      "h": 32
+    },
+    "skill-type/weapon-spell": {
+      "x": 33,
+      "y": 376,
+      "w": 32,
+      "h": 32
+    },
+    "skill-type/well": {
+      "x": 66,
       "y": 376,
       "w": 32,
       "h": 32
     },
     "projectile-glow/glow": {
-      "x": 33,
+      "x": 99,
       "y": 376,
       "w": 32,
       "h": 32
     },
     "status/aegis": {
-      "x": 66,
+      "x": 132,
       "y": 376,
       "w": 16,
       "h": 16
     },
     "status/aggressive-refrain": {
-      "x": 83,
+      "x": 149,
       "y": 376,
       "w": 16,
       "h": 16
     },
     "status/agony": {
-      "x": 100,
+      "x": 166,
       "y": 376,
       "w": 16,
       "h": 16
     },
     "status/air-attunement": {
-      "x": 117,
+      "x": 183,
       "y": 376,
       "w": 16,
       "h": 16
     },
     "status/air-of-disenchantment": {
-      "x": 134,
+      "x": 200,
       "y": 376,
       "w": 16,
       "h": 16
     },
     "status/air-of-enchantment": {
-      "x": 151,
+      "x": 217,
       "y": 376,
       "w": 16,
       "h": 16
     },
     "status/amity": {
-      "x": 168,
+      "x": 234,
       "y": 376,
       "w": 16,
       "h": 16
     },
     "status/ancestors-rage": {
-      "x": 185,
+      "x": 251,
       "y": 376,
       "w": 16,
       "h": 16
     },
     "status/ancestors-visage": {
-      "x": 202,
+      "x": 268,
       "y": 376,
       "w": 16,
       "h": 16
     },
     "status/angelic-bond": {
-      "x": 219,
+      "x": 285,
       "y": 376,
       "w": 16,
       "h": 16
     },
     "status/angelic-protection": {
-      "x": 236,
+      "x": 302,
       "y": 376,
       "w": 16,
       "h": 16
     },
     "status/anguished-was-lingwah": {
-      "x": 253,
+      "x": 319,
       "y": 376,
       "w": 16,
       "h": 16
     },
     "status/anthem-of-disruption": {
-      "x": 270,
+      "x": 336,
       "y": 376,
       "w": 16,
       "h": 16
     },
     "status/anthem-of-envy": {
-      "x": 287,
+      "x": 353,
       "y": 376,
       "w": 16,
       "h": 16
     },
     "status/anthem-of-flame": {
-      "x": 304,
+      "x": 370,
       "y": 376,
       "w": 16,
       "h": 16
     },
     "status/anthem-of-fury": {
-      "x": 321,
+      "x": 387,
       "y": 376,
       "w": 16,
       "h": 16
     },
     "status/anthem-of-guidance": {
-      "x": 338,
+      "x": 404,
       "y": 376,
       "w": 16,
       "h": 16
     },
     "status/anthem-of-weariness": {
-      "x": 355,
+      "x": 421,
       "y": 376,
       "w": 16,
       "h": 16
     },
     "status/apply-poison": {
-      "x": 372,
+      "x": 438,
       "y": 376,
       "w": 16,
       "h": 16
     },
     "status/arcane-conundrum": {
-      "x": 389,
+      "x": 455,
       "y": 376,
       "w": 16,
       "h": 16
     },
     "status/arcane-echo": {
-      "x": 406,
+      "x": 472,
       "y": 376,
       "w": 16,
       "h": 16
     },
     "status/arcane-languor": {
-      "x": 423,
+      "x": 489,
       "y": 376,
       "w": 16,
       "h": 16
     },
     "status/arcane-zeal": {
-      "x": 440,
-      "y": 376,
+      "x": 0,
+      "y": 409,
       "w": 16,
       "h": 16
     },
     "status/archers-signet": {
-      "x": 457,
-      "y": 376,
+      "x": 17,
+      "y": 409,
       "w": 16,
       "h": 16
     },
     "status/aria-of-restoration": {
-      "x": 474,
-      "y": 376,
+      "x": 34,
+      "y": 409,
       "w": 16,
       "h": 16
     },
     "status/aria-of-zeal": {
-      "x": 491,
-      "y": 376,
+      "x": 51,
+      "y": 409,
       "w": 16,
       "h": 16
     },
     "status/armor-boost": {
-      "x": 0,
+      "x": 68,
       "y": 409,
       "w": 16,
       "h": 16
     },
     "status/armor-of-frost": {
-      "x": 17,
+      "x": 85,
       "y": 409,
       "w": 16,
       "h": 16
     },
     "status/armor-of-mist": {
-      "x": 34,
+      "x": 102,
       "y": 409,
       "w": 16,
       "h": 16
     },
     "status/armor-of-sanctity": {
-      "x": 51,
+      "x": 119,
       "y": 409,
       "w": 16,
       "h": 16
     },
     "status/armor-of-unfeeling": {
-      "x": 68,
+      "x": 136,
       "y": 409,
       "w": 16,
       "h": 16
     },
     "status/ash-blast": {
-      "x": 85,
+      "x": 153,
       "y": 409,
       "w": 16,
       "h": 16
     },
     "status/assassins-promise": {
-      "x": 102,
+      "x": 170,
       "y": 409,
       "w": 16,
       "h": 16
     },
     "status/assassins-remedy": {
-      "x": 119,
+      "x": 187,
       "y": 409,
       "w": 16,
       "h": 16
     },
     "status/atrophy": {
-      "x": 136,
+      "x": 204,
       "y": 409,
       "w": 16,
       "h": 16
     },
     "status/attackers-insight": {
-      "x": 153,
+      "x": 221,
       "y": 409,
       "w": 16,
       "h": 16
     },
     "status/attuned-was-songkai": {
-      "x": 170,
+      "x": 238,
       "y": 409,
       "w": 16,
       "h": 16
     },
     "status/augury-of-death": {
-      "x": 187,
+      "x": 255,
       "y": 409,
       "w": 16,
       "h": 16
     },
     "status/aura-of-displacement": {
-      "x": 204,
+      "x": 272,
       "y": 409,
       "w": 16,
       "h": 16
     },
     "status/aura-of-faith": {
-      "x": 221,
+      "x": 289,
       "y": 409,
       "w": 16,
       "h": 16
     },
     "status/aura-of-restoration": {
-      "x": 238,
+      "x": 306,
       "y": 409,
       "w": 16,
       "h": 16
     },
     "status/aura-of-stability": {
-      "x": 255,
+      "x": 323,
       "y": 409,
       "w": 16,
       "h": 16
     },
     "status/aura-of-the-lich": {
-      "x": 272,
+      "x": 340,
       "y": 409,
       "w": 16,
       "h": 16
     },
     "status/aura-of-thorns": {
-      "x": 289,
+      "x": 357,
       "y": 409,
       "w": 16,
       "h": 16
     },
     "status/auspicious-incantation": {
-      "x": 306,
+      "x": 374,
       "y": 409,
       "w": 16,
       "h": 16
     },
     "status/auspicious-parry": {
-      "x": 323,
+      "x": 391,
       "y": 409,
       "w": 16,
       "h": 16
     },
     "status/avatar-of-balthazar": {
-      "x": 340,
+      "x": 408,
       "y": 409,
       "w": 16,
       "h": 16
     },
     "status/avatar-of-dwayna": {
-      "x": 357,
+      "x": 425,
       "y": 409,
       "w": 16,
       "h": 16
     },
     "status/avatar-of-grenth": {
-      "x": 374,
+      "x": 442,
       "y": 409,
       "w": 16,
       "h": 16
     },
     "status/avatar-of-lyssa": {
-      "x": 391,
+      "x": 459,
       "y": 409,
       "w": 16,
       "h": 16
     },
     "status/avatar-of-melandru": {
-      "x": 408,
+      "x": 476,
       "y": 409,
       "w": 16,
       "h": 16
     },
     "status/awaken-the-blood": {
-      "x": 425,
+      "x": 493,
       "y": 409,
       "w": 16,
       "h": 16
     },
     "status/backfire": {
-      "x": 442,
-      "y": 409,
+      "x": 0,
+      "y": 426,
       "w": 16,
       "h": 16
     },
     "status/balanced-stance": {
-      "x": 459,
-      "y": 409,
+      "x": 17,
+      "y": 426,
       "w": 16,
       "h": 16
     },
     "status/ballad-of-restoration": {
-      "x": 476,
-      "y": 409,
+      "x": 34,
+      "y": 426,
       "w": 16,
       "h": 16
     },
     "status/balthazars-aura": {
-      "x": 493,
-      "y": 409,
+      "x": 51,
+      "y": 426,
       "w": 16,
       "h": 16
     },
     "status/balthazars-pendulum": {
-      "x": 0,
+      "x": 68,
       "y": 426,
       "w": 16,
       "h": 16
     },
     "status/balthazars-rage": {
-      "x": 17,
+      "x": 85,
       "y": 426,
       "w": 16,
       "h": 16
     },
     "status/balthazars-spirit": {
-      "x": 34,
+      "x": 102,
       "y": 426,
       "w": 16,
       "h": 16
     },
     "status/barbed-arrows": {
-      "x": 51,
+      "x": 119,
       "y": 426,
       "w": 16,
       "h": 16
     },
     "status/barbed-arrows-armor": {
-      "x": 68,
+      "x": 136,
       "y": 426,
       "w": 16,
       "h": 16
     },
     "status/barbs": {
-      "x": 85,
+      "x": 153,
       "y": 426,
       "w": 16,
       "h": 16
     },
     "status/battle-rage": {
-      "x": 102,
+      "x": 170,
       "y": 426,
       "w": 16,
       "h": 16
     },
     "status/berserker-stance": {
-      "x": 119,
+      "x": 187,
       "y": 426,
       "w": 16,
       "h": 16
     },
     "status/bestial-fury": {
-      "x": 136,
+      "x": 204,
       "y": 426,
       "w": 16,
       "h": 16
     },
     "status/binding-chains": {
-      "x": 153,
+      "x": 221,
       "y": 426,
       "w": 16,
       "h": 16
     },
     "status/bladeturn-refrain": {
-      "x": 170,
+      "x": 238,
       "y": 426,
       "w": 16,
       "h": 16
     },
     "status/blazing-finale": {
-      "x": 187,
+      "x": 255,
       "y": 426,
       "w": 16,
       "h": 16
     },
     "status/bleeding": {
-      "x": 204,
+      "x": 272,
       "y": 426,
       "w": 16,
       "h": 16
     },
     "status/blessed-aura": {
-      "x": 221,
+      "x": 289,
       "y": 426,
       "w": 16,
       "h": 16
     },
     "status/blind": {
-      "x": 238,
+      "x": 306,
       "y": 426,
       "w": 16,
       "h": 16
     },
     "status/blind-was-mingson": {
-      "x": 255,
+      "x": 323,
       "y": 426,
       "w": 16,
       "h": 16
     },
     "status/blood-bond": {
-      "x": 272,
+      "x": 340,
       "y": 426,
       "w": 16,
       "h": 16
     },
     "status/blood-is-power": {
-      "x": 289,
+      "x": 357,
       "y": 426,
       "w": 16,
       "h": 16
     },
     "status/blood-renewal": {
-      "x": 306,
+      "x": 374,
       "y": 426,
       "w": 16,
       "h": 16
     },
     "status/blood-ritual": {
-      "x": 323,
+      "x": 391,
       "y": 426,
       "w": 16,
       "h": 16
     },
     "status/blurred-vision": {
-      "x": 340,
+      "x": 408,
       "y": 426,
       "w": 16,
       "h": 16
     },
     "status/bonettis-defense": {
-      "x": 357,
+      "x": 425,
       "y": 426,
       "w": 16,
       "h": 16
     },
     "status/boon-of-creation": {
-      "x": 374,
+      "x": 442,
       "y": 426,
       "w": 16,
       "h": 16
     },
     "status/boon-signet": {
-      "x": 391,
+      "x": 459,
       "y": 426,
       "w": 16,
       "h": 16
     },
     "status/brace-yourself": {
-      "x": 408,
+      "x": 476,
       "y": 426,
       "w": 16,
       "h": 16
     },
     "status/brambles": {
-      "x": 425,
+      "x": 493,
       "y": 426,
       "w": 16,
       "h": 16
     },
     "status/brutal-weapon": {
-      "x": 442,
-      "y": 426,
+      "x": 0,
+      "y": 443,
       "w": 16,
       "h": 16
     },
     "status/bulls-charge": {
-      "x": 459,
-      "y": 426,
+      "x": 17,
+      "y": 443,
       "w": 16,
       "h": 16
     },
     "status/burning": {
-      "x": 476,
-      "y": 426,
+      "x": 34,
+      "y": 443,
       "w": 16,
       "h": 16
     },
     "status/burning-refrain": {
-      "x": 493,
-      "y": 426,
+      "x": 51,
+      "y": 443,
       "w": 16,
       "h": 16
     },
     "status/burning-shield": {
-      "x": 0,
+      "x": 68,
       "y": 443,
       "w": 16,
       "h": 16
     },
     "status/burning-speed": {
-      "x": 17,
+      "x": 85,
       "y": 443,
       "w": 16,
       "h": 16
     },
     "status/burst-of-aggression": {
-      "x": 34,
+      "x": 102,
       "y": 443,
       "w": 16,
       "h": 16
     },
     "status/cacophony": {
-      "x": 51,
+      "x": 119,
       "y": 443,
       "w": 16,
       "h": 16
     },
     "status/calculated-risk": {
-      "x": 68,
+      "x": 136,
       "y": 443,
       "w": 16,
       "h": 16
     },
     "status/call-of-haste": {
-      "x": 85,
+      "x": 153,
       "y": 443,
       "w": 16,
       "h": 16
     },
     "status/call-of-protection": {
-      "x": 102,
+      "x": 170,
       "y": 443,
       "w": 16,
       "h": 16
     },
     "status/cant-touch-this": {
-      "x": 119,
+      "x": 187,
       "y": 443,
       "w": 16,
       "h": 16
     },
     "status/channeling": {
-      "x": 136,
+      "x": 204,
       "y": 443,
       "w": 16,
       "h": 16
     },
     "status/charge": {
-      "x": 153,
+      "x": 221,
       "y": 443,
       "w": 16,
       "h": 16
     },
     "status/charging-strike": {
-      "x": 170,
+      "x": 238,
       "y": 443,
       "w": 16,
       "h": 16
     },
     "status/chilling-winds": {
-      "x": 187,
+      "x": 255,
       "y": 443,
       "w": 16,
       "h": 16
     },
     "status/choking-gas": {
-      "x": 204,
+      "x": 272,
       "y": 443,
       "w": 16,
       "h": 16
     },
     "status/chorus-of-restoration": {
-      "x": 221,
+      "x": 289,
       "y": 443,
       "w": 16,
       "h": 16
     },
     "status/clumsiness": {
-      "x": 238,
+      "x": 306,
       "y": 443,
       "w": 16,
       "h": 16
     },
     "status/conflagration": {
-      "x": 255,
+      "x": 323,
       "y": 443,
       "w": 16,
       "h": 16
     },
     "status/confusing-images": {
-      "x": 272,
+      "x": 340,
       "y": 443,
       "w": 16,
       "h": 16
     },
     "status/conjure-flame": {
-      "x": 289,
+      "x": 357,
       "y": 443,
       "w": 16,
       "h": 16
     },
     "status/conjure-frost": {
-      "x": 306,
+      "x": 374,
       "y": 443,
       "w": 16,
       "h": 16
     },
     "status/conjure-lightning": {
-      "x": 323,
+      "x": 391,
       "y": 443,
       "w": 16,
       "h": 16
     },
     "status/conjure-nightmare": {
-      "x": 340,
+      "x": 408,
       "y": 443,
       "w": 16,
       "h": 16
     },
     "status/conjure-phantasm": {
-      "x": 357,
+      "x": 425,
       "y": 443,
       "w": 16,
       "h": 16
     },
     "status/contagion": {
-      "x": 374,
+      "x": 442,
       "y": 443,
       "w": 16,
       "h": 16
     },
     "status/convert-hexes": {
-      "x": 391,
+      "x": 459,
       "y": 443,
       "w": 16,
       "h": 16
     },
     "status/conviction": {
-      "x": 408,
+      "x": 476,
       "y": 443,
       "w": 16,
       "h": 16
     },
     "status/corrupt-enchantment": {
-      "x": 425,
+      "x": 493,
       "y": 443,
       "w": 16,
       "h": 16
     },
     "status/cracked-armor": {
-      "x": 442,
-      "y": 443,
+      "x": 0,
+      "y": 460,
       "w": 16,
       "h": 16
     },
     "status/crippled": {
-      "x": 459,
-      "y": 443,
+      "x": 17,
+      "y": 460,
       "w": 16,
       "h": 16
     },
     "status/crippling-anguish": {
-      "x": 476,
-      "y": 443,
+      "x": 34,
+      "y": 460,
       "w": 16,
       "h": 16
     },
     "status/crippling-anthem": {
-      "x": 493,
-      "y": 443,
+      "x": 51,
+      "y": 460,
       "w": 16,
       "h": 16
     },
     "status/critical-defenses": {
-      "x": 0,
+      "x": 68,
       "y": 460,
       "w": 16,
       "h": 16
     },
     "status/critical-eye": {
-      "x": 17,
+      "x": 85,
       "y": 460,
       "w": 16,
       "h": 16
     },
     "status/cruel-was-daoshen": {
-      "x": 34,
+      "x": 102,
       "y": 460,
       "w": 16,
       "h": 16
     },
     "status/cultists-fervor": {
-      "x": 51,
+      "x": 119,
       "y": 460,
       "w": 16,
       "h": 16
     },
     "status/dark-apostasy": {
-      "x": 68,
+      "x": 136,
       "y": 460,
       "w": 16,
       "h": 16
     },
     "status/dark-aura": {
-      "x": 85,
+      "x": 153,
       "y": 460,
       "w": 16,
       "h": 16
     },
     "status/dark-bond": {
-      "x": 102,
+      "x": 170,
       "y": 460,
       "w": 16,
       "h": 16
     },
     "status/dark-escape": {
-      "x": 119,
+      "x": 187,
       "y": 460,
       "w": 16,
       "h": 16
     },
     "status/dark-fury": {
-      "x": 136,
+      "x": 204,
       "y": 460,
       "w": 16,
       "h": 16
     },
     "status/dark-prison": {
-      "x": 153,
+      "x": 221,
       "y": 460,
       "w": 16,
       "h": 16
     },
     "status/dash": {
-      "x": 170,
+      "x": 238,
       "y": 460,
       "w": 16,
       "h": 16
     },
     "status/dazed": {
-      "x": 187,
+      "x": 255,
       "y": 460,
       "w": 16,
       "h": 16
     },
     "status/deadly-haste": {
-      "x": 204,
+      "x": 272,
       "y": 460,
       "w": 16,
       "h": 16
     },
     "status/deadly-paradox": {
-      "x": 221,
+      "x": 289,
       "y": 460,
       "w": 16,
       "h": 16
     },
     "status/deadly-riposte": {
-      "x": 238,
+      "x": 306,
       "y": 460,
       "w": 16,
       "h": 16
     },
     "status/death-nova": {
-      "x": 255,
+      "x": 323,
       "y": 460,
       "w": 16,
       "h": 16
     },
     "status/death-pact-signet": {
-      "x": 272,
+      "x": 340,
       "y": 460,
       "w": 16,
       "h": 16
     },
     "status/deep-freeze": {
-      "x": 289,
+      "x": 357,
       "y": 460,
       "w": 16,
       "h": 16
     },
     "status/deep-wound": {
-      "x": 306,
+      "x": 374,
       "y": 460,
       "w": 16,
       "h": 16
     },
     "status/defenders-zeal": {
-      "x": 323,
+      "x": 391,
       "y": 460,
       "w": 16,
       "h": 16
     },
     "status/defensive-anthem": {
-      "x": 340,
+      "x": 408,
       "y": 460,
       "w": 16,
       "h": 16
     },
     "status/defensive-stance": {
-      "x": 357,
+      "x": 425,
       "y": 460,
       "w": 16,
       "h": 16
     },
     "status/defiant-was-xinrae": {
-      "x": 374,
+      "x": 442,
       "y": 460,
       "w": 16,
       "h": 16
     },
     "status/defile-defenses": {
-      "x": 391,
+      "x": 459,
       "y": 460,
       "w": 16,
       "h": 16
     },
     "status/defile-flesh": {
-      "x": 408,
+      "x": 476,
       "y": 460,
       "w": 16,
       "h": 16
     },
     "status/deflect-arrows": {
-      "x": 425,
+      "x": 493,
       "y": 460,
       "w": 16,
       "h": 16
     },
     "status/defy-pain": {
-      "x": 442,
-      "y": 460,
+      "x": 0,
+      "y": 477,
       "w": 16,
       "h": 16
     },
     "status/demonic-flesh": {
-      "x": 459,
-      "y": 460,
+      "x": 17,
+      "y": 477,
       "w": 16,
       "h": 16
     },
     "status/depravity": {
-      "x": 476,
-      "y": 460,
+      "x": 34,
+      "y": 477,
       "w": 16,
       "h": 16
     },
     "status/destructive-was-glaive": {
-      "x": 493,
-      "y": 460,
+      "x": 51,
+      "y": 477,
       "w": 16,
       "h": 16
     },
     "status/disciplined-stance": {
-      "x": 0,
+      "x": 68,
       "y": 477,
       "w": 16,
       "h": 16
     },
     "status/disease": {
-      "x": 17,
+      "x": 85,
       "y": 477,
       "w": 16,
       "h": 16
     },
     "status/displacement": {
-      "x": 34,
+      "x": 102,
       "y": 477,
       "w": 16,
       "h": 16
     },
     "status/disrupting-accuracy": {
-      "x": 51,
+      "x": 119,
       "y": 477,
       "w": 16,
       "h": 16
     },
     "status/distortion": {
-      "x": 68,
+      "x": 136,
       "y": 477,
       "w": 16,
       "h": 16
     },
     "status/diversion": {
-      "x": 85,
+      "x": 153,
       "y": 477,
       "w": 16,
       "h": 16
     },
     "status/divine-boon": {
-      "x": 102,
+      "x": 170,
       "y": 477,
       "w": 16,
       "h": 16
     },
     "status/divine-intervention": {
-      "x": 119,
+      "x": 187,
       "y": 477,
       "w": 16,
       "h": 16
     },
     "status/divine-spirit": {
-      "x": 136,
+      "x": 204,
       "y": 477,
       "w": 16,
       "h": 16
     },
     "status/dodge": {
-      "x": 153,
+      "x": 221,
       "y": 477,
       "w": 16,
       "h": 16
     },
     "status/dolyak-signet": {
-      "x": 170,
+      "x": 238,
       "y": 477,
       "w": 16,
       "h": 16
     },
     "status/double-dragon": {
-      "x": 187,
+      "x": 255,
       "y": 477,
       "w": 16,
       "h": 16
     },
     "status/drained": {
-      "x": 204,
+      "x": 272,
       "y": 477,
       "w": 16,
       "h": 16
     },
     "status/dryders-defenses": {
-      "x": 221,
+      "x": 289,
       "y": 477,
       "w": 16,
       "h": 16
     },
     "status/dulled-weapon": {
-      "x": 238,
+      "x": 306,
       "y": 477,
       "w": 16,
       "h": 16
     },
     "status/dust-cloak": {
-      "x": 255,
+      "x": 323,
       "y": 477,
       "w": 16,
       "h": 16
     },
     "status/dwarven-battle-stance": {
-      "x": 272,
+      "x": 340,
       "y": 477,
       "w": 16,
       "h": 16
     },
     "status/dwaynas-sorrow": {
-      "x": 289,
+      "x": 357,
       "y": 477,
       "w": 16,
       "h": 16
     },
     "status/earth-attunement": {
-      "x": 306,
+      "x": 374,
       "y": 477,
       "w": 16,
       "h": 16
     },
     "status/earthbind": {
-      "x": 323,
+      "x": 391,
       "y": 477,
       "w": 16,
       "h": 16
     },
     "status/earthen-shackles": {
-      "x": 340,
+      "x": 408,
       "y": 477,
       "w": 16,
       "h": 16
     },
     "status/ebon-dust-aura": {
-      "x": 357,
+      "x": 425,
       "y": 477,
       "w": 16,
       "h": 16
     },
     "status/echo": {
-      "x": 374,
+      "x": 442,
       "y": 477,
       "w": 16,
       "h": 16
     },
     "status/elemental-attunement": {
-      "x": 391,
+      "x": 459,
       "y": 477,
       "w": 16,
       "h": 16
     },
     "status/elemental-flame": {
-      "x": 408,
+      "x": 476,
       "y": 477,
       "w": 16,
       "h": 16
     },
     "status/elemental-resistance": {
-      "x": 425,
+      "x": 493,
       "y": 477,
       "w": 16,
       "h": 16
     },
     "status/empathy": {
-      "x": 442,
-      "y": 477,
+      "x": 0,
+      "y": 494,
       "w": 16,
       "h": 16
     },
     "status/empowerment": {
-      "x": 459,
-      "y": 477,
+      "x": 17,
+      "y": 494,
       "w": 16,
       "h": 16
     },
     "status/enchanted-haste": {
-      "x": 476,
-      "y": 477,
+      "x": 34,
+      "y": 494,
       "w": 16,
       "h": 16
     },
     "status/enchanters-conundrum": {
-      "x": 493,
-      "y": 477,
+      "x": 51,
+      "y": 494,
       "w": 16,
       "h": 16
     },
     "status/endure-pain": {
-      "x": 0,
+      "x": 68,
       "y": 494,
       "w": 16,
       "h": 16
     },
     "status/enduring-harmony": {
-      "x": 17,
+      "x": 85,
       "y": 494,
       "w": 16,
       "h": 16
     },
     "status/enduring-toxin": {
-      "x": 34,
+      "x": 102,
       "y": 494,
       "w": 16,
       "h": 16
     },
     "status/energetic-was-lee-sa": {
-      "x": 51,
+      "x": 119,
       "y": 494,
       "w": 16,
       "h": 16
     },
     "status/energizing-chorus": {
-      "x": 68,
+      "x": 136,
       "y": 494,
       "w": 16,
       "h": 16
     },
     "status/energizing-finale": {
-      "x": 85,
+      "x": 153,
       "y": 494,
       "w": 16,
       "h": 16
     },
     "status/energizing-wind": {
-      "x": 102,
+      "x": 170,
       "y": 494,
       "w": 16,
       "h": 16
     },
     "status/energy-boon": {
-      "x": 119,
+      "x": 187,
       "y": 494,
       "w": 16,
       "h": 16
     },
     "status/enraging-charge": {
-      "x": 136,
+      "x": 204,
       "y": 494,
       "w": 16,
       "h": 16
     },
     "status/equinox": {
-      "x": 153,
+      "x": 221,
       "y": 494,
       "w": 16,
       "h": 16
     },
     "status/eremites-zeal": {
-      "x": 170,
+      "x": 238,
       "y": 494,
       "w": 16,
       "h": 16
     },
     "status/escape": {
-      "x": 187,
+      "x": 255,
       "y": 494,
       "w": 16,
       "h": 16
     },
     "status/essence-bond": {
-      "x": 204,
+      "x": 272,
       "y": 494,
       "w": 16,
       "h": 16
     },
     "status/ether-lord": {
-      "x": 221,
+      "x": 289,
       "y": 494,
       "w": 16,
       "h": 16
     },
     "status/ether-lord-regeneration": {
-      "x": 238,
+      "x": 306,
       "y": 494,
       "w": 16,
       "h": 16
     },
     "status/ether-phantom": {
-      "x": 255,
+      "x": 323,
       "y": 494,
       "w": 16,
       "h": 16
     },
     "status/ether-prism": {
-      "x": 272,
+      "x": 340,
       "y": 494,
       "w": 16,
       "h": 16
     },
     "status/ether-prodigy": {
-      "x": 289,
+      "x": 357,
       "y": 494,
       "w": 16,
       "h": 16
     },
     "status/ether-renewal": {
-      "x": 306,
+      "x": 374,
       "y": 494,
       "w": 16,
       "h": 16
     },
     "status/ethereal-burden": {
-      "x": 323,
+      "x": 391,
       "y": 494,
       "w": 16,
       "h": 16
     },
     "status/expert-focus": {
-      "x": 340,
+      "x": 408,
       "y": 494,
       "w": 16,
       "h": 16
     },
     "status/experts-dexterity": {
-      "x": 357,
+      "x": 425,
       "y": 494,
       "w": 16,
       "h": 16
     },
     "status/explosive-growth": {
-      "x": 374,
+      "x": 442,
       "y": 494,
       "w": 16,
       "h": 16
     },
     "status/expose-defenses": {
-      "x": 391,
+      "x": 459,
       "y": 494,
       "w": 16,
       "h": 16
     },
     "status/extend-enchantments": {
-      "x": 408,
+      "x": 476,
       "y": 494,
       "w": 16,
       "h": 16
     },
     "status/faintheartedness": {
-      "x": 425,
+      "x": 493,
       "y": 494,
       "w": 16,
       "h": 16
     },
     "status/faithful-intervention": {
-      "x": 442,
-      "y": 494,
+      "x": 0,
+      "y": 511,
       "w": 16,
       "h": 16
     },
     "status/fall-back": {
-      "x": 459,
-      "y": 494,
+      "x": 17,
+      "y": 511,
       "w": 16,
       "h": 16
     },
     "status/famine": {
-      "x": 476,
-      "y": 494,
+      "x": 34,
+      "y": 511,
       "w": 16,
       "h": 16
     },
     "status/favorable-winds": {
-      "x": 493,
-      "y": 494,
+      "x": 51,
+      "y": 511,
       "w": 16,
       "h": 16
     },
     "status/fear-me": {
-      "x": 0,
+      "x": 68,
       "y": 511,
       "w": 16,
       "h": 16
     },
     "status/featherfoot-grace": {
-      "x": 17,
+      "x": 85,
       "y": 511,
       "w": 16,
       "h": 16
     },
     "status/feigned-neutrality": {
-      "x": 34,
+      "x": 102,
       "y": 511,
       "w": 16,
       "h": 16
     },
     "status/feral-aggression": {
-      "x": 51,
+      "x": 119,
       "y": 511,
       "w": 16,
       "h": 16
     },
     "status/fertile-season": {
-      "x": 68,
+      "x": 136,
       "y": 511,
       "w": 16,
       "h": 16
     },
     "status/fevered-dreams": {
-      "x": 85,
+      "x": 153,
       "y": 511,
       "w": 16,
       "h": 16
     },
     "status/finale-of-restoration": {
-      "x": 102,
+      "x": 170,
       "y": 511,
       "w": 16,
       "h": 16
     },
     "status/find-their-weakness": {
-      "x": 119,
+      "x": 187,
       "y": 511,
       "w": 16,
       "h": 16
     },
     "status/fire-attunement": {
-      "x": 136,
+      "x": 204,
       "y": 511,
       "w": 16,
       "h": 16
     },
     "status/flail": {
-      "x": 153,
+      "x": 221,
       "y": 511,
       "w": 16,
       "h": 16
     },
     "status/flame-djinns-haste": {
-      "x": 170,
+      "x": 238,
       "y": 511,
       "w": 16,
       "h": 16
     },
     "status/flashing-blades": {
-      "x": 187,
+      "x": 255,
       "y": 511,
       "w": 16,
       "h": 16
     },
     "status/fleet": {
-      "x": 204,
+      "x": 272,
       "y": 511,
       "w": 16,
       "h": 16
     },
     "status/fleeting-stability": {
-      "x": 221,
+      "x": 289,
       "y": 511,
       "w": 16,
       "h": 16
     },
     "status/flurry": {
-      "x": 238,
+      "x": 306,
       "y": 511,
       "w": 16,
       "h": 16
     },
     "status/focused-anger": {
-      "x": 255,
+      "x": 323,
       "y": 511,
       "w": 16,
       "h": 16
     },
     "status/for-great-justice": {
-      "x": 272,
+      "x": 340,
       "y": 511,
       "w": 16,
       "h": 16
     },
     "status/fouled": {
-      "x": 289,
+      "x": 357,
       "y": 511,
       "w": 16,
       "h": 16
     },
     "status/foxs-promise": {
-      "x": 306,
+      "x": 374,
       "y": 511,
       "w": 16,
       "h": 16
     },
     "status/fragility": {
-      "x": 323,
+      "x": 391,
       "y": 511,
       "w": 16,
       "h": 16
     },
     "status/freezing-gust": {
-      "x": 340,
+      "x": 408,
       "y": 511,
       "w": 16,
       "h": 16
     },
     "status/frenzied-defense": {
-      "x": 357,
+      "x": 425,
       "y": 511,
       "w": 16,
       "h": 16
     },
     "status/frenzy": {
-      "x": 374,
+      "x": 442,
       "y": 511,
       "w": 16,
       "h": 16
     },
     "status/frigid-armor": {
-      "x": 391,
+      "x": 459,
       "y": 511,
       "w": 16,
       "h": 16
     },
     "status/frozen-burst": {
-      "x": 408,
+      "x": 476,
       "y": 511,
       "w": 16,
       "h": 16
     },
     "status/frozen-soil": {
-      "x": 425,
+      "x": 493,
       "y": 511,
       "w": 16,
       "h": 16
     },
     "status/frustration": {
-      "x": 442,
-      "y": 511,
+      "x": 0,
+      "y": 528,
       "w": 16,
       "h": 16
     },
     "status/generous-was-tsungrai": {
-      "x": 459,
-      "y": 511,
+      "x": 17,
+      "y": 528,
       "w": 16,
       "h": 16
     },
     "status/ghostly-haste": {
-      "x": 476,
-      "y": 511,
+      "x": 34,
+      "y": 528,
       "w": 16,
       "h": 16
     },
     "status/ghostly-weapon": {
-      "x": 493,
-      "y": 511,
+      "x": 51,
+      "y": 528,
       "w": 16,
       "h": 16
     },
     "status/gladiators-defense": {
-      "x": 0,
+      "x": 68,
       "y": 528,
       "w": 16,
       "h": 16
     },
     "status/glass-arrows": {
-      "x": 17,
+      "x": 85,
       "y": 528,
       "w": 16,
       "h": 16
     },
     "status/glimmering-mark": {
-      "x": 34,
+      "x": 102,
       "y": 528,
       "w": 16,
       "h": 16
     },
     "status/glyph-of-concentration": {
-      "x": 51,
+      "x": 119,
       "y": 528,
       "w": 16,
       "h": 16
     },
     "status/glyph-of-elemental-power": {
-      "x": 68,
+      "x": 136,
       "y": 528,
       "w": 16,
       "h": 16
     },
     "status/glyph-of-energy": {
-      "x": 85,
+      "x": 153,
       "y": 528,
       "w": 16,
       "h": 16
     },
     "status/glyph-of-essence": {
-      "x": 102,
+      "x": 170,
       "y": 528,
       "w": 16,
       "h": 16
     },
     "status/glyph-of-immolation": {
-      "x": 119,
+      "x": 187,
       "y": 528,
       "w": 16,
       "h": 16
     },
     "status/glyph-of-lesser-energy": {
-      "x": 136,
+      "x": 204,
       "y": 528,
       "w": 16,
       "h": 16
     },
     "status/glyph-of-renewal": {
-      "x": 153,
+      "x": 221,
       "y": 528,
       "w": 16,
       "h": 16
     },
     "status/glyph-of-restoration": {
-      "x": 170,
+      "x": 238,
       "y": 528,
       "w": 16,
       "h": 16
     },
     "status/glyph-of-sacrifice": {
-      "x": 187,
+      "x": 255,
       "y": 528,
       "w": 16,
       "h": 16
     },
     "status/glyph-of-swiftness": {
-      "x": 204,
+      "x": 272,
       "y": 528,
       "w": 16,
       "h": 16
     },
     "status/go-for-the-eyes": {
-      "x": 221,
+      "x": 289,
       "y": 528,
       "w": 16,
       "h": 16
     },
     "status/godspeed": {
-      "x": 238,
+      "x": 306,
       "y": 528,
       "w": 16,
       "h": 16
     },
     "status/grasping-earth": {
-      "x": 255,
+      "x": 323,
       "y": 528,
       "w": 16,
       "h": 16
     },
     "status/grasping-was-kuurong": {
-      "x": 272,
+      "x": 340,
       "y": 528,
       "w": 16,
       "h": 16
     },
     "status/greater-conflagration": {
-      "x": 289,
+      "x": 357,
       "y": 528,
       "w": 16,
       "h": 16
     },
     "status/grenths-aura": {
-      "x": 306,
+      "x": 374,
       "y": 528,
       "w": 16,
       "h": 16
     },
     "status/grenths-fingers": {
-      "x": 323,
+      "x": 391,
       "y": 528,
       "w": 16,
       "h": 16
     },
     "status/grenths-grasp": {
-      "x": 340,
+      "x": 408,
       "y": 528,
       "w": 16,
       "h": 16
     },
     "status/guardian": {
-      "x": 357,
+      "x": 425,
       "y": 528,
       "w": 16,
       "h": 16
     },
     "status/guided-weapon": {
-      "x": 374,
+      "x": 442,
       "y": 528,
       "w": 16,
       "h": 16
     },
     "status/guiding-hands": {
-      "x": 391,
+      "x": 459,
       "y": 528,
       "w": 16,
       "h": 16
     },
     "status/guilt": {
-      "x": 408,
+      "x": 476,
       "y": 528,
       "w": 16,
       "h": 16
     },
     "status/gust": {
-      "x": 425,
+      "x": 493,
       "y": 528,
       "w": 16,
       "h": 16
     },
     "status/harriers-grasp": {
-      "x": 442,
-      "y": 528,
+      "x": 0,
+      "y": 545,
       "w": 16,
       "h": 16
     },
     "status/harriers-haste": {
-      "x": 459,
-      "y": 528,
+      "x": 17,
+      "y": 545,
       "w": 16,
       "h": 16
     },
     "status/hasty-refrain": {
-      "x": 476,
-      "y": 528,
+      "x": 34,
+      "y": 545,
       "w": 16,
       "h": 16
     },
     "status/healers-boon": {
-      "x": 493,
-      "y": 528,
+      "x": 51,
+      "y": 545,
       "w": 16,
       "h": 16
     },
     "status/healers-covenant": {
-      "x": 0,
+      "x": 68,
       "y": 545,
       "w": 16,
       "h": 16
     },
     "status/healing-breeze": {
-      "x": 17,
+      "x": 85,
       "y": 545,
       "w": 16,
       "h": 16
     },
     "status/healing-hands": {
-      "x": 34,
+      "x": 102,
       "y": 545,
       "w": 16,
       "h": 16
     },
     "status/healing-seed": {
-      "x": 51,
+      "x": 119,
       "y": 545,
       "w": 16,
       "h": 16
     },
     "status/healing-signet-armor": {
-      "x": 68,
+      "x": 136,
       "y": 545,
       "w": 16,
       "h": 16
     },
     "status/heart-of-fury": {
-      "x": 85,
+      "x": 153,
       "y": 545,
       "w": 16,
       "h": 16
     },
     "status/heart-of-holy-flame": {
-      "x": 102,
+      "x": 170,
       "y": 545,
       "w": 16,
       "h": 16
     },
     "status/hekets-rampage": {
-      "x": 119,
+      "x": 187,
       "y": 545,
       "w": 16,
       "h": 16
     },
     "status/help": {
-      "x": 136,
+      "x": 204,
       "y": 545,
       "w": 16,
       "h": 16
     },
     "status/hex-breaker": {
-      "x": 153,
+      "x": 221,
       "y": 545,
       "w": 16,
       "h": 16
     },
     "status/hexbreaker-aria": {
-      "x": 170,
+      "x": 238,
       "y": 545,
       "w": 16,
       "h": 16
     },
     "status/hexers-vigor": {
-      "x": 187,
+      "x": 255,
       "y": 545,
       "w": 16,
       "h": 16
     },
     "status/hidden-caltrops": {
-      "x": 204,
+      "x": 272,
       "y": 545,
       "w": 16,
       "h": 16
     },
     "status/holy-haste": {
-      "x": 221,
+      "x": 289,
       "y": 545,
       "w": 16,
       "h": 16
     },
     "status/holy-veil": {
-      "x": 238,
+      "x": 306,
       "y": 545,
       "w": 16,
       "h": 16
     },
     "status/holy-wrath": {
-      "x": 255,
+      "x": 323,
       "y": 545,
       "w": 16,
       "h": 16
     },
     "status/hundred-blades": {
-      "x": 272,
+      "x": 340,
       "y": 545,
       "w": 16,
       "h": 16
     },
     "status/i-will-avenge-you": {
-      "x": 289,
+      "x": 357,
       "y": 545,
       "w": 16,
       "h": 16
     },
     "status/i-will-survive": {
-      "x": 306,
+      "x": 374,
       "y": 545,
       "w": 16,
       "h": 16
     },
     "status/ice-prison": {
-      "x": 323,
+      "x": 391,
       "y": 545,
       "w": 16,
       "h": 16
     },
     "status/ice-spear": {
-      "x": 340,
+      "x": 408,
       "y": 545,
       "w": 16,
       "h": 16
     },
     "status/ice-spikes": {
-      "x": 357,
+      "x": 425,
       "y": 545,
       "w": 16,
       "h": 16
     },
     "status/icy-shackles": {
-      "x": 374,
+      "x": 442,
       "y": 545,
       "w": 16,
       "h": 16
     },
     "status/icy-veins": {
-      "x": 391,
+      "x": 459,
       "y": 545,
       "w": 16,
       "h": 16
     },
     "status/ignite-arrows": {
-      "x": 408,
+      "x": 476,
       "y": 545,
       "w": 16,
       "h": 16
     },
     "status/ignorance": {
-      "x": 425,
+      "x": 493,
       "y": 545,
       "w": 16,
       "h": 16
     },
     "status/illusion-of-haste": {
-      "x": 442,
-      "y": 545,
+      "x": 0,
+      "y": 562,
       "w": 16,
       "h": 16
     },
     "status/illusion-of-pain": {
-      "x": 459,
-      "y": 545,
+      "x": 17,
+      "y": 562,
       "w": 16,
       "h": 16
     },
     "status/illusion-of-weakness": {
-      "x": 476,
-      "y": 545,
+      "x": 34,
+      "y": 562,
       "w": 16,
       "h": 16
     },
     "status/illusionary-weaponry": {
-      "x": 493,
-      "y": 545,
+      "x": 51,
+      "y": 562,
       "w": 16,
       "h": 16
     },
     "status/images-of-remorse": {
-      "x": 0,
+      "x": 68,
       "y": 562,
       "w": 16,
       "h": 16
     },
     "status/imagined-burden": {
-      "x": 17,
+      "x": 85,
       "y": 562,
       "w": 16,
       "h": 16
     },
     "status/incendiary-bonds": {
-      "x": 34,
+      "x": 102,
       "y": 562,
       "w": 16,
       "h": 16
     },
     "status/incoming": {
-      "x": 51,
+      "x": 119,
       "y": 562,
       "w": 16,
       "h": 16
     },
     "status/ineptitude": {
-      "x": 68,
+      "x": 136,
       "y": 562,
       "w": 16,
       "h": 16
     },
     "status/infuriating-heat": {
-      "x": 85,
+      "x": 153,
       "y": 562,
       "w": 16,
       "h": 16
     },
     "status/infuse-condition": {
-      "x": 102,
+      "x": 170,
       "y": 562,
       "w": 16,
       "h": 16
     },
     "status/insidious-parasite": {
-      "x": 119,
+      "x": 187,
       "y": 562,
       "w": 16,
       "h": 16
     },
     "status/intimidating-aura": {
-      "x": 136,
+      "x": 204,
       "y": 562,
       "w": 16,
       "h": 16
     },
     "status/iron-mist": {
-      "x": 153,
+      "x": 221,
       "y": 562,
       "w": 16,
       "h": 16
     },
     "status/its-just-a-flesh-wound": {
-      "x": 170,
+      "x": 238,
       "y": 562,
       "w": 16,
       "h": 16
     },
     "status/jagged-bones": {
-      "x": 187,
+      "x": 255,
       "y": 562,
       "w": 16,
       "h": 16
     },
     "status/jaundiced-gaze": {
-      "x": 204,
+      "x": 272,
       "y": 562,
       "w": 16,
       "h": 16
     },
     "status/judges-insight": {
-      "x": 221,
+      "x": 289,
       "y": 562,
       "w": 16,
       "h": 16
     },
     "status/judges-intervention": {
-      "x": 238,
+      "x": 306,
       "y": 562,
       "w": 16,
       "h": 16
     },
     "status/keystone-signet": {
-      "x": 255,
+      "x": 323,
       "y": 562,
       "w": 16,
       "h": 16
     },
     "status/kindle-arrows": {
-      "x": 272,
+      "x": 340,
       "y": 562,
       "w": 16,
       "h": 16
     },
     "status/kinetic-armor": {
-      "x": 289,
+      "x": 357,
       "y": 562,
       "w": 16,
       "h": 16
     },
     "status/kitahs-burden": {
-      "x": 306,
+      "x": 374,
       "y": 562,
       "w": 16,
       "h": 16
     },
     "status/lacerate": {
-      "x": 323,
+      "x": 391,
       "y": 562,
       "w": 16,
       "h": 16
     },
     "status/lamentation": {
-      "x": 340,
+      "x": 408,
       "y": 562,
       "w": 16,
       "h": 16
     },
     "status/lead-the-way": {
-      "x": 357,
+      "x": 425,
       "y": 562,
       "w": 16,
       "h": 16
     },
     "status/life-attunement": {
-      "x": 374,
+      "x": 442,
       "y": 562,
       "w": 16,
       "h": 16
     },
     "status/life-barrier": {
-      "x": 391,
+      "x": 459,
       "y": 562,
       "w": 16,
       "h": 16
     },
     "status/life-bond": {
-      "x": 408,
+      "x": 476,
       "y": 562,
       "w": 16,
       "h": 16
     },
     "status/life-sheath": {
-      "x": 425,
+      "x": 493,
       "y": 562,
       "w": 16,
       "h": 16
     },
     "status/life-siphon": {
-      "x": 442,
-      "y": 562,
+      "x": 0,
+      "y": 579,
       "w": 16,
       "h": 16
     },
     "status/life-siphon-regen": {
-      "x": 459,
-      "y": 562,
+      "x": 17,
+      "y": 579,
       "w": 16,
       "h": 16
     },
     "status/life-transfer": {
-      "x": 476,
-      "y": 562,
+      "x": 34,
+      "y": 579,
       "w": 16,
       "h": 16
     },
     "status/life-transfer-regen": {
-      "x": 493,
-      "y": 562,
+      "x": 51,
+      "y": 579,
       "w": 16,
       "h": 16
     },
     "status/lightning-reflexes": {
-      "x": 0,
+      "x": 68,
       "y": 579,
       "w": 16,
       "h": 16
     },
     "status/lightning-surge": {
-      "x": 17,
+      "x": 85,
       "y": 579,
       "w": 16,
       "h": 16
     },
     "status/lingering-curse": {
-      "x": 34,
+      "x": 102,
       "y": 579,
       "w": 16,
       "h": 16
     },
     "status/live-vicariously": {
-      "x": 51,
+      "x": 119,
       "y": 579,
       "w": 16,
       "h": 16
     },
     "status/lively-was-naomei": {
-      "x": 68,
+      "x": 136,
       "y": 579,
       "w": 16,
       "h": 16
     },
     "status/locusts-fury": {
-      "x": 85,
+      "x": 153,
       "y": 579,
       "w": 16,
       "h": 16
     },
     "status/lyric-of-purification": {
-      "x": 102,
+      "x": 170,
       "y": 579,
       "w": 16,
       "h": 16
     },
     "status/lyric-of-zeal": {
-      "x": 119,
+      "x": 187,
       "y": 579,
       "w": 16,
       "h": 16
     },
     "status/lyssas-aura": {
-      "x": 136,
+      "x": 204,
       "y": 579,
       "w": 16,
       "h": 16
     },
     "status/lyssas-haste": {
-      "x": 153,
+      "x": 221,
       "y": 579,
       "w": 16,
       "h": 16
     },
     "status/magnetic-aura": {
-      "x": 170,
+      "x": 238,
       "y": 579,
       "w": 16,
       "h": 16
     },
     "status/magnetic-surge": {
-      "x": 187,
+      "x": 255,
       "y": 579,
       "w": 16,
       "h": 16
     },
     "status/make-haste": {
-      "x": 204,
+      "x": 272,
       "y": 579,
       "w": 16,
       "h": 16
     },
     "status/malaise": {
-      "x": 221,
+      "x": 289,
       "y": 579,
       "w": 16,
       "h": 16
     },
     "status/malign-intervention": {
-      "x": 238,
+      "x": 306,
       "y": 579,
       "w": 16,
       "h": 16
     },
     "status/mantra-of-concentration": {
-      "x": 255,
+      "x": 323,
       "y": 579,
       "w": 16,
       "h": 16
     },
     "status/mantra-of-earth": {
-      "x": 272,
+      "x": 340,
       "y": 579,
       "w": 16,
       "h": 16
     },
     "status/mantra-of-flame": {
-      "x": 289,
+      "x": 357,
       "y": 579,
       "w": 16,
       "h": 16
     },
     "status/mantra-of-frost": {
-      "x": 306,
+      "x": 374,
       "y": 579,
       "w": 16,
       "h": 16
     },
     "status/mantra-of-inscriptions": {
-      "x": 323,
+      "x": 391,
       "y": 579,
       "w": 16,
       "h": 16
     },
     "status/mantra-of-lightning": {
-      "x": 340,
+      "x": 408,
       "y": 579,
       "w": 16,
       "h": 16
     },
     "status/mantra-of-persistence": {
-      "x": 357,
+      "x": 425,
       "y": 579,
       "w": 16,
       "h": 16
     },
     "status/mantra-of-recall": {
-      "x": 374,
+      "x": 442,
       "y": 579,
       "w": 16,
       "h": 16
     },
     "status/mantra-of-recovery": {
-      "x": 391,
+      "x": 459,
       "y": 579,
       "w": 16,
       "h": 16
     },
     "status/mantra-of-resolve": {
-      "x": 408,
+      "x": 476,
       "y": 579,
       "w": 16,
       "h": 16
     },
     "status/mantra-of-signets": {
-      "x": 425,
+      "x": 493,
       "y": 579,
       "w": 16,
       "h": 16
     },
     "status/mark-of-death": {
-      "x": 442,
-      "y": 579,
+      "x": 0,
+      "y": 596,
       "w": 16,
       "h": 16
     },
     "status/mark-of-fury": {
-      "x": 459,
-      "y": 579,
+      "x": 17,
+      "y": 596,
       "w": 16,
       "h": 16
     },
     "status/mark-of-insecurity": {
-      "x": 476,
-      "y": 579,
+      "x": 34,
+      "y": 596,
       "w": 16,
       "h": 16
     },
     "status/mark-of-instability": {
-      "x": 493,
-      "y": 579,
+      "x": 51,
+      "y": 596,
       "w": 16,
       "h": 16
     },
     "status/mark-of-pain": {
-      "x": 0,
+      "x": 68,
       "y": 596,
       "w": 16,
       "h": 16
     },
     "status/mark-of-protection": {
-      "x": 17,
+      "x": 85,
       "y": 596,
       "w": 16,
       "h": 16
     },
     "status/mark-of-rodgort": {
-      "x": 34,
+      "x": 102,
       "y": 596,
       "w": 16,
       "h": 16
     },
     "status/mark-of-subversion": {
-      "x": 51,
+      "x": 119,
       "y": 596,
       "w": 16,
       "h": 16
     },
     "status/marksmans-wager": {
-      "x": 68,
+      "x": 136,
       "y": 596,
       "w": 16,
       "h": 16
     },
     "status/masochism": {
-      "x": 85,
+      "x": 153,
       "y": 596,
       "w": 16,
       "h": 16
     },
     "status/master-of-magic": {
-      "x": 102,
+      "x": 170,
       "y": 596,
       "w": 16,
       "h": 16
     },
     "status/meditation": {
-      "x": 119,
+      "x": 187,
       "y": 596,
       "w": 16,
       "h": 16
     },
     "status/meekness": {
-      "x": 136,
+      "x": 204,
       "y": 596,
       "w": 16,
       "h": 16
     },
     "status/melandrus-arrows": {
-      "x": 153,
+      "x": 221,
       "y": 596,
       "w": 16,
       "h": 16
     },
     "status/melandrus-resilience": {
-      "x": 170,
+      "x": 238,
       "y": 596,
       "w": 16,
       "h": 16
     },
     "status/mending": {
-      "x": 187,
+      "x": 255,
       "y": 596,
       "w": 16,
       "h": 16
     },
     "status/mending-refrain": {
-      "x": 204,
+      "x": 272,
       "y": 596,
       "w": 16,
       "h": 16
     },
     "status/mighty-was-vorizun": {
-      "x": 221,
+      "x": 289,
       "y": 596,
       "w": 16,
       "h": 16
     },
     "status/migraine": {
-      "x": 238,
+      "x": 306,
       "y": 596,
       "w": 16,
       "h": 16
     },
     "status/mind-freeze": {
-      "x": 255,
+      "x": 323,
       "y": 596,
       "w": 16,
       "h": 16
     },
     "status/mind-wrack": {
-      "x": 272,
+      "x": 340,
       "y": 596,
       "w": 16,
       "h": 16
     },
     "status/mirage-cloak": {
-      "x": 289,
+      "x": 357,
       "y": 596,
       "w": 16,
       "h": 16
     },
     "status/mired": {
-      "x": 306,
+      "x": 374,
       "y": 596,
       "w": 16,
       "h": 16
     },
     "status/mirror-of-ice": {
-      "x": 323,
+      "x": 391,
       "y": 596,
       "w": 16,
       "h": 16
     },
     "status/mirrored-stance": {
-      "x": 340,
+      "x": 408,
       "y": 596,
       "w": 16,
       "h": 16
     },
     "status/mist-form": {
-      "x": 357,
+      "x": 425,
       "y": 596,
       "w": 16,
       "h": 16
     },
     "status/mistrust": {
-      "x": 374,
+      "x": 442,
       "y": 596,
       "w": 16,
       "h": 16
     },
     "status/muddy-terrain": {
-      "x": 391,
+      "x": 459,
       "y": 596,
       "w": 16,
       "h": 16
     },
     "status/mystic-corruption": {
-      "x": 408,
+      "x": 476,
       "y": 596,
       "w": 16,
       "h": 16
     },
     "status/mystic-regeneration": {
-      "x": 425,
+      "x": 493,
       "y": 596,
       "w": 16,
       "h": 16
     },
     "status/mystic-vigor": {
-      "x": 442,
-      "y": 596,
+      "x": 0,
+      "y": 613,
       "w": 16,
       "h": 16
     },
     "status/natural-stride": {
-      "x": 459,
-      "y": 596,
+      "x": 17,
+      "y": 613,
       "w": 16,
       "h": 16
     },
     "status/natural-temper": {
-      "x": 476,
-      "y": 596,
+      "x": 34,
+      "y": 613,
       "w": 16,
       "h": 16
     },
     "status/natures-renewal": {
-      "x": 493,
-      "y": 596,
+      "x": 51,
+      "y": 613,
       "w": 16,
       "h": 16
     },
     "status/never-surrender": {
-      "x": 0,
+      "x": 68,
       "y": 613,
       "w": 16,
       "h": 16
     },
     "status/nightmare-weapon": {
-      "x": 17,
+      "x": 85,
       "y": 613,
       "w": 16,
       "h": 16
     },
     "status/obsidian-flesh": {
-      "x": 34,
+      "x": 102,
       "y": 613,
       "w": 16,
       "h": 16
     },
     "status/onslaught": {
-      "x": 51,
+      "x": 119,
       "y": 613,
       "w": 16,
       "h": 16
     },
     "status/order-of-apostasy": {
-      "x": 68,
+      "x": 136,
       "y": 613,
       "w": 16,
       "h": 16
     },
     "status/order-of-pain": {
-      "x": 85,
+      "x": 153,
       "y": 613,
       "w": 16,
       "h": 16
     },
     "status/order-of-the-vampire": {
-      "x": 102,
+      "x": 170,
       "y": 613,
       "w": 16,
       "h": 16
     },
     "status/order-of-undeath": {
-      "x": 119,
+      "x": 187,
       "y": 613,
       "w": 16,
       "h": 16
     },
     "status/otyughs-cry": {
-      "x": 136,
+      "x": 204,
       "y": 613,
       "w": 16,
       "h": 16
     },
     "status/overload": {
-      "x": 153,
+      "x": 221,
       "y": 613,
       "w": 16,
       "h": 16
     },
     "status/pacifism": {
-      "x": 170,
+      "x": 238,
       "y": 613,
       "w": 16,
       "h": 16
     },
     "status/painful-bond": {
-      "x": 187,
+      "x": 255,
       "y": 613,
       "w": 16,
       "h": 16
     },
     "status/panic": {
-      "x": 204,
+      "x": 272,
       "y": 613,
       "w": 16,
       "h": 16
     },
     "status/parasitic-bond": {
-      "x": 221,
+      "x": 289,
       "y": 613,
       "w": 16,
       "h": 16
     },
     "status/patient-spirit": {
-      "x": 238,
+      "x": 306,
       "y": 613,
       "w": 16,
       "h": 16
     },
     "status/peace-and-harmony": {
-      "x": 255,
+      "x": 323,
       "y": 613,
       "w": 16,
       "h": 16
     },
     "status/pensive-guardian": {
-      "x": 272,
+      "x": 340,
       "y": 613,
       "w": 16,
       "h": 16
     },
     "status/persistence-of-memory": {
-      "x": 289,
+      "x": 357,
       "y": 613,
       "w": 16,
       "h": 16
     },
     "status/phantom-pain": {
-      "x": 306,
+      "x": 374,
       "y": 613,
       "w": 16,
       "h": 16
     },
     "status/physical-resistance": {
-      "x": 323,
+      "x": 391,
       "y": 613,
       "w": 16,
       "h": 16
     },
     "status/pious-concentration": {
-      "x": 340,
+      "x": 408,
       "y": 613,
       "w": 16,
       "h": 16
     },
     "status/pious-fury": {
-      "x": 357,
+      "x": 425,
       "y": 613,
       "w": 16,
       "h": 16
     },
     "status/pious-haste": {
-      "x": 374,
+      "x": 442,
       "y": 613,
       "w": 16,
       "h": 16
     },
     "status/pious-haste-run": {
-      "x": 391,
+      "x": 459,
       "y": 613,
       "w": 16,
       "h": 16
     },
     "status/pious-renewal": {
-      "x": 408,
+      "x": 476,
       "y": 613,
       "w": 16,
       "h": 16
     },
     "status/poison": {
-      "x": 425,
+      "x": 493,
       "y": 613,
       "w": 16,
       "h": 16
     },
     "status/poison-tip-signet": {
-      "x": 442,
-      "y": 613,
+      "x": 0,
+      "y": 630,
       "w": 16,
       "h": 16
     },
     "status/power-flux": {
-      "x": 459,
-      "y": 613,
+      "x": 17,
+      "y": 630,
       "w": 16,
       "h": 16
     },
     "status/power-leech": {
-      "x": 476,
-      "y": 613,
+      "x": 34,
+      "y": 630,
       "w": 16,
       "h": 16
     },
     "status/practiced-stance": {
-      "x": 493,
-      "y": 613,
+      "x": 51,
+      "y": 630,
       "w": 16,
       "h": 16
     },
     "status/predatory-bond": {
-      "x": 0,
+      "x": 68,
       "y": 630,
       "w": 16,
       "h": 16
     },
     "status/predatory-season": {
-      "x": 17,
+      "x": 85,
       "y": 630,
       "w": 16,
       "h": 16
     },
     "status/price-of-failure": {
-      "x": 34,
+      "x": 102,
       "y": 630,
       "w": 16,
       "h": 16
     },
     "status/price-of-pride": {
-      "x": 51,
+      "x": 119,
       "y": 630,
       "w": 16,
       "h": 16
     },
     "status/primal-echoes": {
-      "x": 68,
+      "x": 136,
       "y": 630,
       "w": 16,
       "h": 16
     },
     "status/primal-rage": {
-      "x": 85,
+      "x": 153,
       "y": 630,
       "w": 16,
       "h": 16
     },
     "status/protective-bond": {
-      "x": 102,
+      "x": 170,
       "y": 630,
       "w": 16,
       "h": 16
     },
     "status/protective-spirit": {
-      "x": 119,
+      "x": 187,
       "y": 630,
       "w": 16,
       "h": 16
     },
     "status/protective-was-kaolai": {
-      "x": 136,
+      "x": 204,
       "y": 630,
       "w": 16,
       "h": 16
     },
     "status/protectors-defense": {
-      "x": 153,
+      "x": 221,
       "y": 630,
       "w": 16,
       "h": 16
     },
     "status/protectors-defense-block": {
-      "x": 170,
+      "x": 238,
       "y": 630,
       "w": 16,
       "h": 16
     },
     "status/pure-was-li-ming": {
-      "x": 187,
+      "x": 255,
       "y": 630,
       "w": 16,
       "h": 16
     },
     "status/purifying-finale": {
-      "x": 204,
+      "x": 272,
       "y": 630,
       "w": 16,
       "h": 16
     },
     "status/purifying-veil": {
-      "x": 221,
+      "x": 289,
       "y": 630,
       "w": 16,
       "h": 16
     },
     "status/putrid-bile": {
-      "x": 238,
+      "x": 306,
       "y": 630,
       "w": 16,
       "h": 16
     },
     "status/quickening-zephyr": {
-      "x": 255,
+      "x": 323,
       "y": 630,
       "w": 16,
       "h": 16
     },
     "status/quicksand": {
-      "x": 272,
+      "x": 340,
       "y": 630,
       "w": 16,
       "h": 16
     },
     "status/rage-of-the-ntouka": {
-      "x": 289,
+      "x": 357,
       "y": 630,
       "w": 16,
       "h": 16
     },
     "status/rampage-as-one": {
-      "x": 306,
+      "x": 374,
       "y": 630,
       "w": 16,
       "h": 16
     },
     "status/rapid-fire": {
-      "x": 323,
+      "x": 391,
       "y": 630,
       "w": 16,
       "h": 16
     },
     "status/read-the-wind": {
-      "x": 340,
+      "x": 408,
       "y": 630,
       "w": 16,
       "h": 16
     },
     "status/reapers-mark": {
-      "x": 357,
+      "x": 425,
       "y": 630,
       "w": 16,
       "h": 16
     },
     "status/recall": {
-      "x": 374,
+      "x": 442,
       "y": 630,
       "w": 16,
       "h": 16
     },
     "status/reckless-haste": {
-      "x": 391,
+      "x": 459,
       "y": 630,
       "w": 16,
       "h": 16
     },
     "status/recovery": {
-      "x": 408,
+      "x": 476,
       "y": 630,
       "w": 16,
       "h": 16
     },
     "status/recuperation": {
-      "x": 425,
+      "x": 493,
       "y": 630,
       "w": 16,
       "h": 16
     },
     "status/recurring-insecurity": {
-      "x": 442,
-      "y": 630,
+      "x": 0,
+      "y": 647,
       "w": 16,
       "h": 16
     },
     "status/refreshed": {
-      "x": 459,
-      "y": 630,
+      "x": 17,
+      "y": 647,
       "w": 16,
       "h": 16
     },
     "status/regeneration": {
-      "x": 476,
-      "y": 630,
+      "x": 34,
+      "y": 647,
       "w": 16,
       "h": 16
     },
     "status/rejuvenation": {
-      "x": 493,
-      "y": 630,
+      "x": 51,
+      "y": 647,
       "w": 16,
       "h": 16
     },
     "status/rending-aura": {
-      "x": 0,
+      "x": 68,
       "y": 647,
       "w": 16,
       "h": 16
     },
     "status/renewing-memories": {
-      "x": 17,
+      "x": 85,
       "y": 647,
       "w": 16,
       "h": 16
     },
     "status/renewing-surge": {
-      "x": 34,
+      "x": 102,
       "y": 647,
       "w": 16,
       "h": 16
     },
     "status/resilient-was-xiko": {
-      "x": 51,
+      "x": 119,
       "y": 647,
       "w": 16,
       "h": 16
     },
     "status/resilient-weapon": {
-      "x": 68,
+      "x": 136,
       "y": 647,
       "w": 16,
       "h": 16
     },
     "status/restful-breeze": {
-      "x": 85,
+      "x": 153,
       "y": 647,
       "w": 16,
       "h": 16
     },
     "status/retreat": {
-      "x": 102,
+      "x": 170,
       "y": 647,
       "w": 16,
       "h": 16
     },
     "status/retribution": {
-      "x": 119,
+      "x": 187,
       "y": 647,
       "w": 16,
       "h": 16
     },
     "status/reversal-of-damage": {
-      "x": 136,
+      "x": 204,
       "y": 647,
       "w": 16,
       "h": 16
     },
     "status/reversal-of-fortune": {
-      "x": 153,
+      "x": 221,
       "y": 647,
       "w": 16,
       "h": 16
     },
     "status/reverse-hex": {
-      "x": 170,
+      "x": 238,
       "y": 647,
       "w": 16,
       "h": 16
     },
     "status/rigor-mortis": {
-      "x": 187,
+      "x": 255,
       "y": 647,
       "w": 16,
       "h": 16
     },
     "status/riposte": {
-      "x": 204,
+      "x": 272,
       "y": 647,
       "w": 16,
       "h": 16
     },
     "status/rising-bile": {
-      "x": 221,
+      "x": 289,
       "y": 647,
       "w": 16,
       "h": 16
     },
     "status/ritual-lord": {
-      "x": 238,
+      "x": 306,
       "y": 647,
       "w": 16,
       "h": 16
     },
     "status/roaring-winds": {
-      "x": 255,
+      "x": 323,
       "y": 647,
       "w": 16,
       "h": 16
     },
     "status/run-as-one": {
-      "x": 272,
+      "x": 340,
       "y": 647,
       "w": 16,
       "h": 16
     },
     "status/rush": {
-      "x": 289,
+      "x": 357,
       "y": 647,
       "w": 16,
       "h": 16
     },
     "status/rust": {
-      "x": 306,
+      "x": 374,
       "y": 647,
       "w": 16,
       "h": 16
     },
     "status/sand-shards": {
-      "x": 323,
+      "x": 391,
       "y": 647,
       "w": 16,
       "h": 16
     },
     "status/scavengers-focus": {
-      "x": 340,
+      "x": 408,
       "y": 647,
       "w": 16,
       "h": 16
     },
     "status/scorpion-wire": {
-      "x": 357,
+      "x": 425,
       "y": 647,
       "w": 16,
       "h": 16
     },
     "status/scourge-enchantment": {
-      "x": 374,
+      "x": 442,
       "y": 647,
       "w": 16,
       "h": 16
     },
     "status/scourge-healing": {
-      "x": 391,
+      "x": 459,
       "y": 647,
       "w": 16,
       "h": 16
     },
     "status/scourge-sacrifice": {
-      "x": 408,
+      "x": 476,
       "y": 647,
       "w": 16,
       "h": 16
     },
     "status/scribes-insight": {
-      "x": 425,
+      "x": 493,
       "y": 647,
       "w": 16,
       "h": 16
     },
     "status/seeking-arrows": {
-      "x": 442,
-      "y": 647,
+      "x": 0,
+      "y": 664,
       "w": 16,
       "h": 16
     },
     "status/seeping-wound": {
-      "x": 459,
-      "y": 647,
+      "x": 17,
+      "y": 664,
       "w": 16,
       "h": 16
     },
     "status/serpents-quickness": {
-      "x": 476,
-      "y": 647,
+      "x": 34,
+      "y": 664,
       "w": 16,
       "h": 16
     },
     "status/shadow-fang": {
-      "x": 493,
-      "y": 647,
+      "x": 51,
+      "y": 664,
       "w": 16,
       "h": 16
     },
     "status/shadow-form": {
-      "x": 0,
+      "x": 68,
       "y": 664,
       "w": 16,
       "h": 16
     },
     "status/shadow-meld": {
-      "x": 17,
+      "x": 85,
       "y": 664,
       "w": 16,
       "h": 16
     },
     "status/shadow-of-fear": {
-      "x": 34,
+      "x": 102,
       "y": 664,
       "w": 16,
       "h": 16
     },
     "status/shadow-of-haste": {
-      "x": 51,
+      "x": 119,
       "y": 664,
       "w": 16,
       "h": 16
     },
     "status/shadow-prison": {
-      "x": 68,
+      "x": 136,
       "y": 664,
       "w": 16,
       "h": 16
     },
     "status/shadow-refuge": {
-      "x": 85,
+      "x": 153,
       "y": 664,
       "w": 16,
       "h": 16
     },
     "status/shadow-shroud": {
-      "x": 102,
+      "x": 170,
       "y": 664,
       "w": 16,
       "h": 16
     },
     "status/shadow-walk": {
-      "x": 119,
+      "x": 187,
       "y": 664,
       "w": 16,
       "h": 16
     },
     "status/shadowy-burden": {
-      "x": 136,
+      "x": 204,
       "y": 664,
       "w": 16,
       "h": 16
     },
     "status/shame": {
-      "x": 153,
+      "x": 221,
       "y": 664,
       "w": 16,
       "h": 16
     },
     "status/shameful-fear": {
-      "x": 170,
+      "x": 238,
       "y": 664,
       "w": 16,
       "h": 16
     },
     "status/shard-storm": {
-      "x": 187,
+      "x": 255,
       "y": 664,
       "w": 16,
       "h": 16
     },
     "status/shared-burden": {
-      "x": 204,
+      "x": 272,
       "y": 664,
       "w": 16,
       "h": 16
     },
     "status/sharpen-daggers": {
-      "x": 221,
+      "x": 289,
       "y": 664,
       "w": 16,
       "h": 16
     },
     "status/shatterstone": {
-      "x": 238,
+      "x": 306,
       "y": 664,
       "w": 16,
       "h": 16
     },
     "status/shelter": {
-      "x": 255,
+      "x": 323,
       "y": 664,
       "w": 16,
       "h": 16
     },
     "status/shield-bash": {
-      "x": 272,
+      "x": 340,
       "y": 664,
       "w": 16,
       "h": 16
     },
     "status/shield-guardian": {
-      "x": 289,
+      "x": 357,
       "y": 664,
       "w": 16,
       "h": 16
     },
     "status/shield-of-absorption": {
-      "x": 306,
+      "x": 374,
       "y": 664,
       "w": 16,
       "h": 16
     },
     "status/shield-of-deflection": {
-      "x": 323,
+      "x": 391,
       "y": 664,
       "w": 16,
       "h": 16
     },
     "status/shield-of-force": {
-      "x": 340,
+      "x": 408,
       "y": 664,
       "w": 16,
       "h": 16
     },
     "status/shield-of-judgment": {
-      "x": 357,
+      "x": 425,
       "y": 664,
       "w": 16,
       "h": 16
     },
     "status/shield-of-regeneration": {
-      "x": 374,
+      "x": 442,
       "y": 664,
       "w": 16,
       "h": 16
     },
     "status/shield-stance": {
-      "x": 391,
+      "x": 459,
       "y": 664,
       "w": 16,
       "h": 16
     },
     "status/shielding-hands": {
-      "x": 408,
+      "x": 476,
       "y": 664,
       "w": 16,
       "h": 16
     },
     "status/shields-up": {
-      "x": 425,
+      "x": 493,
       "y": 664,
       "w": 16,
       "h": 16
     },
     "status/shivers-of-dread": {
-      "x": 442,
-      "y": 664,
+      "x": 0,
+      "y": 681,
       "w": 16,
       "h": 16
     },
     "status/shrinking-armor": {
-      "x": 459,
-      "y": 664,
+      "x": 17,
+      "y": 681,
       "w": 16,
       "h": 16
     },
     "status/shroud-of-distress": {
-      "x": 476,
-      "y": 664,
+      "x": 34,
+      "y": 681,
       "w": 16,
       "h": 16
     },
     "status/shroud-of-silence": {
-      "x": 493,
-      "y": 664,
+      "x": 51,
+      "y": 681,
       "w": 16,
       "h": 16
     },
     "status/sight-beyond-sight": {
-      "x": 0,
+      "x": 68,
       "y": 681,
       "w": 16,
       "h": 16
     },
     "status/signet-of-ghostly-might": {
-      "x": 17,
+      "x": 85,
       "y": 681,
       "w": 16,
       "h": 16
     },
     "status/signet-of-illusions": {
-      "x": 34,
+      "x": 102,
       "y": 681,
       "w": 16,
       "h": 16
     },
     "status/signet-of-mystic-speed": {
-      "x": 51,
+      "x": 119,
       "y": 681,
       "w": 16,
       "h": 16
     },
     "status/signet-of-recall": {
-      "x": 68,
+      "x": 136,
       "y": 681,
       "w": 16,
       "h": 16
     },
     "status/signet-of-stamina": {
-      "x": 85,
+      "x": 153,
       "y": 681,
       "w": 16,
       "h": 16
     },
     "status/signet-of-strength": {
-      "x": 102,
+      "x": 170,
       "y": 681,
       "w": 16,
       "h": 16
     },
     "status/signet-of-suffering": {
-      "x": 119,
+      "x": 187,
       "y": 681,
       "w": 16,
       "h": 16
     },
     "status/siphon-speed": {
-      "x": 136,
+      "x": 204,
       "y": 681,
       "w": 16,
       "h": 16
     },
     "status/siphon-speed-haste": {
-      "x": 153,
+      "x": 221,
       "y": 681,
       "w": 16,
       "h": 16
     },
     "status/siphon-strength": {
-      "x": 170,
+      "x": 238,
       "y": 681,
       "w": 16,
       "h": 16
     },
     "status/sliver-armor": {
-      "x": 187,
+      "x": 255,
       "y": 681,
       "w": 16,
       "h": 16
     },
     "status/smiters-boon": {
-      "x": 204,
+      "x": 272,
       "y": 681,
       "w": 16,
       "h": 16
     },
     "status/smoke-powder-defense": {
-      "x": 221,
+      "x": 289,
       "y": 681,
       "w": 16,
       "h": 16
     },
     "status/smoldering-embers": {
-      "x": 238,
+      "x": 306,
       "y": 681,
       "w": 16,
       "h": 16
     },
     "status/soldiers-defense": {
-      "x": 255,
+      "x": 323,
       "y": 681,
       "w": 16,
       "h": 16
     },
     "status/soldiers-fury": {
-      "x": 272,
+      "x": 340,
       "y": 681,
       "w": 16,
       "h": 16
     },
     "status/soldiers-speed": {
-      "x": 289,
+      "x": 357,
       "y": 681,
       "w": 16,
       "h": 16
     },
     "status/soldiers-stance": {
-      "x": 306,
+      "x": 374,
       "y": 681,
       "w": 16,
       "h": 16
     },
     "status/song-of-concentration": {
-      "x": 323,
+      "x": 391,
       "y": 681,
       "w": 16,
       "h": 16
     },
     "status/song-of-power": {
-      "x": 340,
+      "x": 408,
       "y": 681,
       "w": 16,
       "h": 16
     },
     "status/song-of-purification": {
-      "x": 357,
+      "x": 425,
       "y": 681,
       "w": 16,
       "h": 16
     },
     "status/song-of-restoration": {
-      "x": 374,
+      "x": 442,
       "y": 681,
       "w": 16,
       "h": 16
     },
     "status/soothing": {
-      "x": 391,
+      "x": 459,
       "y": 681,
       "w": 16,
       "h": 16
     },
     "status/soothing-images": {
-      "x": 408,
+      "x": 476,
       "y": 681,
       "w": 16,
       "h": 16
     },
     "status/soul-barbs": {
-      "x": 425,
+      "x": 493,
       "y": 681,
       "w": 16,
       "h": 16
     },
     "status/soul-bind": {
-      "x": 442,
-      "y": 681,
+      "x": 0,
+      "y": 698,
       "w": 16,
       "h": 16
     },
     "status/soul-leech": {
-      "x": 459,
-      "y": 681,
+      "x": 17,
+      "y": 698,
       "w": 16,
       "h": 16
     },
     "status/soul-twisting": {
-      "x": 476,
-      "y": 681,
+      "x": 34,
+      "y": 698,
       "w": 16,
       "h": 16
     },
     "status/spell-breaker": {
-      "x": 493,
-      "y": 681,
+      "x": 51,
+      "y": 698,
       "w": 16,
       "h": 16
     },
     "status/spell-shield": {
-      "x": 0,
+      "x": 68,
       "y": 698,
       "w": 16,
       "h": 16
     },
     "status/spinal-shivers": {
-      "x": 17,
+      "x": 85,
       "y": 698,
       "w": 16,
       "h": 16
     },
     "status/spirit-bond": {
-      "x": 34,
+      "x": 102,
       "y": 698,
       "w": 16,
       "h": 16
     },
     "status/spirit-channeling": {
-      "x": 51,
+      "x": 119,
       "y": 698,
       "w": 16,
       "h": 16
     },
     "status/spirit-light-weapon": {
-      "x": 68,
+      "x": 136,
       "y": 698,
       "w": 16,
       "h": 16
     },
     "status/spirit-of-failure": {
-      "x": 85,
+      "x": 153,
       "y": 698,
       "w": 16,
       "h": 16
     },
     "status/spirit-shackles": {
-      "x": 102,
+      "x": 170,
       "y": 698,
       "w": 16,
       "h": 16
     },
     "status/spiritleech-aura": {
-      "x": 119,
+      "x": 187,
       "y": 698,
       "w": 16,
       "h": 16
     },
     "status/spirits-gift": {
-      "x": 136,
+      "x": 204,
       "y": 698,
       "w": 16,
       "h": 16
     },
     "status/spirits-strength": {
-      "x": 153,
+      "x": 221,
       "y": 698,
       "w": 16,
       "h": 16
     },
     "status/spiteful-spirit": {
-      "x": 170,
+      "x": 238,
       "y": 698,
       "w": 16,
       "h": 16
     },
     "status/splinter-weapon": {
-      "x": 187,
+      "x": 255,
       "y": 698,
       "w": 16,
       "h": 16
     },
     "status/spoil-victor": {
-      "x": 204,
+      "x": 272,
       "y": 698,
       "w": 16,
       "h": 16
     },
     "status/spotless-mind": {
-      "x": 221,
+      "x": 289,
       "y": 698,
       "w": 16,
       "h": 16
     },
     "status/spotless-soul": {
-      "x": 238,
+      "x": 306,
       "y": 698,
       "w": 16,
       "h": 16
     },
     "status/sprint": {
-      "x": 255,
+      "x": 323,
       "y": 698,
       "w": 16,
       "h": 16
     },
     "status/staggering-force": {
-      "x": 272,
+      "x": 340,
       "y": 698,
       "w": 16,
       "h": 16
     },
     "status/stand-your-ground": {
-      "x": 289,
+      "x": 357,
       "y": 698,
       "w": 16,
       "h": 16
     },
     "status/steady-stance": {
-      "x": 306,
+      "x": 374,
       "y": 698,
       "w": 16,
       "h": 16
     },
     "status/stolen-speed": {
-      "x": 323,
+      "x": 391,
       "y": 698,
       "w": 16,
       "h": 16
     },
     "status/stone-sheath": {
-      "x": 340,
+      "x": 408,
       "y": 698,
       "w": 16,
       "h": 16
     },
     "status/stone-striker": {
-      "x": 357,
+      "x": 425,
       "y": 698,
       "w": 16,
       "h": 16
     },
     "status/stoneflesh-aura": {
-      "x": 374,
+      "x": 442,
       "y": 698,
       "w": 16,
       "h": 16
     },
     "status/storm-chaser": {
-      "x": 391,
+      "x": 459,
       "y": 698,
       "w": 16,
       "h": 16
     },
     "status/storm-djinns-haste": {
-      "x": 408,
+      "x": 476,
       "y": 698,
       "w": 16,
       "h": 16
     },
     "status/storms-embrace": {
-      "x": 425,
+      "x": 493,
       "y": 698,
       "w": 16,
       "h": 16
     },
     "status/strength-of-honor": {
-      "x": 442,
-      "y": 698,
+      "x": 0,
+      "y": 715,
       "w": 16,
       "h": 16
     },
     "status/strike-as-one": {
-      "x": 459,
-      "y": 698,
+      "x": 17,
+      "y": 715,
       "w": 16,
       "h": 16
     },
     "status/strike-as-one-pet": {
-      "x": 476,
-      "y": 698,
+      "x": 34,
+      "y": 715,
       "w": 16,
       "h": 16
     },
     "status/succor": {
-      "x": 493,
-      "y": 698,
+      "x": 51,
+      "y": 715,
       "w": 16,
       "h": 16
     },
     "status/suffering": {
-      "x": 0,
+      "x": 68,
       "y": 715,
       "w": 16,
       "h": 16
     },
     "status/sum-of-all-fears": {
-      "x": 17,
+      "x": 85,
       "y": 715,
       "w": 16,
       "h": 16
     },
     "status/sundering-weapon": {
-      "x": 34,
+      "x": 102,
       "y": 715,
       "w": 16,
       "h": 16
     },
     "status/supportive-spirit": {
-      "x": 51,
+      "x": 119,
       "y": 715,
       "w": 16,
       "h": 16
     },
     "status/swirling-aura": {
-      "x": 68,
+      "x": 136,
       "y": 715,
       "w": 16,
       "h": 16
     },
     "status/symbiosis": {
-      "x": 85,
+      "x": 153,
       "y": 715,
       "w": 16,
       "h": 16
     },
     "status/symbiotic-bond": {
-      "x": 102,
+      "x": 170,
       "y": 715,
       "w": 16,
       "h": 16
     },
     "status/symbolic-celerity": {
-      "x": 119,
+      "x": 187,
       "y": 715,
       "w": 16,
       "h": 16
     },
     "status/symbolic-posture": {
-      "x": 136,
+      "x": 204,
       "y": 715,
       "w": 16,
       "h": 16
     },
     "status/symbols-of-inspiration": {
-      "x": 153,
+      "x": 221,
       "y": 715,
       "w": 16,
       "h": 16
     },
     "status/sympathetic-visage": {
-      "x": 170,
+      "x": 238,
       "y": 715,
       "w": 16,
       "h": 16
     },
     "status/tainted": {
-      "x": 187,
+      "x": 255,
       "y": 715,
       "w": 16,
       "h": 16
     },
     "status/tainted-flesh": {
-      "x": 204,
+      "x": 272,
       "y": 715,
       "w": 16,
       "h": 16
     },
     "status/teinais-heat": {
-      "x": 221,
+      "x": 289,
       "y": 715,
       "w": 16,
       "h": 16
     },
     "status/teinais-prison": {
-      "x": 238,
+      "x": 306,
       "y": 715,
       "w": 16,
       "h": 16
     },
     "status/the-power-is-yours": {
-      "x": 255,
+      "x": 323,
       "y": 715,
       "w": 16,
       "h": 16
     },
     "status/theyre-on-fire": {
-      "x": 272,
+      "x": 340,
       "y": 715,
       "w": 16,
       "h": 16
     },
     "status/tiger-stance": {
-      "x": 289,
+      "x": 357,
       "y": 715,
       "w": 16,
       "h": 16
     },
     "status/tigers-fury": {
-      "x": 306,
+      "x": 374,
       "y": 715,
       "w": 16,
       "h": 16
     },
     "status/to-the-limit": {
-      "x": 323,
+      "x": 391,
       "y": 715,
       "w": 16,
       "h": 16
     },
     "status/toxicity": {
-      "x": 340,
+      "x": 408,
       "y": 715,
       "w": 16,
       "h": 16
     },
     "status/tranquil-was-tanasen": {
-      "x": 357,
+      "x": 425,
       "y": 715,
       "w": 16,
       "h": 16
     },
     "status/tranquility": {
-      "x": 374,
+      "x": 442,
       "y": 715,
       "w": 16,
       "h": 16
     },
     "status/trappers-focus": {
-      "x": 391,
+      "x": 459,
       "y": 715,
       "w": 16,
       "h": 16
     },
     "status/trappers-speed": {
-      "x": 408,
+      "x": 476,
       "y": 715,
       "w": 16,
       "h": 16
     },
     "status/ulcerous-lungs": {
-      "x": 425,
+      "x": 493,
       "y": 715,
       "w": 16,
       "h": 16
     },
     "status/union": {
-      "x": 442,
-      "y": 715,
+      "x": 0,
+      "y": 732,
       "w": 16,
       "h": 16
     },
     "status/unseen-fury": {
-      "x": 459,
-      "y": 715,
+      "x": 17,
+      "y": 732,
       "w": 16,
       "h": 16
     },
     "status/unyielding-aura": {
-      "x": 476,
-      "y": 715,
+      "x": 34,
+      "y": 732,
       "w": 16,
       "h": 16
     },
     "status/vampiric-spirit": {
-      "x": 493,
-      "y": 715,
+      "x": 51,
+      "y": 732,
       "w": 16,
       "h": 16
     },
     "status/veil-of-thorns": {
-      "x": 0,
+      "x": 68,
       "y": 732,
       "w": 16,
       "h": 16
     },
     "status/vengeance": {
-      "x": 17,
+      "x": 85,
       "y": 732,
       "w": 16,
       "h": 16
     },
     "status/vengeful-was-khanhei": {
-      "x": 34,
+      "x": 102,
       "y": 732,
       "w": 16,
       "h": 16
     },
     "status/vengeful-weapon": {
-      "x": 51,
+      "x": 119,
       "y": 732,
       "w": 16,
       "h": 16
     },
     "status/veratas-aura": {
-      "x": 68,
+      "x": 136,
       "y": 732,
       "w": 16,
       "h": 16
     },
     "status/veratas-sacrifice": {
-      "x": 85,
+      "x": 153,
       "y": 732,
       "w": 16,
       "h": 16
     },
     "status/vigorous-spirit": {
-      "x": 102,
+      "x": 170,
       "y": 732,
       "w": 16,
       "h": 16
     },
     "status/vile-miasma": {
-      "x": 119,
+      "x": 187,
       "y": 732,
       "w": 16,
       "h": 16
     },
     "status/visions-of-regret": {
-      "x": 136,
+      "x": 204,
       "y": 732,
       "w": 16,
       "h": 16
     },
     "status/vital-blessing": {
-      "x": 153,
+      "x": 221,
       "y": 732,
       "w": 16,
       "h": 16
     },
     "status/vital-boon": {
-      "x": 170,
+      "x": 238,
       "y": 732,
       "w": 16,
       "h": 16
     },
     "status/vital-weapon": {
-      "x": 187,
+      "x": 255,
       "y": 732,
       "w": 16,
       "h": 16
     },
     "status/vocal-minority": {
-      "x": 204,
+      "x": 272,
       "y": 732,
       "w": 16,
       "h": 16
     },
     "status/vocal-was-sogolon": {
-      "x": 221,
+      "x": 289,
       "y": 732,
       "w": 16,
       "h": 16
     },
     "status/vow-of-piety": {
-      "x": 238,
+      "x": 306,
       "y": 732,
       "w": 16,
       "h": 16
     },
     "status/vow-of-silence": {
-      "x": 255,
+      "x": 323,
       "y": 732,
       "w": 16,
       "h": 16
     },
     "status/vow-of-strength": {
-      "x": 272,
+      "x": 340,
       "y": 732,
       "w": 16,
       "h": 16
     },
     "status/wail-of-doom": {
-      "x": 289,
+      "x": 357,
       "y": 732,
       "w": 16,
       "h": 16
     },
     "status/wailing-weapon": {
-      "x": 306,
+      "x": 374,
       "y": 732,
       "w": 16,
       "h": 16
     },
     "status/wandering-eye": {
-      "x": 323,
+      "x": 391,
       "y": 732,
       "w": 16,
       "h": 16
     },
     "status/ward-against-elements": {
-      "x": 340,
+      "x": 408,
       "y": 732,
       "w": 16,
       "h": 16
     },
     "status/ward-against-foes": {
-      "x": 357,
+      "x": 425,
       "y": 732,
       "w": 16,
       "h": 16
     },
     "status/ward-against-harm": {
-      "x": 374,
+      "x": 442,
       "y": 732,
       "w": 16,
       "h": 16
     },
     "status/ward-against-melee": {
-      "x": 391,
+      "x": 459,
       "y": 732,
       "w": 16,
       "h": 16
     },
     "status/ward-of-stability": {
-      "x": 408,
+      "x": 476,
       "y": 732,
       "w": 16,
       "h": 16
     },
     "status/ward-of-weakness": {
-      "x": 425,
+      "x": 493,
       "y": 732,
       "w": 16,
       "h": 16
     },
     "status/warmongers-weapon": {
-      "x": 442,
-      "y": 732,
+      "x": 0,
+      "y": 749,
       "w": 16,
       "h": 16
     },
     "status/warriors-cunning": {
-      "x": 459,
-      "y": 732,
+      "x": 17,
+      "y": 749,
       "w": 16,
       "h": 16
     },
     "status/warriors-endurance": {
-      "x": 476,
-      "y": 732,
+      "x": 34,
+      "y": 749,
       "w": 16,
       "h": 16
     },
     "status/wary-stance": {
-      "x": 493,
-      "y": 732,
+      "x": 51,
+      "y": 749,
       "w": 16,
       "h": 16
     },
     "status/wastrels-demise": {
-      "x": 0,
+      "x": 68,
       "y": 749,
       "w": 16,
       "h": 16
     },
     "status/wastrels-worry": {
-      "x": 17,
+      "x": 85,
       "y": 749,
       "w": 16,
       "h": 16
     },
     "status/watch-yourself": {
-      "x": 34,
+      "x": 102,
       "y": 749,
       "w": 16,
       "h": 16
     },
     "status/watchful-healing": {
-      "x": 51,
+      "x": 119,
       "y": 749,
       "w": 16,
       "h": 16
     },
     "status/watchful-intervention": {
-      "x": 68,
+      "x": 136,
       "y": 749,
       "w": 16,
       "h": 16
     },
     "status/watchful-spirit": {
-      "x": 85,
+      "x": 153,
       "y": 749,
       "w": 16,
       "h": 16
     },
     "status/water-attunement": {
-      "x": 102,
+      "x": 170,
       "y": 749,
       "w": 16,
       "h": 16
     },
     "status/way-of-perfection": {
-      "x": 119,
+      "x": 187,
       "y": 749,
       "w": 16,
       "h": 16
     },
     "status/way-of-the-assassin": {
-      "x": 136,
+      "x": 204,
       "y": 749,
       "w": 16,
       "h": 16
     },
     "status/way-of-the-empty-palm": {
-      "x": 153,
+      "x": 221,
       "y": 749,
       "w": 16,
       "h": 16
     },
     "status/way-of-the-fox": {
-      "x": 170,
+      "x": 238,
       "y": 749,
       "w": 16,
       "h": 16
     },
     "status/way-of-the-lotus": {
-      "x": 187,
+      "x": 255,
       "y": 749,
       "w": 16,
       "h": 16
     },
     "status/way-of-the-master": {
-      "x": 204,
+      "x": 272,
       "y": 749,
       "w": 16,
       "h": 16
     },
     "status/we-shall-return": {
-      "x": 221,
+      "x": 289,
       "y": 749,
       "w": 16,
       "h": 16
     },
     "status/weaken-knees": {
-      "x": 238,
+      "x": 306,
       "y": 749,
       "w": 16,
       "h": 16
     },
     "status/weakness": {
-      "x": 255,
-      "y": 749,
-      "w": 16,
-      "h": 16
-    },
-    "status/weapon-of-aggression": {
-      "x": 272,
-      "y": 749,
-      "w": 16,
-      "h": 16
-    },
-    "status/weapon-of-fury": {
-      "x": 289,
-      "y": 749,
-      "w": 16,
-      "h": 16
-    },
-    "status/weapon-of-quickening": {
-      "x": 306,
-      "y": 749,
-      "w": 16,
-      "h": 16
-    },
-    "status/weapon-of-remedy": {
       "x": 323,
       "y": 749,
       "w": 16,
       "h": 16
     },
-    "status/weapon-of-renewal": {
+    "status/weapon-of-aggression": {
       "x": 340,
       "y": 749,
       "w": 16,
       "h": 16
     },
-    "status/weapon-of-shadow": {
+    "status/weapon-of-fury": {
       "x": 357,
       "y": 749,
       "w": 16,
       "h": 16
     },
-    "status/weapon-of-warding": {
+    "status/weapon-of-quickening": {
       "x": 374,
       "y": 749,
       "w": 16,
       "h": 16
     },
-    "status/web-of-disruption": {
+    "status/weapon-of-remedy": {
       "x": 391,
       "y": 749,
       "w": 16,
       "h": 16
     },
-    "status/well-of-blood": {
+    "status/weapon-of-renewal": {
       "x": 408,
       "y": 749,
       "w": 16,
       "h": 16
     },
-    "status/well-of-darkness": {
+    "status/weapon-of-shadow": {
       "x": 425,
       "y": 749,
       "w": 16,
       "h": 16
     },
-    "status/well-of-power": {
+    "status/weapon-of-warding": {
       "x": 442,
       "y": 749,
       "w": 16,
       "h": 16
     },
-    "status/well-of-ruin": {
+    "status/web-of-disruption": {
       "x": 459,
       "y": 749,
       "w": 16,
       "h": 16
     },
-    "status/well-of-silence": {
+    "status/well-of-blood": {
       "x": 476,
       "y": 749,
       "w": 16,
       "h": 16
     },
-    "status/well-of-suffering": {
+    "status/well-of-darkness": {
       "x": 493,
       "y": 749,
       "w": 16,
       "h": 16
     },
-    "status/well-of-the-profane": {
+    "status/well-of-power": {
       "x": 0,
       "y": 766,
       "w": 16,
       "h": 16
     },
-    "status/well-of-weariness": {
+    "status/well-of-ruin": {
       "x": 17,
       "y": 766,
       "w": 16,
       "h": 16
     },
-    "status/whirling-charge": {
+    "status/well-of-silence": {
       "x": 34,
       "y": 766,
       "w": 16,
       "h": 16
     },
-    "status/whirling-defense": {
+    "status/well-of-suffering": {
       "x": 51,
       "y": 766,
       "w": 16,
       "h": 16
     },
-    "status/wielders-remedy": {
+    "status/well-of-the-profane": {
       "x": 68,
       "y": 766,
       "w": 16,
       "h": 16
     },
-    "status/wielders-zeal": {
+    "status/well-of-weariness": {
       "x": 85,
       "y": 766,
       "w": 16,
       "h": 16
     },
-    "status/windborne-speed": {
+    "status/whirling-charge": {
       "x": 102,
       "y": 766,
       "w": 16,
       "h": 16
     },
-    "status/winnowing": {
+    "status/whirling-defense": {
       "x": 119,
       "y": 766,
       "w": 16,
       "h": 16
     },
-    "status/winter": {
+    "status/wielders-remedy": {
       "x": 136,
       "y": 766,
       "w": 16,
       "h": 16
     },
-    "status/winters-embrace": {
+    "status/wielders-zeal": {
       "x": 153,
       "y": 766,
       "w": 16,
       "h": 16
     },
-    "status/wither": {
+    "status/windborne-speed": {
       "x": 170,
       "y": 766,
       "w": 16,
       "h": 16
     },
-    "status/withering-aura": {
+    "status/winnowing": {
       "x": 187,
       "y": 766,
       "w": 16,
       "h": 16
     },
-    "status/xinraes-weapon": {
+    "status/winter": {
       "x": 204,
       "y": 766,
       "w": 16,
       "h": 16
     },
-    "status/zealots-fire": {
+    "status/winters-embrace": {
       "x": 221,
       "y": 766,
       "w": 16,
       "h": 16
     },
-    "status/zealous-anthem": {
+    "status/wither": {
       "x": 238,
       "y": 766,
       "w": 16,
       "h": 16
     },
-    "status/zealous-renewal": {
+    "status/withering-aura": {
       "x": 255,
       "y": 766,
       "w": 16,
       "h": 16
     },
-    "status/zealous-vow": {
+    "status/xinraes-weapon": {
       "x": 272,
       "y": 766,
       "w": 16,
       "h": 16
     },
-    "status/zojuns-haste": {
+    "status/zealots-fire": {
       "x": 289,
       "y": 766,
       "w": 16,
       "h": 16
     },
-    "projectile/arrow": {
+    "status/zealous-anthem": {
       "x": 306,
+      "y": 766,
+      "w": 16,
+      "h": 16
+    },
+    "status/zealous-renewal": {
+      "x": 323,
+      "y": 766,
+      "w": 16,
+      "h": 16
+    },
+    "status/zealous-vow": {
+      "x": 340,
+      "y": 766,
+      "w": 16,
+      "h": 16
+    },
+    "status/zojuns-haste": {
+      "x": 357,
+      "y": 766,
+      "w": 16,
+      "h": 16
+    },
+    "projectile/arrow": {
+      "x": 374,
       "y": 766,
       "w": 32,
       "h": 12
     },
     "projectile/spear": {
-      "x": 0,
-      "y": 796,
-      "w": 32,
-      "h": 12
-    },
-    "projectile/bolt": {
-      "x": 372,
-      "y": 766,
-      "w": 32,
-      "h": 12
-    },
-    "projectile/fireball": {
-      "x": 0,
-      "y": 783,
-      "w": 32,
-      "h": 12
-    },
-    "projectile/lightning-orb": {
-      "x": 132,
-      "y": 783,
-      "w": 32,
-      "h": 12
-    },
-    "projectile/ice-shard": {
-      "x": 198,
-      "y": 783,
-      "w": 32,
-      "h": 12
-    },
-    "projectile/water-trident": {
-      "x": 231,
-      "y": 783,
-      "w": 32,
-      "h": 12
-    },
-    "projectile/ebon-hawk": {
-      "x": 264,
-      "y": 783,
-      "w": 32,
-      "h": 12
-    },
-    "projectile/stone": {
-      "x": 363,
-      "y": 783,
-      "w": 32,
-      "h": 12
-    },
-    "projectile/thrown-dagger": {
-      "x": 462,
-      "y": 783,
-      "w": 32,
-      "h": 12
-    },
-    "projectile/deathly-swarm": {
-      "x": 33,
-      "y": 796,
-      "w": 32,
-      "h": 12
-    },
-    "projectile-team/arrow": {
       "x": 66,
       "y": 796,
       "w": 32,
       "h": 12
     },
-    "projectile-team/spear": {
+    "projectile/bolt": {
+      "x": 440,
+      "y": 766,
+      "w": 32,
+      "h": 12
+    },
+    "projectile/fireball": {
+      "x": 66,
+      "y": 783,
+      "w": 32,
+      "h": 12
+    },
+    "projectile/lightning-orb": {
+      "x": 198,
+      "y": 783,
+      "w": 32,
+      "h": 12
+    },
+    "projectile/ice-shard": {
       "x": 264,
+      "y": 783,
+      "w": 32,
+      "h": 12
+    },
+    "projectile/water-trident": {
+      "x": 297,
+      "y": 783,
+      "w": 32,
+      "h": 12
+    },
+    "projectile/ebon-hawk": {
+      "x": 330,
+      "y": 783,
+      "w": 32,
+      "h": 12
+    },
+    "projectile/stone": {
+      "x": 429,
+      "y": 783,
+      "w": 32,
+      "h": 12
+    },
+    "projectile/thrown-dagger": {
+      "x": 33,
+      "y": 796,
+      "w": 32,
+      "h": 12
+    },
+    "projectile/deathly-swarm": {
+      "x": 99,
+      "y": 796,
+      "w": 32,
+      "h": 12
+    },
+    "projectile-team/arrow": {
+      "x": 132,
+      "y": 796,
+      "w": 32,
+      "h": 12
+    },
+    "projectile-team/spear": {
+      "x": 330,
       "y": 809,
       "w": 32,
       "h": 12
     },
     "projectile-team/bolt": {
-      "x": 132,
+      "x": 198,
       "y": 796,
       "w": 32,
       "h": 12
     },
     "projectile-team/fireball": {
-      "x": 264,
+      "x": 330,
       "y": 796,
       "w": 32,
       "h": 12
     },
     "projectile-team/lightning-orb": {
-      "x": 396,
-      "y": 796,
-      "w": 32,
-      "h": 12
-    },
-    "projectile-team/ice-shard": {
       "x": 462,
       "y": 796,
       "w": 32,
       "h": 12
     },
-    "projectile-team/water-trident": {
-      "x": 0,
-      "y": 809,
-      "w": 32,
-      "h": 12
-    },
-    "projectile-team/ebon-hawk": {
+    "projectile-team/ice-shard": {
       "x": 33,
       "y": 809,
       "w": 32,
       "h": 12
     },
+    "projectile-team/water-trident": {
+      "x": 66,
+      "y": 809,
+      "w": 32,
+      "h": 12
+    },
+    "projectile-team/ebon-hawk": {
+      "x": 99,
+      "y": 809,
+      "w": 32,
+      "h": 12
+    },
     "projectile-team/stone": {
-      "x": 132,
+      "x": 198,
       "y": 809,
       "w": 32,
       "h": 12
     },
     "projectile-team/thrown-dagger": {
-      "x": 231,
-      "y": 809,
-      "w": 32,
-      "h": 12
-    },
-    "projectile-team/deathly-swarm": {
       "x": 297,
       "y": 809,
       "w": 32,
       "h": 12
     },
+    "projectile-team/deathly-swarm": {
+      "x": 363,
+      "y": 809,
+      "w": 32,
+      "h": 12
+    },
     "profession/warrior": {
-      "x": 330,
+      "x": 396,
       "y": 809,
       "w": 11,
       "h": 11
     },
     "profession/ranger": {
-      "x": 342,
+      "x": 408,
       "y": 809,
       "w": 11,
       "h": 11
     },
     "profession/monk": {
-      "x": 354,
+      "x": 420,
       "y": 809,
       "w": 11,
       "h": 11
     },
     "profession/necromancer": {
-      "x": 366,
+      "x": 432,
       "y": 809,
       "w": 11,
       "h": 11
     },
     "profession/mesmer": {
-      "x": 378,
+      "x": 444,
       "y": 809,
       "w": 11,
       "h": 11
     },
     "profession/elementalist": {
-      "x": 390,
+      "x": 456,
       "y": 809,
       "w": 11,
       "h": 11
     },
     "profession/assassin": {
-      "x": 402,
+      "x": 468,
       "y": 809,
       "w": 11,
       "h": 11
     },
     "profession/ritualist": {
-      "x": 414,
+      "x": 480,
       "y": 809,
       "w": 11,
       "h": 11
     },
     "profession/paragon": {
-      "x": 426,
+      "x": 492,
       "y": 809,
       "w": 11,
       "h": 11
     },
     "profession/dervish": {
-      "x": 438,
-      "y": 809,
+      "x": 0,
+      "y": 822,
       "w": 11,
       "h": 11
     }
