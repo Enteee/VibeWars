@@ -10309,20 +10309,25 @@ body:has(> .splash) #app {
     flex-wrap: nowrap;
   }
 
-  /* The weapon sets take a finger too (#3889): a row of four left of the
-     bar, where two by two would hang below the screen. */
+  /* The weapon sets (#3889, #4487): a row of four, each no taller than
+     your health and energy bars, two bars and their gap, so they crowd
+     neither the skill bar nor the arena. */
+  .hud {
+    --weapon-set-size: calc(2 * 16px + 0.3rem);
+  }
+
   .hud .weapon-sets {
-    grid-template-columns: repeat(4, 44px);
+    grid-template-columns: repeat(4, var(--weapon-set-size));
   }
 
   .hud .weapon-set {
-    width: 44px;
-    height: 44px;
+    width: var(--weapon-set-size);
+    height: var(--weapon-set-size);
   }
 
   .hud .weapon-set-off {
-    width: 20px;
-    height: 20px;
+    width: 16px;
+    height: 16px;
   }
 
   .hud-target {
@@ -10391,9 +10396,14 @@ body:has(> .splash) #app {
     display: none;
   }
 
+  /* A small icon in a match (#4487): the arena keeps its room. */
+  #viewport > .chat {
+    --chat-toggle-size: 28px;
+  }
+
   #viewport > .chat .chat-toggle {
     position: relative;
-    padding: 0.5rem;
+    padding: 0.25rem;
   }
 
   /* A line came while it was closed: a dot on the icon, not the line. */
@@ -10665,7 +10675,7 @@ body:has(> .splash) #app {
   }
 
   /* No room left of the bar: the weapon sets stand over its left end,
-     two by two, beside your bars, which give them their width. The skill
+     in a row beside your bars, which give them their width. The skill
      row reads left to right in every language, so these sides are
      physical. */
   .hud-skill-row > .weapon-sets {
@@ -10675,16 +10685,12 @@ body:has(> .splash) #app {
     left: 0;
   }
 
-  .hud .weapon-sets {
-    grid-template-columns: repeat(2, 44px);
-  }
-
   .hud-bars {
-    margin-inline-start: calc(2 * 44px + 4px + 8px);
+    margin-inline-start: calc(4 * var(--weapon-set-size) + 3 * 4px + 8px);
   }
 
   [dir="rtl"] .hud-bars {
-    margin-inline: 0 calc(2 * 44px + 4px + 8px);
+    margin-inline: 0 calc(4 * var(--weapon-set-size) + 3 * 4px + 8px);
   }
 }
 

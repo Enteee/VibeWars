@@ -390,8 +390,9 @@ for (const [held, device, free] of [
 
     test("every control is a finger's size, and no key's hint shows (#3889)", async ({ page }) => {
       await phoneMatch(page, phone, undefined, true);
+      // The weapon sets are the one exception: see the next test (#4487).
       const small = await page
-        .locator(".hud button, .hud-controls button, #topbar button")
+        .locator(".hud button:not(.weapon-set), .hud-controls button, #topbar button")
         .filter({ visible: true })
         .evaluateAll(
           (nodes, target) =>
@@ -415,6 +416,40 @@ for (const [held, device, free] of [
       await expect(page.locator(".hud .weapon-set")).toHaveText(["1", "2", "3", "4"], {
         useInnerText: true,
       });
+    });
+
+    test("the weapon sets are no taller than your bars, the chat's icon small (#4487)", async ({
+      page,
+    }) => {
+      await phoneMatch(page, phone, undefined, true);
+      const boxes = await page.evaluate(() => {
+        const box = (selector: string): DOMRect | undefined =>
+          document.querySelector(selector)?.getBoundingClientRect();
+        return {
+          health: box(".hud-bar-health"),
+          energy: box(".hud-bar-energy"),
+          chat: box("#viewport > .chat .chat-toggle"),
+          sets: [...document.querySelectorAll(".hud .weapon-set")].map((set) => {
+            const { width, height } = set.getBoundingClientRect();
+            return { width, height };
+          }),
+        };
+      });
+      const { health, energy, chat, sets } = boxes;
+      expect(health, "the health bar has a box").toBeDefined();
+      expect(energy, "the energy bar has a box").toBeDefined();
+      expect(chat, "the chat's icon has a box").toBeDefined();
+      if (health === undefined || energy === undefined || chat === undefined) return;
+      const bars = energy.bottom - health.top;
+      expect(sets).toHaveLength(4);
+      for (const set of sets) {
+        expect(set.height, "a weapon set's height").toBeLessThanOrEqual(bars + 0.5);
+        // Still a thumb's to press.
+        expect(set.height, "a weapon set's height").toBeGreaterThanOrEqual(32);
+        expect(set.width, "a weapon set's width").toBeGreaterThanOrEqual(32);
+      }
+      expect(chat.height, "the chat's icon").toBeLessThanOrEqual(32);
+      expect(chat.width, "the chat's icon").toBeLessThanOrEqual(32);
     });
 
     test("a chat line shows nowhere over the arena while the chat is closed", async ({ page }) => {
