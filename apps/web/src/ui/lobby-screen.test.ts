@@ -726,22 +726,13 @@ describe("Options: what sharing a relay means (#2531)", () => {
   });
 });
 
-describe("lobbyPanel: the warmup countdown (#4292)", () => {
+describe("lobbyPanel: no warmup countdown under the title (#4425)", () => {
   const callbacks = {
     onSelectMap: () => undefined,
     onChooseTeam: () => undefined,
     onToggleReady: () => undefined,
     onStart: () => undefined,
     onWatch: () => undefined,
-  };
-  /** The countdowns on the lobby of `mode` queued `queuedMs`, as a guest's. */
-  const counts = (mode: LobbySnapshot["mode"], queuedMs: number | null): string[] => {
-    const shown = { ...snapshot("waiting"), mode, selfSessionId: "guest" };
-    const { body } = lobbyPanel(shown, callbacks, undefined, [], {
-      queuedMs,
-      onFindMatch: () => undefined,
-    });
-    return (body as unknown as FakeElement).all("lobby-warmup-count").map((count) => count.text());
   };
 
   beforeEach(() => {
@@ -754,14 +745,16 @@ describe("lobbyPanel: the warmup countdown (#4292)", () => {
     vi.unstubAllGlobals();
   });
 
-  it("shows every member the seconds until the warmup, digits only", () => {
-    expect(counts("team-arena", 9_000)).toEqual(["21"]);
-    expect(counts("gvg", WARMUP_AFTER_MS - 800)).toEqual(["1"]);
-  });
-
-  it("shows none once it is due, in Heroes' Ascent, or out of the queue", () => {
-    expect(counts("team-arena", WARMUP_AFTER_MS)).toEqual([]);
-    expect(counts("heroes-ascent", 9_000)).toEqual([]);
-    expect(counts("team-arena", null)).toEqual([]);
+  it("shows a queued team lobby no countdown before the warmup: the top bar's spinner says it", () => {
+    for (const mode of ["team-arena", "gvg"] as const) {
+      const shown = { ...snapshot("waiting"), mode, selfSessionId: "guest" };
+      const { body } = lobbyPanel(shown, callbacks, undefined, [], {
+        queuedMs: WARMUP_AFTER_MS - 9_000,
+        onFindMatch: () => undefined,
+      });
+      const panel = body as unknown as FakeElement;
+      expect(panel.all("lobby-warmup")).toEqual([]);
+      expect(panel.all("lobby-warmup-count")).toEqual([]);
+    }
   });
 });
