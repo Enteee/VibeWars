@@ -1409,8 +1409,7 @@ export const en = {
   "teamLobby.captainMark": "C",
   "teamLobby.claimTitle": "Take a character",
   "teamLobby.closeBuildsDrawer": "Close Your Team Builds",
-  "teamLobby.crumb": "Team Lobby",
-  "teamLobby.crumbTeam": "Team Lobby · Team {team}",
+  "teamLobby.crumb": "Team Selection",
   "teamLobby.drawerShowing": "Showing {size}-player builds",
   "teamLobby.drawerShowingHidden": {
     one: "Showing {size}-player builds · {count} other hidden",

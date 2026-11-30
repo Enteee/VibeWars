@@ -1406,8 +1406,7 @@ export default {
   "teamLobby.captainMark": "ک",
   "teamLobby.claimTitle": "یک شخصیت بردار",
   "teamLobby.closeBuildsDrawer": "بستن بیلدهای تیمی تو",
-  "teamLobby.crumb": "لابی تیم",
-  "teamLobby.crumbTeam": "لابی تیم · تیم {team}",
+  "teamLobby.crumb": "انتخاب تیم",
   "teamLobby.drawerShowing": "نمایش بیلدهای {size} نفره",
   "teamLobby.drawerShowingHidden": {
     one: "نمایش بیلدهای {size} نفره · {count} مورد دیگر پنهان",
