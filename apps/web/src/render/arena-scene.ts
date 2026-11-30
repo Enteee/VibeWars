@@ -112,7 +112,7 @@ import {
   DECK_LIP,
   pitFloor,
   pitWall,
-  TUNNEL_MOUTH,
+  tunnelMouth,
   WALL_STROKE,
   arenaPalette,
   type ArenaPalette,
@@ -442,7 +442,7 @@ import {
   type TunnelCoverBox,
   type WallPiece,
 } from "./cover-pieces.js";
-import { liftFrame, liftPlatform, liftShaft, type LiftFrame } from "./lift-art.js";
+import { LIFT_AT_REST, liftFrame, liftPlatform, liftShaft, type LiftFrame } from "./lift-art.js";
 import { paintDeckShadows, sunShadowOffset } from "./shadow-geometry.js";
 import { fullLightingAsked, rendererName, softwareRenderer } from "./software-gl.js";
 import { passEnd, passStart } from "./pass-timing.js";
@@ -1078,6 +1078,8 @@ export class ArenaScene extends Phaser.Scene {
   private readonly liftGraphics = new Map<number, Phaser.GameObjects.Graphics>();
   /** Each lift as its art draws it, in the snapshot's `lifts` order; set when the map is drawn. */
   private liftFrames: readonly { readonly frame: LiftFrame; readonly upperLayer: number }[] = [];
+  /** Each lift's landing pad (#4380), in the baked paving stone; set when the map is drawn. */
+  private liftPads: Phaser.GameObjects.TileSprite[] = [];
   /**
    * The map's water (#2984), built when the map changes: each body split
    * by the tunnel covers under it (#3350).
@@ -5249,6 +5251,7 @@ export class ArenaScene extends Phaser.Scene {
     this.buildWaterCells(ground);
     this.drawPits(next.structure, line, palette);
     const lifts: { readonly frame: LiftFrame; readonly upperLayer: number }[] = [];
+    this.dropLiftPads();
     for (const transition of next.structure.transitions) {
       const lit = litStructurePalette(
         transitionPalette(palette, materialsOf(next.structure).transition[transition.look]),
@@ -5261,6 +5264,7 @@ export class ArenaScene extends Phaser.Scene {
       } else {
         const frame = liftFrame(next.structure, transition, line, lit);
         const upperLayer = Math.max(transition.from, transition.to);
+        this.drawLiftPad(frame, upperLayer, transition, next.lighting);
         liftShaft(this.structureAt({ kind: "ramp", upperLayer }), frame);
         lifts.push({ frame, upperLayer });
       }
@@ -5921,10 +5925,9 @@ export class ArenaScene extends Phaser.Scene {
       graphics.clear();
     }
     this.liftFrames.forEach(({ frame, upperLayer }, at) => {
-      const lift = this.snapshot.lifts[at];
-      if (lift === undefined) {
-        return;
-      }
+      // No state for it yet (the menu fight, a preview, the first frames):
+      // the platform rests at its foot, never an empty pad (#4380).
+      const lift = this.snapshot.lifts[at] ?? LIFT_AT_REST;
       const depth = renderOrder({ kind: "lift", upperLayer });
       let graphics = this.liftGraphics.get(depth);
       if (graphics === undefined) {
@@ -5933,6 +5936,37 @@ export class ArenaScene extends Phaser.Scene {
       }
       liftPlatform(graphics, frame, lift);
     });
+  }
+
+  /**
+   * A lift's landing pad (#4380): the baked paving stone over its box,
+   * lit where it stands as its structure's colours are, under its rim and
+   * frame. Dropped when the map is drawn again.
+   */
+  private drawLiftPad(
+    frame: LiftFrame,
+    upperLayer: number,
+    transition: MapStructure["transitions"][number],
+    lighting: MapLighting | undefined,
+  ): void {
+    const { left, top, right, bottom, foot } = frame;
+    const pad = this.tiledSprite(
+      { x: left, y: top - foot, w: right - left, h: bottom - top },
+      this.surface().paving,
+      renderOrder({ kind: "lift-pad", upperLayer }),
+    );
+    if (lighting !== undefined) {
+      pad.setTint(structureTint(lighting, transition.area, transition.from));
+    }
+    this.liftPads.push(pad);
+  }
+
+  /** Drops the lifts' landing pads, if any. */
+  private dropLiftPads(): void {
+    for (const pad of this.liftPads) {
+      pad.destroy();
+    }
+    this.liftPads = [];
   }
 
   /** The static graphics at `item`'s place in the draw order. */
@@ -6261,7 +6295,7 @@ export class ArenaScene extends Phaser.Scene {
       this.fillFan(pit, drawing.floor);
       pit.fillStyle(pitWall(palette), 1);
       this.fillFan(pit, drawing.farWall);
-      pit.fillStyle(TUNNEL_MOUTH, 1);
+      pit.fillStyle(tunnelMouth(palette), 1);
       for (const mouth of drawing.mouths) {
         this.fillFan(pit, mouth);
       }
@@ -6329,7 +6363,7 @@ export class ArenaScene extends Phaser.Scene {
       g.lineBetween(from.x, from.y, to.x, to.y);
     }
     for (const slot of seam.slots) {
-      g.fillStyle(TUNNEL_MOUTH, 1);
+      g.fillStyle(tunnelMouth(palette), 1);
       this.fillFan(g, slot);
       g.lineStyle(line * WALL_LIT_WIDTH, palette.wallFace, 1);
       const [nw, ne, se, sw] = slot;
@@ -7496,6 +7530,7 @@ export class ArenaScene extends Phaser.Scene {
     this.dropGrain();
     this.dropZoneGrounds();
     this.dropWallTextures();
+    this.dropLiftPads();
     this.dropPaving();
     this.dropDecorBake();
     this.leverFlips.clear();

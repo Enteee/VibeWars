@@ -76,6 +76,7 @@ export type RenderItem =
   | { readonly kind: "deck-texture"; readonly deckLayer: number }
   | { readonly kind: "deck"; readonly deckLayer: number }
   | { readonly kind: "overhang"; readonly layer: number }
+  | { readonly kind: "lift-pad"; readonly upperLayer: number }
   | { readonly kind: "ramp"; readonly upperLayer: number }
   | { readonly kind: "lift"; readonly upperLayer: number }
   | { readonly kind: "hidden-outline" }
@@ -265,6 +266,8 @@ const DECK_TEXTURE = 4.96;
 const DECK = 5;
 /** The grain on a pit's near lip (#3484), then its grid and the pit's edge: over the lip, drawn with the deck. */
 const LIP_GRAIN: Record<PatchGrainPart, number> = { grain: 5.01, lines: 5.02 };
+/** A lift's landing pad (#4380): its baked stone, under its rim and frame, drawn at the ramps' place. */
+const LIFT_PAD = 5.45;
 const RAMP = 5.5;
 /**
  * An awning, lean-to or canopy (#3293): at its layer's height, over the
@@ -357,6 +360,8 @@ export function renderOrder(item: RenderItem): number {
       return (item.deckLayer - 1) * LAYER_STACK + DECK;
     case "overhang":
       return (item.layer - 1) * LAYER_STACK + OVERHANG;
+    case "lift-pad":
+      return (item.upperLayer - 1) * LAYER_STACK + LIFT_PAD;
     case "ramp":
       return (item.upperLayer - 1) * LAYER_STACK + RAMP;
     case "lift":
