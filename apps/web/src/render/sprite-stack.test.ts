@@ -597,19 +597,37 @@ describe("creature figures (#4171)", () => {
   const radius = (slice: StackSlice<number>): number =>
     Math.max(...slice.parts.flatMap((part) => part.map((p) => Math.hypot(p.x, p.y))));
 
-  it("stands a nature spirit in one heading and one pose, its wisp narrowing as it rises", () => {
-    expect(creatureStack("nature-spirit")).toEqual({ headings: 1, poses: ["stand"] });
+  it("turns a nature spirit's holy stag in 16 headings: long in profile, antlered over its head, gold, its legs fading below (#4430)", () => {
+    expect(creatureStack("nature-spirit")).toEqual({ headings: STACK_HEADINGS, poses: ["stand"] });
     const slices = creatureSlices("nature-spirit", "stand") ?? [];
-    expect(stackLifts(slices)).toBe(11);
-    const wisp = slices.slice(2);
-    expect(wisp.length).toBeGreaterThanOrEqual(8);
-    expect(wisp.length).toBeLessThanOrEqual(10);
-    for (let i = 1; i < wisp.length; i += 1) {
-      const [below, above] = [wisp[i - 1], wisp[i]];
-      expect(below !== undefined && above !== undefined && radius(above) < radius(below)).toBe(
-        true,
-      );
-      expect((above?.alpha ?? 1) < (below?.alpha ?? 0)).toBe(true);
+    // Its hooves float over the ground, its antlers no higher than a ghost's head.
+    const lowest = Math.min(...slices.map((slice) => slice.lift));
+    const top = stackLifts(slices) - 1;
+    expect(lowest).toBeGreaterThanOrEqual(4);
+    expect(top).toBeLessThanOrEqual(STACK_SLICES - 2);
+    expect(top - lowest).toBeGreaterThanOrEqual(18);
+    // An animal side on: far longer nose to tail than it is wide.
+    const points = slices.flatMap((slice) => slice.parts.flat());
+    const long = Math.max(...points.map((p) => p.x)) - Math.min(...points.map((p) => p.x));
+    const wide = Math.max(...points.map((p) => p.y)) - Math.min(...points.map((p) => p.y));
+    expect(long).toBeGreaterThan(2.5 * wide);
+    // The head is the darkest-eyed lift; antlers and halo rise above it, forking to both sides.
+    const eye = slices.find((slice) => slice.tone === 0x101418);
+    const crown = slices.filter((slice) => slice.lift > (eye?.lift ?? top) + 2);
+    expect(crown.length).toBeGreaterThanOrEqual(5);
+    const crownPoints = crown.flatMap((slice) => slice.parts.flat());
+    expect(crownPoints.some((p) => p.y < -0.15) && crownPoints.some((p) => p.y > 0.15)).toBe(true);
+    // Gold, never the ritualist's green: red over green over blue, but its eyes.
+    for (const slice of slices.filter((slice) => slice !== eye && slice.tone !== 0x101418)) {
+      const [r, g, b] = [slice.tone >> 16, (slice.tone >> 8) & 0xff, slice.tone & 0xff];
+      expect(r >= g && g > b, slice.tone.toString(16)).toBe(true);
+    }
+    const alpha = (lift: number): number =>
+      Math.max(...slices.filter((slice) => slice.lift === lift).map((slice) => slice.alpha));
+    expect(alpha(lowest)).toBeLessThan(0.5);
+    expect(alpha(top)).toBe(1);
+    for (let lift = lowest + 1; lift <= top; lift += 1) {
+      expect(alpha(lift), `lift ${String(lift)}`).toBeGreaterThanOrEqual(alpha(lift - 1));
     }
   });
 
@@ -727,7 +745,7 @@ describe("creature figures (#4171)", () => {
     expect(ghost && creatureBucket(ghost, 2)).toBe(1);
     expect(ghost && creatureBucket(ghost, 15)).toBe(0);
     const spirit = creatureStack("nature-spirit");
-    expect(spirit && creatureBucket(spirit, 7)).toBe(0);
+    expect(spirit && creatureBucket(spirit, 7)).toBe(7);
     expect(ghost && creaturePose(ghost, "contact-a")).toBe("stride-a");
     expect(spirit && creaturePose(spirit, "contact-a")).toBe("stand");
     expect(ghost && creaturePose(ghost, "contact-b")).toBe("stride-b");

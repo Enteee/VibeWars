@@ -32,7 +32,7 @@ import {
 import { beastSlices } from "./stack-beasts.js";
 import { emblemCells, type StackEmblem } from "./stack-emblem.js";
 import { minionSlices } from "./stack-minions.js";
-import { ghostSpiritSlices } from "./stack-spirits.js";
+import { ghostSpiritSlices, stagSpiritSlices } from "./stack-spirits.js";
 import type { Point } from "./weapon-mark-geometry.js";
 
 /**
@@ -1329,12 +1329,12 @@ const WALKER: CreatureStack = { headings: 8, poses: ["stand", "stride-a", "strid
 
 /**
  * The creature looks drawn as figures (#4171), the rest keep their disc.
- * A nature spirit does not turn: one heading, one pose. A binding
- * spirit's ghost (#4428) turns its reaching arm in every heading a body
- * does, and stands. Pets and NPCs (#4173) turn and walk.
+ * A spirit stands and turns in every heading a body does: a binding
+ * spirit's ghost (#4428) its reaching arm, a nature spirit's stag (#4430)
+ * its antlers. Pets and NPCs (#4173) turn and walk.
  */
 const CREATURE_STACKS: Readonly<Partial<Record<CreatureLook, CreatureStack>>> = {
-  "nature-spirit": { headings: 1, poses: ["stand"] },
+  "nature-spirit": { headings: STACK_HEADINGS, poses: ["stand"] },
   "binding-spirit": { headings: STACK_HEADINGS, poses: ["stand"] },
   "ghostly-hero": WALKER,
   beast: WALKER,
@@ -1373,49 +1373,6 @@ export function creatureBucket(stack: CreatureStack, bucket: number): number {
 /** The facing a creature's heading bucket is drawn at. */
 export function creatureFacing(stack: CreatureStack, bucket: number): number {
   return (bucket * Math.PI * 2) / stack.headings;
-}
-
-/** A spirit's stone base and its wisp (the creature study, #4178). */
-const SPIRIT_STONE = 0x4a4a50;
-const SPIRIT_WISP = 0x76c96f;
-const SPIRIT_CORE = 0xe8f7e4;
-
-/**
- * A spirit totem: two slices of dark stone, then a wisp column narrowing
- * upward through nine slices, pale green to near white at the top, fading
- * as it rises.
- */
-function spiritSlices(): readonly StackSlice<number>[] {
-  const slices: StackSlice<number>[] = [
-    {
-      parts: [ellipse(0, 0, 0.55, 0.55, 10)],
-      tone: SPIRIT_STONE,
-      light: 0.35,
-      lift: 0,
-      rise: 0,
-      alpha: 1,
-    },
-    {
-      parts: [ellipse(0, 0, 0.45, 0.45, 10)],
-      tone: SPIRIT_STONE,
-      light: 0.55,
-      lift: 1,
-      rise: 0,
-      alpha: 1,
-    },
-  ];
-  for (let i = 0; i < 9; i += 1) {
-    const r = 0.38 - 0.032 * i;
-    slices.push({
-      parts: [ellipse(0, 0, r, r)],
-      tone: i > 6 ? SPIRIT_CORE : SPIRIT_WISP,
-      light: 0.6 + 0.05 * i,
-      lift: 2 + i,
-      rise: 0,
-      alpha: 0.9 - 0.04 * i,
-    });
-  }
-  return slices;
 }
 
 /** A ghostly hero's tones: a body's, desaturated blue-grey, its axe's haft and head. */
@@ -1493,7 +1450,7 @@ export function creatureSlices(
 ): readonly StackSlice<number>[] | undefined {
   switch (look) {
     case "nature-spirit":
-      return spiritSlices();
+      return stagSpiritSlices();
     case "binding-spirit":
       return ghostSpiritSlices();
     case "ghostly-hero":

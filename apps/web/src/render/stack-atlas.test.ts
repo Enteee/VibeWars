@@ -383,7 +383,7 @@ describe("StackAtlas (ADR-0057, #4031)", () => {
     return surfaces.at(-1);
   };
 
-  it("holds sixteen looks and every creature in under 23 MB, a row no wider than 4096 px (#4060, #4286)", () => {
+  it("holds sixteen looks and every creature in under 23.5 MB, a row no wider than 4096 px (#4060, #4286)", () => {
     const surface = sixteen(AVERAGE_BODY);
     expect(surface?.width).toBe(FRAMES * STACK_FRAME_WIDTH);
     expect(surface?.width).toBeLessThanOrEqual(4096);
@@ -392,11 +392,12 @@ describe("StackAtlas (ADR-0057, #4031)", () => {
     // it from #4171's 2 MB once every look was a figure (#4172, #4173),
     // and again for #4428.
     // The lying rows, 9 frames of 62 × 62 a look, five to a line, put it
-    // at 22.7 MB: raised from 20 MB for #4286.
-    expect((surface?.width ?? 0) * (surface?.height ?? 0) * 4).toBeLessThan(23e6);
+    // at 22.7 MB: raised from 20 MB for #4286. A ranger spirit's stag in
+    // 16 headings puts it at 23.3 MB: raised to 23.5 MB for #4430.
+    expect((surface?.width ?? 0) * (surface?.height ?? 0) * 4).toBeLessThan(23.5e6);
   });
 
-  it("holds sixteen tall heavy looks and every creature in under 30 MB, within 4096 px a side (#4176, #4286)", () => {
+  it("holds sixteen tall heavy looks and every creature in under 31 MB, within 4096 px a side (#4176, #4286)", () => {
     const surface = sixteen({ height: "tall", build: "heavy" });
     const frame = stackFrameSize({ height: "tall", build: "heavy" });
     expect(surface?.width).toBe(FRAMES * frame.width);
@@ -405,8 +406,9 @@ describe("StackAtlas (ADR-0057, #4031)", () => {
     // The operator OK'd 26 MB for this worst case (Q220).
     // 72 frames of 54 × 82 a look: 20.4 MB for sixteen, and the creature
     // band, 5.3 MB at this width, on top. The lying rows, 9 frames of
-    // 66 × 66 a look, put it at 29.8 MB: raised to 30 MB for #4286.
-    expect((surface?.width ?? 0) * (surface?.height ?? 0) * 4).toBeLessThan(30e6);
+    // 66 × 66 a look, put it at 29.8 MB: raised to 30 MB for #4286. The
+    // stag's 16 headings put it at 30.5 MB: raised to 31 MB for #4430.
+    expect((surface?.width ?? 0) * (surface?.height ?? 0) * 4).toBeLessThan(31e6);
   });
 
   it("sizes a body's frame by its physique: the average frame for an average, short or lean body (#4176)", () => {
@@ -483,13 +485,13 @@ describe("StackAtlas creatures (#4171)", () => {
   const SPIRIT: CreatureStackLook = { kind: "creature", look: "nature-spirit" };
   const GHOST: CreatureStackLook = { kind: "creature", look: "ghostly-hero" };
 
-  it("bakes a creature look once, whoever's team summons it: a spirit 1 frame, a ghost 8 × 3", () => {
+  it("bakes a creature look once, whoever's team summons it: a spirit 16 frames, a ghost 8 × 3", () => {
     const { atlas: made, surfaces } = atlas();
     made.bake([SPIRIT, GHOST, SPIRIT, { kind: "creature", look: "nature-spirit" }]);
-    expect(made.bakedFigures).toBe(1 + 24);
-    expect(surfaces.at(-1)?.frames.size).toBe(25);
+    expect(made.bakedFigures).toBe(STACK_HEADINGS + 24);
+    expect(surfaces.at(-1)?.frames.size).toBe(STACK_HEADINGS + 24);
     expect(made.frame(SPIRIT, 9, "contact-a")).toMatchObject({
-      name: stackFrameName(stackLookKey(SPIRIT), 0, "stand"),
+      name: stackFrameName(stackLookKey(SPIRIT), 9, "stand"),
       flipped: false,
     });
     expect(made.frame(GHOST, 4, "contact-b")?.name).toBe(
@@ -501,7 +503,7 @@ describe("StackAtlas creatures (#4171)", () => {
     const { atlas: made } = atlas();
     const BOUND: CreatureStackLook = { kind: "creature", look: "binding-spirit" };
     made.bake([BOUND, SPIRIT, BOUND]);
-    expect(made.bakedFigures).toBe(STACK_HEADINGS + 1);
+    expect(made.bakedFigures).toBe(2 * STACK_HEADINGS);
     const names = new Set(
       Array.from(
         { length: STACK_HEADINGS },
@@ -592,15 +594,17 @@ describe("StackAtlas creatures (#4171)", () => {
     expect(made.frame(SPIRIT, 0, "stand")).toBeUndefined();
     queued[0]?.();
     expect(surfaces).toHaveLength(1);
-    expect(made.bakedFigures).toBe(2 * LOOK + 1);
+    expect(made.bakedFigures).toBe(2 * LOOK + STACK_HEADINGS);
     expect(made.frame(SPIRIT, 0, "stand")).toBeDefined();
     // It uploads its own shelf and nothing else (#4271).
     expect(surfaces[0]?.refreshes).toBe(1);
-    const shelf = surfaces[0]?.boxes.get(stackFrameName(stackLookKey(SPIRIT), 0, "stand"));
-    expect(surfaces[0]?.rects).toEqual([shelf]);
-    const [x, y, w, h] = shelf ?? [0, 0, 0, 0];
+    // Its 16 headings side by side, from its first.
+    const [x, y, w, h] = surfaces[0]?.boxes.get(
+      stackFrameName(stackLookKey(SPIRIT), 0, "stand"),
+    ) ?? [0, 0, 0, 0];
+    expect(surfaces[0]?.rects).toEqual([[x, y, STACK_HEADINGS * w, h]]);
     const body = surfaces[0]?.frames.get(made.frame(FRIEND, 0, "stand")?.name ?? "");
-    expect(x + w).toBeLessThanOrEqual(surfaces[0]?.width ?? 0);
+    expect(x + STACK_HEADINGS * w).toBeLessThanOrEqual(surfaces[0]?.width ?? 0);
     expect(y + h).toBeLessThanOrEqual(body ?? 0);
   });
 
