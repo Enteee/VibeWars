@@ -28,6 +28,7 @@ const MAPS = new Map(loadAllMaps().map((map) => [map.id, map]));
 const ROUGHENED = [
   "arena-long-hall",
   "ashen-courtyard",
+  "barrow-field",
   "blackwater-ford",
   "broken-tower",
   "canthan-terraces",
@@ -39,6 +40,7 @@ const ROUGHENED = [
   "hall-of-heroes-king",
   "hall-of-heroes-relic",
   "hollow-deep",
+  "jungle-ruins",
   "moss-vale",
   "mosslit-cairns",
   "sandstone-steps",
