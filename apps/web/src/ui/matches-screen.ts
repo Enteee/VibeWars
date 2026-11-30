@@ -484,6 +484,9 @@ function matchRow(shown: ShownMatch, onCloneTeam: (team: MatchRecordTeam) => voi
   if (kept === undefined) {
     const badge = head.appendChild(h("span", "match-host-reported", t("matches.hostReported")));
     badge.title = t("matches.hostReportedTitle");
+    // Named by its title, so a phone's compact mark still says what it means.
+    badge.setAttribute("role", "img");
+    badge.setAttribute("aria-label", t("matches.hostReportedTitle"));
   }
   let detail: HTMLElement | undefined;
   head.addEventListener("click", () => {

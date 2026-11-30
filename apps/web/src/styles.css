@@ -2886,11 +2886,27 @@ body:has(> .splash) #menu-background::after {
   font-size: 0.8em;
 }
 
-/* A phone's row has no room for the badge, the same on every published row:
-   the map name gets it (#4419). */
+/* A phone's row has no room for the badge's word: it shrinks to a mark on the
+   kind icon's corner that keeps its name, and the map name gets the room (#4419). */
 @media (width < 600px) {
+  .screen .match-row-head {
+    position: relative;
+  }
+
   .match-row-head > .match-host-reported {
-    display: none;
+    position: absolute;
+    top: 0.1rem;
+    inset-inline-start: calc(0.5rem + 11px);
+    padding: 0 0.2rem;
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 0;
+    line-height: 1;
+  }
+
+  .match-row-head > .match-host-reported::before {
+    content: "?";
+    font-size: 0.65rem;
   }
 }
 

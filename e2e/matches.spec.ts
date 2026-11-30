@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { en } from "../apps/web/src/i18n/en.js";
 import { RECORDS_CHANNEL, recordMessage } from "../apps/web/src/net/transport/broadcast-records.js";
 import { matchRecordEvent } from "../apps/web/src/net/transport/match-records.js";
 import { STARTER_BUILDS } from "../packages/game-core/src/starter-builds.js";
@@ -306,8 +307,10 @@ test("a row stays one line on a 360 px phone and keeps some of its map name (#44
   await expect(heads).toHaveCount(2);
   await expect(heads.first().getByRole("img", { name: "GvG" })).toBeVisible();
   await expect(heads.first().locator(".match-result")).toHaveText("Draw");
-  // No room for the host badge on a phone: the map name has it.
-  await expect(heads.first().locator(".match-host-reported")).toBeHidden();
+  // On a phone the host badge shrinks to a mark, still named, so the map name has room.
+  await expect(
+    heads.first().getByRole("img", { name: en["matches.hostReportedTitle"] }),
+  ).toBeVisible();
   for (const head of await heads.all()) {
     const { tops, overflow, map } = await head.evaluate((row) => {
       // What shows: a hidden child has no box to measure.
