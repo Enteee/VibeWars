@@ -487,7 +487,7 @@ jogadas. Uma linha é uma só linha: os humanos que jogaram, cada um como seu
 sinete e o ícone da profissão primária, sem nomes e sem bots. Os vencedores
 vêm primeiro, sublinhados, depois um divisor e os perdedores, esmaecidos; um
 empate mostra cada equipe por vez. Um lado com mais do que cabe termina em
-**+N** para o resto: quatro por lado num celular, oito em telas mais largas.
+**+N** para o resto: dois por lado num celular, oito em telas mais largas.
 Depois o mapa, a duração e quando. Toda linha é marcada
 como **informado pelo host**. Clique em uma para ver as equipes, uma aba
 cada, a da vencedora primeiro: o cartão da equipe. **Clonar** copia uma

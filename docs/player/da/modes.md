@@ -516,7 +516,7 @@ linje: de mennesker, der spillede, hver som deres signet og ikonet for
 deres primære klasse, ingen navne og ingen bots. Vinderne kommer først,
 understreget, så en skillelinje og taberne, dæmpet; ved uafgjort vises
 hvert hold efter tur. En side med flere, end der er plads til, ender i
-**+N** for resten: fire per side på en telefon, otte på bredere skærme.
+**+N** for resten: to per side på en telefon, otte på bredere skærme.
 Så banen, varigheden og hvornår. Hver række er mærket **fra værten**. Klik
 på en for at se holdene, én fane hver, vinderens først: holdkortet.
 **Klon** kopierer et hold fra en afsluttet kamp til dine Holdbuilds, hver

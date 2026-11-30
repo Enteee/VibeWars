@@ -480,7 +480,7 @@ najnoviji prvi, a novi se pojavljuju kako se igraju. Redak je jedan
 red: ljudi koji su igrali, svaki kao svoj pečat i ikona primarne profesije,
 bez imena i bez botova. Pobjednici dolaze prvi, podcrtani, zatim razdjelnik
 i poraženi, prigušeni; kod neriješenog svaki se tim prikazuje redom. Strana
-s više igrača nego što stane završava s **+N** za ostale: četiri po strani
+s više igrača nego što stane završava s **+N** za ostale: dva po strani
 na mobitelu, osam na širem zaslonu. Zatim karta, trajanje i kada. Svaki je redak označen s **prijavio domaćin**. Klikni jedan da
 vidiš timove, po jedna kartica za svaki, pobjednikov prvi: kartica tima. **Kloniraj** kopira tim iz
 završenog meča u tvoje timske sastave, sastav svakog igrača pod

@@ -178,7 +178,7 @@ function rowResult({ record, kept }: ShownMatch): string | undefined {
 }
 
 /** How many units a closed row's group shows before `+N`, on a phone and wider (#4504). */
-export const ROW_PLAYERS_NARROW = 4;
+export const ROW_PLAYERS_NARROW = 2;
 export const ROW_PLAYERS_WIDE = 8;
 
 /**

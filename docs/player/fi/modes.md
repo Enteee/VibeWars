@@ -525,7 +525,7 @@ rivi: pelanneet ihmiset, kukin sinettinään ja pääammattinsa kuvakkeena,
 ilman nimiä ja ilman botteja. Voittajat tulevat ensin alleviivattuina,
 sitten erotin ja häviäjät himmennettyinä; tasapelissä kukin tiimi näkyy
 vuorollaan. Puoli, jossa on enemmän kuin mahtuu, päättyy merkintään
-**+N** lopuista: neljä puolta kohden puhelimessa, kahdeksan leveämmällä
+**+N** lopuista: kaksi puolta kohden puhelimessa, kahdeksan leveämmällä
 näytöllä. Sitten kartta, kesto ja ajankohta. Jokainen rivi on merkitty **isännän
 ilmoittama**. Napsauta yhtä nähdäksesi tiimit, yksi välilehti kullekin,
 voittajan ensin: tiimikortti. **Kloonaa** kopioi päättyneen ottelun

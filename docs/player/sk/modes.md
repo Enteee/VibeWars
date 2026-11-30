@@ -485,7 +485,7 @@ najnovšie ako prvé, a nové pribúdajú, ako sa hrajú. Riadok je jeden
 riadok: ľudia, ktorí hrali, každý ako svoja pečať a ikona hlavného povolania,
 bez mien a bez botov. Víťazi idú prví, podčiarknutí, potom oddeľovač a porazení,
 stlmení; pri remíze sa každý tím zobrazí postupne. Strana s viacerými, než sa
-zmestí, končí **+N** za zvyšok: štyria na stranu na telefóne, osem na širšej
+zmestí, končí **+N** za zvyšok: dvaja na stranu na telefóne, osem na širšej
 obrazovke. Potom mapa, trvanie a kedy. Každý riadok je označený **od hostiteľa**. Kliknutím na jeden
 uvidíš tímy, každý na vlastnej záložke, víťaza ako prvého: kartu tímu. **Klonovať** skopíruje tím z
 odohraného zápasu do tvojich tímových buildov, build každého hráča pod

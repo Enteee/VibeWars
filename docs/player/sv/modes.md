@@ -504,7 +504,7 @@ linje: de människor som spelade, var och en som sitt sigill och ikonen för
 sitt primära yrke, inga namn och inga bottar. Vinnarna kommer först,
 understrukna, sedan en avdelare och förlorarna, nedtonade; vid oavgjort
 visas varje lag i tur och ordning. En sida med fler än som får plats slutar
-i **+N** för resten: fyra per sida på en telefon, åtta på bredare skärmar.
+i **+N** för resten: två per sida på en telefon, åtta på bredare skärmar.
 Sedan kartan, längden och när. Varje rad är märkt **värdrapporterad**. Klicka på en för
 att se lagen, en flik var, vinnarens först: lagkortet. **Klona** kopierar
 ett lag från en avslutad match till dina lagbuilds, varje spelares build

@@ -312,9 +312,9 @@ test("a row stays one line on a 360 px phone and keeps some of its map name (#44
   await page.setViewportSize({ width: 360, height: 640 });
   const heads = await hearCrowdedRows(page);
   await expect(heads.first().getByRole("img", { name: "GvG" })).toBeVisible();
-  // Four of a side's eight humans, then +4 (#4504).
-  await expect(heads.first().locator(".match-unit:visible")).toHaveCount(8);
-  await expect(heads.first().locator(".match-more:visible")).toHaveText(["+4", "+4"]);
+  // Two of a side's eight humans, then +6 (#4504): no more fit beside the map.
+  await expect(heads.first().locator(".match-unit:visible")).toHaveCount(4);
+  await expect(heads.first().locator(".match-more:visible")).toHaveText(["+6", "+6"]);
   await expect(heads.first().locator(".match-result")).toHaveText("Draw");
   // On a phone the host badge shrinks to a mark, still named, so the map name has room.
   await expect(

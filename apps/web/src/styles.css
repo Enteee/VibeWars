@@ -3016,6 +3016,20 @@ body:has(> .splash) #menu-background::after {
   .match-more.is-narrow {
     display: inline;
   }
+
+  /* A phone's unit is its profession icon alone wide, the signet a badge on
+     its corner, so two a side still leave the map name room. */
+  .match-unit {
+    position: relative;
+  }
+
+  .match-unit > .signet {
+    position: absolute;
+    inset-inline-end: -3px;
+    bottom: -3px;
+    width: 10px;
+    height: 10px;
+  }
 }
 
 .match-tabs {

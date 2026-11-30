@@ -423,7 +423,7 @@ describe("the Matches page (#2532)", () => {
       expect(root.one("match-row-head").one("match-player-icon").textContent).toBe("?");
     });
 
-    it("shows four a side on a phone and eight wider, then +N for the rest", () => {
+    it("shows two a side on a phone and eight wider, then +N for the rest", () => {
       const { root } = render();
       const many = (count: number, key: string): MatchRecordPlayer[] =>
         Array.from({ length: count }, () => human(key));
@@ -434,14 +434,14 @@ describe("the Matches page (#2532)", () => {
       });
       const [winners, losers] = root.one("match-row-head").all("match-players");
       expect(winners?.all("match-unit")).toHaveLength(6);
-      expect(winners?.all("is-wide-only")).toHaveLength(2);
+      expect(winners?.all("is-wide-only")).toHaveLength(4);
       expect(winners?.all("match-more").map((more) => more.className)).toEqual([
         "match-more is-narrow",
       ]);
-      expect(winners?.one("match-more").textContent).toBe("+2");
-      // Ten losers: eight shown wide, then +2; four on a phone, then +6.
+      expect(winners?.one("match-more").textContent).toBe("+4");
+      // Ten losers: eight shown wide, then +2; two on a phone, then +8.
       expect(losers?.all("match-unit")).toHaveLength(8);
-      expect(losers?.all("match-more").map((more) => more.textContent)).toEqual(["+6", "+2"]);
+      expect(losers?.all("match-more").map((more) => more.textContent)).toEqual(["+8", "+2"]);
     });
 
     it("shows nothing for a match of bots only", () => {

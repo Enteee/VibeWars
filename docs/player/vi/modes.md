@@ -483,7 +483,7 @@ trước, với các trận mới xuất hiện khi chúng được chơi. Mỗi
 những người thật đã chơi, mỗi người là ấn ký và biểu tượng lớp chính của họ,
 không tên và không bot. Bên thắng đứng trước, được gạch chân, rồi một vạch ngăn
 và bên thua, làm mờ; khi hòa, từng đội hiện lần lượt. Bên nào đông hơn chỗ chứa
-sẽ kết thúc bằng **+N** cho phần còn lại: bốn mỗi bên trên điện thoại, tám trên
+sẽ kết thúc bằng **+N** cho phần còn lại: hai mỗi bên trên điện thoại, tám trên
 màn hình rộng hơn. Sau đó là bản đồ, thời lượng và thời điểm. Mỗi hàng đều được đánh dấu **chủ phòng báo**. Nhấn vào một hàng để
 xem các đội, mỗi đội một thẻ, đội thắng trước: thẻ đội. **Chép** sao chép một
 đội từ trận đã kết thúc vào Build đội của bạn, build của mỗi người chơi dưới
