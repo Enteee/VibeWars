@@ -2323,11 +2323,9 @@ body:has(> .splash) #menu-background::after {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  /* Stuck over the window's padding too, so no swatch ring peeks out round it. */
+  /* Stuck at the top of the pane, which scrolls itself (#4441); opaque, so no row shows through. */
   .cosmetics-preview-column {
-    top: -1rem;
-    margin: -1rem -0.5rem 0;
-    padding: 1rem 0.5rem 0.4rem;
+    padding-bottom: 0.4rem;
     background: rgb(14 17 22);
   }
 
