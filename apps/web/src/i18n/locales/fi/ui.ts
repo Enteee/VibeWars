@@ -631,6 +631,7 @@ export default {
   "hud.leaveYes": "kyllä",
   "hud.lordPercent": "Killanherra {percent}%",
   "hud.menu": "Valikko",
+  "hud.menuWarmup": "Valikko — lämmittely, yhä jonossa",
   "hud.moraleBoostOurs": "Moraalinnousu! +{percent}%",
   "hud.moraleBoostTheirs": "Vihollisen moraalinnousu",
   "hud.music": "Musiikki",

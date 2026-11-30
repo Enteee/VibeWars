@@ -620,6 +620,7 @@ export const en = {
   "hud.leaveYes": "yes",
   "hud.lordPercent": "Lord {percent}%",
   "hud.menu": "Menu",
+  "hud.menuWarmup": "Menu — warmup, still in the queue",
   "hud.moraleBoostOurs": "Morale boost! +{percent}%",
   "hud.moraleBoostTheirs": "Enemy morale boost",
   "hud.music": "Music",

@@ -182,8 +182,9 @@ joci cu ea pe una dintre hărțile modului, fiecare parte cu buildurile ei, și 
 pleacă scoate tot grupul din ea. Cât timp nu vine altă echipă, fereastra cercului
 numără invers 30 s până la o **încălzire**, pe butonul ei **Începe încălzirea acum**: un meci în propriul lobby
 contra unei echipe presetate aleatorii de boți. Nu contează pentru nimic, nici rating,
-nici Istoricul meciurilor, iar tu rămâi tot timpul în coadă: o etichetă din meci îți
-spune asta. O încălzire urmează după alta până se găsește o echipă; atunci încălzirea
+nici Istoricul meciurilor, iar tu rămâi tot timpul în coadă: ☰ din meci
+devine un inel care se rotește și îți spune asta, iar gazda găsește **Ieși din
+coadă** primul în lista lui. O încălzire urmează după alta până se găsește o echipă; atunci încălzirea
 se termină imediat și treci la meciul tău. În loc să aștepte, gazda poate apăsa
 **Începe încălzirea acum**; un invitat vede butonul estompat. Nu există încălziri la
 [Ascensiunea Eroilor](modes.md#ascensiunea-eroilor), care așteaptă o echipă de la

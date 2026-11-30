@@ -620,6 +620,7 @@ export default {
   "hud.leaveYes": "ja",
   "hud.lordPercent": "Heer {percent}%",
   "hud.menu": "Menu",
+  "hud.menuWarmup": "Menu — opwarmen, nog in de wachtrij",
   "hud.moraleBoostOurs": "Moraalboost! +{percent}%",
   "hud.moraleBoostTheirs": "Moraalboost vijand",
   "hud.music": "Muziek",

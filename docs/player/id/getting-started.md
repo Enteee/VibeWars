@@ -188,7 +188,9 @@ party keluar dari antrean. Selama belum ada tim lain yang datang, jendela
 cincin menghitung mundur 30 detik menuju **pemanasan** di tombolnya, **Mulai pemanasan sekarang**: laga di
 lobimu sendiri melawan tim bot preset acak. Pemanasan tidak dihitung sama
 sekali, tanpa rating dan tanpa Riwayat pertandingan, dan kalian tetap di
-antrean sepanjang waktu: sebuah label di laga mengatakannya. Pemanasan
+antrean sepanjang waktu: ☰ di laga berubah menjadi cincin berputar yang
+mengatakannya, dan host menemukan **Keluar Antrean** paling atas di
+daftarnya. Pemanasan
 berganti pemanasan sampai tim ditemukan; lalu pemanasan langsung berakhir
 dan kalian menuju laga kalian. Host bisa menekan **Mulai pemanasan sekarang**
 alih-alih menunggu; tamu melihat tombol itu berwarna abu-abu. Tidak ada pemanasan di

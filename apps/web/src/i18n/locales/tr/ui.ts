@@ -620,6 +620,7 @@ export default {
   "hud.leaveYes": "evet",
   "hud.lordPercent": "Lord %{percent}",
   "hud.menu": "Menü",
+  "hud.menuWarmup": "Menü — ısınma, hâlâ sırada",
   "hud.moraleBoostOurs": "Moral Artışı! +%{percent}",
   "hud.moraleBoostTheirs": "Düşmana Moral Artışı",
   "hud.music": "Müzik",

@@ -184,8 +184,9 @@ tổ đội ra khỏi hàng chờ. Trong lúc chưa có đội nào khác tới,
 vòng xoay đếm ngược 30 giây tới một trận **khởi động** trên nút **Khởi động ngay** của nó: một
 trận trong chính sảnh của bạn với một đội bot có sẵn ngẫu nhiên. Trận này
 không tính gì cả, không có điểm xếp hạng và không vào Lịch sử trận đấu, và
-bạn vẫn ở trong hàng chờ suốt thời gian đó: một nhãn trong trận cho biết
-điều này. Các trận khởi động nối tiếp nhau cho đến khi tìm thấy một đội;
+bạn vẫn ở trong hàng chờ suốt thời gian đó: nút ☰ của trận biến thành một
+vòng xoay cho biết điều này, và chủ phòng thấy **Rời hàng chờ** đứng đầu danh
+sách của nó. Các trận khởi động nối tiếp nhau cho đến khi tìm thấy một đội;
 khi đó trận khởi động kết thúc ngay và bạn vào trận của mình. Chủ phòng có
 thể nhấn **Khởi động ngay** thay vì chờ; khách thấy nút này bị làm mờ. Không
 có trận khởi động ở [Đỉnh Anh Hùng](modes.md#đỉnh-anh-hùng), nơi bạn chờ
