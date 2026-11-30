@@ -91,6 +91,18 @@ export function heldFrameName(
 const lookKey = (look: HeldLook): string =>
   `${look.item}:${look.accent.toString(16)}:${(look.sleeve ?? 0).toString(16)}:${(look.hand ?? 0).toString(16)}`;
 
+/** What one bake spent: tasks, and ms painting and uploading. */
+interface BakeSpent {
+  tasks: number;
+  paint: number;
+  upload: number;
+}
+
+/** How long a bake took, and what in (#4400): what a regression shows in. No console output. */
+function measureBake(start: number, end: number, spent: BakeSpent): void {
+  performance.measure("held-bake", { start, end, detail: spent });
+}
+
 /** A frame laid out on the surface, and whether it is drawn yet. */
 interface Placed {
   readonly frame: HeldFrame;
@@ -177,13 +189,10 @@ export class HeldAtlas {
 
   /**
    * Bake every key frame of `looks` not baked yet, a frame a task. The
-   * roster's items: what match start and the menu fight's warmup call.
+   * roster's items in the menu fight's warmup, so the splash never stalls.
    */
   public bake(looks: Iterable<HeldLook>): void {
-    for (const look of looks) {
-      // An arm bakes its idle class first (#4349): `bakeReaches` queues the rest behind every item.
-      this.want(look, look.item.startsWith("arm:") ? [ARM_IDLE] : this.items.keysOf(look.item));
-    }
+    this.wantRoster(looks);
     this.pump();
   }
 
@@ -202,6 +211,18 @@ export class HeldAtlas {
   public bakeKeys(look: HeldLook, keys: readonly string[]): void {
     this.want(look, keys);
     this.pump();
+  }
+
+  /**
+   * Bake every key frame of `looks` not baked yet in this task, and upload
+   * them once: the roster's items at match start (#4400). Every item shows
+   * from the first frame, where a bake in steps left them bare for seconds
+   * on a slow machine, a timer task per 4 ms of painting. An
+   * arm's other reach classes are still `bakeReaches`', in steps.
+   */
+  public bakeNow(looks: Iterable<HeldLook>): void {
+    this.wantRoster(looks);
+    this.drain();
   }
 
   /**
@@ -230,14 +251,14 @@ export class HeldAtlas {
     return look.item.startsWith("arm:") ? [key] : this.items.keysOf(look.item);
   }
 
-  /** Bake every look asked for again: the WebGL context was restored. */
+  /** Bake every look asked for again, at once: the WebGL context was restored. */
   public rebuild(): void {
     const asked = [...this.looks.values()];
     this.reset();
     for (const { look, keys } of asked) {
       this.want(look, [...keys]);
     }
-    this.pump();
+    this.drain();
   }
 
   public destroy(): void {
@@ -317,6 +338,33 @@ export class HeldAtlas {
     return placed;
   }
 
+  /** Lay out and queue the roster's `looks`: every item whole, an arm its idle class first (#4349), `bakeReaches` queuing the rest. */
+  private wantRoster(looks: Iterable<HeldLook>): void {
+    for (const look of looks) {
+      this.want(look, look.item.startsWith("arm:") ? [ARM_IDLE] : this.items.keysOf(look.item));
+    }
+  }
+
+  /** Run every queued frame in this task, and upload them once. */
+  private drain(): void {
+    if (this.queue.length === 0) {
+      return;
+    }
+    const began = this.now();
+    const queue = this.queue;
+    this.queue = [];
+    for (const task of queue) {
+      task();
+    }
+    const painted = this.now();
+    this.upload();
+    measureBake(began, this.now(), {
+      tasks: 1,
+      paint: painted - began,
+      upload: this.now() - painted,
+    });
+  }
+
   /** Run queued frames until a task has taken `STACK_BAKE_STEP_MS`, then upload and go on later. */
   private pump(): void {
     if (this.pumping || this.queue.length === 0) {
@@ -324,6 +372,8 @@ export class HeldAtlas {
     }
     this.pumping = true;
     const generation = this.generation;
+    const began = this.now();
+    const spent = { tasks: 0, paint: 0, upload: 0 };
     const step = (): void => {
       if (generation !== this.generation) {
         return;
@@ -332,11 +382,16 @@ export class HeldAtlas {
       do {
         this.queue.shift()?.();
       } while (this.queue.length > 0 && this.now() - start < STACK_BAKE_STEP_MS);
+      const painted = this.now();
       this.upload();
+      spent.tasks += 1;
+      spent.paint += painted - start;
+      spent.upload += this.now() - painted;
       if (this.queue.length > 0) {
         this.schedule(step);
       } else {
         this.pumping = false;
+        measureBake(began, this.now(), spent);
       }
     };
     this.schedule(step);

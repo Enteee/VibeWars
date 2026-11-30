@@ -1526,19 +1526,25 @@ export class ArenaScene extends Phaser.Scene {
       return;
     }
     this.rosterBaking = true;
-    this.heldAtlas?.bake(
-      this.snapshot.actors.filter(isStackedFigure).flatMap((actor) => {
-        const accent = teamColour(actor.team);
-        const weapon =
-          actor.weaponId !== undefined && isWeaponId(actor.weaponId) ? actor.weaponId : "unarmed";
-        const offhand =
-          actor.offhandId === "shield" || actor.offhandId === "focus" ? [actor.offhandId] : [];
-        return [
-          ...[weapon, ...offhand].map((item) => ({ item, accent })),
-          armLookOf(this.stackLook(actor)),
-        ];
-      }),
-    );
+    // The roster's held items and arms bake with the bodies, in this task
+    // (#4400): a bake in steps left them bare for its first seconds, for
+    // ten and more on a slow machine.
+    const held = this.snapshot.actors.filter(isStackedFigure).flatMap((actor) => {
+      const accent = teamColour(actor.team);
+      const weapon =
+        actor.weaponId !== undefined && isWeaponId(actor.weaponId) ? actor.weaponId : "unarmed";
+      const offhand =
+        actor.offhandId === "shield" || actor.offhandId === "focus" ? [actor.offhandId] : [];
+      return [
+        ...[weapon, ...offhand].map((item) => ({ item, accent })),
+        armLookOf(this.stackLook(actor)),
+      ];
+    });
+    if (this.warmup === "steps") {
+      this.heldAtlas?.bake(held);
+    } else {
+      this.heldAtlas?.bakeNow(held);
+    }
     const armLooks = this.snapshot.actors
       .filter(isStackedFigure)
       .map((actor) => armLookOf(this.stackLook(actor)));
