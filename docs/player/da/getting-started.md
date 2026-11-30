@@ -102,7 +102,7 @@ diagrammerne under resultaterne, som viser dig og to andre indtil **Vis alle**.
 ## Vær vært for eller deltag i en kamp
 
 Du er altid i en lobby: fra det øjeblik siden åbner, er den vært for din
-egen. Lobbyen er din gruppe: **Lobby** i topbjælken, mellem Valg og
+egen. Lobbyen er din gruppe: **Lobby** i topbjælken, mellem Rangliste og
 Musik, åbner et vindue med invitationslinket, Åben/Lukket og Forlad,
 og en liste over, hvem der er i den; mærket tæller dem.
 

@@ -102,7 +102,7 @@ graficele stau sub scoruri, care te arată pe tine și pe încă doi până la
 ## Găzduiește un meci sau intră într-unul
 
 Ești mereu într-un lobby: din clipa în care se deschide pagina, găzduiește unul al
-tău. Lobby-ul este grupul tău: **Lobby** din bara de sus, între Opțiuni și Muzică,
+tău. Lobby-ul este grupul tău: **Lobby** din bara de sus, între Clasament și Muzică,
 deschide o fereastră cu linkul de invitație, Deschis/Închis și Ieși, plus o listă
 cu cine e în el; insigna îi numără.
 

@@ -111,8 +111,8 @@ A [Meccsek](modes.md#meccsjegyzőkönyvek) oldal **Saját meccsek** gombja az ut
 ## Meccs indítása vagy csatlakozás
 
 Mindig egy lobbiban vagy: attól a pillanattól, hogy az oldal megnyílik,
-egy saját lobbit tart fenn. A lobbi az osztagod: a felső sávon az
-Opciók és a Zene között lévő **Lobbi** egy ablakot nyit a meghívó
+egy saját lobbit tart fenn. A lobbi az osztagod: a felső sávon a
+Ranglista és a Zene között lévő **Lobbi** egy ablakot nyit a meghívó
 linkkel, a Nyitva/Zárva és a Kilép gombbal, és azzal a listával, hogy
 ki van benne; a jelvénye megszámolja őket.
 

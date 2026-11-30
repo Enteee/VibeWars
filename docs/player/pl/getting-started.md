@@ -97,7 +97,7 @@ są pod wynikami, które pokazują ciebie i dwie inne osoby, dopóki nie wybierz
 ## Hostuj mecz lub dołącz
 
 Zawsze jesteś w lobby: od chwili otwarcia strony hostujesz własne. Lobby to twoja
-grupa: **Lobby** na górnym pasku, między Opcjami a Muzyką, otwiera okno z linkiem
+grupa: **Lobby** na górnym pasku, między Tabelą wyników a Muzyką, otwiera okno z linkiem
 z zaproszeniem, przełącznikiem Otwarte/Zamknięte, Opuść i listą obecnych; plakietka
 ich liczy.
 

@@ -104,7 +104,7 @@ seni ve iki kişiyi daha gösterir.
 ## Maç kur ya da katıl
 
 Her zaman bir lobidesin: sayfa açıldığı andan itibaren kendine ait bir
-lobi kurar. Lobi senin grubundur: üst çubukta Ayarlar ile Müzik
+lobi kurar. Lobi senin grubundur: üst çubukta Lider tablosu ile Müzik
 arasındaki **Lobi**, davet bağlantısını, Açık/Kapalı ve Ayrıl'ı ve
 içindekilerin listesini gösteren bir pencere açar; rozeti onları sayar.
 

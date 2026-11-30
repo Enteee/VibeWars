@@ -109,7 +109,7 @@ placent sous les scores, qui te montrent avec deux autres joueurs jusqu'à
 ## Héberger ou rejoindre un match
 
 Tu es toujours dans un salon : dès que la page s'ouvre, elle en héberge un à
-toi. Le salon est ton groupe : **Salon** dans la barre du haut, entre Options
+toi. Le salon est ton groupe : **Salon** dans la barre du haut, entre Classement
 et Musique, ouvre une fenêtre avec le lien d'invitation, Ouvert/Fermé et
 Quitter, et la liste de qui s'y trouve ; sa pastille les compte.
 

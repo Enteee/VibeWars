@@ -100,8 +100,8 @@ nằm dưới điểm số, nơi hiện bạn và hai người khác cho đến 
 ## Tạo hoặc vào trận
 
 Bạn luôn ở trong một sảnh: ngay từ lúc trang mở ra, nó đã tạo một sảnh của
-riêng bạn. Sảnh là tổ đội của bạn: **Sảnh** trên thanh trên cùng, giữa Tùy
-chọn và Nhạc, mở một cửa sổ có link mời, Mở/Đóng và Rời, cùng danh sách
+riêng bạn. Sảnh là tổ đội của bạn: **Sảnh** trên thanh trên cùng, giữa Bảng xếp
+hạng và Nhạc, mở một cửa sổ có link mời, Mở/Đóng và Rời, cùng danh sách
 những ai đang ở trong; huy hiệu số của nó đếm số người.
 
 - **Mời:** nhấn **Chép link mời** trong cửa sổ Sảnh và gửi link cho bạn bè.

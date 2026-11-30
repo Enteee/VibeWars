@@ -103,7 +103,7 @@ diagrammen under poängen, som visar dig och två andra tills **Visa alla**.
 ## Var värd för eller gå med i en match
 
 Du är alltid i en lobby: från det att sidan öppnas är du värd för en egen.
-Lobbyn är din grupp: **Lobby** i den övre raden, mellan Alternativ och
+Lobbyn är din grupp: **Lobby** i den övre raden, mellan Topplista och
 Musik, öppnar ett fönster med inbjudningslänken, Öppen/Stängd och Lämna,
 och en lista över vilka som är med; dess märke räknar dem.
 
