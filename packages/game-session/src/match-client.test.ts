@@ -953,6 +953,7 @@ describe("connectMatch, before the host's match listens (#1805)", () => {
       isSpectator: () => false,
       mode: "random-arena",
       publishRecord: () => undefined,
+      warmup: false,
       nowSeconds: () => 0,
       signetOf: testSignet,
       recordReplay: false,

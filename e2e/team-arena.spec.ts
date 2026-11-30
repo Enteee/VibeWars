@@ -280,8 +280,7 @@ test("#3899: a queued party warms up against bots, and goes to its match once an
     await formParty([ann, bea], ["Ann", "Bea"]);
     await runTeamLobby([ann, bea]);
     // Every member sees the warmup's countdown on Start warmup now (#4285);
-    // only the host may press it. The lobby shows the same bare number (#4292).
-    await expect(bea.locator(".lobby-warmup-count")).toHaveText(/^\d+$/);
+    // only the host may press it. The lobby shows no number of its own (#4425).
     await bea.locator("#topbar .topbar-queue").click();
     const guestFlyout = bea.locator("#topbar .queue-window");
     await expect(guestFlyout.locator(".queue-warmup-now")).toBeDisabled();

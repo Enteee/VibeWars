@@ -707,16 +707,12 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* Start warmup now's countdown (#4285), and the lobby's (#4292): digits, two wide, so 10 -> 9 keeps its width. */
-.queue-warmup-count,
-.lobby-warmup-count {
+/* Start warmup now's countdown (#4285): digits, two wide, so 10 -> 9 keeps its width. */
+.queue-warmup-count {
   display: inline-block;
   min-width: 2ch;
   text-align: end;
   font-variant-numeric: tabular-nums;
-}
-
-.queue-warmup-count {
   margin-inline-start: 0.6em;
 }
 
