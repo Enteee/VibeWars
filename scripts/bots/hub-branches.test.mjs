@@ -5,6 +5,7 @@ import {
   deleteBranches,
   formatPrune,
   formatSummary,
+  keepReason,
   refPath,
 } from "./hub-branches.mjs";
 
@@ -33,22 +34,27 @@ function pr(over) {
     state: /** @type {const} */ ("OPEN"),
     closedAt: null,
     role: /** @type {const} */ ("head"),
+    closes: /** @type {number[]} */ ([]),
     ...over,
   };
 }
 
-/** @param {Partial<import("./hub-branches.mjs").BranchRow>} over */
-const rules = (over) => branchesToPrune([row(over)], NOW).map((p) => p.rule);
+/**
+ * @param {Partial<import("./hub-branches.mjs").BranchRow>} over
+ * @param {[number, string][]} [cards] active cards, issue number and column
+ */
+const rules = (over, cards = []) =>
+  branchesToPrune([row(over)], NOW, new Map(cards)).remove.map((p) => p.rule);
 
 describe("branchesToPrune", () => {
   it("deletes the head of a merged PR", () => {
     expect(rules({ prs: [pr({ state: "MERGED", closedAt: NOW })] })).toEqual(["merged #7"]);
   });
 
-  it("keeps a PR closed unmerged 13 days ago, deletes it at 15", () => {
-    expect(rules({ prs: [pr({ state: "CLOSED", closedAt: NOW - 13 * DAY })] })).toEqual([]);
-    expect(rules({ prs: [pr({ state: "CLOSED", closedAt: NOW - 15 * DAY })] })).toEqual([
-      "closed #7 15d",
+  it("keeps a PR closed unmerged 6 days ago, deletes it at 8", () => {
+    expect(rules({ prs: [pr({ state: "CLOSED", closedAt: NOW - 6 * DAY })] })).toEqual([]);
+    expect(rules({ prs: [pr({ state: "CLOSED", closedAt: NOW - 8 * DAY })] })).toEqual([
+      "closed #7 8d",
     ]);
   });
 
@@ -56,21 +62,35 @@ describe("branchesToPrune", () => {
     expect(rules({ inMain: true })).toEqual(["in main"]);
   });
 
-  it("keeps a bot branch idle 13 days, deletes it at 15", () => {
-    expect(rules({ committedAt: NOW - 13 * DAY })).toEqual([]);
-    expect(rules({ committedAt: NOW - 15 * DAY })).toEqual(["idle 15d"]);
+  it("keeps a bot branch with no PR idle 6 days, deletes it at 8", () => {
+    expect(rules({ committedAt: NOW - 6 * DAY })).toEqual([]);
+    expect(rules({ committedAt: NOW - 8 * DAY })).toEqual(["idle 8d"]);
   });
 
-  it("keeps a non-bot branch with no PR, however old", () => {
-    expect(rules({ name: "operator/x", committedAt: NOW - 90 * DAY, inMain: true })).toEqual([]);
+  it("keeps an idle branch whose PR closed 6 days ago", () => {
+    expect(
+      rules({
+        committedAt: NOW - 30 * DAY,
+        prs: [pr({ state: "CLOSED", closedAt: NOW - 6 * DAY })],
+      }),
+    ).toEqual([]);
   });
 
-  it("keeps main, and release branches unless their PR merged", () => {
-    expect(rules({ name: "main", inMain: true, committedAt: 0 })).toEqual([]);
-    expect(rules({ name: "release/0.1.0", inMain: true, committedAt: 0 })).toEqual([]);
-    expect(rules({ name: "release/0.1.0", prs: [pr({ state: "MERGED", closedAt: NOW })] })).toEqual(
-      ["merged #7"],
+  it("proposes, never removes, a non-bot branch the rules select", () => {
+    const sweep = branchesToPrune(
+      [row({ name: "operator/x", committedAt: NOW - 90 * DAY, inMain: true })],
+      NOW,
+      new Map(),
     );
+    expect(sweep.remove).toEqual([]);
+    expect(sweep.propose.map((p) => p.rule)).toEqual(["in main"]);
+  });
+
+  it("keeps main, gh-pages and release branches, merged PR or not", () => {
+    for (const name of ["main", "gh-pages", "release/0.1.0"]) {
+      expect(rules({ name, inMain: true, committedAt: 0 })).toEqual([]);
+      expect(rules({ name, prs: [pr({ state: "MERGED", closedAt: NOW })] })).toEqual([]);
+    }
   });
 
   it("keeps the head and the base of an open PR", () => {
@@ -88,6 +108,33 @@ describe("branchesToPrune", () => {
 
   it("does not delete a branch because it was the base of a merged PR", () => {
     expect(rules({ prs: [pr({ state: "MERGED", role: "base", closedAt: NOW })] })).toEqual([]);
+  });
+
+  it("keeps the closed PR head of a card still in a working column", () => {
+    const closed = [pr({ state: "CLOSED", closedAt: NOW - 8 * DAY, closes: [44] })];
+    for (const column of ["Ready", "In Progress", "In Review", "QA"]) {
+      expect(rules({ prs: closed }, [[44, column]])).toEqual([]);
+    }
+    expect(rules({ prs: closed })).toEqual(["closed #7 8d"]);
+  });
+
+  it("keeps a branch named after a card in a working column, as a whole number", () => {
+    const old = { name: "bot/developer@2/issue-4387", committedAt: NOW - 30 * DAY };
+    expect(rules(old, [[4387, "In Progress"]])).toEqual([]);
+    expect(rules(old, [[438, "In Progress"]])).toEqual(["idle 30d"]);
+    expect(rules(old, [[43870, "In Progress"]])).toEqual(["idle 30d"]);
+  });
+});
+
+describe("keepReason", () => {
+  it("says why a branch stays", () => {
+    const none = new Map();
+    expect(keepReason(row({ name: "release/0.1.0" }), none)).toBe("a long-lived branch");
+    expect(keepReason(row({ prs: [pr({ number: 4501 })] }), none)).toBe("open PR 4501");
+    expect(keepReason(row({ name: "bot/x/issue-9" }), new Map([[9, "QA"]]))).toBe(
+      "card #9 is in QA",
+    );
+    expect(keepReason(row({}), none)).toBeNull();
   });
 });
 
