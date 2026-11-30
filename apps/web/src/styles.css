@@ -794,15 +794,17 @@ body {
 }
 
 /* Options as a window (#2386), no backdrop: in a match under the HUD's
-   cluster, as the music's; from the bar, just under it. Its pane scrolls. */
+   cluster, as the music's; from the bar, just under it. Its rail and pane
+   scroll each on their own, as Help's (#4441). */
 .screen.options-screen.options-window {
   position: absolute;
   top: calc(5.8rem + var(--build-banner-space, 0px));
   inset-inline-end: 0.9rem;
   z-index: 20;
+  display: flex;
+  flex-direction: column;
   width: min(56rem, calc(100vw - 1.8rem));
   max-height: calc(100vh - 6.8rem - var(--build-banner-space, 0px));
-  overflow-y: auto;
   padding: 1rem;
   background: rgb(14 17 22 / 96%);
   border: 1px solid var(--line);
@@ -2263,11 +2265,6 @@ body:has(> .splash) #menu-background::after {
   display: flex;
   flex-direction: column;
   gap: 0.4rem;
-}
-
-/* The pane would scroll sideways and so hold the sticky figure fast: Cosmetics never needs it. */
-.options-pane:has(.cosmetics-layout) {
-  overflow-x: visible;
 }
 
 /* The builder's pickers (#4325); a grid opens under both, across the column, not off its side. */
@@ -4421,21 +4418,32 @@ body:has(> .splash) #menu-background::after {
   overflow-x: auto;
 }
 
+/* The pane scrolls (#4441): its sections keep their height, never squeezed to fit. */
+.options-pane > * {
+  flex-shrink: 0;
+}
+
 /* --- flyout rail (#4216) ------------------------------------------------ */
 
 /* A flyout's sub-pages, Help's and Options': a rail of entries beside the
-   page. A long title wraps to two lines rather than being cut. */
+   page. A long title wraps to two lines rather than being cut. The rail
+   and the page scroll each on their own, filling the window's column
+   between its × and its foot, which stay put (#4216, #4441). */
 .flyout-rail {
   display: grid;
+  flex: 1 1 auto;
   grid-template-columns: 11rem minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   gap: 1.2rem;
-  align-items: start;
+  min-height: 0;
 }
 
 .flyout-rail-nav {
   display: flex;
   flex-direction: column;
   gap: 0.3rem;
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .screen button.flyout-rail-entry {
@@ -4465,6 +4473,14 @@ body:has(> .splash) #menu-background::after {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  min-height: 0;
+}
+
+/* The page, under the narrow back bar. */
+.flyout-rail-main > :last-child {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
 }
 
 /* The back arrow and the page's title: only on a drilled-in narrow page. */
@@ -4559,7 +4575,8 @@ body:has(> .splash) #menu-background::after {
 
 /* A window just under the [?] that opened it (#3552), no backdrop: the
    screen or match goes on beside it. Fixed, so it sits over the tutorial's
-   dim (`.coach`, z 55) from the bar and the HUD alike. It scrolls inside. */
+   dim (`.coach`, z 55) from the bar and the HUD alike. Its rail and page
+   scroll inside (#4441). */
 .screen.help-screen.help-window {
   position: fixed;
   top: calc(var(--help-top, 3rem) + 0.3rem);
@@ -4570,7 +4587,6 @@ body:has(> .splash) #menu-background::after {
   gap: 0.8rem;
   width: min(800px, calc(100vw - 16px));
   max-height: calc(100vh - var(--help-top, 3rem) - 0.3rem - 8px);
-  overflow-y: auto;
   padding: 1rem;
   background: rgb(14 17 22 / 96%);
   border: 1px solid var(--line);
@@ -4580,33 +4596,9 @@ body:has(> .splash) #menu-background::after {
   letter-spacing: normal;
 }
 
-/* The rail and the page scroll each on their own, between the × and the
-   foot, which stay put (#4216). */
-.help-window .flyout-rail {
-  flex: 1 1 auto;
-  min-height: 0;
-  grid-template-rows: minmax(0, 1fr);
-  align-items: stretch;
-}
-
-.help-window .flyout-rail-nav {
-  min-height: 0;
-  overflow-y: auto;
-}
-
-.help-window .flyout-rail-main {
-  min-height: 0;
-}
-
 /* Clear of the × at the window's top right. */
 .help-window .flyout-rail-main {
   padding-top: 2rem;
-}
-
-.help-window .help-page {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
 }
 
 .help-footer {

@@ -91,3 +91,20 @@ export function optionsEntry(page: Page, name: string): Locator {
     .getByRole("navigation", { name: "options sections" })
     .getByRole("button", { name, exact: true });
 }
+
+/**
+ * Scroll a flyout's `page` to its end and expect only it to have moved
+ * (#4441): the rail of `window` stands where it stood, the window unscrolled.
+ */
+export async function expectOnlyThePageScrolls(window: Locator, page: Locator): Promise<void> {
+  const nav = window.locator(".flyout-rail-nav");
+  const before = await nav.boundingBox();
+  await page.evaluate((node) => {
+    node.scrollTop = node.scrollHeight;
+  });
+  // It did scroll: the page is taller than the window.
+  expect(await page.evaluate((node) => node.scrollTop)).toBeGreaterThan(0);
+  expect((await nav.boundingBox())?.y).toBe(before?.y);
+  await expect(nav).toBeInViewport();
+  expect(await window.evaluate((node) => node.scrollTop)).toBe(0);
+}
