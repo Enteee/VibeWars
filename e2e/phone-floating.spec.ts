@@ -2,12 +2,12 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { openRail, type RailLabel } from "./helpers/menu.js";
 import { scrollToEnd } from "./helpers/overlay.js";
-import { PIXEL_8A_PORTRAIT, TOUCH_TARGET } from "./helpers/phone.js";
+import { PIXEL_8A_PORTRAIT } from "./helpers/phone.js";
 
 /**
  * What floats over a phone's menu (#3934), outside `#screens`: the closed
- * chat's icon, bottom left, and the now-playing toast. The icon is a
- * finger's size on every screen and no screen's end stays under it; the
+ * chat's icon, bottom left, and the now-playing toast. The icon is
+ * 28 px on every screen (#4487) and no screen's end stays under it; the
  * toast shows at the top, under the top bar, clear of the icon.
  */
 
@@ -53,7 +53,7 @@ for (const [phone, device] of [
     test.use(device);
 
     for (const [label, button, editor] of EDITORS) {
-      test(`the ${label}'s chat icon is a finger's size, its end scrolls clear of it and the toast shows at the top (#3934)`, async ({
+      test(`the ${label}'s chat icon is 28 px, its end scrolls clear of it and the toast shows at the top (#3934)`, async ({
         page,
       }) => {
         await page.goto("./");
@@ -68,8 +68,8 @@ for (const [phone, device] of [
         const icon = await page.locator(".chat-toggle").boundingBox();
         expect(icon).not.toBeNull();
         if (icon === null) return;
-        expect(icon.width).toBeGreaterThanOrEqual(TOUCH_TARGET);
-        expect(icon.height).toBeGreaterThanOrEqual(TOUCH_TARGET);
+        expect(Math.abs(icon.width - 28)).toBeLessThanOrEqual(1);
+        expect(Math.abs(icon.height - 28)).toBeLessThanOrEqual(1);
 
         const toastBox = (): Promise<Box | null> =>
           page.evaluate(() => (window as { toastBox?: Box }).toastBox ?? null);
