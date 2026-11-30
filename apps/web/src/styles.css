@@ -5058,12 +5058,6 @@ body:has(> .splash) #menu-background::after {
   white-space: nowrap;
 }
 
-.team-lobby-clock {
-  color: var(--accent);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
 /* The sidebar's Team size, in the bar of a screen with no sidebar: the team editor (#2109). */
 .team-lobby-size {
   display: flex;
@@ -5083,17 +5077,6 @@ body:has(> .splash) #menu-background::after {
 
 /* A Team Build of the wrong size, on its faded card (#1862). */
 .team-lobby-needs {
-  color: var(--ink-dim);
-  text-align: center;
-}
-
-/* No proposal yet: where the cards would be. */
-.team-lobby-empty {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 6rem;
-  border: 1px dashed var(--line);
   color: var(--ink-dim);
   text-align: center;
 }

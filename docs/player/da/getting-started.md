@@ -170,8 +170,10 @@ tilbyder alle baner, og dets vært vælger en over holdene. Dine **Holdbuilds** 
 du vælger intet før lobbyen. På **Værtsspil** åbner lobbyen, når værten
 starter, [Holdlobbyen](modes.md#holdlobby): foreslå et Holdbuild der,
 klik på et kort, som viser hvert medlems våben og evner, for at stemme på
-et, og klik derefter på en plads for at tage en af dets figurer. Pladserne
-viser spillerne og deres klasser; en figurs navn vises i kampen.
+et, eller stem på **Tilfældigt forvalgt hold**, og klik derefter på en plads
+for at tage en af dets figurer. Hvert trin venter, til alle spillere har
+gjort det. Pladserne viser spillerne og deres klasser; en figurs navn vises
+i kampen.
 
 På **Holdarena** (2, 4 eller 8 på hver side, værtens **Holdstørrelse**),
 **Heltenes opstigning** og **GvG** (8 på hver side) er din lobby én side,

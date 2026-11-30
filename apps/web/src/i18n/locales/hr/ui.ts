@@ -1493,12 +1493,12 @@ export default {
   "teamLobby.leave": "Izađi",
   "teamLobby.noPlayableTeamBuilds":
     "Nijedan tvoj timski sastav nije igriv. Popravi jedan u Uređivaču timova.",
-  "teamLobby.noProposals": "Nema prijedloga: igra nasumični unaprijed složeni tim",
   "teamLobby.noTeamBuildNamed": "Nema timskog sastava „{query}”.",
   "teamLobby.noTeamBuildOf":
     "Nema timskih sastava za {size} igrača — napravi jedan u Uređivaču timova.",
   "teamLobby.noTeamBuilds": "Nemaš timskih sastava. Napravi jedan u Uređivaču timova.",
   "teamLobby.openSeat": "Slobodno: sastav {professions}",
+  "teamLobby.presetVote": "Nasumični unaprijed složeni tim",
   "teamLobby.proposals": "Prijedlozi",
   "teamLobby.proposeBuild": "Predloži {name}",
   "teamLobby.proposed": "predloženo",
@@ -1506,8 +1506,7 @@ export default {
   "teamLobby.search": "Traži timske sastave…",
   "teamLobby.searchLabel": "Traži timske sastave",
   "teamLobby.seatLabel": "{professions}: {holder}",
-  "teamLobby.seatsLine":
-    "Slobodna mjesta popunjavaju se kad istekne vrijeme: prvo igrači, zatim botovi.",
+  "teamLobby.seatsLine": "Slobodna mjesta popunjavaju botovi čim svaki igrač ima mjesto.",
   "teamLobby.sitHere": "Sjedni",
   "teamLobby.soloStarting": "Počinje…",
   "teamLobby.soloTitle": "Odaberi lika",

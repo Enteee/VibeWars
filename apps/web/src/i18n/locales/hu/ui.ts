@@ -1432,11 +1432,11 @@ export default {
   "teamLobby.leave": "Kilép",
   "teamLobby.noPlayableTeamBuilds":
     "Egyik csapatbuildeddel sem lehet játszani. Javíts ki egyet a Csapatszerkesztőben.",
-  "teamLobby.noProposals": "Nincs javaslat: véletlen előre megadott csapat játszik",
   "teamLobby.noTeamBuildNamed": "Nincs ilyen nevű csapatbuild: „{query}”.",
   "teamLobby.noTeamBuildOf": "Nincs {size} fős csapatbuild — készíts egyet a Csapatszerkesztőben.",
   "teamLobby.noTeamBuilds": "Nincs csapatbuildod. Készíts egyet a Csapatszerkesztőben.",
   "teamLobby.openSeat": "Szabad: {professions} build",
+  "teamLobby.presetVote": "Véletlen előre megadott csapat",
   "teamLobby.proposals": "Javaslatok",
   "teamLobby.proposeBuild": "{name} javaslata",
   "teamLobby.proposed": "javasolva",
@@ -1444,8 +1444,7 @@ export default {
   "teamLobby.search": "Csapatbuildek keresése…",
   "teamLobby.searchLabel": "Csapatbuildek keresése",
   "teamLobby.seatLabel": "{professions}: {holder}",
-  "teamLobby.seatsLine":
-    "A szabad helyek az idő lejártakor telnek be: előbb játékosokkal, aztán botokkal.",
+  "teamLobby.seatsLine": "A szabad helyeket botok töltik ki, amint minden játékosnak van helye.",
   "teamLobby.sitHere": "Ide ülök",
   "teamLobby.soloStarting": "Indítás…",
   "teamLobby.soloTitle": "Válaszd ki a karaktered",

@@ -1506,12 +1506,12 @@ export default {
   "teamLobby.leave": "Esci",
   "teamLobby.noPlayableTeamBuilds":
     "Nessuna delle tue Build di squadra è giocabile. Correggine una nell'Editor squadre.",
-  "teamLobby.noProposals": "Nessuna proposta: gioca una squadra predefinita casuale",
   "teamLobby.noTeamBuildNamed": "Nessuna Build di squadra chiamata “{query}”.",
   "teamLobby.noTeamBuildOf":
     "Nessuna Build di squadra da {size} giocatori: creane una nell'Editor squadre.",
   "teamLobby.noTeamBuilds": "Non hai Build di squadra. Creane una nell'Editor squadre.",
   "teamLobby.openSeat": "Libero: build {professions}",
+  "teamLobby.presetVote": "Squadra predefinita casuale",
   "teamLobby.proposals": "Proposte",
   "teamLobby.proposeBuild": "Proponi {name}",
   "teamLobby.proposed": "proposta",
@@ -1520,7 +1520,7 @@ export default {
   "teamLobby.searchLabel": "Cerca tra le tue Build di squadra",
   "teamLobby.seatLabel": "{professions}: {holder}",
   "teamLobby.seatsLine":
-    "Allo scadere del tempo i posti liberi vengono assegnati: prima ai giocatori, poi ai bot.",
+    "I posti liberi vengono occupati da bot appena ogni giocatore ha un posto.",
   "teamLobby.sitHere": "Siediti",
   "teamLobby.soloStarting": "Avvio…",
   "teamLobby.soloTitle": "Scegli il personaggio",

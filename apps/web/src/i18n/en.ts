@@ -1423,11 +1423,11 @@ export const en = {
   "teamLobby.leave": "Leave",
   "teamLobby.noPlayableTeamBuilds":
     "None of your Team Builds is playable. Fix one in Team Builder.",
-  "teamLobby.noProposals": "No proposals: a random preset team plays",
   "teamLobby.noTeamBuildNamed": "No Team Build named “{query}”.",
   "teamLobby.noTeamBuildOf": "No {size}-player Team Builds — make one in the Team Builder.",
   "teamLobby.noTeamBuilds": "You have no Team Builds. Make one in Team Builder.",
   "teamLobby.openSeat": "Open: {professions} build",
+  "teamLobby.presetVote": "Random preset team",
   "teamLobby.proposals": "Proposals",
   "teamLobby.proposeBuild": "Propose {name}",
   "teamLobby.proposed": "proposed",
@@ -1435,8 +1435,7 @@ export const en = {
   "teamLobby.search": "Search your Team Builds…",
   "teamLobby.searchLabel": "Search your Team Builds",
   "teamLobby.seatLabel": "{professions}: {holder}",
-  "teamLobby.seatsLine":
-    "Unclaimed seats are filled when the clock ends: players first, then bots.",
+  "teamLobby.seatsLine": "Free seats are filled with bots once every player has a seat.",
   "teamLobby.sitHere": "Sit here",
   "teamLobby.soloStarting": "Starting…",
   "teamLobby.soloTitle": "Choose your character",

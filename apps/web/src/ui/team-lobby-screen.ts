@@ -16,6 +16,7 @@ import {
   lookOfCharacter,
   lookOfWire,
   teamFigureCard,
+  type TeamFigureCardOptions,
   type TeamFigureMember,
 } from "./character-card.js";
 import { professionLabel } from "./character-preview.js";
@@ -32,8 +33,8 @@ import { memberCount, validateTeam } from "./team-builder.js";
  */
 
 export interface TeamLobbyCallbacks {
-  /** Vote for `proposerId`'s proposal. */
-  readonly onVote: (proposerId: string) => void;
+  /** Vote for `proposerId`'s proposal, or `null`, a random preset team (#4447). */
+  readonly onVote: (proposerId: string | null) => void;
   /** Propose the saved Team Build `teamId`, or withdraw with `undefined`. */
   readonly onPropose: (teamId: string | undefined) => void;
   /** Open the saved Team Build `teamId` in Team Builder, keeping the seat (#4383). */
@@ -100,12 +101,6 @@ export function drawerShowing(size: number, hidden: number): string {
   return hidden === 0
     ? t("teamLobby.drawerShowing", { size })
     : t("teamLobby.drawerShowingHidden", { size, count: hidden });
-}
-
-/** Seconds as the clock shows them: 38 as "0:38". */
-export function clockText(seconds: number): string {
-  const whole = Math.max(0, Math.floor(seconds));
-  return `${String(Math.floor(whole / 60))}:${String(whole % 60).padStart(2, "0")}`;
 }
 
 /** A voter's token: the first letter of the name, "?" for none. */
@@ -210,11 +205,44 @@ export function proposalCard(
   snapshot: LobbySnapshot,
   onVote: (proposerId: string) => void,
 ): HTMLElement {
-  const mine = proposal.voterIds.includes(snapshot.selfSessionId);
   const proposer = personOf(snapshot.players, proposal.proposerId);
+  return voteCard(
+    {
+      title: personName("team-lobby-card-name", proposer, proposal.proposerId === side.captainId),
+      members: cardMembers(proposal.members, snapshot.proposalBuilds.get(proposal.proposerId)),
+      label: t("teamLobby.proposerBuild", { name: proposer.name }),
+    },
+    proposal.voterIds,
+    snapshot,
+    () => {
+      onVote(proposal.proposerId);
+    },
+  );
+}
+
+/** The random preset team's card (#4447), last in every vote, so a side always has one to vote for. */
+export function presetCard(
+  side: WireTeamSide,
+  snapshot: LobbySnapshot,
+  onVote: (proposerId: null) => void,
+): HTMLElement {
+  const name = t("teamLobby.presetVote");
+  return voteCard({ title: name, members: [], label: name }, side.presetVoterIds, snapshot, () => {
+    onVote(null);
+  });
+}
+
+/** A card of the vote: what is voted for, its voters' tokens and count, pressed to vote. */
+function voteCard(
+  shown: Pick<TeamFigureCardOptions, "title" | "members" | "label">,
+  voterIds: readonly string[],
+  snapshot: LobbySnapshot,
+  vote: () => void,
+): HTMLElement {
+  const mine = voterIds.includes(snapshot.selfSessionId);
   const votes = h("span", "team-lobby-votes");
   const tokens = h("span", "team-lobby-tokens");
-  for (const voterId of proposal.voterIds) {
+  for (const voterId of voterIds) {
     const voter = personOf(snapshot.players, voterId);
     const token = h("span", "team-lobby-token", initial(voter.name));
     if (voter.signet !== undefined) {
@@ -224,19 +252,17 @@ export function proposalCard(
     token.classList.toggle("is-self", voterId === snapshot.selfSessionId);
     tokens.appendChild(token);
   }
-  votes.append(tokens, h("span", "team-lobby-count", String(proposal.voterIds.length)));
+  votes.append(tokens, h("span", "team-lobby-count", String(voterIds.length)));
   const card = teamFigureCard({
-    title: personName("team-lobby-card-name", proposer, proposal.proposerId === side.captainId),
-    members: cardMembers(proposal.members, snapshot.proposalBuilds.get(proposal.proposerId)),
+    ...shown,
     footer: mine ? [votes, h("span", "team-lobby-your-vote", t("teamLobby.yourVote"))] : [votes],
     // A vote can move to another card, never be taken back (#2872).
     onOpen: () => {
       if (!mine) {
-        onVote(proposal.proposerId);
+        vote();
       }
     },
     pressed: mine,
-    label: t("teamLobby.proposerBuild", { name: proposer.name }),
   });
   card.classList.toggle("is-voted", mine);
   return card;
@@ -362,7 +388,7 @@ export interface TeamLobbyScreen {
   readonly putAway: () => boolean;
   /** Whether this screen is still the one on its root: another screen may have drawn over it. */
   shown(): boolean;
-  /** Stop the clock. */
+  /** Put the builds drawer away for good. */
   dispose(): void;
 }
 
@@ -407,8 +433,8 @@ type Region = "spectating" | "vote" | "solo" | "claim" | "none";
 /**
  * Mount the Team Lobby on `root` (#3929, ADR-0030): the panel, the bar,
  * the drawer and the lists are built here once, and `update` changes in
- * place only what a lobby change changed, so a vote, a proposal or a
- * tick never drops the page's scroll, the drawer's, or the focus.
+ * place only what a lobby change changed, so a vote or a proposal
+ * never drops the page's scroll, the drawer's, or the focus.
  */
 export function mountTeamLobbyScreen(
   root: HTMLElement,
@@ -420,13 +446,11 @@ export function mountTeamLobbyScreen(
   const notice = h("div", "screen-problem");
   notice.hidden = true;
   const stage = h("span", "team-lobby-stage");
-  const clock = h("span", "team-lobby-clock");
   const status = h("div", "team-lobby-status");
-  status.append(stage, clock);
+  status.append(stage);
 
   const drawer = buildsDrawer(callbacks.onPropose, callbacks.onEdit);
   const proposals = h("div", "play-cards team-lobby-proposals");
-  const noProposals = h("div", "team-lobby-empty", t("teamLobby.noProposals"));
   const soloCards = h("div", "play-cards team-lobby-solo");
   const seats = h("div", "team-lobby-seats");
   const regions: Readonly<Record<Region, readonly HTMLElement[]>> = {
@@ -443,8 +467,6 @@ export function mountTeamLobbyScreen(
   };
   let region: Region | undefined;
   let crumb: string | undefined;
-  let clockFrom: string | undefined;
-  let ticking: ReturnType<typeof setInterval> | undefined;
   panel.appendChild(notice);
   root.appendChild(panel);
 
@@ -458,22 +480,6 @@ export function mountTeamLobbyScreen(
     }
     region = next;
     panel.replaceChildren(notice, ...regions[next]);
-  };
-
-  /** Count the clock down from the host's `secondsLeft`, sent only on a change. */
-  const tick = (secondsLeft: number): void => {
-    clearInterval(ticking);
-    clock.textContent = clockText(secondsLeft);
-    const endsAt = Date.now() + secondsLeft * 1000;
-    // A match entered from the lobby never disposes it: the clock stops
-    // itself once it has left the page.
-    ticking = setInterval(() => {
-      if (!clock.isConnected) {
-        clearInterval(ticking);
-        return;
-      }
-      clock.textContent = clockText(Math.ceil((endsAt - Date.now()) / 1000));
-    }, 250);
   };
 
   const update = ({
@@ -503,11 +509,6 @@ export function mountTeamLobbyScreen(
       });
     }
     stage.textContent = stageTitle(lobby.stage, side?.size);
-    const from = `${lobby.stage}:${String(lobby.secondsLeft)}`;
-    if (from !== clockFrom) {
-      clockFrom = from;
-      tick(lobby.secondsLeft);
-    }
     notice.textContent = problem ?? "";
     notice.hidden = problem === undefined;
     // The drawer and its tab hang just below the top bar, however tall it wraps.
@@ -528,7 +529,7 @@ export function mountTeamLobbyScreen(
     } else if (lobby.stage === "vote") {
       show("vote");
       drawer.update(teams, side.size, proposedTeamId);
-      syncProposals(proposals, noProposals, side, snapshot, callbacks.onVote);
+      syncProposals(proposals, side, snapshot, callbacks.onVote);
     } else if (side.chosen === null || side.size === 1) {
       // A 1v1 takes its one seat itself (#2387), so has none to show.
       show("none");
@@ -543,39 +544,41 @@ export function mountTeamLobbyScreen(
     putAway: drawer.putAway,
     shown: () => panel.parentElement === root,
     dispose: () => {
-      clearInterval(ticking);
       drawer.forget();
     },
   };
 }
 
-/** The vote's cards, one per proposal, by proposer; one dashed box while nobody proposed. */
+/** The vote's cards, one per proposal, by proposer, then the random preset team's (#4447). */
 function syncProposals(
   cards: HTMLElement,
-  empty: HTMLElement,
   side: WireTeamSide,
   snapshot: LobbySnapshot,
-  onVote: (proposerId: string) => void,
+  onVote: (proposerId: string | null) => void,
 ): void {
-  if (side.proposals.length === 0) {
-    if (cards.children.length !== 1 || cards.children[0] !== empty) {
-      cards.replaceChildren(empty);
-    }
-    return;
-  }
-  syncDrawn(
+  syncDrawn<WireTeamProposal | null>(
     cards,
-    side.proposals,
-    (proposal) => proposal.proposerId,
+    [...side.proposals, null],
+    // A session id is never empty.
+    (proposal) => proposal?.proposerId ?? "",
     (proposal) =>
-      JSON.stringify([
-        proposal,
-        proposal.proposerId === side.captainId,
-        snapshot.selfSessionId,
-        [proposal.proposerId, ...proposal.voterIds].map((id) => personOf(snapshot.players, id)),
-        snapshot.proposalBuilds.get(proposal.proposerId),
-      ]),
-    (proposal) => proposalCard(proposal, side, snapshot, onVote),
+      proposal === null
+        ? JSON.stringify([
+            side.presetVoterIds,
+            snapshot.selfSessionId,
+            side.presetVoterIds.map((id) => personOf(snapshot.players, id)),
+          ])
+        : JSON.stringify([
+            proposal,
+            proposal.proposerId === side.captainId,
+            snapshot.selfSessionId,
+            [proposal.proposerId, ...proposal.voterIds].map((id) => personOf(snapshot.players, id)),
+            snapshot.proposalBuilds.get(proposal.proposerId),
+          ]),
+    (proposal) =>
+      proposal === null
+        ? presetCard(side, snapshot, onVote)
+        : proposalCard(proposal, side, snapshot, onVote),
   );
 }
 

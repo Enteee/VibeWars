@@ -163,8 +163,9 @@ còn **GvG** các bản đồ Chiến Bang. **Trận tự tạo** cung cấp m�
 **Build đội** của bạn chỉ nằm ở **Tạo Đội**, và bạn không chọn build nào
 trước khi vào sảnh. Ở **Trận tự tạo**, khi chủ phòng bắt đầu, sảnh mở
 [Sảnh Đội](modes.md#sảnh-đội): đề xuất một Build đội ở đó, nhấn vào một
-thẻ, thẻ hiển thị vũ khí và kỹ năng của từng thành viên, để bầu cho nó, rồi
-nhấn vào một chỗ để nhận một trong các nhân vật của build đó. Các chỗ liệt
+thẻ, thẻ hiển thị vũ khí và kỹ năng của từng thành viên, để bầu cho nó, hoặc
+bầu cho **Đội có sẵn ngẫu nhiên**, rồi nhấn vào một chỗ để nhận một trong các
+nhân vật của build đó. Mỗi bước chờ đến khi mọi người chơi đều làm xong. Các chỗ liệt
 kê người chơi và lớp của họ; tên nhân vật hiện trong trận.
 
 Ở **Đấu trường đội** (2, 4 hoặc 8 mỗi bên, theo **Cỡ đội** của chủ phòng),

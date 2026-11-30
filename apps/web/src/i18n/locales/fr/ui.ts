@@ -1518,12 +1518,12 @@ export default {
   "teamLobby.leave": "Quitter",
   "teamLobby.noPlayableTeamBuilds":
     "Aucun de tes Builds d'équipe n'est jouable. Corriges-en un dans l'Atelier d'équipes.",
-  "teamLobby.noProposals": "Aucune proposition : une équipe préréglée au hasard joue",
   "teamLobby.noTeamBuildNamed": "Aucun Build d'équipe nommé « {query} ».",
   "teamLobby.noTeamBuildOf":
     "Aucun Build d'équipe à {size} joueurs — crées-en un dans l'Atelier d'équipes.",
   "teamLobby.noTeamBuilds": "Tu n'as aucun Build d'équipe. Crées-en un dans l'Atelier d'équipes.",
   "teamLobby.openSeat": "Libre : build {professions}",
+  "teamLobby.presetVote": "Équipe préréglée au hasard",
   "teamLobby.proposals": "Propositions",
   "teamLobby.proposeBuild": "Proposer {name}",
   "teamLobby.proposed": "proposé",
@@ -1532,7 +1532,7 @@ export default {
   "teamLobby.searchLabel": "Chercher dans tes Builds d'équipe",
   "teamLobby.seatLabel": "{professions} : {holder}",
   "teamLobby.seatsLine":
-    "Les places libres sont remplies à la fin du temps : joueurs d'abord, puis bots.",
+    "Les places libres sont prises par des bots dès que chaque joueur a une place.",
   "teamLobby.sitHere": "S'asseoir",
   "teamLobby.soloStarting": "Démarrage…",
   "teamLobby.soloTitle": "Choisis ton personnage",

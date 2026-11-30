@@ -1542,12 +1542,12 @@ export default {
   "teamLobby.leave": "Выйти",
   "teamLobby.noPlayableTeamBuilds":
     "Ни один из твоих командных билдов не готов к игре. Исправь один в Конструкторе команд.",
-  "teamLobby.noProposals": "Нет предложений: играет случайная готовая команда",
   "teamLobby.noTeamBuildNamed": "Нет командного билда «{query}».",
   "teamLobby.noTeamBuildOf":
     "Нет командных билдов на {size} игроков — создай в Конструкторе команд.",
   "teamLobby.noTeamBuilds": "У тебя нет командных билдов. Создай в Конструкторе команд.",
   "teamLobby.openSeat": "Свободно: билд {professions}",
+  "teamLobby.presetVote": "Случайная готовая команда",
   "teamLobby.proposals": "Предложения",
   "teamLobby.proposeBuild": "Предложить {name}",
   "teamLobby.proposed": "предложен",
@@ -1555,7 +1555,7 @@ export default {
   "teamLobby.search": "Поиск командных билдов…",
   "teamLobby.searchLabel": "Поиск командных билдов",
   "teamLobby.seatLabel": "{professions}: {holder}",
-  "teamLobby.seatsLine": "Свободные места заполнятся по таймеру: сначала игроки, потом боты.",
+  "teamLobby.seatsLine": "Свободные места займут боты, как только у каждого игрока будет место.",
   "teamLobby.sitHere": "Занять",
   "teamLobby.soloStarting": "Запуск…",
   "teamLobby.soloTitle": "Выбери персонажа",

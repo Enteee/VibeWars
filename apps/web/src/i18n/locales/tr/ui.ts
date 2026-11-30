@@ -1425,12 +1425,12 @@ export default {
   "teamLobby.leave": "Ayrıl",
   "teamLobby.noPlayableTeamBuilds":
     "Takım Dizilimlerinden hiçbiri oynanabilir değil. Takım Oluşturucu'da birini düzelt.",
-  "teamLobby.noProposals": "Öneri yok: rastgele hazır takım oynuyor",
   "teamLobby.noTeamBuildNamed": "“{query}” adlı Takım Dizilimi yok.",
   "teamLobby.noTeamBuildOf":
     "{size} oyunculuk Takım Dizilimi yok — Takım Oluşturucu'da bir tane yap.",
   "teamLobby.noTeamBuilds": "Takım Dizilimin yok. Takım Oluşturucu'da bir tane yap.",
   "teamLobby.openSeat": "Boş: {professions} dizilimi",
+  "teamLobby.presetVote": "Rastgele hazır takım",
   "teamLobby.proposals": "Öneriler",
   "teamLobby.proposeBuild": "{name} öner",
   "teamLobby.proposed": "önerildi",
@@ -1438,7 +1438,7 @@ export default {
   "teamLobby.search": "Takım Dizilimlerinde ara…",
   "teamLobby.searchLabel": "Takım Dizilimlerinde ara",
   "teamLobby.seatLabel": "{professions}: {holder}",
-  "teamLobby.seatsLine": "Sahipsiz yerler süre bitince dolar: önce oyuncular, sonra botlar.",
+  "teamLobby.seatsLine": "Her oyuncu bir yer aldığında boş yerler botlarla doldurulur.",
   "teamLobby.sitHere": "Otur",
   "teamLobby.soloStarting": "Başlıyor…",
   "teamLobby.soloTitle": "Karakterini seç",

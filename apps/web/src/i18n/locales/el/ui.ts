@@ -1448,12 +1448,12 @@ export default {
   "teamLobby.leave": "Έξοδος",
   "teamLobby.noPlayableTeamBuilds":
     "Καμία Σύνθεση ομάδας σου δεν παίζεται. Διόρθωσε μία στη Δημιουργία ομάδας.",
-  "teamLobby.noProposals": "Καμία πρόταση: παίζει μια τυχαία έτοιμη ομάδα",
   "teamLobby.noTeamBuildNamed": "Καμία Σύνθεση ομάδας με όνομα “{query}”.",
   "teamLobby.noTeamBuildOf":
     "Καμία Σύνθεση ομάδας για {size} παίκτες — φτιάξε μία στη Δημιουργία ομάδας.",
   "teamLobby.noTeamBuilds": "Δεν έχεις Συνθέσεις ομάδας. Φτιάξε μία στη Δημιουργία ομάδας.",
   "teamLobby.openSeat": "Ελεύθερη: σύνθεση {professions}",
+  "teamLobby.presetVote": "Τυχαία έτοιμη ομάδα",
   "teamLobby.proposals": "Προτάσεις",
   "teamLobby.proposeBuild": "Πρότεινε {name}",
   "teamLobby.proposed": "προτάθηκε",
@@ -1461,8 +1461,7 @@ export default {
   "teamLobby.search": "Αναζήτηση στις Συνθέσεις ομάδας…",
   "teamLobby.searchLabel": "Αναζήτηση στις Συνθέσεις ομάδας",
   "teamLobby.seatLabel": "{professions}: {holder}",
-  "teamLobby.seatsLine":
-    "Οι ελεύθερες θέσεις συμπληρώνονται όταν τελειώσει ο χρόνος: πρώτα παίκτες, μετά bots.",
+  "teamLobby.seatsLine": "Οι ελεύθερες θέσεις συμπληρώνονται με bots μόλις κάθε παίκτης έχει θέση.",
   "teamLobby.sitHere": "Κάτσε εδώ",
   "teamLobby.soloStarting": "Έναρξη…",
   "teamLobby.soloTitle": "Διάλεξε χαρακτήρα",

@@ -1432,11 +1432,11 @@ export default {
   "teamLobby.leave": "Verlaten",
   "teamLobby.noPlayableTeamBuilds":
     "Geen van je Teambuilds is speelbaar. Herstel er een in de Teambouwer.",
-  "teamLobby.noProposals": "Geen voorstellen: een willekeurig presetteam speelt",
   "teamLobby.noTeamBuildNamed": "Geen Teambuild met de naam “{query}”.",
   "teamLobby.noTeamBuildOf": "Geen Teambuilds voor {size} spelers — maak er een in de Teambouwer.",
   "teamLobby.noTeamBuilds": "Je hebt geen Teambuilds. Maak er een in de Teambouwer.",
   "teamLobby.openSeat": "Vrij: {professions}-build",
+  "teamLobby.presetVote": "Willekeurig presetteam",
   "teamLobby.proposals": "Voorstellen",
   "teamLobby.proposeBuild": "{name} voorstellen",
   "teamLobby.proposed": "voorgesteld",
@@ -1444,7 +1444,8 @@ export default {
   "teamLobby.search": "Doorzoek je Teambuilds…",
   "teamLobby.searchLabel": "Doorzoek je Teambuilds",
   "teamLobby.seatLabel": "{professions}: {holder}",
-  "teamLobby.seatsLine": "Vrije plekken worden gevuld als de tijd om is: eerst spelers, dan bots.",
+  "teamLobby.seatsLine":
+    "Vrije plaatsen worden met bots gevuld zodra elke speler een plaats heeft.",
   "teamLobby.sitHere": "Hier zitten",
   "teamLobby.soloStarting": "Starten…",
   "teamLobby.soloTitle": "Kies je personage",

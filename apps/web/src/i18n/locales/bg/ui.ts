@@ -1426,12 +1426,12 @@ export default {
   "teamLobby.leave": "Напусни",
   "teamLobby.noPlayableTeamBuilds":
     "Нито един от отборните ти билдове не може да се играе. Поправи някой в Редактора на отбори.",
-  "teamLobby.noProposals": "Няма предложения: играе случаен готов отбор",
   "teamLobby.noTeamBuildNamed": "Няма отборен билд с име „{query}“.",
   "teamLobby.noTeamBuildOf":
     "Няма отборни билдове за {size} играчи — направи в Редактора на отбори.",
   "teamLobby.noTeamBuilds": "Нямаш отборни билдове. Направи в Редактора на отбори.",
   "teamLobby.openSeat": "Свободно: билд {professions}",
+  "teamLobby.presetVote": "Случаен готов отбор",
   "teamLobby.proposals": "Предложения",
   "teamLobby.proposeBuild": "Предложи {name}",
   "teamLobby.proposed": "предложен",
@@ -1439,8 +1439,7 @@ export default {
   "teamLobby.search": "Търси в отборните си билдове…",
   "teamLobby.searchLabel": "Търси в отборните си билдове",
   "teamLobby.seatLabel": "{professions}: {holder}",
-  "teamLobby.seatsLine":
-    "Незаетите места се запълват при края на времето: първо играчи, после ботове.",
+  "teamLobby.seatsLine": "Свободните места се заемат от ботове, щом всеки играч има място.",
   "teamLobby.sitHere": "Седни тук",
   "teamLobby.soloStarting": "Започва…",
   "teamLobby.soloTitle": "Избери героя си",

@@ -1536,12 +1536,12 @@ export default {
   "teamLobby.leave": "Opustit",
   "teamLobby.noPlayableTeamBuilds":
     "Žádný z tvých Týmových buildů nelze hrát. Oprav některý v Tvůrci týmů.",
-  "teamLobby.noProposals": "Žádné návrhy: hraje náhodný přednastavený tým",
   "teamLobby.noTeamBuildNamed": "Žádný Týmový build s názvem „{query}“.",
   "teamLobby.noTeamBuildOf":
     "Žádné Týmové buildy pro velikost {size} — vytvoř si je v Tvůrci týmů.",
   "teamLobby.noTeamBuilds": "Nemáš žádné Týmové buildy. Vytvoř si je v Tvůrci týmů.",
   "teamLobby.openSeat": "Volné: build {professions}",
+  "teamLobby.presetVote": "Náhodný přednastavený tým",
   "teamLobby.proposals": "Návrhy",
   "teamLobby.proposeBuild": "Navrhnout {name}",
   "teamLobby.proposed": "navrženo",
@@ -1549,7 +1549,7 @@ export default {
   "teamLobby.search": "Hledat v Týmových buildech…",
   "teamLobby.searchLabel": "Hledat v Týmových buildech",
   "teamLobby.seatLabel": "{professions}: {holder}",
-  "teamLobby.seatsLine": "Volná místa se po vypršení času doplní: nejdřív hráči, pak boti.",
+  "teamLobby.seatsLine": "Volná místa obsadí boti, jakmile má každý hráč své místo.",
   "teamLobby.sitHere": "Sednout si",
   "teamLobby.soloStarting": "Začíná se…",
   "teamLobby.soloTitle": "Vyber si postavu",

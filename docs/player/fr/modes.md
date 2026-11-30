@@ -325,8 +325,8 @@ l'hôte, au-dessus des équipes, n'affiche que les cartes faites pour cette tail
 convient pas à la carte fait passer le salon à la première carte qui convient.
 Elle ne descend jamais sous le nombre de joueurs d'un camp, et un camp qui a
 autant de joueurs que la taille d'équipe n'accepte plus personne. Un 1v1 liste
-tous tes personnages, les membres d'équipe étiquetés avec leur équipe : clique
-sur l'un pour le jouer, ou attends et joue ton personnage actif.
+tous tes personnages, les membres d'équipe étiquetés avec leur équipe, ton actif
+marqué : clique sur l'un pour le jouer.
 **Quitter** sur ton équipe te retire de celle-ci sans quitter le salon.
 Un groupe en file ([Trouver un match](getting-started.md#héberger-ou-rejoindre-un-match)
 sur Arène d'équipe, Ascension des héros ou GvG) reçoit un Salon d'équipe de son
@@ -340,8 +340,8 @@ trouvée ([échauffements](getting-started.md#héberger-ou-rejoindre-un-match)).
 Une fois que tout le monde dans le groupe a quitté un échauffement, il prend fin
 et aucun autre ne démarre tout seul : l'hôte appuie sur
 **Lancer l'échauffement** pour en jouer un autre.
-Chaque étape dure 30 secondes et se termine plus tôt quand tout le monde dans le
-Salon d'équipe est prêt. Voter et prendre une place te marquent comme prêt.
+Chaque étape se termine quand tout le monde dans le Salon d'équipe est prêt,
+quel que soit le temps que ça prend : il n'y a pas d'horloge. Voter et prendre une place te marquent comme prêt.
 
 ![Arène par équipes : les flèches de taille d'équipe au bas du rail, et l'équipe de ton salon à rejoindre](../img/team-arena-1.png)
 
@@ -354,15 +354,18 @@ de nouveau sur celui que tu proposes pour le retirer. **Modifier**, à côté de
 l'Atelier d'équipes sans que tu perdes ta place : Sauver ou Retour te ramène au salon, et sauver le
 build que tu proposes le propose de nouveau tel qu'il est maintenant. Esc ferme le panneau. Seuls tes Builds d'équipe de cette taille et sans
 problème sont listés ; le panneau indique combien il en masque d'autres tailles.
-Chacun peut voter pour l'une des propositions de son camp, la sienne comprise.
+Chacun peut voter pour l'une des propositions de son camp, la sienne comprise,
+ou pour **Équipe préréglée au hasard**, toujours la dernière carte, même quand
+personne n'a rien proposé.
 Chaque proposition est une carte montrant chaque membre tenant ses armes, avec
 ses compétences, et les initiales de ceux qui ont voté pour elle : clique sur une
 carte pour voter, ou sur une autre pour changer ton vote ; tu ne peux pas le retirer. Rien n'est proposé
 à ta place : le menu sert seulement à créer et modifier des Builds d'équipe. Une
 nouvelle proposition remplace ton ancienne, et ses votes retombent à zéro. Le plus
 de votes l'emporte. En cas d'égalité, le vote du capitaine décide : l'hôte du côté
-de l'hôte, le premier arrivé de l'autre côté. Avec des propositions sans vote,
-l'une est tirée au hasard. Sans proposition, le camp joue une équipe préréglée au
+de l'hôte, le premier arrivé de l'autre côté. Sinon, l'une des ex æquo est tirée
+au hasard. Si Équipe préréglée au hasard l'emporte, ou si le camp n'a aucun
+joueur, le camp joue une équipe préréglée au
 hasard de sa taille, du genre de celle avec laquelle l'Atelier d'équipes te fait
 démarrer ; un camp d'un seul joueur joue un build de départ aléatoire. Un groupe
 en file dont le plan d'équipe n'est pas accepté (une place manquante, un build
@@ -373,12 +376,14 @@ camp ne voit les propositions, les votes ou le choix de l'autre.
 **Choix des places.** Les personnages du build choisi sont des places, chacune le
 personnage tenant ses armes au-dessus de ses compétences : clique sur une place
 libre pour la prendre, ou sur une autre place libre pour changer, premier arrivé premier
-servi, une chacun. Celui qui n'a rien pris reçoit la première place libre, et les
+servi, une chacun. Le choix attend que chaque joueur ait une place, et les
 bots jouent le reste, sous le nom de leur personnage. Ensuite le match commence,
 ou un groupe en file entre dans la file.
 
 Celui qui part pendant le Salon d'équipe laisse son personnage à un bot, le camp
-garde donc sa taille. Celui qui arrive à ce moment ne fait que regarder.
+garde donc sa taille, et l'étape ne l'attend plus. Celui qui perd sa connexion
+est attendu 30 secondes, puis compte comme parti. Celui qui arrive à ce moment
+ne fait que regarder.
 
 Après un match d'équipe en file, ses gagnants repartent en file tout seuls après
 20 secondes, et ses perdants (un match nul aussi) retournent au menu ; le match

@@ -1550,12 +1550,12 @@ export default {
   "teamLobby.leave": "Opuść",
   "teamLobby.noPlayableTeamBuilds":
     "Żaden z twoich buildów drużyn nie nadaje się do gry. Popraw któryś w Kreatorze drużyn.",
-  "teamLobby.noProposals": "Brak propozycji: gra losowa gotowa drużyna",
   "teamLobby.noTeamBuildNamed": "Brak buildu drużyny o nazwie „{query}”.",
   "teamLobby.noTeamBuildOf":
     "Brak buildów drużyn dla {size} graczy — stwórz je w Kreatorze drużyn.",
   "teamLobby.noTeamBuilds": "Nie masz buildów drużyn. Stwórz je w Kreatorze drużyn.",
   "teamLobby.openSeat": "Wolne: build {professions}",
+  "teamLobby.presetVote": "Losowa gotowa drużyna",
   "teamLobby.proposals": "Propozycje",
   "teamLobby.proposeBuild": "Zaproponuj {name}",
   "teamLobby.proposed": "zaproponowano",
@@ -1563,8 +1563,7 @@ export default {
   "teamLobby.search": "Szukaj w buildach drużyn…",
   "teamLobby.searchLabel": "Szukaj w buildach drużyn",
   "teamLobby.seatLabel": "{professions}: {holder}",
-  "teamLobby.seatsLine":
-    "Wolne miejsca zostaną zajęte po upływie czasu: najpierw gracze, potem boty.",
+  "teamLobby.seatsLine": "Wolne miejsca zajmą boty, gdy każdy gracz będzie miał miejsce.",
   "teamLobby.sitHere": "Usiądź tu",
   "teamLobby.soloStarting": "Rozpoczynanie…",
   "teamLobby.soloTitle": "Wybierz postać",

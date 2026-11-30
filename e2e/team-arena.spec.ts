@@ -110,25 +110,44 @@ async function voteTeam(leader: Page, member: Page, team: string): Promise<void>
   await press(member, member.locator(".team-lobby-proposals .play-card-open").first());
 }
 
+/** The vote's random preset team card (#4447), always the last. */
+const PRESET_VOTE = '.team-lobby-proposals .play-card-open[aria-label="Random preset team"]';
+
 /**
- * The party's Team Lobby, both ready to end each stage; the host takes
- * seat 0, the guest seat 1, of the side's `seats`.
+ * `first` and `last` vote for a random preset team (#4447), which readies
+ * them: the vote ends only once every human has voted.
+ */
+async function votePreset(first: Page, last: Page): Promise<void> {
+  await first.bringToFront();
+  const card = first.locator(PRESET_VOTE);
+  // A click can land on the card just as the list redraws, and be lost
+  // (#3935); a vote is never taken back, so pressing again is safe.
+  await expect(async () => {
+    await press(first, card);
+    await expect(card).toHaveAttribute("aria-pressed", "true", { timeout: 3_000 });
+  }).toPass({ timeout: 15_000 });
+  // The last vote ends the stage, so its card is gone at once.
+  await press(last, last.locator(PRESET_VOTE));
+}
+
+/**
+ * The party's Team Lobby, both acting to end each stage (#4447): both
+ * `vote`, for a random preset team unless said; the host takes seat 0,
+ * the guest seat 1, of the side's `seats`.
  */
 async function runTeamLobby(
   [host, guest]: readonly [Page, Page],
-  vote?: (guest: Page) => Promise<void>,
+  vote: () => Promise<void> = () => votePreset(host, guest),
   seats = 4,
 ): Promise<void> {
   await press(host, host.getByRole("button", { name: "Find a match" }));
   for (const page of [host, guest]) {
     await expect(page.locator(".team-lobby-stage")).toHaveText("Choose a team build");
   }
-  await vote?.(guest);
-  // Both votes end the stage; without them its 30 s run out.
+  await vote();
+  // Both votes end the stage.
   for (const page of [host, guest]) {
-    await expect(page.locator(".team-lobby-stage")).toHaveText("Take a character", {
-      timeout: 40_000,
-    });
+    await expect(page.locator(".team-lobby-stage")).toHaveText("Take a character");
     // Team Arena's side is four, unless its leader picked another size.
     await expect(page.locator(".team-lobby-seat")).toHaveCount(seats);
   }
@@ -221,7 +240,7 @@ test("#1766: two parties of two queue for Team Arena, meet, and play their own b
     await bea.keyboard.press("Escape");
     await expect(ann.getByRole("button", { name: "Find a match", exact: true })).toHaveCount(0);
 
-    // The other party votes for the Quad too, so no stage runs its clock (#2872).
+    // The other party votes for the Quad too (#2872).
     await formParty([cid, dot], ["Cid", "Dot"], HOLD_BOTS);
     await runTeamLobby([cid, dot], () => voteTeam(cid, dot, "Quad"));
     // Ann's party may have warmed up against bots while Cid's voted
@@ -335,8 +354,7 @@ test("#3899: a queued party warms up against bots, and goes to its match once an
 
 /** Ann and Bea, a party of two, in a warmup against bots (#3899) while queued. */
 async function warmUp(ann: Page, bea: Page): Promise<void> {
-  // Two pages draw the warmup at once: 2v2 keeps it to two bots, and
-  // the party's votes end the vote stage rather than its 30 s.
+  // Two pages draw the warmup at once: 2v2 keeps it to two bots.
   await ann.goto("./");
   await openRail(ann, "Team Builder");
   await expect(ann.getByRole("button", { name: "New team build", exact: true })).toBeVisible();
@@ -563,9 +581,9 @@ async function firstSkill(page: Page): Promise<string | null> {
 test("#3815: a Team Arena party that wins queues again with the same team, with no Team Lobby", async ({
   browser,
 }) => {
-  // Three Team Lobby clocks of 30 s, the result's 20 s and two ranked
-  // starts, each maybe after a warmup that Ann's party, queued first,
-  // plays alone (#3899, #3968).
+  // Three Team Lobbies, the result's 20 s and two ranked starts, each
+  // maybe after a warmup that Ann's party, queued first, plays alone
+  // (#3899, #3968).
   test.setTimeout(420_000);
   const { context, pages } = await openPeers(browser, 4);
   const [ann, bea, cid, dot] = pages as [Page, Page, Page, Page];
@@ -625,9 +643,8 @@ test("#3815: a Team Arena party that wins queues again with the same team, with 
       await expect(page.locator("#topbar .topbar-queue")).toBeVisible({ timeout: 30_000 });
       await expect(page.locator(".team-lobby-stage")).toHaveCount(0);
     }
-    await expect(cid.locator(".team-lobby-stage")).toHaveText("Take a character", {
-      timeout: 40_000,
-    });
+    await votePreset(cid, dot);
+    await expect(cid.locator(".team-lobby-stage")).toHaveText("Take a character");
     await press(cid, cid.locator(".team-lobby-seat").nth(0));
     await press(dot, dot.locator(".team-lobby-seat").nth(1));
 

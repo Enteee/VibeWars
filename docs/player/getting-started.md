@@ -167,7 +167,8 @@ map, and its host picks one above the teams. Your **Team Builds** are on **Team 
 none before the lobby. On **Hosted Game**, when the host starts, the lobby
 opens the [Team Lobby](modes.md#team-lobby): propose a Team Build there,
 click a card, which shows each member's weapons and skills, to vote
-for one, then click a seat to take one of its characters. Seats list the
+for one, or vote for **Random preset team**, then click a seat to take
+one of its characters. Each step waits until every player has done it. Seats list the
 players and their professions; a character's name shows in the match.
 
 On **Team Arena** (2, 4 or 8 a side, the host's **Team size**),
