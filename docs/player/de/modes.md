@@ -217,7 +217,8 @@ beiden anderen zusammen; sind die beiden anderen in der Überzahl, erobert niema
 nur zurück auf neutral geleert. Ein Schrein eines anderen Teams wird zuerst auf neutral geleert und dann für dich
 gefüllt, das Einnehmen dauert also doppelt so lang. Geh weg, und sein Fortschritt bleibt, wo er war; ein Schrein, den
 du besitzt, bleibt deiner, bis ein Gegner ihn einnimmt. Die Schreine erscheinen auf dem Kompass als □ in der Farbe des
-Besitzers.
+Besitzers, blinkend in der des Eroberers, während einer eingenommen wird. Außerhalb des Bildschirms zeigt ein Pfeil am
+Rand auf jeden, mit dem Zeichen seines Besitzers und wie weit er eingenommen ist.
 
 Alle 30 Sekunden bringt jeder Schrein deines Teams einen Punkt, und eine Einblendung und ein Ton sagen an, was jede
 Seite gepunktet hat. Alle 60 Sekunden Match-Zeit erstehen die Toten deines Teams am Schrein deiner Basis mit vollem Leben und voller Energie auf, auch wenn dort ein Gegner steht, außer ihre Moral ist am Tiefpunkt. Die Anzeigetafel zählt bis zur nächsten Welle herunter. Jeder Tod kostet Moral, und ein Geist ersteht mit derselben Welle auf, an seinem eigenen Platz.
@@ -225,9 +226,15 @@ Liege **20 Punkte vor** jedem anderen Team, um sofort zu gewinnen. Eine Auslösc
 das Team mit mehr Punkten; bei Gleichstand das, das mehr Schreine hält, dann das Team, das zuletzt allein vorn lag, und
 wenn das nie eines war, ist es ein Unentschieden. Kills zählen nichts.
 
-Jeder Schrein ist ein Ring am Boden in der Farbe seines Besitzers, grau, solange er niemandem gehört, mit einem Bogen
-darum, der zeigt, wie weit er für den ist, der ihn gerade einnimmt. Die Anzeigetafel zeigt die Punkte, deine zuerst, und
-die Uhr.
+Jeder Schrein ist ein Steinsockel mit einem Kristallgefäß, in einem Ring am Boden, der zeigt, wo Stehen zählt. Ein
+Schrein, der niemandem gehört, ist unbeleuchtet grau in einem blassen Steinring. Während ein Team ihn einnimmt, füllt
+sich das Gefäß von unten in der Farbe dieses Teams, ein Lichtstrahl steigt daraus auf, und ein Bogen um den Ring zeigt,
+wie weit er ist; ein Entleeren leert es auf dieselbe Weise. Solange zwei oder mehr Teams darauf stehen, bewegt sich
+nichts: Der Rand des Gefäßes und der Ring werden zu Streifen ihrer Farben unter einem ✕. Ein Schrein mit Besitzer
+leuchtet in dessen Farbe, atmet langsam, mit einem sanften Schein in seinem Ring, und flammt auf, wenn er den Besitzer
+wechselt. Farbe ist nie der einzige Hinweis: Das Zeichen deines Teams ist ●, das des Gegners ▲ und das eines dritten
+Teams ◆, vorn an einem Schrein, den das Team besitzt, und über einem, den es einnimmt. Die Anzeigetafel zeigt die
+Punkte, deine zuerst, und die Uhr.
 
 Bots verteilen sich auf die Schreine, die dein Team noch nicht besitzt, und stehen darauf, bis sie eingenommen sind.
 Ein Gegner in Zauberreichweite lockt sie nicht weg: Sie gehen auf einen Schrein in Reichweite und kämpfen von dort.

@@ -255,8 +255,9 @@ ga druga dva nadjačaju, nitko ne zauzima, a svetište koje netko posjeduje
 samo se prazni natrag u neutralno. Svetište koje posjeduje drugi tim najprije se prazni do
 neutralnog, a zatim puni za tebe, pa zauzimanje traje dvostruko dulje. Odeš li,
 njegov napredak ostaje gdje je bio; svetište koje posjeduješ ostaje tvoje
-dok ga neprijatelj ne zauzme. Svetišta se na kompasu prikazuju kao □ u
-boji vlasnika.
+dok ga neprijatelj ne zauzme. Svetišta se na kompasu prikazuju kao □ u boji vlasnika, a
+trepću u boji osvajača dok se neko zauzima. Izvan zaslona strelica na rubu pokazuje na
+svako, s oznakom vlasnika i koliko je zauzeto.
 
 Svakih 30 sekundi svako svetište koje tvoj tim posjeduje osvaja bod, a obavijest
 i zvuk najavljuju koliko je koja strana osvojila. Svakih 60 sekundi sata meča mrtvi tvog tima ustaju na svetištu tvoje baze s punim zdravljem i energijom, čak i ako tamo stoji neprijatelj, osim ako im je moral na dnu. Semafor odbrojava do sljedećeg vala. Svaka smrt stoji morala, a sablast ustaje s istim valom, na svom mjestu.
@@ -265,10 +266,19 @@ odmah pobijediš. Zbrisani tim ne završava meč, ali tim čiji su svi igrači o
 bodovima onaj koji drži više svetišta, zatim tim koji je zadnji sam vodio,
 a ako nikad nijedan nije, neriješeno je. Ubojstva ne donose bodove.
 
-Svako svetište je prsten na tlu u boji vlasnika, sivo dok ga
-nitko ne posjeduje, s lukom oko njega koji pokazuje koliko je blizu
-onome tko ga zauzima. Semafor prikazuje bodove, tvoje prve, i
-sat.
+Svako svetište je kameno postolje koje nosi kristalnu posudu, u
+prstenu na tlu koji pokazuje gdje se stajanje računa. Ničije
+svetište je neosvijetljeno sivo u blijedom kamenom prstenu. Dok ga
+tim zauzima, posuda se puni odozdo u boji tog tima, iz nje se diže
+snop svjetla, a luk oko prstena pokazuje koliko je daleko;
+pražnjenje ga prazni na isti način. Dok na njemu stoje dva ili više
+timova, ništa se ne miče: rub posude i prsten postaju pruge
+njihovih boja ispod ✕. Svetište koje netko posjeduje svijetli u
+boji vlasnika, polako dišući, s blagim sjajem unutar prstena, i
+bukne kad promijeni vlasnika. Boja nikad nije jedini znak: oznaka
+tvog tima je ●, neprijateljeva ▲, a trećeg tima ◆, na prednjoj
+strani svetišta koje tim posjeduje i iznad onoga koje zauzima.
+Semafor prikazuje bodove, tvoje prve, i sat.
 
 Botovi se raspoređuju po svetištima koja tvoj tim još ne posjeduje i stoje
 na njima dok se ne zauzmu. Neprijatelj u dometu čarolije ne odvlači

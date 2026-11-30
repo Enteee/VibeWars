@@ -260,8 +260,10 @@ sa len vyprázdni späť na neutrálnu. Svätyňa, ktorú vlastní iný tím, sa
 vyprázdni na neutrálnu a potom naplní pre teba, takže jej obsadenie trvá dvakrát
 tak dlho. Odíď
 a jej postup zostane tam, kde bol; svätyňa, ktorú vlastníš, zostáva tvoja,
-kým ju nepriateľ neobsadí. Svätyne sa na kompase zobrazujú ako □ vo
-farbe vlastníka.
+kým ju nepriateľ neobsadí. Svätyne sa na kompase zobrazujú ako □ vo farbe
+vlastníka a blikajú vo farbe dobyvateľa, kým sa niektorá obsadzuje. Mimo
+obrazovky na každú ukazuje šípka na okraji so značkou vlastníka a tým, ako
+ďaleko je obsadená.
 
 Každých 30 sekúnd získa každá svätyňa, ktorú tvoj tím vlastní, bod a oznámenie
 so zvukom ohlási, čo každá strana získala. Každých 60 sekúnd času zápasu vstanú mŕtvi tvojho tímu pri svätyni tvojej základne s plným zdravím a energiou, aj keď tam stojí nepriateľ, pokiaľ ich morálka nie je na minime. Výsledková tabuľa odpočítava čas do ďalšej vlny. Každá smrť stojí morálku a prízrak vstáva v tej istej vlne na svojom mieste.
@@ -270,10 +272,19 @@ vyhráš okamžite. Vyhladenie zápas neukončí, ale tím, ktorého hráči vš
 bodoch ten, ktorý drží viac svätýň, potom tím, ktorý bol naposledy v
 samostatnom vedení, a ak taký nikdy nebol, je to remíza. Zabitia nedávajú body.
 
-Každá svätyňa je kruh na zemi vo farbe vlastníka, sivý, kým
-ju nikto nevlastní, s oblúkom okolo, ktorý ukazuje, ako ďaleko je k
-tomu, kto ju berie. Výsledková tabuľa ukazuje body, tvoje ako prvé, a
-čas.
+Každá svätyňa je kamenný podstavec nesúci krištáľovú nádobu, v kruhu
+na zemi, ktorý ukazuje, kde sa státie počíta. Svätyňa, ktorú nikto
+nevlastní, je nerozsvietená sivá v bledom kamennom kruhu. Kým ju tím
+berie, nádoba sa plní odspodu farbou toho tímu, stúpa z nej lúč
+svetla a oblúk okolo kruhu ukazuje, ako ďaleko je; vyčerpávanie ju
+vyprázdňuje rovnako. Kým na nej stoja dva alebo viac tímov, nič sa
+nehýbe: okraj nádoby a kruh sa zmenia na pruhy ich farieb pod ✕.
+Vlastnená svätyňa žiari farbou vlastníka, pomaly dýcha, s jemnou
+žiarou vnútri svojho kruhu, a vzplanie, keď zmení majiteľa. Farba
+nikdy nie je jediným vodidlom: značka tvojho tímu je ●, nepriateľa ▲
+a tretieho tímu ◆, na prednej strane svätyne, ktorú tím vlastní, a
+nad tou, ktorú berie. Výsledková tabuľa ukazuje body, tvoje ako prvé,
+a čas.
 
 Boti sa rozídu po svätyniach, ktoré tvoj tím ešte nevlastní, a stoja
 na nich, kým nie sú obsadené. Nepriateľ na dostrel kúzla ich

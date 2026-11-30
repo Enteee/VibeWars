@@ -265,7 +265,9 @@ neutre. Un sanctuaire d'une autre équipe est d'abord ramené au neutre, puis
 rempli pour toi : le prendre prend donc deux fois plus de temps. Pars et sa
 progression reste où elle était ; un sanctuaire à toi reste à toi jusqu'à ce
 qu'un ennemi le prenne. Les sanctuaires s'affichent sur la boussole en □ à la
-couleur de leur propriétaire.
+couleur de leur propriétaire, clignotant à celle du preneur pendant qu'on en
+prend un. Hors de l'écran, une flèche au bord pointe vers chacun, avec la
+marque de son propriétaire et où en est sa prise.
 
 Toutes les 30 secondes, chaque sanctuaire de ton équipe marque un point, et une
 notification et un son annoncent ce que chaque camp a marqué. Toutes les 60
@@ -279,9 +281,20 @@ l'équipe avec le plus de points gagne ; à égalité, celle qui tient le plus d
 sanctuaires, puis l'équipe qui a été seule en tête en dernier, et si aucune ne
 l'a été, c'est un match nul. Les éliminations ne marquent rien.
 
-Chaque sanctuaire est un anneau au sol à la couleur de son propriétaire, gris si
-personne ne le possède, avec un arc qui montre où il en est pour celui qui le
-prend. Le tableau des scores montre les points, les tiens d'abord, et le temps.
+Chaque sanctuaire est un socle de pierre portant un vase de cristal, dans un
+anneau au sol qui montre où il compte de se tenir. Un sanctuaire sans
+propriétaire est gris et éteint, dans un pâle anneau de pierre. Pendant qu'une
+équipe le prend, le vase se remplit par le bas à la couleur de cette équipe, un
+rayon de lumière s'en élève, et un arc autour de l'anneau montre où il en est ;
+une vidange le vide de la même façon. Tant que deux équipes ou plus s'y
+tiennent, rien ne bouge : le bord du vase et l'anneau se changent en rayures de
+leurs couleurs sous un ✕. Un sanctuaire possédé luit à la couleur de son
+propriétaire, respirant lentement, avec une douce lueur dans son anneau, et
+s'embrase quand il change de mains. La couleur n'est jamais le seul indice : la
+marque de ton équipe est ●, celle de l'ennemi ▲ et celle d'une troisième équipe
+◆, sur le devant d'un sanctuaire que l'équipe possède et au-dessus de celui
+qu'elle prend. Le tableau des scores montre les points, les tiens d'abord, et le
+temps.
 
 Les bots se répartissent sur les sanctuaires que ton équipe n'a pas encore et
 s'y tiennent jusqu'à leur prise. Un ennemi à portée de sort ne les attire pas :

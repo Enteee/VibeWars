@@ -255,7 +255,9 @@ dos lo superan, nadie captura, y un santuario con dueño solo vuelve a neutral. 
 santuario de otro equipo primero se vacía hasta neutral y luego se llena para
 ti, así que tomarlo tarda el doble. Si te alejas, su progreso se queda donde
 estaba; un santuario tuyo sigue siéndolo hasta que un enemigo lo toma. Los
-santuarios aparecen en la brújula como □ en el color de su dueño.
+santuarios aparecen en la brújula como □ en el color de su dueño, parpadeando en
+el de quien lo toma mientras se captura. Fuera de la pantalla, una flecha en el
+borde señala cada uno, con la marca de su dueño y cuánto lleva tomado.
 
 Cada 30 segundos, cada santuario de tu equipo anota un punto, y un aviso y un
 sonido anuncian lo que anotó cada bando. Cada 60 segundos del reloj de la partida,
@@ -268,9 +270,18 @@ puntos, el que controle más santuarios, luego el equipo que estuvo el último p
 delante en solitario, y si ninguno lo estuvo nunca, es un empate. Las bajas no
 puntúan.
 
-Cada santuario es un anillo en el suelo del color de su dueño, gris mientras no es
-de nadie, con un arco alrededor que muestra cuánto le falta a quien lo está
-tomando. El marcador muestra los puntos, primero los tuyos, y el reloj.
+Cada santuario es un pedestal de piedra que sostiene un recipiente de cristal,
+dentro de un anillo en el suelo que muestra dónde cuenta estar. Un santuario sin
+dueño es gris y apagado, en un tenue anillo de piedra. Mientras un equipo lo toma,
+el recipiente se llena desde abajo con el color de ese equipo, un haz de luz se
+alza de él y un arco alrededor del anillo muestra cuánto lleva; al vaciarse, se
+vacía del mismo modo. Mientras dos o más equipos están sobre él, nada se mueve: el
+borde del recipiente y el anillo se vuelven franjas de sus colores bajo una ✕. Un
+santuario con dueño brilla en el color de su dueño, respirando despacio, con un
+suave resplandor dentro de su anillo, y destella cuando cambia de manos. El color
+nunca es la única pista: la marca de tu equipo es ●, la del enemigo ▲ y la de un
+tercer equipo ◆, en el frente de un santuario que el equipo posee y encima de uno
+que está tomando. El marcador muestra los puntos, primero los tuyos, y el reloj.
 
 Los bots se reparten por los santuarios que tu equipo aún no controla y se quedan
 hasta que se toman. Un enemigo en alcance de hechizo no los aparta: suben a un
