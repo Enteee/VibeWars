@@ -4,6 +4,7 @@ import { BUILD_FORMAT_VERSION } from "../apps/web/src/storage/build-transfer.js"
 import { TEAM_FORMAT_VERSION } from "../apps/web/src/storage/team-transfer.js";
 import { PROFESSIONS } from "../packages/game-core/src/professions.js";
 import { STARTER_BUILDS } from "../packages/game-core/src/starter-builds.js";
+import { openLibraryGroup } from "./helpers/library.js";
 import { joinFriend, openRail } from "./helpers/menu.js";
 import { hostLobby, openPeers, proposeTeam, setTeamSize } from "./helpers/peers.js";
 import { PIXEL_8A_LANDSCAPE } from "./helpers/phone.js";
@@ -23,6 +24,11 @@ const FOUR = STARTER_BUILDS.slice(0, 4);
 const FIRST_PROFESSIONS = [FOUR[0]?.primaryProfession, FOUR[0]?.secondaryProfession]
   .flatMap((id) => (id === undefined ? [] : [PROFESSIONS[id].name]))
   .join(" / ");
+
+/** `text` as a regular expression that matches it literally. */
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
 
 /** Paste `text` onto `target`, as Ctrl+V would. */
 async function paste(target: Locator, text: string): Promise<void> {
@@ -132,11 +138,30 @@ test("#1460: two players and a bot propose, vote, take seats and play the claime
     for (const page of [host, guest]) {
       await expect(page.locator(".team-lobby-proposals .play-card")).toHaveCount(2);
     }
-    // Renamed and saved, the proposed build is proposed again, as it is now.
+    // Edited and saved, the proposed build is proposed again, as it is now:
+    // the guest's card of it shows the skill put on its first member's bar.
     await tab.click();
     await drawer.getByRole("button", { name: "Edit Four", exact: true }).click();
     await host.getByRole("textbox", { name: "team name" }).fill("Four Renamed");
+    await host.getByRole("tab", { name: "Skills", exact: true }).click();
+    await openLibraryGroup(host);
+    const added = host.locator(".team-picker .skill-box:not(.is-elite):not(.is-equipped)").first();
+    const addedName = (await added.locator(".skill-box-name").textContent()) ?? "";
+    expect(addedName).not.toBe("");
+    const last = host.locator(".team-grid .team-row").first().locator(".team-skill").last();
+    await added.dragTo(last);
+    await expect(last).toHaveAttribute(
+      "data-skill-id",
+      (await added.getAttribute("data-skill-id")) ?? "",
+    );
     await host.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(
+      guest
+        .getByRole("button", { name: "Host's team build" })
+        .locator(".play-card-member")
+        .first()
+        .locator(".mini-skill-bar"),
+    ).toHaveAttribute("aria-label", new RegExp(`(^|, )${escapeRegExp(addedName)}$`));
     await expect(host.locator(".team-lobby-stage")).toHaveText("Choose a team build");
     await tab.click();
     await expect(drawer.locator(".team-lobby-drawer-row.is-proposed")).toContainText(
