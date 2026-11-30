@@ -2,6 +2,8 @@
 
 VibeWars è uno scontro a squadre in una piccola arena. Ogni giocatore porta un personaggio con otto abilità. La squadra che vince lo scontro vince la partita. Non servono account né installazioni: il gioco funziona in questa scheda del browser. Giocalo con tastiera e mouse, oppure al tocco su un telefono o un tablet: vedi [Tocco](controls.md#tocco).
 
+Senza accelerazione grafica hardware, l’arena viene disegnata senza le sue luci e ombre, perché resti fluida.
+
 ## Il tutorial
 
 La prima volta che apri VibeWars, ti propone un breve tutorial: una camminata in un canyon che ti insegna a muoverti e a combattere. Poi prosegue nel menu, un passo alla volta: cambia la specializzazione del tuo personaggio, crea una squadra di due, scopri a cosa serve ogni modalità e metti quella squadra in coda per una prima partita 2v2 dell'Arena a squadre. Mentre un passo indica un comando, il resto del menu è oscurato. Puoi saltare il tutorial in qualsiasi momento con **Salta tutorial**. Puoi rigiocarlo quando vuoi da **Aiuto → Ricomincia il tutorial**, nel menu.
