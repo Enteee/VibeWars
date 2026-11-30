@@ -219,6 +219,7 @@ function startMatch(plan: MatchPlan) {
     matchId: plan.matchId,
     isSpectator: plan.isSpectator,
     mode: plan.mode,
+    warmup: plan.warmup,
     // The 13 bits a signet is drawn from (#2805).
     signetOf: keySignet,
     // Called mid-tick, before the observers hear "ended": a throw here

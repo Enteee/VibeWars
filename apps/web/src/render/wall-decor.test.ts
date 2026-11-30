@@ -89,8 +89,8 @@ describe("every shipped wall piece shows (#4299)", () => {
   it("hangs on a face with room for some of its art, never on a column a deck's side covers", () => {
     const hidden = [...ARENA_MAPS, ...TRAINING_MAPS.values()].flatMap((map) => {
       const { structure } = structureOf(map);
-      // A rock wall (#4379) is marked only when it is one, as the renderer has it.
-      const walls: readonly RenderableWall[] = map.walls.map(({ rock, ...wall }) =>
+      // A rock wall (#4379) is a wall all the same: only `rock: true` survives `exactOptionalPropertyTypes`.
+      const walls: RenderableWall[] = map.walls.map(({ rock, ...wall }) =>
         rock === true ? { ...wall, rock } : wall,
       );
       return structure.decor.flatMap((prop, index) => {

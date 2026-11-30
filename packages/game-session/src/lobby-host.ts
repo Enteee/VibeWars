@@ -353,6 +353,11 @@ export interface MatchPlan {
    * names the replay's hash.
    */
   readonly recordReplay: boolean;
+  /**
+   * It is a queued party's warmup against bots (#3899): it counts for
+   * nothing, so it publishes no record (#4418).
+   */
+  readonly warmup: boolean;
 }
 
 /** What a ranked queued lobby's host runs its two signing rounds with (ADR-0055, #3573). */
@@ -1217,6 +1222,7 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
           isSpectator: (peerId) => peerMember(peerId)?.team === null,
           transport: room,
           recordReplay: rankedRound !== undefined,
+          warmup,
         }),
         room,
         starts: new Map(),

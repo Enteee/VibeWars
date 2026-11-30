@@ -241,6 +241,8 @@ export function startMatch(
     spectators?: readonly string[];
     /** Where the finished match's record goes (#2528). */
     publishRecord?: (record: MatchRecord) => void;
+    /** A queued party's warmup (#4418): it publishes no record; off by default. */
+    warmup?: boolean;
     /** A key's signet bits (#2805); `testSignet` by default. */
     signetOf?: (pubkey: string) => number;
     /** What the lobby is for (#2528); Random Arena by default. */
@@ -280,6 +282,7 @@ export function startMatch(
     isSpectator: (peerId) => options.spectators?.includes(peerId) ?? false,
     mode: options.mode ?? "random-arena",
     publishRecord: options.publishRecord ?? (() => undefined),
+    warmup: options.warmup ?? false,
     nowSeconds: () => TEST_NOW_SECONDS,
     signetOf: options.signetOf ?? testSignet,
     recordReplay: options.recordReplay ?? false,
