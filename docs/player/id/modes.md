@@ -254,8 +254,9 @@ dua tim lain itu lebih banyak, tak ada yang merebut, dan kuil yang dimiliki siap
 hanya dikuras kembali menjadi netral. Kuil yang dimiliki tim lain dikuras dulu menjadi
 netral, lalu diisi untukmu, jadi merebutnya butuh waktu dua kali lipat. Kalau kamu
 pergi, kemajuannya tetap di tempatnya; kuil yang kamu miliki tetap milikmu
-sampai musuh merebutnya. Kuil tampil di kompas sebagai □ dalam warna
-pemiliknya.
+sampai musuh merebutnya. Kuil tampil di kompas sebagai □ dalam warna pemiliknya, berkedip dalam
+warna perebutnya selama sedang direbut. Di luar layar, panah di tepi menunjuk ke masing-masing,
+dengan tanda pemiliknya dan seberapa jauh ia direbut.
 
 Setiap 30 detik, setiap kuil yang dimiliki timmu mencetak satu poin, dan sebuah notifikasi
 dan suara mengumumkan poin yang dicetak setiap pihak. Setiap 60 detik waktu laga, anggota timmu yang mati bangkit di kuil markasmu dengan Darah dan Energi penuh, bahkan kalau ada musuh berdiri di sana, kecuali moral mereka sudah di titik terendah. Papan skor menghitung mundur ke gelombang berikutnya. Setiap kematian mengurangi moral, dan hantu bangkit pada gelombang yang sama, di tempatnya sendiri.
@@ -264,10 +265,16 @@ langsung menang. Pemusnahan tim tidak mengakhiri laga, tapi tim yang semua pemai
 sama, tim yang menguasai lebih banyak kuil, lalu tim yang terakhir unggul
 sendirian, dan kalau tak pernah ada, hasilnya seri. Kill tidak memberi poin.
 
-Setiap kuil adalah lingkaran di tanah dalam warna pemiliknya, abu-abu selama
-belum dimiliki siapa pun, dengan busur di sekelilingnya yang menunjukkan seberapa jauh kemajuannya bagi
-siapa pun yang sedang merebutnya. Papan skor menampilkan poin, milikmu lebih dulu, dan
-waktu.
+Setiap kuil adalah alas batu yang membawa bejana kristal, di dalam lingkaran di tanah yang menunjukkan
+di mana berdiri dihitung. Kuil yang belum dimiliki siapa pun berwarna abu-abu tanpa cahaya dalam
+lingkaran batu yang samar. Selama sebuah tim merebutnya, bejana terisi dari bawah dengan warna tim itu,
+seberkas cahaya naik darinya, dan busur di sekeliling lingkaran menunjukkan seberapa jauh kemajuannya;
+pengurasan mengosongkannya dengan cara yang sama. Saat tim-tim di atasnya saling meniadakan, tidak
+ada yang bergerak: bibir bejana dan lingkarannya berubah menjadi garis-garis warna mereka di bawah ✕.
+Kuil yang dimiliki bersinar dalam warna pemiliknya, berdenyut pelan, dengan cahaya lembut di dalam
+lingkarannya, dan menyala terang saat berpindah tangan. Warna tidak pernah menjadi satu-satunya
+petunjuk: tanda timmu ●, musuh ▲, dan tim ketiga ◆, di bagian depan kuil yang dimiliki tim itu dan di
+atas kuil yang sedang direbutnya. Papan skor menampilkan poin, milikmu lebih dulu, dan waktu.
 
 Bot menyebar ke kuil-kuil yang belum dimiliki timmu dan berdiri
 di sana sampai kuil itu direbut. Musuh dalam jangkauan mantra tidak memancing mereka

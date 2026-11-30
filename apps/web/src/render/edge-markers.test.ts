@@ -10,6 +10,7 @@ const body = (overrides: Partial<EdgeThing>): EdgeThing => ({
   id: "b",
   kind: "foe",
   colour: undefined,
+  shrine: undefined,
   position: { x: 500, y: 500 },
   dead: false,
   targeted: false,

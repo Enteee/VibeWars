@@ -837,6 +837,8 @@ export interface WireCapturePoint {
   readonly capturer: WireTeam | null;
   /** From 0 to 1, toward `capturer`. */
   readonly progress: number;
+  /** The teams on it, in team order, when two or more are and it holds still; else `[]` (#4385). */
+  readonly contested: readonly WireTeam[];
 }
 
 /** A switched deck (#3068): whether it can be walked on, and how many bodies have stepped onto it. */
@@ -3083,7 +3085,11 @@ function snapshotTeamsWithin(snapshot: WireSnapshot, teamCount: WireTeamCount): 
     ...snapshot.groundEffects.map(({ team }) => team),
     ...snapshot.flags.map(({ team }) => team),
     ...snapshot.relics.map(({ team }) => team),
-    ...snapshot.capturePoints.flatMap(({ owner, capturer }) => [owner, capturer]),
+    ...snapshot.capturePoints.flatMap(({ owner, capturer, contested }) => [
+      owner,
+      capturer,
+      ...contested,
+    ]),
   ];
   return (
     snapshot.score.length === teamCount &&
@@ -3119,7 +3125,12 @@ function parseLift(value: unknown): WireLift | undefined {
 
 function parseCapturePoint(value: unknown): WireCapturePoint | undefined {
   const raw = fields(value);
+  const contested =
+    raw === undefined
+      ? undefined
+      : parseArray(raw.contested, 3, (team) => (isTeam(team) ? team : undefined));
   return raw !== undefined &&
+    contested !== undefined &&
     isNumber(raw.x) &&
     isNumber(raw.y) &&
     isWireLayer(raw.layer) &&
@@ -3135,6 +3146,7 @@ function parseCapturePoint(value: unknown): WireCapturePoint | undefined {
         owner: raw.owner,
         capturer: raw.capturer,
         progress: raw.progress,
+        contested,
       }
     : undefined;
 }

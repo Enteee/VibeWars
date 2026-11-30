@@ -2,7 +2,9 @@ import { AREA_EARSHOT, RANGE_COMPASS, RANGE_SPELL, type Vec2 } from "@vibewars/g
 import { MAX_STROKE_POINTS, type PeerCall, type WirePoint } from "@vibewars/game-protocol";
 import { PING_SECONDS } from "@vibewars/game-session";
 
-import { type ArenaSnapshot, type RenderableWall } from "../render/arena-snapshot.js";
+import { teamColour, type ArenaSnapshot, type RenderableWall } from "../render/arena-snapshot.js";
+import type { Team } from "../render/flag-objects.js";
+import { cssColour } from "./character-preview.js";
 import { setHidden } from "./dom-write.js";
 import { prefersReducedMotion } from "./recharge-overlay.js";
 
@@ -47,13 +49,10 @@ export interface CompassView {
   }[];
   /**
    * Each Capture Points shrine in reach (#1407), a `□` in its owner's
-   * colour, `undefined` owned by nobody. Its progress is the arena's to show.
+   * real team colour (#4385), `undefined` owned by nobody, and who is
+   * capturing it, if anyone. Its progress is the arena's to show.
    */
-  readonly capturePoints: readonly {
-    readonly x: number;
-    readonly y: number;
-    readonly owner: "ally" | "enemy" | undefined;
-  }[];
+  readonly capturePoints: readonly CompassCapturePoint[];
   /** Each living Guild Lord in reach (#1226), a `♛` over its dot. */
   readonly lords: readonly CompassMark[];
   /** Each flag in reach where it is (#1226), on its carrier while carried. */
@@ -337,7 +336,11 @@ export function compassView(
       .map((shrine) => ({ ...local(shrine.position), side: shrine.side })),
     capturePoints: arena.capturePoints
       .filter((point) => within(point.position))
-      .map((point) => ({ ...local(point.position), owner: point.owner })),
+      .map((point) => ({
+        ...local(point.position),
+        owner: point.owner,
+        capturer: point.capture?.team,
+      })),
     lords: arena.actors
       .filter(
         (actor) => actor.creatureLook === "guild-lord" && !actor.dead && within(actor.position),
@@ -362,6 +365,35 @@ export function compassView(
         ? []
         : clipOutline(arena.structure.bounds.outline.map(local), sizePx / 2),
   };
+}
+
+/** A Capture Points shrine on the compass (#1407, #4385). */
+export interface CompassCapturePoint {
+  readonly x: number;
+  readonly y: number;
+  readonly owner: Team | undefined;
+  readonly capturer: Team | undefined;
+}
+
+/** How long a capturing shrine's `□` shows each colour of its blink, in seconds (#4385). */
+export const CAPTURE_BLINK_SECONDS = 0.4;
+
+/**
+ * The colour of a shrine's `□` at `clock` seconds (#4385): its owner's,
+ * dim for nobody's; while it is captured, blinking with its capturer's,
+ * held on the capturer's when `still` (reduced motion).
+ */
+export function capturePointStroke(
+  point: CompassCapturePoint,
+  clock: number,
+  still: boolean,
+): string {
+  const owner = point.owner === undefined ? INK_DIM : cssColour(teamColour(point.owner));
+  if (point.capturer === undefined) {
+    return owner;
+  }
+  const lit = still || Math.floor(clock / CAPTURE_BLINK_SECONDS) % 2 === 0;
+  return lit ? cssColour(teamColour(point.capturer)) : owner;
 }
 
 /** The palette's, as the arena draws them (docs/art/art-direction.md). */
@@ -560,8 +592,7 @@ export function createCompass(parent: HTMLElement, reach: number, calls: Compass
     // Capture Points' shrines (#1407), neutral as the stand held by nobody.
     context.lineWidth = 1.5;
     for (const point of view.capturePoints) {
-      context.strokeStyle =
-        point.owner === undefined ? INK_DIM : point.owner === "ally" ? FRIEND : FOE;
+      context.strokeStyle = capturePointStroke(point, performance.now() / 1000, still);
       context.strokeRect(
         point.x - CAPTURE_HALF_PX,
         point.y - CAPTURE_HALF_PX,

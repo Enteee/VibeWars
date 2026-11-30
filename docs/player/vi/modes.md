@@ -251,7 +251,9 @@ trừ tổng số vạch của cả hai đội kia; nếu hai đội kia đông 
 bị rút về trung lập, rồi được lấp đầy cho bạn, nên chiếm nó mất gấp đôi thời
 gian. Bước ra thì tiến độ của nó giữ nguyên chỗ cũ; đền bạn sở hữu vẫn là của
 bạn cho đến khi địch chiếm nó. Các đền hiện trên la bàn là □ theo màu của chủ
-sở hữu.
+sở hữu, nhấp nháy theo màu của đội đang chiếm khi một đền đang bị chiếm. Ngoài
+màn hình, một mũi tên ở mép chỉ tới từng đền, kèm dấu của chủ sở hữu và mức đã
+chiếm được.
 
 Mỗi 30 giây, mỗi đền đội bạn sở hữu ghi một điểm, và một thông báo cùng âm
 thanh cho biết mỗi bên ghi được bao nhiêu. Mỗi 60 giây theo đồng hồ trận,
@@ -264,9 +266,18 @@ rời đi sẽ bị loại. Sau 8 phút, đội nhiều điểm hơn thắng; n�
 giữ nhiều đền hơn thắng, rồi đến đội dẫn trước một mình sau cùng, và nếu
 chưa từng có đội nào như vậy, đó là hòa. Hạ gục không ghi điểm nào.
 
-Mỗi đền là một vòng tròn trên mặt đất theo màu của chủ sở hữu, xám khi chưa
-thuộc về ai, với một cung tròn quanh nó cho biết đã tiến được bao xa về phía
-đội đang chiếm. Bảng điểm hiển thị điểm số, của bạn trước, và đồng hồ.
+Mỗi đền là một bệ đá đỡ một chiếc bình pha lê, nằm trong một vòng tròn trên
+mặt đất cho biết đứng ở đâu thì được tính. Đền chưa thuộc về ai có màu xám
+không sáng trong một vòng đá mờ. Khi một đội đang chiếm, bình đầy dần từ
+dưới lên theo màu của đội đó, một luồng sáng bốc lên từ bình, và một cung
+quanh vòng tròn cho biết đã tiến được bao xa; khi bị rút cạn, bình cũng vơi
+đi theo cách đó. Khi các đội trên đền triệt tiêu lẫn nhau, không có gì thay đổi:
+miệng bình và vòng tròn chuyển thành các sọc màu của các đội đó dưới một dấu
+✕. Đền có chủ sở hữu phát sáng theo màu của chủ, nhịp nhàng chậm rãi như
+thở, với ánh sáng dịu bên trong vòng tròn, và bừng sáng khi đổi chủ. Màu sắc
+không bao giờ là dấu hiệu duy nhất: dấu của đội bạn là ●, của địch là ▲ và
+của đội thứ ba là ◆, ở mặt trước của đền mà đội đó sở hữu và phía trên đền
+mà đội đó đang chiếm. Bảng điểm hiển thị điểm số, của bạn trước, và đồng hồ.
 
 Bot tản ra các đền mà đội bạn chưa sở hữu và đứng trên đó cho đến khi chiếm
 được. Địch trong tầm Phép không kéo được chúng đi: chúng bước lên một đền
