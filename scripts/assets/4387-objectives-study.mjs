@@ -56,6 +56,7 @@ const relic = (t) => {
     `<path d="M-9 0L-11 -14L-6 -22H6L11 -14L9 0Z" fill="${ROCK}" stroke="${DARK}" stroke-width="1.5"/>` +
     `<path d="M0 0L9 0L11 -14L6 -22H0Z" fill="#000" opacity=".28"/>` +
     `<path d="M0 -34L7 -27L0 -20L-7 -27Z" fill="${c}" stroke="${DARK}" stroke-width="1.5"/>` +
+    (t ? shape(t, 0, -9, 3.2) : "") +
     (t ? `<path d="M-2 -31L-4 -27" stroke="#fff" stroke-width="1.6" opacity=".7"/>` : "")
   );
 };
@@ -92,7 +93,7 @@ const arc = (rx, c, frac) => {
 // altar: broad dais, 24 u footprint, holder shape on the front, a lit brazier-less top slab
 const altar = (t) => {
   const r = 24 * S,
-    c = t ? col[t] : "#2a2e34";
+    c = t ? col[t] : "#7d8898";
   return (
     drum(r, 16) +
     `<ellipse cx="0" cy="-16" rx="${r * 0.6}" ry="${r * 0.3}" fill="${c}" stroke="${DARK}" stroke-width="1.5" opacity="${t ? 0.95 : 1}"/>` +

@@ -18,8 +18,8 @@ team's shape on it, a gold finial. Footprint ≤ 12 u.
 
 ## Relic
 
-A stone reliquary (an urn, not a flag), 0.5 body heights, with a faceted gem on top. Neutral at
-home: unlit grey gem, faint stone disc. The gem takes the carrier's colour (shape not needed on a
+home: unlit grey gem, faint stone disc. The gem takes the carrier's colour and the urn shows that
+team's shape on its front (3 px). Carried and dropped as the flag.
 12 u object; the carrier's ring carries it). Carried and dropped as the flag.
 
 ## Flag stand
@@ -31,7 +31,7 @@ Footprint ≤ 18 u.
 
 ## Altar
 
-A broad stone dais (16 px) with an inset top slab. Neutral: slab unlit grey. Held: slab lit in the
+A broad stone dais (16 px) with an inset top slab. Neutral: slab a lit stone grey (`#7d8898`), never black. Held: slab lit in the
 holder's colour with a specular streak, the holder's shape on the dais front, the glow disc under
 it; the burst fires when the holder changes. Footprint ≤ 24 u.
 
@@ -47,8 +47,3 @@ resurrect there the burst ring fires once per snapshot, in the team's colour.
   a drum (stand), wide drum with a lit slab (altar), crystal (resurrection shrine).
 - Colour is never alone: shape on flag cloth, altar front and rez shrine; the arc carries the stand.
 - No new strings.
-
-## Open for the OK
-
-- The relic gem has no shape; the carrier's ring and the colour carry the team. Say if you want a
-  shape engraved on the urn's front.
