@@ -1308,6 +1308,19 @@ function occluder(
   };
 }
 
+/**
+ * Something standing on the floor of `layer` as it hides a body behind
+ * it (#4385): `outline` on that floor, swept from `lowLift` to `highLift`.
+ */
+export function standingOccluder(
+  outline: readonly Vec2[],
+  lowLift: number,
+  highLift: number,
+  layer: number,
+): Occluder {
+  return occluder(outline, lowLift, highLift, layer, null);
+}
+
 /** `wall` as it hides a body: a support of the deck it holds up draws with it (#3251). */
 function wallOccluder(
   wall: RenderableWall,
