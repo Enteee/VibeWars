@@ -18,7 +18,7 @@ Su un telefono tenuto in verticale, la barra è nascosta dietro il pulsante in a
 I tuoi personaggi sono le carte di **Editor personaggi**, dal più recente, con il personaggio generato al tuo primo avvio sempre per ultimo: una build PvX, che porta il suo nome.
 
 1. Premi **Nuovo personaggio**.
-2. Scegli una **professione primaria**, ciò che il tuo personaggio è soprattutto, e una **professione secondaria**, che ti presta le sue abilità ma non il suo attributo primario.
+2. Scegli una **professione primaria**, ciò che il tuo personaggio è soprattutto, e una **professione secondaria**, che ti presta le sue abilità ma non il suo attributo primario. In partita, il distintivo sopra ogni personaggio mostra l'icona della sua professione primaria nel colore della sua professione secondaria.
 3. Riempi la **Barra abilità** con otto abilità dalla libreria.
 4. Spendi i **punti attributo**. Un attributo rende più forti le abilità che lo usano; i numeri nella descrizione di un'abilità cambiano mentre spendi.
 5. Premi **Salva**.

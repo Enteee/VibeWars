@@ -36,6 +36,7 @@ durur: adını taşıdığı bir PvX dizilimi.
 2. Karakterinin esas olarak ne olduğunu belirleyen bir **ana meslek**
    ve sana becerilerini ödünç veren ama ana niteliğini vermeyen bir
    **ikincil meslek** seç.
+   Maçta her karakterin üstündeki rozet, ana mesleğinin simgesini ikincil mesleğinin renginde gösterir.
 3. **Beceri çubuğu**'nu beceri kütüphanesinden sekiz beceriyle doldur.
 4. **Nitelik puanlarını** harca. Bir nitelik, onu kullanan becerileri
    güçlendirir; harcadıkça bir becerinin açıklamasındaki sayılar değişir.

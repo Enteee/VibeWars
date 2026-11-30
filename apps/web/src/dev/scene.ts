@@ -60,7 +60,12 @@ export function sceneSetup(scene: DiagramScene): SceneSetup {
     const id = `scene-${String(index)}`;
     professions.set(id, {
       primary: loadout.primaryProfession,
-      secondary: loadout.secondaryProfession,
+      secondary:
+        actor.secondary === undefined
+          ? loadout.secondaryProfession
+          : actor.secondary === "none"
+            ? undefined
+            : actor.secondary,
     });
     return {
       id,

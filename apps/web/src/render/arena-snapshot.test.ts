@@ -69,6 +69,7 @@ import {
 } from "./flag-objects.js";
 import { pickAt, type DrawnClickable } from "./pick.js";
 import { atRest } from "./pick.test-support.js";
+import { PROFESSION_COLOUR } from "./profession-colours.js";
 import { elevationOf } from "./render-order.js";
 
 describe("beaconBoltPoints (#2694)", () => {
@@ -1146,6 +1147,28 @@ describe("bodyGlyphLayout (#1037)", () => {
       tint: STACK_GLYPH_TINT,
       alpha: 1,
     });
+  });
+
+  it("fills a body's badge glyph with its secondary's colour, pale with none (#4506)", () => {
+    const mesmer = actor("m", 200, 100, 14, { profession: "monk", secondaryProfession: "mesmer" });
+    expect(bodyGlyphLayout(mesmer)).toMatchObject({
+      glyph: { kind: "profession", profession: "monk" },
+      tint: 0xe87fd0,
+      alpha: 1,
+    });
+    expect(PROFESSION_COLOUR.mesmer).toBe(0xe87fd0);
+    const down = actor("m", 200, 100, 14, {
+      profession: "warrior",
+      secondaryProfession: "necromancer",
+      knockedDown: true,
+    });
+    expect(bodyGlyphLayout(down)).toMatchObject({ tint: PROFESSION_COLOUR.necromancer });
+    const dead = actor("m", 200, 100, 14, {
+      profession: "monk",
+      secondaryProfession: "mesmer",
+      dead: true,
+    });
+    expect(bodyGlyphLayout(dead)).toMatchObject({ tint: DEAD_COLOUR });
   });
 
   it("draws none without a profession", () => {

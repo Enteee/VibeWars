@@ -70,6 +70,7 @@ import type { GoalMark } from "./goal-mark.js";
 import type { SpawnBubble } from "./spawn-bubble.js";
 import { harmsViewer } from "./ground-effect-look.js";
 import { nearestWithin, pickAt, type ClickableKind, type DrawnClickable } from "./pick.js";
+import { PROFESSION_COLOUR } from "./profession-colours.js";
 import type { RenderableProjectile } from "./projectiles.js";
 import { screenPx } from "./screen-text.js";
 import type { WornCosmetics } from "../cosmetics/selection.js";
@@ -1383,8 +1384,9 @@ export interface BodyGlyphLayout {
  * The glyph inside `actor`'s body (#1037): upright, centred, a dark mark
  * on the team colour, under the weapon mark. World sized, so it scales
  * with the body at every zoom. A player's is its primary profession's: on
- * the badge on top of its figure, pale and opaque, standing (ADR-0057)
- * or lying on its back (#4286); a creature's
+ * the badge on top of its figure, opaque, in its secondary profession's
+ * colour or pale with none (#4506), standing (ADR-0057) or lying on its
+ * back (#4286); a creature's
  * is its kind's (#1162), opaque, and its shape never lies down; a
  * Ghostly Hero's on its badge as a player's, its figure being a body's
  * (#4171), and pale when knocked down (#1377). A corpse greys it.
@@ -1420,13 +1422,17 @@ export function bodyGlyphLayout(actor: RenderableActor): BodyGlyphLayout | undef
     };
   }
   if (wearsFigureBadge(actor)) {
-    // On its badge on top of the figure, pale on the dark disc (ADR-0057).
+    // On its badge on top of the figure, on the dark disc (ADR-0057): the
+    // shape says the primary, the colour the secondary (#4506).
     return {
       glyph,
       x,
       y: y - stackBadge(actor.radius, figureTall(actor)).rise,
       size,
-      tint: STACK_GLYPH_TINT,
+      tint:
+        actor.secondaryProfession === undefined
+          ? STACK_GLYPH_TINT
+          : PROFESSION_COLOUR[actor.secondaryProfession],
       alpha: 1,
     };
   }
