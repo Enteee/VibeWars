@@ -115,7 +115,8 @@ describe("toArenaSnapshot", () => {
     const targeted = match([{ ...player("me", 0), targetSessionId: "foe" }, foe]);
     expect(escapeIntent(targeted)).toBe("clear-target");
     const ring = (snapshot: MatchSnapshot) =>
-      toArenaSnapshot(snapshot, new KnockdownLengths(), [], [], undefined, undefined).targetId;
+      toArenaSnapshot(snapshot, new KnockdownLengths(), [], [], undefined, undefined, undefined)
+        .targetId;
     expect(ring(targeted)).toBe("foe");
     // The server took `{ kind: "target", targetSessionId: null }`.
     expect(ring(match([player("me", 0), foe]))).toBeUndefined();
