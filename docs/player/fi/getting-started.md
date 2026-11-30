@@ -193,7 +193,8 @@ ryhmän pois jonosta. Niin kauan kuin muuta tiimiä ei tule, renkaan ikkuna
 laskee 30 s **lämmittelyyn** **Aloita lämmittely nyt** -painikkeessaan: ottelu omassa aulassasi
 satunnaista valmista bottitiimiä vastaan. Se ei vaikuta mihinkään, ei
 luokitukseen eikä Otteluhistoriaan, ja pysytte jonossa koko ajan: ottelun
-merkintä kertoo sen. Lämmittelyt seuraavat toisiaan, kunnes tiimi löytyy;
+☰ muuttuu pyöriväksi renkaaksi, joka kertoo sen, ja isäntä löytää
+**Poistu jonosta** sen luettelon ensimmäisenä. Lämmittelyt seuraavat toisiaan, kunnes tiimi löytyy;
 silloin lämmittely päättyy heti ja siirrytte otteluunne. Isäntä voi painaa
 **Aloita lämmittely nyt** odottamisen sijaan; vieras näkee painikkeen harmaana.
 [Sankarien nousussa](modes.md#sankarien-nousu) ei ole lämmittelyjä, koska

@@ -5,7 +5,7 @@ import { TEAM_FORMAT_VERSION } from "../apps/web/src/storage/team-transfer.js";
 import { encodeTeamCode } from "../apps/web/src/storage/team-code.js";
 import { STARTER_BUILDS } from "../packages/game-core/src/starter-builds.js";
 import { TICKET_TTL_MS } from "../packages/game-protocol/src/queue.js";
-import { hudMenuRow } from "./helpers/hud-menu.js";
+import { hudCorner, hudMenuRow } from "./helpers/hud-menu.js";
 import { joinFriend, lobbyWindow, openRail, shutLobbyWindow } from "./helpers/menu.js";
 import {
   copyInvite,
@@ -141,8 +141,8 @@ async function runTeamLobby(
 /**
  * On every page it loads from now on, `page` keeps the text of every
  * toast it shows, for `toastsOf`, and whether a warmup match (#3899)
- * began on it, for `inRealMatch`: a warmup's line can go before its
- * match does.
+ * began on it, for `inRealMatch`: a warmup's ring in ☰ (#4416) can go
+ * before its match does.
  */
 async function keepToasts(page: Page): Promise<void> {
   await page.addInitScript(() => {
@@ -157,7 +157,11 @@ async function keepToasts(page: Page): Promise<void> {
           if (node.classList.contains("toast")) {
             kept.toasts.push(node.textContent);
           }
-          if (node.matches(".hud-warmup") || node.querySelector(".hud-warmup") !== null) {
+          if (
+            node.classList.contains("topbar-queue-ring") &&
+            record.target instanceof HTMLElement &&
+            record.target.classList.contains("hud-menu-toggle")
+          ) {
             kept.warmedUp = true;
           }
         }
@@ -296,10 +300,7 @@ test("#3899: a queued party warms up against bots, and goes to its match once an
 
     // A warmup: the party's own match against bots, still in the queue.
     for (const page of [ann, bea]) {
-      await expect(page.locator(".hud-warmup")).toContainText(
-        "Warmup — still in the queue for Team Arena 4v4",
-        { timeout: 25_000 },
-      );
+      await expectWarmup(page, /^Warmup — still in the queue for Team Arena 4v4/);
     }
 
     // Twice the ticket's expiry in a warmup: its heartbeat runs on under a
@@ -353,10 +354,19 @@ async function warmUp(ann: Page, bea: Page): Promise<void> {
     ann,
     ann.locator("#topbar .queue-window").getByRole("button", { name: "Start warmup now" }),
   );
-  await expect(ann.locator(".hud-warmup .topbar-queue")).toContainText(
-    "Warmup — still in the queue",
-    { timeout: 25_000 },
-  );
+  await expectWarmup(ann, /^Warmup — still in the queue/);
+}
+
+/**
+ * `page` is in a warmup (#4416): ☰ turns as the queue's ring, the queue's
+ * line its tooltip, and no line over the match.
+ */
+async function expectWarmup(page: Page, title: RegExp): Promise<void> {
+  const toggle = hudCorner(page);
+  await expect(toggle).toHaveAttribute("title", title, { timeout: 25_000 });
+  await expect(toggle.locator(".topbar-queue-ring")).toBeVisible();
+  await expect(toggle).toHaveAccessibleName("Menu — warmup, still in the queue");
+  await expect(page.locator(".hud-warmup")).toHaveCount(0);
 }
 
 /** Off the match onto the menu's screens, really (#4417): not a black viewport around a disposed match. */
@@ -367,7 +377,7 @@ async function expectLanded(page: Page): Promise<void> {
   await expect(page.locator("#topbar")).toBeVisible();
 }
 
-test("#3899: over a warmup, the queue's flyout leaves the queue, and the party is back in its lobby, fine", async ({
+test("#3899: over a warmup, ☰'s Leave Queue leaves the queue, and the party is back in its lobby, fine (#4416)", async ({
   browser,
 }) => {
   test.setTimeout(90_000);
@@ -376,16 +386,18 @@ test("#3899: over a warmup, the queue's flyout leaves the queue, and the party i
 
   try {
     await warmUp(ann, bea);
-    const line = ann.locator(".hud-warmup .topbar-queue");
-
-    // The top bar is hidden in a match (#454): the warmup's line opens the flyout.
-    await press(ann, line);
-    await press(
-      ann,
-      ann.locator(".hud-warmup .queue-window").getByRole("button", { name: "Leave Queue" }),
-    );
+    // The top bar is hidden in a match (#454): Leave Queue is ☰'s first row.
+    // Bea, a guest, cannot leave for the party, so her list has none.
+    await expectWarmup(bea, /^Warmup — still in the queue/);
+    await hudMenuRow(bea, "leave");
+    await expect(bea.locator(".hud-menu .hud-leave-queue")).toBeHidden();
+    const leaveQueue = await hudMenuRow(ann, "leave-queue");
+    await expect(ann.locator(".hud-menu > :first-child")).toHaveClass(/hud-leave-queue/);
+    await leaveQueue.click();
     for (const page of [ann, bea]) {
-      await expect(page.locator(".hud-warmup")).toHaveCount(0, { timeout: 15_000 });
+      await expect(page.locator(".hud-menu-toggle .topbar-queue-ring")).toHaveCount(0, {
+        timeout: 15_000,
+      });
       await expect(page.locator("#topbar .topbar-queue")).toBeHidden();
       // The warmup was closed, not lost: nobody is told the host left.
       await expect(page.locator("#topbar .topbar-status")).not.toHaveAttribute(
@@ -411,7 +423,9 @@ test("#4417: leaving a warmup from ☰ lands on the party's screens, still in th
     const leave = await hudMenuRow(ann, "leave");
     await leave.getByRole("button", { name: "leave match" }).click();
     await leave.getByRole("button", { name: "yes" }).click();
-    await expect(ann.locator(".hud-warmup")).toHaveCount(0, { timeout: 15_000 });
+    await expect(ann.locator(".hud-menu-toggle .topbar-queue-ring")).toHaveCount(0, {
+      timeout: 15_000,
+    });
     await expectLanded(ann);
     // Only the warmup is left: Leave Queue is the way out of the queue.
     await expect(ann.locator("#topbar .topbar-queue")).toBeVisible();
@@ -434,7 +448,9 @@ test("#4480: a warmup both its humans left from ☰ is dropped, and Start warmup
       const leave = await hudMenuRow(page, "leave");
       await leave.getByRole("button", { name: "leave match" }).click();
       await leave.getByRole("button", { name: "yes" }).click();
-      await expect(page.locator(".hud-warmup")).toHaveCount(0, { timeout: 15_000 });
+      await expect(page.locator(".hud-menu-toggle .topbar-queue-ring")).toHaveCount(0, {
+        timeout: 15_000,
+      });
     }
     // Only bots were left in it: the lobby is the party's again, not a
     // match still running, and no warmup comes back on its own.
@@ -449,10 +465,7 @@ test("#4480: a warmup both its humans left from ☰ is dropped, and Start warmup
     await expect(start.locator(".queue-warmup-count")).toHaveText("", { timeout: 40_000 });
     await expect(start).toBeEnabled();
     await press(ann, start);
-    await expect(ann.locator(".hud-warmup .topbar-queue")).toContainText(
-      "Warmup — still in the queue",
-      { timeout: 25_000 },
-    );
+    await expectWarmup(ann, /^Warmup — still in the queue/);
   } finally {
     await context.close();
   }
@@ -528,7 +541,7 @@ async function inRealMatch(pages: readonly Page[], foe: Page): Promise<void> {
   await foe.bringToFront();
   await expect(foe.locator(".hud-skills .hud-skill").first()).toBeAttached({ timeout: 40_000 });
   for (const page of pages) {
-    // Found, a warmup loses its line before its match is dropped (#3968):
+    // Found, a warmup loses its ring before its match is dropped (#3968):
     // a page that warmed up is in the match once that match says so.
     const warmedUp = await page.evaluate(
       () => (window as { kept?: { warmedUp: boolean } }).kept?.warmedUp === true,
@@ -538,7 +551,9 @@ async function inRealMatch(pages: readonly Page[], foe: Page): Promise<void> {
         .poll(() => toastsOf(page), { timeout: 60_000 })
         .toContain("Match found — warmup over");
     }
-    await expect(page.locator(".hud-warmup")).toHaveCount(0, { timeout: 60_000 });
+    await expect(page.locator(".hud-menu-toggle .topbar-queue-ring")).toHaveCount(0, {
+      timeout: 60_000,
+    });
     // The next match starts over: its warmup, its toast.
     await page.evaluate(() => {
       const kept = (window as { kept?: { toasts: string[]; warmedUp: boolean } }).kept;

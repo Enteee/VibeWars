@@ -577,6 +577,7 @@ export default {
   "hud.leaveYes": "ya",
   "hud.lordPercent": "Penguasa {percent}%",
   "hud.menu": "Menu",
+  "hud.menuWarmup": "Menu — pemanasan, masih dalam antrean",
   "hud.moraleBoostOurs": "Dorongan Moral! +{percent}%",
   "hud.moraleBoostTheirs": "Dorongan Moral musuh",
   "hud.music": "Musik",

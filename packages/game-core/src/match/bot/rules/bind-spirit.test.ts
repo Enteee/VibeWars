@@ -9,7 +9,7 @@ describe("play-build binds a foe's spirit (#1965)", () => {
       creature: {
         ownerId,
         kind: "spirit",
-        look: "spirit",
+        look: "binding-spirit",
         name: id,
         expiresInSeconds: 60,
         ageSeconds: 0,

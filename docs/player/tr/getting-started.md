@@ -194,8 +194,9 @@ halkanın penceresinden istediği an çıkabilir; çıkan bir misafir bütün
 grubu sıradan çıkarır. Başka bir takım gelmediği sürece halkanın penceresi
 **Isınmayı şimdi başlat** düğmesinde bir **ısınma** için 30 sn geri sayar: kendi lobinde rastgele hazır
 bir bot takımına karşı bir maç. Hiçbir şeye sayılmaz, ne puan ne Maç
-geçmişi, ve bu sürenin tamamında sırada kalırsın: maçtaki bir etiket de
-bunu söyler. Bir takım bulunana kadar ısınmalar birbirini izler; sonra
+geçmişi, ve bu sürenin tamamında sırada kalırsın: maçın ☰ simgesi bunu
+söyleyen dönen bir halkaya dönüşür ve kurucu listesinde ilk olarak **Sıradan
+çık** seçeneğini bulur. Bir takım bulunana kadar ısınmalar birbirini izler; sonra
 ısınma hemen biter ve maçına geçersin. Kurucu beklemek yerine
 **Isınmayı şimdi başlat**'a basabilir; misafir düğmeyi gri görür. Senin turundaki bir
 takımı bekleyen [Kahramanların Yükselişi](modes.md#kahramanların-yükselişi)

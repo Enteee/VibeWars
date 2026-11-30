@@ -288,6 +288,7 @@ import {
   creatureOutline,
   creatureTick,
   dashes,
+  isSpiritLook,
   spiritBob,
   spiritWisp,
   type OrnamentColour,
@@ -4095,7 +4096,9 @@ export class ArenaScene extends Phaser.Scene {
     }
 
     // A spirit's plate is a wisp (#3306), bobbing, inside a team rim.
-    const bob = look === "spirit" ? spiritBob(this.now, cuePhase(actor.id), this.reducedMotion) : 0;
+    const bob = isSpiritLook(look)
+      ? spiritBob(this.now, cuePhase(actor.id), this.reducedMotion)
+      : 0;
     // Standing, a stacked creature (#4171) is its figure on the team's
     // plate, the figure bobbing as a whole; until its look is baked, the disc.
     const figure =
@@ -4124,7 +4127,7 @@ export class ArenaScene extends Phaser.Scene {
       });
       return;
     }
-    if (look === "spirit") {
+    if (isSpiritLook(look)) {
       this.drawSpiritWisp(g, actor, y + bob, team);
     } else {
       tracePath(g, creatureOutline(x, y, actor.radius));

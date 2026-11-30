@@ -198,7 +198,8 @@ la file. Tant qu'aucune autre équipe n'arrive, la fenêtre de l'anneau
 décompte 30 s jusqu'à un **échauffement**, sur son bouton **Lancer l'échauffement** : un match dans ton propre
 salon contre une équipe préréglée de bots au hasard. Il ne compte pour rien,
 ni classement ni Historique des parties, et vous restez dans la file tout du
-long : une étiquette dans le match le rappelle. Les échauffements
+long : le ☰ du match devient un anneau qui tourne et le rappelle, et l'hôte
+trouve **Quitter la file** en premier dans sa liste. Les échauffements
 s'enchaînent jusqu'à ce qu'une équipe soit trouvée ; l'échauffement s'arrête
 alors aussitôt et vous partez à votre match. L'hôte peut appuyer sur
 **Lancer l'échauffement** plutôt que d'attendre ; un invité voit le bouton grisé.

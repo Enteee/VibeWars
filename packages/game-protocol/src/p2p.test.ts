@@ -779,7 +779,12 @@ const VALID: readonly [string, (value: unknown) => unknown, unknown][] = [
         {
           ...minion,
           name: "Favorable Winds",
-          creature: { ...minion.creature, kind: "spirit", look: "spirit", auraRadius: 1190 },
+          creature: {
+            ...minion.creature,
+            kind: "spirit",
+            look: "binding-spirit",
+            auraRadius: 1190,
+          },
         },
       ],
     },
@@ -880,7 +885,7 @@ const VALID: readonly [string, (value: unknown) => unknown, unknown][] = [
           creature: {
             ownerId: "peer-1",
             kind: "spirit",
-            look: "spirit",
+            look: "binding-spirit",
             mode: null,
             armedAttack: null,
             leaderId: null,

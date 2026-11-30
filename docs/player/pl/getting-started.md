@@ -176,7 +176,9 @@ z map trybu, każda strona ze swoimi buildami, a potem wracacie do lobby. Host m
 całą grupę. Dopóki nie pojawi się inna drużyna, okno pierścienia
 odlicza 30 s do **rozgrzewki** na swoim przycisku **Zacznij rozgrzewkę teraz**: meczu we własnym lobby przeciw losowej gotowej
 drużynie botów. Nie liczy się do niczego, nie daje rankingu ani wpisu w Historii
-meczów, a ty przez cały czas zostajesz w kolejce: mówi o tym etykieta w meczu.
+meczów, a ty przez cały czas zostajesz w kolejce: ☰ meczu zmienia się
+w obracający się pierścień, który o tym mówi, a host znajduje **Opuść kolejkę** na
+pierwszym miejscu jego listy.
 Jedna rozgrzewka następuje po drugiej, dopóki nie znajdzie się drużyna; wtedy
 rozgrzewka od razu się kończy i przechodzisz do swojego meczu. Zamiast czekać,
 host może nacisnąć **Zacznij rozgrzewkę teraz**; gość widzi ten przycisk wyszarzony. Na

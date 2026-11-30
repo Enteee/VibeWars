@@ -211,7 +211,7 @@ describe("a scorched zone in a match (ADR-0053)", () => {
       creature: {
         ownerId: "a",
         kind: "spirit",
-        look: "spirit",
+        look: "binding-spirit",
         name: "s",
         expiresInSeconds: Number.POSITIVE_INFINITY,
         ageSeconds: 0,

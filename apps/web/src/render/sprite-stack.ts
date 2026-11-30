@@ -32,6 +32,7 @@ import {
 import { beastSlices } from "./stack-beasts.js";
 import { emblemCells, type StackEmblem } from "./stack-emblem.js";
 import { minionSlices } from "./stack-minions.js";
+import { ghostSpiritSlices } from "./stack-spirits.js";
 import type { Point } from "./weapon-mark-geometry.js";
 
 /**
@@ -1328,11 +1329,13 @@ const WALKER: CreatureStack = { headings: 8, poses: ["stand", "stride-a", "strid
 
 /**
  * The creature looks drawn as figures (#4171), the rest keep their disc.
- * A spirit does not turn: one heading, one pose. Pets and NPCs (#4173)
- * turn and walk.
+ * A nature spirit does not turn: one heading, one pose. A binding
+ * spirit's ghost (#4428) turns its reaching arm in every heading a body
+ * does, and stands. Pets and NPCs (#4173) turn and walk.
  */
 const CREATURE_STACKS: Readonly<Partial<Record<CreatureLook, CreatureStack>>> = {
-  spirit: { headings: 1, poses: ["stand"] },
+  "nature-spirit": { headings: 1, poses: ["stand"] },
+  "binding-spirit": { headings: STACK_HEADINGS, poses: ["stand"] },
   "ghostly-hero": WALKER,
   beast: WALKER,
   rat: WALKER,
@@ -1489,8 +1492,10 @@ export function creatureSlices(
   pose: CreaturePose,
 ): readonly StackSlice<number>[] | undefined {
   switch (look) {
-    case "spirit":
+    case "nature-spirit":
       return spiritSlices();
+    case "binding-spirit":
+      return ghostSpiritSlices();
     case "ghostly-hero":
       return ghostSlices(pose);
     case "beast":
