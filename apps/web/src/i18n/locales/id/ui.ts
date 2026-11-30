@@ -438,6 +438,7 @@ export default {
   "flyout.back": "Kembali ke daftar",
   "fullscreen.enter": "Layar penuh",
   "fullscreen.leave": "Keluar layar penuh",
+  "fullscreen.escHint": "Peramban ini keluar dari layar penuh saat Esc. ⛶ mengembalikannya.",
 
   "gearEditor.armor": "+{amount} armor",
   "gearEditor.armorPerSignet": "+{amount} armor per Segel di barmu",

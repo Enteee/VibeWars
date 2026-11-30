@@ -439,6 +439,7 @@ export default {
   "flyout.back": "一覧に戻る",
   "fullscreen.enter": "全画面",
   "fullscreen.leave": "全画面を終了",
+  "fullscreen.escHint": "このブラウザーは Esc で全画面を終了します。⛶ で戻せます。",
 
   "gearEditor.armor": "防御力 +{amount}",
   "gearEditor.armorPerSignet": "バーのシグネット1つにつき防御力 +{amount}",

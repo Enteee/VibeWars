@@ -105,6 +105,8 @@ ekran arkasında kalır; Esc, × ya da dışarıya bir tık onu kapatır. [?] da
 arkasında sürer. Yardım kendi × düğmesiyle, Esc ile, dışarıya bir tıkla ya
 da [?]'e yeniden basarak kapanır.
 
+Chrome veya Edge'de tam ekranda kısa bir Esc, Esc'nin oyunda yaptığını yapar; tam ekrandan çıkmak için Esc'yi basılı tut. Diğer tarayıcılarda Esc tam ekrandan çıkar, ⛶ geri getirir.
+
 **Lobinle bir beat paylaş.** Beat editöründe (♪, sonra **Düzenle**),
 **Lobiyle paylaş**, yazdığını, kaydedilmiş olsun ya da olmasın, kurduğun
 ya da bağlantıyla katıldığın bir lobideki diğer herkese gönderir (sıranın

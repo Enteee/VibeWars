@@ -99,6 +99,8 @@ ostatné tlačidlá obrazovky zbalia do **☰**; vonku zostane len jej hlavné t
 [?] otvorí Pomoc rovnako, ako okno pod ním so zoznamom svojich stránok vľavo; zápas za ním beží ďalej.
 Pomoc sa zatvára svojím krížikom ×, klávesom Esc, kliknutím mimo alebo ďalším stlačením [?].
 
+V Chrome alebo Edge urobí krátke stlačenie Esc na celej obrazovke to, čo Esc robí v hre; celú obrazovku opustíš podržaním Esc. V ostatných prehliadačoch ju Esc opustí a ⛶ ju vráti.
+
 **Zdieľaj beat so svojím lobby.** V editore beatov (♪, potom **Upraviť**)
 **Zdieľať v lobby** pošle to, čo si napísal, uložené aj neuložené, všetkým
 ostatným v lobby, ktoré si hostil alebo ku ktorému si sa pripojil cez odkaz
