@@ -1313,7 +1313,10 @@ export default {
   "storage.teamMemberCount": "Tiimissä, jonka koko on {size}, on {size} jäsentä, ei {found}.",
   "storage.teamNeedsName": "Anna tiimille nimi.",
   "storage.teamNoFormatVersion": "Tällä tiimillä ei ole käyttökelpoista muotoversiota.",
-  "storage.teamNotJson": "Tämä ei ole kelvollista JSONia. Liitä koko tiimi aaltosulkeineen.",
+  "storage.teamCodeDamaged":
+    "Tämä joukkuekoodi on katkennut tai vioittunut. Kopioi koko koodi uudelleen.",
+  "storage.teamCodeOld": "Tämä joukkuekoodi on pelin vanhemmasta versiosta. Pyydä uusi kopio.",
+  "storage.teamNotCode": "Tämä ei ole joukkuekoodi. Liitä koko koodi, joka alkaa VWT:.",
   "storage.teamNotObject": "Tiimin on oltava JSON-objekti.",
   "storage.teamPasted": {
     one: "Liitetty {name}, {count} jäsen. Tallenna säilyttääksesi.",

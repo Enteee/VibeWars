@@ -1409,7 +1409,9 @@ export default {
   "storage.teamMemberCount": "Розмір команди {size}: учасників має бути {size}, а не {found}.",
   "storage.teamNeedsName": "Дай команді назву.",
   "storage.teamNoFormatVersion": "Ця команда не має придатної версії формату.",
-  "storage.teamNotJson": "Це недійсний JSON. Встав усю команду разом із дужками.",
+  "storage.teamCodeDamaged": "Цей код команди обрізаний або пошкоджений. Скопіюй увесь код ще раз.",
+  "storage.teamCodeOld": "Цей код команди зі старішої версії гри. Попроси нову копію.",
+  "storage.teamNotCode": "Це не код команди. Встав увесь код, що починається з VWT:.",
   "storage.teamNotObject": "Команда має бути об'єктом JSON.",
   "storage.teamPasted": {
     one: "Вставлено {name}, {count} учасник. Збережи, щоб не втратити.",

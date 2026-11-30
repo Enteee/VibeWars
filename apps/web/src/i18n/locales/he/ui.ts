@@ -1358,7 +1358,9 @@ export default {
   "storage.teamMemberCount": "בקבוצה של {size} יש {size} חברים, לא {found}.",
   "storage.teamNeedsName": "תן שם לקבוצה.",
   "storage.teamNoFormatVersion": "לקבוצה הזו אין גרסת פורמט שמישה.",
-  "storage.teamNotJson": "זה לא JSON תקין. הדבק את הקבוצה כולה, כולל הסוגריים המסולסלים.",
+  "storage.teamCodeDamaged": "קוד הקבוצה הזה קטוע או פגום. העתק שוב את הקוד כולו.",
+  "storage.teamCodeOld": "קוד הקבוצה הזה מגרסה ישנה יותר של המשחק. בקש עותק חדש.",
+  "storage.teamNotCode": "זה לא קוד קבוצה. הדבק את הקוד כולו, שמתחיל ב-VWT:.",
   "storage.teamNotObject": "קבוצה חייבת להיות אובייקט JSON.",
   "storage.teamPasted": {
     one: "{name} הודבק, חבר {count}. שמור כדי להשאיר.",

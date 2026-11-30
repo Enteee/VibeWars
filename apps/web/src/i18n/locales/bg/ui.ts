@@ -1299,7 +1299,9 @@ export default {
   "storage.teamMemberCount": "Отбор от {size} има {size} членове, а не {found}.",
   "storage.teamNeedsName": "Дай име на отбора.",
   "storage.teamNoFormatVersion": "Този отбор няма използваема версия на формата.",
-  "storage.teamNotJson": "Това не е валиден JSON. Постави целия отбор, заедно с къдравите скоби.",
+  "storage.teamCodeDamaged": "Този отборен код е отрязан или повреден. Копирай целия код отново.",
+  "storage.teamCodeOld": "Този отборен код е от по-стара версия на играта. Поискай ново копие.",
+  "storage.teamNotCode": "Това не е отборен код. Постави целия код, започващ с VWT:.",
   "storage.teamNotObject": "Отборът трябва да е JSON обект.",
   "storage.teamPasted": {
     one: "Поставен е {name}, {count} член. Запази, за да го задържиш.",

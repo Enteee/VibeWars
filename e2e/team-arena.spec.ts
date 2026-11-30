@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { BUILD_FORMAT_VERSION } from "../apps/web/src/storage/build-transfer.js";
 import { TEAM_FORMAT_VERSION } from "../apps/web/src/storage/team-transfer.js";
+import { encodeTeamCode } from "../apps/web/src/storage/team-code.js";
 import { STARTER_BUILDS } from "../packages/game-core/src/starter-builds.js";
 import { TICKET_TTL_MS } from "../packages/game-protocol/src/queue.js";
 import { hudMenuRow } from "./helpers/hud-menu.js";
@@ -39,7 +40,7 @@ async function paste(target: Locator, text: string): Promise<void> {
 
 /** A team code of `members`, as Share writes one (see team-lobby.spec.ts). */
 function teamCode(name: string, members: readonly (typeof STARTER_BUILDS)[number][]): string {
-  return JSON.stringify({
+  const team = JSON.stringify({
     format: "vibewars.team",
     formatVersion: TEAM_FORMAT_VERSION,
     name,
@@ -51,6 +52,7 @@ function teamCode(name: string, members: readonly (typeof STARTER_BUILDS)[number
       secondaryProfession: build.secondaryProfession ?? null,
     })),
   });
+  return encodeTeamCode(team);
 }
 
 /**

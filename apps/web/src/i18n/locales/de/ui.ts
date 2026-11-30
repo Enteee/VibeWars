@@ -1312,8 +1312,11 @@ export default {
   "storage.teamMemberCount": "Ein {size}er-Team hat {size} Mitglieder, nicht {found}.",
   "storage.teamNeedsName": "Gib dem Team einen Namen.",
   "storage.teamNoFormatVersion": "Dieses Team hat keine brauchbare Formatversion.",
-  "storage.teamNotJson":
-    "Das ist kein gültiges JSON. Füge das ganze Team ein, mit den geschweiften Klammern.",
+  "storage.teamCodeDamaged":
+    "Dieser Team-Code ist abgeschnitten oder beschädigt. Kopiere den ganzen Code noch einmal.",
+  "storage.teamCodeOld":
+    "Dieser Team-Code stammt aus einer älteren Version des Spiels. Bitte um eine neue Kopie.",
+  "storage.teamNotCode": "Das ist kein Team-Code. Füge den ganzen Code ein, der mit VWT: beginnt.",
   "storage.teamNotObject": "Ein Team muss ein JSON-Objekt sein.",
   "storage.teamPasted": {
     one: "{name} eingefügt, {count} Mitglied. Speichere, um es zu behalten.",

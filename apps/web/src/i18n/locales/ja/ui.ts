@@ -1237,7 +1237,12 @@ export default {
   "storage.teamMemberCount": "{size}人チームのメンバーは{size}人です。{found}人ではありません。",
   "storage.teamNeedsName": "チームに名前を付けてください。",
   "storage.teamNoFormatVersion": "このチームには使用可能な形式バージョンがありません。",
-  "storage.teamNotJson": "有効なJSONではありません。波括弧を含めてチーム全体を貼り付けてください。",
+  "storage.teamCodeDamaged":
+    "このチームコードは途中で切れているか壊れています。コード全体をもう一度コピーしてください。",
+  "storage.teamCodeOld":
+    "このチームコードはゲームの古いバージョンのものです。新しいコピーをもらってください。",
+  "storage.teamNotCode":
+    "これはチームコードではありません。VWT: で始まるコード全体を貼り付けてください。",
   "storage.teamNotObject": "チームはJSONオブジェクトである必要があります。",
   "storage.teamPasted": {
     other: "{name}を貼り付けました (メンバー{count}人)。保存すると維持されます。",

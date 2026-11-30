@@ -1303,7 +1303,11 @@ export default {
   "storage.teamMemberCount": "Een team van {size} heeft {size} leden, niet {found}.",
   "storage.teamNeedsName": "Geef het team een naam.",
   "storage.teamNoFormatVersion": "Dit team heeft geen bruikbare formaatversie.",
-  "storage.teamNotJson": "Dat is geen geldige JSON. Plak het hele team, inclusief de accolades.",
+  "storage.teamCodeDamaged":
+    "Die teamcode is afgekapt of beschadigd. Kopieer de hele code opnieuw.",
+  "storage.teamCodeOld":
+    "Die teamcode komt uit een oudere versie van het spel. Vraag om een nieuwe kopie.",
+  "storage.teamNotCode": "Dat is geen teamcode. Plak de hele code, die begint met VWT:.",
   "storage.teamNotObject": "Een team moet een JSON-object zijn.",
   "storage.teamPasted": {
     one: "{name} geplakt, {count} lid. Sla op om te bewaren.",

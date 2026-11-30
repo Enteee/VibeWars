@@ -1295,7 +1295,10 @@ export const en = {
   "storage.teamMemberCount": "A team of {size} has {size} members, not {found}.",
   "storage.teamNeedsName": "Give the team a name.",
   "storage.teamNoFormatVersion": "This team has no usable format version.",
-  "storage.teamNotJson": "That is not valid JSON. Paste the whole team, including the braces.",
+  "storage.teamCodeDamaged": "That team code is cut off or damaged. Copy the whole code again.",
+  "storage.teamCodeOld":
+    "That team code is from an older version of the game. Ask for a fresh copy.",
+  "storage.teamNotCode": "That is not a team code. Paste the whole code, starting with VWT:.",
   "storage.teamNotObject": "A team must be a JSON object.",
   "storage.teamPasted": {
     one: "Pasted {name}, {count} member. Save to keep it.",

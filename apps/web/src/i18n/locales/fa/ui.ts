@@ -1294,7 +1294,9 @@ export default {
   "storage.teamMemberCount": "تیم {size} نفره {size} عضو دارد، نه {found}.",
   "storage.teamNeedsName": "برای تیم نامی بگذار.",
   "storage.teamNoFormatVersion": "این تیم نسخهٔ قالب قابل‌استفاده‌ای ندارد.",
-  "storage.teamNotJson": "این JSON معتبر نیست. کل تیم را همراه با آکولادها بچسبان.",
+  "storage.teamCodeDamaged": "این کد تیم بریده یا خراب است. کل کد را دوباره کپی کن.",
+  "storage.teamCodeOld": "این کد تیم از نسخهٔ قدیمی‌تر بازی است. یک نسخهٔ تازه بخواه.",
+  "storage.teamNotCode": "این کد تیم نیست. کل کد را که با VWT: شروع می‌شود بچسبان.",
   "storage.teamNotObject": "تیم باید یک شیء JSON باشد.",
   "storage.teamPasted": {
     one: "{name} با {count} عضو چسبانده شد. برای نگه داشتن ذخیره کن.",

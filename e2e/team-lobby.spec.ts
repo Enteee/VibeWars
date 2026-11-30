@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { BUILD_FORMAT_VERSION } from "../apps/web/src/storage/build-transfer.js";
 import { TEAM_FORMAT_VERSION } from "../apps/web/src/storage/team-transfer.js";
+import { encodeTeamCode } from "../apps/web/src/storage/team-code.js";
 import { PROFESSIONS } from "../packages/game-core/src/professions.js";
 import { STARTER_BUILDS } from "../packages/game-core/src/starter-builds.js";
 import { joinFriend, openRail } from "./helpers/menu.js";
@@ -41,7 +42,7 @@ async function paste(target: Locator, text: string): Promise<void> {
  * type, and a stale one fails the paste out loud.
  */
 function fourCode(name = "Four"): string {
-  return JSON.stringify({
+  const team = JSON.stringify({
     format: "vibewars.team",
     formatVersion: TEAM_FORMAT_VERSION,
     name,
@@ -53,6 +54,7 @@ function fourCode(name = "Four"): string {
       secondaryProfession: build.secondaryProfession ?? null,
     })),
   });
+  return encodeTeamCode(team);
 }
 
 /** On the menu, play as `name`: the name is read when the lobby is entered. */

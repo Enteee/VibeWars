@@ -1360,7 +1360,9 @@ export default {
   "storage.teamMemberCount": "Tim veličine {size} ima {size} članova, a ne {found}.",
   "storage.teamNeedsName": "Daj timu ime.",
   "storage.teamNoFormatVersion": "Ovaj tim nema upotrebljivu verziju formata.",
-  "storage.teamNotJson": "To nije valjan JSON. Zalijepi cijeli tim, zajedno sa zagradama.",
+  "storage.teamCodeDamaged": "Ovaj kôd tima je odrezan ili oštećen. Ponovno kopiraj cijeli kôd.",
+  "storage.teamCodeOld": "Ovaj kôd tima je iz starije verzije igre. Zatraži novu kopiju.",
+  "storage.teamNotCode": "To nije kôd tima. Zalijepi cijeli kôd koji počinje s VWT:.",
   "storage.teamNotObject": "Tim mora biti JSON objekt.",
   "storage.teamPasted": {
     one: "Zalijepljeno: {name}, {count} član. Spremi da ga zadržiš.",

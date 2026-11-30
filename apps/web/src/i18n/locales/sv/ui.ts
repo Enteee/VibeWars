@@ -1296,7 +1296,9 @@ export default {
   "storage.teamMemberCount": "Ett lag på {size} har {size} medlemmar, inte {found}.",
   "storage.teamNeedsName": "Ge laget ett namn.",
   "storage.teamNoFormatVersion": "Det här laget har ingen användbar formatversion.",
-  "storage.teamNotJson": "Det där är inte giltig JSON. Klistra in hela laget, med klamrarna.",
+  "storage.teamCodeDamaged": "Den lagkoden är avkortad eller skadad. Kopiera hela koden igen.",
+  "storage.teamCodeOld": "Den lagkoden kommer från en äldre version av spelet. Be om en ny kopia.",
+  "storage.teamNotCode": "Det är ingen lagkod. Klistra in hela koden, som börjar med VWT:.",
   "storage.teamNotObject": "Ett lag måste vara ett JSON-objekt.",
   "storage.teamPasted": {
     one: "Klistrade in {name}, {count} medlem. Spara för att behålla det.",

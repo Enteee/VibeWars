@@ -1304,8 +1304,10 @@ export default {
   "storage.teamMemberCount": "{size} fős csapatnak {size} tagja van, nem {found}.",
   "storage.teamNeedsName": "Adj nevet a csapatnak.",
   "storage.teamNoFormatVersion": "Ennek a csapatnak nincs használható formátumverziója.",
-  "storage.teamNotJson":
-    "Ez nem érvényes JSON. Illeszd be a teljes csapatot, a kapcsos zárójelekkel együtt.",
+  "storage.teamCodeDamaged": "Ez a csapatkód csonka vagy sérült. Másold ki újra az egész kódot.",
+  "storage.teamCodeOld":
+    "Ez a csapatkód a játék egy régebbi verziójából származik. Kérj új másolatot.",
+  "storage.teamNotCode": "Ez nem csapatkód. Illeszd be az egész kódot, amely VWT: kezdetű.",
   "storage.teamNotObject": "A csapatnak JSON-objektumnak kell lennie.",
   "storage.teamPasted": {
     one: "Beillesztve: {name}, {count} tag. A megtartáshoz mentsd.",
