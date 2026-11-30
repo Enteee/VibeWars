@@ -10401,7 +10401,8 @@ body:has(> .splash) #app {
 
 /* A phone on its side (#4484): the arena's middle starts just under the
    target frame, so nothing grows the top column downwards. The line before
-   the start sits beside the scoreboard, not between it and the frame; the
+   the start sits left of the column, out of its flow, so no wording of it
+   moves the frame (#4502); the
    target's effects sit beside its bars, as tall as they are, and scroll
    there. The bars take what is left of the top column's room (.hud-top),
    less the effects, the frame's padding, border and chain mark. */
@@ -10418,34 +10419,16 @@ body:has(> .splash) #app {
     );
   }
 
-  .hud-top {
-    display: grid;
-    grid-template-columns: 1fr auto auto 1fr;
-    justify-content: center;
-    justify-items: center;
-    column-gap: 0;
-  }
-
-  .hud-top > * {
-    grid-column: 1 / -1;
-  }
-
-  .hud-top > .hud-scoreboard {
-    grid-row: 1;
-    grid-column: 2;
-  }
-
+  /* Wrapped within what the column leaves on its left, which is at least
+     half of the room's remainder, as the column is centred. */
   .hud-top > .hud-pre-match {
-    grid-row: 1;
-    grid-column: 3;
-    margin-inline-start: 0.4rem;
-  }
-
-  /* One line each, even where the two outgrow the column (#4502): the
-     row then spills evenly past both its sides, not down onto the frame. */
-  .hud-top > .hud-scoreboard,
-  .hud-top > .hud-pre-match {
-    white-space: nowrap;
+    position: absolute;
+    top: 0;
+    right: 100%;
+    margin-right: 0.4rem;
+    inline-size: max-content;
+    max-inline-size: calc((100vw - var(--hud-top-room)) / 2 - 0.8rem);
+    text-align: right;
   }
 
   .hud-target {
