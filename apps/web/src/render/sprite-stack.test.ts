@@ -597,9 +597,9 @@ describe("creature figures (#4171)", () => {
   const radius = (slice: StackSlice<number>): number =>
     Math.max(...slice.parts.flatMap((part) => part.map((p) => Math.hypot(p.x, p.y))));
 
-  it("stands a spirit in one heading and one pose, its wisp narrowing as it rises", () => {
-    expect(creatureStack("spirit")).toEqual({ headings: 1, poses: ["stand"] });
-    const slices = creatureSlices("spirit", "stand") ?? [];
+  it("stands a nature spirit in one heading and one pose, its wisp narrowing as it rises", () => {
+    expect(creatureStack("nature-spirit")).toEqual({ headings: 1, poses: ["stand"] });
+    const slices = creatureSlices("nature-spirit", "stand") ?? [];
     expect(stackLifts(slices)).toBe(11);
     const wisp = slices.slice(2);
     expect(wisp.length).toBeGreaterThanOrEqual(8);
@@ -610,6 +610,33 @@ describe("creature figures (#4171)", () => {
         true,
       );
       expect((above?.alpha ?? 1) < (below?.alpha ?? 0)).toBe(true);
+    }
+  });
+
+  it("turns a binding spirit's ghost in 16 headings, wider at its reaching arm than at its hem, its mist fading below (#4428)", () => {
+    expect(creatureStack("binding-spirit")).toEqual({ headings: STACK_HEADINGS, poses: ["stand"] });
+    const slices = creatureSlices("binding-spirit", "stand") ?? [];
+    // A bare head's height, a body's but its crest, its hem floating over the ground.
+    expect(stackLifts(slices)).toBe(STACK_SLICES - 1);
+    const lowest = Math.min(...slices.map((slice) => slice.lift));
+    expect(lowest).toBeGreaterThanOrEqual(4);
+    const at = (lift: number): readonly StackSlice<number>[] =>
+      slices.filter((slice) => slice.lift === lift);
+    const reach = (lift: number): number => Math.max(...at(lift).map((slice) => radius(slice)));
+    const alpha = (lift: number): number => Math.max(...at(lift).map((slice) => slice.alpha));
+    const arm = Math.max(...slices.map((slice) => radius(slice)));
+    expect(arm).toBeGreaterThan(2 * reach(lowest));
+    // The arm reaches forward, on one side: `x` forward, `y` right.
+    const hand = slices
+      .flatMap((slice) => slice.parts.flat())
+      .reduce((a, b) => (b.x > a.x ? b : a));
+    expect(hand.x).toBeGreaterThan(0.9);
+    expect(hand.y).toBeGreaterThan(0.5);
+    const top = stackLifts(slices) - 1;
+    expect(alpha(lowest)).toBeLessThan(0.5);
+    expect(alpha(top)).toBe(1);
+    for (let lift = lowest + 1; lift <= top; lift += 1) {
+      expect(alpha(lift), `lift ${String(lift)}`).toBeGreaterThanOrEqual(alpha(lift - 1));
     }
   });
 
@@ -699,7 +726,7 @@ describe("creature figures (#4171)", () => {
     const ghost = creatureStack("ghostly-hero");
     expect(ghost && creatureBucket(ghost, 2)).toBe(1);
     expect(ghost && creatureBucket(ghost, 15)).toBe(0);
-    const spirit = creatureStack("spirit");
+    const spirit = creatureStack("nature-spirit");
     expect(spirit && creatureBucket(spirit, 7)).toBe(0);
     expect(ghost && creaturePose(ghost, "contact-a")).toBe("stride-a");
     expect(spirit && creaturePose(spirit, "contact-a")).toBe("stand");

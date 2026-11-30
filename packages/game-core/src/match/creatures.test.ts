@@ -58,7 +58,7 @@ function summonSkill(
 ): string {
   const creature: CreatureTemplate = {
     kind,
-    look: kind === "minion" ? "bone-minion" : "spirit",
+    look: kind === "minion" ? "bone-minion" : "binding-spirit",
     name: kind === "minion" ? "Bone Minion" : "Test Spirit",
     maxHealth: { scaling: { attributeId: DEATH_MAGIC, atZero: 50, atTwelve: 290 } },
     armor: { flat: 20 },
@@ -197,7 +197,7 @@ describe("summon (#1052)", () => {
     expect(creatures(sim).map((p) => p.creature?.look)).toEqual([
       "bone-minion",
       "bone-minion",
-      "spirit",
+      "binding-spirit",
     ]);
   });
 

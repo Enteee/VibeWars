@@ -68,7 +68,7 @@ function creature(id: string, kind: CreatureKind, spawn: Vec2): ParticipantSpec 
     creature: {
       ownerId: summoned ? "f" : undefined,
       kind,
-      look: kind === "spirit" ? "spirit" : kind === "pet" ? "beast" : "bone-minion",
+      look: kind === "spirit" ? "binding-spirit" : kind === "pet" ? "beast" : "bone-minion",
       name: id,
       expiresInSeconds: Number.POSITIVE_INFINITY,
       ageSeconds: 0,

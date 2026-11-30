@@ -253,6 +253,9 @@ function bakeLayers(
   context.lineWidth = STACK_OUTLINE_WIDTH * 2 * STACK_BAKE_SCALE;
   context.lineJoin = "round";
   for (const layer of layers) {
+    // A see-through slice's outline is as faint as it is (#4428), so a
+    // ghost's mist does not show the dark rings of the slices under it.
+    context.globalAlpha = layer.alpha;
     trace(context, x, y, layer.points);
     context.stroke();
   }

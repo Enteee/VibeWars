@@ -37,6 +37,7 @@ import type { AttackCast, SpellCast } from "./attack-clock.js";
 import type { ConditionCue } from "./body-conditions.js";
 import type { RenderableBreakable } from "./breakable-objects.js";
 import type { CapeLook } from "./cape-shape.js";
+import { isSpiritLook } from "./creature-shape.js";
 import {
   LYING_LIFTS,
   LYING_PIVOT,
@@ -1058,7 +1059,7 @@ export function spiritRingAlpha(
   snapshot: Pick<ArenaSnapshot, "targetId" | "hoverId">,
   actor: RenderableActor,
 ): number | undefined {
-  if (actor.creatureLook !== "spirit" || actor.dead || actor.auraRadius === undefined) {
+  if (!isSpiritLook(actor.creatureLook) || actor.dead || actor.auraRadius === undefined) {
     return undefined;
   }
   const focused = actor.id === snapshot.targetId || actor.id === snapshot.hoverId;
@@ -1113,17 +1114,26 @@ export function isStackedFigure(actor: RenderableActor): boolean {
  * they clear both (ADR-0057). 0 for a flat body.
  */
 export function overheadRise(actor: RenderableActor): number {
-  return wearsFigureBadge(actor) ? stackOverheadRise(actor.radius, figureTall(actor)) : 0;
+  return standsAsFigure(actor) ? stackOverheadRise(actor.radius, figureTall(actor)) : 0;
 }
 
 /**
  * Whether `actor` stands as a figure with its glyph on a badge on top
  * (ADR-0057): a body, or a standing creature whose figure turns as a
  * body's does, the Ghostly Hero (#4171) or a minion (#4172), so its glyph
- * would hide it and its bar cut its head. A spirit keeps its glyph on
- * its plate.
+ * would hide it and its bar cut its head. A spirit wears none: a
+ * nature spirit's wisp is its glyph, and a binding spirit's ghost
+ * (#4428) has none, so a badge would only hide its pale head.
  */
 export function wearsFigureBadge(actor: RenderableActor): boolean {
+  return standsAsFigure(actor) && !isSpiritLook(actor.creatureLook);
+}
+
+/**
+ * Whether `actor` stands as a figure its bars must clear: a body, or a
+ * standing creature whose figure turns as a body's does.
+ */
+function standsAsFigure(actor: RenderableActor): boolean {
   if (actor.creatureLook === undefined) {
     return isStackedFigure(actor);
   }
@@ -1383,7 +1393,7 @@ export interface BodyGlyphLayout {
  * living spirit, whose wisp is its glyph and whose core it would hide (#3306).
  */
 export function bodyGlyphLayout(actor: RenderableActor): BodyGlyphLayout | undefined {
-  if (actor.creatureLook === "spirit" && !actor.dead) {
+  if (isSpiritLook(actor.creatureLook) && !actor.dead) {
     return undefined;
   }
   const creature = actor.creatureLook !== undefined;
