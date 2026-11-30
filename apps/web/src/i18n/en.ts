@@ -620,6 +620,7 @@ export const en = {
   "hud.leaveYes": "yes",
   "hud.lordPercent": "Lord {percent}%",
   "hud.menu": "Menu",
+  "hud.menuWarmup": "Menu — warmup, still in the queue",
   "hud.moraleBoostOurs": "Morale boost! +{percent}%",
   "hud.moraleBoostTheirs": "Enemy morale boost",
   "hud.music": "Music",
@@ -1409,8 +1410,7 @@ export const en = {
   "teamLobby.captainMark": "C",
   "teamLobby.claimTitle": "Take a character",
   "teamLobby.closeBuildsDrawer": "Close Your Team Builds",
-  "teamLobby.crumb": "Team Lobby",
-  "teamLobby.crumbTeam": "Team Lobby · Team {team}",
+  "teamLobby.crumb": "Team Selection",
   "teamLobby.drawerShowing": "Showing {size}-player builds",
   "teamLobby.drawerShowingHidden": {
     one: "Showing {size}-player builds · {count} other hidden",

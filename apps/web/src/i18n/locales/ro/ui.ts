@@ -656,6 +656,7 @@ export default {
   "hud.leaveYes": "da",
   "hud.lordPercent": "Lord {percent}%",
   "hud.menu": "Meniu",
+  "hud.menuWarmup": "Meniu — încălzire, încă în coadă",
   "hud.moraleBoostOurs": "Impuls de moral! +{percent}%",
   "hud.moraleBoostTheirs": "Impuls de moral inamic",
   "hud.music": "Muzică",
@@ -1491,8 +1492,7 @@ export default {
   "teamLobby.captainMark": "C",
   "teamLobby.claimTitle": "Ia un personaj",
   "teamLobby.closeBuildsDrawer": "Închide Buildurile tale de echipă",
-  "teamLobby.crumb": "Lobby de echipă",
-  "teamLobby.crumbTeam": "Lobby de echipă · Echipa {team}",
+  "teamLobby.crumb": "Selecția echipei",
   "teamLobby.drawerShowing": "Se afișează builduri de {size} jucători",
   "teamLobby.drawerShowingHidden": {
     one: "Se afișează builduri de {size} jucători · încă {count} ascuns",

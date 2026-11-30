@@ -928,8 +928,21 @@ describe("board reads", () => {
       expect(authorize(role, { kind: "branch", argv: ["prune"] }).allow, role).toBe(
         role === "manager",
       );
-      expect(authorize(role, { kind: "branch", argv: ["delete", "x"] }).allow, role).toBe(false);
+      expect(authorize(role, { kind: "branch", argv: ["delete", "x"] }).allow, role).toBe(
+        role === "cicd-engineer",
+      );
     }
+  });
+
+  it("takes only plain branch names after delete, and at least one (#4507)", () => {
+    const ask = (/** @type {string[]} */ argv) =>
+      authorize("cicd-engineer", { kind: "branch", argv }).allow;
+    expect(ask(["delete", "--dry-run", "bot/a/b", "feat/x"])).toBe(true);
+    expect(ask(["delete"])).toBe(false);
+    expect(ask(["delete", "--dry-run"])).toBe(false);
+    expect(ask(["delete", "--force"])).toBe(false);
+    expect(ask(["delete", "a b"])).toBe(false);
+    expect(ask(["nuke"])).toBe(false);
   });
 
   it("lets every role but the business-analyst and the release manager read code-scanning alerts (#184, #893, #2707)", () => {

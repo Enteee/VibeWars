@@ -619,6 +619,7 @@ export default {
   "hud.leaveYes": "ja",
   "hud.lordPercent": "Herre {percent} %",
   "hud.menu": "Meny",
+  "hud.menuWarmup": "Meny — uppvärmning, fortfarande i kön",
   "hud.moraleBoostOurs": "Moralhöjning! +{percent} %",
   "hud.moraleBoostTheirs": "Fiendens moralhöjning",
   "hud.music": "Musik",
@@ -1409,8 +1410,7 @@ export default {
   "teamLobby.captainMark": "K",
   "teamLobby.claimTitle": "Ta en karaktär",
   "teamLobby.closeBuildsDrawer": "Stäng Dina lagbuilds",
-  "teamLobby.crumb": "Laglobby",
-  "teamLobby.crumbTeam": "Laglobby · Lag {team}",
+  "teamLobby.crumb": "Lagval",
   "teamLobby.drawerShowing": "Visar builds för {size} spelare",
   "teamLobby.drawerShowingHidden": {
     one: "Visar builds för {size} spelare · {count} annan dold",

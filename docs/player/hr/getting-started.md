@@ -185,8 +185,9 @@ sobu. Domaćin može napustiti red iz prozora prstena u bilo kojem trenutku; gos
 grupu iz njega. Dok ne dođe nijedan drugi tim, prozor prstena
 odbrojava 30 s do **zagrijavanja** na svom gumbu **Započni zagrijavanje odmah**: meča u tvojoj vlastitoj sobi protiv
 nasumičnog unaprijed zadanog tima botova. Ne računa se ni za što, ni za
-rejting ni za Povijest mečeva, a cijelo vrijeme ostajete u redu: oznaka u
-meču to kaže. Zagrijavanje slijedi za zagrijavanjem dok se ne pronađe tim;
+rejting ni za Povijest mečeva, a cijelo vrijeme ostajete u redu: ☰ meča
+pretvara se u prsten koji se vrti i to kaže, a domaćin u njegovu popisu prvo
+nalazi **Napusti red**. Zagrijavanje slijedi za zagrijavanjem dok se ne pronađe tim;
 tada zagrijavanje odmah završava i idete na svoj meč. Domaćin može
 pritisnuti **Započni zagrijavanje odmah** umjesto da čeka; gostu je taj gumb zasivljen.
 Nema zagrijavanja u [Usponu heroja](modes.md#uspon-heroja), koji čeka

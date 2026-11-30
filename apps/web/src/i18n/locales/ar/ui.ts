@@ -707,6 +707,7 @@ export default {
   "hud.leaveYes": "نعم",
   "hud.lordPercent": "السيد {percent}%",
   "hud.menu": "قائمة",
+  "hud.menuWarmup": "القائمة — إحماء، ما زلت في قائمة الانتظار",
   "hud.moraleBoostOurs": "رفع المعنويات! +{percent}%",
   "hud.moraleBoostTheirs": "رفع معنويات العدو",
   "hud.music": "الموسيقى",
@@ -1595,8 +1596,7 @@ export default {
   "teamLobby.captainMark": "ق",
   "teamLobby.claimTitle": "اختر شخصية",
   "teamLobby.closeBuildsDrawer": "إغلاق بنى فرقك",
-  "teamLobby.crumb": "ردهة الفريق",
-  "teamLobby.crumbTeam": "ردهة الفريق · الفريق {team}",
+  "teamLobby.crumb": "اختيار الفريق",
   "teamLobby.drawerShowing": "عرض بنى {size} لاعبين",
   "teamLobby.drawerShowingHidden": {
     zero: "عرض بنى {size} لاعبين · {count} مخفية",

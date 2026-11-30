@@ -208,8 +208,9 @@ gyűrű ablakából; a vendég, aki kilép, az egész osztagot kiveszi a
 sorból. Amíg nem jön másik csapat, a gyűrű ablaka 30 mp-et
 számol vissza egy **bemelegítésig** a **Bemelegítés indítása most** gombján: egy meccs a saját lobbidban egy
 véletlen előre beállított botcsapat ellen. Semmibe nem számít, sem a
-pontszámba, sem a Meccselőzményekbe, és végig sorban maradtok: egy
-felirat a meccsben ezt jelzi. Egyik bemelegítés követi a másikat, amíg
+pontszámba, sem a Meccselőzményekbe, és végig sorban maradtok: a
+meccs ☰ jele forgó gyűrűvé válik, amely ezt jelzi, a házigazda pedig a
+listájában elsőként találja a **Sor elhagyása** gombot. Egyik bemelegítés követi a másikat, amíg
 csapat nem akad; akkor a bemelegítés azonnal véget ér, és mentek a
 meccsetekre. A házigazda várakozás helyett megnyomhatja
 a **Bemelegítés indítása most** gombot; a vendég szürkén látja. A

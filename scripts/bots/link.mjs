@@ -70,6 +70,11 @@ import {
   routeInbound,
 } from "./protocol.mjs";
 import { parseProposal } from "./reboot.mjs";
+import {
+  formatBranchProposal,
+  parseBranchNotice,
+  parseBranchProposal,
+} from "./hub-branch-proposal.mjs";
 import { parseSleepPlan } from "./hub-sleep.mjs";
 import { roleOf, staffReader } from "./staff.mjs";
 
@@ -118,7 +123,8 @@ function required(name) {
  * @returns {{
  *   root: string, bus: string, link: string, registry: string, company: string,
  *   questions: string, staff: string, proposal: string, proposalMessage: string,
- *   decision: string, sleepPlan: string, sleepMessage: string, sleepCancel: string, boot: string, reboot: string,
+ *   decision: string, sleepPlan: string, sleepMessage: string, sleepCancel: string, branchProposal: string, branchMessage: string,
+ *   branchDecision: string, boot: string, reboot: string,
  * }}
  */
 function paths() {
@@ -142,6 +148,11 @@ function paths() {
     sleepPlan: path.join(root, "sleep-plan.json"),
     sleepMessage: path.join(root, "link", "sleep-message.json"),
     sleepCancel: path.join(root, "link", "sleep-cancel.json"),
+    // A proposal to delete branches (#4507): hubd's, the message and the
+    // operator's decision this file's, as for a reboot proposal.
+    branchProposal: path.join(root, "branch-proposal.json"),
+    branchMessage: path.join(root, "link", "branch-message.json"),
+    branchDecision: path.join(root, "link", "branch-decision.json"),
     boot: path.join(root, "boot.json"),
     reboot: path.join(root, "reboot.json"),
   };
@@ -323,6 +334,26 @@ function readJson(file) {
 function readPostedProposal(file) {
   const raw = obj(readJson(file));
   const proposal = parseProposal(raw.proposal);
+  if (proposal === null || !(typeof raw.messageId === "number" || raw.messageId === null)) {
+    return null;
+  }
+  return { proposal, messageId: raw.messageId };
+}
+
+/**
+ * The branch proposal posted in the Operator topic (#4507), kept whole so its
+ * message can be edited once hubd has closed it.
+ *
+ * @typedef {{ proposal: import("./hub-branch-proposal.mjs").BranchProposal, messageId: number | null }} PostedBranches
+ */
+
+/**
+ * @param {string} file
+ * @returns {PostedBranches | null}
+ */
+function readPostedBranches(file) {
+  const raw = obj(readJson(file));
+  const proposal = parseBranchProposal(raw.proposal);
   if (proposal === null || !(typeof raw.messageId === "number" || raw.messageId === null)) {
     return null;
   }
@@ -539,6 +570,7 @@ class Company {
     this.questions = readQuestions(at.questions);
     this.posted = readPostedProposal(at.proposalMessage);
     this.postedSleep = readPostedSleep(at.sleepMessage);
+    this.postedBranches = readPostedBranches(at.branchMessage);
     /** The operator's Telegram user id; set by `findOperator` before serving. */
     this.operatorId = 0;
     /** @type {Map<import("./protocol.mjs").TopicName, number>} when to ask for a topic again */
@@ -579,6 +611,31 @@ class Company {
     } else {
       writeAtomically(this.at.sleepMessage, posted);
     }
+  }
+
+  /**
+   * @param {PostedBranches | null} posted
+   * @returns {void}
+   */
+  setPostedBranches(posted) {
+    this.postedBranches = posted;
+    if (posted === null) {
+      fs.rmSync(this.at.branchMessage, { force: true });
+    } else {
+      writeAtomically(this.at.branchMessage, posted);
+    }
+  }
+
+  /**
+   * The posted branch proposal, if hubd still holds it open.
+   *
+   * @returns {import("./protocol.mjs").OpenBranchProposal | null}
+   */
+  openBranchProposal() {
+    const open = parseBranchProposal(readJson(this.at.branchProposal));
+    return open !== null && this.postedBranches?.proposal.id === open.id
+      ? this.postedBranches
+      : null;
   }
 
   /**
@@ -728,6 +785,7 @@ async function pollInbound(company, mirror) {
           now: Date.now(),
           proposal: company.openProposal(),
           sleepPlan: company.openSleepPlan(),
+          branchProposal: company.openBranchProposal(),
         });
         if (answer !== null) {
           await answerOperator(company, mirror, answer);
@@ -817,6 +875,9 @@ async function pollInbound(company, mirror) {
 async function answerOperator(company, mirror, answer) {
   if (answer.decision !== null) {
     writeAtomically(company.at.decision, { ...answer.decision, at: Date.now() });
+  }
+  if (answer.branchDecision !== undefined) {
+    writeAtomically(company.at.branchDecision, answer.branchDecision);
   }
   if (answer.sleepCancel !== undefined) {
     writeAtomically(company.at.sleepCancel, answer.sleepCancel);
@@ -937,6 +998,11 @@ function drainSystem(company, mirror) {
       proposalNotice(company, mirror, notice);
       return;
     }
+    const branches = parseBranchNotice(payload);
+    if (branches !== null) {
+      branchNotice(company, mirror, branches);
+      return;
+    }
     const sleep = parseSleepNotice(payload);
     if (sleep !== null) {
       sleepNotice(company, mirror, sleep);
@@ -993,6 +1059,41 @@ function proposalNotice(company, mirror, notice) {
   const closed = { outcome: notice.outcome, note: notice.note, at: Date.now() };
   mirror.push({
     operator: { ...formatProposal(posted.proposal, closed), edit: posted.messageId },
+  });
+}
+
+/**
+ * hubd's word on a branch proposal (#4507): post it, or edit its message to
+ * say how it closed.
+ *
+ * @param {Company} company
+ * @param {Outgoing[]} mirror
+ * @param {NonNullable<ReturnType<typeof parseBranchNotice>>} notice
+ * @returns {void}
+ */
+function branchNotice(company, mirror, notice) {
+  if ("branchProposal" in notice) {
+    const proposal = parseBranchProposal(readJson(company.at.branchProposal));
+    if (proposal?.id !== notice.branchProposal) {
+      console.error("[link] a branch proposal was announced that hubd no longer holds");
+      return;
+    }
+    company.setPostedBranches({ proposal, messageId: null });
+    mirror.push({ operator: { ...formatBranchProposal(proposal), branchProposal: proposal.id } });
+    return;
+  }
+  const posted = company.postedBranches;
+  if (posted?.proposal.id !== notice.branchClosed) {
+    return;
+  }
+  company.setPostedBranches(null);
+  if (posted.messageId === null) {
+    console.error("[link] a branch proposal closed before its message was posted");
+    return;
+  }
+  const closed = { outcome: notice.outcome, note: notice.note, at: Date.now() };
+  mirror.push({
+    operator: { ...formatBranchProposal(posted.proposal, closed), edit: posted.messageId },
   });
 }
 
@@ -1191,6 +1292,14 @@ async function sendBatch(company, batch) {
   ) {
     company.setPosted({ ...posted, messageId: result.message_id });
   }
+  const branches = company.postedBranches;
+  if (
+    batch.branchProposal !== undefined &&
+    branches?.proposal.id === batch.branchProposal &&
+    typeof result.message_id === "number"
+  ) {
+    company.setPostedBranches({ ...branches, messageId: result.message_id });
+  }
   const sleep = company.postedSleep;
   if (
     batch.sleepPlan !== undefined &&
@@ -1266,6 +1375,20 @@ async function serve() {
       });
     } else {
       company.setPosted(null);
+    }
+  }
+  // A branch proposal announced but never posted, likewise.
+  const unpostedBranches = company.postedBranches;
+  if (unpostedBranches !== null && unpostedBranches.messageId === null) {
+    if (parseBranchProposal(readJson(at.branchProposal))?.id === unpostedBranches.proposal.id) {
+      mirror.push({
+        operator: {
+          ...formatBranchProposal(unpostedBranches.proposal),
+          branchProposal: unpostedBranches.proposal.id,
+        },
+      });
+    } else {
+      company.setPostedBranches(null);
     }
   }
   // A sleep plan announced but never posted, likewise.

@@ -670,6 +670,7 @@ export default {
   "hud.leaveYes": "ano",
   "hud.lordPercent": "Pán {percent} %",
   "hud.menu": "Nabídka",
+  "hud.menuWarmup": "Nabídka — rozcvička, stále ve frontě",
   "hud.moraleBoostOurs": "Zvýšení morálky! +{percent} %",
   "hud.moraleBoostTheirs": "Zvýšení morálky nepřátel",
   "hud.music": "Hudba",
@@ -1520,8 +1521,7 @@ export default {
   "teamLobby.captainMark": "K",
   "teamLobby.claimTitle": "Vezmi si postavu",
   "teamLobby.closeBuildsDrawer": "Zavřít Tvoje Týmové buildy",
-  "teamLobby.crumb": "Týmové lobby",
-  "teamLobby.crumbTeam": "Týmové lobby · Tým {team}",
+  "teamLobby.crumb": "Výběr týmu",
   "teamLobby.drawerShowing": "Zobrazeny buildy pro velikost {size}",
   "teamLobby.drawerShowingHidden": {
     one: "Zobrazeny buildy pro velikost {size} · {count} další skrytý",

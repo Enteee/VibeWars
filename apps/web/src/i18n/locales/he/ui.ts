@@ -648,6 +648,7 @@ export default {
   "hud.leaveYes": "כן",
   "hud.lordPercent": "לורד {percent}%",
   "hud.menu": "תפריט",
+  "hud.menuWarmup": "תפריט — חימום, עדיין בתור",
   "hud.moraleBoostOurs": "חיזוק מורל! +{percent}%",
   "hud.moraleBoostTheirs": "חיזוק מורל לאויב",
   "hud.music": "מוזיקה",
@@ -1474,8 +1475,7 @@ export default {
   "teamLobby.captainMark": "ק",
   "teamLobby.claimTitle": "קח דמות",
   "teamLobby.closeBuildsDrawer": "סגור את מבני הקבוצה שלך",
-  "teamLobby.crumb": "לובי קבוצתי",
-  "teamLobby.crumbTeam": "לובי קבוצתי · קבוצה {team}",
+  "teamLobby.crumb": "בחירת קבוצה",
   "teamLobby.drawerShowing": "מוצגים מבנים ל-{size} שחקנים",
   "teamLobby.drawerShowingHidden": {
     one: "מוצגים מבנים ל-{size} שחקנים · {count} אחר מוסתר",

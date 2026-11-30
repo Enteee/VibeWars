@@ -653,6 +653,7 @@ export default {
   "hud.leaveYes": "da",
   "hud.lordPercent": "Gospodar {percent}%",
   "hud.menu": "Izbornik",
+  "hud.menuWarmup": "Izbornik — zagrijavanje, još u redu",
   "hud.moraleBoostOurs": "Podizanje morala! +{percent}%",
   "hud.moraleBoostTheirs": "Neprijateljsko podizanje morala",
   "hud.music": "Glazba",
@@ -1478,8 +1479,7 @@ export default {
   "teamLobby.captainMark": "K",
   "teamLobby.claimTitle": "Uzmi lika",
   "teamLobby.closeBuildsDrawer": "Zatvori timske sastave",
-  "teamLobby.crumb": "Timska soba",
-  "teamLobby.crumbTeam": "Timska soba · Tim {team}",
+  "teamLobby.crumb": "Odabir tima",
   "teamLobby.drawerShowing": "Prikazani sastavi za {size} igrača",
   "teamLobby.drawerShowingHidden": {
     one: "Prikazani sastavi za {size} igrača · {count} drugi skriven",

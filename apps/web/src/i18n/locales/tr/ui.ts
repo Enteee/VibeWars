@@ -620,6 +620,7 @@ export default {
   "hud.leaveYes": "evet",
   "hud.lordPercent": "Lord %{percent}",
   "hud.menu": "Menü",
+  "hud.menuWarmup": "Menü — ısınma, hâlâ sırada",
   "hud.moraleBoostOurs": "Moral Artışı! +%{percent}",
   "hud.moraleBoostTheirs": "Düşmana Moral Artışı",
   "hud.music": "Müzik",
@@ -1411,8 +1412,7 @@ export default {
   "teamLobby.captainMark": "K",
   "teamLobby.claimTitle": "Bir karakter al",
   "teamLobby.closeBuildsDrawer": "Takım Dizilimlerini kapat",
-  "teamLobby.crumb": "Takım Lobisi",
-  "teamLobby.crumbTeam": "Takım Lobisi · Takım {team}",
+  "teamLobby.crumb": "Takım Seçimi",
   "teamLobby.drawerShowing": "{size} oyunculuk dizilimler gösteriliyor",
   "teamLobby.drawerShowingHidden": {
     one: "{size} oyunculuk dizilimler gösteriliyor · {count} gizli",

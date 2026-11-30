@@ -674,6 +674,7 @@ export default {
   "hud.leaveYes": "tak",
   "hud.lordPercent": "Lord {percent}%",
   "hud.menu": "Menu",
+  "hud.menuWarmup": "Menu — rozgrzewka, wciąż w kolejce",
   "hud.moraleBoostOurs": "Premia morale! +{percent}%",
   "hud.moraleBoostTheirs": "Premia morale wroga",
   "hud.music": "Muzyka",
@@ -1534,8 +1535,7 @@ export default {
   "teamLobby.captainMark": "K",
   "teamLobby.claimTitle": "Wybierz postać",
   "teamLobby.closeBuildsDrawer": "Zamknij Twoje buildy drużyn",
-  "teamLobby.crumb": "Lobby drużyny",
-  "teamLobby.crumbTeam": "Lobby drużyny · Drużyna {team}",
+  "teamLobby.crumb": "Wybór drużyny",
   "teamLobby.drawerShowing": "Buildy dla {size} graczy",
   "teamLobby.drawerShowingHidden": {
     one: "Buildy dla {size} graczy · {count} inny ukryty",

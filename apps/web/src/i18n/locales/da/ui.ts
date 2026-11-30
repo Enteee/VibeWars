@@ -619,6 +619,7 @@ export default {
   "hud.leaveYes": "ja",
   "hud.lordPercent": "Herre {percent}%",
   "hud.menu": "Menu",
+  "hud.menuWarmup": "Menu — opvarmning, stadig i køen",
   "hud.moraleBoostOurs": "Moralløft! +{percent}%",
   "hud.moraleBoostTheirs": "Fjendens moralløft",
   "hud.music": "Musik",
@@ -1408,8 +1409,7 @@ export default {
   "teamLobby.captainMark": "K",
   "teamLobby.claimTitle": "Tag en figur",
   "teamLobby.closeBuildsDrawer": "Luk Dine Holdbuilds",
-  "teamLobby.crumb": "Holdlobby",
-  "teamLobby.crumbTeam": "Holdlobby · Hold {team}",
+  "teamLobby.crumb": "Holdvalg",
   "teamLobby.drawerShowing": "Viser builds til {size} spillere",
   "teamLobby.drawerShowingHidden": {
     one: "Viser builds til {size} spillere · {count} anden skjult",

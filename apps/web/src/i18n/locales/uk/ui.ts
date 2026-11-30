@@ -674,6 +674,7 @@ export default {
   "hud.leaveYes": "так",
   "hud.lordPercent": "Лорд {percent}%",
   "hud.menu": "Меню",
+  "hud.menuWarmup": "Меню — розминка, досі в черзі",
   "hud.moraleBoostOurs": "Бойовий дух! +{percent}%",
   "hud.moraleBoostTheirs": "Бойовий дух ворога",
   "hud.music": "Музика",
@@ -1531,8 +1532,7 @@ export default {
   "teamLobby.captainMark": "К",
   "teamLobby.claimTitle": "Візьми персонажа",
   "teamLobby.closeBuildsDrawer": "Закрити «Твої командні білди»",
-  "teamLobby.crumb": "Командне лобі",
-  "teamLobby.crumbTeam": "Командне лобі · Команда {team}",
+  "teamLobby.crumb": "Вибір команди",
   "teamLobby.drawerShowing": "Показано білди розміру {size}",
   "teamLobby.drawerShowingHidden": {
     one: "Показано білди розміру {size} · {count} інший приховано",

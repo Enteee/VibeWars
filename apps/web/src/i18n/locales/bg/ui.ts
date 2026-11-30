@@ -624,6 +624,7 @@ export default {
   "hud.leaveYes": "да",
   "hud.lordPercent": "Лорд {percent}%",
   "hud.menu": "Меню",
+  "hud.menuWarmup": "Меню — загрявка, все още в опашката",
   "hud.moraleBoostOurs": "Прилив на морал! +{percent}%",
   "hud.moraleBoostTheirs": "Прилив на морал при врага",
   "hud.music": "Музика",
@@ -1412,8 +1413,7 @@ export default {
   "teamLobby.captainMark": "К",
   "teamLobby.claimTitle": "Вземи герой",
   "teamLobby.closeBuildsDrawer": "Затвори Твоите отборни билдове",
-  "teamLobby.crumb": "Отборно лоби",
-  "teamLobby.crumbTeam": "Отборно лоби · Отбор {team}",
+  "teamLobby.crumb": "Избор на отбор",
   "teamLobby.drawerShowing": "Показани билдове за {size} играчи",
   "teamLobby.drawerShowingHidden": {
     one: "Показани билдове за {size} играчи · {count} друг скрит",

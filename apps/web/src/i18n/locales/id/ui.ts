@@ -577,6 +577,7 @@ export default {
   "hud.leaveYes": "ya",
   "hud.lordPercent": "Penguasa {percent}%",
   "hud.menu": "Menu",
+  "hud.menuWarmup": "Menu — pemanasan, masih dalam antrean",
   "hud.moraleBoostOurs": "Dorongan Moral! +{percent}%",
   "hud.moraleBoostTheirs": "Dorongan Moral musuh",
   "hud.music": "Musik",
@@ -1346,8 +1347,7 @@ export default {
   "teamLobby.captainMark": "K",
   "teamLobby.claimTitle": "Ambil karakter",
   "teamLobby.closeBuildsDrawer": "Tutup Build Timmu",
-  "teamLobby.crumb": "Lobi Tim",
-  "teamLobby.crumbTeam": "Lobi Tim · Tim {team}",
+  "teamLobby.crumb": "Pemilihan Tim",
   "teamLobby.drawerShowing": "Menampilkan build {size} pemain",
   "teamLobby.drawerShowingHidden": {
     other: "Menampilkan build {size} pemain · {count} lainnya disembunyikan",
