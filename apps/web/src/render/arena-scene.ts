@@ -1490,7 +1490,13 @@ export class ArenaScene extends Phaser.Scene {
     this.bakeRoster();
   }
 
-  /** How the first frame is made, set before the first snapshot (#4318). */
+  /**
+   * How the first frame is made (#4318). The menu fight sets it once, before
+   * its first snapshot. A watcher goes from steps to now mid-warmup, when its
+   * delay ends (#4462): the next frame draws at once, and a stepped chain
+   * still running finishes what is left of the same arena; a changed
+   * structure bumps the generation and ends it.
+   */
   public setWarmup(warmup: Warmup): void {
     this.warmup = warmup;
   }
