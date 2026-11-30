@@ -269,12 +269,12 @@ export function creatureOrnament(
   }
 }
 
-/** A spirit's wisp (#3306): the Ritual row's pale green, round a near-white core. */
 /** Whether `look` is a spirit's (#4428): a ranger's nature spirit or a ritualist's binding spirit. */
 export function isSpiritLook(look: CreatureLook | undefined): boolean {
   return look === "nature-spirit" || look === "binding-spirit";
 }
 
+/** A spirit's wisp (#3306): the Ritual row's pale green, round a near-white core. */
 export const SPIRIT_GREEN = 0x76c96f;
 export const SPIRIT_CORE = 0xeaffe4;
 /** The wisp's team rim, so friend blue and foe red still read. */
