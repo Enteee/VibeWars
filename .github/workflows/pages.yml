@@ -37,6 +37,13 @@ env:
 jobs:
   build:
     name: build
+    # A newer push to main supersedes this build: only its deploy matters
+    # (#4443). A release/** build is never cancelled: a cancelled run reads as
+    # a failed release head. build deploys nothing, and the deploy job below
+    # keeps its own serial group.
+    concurrency:
+      group: pages-build-${{ github.ref == 'refs/heads/main' && github.event_name == 'push' && github.ref || github.run_id }}
+      cancel-in-progress: ${{ github.ref == 'refs/heads/main' && github.event_name == 'push' }}
     runs-on: ubuntu-latest
     outputs:
       sha: ${{ steps.built.outputs.sha }}
