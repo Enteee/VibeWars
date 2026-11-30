@@ -59,7 +59,8 @@ const turn =
 /**
  * The groups a map of `teams` teams may have about its middle, each its
  * own symmetries, the identity first: three teams turn by a third; two
- * turn by a half, or mirror across the middle either way.
+ * mirror across the middle either way, or turn by a half. A map with
+ * more than one is mirrored east to west, as the Warden's Gallery is.
  */
 function candidates(
   width: number,
@@ -76,9 +77,9 @@ function candidates(
     ];
   }
   return [
-    [identity, turn(centre, Math.PI)],
     [identity, ({ x, y }) => ({ x: width - x, y })],
     [identity, ({ x, y }) => ({ x, y: height - y })],
+    [identity, turn(centre, Math.PI)],
   ];
 }
 

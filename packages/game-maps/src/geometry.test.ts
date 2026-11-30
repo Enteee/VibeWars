@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { allWallSegments, wallToSegments } from "./geometry.js";
+import { distancePointToSegment } from "@vibewars/game-core";
+
+import { allWallSegments, pointInShape, wallToSegments } from "./geometry.js";
 import type { Wall } from "./schema.js";
 
 describe("wallToSegments", () => {
@@ -69,5 +71,49 @@ describe("allWallSegments", () => {
 
   it("returns an empty list for no walls", () => {
     expect(allWallSegments([])).toEqual([]);
+  });
+});
+
+describe("pointInShape", () => {
+  it("answers on a roughened outline of hundreds of points as on a small polygon (#4369)", () => {
+    // A jagged ring of 400 points, banded by height: every point, every
+    // side's middle and a spread of points round it answer as every side
+    // counted one by one does, on a side or by the even-odd count.
+    const ring = Array.from({ length: 400 }, (_, k) => {
+      const angle = (k / 400) * 2 * Math.PI;
+      const reach = 900 + (k % 2 === 0 ? 40 : -25) + (k % 7) * 3;
+      return {
+        x: Math.round(1000 + Math.cos(angle) * reach),
+        y: Math.round(1000 + Math.sin(angle) * reach),
+      };
+    });
+    const sideCrosses = (point: { x: number; y: number }, k: number): boolean => {
+      const a = ring[k] ?? { x: 0, y: 0 };
+      const b = ring[(k + 1) % ring.length] ?? a;
+      return (
+        a.y > point.y !== b.y > point.y &&
+        point.x < a.x + ((point.y - a.y) / (b.y - a.y)) * (b.x - a.x)
+      );
+    };
+    const probes = [
+      ...ring,
+      ...ring.map((point, k) => {
+        const next = ring[(k + 1) % ring.length] ?? point;
+        return { x: (point.x + next.x) / 2, y: (point.y + next.y) / 2 };
+      }),
+      ...Array.from({ length: 2000 }, (_, k) => ({
+        x: ((k * 37) % 2100) - 50,
+        y: ((k * 53) % 2100) - 50,
+      })),
+    ];
+    for (const point of probes) {
+      const onSide = wallToSegments({ kind: "polygon", points: ring }).some(
+        (side) => distancePointToSegment(point, side) === 0,
+      );
+      const crossings = ring.filter((_, k) => sideCrosses(point, k)).length;
+      expect(pointInShape(point, { kind: "polygon", points: ring }), JSON.stringify(point)).toBe(
+        onSide || crossings % 2 === 1,
+      );
+    }
   });
 });

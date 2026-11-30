@@ -101,6 +101,7 @@ export {
   circleIntersectsSegment,
   closestPointOnSegment,
   distancePointToSegment,
+  distancePointToSegmentXY,
   distanceSegmentToSegment,
   distanceWithinRange,
   firstHit,
