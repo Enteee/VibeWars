@@ -12,7 +12,7 @@ import {
 } from "@vibewars/game-core";
 import type { WireTeam } from "@vibewars/game-protocol";
 
-import type { HostMap } from "./match-host.js";
+import type { HostMap, HostMapFields } from "./match-host.js";
 import { spawnPoint } from "./spawn-points.js";
 
 /**
@@ -24,17 +24,15 @@ export function createMatchSimulation(
   seed: string,
   matchRules: MatchRules,
 ): MatchSimulation {
-  return new MatchSimulation({
-    seed,
-    ruleset: RULESET,
-    matchRules,
-    teamCount: map.descriptor.teamCount,
+  // Every field of the map's half, named: one left out fails to compile (#4482).
+  const fields: HostMapFields = {
     walls: map.walls,
     gates: map.gates,
     switches: map.switches,
     teleports: map.teleports,
     breakables: map.breakables,
     switchedDecks: map.switchedDecks,
+    lifts: map.lifts,
     bounds: map.bounds,
     layers: map.layers,
     zones: map.zones,
@@ -46,6 +44,13 @@ export function createMatchSimulation(
     capturePoints: map.capturePoints,
     startLine: map.startLine,
     guards: map.guards,
+  };
+  return new MatchSimulation({
+    seed,
+    ruleset: RULESET,
+    matchRules,
+    teamCount: map.descriptor.teamCount,
+    ...fields,
   });
 }
 
