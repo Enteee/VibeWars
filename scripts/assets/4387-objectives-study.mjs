@@ -20,7 +20,7 @@ const shape = (t, x, y, s) => {
   const f = col[t];
   return t === "self"
     ? `<circle cx="${x}" cy="${y}" r="${s}" fill="${f}" stroke="${DARK}" stroke-width="1.2"/>`
-    : t === "enemy"
+    : t === "third"
       ? `<path d="M${x} ${y - s * 1.3}L${x + s * 1.1} ${y}L${x} ${y + s * 1.3}L${x - s * 1.1} ${y}Z" fill="${f}" stroke="${DARK}" stroke-width="1.2"/>`
       : `<path d="M${x} ${y - s * 1.2}L${x + s * 1.2} ${y + s}L${x - s * 1.2} ${y + s}Z" fill="${f}" stroke="${DARK}" stroke-width="1.2"/>`;
 };

@@ -4,7 +4,7 @@ Mock: `4387-objectives-mock.png` (800×604): every state on a hall floor, three 
 with `node scripts/assets/4387-objectives-study.mjs docs/art` (needs inkscape). It is a guide for
 `flag-art.ts`, `altar-art.ts` and `rez-shrine-art.ts`, not coordinates. It reuses the
 [#4385 shrine language](4385-shrine.md): the biome's stone with a lit top and a darker right face,
-the `#101418` outline, team shapes ● your side ◆ foe ▲ third, a glow disc (0.22 fill, 0.6 edge),
+the `#101418` outline, team shapes ● your side ▲ foe ◆ third, a glow disc (0.22 fill, 0.6 edge),
 a 2 s breath (±15 %), a 0.6 s burst ring, all static under reduced motion. Original look.
 
 ## Flag
