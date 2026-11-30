@@ -2851,8 +2851,8 @@ body:has(> .splash) #menu-background::after {
   flex-shrink: 0;
 }
 
-/* The map name gives way first. */
-.match-row-head > .match-map {
+/* The host badge gives way first: it is the same on every published row. */
+.match-row-head > .match-host-reported {
   flex-shrink: 1000;
   min-width: 0;
   overflow: hidden;
@@ -2860,8 +2860,8 @@ body:has(> .splash) #menu-background::after {
   white-space: nowrap;
 }
 
-/* The host badge gives way next. */
-.match-row-head > .match-host-reported {
+/* The map name gives way next: it is what tells a match apart. */
+.match-row-head > .match-map {
   flex-shrink: 100;
   min-width: 0;
   overflow: hidden;
@@ -2884,6 +2884,14 @@ body:has(> .splash) #menu-background::after {
   border: 1px solid var(--line);
   border-radius: 3px;
   font-size: 0.8em;
+}
+
+/* A phone's row has no room for the badge, the same on every published row:
+   the map name gets it (#4419). */
+@media (width < 600px) {
+  .match-row-head > .match-host-reported {
+    display: none;
+  }
 }
 
 .match-player-heading {

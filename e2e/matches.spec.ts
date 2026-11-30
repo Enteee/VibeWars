@@ -245,13 +245,13 @@ test("My matches keeps the ended match: builds, scores and charts; not one left 
   }
 });
 
-test("an 8v8 row stays one line on a 360 px phone, the map name giving way (#4419)", async ({
+test("a row stays one line on a 360 px phone and keeps some of its map name (#4419)", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 360, height: 640 });
   const now = Date.now();
-  const side = (bot: string) => ({
-    players: Array.from({ length: 8 }, (_, at) => ({
+  const side = (bot: string, size: number) => ({
+    players: Array.from({ length: size }, (_, at) => ({
       name: `${bot} ${String(at)}`,
       guildTag: null,
       bot: true,
@@ -259,44 +259,72 @@ test("an 8v8 row stays one line on a 360 px phone, the map name giving way (#441
       template: played(at % 4),
     })),
   });
-  const record: MatchRecord = {
-    v: MATCH_RECORD_VERSION,
-    mode: "gvg",
-    map: "arena-crossroads",
-    endedAt: Math.floor(now / 1000) - 60,
-    durationSeconds: 845,
-    // A draw, so the row carries a result mark too.
-    winningTeam: null,
-    endReason: "annihilation",
-    teams: [side("Red"), side("Blue")],
-  };
-  const event = matchRecordEvent(record, now);
-  if (event === undefined) {
-    throw new Error("record too big");
-  }
+  const records: MatchRecord[] = [
+    {
+      v: MATCH_RECORD_VERSION,
+      mode: "gvg",
+      map: "arena-crossroads",
+      endedAt: Math.floor(now / 1000) - 60,
+      durationSeconds: 845,
+      // A draw, so the row carries a result mark too.
+      winningTeam: null,
+      endReason: "annihilation",
+      teams: [side("Red", 8), side("Blue", 8)],
+    },
+    {
+      v: MATCH_RECORD_VERSION,
+      mode: "team-arena",
+      map: "arena-canyon",
+      endedAt: Math.floor(now / 1000) - 600,
+      durationSeconds: 245,
+      winningTeam: 0,
+      endReason: "annihilation",
+      teams: [side("Red", 4), side("Blue", 4)],
+    },
+  ];
+  const messages = records.map((record) => {
+    const event = matchRecordEvent(record, now);
+    if (event === undefined) {
+      throw new Error("record too big");
+    }
+    return recordMessage(event);
+  });
 
   await page.goto("./");
   await openRail(page, "Matches");
   await page.evaluate(
-    ([channel, message]) => {
+    ([channel, sent]) => {
       const post = new BroadcastChannel(channel);
-      post.postMessage(message);
+      for (const message of sent) {
+        post.postMessage(message);
+      }
       post.close();
     },
-    [RECORDS_CHANNEL, recordMessage(event)] as const,
+    [RECORDS_CHANNEL, messages] as const,
   );
-  const head = page.locator(".match-row-head");
-  await expect(head.getByRole("img", { name: "GvG" })).toBeVisible();
-  await expect(head.locator(".match-result")).toHaveText("Draw");
-  const { tops, overflow } = await head.evaluate((row) => {
-    const children = [...row.children].map((child) => child.getBoundingClientRect());
-    const edge = row.getBoundingClientRect().right;
-    return {
-      tops: children.map(({ top }) => Math.round(top)),
-      overflow: Math.max(...children.map(({ right }) => right)) - edge,
-    };
-  });
-  // Every piece on one line, and inside the row: nothing wraps, nothing spills.
-  expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(12);
-  expect(overflow).toBeLessThanOrEqual(0);
+  const heads = page.locator(".match-row-head");
+  await expect(heads).toHaveCount(2);
+  await expect(heads.first().getByRole("img", { name: "GvG" })).toBeVisible();
+  await expect(heads.first().locator(".match-result")).toHaveText("Draw");
+  // No room for the host badge on a phone: the map name has it.
+  await expect(heads.first().locator(".match-host-reported")).toBeHidden();
+  for (const head of await heads.all()) {
+    const { tops, overflow, map } = await head.evaluate((row) => {
+      // What shows: a hidden child has no box to measure.
+      const children = [...row.children]
+        .filter((child) => child.getClientRects().length > 0)
+        .map((child) => child.getBoundingClientRect());
+      const edge = row.getBoundingClientRect().right;
+      return {
+        tops: children.map(({ top }) => Math.round(top)),
+        overflow: Math.max(...children.map(({ right }) => right)) - edge,
+        map: row.querySelector(".match-map")?.clientWidth ?? 0,
+      };
+    });
+    // Every piece on one line, and inside the row: nothing wraps, nothing spills.
+    expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(12);
+    expect(overflow).toBeLessThanOrEqual(0);
+    // The map tells a match apart: the badge gives way first, so some of it shows.
+    expect(map).toBeGreaterThan(24);
+  }
 });
