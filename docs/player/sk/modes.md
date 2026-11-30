@@ -334,9 +334,11 @@ lobby pripravení. Hlasovanie a zabratie miesta ťa označia ako pripraveného.
 
 **Hlasovanie.** Ktokoľvek zo strany môže navrhnúť tímový build presne takej
 veľkosti, akú má strana, po jednom návrhu. Tvoje tímové buildy sa otvoria zo
-záložky **Tvoje tímové buildy** vpravo: vyhľadávaj ich podľa názvu, kliknutím
-na jeden uvidíš jeho členov, potom **Navrhnúť tento build**; pri tvojom **Stiahnuť
-návrh**. Esc ho zatvorí. Uvedené sú len tvoje tímové buildy tejto veľkosti a
+záložky **Tvoje tímové buildy** vpravo: vyhľadávaj ich podľa názvu a kliknutím na
+jeden ho navrhneš, alebo opätovným kliknutím na tvoj navrhnutý ho stiahneš.
+**Upraviť** vedľa každého ho otvorí v Tvorbe tímov, kým si držíš svoje miesto:
+Uložiť alebo Späť ťa vráti do lobby a uložením tvojho navrhnutého buildu ho znova
+navrhneš taký, aký je teraz. Esc zatvorí panel. Uvedené sú len tvoje tímové buildy tejto veľkosti a
 bez problémov; panel povie, koľko buildov iných veľkostí vynecháva. Každý môže
 hlasovať za jeden z návrhov svojej
 strany, aj za vlastný. Každý návrh je karta

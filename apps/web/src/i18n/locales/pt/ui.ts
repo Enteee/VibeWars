@@ -1362,7 +1362,12 @@ export default {
   "storage.teamMemberCount": "Uma equipe de {size} tem {size} membros, não {found}.",
   "storage.teamNeedsName": "Dê um nome à equipe.",
   "storage.teamNoFormatVersion": "Esta equipe não tem uma versão de formato utilizável.",
-  "storage.teamNotJson": "Isso não é JSON válido. Cole a equipe inteira, incluindo as chaves.",
+  "storage.teamCodeDamaged":
+    "Esse código de equipe está cortado ou danificado. Copie o código inteiro de novo.",
+  "storage.teamCodeOld":
+    "Esse código de equipe é de uma versão mais antiga do jogo. Peça uma cópia nova.",
+  "storage.teamNotCode":
+    "Isso não é um código de equipe. Cole o código inteiro, que começa com VWT:.",
   "storage.teamNotObject": "Uma equipe deve ser um objeto JSON.",
   "storage.teamPasted": {
     one: "{name} colada, {count} membro. Salve para manter.",
@@ -1488,6 +1493,8 @@ export default {
     many: "Mostrando builds de {size} jogadores · {count} ocultas",
     other: "Mostrando builds de {size} jogadores · {count} ocultas",
   },
+  "teamLobby.editBuild": "Editar",
+  "teamLobby.editBuildLabel": "Editar {name}",
   "teamLobby.escClose": "Esc ✕",
   "teamLobby.invalid": "Inválida",
   "teamLobby.leave": "Sair",
@@ -1500,7 +1507,7 @@ export default {
   "teamLobby.noTeamBuilds": "Você não tem Builds de Equipe. Crie uma no Criador de Equipes.",
   "teamLobby.openSeat": "Livre: build de {professions}",
   "teamLobby.proposals": "Propostas",
-  "teamLobby.proposeBuild": "Propor esta build",
+  "teamLobby.proposeBuild": "Propor {name}",
   "teamLobby.proposed": "proposta",
   "teamLobby.proposerBuild": "Build de equipe de {name}",
   "teamLobby.search": "Buscar suas Builds de Equipe…",
@@ -1514,7 +1521,7 @@ export default {
   "teamLobby.spectating": "As equipes estão escolhendo as builds",
   "teamLobby.teamNote": "Equipe: {team}",
   "teamLobby.voteTitle": "Escolha uma build de equipe",
-  "teamLobby.withdrawProposal": "Retirar proposta",
+  "teamLobby.withdrawProposal": "Retirar proposta: {name}",
   "teamLobby.yourVote": "Seu voto ✓",
 
   "teamPlay.buildCodeLoad": "Isso é uma build única. Carregue-a no Criador de Personagem.",
@@ -1676,7 +1683,7 @@ export default {
     "Vote na sua equipe e depois pegue um personagem. Feitas as duas coisas, seu grupo entra na fila.",
   "tutorial.menu.arena.queueDone": "Entre na fila",
   "tutorial.menu.arena.signup":
-    "Abra Suas Builds de Equipe, escolha a equipe que você criou e proponha-a.",
+    "Abra Suas Builds de Equipe e escolha a equipe que você criou para propô-la.",
   "tutorial.menu.arena.signupDone": "Proponha sua equipe",
   "tutorial.menu.arena.signupTimeout":
     "O tempo acabou, por isso o lobby escolheu uma equipa por ti.",

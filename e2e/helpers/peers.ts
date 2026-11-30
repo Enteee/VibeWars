@@ -202,7 +202,7 @@ async function isSolo(page: Page): Promise<boolean> {
 
 /**
  * Propose `team` in the Team Lobby's vote, as a player does (#2116):
- * open Your Team Builds, expand its row, press Propose this build. A
+ * open Your Team Builds and click its row (#4383). A
  * page that brought its starter twice has two Team Builds of that name,
  * which propose the same: the first is as good as any. Resolves once
  * the proposal is the side's.
@@ -212,8 +212,10 @@ export async function proposeTeam(page: Page, team: string): Promise<void> {
   const before = await proposals.count();
   await page.getByRole("button", { name: "Your Team Builds", exact: true }).click();
   const drawer = page.getByRole("complementary", { name: "Your Team Builds" });
-  await drawer.getByRole("button", { name: team, exact: true }).first().click();
-  await drawer.getByRole("button", { name: "Propose this build", exact: true }).click();
+  await drawer
+    .getByRole("button", { name: `Propose ${team}`, exact: true })
+    .first()
+    .click();
   await expect(drawer).toBeHidden();
   await expect(proposals).not.toHaveCount(before);
 }

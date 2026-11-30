@@ -1401,7 +1401,9 @@ export default {
   "storage.teamMemberCount": "Tým velikosti {size} má {size} členů, ne {found}.",
   "storage.teamNeedsName": "Pojmenuj tým.",
   "storage.teamNoFormatVersion": "Tento tým nemá použitelnou verzi formátu.",
-  "storage.teamNotJson": "To není platný JSON. Vlož celý tým včetně složených závorek.",
+  "storage.teamCodeDamaged": "Tento kód týmu je useknutý nebo poškozený. Zkopíruj celý kód znovu.",
+  "storage.teamCodeOld": "Tento kód týmu je ze starší verze hry. Požádej o novou kopii.",
+  "storage.teamNotCode": "To není kód týmu. Vlož celý kód, začínající VWT:.",
   "storage.teamNotObject": "Tým musí být objekt JSON.",
   "storage.teamPasted": {
     one: "Vloženo: {name}, {count} člen. Ulož, ať o něj nepřijdeš.",
@@ -1527,6 +1529,8 @@ export default {
     many: "Zobrazeny buildy pro velikost {size} · {count} dalšího skrytého",
     other: "Zobrazeny buildy pro velikost {size} · {count} dalších skrytých",
   },
+  "teamLobby.editBuild": "Upravit",
+  "teamLobby.editBuildLabel": "Upravit {name}",
   "teamLobby.escClose": "Esc ✕",
   "teamLobby.invalid": "Neplatné",
   "teamLobby.leave": "Opustit",
@@ -1539,7 +1543,7 @@ export default {
   "teamLobby.noTeamBuilds": "Nemáš žádné Týmové buildy. Vytvoř si je v Tvůrci týmů.",
   "teamLobby.openSeat": "Volné: build {professions}",
   "teamLobby.proposals": "Návrhy",
-  "teamLobby.proposeBuild": "Navrhnout tento build",
+  "teamLobby.proposeBuild": "Navrhnout {name}",
   "teamLobby.proposed": "navrženo",
   "teamLobby.proposerBuild": "Týmový build: {name}",
   "teamLobby.search": "Hledat v Týmových buildech…",
@@ -1552,7 +1556,7 @@ export default {
   "teamLobby.spectating": "Týmy vybírají své buildy",
   "teamLobby.teamNote": "Tým: {team}",
   "teamLobby.voteTitle": "Vyber týmový build",
-  "teamLobby.withdrawProposal": "Stáhnout návrh",
+  "teamLobby.withdrawProposal": "Stáhnout návrh: {name}",
   "teamLobby.yourVote": "Tvůj hlas ✓",
 
   "teamPlay.buildCodeLoad": "To je jeden build. Načti ho v Tvůrci postav.",
@@ -1716,7 +1720,7 @@ export default {
     "Hlasuj pro svůj tým a pak si vezmi postavu. Jakmile uděláš obojí, tvoje parta je ve frontě.",
   "tutorial.menu.arena.queueDone": "Vstup do fronty",
   "tutorial.menu.arena.signup":
-    "Otevři Tvoje Týmové buildy, vyber tým, který jsi vytvořil, a navrhni ho.",
+    "Otevři Tvoje Týmové buildy a vyber tým, který jsi vytvořil, abys ho navrhl.",
   "tutorial.menu.arena.signupDone": "Navrhni svůj tým",
   "tutorial.menu.arena.signupTimeout": "Čas vypršel, takže lobby vybrala tým za tebe.",
   "tutorial.menu.arena.size":

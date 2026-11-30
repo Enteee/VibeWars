@@ -353,9 +353,12 @@ Holdlobbyen er klar. At stemme og at tage en plads markerer dig som klar.
 
 **Stem.** Alle på en side kan foreslå et Holdbuild af præcis sidens
 størrelse, ét forslag hver. Dine Holdbuilds åbnes fra fanen **Dine
-Holdbuilds** til højre: søg i dem efter navn, klik på et for at se dets
-medlemmer, derefter **Foreslå dette build**; på dit eget **Træk forslag
-tilbage**. Esc lukker den. Kun dine Holdbuilds af den størrelse og uden
+Holdbuilds** til højre: søg i dem efter navn, og klik på et for at
+foreslå det, eller på dit foreslåede igen for at trække det tilbage.
+**Rediger** ved siden af hvert åbner det i Holdeditor, mens du beholder
+din plads: Gem eller Tilbage sender dig tilbage til lobbyen, og gemmer du
+dit foreslåede build, foreslås det igen, som det er nu. Esc lukker
+skuffen. Kun dine Holdbuilds af den størrelse og uden
 problemer vises; skuffen siger, hvor mange af andre størrelser den
 udelader. Alle kan stemme på et af deres sides forslag, også deres eget.
 Hvert forslag er et kort, der viser hvert medlem med sine våben, med sine

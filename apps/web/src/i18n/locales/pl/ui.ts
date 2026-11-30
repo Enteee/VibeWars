@@ -1412,7 +1412,10 @@ export default {
   "storage.teamMemberCount": "Drużyna rozmiaru {size} ma {size} członków, nie {found}.",
   "storage.teamNeedsName": "Nadaj drużynie nazwę.",
   "storage.teamNoFormatVersion": "Ta drużyna nie ma prawidłowej wersji formatu.",
-  "storage.teamNotJson": "To nie jest prawidłowy JSON. Wklej całą drużynę razem z klamrami.",
+  "storage.teamCodeDamaged":
+    "Ten kod drużyny jest ucięty lub uszkodzony. Skopiuj cały kod jeszcze raz.",
+  "storage.teamCodeOld": "Ten kod drużyny pochodzi ze starszej wersji gry. Poproś o nową kopię.",
+  "storage.teamNotCode": "To nie jest kod drużyny. Wklej cały kod zaczynający się od VWT:.",
   "storage.teamNotObject": "Drużyna musi być obiektem JSON.",
   "storage.teamPasted": {
     one: "Wklejono {name}, {count} członek. Zapisz, aby zachować.",
@@ -1540,6 +1543,8 @@ export default {
     many: "Buildy dla {size} graczy · {count} innych ukrytych",
     other: "Buildy dla {size} graczy · {count} innego ukrytego",
   },
+  "teamLobby.editBuild": "Edytuj",
+  "teamLobby.editBuildLabel": "Edytuj {name}",
   "teamLobby.escClose": "Esc ✕",
   "teamLobby.invalid": "Błędny",
   "teamLobby.leave": "Opuść",
@@ -1552,7 +1557,7 @@ export default {
   "teamLobby.noTeamBuilds": "Nie masz buildów drużyn. Stwórz je w Kreatorze drużyn.",
   "teamLobby.openSeat": "Wolne: build {professions}",
   "teamLobby.proposals": "Propozycje",
-  "teamLobby.proposeBuild": "Zaproponuj ten build",
+  "teamLobby.proposeBuild": "Zaproponuj {name}",
   "teamLobby.proposed": "zaproponowano",
   "teamLobby.proposerBuild": "Build drużyny: {name}",
   "teamLobby.search": "Szukaj w buildach drużyn…",
@@ -1566,7 +1571,7 @@ export default {
   "teamLobby.spectating": "Drużyny wybierają buildy",
   "teamLobby.teamNote": "Drużyna: {team}",
   "teamLobby.voteTitle": "Wybierz build drużyny",
-  "teamLobby.withdrawProposal": "Wycofaj propozycję",
+  "teamLobby.withdrawProposal": "Wycofaj propozycję: {name}",
   "teamLobby.yourVote": "Twój głos ✓",
 
   "teamPlay.buildCodeLoad": "To pojedynczy build. Wczytaj go w Kreatorze postaci.",
@@ -1731,7 +1736,7 @@ export default {
     "Zagłosuj na swoją drużynę, potem weź postać. Gdy zrobisz jedno i drugie, twoja grupa trafi do kolejki.",
   "tutorial.menu.arena.queueDone": "Dołącz do kolejki",
   "tutorial.menu.arena.signup":
-    "Otwórz Twoje buildy drużyn, wybierz utworzoną drużynę i zaproponuj ją.",
+    "Otwórz Twoje buildy drużyn i wybierz utworzoną drużynę, aby ją zaproponować.",
   "tutorial.menu.arena.signupDone": "Zaproponuj drużynę",
   "tutorial.menu.arena.signupTimeout": "Czas minął, więc lobby wybrało drużynę za ciebie.",
   "tutorial.menu.arena.size":

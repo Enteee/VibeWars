@@ -263,8 +263,7 @@ test.describe("the menu quest (#3540)", () => {
     await expect(tab).toHaveClass(/tutorial-pulse/);
     await tab.click();
     const drawer = page.getByRole("complementary", { name: "Your Team Builds" });
-    await drawer.getByRole("button", { name: "Duo", exact: true }).click();
-    await drawer.getByRole("button", { name: "Propose this build", exact: true }).click();
+    await drawer.getByRole("button", { name: "Propose Duo", exact: true }).click();
 
     await expect(target("team-lobby")).toHaveClass(/tutorial-pulse/);
     // The only vote ends the stage, the only seat taken the next.

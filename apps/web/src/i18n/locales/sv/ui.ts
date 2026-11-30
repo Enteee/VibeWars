@@ -1296,7 +1296,9 @@ export default {
   "storage.teamMemberCount": "Ett lag på {size} har {size} medlemmar, inte {found}.",
   "storage.teamNeedsName": "Ge laget ett namn.",
   "storage.teamNoFormatVersion": "Det här laget har ingen användbar formatversion.",
-  "storage.teamNotJson": "Det där är inte giltig JSON. Klistra in hela laget, med klamrarna.",
+  "storage.teamCodeDamaged": "Den lagkoden är avkortad eller skadad. Kopiera hela koden igen.",
+  "storage.teamCodeOld": "Den lagkoden kommer från en äldre version av spelet. Be om en ny kopia.",
+  "storage.teamNotCode": "Det är ingen lagkod. Klistra in hela koden, som börjar med VWT:.",
   "storage.teamNotObject": "Ett lag måste vara ett JSON-objekt.",
   "storage.teamPasted": {
     one: "Klistrade in {name}, {count} medlem. Spara för att behålla det.",
@@ -1414,6 +1416,8 @@ export default {
     one: "Visar builds för {size} spelare · {count} annan dold",
     other: "Visar builds för {size} spelare · {count} andra dolda",
   },
+  "teamLobby.editBuild": "Redigera",
+  "teamLobby.editBuildLabel": "Redigera {name}",
   "teamLobby.escClose": "Esc ✕",
   "teamLobby.invalid": "Ogiltig",
   "teamLobby.leave": "Lämna",
@@ -1424,7 +1428,7 @@ export default {
   "teamLobby.noTeamBuilds": "Du har inga lagbuilds. Skapa en i Lagbyggaren.",
   "teamLobby.openSeat": "Ledig: {professions}-build",
   "teamLobby.proposals": "Förslag",
-  "teamLobby.proposeBuild": "Föreslå builden",
+  "teamLobby.proposeBuild": "Föreslå {name}",
   "teamLobby.proposed": "föreslagen",
   "teamLobby.proposerBuild": "Lagbuild från {name}",
   "teamLobby.search": "Sök bland dina lagbuilds…",
@@ -1437,7 +1441,7 @@ export default {
   "teamLobby.spectating": "Lagen väljer sina builds",
   "teamLobby.teamNote": "Lag: {team}",
   "teamLobby.voteTitle": "Välj en lagbuild",
-  "teamLobby.withdrawProposal": "Dra tillbaka förslag",
+  "teamLobby.withdrawProposal": "Dra tillbaka förslaget: {name}",
   "teamLobby.yourVote": "Din röst ✓",
 
   "teamPlay.buildCodeLoad": "Det är ett enskilt bygge. Ladda det i Karaktärsbyggaren.",
@@ -1596,7 +1600,8 @@ export default {
   "tutorial.menu.arena.queue":
     "Rösta på ditt lag och ta sedan en karaktär. När båda är gjorda står din grupp i kön.",
   "tutorial.menu.arena.queueDone": "Ställ dig i kön",
-  "tutorial.menu.arena.signup": "Öppna Dina lagbuilds, välj laget du gjorde och föreslå det.",
+  "tutorial.menu.arena.signup":
+    "Öppna Dina lagbuilds och välj laget du gjorde för att föreslå det.",
   "tutorial.menu.arena.signupDone": "Föreslå ditt lag",
   "tutorial.menu.arena.signupTimeout": "Tiden tog slut, så lobbyn valde ett lag åt dig.",
   "tutorial.menu.arena.size": "Sätt lagstorleken till 2v2. Bara lag av samma storlek möts.",

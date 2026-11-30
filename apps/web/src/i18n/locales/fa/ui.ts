@@ -1294,7 +1294,9 @@ export default {
   "storage.teamMemberCount": "تیم {size} نفره {size} عضو دارد، نه {found}.",
   "storage.teamNeedsName": "برای تیم نامی بگذار.",
   "storage.teamNoFormatVersion": "این تیم نسخهٔ قالب قابل‌استفاده‌ای ندارد.",
-  "storage.teamNotJson": "این JSON معتبر نیست. کل تیم را همراه با آکولادها بچسبان.",
+  "storage.teamCodeDamaged": "این کد تیم بریده یا خراب است. کل کد را دوباره کپی کن.",
+  "storage.teamCodeOld": "این کد تیم از نسخهٔ قدیمی‌تر بازی است. یک نسخهٔ تازه بخواه.",
+  "storage.teamNotCode": "این کد تیم نیست. کل کد را که با VWT: شروع می‌شود بچسبان.",
   "storage.teamNotObject": "تیم باید یک شیء JSON باشد.",
   "storage.teamPasted": {
     one: "{name} با {count} عضو چسبانده شد. برای نگه داشتن ذخیره کن.",
@@ -1411,6 +1413,8 @@ export default {
     one: "نمایش بیلدهای {size} نفره · {count} مورد دیگر پنهان",
     other: "نمایش بیلدهای {size} نفره · {count} مورد دیگر پنهان",
   },
+  "teamLobby.editBuild": "ویرایش",
+  "teamLobby.editBuildLabel": "ویرایش {name}",
   "teamLobby.escClose": "Esc ✕",
   "teamLobby.invalid": "نامعتبر",
   "teamLobby.leave": "خروج",
@@ -1422,7 +1426,7 @@ export default {
   "teamLobby.noTeamBuilds": "بیلد تیمی نداری. یکی در تیم‌ساز بساز.",
   "teamLobby.openSeat": "باز: بیلد {professions}",
   "teamLobby.proposals": "پیشنهادها",
-  "teamLobby.proposeBuild": "پیشنهاد این بیلد",
+  "teamLobby.proposeBuild": "پیشنهاد {name}",
   "teamLobby.proposed": "پیشنهاد شد",
   "teamLobby.proposerBuild": "بیلد تیمی {name}",
   "teamLobby.search": "جستجوی بیلدهای تیمی‌ات…",
@@ -1435,7 +1439,7 @@ export default {
   "teamLobby.spectating": "تیم‌ها در حال انتخاب بیلدند",
   "teamLobby.teamNote": "تیم: {team}",
   "teamLobby.voteTitle": "یک بیلد تیمی انتخاب کن",
-  "teamLobby.withdrawProposal": "پس گرفتن پیشنهاد",
+  "teamLobby.withdrawProposal": "پس گرفتن پیشنهاد: {name}",
   "teamLobby.yourVote": "رأی تو ✓",
 
   "teamPlay.buildCodeLoad": "این یک بیلد تکی است. آن را در شخصیت‌ساز بارگذاری کن.",
@@ -1595,7 +1599,7 @@ export default {
     "به تیمت رأی بده، بعد یک شخصیت بردار. وقتی هر دو انجام شد، گروهت در صف قرار می‌گیرد.",
   "tutorial.menu.arena.queueDone": "وارد صف شو",
   "tutorial.menu.arena.signup":
-    "بیلدهای تیمی تو را باز کن، تیمی را که ساختی انتخاب کن و پیشنهادش بده.",
+    "بیلدهای تیمی تو را باز کن و تیمی را که ساختی انتخاب کن تا پیشنهادش بدهی.",
   "tutorial.menu.arena.signupDone": "تیمت را پیشنهاد بده",
   "tutorial.menu.arena.signupTimeout": "زمان تمام شد، پس لابی برایت تیمی انتخاب کرد.",
   "tutorial.menu.arena.size":

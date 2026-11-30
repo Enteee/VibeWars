@@ -1370,8 +1370,12 @@ export default {
   "storage.teamMemberCount": "Una squadra da {size} ha {size} membri, non {found}.",
   "storage.teamNeedsName": "Dai un nome alla squadra.",
   "storage.teamNoFormatVersion": "Questa squadra non ha una versione di formato utilizzabile.",
-  "storage.teamNotJson":
-    "Non è un JSON valido. Incolla l'intera squadra, parentesi graffe comprese.",
+  "storage.teamCodeDamaged":
+    "Questo codice squadra è troncato o danneggiato. Copia di nuovo il codice intero.",
+  "storage.teamCodeOld":
+    "Questo codice squadra viene da una versione precedente del gioco. Chiedine una copia nuova.",
+  "storage.teamNotCode":
+    "Questo non è un codice squadra. Incolla il codice intero, che inizia con VWT:.",
   "storage.teamNotObject": "Una squadra deve essere un oggetto JSON.",
   "storage.teamPasted": {
     one: "{name} incollata, {count} membro. Salva per conservarla.",
@@ -1495,6 +1499,8 @@ export default {
     many: "Build da {size} giocatori · altre {count} nascoste",
     other: "Build da {size} giocatori · altre {count} nascoste",
   },
+  "teamLobby.editBuild": "Modifica",
+  "teamLobby.editBuildLabel": "Modifica {name}",
   "teamLobby.escClose": "Esc ✕",
   "teamLobby.invalid": "Non valida",
   "teamLobby.leave": "Esci",
@@ -1507,7 +1513,7 @@ export default {
   "teamLobby.noTeamBuilds": "Non hai Build di squadra. Creane una nell'Editor squadre.",
   "teamLobby.openSeat": "Libero: build {professions}",
   "teamLobby.proposals": "Proposte",
-  "teamLobby.proposeBuild": "Proponi questa build",
+  "teamLobby.proposeBuild": "Proponi {name}",
   "teamLobby.proposed": "proposta",
   "teamLobby.proposerBuild": "Build di squadra di {name}",
   "teamLobby.search": "Cerca tra le tue Build di squadra…",
@@ -1521,7 +1527,7 @@ export default {
   "teamLobby.spectating": "Le squadre stanno scegliendo le build",
   "teamLobby.teamNote": "Squadra: {team}",
   "teamLobby.voteTitle": "Scegli una build di squadra",
-  "teamLobby.withdrawProposal": "Ritira proposta",
+  "teamLobby.withdrawProposal": "Ritira la proposta: {name}",
   "teamLobby.yourVote": "Il tuo voto ✓",
 
   "teamPlay.buildCodeLoad": "Questa è una singola build. Caricala nell'Editor personaggi.",
@@ -1684,7 +1690,7 @@ export default {
     "Vota la tua squadra, poi prendi un personaggio. Fatte entrambe le cose, il tuo gruppo è in coda.",
   "tutorial.menu.arena.queueDone": "Entra in coda",
   "tutorial.menu.arena.signup":
-    "Apri Le tue Build di squadra, scegli la squadra che hai creato e proponila.",
+    "Apri Le tue Build di squadra e scegli la squadra che hai creato per proporla.",
   "tutorial.menu.arena.signupDone": "Proponi la tua squadra",
   "tutorial.menu.arena.signupTimeout":
     "Il tempo è scaduto, quindi la lobby ha scelto una squadra per te.",

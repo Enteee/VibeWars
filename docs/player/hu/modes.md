@@ -377,8 +377,11 @@ jelöl.
 **Szavazás.** Egy oldalon bárki javasolhat egy pontosan akkora
 Csapatbuildet, amekkora az oldal, mindenki egyet. A Csapatbuildjeid a
 jobb oldali **Csapatbuildjeid** fülről nyílnak: keress köztük név
-szerint, kattints egyre, hogy lásd a tagjait, aztán **Javaslom ezt a
-buildet**; a sajátodon **Javaslat visszavonása**. Az Esc bezárja. Csak
+szerint, és kattints egyre, hogy javasold, vagy újra a javasoltadra, hogy
+visszavond. A mindegyik melletti **Szerkesztés** megnyitja a
+Csapatszerkesztőben, miközben megtartod a helyed: a Mentés vagy a Vissza
+visszavisz a lobbiba, és a javasolt buildod mentése újra javasolja
+olyannak, amilyen most. Az Esc bezárja a fiókot. Csak
 az ilyen méretű, probléma nélküli Csapatbuildjeid szerepelnek; a fiók
 kiírja, hány más méretűt hagy ki. Bárki szavazhat az oldala
 javaslatainak egyikére, a sajátját is beleértve. Minden javaslat egy

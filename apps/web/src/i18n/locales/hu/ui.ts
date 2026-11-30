@@ -1304,8 +1304,10 @@ export default {
   "storage.teamMemberCount": "{size} fős csapatnak {size} tagja van, nem {found}.",
   "storage.teamNeedsName": "Adj nevet a csapatnak.",
   "storage.teamNoFormatVersion": "Ennek a csapatnak nincs használható formátumverziója.",
-  "storage.teamNotJson":
-    "Ez nem érvényes JSON. Illeszd be a teljes csapatot, a kapcsos zárójelekkel együtt.",
+  "storage.teamCodeDamaged": "Ez a csapatkód csonka vagy sérült. Másold ki újra az egész kódot.",
+  "storage.teamCodeOld":
+    "Ez a csapatkód a játék egy régebbi verziójából származik. Kérj új másolatot.",
+  "storage.teamNotCode": "Ez nem csapatkód. Illeszd be az egész kódot, amely VWT: kezdetű.",
   "storage.teamNotObject": "A csapatnak JSON-objektumnak kell lennie.",
   "storage.teamPasted": {
     one: "Beillesztve: {name}, {count} tag. A megtartáshoz mentsd.",
@@ -1423,6 +1425,8 @@ export default {
     one: "{size} fős buildek · {count} további elrejtve",
     other: "{size} fős buildek · {count} további elrejtve",
   },
+  "teamLobby.editBuild": "Szerkesztés",
+  "teamLobby.editBuildLabel": "{name} szerkesztése",
   "teamLobby.escClose": "Esc ✕",
   "teamLobby.invalid": "Érvénytelen",
   "teamLobby.leave": "Kilép",
@@ -1434,7 +1438,7 @@ export default {
   "teamLobby.noTeamBuilds": "Nincs csapatbuildod. Készíts egyet a Csapatszerkesztőben.",
   "teamLobby.openSeat": "Szabad: {professions} build",
   "teamLobby.proposals": "Javaslatok",
-  "teamLobby.proposeBuild": "Javaslom ezt a buildet",
+  "teamLobby.proposeBuild": "{name} javaslata",
   "teamLobby.proposed": "javasolva",
   "teamLobby.proposerBuild": "Csapatbuild: {name}",
   "teamLobby.search": "Csapatbuildek keresése…",
@@ -1448,7 +1452,7 @@ export default {
   "teamLobby.spectating": "A csapatok választják a buildjeiket",
   "teamLobby.teamNote": "Csapat: {team}",
   "teamLobby.voteTitle": "Válassz csapatbuildet",
-  "teamLobby.withdrawProposal": "Javaslat visszavonása",
+  "teamLobby.withdrawProposal": "Javaslat visszavonása: {name}",
   "teamLobby.yourVote": "A szavazatod ✓",
 
   "teamPlay.buildCodeLoad": "Ez egyetlen build. Töltsd be a Karakterszerkesztőben.",
@@ -1610,7 +1614,7 @@ export default {
     "Szavazz a csapatodra, majd válassz egy karaktert. Ha mindkettő megvan, a csapatod sorba áll.",
   "tutorial.menu.arena.queueDone": "Állj sorba",
   "tutorial.menu.arena.signup":
-    "Nyisd meg a Csapatbuildjeid fület, válaszd az általad készített csapatot, és javasold.",
+    "Nyisd meg a Csapatbuildjeid fület, és válaszd ki az általad készített csapatot, hogy javasold.",
   "tutorial.menu.arena.signupDone": "Javasold a csapatod",
   "tutorial.menu.arena.signupTimeout": "Lejárt az idő, ezért a lobby választott neked csapatot.",
   "tutorial.menu.arena.size":

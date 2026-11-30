@@ -2,8 +2,10 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { BUILD_FORMAT_VERSION } from "../apps/web/src/storage/build-transfer.js";
 import { TEAM_FORMAT_VERSION } from "../apps/web/src/storage/team-transfer.js";
+import { encodeTeamCode } from "../apps/web/src/storage/team-code.js";
 import { PROFESSIONS } from "../packages/game-core/src/professions.js";
 import { STARTER_BUILDS } from "../packages/game-core/src/starter-builds.js";
+import { openLibraryGroup } from "./helpers/library.js";
 import { joinFriend, openRail } from "./helpers/menu.js";
 import { hostLobby, openPeers, proposeTeam, setTeamSize } from "./helpers/peers.js";
 import { PIXEL_8A_LANDSCAPE } from "./helpers/phone.js";
@@ -24,6 +26,11 @@ const FIRST_PROFESSIONS = [FOUR[0]?.primaryProfession, FOUR[0]?.secondaryProfess
   .flatMap((id) => (id === undefined ? [] : [PROFESSIONS[id].name]))
   .join(" / ");
 
+/** `text` as a regular expression that matches it literally. */
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 /** Paste `text` onto `target`, as Ctrl+V would. */
 async function paste(target: Locator, text: string): Promise<void> {
   await target.evaluate((element, pasted) => {
@@ -41,7 +48,7 @@ async function paste(target: Locator, text: string): Promise<void> {
  * type, and a stale one fails the paste out loud.
  */
 function fourCode(name = "Four"): string {
-  return JSON.stringify({
+  const team = JSON.stringify({
     format: "vibewars.team",
     formatVersion: TEAM_FORMAT_VERSION,
     name,
@@ -53,6 +60,7 @@ function fourCode(name = "Four"): string {
       secondaryProfession: build.secondaryProfession ?? null,
     })),
   });
+  return encodeTeamCode(team);
 }
 
 /** On the menu, play as `name`: the name is read when the lobby is entered. */
@@ -102,19 +110,65 @@ test("#1460: two players and a bot propose, vote, take seats and play the claime
     }
     await expect(host.locator(".team-lobby-empty")).toBeVisible();
     // Proposing is from the Your Team Builds drawer (#2116): open it,
-    // expand the Four's row, and propose it.
+    // and click the Four's row (#4383).
     for (const page of [host, guest]) {
       await proposeTeam(page, "Four");
     }
-    // Opened again, the drawer marks it as yours, and offers to withdraw.
-    await host.getByRole("button", { name: "Your Team Builds", exact: true }).click();
+    // Opened again, the drawer marks it as yours, whose click withdraws it.
+    const tab = host.getByRole("button", { name: "Your Team Builds", exact: true });
+    await tab.click();
     const drawer = host.getByRole("complementary", { name: "Your Team Builds" });
     await expect(drawer.locator(".team-lobby-drawer-row.is-proposed")).toContainText("proposed");
-    await drawer.getByRole("button", { name: "Four", exact: true }).click();
-    await expect(drawer.getByRole("button", { name: "Withdraw proposal" })).toBeVisible();
+    await expect(
+      drawer.getByRole("button", { name: "Withdraw proposal: Four", exact: true }),
+    ).toBeVisible();
     await host.keyboard.press("Escape");
     await expect(drawer).toBeHidden();
     await expect(host.locator(".screen-team-lobby")).toBeVisible();
+    for (const page of [host, guest]) {
+      await expect(page.locator(".team-lobby-proposals .play-card")).toHaveCount(2);
+    }
+
+    // Edit opens it in Team Builder, and the seat stays (#4383, Q230):
+    // Back is the lobby again, its drawer closed, the proposal standing.
+    await tab.click();
+    await drawer.getByRole("button", { name: "Edit Four", exact: true }).click();
+    await expect(host.locator(".team-editor")).toBeVisible();
+    await host.keyboard.press("Escape");
+    await expect(host.locator(".team-lobby-stage")).toHaveText("Choose a team build");
+    await expect(drawer).toBeHidden();
+    for (const page of [host, guest]) {
+      await expect(page.locator(".team-lobby-proposals .play-card")).toHaveCount(2);
+    }
+    // Edited and saved, the proposed build is proposed again, as it is now:
+    // the guest's card of it shows the skill put on its first member's bar.
+    await tab.click();
+    await drawer.getByRole("button", { name: "Edit Four", exact: true }).click();
+    await host.getByRole("textbox", { name: "team name" }).fill("Four Renamed");
+    await host.getByRole("tab", { name: "Skills", exact: true }).click();
+    await openLibraryGroup(host);
+    const added = host.locator(".team-picker .skill-box:not(.is-elite):not(.is-equipped)").first();
+    const addedName = (await added.locator(".skill-box-name").textContent()) ?? "";
+    expect(addedName).not.toBe("");
+    const addedId = (await added.getAttribute("data-skill-id")) ?? "";
+    expect(addedId).not.toBe("");
+    const last = host.locator(".team-grid .team-row").first().locator(".team-skill").last();
+    await added.dragTo(last);
+    await expect(last).toHaveAttribute("data-skill-id", addedId);
+    await host.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(
+      guest
+        .getByRole("button", { name: "Host's team build" })
+        .locator(".play-card-member")
+        .first()
+        .locator(".mini-skill-bar"),
+    ).toHaveAttribute("aria-label", new RegExp(`(^|, )${escapeRegExp(addedName)}$`));
+    await expect(host.locator(".team-lobby-stage")).toHaveText("Choose a team build");
+    await tab.click();
+    await expect(drawer.locator(".team-lobby-drawer-row.is-proposed")).toContainText(
+      "Four Renamed",
+    );
+    await host.keyboard.press("Escape");
     for (const page of [host, guest]) {
       await expect(page.locator(".team-lobby-proposals .play-card")).toHaveCount(2);
     }
@@ -209,7 +263,9 @@ test("#3929: on a phone, someone's proposal keeps the open drawer where it was s
     await host.getByRole("button", { name: "Your Team Builds", exact: true }).click();
     const drawer = host.getByRole("complementary", { name: "Your Team Builds" });
     const body = drawer.locator(".team-lobby-drawer-body");
-    await expect(drawer.getByRole("button", { name: "Four 10", exact: true })).toHaveCount(1);
+    await expect(drawer.getByRole("button", { name: "Propose Four 10", exact: true })).toHaveCount(
+      1,
+    );
     expect(
       await body.evaluate((element) => element.scrollHeight - element.clientHeight),
     ).toBeGreaterThanOrEqual(100);
@@ -232,8 +288,7 @@ test("#3929: on a phone, someone's proposal keeps the open drawer where it was s
     expect(Math.abs(after - scrolled)).toBeLessThanOrEqual(1);
 
     // The host proposes from down the list; the drawer closes as before.
-    await drawer.getByRole("button", { name: "Four 10", exact: true }).click();
-    await drawer.getByRole("button", { name: "Propose this build", exact: true }).click();
+    await drawer.getByRole("button", { name: "Propose Four 10", exact: true }).click();
     await expect(drawer).toBeHidden();
     for (const page of [host, guest]) {
       await expect(page.locator(".team-lobby-proposals .play-card")).toHaveCount(2);

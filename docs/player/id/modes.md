@@ -326,9 +326,10 @@ Tim siap. Memberi suara dan mengambil kursi menandaimu siap.
 
 **Voting.** Siapa pun di sebuah sisi boleh mengusulkan Build Tim yang ukurannya persis sama dengan
 ukuran sisinya, satu usulan per orang. Build Tim-mu terbuka dari tab **Build
-Timmu** di kanan: cari berdasarkan nama, klik salah satunya untuk melihat
-anggotanya, lalu **Usulkan build ini**; pada usulanmu, **Tarik
-usulan**. Esc menutupnya. Hanya Build Tim-mu dengan ukuran itu dan
+Timmu** di kanan: cari berdasarkan nama, dan klik salah satunya untuk mengusulkannya, atau klik
+lagi usulanmu untuk menariknya. **Ubah**, di samping masing-masing, membukanya di Pembuat Tim
+sementara kursimu tetap kamu pegang: Simpan atau Kembali membawamu kembali ke lobi, dan menyimpan
+build yang kamu usulkan akan mengusulkannya lagi seperti sekarang. Esc menutup laci itu. Hanya Build Tim-mu dengan ukuran itu dan
 tanpa masalah yang ditampilkan; laci itu menyebutkan berapa banyak build ukuran lain yang
 tidak ditampilkan. Siapa pun boleh memberi suara untuk salah satu usulan
 sisinya, termasuk usulannya sendiri. Setiap usulan adalah kartu

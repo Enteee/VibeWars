@@ -217,7 +217,7 @@ It teaches the menu one step at a time, and the record is `done` only once its l
      character in it, fill it until it has no problems, and save it.
   4. **Modes** (`modes`, #3543): open each of the rail's five modes and read one line on it.
   5. **Arena** (`arena`, #3544): open Team Arena, set the size to 2v2, press Find a match,
-     propose the team from step 3 from **Your Team Builds** in the Team Lobby (any playable
+     propose the team from step 3 by clicking it in **Your Team Builds** in the Team Lobby (any playable
      team of two, if it offers not that one), then vote and take a seat until the party is
      queued. The overlay lifts, "You're in the queue. Good luck." shows in the panel for 5 s
      or until clicked, and the record is `done`. The tutorial never leaves the queue for the

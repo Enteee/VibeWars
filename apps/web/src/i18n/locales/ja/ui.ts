@@ -1237,7 +1237,12 @@ export default {
   "storage.teamMemberCount": "{size}人チームのメンバーは{size}人です。{found}人ではありません。",
   "storage.teamNeedsName": "チームに名前を付けてください。",
   "storage.teamNoFormatVersion": "このチームには使用可能な形式バージョンがありません。",
-  "storage.teamNotJson": "有効なJSONではありません。波括弧を含めてチーム全体を貼り付けてください。",
+  "storage.teamCodeDamaged":
+    "このチームコードは途中で切れているか壊れています。コード全体をもう一度コピーしてください。",
+  "storage.teamCodeOld":
+    "このチームコードはゲームの古いバージョンのものです。新しいコピーをもらってください。",
+  "storage.teamNotCode":
+    "これはチームコードではありません。VWT: で始まるコード全体を貼り付けてください。",
   "storage.teamNotObject": "チームはJSONオブジェクトである必要があります。",
   "storage.teamPasted": {
     other: "{name}を貼り付けました (メンバー{count}人)。保存すると維持されます。",
@@ -1353,6 +1358,8 @@ export default {
   "teamLobby.crumbTeam": "チームロビー · チーム{team}",
   "teamLobby.drawerShowing": "{size}人用ビルドを表示中",
   "teamLobby.drawerShowingHidden": { other: "{size}人用ビルドを表示中 · 他{count}件は非表示" },
+  "teamLobby.editBuild": "編集",
+  "teamLobby.editBuildLabel": "{name}を編集",
   "teamLobby.escClose": "Esc ✕",
   "teamLobby.invalid": "無効",
   "teamLobby.leave": "退出",
@@ -1364,7 +1371,7 @@ export default {
   "teamLobby.noTeamBuilds": "チームビルドがありません。チーム編集で作成してください。",
   "teamLobby.openSeat": "空席: {professions}ビルド",
   "teamLobby.proposals": "提案",
-  "teamLobby.proposeBuild": "このビルドを提案",
+  "teamLobby.proposeBuild": "{name}を提案",
   "teamLobby.proposed": "提案済み",
   "teamLobby.proposerBuild": "{name}のチームビルド",
   "teamLobby.search": "チームビルドを検索…",
@@ -1377,7 +1384,7 @@ export default {
   "teamLobby.spectating": "各チームがビルドを選択中です",
   "teamLobby.teamNote": "チーム: {team}",
   "teamLobby.voteTitle": "チームビルドを選択",
-  "teamLobby.withdrawProposal": "提案を取り下げる",
+  "teamLobby.withdrawProposal": "提案を取り下げる: {name}",
   "teamLobby.yourVote": "あなたの投票 ✓",
 
   "teamPlay.buildCodeLoad": "これは単体のビルドです。キャラクター編集で読み込んでください。",
