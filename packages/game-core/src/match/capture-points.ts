@@ -38,6 +38,8 @@ export interface CapturePointState {
   readonly capturer: number | null;
   /** From 0 to 1; an owned shrine is its owner's at 1 until a foe drains it. */
   readonly progress: number;
+  /** The teams with living presence on it, in team order, when two or more do; else `[]` (#4385). */
+  readonly contested: readonly number[];
 }
 
 /** A shrine on the map, and how it stands. */
@@ -58,6 +60,7 @@ export function initialCapturePoints(sites: readonly CapturePointSite[]): Captur
     owner: null,
     capturer: null,
     progress: 0,
+    contested: [],
   }));
 }
 
@@ -91,7 +94,8 @@ export function netPips(
 
 /**
  * Each shrine `dt` seconds on. `presence[i]` holds each team's pips on
- * shrine `i`. A shrine nobody moves keeps its progress.
+ * shrine `i`. A shrine nobody moves keeps its progress; one two or more
+ * teams stand on is contested by them (#4385), whether or not it moves.
  */
 export function stepCapturePoints<T extends CapturePointState>(
   state: readonly T[],
@@ -100,12 +104,19 @@ export function stepCapturePoints<T extends CapturePointState>(
 ): { readonly state: readonly T[] } {
   return {
     state: state.map((point, i) => {
-      const moving = netPips(presence[i] ?? new Map<number, number>());
+      const pips = presence[i] ?? new Map<number, number>();
+      const present = [...pips].filter(([, count]) => count > 0).map(([team]) => team);
+      const contested = present.length >= 2 ? present.sort((a, b) => a - b) : [];
+      const moving = netPips(pips);
       if (moving === undefined) {
-        return point;
+        return contested.length === 0 && point.contested.length === 0
+          ? point
+          : { ...point, contested };
       }
       const amount = (Math.abs(moving.net) / MAX_PIPS / CAPTURE_SECONDS) * dt;
-      return moving.net > 0 ? capture(point, moving.team, amount) : neutralise(point, amount);
+      const moved =
+        moving.net > 0 ? capture(point, moving.team, amount) : neutralise(point, amount);
+      return { ...moved, contested };
     }),
   };
 }

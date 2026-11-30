@@ -1709,6 +1709,7 @@ export function createMatchHost(options: MatchHostOptions): MatchHost {
       capturer: wireTeam(point.capturer),
       // Within [0, 1] by construction; rounded as the other floats are.
       progress: round(point.progress, 3),
+      contested: point.contested.flatMap((team) => wireTeam(team) ?? []),
     })),
   });
 

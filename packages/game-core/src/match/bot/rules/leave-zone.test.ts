@@ -108,6 +108,7 @@ describe("leave-zone: a bot steps out of harmful ground (#3026)", () => {
       owner: null,
       capturer: null,
       progress: 0,
+      contested: [],
     };
     const intent = askBot(sim, "bot", { ...burning, capturePoints: [shrine] });
     expect(intent.moveTo).toBeUndefined();
