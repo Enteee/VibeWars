@@ -183,7 +183,7 @@ test("a closed lobby takes nobody with its invite link; opened it does, and clos
 }) => {
   // The first join waits out the 20 s no-answer: a closed, empty lobby's
   // host is in no room at all.
-  test.setTimeout(150_000);
+  test.setTimeout(90_000);
   const { context, pages } = await openPeers(browser, 3);
   const [host, guest, late] = pages as [Page, Page, Page];
 
