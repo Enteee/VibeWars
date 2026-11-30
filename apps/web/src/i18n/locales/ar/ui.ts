@@ -1472,7 +1472,9 @@ export default {
   "storage.teamMemberCount": "فريق من {size} يضم {size} أعضاء، لا {found}.",
   "storage.teamNeedsName": "امنح الفريق اسمًا.",
   "storage.teamNoFormatVersion": "ليس لهذا الفريق إصدار تنسيق صالح.",
-  "storage.teamNotJson": "هذا ليس JSON صالحًا. الصق الفريق كاملًا مع الأقواس.",
+  "storage.teamCodeDamaged": "كود الفريق هذا مقطوع أو تالف. انسخ الكود كاملًا مرة أخرى.",
+  "storage.teamCodeOld": "كود الفريق هذا من إصدار أقدم من اللعبة. اطلب نسخة جديدة.",
+  "storage.teamNotCode": "هذا ليس كود فريق. الصق الكود كاملًا، بدءًا من VWT:.",
   "storage.teamNotObject": "يجب أن يكون الفريق كائن JSON.",
   "storage.teamPasted": {
     zero: "تم لصق {name}، {count} عضو. احفظه للاحتفاظ به.",

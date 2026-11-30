@@ -1370,8 +1370,12 @@ export default {
   "storage.teamMemberCount": "Una squadra da {size} ha {size} membri, non {found}.",
   "storage.teamNeedsName": "Dai un nome alla squadra.",
   "storage.teamNoFormatVersion": "Questa squadra non ha una versione di formato utilizzabile.",
-  "storage.teamNotJson":
-    "Non è un JSON valido. Incolla l'intera squadra, parentesi graffe comprese.",
+  "storage.teamCodeDamaged":
+    "Questo codice squadra è troncato o danneggiato. Copia di nuovo il codice intero.",
+  "storage.teamCodeOld":
+    "Questo codice squadra viene da una versione precedente del gioco. Chiedine una copia nuova.",
+  "storage.teamNotCode":
+    "Questo non è un codice squadra. Incolla il codice intero, che inizia con VWT:.",
   "storage.teamNotObject": "Una squadra deve essere un oggetto JSON.",
   "storage.teamPasted": {
     one: "{name} incollata, {count} membro. Salva per conservarla.",

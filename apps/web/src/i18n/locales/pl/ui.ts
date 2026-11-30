@@ -1412,7 +1412,10 @@ export default {
   "storage.teamMemberCount": "Drużyna rozmiaru {size} ma {size} członków, nie {found}.",
   "storage.teamNeedsName": "Nadaj drużynie nazwę.",
   "storage.teamNoFormatVersion": "Ta drużyna nie ma prawidłowej wersji formatu.",
-  "storage.teamNotJson": "To nie jest prawidłowy JSON. Wklej całą drużynę razem z klamrami.",
+  "storage.teamCodeDamaged":
+    "Ten kod drużyny jest ucięty lub uszkodzony. Skopiuj cały kod jeszcze raz.",
+  "storage.teamCodeOld": "Ten kod drużyny pochodzi ze starszej wersji gry. Poproś o nową kopię.",
+  "storage.teamNotCode": "To nie jest kod drużyny. Wklej cały kod zaczynający się od VWT:.",
   "storage.teamNotObject": "Drużyna musi być obiektem JSON.",
   "storage.teamPasted": {
     one: "Wklejono {name}, {count} członek. Zapisz, aby zachować.",

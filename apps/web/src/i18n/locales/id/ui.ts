@@ -1236,8 +1236,9 @@ export default {
   "storage.teamMemberCount": "Tim {size} punya {size} anggota, bukan {found}.",
   "storage.teamNeedsName": "Beri nama timnya.",
   "storage.teamNoFormatVersion": "Tim ini tidak punya versi format yang bisa dipakai.",
-  "storage.teamNotJson":
-    "Itu bukan JSON yang valid. Tempel seluruh tim, termasuk kurung kurawalnya.",
+  "storage.teamCodeDamaged": "Kode tim itu terpotong atau rusak. Salin lagi seluruh kodenya.",
+  "storage.teamCodeOld": "Kode tim itu dari versi game yang lebih lama. Minta salinan baru.",
+  "storage.teamNotCode": "Itu bukan kode tim. Tempel seluruh kode, yang diawali VWT:.",
   "storage.teamNotObject": "Tim harus berupa objek JSON.",
   "storage.teamPasted": { other: "{name} ditempel, {count} anggota. Simpan agar tidak hilang." },
   "storage.teamSize": "ukuran harus 2, 4, atau 8",

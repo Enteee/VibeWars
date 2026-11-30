@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { BUILD_FORMAT_VERSION } from "../../apps/web/src/storage/build-transfer.js";
 import { TEAM_FORMAT_VERSION } from "../../apps/web/src/storage/team-transfer.js";
+import { encodeTeamCode } from "../../apps/web/src/storage/team-code.js";
 import { STARTER_BUILDS } from "../../packages/game-core/src/starter-builds.js";
 import { projection } from "../camera.js";
 import { hudMenuRow } from "./hud-menu.js";
@@ -15,7 +16,7 @@ export const FLAT_MAP = "bench-flat";
 
 /** A team code of two starter builds, each with a skill (#3544): a playable team of two. */
 export function duoCode(): string {
-  return JSON.stringify({
+  const team = JSON.stringify({
     format: "vibewars.team",
     formatVersion: TEAM_FORMAT_VERSION,
     name: "Duo",
@@ -27,6 +28,7 @@ export function duoCode(): string {
       secondaryProfession: build.secondaryProfession ?? null,
     })),
   });
+  return encodeTeamCode(team);
 }
 export const RAISED_MAP = "arena-crossroads";
 /** Where the pair arrives in the canyon (#3247), its arrival pad. */

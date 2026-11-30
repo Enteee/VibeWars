@@ -1295,7 +1295,9 @@ export default {
   "storage.teamMemberCount": "Et hold på {size} har {size} medlemmer, ikke {found}.",
   "storage.teamNeedsName": "Giv holdet et navn.",
   "storage.teamNoFormatVersion": "Dette hold har ingen brugbar formatversion.",
-  "storage.teamNotJson": "Det er ikke gyldig JSON. Indsæt hele holdet, inklusive klammerne.",
+  "storage.teamCodeDamaged": "Den holdkode er afkortet eller beskadiget. Kopiér hele koden igen.",
+  "storage.teamCodeOld": "Den holdkode er fra en ældre version af spillet. Bed om en ny kopi.",
+  "storage.teamNotCode": "Det er ikke en holdkode. Indsæt hele koden, der starter med VWT:.",
   "storage.teamNotObject": "Et hold skal være et JSON-objekt.",
   "storage.teamPasted": {
     one: "{name} indsat, {count} medlem. Gem for at beholde det.",

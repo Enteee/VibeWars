@@ -1297,7 +1297,9 @@ export default {
   "storage.teamMemberCount": "{size} kişilik takımda {size} üye olur, {found} değil.",
   "storage.teamNeedsName": "Takıma bir ad ver.",
   "storage.teamNoFormatVersion": "Bu takımın kullanılabilir bir biçim sürümü yok.",
-  "storage.teamNotJson": "Bu geçerli JSON değil. Süslü parantezlerle birlikte tüm takımı yapıştır.",
+  "storage.teamCodeDamaged": "Bu takım kodu kesik ya da bozuk. Kodun tamamını yeniden kopyala.",
+  "storage.teamCodeOld": "Bu takım kodu oyunun eski bir sürümünden. Yeni bir kopya iste.",
+  "storage.teamNotCode": "Bu bir takım kodu değil. VWT: ile başlayan kodun tamamını yapıştır.",
   "storage.teamNotObject": "Takım bir JSON nesnesi olmalı.",
   "storage.teamPasted": {
     one: "{name} yapıştırıldı, {count} üye. Saklamak için kaydet.",

@@ -1401,7 +1401,9 @@ export default {
   "storage.teamMemberCount": "Tým velikosti {size} má {size} členů, ne {found}.",
   "storage.teamNeedsName": "Pojmenuj tým.",
   "storage.teamNoFormatVersion": "Tento tým nemá použitelnou verzi formátu.",
-  "storage.teamNotJson": "To není platný JSON. Vlož celý tým včetně složených závorek.",
+  "storage.teamCodeDamaged": "Tento kód týmu je useknutý nebo poškozený. Zkopíruj celý kód znovu.",
+  "storage.teamCodeOld": "Tento kód týmu je ze starší verze hry. Požádej o novou kopii.",
+  "storage.teamNotCode": "To není kód týmu. Vlož celý kód, začínající VWT:.",
   "storage.teamNotObject": "Tým musí být objekt JSON.",
   "storage.teamPasted": {
     one: "Vloženo: {name}, {count} člen. Ulož, ať o něj nepřijdeš.",

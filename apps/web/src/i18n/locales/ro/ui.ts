@@ -1370,7 +1370,11 @@ export default {
   "storage.teamMemberCount": "O echipă de {size} are {size} membri, nu {found}.",
   "storage.teamNeedsName": "Dă-i un nume echipei.",
   "storage.teamNoFormatVersion": "Această echipă nu are o versiune de format utilizabilă.",
-  "storage.teamNotJson": "Acesta nu e JSON valid. Lipește toată echipa, inclusiv acoladele.",
+  "storage.teamCodeDamaged":
+    "Acest cod de echipă este tăiat sau deteriorat. Copiază din nou tot codul.",
+  "storage.teamCodeOld":
+    "Acest cod de echipă este dintr-o versiune mai veche a jocului. Cere o copie nouă.",
+  "storage.teamNotCode": "Acesta nu este un cod de echipă. Lipește tot codul, care începe cu VWT:.",
   "storage.teamNotObject": "O echipă trebuie să fie un obiect JSON.",
   "storage.teamPasted": {
     one: "Echipa {name} a fost lipită, {count} membru. Salvează pentru a o păstra.",

@@ -1404,7 +1404,9 @@ export default {
   "storage.teamMemberCount": "В команде из {size} должно быть {size} участников, а не {found}.",
   "storage.teamNeedsName": "Дай команде название.",
   "storage.teamNoFormatVersion": "В этой команде нет подходящей версии формата.",
-  "storage.teamNotJson": "Это некорректный JSON. Вставь команду целиком, вместе со скобками.",
+  "storage.teamCodeDamaged": "Этот код команды обрезан или повреждён. Скопируй весь код ещё раз.",
+  "storage.teamCodeOld": "Этот код команды из более старой версии игры. Попроси новую копию.",
+  "storage.teamNotCode": "Это не код команды. Вставь весь код, начинающийся с VWT:.",
   "storage.teamNotObject": "Команда должна быть объектом JSON.",
   "storage.teamPasted": {
     one: "Вставлено: {name}, {count} участник. Сохрани, чтобы не потерять.",
