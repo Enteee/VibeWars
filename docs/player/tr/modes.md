@@ -288,8 +288,8 @@ nerede sayıldığını gösteren yerdeki bir halkanın içindedir. Kimsenin
 olmayan tapınak, soluk bir taş halka içinde ışıksız gridir. Bir
 takım onu alırken kap alttan o takımın rengiyle dolar, içinden bir
 ışık huzmesi yükselir ve halkanın çevresindeki bir yay ne kadar
-ilerlediğini gösterir; boşaltma da onu aynı şekilde boşaltır. İki ya
-da daha fazla takım üzerinde dururken hiçbir şey kıpırdamaz: kabın
+ilerlediğini gösterir; boşaltma da onu aynı şekilde boşaltır. Üzerindeki
+takımlar birbirini götürdüğünde hiçbir şey kıpırdamaz: kabın
 ağzı ve halka bir ✕ altında onların renklerinden şeritlere döner.
 Sahibi olan bir tapınak sahibinin renginde, yavaşça nefes alır gibi
 parlar, halkasının içinde yumuşak bir ışıltı olur ve el

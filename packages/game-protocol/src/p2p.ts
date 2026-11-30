@@ -837,7 +837,7 @@ export interface WireCapturePoint {
   readonly capturer: WireTeam | null;
   /** From 0 to 1, toward `capturer`. */
   readonly progress: number;
-  /** The teams standing on it when two or more do, in team order; else `[]` (#4385). */
+  /** The teams on it, in team order, when two or more are and it holds still; else `[]` (#4385). */
   readonly contested: readonly WireTeam[];
 }
 

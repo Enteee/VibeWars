@@ -292,7 +292,7 @@ jorden, der viser, hvor det tæller at stå. En helligdom, ingen ejer, er
 uoplyst grå i en svag stenring. Mens et hold tager den, fyldes karret
 nedefra i holdets farve, en lysstråle stiger op fra det, og en bue rundt
 om ringen viser, hvor langt den er; en tømning tømmer det på samme måde.
-Mens to eller flere hold står på den, står alt stille: karrets kant og
+Når holdene på den ophæver hinanden, står alt stille: karrets kant og
 ringen bliver til striber i deres farver under et ✕. En ejet helligdom
 gløder i ejerens farve, ånder langsomt, med et blødt skær inden i
 ringen, og blusser op, når den skifter hænder. Farve er aldrig det

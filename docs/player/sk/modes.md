@@ -277,7 +277,7 @@ na zemi, ktorý ukazuje, kde sa státie počíta. Svätyňa, ktorú nikto
 nevlastní, je nerozsvietená sivá v bledom kamennom kruhu. Kým ju tím
 berie, nádoba sa plní odspodu farbou toho tímu, stúpa z nej lúč
 svetla a oblúk okolo kruhu ukazuje, ako ďaleko je; vyčerpávanie ju
-vyprázdňuje rovnako. Kým na nej stoja dva alebo viac tímov, nič sa
+vyprázdňuje rovnako. Keď sa tímy na nej navzájom vyrušia, nič sa
 nehýbe: okraj nádoby a kruh sa zmenia na pruhy ich farieb pod ✕.
 Vlastnená svätyňa žiari farbou vlastníka, pomaly dýcha, s jemnou
 žiarou vnútri svojho kruhu, a vzplanie, keď zmení majiteľa. Farba

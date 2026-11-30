@@ -278,7 +278,7 @@ the ground that shows where standing counts. Nobody's shrine is unlit
 grey in a faint stone ring. While a team takes it, the vessel fills from
 the bottom in that team's colour, a beam of light rises from it, and an
 arc round the ring shows how far it is; a drain empties it the same
-way. While two or more teams stand on it, nothing moves: the vessel's
+way. When the teams on it cancel each other out, nothing moves: the vessel's
 rim and the ring turn to stripes of their colours under a ✕. An owned
 shrine glows in its owner's colour, breathing slowly, with a soft glow
 inside its ring, and flares when it changes hands. Colour is never the

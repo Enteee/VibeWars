@@ -286,8 +286,8 @@ anneau au sol qui montre où il compte de se tenir. Un sanctuaire sans
 propriétaire est gris et éteint, dans un pâle anneau de pierre. Pendant qu'une
 équipe le prend, le vase se remplit par le bas à la couleur de cette équipe, un
 rayon de lumière s'en élève, et un arc autour de l'anneau montre où il en est ;
-une vidange le vide de la même façon. Tant que deux équipes ou plus s'y
-tiennent, rien ne bouge : le bord du vase et l'anneau se changent en rayures de
+une vidange le vide de la même façon. Quand les équipes qui s'y tiennent
+s'annulent, rien ne bouge : le bord du vase et l'anneau se changent en rayures de
 leurs couleurs sous un ✕. Un sanctuaire possédé luit à la couleur de son
 propriétaire, respirant lentement, avec une douce lueur dans son anneau, et
 s'embrase quand il change de mains. La couleur n'est jamais le seul indice : la

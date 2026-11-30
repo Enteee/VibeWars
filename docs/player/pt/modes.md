@@ -283,8 +283,8 @@ um anel no chão que mostra onde ficar conta. Um santuário sem dono é
 cinza e apagado, num anel de pedra tênue. Enquanto uma equipe o toma, o
 vaso se enche de baixo para cima na cor dessa equipe, um feixe de luz
 sobe dele e um arco em volta do anel mostra o quanto avançou; ao ser
-esvaziado, ele se esvazia do mesmo jeito. Enquanto duas ou mais equipes
-estão sobre ele, nada se move: a borda do vaso e o anel viram listras
+esvaziado, ele se esvazia do mesmo jeito. Quando as equipes sobre ele
+se anulam, nada se move: a borda do vaso e o anel viram listras
 das cores delas sob um ✕. Um santuário com dono brilha na cor do dono,
 pulsando devagar, com um brilho suave dentro do anel, e lampeja quando
 muda de mãos. A cor nunca é a única pista: a marca da sua equipe é ●, a

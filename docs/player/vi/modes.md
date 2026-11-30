@@ -271,7 +271,7 @@ mặt đất cho biết đứng ở đâu thì được tính. Đền chưa thu�
 không sáng trong một vòng đá mờ. Khi một đội đang chiếm, bình đầy dần từ
 dưới lên theo màu của đội đó, một luồng sáng bốc lên từ bình, và một cung
 quanh vòng tròn cho biết đã tiến được bao xa; khi bị rút cạn, bình cũng vơi
-đi theo cách đó. Khi có hai đội trở lên đứng trên đền, không có gì thay đổi:
+đi theo cách đó. Khi các đội trên đền triệt tiêu lẫn nhau, không có gì thay đổi:
 miệng bình và vòng tròn chuyển thành các sọc màu của các đội đó dưới một dấu
 ✕. Đền có chủ sở hữu phát sáng theo màu của chủ, nhịp nhàng chậm rãi như
 thở, với ánh sáng dịu bên trong vòng tròn, và bừng sáng khi đổi chủ. Màu sắc

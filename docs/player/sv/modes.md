@@ -287,7 +287,7 @@ marken som visar var det räknas att stå. En helgedom som ingen äger är
 otänd grå i en svag stenring. Medan ett lag tar den fylls kärlet
 nerifrån i lagets färg, en ljusstråle stiger ur det och en båge runt
 ringen visar hur långt den har kommit; en tömning tömmer det på samma
-sätt. Medan två eller fler lag står på den rör sig ingenting: kärlets
+sätt. När lagen på den tar ut varandra rör sig ingenting: kärlets
 kant och ringen blir ränder i deras färger under ett ✕. En ägd helgedom
 glöder i ägarens färg, andas långsamt, med ett mjukt sken inuti ringen,
 och flammar upp när den byter ägare. Färg är aldrig den enda ledtråden:

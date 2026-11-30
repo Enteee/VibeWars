@@ -310,7 +310,7 @@ gyűrűben a földön, amely mutatja, hol számít az állás. A senkié szenté
 kivilágítatlan szürke egy halvány kőgyűrűben. Amíg egy csapat
 elfoglalja, az edény alulról megtelik a csapat színével, fénysugár
 emelkedik ki belőle, és egy ív a gyűrű körül mutatja, mennyire jár; a
-lecsapolás ugyanígy üríti ki. Amíg két vagy több csapat áll rajta, semmi
+lecsapolás ugyanígy üríti ki. Amikor a rajta álló csapatok kioltják egymást, semmi
 sem mozdul: az edény pereme és a gyűrű a színeik csíkjaivá válik egy ✕
 alatt. A birtokolt szentély a birtokosa színében izzik, lassan
 lélegezve, lágy fénnyel a gyűrűjén belül, és fellobban, amikor gazdát

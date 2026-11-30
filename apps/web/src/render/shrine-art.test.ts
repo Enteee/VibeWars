@@ -121,6 +121,12 @@ describe("shrineArt (#4385)", () => {
     expect(vesselFill).toEqual([]);
   });
 
+  it("draws no progress arc round a contest, frozen part way: only its stripes", () => {
+    const contested = ["ally", "enemy"] as const;
+    const frozen = art(point({ contested, capture: { team: "ally", fraction: 0.5 } }));
+    expect(frozen.ground).toEqual(art(point({ contested })).ground);
+  });
+
   it.each(["self", "enemy", "third"] as const)("glows owned in %s's colour and shape", (team) => {
     const { shrine, ground } = art(point({ owner: team }));
     expect(fills(shrine).has(teamColour(team))).toBe(true);

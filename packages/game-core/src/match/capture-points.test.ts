@@ -84,7 +84,7 @@ describe("a capture point (#1378, #2690)", () => {
 
   it("is taken at the net of three against two, one pip, in 32 s", () => {
     expect(hold(NEUTRAL, pips([0, 3], [1, 2]), 31.95).owner).toBeNull();
-    expect(hold(NEUTRAL, pips([0, 3], [1, 2]), 32)).toEqual({ ...OURS, contested: [0, 1] });
+    expect(hold(NEUTRAL, pips([0, 3], [1, 2]), 32)).toEqual(OURS);
   });
 
   it("does not move while the strongest teams on it tie", () => {
@@ -126,9 +126,9 @@ describe("a capture point (#1378, #2690)", () => {
     // Blue 5 against Red 3 and Yellow 3 on Blue's shrine: -1, 32 s to drain.
     const outnumbered = pips([0, 5], [1, 3], [2, 3]);
     expect(hold(OURS, outnumbered, 31.95).owner).toBe(0);
-    expect(hold(OURS, outnumbered, 32)).toEqual({ ...NEUTRAL, contested: [0, 1, 2] });
-    expect(hold(OURS, outnumbered, 60)).toEqual({ ...NEUTRAL, contested: [0, 1, 2] });
-    expect(hold(NEUTRAL, outnumbered, 60)).toEqual({ ...NEUTRAL, contested: [0, 1, 2] });
+    expect(hold(OURS, outnumbered, 32)).toEqual(NEUTRAL);
+    expect(hold(OURS, outnumbered, 60)).toEqual(NEUTRAL);
+    expect(hold(NEUTRAL, outnumbered, 60)).toEqual(NEUTRAL);
   });
 
   it("keeps its progress while nobody is on it, and its owner for good", () => {
@@ -170,15 +170,32 @@ describe("a contested capture point (#4385)", () => {
   const step = (point: CapturePointState, on: ReadonlyMap<number, number>): CapturePointState =>
     stepCapturePoints([point], TICK, [on]).state[0] ?? point;
 
-  it("is contested by every team on it when two or more are, tied or not, in team order", () => {
-    expect(step(NEUTRAL, pips([1, 2], [0, 2])).contested).toEqual([0, 1]);
-    expect(step(OURS, pips([0, 3], [1, 1])).contested).toEqual([0, 1]);
-    expect(step(NEUTRAL, pips([2, 1], [0, 1], [1, 4])).contested).toEqual([0, 1, 2]);
+  it("is contested by every team on it, in team order, while their pips hold it still", () => {
+    expect(step(NEUTRAL, pips([1, 1], [0, 1])).contested).toEqual([0, 1]);
+    expect(step(OURS, pips([1, 2], [0, 2])).contested).toEqual([0, 1]);
+    // Three teams, two against one and one: a net of 0.
+    expect(step(NEUTRAL, pips([2, 1], [0, 2], [1, 1])).contested).toEqual([0, 1, 2]);
+  });
+
+  it("is not contested while it moves, however many teams are on it", () => {
+    const taking = step(NEUTRAL, pips([0, 2], [1, 1]));
+    expect(taking).toMatchObject({ capturer: 0, contested: [] });
+    expect(taking.progress).toBeGreaterThan(0);
+    expect(step(OURS, pips([0, 3], [1, 1])).contested).toEqual([]);
+    const drained = step(OURS, pips([0, 1], [1, 2]));
+    expect(drained).toMatchObject({ owner: 0, contested: [] });
+    expect(drained.progress).toBeLessThan(1);
+    expect(step(NEUTRAL, pips([2, 1], [0, 1], [1, 4])).contested).toEqual([]);
   });
 
   it("is not contested by one team, or by nobody", () => {
     expect(step(NEUTRAL, pips([0, 2])).contested).toEqual([]);
     expect(step(OURS, NOBODY).contested).toEqual([]);
+  });
+
+  it("is no longer contested once one side outnumbers the other and it moves", () => {
+    const contested = step(NEUTRAL, pips([0, 1], [1, 1]));
+    expect(step(contested, pips([0, 2], [1, 1])).contested).toEqual([]);
   });
 
   it("is no longer contested once the other team is off it, dead or gone", () => {

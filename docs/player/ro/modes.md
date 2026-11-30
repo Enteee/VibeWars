@@ -268,8 +268,8 @@ Fiecare sanctuar este un soclu de piatră care poartă un vas de cristal, într-
 pe sol care arată unde contează să stai. Un sanctuar al nimănui e gri și stins,
 într-un cerc de piatră palid. Cât timp o echipă îl cucerește, vasul se umple de jos
 în culoarea acelei echipe, un fascicul de lumină se ridică din el, iar un arc în
-jurul cercului arată cât de departe a ajuns; golirea îl golește la fel. Cât timp două
-sau mai multe echipe stau pe el, nimic nu se mișcă: marginea vasului și cercul devin
+jurul cercului arată cât de departe a ajuns; golirea îl golește la fel. Când echipele
+de pe el se anulează reciproc, nimic nu se mișcă: marginea vasului și cercul devin
 dungi în culorile lor sub un ✕. Un sanctuar cu proprietar strălucește în culoarea
 proprietarului, respirând încet, cu o lumină blândă în interiorul cercului, și se
 aprinde puternic când își schimbă stăpânul. Culoarea nu e niciodată singurul indiciu:

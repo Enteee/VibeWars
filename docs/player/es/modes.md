@@ -275,7 +275,7 @@ dentro de un anillo en el suelo que muestra dónde cuenta estar. Un santuario si
 dueño es gris y apagado, en un tenue anillo de piedra. Mientras un equipo lo toma,
 el recipiente se llena desde abajo con el color de ese equipo, un haz de luz se
 alza de él y un arco alrededor del anillo muestra cuánto lleva; al vaciarse, se
-vacía del mismo modo. Mientras dos o más equipos están sobre él, nada se mueve: el
+vacía del mismo modo. Cuando los equipos sobre él se anulan entre sí, nada se mueve: el
 borde del recipiente y el anillo se vuelven franjas de sus colores bajo una ✕. Un
 santuario con dueño brilla en el color de su dueño, respirando despacio, con un
 suave resplandor dentro de su anillo, y destella cuando cambia de manos. El color

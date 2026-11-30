@@ -268,8 +268,8 @@ Elk schrijn is een stenen sokkel met een kristallen vat, in een ring op de grond
 laat zien waar staan telt. Een schrijn van niemand is onverlicht grijs in een vage
 stenen ring. Terwijl een team het inneemt, vult het vat zich van onderen in de kleur
 van dat team, rijst er een lichtstraal uit op en laat een boog rond de ring zien hoe
-ver het is; leegtrekken leegt het op dezelfde manier. Zolang twee of meer teams erop
-staan, beweegt er niets: de rand van het vat en de ring worden strepen in hun kleuren
+ver het is; leegtrekken leegt het op dezelfde manier. Als de teams erop elkaar
+opheffen, beweegt er niets: de rand van het vat en de ring worden strepen in hun kleuren
 onder een ✕. Een schrijn met een eigenaar gloeit in de kleur van de eigenaar, ademt
 langzaam, met een zachte gloed binnen zijn ring, en laait op als het van eigenaar
 wisselt. Kleur is nooit het enige teken: het teken van jouw team is ●, dat van de

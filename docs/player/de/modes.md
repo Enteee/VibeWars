@@ -229,7 +229,7 @@ wenn das nie eines war, ist es ein Unentschieden. Kills zählen nichts.
 Jeder Schrein ist ein Steinsockel mit einem Kristallgefäß, in einem Ring am Boden, der zeigt, wo Stehen zählt. Ein
 Schrein, der niemandem gehört, ist unbeleuchtet grau in einem blassen Steinring. Während ein Team ihn einnimmt, füllt
 sich das Gefäß von unten in der Farbe dieses Teams, ein Lichtstrahl steigt daraus auf, und ein Bogen um den Ring zeigt,
-wie weit er ist; ein Entleeren leert es auf dieselbe Weise. Solange zwei oder mehr Teams darauf stehen, bewegt sich
+wie weit er ist; ein Entleeren leert es auf dieselbe Weise. Wenn sich die Teams darauf gegenseitig aufheben, bewegt sich
 nichts: Der Rand des Gefäßes und der Ring werden zu Streifen ihrer Farben unter einem ✕. Ein Schrein mit Besitzer
 leuchtet in dessen Farbe, atmet langsam, mit einem sanften Schein in seinem Ring, und flammt auf, wenn er den Besitzer
 wechselt. Farbe ist nie der einzige Hinweis: Das Zeichen deines Teams ist ●, das des Gegners ▲ und das eines dritten

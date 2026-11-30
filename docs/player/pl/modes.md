@@ -255,8 +255,8 @@ Każda kapliczka to kamienny cokół z kryształowym naczyniem, w pierścieniu n
 który pokazuje, gdzie stanie się liczy. Niczyja kapliczka jest nieoświetlona i szara w
 bladym kamiennym pierścieniu. Gdy drużyna ją przejmuje, naczynie napełnia się od dołu
 kolorem tej drużyny, wznosi się z niego promień światła, a łuk wokół pierścienia
-pokazuje postęp; opróżnianie opróżnia je w ten sam sposób. Gdy stoją na niej dwie
-drużyny lub więcej, nic się nie rusza: brzeg naczynia i pierścień zmieniają się w pasy
+pokazuje postęp; opróżnianie opróżnia je w ten sam sposób. Gdy drużyny na niej
+znoszą się nawzajem, nic się nie rusza: brzeg naczynia i pierścień zmieniają się w pasy
 ich kolorów pod ✕. Kapliczka z właścicielem świeci w jego kolorze, powoli pulsując, z
 miękką poświatą wewnątrz pierścienia, i rozbłyska, gdy zmienia właściciela. Kolor nigdy
 nie jest jedyną wskazówką: znak twojej drużyny to ●, wroga ▲, a trzeciej drużyny ◆, z

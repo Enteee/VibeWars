@@ -269,7 +269,7 @@ Setiap kuil adalah alas batu yang membawa bejana kristal, di dalam lingkaran di 
 di mana berdiri dihitung. Kuil yang belum dimiliki siapa pun berwarna abu-abu tanpa cahaya dalam
 lingkaran batu yang samar. Selama sebuah tim merebutnya, bejana terisi dari bawah dengan warna tim itu,
 seberkas cahaya naik darinya, dan busur di sekeliling lingkaran menunjukkan seberapa jauh kemajuannya;
-pengurasan mengosongkannya dengan cara yang sama. Selama dua tim atau lebih berdiri di atasnya, tidak
+pengurasan mengosongkannya dengan cara yang sama. Saat tim-tim di atasnya saling meniadakan, tidak
 ada yang bergerak: bibir bejana dan lingkarannya berubah menjadi garis-garis warna mereka di bawah ✕.
 Kuil yang dimiliki bersinar dalam warna pemiliknya, berdenyut pelan, dengan cahaya lembut di dalam
 lingkarannya, dan menyala terang saat berpindah tangan. Warna tidak pernah menjadi satu-satunya

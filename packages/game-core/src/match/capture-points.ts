@@ -38,7 +38,7 @@ export interface CapturePointState {
   readonly capturer: number | null;
   /** From 0 to 1; an owned shrine is its owner's at 1 until a foe drains it. */
   readonly progress: number;
-  /** The teams with living presence on it, in team order, when two or more do; else `[]` (#4385). */
+  /** The teams on it, in team order, when two or more are and it holds still (#4385); else `[]`. */
   readonly contested: readonly number[];
 }
 
@@ -95,7 +95,8 @@ export function netPips(
 /**
  * Each shrine `dt` seconds on. `presence[i]` holds each team's pips on
  * shrine `i`. A shrine nobody moves keeps its progress; one two or more
- * teams stand on is contested by them (#4385), whether or not it moves.
+ * teams stand on and hold still, a tie at the top or a net of 0, is
+ * contested by them (#4385). One that moves is never contested.
  */
 export function stepCapturePoints<T extends CapturePointState>(
   state: readonly T[],
@@ -116,7 +117,7 @@ export function stepCapturePoints<T extends CapturePointState>(
       const amount = (Math.abs(moving.net) / MAX_PIPS / CAPTURE_SECONDS) * dt;
       const moved =
         moving.net > 0 ? capture(point, moving.team, amount) : neutralise(point, amount);
-      return { ...moved, contested };
+      return moved.contested.length === 0 ? moved : { ...moved, contested: [] };
     }),
   };
 }

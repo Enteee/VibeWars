@@ -301,7 +301,7 @@ Pyhäkkö, jota kukaan ei omista, on valaisematon harmaa haalean
 kivirenkaan sisällä. Kun joukkue valtaa sitä, astia täyttyy pohjasta
 alkaen joukkueen värillä, siitä nousee valonsäde ja renkaan ympärillä
 oleva kaari näyttää, kuinka pitkällä se on; tyhjentäminen tyhjentää sen
-samalla tavalla. Kun kaksi tai useampi joukkue seisoo sen päällä, mikään
+samalla tavalla. Kun sen päällä olevat joukkueet kumoavat toisensa, mikään
 ei liiku: astian reuna ja rengas muuttuvat niiden värien raidoiksi
 ✕-merkin alla. Omistettu pyhäkkö hehkuu omistajansa värissä hitaasti
 hengittäen, renkaansa sisällä pehmeä hehku, ja leimahtaa, kun se vaihtaa

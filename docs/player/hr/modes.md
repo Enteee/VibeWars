@@ -271,8 +271,8 @@ prstenu na tlu koji pokazuje gdje se stajanje računa. Ničije
 svetište je neosvijetljeno sivo u blijedom kamenom prstenu. Dok ga
 tim zauzima, posuda se puni odozdo u boji tog tima, iz nje se diže
 snop svjetla, a luk oko prstena pokazuje koliko je daleko;
-pražnjenje ga prazni na isti način. Dok na njemu stoje dva ili više
-timova, ništa se ne miče: rub posude i prsten postaju pruge
+pražnjenje ga prazni na isti način. Kad se timovi na njemu
+međusobno ponište, ništa se ne miče: rub posude i prsten postaju pruge
 njihovih boja ispod ✕. Svetište koje netko posjeduje svijetli u
 boji vlasnika, polako dišući, s blagim sjajem unutar prstena, i
 bukne kad promijeni vlasnika. Boja nikad nije jedini znak: oznaka

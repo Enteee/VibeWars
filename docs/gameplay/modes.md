@@ -184,9 +184,9 @@ tied teams none of which ever led alone draw. Kills score nothing. The scoreboar
 reads kills. Each shrine draws as a stone plinth and a crystal vessel
 in its presence ring (#4385, docs/art/4385-shrine.md): the vessel fills
 with the capturer's colour up to its progress, an arc round the ring
-shows it, and a light column marks it; while two or more teams stand on
-it (the snapshot's `contested`) the rim and ring are striped in their
-colours under a ✕; owned, it glows and breathes in the owner's colour.
+shows it, and a light column marks it; while two or more teams on it
+hold it still, a tie or a net of 0 (the snapshot's `contested`), the
+rim and ring are striped in their colours under a ✕; owned, it glows and breathes in the owner's colour.
 Every team colour is the real one, a third team never the foe's, and
 each carries its mark: yours ●, the foe ▲, a third ◆. Scarred Earth plays it: a cratered battlefield, four shrines on wrecked
 siege towers and the centre one on the great tower's deck, each beside a crater, two
