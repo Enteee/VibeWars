@@ -2581,6 +2581,20 @@ body:has(> .splash) #menu-background::after {
   display: none;
 }
 
+/* Where the rail shows, its lit entry already says where the player is:
+   the heading is for screen readers only and takes no room (#4444). */
+@media not ((pointer: coarse) and (width <= 30rem)) {
+  .rail-head,
+  .rail-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
 /* Who is in this lobby (#1526), in the top bar's Lobby window (#2385). */
 .lobby-window-body {
   display: flex;

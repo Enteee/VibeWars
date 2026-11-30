@@ -324,6 +324,24 @@ test("#579: Random Arena's cards are buttons: Enter or Space chooses; Edit is on
   await expect(starter).toHaveClass(/is-selected/);
 });
 
+test("#4444: with the rail in view the screen's title is for screen readers only, and the content takes its room", async ({
+  page,
+}) => {
+  await openMenu(page);
+  await openRail(page, "Team Builder");
+  await expect(page.getByRole("heading", { name: "Team Builder", exact: true })).toHaveCount(1);
+  const title = await page.locator(".rail-title").boundingBox();
+  const body = await page.locator(".rail-body").boundingBox();
+  const first = await page.locator(".rail-body > :not(.rail-head)").first().boundingBox();
+  if (title === null || body === null || first === null) {
+    throw new Error("the rail screen has no box");
+  }
+  expect(title.width).toBeLessThanOrEqual(1);
+  expect(title.height).toBeLessThanOrEqual(1);
+  // The content starts at the body's padding, where the title was.
+  expect(first.y - body.y).toBeLessThanOrEqual(24);
+});
+
 for (const screen of ["Random Arena", "Character Builder"] as const) {
   test(`#2053: on a phone, ${screen} folds the Lobby into a ⋯, its window's Copy invite link in full (#2385)`, async ({
     page,
