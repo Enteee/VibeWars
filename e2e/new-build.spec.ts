@@ -78,8 +78,8 @@ test("on a phone the banner makes room: nothing at the top hides under it, its b
   await startSoloMatch(page);
   await below(".hud-top");
   await below(".hud-controls");
-  // The compass sits under the match's ☰, so it moves down with it.
-  await below(".compass", page.locator(".hud-controls"));
+  // The compass sits on the match's ☰ row (#4427), so it moves down with it.
+  await below(".compass");
   // So does the ♪ jukebox, which opens under it; its row shut ☰'s list (#3923).
   await (await hudMenuRow(page, "music")).click();
   await below(".hud-jukebox", page.locator(".hud-controls"));
