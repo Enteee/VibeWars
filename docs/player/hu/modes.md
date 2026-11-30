@@ -34,6 +34,21 @@ képernyő szélén: a zászlótartó vagy egy szentély a birtokosa színében,
 szürkén, ha senkié, az oltár aranyszínben. Egy játékos kitöltött nyila
 fölé rajzolódik.
 
+A pályán minden célpont mutatja az állapotát. A zászló egy lobogó a
+csapata színében, rajta a csapata alakjával; az ereklye egy kőurna,
+amelynek drágaköve a vivője színében világít, az urnán annak a csapatnak
+az alakjával. A vivő alatt egy gyűrű van a csapata színében, az elejtett
+zászló vagy ereklye pedig az oldalán fekszik egy lüktető gyűrűben. A
+zászlótartó szürke kő, amíg üres; ha tartják, a foglalatai a tartó
+színében izzanak, és egy ív körülötte az óramutató járásával megegyezően
+telik a 2 percenkénti növelés felé. Az oltár teteje szürke, amíg senki
+sem tartja, és a tartó színében izzik, elején a tartó alakjával. Minden
+csapat feltámasztó szentélye a csapata színében és alakjában izzik. Egy
+gyűrű villan ki a tartóból, amikor az íve megtelik, az oltárból, amikor
+a tartója változik, és egy szentélyből, amikor visszahozza a halottait.
+Ha a rendszeredben be van kapcsolva a csökkentett mozgás, semmi sem
+leng, lélegzik vagy villan.
+
 A meccs úgy indul, hogy minden csapat együtt van tartva a kezdőterületén: bárhová mehetsz azon belül, és bármilyen képességet használhatsz, így a kapuk kinyílása előtt készítsd elő a bűbájokat, állásokat, szellemeket vagy védőköröket; a másik csapat messze, a saját kezdőterületén van tartva. Az Energia és az Életerő várakozás közben töltődik, és a botok is felkészülnek. A csapatod kezdőterülete körüli csillámló fal mutatja, meddig mehetsz. Egy sor fent számolja azokat a játékosokat, akiknél betöltött a meccs. Ha mindenkinél betöltött, 10 másodpercet visszaszámol, és a meccs elindul, vele az órája is. Arra a játékosra, akinél 20 másodperc után sem töltött be, nem várnak: a visszaszámlálás nélküle indul, és később még csatlakozhat.
 
 ## Megsemmisítés

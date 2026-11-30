@@ -34,6 +34,20 @@ ekran dışındaki ya da HUD'ın altındaki bir hedef, ekranın kenarında
 kimsenin değilse gri, sunak ise altın renginde. Bir oyuncunun dolu oku
 onun üstüne çizilir.
 
+Sahada her hedef durumunu gösterir. Bayrak, takımının renginde ve
+üstünde takımının şekli olan bir sancaktır; kalıntı, mücevheri
+taşıyanının renginde yanan, üstünde o takımın şekli olan taştan bir
+küptür. Taşıyanın altında takımının renginde bir halka vardır, düşmüş bir
+bayrak ya da kalıntı ise atan bir halkanın içinde yan yatar. Bayrak
+Direği boşken gri taştır; tutulduğunda yuvaları tutanın renginde parlar
+ve çevresindeki bir yay saat yönünde 2 dakikalık artışa doğru dolar.
+Sunağın tepesi kimse tutmuyorken gridir, tutulduğunda tutanın renginde
+parlar ve önünde tutanın şekli olur. Bir takımın diriliş tapınağı o
+takımın renginde ve şeklinde parlar. Yayı dolduğunda direkten, tutanı
+değiştiğinde sunaktan ve ölülerini geri getirdiğinde bir tapınaktan bir
+halka parlayarak yayılır. Sisteminde azaltılmış hareket açıksa hiçbir şey
+sallanmaz, nefes almaz ya da yanıp sönmez.
+
 Bir maç, her takım kendi başlangıç alanında bir arada tutularak açılır: bu alanın içinde istediğin yere yürüyebilir ve her beceriyi kullanabilirsin, o yüzden kapılar açılmadan önce tılsımlarını, duruşlarını, ruhlarını ya da korumalarını hazırla; öteki takım uzakta, kendi başlangıç alanında tutulur. Beklerken Enerji ve Can yenilenir, botlar da hazırlanır. Takımının başlangıç alanının çevresindeki parıldayan bir duvar, ne kadar uzağa gidebileceğini gösterir. Üstteki bir satır maçı yüklemiş oyuncuları sayar. Herkes yükleyince 10 saniye geri sayar ve maç başlar, saati de onunla. 20 saniye sonra hâlâ yüklememiş bir oyuncu beklenmez: geri sayım onsuz başlar ve o yine de sonradan katılabilir.
 
 ## İmha
