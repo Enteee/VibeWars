@@ -256,15 +256,26 @@ iemand alleen teruggebracht tot neutraal. Een schrijn van een ander team wordt e
 leeggetrokken tot neutraal en dan voor jou gevuld, dus innemen duurt twee keer zo
 lang. Loop weg en de voortgang blijft waar hij was; een schrijn van jou blijft van jou
 tot een vijand het inneemt. De schrijnen staan op het kompas als □ in de kleur van de
-eigenaar.
+eigenaar, knipperend in die van de veroveraar terwijl er een wordt ingenomen. Buiten
+beeld wijst een pijl aan de rand naar elk, met het teken van de eigenaar en hoe ver
+het is ingenomen.
 
 Elke 30 seconden scoort elk schrijn van je team een punt, en een melding en een geluid
 kondigen aan wat elke kant scoorde. Elke 60 seconden matchklok herrijzen de doden van je team bij het schrijn van je basis met volle Gezondheid en Energie, ook als er een vijand staat, tenzij hun moraal op de bodem zit. Het scorebord telt af naar de volgende golf. Elke dood kost moraal, en een geest herrijst op dezelfde golf, op zijn eigen plek.
 Haal **20 punten voorsprong** op elk ander team om meteen te winnen. Een wipe beëindigt de match niet, maar een team waarvan alle spelers vertrokken zijn, ligt eruit. Na 8 minuten wint het team met meer punten; bij gelijke punten het team met meer schrijnen, dan het team dat het laatst alleen voorstond, en als dat nooit is gebeurd, is het gelijkspel. Kills leveren niets op.
 
-Elk schrijn is een ring op de grond in de kleur van de eigenaar, grijs zolang niemand
-het bezit, met een boog eromheen die laat zien hoe ver het is voor wie het inneemt.
-Het scorebord toont de punten, de jouwe eerst, en de klok.
+Elk schrijn is een stenen sokkel met een kristallen vat, in een ring op de grond die
+laat zien waar staan telt. Een schrijn van niemand is onverlicht grijs in een vage
+stenen ring. Terwijl een team het inneemt, vult het vat zich van onderen in de kleur
+van dat team, rijst er een lichtstraal uit op en laat een boog rond de ring zien hoe
+ver het is; leegtrekken leegt het op dezelfde manier. Als de teams erop elkaar
+opheffen, beweegt er niets: de rand van het vat en de ring worden strepen in hun kleuren
+onder een ✕. Een schrijn met een eigenaar gloeit in de kleur van de eigenaar, ademt
+langzaam, met een zachte gloed binnen zijn ring, en laait op als het van eigenaar
+wisselt. Kleur is nooit het enige teken: het teken van jouw team is ●, dat van de
+vijand ▲ en dat van een derde team ◆, op de voorkant van een schrijn dat het team
+bezit en boven een dat het inneemt. Het scorebord toont de punten, de jouwe eerst, en
+de klok.
 
 Bots verspreiden zich over de schrijnen die je team nog niet heeft en blijven erop
 staan tot ze zijn ingenomen. Een vijand binnen spreukbereik trekt ze er niet vanaf:

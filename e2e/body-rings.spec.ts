@@ -37,8 +37,9 @@ test("an enchanted body wears a ring, and loses it when the enchantment ends (#1
 }) => {
   // Armor Boost lasts 30 s, and the ring has to go with it. A foe who
   // stands still, not a side of bots: one would walk over and hex you
-  // before it ends, and the strip with it.
-  test.setTimeout(90_000);
+  // before it ends, and the strip with it. The match start and those 30 s
+  // take 60-66 s of a fast runner, so a slow one outran a fixed 90 s (#4436).
+  test.slow();
   const foe = await page.context().newPage();
   await bringStarter(page, ARMORED);
   const code = await hostLobby(page);

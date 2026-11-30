@@ -45,8 +45,8 @@ function hold(
   return after;
 }
 
-const NEUTRAL: CapturePointState = { owner: null, capturer: null, progress: 0 };
-const OURS: CapturePointState = { owner: 0, capturer: 0, progress: 1 };
+const NEUTRAL: CapturePointState = { owner: null, capturer: null, progress: 0, contested: [] };
+const OURS: CapturePointState = { owner: 0, capturer: 0, progress: 1, contested: [] };
 
 describe("netPips (#2690)", () => {
   it("nets the strongest against every other, capping the net, not a team, at four", () => {
@@ -89,9 +89,9 @@ describe("a capture point (#1378, #2690)", () => {
 
   it("does not move while the strongest teams on it tie", () => {
     const half = hold(NEUTRAL, pips([1, 1]), 16);
-    expect(hold(half, pips([0, 1], [1, 1]), 30)).toEqual(half);
-    expect(hold(OURS, pips([0, 2], [1, 2], [2, 1]), 30)).toEqual(OURS);
-    expect(hold(NEUTRAL, pips([1, 1], [0, 1]), 30)).toEqual(NEUTRAL);
+    expect(hold(half, pips([0, 1], [1, 1]), 30)).toEqual({ ...half, contested: [0, 1] });
+    expect(hold(OURS, pips([0, 2], [1, 2], [2, 1]), 30)).toEqual({ ...OURS, contested: [0, 1, 2] });
+    expect(hold(NEUTRAL, pips([1, 1], [0, 1]), 30)).toEqual({ ...NEUTRAL, contested: [0, 1] });
   });
 
   it("is neutralised before it fills for a foe: an owned one takes four pips 16 s", () => {
@@ -100,7 +100,12 @@ describe("a capture point (#1378, #2690)", () => {
     expect(drained.progress).toBeCloseTo(0.5);
     expect(hold(OURS, pips([1, 4]), 8)).toMatchObject({ owner: null });
     expect(hold(OURS, pips([1, 4]), 15.95).owner).toBeNull();
-    expect(hold(OURS, pips([1, 4]), 16)).toEqual({ owner: 1, capturer: 1, progress: 1 });
+    expect(hold(OURS, pips([1, 4]), 16)).toEqual({
+      owner: 1,
+      capturer: 1,
+      progress: 1,
+      contested: [],
+    });
     // The owner back on it fills it again.
     expect(hold(hold(OURS, pips([1, 4]), 4), pips([0, 4]), 4)).toEqual(OURS);
   });
@@ -108,7 +113,7 @@ describe("a capture point (#1378, #2690)", () => {
   it("is neutral, never below 0, when a drain lands just short of the progress", () => {
     // 0.1 is 3.2 s of one foe's pip; the float residue a tick-summed fill leaves.
     const drained = stepCapturePoints(
-      [{ owner: null, capturer: 1, progress: 0.1 + 1e-12 }],
+      [{ owner: null, capturer: 1, progress: 0.1 + 1e-12, contested: [] }],
       0.1 * CAPTURE_SECONDS * MAX_PIPS,
       [pips([0, 1])],
     ).state[0];
@@ -158,5 +163,45 @@ describe("a capture point (#1378, #2690)", () => {
       { ...OURS, position: point, layer: 0 },
       { ...NEUTRAL, position: vec2(900, 500), layer: 0 },
     ]);
+  });
+});
+
+describe("a contested capture point (#4385)", () => {
+  const step = (point: CapturePointState, on: ReadonlyMap<number, number>): CapturePointState =>
+    stepCapturePoints([point], TICK, [on]).state[0] ?? point;
+
+  it("is contested by every team on it, in team order, while their pips hold it still", () => {
+    expect(step(NEUTRAL, pips([1, 1], [0, 1])).contested).toEqual([0, 1]);
+    expect(step(OURS, pips([1, 2], [0, 2])).contested).toEqual([0, 1]);
+    // Three teams, two against one and one: a net of 0.
+    expect(step(NEUTRAL, pips([2, 1], [0, 2], [1, 1])).contested).toEqual([0, 1, 2]);
+  });
+
+  it("is not contested while it moves, however many teams are on it", () => {
+    const taking = step(NEUTRAL, pips([0, 2], [1, 1]));
+    expect(taking).toMatchObject({ capturer: 0, contested: [] });
+    expect(taking.progress).toBeGreaterThan(0);
+    expect(step(OURS, pips([0, 3], [1, 1])).contested).toEqual([]);
+    const drained = step(OURS, pips([0, 1], [1, 2]));
+    expect(drained).toMatchObject({ owner: 0, contested: [] });
+    expect(drained.progress).toBeLessThan(1);
+    expect(step(NEUTRAL, pips([2, 1], [0, 1], [1, 4])).contested).toEqual([]);
+  });
+
+  it("is not contested by one team, or by nobody", () => {
+    expect(step(NEUTRAL, pips([0, 2])).contested).toEqual([]);
+    expect(step(OURS, NOBODY).contested).toEqual([]);
+  });
+
+  it("is no longer contested once one side outnumbers the other and it moves", () => {
+    const contested = step(NEUTRAL, pips([0, 1], [1, 1]));
+    expect(step(contested, pips([0, 2], [1, 1])).contested).toEqual([]);
+  });
+
+  it("is no longer contested once the other team is off it, dead or gone", () => {
+    const contested = step(NEUTRAL, pips([0, 1], [1, 1]));
+    expect(contested.contested).toEqual([0, 1]);
+    // A dead body has no pips: the simulation counts only the living.
+    expect(step(contested, pips([0, 1], [1, 0])).contested).toEqual([]);
   });
 });
