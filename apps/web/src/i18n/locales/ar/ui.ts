@@ -1050,7 +1050,6 @@ export default {
   "music.sharedPlaying": "قيد التشغيل",
   "music.sharedRow": "{name} · {title}",
   "music.sharedWithYou": "شاركها معك",
-  "music.toast": "♪ {track}",
   "music.trackWithMood": "{track} ({mood})",
 
   "options.controls": "التحكم",

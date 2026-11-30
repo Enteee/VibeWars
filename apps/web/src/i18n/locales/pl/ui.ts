@@ -1008,7 +1008,6 @@ export default {
   "music.sharedPlaying": "Gra",
   "music.sharedRow": "{name} · {title}",
   "music.sharedWithYou": "Udostępnione tobie",
-  "music.toast": "♪ {track}",
   "music.trackWithMood": "{track} ({mood})",
 
   "options.controls": "sterowanie",

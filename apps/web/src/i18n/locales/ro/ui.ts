@@ -975,7 +975,6 @@ export default {
   "music.sharedPlaying": "Se redă",
   "music.sharedRow": "{name} · {title}",
   "music.sharedWithYou": "Trimise pentru tine",
-  "music.toast": "♪ {track}",
   "music.trackWithMood": "{track} ({mood})",
 
   "options.controls": "comenzi",

@@ -922,7 +922,6 @@ export default {
   "music.sharedPlaying": "در حال پخش",
   "music.sharedRow": "{name} · {title}",
   "music.sharedWithYou": "مشترک با تو",
-  "music.toast": "♪ {track}",
   "music.trackWithMood": "{track} ({mood})",
 
   "options.controls": "کنترل‌ها",

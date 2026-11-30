@@ -867,7 +867,6 @@ export default {
   "music.sharedPlaying": "播放中",
   "music.sharedRow": "{name} · {title}",
   "music.sharedWithYou": "分享给你的",
-  "music.toast": "♪ {track}",
   "music.trackWithMood": "{track}（{mood}）",
 
   "options.controls": "操作",

@@ -83,7 +83,6 @@ import { t } from "./i18n/index.js";
 import { loadLocale } from "./i18n/load-locale.js";
 import { startMatchView, type MatchView } from "./match-view.js";
 import { beatEdits } from "./music/beat-edits.js";
-import { musicPlayer } from "./music/music-player.js";
 import { music } from "./music/play-music.js";
 import { sharedTracks } from "./music/shared-tracks.js";
 import { TRACKS } from "./music/tracks/index.js";
@@ -172,7 +171,6 @@ import {
   type SoloEntry,
   type TeamLobbyScreen,
 } from "./ui/team-lobby-screen.js";
-import { createNowPlayingToast, nowPlayingText } from "./ui/now-playing.js";
 import {
   clearStarterCharacterId,
   loadActiveCharacterId,
@@ -460,10 +458,6 @@ async function main(): Promise<void> {
   // Every screen reads its text in the player's language (#2648).
   await loadLocale();
   const screenRoot = requireElement("#screens");
-  const showNowPlaying = createNowPlayingToast(document.body);
-  musicPlayer().onNowPlaying((trackId) => {
-    showNowPlaying(nowPlayingText(trackId, TRACKS, music().intensity));
-  });
   const viewport = requireElement("#viewport");
   // The e2e build draws no menu fight unless the URL asks (#3156): the
   // module takes a rejected start as a choice that could not draw.

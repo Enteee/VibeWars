@@ -934,7 +934,6 @@ export default {
   "music.sharedPlaying": "Soi",
   "music.sharedRow": "{name} · {title}",
   "music.sharedWithYou": "Jaettu sinulle",
-  "music.toast": "♪ {track}",
   "music.trackWithMood": "{track} ({mood})",
 
   "options.controls": "ohjaus",

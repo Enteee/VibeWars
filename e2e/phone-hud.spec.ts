@@ -53,19 +53,12 @@ function overlaps(a: Box, b: Box): boolean {
   return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 }
 
-/** Every box of one frame, the toast's and each part's, null where hidden; and the window's size. */
+/** Every box of one frame, each part's, null where hidden; and the window's size. */
 interface Frame {
   readonly width: number;
   readonly height: number;
   readonly boxes: Record<string, Box | null>;
 }
-
-/**
- * Which frame: the last with the toast up (`hudFrame`), or the last at
- * all (`hudNow`), its toast null once it hid. Both only once the bot is
- * targeted.
- */
-type FrameName = "hudFrame" | "hudNow";
 
 /**
  * A match against a bot from the menu on show, the bot targeted, the HUD
@@ -91,16 +84,13 @@ async function phoneMatch(
     team = await saveSoloTeam(page, lobby.size);
     await page.setViewportSize(phone);
   }
-  // The toast hides after a few seconds: note where it is, every frame it
-  // shows in the match, as music.spec.ts does (#372). Every other part is
-  // noted in that same frame (#1793): the build banner still grows early
+  // Every part is noted in the same frame (#1793): the build banner still grows early
   // in a match, so boxes read in different frames come from different
   // layouts.
   await page.evaluate((parts) => {
-    const toast = document.querySelector<HTMLElement>(".now-playing");
     const screens = document.querySelector<HTMLElement>("#screens");
-    if (toast === null || screens === null) {
-      throw new Error("no now-playing toast or #screens");
+    if (screens === null) {
+      throw new Error("no #screens");
     }
     /** Its box, or null where it is not shown, as Playwright's `isVisible` judges. */
     const boxOf = (element: Element | null): DOMRectReadOnly | null => {
@@ -112,9 +102,7 @@ async function phoneMatch(
     };
     const note = (): void => {
       if (screens.style.display === "none") {
-        const boxes: Record<string, unknown> = {
-          ".now-playing": toast.hidden ? null : (toast.getBoundingClientRect().toJSON() as unknown),
-        };
+        const boxes: Record<string, unknown> = {};
         for (const part of parts) {
           boxes[part] = boxOf(document.querySelector(part))?.toJSON() ?? null;
         }
@@ -122,10 +110,7 @@ async function phoneMatch(
         // Only once the bot is targeted, which also means the HUD is up.
         const target = document.querySelector(".hud-target-text")?.textContent ?? "";
         if (target !== "" && target !== "no target") {
-          Object.assign(
-            window,
-            toast.hidden ? { hudNow: frame } : { hudNow: frame, hudFrame: frame },
-          );
+          Object.assign(window, { hudFrame: frame });
         }
       }
       requestAnimationFrame(note);
@@ -138,9 +123,8 @@ async function phoneMatch(
   await page.getByRole("button", { name: "Ready", exact: true }).click();
   await page.getByRole("button", { name: "start match" }).click();
   // Any character will do: a 1v1's house team's one seat (#1525), or the
-  // own Team Build's first in a team lobby. Targeted
-  // while held before the start (#3818): the toast, up as the match's
-  // music begins, is gone by the time the countdown is.
+  // own Team Build's first in a team lobby. Targeted while held before
+  // the start (#3818).
   await (team === undefined ? enterHouseTeams([page]) : enterOwnTeams([{ page, team }]));
   await page.keyboard.press(key("target-closest"));
   await expect(page.locator(".hud-target-text")).not.toHaveText("no target");
@@ -156,7 +140,7 @@ async function soloAbsent(page: Page): Promise<readonly string[]> {
 }
 
 /**
- * The `which` frame noted at `phone`'s size: every box in it misses every
+ * The last frame noted at `phone`'s size: every box in it misses every
  * other. Only fullscreen, which shows only where the browser offers it,
  * and the parts named in `absent` may be missing; those in `ignored` are
  * not measured. Returns the boxes measured.
@@ -164,22 +148,17 @@ async function soloAbsent(page: Page): Promise<readonly string[]> {
 async function expectApart(
   page: Page,
   {
-    which = "hudFrame",
     absent = [],
     ignored = [],
     phone,
   }: {
-    readonly which?: FrameName;
     readonly absent?: readonly string[];
     readonly ignored?: readonly string[];
     readonly phone?: Phone;
   } = {},
 ): Promise<Map<string, Box>> {
   const read = (): Promise<Frame | null> =>
-    page.evaluate(
-      (name) => (window as unknown as Record<string, Frame | undefined>)[name] ?? null,
-      which,
-    );
+    page.evaluate(() => (window as unknown as { hudFrame?: Frame }).hudFrame ?? null);
   await expect
     .poll(
       async () => {
@@ -189,12 +168,8 @@ async function expectApart(
           (phone === undefined || (frame.width === phone.width && frame.height === phone.height))
         );
       },
-      // The toast comes up with the match's music, once the countdown
-      // ends; the countdown waits for the match's second frame, which
-      // waits for the baked ground (#4309). On the software renderer the
-      // specs run on, the bake and the first frame drawing its quad took
-      // 1.5 s and 3.7 s more than before, so the toast came 3.5 s after
-      // the target instead of with it; the CI runner is slower again.
+      // A frame at a new size waits for the HUD's observers, on a slow
+      // software renderer.
       { timeout: 15_000 },
     )
     .toBe(true);
@@ -204,9 +179,7 @@ async function expectApart(
       continue;
     }
     if (box === null) {
-      if (!(which === "hudNow" && part === ".now-playing")) {
-        expect(absent, `${part} is missing`).toContain(part);
-      }
+      expect(absent, `${part} is missing`).toContain(part);
       continue;
     }
     expect(absent, `${part} is shown`).not.toContain(part);
@@ -323,12 +296,7 @@ for (const phone of PHONES) {
     await expect(page.locator(".hud-scoreboard")).toContainText("Lord");
     // A mouse keeps the party window open, under the compass, where the
     // long scoreboard and target frame may reach: a phone collapses it.
-    // The toast is not what this measures: an 8v8's load may outlast it.
-    await expectApart(page, {
-      which: "hudNow",
-      absent: [".party-toggle"],
-      ignored: [".party-window"],
-    });
+    await expectApart(page, { absent: [".party-toggle"], ignored: [".party-window"] });
   });
 }
 
@@ -361,8 +329,7 @@ for (const [held, device, free] of [
       // an 8v8's 16 bodies load on top of it: ~50 s of a 60 s budget.
       test.slow();
       await phoneMatch(page, phone, { size: 8, map: "ember-pits" }, true);
-      // The toast is not what this measures: an 8v8's load may outlast it.
-      const boxes = await expectApart(page, { which: "hudNow", absent: [".party-window"] });
+      const boxes = await expectApart(page, { absent: [".party-window"] });
       expectArenaFree(boxes, phone, free);
       await expectSkillRow(page, phone);
       const toggle = page.locator(".party-toggle");
@@ -540,7 +507,7 @@ test.describe("a Pixel 8a turned mid-match (#3778)", () => {
     // A touch 8v8, as above: the vote's clock and 16 bodies take most of 60 s.
     test.slow();
     await phoneMatch(page, PIXEL_8A_PORTRAIT.viewport, { size: 8, map: "ember-pits" }, true);
-    await expectApart(page, { which: "hudNow", absent: [".party-window"] });
+    await expectApart(page, { absent: [".party-window"] });
     for (const [phone, free] of [
       [PIXEL_8A_LANDSCAPE.viewport, { width: 0.4, height: 0.3 }],
       [PIXEL_8A_PORTRAIT.viewport, { width: 0.5, height: 0.5 }],
@@ -548,11 +515,7 @@ test.describe("a Pixel 8a turned mid-match (#3778)", () => {
       await page.setViewportSize(phone);
       // A few frames for the HUD's observers to re-measure.
       await page.waitForTimeout(300);
-      const boxes = await expectApart(page, {
-        which: "hudNow",
-        absent: [".party-window"],
-        phone,
-      });
+      const boxes = await expectApart(page, { absent: [".party-window"], phone });
       expectArenaFree(boxes, phone, free);
       await expectSkillRow(page, phone);
     }

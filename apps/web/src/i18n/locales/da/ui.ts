@@ -921,7 +921,6 @@ export default {
   "music.sharedPlaying": "Afspiller",
   "music.sharedRow": "{name} · {title}",
   "music.sharedWithYou": "Delt med dig",
-  "music.toast": "♪ {track}",
   "music.trackWithMood": "{track} ({mood})",
 
   "options.controls": "styring",

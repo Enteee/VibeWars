@@ -925,7 +925,6 @@ export default {
   "music.sharedPlaying": "Свири",
   "music.sharedRow": "{name} · {title}",
   "music.sharedWithYou": "Споделено с теб",
-  "music.toast": "♪ {track}",
   "music.trackWithMood": "{track} ({mood})",
 
   "options.controls": "управление",

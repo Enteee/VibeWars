@@ -874,7 +874,6 @@ export default {
   "music.sharedPlaying": "Đang phát",
   "music.sharedRow": "{name} · {title}",
   "music.sharedWithYou": "Được chia sẻ với bạn",
-  "music.toast": "♪ {track}",
   "music.trackWithMood": "{track} ({mood})",
 
   "options.controls": "điều khiển",
