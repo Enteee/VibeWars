@@ -10403,8 +10403,7 @@ body:has(> .splash) #app {
   .hud-top > .hud-pre-match {
     position: absolute;
     top: 0;
-    right: 100%;
-    margin-right: 0.4rem;
+    right: calc(100% + 0.4rem);
     inline-size: max-content;
     max-inline-size: calc((100vw - var(--hud-top-room)) / 2 - 0.8rem);
     text-align: end;
