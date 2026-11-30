@@ -37,6 +37,7 @@ paling akhir: sebuah build PvX, dinamai sesuai build itu.
 2. Pilih **profesi utama**, yaitu jati diri utama karaktermu, dan
    **profesi kedua**, yang meminjamkan skill-skillnya tapi tidak atribut
    utamanya.
+   Dalam pertandingan, lencana di atas setiap karakter menampilkan ikon profesi utamanya dengan warna profesi keduanya.
 3. Isi **bar skill** dengan delapan skill dari perpustakaan skill.
 4. Bagikan **poin atribut**-mu. Sebuah atribut membuat skill yang
    memakainya lebih kuat; angka-angka di deskripsi skill berubah seiring

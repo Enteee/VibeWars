@@ -37,6 +37,7 @@ nazvan po njemu.
 2. Odaberi **primarnu profesiju**, ono što tvoj lik uglavnom jest, i
    **sekundarnu profesiju**, koja ti posuđuje svoje vještine, ali ne i svoj
    primarni atribut.
+   U meču značka iznad svakog lika pokazuje ikonu njegove primarne profesije u boji njegove sekundarne profesije.
 3. Popuni **traku vještina** s osam vještina iz biblioteke vještina.
 4. Potroši svoje **bodove atributa**. Atribut jača vještine koje ga
    koriste; brojevi u opisu vještine mijenjaju se dok trošiš.

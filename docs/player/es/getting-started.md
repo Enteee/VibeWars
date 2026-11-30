@@ -36,6 +36,7 @@ una build de PvX, con su nombre.
 2. Elige una **profesión principal**, lo que tu personaje es sobre todo, y
    una **profesión secundaria**, que te presta sus habilidades pero no su
    atributo principal.
+   En una partida, la insignia sobre cada personaje muestra el icono de su profesión principal en el color de su profesión secundaria.
 3. Llena la **Barra de habilidades** con ocho habilidades de la biblioteca.
 4. Gasta tus **puntos de atributo**. Un atributo hace más fuertes las
    habilidades que lo usan; los números de la descripción de una habilidad

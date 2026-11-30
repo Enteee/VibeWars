@@ -35,6 +35,7 @@ przy pierwszym uruchomieniu jest zawsze ostatnia: build PvX, nazwany tak jak on.
 2. Wybierz **główną profesję**, czyli to, kim głównie jest twoja postać, oraz
    **drugą profesję**, która użycza ci swoich umiejętności, ale nie głównego
    atrybutu.
+   W meczu odznaka nad każdą postacią pokazuje ikonę jej głównej profesji w kolorze jej drugiej profesji.
 3. Wypełnij **pasek umiejętności** ośmioma umiejętnościami z biblioteki.
 4. Wydaj **punkty atrybutów**. Atrybut wzmacnia umiejętności, które z niego
    korzystają; liczby w opisie umiejętności zmieniają się, gdy je wydajesz.

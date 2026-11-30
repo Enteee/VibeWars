@@ -8,6 +8,8 @@ export interface SceneActor {
   readonly y: number;
   /** Its layer; omitted, the map's ground. */
   readonly layer?: number;
+  /** The secondary it shows (#4506), "none" for none; omitted, its starter build's. */
+  readonly secondary?: ProfessionId | "none";
 }
 
 /** A creature in a scene (#4171): its look, standing on the map's ground. */
@@ -115,6 +117,35 @@ export const BENCH_SCENES: readonly DiagramScene[] = [
       x: 1400 + (i % 12) * 36,
       y: i < 12 ? 1060 : 1140,
     })),
+    markers: [],
+  },
+  {
+    // The PR's still (#4506): each primary on its badge in a secondary's
+    // colour, foes in front, and one with no secondary, at match zoom.
+    id: "profession-badges",
+    map: "ember-pits",
+    camera: { x: 1600, y: 1100, zoom: 2.4 },
+    actors: (
+      [
+        ["warrior", "monk"],
+        ["ranger", "mesmer"],
+        ["monk", "necromancer"],
+        ["necromancer", "assassin"],
+        ["mesmer", "elementalist"],
+        ["elementalist", "ritualist"],
+        ["assassin", "warrior"],
+        ["ritualist", "dervish"],
+        ["paragon", "ranger"],
+        ["dervish", "none"],
+      ] as const
+    ).map(([profession, secondary], i) => ({
+      profession,
+      secondary,
+      team: i < 5 ? 0 : 1,
+      x: 1500 + (i % 5) * 50,
+      y: i < 5 ? 1070 : 1140,
+    })),
+    creatures: [],
     markers: [],
   },
   {

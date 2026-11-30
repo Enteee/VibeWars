@@ -38,6 +38,7 @@ named after it.
 2. Pick a **primary profession**, what your character mainly is, and a
    **secondary profession**, which lends you its skills but not its
    primary attribute.
+   In a match, the badge above each character shows its primary profession's icon in its secondary profession's colour.
 3. Fill the **skill bar** with eight skills from the skill library.
 4. Spend your **attribute points**. An attribute makes the skills that
    use it stronger; the numbers in a skill's description change as you
