@@ -6,6 +6,8 @@ potrzebujesz konta ani instalacji: gra działa w tej karcie przeglądarki. Graj
 klawiaturą i myszą albo dotykiem na telefonie lub tablecie: zobacz
 [Dotyk](controls.md#dotyk).
 
+Bez sprzętowej akceleracji grafiki arena jest rysowana bez świateł i cieni, aby pozostała płynna.
+
 ## Samouczek
 
 Gdy pierwszy raz otworzysz VibeWars, gra zaproponuje krótki samouczek: spacer przez kanion, który uczy poruszania się i walki. Potem samouczek trwa dalej w menu, krok po kroku: zmień specjalizację swojej postaci, zbuduj drużynę dwuosobową, zobacz, do czego służy każdy tryb, i wstaw tę drużynę do kolejki na pierwszy mecz 2v2 na Arenie drużynowej. Gdy krok wskazuje jakiś element, reszta menu jest przyciemniona. Samouczek możesz w każdej chwili pominąć przyciskiem **Pomiń samouczek**. W menu możesz go w każdej chwili przejść ponownie: **Pomoc → Zacznij samouczek od nowa**.

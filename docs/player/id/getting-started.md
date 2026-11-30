@@ -6,6 +6,8 @@ laga. Kamu tidak perlu akun dan tidak perlu memasang apa pun: game berjalan di
 tab browser ini. Mainkan dengan keyboard dan mouse, atau dengan sentuhan di
 ponsel atau tablet: lihat [Sentuh](controls.md#sentuh).
 
+Tanpa akselerasi grafis perangkat keras, arena digambar tanpa cahaya dan bayangannya, agar tetap lancar.
+
 ## Tutorial
 
 Saat pertama kali kamu membuka VibeWars, game ini menawarkan tutorial singkat: berjalan melewati ngarai yang mengajarimu bergerak dan bertarung. Lalu tutorial berlanjut di menu, selangkah demi selangkah: ubah spesialisasi karaktermu, buat tim berisi dua, lihat kegunaan setiap mode, dan masukkan tim itu ke antrean untuk pertandingan 2v2 pertama di Arena Tim. Selama satu langkah menunjuk sebuah kontrol, sisa menu diredupkan. Kamu bisa melewati tutorial kapan saja dengan **Lewati tutorial**. Kamu bisa memainkannya lagi kapan saja lewat **Bantuan → Ulangi tutorial**, di menu.
