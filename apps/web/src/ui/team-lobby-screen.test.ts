@@ -785,6 +785,8 @@ describe("the Team Lobby's body (#1460)", () => {
     expect(press(preset)?.attributes.get("aria-label")).toBe(t("teamLobby.presetVote"));
     expect(preset?.all("team-lobby-token").map((token) => token.textContent)).toEqual(["B", "C"]);
     expect(preset?.all("team-lobby-count")[0]?.textContent).toBe("2");
+    // The menu quest lets it through, as well as the builds drawer.
+    expect(preset?.attributes.get("data-tutorial")).toBe("team-builds");
     expect(preset?.text()).toContain("Your vote ✓");
     // Your own vote, pressed again, sends nothing; another card's vote moves it.
     press(preset)?.click();

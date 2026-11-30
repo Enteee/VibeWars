@@ -227,9 +227,18 @@ export function presetCard(
   onVote: (proposerId: null) => void,
 ): HTMLElement {
   const name = t("teamLobby.presetVote");
-  return voteCard({ title: name, members: [], label: name }, side.presetVoterIds, snapshot, () => {
-    onVote(null);
-  });
+  const card = voteCard(
+    { title: name, members: [], label: name },
+    side.presetVoterIds,
+    snapshot,
+    () => {
+      onVote(null);
+    },
+  );
+  // The menu quest's arena step lets it through too: with no clock, a
+  // player with no Team Build of their own would otherwise be stuck.
+  card.setAttribute("data-tutorial", "team-builds");
+  return card;
 }
 
 /** A card of the vote: what is voted for, its voters' tokens and count, pressed to vote. */
