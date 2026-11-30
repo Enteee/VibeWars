@@ -474,9 +474,12 @@ salah mencatat; tak ada yang mencocokkannya dengan laga.
 
 Lihat di halaman **Laga**, di bawah Pembuat Tim: 50 terbaru dari 7 hari terakhir,
 yang terbaru di depan, dengan yang baru muncul seiring dimainkan. Satu baris adalah satu
-garis: pemain setiap tim sebagai ikon profesi utama mereka (arahkan kursor untuk
-melihat nama), dua tim atau tiga, pemenang digarisbawahi, serta peta,
-durasi dan waktunya. Setiap baris ditandai **laporan host**. Klik salah satunya untuk
+garis: manusia yang bermain, masing-masing sebagai signet dan ikon profesi utama
+mereka, tanpa nama dan tanpa bot. Pemenang di depan, digarisbawahi, lalu pembatas
+dan yang kalah, diredupkan; hasil seri menampilkan setiap tim bergiliran. Sisi
+yang lebih banyak dari yang muat diakhiri **+N** untuk sisanya: satu per sisi di
+ponsel, lebih banyak saat baris melebar, hingga delapan. Lalu peta, durasi dan waktunya; di ponsel
+durasi ditinggalkan untuk baris yang dibuka dan waktunya dipersingkat menjadi 5m atau 2j. Setiap baris ditandai **laporan host**. Klik salah satunya untuk
 melihat tim-timnya, satu tab per tim, pemenang lebih dulu: kartu tim. **Klon** menyalin tim dari
 laga yang sudah selesai ke Build Tim-mu, build setiap pemain dengan
 nama mereka, lalu membukanya. Di sisi 1v1, Klon menyimpan build pemain itu sebagai karakter baru lalu membukanya, karena Build Tim berukuran 2, 4 atau 8.

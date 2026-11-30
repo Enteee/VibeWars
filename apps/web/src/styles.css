@@ -2946,6 +2946,141 @@ body:has(> .splash) #menu-background::after {
   text-transform: uppercase;
 }
 
+/* The closed row's humans (#4504): winners | losers, a signet and a
+   profession icon each, the losers dimmed and the winners underlined. */
+.match-row-players {
+  display: inline-flex;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+.match-players {
+  display: inline-flex;
+  gap: 0.3rem;
+  align-items: center;
+  padding-bottom: 2px;
+  border-bottom: 2px solid transparent;
+}
+
+.match-players:empty {
+  display: none;
+}
+
+.match-players.is-winner {
+  border-bottom-color: var(--accent);
+}
+
+.match-players.is-loser {
+  opacity: 0.6;
+}
+
+.match-split {
+  align-self: stretch;
+  width: 1px;
+  background: var(--line);
+}
+
+.match-unit {
+  display: inline-flex;
+  gap: 0.1rem;
+  align-items: center;
+}
+
+.match-player-icon {
+  width: 18px;
+  height: 18px;
+}
+
+.match-player-icon.is-unknown {
+  text-align: center;
+  line-height: 18px;
+}
+
+.match-more {
+  font-size: 0.8em;
+}
+
+/* Each side steps through ROW_PLAYER_CAPS with its row's width: the units
+   and the `+N` of every step are drawn, the row's width picks one (#4504).
+   The widths are measured: a unit is ~40px, the rest of the row ~320px. */
+.match-row {
+  container: match-row / inline-size;
+}
+
+.match-unit:not([data-step="0"]),
+.match-more:not([data-step="0"]),
+.match-when-short {
+  display: none;
+}
+
+@container match-row (width >= 39rem) {
+  .match-unit[data-step="1"] {
+    display: inline-flex;
+  }
+
+  .match-more[data-step="0"] {
+    display: none;
+  }
+
+  .match-more[data-step="1"] {
+    display: inline;
+  }
+}
+
+@container match-row (width >= 49rem) {
+  .match-unit[data-step="2"] {
+    display: inline-flex;
+  }
+
+  .match-more[data-step="1"] {
+    display: none;
+  }
+
+  .match-more[data-step="2"] {
+    display: inline;
+  }
+}
+
+@container match-row (width >= 69rem) {
+  .match-unit[data-step="3"] {
+    display: inline-flex;
+  }
+
+  .match-more[data-step="2"] {
+    display: none;
+  }
+
+  .match-more[data-step="3"] {
+    display: inline;
+  }
+}
+
+/* A phone's row has room for its players only without the duration, which
+   the opened row has, with when in short (5m, 2h), and each unit its
+   profession icon with the signet a badge on its corner. */
+@container match-row (width < 32.5rem) {
+  .match-row-head > .match-duration,
+  .match-when-long {
+    display: none;
+  }
+
+  .match-when-short {
+    display: inline;
+  }
+
+  .match-unit {
+    position: relative;
+  }
+
+  .match-unit > .signet {
+    position: absolute;
+    inset-inline-end: -3px;
+    bottom: -3px;
+    width: 10px;
+    height: 10px;
+  }
+}
+
 .match-tabs {
   display: flex;
   gap: 0.3rem;

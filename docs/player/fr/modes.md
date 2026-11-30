@@ -488,9 +488,13 @@ l'hôte, un hôte peut donc se tromper ; rien ne les vérifie par rapport au mat
 
 Tu les trouves sur la page **Matchs**, sous l'Atelier d'équipes : les 50 plus récentes des 7 derniers jours,
 de la plus récente à la plus ancienne, les nouvelles apparaissant au fil des matchs.
-Une ligne tient sur une seule ligne : les joueurs de chaque équipe sous l'icône de
-leur profession principale (survole pour le nom), deux ou trois équipes, le gagnant
-souligné, et la carte, la durée et quand. Chaque ligne est marquée **déclaré par
+Une ligne tient sur une seule ligne : les humains qui ont joué, chacun sous son sceau
+et l'icône de sa profession principale, sans noms ni bots. Les gagnants viennent en
+premier, soulignés, puis un séparateur et les perdants, estompés ; en cas d'égalité,
+chaque équipe s'affiche à son tour. Un camp qui compte plus de joueurs que la place
+n'en permet se termine par **+N** pour le reste : un par camp sur un téléphone,
+plus à mesure que la ligne s'élargit, jusqu'à huit. Puis la carte, la durée et quand ; sur un
+téléphone, la durée est laissée à la ligne ouverte et quand se raccourcit en 5min ou 2h. Chaque ligne est marquée **déclaré par
 l'hôte**. Clique sur l'une pour voir les équipes, un onglet chacune, le gagnant
 d'abord : la carte d'équipe. **Cloner** copie une équipe d'un match terminé dans tes
 Builds d'équipe, le build de chaque joueur sous son nom, et l'ouvre. Pour un camp 1v1, Cloner enregistre le build du joueur comme nouveau personnage et l'ouvre, car un Build d'équipe compte 2, 4 ou 8 membres.

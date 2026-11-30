@@ -482,9 +482,12 @@ hostiteľ môže niektorý nahlásiť zle; nič ich so zápasom neoveruje.
 
 Pozri si ich na stránke **Zápasy**, pod **Tvorba tímov**: 50 najnovších za posledných 7 dní,
 najnovšie ako prvé, a nové pribúdajú, ako sa hrajú. Riadok je jeden
-riadok: hráči každého tímu ako ikona ich hlavného povolania (názov uvidíš po
-prejdení kurzorom), dva tímy alebo tri, víťaz podčiarknutý a mapa,
-trvanie a kedy. Každý riadok je označený **od hostiteľa**. Kliknutím na jeden
+riadok: ľudia, ktorí hrali, každý ako svoja pečať a ikona hlavného povolania,
+bez mien a bez botov. Víťazi idú prví, podčiarknutí, potom oddeľovač a porazení,
+stlmení; pri remíze sa každý tím zobrazí postupne. Strana s viacerými, než sa
+zmestí, končí **+N** za zvyšok: jeden na stranu na telefóne, viac, ako sa riadok
+rozširuje, až osem. Potom mapa, trvanie a kedy; na telefóne
+zostane trvanie až v otvorenom riadku a kedy sa skráti na 5 min alebo 2 h. Každý riadok je označený **od hostiteľa**. Kliknutím na jeden
 uvidíš tímy, každý na vlastnej záložke, víťaza ako prvého: kartu tímu. **Klonovať** skopíruje tím z
 odohraného zápasu do tvojich tímových buildov, build každého hráča pod
 jeho menom, a otvorí ho. Na strane 1v1 Klonovať uloží build hráča ako novú postavu a otvorí tú, pretože tímový build má 2, 4 alebo 8 členov.

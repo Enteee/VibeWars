@@ -553,9 +553,13 @@ hiçbir şey onları maça karşı denetlemez.
 
 Onları Takım Oluşturucu'nun altındaki **Maçlar** sayfasında gör: son 7 günün
 en yeni 50 tanesi, en yenisi başta, oynandıkça yenileri belirerek. Bir satır
-tek bir çizgidir: her takımın oyuncuları ana mesleklerinin simgesi olarak
-(ad için üzerine gel), iki ya da üç takım, kazanan altı çizili, ayrıca
-harita, süre ve zaman. Her satır **kurucu bildirdi** olarak işaretlidir.
+tek bir çizgidir: oynayan insanlar, her biri mührü ve ana mesleğinin
+simgesi olarak, ad yok ve bot yok. Önce kazananlar gelir, altı çizili,
+sonra bir ayırıcı ve kaybedenler, soluk; beraberlikte her takım sırayla
+gösterilir. Sığandan fazlası olan bir taraf geri kalanlar için **+N** ile
+biter: telefonda taraf başına bir, satır genişledikçe daha fazla, en çok sekiz. Ardından
+harita, süre ve zaman; telefonda süre açılan
+satıra bırakılır ve zaman 5dk ya da 2sa olarak kısalır. Her satır **kurucu bildirdi** olarak işaretlidir.
 Takımları, her biri bir sekmede, kazananınki önce, görmek için birine
 tıkla: takım kartı. **Kopyala**, biten bir maçtan bir takımı, her
 oyuncunun dizilimi kendi adı altında olacak şekilde Takım Dizilimlerine
