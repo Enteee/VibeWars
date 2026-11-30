@@ -2829,9 +2829,10 @@ body:has(> .splash) #menu-background::after {
   height: 14px;
 }
 
+/* One line at every width (#4419): the map name gives way first. */
 .screen .match-row-head {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 0.4rem 0.9rem;
   align-items: center;
   width: 100%;
@@ -2842,8 +2843,35 @@ body:has(> .splash) #menu-background::after {
   text-align: start;
 }
 
-.match-mode {
-  color: var(--ink);
+.match-row-head > * {
+  flex-shrink: 0;
+}
+
+/* The host badge gives way first: it is the same on every published row. */
+.match-row-head > .match-host-reported {
+  flex-shrink: 1000;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The map name gives way next: it is what tells a match apart. */
+.match-row-head > .match-map {
+  flex-shrink: 100;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A phone's row is smaller and tighter, so it still fits one line (#4419). */
+@media (width < 600px) {
+  .screen .match-row-head {
+    gap: 0.35rem;
+    padding: 0.5rem;
+    font-size: 0.85em;
+  }
 }
 
 .match-host-reported {
@@ -2854,31 +2882,28 @@ body:has(> .splash) #menu-background::after {
   font-size: 0.8em;
 }
 
-/* Your team on a kept match's row (#3903). */
-.match-you {
-  padding: 0 0.3rem;
-  border-radius: 3px;
-  background: rgb(89 194 255 / 14%);
-  color: var(--accent);
-  font-size: 0.75em;
-}
+/* A phone's row has no room for the badge's word: it shrinks to a mark on the
+   kind icon's corner that keeps its name, and the map name gets the room (#4419). */
+@media (width < 600px) {
+  .screen .match-row-head {
+    position: relative;
+  }
 
-/* The closed row's teams (#2585): a primary profession icon per player. */
-.match-team {
-  display: inline-flex;
-  gap: 0.2rem;
-  align-items: center;
-  padding-bottom: 2px;
-  border-bottom: 2px solid transparent;
-}
+  .match-row-head > .match-host-reported {
+    position: absolute;
+    top: 0.1rem;
+    inset-inline-start: calc(0.5rem + 11px);
+    padding: 0 0.2rem;
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 0;
+    line-height: 1;
+  }
 
-.match-team.is-winner {
-  border-bottom-color: var(--accent);
-}
-
-.match-player-icon {
-  width: 18px;
-  height: 18px;
+  .match-row-head > .match-host-reported::before {
+    content: "?";
+    font-size: 0.65rem;
+  }
 }
 
 .match-player-heading {
@@ -2892,11 +2917,6 @@ body:has(> .splash) #menu-background::after {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.match-player-icon.is-unknown {
-  text-align: center;
-  line-height: 18px;
 }
 
 .match-result {
