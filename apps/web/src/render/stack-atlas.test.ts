@@ -552,7 +552,8 @@ describe("StackAtlas creatures (#4171)", () => {
 
   // All 14 looks at once, the worst case: a match bakes only those on the
   // field. Raised from 2 MB by the architect for #4172 and #4173, and to
-  // 4 MB for #4428, whose binding spirits turn in 16 headings.
+  // 4 MB for #4428, whose binding spirits turn in 16 headings, with room
+  // for #4430's holy animal.
   it("keeps every creature look within the 4 MB creature allowance", () => {
     const { atlas: made, surfaces } = atlas();
     made.bake(CREATURE_LOOKS.map((look) => ({ kind: "creature" as const, look })));
