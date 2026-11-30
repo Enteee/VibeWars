@@ -1632,8 +1632,7 @@ export default {
   "tutorial.menu.arena.signup":
     "Άνοιξε τις Συνθέσεις ομάδας σου και διάλεξε την ομάδα που έφτιαξες για να την προτείνεις.",
   "tutorial.menu.arena.signupDone": "Πρότεινε την ομάδα σου",
-  "tutorial.menu.arena.signupTimeout":
-    "Ο χρόνος τελείωσε, οπότε το λόμπι διάλεξε μια ομάδα για σένα.",
+  "tutorial.menu.arena.signupVotePicked": "Η ψηφοφορία διάλεξε μια ομάδα για σένα.",
   "tutorial.menu.arena.size":
     "Όρισε το μέγεθος ομάδας σε 2v2. Αντιμέτωπες βρίσκονται μόνο ομάδες ίδιου μεγέθους.",
   "tutorial.menu.arena.sizeDone": "Διάλεξε 2v2",

@@ -1602,7 +1602,7 @@ export const en = {
   "tutorial.menu.arena.queueDone": "Join the queue",
   "tutorial.menu.arena.signup": "Open Your Team Builds and choose the team you made to propose it.",
   "tutorial.menu.arena.signupDone": "Propose your team",
-  "tutorial.menu.arena.signupTimeout": "Time ran out, so the lobby picked a team for you.",
+  "tutorial.menu.arena.signupVotePicked": "The vote picked a team for you.",
   "tutorial.menu.arena.size":
     "Set the team size to 2v2. Only teams of the same size are matched against each other.",
   "tutorial.menu.arena.sizeDone": "Pick 2v2",

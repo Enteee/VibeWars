@@ -1629,8 +1629,7 @@ export default {
   "tutorial.menu.arena.signup":
     "Öffne Deine Team-Builds und wähle das Team, das du gebaut hast, um es vorzuschlagen.",
   "tutorial.menu.arena.signupDone": "Schlag dein Team vor",
-  "tutorial.menu.arena.signupTimeout":
-    "Die Zeit ist abgelaufen, also hat die Lobby ein Team für dich gewählt.",
+  "tutorial.menu.arena.signupVotePicked": "Die Abstimmung hat ein Team für dich gewählt.",
   "tutorial.menu.arena.size":
     "Stell die Teamgröße auf 2v2. Nur Teams gleicher Größe treffen aufeinander.",
   "tutorial.menu.arena.sizeDone": "Wähle 2v2",

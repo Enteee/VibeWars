@@ -1534,7 +1534,7 @@ export default {
   "tutorial.menu.arena.signup":
     "Buka Build Timmu dan pilih tim yang kamu buat untuk mengusulkannya.",
   "tutorial.menu.arena.signupDone": "Usulkan timmu",
-  "tutorial.menu.arena.signupTimeout": "Waktu habis, jadi lobi memilihkan tim untukmu.",
+  "tutorial.menu.arena.signupVotePicked": "Pemungutan suara memilihkan tim untukmu.",
   "tutorial.menu.arena.size":
     "Atur ukuran tim ke 2v2. Hanya tim dengan ukuran sama yang dipertemukan.",
   "tutorial.menu.arena.sizeDone": "Pilih 2v2",

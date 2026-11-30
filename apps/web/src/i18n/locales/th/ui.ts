@@ -1509,7 +1509,7 @@ export default {
   "tutorial.menu.arena.queueDone": "เข้าคิว",
   "tutorial.menu.arena.signup": "เปิดทีมบิลด์ของคุณ แล้วเลือกทีมที่คุณสร้างเพื่อเสนอทีมนั้น",
   "tutorial.menu.arena.signupDone": "เสนอทีมของคุณ",
-  "tutorial.menu.arena.signupTimeout": "หมดเวลาแล้ว ล็อบบี้จึงเลือกทีมให้คุณ",
+  "tutorial.menu.arena.signupVotePicked": "การโหวตเลือกทีมให้คุณแล้ว",
   "tutorial.menu.arena.size": "ตั้งขนาดทีมเป็น 2v2 จะเจอกันเฉพาะทีมที่ขนาดเท่ากันเท่านั้น",
   "tutorial.menu.arena.sizeDone": "เลือก 2v2",
   "tutorial.menu.arena.title": "พิสูจน์ทีมของคุณในแมตช์ 2v2 ของอารีนาทีม",

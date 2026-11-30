@@ -1603,7 +1603,7 @@ export default {
   "tutorial.menu.arena.signup":
     "Öppna Dina lagbuilds och välj laget du gjorde för att föreslå det.",
   "tutorial.menu.arena.signupDone": "Föreslå ditt lag",
-  "tutorial.menu.arena.signupTimeout": "Tiden tog slut, så lobbyn valde ett lag åt dig.",
+  "tutorial.menu.arena.signupVotePicked": "Omröstningen valde ett lag åt dig.",
   "tutorial.menu.arena.size": "Sätt lagstorleken till 2v2. Bara lag av samma storlek möts.",
   "tutorial.menu.arena.sizeDone": "Välj 2v2",
   "tutorial.menu.arena.title": "Visa vad ditt lag går för i en 2v2-match på Lagarena.",

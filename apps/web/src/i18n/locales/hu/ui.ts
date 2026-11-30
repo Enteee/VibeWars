@@ -1615,7 +1615,7 @@ export default {
   "tutorial.menu.arena.signup":
     "Nyisd meg a Csapatbuildjeid fület, és válaszd ki az általad készített csapatot, hogy javasold.",
   "tutorial.menu.arena.signupDone": "Javasold a csapatod",
-  "tutorial.menu.arena.signupTimeout": "Lejárt az idő, ezért a lobby választott neked csapatot.",
+  "tutorial.menu.arena.signupVotePicked": "A szavazás választott neked csapatot.",
   "tutorial.menu.arena.size":
     "Állítsd a csapatméretet 2v2-re. Csak azonos méretű csapatok kerülnek össze.",
   "tutorial.menu.arena.sizeDone": "Válaszd a 2v2-t",

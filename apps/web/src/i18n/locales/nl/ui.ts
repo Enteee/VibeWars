@@ -1616,8 +1616,7 @@ export default {
   "tutorial.menu.arena.signup":
     "Open Jouw Teambuilds en kies het team dat je maakte om het voor te stellen.",
   "tutorial.menu.arena.signupDone": "Stel je team voor",
-  "tutorial.menu.arena.signupTimeout":
-    "De tijd is om, dus de lobby heeft een team voor je gekozen.",
+  "tutorial.menu.arena.signupVotePicked": "De stemming heeft een team voor je gekozen.",
   "tutorial.menu.arena.size":
     "Zet de teamgrootte op 2v2. Alleen teams van dezelfde grootte treffen elkaar.",
   "tutorial.menu.arena.sizeDone": "Kies 2v2",

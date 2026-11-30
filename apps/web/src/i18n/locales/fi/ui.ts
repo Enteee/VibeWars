@@ -1623,7 +1623,7 @@ export default {
   "tutorial.menu.arena.signup":
     "Avaa Omat tiimibuildit ja ehdota tekemääsi tiimiä valitsemalla se.",
   "tutorial.menu.arena.signupDone": "Ehdota tiimiäsi",
-  "tutorial.menu.arena.signupTimeout": "Aika loppui, joten aula valitsi joukkueen puolestasi.",
+  "tutorial.menu.arena.signupVotePicked": "Äänestys valitsi joukkueen puolestasi.",
   "tutorial.menu.arena.size":
     "Aseta tiimin kooksi 2v2. Vastakkain joutuvat vain samankokoiset tiimit.",
   "tutorial.menu.arena.sizeDone": "Valitse 2v2",

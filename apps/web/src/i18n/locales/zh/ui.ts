@@ -1493,7 +1493,7 @@ export default {
   "tutorial.menu.arena.queueDone": "进入队列",
   "tutorial.menu.arena.signup": "打开你的队伍配置，选择你做的队伍即可提议它。",
   "tutorial.menu.arena.signupDone": "提议你的队伍",
-  "tutorial.menu.arena.signupTimeout": "时间到了，大厅为你选了一支队伍。",
+  "tutorial.menu.arena.signupVotePicked": "投票为你选了一支队伍。",
   "tutorial.menu.arena.size": "把队伍人数设为2v2。只有人数相同的队伍才会相遇。",
   "tutorial.menu.arena.sizeDone": "选择2v2",
   "tutorial.menu.arena.title": "在团队竞技场的2v2对局中证明你的队伍。",

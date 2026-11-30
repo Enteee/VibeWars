@@ -1606,7 +1606,7 @@ export default {
   "tutorial.menu.arena.queueDone": "Sıraya gir",
   "tutorial.menu.arena.signup": "Takım Dizilimlerin'i aç ve önermek için yaptığın takımı seç.",
   "tutorial.menu.arena.signupDone": "Takımını öner",
-  "tutorial.menu.arena.signupTimeout": "Süre doldu, bu yüzden lobi senin için bir takım seçti.",
+  "tutorial.menu.arena.signupVotePicked": "Oylama senin için bir takım seçti.",
   "tutorial.menu.arena.size":
     "Takım boyutunu 2v2 yap. Yalnızca aynı boyuttaki takımlar karşılaşır.",
   "tutorial.menu.arena.sizeDone": "2v2 seç",

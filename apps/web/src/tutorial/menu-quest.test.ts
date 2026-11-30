@@ -560,7 +560,7 @@ describe("the arena step (#3544)", () => {
     expect(step([picked("other", ["other"])])).toEqual({ step: "arena", beat: 4 });
   });
 
-  it("takes the vote's end as the team picked, by the timer or not, once (#3785)", () => {
+  it("takes the vote's end as the team picked, by our team or not, once (#3785)", () => {
     const signup = { step: "arena", beat: 3 } as const;
     const queue = { step: "arena", beat: 4 } as const;
     const ended: MenuQuestEvent = { kind: "vote-ended" };
@@ -568,10 +568,10 @@ describe("the arena step (#3544)", () => {
       const beat = currentBeat(queue);
       return beat.kind === "do" ? beat.lead?.(state) : undefined;
     };
-    // The timer picked: on to the queue, saying so.
-    const timedOut = fold([shown("team-lobby"), ended]);
-    expect(advanceMenuQuest(signup, timedOut, false)).toEqual(queue);
-    expect(lead(timedOut)).toBe("tutorial.menu.arena.signupTimeout");
+    // The vote picked another team: on to the queue, saying so.
+    const votePicked = fold([shown("team-lobby"), ended]);
+    expect(advanceMenuQuest(signup, votePicked, false)).toEqual(queue);
+    expect(lead(votePicked)).toBe("tutorial.menu.arena.signupVotePicked");
     // The player picked, then the vote ended: one beat on, the usual line.
     const both = fold([shown("team-lobby"), picked("duo", ["duo"]), ended, ended]);
     expect(advanceMenuQuest(signup, both, false)).toEqual(queue);

@@ -1521,7 +1521,7 @@ export default {
   "tutorial.menu.arena.queueDone": "대기열 참가",
   "tutorial.menu.arena.signup": "내 팀 빌드를 열고, 만든 팀을 골라 제안하세요.",
   "tutorial.menu.arena.signupDone": "팀 제안하기",
-  "tutorial.menu.arena.signupTimeout": "시간이 다 되어 로비가 팀을 대신 골랐습니다.",
+  "tutorial.menu.arena.signupVotePicked": "투표로 팀이 정해졌습니다.",
   "tutorial.menu.arena.size": "팀 규모를 2v2로 정하세요. 같은 규모의 팀끼리만 만납니다.",
   "tutorial.menu.arena.sizeDone": "2v2 선택",
   "tutorial.menu.arena.title": "팀 아레나 2v2 매치에서 팀의 실력을 증명하세요.",

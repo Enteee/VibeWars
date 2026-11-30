@@ -1734,7 +1734,7 @@ export default {
   "tutorial.menu.arena.signup":
     "Відкрий Твої командні білди й вибери створену команду, щоб запропонувати її.",
   "tutorial.menu.arena.signupDone": "Запропонуй свою команду",
-  "tutorial.menu.arena.signupTimeout": "Час вийшов, тож лобі вибрало команду за тебе.",
+  "tutorial.menu.arena.signupVotePicked": "Голосування вибрало команду за тебе.",
   "tutorial.menu.arena.size":
     "Встанови розмір команди 2v2. Зустрічаються лише команди однакового розміру.",
   "tutorial.menu.arena.sizeDone": "Вибери 2v2",

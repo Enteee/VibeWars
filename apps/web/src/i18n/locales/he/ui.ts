@@ -1667,7 +1667,7 @@ export default {
   "tutorial.menu.arena.queueDone": "היכנסו לתור",
   "tutorial.menu.arena.signup": "פתחו את מבני הקבוצה שלך ובחרו את הקבוצה שיצרתם כדי להציע אותה.",
   "tutorial.menu.arena.signupDone": "הציעו את הקבוצה שלכם",
-  "tutorial.menu.arena.signupTimeout": "הזמן נגמר, אז הלובי בחר עבורך צוות.",
+  "tutorial.menu.arena.signupVotePicked": "ההצבעה בחרה עבורך צוות.",
   "tutorial.menu.arena.size": "קבעו את גודל הקבוצה ל-2v2. רק קבוצות באותו גודל נפגשות.",
   "tutorial.menu.arena.sizeDone": "בחרו 2v2",
   "tutorial.menu.arena.title": "הוכיחו את הקבוצה שלכם במשחק 2v2 בזירת קבוצות.",

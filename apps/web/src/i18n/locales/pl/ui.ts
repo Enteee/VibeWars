@@ -1737,7 +1737,7 @@ export default {
   "tutorial.menu.arena.signup":
     "Otwórz Twoje buildy drużyn i wybierz utworzoną drużynę, aby ją zaproponować.",
   "tutorial.menu.arena.signupDone": "Zaproponuj drużynę",
-  "tutorial.menu.arena.signupTimeout": "Czas minął, więc lobby wybrało drużynę za ciebie.",
+  "tutorial.menu.arena.signupVotePicked": "Głosowanie wybrało drużynę za ciebie.",
   "tutorial.menu.arena.size":
     "Ustaw rozmiar drużyny na 2v2. Spotykają się tylko drużyny tego samego rozmiaru.",
   "tutorial.menu.arena.sizeDone": "Wybierz 2v2",

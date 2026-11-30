@@ -1517,7 +1517,7 @@ export default {
   "tutorial.menu.arena.queueDone": "Vào hàng chờ",
   "tutorial.menu.arena.signup": "Mở Build đội của bạn và chọn đội bạn đã tạo để đề xuất nó.",
   "tutorial.menu.arena.signupDone": "Đề xuất đội của bạn",
-  "tutorial.menu.arena.signupTimeout": "Hết giờ, nên phòng chờ đã chọn một đội cho bạn.",
+  "tutorial.menu.arena.signupVotePicked": "Cuộc bỏ phiếu đã chọn một đội cho bạn.",
   "tutorial.menu.arena.size": "Đặt cỡ đội là 2v2. Chỉ những đội cùng cỡ mới gặp nhau.",
   "tutorial.menu.arena.sizeDone": "Chọn 2v2",
   "tutorial.menu.arena.title": "Chứng tỏ đội của bạn trong một trận 2v2 ở Đấu trường đội.",

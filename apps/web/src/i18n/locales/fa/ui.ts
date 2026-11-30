@@ -1601,7 +1601,7 @@ export default {
   "tutorial.menu.arena.signup":
     "بیلدهای تیمی تو را باز کن و تیمی را که ساختی انتخاب کن تا پیشنهادش بدهی.",
   "tutorial.menu.arena.signupDone": "تیمت را پیشنهاد بده",
-  "tutorial.menu.arena.signupTimeout": "زمان تمام شد، پس لابی برایت تیمی انتخاب کرد.",
+  "tutorial.menu.arena.signupVotePicked": "رأی‌گیری برایت تیمی انتخاب کرد.",
   "tutorial.menu.arena.size":
     "اندازهٔ تیم را روی 2v2 بگذار. فقط تیم‌های هم‌اندازه با هم روبه‌رو می‌شوند.",
   "tutorial.menu.arena.sizeDone": "2v2 را انتخاب کن",

@@ -1676,7 +1676,7 @@ export default {
   "tutorial.menu.arena.signup":
     "Otvori Tvoji timski sastavi i odaberi tim koji si napravio da ga predložiš.",
   "tutorial.menu.arena.signupDone": "Predloži svoj tim",
-  "tutorial.menu.arena.signupTimeout": "Vrijeme je isteklo, pa je predvorje odabralo tim za tebe.",
+  "tutorial.menu.arena.signupVotePicked": "Glasanje je odabralo tim za tebe.",
   "tutorial.menu.arena.size": "Postavi veličinu tima na 2v2. Sastaju se samo timovi iste veličine.",
   "tutorial.menu.arena.sizeDone": "Odaberi 2v2",
   "tutorial.menu.arena.title": "Dokaži svoj tim u meču 2v2 u Timskoj areni.",

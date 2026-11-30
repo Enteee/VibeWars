@@ -1702,8 +1702,7 @@ export default {
   "tutorial.menu.arena.signup":
     "Abre Tus builds de equipo y elige el equipo que creaste para proponerlo.",
   "tutorial.menu.arena.signupDone": "Propón tu equipo",
-  "tutorial.menu.arena.signupTimeout":
-    "Se acabó el tiempo, así que la sala eligió un equipo por ti.",
+  "tutorial.menu.arena.signupVotePicked": "La votación eligió un equipo por ti.",
   "tutorial.menu.arena.size":
     "Pon el tamaño del equipo en 2v2. Solo se enfrentan equipos del mismo tamaño.",
   "tutorial.menu.arena.sizeDone": "Elige 2v2",

@@ -1609,7 +1609,7 @@ export default {
   "tutorial.menu.arena.signup":
     "Отвори Твоите отборни билдове и избери отбора, който направи, за да го предложиш.",
   "tutorial.menu.arena.signupDone": "Предложи отбора си",
-  "tutorial.menu.arena.signupTimeout": "Времето изтече, затова лобито избра отбор вместо теб.",
+  "tutorial.menu.arena.signupVotePicked": "Гласуването избра отбор вместо теб.",
   "tutorial.menu.arena.size": "Задай размер на отбора 2v2. Срещат се само отбори с еднакъв размер.",
   "tutorial.menu.arena.sizeDone": "Избери 2v2",
   "tutorial.menu.arena.title": "Докажи отбора си в мач 2v2 на Отборна арена.",

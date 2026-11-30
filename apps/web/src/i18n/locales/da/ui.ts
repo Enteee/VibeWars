@@ -1602,7 +1602,7 @@ export default {
   "tutorial.menu.arena.signup":
     "Åbn Dine Holdbuilds, og vælg det hold, du lavede, for at foreslå det.",
   "tutorial.menu.arena.signupDone": "Foreslå dit hold",
-  "tutorial.menu.arena.signupTimeout": "Tiden løb ud, så lobbyen valgte et hold for dig.",
+  "tutorial.menu.arena.signupVotePicked": "Afstemningen valgte et hold for dig.",
   "tutorial.menu.arena.size":
     "Sæt holdstørrelsen til 2v2. Kun hold af samme størrelse møder hinanden.",
   "tutorial.menu.arena.sizeDone": "Vælg 2v2",

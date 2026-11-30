@@ -1727,7 +1727,7 @@ export default {
   "tutorial.menu.arena.signup":
     "Otvor Tvoje tímové buildy a vyber tím, ktorý si vytvoril, aby si ho navrhol.",
   "tutorial.menu.arena.signupDone": "Navrhni svoj tím",
-  "tutorial.menu.arena.signupTimeout": "Čas vypršal, takže lobby vybralo tím za teba.",
+  "tutorial.menu.arena.signupVotePicked": "Hlasovanie vybralo tím za teba.",
   "tutorial.menu.arena.size":
     "Nastav veľkosť tímu na 2v2. Proti sebe sa stretávajú len tímy rovnakej veľkosti.",
   "tutorial.menu.arena.sizeDone": "Vyber 2v2",

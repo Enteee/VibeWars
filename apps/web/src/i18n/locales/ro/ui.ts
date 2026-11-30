@@ -1691,8 +1691,7 @@ export default {
   "tutorial.menu.arena.signup":
     "Deschide Buildurile tale de echipă și alege echipa pe care ai făcut-o ca s-o propui.",
   "tutorial.menu.arena.signupDone": "Propune-ți echipa",
-  "tutorial.menu.arena.signupTimeout":
-    "Timpul a expirat, așa că lobby-ul a ales o echipă pentru tine.",
+  "tutorial.menu.arena.signupVotePicked": "Votul a ales o echipă pentru tine.",
   "tutorial.menu.arena.size":
     "Setează mărimea echipei la 2v2. Se întâlnesc doar echipe de aceeași mărime.",
   "tutorial.menu.arena.sizeDone": "Alege 2v2",
