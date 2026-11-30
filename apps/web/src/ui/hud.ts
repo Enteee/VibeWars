@@ -301,8 +301,12 @@ export function createHud(
     return node;
   };
   // A warmup's queue (#4416), above leave: the queue's ring is its icon.
-  const leaveQueue = row("hud-leave-queue", t("queue.leaveQueue"));
-  leaveQueue.querySelector("img")?.replaceWith(queueRing());
+  const leaveQueue = menu.appendChild(document.createElement("button"));
+  leaveQueue.type = "button";
+  leaveQueue.className = "hud-leave-queue";
+  leaveQueue.setAttribute("aria-label", t("queue.leaveQueue"));
+  leaveQueue.appendChild(queueRing());
+  element("span", "hud-menu-label", leaveQueue).textContent = t("queue.leaveQueue");
   leaveQueue.hidden = true;
   const leave = element("div", "hud-leave", menu);
   const mute = row("hud-mute", t("hud.muteSounds"));
