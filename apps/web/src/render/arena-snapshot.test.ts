@@ -36,6 +36,7 @@ import {
   GHOST_GLYPH_TINT,
   DEAD_COLOUR,
   EXPLOITED_CORPSE_COLOUR,
+  wearsFigureBadge,
   withNames,
   placeFloatingText,
   teamColour,
@@ -707,12 +708,17 @@ describe("nameLabelBottom", () => {
     );
     expect(overheadRise(actor("a", 100, 100, 14, { dead: true }))).toBe(0);
     expect(overheadRise(actor("a", 100, 100, 10, { creatureLook: "nature-spirit" }))).toBe(0);
-    // A binding spirit's ghost stands a body tall since #4428: its bars clear its head.
+    // A binding spirit's ghost stands a body tall since #4428: its bars clear its
+    // head, and it wears no badge, which would only hide its pale head.
     expect(
       overheadRise(actor("a", 100, 100, 10, { creatureLook: "binding-spirit" })),
     ).toBeGreaterThan(0);
+    expect(wearsFigureBadge(actor("a", 100, 100, 10, { creatureLook: "binding-spirit" }))).toBe(
+      false,
+    );
     // A beast stands as a figure since #4173, so it wears the badge too.
     expect(overheadRise(actor("a", 100, 100, 10, { creatureLook: "beast" }))).toBeGreaterThan(0);
+    expect(wearsFigureBadge(actor("a", 100, 100, 10, { creatureLook: "beast" }))).toBe(true);
   });
 
   it("lowers its bars and name to a lying figure's top, five steps up, knocked down (#4286)", () => {
