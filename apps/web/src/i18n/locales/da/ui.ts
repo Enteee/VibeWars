@@ -465,6 +465,7 @@ export default {
   "flyout.back": "Tilbage til listen",
   "fullscreen.enter": "Fuld skærm",
   "fullscreen.leave": "Afslut fuld skærm",
+  "fullscreen.escHint": "Denne browser forlader fuld skærm ved Esc. ⛶ bringer den tilbage.",
 
   "gearEditor.armor": "+{amount} rustning",
   "gearEditor.armorPerSignet": "+{amount} rustning pr. signet på din bjælke",

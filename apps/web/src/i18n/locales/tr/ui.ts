@@ -466,6 +466,7 @@ export default {
   "flyout.back": "Listeye dön",
   "fullscreen.enter": "Tam ekran",
   "fullscreen.leave": "Tam ekrandan çık",
+  "fullscreen.escHint": "Bu tarayıcı Esc ile tam ekrandan çıkar. ⛶ geri getirir.",
 
   "gearEditor.armor": "+{amount} zırh",
   "gearEditor.armorPerSignet": "Çubuğundaki mühür başına +{amount} zırh",

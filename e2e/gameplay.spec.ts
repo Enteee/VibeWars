@@ -17,6 +17,12 @@ import {
 } from "./helpers/peers.js";
 import { bringStarter, starterKey } from "./helpers/starter.js";
 
+// A match start and a few dozen reads of a page whose every frame is a
+// 0.4-0.7 s task on CI's software GL ran 38-66 s against the default 60 s,
+// two pages or one (#4453). Until frames are cheaper (#4432), every test
+// here gets 120 s.
+test.describe.configure({ timeout: 120_000 });
+
 /**
  * Browser tests for playing (brief §31): start a match, basic movement,
  * skill activation.
@@ -606,9 +612,8 @@ async function spotShot(
 }
 
 test("clicking the ground walks there, round a wall, and stops (#310)", async ({ page }) => {
-  // The match start (~22 s since #3852) and a dozen pixel samples, seconds
-  // each on a software renderer and far more on a loaded one, outrun the
-  // default 60 s (#3866).
+  // The match start and a dozen pixel samples ran 1.3 min on a loaded
+  // runner, too close to even the file's budget (#3866).
   test.slow();
   // Ember Pits breathes, and never settles unless motion is reduced.
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -680,10 +685,6 @@ test("clicking the ground keeps the target, and Space attacks it from there (#31
 test("Esc cancels the attack; leaving the match is a button that asks first (#160)", async ({
   page,
 }) => {
-  // A match started on two pages, then a dozen HUD clicks, seconds each on
-  // a software renderer and far more on a loaded one, outrun the default
-  // 60 s (#4140).
-  test.slow();
   const opponent = await page.context().newPage();
   await startLobbyMatch(page, [opponent]);
   const attacking = page.locator(".hud-attacking");
@@ -798,6 +799,16 @@ test("Tab targets the nearest enemy (#55)", async ({ page }) => {
   await expect(target).not.toHaveText("no target");
   // The browser kept its focus where it was: Tab is the game's now.
   expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
+
+  // Nothing running, so Esc lets the target go (#1151): the frame and the
+  // ring both, one round trip later (#4413).
+  const ring = page.locator("#viewport");
+  await expect(ring).toHaveAttribute("data-target", /^\S+$/);
+  await page.keyboard.press("Escape");
+  await expect(target).toHaveText("no target", { timeout: 2000 });
+  await expect(ring).toHaveAttribute("data-target", "", { timeout: 2000 });
+  await page.keyboard.press("Tab");
+  await expect(target).not.toHaveText("no target");
 
   // Cleared again when the target leaves.
   await leaveMatch(opponent);
@@ -1089,9 +1100,6 @@ test("the HUD's energy bar shows its regeneration as arrows (#504)", async ({ pa
 test("an RMB drag pans; a left click then walks to the panned point; letting go comes back (#442)", async ({
   page,
 }) => {
-  // A solo match's start (~45 s on a loaded runner), the zoom, the pan and
-  // three walks outrun the default 60 s.
-  test.slow();
   // Narrow and tall, so the arena is wider than the view and the pan has
   // room: every arena today fits a 16:9 window's view across.
   await page.setViewportSize({ width: 600, height: 900 });

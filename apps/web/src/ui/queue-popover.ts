@@ -72,7 +72,10 @@ export interface QueueStatus {
   readonly leave: "button" | "host-only";
   /** Before the first warmup (#3899): the seconds until it, on Start warmup now (#4285). */
   readonly warmupSeconds?: number;
-  /** Start warmup now (#3899) with `warmupSeconds`: a host's to press, a guest's disabled (#4285). */
+  /**
+   * Start warmup now (#3899) with `warmupSeconds`: a host's to press, a
+   * guest's disabled (#4285); whenever no warmup is on (#4480).
+   */
   readonly warmupNow?: "enabled" | "disabled";
 }
 
@@ -108,10 +111,17 @@ function unratedStatus(input: QueueStatusInput, now: number): QueueStatus {
     return { title: vault.title, waited: vault.countdown, detail: vault.holder, leave };
   }
   const status = teamStatus(input, waited, leave);
-  const seconds = input.warmup ? undefined : warmupSeconds(input.mode, now - input.since);
-  return seconds === undefined
-    ? status
-    : { ...status, warmupSeconds: seconds, warmupNow: input.isHost ? "enabled" : "disabled" };
+  if (input.warmup || input.mode === "heroes-ascent") {
+    return status;
+  }
+  // Past its countdown, it is still how a party that left its warmup gets
+  // another (#4480).
+  const seconds = warmupSeconds(input.mode, now - input.since);
+  return {
+    ...status,
+    ...(seconds === undefined ? {} : { warmupSeconds: seconds }),
+    warmupNow: input.isHost ? "enabled" : "disabled",
+  };
 }
 
 /** A team mode's flyout outside the Vault, without its warmup. */

@@ -470,6 +470,7 @@ export default {
   "flyout.back": "Vissza a listához",
   "fullscreen.enter": "Teljes képernyő",
   "fullscreen.leave": "Kilépés a teljes képernyőből",
+  "fullscreen.escHint": "Ez a böngésző Esc-re kilép a teljes képernyőből. A ⛶ visszahozza.",
 
   "gearEditor.armor": "+{amount} páncél",
   "gearEditor.armorPerSignet": "+{amount} páncél a sávodon lévő pecsétenként",

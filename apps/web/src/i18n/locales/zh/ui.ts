@@ -429,6 +429,7 @@ export default {
   "flyout.back": "返回列表",
   "fullscreen.enter": "全屏",
   "fullscreen.leave": "退出全屏",
+  "fullscreen.escHint": "此浏览器按 Esc 会退出全屏。⛶ 可恢复全屏。",
 
   "gearEditor.armor": "+{amount} 护甲",
   "gearEditor.armorPerSignet": "技能栏上每有一个纹章 +{amount} 护甲",

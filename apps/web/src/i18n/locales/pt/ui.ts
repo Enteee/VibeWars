@@ -496,6 +496,7 @@ export default {
   "flyout.back": "Voltar à lista",
   "fullscreen.enter": "Tela cheia",
   "fullscreen.leave": "Sair da tela cheia",
+  "fullscreen.escHint": "Este navegador sai da tela cheia com Esc. ⛶ a traz de volta.",
 
   "gearEditor.armor": "+{amount} de armadura",
   "gearEditor.armorPerSignet": "+{amount} de armadura por sinete na barra",

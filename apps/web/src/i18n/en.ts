@@ -466,6 +466,7 @@ export const en = {
 
   "fullscreen.enter": "Fullscreen",
   "fullscreen.leave": "Leave fullscreen",
+  "fullscreen.escHint": "This browser leaves fullscreen on Esc. ⛶ brings it back.",
 
   "gearEditor.armor": "+{amount} armor",
   "gearEditor.armorPerSignet": "+{amount} armor per signet on your bar",

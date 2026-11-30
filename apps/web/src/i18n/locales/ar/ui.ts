@@ -533,6 +533,7 @@ export default {
   "flyout.back": "العودة إلى القائمة",
   "fullscreen.enter": "ملء الشاشة",
   "fullscreen.leave": "إنهاء ملء الشاشة",
+  "fullscreen.escHint": "يخرج هذا المتصفح من ملء الشاشة عند Esc. يعيده ⛶.",
 
   "gearEditor.armor": "+{amount} درع",
   "gearEditor.armorPerSignet": "+{amount} درع لكل ختم في شريطك",

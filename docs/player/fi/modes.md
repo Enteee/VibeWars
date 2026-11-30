@@ -350,6 +350,8 @@ pelitilansa ja kokonsa, kunnes se poistuu jonosta.
 Tiimiareenassa ja GvG:ssä ryhmä, joka on odottanut 30 s, pelaa lämmittelyjä
 botteja vastaan, yhä jonossa, kunnes tiimi löytyy
 ([lämmittelyt](getting-started.md#isännöi-ottelu-tai-liity-siihen)).
+Kun kaikki ryhmässä ovat poistuneet lämmittelystä, se päättyy eikä uutta ala
+itsestään: isäntä painaa **Aloita lämmittely nyt** pelatakseen toisen.
 Jokainen vaihe kestää 30 sekuntia ja päättyy aikaisemmin, kun kaikki
 tiimiaulassa ovat valmiita. Äänestäminen ja paikan ottaminen merkitsevät
 sinut valmiiksi.

@@ -435,6 +435,8 @@ export default {
   "flyout.back": "목록으로 돌아가기",
   "fullscreen.enter": "전체 화면",
   "fullscreen.leave": "전체 화면 종료",
+  "fullscreen.escHint":
+    "이 브라우저는 Esc를 누르면 전체 화면을 종료합니다. ⛶로 되돌릴 수 있습니다.",
 
   "gearEditor.armor": "방어력 +{amount}",
   "gearEditor.armorPerSignet": "스킬 바의 인장당 방어력 +{amount}",

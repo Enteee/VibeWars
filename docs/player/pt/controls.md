@@ -103,6 +103,8 @@ os outros botões da tela se recolhem em **☰**; só o botão principal fica de
 [?] abre a Ajuda do mesmo jeito, como uma janela abaixo dele com as suas páginas listadas à esquerda; uma partida continua rodando atrás.
 A Ajuda fecha com o seu ×, com Esc, com um clique fora ou pressionando [?] de novo.
 
+No Chrome ou no Edge, um Esc curto em tela cheia faz o que o Esc faz no jogo; segure Esc para sair da tela cheia. Em outros navegadores o Esc sai dela, e ⛶ a traz de volta.
+
 **Compartilhe uma batida com sua sala.** No editor de batidas (♪, depois **Editar**),
 **Enviar à sala** manda o que você digitou, salvo ou não, para todos os
 outros em uma sala que você hospedou ou em que entrou por link (nunca uma

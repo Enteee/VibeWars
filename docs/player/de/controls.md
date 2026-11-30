@@ -99,6 +99,8 @@ außer Lobby, unter **☰** oben rechts am Bildschirm, zusammen mit **Verlassen*
 [?] öffnet die Hilfe genauso, als Fenster darunter mit seinen Seiten links aufgelistet; ein Match läuft dahinter weiter.
 Die Hilfe schließt mit ihrem ×, Esc, einem Klick daneben oder einem weiteren Druck auf [?].
 
+In Chrome oder Edge tut ein kurzes Esc im Vollbild, was Esc im Spiel tut; halte Esc gedrückt, um das Vollbild zu verlassen. In anderen Browsern verlässt Esc es, und ⛶ holt es zurück.
+
 **Teile einen Beat mit deiner Lobby.** Im Beat-Editor (♪, dann **Ändern**) sendet
 **Mit Lobby teilen** das, was du getippt hast, gespeichert oder nicht, an alle
 anderen in einer Lobby, die du gehostet hast oder der du per Link beigetreten bist

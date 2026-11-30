@@ -507,6 +507,7 @@ export default {
   "flyout.back": "Späť na zoznam",
   "fullscreen.enter": "Celá obrazovka",
   "fullscreen.leave": "Ukončiť celú obrazovku",
+  "fullscreen.escHint": "Tento prehliadač opúšťa celú obrazovku klávesom Esc. ⛶ ju vráti.",
 
   "gearEditor.armor": "+{amount} brnenia",
   "gearEditor.armorPerSignet": "+{amount} brnenia za každú pečať na lište",

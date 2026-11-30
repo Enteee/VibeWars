@@ -463,6 +463,7 @@ export default {
   "flyout.back": "بازگشت به فهرست",
   "fullscreen.enter": "تمام‌صفحه",
   "fullscreen.leave": "خروج از تمام‌صفحه",
+  "fullscreen.escHint": "این مرورگر با Esc از تمام‌صفحه خارج می‌شود. ⛶ آن را برمی‌گرداند.",
 
   "gearEditor.armor": "+{amount} زره",
   "gearEditor.armorPerSignet": "+{amount} زره به ازای هر مهر روی نوارت",

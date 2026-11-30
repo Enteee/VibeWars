@@ -507,6 +507,7 @@ export default {
   "flyout.back": "Назад к списку",
   "fullscreen.enter": "Во весь экран",
   "fullscreen.leave": "Выйти из полноэкранного",
+  "fullscreen.escHint": "Этот браузер выходит из полноэкранного режима по Esc. ⛶ возвращает его.",
 
   "gearEditor.armor": "+{amount} брони",
   "gearEditor.armorPerSignet": "+{amount} брони за печать на панели",

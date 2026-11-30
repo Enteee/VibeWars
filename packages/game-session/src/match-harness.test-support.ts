@@ -111,6 +111,7 @@ export const ARENA: HostMap = {
   teleports: [],
   breakables: [],
   switchedDecks: [],
+  lifts: [],
   guards: [],
 };
 

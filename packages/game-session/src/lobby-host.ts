@@ -3635,6 +3635,16 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
         return;
       }
       match.host.advance(seconds);
+      // A warmup its last human left (#4480): dropped, and no next one
+      // until someone asks for it with "Start warmup now".
+      if (warmup && match.host.noHumans) {
+        dropWarmup();
+        if (queueing !== undefined) {
+          queueing.warmupAt = undefined;
+        }
+        broadcast();
+        return;
+      }
       // A warmup over: the next after a moment, still queued (#3899).
       if (warmup && (match.host.phase === "finished" || match.host.abandoned)) {
         dropWarmup();

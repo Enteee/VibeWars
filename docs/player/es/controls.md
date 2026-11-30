@@ -106,6 +106,8 @@ cierran. [?] abre la Ayuda igual, como una
 ventana bajo él con sus páginas listadas a la izquierda; la partida sigue detrás. La
 Ayuda se cierra con su ×, Esc, un clic fuera u otra pulsación de [?].
 
+En Chrome o Edge, un Esc corto en pantalla completa hace lo que Esc hace en el juego; mantén Esc pulsado para salir de pantalla completa. En otros navegadores Esc sale de ella, y ⛶ la recupera.
+
 **Comparte un ritmo con tu sala.** En el editor de ritmos (♪, luego
 **Editar**), **Compartir en la sala** envía lo que has escrito, guardado o
 no, a todos los demás de una sala que alojaste o a la que entraste por

@@ -510,6 +510,7 @@ export default {
   "flyout.back": "Назад до списку",
   "fullscreen.enter": "На весь екран",
   "fullscreen.leave": "Вийти з повного екрана",
+  "fullscreen.escHint": "Цей браузер виходить із повного екрана за Esc. ⛶ повертає його.",
 
   "gearEditor.armor": "+{amount} броні",
   "gearEditor.armorPerSignet": "+{amount} броні за кожну печатку на панелі",
