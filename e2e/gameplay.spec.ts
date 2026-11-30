@@ -652,6 +652,10 @@ test("clicking the ground walks there, round a wall, and stops (#310)", async ({
 test("clicking the ground keeps the target, and Space attacks it from there (#310)", async ({
   page,
 }) => {
+  // A match started on two pages (~25 s), then a dozen reads of a page
+  // whose every frame is a 0.4-0.7 s task on a software renderer: each
+  // waits 1-4 s, so 45-55 s here and over 60 s on a loaded runner (#4453).
+  test.slow();
   // A lobby of two, for the reason the tests above give.
   const opponent = await page.context().newPage();
   const canvas = await startLobbyMatch(page, [opponent]);
