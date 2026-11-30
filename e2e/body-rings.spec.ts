@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
-import { projection } from "./camera.js";
+import { projection, type Projection } from "./camera.js";
 import { joinFriend } from "./helpers/menu.js";
 import { hostLobby, playOwnTeams } from "./helpers/peers.js";
 import { bringStarter, starterKey } from "./helpers/starter.js";
@@ -22,6 +22,57 @@ const arena = JSON.parse(
     readonly position: { readonly x: number; readonly y: number };
   }[];
 };
+
+/**
+ * One pixel sample is a clip screenshot: 4.4-5 s on a slow runner, where
+ * the page draws a frame every few seconds (#4469's RCA, #4432). A fresh
+ * projection on top doubled that, so a 15 s poll got one sample; with it
+ * cached, a poll waits for SAMPLES of them, a second apart.
+ */
+const SAMPLE_MS = 5_000;
+const INTERVAL_MS = 1_000;
+const SAMPLES = 5;
+const POLL = { timeout: SAMPLES * (SAMPLE_MS + INTERVAL_MS), intervals: [INTERVAL_MS] };
+
+/**
+ * Waits until `sample` is `want`. A cached projection gone stale would
+ * fail it falsely, so the last try re-projects. If that fails too, the
+ * page's frame rate goes on the report: a canvas that stopped presenting
+ * (#4469) is not a ring that was never drawn.
+ */
+async function until(page: Page, sample: () => Promise<boolean>, want: boolean): Promise<void> {
+  try {
+    await expect.poll(sample, POLL).toBe(want);
+  } catch (error) {
+    views.delete(page);
+    if ((await sample()) === want) {
+      return;
+    }
+    test.info().annotations.push({
+      type: "frames in 2 s",
+      description: String(await framesIn2s(page)),
+    });
+    throw error;
+  }
+}
+
+/** The animation frames `page` runs in 2 s; a stalled page counts what it managed. */
+async function framesIn2s(page: Page): Promise<number> {
+  return page.evaluate(
+    () =>
+      new Promise<number>((resolve) => {
+        let frames = 0;
+        const count = () => {
+          frames += 1;
+          requestAnimationFrame(count);
+        };
+        requestAnimationFrame(count);
+        setTimeout(() => {
+          resolve(frames);
+        }, 2_000);
+      }),
+  );
+}
 
 /**
  * A 4 unit strip just past your body's right edge, from r + 1 to r + 5:
@@ -57,10 +108,10 @@ test("an enchanted body wears a ring, and loses it when the enchantment ends (#1
 
   await page.keyboard.press(ARMOR_OF_EARTH);
   await expect(icon).toBeVisible();
-  await expect.poll(async () => (await rightEdge(page)).equals(before)).toBe(false);
+  await until(page, async () => (await rightEdge(page)).equals(before), false);
 
   await expect(icon).toHaveCount(0, { timeout: 40_000 });
-  await expect.poll(async () => (await rightEdge(page)).equals(before)).toBe(true);
+  await until(page, async () => (await rightEdge(page)).equals(before), true);
 });
 
 /** A starter build (#852) with a stance, an enchantment on yourself, and a hex for the foe. */
@@ -68,6 +119,23 @@ const MARKED = "March Signet of Suffering (D/N)";
 const PIOUS_HASTE = starterKey(MARKED, "dervish.pious-haste");
 const MYSTIC_REGENERATION = starterKey(MARKED, "dervish.mystic-regeneration");
 const LIFE_SIPHON = starterKey(MARKED, "necromancer.life-siphon");
+
+/** Each page's projection: your body stands still all match, so it is read once (#4469). */
+const views = new WeakMap<Page, Projection>();
+
+/** `page`'s projection, read on its first sample in the match. */
+async function viewOf(page: Page): Promise<Projection> {
+  const cached = views.get(page);
+  if (cached !== undefined) {
+    return cached;
+  }
+  const view = await projection(
+    page.locator("#viewport"),
+    page.locator("#viewport canvas:not(.compass)"),
+  );
+  views.set(page, view);
+  return view;
+}
 
 /**
  * Your body, from `left` to `right` and `top` to `bottom` world units
@@ -84,10 +152,7 @@ async function aroundYou(
   if (self === undefined) {
     throw new Error("ember-pits has no team 0 spawn");
   }
-  const view = await projection(
-    page.locator("#viewport"),
-    page.locator("#viewport canvas:not(.compass)"),
-  );
+  const view = await viewOf(page);
   const from = view.onPage({ x: self.x + left, y: self.y + top });
   const to = view.onPage({ x: self.x + right, y: self.y + bottom });
   return page.screenshot({
@@ -144,8 +209,9 @@ test("a hexed body wears the violet halo over its bar, with its stance band and 
   page,
 }, testInfo) => {
   // Up to three passes of allThree, each waiting out a 12 s recharge and
-  // up to 30 s for a fresh hex, on top of what the match took before.
-  test.setTimeout(150_000);
+  // up to 30 s for a fresh hex, and the halo's poll, on top of what the
+  // match took before.
+  test.setTimeout(150_000 + POLL.timeout - 15_000);
   // One context, so the two pages find each other (helpers/peers.ts), and
   // one storage, so the foe plays this starter too.
   const foe = await page.context().newPage();
@@ -172,7 +238,7 @@ test("a hexed body wears the violet halo over its bar, with its stance band and 
   await expect(foe.locator(".hud-target-text")).not.toHaveText("no target");
   await foe.keyboard.press(LIFE_SIPHON);
   await expect(wearing(/^Life Siphon$/)).toBeVisible({ timeout: 30_000 });
-  await expect.poll(async () => (await halo()).equals(before)).toBe(false);
+  await until(page, async () => (await halo()).equals(before), false);
 
   // All three at once, in one read: on a slow runner a fixed sequence
   // lets the hex or the 1-5.8 s stance run out first (#4108).
