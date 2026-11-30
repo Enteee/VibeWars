@@ -464,9 +464,11 @@ compara con la partida.
 
 Míralos en la página **Partidas**, debajo de Creador de equipos: las 50 más recientes de los últimos 7 días, las
 más nuevas primero, y las nuevas aparecen a medida que se juegan. Una fila es una
-línea: los jugadores de cada equipo como el icono de su profesión principal (pasa el
-ratón para ver el nombre), dos equipos o tres, el ganador subrayado, y el mapa, la
-duración y cuándo. Cada fila lleva la marca **del anfitrión**. Haz clic en una para ver
+línea: los humanos que jugaron, cada uno como su sello y el icono de su profesión
+principal, sin nombres y sin bots. Los ganadores van primero, subrayados, luego un
+separador y los perdedores, atenuados; un empate muestra cada equipo por turno. Un
+bando con más de los que caben termina en **+N** por el resto: cuatro por bando en un
+móvil, ocho en pantallas más anchas. Luego el mapa, la duración y cuándo. Cada fila lleva la marca **del anfitrión**. Haz clic en una para ver
 los equipos, una pestaña por equipo, primero la del ganador: la carta de equipo.
 **Clonar** copia un equipo de una partida terminada a tus builds de equipo, con la
 build de cada jugador bajo su nombre, y lo abre. En un bando de 1v1, Clonar guarda la build del jugador como un personaje nuevo y lo abre, porque una build de equipo es de 2, 4 u 8.

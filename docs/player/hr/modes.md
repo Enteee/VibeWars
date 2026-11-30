@@ -477,9 +477,11 @@ jedan pogriješiti; ništa ih ne provjerava u odnosu na meč.
 
 Vidi ih na stranici **Mečevi**, ispod Uređivača timova: 50 najnovijih iz zadnjih 7 dana,
 najnoviji prvi, a novi se pojavljuju kako se igraju. Redak je jedan
-red: igrači svakog tima kao ikona njihove primarne profesije (prijeđi mišem za
-ime), dva ili tri tima, pobjednik podcrtan, te karta,
-trajanje i kada. Svaki je redak označen s **prijavio domaćin**. Klikni jedan da
+red: ljudi koji su igrali, svaki kao svoj pečat i ikona primarne profesije,
+bez imena i bez botova. Pobjednici dolaze prvi, podcrtani, zatim razdjelnik
+i poraženi, prigušeni; kod neriješenog svaki se tim prikazuje redom. Strana
+s više igrača nego što stane završava s **+N** za ostale: četiri po strani
+na mobitelu, osam na širem zaslonu. Zatim karta, trajanje i kada. Svaki je redak označen s **prijavio domaćin**. Klikni jedan da
 vidiš timove, po jedna kartica za svaki, pobjednikov prvi: kartica tima. **Kloniraj** kopira tim iz
 završenog meča u tvoje timske sastave, sastav svakog igrača pod
 njegovim imenom, i otvara ga. Na strani 1v1 Kloniraj sprema sastav igrača kao novog lika i otvara njega, jer timski sastav ima 2, 4 ili 8.

@@ -512,9 +512,12 @@ værten, så en vært kan få en forkert; intet tjekker dem mod kampen.
 
 Se dem på siden **Kampe**, under Holdeditor: de 50 seneste fra de sidste 7 dage, nyeste
 først, med nye, der dukker op, efterhånden som de spilles. En række er én
-linje: hvert holds spillere som ikonet for deres primære klasse (hold
-musen over for navnet), to hold eller tre, vinderen understreget, og
-banen, varigheden og hvornår. Hver række er mærket **fra værten**. Klik
+linje: de mennesker, der spillede, hver som deres signet og ikonet for
+deres primære klasse, ingen navne og ingen bots. Vinderne kommer først,
+understreget, så en skillelinje og taberne, dæmpet; ved uafgjort vises
+hvert hold efter tur. En side med flere, end der er plads til, ender i
+**+N** for resten: fire per side på en telefon, otte på bredere skærme.
+Så banen, varigheden og hvornår. Hver række er mærket **fra værten**. Klik
 på en for at se holdene, én fane hver, vinderens først: holdkortet.
 **Klon** kopierer et hold fra en afsluttet kamp til dine Holdbuilds, hver
 spillers build under deres navn, og åbner det. På en 1v1-side gemmer Klon

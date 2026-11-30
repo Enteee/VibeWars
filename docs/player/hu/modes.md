@@ -588,10 +588,13 @@ egyet; semmi sem veti össze őket a meccsel.
 
 Ezeket a **Meccsek** oldalon látod, a Csapatszerkesztő alatt: az
 elmúlt 7 nap 50 legfrissebb meccsét, a legújabbal elöl, és az újak megjelennek, ahogy
-lejátsszák őket. Egy sor egy vonal: minden csapat játékosai az
-elsődleges kasztjuk ikonjaként (vidd föléjük az egeret a névért), két
-vagy három csapat, a győztes aláhúzva, és a pálya, az időtartam és az
-időpont. Minden sor **házigazda jelentette** jelölést kap. Kattints
+lejátsszák őket. Egy sor egy vonal: a játékban részt vett emberek,
+mindegyik a címereként és az elsődleges kasztja ikonjaként, nevek és
+botok nélkül. Elöl a győztesek, aláhúzva, aztán egy elválasztó és a
+vesztesek, halványítva; döntetlennél minden csapat sorra következik. Az
+az oldal, amelyben többen vannak, mint amennyi elfér, **+N**-nel végződik
+a többiekért: telefonon oldalanként négy, szélesebb képernyőn nyolc.
+Aztán a pálya, az időtartam és az időpont. Minden sor **házigazda jelentette** jelölést kap. Kattints
 egyre, hogy lásd a csapatokat, mindegyiket egy fülön, a győztesét
 elöl: ez a csapatkártya. A **Klón** egy befejezett meccs egyik
 csapatát a Csapatbuildjeid közé másolja, minden játékos buildjét a

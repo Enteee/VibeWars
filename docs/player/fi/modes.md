@@ -521,9 +521,12 @@ ilmoittaa jonkin väärin; mikään ei tarkista niitä ottelua vasten.
 
 Näet ne **Ottelut**-sivulla Tiimieditorin alla: 50 uusinta viimeisen 7 päivän ajalta, uusin
 ensin, ja uudet ilmestyvät sitä mukaa kuin niitä pelataan. Rivi on yksi
-rivi: kunkin tiimin pelaajat pääammattinsa kuvakkeina (vie hiiri päälle
-nähdäksesi nimen), kaksi tai kolme tiimiä, voittaja alleviivattuna, sekä
-kartta, kesto ja ajankohta. Jokainen rivi on merkitty **isännän
+rivi: pelanneet ihmiset, kukin sinettinään ja pääammattinsa kuvakkeena,
+ilman nimiä ja ilman botteja. Voittajat tulevat ensin alleviivattuina,
+sitten erotin ja häviäjät himmennettyinä; tasapelissä kukin tiimi näkyy
+vuorollaan. Puoli, jossa on enemmän kuin mahtuu, päättyy merkintään
+**+N** lopuista: neljä puolta kohden puhelimessa, kahdeksan leveämmällä
+näytöllä. Sitten kartta, kesto ja ajankohta. Jokainen rivi on merkitty **isännän
 ilmoittama**. Napsauta yhtä nähdäksesi tiimit, yksi välilehti kullekin,
 voittajan ensin: tiimikortti. **Kloonaa** kopioi päättyneen ottelun
 tiimin tiimibuildeihisi, jokaisen pelaajan buildin hänen nimellään, ja

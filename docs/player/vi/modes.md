@@ -480,9 +480,11 @@ gì đối chiếu chúng với trận đấu.
 
 Xem chúng ở trang **Trận đấu**, bên dưới Tạo Đội: 50 trận gần nhất trong 7 ngày qua, mới nhất
 trước, với các trận mới xuất hiện khi chúng được chơi. Mỗi hàng là một dòng:
-người chơi của mỗi đội dưới dạng biểu tượng lớp chính của họ (rê chuột để xem
-tên), hai hoặc ba đội, đội thắng được gạch chân, cùng bản đồ, thời lượng và
-thời điểm. Mỗi hàng đều được đánh dấu **chủ phòng báo**. Nhấn vào một hàng để
+những người thật đã chơi, mỗi người là ấn ký và biểu tượng lớp chính của họ,
+không tên và không bot. Bên thắng đứng trước, được gạch chân, rồi một vạch ngăn
+và bên thua, làm mờ; khi hòa, từng đội hiện lần lượt. Bên nào đông hơn chỗ chứa
+sẽ kết thúc bằng **+N** cho phần còn lại: bốn mỗi bên trên điện thoại, tám trên
+màn hình rộng hơn. Sau đó là bản đồ, thời lượng và thời điểm. Mỗi hàng đều được đánh dấu **chủ phòng báo**. Nhấn vào một hàng để
 xem các đội, mỗi đội một thẻ, đội thắng trước: thẻ đội. **Chép** sao chép một
 đội từ trận đã kết thúc vào Build đội của bạn, build của mỗi người chơi dưới
 tên của họ, và mở nó. Với một bên 1v1, Chép lưu build của người chơi thành

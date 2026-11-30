@@ -488,9 +488,11 @@ get one wrong; nothing checks them against the match.
 
 See them on the **Matches** page, below Team Builder: the 50 most recent from the past 7 days,
 newest first, with new ones appearing as they are played. A row is one
-line: each team's players as their primary profession's icon (hover for
-the name), two teams or three, the winner underlined, and the map,
-duration and when. Every row is marked **host-reported**. Click one to
+line: the humans who played, each as their signet and primary
+profession's icon, no names and no bots. The winners come first,
+underlined, then a divider and the losers, dimmed; a draw shows each team
+in turn. A side with more than fit ends in **+N** for the rest: four a
+side on a phone, eight wider. Then the map, duration and when. Every row is marked **host-reported**. Click one to
 see the teams, one tab each, the winner's first: the team card. **Clone** copies a team from
 a finished match into your Team Builds, each player's build under
 their name, and opens it. On a 1v1 side, Clone saves the player's build as a new character and opens that, because a Team Build is 2, 4 or 8.
