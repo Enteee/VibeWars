@@ -1130,6 +1130,7 @@ export function createTrainingPanel(): TrainingPanel {
             session.shrines,
             undefined,
             undefined,
+            undefined,
             session.gated,
             session.structure(latestMatch.decks),
           ),

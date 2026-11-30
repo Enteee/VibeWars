@@ -32,6 +32,20 @@ doel buiten beeld of onder de HUD een omlijnde pijl aan de rand van het scherm:
 de standaard of een schrijn in de kleur van de eigenaar, grijs als hij van niemand
 is, het altaar in goud. De gevulde pijl van een speler wordt eroverheen getekend.
 
+Op het veld toont elk doel zijn toestand. Een vlag is een banier in de kleur van
+zijn team met de vorm van zijn team erop; een relikwie is een stenen urn waarvan
+de edelsteen oplicht in de kleur van de drager, met de vorm van dat team op de
+urn. Een drager heeft een ring in de kleur van zijn team onder zich, en een
+gevallen vlag of relikwie ligt op zijn kant in een kloppende ring. De standaard
+is grijze steen zolang hij leeg is; gehouden gloeien zijn kassen in de kleur van
+de houder en vult een boog eromheen zich met de klok mee tot de boost van 2
+minuten. De bovenkant van het altaar is grijs zolang niemand het houdt, en
+gloeit in de kleur van de houder met de vorm van de houder op de voorkant. De
+wederopstandingsschrijn van een team gloeit in zijn kleur en vorm. Een ring
+flitst uit de standaard als zijn boog vol is, uit het altaar als de houder
+wisselt, en uit een schrijn als die zijn doden terugbrengt. Staat verminderde
+beweging aan in je systeem, dan zwaait, ademt of flitst er niets.
+
 Een wedstrijd begint met elk team samen vastgehouden in zijn startgebied: je kunt overal binnen dat gebied lopen en elke vaardigheid gebruiken, dus bereid betoveringen, houdingen, spirits of wards voor voordat de poorten opengaan; het andere team wordt ver weg vastgehouden in zijn eigen startgebied. Energie en Gezondheid regenereren terwijl je wacht, en bots bereiden zich ook voor. Een glinsterende wand rond het startgebied van je team laat zien hoe ver je kunt gaan. Een regel bovenaan telt de spelers die de wedstrijd geladen hebben. Zodra iedereen geladen heeft, telt die 10 seconden af en begint de wedstrijd, en zijn klok mee. Op een speler die na 20 seconden niet geladen heeft, wordt niet gewacht: het aftellen begint zonder hen, en ze kunnen later nog meedoen.
 
 ## Annihilation

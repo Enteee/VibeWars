@@ -35,6 +35,20 @@ seta contornada na borda da tela: o suporte ou um santuário na cor do
 dono, cinza se não for de ninguém, e o altar em dourado. A seta preenchida
 de um jogador é desenhada por cima.
 
+No campo, cada objetivo mostra seu estado. Uma bandeira é um estandarte na
+cor da sua equipe com a forma da sua equipe; uma relíquia é uma urna de
+pedra cuja gema acende na cor de quem a carrega, com a forma dessa equipe
+na urna. Quem carrega tem um anel na cor da sua equipe embaixo, e uma
+bandeira ou relíquia largada fica de lado em um anel que pulsa. O suporte
+é de pedra cinza enquanto está vazio; controlado, seus encaixes brilham na
+cor de quem controla e um arco ao redor dele se enche no sentido horário
+rumo ao bônus de 2 minutos. O topo do altar é cinza enquanto ninguém
+controla, e brilha na cor de quem controla com a forma dele na frente. O
+santuário de ressurreição de uma equipe brilha na cor e na forma dela. Um
+anel lampeja do suporte quando seu arco se enche, do altar quando muda
+quem controla, e de um santuário quando ele traz seus mortos de volta. Se
+o seu sistema pedir movimento reduzido, nada balança, respira ou pisca.
+
 Uma partida abre com cada equipe retida junta na sua área inicial: você pode andar por qualquer lugar dentro dela e usar qualquer habilidade, então prepare encantamentos, posturas, espíritos ou proteções antes que as portas se abram; a outra equipe fica retida longe, na sua própria área inicial. Energia e vida se regeneram enquanto você espera, e os bots também se preparam. Uma parede cintilante em volta da área inicial da sua equipe mostra até onde você pode ir. Uma linha no topo conta os jogadores que carregaram a partida. Quando todos carregam, ela conta 10 segundos e a partida começa, e o seu relógio com ela. Um jogador que não carregou após 20 segundos não é esperado: a contagem começa sem ele, e ele ainda pode entrar depois.
 
 ## Aniquilação

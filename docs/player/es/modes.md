@@ -35,6 +35,21 @@ perfilada en el borde de la pantalla: la base de bandera o un santuario en el
 color de su dueño, gris si no es de nadie, y el altar en dorado. La flecha
 rellena de un jugador se dibuja encima.
 
+En el campo, cada objetivo muestra su estado. Una bandera es un estandarte del
+color de su equipo con la forma de su equipo; una reliquia es una urna de piedra
+cuya gema se ilumina del color de quien la lleva, con la forma de ese equipo en
+la urna. Quien lleva una tiene debajo un anillo del color de su equipo, y una
+bandera o reliquia soltada yace de lado en un anillo que late. La base de
+bandera es de piedra gris mientras está vacía; controlada, sus engastes brillan
+del color de quien la controla y un arco a su alrededor se llena en el sentido
+de las agujas del reloj hacia el bonus de 2 minutos. La parte superior del
+altar es gris mientras nadie lo controla, y brilla del color de quien lo
+controla con su forma en el frente. El santuario de resurrección de un equipo
+brilla con su color y su forma. Un anillo destella desde la base de bandera
+cuando su arco se llena, desde el altar cuando cambia quien lo controla, y
+desde un santuario cuando devuelve a sus muertos. Si tu sistema tiene activado
+el movimiento reducido, nada se mece, respira ni destella.
+
 Una partida empieza con cada equipo retenido junto en su zona de inicio: puedes moverte por cualquier parte de ella y usar cualquier habilidad, así que prepara encantamientos, posturas, espíritus o guardas antes de que se abran las puertas; el otro equipo está retenido lejos, en su propia zona de inicio. La energía y la salud se regeneran mientras esperas, y los bots también se preparan. Un muro reluciente alrededor de la zona de inicio de tu equipo muestra hasta dónde puedes llegar. Una línea arriba cuenta los jugadores que han cargado la partida. Cuando la han cargado todos, cuenta 10 segundos hacia atrás y la partida empieza, y su reloj con ella. A un jugador que no la ha cargado tras 20 segundos no se le espera: la cuenta atrás empieza sin él, y aún puede unirse después.
 
 ## Aniquilación

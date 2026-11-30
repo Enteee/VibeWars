@@ -4,14 +4,8 @@ import { describe, expect, it } from "vitest";
 import { teamColour } from "./arena-snapshot.js";
 import type { DecorCommand } from "./decor-art.js";
 import type { RenderableCapturePoint, Team } from "./flag-objects.js";
-import {
-  PLINTH_HEIGHT,
-  SHRINE_BURST_SECONDS,
-  VESSEL_HEIGHT,
-  shapeMark,
-  shrineArt,
-  teamShape,
-} from "./shrine-art.js";
+import { OBJECTIVE_BURST_SECONDS, shapeMark, teamShape } from "./objective-art.js";
+import { PLINTH_HEIGHT, VESSEL_HEIGHT, shrineArt } from "./shrine-art.js";
 
 const AT = vec2(400, 300);
 const STONE = { rock: 0x4b5a70, rockLit: 0x6b7a90, rockShade: 0x2b3a50 };
@@ -167,7 +161,9 @@ describe("shrineArt (#4385)", () => {
     expect(art(owned, 0, false, 0.3).ground.length).toBeGreaterThan(
       art(owned, 0, false).ground.length,
     );
-    expect(art(owned, 0, false, SHRINE_BURST_SECONDS).ground).toEqual(art(owned, 0, false).ground);
+    expect(art(owned, 0, false, OBJECTIVE_BURST_SECONDS).ground).toEqual(
+      art(owned, 0, false).ground,
+    );
   });
 
   it("keeps the shrine inside 0.35 × the presence reach", () => {
