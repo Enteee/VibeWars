@@ -1474,7 +1474,6 @@ export default {
   "teamEditor.costEnergy": "{amount}e",
   "teamEditor.cannotCreateCharacter": "Postavu nemožno vytvoriť: {problem}",
   "teamEditor.characterCreated": "Postava {name} bola vytvorená",
-  "teamEditor.crumb": "Tvorba tímov",
   "teamEditor.delete": "Zmazať",
   "teamEditor.deleteNamed": "Zmazať {name}?",
   "teamEditor.deleteUnnamed": "Zmazať tento tím?",

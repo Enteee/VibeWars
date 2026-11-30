@@ -1359,7 +1359,6 @@ export default {
   "teamEditor.costEnergy": "{amount}e",
   "teamEditor.cannotCreateCharacter": "Kan inte skapa en karaktär: {problem}",
   "teamEditor.characterCreated": "Karaktären {name} skapad",
-  "teamEditor.crumb": "Lagbyggare",
   "teamEditor.delete": "Radera",
   "teamEditor.deleteNamed": "Radera {name}?",
   "teamEditor.deleteUnnamed": "Radera det här laget?",

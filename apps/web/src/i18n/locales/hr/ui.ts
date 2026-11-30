@@ -1428,7 +1428,6 @@ export default {
   "teamEditor.costEnergy": "{amount}e",
   "teamEditor.cannotCreateCharacter": "Lik se ne može stvoriti: {problem}",
   "teamEditor.characterCreated": "Stvoren je lik {name}",
-  "teamEditor.crumb": "Uređivač timova",
   "teamEditor.delete": "Obriši",
   "teamEditor.deleteNamed": "Obrisati {name}?",
   "teamEditor.deleteUnnamed": "Obrisati ovaj tim?",

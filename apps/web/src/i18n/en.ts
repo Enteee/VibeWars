@@ -1358,7 +1358,6 @@ export const en = {
   "teamEditor.costEnergy": "{amount}e",
   "teamEditor.cannotCreateCharacter": "Cannot create a character: {problem}",
   "teamEditor.characterCreated": "Created character {name}",
-  "teamEditor.crumb": "Team Builder",
   "teamEditor.delete": "Delete",
   "teamEditor.deleteNamed": "Delete {name}?",
   "teamEditor.deleteUnnamed": "Delete this team?",
