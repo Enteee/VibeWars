@@ -6,6 +6,8 @@ No necesitas cuenta ni instalar nada: el juego funciona en esta pestaña del
 navegador. Juega con teclado y ratón, o en un teléfono o una tableta con el
 tacto: consulta [Táctil](controls.md#táctil).
 
+Sin aceleración gráfica por hardware, la arena se dibuja sin sus luces ni sombras, para que siga fluida.
+
 ## El tutorial
 
 La primera vez que abres VibeWars, te ofrece un tutorial corto: un paseo por un cañón que te enseña a moverte y a luchar. Después sigue en el menú, paso a paso: cambia la especialización de tu personaje, crea un equipo de dos, mira para qué sirve cada modo y pon ese equipo en la cola para una primera partida 2v2 de Arena por equipos. Mientras un paso señala un control, el resto del menú queda atenuado. Puedes saltarte el tutorial en cualquier momento con **Saltar tutorial**. Puedes volver a jugarlo cuando quieras desde **Ayuda → Reiniciar tutorial**, en el menú.

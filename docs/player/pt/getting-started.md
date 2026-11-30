@@ -6,6 +6,8 @@ partida. Você não precisa de conta nem de instalar nada: o jogo roda
 nesta aba do navegador. Jogue com teclado e mouse, ou no celular ou
 tablet por toque: veja [Toque](controls.md#toque).
 
+Sem aceleração gráfica por hardware, a arena é desenhada sem as suas luzes e sombras, para continuar fluida.
+
 ## O tutorial
 
 Na primeira vez que você abre o VibeWars, ele oferece um tutorial curto: uma caminhada por um cânion que ensina a se mover e a lutar. Depois ele continua no menu, um passo de cada vez: mude a especialização do seu personagem, monte uma equipe de dois, veja para que serve cada modo e coloque essa equipe na fila para uma primeira partida 2v2 na Arena de Equipes. Enquanto um passo aponta para um controle, o resto do menu fica escurecido. Você pode pular o tutorial a qualquer momento com **Saltar tutorial**. Podes jogá-lo de novo a qualquer momento em **Ajuda → Reiniciar tutorial**, no menu.

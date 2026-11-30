@@ -289,6 +289,9 @@ async function hostedMap(page, mapId) {
   await select.selectOption(mapId);
 }
 
+/** CI draws on SwiftShader, where the arena would start its lighting flat (#4432): measure it full. */
+const FULL_LIGHTING = "?lighting=full";
+
 /** The per-frame passes #3368 times, as `pass-timing.ts` names them. */
 const PASSES = [
   "cutAwayTunnels",
@@ -658,7 +661,7 @@ const CROWD_DRAWS = [
  * @returns {Promise<number[]>}
  */
 async function crowd(page, query) {
-  await page.goto(`${url}?scene=${CROWD_SCENE}${query}`);
+  await page.goto(`${url}${FULL_LIGHTING}&scene=${CROWD_SCENE}${query}`);
   await page.waitForFunction(() => window.__sceneReady === true, null, { timeout: 120_000 });
   await sleep(SETTLE_MS);
   return frameTimes(page);
@@ -695,7 +698,7 @@ try {
   const mapWindow = async (/** @type {string} */ mapId, /** @type {number} */ seconds) => {
     const page = await browser.newPage({ viewport });
     try {
-      await page.goto(url);
+      await page.goto(`${url}${FULL_LIGHTING}`);
       return await measure(page, mapId, seconds);
     } finally {
       const session = await page.context().newCDPSession(page);
@@ -797,7 +800,7 @@ try {
     for (const mapId of noisy ? [] : [...mapsToMeasure(), FLAT_BASELINE]) {
       const match = await browser.newPage({ viewport });
       try {
-        await match.goto(`${url}?frametiming`);
+        await match.goto(`${url}${FULL_LIGHTING}&frametiming`);
         const run = await follow(match, mapId);
         /** @type {(times: number[]) => number} */
         const sum = (times) => times.reduce((total, time) => total + time, 0);
