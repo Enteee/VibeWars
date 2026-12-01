@@ -351,8 +351,8 @@ tiimien yläpuolella näyttää vain sille koolle tehdyt kartat, ja koko, jolle 
 siirtää aulan ensimmäiseen sopivaan karttaan. Se ei koskaan mene puolen
 pelaajamäärän alle, eikä puoli, jolla on yhtä monta pelaajaa kuin tiimin
 koko, ota ketään lisää. 1v1 luettelee kaikki hahmosi, tiimien jäsenet
-tiiminsä nimellä merkittyinä: napsauta yhtä pelataksesi sillä, tai odota
-ja pelaa aktiivisella hahmollasi.
+tiiminsä nimellä merkittyinä ja aktiivisen hahmosi merkittynä: napsauta
+yhtä pelataksesi sillä.
 Tiimisi **Poistu** vie sinut pois tiimistä poistumatta aulasta.
 Jonossa oleva ryhmä ([Etsi ottelu](getting-started.md#isännöi-ottelu-tai-liity-siihen)
 Tiimiareenassa, Sankarien nousussa tai GvG:ssä) saa tiimiaulan vain
@@ -366,8 +366,8 @@ botteja vastaan, yhä jonossa, kunnes tiimi löytyy
 ([lämmittelyt](getting-started.md#isännöi-ottelu-tai-liity-siihen)).
 Kun kaikki ryhmässä ovat poistuneet lämmittelystä, se päättyy eikä uutta ala
 itsestään: isäntä painaa **Aloita lämmittely nyt** pelatakseen toisen.
-Jokainen vaihe kestää 30 sekuntia ja päättyy aikaisemmin, kun kaikki
-tiimiaulassa ovat valmiita. Äänestäminen ja paikan ottaminen merkitsevät
+Jokainen vaihe päättyy, kun kaikki tiimiaulassa ovat valmiita, kesti se
+kuinka kauan tahansa: kelloa ei ole. Äänestäminen ja paikan ottaminen merkitsevät
 sinut valmiiksi.
 
 ![Tiimiareena: tiimin koon nuolet palkin alaosassa ja aulasi tiimi, johon liittyä](../img/team-arena-1.png)
@@ -384,15 +384,18 @@ aulaan, ja ehdottamasi buildin tallentaminen ehdottaa sitä uudelleen
 sellaisena kuin se nyt on. Esc sulkee laatikon. Vain sen kokoiset ja
 ongelmattomat tiimibuildisi luetellaan; laatikko kertoo, montako muun
 kokoista se jättää pois. Kuka tahansa voi äänestää yhtä oman puolensa
-ehdotuksista, omansa mukaan lukien. Jokainen ehdotus on kortti, joka
+ehdotuksista, omansa mukaan lukien, tai **Arvottu valmis tiimi** -korttia,
+joka on aina viimeinen, vaikka kukaan ei olisi ehdottanut mitään.
+Jokainen ehdotus on kortti, joka
 näyttää jokaisen jäsenen aseineen ja taitoineen sekä sitä äänestäneiden
 nimikirjaimet: napsauta korttia äänestääksesi tai toista vaihtaaksesi
 ääntäsi; ääntä ei voi perua. Mitään ei ehdoteta puolestasi: valikko
 vain luo ja muokkaa tiimibuildeja. Uusi ehdotus korvaa vanhan, ja sen
 äänet palaavat nollaan. Eniten ääniä voittaa. Tasatilanteessa kapteenin
 ääni ratkaisee: isännän puolella isäntä, toisella puolella ensimmäisenä
-liittynyt. Jos ehdotuksia on mutta ääniä ei, yksi valitaan
-satunnaisesti. Jos ehdotusta ei ole, puoli pelaa satunnaisella oman
+liittynyt. Muuten yksi tasatilanteen ehdotuksista valitaan
+satunnaisesti. Jos Arvottu valmis tiimi voittaa tai puolella ei ole
+pelaajaa, puoli pelaa satunnaisella oman
 kokoisellaan valmiilla tiimillä, sellaisella, jolla Tiimieditori
 aloittaa; yhden hengen puoli pelaa satunnaisella aloitusbuildilla.
 Jonossa oleva ryhmä, jonka tiimisuunnitelmaa ei hyväksytä (paikka
@@ -404,12 +407,14 @@ ei näe toisen ehdotuksia, ääniä eikä valintaa.
 **Lunasta.** Valitun buildin hahmot ovat paikkoja, joista kukin näyttää
 hahmon aseineen taitojensa yllä: napsauta vapaata paikkaa
 ottaaksesi sen tai toista vapaata siirtyäksesi, ensin tullutta palvellaan
-ensin, yksi kullekin. Jokainen, joka ei lunastanut mitään, saa ensimmäisen
-vapaan, ja botit pelaavat loput hahmonsa nimellä. Sitten ottelu alkaa,
+ensin, yksi kullekin. Lunastus odottaa, kunnes jokaisella pelaajalla on
+paikka, ja botit pelaavat loput hahmonsa nimellä. Sitten ottelu alkaa,
 tai jonossa oleva ryhmä liittyy jonoon.
 
 Jokainen, joka poistuu tiimiaulan aikana, jättää hahmonsa botille, joten
-puoli säilyttää kokonsa. Silloin liittyvä vain katsoo.
+puoli säilyttää kokonsa, eikä vaihe enää odota häntä. Yhteyden
+menettänyttä odotetaan 30 sekuntia, minkä jälkeen hänet lasketaan
+poistuneeksi. Silloin liittyvä vain katsoo.
 
 Jonotetun tiimiottelun jälkeen sen voittajat jonottavat uudelleen
 itsestään 20 sekunnin kuluttua, ja sen häviäjät (myös tasapelissä)

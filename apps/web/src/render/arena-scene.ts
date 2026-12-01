@@ -7057,9 +7057,23 @@ export class ArenaScene extends Phaser.Scene {
           strokeOutline: (points) => {
             this.strokeShape(lines, { kind: "polygon", points });
           },
+          strokeLine: (points) => {
+            lines.strokePoints(
+              points.map((p) => new Phaser.Math.Vector2(p.x, p.y)),
+              false,
+            );
+          },
+          fillStyle: (colour, alpha) => lines.fillStyle(colour, alpha),
+          fillPolygon: (points) => {
+            lines.fillPoints(
+              points.map((p) => new Phaser.Math.Vector2(p.x, p.y)),
+              true,
+            );
+          },
         },
         bounds.outside,
         bounds.outline,
+        bounds.rim,
       );
     }
   }

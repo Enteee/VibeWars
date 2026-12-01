@@ -186,8 +186,9 @@ minden pályát kínál, és a házigazdája a csapatok fölött választ egyet.
 **Saját játékban**, amikor a házigazda indít, a lobbi megnyitja a
 [Csapatlobbit](modes.md#csapatlobbi): javasolj ott egy Csapatbuildet,
 kattints egy kártyára, amely minden tag fegyvereit és készségeit
-mutatja, hogy rá szavazz, aztán kattints egy helyre, hogy elfoglald
-valamelyik karakterét. A helyek a játékosokat és a kasztjaikat
+mutatja, hogy rá szavazz, vagy szavazz a **Véletlen előre megadott csapat**
+lehetőségre, aztán kattints egy helyre, hogy elfoglald valamelyik karakterét.
+Minden lépés megvárja, hogy minden játékos megtegye. A helyek a játékosokat és a kasztjaikat
 sorolják fel; a meccsen a karakter neve látszik.
 
 A **Csapatarénában** (oldalanként 2, 4 vagy 8, a házigazda

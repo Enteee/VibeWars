@@ -1367,11 +1367,11 @@ export default {
   "teamLobby.leave": "Keluar",
   "teamLobby.noPlayableTeamBuilds":
     "Tidak ada Build Timmu yang bisa dimainkan. Perbaiki satu di Pembuat Tim.",
-  "teamLobby.noProposals": "Tidak ada usulan: tim preset acak yang bermain",
   "teamLobby.noTeamBuildNamed": "Tidak ada Build Tim bernama “{query}”.",
   "teamLobby.noTeamBuildOf": "Tidak ada Build Tim {size} pemain — buat satu di Pembuat Tim.",
   "teamLobby.noTeamBuilds": "Kamu belum punya Build Tim. Buat satu di Pembuat Tim.",
   "teamLobby.openSeat": "Kosong: build {professions}",
+  "teamLobby.presetVote": "Tim preset acak",
   "teamLobby.proposals": "Usulan",
   "teamLobby.proposeBuild": "Usulkan {name}",
   "teamLobby.proposed": "diusulkan",
@@ -1379,7 +1379,7 @@ export default {
   "teamLobby.search": "Cari Build Timmu…",
   "teamLobby.searchLabel": "Cari Build Timmu",
   "teamLobby.seatLabel": "{professions}: {holder}",
-  "teamLobby.seatsLine": "Kursi kosong diisi saat waktu habis: pemain dulu, lalu bot.",
+  "teamLobby.seatsLine": "Kursi kosong diisi bot setelah setiap pemain punya kursi.",
   "teamLobby.sitHere": "Duduk",
   "teamLobby.soloStarting": "Memulai…",
   "teamLobby.soloTitle": "Pilih karaktermu",
@@ -1542,7 +1542,7 @@ export default {
   "tutorial.menu.arena.signup":
     "Buka Build Timmu dan pilih tim yang kamu buat untuk mengusulkannya.",
   "tutorial.menu.arena.signupDone": "Usulkan timmu",
-  "tutorial.menu.arena.signupTimeout": "Waktu habis, jadi lobi memilihkan tim untukmu.",
+  "tutorial.menu.arena.signupVotePicked": "Pemungutan suara memilihkan tim untukmu.",
   "tutorial.menu.arena.size":
     "Atur ukuran tim ke 2v2. Hanya tim dengan ukuran sama yang dipertemukan.",
   "tutorial.menu.arena.sizeDone": "Pilih 2v2",

@@ -1450,11 +1450,11 @@ export default {
   "teamLobby.leave": "Poistu",
   "teamLobby.noPlayableTeamBuilds":
     "Yksikään tiimibuildisi ei ole pelattava. Korjaa jokin tiimieditorissa.",
-  "teamLobby.noProposals": "Ei ehdotuksia: pelataan arvotulla valmiilla tiimillä",
   "teamLobby.noTeamBuildNamed": "Ei tiimibuildia nimeltä ”{query}”.",
   "teamLobby.noTeamBuildOf": "Ei {size} pelaajan tiimibuildeja — luo sellainen tiimieditorissa.",
   "teamLobby.noTeamBuilds": "Sinulla ei ole tiimibuildeja. Luo sellainen tiimieditorissa.",
   "teamLobby.openSeat": "Vapaa: {professions}-buildi",
+  "teamLobby.presetVote": "Arvottu valmis tiimi",
   "teamLobby.proposals": "Ehdotukset",
   "teamLobby.proposeBuild": "Ehdota: {name}",
   "teamLobby.proposed": "ehdotettu",
@@ -1462,7 +1462,7 @@ export default {
   "teamLobby.search": "Hae tiimibuildeistasi…",
   "teamLobby.searchLabel": "Hae tiimibuildeistasi",
   "teamLobby.seatLabel": "{professions}: {holder}",
-  "teamLobby.seatsLine": "Vapaat paikat täytetään ajan loppuessa: ensin pelaajat, sitten botit.",
+  "teamLobby.seatsLine": "Vapaat paikat täytetään boteilla, kun jokaisella pelaajalla on paikka.",
   "teamLobby.sitHere": "Istu tähän",
   "teamLobby.soloStarting": "Aloitetaan…",
   "teamLobby.soloTitle": "Valitse hahmosi",
@@ -1631,7 +1631,7 @@ export default {
   "tutorial.menu.arena.signup":
     "Avaa Omat tiimibuildit ja ehdota tekemääsi tiimiä valitsemalla se.",
   "tutorial.menu.arena.signupDone": "Ehdota tiimiäsi",
-  "tutorial.menu.arena.signupTimeout": "Aika loppui, joten aula valitsi joukkueen puolestasi.",
+  "tutorial.menu.arena.signupVotePicked": "Äänestys valitsi joukkueen puolestasi.",
   "tutorial.menu.arena.size":
     "Aseta tiimin kooksi 2v2. Vastakkain joutuvat vain samankokoiset tiimit.",
   "tutorial.menu.arena.sizeDone": "Valitse 2v2",

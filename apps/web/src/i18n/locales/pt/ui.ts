@@ -1508,12 +1508,12 @@ export default {
   "teamLobby.leave": "Sair",
   "teamLobby.noPlayableTeamBuilds":
     "Nenhuma das suas Builds de Equipe é jogável. Corrija uma no Criador de Equipes.",
-  "teamLobby.noProposals": "Sem propostas: joga uma equipe predefinida aleatória",
   "teamLobby.noTeamBuildNamed": "Nenhuma Build de Equipe chamada “{query}”.",
   "teamLobby.noTeamBuildOf":
     "Nenhuma Build de Equipe de {size} jogadores — crie uma no Criador de Equipes.",
   "teamLobby.noTeamBuilds": "Você não tem Builds de Equipe. Crie uma no Criador de Equipes.",
   "teamLobby.openSeat": "Livre: build de {professions}",
+  "teamLobby.presetVote": "Equipe predefinida aleatória",
   "teamLobby.proposals": "Propostas",
   "teamLobby.proposeBuild": "Propor {name}",
   "teamLobby.proposed": "proposta",
@@ -1522,7 +1522,7 @@ export default {
   "teamLobby.searchLabel": "Buscar suas Builds de Equipe",
   "teamLobby.seatLabel": "{professions}: {holder}",
   "teamLobby.seatsLine":
-    "Vagas livres são preenchidas quando o tempo acaba: primeiro jogadores, depois bots.",
+    "Os lugares livres são preenchidos com bots assim que cada jogador tiver um lugar.",
   "teamLobby.sitHere": "Ocupar",
   "teamLobby.soloStarting": "Iniciando…",
   "teamLobby.soloTitle": "Escolha seu personagem",
@@ -1693,8 +1693,7 @@ export default {
   "tutorial.menu.arena.signup":
     "Abra Suas Builds de Equipe e escolha a equipe que você criou para propô-la.",
   "tutorial.menu.arena.signupDone": "Proponha sua equipe",
-  "tutorial.menu.arena.signupTimeout":
-    "O tempo acabou, por isso o lobby escolheu uma equipa por ti.",
+  "tutorial.menu.arena.signupVotePicked": "A votação escolheu uma equipa por ti.",
   "tutorial.menu.arena.size":
     "Defina o tamanho da equipe como 2v2. Só equipes do mesmo tamanho se enfrentam.",
   "tutorial.menu.arena.sizeDone": "Escolha 2v2",

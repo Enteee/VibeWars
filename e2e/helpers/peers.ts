@@ -182,14 +182,14 @@ export async function saveSoloTeam(page: Page, size: 2 | 4 | 8): Promise<string>
 /** The vote's title: a 1v1 chooses a character, not a Team Build (#2387). */
 export const VOTE_STAGE = /^(Choose a team build|Choose your character)$/;
 
-/** The vote stage's clock, and a margin: with no vote to cast it runs out (#2872). */
-const VOTE_RUNS_OUT = { timeout: 40_000 };
-
 const SOLO_PICK = '.team-lobby-solo .play-card-open[aria-pressed="true"]';
+
+/** The vote's random preset team card (#4447), always the last. */
+const PRESET_VOTE = '.team-lobby-proposals .play-card-open[aria-label="Random preset team"]';
 
 /** Take seat `seat` of the claim stage, which readies the player (#2872). */
 async function takeSeat(page: Page, seat: number): Promise<void> {
-  await expect(page.locator(".team-lobby-stage")).toHaveText("Take a character", VOTE_RUNS_OUT);
+  await expect(page.locator(".team-lobby-stage")).toHaveText("Take a character");
   await page.locator(".team-lobby-seat").nth(seat).click();
 }
 
@@ -272,8 +272,8 @@ export async function playOwnTeams(players: Parameters<typeof enterOwnTeams>[0])
 
 /**
  * The Team Lobby (#1460) for a spec that needs a match and not a
- * particular character: nobody proposes, so each side plays a random
- * preset team. Everyone is ready, then each takes its side's seat `seats[i]`,
+ * particular character: nobody proposes, and everyone votes for a random
+ * preset team (#4447), so each side plays one. Everyone is ready, then each takes its side's seat `seats[i]`,
  * the first unless said, and is ready again. Resolves once each page's
  * HUD shows the player, held in its spawn until the match starts (#3818).
  */
@@ -285,8 +285,8 @@ export async function enterHouseTeams(
     await expect(page.locator(".team-lobby-stage")).toHaveText(VOTE_STAGE);
   }
   const solo = pages[0] !== undefined && (await isSolo(pages[0]));
-  for (const page of solo ? pages : []) {
-    await page.locator(SOLO_PICK).click();
+  for (const page of pages) {
+    await page.locator(solo ? SOLO_PICK : PRESET_VOTE).click();
   }
   for (const [index, page] of (solo ? [] : pages).entries()) {
     await takeSeat(page, seats[index] ?? 0);
