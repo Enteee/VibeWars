@@ -2808,16 +2808,44 @@ describe("overhangs (#3293)", () => {
     refuses({ overhangs: many }, /overhangs/);
   });
 
-  it("refuses a footprint wholly off the ground, and lets one hang over its edge", () => {
+  it("refuses a footprint over the ground's edge or off it, and takes one inside (#4550)", () => {
     const off = {
       ...awning("off"),
       footprint: { kind: "rect", x: -300, y: 300, width: 120, height: 80 },
     };
-    refuses({ overhangs: [off] }, /overhang off must hang over the ground's outline/);
+    refuses({ overhangs: [off] }, /overhang off must be inside the ground's outline/);
     const edge = {
       ...awning("edge"),
       footprint: { kind: "rect", x: -60, y: 300, width: 120, height: 80 },
     };
-    expect(validateMapData({ ...layerTest, overhangs: [edge] }).overhangs).toHaveLength(1);
+    refuses({ overhangs: [edge] }, /overhang edge must be inside the ground's outline/);
+    expect(validateMapData({ ...layerTest, overhangs: [awning("inside")] }).overhangs).toHaveLength(
+      1,
+    );
+  });
+
+  it("refuses one whose corners are on the ground but whose side crosses the outline (#4550)", () => {
+    // A notch down from the top edge, its tip under the awning's top side.
+    const notched = {
+      kind: "outline",
+      outline: [
+        { x: 0, y: 0 },
+        { x: 480, y: 0 },
+        { x: 560, y: 340 },
+        { x: 640, y: 0 },
+        { x: 1600, y: 0 },
+        { x: 1600, y: 800 },
+        { x: 0, y: 800 },
+      ],
+      outside: "rock",
+    };
+    refuses(
+      { bounds: notched, overhangs: [awning("notch")] },
+      /overhang notch must be inside the ground's outline/,
+    );
+    const clear = awning("clear", 1, 900);
+    expect(
+      validateMapData({ ...layerTest, bounds: notched, overhangs: [clear] }).overhangs,
+    ).toHaveLength(1);
   });
 });

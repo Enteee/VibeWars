@@ -213,8 +213,9 @@ du det stå tomt, spiller du som `Spiller`. Skriv et **Laugsmærke** på 2 til
 4 bogstaver eller cifre ved siden af, så ser alle det efter dit navn,
 som `Ente [VIBE]`. Med et mærke sat dukker **Laugskappe**-designeren op
 under det: vælg en hvilken som helst farve til kappe og kant, tegn et emblem, så bærer din
-krop kappen i hver kamp: den foldes til et tyndt bånd på din kant, når du
-står stille, og flagrer bag dig, når du bevæger dig. Dens emblem ses på
+krop kappen i hver kamp: den hænger fra dine skuldre, når du
+står stille, og svajer lidt i vinden, flagrer bag dig, når du bevæger dig, længere jo
+hurtigere du går, svinger sent med rundt, når du drejer, og svinger frem, når du stopper. Dens emblem ses på
 bagsiden af kappen, når din figur vender sig væk fra kameraet. Dine figurer i
 menuen viser den også. **Ingen kappe** tager den af. En farve for tæt på dit holds blå eller dine fjenders røde drejes lidt væk fra den, når den tegnes, så ingen kappe ligner et hold.
 

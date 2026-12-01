@@ -9,6 +9,7 @@ import { STACK_BAKE_RADIUS, STACK_BAKE_SCALE, lyingFrameSize } from "./stack-atl
 import { stackEmblem } from "./stack-emblem.js";
 
 import {
+  CAPE_STATES,
   KNOCKDOWN_FALL_SECONDS,
   KNOCKDOWN_RISE_SECONDS,
   LYING_LIFTS,
@@ -24,7 +25,10 @@ import {
   STACK_STEP,
   STACK_STRIDE_UNITS,
   STACK_TURN_SECONDS,
+  bakedCape,
   bakedFrame,
+  capeShoulder,
+  capeSlices,
   creatureBucket,
   creatureLayers,
   creaturePose,
@@ -36,7 +40,7 @@ import {
   lyingLayers,
   lyingShadow,
   lyingSlices,
-  stackEmblemLayers,
+  stackBounds,
   stackLayers,
   stackLifts,
   stackPose,
@@ -45,6 +49,7 @@ import {
   stackTones,
   shortTurn,
   stepTurn,
+  type CapeState,
   type StackSlice,
   type StackTone,
 } from "./sprite-stack.js";
@@ -152,26 +157,6 @@ describe("sprite-stack (ADR-0057, #4031)", () => {
     expect(lifted("contact-a", "visor")).toEqual([0, 0]);
   });
 
-  it("sways its cape out behind as it walks, the hem the most, to one side as it passes", () => {
-    const capes = (pose: (typeof STACK_POSES)[number]) =>
-      stackSlices(pose, WARRIOR_OUTFIT, undefined, AVERAGE_BODY)
-        .filter((slice) => slice.tone === "cape")
-        .map((slice) => {
-          const points = slice.parts[0] ?? [];
-          return {
-            x: points.reduce((sum, p) => sum + p.x, 0) / points.length,
-            y: points.reduce((sum, p) => sum + p.y, 0) / points.length,
-          };
-        });
-    const [hem, ...above] = capes("contact-a");
-    const [standingHem] = capes("stand");
-    expect(hem?.x).toBeLessThan((standingHem?.x ?? 0) - 0.1);
-    expect(hem?.y).toBeCloseTo(0);
-    expect(above.at(-1)?.x).toBeGreaterThan(hem?.x ?? 0);
-    expect(capes("pass-a")[0]?.y).toBeGreaterThan(0.1);
-    expect(capes("pass-b")[0]?.y).toBeLessThan(-0.1);
-  });
-
   it("turns in the nearest of sixteen heading buckets (#4060)", () => {
     expect(STACK_HEADINGS).toBe(16);
     expect(headingBucket(0)).toBe(0);
@@ -190,7 +175,7 @@ describe("sprite-stack (ADR-0057, #4031)", () => {
     expect(STACK_BAKED_HEADINGS).toEqual([4, 5, 6, 7, 8, 9, 10, 11, 12]);
     for (let bucket = 0; bucket < STACK_HEADINGS; bucket += 1) {
       for (const pose of STACK_POSES) {
-        const frame = bakedFrame(bucket, pose, false);
+        const frame = bakedFrame(bucket, pose);
         expect(STACK_BAKED_HEADINGS).toContain(frame.bucket);
         if (!frame.flipped) {
           expect(frame).toEqual({ bucket, pose, flipped: false });
@@ -202,6 +187,133 @@ describe("sprite-stack (ADR-0057, #4031)", () => {
         );
       }
     }
+  });
+
+  /** The cape layer of `state` turned to `facing`, as `placed` lists a figure. */
+  const placedCape = (state: CapeState, facing: number, flip = false): string[] => {
+    const at = (v: number): number => (Math.round(v * 1000) + 0) / 1000;
+    return stackLayers(
+      capeSlices(state, WARRIOR_OUTFIT, undefined, AVERAGE_BODY),
+      facing,
+      12,
+      stackTones(0x59c2ff, undefined, WARRIOR_OUTFIT, undefined),
+      "average",
+    )
+      .map((layer) =>
+        [
+          layer.colour,
+          ...layer.points.map((p) => `${String(at(flip ? -p.x : p.x))},${String(at(p.y))}`).sort(),
+        ].join(" "),
+      )
+      .sort();
+  };
+
+  it("bakes the body without its cape, and the cape alone in its 5 states at the lifts it had (#4312)", () => {
+    for (const pose of STACK_POSES) {
+      const body = stackSlices(pose, WARRIOR_OUTFIT, undefined, AVERAGE_BODY, false);
+      expect(body.some((slice) => slice.tone === "cape")).toBe(false);
+      const whole = stackSlices(pose, WARRIOR_OUTFIT, undefined, AVERAGE_BODY);
+      expect(body.map((slice) => slice.lift)).toEqual(
+        whole.filter((slice) => slice.tone !== "cape").map((slice) => slice.lift),
+      );
+    }
+    const hang = capeSlices("hang", WARRIOR_OUTFIT, undefined, AVERAGE_BODY);
+    const whole = stackSlices("stand", WARRIOR_OUTFIT, undefined, AVERAGE_BODY);
+    expect(hang).toEqual(whole.filter((slice) => slice.tone === "cape"));
+    expect(CAPE_STATES).toHaveLength(5);
+    const shapes = new Set(CAPE_STATES.map((state) => placedCape(state, 0).join("|")));
+    expect(shapes.size).toBe(CAPE_STATES.length);
+  });
+
+  it("sways the cape out behind and to the body's side by its state (#4312)", () => {
+    // Facing +x, behind is -x and the body's right is +y.
+    const hem = (state: CapeState) =>
+      capeSlices(state, WARRIOR_OUTFIT, undefined, AVERAGE_BODY)[0]?.parts[0] ?? [];
+    const mean = (points: readonly { x: number; y: number }[], axis: "x" | "y") =>
+      points.reduce((sum, p) => sum + p[axis], 0) / points.length;
+    expect(mean(hem("lift"), "x")).toBeLessThan(mean(hem("hang"), "x"));
+    expect(mean(hem("trail"), "x")).toBeLessThan(mean(hem("lift"), "x"));
+    expect(mean(hem("swing-right"), "y")).toBeGreaterThan(0.1);
+    expect(mean(hem("swing-left"), "y")).toBeLessThan(-0.1);
+  });
+
+  it("bounds a cape in every state at every heading, emblem and all, from its slices alone (#4312)", () => {
+    const emblem = stackEmblem(
+      {
+        main: 0x802020,
+        trim: 0xc0a060,
+        emblem: packEmblem(new Array(EMBLEM_GRID ** 2).fill(1)),
+        palette: [0xe0d080],
+      },
+      { colour: "trim", studs: false },
+    );
+    for (const height of HEIGHTS) {
+      const body: FigureBody = { height, build: "heavy" };
+      for (const state of CAPE_STATES) {
+        const slices = capeSlices(state, WARRIOR_OUTFIT, undefined, body);
+        const box = stackBounds(slices, 12, height);
+        const tones = stackTones(0x59c2ff, undefined, WARRIOR_OUTFIT, undefined);
+        const points = Array.from({ length: STACK_HEADINGS }, (_, bucket) =>
+          stackLayers(slices, bucketFacing(bucket), 12, tones, height, emblem),
+        ).flatMap((layers) => layers.flatMap((layer) => layer.points));
+        for (const p of points) {
+          expect(Math.abs(p.x)).toBeLessThanOrEqual(box.across + 1e-9);
+          expect(p.y).toBeGreaterThanOrEqual(box.top - 1e-9);
+          expect(p.y).toBeLessThanOrEqual(box.bottom + 1e-9);
+        }
+        // No looser than a heading's turn away from the tightest box.
+        const across = Math.max(...points.map((p) => Math.abs(p.x)));
+        expect(across).toBeGreaterThan(0.95 * box.across);
+      }
+    }
+  });
+
+  it("draws a cape heading it does not bake as its mirror, its swing the other way (#4312)", () => {
+    for (let bucket = 0; bucket < STACK_HEADINGS; bucket += 1) {
+      for (const state of CAPE_STATES) {
+        const frame = bakedCape(bucket, state, false);
+        expect(STACK_BAKED_HEADINGS).toContain(frame.bucket);
+        if (!frame.flipped) {
+          expect(frame).toEqual({ bucket, state, flipped: false });
+          continue;
+        }
+        expect(placedCape(frame.state, bucketFacing(frame.bucket), true)).toEqual(
+          placedCape(state, bucketFacing(bucket)),
+        );
+      }
+    }
+    for (const bucket of STACK_EMBLEM_HEADINGS) {
+      expect(bakedCape(bucket, "swing-left", true)).toEqual({
+        bucket,
+        state: "swing-left",
+        flipped: false,
+      });
+    }
+  });
+
+  it("hangs the cape layer from its top slice, behind the shoulders (#4312)", () => {
+    const hang = capeSlices("hang", WARRIOR_OUTFIT, undefined, AVERAGE_BODY);
+    // Facing the camera (+y), the cape's top is up the screen of the feet and behind them.
+    const shoulder = capeShoulder(hang, Math.PI / 2, 12, "average");
+    const top = Math.min(
+      ...stackLayers(
+        hang,
+        Math.PI / 2,
+        12,
+        stackTones(0, undefined, WARRIOR_OUTFIT, undefined),
+        "average",
+      ).flatMap((layer) => layer.points.map((p) => p.y)),
+    );
+    expect(shoulder.x).toBeCloseTo(0, 5);
+    expect(shoulder.y).toBeLessThan(-12);
+    expect(shoulder.y).toBeGreaterThanOrEqual(top);
+    const tall = capeShoulder(
+      capeSlices("hang", WARRIOR_OUTFIT, undefined, { height: "tall", build: "average" }),
+      Math.PI / 2,
+      12,
+      "tall",
+    );
+    expect(tall.y).toBeLessThan(shoulder.y);
   });
 
   it("eases to a new heading the short way, one bucket a frame at most, in 0.12 s (#4060)", () => {
@@ -332,7 +444,8 @@ describe("sprite-stack (ADR-0057, #4031)", () => {
   });
 
   it("keeps the body's frames as they were when lifts replaced `same` (#4171)", () => {
-    // FNV-1a of the stand and contact-a layers, measured before the change.
+    // FNV-1a of the stand and contact-a layers, measured before the change;
+    // contact-a again when its cape stopped swaying with the walk (#4312).
     const fingerprint = (pose: (typeof STACK_POSES)[number]): number => {
       const tones = stackTones(
         0x3366cc,
@@ -356,7 +469,7 @@ describe("sprite-stack (ADR-0057, #4031)", () => {
       return hash;
     };
     expect(fingerprint("stand")).toBe(1718110711);
-    expect(fingerprint("contact-a")).toBe(47814412);
+    expect(fingerprint("contact-a")).toBe(1771380668);
   });
 
   describe("height and build (#4176)", () => {
@@ -463,15 +576,6 @@ describe("guild emblem on the cape (#4308)", () => {
   };
   const tinted = (all: ReturnType<typeof layers>): number =>
     all.filter((layer) => (layer.colour & ~RED) === 0 || (layer.colour & ~BLUE) === 0).length;
-  /** The frame `bucket` stands on drawn flipped, as the atlas mirrors it. */
-  const mirrorOf = (bucket: number) => {
-    const mirror = bakedFrame(bucket, "stand", false);
-    return {
-      slices: stackSlices(mirror.pose, WARRIOR_OUTFIT, undefined, AVERAGE_BODY),
-      facing: bucketFacing(mirror.bucket),
-    };
-  };
-
   it("paints the emblem on a figure facing away, and none facing the camera or side on", () => {
     const signed = halves(4);
     for (const bucket of [9, 10, 11, 12, ...STACK_EMBLEM_HEADINGS]) {
@@ -502,7 +606,7 @@ describe("guild emblem on the cape (#4308)", () => {
       for (const bucket of [10, 11, 12, ...STACK_EMBLEM_HEADINGS]) {
         const all = layers(signed, bucket, body);
         expect(mean(all, RED, "x")).toBeLessThan(mean(all, BLUE, "x"));
-        expect(bakedFrame(bucket, "stand", true).flipped).toBe(false);
+        expect(bakedCape(bucket, "hang", true).flipped).toBe(false);
       }
     }
     // A sign red over blue stands red on top.
@@ -531,65 +635,6 @@ describe("guild emblem on the cape (#4308)", () => {
     expect(tinted(framed)).toBe(tinted(layers(signed, 12)));
     const trimmed = stackEmblem(cape(signed), { colour: "trim", studs: true });
     expect(trimmed?.frame).toEqual({ colour: 0xc0a060, studs: true });
-  });
-
-  it("paints over a mirror only the layers round the emblem, every cell of it among them", () => {
-    const signed = halves(4);
-    const emblem = stackEmblem(cape(signed), undefined);
-    const over = (bucket: number) =>
-      emblem &&
-      stackEmblemLayers(
-        stackSlices("stand", WARRIOR_OUTFIT, undefined, AVERAGE_BODY),
-        bucketFacing(bucket),
-        12,
-        stackTones(0x59c2ff, cape(signed), WARRIOR_OUTFIT, undefined),
-        "average",
-        emblem,
-        mirrorOf(bucket),
-      );
-    for (const bucket of STACK_EMBLEM_HEADINGS) {
-      const shown = over(bucket);
-      const whole = layers(signed, bucket);
-      expect(shown?.layers.length).toBeLessThan(whole.length);
-      expect(tinted([...(shown?.layers ?? [])])).toBe(tinted(whole));
-      for (const layer of shown?.layers ?? []) {
-        expect(whole).toContainEqual(layer);
-      }
-      expect(mean(whole, RED, "x")).toBeGreaterThanOrEqual(shown?.left ?? Infinity);
-      expect(mean(whole, BLUE, "x")).toBeLessThanOrEqual(shown?.right ?? -Infinity);
-    }
-    expect(over(4)).toBeUndefined();
-  });
-
-  it("boxes the mirror's emblem, flipped, for a sign on one side only", () => {
-    const left = packEmblem(
-      Array.from({ length: EMBLEM_GRID * EMBLEM_GRID }, (_, i) => (i % EMBLEM_GRID < 2 ? 1 : 0)),
-    );
-    const emblem = stackEmblem(cape(left), undefined);
-    for (const bucket of STACK_EMBLEM_HEADINGS) {
-      const shown =
-        emblem &&
-        stackEmblemLayers(
-          stackSlices("stand", WARRIOR_OUTFIT, undefined, AVERAGE_BODY),
-          bucketFacing(bucket),
-          12,
-          stackTones(0x59c2ff, cape(left), WARRIOR_OUTFIT, undefined),
-          "average",
-          emblem,
-          mirrorOf(bucket),
-        );
-      const mirror = bakedFrame(bucket, "stand", false);
-      const ghost = layers(left, mirror.bucket)
-        .filter((layer) => layer.colour > 0 && (layer.colour & ~RED) === 0)
-        .flatMap((layer) => layer.points);
-      expect(ghost.length).toBeGreaterThan(0);
-      for (const p of ghost) {
-        expect(-p.x).toBeGreaterThanOrEqual(shown?.left ?? Infinity);
-        expect(-p.x).toBeLessThanOrEqual(shown?.right ?? -Infinity);
-        expect(p.y).toBeGreaterThanOrEqual(shown?.top ?? Infinity);
-        expect(p.y).toBeLessThanOrEqual(shown?.bottom ?? -Infinity);
-      }
-    }
   });
 });
 

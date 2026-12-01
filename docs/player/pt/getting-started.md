@@ -218,8 +218,9 @@ joga como `Jogador`. Digite ao lado uma **Tag da guilda** de 2 a 4 letras
 ou dígitos, e todos a veem depois do seu nome, como `Ente [VIBE]`. Com
 uma tag definida, o criador de **Capa da guilda** aparece embaixo: escolha
 a cor que quiser para a capa e a barra, desenhe um emblema, e seu corpo usa a capa em toda
-partida: ela se dobra em uma faixa fina na borda quando você para e
-esvoaça atrás de você quando anda. O emblema dela aparece nas costas da capa
+partida: ela pende dos seus ombros quando você está parado, balançando um pouco ao vento,
+esvoaça atrás de você quando anda, tanto mais longe quanto mais rápido você vai, gira
+atrasada quando você vira e balança para a frente quando você para. O emblema dela aparece nas costas da capa
 sempre que sua figura se vira de costas para a câmera. Seus personagens no menu também a
 mostram. **Sem capa** a remove. Uma cor perto demais do azul do seu time ou do vermelho dos seus inimigos é desviada um pouco dele ao ser desenhada, para que nenhuma capa pareça um time.
 

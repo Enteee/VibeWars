@@ -1500,20 +1500,16 @@ export const mapDataSchema = z
         });
       }
       overhangIds.add(overhang.id);
-      // It may hang over the outline's edge, as a deck may, but not wholly off the ground.
-      const over = shapeVertices(overhang.footprint).some(
+      // Wholly over the ground (#4550): a beam past the edge hangs in the void.
+      const inMap = shapeVertices(overhang.footprint).every(
         (corner) =>
-          corner.x >= 0 &&
-          corner.y >= 0 &&
-          corner.x <= map.width &&
-          corner.y <= map.height &&
-          onGround(map.bounds, corner),
+          corner.x >= 0 && corner.y >= 0 && corner.x <= map.width && corner.y <= map.height,
       );
-      if (!over) {
+      if (!inMap || !shapeOnGround(map.bounds, overhang.footprint)) {
         context.addIssue({
           code: "custom",
           path: ["overhangs", index, "footprint"],
-          message: `overhang ${overhang.id} must hang over the ground's outline`,
+          message: `overhang ${overhang.id} must be inside the ground's outline`,
         });
       }
     });

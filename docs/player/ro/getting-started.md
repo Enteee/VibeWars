@@ -202,8 +202,10 @@ indiferent cu ce joci. Jocul îți dă un **Nume** la prima vizită, de exemplu
 Scrie lângă el un **Tag de breaslă** de 2 până la 4 litere sau cifre și toată lumea
 îl vede după numele tău, de exemplu `Ente [VIBE]`. Cu un tag setat, sub el apare
 creatorul de **Pelerină de breaslă**: alege orice culoare pentru pelerină și margine,
-desenează o emblemă, iar corpul tău poartă pelerina în fiecare meci: se strânge într-o bandă
-subțire pe margine când stai și flutură în spatele tău când te miști. Emblema ei
+desenează o emblemă, iar corpul tău poartă pelerina în fiecare meci: atârnă de pe umerii tăi
+când stai, legănându-se puțin în vânt, flutură în spatele tău când te miști, cu atât mai
+departe cu cât mergi mai repede, se rotește cu întârziere când te întorci și se leagănă
+înainte când te oprești. Emblema ei
 se vede pe spatele pelerinei ori de câte ori figura ta se întoarce cu spatele la cameră. O arată și
 personajele tale din meniu. **Fără pelerină** o scoate. O culoare prea apropiată de albastrul echipei tale sau de roșul adversarilor e abătută puțin de la el când e desenată, ca nicio pelerină să nu semene cu o echipă.
 
