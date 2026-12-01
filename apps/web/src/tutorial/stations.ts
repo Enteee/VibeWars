@@ -628,7 +628,7 @@ export function backDoorStation(site: BackDoorStationSite): Station {
       view.backDoorOpen
         ? { kind: "ground", at: site.portal, layer: site.layer }
         : { kind: "ground", at: site.lever, layer: site.layer },
-    asides: [{ line: "tutorial.backdoor.opened", when: (view) => view.backDoorOpen }],
+    reaction: { line: "tutorial.backdoor.opened", when: (view) => view.backDoorOpen },
     done: (view) => view.throughPortal,
   };
 }

@@ -531,6 +531,27 @@ describe("backDoorStation (#4554)", () => {
       "tutorial.backdoor.praise",
     ]);
   });
+
+  it("says no lever hint once the door is open, while the player looks at the band", () => {
+    const runner = createTutorialRunner([backDoorStation(SITE)], () => KEYMAP_PRESETS.classic);
+    const open = { backDoorOpen: true };
+    const looks: [Partial<TutorialView>, number][] = [
+      [{}, 0],
+      [{}, HINT_REPEAT_MS],
+      [open, HINT_REPEAT_MS + 1_000],
+      [open, HINT_REPEAT_MS * 3],
+      [open, HINT_REPEAT_MS * 5],
+      [{ ...open, throughPortal: true }, HINT_REPEAT_MS * 6],
+    ];
+    expect(looks.map(([over, at]) => runner.tick(view(over), at).say?.key)).toEqual([
+      "tutorial.backdoor.intro",
+      "tutorial.backdoor.hint",
+      "tutorial.backdoor.opened",
+      undefined,
+      undefined,
+      "tutorial.backdoor.praise",
+    ]);
+  });
 });
 
 describe("bridgeStation (#4527)", () => {
