@@ -811,6 +811,7 @@ export default {
   "hud.switchTarget.portal": "البوابة السحرية",
   "hud.switchTarget.bridge": "الجسر",
   "hud.switchTarget.lift": "المصعد",
+  "hud.breakableTarget": "هدف الرماية",
   "hud.breakableWall": "جدار متصدّع",
   "hud.targetDead": "ميت",
   "hud.targetEffects": "تأثيرات هدفك",

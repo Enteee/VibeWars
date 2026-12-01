@@ -779,6 +779,7 @@ export default {
   "hud.switchTarget.portal": "портал",
   "hud.switchTarget.bridge": "міст",
   "hud.switchTarget.lift": "підйомник",
+  "hud.breakableTarget": "Мішень",
   "hud.breakableWall": "Потріскана стіна",
   "hud.targetDead": "мертвий",
   "hud.targetEffects": "ефекти цілі",

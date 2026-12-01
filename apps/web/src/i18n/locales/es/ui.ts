@@ -759,6 +759,7 @@ export default {
   "hud.switchTarget.portal": "el portal",
   "hud.switchTarget.bridge": "el puente",
   "hud.switchTarget.lift": "el elevador",
+  "hud.breakableTarget": "Diana",
   "hud.breakableWall": "Muro agrietado",
   "hud.targetDead": "muerto",
   "hud.targetEffects": "efectos de tu objetivo",

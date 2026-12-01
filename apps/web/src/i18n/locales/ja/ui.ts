@@ -682,6 +682,7 @@ export default {
   "hud.switchTarget.portal": "ポータル",
   "hud.switchTarget.bridge": "橋",
   "hud.switchTarget.lift": "リフト",
+  "hud.breakableTarget": "的",
   "hud.breakableWall": "ひび割れた壁",
   "hud.targetDead": "死亡",
   "hud.targetEffects": "ターゲットの効果",

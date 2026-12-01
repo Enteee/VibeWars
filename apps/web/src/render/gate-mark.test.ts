@@ -165,6 +165,49 @@ describe("portcullis and secret passage (#3068)", () => {
   });
 });
 
+describe("a drawbridge (#4527)", () => {
+  const STONE: GateFrame = {
+    height: 28,
+    line: 1,
+    palette: arenaPalette({ layerCount: 3, biome: "volcanic", ascentAct: null }),
+    fold: 1,
+  };
+  // The canyon's: a 48 u wall across a north-south trail, its ditch 32 u each side.
+  const GAP: RenderableShape = { kind: "rect", x: 3180, y: 1960, width: 48, height: 360 };
+  const DITCH: RenderableShape = { kind: "rect", x: 3148, y: 1960, width: 112, height: 360 };
+
+  it("draws a raised one as its leaf upright over a dark ditch wider than the gap", () => {
+    const shut = draw(GATE_ART.shut.drawbridge, GAP, STONE);
+    expect(shut.fills[0]).toEqual({ shape: DITCH, colour: GATE_DOOR_LOOK.sill, alpha: 1 });
+    expect(shut.columns).toEqual([{ height: 28, colour: STONE.palette.wallFace }]);
+    // The leaf's top, a wall's height up, its gap and no wider.
+    expect(shut.fills[1]).toEqual({ shape: GAP, colour: STONE.palette.wallTop, alpha: 1 });
+    expect(shut.strokes).toEqual([GAP]);
+    // Its chains rise above it.
+    expect(shut.segments.filter(({ lift }) => lift === 0).length).toBeGreaterThan(0);
+  });
+
+  it("lays a lowered one across the whole ditch, flat, with nothing left standing", () => {
+    const open = draw(GATE_ART.open.drawbridge, GAP, STONE);
+    expect(open.columns).toEqual([]);
+    expect(open.fills).toEqual([
+      { shape: DITCH, colour: GATE_DOOR_LOOK.sill, alpha: 1 },
+      { shape: DITCH, colour: STONE.palette.wallTop, alpha: 1 },
+    ]);
+    expect(open.strokes).toEqual([DITCH]);
+  });
+
+  it("folds one coming down: as high as it has left to fall, as far across as it has come", () => {
+    const half = draw(GATE_ART.open.drawbridge, GAP, { ...STONE, fold: 0.5 });
+    expect(half.columns).toEqual([{ height: 14, colour: STONE.palette.wallFace }]);
+    expect(half.fills[1]).toEqual({
+      shape: { kind: "rect", x: 3180, y: 1960, width: 64, height: 360 },
+      colour: STONE.palette.wallTop,
+      alpha: 1,
+    });
+  });
+});
+
 describe("a portcullis reads up or down from its footprint, also under a cover (#3644)", () => {
   const STONE: GateFrame = {
     height: 28,

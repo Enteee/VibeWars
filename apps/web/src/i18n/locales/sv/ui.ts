@@ -723,6 +723,7 @@ export default {
   "hud.switchTarget.portal": "portalen",
   "hud.switchTarget.bridge": "bron",
   "hud.switchTarget.lift": "hissen",
+  "hud.breakableTarget": "Måltavla",
   "hud.breakableWall": "Sprucken mur",
   "hud.targetDead": "död",
   "hud.targetEffects": "ditt måls effekter",

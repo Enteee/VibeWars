@@ -734,6 +734,7 @@ export default {
   "hud.switchTarget.portal": "την πύλη",
   "hud.switchTarget.bridge": "τη γέφυρα",
   "hud.switchTarget.lift": "τον ανελκυστήρα",
+  "hud.breakableTarget": "Στόχος",
   "hud.breakableWall": "Ραγισμένος τοίχος",
   "hud.targetDead": "νεκρός",
   "hud.targetEffects": "επιδράσεις στόχου",

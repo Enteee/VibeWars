@@ -723,6 +723,7 @@ export default {
   "hud.switchTarget.portal": "portalen",
   "hud.switchTarget.bridge": "broen",
   "hud.switchTarget.lift": "liften",
+  "hud.breakableTarget": "Skydeskive",
   "hud.breakableWall": "Revnet mur",
   "hud.targetDead": "død",
   "hud.targetEffects": "dit måls effekter",

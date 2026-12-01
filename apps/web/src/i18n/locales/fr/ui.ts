@@ -762,6 +762,7 @@ export default {
   "hud.switchTarget.portal": "le portail",
   "hud.switchTarget.bridge": "le pont",
   "hud.switchTarget.lift": "l'élévateur",
+  "hud.breakableTarget": "Cible",
   "hud.breakableWall": "Mur fissuré",
   "hud.targetDead": "mort",
   "hud.targetEffects": "effets de ta cible",

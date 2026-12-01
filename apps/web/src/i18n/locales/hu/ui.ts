@@ -728,6 +728,7 @@ export default {
   "hud.switchTarget.portal": "portál",
   "hud.switchTarget.bridge": "híd",
   "hud.switchTarget.lift": "lift",
+  "hud.breakableTarget": "Céltábla",
   "hud.breakableWall": "Repedezett fal",
   "hud.targetDead": "halott",
   "hud.targetEffects": "a célpontod hatásai",

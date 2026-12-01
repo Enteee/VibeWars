@@ -728,6 +728,7 @@ export default {
   "hud.switchTarget.portal": "портала",
   "hud.switchTarget.bridge": "моста",
   "hud.switchTarget.lift": "асансьора",
+  "hud.breakableTarget": "Мишена",
   "hud.breakableWall": "Напукана стена",
   "hud.targetDead": "мъртъв",
   "hud.targetEffects": "ефекти на целта ти",

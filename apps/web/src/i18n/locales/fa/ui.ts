@@ -721,6 +721,7 @@ export default {
   "hud.switchTarget.portal": "دروازهٔ جادویی",
   "hud.switchTarget.bridge": "پل",
   "hud.switchTarget.lift": "بالابر",
+  "hud.breakableTarget": "سیبل",
   "hud.breakableWall": "دیوار ترک‌خورده",
   "hud.targetDead": "مرده",
   "hud.targetEffects": "اثرهای هدفت",

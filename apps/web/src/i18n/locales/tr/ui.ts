@@ -724,6 +724,7 @@ export default {
   "hud.switchTarget.portal": "portalı",
   "hud.switchTarget.bridge": "köprüyü",
   "hud.switchTarget.lift": "asansörü",
+  "hud.breakableTarget": "Hedef tahtası",
   "hud.breakableWall": "Çatlak duvar",
   "hud.targetDead": "ölü",
   "hud.targetEffects": "hedefinin etkileri",

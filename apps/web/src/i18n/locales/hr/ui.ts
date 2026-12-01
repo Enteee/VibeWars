@@ -757,6 +757,7 @@ export default {
   "hud.switchTarget.portal": "portal",
   "hud.switchTarget.bridge": "most",
   "hud.switchTarget.lift": "dizalo",
+  "hud.breakableTarget": "Meta",
   "hud.breakableWall": "Napukli zid",
   "hud.targetDead": "mrtav",
   "hud.targetEffects": "učinci tvoje mete",

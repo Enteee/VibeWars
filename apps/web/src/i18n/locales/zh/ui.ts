@@ -670,6 +670,7 @@ export default {
   "hud.switchTarget.portal": "传送门",
   "hud.switchTarget.bridge": "桥",
   "hud.switchTarget.lift": "升降台",
+  "hud.breakableTarget": "箭靶",
   "hud.breakableWall": "开裂的墙",
   "hud.targetDead": "阵亡",
   "hud.targetEffects": "目标的效果",

@@ -752,6 +752,7 @@ export default {
   "hud.switchTarget.portal": "השער הקסום",
   "hud.switchTarget.bridge": "הגשר",
   "hud.switchTarget.lift": "המעלית",
+  "hud.breakableTarget": "מטרה",
   "hud.breakableWall": "חומה סדוקה",
   "hud.targetDead": "מת",
   "hud.targetEffects": "ההשפעות על המטרה שלך",

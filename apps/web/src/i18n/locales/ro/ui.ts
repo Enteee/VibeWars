@@ -760,6 +760,7 @@ export default {
   "hud.switchTarget.portal": "portalul",
   "hud.switchTarget.bridge": "podul",
   "hud.switchTarget.lift": "liftul",
+  "hud.breakableTarget": "Țintă",
   "hud.breakableWall": "Zid crăpat",
   "hud.targetDead": "mort",
   "hud.targetEffects": "efectele țintei tale",
