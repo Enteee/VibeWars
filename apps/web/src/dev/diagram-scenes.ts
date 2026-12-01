@@ -149,12 +149,19 @@ export const BENCH_SCENES: readonly DiagramScene[] = [
     markers: [],
   },
   {
-    // The PR's still: a spirit cluster and two ghostly heroes at match zoom.
+    // The PR's still: a ritualist's ghosts, a ranger's stags (#4430) beside
+    // a pet, and two ghostly heroes at match zoom.
     id: "creature-figures",
     map: "ember-pits",
     camera: { x: 1600, y: 1100, zoom: 2.4 },
-    actors: [{ profession: "ritualist", team: 0, x: 1520, y: 1080 }],
+    actors: [
+      { profession: "ritualist", team: 0, x: 1520, y: 1080 },
+      { profession: "ranger", team: 1, x: 1520, y: 1170 },
+    ],
     creatures: [
+      { look: "nature-spirit", team: 1, x: 1600, y: 1160 },
+      { look: "nature-spirit", team: 0, x: 1630, y: 1110 },
+      { look: "beast", team: 1, x: 1650, y: 1175 },
       { look: "binding-spirit", team: 0, x: 1560, y: 1050 },
       { look: "binding-spirit", team: 0, x: 1590, y: 1090 },
       { look: "binding-spirit", team: 1, x: 1550, y: 1130 },

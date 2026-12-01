@@ -79,8 +79,8 @@ export const CREATURE_DRAWN_RADIUS: Readonly<Record<CreatureLook, number>> = {
   "shambling-horror": 11.5,
   "jagged-horror": 11.5,
   "bone-fiend": 11.5,
-  "nature-spirit": 10,
-  // A ghost is 0.9 of a body's 14 (#4428).
+  // A ghost (#4428) and a stag (#4430) are 0.9 of a body's 14.
+  "nature-spirit": 12.5,
   "binding-spirit": 12.5,
   priest: 12,
   // The largest human figure: 1.25 of a body's 14 (#4173).
