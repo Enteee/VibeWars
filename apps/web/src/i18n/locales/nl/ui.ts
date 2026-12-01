@@ -1460,6 +1460,8 @@ export default {
   "teamLobby.spectating": "Teams kiezen hun builds",
   "teamLobby.teamNote": "Team: {team}",
   "teamLobby.voteTitle": "Kies een teambuild",
+  "teamLobby.waitingFor": "Wachten op: {names}",
+  "teamLobby.waitingMore": "+{count} meer",
   "teamLobby.withdrawProposal": "Voorstel intrekken: {name}",
   "teamLobby.yourVote": "Jouw stem ✓",
 

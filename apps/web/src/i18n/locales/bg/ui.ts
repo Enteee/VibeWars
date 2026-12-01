@@ -1454,6 +1454,8 @@ export default {
   "teamLobby.spectating": "Отборите избират билдовете си",
   "teamLobby.teamNote": "Отбор: {team}",
   "teamLobby.voteTitle": "Избери отборен билд",
+  "teamLobby.waitingFor": "Чакаме: {names}",
+  "teamLobby.waitingMore": "+{count} още",
   "teamLobby.withdrawProposal": "Оттегли предложението: {name}",
   "teamLobby.yourVote": "Твоят глас ✓",
 

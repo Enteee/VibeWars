@@ -1564,6 +1564,8 @@ export default {
   "teamLobby.spectating": "Týmy vybírají své buildy",
   "teamLobby.teamNote": "Tým: {team}",
   "teamLobby.voteTitle": "Vyber týmový build",
+  "teamLobby.waitingFor": "Čeká se na: {names}",
+  "teamLobby.waitingMore": "+{count} další",
   "teamLobby.withdrawProposal": "Stáhnout návrh: {name}",
   "teamLobby.yourVote": "Tvůj hlas ✓",
 
