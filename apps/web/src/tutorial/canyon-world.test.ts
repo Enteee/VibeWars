@@ -283,7 +283,7 @@ describe("badGroundTutor (#3310)", () => {
     return world;
   };
   const badGround = (world: ReturnType<typeof canyonWorld>) =>
-    world.zones.filter(({ kind }) => kind === "mire" || kind === "molten");
+    world.zones.filter(({ id }) => id.startsWith("bad-ground-"));
 
   it("puts the mark past the mire, in no zone, the straight way to it through the mud", () => {
     const world = canyonWorld("canyon-test", build, build);
@@ -331,7 +331,7 @@ describe("badGroundTutor (#3310)", () => {
   it("lets the player walk the molten strip's length and live", () => {
     const world = pastTheWall();
     const { simulation } = world;
-    const molten = world.zones.find(({ kind }) => kind === "molten");
+    const molten = world.zones.find(({ id }) => id === "bad-ground-molten");
     if (molten === undefined) {
       throw new Error("no molten strip");
     }
