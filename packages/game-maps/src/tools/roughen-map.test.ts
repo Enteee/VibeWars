@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { shapesOverlap, shapeVertices } from "../geometry.js";
 import { loadAllMaps } from "../loader.js";
 import { mapDataSchema, type MapData } from "../schema.js";
+import heightsData from "../../training/training-heights/map.json" with { type: "json" };
 import { findSymmetry } from "./map-symmetry.js";
 import {
   alreadyRoughened,
@@ -55,7 +56,11 @@ describe("roughenMap (#4369)", () => {
     };
     const map: MapData = {
       ...canyon,
-      water: [...(canyon.water ?? []), { id: "test-pool", layer: 1, depth: "deep", area: pool }],
+      // Without the stream, which runs through the pool: their shores would share a seam.
+      water: [
+        ...(canyon.water ?? []).filter(({ id }) => id !== "bed-stream"),
+        { id: "test-pool", layer: 1, depth: "deep", area: pool },
+      ],
     };
     const water = roughenMap(map).map.water?.find(({ id }) => id === "test-pool");
     expect(shapeVertices(water?.area ?? pool).length).toBeGreaterThan(4);
@@ -123,25 +128,25 @@ describe("roughenMap (#4369)", () => {
 });
 
 describe("fitRoughened (#4411)", () => {
-  // The Crossroads as authored has 373 nodes; roughened, 451 at scale 1, 442 at 0.75 and 409 at 0.42.
-  const crossroads = loadMap("arena-crossroads");
+  // The Heights as authored has 204 nodes; roughened, 209 at scale 1, 196 at 0.75 and 201 at 0.42.
+  const heights = mapDataSchema.parse(heightsData);
 
   it("gives what roughenMap does when scale 1 passes", () => {
-    const fit = fitRoughened(crossroads, { maxNodes: MAX_NAV_NODES, checks: [] });
+    const fit = fitRoughened(heights, { maxNodes: MAX_NAV_NODES, checks: [] });
     expect(fit.fits && fit.scale).toBe(1);
-    expect(fit.fits && fit.report.map).toEqual(roughenMap(crossroads).map);
+    expect(fit.fits && fit.report.map).toEqual(roughenMap(heights).map);
   });
 
   it("backs off to a lower scale when scale 1 goes over the node cap", () => {
-    const fit = fitRoughened(crossroads, { maxNodes: 445, checks: [] });
+    const fit = fitRoughened(heights, { maxNodes: 200, checks: [] });
     if (!fit.fits) throw new Error(JSON.stringify(fit.failures));
     expect(fit.scale).toBe(0.75);
-    expect(navNodeCount(fit.report.map)).toBeLessThanOrEqual(445);
+    expect(navNodeCount(fit.report.map)).toBeLessThanOrEqual(200);
   });
 
   it("backs off when a balance check fails, and refuses when every scale fails one", () => {
     const tries: number[] = [];
-    const fit = fitRoughened(crossroads, {
+    const fit = fitRoughened(heights, {
       checks: [
         {
           name: "a check only the authored shapes pass",
@@ -160,9 +165,9 @@ describe("fitRoughened (#4411)", () => {
   });
 
   it("refuses a map no scale brings under the cap, naming the count", () => {
-    expect(fitRoughened(crossroads, { maxNodes: 400, checks: [] })).toEqual({
+    expect(fitRoughened(heights, { maxNodes: 190, checks: [] })).toEqual({
       fits: false,
-      failures: [{ check: "nav nodes", measured: "409, at most 400" }],
+      failures: [{ check: "nav nodes", measured: "201, at most 190" }],
     });
   });
 });

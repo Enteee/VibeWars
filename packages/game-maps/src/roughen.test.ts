@@ -30,10 +30,12 @@ const POND = square(400, 400, 400);
 const MAPS = new Map(loadAllMaps().map((map) => [map.id, map]));
 const ROUGHENED = [
   "arena-canyon",
+  "arena-crossroads",
   "arena-long-hall",
   "ashen-courtyard",
   "barrow-field",
   "blackwater-ford",
+  "brazen-causeway",
   "broken-tower",
   "canthan-terraces",
   "cinder-sanctum",
