@@ -1,6 +1,7 @@
 import {
   MINIMAL_GW_INSPIRED_PVP_V1 as RULESET,
   MatchSimulation,
+  NO_RANKS,
   breakableTargetId,
   critterSpec,
   getSkill,
@@ -323,7 +324,7 @@ export function clearingTutor(simulation: MatchSimulation): ClearingTutor {
         simulation.walkTo(TUTOR_ID, CLEARING.east, CLEARING.layer);
       }
       if (!healed && health > maxHealth * BLEED_FLOOR) {
-        simulation.afflict(TUTOR_ID, "bleeding", BLEED_SECONDS, BLEED_SOURCE);
+        simulation.afflict(TUTOR_ID, "bleeding", BLEED_SECONDS, BLEED_SOURCE, NO_RANKS);
       }
     },
   };

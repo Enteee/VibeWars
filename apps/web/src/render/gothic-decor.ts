@@ -53,7 +53,8 @@ export type GothicKind = Exclude<DecorKind, OlderKind>;
 /** A piece of the set: on the floor or hung on a wall, and how its slices are built. */
 export interface GothicPiece {
   readonly mount: "ground" | "wall";
-  readonly build: (r: () => number) => readonly GothicSlice[];
+  /** `variant` is the prop's: most pieces leave it to the seed, a fallen body takes a pose by it. */
+  readonly build: (r: () => number, variant: number) => readonly GothicSlice[];
 }
 
 const poly = (pts: readonly Point[]): GothicShape => ({ t: "poly", pts });
@@ -108,6 +109,9 @@ const EARTH = 0x4a3a2a;
 const IRON = 0x4c4f55;
 const CLOTH = 0x5a2a2e;
 const EMBER = 0xff9040;
+/** A fallen soldier's tunic by variant (#4553): faded, never a team's blue or red. */
+const FALLEN_TUNICS = [0x6b5f52, 0x4f5358, 0x5a4d42, 0x6b5f52] as const;
+const FALLEN_HOOD = 0x4a4038;
 
 /** Each piece of the set, by its decor kind. */
 export const GOTHIC_PIECES: Readonly<Record<GothicKind, GothicPiece>> = {
@@ -764,6 +768,82 @@ export const GOTHIC_PIECES: Readonly<Record<GothicKind, GothicPiece>> = {
       ),
       slice(0x767c88, blob(0, 9, 2.6, 2.6, 8)),
     ],
+  },
+  // A soldier fallen long ago (#4553, the canyon chamber study §3): flat,
+  // a faded tunic in no team's colour, no blood. Lying (variant 0, and 1
+  // mirrored), curled (2), or with his sword beside him (3).
+  "fallen-body": {
+    mount: "ground",
+    build: (_r, variant) => {
+      const curled = variant === 2;
+      const tunic = FALLEN_TUNICS[variant] ?? FALLEN_TUNICS[0];
+      const limbs = curled
+        ? [
+            line(
+              [
+                [6, 1],
+                [11, 4],
+                [4, 6],
+              ],
+              3,
+            ),
+            line(
+              [
+                [-4, 3],
+                [2, 5],
+              ],
+              2.4,
+            ),
+          ]
+        : [
+            line(
+              [
+                [6, -2],
+                [19, -3],
+              ],
+              3,
+            ),
+            line(
+              [
+                [6, 2],
+                [18, 4],
+              ],
+              3,
+            ),
+            line(
+              [
+                [-8, 3],
+                [0, 6],
+              ],
+              2.4,
+            ),
+          ];
+      return [
+        slice(tunic, curled ? blob(0, 0, 9, 5, 10) : rect(-12, -4, 18, 8), ...limbs),
+        slice(FALLEN_HOOD, curled ? blob(-10, -2, 4, 3.4, 8) : blob(-15, 0, 4, 3.6, 8)),
+        ...(variant === 3
+          ? [
+              slice(
+                IRON,
+                line(
+                  [
+                    [-10, 9],
+                    [14, 9],
+                  ],
+                  1.6,
+                ),
+                line(
+                  [
+                    [-8, 6.5],
+                    [-8, 11.5],
+                  ],
+                  1.8,
+                ),
+              ),
+            ]
+          : []),
+      ];
+    },
   },
 };
 

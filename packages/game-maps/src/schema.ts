@@ -527,6 +527,8 @@ export const DECOR_KINDS = [
   "cobweb",
   "moss-run",
   "shield-plaque",
+  // The tutorial's holy chamber (#4553): a soldier fallen long ago, flat on the floor.
+  "fallen-body",
 ] as const;
 
 /** A decor kind (#4013). */

@@ -2031,6 +2031,18 @@ describe("decor (#4013)", () => {
     );
   });
 
+  it("takes a fallen body (#4553) in each of its four poses, never a fifth", () => {
+    const body = (variant: number) =>
+      prop({
+        id: `fallen-${String(variant)}`,
+        kind: "fallen-body",
+        variant,
+        at: { x: 700 + variant * 60, y: 900 },
+      });
+    accepts([0, 1, 2, 3].map(body));
+    refuses([body(4)], /decor\.0\.variant/);
+  });
+
   it("lets a reed stand in shallow water, never in deep (#4019)", () => {
     const reed = (at: { x: number; y: number }) => prop({ id: "reed", kind: "reed", at });
     const marsh = {
