@@ -1544,12 +1544,12 @@ export default {
   "teamLobby.leave": "Opustit",
   "teamLobby.noPlayableTeamBuilds":
     "Žádný z tvých Týmových buildů nelze hrát. Oprav některý v Tvůrci týmů.",
-  "teamLobby.noProposals": "Žádné návrhy: hraje náhodný přednastavený tým",
   "teamLobby.noTeamBuildNamed": "Žádný Týmový build s názvem „{query}“.",
   "teamLobby.noTeamBuildOf":
     "Žádné Týmové buildy pro velikost {size} — vytvoř si je v Tvůrci týmů.",
   "teamLobby.noTeamBuilds": "Nemáš žádné Týmové buildy. Vytvoř si je v Tvůrci týmů.",
   "teamLobby.openSeat": "Volné: build {professions}",
+  "teamLobby.presetVote": "Náhodný přednastavený tým",
   "teamLobby.proposals": "Návrhy",
   "teamLobby.proposeBuild": "Navrhnout {name}",
   "teamLobby.proposed": "navrženo",
@@ -1557,7 +1557,7 @@ export default {
   "teamLobby.search": "Hledat v Týmových buildech…",
   "teamLobby.searchLabel": "Hledat v Týmových buildech",
   "teamLobby.seatLabel": "{professions}: {holder}",
-  "teamLobby.seatsLine": "Volná místa se po vypršení času doplní: nejdřív hráči, pak boti.",
+  "teamLobby.seatsLine": "Volná místa obsadí boti, jakmile má každý hráč své místo.",
   "teamLobby.sitHere": "Sednout si",
   "teamLobby.soloStarting": "Začíná se…",
   "teamLobby.soloTitle": "Vyber si postavu",
@@ -1730,7 +1730,7 @@ export default {
   "tutorial.menu.arena.signup":
     "Otevři Tvoje Týmové buildy a vyber tým, který jsi vytvořil, abys ho navrhl.",
   "tutorial.menu.arena.signupDone": "Navrhni svůj tým",
-  "tutorial.menu.arena.signupTimeout": "Čas vypršel, takže lobby vybrala tým za tebe.",
+  "tutorial.menu.arena.signupVotePicked": "Hlasování vybralo tým za tebe.",
   "tutorial.menu.arena.size":
     "Nastav velikost týmu na 2v2. Proti sobě se losují jen týmy stejné velikosti.",
   "tutorial.menu.arena.sizeDone": "Vyber 2v2",

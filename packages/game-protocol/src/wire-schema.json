@@ -797,8 +797,6 @@
     "MIN_WIRE_MORALE": { "literal": -60 },
     "NO_SHOW_IGNORE_MS": { "literal": 120000 },
     "STROKE_SECONDS": { "literal": 4 },
-    "TEAM_LOBBY_CLAIM_SECONDS": { "literal": 30 },
-    "TEAM_LOBBY_VOTE_SECONDS": { "literal": 30 },
     "TICKET_HEARTBEAT_MS": { "literal": 5000 },
     "TICKET_TTL_MS": { "literal": 15000 },
     "UNLISTED_CLAIM": { "literal": 800 }
@@ -8311,7 +8309,7 @@
         {
           "properties": [
             { "name": "kind", "optional": false, "type": { "literal": "vote" } },
-            { "name": "proposerId", "optional": false, "type": "string" }
+            { "name": "proposerId", "optional": false, "type": { "union": ["null", "string"] } }
           ]
         }
       ]
@@ -8461,7 +8459,6 @@
               "null",
               {
                 "properties": [
-                  { "name": "secondsLeft", "optional": false, "type": "number" },
                   {
                     "name": "sides",
                     "optional": false,
@@ -8536,6 +8533,11 @@
                                   "name": "claims",
                                   "optional": false,
                                   "type": { "array": { "union": ["null", "string"] } }
+                                },
+                                {
+                                  "name": "presetVoterIds",
+                                  "optional": false,
+                                  "type": { "array": "string" }
                                 },
                                 {
                                   "name": "proposals",
@@ -8651,6 +8653,11 @@
                                   "name": "claims",
                                   "optional": false,
                                   "type": { "array": { "union": ["null", "string"] } }
+                                },
+                                {
+                                  "name": "presetVoterIds",
+                                  "optional": false,
+                                  "type": { "array": "string" }
                                 },
                                 {
                                   "name": "proposals",
@@ -10632,7 +10639,6 @@
     "WireTeamCount": { "union": [{ "literal": 2 }, { "literal": 3 }] },
     "WireTeamLobby": {
       "properties": [
-        { "name": "secondsLeft", "optional": false, "type": "number" },
         {
           "name": "sides",
           "optional": false,
@@ -10703,6 +10709,11 @@
                         "name": "claims",
                         "optional": false,
                         "type": { "array": { "union": ["null", "string"] } }
+                      },
+                      {
+                        "name": "presetVoterIds",
+                        "optional": false,
+                        "type": { "array": "string" }
                       },
                       {
                         "name": "proposals",
@@ -10806,6 +10817,11 @@
                         "name": "claims",
                         "optional": false,
                         "type": { "array": { "union": ["null", "string"] } }
+                      },
+                      {
+                        "name": "presetVoterIds",
+                        "optional": false,
+                        "type": { "array": "string" }
                       },
                       {
                         "name": "proposals",
@@ -10953,6 +10969,7 @@
           "optional": false,
           "type": { "array": { "union": ["null", "string"] } }
         },
+        { "name": "presetVoterIds", "optional": false, "type": { "array": "string" } },
         {
           "name": "proposals",
           "optional": false,

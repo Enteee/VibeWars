@@ -66,6 +66,7 @@ import type {
   RenderableShrine,
   RenderableStand,
 } from "./flag-objects.js";
+import type { OutsideRim } from "./outside-land.js";
 import type { GoalMark } from "./goal-mark.js";
 import type { SpawnBubble } from "./spawn-bubble.js";
 import { harmsViewer } from "./ground-effect-look.js";
@@ -289,6 +290,11 @@ export interface MapOverhang {
   readonly look: OverhangLook;
 }
 
+/** A map's ground as drawn: its rectangle, or its outline with the edge's rim seeded from the map (#4304). */
+export type StructureBounds =
+  | Extract<MapBounds, { readonly kind: "rect" }>
+  | (Extract<MapBounds, { readonly kind: "outline" }> & { readonly rim: OutsideRim });
+
 /** A map's floors above and below the ground (ADR-0051), its water and zones, from its file: never per tick. */
 export interface MapStructure {
   readonly layerCount: number;
@@ -296,8 +302,8 @@ export interface MapStructure {
   readonly biome: Biome;
   /** Its act of the Ascent's look (#3589), which tints its fog; `null` off the Ascent. */
   readonly ascentAct: AscentAct | null;
-  /** Its ground: its rectangle, or an outline with natural land outside (#3066). */
-  readonly bounds: MapBounds;
+  /** Its ground: its rectangle, or an outline with natural land outside (#3066) and the rim between. */
+  readonly bounds: StructureBounds;
   /** The ground's layer: 1 on a map with pits and tunnels under it (#2973). */
   readonly ground: number;
   /** How it is lit (ADR-0052); a map without it is lit flat. */

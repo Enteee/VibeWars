@@ -92,11 +92,10 @@ async function phoneMatch(
     await petRanger(page);
     await page.setViewportSize(phone);
   }
-  // A team lobby's own Team Build, proposed, ends the vote at once: with
-  // none, the side waits out the vote's 30 s clock for a preset team,
-  // which put an 8v8 within seconds of the test's timeout (#3778). It is
-  // built at a desktop's width, where a character drags onto a member; a
-  // touch page has no drag to build one with, so it waits the clock out.
+  // A mouse page in a team lobby proposes its own Team Build and votes
+  // for it (#3778). It is built at a desktop's width, where a character
+  // drags onto a member; a touch page has no drag to build one with, so
+  // it votes for a random preset team (#4447).
   let team: string | undefined;
   if (!touch && lobby !== undefined && lobby.size !== 1) {
     await page.setViewportSize({ width: 1280, height: 800 });
@@ -399,9 +398,6 @@ for (const [held, device, free] of [
     test("in an 8v8 the party window waits behind a toggle a press opens and closes", async ({
       page,
     }) => {
-      // A touch page waits out the vote's 30 s clock (see phoneMatch), and
-      // an 8v8's 16 bodies load on top of it: ~50 s of a 60 s budget.
-      test.slow();
       await phoneMatch(page, phone, { size: 8, map: "ember-pits" }, true);
       // The toast is not what this measures: an 8v8's load may outlast it.
       const boxes = await expectApart(page, { which: "hudNow", absent: [".party-window"] });
@@ -727,8 +723,6 @@ test.describe("a Pixel 8a turned mid-match (#3778)", () => {
   test("upright, then on its side, then upright: the HUD lays out apart each time", async ({
     page,
   }) => {
-    // A touch 8v8, as above: the vote's clock and 16 bodies take most of 60 s.
-    test.slow();
     await phoneMatch(page, PIXEL_8A_PORTRAIT.viewport, { size: 8, map: "ember-pits" }, true);
     await expectApart(page, { which: "hudNow", absent: [".party-window"] });
     for (const [phone, free] of [

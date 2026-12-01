@@ -26,6 +26,10 @@
       "types": "./dist/match-fields.d.ts",
       "default": "./dist/match-fields.js"
     },
+    "./roughen": {
+      "types": "./dist/roughen.d.ts",
+      "default": "./dist/roughen.js"
+    },
     "./size-class": {
       "types": "./dist/size-class.d.ts",
       "default": "./dist/size-class.js"

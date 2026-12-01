@@ -1501,12 +1501,12 @@ export default {
   "teamLobby.leave": "Izađi",
   "teamLobby.noPlayableTeamBuilds":
     "Nijedan tvoj timski sastav nije igriv. Popravi jedan u Uređivaču timova.",
-  "teamLobby.noProposals": "Nema prijedloga: igra nasumični unaprijed složeni tim",
   "teamLobby.noTeamBuildNamed": "Nema timskog sastava „{query}”.",
   "teamLobby.noTeamBuildOf":
     "Nema timskih sastava za {size} igrača — napravi jedan u Uređivaču timova.",
   "teamLobby.noTeamBuilds": "Nemaš timskih sastava. Napravi jedan u Uređivaču timova.",
   "teamLobby.openSeat": "Slobodno: sastav {professions}",
+  "teamLobby.presetVote": "Nasumični unaprijed složeni tim",
   "teamLobby.proposals": "Prijedlozi",
   "teamLobby.proposeBuild": "Predloži {name}",
   "teamLobby.proposed": "predloženo",
@@ -1514,8 +1514,7 @@ export default {
   "teamLobby.search": "Traži timske sastave…",
   "teamLobby.searchLabel": "Traži timske sastave",
   "teamLobby.seatLabel": "{professions}: {holder}",
-  "teamLobby.seatsLine":
-    "Slobodna mjesta popunjavaju se kad istekne vrijeme: prvo igrači, zatim botovi.",
+  "teamLobby.seatsLine": "Slobodna mjesta popunjavaju botovi čim svaki igrač ima mjesto.",
   "teamLobby.sitHere": "Sjedni",
   "teamLobby.soloStarting": "Počinje…",
   "teamLobby.soloTitle": "Odaberi lika",
@@ -1685,7 +1684,7 @@ export default {
   "tutorial.menu.arena.signup":
     "Otvori Tvoji timski sastavi i odaberi tim koji si napravio da ga predložiš.",
   "tutorial.menu.arena.signupDone": "Predloži svoj tim",
-  "tutorial.menu.arena.signupTimeout": "Vrijeme je isteklo, pa je predvorje odabralo tim za tebe.",
+  "tutorial.menu.arena.signupVotePicked": "Glasanje je odabralo tim za tebe.",
   "tutorial.menu.arena.size": "Postavi veličinu tima na 2v2. Sastaju se samo timovi iste veličine.",
   "tutorial.menu.arena.sizeDone": "Odaberi 2v2",
   "tutorial.menu.arena.title": "Dokaži svoj tim u meču 2v2 u Timskoj areni.",

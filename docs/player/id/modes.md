@@ -316,7 +316,7 @@ di atas tim, hanya menampilkan peta yang dibuat untuk ukuran itu, dan ukuran yan
 memindahkan lobi ke peta pertama yang cocok. Ukurannya tidak pernah di bawah jumlah pemain
 satu sisi, dan sisi yang pemainnya sebanyak ukuran tim tidak menerima
 siapa pun lagi. Laga 1v1 menampilkan semua karaktermu, anggota tim diberi label dengan
-timnya: klik salah satunya untuk memainkannya, atau tunggu dan mainkan karakter aktifmu.
+timnya, karakter aktifmu ditandai: klik salah satunya untuk memainkannya.
 **Keluar** di timmu
 mengeluarkanmu dari tim tanpa meninggalkan lobi.
 Party yang mengantre ([Cari lawan](getting-started.md#menjadi-host-atau-bergabung-ke-laga)
@@ -331,8 +331,8 @@ melawan bot, tetap di antrean, sampai tim ditemukan
 Begitu semua orang di party sudah keluar dari pemanasan, pemanasan itu berakhir
 dan tidak ada yang baru dimulai sendiri: host menekan
 **Mulai pemanasan sekarang** untuk memainkan satu lagi.
-Setiap tahap berlangsung 30 detik dan berakhir lebih cepat begitu semua orang di Lobi
-Tim siap. Memberi suara dan mengambil kursi menandaimu siap.
+Setiap tahap berakhir begitu semua orang di Lobi Tim siap, berapa pun
+lamanya: tidak ada batas waktu. Memberi suara dan mengambil kursi menandaimu siap.
 
 ![Arena Tim: panah ukuran tim di bagian bawah rel, dan tim lobimu untuk bergabung](../img/team-arena-1.png)
 
@@ -346,15 +346,16 @@ sementara kursimu tetap kamu pegang: Simpan atau Kembali membawamu kembali ke lo
 build yang kamu usulkan akan mengusulkannya lagi seperti sekarang. Esc menutup laci itu. Hanya Build Tim-mu dengan ukuran itu dan
 tanpa masalah yang ditampilkan; laci itu menyebutkan berapa banyak build ukuran lain yang
 tidak ditampilkan. Siapa pun boleh memberi suara untuk salah satu usulan
-sisinya, termasuk usulannya sendiri. Setiap usulan adalah kartu
+sisinya, termasuk usulannya sendiri, atau untuk **Tim preset acak**,
+selalu kartu terakhir, bahkan saat tak ada yang mengusulkan. Setiap usulan adalah kartu
 yang menampilkan setiap anggota memegang senjatanya, dengan skill-skillnya, dan
 inisial siapa saja yang memilihnya: klik kartu untuk memberi suara, atau kartu lain untuk
 mengubah suaramu; suara tidak bisa ditarik kembali. Tak ada yang diusulkan untukmu: menu hanya
 membuat dan mengedit Build Tim. Usulan baru menggantikan usulan lamamu, dan
 suara untuknya kembali nol. Suara terbanyak menang. Kalau seri, suara
 kapten yang menentukan: host di sisi host, yang paling awal
-bergabung di sisi lain. Kalau ada usulan tapi tak ada suara, satu dipilih secara acak.
-Kalau tak ada usulan, sisi itu memainkan tim preset acak seukurannya, jenis
+bergabung di sisi lain. Selain itu, satu dari yang seri dipilih secara acak.
+Kalau Tim preset acak menang, atau sisi itu tak punya pemain, sisi itu memainkan tim preset acak seukurannya, jenis
 yang diberikan Pembuat Tim di awal; sisi berisi satu orang memainkan build awal
 acak. Party yang mengantre dan rencana timnya tidak diterima (kursi kosong, build
 ilegal) juga memainkan tim preset acak, dan diberi tahu soal itu saat
@@ -363,12 +364,14 @@ Tak ada sisi yang melihat usulan, suara, atau pilihan sisi lain.
 
 **Klaim.** Karakter-karakter dari build terpilih adalah kursi, masing-masing berupa karakter
 yang memegang senjatanya di atas skill-skillnya: klik kursi kosong
-untuk mengambilnya, atau kursi kosong lain untuk pindah, siapa cepat dia dapat, satu per orang. Siapa pun yang tidak mengklaim apa-apa mendapat kursi kosong pertama, dan
+untuk mengambilnya, atau kursi kosong lain untuk pindah, siapa cepat dia dapat, satu per orang. Klaim menunggu sampai setiap pemain punya kursi, dan
 bot memainkan sisanya, dengan nama karakternya. Lalu laga dimulai, atau party yang mengantre
 masuk ke antrean.
 
 Siapa pun yang keluar selama Lobi Tim menyerahkan karakternya kepada bot,
-jadi sisi itu tetap pada ukurannya. Orang yang bergabung saat itu hanya menonton.
+jadi sisi itu tetap pada ukurannya, dan tahap itu tidak lagi menunggunya.
+Orang yang kehilangan koneksi ditunggu 30 detik, lalu
+dianggap sudah keluar. Orang yang bergabung saat itu hanya menonton.
 
 Setelah laga tim dari antrean, pemenangnya otomatis mengantre lagi setelah
 20 detik, dan yang kalah (seri juga) kembali ke menu; laga dari lobi

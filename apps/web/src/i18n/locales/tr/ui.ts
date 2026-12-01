@@ -1433,12 +1433,12 @@ export default {
   "teamLobby.leave": "Ayrıl",
   "teamLobby.noPlayableTeamBuilds":
     "Takım Dizilimlerinden hiçbiri oynanabilir değil. Takım Oluşturucu'da birini düzelt.",
-  "teamLobby.noProposals": "Öneri yok: rastgele hazır takım oynuyor",
   "teamLobby.noTeamBuildNamed": "“{query}” adlı Takım Dizilimi yok.",
   "teamLobby.noTeamBuildOf":
     "{size} oyunculuk Takım Dizilimi yok — Takım Oluşturucu'da bir tane yap.",
   "teamLobby.noTeamBuilds": "Takım Dizilimin yok. Takım Oluşturucu'da bir tane yap.",
   "teamLobby.openSeat": "Boş: {professions} dizilimi",
+  "teamLobby.presetVote": "Rastgele hazır takım",
   "teamLobby.proposals": "Öneriler",
   "teamLobby.proposeBuild": "{name} öner",
   "teamLobby.proposed": "önerildi",
@@ -1446,7 +1446,7 @@ export default {
   "teamLobby.search": "Takım Dizilimlerinde ara…",
   "teamLobby.searchLabel": "Takım Dizilimlerinde ara",
   "teamLobby.seatLabel": "{professions}: {holder}",
-  "teamLobby.seatsLine": "Sahipsiz yerler süre bitince dolar: önce oyuncular, sonra botlar.",
+  "teamLobby.seatsLine": "Her oyuncu bir yer aldığında boş yerler botlarla doldurulur.",
   "teamLobby.sitHere": "Otur",
   "teamLobby.soloStarting": "Başlıyor…",
   "teamLobby.soloTitle": "Karakterini seç",
@@ -1614,7 +1614,7 @@ export default {
   "tutorial.menu.arena.queueDone": "Sıraya gir",
   "tutorial.menu.arena.signup": "Takım Dizilimlerin'i aç ve önermek için yaptığın takımı seç.",
   "tutorial.menu.arena.signupDone": "Takımını öner",
-  "tutorial.menu.arena.signupTimeout": "Süre doldu, bu yüzden lobi senin için bir takım seçti.",
+  "tutorial.menu.arena.signupVotePicked": "Oylama senin için bir takım seçti.",
   "tutorial.menu.arena.size":
     "Takım boyutunu 2v2 yap. Yalnızca aynı boyuttaki takımlar karşılaşır.",
   "tutorial.menu.arena.sizeDone": "2v2 seç",

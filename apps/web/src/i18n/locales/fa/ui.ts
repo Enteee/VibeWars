@@ -1428,11 +1428,11 @@ export default {
   "teamLobby.leave": "خروج",
   "teamLobby.noPlayableTeamBuilds":
     "هیچ‌کدام از بیلدهای تیمی‌ات قابل بازی نیست. یکی را در تیم‌ساز درست کن.",
-  "teamLobby.noProposals": "پیشنهادی نیست: یک تیم آمادهٔ تصادفی بازی می‌کند",
   "teamLobby.noTeamBuildNamed": "بیلد تیمی با نام «{query}» نیست.",
   "teamLobby.noTeamBuildOf": "بیلد تیمی {size} نفره نیست — یکی در تیم‌ساز بساز.",
   "teamLobby.noTeamBuilds": "بیلد تیمی نداری. یکی در تیم‌ساز بساز.",
   "teamLobby.openSeat": "باز: بیلد {professions}",
+  "teamLobby.presetVote": "تیم آمادهٔ تصادفی",
   "teamLobby.proposals": "پیشنهادها",
   "teamLobby.proposeBuild": "پیشنهاد {name}",
   "teamLobby.proposed": "پیشنهاد شد",
@@ -1440,7 +1440,7 @@ export default {
   "teamLobby.search": "جستجوی بیلدهای تیمی‌ات…",
   "teamLobby.searchLabel": "جستجوی بیلدهای تیمی‌ات",
   "teamLobby.seatLabel": "{professions}: {holder}",
-  "teamLobby.seatsLine": "جایگاه‌های خالی با پایان زمان پر می‌شوند: اول بازیکنان، بعد بات‌ها.",
+  "teamLobby.seatsLine": "وقتی هر بازیکن جایی گرفت، جاهای خالی با بات‌ها پر می‌شوند.",
   "teamLobby.sitHere": "اینجا بنشین",
   "teamLobby.soloStarting": "در حال شروع…",
   "teamLobby.soloTitle": "شخصیتت را انتخاب کن",
@@ -1609,7 +1609,7 @@ export default {
   "tutorial.menu.arena.signup":
     "بیلدهای تیمی تو را باز کن و تیمی را که ساختی انتخاب کن تا پیشنهادش بدهی.",
   "tutorial.menu.arena.signupDone": "تیمت را پیشنهاد بده",
-  "tutorial.menu.arena.signupTimeout": "زمان تمام شد، پس لابی برایت تیمی انتخاب کرد.",
+  "tutorial.menu.arena.signupVotePicked": "رأی‌گیری برایت تیمی انتخاب کرد.",
   "tutorial.menu.arena.size":
     "اندازهٔ تیم را روی 2v2 بگذار. فقط تیم‌های هم‌اندازه با هم روبه‌رو می‌شوند.",
   "tutorial.menu.arena.sizeDone": "2v2 را انتخاب کن",

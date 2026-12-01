@@ -11,6 +11,8 @@ import type { GateLook, MapData } from "@vibewars/game-maps/schema";
 import { bundledMaps } from "./bundled-maps.js";
 import { linkTargets, type SwitchTarget } from "../render/switch-link.js";
 import { warmFireLights } from "../render/lighting-model.js";
+import { outsideRim } from "../render/outside-land.js";
+import { roughPavings } from "../render/paving-painter.js";
 import arenaCanyon from "@vibewars/game-maps/maps/arena-canyon/map.json" with { type: "json" };
 import arenaCrossroads from "@vibewars/game-maps/maps/arena-crossroads/map.json" with { type: "json" };
 import arenaLongHall from "@vibewars/game-maps/maps/arena-long-hall/map.json" with { type: "json" };
@@ -461,7 +463,10 @@ export function structureOf(map: MapData): LoadedStructure {
             layerCount: map.layers,
             biome: map.biome,
             ascentAct: map.ascentAct,
-            bounds: map.bounds,
+            bounds:
+              map.bounds.kind === "outline"
+                ? { ...map.bounds, rim: outsideRim(map.id, map.bounds.outside, map.bounds.outline) }
+                : map.bounds,
             ground: map.groundLayer,
             ...placedDecks(mapDecks(map)),
             overhangs: map.overhangs,
@@ -485,7 +490,7 @@ export function structureOf(map: MapData): LoadedStructure {
             zones,
             ...(map.lighting === undefined ? {} : { lighting: warmFireLights(map.lighting) }),
             ...(map.atmosphere === undefined ? {} : { atmosphere: map.atmosphere }),
-            ...(map.paving === undefined ? {} : { paving: map.paving }),
+            ...(map.paving === undefined ? {} : { paving: roughPavings(map, map.paving) }),
             ...(BARE_REFERENCE && map.id === benchReference.id ? { bare: true } : {}),
           },
     wallLayers: map.walls.map((wall) => wall.layer),

@@ -1,4 +1,6 @@
-import { OUTSIDE_KINDS, type OutsideKind } from "@vibewars/game-maps/schema";
+import { pointInPolygon } from "@vibewars/game-core";
+import mossVale from "@vibewars/game-maps/maps/moss-vale/map.json" with { type: "json" };
+import { OUTSIDE_KINDS, type MapData, type OutsideKind } from "@vibewars/game-maps/schema";
 import { describe, expect, it } from "vitest";
 
 import { OUTSIDE_LOOK } from "./arena-palette.js";
@@ -14,6 +16,7 @@ import {
   wrapped,
   OUTSIDE_CELL,
   outsideCover,
+  outsideRim,
 } from "./outside-land.js";
 import { insideRuns } from "./cell-cover.js";
 
@@ -82,19 +85,27 @@ describe("outside land", () => {
     for (const kind of OUTSIDE_KINDS) {
       const traced: { colour: number; first: { x: number; y: number } | undefined }[] = [];
       let colour = 0;
+      let filled = 0;
       paintOutsideEdge(
         {
           lineStyle: (_, next) => {
             colour = next;
           },
           strokeOutline: (points) => traced.push({ colour, first: points[0] }),
+          strokeLine: (points) => traced.push({ colour, first: points[0] }),
+          fillStyle: () => undefined,
+          fillPolygon: () => {
+            filled += 1;
+          },
         },
         kind,
         outline,
+        outsideRim("test-map", kind, outline),
       );
       const last = traced.at(-1)?.first;
       expect(traced.length).toBeGreaterThan(1);
       expect(last !== undefined && last.x >= 0 && last.y >= 0).toBe(true);
+      expect(filled).toBeGreaterThan(0);
     }
   });
 
@@ -148,5 +159,46 @@ describe("outsideCover (#3162)", () => {
       { x: 600, y: 10 },
     ];
     expect(outsideCover(sliver, 600, 400)).toEqual([{ x: 0, y: 0, width: 600, height: 400 }]);
+  });
+});
+
+describe("outsideRim (#4304)", () => {
+  const outline = (mossVale as MapData).bounds;
+  if (outline.kind !== "outline") {
+    throw new Error("moss-vale has a ground outline");
+  }
+  const rim = outsideRim("moss-vale", outline.outside, outline.outline);
+
+  it("is the same for the same map, and differs for another", () => {
+    expect(outsideRim("moss-vale", outline.outside, outline.outline)).toEqual(rim);
+    expect(outsideRim("ember-pits", outline.outside, outline.outline)).not.toEqual(rim);
+  });
+
+  it("tumbles every chunk outside the outline, clear of the floor", () => {
+    expect(rim.chunks.length).toBeGreaterThan(50);
+    for (const chunk of rim.chunks) {
+      for (const corner of chunk.body) {
+        expect(pointInPolygon(corner, outline.outline)).toBe(false);
+      }
+    }
+  });
+
+  it("breaks the ground's rim into lengths along the outline", () => {
+    const perimeter = outline.outline.reduce((sum, p, k, all) => {
+      const q = all[(k + 1) % all.length] ?? p;
+      return sum + Math.hypot(q.x - p.x, q.y - p.y);
+    }, 0);
+    const drawn = rim.rim.reduce(
+      (sum, line) =>
+        sum +
+        line.slice(1).reduce((length, q, k) => {
+          const p = line[k] ?? q;
+          return length + Math.hypot(q.x - p.x, q.y - p.y);
+        }, 0),
+      0,
+    );
+    expect(rim.rim.length).toBeGreaterThan(10);
+    expect(drawn).toBeLessThan(perimeter);
+    expect(drawn).toBeGreaterThan(perimeter * 0.6);
   });
 });

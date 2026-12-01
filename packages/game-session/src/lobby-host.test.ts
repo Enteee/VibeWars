@@ -13,8 +13,6 @@ import {
   type LobbyTeamSize,
   LOBBY_TEAM_SIZES,
   PROTOCOL_VERSION,
-  TEAM_LOBBY_CLAIM_SECONDS,
-  TEAM_LOBBY_VOTE_SECONDS,
   parsePeerLobbySeat,
   parseWireLobbyNote,
   parseWireTeamProposalBuilds,
@@ -1088,9 +1086,47 @@ describe("a Team Lobby (#1458)", () => {
     return got;
   }
 
-  /** Run the stage's clock out. */
-  async function timeOut(lobby: TestLobby): Promise<void> {
-    lobby.lobby.advance(TEAM_LOBBY_VOTE_SECONDS);
+  /** Whether `who` has voted, as its own side shows it (#4447). */
+  const hasVoted = (who: Member): boolean => {
+    const side = sideOf(who);
+    return (
+      side !== null &&
+      (side.presetVoterIds.includes(idOf(who)) ||
+        side.proposals.some(({ voterIds }) => voterIds.includes(idOf(who))))
+    );
+  };
+
+  /**
+   * Each of `members` on a side who has not voted votes for `proposerId`,
+   * a random preset team by default: the vote ends only on the last (#4447).
+   */
+  async function finishVote(
+    members: readonly Member[],
+    proposerId: string | null = null,
+  ): Promise<void> {
+    for (const who of members) {
+      if (teamOf(who)?.stage === "vote" && sideOf(who) !== null && !hasVoted(who)) {
+        who.connection.vote(proposerId);
+        await settle();
+      }
+    }
+  }
+
+  /** Each of `members` on a side without a seat takes the first free one: the claim ends on the last (#4447). */
+  async function finishClaim(members: readonly Member[]): Promise<void> {
+    for (const who of members) {
+      const claims = sideOf(who)?.claims ?? [];
+      const free = claims.indexOf(null);
+      if (teamOf(who)?.stage === "claim" && !claims.includes(idOf(who)) && free >= 0) {
+        who.connection.claim(free);
+        await settle();
+      }
+    }
+  }
+
+  /** Ten minutes on the lobby's clock, which ends no stage (#4447). */
+  async function waitLong(lobby: TestLobby): Promise<void> {
+    lobby.lobby.advance(600);
     await settle();
   }
 
@@ -1108,7 +1144,7 @@ describe("a Team Lobby (#1458)", () => {
     if (host === undefined || ann === undefined || bob === undefined) {
       throw new Error("three members");
     }
-    expect(teamOf(host)).toMatchObject({ stage: "vote", secondsLeft: TEAM_LOBBY_VOTE_SECONDS });
+    expect(teamOf(host)).toMatchObject({ stage: "vote" });
     // A Hosted Game's sides are its team size, 4 until the host picks (#2104).
     expect(host.connection.getSnapshot().teamSize).toBe(4);
     expect(sideOf(host)?.size).toBe(4);
@@ -1201,7 +1237,7 @@ describe("a Team Lobby (#1458)", () => {
     host.connection.selectTeamSize(2);
     await settle();
     expect(sideOf(ann)?.size).toBe(2);
-    await timeOut(lobby);
+    await finishVote([host, ann]);
     host.connection.selectTeamSize(4);
     await settle();
     expect(hostRefused).toEqual(["not-pickable", "not-pickable"]);
@@ -1323,7 +1359,7 @@ describe("a Team Lobby (#1458)", () => {
     expect(playersOf(lobby.host)).toHaveLength(2);
   });
 
-  it("withdraws each proposal of another size in the vote, and its votes, telling its proposer, and runs the clock again (#2104)", async () => {
+  it("withdraws each proposal of another size in the vote, and its votes, telling its proposer, and asks everyone again (#2104)", async () => {
     const { lobby, members } = await teamLobby(
       ["Ann", "Bob"],
       [0, 0, 1],
@@ -1342,7 +1378,6 @@ describe("a Team Lobby (#1458)", () => {
     await settle();
     ann.connection.vote(idOf(host));
     ann.connection.setReady(true);
-    lobby.lobby.advance(TEAM_LOBBY_VOTE_SECONDS / 2);
     await settle();
     const told = members.map((who) => {
       const got: string[] = [];
@@ -1358,8 +1393,10 @@ describe("a Team Lobby (#1458)", () => {
     ]);
     expect(sideOf(ann)).toMatchObject({ size: 4, proposals: [] });
     expect(sideOf(bob)).toMatchObject({ size: 4, proposals: [] });
-    expect(teamOf(ann)?.secondsLeft).toBe(TEAM_LOBBY_VOTE_SECONDS);
     expect(playersOf(ann).map(({ ready }) => ready)).toEqual([false, false, false]);
+    // Nobody has voted again, so no time ends the vote (#4447).
+    await waitLong(lobby);
+    expect(teamOf(ann)?.stage).toBe("vote");
     // Of the new size, a proposal stands; of the old, it is refused.
     const refused = refusals(ann);
     ann.connection.propose([WARRIOR, MONK]);
@@ -1467,7 +1504,7 @@ describe("a Team Lobby (#1458)", () => {
       size: 2,
       build: JSON.parse(JSON.stringify(NECRO)) as JsonValue,
     });
-    await timeOut(lobby);
+    await finishVote([host, ann], idOf(host));
     expect(sideOf(ann)?.chosen?.proposerId).toBe(idOf(host));
   });
 
@@ -1603,36 +1640,40 @@ describe("a Team Lobby (#1458)", () => {
     expect(teamOf(cy)?.sides).toEqual([null, null]);
   });
 
-  it("picks the most votes, then the captain's among a tie, then at random", async () => {
-    // Four on a side of four: the host (its captain), Ann, Bob and Cy.
-    const run = async (votes: readonly (0 | 1 | 2 | null)[], random = draws()) => {
-      const { lobby, members } = await teamLobby(["Ann", "Bob", "Cy"], [0, 0, 0, 0], random);
+  it("picks the most votes, then the captain's among a tie, then at random, a preset team among the options (#4447)", async () => {
+    // Five on a side of eight: the host (its captain), Ann, Bob, Cy and Di.
+    const run = async (votes: readonly (0 | 1 | 2 | "preset")[], random = draws()) => {
+      const { lobby, members } = await teamLobby(
+        ["Ann", "Bob", "Cy", "Di"],
+        [0, 0, 0, 0, 0],
+        random,
+        undefined,
+        undefined,
+        8,
+      );
       await begin(lobby);
       const [a, b, c] = members;
-      a?.connection.propose([WARRIOR, RANGER, MONK, NECRO]);
-      b?.connection.propose([RANGER, MONK, NECRO, ELE]);
-      c?.connection.propose([MONK, NECRO, ELE, WARRIOR]);
+      a?.connection.propose([WARRIOR, RANGER, MONK, NECRO, ELE, WARRIOR, RANGER, MONK]);
+      b?.connection.propose([RANGER, MONK, NECRO, ELE, WARRIOR, RANGER, MONK, NECRO]);
+      c?.connection.propose([MONK, NECRO, ELE, WARRIOR, RANGER, MONK, NECRO, ELE]);
       await settle();
       const proposers = [a, b, c].map((who) => (who === undefined ? "" : idOf(who)));
       votes.forEach((choice, i) => {
-        if (choice !== null) {
-          members[i]?.connection.vote(proposers[choice] ?? "");
-        }
+        members[i]?.connection.vote(choice === "preset" ? null : (proposers[choice] ?? ""));
       });
       await settle();
-      // Four votes end the stage by themselves.
-      if (teamOf(lobby.host)?.stage === "vote") {
-        await timeOut(lobby);
-      }
+      // Every human's vote ends the stage by itself.
+      expect(teamOf(lobby.host)?.stage).toBe("claim");
       const chosen = sideOf(lobby.host)?.chosen;
       return [proposers.indexOf(chosen?.proposerId ?? ""), chosen?.reason];
     };
-    expect(await run([1, 1, 0, null])).toEqual([1, "votes"]);
-    expect(await run([2, 1, 2, 1])).toEqual([2, "captain"]);
+    expect(await run([1, 1, 0, 1, 2])).toEqual([1, "votes"]);
+    expect(await run([2, 1, 2, 1, 0])).toEqual([2, "captain"]);
     // A tie the captain did not vote in: the second of the tied, as drawn.
-    expect(await run([null, 0, 1, null], draws(0.75))).toEqual([1, "random"]);
-    // Proposals and no vote: any of the three, as drawn.
-    expect(await run([null, null, null, null], draws(0.9))).toEqual([2, "random"]);
+    expect(await run([0, 1, 1, 2, 2], draws(0.75))).toEqual([2, "random"]);
+    // A preset team is one of the tied, last, and drawn like any other.
+    expect(await run([0, "preset", "preset", 1, 1], draws(0.9))).toEqual([-1, "preset"]);
+    expect(await run([0, "preset", "preset", 1, 1], draws(0.1))).toEqual([1, "random"]);
   });
 
   it("plays a random preset team of the team size without a proposal, under its name and its members' professions (#2148, #2683)", async () => {
@@ -1648,7 +1689,9 @@ describe("a Team Lobby (#1458)", () => {
       await begin(lobby);
       members[1]?.connection.propose([WARRIOR, RANGER, MONK, NECRO, ELE, MONK, WARRIOR, RANGER]);
       await settle();
-      await timeOut(lobby);
+      const [host, ann] = members;
+      await finishVote(host === undefined ? [] : [host]);
+      await finishVote(ann === undefined ? [] : [ann], ann === undefined ? null : idOf(ann));
       expect(teamOf(lobby.host)).toMatchObject({ stage: "claim" });
       expect(sideOf(lobby.host)?.claims).toHaveLength(8);
       return sideOf(lobby.host)?.chosen;
@@ -1671,9 +1714,9 @@ describe("a Team Lobby (#1458)", () => {
   });
 
   it("plays one starter build at random for a side of one, a preset with no name (#2148)", async () => {
-    const { lobby } = await teamLobby([], [0], draws(0.999), undefined, undefined, 1);
+    const { lobby, members } = await teamLobby([], [0], draws(0.999), undefined, undefined, 1);
     await begin(lobby);
-    await timeOut(lobby);
+    await finishVote(members);
     const build = SOLO_FOE_BUILDS.at(-1);
     const [seat0] = [...(lobby.matches[0]?.plan.seats.values() ?? [])];
     expect(seat0?.build?.primaryProfession).toBe(build?.primaryProfession);
@@ -1682,11 +1725,17 @@ describe("a Team Lobby (#1458)", () => {
   it("never deals both sides the same preset, so no bot's name is on both (#3891)", async () => {
     for (const size of LOBBY_TEAM_SIZES) {
       for (const draw of [0, 0.37, 0.5, 0.999]) {
-        const { lobby } = await teamLobby(["Ann"], [0, 1], () => draw, undefined, undefined, size);
+        const { lobby, members } = await teamLobby(
+          ["Ann"],
+          [0, 1],
+          () => draw,
+          undefined,
+          undefined,
+          size,
+        );
         await begin(lobby);
-        await timeOut(lobby);
-        lobby.lobby.advance(TEAM_LOBBY_CLAIM_SECONDS);
-        await settle();
+        await finishVote(members);
+        await finishClaim(members);
         const seats = [...(lobby.matches[0]?.plan.seats.values() ?? [])];
         const names = (team: 0 | 1) =>
           seats.flatMap((seat) => (seat.team === team ? [seat.build?.name] : []));
@@ -1708,9 +1757,9 @@ describe("a Team Lobby (#1458)", () => {
     expect(healers.length).toBeGreaterThan(0);
     for (const r of [0, 0.999, ...healers]) {
       // Both sides play a preset: the host's, then the empty one's.
-      const { lobby } = await teamLobby([], [0], draws(r, r), undefined, undefined, 1);
+      const { lobby, members } = await teamLobby([], [0], draws(r, r), undefined, undefined, 1);
       await begin(lobby);
-      await timeOut(lobby);
+      await finishVote(members);
       const seats = [...(lobby.matches[0]?.plan.seats.values() ?? [])];
       expect(seats).toHaveLength(2);
       for (const seat of seats) {
@@ -1722,7 +1771,7 @@ describe("a Team Lobby (#1458)", () => {
   it("plays preset teams of the team size when neither side chose, and a team mode's of its size (#2104)", async () => {
     const sizes = async (lobby: TestLobby, members: readonly Member[]) => {
       await begin(lobby);
-      await timeOut(lobby);
+      await finishVote(members);
       return members.map((who) => sideOf(who)?.chosen?.members.length);
     };
     // 4 a side until the host picks, then the pick.
@@ -1740,7 +1789,7 @@ describe("a Team Lobby (#1458)", () => {
     // A side alone: the empty side plays as many, all bots.
     const alone = await teamLobby([], [0]);
     expect(await sizes(alone.lobby, alone.members)).toEqual([4]);
-    await timeOut(alone.lobby);
+    await finishClaim(alone.members);
     expect(
       [...(alone.lobby.matches[0]?.plan.seats.values() ?? [])].map(({ team, bot }) => [team, bot]),
     ).toEqual([
@@ -1757,14 +1806,145 @@ describe("a Team Lobby (#1458)", () => {
     expect(await sizes(arena.lobby, arena.members)).toEqual([4, 4]);
   });
 
-  it("gives each stage 30 seconds (#2872)", async () => {
-    const { lobby } = await teamLobby(["Ann"], [0, 1]);
+  it("ends the vote only once every human voted, and the claim once every human sits, however long it waits (#4447)", async () => {
+    const { lobby, members } = await teamLobby(["Ann"], [0, 1]);
+    const [host, ann] = members;
+    if (host === undefined || ann === undefined) {
+      throw new Error("two members");
+    }
     await begin(lobby);
-    expect(teamOf(lobby.host)).toMatchObject({ stage: "vote", secondsLeft: 30 });
-    await timeOut(lobby);
-    expect(teamOf(lobby.host)).toMatchObject({ stage: "claim", secondsLeft: 30 });
-    await timeOut(lobby);
+    await waitLong(lobby);
+    expect(teamOf(host)?.stage).toBe("vote");
+    host.connection.vote(null);
+    await settle();
+    await waitLong(lobby);
+    expect(teamOf(host)?.stage).toBe("vote");
+    ann.connection.vote(null);
+    await settle();
+    expect(teamOf(host)?.stage).toBe("claim");
+
+    await waitLong(lobby);
+    expect(teamOf(host)?.stage).toBe("claim");
+    host.connection.claim(0);
+    await settle();
+    await waitLong(lobby);
+    expect(teamOf(host)?.stage).toBe("claim");
+    expect(lobby.matches).toEqual([]);
+    ann.connection.claim(0);
+    await settle();
     expect(lobby.matches).toHaveLength(1);
+  });
+
+  it("lists who votes for a preset team, and plays one when it has the most votes (#4447)", async () => {
+    const { lobby, members } = await teamLobby(["Ann", "Bob"], [0, 0, 0]);
+    const [host, ann, bob] = members;
+    if (host === undefined || ann === undefined || bob === undefined) {
+      throw new Error("three members");
+    }
+    await begin(lobby);
+    host.connection.propose([WARRIOR, RANGER, MONK, NECRO]);
+    await settle();
+    host.connection.vote(idOf(host));
+    ann.connection.vote(null);
+    await settle();
+    expect(sideOf(bob)?.presetVoterIds).toEqual([idOf(ann)]);
+    expect(sideOf(bob)?.proposals[0]?.voterIds).toEqual([idOf(host)]);
+    bob.connection.vote(null);
+    await settle();
+    expect(teamOf(host)?.stage).toBe("claim");
+    expect(sideOf(host)?.chosen).toMatchObject({ proposerId: null, reason: "preset" });
+    // The claim lists no votes.
+    expect(sideOf(host)?.presetVoterIds).toEqual([]);
+  });
+
+  it("never waits for a proposal: a side with none votes for a preset team (#4447)", async () => {
+    const { lobby, members } = await teamLobby(["Ann"], [0, 0]);
+    const [host, ann] = members;
+    if (host === undefined || ann === undefined) {
+      throw new Error("two members");
+    }
+    await begin(lobby);
+    const refused = refusals(ann);
+    host.connection.vote(null);
+    ann.connection.vote(null);
+    await settle();
+    expect(refused).toEqual([]);
+    expect(teamOf(host)?.stage).toBe("claim");
+    expect(sideOf(host)).toMatchObject({ proposals: [], chosen: { reason: "preset" } });
+  });
+
+  it("ends the vote when the one human it waited for leaves (#4447)", async () => {
+    const { lobby, members } = await teamLobby(["Ann", "Bob"], [0, 0, 1]);
+    const [host, ann, bob] = members;
+    if (host === undefined || ann === undefined || bob === undefined) {
+      throw new Error("three members");
+    }
+    await begin(lobby);
+    host.connection.propose([WARRIOR, RANGER, MONK, NECRO]);
+    await settle();
+    host.connection.vote(idOf(host));
+    bob.connection.vote(null);
+    await settle();
+    expect(teamOf(host)?.stage).toBe("vote");
+    await ann.connection.disconnect();
+    await settle();
+    expect(teamOf(host)?.stage).toBe("claim");
+    expect(sideOf(host)?.chosen).toMatchObject({ proposerId: idOf(host), reason: "votes" });
+  });
+
+  it.each(["withdraws", "re-proposes", "leaves"] as const)(
+    "asks a voter again when the proposer it voted for %s (#4447)",
+    async (how) => {
+      const { lobby, members } = await teamLobby(["Ann", "Bob"], [0, 0, 0]);
+      const [host, ann, bob] = members;
+      if (host === undefined || ann === undefined || bob === undefined) {
+        throw new Error("three members");
+      }
+      await begin(lobby);
+      ann.connection.propose([WARRIOR, RANGER, MONK, NECRO]);
+      await settle();
+      bob.connection.vote(idOf(ann));
+      await settle();
+      if (how === "withdraws") {
+        ann.connection.propose(null);
+      } else if (how === "re-proposes") {
+        ann.connection.propose([RANGER, WARRIOR, MONK, NECRO]);
+      } else {
+        await ann.connection.disconnect();
+      }
+      await settle();
+      expect(hasVoted(bob)).toBe(false);
+      host.connection.vote(null);
+      if (how !== "leaves") {
+        ann.connection.vote(null);
+      }
+      await settle();
+      expect(teamOf(host)?.stage).toBe("vote");
+      bob.connection.vote(null);
+      await settle();
+      expect(teamOf(host)?.stage).toBe("claim");
+    },
+  );
+
+  it("waits in the vote for a human away until its window runs out, then goes on without it (#4447)", async () => {
+    const { lobby, members } = await teamLobby(["Ann"], [0, 0]);
+    const [host, ann] = members;
+    if (host === undefined || ann === undefined) {
+      throw new Error("two members");
+    }
+    await begin(lobby);
+    lobby.network.partition("host", idOf(ann));
+    await settle();
+    host.connection.vote(null);
+    await settle();
+    lobby.lobby.advance(RECONNECT_WINDOW_SECONDS - 1);
+    await settle();
+    expect(teamOf(host)?.stage).toBe("vote");
+    expect(playersOf(host).map(({ name }) => name)).toEqual(["Host", "Ann"]);
+    lobby.lobby.advance(1);
+    await settle();
+    expect(playersOf(host).map(({ name }) => name)).toEqual(["Host"]);
+    expect(teamOf(host)?.stage).toBe("claim");
   });
 
   it("readies a voter for good, and the last vote ends the stage (#2872)", async () => {
@@ -1792,15 +1972,18 @@ describe("a Team Lobby (#1458)", () => {
     await settle();
     expect(readyOf("Ann")).toBe(true);
     expect(readyOf("Bob")).toBe(false);
-    // The proposal it voted for withdrawn: the vote drops, ready stays.
+    // The proposal it voted for withdrawn: the vote drops, and it is asked again (#4447).
     ann.connection.vote(idOf(host));
     await settle();
     host.connection.propose(null);
     await settle();
     expect(sideOf(ann)?.proposals.flatMap(({ voterIds }) => voterIds)).toEqual([]);
-    expect(readyOf("Ann")).toBe(true);
+    expect(readyOf("Ann")).toBe(false);
     host.connection.vote(idOf(ann));
     bob.connection.vote(idOf(bob));
+    await settle();
+    expect(teamOf(host)?.stage).toBe("vote");
+    ann.connection.vote(idOf(ann));
     await settle();
     expect(teamOf(host)?.stage).toBe("claim");
   });
@@ -1812,7 +1995,7 @@ describe("a Team Lobby (#1458)", () => {
       throw new Error("two members");
     }
     await begin(lobby);
-    await timeOut(lobby);
+    await finishVote(members);
     const refused = refusals(ann);
     ann.connection.claim(0);
     await settle();
@@ -1837,7 +2020,7 @@ describe("a Team Lobby (#1458)", () => {
       1,
     );
     await begin(lobby);
-    await timeOut(lobby);
+    await finishVote(members);
     expect(members).toHaveLength(2);
     expect(lobby.matches).toHaveLength(1);
   });
@@ -1921,7 +2104,7 @@ describe("a Team Lobby (#1458)", () => {
     expect(offers()).toBeGreaterThan(0);
   });
 
-  it("seats claims first come first served, the rest of the humans in join order, then bots", async () => {
+  it("seats claims first come first served, then bots in the slots nobody took", async () => {
     const { lobby, members } = await teamLobby(["Ann", "Bob"], [0, 0, 0]);
     const [host, ann, bob] = members;
     if (host === undefined || ann === undefined || bob === undefined) {
@@ -1935,7 +2118,7 @@ describe("a Team Lobby (#1458)", () => {
     ann.connection.claim(0);
     ann.connection.claim(2);
     await settle();
-    await timeOut(lobby);
+    await finishVote([host, bob], idOf(ann));
     // Ann's claims in the vote did not count.
     expect(sideOf(host)?.claims).toEqual([null, null, null, null]);
     const refused = refusals(bob);
@@ -1950,7 +2133,9 @@ describe("a Team Lobby (#1458)", () => {
     await settle();
     expect(sideOf(host)?.claims).toEqual([null, null, idOf(ann), idOf(bob)]);
     expect(sideOf(host)?.proposals).toEqual([]);
-    await timeOut(lobby);
+    expect(lobby.matches).toEqual([]);
+    host.connection.claim(0);
+    await settle();
 
     const seats = lobby.matches[0]?.plan.seats;
     const seatOf = (id: string) => {
@@ -1992,7 +2177,9 @@ describe("a Team Lobby (#1458)", () => {
       ["Host", 0, false],
       ["Bob", 0, false],
     ]);
-    // The rest had voted: the vote is over at once, with a preset team.
+    // The rest voted for it, so are asked again (#4447).
+    expect(teamOf(host)?.stage).toBe("vote");
+    await finishVote([host, bob]);
     expect(sideOf(host)?.chosen?.reason).toBe("preset");
   });
 
@@ -2005,7 +2192,7 @@ describe("a Team Lobby (#1458)", () => {
     await begin(lobby);
     host.connection.propose([WARRIOR, RANGER, MONK, NECRO]);
     await settle();
-    await timeOut(lobby);
+    await finishVote(members, idOf(host));
     ann.connection.claim(0);
     await settle();
     expect(sideOf(host)?.claims).toEqual([idOf(ann), null, null, null]);
@@ -2014,11 +2201,14 @@ describe("a Team Lobby (#1458)", () => {
     // Its claim is free, and nobody plays it until the claim is over.
     expect(sideOf(host)?.claims).toEqual([null, null, null, null]);
     expect(host.connection.getSnapshot().players.some(({ bot }) => bot)).toBe(false);
-    await timeOut(lobby);
+    expect(lobby.matches).toEqual([]);
+    host.connection.claim(0);
+    bob.connection.claim(1);
+    await settle();
     const seats = [...(lobby.matches[0]?.plan.seats.values() ?? [])].filter(
       (seat) => seat.team === 0,
     );
-    // The humans in join order from the first free slot, the bot in the last.
+    // The humans where they sat, the bots in the slots nobody took.
     expect(seats.map(({ name, bot, build }) => [name, bot, build?.name])).toEqual([
       ["Host", false, WARRIOR.name],
       ["Bob", false, RANGER.name],
@@ -2027,21 +2217,25 @@ describe("a Team Lobby (#1458)", () => {
     ]);
   });
 
-  it("plays a bot in the slot of a guest away when its stage runs out, and holds its seat on (#1764)", async () => {
+  it("waits in the claim for a guest away, and plays a bot in its slot once its window runs out (#1764, #4447)", async () => {
     const { lobby, members } = await teamLobby(["Ann"], [0, 0]);
     const [host, ann] = members;
     if (host === undefined || ann === undefined) {
       throw new Error("two members");
     }
     await begin(lobby);
-    await timeOut(lobby);
+    await finishVote(members);
     expect(teamOf(host)?.stage).toBe("claim");
     const size = sideOf(host)?.claims.length;
-    // Late in the claim stage: its window outlasts the stage.
-    lobby.lobby.advance(TEAM_LOBBY_CLAIM_SECONDS - 10);
+    host.connection.claim(0);
     lobby.network.partition("host", idOf(ann));
     await settle();
-    lobby.lobby.advance(10);
+    // No clock ends the claim: it waits for Ann as long as her window lasts.
+    lobby.lobby.advance(RECONNECT_WINDOW_SECONDS - 1);
+    await settle();
+    expect(teamOf(host)?.stage).toBe("claim");
+    expect(lobby.matches).toEqual([]);
+    lobby.lobby.advance(1);
     await settle();
     expect(lobby.matches).toHaveLength(1);
     const seats = lobby.matches[0]?.plan.seats;
@@ -2055,20 +2249,7 @@ describe("a Team Lobby (#1458)", () => {
       [expect.any(String), true],
       [expect.any(String), true],
     ]);
-    expect(host.connection.getSnapshot().players.find(({ name }) => name === "Ann")?.away).toBe(
-      true,
-    );
-    // Back within its window, it is still the lobby's once the match is over.
-    lobby.network.heal();
-    await until(() =>
-      host.connection.getSnapshot().players.some(({ name, away }) => name === "Ann" && !away),
-    );
-    await lobby.matches[0]?.host.close("host-left");
-    await lobby.step(0.1);
-    expect(host.connection.getSnapshot().phase).toBe("waiting");
-    expect(
-      host.connection.getSnapshot().players.map(({ name, team, away }) => [name, team, away]),
-    ).toEqual(expect.arrayContaining([["Ann", 0, false]]));
+    expect(playersOf(host).map(({ name }) => name)).not.toContain("Ann");
   });
 
   it("plays a Hosted Game of two as both sides chose, a bot named for its slot in each one nobody claimed (#2029)", async () => {
@@ -2081,7 +2262,9 @@ describe("a Team Lobby (#1458)", () => {
     host.connection.propose([WARRIOR, RANGER, MONK, NECRO]);
     ann.connection.propose([ELE, MONK, RANGER, WARRIOR]);
     await settle();
-    await timeOut(lobby);
+    host.connection.vote(idOf(host));
+    ann.connection.vote(idOf(ann));
+    await settle();
     host.connection.claim(2);
     ann.connection.claim(0);
     await settle();
@@ -2129,8 +2312,10 @@ describe("a Team Lobby (#1458)", () => {
     await begin(lobby);
     host.connection.propose([WARRIOR, RANGER]);
     await settle();
-    await timeOut(lobby);
-    await timeOut(lobby);
+    host.connection.vote(idOf(host));
+    ann.connection.vote(null);
+    await settle();
+    await finishClaim(members);
     expect(host.connection.getSnapshot().phase).toBe("in-match");
     expect(host.connection.getSnapshot().players.filter(({ bot }) => bot)).toHaveLength(2);
     await lobby.matches[0]?.host.close("host-left");
@@ -2170,8 +2355,10 @@ describe("a Team Lobby (#1458)", () => {
       await begin(lobby);
       host.connection.propose([WARRIOR, RANGER]);
       await settle();
-      await timeOut(lobby);
-      await timeOut(lobby);
+      host.connection.vote(idOf(host));
+      ann.connection.vote(null);
+      await settle();
+      await finishClaim(members);
     };
     await toStart();
     const snapshot = host.connection.getSnapshot();
@@ -2207,7 +2394,7 @@ describe("a Team Lobby (#1458)", () => {
     ).toBeNull();
     expect(sideOf(host)?.proposals).toEqual([]);
     expect(teamOf(late)?.sides).toEqual([null, null]);
-    await timeOut(lobby);
+    await finishVote([host, ann]);
     host.connection.propose([WARRIOR, MONK]);
     host.connection.vote(idOf(host));
     await settle();

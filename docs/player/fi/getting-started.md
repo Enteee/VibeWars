@@ -172,8 +172,9 @@ tarjoaa kaikki kartat, ja sen isäntä valitsee yhden tiimien yläpuolelta. **Ti
 valitse mitään ennen aulaa. Kun isäntä aloittaa **Isännöidyssä pelissä**,
 aula avaa [tiimiaulan](modes.md#tiimiaula): ehdota siellä tiimibuildia,
 napsauta korttia, joka näyttää jokaisen jäsenen aseet ja taidot,
-äänestääksesi sitä, ja napsauta sitten paikkaa ottaaksesi yhden sen
-hahmoista. Paikat luettelevat pelaajat ja heidän ammattinsa; hahmon nimi
+äänestääksesi sitä, tai äänestä vaihtoehtoa **Arvottu valmis tiimi**, ja
+napsauta sitten paikkaa ottaaksesi yhden sen hahmoista. Jokainen vaihe
+odottaa, kunnes jokainen pelaaja on tehnyt sen. Paikat luettelevat pelaajat ja heidän ammattinsa; hahmon nimi
 näkyy ottelussa.
 
 **Tiimiareenassa** (2, 4 tai 8 per puoli, isännän **Tiimin koko**),
