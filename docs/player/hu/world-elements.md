@@ -113,11 +113,12 @@ sebzésed.
 
 ## Alagutak
 
-![Felülről egy rácsos résekkel tagolt varrat jelzi az alagutat; a szaggatott kör egy játékos benne](../img/layers-tunnel.png)
+![Lenyomott Alt mellett egy vonal mutatja, merre fut az alagút; a szaggatott kör egy játékos benne](../img/layers-tunnel.png)
 
-Néhány átjáró a föld alatt fut. Felülről egy rácsrésekkel tagolt,
-besüllyesztett fuga jelzi, merre fut egy ilyen, és a két végén lévő
-fények egyeznek: ha meleg fénynél mész le, meleg fénynél jössz fel.
+Néhány átjáró a föld alatt fut. Tartsd lenyomva az **Alt** billentyűt,
+vagy érintőképernyőn tartsd rajta az ujjad, hogy lásd, merre futnak. Az
+alagút két végén lévő fények egyeznek: ha meleg fénynél mész le, meleg
+fénynél jössz fel.
 
 ## Időjárás és hangulat
 

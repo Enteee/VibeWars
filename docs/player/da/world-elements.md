@@ -112,11 +112,12 @@ hverken din rækkevidde eller din skade.
 
 ## Tunneler
 
-![Ovenfra markerer en søm med gitterslidser en tunnel; den stiplede ring er en spiller nede i den](../img/layers-tunnel.png)
+![Med Alt holdt nede viser en linje, hvor en tunnel løber; den stiplede ring er en spiller nede i den](../img/layers-tunnel.png)
 
-Nogle passager løber under jorden. Ovenfra markerer en nedsænket fuge
-med gitterspalter, hvor en af dem løber, og lyset i dens to ender passer
-sammen: går du ned ved et varmt lys, kommer du op ved et varmt lys.
+Nogle passager løber under jorden. Hold **Alt** nede, eller tryk og hold
+på en berøringsskærm, for at se hvor de løber. Lyset i en tunnels to
+ender passer sammen: går du ned ved et varmt lys, kommer du op ved et
+varmt lys.
 
 ## Vindebroer, rebbroer og skjulte gange
 
