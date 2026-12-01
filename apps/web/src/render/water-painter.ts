@@ -365,7 +365,7 @@ export function paintRipples(
 }
 
 /** World units wide a basin's stone rim is, just inside its water (#4381). */
-export const BASIN_RIM_WIDTH = 12;
+export const BASIN_RIM_WIDTH = 16;
 /** World units a basin's rim stands over its water: its inner face this tall. */
 export const BASIN_RIM_RISE = 8;
 /** World units between the dark joints along a basin's rim. */
@@ -423,9 +423,11 @@ function ellipse(at: Vec2, rx: number, ry: number): readonly Vec2[] {
 
 /**
  * A basin's raised stone rim (#4381), `BASIN_RIM_WIDTH` inside its
- * `shore`: the biome's wall-top stone, its inner face shaded down to the
- * water where it faces the camera, a lit lip toward the NW and a dark
- * joint every `BASIN_JOINT_SPACING`. It draws over the water only.
+ * `shore`: dressed stone a step lighter than the biome's wall top, so it
+ * reads against the paving round it, its inner face shaded dark down to
+ * the water where it faces the camera, a lit lip toward the NW, a dark
+ * line on both its edges and a joint every `BASIN_JOINT_SPACING`. It
+ * draws over the water only.
  */
 function paintBasinRim(
   painter: WaterPainter,
@@ -437,7 +439,8 @@ function paintBasinRim(
   const inner = insetShore(outline, shore, BASIN_RIM_WIDTH);
   const isShore = (a: Vec2, b: Vec2): boolean =>
     shore.some(([from, to]) => from.x === a.x && from.y === a.y && to.x === b.x && to.y === b.y);
-  const lit = mix(edge.lip, 0xffffff, 0.35);
+  const top = mix(edge.lip, 0xffffff, 0.25);
+  const lit = mix(edge.lip, 0xffffff, 0.6);
   outline.forEach((a, k) => {
     const b = outline[(k + 1) % outline.length] ?? a;
     const a2 = inner[k] ?? a;
@@ -450,7 +453,7 @@ function paintBasinRim(
     const reach = Math.hypot(mid.x, mid.y) || 1;
     const inward = { x: mid.x / reach, y: mid.y / reach };
     if (inward.y > 0.2) {
-      painter.fillStyle(shade(edge.lip, 0.45), 1);
+      painter.fillStyle(shade(edge.lip, 0.6), 1);
       painter.fillOutline([
         a2,
         b2,
@@ -458,7 +461,7 @@ function paintBasinRim(
         { x: a2.x, y: a2.y + BASIN_RIM_RISE },
       ]);
     }
-    painter.fillStyle(edge.lip, 1);
+    painter.fillStyle(top, 1);
     painter.fillOutline([a, b, b2, a2]);
     const toLight = inward.x * TO_LIGHT.x + inward.y * TO_LIGHT.y;
     if (toLight < -0.3) {
@@ -468,7 +471,8 @@ function paintBasinRim(
       painter.lineStyle(2 * line, lit, 0.9);
       painter.lineBetween(a2.x, a2.y, b2.x, b2.y);
     }
-    painter.lineStyle(line, edge.outline, 1);
+    painter.lineStyle(1.5 * line, edge.outline, 1);
+    painter.lineBetween(a.x, a.y, b.x, b.y);
     painter.lineBetween(a2.x, a2.y, b2.x, b2.y);
     const joints = Math.max(1, Math.round(length / BASIN_JOINT_SPACING));
     painter.lineStyle(line, edge.outline, 0.7);
