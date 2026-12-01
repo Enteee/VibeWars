@@ -352,7 +352,7 @@ describe("the tutorial canyon (#3245)", () => {
 
   it("goes through station 11's tunnel west to east round its lava, not through it (#4555)", () => {
     const tunnel = CANYON.tunnels.find(({ id }) => id === "tunnel");
-    const lava = CANYON.zones.filter(
+    const lava = (CANYON.zones ?? []).filter(
       ({ kind, layer, area }) =>
         kind === "molten" &&
         layer === 0 &&
