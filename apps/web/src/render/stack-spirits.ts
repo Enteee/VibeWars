@@ -250,7 +250,7 @@ export function stagSpiritSlices(): readonly StackSlice<number>[] {
     [-0.14, 0.14].map((y) => ellipse(stagX(x), y, 0.07, 0.06, 6)),
   );
   for (const [lift, t] of stagLifts(STAG_HOOF, 17)) {
-    slices.push(slice(legs, stagTone(0.1 * t), 0.8 + 0.1 * t, lift, 0.2 + 0.25 * t));
+    slices.push(slice(legs, stagTone(0.1 * t), 1 + 0.05 * t, lift, 0.2 + 0.25 * t));
   }
   for (const [lift, t] of stagLifts(18, 26)) {
     // The back is longer than the belly, and rounds off at either end.
@@ -259,20 +259,20 @@ export function stagSpiritSlices(): readonly StackSlice<number>[] {
       slice(
         [ellipse(stagX(-1), 0, (11 + 1.5 * round) * STAG_X, 0.22 + 0.06 * round, 14)],
         stagTone(0.2 + 0.2 * t),
-        0.85 + 0.1 * t,
+        1.05 + 0.05 * t,
         lift,
         0.55 + 0.25 * t,
       ),
     );
   }
   // A short pale tail, raised at the rump.
-  slices.push(slice([ellipse(stagX(-13.5), 0, 0.1, 0.06, 8)], STAG_LIGHT, 0.95, stagLift(24), 0.8));
+  slices.push(slice([ellipse(stagX(-13.5), 0, 0.1, 0.06, 8)], STAG_LIGHT, 1.1, stagLift(24), 0.8));
   for (const [lift, t] of stagLifts(27, 33)) {
     slices.push(
       slice(
         [ellipse(stagX(5 + 8 * t), 0, 0.17, 0.13, 10)],
         stagTone(0.4 + 0.2 * t),
-        0.95,
+        1.1,
         lift,
         0.85 + 0.1 * t,
       ),
@@ -282,7 +282,7 @@ export function stagSpiritSlices(): readonly StackSlice<number>[] {
     const head = ellipse(stagX(15.5), 0, 0.2 - 0.04 * t, 0.13 - 0.02 * t, 12);
     // The muzzle forward at the head's foot, the eyes over it.
     const muzzle = t < 0.5 ? [ellipse(stagX(19.5), 0, 0.09, 0.08, 8)] : [];
-    slices.push(slice([head, ...muzzle], stagTone(0.65 + 0.15 * t), 1, lift, 1));
+    slices.push(slice([head, ...muzzle], stagTone(0.65 + 0.15 * t), 1.15, lift, 1));
     if (lift === stagLift(36)) {
       slices.push(
         slice(
@@ -301,23 +301,23 @@ export function stagSpiritSlices(): readonly StackSlice<number>[] {
     { x: stagX(12), y: 0.26 * side },
     { x: stagX(11.5), y: 0.08 * side },
   ];
-  slices.push(slice([ear(-1), ear(1)], stagTone(0.7), 1, stagLift(38), 1));
+  slices.push(slice([ear(-1), ear(1)], stagTone(0.7), 1.15, stagLift(38), 1));
   for (const [lift, t, up] of stagLifts(39, 48)) {
     // The antlers spread apart as they rise.
     const y = 0.08 + 0.14 * t;
     const parts = [along(BEAM, up), along(TINE, up)]
       .filter((x): x is number => x !== undefined)
-      .flatMap((x) => [-y, y].map((side) => ellipse(stagX(x), side, 0.05, 0.05, 6)));
-    slices.push(slice(parts, STAG_LIGHT, 1, lift, 1));
+      .flatMap((x) => [-y, y].map((side) => ellipse(stagX(x), side, 0.07, 0.07, 6)));
+    slices.push(slice(parts, STAG_LIGHT, 1.2, lift, 1));
   }
   // The halo, a thin ring in the stag's plane: two beads of it at each lift, an arc at its ends.
   for (const [lift, , up] of stagLifts(HALO_UP - HALO_R, HALO_UP + HALO_R)) {
     const half = Math.sqrt(Math.max(0, HALO_R * HALO_R - (up - HALO_UP) ** 2));
     const parts =
       half < 3
-        ? [ellipse(stagX(HALO_X), 0, Math.max(half, 1) * STAG_X, 0.03, 8)]
-        : [-half, half].map((dx) => ellipse(stagX(HALO_X + dx), 0, 0.05, 0.03, 6));
-    slices.push(slice(parts, STAG_GOLD, 1, lift, 0.8));
+        ? [ellipse(stagX(HALO_X), 0, Math.max(half, 1.5) * STAG_X, 0.06, 8)]
+        : [-half, half].map((dx) => ellipse(stagX(HALO_X + dx), 0, 0.07, 0.06, 6));
+    slices.push(slice(parts, STAG_GOLD, 1.25, lift, 0.85));
   }
   return slices;
 }
