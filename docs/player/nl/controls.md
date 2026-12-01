@@ -44,6 +44,7 @@ Deze toetsen liggen vast:
 
 - **Linksklik** op de grond om erheen te lopen. Zonder Shift loopt de linkerknop alleen.
 - Op maps met verhoogde platforms gaat een linksklik naar het oppervlak dat je ziet, en **Alt + linksklik** naar de grond eronder. Een ring onder de cursor markeert een platform, een gestippelde ring de grond. Boven een tunnel gaat een linkerklik naar het niveau waarop je staat. **Alt + linkerklik** gaat nooit boven het niveau waarop je staat: vanaf de grond gaat hij de tunnel in, en in een tunnel blijft hij daar.
+- Houd **Alt** ingedrukt om de tunnels onder de grond te zien.
 
 ![Een volle ring markeert een klik op het platform, een gestippelde ring een klik op de grond eronder](../img/alt-click.png)
 
@@ -82,6 +83,7 @@ Op een telefoon of tablet, in een match en op het trainingsveld:
   naast een personage vindt het toch. Een tik op jezelf loopt naar die plek,
   of kiest de vlaggenstandaard of hendel waarop je staat.
 - **Druk lang** om naar de grond onder een richel of brug te lopen, zoals met Alt+klik.
+- **Lang drukken** toont ook de tunnels onder de grond.
 - **Sleep** met één vinger om rond te kijken; laat los en het beeld glijdt
   terug naar jou. **Knijp** om te zoomen.
 - **Tik** op een skill op de balk om hem op je doel te gebruiken.

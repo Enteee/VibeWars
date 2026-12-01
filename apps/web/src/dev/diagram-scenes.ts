@@ -35,6 +35,8 @@ export interface DiagramScene {
   readonly actors: readonly SceneActor[];
   readonly creatures: readonly SceneCreature[];
   readonly markers: readonly SceneRing[];
+  /** Drawn as with Alt held (#4402): the tunnels' outlines show. */
+  readonly altHeld?: boolean;
 }
 
 /** A diagram of a screen, taken through the e2e helpers. */
@@ -66,6 +68,7 @@ export const DIAGRAM_SCENES: readonly DiagramScene[] = [
     actors: [{ profession: "ranger", team: 0, x: 700, y: 1330, layer: 0 }],
     creatures: [],
     markers: [],
+    altHeld: true,
   },
   {
     id: "alt-click",

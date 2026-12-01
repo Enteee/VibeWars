@@ -926,22 +926,22 @@ function outlineOf(
 }
 
 /**
- * The seam over `tunnel` on the ground (#3236): the edge of its roof, the
- * same edge `inset` in where the recess's lit lip runs, and a grating slot
- * every `TUNNEL_GRATING_STEP` along its middle, centred on its length.
- * Round each hole its shafts go down by (#3329) the roof has the same
- * edge and lip, and no slot falls in one: the outline is the roof's, so
- * none is drawn across an open pit.
+ * The outline of `tunnel` (#3236, #4402): its edge, and a grating slot
+ * every `TUNNEL_GRATING_STEP` along its middle, centred on its length,
+ * sunk a step as `tunnelFloor` is, so it rims where a body in the tunnel
+ * is drawn. Round each hole its shafts go down by (#3329) the edge runs
+ * the same way and no slot falls in one: a hole is where the tunnel is
+ * entered, so no edge is drawn across an open pit.
  */
-export function tunnelSeam(
+export function tunnelOutline(
   structure: MapStructure,
   tunnel: MapStructure["tunnels"][number],
-  inset: number,
 ): {
   readonly edges: readonly Segment[];
-  readonly lips: readonly Segment[];
   readonly slots: readonly (readonly Vec2[])[];
 } {
+  const step = -liftOf(structure, structure.ground - 1);
+  const sunk = ({ x, y }: Vec2): Vec2 => ({ x, y: y + step });
   const box = boxOf(tunnel.footprint);
   const holes = openingBoxes(structure, tunnel);
   const lengthwise = box.right - box.left >= box.bottom - box.top;
@@ -978,8 +978,11 @@ export function tunnelSeam(
       ),
   );
   return {
-    ...outlineOf(boxWithout(box, holes), inset),
-    slots: slots.map((slot) => boxOutline(slot.left, slot.top, slot.right, slot.bottom)),
+    edges: outlineOf(boxWithout(box, holes), 0).edges.map(({ from, to }) => ({
+      from: sunk(from),
+      to: sunk(to),
+    })),
+    slots: slots.map((slot) => boxOutline(slot.left, slot.top, slot.right, slot.bottom).map(sunk)),
   };
 }
 
@@ -1201,6 +1204,37 @@ export function trackAlt(
       target.removeEventListener("blur", release);
     },
   };
+}
+
+/** How long a tunnel's outline takes to fade in or out, in seconds (#4402). */
+export const TUNNEL_OUTLINE_FADE = 0.12;
+
+/**
+ * The tunnels whose outline shows (#4402): every one on the map while
+ * Alt is held, or a finger's hold asks for the layer below, and none
+ * otherwise, not even the one the player's body is in.
+ */
+export function visibleTunnelOutlines(
+  structure: MapStructure,
+  altHeld: boolean,
+  heldBelow: boolean,
+): MapStructure["tunnels"] {
+  return altHeld || heldBelow ? structure.tunnels : [];
+}
+
+/**
+ * The outlines' opacity `dt` seconds on from `alpha`, fading towards
+ * shown or hidden over `TUNNEL_OUTLINE_FADE`; at once under reduced motion.
+ */
+export function fadeTunnelOutline(
+  alpha: number,
+  shown: boolean,
+  dt: number,
+  reducedMotion: boolean,
+): number {
+  const target = shown ? 1 : 0;
+  const step = reducedMotion ? 1 : dt / TUNNEL_OUTLINE_FADE;
+  return alpha < target ? Math.min(target, alpha + step) : Math.max(target, alpha - step);
 }
 
 /** The tunnel whose cover is drawn at `world`, outside every pit's hole; none if there is none. */

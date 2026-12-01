@@ -157,7 +157,9 @@ import {
   boxWithout,
   segmentInBox,
   tunnelFloor,
-  tunnelSeam,
+  tunnelOutline,
+  visibleTunnelOutlines,
+  fadeTunnelOutline,
   tunnelOpenings,
   tunnelsHolding,
   traceHiddenPolyline,
@@ -644,8 +646,8 @@ const DECK_LIP_WIDTH = 3;
 /** The dark of a drop-off's broken lip, under its pale crumbled edge (#3069). */
 const DROP_OFF_CRACK = 0x2a2420;
 const WALL_LIT_WIDTH = 2;
-/** A covered tunnel's seam (#3236): its recessed edge's dark, in CSS px, and a grating slot's bars across it. */
-const TUNNEL_SEAM_WIDTH = 4;
+/** A covered tunnel's outline (#3236, #4402): its line, in CSS px, and a grating slot's bars across it. */
+const TUNNEL_OUTLINE_WIDTH = 2;
 const GRATING_BARS = 3;
 /** Pixels per world unit of a zone's painted ground (#3052): sharp at a close zoom. */
 const ZONE_TEXTURE_SCALE = 2;
@@ -5754,6 +5756,11 @@ export class ArenaScene extends Phaser.Scene {
       this.occluders = [...seenFrom(this.mapOccluders, inside), ...this.objectOccluders()];
     }
     const step = this.reducedMotion ? 1 : (dt * (1 - TUNNEL_CUTAWAY_ALPHA)) / TUNNEL_CUTAWAY_FADE;
+    const outlined = visibleTunnelOutlines(
+      this.snapshot.structure,
+      this.alt?.held() === true,
+      this.heldBelow(),
+    );
     for (const [at, { ground, seam, grain }] of this.tunnelCovers) {
       const target = inside.has(at) ? TUNNEL_CUTAWAY_ALPHA : 1;
       const alpha = ground.alpha;
@@ -5761,9 +5768,14 @@ export class ArenaScene extends Phaser.Scene {
         const next =
           alpha < target ? Math.min(target, alpha + step) : Math.max(target, alpha - step);
         ground.setAlpha(next);
-        seam.setAlpha(next);
         grain.forEach((piece) => piece.setAlpha(next));
       }
+      // The outline is its own (#4402): only on demand, whoever is inside.
+      const tunnel = this.snapshot.structure.tunnels[at];
+      const shown = tunnel !== undefined && outlined.includes(tunnel);
+      const outline = fadeTunnelOutline(seam.alpha, shown, dt, this.reducedMotion);
+      seam.setAlpha(outline);
+      seam.visible = outline > 0;
       for (const piece of this.pavingDrawn?.overTunnels.get(at) ?? []) {
         piece.setAlpha(ground.alpha);
       }
@@ -6493,7 +6505,11 @@ export class ArenaScene extends Phaser.Scene {
         const deckLayer = structure.ground;
         drawn = {
           ground: this.add.graphics().setDepth(renderOrder({ kind: "tunnel-cover", deckLayer })),
-          seam: this.add.graphics().setDepth(renderOrder({ kind: "tunnel-seam", deckLayer })),
+          seam: this.add
+            .graphics()
+            .setDepth(renderOrder({ kind: "tunnel-seam", deckLayer }))
+            .setAlpha(0)
+            .setVisible(false),
           grain: [],
         };
         this.tunnelCovers.set(at, drawn);
@@ -6515,10 +6531,10 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   /**
-   * The seam a covered tunnel shows on the ground (#3236): a recessed edge,
-   * dark with its lit lip inside, and grating slots along its middle, all in
-   * the biome's rock, so from above it reads as a passage running under.
-   * Each hole its shafts go down by (#3329) is rimmed the same way.
+   * The outline a covered tunnel shows while Alt is held (#3236, #4402):
+   * one line where a body in it is drawn, and grating slots along its
+   * middle, in the biome's rock, so from above it reads as a passage
+   * running under. Each hole its shafts go down by (#3329) is left open.
    */
   private drawTunnelSeam(
     g: Phaser.GameObjects.Graphics,
@@ -6527,13 +6543,9 @@ export class ArenaScene extends Phaser.Scene {
     line: number,
     palette: ArenaPalette,
   ): void {
-    const seam = tunnelSeam(structure, tunnel, (line * TUNNEL_SEAM_WIDTH) / 2);
-    g.lineStyle(line * TUNNEL_SEAM_WIDTH, palette.wallFace, 1);
+    const seam = tunnelOutline(structure, tunnel);
+    g.lineStyle(line * TUNNEL_OUTLINE_WIDTH, palette.wallLit, 1);
     for (const { from, to } of seam.edges) {
-      g.lineBetween(from.x, from.y, to.x, to.y);
-    }
-    g.lineStyle(line, palette.wallLit, 0.8);
-    for (const { from, to } of seam.lips) {
       g.lineBetween(from.x, from.y, to.x, to.y);
     }
     for (const slot of seam.slots) {

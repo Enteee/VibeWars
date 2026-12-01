@@ -45,6 +45,7 @@ Aceste taste sunt fixe:
 
 - **Clic stânga** pe sol ca să mergi acolo. Fără Shift, butonul stâng doar te face să mergi.
 - Pe hărțile cu platforme înălțate, un clic stânga te duce pe suprafața pe care o vezi, iar **Alt + clic stânga** pe solul de dedesubt. Un cerc sub cursor marchează o platformă, un cerc punctat marchează solul. Deasupra unui tunel, un clic stânga duce la nivelul pe care ești. **Alt + clic stânga** nu duce niciodată deasupra nivelului pe care stai: de pe sol duce în tunel, iar într-un tunel rămâne acolo.
+- Ține apăsat **Alt** ca să vezi tunelurile de sub pământ.
 
 ![Un inel plin marchează un clic pe platformă, unul punctat un clic pe solul de dedesubt](../img/alt-click.png)
 
@@ -84,6 +85,7 @@ Pe un telefon sau o tabletă, într-un meci și pe terenul de antrenament:
   până în acel loc sau ține în țintă suportul de steag ori maneta pe care
   stai.
 - **Apasă lung** ca să mergi pe pământul de sub o cornișă sau un pod, ca Alt+clic.
+- **Apăsarea lungă** arată și tunelurile de sub pământ.
 - **Trage** cu un deget ca să te uiți în jur; ridică degetul și vederea
   alunecă înapoi la tine. **Ciupește** ca să dai zoom.
 - **Atinge** o abilitate de pe bară ca s-o folosești pe ținta ta.
