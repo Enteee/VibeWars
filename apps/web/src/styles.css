@@ -8827,6 +8827,7 @@ body:has(#screens[style*="none"]) .now-playing {
     box-sizing: border-box;
     min-width: 0;
     max-width: 100%;
+    gap: 0.1rem;
     anchor-name: --hud-target;
   }
 
@@ -8866,13 +8867,16 @@ body:has(#screens[style*="none"]) .now-playing {
 
   /* Two rows of smaller effects, their room kept with none, so the
      frame's bottom, and the party window under it, stays put in a fight
-     (#4523). They still wrap, never cut (#834): a third row moves it. */
+     (#4523). They still wrap, never cut (#834): a third row moves it.
+     Rows and parts sit closer, so the frame clears the arena's middle. */
+
   .hud-target .effects-monitor,
   .hud-target .effects-monitor[hidden] {
     --hud-target-effect: 12px;
 
     display: flex;
-    min-height: calc(2 * (var(--hud-target-effect) + 5px) + 4px);
+    row-gap: 2px;
+    min-height: calc(2 * (var(--hud-target-effect) + 5px) + 2px);
     align-content: flex-start;
   }
 
