@@ -406,6 +406,22 @@
         }
       ],
       "layer": 1
+    },
+    {
+      "kind": "rect",
+      "x": 3180,
+      "y": 1780,
+      "width": 48,
+      "height": 180,
+      "layer": 1
+    },
+    {
+      "kind": "rect",
+      "x": 3180,
+      "y": 2320,
+      "width": 48,
+      "height": 100,
+      "layer": 1
     }
   ],
   "paving": [
@@ -2245,7 +2261,25 @@
     }
   ],
   "decor": [],
-  "gates": [],
+  "gates": [
+    {
+      "id": "drawbridge",
+      "wall": {
+        "kind": "rect",
+        "x": 3180,
+        "y": 1960,
+        "width": 48,
+        "height": 360,
+        "layer": 1
+      },
+      "opener": {
+        "kind": "breakable",
+        "breakable": "bridge-target"
+      },
+      "blocks": "all",
+      "look": "drawbridge"
+    }
+  ],
   "objectives": [],
   "breakables": [
     {
@@ -2259,6 +2293,19 @@
         "layer": 1
       },
       "health": 700
+    },
+    {
+      "id": "bridge-target",
+      "wall": {
+        "kind": "rect",
+        "x": 2928,
+        "y": 1878,
+        "width": 24,
+        "height": 24,
+        "layer": 1
+      },
+      "health": 1,
+      "target": true
     }
   ],
   "spawnPoints": [

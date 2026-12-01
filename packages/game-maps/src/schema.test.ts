@@ -1213,11 +1213,32 @@ describe("ghost maps (#2689)", () => {
       expect(() =>
         validateMapData({ ...validMap, breakables: [{ ...crack, health: 99 }] }),
       ).toThrow(/health/);
+      // A target (#4527) falls to one shot; it still has some.
+      expect(() =>
+        validateMapData({ ...validMap, breakables: [{ ...crack, health: 1, target: true }] }),
+      ).not.toThrow();
+      expect(() =>
+        validateMapData({ ...validMap, breakables: [{ ...crack, health: 0, target: true }] }),
+      ).toThrow(/health/);
       expect(() =>
         validateMapData({ ...validMap, breakables: [{ ...crack, health: 5001 }] }),
       ).toThrow(/health/);
       expect(() => validateMapData({ ...validMap, breakables: [crack, crack] })).toThrow(
         /breakable id crack is used twice/,
+      );
+    });
+
+    it("opens a gate on a breakable the map has, and on no other (#4527)", () => {
+      const felled = {
+        ...barrier,
+        id: "bridge",
+        opener: { kind: "breakable", breakable: "crack" },
+      };
+      expect(() =>
+        validateMapData({ ...validMap, gates: [felled], breakables: [crack] }),
+      ).not.toThrow();
+      expect(() => validateMapData({ ...validMap, gates: [felled] })).toThrow(
+        /gate bridge opens on breakable crack, which the map has not/,
       );
     });
 

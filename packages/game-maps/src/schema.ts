@@ -732,14 +732,16 @@ const teleportSchema = z.object({
 /** The most breakable walls on a map (#3031). */
 export const MAX_BREAKABLES = 6;
 
-/**
- * A wall with health (#3031): struck down, it is gone for the match. A
- * target (#4527) has as little as 1, so one shot fells it.
- */
+/** The least health a breakable wall has (#3031); a target (#4527) may have as little as 1. */
+export const MIN_WALL_HEALTH = 100;
+
+/** A wall with health (#3031): struck down, it is gone for the match. */
 const breakableSchema = z.object({
   id: z.string().min(1),
   wall: wallSchema,
   health: z.number().int().min(1).max(5000),
+  /** It is a bullseye on a post (#4527), not a stretch of wall: drawn so, felled by one shot. */
+  target: z.literal(true).optional(),
 });
 
 const spawnPointSchema = z.object({
@@ -2248,6 +2250,11 @@ export const mapDataSchema = z
         issue(`breakable id ${breakable.id} is used twice`);
       }
       breakableIds.add(breakable.id);
+      if (breakable.target !== true && breakable.health < MIN_WALL_HEALTH) {
+        issue(
+          `breakable ${breakable.id} needs health ${String(MIN_WALL_HEALTH)} or more: only a target has less`,
+        );
+      }
       const layer = breakable.wall.layer;
       const sides = wallToSegments(breakable.wall);
       const covers = (point: Vec2Data): boolean =>
