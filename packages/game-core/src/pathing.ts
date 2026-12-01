@@ -1108,7 +1108,7 @@ export function lengthInCircle(a: Vec2, b: Vec2, at: Vec2, radius: number): numb
 
 /** Finds paths over a map's layers, reusing its own scratch from one query to the next. */
 export interface LayeredPathFinder {
-  /** Every node of every layer, portals included: what the 600-node budget (#2544) counts. */
+  /** Every node of every layer, portals included: what the bots' node budget (#2544, `MAX_NAV_NODES` in game-maps) counts. */
   readonly nodeCount: number;
   /**
    * The shortest way for a body from `from` on `fromLayer` to `to` on
