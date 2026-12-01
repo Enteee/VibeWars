@@ -17,6 +17,7 @@ import { ELITE_ZAISHEN_MAP } from "@vibewars/game-core";
 import { describe, expect, it } from "vitest";
 
 import { mapName } from "../i18n/game-names.js";
+import { roughPavings } from "../render/paving-painter.js";
 import { TRAINING_MAPS } from "../training/maps.js";
 import { TUTORIAL_CANYON } from "../tutorial/canyon-map.js";
 import {
@@ -645,7 +646,12 @@ describe("structureOf's paving (#3210)", () => {
     expect(structureOf(flat).structure.paving).toBeUndefined();
     const { structure } = structureOf({ ...flat, paving: [...paving] });
     expect(structure.layerCount).toBe(1);
-    expect(structure.paving).toEqual(paving);
+    // The road is roughened at load (#4304): the same road, a ragged bed.
+    const map = { ...flat, paving: [...paving] };
+    expect(structure.paving).toEqual(roughPavings(map, map.paving));
+    expect(structure.paving?.map(({ id, layer, look }) => ({ id, layer, look }))).toEqual([
+      { id: "road", layer: 0, look: "cobbles" },
+    ]);
   });
 });
 
