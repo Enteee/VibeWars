@@ -8827,6 +8827,8 @@ body:has(#screens[style*="none"]) .now-playing {
     box-sizing: border-box;
     min-width: 0;
     max-width: 100%;
+    gap: 0.1rem;
+    anchor-name: --hud-target;
   }
 
   .hud-target-header {
@@ -8861,6 +8863,29 @@ body:has(#screens[style*="none"]) .now-playing {
   .hud-target .effects-monitor,
   .hud-target-cast {
     max-width: min(170px, calc(var(--hud-top-width) - 1.2rem - 2px));
+  }
+
+  /* Two rows of smaller effects, their room kept with none, so the
+     frame's bottom, and the party window under it, stays put in a fight
+     (#4523). They still wrap, never cut (#834): a third row moves it.
+     Rows and parts sit closer, so the frame clears the arena's middle. */
+
+  .hud-target .effects-monitor,
+  .hud-target .effects-monitor[hidden] {
+    --hud-target-effect: 12px;
+
+    display: flex;
+    row-gap: 2px;
+    min-height: calc(2 * (var(--hud-target-effect) + 5px) + 2px);
+    align-content: flex-start;
+  }
+
+  .hud-target .effects-monitor > .effect {
+    --effect-size: var(--hud-target-effect);
+  }
+
+  .hud-target .effects-monitor[hidden] {
+    visibility: hidden;
   }
 
   .now-playing {
@@ -8956,6 +8981,28 @@ body:has(#screens[style*="none"]) .now-playing {
 
 .party-dock::after {
   min-height: 0.9rem;
+}
+
+/* A phone (#4523): the target frame comes down the left under the
+   scoreboard, wider than the room left of the party window, so the
+   window starts 8 px under the frame, banner and effects included, ends
+   above the HUD's bars, as the chat does, and centres between; a long
+   party scrolls. Without a target frame (the tutorial's) it
+   starts under the compass. Where anchors are missing, the frame's top
+   plus its usual height. */
+@media (width <= 30rem) {
+  .party-dock {
+    top: calc(3.2rem + var(--build-banner-space, 0px) + 8rem);
+    top: max(
+      calc(var(--hud-row-top) + var(--compass-size) + 8px),
+      calc(anchor(--hud-target bottom, 0px) + 8px)
+    );
+    bottom: calc(var(--hud-height, 10rem) + 0.4rem);
+  }
+
+  .party-dock::before {
+    min-height: 0;
+  }
 }
 
 .party-window {
