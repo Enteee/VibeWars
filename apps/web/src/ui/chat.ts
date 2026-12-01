@@ -78,6 +78,24 @@ export class ChatLog {
     return !this.#muted.has(kept.line.fromId);
   }
 
+  /**
+   * Keep `kept`, unless its sender's newest kept line says the same on the
+   * same channel: that one goes, and `kept` takes its place last (#4486).
+   * The line it replaces, if any, and whether `kept` shows.
+   */
+  public again(kept: KeptLine): {
+    readonly replaced: KeptLine | undefined;
+    readonly shows: boolean;
+  } {
+    const index = this.#lines.findLastIndex(({ line }) => line.fromId === kept.line.fromId);
+    const last = this.#lines[index];
+    const same = last?.line.channel === kept.line.channel && last.line.text === kept.line.text;
+    if (same) {
+      this.#lines.splice(index, 1);
+    }
+    return { replaced: same ? last : undefined, shows: this.add(kept) };
+  }
+
   public mute(id: string, muted: boolean): void {
     if (muted) {
       this.#muted.add(id);
@@ -121,8 +139,15 @@ export interface ChatDeps {
 export interface ChatPanel {
   readonly root: HTMLElement;
   add(line: ChatLine): void;
+  /**
+   * `line`, or, when its sender's newest line says the same, that line
+   * again at the bottom, shown afresh rather than a copy (#4486).
+   */
+  repeat(line: ChatLine): void;
   /** A line of this client's own, such as being told to slow down. */
   notice(text: string): void;
+  /** `notice`, or the same notice again at the bottom, shown afresh (#4486). */
+  repeatNotice(text: string): void;
   /** In a match, team chat is the default; elsewhere all. */
   setInMatch(inMatch: boolean): void;
   dispose(): void;
@@ -206,8 +231,21 @@ export function mountChat(deps: ChatDeps): ChatPanel {
     return row;
   };
 
-  const lineElement = ({ line, at, signet }: KeptLine): HTMLElement => {
+  /** The row each kept line shows in, so a repeat can take it away. */
+  const rows = new WeakMap<KeptLine, HTMLElement>();
+  /** The newest row of each notice text, for the same. Notices go on a repaint. */
+  const noticeRows = new Map<string, HTMLElement>();
+  const drop = (row: HTMLElement | undefined): void => {
+    if (row !== undefined) {
+      fresh.delete(row);
+      row.remove();
+    }
+  };
+
+  const lineElement = (kept: KeptLine): HTMLElement => {
+    const { line, at, signet } = kept;
     const row = h("div", "chat-line");
+    rows.set(kept, row);
     row.dataset.channel = line.channel;
     row.dataset.from = line.fromId;
     const tag = h(
@@ -242,12 +280,13 @@ export function mountChat(deps: ChatDeps): ChatPanel {
   /** Every kept line again, as after a mute: notices are this client's and go. */
   const repaint = (): void => {
     fresh.clear();
+    noticeRows.clear();
     lines.replaceChildren(...log.visible().map(lineElement));
     follow();
     fade();
   };
 
-  const notice = (text: string | Node, undo?: () => void): void => {
+  const notice = (text: string | Node, undo?: () => void): HTMLElement => {
     const row = h("div", "chat-line chat-notice", typeof text === "string" ? text : undefined);
     if (typeof text !== "string") {
       row.append(text);
@@ -258,6 +297,7 @@ export function mountChat(deps: ChatDeps): ChatPanel {
     lines.append(fading(row, Date.now()));
     follow();
     fade();
+    return row;
   };
 
   // Closed, the panel is its lines and the icon, and every click but the
@@ -334,26 +374,47 @@ export function mountChat(deps: ChatDeps): ChatPanel {
   };
   window.addEventListener("keydown", onKeyDown);
 
+  /** `kept`, if it `shows`, at the bottom. */
+  const show = (kept: KeptLine, shows: boolean): void => {
+    const { line } = kept;
+    if (shows) {
+      // A phone in a match shows no line closed (#3778): the icon is
+      // marked instead, until the panel opens. Not for your own line.
+      if (!open && line.fromId !== deps.selfId) {
+        root.classList.add("has-unread");
+      }
+      lines.append(lineElement(kept));
+      while (lines.childElementCount > CHAT_LINES_KEPT) {
+        lines.firstElementChild?.remove();
+      }
+      follow();
+      fade();
+    }
+  };
+  const arrived = (line: ChatLine): KeptLine => ({
+    line,
+    at: Date.now(),
+    signet: deps.signetOf(line.fromId),
+  });
+
   return {
     root,
     add(line) {
-      const kept = { line, at: Date.now(), signet: deps.signetOf(line.fromId) };
-      if (log.add(kept)) {
-        // A phone in a match shows no line closed (#3778): the icon is
-        // marked instead, until the panel opens. Not for your own line.
-        if (!open && line.fromId !== deps.selfId) {
-          root.classList.add("has-unread");
-        }
-        lines.append(lineElement(kept));
-        while (lines.childElementCount > CHAT_LINES_KEPT) {
-          lines.firstElementChild?.remove();
-        }
-        follow();
-        fade();
-      }
+      const added = arrived(line);
+      show(added, log.add(added));
+    },
+    repeat(line) {
+      const added = arrived(line);
+      const { replaced, shows } = log.again(added);
+      drop(replaced === undefined ? undefined : rows.get(replaced));
+      show(added, shows);
     },
     notice(text) {
       notice(text);
+    },
+    repeatNotice(text) {
+      drop(noticeRows.get(text));
+      noticeRows.set(text, notice(text));
     },
     setInMatch(value) {
       channel = value ? "team" : "all";
