@@ -453,12 +453,14 @@ export function mountTeamLobbyScreen(
   const panel = h("div", "screen screen-team-lobby");
   panel.setAttribute("data-tutorial", "team-lobby");
   // The drawer and its tab hang just below the top bar, however tall it wraps.
+  // Only its height is measured: CSS adds the new-version banner above it,
+  // which moves the bar without resizing it (#4543).
   const topbar = document.getElementById("topbar");
-  const measureDrawerTop = (): void => {
+  const measureTopbar = (): void => {
     if (topbar !== null) {
       panel.style.setProperty(
-        "--team-lobby-drawer-top",
-        `${String(topbar.getBoundingClientRect().bottom)}px`,
+        "--team-lobby-topbar-height",
+        `${String(topbar.getBoundingClientRect().height)}px`,
       );
     }
   };
@@ -466,7 +468,7 @@ export function mountTeamLobbyScreen(
   // snapshots; the observer catches each (#4541).
   let topbarWatch: ResizeObserver | undefined;
   if (topbar !== null) {
-    topbarWatch = new ResizeObserver(measureDrawerTop);
+    topbarWatch = new ResizeObserver(measureTopbar);
     topbarWatch.observe(topbar);
   }
   const notice = h("div", "screen-problem");
@@ -550,7 +552,7 @@ export function mountTeamLobbyScreen(
     notice.textContent = problem ?? "";
     notice.hidden = problem === undefined;
     // The bar's content changed just now.
-    measureDrawerTop();
+    measureTopbar();
 
     if (side === null) {
       show("spectating");

@@ -469,14 +469,14 @@ describe("the Team Lobby's body (#1460)", () => {
   describe("the drawer under a top bar that grows between snapshots (#4541)", () => {
     /** The stub observers made, each with what it watches and whether it is cut off. */
     let observers: { callback: () => void; watched: unknown[]; connected: boolean }[];
-    let bottom: number;
+    let height: number;
     const topbar = Object.assign(new FakeElement(), {
-      getBoundingClientRect: () => ({ bottom }),
+      getBoundingClientRect: () => ({ height }),
     });
 
     beforeEach(() => {
       observers = [];
-      bottom = 48;
+      height = 48;
       vi.stubGlobal("document", {
         createElement: (tag: string) =>
           Object.assign(new FakeElement(), { tagName: tag.toUpperCase() }),
@@ -507,17 +507,19 @@ describe("the Team Lobby's body (#1460)", () => {
       );
     });
 
-    /** The drawer's top on the lobby's panel, as last measured. */
-    const drawerTop = (root: FakeElement): string | undefined =>
-      root.children[0]?.properties.get("--team-lobby-drawer-top");
+    /** The top bar's height on the lobby's panel, as last measured. */
+    const topbarHeight = (root: FakeElement): string | undefined =>
+      root.children[0]?.properties.get("--team-lobby-topbar-height");
 
     it("moves the drawer the moment the top bar grows, with no new snapshot", () => {
       const root = body(lobby("aria", "vote", voteSide([])));
-      expect(drawerTop(root)).toBe("48px");
+      expect(topbarHeight(root)).toBe("48px");
       expect(observers.map(({ watched }) => watched)).toEqual([[topbar]]);
-      bottom = 96;
+      height = 96;
       observers[0]?.callback();
-      expect(drawerTop(root)).toBe("96px");
+      expect(topbarHeight(root)).toBe("96px");
+      // The banner above the bar is CSS's to add (#4543): no top is measured.
+      expect(root.children[0]?.properties.has("--team-lobby-drawer-top")).toBe(false);
     });
 
     it("cuts its observer off when disposed, and a remount watches with one alone", () => {
