@@ -317,7 +317,7 @@ doar hărțile făcute pentru acea mărime, iar o mărime nepotrivită pentru ha
 lobby-ul la prima hartă potrivită. Nu coboară niciodată sub numărul de jucători al unei
 părți, iar o parte cu atâția jucători câți spune mărimea echipei nu mai primește pe
 nimeni. Un 1v1 listează toate personajele tale, cu membrii de echipă etichetați cu echipa
-lor: dă clic pe unul ca să-l joci sau așteaptă și joacă personajul activ. **Ieși** din
+lor, cel activ marcat: dă clic pe unul ca să-l joci. **Ieși** din
 echipa ta te scoate din ea fără să părăsești lobby-ul. Un grup la coadă
 ([Caută meci](getting-started.md#găzduiește-un-meci-sau-intră-într-unul) la Arenă de
 echipe, Ascensiunea Eroilor sau GvG) primește un Lobby de echipă doar al părții lui, de
@@ -329,8 +329,8 @@ boților, tot la coadă, până se găsește o echipă
 ([încălziri](getting-started.md#găzduiește-un-meci-sau-intră-într-unul)).
 După ce toți din grup au părăsit o încălzire, aceasta se încheie și nu începe alta de la
 sine: gazda apasă **Începe încălzirea acum** ca să joace încă una.
-Fiecare etapă durează 30 de secunde și se încheie mai devreme când toți cei din
-Lobby-ul de echipă sunt gata. Votul și ocuparea unui loc te marchează ca fiind gata.
+Fiecare etapă se încheie când toți cei din Lobby-ul de echipă sunt gata, oricât ar
+dura: nu există ceas. Votul și ocuparea unui loc te marchează ca fiind gata.
 
 ![Arenă de echipe: săgețile pentru mărimea echipei la baza barei și echipa lobby-ului tău, căreia i te alături](../img/team-arena-1.png)
 
@@ -345,14 +345,15 @@ din nou pe cel propus de tine ca să-l retragi. **Editează**, lângă fiecare, 
 închide sertarul. Sunt
 listate doar Buildurile tale de echipă de acea mărime și fără probleme; sertarul spune
 câte de alte mărimi lasă deoparte. Oricine poate vota una dintre propunerile părții lui,
-inclusiv pe a sa. Fiecare propunere este o carte care arată fiecare membru cu armele în
+inclusiv pe a sa, sau **Echipă presetată aleatorie**, mereu ultima carte, chiar și când
+nu a propus nimeni nimic. Fiecare propunere este o carte care arată fiecare membru cu armele în
 mâini, cu abilitățile lui, și inițialele celor care au votat-o: dă clic pe o carte ca să
 votezi sau pe alta ca să-ți schimbi votul; un vot nu poate fi retras. Nu se propune nimic
 în locul tău: meniul doar creează și editează Builduri de echipă. O propunere nouă o
 înlocuiește pe cea veche, iar voturile pentru ea revin la zero. Câștigă cele mai multe
 voturi. La egalitate decide votul căpitanului: gazda în partea gazdei, primul intrat în
-cealaltă. Cu propuneri și fără voturi, se alege una la întâmplare. Fără nicio propunere,
-partea joacă o echipă presetată aleatorie de mărimea ei, de felul celei cu care te face
+cealaltă. Altfel, se alege la întâmplare una dintre cele la egalitate. Dacă câștigă
+Echipă presetată aleatorie sau partea nu are niciun jucător, partea joacă o echipă presetată aleatorie de mărimea ei, de felul celei cu care te face
 să începi Constructor de echipe; o parte de una singură joacă un build de început
 aleatoriu. Un grup de la coadă al cărui plan de echipă nu e acceptat (un loc lipsă, un
 build ilegal) joacă și el o echipă presetată aleatorie, iar i se spune asta când începe
@@ -361,12 +362,13 @@ Nicio parte nu vede propunerile, voturile sau alegerea celeilalte.
 
 **Revendicare.** Personajele buildului ales sunt locuri, fiecare fiind personajul cu
 armele deasupra abilităților: dă clic pe un loc liber ca să-l iei sau pe altul liber ca
-să te muți, primul venit, primul servit, câte unul de persoană. Cine nu a revendicat
-nimic îl primește pe primul liber, iar boții le joacă pe celelalte, sub numele
+să te muți, primul venit, primul servit, câte unul de persoană. Revendicarea așteaptă până
+când fiecare jucător are un loc, iar boții le joacă pe celelalte, sub numele
 personajului lor. Apoi meciul pornește sau un grup de la coadă intră la coadă.
 
 Cine pleacă în timpul Lobby-ului de echipă își lasă personajul unui bot, așa că partea
-își păstrează mărimea. Cine intră atunci doar privește.
+își păstrează mărimea, iar etapa nu îl mai așteaptă. Pe cine își pierde conexiunea îl
+așteaptă 30 de secunde, apoi se consideră că a plecat. Cine intră atunci doar privește.
 
 După un meci de echipă de la coadă, câștigătorii intră din nou singuri la coadă după 20
 de secunde, iar învinșii (și la o remiză) se întorc la meniu; meciul unui lobby cu cod

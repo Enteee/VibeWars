@@ -158,8 +158,9 @@ a **GvG** mapy Bitwy gildii. **Gra prywatna** oferuje każdą mapę, a jej host 
 są tylko w **Kreatorze drużyn** i przed lobby żadnego nie wybierasz. W **Grze
 prywatnej**, gdy host rozpocznie, lobby otwiera [Lobby drużyny](modes.md#lobby-drużyny):
 zaproponuj tam build drużyny, kliknij kartę, która pokazuje broń i umiejętności
-każdego członka, aby na niego zagłosować, a następnie kliknij miejsce, aby zająć jedną
-z jego postaci. Miejsca wymieniają graczy i ich profesje; nazwa postaci pokazuje się
+każdego członka, aby na niego zagłosować, albo zagłosuj na **Losowa gotowa drużyna**, a następnie
+kliknij miejsce, aby zająć jedną z jego postaci. Każdy krok czeka, aż zrobią go
+wszyscy gracze. Miejsca wymieniają graczy i ich profesje; nazwa postaci pokazuje się
 w meczu.
 
 Na **Arenie drużynowej** (2, 4 lub 8 na stronę, według **Rozmiaru drużyny** hosta),

@@ -4,23 +4,26 @@
 
 Accepted (2026-10-30). Issue #1458, from the #1449 Team Play concept
 (operator pick B); exact-size builds are the operator's rule (Q182).
+Amended (2026-11-30, #4447): the stages have no clock (operator request),
+and a random preset team is always a vote option (Q249).
 
 ## Context
 
 Team Play (#1449) lets a side pick a shared Team Build in the lobby,
 then split its characters among its players. That needs an authority for
-who proposed what, who voted for what, and who holds which slot, and a
-clock so a vote cannot stall the match.
+who proposed what, who voted for what, and who holds which slot.
 
 ## Decision
 
 **The lobby host is authoritative for the vote and the claims**, as it
 is for the lobby. A lobby hosted from Team Play (`teamLobby: true`)
 goes, once everyone is ready, to the `"team-lobby"` phase: a `"vote"`,
-then a `"claim"`, of `TEAM_LOBBY_VOTE_SECONDS` and
-`TEAM_LOBBY_CLAIM_SECONDS` (30 each, #2872) on the lobby's clock, both
-sides on one clock and one stage, each ending early once every human on
-both sides is ready. Ready is not a toggle here: casting a vote readies a
+then a `"claim"`, both sides on one stage, each ending once every human
+on both sides is ready, and on nothing else: there is no clock (#4447).
+The 30 s stages (#2872) rushed players who were still reading the
+builds, so the operator dropped them. A human who never acts holds up
+the lobby, and the others can leave; one who drops is removed after the
+reconnect window, as a leaver, which can end the stage. Ready is not a toggle here: casting a vote readies a
 player for the vote, taking a seat for the claim. A vote or a seat can
 move, never be withdrawn. A lone human on a side of one, and whoever holds
 a locked Heroes' Ascent seat or has no seat left to take, is ready from
@@ -31,9 +34,11 @@ at most `MAX_TEAM_LOBBY_SIDE` (8, a GW1 team). Only proposals of exactly
 that size are taken (Q182). A leaver's seat becomes a bot, and a joiner
 spectates, so the size holds.
 
-**The vote is decided by the host**: most votes; on a tie the captain's
-vote if it is among the tied; else at random from the host's lobby RNG;
-with no proposal, the house team of starter builds.
+**The vote is decided by the host**, over the side's proposals and a
+random preset team, which is always listed last (Q249), so a side with
+no proposal still has something to vote for: most votes; on a tie the
+captain's vote if it is among the tied; else at random from the host's
+lobby RNG. A side with no human plays a preset team unvoted.
 
 **The host assigns every seat's build** (`PlannedSeat.build`): in a Team
 Lobby the chosen build's slots, claimed first come first served, the
@@ -55,8 +60,10 @@ their own `team-proposal-builds` message (#1811), never in the state.
 
 ## Consequences
 
-- No counter-picking within the two 30 s stages: a side never sees the other's
+- No counter-picking within the two stages: a side never sees the other's
   build before the match.
+- A human who stays and never votes or sits holds up both sides: accepted
+  over an AFK timer (#4447).
 - A Team Lobby side cannot exceed 8; the host is told why its start was
   turned down.
 - The 5/5 Team Lobby screen renders `LobbySnapshot.teamLobby` and sends

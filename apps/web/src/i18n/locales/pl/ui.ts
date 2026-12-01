@@ -1558,12 +1558,12 @@ export default {
   "teamLobby.leave": "Opuść",
   "teamLobby.noPlayableTeamBuilds":
     "Żaden z twoich buildów drużyn nie nadaje się do gry. Popraw któryś w Kreatorze drużyn.",
-  "teamLobby.noProposals": "Brak propozycji: gra losowa gotowa drużyna",
   "teamLobby.noTeamBuildNamed": "Brak buildu drużyny o nazwie „{query}”.",
   "teamLobby.noTeamBuildOf":
     "Brak buildów drużyn dla {size} graczy — stwórz je w Kreatorze drużyn.",
   "teamLobby.noTeamBuilds": "Nie masz buildów drużyn. Stwórz je w Kreatorze drużyn.",
   "teamLobby.openSeat": "Wolne: build {professions}",
+  "teamLobby.presetVote": "Losowa gotowa drużyna",
   "teamLobby.proposals": "Propozycje",
   "teamLobby.proposeBuild": "Zaproponuj {name}",
   "teamLobby.proposed": "zaproponowano",
@@ -1571,8 +1571,7 @@ export default {
   "teamLobby.search": "Szukaj w buildach drużyn…",
   "teamLobby.searchLabel": "Szukaj w buildach drużyn",
   "teamLobby.seatLabel": "{professions}: {holder}",
-  "teamLobby.seatsLine":
-    "Wolne miejsca zostaną zajęte po upływie czasu: najpierw gracze, potem boty.",
+  "teamLobby.seatsLine": "Wolne miejsca zajmą boty, gdy każdy gracz będzie miał miejsce.",
   "teamLobby.sitHere": "Usiądź tu",
   "teamLobby.soloStarting": "Rozpoczynanie…",
   "teamLobby.soloTitle": "Wybierz postać",
@@ -1746,7 +1745,7 @@ export default {
   "tutorial.menu.arena.signup":
     "Otwórz Twoje buildy drużyn i wybierz utworzoną drużynę, aby ją zaproponować.",
   "tutorial.menu.arena.signupDone": "Zaproponuj drużynę",
-  "tutorial.menu.arena.signupTimeout": "Czas minął, więc lobby wybrało drużynę za ciebie.",
+  "tutorial.menu.arena.signupVotePicked": "Głosowanie wybrało drużynę za ciebie.",
   "tutorial.menu.arena.size":
     "Ustaw rozmiar drużyny na 2v2. Spotykają się tylko drużyny tego samego rozmiaru.",
   "tutorial.menu.arena.sizeDone": "Wybierz 2v2",

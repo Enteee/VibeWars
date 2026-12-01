@@ -178,8 +178,8 @@ export interface LobbyConnection {
   sendTeamPlan(seats: readonly PartyPlanSeat[]): void;
   /** In a Team Lobby's vote (#1458): propose `members` for this side, or withdraw with `null`. */
   propose(members: readonly PlayerBuild[] | null): void;
-  /** In a Team Lobby's vote: vote for `proposerId`'s proposal. */
-  vote(proposerId: string): void;
+  /** In a Team Lobby's vote: vote for `proposerId`'s proposal, or `null`, a random preset team (#4447). */
+  vote(proposerId: string | null): void;
   /** In a Team Lobby's claim: take slot `slot` of the chosen build. */
   claim(slot: number): void;
   /** Say `text` on `channel` (#479), in the lobby or its match; the host cleans and routes it. */

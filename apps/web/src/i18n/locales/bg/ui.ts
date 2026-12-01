@@ -1434,12 +1434,12 @@ export default {
   "teamLobby.leave": "Напусни",
   "teamLobby.noPlayableTeamBuilds":
     "Нито един от отборните ти билдове не може да се играе. Поправи някой в Редактора на отбори.",
-  "teamLobby.noProposals": "Няма предложения: играе случаен готов отбор",
   "teamLobby.noTeamBuildNamed": "Няма отборен билд с име „{query}“.",
   "teamLobby.noTeamBuildOf":
     "Няма отборни билдове за {size} играчи — направи в Редактора на отбори.",
   "teamLobby.noTeamBuilds": "Нямаш отборни билдове. Направи в Редактора на отбори.",
   "teamLobby.openSeat": "Свободно: билд {professions}",
+  "teamLobby.presetVote": "Случаен готов отбор",
   "teamLobby.proposals": "Предложения",
   "teamLobby.proposeBuild": "Предложи {name}",
   "teamLobby.proposed": "предложен",
@@ -1447,8 +1447,7 @@ export default {
   "teamLobby.search": "Търси в отборните си билдове…",
   "teamLobby.searchLabel": "Търси в отборните си билдове",
   "teamLobby.seatLabel": "{professions}: {holder}",
-  "teamLobby.seatsLine":
-    "Незаетите места се запълват при края на времето: първо играчи, после ботове.",
+  "teamLobby.seatsLine": "Свободните места се заемат от ботове, щом всеки играч има място.",
   "teamLobby.sitHere": "Седни тук",
   "teamLobby.soloStarting": "Започва…",
   "teamLobby.soloTitle": "Избери героя си",
@@ -1618,7 +1617,7 @@ export default {
   "tutorial.menu.arena.signup":
     "Отвори Твоите отборни билдове и избери отбора, който направи, за да го предложиш.",
   "tutorial.menu.arena.signupDone": "Предложи отбора си",
-  "tutorial.menu.arena.signupTimeout": "Времето изтече, затова лобито избра отбор вместо теб.",
+  "tutorial.menu.arena.signupVotePicked": "Гласуването избра отбор вместо теб.",
   "tutorial.menu.arena.size": "Задай размер на отбора 2v2. Срещат се само отбори с еднакъв размер.",
   "tutorial.menu.arena.sizeDone": "Избери 2v2",
   "tutorial.menu.arena.title": "Докажи отбора си в мач 2v2 на Отборна арена.",

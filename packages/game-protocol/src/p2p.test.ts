@@ -682,6 +682,7 @@ const teamSide = {
       voterIds: ["peer-1/local", "peer-2"],
     },
   ],
+  presetVoterIds: [],
   chosen: {
     proposerId: "peer-1/local",
     reason: "votes",
@@ -699,7 +700,7 @@ const teamLobbyState: WireLobbyState = {
   ...lobbyState,
   phase: "team-lobby",
   matchId: null,
-  teamLobby: { stage: "claim", secondsLeft: 41, sides: [teamSide, null] },
+  teamLobby: { stage: "claim", sides: [teamSide, null] },
 };
 
 const ping = { id: 3, x: 200, y: 150.5, byId: "peer-1", remaining: 2.6 };
@@ -1334,7 +1335,6 @@ const VALID: readonly [string, (value: unknown) => unknown, unknown][] = [
       teamSize: 1,
       teamLobby: {
         stage: "claim",
-        secondsLeft: 41,
         sides: [{ ...teamSide, size: 1, claims: [null] }, null],
       },
     },
@@ -1346,9 +1346,8 @@ const VALID: readonly [string, (value: unknown) => unknown, unknown][] = [
       ...teamLobbyState,
       teamLobby: {
         stage: "vote",
-        secondsLeft: 0,
         sides: [
-          { ...teamSide, proposals: [], chosen: null, claims: [] },
+          { ...teamSide, proposals: [], presetVoterIds: ["peer-2"], chosen: null, claims: [] },
           {
             ...teamSide,
             captainId: null,
@@ -1370,6 +1369,11 @@ const VALID: readonly [string, (value: unknown) => unknown, unknown][] = [
   ],
   ["withdraw a proposal (#1458)", parseWireLobbyCommand, { kind: "propose", slot: null }],
   ["vote (#1458)", parseWireLobbyCommand, { kind: "vote", proposerId: "peer-2" }],
+  [
+    "vote for a random preset team (#4447)",
+    parseWireLobbyCommand,
+    { kind: "vote", proposerId: null },
+  ],
   ["claim (#1458)", parseWireLobbyCommand, { kind: "claim", slot: 1 }],
   [
     "set-profile (#3548)",
@@ -3121,12 +3125,12 @@ const MALFORMED: readonly [string, (value: unknown) => unknown, unknown][] = [
   [
     "Team Lobby of an unknown stage (#1458)",
     parseWireLobbyState,
-    { ...teamLobbyState, teamLobby: { stage: "pick", secondsLeft: 1, sides: [null, null] } },
+    { ...teamLobbyState, teamLobby: { stage: "pick", sides: [null, null] } },
   ],
   [
     "Team Lobby of one side (#1458)",
     parseWireLobbyState,
-    { ...teamLobbyState, teamLobby: { stage: "vote", secondsLeft: 1, sides: [null] } },
+    { ...teamLobbyState, teamLobby: { stage: "vote", sides: [null] } },
   ],
   [
     "Team Lobby side past MAX_TEAM_LOBBY_SIDE (#1458)",
@@ -3135,7 +3139,6 @@ const MALFORMED: readonly [string, (value: unknown) => unknown, unknown][] = [
       ...teamLobbyState,
       teamLobby: {
         stage: "vote",
-        secondsLeft: 1,
         sides: [{ ...teamSide, size: MAX_TEAM_LOBBY_SIDE + 1 }, null],
       },
     },
@@ -3147,7 +3150,6 @@ const MALFORMED: readonly [string, (value: unknown) => unknown, unknown][] = [
       ...teamLobbyState,
       teamLobby: {
         stage: "claim",
-        secondsLeft: 1,
         sides: [{ ...teamSide, claims: [null, null, null] }, null],
       },
     },
@@ -3159,7 +3161,6 @@ const MALFORMED: readonly [string, (value: unknown) => unknown, unknown][] = [
       ...teamLobbyState,
       teamLobby: {
         stage: "vote",
-        secondsLeft: 1,
         sides: [
           {
             ...teamSide,
@@ -3177,7 +3178,6 @@ const MALFORMED: readonly [string, (value: unknown) => unknown, unknown][] = [
       ...teamLobbyState,
       teamLobby: {
         stage: "claim",
-        secondsLeft: 1,
         sides: [
           {
             ...teamSide,
@@ -3195,13 +3195,20 @@ const MALFORMED: readonly [string, (value: unknown) => unknown, unknown][] = [
     },
   ],
   [
+    "Team Lobby preset voter that is not a peer id (#4447)",
+    parseWireLobbyState,
+    {
+      ...teamLobbyState,
+      teamLobby: { stage: "vote", sides: [{ ...teamSide, presetVoterIds: [7] }, null] },
+    },
+  ],
+  [
     "Team Lobby choice of an unknown reason (#1458)",
     parseWireLobbyState,
     {
       ...teamLobbyState,
       teamLobby: {
         stage: "claim",
-        secondsLeft: 1,
         sides: [{ ...teamSide, chosen: { ...teamSide.chosen, reason: "coin" } }, null],
       },
     },
@@ -3213,7 +3220,6 @@ const MALFORMED: readonly [string, (value: unknown) => unknown, unknown][] = [
       ...teamLobbyState,
       teamLobby: {
         stage: "claim",
-        secondsLeft: 1,
         sides: [{ ...teamSide, chosen: { ...teamSide.chosen, presetName: "Spike 8v8" } }, null],
       },
     },
@@ -3225,7 +3231,6 @@ const MALFORMED: readonly [string, (value: unknown) => unknown, unknown][] = [
       ...teamLobbyState,
       teamLobby: {
         stage: "claim",
-        secondsLeft: 1,
         sides: [{ ...teamSide, chosen: { ...teamSide.chosen, presetName: undefined } }, null],
       },
     },
@@ -3283,7 +3288,7 @@ const MALFORMED: readonly [string, (value: unknown) => unknown, unknown][] = [
   ],
   ["propose without a build (#1458)", parseWireLobbyCommand, { kind: "propose", slot: 0, size: 1 }],
   ["vote of a number (#1458)", parseWireLobbyCommand, { kind: "vote", proposerId: 2 }],
-  ["vote of null (#2872)", parseWireLobbyCommand, { kind: "vote", proposerId: null }],
+  ["vote naming nobody (#4447)", parseWireLobbyCommand, { kind: "vote" }],
   ["claim of a string (#1458)", parseWireLobbyCommand, { kind: "claim", slot: "1" }],
   ["claim of null (#2872)", parseWireLobbyCommand, { kind: "claim", slot: null }],
   ["claim of NaN (#1458)", parseWireLobbyCommand, { kind: "claim", slot: Number.NaN }],

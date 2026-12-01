@@ -170,7 +170,9 @@ equipo** están solo en **Creador de equipos**, y no eliges ninguna antes de la
 sala. En **Partida alojada**, cuando el anfitrión empieza, la sala abre la
 [Sala de equipo](modes.md#sala-de-equipo): propón ahí una build de equipo, haz
 clic en una carta, que muestra las armas y habilidades de cada miembro, para
-votar por una, y luego haz clic en un asiento para tomar uno de sus personajes.
+votar por una, o vota por **Equipo predefinido al azar**, y luego haz clic en un
+asiento para tomar uno de sus personajes. Cada paso espera a que todos los
+jugadores lo hayan hecho.
 Los asientos muestran a los jugadores y sus profesiones; el nombre de un
 personaje se ve en la partida.
 

@@ -1514,12 +1514,12 @@ export default {
   "teamLobby.leave": "Ieși",
   "teamLobby.noPlayableTeamBuilds":
     "Niciunul dintre buildurile tale de echipă nu se poate juca. Repară unul în Constructorul de echipe.",
-  "teamLobby.noProposals": "Fără propuneri: joacă o echipă presetată aleatorie",
   "teamLobby.noTeamBuildNamed": "Niciun build de echipă numit „{query}”.",
   "teamLobby.noTeamBuildOf":
     "Niciun build de echipă de {size} jucători — creează unul în Constructorul de echipe.",
   "teamLobby.noTeamBuilds": "Nu ai builduri de echipă. Creează unul în Constructorul de echipe.",
   "teamLobby.openSeat": "Liber: build {professions}",
+  "teamLobby.presetVote": "Echipă presetată aleatorie",
   "teamLobby.proposals": "Propuneri",
   "teamLobby.proposeBuild": "Propune {name}",
   "teamLobby.proposed": "propus",
@@ -1527,8 +1527,7 @@ export default {
   "teamLobby.search": "Caută în buildurile tale de echipă…",
   "teamLobby.searchLabel": "Caută în buildurile tale de echipă",
   "teamLobby.seatLabel": "{professions}: {holder}",
-  "teamLobby.seatsLine":
-    "Locurile neocupate se completează când expiră timpul: mai întâi jucători, apoi boți.",
+  "teamLobby.seatsLine": "Locurile libere sunt ocupate de boți după ce fiecare jucător are un loc.",
   "teamLobby.sitHere": "Stai aici",
   "teamLobby.soloStarting": "Începe…",
   "teamLobby.soloTitle": "Alege-ți personajul",
@@ -1700,8 +1699,7 @@ export default {
   "tutorial.menu.arena.signup":
     "Deschide Buildurile tale de echipă și alege echipa pe care ai făcut-o ca s-o propui.",
   "tutorial.menu.arena.signupDone": "Propune-ți echipa",
-  "tutorial.menu.arena.signupTimeout":
-    "Timpul a expirat, așa că lobby-ul a ales o echipă pentru tine.",
+  "tutorial.menu.arena.signupVotePicked": "Votul a ales o echipă pentru tine.",
   "tutorial.menu.arena.size":
     "Setează mărimea echipei la 2v2. Se întâlnesc doar echipe de aceeași mărime.",
   "tutorial.menu.arena.sizeDone": "Alege 2v2",

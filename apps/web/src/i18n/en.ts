@@ -1431,11 +1431,11 @@ export const en = {
   "teamLobby.leave": "Leave",
   "teamLobby.noPlayableTeamBuilds":
     "None of your Team Builds is playable. Fix one in Team Builder.",
-  "teamLobby.noProposals": "No proposals: a random preset team plays",
   "teamLobby.noTeamBuildNamed": "No Team Build named “{query}”.",
   "teamLobby.noTeamBuildOf": "No {size}-player Team Builds — make one in the Team Builder.",
   "teamLobby.noTeamBuilds": "You have no Team Builds. Make one in Team Builder.",
   "teamLobby.openSeat": "Open: {professions} build",
+  "teamLobby.presetVote": "Random preset team",
   "teamLobby.proposals": "Proposals",
   "teamLobby.proposeBuild": "Propose {name}",
   "teamLobby.proposed": "proposed",
@@ -1443,8 +1443,7 @@ export const en = {
   "teamLobby.search": "Search your Team Builds…",
   "teamLobby.searchLabel": "Search your Team Builds",
   "teamLobby.seatLabel": "{professions}: {holder}",
-  "teamLobby.seatsLine":
-    "Unclaimed seats are filled when the clock ends: players first, then bots.",
+  "teamLobby.seatsLine": "Free seats are filled with bots once every player has a seat.",
   "teamLobby.sitHere": "Sit here",
   "teamLobby.soloStarting": "Starting…",
   "teamLobby.soloTitle": "Choose your character",
@@ -1611,7 +1610,7 @@ export const en = {
   "tutorial.menu.arena.queueDone": "Join the queue",
   "tutorial.menu.arena.signup": "Open Your Team Builds and choose the team you made to propose it.",
   "tutorial.menu.arena.signupDone": "Propose your team",
-  "tutorial.menu.arena.signupTimeout": "Time ran out, so the lobby picked a team for you.",
+  "tutorial.menu.arena.signupVotePicked": "The vote picked a team for you.",
   "tutorial.menu.arena.size":
     "Set the team size to 2v2. Only teams of the same size are matched against each other.",
   "tutorial.menu.arena.sizeDone": "Pick 2v2",
