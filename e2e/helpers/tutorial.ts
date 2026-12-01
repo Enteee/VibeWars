@@ -682,7 +682,7 @@ export function learnTests(mapId: string): void {
       await expect.poll(() => hasSaid("High ground sees further."), { timeout: 5_000 }).toBe(true);
     }).toPass({ timeout: 90_000 });
     await expect
-      .poll(() => hasSaid("Shh. Don't wake them. We go under."), { timeout: 15_000 })
+      .poll(() => hasSaid("Through the tunnel. Mind the lava."), { timeout: 15_000 })
       .toBe(true);
   });
 
@@ -696,9 +696,9 @@ export function learnTests(mapId: string): void {
     const target = page.locator(".hud-target");
     // Station 11 (#3326): west along the second row, round to the tunnel's west
     // steps, an Alt walk down into its west half, on through its east half
-    // under the sleeping guard, and up the far steps to the mark.
+    // along the lane the lava leaves (#4555), and up the far steps to the mark.
     await expect
-      .poll(() => hasSaid("Shh. Don't wake them. We go under."), { timeout: 15_000 })
+      .poll(() => hasSaid("Through the tunnel. Mind the lava."), { timeout: 15_000 })
       .toBe(true);
     await expect(frame).toHaveAttribute("data-mark-layer", "1");
     // A walk that stuck says where (#3379): which leg, from where, and on
@@ -746,8 +746,7 @@ export function learnTests(mapId: string): void {
       }).toPass({ timeout: 90_000 });
     }
     // One click each, then a wait for the walk: an Alt click from inside
-    // the tunnel goes back up onto the rock (#3234), where the guard bars
-    // the way east.
+    // the tunnel goes back up onto the rock (#3234).
     await expect(async () => {
       await page.keyboard.down("Alt");
       await walkTo(IN_THE_TUNNEL_WEST, LONG_STRIDE);
@@ -758,7 +757,7 @@ export function learnTests(mapId: string): void {
       await walkTo(IN_THE_TUNNEL_EAST, LONG_STRIDE);
       await expect(() => near(IN_THE_TUNNEL_EAST, 100)).toPass({ timeout: 20_000 });
     }).toPass({ timeout: 60_000 });
-    const quiet = "Not a peep. Tunnels hide you from whoever's above.";
+    const quiet = "Tunnels hide you from whoever's above, and the lava stays below.";
     await expect(async () => {
       if (await hasSaid(quiet)) {
         return;

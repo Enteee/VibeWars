@@ -392,10 +392,8 @@ import {
 } from "./body-reactions.js";
 import { lyingPose } from "./lying-pose.js";
 import {
-  SLEEPER_Z_WIDTH,
   mistGateCommands,
   parasolCommands,
-  sleeperCommands,
   type PropCommand,
   type TutorialProp,
 } from "./tutorial-props.js";
@@ -603,7 +601,6 @@ import {
   BODY_EDGE_WIDTH,
   SELF_RIM,
   formAuraBreath,
-  paintBodyDisc,
   paintBodyMarks,
   paintFormAura,
   paintFigureGround,
@@ -3545,15 +3542,14 @@ export class ArenaScene extends Phaser.Scene {
 
   /**
    * The props (#3326) just over their layer's walls' depth, lit where they
-   * lie: a sleeper on top of a wall, lifted by the layer's height and the
-   * wall's; a parasol (#3332) or the mist gate (#3334) on the layer's
-   * ground, by the layer's alone.
+   * stand: a parasol (#3332) or the mist gate (#3334) on the layer's
+   * ground, lifted by the layer's height.
    */
   private drawProps(): void {
     for (const graphics of this.propGraphics.values()) {
       graphics.clear();
     }
-    const { ground, layerCount } = this.snapshot.structure;
+    const { ground } = this.snapshot.structure;
     for (const prop of this.props) {
       const depth = renderOrder({ kind: "wall-top", layer: prop.layer });
       let g = this.propGraphics.get(depth);
@@ -3561,53 +3557,18 @@ export class ArenaScene extends Phaser.Scene {
         g = this.add.graphics().setDepth(depth);
         this.propGraphics.set(depth, g);
       }
-      const onWall = prop.kind === "sleeper" && layerCount > 1;
-      const lift = elevationOf(prop.layer, ground) + (onWall ? WALL_HEIGHT : 0);
+      const lift = elevationOf(prop.layer, ground);
       const tint = this.tintAt(prop.position, prop.layer);
       const lit = (colour: number): number =>
         tint === undefined ? colour : multiplyColour(colour, tint);
       const commands: readonly PropCommand[] =
-        prop.kind === "sleeper"
-          ? sleeperCommands(prop.position, prop.facing, this.now, this.reducedMotion)
-          : prop.kind === "mist-gate"
-            ? mistGateCommands(prop.position, this.now, this.reducedMotion)
-            : parasolCommands(prop.position);
+        prop.kind === "mist-gate"
+          ? mistGateCommands(prop.position, this.now, this.reducedMotion)
+          : parasolCommands(prop.position);
       g.save();
       g.translateCanvas(0, -lift);
       for (const command of commands) {
         switch (command.kind) {
-          case "glow":
-            g.fillStyle(command.colour, command.alpha / 2);
-            g.fillCircle(command.at.x, command.at.y, command.radius);
-            g.fillStyle(command.colour, command.alpha);
-            g.fillCircle(command.at.x, command.at.y, command.radius / 2);
-            break;
-          case "body":
-            paintBodyDisc(phaserPainter(g), {
-              x: command.at.x,
-              y: command.at.y,
-              r: command.radius,
-              facing: command.facing,
-              team: command.team,
-              weaponId: undefined,
-              offhandId: undefined,
-              frame: REST_FRAME,
-              cape: undefined,
-              tint,
-            });
-            break;
-          case "z": {
-            const { at, size } = command;
-            const half = size / 2;
-            g.lineStyle(SLEEPER_Z_WIDTH, command.colour, command.alpha);
-            g.beginPath();
-            g.moveTo(at.x - half, at.y - half);
-            g.lineTo(at.x + half, at.y - half);
-            g.lineTo(at.x - half, at.y + half);
-            g.lineTo(at.x + half, at.y + half);
-            g.strokePath();
-            break;
-          }
           case "shape":
             g.fillStyle(lit(command.colour), command.alpha);
             tracePath(g, command.outline);

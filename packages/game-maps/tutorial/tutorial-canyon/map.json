@@ -2202,6 +2202,36 @@
       }
     },
     {
+      "id": "tunnel-lava",
+      "kind": "molten",
+      "layer": 0,
+      "area": {
+        "kind": "polygon",
+        "points": [
+          {
+            "x": 2120,
+            "y": 450
+          },
+          {
+            "x": 2760,
+            "y": 450
+          },
+          {
+            "x": 2760,
+            "y": 570
+          },
+          {
+            "x": 2500,
+            "y": 650
+          },
+          {
+            "x": 2120,
+            "y": 580
+          }
+        ]
+      }
+    },
+    {
       "id": "bad-ground-mire",
       "kind": "mire",
       "layer": 1,
