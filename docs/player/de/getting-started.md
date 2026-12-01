@@ -35,7 +35,7 @@ PvX-Build, nach ihm benannt.
 1. Drück **Neuer Charakter**.
 2. Wähle eine **Primärklasse**, das, was dein Charakter hauptsächlich ist, und eine
    **Sekundärklasse**, die dir ihre Skills leiht, aber nicht ihr Primärattribut.
-   Im Match zeigt das Abzeichen über jedem Charakter das Symbol seiner Primärklasse in der Farbe seiner Sekundärklasse.
+   Überall, wo ein Charakter gezeigt wird, im Match, in den Menüs und im HUD, ist sein Klassensymbol das seiner Primärklasse in der Farbe seiner Sekundärklasse, ohne Sekundärklasse blass.
 3. Fülle die **Skill-Leiste** mit acht Skills aus der Skill-Bibliothek.
 4. Vergib deine **Attributpunkte**. Ein Attribut macht die Skills stärker, die es
    nutzen; die Zahlen in der Beschreibung eines Skills ändern sich, während du

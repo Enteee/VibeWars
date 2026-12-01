@@ -35,7 +35,7 @@ daarnaar genoemd.
 2. Kies een **primaire klasse**, wat je personage vooral is, en een
    **secundaire klasse**, die je zijn skills leent maar niet zijn primaire
    attribuut.
-   In een match toont de badge boven elk personage het icoon van zijn primaire klasse in de kleur van zijn secundaire klasse.
+   Overal waar een personage te zien is, in een match, in de menu's of in de HUD, is zijn klasse-icoon dat van zijn primaire klasse in de kleur van zijn secundaire klasse, of bleek zonder secundaire.
 3. Vul de **Skillbalk** met acht skills uit de skillbibliotheek.
 4. Besteed je **attribuutpunten**. Een attribuut maakt de skills die het
    gebruiken sterker; de getallen in de beschrijving van een skill veranderen

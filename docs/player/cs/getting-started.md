@@ -18,7 +18,7 @@ Na telefonu drženém na výšku je lišta schovaná za tlačítkem vlevo nahoř
 Tvoje postavy jsou karty v **Tvůrci postav**, od nejnovější, a postava vylosovaná při tvém prvním spuštění je vždy poslední: PvX build, který nese její jméno.
 
 1. Stiskni **Nová postava**.
-2. Vyber **primární povolání**, tedy to, čím tvoje postava hlavně je, a **sekundární povolání**, které ti propůjčí své dovednosti, ale ne svůj primární atribut. V zápase ukazuje odznak nad každou postavou ikonu jejího primárního povolání v barvě jejího sekundárního povolání.
+2. Vyber **primární povolání**, tedy to, čím tvoje postava hlavně je, a **sekundární povolání**, které ti propůjčí své dovednosti, ale ne svůj primární atribut. Kdekoli se postava ukazuje, v zápase, v nabídkách i v rozhraní, je ikonou jejího povolání ikona jejího primárního povolání v barvě jejího sekundárního povolání, bez sekundárního bledá.
 3. Naplň **lištu dovedností** osmi dovednostmi z knihovny dovedností.
 4. Rozděl **body atributů**. Atribut posiluje dovednosti, které ho používají; čísla v popisu dovednosti se mění, jak body utrácíš.
 5. Stiskni **Uložit**.

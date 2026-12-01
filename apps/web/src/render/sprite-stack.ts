@@ -1346,10 +1346,12 @@ export function bakedCape(
   return { ...baked, state: baked.flipped ? mirroredCape(state) : state };
 }
 
-/** The profession badge on top of a figure (ADR-0057): a dark disc with a rim, the glyph pale on it. */
+/**
+ * The profession badge on top of a figure (ADR-0057): a dark disc with a
+ * rim, the glyph on it in `professionGlyphTint`.
+ */
 export const STACK_BADGE_RIM = 0x14100c;
 export const STACK_BADGE_FILL = 0x2c2620;
-export const STACK_GLYPH_TINT = 0xf4ead0;
 
 /**
  * The badge disc on top of a figure of body radius `r`, `tall` radii
