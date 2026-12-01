@@ -53,14 +53,13 @@ const CHAINS = [0.25, 0.75] as const;
 const PAD_RIM = 2.5;
 const PAD_RIM_ALPHA = 0.45;
 /**
- * The platform's shadow on the pad: offset to the south-east by the sun,
- * further the higher it hangs, and fainter: darkest at the foot (#4380).
+ * The platform's shadow on the pad: thrown away from the map's sun,
+ * further the higher it hangs, and fainter: darkest at the foot (#4380,
+ * #4479).
  */
 export const LIFT_SHADOW = 0x000000;
 const SHADOW_FOOT_ALPHA = 0.35;
 const SHADOW_HEAD_ALPHA = 0.12;
-const SHADOW_OFFSET = 4;
-const SHADOW_REACH = 0.25;
 /** How far the shadow's soft edge spreads past it, and how much fainter it is. */
 const SHADOW_SOFT = 3;
 const SHADOW_SOFT_SHARE = 0.5;
@@ -169,26 +168,36 @@ function ends(frame: LiftFrame, height: number): readonly (readonly [Vec2, Vec2]
 }
 
 /**
- * The platform's shadow on the pad at `height`, `progress` of the way up:
- * south-east of it by the sun, kept on the pad, a fainter soft edge round it.
+ * The platform's shadow on the pad, `progress` of the way up: `shadow`,
+ * where the sun throws it from the top, scaled to how far up it is, kept
+ * on the pad, a fainter soft edge round it. None where it would fall
+ * under the platform.
  */
 function platformShadow(
   painter: StructurePainter,
   frame: LiftFrame,
-  height: number,
+  shadow: Vec2,
   progress: number,
 ): void {
   const { left, top, right, bottom, foot } = frame;
-  const offset = SHADOW_OFFSET + (height - foot) * SHADOW_REACH;
+  const risen = Math.min(1, Math.max(0, progress));
+  const dx = shadow.x * risen;
+  const dy = shadow.y * risen;
+  if (Math.hypot(dx, dy) < 0.5) {
+    return;
+  }
   const alpha = liftShadowAlpha(progress);
   for (const [spread, share] of [
     [0, 1],
     [SHADOW_SOFT, SHADOW_SOFT_SHARE],
   ] as const) {
-    const x = Math.max(left, left + offset - spread);
-    const y = Math.max(top, top + offset - spread);
-    const width = Math.min(right, right + offset + spread) - x;
-    const depth = Math.min(bottom, bottom + offset + spread) - y;
+    const x = Math.max(left, left + dx - spread);
+    const y = Math.max(top, top + dy - spread);
+    const width = Math.min(right, right + dx + spread) - x;
+    const depth = Math.min(bottom, bottom + dy + spread) - y;
+    if (width <= 0 || depth <= 0) {
+      continue;
+    }
     painter.fillStyle(LIFT_SHADOW, alpha * share);
     painter.fillRect(x, y - foot, width, depth);
   }
@@ -196,19 +205,20 @@ function platformShadow(
 
 /**
  * The platform where `lift` has it, drawn every frame: its shadow on the
- * pad, its chains from the beam, its underside and planks; on its way, bars across both ends and a
+ * pad, `shadow` from it at the top of its rise (none for zero), its chains from the beam, its underside and planks; on its way, bars across both ends and a
  * chevron the way it goes.
  */
 export function liftPlatform(
   painter: StructurePainter,
   frame: LiftFrame,
   lift: RenderableLift,
+  shadow: Vec2,
 ): void {
   const { left, top, right, bottom, head, line, palette } = frame;
   const height = heightAt(frame, lift.progress);
   const beam = head + BEAM_OVER;
   const middle = (top + bottom) / 2;
-  platformShadow(painter, frame, height, lift.progress);
+  platformShadow(painter, frame, shadow, lift.progress);
   painter.lineStyle(line * 1.5, palette.rampPanel, 1);
   for (const share of CHAINS) {
     const x = left + share * (right - left);

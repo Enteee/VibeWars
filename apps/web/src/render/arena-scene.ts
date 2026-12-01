@@ -6115,6 +6115,7 @@ export class ArenaScene extends Phaser.Scene {
     for (const graphics of this.liftGraphics.values()) {
       graphics.clear();
     }
+    const sun = this.snapshot.structure.lighting?.sun;
     this.liftFrames.forEach(({ frame, upperLayer }, at) => {
       // No state for it yet (the menu fight, a preview, the first frames):
       // the platform rests at its foot, never an empty pad (#4380).
@@ -6125,7 +6126,10 @@ export class ArenaScene extends Phaser.Scene {
         graphics = this.add.graphics().setDepth(depth);
         this.liftGraphics.set(depth, graphics);
       }
-      liftPlatform(graphics, frame, lift);
+      // Thrown from the top of its rise, as a deck one layer up throws its own (#4479).
+      const shadow =
+        sun === undefined ? { x: 0, y: 0 } : sunShadowOffset(sun, frame.head - frame.foot);
+      liftPlatform(graphics, frame, lift, shadow);
     });
   }
 
