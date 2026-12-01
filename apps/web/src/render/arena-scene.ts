@@ -1100,8 +1100,16 @@ export class ArenaScene extends Phaser.Scene {
    * tunnel's index: tops and side faces, faded with its cover.
    */
   private readonly decksOverTunnels = new Map<number, Phaser.GameObjects.Graphics[]>();
-  /** The wall-top texture sprites over each tunnel (#3808), faded with its cover. */
+  /**
+   * What of the walls over each tunnel draws on its own (#3418, #4544):
+   * boxes, gates and the edges over their stone, faded with its cover and
+   * while its outline shows.
+   */
+  private readonly wallsOverTunnels = new Map<number, Phaser.GameObjects.Graphics[]>();
+  /** The wall-top texture sprites over each tunnel (#3808), faded as its walls are. */
   private readonly wallTexturesOverTunnels = new Map<number, Phaser.GameObjects.TileSprite[]>();
+  /** The deck texture sprites over each tunnel (#3808), faded with its cover. */
+  private readonly deckTexturesOverTunnels = new Map<number, Phaser.GameObjects.TileSprite[]>();
   /** The outside land's texture on the wall tops (#3808): stencils, sprites, light and edges. */
   private wallTextures: Phaser.GameObjects.GameObject[] = [];
   /** The floor, map and structure graphics, cut to the camera every frame (#3240). */
@@ -5471,10 +5479,18 @@ export class ArenaScene extends Phaser.Scene {
       graphics.destroy();
     }
     this.decksOverTunnels.clear();
-    for (const sprite of [...this.wallTexturesOverTunnels.values()].flat()) {
+    for (const graphics of [...this.wallsOverTunnels.values()].flat()) {
+      graphics.destroy();
+    }
+    this.wallsOverTunnels.clear();
+    for (const sprite of [
+      ...[...this.wallTexturesOverTunnels.values()].flat(),
+      ...[...this.deckTexturesOverTunnels.values()].flat(),
+    ]) {
       sprite.destroy();
     }
     this.wallTexturesOverTunnels.clear();
+    this.deckTexturesOverTunnels.clear();
     const covers = tunnelCoverBoxes(next.structure);
     // What each wall draws, by layer, for its top's and faces' textures (#3808, #4310).
     const drawnWalls = new Map<number, TexturedWall[]>();
@@ -5504,8 +5520,7 @@ export class ArenaScene extends Phaser.Scene {
         const flat = next.structure.layerCount === 1;
         const look = wall.look === "door" ? doorPalette(palette) : palette;
         // A shut gate over a tunnel fades whole with its cover: it is small (#3418).
-        const shut =
-          over === undefined ? g : this.overTunnel(over, { kind: "wall", layer: wall.layer });
+        const shut = over === undefined ? g : this.wallOverTunnel(over, wall.layer);
         shut.save();
         shut.translateCanvas(0, -base);
         GATE_ART.shut[wall.look](this.gatePainter(shut), wall, {
@@ -5528,7 +5543,7 @@ export class ArenaScene extends Phaser.Scene {
       }
       const lit = litStructurePalette(palette, next.lighting, wall, wall.layer);
       // A rock wall is one rock (#4379), in its own art: it shuts the stone of a wall behind it.
-      // Over a tunnel it draws built, as its pieces fade with the cover (no map has one).
+      // Over a tunnel it draws built, as its pieces fade with the cover (no rock wall is over one).
       if (wall.rock === true && held === undefined && over === undefined) {
         const flat = next.structure.layerCount === 1;
         const box = texturedWall(
@@ -5653,6 +5668,7 @@ export class ArenaScene extends Phaser.Scene {
       ...[...this.tunnelCovers.values()].flatMap(({ ground, seam }) => [ground, seam]),
       ...[...this.waterOverTunnels.values()].map(({ surface }) => surface),
       ...[...this.decksOverTunnels.values()].flat(),
+      ...[...this.wallsOverTunnels.values()].flat(),
       ...this.coversDrawn.flatMap(({ graphics }) =>
         graphics instanceof Phaser.GameObjects.Graphics ? [graphics] : [],
       ),
@@ -5740,7 +5756,7 @@ export class ArenaScene extends Phaser.Scene {
    * The ground over the tunnel the local body is in, and the paving, decks,
    * walls and breakables on it (#3272, #3352, #3418), cut away (#3234): they fade to `TUNNEL_CUTAWAY_ALPHA` and stop
    * hiding whoever is in that tunnel, and fade back in once the body leaves. At once under reduced
-   * motion.
+   * motion. Its walls also fade while its outline shows (#4544), so the outline is never under them.
    */
   private cutAwayTunnels(dt: number): void {
     const self = this.snapshot.actors.find(({ team }) => team === "self");
@@ -5782,8 +5798,23 @@ export class ArenaScene extends Phaser.Scene {
       for (const piece of this.decksOverTunnels.get(at) ?? []) {
         piece.setAlpha(ground.alpha);
       }
-      for (const sprite of this.wallTexturesOverTunnels.get(at) ?? []) {
+      for (const sprite of this.deckTexturesOverTunnels.get(at) ?? []) {
         sprite.setAlpha(ground.alpha);
+      }
+      // A wall over it also fades while its outline shows (#4544), so the
+      // outline is not under it; what is under the ground over it stays hidden.
+      const walls = [
+        ...(this.wallsOverTunnels.get(at) ?? []),
+        ...(this.wallTexturesOverTunnels.get(at) ?? []),
+      ];
+      const wallTarget = inside.has(at) || shown ? TUNNEL_CUTAWAY_ALPHA : 1;
+      const wallAlpha = walls[0]?.alpha ?? wallTarget;
+      if (wallAlpha !== wallTarget) {
+        const next =
+          wallAlpha < wallTarget
+            ? Math.min(wallTarget, wallAlpha + step)
+            : Math.max(wallTarget, wallAlpha - step);
+        walls.forEach((piece) => piece.setAlpha(next));
       }
       const water = this.waterOverTunnels.get(at);
       water?.surface.setAlpha(ground.alpha);
@@ -6405,6 +6436,13 @@ export class ArenaScene extends Phaser.Scene {
     return graphics;
   }
 
+  /** Graphics of its own for a wall over `tunnel`, at its layer's wall depth (#4544). */
+  private wallOverTunnel(tunnel: number, layer: number): Phaser.GameObjects.Graphics {
+    const graphics = this.add.graphics().setDepth(renderOrder({ kind: "wall", layer }));
+    this.wallsOverTunnels.set(tunnel, [...(this.wallsOverTunnels.get(tunnel) ?? []), graphics]);
+    return graphics;
+  }
+
   /**
    * The graphics `deck`'s top draws in: its layer's, or its own for a top
    * walked under, faded as an overhang is while a body is under it (#3312).
@@ -6761,7 +6799,7 @@ export class ArenaScene extends Phaser.Scene {
     const triangles = shapeTriangles(wall);
     for (const { tunnel, box } of pieces) {
       const painter = clippedPainter(
-        tunnel === undefined ? g : this.overTunnel(tunnel, { kind: "wall", layer: wall.layer }),
+        tunnel === undefined ? g : this.wallOverTunnel(tunnel, wall.layer),
         box,
       );
       painter.fillStyle(palette.wallFace, 1);
@@ -6883,7 +6921,7 @@ export class ArenaScene extends Phaser.Scene {
         if (group === undefined) {
           this.wallTextures.push(...sprites, ...faded);
         } else {
-          this.decksOverTunnels.set(group, [...(this.decksOverTunnels.get(group) ?? []), ...faded]);
+          this.wallsOverTunnels.set(group, [...(this.wallsOverTunnels.get(group) ?? []), ...faded]);
           this.wallTexturesOverTunnels.set(group, [
             ...(this.wallTexturesOverTunnels.get(group) ?? []),
             ...sprites,
@@ -6968,8 +7006,8 @@ export class ArenaScene extends Phaser.Scene {
         overhang: 1,
       });
     } else if (tunnel !== undefined) {
-      this.wallTexturesOverTunnels.set(tunnel, [
-        ...(this.wallTexturesOverTunnels.get(tunnel) ?? []),
+      this.deckTexturesOverTunnels.set(tunnel, [
+        ...(this.deckTexturesOverTunnels.get(tunnel) ?? []),
         sprite,
       ]);
     } else {
