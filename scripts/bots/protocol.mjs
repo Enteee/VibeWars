@@ -18,6 +18,7 @@
  */
 
 import { WORKDAY, clock, isProposalId, proposalName } from "./reboot.mjs";
+import { deletingLine, formatBranchProposal } from "./hub-branch-proposal.mjs";
 import { isSleepId } from "./hub-sleep.mjs";
 import { roleOf } from "./staff.mjs";
 
@@ -1252,7 +1253,10 @@ export function parseSleepNotice(raw) {
 }
 
 /**
- * @typedef {{ proposal: import("./hub-branch-proposal.mjs").BranchProposal, messageId: number | null }} OpenBranchProposal
+ * The posted branch proposal: `running` once the operator approved it and
+ * hubd is deleting (#4518).
+ *
+ * @typedef {{ proposal: import("./hub-branch-proposal.mjs").BranchProposal, messageId: number | null, running: boolean }} OpenBranchProposal
  */
 
 /**
@@ -1401,17 +1405,32 @@ export function routeAnswer(raw, store, context) {
     if (branchTap !== null) {
       const [, id = "", decision] = branchTap;
       const branches = context.branchProposal;
-      if (branches?.proposal.id !== id) {
-        return { ...none, immediate: [ack("This proposal no longer applies")] };
-      }
       // As for a question: the tap must be on the proposal's own message.
-      if (branches.messageId === null || message.message_id !== branches.messageId) {
-        return { ...none, immediate: [ack(undefined)] };
+      // One that is not is answered, never left spinning (#4518).
+      if (
+        branches?.proposal.id !== id ||
+        branches.messageId === null ||
+        message.message_id !== branches.messageId
+      ) {
+        return { ...none, immediate: [ack("This proposal is no longer open")] };
       }
+      if (branches.running) {
+        return { ...none, immediate: [ack("Already deleting")] };
+      }
+      if (decision !== "approve") {
+        return {
+          ...none,
+          immediate: [ack(undefined)],
+          branchDecision: { id, decision: "reject" },
+        };
+      }
+      // Said at once, on the toast and the message: the deletion takes a while.
+      const deleting = formatBranchProposal(branches.proposal, "deleting");
       return {
         ...none,
-        immediate: [ack(undefined)],
-        branchDecision: { id, decision: decision === "approve" ? "approve" : "reject" },
+        immediate: [ack(deletingLine(branches.proposal))],
+        paced: [{ ...deleting, edit: branches.messageId }],
+        branchDecision: { id, decision: "approve" },
       };
     }
     const sleepTap =

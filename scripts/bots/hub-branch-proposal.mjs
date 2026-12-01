@@ -81,19 +81,51 @@ export function parseBranchDecision(value) {
 }
 
 /**
- * The proposal's branches the keep rules still allow to go, on a fresh read.
+ * The proposal's branches the keep rules still allow to go, on a fresh read,
+ * and those a rule now keeps, with why (#4518): one kept name does not refuse
+ * the rest. A branch no longer listed goes on: its delete finds it gone.
  *
  * @param {BranchProposal} proposal
  * @param {readonly import("./hub-branches.mjs").BranchRow[]} rows
  * @param {import("./hub-branches.mjs").ActiveCards} active
- * @returns {BranchProposal["branches"]}
+ * @returns {{ allowed: BranchProposal["branches"], kept: { name: string, reason: string }[] }}
  */
 export function approvedBranches(proposal, rows, active) {
   const byName = new Map(rows.map((row) => [row.name, row]));
-  return proposal.branches.filter((entry) => {
+  /** @type {BranchProposal["branches"]} */
+  const allowed = [];
+  /** @type {{ name: string, reason: string }[]} */
+  const kept = [];
+  for (const entry of proposal.branches) {
     const row = byName.get(entry.name);
-    return row !== undefined && keepReason(row, active) === null;
-  });
+    const reason = row === undefined ? null : keepReason(row, active);
+    if (reason === null) {
+      allowed.push(entry);
+    } else {
+      kept.push({ name: entry.name, reason: `kept: ${reason}` });
+    }
+  }
+  return { allowed, kept };
+}
+
+/** At most this many failed branches are listed in the closed message. */
+const FAILED_LISTED = 10;
+
+/**
+ * How an approved deletion ended (#4518), for the proposal's message and the
+ * employee who proposed it: how many of the proposal's went, and each that
+ * did not, with why.
+ *
+ * @param {{ deleted: number, failed: readonly { name: string, reason: string }[], rateLimited: boolean }} done
+ * @param {number} total the proposal's branches
+ * @returns {string}
+ */
+export function deletionReport({ deleted, failed, rateLimited }, total) {
+  const counted = `${String(deleted)} of ${String(total)}`;
+  const head = rateLimited ? `Stopped: GitHub rate limit, ${counted} done` : `Deleted ${counted}`;
+  const listed = failed.slice(0, FAILED_LISTED).map(({ name, reason }) => `• ${name}: ${reason}`);
+  const more = failed.length - listed.length;
+  return [head, ...listed, ...(more > 0 ? [`and ${String(more)} more`] : [])].join("\n");
 }
 
 /**
@@ -113,15 +145,28 @@ export function settleAction(proposal, decision, now) {
 }
 
 /**
- * @typedef {{ outcome: "approved" | "rejected" | "expired" | "void", note: string, at: number }} BranchClosed
+ * @typedef {{ outcome: "approved" | "rejected" | "expired" | "void" | "interrupted", note: string, at: number }} BranchClosed
  */
 
 /**
- * The proposal as posted in the Operator topic, or edited once closed, which
- * takes its buttons away. Plain text, no entities: branch names are not ours.
+ * What an approved proposal says while hubd deletes it (#4518).
  *
  * @param {BranchProposal} proposal
- * @param {BranchClosed | null} [closed]
+ * @returns {string}
+ */
+export function deletingLine(proposal) {
+  const n = proposal.branches.length;
+  return `Deleting ${String(n)} branch${n === 1 ? "" : "es"}…`;
+}
+
+/**
+ * The proposal as posted in the Operator topic, or edited once tapped or
+ * closed, which takes its buttons away: `"deleting"` while an approved run
+ * goes (#4518), then how it closed. Plain text, no entities: branch names are
+ * not ours.
+ *
+ * @param {BranchProposal} proposal
+ * @param {BranchClosed | "deleting" | null} [closed]
  * @returns {{ text: string, entities: never[], replyMarkup?: { inline_keyboard: { text: string, callback_data: string }[][] } }}
  */
 export function formatBranchProposal(proposal, closed = null) {
@@ -131,13 +176,17 @@ export function formatBranchProposal(proposal, closed = null) {
   const body = [head, ...listed, ...(more > 0 ? [`+${String(more)} more`] : [])];
   if (closed !== null) {
     const footer =
-      closed.outcome === "approved"
-        ? "✅ Approved"
-        : closed.outcome === "rejected"
-          ? "❌ Rejected"
-          : closed.outcome === "expired"
-            ? "⌛ Lapsed unanswered"
-            : `⚠️ No longer applies: ${closed.note}`;
+      closed === "deleting"
+        ? `⏳ ${deletingLine(proposal)}`
+        : closed.outcome === "approved"
+          ? `✅ ${closed.note}`
+          : closed.outcome === "rejected"
+            ? "❌ Rejected"
+            : closed.outcome === "expired"
+              ? "⌛ Lapsed unanswered"
+              : closed.outcome === "interrupted"
+                ? `⚠️ Interrupted after ${closed.note}`
+                : `⚠️ No longer applies: ${closed.note}`;
     return { text: [...body, footer].join("\n"), entities: [] };
   }
   return {
@@ -174,7 +223,8 @@ export function parseBranchNotice(raw) {
     (outcome === "approved" ||
       outcome === "rejected" ||
       outcome === "expired" ||
-      outcome === "void") &&
+      outcome === "void" ||
+      outcome === "interrupted") &&
     typeof note === "string"
     ? { branchClosed, outcome, note }
     : null;
