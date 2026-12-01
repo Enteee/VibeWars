@@ -548,7 +548,7 @@ export function bridgeStation(site: BridgeStationSite): Station {
 
 /**
  * Station 11 (playbook §11), in the canyon: through the
- * `tunnel` on `under`, beneath the guard asleep on top, to the mark at
+ * `tunnel` on `under`, past its lava flow, to the mark at
  * `mark` on `above`. Each half of it, west and east of its middle, latches
  * once the player has stood in it underground, in either order. Done on
  * the mark with both halves walked.
