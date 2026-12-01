@@ -840,6 +840,22 @@
       "width": 500,
       "height": 200,
       "layer": 2
+    },
+    {
+      "kind": "rect",
+      "x": 1500,
+      "y": 195,
+      "width": 30,
+      "height": 50,
+      "layer": 1
+    },
+    {
+      "kind": "rect",
+      "x": 1690,
+      "y": 195,
+      "width": 30,
+      "height": 50,
+      "layer": 1
     }
   ],
   "zones": [
