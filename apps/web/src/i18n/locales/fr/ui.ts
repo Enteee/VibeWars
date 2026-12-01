@@ -1547,6 +1547,8 @@ export default {
   "teamLobby.spectating": "Les équipes choisissent leurs builds",
   "teamLobby.teamNote": "Équipe : {team}",
   "teamLobby.voteTitle": "Choisis un build d'équipe",
+  "teamLobby.waitingFor": "En attente de : {names}",
+  "teamLobby.waitingMore": "+{count} autres",
   "teamLobby.withdrawProposal": "Retirer la proposition : {name}",
   "teamLobby.yourVote": "Ton vote ✓",
 

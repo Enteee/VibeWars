@@ -25,6 +25,8 @@ import {
   type SoloChoice,
   type TeamLobbyCallbacks,
   type TeamLobbyScreen,
+  waitingFor,
+  waitingLine,
 } from "./team-lobby-screen.js";
 
 // The figure draws on a canvas, which Node has none of: a bare one,
@@ -365,6 +367,37 @@ describe("the Team Lobby's words (#1460)", () => {
     expect(drawerShowing(4, 1)).toBe("Showing 4-player builds · 1 other hidden");
     expect(drawerShowing(4, 2)).toBe("Showing 4-player builds · 2 others hidden");
     expect(noTeamBuildNamed("zzz")).toBe("No Team Build named “zzz”.");
+  });
+});
+
+describe("who the Team Lobby waits for (#4529)", () => {
+  const team0 = PLAYERS.filter((p) => p.team === 0);
+  const away = { ...player("dara", "Dara", 0), away: true };
+
+  it("in the vote, only a human who voted for nothing: not a proposal's voter, a preset voter, a bot or the away", () => {
+    const side = voteSide([proposal("aria", ["aria"])], ["brann"]);
+    expect(waitingFor("vote", side, [...team0, away])).toEqual(["Cass"]);
+    // A moved vote still counts as one.
+    expect(
+      waitingFor("vote", voteSide([proposal("aria", ["cass", "aria", "brann"])]), team0),
+    ).toEqual([]);
+  });
+
+  it("in the claim, a human without a seat while one is free, not once every seat is taken", () => {
+    expect(waitingFor("claim", claimSide(["aria", null, "bot", null]), [...team0, away])).toEqual([
+      "Brann",
+      "Cass",
+    ]);
+    expect(waitingFor("claim", claimSide(["aria", "brann", "bot", "eli"]), team0)).toEqual([]);
+  });
+
+  it("names them in join order, past 4 the first 3 and how many more, and nothing for none", () => {
+    expect(waitingLine([])).toBe("");
+    expect(waitingLine(["Ana", "Bo"])).toBe("Waiting for: Ana and Bo");
+    expect(waitingLine(["Ana", "Bo", "Cy", "Di"])).toBe("Waiting for: Ana, Bo, Cy, and Di");
+    expect(waitingLine(["Ana", "Bo", "Cy", "Di", "Ed"])).toBe(
+      "Waiting for: Ana, Bo, Cy, and +2 more",
+    );
   });
 });
 
@@ -890,6 +923,23 @@ describe("the Team Lobby's body (#1460)", () => {
       expect(bar.crumbs.at(-1)).toBe("Team Selection");
       expect(bar.shown).toBe(1);
     }
+  });
+
+  it("says under the stage's title whom your side still waits for, and nothing once nobody (#4529)", () => {
+    const waiting = (): FakeElement | undefined =>
+      (bar.status[0] as FakeElement | undefined)?.all("team-lobby-waiting")[0];
+    body(lobby("brann", "vote", voteSide([proposal("aria", ["aria"])])));
+    expect(waiting()?.hidden).toBe(false);
+    expect(waiting()?.text()).toBe("Waiting for: Brann and Cass");
+    refresh(lobby("brann", "vote", voteSide([proposal("aria", ["aria", "brann", "cass"])])));
+    expect(waiting()?.hidden).toBe(true);
+    // A spectator waits for nobody.
+    body(lobby("watcher", "vote", voteSide([])));
+    expect(waiting()?.hidden).toBe(true);
+    // Past 4, the first 3 and how many more.
+    const many = ["dara", "eve", "finn"].map((id) => player(id, id.toUpperCase(), 0));
+    body(lobby("aria", "claim", claimSide(["aria", null, null, null]), [...PLAYERS, ...many]));
+    expect(waiting()?.text()).toBe("Waiting for: Brann, Cass, DARA, and +2 more");
   });
 
   it("shows a spectator one line and nothing of either side", () => {

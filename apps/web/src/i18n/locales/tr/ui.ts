@@ -1453,6 +1453,8 @@ export default {
   "teamLobby.spectating": "Takımlar dizilimlerini seçiyor",
   "teamLobby.teamNote": "Takım: {team}",
   "teamLobby.voteTitle": "Bir takım dizilimi seç",
+  "teamLobby.waitingFor": "Beklenenler: {names}",
+  "teamLobby.waitingMore": "+{count} kişi daha",
   "teamLobby.withdrawProposal": "Öneriyi geri çek: {name}",
   "teamLobby.yourVote": "Oyun ✓",
 
