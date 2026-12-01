@@ -64,17 +64,22 @@ esimerkiksi _Vipu · avaa: laskuristikko_.
 Jotkin portit aukeavat sen sijaan **painelaatasta**: kivikiekko, joka painuu
 alas ja muuttuu messinginväriseksi, kun joku seisoo sen päällä. Portti sulkeutuu,
 kun viimeinen astuu pois, ja sen laatta avaa sen uudelleen puoli sekuntia
-myöhemmin. Jotkin laatat vastaavat vain yhdelle joukkueelle.
+myöhemmin. Jotkin laatat vastaavat vain yhdelle joukkueelle: sellaisessa
+laatassa on sen joukkueen muoto ja väri, ja portissa, jonka se avaa, näkyy
+sama muoto.
 
 ## Portaalit
 
 Kun kävelet **portaaliin**, ilmestyt heti sen uloskäynnille. Portaali vie vain
-yhteen suuntaan. Toimiva portaali on riimukivien rengas vedenvihreän pyörteen
-ympärillä; pois kytketty on tumma malja, jossa on katkoviivainen harmaa
+yhteen suuntaan. Toimiva portaali on riimukivien rengas hehkuvan pyörteen
+ympärillä, ja sen uloskäynti hehkuu samalla värillä, joten kartalla, jolla on
+useita portaaleja, näet, mikä uloskäynti kuuluu mihinkin. Pois kytketty on tumma malja, jossa on katkoviivainen harmaa
 rengas, ja vipu voi kytkeä sen päälle. Kun saavut, valkoinen välähdys ja
 leviävä rengas merkitsevät hetken. Hypyn jälkeen mikään portaali ei vie sinua
 uudelleen muutamaan sekuntiin, joten et voi pomppia heti takaisin; kuka
-tahansa muu pääsee silti läpi.
+tahansa muu pääsee silti läpi. Odottaessasi portaalit näyttävät sinulle
+himmeiltä, ja kunkin ympärille täyttyy ohut kaari; kun se sulkeutuu, ne vievät
+sinut taas.
 
 ## Hohtavat portit ja halkeilleet muurit
 

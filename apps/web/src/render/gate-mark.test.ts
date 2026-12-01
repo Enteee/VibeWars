@@ -6,12 +6,15 @@ import {
   GATE_PORTCULLIS_LOOK,
   SHRINE_DOOR_LOOK,
 } from "./arena-palette.js";
-import type { RenderableShape } from "./arena-snapshot.js";
+import { BODY_EDGE, teamColour, type RenderableShape } from "./arena-snapshot.js";
+import type { Team } from "./flag-objects.js";
 import {
   doorPalette,
   GATE_ART,
+  gateCentre,
   gatePalette,
   openLeaves,
+  paintGateTeamMark,
   paintPlate,
   type GateArt,
   type GateFrame,
@@ -333,15 +336,28 @@ describe("a portcullis reads up or down from its footprint, also under a cover (
   }
 });
 
+interface DrawnPlate {
+  fills: number[];
+  strokes: number[];
+  faces: number;
+  /** The colours of the shapes it fills, and of their outlines. */
+  shapes: number[];
+  outlines: number[];
+}
+
 describe("a gate's pressure plate (#3053)", () => {
-  function plate(held: boolean): { fills: number[]; strokes: number[]; faces: number } {
+  function plate(held: boolean, team?: Team): DrawnPlate {
     const fills: number[] = [];
     const strokes: number[] = [];
+    const shapes: number[] = [];
+    const outlines: number[] = [];
+    let fill = 0;
     let stroke = 0;
     let faces = 0;
     const painter: PlatePainter = {
       fillStyle: (colour) => {
         fills.push(colour);
+        fill = colour;
         if (colour === GATE_DOOR_LOOK.plateFace) {
           faces += 1;
         }
@@ -351,9 +367,11 @@ describe("a gate's pressure plate (#3053)", () => {
       },
       fillEllipse: () => undefined,
       strokeEllipse: () => strokes.push(stroke),
+      fillPoints: () => shapes.push(fill),
+      strokePoints: () => outlines.push(stroke),
     };
-    paintPlate(painter, { x: 0, y: 0 }, held, 1);
-    return { fills, strokes, faces };
+    paintPlate(painter, { x: 0, y: 0 }, held, 1, team);
+    return { fills, strokes, faces, shapes, outlines };
   }
 
   it("stands proud with a front face, and sinks flush, ringed brass, while held", () => {
@@ -361,5 +379,47 @@ describe("a gate's pressure plate (#3053)", () => {
     expect(plate(true).faces).toBe(0);
     expect(plate(false).strokes).not.toContain(GATE_DOOR_LOOK.knob);
     expect(plate(true).strokes).toContain(GATE_DOOR_LOOK.knob);
+  });
+
+  it("wears its team's shape and colour, held or not, and a free plate neither (#4393)", () => {
+    for (const held of [false, true]) {
+      for (const team of ["ally", "enemy", "third"] as const) {
+        const drawn = plate(held, team);
+        expect(drawn.shapes).toEqual([teamColour(team)]);
+        expect(drawn.outlines).toEqual([BODY_EDGE]);
+        expect(drawn.strokes).toContain(teamColour(team));
+        expect(drawn.strokes).not.toContain(GATE_DOOR_LOOK.knob);
+      }
+      expect(plate(held).shapes).toEqual([]);
+    }
+    expect(plate(true).strokes).toContain(GATE_DOOR_LOOK.knob);
+  });
+});
+
+describe("a team plate's gate (#4393)", () => {
+  it("marks its door's centre with the team's shape", () => {
+    const at = gateCentre({ kind: "rect", x: 100, y: 40, width: 8, height: 60 });
+    expect(at).toEqual({ x: 104, y: 70 });
+    const shapes: { colour: number; points: { x: number; y: number }[] }[] = [];
+    let fill = 0;
+    paintGateTeamMark(
+      {
+        fillStyle: (colour) => {
+          fill = colour;
+        },
+        lineStyle: () => undefined,
+        fillPoints: (points) => shapes.push({ colour: fill, points }),
+        strokePoints: () => undefined,
+      },
+      at,
+      "enemy",
+      1,
+    );
+    expect(shapes.map(({ colour }) => colour)).toEqual([teamColour("enemy")]);
+    // The foe's triangle: three corners, round the door's middle.
+    expect(shapes[0]?.points).toHaveLength(3);
+    for (const point of shapes[0]?.points ?? []) {
+      expect(Math.hypot(point.x - at.x, point.y - at.y)).toBeLessThan(8);
+    }
   });
 });

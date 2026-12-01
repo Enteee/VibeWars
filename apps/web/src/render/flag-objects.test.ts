@@ -321,13 +321,27 @@ describe("renderableGates (#2691)", () => {
     ] as const;
     expect(
       renderableGates(gates, [0, 0], ["door", "door"], [true, false], 1).map(({ plate, open }) => ({
-        side: plate?.side,
+        team: plate?.team,
         open,
       })),
     ).toEqual([
-      { side: "ally", open: true },
-      { side: undefined, open: false },
+      { team: "ally", open: true },
+      { team: undefined, open: false },
     ]);
+  });
+
+  it("maps each plate's team through the side mapping, a third team its own (#4393)", () => {
+    const gates = [
+      { wall, blocks: "all", opener: { kind: "plate", plate, team: 0 } },
+      { wall, blocks: "all", opener: { kind: "plate", plate, team: 1 } },
+      { wall, blocks: "all", opener: { kind: "plate", plate, team: 2 } },
+    ] as const;
+    const teams = (self: number | undefined): unknown[] =>
+      renderableGates(gates, [0, 0, 0], ["door", "door", "door"], [], self).map(
+        ({ plate }) => plate?.team,
+      );
+    expect(teams(1)).toEqual(["enemy", "ally", "third"]);
+    expect(teams(undefined)).toEqual(["ally", "enemy", "third"]);
   });
 
   it("draws a gate closed before the first snapshot says otherwise", () => {
@@ -434,13 +448,24 @@ describe("renderableTeleports (#3030)", () => {
         from: { layer: 0, area: area.points },
         to: { layer: 1, position: { x: 500, y: 200 } },
         on: true,
+        pair: 0,
       },
       {
         id: "down",
         from: { layer: 1, area: area.points },
         to: { layer: 0, position: { x: 90, y: 90 } },
         on: false,
+        pair: 1,
       },
     ]);
+  });
+
+  it("gives each portal its place in the list as its pair, repeating past four (#4393)", () => {
+    const many = Array.from({ length: 6 }, (_, at) => ({
+      id: `t${String(at)}`,
+      from: { layer: 0, area },
+      to: { layer: 0, position: { x: 90, y: 90 } },
+    }));
+    expect(renderableTeleports(many, []).map(({ pair }) => pair)).toEqual([0, 1, 2, 3, 0, 1]);
   });
 });

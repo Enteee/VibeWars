@@ -68,17 +68,22 @@ Alcuni cancelli si aprono invece con una **piastra a pressione**: un disco
 di pietra che si abbassa e diventa d'ottone mentre qualcuno ci sta sopra.
 Il cancello si chiude quando scende l'ultimo, e la piastra lo riapre mezzo
 secondo dopo. Alcune piastre rispondono a una
-sola squadra.
+sola squadra: una piastra così porta la forma e il colore di quella
+squadra, e il cancello che apre mostra la stessa forma.
 
 ## Portali
 
 Entra in un **portale** e compari subito alla sua uscita. Un portale va in
 una sola direzione. Un portale attivo è un cerchio di pietre runiche
-intorno a un vortice color acqua; uno spento è una conca scura con un
+intorno a un vortice luminoso, e la sua uscita brilla dello stesso
+colore, così su una mappa con più portali capisci quale uscita è di
+quale. Uno spento è una conca scura con un
 anello grigio tratteggiato, e una leva può accenderlo. Quando arrivi, un
 lampo bianco e un anello che si allarga segnano il momento. Dopo un salto,
 nessun portale ti riprende per qualche secondo, così non puoi rimbalzare
-subito indietro; chiunque altro può comunque passare.
+subito indietro; chiunque altro può comunque passare. Mentre aspetti, i
+portali ti appaiono spenti, con un arco sottile che si riempie intorno a
+ciascuno; quando si chiude, ti riprendono.
 
 ## Cancelli scintillanti e muri crepati
 

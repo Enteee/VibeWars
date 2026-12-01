@@ -70,17 +70,24 @@ _Tuas · membuka jeruji gerbang_.
 Beberapa gerbang malah terbuka lewat **pelat tekan**: cakram batu yang
 turun dan berubah warna kuningan selama ada yang berdiri di atasnya. Gerbang
 menutup saat orang terakhir turun, dan pelatnya membukanya lagi setengah detik
-kemudian. Beberapa pelat hanya merespons satu tim.
+kemudian. Beberapa pelat hanya merespons satu tim: pelat seperti itu memakai
+bentuk dan warna tim tersebut, dan gerbang yang dibukanya menampilkan bentuk
+yang sama.
 
 ## Portal
 
 Masuk ke **portal** dan kamu langsung muncul di pintu keluarnya. Portal
 hanya berjalan satu arah. Portal yang aktif berupa lingkaran batu rune di
-sekeliling pusaran berwarna aqua; portal yang mati berupa cekungan gelap
+sekeliling pusaran yang bercahaya, dan pintu keluarnya bercahaya dengan warna
+yang sama, jadi di peta dengan beberapa portal kamu bisa tahu pintu keluar
+mana milik portal mana. Portal yang mati berupa cekungan gelap
 dengan cincin abu-abu putus-putus, dan tuas bisa menyalakannya. Saat kamu
 tiba, kilatan putih dan cincin yang melebar menandai saat itu. Setelah
 melompat, tidak ada portal yang membawamu lagi selama beberapa detik, jadi
 kamu tidak bisa langsung memantul kembali; orang lain tetap bisa lewat.
+Selama kamu menunggu, portal tampak redup bagimu, dengan busur tipis yang
+terisi di sekeliling masing-masing; saat busur itu tertutup, portal membawamu
+lagi.
 
 ## Gerbang berkilau dan tembok retak
 

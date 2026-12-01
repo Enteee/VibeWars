@@ -65,17 +65,22 @@ de exemplu _Manetă · deschide grilajul_.
 Unele porți se deschid în schimb de la o **placă de presiune**: un disc de
 piatră care se lasă în jos și devine de alamă cât timp stă cineva pe el. Poarta
 se închide când coboară ultimul, iar placa o deschide din nou o jumătate de
-secundă mai târziu. Unele plăci răspund doar unei singure echipe.
+secundă mai târziu. Unele plăci răspund doar unei singure echipe: o astfel de
+placă poartă forma și culoarea acelei echipe, iar poarta pe care o deschide
+arată aceeași formă.
 
 ## Portaluri
 
 Intră într-un **portal** și apari pe loc la ieșirea lui. Un portal merge doar
 într-un sens. Un portal activ este un cerc de pietre runice în jurul unui vârtej
-de culoarea apei; unul oprit este un taler întunecat cu un inel gri punctat, iar
+strălucitor, iar ieșirea lui strălucește în aceeași culoare, așa că pe o hartă
+cu mai multe portaluri îți dai seama care ieșire e a cărui portal. Unul oprit
+este un taler întunecat cu un inel gri punctat, iar
 o manetă îl poate porni. Când ajungi, o explozie albă și un inel care se lărgește
 marchează momentul. După un salt, niciun portal nu te mai ia câteva secunde,
 așa că nu poți sări imediat înapoi; oricine altcineva poate trece în
-continuare.
+continuare. Cât aștepți, portalurile ți se par estompate, iar în jurul
+fiecăruia se umple un arc subțire; când se închide, te iau din nou.
 
 ## Porți sclipitoare și ziduri crăpate
 

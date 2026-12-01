@@ -66,17 +66,21 @@ qué hará el siguiente accionamiento, como _Palanca · abre el rastrillo_.
 Algunas puertas se abren con una **placa de presión**: un disco de piedra que
 se hunde y se vuelve de latón mientras alguien está encima. La puerta se cierra
 cuando el último se baja, y su placa vuelve a abrirla medio segundo
-después. Algunas placas solo responden a un equipo.
+después. Algunas placas solo responden a un equipo: una placa así lleva la
+forma y el color de ese equipo, y la puerta que abre muestra la misma forma.
 
 ## Portales
 
 Si entras en un **portal**, apareces al instante en su salida. Un portal solo
 va en un sentido. Un portal activo es un anillo de piedras rúnicas alrededor de
-un remolino aguamarina; uno apagado es un cuenco oscuro con un anillo gris
+un remolino luminoso, y su salida brilla del mismo color, así que en un mapa
+con varios portales puedes distinguir qué salida es de cuál. Uno apagado es un cuenco oscuro con un anillo gris
 discontinuo, y una palanca puede encenderlo. Al llegar, un destello blanco y un
 anillo que se extiende marcan el momento. Tras un salto, ningún portal te
 vuelve a llevar durante unos segundos, así que no puedes rebotar de vuelta al
-instante; cualquier otro sí puede pasar.
+instante; cualquier otro sí puede pasar. Mientras esperas, los portales se ven
+apagados para ti, con un arco fino que se va llenando alrededor de cada uno;
+cuando se cierra, vuelven a llevarte.
 
 ## Puertas relucientes y muros agrietados
 

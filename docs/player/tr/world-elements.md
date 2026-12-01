@@ -69,17 +69,22 @@ söyler, örneğin _Kol · parmaklıklı kapıyı açar_.
 Bazı kapılar bunun yerine bir **basınç plakasıyla** açılır: üstünde biri
 durduğu sürece çöken ve pirinç rengine dönen taş bir disk. Son kişi
 indiğinde kapı kapanır ve plaka kapıyı yarım saniye sonra yeniden
-açar. Bazı plakalar yalnızca tek bir takıma yanıt verir.
+açar. Bazı plakalar yalnızca tek bir takıma yanıt verir: böyle bir plaka o
+takımın şeklini ve rengini taşır, açtığı kapı da aynı şekli gösterir.
 
 ## Portallar
 
 Bir **portala** girersen anında çıkışında belirirsin. Bir portal yalnızca
-tek yöne gider. Çalışan bir portal, akuamarin bir girdabın çevresindeki
-rün taşlarından bir halkadır; kapalı olan ise kesik çizgili gri bir
+tek yöne gider. Çalışan bir portal, parlayan bir girdabın çevresindeki
+rün taşlarından bir halkadır ve çıkışı da aynı renkte parlar, böylece
+birkaç portalı olan bir haritada hangi çıkışın hangisine ait olduğunu
+anlarsın. Kapalı olan ise kesik çizgili gri bir
 halkası olan karanlık bir çanaktır ve bir kol onu açabilir. Vardığında
 beyaz bir parlama ve yayılan bir halka o anı belirtir. Bir geçişten
 sonra birkaç saniye hiçbir portal seni yeniden taşımaz, bu yüzden hemen
-geri sekemezsin; başka herkes yine de geçebilir.
+geri sekemezsin; başka herkes yine de geçebilir. Sen beklerken portallar
+sana sönük görünür ve her birinin çevresinde ince bir yay dolar; yay
+kapandığında seni yeniden taşırlar.
 
 ## Parıldayan kapılar ve çatlak duvarlar
 
