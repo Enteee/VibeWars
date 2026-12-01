@@ -1784,6 +1784,12 @@ export default {
   "tutorial.chamber.intro": "يقول شبح: «أحضر الأثر إلى المزار أيها المسافر، ونل بركة المزار.»",
   "tutorial.chamber.praise": "السحور تبقيك في القتال. راقبها على حلفائك أيضًا.",
   "tutorial.chamber.source": "بركة المزار",
+  "tutorial.backdoor.hint": "الرافعة عند الجدار الخلفي. اسحبها واعبر.",
+  "tutorial.backdoor.how":
+    "انقر على الرافعة بالزر الأيمن، ثم اضغط {keys}، أو انقر عليها بالزر الأيمن مرتين.",
+  "tutorial.backdoor.intro": "رافعة عند الباب الخلفي. اسحبها: طريقنا يمضي من ورائه.",
+  "tutorial.backdoor.opened": "الموتى ينهضون ليقاتلوا معنا! سيتبعونني حتى الجبهة.",
+  "tutorial.backdoor.praise": "رافعة واحدة، باب وبوابة. انتبه لما تحرّكه الرافعة.",
   "tutorial.call.hint": "نادِ على جرذ، وسأضرب ذلك الجرذ.",
   "tutorial.call.how":
     "انقر بعجلة الفأرة على جرذ، أو انقر شريط الهدف، لتنادي عليه. {keys} يستهدف ما نادى عليه فريقك.",
@@ -1922,6 +1928,7 @@ export default {
   "tutorial.stepIn.how": "انقر بالزر الأيسر على المنصة، أو امشِ بـ {keys}.",
   "tutorial.stepIn.intro": "هيا، ادخل البوابة معي!",
   "tutorial.stepIn.praise": "معًا. احبس أنفاسك.",
+  "tutorial.touch.backdoorHow": "المس الرافعة، ثم المسها مجددًا لتسحبها.",
   "tutorial.touch.bridgeHow": "انقر مجموعة الأسلحة 2، يسار مهاراتك، ثم انقر الهدف مرتين.",
   "tutorial.touch.bridgeIntro": "الجسر مرفوع. اصعد إلى الحافة وانقر مجموعة الأسلحة 2 لقوسك.",
   "tutorial.touch.callHow": "المس جرذًا، ثم المس شريط الهدف لتنادي عليه.",

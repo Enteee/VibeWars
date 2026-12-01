@@ -332,6 +332,20 @@ export const SWITCHED_DECK_LOOK = {
   fray: 0xd9a54a,
 };
 
+/**
+ * The holy chamber's back door (#4554, docs/art/4517-canyon-chamber-study.md §4):
+ * a pale stone slab, a gold cross and ring inlaid, that sinks open on a
+ * dark doorway. Not oak, not iron, so it never reads as the drawbridge.
+ */
+export const SHRINE_DOOR_LOOK = {
+  body: 0xc9b98f,
+  face: shade(0xc9b98f, 0.4),
+  lit: 0xe8dcb8,
+  edge: 0x5c5038,
+  gold: 0xffcc4d,
+  dark: 0x0b0e14,
+};
+
 /** A portcullis (#3068): an iron grid in a stone arch, and the dark it closes. */
 export const GATE_PORTCULLIS_LOOK = {
   iron: 0x7a8aa4,

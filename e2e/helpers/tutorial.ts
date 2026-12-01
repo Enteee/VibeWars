@@ -80,20 +80,11 @@ export const DOWN_TO_THE_BRIDGE = [
   { x: 3300, y: 2250 },
 ];
 /**
- * Station 11's way from the holy chamber's door (#3326, #4553), on the trail:
- * west along the second row, north up the west leg, onto the top of the
- * tunnel's west steps, one long stride from the tunnel's west half. The
- * west leg bends west past its foot: a stride north from there can land
- * where no path goes, so one waypoint takes the bend.
+ * Station 11's way from the back door's portal (#3326, #4554), which puts
+ * the pair at the top of the tunnel's west steps: onto the steps, one long
+ * stride from the tunnel's west half.
  */
-export const TO_THE_TUNNEL = [
-  { x: 1300, y: 2100 },
-  { x: 1030, y: 1650 },
-  { x: 1200, y: 1300 },
-  { x: 1200, y: 800 },
-  { x: 1600, y: 700 },
-  { x: 1720, y: 700 },
-];
+export const TO_THE_TUNNEL = [{ x: 1720, y: 700 }];
 /**
  * How far above the view's middle a walk's click may land, in CSS px
  * (#3363): below the target frame at the top, which a click calls.
@@ -123,6 +114,15 @@ export const INTO_THE_CHAMBER = [
 ];
 export const CHAMBER_RELIC = { x: 2448, y: 2452 };
 export const CHAMBER_SHRINE = { x: 2528, y: 2552 };
+/** The back door's lever by the chamber's back wall, and its portal behind the door (#4554). */
+export const BACK_DOOR_LEVER = { x: 2418, y: 2530 };
+export const BACK_DOOR_PORTAL = { x: 2440, y: 2676 };
+/** Where the back door's portal puts whoever takes it, atop the tunnel's west steps (#4554). */
+const BACK_DOOR_EXIT = { x: 1640, y: 700, layer: 1 };
+/** The back door's first line, and the one said as it opens (#4554). */
+const BACK_DOOR_INTRO = "A lever by the back door. Pull it: our way on lies beyond.";
+const BACK_DOOR_OPENED =
+  "The dead rise to fight with us! They follow me, all the way to the front.";
 /** The holy chamber's first line, the ghost's, and the line the blessing is said with (#4553). */
 const CHAMBER_INTRO =
   'A ghost speaks: "Bring the relic to the shrine, traveller, and receive the Blessing of the shrine."';
@@ -748,21 +748,74 @@ export function learnTests(mapId: string): void {
         },
       )
       .toBe(true);
+    await expect.poll(() => hasSaid(BACK_DOOR_INTRO), { timeout: 15_000 }).toBe(true);
+  });
+
+  test(`Learn on ${mapId}, through the back door`, async ({ page }) => {
+    // Seeded in the holy chamber by its back door, the relic on the shrine
+    // (#3383, #4554). The lever, the dead rising, the portal: some 20 s.
+    test.setTimeout(120_000);
+    const { frame, stage, hasSaid, walkTo } = await learn(page, mapId, 12);
+    await expect.poll(() => hasSaid(BACK_DOOR_INTRO), { timeout: 15_000 }).toBe(true);
+    // The mark is on the lever until the door is open.
+    await expect(frame).toHaveAttribute(
+      "data-mark",
+      `${String(BACK_DOOR_LEVER.x)},${String(BACK_DOOR_LEVER.y)}`,
+    );
+    const target = page.locator(".hud-target");
+    await expect(async () => {
+      const view = await projection(stage, page.locator("#viewport canvas:not(.compass)"));
+      const at = view.onPage(BACK_DOOR_LEVER);
+      await page.mouse.click(at.x, at.y, { button: "right" });
+      await expect(target).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 30_000 });
+    await expect(target).toContainText("Lever");
+    await page.keyboard.press("Space");
+    await expect.poll(() => hasSaid(BACK_DOOR_OPENED), { timeout: 15_000 }).toBe(true);
+    // Open: the mark moves onto the portal behind it.
+    await expect(frame).toHaveAttribute(
+      "data-mark",
+      `${String(BACK_DOOR_PORTAL.x)},${String(BACK_DOOR_PORTAL.y)}`,
+      { timeout: 5_000 },
+    );
+    await expect(async () => {
+      if (await hasSaid("Through the tunnel. Mind the lava.")) {
+        return;
+      }
+      await walkTo(BACK_DOOR_PORTAL, LONG_STRIDE);
+      await expect
+        .poll(() => hasSaid("Through the tunnel. Mind the lava."), { timeout: 5_000 })
+        .toBe(true);
+    }).toPass({ timeout: 60_000 });
+    expect(await hasSaid("One lever, a door and a portal. Look for what a lever works.")).toBe(
+      true,
+    );
+    // The tutor takes the portal after the player, not the long way round.
     await expect
-      .poll(() => hasSaid("Through the tunnel. Mind the lava."), { timeout: 15_000 })
+      .poll(
+        async () => {
+          const [x = NaN, y = NaN, layer = NaN] = ((await frame.getAttribute("data-tutor")) ?? "")
+            .split(",")
+            .map(Number);
+          return (
+            layer === BACK_DOOR_EXIT.layer &&
+            Math.hypot(x - BACK_DOOR_EXIT.x, y - BACK_DOOR_EXIT.y) < 300
+          );
+        },
+        { timeout: 10_000 },
+      )
       .toBe(true);
   });
 
   test(`Learn on ${mapId}, from the tunnel to the fork`, async ({ page }) => {
-    // Seeded on the trail out of the holy chamber's door, where it leaves the player
-    // (#3383, #4553). The tunnel some two minutes (#3326), the call some 40 s
+    // Seeded where the back door's portal puts the player (#3383, #4554),
+    // atop the tunnel's west steps. The tunnel some two minutes (#3326), the call some 40 s
     // (#3331), the walk on to the fork some 30 s; the junction is the next
     // test's, which a loaded runner's 7 min here left no room for.
     test.setTimeout(420_000);
-    const { frame, stage, saidLog, hasSaid, walkTo } = await learn(page, mapId, 12);
+    const { frame, stage, saidLog, hasSaid, walkTo } = await learn(page, mapId, 13);
     const target = page.locator(".hud-target");
-    // Station 11 (#3326): west along the second row, round to the tunnel's west
-    // steps, an Alt walk down into its west half, on through its east half
+    // Station 11 (#3326): onto the tunnel's west steps, an Alt walk down into its west half, on through its east half
     // along the lane the lava leaves (#4555), and up the far steps to the mark.
     await expect
       .poll(() => hasSaid("Through the tunnel. Mind the lava."), { timeout: 15_000 })
@@ -876,7 +929,7 @@ export function learnTests(mapId: string): void {
   test(`Learn on ${mapId}, from the junction by its north arm`, async ({ page }) => {
     // Seeded at the junction's fork (#3792), the arm some 40 s.
     test.setTimeout(180_000);
-    const { frame, stage, hasSaid, walkTo } = await learn(page, mapId, 14);
+    const { frame, stage, hasSaid, walkTo } = await learn(page, mapId, 15);
     // Station 13 (#3332, #3792): a wheel-click on the north arm sends the
     // tutor along it, and the player walks it too, round the island to the
     // rejoin, told once that the call was heard.
@@ -892,7 +945,7 @@ export function learnTests(mapId: string): void {
   test(`Learn on ${mapId}, from the junction by its south arm to the gate`, async ({ page }) => {
     // Seeded at the junction's fork (#3792), the arm some 40 s, the gate some 20 s.
     test.setTimeout(180_000);
-    const { frame, stage, hasSaid, walkTo } = await learn(page, mapId, 14);
+    const { frame, stage, hasSaid, walkTo } = await learn(page, mapId, 15);
     // Station 13 (#3792): the south arm pinged, the tutor along it, the
     // player after it round the island to the rejoin.
     await expect.poll(() => hasSaid("Left or right? You call it."), { timeout: 15_000 }).toBe(true);
@@ -915,7 +968,7 @@ export function learnTests(mapId: string): void {
   test(`Learn on ${mapId}, from the gate to the menu`, async ({ page }) => {
     // Seeded at the junction's rejoin, where station 13 leaves the pair (#3334, #3792).
     test.setTimeout(180_000);
-    const { frame, hasSaid, walkTo } = await learn(page, mapId, 15);
+    const { frame, hasSaid, walkTo } = await learn(page, mapId, 16);
     // Station 14 (#3334): east from the rejoin into the mist gate, the
     // tutor ahead, and out among its team.
     await expect

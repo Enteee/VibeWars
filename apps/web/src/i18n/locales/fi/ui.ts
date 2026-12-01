@@ -1611,6 +1611,13 @@ export default {
   "tutorial.chamber.praise":
     "Lumoukset pitävät sinut taistelussa. Pidä silmällä niitä myös liittolaisillasi.",
   "tutorial.chamber.source": "Pyhäkön siunaus",
+  "tutorial.backdoor.hint": "Vipu on takaseinän vieressä. Vedä sitä ja kulje läpi.",
+  "tutorial.backdoor.how":
+    "Napsauta vipua oikealla painikkeella, paina sitten {keys} tai napsauta sitä oikealla kahdesti.",
+  "tutorial.backdoor.intro": "Vipu takaoven vieressä. Vedä sitä: tiemme jatkuu sen takana.",
+  "tutorial.backdoor.opened":
+    "Kuolleet nousevat taistelemaan kanssamme! Ne seuraavat minua rintamalle asti.",
+  "tutorial.backdoor.praise": "Yksi vipu, ovi ja portaali. Katso, mitä vipu liikuttaa.",
   "tutorial.call.hint": "Merkitse rotta, niin lyön sitä.",
   "tutorial.call.how":
     "Napsauta rottaa rullalla tai napsauta kohdepalkkia merkitäksesi sen. {keys} kohdistaa siihen, minkä tiimisi merkitsi.",
@@ -1758,6 +1765,7 @@ export default {
   "tutorial.stepIn.how": "Vasen klikkaus alustalle, tai kävele näppäimillä {keys}.",
   "tutorial.stepIn.intro": "Tule, teleporttiin kanssani!",
   "tutorial.stepIn.praise": "Yhdessä. Pidätä hengitystä.",
+  "tutorial.touch.backdoorHow": "Napauta vipua ja napauta uudelleen vetääksesi sitä.",
   "tutorial.touch.bridgeHow":
     "Napauta asesarjaa 2 taitojesi vasemmalla puolella ja sitten maalitaulua kahdesti.",
   "tutorial.touch.bridgeIntro":

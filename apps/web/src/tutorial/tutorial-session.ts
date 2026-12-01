@@ -35,13 +35,15 @@ import { hudTarget } from "./hud-target.js";
 import { touchLine } from "./touch-lines.js";
 
 import {
+  BACK_DOOR,
   BAD_GROUND,
   CALL_RATS,
   BRIDGE,
   CHAMBER,
+  backDoorStart,
+  backDoorTutor,
   bridgeAcrossStart,
   bridgeTutor,
-  chamberDoorStart,
   chamberTutor,
   relicStep,
   CRACKED_WALL,
@@ -62,9 +64,12 @@ import {
   forkStart,
   gateStart,
   ledgeFootStart,
+  portalExitStart,
+  throughThePortal,
   tunnelTutor,
   wallStart,
   wallTutor,
+  type BackDoorTutor,
   type BadGroundTutor,
   type BridgeTutor,
   type CallTutor,
@@ -79,9 +84,11 @@ import {
 import { CANYON_EXIT } from "./canyon-map.js";
 import { createHealWatch, type HealWatch } from "./heal-watch.js";
 import { createDodgeCounter, type DodgeCounter } from "./dodge-count.js";
+import { bandSurvivors } from "./minion-band.js";
 import { createRatWatch, type RatWatch } from "./rat-watch.js";
 import {
   ZONE_STATUSES,
+  backDoorStation,
   badGroundStation,
   breakWallStation,
   callStation,
@@ -139,7 +146,8 @@ const SEEDED_STARTS: ReadonlyMap<string, () => CanyonStart> = new Map([
   ["climb", ledgeFootStart],
   ["bridge", ledgeFootStart],
   ["chamber", bridgeAcrossStart],
-  ["tunnel", chamberDoorStart],
+  ["backdoor", backDoorStart],
+  ["tunnel", portalExitStart],
   ["ping", forkStart],
   ["gate", gateStart],
 ]);
@@ -332,6 +340,9 @@ export async function startTutorialSession(
   let relic: ChamberRelic = "plinth";
   // The Blessing of the shrine's draws, from the session's seed: one seed draws the same.
   const blessings = createRng(seedFromString(`${seed}-blessing`));
+  // The back door's (#4554): the tutor there, and whether the player has come through its portal.
+  let atBackDoor: BackDoorTutor | undefined;
+  let throughPortal = false;
   let inTunnel: TunnelTutor | undefined;
   // Station 12's (#3331): whether the player has targeted the call with its key.
   let calledTargeted = false;
@@ -495,6 +506,7 @@ export async function startTutorialSession(
     climbStation(LEDGE.footprint, LEDGE.stairs, LEDGE.upper, LEDGE.lower),
     bridgeStation(BRIDGE),
     chamberStation(CHAMBER),
+    backDoorStation(BACK_DOOR),
     tunnelStation(TUNNEL.footprint, TUNNEL.under, TUNNEL.above, TUNNEL.mark),
     callStation(),
     pingStation(JUNCTION),
@@ -597,12 +609,15 @@ export async function startTutorialSession(
    * line stands over it, and nothing points.
    */
   const frontStage = (): Stage => {
+    // The band still standing as the pair leave the canyon goes with them (#4554).
+    const band = stage.name === "canyon" ? bandSurvivors(stage.simulation, TUTOR_ID) : [];
     const front = frontWorld(
       `${seed}-front`,
       options.mapId,
       options.teamSize,
       playerBuild,
       tutorBuild,
+      band,
     );
     for (const [id, bot] of front.professions) {
       professions.set(id, bot);
@@ -668,6 +683,7 @@ export async function startTutorialSession(
     // The holy chamber's relic (#4553), taken and put on the shrine by the
     // player alone; once there, the pair hold the Blessing of the shrine.
     if (stage.name === "canyon") {
+      throughPortal ||= throughThePortal(world);
       relic = relicStep(world, relic);
       if (relic === "shrine") {
         blessTeam(world, 0, blessings);
@@ -728,6 +744,8 @@ export async function startTutorialSession(
           wallTargeted,
           bridgeTargetHealth,
           relic: stage.name === "canyon" ? relic : undefined,
+          backDoorOpen: stage.name === "canyon" && world.gates[BACK_DOOR.gate]?.open === true,
+          throughPortal,
           tutorHit,
           tutorTargeted,
           healedTutor,
@@ -804,9 +822,24 @@ export async function startTutorialSession(
         chamberSent = true;
         chamberTutor(world);
       }
+      // The back door is next (#4554): the tutor waits by it, the band rises
+      // as it opens, and both follow the player through its portal.
+      if (atBackDoor === undefined && beat.station === "backdoor" && stage.name === "canyon") {
+        atBackDoor = backDoorTutor(world);
+      }
+      // On past the praise, the next station begun, until the tutor is out of the portal.
+      const portalTaken = atBackDoor?.through() ?? true;
+      if (!portalTaken) {
+        atBackDoor?.step();
+      }
       // Station 11 is next: the tutor waits at the tunnel's west steps, then
       // goes through it behind the player.
-      if (inTunnel === undefined && beat.station === "tunnel" && stage.name === "canyon") {
+      if (
+        inTunnel === undefined &&
+        portalTaken &&
+        beat.station === "tunnel" &&
+        stage.name === "canyon"
+      ) {
         inTunnel = tunnelTutor(world);
       }
       // Only while it is on: the tutor walks on to station 12 from wherever it is.
@@ -851,6 +884,13 @@ export async function startTutorialSession(
       } else {
         frame.dataset.mark = `${String(Math.round(at.x))},${String(Math.round(at.y))}`;
         frame.dataset.markLayer = String(markLayer());
+      }
+      // Where the tutor is, and on which layer (#4554), for the e2e specs to wait on.
+      const tutorAt = world.get(TUTOR_ID);
+      if (tutorAt === undefined) {
+        delete frame.dataset.tutor;
+      } else {
+        frame.dataset.tutor = `${String(Math.round(tutorAt.position.x))},${String(Math.round(tutorAt.position.y))},${String(tutorAt.layer)}`;
       }
       // The wall's health (#3302), for the e2e specs to wait on.
       if (wallHealth === undefined) {

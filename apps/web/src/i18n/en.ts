@@ -1590,6 +1590,12 @@ export const en = {
   "tutorial.chamber.praise":
     "Enchantments keep you in the fight. Watch for them on your allies too.",
   "tutorial.chamber.source": "Blessing of the shrine",
+  "tutorial.backdoor.hint": "The lever is by the back wall. Pull it and step through.",
+  "tutorial.backdoor.how": "Right click the lever, then press {keys}, or right click it twice.",
+  "tutorial.backdoor.intro": "A lever by the back door. Pull it: our way on lies beyond.",
+  "tutorial.backdoor.opened":
+    "The dead rise to fight with us! They follow me, all the way to the front.",
+  "tutorial.backdoor.praise": "One lever, a door and a portal. Look for what a lever works.",
   "tutorial.call.hint": "Call a rat, and I'll hit that one.",
   "tutorial.call.how":
     "Wheel-click a rat, or click the target bar, to call it. {keys} targets what your team called.",
@@ -1736,6 +1742,7 @@ export const en = {
   "tutorial.stepIn.how": "Left click the pad, or walk with {keys}.",
   "tutorial.stepIn.intro": "Come on, into the teleporter with me!",
   "tutorial.stepIn.praise": "Together. Hold your breath.",
+  "tutorial.touch.backdoorHow": "Tap the lever, then tap it again to pull it.",
   "tutorial.touch.bridgeHow": "Tap weapon set 2, left of your skills, then tap the target twice.",
   "tutorial.touch.bridgeIntro":
     "The bridge is up. Climb the ledge and tap weapon set 2 for your bow.",

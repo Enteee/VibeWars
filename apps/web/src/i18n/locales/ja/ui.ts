@@ -1522,6 +1522,11 @@ export default {
   "tutorial.chamber.intro": "幽霊が語る。「旅の者よ、聖遺物を祠へ運び、祠の加護を受けよ。」",
   "tutorial.chamber.praise": "エンチャントは戦い続ける力になる。仲間のエンチャントにも気を配ろう。",
   "tutorial.chamber.source": "祠の加護",
+  "tutorial.backdoor.hint": "レバーは奥の壁のそばだ。引いて、くぐり抜けよう。",
+  "tutorial.backdoor.how": "レバーを右クリックして {keys} を押すか、もう一度右クリック。",
+  "tutorial.backdoor.intro": "裏扉のそばにレバーがある。引こう。道はその先に続いている。",
+  "tutorial.backdoor.opened": "死者が蘇り、共に戦ってくれる！前線までついてきてくれるぞ。",
+  "tutorial.backdoor.praise": "レバー一つで扉とポータル。レバーが何を動かすか見ておこう。",
   "tutorial.call.hint": "ネズミを1匹コールして。そいつを叩くよ。",
   "tutorial.call.how":
     "ネズミをホイールクリックするか、ターゲットバーをクリックしてコールしよう。{keys} でチームのコール先をターゲット。",
@@ -1666,6 +1671,7 @@ export default {
   "tutorial.stepIn.how": "台を左クリック、または {keys} で歩く。",
   "tutorial.stepIn.intro": "さあ、一緒にテレポーターへ!",
   "tutorial.stepIn.praise": "一緒に。息を止めろ。",
+  "tutorial.touch.backdoorHow": "レバーをタップし、もう一度タップして引こう。",
   "tutorial.touch.bridgeHow": "スキルの左の武器セット2をタップして、的を二回タップ。",
   "tutorial.touch.bridgeIntro":
     "橋が上がっている。岩棚に登って、武器セット2をタップして弓を構えよう。",

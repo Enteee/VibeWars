@@ -416,7 +416,7 @@ describe("a walk along Crossroads' cellar-west (#3234)", () => {
 
 describe("frontWorld (#3334)", () => {
   const front = (mapId: string, seed: string): ReturnType<typeof frontWorld> =>
-    frontWorld(seed, mapId, 4, tutorialPlayerBuild(), tutorialPlayerBuild());
+    frontWorld(seed, mapId, 4, tutorialPlayerBuild(), tutorialPlayerBuild(), []);
 
   it("puts the pair on the side they fought with, the tutor one of its bots", () => {
     const { simulation } = front("arena-canyon", "sides");
@@ -484,6 +484,7 @@ describe("frontWorld (#3334)", () => {
       size,
       tutorialPlayerBuild(),
       tutorialPlayerBuild(),
+      [],
     );
     const { simulation } = front;
     const foe = [...simulation.participants()].find((each) => each.combatant.team === 1);
@@ -578,7 +579,7 @@ describe("the tutorial on every map the menu background pins (#4356)", () => {
   it.each(pinned)("seats two sides on $mapId ($teams teams), and steps", ({ mapId, size }) => {
     const worlds = [
       tutorialWorld(mapId, size, `pinned-${mapId}`, "monk", VIEWPORT).simulation,
-      frontWorld(`pinned-${mapId}`, mapId, size, tutorialPlayerBuild(), tutorialPlayerBuild())
+      frontWorld(`pinned-${mapId}`, mapId, size, tutorialPlayerBuild(), tutorialPlayerBuild(), [])
         .simulation,
     ];
     for (const simulation of worlds) {

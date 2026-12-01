@@ -44,6 +44,8 @@ const CAMERA = {
   wallTargeted: false,
   bridgeTargetHealth: undefined,
   relic: undefined,
+  backDoorOpen: false,
+  throughPortal: false,
   tutorHit: false,
   tutorTargeted: false,
   healedTutor: false,

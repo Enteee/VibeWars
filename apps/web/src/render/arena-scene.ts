@@ -1,7 +1,6 @@
 import Phaser from "phaser";
 
 import type {
-  GateLook,
   MapAtmosphere,
   MapBounds,
   MapData,
@@ -477,7 +476,7 @@ import { LIGHT_MARK_ART, lightMarkKey } from "./light-mark.js";
 import { SWITCH_MARK_ART, leverThrown, switchMarkKey } from "./switch-mark.js";
 import { paintArrival, paintTeleportEntry, paintTeleportExit } from "./teleport-mark.js";
 import { dotsAlong, switchFlashAlpha, switchLinkAlpha } from "./switch-link.js";
-import { doorPalette, GATE_ART, paintPlate, type GatePainter } from "./gate-mark.js";
+import { GATE_ART, gatePalette, paintPlate, type GatePainter } from "./gate-mark.js";
 import { paintTarget } from "./target-mark.js";
 import {
   BARRIER_ART,
@@ -691,10 +690,8 @@ const SWITCH_LINK_DOT_STEP = 14;
 const SWITCH_LINK_DOT_RADIUS = 1.6;
 /** The ground over the tunnel the local body is in (#3234): how much of it still draws. */
 const TUNNEL_CUTAWAY_ALPHA = 0.15;
-/** How long a lowered drawbridge takes to fold down across its ditch (#4527). */
+/** How long a lowered drawbridge takes to fold down across its ditch (#4527), and the shrine door to sink (#4554). */
 const DRAWBRIDGE_FOLD_SECONDS = 0.8;
-/** The gates in the door's oak (#4527): the drawbridge is one. */
-const OAK_GATES: ReadonlySet<GateLook> = new Set(["door", "drawbridge"]);
 /** How long that ground takes to fade out or back in, in seconds. */
 const TUNNEL_CUTAWAY_FADE = 0.2;
 /**
@@ -2247,7 +2244,7 @@ export class ArenaScene extends Phaser.Scene {
       GATE_ART.open[gate.look](this.gatePainter(body), gate.wall, {
         height: layerCount === 1 ? 0 : WALL_HEIGHT,
         line,
-        palette: OAK_GATES.has(gate.look) ? doorPalette(palette) : palette,
+        palette: gatePalette(gate.look, palette),
         fold:
           this.reducedMotion || openedAt === undefined
             ? 1
@@ -5633,7 +5630,7 @@ export class ArenaScene extends Phaser.Scene {
       // A shut secret passage (#3068) is the rock wall it hides in.
       if (isDoor(wall) && wall.look !== "secret") {
         const flat = next.structure.layerCount === 1;
-        const look = OAK_GATES.has(wall.look) ? doorPalette(palette) : palette;
+        const look = gatePalette(wall.look, palette);
         // A shut gate over a tunnel fades whole with its cover: it is small (#3418).
         const shut = over === undefined ? g : this.wallOverTunnel(over, wall.layer);
         shut.save();

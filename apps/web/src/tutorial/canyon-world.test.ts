@@ -11,6 +11,7 @@ import { describe, expect, it } from "vitest";
 
 import { CANYON_ARRIVAL, TUTORIAL_CANYON } from "./canyon-map.js";
 import {
+  BACK_DOOR,
   BAD_GROUND,
   CALL_RATS,
   CHAMBER,
@@ -22,6 +23,8 @@ import {
   RAT_AGGRO,
   RAT_POCKET,
   TUNNEL,
+  backDoorStart,
+  backDoorTutor,
   badGroundTutor,
   bridgeAcrossStart,
   callTutor,
@@ -36,10 +39,14 @@ import {
   ledgeFootStart,
   gateStart,
   wallStart,
+  portalExitStart,
+  throughThePortal,
   tunnelTutor,
   wallTutor,
+  type BackDoorTutor,
 } from "./canyon-world.js";
 import { DODGE_REACH } from "./dodge-count.js";
+import { BAND } from "./minion-band.js";
 import { createRatWatch, type RatTally, type RatWatch } from "./rat-watch.js";
 import { MARK_REACH } from "./stations.js";
 import { PLAYER_PROFESSION, SELF_ID, TUTOR_ID, houseBuild } from "./tutorial-world.js";
@@ -723,5 +730,87 @@ describe("the holy chamber's relic (#4553)", () => {
       expect(pointInShape(point, CHAMBER.floor)).toBe(true);
     }
     expect(pointInShape(CHAMBER.shrineAt, CHAMBER.shrine)).toBe(true);
+  });
+});
+
+describe("the holy chamber's back door (#4554)", () => {
+  const build = houseBuild(PLAYER_PROFESSION);
+  /** Steps `simulation` and the tutor at the back door for `seconds`. */
+  const run = (simulation: MatchSimulation, tutor: BackDoorTutor, seconds: number): void => {
+    for (let elapsed = 0; elapsed < seconds; elapsed += TICK) {
+      simulation.step(TICK);
+      tutor.step();
+    }
+  };
+  const band = (simulation: MatchSimulation) =>
+    [...simulation.participants()].filter(({ creature }) => creature?.leaderId === TUTOR_ID);
+  const open = (simulation: MatchSimulation): boolean =>
+    simulation.gates[BACK_DOOR.gate]?.open === true;
+
+  it("opens on the lever, raising exactly the band of 8 on the player's team, once", () => {
+    const { simulation } = canyonWorld("back-door-test", build, build, backDoorStart());
+    const tutor = backDoorTutor(simulation);
+    run(simulation, tutor, 1);
+    expect(open(simulation)).toBe(false);
+    expect(band(simulation)).toEqual([]);
+    expect(simulation.requestAttack(SELF_ID, BACK_DOOR.leverTargetId)?.ok).toBe(true);
+    run(simulation, tutor, 3);
+    expect(open(simulation)).toBe(true);
+    const risen = band(simulation);
+    expect(risen.map(({ creature }) => creature?.look)).toEqual(BAND);
+    for (const { combatant, creature } of risen) {
+      expect(combatant.team).toBe(0);
+      expect(creature?.ownerId).toBeUndefined();
+    }
+    // Pulled again, it shuts; the tutor pulls it back open, and no more rise.
+    expect(simulation.requestAttack(SELF_ID, BACK_DOOR.leverTargetId)?.ok).toBe(true);
+    run(simulation, tutor, 1);
+    run(simulation, tutor, 6);
+    expect(open(simulation)).toBe(true);
+    expect(band(simulation)).toHaveLength(BAND.length);
+  });
+
+  it("keeps its band at full health with no foe near: nobody's minions do not rot", () => {
+    const { simulation } = canyonWorld("back-door-test", build, build, backDoorStart());
+    const tutor = backDoorTutor(simulation);
+    simulation.requestAttack(SELF_ID, BACK_DOOR.leverTargetId);
+    run(simulation, tutor, 12);
+    const risen = band(simulation);
+    expect(risen).toHaveLength(BAND.length);
+    for (const { id, combatant } of risen) {
+      expect(combatant.health, id).toBe(combatant.maxHealth);
+    }
+  });
+
+  it("puts the player through the portal at the tunnel's west steps, the tutor and band after", () => {
+    const { simulation } = canyonWorld("back-door-test", build, build, backDoorStart());
+    const tutor = backDoorTutor(simulation);
+    simulation.requestAttack(SELF_ID, BACK_DOOR.leverTargetId);
+    run(simulation, tutor, 3);
+    expect(throughThePortal(simulation)).toBe(false);
+    expect(tutor.through()).toBe(false);
+    simulation.walkTo(SELF_ID, BACK_DOOR.portal, BACK_DOOR.layer);
+    run(simulation, tutor, 4);
+    expect(throughThePortal(simulation)).toBe(true);
+    expect(portalExitStart()).toEqual({
+      position: BACK_DOOR.exit,
+      layer: BACK_DOOR.exitLayer,
+      ratsSlain: true,
+    });
+    run(simulation, tutor, 20);
+    const near = (at: Vec2 | undefined): boolean =>
+      at !== undefined && Math.hypot(at.x - BACK_DOOR.exit.x, at.y - BACK_DOOR.exit.y) < 300;
+    expect(near(simulation.get(TUTOR_ID)?.position)).toBe(true);
+    expect(simulation.get(TUTOR_ID)?.layer).toBe(BACK_DOOR.exitLayer);
+    expect(tutor.through()).toBe(true);
+    for (const { id, position } of band(simulation)) {
+      expect(near(position), id).toBe(true);
+    }
+  });
+
+  it("lies in the chamber: its lever on the floor, its portal behind the door", () => {
+    expect(pointInShape(BACK_DOOR.lever, CHAMBER.floor)).toBe(true);
+    expect(pointInShape(backDoorStart().position, CHAMBER.floor)).toBe(true);
+    expect(pointInShape(BACK_DOOR.portal, CHAMBER.floor)).toBe(false);
   });
 });

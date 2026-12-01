@@ -163,6 +163,26 @@ fails the tutorial: it hurts, the tutor jokes, the player walks on.
   tutorial: at the front (§14), every living member of the player's team holds it, a bot that
   joins later included. A dead body holds none.
 
+## The back door
+
+- **Teach.** A lever can work more than one thing. Blessed, the tutor says: "A lever by the back
+  door. Pull it: our way on lies beyond." A gold-inlaid pale stone door stands in the chamber's
+  back wall, west of the shrine, and the lever beside it.
+- **Do.** Right click the lever and press Space (or right click it twice). The door sinks open in
+  0.8 s and the portal behind it lights up. Step into the portal.
+- **The dead rise.** As the door opens, a band of necromancer minions rises from the fallen on the
+  chamber's floor, once: a Flesh Golem, a Bone Fiend, a Bone Horror, a Vampiric Horror, two Bone
+  Minions, a Shambling Horror and a Jagged Horror. The tutor says: "The dead rise to fight with
+  us! They follow me, all the way to the front." They are on the player's team, nobody's
+  minions: they follow the tutor, fight what it fights or the nearest foe, and do not rot, since
+  no necromancer keeps them up. They can die; a Shambling Horror's Jagged Horror rises in its
+  place, on the same side. The lever pulled again shuts the door, and the tutor pulls it back
+  open: no more rise.
+- **Check.** The player came through the portal, at the top of the tunnel's west steps. The tutor
+  and the band follow through it, and the tutor says: "One lever, a door and a portal. Look for
+  what a lever works." The band still standing as the pair leave the canyon goes to the front
+  (§14), round the tutor, blessed like the rest of the team.
+
 ## 11. Through the tunnel
 
 ![Station 11: a tunnel under the rock, a dotted path in](img/11-tunnel.png)

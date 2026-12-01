@@ -1616,6 +1616,15 @@ export default {
   "tutorial.chamber.praise":
     "Verzauberungen halten dich im Kampf. Achte auch bei deinen Verbündeten darauf.",
   "tutorial.chamber.source": "Segen des Schreins",
+  "tutorial.backdoor.hint": "Der Hebel ist an der Rückwand. Zieh ihn und geh hindurch.",
+  "tutorial.backdoor.how":
+    "Rechtsklick auf den Hebel, dann {keys} drücken oder zweimal rechts auf ihn klicken.",
+  "tutorial.backdoor.intro":
+    "Ein Hebel an der Hintertür. Zieh ihn: Unser Weg führt dahinter weiter.",
+  "tutorial.backdoor.opened":
+    "Die Toten erheben sich, um mit uns zu kämpfen! Sie folgen mir bis an die Front.",
+  "tutorial.backdoor.praise":
+    "Ein Hebel, eine Tür und ein Portal. Achte darauf, was ein Hebel bewegt.",
   "tutorial.call.hint": "Ruf eine Ratte aus, dann schlage ich die.",
   "tutorial.call.how":
     "Klick eine Ratte mit dem Mausrad oder klick die Zielleiste, um sie auszurufen. {keys} zielt auf das, was dein Team ausgerufen hat.",
@@ -1768,6 +1777,7 @@ export default {
   "tutorial.stepIn.how": "Linksklick auf die Plattform, oder geh mit {keys}.",
   "tutorial.stepIn.intro": "Komm, mit mir in den Teleporter!",
   "tutorial.stepIn.praise": "Zusammen. Halt die Luft an.",
+  "tutorial.touch.backdoorHow": "Tipp auf den Hebel, dann noch mal, um ihn zu ziehen.",
   "tutorial.touch.bridgeHow":
     "Tipp auf Waffenset 2 links neben deinen Fertigkeiten, dann zweimal auf die Zielscheibe.",
   "tutorial.touch.bridgeIntro":

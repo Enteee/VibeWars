@@ -1692,6 +1692,15 @@ export default {
   "tutorial.chamber.praise":
     "Les enchantements te gardent dans le combat. Surveille-les aussi sur tes alliés.",
   "tutorial.chamber.source": "Bénédiction du sanctuaire",
+  "tutorial.backdoor.hint": "Le levier est contre le mur du fond. Tire-le et passe.",
+  "tutorial.backdoor.how":
+    "Clic droit sur le levier, puis appuie sur {keys}, ou fais deux clics droits dessus.",
+  "tutorial.backdoor.intro":
+    "Un levier près de la porte du fond. Tire-le : notre chemin continue derrière.",
+  "tutorial.backdoor.opened":
+    "Les morts se lèvent pour combattre à nos côtés ! Ils me suivront jusqu'au front.",
+  "tutorial.backdoor.praise":
+    "Un levier, une porte et un portail. Regarde ce qu'un levier actionne.",
   "tutorial.call.hint": "Désigne un rat, et je frappe celui-là.",
   "tutorial.call.how":
     "Clic molette sur un rat, ou clic sur la barre de cible, pour le désigner. {keys} cible ce que ton équipe a désigné.",
@@ -1844,6 +1853,7 @@ export default {
   "tutorial.stepIn.how": "Clic gauche sur le socle, ou marche avec {keys}.",
   "tutorial.stepIn.intro": "Viens, dans le téléporteur avec moi !",
   "tutorial.stepIn.praise": "Ensemble. Retiens ton souffle.",
+  "tutorial.touch.backdoorHow": "Touche le levier, puis touche-le encore pour le tirer.",
   "tutorial.touch.bridgeHow":
     "Touche le set d'armes 2, à gauche de tes compétences, puis touche la cible deux fois.",
   "tutorial.touch.bridgeIntro":

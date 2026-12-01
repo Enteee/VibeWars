@@ -1,10 +1,16 @@
 import { describe, expect, it } from "vitest";
 
-import { arenaPalette, GATE_DOOR_LOOK, GATE_PORTCULLIS_LOOK } from "./arena-palette.js";
+import {
+  arenaPalette,
+  GATE_DOOR_LOOK,
+  GATE_PORTCULLIS_LOOK,
+  SHRINE_DOOR_LOOK,
+} from "./arena-palette.js";
 import type { RenderableShape } from "./arena-snapshot.js";
 import {
   doorPalette,
   GATE_ART,
+  gatePalette,
   openLeaves,
   paintPlate,
   type GateArt,
@@ -205,6 +211,44 @@ describe("a drawbridge (#4527)", () => {
       colour: STONE.palette.wallTop,
       alpha: 1,
     });
+  });
+});
+
+describe("the holy chamber's back door (#4554)", () => {
+  const STONE: GateFrame = {
+    height: 28,
+    line: 1,
+    palette: gatePalette(
+      "shrine-door",
+      arenaPalette({ layerCount: 3, biome: "volcanic", ascentAct: null }),
+    ),
+    fold: 1,
+  };
+  // The canyon's: 80 u across the chamber's back wall.
+  const DOOR: RenderableShape = { kind: "rect", x: 2400, y: 2592, width: 80, height: 24 };
+
+  it("is pale stone, not the oak of a door or a drawbridge", () => {
+    expect(STONE.palette.wallTop).toBe(SHRINE_DOOR_LOOK.body);
+    expect(STONE.palette.wallTop).not.toBe(GATE_DOOR_LOOK.body);
+  });
+
+  it("stands shut at wall height, its gold cross and ring on its front", () => {
+    const shut = draw(GATE_ART.shut["shrine-door"], DOOR, STONE);
+    expect(shut.columns).toEqual([{ height: 28, colour: STONE.palette.wallFace }]);
+    expect(shut.fills).toEqual([{ shape: DOOR, colour: SHRINE_DOOR_LOOK.body, alpha: 1 }]);
+    // The cross on the front face, and the ring round its middle.
+    expect(
+      shut.segments.filter(({ colour, lift }) => colour === SHRINE_DOOR_LOOK.gold && lift === 0),
+    ).toHaveLength(2);
+    expect(shut.strokes.some(({ kind }) => kind === "polygon")).toBe(true);
+  });
+
+  it("sinks: half down while opening, and once open only its dark doorway", () => {
+    const half = draw(GATE_ART.open["shrine-door"], DOOR, { ...STONE, fold: 0.5 });
+    expect(half.columns).toEqual([{ height: 14, colour: STONE.palette.wallFace }]);
+    const open = draw(GATE_ART.open["shrine-door"], DOOR, STONE);
+    expect(open.columns).toEqual([]);
+    expect(open.fills).toEqual([{ shape: DOOR, colour: SHRINE_DOOR_LOOK.dark, alpha: 1 }]);
   });
 });
 

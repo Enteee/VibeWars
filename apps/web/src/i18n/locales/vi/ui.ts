@@ -1504,6 +1504,14 @@ export default {
   "tutorial.chamber.praise":
     "Phép yểm giữ bạn trụ lại trong trận. Để ý cả phép yểm trên đồng đội nữa.",
   "tutorial.chamber.source": "Phước lành của điện thờ",
+  "tutorial.backdoor.hint": "Cần gạt ở cạnh bức tường phía sau. Kéo nó rồi đi qua.",
+  "tutorial.backdoor.how":
+    "Nhấp chuột phải vào cần gạt, rồi nhấn {keys}, hoặc nhấp chuột phải hai lần.",
+  "tutorial.backdoor.intro": "Có cần gạt cạnh cửa sau. Kéo nó: đường của chúng ta nằm phía sau.",
+  "tutorial.backdoor.opened":
+    "Người chết trỗi dậy chiến đấu cùng chúng ta! Chúng sẽ theo ta tới tận tiền tuyến.",
+  "tutorial.backdoor.praise":
+    "Một cần gạt, một cánh cửa và một cổng dịch chuyển. Hãy để ý cần gạt điều khiển gì.",
   "tutorial.call.hint": "Gọi một con chuột, ta sẽ đánh con đó.",
   "tutorial.call.how":
     "Nhấp con lăn vào một con chuột, hoặc nhấp thanh mục tiêu, để gọi nó. {keys} nhắm vào mục tiêu đội bạn đã gọi.",
@@ -1650,6 +1658,7 @@ export default {
   "tutorial.stepIn.how": "Nhấp chuột trái vào bệ, hoặc đi bằng {keys}.",
   "tutorial.stepIn.intro": "Nào, vào cổng dịch chuyển cùng ta!",
   "tutorial.stepIn.praise": "Cùng nhau. Nín thở nào.",
+  "tutorial.touch.backdoorHow": "Chạm vào cần gạt, rồi chạm lần nữa để kéo nó.",
   "tutorial.touch.bridgeHow": "Chạm bộ vũ khí 2, bên trái kỹ năng, rồi chạm mục tiêu hai lần.",
   "tutorial.touch.bridgeIntro": "Cầu đang kéo lên. Leo lên gờ đá và chạm bộ vũ khí 2 để cầm cung.",
   "tutorial.touch.callHow": "Chạm vào một con chuột, rồi chạm thanh mục tiêu để gọi nó.",

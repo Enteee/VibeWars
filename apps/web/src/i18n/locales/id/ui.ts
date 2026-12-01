@@ -1521,6 +1521,14 @@ export default {
   "tutorial.chamber.praise":
     "Pesona menjagamu tetap bertarung. Perhatikan juga pesona pada sekutumu.",
   "tutorial.chamber.source": "Berkah kuil",
+  "tutorial.backdoor.hint": "Tuasnya di dekat dinding belakang. Tarik dan lewati.",
+  "tutorial.backdoor.how": "Klik kanan tuasnya, lalu tekan {keys}, atau klik kanan dua kali.",
+  "tutorial.backdoor.intro":
+    "Ada tuas di dekat pintu belakang. Tarik: jalan kita berlanjut di baliknya.",
+  "tutorial.backdoor.opened":
+    "Orang mati bangkit untuk bertarung bersama kita! Mereka mengikutiku sampai ke garis depan.",
+  "tutorial.backdoor.praise":
+    "Satu tuas, sebuah pintu dan portal. Perhatikan apa yang digerakkan tuas.",
   "tutorial.call.hint": "Tandai seekor tikus, dan aku pukul yang itu.",
   "tutorial.call.how":
     "Klik roda pada tikus, atau klik bilah target, untuk menandainya. {keys} membidik yang ditandai timmu.",
@@ -1669,6 +1677,7 @@ export default {
   "tutorial.stepIn.how": "Klik kiri landasannya, atau berjalan dengan {keys}.",
   "tutorial.stepIn.intro": "Ayo, masuk teleporter bersamaku!",
   "tutorial.stepIn.praise": "Bersama. Tahan napasmu.",
+  "tutorial.touch.backdoorHow": "Ketuk tuasnya, lalu ketuk lagi untuk menariknya.",
   "tutorial.touch.bridgeHow": "Ketuk set senjata 2, di kiri skill-mu, lalu ketuk sasaran dua kali.",
   "tutorial.touch.bridgeIntro":
     "Jembatannya terangkat. Naik ke langkan dan ketuk set senjata 2 untuk busurmu.",

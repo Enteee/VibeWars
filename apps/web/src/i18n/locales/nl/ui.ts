@@ -1603,6 +1603,14 @@ export default {
   "tutorial.chamber.praise":
     "Betoveringen houden je in het gevecht. Let er ook op bij je bondgenoten.",
   "tutorial.chamber.source": "Zegen van het heiligdom",
+  "tutorial.backdoor.hint": "De hendel zit bij de achterwand. Trek eraan en ga erdoor.",
+  "tutorial.backdoor.how":
+    "Rechtsklik op de hendel en druk dan op {keys}, of rechtsklik er twee keer op.",
+  "tutorial.backdoor.intro":
+    "Een hendel bij de achterdeur. Trek eraan: onze weg gaat erachter verder.",
+  "tutorial.backdoor.opened":
+    "De doden staan op om met ons te vechten! Ze volgen mij helemaal naar het front.",
+  "tutorial.backdoor.praise": "Eén hendel, een deur en een portaal. Kijk wat een hendel bedient.",
   "tutorial.call.hint": "Roep een rat af, dan sla ik die.",
   "tutorial.call.how":
     "Klik met het wiel op een rat, of klik op de doelbalk, om hem af te roepen. {keys} richt op wat je team afriep.",
@@ -1753,6 +1761,7 @@ export default {
   "tutorial.stepIn.how": "Klik links op het platform, of loop met {keys}.",
   "tutorial.stepIn.intro": "Kom, de teleporter in met mij!",
   "tutorial.stepIn.praise": "Samen. Houd je adem in.",
+  "tutorial.touch.backdoorHow": "Tik op de hendel en tik nog eens om eraan te trekken.",
   "tutorial.touch.bridgeHow":
     "Tik op wapenset 2, links van je vaardigheden, en tik dan twee keer op het doel.",
   "tutorial.touch.bridgeIntro":

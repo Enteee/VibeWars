@@ -1662,6 +1662,12 @@ export default {
     "Duh govori: „Donesi relikviju do svetišta, putniče, i primi Blagoslov svetišta.”",
   "tutorial.chamber.praise": "Začaranja te drže u borbi. Pazi na njih i kod svojih saveznika.",
   "tutorial.chamber.source": "Blagoslov svetišta",
+  "tutorial.backdoor.hint": "Poluga je uz stražnji zid. Povuci je i prođi.",
+  "tutorial.backdoor.how":
+    "Desni klik na polugu, zatim pritisni {keys} ili dvaput desno klikni na nju.",
+  "tutorial.backdoor.intro": "Poluga kod stražnjih vrata. Povuci je: naš put vodi dalje iza njih.",
+  "tutorial.backdoor.opened": "Mrtvi ustaju da se bore s nama! Slijedit će me sve do bojišnice.",
+  "tutorial.backdoor.praise": "Jedna poluga, vrata i portal. Pazi što poluga pokreće.",
   "tutorial.call.hint": "Označi štakora i ja ću udariti njega.",
   "tutorial.call.how":
     "Klikni kotačićem na štakora ili klikni traku mete da ga označiš. {keys} cilja ono što je tvoj tim označio.",
@@ -1807,6 +1813,7 @@ export default {
   "tutorial.stepIn.how": "Lijevi klik na ploču, ili hodaj s {keys}.",
   "tutorial.stepIn.intro": "Hajde, u teleporter sa mnom!",
   "tutorial.stepIn.praise": "Zajedno. Zadrži dah.",
+  "tutorial.touch.backdoorHow": "Dodirni polugu, pa je dodirni opet da je povučeš.",
   "tutorial.touch.bridgeHow":
     "Dodirni set oružja 2, lijevo od vještina, a zatim dvaput dodirni metu.",
   "tutorial.touch.bridgeIntro":
