@@ -1375,6 +1375,8 @@ export default {
   "teamLobby.spectating": "팀들이 빌드를 고르는 중이에요",
   "teamLobby.teamNote": "팀: {team}",
   "teamLobby.voteTitle": "팀 빌드를 선택하세요",
+  "teamLobby.waitingFor": "대기 중: {names}",
+  "teamLobby.waitingMore": "외 {count}명",
   "teamLobby.withdrawProposal": "제안 철회: {name}",
   "teamLobby.yourVote": "내 투표 ✓",
 

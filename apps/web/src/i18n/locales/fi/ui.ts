@@ -1469,6 +1469,8 @@ export default {
   "teamLobby.spectating": "Tiimit valitsevat buildejaan",
   "teamLobby.teamNote": "Tiimi: {team}",
   "teamLobby.voteTitle": "Valitse tiimibuildi",
+  "teamLobby.waitingFor": "Odotetaan: {names}",
+  "teamLobby.waitingMore": "+{count} muuta",
   "teamLobby.withdrawProposal": "Peru ehdotus: {name}",
   "teamLobby.yourVote": "Äänesi ✓",
 

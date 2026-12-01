@@ -1473,6 +1473,8 @@ export default {
   "teamLobby.spectating": "Die Teams wählen ihre Builds",
   "teamLobby.teamNote": "Team: {team}",
   "teamLobby.voteTitle": "Wähle einen Team-Build",
+  "teamLobby.waitingFor": "Warten auf: {names}",
+  "teamLobby.waitingMore": "+{count} weitere",
   "teamLobby.withdrawProposal": "Vorschlag zurückziehen: {name}",
   "teamLobby.yourVote": "Deine Stimme ✓",
 
