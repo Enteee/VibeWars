@@ -29,6 +29,13 @@ test("a phone learns to walk with a tap (#3782)", async ({ page }) => {
   const frame = page.locator(".tutorial-frame");
   await expect(frame).toHaveCount(1, { timeout: 30_000 });
   await expect(tutorHow(page)).toHaveText("Tap the ground to walk there.");
+  // The tutor's line shows with the chat closed, then fades like any line
+  // (#4486); the hint repeats it every 10 s, so each wait spans a repeat.
+  const chat = page.locator("#viewport > .chat");
+  await expect(chat).not.toHaveClass(/\bis-open\b/);
+  await expect(tutorSaid(page)).toBeVisible({ timeout: 15_000 });
+  await expect(tutorSaid(page)).toBeHidden({ timeout: 15_000 });
+  await expect(chat).not.toHaveClass(/\bis-open\b/);
   await expect(frame).toHaveAttribute("data-mark", /^-?\d+,-?\d+$/);
   const [x = 0, y = 0] = ((await frame.getAttribute("data-mark")) ?? "").split(",").map(Number);
   const stage = page.locator("#viewport");

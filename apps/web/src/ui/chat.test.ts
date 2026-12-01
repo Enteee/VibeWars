@@ -73,6 +73,25 @@ describe("ChatLog (#479)", () => {
     log.mute("bob", false);
     expect(log.visible().map(({ line: kept }) => kept.text)).toEqual(["one", "two", "three"]);
   });
+
+  it("moves a sender's newest line last when it is said again, instead of a copy (#4486)", () => {
+    const log = new ChatLog();
+    const said = (fromId: string, text: string, at = 0) => ({
+      line: line(fromId, 0, text),
+      at,
+      signet: undefined,
+    });
+    log.add(said("tutor", "step on"));
+    log.add(said("me", "ok"));
+    const again = said("tutor", "step on", 10);
+    expect(log.again(again).replaced?.line.text).toBe("step on");
+    expect(log.visible().map(({ line: kept }) => kept.text)).toEqual(["ok", "step on"]);
+    expect(log.visible()[1]).toBe(again);
+    // Something else said since is a new line, and so is an older one.
+    expect(log.again(said("tutor", "jump")).replaced).toBeUndefined();
+    expect(log.again(said("tutor", "step on")).replaced).toBeUndefined();
+    expect(log.visible()).toHaveLength(4);
+  });
 });
 
 /** Just enough DOM for the panel; the unit tests run in Node. */
@@ -381,6 +400,34 @@ describe("mountChat: closed and open (#2018)", () => {
     expect(unread()).toBe(false);
     chat.add({ channel: "all", fromId: "ann", name: "Ann", team: 1, text: "still there?" });
     expect(unread()).toBe(false);
+  });
+
+  it("shows a repeated line and notice again at the bottom: two repeats leave one each (#4486)", () => {
+    const tutor = {
+      channel: "team",
+      fromId: "tutor",
+      name: "Tutor",
+      team: 0,
+      text: "step on",
+    } as const;
+    chat.repeat(tutor);
+    chat.repeatNotice("Click the ground");
+    const first = root.find("chat-line");
+    vi.advanceTimersByTime(9000);
+    expect(first.classList.contains("is-faded")).toBe(true);
+    chat.add({ channel: "all", fromId: "ann", name: "Ann", team: 0, text: "hi" });
+    for (let i = 0; i < 2; i += 1) {
+      chat.repeat(tutor);
+      chat.repeatNotice("Click the ground");
+    }
+    const rows = root.all("chat-line");
+    expect(rows.map((row) => row.dataset.from ?? "notice")).toEqual(["ann", "tutor", "notice"]);
+    expect(rows.every((row) => !row.classList.contains("is-faded"))).toBe(true);
+    // Fading starts over from the repeat.
+    vi.advanceTimersByTime(7000);
+    expect(rows[1]?.classList.contains("is-faded")).toBe(false);
+    vi.advanceTimersByTime(2000);
+    expect(rows[1]?.classList.contains("is-faded")).toBe(true);
   });
 
   it(`fades a line once it has shown ${String(CHAT_LINE_SHOWN_SECONDS)} s, and shows it again open`, () => {

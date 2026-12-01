@@ -370,7 +370,9 @@ export async function startTutorialSession(
     const skills = Object.fromEntries(
       Object.entries(line.skills).map(([slot, id]) => [slot, skillName(id)]),
     );
-    chat.add({
+    // A station's hint comes back every HINT_REPEAT_MS: shown again, not
+    // copied, so a player who stalls keeps the earlier lessons (#4486).
+    chat.repeat({
       channel: "team",
       fromId: TUTOR_ID,
       name: t("tutorial.tutor"),
@@ -379,7 +381,7 @@ export async function startTutorialSession(
     });
     // What to press under it, the player's own hint rather than the tutor's words.
     if (line.how !== undefined) {
-      chat.notice(t(touchLine(line.how, touch), { keys: line.keys.join(" ") }));
+      chat.repeatNotice(t(touchLine(line.how, touch), { keys: line.keys.join(" ") }));
     }
   };
   const open = (): Promise<MatchView> => {
