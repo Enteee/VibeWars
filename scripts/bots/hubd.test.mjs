@@ -133,7 +133,7 @@ if (group === "api" && sub !== "graphql") {
     if (argv.includes("DELETE")) {
       const fails = path.join(state, "ref-fails");
       if (fs.existsSync(fails) && fs.readFileSync(fails, "utf8") === name) { console.error("HTTP 500: Server Error"); process.exit(1); }
-      fs.appendFileSync(path.join(state, "deleted.log"), name + "\n");
+      fs.appendFileSync(path.join(state, "deleted.log"), name + "\\n");
       process.exit(0);
     }
     fs.writeFileSync(path.join(state, "ref-held"), "");
@@ -4264,12 +4264,13 @@ describe("hubd deleting an approved branch proposal (#4518)", () => {
   it("serves agents while it deletes, goes on past a failure, and reports k of n", async () => {
     const hubd = await startHubd(5000);
     await hubd.request("developer", "gh", BOARD_READ);
-    const names = Array.from({ length: 12 }, (_, i) => `feat/old-${String(i)}`);
+    // Named with letters: a number would read as a card, and the board keeps #8 and #10 in Ready.
+    const names = Array.from({ length: 12 }, (_, i) => `feat/old-${String.fromCharCode(97 + i)}`);
     fs.writeFileSync(
       path.join(hubd.state, "branches.json"),
       JSON.stringify(names.map((name) => ({ name, commit: { sha: "s" } }))),
     );
-    fs.writeFileSync(path.join(hubd.state, "ref-fails"), "feat/old-7");
+    fs.writeFileSync(path.join(hubd.state, "ref-fails"), "feat/old-h");
     fs.writeFileSync(path.join(hubd.state, "ref-hold"), "");
     const id = "e".repeat(32);
     fs.writeFileSync(
@@ -4299,7 +4300,7 @@ describe("hubd deleting an approved branch proposal (#4518)", () => {
       () => outboxEntries(hubd).some(({ message }) => message.branchClosed === id),
       "the proposal to close",
     );
-    const report = "Deleted 11 of 12\n• feat/old-7: HTTP 500: Server Error";
+    const report = "Deleted 11 of 12\n• feat/old-h: HTTP 500: Server Error";
     expect(outboxEntries(hubd).find(({ message }) => message.branchClosed === id)?.message).toEqual(
       { branchClosed: id, outcome: "approved", note: report },
     );
@@ -4308,7 +4309,7 @@ describe("hubd deleting an approved branch proposal (#4518)", () => {
     ).toBe(`Branch proposal: ${report}`);
     expect(
       fs.readFileSync(path.join(hubd.state, "deleted.log"), "utf8").trim().split("\n"),
-    ).toEqual(names.filter((name) => name !== "feat/old-7"));
+    ).toEqual(names.filter((name) => name !== "feat/old-h"));
     expect(fs.existsSync(path.join(hubd.root, "branch-proposal.json"))).toBe(false);
     expect(fs.existsSync(path.join(hubd.root, "branch-run.json"))).toBe(false);
   });
