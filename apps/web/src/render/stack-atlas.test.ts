@@ -21,12 +21,12 @@ import {
 } from "./stack-atlas.js";
 import { presetEmblem } from "./cape-shape.js";
 import {
+  CAPE_STATES,
   STACK_BAKED_HEADINGS,
   STACK_EMBLEM_HEADINGS,
   STACK_HEADINGS,
   STACK_OUTLINE_WIDTH,
   STACK_POSES,
-  bakedFrame,
   bucketFacing,
   creatureFacing,
   creatureLayers,
@@ -69,14 +69,13 @@ const LOOK = FRAMES + LYING;
 /** Whether a frame is a lying one (#4286). */
 const lying = (name: string): boolean => name.endsWith(":lying");
 
-/** A canvas that draws nothing: records its frames, uploads, rect uploads, mirrors and whether it was dropped. */
+/** A canvas that draws nothing: records its frames, uploads, rect uploads and whether it was dropped. */
 class FakeSurface implements AtlasSurface {
   public readonly frames = new Map<string, number>();
   public readonly areas = new Map<string, number>();
   public readonly boxes = new Map<string, readonly [number, number, number, number]>();
   public refreshes = 0;
   public readonly rects: (readonly [number, number, number, number])[] = [];
-  public readonly mirrors: (readonly [number, number, number, number])[] = [];
   public destroyed = false;
   public fills = 0;
   public clears = 0;
@@ -124,10 +123,6 @@ class FakeSurface implements AtlasSurface {
 
   public refreshRect(x: number, y: number, width: number, height: number): void {
     this.rects.push([x, y, width, height]);
-  }
-
-  public mirrorRect(fromX: number, fromY: number, toX: number, toY: number): void {
-    this.mirrors.push([fromX, fromY, toX, toY]);
   }
 
   public destroy(): void {
@@ -205,7 +200,7 @@ describe("StackAtlas (ADR-0057, #4031)", () => {
     expect(stackLookKey({ ...CAPED, emblemFrame: framed.emblemFrame })).toBe(stackLookKey(CAPED));
   });
 
-  it("bakes an emblem's look its back headings right of the screen too, on a second line (#4308)", () => {
+  it("bakes a caped look's cape row, 9 headings by 5 states, and an emblem's back headings right of the screen on a second line (#4312, #4308)", () => {
     const heavy: BodyStackLook = {
       ...CAPED,
       cape: CAPED.cape && {
@@ -217,32 +212,34 @@ describe("StackAtlas (ADR-0057, #4031)", () => {
     };
     const { atlas: made, surfaces } = atlas();
     made.bake([CAPED, heavy]);
-    const extra = STACK_EMBLEM_HEADINGS.length * STACK_POSES.length;
-    expect(made.bakedFigures).toBe(2 * LOOK + extra);
+    const cape = STACK_BAKED_HEADINGS.length * CAPE_STATES.length;
+    expect(cape).toBe(45);
+    const extra = STACK_EMBLEM_HEADINGS.length * CAPE_STATES.length;
+    expect(made.bakedFigures).toBe(2 * LOOK + 2 * cape + extra);
     const surface = surfaces[0];
     const size = stackFrameSize(heavy.physique);
-    expect(surface?.width).toBe(FRAMES * size.width);
     expect(surface?.width).toBeLessThanOrEqual(4096);
-    const key = stackLookKey(heavy);
-    const first = surface?.boxes.get(stackFrameName(key, 4, "stand"));
+    const first = surface?.boxes.get(made.capeFrame(heavy, 4, "hang")?.name ?? "");
     for (const bucket of STACK_EMBLEM_HEADINGS) {
-      const frame = made.frame(heavy, bucket, "stand");
-      expect(frame).toMatchObject({ name: stackFrameName(key, bucket, "stand"), flipped: false });
+      const frame = made.capeFrame(heavy, bucket, "swing-left");
+      expect(frame).toMatchObject({ flipped: false });
+      expect(frame?.name).toMatch(/:swing-left$/);
       expect(surface?.boxes.get(frame?.name ?? "")?.[1]).toBe((first?.[1] ?? 0) + size.height);
     }
-    expect(made.frame(heavy, 2, "stand")?.flipped).toBe(true);
-    expect(made.frame(CAPED, 13, "stand")?.flipped).toBe(true);
-    // Each emblem heading starts from its mirror, already baked, flipped.
-    expect(surface?.mirrors).toHaveLength(extra);
-    const mirror = bakedFrame(13, "stand", false);
-    const from = surface?.boxes.get(stackFrameName(key, mirror.bucket, mirror.pose));
-    const to = surface?.boxes.get(stackFrameName(key, 13, "stand"));
-    expect(surface?.mirrors).toContainEqual([from?.[0], from?.[1], to?.[0], to?.[1]]);
-    // The rows under it start under its second line, and its lying row's
-    // own line (#4286): too tall for the average lying row's.
-    made.bake([FOE]);
-    const foe = surfaces.at(-1)?.boxes.get(stackFrameName(stackLookKey(FOE), 4, "stand"));
-    expect(foe?.[1]).toBe((first?.[1] ?? 0) + 2 * size.height + lyingFrameSize(heavy).height);
+    // Mirrored, a swing goes the other way; the body has no emblem headings of its own.
+    const mirrored = made.capeFrame(heavy, 2, "swing-left");
+    expect(mirrored?.flipped).toBe(true);
+    expect(mirrored?.name).toMatch(/:swing-right$/);
+    expect(made.capeFrame(CAPED, 13, "hang")?.flipped).toBe(true);
+    expect(made.frame(heavy, 13, "stand")?.flipped).toBe(true);
+    // The cape hangs from over the feet, its frame the body's.
+    const hang = made.capeFrame(CAPED, 8, "hang");
+    expect(hang).toMatchObject(stackFrameSize(CAPED.physique));
+    expect(hang?.anchorY).toBeLessThan((hang?.feetY ?? 0) - 10);
+    // A body wearing none has no cape row.
+    made.bake([FRIEND]);
+    expect(made.capeFrame(FRIEND, 4, "hang")).toBeUndefined();
+    expect(made.bakedFigures).toBe(3 * LOOK + 2 * cape + extra);
   });
 
   it("makes a look of a primary and of a secondary, each its own frames (#4175)", () => {
