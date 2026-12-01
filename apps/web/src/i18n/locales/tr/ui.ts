@@ -1583,6 +1583,15 @@ export default {
   "tutorial.bridge.how": "Yayın için {keys} tuşuna bas, sonra hedefe iki kez sağ tıkla.",
   "tutorial.bridge.intro": "Köprü kalkık. Çıkıntıya tırman ve {keys} ile yayını çıkar.",
   "tutorial.bridge.praise": "Yüksekten daha uzağı görürsün.",
+  "tutorial.chamber.blessed":
+    "Sende de bende de Tapınağın Kutsaması var: her birimize dört büyü, biri bittiğinde de yenisi.",
+  "tutorial.chamber.hint": "Kapının yanındaki kaidesinden kalıntıyı al ve tapınağa taşı.",
+  "tutorial.chamber.how": "Kalıntıyı almak için üzerinden yürü, sonra onunla tapınağın üstüne çık.",
+  "tutorial.chamber.intro":
+    "Bir hayalet konuşuyor: “Kalıntıyı tapınağa getir, yolcu, ve Tapınağın Kutsamasını al.”",
+  "tutorial.chamber.praise":
+    "Büyüler seni savaşta tutar. Müttefiklerinin üzerindekilere de göz kulak ol.",
+  "tutorial.chamber.source": "Tapınağın Kutsaması",
   "tutorial.call.hint": "Bir sıçan çağır, ben onu vurayım.",
   "tutorial.call.how":
     "Bir sıçana tekerlekle tıkla ya da hedef çubuğuna tıkla, onu çağır. {keys} takımının çağırdığını hedefler.",

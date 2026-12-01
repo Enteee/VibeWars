@@ -1662,6 +1662,16 @@ export default {
     "Prime {keys} para o arco e depois clica duas vezes com o botão direito no alvo.",
   "tutorial.bridge.intro": "A ponte está levantada. Sobe à saliência e tira o arco com {keys}.",
   "tutorial.bridge.praise": "Do alto vê-se mais longe.",
+  "tutorial.chamber.blessed":
+    "Tu e eu temos a Bênção do santuário: quatro encantamentos cada um, e um novo sempre que um acaba.",
+  "tutorial.chamber.hint": "Tira a relíquia do pedestal junto à porta e leva-a até ao santuário.",
+  "tutorial.chamber.how":
+    "Passa por cima da relíquia para a apanhar e depois sobe ao santuário com ela.",
+  "tutorial.chamber.intro":
+    "Um fantasma fala: «Traz a relíquia ao santuário, viajante, e recebe a Bênção do santuário.»",
+  "tutorial.chamber.praise":
+    "Os encantamentos mantêm-te no combate. Repara neles também nos teus aliados.",
+  "tutorial.chamber.source": "Bênção do santuário",
   "tutorial.call.hint": "Marca um rato, e eu bato nesse.",
   "tutorial.call.how":
     "Clica com a roda num rato, ou clica na barra de alvo, para o marcar. {keys} mira o que a tua equipa marcou.",

@@ -10,6 +10,7 @@ import type { PlayerSnapshot } from "@vibewars/game-session";
 import { statusName } from "../i18n/game-names.js";
 import { t, type MessageKey } from "../i18n/index.js";
 import { STATUS_ICON } from "../render/status-icons.js";
+import { SHRINE_SOURCE } from "../tutorial/blessing.js";
 import { setHidden } from "./dom-write.js";
 import { SIGNET_ROW_PX, signetElement } from "./player-label.js";
 import { placeTip, type SkillTooltipPlacement } from "./skill-tooltip.js";
@@ -106,7 +107,12 @@ export function effectRows(
           : undefined,
       secondsLeft: timed === undefined ? undefined : Math.max(0, Math.ceil(timed.left)),
       yours: mine && definition.category === "enchantment",
-      casterName: mine ? t("effects.you") : (caster?.name ?? t("effects.someone")),
+      casterName: mine
+        ? t("effects.you")
+        : // The tutorial's Blessing of the shrine (#4553) is from nobody in the match.
+          status.casterId === SHRINE_SOURCE
+          ? t("tutorial.chamber.source")
+          : (caster?.name ?? t("effects.someone")),
       casterSignet: mine ? undefined : caster?.signet,
       endable: mine && timed === undefined && MAINTAINED_STATUSES.has(status.id),
     };

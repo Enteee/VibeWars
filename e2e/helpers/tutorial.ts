@@ -80,7 +80,7 @@ export const DOWN_TO_THE_BRIDGE = [
   { x: 3300, y: 2250 },
 ];
 /**
- * Station 11's way from west of station 10's drawbridge (#3326, #4527):
+ * Station 11's way from the holy chamber's door (#3326, #4553), on the trail:
  * west along the second row, north up the west leg, onto the top of the
  * tunnel's west steps, one long stride from the tunnel's west half. The
  * west leg bends west past its foot: a stride north from there can land
@@ -112,6 +112,22 @@ export const IN_THE_TUNNEL_WEST = { x: 2200, y: 700 + 56 };
 export const IN_THE_TUNNEL_EAST = { x: 2700, y: 700 + 56 };
 /** Station 11's mark (#3326), just past the top of the tunnel's east steps. */
 export const PAST_THE_TUNNEL = { x: 3240, y: 700 };
+/**
+ * The holy chamber (#4553), south of the trail west of the drawbridge: in
+ * at its door (x 2528, y 2400), the relic's plinth west of it, the shrine
+ * at the back.
+ */
+export const INTO_THE_CHAMBER = [
+  { x: 2528, y: 2300 },
+  { x: 2528, y: 2440 },
+];
+export const CHAMBER_RELIC = { x: 2448, y: 2452 };
+export const CHAMBER_SHRINE = { x: 2528, y: 2552 };
+/** The holy chamber's first line, the ghost's, and the line the blessing is said with (#4553). */
+const CHAMBER_INTRO =
+  'A ghost speaks: "Bring the relic to the shrine, traveller, and receive the Blessing of the shrine."';
+const CHAMBER_BLESSED =
+  "You and I have the Blessing of the shrine: four enchantments each, and a new one whenever one ends.";
 /** Station 12's two rats (#3331), west of them: `site-12` is at x 3800. */
 export const BY_THE_RATS = { x: 3600, y: 700 };
 /** Station 13's fork (#3332), `site-13`, where its mark is drawn. */
@@ -673,7 +689,7 @@ export function learnTests(mapId: string): void {
     for (const [index, waypoint] of DOWN_TO_THE_BRIDGE.entries()) {
       await onTo(waypoint, `DOWN_TO_THE_BRIDGE[${String(index)}]`);
     }
-    // Across, the station done, and on to station 11.
+    // Across, the station done, and on to the holy chamber (#4553).
     await expect(async () => {
       if (await hasSaid("High ground sees further.")) {
         return;
@@ -681,18 +697,66 @@ export function learnTests(mapId: string): void {
       await walkTo({ x: acrossX, y: acrossY }, LONG_STRIDE);
       await expect.poll(() => hasSaid("High ground sees further."), { timeout: 5_000 }).toBe(true);
     }).toPass({ timeout: 90_000 });
+    await expect.poll(() => hasSaid(CHAMBER_INTRO), { timeout: 15_000 }).toBe(true);
+  });
+
+  test(`Learn on ${mapId}, in the holy chamber`, async ({ page }) => {
+    // Seeded west of station 10's drawbridge, where it leaves the player
+    // (#3383, #4553). The walk in, to the relic and the shrine, some 30 s.
+    test.setTimeout(180_000);
+    const { frame, stage, hasSaid, walkTo } = await learn(page, mapId, 11);
+    await expect.poll(() => hasSaid(CHAMBER_INTRO), { timeout: 15_000 }).toBe(true);
+    // The mark is on the relic's plinth until it is taken.
+    await expect(frame).toHaveAttribute(
+      "data-mark",
+      `${String(CHAMBER_RELIC.x)},${String(CHAMBER_RELIC.y)}`,
+    );
+    const onTo = async (point: { x: number; y: number }, leg: string): Promise<void> => {
+      await expect(async () => {
+        await walkTo(point);
+        const [cx = 0, cy = 0] = ((await stage.getAttribute("data-camera")) ?? "")
+          .split(",")
+          .map(Number);
+        expect(
+          Math.hypot(cx - point.x, cy - point.y),
+          `${leg}: at ${String(cx)},${String(cy)}`,
+        ).toBeLessThan(20);
+      }).toPass({ timeout: 60_000 });
+    };
+    for (const [index, waypoint] of INTO_THE_CHAMBER.entries()) {
+      await onTo(waypoint, `INTO_THE_CHAMBER[${String(index)}]`);
+    }
+    await onTo(CHAMBER_RELIC, "onto the relic");
+    // Taken: the mark moves to the shrine.
+    await expect(frame).toHaveAttribute(
+      "data-mark",
+      `${String(CHAMBER_SHRINE.x)},${String(CHAMBER_SHRINE.y)}`,
+      {
+        timeout: 5_000,
+      },
+    );
+    await onTo(CHAMBER_SHRINE, "onto the shrine");
+    await expect.poll(() => hasSaid(CHAMBER_BLESSED), { timeout: 10_000 }).toBe(true);
+    await expect
+      .poll(
+        () => hasSaid("Enchantments keep you in the fight. Watch for them on your allies too."),
+        {
+          timeout: 10_000,
+        },
+      )
+      .toBe(true);
     await expect
       .poll(() => hasSaid("Shh. Don't wake them. We go under."), { timeout: 15_000 })
       .toBe(true);
   });
 
   test(`Learn on ${mapId}, from the tunnel to the fork`, async ({ page }) => {
-    // Seeded west of station 10's drawbridge, where it leaves the player
-    // (#3383, #4527). The tunnel some two minutes (#3326), the call some 40 s
+    // Seeded on the trail out of the holy chamber's door, where it leaves the player
+    // (#3383, #4553). The tunnel some two minutes (#3326), the call some 40 s
     // (#3331), the walk on to the fork some 30 s; the junction is the next
     // test's, which a loaded runner's 7 min here left no room for.
     test.setTimeout(420_000);
-    const { frame, stage, saidLog, hasSaid, walkTo } = await learn(page, mapId, 11);
+    const { frame, stage, saidLog, hasSaid, walkTo } = await learn(page, mapId, 12);
     const target = page.locator(".hud-target");
     // Station 11 (#3326): west along the second row, round to the tunnel's west
     // steps, an Alt walk down into its west half, on through its east half
@@ -810,7 +874,7 @@ export function learnTests(mapId: string): void {
   test(`Learn on ${mapId}, from the junction by its north arm`, async ({ page }) => {
     // Seeded at the junction's fork (#3792), the arm some 40 s.
     test.setTimeout(180_000);
-    const { frame, stage, hasSaid, walkTo } = await learn(page, mapId, 13);
+    const { frame, stage, hasSaid, walkTo } = await learn(page, mapId, 14);
     // Station 13 (#3332, #3792): a wheel-click on the north arm sends the
     // tutor along it, and the player walks it too, round the island to the
     // rejoin, told once that the call was heard.
@@ -826,7 +890,7 @@ export function learnTests(mapId: string): void {
   test(`Learn on ${mapId}, from the junction by its south arm to the gate`, async ({ page }) => {
     // Seeded at the junction's fork (#3792), the arm some 40 s, the gate some 20 s.
     test.setTimeout(180_000);
-    const { frame, stage, hasSaid, walkTo } = await learn(page, mapId, 13);
+    const { frame, stage, hasSaid, walkTo } = await learn(page, mapId, 14);
     // Station 13 (#3792): the south arm pinged, the tutor along it, the
     // player after it round the island to the rejoin.
     await expect.poll(() => hasSaid("Left or right? You call it."), { timeout: 15_000 }).toBe(true);
@@ -849,7 +913,7 @@ export function learnTests(mapId: string): void {
   test(`Learn on ${mapId}, from the gate to the menu`, async ({ page }) => {
     // Seeded at the junction's rejoin, where station 13 leaves the pair (#3334, #3792).
     test.setTimeout(180_000);
-    const { frame, hasSaid, walkTo } = await learn(page, mapId, 14);
+    const { frame, hasSaid, walkTo } = await learn(page, mapId, 15);
     // Station 14 (#3334): east from the rejoin into the mist gate, the
     // tutor ahead, and out among its team.
     await expect

@@ -1713,6 +1713,15 @@ export default {
   "tutorial.bridge.how": "Naciśnij {keys}, by wziąć łuk, a potem dwa razy kliknij prawym tarczę.",
   "tutorial.bridge.intro": "Most jest podniesiony. Wejdź na półkę i wyjmij łuk klawiszem {keys}.",
   "tutorial.bridge.praise": "Z góry widać dalej.",
+  "tutorial.chamber.blessed":
+    "Ty i ja mamy Błogosławieństwo kapliczki: po cztery zaklęcia, i nowe za każdym razem, gdy któreś się skończy.",
+  "tutorial.chamber.hint": "Weź relikwię z cokołu przy drzwiach i zanieś ją do kapliczki.",
+  "tutorial.chamber.how":
+    "Przejdź po relikwii, żeby ją podnieść, a potem wejdź z nią na kapliczkę.",
+  "tutorial.chamber.intro":
+    "Duch przemawia: „Przynieś relikwię do kapliczki, wędrowcze, i przyjmij Błogosławieństwo kapliczki.”",
+  "tutorial.chamber.praise": "Zaklęcia trzymają cię w walce. Pilnuj ich też u swoich sojuszników.",
+  "tutorial.chamber.source": "Błogosławieństwo kapliczki",
   "tutorial.call.hint": "Wskaż szczura, a uderzę w niego.",
   "tutorial.call.how":
     "Kliknij kółkiem szczura albo kliknij pasek celu, by go wskazać. {keys} celuje w to, co wskazała twoja drużyna.",

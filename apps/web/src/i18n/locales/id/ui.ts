@@ -1511,6 +1511,16 @@ export default {
   "tutorial.bridge.intro":
     "Jembatannya terangkat. Naik ke langkan dan keluarkan busurmu dengan {keys}.",
   "tutorial.bridge.praise": "Dari tempat tinggi, pandangan lebih jauh.",
+  "tutorial.chamber.blessed":
+    "Kau dan aku punya Berkah kuil: masing-masing empat pesona, dan yang baru setiap kali satu berakhir.",
+  "tutorial.chamber.hint": "Ambil relik dari alasnya di dekat pintu, lalu bawa ke kuil.",
+  "tutorial.chamber.how":
+    "Jalan melewati relik untuk memungutnya, lalu jalan ke atas kuil sambil membawanya.",
+  "tutorial.chamber.intro":
+    "Sesosok hantu berkata: “Bawa relik ini ke kuil, pengembara, dan terimalah Berkah kuil.”",
+  "tutorial.chamber.praise":
+    "Pesona menjagamu tetap bertarung. Perhatikan juga pesona pada sekutumu.",
+  "tutorial.chamber.source": "Berkah kuil",
   "tutorial.call.hint": "Tandai seekor tikus, dan aku pukul yang itu.",
   "tutorial.call.how":
     "Klik roda pada tikus, atau klik bilah target, untuk menandainya. {keys} membidik yang ditandai timmu.",

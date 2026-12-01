@@ -2,15 +2,17 @@ import { MINIMAL_GW_INSPIRED_PVP_V1 as RULESET, type Vec2 } from "@vibewars/game
 
 import { mixColour } from "./body-reactions.js";
 import { FOE_COLOUR } from "./colour-wheel.js";
+import type { BlessingRingProp, CarriedRelicProp, ChamberProp } from "./chamber-art.js";
 import type { Point } from "./weapon-mark-geometry.js";
 
 /**
  * A prop the scene draws (#3326): scenery only, such as the tutorial's
- * sleeping guard or its parasol (#3332). Nothing in the simulation knows
+ * sleeping guard, its parasol (#3332) or its holy chamber (#4553). Nothing in the simulation knows
  * it is there, so it cannot be clicked, targeted or hurt. Client-only and
  * yours alone.
  */
-export type TutorialProp = SleeperProp | ParasolProp | MistGateProp;
+export type TutorialProp =
+  SleeperProp | ParasolProp | MistGateProp | ChamberProp | CarriedRelicProp | BlessingRingProp;
 
 /** The tutorial's sleeping guard (#3326), lying on top of a wall. */
 export interface SleeperProp {

@@ -1578,6 +1578,17 @@ export default {
   "tutorial.bridge.how": "Tryk {keys} for din bue, og højreklik så to gange på målet.",
   "tutorial.bridge.intro": "Broen er hejst. Klatr op på afsatsen og tag din bue frem med {keys}.",
   "tutorial.bridge.praise": "Fra højt oppe ser man længere.",
+  "tutorial.chamber.blessed":
+    "Du og jeg har Helligdommens velsignelse: fire fortryllelser hver, og en ny, hver gang en slutter.",
+  "tutorial.chamber.hint":
+    "Tag relikvien fra dens sokkel ved døren, og bær den hen til helligdommen.",
+  "tutorial.chamber.how":
+    "Gå hen over relikvien for at samle den op, og gå så ind på helligdommen med den.",
+  "tutorial.chamber.intro":
+    "Et spøgelse taler: »Bring relikvien til helligdommen, vandrer, og modtag Helligdommens velsignelse.«",
+  "tutorial.chamber.praise":
+    "Fortryllelser holder dig i kampen. Hold også øje med dem på dine allierede.",
+  "tutorial.chamber.source": "Helligdommens velsignelse",
   "tutorial.call.hint": "Kald en rotte, så slår jeg den.",
   "tutorial.call.how":
     "Klik med hjulet på en rotte, eller klik på målbjælken, for at kalde den. {keys} sigter på det, dit hold har kaldt.",

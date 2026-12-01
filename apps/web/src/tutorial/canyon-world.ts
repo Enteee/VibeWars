@@ -12,7 +12,7 @@ import {
   type PlayerBuild,
   type Vec2,
 } from "@vibewars/game-core";
-import { allWallSegments } from "@vibewars/game-maps/geometry";
+import { allWallSegments, pointInShape } from "@vibewars/game-maps/geometry";
 import {
   matchBreakables,
   matchGates,
@@ -36,11 +36,14 @@ import {
   CANYON_REJOIN,
   CANYON_SITES,
   CANYON_SOUTH_ARM,
+  CHAMBER_GHOST,
+  CHAMBER_RELIC,
+  CHAMBER_SHRINE,
   TUTORIAL_CANYON,
   type CanyonPoint,
 } from "./canyon-map.js";
 import type { RatTally, RatWatch } from "./rat-watch.js";
-import { SKILLS_ON_RATS, pingBranch, type Junction } from "./stations.js";
+import { SKILLS_ON_RATS, pingBranch, type Junction, type RelicPlace } from "./stations.js";
 import { SELF_ID, TUTOR_ID, body } from "./tutorial-world.js";
 
 /** Where the tutor stands as the pair arrives: beside the player, to the north. */
@@ -870,7 +873,7 @@ export const BRIDGE: CanyonBridge = ((): CanyonBridge => {
 })();
 
 /**
- * The canyon entered at station 11 (#3383, #4527), which only an e2e
+ * The canyon entered at the holy chamber (#3383, #4527, #4553), which only an e2e
  * build's seeded start does: the pair past station 10's drawbridge, where
  * it leaves them, and station 8's rats slain.
  */
@@ -902,6 +905,90 @@ export function bridgeTutor(simulation: MatchSimulation): BridgeTutor {
       }
     },
   };
+}
+
+/** How near its plinth the player takes the relic (#4553), and how far the ghost's voice carries. */
+const RELIC_REACH = 28;
+export const GHOST_SPEAKS = 180;
+/** Where the tutor waits in the chamber: just in from its door, east of it, clear of the plinth. */
+const TUTOR_IN_DOOR = vec2(70, 50);
+/** How far north of the chamber's door, on the trail, a seeded start past it puts the pair. */
+const OUT_OF_THE_DOOR = 90;
+
+/**
+ * The holy chamber (#4553): an alcove south of the trail past
+ * the drawbridge, its door in its north wall. The relic stands on a
+ * plinth by the door, the shrine at the back, the ghostly hero beside it.
+ */
+export interface CanyonChamber {
+  readonly layer: number;
+  /** The room's floor: standing in it is being in the chamber. */
+  readonly floor: Shape;
+  readonly relic: Vec2;
+  /** The shrine's mark: standing on it with the relic puts the relic on it. */
+  readonly shrine: Shape;
+  readonly shrineAt: Vec2;
+  readonly ghost: Vec2;
+  /** The middle of its doorway. */
+  readonly door: Vec2;
+}
+
+export const CHAMBER: CanyonChamber = ((): CanyonChamber => {
+  const map = TUTORIAL_CANYON;
+  const floor = map.paving?.find(({ id }) => id === "chamber-floor")?.area;
+  const shrine = map.paving?.find(({ id }) => id === "chamber-shrine")?.area;
+  if (floor?.kind !== "rect" || shrine === undefined) {
+    throw new Error(`${map.id}: no holy chamber`);
+  }
+  return {
+    layer: CHAMBER_SHRINE.layer,
+    floor,
+    relic: CHAMBER_RELIC.position,
+    shrine,
+    shrineAt: CHAMBER_SHRINE.position,
+    ghost: CHAMBER_GHOST.position,
+    door: vec2(floor.x + floor.width / 2, floor.y),
+  };
+})();
+
+/**
+ * The canyon entered at station 11 (#3383, #4553), which only an e2e
+ * build's seeded start does: the pair on the trail out of the holy
+ * chamber's door, where the chamber leaves them.
+ */
+export function chamberDoorStart(): CanyonStart {
+  return {
+    position: vec2(CHAMBER.door.x, CHAMBER.door.y - OUT_OF_THE_DOOR),
+    layer: CHAMBER.layer,
+    ratsSlain: true,
+  };
+}
+
+/**
+ * Where the relic is once the player has moved from where it was at
+ * `place`: taken off its plinth by walking over it, put on the shrine by
+ * walking onto its mark with it. Only the player's body counts: the
+ * tutor never takes it, and once on the shrine it stays there.
+ */
+export function relicStep(simulation: MatchSimulation, place: RelicPlace): RelicPlace {
+  const self = simulation.get(SELF_ID);
+  if (place === "shrine" || self?.layer !== CHAMBER.layer) {
+    return place;
+  }
+  const { x, y } = self.position;
+  if (place === "plinth") {
+    return Math.hypot(x - CHAMBER.relic.x, y - CHAMBER.relic.y) <= RELIC_REACH ? "carried" : place;
+  }
+  return pointInShape(self.position, CHAMBER.shrine) ? "shrine" : place;
+}
+
+/** The tutor in the holy chamber (#4553): into the chamber, to wait just in from its door. */
+export function chamberTutor(simulation: MatchSimulation): void {
+  simulation.walkTo(
+    TUTOR_ID,
+    vec2(CHAMBER.door.x + TUTOR_IN_DOOR.x, CHAMBER.door.y + TUTOR_IN_DOOR.y),
+    CHAMBER.layer,
+  );
 }
 
 /** How far past the east stairs' top station 11's mark lies, and the tutor beside it. */

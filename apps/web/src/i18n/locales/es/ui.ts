@@ -1679,6 +1679,17 @@ export default {
     "Pulsa {keys} para el arco y luego haz clic derecho dos veces en la diana.",
   "tutorial.bridge.intro": "El puente está alzado. Sube a la cornisa y saca el arco con {keys}.",
   "tutorial.bridge.praise": "Desde lo alto se ve más lejos.",
+  "tutorial.chamber.blessed":
+    "Tú y yo tenemos la Bendición del santuario: cuatro encantamientos cada uno, y uno nuevo cada vez que termina uno.",
+  "tutorial.chamber.hint":
+    "Coge la reliquia de su pedestal junto a la puerta y llévala al santuario.",
+  "tutorial.chamber.how":
+    "Pasa por encima de la reliquia para recogerla y luego súbete al santuario con ella.",
+  "tutorial.chamber.intro":
+    "Un fantasma habla: «Lleva la reliquia al santuario, viajero, y recibe la Bendición del santuario».",
+  "tutorial.chamber.praise":
+    "Los encantamientos te mantienen en la pelea. Fíjate en ellos también en tus aliados.",
+  "tutorial.chamber.source": "Bendición del santuario",
   "tutorial.call.hint": "Marca una rata y le pegaré a esa.",
   "tutorial.call.how":
     "Haz clic con la rueda en una rata, o en la barra de objetivo, para marcarla. {keys} apunta a lo que marcó tu equipo.",

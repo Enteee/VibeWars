@@ -1653,6 +1653,15 @@ export default {
   "tutorial.bridge.how": "Pritisni {keys} za luk, a zatim dvaput desnom tipkom klikni metu.",
   "tutorial.bridge.intro": "Most je podignut. Popni se na izbočinu i izvadi luk tipkom {keys}.",
   "tutorial.bridge.praise": "S visine se vidi dalje.",
+  "tutorial.chamber.blessed":
+    "Ti i ja imamo Blagoslov svetišta: svatko po četiri začaranja, i novo kad god jedno završi.",
+  "tutorial.chamber.hint": "Uzmi relikviju s njezina postolja kraj vrata i odnesi je do svetišta.",
+  "tutorial.chamber.how":
+    "Prijeđi preko relikvije da je pokupiš, a zatim s njom stani na svetište.",
+  "tutorial.chamber.intro":
+    "Duh govori: „Donesi relikviju do svetišta, putniče, i primi Blagoslov svetišta.”",
+  "tutorial.chamber.praise": "Začaranja te drže u borbi. Pazi na njih i kod svojih saveznika.",
+  "tutorial.chamber.source": "Blagoslov svetišta",
   "tutorial.call.hint": "Označi štakora i ja ću udariti njega.",
   "tutorial.call.how":
     "Klikni kotačićem na štakora ili klikni traku mete da ga označiš. {keys} cilja ono što je tvoj tim označio.",

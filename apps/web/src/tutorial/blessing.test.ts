@@ -1,7 +1,15 @@
 import { createRng, getStatusDefinition, MAINTAINED_STATUSES } from "@vibewars/game-core";
 import { describe, expect, it } from "vitest";
 
-import { BLESSING_HELD, BLESSING_POOL, blessingStep } from "./blessing.js";
+import {
+  BLESSING_HELD,
+  BLESSING_POOL,
+  blessTeam,
+  blessedBodies,
+  blessingStep,
+  heldBlessings,
+} from "./blessing.js";
+import { SELF_ID, TUTOR_ID, frontWorld, tutorialPlayerBuild } from "./tutorial-world.js";
 
 const pool = BLESSING_POOL.map(({ statusId }) => statusId);
 
@@ -52,5 +60,44 @@ describe("the Blessing of the shrine (#4553)", () => {
     // Protective Spirit: 5...19.4 s, rounded.
     expect(drawn.get("protective-spirit")).toBe(19);
     expect(drawn.get("healing-breeze")).toBe(15);
+  });
+
+  it("blesses every living body of the front's team 0, and none of its foes", () => {
+    const { simulation } = frontWorld(
+      "blessed",
+      "arena-canyon",
+      4,
+      tutorialPlayerBuild(),
+      tutorialPlayerBuild(),
+    );
+    const rng = createRng(11);
+    blessTeam(simulation, 0, rng);
+    simulation.step(0.05);
+    blessTeam(simulation, 0, rng);
+    for (const { id, combatant } of simulation.participants()) {
+      const held = heldBlessings(simulation, id);
+      expect(held, id).toHaveLength(combatant.team === 0 ? BLESSING_HELD : 0);
+    }
+    expect(blessedBodies(simulation)).toHaveLength(
+      [...simulation.participants()].filter(({ combatant }) => combatant.team === 0).length,
+    );
+  });
+
+  it("gives the dead nothing", () => {
+    const { simulation } = frontWorld(
+      "dead",
+      "arena-canyon",
+      4,
+      tutorialPlayerBuild(),
+      tutorialPlayerBuild(),
+    );
+    const tutor = simulation.get(TUTOR_ID);
+    if (tutor === undefined) {
+      throw new Error("no tutor");
+    }
+    tutor.combatant.health = 0;
+    blessTeam(simulation, 0, createRng(2));
+    expect(heldBlessings(simulation, TUTOR_ID)).toEqual([]);
+    expect(heldBlessings(simulation, SELF_ID)).toHaveLength(BLESSING_HELD);
   });
 });

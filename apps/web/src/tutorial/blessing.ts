@@ -117,3 +117,21 @@ export function bless(
     }
   }
 }
+
+/** Keeps every living body of `team` blessed (#4553), one that joins later from its first frame. */
+export function blessTeam(simulation: MatchSimulation, team: number, rng: SimulationRng): void {
+  const members = [...simulation.participants()]
+    .filter(({ combatant }) => combatant.team === team)
+    .map(({ id }) => id);
+  bless(simulation, members, rng);
+}
+
+/** Who wears the blessing's ring (#4553): each living body that holds any of the pool. */
+export function blessedBodies(simulation: MatchSimulation): readonly {
+  readonly position: { readonly x: number; readonly y: number };
+  readonly layer: number;
+}[] {
+  return [...simulation.participants()].filter(
+    ({ id, combatant }) => combatant.health > 0 && heldBlessings(simulation, id).length > 0,
+  );
+}

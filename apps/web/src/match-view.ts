@@ -204,7 +204,7 @@ export interface MatchOutcome {
  * transport, or watching it from no team (#480), with no skill bar and
  * nothing to send. A watcher's `selfSessionId` is its own in the lobby,
  * which no body in the match has. A `tutorial` (#3221) lists only its
- * `party`, shows no scoreboard, and lays its `goals` and `props` on the ground.
+ * `party`, shows no scoreboard, and lays its `goals` on the ground.
  */
 export type MatchViewOptions =
   | {
@@ -217,11 +217,14 @@ export type MatchViewOptions =
        * until `firstSnapshot`, so this view says nothing of the link before.
        */
       readonly rejoining?: boolean;
+      /**
+       * Scenery the tutorial lays on the map (#3326), such as a sleeping
+       * guard, and on its front (#4553), the blessing's rings.
+       */
+      readonly props?: () => readonly TutorialProp[];
       readonly tutorial?: {
         readonly party: readonly string[];
         readonly goals: () => readonly GoalMark[];
-        /** Scenery it lays on the map (#3326), such as a sleeping guard. */
-        readonly props: () => readonly TutorialProp[];
         /** Each walk a click sends, and whether it was an Alt walk, to the ground below (#3323). */
         readonly onWalk: (below: boolean) => void;
         /** Each press of the `target-called` key while the team has a call (#3331). */
@@ -827,6 +830,7 @@ export async function startMatchView(
       : attachFollowCamera(viewport, parent, viewed.map, () => viewport.size());
 
   const tutorial = options.kind === "play" ? options.tutorial : undefined;
+  const props = options.kind === "play" ? options.props : undefined;
   const hud = createHud(
     parent,
     (targetId, status) => {
@@ -1497,8 +1501,8 @@ export async function startMatchView(
         seat?.sceneReady();
       }
     }
-    if (tutorial !== undefined) {
-      viewport?.scene.setProps(tutorial.props());
+    if (props !== undefined) {
+      viewport?.scene.setProps(props());
     }
     compass.update(latestArena, viewed.selfSessionId);
     // For the e2e specs: whom the scene rings as your target (#4413).

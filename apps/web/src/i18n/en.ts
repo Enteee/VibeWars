@@ -1580,6 +1580,16 @@ export const en = {
   "tutorial.bridge.how": "Press {keys} for your bow, then right click the target twice.",
   "tutorial.bridge.intro": "The bridge is up. Climb the ledge and take out your bow with {keys}.",
   "tutorial.bridge.praise": "High ground sees further.",
+  "tutorial.chamber.blessed":
+    "You and I have the Blessing of the shrine: four enchantments each, and a new one whenever one ends.",
+  "tutorial.chamber.hint":
+    "Take the relic from its plinth by the door, and carry it to the shrine.",
+  "tutorial.chamber.how": "Walk over the relic to pick it up, then walk onto the shrine with it.",
+  "tutorial.chamber.intro":
+    'A ghost speaks: "Bring the relic to the shrine, traveller, and receive the Blessing of the shrine."',
+  "tutorial.chamber.praise":
+    "Enchantments keep you in the fight. Watch for them on your allies too.",
+  "tutorial.chamber.source": "Blessing of the shrine",
   "tutorial.call.hint": "Call a rat, and I'll hit that one.",
   "tutorial.call.how":
     "Wheel-click a rat, or click the target bar, to call it. {keys} targets what your team called.",

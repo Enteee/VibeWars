@@ -1698,6 +1698,14 @@ export default {
   "tutorial.bridge.how": "Stiskni {keys} pro luk a pak dvakrát klikni pravým na terč.",
   "tutorial.bridge.intro": "Most je zvednutý. Vylez na římsu a vytáhni luk klávesou {keys}.",
   "tutorial.bridge.praise": "Z výšky je vidět dál.",
+  "tutorial.chamber.blessed":
+    "Ty i já máme Požehnání svatyně: každý čtyři očarování a nové pokaždé, když nějaké skončí.",
+  "tutorial.chamber.hint": "Vezmi relikvii z podstavce u dveří a odnes ji ke svatyni.",
+  "tutorial.chamber.how": "Přejdi přes relikvii, abys ji sebral, a pak s ní vstup na svatyni.",
+  "tutorial.chamber.intro":
+    "Duch promlouvá: „Přines relikvii ke svatyni, poutníku, a přijmi Požehnání svatyně.“",
+  "tutorial.chamber.praise": "Očarování tě drží v boji. Hlídej je i u svých spojenců.",
+  "tutorial.chamber.source": "Požehnání svatyně",
   "tutorial.call.hint": "Označ krysu a já udeřím tu.",
   "tutorial.call.how":
     "Klikni kolečkem na krysu nebo klikni na lištu cíle, abys ji označil. {keys} zaměří, co tvůj tým označil.",

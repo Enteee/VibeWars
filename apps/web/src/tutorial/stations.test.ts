@@ -13,6 +13,7 @@ import {
   badGroundStation,
   breakWallStation,
   bridgeStation,
+  chamberStation,
   callStation,
   climbStation,
   dodgeStation,
@@ -47,6 +48,7 @@ const view = (over: Partial<TutorialView> = {}): TutorialView => ({
   wallHealth: undefined,
   wallTargeted: false,
   bridgeTargetHealth: undefined,
+  relic: undefined,
   tutorHit: false,
   tutorTargeted: false,
   healedTutor: false,
@@ -421,6 +423,44 @@ describe("climbStation (#3323)", () => {
       undefined,
       undefined,
       "tutorial.climb.praise",
+    ]);
+  });
+});
+
+describe("chamberStation (#4553)", () => {
+  const SITE = { layer: 1, relic: vec2(2448, 2452), shrineAt: vec2(2528, 2552) } as const;
+
+  it("is done only once the relic is on the shrine", () => {
+    const station = chamberStation(SITE);
+    expect(station.done(view({ relic: "plinth" }))).toBe(false);
+    expect(station.done(view({ relic: "carried", self: SITE.shrineAt }))).toBe(false);
+    expect(station.done(view({ relic: "shrine" }))).toBe(true);
+  });
+
+  it("marks the relic, then the shrine once it is carried", () => {
+    const station = chamberStation(SITE);
+    if (typeof station.highlight !== "function") {
+      throw new Error("a chamber station's mark moves");
+    }
+    expect(station.highlight(view({ relic: "plinth" }))).toEqual({
+      kind: "ground",
+      at: SITE.relic,
+      layer: SITE.layer,
+    });
+    expect(station.highlight(view({ relic: "carried" }))).toEqual({
+      kind: "ground",
+      at: SITE.shrineAt,
+      layer: SITE.layer,
+    });
+  });
+
+  it("says the pair are blessed before the praise", () => {
+    const runner = createTutorialRunner([chamberStation(SITE)], () => KEYMAP_PRESETS.classic);
+    const looks = [{ relic: "plinth" }, { relic: "shrine" }, { relic: "shrine" }] as const;
+    expect(looks.map((over, at) => runner.tick(view(over), at * ASIDE_MS).say?.key)).toEqual([
+      "tutorial.chamber.intro",
+      "tutorial.chamber.blessed",
+      "tutorial.chamber.praise",
     ]);
   });
 });

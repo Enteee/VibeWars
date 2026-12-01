@@ -201,7 +201,12 @@ function fallenBanner(at: Vec2, team: Team): DecorCommand[] {
 }
 
 /** A reliquary standing at `foot`, `k` of its size, its gem lit for `lit` or unlit. */
-function reliquary(foot: Vec2, lit: Team | undefined, stone: Stone, k: number): DecorCommand[] {
+export function reliquary(
+  foot: Vec2,
+  lit: Team | undefined,
+  stone: Stone,
+  k: number,
+): DecorCommand[] {
   const { x, y } = foot;
   const urn = URN.map((p) => ({ x: x + p.x * k, y: y - p.y * k }));
   const rimY = y - 22 * k;

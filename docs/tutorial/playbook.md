@@ -145,6 +145,24 @@ fails the tutorial: it hurts, the tutor jokes, the player walks on.
   from the ground, the tutor says once: "You can't see it from down here. Get up on the
   ledge."
 
+## The holy chamber
+
+- **Teach.** Enchantments keep you in the fight. Past the drawbridge, an 8×6 sandstone chamber
+  opens south of the trail: fallen soldiers on its floor, one warm light, a relic on a plinth
+  by the door and a shrine at the back. A ghostly hero (scenery, not a combatant) stands by the
+  shrine: "Bring the relic to the shrine, traveller, and receive the Blessing of the shrine."
+- **Do.** Walk over the relic to pick it up; it rides on the player's back. Only the player
+  can carry it, and it cannot be dropped. Walk onto the shrine with it; it sits on the shrine.
+- **Check.** The relic is on the shrine. The tutor says first: "You and I have the Blessing of
+  the shrine: four enchantments each, and a new one whenever one ends."
+- **The Blessing of the shrine.** The player and the tutor each hold 4 different enchantments
+  from a pool of 12 (`apps/web/src/tutorial/blessing.ts`), each at attribute rank 12 with that
+  rank's duration, drawn from the session's seed. One that ends is replaced at once by a
+  different one. A gold ring pulses under each blessed body (steady under reduced motion), and
+  the effect tooltip names its source "Blessing of the shrine". It lasts the rest of the
+  tutorial: at the front (§14), every living member of the player's team holds it, a bot that
+  joins later included. A dead body holds none.
+
 ## 11. Sneak through the tunnel
 
 ![Station 11: a tunnel under a sleeping guard, a dotted path in](img/11-tunnel.png)

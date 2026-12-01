@@ -1703,6 +1703,14 @@ export default {
   "tutorial.bridge.how": "Stlač {keys} pre luk a potom dvakrát klikni pravým na terč.",
   "tutorial.bridge.intro": "Most je zdvihnutý. Vylez na rímsu a vytiahni luk klávesom {keys}.",
   "tutorial.bridge.praise": "Z výšky vidieť ďalej.",
+  "tutorial.chamber.blessed":
+    "Ty aj ja máme Požehnanie svätyne: každý štyri očarovania a nové zakaždým, keď niektoré skončí.",
+  "tutorial.chamber.hint": "Vezmi relikviu z podstavca pri dverách a odnes ju k svätyni.",
+  "tutorial.chamber.how": "Prejdi cez relikviu, aby si ju zobral, a potom s ňou vstúp na svätyňu.",
+  "tutorial.chamber.intro":
+    "Duch prehovorí: „Prines relikviu k svätyni, pútnik, a prijmi Požehnanie svätyne.“",
+  "tutorial.chamber.praise": "Očarovania ťa držia v boji. Sleduj ich aj u svojich spojencov.",
+  "tutorial.chamber.source": "Požehnanie svätyne",
   "tutorial.call.hint": "Označ potkana a ja udriem toho.",
   "tutorial.call.how":
     "Klikni kolieskom na potkana alebo klikni na lištu cieľa, aby si ho označil. {keys} zameria, čo tvoj tím označil.",
