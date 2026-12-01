@@ -560,7 +560,10 @@ export async function startTutorialSession(
     return {
       name: "front",
       simulation: front.simulation,
-      connection: connect(front.simulation, front.map.descriptor),
+      // Its clock counts down to the front's end (#4524), as a match's does.
+      connection: Object.assign(connect(front.simulation, front.map.descriptor), {
+        timeLimitSeconds: front.timeLimitSeconds,
+      }),
       ground: front.ground,
       fixed: [],
       dodges: undefined,

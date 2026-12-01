@@ -123,12 +123,12 @@ ne change ni ta portée ni tes dégâts.
 
 ## Tunnels
 
-![Vu d'en haut, une jointure à grilles marque un tunnel ; l'anneau en pointillés est un joueur dedans](../img/layers-tunnel.png)
+![Alt enfoncée, une ligne montre où passe un tunnel ; l'anneau en pointillés est un joueur dedans](../img/layers-tunnel.png)
 
-Certains passages courent sous terre. Vu d'en haut, un joint encastré
-percé de fentes de grille marque par où passe l'un d'eux, et les
-lumières à ses deux bouts sont assorties : descends près d'une lumière
-chaude et tu ressors près d'une lumière chaude.
+Certains passages courent sous terre. Maintiens **Alt**, ou garde le
+doigt appuyé sur un écran tactile, pour voir par où ils passent. Les
+lumières aux deux bouts d'un tunnel sont assorties : descends près d'une
+lumière chaude et tu ressors près d'une lumière chaude.
 
 ## Météo et ambiance
 

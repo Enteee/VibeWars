@@ -9,11 +9,13 @@ import {
 import { describe, expect, it, vi } from "vitest";
 import { ELEVATION_STEP } from "@vibewars/game-maps/schema";
 
+import { t } from "../i18n/index.js";
 import { toRenderableWall } from "../match-view.js";
 import { arenaIds, arenaMap, hostMap, mapStructure, teamArenaMapIds } from "../net/maps.js";
 import { ACTOR_RADIUS, type RenderableWall } from "../render/arena-snapshot.js";
 import { DEFAULT_STEP, zoomFor } from "../render/camera-rig.js";
 import { pickSurface } from "../render/layer-surfaces.js";
+import { describeOutcome, scoreboardParts } from "../ui/hud.js";
 import { splashGraph, splashSpawn } from "../ui/splash-fight.js";
 
 import { MARK_REACH } from "./stations.js";
@@ -24,8 +26,10 @@ import {
   TUTOR_ID,
   TUTOR_PROFESSIONS,
   TUTORIAL_HEAL,
+  TUTORIAL_FRONT_SECONDS,
   TUTORIAL_HEAL_SLOT,
   FOE_KEEP_OFF,
+  body,
   drawTutorProfession,
   frontWorld,
   inOpenView,
@@ -464,6 +468,98 @@ describe("frontWorld (#3334)", () => {
     }
     expect(nearest).toBeLessThan(start / 2);
   }, 60_000);
+  // #4524: nobody able to win, as two idle bodies, the front still ends at
+  // 2:00 of sim time, a draw, whatever the map's mode: never annihilation's
+  // defeat at time, never kill-count's sudden death. ~2,400 ticks of two
+  // bodies on every map the menu can pin (#4356), at its largest: guild-battle too.
+  const capped = arenaIds().flatMap((mapId) => {
+    const sizes = arenaMap(mapId)?.teamSizes ?? [];
+    return sizes.length === 0 ? [] : [{ mapId, size: Math.max(...sizes) }];
+  });
+  /** `mapId`'s front with only the player and one idle foe: nobody can win. */
+  const idleFront = (mapId: string, size: number) => {
+    const front = frontWorld(
+      `capped-${mapId}`,
+      mapId,
+      size,
+      tutorialPlayerBuild(),
+      tutorialPlayerBuild(),
+    );
+    const { simulation } = front;
+    const foe = [...simulation.participants()].find((each) => each.combatant.team === 1);
+    for (const each of [...simulation.participants()]) {
+      // A map's own creatures, a Guild Lord and its guards, stay: without its lord a side loses.
+      if (each.id !== SELF_ID && each.creature === undefined) {
+        simulation.remove(each.id);
+      }
+    }
+    simulation.add({
+      ...body("idle-foe", tutorialPlayerBuild(), foe?.position ?? { x: 0, y: 0 }, undefined),
+      team: 1,
+    });
+    return front;
+  };
+  it.each(capped)(
+    "ends a draw at its time limit on $mapId",
+    ({ mapId, size }) => {
+      const { map, simulation, rules, timeLimitSeconds } = idleFront(mapId, size);
+      expect(rules.timeLimitSeconds).toBe(TUTORIAL_FRONT_SECONDS);
+      // The HUD clock, as the scoreboard ends: from 2:00 at the start to 0:00 at the draw.
+      const clock = () =>
+        scoreboardParts([], 0, simulation.elapsedSeconds, timeLimitSeconds, map.mode, {
+          phase: simulation.phase,
+          score: [0, 0],
+          stand: undefined,
+          aggression: [],
+          altarHolder: undefined,
+          altarHeldSeconds: 0,
+        }).at(-1);
+      expect(clock()).toEqual({ kind: "text", text: "2:00" });
+      while (
+        simulation.phase === "active" &&
+        simulation.elapsedSeconds < 2 * TUTORIAL_FRONT_SECONDS
+      ) {
+        simulation.step(TICK);
+      }
+      expect(simulation.outcome).toEqual({
+        phase: "finished",
+        winningTeam: undefined,
+        reason: "time",
+      });
+      expect(clock()).toEqual({ kind: "text", text: "0:00" });
+      expect(simulation.elapsedSeconds).toBeLessThan(TUTORIAL_FRONT_SECONDS);
+      expect(describeOutcome(undefined, simulation.outcome.reason, 0, [])).toBe(
+        t("hud.outcomeWithReason", { result: t("hud.outcomeDraw"), reason: t("hud.outcomeTime") }),
+      );
+      const tick = simulation.tick;
+      simulation.step(TICK);
+      expect(simulation.tick).toBe(tick);
+    },
+    60_000,
+  );
+
+  it("keeps a win in the last second before the cap", () => {
+    const [first] = capped;
+    if (first === undefined) {
+      throw new Error("no map to pin");
+    }
+    const { simulation } = idleFront(first.mapId, first.size);
+    while (simulation.elapsedSeconds < TUTORIAL_FRONT_SECONDS - 1) {
+      simulation.step(TICK);
+    }
+    simulation.forfeit(1, new Set([0, 1]));
+    while (simulation.elapsedSeconds < TUTORIAL_FRONT_SECONDS + 1) {
+      simulation.step(TICK);
+      if (simulation.phase === "finished") {
+        break;
+      }
+    }
+    expect(simulation.outcome).toEqual({
+      phase: "finished",
+      winningTeam: 0,
+      reason: "annihilation",
+    });
+  });
 });
 
 describe("the tutorial on every map the menu background pins (#4356)", () => {

@@ -109,11 +109,11 @@ zranenie.
 
 ## Tunely
 
-![Zhora tunel prezrádza škára s mriežkovými otvormi; prerušovaný krúžok je hráč dolu v ňom](../img/layers-tunnel.png)
+![So stlačeným Alt ukazuje čiara, kade vedie tunel; prerušovaný krúžok je hráč dole v ňom](../img/layers-tunnel.png)
 
-Niektoré priechody vedú pod zemou. Zhora ukazuje zapustená škára so
-štrbinami mreže, kadiaľ taký priechod vedie, a svetlá na jeho dvoch
-koncoch sa zhodujú: zídeš dole pri teplom svetle a vyjdeš pri teplom
+Niektoré priechody vedú pod zemou. Podrž **Alt**, alebo na dotykovej
+obrazovke podrž prst, a uvidíš, kade vedú. Svetlá na oboch koncoch
+tunela sa zhodujú: zídeš dolu pri teplom svetle a vyjdeš pri teplom
 svetle.
 
 ## Padacie mosty, lanové mosty a skryté chodby

@@ -65,11 +65,11 @@ Vejdeš-li do **portálu**, okamžitě se objevíš u jeho výstupu. Portál ved
 
 ## Tunely
 
-![Shora tunel prozrazuje spára s mřížovými otvory; přerušovaný kroužek je hráč dole v něm](../img/layers-tunnel.png)
+![Se stisknutým Alt ukazuje čára, kudy vede tunel; přerušovaný kroužek je hráč dole v něm](../img/layers-tunnel.png)
 
-Některé průchody vedou pod zemí. Shora ukazuje zapuštěná spára se
-štěrbinami mříže, kudy takový průchod vede, a světla na jeho dvou
-koncích se shodují: sejdeš-li dolů u teplého světla, vyjdeš u teplého
+Některé průchody vedou pod zemí. Podrž **Alt**, nebo na dotykové
+obrazovce podrž prst, a uvidíš, kudy vedou. Světla na obou koncích
+tunelu se shodují: sejdeš-li dolů u teplého světla, vyjdeš u teplého
 světla.
 
 ## Padací mosty, provazové mosty a skryté průchody

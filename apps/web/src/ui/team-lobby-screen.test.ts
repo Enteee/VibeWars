@@ -82,7 +82,15 @@ class FakeElement {
   readonly children: FakeElement[] = [];
   readonly attributes = new Map<string, string>();
   readonly listeners = new Map<string, () => void>();
-  readonly style = { setProperty: (): void => undefined, width: "", height: "" };
+  /** The custom properties set on its style, by name. */
+  readonly properties = new Map<string, string>();
+  readonly style = {
+    setProperty: (name: string, value: string): void => {
+      this.properties.set(name, value);
+    },
+    width: "",
+    height: "",
+  };
   readonly classList = {
     add: (name: string): void => {
       this.classList.toggle(name, true);
@@ -456,6 +464,70 @@ describe("the Team Lobby's body (#1460)", () => {
     screen = undefined;
     vi.useRealTimers();
     vi.unstubAllGlobals();
+  });
+
+  describe("the drawer under a top bar that grows between snapshots (#4541)", () => {
+    /** The stub observers made, each with what it watches and whether it is cut off. */
+    let observers: { callback: () => void; watched: unknown[]; connected: boolean }[];
+    let bottom: number;
+    const topbar = Object.assign(new FakeElement(), {
+      getBoundingClientRect: () => ({ bottom }),
+    });
+
+    beforeEach(() => {
+      observers = [];
+      bottom = 48;
+      vi.stubGlobal("document", {
+        createElement: (tag: string) =>
+          Object.assign(new FakeElement(), { tagName: tag.toUpperCase() }),
+        getElementById: (id: string) => (id === "topbar" ? topbar : null),
+        get activeElement() {
+          return focusLog.at(-1) ?? null;
+        },
+      });
+      vi.stubGlobal(
+        "ResizeObserver",
+        class {
+          readonly entry = {
+            callback: (): void => undefined,
+            watched: [] as unknown[],
+            connected: true,
+          };
+          constructor(callback: () => void) {
+            this.entry.callback = callback;
+            observers.push(this.entry);
+          }
+          observe(target: unknown): void {
+            this.entry.watched.push(target);
+          }
+          disconnect(): void {
+            this.entry.connected = false;
+          }
+        },
+      );
+    });
+
+    /** The drawer's top on the lobby's panel, as last measured. */
+    const drawerTop = (root: FakeElement): string | undefined =>
+      root.children[0]?.properties.get("--team-lobby-drawer-top");
+
+    it("moves the drawer the moment the top bar grows, with no new snapshot", () => {
+      const root = body(lobby("aria", "vote", voteSide([])));
+      expect(drawerTop(root)).toBe("48px");
+      expect(observers.map(({ watched }) => watched)).toEqual([[topbar]]);
+      bottom = 96;
+      observers[0]?.callback();
+      expect(drawerTop(root)).toBe("96px");
+    });
+
+    it("cuts its observer off when disposed, and a remount watches with one alone", () => {
+      body(lobby("aria", "claim", voteSide([])));
+      body(lobby("aria", "claim", voteSide([])));
+      expect(observers.map(({ connected }) => connected)).toEqual([false, true]);
+      screen?.dispose();
+      screen = undefined;
+      expect(observers.map(({ connected }) => connected)).toEqual([false, false]);
+    });
   });
 
   it("puts no Team size in the bar, at any stage, host or guest (#2141)", () => {

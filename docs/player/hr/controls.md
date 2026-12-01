@@ -44,6 +44,7 @@ Ove su tipke fiksne:
 
 - **Lijevi klik** na tlo za hodanje onamo. Bez Shifta, lijeva tipka samo hoda.
 - Na kartama s povišenim platformama lijevi klik ide na površinu koju vidiš, a **Alt + lijevi klik** na tlo ispod nje. Prsten pod pokazivačem označava platformu, a isprekidani prsten tlo. Iznad tunela lijevi klik vodi na razinu na kojoj si. **Alt + lijevi klik** nikad ne vodi iznad razine na kojoj stojiš: sa tla vodi u tunel, a u tunelu ostaje u njemu.
+- Drži **Alt** da vidiš tunele ispod tla.
 
 ![Puni krug označava klik na platformu, isprekidani klik na tlo ispod nje](../img/alt-click.png)
 
@@ -81,6 +82,7 @@ Na telefonu ili tabletu, u meču i na poligonu za vježbu:
   Dodir na sebe hoda do tog mjesta ili cilja stalak za zastavu ili polugu na
   kojoj stojiš.
 - **Pritisni i drži** da hodaš do tla ispod izbočine ili mosta, kao Alt+klik.
+- **Pritisni i drži** također pokazuje tunele ispod tla.
 - **Povuci** jednim prstom za razgledavanje; pusti i pogled klizi natrag
   k tebi. **Stisni** prste za zumiranje.
 - **Dodirni** vještinu na traci da je upotrijebiš na svoju metu.

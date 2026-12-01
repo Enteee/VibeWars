@@ -180,6 +180,46 @@ describe("ArenaScene tunnel cutaway (#3272)", () => {
     expect(over.alpha).toBe(1);
   });
 
+  it("shows no tunnel's outline without Alt or the below hold, even to a body inside (#4402)", () => {
+    const { structure } = mapStructure("arena-long-hall");
+    const fading = (alpha: number): { alpha: number; setAlpha(alpha: number): unknown } => ({
+      alpha,
+      setAlpha(next: number) {
+        this.alpha = next;
+        return this;
+      },
+    });
+    const covers = structure.tunnels.map(() => ({
+      ground: fading(1),
+      seam: { ...fading(1), visible: true },
+      grain: [],
+    }));
+    const self = { team: "self", position: { x: 1620, y: 1450 }, layer: structure.ground - 1 };
+    let altHeld = false;
+    let heldBelow = false;
+    const scene = Object.assign(new ArenaScene(), {
+      snapshot: { structure, actors: [self] },
+      tunnelCovers: new Map(covers.map((cover, at) => [at, cover])),
+      alt: { held: () => altHeld, dispose: () => undefined },
+      heldBelow: () => heldBelow,
+      reducedMotion: true,
+    }) as unknown as { cutAwayTunnels(dt: number): void };
+    const seams = (): [number, boolean][] => covers.map(({ seam }) => [seam.alpha, seam.visible]);
+
+    expect(structure.tunnels.length).toBeGreaterThan(1);
+    scene.cutAwayTunnels(0.016);
+    expect(seams()).toEqual(covers.map(() => [0, false]));
+
+    altHeld = true;
+    scene.cutAwayTunnels(0.016);
+    expect(seams()).toEqual(covers.map(() => [1, true]));
+
+    altHeld = false;
+    heldBelow = true;
+    scene.cutAwayTunnels(0.016);
+    expect(seams()).toEqual(covers.map(() => [1, true]));
+  });
+
   it("fades the water over the viewer's tunnel with its cover, and no other water (#3350)", () => {
     const { structure } = mapStructure("arena-long-hall");
     const fading = (): { alpha: number; setAlpha(alpha: number): unknown } => ({
@@ -720,7 +760,7 @@ describe("ArenaScene lifts before their state (#4380)", () => {
       },
     );
     const scene = Object.assign(new ArenaScene(), {
-      snapshot: { lifts: [] },
+      snapshot: { lifts: [], structure },
       liftFrames: frames,
       add: { graphics: () => graphics },
     }) as unknown as { drawLifts(): void };

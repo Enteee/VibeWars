@@ -45,6 +45,7 @@ Tieto klávesy sú pevné:
 
 - **Ľavým kliknutím** na zem tam dôjdeš. Bez Shiftu ľavé tlačidlo len chodí.
 - Na mapách s vyvýšenými plošinami ide ľavé kliknutie na povrch, ktorý vidíš, a **Alt + ľavé kliknutie** na zem pod ním. Krúžok pod kurzorom označuje plošinu, čiarkovaný krúžok zem. Nad tunelom ide ľavé kliknutie na úroveň, na ktorej si. **Alt + ľavé kliknutie** nikdy nejde nad úroveň, na ktorej stojíš: zo zeme ide do tunela a v tuneli v ňom zostane.
+- Podrž **Alt** a uvidíš tunely pod zemou.
 
 ![Plný krúžok značí kliknutie na plošinu, prerušovaný kliknutie na zem pod ňou](../img/alt-click.png)
 
@@ -83,6 +84,7 @@ Na telefóne alebo tablete, v zápase aj na cvičisku:
   vedľa postavy ju stále nájde. Ťuknutie na seba ťa dovedie na to miesto
   alebo zameria stojan na vlajku či páku, na ktorej stojíš.
 - **Podrž** prst a dôjdeš na zem pod rímsou alebo mostom, ako Alt+klik.
+- **Podržanie** prsta tiež ukáže tunely pod zemou.
 - **Ťahom** jedným prstom sa obzeráš; po pustení sa pohľad plynule vráti
   k tebe. **Stiahnutím** prstov približuješ.
 - **Ťuknutím** na schopnosť na lište ju použiješ na svoj cieľ.

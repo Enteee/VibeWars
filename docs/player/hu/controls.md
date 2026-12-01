@@ -49,6 +49,7 @@ Ezek a billentyűk rögzítettek:
 
 - **Bal kattintás** a talajra: odasétálsz. Shift nélkül a bal gomb csak sétál.
 - Megemelt platformokkal rendelkező pályákon a bal kattintás a látott felületre visz, az **Alt + bal kattintás** pedig az alatta lévő talajra. A kurzor alatti gyűrű platformot jelöl, a szaggatott gyűrű a talajt. Alagút fölött a bal kattintás arra a szintre visz, ahol vagy. Az **Alt + bal kattintás** sosem visz annál a szintnél feljebb, amelyen állsz: a talajról az alagútba visz, alagútban pedig ott marad.
+- Tartsd lenyomva az **Alt**-ot, hogy lásd a föld alatti alagutakat.
 
 ![A teli kör a teraszra, a szaggatott kör az alatta lévő talajra kattintást jelzi](../img/alt-click.png)
 
@@ -90,6 +91,7 @@ Telefonon vagy tableten, meccsen és a gyakorlótéren:
   A karakter mellé koppintva is megtalálod. Magadra koppintva arra a pontra
   sétálsz, vagy célba veszed a zászlótartót vagy a kart, amelyen állsz.
 - **Nyomd hosszan**, hogy a párkány vagy híd alatti talajra sétálj, mint Alt+kattintással.
+- A **hosszú nyomás** a föld alatti alagutakat is megmutatja.
 - **Húzd** egy ujjal, hogy körülnézz; engedd el, és a nézet visszacsúszik
   hozzád. **Csíptess** a nagyításhoz.
 - **Koppints** egy képességre a sávon, hogy a célpontodon használd.
