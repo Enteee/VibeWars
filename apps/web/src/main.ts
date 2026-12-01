@@ -1679,10 +1679,11 @@ async function main(): Promise<void> {
 
   /**
    * A rejoined match's view is up (#4110): its overlay stays until the
-   * host's first snapshot is drawn (#4329), or until the record's hold is
-   * over, which lands on the menu, told. Without `rejoin`, any rejoin ends.
+   * host's first snapshot is drawn (#4329) and the rejoin has settled
+   * (#4559), or until the record's hold is over, which lands on the menu,
+   * told. Without `rejoin`, any rejoin ends.
    */
-  const awaitRejoinDrawn = (view: MatchView, rejoin: RejoinRecord | undefined): void => {
+  const awaitRejoinSettled = (view: MatchView, rejoin: RejoinRecord | undefined): void => {
     const now = rejoining;
     if (rejoin === undefined || now?.record !== rejoin) {
       endRejoin();
@@ -1696,7 +1697,7 @@ async function main(): Promise<void> {
       },
       Math.max(0, rejoin.expiresAt - Date.now()),
     );
-    void view.firstSnapshot().then(() => {
+    void view.rejoinSettled().then(() => {
       if (rejoining === now) {
         endRejoin();
       }
@@ -3737,7 +3738,7 @@ async function main(): Promise<void> {
         ownOptions,
       );
       hallWatch.pause();
-      awaitRejoinDrawn(match, rejoin);
+      awaitRejoinSettled(match, rejoin);
       // Said by the match about to begin, never by the next one.
       rankedSigned = false;
       // In the match, the status has nothing to say until it is lost.

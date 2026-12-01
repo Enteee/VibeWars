@@ -696,6 +696,27 @@ describe("a P2P host against peers claiming a dropped player's seat (#593)", () 
     expect(heard.refusals).toEqual(["match-full"]);
     expect(playerIn(watcher.getSnapshot(), dropped.selfSessionId)).toBeDefined();
   });
+  it("asks a hello said again with the same challenge, so the proof on its way still seats it (#4559)", async () => {
+    const { watcher, dropped, thief: page, heard } = await droppedSeat();
+    page.send("hello", claim(dropped.selfSessionId), "host");
+    page.send("hello", claim(dropped.selfSessionId), "host");
+    await until(() => heard.challenges.length === 2);
+    const [first, again] = heard.challenges;
+    expect(again).toEqual(first);
+    const proof: PeerRejoinProof = {
+      playerId: dropped.selfSessionId,
+      proof: await rejoinProof(
+        dropped.rejoinToken,
+        first?.nonce ?? "",
+        dropped.selfSessionId,
+        page.selfId,
+      ),
+    };
+    page.send("rejoin-proof", proof, "host");
+    await until(() => heard.welcomes > 0);
+    expect(heard.welcomes).toBe(1);
+    expect(playerIn(watcher.getSnapshot(), dropped.selfSessionId)).toBeDefined();
+  });
   it("takes a seat back under a new peer id, last proven page first, still connected or not (#4110)", async () => {
     const { match, watcher, dropped, thief: reloaded, heard } = await droppedSeat();
     /** `page` asks for the dropped seat, proves `token`, and is told the next one. */

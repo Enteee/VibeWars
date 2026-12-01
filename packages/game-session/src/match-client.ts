@@ -62,7 +62,7 @@ import {
   type SeatWorn,
   type SlotRecharge,
 } from "./match-connection.js";
-import { RECONNECT_WINDOW_SECONDS } from "./match-host.js";
+import { RECONNECT_WINDOW_SECONDS, REJOIN_SETTLE_MS } from "./match-host.js";
 import { rejoinProof } from "./rejoin-proof.js";
 import { joinReplay, MAX_REPLAY_CHARS, type RecordedReplay, type Sha256 } from "./replay.js";
 import { snapshotAssembler } from "./snapshot-parts.js";
@@ -78,7 +78,9 @@ import { combatMessage, matchSnapshot, playerSnapshots, wear } from "./wire.js";
  * connection is `reconnecting` for the host's own `RECONNECT_WINDOW_SECONDS`,
  * and when the peer is back it asks for the seat again, and proves it
  * holds the rejoin token without sending it (#593). Only `ended` with `host-left`, a refusal, or the window running
- * out make it `lost`.
+ * out make it `lost`. A page back from a reload (#4559) has one window,
+ * its seat's hold, until it has settled: a drop before then waits out
+ * what is left of the hold, not a window of its own.
  */
 
 /** The host turned this player away, and said why; the client words `reason`. */
@@ -115,6 +117,13 @@ export class MatchTimeoutError extends Error {
  */
 export const HELLO_RESEND_MS = 1_000;
 
+/**
+ * How often a dropped peer asks for its seat again while the host's peer
+ * is there and has not challenged it (#4559): a lost hello is not waited
+ * out until the next drop.
+ */
+export const REJOIN_RESEND_MS = 2_000;
+
 /** A P2P match: a `MatchConnection`, plus what it takes to come back after a drop. */
 export interface PeerMatchConnection extends MatchConnection {
   /**
@@ -144,9 +153,14 @@ export interface ConnectMatchOptions {
   /**
    * A page back from a reload mid-match (#4110): the seat it held and its
    * token. `hello` asks for that seat, and the challenge is answered with
-   * the token, as after a drop.
+   * the token, as after a drop. `expiresAt` (epoch ms) is the end of the
+   * seat's hold, which a drop before the rejoin settles waits for (#4559).
    */
-  readonly rejoin?: { readonly playerId: string; readonly token: string };
+  readonly rejoin?: {
+    readonly playerId: string;
+    readonly token: string;
+    readonly expiresAt: number;
+  };
 }
 
 /**
@@ -294,9 +308,23 @@ export function connectMatch(options: ConnectMatchOptions): Promise<PeerMatchCon
   let lost = false;
   /** The first frame was said drawn (#3852): it goes once. */
   let sceneSent = false;
-  /** When the host's peer went, by `Date.now`, while waiting for it back. */
-  let droppedAt: number | undefined;
+  /** When, by `Date.now`, waiting for the host's peer back ends, while waiting. */
+  let droppedUntil: number | undefined;
   let reconnectTimer: unknown;
+  /** The seat's hold, while a page back from a reload has not settled (#4559). */
+  let rejoinUntil = options.rejoin?.expiresAt;
+  let settleTimer: unknown;
+  let markRejoinSettled: () => void = () => undefined;
+  const rejoinSettled = new Promise<void>((resolve) => {
+    markRejoinSettled = resolve;
+  });
+  if (rejoinUntil === undefined) {
+    markRejoinSettled();
+  }
+  /** Says a rejoin's hello again until the host challenges it (#4559). */
+  let rejoinTimer: unknown;
+  let hostHere = true;
+  let challenged = false;
   /** Says the hello again until the host answers it (#1805). */
   let helloTimer: unknown;
   /** Set once `connectMatch` has resolved or rejected. */
@@ -327,7 +355,9 @@ export function connectMatch(options: ConnectMatchOptions): Promise<PeerMatchCon
     }
     lost = true;
     clearTimeout(reconnectTimer);
-    droppedAt = undefined;
+    clearTimeout(settleTimer);
+    clearInterval(rejoinTimer);
+    droppedUntil = undefined;
     if (!settled) {
       onLostWhileJoining();
       return;
@@ -342,16 +372,34 @@ export function connectMatch(options: ConnectMatchOptions): Promise<PeerMatchCon
    * not stretch it.
    */
   const dropHost = (): void => {
-    if (lost || droppedAt !== undefined) {
+    if (lost || droppedUntil !== undefined) {
       return;
     }
     if (!settled) {
       loseHost();
       return;
     }
-    droppedAt = Date.now();
-    reconnectTimer = setTimeout(loseHost, RECONNECT_WINDOW_SECONDS * 1000);
+    const now = Date.now();
+    clearTimeout(settleTimer);
+    droppedUntil = rejoinUntil ?? now + RECONNECT_WINDOW_SECONDS * 1000;
+    reconnectTimer = setTimeout(loseHost, Math.max(0, droppedUntil - now));
     tell("reconnecting");
+  };
+
+  /**
+   * A page back from a reload has settled once its match is drawn and
+   * welcomed and the link holds for `REJOIN_SETTLE_MS` (#4559); a drop
+   * from then on has a window of its own.
+   */
+  const settleRejoin = (): void => {
+    if (rejoinUntil === undefined || !sceneSent || droppedUntil !== undefined || lost) {
+      return;
+    }
+    clearTimeout(settleTimer);
+    settleTimer = setTimeout(() => {
+      rejoinUntil = undefined;
+      markRejoinSettled();
+    }, REJOIN_SETTLE_MS);
   };
 
   /** The match clock: the latest snapshot's, or before the first, the welcome's. */
@@ -507,19 +555,30 @@ export function connectMatch(options: ConnectMatchOptions): Promise<PeerMatchCon
    */
   const rejoin = (seat: PeerWelcome): void => {
     const message: PeerHello = { ...hello, rejoin: { playerId: seat.playerId } };
+    challenged = false;
+    clearInterval(rejoinTimer);
     transport.send("hello", message, hostId);
+    rejoinTimer = setInterval(() => {
+      if (hostHere && !challenged) {
+        transport.send("hello", message, hostId);
+      }
+    }, REJOIN_RESEND_MS);
   };
   unsubscribe.push(
     transport.onPeerLeave((peerId) => {
       if (peerId === hostId) {
+        hostHere = false;
         dropHost();
       }
     }),
     transport.onPeerJoin((peerId) => {
-      if (peerId !== hostId || droppedAt === undefined || welcomed === undefined) {
+      if (peerId === hostId) {
+        hostHere = true;
+      }
+      if (peerId !== hostId || droppedUntil === undefined || welcomed === undefined) {
         return;
       }
-      if (Date.now() - droppedAt >= RECONNECT_WINDOW_SECONDS * 1000) {
+      if (Date.now() >= droppedUntil) {
         loseHost();
         return;
       }
@@ -538,7 +597,7 @@ export function connectMatch(options: ConnectMatchOptions): Promise<PeerMatchCon
       return;
     }
     // Already on the way back: one hello is enough.
-    if (droppedAt !== undefined) {
+    if (droppedUntil !== undefined) {
       return;
     }
     dropHost();
@@ -561,14 +620,15 @@ export function connectMatch(options: ConnectMatchOptions): Promise<PeerMatchCon
       );
       return;
     }
-    if (droppedAt === undefined || lost || challenge.playerId !== seat?.playerId) {
+    if (droppedUntil === undefined || lost || challenge.playerId !== seat?.playerId) {
       return;
     }
+    challenged = true;
     // A peer posing as the host may have sent this: the proof names this
     // peer's own id, so it seats nobody else.
     void rejoinProof(seat.rejoinToken, challenge.nonce, seat.playerId, transport.selfId).then(
       (proof) => {
-        if (droppedAt === undefined || lost || welcomed !== seat) {
+        if (droppedUntil === undefined || lost || welcomed !== seat) {
           return;
         }
         const message: PeerRejoinProof = { playerId: seat.playerId, proof };
@@ -579,6 +639,8 @@ export function connectMatch(options: ConnectMatchOptions): Promise<PeerMatchCon
 
   const stop = (): void => {
     clearTimeout(reconnectTimer);
+    clearTimeout(settleTimer);
+    clearInterval(rejoinTimer);
     clearInterval(helloTimer);
     for (const off of unsubscribe.splice(0)) {
       off();
@@ -624,7 +686,7 @@ export function connectMatch(options: ConnectMatchOptions): Promise<PeerMatchCon
         connectionHandlers.push(handler);
       },
       sendIntent(intent: ClientIntent) {
-        if (!lost && droppedAt === undefined) {
+        if (!lost && droppedUntil === undefined) {
           transport.send("intent", intent, hostId);
         }
       },
@@ -725,7 +787,7 @@ export function connectMatch(options: ConnectMatchOptions): Promise<PeerMatchCon
         return recharges.message.queued ?? undefined;
       },
       sendCall(call: PeerCall) {
-        if (!lost && droppedAt === undefined) {
+        if (!lost && droppedUntil === undefined) {
           transport.send("call", call, hostId);
         }
       },
@@ -754,8 +816,10 @@ export function connectMatch(options: ConnectMatchOptions): Promise<PeerMatchCon
           sceneSent = true;
           const message: PeerSceneReady = {};
           transport.send("scene-ready", message, hostId);
+          settleRejoin();
         }
       },
+      rejoinSettled: () => rejoinSettled,
       async disconnect() {
         stop();
         // Said first, so the host frees the seat now rather than holding
@@ -776,12 +840,14 @@ export function connectMatch(options: ConnectMatchOptions): Promise<PeerMatchCon
 
     fromHost("welcome", parsePeerWelcome, (message) => {
       // Back in the same seat after a drop: the same connection carries on.
-      if (droppedAt !== undefined && message.playerId === welcomed?.playerId) {
+      if (droppedUntil !== undefined && message.playerId === welcomed?.playerId) {
         // Its token is the one the next drop needs.
         welcomed = message;
         clearTimeout(reconnectTimer);
-        droppedAt = undefined;
+        clearInterval(rejoinTimer);
+        droppedUntil = undefined;
         tell("online");
+        settleRejoin();
         return;
       }
       if (welcomed !== undefined) {
@@ -804,7 +870,7 @@ export function connectMatch(options: ConnectMatchOptions): Promise<PeerMatchCon
     });
     fromHost("refuse", parsePeerRefuse, (refusal) => {
       // A rejoin turned away: the match is over, or the seat is gone.
-      if (droppedAt !== undefined) {
+      if (droppedUntil !== undefined) {
         loseHost();
         return;
       }

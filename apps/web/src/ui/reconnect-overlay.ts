@@ -108,33 +108,33 @@ export function attachReconnectCountdown(
 
 export interface HeldReconnect {
   connectionChanged(state: ConnectionState): void;
-  /** The match's first snapshot is drawn: the link's state from now on is said. */
-  drawn(): void;
+  /** The rejoin has settled: the link's state from now on is said. */
+  settled(): void;
 }
 
 /**
  * `countdown` for a page back from a reload (#4329): the shell's rejoin
- * overlay is up until the match is drawn, so until then the link's state
- * is only kept, and the latest is said as the match is drawn.
+ * overlay is up until the rejoin has settled (#4559), so until then the
+ * link's state is only kept, and the latest is said as it settles.
  */
-export function holdUntilDrawn(
+export function holdUntilSettled(
   countdown: Pick<ReconnectCountdown, "connectionChanged">,
 ): HeldReconnect {
-  let drawn = false;
+  let settled = false;
   let held: ConnectionState | undefined;
   return {
     connectionChanged(state) {
-      if (drawn) {
+      if (settled) {
         countdown.connectionChanged(state);
       } else {
         held = state;
       }
     },
-    drawn() {
-      if (drawn) {
+    settled() {
+      if (settled) {
         return;
       }
-      drawn = true;
+      settled = true;
       if (held !== undefined) {
         countdown.connectionChanged(held);
       }

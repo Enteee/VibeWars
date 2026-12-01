@@ -264,6 +264,7 @@ export function createLocalConnection(options: {
     getCalls,
     // No pre-match here (#3852): nothing waits for the first frame.
     sceneReady: () => undefined,
+    rejoinSettled: () => Promise.resolve(),
     map,
     timeLimitSeconds: null,
     get skillBar() {

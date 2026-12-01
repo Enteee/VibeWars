@@ -403,6 +403,12 @@ export interface MatchConnection {
    * the pre-match countdown waits for it. Sent once; later calls do nothing.
    */
   sceneReady(): void;
+  /**
+   * Settled once a page back from a reload is back in its seat for good
+   * (#4559): drawn, welcomed, and no drop for `REJOIN_SETTLE_MS`. Any
+   * other connection is settled from the start.
+   */
+  rejoinSettled(): Promise<void>;
   disconnect(): Promise<void>;
 }
 

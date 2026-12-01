@@ -141,6 +141,12 @@ const TICK_SECONDS = 1 / RULESET.tickRateHz;
 export const RECONNECT_WINDOW_SECONDS = 30;
 
 /**
+ * How long a page back from a reload must hold its link, welcomed and
+ * drawn, before its rejoin is over (#4559): a drop sooner is part of it.
+ */
+export const REJOIN_SETTLE_MS = 2_000;
+
+/**
  * The least time between two of a team's bot calls on live foes (#4188):
  * a caller switching targets moves the team's focus at most this often.
  */
@@ -1190,17 +1196,23 @@ export function createMatchHost(options: MatchHostOptions): MatchHost {
       refuse(from, "match-over");
       return;
     }
-    challenges.delete(from);
     const { rejoin } = hello;
     const held = rejoin === null ? undefined : seats.get(rejoin.playerId);
     if (held !== undefined && claimable(held, from)) {
       // Asked, not told: the token never crosses the wire again, so a
       // peer posing as this host learns nothing it could take the seat with.
-      const challenge: PeerRejoinChallenge = { playerId: held.playerId, nonce: newToken() };
+      // A hello said again (#4559) is asked the same: a new nonce would
+      // spend the one a proof may be on its way with.
+      const asked = challenges.get(from);
+      const challenge: PeerRejoinChallenge =
+        asked?.playerId === held.playerId
+          ? { playerId: asked.playerId, nonce: asked.nonce }
+          : { playerId: held.playerId, nonce: newToken() };
       challenges.set(from, { ...challenge, hello });
       transport.send("rejoin-challenge", challenge, from);
       return;
     }
+    challenges.delete(from);
     join(hello, from);
   });
 

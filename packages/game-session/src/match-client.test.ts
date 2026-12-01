@@ -23,11 +23,13 @@ import {
   HostLeftError,
   MatchRefusedError,
   MatchTimeoutError,
+  REJOIN_RESEND_MS,
   connectMatch,
+  type PeerMatchConnection,
   createReplayParts,
 } from "./match-client.js";
 import type { PlayerSnapshot } from "./match-connection.js";
-import { RECONNECT_WINDOW_SECONDS, createMatchHost } from "./match-host.js";
+import { RECONNECT_WINDOW_SECONDS, REJOIN_SETTLE_MS, createMatchHost } from "./match-host.js";
 import {
   ARENA,
   TEST_MATCH_ID,
@@ -910,6 +912,146 @@ describe("connectMatch, when the host's peer drops", () => {
     vi.advanceTimersByTime(WINDOW_MS);
 
     expect(states).toEqual(["reconnecting"]);
+  });
+});
+
+describe("connectMatch, a page back from a reload (#4559)", () => {
+  /** How long the seat is still held as the page comes back. */
+  const HOLD_MS = 20_000;
+
+  beforeEach(() => {
+    vi.useFakeTimers({
+      toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "Date"],
+    });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  /**
+   * A guest's page gone mid-match and back as a new peer with its stored
+   * seat, drawn as `drawn` says, and its states as they change.
+   */
+  async function reloaded(drawn = true) {
+    const match = startMatch({ sceneReady: false });
+    const before = await match.join();
+    before.connection.sceneReady();
+    await match.step(0.05);
+    const expiresAt = Date.now() + HOLD_MS;
+    const { selfSessionId: playerId, rejoinToken: token } = before.connection;
+    await before.transport.leave();
+    await settle();
+    const transport = match.network.join();
+    await settle();
+    const connecting = connectMatch({
+      transport,
+      hostId: "host",
+      hello: hello(),
+      timeoutMs: 1000,
+      replays: null,
+      rejoin: { playerId, token, expiresAt },
+    });
+    let connection: PeerMatchConnection | undefined;
+    void connecting.then((joined) => {
+      connection = joined;
+    });
+    await until(() => connection !== undefined);
+    if (connection === undefined) {
+      throw new Error("not back in");
+    }
+    if (drawn) {
+      connection.sceneReady();
+    }
+    const states: string[] = [];
+    connection.onConnectionChange((state) => states.push(state));
+    let settled = false;
+    void connection.rejoinSettled().then(() => {
+      settled = true;
+    });
+    return { match, connection, transport, states, isSettled: () => settled };
+  }
+
+  it("waits out what is left of the seat's hold for a drop before it settles, not a window of its own", async () => {
+    const { match, transport, states, isSettled } = await reloaded();
+    vi.advanceTimersByTime(REJOIN_SETTLE_MS - 1);
+    match.network.partition("host", transport.selfId);
+    await settle();
+    expect(states).toEqual(["reconnecting"]);
+    vi.advanceTimersByTime(HOLD_MS - REJOIN_SETTLE_MS);
+    expect(states).toEqual(["reconnecting"]);
+    vi.advanceTimersByTime(1);
+    expect(states).toEqual(["reconnecting", "lost"]);
+    await settle();
+    expect(isSettled()).toBe(false);
+  });
+
+  it("settles once drawn, welcomed and linked for REJOIN_SETTLE_MS; a drop after has its own window", async () => {
+    const { match, transport, states, isSettled } = await reloaded();
+    vi.advanceTimersByTime(REJOIN_SETTLE_MS);
+    await settle();
+    expect(isSettled()).toBe(true);
+    match.network.partition("host", transport.selfId);
+    await settle();
+    vi.advanceTimersByTime(HOLD_MS);
+    expect(states).toEqual(["reconnecting"]);
+    vi.advanceTimersByTime(RECONNECT_WINDOW_SECONDS * 1000 - HOLD_MS);
+    expect(states).toEqual(["reconnecting", "lost"]);
+  });
+
+  it("does not settle before the match is drawn", async () => {
+    const { connection, isSettled } = await reloaded(false);
+    vi.advanceTimersByTime(REJOIN_SETTLE_MS * 3);
+    await settle();
+    expect(isSettled()).toBe(false);
+    connection.sceneReady();
+    vi.advanceTimersByTime(REJOIN_SETTLE_MS);
+    await settle();
+    expect(isSettled()).toBe(true);
+  });
+
+  it("settles REJOIN_SETTLE_MS after it is back from a drop", async () => {
+    const { match, transport, states, isSettled } = await reloaded();
+    match.network.partition("host", transport.selfId);
+    await settle();
+    vi.advanceTimersByTime(5_000);
+    match.network.heal();
+    await until(() => states.length === 2);
+    expect(states).toEqual(["reconnecting", "online"]);
+    vi.advanceTimersByTime(REJOIN_SETTLE_MS - 1);
+    await settle();
+    expect(isSettled()).toBe(false);
+    vi.advanceTimersByTime(1);
+    await settle();
+    expect(isSettled()).toBe(true);
+  });
+
+  it("says a lost rejoin hello again every REJOIN_RESEND_MS until the host challenges it, once", async () => {
+    const { match, transport, states } = await reloaded();
+    match.network.partition("host", transport.selfId);
+    await settle();
+    const hellos: unknown[] = [];
+    match.hostTransport.on("hello", (data) => hellos.push(data));
+    // The first hello back is lost on the way.
+    const send = transport.send.bind(transport);
+    let lose = 1;
+    vi.spyOn(transport, "send").mockImplementation((channel, data, to) => {
+      if (channel === "hello" && lose > 0) {
+        lose -= 1;
+        return;
+      }
+      send(channel, data, to);
+    });
+    match.network.heal();
+    await settle();
+    expect(hellos).toEqual([]);
+    vi.advanceTimersByTime(REJOIN_RESEND_MS);
+    await until(() => states.length === 2);
+    expect(states).toEqual(["reconnecting", "online"]);
+    expect(hellos).toHaveLength(1);
+    // Back in: no more hellos.
+    vi.advanceTimersByTime(REJOIN_RESEND_MS * 3);
+    await settle();
+    expect(hellos).toHaveLength(1);
   });
 });
 

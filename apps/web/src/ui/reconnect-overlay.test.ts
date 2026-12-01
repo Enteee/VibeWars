@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   attachReconnectCountdown,
-  holdUntilDrawn,
+  holdUntilSettled,
   reconnectSecondsLeft,
 } from "./reconnect-overlay.js";
 
@@ -87,32 +87,32 @@ describe("attachReconnectCountdown (#602)", () => {
   });
 });
 
-describe("holdUntilDrawn (#4329)", () => {
-  it("says nothing of the link before the match is drawn", () => {
+describe("holdUntilSettled (#4329, #4559)", () => {
+  it("says nothing of the link before the rejoin settles", () => {
     const said: string[] = [];
-    const held = holdUntilDrawn({ connectionChanged: (state) => said.push(state) });
+    const held = holdUntilSettled({ connectionChanged: (state) => said.push(state) });
     held.connectionChanged("reconnecting");
     held.connectionChanged("online");
     held.connectionChanged("reconnecting");
     expect(said).toEqual([]);
   });
 
-  it("says the latest state as the match is drawn, once, and every one after", () => {
+  it("says the latest state as the rejoin settles, once, and every one after", () => {
     const said: string[] = [];
-    const held = holdUntilDrawn({ connectionChanged: (state) => said.push(state) });
+    const held = holdUntilSettled({ connectionChanged: (state) => said.push(state) });
     held.connectionChanged("reconnecting");
     held.connectionChanged("online");
-    held.drawn();
-    held.drawn();
+    held.settled();
+    held.settled();
     expect(said).toEqual(["online"]);
     held.connectionChanged("reconnecting");
     expect(said).toEqual(["online", "reconnecting"]);
   });
 
-  it("says nothing as the match is drawn when the link never changed", () => {
+  it("says nothing as the rejoin settles when the link never changed", () => {
     const said: string[] = [];
-    const held = holdUntilDrawn({ connectionChanged: (state) => said.push(state) });
-    held.drawn();
+    const held = holdUntilSettled({ connectionChanged: (state) => said.push(state) });
+    held.settled();
     expect(said).toEqual([]);
   });
 });

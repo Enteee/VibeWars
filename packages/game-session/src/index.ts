@@ -55,6 +55,7 @@ export {
   PRE_MATCH_COUNTDOWN_SECONDS,
   PRE_MATCH_E2E,
   RECONNECT_WINDOW_SECONDS,
+  REJOIN_SETTLE_MS,
   createMatchHost,
 } from "./match-host.js";
 export type {

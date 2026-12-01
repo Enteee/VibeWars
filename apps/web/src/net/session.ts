@@ -1296,7 +1296,13 @@ export async function connectMatchFor(
     replays: { sha256, keep: keepReplay },
     ...(rejoin === undefined
       ? {}
-      : { rejoin: { playerId: rejoin.playerId, token: rejoin.matchToken } }),
+      : {
+          rejoin: {
+            playerId: rejoin.playerId,
+            token: rejoin.matchToken,
+            expiresAt: rejoin.expiresAt,
+          },
+        }),
   });
   playing.set(lobby, { matchId: start.matchId, connection });
   // Left as the match is entered (#4329), so a reload finds it whatever

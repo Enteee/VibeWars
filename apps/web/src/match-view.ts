@@ -145,7 +145,7 @@ import type { OptionsOwner } from "./ui/options-sections.js";
 import { createPartyWindow } from "./ui/party-window.js";
 import {
   attachReconnectCountdown,
-  holdUntilDrawn,
+  holdUntilSettled,
   mountReconnectOverlay,
 } from "./ui/reconnect-overlay.js";
 import { chartRoster, chartUsable, renderMatchCharts } from "./ui/match-charts.js";
@@ -214,7 +214,7 @@ export type MatchViewOptions =
       readonly ranked: boolean;
       /**
        * A page back from a reload (#4329): the shell's rejoin overlay is up
-       * until `firstSnapshot`, so this view says nothing of the link before.
+       * until `rejoinSettled` (#4559), so this view says nothing of the link before.
        */
       readonly rejoining?: boolean;
       readonly tutorial?: {
@@ -315,6 +315,11 @@ export interface MatchView {
   camera(): CameraLook | undefined;
   /** Settles once a snapshot of the match from the host is drawn (#4329); a seat's own body is in it. */
   firstSnapshot(): Promise<void>;
+  /**
+   * Settles once the first snapshot is drawn and a page back from a
+   * reload is back in its seat for good (#4559); otherwise as `firstSnapshot`.
+   */
+  rejoinSettled(): Promise<void>;
   dispose(): Promise<void>;
 }
 
@@ -1244,16 +1249,19 @@ export async function startMatchView(
   };
   const reconnectOverlay = mountReconnectOverlay(parent);
   const reconnectCountdown = attachReconnectCountdown(reconnectOverlay);
-  // A page back from a reload (#4329): the shell's overlay is up until the
-  // host's first snapshot is drawn. After, a drop is said.
-  const reconnectSaid = holdUntilDrawn(reconnectCountdown);
+  // A page back from a reload (#4329): the shell's overlay is up until its
+  // rejoin has settled (#4559). After, a drop is said.
+  const reconnectSaid = holdUntilSettled(reconnectCountdown);
   if (options.kind !== "play" || options.rejoining !== true) {
-    reconnectSaid.drawn();
+    reconnectSaid.settled();
   }
   let drawn = false;
   let markDrawn: () => void = () => undefined;
   const firstDrawn = new Promise<void>((resolve) => {
     markDrawn = resolve;
+  });
+  const rejoinSettled = Promise.all([firstDrawn, viewed.seat?.rejoinSettled()]).then(() => {
+    reconnectSaid.settled();
   });
   viewed.onConnectionChange((state) => {
     reconnectSaid.connectionChanged(state);
@@ -1365,7 +1373,6 @@ export async function startMatchView(
       (seat === undefined || match.players.some((p) => p.sessionId === viewed.selfSessionId))
     ) {
       drawn = true;
-      reconnectSaid.drawn();
       markDrawn();
     }
     cadence?.(match.elapsedSeconds);
@@ -1651,6 +1658,7 @@ export async function startMatchView(
 
   return {
     firstSnapshot: () => firstDrawn,
+    rejoinSettled: () => rejoinSettled,
     summary: () => summary?.tables,
     chart: () => lastMatch?.chart,
     record: () => {
