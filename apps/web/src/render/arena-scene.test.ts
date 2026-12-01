@@ -720,7 +720,7 @@ describe("ArenaScene lifts before their state (#4380)", () => {
       },
     );
     const scene = Object.assign(new ArenaScene(), {
-      snapshot: { lifts: [] },
+      snapshot: { lifts: [], structure },
       liftFrames: frames,
       add: { graphics: () => graphics },
     }) as unknown as { drawLifts(): void };
