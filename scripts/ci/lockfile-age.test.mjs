@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { diffPackages, packagesOf, registryUrl, tooYoung } from "./lockfile-age.mjs";
+import { diffPackages, exemptNames, packagesOf, registryUrl, tooYoung } from "./lockfile-age.mjs";
 
 const base = `lockfileVersion: '9.0'
 
@@ -63,6 +63,23 @@ describe("lockfile age check", () => {
     expect(problems).toHaveLength(2);
     expect(problems[0]).toContain("a@1.0.0");
     expect(problems[1]).toContain("c@1.0.0");
+  });
+
+  it("skips the age of exempt names but not unknown ones", async () => {
+    const now = new Date("2026-10-25T00:00:00Z");
+    const problems = await tooYoung(
+      ["a@1.0.0", "c@1.0.0"],
+      (name) => Promise.resolve(name === "a" ? "2026-10-24T00:00:00Z" : undefined),
+      now,
+      new Set(["a", "c"]),
+    );
+    expect(problems).toEqual(["c@1.0.0: no publish date on the registry"]);
+  });
+
+  it("reads minimumReleaseAgeExclude from the workspace file", () => {
+    const yaml =
+      "minimumReleaseAge: 10080\n# c\nminimumReleaseAgeExclude:\n  # why\n  - cross-spawn\n  - '@s/x' # n\noverrides:\n  - nope\n";
+    expect([...exemptNames(yaml)]).toEqual(["cross-spawn", "@s/x"]);
   });
 });
 
