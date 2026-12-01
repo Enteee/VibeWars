@@ -1371,6 +1371,8 @@ export default {
   "teamLobby.spectating": "Các đội đang chọn build",
   "teamLobby.teamNote": "Đội: {team}",
   "teamLobby.voteTitle": "Chọn một build đội",
+  "teamLobby.waitingFor": "Đang chờ: {names}",
+  "teamLobby.waitingMore": "+{count} người nữa",
   "teamLobby.withdrawProposal": "Rút đề xuất: {name}",
   "teamLobby.yourVote": "Phiếu của bạn ✓",
 

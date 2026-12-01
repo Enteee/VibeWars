@@ -1449,6 +1449,8 @@ export default {
   "teamLobby.spectating": "Lagen väljer sina builds",
   "teamLobby.teamNote": "Lag: {team}",
   "teamLobby.voteTitle": "Välj en lagbuild",
+  "teamLobby.waitingFor": "Väntar på: {names}",
+  "teamLobby.waitingMore": "+{count} till",
   "teamLobby.withdrawProposal": "Dra tillbaka förslaget: {name}",
   "teamLobby.yourVote": "Din röst ✓",
 
