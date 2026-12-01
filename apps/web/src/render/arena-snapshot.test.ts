@@ -49,13 +49,7 @@ import {
   type Rect,
   type RenderableActor,
 } from "./arena-snapshot.js";
-import {
-  STACK_GLYPH_TINT,
-  STACK_STEP,
-  creatureStack,
-  stackBadge,
-  stackOverheadRise,
-} from "./sprite-stack.js";
+import { STACK_STEP, creatureStack, stackBadge, stackOverheadRise } from "./sprite-stack.js";
 import { PROFESSION_GLYPH_SIZE } from "./arena-atlas.js";
 import { recordBreakable } from "./breakable-objects.js";
 import { isSpiritLook } from "./creature-shape.js";
@@ -69,7 +63,7 @@ import {
 } from "./flag-objects.js";
 import { pickAt, type DrawnClickable } from "./pick.js";
 import { atRest } from "./pick.test-support.js";
-import { PROFESSION_COLOUR } from "./profession-colours.js";
+import { PROFESSION_COLOUR, STACK_GLYPH_TINT } from "./profession-colours.js";
 import { elevationOf } from "./render-order.js";
 
 describe("beaconBoltPoints (#2694)", () => {

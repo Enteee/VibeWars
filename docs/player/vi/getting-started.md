@@ -35,7 +35,7 @@ PvX, mang tên của build đó.
 2. Chọn một **lớp chính**, thứ mà nhân vật của bạn chủ yếu là, và một
    **lớp phụ**, lớp cho bạn mượn kỹ năng nhưng không cho thuộc tính chính
    của nó.
-   Trong trận đấu, huy hiệu trên mỗi nhân vật hiển thị biểu tượng lớp chính của nó bằng màu của lớp phụ.
+   Ở bất cứ đâu nhân vật được hiển thị, trong trận đấu, trong menu hay trên HUD, biểu tượng lớp của nó là biểu tượng lớp chính bằng màu của lớp phụ, hoặc nhạt nếu không có lớp phụ.
 3. Lấp đầy **thanh kỹ năng** bằng tám kỹ năng từ thư viện kỹ năng.
 4. Phân bổ **điểm thuộc tính**. Một thuộc tính làm mạnh hơn các kỹ năng dùng
    nó; các con số trong mô tả kỹ năng thay đổi khi bạn phân bổ.

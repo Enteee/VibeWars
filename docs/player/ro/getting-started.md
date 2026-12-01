@@ -35,7 +35,7 @@ numit după el.
 2. Alege o **clasă principală**, ceea ce este în principal personajul tău, și o
    **clasă secundară**, care îți împrumută abilitățile ei, dar nu și atributul ei
    principal.
-   Într-un meci, insigna de deasupra fiecărui personaj arată iconița clasei sale principale în culoarea clasei sale secundare.
+   Oriunde apare un personaj, într-un meci, în meniuri sau în interfață, iconița clasei sale este cea a clasei principale în culoarea clasei secundare, sau palidă dacă nu are una.
 3. Umple **bara de abilități** cu opt abilități din biblioteca de abilități.
 4. Cheltuiește-ți **punctele de atribut**. Un atribut întărește abilitățile care
    îl folosesc; numerele din descrierea unei abilități se schimbă pe măsură ce

@@ -16,6 +16,7 @@ import {
   STAND_HOLD_SECONDS,
   STATUS_DEFINITIONS,
   type MatchMode,
+  type ProfessionId,
   type Segment,
   type StandState,
   type StatusId,
@@ -29,7 +30,7 @@ import type {
   SlotRecharge,
 } from "@vibewars/game-session";
 
-import { itemName, professionName, skillName } from "../i18n/game-names.js";
+import { itemName, skillName } from "../i18n/game-names.js";
 import { formatNumber, t, type MessageKey } from "../i18n/index.js";
 import type { KeyLabeller } from "../input/key-labels.js";
 import { SKILL_ACTIONS, actionLabel, codeLabel, type Keymap } from "../input/keymap.js";
@@ -38,7 +39,7 @@ import type { RenderableBreakable } from "../render/breakable-objects.js";
 import type { LinkedTarget, RenderableSwitch } from "../render/flag-objects.js";
 import type { SwitchTargetKind } from "../render/switch-link.js";
 import { botTagElement } from "./bot-tag.js";
-import { cssColour } from "./character-preview.js";
+import { createProfessionGlyph, cssColour, professionLabel } from "./character-preview.js";
 import { paintHealthTint } from "./health-tint.js";
 import {
   attackingIcon,
@@ -46,7 +47,6 @@ import {
   helpIcon,
   isEliteSkill,
   leaveIcon,
-  professionIcon,
   settingsIcon,
   skillBadgeHtml,
   skillIcon,
@@ -1899,15 +1899,21 @@ export interface ProfessionIcon {
   readonly name: string;
 }
 
+/** A character's professions, as its one glyph shows them (#4520). */
+export interface Professions {
+  readonly primary: ProfessionId;
+  readonly secondary: ProfessionId | undefined;
+}
+
 /**
- * The target's profession icons (#281): the primary, then the secondary
- * if it has one, in their own colours as the editor shows them. None for
- * no target, or for one without a profession, like a training dummy.
+ * The target's professions (#281), for its one glyph: the primary's icon
+ * in the secondary's colour (#4520). None for no target, or for one
+ * without a profession, like a training dummy.
  */
-export function targetProfessionIcons(target: PlayerSnapshot | undefined): ProfessionIcon[] {
-  return [target?.primaryProfession, target?.secondaryProfession].flatMap((id) =>
-    id === undefined ? [] : [{ src: professionIcon(id), name: professionName(id) }],
-  );
+export function targetProfessions(target: PlayerSnapshot | undefined): Professions | undefined {
+  return target?.primaryProfession === undefined
+    ? undefined
+    : { primary: target.primaryProfession, secondary: target.secondaryProfession };
 }
 
 /**
@@ -1951,25 +1957,33 @@ function renderTargetChain(img: HTMLImageElement, icon: ProfessionIcon | undefin
   }
 }
 
-/** Replace the icons only when the target or its professions changed, never every frame. */
+/** Replace the glyph and the weapon only when the target or its professions changed, never every frame. */
 function renderTargetProfessions(container: HTMLElement, target: PlayerSnapshot | undefined): void {
-  const weapon = targetWeaponIcon(target);
-  const icons = [...targetProfessionIcons(target), ...(weapon === undefined ? [] : [weapon])];
-  const key = icons.map((icon) => icon.name).join(" / ");
+  const professions = targetProfessions(target);
+  const held = targetWeaponIcon(target);
+  const key = [
+    ...(professions === undefined
+      ? []
+      : [professionLabel(professions.primary, professions.secondary)]),
+    ...(held === undefined ? [] : [held.name]),
+  ].join(" / ");
   if (container.dataset.professions === key) {
     return;
   }
   container.dataset.professions = key;
   container.title = key;
-  container.replaceChildren(
-    ...icons.map((icon) => {
-      const img = document.createElement("img");
-      img.src = icon.src;
-      img.alt = icon.name;
-      img.title = icon.name;
-      return img;
-    }),
-  );
+  const shown: HTMLElement[] = [];
+  if (professions !== undefined) {
+    shown.push(createProfessionGlyph(professions.primary, professions.secondary));
+  }
+  if (held !== undefined) {
+    const img = document.createElement("img");
+    img.src = held.src;
+    img.alt = held.name;
+    img.title = held.name;
+    shown.push(img);
+  }
+  container.replaceChildren(...shown);
 }
 
 /** What the cast row shows of a skill (#727): its icon, its type badge's markup and its name. */
