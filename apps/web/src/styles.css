@@ -3052,8 +3052,7 @@ body:has(> .splash) #menu-background::after {
 }
 
 /* A phone's row has room for its players only without the duration, which
-   the opened row has, with when in short (5m, 2h), and each unit its
-   profession icon with the signet a badge on its corner. */
+   the opened row has, with when in short (5m, 2h). */
 @container match-row (width < 32.5rem) {
   .match-row-head > .match-duration,
   .match-when-long {
@@ -3062,18 +3061,6 @@ body:has(> .splash) #menu-background::after {
 
   .match-when-short {
     display: inline;
-  }
-
-  .match-unit {
-    position: relative;
-  }
-
-  .match-unit > .signet {
-    position: absolute;
-    inset-inline-end: -3px;
-    bottom: -3px;
-    width: 10px;
-    height: 10px;
   }
 }
 
