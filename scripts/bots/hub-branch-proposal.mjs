@@ -83,7 +83,8 @@ export function parseBranchDecision(value) {
 /**
  * The proposal's branches the keep rules still allow to go, on a fresh read,
  * and those a rule now keeps, with why (#4518): one kept name does not refuse
- * the rest. A branch no longer listed goes on: its delete finds it gone.
+ * the rest. A branch the fresh read does not list is not deleted on a
+ * guess: it is reported, not listed on re-check.
  *
  * @param {BranchProposal} proposal
  * @param {readonly import("./hub-branches.mjs").BranchRow[]} rows
@@ -98,7 +99,11 @@ export function approvedBranches(proposal, rows, active) {
   const kept = [];
   for (const entry of proposal.branches) {
     const row = byName.get(entry.name);
-    const reason = row === undefined ? null : keepReason(row, active);
+    if (row === undefined) {
+      kept.push({ name: entry.name, reason: "not listed on re-check" });
+      continue;
+    }
+    const reason = keepReason(row, active);
     if (reason === null) {
       allowed.push(entry);
     } else {

@@ -4294,6 +4294,9 @@ describe("hubd deleting an approved branch proposal (#4518)", () => {
     const served = await hubd.request("developer", "gh", ["issue", "view", "7"]);
     expect(served.code, String(served.reason)).toBe(0);
     expect(readJson(path.join(hubd.root, "branch-run.json"))).toEqual({ id, deleted: 0 });
+    // A real prune would delete beside the run; a dry run only reads.
+    const prune = await hubd.request("manager", "branch", ["prune"]);
+    expect(prune).toMatchObject({ code: 1, stderr: "a branch deletion is running\n" });
 
     fs.rmSync(path.join(hubd.state, "ref-hold"));
     await until(

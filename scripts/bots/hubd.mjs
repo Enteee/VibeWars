@@ -2254,6 +2254,11 @@ async function branchVerb(argv, role, cfg) {
     return limitedResponse();
   }
   const dryRun = argv.includes("--dry-run");
+  // The operator's approved run deletes beside the loop (#4518): a real
+  // prune beside it would delete the same branches twice.
+  if (argv[0] !== "delete" && !dryRun && branchRun !== null) {
+    return { allow: true, code: 1, stdout: "", stderr: "a branch deletion is running\n" };
+  }
   const answer =
     argv[0] === "delete"
       ? await proposeDeletion(

@@ -49,11 +49,15 @@ describe("settling a branch proposal (#4507)", () => {
       ],
     };
     const rows = [row("feat/old"), row("feat/card-7")];
-    // A branch already gone goes on to its delete, which counts it deleted (#4518).
-    expect(approvedBranches(wide, rows, new Map())).toEqual({ allowed: wide.branches, kept: [] });
+    // A branch the re-check does not list is never deleted on a guess (#4518).
+    const unlisted = { name: "feat/gone", reason: "not listed on re-check" };
+    expect(approvedBranches(wide, rows, new Map())).toEqual({
+      allowed: [wide.branches[0], wide.branches[1]],
+      kept: [unlisted],
+    });
     expect(approvedBranches(wide, rows, new Map([[7, "Blocked"]]))).toEqual({
-      allowed: [wide.branches[0], wide.branches[2]],
-      kept: [{ name: "feat/card-7", reason: "kept: card #7 is in Blocked" }],
+      allowed: [wide.branches[0]],
+      kept: [{ name: "feat/card-7", reason: "kept: card #7 is in Blocked" }, unlisted],
     });
   });
 });
