@@ -1459,6 +1459,8 @@ export default {
   "teamLobby.spectating": "A csapatok választják a buildjeiket",
   "teamLobby.teamNote": "Csapat: {team}",
   "teamLobby.voteTitle": "Válassz csapatbuildet",
+  "teamLobby.waitingFor": "Rájuk várunk: {names}",
+  "teamLobby.waitingMore": "+{count} további",
   "teamLobby.withdrawProposal": "Javaslat visszavonása: {name}",
   "teamLobby.yourVote": "A szavazatod ✓",
 

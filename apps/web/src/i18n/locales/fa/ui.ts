@@ -1447,6 +1447,8 @@ export default {
   "teamLobby.spectating": "تیم‌ها در حال انتخاب بیلدند",
   "teamLobby.teamNote": "تیم: {team}",
   "teamLobby.voteTitle": "یک بیلد تیمی انتخاب کن",
+  "teamLobby.waitingFor": "در انتظار: {names}",
+  "teamLobby.waitingMore": "+{count} نفر دیگر",
   "teamLobby.withdrawProposal": "پس گرفتن پیشنهاد: {name}",
   "teamLobby.yourVote": "رأی تو ✓",
 

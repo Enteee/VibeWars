@@ -1386,6 +1386,8 @@ export default {
   "teamLobby.spectating": "Tim sedang memilih build",
   "teamLobby.teamNote": "Tim: {team}",
   "teamLobby.voteTitle": "Pilih build tim",
+  "teamLobby.waitingFor": "Menunggu: {names}",
+  "teamLobby.waitingMore": "+{count} lainnya",
   "teamLobby.withdrawProposal": "Tarik usulan: {name}",
   "teamLobby.yourVote": "Suaramu ✓",
 

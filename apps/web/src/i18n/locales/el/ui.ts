@@ -1476,6 +1476,8 @@ export default {
   "teamLobby.spectating": "Οι ομάδες διαλέγουν συνθέσεις",
   "teamLobby.teamNote": "Ομάδα: {team}",
   "teamLobby.voteTitle": "Διάλεξε σύνθεση ομάδας",
+  "teamLobby.waitingFor": "Αναμονή για: {names}",
+  "teamLobby.waitingMore": "+{count} ακόμη",
   "teamLobby.withdrawProposal": "Απόσυρση πρότασης: {name}",
   "teamLobby.yourVote": "Η ψήφος σου ✓",
 

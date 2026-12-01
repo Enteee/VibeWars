@@ -8,7 +8,7 @@ import type {
 import type { LobbyPlayerSnapshot, LobbySnapshot } from "@vibewars/game-session";
 
 import { ownBody } from "../cosmetics/view.js";
-import { locale, t } from "../i18n/index.js";
+import { formatList, locale, t } from "../i18n/index.js";
 import { validateBuild } from "../storage/build-validation.js";
 import type { StoredCharacter, StoredTeam, TeamCharacter } from "../storage/schema.js";
 import {
@@ -455,8 +455,10 @@ export function mountTeamLobbyScreen(
   const notice = h("div", "screen-problem");
   notice.hidden = true;
   const stage = h("span", "team-lobby-stage");
+  const waiting = h("span", "team-lobby-waiting");
+  waiting.hidden = true;
   const status = h("div", "team-lobby-status");
-  status.append(stage);
+  status.append(stage, waiting);
 
   const drawer = buildsDrawer(callbacks.onPropose, callbacks.onEdit);
   const proposals = h("div", "play-cards team-lobby-proposals");
@@ -517,6 +519,17 @@ export function mountTeamLobbyScreen(
       });
     }
     stage.textContent = stageTitle(lobby.stage, side?.size);
+    // Your side's humans the lobby still waits for (#4529); a 1v1 waits for you alone.
+    const names =
+      side === null || side.size === 1
+        ? []
+        : waitingFor(
+            lobby.stage,
+            side,
+            snapshot.players.filter((p) => p.team === team),
+          );
+    waiting.textContent = waitingLine(names);
+    waiting.hidden = names.length === 0;
     notice.textContent = problem ?? "";
     notice.hidden = problem === undefined;
     // The drawer and its tab hang just below the top bar, however tall it wraps.
@@ -834,6 +847,40 @@ function buildsDrawer(
       place();
     },
   };
+}
+
+/**
+ * The names of `members`, one side's players in join order, the lobby
+ * still waits for at `stage` (#4529): in the vote, each human who voted
+ * for nothing; in the claim, each without a seat while one is free, the
+ * host's own rule. Bots and the away never hold it up (#4447).
+ */
+export function waitingFor(
+  stage: "vote" | "claim",
+  side: WireTeamSide,
+  members: readonly LobbyPlayerSnapshot[],
+): readonly string[] {
+  const done =
+    stage === "vote"
+      ? new Set([...side.proposals.flatMap((p) => p.voterIds), ...side.presetVoterIds])
+      : side.claims.includes(null)
+        ? new Set(side.claims)
+        : undefined;
+  return members
+    .filter((m) => !m.bot && !m.away && done !== undefined && !done.has(m.sessionId))
+    .map((m) => m.name);
+}
+
+/** `names` as the waiting line (#4529): past 4, the first 3 and how many more; "" for none. */
+export function waitingLine(names: readonly string[]): string {
+  if (names.length === 0) {
+    return "";
+  }
+  const shown =
+    names.length > 4
+      ? [...names.slice(0, 3), t("teamLobby.waitingMore", { count: names.length - 3 })]
+      : names;
+  return t("teamLobby.waitingFor", { names: formatList(shown, "and") });
 }
 
 /**
