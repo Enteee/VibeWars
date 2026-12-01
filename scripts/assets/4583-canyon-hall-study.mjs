@@ -169,3 +169,59 @@ for (const [name, svg, w] of [
   execFileSync("inkscape", [f, "-o", join(out, `${name}.png`), "-w", `${w}`], { stdio: "ignore" });
   execFileSync("magick", [join(out, `${name}.png`), "-colors", "128", join(out, `${name}.png`)]);
 }
+
+// ---- High ground (#4591): plan (top) and side section (bottom), 800x420 ----
+{
+  const HS = 0.8 * (800 / 1000) * 0.8; // plan scale: x 3150..4150 -> 640 px
+  const hx = (x) => (80 + (x - 3150) * HS).toFixed(1),
+    hy = (y) => (40 + (y - 1780) * HS).toFixed(1),
+    hw = (w) => (w * HS).toFixed(1);
+  const hr = (x, y, w, h, fill, extra = "") =>
+    `<rect x="${hx(x)}" y="${hy(y)}" width="${hw(w)}" height="${hw(h)}" fill="${fill}" ${extra}/>`;
+  const ht = (x, y, t, c = "#e8dfc8", a = "middle") => txt(hx(x), hy(y), t, 10, c, a);
+  let g = `<rect width="800" height="660" fill="${VOID}"/>
+${txt(10, 18, "High ground: wall-to-wall ledge, ramp and low entry (map units, layer 1 ground, layer 2 deck)", 12, "#fff", "start", "bold")}
+${hr(3150, 1780, 1000, 640, GROUND)}
+${hr(3180, 1780, 48, 180, ROCK, `stroke="${D}"`)}${hr(3180, 2320, 48, 100, ROCK, `stroke="${D}"`)}${hr(3180, 1960, 48, 360, "#7a4e26", `stroke="${D}"`)}
+${hr(3290, 1800, 620, 600, "#a8977c", `stroke="${D}" stroke-width="2"`)}
+${hr(3290, 2140, 620, 260, "#3a2f26", 'opacity=".75"')}
+${hr(3910, 1800, 140, 280, "#c4b190", `stroke="${GOLD}" stroke-width="1.5"`)}
+<path d="M${hx(3910)} ${hy(1800)}L${hx(4050)} ${hy(2080)}H${hx(3910)}Z" fill="#000" opacity=".15"/>`;
+  for (let x = 3930; x < 4050; x += 28)
+    g += `<path d="M${hx(x)} ${hy(1830)}V${hy(2060)}" stroke="${D}" stroke-opacity=".4"/>`;
+  g += `${ht(3600, 1960, "DECK  3290..3910 x 1800..2400, wall to wall", "#2a2220")}
+${ht(3980, 2120, "RAMP  3910..4050 x 1800..2080", GOLD)}
+${ht(4020, 2300, "LOW ENTRY  y2140..2400, open, layer 1", "#fff1cc")}
+<path d="M${hx(4140)} ${hy(2270)}H${hx(3300)}" stroke="#fff1cc" stroke-width="2" stroke-dasharray="6 4"/>
+${hr(3590, 2255, 30, 30, "#59c2ff", `stroke="${D}"`)}${ht(3600, 2250, "tutor waits (3600, 2270)", "#fff1cc")}
+${ht(3200, 1790, "drawbridge", "#e8dfc8")}
+${ht(3500, 2415, "passage ends at the bridge gate", "#e8dfc8")}`;
+  // side section from the south: ground, deck, ramp, arch
+  const sy = 520;
+  g += `<g transform="translate(0 ${sy - 40})">
+<rect x="80" y="70" width="640" height="70" fill="#2e271f"/>
+${txt(10, 60, "Section from the south", 12, "#fff", "start", "bold")}
+<path d="M200 70h300v-12H200Z" fill="#fff" opacity=".2"/>
+<path d="M200 140V58h300v82Z" fill="#a8977c" stroke="${D}" stroke-width="2"/>
+<path d="M200 58l14 -8h300l-14 8Z" fill="#c4b190" stroke="${D}" stroke-width="1.5"/>
+<path d="M500 140V58l14 -8v90Z" fill="#000" opacity=".3"/>
+<path d="M280 140V96a60 36 0 0 1 120 0V140Z" fill="#14100c" stroke="${D}" stroke-width="2"/>
+<path d="M520 140L580 90V140Z" fill="#c4b190" stroke="${GOLD}" stroke-width="1.5"/>
+<path d="M520 140L580 90" stroke="${GOLD}" stroke-width="2"/>
+<rect x="334" y="94" width="12" height="46" rx="4" fill="#59c2ff" stroke="${D}" stroke-width="1.5"/><circle cx="340" cy="88" r="6" fill="#e8c9a0" stroke="${D}"/>
+<rect x="580" y="60" width="12" height="46" rx="4" fill="#e8c27a" stroke="${D}" stroke-width="1.5" transform="translate(30 -10)"/>
+${txt(340, 160, "arch: dark, tutor under it", 10)}${txt(560, 160, "ramp: bright, sloped", 10, GOLD)}${txt(350, 40, "deck top: lit pale stone, lighter than the ground; its south face is a dark retaining wall", 10)}
+</g>`;
+  g += txt(
+    400,
+    650,
+    "Up vs under in one glance: the deck is the lightest large thing and the arch the darkest. Low entry gets a pale-gold lintel mark; no new light.",
+    10,
+  );
+  const hsvg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="660">${g}</svg>`;
+  const hf = join(dir, "high.svg");
+  writeFileSync(hf, hsvg);
+  const o = join(out, "4579-canyon-high-ground.png");
+  execFileSync("inkscape", [hf, "-o", o, "-w", "800"], { stdio: "ignore" });
+  execFileSync("magick", [o, "-colors", "128", o]);
+}

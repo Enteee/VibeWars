@@ -69,6 +69,26 @@ replaced by the hall; §1, §2 (bridge, target), §5 (divine favor) stand.
   end of the canyon, not a cut. The first-person view never sees past it: the row is 600 wide and
   the camera half view is 550.
 
+## 6. High ground (#4591)
+
+Image: `4579-canyon-high-ground.png` (800×660, 17 KB): plan and a section from the south.
+
+- **Deck:** the `ledge` widens to **x 3290..3910, y 1800..2400**, wall to wall in the 600 u corridor,
+  layer 2. Top: lit pale stone `#a8977c`, the lightest large thing in the frame, with a lighter lip;
+  its south face is a dark retaining wall `#3a2f26`. The deck's west edge meets the bridge's wall
+  (x 3180), where the target is shot over.
+- **Ramp:** at the east (approach) end, north half: **x 3910..4050, y 1800..2080**, rising westward
+  onto the deck. Brighter stone `#c4b190` with a pale-gold edge line and 4 tread lines, so it reads
+  as walkable up.
+- **Low entry:** beside the ramp, the south half **y 2140..2400** stays open on layer 1 and runs
+  west _under_ the deck: an arch in the retaining wall, 260 u wide, dark inside, with a pale-gold
+  lintel mark so it reads as a way in. Under the deck the passage ends at the bridge gate (x 3180);
+  once the bridge lowers it joins the west side. The north half under the deck is solid.
+- **Tutor** waits under the deck's middle at **(3600, 2270)**, never on the ramp or in the entry.
+- **Up versus under:** the deck is the lightest big shape, the arch the darkest, and the ramp the
+  bright slope between them. **Light:** none new (the arch is dark by shadow, not a light).
+- **Cost:** ~4 KB atlas (deck top, ramp, arch), 0 lights, no new layer (layers stay 1 and 2).
+
 ## Totals
 
 ~6 KB new atlas (statues), 2 lights replace several, 0 layers added. No schema change beyond what
