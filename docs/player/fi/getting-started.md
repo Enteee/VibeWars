@@ -213,9 +213,10 @@ vaihtaaksesi sen. Tyhjänä pelaat nimellä `Player`. Kirjoita viereen
 **Kiltatunnus**, 2–4 kirjainta tai numeroa, ja kaikki näkevät sen nimesi
 perässä, kuten `Ente [VIBE]`. Kun tunnus on asetettu, sen alle ilmestyy
 **Kiltaviitta**-suunnittelija: valitse mikä tahansa viitan ja reunuksen väri,
-piirrä tunnus, ja hahmosi kantaa viittaa jokaisessa ottelussa: se taittuu
-ohueksi nauhaksi reunallesi, kun seisot, ja liehuu perässäsi, kun
-liikut. Sen tunnus näkyy viitan selkäpuolella aina, kun hahmosi kääntyy
+piirrä tunnus, ja hahmosi kantaa viittaa jokaisessa ottelussa: se roikkuu
+olkapäiltäsi, kun seisot, ja heiluu hieman tuulessa, liehuu perässäsi, kun
+liikut, sitä kauempana mitä nopeammin kuljet, kääntyy viiveellä, kun käännyt, ja
+heilahtaa eteenpäin, kun pysähdyt. Sen tunnus näkyy viitan selkäpuolella aina, kun hahmosi kääntyy
 poispäin kamerasta. Myös valikon hahmosi näyttävät sen. **Ei viittaa** riisuu sen. Väriä, joka on liian lähellä joukkueesi sinistä tai vastustajiesi punaista, käännetään piirrettäessä hieman siitä poispäin, jotta mikään viitta ei näytä joukkueelta.
 
 Muutos tulee voimaan heti siinä aulassa, jossa olet.

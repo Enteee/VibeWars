@@ -209,8 +209,10 @@ it. Left empty, you play as `Player`. Type a **Guild tag** of 2 to 4 letters
 or digits beside it, and everyone sees it after your name, like
 `Ente [VIBE]`. With a tag set, the **Guild cape** designer appears under
 it: pick any cape colour and trim colour, draw an emblem, and your body
-wears the cape in every match: it folds to a thin band on your rim when
-you stand and streams out behind you when you move. Its emblem shows on
+wears the cape in every match: it hangs from your shoulders when you
+stand, swaying a little in the wind, trails out behind you when you move,
+the further the faster you go, swings round late when you turn and swings
+forward when you stop. Its emblem shows on
 the back of the cape whenever your figure turns away from the camera.
 Your characters in the menu show it too. **No cape** takes it off. A colour too close to the
 blue of your team or the red of your foes is turned a little away from it

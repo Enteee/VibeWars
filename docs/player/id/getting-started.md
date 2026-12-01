@@ -210,8 +210,10 @@ menggantinya. Kalau dikosongkan, kamu bermain sebagai `Player`. Ketik **Tag guil
 atau angka di sebelahnya, dan semua orang melihatnya setelah namamu, misalnya
 `Ente [VIBE]`. Begitu tag diisi, perancang **Jubah guild** muncul di
 bawahnya: pilih warna jubah dan pinggiran apa saja, gambar sebuah lambang, dan tubuhmu
-memakai jubah itu di setiap laga: jubah terlipat menjadi pita tipis di tepi tubuhmu saat
-kamu berdiri dan berkibar di belakangmu saat kamu bergerak. Lambangnya tampil di
+memakai jubah itu di setiap laga: jubah tergantung dari bahumu saat
+kamu berdiri, sedikit berayun tertiup angin, berkibar di belakangmu saat kamu bergerak,
+makin jauh makin cepat kamu melaju, berputar belakangan saat kamu berbelok, dan
+terayun ke depan saat kamu berhenti. Lambangnya tampil di
 punggung jubah setiap kali sosokmu berbalik membelakangi kamera. Karakter-karaktermu di
 menu juga menampilkannya. **Tanpa jubah** melepasnya. Warna yang terlalu dekat dengan biru timmu atau merah lawanmu digeser sedikit menjauh darinya saat digambar, supaya tidak ada jubah yang mirip sebuah tim.
 

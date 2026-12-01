@@ -211,8 +211,9 @@ att ändra det. Lämnas det tomt spelar du som `Spelare`. Skriv en
 den efter ditt namn, som `Ente [VIBE]`. När en tagg är satt visas
 designverktyget **Gillesmantel** under den: välj vilken färg du vill
 på mantel och kant, rita ett emblem, så bär din kropp manteln i varje match:
-den viks ihop till ett smalt band vid din kant när du står still och
-fladdrar ut bakom dig när du rör dig. Dess emblem syns på mantelns
+den hänger från dina axlar när du står still och gungar lite
+i vinden, fladdrar ut bakom dig när du rör dig, längre ju fortare du går, svänger
+med sent när du vänder och svänger fram när du stannar. Dess emblem syns på mantelns
 baksida när din figur vänder sig bort från kameran. Dina karaktärer i menyn visar den
 också. **Ingen mantel** tar av den. En färg för nära ditt lags blå eller dina fienders röda vrids lite bort från den när den ritas, så att ingen mantel ser ut som ett lag.
 

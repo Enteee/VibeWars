@@ -208,8 +208,9 @@ prázdne, hráš ako `Hráč`. Vedľa zadaj **Značku cechu** s 2 až 4 písmena
 alebo číslicami a každý ju uvidí za tvojím menom, napríklad
 `Ente [VIBE]`. So zadanou značkou sa pod ňou objaví návrhár **Cechový plášť**:
 vyber ľubovoľnú farbu plášťa a lemu, nakresli znak a tvoje telo bude plášť nosiť v každom
-zápase: keď stojíš, zloží sa do tenkého pásu na okraji, a keď sa pohybuješ,
-veje za tebou. Jeho znak je vidno na chrbte plášťa vždy, keď sa tvoja postava otočí
+zápase: keď stojíš, visí ti z pliec a trochu sa hojdá vo vetre,
+keď sa pohybuješ, veje za tebou, a čím rýchlejšie ideš, tým ďalej, keď sa otáčaš,
+stočí sa s oneskorením, a keď zastaneš, švihne dopredu. Jeho znak je vidno na chrbte plášťa vždy, keď sa tvoja postava otočí
 od kamery. Ukazujú ho aj tvoje postavy v menu. **Bez plášťa** ho zloží. Farba príliš blízka modrej tvojho tímu alebo červenej tvojich nepriateľov sa pri kreslení trochu odkloní, aby žiadny plášť nevyzeral ako tím.
 
 Zmena platí okamžite pre lobby, v ktorom si.

@@ -202,8 +202,9 @@ wie `AshenWolf`; tippe darüber, um ihn zu ändern. Bleibt er leer, spielst du a
 Tippe daneben ein **Gildenkürzel** aus 2 bis 4 Buchstaben oder Ziffern ein, und alle sehen
 es hinter deinem Namen, etwa `Ente [VIBE]`. Mit Kürzel erscheint darunter der Designer für
 den **Gildenumhang**: Wähle eine beliebige Umhang- und Saumfarbe, zeichne ein Emblem, und dein Körper trägt den
-Umhang in jedem Match: Er faltet sich an deinem Rand zu einem schmalen Band, wenn du stehst,
-und weht hinter dir, wenn du läufst. Sein Emblem zeigt sich auf der Rückseite des Umhangs,
+Umhang in jedem Match: Er hängt dir von den Schultern, wenn du stehst, und wiegt sich
+leicht im Wind, weht hinter dir, wenn du läufst, umso weiter, je schneller du bist, schwingt
+verspätet herum, wenn du dich drehst, und schwingt nach vorn, wenn du anhältst. Sein Emblem zeigt sich auf der Rückseite des Umhangs,
 sobald sich deine Figur von der Kamera abwendet. Deine Charaktere im Menü zeigen ihn auch. **Kein Umhang**
 nimmt ihn ab. Eine Farbe, die dem Blau deines Teams oder dem Rot deiner Gegner zu nahe ist, wird beim Zeichnen ein wenig davon weggerückt, damit kein Umhang wie ein Team aussieht.
 

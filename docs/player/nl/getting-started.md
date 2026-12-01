@@ -209,9 +209,10 @@ zoals `AshenWolf`; typ eroverheen om hem te wijzigen. Laat je hem leeg, dan
 speel je als `Speler`. Typ ernaast een **Gildetag** van 2 tot 4 letters of
 cijfers, en iedereen ziet die achter je naam, zoals `Ente [VIBE]`. Met een tag
 verschijnt daaronder de ontwerper voor je **Gildecape**: kies elke cape- en
-randkleur die je wilt, teken een embleem, en je lichaam draagt de cape in elke match: hij vouwt
-tot een dunne band op je rand als je stilstaat en wappert achter je aan als je
-beweegt. Het embleem staat op de achterkant van de cape zodra je figuur zich
+randkleur die je wilt, teken een embleem, en je lichaam draagt de cape in elke match: hij hangt
+van je schouders als je stilstaat en wiegt wat in de wind, wappert achter je aan als je
+beweegt, verder naarmate je sneller gaat, zwaait laat mee als je draait en zwaait naar
+voren als je stopt. Het embleem staat op de achterkant van de cape zodra je figuur zich
 van de camera afkeert. Ook je personages in het menu laten hem zien. **Geen cape** doet hem
 af. Een kleur die te dicht bij het blauw van je team of het rood van je tegenstanders ligt, wordt bij het tekenen een beetje daarvan weggeschoven, zodat geen cape op een team lijkt.
 
