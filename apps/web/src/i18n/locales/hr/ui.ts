@@ -1521,6 +1521,8 @@ export default {
   "teamLobby.spectating": "Timovi biraju sastave",
   "teamLobby.teamNote": "Tim: {team}",
   "teamLobby.voteTitle": "Odaberi timski sastav",
+  "teamLobby.waitingFor": "Čeka se: {names}",
+  "teamLobby.waitingMore": "+{count} još",
   "teamLobby.withdrawProposal": "Povuci prijedlog: {name}",
   "teamLobby.yourVote": "Tvoj glas ✓",
 

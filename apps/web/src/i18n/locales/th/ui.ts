@@ -1363,6 +1363,8 @@ export default {
   "teamLobby.spectating": "ทีมกำลังเลือกบิลด์",
   "teamLobby.teamNote": "ทีม: {team}",
   "teamLobby.voteTitle": "เลือกทีมบิลด์",
+  "teamLobby.waitingFor": "กำลังรอ: {names}",
+  "teamLobby.waitingMore": "+อีก {count} คน",
   "teamLobby.withdrawProposal": "ถอนข้อเสนอ: {name}",
   "teamLobby.yourVote": "โหวตของคุณ ✓",
 

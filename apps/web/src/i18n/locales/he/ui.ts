@@ -1515,6 +1515,8 @@ export default {
   "teamLobby.spectating": "הקבוצות בוחרות את המבנים שלהן",
   "teamLobby.teamNote": "קבוצה: {team}",
   "teamLobby.voteTitle": "בחר מבנה קבוצה",
+  "teamLobby.waitingFor": "ממתינים ל: {names}",
+  "teamLobby.waitingMore": "+{count} נוספים",
   "teamLobby.withdrawProposal": "משיכת ההצעה: {name}",
   "teamLobby.yourVote": "ההצבעה שלך ✓",
 

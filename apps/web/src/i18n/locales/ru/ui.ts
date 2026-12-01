@@ -1570,6 +1570,8 @@ export default {
   "teamLobby.spectating": "Команды выбирают билды",
   "teamLobby.teamNote": "Команда: {team}",
   "teamLobby.voteTitle": "Выбери командный билд",
+  "teamLobby.waitingFor": "Ждём: {names}",
+  "teamLobby.waitingMore": "ещё +{count}",
   "teamLobby.withdrawProposal": "Отозвать предложение: {name}",
   "teamLobby.yourVote": "Твой голос ✓",
 
