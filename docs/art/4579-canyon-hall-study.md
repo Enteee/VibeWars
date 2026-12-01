@@ -19,10 +19,10 @@ replaced by the hall; §1, §2 (bridge, target), §5 (divine favor) stand.
 ## 2. Statue door
 
 - **Door:** gate look `shrine-door` (pale stone, gold inlay: not the drawbridge's oak), wall rect
-  **(2400, 2040) 24 × 120** in a **cross-wall at x 2400** that closes the corridor (rock above and
-  below the door, y1800..2040 and 2160..2400). Shut: slab with the gold cross-in-ring; open: slab
+  **(2400, 1940) 24 × 120**, centred on the hall's axis (y 2000), in a **cross-wall at x 2400** that
+  closes the corridor (rock above and below the door, y1800..1940 and 2060..2400). Shut: slab with the gold cross-in-ring; open: slab
   sinks 0.5 s, dark doorway into the hall, 120 u wide.
-- **Statues:** two, east of the cross-wall at **(2480, 1960)** and **(2480, 2240)**, **280 u apart**,
+- **Statues:** two, east of the cross-wall at **(2480, 1860)** and **(2480, 2140)**, **280 u apart**,
   each a 40×40 u plinth with a stone figure 1.6 H tall: A with a shield, B with a spear. Stone
   `#9a958c`, right face darker, lit top. No team colours or gold: gold belongs to the door.
 - **Feedback for the 2 s window:** a hit lights that statue's rune above the door (gold dot, dark
@@ -32,17 +32,18 @@ replaced by the hall; §1, §2 (bridge, target), §5 (divine favor) stand.
 
 ## 3. The holy hall (operator: west of the door, huge)
 
-- **Floor 1500 × 600** at **x 900..2400, y 1800..2400**: the whole west end of the mid row, behind the
-  door. About **3×** the first idea and 6× the old alcove. Long axis east-west: relic and ghost at
-  the door end (**relic (2260, 2090)**, **ghost (2220, 2140)**), **shrine (1100, 2100)** at the far end,
-  **1200 u** away. Nothing is carved: it is existing ground, so no pit or edge work.
+- **Floor 1500 × 800** at **x 900..2400, y 1600..2400**, straight on along the corridor's axis
+  behind the door: the mid row's west end plus the deleted north column's ground (y 1600..1800).
+  Over 4× the first idea and 8× the old alcove. Long axis east-west: relic and ghost at
+  the door end (**relic (2260, 1990)**, **ghost (2220, 2040)**), **shrine (1100, 2000)** at the far end,
+  **1200 u** away. The outline grows 200 north at x 900..2400: roughened basalt rim, as the other edges.
 - Warm sandstone floor `#6a5a44`, canyon rock walls, pale-gold roof shafts (`#fff1cc` at 0.16) over
   the aisle, soft gold floor pools. **Dressing:** eight pillars (stone `#6b675f`, 24 u square, wall
-  pass) in two rows at x 1300/1600/1900/2200, y 1900 and 2300, leaving a **350 u aisle**; twelve
+  pass) in two rows at x 1300/1600/1900/2200, y 1760 and 2240, leaving a **480 u aisle**; twelve
   `fallen-body` decors scattered in the aisle (non-signal tones, as 4517 §3); two braziers by the
   door.
-- **Light budget:** four lights: three hall lights `#ffcc4d` 0.6, r400, no flicker, at (1400, 2100),
-  (1850, 2100), (2250, 2100); a shrine glow `#ffcc4d` r200 at (1100, 2100). The old chamber light
+- **Light budget:** four lights: three hall lights `#ffcc4d` 0.6, r450, no flicker, at (1400, 2000),
+  (1850, 2000), (2250, 2000); a shrine glow `#ffcc4d` r200 at (1100, 2000). The old chamber light
   goes; the tunnel, junction, exit and lava lights are freed (the build card counts them; the map
   stays under `MAX_MAP_LIGHTS` 24).
 - **Layers:** everything on layer 1, **no new layer**.
@@ -50,7 +51,7 @@ replaced by the hall; §1, §2 (bridge, target), §5 (divine favor) stand.
 
 ## 4. Hidden lever and teleporter
 
-- **Lever:** at **(1010, 1840)**, against the north wall behind the shrine end's first pillar, the
+- **Lever:** at **(1010, 1640)**, against the north wall near the shrine end, the
   existing lever look. Hidden (`hidden: true`) until revealed; rise-from-floor 0.4 s (static with
   reduced motion).
 - **Teleporter:** at the far end's south-west corner, **56 × 56 at (932, 2292)**, in view from the
@@ -66,10 +67,10 @@ replaced by the hall; §1, §2 (bridge, target), §5 (divine favor) stand.
   `site-11`), the junction and its arms (`site-12`, `site-13*`, islands, `bad-ground-*`), the east
   leg (`site-14`, `exit`, the outline east of x 3300) and the lights there. The old chamber alcove
   and back door (`chamber-*`, `back-door*`, `fallen-*`) are replaced by §2 to §4.
-- **Closing the corridor:** the mid row's north-west corner, where the column left it, closes with
-  the same roughened basalt rim as the canyon's other edges. East of the bridge the corridor and the
-  ledge stay as they are. The camera half view (550) is smaller than the hall's 600 height, so the
-  rim is seen only as a wall, never as a cut-off.
+- **Closing the corridor:** the hall's north side (y 1600) and the corridor's old north exit closes with the
+  roughened basalt rim as the canyon's other edges. East of the bridge the corridor and the
+  ledge stay as they are. The hall's 800 height is more than the camera's 1100 view shows at once, so
+  the rim is only ever seen as a wall.
 
 ## 6. High ground (#4591)
 

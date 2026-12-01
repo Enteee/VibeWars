@@ -23,7 +23,7 @@ const txt = (x, y, t, s = 11, c = "#e8dfc8", a = "middle", w = "normal") =>
 // ---- Plan: map x 700..3400, y 1700..3000 at 0.29 ----
 const S = 0.29,
   X0 = 700,
-  Y0 = 1700;
+  Y0 = 1550;
 const px = (x) => ((x - X0) * S).toFixed(1),
   py = (y) => ((y - Y0) * S).toFixed(1);
 const rect = (x, y, w, h, fill, extra = "") =>
@@ -33,41 +33,41 @@ const ell = (x, y, rx, ry, fill, extra = "") =>
 const dot = (x, y, r, fill) =>
   `<circle cx="${px(x)}" cy="${py(y)}" r="${r}" fill="${fill}" stroke="${D}" stroke-width="1"/>`;
 const PW = 800,
-  PH = Math.round(700 * S) + 90;
+  PH = Math.round(950 * S) + 90;
 const tx = (x) => ((x - X0) * S).toFixed(0),
   ty = (y) => ((y - Y0) * S).toFixed(0);
 let plan = `<rect width="${PW}" height="${PH}" fill="${VOID}"/>
 <g transform="translate(0 30)">
-${rect(900, 1800, 1500, 600, "#6a5a44", `stroke="${D}" stroke-width="2"`)}
+${rect(900, 1600, 1500, 800, "#6a5a44", `stroke="${D}" stroke-width="2"`)}
 ${rect(2400, 1800, 780, 600, GROUND)}
-${rect(2400, 1800, 24, 240, ROCK, `stroke="${D}"`)}${rect(2400, 2160, 24, 240, ROCK, `stroke="${D}"`)}
-${rect(2400, 2040, 24, 120, "#c9b98f", `stroke="${GOLD}" stroke-width="1.5"`)}
+${rect(2400, 1800, 24, 200, ROCK, `stroke="${D}"`)}${rect(2400, 2060, 24, 340, ROCK, `stroke="${D}"`)}
+${rect(2400, 1940, 24, 120, "#c9b98f", `stroke="${GOLD}" stroke-width="1.5"`)}
 ${rect(3180, 1780, 48, 180, ROCK, `stroke="${D}"`)}${rect(3180, 2320, 48, 100, ROCK, `stroke="${D}"`)}${rect(3180, 1960, 48, 360, "#7a4e26", `stroke="${D}"`)}
 ${rect(3290, 1800, 110, 180, "#8a7a64", 'opacity=".7"')}
 ${ell(2700, 2060, 90, 70, WATER, `stroke="#bfe9f0" stroke-width="1.5"`)}
 ${dot(3040, 2120, 4, "#59c2ff")}${txt(tx(3040), +ty(2150) + 12, "tutor after the bridge", 9)}
 <path d="M${px(3030)} ${py(2120)}Q${px(2900)} ${py(2200)} ${px(2780)} ${py(2090)}" fill="none" stroke="${GOLD}" stroke-dasharray="4 3" stroke-width="1.5"/>
-${rect(2460, 1940, 40, 40, STONE, `stroke="${D}"`)}${rect(2460, 2220, 40, 40, STONE, `stroke="${D}"`)}
-${ell(1100, 2100, 30, 18, "#c9b98f", `stroke="${GOLD}" stroke-width="2"`)}
-${dot(2260, 2090, 5, "#f4f0d0")}${dot(2220, 2140, 5, "#9fe0c4")}
-${dot(1010, 1840, 4, "#c9a26a")}
+${rect(2460, 1840, 40, 40, STONE, `stroke="${D}"`)}${rect(2460, 2120, 40, 40, STONE, `stroke="${D}"`)}
+${ell(1100, 2000, 30, 18, "#c9b98f", `stroke="${GOLD}" stroke-width="2"`)}
+${dot(2260, 1990, 5, "#f4f0d0")}${dot(2220, 2040, 5, "#9fe0c4")}
+${dot(1010, 1640, 4, "#c9a26a")}
 ${ell(960, 2320, 30, 22, "#102a55", `stroke="#6fa0ff" stroke-width="2" stroke-dasharray="3 3"`)}`;
 for (let x = 1300; x <= 2200; x += 300)
-  for (const y of [1900, 2300]) plan += rect(x - 12, y - 12, 24, 24, STONED, `stroke="${D}"`);
+  for (const y of [1760, 2240]) plan += rect(x - 12, y - 12, 24, 24, STONED, `stroke="${D}"`);
 for (let i = 0; i < 12; i++) {
   const x = 1250 + ((i * 97) % 1000),
-    y = 1990 + ((i * 53) % 220);
+    y = 1900 + ((i * 53) % 220);
   plan += `<rect x="${px(x)}" y="${py(y)}" width="12" height="3" fill="#4f4640" transform="rotate(${((i * 37) % 60) - 30} ${px(x)} ${py(y)})"/>`;
 }
 plan += `
-${txt(tx(3050), ty(1850), "drawbridge x3180", 10)}
-${txt(tx(2760), ty(1990), "1 pool 140 x 110 (2700,2060)", 10, WATER)}
-${txt(tx(2440), ty(1900), "2 statue door x2400", 10, GOLD, "end")}
-${txt(tx(1650), ty(1860), "3 HOLY HALL  1500 x 600  x900..2400  y1800..2400", 12, "#fff1cc", "middle", "bold")}
-${txt(tx(1160), ty(2100) - 12, "shrine", 9)}
-${txt(tx(1010) + 8, ty(1840) + 14, "hidden lever", 9, "#c9a26a", "start")}
+${txt(tx(3050), ty(1790), "drawbridge x3180", 10)}
+${txt(tx(2760), ty(1990) + 40, "1 pool 140 x 110 (2700,2060)", 10, WATER)}
+${txt(tx(2440), ty(1820), "2 statue door x2400", 10, GOLD, "end")}
+${txt(tx(1650), ty(1700), "3 HOLY HALL  1500 x 800  x900..2400  y1600..2400", 12, "#fff1cc", "middle", "bold")}
+${txt(tx(1160), ty(2000) - 12, "shrine", 9)}
+${txt(tx(1010) + 8, ty(1640) + 14, "hidden lever", 9, "#c9a26a", "start")}
 ${txt(tx(990) + 20, ty(2380), "teleporter, dormant", 9, "#9fc0ff", "start")}
-${txt(tx(2240), ty(2040) - 6, "relic + ghost", 9)}
+${txt(tx(2240), ty(1940) - 6, "relic + ghost", 9)}
 ${txt(tx(1700), ty(2420), "north column, north row, tunnel, junction, exit: all deleted; the hall's north-west corner closes in rock", 10, "#e8a888")}
 </g>
 ${txt(10, 20, "Plan, canyon map units. The mid row west of the drawbridge becomes the hall; the door is a cross-wall at x2400.", 12, "#fff", "start", "bold")}`;
@@ -129,8 +129,8 @@ for (const [x, y] of [
 hall += `${box(340, 210, 40, 12, 8, "#c9b98f")}<rect x="344" y="190" width="16" height="20" rx="3" fill="${GOLD}" stroke="${D}"/><ellipse cx="350" cy="196" rx="30" ry="14" fill="${GOLD}" opacity=".25"/>
 ${body(40, 262, "#f4f0d0")}<rect x="32" y="206" width="16" height="58" rx="5" fill="#9fe0c4" opacity=".5"/>
 ${body(120, 270)}
-${txt(200, 40, "Hall 1500 x 600: relic at the door end, shrine 1200 u away.", 10)}
-${txt(200, 54, "Pillar rows leave a 350 u aisle; 12 fallen bodies.", 10)}
+${txt(200, 40, "Hall 1500 x 800: relic at the door end, shrine 1200 u away.", 10)}
+${txt(200, 54, "Pillar rows leave a 480 u aisle; 12 fallen bodies.", 10)}
 ${txt(200, 68, "Lights: 3 hall lights r400 + shrine glow r200.", 10, GOLD)}
 ${txt(200, 284, "Ghost: in-game ghostly-hero figure; relic beside it.", 10)}`;
 const p3 = hall;
