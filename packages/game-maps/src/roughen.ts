@@ -73,6 +73,8 @@ export interface RoughenOptions {
   readonly symmetry?: readonly Symmetry[];
   /** Segments of at most this long, if longer than the kind's `L`: fewer corners on a long outline. */
   readonly segment?: number;
+  /** What every amplitude is multiplied by, 1 if absent (#4411): the tool backs off from a map the tests would reject. */
+  readonly scale?: number;
   /** The map's size: a point pushed off the map is pulled back onto its edge. */
   readonly within: { readonly width: number; readonly height: number };
 }
@@ -332,7 +334,7 @@ export function roughenPolygon(
   const overlaps = (p: readonly Vec2[], q: readonly Vec2[]): boolean =>
     shapesOverlap({ kind: "polygon", points: p }, { kind: "polygon", points: q });
   const apart = (options.apart ?? []).filter((other) => !overlaps(points, other));
-  for (let halvings = 0, amplitude = A; halvings <= HALVINGS; halvings++, amplitude /= 2) {
+  for (let halvings = 0, amplitude = A * (options.scale ?? 1); halvings <= HALVINGS; halvings++, amplitude /= 2) {
     const moved = cut.map((point, index) => {
       const towards = normal(index);
       const { width, height } = options.within;
