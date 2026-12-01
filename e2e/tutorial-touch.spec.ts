@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 import { projection } from "./camera.js";
 import { PIXEL_8A_PORTRAIT } from "./helpers/phone.js";
-import { tutorHow, tutorSaid } from "./helpers/tutorial.js";
+import { TUTOR_ID, tutorHow, tutorSaid } from "./helpers/tutorial.js";
 
 /**
  * Phones are welcome (#3782): a Pixel 8a is offered the tutorial after the
@@ -33,8 +33,13 @@ test("a phone learns to walk with a tap (#3782)", async ({ page }) => {
   // (#4486); the hint repeats it every 10 s, so each wait spans a repeat.
   const chat = page.locator("#viewport > .chat");
   await expect(chat).not.toHaveClass(/\bis-open\b/);
-  await expect(tutorSaid(page)).toBeVisible({ timeout: 15_000 });
-  await expect(tutorSaid(page)).toBeHidden({ timeout: 15_000 });
+  // A faded line is see-through, which Playwright still counts as visible.
+  const row = chat.locator(`.chat-line[data-from="${TUTOR_ID}"]`).last();
+  await expect(async () => {
+    await expect(tutorSaid(page)).toBeVisible({ timeout: 1000 });
+    await expect(row).not.toHaveClass(/\bis-faded\b/, { timeout: 1000 });
+  }).toPass({ timeout: 15_000 });
+  await expect(row).toHaveClass(/\bis-faded\b/, { timeout: 15_000 });
   await expect(chat).not.toHaveClass(/\bis-open\b/);
   await expect(frame).toHaveAttribute("data-mark", /^-?\d+,-?\d+$/);
   const [x = 0, y = 0] = ((await frame.getAttribute("data-mark")) ?? "").split(",").map(Number);
