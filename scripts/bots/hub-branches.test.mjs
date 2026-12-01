@@ -162,17 +162,19 @@ describe("deleteBranches", () => {
     { name: "bot/a/one", sha: "1", rule: "merged #1" },
     { name: "bot/a/two", sha: "2", rule: "idle 20d" },
   ];
+  const failure = { error: "HTTP 500", rateLimited: false };
+  const limited = { error: "HTTP 403: API rate limit exceeded", rateLimited: true };
 
   /**
-   * @param {Record<string, { sha: string } | "gone" | "error">} refs
-   * @param {Record<string, "deleted" | "gone" | "error">} removes
+   * @param {Record<string, { sha: string } | "gone" | import("./hub-branches.mjs").GithubError>} refs
+   * @param {Record<string, "deleted" | import("./hub-branches.mjs").GithubError>} removes
    */
   function github(refs, removes = {}) {
     /** @type {string[]} */
     const removed = [];
     return {
       removed,
-      readRef: (/** @type {string} */ name) => Promise.resolve(refs[name] ?? "error"),
+      readRef: (/** @type {string} */ name) => Promise.resolve(refs[name] ?? failure),
       remove: (/** @type {string} */ name) => {
         removed.push(name);
         return Promise.resolve(removes[name] ?? "deleted");
@@ -207,11 +209,11 @@ describe("deleteBranches", () => {
     ]);
   });
 
-  it("keeps a branch pushed to since", async () => {
+  it("keeps a branch pushed to since, and says so", async () => {
     const gh = github({ "bot/a/one": { sha: "9" }, "bot/a/two": { sha: "2" } });
     const out = await deleteBranches(chosen, gh);
     expect(gh.removed).toEqual(["bot/a/two"]);
-    expect(out.skipped).toBe(1);
+    expect(out.failed).toEqual([{ name: "bot/a/one", reason: "kept: pushed to since" }]);
   });
 
   it("counts a ref that is already gone without deleting it", async () => {
@@ -221,21 +223,43 @@ describe("deleteBranches", () => {
     expect(out.deleted).toHaveLength(2);
   });
 
-  it("stops without deleting when the re-read fails", async () => {
-    const gh = github({ "bot/a/one": "error", "bot/a/two": { sha: "2" } });
+  it("does not delete a branch whose re-read fails, and goes on", async () => {
+    const gh = github({ "bot/a/one": failure, "bot/a/two": { sha: "2" } });
     const out = await deleteBranches(chosen, gh);
-    expect(gh.removed).toEqual([]);
-    expect(out.stoppedAt).toBe("bot/a/one");
+    expect(gh.removed).toEqual(["bot/a/two"]);
+    expect(out.failed).toEqual([{ name: "bot/a/one", reason: "HTTP 500" }]);
+    expect(out.stoppedAt).toBeNull();
   });
 
-  it("stops when a delete fails", async () => {
+  // #4518: one GitHub error among 89 deleted none of them.
+  it("goes on past a delete that fails in the middle, and lists it", async () => {
+    const three = [...chosen, { name: "bot/a/three", sha: "3", rule: "idle 20d" }];
+    const gh = github(
+      { "bot/a/one": { sha: "1" }, "bot/a/two": { sha: "2" }, "bot/a/three": { sha: "3" } },
+      { "bot/a/two": failure },
+    );
+    const out = await deleteBranches(three, gh);
+    expect(gh.removed).toEqual(["bot/a/one", "bot/a/two", "bot/a/three"]);
+    expect(out.deleted.map((row) => row.name)).toEqual(["bot/a/one", "bot/a/three"]);
+    expect(out.failed).toEqual([{ name: "bot/a/two", reason: "HTTP 500" }]);
+    expect(out.stoppedAt).toBeNull();
+  });
+
+  it("stops at a rate limit and says where", async () => {
     const gh = github(
       { "bot/a/one": { sha: "1" }, "bot/a/two": { sha: "2" } },
-      { "bot/a/one": "error" },
+      { "bot/a/one": limited },
     );
     const out = await deleteBranches(chosen, gh);
     expect(gh.removed).toEqual(["bot/a/one"]);
     expect(out.deleted).toEqual([]);
+    expect(out.stoppedAt).toBe("bot/a/one");
+  });
+
+  it("stops at a rate limit on the re-read", async () => {
+    const gh = github({ "bot/a/one": limited, "bot/a/two": { sha: "2" } });
+    const out = await deleteBranches(chosen, gh);
+    expect(gh.removed).toEqual([]);
     expect(out.stoppedAt).toBe("bot/a/one");
   });
 });
