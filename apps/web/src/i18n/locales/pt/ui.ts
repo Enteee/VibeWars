@@ -1708,6 +1708,7 @@ export default {
   "tutorial.ground.intro": "A lama te atrasa. A lava queima. Você decide.",
   "tutorial.ground.mired": "Vê esse ícone? Lama. Passa logo.",
   "tutorial.ground.praise": "Atravessou! Agora você sabe o que o chão faz.",
+  "tutorial.front.charge": "AO ATAAAAAQUE!",
   "tutorial.front.end": "Já sabes o básico. Até lá fora!",
   "tutorial.front.menu": "Voltar ao menu",
   "tutorial.menu.arena.farewell": "Você está na fila. Boa sorte.",

@@ -1508,6 +1508,7 @@ export default {
   "tutorial.ground.intro": "泥地让你变慢。熔岩会灼烧。你来选。",
   "tutorial.ground.mired": "看到那个图标了吗？是泥。会消退的。",
   "tutorial.ground.praise": "过来了！现在你知道地面的厉害了。",
+  "tutorial.front.charge": "冲啊啊啊啊!",
   "tutorial.front.end": "你已经掌握了基础。战场上见!",
   "tutorial.front.menu": "返回菜单",
   "tutorial.menu.arena.farewell": "你已在队列中。祝你好运。",

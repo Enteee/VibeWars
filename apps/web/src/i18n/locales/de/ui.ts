@@ -1652,6 +1652,7 @@ export default {
   "tutorial.ground.intro": "Schlamm bremst dich. Lava brennt. Du entscheidest.",
   "tutorial.ground.mired": "Siehst du das Symbol? Schlamm. Das vergeht.",
   "tutorial.ground.praise": "Drüben! Jetzt weißt du, was der Boden kann.",
+  "tutorial.front.charge": "ANGRIIIIIFF!",
   "tutorial.front.end": "Jetzt kennst du dich aus. Wir sehen uns da draußen!",
   "tutorial.front.menu": "Zum Menü",
   "tutorial.menu.arena.farewell": "Du bist in der Warteschlange. Viel Glück.",

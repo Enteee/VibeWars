@@ -1744,6 +1744,7 @@ export default {
   "tutorial.ground.intro": "Blato ťa spomalí. Láva páli. Voľba je tvoja.",
   "tutorial.ground.mired": "Vidíš tú ikonu? Blato. Prejde to.",
   "tutorial.ground.praise": "Si na druhej strane! Teraz vieš, čo dokáže zem.",
+  "tutorial.front.charge": "ÚTOOOOOK!",
   "tutorial.front.end": "Teraz už vieš, ako na to. Uvidíme sa vonku!",
   "tutorial.front.menu": "Späť do menu",
   "tutorial.menu.arena.farewell": "Si v rade. Veľa šťastia.",

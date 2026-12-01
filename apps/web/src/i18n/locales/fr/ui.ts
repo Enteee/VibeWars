@@ -1728,6 +1728,7 @@ export default {
   "tutorial.ground.intro": "La boue te ralentit. La lave brûle. À toi de voir.",
   "tutorial.ground.mired": "Tu vois cette icône ? La boue. Ça passe.",
   "tutorial.ground.praise": "De l'autre côté ! Tu sais ce que fait le sol.",
+  "tutorial.front.charge": "À L'ATTAAAAAQUE !",
   "tutorial.front.end": "Tu connais les bases maintenant. À tout à l'heure là-bas !",
   "tutorial.front.menu": "Retour au menu",
   "tutorial.menu.arena.farewell": "Tu es dans la file. Bonne chance.",

@@ -1714,6 +1714,7 @@ export default {
   "tutorial.ground.intro": "Il fango ti rallenta. La lava brucia. Decidi tu.",
   "tutorial.ground.mired": "Vedi quell'icona? Fango. Passa.",
   "tutorial.ground.praise": "Dall'altra parte! Ora sai cosa fa il terreno.",
+  "tutorial.front.charge": "ALLA CARICAAAAA!",
   "tutorial.front.end": "Ora conosci le basi. Ci vediamo là fuori!",
   "tutorial.front.menu": "Torna al menu",
   "tutorial.menu.arena.farewell": "Sei in coda. Buona fortuna.",

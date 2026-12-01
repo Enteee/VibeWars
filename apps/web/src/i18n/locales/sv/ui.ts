@@ -1624,6 +1624,7 @@ export default {
   "tutorial.ground.intro": "Lera saktar ner dig. Lava bränner. Du väljer.",
   "tutorial.ground.mired": "Ser du ikonen? Lera. Den går över.",
   "tutorial.ground.praise": "Över! Nu vet du vad marken kan göra.",
+  "tutorial.front.charge": "ANFAAAAALL!",
   "tutorial.front.end": "Nu kan du grunderna. Vi ses där ute!",
   "tutorial.front.menu": "Till menyn",
   "tutorial.menu.arena.farewell": "Du står i kön. Lycka till.",

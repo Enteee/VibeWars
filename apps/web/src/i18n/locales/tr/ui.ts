@@ -1627,6 +1627,7 @@ export default {
   "tutorial.ground.intro": "Çamur yavaşlatır. Lav yakar. Seçim senin.",
   "tutorial.ground.mired": "O simgeyi görüyor musun? Çamur. Geçer.",
   "tutorial.ground.praise": "Geçtin! Artık zeminin neler yaptığını biliyorsun.",
+  "tutorial.front.charge": "HÜCUUUUUM!",
   "tutorial.front.end": "Artık temelleri biliyorsun. Orada görüşürüz!",
   "tutorial.front.menu": "Menüye dön",
   "tutorial.menu.arena.farewell": "Sıradasın. Bol şans.",

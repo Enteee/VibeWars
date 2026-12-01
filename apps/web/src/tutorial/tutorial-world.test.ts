@@ -18,6 +18,7 @@ import { pickSurface } from "../render/layer-surfaces.js";
 import { describeOutcome, scoreboardParts } from "../ui/hud.js";
 import { splashGraph, splashSpawn } from "../ui/splash-fight.js";
 
+import { BAND } from "./minion-band.js";
 import { MARK_REACH } from "./stations.js";
 import { teleporterReach } from "./tutorial-start.js";
 import {
@@ -30,6 +31,7 @@ import {
   TUTORIAL_HEAL_SLOT,
   FOE_KEEP_OFF,
   body,
+  chargeAtFront,
   drawTutorProfession,
   frontWorld,
   inOpenView,
@@ -59,6 +61,8 @@ const MARK_SECONDS = 30;
 const MARK_CLEAR = 150;
 /** How long the front plays before its foes must have left their spawn for the centre. */
 const FRONT_SECONDS = 60;
+/** How soon the charging tutor strikes a foe at the front (#4580). */
+const CHARGE_SECONDS = 20;
 
 /** `mapId`'s walls, as the scene draws them. */
 function wallsOf(mapId: string): readonly RenderableWall[] {
@@ -432,6 +436,69 @@ describe("frontWorld (#3334)", () => {
     const fight = { mapId, teamSize: 4, still: false };
     expect(arrival).toEqual(splashSpawn(splashGraph(map), map, fight, 0, 1.5));
     expect(simulation.get(SELF_ID)?.position).toEqual(arrival);
+  });
+
+  // #4580: centred on the tutor, four of the band stood inside its body,
+  // and the solid allies kept it from ever reaching a foe.
+  it.each(teamArenaMapIds(8))("stands the whole band clear of the pair on %s", (mapId) => {
+    const { simulation } = frontWorld(
+      `band-${mapId}`,
+      mapId,
+      4,
+      tutorialPlayerBuild(),
+      tutorialPlayerBuild(),
+      BAND,
+    );
+    const pair = [SELF_ID, TUTOR_ID].flatMap((id) => simulation.get(id) ?? []);
+    const band = [...simulation.participants()].filter(({ id }) => id.startsWith("band/"));
+    expect(band).toHaveLength(BAND.length);
+    for (const minion of band) {
+      for (const one of pair) {
+        const apart = Math.hypot(
+          minion.position.x - one.position.x,
+          minion.position.y - one.position.y,
+        );
+        expect(apart, `${minion.id} from ${one.id}`).toBeGreaterThan(24);
+      }
+    }
+  });
+
+  it("sends the tutor charging in with its band of eight, to strike a foe", () => {
+    const { map, simulation } = frontWorld(
+      "charge",
+      "arena-canyon",
+      4,
+      tutorialPlayerBuild(),
+      tutorialPlayerBuild(),
+      BAND,
+    );
+    const foesAt = splashSpawn(
+      splashGraph(map),
+      map,
+      {
+        mapId: "arena-canyon",
+        teamSize: 4,
+        still: false,
+      },
+      1,
+      1.5,
+    );
+    const toFoes = (): number => {
+      const at = simulation.get(TUTOR_ID)?.position ?? { x: 0, y: 0 };
+      return Math.hypot(at.x - foesAt.x, at.y - foesAt.y);
+    };
+    const start = toFoes();
+    chargeAtFront(simulation);
+    let struck = false;
+    let closest = start;
+    for (let tick = 0; tick < CHARGE_SECONDS / TICK && !struck; tick += 1) {
+      struck = simulation
+        .step(TICK)
+        .log.some(({ cause, sourceId }) => cause === "weapon" && sourceId === TUTOR_ID);
+      closest = Math.min(closest, toFoes());
+    }
+    expect(start - closest).toBeGreaterThanOrEqual(100);
+    expect(struck).toBe(true);
   });
 
   // QA (#3334): landed behind the foes on Crossroads, the pair stood among

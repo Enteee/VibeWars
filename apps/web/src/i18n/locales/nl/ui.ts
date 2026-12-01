@@ -1638,6 +1638,7 @@ export default {
   "tutorial.ground.intro": "Modder remt je af. Lava brandt. Jij kiest.",
   "tutorial.ground.mired": "Zie je dat icoon? Modder. Het gaat over.",
   "tutorial.ground.praise": "Overgestoken! Nu weet je wat de grond kan.",
+  "tutorial.front.charge": "CHAAAAARGE!",
   "tutorial.front.end": "Nu ken je de basis. Tot daarbuiten!",
   "tutorial.front.menu": "Naar menu",
   "tutorial.menu.arena.farewell": "Je staat in de wachtrij. Veel succes.",

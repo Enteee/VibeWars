@@ -181,7 +181,7 @@ fails the tutorial: it hurts, the tutor jokes, the player walks on.
 - **Check.** The player came through the portal, at the top of the tunnel's west steps. The tutor
   and the band follow through it, and the tutor says: "One lever, a door and a portal. Look for
   what a lever works." The band still standing as the pair leave the canyon goes to the front
-  (§14), round the tutor, blessed like the rest of the team.
+  (§14), behind the tutor, blessed like the rest of the team.
 
 ## 11. Through the tunnel
 
@@ -231,6 +231,9 @@ with the battlefield's three.
 - The mist gate at the canyon's east end (the same single map) opens on the pair's own spawn, among their team. The tutor:
   "Our team fights beyond the mist. Follow me." Through the gate: "Now they're in front of us. Charge!"
   The player joins the background fight on the tutor's team (bots), now a normal bot match.
+- **The charge (#4580).** As the front opens, the tutor yells "CHAAAAARGE!" and storms toward
+  the nearest foe, its band at its heels, then fights as its bot. The band arrives in rows
+  behind the tutor, off the foes' side, never inside the pair: round it, they boxed it in.
 - The mode is the background fight's. A win or loss screen ends it and leads to the menu.
   It leads into the menu quest (15).
 - **Out.** The tutorial is never offered again unless the record is cleared. **Options →

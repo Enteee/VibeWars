@@ -116,6 +116,7 @@ import {
   TUTORIAL_HEAL,
   TUTORIAL_HEAL_SLOT,
   TUTOR_ID,
+  chargeAtFront,
   frontWorld,
   tutorialWorld,
 } from "./tutorial-world.js";
@@ -542,6 +543,8 @@ export async function startTutorialSession(
     frame.append(flash);
     await view?.dispose();
     view = undefined;
+    // The last world's tutor is not the next one's (#4580).
+    delete frame.dataset.tutor;
     stage = build();
     const opened = await open();
     // Stopped while it was being built: `stop` had no view to drop.
@@ -605,8 +608,9 @@ export async function startTutorialSession(
   };
   /**
    * Back to the front (#3334): a fresh match on the opening fight's map,
-   * the pair at their own side's spawn, the tutor one of the bots. No
-   * line stands over it, and nothing points.
+   * the pair at their own side's spawn, the tutor one of the bots, which
+   * charges in with a yell (#4580). No other line stands over it, and
+   * nothing points.
    */
   const frontStage = (): Stage => {
     // The band still standing as the pair leave the canyon goes with them (#4554).
@@ -622,7 +626,11 @@ export async function startTutorialSession(
     for (const [id, bot] of front.professions) {
       professions.set(id, bot);
     }
-    // The gate's praise stands over the front a moment, then the tutor is quiet.
+    // The tutor yells and storms in, its band behind it (#4580); the yell
+    // stands over the front a moment, then the tutor is quiet.
+    chargeAtFront(front.simulation);
+    said.textContent = t("tutorial.front.charge");
+    how.textContent = "";
     window.setTimeout(() => {
       said.textContent = "";
       how.textContent = "";
@@ -646,6 +654,15 @@ export async function startTutorialSession(
       zones: [],
     };
   };
+  /** Where the tutor is, and on which layer (#4554), for the e2e specs to wait on: its charge too (#4580). */
+  const showTutor = (world: MatchSimulation): void => {
+    const tutorAt = world.get(TUTOR_ID);
+    if (tutorAt === undefined) {
+      delete frame.dataset.tutor;
+    } else {
+      frame.dataset.tutor = `${String(Math.round(tutorAt.position.x))},${String(Math.round(tutorAt.position.y))},${String(tutorAt.layer)}`;
+    }
+  };
   const step = (now: number): void => {
     if (ended) {
       return;
@@ -661,6 +678,7 @@ export async function startTutorialSession(
     // player's whole team holds the Blessing of the shrine (#4553).
     if (stage.name === "front") {
       blessTeam(world, 0, blessings);
+      showTutor(world);
       request = requestAnimationFrame(step);
       return;
     }
@@ -885,13 +903,7 @@ export async function startTutorialSession(
         frame.dataset.mark = `${String(Math.round(at.x))},${String(Math.round(at.y))}`;
         frame.dataset.markLayer = String(markLayer());
       }
-      // Where the tutor is, and on which layer (#4554), for the e2e specs to wait on.
-      const tutorAt = world.get(TUTOR_ID);
-      if (tutorAt === undefined) {
-        delete frame.dataset.tutor;
-      } else {
-        frame.dataset.tutor = `${String(Math.round(tutorAt.position.x))},${String(Math.round(tutorAt.position.y))},${String(tutorAt.layer)}`;
-      }
+      showTutor(world);
       // The wall's health (#3302), for the e2e specs to wait on.
       if (wallHealth === undefined) {
         delete frame.dataset.wall;

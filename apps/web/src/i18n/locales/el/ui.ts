@@ -1655,6 +1655,7 @@ export default {
   "tutorial.ground.intro": "Η λάσπη σε καθυστερεί. Η λάβα καίει. Εσύ διαλέγεις.",
   "tutorial.ground.mired": "Βλέπεις το εικονίδιο; Λάσπη. Θα περάσει.",
   "tutorial.ground.praise": "Πέρασες! Τώρα ξέρεις τι κάνει το έδαφος.",
+  "tutorial.front.charge": "ΕΦΟΡΜΗΗΗΗΗ!",
   "tutorial.front.end": "Τώρα ξέρεις τα βασικά. Τα λέμε εκεί έξω!",
   "tutorial.front.menu": "Πίσω στο μενού",
   "tutorial.menu.arena.farewell": "Είσαι στην ουρά. Καλή τύχη.",
