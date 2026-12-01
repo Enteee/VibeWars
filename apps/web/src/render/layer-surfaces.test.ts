@@ -1078,7 +1078,7 @@ describe("a level under the ground (#2973)", () => {
     });
   });
 
-  it("outlines the tunnel with one edge where its floor draws, a grating slot every 120 along it (#3236, #4402)", () => {
+  it("outlines the tunnel with one edge where its floor draws, a grating slot every 120 along its roof (#3236, #4402)", () => {
     const [tunnel] = SUNK.tunnels;
     if (tunnel === undefined) throw new Error("no tunnel");
     const seam = tunnelOutline(SUNK, tunnel);
@@ -1091,7 +1091,7 @@ describe("a level under the ground (#2973)", () => {
     expect(seam.slots).toHaveLength(2);
     const centres = seam.slots.map((slot) => ((slot[0]?.x ?? 0) + (slot[1]?.x ?? 0)) / 2);
     expect(centres).toEqual([780, 780 + TUNNEL_GRATING_STEP]);
-    expect(seam.slots[0]?.[0]?.y).toBeCloseTo(585 - 17.5 + STEP);
+    expect(seam.slots[0]?.[0]?.y).toBeCloseTo(585 - 17.5);
   });
 
   describe("every tunnel on every map (#4402)", () => {
@@ -1170,6 +1170,17 @@ describe("a level under the ground (#2973)", () => {
         }
       },
     );
+
+    it.each(tunnels)("%s: keeps every grating slot on its roof", (_, structure, tunnel) => {
+      const footprint = footprintOf(tunnel);
+      for (const slot of tunnelOutline(structure, tunnel).slots) {
+        const box = boxOfPoints(slot);
+        expect(box.left).toBeGreaterThanOrEqual(footprint.x);
+        expect(box.right).toBeLessThanOrEqual(footprint.x + footprint.width);
+        expect(box.top).toBeGreaterThanOrEqual(footprint.y);
+        expect(box.bottom).toBeLessThanOrEqual(footprint.y + footprint.height);
+      }
+    });
   });
 
   it("shows every tunnel's outline only while Alt or the below hold is down (#4402)", () => {

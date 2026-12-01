@@ -926,12 +926,14 @@ function outlineOf(
 }
 
 /**
- * The outline of `tunnel` (#3236, #4402): its edge, and a grating slot
- * every `TUNNEL_GRATING_STEP` along its middle, centred on its length,
- * sunk a step as `tunnelFloor` is, so it rims where a body in the tunnel
- * is drawn. Round each hole its shafts go down by (#3329) the edge runs
- * the same way and no slot falls in one: a hole is where the tunnel is
- * entered, so no edge is drawn across an open pit.
+ * The outline of `tunnel` (#3236, #4402): its edge, sunk a step as
+ * `tunnelFloor` is, so it rims where a body in the tunnel is drawn, and a
+ * grating slot every `TUNNEL_GRATING_STEP` along the middle of its roof,
+ * centred on its length. The slots stay on the roof: sunk, they would
+ * fall past the cover onto a body drawn there. Round each hole its shafts
+ * go down by (#3329) the edge runs the same way and no slot falls in one:
+ * a hole is where the tunnel is entered, so no edge is drawn across an
+ * open pit.
  */
 export function tunnelOutline(
   structure: MapStructure,
@@ -982,7 +984,7 @@ export function tunnelOutline(
       from: sunk(from),
       to: sunk(to),
     })),
-    slots: slots.map((slot) => boxOutline(slot.left, slot.top, slot.right, slot.bottom).map(sunk)),
+    slots: slots.map((slot) => boxOutline(slot.left, slot.top, slot.right, slot.bottom)),
   };
 }
 
