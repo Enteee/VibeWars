@@ -37,7 +37,7 @@ nimetty sen mukaan.
 2. Valitse **pääammatti**, eli mitä hahmosi pääasiassa on, ja
    **sivuammatti**, joka lainaa sinulle taitonsa mutta ei
    pääominaisuuttaan.
-   Ottelussa jokaisen hahmon yllä oleva merkki näyttää sen pääammatin kuvakkeen sen sivuammatin värissä.
+   Missä tahansa hahmo näkyy, ottelussa, valikoissa tai käyttöliittymässä, sen ammattikuvake on sen pääammatin kuvake sen sivuammatin värissä, tai vaalea, jos sivuammattia ei ole.
 3. Täytä **taitopalkki** kahdeksalla taidolla taitokirjastosta.
 4. Käytä **ominaisuuspisteesi**. Ominaisuus vahvistaa taitoja, jotka
    käyttävät sitä; taidon kuvauksen luvut muuttuvat, kun käytät pisteitä.

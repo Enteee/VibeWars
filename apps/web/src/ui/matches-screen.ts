@@ -29,8 +29,6 @@ import { decodeTemplate } from "../storage/gw1-template.js";
 import type { MatchRecord as KeptMatch } from "../storage/match-history.js";
 import { isTeamBuildSize } from "../storage/schema.js";
 import { lookOfCharacter, teamFigureCard, type TeamFigureMember } from "./character-card.js";
-import { professionLabel } from "./character-preview.js";
-import { professionIcon } from "./icons.js";
 import { formatClock } from "./hud.js";
 import { button, h, screenBar, syncList, wordmark } from "./kit.js";
 import { chartRoster, renderMatchCharts } from "./match-charts.js";
@@ -200,24 +198,12 @@ function rowResult({ record, kept }: ShownMatch): string | undefined {
 export const ROW_PLAYER_CAPS = [1, 2, 4, 8] as const;
 
 /**
- * A human on the closed row (#4504): their signet and primary profession
- * icon, no name. A build it can't read is a question mark.
+ * A human on the closed row (#4504): their signet alone (#4520), no name
+ * and no profession; the opened match's cards show who played what.
  */
-function playerUnit(pubkey: string, template: string): HTMLElement {
+function playerUnit(pubkey: string): HTMLElement {
   const unit = h("span", "match-unit");
   unit.appendChild(signetElement(keySignet(pubkey), 12));
-  const decoded = decodeTemplateCode(template);
-  if (!decoded.ok) {
-    const unknown = unit.appendChild(h("span", "match-player-icon is-unknown", "?"));
-    unknown.setAttribute("role", "img");
-    unknown.setAttribute("aria-label", t("matches.buildUnreadable"));
-    return unit;
-  }
-  const { primaryProfession, secondaryProfession } = decoded.build;
-  const icon = unit.appendChild(document.createElement("img"));
-  icon.className = "match-player-icon";
-  icon.src = professionIcon(primaryProfession);
-  icon.alt = professionLabel(primaryProfession, secondaryProfession);
   return unit;
 }
 
@@ -239,9 +225,9 @@ function playerGroup(
     (player): player is MatchRecordPlayer & { readonly pubkey: string } =>
       !player.bot && player.pubkey !== null,
   );
-  humans.slice(0, ROW_PLAYER_CAPS.at(-1)).forEach(({ pubkey, template }, index) => {
+  humans.slice(0, ROW_PLAYER_CAPS.at(-1)).forEach(({ pubkey }, index) => {
     const step = ROW_PLAYER_CAPS.findIndex((cap) => index < cap);
-    group.appendChild(playerUnit(pubkey, template)).setAttribute("data-step", String(step));
+    group.appendChild(playerUnit(pubkey)).setAttribute("data-step", String(step));
   });
   ROW_PLAYER_CAPS.forEach((cap, step) => {
     if (humans.length > cap) {

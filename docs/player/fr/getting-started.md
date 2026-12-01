@@ -38,7 +38,7 @@ dernier : un build PvX, nommé d'après celui-ci.
 2. Choisis une **profession principale**, ce qu'est surtout ton personnage, et
    une **profession secondaire**, qui te prête ses compétences mais pas son
    attribut principal.
-   En match, le badge au-dessus de chaque personnage montre l'icône de sa profession principale dans la couleur de sa profession secondaire.
+   Partout où un personnage apparaît, en match, dans les menus ou dans l'interface, l'icône de sa profession est celle de sa profession principale dans la couleur de sa profession secondaire, ou pâle s'il n'en a pas.
 3. Remplis la **barre de compétences** avec huit compétences de la
    bibliothèque de compétences.
 4. Dépense tes **points d'attribut**. Un attribut renforce les compétences qui

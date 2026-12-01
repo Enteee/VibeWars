@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { clickTopbarIcon } from "./helpers/overlay.js";
-import { FLAT_MAP, pastTheSplash } from "./helpers/tutorial.js";
+import { FLAT_MAP, pastTheSplash, tutorSaid } from "./helpers/tutorial.js";
 
 test.describe("the first-time tutorial (#3218)", () => {
   test("Skip opens the menu, and it is not offered again", async ({ page }) => {
@@ -38,9 +38,7 @@ test.describe("the first-time tutorial (#3218)", () => {
     await expect(page.locator(".help-window")).toHaveCount(0);
     const frame = page.locator(".tutorial-frame");
     await expect(frame).toHaveCount(1, { timeout: 30_000 });
-    await expect(frame.locator(".tutorial-said")).toHaveText(
-      "This war never ends. Walk with me; I have an idea.",
-    );
+    await expect(tutorSaid(page)).toHaveText("This war never ends. Walk with me; I have an idea.");
 
     // Quit midway: the record it had stays, so the offer never comes back.
     await pastTheSplash(page, FLAT_MAP);

@@ -864,20 +864,24 @@ test("the target panel shows the target's professions before its name (#281)", a
   // The opponent plays the Elementalist/Mesmer starter build.
   const opponent = await page.context().newPage();
   await startLobbyMatch(page, [opponent]);
+  const glyph = page.locator(".hud-target-professions .profession-glyph");
   const icons = page.locator(".hud-target-professions img");
+  await expect(glyph).toHaveCount(0);
   await expect(icons).toHaveCount(0);
 
   await page.keyboard.press("Tab");
   await expect(page.locator(".hud-target-text")).not.toHaveText("no target");
-  // The professions, then the weapon it carries (#419).
-  await expect(icons).toHaveCount(3);
-  await expect(icons.first()).toHaveAttribute("alt", "Elementalist");
-  await expect(icons.first()).toHaveAttribute("src", /icons\/profession\/elementalist\.svg$/);
-  await expect(icons.nth(1)).toHaveAttribute("alt", "Mesmer");
-  await expect(icons.nth(2)).toHaveAttribute("src", /icons\/weapon\/[a-z-]+\.svg$/);
+  // One glyph, the primary's in the secondary's colour (#4520), then the
+  // weapon it carries (#419).
+  await expect(glyph).toHaveCount(1);
+  await expect(glyph).toHaveAttribute("aria-label", "Elementalist / Mesmer");
+  await expect(glyph).toHaveAttribute("style", /icons\/profession\/elementalist\.svg/);
+  await expect(icons).toHaveCount(1);
+  await expect(icons).toHaveAttribute("src", /icons\/weapon\/[a-z-]+\.svg$/);
 
   // Gone with the target, when it leaves.
   await leaveMatch(opponent);
+  await expect(glyph).toHaveCount(0);
   await expect(icons).toHaveCount(0);
   await opponent.close();
 });

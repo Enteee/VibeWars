@@ -41,7 +41,6 @@ import { isSpiritLook } from "./creature-shape.js";
 import {
   LYING_LIFTS,
   LYING_PIVOT,
-  STACK_GLYPH_TINT,
   STACK_HEIGHT,
   STACK_SQUASH,
   STACK_STEP,
@@ -71,7 +70,7 @@ import type { GoalMark } from "./goal-mark.js";
 import type { SpawnBubble } from "./spawn-bubble.js";
 import { harmsViewer } from "./ground-effect-look.js";
 import { nearestWithin, pickAt, type ClickableKind, type DrawnClickable } from "./pick.js";
-import { PROFESSION_COLOUR } from "./profession-colours.js";
+import { professionGlyphTint } from "./profession-colours.js";
 import type { RenderableProjectile } from "./projectiles.js";
 import { screenPx } from "./screen-text.js";
 import type { WornCosmetics } from "../cosmetics/selection.js";
@@ -1437,10 +1436,7 @@ export function bodyGlyphLayout(actor: RenderableActor): BodyGlyphLayout | undef
       x,
       y: y - stackBadge(actor.radius, figureTall(actor)).rise,
       size,
-      tint:
-        actor.secondaryProfession === undefined
-          ? STACK_GLYPH_TINT
-          : PROFESSION_COLOUR[actor.secondaryProfession],
+      tint: professionGlyphTint(actor.secondaryProfession),
       alpha: 1,
     };
   }

@@ -366,15 +366,13 @@ describe("the Matches page (#2532)", () => {
       expect(losers?.all("match-unit")).toHaveLength(1);
     });
 
-    it("shows a signet and a profession icon, no name and no title", () => {
+    it("shows each player's signet alone, no profession icon, no name and no title (#4520)", () => {
       const { root } = render();
       hear("a");
       const row = root.one("match-row-head");
       const [unit] = row.all("match-unit");
-      expect(unit?.all("signet")).toHaveLength(1);
-      const icon = unit?.one("match-player-icon");
-      expect(icon?.alt).not.toBe("");
-      expect(icon?.title).toBe("");
+      expect(unit?.children.map((child) => child.className)).toEqual(["signet"]);
+      expect(row.all("match-player-icon")).toEqual([]);
       expect(row.all("match-player-name")).toEqual([]);
       expect(row.all("match-unit").every((each) => each.title === "")).toBe(true);
     });
@@ -421,10 +419,11 @@ describe("the Matches page (#2532)", () => {
       ]);
     });
 
-    it("gives a build it can't read a question mark", () => {
+    it("shows a build it can't read as its signet, as any other (#4520)", () => {
       const { root } = render();
       hear("a", { ...RECORD, teams: [team(human("a", "not a template")), team(bot)] });
-      expect(root.one("match-row-head").one("match-player-icon").textContent).toBe("?");
+      const [unit] = root.one("match-row-head").all("match-unit");
+      expect(unit?.children.map((child) => child.className)).toEqual(["signet"]);
     });
 
     it("steps a side through 1, 2, 4 and 8 with the row's width, then +N for the rest", () => {

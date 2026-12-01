@@ -1134,8 +1134,10 @@ body {
   opacity: 1;
 }
 
-/* The target's professions, before its name, at the panel's line height (#281). */
-.hud-target-professions img {
+/* The target's professions, one glyph (#4520), then its weapon, before
+   its name, at the panel's line height (#281). */
+.hud-target-professions img,
+.hud-target-professions .profession-glyph {
   width: 1.1em;
   height: 1.1em;
   margin-inline-end: 0.25em;
@@ -2990,16 +2992,6 @@ body:has(> .splash) #menu-background::after {
   align-items: center;
 }
 
-.match-player-icon {
-  width: 18px;
-  height: 18px;
-}
-
-.match-player-icon.is-unknown {
-  text-align: center;
-  line-height: 18px;
-}
-
 .match-more {
   font-size: 0.8em;
 }
@@ -3060,8 +3052,7 @@ body:has(> .splash) #menu-background::after {
 }
 
 /* A phone's row has room for its players only without the duration, which
-   the opened row has, with when in short (5m, 2h), and each unit its
-   profession icon with the signet a badge on its corner. */
+   the opened row has, with when in short (5m, 2h). */
 @container match-row (width < 32.5rem) {
   .match-row-head > .match-duration,
   .match-when-long {
@@ -3070,18 +3061,6 @@ body:has(> .splash) #menu-background::after {
 
   .match-when-short {
     display: inline;
-  }
-
-  .match-unit {
-    position: relative;
-  }
-
-  .match-unit > .signet {
-    position: absolute;
-    inset-inline-end: -3px;
-    bottom: -3px;
-    width: 10px;
-    height: 10px;
   }
 }
 
@@ -7491,41 +7470,24 @@ button.skill-group-header > .skill-group-rank {
   color: var(--ink-dim);
 }
 
-/* The preview circle: the same shape and colour the arena draws for you. */
-.character-dot {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: 0 0 auto;
-  border-radius: 50%;
-  background: var(--dot-colour, var(--accent));
-  color: #07111c;
-  user-select: none;
-}
-
-/* A profession glyph (#1785): its SVG masks a tint, as the arena tints it. */
-.character-dot-glyph {
-  display: block;
+/* A character's professions (#4520): the primary's SVG masks the
+   secondary's colour, as the arena tints a figure's badge. */
+.profession-glyph {
+  display: inline-block;
   mask-repeat: no-repeat;
   mask-position: center;
   mask-size: contain;
 }
 
-/* The secondary's glyph on a dark disc over the lower right rim. */
-.character-dot-secondary {
-  position: absolute;
-  inset-inline-end: -3px;
-  bottom: -3px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-}
-
 /* A random starter build is not a character, so it reads as a placeholder
    rather than pretending to be one. */
 .character-dot.is-house {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  user-select: none;
   width: 28px;
   height: 28px;
   background: transparent;
@@ -7757,7 +7719,7 @@ button.skill-group-header > .skill-group-rank {
   background: var(--figure) center / contain no-repeat;
 }
 
-/* The primary's colour, laid over the figure through its own shape. */
+/* The secondary's colour, pale with none (#4520), laid over the figure through its own shape. */
 .paper-doll-figure::after {
   content: "";
   background: var(--tint, var(--ink-dim));
@@ -9064,7 +9026,7 @@ button.skill-group-header > .skill-group-rank {
   display: none;
 }
 
-.party-row-professions img {
+.party-row-professions .profession-glyph {
   width: 1em;
   height: 1em;
   margin-inline-end: 0.2em;
@@ -9883,45 +9845,12 @@ button.skill-group-header > .skill-group-rank {
   gap: 0.6rem;
 }
 
-/* Over the match it is played in: the tutor's line, and Skip tutorial in its corner. */
+/* Over the match it is played in: Skip tutorial in its corner. */
 .tutorial-frame {
   position: absolute;
   inset: 0;
   z-index: 5;
   pointer-events: none;
-}
-
-.tutorial-speech {
-  position: absolute;
-  top: 22%;
-  left: 50%;
-  transform: translateX(-50%);
-  max-width: min(44rem, calc(100% - 2rem));
-  margin: 0;
-  padding: 0.5rem 0.9rem;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.2rem;
-  text-align: center;
-  background: var(--menu-scrim);
-  border: 1px solid var(--line);
-}
-
-.tutorial-speech:empty,
-.tutorial-said:empty,
-.tutorial-how:empty {
-  display: none;
-}
-
-.tutorial-said {
-  font-size: 1.1rem;
-  color: var(--ink);
-}
-
-.tutorial-how {
-  font-size: 0.9rem;
-  color: var(--ink-dim);
 }
 
 /* Into the teleporter (#3222): a flash to white that fades back; a plain fade under reduced motion. */
@@ -10452,6 +10381,16 @@ body:has(> .splash) #app {
 
   #viewport > .chat:not(.is-open) .chat-lines {
     display: none;
+  }
+
+  /* The tutorial's chat is its tutor speaking (#4486): closed, its fresh
+     lines show over the icon all the same, and fade. */
+  #viewport > .chat.tutorial-chat:not(.is-open) {
+    width: min(24rem, 70vw);
+  }
+
+  #viewport > .chat.tutorial-chat:not(.is-open) .chat-lines:not(:empty) {
+    display: block;
   }
 
   #viewport > .chat .chat-toggle {

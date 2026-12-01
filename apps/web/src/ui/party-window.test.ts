@@ -150,8 +150,8 @@ describe("partyRows (#1055)", () => {
 
   it("carries the professions as the target frame shows them", () => {
     const [me, kaja] = partyRows(match([ME, KAJA]));
-    expect(me?.professions.map((icon) => icon.name)).toEqual(["Monk"]);
-    expect(kaja?.professions).toEqual([]);
+    expect(me?.professions).toEqual({ primary: "monk", secondary: undefined });
+    expect(kaja?.professions).toBeUndefined();
   });
 
   it("marks a lobby's bot, so its row wears the BOT tag (#1194)", () => {
