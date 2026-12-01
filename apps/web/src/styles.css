@@ -10513,7 +10513,8 @@ body:has(> .splash) #app {
 
 /* A phone on its side (#4484): the arena's middle starts just under the
    target frame, so nothing grows the top column downwards. The line before
-   the start sits beside the scoreboard, not between it and the frame; the
+   the start sits left of the column, out of its flow, so no wording of it
+   moves the frame (#4502); the
    target's effects sit beside its bars, as tall as they are, and scroll
    there. The bars take what is left of the top column's room (.hud-top),
    less the effects, the frame's padding, border and chain mark. */
@@ -10530,27 +10531,23 @@ body:has(> .splash) #app {
     );
   }
 
-  .hud-top {
-    display: grid;
-    grid-template-columns: 1fr auto auto 1fr;
-    justify-content: center;
-    justify-items: center;
-    column-gap: 0;
-  }
-
-  .hud-top > * {
-    grid-column: 1 / -1;
-  }
-
-  .hud-top > .hud-scoreboard {
-    grid-row: 1;
-    grid-column: 2;
-  }
-
+  /* Left of the column on the same side in every language, as the compass
+     and ☰ are on the right in every language (#2655), like the chat.
+     Wrapped within what the column leaves on its left, which is at least
+     half of the room's remainder, as the column is centred. */
   .hud-top > .hud-pre-match {
-    grid-row: 1;
-    grid-column: 3;
-    margin-inline-start: 0.4rem;
+    position: absolute;
+    top: 0;
+    right: calc(100% + 0.4rem);
+    inline-size: max-content;
+    max-inline-size: calc((100vw - var(--hud-top-room)) / 2 - 0.8rem);
+    text-align: end;
+  }
+
+  /* The now-playing toast's corner is the line's while it shows: the line
+     is what to read then, and the toast's track is in the music settings. */
+  body:has(.hud-pre-match:not([hidden])) .now-playing {
+    display: none;
   }
 
   .hud-target {
