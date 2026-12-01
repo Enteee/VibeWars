@@ -8849,6 +8849,21 @@ body:has(#screens[style*="none"]) .now-playing {
     max-width: min(170px, calc(var(--hud-top-width) - 1.2rem - 2px));
   }
 
+  /* One row of effects, its room kept with none, so the frame's bottom,
+     and the party window under it, never moves in a fight (#4523): an
+     effect past the row is cut, your tick on the row's corner kept. */
+  .hud-target .effects-monitor,
+  .hud-target .effects-monitor[hidden] {
+    display: flex;
+    height: calc(var(--effect-size) + 5px);
+    overflow: clip;
+    overflow-clip-margin: 3px;
+  }
+
+  .hud-target .effects-monitor[hidden] {
+    visibility: hidden;
+  }
+
   .now-playing {
     top: calc(0.6rem + var(--build-banner-space, 0px));
     inset-inline-start: 0.6rem;
