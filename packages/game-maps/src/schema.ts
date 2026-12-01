@@ -252,7 +252,7 @@ const belowGroundSchema = z.object({
 /**
  * The most corners of a ground outline (#3066): a roughened edge (#4303)
  * has one every 30 units or so. The bots path on its `navCopy`, which
- * has far fewer, against their 600-node budget.
+ * has far fewer, against their node budget, `MAX_NAV_NODES`.
  */
 export const MAX_OUTLINE_POINTS = 512;
 
