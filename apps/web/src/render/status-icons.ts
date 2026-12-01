@@ -1,4 +1,4 @@
-import type { StatusId, Vec2 } from "@vibewars/game-core";
+import { getStatusDefinition, type StatusId, type Vec2 } from "@vibewars/game-core";
 
 import { STATUS_ICON_SIZE } from "./arena-atlas.js";
 
@@ -774,6 +774,18 @@ export const STATUS_ICON: Readonly<Record<StatusId, string>> = {
   tainted: icon("tainted"),
   drained: icon("drained"),
 };
+
+/**
+ * The statuses a body's row shows (#4569): all of them, but a creature's
+ * (a minion, a pet, a spirit) without its enchantments, the least
+ * actionable icon on a body that is not a player's. Its hexes and
+ * conditions stay, since players act on those.
+ */
+export function shownStatuses(ids: readonly StatusId[], isCreature: boolean): StatusId[] {
+  return isCreature
+    ? ids.filter((id) => getStatusDefinition(id).category !== "enchantment")
+    : [...ids];
+}
 
 const GAP = 2;
 /** Below the actor's edge, so the row clears the circle. */

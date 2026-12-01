@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { STATUS_DEFINITIONS, isStatusId } from "@vibewars/game-core";
 
 import { STATUS_ICON_SIZE } from "./arena-atlas.js";
-import { STATUS_ICON, statusRowLayout } from "./status-icons.js";
+import { STATUS_ICON, shownStatuses, statusRowLayout } from "./status-icons.js";
 
 const PUBLIC = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../public");
 
@@ -18,6 +18,42 @@ describe("STATUS_ICON", () => {
       expect(url, id).toBe(`/icons/status/${id}.svg`);
       expect(fs.existsSync(path.join(PUBLIC, url)), url).toBe(true);
     }
+  });
+});
+
+describe("shownStatuses (#4569)", () => {
+  const ENCHANTED_HEXED_BLEEDING = ["aegis", "imagined-burden", "bleeding"] as const;
+
+  it("drops a creature's enchantments and keeps its hexes and conditions", () => {
+    expect(shownStatuses([...ENCHANTED_HEXED_BLEEDING], true)).toEqual([
+      "imagined-burden",
+      "bleeding",
+    ]);
+  });
+
+  it("keeps everything on a body that is no creature", () => {
+    expect(shownStatuses([...ENCHANTED_HEXED_BLEEDING], false)).toEqual([
+      ...ENCHANTED_HEXED_BLEEDING,
+    ]);
+  });
+
+  it("leaves a creature holding only enchantments an empty row, with no +N", () => {
+    const shown = shownStatuses(
+      [
+        "aegis",
+        "guardian",
+        "healing-breeze",
+        "vigorous-spirit",
+        "protective-spirit",
+        "ether-renewal",
+        "holy-haste",
+      ],
+      true,
+    );
+    expect(shown).toEqual([]);
+    const row = statusRowLayout(shown.length, 0, 0, 14);
+    expect(row.icons).toEqual([]);
+    expect(row.overflow).toBeUndefined();
   });
 });
 
