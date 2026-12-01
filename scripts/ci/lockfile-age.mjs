@@ -78,12 +78,15 @@ export const diffPackages = (baseLockfile, headLockfile) => {
 /**
  * The added registry versions younger than the minimum age, or unknown to the
  * registry.
+ * Names in `exempt` (pnpm-workspace.yaml's `minimumReleaseAgeExclude`) skip the
+ * age check, as they do for pnpm itself; the registry must still know them.
  * @param {string[]} added
  * @param {(name: string, version: string) => Promise<string | undefined>} publishedAt
  * @param {Date} now
+ * @param {ReadonlySet<string>} [exempt]
  * @returns {Promise<string[]>}
  */
-export const tooYoung = async (added, publishedAt, now) => {
+export const tooYoung = async (added, publishedAt, now, exempt = new Set()) => {
   /** @type {string[]} */
   const problems = [];
   for (const key of added) {
@@ -95,11 +98,30 @@ export const tooYoung = async (added, publishedAt, now) => {
       continue;
     }
     const ageDays = (now.getTime() - new Date(published).getTime()) / 86_400_000;
-    if (ageDays < MIN_AGE_DAYS) {
+    if (ageDays < MIN_AGE_DAYS && !exempt.has(key.slice(0, at))) {
       problems.push(`${key}: published ${published}, ${ageDays.toFixed(1)} days ago`);
     }
   }
   return problems;
+};
+
+/**
+ * The package names under `minimumReleaseAgeExclude:` in pnpm-workspace.yaml.
+ * @param {string} workspaceYaml
+ * @returns {Set<string>}
+ */
+export const exemptNames = (workspaceYaml) => {
+  /** @type {Set<string>} */
+  const names = new Set();
+  let inList = false;
+  for (const line of workspaceYaml.split("\n")) {
+    if (/^\S/.test(line)) inList = line.startsWith("minimumReleaseAgeExclude:");
+    else if (inList) {
+      const match = /^\s+-\s+'?([^\s'#]+)'?\s*(#.*)?$/.exec(line);
+      if (match) names.add(match[1]);
+    }
+  }
+  return names;
 };
 
 /**
@@ -129,7 +151,15 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const diff = diffPackages(fs.readFileSync(baseFile, "utf8"), fs.readFileSync(headFile, "utf8"));
   const { added } = diff;
   console.log(`${String(added.length)} package version(s) added to the lockfile`);
-  const problems = [...diff.problems, ...(await tooYoung(added, registryPublishedAt, new Date()))];
+  const problems = [
+    ...diff.problems,
+    ...(await tooYoung(
+      added,
+      registryPublishedAt,
+      new Date(),
+      exemptNames(fs.readFileSync("pnpm-workspace.yaml", "utf8")),
+    )),
+  ];
   for (const problem of problems) console.error(`::error::${problem}`);
   if (problems.length > 0) {
     console.error(

@@ -817,6 +817,27 @@ describe("match end", () => {
     expect(sim.phase).toBe("active");
     expect(participant(sim, "b").combatant.dead).toBe(true);
   });
+
+  it("ends a running match in a draw at time, and stays drawn (#4524)", () => {
+    const sim = duel(ANNIHILATION_MATCH_RULES);
+    sim.step(DT);
+    sim.endInDraw();
+    expect(sim.outcome).toEqual({ phase: "finished", winningTeam: undefined, reason: "time" });
+    const tick = sim.tick;
+    sim.remove("b");
+    stepFor(sim, 1);
+    expect(sim.tick).toBe(tick);
+    expect(sim.outcome).toEqual({ phase: "finished", winningTeam: undefined, reason: "time" });
+  });
+
+  it("leaves a finished match's result as it is (#4524)", () => {
+    const sim = duel(ANNIHILATION_MATCH_RULES);
+    sim.step(DT);
+    sim.remove("b");
+    sim.step(DT);
+    sim.endInDraw();
+    expect(sim.outcome).toEqual({ phase: "finished", winningTeam: 0, reason: "annihilation" });
+  });
 });
 
 describe("reset policies", () => {

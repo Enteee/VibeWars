@@ -10,7 +10,7 @@ Donanım grafik hızlandırması olmadan arena, akıcı kalması için ışıkla
 
 ## Öğretici
 
-VibeWars'ı ilk açtığında sana kısa bir öğretici önerir: hareket etmeyi ve dövüşmeyi öğreten bir kanyon yürüyüşü. Ardından menüde adım adım devam eder: karakterinin uzmanlığını değiştir, iki kişilik bir takım kur, her modun ne işe yaradığını gör ve o takımı Takım Arenası'nda ilk 2v2 maçı için sıraya koy. Bir adım bir kontrolü gösterirken menünün geri kalanı karartılır. Öğreticiyi istediğin an **Öğreticiyi atla** ile atlayabilirsin. Menüdeyken **Yardım → Öğreticiyi yeniden başlat** ile istediğin an yeniden oynayabilirsin.
+VibeWars'ı ilk açtığında sana kısa bir öğretici önerir: hareket etmeyi ve dövüşmeyi öğreten bir kanyon yürüyüşü. Ardından menüde adım adım devam eder: karakterinin uzmanlığını değiştir, iki kişilik bir takım kur, her modun ne işe yaradığını gör ve o takımı Takım Arenası'nda ilk 2v2 maçı için sıraya koy. Bir adım bir kontrolü gösterirken menünün geri kalanı karartılır. Öğreticiyi istediğin an **Öğreticiyi atla** ile atlayabilirsin. Menüdeyken **Yardım → Öğreticiyi yeniden başlat** ile istediğin an yeniden oynayabilirsin. Kanyon yürüyüşü en fazla iki dakika süren son bir dövüşle biter. O zamana kadar kimse kazanmazsa berabere biter.
 
 ## Mod şeridi
 
@@ -36,6 +36,7 @@ durur: adını taşıdığı bir PvX dizilimi.
 2. Karakterinin esas olarak ne olduğunu belirleyen bir **ana meslek**
    ve sana becerilerini ödünç veren ama ana niteliğini vermeyen bir
    **ikincil meslek** seç.
+   Maçta her karakterin üstündeki rozet, ana mesleğinin simgesini ikincil mesleğinin renginde gösterir.
 3. **Beceri çubuğu**'nu beceri kütüphanesinden sekiz beceriyle doldur.
 4. **Nitelik puanlarını** harca. Bir nitelik, onu kullanan becerileri
    güçlendirir; harcadıkça bir becerinin açıklamasındaki sayılar değişir.
@@ -173,8 +174,9 @@ Kralı ve Nokta Ele Geçirme haritalarını, **GvG** ise Lonca Savaşı'nınkile
 Oluşturucu**'dadır ve lobiden önce hiçbirini seçmezsin. **Özel Oyun**'da
 kurucu başlatınca lobi [Takım Lobisi](modes.md#takım-lobisi)'ni açar:
 orada bir Takım Dizilimi öner, birine oy vermek için her üyenin
-silahlarını ve becerilerini gösteren bir karta tıkla, sonra
-karakterlerinden birini almak için bir yere tıkla. Yerler oyuncuları ve
+silahlarını ve becerilerini gösteren bir karta tıkla ya da
+**Rastgele hazır takım**'a oy ver, sonra karakterlerinden birini almak
+için bir yere tıkla. Her adım, her oyuncu onu yapana kadar bekler. Yerler oyuncuları ve
 mesleklerini listeler; maçta karakterin adı görünür.
 
 **Takım Arenası**'nda (taraf başına 2, 4 ya da 8, kurucunun **Takım
@@ -194,8 +196,9 @@ halkanın penceresinden istediği an çıkabilir; çıkan bir misafir bütün
 grubu sıradan çıkarır. Başka bir takım gelmediği sürece halkanın penceresi
 **Isınmayı şimdi başlat** düğmesinde bir **ısınma** için 30 sn geri sayar: kendi lobinde rastgele hazır
 bir bot takımına karşı bir maç. Hiçbir şeye sayılmaz, ne puan ne Maç
-geçmişi, ve bu sürenin tamamında sırada kalırsın: maçtaki bir etiket de
-bunu söyler. Bir takım bulunana kadar ısınmalar birbirini izler; sonra
+geçmişi, ve bu sürenin tamamında sırada kalırsın: maçın ☰ simgesi bunu
+söyleyen dönen bir halkaya dönüşür ve kurucu listesinde ilk olarak **Sıradan
+çık** seçeneğini bulur. Bir takım bulunana kadar ısınmalar birbirini izler; sonra
 ısınma hemen biter ve maçına geçersin. Kurucu beklemek yerine
 **Isınmayı şimdi başlat**'a basabilir; misafir düğmeyi gri görür. Senin turundaki bir
 takımı bekleyen [Kahramanların Yükselişi](modes.md#kahramanların-yükselişi)
@@ -212,8 +215,9 @@ olarak oynarsın. Yanına 2 ila 4 harf ya da rakamdan oluşan bir **Lonca
 etiketi** yaz; herkes onu adından sonra görür, `Ente [VIBE]` gibi.
 Etiket ayarlıyken altında **Lonca pelerini** tasarımcısı belirir:
 istediğin pelerin ve kenar rengini seç, bir amblem çiz; bedenin her maçta
-pelerini giyer: dururken kenarında ince bir şeride katlanır, hareket
-ederken arkanda dalgalanır. Amblemi, figürün kameraya sırtını döndüğünde
+pelerini giyer: dururken omuzlarından sarkar ve rüzgârda hafifçe
+sallanır, hareket ederken arkanda dalgalanır, ne kadar hızlı gidersen o kadar uzağa,
+döndüğünde gecikerek döner ve durduğunda öne doğru savrulur. Amblemi, figürün kameraya sırtını döndüğünde
 pelerinin arkasında görünür. Menüdeki karakterlerin de onu gösterir.
 **Pelerin yok** onu çıkarır. Takımının mavisine ya da rakiplerinin kırmızısına fazla yakın bir renk, çizilirken ondan biraz uzaklaştırılır, böylece hiçbir pelerin bir takıma benzemez.
 

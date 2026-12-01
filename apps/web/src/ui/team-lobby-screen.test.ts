@@ -14,7 +14,6 @@ import type { FigureLook } from "./character-card.js";
 import type * as Figure from "./character-figure.js";
 import type * as Kit from "./kit.js";
 import {
-  clockText,
   drawerRows,
   drawerShowing,
   initial,
@@ -26,12 +25,16 @@ import {
   type SoloChoice,
   type TeamLobbyCallbacks,
   type TeamLobbyScreen,
+  waitingFor,
+  waitingLine,
 } from "./team-lobby-screen.js";
 
 // The figure draws on a canvas, which Node has none of: a bare one,
 // naming what it holds as the real one does.
-/** The title bar's status, as the last screen drawn put it there. */
+/** The title bar's crumbs and status, as the last screen drawn put them there, and how often. */
 const bar = vi.hoisted(() => ({
+  crumbs: [] as readonly unknown[],
+  shown: 0,
   status: [] as readonly unknown[],
   actions: [] as readonly unknown[],
 }));
@@ -39,9 +42,12 @@ const bar = vi.hoisted(() => ({
 vi.mock("./kit.js", async (original) => ({
   ...(await original<typeof Kit>()),
   screenBar: (options: {
+    readonly crumbs?: readonly unknown[];
     readonly status?: readonly unknown[];
     readonly actions?: readonly unknown[];
   }) => {
+    bar.crumbs = options.crumbs ?? [];
+    bar.shown += 1;
     bar.status = options.status ?? [];
     bar.actions = options.actions ?? [];
     return { back: undefined, release: () => undefined };
@@ -76,7 +82,15 @@ class FakeElement {
   readonly children: FakeElement[] = [];
   readonly attributes = new Map<string, string>();
   readonly listeners = new Map<string, () => void>();
-  readonly style = { setProperty: (): void => undefined, width: "", height: "" };
+  /** The custom properties set on its style, by name. */
+  readonly properties = new Map<string, string>();
+  readonly style = {
+    setProperty: (name: string, value: string): void => {
+      this.properties.set(name, value);
+    },
+    width: "",
+    height: "",
+  };
   readonly classList = {
     add: (name: string): void => {
       this.classList.toggle(name, true);
@@ -221,8 +235,11 @@ function proposal(proposerId: string, voterIds: readonly string[]): WireTeamProp
   return { proposerId, members: WAR_MONK, voterIds };
 }
 
-function voteSide(proposals: readonly WireTeamProposal[]): WireTeamSide {
-  return { size: 4, captainId: "aria", proposals, chosen: null, claims: [] };
+function voteSide(
+  proposals: readonly WireTeamProposal[],
+  presetVoterIds: readonly string[] = [],
+): WireTeamSide {
+  return { size: 4, captainId: "aria", proposals, presetVoterIds, chosen: null, claims: [] };
 }
 
 const SUNRISE = {
@@ -238,7 +255,7 @@ const SUNRISE = {
 };
 
 function claimSide(claims: readonly (string | null)[]): WireTeamSide {
-  return { size: 4, captainId: "aria", proposals: [], chosen: SUNRISE, claims };
+  return { size: 4, captainId: "aria", proposals: [], presetVoterIds: [], chosen: SUNRISE, claims };
 }
 
 function lobby(
@@ -269,7 +286,6 @@ function lobby(
     proposalBuilds,
     teamLobby: {
       stage,
-      secondsLeft: 38,
       sides: team === 0 ? [side, null] : team === 1 ? [null, side] : [null, null],
     },
   };
@@ -316,13 +332,7 @@ function team(id: string, name: string, size: TeamBuildSize, filled: number = si
 }
 
 describe("the Team Lobby's words (#1460)", () => {
-  it("shows the clock as m:ss and a voter as an initial", () => {
-    expect([clockText(38), clockText(60), clockText(0), clockText(-3)]).toEqual([
-      "0:38",
-      "1:00",
-      "0:00",
-      "0:00",
-    ]);
+  it("shows a voter as an initial", () => {
     expect([initial("aria"), initial(" Brann"), initial("")]).toEqual(["A", "B", "?"]);
   });
 
@@ -368,11 +378,43 @@ describe("the Team Lobby's words (#1460)", () => {
   });
 });
 
+describe("who the Team Lobby waits for (#4529)", () => {
+  const team0 = PLAYERS.filter((p) => p.team === 0);
+  const away = { ...player("dara", "Dara", 0), away: true };
+
+  it("in the vote, only a human who voted for nothing: not a proposal's voter, a preset voter, a bot or the away", () => {
+    const side = voteSide([proposal("aria", ["aria"])], ["brann"]);
+    expect(waitingFor("vote", side, [...team0, away])).toEqual(["Cass"]);
+    // A moved vote still counts as one.
+    expect(
+      waitingFor("vote", voteSide([proposal("aria", ["cass", "aria", "brann"])]), team0),
+    ).toEqual([]);
+  });
+
+  it("in the claim, a human without a seat while one is free, not once every seat is taken", () => {
+    expect(waitingFor("claim", claimSide(["aria", null, "bot", null]), [...team0, away])).toEqual([
+      "Brann",
+      "Cass",
+    ]);
+    expect(waitingFor("claim", claimSide(["aria", "brann", "bot", "eli"]), team0)).toEqual([]);
+  });
+
+  it("names them in join order, past 4 the first 3 and how many more, and nothing for none", () => {
+    expect(waitingLine([])).toBe("");
+    expect(waitingLine(["Ana", "Bo"])).toBe("Waiting for: Ana and Bo");
+    expect(waitingLine(["Ana", "Bo", "Cy", "Di"])).toBe("Waiting for: Ana, Bo, Cy, and Di");
+    expect(waitingLine(["Ana", "Bo", "Cy", "Di", "Ed"])).toBe(
+      "Waiting for: Ana, Bo, Cy, and +2 more",
+    );
+  });
+});
+
 describe("the Team Lobby's body (#1460)", () => {
   let sent: { kind: string; value: string | number | null | undefined }[];
   const callbacks: TeamLobbyCallbacks = {
     onVote: (proposerId) => sent.push({ kind: "vote", value: proposerId }),
     onPropose: (teamId) => sent.push({ kind: "propose", value: teamId }),
+    onEdit: (teamId) => sent.push({ kind: "edit", value: teamId }),
     onClaim: (slot) => sent.push({ kind: "claim", value: slot }),
     onPickSolo: (key) => sent.push({ kind: "pick", value: key }),
     onLeave: () => undefined,
@@ -424,6 +466,72 @@ describe("the Team Lobby's body (#1460)", () => {
     vi.unstubAllGlobals();
   });
 
+  describe("the drawer under a top bar that grows between snapshots (#4541)", () => {
+    /** The stub observers made, each with what it watches and whether it is cut off. */
+    let observers: { callback: () => void; watched: unknown[]; connected: boolean }[];
+    let height: number;
+    const topbar = Object.assign(new FakeElement(), {
+      getBoundingClientRect: () => ({ height }),
+    });
+
+    beforeEach(() => {
+      observers = [];
+      height = 48;
+      vi.stubGlobal("document", {
+        createElement: (tag: string) =>
+          Object.assign(new FakeElement(), { tagName: tag.toUpperCase() }),
+        getElementById: (id: string) => (id === "topbar" ? topbar : null),
+        get activeElement() {
+          return focusLog.at(-1) ?? null;
+        },
+      });
+      vi.stubGlobal(
+        "ResizeObserver",
+        class {
+          readonly entry = {
+            callback: (): void => undefined,
+            watched: [] as unknown[],
+            connected: true,
+          };
+          constructor(callback: () => void) {
+            this.entry.callback = callback;
+            observers.push(this.entry);
+          }
+          observe(target: unknown): void {
+            this.entry.watched.push(target);
+          }
+          disconnect(): void {
+            this.entry.connected = false;
+          }
+        },
+      );
+    });
+
+    /** The top bar's height on the lobby's panel, as last measured. */
+    const topbarHeight = (root: FakeElement): string | undefined =>
+      root.children[0]?.properties.get("--team-lobby-topbar-height");
+
+    it("moves the drawer the moment the top bar grows, with no new snapshot", () => {
+      const root = body(lobby("aria", "vote", voteSide([])));
+      expect(topbarHeight(root)).toBe("48px");
+      expect(observers.map(({ watched }) => watched)).toEqual([[topbar]]);
+      height = 96;
+      observers[0]?.callback();
+      expect(topbarHeight(root)).toBe("96px");
+      // The banner above the bar is CSS's to add (#4543): no top is measured.
+      expect(root.children[0]?.properties.has("--team-lobby-drawer-top")).toBe(false);
+    });
+
+    it("cuts its observer off when disposed, and a remount watches with one alone", () => {
+      body(lobby("aria", "claim", voteSide([])));
+      body(lobby("aria", "claim", voteSide([])));
+      expect(observers.map(({ connected }) => connected)).toEqual([false, true]);
+      screen?.dispose();
+      screen = undefined;
+      expect(observers.map(({ connected }) => connected)).toEqual([false, false]);
+    });
+  });
+
   it("puts no Team size in the bar, at any stage, host or guest (#2141)", () => {
     const screens = [
       lobby("aria", "vote", voteSide([])),
@@ -446,7 +554,10 @@ describe("the Team Lobby's body (#1460)", () => {
         voteSide([proposal("aria", ["aria", "cass"]), proposal("brann", ["brann"])]),
       ),
     );
+    // The proposals, then the random preset team's card (#4447).
     const cards = shown.all("play-card");
+    const preset = cards.pop();
+    expect(preset?.text()).toContain(t("teamLobby.presetVote"));
     expect(cards.map((card) => card.all("team-lobby-name-text")[0]?.textContent)).toEqual([
       "Aria",
       "Brann",
@@ -482,14 +593,14 @@ describe("the Team Lobby's body (#1460)", () => {
     expect(sent).toEqual([{ kind: "vote", value: "aria" }]);
   });
 
-  /** The drawer's tab, the drawer, and its rows' heads, in `shown`. */
+  /** The drawer's tab, the drawer, its rows' heads and Edit buttons, in `shown`. */
   const drawerOf = (shown: FakeElement) => ({
     tab: shown.all("team-lobby-drawer-tab")[0],
     drawer: shown.all("team-lobby-drawer")[0],
     search: shown.all("team-lobby-drawer-search")[0],
     rows: () => shown.all("team-lobby-drawer-row"),
     heads: () => shown.all("team-lobby-drawer-row-head"),
-    go: () => shown.all("team-lobby-drawer-go")[0],
+    edits: () => shown.all("team-lobby-drawer-edit"),
   });
 
   it("keeps Your Team Builds in a closed drawer behind a tab, which opens it on the search (#2116)", () => {
@@ -498,8 +609,10 @@ describe("the Team Lobby's body (#1460)", () => {
     expect(tab?.text()).toBe("Your Team Builds ▾");
     expect(drawer?.hidden).toBe(true);
     expect(tab?.attributes.get("aria-expanded")).toBe("false");
-    // No card of your own in the page: only the proposals' row is there.
-    expect(shown.all("play-card")).toEqual([]);
+    // No card of your own in the page: only the proposals' row, the random preset team's card (#4447).
+    expect(shown.all("play-card").map((card) => card.text())).toEqual([
+      expect.stringContaining(t("teamLobby.presetVote")),
+    ]);
     tab?.click();
     expect(drawer?.hidden).toBe(false);
     expect(tab?.attributes.get("aria-expanded")).toBe("true");
@@ -509,12 +622,12 @@ describe("the Team Lobby's body (#1460)", () => {
     ]);
   });
 
-  it("expands one row at a time to its members; Propose proposes and closes (#2116)", () => {
+  it("proposes a row on its click and closes, with no member preview (#2116, #4383)", () => {
     const shown = body(lobby("aria", "vote", voteSide([])), [
       team("four", "Four", 4),
       team("quad", "Quad", 4),
     ]);
-    const { tab, drawer, rows, heads, go } = drawerOf(shown);
+    const { tab, drawer, rows, heads } = drawerOf(shown);
     tab?.click();
     expect(rows().map((row) => row.all("team-lobby-drawer-row-name")[0]?.textContent)).toEqual([
       "Four",
@@ -526,21 +639,66 @@ describe("the Team Lobby's body (#1460)", () => {
         ?.all("team-lobby-drawer-chip")
         .map((chip) => chip.textContent),
     ).toEqual(["W", "W", "W", "W"]);
-    expect(go()).toBeUndefined();
-    heads()[0]?.click();
+    expect(heads().map((head) => head.attributes.get("aria-label"))).toEqual([
+      "Propose Four",
+      "Propose Quad",
+    ]);
+    expect(shown.all("team-lobby-drawer")[0]?.all("character-figure")).toEqual([]);
     heads()[1]?.click();
-    // Only Quad's is open now, its four members drawn with their weapons.
-    expect(rows().map((row) => row.has("is-expanded"))).toEqual([false, true]);
-    expect(heads()[1]?.attributes.get("aria-expanded")).toBe("true");
-    expect(rows()[1]?.all("character-figure")).toHaveLength(4);
-    expect(go()?.textContent).toBe("Propose this build");
-    go()?.click();
     expect(sent).toEqual([{ kind: "propose", value: "quad" }]);
     expect(drawer?.hidden).toBe(true);
     expect(focusLog.at(-1)).toBe(tab);
   });
 
-  it("updates in place: a proposal, a vote or a tick keeps the screen, its scroll and the drawer's (#3929)", () => {
+  it("proposes a double click once, and a later click again (#4383)", () => {
+    const teams = [team("four", "Four", 4)];
+    const shown = body(lobby("aria", "vote", voteSide([])), teams);
+    const { tab, heads } = drawerOf(shown);
+    tab?.click();
+    heads()[0]?.click();
+    // The proposal lands before the second click: it would withdraw it.
+    refresh(lobby("aria", "vote", voteSide([])), teams, "four");
+    tab?.click();
+    vi.advanceTimersByTime(399);
+    heads()[0]?.click();
+    expect(sent).toEqual([{ kind: "propose", value: "four" }]);
+    vi.advanceTimersByTime(1);
+    heads()[0]?.click();
+    expect(sent).toEqual([
+      { kind: "propose", value: "four" },
+      { kind: "propose", value: undefined },
+    ]);
+  });
+
+  it("opens a row in Team Builder on its Edit button, a button of its own beside the row's (#4383)", () => {
+    const shown = body(
+      lobby("aria", "vote", voteSide([])),
+      [team("four", "Four", 4), team("quad", "Quad", 4)],
+      "four",
+    );
+    const { tab, drawer, rows, edits } = drawerOf(shown);
+    tab?.click();
+    const quad = rows()[1];
+    const edit = edits()[1];
+    expect(edit?.tagName).toBe("BUTTON");
+    expect(edit?.textContent).toBe("Edit");
+    expect(edit?.attributes.get("aria-label")).toBe("Edit Quad");
+    // Not inside the row's button: a tap on Edit never also proposes.
+    expect(quad?.children.map((child) => child.className)).toEqual([
+      "team-lobby-drawer-row-head",
+      "team-lobby-drawer-edit",
+    ]);
+    // Enter and Space on a button are its click.
+    edit?.click();
+    edits()[0]?.click();
+    expect(sent).toEqual([
+      { kind: "edit", value: "quad" },
+      { kind: "edit", value: "four" },
+    ]);
+    expect(drawer?.hidden).toBe(false);
+  });
+
+  it("updates in place: a proposal or a vote keeps the screen, its scroll and the drawer's (#3929)", () => {
     const teams = [team("four", "Four", 4), team("quad", "Quad", 4)];
     const root = body(lobby("aria", "vote", voteSide([proposal("brann", ["brann"])])), teams);
     const { tab, drawer, rows } = drawerOf(root);
@@ -557,7 +715,7 @@ describe("the Team Lobby's body (#1460)", () => {
     const redraws = vi.spyOn(root, "replaceChildren");
     const panelRedraws = vi.spyOn(panel, "replaceChildren");
 
-    // Aria proposes Quad, then Cass proposes too and the clock moves on.
+    // Aria proposes Quad, then Cass proposes too.
     refresh(
       lobby("aria", "vote", voteSide([proposal("brann", ["brann"]), proposal("aria", ["aria"])])),
       teams,
@@ -572,12 +730,7 @@ describe("the Team Lobby's body (#1460)", () => {
         proposal("cass", ["cass"]),
       ]),
     );
-    const { teamLobby } = later;
-    refresh(
-      { ...later, teamLobby: teamLobby === null ? null : { ...teamLobby, secondsLeft: 21 } },
-      teams,
-      "quad",
-    );
+    refresh(later, teams, "quad");
 
     expect(redraws).not.toHaveBeenCalled();
     expect(panelRedraws).not.toHaveBeenCalled();
@@ -586,16 +739,18 @@ describe("the Team Lobby's body (#1460)", () => {
     expect(panel.scrollTop).toBe(300);
     expect(drawerBody.scrollTop).toBe(120);
     expect(drawer?.hidden).toBe(false);
-    expect((bar.status as readonly FakeElement[])[0]?.text()).toContain("0:21");
+    // No clock (#4447): the stage's name alone.
+    expect((bar.status as readonly FakeElement[])[0]?.all("team-lobby-clock")).toEqual([]);
     // Brann's card and the Four row did not change, so they are the same elements.
+    // Three proposals, then the random preset team (#4447).
     const cards = root.all("play-card");
-    expect(cards).toHaveLength(3);
+    expect(cards).toHaveLength(4);
     expect(cards[0]).toBe(brannCard);
     expect(rows()[0]).toBe(fourRow);
     expect(rows()[1]?.has("is-proposed")).toBe(true);
   });
 
-  it("keeps the pressed card's button the same element through a tick or an unchanged snapshot (#3945)", () => {
+  it("keeps the pressed card's button the same element through an unchanged snapshot (#3945)", () => {
     /** The pressed card's button under `region`, of a fresh snapshot each time. */
     const pressedIn = (root: FakeElement, region: string): FakeElement | undefined => {
       const pressed = (root.all(region)[0]?.all("play-card-open") ?? []).filter(
@@ -604,11 +759,6 @@ describe("the Team Lobby's body (#1460)", () => {
       expect(pressed).toHaveLength(1);
       return pressed[0];
     };
-    const ticked = (shown: LobbySnapshot, secondsLeft: number): LobbySnapshot => ({
-      ...shown,
-      teamLobby: shown.teamLobby === null ? null : { ...shown.teamLobby, secondsLeft },
-    });
-
     // A 1v1: the picked character, entries drawn again from the same saves.
     const characters = [saved("kai", "Kai"), saved("lin", "Lin")];
     const soloOf = (): SoloChoice => ({
@@ -618,9 +768,9 @@ describe("the Team Lobby's body (#1460)", () => {
     const soloLobby = () => lobby("eli", "vote", { ...voteSide([proposal("eli", [])]), size: 1 });
     const solo = body(soloLobby(), [], undefined, soloOf());
     const lin = pressedIn(solo, "team-lobby-solo");
-    refresh(ticked(soloLobby(), 21), [], undefined, soloOf());
+    refresh(soloLobby(), [], undefined, soloOf());
     expect(pressedIn(solo, "team-lobby-solo")).toBe(lin);
-    refresh(ticked(soloLobby(), 21), [], undefined, soloOf());
+    refresh(soloLobby(), [], undefined, soloOf());
     expect(pressedIn(solo, "team-lobby-solo")).toBe(lin);
 
     // A vote: the card Aria voted for.
@@ -628,19 +778,19 @@ describe("the Team Lobby's body (#1460)", () => {
       lobby("aria", "vote", voteSide([proposal("brann", ["brann", "aria"]), proposal("cass", [])]));
     const vote = body(voteLobby());
     const brann = pressedIn(vote, "team-lobby-proposals");
-    refresh(ticked(voteLobby(), 21));
+    refresh(voteLobby());
     expect(pressedIn(vote, "team-lobby-proposals")).toBe(brann);
-    refresh(ticked(voteLobby(), 21));
+    refresh(voteLobby());
     expect(pressedIn(vote, "team-lobby-proposals")).toBe(brann);
   });
 
-  it("marks your proposal, whose button withdraws it (#1862, #2116)", () => {
+  it("marks your proposal, whose click withdraws it (#1862, #2116, #4383)", () => {
     const shown = body(
       lobby("aria", "vote", voteSide([])),
       [team("four", "Four", 4), team("quad", "Quad", 4)],
       "four",
     );
-    const { tab, rows, heads, go } = drawerOf(shown);
+    const { tab, drawer, rows, heads } = drawerOf(shown);
     tab?.click();
     expect(rows().map((row) => row.has("is-proposed"))).toEqual([true, false]);
     expect(
@@ -648,10 +798,11 @@ describe("the Team Lobby's body (#1460)", () => {
         ?.all("team-lobby-drawer-tag")
         .map((tag) => tag.textContent),
     ).toEqual(["proposed"]);
+    expect(heads()[0]?.attributes.get("aria-label")).toBe("Withdraw proposal: Four");
+    expect(heads().map((head) => head.attributes.get("aria-pressed"))).toEqual(["true", "false"]);
     heads()[0]?.click();
-    expect(go()?.textContent).toBe("Withdraw proposal");
-    go()?.click();
     expect(sent).toEqual([{ kind: "propose", value: undefined }]);
+    expect(drawer?.hidden).toBe(true);
   });
 
   it("filters as you type, and says so when no name matches (#2116)", () => {
@@ -729,12 +880,30 @@ describe("the Team Lobby's body (#1460)", () => {
     expect(tags(shown)).not.toContain("SELECT");
   });
 
-  it("shows one dashed box where the cards would be when nobody proposed", () => {
-    const shown = body(lobby("aria", "vote", voteSide([])));
-    expect(shown.all("play-card")).toEqual([]);
-    expect(shown.all("team-lobby-empty").map((box) => box.textContent)).toEqual([
-      t("teamLobby.noProposals"),
+  it("always lists the random preset team last, which a click votes for (#4447)", () => {
+    const none = body(lobby("aria", "vote", voteSide([]))).all("play-card");
+    expect(none.map((card) => card.text())).toEqual([
+      expect.stringContaining(t("teamLobby.presetVote")),
     ]);
+    press(none[0])?.click();
+    expect(sent).toEqual([{ kind: "vote", value: null }]);
+
+    sent = [];
+    const cards = body(
+      lobby("brann", "vote", voteSide([proposal("aria", ["aria"])], ["brann", "cass"])),
+    ).all("play-card");
+    expect(cards).toHaveLength(2);
+    const preset = cards[1];
+    expect(press(preset)?.attributes.get("aria-label")).toBe(t("teamLobby.presetVote"));
+    expect(preset?.all("team-lobby-token").map((token) => token.textContent)).toEqual(["B", "C"]);
+    expect(preset?.all("team-lobby-count")[0]?.textContent).toBe("2");
+    // The menu quest lets it through, as well as the builds drawer.
+    expect(preset?.attributes.get("data-tutorial")).toBe("team-builds");
+    expect(preset?.text()).toContain("Your vote ✓");
+    // Your own vote, pressed again, sends nothing; another card's vote moves it.
+    press(preset)?.click();
+    press(cards[0])?.click();
+    expect(sent).toEqual([{ kind: "vote", value: "aria" }]);
   });
 
   it("lists a 1v1 every character, team members labelled, the active one pressed (#2387)", () => {
@@ -817,6 +986,34 @@ describe("the Team Lobby's body (#1460)", () => {
     expect(root.all("play-card")).toEqual([]);
     refresh(lobby("brann", "vote", { ...voteSide([]), size: 1 }));
     expect((bar.status as readonly FakeElement[])[0]?.text()).toContain(t("teamLobby.soloTitle"));
+  });
+
+  it("titles the bar Team Selection for either side and a spectator, drawn once (#4446)", () => {
+    for (const self of ["aria", "eli", "watcher"]) {
+      const shown = lobby(self, "vote", voteSide([]));
+      bar.shown = 0;
+      body(shown);
+      refresh(shown);
+      expect(bar.crumbs.at(-1)).toBe("Team Selection");
+      expect(bar.shown).toBe(1);
+    }
+  });
+
+  it("says under the stage's title whom your side still waits for, and nothing once nobody (#4529)", () => {
+    const waiting = (): FakeElement | undefined =>
+      (bar.status[0] as FakeElement | undefined)?.all("team-lobby-waiting")[0];
+    body(lobby("brann", "vote", voteSide([proposal("aria", ["aria"])])));
+    expect(waiting()?.hidden).toBe(false);
+    expect(waiting()?.text()).toBe("Waiting for: Brann and Cass");
+    refresh(lobby("brann", "vote", voteSide([proposal("aria", ["aria", "brann", "cass"])])));
+    expect(waiting()?.hidden).toBe(true);
+    // A spectator waits for nobody.
+    body(lobby("watcher", "vote", voteSide([])));
+    expect(waiting()?.hidden).toBe(true);
+    // Past 4, the first 3 and how many more.
+    const many = ["dara", "eve", "finn"].map((id) => player(id, id.toUpperCase(), 0));
+    body(lobby("aria", "claim", claimSide(["aria", null, null, null]), [...PLAYERS, ...many]));
+    expect(waiting()?.text()).toBe("Waiting for: Brann, Cass, DARA, and +2 more");
   });
 
   it("shows a spectator one line and nothing of either side", () => {

@@ -133,7 +133,7 @@ describe("paintStandingBody (#1250)", () => {
   it("draws a cape unfolded by a walk to +x as pinned, trailing to -x", () => {
     const motion = newCapeMotion();
     for (let i = 0; i < 60; i++) {
-      stepCapeMotion(motion, 1 / 60, { x: 100, y: 50, r: 14, vx: 180, vy: 0 });
+      stepCapeMotion(motion, 1 / 60, { x: 100, y: 50, r: 14, vx: 180, vy: 0, wind: 0 });
     }
     const calls = paint({
       ...BODY,
@@ -250,7 +250,7 @@ function frameLook(id: string): EmblemFrameLook {
 function walked(seconds: number): CapeMotion {
   const motion = newCapeMotion();
   for (let i = 0; i < seconds * 60; i++) {
-    stepCapeMotion(motion, 1 / 60, { x: 100, y: 50, r: 14, vx: 180, vy: 0 });
+    stepCapeMotion(motion, 1 / 60, { x: 100, y: 50, r: 14, vx: 180, vy: 0, wind: 0 });
   }
   return motion;
 }

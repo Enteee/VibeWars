@@ -51,6 +51,7 @@ Các phím sau là cố định:
   chuột trái đưa bạn tới tầng bạn đang đứng. **Alt + chuột trái** không bao giờ
   đi lên trên tầng bạn đang đứng: từ mặt đất nó đi vào đường hầm, còn khi ở
   trong đường hầm thì nó ở lại đó.
+- Giữ **Alt** để thấy các đường hầm dưới mặt đất.
 
 ![Vòng liền đánh dấu cú nhấp lên sàn, vòng nét đứt đánh dấu cú nhấp xuống mặt đất bên dưới](../img/alt-click.png)
 
@@ -88,6 +89,7 @@ Trên điện thoại hoặc máy tính bảng, trong trận và ở sân tập:
   tìm ra nhân vật đó. Chạm vào chính mình sẽ đi tới điểm đó, hoặc nhắm bệ cờ
   hay cần gạt bạn đang đứng.
 - **Nhấn giữ** để đi tới mặt đất dưới gờ đá hoặc cây cầu, như Alt+nhấp.
+- **Nhấn giữ** cũng cho thấy các đường hầm dưới mặt đất.
 - **Kéo** một ngón tay để nhìn quanh; thả ra và góc nhìn trượt về lại phía bạn.
   **Chụm** hai ngón để thu phóng.
 - **Chạm** vào một kỹ năng trên thanh để dùng nó lên mục tiêu của bạn.

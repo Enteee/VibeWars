@@ -29,6 +29,8 @@ import { decodeTemplate } from "../storage/gw1-template.js";
 import type { MatchRecord as KeptMatch } from "../storage/match-history.js";
 import { isTeamBuildSize } from "../storage/schema.js";
 import { lookOfCharacter, teamFigureCard, type TeamFigureMember } from "./character-card.js";
+import { professionLabel } from "./character-preview.js";
+import { professionIcon } from "./icons.js";
 import { formatClock } from "./hud.js";
 import { button, h, screenBar, syncList, wordmark } from "./kit.js";
 import { chartRoster, renderMatchCharts } from "./match-charts.js";
@@ -135,19 +137,35 @@ export function recentMatches(
     .slice(0, MATCHES_KEPT);
 }
 
+/** The words for how long ago, in full and as a phone's row has room for (#4504). */
+const AGO_KEYS = {
+  long: ["matches.justNow", "matches.minutesAgo", "matches.hoursAgo", "matches.daysAgo"],
+  short: [
+    "matches.justNowShort",
+    "matches.minutesAgoShort",
+    "matches.hoursAgoShort",
+    "matches.daysAgoShort",
+  ],
+} as const;
+
 /** `endedAt` (unix seconds) as how long before `nowSeconds` it was. */
-export function relativeTime(endedAt: number, nowSeconds: number): string {
+export function relativeTime(
+  endedAt: number,
+  nowSeconds: number,
+  form: keyof typeof AGO_KEYS = "long",
+): string {
+  const [now, minutes, hours, days] = AGO_KEYS[form];
   const ago = Math.max(0, nowSeconds - endedAt);
   if (ago < 60) {
-    return t("matches.justNow");
+    return t(now);
   }
   if (ago < 3600) {
-    return t("matches.minutesAgo", { count: Math.floor(ago / 60) });
+    return t(minutes, { count: Math.floor(ago / 60) });
   }
   if (ago < 86_400) {
-    return t("matches.hoursAgo", { count: Math.floor(ago / 3600) });
+    return t(hours, { count: Math.floor(ago / 3600) });
   }
-  return t("matches.daysAgo", { count: Math.floor(ago / 86_400) });
+  return t(days, { count: Math.floor(ago / 86_400) });
 }
 
 /** "Won", "Lost", "Draw" or, its host gone, "Unfinished", for team `team` of `record`. */
@@ -173,6 +191,102 @@ function rowResult({ record, kept }: ShownMatch): string | undefined {
     return t("matches.draw");
   }
   return undefined;
+}
+
+/**
+ * How many units a closed row's group shows before `+N` (#4504), one cap
+ * per step of the row's width: the narrowest row shows the first.
+ */
+export const ROW_PLAYER_CAPS = [1, 2, 4, 8] as const;
+
+/**
+ * A human on the closed row (#4504): their signet and primary profession
+ * icon, no name. A build it can't read is a question mark.
+ */
+function playerUnit(pubkey: string, template: string): HTMLElement {
+  const unit = h("span", "match-unit");
+  unit.appendChild(signetElement(keySignet(pubkey), 12));
+  const decoded = decodeTemplateCode(template);
+  if (!decoded.ok) {
+    const unknown = unit.appendChild(h("span", "match-player-icon is-unknown", "?"));
+    unknown.setAttribute("role", "img");
+    unknown.setAttribute("aria-label", t("matches.buildUnreadable"));
+    return unit;
+  }
+  const { primaryProfession, secondaryProfession } = decoded.build;
+  const icon = unit.appendChild(document.createElement("img"));
+  icon.className = "match-player-icon";
+  icon.src = professionIcon(primaryProfession);
+  icon.alt = professionLabel(primaryProfession, secondaryProfession);
+  return unit;
+}
+
+/**
+ * One side of the closed row: its humans' units, up to the widest cap,
+ * then a `+N` for the rest at each cap it passes. Each unit and each
+ * count carries the step it shows from (`data-step`), and the row's width
+ * picks the step (CSS), so a resize needs no redraw.
+ */
+function playerGroup(
+  players: readonly MatchRecordPlayer[],
+  label: string,
+  result: "" | " is-winner" | " is-loser",
+): HTMLElement {
+  const group = h("span", `match-players${result}`);
+  group.setAttribute("role", "group");
+  group.setAttribute("aria-label", label);
+  const humans = players.filter(
+    (player): player is MatchRecordPlayer & { readonly pubkey: string } =>
+      !player.bot && player.pubkey !== null,
+  );
+  humans.slice(0, ROW_PLAYER_CAPS.at(-1)).forEach(({ pubkey, template }, index) => {
+    const step = ROW_PLAYER_CAPS.findIndex((cap) => index < cap);
+    group.appendChild(playerUnit(pubkey, template)).setAttribute("data-step", String(step));
+  });
+  ROW_PLAYER_CAPS.forEach((cap, step) => {
+    if (humans.length > cap) {
+      group
+        .appendChild(
+          h("span", "match-more", t("matches.morePlayers", { count: humans.length - cap })),
+        )
+        .setAttribute("data-step", String(step));
+    }
+  });
+  return group;
+}
+
+/**
+ * The closed row's players (#4504), humans only: the winners, a divider,
+ * then every other team's. A draw or an unfinished match is its teams in
+ * order, a divider between each. A side of bots only shows nothing, and
+ * with no humans at all there is nothing.
+ */
+function rowPlayers(record: ShownRecord): HTMLElement[] {
+  const winner = record.endReason === "host-left" ? null : record.winningTeam;
+  const groups =
+    winner === null
+      ? record.teams.map(({ players }, team) =>
+          playerGroup(players, t("matches.teamN", { n: team + 1 }), ""),
+        )
+      : [
+          playerGroup(record.teams[winner]?.players ?? [], t("matches.winners"), " is-winner"),
+          playerGroup(
+            record.teams.flatMap(({ players }, team) => (team === winner ? [] : players)),
+            t("matches.losers"),
+            " is-loser",
+          ),
+        ];
+  if (groups.every((group) => group.children.length === 0)) {
+    return [];
+  }
+  const row = h("span", "match-row-players");
+  groups.forEach((group, at) => {
+    if (at > 0) {
+      row.appendChild(h("span", "match-split")).setAttribute("aria-hidden", "true");
+    }
+    row.appendChild(group);
+  });
+  return [row];
 }
 
 /** A player as a team card's member row: its name, and the look its template says. */
@@ -464,18 +578,22 @@ function matchRow(shown: ShownMatch, onCloneTeam: (team: MatchRecordTeam) => voi
   const { record, kept } = shown;
   const row = h("li", "match-row");
   row.setAttribute("data-kind", record.mode);
+  // Both forms of when: a phone's row shows the short one (#4504).
   const when = h("span", "match-when");
+  when.append(h("span", "match-when-long"), h("span", "match-when-short"));
   rowWhen.set(row, when);
   const head = row.appendChild(document.createElement("button"));
   head.type = "button";
   head.className = "match-row-head";
   head.setAttribute("aria-expanded", "false");
   // The closed row is one line (#2585): the kind is its icon and colour alone,
-  // and the teams wait for the opened row (#4419).
+  // and the players are their signets and professions (#4504): names wait
+  // for the opened row (#4419).
   const result = rowResult(shown);
   head.append(
     kindIcon(record.mode, true),
     ...(result === undefined ? [] : [h("span", "match-result", result)]),
+    ...rowPlayers(record),
     h("span", "match-map", mapName(record.map)),
     h("span", "match-duration", formatClock(record.durationSeconds)),
     when,
@@ -563,7 +681,11 @@ export function renderMatchesScreen(
       (element, match) => {
         const when = rowWhen.get(element);
         if (when !== undefined) {
-          when.textContent = relativeTime(match.record.endedAt, nowSeconds);
+          const [long, short] = when.children;
+          if (long !== undefined && short !== undefined) {
+            long.textContent = relativeTime(match.record.endedAt, nowSeconds);
+            short.textContent = relativeTime(match.record.endedAt, nowSeconds, "short");
+          }
         }
       },
     );

@@ -66,17 +66,22 @@ Sommige poorten gaan in plaats daarvan open met een **drukplaat**: een
 stenen schijf die wegzakt en koperkleurig wordt zolang iemand erop staat. De
 poort gaat dicht als de laatste eraf stapt, en de plaat opent hem een halve
 seconde later weer. Sommige platen reageren maar op
-één team.
+één team: zo'n plaat draagt de vorm en kleur van dat team, en de poort die
+hij opent toont dezelfde vorm.
 
 ## Portalen
 
 Loop je een **portaal** in, dan sta je meteen bij zijn uitgang. Een portaal
 werkt maar één kant op. Een werkend portaal is een ring van runenstenen rond
-een aquakleurige draaikolk; een uitgeschakeld portaal is een donkere schaal
+een gloeiende draaikolk, en zijn uitgang gloeit in dezelfde kleur, zodat je
+op een kaart met meerdere portalen ziet welke uitgang bij welk portaal hoort.
+Een uitgeschakeld portaal is een donkere schaal
 met een gestippelde grijze ring, en een hendel kan het aanzetten. Kom je aan,
 dan markeren een witte flits en een uitdijende ring dat moment. Na een sprong
 neemt geen enkel portaal je een paar seconden lang opnieuw mee, zodat je niet
-meteen terug kunt stuiteren; iedereen anders kan er gewoon door.
+meteen terug kunt stuiteren; iedereen anders kan er gewoon door. Zolang je
+wacht, zien portalen er voor jou dof uit, met een dunne boog die zich rond
+elk ervan vult; als die rond is, nemen ze je weer mee.
 
 ## Glinsterende poorten en gebarsten muren
 
@@ -115,12 +120,12 @@ verandert niets aan je bereik of je schade.
 
 ## Tunnels
 
-![Van boven markeert een naad met roostergleuven een tunnel; de gestippelde ring is een speler erin](../img/layers-tunnel.png)
+![Met Alt ingedrukt toont een lijn waar een tunnel loopt; de gestippelde ring is een speler erin](../img/layers-tunnel.png)
 
-Sommige doorgangen lopen onder de grond. Van bovenaf geeft een verzonken
-naad met roostersleuven aan waar er een loopt, en de lichten aan de twee
-uiteinden horen bij elkaar: ga naar beneden bij een warm licht en je
-komt boven bij een warm licht.
+Sommige doorgangen lopen onder de grond. Houd **Alt** ingedrukt, of houd
+op een touchscreen je vinger op het scherm, om te zien waar ze lopen. De
+lichten aan de twee uiteinden van een tunnel horen bij elkaar: ga naar
+beneden bij een warm licht en je komt boven bij een warm licht.
 
 ## Ophaalbruggen, touwbruggen en geheime doorgangen
 

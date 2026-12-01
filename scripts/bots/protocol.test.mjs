@@ -47,6 +47,7 @@ import {
   visible,
   wakes,
 } from "./protocol.mjs";
+import { formatBranchProposal } from "./hub-branch-proposal.mjs";
 
 const CHAT = "-1001234567890";
 const ROLES = ["architect", "manager", "developer", "lead-dev"];
@@ -1346,6 +1347,62 @@ describe("routeAnswer", () => {
         },
       };
     };
+
+    it("turns the operator's tap on a branch proposal into a decision for hubd (#4507)", () => {
+      const proposal = { id: "c".repeat(32), by: "hub", at: 1, expiresAt: 2, branches: [] };
+      const open = {
+        ...withOpen,
+        branchProposal: { proposal, messageId: PROPOSAL_MESSAGE, running: false },
+      };
+      const data = `b:${proposal.id}:approve`;
+      expect(routeAnswer(press(data), store(false), open)?.branchDecision).toEqual({
+        id: proposal.id,
+        decision: "approve",
+      });
+      expect(
+        routeAnswer(press(`b:${proposal.id}:reject`), store(false), open)?.branchDecision,
+      ).toEqual({ id: proposal.id, decision: "reject" });
+      for (const update of [
+        press(data, { messageId: 999 }),
+        press(data, { from: { id: 999, first_name: "Someone" } }),
+      ]) {
+        expect(routeAnswer(update, store(false), open)?.branchDecision).toBeUndefined();
+      }
+      expect(routeAnswer(press(data), store(false), withOpen)?.branchDecision).toBeUndefined();
+    });
+
+    // #4518: a tap on 89 branches did nothing visible for minutes.
+    it("answers a branch tap at once: deleting, already deleting, or no longer open", () => {
+      const branches = [{ name: "feat/old", sha: "abc", rule: "idle 9d" }];
+      const proposal = { id: "c".repeat(32), by: "hub", at: 1, expiresAt: 2, branches };
+      const posted = { proposal, messageId: PROPOSAL_MESSAGE, running: false };
+      const open = { ...withOpen, branchProposal: posted };
+      const data = `b:${proposal.id}:approve`;
+      /** @param {string} text */
+      const toast = (text) => [
+        { method: "answerCallbackQuery", params: { callback_query_id: "cb1", text } },
+      ];
+      const approved = routeAnswer(press(data), store(false), open);
+      expect(approved?.immediate).toEqual(toast("Deleting 1 branch…"));
+      expect(approved?.paced).toEqual([
+        { ...formatBranchProposal(proposal, "deleting"), edit: PROPOSAL_MESSAGE },
+      ]);
+      const running = { ...withOpen, branchProposal: { ...posted, running: true } };
+      const again = routeAnswer(press(data), store(false), running);
+      expect(again?.immediate).toEqual(toast("Already deleting"));
+      expect(again?.branchDecision).toBeUndefined();
+      const unposted = { ...withOpen, branchProposal: { ...posted, messageId: null } };
+      for (const [update, at] of /** @type {const} */ ([
+        [press(data), unposted],
+        [press(data, { messageId: 999 }), open],
+        [press(`b:${"d".repeat(32)}:approve`), open],
+        [press(data), withOpen],
+      ])) {
+        const routed = routeAnswer(update, store(false), at);
+        expect(routed?.immediate).toEqual(toast("This proposal is no longer open"));
+        expect(routed?.branchDecision).toBeUndefined();
+      }
+    });
 
     it("turns the operator's tap on Cancel into a cancel for that reset (#2794)", () => {
       const plan = { id: "b".repeat(32), sleepAt: 1, wakeAt: 2, reset: 3 };

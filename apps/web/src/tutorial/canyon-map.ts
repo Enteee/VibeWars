@@ -62,3 +62,12 @@ export const CANYON_REJOIN: CanyonPoint = marked("site-13r");
 
 /** The bay off the south arm (#3332), where the parasol and deck chair stand. */
 export const CANYON_BAY: CanyonPoint = marked("site-13b");
+
+/**
+ * The holy chamber's marks (#4553), in the alcove south of the trail past
+ * station 10's drawbridge: the relic's plinth by the door, the shrine at
+ * the back, and where the ghostly hero stands beside it.
+ */
+export const CHAMBER_RELIC: CanyonPoint = marked("chamber-relic");
+export const CHAMBER_SHRINE: CanyonPoint = marked("chamber-shrine");
+export const CHAMBER_GHOST: CanyonPoint = marked("chamber-ghost");

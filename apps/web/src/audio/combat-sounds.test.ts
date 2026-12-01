@@ -638,7 +638,7 @@ describe("soundsForSkillGround (#3297)", () => {
       creature: {
         ownerId: null,
         kind: "spirit",
-        look: "spirit",
+        look: "binding-spirit",
         mode: null,
         armedAttack: null,
         leaderId: null,

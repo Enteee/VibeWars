@@ -8,6 +8,8 @@ export interface SceneActor {
   readonly y: number;
   /** Its layer; omitted, the map's ground. */
   readonly layer?: number;
+  /** The secondary it shows (#4506), "none" for none; omitted, its starter build's. */
+  readonly secondary?: ProfessionId | "none";
 }
 
 /** A creature in a scene (#4171): its look, standing on the map's ground. */
@@ -33,6 +35,8 @@ export interface DiagramScene {
   readonly actors: readonly SceneActor[];
   readonly creatures: readonly SceneCreature[];
   readonly markers: readonly SceneRing[];
+  /** Drawn as with Alt held (#4402): the tunnels' outlines show. */
+  readonly altHeld?: boolean;
 }
 
 /** A diagram of a screen, taken through the e2e helpers. */
@@ -60,10 +64,11 @@ export const DIAGRAM_SCENES: readonly DiagramScene[] = [
   {
     id: "layers-tunnel",
     map: "canthan-terraces",
-    camera: { x: 700, y: 1380, zoom: 1.2 },
+    camera: { x: 700, y: 1300, zoom: 1 },
     actors: [{ profession: "ranger", team: 0, x: 700, y: 1330, layer: 0 }],
     creatures: [],
     markers: [],
+    altHeld: true,
   },
   {
     id: "alt-click",
@@ -110,7 +115,7 @@ export const BENCH_SCENES: readonly DiagramScene[] = [
       y: i < 8 ? 960 : 1240,
     })),
     creatures: Array.from({ length: 24 }, (_, i) => ({
-      look: i < 8 ? "spirit" : "bone-minion",
+      look: i < 4 ? "nature-spirit" : i < 8 ? "binding-spirit" : "bone-minion",
       team: i % 2,
       x: 1400 + (i % 12) * 36,
       y: i < 12 ? 1060 : 1140,
@@ -118,15 +123,51 @@ export const BENCH_SCENES: readonly DiagramScene[] = [
     markers: [],
   },
   {
-    // The PR's still: a spirit cluster and two ghostly heroes at match zoom.
+    // The PR's still (#4506): each primary on its badge in a secondary's
+    // colour, foes in front, and one with no secondary, at match zoom.
+    id: "profession-badges",
+    map: "ember-pits",
+    camera: { x: 1600, y: 1100, zoom: 2.4 },
+    actors: (
+      [
+        ["warrior", "monk"],
+        ["ranger", "mesmer"],
+        ["monk", "necromancer"],
+        ["necromancer", "assassin"],
+        ["mesmer", "elementalist"],
+        ["elementalist", "ritualist"],
+        ["assassin", "warrior"],
+        ["ritualist", "dervish"],
+        ["paragon", "ranger"],
+        ["dervish", "none"],
+      ] as const
+    ).map(([profession, secondary], i) => ({
+      profession,
+      secondary,
+      team: i < 5 ? 0 : 1,
+      x: 1500 + (i % 5) * 50,
+      y: i < 5 ? 1070 : 1140,
+    })),
+    creatures: [],
+    markers: [],
+  },
+  {
+    // The PR's still: a ritualist's ghosts, a ranger's stags (#4430) beside
+    // a pet, and two ghostly heroes at match zoom.
     id: "creature-figures",
     map: "ember-pits",
     camera: { x: 1600, y: 1100, zoom: 2.4 },
-    actors: [{ profession: "ritualist", team: 0, x: 1520, y: 1080 }],
+    actors: [
+      { profession: "ritualist", team: 0, x: 1520, y: 1080 },
+      { profession: "ranger", team: 1, x: 1520, y: 1170 },
+    ],
     creatures: [
-      { look: "spirit", team: 0, x: 1560, y: 1050 },
-      { look: "spirit", team: 0, x: 1590, y: 1090 },
-      { look: "spirit", team: 1, x: 1550, y: 1130 },
+      { look: "nature-spirit", team: 1, x: 1600, y: 1160 },
+      { look: "nature-spirit", team: 0, x: 1630, y: 1110 },
+      { look: "beast", team: 1, x: 1650, y: 1175 },
+      { look: "binding-spirit", team: 0, x: 1560, y: 1050 },
+      { look: "binding-spirit", team: 0, x: 1590, y: 1090 },
+      { look: "binding-spirit", team: 1, x: 1550, y: 1130 },
       { look: "ghostly-hero", team: 0, x: 1660, y: 1060 },
       { look: "ghostly-hero", team: 1, x: 1690, y: 1130 },
     ],

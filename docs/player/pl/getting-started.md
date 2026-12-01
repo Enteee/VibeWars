@@ -10,7 +10,7 @@ Bez sprzętowej akceleracji grafiki arena jest rysowana bez świateł i cieni, a
 
 ## Samouczek
 
-Gdy pierwszy raz otworzysz VibeWars, gra zaproponuje krótki samouczek: spacer przez kanion, który uczy poruszania się i walki. Potem samouczek trwa dalej w menu, krok po kroku: zmień specjalizację swojej postaci, zbuduj drużynę dwuosobową, zobacz, do czego służy każdy tryb, i wstaw tę drużynę do kolejki na pierwszy mecz 2v2 na Arenie drużynowej. Gdy krok wskazuje jakiś element, reszta menu jest przyciemniona. Samouczek możesz w każdej chwili pominąć przyciskiem **Pomiń samouczek**. W menu możesz go w każdej chwili przejść ponownie: **Pomoc → Zacznij samouczek od nowa**.
+Gdy pierwszy raz otworzysz VibeWars, gra zaproponuje krótki samouczek: spacer przez kanion, który uczy poruszania się i walki. Potem samouczek trwa dalej w menu, krok po kroku: zmień specjalizację swojej postaci, zbuduj drużynę dwuosobową, zobacz, do czego służy każdy tryb, i wstaw tę drużynę do kolejki na pierwszy mecz 2v2 na Arenie drużynowej. Gdy krok wskazuje jakiś element, reszta menu jest przyciemniona. Samouczek możesz w każdej chwili pominąć przyciskiem **Pomiń samouczek**. W menu możesz go w każdej chwili przejść ponownie: **Pomoc → Zacznij samouczek od nowa**. Spacer przez kanion kończy się ostatnią walką, która trwa najwyżej dwie minuty. Jeśli do tego czasu nikt nie wygra, kończy się remisem.
 
 ## Pasek trybów
 
@@ -35,6 +35,7 @@ przy pierwszym uruchomieniu jest zawsze ostatnia: build PvX, nazwany tak jak on.
 2. Wybierz **główną profesję**, czyli to, kim głównie jest twoja postać, oraz
    **drugą profesję**, która użycza ci swoich umiejętności, ale nie głównego
    atrybutu.
+   W meczu odznaka nad każdą postacią pokazuje ikonę jej głównej profesji w kolorze jej drugiej profesji.
 3. Wypełnij **pasek umiejętności** ośmioma umiejętnościami z biblioteki.
 4. Wydaj **punkty atrybutów**. Atrybut wzmacnia umiejętności, które z niego
    korzystają; liczby w opisie umiejętności zmieniają się, gdy je wydajesz.
@@ -157,8 +158,9 @@ a **GvG** mapy Bitwy gildii. **Gra prywatna** oferuje każdą mapę, a jej host 
 są tylko w **Kreatorze drużyn** i przed lobby żadnego nie wybierasz. W **Grze
 prywatnej**, gdy host rozpocznie, lobby otwiera [Lobby drużyny](modes.md#lobby-drużyny):
 zaproponuj tam build drużyny, kliknij kartę, która pokazuje broń i umiejętności
-każdego członka, aby na niego zagłosować, a następnie kliknij miejsce, aby zająć jedną
-z jego postaci. Miejsca wymieniają graczy i ich profesje; nazwa postaci pokazuje się
+każdego członka, aby na niego zagłosować, albo zagłosuj na **Losowa gotowa drużyna**, a następnie
+kliknij miejsce, aby zająć jedną z jego postaci. Każdy krok czeka, aż zrobią go
+wszyscy gracze. Miejsca wymieniają graczy i ich profesje; nazwa postaci pokazuje się
 w meczu.
 
 Na **Arenie drużynowej** (2, 4 lub 8 na stronę, według **Rozmiaru drużyny** hosta),
@@ -176,7 +178,9 @@ z map trybu, każda strona ze swoimi buildami, a potem wracacie do lobby. Host m
 całą grupę. Dopóki nie pojawi się inna drużyna, okno pierścienia
 odlicza 30 s do **rozgrzewki** na swoim przycisku **Zacznij rozgrzewkę teraz**: meczu we własnym lobby przeciw losowej gotowej
 drużynie botów. Nie liczy się do niczego, nie daje rankingu ani wpisu w Historii
-meczów, a ty przez cały czas zostajesz w kolejce: mówi o tym etykieta w meczu.
+meczów, a ty przez cały czas zostajesz w kolejce: ☰ meczu zmienia się
+w obracający się pierścień, który o tym mówi, a host znajduje **Opuść kolejkę** na
+pierwszym miejscu jego listy.
 Jedna rozgrzewka następuje po drugiej, dopóki nie znajdzie się drużyna; wtedy
 rozgrzewka od razu się kończy i przechodzisz do swojego meczu. Zamiast czekać,
 host może nacisnąć **Zacznij rozgrzewkę teraz**; gość widzi ten przycisk wyszarzony. Na
@@ -193,8 +197,9 @@ na przykład `AshenWolf`; wpisz nową, aby ją zmienić. Puste pole oznacza grę
 `Gracz`. Wpisz obok **Tag gildii** z 2 do 4 liter lub cyfr, a każdy zobaczy go po
 twojej nazwie, jak `Ente [VIBE]`. Gdy masz tag, pod nim pojawia się projektant
 **Peleryna gildii**: wybierz dowolny kolor peleryny i obszycia, narysuj emblemat, a twoje ciało
-nosi pelerynę w każdym meczu: składa się w cienki pas przy krawędzi, gdy stoisz, i
-powiewa za tobą, gdy się ruszasz. Jej emblemat widać na plecach peleryny,
+nosi pelerynę w każdym meczu: zwisa ci z ramion, gdy stoisz, i lekko kołysze się na wietrze,
+powiewa za tobą, gdy się ruszasz, tym dalej, im szybciej idziesz, obraca się z opóźnieniem,
+gdy skręcasz, i wychyla się do przodu, gdy się zatrzymujesz. Jej emblemat widać na plecach peleryny,
 ilekroć twoja postać odwraca się od kamery. Pokazują ją też twoje postacie w menu. **Bez
 peleryny** ją zdejmuje. Kolor zbyt bliski niebieskiemu twojej drużyny lub czerwonemu twoich wrogów jest przy rysowaniu nieco od niego odsuwany, żeby żadna peleryna nie wyglądała jak drużyna.
 

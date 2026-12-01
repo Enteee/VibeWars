@@ -65,16 +65,21 @@ _Poluga · otvara rešetku_.
 Neka se vrata umjesto toga otvaraju **pločom na pritisak**: kamenim diskom
 koji se spusti i postane mjeden dok netko stoji na njemu. Vrata se zatvore
 kad posljednji siđe, a ploča ih
-ponovno otvori pola sekunde kasnije. Neke ploče odgovaraju samo jednom timu.
+ponovno otvori pola sekunde kasnije. Neke ploče odgovaraju samo jednom timu:
+takva ploča nosi oblik i boju tog tima, a vrata koja otvara pokazuju isti
+oblik.
 
 ## Portali
 
 Uđi u **portal** i odmah se pojaviš na njegovu izlazu. Portal vodi samo u
-jednom smjeru. Uključen portal je krug runskog kamenja oko akvamarinskog
-vrtloga; isključen je tamna zdjela s isprekidanim sivim krugom, a poluga ga
+jednom smjeru. Uključen portal je krug runskog kamenja oko blistavog
+vrtloga, a njegov izlaz blista istom bojom, pa na karti s više portala
+možeš razaznati koji izlaz pripada kojem. Isključen je tamna zdjela s isprekidanim sivim krugom, a poluga ga
 može uključiti. Kad stigneš, bijeli bljesak i krug koji se širi označe taj
 trenutak. Nakon skoka nijedan te portal ne ponese ponovno nekoliko sekundi,
-pa se ne možeš odmah odbiti natrag; svi ostali i dalje mogu proći.
+pa se ne možeš odmah odbiti natrag; svi ostali i dalje mogu proći. Dok
+čekaš, portali ti izgledaju prigušeno, a oko svakoga se puni tanak luk; kad
+se zatvori, ponovno te nose.
 
 ## Svjetlucava vrata i napukli zidovi
 
@@ -112,10 +117,10 @@ njega. To što si više ne mijenja ni tvoj domet ni štetu.
 
 ## Tuneli
 
-![Odozgo tunel označava šav s rešetkastim prorezima; isprekidani krug je igrač u njemu](../img/layers-tunnel.png)
+![Uz držan Alt crta pokazuje kuda vodi tunel; isprekidani krug je igrač u njemu](../img/layers-tunnel.png)
 
-Neki prolazi vode ispod zemlje. Odozgo udubljeni šav s prorezima rešetke
-pokazuje kuda takav prolaz vodi, a svjetla na njegova dva kraja se
+Neki prolazi vode ispod zemlje. Drži **Alt**, ili na zaslonu osjetljivom
+na dodir drži prst, da vidiš kuda vode. Svjetla na dva kraja tunela se
 podudaraju: siđeš li kod toplog svjetla, izlaziš kod toplog svjetla.
 
 ## Vrijeme i ugođaj

@@ -60,7 +60,12 @@ export function sceneSetup(scene: DiagramScene): SceneSetup {
     const id = `scene-${String(index)}`;
     professions.set(id, {
       primary: loadout.primaryProfession,
-      secondary: loadout.secondaryProfession,
+      secondary:
+        actor.secondary === undefined
+          ? loadout.secondaryProfession
+          : actor.secondary === "none"
+            ? undefined
+            : actor.secondary,
     });
     return {
       id,
@@ -148,9 +153,15 @@ export async function showScene(parent: HTMLElement, scene: DiagramScene): Promi
   document.querySelector<HTMLElement>("#screens")?.style.setProperty("display", "none");
   document.querySelector<HTMLElement>("#topbar")?.style.setProperty("display", "none");
   const viewport = await createArenaViewport(parent);
-  const { structure, wallLayers, wallRocks, gateLayers, gateLooks, switchTargets } = mapStructure(
-    map.descriptor.id,
-  );
+  const {
+    structure,
+    wallLayers,
+    wallRocks,
+    gateLayers,
+    gateLooks,
+    switchTargets,
+    breakableTargets,
+  } = mapStructure(map.descriptor.id);
   // Gates, levers and breakable walls drawn as the match starts: shut, up, whole.
   const blocking = gateWalls(
     map.descriptor.gates,
@@ -162,12 +173,15 @@ export async function showScene(parent: HTMLElement, scene: DiagramScene): Promi
     allWallSegments(map.descriptor.walls),
     map.descriptor.breakables,
   );
-  const gated = { ...map.descriptor, gateLayers, gateLooks, switchTargets };
+  const gated = { ...map.descriptor, gateLayers, gateLooks, switchTargets, breakableTargets };
   viewport.setArenaBounds(map.descriptor.width, map.descriptor.height);
   await viewport.scene.loadGround(groundRequest(map.descriptor.id, structure, map.descriptor));
   // A still scene is shot with its zones' materials (#4311), which come after the floor.
   await viewport.scene.zonesLoaded();
   viewport.scene.setFixedMarkers(scene.markers);
+  if (scene.altHeld === true) {
+    viewport.scene.setHeldBelow(() => true);
+  }
   const live = BENCH_SCENES.includes(scene);
   viewport.scene.setCreatureFigures(!new URLSearchParams(window.location.search).has("discs"));
   let framesSince = -1;
@@ -194,6 +208,7 @@ export async function showScene(parent: HTMLElement, scene: DiagramScene): Promi
           knockdowns,
           blocking(match.gates, match.breakables).walls,
           [],
+          undefined,
           undefined,
           undefined,
           gated,

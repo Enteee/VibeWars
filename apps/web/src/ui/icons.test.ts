@@ -19,6 +19,8 @@ import {
 
 import { en } from "../i18n/en.js";
 import { setLocale } from "../i18n/index.js";
+import { PROFESSION_COLOUR } from "../render/profession-colours.js";
+import { cssColour } from "./character-preview.js";
 
 import {
   SKILL_TYPE_KEY,
@@ -92,6 +94,13 @@ describe("icons", () => {
   it("has a file under public/ for every profession", () => {
     for (const profession of Object.keys(PROFESSIONS) as ProfessionId[]) {
       expect(fs.existsSync(path.join(PUBLIC, professionIcon(profession))), profession).toBe(true);
+    }
+  });
+
+  it("fills each profession's icon with its PROFESSION_COLOUR, so the kit and the app agree (#4506)", () => {
+    for (const profession of Object.keys(PROFESSIONS) as ProfessionId[]) {
+      const svg = fs.readFileSync(path.join(PUBLIC, professionIcon(profession)), "utf8");
+      expect(svg, profession).toContain(`fill="${cssColour(PROFESSION_COLOUR[profession])}"`);
     }
   });
 

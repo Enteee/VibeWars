@@ -1,6 +1,7 @@
 import { t } from "../i18n/index.js";
 import { teamOf, teamCharacter } from "../ui/team-builder.js";
 import { buildPayload, readBuild, type ExportedBuild } from "./build-transfer.js";
+import { decodeTeamCode, encodeTeamCode, looksLikeTeamCode } from "./team-code.js";
 import {
   isTeamBuildSize,
   type StoredTeam,
@@ -12,7 +13,8 @@ import {
  * Team import/export (#577, epic #554).
  *
  * A team code is one self-contained line: the team's name and every
- * member's build inline, each exactly as `exportBuild` writes it. Like a
+ * member's build inline, each exactly as `exportBuild` writes it, the
+ * whole compressed into an opaque line by `team-code.ts` (#4491). Like a
  * build, a pasted team is untrusted input, so `importTeam` never throws
  * and never half-applies: it returns the whole team with the characters
  * it needs, or every problem it found. A team's members are its own
@@ -44,7 +46,7 @@ export type TeamImportResult =
     }
   | { readonly ok: false; readonly problems: readonly string[] };
 
-/** The team as one line, every member's build inline. */
+/** The team as one team code, every member's build inline. */
 export function exportTeam(team: StoredTeam): string {
   const payload: ExportedTeam = {
     format: TEAM_FORMAT,
@@ -53,15 +55,17 @@ export function exportTeam(team: StoredTeam): string {
     size: team.size,
     members: team.members.map((member) => buildPayload(member.character)),
   };
-  return JSON.stringify(payload);
+  return encodeTeamCode(JSON.stringify(payload));
 }
 
 /**
- * Whether pasted text is meant as a team. A team code holds build codes
- * too, so every paste handler asks this before `looksLikeBuild`.
+ * Whether pasted text is meant as a team: a team code, or a team as the
+ * readable JSON codes were before #4491, so that one is refused out loud
+ * rather than taken for a build. Every paste handler asks this before
+ * `looksLikeBuild`.
  */
 export function looksLikeTeam(text: string): boolean {
-  return text.includes(`"${TEAM_FORMAT}"`);
+  return looksLikeTeamCode(text) || text.includes(`"${TEAM_FORMAT}"`);
 }
 
 /**
@@ -69,11 +73,20 @@ export function looksLikeTeam(text: string): boolean {
  * own, each with an id from `newId`. Nothing is stored here.
  */
 export function importTeam(text: string, newId: () => string, now: number): TeamImportResult {
+  const json = decodeTeamCode(text);
+  if (json === undefined) {
+    const problem = looksLikeTeamCode(text)
+      ? t("storage.teamCodeDamaged")
+      : text.includes(`"${TEAM_FORMAT}"`)
+        ? t("storage.teamCodeOld")
+        : t("storage.teamNotCode");
+    return { ok: false, problems: [problem] };
+  }
   let parsed: unknown;
   try {
-    parsed = JSON.parse(text);
+    parsed = JSON.parse(json);
   } catch {
-    return { ok: false, problems: [t("storage.teamNotJson")] };
+    return { ok: false, problems: [t("storage.teamCodeDamaged")] };
   }
   if (typeof parsed !== "object" || parsed === null) {
     return { ok: false, problems: [t("storage.teamNotObject")] };

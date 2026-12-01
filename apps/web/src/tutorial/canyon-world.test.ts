@@ -11,8 +11,10 @@ import { describe, expect, it } from "vitest";
 
 import { CANYON_ARRIVAL, TUTORIAL_CANYON } from "./canyon-map.js";
 import {
+  BACK_DOOR,
   BAD_GROUND,
   CALL_RATS,
+  CHAMBER,
   CLEARING,
   CRACKED_WALL,
   DODGE_MARK,
@@ -20,20 +22,31 @@ import {
   LEDGE,
   RAT_AGGRO,
   RAT_POCKET,
+  TUNNEL,
+  backDoorStart,
+  backDoorTutor,
   badGroundTutor,
+  bridgeAcrossStart,
   callTutor,
+  type CanyonStart,
   canyonWorld,
   clearingTutor,
   ledgeTutor,
   pingTutor,
+  relicStep,
   pocketStart,
   ratPocket,
   ledgeFootStart,
   gateStart,
   wallStart,
+  portalExitStart,
+  throughThePortal,
+  tunnelTutor,
   wallTutor,
+  type BackDoorTutor,
 } from "./canyon-world.js";
 import { DODGE_REACH } from "./dodge-count.js";
+import { BAND } from "./minion-band.js";
 import { createRatWatch, type RatTally, type RatWatch } from "./rat-watch.js";
 import { MARK_REACH } from "./stations.js";
 import { PLAYER_PROFESSION, SELF_ID, TUTOR_ID, houseBuild } from "./tutorial-world.js";
@@ -280,7 +293,7 @@ describe("badGroundTutor (#3310)", () => {
     return world;
   };
   const badGround = (world: ReturnType<typeof canyonWorld>) =>
-    world.zones.filter(({ kind }) => kind === "mire" || kind === "molten");
+    world.zones.filter(({ id }) => id.startsWith("bad-ground-"));
 
   it("puts the mark past the mire, in no zone, the straight way to it through the mud", () => {
     const world = canyonWorld("canyon-test", build, build);
@@ -328,7 +341,7 @@ describe("badGroundTutor (#3310)", () => {
   it("lets the player walk the molten strip's length and live", () => {
     const world = pastTheWall();
     const { simulation } = world;
-    const molten = world.zones.find(({ kind }) => kind === "molten");
+    const molten = world.zones.find(({ id }) => id === "bad-ground-molten");
     if (molten === undefined) {
       throw new Error("no molten strip");
     }
@@ -469,7 +482,7 @@ describe("callTutor (#3331)", () => {
   };
 
   it("places two rats on team 1 that bite no one who has not struck them", () => {
-    const { simulation } = canyonWorld("call-test", build, build, ledgeFootStart());
+    const { simulation } = canyonWorld("call-test", build, build, bridgeAcrossStart());
     for (const { id, post } of CALL_RATS.rats) {
       expect(simulation.get(id)?.combatant.team).toBe(1);
       expect(simulation.get(id)?.position).toEqual(post);
@@ -479,7 +492,7 @@ describe("callTutor (#3331)", () => {
   });
 
   it("has the tutor strike the rat called, the latest call, and never the other", () => {
-    const { simulation } = canyonWorld("call-test", build, build, ledgeFootStart());
+    const { simulation } = canyonWorld("call-test", build, build, bridgeAcrossStart());
     const watch = createRatWatch(SELF_ID, TUTOR_ID, [first, second], build.skillBar);
     const tutor = callTutor(simulation, watch);
     const attacking = (): string | undefined =>
@@ -492,7 +505,7 @@ describe("callTutor (#3331)", () => {
     expect(attacking()).toBe(first);
     tutor.step(second, watch.tally());
     expect(attacking()).toBe(second);
-    // The tutor walks from station 9's ledge, round through the tunnel.
+    // The tutor walks from west of station 10's drawbridge, round through the tunnel.
     for (let walked = 0; walked < 90 && !watch.tally().hitByTutor.has(second); walked += TICK) {
       stepWatched(simulation, watch);
       tutor.step(second, watch.tally());
@@ -502,7 +515,7 @@ describe("callTutor (#3331)", () => {
   });
 
   it("says a called rat was lost once it died unstruck by the tutor, and brings one more once both are", () => {
-    const { simulation } = canyonWorld("call-test", build, build, ledgeFootStart());
+    const { simulation } = canyonWorld("call-test", build, build, bridgeAcrossStart());
     const watch = createRatWatch(SELF_ID, TUTOR_ID, [first, second], build.skillBar);
     const tutor = callTutor(simulation, watch);
     tutor.step(first, none);
@@ -513,6 +526,66 @@ describe("callTutor (#3331)", () => {
     simulation.remove(second);
     tutor.step(undefined, none);
     expect(simulation.get("tutorial-call-rat-3")?.position).toEqual(CALL_RATS.extra);
+  });
+});
+
+describe("tunnelTutor (#3326, #4555)", () => {
+  const RADIUS = MINIMAL_GW_INSPIRED_PVP_V1.collision.playerRadius;
+  const lava = (TUTORIAL_CANYON.zones ?? []).filter(
+    ({ kind, layer }) => kind === "molten" && layer === TUNNEL.under,
+  );
+  /** How far `point` is from the outline of `area`, 0 inside it. */
+  const fromLava = (point: Vec2, area: (typeof lava)[number]["area"]): number => {
+    if (pointInShape(point, area)) {
+      return 0;
+    }
+    const corners = shapeVertices(area);
+    return Math.min(
+      ...corners.map((a, k) => {
+        const b = corners[(k + 1) % corners.length] ?? a;
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const t = Math.max(
+          0,
+          Math.min(1, ((point.x - a.x) * dx + (point.y - a.y) * dy) / (dx * dx + dy * dy)),
+        );
+        return Math.hypot(point.x - (a.x + t * dx), point.y - (a.y + t * dy));
+      }),
+    );
+  };
+
+  it("has lava on the tunnel's floor", () => {
+    expect(
+      lava.some(({ area }) => pointInShape(polygonCentre(shapeVertices(area)), TUNNEL.footprint)),
+    ).toBe(true);
+  });
+
+  it("walks the tutor through the tunnel to beside the mark, never within a body of its lava", () => {
+    const build = houseBuild(PLAYER_PROFESSION);
+    const { simulation } = canyonWorld("tunnel-test", build, build, {
+      position: vec2(2440, 880),
+      layer: TUNNEL.under,
+      ratsSlain: true,
+    });
+    const tutor = tunnelTutor(simulation);
+    let closest = Infinity;
+    let at: Vec2 | undefined;
+    for (let walked = 0; walked < 60; walked += TICK) {
+      simulation.step(TICK);
+      tutor.step();
+      const body = simulation.get(TUTOR_ID);
+      at = body?.position;
+      if (body?.layer === TUNNEL.under) {
+        for (const { area } of lava) {
+          closest = Math.min(closest, fromLava(body.position, area));
+        }
+      }
+    }
+    expect(closest).toBeLessThan(Infinity);
+    expect(closest).toBeGreaterThanOrEqual(RADIUS);
+    expect(
+      Math.hypot((at?.x ?? 0) - TUNNEL.eastTop.x, (at?.y ?? 0) - TUNNEL.eastTop.y),
+    ).toBeLessThan(40);
   });
 });
 
@@ -624,4 +697,120 @@ describe("pingTutor (#3332, #3792)", () => {
       expect(at(simulation, beside)).toBe(true);
     },
   );
+});
+
+describe("the holy chamber's relic (#4553)", () => {
+  const build = houseBuild(PLAYER_PROFESSION);
+  const at = (position: Vec2): CanyonStart => ({ position, layer: CHAMBER.layer, ratsSlain: true });
+
+  it("is taken by the player walking over it, and put on the shrine by walking onto it", () => {
+    const onPlinth = canyonWorld("chamber-test", build, build, at(CHAMBER.relic)).simulation;
+    expect(relicStep(onPlinth, "plinth")).toBe("carried");
+    const onShrine = canyonWorld("chamber-test", build, build, at(CHAMBER.shrineAt)).simulation;
+    expect(relicStep(onShrine, "plinth")).toBe("plinth");
+    expect(relicStep(onShrine, "carried")).toBe("shrine");
+    const byDoor = canyonWorld("chamber-test", build, build, at(CHAMBER.door)).simulation;
+    expect(relicStep(byDoor, "carried")).toBe("carried");
+    expect(relicStep(byDoor, "shrine")).toBe("shrine");
+  });
+
+  it("is never taken by the tutor", () => {
+    // The tutor starts 80 north of the player: on the plinth, the player well off it.
+    const start = at(vec2(CHAMBER.relic.x, CHAMBER.relic.y + 80));
+    const { simulation } = canyonWorld("chamber-test", build, build, start);
+    const tutor = simulation.get(TUTOR_ID)?.position;
+    expect(
+      Math.hypot((tutor?.x ?? 0) - CHAMBER.relic.x, (tutor?.y ?? 0) - CHAMBER.relic.y),
+    ).toBeLessThan(10);
+    expect(relicStep(simulation, "plinth")).toBe("plinth");
+  });
+
+  it("lies inside the chamber, its shrine and ghost on the floor", () => {
+    for (const point of [CHAMBER.relic, CHAMBER.shrineAt, CHAMBER.ghost]) {
+      expect(pointInShape(point, CHAMBER.floor)).toBe(true);
+    }
+    expect(pointInShape(CHAMBER.shrineAt, CHAMBER.shrine)).toBe(true);
+  });
+});
+
+describe("the holy chamber's back door (#4554)", () => {
+  const build = houseBuild(PLAYER_PROFESSION);
+  /** Steps `simulation` and the tutor at the back door for `seconds`. */
+  const run = (simulation: MatchSimulation, tutor: BackDoorTutor, seconds: number): void => {
+    for (let elapsed = 0; elapsed < seconds; elapsed += TICK) {
+      simulation.step(TICK);
+      tutor.step();
+    }
+  };
+  const band = (simulation: MatchSimulation) =>
+    [...simulation.participants()].filter(({ creature }) => creature?.leaderId === TUTOR_ID);
+  const open = (simulation: MatchSimulation): boolean =>
+    simulation.gates[BACK_DOOR.gate]?.open === true;
+
+  it("opens on the lever, raising exactly the band of 8 on the player's team, once", () => {
+    const { simulation } = canyonWorld("back-door-test", build, build, backDoorStart());
+    const tutor = backDoorTutor(simulation);
+    run(simulation, tutor, 1);
+    expect(open(simulation)).toBe(false);
+    expect(band(simulation)).toEqual([]);
+    expect(simulation.requestAttack(SELF_ID, BACK_DOOR.leverTargetId)?.ok).toBe(true);
+    run(simulation, tutor, 3);
+    expect(open(simulation)).toBe(true);
+    const risen = band(simulation);
+    expect(risen.map(({ creature }) => creature?.look)).toEqual(BAND);
+    for (const { combatant, creature } of risen) {
+      expect(combatant.team).toBe(0);
+      expect(creature?.ownerId).toBeUndefined();
+    }
+    // Pulled again, it shuts; the tutor pulls it back open, and no more rise.
+    expect(simulation.requestAttack(SELF_ID, BACK_DOOR.leverTargetId)?.ok).toBe(true);
+    run(simulation, tutor, 1);
+    run(simulation, tutor, 6);
+    expect(open(simulation)).toBe(true);
+    expect(band(simulation)).toHaveLength(BAND.length);
+  });
+
+  it("keeps its band at full health with no foe near: nobody's minions do not rot", () => {
+    const { simulation } = canyonWorld("back-door-test", build, build, backDoorStart());
+    const tutor = backDoorTutor(simulation);
+    simulation.requestAttack(SELF_ID, BACK_DOOR.leverTargetId);
+    run(simulation, tutor, 12);
+    const risen = band(simulation);
+    expect(risen).toHaveLength(BAND.length);
+    for (const { id, combatant } of risen) {
+      expect(combatant.health, id).toBe(combatant.maxHealth);
+    }
+  });
+
+  it("puts the player through the portal at the tunnel's west steps, the tutor and band after", () => {
+    const { simulation } = canyonWorld("back-door-test", build, build, backDoorStart());
+    const tutor = backDoorTutor(simulation);
+    simulation.requestAttack(SELF_ID, BACK_DOOR.leverTargetId);
+    run(simulation, tutor, 3);
+    expect(throughThePortal(simulation)).toBe(false);
+    expect(tutor.through()).toBe(false);
+    simulation.walkTo(SELF_ID, BACK_DOOR.portal, BACK_DOOR.layer);
+    run(simulation, tutor, 4);
+    expect(throughThePortal(simulation)).toBe(true);
+    expect(portalExitStart()).toEqual({
+      position: BACK_DOOR.exit,
+      layer: BACK_DOOR.exitLayer,
+      ratsSlain: true,
+    });
+    run(simulation, tutor, 20);
+    const near = (at: Vec2 | undefined): boolean =>
+      at !== undefined && Math.hypot(at.x - BACK_DOOR.exit.x, at.y - BACK_DOOR.exit.y) < 300;
+    expect(near(simulation.get(TUTOR_ID)?.position)).toBe(true);
+    expect(simulation.get(TUTOR_ID)?.layer).toBe(BACK_DOOR.exitLayer);
+    expect(tutor.through()).toBe(true);
+    for (const { id, position } of band(simulation)) {
+      expect(near(position), id).toBe(true);
+    }
+  });
+
+  it("lies in the chamber: its lever on the floor, its portal behind the door", () => {
+    expect(pointInShape(BACK_DOOR.lever, CHAMBER.floor)).toBe(true);
+    expect(pointInShape(backDoorStart().position, CHAMBER.floor)).toBe(true);
+    expect(pointInShape(BACK_DOOR.portal, CHAMBER.floor)).toBe(false);
+  });
 });

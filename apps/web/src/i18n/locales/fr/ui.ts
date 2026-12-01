@@ -657,6 +657,7 @@ export default {
   "hud.leaveYes": "oui",
   "hud.lordPercent": "Seigneur {percent}%",
   "hud.menu": "Menu",
+  "hud.menuWarmup": "Menu — échauffement, toujours dans la file",
   "hud.moraleBoostOurs": "Bonus de moral ! +{percent}%",
   "hud.moraleBoostTheirs": "Bonus de moral ennemi",
   "hud.music": "Musique",
@@ -761,6 +762,7 @@ export default {
   "hud.switchTarget.portal": "le portail",
   "hud.switchTarget.bridge": "le pont",
   "hud.switchTarget.lift": "l'élévateur",
+  "hud.breakableTarget": "Cible",
   "hud.breakableWall": "Mur fissuré",
   "hud.targetDead": "mort",
   "hud.targetEffects": "effets de ta cible",
@@ -886,6 +888,7 @@ export default {
     many: "il y a {count} j",
     other: "il y a {count} j",
   },
+  "matches.daysAgoShort": "{count}j",
   "matches.draw": "Égalité",
   "matches.emptyMine": "Aucune partie avec votre clé de joueur actuelle.",
   "matches.endAggression": "Agressivité à la fin",
@@ -913,12 +916,15 @@ export default {
     many: "il y a {count} h",
     other: "il y a {count} h",
   },
+  "matches.hoursAgoShort": "{count}h",
   "matches.justNow": "à l'instant",
+  "matches.justNowShort": "0 min",
   "matches.kindAscent": "Ascension",
   "matches.kindGvg": "GvG",
   "matches.kindHosted": "Hébergé",
   "matches.kindRandom": "Aléatoire",
   "matches.kindTeam": "Équipe",
+  "matches.losers": "Perdants",
   "matches.lost": "Perdu",
   "matches.mine": "Mes parties",
   "matches.minutesAgo": {
@@ -926,6 +932,8 @@ export default {
     many: "il y a {count} min",
     other: "il y a {count} min",
   },
+  "matches.minutesAgoShort": "{count}min",
+  "matches.morePlayers": "+{count}",
   "matches.noMatches": "Aucun match pour l'instant.",
   "matches.noneFit": "Aucun match pour ces filtres.",
   "matches.offline": "Relais de matchs injoignables pour le moment.",
@@ -933,10 +941,12 @@ export default {
   "matches.tabBuilds": "Builds",
   "matches.tabDiagram": "Diagramme",
   "matches.tabStats": "Statistiques",
+  "matches.teamN": "Équipe {n}",
   "matches.teamResult": "Équipe {team} : {result}",
   "matches.teamTab": "Équipe {team} · {result}",
   "matches.teamUnreadable": "Un build de cette équipe est illisible",
   "matches.unfinished": "Inachevé",
+  "matches.winners": "Gagnants",
   "matches.won": "Gagné",
 
   "menu.characterBuilder": "Atelier de personnages",
@@ -1379,8 +1389,12 @@ export default {
   "storage.teamMemberCount": "Une équipe de {size} compte {size} membres, pas {found}.",
   "storage.teamNeedsName": "Donne un nom à l'équipe.",
   "storage.teamNoFormatVersion": "Cette équipe n'a pas de version de format utilisable.",
-  "storage.teamNotJson":
-    "Ce n'est pas du JSON valide. Colle l'équipe en entier, accolades comprises.",
+  "storage.teamCodeDamaged":
+    "Ce code d'équipe est tronqué ou abîmé. Copie à nouveau le code entier.",
+  "storage.teamCodeOld":
+    "Ce code d'équipe vient d'une ancienne version du jeu. Demande une copie à jour.",
+  "storage.teamNotCode":
+    "Ce n'est pas un code d'équipe. Colle le code entier, qui commence par VWT:.",
   "storage.teamNotObject": "Une équipe doit être un objet JSON.",
   "storage.teamPasted": {
     one: "{name} collé, {count} membre. Enregistre pour le garder.",
@@ -1499,41 +1513,44 @@ export default {
   "teamLobby.captainMark": "C",
   "teamLobby.claimTitle": "Prends un personnage",
   "teamLobby.closeBuildsDrawer": "Fermer tes Builds d'équipe",
-  "teamLobby.crumb": "Salon d'équipe",
-  "teamLobby.crumbTeam": "Salon d'équipe · Équipe {team}",
+  "teamLobby.crumb": "Sélection d'équipe",
   "teamLobby.drawerShowing": "Builds à {size} joueurs affichés",
   "teamLobby.drawerShowingHidden": {
     one: "Builds à {size} joueurs affichés · {count} autre masqué",
     many: "Builds à {size} joueurs affichés · {count} autres masqués",
     other: "Builds à {size} joueurs affichés · {count} autres masqués",
   },
+  "teamLobby.editBuild": "Modifier",
+  "teamLobby.editBuildLabel": "Modifier {name}",
   "teamLobby.escClose": "Esc ✕",
   "teamLobby.invalid": "Invalide",
   "teamLobby.leave": "Quitter",
   "teamLobby.noPlayableTeamBuilds":
     "Aucun de tes Builds d'équipe n'est jouable. Corriges-en un dans l'Atelier d'équipes.",
-  "teamLobby.noProposals": "Aucune proposition : une équipe préréglée au hasard joue",
   "teamLobby.noTeamBuildNamed": "Aucun Build d'équipe nommé « {query} ».",
   "teamLobby.noTeamBuildOf":
     "Aucun Build d'équipe à {size} joueurs — crées-en un dans l'Atelier d'équipes.",
   "teamLobby.noTeamBuilds": "Tu n'as aucun Build d'équipe. Crées-en un dans l'Atelier d'équipes.",
   "teamLobby.openSeat": "Libre : build {professions}",
+  "teamLobby.presetVote": "Équipe préréglée au hasard",
   "teamLobby.proposals": "Propositions",
-  "teamLobby.proposeBuild": "Proposer ce build",
+  "teamLobby.proposeBuild": "Proposer {name}",
   "teamLobby.proposed": "proposé",
   "teamLobby.proposerBuild": "Build d'équipe de {name}",
   "teamLobby.search": "Chercher dans tes Builds d'équipe…",
   "teamLobby.searchLabel": "Chercher dans tes Builds d'équipe",
   "teamLobby.seatLabel": "{professions} : {holder}",
   "teamLobby.seatsLine":
-    "Les places libres sont remplies à la fin du temps : joueurs d'abord, puis bots.",
+    "Les places libres sont prises par des bots dès que chaque joueur a une place.",
   "teamLobby.sitHere": "S'asseoir",
   "teamLobby.soloStarting": "Démarrage…",
   "teamLobby.soloTitle": "Choisis ton personnage",
   "teamLobby.spectating": "Les équipes choisissent leurs builds",
   "teamLobby.teamNote": "Équipe : {team}",
   "teamLobby.voteTitle": "Choisis un build d'équipe",
-  "teamLobby.withdrawProposal": "Retirer la proposition",
+  "teamLobby.waitingFor": "En attente de : {names}",
+  "teamLobby.waitingMore": "+{count} autres",
+  "teamLobby.withdrawProposal": "Retirer la proposition : {name}",
   "teamLobby.yourVote": "Ton vote ✓",
 
   "teamPlay.buildCodeLoad": "C'est un build seul. Charge-le dans l'Atelier de personnages.",
@@ -1657,6 +1674,33 @@ export default {
   "training.soundOn": "Son activé.",
   "training.you": "Toi",
 
+  "tutorial.bridge.down": "Le voilà qui descend ! Maintenant, traverse.",
+  "tutorial.bridge.ground": "D'ici en bas, tu ne la vois pas. Monte sur la corniche.",
+  "tutorial.bridge.hint": "Depuis la corniche, tire sur la cible derrière le mur.",
+  "tutorial.bridge.how":
+    "Appuie sur {keys} pour ton arc, puis fais deux clics droits sur la cible.",
+  "tutorial.bridge.intro": "Le pont est levé. Monte sur la corniche et sors ton arc avec {keys}.",
+  "tutorial.bridge.praise": "De haut, on voit plus loin.",
+  "tutorial.chamber.blessed":
+    "Toi et moi avons la Bénédiction du sanctuaire : quatre enchantements chacun, et un nouveau dès que l'un d'eux prend fin.",
+  "tutorial.chamber.hint":
+    "Prends la relique sur son socle près de la porte, et porte-la jusqu'au sanctuaire.",
+  "tutorial.chamber.how":
+    "Marche sur la relique pour la ramasser, puis monte sur le sanctuaire avec elle.",
+  "tutorial.chamber.intro":
+    "Un fantôme parle : « Apporte la relique au sanctuaire, voyageur, et reçois la Bénédiction du sanctuaire. »",
+  "tutorial.chamber.praise":
+    "Les enchantements te gardent dans le combat. Surveille-les aussi sur tes alliés.",
+  "tutorial.chamber.source": "Bénédiction du sanctuaire",
+  "tutorial.backdoor.hint": "Le levier est contre le mur du fond. Tire-le et passe.",
+  "tutorial.backdoor.how":
+    "Clic droit sur le levier, puis appuie sur {keys}, ou fais deux clics droits dessus.",
+  "tutorial.backdoor.intro":
+    "Un levier près de la porte du fond. Tire-le : notre chemin continue derrière.",
+  "tutorial.backdoor.opened":
+    "Les morts se lèvent pour combattre à nos côtés ! Ils me suivront jusqu'au front.",
+  "tutorial.backdoor.praise":
+    "Un levier, une porte et un portail. Regarde ce qu'un levier actionne.",
   "tutorial.call.hint": "Désigne un rat, et je frappe celui-là.",
   "tutorial.call.how":
     "Clic molette sur un rat, ou clic sur la barre de cible, pour le désigner. {keys} cible ce que ton équipe a désigné.",
@@ -1696,10 +1740,9 @@ export default {
     "Vote pour ton équipe, puis prends un personnage. Une fois les deux faits, ton groupe est dans la file.",
   "tutorial.menu.arena.queueDone": "Rejoins la file",
   "tutorial.menu.arena.signup":
-    "Ouvre Tes Builds d'équipe, choisis l'équipe que tu as créée et propose-la.",
+    "Ouvre Tes Builds d'équipe et choisis l'équipe que tu as créée pour la proposer.",
   "tutorial.menu.arena.signupDone": "Propose ton équipe",
-  "tutorial.menu.arena.signupTimeout":
-    "Le temps est écoulé, le salon a donc choisi une équipe pour toi.",
+  "tutorial.menu.arena.signupVotePicked": "Le vote a choisi une équipe pour toi.",
   "tutorial.menu.arena.size":
     "Règle la taille d'équipe sur 2v2. Seules des équipes de même taille s'affrontent.",
   "tutorial.menu.arena.sizeDone": "Choisis 2v2",
@@ -1810,6 +1853,11 @@ export default {
   "tutorial.stepIn.how": "Clic gauche sur le socle, ou marche avec {keys}.",
   "tutorial.stepIn.intro": "Viens, dans le téléporteur avec moi !",
   "tutorial.stepIn.praise": "Ensemble. Retiens ton souffle.",
+  "tutorial.touch.backdoorHow": "Touche le levier, puis touche-le encore pour le tirer.",
+  "tutorial.touch.bridgeHow":
+    "Touche le set d'armes 2, à gauche de tes compétences, puis touche la cible deux fois.",
+  "tutorial.touch.bridgeIntro":
+    "Le pont est levé. Monte sur la corniche et touche le set d'armes 2 pour ton arc.",
   "tutorial.touch.callHow": "Touche un rat, puis la barre de cible pour le désigner.",
   "tutorial.touch.callT": "C'est ça. Tu vises maintenant la cible désignée.",
   "tutorial.touch.climbHow": "Touche où te placer. Un appui long choisit le sol en dessous.",
@@ -1828,10 +1876,11 @@ export default {
   "tutorial.touch.wallHint": "Touche d'abord le mur, puis frappe-le.",
   "tutorial.touch.wallHow": "Touche le mur, puis touche-le encore pour le frapper.",
   "tutorial.touch.wallIntro": "Un mur bloque le sentier. Touche-le, puis frappe.",
-  "tutorial.tunnel.hint": "Descends les marches, traverse le tunnel, jusqu'à la marque.",
+  "tutorial.tunnel.hint":
+    "Descends les marches, traverse le tunnel, jusqu'à la marque. Évite la lave.",
   "tutorial.tunnel.how": "Clique les marches qui descendent, puis la marque après l'autre bout.",
-  "tutorial.tunnel.intro": "Chut. Ne le réveille pas. On passe dessous.",
-  "tutorial.tunnel.praise": "Pas un bruit. Les tunnels te cachent de ceux d'en haut.",
+  "tutorial.tunnel.intro": "Par le tunnel. Attention à la lave.",
+  "tutorial.tunnel.praise": "Les tunnels te cachent de ceux d'en haut, et la lave reste en bas.",
   "tutorial.tutor": "Tuteur",
   "tutorial.walk.hint": "Par ici ! Avance sur la marque lumineuse.",
   "tutorial.walk.how": "Clic gauche sur le sol, ou marche avec {keys}.",

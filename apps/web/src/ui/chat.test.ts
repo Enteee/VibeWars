@@ -123,6 +123,10 @@ class FakeElement {
     this.tagName = tagName;
   }
 
+  matches(selectors: string): boolean {
+    return selectors.split(", ").includes(this.tagName);
+  }
+
   readonly classList = {
     add: (name: string): void => {
       this.classList.toggle(name, true);
@@ -223,10 +227,12 @@ class FakeElement {
 
 const fakeDocument: {
   activeElement: FakeElement | null;
+  scrollingElement: null;
   createElement: (tag: string) => FakeElement;
   createDocumentFragment: () => FakeElement;
 } = {
   activeElement: null,
+  scrollingElement: null,
   createElement: (tag) => new FakeElement(tag),
   createDocumentFragment: () => new FakeElement(""),
 };
@@ -252,6 +258,8 @@ describe("mountChat: closed and open (#2018)", () => {
   let root: FakeElement;
   let input: FakeElement;
   let toggle: FakeElement;
+  /** Where the page was scrolled to, as `window.scrollTo` was last asked. */
+  let scrolledTo: [number, number] | undefined;
   const isOpen = (): boolean => root.classList.contains("is-open");
 
   beforeEach(() => {
@@ -261,7 +269,13 @@ describe("mountChat: closed and open (#2018)", () => {
     signets.clear();
     fakeDocument.activeElement = null;
     vi.stubGlobal("document", fakeDocument);
+    scrolledTo = undefined;
     vi.stubGlobal("window", {
+      document: fakeDocument,
+      visualViewport: null,
+      scrollTo: (x: number, y: number) => {
+        scrolledTo = [x, y];
+      },
       addEventListener: (_type: string, listener: (event: unknown) => void) => {
         windowListeners.push(listener);
       },
@@ -360,6 +374,14 @@ describe("mountChat: closed and open (#2018)", () => {
     expect(input.placeholder).toBe(t("chat.placeholder"));
     toggle.click();
     expect(isOpen()).toBe(false);
+  });
+
+  it("puts the page back at its top as it closes, where a phone's keyboard scrolled it (#4488)", () => {
+    toggle.click();
+    scrolledTo = undefined;
+    input.dispatch("keydown", key("Escape"));
+    expect(scrolledTo).toEqual([0, 0]);
+    expect(fakeDocument.activeElement).toBeNull();
   });
 
   it("opens on Enter from the page", () => {

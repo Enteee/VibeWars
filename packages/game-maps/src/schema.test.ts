@@ -1213,11 +1213,32 @@ describe("ghost maps (#2689)", () => {
       expect(() =>
         validateMapData({ ...validMap, breakables: [{ ...crack, health: 99 }] }),
       ).toThrow(/health/);
+      // A target (#4527) falls to one shot; it still has some.
+      expect(() =>
+        validateMapData({ ...validMap, breakables: [{ ...crack, health: 1, target: true }] }),
+      ).not.toThrow();
+      expect(() =>
+        validateMapData({ ...validMap, breakables: [{ ...crack, health: 0, target: true }] }),
+      ).toThrow(/health/);
       expect(() =>
         validateMapData({ ...validMap, breakables: [{ ...crack, health: 5001 }] }),
       ).toThrow(/health/);
       expect(() => validateMapData({ ...validMap, breakables: [crack, crack] })).toThrow(
         /breakable id crack is used twice/,
+      );
+    });
+
+    it("opens a gate on a breakable the map has, and on no other (#4527)", () => {
+      const felled = {
+        ...barrier,
+        id: "bridge",
+        opener: { kind: "breakable", breakable: "crack" },
+      };
+      expect(() =>
+        validateMapData({ ...validMap, gates: [felled], breakables: [crack] }),
+      ).not.toThrow();
+      expect(() => validateMapData({ ...validMap, gates: [felled] })).toThrow(
+        /gate bridge opens on breakable crack, which the map has not/,
       );
     });
 
@@ -2010,6 +2031,18 @@ describe("decor (#4013)", () => {
     );
   });
 
+  it("takes a fallen body (#4553) in each of its four poses, never a fifth", () => {
+    const body = (variant: number) =>
+      prop({
+        id: `fallen-${String(variant)}`,
+        kind: "fallen-body",
+        variant,
+        at: { x: 700 + variant * 60, y: 900 },
+      });
+    accepts([0, 1, 2, 3].map(body));
+    refuses([body(4)], /decor\.0\.variant/);
+  });
+
   it("lets a reed stand in shallow water, never in deep (#4019)", () => {
     const reed = (at: { x: number; y: number }) => prop({ id: "reed", kind: "reed", at });
     const marsh = {
@@ -2183,6 +2216,14 @@ describe("water (#2983)", () => {
   it("is optional, and may be deep or shallow, a rectangle or a polygon", () => {
     expect(validateMapData(layerTest).water).toBeUndefined();
     accepts([pond(), pond({ id: "ford", depth: "shallow", area: round(MAX_WATER_POINTS) })]);
+  });
+
+  it("takes a deep basin and refuses a shallow one (#4381)", () => {
+    accepts([pond({ basin: true })]);
+    refuses(
+      [pond({ basin: true, depth: "shallow" })],
+      /water\.0\.basin: water pond is a basin, so it must be deep/,
+    );
   });
 
   it("refuses more points than a curved shore needs, and more bodies than a map draws", () => {
@@ -2800,16 +2841,44 @@ describe("overhangs (#3293)", () => {
     refuses({ overhangs: many }, /overhangs/);
   });
 
-  it("refuses a footprint wholly off the ground, and lets one hang over its edge", () => {
+  it("refuses a footprint over the ground's edge or off it, and takes one inside (#4550)", () => {
     const off = {
       ...awning("off"),
       footprint: { kind: "rect", x: -300, y: 300, width: 120, height: 80 },
     };
-    refuses({ overhangs: [off] }, /overhang off must hang over the ground's outline/);
+    refuses({ overhangs: [off] }, /overhang off must be inside the ground's outline/);
     const edge = {
       ...awning("edge"),
       footprint: { kind: "rect", x: -60, y: 300, width: 120, height: 80 },
     };
-    expect(validateMapData({ ...layerTest, overhangs: [edge] }).overhangs).toHaveLength(1);
+    refuses({ overhangs: [edge] }, /overhang edge must be inside the ground's outline/);
+    expect(validateMapData({ ...layerTest, overhangs: [awning("inside")] }).overhangs).toHaveLength(
+      1,
+    );
+  });
+
+  it("refuses one whose corners are on the ground but whose side crosses the outline (#4550)", () => {
+    // A notch down from the top edge, its tip under the awning's top side.
+    const notched = {
+      kind: "outline",
+      outline: [
+        { x: 0, y: 0 },
+        { x: 480, y: 0 },
+        { x: 560, y: 340 },
+        { x: 640, y: 0 },
+        { x: 1600, y: 0 },
+        { x: 1600, y: 800 },
+        { x: 0, y: 800 },
+      ],
+      outside: "rock",
+    };
+    refuses(
+      { bounds: notched, overhangs: [awning("notch")] },
+      /overhang notch must be inside the ground's outline/,
+    );
+    const clear = awning("clear", 1, 900);
+    expect(
+      validateMapData({ ...layerTest, bounds: notched, overhangs: [clear] }).overhangs,
+    ).toHaveLength(1);
   });
 });

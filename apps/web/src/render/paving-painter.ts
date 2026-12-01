@@ -1,5 +1,6 @@
 import { pointInPolygon, type Vec2 } from "@vibewars/game-core";
-import type { MapPaving } from "@vibewars/game-maps/schema";
+import { roughenPolygon } from "@vibewars/game-maps/roughen";
+import type { MapData, MapPaving } from "@vibewars/game-maps/schema";
 
 import { type PavingLookColours, type StonePavingLook, shade } from "./arena-palette.js";
 import { shapeOutline } from "./layer-surfaces.js";
@@ -41,6 +42,8 @@ export interface PavingDrawing {
   readonly outline: readonly Vec2[];
   /** The stones, slabs and pebbles, each a closed outline drawn by a `fill`. */
   readonly stones: readonly (readonly Vec2[])[];
+  /** The few come loose over its edge (#4304), drawn as its stones are. */
+  readonly loose: readonly (readonly Vec2[])[];
   readonly commands: readonly PavingCommand[];
 }
 
@@ -73,6 +76,41 @@ export function isStonePaving(paving: MapPaving): paving is StonePaving {
   return paving.look !== "lava";
 }
 
+/**
+ * `map`'s pavings, each laid in stones roughened with the study's paving
+ * numbers (#4304, `ROUGHEN.paving`): a ragged bed, not a ruled one. Paving
+ * is render-only, so this runs when the map loads and is never stored. A
+ * paving keeps meeting the pavings it met, and one the roughening cannot
+ * fit stays as authored. Lava is a molten zone's ground and keeps its
+ * zone's shape.
+ */
+export function roughPavings(
+  map: Pick<MapData, "id" | "width" | "height">,
+  pavings: readonly MapPaving[],
+): readonly MapPaving[] {
+  const outlines = pavings.map((paving) => shapeOutline(paving.area));
+  return pavings.map((paving, at) => {
+    const outline = outlines[at];
+    if (!isStonePaving(paving) || outline === undefined) {
+      return paving;
+    }
+    const others = outlines.filter((_, k) => k !== at);
+    const sameLayer = outlines.filter((_, k) => k !== at && pavings[k]?.layer === paving.layer);
+    const rough = roughenPolygon(outline, {
+      mapId: map.id,
+      elementId: paving.id,
+      kind: "paving",
+      keepOut: [],
+      pinned: others,
+      siblings: sameLayer,
+      within: { width: map.width, height: map.height },
+    });
+    return rough === undefined
+      ? paving
+      : { ...paving, area: { kind: "polygon", points: rough.points } };
+  });
+}
+
 /** `paving`'s draw commands, in `colours`. */
 export function pavingDrawing(paving: StonePaving, colours: PavingLookColours): PavingDrawing {
   const outline = shapeOutline(paving.area);
@@ -86,6 +124,7 @@ export function pavingDrawing(paving: StonePaving, colours: PavingLookColours): 
   };
   const random = seeded(pavingSeed(paving.id));
   const stones = LAY[paving.look](outline, area, random);
+  const loose = looseStones(outline, random);
   const commands: PavingCommand[] = [];
   const fill = (colour: number, alpha: number, points: readonly Vec2[]): void => {
     commands.push({ kind: "fill", colour, alpha, points });
@@ -104,7 +143,7 @@ export function pavingDrawing(paving: StonePaving, colours: PavingLookColours): 
   } else {
     fill(colours.bed, 1, outline);
   }
-  for (const stone of stones) {
+  const lay = (stone: readonly Vec2[]): void => {
     const darker = random() * 0.18;
     fill(
       colours.rim,
@@ -119,11 +158,14 @@ export function pavingDrawing(paving: StonePaving, colours: PavingLookColours): 
       fill(0x000000, darker, stone);
     }
     fill(colours.light, 0.35, shrunk(stone, 0.55, { x: -0.6, y: -0.8 }));
-  }
+  };
+  stones.forEach(lay);
   if (paving.look !== "dirt") {
     // A darker rim, so a road is laid in the ground, not pasted on it.
     stroke(colours.rim, 0.55, 2);
   }
+  // The loose ones last, over the bed's edge: the road frays into the ground (#4304).
+  loose.forEach(lay);
   return {
     bounds: {
       x: area.x - PAVING_EDGE,
@@ -133,6 +175,7 @@ export function pavingDrawing(paving: StonePaving, colours: PavingLookColours): 
     },
     outline,
     stones,
+    loose,
     commands,
   };
 }
@@ -220,6 +263,33 @@ function rows(
       x += length - width;
     }
   }
+  return stones;
+}
+
+/** World units of a paving's edge per loose stone: a few, never a border. */
+const LOOSE_STONE_SPACING = 60;
+
+/**
+ * A few small stones astride `outline` (#4304), come loose from the bed:
+ * reaching under `PAVING_EDGE` past it, so inside the drawing's bounds.
+ */
+function looseStones(outline: readonly Vec2[], random: Random): (readonly Vec2[])[] {
+  const stones: (readonly Vec2[])[] = [];
+  outline.forEach((a, at) => {
+    const b = outline[(at + 1) % outline.length] ?? a;
+    if (random() >= Math.hypot(b.x - a.x, b.y - a.y) / LOOSE_STONE_SPACING) {
+      return;
+    }
+    const along = random();
+    const size = 1.5 + random() * 1.5;
+    const centre = { x: a.x + (b.x - a.x) * along, y: a.y + (b.y - a.y) * along };
+    stones.push(
+      rounded(
+        { x: centre.x - size, y: centre.y - size * 0.75, width: size * 2, height: size * 1.5 },
+        size * 0.5,
+      ),
+    );
+  });
   return stones;
 }
 

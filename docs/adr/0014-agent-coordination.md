@@ -192,17 +192,37 @@ The other three are worth naming because they are design-level, not typos:
   exceptional; an `ECONNRESET` killed the process. Network failures now retry
   with backoff while Telegram-level errors still propagate.
 
-### Branch pruning (#3533)
+### Branch pruning (#3533, #4507)
 
 The repository collects a remote branch per pull request. hubd prunes them
-(`scripts/bots/hub-branches.mjs`): heads of merged PRs, heads of PRs closed
-unmerged over 14 days ago, `bot/*` branches already in main, and `bot/*`
-branches idle for 14 days. Branches of open PRs, `main` and `release/*` are
-never touched. Agents never delete: the `--delete-branch` ban stays, because
-a branch an agent deletes can be work another agent was about to push. Only
-hubd deletes, over REST with its own credential, and re-reads each ref just
-before so a branch pushed to since is kept. `hub branch prune --dry-run` shows
-what would go; the manager's `hub branch prune` runs the daily sweep now.
+(`scripts/bots/hub-branches.mjs`). A branch is kept while it has an open PR,
+a card in Ready, In Progress, In Review, QA or Blocked names it (by its PR's
+`Closes #N` or a number in its name), or it is `main`, `gh-pages` or
+`release/*`. Of the rest, a `bot/*` branch goes by itself if its PR merged,
+its PR was closed unmerged over 7 days ago, it is in main, or it has no PR and
+no commit for 7 days. Any other branch the rules select is only proposed to
+the operator. Agents never delete: the `--delete-branch` ban stays, because a
+branch an agent deletes can be work another agent was about to push. Only hubd
+deletes, over REST with its own credential, re-reads each ref just before so a
+branch pushed to since is kept, and logs each deletion in
+`.bots/branch-deletions.jsonl`.
+
+`hub branch prune --dry-run` shows what would go; the manager's
+`hub branch prune` runs the daily sweep now. The cicd-engineer's
+`hub branch delete [--dry-run] <branch>...` refuses a branch a keep rule
+holds and otherwise posts a proposal in the Operator topic with Delete and
+Keep buttons (`hub-branch-proposal.mjs`). The tap is written by the sidecar to
+`link/branch-decision.json`; hubd deletes only after Delete, re-checks the
+keep rules first, and a proposal unanswered for 24 hours lapses. A Delete is
+answered at once, "Deleting n branches…" on the toast and the message, and
+hubd deletes off its main loop, so every agent is served meanwhile (#4518).
+A branch that fails, or that a keep rule now holds, is listed and the rest go
+on; only a rate limit stops the run. The message and the proposer then get
+"Deleted k of n" with each failure and why. A hubd restart mid-run closes the
+proposal as interrupted, after how many (`.bots/branch-run.json`). A Keep is
+remembered per tip, so the daily sweep does not ask again until it moves. The
+reboot proposal (#960) still has its own files; it has not been moved onto
+this mechanism.
 
 ## Alternatives Considered
 

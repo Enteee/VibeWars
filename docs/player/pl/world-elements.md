@@ -66,17 +66,22 @@ przykład _Dźwignia · otwiera bronę_.
 Niektóre bramy otwiera zamiast tego **płyta naciskowa**: kamienny krąg, który
 zapada się i robi się mosiężny, dopóki ktoś na nim stoi. Brama zamyka się,
 gdy zejdzie z niej ostatnia osoba, a płyta znów ją otwiera pół sekundy
-później. Niektóre płyty reagują tylko na jedną drużynę.
+później. Niektóre płyty reagują tylko na jedną drużynę: taka płyta nosi
+kształt i kolor tej drużyny, a brama, którą otwiera, pokazuje ten sam
+kształt.
 
 ## Portale
 
 Wejdź w **portal**, a od razu znajdziesz się przy jego wyjściu. Portal działa
 tylko w jedną stronę. Działający portal to krąg kamieni runicznych wokół
-turkusowego wiru; wyłączony to ciemna misa z przerywanym szarym pierścieniem,
+świecącego wiru, a jego wyjście świeci tym samym kolorem, więc na mapie
+z kilkoma portalami poznasz, które wyjście należy do którego. Wyłączony to ciemna misa z przerywanym szarym pierścieniem,
 a dźwignia może go włączyć. Gdy przybywasz, chwilę tę znaczą biały błysk
 i rozchodzący się pierścień. Po skoku przez kilka sekund żaden portal nie
 przeniesie cię ponownie, więc nie możesz od razu odbić się z powrotem;
-każdy inny wciąż może przejść.
+każdy inny wciąż może przejść. Póki czekasz, portale wyglądają dla ciebie
+na przygaszone, a wokół każdego wypełnia się cienki łuk; gdy się zamknie,
+znów cię przeniosą.
 
 ## Migoczące bramy i popękane mury
 
@@ -114,12 +119,12 @@ ani obrażeń.
 
 ## Tunele
 
-![Z góry tunel zdradza szew z kratowymi szczelinami; przerywany pierścień to gracz w środku](../img/layers-tunnel.png)
+![Z wciśniętym Alt linia pokazuje, którędy biegnie tunel; przerywany pierścień to gracz w środku](../img/layers-tunnel.png)
 
-Niektóre przejścia biegną pod ziemią. Z góry wpuszczona w grunt spoina z
-otworami kraty pokazuje, którędy biegnie takie przejście, a światła na
-jego obu końcach do siebie pasują: zejdź przy ciepłym świetle, a
-wyjdziesz przy ciepłym świetle.
+Niektóre przejścia biegną pod ziemią. Przytrzymaj **Alt** albo
+przytrzymaj palec na ekranie dotykowym, aby zobaczyć, którędy biegną.
+Światła na obu końcach tunelu do siebie pasują: zejdź przy ciepłym
+świetle, a wyjdziesz przy ciepłym świetle.
 
 ## Mosty zwodzone, mosty linowe i ukryte przejścia
 

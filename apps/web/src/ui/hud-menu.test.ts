@@ -1,6 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { attachHudMenu, type HudElements, type HudMenu, type LeaveControl } from "./hud.js";
+import { t } from "../i18n/index.js";
+import {
+  attachHudMenu,
+  attachWarmup,
+  type HudElements,
+  type HudMenu,
+  type HudWarmup,
+  type LeaveControl,
+} from "./hud.js";
+import { TOPBAR_FOLD_GLYPH } from "./kit.js";
 import { attachTopbarPopover } from "./topbar-popover.js";
 
 type Listener = (event: FakeEvent) => void;
@@ -13,13 +22,57 @@ interface FakeEvent {
 /** Just enough DOM for ☰ and its list; the unit tests run in Node. */
 class FakeElement {
   hidden = false;
+  className = "";
   parent: FakeElement | undefined;
   readonly children: FakeElement[] = [];
   readonly attributes = new Map<string, string>();
   readonly listeners = new Map<string, Listener[]>();
+  private text = "";
+
+  get textContent(): string {
+    return this.text;
+  }
+
+  set textContent(text: string) {
+    this.replaceChildren();
+    this.text = text;
+  }
+
+  get title(): string {
+    return this.attributes.get("title") ?? "";
+  }
+
+  set title(title: string) {
+    this.attributes.set("title", title);
+  }
 
   setAttribute(name: string, value: string): void {
     this.attributes.set(name, value);
+  }
+
+  removeAttribute(name: string): void {
+    this.attributes.delete(name);
+  }
+
+  replaceChildren(...nodes: FakeElement[]): void {
+    for (const child of [...this.children]) {
+      child.remove();
+    }
+    this.text = "";
+    for (const node of nodes) {
+      this.appendChild(node);
+    }
+  }
+
+  /** The first button under it: the only selector the HUD asks of it. */
+  querySelector(selector: "button"): FakeButton | null {
+    for (const child of this.children) {
+      const found = child instanceof FakeButton ? child : child.querySelector(selector);
+      if (found !== null) {
+        return found;
+      }
+    }
+    return null;
   }
 
   addEventListener(type: string, listener: Listener): void {
@@ -81,6 +134,9 @@ class FakeButton extends FakeElement {}
 const page = {
   activeElement: undefined as FakeElement | undefined,
   listeners: new Map<string, Listener[]>(),
+  createElement(): FakeElement {
+    return new FakeElement();
+  },
   addEventListener(type: string, listener: Listener): void {
     this.listeners.set(type, [...(this.listeners.get(type) ?? []), listener]);
   },
@@ -92,7 +148,10 @@ const page = {
   },
 };
 
-type MenuParts = Pick<HudElements, "menuToggle" | "menu" | "leave" | "help" | "options" | "music">;
+type MenuParts = Pick<
+  HudElements,
+  "menuToggle" | "menu" | "leaveQueue" | "leave" | "help" | "options" | "music"
+>;
 
 interface Rig {
   readonly hud: MenuParts;
@@ -100,6 +159,7 @@ interface Rig {
   readonly toggle: FakeButton;
   readonly list: FakeElement;
   readonly leaveRow: FakeElement;
+  readonly leaveQueue: FakeButton;
   readonly mute: FakeButton;
   readonly help: FakeButton;
   readonly asking: () => boolean;
@@ -114,6 +174,8 @@ function rig(): Rig {
   const toggle = controls.appendChild(new FakeButton());
   const list = controls.appendChild(new FakeElement());
   list.hidden = true;
+  const leaveQueue = list.appendChild(new FakeButton());
+  leaveQueue.hidden = true;
   const leaveRow = list.appendChild(new FakeElement());
   leaveRow.appendChild(new FakeButton());
   const mute = list.appendChild(new FakeButton());
@@ -134,6 +196,7 @@ function rig(): Rig {
   const hud = {
     menuToggle: toggle,
     menu: list,
+    leaveQueue,
     leave: leaveRow,
     help,
     options,
@@ -145,6 +208,7 @@ function rig(): Rig {
     toggle,
     list,
     leaveRow,
+    leaveQueue,
     mute,
     help,
     asking: () => open,
@@ -276,5 +340,60 @@ describe("the match's ☰ (#3923)", () => {
     menu.dispose();
     outside.press("pointerdown");
     expect(list.hidden).toBe(false);
+  });
+});
+
+describe("the match's ☰ in a warmup (#4416)", () => {
+  const warmup = (canLeave: boolean): HudWarmup => ({
+    title: "Warmup — still in the queue for Team Arena (0:42 waited)",
+    canLeave,
+  });
+
+  it("turns as the queue's ring, its line the tooltip, and Leave Queue is the list's first row", () => {
+    const { hud, toggle, list, leaveQueue } = rig();
+    const left = vi.fn();
+    const setWarmup = attachWarmup(hud, left);
+    setWarmup(warmup(true));
+    expect(toggle.children.map((child) => child.className)).toEqual(["topbar-queue-ring"]);
+    expect(toggle.title).toBe(warmup(true).title);
+    expect(toggle.attributes.get("aria-label")).toBe(t("hud.menuWarmup"));
+    expect(leaveQueue.hidden).toBe(false);
+    expect(list.children[0]).toBe(leaveQueue);
+    leaveQueue.press("click");
+    expect(left).toHaveBeenCalledTimes(1);
+    // The line ticks; the ring stays the one ring.
+    setWarmup({ ...warmup(true), title: "later" });
+    expect(toggle.title).toBe("later");
+    expect(toggle.children).toHaveLength(1);
+  });
+
+  it("is ☰ again once the warmup is over, no tooltip and no row", () => {
+    const { hud, toggle, leaveQueue } = rig();
+    const setWarmup = attachWarmup(hud, () => undefined);
+    setWarmup(warmup(true));
+    setWarmup(undefined);
+    expect(toggle.children).toEqual([]);
+    expect(toggle.textContent).toBe(TOPBAR_FOLD_GLYPH);
+    expect(toggle.attributes.get("aria-label")).toBe(t("hud.menu"));
+    expect(toggle.attributes.has("title")).toBe(false);
+    expect(leaveQueue.hidden).toBe(true);
+  });
+
+  it("shows a guest the ring but no Leave Queue", () => {
+    const { hud, toggle, leaveQueue } = rig();
+    attachWarmup(hud, () => undefined)(warmup(false));
+    expect(toggle.children.map((child) => child.className)).toEqual(["topbar-queue-ring"]);
+    expect(leaveQueue.hidden).toBe(true);
+  });
+
+  it("moves focus on Leave Queue to leave's row when the warmup ends, the list still open", () => {
+    const { hud, menu, leaveQueue, leaveRow } = rig();
+    const setWarmup = attachWarmup(hud, () => undefined);
+    setWarmup(warmup(true));
+    menu.open();
+    leaveQueue.focus();
+    setWarmup(undefined);
+    expect(menu.isOpen()).toBe(true);
+    expect(page.activeElement).toBe(leaveRow.children[0]);
   });
 });

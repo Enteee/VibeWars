@@ -193,6 +193,10 @@ if (argv[0] === "whoami") {
   console.log(`  ${wiki.allow ? "yes" : "no "}  read GW1 wiki pages and their history (hub wiki)`);
   const prune = authorize(ROLE, { kind: "branch", argv: ["prune"] }, { acting: ACTING });
   console.log(`  ${prune.allow ? "yes" : "no "}  prune stale branches (hub branch prune)`);
+  const propose = authorize(ROLE, { kind: "branch", argv: ["delete", "x"] }, { acting: ACTING });
+  console.log(
+    `  ${propose.allow ? "yes" : "no "}  ask the operator to delete branches (hub branch delete)`,
+  );
   const ranks = authorize(ROLE, { kind: "rank", argv: ["1", "top"] }, { acting: ACTING });
   console.log(`  ${ranks.allow ? "yes" : "no "}  order the board (board rank)`);
 

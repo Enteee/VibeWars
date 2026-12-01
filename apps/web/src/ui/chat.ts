@@ -7,6 +7,7 @@ import { chatIcon } from "./icons.js";
 import { button, h, iconButton } from "./kit.js";
 import { isOptionsWindowOpen } from "./options-screen.js";
 import { SIGNET_ROW_PX, signedText, signetElement } from "./player-label.js";
+import { settlePage } from "./visual-viewport.js";
 
 /**
  * Chat (#479): the panel at the lower left, in the lobby, on the menu's
@@ -317,6 +318,9 @@ export function mountChat(deps: ChatDeps): ChatPanel {
     } else {
       input.value = "";
       input.blur();
+      // Where the keyboard scrolled the page to, it does not scroll back
+      // from (#4488): the HUD under it would stay over black.
+      settlePage(window);
     }
   };
   setOpen(false);

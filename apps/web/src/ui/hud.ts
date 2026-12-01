@@ -202,8 +202,10 @@ export interface HudElements {
   readonly controls: HTMLElement;
   /** ☰, which opens and shuts `menu`; `attachHudMenu` drives the two. */
   readonly menuToggle: HTMLButtonElement;
-  /** The list under ☰: leave, mute, Help, Options, fullscreen and music, in that order. */
+  /** The list under ☰: Leave Queue in a warmup, leave, mute, Help, Options, fullscreen and music, in that order. */
   readonly menu: HTMLElement;
+  /** Leave Queue (#4416), the list's first row while a warmup's queue may be left; `attachWarmup` shows it. */
+  readonly leaveQueue: HTMLButtonElement;
   /** Sound on or off (#112); `renderMute` keeps it showing which. */
   readonly mute: HTMLButtonElement;
   /** Opens the jukebox (#372), showing whether the music is muted. */
@@ -293,12 +295,20 @@ export function createHud(
   menuToggle.setAttribute("aria-expanded", "false");
   const menu = element("div", "hud-menu", controls);
   menu.hidden = true;
-  const leave = element("div", "hud-leave", menu);
   const row = (className: string, label: string, icon = ""): HTMLButtonElement => {
     const node = menu.appendChild(iconButton(className, label, icon));
     element("span", "hud-menu-label", node).textContent = label;
     return node;
   };
+  // A warmup's queue (#4416), above leave: the queue's ring is its icon.
+  const leaveQueue = menu.appendChild(document.createElement("button"));
+  leaveQueue.type = "button";
+  leaveQueue.className = "hud-leave-queue";
+  leaveQueue.setAttribute("aria-label", t("queue.leaveQueue"));
+  leaveQueue.appendChild(queueRing());
+  element("span", "hud-menu-label", leaveQueue).textContent = t("queue.leaveQueue");
+  leaveQueue.hidden = true;
+  const leave = element("div", "hud-leave", menu);
   const mute = row("hud-mute", t("hud.muteSounds"));
   const help = row("hud-help", t("hud.help"), helpIcon());
   help.setAttribute("aria-haspopup", "dialog");
@@ -472,6 +482,7 @@ export function createHud(
     controls,
     menuToggle,
     menu,
+    leaveQueue,
     mute,
     music,
     leave,
@@ -840,7 +851,12 @@ export function objectTargetName(
     return leverName(switches.find((lever) => lever.id === targetId)?.targets ?? []);
   }
   if (targetId !== undefined && breakableIdOf(targetId) !== undefined) {
-    return targetWall(targetId, breakables) === undefined ? undefined : t("hud.breakableWall");
+    const wall = targetWall(targetId, breakables);
+    if (wall === undefined) {
+      return undefined;
+    }
+    // A target a gate hangs on (#4527) is no wall.
+    return t(wall.target === undefined ? "hud.breakableWall" : "hud.breakableTarget");
   }
   const relic = targetId === undefined ? undefined : relicTeamOf(targetId);
   if (relic !== undefined) {
@@ -1741,6 +1757,54 @@ export function renderLeave(hud: HudElements, onLeave: () => void, ranked: boole
   };
   control.close();
   return control;
+}
+
+/** The queue's turning ring (#2743), as the top bar shows it. */
+function queueRing(): HTMLElement {
+  const ring = document.createElement("span");
+  ring.className = "topbar-queue-ring";
+  return ring;
+}
+
+/** A warmup as ☰ shows it (#4416): the queue's line, and whether this tab may leave the queue. */
+export interface HudWarmup {
+  readonly title: string;
+  readonly canLeave: boolean;
+}
+
+/**
+ * While the match is a warmup (#4416), ☰ is the queue's ring, the queue's
+ * line its tooltip, and the list's first row is Leave Queue, which calls
+ * `onLeaveQueue`. None puts ☰ back. The row going takes focus to leave's.
+ * The line changes each second, so it stays out of the button's name.
+ */
+export function attachWarmup(
+  hud: Pick<HudElements, "menuToggle" | "leaveQueue" | "leave">,
+  onLeaveQueue: () => void,
+): (warmup: HudWarmup | undefined) => void {
+  hud.leaveQueue.addEventListener("click", onLeaveQueue);
+  let warming = false;
+  return (warmup) => {
+    if (warmup === undefined) {
+      if (warming) {
+        hud.menuToggle.textContent = TOPBAR_FOLD_GLYPH;
+        hud.menuToggle.setAttribute("aria-label", t("hud.menu"));
+        hud.menuToggle.removeAttribute("title");
+      }
+    } else {
+      if (!warming) {
+        hud.menuToggle.replaceChildren(queueRing());
+        hud.menuToggle.setAttribute("aria-label", t("hud.menuWarmup"));
+      }
+      hud.menuToggle.title = warmup.title;
+    }
+    warming = warmup !== undefined;
+    const canLeave = warmup?.canLeave === true;
+    if (!canLeave && document.activeElement === hud.leaveQueue) {
+      hud.leave.querySelector("button")?.focus();
+    }
+    hud.leaveQueue.hidden = !canLeave;
+  };
 }
 
 /** The match's ☰ (#3923), as the keyboard and the match drive it. */

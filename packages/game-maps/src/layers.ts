@@ -97,6 +97,7 @@ export function matchZones(map: MapData): MatchZone[] {
 
 /** `map`'s gates, as the simulation takes them (#2691, #3025), in its order, each on its wall's layer. */
 export function matchGates(map: MapData): GateField[] {
+  const breakables = (map.breakables ?? []).map(({ id }) => id);
   return map.gates.map(({ wall, opener, blocks }) => ({
     segments: wallToSegments(wall),
     layer: wall.layer,
@@ -104,7 +105,9 @@ export function matchGates(map: MapData): GateField[] {
     opener:
       opener.kind === "plate"
         ? { kind: "plate", plate: opener.plate, team: opener.team }
-        : { kind: "switch" },
+        : opener.kind === "breakable"
+          ? { kind: "breakable", breakable: breakables.indexOf(opener.breakable) }
+          : { kind: "switch" },
   }));
 }
 

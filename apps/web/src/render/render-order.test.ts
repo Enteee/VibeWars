@@ -88,7 +88,7 @@ describe("renderOrder (#2810, section 8: 12)", () => {
       { kind: "support", deckLayer: layer },
       { kind: "side-face", deckLayer: layer },
       { kind: "tunnel-cover", deckLayer: layer },
-      { kind: "tunnel-grain", deckLayer: layer, part: "lines" },
+      { kind: "tunnel-grain", deckLayer: layer },
       { kind: "lip-grain", deckLayer: layer, part: "lines" },
       { kind: "tunnel-seam", deckLayer: layer },
       { kind: "deck-texture", deckLayer: layer },
@@ -232,7 +232,7 @@ describe("the elevation offset (ADR-0051)", () => {
     );
   });
 
-  it("draws the ground's grain over the floor, its grid over the grain, both under the pits and the paving (#3484)", () => {
+  it("draws the ground's grain over the floor, its edge over the grain, both under the pits and the paving (#3484)", () => {
     const order: readonly RenderItem[] = [
       { kind: "ground-grain", part: "stencil" },
       { kind: "ground-grain", part: "floor" },
@@ -247,12 +247,11 @@ describe("the elevation offset (ADR-0051)", () => {
     expect(new Set(depths).size).toBe(depths.length);
   });
 
-  it("draws a patch's grain over its ground and its grid over the grain, under the deck (#3484)", () => {
+  it("draws a patch's grain over its ground, and a lip's edge over its grain, under the deck (#3484)", () => {
     for (const deckLayer of [1, 2]) {
       const order: readonly RenderItem[] = [
         { kind: "tunnel-cover", deckLayer },
-        { kind: "tunnel-grain", deckLayer, part: "grain" },
-        { kind: "tunnel-grain", deckLayer, part: "lines" },
+        { kind: "tunnel-grain", deckLayer },
         { kind: "deck", deckLayer },
         { kind: "lip-grain", deckLayer, part: "grain" },
         { kind: "lip-grain", deckLayer, part: "lines" },

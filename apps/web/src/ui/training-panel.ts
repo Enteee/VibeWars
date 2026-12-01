@@ -732,6 +732,7 @@ export function createTrainingPanel(): TrainingPanel {
         gateLayers: setup.structure.gateLayers,
         gateLooks: setup.structure.gateLooks,
         switchTargets: setup.structure.switchTargets,
+        breakableTargets: setup.structure.breakableTargets,
       },
       blocking: gateWalls(
         setup.map.gates,
@@ -1128,6 +1129,7 @@ export function createTrainingPanel(): TrainingPanel {
             knockdowns,
             session.blocking(latestMatch.gates, latestMatch.breakables).walls,
             session.shrines,
+            undefined,
             undefined,
             undefined,
             session.gated,

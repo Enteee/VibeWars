@@ -45,6 +45,7 @@ Disse taster er faste:
 
 - **Venstreklik** på jorden for at gå derhen. Uden Shift går du kun med venstre knap.
 - På baner med hævede platforme går et venstreklik til den overflade, du ser, og **Alt + venstreklik** til jorden under den. En ring under markøren markerer en platform, en stiplet ring jorden. Over en tunnel går et venstreklik til det niveau, du er på. **Alt + venstreklik** går aldrig over det niveau, du står på: fra jorden går det ned i tunnelen, og i en tunnel bliver det der.
+- Hold **Alt** nede for at se tunnelerne under jorden.
 
 ![En fuld ring markerer et klik på dækket, en stiplet ring et klik på jorden under det](../img/alt-click.png)
 
@@ -83,6 +84,7 @@ På en telefon eller en tablet, i en kamp og på træningsbanen:
   ved siden af en karakter finder den stadig. Et tryk på dig selv går til
   det sted eller vælger den flagstand eller det håndtag, du står på.
 - **Tryk og hold** for at gå til jorden under en afsats eller bro, som Alt+klik.
+- **Tryk og hold** viser også tunnelerne under jorden.
 - **Træk** med én finger for at se dig omkring; slip, og billedet glider
   tilbage til dig. **Knib** for at zoome.
 - **Tryk** på en evne på bjælken for at bruge den på dit mål.

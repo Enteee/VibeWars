@@ -6,6 +6,9 @@ import type { MessageKey } from "../i18n/index.js";
  * Touch section gives. A line not here reads the same with a finger.
  */
 const TOUCH_LINES: Partial<Readonly<Record<MessageKey, MessageKey>>> = {
+  "tutorial.backdoor.how": "tutorial.touch.backdoorHow",
+  "tutorial.bridge.how": "tutorial.touch.bridgeHow",
+  "tutorial.bridge.intro": "tutorial.touch.bridgeIntro",
   "tutorial.call.how": "tutorial.touch.callHow",
   "tutorial.call.t": "tutorial.touch.callT",
   "tutorial.climb.how": "tutorial.touch.climbHow",

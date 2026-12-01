@@ -1,8 +1,14 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
+import { en } from "../apps/web/src/i18n/en.js";
+import arUi from "../apps/web/src/i18n/locales/ar/ui.js";
+import ruUi from "../apps/web/src/i18n/locales/ru/ui.js";
 import { key } from "./keys.js";
 import { hudMenuRow } from "./helpers/hud-menu.js";
+import { openLibraryGroup } from "./helpers/library.js";
+import { openRail, pickCharacter } from "./helpers/menu.js";
 import { enterHouseTeams, enterOwnTeams, hostLobby, saveSoloTeam } from "./helpers/peers.js";
+import { chooseProfession } from "./helpers/professions.js";
 import {
   PIXEL_8A_LANDSCAPE,
   PIXEL_8A_PORTRAIT,
@@ -77,14 +83,19 @@ async function phoneMatch(
   phone: Phone,
   lobby?: { readonly size: 1 | 2 | 4 | 8; readonly map: string },
   touch = false,
+  pet = false,
 ): Promise<void> {
   await page.setViewportSize(phone);
   await page.goto("./");
-  // A team lobby's own Team Build, proposed, ends the vote at once: with
-  // none, the side waits out the vote's 30 s clock for a preset team,
-  // which put an 8v8 within seconds of the test's timeout (#3778). It is
-  // built at a desktop's width, where a character drags onto a member; a
-  // touch page has no drag to build one with, so it waits the clock out.
+  if (pet) {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await petRanger(page);
+    await page.setViewportSize(phone);
+  }
+  // A mouse page in a team lobby proposes its own Team Build and votes
+  // for it (#3778). It is built at a desktop's width, where a character
+  // drags onto a member; a touch page has no drag to build one with, so
+  // it votes for a random preset team (#4447).
   let team: string | undefined;
   if (!touch && lobby !== undefined && lobby.size !== 1) {
     await page.setViewportSize({ width: 1280, height: 800 });
@@ -144,6 +155,22 @@ async function phoneMatch(
   await (team === undefined ? enterHouseTeams([page]) : enterOwnTeams([{ page, team }]));
   await page.keyboard.press(key("target-closest"));
   await expect(page.locator(".hud-target-text")).not.toHaveText("no target");
+}
+
+/**
+ * A ranger with Charm Animal, saved and picked, as pet-calls.spec.ts
+ * makes one (#4523): its wolf is a party row and its commands, every run,
+ * not only when the house team happens to hand out a pet.
+ */
+async function petRanger(page: Page): Promise<void> {
+  await openRail(page, "Character Builder");
+  await page.getByRole("button", { name: "new character" }).click();
+  await chooseProfession(page, "primary", "ranger");
+  await page.locator("input.editor-name").fill("Houndmaster");
+  await openLibraryGroup(page, "Beast Mastery");
+  await page.locator(".skill-box", { hasText: "Charm Animal" }).locator(".skill-box-equip").click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await pickCharacter(page, "Houndmaster");
 }
 
 /**
@@ -315,6 +342,82 @@ for (const phone of PHONES) {
     await expectApart(page, { absent: await soloAbsent(page) });
   });
 
+  // The party window under the target frame, its pet rows too (#4523).
+  for (const banner of [false, true]) {
+    test(`on a ${size} phone with a pet${banner ? " and the new-version banner up" : ""}, the party window clears the target frame (#4523)`, async ({
+      page,
+    }) => {
+      if (banner) {
+        await page.route("**/build.json", (route) => route.fulfill({ json: { build: "newer" } }));
+      }
+      await phoneMatch(page, phone, undefined, false, true);
+      await expect(page.locator(".party-companion")).not.toHaveCount(0);
+      await expectApart(page, { absent: [".party-toggle"] });
+      // The window stays put whether the target has no effects or two
+      // full rows of them; a third row may move it, but every effect
+      // shows, none cut (#834). Put in and measured in one task, so no
+      // frame's update takes them out first.
+      const measured = await page.evaluate(() => {
+        const list = document.querySelector<HTMLElement>(".hud-target .effects-monitor");
+        const party = document.querySelector<HTMLElement>(".party-window");
+        if (list === null || party === null) {
+          throw new Error("no target effects monitor or party window");
+        }
+        const top = (): number => party.getBoundingClientRect().top;
+        const add = (): HTMLElement => {
+          const effect = document.createElement("div");
+          effect.className = "effect";
+          const icon = document.createElement("img");
+          icon.className = "effect-icon";
+          const bar = document.createElement("div");
+          bar.className = "effect-bar";
+          effect.append(icon, bar);
+          list.append(effect);
+          return effect;
+        };
+        const rows = (): number =>
+          new Set(
+            [...list.children].map((effect) => Math.round(effect.getBoundingClientRect().top)),
+          ).size;
+        list.hidden = true;
+        const none = top();
+        list.hidden = false;
+        // Two full rows: add until one more would start a third.
+        let twoRows = 0;
+        for (;;) {
+          const effect = add();
+          if (rows() > 2) {
+            effect.remove();
+            break;
+          }
+          twoRows += 1;
+        }
+        const full = top();
+        while (list.children.length < 20) {
+          add();
+        }
+        const view = { width: window.innerWidth, height: window.innerHeight };
+        const shown = [...list.children].filter((effect) => {
+          const box = effect.getBoundingClientRect();
+          const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+          return (
+            box.width > 0 &&
+            box.left >= 0 &&
+            box.top >= 0 &&
+            box.right <= view.width &&
+            box.bottom <= view.height &&
+            hit !== null &&
+            effect.contains(hit)
+          );
+        }).length;
+        return { none, full, twoRows, shown };
+      });
+      expect(measured.twoRows).toBeGreaterThanOrEqual(10);
+      expect(Math.abs(measured.full - measured.none)).toBeLessThanOrEqual(1);
+      expect(measured.shown).toBe(20);
+    });
+  }
+
   test(`on a ${size} phone a Guild Battle's long scoreboard wraps clear of them too (#1226)`, async ({
     page,
   }) => {
@@ -357,9 +460,6 @@ for (const [held, device, free] of [
     test("in an 8v8 the party window waits behind a toggle a press opens and closes", async ({
       page,
     }) => {
-      // A touch page waits out the vote's 30 s clock (see phoneMatch), and
-      // an 8v8's 16 bodies load on top of it: ~50 s of a 60 s budget.
-      test.slow();
       await phoneMatch(page, phone, { size: 8, map: "ember-pits" }, true);
       // The toast is not what this measures: an 8v8's load may outlast it.
       const boxes = await expectApart(page, { which: "hudNow", absent: [".party-window"] });
@@ -388,10 +488,12 @@ for (const [held, device, free] of [
       await expect(toggle).toHaveAttribute("aria-expanded", "false");
     });
 
-    test("every control is a finger's size, and no key's hint shows (#3889)", async ({ page }) => {
+    test("every control but the weapon sets is a finger's size, and no key's hint shows (#3889)", async ({
+      page,
+    }) => {
       await phoneMatch(page, phone, undefined, true);
       const small = await page
-        .locator(".hud button, .hud-controls button, #topbar button")
+        .locator(".hud button:not(.weapon-set), .hud-controls button, #topbar button")
         .filter({ visible: true })
         .evaluateAll(
           (nodes, target) =>
@@ -430,6 +532,195 @@ for (const [held, device, free] of [
       await expect(chat).not.toHaveClass(/has-unread/);
       await chat.locator(".chat-toggle").click();
       await expect(chat.locator(".chat-lines")).toBeVisible();
+    });
+
+    test("the whole HUD is back, tappable, after the chat opens and closes with a keyboard (#4488)", async ({
+      page,
+    }) => {
+      await phoneMatch(page, phone, undefined, true);
+      const toggle = page.locator("#viewport > .chat .chat-toggle");
+      const arena = page.locator("#viewport canvas:not(.compass)");
+      const before = await arena.boundingBox();
+      expect(before, "the arena has a box").not.toBeNull();
+      // Emulation has no on-screen keyboard: what one leaves behind is
+      // played instead, the page shrunk under it and scrolled to the box.
+      for (let round = 0; round < 2; round += 1) {
+        await toggle.click();
+        await expect(page.locator(".chat-input")).toBeFocused();
+        await page.setViewportSize({ width: phone.width, height: Math.round(phone.height / 2) });
+        await page.evaluate(() => {
+          window.scrollTo(0, 200);
+          const scrolling = document.scrollingElement;
+          if (scrolling !== null) {
+            scrolling.scrollTop = 200;
+          }
+        });
+        await toggle.click();
+        await page.setViewportSize(phone);
+        await expect(page.locator(".chat-input")).toBeHidden();
+        await expect
+          .poll(() =>
+            page.evaluate(() => [window.scrollY, document.scrollingElement?.scrollTop ?? 0]),
+          )
+          .toEqual([0, 0]);
+        await expect.poll(async () => (await arena.boundingBox())?.height).toBe(before?.height);
+        const slot = await page.locator(".hud-skills > .hud-skill").first().boundingBox();
+        expect(slot, "slot 1 has a box").not.toBeNull();
+        if (slot !== null) {
+          expect(slot.y + slot.height, "slot 1 ends on screen").toBeLessThanOrEqual(phone.height);
+          const hit = await page.evaluate(
+            ({ x, y }) => document.elementFromPoint(x, y)?.closest(".hud-skill") !== null,
+            { x: slot.x + slot.width / 2, y: slot.y + slot.height / 2 },
+          );
+          expect(hit, "a tap on slot 1 lands on it").toBe(true);
+        }
+      }
+    });
+  });
+}
+
+/**
+ * The line before the start: the usual one, and the longest, in English,
+ * in Russian and, right to left, in Arabic (#4502).
+ */
+const PRE_MATCH_LINES = [
+  { text: en["hud.preMatchStartsIn"].replace("{seconds}", "3"), dir: "ltr" },
+  ...(
+    [
+      [en, "ltr"],
+      [ruUi, "ltr"],
+      [arUi, "rtl"],
+    ] as const
+  ).map(([catalog, dir]) => ({
+    text: catalog["hud.preMatchStartingAnyway"]
+      .replace("{joined}", "7")
+      .replace("{expected}", "8")
+      .replace("{seconds}", "12"),
+    dir,
+  })),
+];
+
+for (const viewport of [
+  PIXEL_8A_LANDSCAPE.viewport,
+  { width: 844, height: 390 },
+  { width: 740, height: 360 },
+]) {
+  test.describe(`a phone held on its side at ${String(viewport.width)}x${String(viewport.height)}, before the start, its target under many effects (#4484)`, () => {
+    test.use({ ...PIXEL_8A_LANDSCAPE, viewport });
+
+    test("the line before the start sits left of the scoreboard, any wording of it, the effects beside the target's bars: the frame grows no taller, the arena's middle free", async ({
+      page,
+    }) => {
+      await phoneMatch(page, viewport, undefined, true);
+      for (const { text, dir } of PRE_MATCH_LINES) {
+        // The line before the start and a foe's twenty effects, put in and
+        // measured in one task, so no frame's update takes them out first.
+        const { before, after, monitor, line, scoreboard, compass, chat, toast } =
+          await page.evaluate(
+            ({ text, dir }) => {
+              document.documentElement.dir = dir;
+              const frame = document.querySelector<HTMLElement>(".hud-target");
+              const list = frame?.querySelector<HTMLElement>(".effects-monitor");
+              const pre = document.querySelector<HTMLElement>(".hud-pre-match");
+              const score = document.querySelector<HTMLElement>(".hud-scoreboard");
+              const rose = document.querySelector<HTMLElement>(".compass");
+              const talk = document.querySelector<HTMLElement>("#viewport > .chat");
+              const playing = document.querySelector<HTMLElement>(".now-playing");
+              if (
+                frame === null ||
+                list === null ||
+                list === undefined ||
+                pre === null ||
+                score === null ||
+                rose === null ||
+                talk === null ||
+                playing === null
+              ) {
+                throw new Error(
+                  "no target frame, effects monitor, pre-match line, scoreboard, compass, chat or now-playing toast",
+                );
+              }
+              const boxOf = (element: Element): Box => {
+                const { x, y, width, height } = element.getBoundingClientRect();
+                return { x, y, width, height };
+              };
+              // The last wording's effects out first, so each starts with none.
+              for (const old of list.querySelectorAll(".e2e-effect")) {
+                old.remove();
+              }
+              pre.hidden = true;
+              const shown = boxOf(frame);
+              for (let i = 0; i < 20; i += 1) {
+                const effect = document.createElement("div");
+                effect.className = "effect e2e-effect";
+                const icon = document.createElement("img");
+                icon.className = "effect-icon";
+                const bar = document.createElement("div");
+                bar.className = "effect-bar";
+                effect.append(icon, bar);
+                list.append(effect);
+              }
+              list.hidden = false;
+              pre.textContent = text;
+              pre.hidden = false;
+              // A track that changes as the countdown runs (#372).
+              playing.textContent = "♪ e2e";
+              playing.hidden = false;
+              return {
+                before: shown,
+                after: boxOf(frame),
+                monitor: boxOf(list),
+                line: boxOf(pre),
+                scoreboard: boxOf(score),
+                compass: boxOf(rose),
+                chat: boxOf(talk),
+                toast: playing.checkVisibility() ? boxOf(playing) : undefined,
+              };
+            },
+            { text, dir },
+          );
+        expect(after.height, "the frame is as tall as with no effects").toBeCloseTo(
+          before.height,
+          0,
+        );
+        expect(after.y, "the frame stays where it was").toBeCloseTo(before.y, 0);
+        expect(after.y + after.height, "the frame ends above the arena's middle").toBeLessThan(
+          (viewport.height * (1 - 0.3)) / 2,
+        );
+        expect(after.x + after.width, "the frame ends left of the compass").toBeLessThanOrEqual(
+          compass.x,
+        );
+        // The frame reads from its start: right to left, the effects are left of the bars.
+        if (dir === "ltr") {
+          expect(monitor.x, "the effects are right of the bars").toBeGreaterThan(after.x + 100);
+        } else {
+          expect(monitor.x + monitor.width, "the effects are left of the bars").toBeLessThan(
+            after.x + after.width - 100,
+          );
+        }
+        expect(monitor.y + monitor.height, "the effects end inside the frame").toBeLessThanOrEqual(
+          after.y + after.height,
+        );
+        expect(overlaps(line, scoreboard), "the line misses the scoreboard").toBe(false);
+        expect(overlaps(line, after), "the line misses the frame").toBe(false);
+        expect(overlaps(line, chat), "the line misses the chat").toBe(false);
+        expect(
+          toast !== undefined && overlaps(line, toast),
+          "the line misses the now-playing toast",
+        ).toBe(false);
+        expect(line.x + line.width, "the line ends left of the compass").toBeLessThanOrEqual(
+          compass.x,
+        );
+        for (const [box, name] of [
+          [line, "line"],
+          [scoreboard, "scoreboard"],
+        ] as const) {
+          expect(box.x, `the ${name} starts on the screen`).toBeGreaterThanOrEqual(0);
+          expect(box.y + box.height, `the ${name} ends on the screen`).toBeLessThanOrEqual(
+            viewport.height,
+          );
+        }
+      }
     });
   });
 }
@@ -537,8 +828,6 @@ test.describe("a Pixel 8a turned mid-match (#3778)", () => {
   test("upright, then on its side, then upright: the HUD lays out apart each time", async ({
     page,
   }) => {
-    // A touch 8v8, as above: the vote's clock and 16 bodies take most of 60 s.
-    test.slow();
     await phoneMatch(page, PIXEL_8A_PORTRAIT.viewport, { size: 8, map: "ember-pits" }, true);
     await expectApart(page, { which: "hudNow", absent: [".party-window"] });
     for (const [phone, free] of [
@@ -570,3 +859,38 @@ test.describe("a Pixel 8a at the end of a match (#3778)", () => {
     await expectFitsPhone(page, "match summary", [".hud-end"]);
   });
 });
+
+for (const [held, device] of [
+  ["upright", PIXEL_8A_PORTRAIT],
+  ["on its side", PIXEL_8A_LANDSCAPE],
+] as const) {
+  test.describe(`a touch phone held ${held}, its small buttons (#4487)`, () => {
+    test.use(device);
+
+    test("each weapon set is square and as tall as health over energy; the chat icon is 28 px", async ({
+      page,
+    }) => {
+      await phoneMatch(page, device.viewport, undefined, true);
+      const health = await page.locator(".hud-bar-health").boundingBox();
+      const energy = await page.locator(".hud-bar-energy").boundingBox();
+      expect(health).not.toBeNull();
+      expect(energy).not.toBeNull();
+      if (health === null || energy === null) return;
+      const bars = energy.y + energy.height - health.y;
+      const sets = await page
+        .locator(".hud .weapon-set")
+        .evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().toJSON() as Box));
+      expect(sets).toHaveLength(4);
+      for (const set of sets) {
+        expect(set.height).toBeLessThanOrEqual(bars + 1);
+        expect(set.height).toBeGreaterThanOrEqual(bars - 1);
+        expect(Math.abs(set.width - set.height)).toBeLessThanOrEqual(1);
+      }
+      const icon = await page.locator(".chat-toggle").boundingBox();
+      expect(icon).not.toBeNull();
+      if (icon === null) return;
+      expect(Math.abs(icon.width - 28)).toBeLessThanOrEqual(1);
+      expect(Math.abs(icon.height - 28)).toBeLessThanOrEqual(1);
+    });
+  });
+}

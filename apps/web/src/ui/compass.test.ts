@@ -202,9 +202,9 @@ describe("compassView (#1056)", () => {
     const view = compassView(
       arena({
         shrines: [
-          { position: vec2(1000, 1850), side: "ally" },
-          { position: vec2(1850, 1000), side: "enemy" },
-          { position: vec2(3000, 1000), side: "enemy" },
+          { position: vec2(1000, 1850), layer: 0, team: "ally" },
+          { position: vec2(1850, 1000), layer: 0, team: "enemy" },
+          { position: vec2(3000, 1000), layer: 0, team: "enemy" },
         ],
       }),
       "me",
@@ -229,22 +229,22 @@ describe("compassView (#1056)", () => {
         flags: [
           {
             id: "flag/0",
-            side: "ally",
+            kind: "flag",
+            team: "ally",
             position: vec2(150, 1000),
             layer: 0,
-            carried: true,
-            onStand: false,
+            spot: { place: "carried", carrierId: "carrier" },
           },
           {
             id: "flag/1",
-            side: "enemy",
+            kind: "flag",
+            team: "enemy",
             position: vec2(3000, 1000),
             layer: 0,
-            carried: false,
-            onStand: false,
+            spot: { place: "home" },
           },
         ],
-        stand: { id: "flag-stand", position: vec2(1000, 150), layer: 0, holder: "enemy" },
+        stand: { id: "flag-stand", position: vec2(1000, 150), layer: 0, holder: "enemy", held: 0 },
       }),
       "me",
       SIZE,
@@ -259,7 +259,13 @@ describe("compassView (#1056)", () => {
   });
 
   it("marks no stand held by nobody in a side's colour, and none on another map (#1226)", () => {
-    const stand = { id: "flag-stand", position: vec2(1000, 150), layer: 0, holder: undefined };
+    const stand = {
+      id: "flag-stand",
+      position: vec2(1000, 150),
+      layer: 0,
+      holder: undefined,
+      held: 0,
+    };
     expect(compassView(arena({ stand }), "me", SIZE, RANGE_COMPASS)?.stand).toEqual({
       x: 0,
       y: -40,
@@ -270,10 +276,20 @@ describe("compassView (#1056)", () => {
   });
 
   it("marks a Relic Run's altar in reach, none out of reach or on another map (#1388)", () => {
-    const near = compassView(arena({ altar: vec2(1850, 1000) }), "me", SIZE, RANGE_COMPASS);
+    const near = compassView(
+      arena({ altar: { position: vec2(1850, 1000), layer: 0, holder: undefined } }),
+      "me",
+      SIZE,
+      RANGE_COMPASS,
+    );
     expect(near?.altar).toEqual({ x: 40, y: 0 });
     // Out of reach: not pinned to the rim.
-    const far = compassView(arena({ altar: vec2(3000, 1000) }), "me", SIZE, RANGE_COMPASS);
+    const far = compassView(
+      arena({ altar: { position: vec2(3000, 1000), layer: 0, holder: undefined } }),
+      "me",
+      SIZE,
+      RANGE_COMPASS,
+    );
     expect(far?.altar).toBeUndefined();
     expect(compassView(arena({}), "me", SIZE, RANGE_COMPASS)?.altar).toBeUndefined();
   });
@@ -352,6 +368,7 @@ describe("compassView (#1056)", () => {
           kind: "outline",
           outline: [vec2(0, 0), vec2(1850, 0), vec2(1850, 2000), vec2(0, 2000)],
           outside: "cliff",
+          rim: { rim: [], chunks: [] },
         },
       },
     });

@@ -60,7 +60,6 @@ describe("arenaPalette", () => {
   it("leaves a map of one layer flat, in the gothic grade", () => {
     expect(arenaPalette({ layerCount: 1, biome: "hall", ascentAct: null })).toMatchObject({
       floor: undefined,
-      grid: grade(0x1a212c),
       wallTop: grade(0x202836),
       wallStroke: WALL_STROKE,
     });
@@ -69,7 +68,6 @@ describe("arenaPalette", () => {
   it("gives a layered map direction D, in the gothic grade", () => {
     expect(arenaPalette({ layerCount: 3, biome: "hall", ascentAct: null })).toMatchObject({
       floor: grade(0x26303f),
-      grid: grade(0x34415a),
       deckTop: grade(0xa0b2c7),
       wallFace: grade(shade(0x4b5a70, 0.4)),
     });
@@ -80,7 +78,6 @@ describe("BIOME", () => {
   it("draws the hall as it was drawn before biomes, in the gothic grade", () => {
     expect(BIOME.hall.palette).toEqual({
       floor: grade(0x26303f),
-      grid: grade(0x34415a),
       wallTop: grade(0x4b5a70),
       wallFace: grade(shade(0x4b5a70, 0.4)),
       wallLit: grade(0xa9bbd0),
@@ -217,13 +214,6 @@ describe("BIOME", () => {
     expect(palette.wallTop).toBe(grade(0x4a5260));
   });
 
-  it("lays no tile grid on the river ice, and keeps it on every tiled ground", () => {
-    expect(BIOME.snow.palette.grid).toBeUndefined();
-    for (const biome of BIOMES.filter((name) => name !== "snow")) {
-      expect(BIOME[biome].palette.grid, biome).toBeTypeOf("number");
-    }
-  });
-
   it.each(["desert", "wilds", "snow", "marsh", "jungle", "coast", "cavern"] as const)(
     "keeps every %s tone a hand's width from every signal",
     (biome) => {
@@ -258,11 +248,16 @@ describe("materialsOf (#3618)", () => {
     expect(BIOME.hall.palette.floor).not.toBe(ACT_TONES.heavenly.ground);
   });
 
-  it("lays the heavenly marble as one sheet, and keeps the grid under the other acts", () => {
-    expect(materialsOf({ biome: "hall", ascentAct: "heavenly" }).palette.grid).toBeUndefined();
-    expect(materialsOf({ biome: "hall", ascentAct: "underworld" }).palette.grid).toBeTypeOf(
-      "number",
-    );
+  it("lays no tile grid on any ground, in any biome or act (#4384)", () => {
+    for (const biome of BIOMES) {
+      for (const act of [null, ...ASCENT_ACTS]) {
+        const { palette } = materialsOf({ biome, ascentAct: act });
+        expect(Object.keys(palette), `${biome} ${act ?? "off the Ascent"}`).not.toContain("grid");
+      }
+    }
+    expect(
+      Object.keys(arenaPalette({ layerCount: 1, biome: "hall", ascentAct: null })),
+    ).not.toContain("grid");
   });
 
   it.each(BIOMES.flatMap((biome) => ASCENT_ACTS.map((act) => [biome, act] as const)))(

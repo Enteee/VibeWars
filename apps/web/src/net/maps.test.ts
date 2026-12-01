@@ -17,6 +17,7 @@ import { ELITE_ZAISHEN_MAP } from "@vibewars/game-core";
 import { describe, expect, it } from "vitest";
 
 import { mapName } from "../i18n/game-names.js";
+import { roughPavings } from "../render/paving-painter.js";
 import { TRAINING_MAPS } from "../training/maps.js";
 import { TUTORIAL_CANYON } from "../tutorial/canyon-map.js";
 import {
@@ -31,6 +32,7 @@ import {
   hostMap,
   mapFlagField,
   mapMode,
+  mapAltarLayer,
   mapRelicField,
   mapShrines,
   mapsForSize,
@@ -541,6 +543,14 @@ describe("hostMap (#476)", () => {
     expect(mapRelicField("training-hall", 2)).toBeUndefined();
   });
 
+  it("gives every altar its own layer, King of the Hill's too (#4387)", () => {
+    // Both King of the Hill altars stand on the hill, two layers over the ground.
+    expect(mapAltarLayer("hall-of-heroes-king")).toBe(3);
+    expect(mapAltarLayer("threefold-keep")).toBe(3);
+    expect(mapAltarLayer("hall-of-heroes-relic")).toBe(3);
+    expect(mapAltarLayer("guild-hall-isle")).toBeUndefined();
+  });
+
   it("carries a ghost map's level and ghost spawns, King of the Hill's altar, and none elsewhere (#1377, #2689)", () => {
     expect(hostMap("hall-of-heroes-king")?.ghostField?.level).toBe(28);
     expect(hostMap("threefold-keep")?.ghostField).toEqual({
@@ -636,7 +646,12 @@ describe("structureOf's paving (#3210)", () => {
     expect(structureOf(flat).structure.paving).toBeUndefined();
     const { structure } = structureOf({ ...flat, paving: [...paving] });
     expect(structure.layerCount).toBe(1);
-    expect(structure.paving).toEqual(paving);
+    // The road is roughened at load (#4304): the same road, a ragged bed.
+    const map = { ...flat, paving: [...paving] };
+    expect(structure.paving).toEqual(roughPavings(map, map.paving));
+    expect(structure.paving?.map(({ id, layer, look }) => ({ id, layer, look }))).toEqual([
+      { id: "road", layer: 0, look: "cobbles" },
+    ]);
   });
 });
 

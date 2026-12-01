@@ -44,6 +44,7 @@ Diese Tasten sind fest:
 
 - **Linksklick** auf den Boden: Du läufst dorthin. Ohne Shift läuft die linke Taste nur.
 - Auf Karten mit erhöhten Plattformen führt ein Linksklick auf die sichtbare Fläche, **Alt + Linksklick** auf den Boden darunter. Ein Ring am Mauszeiger zeigt eine Plattform an, ein gestrichelter Ring den Boden. Über einem Tunnel führt ein Linksklick auf die Ebene, auf der du bist. **Alt + Linksklick** führt nie über die Ebene, auf der du stehst: vom Boden geht es in den Tunnel, und im Tunnel bleibt es dort.
+- Halte **Alt**, um die Tunnel unter dem Boden zu sehen.
 
 ![Ein durchgezogener Ring markiert einen Klick auf die Plattform, ein gestrichelter einen Klick auf den Boden darunter](../img/alt-click.png)
 
@@ -83,6 +84,7 @@ Auf einem Handy oder Tablet, im Match und auf dem Trainingsplatz:
   findet ihn trotzdem. Ein Tipp auf dich selbst läuft an diese Stelle oder
   visiert den Flaggenstand oder Hebel an, auf dem du stehst.
 - **Halte gedrückt**, um zum Boden unter einem Vorsprung oder einer Brücke zu laufen, wie mit Alt+Klick.
+- **Gedrückt halten** zeigt auch die Tunnel unter dem Boden.
 - **Ziehe** mit einem Finger, um dich umzusehen; lass los, und die Ansicht
   gleitet zu dir zurück. **Zoome** mit zwei Fingern auseinander oder zusammen.
 - **Tippe** auf einen Skill in der Leiste, um ihn auf dein Ziel zu wirken.

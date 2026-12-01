@@ -484,7 +484,7 @@ export const MENU_QUEST_STEPS = [
           {
             id: "pick",
             label: "tutorial.menu.arena.signupDone",
-            // The vote over is the team picked (#3785), even by its timer.
+            // The vote over is the team picked (#3785), even with no saved team of ours.
             done: (state) => questTeamPicked(state) || state.voteEnded,
           },
         ],
@@ -495,7 +495,7 @@ export const MENU_QUEST_STEPS = [
         line: "tutorial.menu.arena.queue",
         lead: (state) =>
           state.voteEnded && state.teamPicked === undefined
-            ? "tutorial.menu.arena.signupTimeout"
+            ? "tutorial.menu.arena.signupVotePicked"
             : undefined,
         objectives: [
           {
