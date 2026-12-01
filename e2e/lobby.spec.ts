@@ -582,6 +582,95 @@ test("a guest whose page reloads mid-match is put back in its seat (#4110)", asy
   }
 });
 
+test("a guest's host link dropping once just after its reload is drawn keeps one countdown, and it is back in its seat (#4559)", async ({
+  browser,
+}) => {
+  test.slow();
+  const { context, pages } = await openPeers(browser, 2);
+  const [host, guest] = pages as [Page, Page];
+
+  try {
+    await startTwoPlayerMatch(host, guest);
+    const { hostId } = await rejoinRecordIn(guest, await rejoinKey(guest));
+    // As a relay switch over real relays does: once the reloaded page has
+    // drawn the match, its link to the host drops, and the host's next
+    // heartbeat brings it back. Every overlay and countdown it shows is kept.
+    await guest.addInitScript((host) => {
+      const rooms: BroadcastChannel[] = [];
+      const Native = window.BroadcastChannel;
+      window.BroadcastChannel = class extends Native {
+        constructor(name: string) {
+          super(name);
+          rooms.push(new Native(name));
+        }
+      };
+      const overlays = new Set<Element>();
+      const seconds: number[] = [];
+      const texts: string[] = [];
+      Object.assign(window, { dropped: false, overlays, seconds, texts });
+      let dropped = false;
+      new MutationObserver(() => {
+        for (const overlay of document.querySelectorAll(".reconnect-overlay:not([hidden])")) {
+          overlays.add(overlay);
+          const text = overlay.querySelector(".reconnect-overlay-detail")?.textContent ?? "";
+          if (texts.at(-1) !== text) {
+            texts.push(text);
+          }
+          const left = Number.parseInt(
+            overlay.querySelector(".reconnect-overlay-title span")?.textContent ?? "",
+            10,
+          );
+          if (!Number.isNaN(left) && seconds.at(-1) !== left) {
+            seconds.push(left);
+          }
+        }
+        const board = document.querySelector(".hud-scoreboard");
+        if (
+          !dropped &&
+          board?.closest("[hidden]") === null &&
+          board.textContent.includes("1 v 1")
+        ) {
+          dropped = true;
+          Object.assign(window, { dropped });
+          for (const room of rooms) {
+            room.postMessage({ kind: "bye", from: host });
+          }
+        }
+      }).observe(document, {
+        subtree: true,
+        childList: true,
+        attributes: true,
+        characterData: true,
+      });
+    }, hostId);
+    guest.on("dialog", (dialog) => void dialog.accept());
+    await guest.reload();
+
+    await expect(guest.locator(".reconnect-overlay")).toBeVisible();
+    await expect(guest.locator(".hud-scoreboard")).toContainText("1 v 1", { timeout: 25_000 });
+    await expect(guest.locator(".reconnect-overlay:visible")).toHaveCount(0, { timeout: 25_000 });
+    const { dropped, overlays, seconds, texts } = await guest.evaluate(() => {
+      const seen = window as unknown as {
+        dropped: boolean;
+        overlays: Set<Element>;
+        seconds: number[];
+        texts: string[];
+      };
+      return { ...seen, overlays: seen.overlays.size };
+    });
+    expect(dropped).toBe(true);
+    expect(overlays).toBe(1);
+    expect(texts).toEqual(["Putting you back in your match. Your seat is held."]);
+    expect(seconds.length).toBeGreaterThan(0);
+    expect(seconds).toEqual([...seconds].sort((a, b) => b - a));
+    expect(seconds.at(-1)).toBeGreaterThan(0);
+    await expect(guest.locator(".screen-rail")).toHaveCount(0);
+    await expect(host.locator(".hud-scoreboard")).toContainText("1 v 1");
+  } finally {
+    await context.close();
+  }
+});
+
 test("a guest reloading after its host went lands on the menu, told once (#4329)", async ({
   browser,
 }) => {
