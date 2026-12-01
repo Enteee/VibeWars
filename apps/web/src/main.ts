@@ -1697,6 +1697,7 @@ async function main(): Promise<void> {
       Math.max(0, rejoin.expiresAt - Date.now()),
     );
     void view.firstSnapshot().then(() => {
+      console.info("[4559]", Date.now(), "shell first snapshot drawn");
       if (rejoining === now) {
         endRejoin();
       }
@@ -1705,6 +1706,7 @@ async function main(): Promise<void> {
 
   /** The rejoin over (#4110), in or not: its countdown and timers go. */
   const endRejoin = (): void => {
+    console.info("[4559]", Date.now(), "shell endRejoin", rejoining !== undefined);
     if (rejoining !== undefined) {
       window.clearInterval(rejoining.tick);
       window.clearTimeout(rejoining.deadline);

@@ -144,10 +144,12 @@ export function joinWithRelayOffers(options: RelayJoinOptions): RelayJoin {
       offs: [
         ...[...channels].map((channel) => listen(transport, channel)),
         transport.onPeerJoin((peerId) => {
+          console.info("[4559]", Date.now(), "relay peer-join", peerId, attempt);
           peers.add(peerId);
           handlers.joined(peerId);
         }),
         transport.onPeerLeave((peerId) => {
+          console.info("[4559]", Date.now(), "relay peer-leave", peerId, peers.has(peerId));
           if (!peers.delete(peerId)) {
             return;
           }
@@ -180,6 +182,7 @@ export function joinWithRelayOffers(options: RelayJoinOptions): RelayJoin {
       off();
     }
     for (const peerId of [...peers]) {
+      console.info("[4559]", Date.now(), "relay detach reports left", peerId);
       peers.delete(peerId);
       handlers.left(peerId);
     }
@@ -193,6 +196,7 @@ export function joinWithRelayOffers(options: RelayJoinOptions): RelayJoin {
    */
   const rejoin = async (offer: RelayOffer): Promise<void> => {
     const turn = offer.config;
+    console.info("[4559]", Date.now(), "relay rejoin via", offer.holder, attempt, hostId);
     swapping = true;
     joinedWith = turn;
     relayedWith = turn;
@@ -290,6 +294,7 @@ export function joinWithRelayOffers(options: RelayJoinOptions): RelayJoin {
       restartTimer = setTimeout(move, wait);
       return;
     }
+    console.info("[4559]", Date.now(), "relay swapIceServers", hostId, ice);
     room.transport.swapIceServers(hostId, next);
     restarted.set(relayOf(next), now());
     relayedWith = next;
@@ -306,6 +311,7 @@ export function joinWithRelayOffers(options: RelayJoinOptions): RelayJoin {
   return {
     selfId,
     reached(id) {
+      console.info("[4559]", Date.now(), "relay reached", id, attempt);
       hostId = id;
       clearTimeout(timer);
       move();

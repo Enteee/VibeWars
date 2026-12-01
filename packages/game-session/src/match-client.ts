@@ -245,6 +245,10 @@ interface Recharges {
   readonly at: number;
 }
 
+const diag = (...parts: unknown[]): void => {
+  (globalThis as { console?: { info(...a: unknown[]): void } }).console?.info(...parts);
+};
+
 export function connectMatch(options: ConnectMatchOptions): Promise<PeerMatchConnection> {
   const { transport, hostId, timeoutMs } = options;
   const hello: PeerHello =
@@ -316,6 +320,7 @@ export function connectMatch(options: ConnectMatchOptions): Promise<PeerMatchCon
   };
 
   const tell = (state: ConnectionState): void => {
+    diag("[4559]", Date.now(), "match tell", state);
     for (const handler of [...connectionHandlers]) {
       handler(state);
     }
@@ -350,6 +355,7 @@ export function connectMatch(options: ConnectMatchOptions): Promise<PeerMatchCon
       return;
     }
     droppedAt = Date.now();
+    diag("[4559]", Date.now(), "match dropHost -> reconnecting");
     reconnectTimer = setTimeout(loseHost, RECONNECT_WINDOW_SECONDS * 1000);
     tell("reconnecting");
   };
@@ -507,15 +513,18 @@ export function connectMatch(options: ConnectMatchOptions): Promise<PeerMatchCon
    */
   const rejoin = (seat: PeerWelcome): void => {
     const message: PeerHello = { ...hello, rejoin: { playerId: seat.playerId } };
+    diag("[4559]", Date.now(), "match rejoin hello");
     transport.send("hello", message, hostId);
   };
   unsubscribe.push(
     transport.onPeerLeave((peerId) => {
+      diag("[4559]", Date.now(), "match peer-leave", peerId, peerId === hostId);
       if (peerId === hostId) {
         dropHost();
       }
     }),
     transport.onPeerJoin((peerId) => {
+      diag("[4559]", Date.now(), "match peer-join", peerId, droppedAt);
       if (peerId !== hostId || droppedAt === undefined || welcomed === undefined) {
         return;
       }
@@ -545,6 +554,7 @@ export function connectMatch(options: ConnectMatchOptions): Promise<PeerMatchCon
     rejoin(seat);
   });
   fromHost("rejoin-challenge", parsePeerRejoinChallenge, (challenge) => {
+    diag("[4559]", Date.now(), "match challenge", welcomed === undefined);
     const seat = welcomed;
     const stored = options.rejoin;
     // A page back from a reload (#4110): asked once, it stops asking, as a
@@ -775,6 +785,7 @@ export function connectMatch(options: ConnectMatchOptions): Promise<PeerMatchCon
     };
 
     fromHost("welcome", parsePeerWelcome, (message) => {
+      diag("[4559]", Date.now(), "match welcome", droppedAt, welcomed === undefined);
       // Back in the same seat after a drop: the same connection carries on.
       if (droppedAt !== undefined && message.playerId === welcomed?.playerId) {
         // Its token is the one the next drop needs.
