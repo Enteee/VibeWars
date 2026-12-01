@@ -6,6 +6,7 @@ import {
   STARTER_BUILDS,
   loadoutOf,
   resolveLoadout,
+  switchTargetId,
   type Vec2,
 } from "@vibewars/game-core";
 import { readFileSync, readdirSync } from "node:fs";
@@ -264,6 +265,50 @@ describe("the tutorial canyon (#3245)", () => {
     expect(sim.breakables.find(({ id }) => id === "bridge-target")?.health).toBe(0);
     expect(open()).toBe(true);
     expect(middle.x).toBeLessThan(x);
+  });
+
+  it("shuts the holy chamber's back door on its portal until its lever is pulled (#4554)", () => {
+    const door = CANYON.gates.find(({ id }) => id === "back-door");
+    const lever = CANYON.switches?.find(({ id }) => id === "back-door-lever");
+    const portal = CANYON.teleports?.find(({ id }) => id === "back-door-portal");
+    if (door === undefined || lever === undefined || portal === undefined) {
+      throw new Error("no back door, lever or portal");
+    }
+    expect(door).toMatchObject({ opener: { kind: "switch" }, blocks: "all", look: "shrine-door" });
+    expect([...lever.targets].sort()).toEqual(["back-door", "back-door-portal"]);
+    expect(portal.enabled).toBe(false);
+    const sim = new MatchSimulation({
+      seed: "tutorial-canyon:back-door",
+      ruleset: RULESET,
+      ...mapSimulationFields(CANYON, CANYON.teams),
+      participants: [
+        starter("warrior", "player", site(CANYON, "chamber-floor"), lever.layer, 0),
+        starter("warrior", "foe", site(CANYON, "exit"), layerOf(CANYON, "exit"), 1),
+      ],
+    });
+    const DT = 1 / RULESET.tickRateHz;
+    const run = (seconds: number): void => {
+      for (let t = 0; t < seconds; t += DT) sim.step(DT);
+    };
+    const entry = shapeVertices(portal.from.area);
+    const into = {
+      x: entry.reduce((sum, { x }) => sum + x, 0) / entry.length,
+      y: entry.reduce((sum, { y }) => sum + y, 0) / entry.length,
+    };
+    const player = () => sim.get("player");
+    // Shut, the door keeps the player out of its niche.
+    sim.walkTo("player", into, portal.from.layer);
+    run(6);
+    expect(player()?.position.y).toBeLessThan(door.wall.kind === "rect" ? door.wall.y : 0);
+    // The lever opens the door and turns the portal on: through it, to the tunnel's west steps.
+    expect(sim.requestAttack("player", switchTargetId(lever.id))?.ok).toBe(true);
+    run(4);
+    expect(sim.gates.find((_, at) => CANYON.gates[at]?.id === "back-door")?.open).toBe(true);
+    sim.walkTo("player", into, portal.from.layer);
+    run(6);
+    const at = player()?.position ?? { x: 0, y: 0 };
+    expect(Math.hypot(at.x - portal.to.position.x, at.y - portal.to.position.y)).toBeLessThan(80);
+    expect(player()?.layer).toBe(portal.to.layer);
   });
 
   it("walks down from the ledge at station 9 to the trail under it", () => {

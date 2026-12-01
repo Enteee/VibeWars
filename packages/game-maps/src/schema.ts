@@ -705,10 +705,11 @@ const gateSchema = z.object({
   blocks: z.enum(["all", "bodies-and-shots"]),
   /**
    * What it is drawn as while closed (#3068): a `door`, a `portcullis`,
-   * a `secret` passage that looks like the rock wall round it, or a
-   * `drawbridge` raised over its ditch (#4527).
+   * a `secret` passage that looks like the rock wall round it, a
+   * `drawbridge` raised over its ditch (#4527), or a `shrine-door`, a
+   * pale gold-inlaid slab that sinks open (#4554).
    */
-  look: z.enum(["door", "portcullis", "secret", "drawbridge"]),
+  look: z.enum(["door", "portcullis", "secret", "drawbridge", "shrine-door"]),
 });
 
 /** The most switches on a map (#3025). */

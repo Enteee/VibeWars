@@ -71,7 +71,9 @@ function targetOf(map: MapData, id: string): SwitchTarget | undefined {
               ? "barrier"
               : look === "drawbridge"
                 ? "bridge"
-                : look,
+                : look === "shrine-door"
+                  ? "door"
+                  : look,
         source: "gate",
         at,
         position: middleOf(wall),
