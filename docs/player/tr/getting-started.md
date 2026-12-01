@@ -10,7 +10,7 @@ Donanım grafik hızlandırması olmadan arena, akıcı kalması için ışıkla
 
 ## Öğretici
 
-VibeWars'ı ilk açtığında sana kısa bir öğretici önerir: hareket etmeyi ve dövüşmeyi öğreten bir kanyon yürüyüşü. Ardından menüde adım adım devam eder: karakterinin uzmanlığını değiştir, iki kişilik bir takım kur, her modun ne işe yaradığını gör ve o takımı Takım Arenası'nda ilk 2v2 maçı için sıraya koy. Bir adım bir kontrolü gösterirken menünün geri kalanı karartılır. Öğreticiyi istediğin an **Öğreticiyi atla** ile atlayabilirsin. Menüdeyken **Yardım → Öğreticiyi yeniden başlat** ile istediğin an yeniden oynayabilirsin.
+VibeWars'ı ilk açtığında sana kısa bir öğretici önerir: hareket etmeyi ve dövüşmeyi öğreten bir kanyon yürüyüşü. Ardından menüde adım adım devam eder: karakterinin uzmanlığını değiştir, iki kişilik bir takım kur, her modun ne işe yaradığını gör ve o takımı Takım Arenası'nda ilk 2v2 maçı için sıraya koy. Bir adım bir kontrolü gösterirken menünün geri kalanı karartılır. Öğreticiyi istediğin an **Öğreticiyi atla** ile atlayabilirsin. Menüdeyken **Yardım → Öğreticiyi yeniden başlat** ile istediğin an yeniden oynayabilirsin. Kanyon yürüyüşü en fazla iki dakika süren son bir dövüşle biter. O zamana kadar kimse kazanmazsa berabere biter.
 
 ## Mod şeridi
 

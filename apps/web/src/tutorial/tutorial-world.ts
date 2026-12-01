@@ -16,10 +16,12 @@ import {
   seedFromString,
   vec2,
   type Behaviour,
+  type MatchRules,
   type NavGraph,
   type ParticipantSpec,
   type PlayerBuild,
   type ProfessionId,
+  type StepResult,
   type Vec2,
 } from "@vibewars/game-core";
 
@@ -83,6 +85,15 @@ const FOE_AGGRO_PAST_LEASH = 200;
  * and come back (#3221), so none walks over the pair or the mark.
  */
 const ALLY_AHEAD = 400;
+/** The longest the front (#4524) lasts, won or not: its rules' time limit. */
+export const TUTORIAL_FRONT_SECONDS = 120;
+/**
+ * The sim time an unwon front ends at: the start of the tick that would
+ * reach `TUTORIAL_FRONT_SECONDS`, less half a tick, as summed ticks land a
+ * hair either side of it. The HUD clock counts down to it, so the draw
+ * reads 0:00, not the 0:01 that last tick rounds up to.
+ */
+const FRONT_ENDS_AT = TUTORIAL_FRONT_SECONDS - 1.5 / RULESET.tickRateHz;
 /** How far round a body the sky must be open, so no deck edge cuts it. */
 const OPEN_CLEARANCE = 40;
 /** The rings searched for an open start, outward from the first pick. */
@@ -436,6 +447,20 @@ export function tutorialWorld(
   };
 }
 
+/**
+ * The front's match (#4524): it lasts `TUTORIAL_FRONT_SECONDS` of sim
+ * time at most. At `FRONT_ENDS_AT`, before the step that would reach it,
+ * a match nobody has won ends a draw, so the mode's own time-up never
+ * decides: not annihilation's defeat, not kill-count's sudden death.
+ */
+class FrontSimulation extends MatchSimulation {
+  public override step(dt: number): StepResult {
+    if (this.elapsedSeconds >= FRONT_ENDS_AT) {
+      this.endInDraw();
+    }
+    return super.step(dt);
+  }
+}
 /** Where a tutorial fight stands (#3334): the battlefield it begins on, or the front it ends at. */
 type FightKind = "battlefield" | "front";
 
@@ -457,6 +482,7 @@ function fightOn(
 ): {
   readonly simulation: MatchSimulation;
   readonly professions: ReadonlyMap<string, Professions>;
+  readonly rules: MatchRules;
 } {
   const builds = createRng(seedFromString(`builds-${seed}`));
   const bots = splashParticipants(
@@ -468,12 +494,19 @@ function fightOn(
     () => builds.nextFloat(),
   );
   const participants = [...bots.participants.map(place), ...pair];
+  const rules: MatchRules =
+    kind === "battlefield"
+      ? SPLASH_RULES
+      : {
+          ...mapMatchRules(arenaMap(fight.mapId), map.mode),
+          timeLimitSeconds: TUTORIAL_FRONT_SECONDS,
+        };
   const simulation =
     kind === "battlefield"
       ? new MatchSimulation({
           seed,
           ruleset: RULESET,
-          matchRules: SPLASH_RULES,
+          matchRules: rules,
           teamCount: map.descriptor.teamCount,
           walls: map.walls,
           bounds: map.bounds,
@@ -482,10 +515,10 @@ function fightOn(
           layers: map.layers,
           participants,
         })
-      : new MatchSimulation({
+      : new FrontSimulation({
           seed,
           ruleset: RULESET,
-          matchRules: mapMatchRules(arenaMap(fight.mapId), map.mode),
+          matchRules: rules,
           teamCount: map.descriptor.teamCount,
           walls: map.walls,
           gates: map.gates,
@@ -506,7 +539,7 @@ function fightOn(
           guards: map.guards,
           participants,
         });
-  return { simulation, professions: bots.professions };
+  return { simulation, professions: bots.professions, rules };
 }
 
 /** Where the tutor stands beside the player as they arrive at the front. */
@@ -521,6 +554,10 @@ export interface FrontWorld {
   /** Where the pair arrive: their own side's spawn. */
   readonly arrival: Vec2;
   readonly ground: number;
+  /** The rules its match plays by: the map mode's, ended at `TUTORIAL_FRONT_SECONDS` (#4524). */
+  readonly rules: MatchRules;
+  /** The match clock the HUD counts down (#4524): to the moment an unwon front ends. */
+  readonly timeLimitSeconds: number;
 }
 
 /**
@@ -554,9 +591,22 @@ export function frontWorld(
     vec2(arrival.x + TUTOR_BESIDE.x, arrival.y + TUTOR_BESIDE.y),
   );
   const bot = { kind: "play-build", reaction: BOT_REACTION } as const;
-  const { simulation, professions } = fightOn(map, fight, graph, seed, "front", (spec) => spec, [
-    body(SELF_ID, playerBuild, arrival, undefined),
-    body(TUTOR_ID, tutorBuild, tutorAt, bot),
-  ]);
-  return { map, simulation, professions, arrival, ground: structure.ground };
+  const { simulation, professions, rules } = fightOn(
+    map,
+    fight,
+    graph,
+    seed,
+    "front",
+    (spec) => spec,
+    [body(SELF_ID, playerBuild, arrival, undefined), body(TUTOR_ID, tutorBuild, tutorAt, bot)],
+  );
+  return {
+    map,
+    simulation,
+    professions,
+    arrival,
+    ground: structure.ground,
+    rules,
+    timeLimitSeconds: FRONT_ENDS_AT,
+  };
 }
