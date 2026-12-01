@@ -1592,6 +1592,17 @@ export default {
   "tutorial.bridge.how": "Druk op {keys} voor je boog en klik dan twee keer rechts op het doel.",
   "tutorial.bridge.intro": "De brug is opgehaald. Klim de richel op en pak je boog met {keys}.",
   "tutorial.bridge.praise": "Van boven zie je verder.",
+  "tutorial.chamber.blessed":
+    "Jij en ik hebben de Zegen van het heiligdom: elk vier betoveringen, en een nieuwe zodra er een afloopt.",
+  "tutorial.chamber.hint":
+    "Pak het relikwie van zijn sokkel bij de deur en draag het naar het heiligdom.",
+  "tutorial.chamber.how":
+    "Loop over het relikwie om het op te pakken en loop er dan mee het heiligdom op.",
+  "tutorial.chamber.intro":
+    "Een geest spreekt: “Breng het relikwie naar het heiligdom, reiziger, en ontvang de Zegen van het heiligdom.”",
+  "tutorial.chamber.praise":
+    "Betoveringen houden je in het gevecht. Let er ook op bij je bondgenoten.",
+  "tutorial.chamber.source": "Zegen van het heiligdom",
   "tutorial.call.hint": "Roep een rat af, dan sla ik die.",
   "tutorial.call.how":
     "Klik met het wiel op een rat, of klik op de doelbalk, om hem af te roepen. {keys} richt op wat je team afriep.",

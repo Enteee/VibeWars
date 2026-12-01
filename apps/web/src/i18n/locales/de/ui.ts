@@ -1607,6 +1607,15 @@ export default {
   "tutorial.bridge.intro":
     "Die Brücke ist oben. Klettere auf den Vorsprung und nimm mit {keys} deinen Bogen.",
   "tutorial.bridge.praise": "Von oben sieht man weiter.",
+  "tutorial.chamber.blessed":
+    "Du und ich haben den Segen des Schreins: je vier Verzauberungen, und eine neue, sobald eine endet.",
+  "tutorial.chamber.hint": "Nimm das Relikt von seinem Sockel an der Tür und trag es zum Schrein.",
+  "tutorial.chamber.how": "Lauf über das Relikt, um es aufzuheben, und dann damit auf den Schrein.",
+  "tutorial.chamber.intro":
+    "Ein Geist spricht: „Bring das Relikt zum Schrein, Reisender, und empfange den Segen des Schreins.“",
+  "tutorial.chamber.praise":
+    "Verzauberungen halten dich im Kampf. Achte auch bei deinen Verbündeten darauf.",
+  "tutorial.chamber.source": "Segen des Schreins",
   "tutorial.call.hint": "Ruf eine Ratte aus, dann schlage ich die.",
   "tutorial.call.how":
     "Klick eine Ratte mit dem Mausrad oder klick die Zielleiste, um sie auszurufen. {keys} zielt auf das, was dein Team ausgerufen hat.",

@@ -1601,6 +1601,16 @@ export default {
   "tutorial.bridge.intro":
     "Silta on ylhäällä. Kiipeä ulokkeelle ja ota jousi esiin näppäimellä {keys}.",
   "tutorial.bridge.praise": "Ylhäältä näkee kauemmas.",
+  "tutorial.chamber.blessed":
+    "Sinulla ja minulla on Pyhäkön siunaus: kummallakin neljä lumousta, ja uusi aina, kun yksi päättyy.",
+  "tutorial.chamber.hint": "Ota pyhäinjäännös jalustaltaan oven vierestä ja kanna se pyhäkölle.",
+  "tutorial.chamber.how":
+    "Kävele pyhäinjäännöksen yli poimiaksesi sen, ja kävele sitten sen kanssa pyhäkön päälle.",
+  "tutorial.chamber.intro":
+    "Aave puhuu: ”Tuo pyhäinjäännös pyhäkölle, matkalainen, ja ota vastaan Pyhäkön siunaus.”",
+  "tutorial.chamber.praise":
+    "Lumoukset pitävät sinut taistelussa. Pidä silmällä niitä myös liittolaisillasi.",
+  "tutorial.chamber.source": "Pyhäkön siunaus",
   "tutorial.call.hint": "Merkitse rotta, niin lyön sitä.",
   "tutorial.call.how":
     "Napsauta rottaa rullalla tai napsauta kohdepalkkia merkitäksesi sen. {keys} kohdistaa siihen, minkä tiimisi merkitsi.",

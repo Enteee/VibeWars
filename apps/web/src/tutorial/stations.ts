@@ -27,6 +27,8 @@ export interface TutorialView {
   readonly wallTargeted: boolean;
   /** The health of station 10's target (#4527), or none outside the canyon. */
   readonly bridgeTargetHealth: number | undefined;
+  /** Where the holy chamber's relic is (#4553), or none outside the canyon. */
+  readonly relic: RelicPlace | undefined;
   /** A zone's strike has hurt the tutor (#3303): once true, it stays true. */
   readonly tutorHit: boolean;
   /** The player has targeted the tutor: once true, it stays true. */
@@ -134,6 +136,8 @@ export interface Station {
    * are no reaction: the hint goes on being said after them (#3303).
    */
   readonly asides?: readonly StationAside[];
+  /** Its intro waits until this holds or it is done (#4553): a voice heard only near it. */
+  readonly heard?: (view: TutorialView) => boolean;
   readonly done: (view: TutorialView) => boolean;
 }
 
@@ -546,6 +550,50 @@ export function bridgeStation(site: BridgeStationSite): Station {
   };
 }
 
+/** Where the holy chamber's relic is (#4553): on its plinth, carried by the player, or on the shrine. */
+export type RelicPlace = "plinth" | "carried" | "shrine";
+
+/** What the chamber station needs of the canyon (#4553): `CHAMBER` in `canyon-world.ts`. */
+export interface ChamberStationSite {
+  readonly layer: number;
+  readonly relic: Vec2;
+  readonly shrineAt: Vec2;
+  readonly ghost: Vec2;
+}
+
+/** How far the chamber's ghost's voice carries (#4553): its line waits until the player is this near. */
+export const GHOST_SPEAKS = 180;
+
+/**
+ * The holy chamber (playbook, "The holy chamber", #4553), past the
+ * drawbridge: its ghostly hero, once the player comes near, bids them
+ * bring the relic to the shrine. The player walks over the relic, which they then carry, and
+ * onto the shrine's mark with it. Done once the relic is on the shrine,
+ * with the blessing it gives said first.
+ */
+export function chamberStation(site: ChamberStationSite): Station {
+  const placed = (view: TutorialView): boolean => view.relic === "shrine";
+  return {
+    id: "chamber",
+    world: "canyon",
+    lines: {
+      intro: "tutorial.chamber.intro",
+      hint: "tutorial.chamber.hint",
+      praise: "tutorial.chamber.praise",
+      how: "tutorial.chamber.how",
+    },
+    highlight: (view) =>
+      view.relic === "plinth"
+        ? { kind: "ground", at: site.relic, layer: site.layer }
+        : { kind: "ground", at: site.shrineAt, layer: site.layer },
+    // Said as the relic lands, before the praise: the pair are blessed (#4553).
+    asides: [{ line: "tutorial.chamber.blessed", when: placed }],
+    heard: (view) =>
+      view.selfLayer === site.layer &&
+      Math.hypot(view.self.x - site.ghost.x, view.self.y - site.ghost.y) <= GHOST_SPEAKS,
+    done: placed,
+  };
+}
 /**
  * Station 11 (playbook §11), in the canyon: through the
  * `tunnel` on `under`, past its lava flow, to the mark at

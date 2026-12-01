@@ -1667,6 +1667,14 @@ export default {
   "tutorial.bridge.how": "Apasă {keys} pentru arc, apoi dă de două ori clic dreapta pe țintă.",
   "tutorial.bridge.intro": "Podul e ridicat. Urcă pe pervaz și scoate arcul cu {keys}.",
   "tutorial.bridge.praise": "De sus se vede mai departe.",
+  "tutorial.chamber.blessed":
+    "Tu și cu mine avem Binecuvântarea altarului: câte patru vrăji fiecare, și una nouă de câte ori se termină una.",
+  "tutorial.chamber.hint": "Ia relicva de pe soclul ei de lângă ușă și du-o la altar.",
+  "tutorial.chamber.how": "Treci peste relicvă ca s-o ridici, apoi urcă pe altar cu ea.",
+  "tutorial.chamber.intro":
+    "O fantomă vorbește: „Adu relicva la altar, călătorule, și primește Binecuvântarea altarului.”",
+  "tutorial.chamber.praise": "Vrăjile te țin în luptă. Urmărește-le și la aliații tăi.",
+  "tutorial.chamber.source": "Binecuvântarea altarului",
   "tutorial.call.hint": "Semnalează un șobolan și îl lovesc pe acela.",
   "tutorial.call.how":
     "Clic cu rotița pe un șobolan sau clic pe bara țintei ca să-l semnalezi. {keys} țintește ce a semnalat echipa ta.",

@@ -1681,6 +1681,17 @@ export default {
     "Appuie sur {keys} pour ton arc, puis fais deux clics droits sur la cible.",
   "tutorial.bridge.intro": "Le pont est levé. Monte sur la corniche et sors ton arc avec {keys}.",
   "tutorial.bridge.praise": "De haut, on voit plus loin.",
+  "tutorial.chamber.blessed":
+    "Toi et moi avons la Bénédiction du sanctuaire : quatre enchantements chacun, et un nouveau dès que l'un d'eux prend fin.",
+  "tutorial.chamber.hint":
+    "Prends la relique sur son socle près de la porte, et porte-la jusqu'au sanctuaire.",
+  "tutorial.chamber.how":
+    "Marche sur la relique pour la ramasser, puis monte sur le sanctuaire avec elle.",
+  "tutorial.chamber.intro":
+    "Un fantôme parle : « Apporte la relique au sanctuaire, voyageur, et reçois la Bénédiction du sanctuaire. »",
+  "tutorial.chamber.praise":
+    "Les enchantements te gardent dans le combat. Surveille-les aussi sur tes alliés.",
+  "tutorial.chamber.source": "Bénédiction du sanctuaire",
   "tutorial.call.hint": "Désigne un rat, et je frappe celui-là.",
   "tutorial.call.how":
     "Clic molette sur un rat, ou clic sur la barre de cible, pour le désigner. {keys} cible ce que ton équipe a désigné.",

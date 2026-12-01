@@ -1593,6 +1593,15 @@ export default {
   "tutorial.bridge.intro":
     "A híd fel van húzva. Mássz fel a párkányra, és vedd elő az íjat: {keys}.",
   "tutorial.bridge.praise": "Fentről messzebbre látni.",
+  "tutorial.chamber.blessed":
+    "Neked és nekem is megvan a Szentély áldása: fejenként négy bűbáj, és egy új, valahányszor egy lejár.",
+  "tutorial.chamber.hint":
+    "Vedd el az ereklyét a talapzatáról az ajtó mellett, és vidd el a szentélyhez.",
+  "tutorial.chamber.how": "Sétálj rá az ereklyére, hogy felvedd, aztán lépj vele a szentélyre.",
+  "tutorial.chamber.intro":
+    "Egy szellem szól: „Hozd el az ereklyét a szentélyhez, vándor, és fogadd a Szentély áldását.”",
+  "tutorial.chamber.praise": "A bűbájok harcban tartanak. Figyeld őket a szövetségeseiden is.",
+  "tutorial.chamber.source": "Szentély áldása",
   "tutorial.call.hint": "Jelölj ki egy patkányt, és azt ütöm.",
   "tutorial.call.how":
     "Kattints görgővel egy patkányra, vagy kattints a célpontsávra, hogy kijelöld. A(z) {keys} arra céloz, amit a csapatod kijelölt.",

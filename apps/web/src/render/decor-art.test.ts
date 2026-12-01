@@ -410,14 +410,23 @@ describe("the gothic decor set (#4297)", () => {
   const gothic = DECOR_KINDS.filter(gothicKind);
   const { decor } = BIOME.hall;
 
-  it("has a piece for each of the study's 26 kinds, and hangs exactly the wall ones", () => {
-    expect(gothic).toHaveLength(26);
+  it("has a piece for each of the study's 26 kinds and the chamber's fallen body (#4553), and hangs exactly the wall ones", () => {
+    expect(gothic).toHaveLength(27);
     for (const kind of gothic) {
       expect(GOTHIC_PIECES[kind].mount === "wall", kind).toBe(WALL_DECOR_KINDS.includes(kind));
       expect(wallDecor(kind)).toBe(WALL_DECOR_KINDS.includes(kind));
       expect(animatedDecor(kind)).toBe(false);
       expect(tallDecor(kind)).toBe(false);
     }
+  });
+
+  it("lays a fallen body (#4553) in its pose: lying, curled, or with a sword beside it", () => {
+    const slices = (variant: number) =>
+      GOTHIC_PIECES["fallen-body"].build(() => 0.5, variant).map(({ shapes }) => shapes);
+    // Variant 1 is variant 0 mirrored, in another faded tunic.
+    expect(slices(0)).toEqual(slices(1));
+    expect(slices(2)).not.toEqual(slices(0));
+    expect(slices(3)).toHaveLength(slices(0).length + 1);
   });
 
   it("draws every kind and variant, the same each time, inside the box it bakes into", () => {

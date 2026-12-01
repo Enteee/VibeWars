@@ -13,8 +13,10 @@ import {
   badGroundStation,
   breakWallStation,
   bridgeStation,
+  chamberStation,
   callStation,
   climbStation,
+  GHOST_SPEAKS,
   dodgeStation,
   gateStation,
   GATE_REACH,
@@ -47,6 +49,7 @@ const view = (over: Partial<TutorialView> = {}): TutorialView => ({
   wallHealth: undefined,
   wallTargeted: false,
   bridgeTargetHealth: undefined,
+  relic: undefined,
   tutorHit: false,
   tutorTargeted: false,
   healedTutor: false,
@@ -421,6 +424,73 @@ describe("climbStation (#3323)", () => {
       undefined,
       undefined,
       "tutorial.climb.praise",
+    ]);
+  });
+});
+
+describe("chamberStation (#4553)", () => {
+  const SITE = {
+    layer: 1,
+    relic: vec2(2448, 2452),
+    shrineAt: vec2(2528, 2552),
+    ghost: vec2(2600, 2550),
+  } as const;
+  const BY_THE_GHOST = vec2(SITE.ghost.x, SITE.ghost.y - GHOST_SPEAKS);
+
+  it("is done only once the relic is on the shrine", () => {
+    const station = chamberStation(SITE);
+    expect(station.done(view({ relic: "plinth" }))).toBe(false);
+    expect(station.done(view({ relic: "carried", self: SITE.shrineAt }))).toBe(false);
+    expect(station.done(view({ relic: "shrine" }))).toBe(true);
+  });
+
+  it("marks the relic, then the shrine once it is carried", () => {
+    const station = chamberStation(SITE);
+    if (typeof station.highlight !== "function") {
+      throw new Error("a chamber station's mark moves");
+    }
+    expect(station.highlight(view({ relic: "plinth" }))).toEqual({
+      kind: "ground",
+      at: SITE.relic,
+      layer: SITE.layer,
+    });
+    expect(station.highlight(view({ relic: "carried" }))).toEqual({
+      kind: "ground",
+      at: SITE.shrineAt,
+      layer: SITE.layer,
+    });
+  });
+
+  it("holds the ghost's line until the player is near him, on his layer", () => {
+    const runner = createTutorialRunner([chamberStation(SITE)], () => KEYMAP_PRESETS.classic);
+    const far = vec2(SITE.ghost.x, SITE.ghost.y - GHOST_SPEAKS - 1);
+    const looks = [
+      { self: far, relic: "plinth" },
+      { self: BY_THE_GHOST, selfLayer: SITE.layer + 1, relic: "plinth" },
+      { self: BY_THE_GHOST, selfLayer: SITE.layer, relic: "plinth" },
+    ] as const;
+    const said = looks.map((over, at) => runner.tick(view(over), at * ASIDE_MS));
+    expect(said.map((beat) => beat.say?.key)).toEqual([
+      undefined,
+      undefined,
+      "tutorial.chamber.intro",
+    ]);
+    // Unheard, the relic is still marked.
+    expect(said[0]?.highlight).toEqual({ kind: "ground", at: SITE.relic, layer: SITE.layer });
+  });
+
+  it("says the pair are blessed before the praise", () => {
+    const runner = createTutorialRunner([chamberStation(SITE)], () => KEYMAP_PRESETS.classic);
+    const near = { self: BY_THE_GHOST, selfLayer: SITE.layer };
+    const looks = [
+      { ...near, relic: "plinth" },
+      { ...near, relic: "shrine" },
+      { ...near, relic: "shrine" },
+    ] as const;
+    expect(looks.map((over, at) => runner.tick(view(over), at * ASIDE_MS).say?.key)).toEqual([
+      "tutorial.chamber.intro",
+      "tutorial.chamber.blessed",
+      "tutorial.chamber.praise",
     ]);
   });
 });

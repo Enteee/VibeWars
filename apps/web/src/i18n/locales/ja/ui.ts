@@ -1515,6 +1515,13 @@ export default {
   "tutorial.bridge.how": "{keys} で弓に持ち替えて、的を二回右クリック。",
   "tutorial.bridge.intro": "橋が上がっている。岩棚に登って、{keys} で弓を構えよう。",
   "tutorial.bridge.praise": "高い所からは遠くまで見える。",
+  "tutorial.chamber.blessed":
+    "君と私には祠の加護がある。それぞれエンチャントが四つ、一つ切れるたびに新しいのが一つ。",
+  "tutorial.chamber.hint": "扉のそばの台座から聖遺物を取って、祠まで運ぼう。",
+  "tutorial.chamber.how": "聖遺物の上を歩いて拾い、そのまま祠の上へ歩こう。",
+  "tutorial.chamber.intro": "幽霊が語る。「旅の者よ、聖遺物を祠へ運び、祠の加護を受けよ。」",
+  "tutorial.chamber.praise": "エンチャントは戦い続ける力になる。仲間のエンチャントにも気を配ろう。",
+  "tutorial.chamber.source": "祠の加護",
   "tutorial.call.hint": "ネズミを1匹コールして。そいつを叩くよ。",
   "tutorial.call.how":
     "ネズミをホイールクリックするか、ターゲットバーをクリックしてコールしよう。{keys} でチームのコール先をターゲット。",

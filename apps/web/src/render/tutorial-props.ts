@@ -2,15 +2,17 @@ import { MINIMAL_GW_INSPIRED_PVP_V1 as RULESET, type Vec2 } from "@vibewars/game
 
 import { mixColour } from "./body-reactions.js";
 import { FOE_COLOUR } from "./colour-wheel.js";
+import type { BlessingRingProp, CarriedRelicProp, ChamberProp } from "./chamber-art.js";
 import type { Point } from "./weapon-mark-geometry.js";
 
 /**
  * A prop the scene draws (#3326): scenery only, such as the tutorial's
- * parasol (#3332) or its mist gate (#3334). Nothing in the simulation knows
- * it is there, so it cannot be clicked, targeted or hurt. Client-only and
- * yours alone.
+ * parasol (#3332), its mist gate (#3334) or its holy chamber (#4553).
+ * Nothing in the simulation knows it is there, so it cannot be clicked,
+ * targeted or hurt. Client-only and yours alone.
  */
-export type TutorialProp = ParasolProp | MistGateProp;
+export type TutorialProp =
+  ParasolProp | MistGateProp | ChamberProp | CarriedRelicProp | BlessingRingProp;
 
 /**
  * The tutorial's parasol and deck chair (#3332), standing on the ground

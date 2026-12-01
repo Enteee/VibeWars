@@ -11100,13 +11100,20 @@ export class MatchSimulation {
 
   /**
    * A status from outside any skill or zone, a script's (the tutorial's
-   * bleeding tutor, #3303), on the living participant `id` for `seconds`.
-   * Nobody is credited; a dead or absent one gets nothing.
+   * bleeding tutor, #3303; the shrine's blessing, #4553), on the living
+   * participant `id` for `seconds`, its stats at `ranks`. Nobody is
+   * credited; a dead or absent one gets nothing.
    */
-  public afflict(id: string, statusId: StatusId, seconds: number, sourceId: string): void {
+  public afflict(
+    id: string,
+    statusId: StatusId,
+    seconds: number,
+    sourceId: string,
+    ranks: ReadonlyMap<string, number>,
+  ): void {
     const record = this.#participants.get(id);
     if (record !== undefined && record.combatant.health > 0) {
-      applyStatus(record.combatant, statusId, seconds, sourceId, NO_RANKS);
+      applyStatus(record.combatant, statusId, seconds, sourceId, ranks);
     }
   }
 

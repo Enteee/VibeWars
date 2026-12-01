@@ -13,6 +13,7 @@ import { CANYON_ARRIVAL, TUTORIAL_CANYON } from "./canyon-map.js";
 import {
   BAD_GROUND,
   CALL_RATS,
+  CHAMBER,
   CLEARING,
   CRACKED_WALL,
   DODGE_MARK,
@@ -24,10 +25,12 @@ import {
   badGroundTutor,
   bridgeAcrossStart,
   callTutor,
+  type CanyonStart,
   canyonWorld,
   clearingTutor,
   ledgeTutor,
   pingTutor,
+  relicStep,
   pocketStart,
   ratPocket,
   ledgeFootStart,
@@ -687,4 +690,38 @@ describe("pingTutor (#3332, #3792)", () => {
       expect(at(simulation, beside)).toBe(true);
     },
   );
+});
+
+describe("the holy chamber's relic (#4553)", () => {
+  const build = houseBuild(PLAYER_PROFESSION);
+  const at = (position: Vec2): CanyonStart => ({ position, layer: CHAMBER.layer, ratsSlain: true });
+
+  it("is taken by the player walking over it, and put on the shrine by walking onto it", () => {
+    const onPlinth = canyonWorld("chamber-test", build, build, at(CHAMBER.relic)).simulation;
+    expect(relicStep(onPlinth, "plinth")).toBe("carried");
+    const onShrine = canyonWorld("chamber-test", build, build, at(CHAMBER.shrineAt)).simulation;
+    expect(relicStep(onShrine, "plinth")).toBe("plinth");
+    expect(relicStep(onShrine, "carried")).toBe("shrine");
+    const byDoor = canyonWorld("chamber-test", build, build, at(CHAMBER.door)).simulation;
+    expect(relicStep(byDoor, "carried")).toBe("carried");
+    expect(relicStep(byDoor, "shrine")).toBe("shrine");
+  });
+
+  it("is never taken by the tutor", () => {
+    // The tutor starts 80 north of the player: on the plinth, the player well off it.
+    const start = at(vec2(CHAMBER.relic.x, CHAMBER.relic.y + 80));
+    const { simulation } = canyonWorld("chamber-test", build, build, start);
+    const tutor = simulation.get(TUTOR_ID)?.position;
+    expect(
+      Math.hypot((tutor?.x ?? 0) - CHAMBER.relic.x, (tutor?.y ?? 0) - CHAMBER.relic.y),
+    ).toBeLessThan(10);
+    expect(relicStep(simulation, "plinth")).toBe("plinth");
+  });
+
+  it("lies inside the chamber, its shrine and ghost on the floor", () => {
+    for (const point of [CHAMBER.relic, CHAMBER.shrineAt, CHAMBER.ghost]) {
+      expect(pointInShape(point, CHAMBER.floor)).toBe(true);
+    }
+    expect(pointInShape(CHAMBER.shrineAt, CHAMBER.shrine)).toBe(true);
+  });
 });

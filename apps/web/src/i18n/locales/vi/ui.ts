@@ -1495,6 +1495,15 @@ export default {
   "tutorial.bridge.how": "Nhấn {keys} để cầm cung, rồi nhấp chuột phải vào mục tiêu hai lần.",
   "tutorial.bridge.intro": "Cầu đang kéo lên. Leo lên gờ đá và rút cung bằng {keys}.",
   "tutorial.bridge.praise": "Đứng trên cao thì nhìn được xa hơn.",
+  "tutorial.chamber.blessed":
+    "Bạn và tôi có Phước lành của điện thờ: mỗi người bốn phép yểm, và một phép mới mỗi khi một phép hết.",
+  "tutorial.chamber.hint": "Lấy thánh tích trên bệ cạnh cửa, rồi mang nó tới điện thờ.",
+  "tutorial.chamber.how": "Đi qua thánh tích để nhặt nó, rồi mang nó bước lên điện thờ.",
+  "tutorial.chamber.intro":
+    "Một hồn ma cất lời: “Hãy mang thánh tích tới điện thờ, hỡi lữ khách, và nhận Phước lành của điện thờ.”",
+  "tutorial.chamber.praise":
+    "Phép yểm giữ bạn trụ lại trong trận. Để ý cả phép yểm trên đồng đội nữa.",
+  "tutorial.chamber.source": "Phước lành của điện thờ",
   "tutorial.call.hint": "Gọi một con chuột, ta sẽ đánh con đó.",
   "tutorial.call.how":
     "Nhấp con lăn vào một con chuột, hoặc nhấp thanh mục tiêu, để gọi nó. {keys} nhắm vào mục tiêu đội bạn đã gọi.",

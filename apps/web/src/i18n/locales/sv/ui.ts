@@ -1580,6 +1580,16 @@ export default {
   "tutorial.bridge.intro":
     "Bron är uppdragen. Klättra upp på avsatsen och ta fram bågen med {keys}.",
   "tutorial.bridge.praise": "Högt upp ser man längre.",
+  "tutorial.chamber.blessed":
+    "Du och jag har Helgedomens välsignelse: fyra förtrollningar var, och en ny varje gång en tar slut.",
+  "tutorial.chamber.hint": "Ta reliken från sockeln vid dörren och bär den till helgedomen.",
+  "tutorial.chamber.how":
+    "Gå över reliken för att plocka upp den, och gå sedan upp på helgedomen med den.",
+  "tutorial.chamber.intro":
+    "Ett spöke talar: ”För reliken till helgedomen, vandrare, och ta emot Helgedomens välsignelse.”",
+  "tutorial.chamber.praise":
+    "Förtrollningar håller dig kvar i striden. Håll koll på dem hos dina allierade också.",
+  "tutorial.chamber.source": "Helgedomens välsignelse",
   "tutorial.call.hint": "Ropa ut en råtta, så slår jag den.",
   "tutorial.call.how":
     "Klicka med hjulet på en råtta, eller klicka på målfältet, för att ropa ut den. {keys} siktar på det ditt lag ropade ut.",

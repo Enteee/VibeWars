@@ -397,6 +397,7 @@ import {
   type PropCommand,
   type TutorialProp,
 } from "./tutorial-props.js";
+import { blessingRingCommands, carriedRelicCommands, chamberCommands } from "./chamber-art.js";
 import { cullToView, StaticGraphicsCull, type Box } from "./graphics-cull.js";
 import { layerZoom, mapLayerChanged, type MapLayer } from "./map-layer.js";
 import { matchCreatureLooks } from "./match-creature-looks.js";
@@ -3542,23 +3543,49 @@ export class ArenaScene extends Phaser.Scene {
 
   /**
    * The props (#3326) just over their layer's walls' depth, lit where they
-   * stand: a parasol (#3332) or the mist gate (#3334) on the layer's
-   * ground, lifted by the layer's height.
+   * stand: a parasol (#3332), the mist gate (#3334) or the holy chamber
+   * (#4553) on the layer's ground, lifted by the layer's height. The
+   * blessing's ring lies under its body, unlit as a goal is; a carried
+   * relic rides over its carrier's figure.
    */
   private drawProps(): void {
     for (const graphics of this.propGraphics.values()) {
       graphics.clear();
     }
     const { ground } = this.snapshot.structure;
+    const stone = materialsOf(this.snapshot.structure).decor;
     for (const prop of this.props) {
-      const depth = renderOrder({ kind: "wall-top", layer: prop.layer });
+      const depth = renderOrder(
+        prop.kind === "blessing-ring"
+          ? { kind: "goal-mark", layer: prop.layer }
+          : prop.kind === "carried-relic"
+            ? { kind: "character", part: "badge", band: prop.layer }
+            : { kind: "wall-top", layer: prop.layer },
+      );
       let g = this.propGraphics.get(depth);
       if (g === undefined) {
         g = this.add.graphics().setDepth(depth);
         this.propGraphics.set(depth, g);
       }
       const lift = elevationOf(prop.layer, ground);
+      if (prop.kind === "blessing-ring") {
+        paintDecor(
+          g,
+          blessingRingCommands(prop.position, this.now, this.reducedMotion),
+          undefined,
+          lift,
+        );
+        continue;
+      }
       const tint = this.tintAt(prop.position, prop.layer);
+      if (prop.kind === "chamber" || prop.kind === "carried-relic") {
+        const art =
+          prop.kind === "chamber"
+            ? chamberCommands(prop, stone, this.now, this.reducedMotion)
+            : carriedRelicCommands(prop.position, stone);
+        paintDecor(g, art, tint, lift);
+        continue;
+      }
       const lit = (colour: number): number =>
         tint === undefined ? colour : multiplyColour(colour, tint);
       const commands: readonly PropCommand[] =
