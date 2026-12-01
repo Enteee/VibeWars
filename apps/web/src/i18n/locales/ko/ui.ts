@@ -1506,6 +1506,11 @@ export default {
   "tutorial.chamber.intro": "유령이 말해. “여행자여, 유물을 성소로 가져와 성소의 축복을 받으라.”",
   "tutorial.chamber.praise": "마법부여가 너를 싸움에서 버티게 해 줘. 동료들한테 걸린 것도 잘 봐.",
   "tutorial.chamber.source": "성소의 축복",
+  "tutorial.backdoor.hint": "레버는 뒷벽 옆에 있어. 당기고 지나가.",
+  "tutorial.backdoor.how": "레버를 우클릭한 뒤 {keys}를 누르거나, 두 번 우클릭해.",
+  "tutorial.backdoor.intro": "뒷문 옆에 레버가 있어. 당겨. 우리 길은 그 너머로 이어져.",
+  "tutorial.backdoor.opened": "죽은 자들이 일어나 우리와 함께 싸운다! 전선까지 나를 따라올 거야.",
+  "tutorial.backdoor.praise": "레버 하나로 문과 포털이 열렸어. 레버가 무엇을 움직이는지 살펴봐.",
   "tutorial.call.hint": "쥐 한 마리를 지목해. 내가 그놈을 칠게.",
   "tutorial.call.how":
     "쥐를 휠 클릭하거나 대상 표시줄을 클릭해 지목해. {keys}(으)로 팀이 지목한 대상을 노린다.",

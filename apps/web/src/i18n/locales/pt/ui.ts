@@ -1672,6 +1672,15 @@ export default {
   "tutorial.chamber.praise":
     "Os encantamentos mantêm-te no combate. Repara neles também nos teus aliados.",
   "tutorial.chamber.source": "Bênção do santuário",
+  "tutorial.backdoor.hint": "A alavanca está junto à parede do fundo. Puxe-a e atravesse.",
+  "tutorial.backdoor.how":
+    "Clique com o botão direito na alavanca, depois pressione {keys}, ou clique nela com o direito duas vezes.",
+  "tutorial.backdoor.intro":
+    "Uma alavanca junto à porta dos fundos. Puxe-a: nosso caminho segue além dela.",
+  "tutorial.backdoor.opened":
+    "Os mortos se erguem para lutar conosco! Eles me seguirão até o front.",
+  "tutorial.backdoor.praise":
+    "Uma alavanca, uma porta e um portal. Repare no que uma alavanca aciona.",
   "tutorial.call.hint": "Marca um rato, e eu bato nesse.",
   "tutorial.call.how":
     "Clica com a roda num rato, ou clica na barra de alvo, para o marcar. {keys} mira o que a tua equipa marcou.",

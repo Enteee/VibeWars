@@ -6,6 +6,7 @@ import { KEYMAP_PRESETS } from "../input/keymap.js";
 
 import {
   DODGES_NEEDED,
+  backDoorStation,
   EFFECTS_MONITOR,
   MARK_REACH,
   RAT_SKILLS,
@@ -50,6 +51,8 @@ const view = (over: Partial<TutorialView> = {}): TutorialView => ({
   wallTargeted: false,
   bridgeTargetHealth: undefined,
   relic: undefined,
+  backDoorOpen: false,
+  throughPortal: false,
   tutorHit: false,
   tutorTargeted: false,
   healedTutor: false,
@@ -491,6 +494,41 @@ describe("chamberStation (#4553)", () => {
       "tutorial.chamber.intro",
       "tutorial.chamber.blessed",
       "tutorial.chamber.praise",
+    ]);
+  });
+});
+
+describe("backDoorStation (#4554)", () => {
+  const SITE = { layer: 1, lever: vec2(2418, 2530), portal: vec2(2440, 2676) } as const;
+
+  it("is done only once the player has come through the portal", () => {
+    const station = backDoorStation(SITE);
+    expect(station.done(view({}))).toBe(false);
+    expect(station.done(view({ backDoorOpen: true }))).toBe(false);
+    expect(station.done(view({ backDoorOpen: true, self: SITE.portal }))).toBe(false);
+    expect(station.done(view({ backDoorOpen: true, throughPortal: true }))).toBe(true);
+  });
+
+  it("marks the lever, then the portal once the door is open", () => {
+    const station = backDoorStation(SITE);
+    if (typeof station.highlight !== "function") {
+      throw new Error("a back door station's mark moves");
+    }
+    expect(station.highlight(view({}))).toEqual({ kind: "ground", at: SITE.lever, layer: 1 });
+    expect(station.highlight(view({ backDoorOpen: true }))).toEqual({
+      kind: "ground",
+      at: SITE.portal,
+      layer: 1,
+    });
+  });
+
+  it("says the dead rise as the door opens, before the praise", () => {
+    const runner = createTutorialRunner([backDoorStation(SITE)], () => KEYMAP_PRESETS.classic);
+    const looks = [{}, { backDoorOpen: true }, { backDoorOpen: true, throughPortal: true }];
+    expect(looks.map((over, at) => runner.tick(view(over), at * ASIDE_MS).say?.key)).toEqual([
+      "tutorial.backdoor.intro",
+      "tutorial.backdoor.opened",
+      "tutorial.backdoor.praise",
     ]);
   });
 });

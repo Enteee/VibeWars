@@ -1675,6 +1675,14 @@ export default {
     "O fantomă vorbește: „Adu relicva la altar, călătorule, și primește Binecuvântarea altarului.”",
   "tutorial.chamber.praise": "Vrăjile te țin în luptă. Urmărește-le și la aliații tăi.",
   "tutorial.chamber.source": "Binecuvântarea altarului",
+  "tutorial.backdoor.hint": "Maneta e lângă peretele din spate. Trage-o și treci.",
+  "tutorial.backdoor.how":
+    "Clic dreapta pe manetă, apoi apasă {keys}, sau dă de două ori clic dreapta pe ea.",
+  "tutorial.backdoor.intro":
+    "O manetă lângă ușa din spate. Trage-o: drumul nostru continuă dincolo.",
+  "tutorial.backdoor.opened":
+    "Morții se ridică să lupte alături de noi! Mă vor urma până pe front.",
+  "tutorial.backdoor.praise": "O manetă, o ușă și un portal. Fii atent la ce mișcă o manetă.",
   "tutorial.call.hint": "Semnalează un șobolan și îl lovesc pe acela.",
   "tutorial.call.how":
     "Clic cu rotița pe un șobolan sau clic pe bara țintei ca să-l semnalezi. {keys} țintește ce a semnalat echipa ta.",

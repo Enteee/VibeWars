@@ -1722,6 +1722,13 @@ export default {
     "Duch przemawia: „Przynieś relikwię do kapliczki, wędrowcze, i przyjmij Błogosławieństwo kapliczki.”",
   "tutorial.chamber.praise": "Zaklęcia trzymają cię w walce. Pilnuj ich też u swoich sojuszników.",
   "tutorial.chamber.source": "Błogosławieństwo kapliczki",
+  "tutorial.backdoor.hint": "Dźwignia jest przy tylnej ścianie. Pociągnij ją i przejdź.",
+  "tutorial.backdoor.how":
+    "Kliknij dźwignię prawym przyciskiem, potem naciśnij {keys} albo kliknij ją prawym dwa razy.",
+  "tutorial.backdoor.intro":
+    "Dźwignia przy tylnych drzwiach. Pociągnij ją: nasza droga wiedzie dalej za nimi.",
+  "tutorial.backdoor.opened": "Umarli powstają, by walczyć z nami! Pójdą za mną aż na front.",
+  "tutorial.backdoor.praise": "Jedna dźwignia, drzwi i portal. Patrz, co porusza dźwignia.",
   "tutorial.call.hint": "Wskaż szczura, a uderzę w niego.",
   "tutorial.call.how":
     "Kliknij kółkiem szczura albo kliknij pasek celu, by go wskazać. {keys} celuje w to, co wskazała twoja drużyna.",

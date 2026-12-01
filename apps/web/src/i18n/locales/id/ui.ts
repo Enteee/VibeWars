@@ -1521,6 +1521,14 @@ export default {
   "tutorial.chamber.praise":
     "Pesona menjagamu tetap bertarung. Perhatikan juga pesona pada sekutumu.",
   "tutorial.chamber.source": "Berkah kuil",
+  "tutorial.backdoor.hint": "Tuasnya di dekat dinding belakang. Tarik dan lewati.",
+  "tutorial.backdoor.how": "Klik kanan tuasnya, lalu tekan {keys}, atau klik kanan dua kali.",
+  "tutorial.backdoor.intro":
+    "Ada tuas di dekat pintu belakang. Tarik: jalan kita berlanjut di baliknya.",
+  "tutorial.backdoor.opened":
+    "Orang mati bangkit untuk bertarung bersama kita! Mereka mengikutiku sampai ke garis depan.",
+  "tutorial.backdoor.praise":
+    "Satu tuas, sebuah pintu dan portal. Perhatikan apa yang digerakkan tuas.",
   "tutorial.call.hint": "Tandai seekor tikus, dan aku pukul yang itu.",
   "tutorial.call.how":
     "Klik roda pada tikus, atau klik bilah target, untuk menandainya. {keys} membidik yang ditandai timmu.",

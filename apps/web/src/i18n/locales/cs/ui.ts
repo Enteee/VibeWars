@@ -1706,6 +1706,12 @@ export default {
     "Duch promlouvá: „Přines relikvii ke svatyni, poutníku, a přijmi Požehnání svatyně.“",
   "tutorial.chamber.praise": "Očarování tě drží v boji. Hlídej je i u svých spojenců.",
   "tutorial.chamber.source": "Požehnání svatyně",
+  "tutorial.backdoor.hint": "Páka je u zadní stěny. Zatáhni za ni a projdi.",
+  "tutorial.backdoor.how":
+    "Klikni na páku pravým tlačítkem, pak stiskni {keys}, nebo na ni klikni pravým dvakrát.",
+  "tutorial.backdoor.intro": "Páka u zadních dveří. Zatáhni za ni: naše cesta vede dál za nimi.",
+  "tutorial.backdoor.opened": "Mrtví vstávají, aby bojovali s námi! Půjdou za mnou až na frontu.",
+  "tutorial.backdoor.praise": "Jedna páka, dveře a portál. Všímej si, co páka ovládá.",
   "tutorial.call.hint": "Označ krysu a já udeřím tu.",
   "tutorial.call.how":
     "Klikni kolečkem na krysu nebo klikni na lištu cíle, abys ji označil. {keys} zaměří, co tvůj tým označil.",

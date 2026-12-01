@@ -6,13 +6,14 @@ import {
   critterSpec,
   getSkill,
   polygonCentre,
+  switchTargetId,
   vec2,
   type MatchZone,
   type ParticipantSpec,
   type PlayerBuild,
   type Vec2,
 } from "@vibewars/game-core";
-import { allWallSegments, pointInShape } from "@vibewars/game-maps/geometry";
+import { allWallSegments, pointInShape, shapeVertices } from "@vibewars/game-maps/geometry";
 import {
   matchBreakables,
   matchGates,
@@ -42,6 +43,7 @@ import {
   TUTORIAL_CANYON,
   type CanyonPoint,
 } from "./canyon-map.js";
+import { minionBand } from "./minion-band.js";
 import type { RatTally, RatWatch } from "./rat-watch.js";
 import { SKILLS_ON_RATS, pingBranch, type Junction, type RelicPlace } from "./stations.js";
 import { SELF_ID, TUTOR_ID, body } from "./tutorial-world.js";
@@ -911,8 +913,6 @@ export function bridgeTutor(simulation: MatchSimulation): BridgeTutor {
 const RELIC_REACH = 28;
 /** Where the tutor waits in the chamber: just in from its door, east of it, clear of the plinth. */
 const TUTOR_IN_DOOR = vec2(70, 50);
-/** How far north of the chamber's door, on the trail, a seeded start past it puts the pair. */
-const OUT_OF_THE_DOOR = 90;
 
 /**
  * The holy chamber (#4553): an alcove south of the trail past
@@ -951,19 +951,6 @@ export const CHAMBER: CanyonChamber = ((): CanyonChamber => {
 })();
 
 /**
- * The canyon entered at station 11 (#3383, #4553), which only an e2e
- * build's seeded start does: the pair on the trail out of the holy
- * chamber's door, where the chamber leaves them.
- */
-export function chamberDoorStart(): CanyonStart {
-  return {
-    position: vec2(CHAMBER.door.x, CHAMBER.door.y - OUT_OF_THE_DOOR),
-    layer: CHAMBER.layer,
-    ratsSlain: true,
-  };
-}
-
-/**
  * Where the relic is once the player has moved from where it was at
  * `place`: taken off its plinth by walking over it, put on the shrine by
  * walking onto its mark with it. Only the player's body counts: the
@@ -988,6 +975,161 @@ export function chamberTutor(simulation: MatchSimulation): void {
     vec2(CHAMBER.door.x + TUTOR_IN_DOOR.x, CHAMBER.door.y + TUTOR_IN_DOOR.y),
     CHAMBER.layer,
   );
+}
+
+/** How far in from the back door, on the chamber's floor, a seeded start there puts the pair (#4554). */
+const IN_FROM_THE_BACK_DOOR = 40;
+/** How far east of just in from the back door the tutor waits for the lever: beside the doorway, not in it. */
+const TUTOR_BESIDE_THE_DOORWAY = 60;
+/** How far west of the portal's exit, off the tunnel's steps, the tutor goes once through. */
+const TUTOR_PAST_THE_PORTAL = 70;
+/** How near the portal's exit the player stands once through it. */
+const PORTAL_EXIT_REACH = 60;
+
+/**
+ * The holy chamber's back door (#4554): a gate in its back wall that a
+ * lever beside it opens, and behind it a portal, which the same lever
+ * turns on, to the top of the tunnel's west steps.
+ */
+export interface CanyonBackDoor {
+  readonly layer: number;
+  /** The gate's index among the map's, as the simulation keeps them. */
+  readonly gate: number;
+  /** What a body targets to pull the lever, and where it stands. */
+  readonly leverTargetId: string;
+  readonly lever: Vec2;
+  /** On the floor, just in from the door. */
+  readonly inside: Vec2;
+  /**
+   * The fallen bodies on the chamber's floor the band rises from, one
+   * each: farthest from the door first, so the nearest, if any is left
+   * over, stays lying and the way to the door stays clear.
+   */
+  readonly fallen: readonly Vec2[];
+  /** The middle of the portal's entry, behind the door. */
+  readonly portal: Vec2;
+  /** Where the portal puts whoever steps in, and on which layer. */
+  readonly exit: Vec2;
+  readonly exitLayer: number;
+}
+
+export const BACK_DOOR: CanyonBackDoor = ((): CanyonBackDoor => {
+  const map = TUTORIAL_CANYON;
+  const gate = map.gates.findIndex(({ id }) => id === "back-door");
+  const wall = map.gates[gate]?.wall;
+  const lever = map.switches?.find(({ targets }) => targets.includes("back-door"));
+  const portal = map.teleports?.find(({ id }) => lever?.targets.includes(id) === true);
+  if (wall?.kind !== "rect" || lever === undefined || portal === undefined) {
+    throw new Error(`${map.id}: no back door, lever and portal for the holy chamber`);
+  }
+  const doorway = vec2(wall.x + wall.width / 2, wall.y + wall.height / 2);
+  return {
+    layer: wall.layer,
+    gate,
+    leverTargetId: switchTargetId(lever.id),
+    lever: lever.position,
+    inside: vec2(wall.x + wall.width / 2, wall.y - IN_FROM_THE_BACK_DOOR),
+    fallen: map.decor
+      .filter(({ kind, layer }) => kind === "fallen-body" && layer === wall.layer)
+      .map(({ at }) => at)
+      .sort(
+        (a, b) =>
+          Math.hypot(b.x - doorway.x, b.y - doorway.y) -
+          Math.hypot(a.x - doorway.x, a.y - doorway.y),
+      ),
+    portal: polygonCentre(shapeVertices(portal.from.area)),
+    exit: portal.to.position,
+    exitLayer: portal.to.layer,
+  };
+})();
+
+/**
+ * The canyon entered at the back door (#3383, #4554), which only an e2e
+ * build's seeded start does: the pair in the holy chamber, by its back
+ * door, the relic on the shrine.
+ */
+export function backDoorStart(): CanyonStart {
+  return { position: BACK_DOOR.inside, layer: BACK_DOOR.layer, ratsSlain: true };
+}
+
+/**
+ * The canyon entered at station 11 (#3383, #4554), which only an e2e
+ * build's seeded start does: the pair where the back door's portal puts
+ * them, at the top of the tunnel's west steps.
+ */
+export function portalExitStart(): CanyonStart {
+  return { position: BACK_DOOR.exit, layer: BACK_DOOR.exitLayer, ratsSlain: true };
+}
+
+/** Whether the player has come through the back door's portal (#4554): they stand by its exit. */
+export function throughThePortal(simulation: MatchSimulation): boolean {
+  const self = simulation.get(SELF_ID);
+  return (
+    self?.layer === BACK_DOOR.exitLayer &&
+    Math.hypot(self.position.x - BACK_DOOR.exit.x, self.position.y - BACK_DOOR.exit.y) <=
+      PORTAL_EXIT_REACH
+  );
+}
+
+/** The tutor at the back door (#4554), stepped once a frame. */
+export interface BackDoorTutor {
+  readonly step: () => void;
+}
+
+/**
+ * The tutor at the back door (#4554): waits beside its doorway; the
+ * moment it opens, the band rises from the fallen on the floor, once. A lever pulled again after shuts it,
+ * so the tutor pulls it back open: once open, it stays so. Once the player
+ * is through the portal, the tutor follows them through it, and the band
+ * the tutor.
+ */
+export function backDoorTutor(simulation: MatchSimulation): BackDoorTutor {
+  let risen = false;
+  let reopening = false;
+  let following = false;
+  let goal = {
+    at: vec2(BACK_DOOR.inside.x + TUTOR_BESIDE_THE_DOORWAY, BACK_DOOR.inside.y),
+    layer: BACK_DOOR.layer,
+  };
+  simulation.walkTo(TUTOR_ID, goal.at, goal.layer);
+  return {
+    step: () => {
+      const open = simulation.gates[BACK_DOOR.gate]?.open === true;
+      if (!risen && open) {
+        risen = true;
+        for (const spec of minionBand(BACK_DOOR.fallen, BACK_DOOR.layer, TUTOR_ID)) {
+          simulation.add(spec);
+        }
+      }
+      if (risen && !open && !reopening) {
+        reopening = true;
+        simulation.requestAttack(TUTOR_ID, BACK_DOOR.leverTargetId);
+      } else if (reopening && open) {
+        reopening = false;
+        simulation.walkTo(TUTOR_ID, goal.at, goal.layer);
+      }
+      // Into the portal itself, and from its exit on beside it: a walk
+      // bound past it never takes it, the long way round being found first.
+      if (!following && throughThePortal(simulation)) {
+        following = true;
+        goal = { at: BACK_DOOR.portal, layer: BACK_DOOR.layer };
+        simulation.walkTo(TUTOR_ID, goal.at, goal.layer);
+      }
+      const at = simulation.get(TUTOR_ID)?.position;
+      if (
+        following &&
+        goal.at === BACK_DOOR.portal &&
+        at !== undefined &&
+        Math.hypot(at.x - BACK_DOOR.exit.x, at.y - BACK_DOOR.exit.y) <= PORTAL_EXIT_REACH
+      ) {
+        goal = {
+          at: vec2(BACK_DOOR.exit.x - TUTOR_PAST_THE_PORTAL, BACK_DOOR.exit.y),
+          layer: BACK_DOOR.exitLayer,
+        };
+        simulation.walkTo(TUTOR_ID, goal.at, goal.layer);
+      }
+    },
+  };
 }
 
 /** How far past the east stairs' top station 11's mark lies, and the tutor beside it. */

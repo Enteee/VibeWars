@@ -1711,6 +1711,12 @@ export default {
     "Duch prehovorí: „Prines relikviu k svätyni, pútnik, a prijmi Požehnanie svätyne.“",
   "tutorial.chamber.praise": "Očarovania ťa držia v boji. Sleduj ich aj u svojich spojencov.",
   "tutorial.chamber.source": "Požehnanie svätyne",
+  "tutorial.backdoor.hint": "Páka je pri zadnej stene. Potiahni ju a prejdi.",
+  "tutorial.backdoor.how":
+    "Klikni na páku pravým tlačidlom, potom stlač {keys}, alebo na ňu klikni pravým dvakrát.",
+  "tutorial.backdoor.intro": "Páka pri zadných dverách. Potiahni ju: naša cesta pokračuje za nimi.",
+  "tutorial.backdoor.opened": "Mŕtvi vstávajú, aby bojovali s nami! Pôjdu za mnou až na front.",
+  "tutorial.backdoor.praise": "Jedna páka, dvere a portál. Všímaj si, čo páka ovláda.",
   "tutorial.call.hint": "Označ potkana a ja udriem toho.",
   "tutorial.call.how":
     "Klikni kolieskom na potkana alebo klikni na lištu cieľa, aby si ho označil. {keys} zameria, čo tvoj tím označil.",

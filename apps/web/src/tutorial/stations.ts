@@ -29,6 +29,10 @@ export interface TutorialView {
   readonly bridgeTargetHealth: number | undefined;
   /** Where the holy chamber's relic is (#4553), or none outside the canyon. */
   readonly relic: RelicPlace | undefined;
+  /** The holy chamber's back door stands open (#4554). */
+  readonly backDoorOpen: boolean;
+  /** The player has come through the back door's portal (#4554): once true, it stays true. */
+  readonly throughPortal: boolean;
   /** A zone's strike has hurt the tutor (#3303): once true, it stays true. */
   readonly tutorHit: boolean;
   /** The player has targeted the tutor: once true, it stays true. */
@@ -594,6 +598,41 @@ export function chamberStation(site: ChamberStationSite): Station {
     done: placed,
   };
 }
+/** Where the back door's lever is (#4554), and its layer. */
+export interface BackDoorStationSite {
+  readonly layer: number;
+  readonly lever: Vec2;
+  /** The middle of the portal's entry, behind the door. */
+  readonly portal: Vec2;
+}
+
+/**
+ * The back door (playbook, "The back door", #4554), in the holy chamber
+ * once it is blessed: pull the lever by its back wall, which opens the
+ * door and lights the portal behind it, and step in. The dead rise to
+ * fight alongside as the door opens. Done once through the portal.
+ */
+export function backDoorStation(site: BackDoorStationSite): Station {
+  return {
+    id: "backdoor",
+    world: "canyon",
+    lines: {
+      intro: "tutorial.backdoor.intro",
+      hint: "tutorial.backdoor.hint",
+      praise: "tutorial.backdoor.praise",
+      how: "tutorial.backdoor.how",
+    },
+    // A lever is targeted by a click, then pulled as a wall is struck.
+    keys: ["attack"],
+    highlight: (view) =>
+      view.backDoorOpen
+        ? { kind: "ground", at: site.portal, layer: site.layer }
+        : { kind: "ground", at: site.lever, layer: site.layer },
+    asides: [{ line: "tutorial.backdoor.opened", when: (view) => view.backDoorOpen }],
+    done: (view) => view.throughPortal,
+  };
+}
+
 /**
  * Station 11 (playbook §11), in the canyon: through the
  * `tunnel` on `under`, past its lava flow, to the mark at

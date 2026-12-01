@@ -1679,6 +1679,14 @@ export default {
   "tutorial.chamber.praise":
     "Gli incantesimi ti tengono in combattimento. Tienili d'occhio anche sui tuoi alleati.",
   "tutorial.chamber.source": "Benedizione del santuario",
+  "tutorial.backdoor.hint": "La leva è vicino alla parete di fondo. Tirala e passa.",
+  "tutorial.backdoor.how":
+    "Clic destro sulla leva, poi premi {keys}, o fai due clic destri su di essa.",
+  "tutorial.backdoor.intro":
+    "Una leva vicino alla porta sul retro. Tirala: la nostra strada prosegue oltre.",
+  "tutorial.backdoor.opened":
+    "I morti si alzano per combattere con noi! Mi seguiranno fino al fronte.",
+  "tutorial.backdoor.praise": "Una leva, una porta e un portale. Guarda cosa muove una leva.",
   "tutorial.call.hint": "Segnala un ratto e colpisco quello.",
   "tutorial.call.how":
     "Clic con la rotella su un ratto, o clic sulla barra del bersaglio, per segnalarlo. {keys} punta ciò che la tua squadra ha segnalato.",

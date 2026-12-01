@@ -1602,6 +1602,13 @@ export default {
     "Egy szellem szól: „Hozd el az ereklyét a szentélyhez, vándor, és fogadd a Szentély áldását.”",
   "tutorial.chamber.praise": "A bűbájok harcban tartanak. Figyeld őket a szövetségeseiden is.",
   "tutorial.chamber.source": "Szentély áldása",
+  "tutorial.backdoor.hint": "A kar a hátsó falnál van. Húzd meg, és menj át.",
+  "tutorial.backdoor.how":
+    "Jobb klikk a karra, aztán nyomd meg: {keys}, vagy kattints rá kétszer jobb gombbal.",
+  "tutorial.backdoor.intro": "Egy kar a hátsó ajtónál. Húzd meg: az utunk mögötte folytatódik.",
+  "tutorial.backdoor.opened":
+    "A holtak felkelnek, hogy velünk harcoljanak! Követnek engem egészen a frontig.",
+  "tutorial.backdoor.praise": "Egy kar, egy ajtó és egy kapu. Figyeld, mit mozgat egy kar.",
   "tutorial.call.hint": "Jelölj ki egy patkányt, és azt ütöm.",
   "tutorial.call.how":
     "Kattints görgővel egy patkányra, vagy kattints a célpontsávra, hogy kijelöld. A(z) {keys} arra céloz, amit a csapatod kijelölt.",

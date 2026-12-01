@@ -43,6 +43,7 @@ import {
   type SplashMap,
 } from "../ui/splash-fight.js";
 
+import { bandRows, minionBand, type BandMinion } from "./minion-band.js";
 import { inwardStart, teleporterSpot } from "./tutorial-start.js";
 
 /** The player's profession: a Warrior, the plainest to learn on. */
@@ -585,7 +586,8 @@ export interface FrontWorld {
  * its bots on `tutorBuild`. They arrive at their own side's spawn, with
  * its bots as the match starts: behind the foes, the foes still stood on
  * their spawn with nobody else to fight, was a death in seconds, the
- * tutorial's last impression.
+ * tutorial's last impression. The `band` of minions still standing as
+ * they left the canyon (#4554) comes too, round the tutor, following it.
  */
 export function frontWorld(
   seed: string,
@@ -593,6 +595,7 @@ export function frontWorld(
   teamSize: number,
   playerBuild: PlayerBuild,
   tutorBuild: PlayerBuild,
+  band: readonly BandMinion[],
 ): FrontWorld {
   // Two sides, as the battlefield has: a third team's objectives go.
   const map = hostMap(mapId, 2);
@@ -618,6 +621,9 @@ export function frontWorld(
     (spec) => spec,
     [body(SELF_ID, playerBuild, arrival, undefined), body(TUTOR_ID, tutorBuild, tutorAt, bot)],
   );
+  for (const spec of minionBand(bandRows(tutorAt, band.length), structure.ground, TUTOR_ID, band)) {
+    simulation.add(spec);
+  }
   return {
     map,
     simulation,

@@ -1590,6 +1590,13 @@ export default {
   "tutorial.chamber.praise":
     "Förtrollningar håller dig kvar i striden. Håll koll på dem hos dina allierade också.",
   "tutorial.chamber.source": "Helgedomens välsignelse",
+  "tutorial.backdoor.hint": "Spaken sitter vid bakväggen. Dra i den och gå igenom.",
+  "tutorial.backdoor.how":
+    "Högerklicka på spaken och tryck sedan {keys}, eller högerklicka på den två gånger.",
+  "tutorial.backdoor.intro": "En spak vid bakdörren. Dra i den: vår väg fortsätter bortom den.",
+  "tutorial.backdoor.opened":
+    "De döda reser sig för att strida med oss! De följer mig ända till fronten.",
+  "tutorial.backdoor.praise": "En spak, en dörr och en portal. Se efter vad en spak styr.",
   "tutorial.call.hint": "Ropa ut en råtta, så slår jag den.",
   "tutorial.call.how":
     "Klicka med hjulet på en råtta, eller klicka på målfältet, för att ropa ut den. {keys} siktar på det ditt lag ropade ut.",

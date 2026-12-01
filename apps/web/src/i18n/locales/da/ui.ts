@@ -1589,6 +1589,13 @@ export default {
   "tutorial.chamber.praise":
     "Fortryllelser holder dig i kampen. Hold også øje med dem på dine allierede.",
   "tutorial.chamber.source": "Helligdommens velsignelse",
+  "tutorial.backdoor.hint": "Håndtaget er ved bagvæggen. Træk i det, og gå igennem.",
+  "tutorial.backdoor.how":
+    "Højreklik på håndtaget, og tryk så {keys}, eller højreklik på det to gange.",
+  "tutorial.backdoor.intro": "Et håndtag ved bagdøren. Træk i det: vores vej går videre bagved.",
+  "tutorial.backdoor.opened":
+    "De døde rejser sig for at kæmpe med os! De følger mig helt til fronten.",
+  "tutorial.backdoor.praise": "Ét håndtag, en dør og en portal. Se efter, hvad et håndtag styrer.",
   "tutorial.call.hint": "Kald en rotte, så slår jeg den.",
   "tutorial.call.how":
     "Klik med hjulet på en rotte, eller klik på målbjælken, for at kalde den. {keys} sigter på det, dit hold har kaldt.",

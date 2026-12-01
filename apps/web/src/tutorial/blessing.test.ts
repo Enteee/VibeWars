@@ -9,6 +9,7 @@ import {
   blessingStep,
   heldBlessings,
 } from "./blessing.js";
+import { BAND, bandSurvivors } from "./minion-band.js";
 import { SELF_ID, TUTOR_ID, frontWorld, tutorialPlayerBuild } from "./tutorial-world.js";
 
 const pool = BLESSING_POOL.map(({ statusId }) => statusId);
@@ -62,14 +63,16 @@ describe("the Blessing of the shrine (#4553)", () => {
     expect(drawn.get("healing-breeze")).toBe(15);
   });
 
-  it("blesses every living body of the front's team 0, and none of its foes", () => {
+  it("blesses every living body of the front's team 0, the band (#4554) too, and none of its foes", () => {
     const { simulation } = frontWorld(
       "blessed",
       "arena-canyon",
       4,
       tutorialPlayerBuild(),
       tutorialPlayerBuild(),
+      BAND,
     );
+    expect(bandSurvivors(simulation, TUTOR_ID)).toHaveLength(BAND.length);
     const rng = createRng(11);
     blessTeam(simulation, 0, rng);
     simulation.step(0.05);
@@ -90,6 +93,7 @@ describe("the Blessing of the shrine (#4553)", () => {
       4,
       tutorialPlayerBuild(),
       tutorialPlayerBuild(),
+      [],
     );
     const tutor = simulation.get(TUTOR_ID);
     if (tutor === undefined) {

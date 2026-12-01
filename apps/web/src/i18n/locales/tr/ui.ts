@@ -1592,6 +1592,14 @@ export default {
   "tutorial.chamber.praise":
     "Büyüler seni savaşta tutar. Müttefiklerinin üzerindekilere de göz kulak ol.",
   "tutorial.chamber.source": "Tapınağın Kutsaması",
+  "tutorial.backdoor.hint": "Kol arka duvarın yanında. Çek ve geç.",
+  "tutorial.backdoor.how": "Kola sağ tıkla, sonra {keys} tuşuna bas ya da iki kez sağ tıkla.",
+  "tutorial.backdoor.intro":
+    "Arka kapının yanında bir kol var. Çek onu: yolumuz ötesinde devam ediyor.",
+  "tutorial.backdoor.opened":
+    "Ölüler bizimle savaşmak için kalkıyor! Cepheye kadar beni takip edecekler.",
+  "tutorial.backdoor.praise":
+    "Tek bir kol, bir kapı ve bir geçit. Bir kolun neyi çalıştırdığına bak.",
   "tutorial.call.hint": "Bir sıçan çağır, ben onu vurayım.",
   "tutorial.call.how":
     "Bir sıçana tekerlekle tıkla ya da hedef çubuğuna tıkla, onu çağır. {keys} takımının çağırdığını hedefler.",

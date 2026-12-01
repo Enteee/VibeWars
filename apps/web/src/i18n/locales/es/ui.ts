@@ -1690,6 +1690,15 @@ export default {
   "tutorial.chamber.praise":
     "Los encantamientos te mantienen en la pelea. Fíjate en ellos también en tus aliados.",
   "tutorial.chamber.source": "Bendición del santuario",
+  "tutorial.backdoor.hint": "La palanca está junto a la pared del fondo. Tira de ella y cruza.",
+  "tutorial.backdoor.how":
+    "Haz clic derecho en la palanca, luego pulsa {keys}, o haz clic derecho en ella dos veces.",
+  "tutorial.backdoor.intro":
+    "Una palanca junto a la puerta trasera. Tira de ella: nuestro camino sigue al otro lado.",
+  "tutorial.backdoor.opened":
+    "¡Los muertos se alzan para luchar con nosotros! Me seguirán hasta el frente.",
+  "tutorial.backdoor.praise":
+    "Una palanca, una puerta y un portal. Fíjate en lo que mueve una palanca.",
   "tutorial.call.hint": "Marca una rata y le pegaré a esa.",
   "tutorial.call.how":
     "Haz clic con la rueda en una rata, o en la barra de objetivo, para marcarla. {keys} apunta a lo que marcó tu equipo.",
