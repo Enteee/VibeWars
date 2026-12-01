@@ -162,7 +162,7 @@ function allInside(inner: readonly Vec2[], outer: readonly Vec2[]): boolean {
  * `map` with its water, zones and edge roughened (`roughenPolygon`). An
  * element that cannot be roughened, or lies below ground on a pit's
  * floor, stays as authored. So does one whose new shape the whole map
- * refuses (#4369): the schema, the bots' 600-node graph or their
+ * refuses (#4369): the schema, the bots' node budget, `MAX_NAV_NODES`, or their
  * harmful-zone corners. The tool keeps the fewest such elements
  * authored, one at a time, each the one that helps most. A `rect` bounds
  * becomes an outline, with `cliff` beyond it. Decor the new shapes put
@@ -231,7 +231,7 @@ function mirrorOf(map: MapData, elements: readonly Element[]): Mirror {
 const key = (id: string, kind: RoughenKind): string => `${family(kind)}:${id}`;
 
 /** The most nodes the bots' graph may have over every layer (#2544): what pathing stays cheap at. */
-export const MAX_NAV_NODES = 600;
+export const MAX_NAV_NODES = 660;
 
 /** How many nodes the bots' path finder has on `map`, every gate open and every teleport on, as the match builds it. */
 export function navNodeCount(map: MapData): number {
