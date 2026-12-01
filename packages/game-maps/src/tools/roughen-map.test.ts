@@ -5,7 +5,13 @@ import { shapesOverlap, shapeVertices } from "../geometry.js";
 import { loadAllMaps } from "../loader.js";
 import { mapDataSchema, type MapData } from "../schema.js";
 import { findSymmetry } from "./map-symmetry.js";
-import { alreadyRoughened, MAX_NAV_NODES, navNodeCount, roughenMap } from "./roughen-map.js";
+import {
+  alreadyRoughened,
+  fitRoughened,
+  MAX_NAV_NODES,
+  navNodeCount,
+  roughenMap,
+} from "./roughen-map.js";
 
 /** Every map, loaded once: validating them all takes longer than one test may. */
 const MAPS = new Map(loadAllMaps().map((map) => [map.id, map]));
@@ -91,4 +97,49 @@ describe("roughenMap (#4369)", () => {
     },
     120_000,
   );
+});
+
+describe("fitRoughened (#4411)", () => {
+  // The Crossroads as authored has 373 nodes; roughened, 451 at scale 1, 442 at 0.75 and 409 at 0.42.
+  const crossroads = loadMap("arena-crossroads");
+
+  it("gives what roughenMap does when scale 1 passes", () => {
+    const fit = fitRoughened(crossroads, { maxNodes: MAX_NAV_NODES, checks: [] });
+    expect(fit.fits && fit.scale).toBe(1);
+    expect(fit.fits && fit.report.map).toEqual(roughenMap(crossroads).map);
+  });
+
+  it("backs off to a lower scale when scale 1 goes over the node cap", () => {
+    const fit = fitRoughened(crossroads, { maxNodes: 445, checks: [] });
+    if (!fit.fits) throw new Error(JSON.stringify(fit.failures));
+    expect(fit.scale).toBe(0.75);
+    expect(navNodeCount(fit.report.map)).toBeLessThanOrEqual(445);
+  });
+
+  it("backs off when a balance check fails, and refuses when every scale fails one", () => {
+    const tries: number[] = [];
+    const fit = fitRoughened(crossroads, {
+      checks: [
+        {
+          name: "a check only the authored shapes pass",
+          run: (map) => {
+            tries.push(navNodeCount(map));
+            return { pass: false, measured: `${String(tries.length)} tries` };
+          },
+        },
+      ],
+    });
+    expect(fit).toEqual({
+      fits: false,
+      failures: [{ check: "a check only the authored shapes pass", measured: "4 tries" }],
+    });
+    expect(tries).toHaveLength(4);
+  });
+
+  it("refuses a map no scale brings under the cap, naming the count", () => {
+    expect(fitRoughened(crossroads, { maxNodes: 400, checks: [] })).toEqual({
+      fits: false,
+      failures: [{ check: "nav nodes", measured: "409, at most 400" }],
+    });
+  });
 });

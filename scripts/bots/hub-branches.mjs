@@ -166,43 +166,64 @@ export function refPath(name) {
 }
 
 /**
- * Delete the chosen branches, one at a time. Just before each delete the ref
- * is read again: a tip that moved since the sweep read it is kept, and only a
- * confirmed "not found" counts as already gone. Anything else GitHub says
- * (rate limit, 5xx, network) stops the sweep: never delete on a guess. `record`
+ * What GitHub said instead of an answer: `rateLimited` when it was a rate
+ * limit, which stops a run, since every later call would fail the same way.
+ *
+ * @typedef {{ error: string, rateLimited: boolean }} GithubError
+ */
+
+/**
+ * Delete the chosen branches, one at a time (#4518). Just before each delete
+ * the ref is read again: a tip that moved since the sweep read it is kept, and
+ * only a confirmed "not found" counts as already gone. Any other answer fails
+ * that branch, never deleted on a guess, and the run goes on to the next; a
+ * rate limit stops it, `stoppedAt` naming the branch it stopped at. `record`
  * runs just before each remove, so the tip is on file before the branch goes.
  *
  * @param {readonly Prune[]} chosen
  * @param {{
- *   readRef: (name: string) => Promise<{ sha: string } | "gone" | "error">,
- *   remove: (name: string) => Promise<"deleted" | "gone" | "error">,
+ *   readRef: (name: string) => Promise<{ sha: string } | "gone" | GithubError>,
+ *   remove: (name: string) => Promise<"deleted" | GithubError>,
  *   record?: (row: Prune) => void,
  * }} github
- * @returns {Promise<{ deleted: Prune[], skipped: number, stoppedAt: string | null }>}
+ * @returns {Promise<{
+ *   deleted: Prune[],
+ *   failed: { name: string, reason: string }[],
+ *   stoppedAt: string | null,
+ * }>}
  */
 export async function deleteBranches(chosen, github) {
   /** @type {Prune[]} */
   const deleted = [];
-  let skipped = 0;
+  /** @type {{ name: string, reason: string }[]} */
+  const failed = [];
   for (const row of chosen) {
     const now = await github.readRef(row.name);
-    if (now === "error") {
-      return { deleted, skipped, stoppedAt: row.name };
-    }
     if (now === "gone") {
       deleted.push(row);
       continue;
     }
+    if ("error" in now) {
+      if (now.rateLimited) {
+        return { deleted, failed, stoppedAt: row.name };
+      }
+      failed.push({ name: row.name, reason: now.error });
+      continue;
+    }
     if (now.sha !== row.sha) {
-      skipped += 1;
+      failed.push({ name: row.name, reason: "kept: pushed to since" });
       continue;
     }
     github.record?.(row);
     const result = await github.remove(row.name);
-    if (result === "error") {
-      return { deleted, skipped, stoppedAt: row.name };
+    if (result !== "deleted") {
+      if (result.rateLimited) {
+        return { deleted, failed, stoppedAt: row.name };
+      }
+      failed.push({ name: row.name, reason: result.error });
+      continue;
     }
     deleted.push(row);
   }
-  return { deleted, skipped, stoppedAt: null };
+  return { deleted, failed, stoppedAt: null };
 }

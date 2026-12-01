@@ -213,7 +213,13 @@ branch pushed to since is kept, and logs each deletion in
 holds and otherwise posts a proposal in the Operator topic with Delete and
 Keep buttons (`hub-branch-proposal.mjs`). The tap is written by the sidecar to
 `link/branch-decision.json`; hubd deletes only after Delete, re-checks the
-keep rules first, and a proposal unanswered for 24 hours lapses. A Keep is
+keep rules first, and a proposal unanswered for 24 hours lapses. A Delete is
+answered at once, "Deleting n branches…" on the toast and the message, and
+hubd deletes off its main loop, so every agent is served meanwhile (#4518).
+A branch that fails, or that a keep rule now holds, is listed and the rest go
+on; only a rate limit stops the run. The message and the proposer then get
+"Deleted k of n" with each failure and why. A hubd restart mid-run closes the
+proposal as interrupted, after how many (`.bots/branch-run.json`). A Keep is
 remembered per tip, so the daily sweep does not ask again until it moves. The
 reboot proposal (#960) still has its own files; it has not been moved onto
 this mechanism.

@@ -227,6 +227,7 @@ import {
 import {
   BRANCH_PROPOSAL_MS,
   approvedBranches,
+  deletionReport,
   parseBranchDecision,
   settleAction,
   parseBranchProposal,
@@ -1856,6 +1857,14 @@ const BRANCH_DECISION = path.join(ROOT, "link", "branch-decision.json");
 const BRANCH_LOG = path.join(ROOT, "branch-deletions.jsonl");
 /** Branches the operator said to keep, name to the tip they were kept at. */
 const BRANCH_KEPT = path.join(ROOT, "branch-kept.json");
+/**
+ * An approved proposal being deleted (#4518): its id, how many are gone and
+ * of how many. Left behind by a restart, it closes the proposal as interrupted.
+ */
+const BRANCH_RUN = path.join(ROOT, "branch-run.json");
+/** The approved deletion under way, off the main loop; `null` when none is. */
+/** @type {Promise<void> | null} */
+let branchRun = null;
 
 /**
  * The cards whose branches are kept: issue number to its column.
@@ -1909,20 +1918,38 @@ async function planBranches(cfg, fresh) {
  * @param {ReturnType<typeof company>} cfg
  * @param {readonly import("./hub-branches.mjs").Prune[]} chosen
  * @param {string} by who it was for: `hub`, or `operator` for a confirmed proposal
- * @returns {Promise<import("./hub-branches.mjs").Prune[]>} what went
+ * @param {(deleted: number) => void} [progress] told after each branch that went
+ * @returns {Promise<Awaited<ReturnType<typeof deleteBranches>>>}
  */
-async function removeBranches(cfg, chosen, by) {
+async function removeBranches(cfg, chosen, by, progress) {
+  let deleted = 0;
+  const went = () => {
+    deleted += 1;
+    progress?.(deleted);
+  };
+  /**
+   * @param {{ stderr: string }} result
+   * @returns {import("./hub-branches.mjs").GithubError}
+   */
+  const failure = (result) => {
+    const error = result.stderr.trim().split("\n").at(-1) ?? "";
+    return { error: error === "" ? "GitHub error" : error, rateLimited: /rate limit/i.test(error) };
+  };
   const done = await deleteBranches(chosen, {
     readRef: async (name) => {
       const result = await gh(["api", `repos/${cfg.repo}/git/ref/heads/${refPath(name)}`]);
       if (result.code !== 0) {
-        return result.stderr.includes("HTTP 404") ? "gone" : "error";
+        if (result.stderr.includes("HTTP 404")) {
+          went();
+          return "gone";
+        }
+        return failure(result);
       }
       try {
         const sha = obj(obj(JSON.parse(result.stdout)).object).sha;
-        return typeof sha === "string" ? { sha } : "error";
+        return typeof sha === "string" ? { sha } : { error: "unreadable ref", rateLimited: false };
       } catch {
-        return "error";
+        return { error: "unreadable ref", rateLimited: false };
       }
     },
     record: (row) => {
@@ -1940,17 +1967,18 @@ async function removeBranches(cfg, chosen, by) {
       ]);
       if (result.code !== 0 && !/HTTP (404|422)/.test(result.stderr)) {
         console.error(`hubd: branches: could not delete ${name}: ${result.stderr.trim()}`);
-        return "error";
+        return failure(result);
       }
       console.error(`hubd: pruned ${name}`);
+      went();
       return "deleted";
     },
   });
   if (done.stoppedAt !== null) {
-    console.error(`hubd: branches: stopped at ${done.stoppedAt}; the next sweep goes on`);
+    console.error(`hubd: branches: rate limited at ${done.stoppedAt}; the next sweep goes on`);
   }
   branchPlan = { at: 0, rows: [] };
-  return done.deleted;
+  return done;
 }
 
 /** @returns {Record<string, string>} */
@@ -1995,14 +2023,102 @@ function proposeBranches(wanted, by) {
 }
 
 /**
- * The open branch proposal's end: the operator's tap, or its expiry. Called
- * every loop. Approving deletes only what the rules still allow, at the tip
- * the proposal named.
+ * Close the open branch proposal: its file goes, and the sidecar edits its
+ * message to say how it ended.
+ *
+ * @param {import("./hub-branch-proposal.mjs").BranchProposal} proposal
+ * @param {import("./hub-branch-proposal.mjs").BranchClosed["outcome"]} outcome
+ * @param {string} note
+ * @returns {void}
+ */
+function closeBranchProposal(proposal, outcome, note) {
+  fs.rmSync(BRANCH_PROPOSAL, { force: true });
+  fs.rmSync(BRANCH_RUN, { force: true });
+  tellSidecar("branch-closed", { branchClosed: proposal.id, outcome, note });
+}
+
+/**
+ * Tell whoever proposed the branches how the deletion ended (#4518): the
+ * sweep's go to the manager, as its own deletions do.
+ *
+ * @param {import("./hub-branch-proposal.mjs").BranchProposal} proposal
+ * @param {string} text
+ * @returns {void}
+ */
+function tellProposer(proposal, text) {
+  tellCompany(`branches-${proposal.id}`, `Branch proposal: ${text}`, {
+    to: proposal.by === "hub" ? "manager" : proposal.by,
+  });
+}
+
+/**
+ * A deletion a restart cut short (#4518): its proposal closes as interrupted,
+ * after how many; the branches still there are found by the next proposal.
+ *
+ * @returns {void}
+ */
+function closeInterruptedRun() {
+  const run = obj(readJsonFile(BRANCH_RUN));
+  fs.rmSync(BRANCH_RUN, { force: true });
+  const proposal = parseBranchProposal(readJsonFile(BRANCH_PROPOSAL));
+  if (proposal === null || run.id !== proposal.id || typeof run.deleted !== "number") {
+    return;
+  }
+  const note = `${String(run.deleted)} of ${String(proposal.branches.length)}`;
+  closeBranchProposal(proposal, "interrupted", note);
+  tellProposer(proposal, `interrupted by a hubd restart after ${note}`);
+}
+
+/**
+ * An approved proposal, deleted (#4518): what the keep rules still allow, at
+ * the tip the proposal named, one branch after another and on past a failed
+ * one. Runs off the main loop, so every agent is served meanwhile; its end
+ * goes to the message and to the proposer.
  *
  * @param {ReturnType<typeof company>} cfg
+ * @param {import("./hub-branch-proposal.mjs").BranchProposal} proposal
  * @returns {Promise<void>}
  */
-async function settleBranchProposal(cfg) {
+async function runApprovedBranches(cfg, proposal) {
+  const total = proposal.branches.length;
+  /** @param {number} deleted */
+  const progress = (deleted) => {
+    writeAtomic(BRANCH_RUN, JSON.stringify({ id: proposal.id, deleted }));
+  };
+  progress(0);
+  const planned = await planBranches(cfg, true);
+  if ("error" in planned) {
+    // The tap is spent; a proposal made again is a fresh question.
+    closeBranchProposal(proposal, "void", planned.error);
+    tellProposer(proposal, `not deleted: ${planned.error}`);
+    return;
+  }
+  const { allowed, kept } = approvedBranches(proposal, planned.rows, planned.active);
+  const done = await removeBranches(cfg, allowed, "operator", progress);
+  const report = deletionReport(
+    {
+      deleted: done.deleted.length,
+      failed: [...kept, ...done.failed],
+      rateLimited: done.stoppedAt !== null,
+    },
+    total,
+  );
+  closeBranchProposal(proposal, "approved", report);
+  tellProposer(proposal, report);
+}
+
+/**
+ * The open branch proposal's end: the operator's tap, or its expiry. Called
+ * every loop. An approval starts `runApprovedBranches` and returns at once;
+ * while it runs there is nothing to settle.
+ *
+ * @param {ReturnType<typeof company>} cfg
+ * @returns {void}
+ */
+function settleBranchProposal(cfg) {
+  if (branchRun !== null) {
+    return;
+  }
   const proposal = parseBranchProposal(readJsonFile(BRANCH_PROPOSAL));
   const decision = parseBranchDecision(readJsonFile(BRANCH_DECISION));
   if (decision !== null || fs.existsSync(BRANCH_DECISION)) {
@@ -2011,14 +2127,6 @@ async function settleBranchProposal(cfg) {
   if (proposal === null) {
     return;
   }
-  /**
-   * @param {"approved" | "rejected" | "expired" | "void"} outcome
-   * @param {string} note
-   */
-  const close = (outcome, note) => {
-    fs.rmSync(BRANCH_PROPOSAL, { force: true });
-    tellSidecar("branch-closed", { branchClosed: proposal.id, outcome, note });
-  };
   const action = settleAction(proposal, decision, Date.now());
   if (action === "reject") {
     writeAtomic(
@@ -2029,29 +2137,30 @@ async function settleBranchProposal(cfg) {
       }),
     );
     audit({ role: "operator", kind: "branch", argv: ["reject", proposal.id], decision: "allowed" });
-    close("rejected", "");
+    closeBranchProposal(proposal, "rejected", "");
     return;
   }
   if (action === "approve") {
-    const planned = await planBranches(cfg, true);
-    if ("error" in planned) {
-      // The tap is spent; a proposal made again is a fresh question.
-      close("void", planned.error);
-      return;
-    }
-    const allowed = approvedBranches(proposal, planned.rows, planned.active);
     audit({
       role: "operator",
       kind: "branch",
       argv: ["approve", proposal.id],
       decision: "allowed",
     });
-    const gone = await removeBranches(cfg, allowed, "operator");
-    close("approved", `${String(gone.length)} of ${String(proposal.branches.length)} deleted`);
+    branchRun = runApprovedBranches(cfg, proposal)
+      .catch((/** @type {unknown} */ error) => {
+        const why = error instanceof Error ? error.message : "failed";
+        console.error(`hubd: branch proposal: ${why}`);
+        closeBranchProposal(proposal, "void", why);
+        tellProposer(proposal, `not finished: ${why}`);
+      })
+      .finally(() => {
+        branchRun = null;
+      });
     return;
   }
   if (action === "expire") {
-    close("expired", "");
+    closeBranchProposal(proposal, "expired", "");
   }
 }
 
@@ -2080,7 +2189,7 @@ async function sweepBranches(cfg, { dryRun }) {
       deleted: 0,
     };
   }
-  const gone = await removeBranches(cfg, remove, "hub");
+  const gone = (await removeBranches(cfg, remove, "hub")).deleted;
   const asked = propose.length === 0 ? "" : `; ${proposeBranches(propose, "hub")}`;
   return {
     text: `${formatSummary({ deleted: gone, kept: planned.rows.length - gone.length })}${asked}`,
@@ -2145,6 +2254,11 @@ async function branchVerb(argv, role, cfg) {
     return limitedResponse();
   }
   const dryRun = argv.includes("--dry-run");
+  // The operator's approved run deletes beside the loop (#4518): a real
+  // prune beside it would delete the same branches twice.
+  if (argv[0] !== "delete" && !dryRun && branchRun !== null) {
+    return { allow: true, code: 1, stdout: "", stderr: "a branch deletion is running\n" };
+  }
   const answer =
     argv[0] === "delete"
       ? await proposeDeletion(
@@ -6452,6 +6566,7 @@ async function main() {
   }
 
   writeNudges();
+  closeInterruptedRun();
   let lastKpis = 0;
   let lastTrackingSweep = 0;
   let lastBranchSweep = 0;
@@ -6507,11 +6622,15 @@ async function main() {
       }
     }
     try {
-      await settleBranchProposal(cfg);
+      settleBranchProposal(cfg);
     } catch (error) {
       console.error(`hubd: branch proposal: ${error instanceof Error ? error.message : "failed"}`);
     }
-    if (Date.now() - lastBranchSweep >= BRANCH_SWEEP_MS && Date.now() >= limitedUntil) {
+    if (
+      Date.now() - lastBranchSweep >= BRANCH_SWEEP_MS &&
+      Date.now() >= limitedUntil &&
+      branchRun === null
+    ) {
       lastBranchSweep = Date.now();
       try {
         const swept = await sweepBranches(cfg, { dryRun: false });
