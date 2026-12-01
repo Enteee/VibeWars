@@ -21,6 +21,7 @@ import {
   RAT_AGGRO,
   RAT_POCKET,
   badGroundTutor,
+  bridgeAcrossStart,
   callTutor,
   canyonWorld,
   clearingTutor,
@@ -469,7 +470,7 @@ describe("callTutor (#3331)", () => {
   };
 
   it("places two rats on team 1 that bite no one who has not struck them", () => {
-    const { simulation } = canyonWorld("call-test", build, build, ledgeFootStart());
+    const { simulation } = canyonWorld("call-test", build, build, bridgeAcrossStart());
     for (const { id, post } of CALL_RATS.rats) {
       expect(simulation.get(id)?.combatant.team).toBe(1);
       expect(simulation.get(id)?.position).toEqual(post);
@@ -479,7 +480,7 @@ describe("callTutor (#3331)", () => {
   });
 
   it("has the tutor strike the rat called, the latest call, and never the other", () => {
-    const { simulation } = canyonWorld("call-test", build, build, ledgeFootStart());
+    const { simulation } = canyonWorld("call-test", build, build, bridgeAcrossStart());
     const watch = createRatWatch(SELF_ID, TUTOR_ID, [first, second], build.skillBar);
     const tutor = callTutor(simulation, watch);
     const attacking = (): string | undefined =>
@@ -492,7 +493,7 @@ describe("callTutor (#3331)", () => {
     expect(attacking()).toBe(first);
     tutor.step(second, watch.tally());
     expect(attacking()).toBe(second);
-    // The tutor walks from station 9's ledge, round through the tunnel.
+    // The tutor walks from west of station 10's drawbridge, round through the tunnel.
     for (let walked = 0; walked < 90 && !watch.tally().hitByTutor.has(second); walked += TICK) {
       stepWatched(simulation, watch);
       tutor.step(second, watch.tally());
@@ -502,7 +503,7 @@ describe("callTutor (#3331)", () => {
   });
 
   it("says a called rat was lost once it died unstruck by the tutor, and brings one more once both are", () => {
-    const { simulation } = canyonWorld("call-test", build, build, ledgeFootStart());
+    const { simulation } = canyonWorld("call-test", build, build, bridgeAcrossStart());
     const watch = createRatWatch(SELF_ID, TUTOR_ID, [first, second], build.skillBar);
     const tutor = callTutor(simulation, watch);
     tutor.step(first, none);
