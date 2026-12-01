@@ -13,12 +13,20 @@ strictPeerDependencies: false
 minimumReleaseAge: 10080
 blockExoticSubdeps: true
 trustPolicy: no-downgrade
+# cross-spawn 7.1.2 fixes a critical advisory (GHSA-ghv9-86vm-4v8m, #4546); its
+# tarball was reviewed by perf-sec-qa (operator Q262). Remove this once 7.1.2 is
+# older than the release-age window.
+minimumReleaseAgeExclude:
+  - cross-spawn
 
 # minimatch 10.2.6 has a medium advisory, fixed in 11.0.1 (GHSA-g3hv-75wg-m249,
 # #2416). Dev-only: eslint, @eslint/config-array and typescript-eslint pull it
 # in. Drop this once all three depend on minimatch ^11 themselves.
 overrides:
   minimatch: ^11.0.1
+  # GHSA-ghv9-86vm-4v8m (#4546): eslint pulls in cross-spawn 7.0.x. Exact pin to
+  # the reviewed tarball. Drop this once eslint depends on >=7.1.2 itself.
+  cross-spawn: 7.1.2
 
 # picomatch <=4.0.7 has a high ReDoS advisory with no patched release
 # (GHSA-fc5q-39xc-vjpf, #3525). Dev-only: typescript-eslint, vite and vitest -> tinyglobby
