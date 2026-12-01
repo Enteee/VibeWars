@@ -49,6 +49,15 @@ const HALVINGS = 3;
 /** How near another element's authored edge a point counts as on it, and is pinned. */
 const PINNED_WITHIN = 2;
 
+/**
+ * Water whose shore runs this near an earlier water's shore follows it
+ * (#4381): the two share one wavy seam, the gap between them kept.
+ */
+export const SEAM_WITHIN = 10;
+
+/** A paving's point this near a shore moves with it (#4381): a bank keeps its width. */
+export const BANK_WITHIN = 40;
+
 /** One of a map's symmetries: where it takes a point. */
 export type Symmetry = (point: Vec2) => Vec2;
 
@@ -77,12 +86,24 @@ export interface RoughenOptions {
   readonly scale?: number;
   /** The map's size: a point pushed off the map is pulled back onto its edge. */
   readonly within: { readonly width: number; readonly height: number };
+  /** Roughened shores this one follows where it runs within `SEAM_WITHIN` of one (#4381), instead of being pinned to it. */
+  readonly follow?: readonly Lead[];
+  /** The authored outlines of water that will follow this one (#4381): the result must not cross them as they will be. */
+  readonly followers?: readonly (readonly Vec2[])[];
 }
 
 /** A roughened polygon, and how many times its amplitude was halved to fit. */
 export interface Roughened {
   readonly points: Vec2[];
   readonly halvings: number;
+  /** Where each of `points` was before it moved: what a follower reads it by. */
+  readonly lead: Lead;
+}
+
+/** A roughened outline others follow (#4381): its points before (`from`) and after (`to`), index for index. */
+export interface Lead {
+  readonly from: readonly Vec2[];
+  readonly to: readonly Vec2[];
 }
 
 /** FNV-1a, 32 bit: a seed from a string. */
@@ -242,6 +263,17 @@ function inPolygon(point: Vec2, q: readonly Vec2[]): boolean {
   return inside;
 }
 
+/** Where along the side `ab` (0 to 1) `point` is nearest it, and how far off. */
+function toSide(point: Vec2, a: Vec2, b: Vec2): { t: number; distance: number } {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const t = Math.max(
+    0,
+    Math.min(1, ((point.x - a.x) * dx + (point.y - a.y) * dy) / (dx * dx + dy * dy || 1)),
+  );
+  return { t, distance: Math.hypot(point.x - (a.x + dx * t), point.y - (a.y + dy * t)) };
+}
+
 /** Whether `point` lies within `PINNED_WITHIN` of a side of the closed polygon `q`. */
 function onOutline(point: Vec2, q: readonly Vec2[]): boolean {
   for (let i = 0; i < q.length; i++) {
@@ -266,6 +298,76 @@ function holds(outer: readonly Vec2[], inner: readonly Vec2[]): boolean {
     inner.every((point) => inPolygon(point, outer) || onOutline(point, outer)) &&
     !polygonsCross(outer, inner)
   );
+}
+
+/**
+ * How a point near a lead's `from` outline moves with it: the nearest
+ * one's move, read along its side, weighted 1 up to `within` and fading
+ * to 0 at twice it. `undefined` farther off.
+ */
+function ledBy(
+  point: Vec2,
+  leads: readonly Lead[],
+  within: number,
+): { by: Vec2; weight: number } | undefined {
+  let best: { by: Vec2; distance: number } | undefined;
+  for (const { from, to } of leads) {
+    for (let i = 0; i < from.length; i++) {
+      const a = at(from, i);
+      const b = at(from, i + 1);
+      const { t, distance } = toSide(point, a, b);
+      if (distance < (best?.distance ?? Number.POSITIVE_INFINITY)) {
+        const p = at(to, i);
+        const q = at(to, i + 1);
+        best = {
+          distance,
+          by: {
+            x: (p.x - a.x) * (1 - t) + (q.x - b.x) * t,
+            y: (p.y - a.y) * (1 - t) + (q.y - b.y) * t,
+          },
+        };
+      }
+    }
+  }
+  if (best === undefined || best.distance >= 2 * within) return undefined;
+  return { by: best.by, weight: Math.min(1, (2 * within - best.distance) / within) };
+}
+
+/**
+ * `points` with every lead point that lies on one of its sides put in
+ * as a corner, in order: where two shores touch, the follower is cut
+ * where its lead is, so the shared stretch comes out the same polyline.
+ */
+function withLeadCorners(points: readonly Vec2[], leads: readonly Lead[]): Vec2[] {
+  const corners = leads.flatMap(({ from }) => from);
+  const out: Vec2[] = [];
+  for (let i = 0; i < points.length; i++) {
+    const a = at(points, i);
+    const b = at(points, i + 1);
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const length2 = dx * dx + dy * dy || 1;
+    const on = corners
+      .map((point) => ({ point, t: ((point.x - a.x) * dx + (point.y - a.y) * dy) / length2 }))
+      .filter(
+        ({ point, t }) =>
+          t > 0 &&
+          t < 1 &&
+          Math.hypot(point.x - (a.x + dx * t), point.y - (a.y + dy * t)) < PINNED_WITHIN,
+      )
+      .sort((p, q) => p.t - q.t);
+    out.push(a, ...on.map(({ point }) => point));
+  }
+  return out;
+}
+
+/** `points` as they will be once they follow `lead` where they run beside it, and no farther: a follower, foreseen. */
+function followed(points: readonly Vec2[], lead: Lead): Vec2[] {
+  return withLeadCorners(points, [lead]).map((point) => {
+    const by = ledBy(point, [lead], SEAM_WITHIN);
+    const weight = by?.weight ?? 0;
+    return { x: point.x + (by?.by.x ?? 0) * weight, y: point.y + (by?.by.y ?? 0) * weight };
+  });
 }
 
 /** `points` with every side cut into equal segments of at most `length`; the corners stay. */
@@ -302,7 +404,9 @@ export function roughenPolygon(
   const groupSeed = hashString(`${options.mapId}:${group}`);
   const ownSeed = hashString(`${options.mapId}:${options.elementId}`);
   const sign = Math.sign(area2(points)) || 1;
-  const cut = subdivide(points, Math.max(L, options.segment ?? L));
+  const follow = options.follow ?? [];
+  const cut = subdivide(withLeadCorners(points, follow), Math.max(L, options.segment ?? L));
+  const led = cut.map((point) => ledBy(point, follow, SEAM_WITHIN));
   const normal = (index: number): Vec2 => {
     const p = at(cut, index - 1);
     const q = at(cut, index + 1);
@@ -342,6 +446,11 @@ export function roughenPolygon(
     const moved = cut.map((point, index) => {
       const towards = normal(index);
       const { width, height } = options.within;
+      const seam = led[index];
+      if (seam?.weight === 1) {
+        // On a seam: exactly where the shore it follows went.
+        return { x: Math.round(point.x + seam.by.x), y: Math.round(point.y + seam.by.y) };
+      }
       let by = amplitude * field(groupSeed, ownSeed, point.x, point.y, F) * (strength[index] ?? 0);
       // A symmetric shape's point moves only as far as keeps every image of it on the map.
       const onMap = ({ x, y }: Vec2): boolean => x >= 0 && y >= 0 && x <= width && y <= height;
@@ -354,16 +463,23 @@ export function roughenPolygon(
       ) {
         by = Math.abs(by) < 1 ? 0 : by / 2;
       }
+      // Beside a seam, its move fades into this shape's own.
+      const weight = seam?.weight ?? 0;
+      const x = point.x + towards.x * by * (1 - weight) + (seam?.by.x ?? 0) * weight;
+      const y = point.y + towards.y * by * (1 - weight) + (seam?.by.y ?? 0) * weight;
       return {
-        x: Math.min(width, Math.max(0, Math.round(point.x + towards.x * by))),
-        y: Math.min(height, Math.max(0, Math.round(point.y + towards.y * by))),
+        x: Math.min(width, Math.max(0, Math.round(x))),
+        y: Math.min(height, Math.max(0, Math.round(y))),
       };
     });
     // A shape its map's symmetry takes onto itself is made symmetric: each point is its first image's image.
     const out = mirrors === undefined ? moved : symmetrize(moved, mirrors, symmetry);
     const { inside } = options;
+    const lead = { from: cut, to: out };
     if (
       polygonIsSimple(out) &&
+      follow.every(({ to }) => !polygonsCross(out, to)) &&
+      (options.followers ?? []).every((other) => !polygonsCross(out, followed(other, lead))) &&
       options.siblings.every(
         (sibling, index) => crossedBefore[index] === true || !polygonsCross(out, sibling),
       ) &&
@@ -371,10 +487,76 @@ export function roughenPolygon(
       contains.every((inner) => holds(out, inner)) &&
       apart.every((other) => !overlaps(out, other))
     ) {
-      return { points: out, halvings };
+      return { points: out, halvings, lead };
     }
   }
   return undefined;
+}
+
+/**
+ * Whether the closed polygon `points` runs within `distance` of the
+ * outline `shore` along at least `share` of its length: `share` 0 asks
+ * whether they come that near at all.
+ */
+export function runsAlong(
+  points: readonly Vec2[],
+  shore: readonly Vec2[],
+  distance: number,
+  share: number,
+): boolean {
+  const samples = subdivide(points, 4);
+  const near = samples.filter((point) => {
+    for (let i = 0; i < shore.length; i++) {
+      const a = at(shore, i);
+      const b = at(shore, i + 1);
+      if (toSide(point, a, b).distance <= distance) return true;
+    }
+    return false;
+  }).length;
+  return share === 0 ? near > 0 : near >= share * samples.length;
+}
+
+/** What a paving that hugs a shore keeps to as it follows it (#4381). */
+export interface FollowOptions {
+  /** The roughened shores it follows. */
+  readonly follow: readonly Lead[];
+  /** Segments of at most this long. */
+  readonly segment: number;
+  /** Outlines the result must not cross, unless the authored shape already did. */
+  readonly siblings: readonly (readonly Vec2[])[];
+  /** Outlines the result must not overlap, unless the authored shape already did. */
+  readonly apart: readonly (readonly Vec2[])[];
+  /** The map's size: a point pushed off the map is pulled back onto its edge. */
+  readonly within: { readonly width: number; readonly height: number };
+}
+
+/**
+ * A paving that hugs a shore, moved with it (#4381): every point within
+ * `BANK_WITHIN` of a followed shore moves as the shore beside it did,
+ * fading out over as far again; the rest stays. A bank or a lip keeps
+ * its width. `undefined` when the result is not simple, crosses a
+ * sibling or overlaps something apart that the authored shape did not:
+ * the caller keeps it as authored.
+ */
+export function followShore(points: readonly Vec2[], options: FollowOptions): Vec2[] | undefined {
+  const { width, height } = options.within;
+  const out = subdivide(points, options.segment).map((point) => {
+    const lead = ledBy(point, options.follow, BANK_WITHIN);
+    const weight = lead?.weight ?? 0;
+    return {
+      x: Math.min(width, Math.max(0, Math.round(point.x + (lead?.by.x ?? 0) * weight))),
+      y: Math.min(height, Math.max(0, Math.round(point.y + (lead?.by.y ?? 0) * weight))),
+    };
+  });
+  const overlaps = (p: readonly Vec2[], q: readonly Vec2[]): boolean =>
+    shapesOverlap({ kind: "polygon", points: p }, { kind: "polygon", points: q });
+  const fits =
+    polygonIsSimple(out) &&
+    options.siblings.every(
+      (sibling) => polygonsCross(points, sibling) || !polygonsCross(out, sibling),
+    ) &&
+    options.apart.every((other) => overlaps(points, other) || !overlaps(out, other));
+  return fits ? out : undefined;
 }
 
 /**
