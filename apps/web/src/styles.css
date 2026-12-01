@@ -5235,7 +5235,7 @@ body:has(> .splash) #menu-background::after {
    that expand. No dimming: the vote on the left stays clickable. */
 .screen .team-lobby-drawer-tab {
   position: fixed;
-  top: calc(var(--team-lobby-drawer-top, 3rem) + 0.9rem);
+  top: calc(var(--build-banner-space, 0px) + var(--team-lobby-topbar-height, 3rem) + 0.9rem);
   inset-inline-end: 0;
   z-index: 29;
   padding: 0.4rem 0.8rem;
@@ -5255,7 +5255,7 @@ body:has(> .splash) #menu-background::after {
 
 .team-lobby-drawer {
   position: fixed;
-  top: var(--team-lobby-drawer-top, 3rem);
+  top: calc(var(--build-banner-space, 0px) + var(--team-lobby-topbar-height, 3rem));
   inset-inline-end: 0;
   bottom: 0;
   z-index: 30;
