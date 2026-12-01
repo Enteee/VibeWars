@@ -201,7 +201,7 @@ describe("StackAtlas (ADR-0057, #4031)", () => {
     expect(stackLookKey({ ...CAPED, emblemFrame: framed.emblemFrame })).toBe(stackLookKey(CAPED));
   });
 
-  it("bakes a caped look's cape row, 9 headings by 5 states, and an emblem's back headings right of the screen on a second line (#4312, #4308)", () => {
+  it("bakes a caped look's cape row, 9 headings by 5 states, and an emblem's back headings right of the screen on the same line (#4312, #4308)", () => {
     const heavy: BodyStackLook = {
       ...CAPED,
       cape: CAPED.cape && {
@@ -218,14 +218,13 @@ describe("StackAtlas (ADR-0057, #4031)", () => {
     const extra = STACK_EMBLEM_HEADINGS.length * CAPE_STATES.length;
     expect(made.bakedFigures).toBe(2 * LOOK + 2 * cape + extra);
     const surface = surfaces[0];
-    const size = stackFrameSize(heavy.physique);
     expect(surface?.width).toBeLessThanOrEqual(4096);
     const first = surface?.boxes.get(made.capeFrame(heavy, 4, "hang")?.name ?? "");
     for (const bucket of STACK_EMBLEM_HEADINGS) {
       const frame = made.capeFrame(heavy, bucket, "swing-left");
       expect(frame).toMatchObject({ flipped: false });
       expect(frame?.name).toMatch(/:swing-left$/);
-      expect(surface?.boxes.get(frame?.name ?? "")?.[1]).toBe((first?.[1] ?? 0) + size.height);
+      expect(surface?.boxes.get(frame?.name ?? "")?.[1]).toBe(first?.[1]);
     }
     // Mirrored, a swing goes the other way; the body has no emblem headings of its own.
     const mirrored = made.capeFrame(heavy, 2, "swing-left");
@@ -233,9 +232,13 @@ describe("StackAtlas (ADR-0057, #4031)", () => {
     expect(mirrored?.name).toMatch(/:swing-right$/);
     expect(made.capeFrame(CAPED, 13, "hang")?.flipped).toBe(true);
     expect(made.frame(heavy, 13, "stand")?.flipped).toBe(true);
-    // The cape hangs from over the feet, its frame the body's.
+    // The cape hangs from over the feet, in a frame round the cape alone:
+    // centred on the feet across, and shorter than the body's.
     const hang = made.capeFrame(CAPED, 8, "hang");
-    expect(hang).toMatchObject(stackFrameSize(CAPED.physique));
+    const body = stackFrameSize(CAPED.physique);
+    expect(hang?.feetX).toBe((hang?.width ?? 0) / 2);
+    expect(hang?.height).toBeLessThan(body.height - 15);
+    expect(hang?.feetY).toBeLessThan(body.feetY);
     expect(hang?.anchorY).toBeLessThan((hang?.feetY ?? 0) - 10);
     // A body wearing none has no cape row.
     const bare = atlas().atlas;
@@ -365,15 +368,26 @@ describe("StackAtlas (ADR-0057, #4031)", () => {
     },
   );
 
-  /** The surface sixteen looks of `physique` and every creature bake onto. */
-  const sixteen = (physique: FigureBody): FakeSurface | undefined => {
+  /**
+   * The surface sixteen looks of `physique` and every creature bake onto;
+   * `caped`, each look in a guild cape of its own, emblem, frame and all
+   * (#4312): an 8v8 of one guild against another.
+   */
+  const sixteen = (physique: FigureBody, caped = false): FakeSurface | undefined => {
     const { atlas: made, surfaces } = atlas();
     made.bake([
       ...Array.from({ length: 16 }, (_, i) => ({
         kind: "body" as const,
         body: 0x100000 * i + 0x40,
-        cape: undefined,
-        emblemFrame: undefined,
+        cape: caped
+          ? {
+              main: 0x100000 * i + 0x20,
+              trim: 0xc0a060,
+              emblem: packEmblem(presetEmblem("chevron")),
+              palette: [0xe0d080],
+            }
+          : undefined,
+        emblemFrame: caped ? { colour: "trim" as const, studs: false } : undefined,
         ...BARE,
         physique,
       })),
@@ -409,6 +423,23 @@ describe("StackAtlas (ADR-0057, #4031)", () => {
     // stag's 16 headings put it at 30.5 MB: raised to 31 MB for #4430.
     expect((surface?.width ?? 0) * (surface?.height ?? 0) * 4).toBeLessThan(31e6);
   });
+
+  it.each([
+    { physique: AVERAGE_BODY, budget: 35e6 },
+    { physique: { height: "tall", build: "heavy" } as const, budget: 46.5e6 },
+  ])(
+    "holds sixteen guild-caped $physique.height $physique.build looks and every creature in under $budget bytes, within 4096 px a side (#4312)",
+    ({ physique, budget }) => {
+      const surface = sixteen(physique, true);
+      expect(surface?.width).toBe(FRAMES * stackFrameSize(physique).width);
+      expect(surface?.width).toBeLessThanOrEqual(4096);
+      expect(surface?.height).toBeLessThanOrEqual(4096);
+      // A cape row a look, its 60 frames on one line, each the box round
+      // the cape alone: about 57 px tall, not a body's 75 (#4312). Average,
+      // 34.6 MB; tall and heavy, 46.2 MB.
+      expect((surface?.width ?? 0) * (surface?.height ?? 0) * 4).toBeLessThan(budget);
+    },
+  );
 
   it("sizes a body's frame by its physique: the average frame for an average, short or lean body (#4176)", () => {
     const average = stackFrameSize(AVERAGE_BODY);
@@ -696,12 +727,13 @@ describe("StackAtlas in steps (#4289)", () => {
     // row is a row of its own (#4286), and so is a cape's (#4312).
     expect(tasks.reduce((sum, task) => sum + task.rects, 0)).toBe(7);
     const down = lyingFrameSize(FRIEND);
+    const hung = made.capeFrame(CAPED, 4, "hang");
     expect(surfaces[0]?.rects.map(([, , width, height]) => [width, height])).toEqual([
       ...Array.from({ length: 3 }, () => [
         [FRAMES * STACK_FRAME_WIDTH, STACK_FRAME_HEIGHT],
         [LYING * down.width, down.height],
       ]).flat(),
-      [cape * STACK_FRAME_WIDTH, STACK_FRAME_HEIGHT],
+      [cape * (hung?.width ?? 0), hung?.height],
     ]);
     expect(made.bakedFigures).toBe(3 * LOOK + cape);
     expect(surfaces[0]?.frames.size).toBe(3 * LOOK + cape);

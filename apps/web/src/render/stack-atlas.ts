@@ -303,20 +303,20 @@ export function bakeCape(
   bucket: number,
   state: CapeState,
 ): void {
+  bakeLayers(context, x, y, capeLayers(look, bucket, state));
+}
+
+/** The polygons of `look`'s cape at `bucket` in `state`, emblem and all, relative to the feet (#4312). */
+function capeLayers(look: BodyStackLook, bucket: number, state: CapeState): StackLayer[] {
   const outfit = outfitOf(look.primary);
   const accent = accentOf(look.secondary);
-  bakeLayers(
-    context,
-    x,
-    y,
-    stackLayers(
-      capeSlices(state, outfit, accent, look.physique),
-      bucketFacing(bucket),
-      STACK_BAKE_RADIUS * STACK_BAKE_SCALE,
-      stackTones(look.body, look.cape, outfit, accent),
-      look.physique.height,
-      stackEmblem(look.cape, look.emblemFrame),
-    ),
+  return stackLayers(
+    capeSlices(state, outfit, accent, look.physique),
+    bucketFacing(bucket),
+    STACK_BAKE_RADIUS * STACK_BAKE_SCALE,
+    stackTones(look.body, look.cape, outfit, accent),
+    look.physique.height,
+    stackEmblem(look.cape, look.emblemFrame),
   );
 }
 
@@ -452,24 +452,27 @@ function capeKey(key: string): string {
 
 /**
  * A caped body look's cape row (#4312): its baked headings by the cape
- * states, in its physique's frame, the feet where its body's are; with an
- * emblem (#4308), its emblem headings, whose mirror would flip it, by the
- * states on a second line.
+ * states and, with an emblem (#4308), its emblem headings, whose mirror
+ * would flip it, all on one line, in the box round the cape alone: it
+ * hangs from the shoulders, so most of a body's frame is no part of it.
+ * Centred on the feet across, as a flipped frame mirrors about its middle.
  */
 function capeRow(key: string, look: BodyStackLook): StackRow {
-  const frames = (buckets: readonly number[]): StackRow["frames"] =>
-    CAPE_STATES.flatMap((state) =>
-      buckets.map((bucket) => ({
-        name: stackFrameName(capeKey(key), bucket, state),
-        bake: (context: BakeContext, x: number, y: number) => {
-          bakeCape(context, x, y, look, bucket, state);
-        },
-      })),
-    );
-  const baked = frames(STACK_BAKED_HEADINGS);
-  const worn = wearsEmblem(look.cape) ? frames(STACK_EMBLEM_HEADINGS) : [];
+  const buckets = wearsEmblem(look.cape)
+    ? [...STACK_BAKED_HEADINGS, ...STACK_EMBLEM_HEADINGS]
+    : STACK_BAKED_HEADINGS;
+  const frames = CAPE_STATES.flatMap((state) =>
+    buckets.map((bucket) => ({
+      name: stackFrameName(capeKey(key), bucket, state),
+      layers: capeLayers(look, bucket, state),
+    })),
+  );
+  const points = frames.flatMap((frame) => frame.layers.flatMap((layer) => layer.points));
+  const pad = STACK_OUTLINE_WIDTH * STACK_BAKE_SCALE + 1;
+  const feetX = Math.ceil(pad + Math.max(...points.map((p) => Math.abs(p.x))));
+  const feetY = Math.ceil(pad - Math.min(...points.map((p) => p.y)));
   const anchors = new Map<string, Point>();
-  for (const bucket of [...STACK_BAKED_HEADINGS, ...STACK_EMBLEM_HEADINGS]) {
+  for (const bucket of buckets) {
     const anchor = capeAnchor(look, bucket);
     for (const state of CAPE_STATES) {
       anchors.set(stackFrameName(capeKey(key), bucket, state), anchor);
@@ -479,10 +482,18 @@ function capeRow(key: string, look: BodyStackLook): StackRow {
     key: capeKey(key),
     anchors,
     lying: false,
-    ...stackFrameSize(look.physique),
+    width: 2 * feetX,
+    height: Math.ceil(feetY + Math.max(...points.map((p) => p.y)) + pad),
+    feetX,
+    feetY,
     radius: STACK_BAKE_RADIUS,
-    perLine: baked.length,
-    frames: [...baked, ...worn],
+    perLine: frames.length,
+    frames: frames.map(({ name, layers }) => ({
+      name,
+      bake: (context: BakeContext, x: number, y: number) => {
+        bakeLayers(context, x, y, layers);
+      },
+    })),
   };
 }
 
