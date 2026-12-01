@@ -37,6 +37,7 @@ import { type Painter, type StandingBody } from "../render/body-painter.js";
 import {
   STACK_SHADOW_ALPHA,
   bucketFacing,
+  capeSlices,
   headingBucket,
   stackBadge,
   stackLayers,
@@ -372,6 +373,8 @@ function recording(at: (x: number, y: number, radius?: number) => void = () => u
     scale: (k) => {
       shift = { ...shift, k: shift.k * k };
     },
+    // The figures recorded stand still, their cape hanging unturned (#4312).
+    rotate: () => undefined,
     rect: () => undefined,
     clip: () => undefined,
   };
@@ -381,11 +384,11 @@ function recording(at: (x: number, y: number, radius?: number) => void = () => u
 /**
  * The colours, bottom to top, of the arena's own slices of a standing
  * figure turned to `facing`: without its arms, which the arm layer draws
- * (#4349), unless `arms`.
+ * (#4349), unless `arms`, and without its cape, its own layer (#4312).
  */
 function arenaFills(body: StandingBody, arms = false): string[] {
   return stackLayers(
-    stackSlices("stand", WARRIOR_OUTFIT, undefined, AVERAGE_BODY, true, arms),
+    stackSlices("stand", WARRIOR_OUTFIT, undefined, AVERAGE_BODY, false, arms),
     bucketFacing(headingBucket(body.facing)),
     STACK_BAKE_RADIUS * STACK_BAKE_SCALE,
     stackTones(teamColour(body.team), body.cape?.look, WARRIOR_OUTFIT, undefined),
@@ -472,24 +475,20 @@ describe("paintFigure (#1290, #4032)", () => {
     expect(glyphAfter).toBe(2);
   });
 
-  it("with a cape, fills its back slices from the robe's hem to the shoulders", () => {
+  it("with a cape, draws its hanging cape layer behind a body facing the camera (#4312)", () => {
     const body = figureBody(characterAppearance(newCharacter("c1")), cape);
     const { context, fills } = recording();
     paintFigure(silent, context, body, BARE, "stand", boxDecor(body), () => undefined);
     const start = runOf(fills, arenaFills(body));
-    const tones = stackSlices(
-      "stand",
-      WARRIOR_OUTFIT,
-      undefined,
-      AVERAGE_BODY,
-      true,
-      false,
-    ).flatMap((slice) => slice.parts.map(() => slice.tone));
-    const capes = tones.flatMap((tone, i) => (tone === "cape" ? [i] : []));
-    const bare = arenaFills(figureBody(characterAppearance(newCharacter("c1")), undefined));
-    expect(capes.every((i) => fills[start + i] !== bare[i])).toBe(true);
-    expect(Math.min(...capes)).toBeGreaterThan(tones.lastIndexOf("trouser"));
-    expect(Math.max(...capes)).toBeLessThan(tones.indexOf("skin"));
+    const capeFills = stackLayers(
+      capeSlices("hang", WARRIOR_OUTFIT, undefined, AVERAGE_BODY),
+      bucketFacing(headingBucket(body.facing)),
+      STACK_BAKE_RADIUS * STACK_BAKE_SCALE,
+      stackTones(teamColour(body.team), body.cape?.look, WARRIOR_OUTFIT, undefined),
+      "average",
+    ).map((layer) => `#${layer.colour.toString(16).padStart(6, "0")}`);
+    expect(capeFills.length).toBeGreaterThan(0);
+    expect(runOf(fills, capeFills)).toBeLessThan(start);
   });
 
   it("holds a fresh character's weapon past its body's edge, drawn through the context (#4348)", () => {

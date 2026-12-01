@@ -846,3 +846,34 @@ describe("ArenaScene lifts before their state (#4380)", () => {
     expect(planks).toEqual(frames.map(({ frame }) => frame.top - frame.foot));
   });
 });
+
+describe("the cape layer (#4312)", () => {
+  /** A scene whose atlas names each cape frame by its state, the body's cape trailing a run. */
+  async function caped(reducedMotion: boolean) {
+    const { newCapeMotion, stepCapeMotion } = await import("./cape-motion.js");
+    const motion = newCapeMotion();
+    for (let i = 0; i < 60; i += 1) {
+      stepCapeMotion(motion, 1 / 60, { x: 0, y: 0, r: 14, vx: 180, vy: 0, wind: 0 });
+    }
+    const actor = { id: "a", team: "self", cosmetics: {}, cape: {} };
+    const scene = Object.assign(new ArenaScene(), {
+      reducedMotion,
+      capes: new Map([["a", { motion, x: 0, y: 0 }]]),
+      stackAtlas: { capeFrame: (_look: unknown, _bucket: number, state: string) => ({ state }) },
+    }) as unknown as {
+      figureCape(
+        actor: unknown,
+        heading: number,
+      ): { frame: unknown; draw: { state: string; angle: number; scaleY: number } } | undefined;
+    };
+    // Heading 0 faces +x, the way it ran.
+    return scene.figureCape(actor, 0);
+  }
+
+  it("hangs still under reduced motion, at angle 0, and trails a run otherwise", async () => {
+    const still = await caped(true);
+    expect(still?.frame).toEqual({ state: "hang" });
+    expect(still?.draw).toEqual({ state: "hang", angle: 0, scaleY: 1 });
+    expect((await caped(false))?.draw.state).toBe("trail");
+  });
+});

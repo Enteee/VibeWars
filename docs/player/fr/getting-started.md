@@ -221,8 +221,10 @@ joues sous le nom `Joueur`. Tape un **Tag de guilde** de 2 à 4 lettres ou
 chiffres à côté, et tout le monde le voit après ton nom, comme `Ente [VIBE]`.
 Avec un tag, le créateur de **Cape de guilde** apparaît en dessous : choisis la
 couleur de cape et de bordure que tu veux, dessine un emblème, et ton corps porte la
-cape dans chaque match : elle se replie en une fine bande sur ton bord quand tu
-es immobile et flotte derrière toi quand tu bouges. Son emblème s'affiche au
+cape dans chaque match : elle pend de tes épaules quand tu
+es immobile, ondulant un peu au vent, flotte derrière toi quand tu bouges, d'autant plus
+loin que tu vas vite, pivote en retard quand tu tournes et se balance vers l'avant quand
+tu t'arrêtes. Son emblème s'affiche au
 dos de la cape chaque fois que ta figurine se détourne de la caméra. Tes personnages dans le
 menu la montrent aussi. **Sans cape** la retire. Une couleur trop proche du bleu de ton équipe ou du rouge de tes adversaires en est un peu écartée quand elle est dessinée, pour qu'aucune cape ne ressemble à une équipe.
 

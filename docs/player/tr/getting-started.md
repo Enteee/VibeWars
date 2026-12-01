@@ -215,8 +215,9 @@ olarak oynarsın. Yanına 2 ila 4 harf ya da rakamdan oluşan bir **Lonca
 etiketi** yaz; herkes onu adından sonra görür, `Ente [VIBE]` gibi.
 Etiket ayarlıyken altında **Lonca pelerini** tasarımcısı belirir:
 istediğin pelerin ve kenar rengini seç, bir amblem çiz; bedenin her maçta
-pelerini giyer: dururken kenarında ince bir şeride katlanır, hareket
-ederken arkanda dalgalanır. Amblemi, figürün kameraya sırtını döndüğünde
+pelerini giyer: dururken omuzlarından sarkar ve rüzgârda hafifçe
+sallanır, hareket ederken arkanda dalgalanır, ne kadar hızlı gidersen o kadar uzağa,
+döndüğünde gecikerek döner ve durduğunda öne doğru savrulur. Amblemi, figürün kameraya sırtını döndüğünde
 pelerinin arkasında görünür. Menüdeki karakterlerin de onu gösterir.
 **Pelerin yok** onu çıkarır. Takımının mavisine ya da rakiplerinin kırmızısına fazla yakın bir renk, çizilirken ondan biraz uzaklaştırılır, böylece hiçbir pelerin bir takıma benzemez.
 

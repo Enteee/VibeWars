@@ -205,8 +205,9 @@ với tên `Người chơi`. Gõ một **Tag Bang** gồm 2 đến 4 chữ cái 
 cạnh, và mọi người sẽ thấy nó sau tên bạn, như `Ente [VIBE]`. Khi đã có tag,
 công cụ thiết kế **Áo choàng Bang** xuất hiện bên dưới: chọn màu áo choàng
 và màu viền tùy ý, vẽ một biểu tượng, và cơ thể bạn sẽ khoác áo choàng trong mọi trận:
-nó gấp lại thành một dải mỏng trên vành của bạn khi bạn đứng yên và tung bay
-phía sau khi bạn di chuyển. Biểu tượng của nó hiện ở mặt sau áo choàng mỗi
+nó rủ xuống từ vai bạn khi bạn đứng yên, khẽ đung đưa trong gió,
+tung bay phía sau khi bạn di chuyển, càng đi nhanh càng bay xa, xoay theo chậm một nhịp
+khi bạn quay người và văng về phía trước khi bạn dừng lại. Biểu tượng của nó hiện ở mặt sau áo choàng mỗi
 khi nhân vật của bạn quay lưng lại với camera. Nhân vật của bạn trong menu cũng hiển thị nó.
 **Không áo choàng** cởi nó ra. Màu quá gần màu xanh của đội bạn hoặc màu đỏ của đối thủ sẽ bị đẩy lệch đi một chút khi vẽ, để không áo choàng nào trông giống một đội.
 

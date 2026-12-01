@@ -207,8 +207,9 @@ promijeniš. Ostane li prazno, igraš kao `Igrač`. Upiši **Oznaku ceha** od 2 
 ili znamenke pokraj njega i svi je vide iza tvog imena, poput
 `Ente [VIBE]`. S postavljenom oznakom ispod se pojavljuje dizajner **Plašta ceha**:
 odaberi bilo koju boju plašta i ruba, nacrtaj amblem, i tvoje tijelo
-nosi plašt u svakom meču: skuplja se u tanku traku na tvom rubu dok
-stojiš i vijori se iza tebe dok se krećeš. Njegov amblem vidi se na leđima
+nosi plašt u svakom meču: visi ti s ramena dok
+stojiš i lagano se njiše na vjetru, vijori se iza tebe dok se krećeš, to dalje što
+brže ideš, okreće se sa zakašnjenjem kad skrećeš i zanjiše se naprijed kad staneš. Njegov amblem vidi se na leđima
 plašta kad god se tvoj lik okrene od kamere. Prikazuju ga i tvoji likovi u
 izborniku. **Bez plašta** ga skida. Boja preblizu plavoj boji tvog tima ili crvenoj boji tvojih protivnika pri crtanju se malo odmakne od nje, da nijedan plašt ne izgleda kao tim.
 
