@@ -1555,12 +1555,12 @@ export default {
   "teamLobby.leave": "Вийти",
   "teamLobby.noPlayableTeamBuilds":
     "Жоден із твоїх командних білдів не придатний до гри. Виправ один у Редакторі команд.",
-  "teamLobby.noProposals": "Немає пропозицій: грає випадкова готова команда",
   "teamLobby.noTeamBuildNamed": "Немає командного білду «{query}».",
   "teamLobby.noTeamBuildOf":
     "Немає командних білдів розміру {size} — створи один у Редакторі команд.",
   "teamLobby.noTeamBuilds": "У тебе немає командних білдів. Створи один у Редакторі команд.",
   "teamLobby.openSeat": "Вільно: білд {professions}",
+  "teamLobby.presetVote": "Випадкова готова команда",
   "teamLobby.proposals": "Пропозиції",
   "teamLobby.proposeBuild": "Запропонувати {name}",
   "teamLobby.proposed": "запропоновано",
@@ -1568,7 +1568,7 @@ export default {
   "teamLobby.search": "Шукати у своїх командних білдах…",
   "teamLobby.searchLabel": "Шукати у своїх командних білдах",
   "teamLobby.seatLabel": "{professions}: {holder}",
-  "teamLobby.seatsLine": "Вільні місця заповнюються, коли спливе час: спершу гравці, потім боти.",
+  "teamLobby.seatsLine": "Вільні місця займуть боти, щойно кожен гравець матиме місце.",
   "teamLobby.sitHere": "Сісти тут",
   "teamLobby.soloStarting": "Запуск…",
   "teamLobby.soloTitle": "Вибери персонажа",
@@ -1742,7 +1742,7 @@ export default {
   "tutorial.menu.arena.signup":
     "Відкрий Твої командні білди й вибери створену команду, щоб запропонувати її.",
   "tutorial.menu.arena.signupDone": "Запропонуй свою команду",
-  "tutorial.menu.arena.signupTimeout": "Час вийшов, тож лобі вибрало команду за тебе.",
+  "tutorial.menu.arena.signupVotePicked": "Голосування вибрало команду за тебе.",
   "tutorial.menu.arena.size":
     "Встанови розмір команди 2v2. Зустрічаються лише команди однакового розміру.",
   "tutorial.menu.arena.sizeDone": "Вибери 2v2",

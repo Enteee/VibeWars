@@ -1440,11 +1440,11 @@ export default {
   "teamLobby.leave": "Verlaten",
   "teamLobby.noPlayableTeamBuilds":
     "Geen van je Teambuilds is speelbaar. Herstel er een in de Teambouwer.",
-  "teamLobby.noProposals": "Geen voorstellen: een willekeurig presetteam speelt",
   "teamLobby.noTeamBuildNamed": "Geen Teambuild met de naam “{query}”.",
   "teamLobby.noTeamBuildOf": "Geen Teambuilds voor {size} spelers — maak er een in de Teambouwer.",
   "teamLobby.noTeamBuilds": "Je hebt geen Teambuilds. Maak er een in de Teambouwer.",
   "teamLobby.openSeat": "Vrij: {professions}-build",
+  "teamLobby.presetVote": "Willekeurig presetteam",
   "teamLobby.proposals": "Voorstellen",
   "teamLobby.proposeBuild": "{name} voorstellen",
   "teamLobby.proposed": "voorgesteld",
@@ -1452,7 +1452,8 @@ export default {
   "teamLobby.search": "Doorzoek je Teambuilds…",
   "teamLobby.searchLabel": "Doorzoek je Teambuilds",
   "teamLobby.seatLabel": "{professions}: {holder}",
-  "teamLobby.seatsLine": "Vrije plekken worden gevuld als de tijd om is: eerst spelers, dan bots.",
+  "teamLobby.seatsLine":
+    "Vrije plaatsen worden met bots gevuld zodra elke speler een plaats heeft.",
   "teamLobby.sitHere": "Hier zitten",
   "teamLobby.soloStarting": "Starten…",
   "teamLobby.soloTitle": "Kies je personage",
@@ -1623,8 +1624,7 @@ export default {
   "tutorial.menu.arena.signup":
     "Open Jouw Teambuilds en kies het team dat je maakte om het voor te stellen.",
   "tutorial.menu.arena.signupDone": "Stel je team voor",
-  "tutorial.menu.arena.signupTimeout":
-    "De tijd is om, dus de lobby heeft een team voor je gekozen.",
+  "tutorial.menu.arena.signupVotePicked": "De stemming heeft een team voor je gekozen.",
   "tutorial.menu.arena.size":
     "Zet de teamgrootte op 2v2. Alleen teams van dezelfde grootte treffen elkaar.",
   "tutorial.menu.arena.sizeDone": "Kies 2v2",

@@ -1514,12 +1514,12 @@ export default {
   "teamLobby.leave": "Esci",
   "teamLobby.noPlayableTeamBuilds":
     "Nessuna delle tue Build di squadra è giocabile. Correggine una nell'Editor squadre.",
-  "teamLobby.noProposals": "Nessuna proposta: gioca una squadra predefinita casuale",
   "teamLobby.noTeamBuildNamed": "Nessuna Build di squadra chiamata “{query}”.",
   "teamLobby.noTeamBuildOf":
     "Nessuna Build di squadra da {size} giocatori: creane una nell'Editor squadre.",
   "teamLobby.noTeamBuilds": "Non hai Build di squadra. Creane una nell'Editor squadre.",
   "teamLobby.openSeat": "Libero: build {professions}",
+  "teamLobby.presetVote": "Squadra predefinita casuale",
   "teamLobby.proposals": "Proposte",
   "teamLobby.proposeBuild": "Proponi {name}",
   "teamLobby.proposed": "proposta",
@@ -1528,7 +1528,7 @@ export default {
   "teamLobby.searchLabel": "Cerca tra le tue Build di squadra",
   "teamLobby.seatLabel": "{professions}: {holder}",
   "teamLobby.seatsLine":
-    "Allo scadere del tempo i posti liberi vengono assegnati: prima ai giocatori, poi ai bot.",
+    "I posti liberi vengono occupati da bot appena ogni giocatore ha un posto.",
   "teamLobby.sitHere": "Siediti",
   "teamLobby.soloStarting": "Avvio…",
   "teamLobby.soloTitle": "Scegli il personaggio",
@@ -1700,8 +1700,7 @@ export default {
   "tutorial.menu.arena.signup":
     "Apri Le tue Build di squadra e scegli la squadra che hai creato per proporla.",
   "tutorial.menu.arena.signupDone": "Proponi la tua squadra",
-  "tutorial.menu.arena.signupTimeout":
-    "Il tempo è scaduto, quindi la lobby ha scelto una squadra per te.",
+  "tutorial.menu.arena.signupVotePicked": "La votazione ha scelto una squadra per te.",
   "tutorial.menu.arena.size":
     "Imposta la dimensione della squadra su 2v2. Si affrontano solo squadre della stessa dimensione.",
   "tutorial.menu.arena.sizeDone": "Scegli 2v2",

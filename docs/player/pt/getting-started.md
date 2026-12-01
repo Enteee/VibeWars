@@ -176,8 +176,9 @@ Suas **Builds de Equipe** ficam só no **Criador de Equipes**, e você não
 escolhe nenhuma antes da sala. Em **Partida Hospedada**, quando o host
 inicia, a sala abre a [Sala de Equipe](modes.md#sala-de-equipe): proponha
 ali uma Build de Equipe, clique em um cartão, que mostra as armas e
-habilidades de cada membro, para votar em uma, e depois clique em um
-assento para pegar um dos personagens. Os assentos listam os jogadores e
+habilidades de cada membro, para votar em uma, ou vote em **Equipe predefinida aleatória**, e
+depois clique em um assento para pegar um dos personagens. Cada etapa
+espera até todos os jogadores a terem feito. Os assentos listam os jogadores e
 suas profissões; o nome de um personagem aparece na partida.
 
 Em **Arena de Equipes** (2, 4 ou 8 por lado, o **Tamanho** do host),

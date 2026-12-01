@@ -269,8 +269,8 @@ Host die Teamgröße vor der Team-Lobby mit ihren Pfeilen ein, 1v1 bis 8v8, und 
 Team-Lobby zeigt keine Teamgröße. Ein Gast sieht die des Hosts, gesperrt. Die Kartenliste des Hosts über den Teams zeigt nur Karten
 für diese Größe, und eine Größe, zu der die Karte nicht passt, verschiebt die Lobby auf die erste passende Karte. Sie
 fällt nie unter die Spielerzahl einer Seite, und eine Seite mit so vielen Spielern wie die Teamgröße nimmt niemanden mehr
-auf. Ein 1v1 listet alle deine Charaktere auf, Teammitglieder mit ihrem Team beschriftet: Klick auf einen, um ihn zu
-spielen, oder warte und spiel deinen aktiven Charakter.
+auf. Ein 1v1 listet alle deine Charaktere auf, Teammitglieder mit ihrem Team beschriftet, dein aktiver markiert: Klick auf
+einen, um ihn zu spielen.
 **Verlassen** auf deinem Team nimmt dich heraus, ohne die Lobby zu verlassen.
 Eine Gruppe in der Warteschlange ([Match suchen](getting-started.md#match-hosten-oder-beitreten) in der Teamarena, im
 Aufstieg der Helden oder in GvG) bekommt eine Team-Lobby nur für ihre eigene Seite, so groß wie das Team des Modus
@@ -281,7 +281,7 @@ Warteschlange verlässt. In der Teamarena und in GvG spielt eine Gruppe, die 30 
 Bots, weiter in der Warteschlange, bis ein Team gefunden ist ([Aufwärmen](getting-started.md#match-hosten-oder-beitreten)).
 Sobald alle in der Gruppe ein Aufwärmen verlassen haben, endet es, und kein neues startet von selbst: Der Host drückt
 **Aufwärmen jetzt starten**, um ein weiteres zu spielen.
-Jede Phase dauert 30 Sekunden und endet früher, sobald alle in der Team-Lobby bereit sind. Abstimmen und einen Platz nehmen macht dich bereit.
+Jede Phase endet, sobald alle in der Team-Lobby bereit sind, egal wie lange das dauert: Es gibt keine Uhr. Abstimmen und einen Platz nehmen macht dich bereit.
 
 ![Teamarena: die Pfeile der Teamgröße unten in der Leiste und das Team deiner Lobby zum Beitreten](../img/team-arena-1.png)
 
@@ -293,13 +293,14 @@ erneut auf deinen vorgeschlagenen, um ihn zurückzuziehen. **Bearbeiten** neben 
 Speichern oder Zurück bringt dich in die Lobby zurück, und speicherst du deinen vorgeschlagenen Build, wird er so, wie er jetzt ist, erneut
 vorgeschlagen. Esc schließt das Fenster.
 Nur deine Team-Builds dieser Größe und ohne Probleme werden gezeigt; das Fenster sagt, wie viele anderer Größen es
-weglässt. Jeder darf für einen der Vorschläge seiner Seite stimmen, auch den eigenen. Jeder Vorschlag ist eine Karte,
+weglässt. Jeder darf für einen der Vorschläge seiner Seite stimmen, auch den eigenen, oder für
+**Zufälliges vorgefertigtes Team**, immer die letzte Karte, auch wenn niemand etwas vorgeschlagen hat. Jeder Vorschlag ist eine Karte,
 die jedes Mitglied mit seinen Waffen zeigt, mit seinen Skills und den Initialen derer, die dafür gestimmt haben: Klick
 auf eine Karte, um zu stimmen, oder auf eine andere, um deine Stimme zu ändern; zurücknehmen kannst du sie nicht. Nichts wird für dich vorgeschlagen: Das
 Menü erstellt und bearbeitet nur Team-Builds. Ein neuer Vorschlag ersetzt deinen alten, und seine Stimmen gehen auf null
 zurück. Die meisten Stimmen gewinnen. Bei einem Gleichstand entscheidet die Stimme des Kapitäns: der Host auf der Seite des
-Hosts, auf der anderen der, der zuerst beigetreten ist. Mit Vorschlägen und ohne Stimmen wird einer zufällig gewählt. Ohne
-Vorschlag spielt die Seite ein zufälliges vorgefertigtes Team ihrer Größe, wie der Team-Editor dir eines zum Start gibt;
+Hosts, auf der anderen der, der zuerst beigetreten ist. Sonst wird einer der Gleichstehenden zufällig gewählt.
+Gewinnt Zufälliges vorgefertigtes Team oder hat die Seite keinen Spieler, spielt die Seite ein zufälliges vorgefertigtes Team ihrer Größe, wie der Team-Editor dir eines zum Start gibt;
 eine Ein-Spieler-Seite spielt einen zufälligen Start-Build. Eine wartende Gruppe, deren Teamplan nicht angenommen wird
 (ein fehlender Platz, ein ungültiger Build), spielt ebenfalls ein zufälliges vorgefertigtes Team und erfährt das beim
 Start des Matches. Jede Seite würfelt ihr eigenes, also können beide dasselbe spielen. Keine Seite sieht die Vorschläge,
@@ -307,11 +308,12 @@ Stimmen oder die Wahl der anderen.
 
 **Nehmen.** Die Charaktere des gewählten Builds sind Plätze, jeder der Charakter mit seinen Waffen über seinen Skills: Klick
 auf einen freien Platz, um ihn zu nehmen, oder auf einen anderen freien, um zu wechseln, wer zuerst kommt, mahlt zuerst, einer pro
-Spieler. Wer nichts genommen hat, bekommt den ersten freien, und Bots spielen den Rest unter dem Namen ihres Charakters.
+Spieler. Das Nehmen wartet, bis jeder Spieler einen Platz hat, und Bots spielen den Rest unter dem Namen ihres Charakters.
 Dann startet das Match, oder eine wartende Gruppe kommt in die Warteschlange.
 
-Wer während der Team-Lobby geht, überlässt seinen Charakter einem Bot, sodass die Seite ihre Größe behält. Wer dann
-beitritt, sieht nur zu.
+Wer während der Team-Lobby geht, überlässt seinen Charakter einem Bot, sodass die Seite ihre Größe behält, und die
+Phase wartet nicht mehr auf ihn. Wer die Verbindung verliert, wird 30 Sekunden lang abgewartet und gilt dann als
+gegangen. Wer dann beitritt, sieht nur zu.
 
 Nach einem Team-Match aus der Warteschlange melden sich die Gewinner nach 20 Sekunden von selbst wieder an, und die
 Verlierer (auch bei einem Unentschieden) kehren ins Menü zurück; das Match einer Lobby mit Code bringt alle in die Lobby
