@@ -646,12 +646,17 @@ export function creatureAuraRadius(creature: Creature): number | null {
 
 /**
  * A creature's own Health pips: a minion's rot (#467), a Guild Lord's
- * innate regeneration (#1222); 0 for anyone else.
+ * innate regeneration (#1222); 0 for anyone else. A minion rots if it is
+ * someone's or masterless (#2092); a map's, unowned on a real team, as
+ * the tutorial's band (#4554), does not: nobody's Death Magic keeps it up.
  */
 function creaturePips(participant: Participant): number {
   switch (participant.creature?.kind) {
     case "minion":
-      return minionDegenerationPips(participant.creature.ageSeconds);
+      return participant.creature.ownerId === undefined &&
+        participant.combatant.team !== MASTERLESS_TEAM
+        ? 0
+        : minionDegenerationPips(participant.creature.ageSeconds);
     case "guild-lord":
       return GUILD_LORD_HEALTH_PIPS;
     default:
@@ -683,6 +688,154 @@ export const MAX_CREATURES = 32;
  */
 export const SPIRIT_MAX_ENERGY = 30;
 const SPIRIT_ENERGY_PIPS = 4;
+
+/** An unowned creature's team, and whom it follows: `undefined` for nobody. */
+interface UnownedBand {
+  readonly team: number;
+  readonly leaderId: string | undefined;
+}
+
+/** A masterless creature's (#2092): on `MASTERLESS_TEAM`, following nobody. */
+const MASTERLESS_BAND: UnownedBand = { team: MASTERLESS_TEAM, leaderId: undefined };
+
+/** Who a creature is, where it stands and whose numbers it has, as `creatureSpec` makes it. */
+export interface CreatureSpecOptions {
+  readonly id: string;
+  readonly team: number;
+  /** Whose it is; `undefined`: masterless (#2092), or a map's (#4554). */
+  readonly ownerId: string | undefined;
+  /** Whom it follows instead of its owner (#1377); a map's minion follows one (#4554). */
+  readonly leaderId: string | undefined;
+  readonly facing: number;
+  readonly skillId: string | undefined;
+  readonly at: Vec2;
+  readonly layer: number;
+  /** The ranks its numbers are read at: its summoner's, once (#467). */
+  readonly ranks: ReadonlyMap<string, number>;
+  /** It travels with `skillId` on its owner's bar (#1046). */
+  readonly companion: boolean;
+  readonly summonedAtTick: number;
+}
+
+/**
+ * One creature of `template` (#1052), as the simulation adds a summoned
+ * one; exported so a caller may `add` one of its own (#4554), as the
+ * tutorial's band of minions.
+ */
+export function creatureSpec(
+  template: CreatureTemplate,
+  {
+    id,
+    team,
+    ownerId,
+    leaderId,
+    facing,
+    skillId,
+    at,
+    layer,
+    ranks,
+    companion,
+    summonedAtTick,
+  }: CreatureSpecOptions,
+): ParticipantSpec {
+  return {
+    id,
+    team,
+    skillBar: [],
+    // The summoner's rank, read once (#467): the creature's weapon mastery.
+    attributeRanks:
+      template.attack === undefined
+        ? new Map()
+        : new Map([[template.attack.attributeId, ranks.get(template.attack.attributeId) ?? 0]]),
+    equipment: creatureResolvedEquipment(
+      resolveMagnitudeAtRanks(template.armor, ranks),
+      template.attack,
+      template.attack === undefined ? 0 : (ranks.get(template.attack.attributeId) ?? 0),
+    ),
+    spawn: at,
+    layer,
+    facing,
+    // Spawning Power is the summoner's (#1098), for what they create: spirits
+    // and minions. A pet is charmed, not created, and is not on the wiki's
+    // list (#1144).
+    maxHealth:
+      template.kind === "pet"
+        ? resolveMagnitudeAtRanks(template.maxHealth, ranks)
+        : spawningPowerHealth(
+            ranks.get(SPAWNING_POWER_ATTRIBUTE) ?? 0,
+            resolveMagnitudeAtRanks(template.maxHealth, ranks),
+          ),
+    maxEnergy: template.kind === "spirit" ? SPIRIT_MAX_ENERGY : 0,
+    baseEnergyPips: template.kind === "spirit" ? SPIRIT_ENERGY_PIPS : 0,
+    behaviour: template.behaviour,
+    creature: {
+      ownerId,
+      kind: template.kind,
+      look: template.look,
+      name: template.name,
+      expiresInSeconds:
+        template.durationSeconds === undefined
+          ? Number.POSITIVE_INFINITY
+          : resolveMagnitudeAtRanks(template.durationSeconds, ranks),
+      ageSeconds: 0,
+      summonedAtTick,
+      skillId,
+      aura: template.aura,
+      onDeath: template.onDeath,
+      ownerDisableSeconds:
+        template.ownerDisableOnDeath === undefined
+          ? 0
+          : resolveMagnitudeAtRanks(template.ownerDisableOnDeath, ranks),
+      deathBurst:
+        template.deathBurst === undefined
+          ? undefined
+          : template.deathBurst.effect === "apply-status"
+            ? {
+                ...template.deathBurst,
+                durationSeconds: resolveMagnitudeAtRanks(
+                  template.deathBurst.durationSeconds,
+                  ranks,
+                ),
+              }
+            : template.deathBurst.effect === "resurrect"
+              ? {
+                  ...template.deathBurst,
+                  healthPercent: resolveMagnitudeAtRanks(template.deathBurst.healthPercent, ranks),
+                }
+              : {
+                  ...template.deathBurst,
+                  perSecondAlive: resolveMagnitudeAtRanks(
+                    template.deathBurst.perSecondAlive,
+                    ranks,
+                  ),
+                },
+      onDeathInRange:
+        template.onDeathInRange?.kind === "damage-same-type"
+          ? {
+              ...template.onDeathInRange,
+              damage: resolveMagnitudeAtRanks(template.onDeathInRange.damage, ranks),
+            }
+          : template.onDeathInRange,
+      pulse:
+        template.pulse === undefined
+          ? undefined
+          : {
+              ...template.pulse,
+              heal: resolveMagnitudeAtRanks(template.pulse.heal, ranks),
+              pulsed: 0,
+            },
+      replacedBy: template.replacedBy,
+      corpsesLeft:
+        template.leavesCorpses === undefined
+          ? 0
+          : Math.round(resolveMagnitudeAtRanks(template.leavesCorpses, ranks)),
+      companionSkillId: companion ? skillId : undefined,
+      leaderId,
+      mode: "guard",
+      bondStatusId: undefined,
+    },
+  };
+}
 
 /** The most creatures a map places itself (#1281): a map with more is refused at setup. */
 export const MAX_MAP_CREATURES = 24;
@@ -1743,8 +1896,8 @@ export class MatchSimulation {
    * leave, or where any bearer of Malign Intervention fell (#2092).
    */
   readonly #replacements: {
-    /** Whose it is; `undefined`: masterless (#2092), at `ranks`. */
-    readonly ownerId: string | undefined;
+    /** Whose it is, by id; else the unowned band it stands up in (#2092, #4554), at `ranks`. */
+    readonly by: string | UnownedBand;
     readonly skillId: string;
     readonly creature: CreatureTemplate;
     readonly count: number;
@@ -2452,6 +2605,7 @@ export class MatchSimulation {
         id,
         owner.combatant.team,
         owner.id,
+        undefined,
         owner.facing,
         skillId,
         template,
@@ -2480,12 +2634,14 @@ export class MatchSimulation {
   }
 
   /**
-   * `count` masterless creatures of `template` at `at` (#2092), numbers
-   * read on `ranks`: Malign Intervention's horror. Nobody's, so no cap
-   * culls for them and no trigger fires; as many as `MAX_CREATURES`
-   * leaves room for. Ids are `masterless/c<n>`.
+   * `count` unowned creatures of `template` at `at`, numbers read on
+   * `ranks`: masterless (#2092), Malign Intervention's horror, or a map's
+   * on `band`'s team following its leader (#4554), a fallen map minion's
+   * replacement. Nobody's, so no cap culls for them and no trigger fires;
+   * as many as `MAX_CREATURES` leaves room for. Ids are `masterless/c<n>`.
    */
-  #summonMasterless(
+  #summonUnowned(
+    band: UnownedBand,
     template: CreatureTemplate,
     count: number,
     at: Vec2,
@@ -2496,19 +2652,32 @@ export class MatchSimulation {
     for (let i = 0; i < fits; i += 1) {
       const id = creatureId(undefined, this.#nextCreature);
       this.#nextCreature += 1;
-      this.#addCreature(id, MASTERLESS_TEAM, undefined, 0, skillId, template, at, ranks, false);
+      this.#addCreature(
+        id,
+        band.team,
+        undefined,
+        band.leaderId,
+        0,
+        skillId,
+        template,
+        at,
+        ranks,
+        false,
+      );
     }
   }
 
   /**
    * Adds one creature of `template` at `at` (#1052): `ownerId`'s, on
    * `team`, its numbers read on `ranks`; `undefined` and
-   * `MASTERLESS_TEAM` for a masterless one (#2092).
+   * `MASTERLESS_TEAM` for a masterless one (#2092), or a map's on its
+   * team (#4554), following `leaderId`.
    */
   #addCreature(
     id: string,
     team: number,
     ownerId: string | undefined,
+    leaderId: string | undefined,
     facing: number,
     skillId: string | undefined,
     template: CreatureTemplate,
@@ -2516,109 +2685,24 @@ export class MatchSimulation {
     ranks: ReadonlyMap<string, number>,
     companion: boolean,
   ): void {
-    this.add({
-      id,
-      team,
-      skillBar: [],
-      // The summoner's rank, read once (#467): the creature's weapon mastery.
-      attributeRanks:
-        template.attack === undefined
-          ? new Map()
-          : new Map([[template.attack.attributeId, ranks.get(template.attack.attributeId) ?? 0]]),
-      equipment: creatureResolvedEquipment(
-        resolveMagnitudeAtRanks(template.armor, ranks),
-        template.attack,
-        template.attack === undefined ? 0 : (ranks.get(template.attack.attributeId) ?? 0),
-      ),
-      spawn: at,
-      // Where its summoner stands (ADR-0051); a masterless one stands on the ground.
-      layer:
-        (ownerId === undefined ? undefined : this.#participants.get(ownerId)?.layer) ??
-        this.#ground,
-      facing,
-      // Spawning Power is the summoner's (#1098), for what they create: spirits
-      // and minions. A pet is charmed, not created, and is not on the wiki's
-      // list (#1144).
-      maxHealth:
-        template.kind === "pet"
-          ? resolveMagnitudeAtRanks(template.maxHealth, ranks)
-          : spawningPowerHealth(
-              ranks.get(SPAWNING_POWER_ATTRIBUTE) ?? 0,
-              resolveMagnitudeAtRanks(template.maxHealth, ranks),
-            ),
-      maxEnergy: template.kind === "spirit" ? SPIRIT_MAX_ENERGY : 0,
-      baseEnergyPips: template.kind === "spirit" ? SPIRIT_ENERGY_PIPS : 0,
-      behaviour: template.behaviour,
-      creature: {
+    this.add(
+      creatureSpec(template, {
+        id,
+        team,
         ownerId,
-        kind: template.kind,
-        look: template.look,
-        name: template.name,
-        expiresInSeconds:
-          template.durationSeconds === undefined
-            ? Number.POSITIVE_INFINITY
-            : resolveMagnitudeAtRanks(template.durationSeconds, ranks),
-        ageSeconds: 0,
-        summonedAtTick: this.#tick,
+        leaderId,
+        facing,
         skillId,
-        aura: template.aura,
-        onDeath: template.onDeath,
-        ownerDisableSeconds:
-          template.ownerDisableOnDeath === undefined
-            ? 0
-            : resolveMagnitudeAtRanks(template.ownerDisableOnDeath, ranks),
-        deathBurst:
-          template.deathBurst === undefined
-            ? undefined
-            : template.deathBurst.effect === "apply-status"
-              ? {
-                  ...template.deathBurst,
-                  durationSeconds: resolveMagnitudeAtRanks(
-                    template.deathBurst.durationSeconds,
-                    ranks,
-                  ),
-                }
-              : template.deathBurst.effect === "resurrect"
-                ? {
-                    ...template.deathBurst,
-                    healthPercent: resolveMagnitudeAtRanks(
-                      template.deathBurst.healthPercent,
-                      ranks,
-                    ),
-                  }
-                : {
-                    ...template.deathBurst,
-                    perSecondAlive: resolveMagnitudeAtRanks(
-                      template.deathBurst.perSecondAlive,
-                      ranks,
-                    ),
-                  },
-        onDeathInRange:
-          template.onDeathInRange?.kind === "damage-same-type"
-            ? {
-                ...template.onDeathInRange,
-                damage: resolveMagnitudeAtRanks(template.onDeathInRange.damage, ranks),
-              }
-            : template.onDeathInRange,
-        pulse:
-          template.pulse === undefined
-            ? undefined
-            : {
-                ...template.pulse,
-                heal: resolveMagnitudeAtRanks(template.pulse.heal, ranks),
-                pulsed: 0,
-              },
-        replacedBy: template.replacedBy,
-        corpsesLeft:
-          template.leavesCorpses === undefined
-            ? 0
-            : Math.round(resolveMagnitudeAtRanks(template.leavesCorpses, ranks)),
-        companionSkillId: companion ? skillId : undefined,
-        leaderId: undefined,
-        mode: "guard",
-        bondStatusId: undefined,
-      },
-    });
+        at,
+        // Where its summoner stands (ADR-0051); an unowned one stands on the ground.
+        layer:
+          (ownerId === undefined ? undefined : this.#participants.get(ownerId)?.layer) ??
+          this.#ground,
+        ranks,
+        companion,
+        summonedAtTick: this.#tick,
+      }),
+    );
   }
 
   /**
@@ -10346,13 +10430,18 @@ export class MatchSimulation {
     if (creature.corpsesLeft <= 0) {
       this.#leaving.add(record.id);
     }
-    if (creature.replacedBy !== undefined && creature.ownerId !== undefined) {
+    // A map's minion's stands up on its team, after its leader, at its own ranks (#4554).
+    const team = record.combatant.team;
+    if (
+      creature.replacedBy !== undefined &&
+      (creature.ownerId !== undefined || team !== MASTERLESS_TEAM)
+    ) {
       this.#replacements.push({
-        ownerId: creature.ownerId,
+        by: creature.ownerId ?? { team, leaderId: creature.leaderId },
         skillId: creature.skillId ?? "",
         ...creature.replacedBy,
         at: record.position,
-        ranks: undefined,
+        ranks: creature.ownerId === undefined ? ranksOf(record.combatant) : undefined,
       });
     }
   }
@@ -10372,7 +10461,7 @@ export class MatchSimulation {
         continue;
       }
       this.#replacements.push({
-        ownerId,
+        by: ownerId,
         skillId: record.creature?.skillId ?? "",
         creature,
         count,
@@ -10391,7 +10480,7 @@ export class MatchSimulation {
     for (const { creature, count, ranks, masterless, skillId } of replacedOnDeath) {
       if (masterless === true) {
         this.#replacements.push({
-          ownerId: undefined,
+          by: MASTERLESS_BAND,
           skillId: skillId ?? "",
           creature,
           count,
@@ -10410,12 +10499,12 @@ export class MatchSimulation {
    */
   #replaceFallen(): void {
     const replacements = this.#replacements.splice(0);
-    for (const { ownerId, skillId, creature, count, at, ranks } of replacements) {
-      if (ownerId === undefined) {
-        this.#summonMasterless(creature, count, at, ranks ?? new Map(), skillId);
+    for (const { by, skillId, creature, count, at, ranks } of replacements) {
+      if (typeof by !== "string") {
+        this.#summonUnowned(by, creature, count, at, ranks ?? new Map(), skillId);
         continue;
       }
-      const owner = this.#participants.get(ownerId);
+      const owner = this.#participants.get(by);
       if (owner !== undefined && !owner.combatant.dead) {
         this.#summon(
           owner,
