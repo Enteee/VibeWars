@@ -5,7 +5,10 @@ import arUi from "../apps/web/src/i18n/locales/ar/ui.js";
 import ruUi from "../apps/web/src/i18n/locales/ru/ui.js";
 import { key } from "./keys.js";
 import { hudMenuRow } from "./helpers/hud-menu.js";
+import { openLibraryGroup } from "./helpers/library.js";
+import { openRail, pickCharacter } from "./helpers/menu.js";
 import { enterHouseTeams, enterOwnTeams, hostLobby, saveSoloTeam } from "./helpers/peers.js";
+import { chooseProfession } from "./helpers/professions.js";
 import {
   PIXEL_8A_LANDSCAPE,
   PIXEL_8A_PORTRAIT,
@@ -80,9 +83,15 @@ async function phoneMatch(
   phone: Phone,
   lobby?: { readonly size: 1 | 2 | 4 | 8; readonly map: string },
   touch = false,
+  pet = false,
 ): Promise<void> {
   await page.setViewportSize(phone);
   await page.goto("./");
+  if (pet) {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await petRanger(page);
+    await page.setViewportSize(phone);
+  }
   // A mouse page in a team lobby proposes its own Team Build and votes
   // for it (#3778). It is built at a desktop's width, where a character
   // drags onto a member; a touch page has no drag to build one with, so
@@ -146,6 +155,22 @@ async function phoneMatch(
   await (team === undefined ? enterHouseTeams([page]) : enterOwnTeams([{ page, team }]));
   await page.keyboard.press(key("target-closest"));
   await expect(page.locator(".hud-target-text")).not.toHaveText("no target");
+}
+
+/**
+ * A ranger with Charm Animal, saved and picked, as pet-calls.spec.ts
+ * makes one (#4523): its wolf is a party row and its commands, every run,
+ * not only when the house team happens to hand out a pet.
+ */
+async function petRanger(page: Page): Promise<void> {
+  await openRail(page, "Character Builder");
+  await page.getByRole("button", { name: "new character" }).click();
+  await chooseProfession(page, "primary", "ranger");
+  await page.locator("input.editor-name").fill("Houndmaster");
+  await openLibraryGroup(page, "Beast Mastery");
+  await page.locator(".skill-box", { hasText: "Charm Animal" }).locator(".skill-box-equip").click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await pickCharacter(page, "Houndmaster");
 }
 
 /**
@@ -317,6 +342,82 @@ for (const phone of PHONES) {
     await expectApart(page, { absent: await soloAbsent(page) });
   });
 
+  // The party window under the target frame, its pet rows too (#4523).
+  for (const banner of [false, true]) {
+    test(`on a ${size} phone with a pet${banner ? " and the new-version banner up" : ""}, the party window clears the target frame (#4523)`, async ({
+      page,
+    }) => {
+      if (banner) {
+        await page.route("**/build.json", (route) => route.fulfill({ json: { build: "newer" } }));
+      }
+      await phoneMatch(page, phone, undefined, false, true);
+      await expect(page.locator(".party-companion")).not.toHaveCount(0);
+      await expectApart(page, { absent: [".party-toggle"] });
+      // The window stays put whether the target has no effects or two
+      // full rows of them; a third row may move it, but every effect
+      // shows, none cut (#834). Put in and measured in one task, so no
+      // frame's update takes them out first.
+      const measured = await page.evaluate(() => {
+        const list = document.querySelector<HTMLElement>(".hud-target .effects-monitor");
+        const party = document.querySelector<HTMLElement>(".party-window");
+        if (list === null || party === null) {
+          throw new Error("no target effects monitor or party window");
+        }
+        const top = (): number => party.getBoundingClientRect().top;
+        const add = (): HTMLElement => {
+          const effect = document.createElement("div");
+          effect.className = "effect";
+          const icon = document.createElement("img");
+          icon.className = "effect-icon";
+          const bar = document.createElement("div");
+          bar.className = "effect-bar";
+          effect.append(icon, bar);
+          list.append(effect);
+          return effect;
+        };
+        const rows = (): number =>
+          new Set(
+            [...list.children].map((effect) => Math.round(effect.getBoundingClientRect().top)),
+          ).size;
+        list.hidden = true;
+        const none = top();
+        list.hidden = false;
+        // Two full rows: add until one more would start a third.
+        let twoRows = 0;
+        for (;;) {
+          const effect = add();
+          if (rows() > 2) {
+            effect.remove();
+            break;
+          }
+          twoRows += 1;
+        }
+        const full = top();
+        while (list.children.length < 20) {
+          add();
+        }
+        const view = { width: window.innerWidth, height: window.innerHeight };
+        const shown = [...list.children].filter((effect) => {
+          const box = effect.getBoundingClientRect();
+          const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+          return (
+            box.width > 0 &&
+            box.left >= 0 &&
+            box.top >= 0 &&
+            box.right <= view.width &&
+            box.bottom <= view.height &&
+            hit !== null &&
+            effect.contains(hit)
+          );
+        }).length;
+        return { none, full, twoRows, shown };
+      });
+      expect(measured.twoRows).toBeGreaterThanOrEqual(10);
+      expect(Math.abs(measured.full - measured.none)).toBeLessThanOrEqual(1);
+      expect(measured.shown).toBe(20);
+    });
+  }
+
   test(`on a ${size} phone a Guild Battle's long scoreboard wraps clear of them too (#1226)`, async ({
     page,
   }) => {
@@ -431,6 +532,49 @@ for (const [held, device, free] of [
       await expect(chat).not.toHaveClass(/has-unread/);
       await chat.locator(".chat-toggle").click();
       await expect(chat.locator(".chat-lines")).toBeVisible();
+    });
+
+    test("the whole HUD is back, tappable, after the chat opens and closes with a keyboard (#4488)", async ({
+      page,
+    }) => {
+      await phoneMatch(page, phone, undefined, true);
+      const toggle = page.locator("#viewport > .chat .chat-toggle");
+      const arena = page.locator("#viewport canvas:not(.compass)");
+      const before = await arena.boundingBox();
+      expect(before, "the arena has a box").not.toBeNull();
+      // Emulation has no on-screen keyboard: what one leaves behind is
+      // played instead, the page shrunk under it and scrolled to the box.
+      for (let round = 0; round < 2; round += 1) {
+        await toggle.click();
+        await expect(page.locator(".chat-input")).toBeFocused();
+        await page.setViewportSize({ width: phone.width, height: Math.round(phone.height / 2) });
+        await page.evaluate(() => {
+          window.scrollTo(0, 200);
+          const scrolling = document.scrollingElement;
+          if (scrolling !== null) {
+            scrolling.scrollTop = 200;
+          }
+        });
+        await toggle.click();
+        await page.setViewportSize(phone);
+        await expect(page.locator(".chat-input")).toBeHidden();
+        await expect
+          .poll(() =>
+            page.evaluate(() => [window.scrollY, document.scrollingElement?.scrollTop ?? 0]),
+          )
+          .toEqual([0, 0]);
+        await expect.poll(async () => (await arena.boundingBox())?.height).toBe(before?.height);
+        const slot = await page.locator(".hud-skills > .hud-skill").first().boundingBox();
+        expect(slot, "slot 1 has a box").not.toBeNull();
+        if (slot !== null) {
+          expect(slot.y + slot.height, "slot 1 ends on screen").toBeLessThanOrEqual(phone.height);
+          const hit = await page.evaluate(
+            ({ x, y }) => document.elementFromPoint(x, y)?.closest(".hud-skill") !== null,
+            { x: slot.x + slot.width / 2, y: slot.y + slot.height / 2 },
+          );
+          expect(hit, "a tap on slot 1 lands on it").toBe(true);
+        }
+      }
     });
   });
 }

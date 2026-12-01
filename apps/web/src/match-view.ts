@@ -156,6 +156,7 @@ import { captureEvents, exposeCaptureState } from "./capture-events.js";
 import { captureClock, now } from "./capture-clock.js";
 import { setToastHost, toast } from "./ui/kit.js";
 import { signedText } from "./ui/player-label.js";
+import { watchVisualViewport } from "./ui/visual-viewport.js";
 import type { MatchRecordFields } from "./storage/match-history.js";
 
 /**
@@ -942,6 +943,11 @@ export async function startMatchView(
   // The parent is the viewport: a height-only resize re-centres the party
   // window without resizing it.
   coverObserver.observe(parent);
+  // A phone's keyboard gone (#4488): the page back at its top, the arena
+  // its whole parent again, not the half the keyboard left it.
+  const stopSettling = watchVisualViewport(window, () => {
+    viewport?.refreshScale();
+  });
   // The party window grows with its members; the compass with the window.
   coverObserver.observe(compass.element);
   coverObserver.observe(partyWindow.element);
@@ -1702,6 +1708,7 @@ export async function startMatchView(
       guardUnload(false);
       offPointer?.();
       coverObserver.disconnect();
+      stopSettling();
       camera?.dispose();
       partyWindow.dispose();
       compass.dispose();

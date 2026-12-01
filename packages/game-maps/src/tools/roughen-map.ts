@@ -15,6 +15,7 @@ import {
 import { shapeVertices } from "../geometry.js";
 import { matchLayers, matchTeleports } from "../layers.js";
 import { mapNavGraphs } from "../nav-graphs.js";
+import { balanceChecksOf, type BalanceCheck } from "./map-balance.js";
 import { findSymmetry, orbits } from "./map-symmetry.js";
 import {
   looksRoughened,
@@ -176,7 +177,7 @@ export function roughenMap(map: MapData, options: RoughenMapOptions = {}): Rough
     .map(({ id, kind }) => key(id, kind));
   const kept = new Set<string>();
   const roughenOnce = (keep: ReadonlySet<string>): RoughenReport =>
-    roughenWith(map, keep, symmetry);
+    roughenWith(map, keep, symmetry, options.scale ?? 1);
   let report = roughenOnce(kept);
   let cost = misfit(report.map);
   while (cost > 0) {
@@ -206,6 +207,8 @@ export interface RoughenMapOptions {
    * image, so every team's edges are the same.
    */
   readonly mirror?: boolean;
+  /** What every amplitude is multiplied by, 1 if absent (#4411). */
+  readonly scale?: number;
 }
 
 /** A map's symmetries, and for each element the one it is an image of. */
@@ -267,11 +270,12 @@ function misfit(map: MapData): number {
   );
 }
 
-/** `roughenMap` with the elements in `kept` as authored, mirrored if `mirror` is given. */
+/** `roughenMap` with the elements in `kept` as authored, mirrored if `mirror` is given, every amplitude times `scale`. */
 function roughenWith(
   map: MapData,
   kept: ReadonlySet<string>,
   mirror: Mirror | undefined,
+  scale: number,
 ): RoughenReport {
   const keepOut: Vec2[] = [
     ...map.spawnPoints.map(({ position }) => position),
@@ -371,6 +375,7 @@ function roughenWith(
       ...(edge ? { segment: edgeSegment(element.authored) } : {}),
       ...(mirror === undefined ? {} : { symmetry: mirror.symmetry }),
       within: map,
+      scale,
     });
     if (out === undefined) {
       notes.push(`${element.id}: stayed as authored`);
@@ -433,6 +438,73 @@ function roughenWith(
   };
 }
 
+/** The amplitude scales the tool tries a map at, in order (#4411): each three quarters of the last. */
+export const ROUGHEN_SCALES = [1, 0.75, 0.5625, 0.421875];
+
+/** A check a roughened map failed, and what it measured. */
+export interface MapCheckFailure {
+  readonly check: string;
+  readonly measured: string;
+}
+
+/** A map roughened at the first scale its checks pass at, or what failed at the last. */
+export type RoughenFit =
+  | { readonly fits: true; readonly scale: number; readonly report: RoughenReport }
+  | { readonly fits: false; readonly failures: readonly MapCheckFailure[] };
+
+/** What `fitRoughened` checks a roughened map against: by default what the map's tests do. */
+export interface RoughenFitOptions extends RoughenMapOptions {
+  readonly maxNodes?: number;
+  readonly checks?: readonly BalanceCheck[];
+}
+
+/**
+ * The checks the tests run on `map` that it fails, cheapest first, up to
+ * the first that fails: the schema, the bots' node budget, then the
+ * map's balance checks.
+ */
+function failedChecks(
+  map: MapData,
+  maxNodes: number,
+  checks: readonly BalanceCheck[],
+): MapCheckFailure[] {
+  const checked = mapDataSchema.safeParse(map);
+  if (!checked.success) {
+    return checked.error.issues.map((issue) => ({
+      check: "schema",
+      measured: `${issue.path.join(".")}: ${issue.message}`,
+    }));
+  }
+  const nodes = navNodeCount(map);
+  if (nodes > maxNodes) {
+    return [{ check: "nav nodes", measured: `${String(nodes)}, at most ${String(maxNodes)}` }];
+  }
+  for (const { name, run } of checks) {
+    const { pass, measured } = run(map);
+    if (!pass) return [{ check: name, measured }];
+  }
+  return [];
+}
+
+/**
+ * `map` roughened at each of `ROUGHEN_SCALES` in turn, from the authored
+ * shapes and the same seeds, until the result passes the checks its
+ * tests would run (#4411); a map that passes at 1 is what `roughenMap`
+ * gives. If none passes, the failures at the smallest scale.
+ */
+export function fitRoughened(map: MapData, options: RoughenFitOptions = {}): RoughenFit {
+  const { maxNodes = MAX_NAV_NODES, checks = balanceChecksOf(map.id), ...roughen } = options;
+  let failures: readonly MapCheckFailure[] = [];
+  for (const scale of ROUGHEN_SCALES) {
+    const report = roughenMap(map, { ...roughen, scale });
+    failures = failedChecks(report.map, maxNodes, checks);
+    if (failures.length === 0) {
+      return { fits: true, scale, report };
+    }
+  }
+  return { fits: false, failures };
+}
+
 /** Where a map's `map.json` lives, whichever of the package's map folders it is in. */
 function mapFile(mapId: string): string {
   const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
@@ -457,20 +529,16 @@ function main(args: string[]): void {
   if (alreadyRoughened(map)) {
     throw new Error(`${mapId} is already roughened: edit its polygons by hand`);
   }
-  const { map: out, notes, deletedDecor } = roughenMap(map, { mirror });
-  const checked = mapDataSchema.safeParse(out);
-  if (!checked.success) {
-    for (const issue of checked.error.issues) {
-      console.error(`${issue.path.join(".")}: ${issue.message}`);
+  const fit = fitRoughened(map, { mirror });
+  if (!fit.fits) {
+    for (const { check, measured } of fit.failures) {
+      console.error(`${mapId}: ${check}: ${measured}`);
     }
-    throw new Error(`${mapId}: the roughened map fails the schema; nothing written`);
-  }
-  const nodes = navNodeCount(out);
-  if (nodes > MAX_NAV_NODES) {
     throw new Error(
-      `${mapId}: the roughened map has ${String(nodes)} nav nodes, more than ${String(MAX_NAV_NODES)}; nothing written`,
+      `${mapId}: fails its checks even at scale ${String(ROUGHEN_SCALES.at(-1))}; nothing written`,
     );
   }
+  const { map: out, notes, deletedDecor } = fit.report;
   // Only these fields change: the rest of the file keeps its own shape and order.
   const json =
     typeof raw === "object" && raw !== null
@@ -489,7 +557,7 @@ function main(args: string[]): void {
   for (const id of deletedDecor) {
     console.log(`${mapId}: decor ${id} deleted (in deep water or off the floor)`);
   }
-  console.log(`${mapId}: roughened; run pnpm format`);
+  console.log(`${mapId}: roughened at scale ${String(fit.scale)}; run pnpm format`);
 }
 
 if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {

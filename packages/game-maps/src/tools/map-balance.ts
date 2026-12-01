@@ -15,6 +15,7 @@ import {
   segmentsIntersect,
   shallowWaterZones,
   spawnFacing,
+  vec2,
   walkCost,
   type GhostField,
   type LayeredPathFinder,
@@ -715,4 +716,592 @@ export function highGround(map: MapData): number[] {
     }
     return area;
   });
+}
+
+/** What a balance check measured on a map, and whether the map meets it. */
+export interface CheckResult {
+  readonly pass: boolean;
+  /** The numbers it measured, for a failure message: e.g. "walks 2227 / 2108, 5.3 % apart, at most 10 %". */
+  readonly measured: string;
+}
+
+/** A balance check one of map-balance.test.ts's tests runs on a map's shapes. */
+export interface BalanceCheck {
+  /** The test's title. */
+  readonly name: string;
+  readonly run: (map: MapData) => CheckResult;
+}
+
+/** `share` as a percentage, to one place. */
+const percentOf = (share: number): string => (share * 100).toFixed(1);
+
+/**
+ * The check `name`, measuring with `measure`: a walk that throws, such as
+ * one along a route a candidate's shapes sealed, fails it with the reason.
+ */
+function check(name: string, measure: (map: MapData) => CheckResult): BalanceCheck {
+  return {
+    name,
+    run: (map) => {
+      try {
+        return measure(map);
+      } catch (error) {
+        if (!(error instanceof Error)) throw error;
+        return { pass: false, measured: error.message };
+      }
+    },
+  };
+}
+
+/** Whether the first two teams' `what` are within `share` of each other, the first more than 0. */
+function within(
+  what: string,
+  [first = 0, second = 0]: readonly number[],
+  share: number,
+): CheckResult {
+  const apart = Math.abs(first - second) / Math.max(first, second);
+  return {
+    pass: first > 0 && apart <= share,
+    measured: `${what} ${first.toFixed(0)} / ${second.toFixed(0)}, ${percentOf(apart)} % apart, at most ${String(Math.round(share * 100))} %`,
+  };
+}
+
+/** Whether every one of `walks` takes under `limit` seconds at full speed. */
+function under(walks: readonly number[], limit: number): CheckResult {
+  const times = walks.map((walk) => walk / RULESET.movement.maxSpeedUnitsPerSecond);
+  return {
+    pass: times.every((time) => time < limit),
+    measured: `${times.map((time) => time.toFixed(1)).join(" / ")} s, under ${String(limit)} s`,
+  };
+}
+
+/** Whether `walk` is more than 0. */
+function walked(what: string, walk: number | undefined): CheckResult {
+  return { pass: (walk ?? 0) > 0, measured: `${what} ${(walk ?? 0).toFixed(0)}` };
+}
+
+/** Whether `walk` throws, with a message matching `reason` if given: a way that must be shut. */
+function refused(what: string, walk: () => unknown, reason?: RegExp): CheckResult {
+  try {
+    walk();
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    return { pass: reason?.test(message) ?? true, measured: `${what}: ${message}` };
+  }
+  return { pass: false, measured: `${what}: walked` };
+}
+
+/** All of `results`: passes when every one does, measuring the failing ones if any fail. */
+function every(...results: readonly CheckResult[]): CheckResult {
+  const failing = results.filter(({ pass }) => !pass);
+  return {
+    pass: failing.length === 0,
+    measured: (failing.length > 0 ? failing : results).map(({ measured }) => measured).join("; "),
+  };
+}
+
+/** `map` with every gate's wall standing: its doors shut. */
+const gatesShut = (map: MapData): MapData => ({
+  ...map,
+  walls: [...map.walls, ...map.gates.map(({ wall }) => wall)],
+});
+
+/** The high ground check of an asymmetric map (#3070). */
+const HIGH_GROUND_CHECK = check("gives the teams high ground within 25 % of each other", (map) =>
+  within("high ground", highGround(map), 0.25),
+);
+
+/** The 2.5D rebuilds' checks (#3064): asymmetric, so proven by numbers. */
+const REBUILD_CHECKS: readonly BalanceCheck[] = [
+  check("walks each team from its spawn to the centre within 10 % of the other", (map) =>
+    within("walks", walksToCentre(map), 0.1),
+  ),
+  HIGH_GROUND_CHECK,
+];
+
+/**
+ * Cinder Sanctum's checks. The walks here read no zone costs, but a bot
+ * wades lava at three times the cost (HARMFUL_ZONE_COST) and takes a
+ * bridge: a route is a bridge, so the rivers are walls.
+ */
+function cinderSanctumChecks(): BalanceCheck[] {
+  const sanctum = { x: 2812, y: 1400 };
+  const relics = [
+    { x: 900, y: 1400 },
+    { x: 4724, y: 1400 },
+  ];
+  const ghosts = [
+    { x: 700, y: 860 },
+    { x: 4924, y: 1940 },
+  ];
+  /** `loaded` with its molten rivers as walls. */
+  const bridged = (loaded: MapData): MapData => ({
+    ...loaded,
+    walls: [
+      ...loaded.walls,
+      ...(loaded.zones ?? [])
+        .filter((zone) => zone.kind === "molten")
+        .map(({ area, layer }) => ({ ...area, layer })),
+    ],
+  });
+  /** The map with each team's seats moved onto the foe's relic spawn: the carrier's walk. */
+  const carrier = (on: MapData): MapData => ({
+    ...on,
+    spawnPoints: relics.map((_, team) => ({
+      team,
+      layer: 1,
+      position: relics[1 - team] ?? sanctum,
+    })),
+  });
+  /** Each team's walk to its own `to` on `layer`, by a route of its own. */
+  const walks = (
+    on: MapData,
+    to: readonly Vec2[],
+    layer: number,
+    route: (team: number) => Route,
+  ): number[] =>
+    [0, 1].map(
+      (team) =>
+        walksByRoute(on, to[team] ?? sanctum, layer, (other) =>
+          other === team ? route(team) : { through: [] },
+        )[team] ?? 0,
+    );
+  const toRelics = [relics[1] ?? sanctum, relics[0] ?? sanctum];
+  // Every bank stair of both rivers, and the passage: a route opens only its own.
+  const banks = {
+    north: ["north-bridge-west-bank", "north-bridge-east-bank"],
+    causeway: ["causeway-west-bank", "causeway-east-bank"],
+    south: ["south-bridge-west-bank", "south-bridge-east-bank"],
+  };
+  const passage = ["passage-north-steps", "passage-south-steps"];
+  const allBanks = Object.values(banks).flat();
+  /**
+   * Team 1's route over `bridge`, and team 2's turned: the study's north bridge is team 1's
+   * north and, turned half round, team 2's south.
+   */
+  const over = (bridge: keyof typeof banks) => {
+    const turned = { north: "south", causeway: "causeway", south: "north" } as const;
+    return (team: number): Route => {
+      const through = banks[team === 0 ? bridge : turned[bridge]];
+      return { through, shut: [...allBanks.filter((id) => !through.includes(id)), ...passage] };
+    };
+  };
+  const routes = [
+    ["the causeway", over("causeway")],
+    ["the north bridge", over("north")],
+    ["the south bridge", over("south")],
+  ] as const;
+  return [
+    ...routes.map(([by, route]) =>
+      check(
+        `walks each team to the sanctum by ${by} within 10 % of the other, in under 25 s`,
+        (loaded) => {
+          // To the sanctum a team crosses its own river only.
+          const own = (team: number): Route => {
+            const { through, shut: closed = [] } = route(team);
+            const mine = through.filter((id) => id.includes(team === 0 ? "west" : "east"));
+            return { through: mine, shut: closed };
+          };
+          const sanctumWalks = walks(bridged(loaded), [sanctum, sanctum], 3, own);
+          return every(within("walks", sanctumWalks, 0.1), under(sanctumWalks, 25));
+        },
+      ),
+    ),
+    ...routes.map(([by, route]) =>
+      check(`walks each thief to the foe's relic by ${by} within 10 % of the other`, (loaded) =>
+        within("walks", walks(bridged(loaded), toRelics, 1, route), 0.1),
+      ),
+    ),
+    ...routes.map(([by, route]) =>
+      check(
+        `walks each carrier from the foe's relic to its own ghost by ${by} within 10 % of the other`,
+        (loaded) => within("walks", walks(carrier(bridged(loaded)), ghosts, 1, route), 0.1),
+      ),
+    ),
+    check("walks each team to its own relic spawn within 10 % of the other", (loaded) => {
+      const map = bridged(loaded);
+      return within(
+        "walks",
+        [0, 1].map((team) => walksTo(map, relics[team] ?? sanctum, 1)[team] ?? 0),
+        0.1,
+      );
+    }),
+    check(
+      "keeps all three bridges for every thief and carrier with the passage doors shut, and the passage shut with them",
+      (loaded) => {
+        const map = bridged(loaded);
+        const shut = gatesShut(map);
+        // From the north mouth's landing to the south one's: under the sanctum while the doors are open.
+        const atMouth = (on: MapData): MapData => ({
+          ...on,
+          spawnPoints: [0, 1].map((team) => ({ team, layer: 1, position: { x: 2812, y: 680 } })),
+        });
+        const south = { x: 2812, y: 2120 };
+        return every(
+          ...routes.flatMap(([by, route]) => [
+            within(`thieves by ${by}`, walks(shut, toRelics, 1, route), 0.1),
+            within(`carriers by ${by}`, walks(carrier(shut), ghosts, 1, route), 0.1),
+          ]),
+          walked(
+            "the passage, doors open",
+            walksByRoute(atMouth(map), south, 1, { through: passage })[0],
+          ),
+          refused("the passage, doors shut", () =>
+            walksByRoute(atMouth(shut), south, 1, { through: passage }),
+          ),
+        );
+      },
+    ),
+    check("keeps the walks within 10 % with the doors open and the ash walls broken", (loaded) => {
+      const map = bridged(loaded);
+      const broken = ["south-west-ash-wall", "north-east-ash-wall"];
+      return every(
+        within("walks to the sanctum", walksByRoute(map, sanctum, 3, { through: [], broken }), 0.1),
+        within(
+          "carriers",
+          walks(carrier(map), ghosts, 1, () => ({ through: [], broken })),
+          0.1,
+        ),
+      );
+    }),
+    check("gives the teams high ground within 25 % of each other", (loaded) =>
+      within("high ground", highGround(bridged(loaded)), 0.25),
+    ),
+  ];
+}
+
+/**
+ * Scarred Earth's checks (#3440): mirrored east to west, so every walk is
+ * the same both ways. The centre is on the great deck (layer 3), up the
+ * great hulk's own-side stair, then the deck's.
+ */
+function scarredEarthChecks(): BalanceCheck[] {
+  const centre = { x: 2700, y: 1400 };
+  const own = ["west", "east"];
+  /** A team's own side, and the far one. */
+  const side = (team: number, far = false): string => own[far ? 1 - team : team] ?? "";
+  /** Up the great hulk's stair on `face` and the deck's on the same face, the other face shut. */
+  const up = (face: (team: number) => string) => (team: number) => {
+    const other = face(team) === "west" ? "east" : "west";
+    return {
+      through: [`great-hulk-${face(team)}-stair`, `great-deck-${face(team)}-stair`],
+      shut: [`great-hulk-${other}-stair`, `great-deck-${other}-stair`],
+    };
+  };
+  /**
+   * A cut across each half of the field, on the ground and the crater floors under it, from the
+   * north or south edge to the middle of the field: the walk to the great hulk goes round its
+   * open end, along the other lane.
+   */
+  const cut = (map: MapData, north: boolean): MapData => ({
+    ...map,
+    walls: [
+      ...map.walls,
+      ...[1700, map.width - 1720].flatMap((x) =>
+        [0, 1].map((layer) => ({
+          kind: "rect" as const,
+          x,
+          y: north ? 1100 : 0,
+          width: 20,
+          height: north ? map.height - 1100 : 1700,
+          layer,
+        })),
+      ),
+    ],
+  });
+  /** A hulk point's walk by the stair on `face` of `hulk`, its other stair shut. */
+  const byLane =
+    (hulk: (team: number) => string, face: "north" | "south") =>
+    (team: number): Route => ({
+      through: [`${hulk(team)}-${face}-stair`],
+      shut: [`${hulk(team)}-${face === "north" ? "south" : "north"}-stair`],
+    });
+  const points = [
+    ["own north", (team: number) => `north-${side(team)}-hulk`, { x: 1750, y: 640 }],
+    ["own south", (team: number) => `south-${side(team)}-hulk`, { x: 1750, y: 2160 }],
+    ["far north", (team: number) => `north-${side(team, true)}-hulk`, { x: 1750, y: 640 }],
+    ["far south", (team: number) => `south-${side(team, true)}-hulk`, { x: 1750, y: 2160 }],
+  ] as const;
+  /** Where team `team` finds a point given by its west image on `map`: its own, or the far team's. */
+  const at = (map: MapData, team: number, point: Vec2, far: boolean): Vec2 => {
+    const west = team === 0 ? !far : far;
+    return west ? point : { x: map.width - point.x, y: point.y };
+  };
+  /** Each team's walk to its own image of `point` by `route`. */
+  const toPoint = (
+    on: MapData,
+    point: Vec2,
+    far: boolean,
+    route: (team: number) => Route,
+  ): number[] =>
+    [0, 1].map(
+      (team) =>
+        walksByRoute(on, at(on, team, point, far), 2, (other) =>
+          other === team ? route(team) : { through: [] },
+        )[team] ?? 0,
+    );
+  const approaches = [
+    ["the west approach", (map: MapData) => map],
+    ["the north lane", (map: MapData) => cut(map, false)],
+    ["the south lane", (map: MapData) => cut(map, true)],
+  ] as const;
+  return [
+    ...approaches.map(([by, on]) =>
+      check(
+        `walks each team to the centre by ${by} within 10 % of the other, in under 25 s`,
+        (map) => {
+          const walks = walksByRoute(
+            on(map),
+            centre,
+            3,
+            up((team) => side(team)),
+          );
+          return every(within("walks", walks, 0.1), under(walks, 25));
+        },
+      ),
+    ),
+    check("walks each team to the centre round by the far stair within 10 % of the other", (map) =>
+      within(
+        "walks",
+        walksByRoute(
+          map,
+          centre,
+          3,
+          up((team) => side(team, true)),
+        ),
+        0.1,
+      ),
+    ),
+    ...points.flatMap(([name, hulk, point]) =>
+      (["north", "south"] as const).map((face) => {
+        const outer = name.endsWith("north") === (face === "north");
+        return check(
+          `walks each team to the ${name} point by the ${outer ? "outer" : "inner"} lane within 10 % of the other`,
+          (map) =>
+            within("walks", toPoint(map, point, name.startsWith("far"), byLane(hulk, face)), 0.1),
+        );
+      }),
+    ),
+    check("walks each team to the centre and every point within 10 % of the other", (map) =>
+      every(
+        within("walks to the centre", walksTo(map, centre, 3), 0.1),
+        ...points.map(([name, , point]) => {
+          const far = name.startsWith("far");
+          return within(
+            `walks to the ${name} point`,
+            [0, 1].map((team) => walksTo(map, at(map, team, point, far), 2)[team] ?? 0),
+            0.1,
+          );
+        }),
+      ),
+    ),
+    check(
+      "keeps every walk within 10 % as loaded, the trench gates shut and the palisades standing",
+      (map) => {
+        const shut = gatesShut(map);
+        return every(
+          within(
+            "walks to the centre",
+            walksByRoute(
+              shut,
+              centre,
+              3,
+              up((team) => side(team)),
+            ),
+            0.1,
+          ),
+          ...points.flatMap(([name, hulk, point]) =>
+            (["north", "south"] as const).map((face) =>
+              within(
+                `walks to the ${name} point by the ${face} stair`,
+                toPoint(shut, point, name.startsWith("far"), byLane(hulk, face)),
+                0.1,
+              ),
+            ),
+          ),
+        );
+      },
+    ),
+    check("keeps the walks within 10 % with the gates open and the palisades broken", (map) => {
+      const broken = ["west-palisade", "east-palisade"];
+      return within("walks", walksByRoute(map, centre, 3, { through: [], broken }), 0.1);
+    }),
+    HIGH_GROUND_CHECK,
+  ];
+}
+
+/**
+ * Guild Hall Isle's checks (#3445): team 1's half is team 0's turned 180°
+ * about the flag dais, so every walk is the same both ways. Out of a base
+ * three ways: under the rampart by the gatehouse, over it by its stairs,
+ * or round its end, dry along a pier or wading the inlet.
+ */
+function guildHallIsleChecks(): BalanceCheck[] {
+  const stand = { x: 3000, y: 1300 };
+  /** Team `team`'s own `id`, named as team 0's: team 1's is its turn, west for east, north for south. */
+  const own = (team: number, id: string): string =>
+    team === 0
+      ? id
+      : id
+          .replace(/west/g, "@")
+          .replace(/east/g, "west")
+          .replace(/@/g, "east")
+          .replace(/north/g, "@")
+          .replace(/south/g, "north")
+          .replace(/@/g, "south");
+  const gatehouse = ["west-gatehouse-west-steps", "west-gatehouse-east-steps"];
+  const rampart = ["west-rampart-west-stair", "west-rampart-east-stair"];
+  const northPier = ["north-west-pier-west-stair", "north-west-pier-east-stair"];
+  const southPier = ["south-west-pier-west-stair", "south-west-pier-east-stair"];
+  const ways = [gatehouse, rampart, northPier, southPier];
+  /** The inlet a pier crosses, team 0's: wading it is the wet way round that end. */
+  const inlets = new Map<readonly string[], string>([
+    [northPier, "north-west-pier-inlet"],
+    [southPier, "south-west-pier-inlet"],
+  ]);
+  /**
+   * Through `way`, every other way out of the team's base shut. Round an end, the walk may
+   * take the pier or wade the inlet under it, so it need pass none of the pier's stairs.
+   */
+  const by =
+    (way: readonly string[]) =>
+    (team: number): Route => ({
+      through: way === northPier || way === southPier ? [] : way.map((id) => own(team, id)),
+      shut: ways.filter((each) => each !== way).flatMap((each) => each.map((id) => own(team, id))),
+    });
+  /**
+   * Each team's walk to the stand by `way` on `on`. Round an end, the other end's inlet is
+   * made deep, so the walk goes round this end, by its pier or its wade.
+   */
+  const walksBy = (on: MapData, way: readonly string[]): number[] =>
+    [0, 1].map((team) => {
+      const other = [...inlets].filter(([end]) => end !== way).map(([, id]) => own(team, id));
+      const walled: MapData = {
+        ...on,
+        water: (on.water ?? []).map((each) =>
+          inlets.has(way) && other.includes(each.id) ? { ...each, depth: "deep" as const } : each,
+        ),
+      };
+      return walksByRoute(walled, stand, 2, by(way))[team] ?? 0;
+    });
+  return [
+    ...(
+      [
+        ["the gatehouse", gatehouse],
+        ["the rampart", rampart],
+        ["the north end", northPier],
+        ["the south end", southPier],
+      ] as const
+    ).map(([name, way]) =>
+      check(
+        `walks each team to the flag stand by ${name} within 10 % of the other, in under 30 s`,
+        (map) => {
+          const walks = walksBy(map, way);
+          return every(within("walks", walks, 0.1), under(walks, 30));
+        },
+      ),
+    ),
+    check("walks each team to the enemy Guild Lord within 10 % of the other", (map) =>
+      within(
+        "walks",
+        [0, 1].map((team) => {
+          const lord = map.objectives
+            .flatMap((objective) => (objective.kind === "guild-lord" ? [objective] : []))
+            .find((each) => each.team !== team);
+          if (lord === undefined) throw new Error("no enemy lord");
+          return walksTo(map, lord.position, lord.layer)[team] ?? 0;
+        }),
+        0.1,
+      ),
+    ),
+    check("walks each team to its own flag within 10 % of the other", (map) =>
+      within(
+        "walks",
+        [0, 1].map((team) => {
+          const flag = map.objectives
+            .flatMap((objective) => (objective.kind === "flag-spawn" ? [objective] : []))
+            .find((each) => each.team === team);
+          if (flag === undefined) throw new Error("no flag");
+          return walksTo(map, flag.position, flag.layer)[team] ?? 0;
+        }),
+        0.1,
+      ),
+    ),
+    check("keeps the rampart and the ends open with the gatehouse doors shut", (map) => {
+      const shut = gatesShut(map);
+      return every(
+        within("walks by the rampart", walksBy(shut, rampart), 0.1),
+        within("walks by the north end", walksBy(shut, northPier), 0.1),
+        within("walks by the south end", walksBy(shut, southPier), 0.1),
+        // The shut doors turn the walk away from the gatehouse: it wades round an end instead.
+        refused(
+          "walks by the gatehouse",
+          () => walksByRoute(shut, stand, 2, by(gatehouse)),
+          /did not pass west-gatehouse-west-steps, west-gatehouse-east-steps/,
+        ),
+      );
+    }),
+    HIGH_GROUND_CHECK,
+  ];
+}
+
+/** Each map's own balance checks, by map id (#4411). */
+export const MAP_BALANCE_CHECKS: Readonly<Record<string, readonly BalanceCheck[]>> = {
+  "arena-canyon": REBUILD_CHECKS,
+  "arena-crossroads": REBUILD_CHECKS,
+  "ember-pits": REBUILD_CHECKS,
+  "sandstone-steps": REBUILD_CHECKS,
+  "frozen-crossing": REBUILD_CHECKS,
+  "canthan-terraces": REBUILD_CHECKS,
+  "cinder-sanctum": cinderSanctumChecks(),
+  "scarred-earth": scarredEarthChecks(),
+  "guild-hall-isle": guildHallIsleChecks(),
+};
+
+/** Where a map without a shared objective is fought over: the point its walk tests walk to. */
+const FOUGHT_OVER: Readonly<Record<string, { readonly at: Vec2; readonly layer: number }>> = {
+  "ashen-courtyard": { at: { x: 2320, y: 2000 }, layer: 0 },
+  "canthan-terraces": { at: { x: 1200, y: 1050 }, layer: 1 },
+  "cinder-sanctum": { at: { x: 2812, y: 1400 }, layer: 3 },
+  "elonian-plateau": { at: { x: 2270, y: 820 }, layer: 2 },
+  "hollow-deep": { at: { x: 3100, y: 1200 }, layer: 3 },
+  "moss-vale": { at: { x: 2500, y: 1300 }, layer: 2 },
+  "shiverpeak-pass": { at: { x: 2635, y: 1260 }, layer: 2 },
+  "sunken-bastion": { at: { x: 1350, y: 905 }, layer: 2 },
+};
+
+/** Where `map` is fought over: its own point, else its shared objective nearest the centre, else its centre. */
+function foughtOver(map: MapData): { readonly at: Vec2; readonly layer: number } {
+  const own = FOUGHT_OVER[map.id];
+  if (own !== undefined) return own;
+  const centre = vec2(map.width / 2, map.height / 2);
+  const away = (point: Vec2): number => Math.hypot(point.x - centre.x, point.y - centre.y);
+  const [shared] = map.objectives
+    .flatMap((objective) =>
+      "team" in objective || !("position" in objective)
+        ? []
+        : [{ at: objective.position, layer: objective.layer }],
+    )
+    .sort((a, b) => away(a.at) - away(b.at));
+  return shared ?? { at: centre, layer: map.groundLayer };
+}
+
+/** The #3688 check every map gets. */
+export const WAYS_IN_CHECK: BalanceCheck = check(
+  "the teams' narrowest ways to where the map is fought over are within 25 % of each other",
+  (map) => {
+    const { at, layer } = foughtOver(map);
+    const widths = narrowestWalks(map, at, layer).map(({ width }) => width);
+    const spread = (Math.max(...widths) - Math.min(...widths)) / Math.max(...widths);
+    return {
+      // A way two bodies wide is no choke, however much wider another team's is.
+      pass: spread <= 0.25 || Math.min(...widths) >= 160,
+      measured: `widths ${widths.map((width) => width.toFixed(0)).join(" / ")}, ${percentOf(spread)} % apart, at most 25 % unless every one is at least 160`,
+    };
+  },
+);
+
+/** Every balance check of `mapId`'s: its own, then the ways in. */
+export function balanceChecksOf(mapId: string): readonly BalanceCheck[] {
+  return [...(MAP_BALANCE_CHECKS[mapId] ?? []), WAYS_IN_CHECK];
 }

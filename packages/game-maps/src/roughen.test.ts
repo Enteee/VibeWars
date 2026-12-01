@@ -26,16 +26,19 @@ const POND = square(400, 400, 400);
 /** Every map, loaded once: validating them all takes longer than one test may. */
 const MAPS = new Map(loadAllMaps().map((map) => [map.id, map]));
 const ROUGHENED = [
+  "arena-canyon",
   "arena-long-hall",
   "ashen-courtyard",
   "barrow-field",
   "blackwater-ford",
   "broken-tower",
   "canthan-terraces",
+  "cinder-sanctum",
   "elite-zaishen-battle",
   "elonian-plateau",
   "ember-pits",
   "frozen-crossing",
+  "guild-hall-isle",
   "hall-of-heroes-capture",
   "hall-of-heroes-king",
   "hall-of-heroes-relic",
@@ -44,6 +47,7 @@ const ROUGHENED = [
   "moss-vale",
   "mosslit-cairns",
   "sandstone-steps",
+  "scarred-earth",
   "shiverpeak-pass",
   "sunken-bastion",
   "threefold-keep",
