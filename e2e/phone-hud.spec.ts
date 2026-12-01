@@ -353,18 +353,18 @@ for (const phone of PHONES) {
       await phoneMatch(page, phone, undefined, false, true);
       await expect(page.locator(".party-companion")).not.toHaveCount(0);
       await expectApart(page, { absent: [".party-toggle"] });
-      // The window stays put whether the target has no effects or many:
-      // put in and measured in one task, so no frame's update takes them out first.
-      const tops = await page.evaluate(() => {
+      // The window stays put whether the target has no effects or two
+      // full rows of them; a third row may move it, but every effect
+      // shows, none cut (#834). Put in and measured in one task, so no
+      // frame's update takes them out first.
+      const measured = await page.evaluate(() => {
         const list = document.querySelector<HTMLElement>(".hud-target .effects-monitor");
         const party = document.querySelector<HTMLElement>(".party-window");
         if (list === null || party === null) {
           throw new Error("no target effects monitor or party window");
         }
         const top = (): number => party.getBoundingClientRect().top;
-        list.hidden = true;
-        const none = top();
-        for (let i = 0; i < 20; i += 1) {
+        const add = (): HTMLElement => {
           const effect = document.createElement("div");
           effect.className = "effect";
           const icon = document.createElement("img");
@@ -373,11 +373,48 @@ for (const phone of PHONES) {
           bar.className = "effect-bar";
           effect.append(icon, bar);
           list.append(effect);
-        }
+          return effect;
+        };
+        const rows = (): number =>
+          new Set(
+            [...list.children].map((effect) => Math.round(effect.getBoundingClientRect().top)),
+          ).size;
+        list.hidden = true;
+        const none = top();
         list.hidden = false;
-        return { none, many: top() };
+        // Two full rows: add until one more would start a third.
+        let twoRows = 0;
+        for (;;) {
+          const effect = add();
+          if (rows() > 2) {
+            effect.remove();
+            break;
+          }
+          twoRows += 1;
+        }
+        const full = top();
+        while (list.children.length < 20) {
+          add();
+        }
+        const view = { width: window.innerWidth, height: window.innerHeight };
+        const shown = [...list.children].filter((effect) => {
+          const box = effect.getBoundingClientRect();
+          const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+          return (
+            box.width > 0 &&
+            box.left >= 0 &&
+            box.top >= 0 &&
+            box.right <= view.width &&
+            box.bottom <= view.height &&
+            hit !== null &&
+            effect.contains(hit)
+          );
+        }).length;
+        return { none, full, twoRows, shown };
       });
-      expect(Math.abs(tops.many - tops.none)).toBeLessThanOrEqual(1);
+      expect(measured.twoRows).toBeGreaterThanOrEqual(10);
+      expect(Math.abs(measured.full - measured.none)).toBeLessThanOrEqual(1);
+      expect(measured.shown).toBe(20);
     });
   }
 

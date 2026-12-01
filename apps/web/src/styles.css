@@ -8864,15 +8864,20 @@ body:has(#screens[style*="none"]) .now-playing {
     max-width: min(170px, calc(var(--hud-top-width) - 1.2rem - 2px));
   }
 
-  /* One row of effects, its room kept with none, so the frame's bottom,
-     and the party window under it, never moves in a fight (#4523): an
-     effect past the row is cut, your tick on the row's corner kept. */
+  /* Two rows of smaller effects, their room kept with none, so the
+     frame's bottom, and the party window under it, stays put in a fight
+     (#4523). They still wrap, never cut (#834): a third row moves it. */
   .hud-target .effects-monitor,
   .hud-target .effects-monitor[hidden] {
+    --hud-target-effect: 12px;
+
     display: flex;
-    height: calc(var(--effect-size) + 5px);
-    overflow: clip;
-    overflow-clip-margin: 3px;
+    min-height: calc(2 * (var(--hud-target-effect) + 5px) + 4px);
+    align-content: flex-start;
+  }
+
+  .hud-target .effects-monitor > .effect {
+    --effect-size: var(--hud-target-effect);
   }
 
   .hud-target .effects-monitor[hidden] {
