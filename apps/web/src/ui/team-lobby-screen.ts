@@ -452,6 +452,23 @@ export function mountTeamLobbyScreen(
   root.replaceChildren();
   const panel = h("div", "screen screen-team-lobby");
   panel.setAttribute("data-tutorial", "team-lobby");
+  // The drawer and its tab hang just below the top bar, however tall it wraps.
+  const topbar = document.getElementById("topbar");
+  const measureDrawerTop = (): void => {
+    if (topbar !== null) {
+      panel.style.setProperty(
+        "--team-lobby-drawer-top",
+        `${String(topbar.getBoundingClientRect().bottom)}px`,
+      );
+    }
+  };
+  // A rotation, a resize or a wrapping line changes the bar's height between
+  // snapshots; the observer catches each (#4541).
+  let topbarWatch: ResizeObserver | undefined;
+  if (topbar !== null) {
+    topbarWatch = new ResizeObserver(measureDrawerTop);
+    topbarWatch.observe(topbar);
+  }
   const notice = h("div", "screen-problem");
   notice.hidden = true;
   const stage = h("span", "team-lobby-stage");
@@ -532,14 +549,8 @@ export function mountTeamLobbyScreen(
     waiting.hidden = names.length === 0;
     notice.textContent = problem ?? "";
     notice.hidden = problem === undefined;
-    // The drawer and its tab hang just below the top bar, however tall it wraps.
-    const topbar = document.getElementById("topbar");
-    if (topbar !== null) {
-      panel.style.setProperty(
-        "--team-lobby-drawer-top",
-        `${String(topbar.getBoundingClientRect().bottom)}px`,
-      );
-    }
+    // The bar's content changed just now.
+    measureDrawerTop();
 
     if (side === null) {
       show("spectating");
@@ -566,6 +577,7 @@ export function mountTeamLobbyScreen(
     shown: () => panel.parentElement === root,
     dispose: () => {
       drawer.forget();
+      topbarWatch?.disconnect();
     },
   };
 }
