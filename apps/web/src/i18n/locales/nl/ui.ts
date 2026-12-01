@@ -724,6 +724,7 @@ export default {
   "hud.switchTarget.portal": "het portaal",
   "hud.switchTarget.bridge": "de brug",
   "hud.switchTarget.lift": "de lift",
+  "hud.breakableTarget": "Schietschijf",
   "hud.breakableWall": "Gescheurde muur",
   "hud.targetDead": "dood",
   "hud.targetEffects": "effecten op je doelwit",
@@ -1585,6 +1586,12 @@ export default {
   "training.soundOn": "Geluid aan.",
   "training.you": "Jij",
 
+  "tutorial.bridge.down": "Daar komt hij omlaag! Loop nu naar de overkant.",
+  "tutorial.bridge.ground": "Van hier beneden zie je hem niet. Ga de richel op.",
+  "tutorial.bridge.hint": "Schiet vanaf de richel op het doel achter de muur.",
+  "tutorial.bridge.how": "Druk op {keys} voor je boog en klik dan twee keer rechts op het doel.",
+  "tutorial.bridge.intro": "De brug is opgehaald. Klim de richel op en pak je boog met {keys}.",
+  "tutorial.bridge.praise": "Van boven zie je verder.",
   "tutorial.call.hint": "Roep een rat af, dan sla ik die.",
   "tutorial.call.how":
     "Klik met het wiel op een rat, of klik op de doelbalk, om hem af te roepen. {keys} richt op wat je team afriep.",
@@ -1735,6 +1742,10 @@ export default {
   "tutorial.stepIn.how": "Klik links op het platform, of loop met {keys}.",
   "tutorial.stepIn.intro": "Kom, de teleporter in met mij!",
   "tutorial.stepIn.praise": "Samen. Houd je adem in.",
+  "tutorial.touch.bridgeHow":
+    "Tik op wapenset 2, links van je vaardigheden, en tik dan twee keer op het doel.",
+  "tutorial.touch.bridgeIntro":
+    "De brug is opgehaald. Klim de richel op en tik op wapenset 2 voor je boog.",
   "tutorial.touch.callHow": "Tik op een rat en dan op de doelbalk om hem af te roepen.",
   "tutorial.touch.callT": "Zo is het. Nu zit je op het afgeroepen doel.",
   "tutorial.touch.climbHow": "Tik waar je wilt staan. Lang indrukken kiest de grond eronder.",

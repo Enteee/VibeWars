@@ -13,6 +13,7 @@ import {
   RULESET,
 } from "./bot/rules/test-support.js";
 import { NO_OBJECTIVES } from "./behaviour.js";
+import { breakableTargetId, type BreakableField } from "./breakables.js";
 import {
   cutShotAtGate,
   GATE_PLATE_REACH_UNITS,
@@ -270,5 +271,50 @@ describe("energy barriers (#3031)", () => {
     sim.walkTo("monk", vec2(600, 400));
     run(sim, 3);
     expect(sim.get("monk")?.position.x).toBeLessThan(396);
+  });
+});
+
+describe("a breakable's gate (#4527)", () => {
+  const post: BreakableField = {
+    id: "target",
+    segments: [vec2(140, 190), vec2(160, 190), vec2(160, 210), vec2(140, 210)].map(
+      (a, at, corners) => ({ a, b: corners[(at + 1) % corners.length] ?? a }),
+    ),
+    layer: 0,
+    maxHealth: 1,
+  };
+  const field: GateField = { ...FIELD, opener: { kind: "breakable", breakable: 0 } };
+
+  it("opens once its wall is down and stays open; nothing else opens it", () => {
+    const [gate] = initialGates([field]);
+    if (gate === undefined) throw new Error("no gate");
+    expect(stepGate(gate, false, true, DT).open).toBe(false);
+    const opened = stepGate(gate, true, false, DT);
+    expect(opened.open).toBe(true);
+    expect(stepGate(opened, true, false, DT)).toBe(opened);
+  });
+
+  it("stays shut while its wall stands, and opens when an arrow fells it", () => {
+    const sim = new MatchSimulation({
+      seed: "gates",
+      ruleset: RULESET,
+      bounds: BOUNDS,
+      participants: [
+        fighter("ranger", 0, RANGER, vec2(150, 400), { behaviour: undefined }),
+        body("holder", 0, PLATE),
+        body("foe", 1, vec2(1500, 700)),
+      ],
+      gates: [field],
+      breakables: [post],
+    });
+    run(sim, 1);
+    // Its plate means nothing to it.
+    expect(open(sim)).toBe(false);
+    expect(sim.requestAttack("ranger", breakableTargetId("target"))?.ok).toBe(true);
+    run(sim, 4);
+    expect(sim.breakables[0]?.health).toBe(0);
+    expect(open(sim)).toBe(true);
+    run(sim, 2);
+    expect(open(sim)).toBe(true);
   });
 });

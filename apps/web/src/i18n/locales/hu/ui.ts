@@ -728,6 +728,7 @@ export default {
   "hud.switchTarget.portal": "portál",
   "hud.switchTarget.bridge": "híd",
   "hud.switchTarget.lift": "lift",
+  "hud.breakableTarget": "Céltábla",
   "hud.breakableWall": "Repedezett fal",
   "hud.targetDead": "halott",
   "hud.targetEffects": "a célpontod hatásai",
@@ -1584,6 +1585,14 @@ export default {
   "training.soundOn": "Hang bekapcsolva.",
   "training.you": "Te",
 
+  "tutorial.bridge.down": "Már ereszkedik is! Most menj át rajta.",
+  "tutorial.bridge.ground": "Innen lentről nem látod. Mássz fel a párkányra.",
+  "tutorial.bridge.hint": "A párkányról lődd le a fal mögötti céltáblát.",
+  "tutorial.bridge.how":
+    "Nyomd meg: {keys} az íjhoz, majd kattints kétszer jobb gombbal a céltáblára.",
+  "tutorial.bridge.intro":
+    "A híd fel van húzva. Mássz fel a párkányra, és vedd elő az íjat: {keys}.",
+  "tutorial.bridge.praise": "Fentről messzebbre látni.",
   "tutorial.call.hint": "Jelölj ki egy patkányt, és azt ütöm.",
   "tutorial.call.how":
     "Kattints görgővel egy patkányra, vagy kattints a célpontsávra, hogy kijelöld. A(z) {keys} arra céloz, amit a csapatod kijelölt.",
@@ -1733,6 +1742,10 @@ export default {
   "tutorial.stepIn.how": "Bal klikk a talapzatra, vagy sétálj ezekkel: {keys}.",
   "tutorial.stepIn.intro": "Gyere, velem a teleportba!",
   "tutorial.stepIn.praise": "Együtt. Tartsd vissza a lélegzeted.",
+  "tutorial.touch.bridgeHow":
+    "Koppints a 2. fegyverkészletre a képességeid bal oldalán, majd kétszer a céltáblára.",
+  "tutorial.touch.bridgeIntro":
+    "A híd fel van húzva. Mássz fel a párkányra, és koppints a 2. fegyverkészletre az íjért.",
   "tutorial.touch.callHow": "Koppints egy patkányra, aztán a célpontsávra, hogy kijelöld.",
   "tutorial.touch.callT": "Ez az. Most a kijelölt célponton vagy.",
   "tutorial.touch.climbHow":

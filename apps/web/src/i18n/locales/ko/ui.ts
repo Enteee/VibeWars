@@ -678,6 +678,7 @@ export default {
   "hud.switchTarget.portal": "포털",
   "hud.switchTarget.bridge": "다리",
   "hud.switchTarget.lift": "리프트",
+  "hud.breakableTarget": "과녁",
   "hud.breakableWall": "금 간 벽",
   "hud.targetDead": "사망",
   "hud.targetEffects": "대상의 효과",
@@ -1492,6 +1493,12 @@ export default {
   "training.soundOn": "소리 켜짐.",
   "training.you": "나",
 
+  "tutorial.bridge.down": "내려온다! 이제 건너가.",
+  "tutorial.bridge.ground": "여기 아래에서는 안 보여. 바위턱으로 올라가.",
+  "tutorial.bridge.hint": "바위턱에서 벽 너머의 과녁을 쏴.",
+  "tutorial.bridge.how": "{keys}로 활을 들고, 과녁을 두 번 우클릭해.",
+  "tutorial.bridge.intro": "다리가 올라가 있어. 바위턱에 올라가서 {keys}로 활을 꺼내.",
+  "tutorial.bridge.praise": "높은 곳에선 더 멀리 보여.",
   "tutorial.call.hint": "쥐 한 마리를 지목해. 내가 그놈을 칠게.",
   "tutorial.call.how":
     "쥐를 휠 클릭하거나 대상 표시줄을 클릭해 지목해. {keys}(으)로 팀이 지목한 대상을 노린다.",
@@ -1632,6 +1639,9 @@ export default {
   "tutorial.stepIn.how": "발판을 왼쪽 클릭하거나 {keys}(으)로 걸어.",
   "tutorial.stepIn.intro": "자, 나랑 순간이동기로!",
   "tutorial.stepIn.praise": "함께. 숨 참아.",
+  "tutorial.touch.bridgeHow": "스킬 왼쪽의 무기 세트 2를 탭하고, 과녁을 두 번 탭해.",
+  "tutorial.touch.bridgeIntro":
+    "다리가 올라가 있어. 바위턱에 올라가서 무기 세트 2를 탭해 활을 꺼내.",
   "tutorial.touch.callHow": "쥐를 탭한 다음 대상 표시줄을 탭해 지목해.",
   "tutorial.touch.callT": "바로 그거야. 이제 지목된 대상을 노리고 있어.",
   "tutorial.touch.climbHow": "설 곳을 탭하세요. 길게 누르면 아래쪽 땅을 골라요.",

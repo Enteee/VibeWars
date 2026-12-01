@@ -808,6 +808,101 @@ export function ledgeTutor(simulation: MatchSimulation): LedgeTutor {
   };
 }
 
+/** How far west of station 10's drawbridge (#4527) the pair end up, and the trail past it counts. */
+const PAST_THE_BRIDGE = 160;
+const BEYOND_THE_BRIDGE = 400;
+/** How far east of it the tutor waits for it to come down. */
+const BEFORE_THE_BRIDGE = 140;
+/** How far in from the ledge's west end the player shoots from. */
+const LEDGE_END = 40;
+
+/**
+ * Station 10's drawbridge (#4527): a gate in a wall across the trail west
+ * of station 9's ledge, raised until its target, beyond the wall, falls.
+ * The wall hides the target from the ground; the ledge sees over it.
+ */
+export interface CanyonBridge {
+  /** The gate's index among the map's, as the simulation keeps them. */
+  readonly gate: number;
+  /** What a body targets to shoot the target. */
+  readonly targetId: string;
+  readonly targetBreakable: string;
+  /** The ground, and the ledge's layer. */
+  readonly lower: number;
+  readonly upper: number;
+  /** On the ledge, at its end nearest the target: where the player shoots from. */
+  readonly shootFrom: Vec2;
+  /** The trail past the bridge: standing in it is being across. */
+  readonly beyond: Shape;
+  /** Where the tutor waits east of it, and where the pair end up west of it. */
+  readonly before: Vec2;
+  readonly across: Vec2;
+}
+
+export const BRIDGE: CanyonBridge = ((): CanyonBridge => {
+  const map = TUTORIAL_CANYON;
+  const gate = map.gates.findIndex(({ id }) => id === "drawbridge");
+  const wall = map.gates[gate]?.wall;
+  const opener = map.gates[gate]?.opener;
+  if (wall?.kind !== "rect" || opener?.kind !== "breakable" || LEDGE.footprint.kind !== "rect") {
+    throw new Error(`${map.id}: no drawbridge for station 10`);
+  }
+  const middle = wall.y + wall.height / 2;
+  const ledge = LEDGE.footprint;
+  return {
+    gate,
+    targetId: breakableTargetId(opener.breakable),
+    targetBreakable: opener.breakable,
+    lower: wall.layer,
+    upper: LEDGE.upper,
+    shootFrom: vec2(ledge.x + LEDGE_END, ledge.y + ledge.height / 2),
+    beyond: {
+      kind: "rect",
+      x: wall.x - BEYOND_THE_BRIDGE,
+      y: wall.y,
+      width: BEYOND_THE_BRIDGE,
+      height: wall.height,
+    },
+    before: vec2(wall.x + wall.width + BEFORE_THE_BRIDGE, middle),
+    across: vec2(wall.x - PAST_THE_BRIDGE, middle),
+  };
+})();
+
+/**
+ * The canyon entered at station 11 (#3383, #4527), which only an e2e
+ * build's seeded start does: the pair past station 10's drawbridge, where
+ * it leaves them, and station 8's rats slain.
+ */
+export function bridgeAcrossStart(): CanyonStart {
+  return { position: BRIDGE.across, layer: BRIDGE.lower, ratsSlain: true };
+}
+
+/** The tutor at station 10 (#4527), stepped once a frame. */
+export interface BridgeTutor {
+  readonly step: () => void;
+}
+
+/**
+ * The tutor at station 10: to the drawbridge, to wait by it on the
+ * ground while the player climbs and shoots, and across once it is down.
+ */
+export function bridgeTutor(simulation: MatchSimulation): BridgeTutor {
+  let crossing = false;
+  simulation.walkTo(TUTOR_ID, BRIDGE.before, BRIDGE.lower);
+  return {
+    step: () => {
+      if (!crossing && simulation.gates[BRIDGE.gate]?.open === true) {
+        crossing = true;
+        simulation.walkTo(
+          TUTOR_ID,
+          vec2(BRIDGE.across.x, BRIDGE.across.y + TUTOR_BESIDE_LEDGE),
+          BRIDGE.lower,
+        );
+      }
+    },
+  };
+}
+
 /** How far past the east stairs' top station 11's mark lies, and the tutor beside it. */
 const TUTOR_BESIDE_TUNNEL = 70;
 

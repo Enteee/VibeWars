@@ -25,6 +25,8 @@ export interface TutorialView {
   readonly wallHealth: number | undefined;
   /** The player has targeted that wall: once true, it stays true. */
   readonly wallTargeted: boolean;
+  /** The health of station 10's target (#4527), or none outside the canyon. */
+  readonly bridgeTargetHealth: number | undefined;
   /** A zone's strike has hurt the tutor (#3303): once true, it stays true. */
   readonly tutorHit: boolean;
   /** The player has targeted the tutor: once true, it stays true. */
@@ -494,6 +496,53 @@ export function climbStation(ledge: Shape, stairs: Shape, upper: number, lower: 
       },
     ],
     done: (view) => look(view).up && view.selfLayer === lower && pointInShape(view.self, ledge),
+  };
+}
+
+/** What station 10 needs of the canyon (#4527): `BRIDGE` in `canyon-world.ts`. */
+export interface BridgeStationSite {
+  readonly targetId: string;
+  readonly lower: number;
+  readonly upper: number;
+  readonly shootFrom: Vec2;
+  readonly beyond: Shape;
+  readonly across: Vec2;
+}
+
+/**
+ * Station 10 (playbook §10, #4527), in the canyon: a drawbridge raised
+ * in a wall, and its target beyond the wall, which only the high ground
+ * sees. The player climbs the ledge, takes out the bow and shoots it; the
+ * bridge comes down, and the tutor says so then. Tried from below, the tutor says why not, once.
+ * Done once the target is down and the player is across.
+ */
+export function bridgeStation(site: BridgeStationSite): Station {
+  const down = (view: TutorialView): boolean => view.bridgeTargetHealth === 0;
+  return {
+    id: "bridge",
+    world: "canyon",
+    lines: {
+      intro: "tutorial.bridge.intro",
+      hint: "tutorial.bridge.hint",
+      praise: "tutorial.bridge.praise",
+      how: "tutorial.bridge.how",
+    },
+    keys: ["weapon-set-2"],
+    highlight: (view) =>
+      down(view)
+        ? { kind: "ground", at: site.across, layer: site.lower }
+        : { kind: "ground", at: site.shootFrom, layer: site.upper },
+    // Said as the bridge comes down, which ends the hint: the walk across is no nag (#4527).
+    reaction: { line: "tutorial.bridge.down", when: down },
+    asides: [
+      {
+        line: "tutorial.bridge.ground",
+        when: (view) =>
+          !down(view) && view.selfLayer === site.lower && view.selfTarget === site.targetId,
+      },
+    ],
+    done: (view) =>
+      down(view) && view.selfLayer === site.lower && pointInShape(view.self, site.beyond),
   };
 }
 

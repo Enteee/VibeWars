@@ -732,6 +732,7 @@ export function createTrainingPanel(): TrainingPanel {
         gateLayers: setup.structure.gateLayers,
         gateLooks: setup.structure.gateLooks,
         switchTargets: setup.structure.switchTargets,
+        breakableTargets: setup.structure.breakableTargets,
       },
       blocking: gateWalls(
         setup.map.gates,

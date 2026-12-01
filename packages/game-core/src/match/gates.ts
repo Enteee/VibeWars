@@ -8,7 +8,8 @@ import { SWITCH_COOLDOWN_SECONDS } from "./switches.js";
  * plate holds the gate open; it closes when the last one steps off, and
  * then cannot open again for `GATE_REOPEN_SECONDS` (#3127): the lever's
  * half second, so hopping on and off cannot strobe it. A switch's gate
- * (#3025) has no plate: it stays as its last flip left it.
+ * (#3025) has no plate: it stays as its last flip left it. A breakable's
+ * gate (#4527) opens once that wall is struck down, for the match.
  *
  * Pure: the simulation says who stands on each plate; this decides how
  * the gate stands, and what a closing one does to a shot in flight.
@@ -20,7 +21,7 @@ export const GATE_REOPEN_SECONDS = SWITCH_COOLDOWN_SECONDS;
 /** How near a player stands to a plate to count on it. */
 export const GATE_PLATE_REACH_UNITS = 30;
 
-/** What opens a gate: a plate held, or a switch flipped (#3025). */
+/** What opens a gate: a plate held, a switch flipped (#3025), or a breakable wall felled (#4527). */
 export type GateOpener =
   | {
       readonly kind: "plate";
@@ -28,7 +29,12 @@ export type GateOpener =
       /** The team whose players its plate answers to; `null` for anyone's. */
       readonly team: number | null;
     }
-  | { readonly kind: "switch" };
+  | { readonly kind: "switch" }
+  | {
+      readonly kind: "breakable";
+      /** The breakable wall's index in the match's breakables. */
+      readonly breakable: number;
+    };
 
 /** A gate as the map lays it out. */
 export interface GateField {
@@ -75,11 +81,15 @@ export function holdsPlate(gate: GateField, team: number, position: Vec2): boole
 
 /**
  * `gate`, `dt` seconds on, with its plate `held` or not; a switch's
- * gate toggled if `flipped`, and otherwise as it was.
+ * gate toggled if `flipped`; a breakable's open for good once `held`,
+ * its wall down; and otherwise as it was.
  */
 export function stepGate(gate: Gate, held: boolean, flipped: boolean, dt: number): Gate {
   if (gate.opener.kind === "switch") {
     return flipped ? { ...gate, open: !gate.open } : gate;
+  }
+  if (gate.opener.kind === "breakable") {
+    return held && !gate.open ? { ...gate, open: true } : gate;
   }
   if (gate.open) {
     return held ? gate : { ...gate, open: false, reopenSeconds: GATE_REOPEN_SECONDS };

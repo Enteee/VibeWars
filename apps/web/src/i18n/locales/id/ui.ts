@@ -682,6 +682,7 @@ export default {
   "hud.switchTarget.portal": "portal",
   "hud.switchTarget.bridge": "jembatan",
   "hud.switchTarget.lift": "lift",
+  "hud.breakableTarget": "Papan sasaran",
   "hud.breakableWall": "Dinding retak",
   "hud.targetDead": "tewas",
   "hud.targetEffects": "efek targetmu",
@@ -1503,6 +1504,13 @@ export default {
   "training.soundOn": "Suara nyala.",
   "training.you": "Kamu",
 
+  "tutorial.bridge.down": "Itu dia turun! Sekarang seberangi.",
+  "tutorial.bridge.ground": "Dari bawah sini tidak terlihat. Naik ke langkan.",
+  "tutorial.bridge.hint": "Dari langkan, tembak sasaran di balik tembok.",
+  "tutorial.bridge.how": "Tekan {keys} untuk busurmu, lalu klik kanan sasaran dua kali.",
+  "tutorial.bridge.intro":
+    "Jembatannya terangkat. Naik ke langkan dan keluarkan busurmu dengan {keys}.",
+  "tutorial.bridge.praise": "Dari tempat tinggi, pandangan lebih jauh.",
   "tutorial.call.hint": "Tandai seekor tikus, dan aku pukul yang itu.",
   "tutorial.call.how":
     "Klik roda pada tikus, atau klik bilah target, untuk menandainya. {keys} membidik yang ditandai timmu.",
@@ -1651,6 +1659,9 @@ export default {
   "tutorial.stepIn.how": "Klik kiri landasannya, atau berjalan dengan {keys}.",
   "tutorial.stepIn.intro": "Ayo, masuk teleporter bersamaku!",
   "tutorial.stepIn.praise": "Bersama. Tahan napasmu.",
+  "tutorial.touch.bridgeHow": "Ketuk set senjata 2, di kiri skill-mu, lalu ketuk sasaran dua kali.",
+  "tutorial.touch.bridgeIntro":
+    "Jembatannya terangkat. Naik ke langkan dan ketuk set senjata 2 untuk busurmu.",
   "tutorial.touch.callHow": "Ketuk tikus, lalu ketuk bilah target untuk menandainya.",
   "tutorial.touch.callT": "Begitu. Sekarang kamu mengincar sasaran yang ditandai.",
   "tutorial.touch.climbHow": "Ketuk tempat berdiri. Tekan lama memilih tanah di bawahnya.",

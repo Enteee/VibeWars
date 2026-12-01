@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 
 import type {
+  GateLook,
   MapAtmosphere,
   MapBounds,
   MapData,
@@ -478,6 +479,7 @@ import { SWITCH_MARK_ART, leverThrown, switchMarkKey } from "./switch-mark.js";
 import { paintArrival, paintTeleportEntry, paintTeleportExit } from "./teleport-mark.js";
 import { dotsAlong, switchFlashAlpha, switchLinkAlpha } from "./switch-link.js";
 import { doorPalette, GATE_ART, paintPlate, type GatePainter } from "./gate-mark.js";
+import { paintTarget } from "./target-mark.js";
 import {
   BARRIER_ART,
   BREAK_SECONDS,
@@ -691,6 +693,10 @@ const SWITCH_LINK_DOT_STEP = 14;
 const SWITCH_LINK_DOT_RADIUS = 1.6;
 /** The ground over the tunnel the local body is in (#3234): how much of it still draws. */
 const TUNNEL_CUTAWAY_ALPHA = 0.15;
+/** How long a lowered drawbridge takes to fold down across its ditch (#4527). */
+const DRAWBRIDGE_FOLD_SECONDS = 0.8;
+/** The gates in the door's oak (#4527): the drawbridge is one. */
+const OAK_GATES: ReadonlySet<GateLook> = new Set(["door", "drawbridge"]);
 /** How long that ground takes to fade out or back in, in seconds. */
 const TUNNEL_CUTAWAY_FADE = 0.2;
 /**
@@ -1157,6 +1163,8 @@ export class ArenaScene extends Phaser.Scene {
     number,
     { readonly graphics: Phaser.GameObjects.Graphics; readonly painter: WaterPainter }
   >();
+  /** When each open gate, by its index, was first drawn open, in scene seconds: a drawbridge folds from there (#4527). */
+  private readonly gatesOpenedAt = new Map<number, number>();
   /** Each lever's last state and when it flipped to it, in scene seconds: its throw plays from there (#3053). */
   private readonly leverFlips = new Map<
     string,
@@ -1964,8 +1972,8 @@ export class ArenaScene extends Phaser.Scene {
     this.drawSpawnBubble();
     this.drawPlaces();
     this.drawShrines();
-    for (const gate of this.snapshot.gates) {
-      this.drawGate(g, gate);
+    for (const [at, gate] of this.snapshot.gates.entries()) {
+      this.drawGate(g, gate, at);
     }
     // Each overlay on its own layer's band (#3409): over the deck it
     // stands on, under the bodies there, covered as a body there would be.
@@ -2202,9 +2210,16 @@ export class ArenaScene extends Phaser.Scene {
   /**
    * A gate's plate (#2691): its reach in its side's colour, a stone plate
    * that sinks while held (#3053); an open gate's door swung aside on its
-   * layer (#3061, #3053).
+   * layer (#3061, #3053); a drawbridge folding down over
+   * `DRAWBRIDGE_FOLD_SECONDS` (#4527), at once under reduced motion.
    */
-  private drawGate(g: Phaser.GameObjects.Graphics, gate: RenderableGate): void {
+  private drawGate(g: Phaser.GameObjects.Graphics, gate: RenderableGate, at: number): void {
+    const openedAt = gate.open ? (this.gatesOpenedAt.get(at) ?? this.now) : undefined;
+    if (openedAt === undefined) {
+      this.gatesOpenedAt.delete(at);
+    } else {
+      this.gatesOpenedAt.set(at, openedAt);
+    }
     const line = 1 / (this.view?.zoom ?? 1);
     const plate = gate.plate;
     if (plate !== undefined) {
@@ -2234,7 +2249,11 @@ export class ArenaScene extends Phaser.Scene {
       GATE_ART.open[gate.look](this.gatePainter(body), gate.wall, {
         height: layerCount === 1 ? 0 : WALL_HEIGHT,
         line,
-        palette: gate.look === "door" ? doorPalette(palette) : palette,
+        palette: OAK_GATES.has(gate.look) ? doorPalette(palette) : palette,
+        fold:
+          this.reducedMotion || openedAt === undefined
+            ? 1
+            : Math.min(1, (this.now - openedAt) / DRAWBRIDGE_FOLD_SECONDS),
       });
       body.restore();
     }
@@ -2326,6 +2345,21 @@ export class ArenaScene extends Phaser.Scene {
         look: style.look,
         palette: wall.palette,
       };
+      if (breakable.target !== undefined) {
+        // A target (#4527) is no wall: a bullseye on its post, turned with a flash once felled.
+        paintTarget(
+          painter,
+          breakable.wall,
+          breakable.target.rope,
+          breakable.health > 0 ? undefined : fallAge,
+          {
+            height: style.height,
+            line: style.line,
+          },
+        );
+        g.restore();
+        continue;
+      }
       const fraction = breakableHealthFraction(breakable);
       if (breakable.health > 0) {
         const reveal = motion
@@ -5611,7 +5645,7 @@ export class ArenaScene extends Phaser.Scene {
       // A shut secret passage (#3068) is the rock wall it hides in.
       if (isDoor(wall) && wall.look !== "secret") {
         const flat = next.structure.layerCount === 1;
-        const look = wall.look === "door" ? doorPalette(palette) : palette;
+        const look = OAK_GATES.has(wall.look) ? doorPalette(palette) : palette;
         // A shut gate over a tunnel fades whole with its cover: it is small (#3418).
         const shut = over === undefined ? g : this.wallOverTunnel(over, wall.layer);
         shut.save();
@@ -5620,6 +5654,7 @@ export class ArenaScene extends Phaser.Scene {
           height: flat ? 0 : WALL_HEIGHT,
           line,
           palette: litStructurePalette(look, next.lighting, wall, wall.layer),
+          fold: 1,
         });
         shut.restore();
         // Its own art, under the layer's stone: it shuts the stone of a wall behind it.
@@ -7861,6 +7896,7 @@ export class ArenaScene extends Phaser.Scene {
     this.dropPaving();
     this.dropDecorBake();
     this.leverFlips.clear();
+    this.gatesOpenedAt.clear();
     this.footsteps.clear();
     this.waterFx.clear();
     this.alt?.dispose();

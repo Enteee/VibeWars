@@ -33,6 +33,9 @@ import { touchLine } from "./touch-lines.js";
 import {
   BAD_GROUND,
   CALL_RATS,
+  BRIDGE,
+  bridgeAcrossStart,
+  bridgeTutor,
   CRACKED_WALL,
   DODGE_MARK,
   JUNCTION,
@@ -55,6 +58,7 @@ import {
   wallStart,
   wallTutor,
   type BadGroundTutor,
+  type BridgeTutor,
   type CallTutor,
   type CanyonStart,
   type ClearingTutor,
@@ -73,6 +77,7 @@ import {
   badGroundStation,
   breakWallStation,
   callStation,
+  bridgeStation,
   climbStation,
   dodgeStation,
   healStation,
@@ -131,7 +136,8 @@ const SEEDED_STARTS: ReadonlyMap<string, () => CanyonStart> = new Map([
   ["break-wall", wallStart],
   ["rats", pocketStart],
   ["climb", ledgeFootStart],
-  ["tunnel", ledgeFootStart],
+  ["bridge", ledgeFootStart],
+  ["tunnel", bridgeAcrossStart],
   ["ping", forkStart],
   ["gate", gateStart],
 ]);
@@ -318,6 +324,7 @@ export async function startTutorialSession(
   // Station 9's (#3323): whether the last walk the player sent was an Alt walk.
   let belowClicked = false;
   let onLedge: LedgeTutor | undefined;
+  let atBridge: BridgeTutor | undefined;
   let inTunnel: TunnelTutor | undefined;
   // Station 12's (#3331): whether the player has targeted the call with its key.
   let calledTargeted = false;
@@ -441,6 +448,7 @@ export async function startTutorialSession(
       playerBuild.skillBar,
     ),
     climbStation(LEDGE.footprint, LEDGE.stairs, LEDGE.upper, LEDGE.lower),
+    bridgeStation(BRIDGE),
     tunnelStation(TUNNEL.footprint, TUNNEL.under, TUNNEL.above, TUNNEL.mark),
     callStation(),
     pingStation(JUNCTION),
@@ -601,6 +609,10 @@ export async function startTutorialSession(
         ? world.breakables.find(({ id }) => id === CRACKED_WALL.id)?.health
         : undefined;
     wallTargeted ||= wallHealth !== undefined && self?.targetId === CRACKED_WALL.targetId;
+    const bridgeTargetHealth =
+      stage.name === "canyon"
+        ? world.breakables.find(({ id }) => id === BRIDGE.targetBreakable)?.health
+        : undefined;
     const healing = running === "heal" && heals !== undefined;
     tutorTargeted ||= healing && self?.targetId === TUTOR_ID;
     const energy = self?.combatant.energy;
@@ -654,6 +666,7 @@ export async function startTutorialSession(
           hitBy: tally?.hit === true ? "rockfall" : undefined,
           wallHealth,
           wallTargeted,
+          bridgeTargetHealth,
           tutorHit,
           tutorTargeted,
           healedTutor,
@@ -717,6 +730,13 @@ export async function startTutorialSession(
       // Only while it is on: it keeps beside the player wherever they go.
       if (beat.station === "climb") {
         onLedge?.step();
+      }
+      // Station 10 is next: the tutor waits by the drawbridge, and crosses once it is down.
+      if (atBridge === undefined && beat.station === "bridge" && stage.name === "canyon") {
+        atBridge = bridgeTutor(world);
+      }
+      if (beat.station === "bridge") {
+        atBridge?.step();
       }
       // Station 11 is next: the tutor waits at the tunnel's west steps, then
       // goes through it behind the player.

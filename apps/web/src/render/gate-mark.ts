@@ -37,6 +37,8 @@ export interface GateFrame {
   readonly line: number;
   /** Its door colours, as `doorPalette` gives them, lit for where it stands. */
   readonly palette: Pick<ArenaPalette, "wallTop" | "wallFace" | "wallStroke" | "wallLit">;
+  /** How far down an opening drawbridge has folded (#4527), 0 to 1; 1 for every other look. */
+  readonly fold: number;
 }
 
 export type GateArt = (painter: GatePainter, wall: RenderableShape, frame: GateFrame) => void;
@@ -340,6 +342,109 @@ const secretOpen: GateArt = (painter, wall, { line, palette }) => {
   across(painter, wall, [0, 1]);
 };
 
+/** How far a drawbridge's ditch reaches across its gap, each side, in world units (#4527). */
+const DITCH_REACH = 32;
+/** How far above the raised leaf its chains run to the windlass, against the wall's height. */
+const CHAIN_RISE = 0.35;
+/** The planks' seams along a lowered leaf, as shares of its gap. */
+const PLANKS = [0.2, 0.4, 0.6, 0.8];
+
+/**
+ * The ditch under a drawbridge (#4527): its gap, widened across by `near`
+ * on its north or west side and `far` on its south or east one, where the
+ * leaf falls.
+ */
+function ditchOf(wall: RenderableShape, near: number, far: number): RenderableShape {
+  if (wall.kind !== "rect") {
+    return wall;
+  }
+  const { x, y, width, height } = wall;
+  return height >= width
+    ? { kind: "rect", x: x - near, y, width: width + near + far, height }
+    : { kind: "rect", x, y: y - near, width, height: height + near + far };
+}
+
+/** The chains from the leaf's top to its windlass: taut up, or slack once it is down. */
+function chains(painter: GatePainter, wall: RenderableShape, top: number, rise: number): void {
+  if (wall.kind !== "rect") {
+    return;
+  }
+  const { x, y, width, height } = wall;
+  for (const share of [0.15, 0.85]) {
+    const at =
+      height >= width
+        ? { x: x + width / 2, y: y + height * share }
+        : { x: x + width * share, y: y + height / 2 };
+    painter.lineBetween(at.x, at.y - top, at.x, at.y - top - rise);
+  }
+}
+
+/**
+ * Raised (#4527, docs/art/4517-canyon-chamber-study.md §1): the dark
+ * ditch, and over it the oak leaf upright in the gap, banded, its planks'
+ * seams on its top, the chains taut up to the windlass.
+ */
+const drawbridgeShut: GateArt = (painter, wall, { height, line, palette }) => {
+  painter.fillStyle(GATE_DOOR_LOOK.sill, 1);
+  painter.fillShape(ditchOf(wall, DITCH_REACH, DITCH_REACH));
+  if (height > 0) {
+    painter.fillColumn(wall, height, palette.wallFace);
+    painter.lineStyle(line * FRAME_WIDTH, GATE_DOOR_LOOK.band, 1);
+    for (const { from, to } of southFacingEdges(wall)) {
+      for (const share of [0.3, 0.7]) {
+        painter.lineBetween(from.x, from.y - height * share, to.x, to.y - height * share);
+      }
+    }
+  }
+  painter.save();
+  painter.translateCanvas(0, -height);
+  painter.fillStyle(palette.wallTop, 1);
+  painter.fillShape(wall);
+  painter.lineStyle(line, GATE_DOOR_LOOK.face, 1);
+  across(painter, wall, PLANKS);
+  painter.lineStyle(line * FRAME_WIDTH, palette.wallStroke, 1);
+  painter.strokeShape(wall);
+  painter.restore();
+  if (height > 0) {
+    painter.lineStyle(line * FRAME_WIDTH, GATE_DOOR_LOOK.band, 1);
+    chains(painter, wall, height, height * CHAIN_RISE);
+  }
+};
+
+/**
+ * Lowered (#4527): the leaf laid across the ditch, a plank deck the way
+ * one walks, iron-banded, its lit edge warm, the chains slack. While
+ * `fold` is short of 1 the leaf is still coming down: as high as it has
+ * left to fall, as far across as it has come.
+ */
+const drawbridgeOpen: GateArt = (painter, wall, { height, line, palette, fold }) => {
+  painter.fillStyle(GATE_DOOR_LOOK.sill, 1);
+  painter.fillShape(ditchOf(wall, DITCH_REACH, DITCH_REACH));
+  const rise = height * (1 - fold);
+  const leaf = ditchOf(wall, 0, DITCH_REACH * fold);
+  const deck = fold === 1 ? ditchOf(wall, DITCH_REACH, DITCH_REACH) : leaf;
+  if (rise > 0) {
+    painter.fillColumn(wall, rise, palette.wallFace);
+  }
+  painter.save();
+  painter.translateCanvas(0, -rise);
+  painter.fillStyle(palette.wallTop, 1);
+  painter.fillShape(deck);
+  painter.lineStyle(line, GATE_DOOR_LOOK.face, 1);
+  across(painter, deck, PLANKS);
+  painter.lineStyle(line * FRAME_WIDTH, GATE_DOOR_LOOK.band, 1);
+  painter.strokeShape(deck);
+  painter.lineStyle(line * LIT_WIDTH, palette.wallLit, 1);
+  for (const { from, to } of southFacingEdges(deck)) {
+    painter.lineBetween(from.x, from.y, to.x, to.y);
+  }
+  painter.restore();
+  if (height > 0) {
+    painter.lineStyle(line * FRAME_WIDTH, GATE_DOOR_LOOK.band, 1);
+    chains(painter, wall, rise, height * CHAIN_RISE * (1 - fold) + height * 0.1);
+  }
+};
+
 /**
  * A gate's look (#3068), by whether it stands open. Shut, a secret
  * passage is the very rock wall it hides in, so it has no art of its
@@ -349,8 +454,8 @@ export const GATE_ART: {
   readonly shut: Readonly<Record<Exclude<GateLook, "secret">, GateArt>>;
   readonly open: Readonly<Record<GateLook, GateArt>>;
 } = {
-  shut: { door: shut, portcullis: portcullisShut },
-  open: { door: open, portcullis: portcullisOpen, secret: secretOpen },
+  shut: { door: shut, portcullis: portcullisShut, drawbridge: drawbridgeShut },
+  open: { door: open, portcullis: portcullisOpen, secret: secretOpen, drawbridge: drawbridgeOpen },
 };
 
 /** The few drawing calls a pressure plate needs, in Phaser `Graphics` terms. */

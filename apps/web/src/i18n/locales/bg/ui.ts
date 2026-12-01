@@ -728,6 +728,7 @@ export default {
   "hud.switchTarget.portal": "портала",
   "hud.switchTarget.bridge": "моста",
   "hud.switchTarget.lift": "асансьора",
+  "hud.breakableTarget": "Мишена",
   "hud.breakableWall": "Напукана стена",
   "hud.targetDead": "мъртъв",
   "hud.targetEffects": "ефекти на целта ти",
@@ -1578,6 +1579,13 @@ export default {
   "training.soundOn": "Звукът е включен.",
   "training.you": "Ти",
 
+  "tutorial.bridge.down": "Ето го, пада! Сега мини по него.",
+  "tutorial.bridge.ground": "Оттук долу не се вижда. Качи се на перваза.",
+  "tutorial.bridge.hint": "От перваза стреляй по мишената зад стената.",
+  "tutorial.bridge.how":
+    "Натисни {keys} за лъка, после щракни два пъти с десния бутон върху мишената.",
+  "tutorial.bridge.intro": "Мостът е вдигнат. Качи се на перваза и извади лъка с {keys}.",
+  "tutorial.bridge.praise": "От високо се вижда по-далеч.",
   "tutorial.call.hint": "Обяви плъх и аз ще ударя него.",
   "tutorial.call.how":
     "Щракни с колелцето върху плъх или щракни лентата на целта, за да го обявиш. {keys} избира целта, обявена от отбора ти.",
@@ -1726,6 +1734,10 @@ export default {
   "tutorial.stepIn.how": "Ляв клик върху площадката или върви с {keys}.",
   "tutorial.stepIn.intro": "Хайде, в телепорта с мен!",
   "tutorial.stepIn.praise": "Заедно. Задръж дъха си.",
+  "tutorial.touch.bridgeHow":
+    "Докосни оръжеен набор 2, вляво от уменията, после докосни мишената два пъти.",
+  "tutorial.touch.bridgeIntro":
+    "Мостът е вдигнат. Качи се на перваза и докосни оръжеен набор 2 за лъка.",
   "tutorial.touch.callHow": "Докосни плъх, после лентата на целта, за да го обявиш.",
   "tutorial.touch.callT": "Точно така. Сега си на обявената цел.",
   "tutorial.touch.climbHow": "Докосни където да застанеш. Задържане избира земята отдолу.",

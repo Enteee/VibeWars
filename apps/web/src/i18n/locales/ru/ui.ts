@@ -775,6 +775,7 @@ export default {
   "hud.switchTarget.portal": "портал",
   "hud.switchTarget.bridge": "мост",
   "hud.switchTarget.lift": "подъёмник",
+  "hud.breakableTarget": "Мишень",
   "hud.breakableWall": "Треснувшая стена",
   "hud.targetDead": "мёртв",
   "hud.targetEffects": "эффекты цели",
@@ -1697,6 +1698,13 @@ export default {
   "training.soundOn": "Звук включён.",
   "training.you": "Ты",
 
+  "tutorial.bridge.down": "Опускается! Теперь перейди по нему.",
+  "tutorial.bridge.ground": "Отсюда снизу её не видно. Поднимись на уступ.",
+  "tutorial.bridge.hint": "С уступа подстрели мишень за стеной.",
+  "tutorial.bridge.how":
+    "Нажми {keys}, чтобы взять лук, затем дважды щёлкни правой кнопкой по мишени.",
+  "tutorial.bridge.intro": "Мост поднят. Заберись на уступ и достань лук клавишей {keys}.",
+  "tutorial.bridge.praise": "Сверху видно дальше.",
   "tutorial.call.hint": "Отметь крысу, и я ударю её.",
   "tutorial.call.how":
     "Щёлкни колёсиком по крысе или по панели цели, чтобы отметить её. {keys} наводит на цель, отмеченную командой.",
@@ -1844,6 +1852,10 @@ export default {
   "tutorial.stepIn.how": "Щёлкни левой кнопкой по площадке или иди с помощью {keys}.",
   "tutorial.stepIn.intro": "Давай, в телепорт со мной!",
   "tutorial.stepIn.praise": "Вместе. Задержи дыхание.",
+  "tutorial.touch.bridgeHow":
+    "Коснись набора оружия 2 слева от навыков, затем дважды коснись мишени.",
+  "tutorial.touch.bridgeIntro":
+    "Мост поднят. Заберись на уступ и коснись набора оружия 2, чтобы взять лук.",
   "tutorial.touch.callHow": "Коснись крысы, затем панели цели, чтобы отметить её.",
   "tutorial.touch.callT": "Вот так. Теперь ты на отмеченной цели.",
   "tutorial.touch.climbHow": "Коснись, где встать. Долгое нажатие выбирает землю внизу.",

@@ -779,6 +779,7 @@ export default {
   "hud.switchTarget.portal": "портал",
   "hud.switchTarget.bridge": "міст",
   "hud.switchTarget.lift": "підйомник",
+  "hud.breakableTarget": "Мішень",
   "hud.breakableWall": "Потріскана стіна",
   "hud.targetDead": "мертвий",
   "hud.targetEffects": "ефекти цілі",
@@ -1703,6 +1704,13 @@ export default {
   "training.soundOn": "Звук увімкнено.",
   "training.you": "Ти",
 
+  "tutorial.bridge.down": "Опускається! Тепер перейди по ньому.",
+  "tutorial.bridge.ground": "Звідси, знизу, її не видно. Піднімися на виступ.",
+  "tutorial.bridge.hint": "З виступу влуч у мішень за стіною.",
+  "tutorial.bridge.how":
+    "Натисни {keys}, щоб узяти лук, а тоді двічі клацни правою кнопкою по мішені.",
+  "tutorial.bridge.intro": "Міст піднято. Залізь на виступ і дістань лук клавішею {keys}.",
+  "tutorial.bridge.praise": "Згори видно далі.",
   "tutorial.call.hint": "Познач щура, і я вдарю його.",
   "tutorial.call.how":
     "Клацни коліщатком по щуру або клацни панель цілі, щоб позначити його. {keys} наводить на ціль, позначену командою.",
@@ -1852,6 +1860,10 @@ export default {
   "tutorial.stepIn.how": "Клацни лівою кнопкою по платформі або йди за допомогою {keys}.",
   "tutorial.stepIn.intro": "Ходімо, в телепорт зі мною!",
   "tutorial.stepIn.praise": "Разом. Затримай подих.",
+  "tutorial.touch.bridgeHow":
+    "Торкнися набору зброї 2 ліворуч від навичок, а тоді двічі торкнися мішені.",
+  "tutorial.touch.bridgeIntro":
+    "Міст піднято. Залізь на виступ і торкнися набору зброї 2, щоб узяти лук.",
   "tutorial.touch.callHow": "Торкнися щура, потім панелі цілі, щоб позначити його.",
   "tutorial.touch.callT": "Саме так. Тепер ти на позначеній цілі.",
   "tutorial.touch.climbHow": "Торкнися, де стати. Довге натискання обирає землю внизу.",

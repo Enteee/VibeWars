@@ -762,6 +762,7 @@ export default {
   "hud.switchTarget.portal": "le portail",
   "hud.switchTarget.bridge": "le pont",
   "hud.switchTarget.lift": "l'élévateur",
+  "hud.breakableTarget": "Cible",
   "hud.breakableWall": "Mur fissuré",
   "hud.targetDead": "mort",
   "hud.targetEffects": "effets de ta cible",
@@ -1673,6 +1674,13 @@ export default {
   "training.soundOn": "Son activé.",
   "training.you": "Toi",
 
+  "tutorial.bridge.down": "Le voilà qui descend ! Maintenant, traverse.",
+  "tutorial.bridge.ground": "D'ici en bas, tu ne la vois pas. Monte sur la corniche.",
+  "tutorial.bridge.hint": "Depuis la corniche, tire sur la cible derrière le mur.",
+  "tutorial.bridge.how":
+    "Appuie sur {keys} pour ton arc, puis fais deux clics droits sur la cible.",
+  "tutorial.bridge.intro": "Le pont est levé. Monte sur la corniche et sors ton arc avec {keys}.",
+  "tutorial.bridge.praise": "De haut, on voit plus loin.",
   "tutorial.call.hint": "Désigne un rat, et je frappe celui-là.",
   "tutorial.call.how":
     "Clic molette sur un rat, ou clic sur la barre de cible, pour le désigner. {keys} cible ce que ton équipe a désigné.",
@@ -1825,6 +1833,10 @@ export default {
   "tutorial.stepIn.how": "Clic gauche sur le socle, ou marche avec {keys}.",
   "tutorial.stepIn.intro": "Viens, dans le téléporteur avec moi !",
   "tutorial.stepIn.praise": "Ensemble. Retiens ton souffle.",
+  "tutorial.touch.bridgeHow":
+    "Touche le set d'armes 2, à gauche de tes compétences, puis touche la cible deux fois.",
+  "tutorial.touch.bridgeIntro":
+    "Le pont est levé. Monte sur la corniche et touche le set d'armes 2 pour ton arc.",
   "tutorial.touch.callHow": "Touche un rat, puis la barre de cible pour le désigner.",
   "tutorial.touch.callT": "C'est ça. Tu vises maintenant la cible désignée.",
   "tutorial.touch.climbHow": "Touche où te placer. Un appui long choisit le sol en dessous.",

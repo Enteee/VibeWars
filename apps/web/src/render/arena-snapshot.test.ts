@@ -1335,6 +1335,7 @@ describe("picked where drawn, on every layer (#3634)", () => {
         health: 10,
         maxHealth: 10,
         wall: { kind: "rect", x: 0, y: 100, width: 60, height: 16 },
+        target: undefined,
       },
       structure,
       0,

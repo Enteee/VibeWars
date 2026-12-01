@@ -134,6 +134,17 @@ fails the tutorial: it hurts, the tutor jokes, the player walks on.
 - **Do.** Reach the ledge, then Alt+click the ground beneath it.
 - **Check.** The player is on the upper layer, then on the lower one under it.
 
+## 10. Lower the drawbridge
+
+- **Teach.** High ground sees further. A wall across the trail hides the drawbridge's target
+  from the ground; the ledge sees over it. The tutor: "The bridge is up. Climb the ledge and
+  take out your bow with F2."
+- **Do.** Climb back onto the ledge, swap to the bow (weapon set 2), target the target beyond
+  the wall and shoot it. It falls to one arrow; the bridge folds down; walk across.
+- **Check.** The target is down and the player stands on the trail past the bridge. Tried
+  from the ground, the tutor says once: "You can't see it from down here. Get up on the
+  ledge."
+
 ## 11. Sneak through the tunnel
 
 ![Station 11: a tunnel under a sleeping guard, a dotted path in](img/11-tunnel.png)

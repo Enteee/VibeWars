@@ -734,6 +734,7 @@ export default {
   "hud.switchTarget.portal": "την πύλη",
   "hud.switchTarget.bridge": "τη γέφυρα",
   "hud.switchTarget.lift": "τον ανελκυστήρα",
+  "hud.breakableTarget": "Στόχος",
   "hud.breakableWall": "Ραγισμένος τοίχος",
   "hud.targetDead": "νεκρός",
   "hud.targetEffects": "επιδράσεις στόχου",
@@ -1601,6 +1602,13 @@ export default {
   "training.soundOn": "Ήχος ανοιχτός.",
   "training.you": "Εσύ",
 
+  "tutorial.bridge.down": "Να τη, κατεβαίνει! Τώρα πέρνα απέναντι.",
+  "tutorial.bridge.ground": "Από εδώ κάτω δεν φαίνεται. Ανέβα στο πεζούλι.",
+  "tutorial.bridge.hint": "Από το πεζούλι, χτύπα τον στόχο πίσω από τον τοίχο.",
+  "tutorial.bridge.how": "Πάτα {keys} για το τόξο σου, μετά κάνε δύο φορές δεξί κλικ στον στόχο.",
+  "tutorial.bridge.intro":
+    "Η γέφυρα είναι σηκωμένη. Ανέβα στο πεζούλι και βγάλε το τόξο σου με {keys}.",
+  "tutorial.bridge.praise": "Από ψηλά βλέπεις πιο μακριά.",
   "tutorial.call.hint": "Δήλωσε έναν αρουραίο και θα χτυπήσω αυτόν.",
   "tutorial.call.how":
     "Κάνε κλικ με τη ροδέλα σε αρουραίο ή κλικ στη μπάρα στόχου για να τον δηλώσεις. Το {keys} στοχεύει ό,τι δήλωσε η ομάδα σου.",
@@ -1753,6 +1761,10 @@ export default {
   "tutorial.stepIn.how": "Αριστερό κλικ στην πλατφόρμα, ή περπάτα με {keys}.",
   "tutorial.stepIn.intro": "Έλα, μέσα στον τηλεμεταφορέα μαζί μου!",
   "tutorial.stepIn.praise": "Μαζί. Κράτα την ανάσα σου.",
+  "tutorial.touch.bridgeHow":
+    "Πάτησε το σετ όπλων 2, αριστερά από τις δεξιότητές σου, μετά πάτησε δύο φορές τον στόχο.",
+  "tutorial.touch.bridgeIntro":
+    "Η γέφυρα είναι σηκωμένη. Ανέβα στο πεζούλι και πάτησε το σετ όπλων 2 για το τόξο σου.",
   "tutorial.touch.callHow": "Άγγιξε έναν αρουραίο, μετά τη μπάρα στόχου για να τον δηλώσεις.",
   "tutorial.touch.callT": "Αυτό είναι. Τώρα είσαι στον δηλωμένο στόχο.",
   "tutorial.touch.climbHow":

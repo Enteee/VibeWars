@@ -759,6 +759,7 @@ export default {
   "hud.switchTarget.portal": "el portal",
   "hud.switchTarget.bridge": "el puente",
   "hud.switchTarget.lift": "el elevador",
+  "hud.breakableTarget": "Diana",
   "hud.breakableWall": "Muro agrietado",
   "hud.targetDead": "muerto",
   "hud.targetEffects": "efectos de tu objetivo",
@@ -1671,6 +1672,13 @@ export default {
   "training.soundOn": "Con sonido.",
   "training.you": "Tú",
 
+  "tutorial.bridge.down": "¡Ahí baja! Ahora crúzalo.",
+  "tutorial.bridge.ground": "Desde aquí abajo no se ve. Sube a la cornisa.",
+  "tutorial.bridge.hint": "Desde la cornisa, dispara a la diana tras el muro.",
+  "tutorial.bridge.how":
+    "Pulsa {keys} para el arco y luego haz clic derecho dos veces en la diana.",
+  "tutorial.bridge.intro": "El puente está alzado. Sube a la cornisa y saca el arco con {keys}.",
+  "tutorial.bridge.praise": "Desde lo alto se ve más lejos.",
   "tutorial.call.hint": "Marca una rata y le pegaré a esa.",
   "tutorial.call.how":
     "Haz clic con la rueda en una rata, o en la barra de objetivo, para marcarla. {keys} apunta a lo que marcó tu equipo.",
@@ -1822,6 +1830,10 @@ export default {
   "tutorial.stepIn.how": "Haz clic izquierdo en la plataforma, o camina con {keys}.",
   "tutorial.stepIn.intro": "¡Vamos, al teletransportador conmigo!",
   "tutorial.stepIn.praise": "Juntos. Contén la respiración.",
+  "tutorial.touch.bridgeHow":
+    "Toca el set de armas 2, a la izquierda de tus habilidades, y luego toca la diana dos veces.",
+  "tutorial.touch.bridgeIntro":
+    "El puente está alzado. Sube a la cornisa y toca el set de armas 2 para el arco.",
   "tutorial.touch.callHow": "Toca una rata y luego la barra de objetivo para marcarla.",
   "tutorial.touch.callT": "Eso es. Ahora vas a por el objetivo marcado.",
   "tutorial.touch.climbHow": "Toca donde quieras estar. Mantener pulsado elige el suelo de debajo.",

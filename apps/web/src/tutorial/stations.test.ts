@@ -12,6 +12,7 @@ import {
   SKILLS_ON_RATS,
   badGroundStation,
   breakWallStation,
+  bridgeStation,
   callStation,
   climbStation,
   dodgeStation,
@@ -45,6 +46,7 @@ const view = (over: Partial<TutorialView> = {}): TutorialView => ({
   hitBy: undefined,
   wallHealth: undefined,
   wallTargeted: false,
+  bridgeTargetHealth: undefined,
   tutorHit: false,
   tutorTargeted: false,
   healedTutor: false,
@@ -419,6 +421,93 @@ describe("climbStation (#3323)", () => {
       undefined,
       undefined,
       "tutorial.climb.praise",
+    ]);
+  });
+});
+
+describe("bridgeStation (#4527)", () => {
+  const SITE = {
+    targetId: "breakable-bridge-target",
+    lower: 1,
+    upper: 2,
+    shootFrom: vec2(3330, 1890),
+    beyond: { kind: "rect", x: 2780, y: 1960, width: 400, height: 360 },
+    across: vec2(3020, 2140),
+  } as const;
+  const BELOW = { self: vec2(3400, 2140), selfLayer: SITE.lower };
+  const ON_LEDGE = { self: SITE.shootFrom, selfLayer: SITE.upper };
+  const ACROSS = { self: SITE.across, selfLayer: SITE.lower };
+  const AIMED = { selfTarget: SITE.targetId };
+  /** What a runner over the station alone says at each look, `ASIDE_MS` apart. */
+  const says = (looks: readonly Partial<TutorialView>[]): (string | undefined)[] => {
+    const runner = createTutorialRunner([bridgeStation(SITE)], () => KEYMAP_PRESETS.classic);
+    return looks.map((over, at) => runner.tick(view(over), at * ASIDE_MS).say?.key);
+  };
+
+  it("is done only once the target is down and the player is across", () => {
+    const station = bridgeStation(SITE);
+    expect(station.done(view({ ...ACROSS, bridgeTargetHealth: 1 }))).toBe(false);
+    expect(station.done(view({ ...BELOW, bridgeTargetHealth: 0 }))).toBe(false);
+    expect(station.done(view({ ...ON_LEDGE, bridgeTargetHealth: 0 }))).toBe(false);
+    expect(station.done(view({ ...ACROSS, bridgeTargetHealth: 0 }))).toBe(true);
+  });
+
+  it("marks the ledge's end, then the trail across once the target is down", () => {
+    const station = bridgeStation(SITE);
+    if (typeof station.highlight !== "function") {
+      throw new Error("a bridge station's mark moves");
+    }
+    expect(station.highlight(view({ ...BELOW, bridgeTargetHealth: 1 }))).toEqual({
+      kind: "ground",
+      at: SITE.shootFrom,
+      layer: SITE.upper,
+    });
+    expect(station.highlight(view({ ...ON_LEDGE, bridgeTargetHealth: 0 }))).toEqual({
+      kind: "ground",
+      at: SITE.across,
+      layer: SITE.lower,
+    });
+  });
+
+  it("names the second weapon set's key", () => {
+    expect(bridgeStation(SITE).keys).toEqual(["weapon-set-2"]);
+  });
+
+  it("says it cannot be seen from below when it is aimed at from the ground, not from the ledge", () => {
+    const up = { bridgeTargetHealth: 1 };
+    expect(
+      says([
+        { ...BELOW, ...up },
+        { ...ON_LEDGE, ...AIMED, ...up },
+      ]),
+    ).toEqual(["tutorial.bridge.intro", undefined]);
+    expect(
+      says([
+        { ...BELOW, ...up },
+        { ...BELOW, ...AIMED, ...up },
+      ]),
+    ).toEqual(["tutorial.bridge.intro", "tutorial.bridge.ground"]);
+  });
+
+  it("says the bridge is down as it comes down, then no hint on the walk across, and praises across (#4527)", () => {
+    const runner = createTutorialRunner([bridgeStation(SITE)], () => KEYMAP_PRESETS.classic);
+    const up = { ...ON_LEDGE, bridgeTargetHealth: 1 };
+    const down = { ...BELOW, bridgeTargetHealth: 0 };
+    const looks: [Partial<TutorialView>, number][] = [
+      [up, 0],
+      [up, HINT_REPEAT_MS],
+      [{ ...ON_LEDGE, bridgeTargetHealth: 0 }, HINT_REPEAT_MS + 1_000],
+      [down, HINT_REPEAT_MS * 3],
+      [down, HINT_REPEAT_MS * 5],
+      [{ ...ACROSS, bridgeTargetHealth: 0 }, HINT_REPEAT_MS * 6],
+    ];
+    expect(looks.map(([over, at]) => runner.tick(view(over), at).say?.key)).toEqual([
+      "tutorial.bridge.intro",
+      "tutorial.bridge.hint",
+      "tutorial.bridge.down",
+      undefined,
+      undefined,
+      "tutorial.bridge.praise",
     ]);
   });
 });

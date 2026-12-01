@@ -8284,7 +8284,15 @@ export class MatchSimulation {
    * (#3140) had crumbled.
    */
   #currentWallSet(flips: readonly SwitchField[] = [], broken?: number): WallSet {
-    let gates = this.#gates;
+    // A gate the crumbled wall opens (#4527) stands open with it.
+    let gates =
+      broken === undefined
+        ? this.#gates
+        : this.#gates.map((gate) =>
+            gate.opener.kind === "breakable" && gate.opener.breakable === broken
+              ? { ...gate, open: true }
+              : gate,
+          );
     let switchedDecks = this.#switchedDecks;
     let teleports = this.#teleports;
     for (const flip of flips) {
@@ -8383,12 +8391,17 @@ export class MatchSimulation {
     }
     const closing: Gate[] = [];
     for (const [at, gate] of this.#gates.entries()) {
-      const held = [...this.#participants.values()].some(
-        (record) =>
-          countsForTeam(record) &&
-          !record.combatant.dead &&
-          holdsPlate(gate, record.combatant.team, record.position),
-      );
+      const opener = gate.opener;
+      // A breakable's gate (#4527) is held open by its wall being down.
+      const held =
+        opener.kind === "breakable"
+          ? (this.#breakables[opener.breakable]?.health ?? 1) <= 0
+          : [...this.#participants.values()].some(
+              (record) =>
+                countsForTeam(record) &&
+                !record.combatant.dead &&
+                holdsPlate(gate, record.combatant.team, record.position),
+            );
       // Two levers flipped in one step on the same gate leave it as it was.
       const flipped = (toggles.gates.get(at) ?? 0) % 2 === 1;
       const next = stepGate(gate, held, flipped, dt);

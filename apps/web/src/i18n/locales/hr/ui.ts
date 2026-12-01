@@ -757,6 +757,7 @@ export default {
   "hud.switchTarget.portal": "portal",
   "hud.switchTarget.bridge": "most",
   "hud.switchTarget.lift": "dizalo",
+  "hud.breakableTarget": "Meta",
   "hud.breakableWall": "Napukli zid",
   "hud.targetDead": "mrtav",
   "hud.targetEffects": "učinci tvoje mete",
@@ -1646,6 +1647,12 @@ export default {
   "training.soundOn": "Zvuk uključen.",
   "training.you": "Ti",
 
+  "tutorial.bridge.down": "Evo ga, spušta se! Sad prijeđi preko.",
+  "tutorial.bridge.ground": "Odavde dolje se ne vidi. Popni se na izbočinu.",
+  "tutorial.bridge.hint": "S izbočine gađaj metu iza zida.",
+  "tutorial.bridge.how": "Pritisni {keys} za luk, a zatim dvaput desnom tipkom klikni metu.",
+  "tutorial.bridge.intro": "Most je podignut. Popni se na izbočinu i izvadi luk tipkom {keys}.",
+  "tutorial.bridge.praise": "S visine se vidi dalje.",
   "tutorial.call.hint": "Označi štakora i ja ću udariti njega.",
   "tutorial.call.how":
     "Klikni kotačićem na štakora ili klikni traku mete da ga označiš. {keys} cilja ono što je tvoj tim označio.",
@@ -1791,6 +1798,10 @@ export default {
   "tutorial.stepIn.how": "Lijevi klik na ploču, ili hodaj s {keys}.",
   "tutorial.stepIn.intro": "Hajde, u teleporter sa mnom!",
   "tutorial.stepIn.praise": "Zajedno. Zadrži dah.",
+  "tutorial.touch.bridgeHow":
+    "Dodirni set oružja 2, lijevo od vještina, a zatim dvaput dodirni metu.",
+  "tutorial.touch.bridgeIntro":
+    "Most je podignut. Popni se na izbočinu i dodirni set oružja 2 za luk.",
   "tutorial.touch.callHow": "Dodirni štakora, pa traku mete da ga označiš.",
   "tutorial.touch.callT": "Tako je. Sad ciljaš označenu metu.",
   "tutorial.touch.climbHow": "Dodirni gdje želiš stajati. Dugi pritisak bira tlo ispod.",
