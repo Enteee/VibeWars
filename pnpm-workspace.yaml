@@ -26,3 +26,8 @@ overrides:
 auditConfig:
   ignoreGhsas:
     - GHSA-fc5q-39xc-vjpf
+    # cross-spawn 7.0.6 (GHSA-ghv9-86vm-4v8m, #4546): command injection when spawning
+    # batch files on Windows. Dev-only (eslint); CI and the dev shell are Linux. The fix,
+    # 7.1.0, was published 2026-11-28 and minimumReleaseAge holds it back until 2026-12-05.
+    # Drop this and add `cross-spawn: ^7.1.0` to overrides then.
+    - GHSA-ghv9-86vm-4v8m
