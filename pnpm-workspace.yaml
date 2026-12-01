@@ -18,11 +18,12 @@ minimumReleaseAgeExclude:
 blockExoticSubdeps: true
 trustPolicy: no-downgrade
 
-# minimatch 10.2.6 has a medium advisory, fixed in 11.0.1 (GHSA-g3hv-75wg-m249,
-# #2416). Dev-only: eslint, @eslint/config-array and typescript-eslint pull it
-# in. Drop this once all three depend on minimatch ^11 themselves.
+# minimatch 10.2.6 has a medium advisory, fixed in 11.0.1 (GHSA-g3hv-75wg-m249, #2416);
+# 11.0.0-11.0.6 a high one, fixed in 11.0.7 (GHSA-cf2h-pxjq-68xw, #4574). Dev-only:
+# eslint, @eslint/config-array and typescript-eslint pull it in. Drop this once all
+# three depend on minimatch ^11.0.7 themselves.
 overrides:
-  minimatch: ^11.0.1
+  minimatch: ^11.0.7
   # cross-spawn <7.1 has a command injection on Windows (GHSA-ghv9-86vm-4v8m, #4546).
   # Dev-only: eslint. Exact pin: the 7.1.2 tarball is the one that was reviewed.
   cross-spawn: 7.1.2
