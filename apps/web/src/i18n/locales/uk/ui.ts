@@ -1875,6 +1875,7 @@ export default {
   "tutorial.stepIn.how": "Клацни лівою кнопкою по платформі або йди за допомогою {keys}.",
   "tutorial.stepIn.intro": "Ходімо, в телепорт зі мною!",
   "tutorial.stepIn.praise": "Разом. Затримай подих.",
+  "tutorial.touch.backdoorHow": "Торкнися важеля, потім торкнися знову, щоб потягнути його.",
   "tutorial.touch.bridgeHow":
     "Торкнися набору зброї 2 ліворуч від навичок, а тоді двічі торкнися мішені.",
   "tutorial.touch.bridgeIntro":

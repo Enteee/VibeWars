@@ -1761,6 +1761,7 @@ export default {
   "tutorial.stepIn.how": "Klik links op het platform, of loop met {keys}.",
   "tutorial.stepIn.intro": "Kom, de teleporter in met mij!",
   "tutorial.stepIn.praise": "Samen. Houd je adem in.",
+  "tutorial.touch.backdoorHow": "Tik op de hendel en tik nog eens om eraan te trekken.",
   "tutorial.touch.bridgeHow":
     "Tik op wapenset 2, links van je vaardigheden, en tik dan twee keer op het doel.",
   "tutorial.touch.bridgeIntro":

@@ -1838,6 +1838,7 @@ export default {
   "tutorial.stepIn.how": "Clic sinistro sulla piattaforma, o cammina con {keys}.",
   "tutorial.stepIn.intro": "Dai, nel teletrasporto con me!",
   "tutorial.stepIn.praise": "Insieme. Trattieni il respiro.",
+  "tutorial.touch.backdoorHow": "Tocca la leva, poi toccala di nuovo per tirarla.",
   "tutorial.touch.bridgeHow":
     "Tocca il set di armi 2, a sinistra delle abilità, poi tocca due volte il bersaglio.",
   "tutorial.touch.bridgeIntro":

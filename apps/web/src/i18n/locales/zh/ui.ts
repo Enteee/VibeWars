@@ -1617,6 +1617,7 @@ export default {
   "tutorial.stepIn.how": "左键点击台子,或用 {keys} 行走。",
   "tutorial.stepIn.intro": "来吧,和我一起进传送门!",
   "tutorial.stepIn.praise": "一起。屏住呼吸。",
+  "tutorial.touch.backdoorHow": "点按拉杆，再点按一次即可拉动。",
   "tutorial.touch.bridgeHow": "点击技能左侧的武器组 2，然后点击靶子两次。",
   "tutorial.touch.bridgeIntro": "吊桥升起来了。爬上岩架，点击武器组 2 拿出弓。",
   "tutorial.touch.callHow": "点按一只老鼠，再点按目标栏即可点名。",

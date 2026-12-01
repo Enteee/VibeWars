@@ -1875,6 +1875,7 @@ export default {
   "tutorial.stepIn.how": "Kliknij lewym na płytę albo idź klawiszami {keys}.",
   "tutorial.stepIn.intro": "Chodź, do teleportera ze mną!",
   "tutorial.stepIn.praise": "Razem. Wstrzymaj oddech.",
+  "tutorial.touch.backdoorHow": "Dotknij dźwigni, potem dotknij jej znowu, by ją pociągnąć.",
   "tutorial.touch.bridgeHow":
     "Stuknij zestaw broni 2, na lewo od umiejętności, a potem dwa razy tarczę.",
   "tutorial.touch.bridgeIntro":

@@ -1777,6 +1777,7 @@ export default {
   "tutorial.stepIn.how": "Linksklick auf die Plattform, oder geh mit {keys}.",
   "tutorial.stepIn.intro": "Komm, mit mir in den Teleporter!",
   "tutorial.stepIn.praise": "Zusammen. Halt die Luft an.",
+  "tutorial.touch.backdoorHow": "Tipp auf den Hebel, dann noch mal, um ihn zu ziehen.",
   "tutorial.touch.bridgeHow":
     "Tipp auf Waffenset 2 links neben deinen Fertigkeiten, dann zweimal auf die Zielscheibe.",
   "tutorial.touch.bridgeIntro":

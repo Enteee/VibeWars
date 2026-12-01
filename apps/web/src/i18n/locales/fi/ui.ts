@@ -1765,6 +1765,7 @@ export default {
   "tutorial.stepIn.how": "Vasen klikkaus alustalle, tai kävele näppäimillä {keys}.",
   "tutorial.stepIn.intro": "Tule, teleporttiin kanssani!",
   "tutorial.stepIn.praise": "Yhdessä. Pidätä hengitystä.",
+  "tutorial.touch.backdoorHow": "Napauta vipua ja napauta uudelleen vetääksesi sitä.",
   "tutorial.touch.bridgeHow":
     "Napauta asesarjaa 2 taitojesi vasemmalla puolella ja sitten maalitaulua kahdesti.",
   "tutorial.touch.bridgeIntro":

@@ -1749,6 +1749,7 @@ export default {
   "tutorial.stepIn.how": "Ляв клик върху площадката или върви с {keys}.",
   "tutorial.stepIn.intro": "Хайде, в телепорта с мен!",
   "tutorial.stepIn.praise": "Заедно. Задръж дъха си.",
+  "tutorial.touch.backdoorHow": "Докосни лоста, после го докосни пак, за да го дръпнеш.",
   "tutorial.touch.bridgeHow":
     "Докосни оръжеен набор 2, вляво от уменията, после докосни мишената два пъти.",
   "tutorial.touch.bridgeIntro":

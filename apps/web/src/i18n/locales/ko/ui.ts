@@ -1651,6 +1651,7 @@ export default {
   "tutorial.stepIn.how": "발판을 왼쪽 클릭하거나 {keys}(으)로 걸어.",
   "tutorial.stepIn.intro": "자, 나랑 순간이동기로!",
   "tutorial.stepIn.praise": "함께. 숨 참아.",
+  "tutorial.touch.backdoorHow": "레버를 탭한 다음, 한 번 더 탭해 당기세요.",
   "tutorial.touch.bridgeHow": "스킬 왼쪽의 무기 세트 2를 탭하고, 과녁을 두 번 탭해.",
   "tutorial.touch.bridgeIntro":
     "다리가 올라가 있어. 바위턱에 올라가서 무기 세트 2를 탭해 활을 꺼내.",

@@ -1928,6 +1928,7 @@ export default {
   "tutorial.stepIn.how": "انقر بالزر الأيسر على المنصة، أو امشِ بـ {keys}.",
   "tutorial.stepIn.intro": "هيا، ادخل البوابة معي!",
   "tutorial.stepIn.praise": "معًا. احبس أنفاسك.",
+  "tutorial.touch.backdoorHow": "المس الرافعة، ثم المسها مجددًا لتسحبها.",
   "tutorial.touch.bridgeHow": "انقر مجموعة الأسلحة 2، يسار مهاراتك، ثم انقر الهدف مرتين.",
   "tutorial.touch.bridgeIntro": "الجسر مرفوع. اصعد إلى الحافة وانقر مجموعة الأسلحة 2 لقوسك.",
   "tutorial.touch.callHow": "المس جرذًا، ثم المس شريط الهدف لتنادي عليه.",

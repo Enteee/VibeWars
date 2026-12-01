@@ -1671,6 +1671,7 @@ export default {
   "tutorial.stepIn.how": "台を左クリック、または {keys} で歩く。",
   "tutorial.stepIn.intro": "さあ、一緒にテレポーターへ!",
   "tutorial.stepIn.praise": "一緒に。息を止めろ。",
+  "tutorial.touch.backdoorHow": "レバーをタップし、もう一度タップして引こう。",
   "tutorial.touch.bridgeHow": "スキルの左の武器セット2をタップして、的を二回タップ。",
   "tutorial.touch.bridgeIntro":
     "橋が上がっている。岩棚に登って、武器セット2をタップして弓を構えよう。",

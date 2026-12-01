@@ -1758,6 +1758,7 @@ export default {
   "tutorial.stepIn.how": "Bal klikk a talapzatra, vagy sétálj ezekkel: {keys}.",
   "tutorial.stepIn.intro": "Gyere, velem a teleportba!",
   "tutorial.stepIn.praise": "Együtt. Tartsd vissza a lélegzeted.",
+  "tutorial.touch.backdoorHow": "Koppints a karra, majd koppints rá újra, hogy meghúzd.",
   "tutorial.touch.bridgeHow":
     "Koppints a 2. fegyverkészletre a képességeid bal oldalán, majd kétszer a céltáblára.",
   "tutorial.touch.bridgeIntro":

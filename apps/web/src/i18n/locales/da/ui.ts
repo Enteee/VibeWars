@@ -1743,6 +1743,7 @@ export default {
   "tutorial.stepIn.how": "Venstreklik på pladen, eller gå med {keys}.",
   "tutorial.stepIn.intro": "Kom, ind i teleporten med mig!",
   "tutorial.stepIn.praise": "Sammen. Hold vejret.",
+  "tutorial.touch.backdoorHow": "Tryk på håndtaget, og tryk igen for at trække i det.",
   "tutorial.touch.bridgeHow":
     "Tryk på våbensæt 2 til venstre for dine evner, og tryk så to gange på målet.",
   "tutorial.touch.bridgeIntro":

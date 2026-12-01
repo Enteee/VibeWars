@@ -1813,6 +1813,7 @@ export default {
   "tutorial.stepIn.how": "Lijevi klik na ploču, ili hodaj s {keys}.",
   "tutorial.stepIn.intro": "Hajde, u teleporter sa mnom!",
   "tutorial.stepIn.praise": "Zajedno. Zadrži dah.",
+  "tutorial.touch.backdoorHow": "Dodirni polugu, pa je dodirni opet da je povučeš.",
   "tutorial.touch.bridgeHow":
     "Dodirni set oružja 2, lijevo od vještina, a zatim dvaput dodirni metu.",
   "tutorial.touch.bridgeIntro":

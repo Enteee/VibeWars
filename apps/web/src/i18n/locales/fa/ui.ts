@@ -1739,6 +1739,7 @@ export default {
   "tutorial.stepIn.how": "روی سکو کلیک چپ کن، یا با {keys} راه برو.",
   "tutorial.stepIn.intro": "بیا، با من به تله‌پورت!",
   "tutorial.stepIn.praise": "با هم. نفست را نگه دار.",
+  "tutorial.touch.backdoorHow": "اهرم را لمس کن، بعد دوباره لمسش کن تا بکشی‌اش.",
   "tutorial.touch.bridgeHow":
     "دسته سلاح ۲ را، سمت چپ مهارت‌هایت، لمس کن و بعد دو بار هدف را لمس کن.",
   "tutorial.touch.bridgeIntro": "پل بالاست. از لبه بالا برو و دسته سلاح ۲ را برای کمانت لمس کن.",

@@ -1743,6 +1743,7 @@ export default {
   "tutorial.stepIn.how": "Vänsterklicka på plattan, eller gå med {keys}.",
   "tutorial.stepIn.intro": "Kom, in i teleportern med mig!",
   "tutorial.stepIn.praise": "Tillsammans. Håll andan.",
+  "tutorial.touch.backdoorHow": "Tryck på spaken och tryck igen för att dra i den.",
   "tutorial.touch.bridgeHow":
     "Tryck på vapenset 2 till vänster om dina färdigheter och tryck sedan två gånger på måltavlan.",
   "tutorial.touch.bridgeIntro":

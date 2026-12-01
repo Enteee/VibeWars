@@ -1677,6 +1677,7 @@ export default {
   "tutorial.stepIn.how": "Klik kiri landasannya, atau berjalan dengan {keys}.",
   "tutorial.stepIn.intro": "Ayo, masuk teleporter bersamaku!",
   "tutorial.stepIn.praise": "Bersama. Tahan napasmu.",
+  "tutorial.touch.backdoorHow": "Ketuk tuasnya, lalu ketuk lagi untuk menariknya.",
   "tutorial.touch.bridgeHow": "Ketuk set senjata 2, di kiri skill-mu, lalu ketuk sasaran dua kali.",
   "tutorial.touch.bridgeIntro":
     "Jembatannya terangkat. Naik ke langkan dan ketuk set senjata 2 untuk busurmu.",

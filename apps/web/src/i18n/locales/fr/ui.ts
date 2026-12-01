@@ -1853,6 +1853,7 @@ export default {
   "tutorial.stepIn.how": "Clic gauche sur le socle, ou marche avec {keys}.",
   "tutorial.stepIn.intro": "Viens, dans le téléporteur avec moi !",
   "tutorial.stepIn.praise": "Ensemble. Retiens ton souffle.",
+  "tutorial.touch.backdoorHow": "Touche le levier, puis touche-le encore pour le tirer.",
   "tutorial.touch.bridgeHow":
     "Touche le set d'armes 2, à gauche de tes compétences, puis touche la cible deux fois.",
   "tutorial.touch.bridgeIntro":

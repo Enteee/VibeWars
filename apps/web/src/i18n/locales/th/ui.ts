@@ -1638,6 +1638,7 @@ export default {
   "tutorial.stepIn.how": "คลิกซ้ายที่แท่น หรือเดินด้วย {keys}",
   "tutorial.stepIn.intro": "มาเถอะ เข้าเครื่องเทเลพอร์ตไปกับข้า!",
   "tutorial.stepIn.praise": "ไปด้วยกัน กลั้นหายใจไว้",
+  "tutorial.touch.backdoorHow": "แตะคันโยก แล้วแตะอีกครั้งเพื่อดึง",
   "tutorial.touch.bridgeHow": "แตะชุดอาวุธ 2 ทางซ้ายของสกิล แล้วแตะเป้าสองครั้ง",
   "tutorial.touch.bridgeIntro": "สะพานถูกยกขึ้นอยู่ ปีนขึ้นหิ้งหินแล้วแตะชุดอาวุธ 2 เพื่อถือธนู",
   "tutorial.touch.callHow": "แตะหนู แล้วแตะแถบเป้าหมายเพื่อเรียกเป้า",

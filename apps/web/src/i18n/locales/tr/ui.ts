@@ -1747,6 +1747,7 @@ export default {
   "tutorial.stepIn.how": "Platforma sol tıkla ya da {keys} ile yürü.",
   "tutorial.stepIn.intro": "Hadi, benimle ışınlayıcıya!",
   "tutorial.stepIn.praise": "Birlikte. Nefesini tut.",
+  "tutorial.touch.backdoorHow": "Kola dokun, sonra çekmek için yine dokun.",
   "tutorial.touch.bridgeHow":
     "Becerilerinin solundaki 2. silah setine dokun, sonra hedefe iki kez dokun.",
   "tutorial.touch.bridgeIntro":

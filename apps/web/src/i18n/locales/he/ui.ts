@@ -1796,6 +1796,7 @@ export default {
   "tutorial.stepIn.how": "לחץ לחיצה שמאלית על המשטח, או לך עם {keys}.",
   "tutorial.stepIn.intro": "בוא, לתוך השוגר איתי!",
   "tutorial.stepIn.praise": "ביחד. עצור את הנשימה.",
+  "tutorial.touch.backdoorHow": "גע בידית, ואז גע בה שוב כדי למשוך אותה.",
   "tutorial.touch.bridgeHow": "הקש על ערכת נשק 2, משמאל לכישורים, ואז הקש פעמיים על המטרה.",
   "tutorial.touch.bridgeIntro": "הגשר מורם. טפס על המדף והקש על ערכת נשק 2 לקשת.",
   "tutorial.touch.callHow": "גע בעכברוש, ואז בפס המטרה כדי לסמן אותו.",

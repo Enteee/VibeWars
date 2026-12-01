@@ -1780,6 +1780,7 @@ export default {
   "tutorial.stepIn.how": "Αριστερό κλικ στην πλατφόρμα, ή περπάτα με {keys}.",
   "tutorial.stepIn.intro": "Έλα, μέσα στον τηλεμεταφορέα μαζί μου!",
   "tutorial.stepIn.praise": "Μαζί. Κράτα την ανάσα σου.",
+  "tutorial.touch.backdoorHow": "Άγγιξε τον μοχλό, μετά άγγιξέ τον ξανά για να τον τραβήξεις.",
   "tutorial.touch.bridgeHow":
     "Πάτησε το σετ όπλων 2, αριστερά από τις δεξιότητές σου, μετά πάτησε δύο φορές τον στόχο.",
   "tutorial.touch.bridgeIntro":

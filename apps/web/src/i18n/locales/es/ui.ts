@@ -1850,6 +1850,7 @@ export default {
   "tutorial.stepIn.how": "Haz clic izquierdo en la plataforma, o camina con {keys}.",
   "tutorial.stepIn.intro": "¡Vamos, al teletransportador conmigo!",
   "tutorial.stepIn.praise": "Juntos. Contén la respiración.",
+  "tutorial.touch.backdoorHow": "Toca la palanca y vuelve a tocarla para tirar de ella.",
   "tutorial.touch.bridgeHow":
     "Toca el set de armas 2, a la izquierda de tus habilidades, y luego toca la diana dos veces.",
   "tutorial.touch.bridgeIntro":

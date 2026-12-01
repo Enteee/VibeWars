@@ -1858,6 +1858,7 @@ export default {
   "tutorial.stepIn.how": "Klikni levým na plošinu, nebo jdi pomocí {keys}.",
   "tutorial.stepIn.intro": "Pojď, do teleportu se mnou!",
   "tutorial.stepIn.praise": "Spolu. Zadrž dech.",
+  "tutorial.touch.backdoorHow": "Klepni na páku, pak na ni klepni znovu a zatáhni.",
   "tutorial.touch.bridgeHow": "Klepni na sadu zbraní 2 vlevo od dovedností a pak dvakrát na terč.",
   "tutorial.touch.bridgeIntro":
     "Most je zvednutý. Vylez na římsu a klepni na sadu zbraní 2 pro luk.",

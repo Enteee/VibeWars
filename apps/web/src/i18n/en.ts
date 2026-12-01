@@ -1742,6 +1742,7 @@ export const en = {
   "tutorial.stepIn.how": "Left click the pad, or walk with {keys}.",
   "tutorial.stepIn.intro": "Come on, into the teleporter with me!",
   "tutorial.stepIn.praise": "Together. Hold your breath.",
+  "tutorial.touch.backdoorHow": "Tap the lever, then tap it again to pull it.",
   "tutorial.touch.bridgeHow": "Tap weapon set 2, left of your skills, then tap the target twice.",
   "tutorial.touch.bridgeIntro":
     "The bridge is up. Climb the ledge and tap weapon set 2 for your bow.",

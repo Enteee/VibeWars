@@ -1833,6 +1833,7 @@ export default {
   "tutorial.stepIn.how": "Clic stânga pe platformă sau mergi cu {keys}.",
   "tutorial.stepIn.intro": "Hai, în teleportor cu mine!",
   "tutorial.stepIn.praise": "Împreună. Ține-ți respirația.",
+  "tutorial.touch.backdoorHow": "Atinge maneta, apoi atinge-o din nou ca s-o tragi.",
   "tutorial.touch.bridgeHow":
     "Atinge setul de arme 2, în stânga abilităților, apoi atinge ținta de două ori.",
   "tutorial.touch.bridgeIntro":

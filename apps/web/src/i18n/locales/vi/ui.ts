@@ -1658,6 +1658,7 @@ export default {
   "tutorial.stepIn.how": "Nhấp chuột trái vào bệ, hoặc đi bằng {keys}.",
   "tutorial.stepIn.intro": "Nào, vào cổng dịch chuyển cùng ta!",
   "tutorial.stepIn.praise": "Cùng nhau. Nín thở nào.",
+  "tutorial.touch.backdoorHow": "Chạm vào cần gạt, rồi chạm lần nữa để kéo nó.",
   "tutorial.touch.bridgeHow": "Chạm bộ vũ khí 2, bên trái kỹ năng, rồi chạm mục tiêu hai lần.",
   "tutorial.touch.bridgeIntro": "Cầu đang kéo lên. Leo lên gờ đá và chạm bộ vũ khí 2 để cầm cung.",
   "tutorial.touch.callHow": "Chạm vào một con chuột, rồi chạm thanh mục tiêu để gọi nó.",

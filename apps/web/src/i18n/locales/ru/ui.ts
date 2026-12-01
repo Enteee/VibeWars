@@ -1868,6 +1868,7 @@ export default {
   "tutorial.stepIn.how": "Щёлкни левой кнопкой по площадке или иди с помощью {keys}.",
   "tutorial.stepIn.intro": "Давай, в телепорт со мной!",
   "tutorial.stepIn.praise": "Вместе. Задержи дыхание.",
+  "tutorial.touch.backdoorHow": "Коснись рычага, потом коснись снова, чтобы потянуть его.",
   "tutorial.touch.bridgeHow":
     "Коснись набора оружия 2 слева от навыков, затем дважды коснись мишени.",
   "tutorial.touch.bridgeIntro":

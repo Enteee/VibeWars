@@ -1830,6 +1830,7 @@ export default {
   "tutorial.stepIn.how": "Clique esquerdo na plataforma, ou anda com {keys}.",
   "tutorial.stepIn.intro": "Anda, para o teletransportador comigo!",
   "tutorial.stepIn.praise": "Juntos. Sustém a respiração.",
+  "tutorial.touch.backdoorHow": "Toca na alavanca e toca de novo para a puxar.",
   "tutorial.touch.bridgeHow":
     "Toca no conjunto de armas 2, à esquerda das tuas perícias, e depois toca duas vezes no alvo.",
   "tutorial.touch.bridgeIntro":
