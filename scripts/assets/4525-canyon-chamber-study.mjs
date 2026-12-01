@@ -121,14 +121,14 @@ const p3 = `
 <ellipse cx="0" cy="-12" rx="18" ry="9" fill="#a9b4c4" stroke="${D}" stroke-width="1.5"/>
 <path d="M-11 -12L-14 -40L0 -52L14 -40L11 -12Z" fill="${GOLD}" fill-opacity=".85" stroke="${D}" stroke-width="1.5"/>
 <path d="M0 -52V-12" stroke="#fff" stroke-opacity=".6"/></g>
-${fallen(150, 270, "#59c2ff")}${fallen(190, 282, "#59c2ff", -1)}${fallen(172, 262, "#8a6a4a")}
-${fallen(350, 268, "#ff7b72", -1)}${fallen(330, 284, "#8a6a4a")}${fallen(372, 280, "#59c2ff")}
-${fallen(260, 300, "#8a6a4a")}${fallen(236, 292, "#ff7b72", -1)}
+${fallen(150, 270, "#6b5f52")}${fallen(190, 282, "#4f5358", -1)}${fallen(172, 262, "#5e5244")}
+${fallen(350, 268, "#5a4d42", -1)}${fallen(330, 284, "#5e5244")}${fallen(372, 280, "#6b6e72")}
+${fallen(260, 300, "#5e5244")}${fallen(236, 292, "#4f5358", -1)}
 <g opacity=".7" transform="translate(300 232)"><ellipse cx="0" cy="0" rx="9" ry="3" fill="#5fe08a" opacity=".5"/>
 <path d="M-6 0Q-8 -30 0 -38Q8 -30 6 0Q0 8 -6 0Z" fill="#9dffbf" opacity=".6"/><circle cx="0" cy="-32" r="5" fill="#d6ffe6" opacity=".8"/></g>
 <rect x="228" y="318" width="64" height="20" fill="#000" opacity=".5"/><text x="260" y="332" font-family="DejaVu Sans" font-size="11" fill="#e8dfc8" text-anchor="middle">entrance (south)</text>
 ${label(300, 217, "ghost spot")}
-${label(260, 362, "Fallen soldiers: flat, low, in team colours at rest; no blood.")}`;
+${label(260, 362, "Fallen soldiers: flat, dark, faded tabards; no team colour, no blood.")}`;
 
 // 4. Back door (pale stone + gold, no wood), switch, portal.
 const p4 = `
@@ -158,14 +158,14 @@ ${label(400, 330, "SWITCH (existing lever):")}${label(400, 344, "walk to it; arm
 
 // 5. Divine favor: gold ground halo + faint rim; enchant icons and team pip untouched.
 const aura = (x, y, on) => `
-${on ? `<ellipse cx="${x}" cy="${y}" rx="30" ry="12" fill="${GOLD}" opacity=".25"/><ellipse cx="${x}" cy="${y}" rx="30" ry="12" fill="none" stroke="${GOLD}" stroke-width="2.5"/><ellipse cx="${x}" cy="${y}" rx="22" ry="8" fill="none" stroke="${PALEGOLD}" stroke-width="1" stroke-dasharray="4 5"/>` : ""}
+${on ? `<ellipse cx="${x}" cy="${y}" rx="30" ry="12" fill="none" stroke="${GOLD}" stroke-width="2.5"/><ellipse cx="${x}" cy="${y}" rx="22" ry="8" fill="none" stroke="${PALEGOLD}" stroke-width="1" stroke-dasharray="4 5"/>` : ""}
 ${body(x, y, "#59c2ff")}
 ${on ? `<rect x="${x - 8}" y="${y - 48}" width="16" height="50" rx="5" fill="none" stroke="${GOLD}" stroke-width="2" opacity=".6"/><path d="M${x - 10} ${y - 68}a10 4 0 0 1 20 0" fill="none" stroke="${GOLD}" stroke-width="2"/>` : ""}
 <g transform="translate(${x - 18} ${y - 82})"><rect width="12" height="12" rx="2" fill="#7a3fb0" stroke="${D}"/><rect x="14" width="12" height="12" rx="2" fill="#2f8f5b" stroke="${D}"/><rect x="28" width="12" height="12" rx="2" fill="#c98a2a" stroke="${D}"/></g>
 <path d="M${x} ${y - 94}l5 8h-10Z" fill="#59c2ff" stroke="${D}"/>`;
 const p5 = `${aura(150, 250, false)}${aura(350, 250, true)}
 ${label(150, 300, "before")}${label(350, 300, "blessed (rest of the tutorial)")}
-${label(260, 332, "Gold ground ring + 2 px rim, same family as the stag spirit (#4430).")}
+${label(260, 332, "Gold ground ring, thin line, no fill, same family as the stag spirit (#4430).")}
 ${label(260, 346, "Icons above the head and the team pip stay clear; ring pulses 3 s ±10 %.")}
 <g transform="translate(410 90)"><rect width="100" height="52" rx="5" fill="#000" opacity=".4"/><text x="50" y="20" font-family="DejaVu Sans" font-size="11" fill="#e8dfc8" text-anchor="middle">tutor too:</text><text x="50" y="38" font-family="DejaVu Sans" font-size="11" fill="#e8dfc8" text-anchor="middle">same ring</text></g>`;
 
@@ -188,8 +188,8 @@ ${body(90, 150)}${label(90, 100, "upper layer")}
 ${body(430, 322)}${label(430, 234, "tunnel layer")}
 <path d="M200 150h120v8H200Z" fill="#ff9040" opacity=".35"/>
 ${label(300, 120, "Warm glow leaks through the roof opening: danger shows from above.")}
-${label(260, 350, "Flow moves west to east (ZonePath), ~40 u/s; crust drifts, cracks pulse.")}
-${label(260, 364, "One light at the zone's centroid; glow only, never a ground tone.")}`;
+${label(260, 350, "Standing molten zone fills the tunnel; only the crust drifts west to east.")}
+${label(260, 364, "One static light at the zone centroid; glow only.")}`;
 
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W * 3}" height="${H * 2}">
 ${panel(1, "Drawbridge in a wall (raised / lowered)", p1)}

@@ -38,9 +38,10 @@ coordinates. Tiles are 32 u; a body is 12×46 px at zoom 1 (H). Costs are estima
   motes beyond slow gold dust. The shrine (#4385 plinth, gold vessel) stands at the back centre;
   a ghost spot (pale green, the ritualist ghost language) beside it.
 - **Fallen soldiers:** a new decor kind `fallen-body`, 4 variants: lying left, lying right, curled,
-  sword beside. Each 40×10 px, flat, a low dark outline, team-coloured tunic (friend blue, foe
-  red, neutral brown) so it never reads as a live body (no upright silhouette, no outline
-  halo). No blood. Stacked 8–10 on the floor, overlap allowed, ground pass.
+  sword beside. Each 40×10 px, flat, a low dark outline, faded tunic in non-signal tones (brown `#6b5f52`, grey `#4f5358`,
+  dull `#5a4d42`), never friend blue or foe red (reserved for live bodies). Told apart from a
+  knocked-down figure (#4286) by being darker, flatter (10 px tall, no upright limbs), with no
+  bars, name, outline halo or team mark. No blood. Stacked 8–10 on the floor, overlap allowed, ground pass.
 - **Light:** one warm light `#ffcc4d`, 0.6, no flicker, radius 260 u, at the room centre.
 - **Cost:** ~5 KB atlas (4 variants), 1 light.
 
@@ -56,8 +57,8 @@ coordinates. Tiles are 32 u; a body is 12×46 px at zoom 1 (H). Costs are estima
 
 ## 5. Divine favor on a body
 
-- A **ground ring**: a gold ellipse `#ffcc4d`, 2.5 px rim, 0.25 fill, 30 u wide, with a dashed
-  pale-gold inner ring; plus a 2 px gold body rim at 0.6. Same family as the ranger stag (#4430).
+- A **ground ring**: a thin gold ellipse line `#ffcc4d`, 2.5 px, 30 u wide, no fill (gold stays on thin lines
+  beside the warm danger pair), with a dashed pale-gold inner ring; plus a 2 px gold body rim at 0.6. Same family as the ranger stag (#4430).
 - It sits under the feet and around the silhouette; the enchantment icons above the head and the
   team pip are untouched. Greyscale: the ring is the lightest low-contrast thing at the feet; the
   rim is a 2 px line, not a fill, so team colour stays readable.
@@ -66,21 +67,21 @@ coordinates. Tiles are 32 u; a body is 12×46 px at zoom 1 (H). Costs are estima
 
 ## 6. Lava in the tunnel
 
-- A molten zone (`ZONE_LOOK.molten`: hot core `#ffd23d`, body `#ff5a1f`, crust `#b8401a`, cracks)
-  carried along a `ZonePath` through the existing tunnel, about 40 u/s west to east. The crust
-  drifts with the flow, cracks pulse at 1 s.
-- **From the tunnel layer:** the zone is the loudest warm thing, edge `#ffd23d`. **From the upper
-  layer:** the tunnel is hidden (#4402), so danger shows as a warm glow on the roof opening and the
-  stair holes, not as an outline. (The glow is light, never a ground tone.)
-- **Light:** one light on the zone, `0xff9040`, 0.9, flicker 0.35, moving with it; it counts as
-  one of `MAX_MAP_LIGHTS` only if authored on the map. As zone glow it uses a `MAX_LIGHTS` slot
-  (32 − 24 = 8 free), so one moving lava light fits inside the cap (#4374).
-- **Cost:** 0 atlas (existing painter), 1 light.
+- A **standing** molten zone (`ZONE_LOOK.molten`: hot core `#ffd23d`, body `#ff5a1f`, crust
+  `#b8401a`, cracks) filling the tunnel floor. It does damage while inside, as every molten zone.
+  Only the crust texture drifts west to east and the cracks pulse at 1 s, so it reads as flowing.
+  No `ZonePath`, no rules or schema change (a standing zone cannot carry a path).
+- **From the tunnel layer:** the loudest warm thing, edge `#ffd23d`. **From the upper layer:** the
+  tunnel is hidden (#4402), so danger shows as a warm glow on the roof opening and the stair holes.
+- **Light:** the standard molten light (`0xff9040`, 0.9, flicker 0.35) at the zone centroid, static
+  (zone lights are cached and do not move). It takes one of the 8 render slots shared with portal
+  lights.
+- **Cost:** 0 atlas (existing painter), 1 render slot.
 
 ## Totals
 
-~18 KB atlas, 2 lights (chamber, lava). Under the 24-map-light cap by two on the tutorial canyon,
-which authors few lights.
+~18 KB atlas. `tutorial-canyon` authors 16 map lights; the chamber light makes 17 of 24
+(`MAX_MAP_LIGHTS`). The lava glow and the back-door portal take 2 of the 8 render slots.
 
 ## Open for the OK
 
