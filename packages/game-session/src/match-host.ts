@@ -1654,7 +1654,7 @@ export function createMatchHost(options: MatchHostOptions): MatchHost {
     altarHolder: wireTeam(sim.altarState.holder),
     altarHeldSeconds: sim.altarState.heldSeconds,
     gates: sim.gates.map((gate) => gate.open),
-    switches: sim.switches.map((lever) => lever.up),
+    switches: sim.switches.map((lever) => (lever.shown ? lever.up : null)),
     teleports: sim.teleports.map((teleport) => teleport.on),
     breakables: sim.breakables.map((breakable) => breakable.health),
     decks: sim.switchedDecks.map(({ up, crossings }) => ({ up, cracks: crossings })),

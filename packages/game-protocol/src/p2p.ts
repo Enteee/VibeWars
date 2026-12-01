@@ -956,8 +956,11 @@ export interface WireSnapshot {
   readonly capturePoints: readonly WireCapturePoint[];
   /** Whether each of the map's gates is open (#2691), in its descriptor's order. */
   readonly gates: readonly boolean[];
-  /** Whether each of the map's switches points up (#3025), in its descriptor's order. */
-  readonly switches: readonly boolean[];
+  /**
+   * Whether each of the map's switches points up (#3025), in its
+   * descriptor's order; `null` while a hidden one (#4581) is not yet revealed.
+   */
+  readonly switches: readonly (boolean | null)[];
   /** Whether each of the map's teleports is on (#3030), in its descriptor's order. */
   readonly teleports: readonly boolean[];
   /** Each of the map's breakable walls' health (#3031), in its descriptor's order; 0 once crumbled. */
@@ -2695,6 +2698,11 @@ function parseBoolean(value: unknown): boolean | undefined {
   return typeof value === "boolean" ? value : undefined;
 }
 
+/** A switch's state (#3025): up or not, or `null` while hidden (#4581). */
+function parseLever(value: unknown): boolean | null | undefined {
+  return value === null ? null : parseBoolean(value);
+}
+
 export function parsePeerWelcome(value: unknown): PeerWelcome | undefined {
   const raw = fields(value);
   if (
@@ -3013,7 +3021,7 @@ function parseSnapshot(raw: Fields): WireSnapshot | undefined {
   const relics = parseArray(raw.relics, MAX_WIRE_TEAMS, parseCarried(RELIC_PLACES));
   const altar = raw.altar === null ? null : parsePoint(raw.altar);
   const gates = parseArray(raw.gates, MAX_WIRE_TOGGLES, parseBoolean);
-  const switches = parseArray(raw.switches, MAX_WIRE_SWITCHES, parseBoolean);
+  const switches = parseArray(raw.switches, MAX_WIRE_SWITCHES, parseLever);
   const teleports = parseArray(raw.teleports, MAX_WIRE_TELEPORTS, parseBoolean);
   const breakables = parseArray(raw.breakables, MAX_WIRE_BREAKABLES, parseHealth);
   const decks = parseArray(raw.decks, MAX_WIRE_TOGGLES, parseDeck);

@@ -725,6 +725,7 @@ export default {
   "hud.switchTarget.bridge": "de brug",
   "hud.switchTarget.lift": "de lift",
   "hud.breakableTarget": "Schietschijf",
+  "hud.breakableStatue": "Standbeeld",
   "hud.breakableWall": "Gescheurde muur",
   "hud.targetDead": "dood",
   "hud.targetEffects": "effecten op je doelwit",

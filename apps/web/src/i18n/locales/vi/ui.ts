@@ -677,6 +677,7 @@ export default {
   "hud.switchTarget.bridge": "cây cầu",
   "hud.switchTarget.lift": "thang nâng",
   "hud.breakableTarget": "Bia",
+  "hud.breakableStatue": "Tượng",
   "hud.breakableWall": "Bức tường nứt",
   "hud.targetDead": "đã chết",
   "hud.targetEffects": "hiệu ứng của mục tiêu",

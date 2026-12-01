@@ -193,6 +193,7 @@ import { resolveMagnitude, resolveMagnitudeAtRanks, statAt } from "../skills/sca
 import { nearestSpiritWithin, resolveTargets, spiritsWithin } from "../skills/targeting.js";
 import {
   advanceStatuses,
+  attackMissChanceOf,
   clampMoveSpeed,
   effectiveActivationSeconds,
   effectiveMaxHealth,
@@ -1849,6 +1850,8 @@ export class MatchSimulation {
 
   #tick = 0;
   #elapsedSeconds = 0;
+  /** When each statue (#4581) was last hit, by its index in the breakables. */
+  readonly #statueHits = new Map<number, number>();
   /**
    * `stepHeld` has run and `step` not yet (#3817): attacks are dropped,
    * and every skill but one for the caster or its allies (#3910).
@@ -5344,7 +5347,10 @@ export class MatchSimulation {
       best: [],
       pairs: undefined,
       short: [],
-      walls: this.#breakables.flatMap((wall, at) => (standing(wall) ? [at] : [])),
+      // A statue (#4581) never falls, so striking it opens no way.
+      walls: this.#breakables.flatMap((wall, at) =>
+        standing(wall) && wall.statue !== true ? [at] : [],
+      ),
       wallGains: new Map(),
     };
   }
@@ -5447,6 +5453,10 @@ export class MatchSimulation {
   ): void {
     this.#botLevers.length = 0;
     this.#switches.forEach((lever, at) => {
+      // A hidden lever (#4581) is not there to a bot either.
+      if (!lever.shown) {
+        return;
+      }
       this.#botLevers.push({
         targetId: switchTargetId(lever.id),
         position: lever.position,
@@ -5459,7 +5469,7 @@ export class MatchSimulation {
     });
     this.#botBreakables.length = 0;
     this.#breakables.forEach((wall, at) => {
-      if (!standing(wall)) {
+      if (!standing(wall) || wall.statue === true) {
         return;
       }
       this.#botBreakables.push({
@@ -7818,10 +7828,27 @@ export class MatchSimulation {
     });
   }
 
-  /** The switch `targetId` names (#3025), or `undefined` if the map has none by that id. */
+  /** The switch `targetId` names (#3025), or `undefined` if the map has none by that id shown (#4581). */
   #switchOf(targetId: string): Switch | undefined {
     const id = switchIdOf(targetId);
-    return id === undefined ? undefined : this.#switches.find((lever) => lever.id === id);
+    return id === undefined
+      ? undefined
+      : this.#switches.find((lever) => lever.id === id && lever.shown);
+  }
+
+  /**
+   * Shows the hidden switch `id` (#4581): from now on a lever like any
+   * other. False if the map has no switch by that id, or it is shown.
+   */
+  public revealSwitch(id: string): boolean {
+    const at = this.#switches.findIndex((lever) => lever.id === id);
+    const lever = this.#switches[at];
+    if (lever === undefined || lever.shown) {
+      return false;
+    }
+    this.#switches[at] = { ...lever, shown: true };
+    this.#botWaysChanged();
+    return true;
   }
 
   /**
@@ -8476,16 +8503,24 @@ export class MatchSimulation {
     const closing: Gate[] = [];
     for (const [at, gate] of this.#gates.entries()) {
       const opener = gate.opener;
-      // A breakable's gate (#4527) is held open by its wall being down.
+      // A breakable's gate (#4527) is held open by its wall being down, a statues'
+      // (#4581) by every statue hit within the window.
       const held =
         opener.kind === "breakable"
           ? (this.#breakables[opener.breakable]?.health ?? 1) <= 0
-          : [...this.#participants.values()].some(
-              (record) =>
-                countsForTeam(record) &&
-                !record.combatant.dead &&
-                holdsPlate(gate, record.combatant.team, record.position),
-            );
+          : opener.kind === "statues"
+            ? opener.statues.every(
+                (statue) =>
+                  this.#elapsedSeconds -
+                    (this.#statueHits.get(statue) ?? Number.NEGATIVE_INFINITY) <=
+                  opener.withinSeconds,
+              )
+            : [...this.#participants.values()].some(
+                (record) =>
+                  countsForTeam(record) &&
+                  !record.combatant.dead &&
+                  holdsPlate(gate, record.combatant.team, record.position),
+              );
       // Two levers flipped in one step on the same gate leave it as it was.
       const flipped = (toggles.gates.get(at) ?? 0) % 2 === 1;
       const next = stepGate(gate, held, flipped, dt);
@@ -8629,6 +8664,18 @@ export class MatchSimulation {
     if (wall === undefined || !standing(wall)) {
       return;
     }
+    if (wall.statue === true) {
+      // A statue (#4581) takes the hit and nothing of it.
+      this.#statueHits.set(at, this.#elapsedSeconds);
+      events.push({
+        kind: "damage",
+        targetId: breakableTargetId(wall.id),
+        amount: 0,
+        unreduced: 0,
+        critical: false,
+      });
+      return;
+    }
     const next = damageBreakable(wall, amount);
     this.#breakables[at] = next;
     const taken = wall.health - next.health;
@@ -8693,6 +8740,12 @@ export class MatchSimulation {
     attack.swingElapsed = Math.max(0, attack.swingElapsed - interval);
     record.outOfCombatSeconds = 0;
     loseActionEnergy(record.combatant);
+    // A blinded blow misses a wall too (#4581), rolled only when it can.
+    const missChance = attackMissChanceOf(record.combatant);
+    if (missChance > 0 && this.#rng.nextFloat() < missChance) {
+      this.#logWeapon(record.id, weapon.id, [{ kind: "attack-missed", targetId: target.id }]);
+      return;
+    }
     const rules = this.#ruleset.combat;
     const amount = wallDamage(
       wallBlow(weaponSnapshotOf(record.combatant), this.#rng, rules),
@@ -11204,6 +11257,38 @@ export class MatchSimulation {
     if (record !== undefined && record.combatant.health > 0) {
       applyStatus(record.combatant, statusId, seconds, sourceId, ranks);
     }
+  }
+
+  /**
+   * A condition from outside any skill (#4581), such as `blind`, on the
+   * living participant `id` for `seconds`, endless if infinite. It shows and
+   * ends like any other. False for an unknown, dead or invulnerable body,
+   * or a status that is not a condition.
+   */
+  public inflict(id: string, statusId: StatusId, seconds: number): boolean {
+    const record = this.#participants.get(id);
+    if (
+      record === undefined ||
+      record.combatant.health <= 0 ||
+      getStatusDefinition(statusId).category !== "condition"
+    ) {
+      return false;
+    }
+    return applyStatus(record.combatant, statusId, seconds, id, new Map()) !== undefined;
+  }
+
+  /**
+   * Ends the condition `statusId` on participant `id` at once (#4581). False
+   * if there is no such body, the status is not a condition, or the body
+   * does not have it.
+   */
+  public cure(id: string, statusId: StatusId): boolean {
+    const record = this.#participants.get(id);
+    return (
+      record !== undefined &&
+      getStatusDefinition(statusId).category === "condition" &&
+      record.combatant.statuses.remove(statusId)
+    );
   }
 
   /**

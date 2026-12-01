@@ -753,6 +753,7 @@ export default {
   "hud.switchTarget.bridge": "הגשר",
   "hud.switchTarget.lift": "המעלית",
   "hud.breakableTarget": "מטרה",
+  "hud.breakableStatue": "פסל",
   "hud.breakableWall": "חומה סדוקה",
   "hud.targetDead": "מת",
   "hud.targetEffects": "ההשפעות על המטרה שלך",

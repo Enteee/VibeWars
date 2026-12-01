@@ -161,6 +161,7 @@ export async function showScene(parent: HTMLElement, scene: DiagramScene): Promi
     gateLooks,
     switchTargets,
     breakableTargets,
+    breakableStatues,
   } = mapStructure(map.descriptor.id);
   // Gates, levers and breakable walls drawn as the match starts: shut, up, whole.
   const blocking = gateWalls(
@@ -173,7 +174,14 @@ export async function showScene(parent: HTMLElement, scene: DiagramScene): Promi
     allWallSegments(map.descriptor.walls),
     map.descriptor.breakables,
   );
-  const gated = { ...map.descriptor, gateLayers, gateLooks, switchTargets, breakableTargets };
+  const gated = {
+    ...map.descriptor,
+    gateLayers,
+    gateLooks,
+    switchTargets,
+    breakableTargets,
+    breakableStatues,
+  };
   viewport.setArenaBounds(map.descriptor.width, map.descriptor.height);
   await viewport.scene.loadGround(groundRequest(map.descriptor.id, structure, map.descriptor));
   // A still scene is shot with its zones' materials (#4311), which come after the floor.

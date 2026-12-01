@@ -855,7 +855,10 @@ export function objectTargetName(
     if (wall === undefined) {
       return undefined;
     }
-    // A target a gate hangs on (#4527) is no wall.
+    // A target a gate hangs on (#4527) is no wall, nor is a statue (#4581).
+    if (wall.statue) {
+      return t("hud.breakableStatue");
+    }
     return t(wall.target === undefined ? "hud.breakableWall" : "hud.breakableTarget");
   }
   const relic = targetId === undefined ? undefined : relicTeamOf(targetId);

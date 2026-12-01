@@ -776,6 +776,7 @@ export default {
   "hud.switchTarget.bridge": "most",
   "hud.switchTarget.lift": "výťah",
   "hud.breakableTarget": "Terč",
+  "hud.breakableStatue": "Socha",
   "hud.breakableWall": "Popraskaný múr",
   "hud.targetDead": "mŕtvy",
   "hud.targetEffects": "efekty tvojho cieľa",

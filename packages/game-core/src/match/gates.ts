@@ -21,7 +21,10 @@ export const GATE_REOPEN_SECONDS = SWITCH_COOLDOWN_SECONDS;
 /** How near a player stands to a plate to count on it. */
 export const GATE_PLATE_REACH_UNITS = 30;
 
-/** What opens a gate: a plate held, a switch flipped (#3025), or a breakable wall felled (#4527). */
+/**
+ * What opens a gate: a plate held, a switch flipped (#3025), a breakable
+ * wall felled (#4527), or statues struck together (#4581).
+ */
 export type GateOpener =
   | {
       readonly kind: "plate";
@@ -34,6 +37,13 @@ export type GateOpener =
       readonly kind: "breakable";
       /** The breakable wall's index in the match's breakables. */
       readonly breakable: number;
+    }
+  | {
+      readonly kind: "statues";
+      /** The statues' indices in the match's breakables, two or more. */
+      readonly statues: readonly number[];
+      /** How recently every one of them must have been hit. */
+      readonly withinSeconds: number;
     };
 
 /** A gate as the map lays it out. */
@@ -81,14 +91,14 @@ export function holdsPlate(gate: GateField, team: number, position: Vec2): boole
 
 /**
  * `gate`, `dt` seconds on, with its plate `held` or not; a switch's
- * gate toggled if `flipped`; a breakable's open for good once `held`,
- * its wall down; and otherwise as it was.
+ * gate toggled if `flipped`; a breakable's or statues' open for good once
+ * `held`, its wall down or its statues all just hit; and otherwise as it was.
  */
 export function stepGate(gate: Gate, held: boolean, flipped: boolean, dt: number): Gate {
   if (gate.opener.kind === "switch") {
     return flipped ? { ...gate, open: !gate.open } : gate;
   }
-  if (gate.opener.kind === "breakable") {
+  if (gate.opener.kind === "breakable" || gate.opener.kind === "statues") {
     return held && !gate.open ? { ...gate, open: true } : gate;
   }
   if (gate.open) {

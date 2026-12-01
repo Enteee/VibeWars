@@ -218,8 +218,8 @@ export interface MatchSnapshot {
   readonly capturePoints: readonly CapturePoint[];
   /** Whether each of the map's gates is open (#2691); `[]` on a map without them. */
   readonly gates: readonly boolean[];
-  /** Whether each of the map's switches points up (#3025); `[]` on a map without them. */
-  readonly switches: readonly boolean[];
+  /** Whether each of the map's switches points up (#3025), `null` while hidden (#4581); `[]` on a map without them. */
+  readonly switches: readonly (boolean | null)[];
   /** Whether each of the map's teleports is on (#3030); `[]` on a map without them. */
   readonly teleports: readonly boolean[];
   /** Each of the map's breakable walls' health (#3031); `[]` on a map without them. */

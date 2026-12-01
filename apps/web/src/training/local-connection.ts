@@ -329,7 +329,7 @@ export function createLocalConnection(options: {
         altarHeldSeconds: simulation.altarState.heldSeconds,
         capturePoints: simulation.capturePoints,
         gates: simulation.gates.map((gate) => gate.open),
-        switches: simulation.switches.map((lever) => lever.up),
+        switches: simulation.switches.map((lever) => (lever.shown ? lever.up : null)),
         teleports: simulation.teleports.map((teleport) => teleport.on),
         breakables: simulation.breakables.map((breakable) => breakable.health),
         decks: simulation.switchedDecks.map(({ up, crossings }) => ({ up, cracks: crossings })),

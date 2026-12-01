@@ -761,6 +761,7 @@ export default {
   "hud.switchTarget.bridge": "podul",
   "hud.switchTarget.lift": "liftul",
   "hud.breakableTarget": "Țintă",
+  "hud.breakableStatue": "Statuie",
   "hud.breakableWall": "Zid crăpat",
   "hud.targetDead": "mort",
   "hud.targetEffects": "efectele țintei tale",
