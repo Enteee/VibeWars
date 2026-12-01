@@ -4,9 +4,12 @@ import { describe, expect, it } from "vitest";
 
 import {
   CAPE_BAND_REACH,
+  CAPE_HANGING,
   CAPE_LENGTH,
+  capeDrawState,
   capeJumped,
   capeMotionShape,
+  capeOver,
   newCapeMotion,
   reprimeCapeMotion,
   stepCapeMotion,
@@ -47,8 +50,11 @@ describe("cape motion (#1699)", () => {
     for (const point of cloth) {
       expect(Math.hypot(point.x, point.y)).toBeLessThan(R);
     }
-    // The band sits on the rim behind a body that faces +x.
-    expect((band.from + band.to) / 2).toBeCloseTo(Math.PI);
+    // The band sits on the rim behind a body that faces +x, swayed a little by the wind.
+    const mid = (band.from + band.to) / 2;
+    expect(Math.abs(Math.atan2(Math.sin(mid - Math.PI), Math.cos(mid - Math.PI)))).toBeLessThan(
+      0.3,
+    );
     expect(band.radius).toBeGreaterThan(R);
   });
 
@@ -116,7 +122,92 @@ describe("cape motion (#1699)", () => {
     reprimeCapeMotion(state);
     stepCapeMotion(state, FRAME, { x: 0, y: 0, r: R, vx: 0, vy: 0, wind: 0 });
     expect(state.unfold).toBe(0);
-    expect(Math.hypot(state.nodeX, state.nodeY)).toBeCloseTo(R - 1);
+    // On the rim, give or take the rest wind's sway along the trail.
+    expect(Math.abs(Math.hypot(state.nodeX, state.nodeY) - (R - 1))).toBeLessThan(
+      CAPE_LENGTH * 0.1,
+    );
+  });
+});
+
+describe("the cape layer's draw state (#4312)", () => {
+  const TURN = (12 * Math.PI) / 180;
+
+  /** Step `state` `seconds` at 60 fps; every frame's draw state for a body facing `facing`. */
+  function drawn(
+    state: CapeMotion,
+    seconds: number,
+    vx: number,
+    vy: number,
+    facing: number,
+    wind = 0,
+  ): ReturnType<typeof capeDrawState>[] {
+    const frames = [];
+    for (let i = 0; i < Math.round(seconds / FRAME); i++) {
+      stepCapeMotion(state, FRAME, { x: 0, y: 0, r: R, vx, vy, wind });
+      frames.push(capeDrawState(state, facing));
+    }
+    return frames;
+  }
+
+  it("trails while running, within the turn and stretch it may take", () => {
+    const state = newCapeMotion();
+    const frames = drawn(state, 1, RUN, 0, 0);
+    expect(frames.at(-1)?.state).toBe("trail");
+    for (const frame of frames) {
+      expect(Math.abs(frame.angle)).toBeLessThanOrEqual(TURN + 1e-9);
+      expect(frame.scaleY).toBeGreaterThanOrEqual(0.9 - 1e-9);
+      expect(frame.scaleY).toBeLessThanOrEqual(1.1 + 1e-9);
+    }
+  });
+
+  it("swings round late on a turn, to the side it turned from, then trails again", () => {
+    const state = newCapeMotion();
+    drawn(state, 1, RUN, 0, 0);
+    // +x to +y on screen turns to the body's right: the cape lags on that side.
+    const frames = drawn(state, 1, 0, RUN, Math.PI / 2);
+    expect(frames.slice(0, 6).every((frame) => frame.state === "swing-right")).toBe(true);
+    expect(frames.some((frame) => frame.state === "swing-left")).toBe(false);
+    expect(frames.at(-1)?.state).toBe("trail");
+  });
+
+  it("swings forward past where it hangs when the body stops, and hangs within 1 s", () => {
+    const state = newCapeMotion();
+    drawn(state, 1, RUN, 0, 0);
+    const frames = drawn(state, 1, 0, 0, 0);
+    expect(frames.some((frame) => frame.state === "hang" && frame.scaleY < 1)).toBe(true);
+    expect(frames.at(-1)?.state).toBe("hang");
+    expect(state.unfold).toBeLessThan(0.05);
+  });
+
+  it("sways in the rest wind, hanging, within one state step, out of step by body", () => {
+    const a = newCapeMotion();
+    const b = newCapeMotion();
+    // Facing the camera, its back to -y, the sway across its back shows as a turn.
+    Object.assign(a, { trailX: 0, trailY: -1 });
+    Object.assign(b, { trailX: 0, trailY: -1 });
+    const swayA = drawn(a, 6, 0, 0, Math.PI / 2, 0.1);
+    const swayB = drawn(b, 6, 0, 0, Math.PI / 2, 0.6);
+    for (const frame of [...swayA, ...swayB]) {
+      expect(frame.state).toBe("hang");
+      expect(Math.abs(frame.angle)).toBeLessThanOrEqual(TURN);
+    }
+    const angles = swayA.map((frame) => frame.angle);
+    // It moves, slowly: a sway, not a flap.
+    expect(Math.max(...angles) - Math.min(...angles)).toBeGreaterThan(TURN / 2);
+    for (let i = 1; i < angles.length; i++) {
+      expect(Math.abs((angles[i] ?? 0) - (angles[i - 1] ?? 0))).toBeLessThan(0.01);
+    }
+    expect(
+      swayA.some((frame, i) => Math.abs(frame.angle - (swayB[i]?.angle ?? 0)) > TURN / 2),
+    ).toBe(true);
+  });
+
+  it("draws over the body only when it faces away from the camera", () => {
+    expect(capeOver(-Math.PI / 2)).toBe(true);
+    expect(capeOver(Math.PI / 2)).toBe(false);
+    expect(capeOver(0)).toBe(false);
+    expect(capeOver(Math.PI)).toBe(false);
+    expect(CAPE_HANGING).toEqual({ state: "hang", angle: 0, scaleY: 1 });
   });
 });
 

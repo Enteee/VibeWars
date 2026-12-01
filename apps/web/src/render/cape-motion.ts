@@ -36,9 +36,14 @@ export const CAPE_LENGTH = 17;
 /** Below this study speed the trail keeps the way it last pointed. */
 const TRAIL_SPEED = 3;
 const TRAIL_LAG = 0.06;
-/** Unfolding starts at this study speed, is full at 3/4 of the run, and lags this long. */
+/**
+ * Unfolding starts at this study speed, is full at 3/4 of the run, and
+ * lags this long; folding lags less, so a stopping body's cape swings
+ * forward past where it hangs on its spring (#4312).
+ */
 const UNFOLD_FROM = 4;
 const UNFOLD_LAG = 0.2;
+const FOLD_LAG = 0.06;
 /** The node's spring and its damping ratio. */
 const SPRING = 260;
 const DAMPING = 0.55;
@@ -128,7 +133,8 @@ export function stepCapeMotion(state: CapeMotion, dt: number, body: CapeBody): v
     state.trailY = ty / m;
   }
   const want = smooth((speed - UNFOLD_FROM) / (RUN * 0.75 - UNFOLD_FROM));
-  state.unfold += (want - state.unfold) * (1 - Math.exp(-step / UNFOLD_LAG));
+  const unfoldLag = want < state.unfold ? FOLD_LAG : UNFOLD_LAG;
+  state.unfold += (want - state.unfold) * (1 - Math.exp(-step / unfoldLag));
   // On the trail line, `CAPE_LENGTH` past the rim at full unfold.
   state.rest = body.r - 1;
   state.clock += step;
