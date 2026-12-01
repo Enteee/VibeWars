@@ -20,6 +20,7 @@ import {
   type ParticipantSpec,
   type PlayerBuild,
   type ProfessionId,
+  type StepResult,
   type Vec2,
 } from "@vibewars/game-core";
 
@@ -83,6 +84,8 @@ const FOE_AGGRO_PAST_LEASH = 200;
  * and come back (#3221), so none walks over the pair or the mark.
  */
 const ALLY_AHEAD = 400;
+/** The longest the front (#4524) lasts, won or not: the HUD clock counts it down. */
+export const TUTORIAL_FRONT_SECONDS = 120;
 /** How far round a body the sky must be open, so no deck edge cuts it. */
 const OPEN_CLEARANCE = 40;
 /** The rings searched for an open start, outward from the first pick. */
@@ -436,6 +439,21 @@ export function tutorialWorld(
   };
 }
 
+/**
+ * The front's match (#4524): at `TUTORIAL_FRONT_SECONDS` of sim time it
+ * ends, won or not. A mode whose time-up leaves it running, kill-count
+ * tied into sudden death, ends there a draw: one team forfeits from a
+ * match of only itself, so nobody is left to win.
+ */
+class FrontSimulation extends MatchSimulation {
+  public override step(dt: number): StepResult {
+    const result = super.step(dt);
+    if (this.phase === "active" && this.elapsedSeconds >= TUTORIAL_FRONT_SECONDS) {
+      this.forfeit(0, new Set([0]));
+    }
+    return result;
+  }
+}
 /** Where a tutorial fight stands (#3334): the battlefield it begins on, or the front it ends at. */
 type FightKind = "battlefield" | "front";
 
@@ -482,10 +500,13 @@ function fightOn(
           layers: map.layers,
           participants,
         })
-      : new MatchSimulation({
+      : new FrontSimulation({
           seed,
           ruleset: RULESET,
-          matchRules: mapMatchRules(arenaMap(fight.mapId), map.mode),
+          matchRules: {
+            ...mapMatchRules(arenaMap(fight.mapId), map.mode),
+            timeLimitSeconds: TUTORIAL_FRONT_SECONDS,
+          },
           teamCount: map.descriptor.teamCount,
           walls: map.walls,
           gates: map.gates,
@@ -521,6 +542,8 @@ export interface FrontWorld {
   /** Where the pair arrive: their own side's spawn. */
   readonly arrival: Vec2;
   readonly ground: number;
+  /** The match clock the HUD counts down (#4524): `TUTORIAL_FRONT_SECONDS`. */
+  readonly timeLimitSeconds: number;
 }
 
 /**
@@ -558,5 +581,12 @@ export function frontWorld(
     body(SELF_ID, playerBuild, arrival, undefined),
     body(TUTOR_ID, tutorBuild, tutorAt, bot),
   ]);
-  return { map, simulation, professions, arrival, ground: structure.ground };
+  return {
+    map,
+    simulation,
+    professions,
+    arrival,
+    ground: structure.ground,
+    timeLimitSeconds: TUTORIAL_FRONT_SECONDS,
+  };
 }

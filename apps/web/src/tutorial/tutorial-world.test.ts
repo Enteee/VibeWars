@@ -24,8 +24,10 @@ import {
   TUTOR_ID,
   TUTOR_PROFESSIONS,
   TUTORIAL_HEAL,
+  TUTORIAL_FRONT_SECONDS,
   TUTORIAL_HEAL_SLOT,
   FOE_KEEP_OFF,
+  body,
   drawTutorProfession,
   frontWorld,
   inOpenView,
@@ -464,6 +466,43 @@ describe("frontWorld (#3334)", () => {
     }
     expect(nearest).toBeLessThan(start / 2);
   }, 60_000);
+
+  // #4524: nobody able to win, as two idle bodies, the front still ends at
+  // 2:00 of sim time, whatever the map's mode: kill-count tied at time goes
+  // to sudden death, which only the cap ends. ~2,400 ticks of two bodies on
+  // every map the menu can pin (#4356), at its largest: guild-battle too.
+  const capped = arenaIds().flatMap((mapId) => {
+    const sizes = arenaMap(mapId)?.teamSizes ?? [];
+    return sizes.length === 0 ? [] : [{ mapId, size: Math.max(...sizes) }];
+  });
+  it.each(capped)("ends by its time limit on $mapId", ({ mapId, size }) => {
+    const { simulation, timeLimitSeconds } = frontWorld(
+      `capped-${mapId}`,
+      mapId,
+      size,
+      tutorialPlayerBuild(),
+      tutorialPlayerBuild(),
+    );
+    expect(timeLimitSeconds).toBe(TUTORIAL_FRONT_SECONDS);
+    const foe = [...simulation.participants()].find((each) => each.combatant.team === 1);
+    for (const each of [...simulation.participants()]) {
+      if (each.id !== SELF_ID) {
+        simulation.remove(each.id);
+      }
+    }
+    simulation.add({
+      ...body("idle-foe", tutorialPlayerBuild(), foe?.position ?? { x: 0, y: 0 }, undefined),
+      team: 1,
+    });
+    while (
+      simulation.phase === "active" &&
+      simulation.elapsedSeconds < 2 * TUTORIAL_FRONT_SECONDS
+    ) {
+      simulation.step(TICK);
+    }
+    expect(simulation.phase).toBe("finished");
+    expect(simulation.elapsedSeconds).toBeLessThanOrEqual(TUTORIAL_FRONT_SECONDS + TICK);
+  });
 });
 
 describe("the tutorial on every map the menu background pins (#4356)", () => {

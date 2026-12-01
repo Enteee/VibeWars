@@ -10,7 +10,7 @@ Utan hårdvaruacceleration av grafiken ritas arenan utan sina ljus och skuggor, 
 
 ## Guiden
 
-Första gången du öppnar VibeWars erbjuder spelet en kort guide: en promenad genom en kanjon som lär dig att röra dig och slåss. Sedan fortsätter den i menyn, ett steg i taget: byt din karaktärs inriktning, bygg ett lag på två, se vad varje läge är till för och ställ laget i kö till en första 2v2-match på Lagarena. Medan ett steg pekar på en kontroll är resten av menyn nedtonad. Du kan hoppa över guiden när som helst med **Hoppa över guiden**. Du kan spela den igen när som helst via **Hjälp → Starta om guiden**, i menyn.
+Första gången du öppnar VibeWars erbjuder spelet en kort guide: en promenad genom en kanjon som lär dig att röra dig och slåss. Sedan fortsätter den i menyn, ett steg i taget: byt din karaktärs inriktning, bygg ett lag på två, se vad varje läge är till för och ställ laget i kö till en första 2v2-match på Lagarena. Medan ett steg pekar på en kontroll är resten av menyn nedtonad. Du kan hoppa över guiden när som helst med **Hoppa över guiden**. Du kan spela den igen när som helst via **Hjälp → Starta om guiden**, i menyn. Vandringen genom ravinen slutar med en sista strid som varar högst två minuter.
 
 ## Lägesraden
 

@@ -10,7 +10,7 @@ Sin aceleración gráfica por hardware, la arena se dibuja sin sus luces ni somb
 
 ## El tutorial
 
-La primera vez que abres VibeWars, te ofrece un tutorial corto: un paseo por un cañón que te enseña a moverte y a luchar. Después sigue en el menú, paso a paso: cambia la especialización de tu personaje, crea un equipo de dos, mira para qué sirve cada modo y pon ese equipo en la cola para una primera partida 2v2 de Arena por equipos. Mientras un paso señala un control, el resto del menú queda atenuado. Puedes saltarte el tutorial en cualquier momento con **Saltar tutorial**. Puedes volver a jugarlo cuando quieras desde **Ayuda → Reiniciar tutorial**, en el menú.
+La primera vez que abres VibeWars, te ofrece un tutorial corto: un paseo por un cañón que te enseña a moverte y a luchar. Después sigue en el menú, paso a paso: cambia la especialización de tu personaje, crea un equipo de dos, mira para qué sirve cada modo y pon ese equipo en la cola para una primera partida 2v2 de Arena por equipos. Mientras un paso señala un control, el resto del menú queda atenuado. Puedes saltarte el tutorial en cualquier momento con **Saltar tutorial**. Puedes volver a jugarlo cuando quieras desde **Ayuda → Reiniciar tutorial**, en el menú. El paseo por el cañón termina con una última pelea que dura como mucho dos minutos.
 
 ## La barra de modos
 
