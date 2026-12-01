@@ -334,7 +334,11 @@ export function roughenPolygon(
   const overlaps = (p: readonly Vec2[], q: readonly Vec2[]): boolean =>
     shapesOverlap({ kind: "polygon", points: p }, { kind: "polygon", points: q });
   const apart = (options.apart ?? []).filter((other) => !overlaps(points, other));
-  for (let halvings = 0, amplitude = A * (options.scale ?? 1); halvings <= HALVINGS; halvings++, amplitude /= 2) {
+  for (
+    let halvings = 0, amplitude = A * (options.scale ?? 1);
+    halvings <= HALVINGS;
+    halvings++, amplitude /= 2
+  ) {
     const moved = cut.map((point, index) => {
       const towards = normal(index);
       const { width, height } = options.within;
