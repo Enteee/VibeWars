@@ -321,7 +321,7 @@ describe("ArenaScene tunnel cutaway (#3272)", () => {
     const scene = Object.assign(new ArenaScene(), {
       snapshot: { structure, actors: [self] },
       tunnelCovers: new Map([[0, cover]]),
-      decksOverTunnels: new Map([[0, [wallOver]]]),
+      wallsOverTunnels: new Map([[0, [wallOver]]]),
       structureGraphics: new Map([["wall", tunnelWall]]),
       breakableDrawings: new Map([
         ["ice-wall", { graphics: iceOver }],
@@ -347,6 +347,83 @@ describe("ArenaScene tunnel cutaway (#3272)", () => {
     scene.cutAwayTunnels(0.016);
     expect(wallOver.alpha).toBe(1);
     expect(iceOver.alpha).toBe(1);
+  });
+
+  it("fades the wall over a tunnel, not its cover, while Alt shows its outline from outside (#4544)", () => {
+    const { structure } = mapStructure("tutorial-canyon");
+    const fading = (): { alpha: number; setAlpha(alpha: number): unknown } => ({
+      alpha: 1,
+      setAlpha(alpha: number) {
+        this.alpha = alpha;
+        return this;
+      },
+    });
+    const cover = { ground: fading(), seam: { ...fading(), visible: false }, grain: [fading()] };
+    const [box, stone, deck, paving] = [fading(), fading(), fading(), fading()];
+    const self = { team: "self", position: { x: 2440, y: 1200 }, layer: structure.ground };
+    let altHeld = false;
+    const scene = Object.assign(new ArenaScene(), {
+      snapshot: { structure, actors: [self] },
+      tunnelCovers: new Map([[0, cover]]),
+      wallsOverTunnels: new Map([[0, [box]]]),
+      wallTexturesOverTunnels: new Map([[0, [stone]]]),
+      decksOverTunnels: new Map([[0, [deck]]]),
+      pavingDrawn: { overTunnels: new Map([[0, [paving]]]) },
+      alt: { held: () => altHeld, dispose: () => undefined },
+      heldBelow: () => false,
+      reducedMotion: true,
+    }) as unknown as { cutAwayTunnels(dt: number): void };
+
+    expect(structure.tunnels).toHaveLength(1);
+    scene.cutAwayTunnels(0.016);
+    expect([box.alpha, stone.alpha]).toEqual([1, 1]);
+
+    altHeld = true;
+    scene.cutAwayTunnels(0.016);
+    expect(box.alpha).toBeLessThan(1);
+    expect(stone.alpha).toBe(box.alpha);
+    // Alt shows the tunnel's shape, never what is in it.
+    expect([cover.ground.alpha, cover.grain[0]?.alpha, deck.alpha, paving.alpha]).toEqual([
+      1, 1, 1, 1,
+    ]);
+
+    altHeld = false;
+    scene.cutAwayTunnels(0.016);
+    expect([box.alpha, stone.alpha]).toEqual([1, 1]);
+  });
+
+  it("leaves every cover piece of an arena map whole under Alt: no wall is over its tunnels (#4544)", () => {
+    const { structure } = mapStructure("arena-long-hall");
+    const fading = (): { alpha: number; setAlpha(alpha: number): unknown } => ({
+      alpha: 1,
+      setAlpha(alpha: number) {
+        this.alpha = alpha;
+        return this;
+      },
+    });
+    const covers = structure.tunnels.map(() => ({
+      ground: fading(),
+      seam: { ...fading(), visible: false },
+      grain: [fading()],
+    }));
+    const decks = structure.tunnels.map(() => fading());
+    const self = { team: "self", position: { x: 2400, y: 600 }, layer: structure.ground };
+    const scene = Object.assign(new ArenaScene(), {
+      snapshot: { structure, actors: [self] },
+      tunnelCovers: new Map(covers.map((cover, at) => [at, cover])),
+      decksOverTunnels: new Map(decks.map((deck, at) => [at, [deck]])),
+      alt: { held: () => true, dispose: () => undefined },
+      heldBelow: () => false,
+      reducedMotion: true,
+    }) as unknown as { cutAwayTunnels(dt: number): void };
+
+    scene.cutAwayTunnels(0.016);
+    expect(covers.every(({ seam }) => seam.alpha === 1)).toBe(true);
+    expect(
+      [...covers.flatMap(({ ground, grain }) => [ground, ...grain]), ...decks].map(
+        ({ alpha }) => alpha,
+      ),
+    ).toEqual([...covers.flatMap(() => [1, 1]), ...decks.map(() => 1)]);
   });
 
   it("gives a walked-under top over the viewer's tunnel the lower of its two fades (#3352)", async () => {
