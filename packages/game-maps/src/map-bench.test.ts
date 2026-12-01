@@ -129,7 +129,7 @@ describe("the nav graph on every map (#2544)", () => {
     [...loadAllMaps(), ...mapsIn("training"), ...mapsIn("tutorial")].map(
       (map) => [map.id, map] as const,
     ),
-  )("%s has at most 600 nav nodes", (_, map) => {
+  )(`%s has at most ${String(MAX_NAV_NODES)} nav nodes`, (_, map) => {
     const finder = layeredFinder(map, MINIMAL_GW_INSPIRED_PVP_V1.collision.playerRadius);
     expect(finder.nodeCount).toBeLessThanOrEqual(MAX_NAV_NODES);
   });
