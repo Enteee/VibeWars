@@ -1,4 +1,5 @@
 import type { GateBlocks, Vec2 } from "@vibewars/game-core";
+import type { GateLook } from "@vibewars/game-maps/schema";
 import { wallToSegments } from "@vibewars/game-maps/geometry";
 import type { MapDescriptor, WallDescriptor } from "@vibewars/game-protocol";
 
@@ -8,14 +9,24 @@ import type { MapDescriptor, WallDescriptor } from "@vibewars/game-protocol";
  * index for the same element.
  */
 export interface WorldPlaces {
-  readonly gates: readonly { readonly at: Vec2; readonly blocks: GateBlocks }[];
+  readonly gates: readonly {
+    readonly at: Vec2;
+    readonly blocks: GateBlocks;
+    /** A drawbridge lands with its own BANG (#4582). */
+    readonly look: GateLook;
+  }[];
   readonly switches: readonly Vec2[];
   readonly breakables: readonly Vec2[];
 }
 
-export function worldPlacesOf(map: MapDescriptor): WorldPlaces {
+/** `gateLooks` by the gate index, as the map structure lists them. */
+export function worldPlacesOf(map: MapDescriptor, gateLooks: readonly GateLook[]): WorldPlaces {
   return {
-    gates: map.gates.map((gate) => ({ at: middleOf(gate.wall), blocks: gate.blocks })),
+    gates: map.gates.map((gate, at) => ({
+      at: middleOf(gate.wall),
+      blocks: gate.blocks,
+      look: gateLooks[at] ?? "door",
+    })),
     switches: map.switches.map((lever) => lever.position),
     breakables: map.breakables.map((breakable) => middleOf(breakable.wall)),
   };

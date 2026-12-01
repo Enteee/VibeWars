@@ -751,7 +751,11 @@ export function createTrainingPanel(): TrainingPanel {
       structure: switchedStructure(setup.structure.structure),
       shrines: mapShrines(setup.map.id, setup.map.teamCount),
       // The same sounds as a match (#112), muted by the same M.
-      sounds: attachMatchSounds(connection, soundPlayer(), worldPlacesOf(setup.map)),
+      sounds: attachMatchSounds(
+        connection,
+        soundPlayer(),
+        worldPlacesOf(setup.map, setup.structure.gateLooks),
+      ),
       music: attachMatchMusic(connection, {
         screen: "training",
         // Every editor the panel sits in is as deep as the Character Builder.
