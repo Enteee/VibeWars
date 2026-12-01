@@ -152,6 +152,32 @@ function alongDropOff(from: Vec2, to: Vec2): Vec2[] {
   }));
 }
 
+/** How far water keeps from a ramp or stair (#4381): room for a player stepping off it. */
+const STEP_OFF = 2 * MINIMAL_GW_INSPIRED_PVP_V1.collision.playerRadius;
+
+/** How far under a deck's edge water may reach (#4381): its foot may stand on the bank. */
+const DECK_FOOT = 2;
+
+/** `points` with every side moved `by` outwards, inwards if negative, its corners mitred. */
+function grown(points: readonly Vec2[], by: number): Vec2[] {
+  const twiceArea = points.reduce((sum, a, index) => {
+    const b = points[(index + 1) % points.length] ?? a;
+    return sum + a.x * b.y - b.x * a.y;
+  }, 0);
+  // A side's outward normal, whichever way round the outline runs.
+  const normal = (a: Vec2, b: Vec2): Vec2 => {
+    const length = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+    const sign = twiceArea > 0 ? 1 : -1;
+    return { x: (sign * (b.y - a.y)) / length, y: (sign * (a.x - b.x)) / length };
+  };
+  return points.map((point, index) => {
+    const n1 = normal(points[(index + points.length - 1) % points.length] ?? point, point);
+    const n2 = normal(point, points[(index + 1) % points.length] ?? point);
+    const miter = by / Math.max(0.25, 1 + n1.x * n2.x + n1.y * n2.y);
+    return { x: point.x + (n1.x + n2.x) * miter, y: point.y + (n1.y + n2.y) * miter };
+  });
+}
+
 /** Whether every corner of `inner` is inside `outer`, by crossings. */
 function allInside(inner: readonly Vec2[], outer: readonly Vec2[]): boolean {
   return inner.every((point) => {
@@ -338,11 +364,15 @@ function roughenWith(
     // A ramp's corners: an edge or water beside one never swings across it.
     ...map.transitions.flatMap(({ area }) => shapeVertices(area)),
   ];
-  // What water never grows over, by layer: ramps and stairs, gates, breakable walls, the start line.
+  // What water never grows over, by layer: ramps and stairs with room to step off them, any
+  // deck over it but its very foot, gates, breakable walls, the start line.
   const dry = (layer: number): Vec2[][] => [
     ...map.transitions
       .filter(({ from, to }) => from === layer || to === layer)
-      .map(({ area }) => shapeVertices(area)),
+      .map(({ area }) => grown(shapeVertices(area), STEP_OFF)),
+    ...map.decks
+      .filter((deck) => deck.layer > layer)
+      .map(({ footprint }) => grown(shapeVertices(footprint), -DECK_FOOT)),
     ...[...map.gates, ...(map.breakables ?? [])]
       .filter(({ wall }) => wall.layer === layer)
       .map(({ wall }) => shapeVertices(wall)),
