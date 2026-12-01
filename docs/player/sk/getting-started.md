@@ -37,7 +37,7 @@ PvX a nesie jeho názov.
 2. Vyber **hlavné povolanie**, teda to, čím tvoja postava predovšetkým je,
    a **vedľajšie povolanie**, ktoré ti požičia svoje schopnosti, ale nie
    svoj hlavný atribút.
-   V zápase ukazuje odznak nad každou postavou ikonu jej hlavného povolania vo farbe jej vedľajšieho povolania.
+   Kdekoľvek sa postava ukazuje, v zápase, v ponukách aj v rozhraní, je ikonou jej povolania ikona jej hlavného povolania vo farbe jej vedľajšieho povolania, bez vedľajšieho bledá.
 3. Naplň **lištu schopností** ôsmimi schopnosťami z knižnice schopností.
 4. Rozdeľ **body atribútov**. Atribút posilňuje schopnosti, ktoré ho
    používajú; čísla v popise schopnosti sa menia podľa toho, ako body

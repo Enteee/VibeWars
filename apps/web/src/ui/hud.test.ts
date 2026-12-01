@@ -54,7 +54,7 @@ import {
   targetHealthLabel,
   targetHealthPercent,
   targetEffectRows,
-  targetProfessionIcons,
+  targetProfessions,
   targetChainIcon,
   targetWeaponIcon,
 } from "./hud.js";
@@ -1885,7 +1885,7 @@ describe("muteButtonState", () => {
   });
 });
 
-describe("targetProfessionIcons (#281)", () => {
+describe("targetProfessions (#281, #4520)", () => {
   const target = (
     primaryProfession: PlayerSnapshot["primaryProfession"],
     secondaryProfession: PlayerSnapshot["secondaryProfession"],
@@ -1934,19 +1934,20 @@ describe("targetProfessionIcons (#281)", () => {
     statuses: [],
   });
 
-  it("shows the primary, then the secondary, each named for alt and title", () => {
-    const icons = targetProfessionIcons(target("warrior", "monk"));
-    expect(icons.map((icon) => icon.name)).toEqual(["Warrior", "Monk"]);
-    expect(icons[0]?.src).toMatch(/icons\/profession\/warrior\.svg$/);
-    expect(icons[1]?.src).toMatch(/icons\/profession\/monk\.svg$/);
+  it("gives the primary and the secondary, for one glyph", () => {
+    expect(targetProfessions(target("warrior", "monk"))).toEqual({
+      primary: "warrior",
+      secondary: "monk",
+    });
   });
 
-  it("shows the primary alone with no secondary, and nothing with no profession", () => {
-    expect(targetProfessionIcons(target("ranger", undefined)).map((icon) => icon.name)).toEqual([
-      "Ranger",
-    ]);
-    expect(targetProfessionIcons(target(undefined, undefined))).toEqual([]);
-    expect(targetProfessionIcons(undefined)).toEqual([]);
+  it("gives the primary alone with no secondary, and nothing with no profession", () => {
+    expect(targetProfessions(target("ranger", undefined))).toEqual({
+      primary: "ranger",
+      secondary: undefined,
+    });
+    expect(targetProfessions(target(undefined, undefined))).toBeUndefined();
+    expect(targetProfessions(undefined)).toBeUndefined();
   });
 });
 

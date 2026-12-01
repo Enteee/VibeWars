@@ -612,6 +612,7 @@ import {
 } from "./body-painter.js";
 import type { Point } from "./weapon-mark-geometry.js";
 import { uploadCanvasRect } from "./canvas-rect-upload.js";
+import { professionGlyphTint } from "./profession-colours.js";
 import type {
   ArenaSnapshot,
   FloatingText,
@@ -798,8 +799,7 @@ const INK = "#d7dee8";
  */
 const TEXT_EDGE = "#0b0f14";
 const DEAD_INK = "#4a5464";
-/** The same two inks as tints, for the profession glyph before a name (#281). */
-const INK_TINT = 0xd7dee8;
+/** The dead ink as a tint, for the profession glyph before a corpse's name (#281). */
 const DEAD_INK_TINT = 0x4a5464;
 /**
  * The name a click would hit (#2738): the target ring's yellow, so what
@@ -4686,8 +4686,8 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   /**
-   * The glyph before `actor`'s name (#281): shown with the name, greyed with
-   * a corpse's. Its frame and tint are set only when they change, as the
+   * The glyph before `actor`'s name (#281): shown with the name, filled in
+   * its secondary's colour (#4520), greyed with a corpse's. Its frame and tint are set only when they change, as the
    * label's colour is, so a steady frame re-uploads nothing.
    */
   private updateNameGlyph(
@@ -4713,7 +4713,11 @@ export class ArenaScene extends Phaser.Scene {
     if (glyph.frame.name !== frame) {
       glyph.setFrame(frame);
     }
-    const tint = hovered ? HOVER_INK_TINT : actor.dead ? DEAD_INK_TINT : INK_TINT;
+    const tint = hovered
+      ? HOVER_INK_TINT
+      : actor.dead
+        ? DEAD_INK_TINT
+        : professionGlyphTint(actor.secondaryProfession);
     if (glyph.tint !== tint) {
       glyph.setTint(tint);
     }

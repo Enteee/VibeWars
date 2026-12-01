@@ -1134,8 +1134,10 @@ body {
   opacity: 1;
 }
 
-/* The target's professions, before its name, at the panel's line height (#281). */
-.hud-target-professions img {
+/* The target's professions, one glyph (#4520), then its weapon, before
+   its name, at the panel's line height (#281). */
+.hud-target-professions img,
+.hud-target-professions .profession-glyph {
   width: 1.1em;
   height: 1.1em;
   margin-inline-end: 0.25em;
@@ -2988,16 +2990,6 @@ body:has(> .splash) #menu-background::after {
   display: inline-flex;
   gap: 0.1rem;
   align-items: center;
-}
-
-.match-player-icon {
-  width: 18px;
-  height: 18px;
-}
-
-.match-player-icon.is-unknown {
-  text-align: center;
-  line-height: 18px;
 }
 
 .match-more {
@@ -7491,41 +7483,24 @@ button.skill-group-header > .skill-group-rank {
   color: var(--ink-dim);
 }
 
-/* The preview circle: the same shape and colour the arena draws for you. */
-.character-dot {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: 0 0 auto;
-  border-radius: 50%;
-  background: var(--dot-colour, var(--accent));
-  color: #07111c;
-  user-select: none;
-}
-
-/* A profession glyph (#1785): its SVG masks a tint, as the arena tints it. */
-.character-dot-glyph {
-  display: block;
+/* A character's professions (#4520): the primary's SVG masks the
+   secondary's colour, as the arena tints a figure's badge. */
+.profession-glyph {
+  display: inline-block;
   mask-repeat: no-repeat;
   mask-position: center;
   mask-size: contain;
 }
 
-/* The secondary's glyph on a dark disc over the lower right rim. */
-.character-dot-secondary {
-  position: absolute;
-  inset-inline-end: -3px;
-  bottom: -3px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-}
-
 /* A random starter build is not a character, so it reads as a placeholder
    rather than pretending to be one. */
 .character-dot.is-house {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  user-select: none;
   width: 28px;
   height: 28px;
   background: transparent;
@@ -7757,7 +7732,7 @@ button.skill-group-header > .skill-group-rank {
   background: var(--figure) center / contain no-repeat;
 }
 
-/* The primary's colour, laid over the figure through its own shape. */
+/* The secondary's colour, pale with none (#4520), laid over the figure through its own shape. */
 .paper-doll-figure::after {
   content: "";
   background: var(--tint, var(--ink-dim));
@@ -9145,7 +9120,7 @@ body:has(#screens[style*="none"]) .now-playing {
   display: none;
 }
 
-.party-row-professions img {
+.party-row-professions .profession-glyph {
   width: 1em;
   height: 1em;
   margin-inline-end: 0.2em;

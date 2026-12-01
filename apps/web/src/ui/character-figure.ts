@@ -24,7 +24,6 @@ import { paintFigureGround, type Painter, type StandingBody } from "../render/bo
 import {
   STACK_BADGE_FILL,
   STACK_BADGE_RIM,
-  STACK_GLYPH_TINT,
   STACK_HEIGHT,
   STACK_OUTLINE_WIDTH,
   bucketFacing,
@@ -45,6 +44,7 @@ import {
   type BodyStackLook,
 } from "../render/stack-atlas.js";
 import { WARRIOR_OUTFIT } from "../render/profession-outfits.js";
+import { professionGlyphTint } from "../render/profession-colours.js";
 import { AVERAGE_BODY, HEIGHT_SCALE } from "../render/figure-body.js";
 import type { FigureBody } from "../cosmetics/body.js";
 import { ownBody } from "../cosmetics/view.js";
@@ -377,12 +377,14 @@ export function canvasPainter(context: CanvasRenderingContext2D): Painter {
 
 /**
  * The primary profession's glyph as the arena tints it on a figure's
- * badge (#1037, ADR-0057): `glyph` filled pale, its alpha kept, as Phaser's fill
- * tint does, `pixels` wide; `undefined` with no 2D context.
+ * badge (#1037, ADR-0057): `glyph` filled in `colour`, a
+ * `professionGlyphTint` (#4520), its alpha kept, as Phaser's fill tint
+ * does, `pixels` wide; `undefined` with no 2D context.
  */
 export function tintedGlyph(
   glyph: HTMLImageElement,
   pixels: number,
+  colour: number,
 ): HTMLCanvasElement | undefined {
   const tinted = document.createElement("canvas");
   tinted.width = pixels;
@@ -393,7 +395,7 @@ export function tintedGlyph(
   }
   tint.drawImage(glyph, 0, 0, pixels, pixels);
   tint.globalCompositeOperation = "source-in";
-  tint.fillStyle = cssColour(STACK_GLYPH_TINT);
+  tint.fillStyle = cssColour(colour);
   tint.fillRect(0, 0, pixels, pixels);
   return tinted;
 }
@@ -452,7 +454,10 @@ export function createCharacterFigure(
     context.clearRect(0, 0, FIGURE_FRAME, FIGURE_FRAME);
     paintFigure(painter, context, body, look, "stand", decor, () => {
       const size = Math.round(BODY_GLYPH_SIZE * perUnit);
-      const tinted = glyph === undefined ? undefined : tintedGlyph(glyph, size);
+      const tinted =
+        glyph === undefined
+          ? undefined
+          : tintedGlyph(glyph, size, professionGlyphTint(look.secondary));
       if (tinted !== undefined) {
         drawBodyGlyph(context, decor.badge, tinted);
       }

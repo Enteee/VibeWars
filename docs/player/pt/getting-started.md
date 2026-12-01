@@ -36,7 +36,7 @@ por último: uma build PvX, com o nome dela.
 2. Escolha uma **profissão primária**, o que seu personagem é
    principalmente, e uma **profissão secundária**, que empresta as
    habilidades dela, mas não o atributo primário.
-   Numa partida, o emblema sobre cada personagem mostra o ícone da sua profissão primária na cor da sua profissão secundária.
+   Onde quer que um personagem apareça, numa partida, nos menus ou na interface, o ícone da sua profissão é o da sua profissão primária na cor da sua profissão secundária, ou pálido se não tiver.
 3. Preencha a **Barra de habilidades** com oito habilidades da biblioteca
    de habilidades.
 4. Gaste seus **pontos de atributo**. Um atributo deixa mais fortes as

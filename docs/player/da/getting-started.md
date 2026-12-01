@@ -35,7 +35,7 @@ din første start trak, altid sidst: et PvX-build, opkaldt efter det.
 1. Tryk på **Ny figur**.
 2. Vælg en **primær klasse**, det din figur primært er, og en **sekundær
    klasse**, som låner dig sine evner, men ikke sin primære attribut.
-   I en kamp viser mærket over hver karakter ikonet for dens primære klasse i farven fra dens sekundære klasse.
+   Overalt hvor en karakter vises, i en kamp, i menuerne og i brugerfladen, er dens klasseikon ikonet for dens primære klasse i farven fra dens sekundære klasse, eller blegt uden en sekundær.
 3. Fyld **evnebjælken** med otte evner fra evnebiblioteket.
 4. Brug dine **attributpoint**. En attribut gør de evner, der bruger den,
    stærkere; tallene i en evnes beskrivelse ændrer sig, mens du bruger

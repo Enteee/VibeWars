@@ -38,7 +38,7 @@ build, amelyről a nevét kapta.
 2. Válassz egy **elsődleges kasztot**, ami a karaktered főként, és egy
    **másodlagos kasztot**, amely kölcsönadja a készségeit, de az
    elsődleges tulajdonságát nem.
-   Meccsen minden karakter feletti jelvény az elsődleges kasztja ikonját mutatja a másodlagos kasztja színében.
+   Bárhol látszik egy karakter, meccsen, a menükben vagy a felületen, a kasztja ikonja az elsődleges kasztjáé a másodlagos kasztja színében, vagy halvány, ha nincs másodlagos.
 3. Töltsd fel a **Készségsávot** nyolc készséggel a készségkönyvtárból.
 4. Költsd el a **tulajdonságpontjaidat**. Egy tulajdonság erősebbé teszi
    az azt használó készségeket; a készség leírásában lévő számok

@@ -24,7 +24,7 @@ import {
   setRune,
   type RuneChoice,
 } from "./gear-editor.js";
-import { PROFESSION_COLOUR } from "../render/profession-colours.js";
+import { professionGlyphTint } from "../render/profession-colours.js";
 import { cssColour } from "./character-preview.js";
 import { gearIconImg, insigniaIcon, runeIcon } from "./icons.js";
 import { button, h, syncList } from "./kit.js";
@@ -457,7 +457,10 @@ export function mountPaperDoll(context: PaperDollContext): PaperDoll {
     isOpen: () => open !== undefined,
     close,
     update(character) {
-      figure.style.setProperty("--tint", cssColour(PROFESSION_COLOUR[character.primaryProfession]));
+      figure.style.setProperty(
+        "--tint",
+        cssColour(professionGlyphTint(character.secondaryProfession)),
+      );
 
       for (const piece of pieces) {
         const worn = character.equipment.armor[piece.slot];

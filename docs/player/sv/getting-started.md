@@ -37,7 +37,7 @@ en PvX-build, uppkallad efter den.
 2. Välj ett **primärt yrke**, det din karaktär huvudsakligen är, och ett
    **sekundärt yrke**, som lånar ut sina förmågor till dig men inte sitt
    primära attribut.
-   I en match visar märket ovanför varje karaktär ikonen för dess primära yrke i färgen för dess sekundära yrke.
+   Var en karaktär än visas, i en match, i menyerna eller i gränssnittet, är dess yrkesikon ikonen för dess primära yrke i färgen för dess sekundära yrke, eller blek utan ett sekundärt.
 3. Fyll **förmågeraden** med åtta förmågor från förmågebiblioteket.
 4. Fördela dina **attributpoäng**. Ett attribut gör förmågorna som
    använder det starkare; siffrorna i en förmågas beskrivning ändras
