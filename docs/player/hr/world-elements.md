@@ -112,10 +112,10 @@ njega. To što si više ne mijenja ni tvoj domet ni štetu.
 
 ## Tuneli
 
-![Odozgo tunel označava šav s rešetkastim prorezima; isprekidani krug je igrač u njemu](../img/layers-tunnel.png)
+![Uz držan Alt crta pokazuje kuda vodi tunel; isprekidani krug je igrač u njemu](../img/layers-tunnel.png)
 
-Neki prolazi vode ispod zemlje. Odozgo udubljeni šav s prorezima rešetke
-pokazuje kuda takav prolaz vodi, a svjetla na njegova dva kraja se
+Neki prolazi vode ispod zemlje. Drži **Alt**, ili na zaslonu osjetljivom
+na dodir drži prst, da vidiš kuda vode. Svjetla na dva kraja tunela se
 podudaraju: siđeš li kod toplog svjetla, izlaziš kod toplog svjetla.
 
 ## Vrijeme i ugođaj

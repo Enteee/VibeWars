@@ -49,6 +49,7 @@ Ces touches sont fixes :
 - **Clic gauche** au sol pour y marcher. Sans Shift, le bouton gauche ne fait
   que marcher.
 - Sur les cartes à plateformes surélevées, un clic gauche mène à la surface visible, et **Alt + clic gauche** au sol en dessous. Un anneau sous le curseur indique une plateforme, un anneau en pointillés le sol. Au-dessus d'un tunnel, un clic gauche mène au niveau où vous êtes. **Alt + clic gauche** ne mène jamais au-dessus du niveau où vous vous tenez : depuis le sol, il mène dans le tunnel, et dans un tunnel, il y reste.
+- Maintiens **Alt** pour voir les tunnels sous le sol.
 
 ![Un anneau plein marque un clic sur la plateforme, un anneau en pointillés un clic sur le sol en dessous](../img/alt-click.png)
 
@@ -88,6 +89,7 @@ Sur un téléphone ou une tablette, en match et sur le terrain d'entraînement :
   Une touche sur toi-même fait marcher jusqu'à cet endroit, ou cible le
   socle du drapeau ou le levier sur lequel tu te tiens.
 - **Appuie longuement** pour marcher jusqu'au sol sous une corniche ou un pont, comme Alt+clic.
+- **Appuyer longuement** montre aussi les tunnels sous le sol.
 - **Fais glisser** un doigt pour regarder autour de toi ; relâche et la vue
   revient vers toi en douceur. **Pince** pour zoomer.
 - **Touche** une compétence de la barre pour l'utiliser sur ta cible.

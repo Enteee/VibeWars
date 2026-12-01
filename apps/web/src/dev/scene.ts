@@ -173,6 +173,9 @@ export async function showScene(parent: HTMLElement, scene: DiagramScene): Promi
   // A still scene is shot with its zones' materials (#4311), which come after the floor.
   await viewport.scene.zonesLoaded();
   viewport.scene.setFixedMarkers(scene.markers);
+  if (scene.altHeld === true) {
+    viewport.scene.setHeldBelow(() => true);
+  }
   const live = BENCH_SCENES.includes(scene);
   viewport.scene.setCreatureFigures(!new URLSearchParams(window.location.search).has("discs"));
   let framesSince = -1;

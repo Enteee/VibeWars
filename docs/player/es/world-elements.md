@@ -116,12 +116,12 @@ tu alcance ni tu daño.
 
 ## Túneles
 
-![Desde arriba, una juntura con rejillas marca un túnel; el anillo discontinuo es un jugador dentro de él](../img/layers-tunnel.png)
+![Con Alt pulsado, una línea muestra por dónde va un túnel; el anillo discontinuo es un jugador dentro de él](../img/layers-tunnel.png)
 
-Algunos pasadizos van bajo tierra. Desde arriba, una junta hundida con
-ranuras de rejilla marca por dónde va uno, y las luces de sus dos
-extremos coinciden: si bajas junto a una luz cálida, sales junto a una
-luz cálida.
+Algunos pasadizos van bajo tierra. Mantén pulsado **Alt**, o mantén el
+dedo en una pantalla táctil, para ver por dónde van. Las luces de los
+dos extremos de un túnel coinciden: si bajas junto a una luz cálida,
+sales junto a una luz cálida.
 
 ## Puentes levadizos, puentes de cuerda y pasadizos ocultos
 

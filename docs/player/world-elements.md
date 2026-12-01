@@ -110,10 +110,10 @@ higher up does not change your range or your damage.
 
 ## Tunnels
 
-![From above, a seam with grating slots marks a tunnel; the dashed ring is a player down in it](img/layers-tunnel.png)
+![With Alt held, a line shows where a tunnel runs; the dashed ring is a player down in it](img/layers-tunnel.png)
 
-Some passages run under the ground. From above, a recessed seam with
-grating slots marks where one runs, and the lights at its two ends
+Some passages run under the ground. Hold **Alt**, or press and hold on a
+touch screen, to see where they run. The lights at a tunnel's two ends
 match: go down by a warm light and you come out by a warm light.
 
 ## Drawbridges, rope bridges and hidden passages

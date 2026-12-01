@@ -32,6 +32,7 @@ Questi tasti sono fissi:
 
 - **Clic sinistro** sul terreno per camminare fin lì. Senza Shift, il tasto sinistro serve solo a camminare.
 - Nelle mappe con piattaforme rialzate, il clic sinistro porta alla superficie che vedi e **Alt + clic sinistro** al terreno sottostante. Un anello sotto il cursore indica una piattaforma, uno tratteggiato il terreno. Sopra un tunnel, un clic sinistro va al livello in cui sei. **Alt + clic sinistro** non va mai sopra il livello su cui ti trovi: dal terreno va nel tunnel, e in un tunnel resta lì.
+- Tieni premuto **Alt** per vedere i tunnel sotto il terreno.
 
 ![Un anello pieno segna un clic sulla piattaforma, uno tratteggiato un clic sul suolo sottostante](../img/alt-click.png)
 
@@ -58,6 +59,7 @@ Su un telefono o un tablet, in partita e nel campo di allenamento:
   cammina fino a quel punto, oppure bersaglia la base bandiera o la leva su
   cui ti trovi.
 - **Tieni premuto** per camminare fino al terreno sotto una sporgenza o un ponte, come Alt+clic.
+- **Tenere premuto** mostra anche i tunnel sotto il terreno.
 - **Trascina** un dito per guardarti intorno; rilascia e la visuale torna su
   di te. **Pizzica** per zoomare.
 - **Tocca** un'abilità nella barra per usarla sul tuo bersaglio.
