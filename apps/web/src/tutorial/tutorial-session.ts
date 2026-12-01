@@ -827,12 +827,19 @@ export async function startTutorialSession(
       if (atBackDoor === undefined && beat.station === "backdoor" && stage.name === "canyon") {
         atBackDoor = backDoorTutor(world);
       }
-      if (beat.station === "backdoor") {
+      // On past the praise, the next station begun, until the tutor is out of the portal.
+      const portalTaken = atBackDoor?.through() ?? true;
+      if (!portalTaken) {
         atBackDoor?.step();
       }
       // Station 11 is next: the tutor waits at the tunnel's west steps, then
       // goes through it behind the player.
-      if (inTunnel === undefined && beat.station === "tunnel" && stage.name === "canyon") {
+      if (
+        inTunnel === undefined &&
+        portalTaken &&
+        beat.station === "tunnel" &&
+        stage.name === "canyon"
+      ) {
         inTunnel = tunnelTutor(world);
       }
       // Only while it is on: the tutor walks on to station 12 from wherever it is.
@@ -877,6 +884,13 @@ export async function startTutorialSession(
       } else {
         frame.dataset.mark = `${String(Math.round(at.x))},${String(Math.round(at.y))}`;
         frame.dataset.markLayer = String(markLayer());
+      }
+      // Where the tutor is, and on which layer (#4554), for the e2e specs to wait on.
+      const tutorAt = world.get(TUTOR_ID);
+      if (tutorAt === undefined) {
+        delete frame.dataset.tutor;
+      } else {
+        frame.dataset.tutor = `${String(Math.round(tutorAt.position.x))},${String(Math.round(tutorAt.position.y))},${String(tutorAt.layer)}`;
       }
       // The wall's health (#3302), for the e2e specs to wait on.
       if (wallHealth === undefined) {

@@ -1074,6 +1074,8 @@ export function throughThePortal(simulation: MatchSimulation): boolean {
 /** The tutor at the back door (#4554), stepped once a frame. */
 export interface BackDoorTutor {
   readonly step: () => void;
+  /** The tutor has come out of the portal behind the player: its way on is the tunnel. */
+  readonly through: () => boolean;
 }
 
 /**
@@ -1087,6 +1089,7 @@ export function backDoorTutor(simulation: MatchSimulation): BackDoorTutor {
   let risen = false;
   let reopening = false;
   let following = false;
+  let through = false;
   let goal = {
     at: vec2(BACK_DOOR.inside.x + TUTOR_BESIDE_THE_DOORWAY, BACK_DOOR.inside.y),
     layer: BACK_DOOR.layer,
@@ -1108,8 +1111,8 @@ export function backDoorTutor(simulation: MatchSimulation): BackDoorTutor {
         reopening = false;
         simulation.walkTo(TUTOR_ID, goal.at, goal.layer);
       }
-      // Into the portal itself, and from its exit on beside it: a walk
-      // bound past it never takes it, the long way round being found first.
+      // Into the portal itself, and from its exit on beside it: its own
+      // leg, so the tutor's way on does not hang on a path finding the portal.
       if (!following && throughThePortal(simulation)) {
         following = true;
         goal = { at: BACK_DOOR.portal, layer: BACK_DOOR.layer };
@@ -1122,6 +1125,7 @@ export function backDoorTutor(simulation: MatchSimulation): BackDoorTutor {
         at !== undefined &&
         Math.hypot(at.x - BACK_DOOR.exit.x, at.y - BACK_DOOR.exit.y) <= PORTAL_EXIT_REACH
       ) {
+        through = true;
         goal = {
           at: vec2(BACK_DOOR.exit.x - TUTOR_PAST_THE_PORTAL, BACK_DOOR.exit.y),
           layer: BACK_DOOR.exitLayer,
@@ -1129,6 +1133,7 @@ export function backDoorTutor(simulation: MatchSimulation): BackDoorTutor {
         simulation.walkTo(TUTOR_ID, goal.at, goal.layer);
       }
     },
+    through: () => through,
   };
 }
 

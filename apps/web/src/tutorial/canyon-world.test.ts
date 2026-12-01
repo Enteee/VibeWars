@@ -788,6 +788,7 @@ describe("the holy chamber's back door (#4554)", () => {
     simulation.requestAttack(SELF_ID, BACK_DOOR.leverTargetId);
     run(simulation, tutor, 3);
     expect(throughThePortal(simulation)).toBe(false);
+    expect(tutor.through()).toBe(false);
     simulation.walkTo(SELF_ID, BACK_DOOR.portal, BACK_DOOR.layer);
     run(simulation, tutor, 4);
     expect(throughThePortal(simulation)).toBe(true);
@@ -800,6 +801,8 @@ describe("the holy chamber's back door (#4554)", () => {
     const near = (at: Vec2 | undefined): boolean =>
       at !== undefined && Math.hypot(at.x - BACK_DOOR.exit.x, at.y - BACK_DOOR.exit.y) < 300;
     expect(near(simulation.get(TUTOR_ID)?.position)).toBe(true);
+    expect(simulation.get(TUTOR_ID)?.layer).toBe(BACK_DOOR.exitLayer);
+    expect(tutor.through()).toBe(true);
     for (const { id, position } of band(simulation)) {
       expect(near(position), id).toBe(true);
     }

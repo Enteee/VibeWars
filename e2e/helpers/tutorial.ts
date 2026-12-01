@@ -117,6 +117,8 @@ export const CHAMBER_SHRINE = { x: 2528, y: 2552 };
 /** The back door's lever by the chamber's back wall, and its portal behind the door (#4554). */
 export const BACK_DOOR_LEVER = { x: 2418, y: 2530 };
 export const BACK_DOOR_PORTAL = { x: 2440, y: 2676 };
+/** Where the back door's portal puts whoever takes it, atop the tunnel's west steps (#4554). */
+const BACK_DOOR_EXIT = { x: 1640, y: 700, layer: 1 };
 /** The back door's first line, and the one said as it opens (#4554). */
 const BACK_DOOR_INTRO = "A lever by the back door. Pull it: our way on lies beyond.";
 const BACK_DOOR_OPENED =
@@ -788,6 +790,21 @@ export function learnTests(mapId: string): void {
     expect(await hasSaid("One lever, a door and a portal. Look for what a lever works.")).toBe(
       true,
     );
+    // The tutor takes the portal after the player, not the long way round.
+    await expect
+      .poll(
+        async () => {
+          const [x = NaN, y = NaN, layer = NaN] = ((await frame.getAttribute("data-tutor")) ?? "")
+            .split(",")
+            .map(Number);
+          return (
+            layer === BACK_DOOR_EXIT.layer &&
+            Math.hypot(x - BACK_DOOR_EXIT.x, y - BACK_DOOR_EXIT.y) < 300
+          );
+        },
+        { timeout: 10_000 },
+      )
+      .toBe(true);
   });
 
   test(`Learn on ${mapId}, from the tunnel to the fork`, async ({ page }) => {
