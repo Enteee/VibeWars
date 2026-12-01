@@ -1,7 +1,7 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
 /** The match's buttons, each a row in ☰'s list. */
-export type HudRow = "leave" | "mute" | "help" | "options" | "fullscreen" | "music";
+export type HudRow = "leave-queue" | "leave" | "mute" | "help" | "options" | "fullscreen" | "music";
 
 /**
  * The match's corner control that shows once `page` is in a match: the

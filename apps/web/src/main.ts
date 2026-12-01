@@ -219,12 +219,7 @@ import {
 } from "./ui/team-play.js";
 import { mountTopbar, paintStatus, type StatusState } from "./ui/topbar.js";
 import { closeTopbarPopover, isTopbarPopoverOpen } from "./ui/topbar-popover.js";
-import {
-  queueButton,
-  queueStatus,
-  type QueueButton,
-  type QueueStatusInput,
-} from "./ui/queue-popover.js";
+import { queueStatus, type QueueStatusInput } from "./ui/queue-popover.js";
 import { rankLineElement, standingOf, type Standing } from "./ui/leaderboard-window.js";
 import { duplicateTeam, newTeam, replaceMember, teamCharacter } from "./ui/team-builder.js";
 import {
@@ -657,13 +652,6 @@ async function main(): Promise<void> {
    * entered. Kept by lobby, as the queue has ended by then.
    */
   let warmupFoundIn: LobbyConnection | undefined;
-  /**
-   * A warmup's line over its match (#3899): the top bar is hidden there
-   * (#454), so the queue's ring, its flyout and Leave Queue come with it.
-   */
-  let warmupLine:
-    | { readonly element: HTMLElement; readonly text: HTMLElement; readonly queue: QueueButton }
-    | undefined;
   /** The lobby's chat (#479), for as long as the lobby: on its screen, then over its match. */
   let chat: ChatPanel | undefined;
   /**
@@ -2029,6 +2017,7 @@ async function main(): Promise<void> {
         // The sidebar comes back at the size the build was saved at (#3794).
         saveTeamSize("teams", saved.size);
         menuQuest?.event({ kind: "team-saved", team: saved, isNew: !state.stored });
+        await teamsChanged(saved.id);
       },
       onDraft: (draft) => {
         menuQuest?.event({
@@ -2040,13 +2029,16 @@ async function main(): Promise<void> {
       },
       onDuplicate: (source) => {
         void (async () => {
-          await teams.save(duplicateTeam(source, crypto.randomUUID()));
+          const copy = duplicateTeam(source, crypto.randomUUID());
+          await teams.save(copy);
+          await teamsChanged(copy.id);
           showMenu();
         })();
       },
       onDelete: (id) => {
         void (async () => {
           await teams.delete(id);
+          await teamsChanged(id);
           showMenu();
         })();
       },
@@ -2447,34 +2439,27 @@ async function main(): Promise<void> {
     }
   };
 
-  /** A warmup's line over its match (#3899): the queue it is still in, how long, and its flyout. */
+  /**
+   * A warmup in its match's ☰ (#4416): the top bar is hidden there (#454),
+   * so ☰ turns as the queue's ring, the queue it is still in and how long
+   * its tooltip, and Leave Queue is in its list for whoever may leave.
+   */
   const paintWarmup = (): void => {
     if (match === undefined || !matchWarmup) {
       return;
     }
-    const input = queueInput();
-    const status = queueStatus(input, Date.now());
-    if (status === undefined) {
-      match.setLabel(undefined);
-      return;
-    }
-    if (warmupLine === undefined) {
-      const element = document.createElement("div");
-      element.className = "hud-warmup";
-      const queue = queueButton(element, leaveAnyQueue, () => {
-        lobby?.startWarmup();
-      });
-      const text = document.createElement("span");
-      queue.element.append(text);
-      element.append(queue.element);
-      warmupLine = { element, text, queue };
-    }
-    warmupLine.queue.setQueue(input);
-    warmupLine.text.textContent = t("queue.warmupRunning", {
-      queue: status.title,
-      waited: status.waited,
-    });
-    match.setLabel(warmupLine.element);
+    const status = queueStatus(queueInput(), Date.now());
+    match.setWarmup(
+      status === undefined
+        ? undefined
+        : {
+            title: t("queue.warmupRunning", { queue: status.title, waited: status.waited }),
+            // A guest's leaveAnyQueue does nothing: the host leaves for the party.
+            canLeave:
+              queue !== undefined ||
+              (teamQueue !== undefined && lobby?.getSnapshot().isHost === true),
+          },
+    );
   };
 
   /**
@@ -2847,6 +2832,34 @@ async function main(): Promise<void> {
   };
 
   /**
+   * Saved Team Builds changed while a Team Lobby is open (#4383): its
+   * drawer lists them again, and a change to the proposed one in the
+   * vote proposes it again, or withdraws it once it is gone or no
+   * longer proposable.
+   */
+  const teamsChanged = async (changedId: string): Promise<void> => {
+    const picks = teamPicks;
+    if (picks === undefined) {
+      return;
+    }
+    const [{ teams: saved }, { characters: roster }] = await Promise.all([
+      teams.list(),
+      characters.list(),
+    ]);
+    if (teamPicks !== picks) {
+      return;
+    }
+    picks.teams = saved;
+    picks.solo = soloEntries(rosterOrder(roster, loadStarterCharacterId()), saved);
+    const snapshot = lobby?.getSnapshot();
+    if (picks.proposed !== changedId || snapshot?.teamLobby?.stage !== "vote") {
+      lobbyChanged();
+      return;
+    }
+    proposeTeam(proposableTeams(saved, snapshot.teamSize).find(({ id }) => id === changedId)?.id);
+  };
+
+  /**
    * At 1v1 (#2141, #2387) there are no Team Builds: a player on a side
    * proposes the chooser's pick in the vote, the active character until a
    * click, and again once that changes. In the claim stage it takes its
@@ -2939,6 +2952,18 @@ async function main(): Promise<void> {
           lobby?.vote(proposerId);
         },
         onPropose: proposeTeam,
+        // The seat stays (Q230): the editor's way out comes back to the lobby.
+        onEdit: (teamId) => {
+          void (async () => {
+            const [team, { characters: roster }] = await Promise.all([
+              teams.load(teamId),
+              characters.list(),
+            ]);
+            if (team !== undefined && lobby === joined) {
+              showTeamEditor(openedTeam(team, true), roster);
+            }
+          })();
+        },
         onPickSolo: pickSolo,
         onClaim: (slot) => {
           lobby?.claim(slot);
@@ -3545,8 +3570,6 @@ async function main(): Promise<void> {
     }
     match = undefined;
     matchWarmup = false;
-    warmupLine?.queue.dispose();
-    warmupLine = undefined;
     hallWatch.resume();
     enteringMatch = false;
     await leaving.dispose();
@@ -3619,6 +3642,7 @@ async function main(): Promise<void> {
           onLeave: () => {
             void exitMatch();
           },
+          onLeaveQueue: leaveAnyQueue,
           onFinished: (finished) => {
             matchFinished = true;
             if (matchWarmup) {

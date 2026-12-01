@@ -45,6 +45,7 @@ Tombol-tombol ini tetap:
 
 - **Klik kiri** tanah untuk berjalan ke sana. Tanpa Shift, tombol kiri hanya untuk berjalan.
 - Di peta dengan panggung yang ditinggikan, klik kiri menuju permukaan yang kamu lihat, dan **Alt + klik kiri** ke tanah di bawahnya. Cincin di bawah kursor menandai panggung, cincin putus-putus menandai tanah. Di atas terowongan, klik kiri menuju tingkat tempatmu berada. **Alt + klik kiri** tidak pernah menuju ke atas tingkat tempatmu berdiri: dari tanah ia menuju ke dalam terowongan, dan di dalam terowongan ia tetap di sana.
+- Tahan **Alt** untuk melihat terowongan di bawah tanah.
 
 ![Cincin penuh menandai klik di dek, cincin putus-putus klik di tanah di bawahnya](../img/alt-click.png)
 
@@ -82,6 +83,7 @@ Di ponsel atau tablet, di pertandingan dan di area latihan:
   di samping karakter tetap menemukannya. Ketukan pada dirimu berjalan ke
   titik itu, atau menargetkan tiang bendera atau tuas yang kamu pijak.
 - **Tekan lama** untuk berjalan ke tanah di bawah tepian atau jembatan, seperti Alt+klik.
+- **Tekan lama** juga menampilkan terowongan di bawah tanah.
 - **Seret** satu jari untuk melihat sekeliling; lepaskan dan tampilan
   meluncur kembali padamu. **Cubit** untuk zoom.
 - **Ketuk** skill di bar untuk menggunakannya pada targetmu.

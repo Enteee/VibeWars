@@ -36,6 +36,7 @@ import {
   GHOST_GLYPH_TINT,
   DEAD_COLOUR,
   EXPLOITED_CORPSE_COLOUR,
+  wearsFigureBadge,
   withNames,
   placeFloatingText,
   teamColour,
@@ -57,6 +58,7 @@ import {
 } from "./sprite-stack.js";
 import { PROFESSION_GLYPH_SIZE } from "./arena-atlas.js";
 import { recordBreakable } from "./breakable-objects.js";
+import { isSpiritLook } from "./creature-shape.js";
 import {
   FLAG_PICK_RADIUS,
   STAND_RADIUS,
@@ -67,6 +69,7 @@ import {
 } from "./flag-objects.js";
 import { pickAt, type DrawnClickable } from "./pick.js";
 import { atRest } from "./pick.test-support.js";
+import { PROFESSION_COLOUR } from "./profession-colours.js";
 import { elevationOf } from "./render-order.js";
 
 describe("beaconBoltPoints (#2694)", () => {
@@ -666,7 +669,13 @@ describe("isStackedFigure (ADR-0057, #4286)", () => {
   });
 
   it("keeps a knocked-down creature and a dead body flat", () => {
-    for (const look of ["ghostly-hero", "beast", "bone-minion", "spirit"] as const) {
+    for (const look of [
+      "ghostly-hero",
+      "beast",
+      "bone-minion",
+      "nature-spirit",
+      "binding-spirit",
+    ] as const) {
       expect(isStackedFigure(actor("c", 100, 100, 10, { creatureLook: look }))).toBe(false);
       expect(
         isStackedFigure(actor("c", 100, 100, 10, { creatureLook: look, knockedDown: true })),
@@ -699,9 +708,16 @@ describe("nameLabelBottom", () => {
       stackBadge(14).rise + stackBadge(14).radius,
     );
     expect(overheadRise(actor("a", 100, 100, 14, { dead: true }))).toBe(0);
-    expect(overheadRise(actor("a", 100, 100, 10, { creatureLook: "spirit" }))).toBe(0);
+    // A binding spirit's ghost (#4428) and a nature spirit's stag (#4430) stand
+    // a body tall: their bars clear the head or the antlers, and they wear no
+    // badge, which would only hide them.
+    for (const creatureLook of ["binding-spirit", "nature-spirit"] as const) {
+      expect(overheadRise(actor("a", 100, 100, 10, { creatureLook }))).toBeGreaterThan(0);
+      expect(wearsFigureBadge(actor("a", 100, 100, 10, { creatureLook }))).toBe(false);
+    }
     // A beast stands as a figure since #4173, so it wears the badge too.
     expect(overheadRise(actor("a", 100, 100, 10, { creatureLook: "beast" }))).toBeGreaterThan(0);
+    expect(wearsFigureBadge(actor("a", 100, 100, 10, { creatureLook: "beast" }))).toBe(true);
   });
 
   it("lowers its bars and name to a lying figure's top, five steps up, knocked down (#4286)", () => {
@@ -810,7 +826,7 @@ describe("placeFloatingText", () => {
 });
 
 describe("spiritRingAlpha (#3306)", () => {
-  const spirit = actor("winds", 100, 100, 10, { creatureLook: "spirit", auraRadius: 1190 });
+  const spirit = actor("winds", 100, 100, 10, { creatureLook: "binding-spirit", auraRadius: 1190 });
   const arena = (overrides: Partial<ArenaSnapshot>): ArenaSnapshot => ({
     ...EMPTY_SNAPSHOT,
     actors: [spirit],
@@ -1131,13 +1147,35 @@ describe("bodyGlyphLayout (#1037)", () => {
     });
   });
 
+  it("fills a body's badge glyph with its secondary's colour, pale with none (#4506)", () => {
+    const mesmer = actor("m", 200, 100, 14, { profession: "monk", secondaryProfession: "mesmer" });
+    expect(bodyGlyphLayout(mesmer)).toMatchObject({
+      glyph: { kind: "profession", profession: "monk" },
+      tint: 0xe87fd0,
+      alpha: 1,
+    });
+    expect(PROFESSION_COLOUR.mesmer).toBe(0xe87fd0);
+    const down = actor("m", 200, 100, 14, {
+      profession: "warrior",
+      secondaryProfession: "necromancer",
+      knockedDown: true,
+    });
+    expect(bodyGlyphLayout(down)).toMatchObject({ tint: PROFESSION_COLOUR.necromancer });
+    const dead = actor("m", 200, 100, 14, {
+      profession: "monk",
+      secondaryProfession: "mesmer",
+      dead: true,
+    });
+    expect(bodyGlyphLayout(dead)).toMatchObject({ tint: DEAD_COLOUR });
+  });
+
   it("draws none without a profession", () => {
     expect(bodyGlyphLayout(actor("m", 200, 100))).toBeUndefined();
   });
 
   it("gives a creature its kind's glyph, opaque, and keeps its size knocked down (#1162)", () => {
     for (const look of CREATURE_LOOKS.filter(
-      (look) => look !== "spirit" && creatureStack(look) === undefined,
+      (look) => !isSpiritLook(look) && creatureStack(look) === undefined,
     )) {
       const standing = bodyGlyphLayout(actor("c", 200, 100, 10, { creatureLook: look }));
       expect(standing).toEqual({
@@ -1193,10 +1231,12 @@ describe("bodyGlyphLayout (#1037)", () => {
   });
 
   it("gives a living spirit none, its wisp is its glyph, and greys a dead one's (#3306)", () => {
-    expect(bodyGlyphLayout(actor("c", 200, 100, 10, { creatureLook: "spirit" }))).toBeUndefined();
     expect(
-      bodyGlyphLayout(actor("c", 200, 100, 10, { creatureLook: "spirit", dead: true })),
-    ).toMatchObject({ glyph: { kind: "creature", look: "spirit" }, tint: DEAD_COLOUR });
+      bodyGlyphLayout(actor("c", 200, 100, 10, { creatureLook: "binding-spirit" })),
+    ).toBeUndefined();
+    expect(
+      bodyGlyphLayout(actor("c", 200, 100, 10, { creatureLook: "binding-spirit", dead: true })),
+    ).toMatchObject({ glyph: { kind: "creature", look: "binding-spirit" }, tint: DEAD_COLOUR });
   });
 
   it("greys a dead pet's glyph (#1162)", () => {
@@ -1234,7 +1274,14 @@ describe("picked where drawn, on every layer (#3634)", () => {
       record: (out, layer) =>
         recordFlag(
           out,
-          { id: "flag", side: "ally", position: at, layer, carried: false, onStand: false },
+          {
+            id: "flag",
+            kind: "flag",
+            team: "ally",
+            position: at,
+            layer,
+            spot: { place: "home" },
+          },
           GROUND,
           0,
         ),
@@ -1243,7 +1290,12 @@ describe("picked where drawn, on every layer (#3634)", () => {
       kind: "stand",
       radius: STAND_RADIUS,
       record: (out, layer) =>
-        recordStand(out, { id: "stand", position: at, layer, holder: undefined }, GROUND, 0),
+        recordStand(
+          out,
+          { id: "stand", position: at, layer, holder: undefined, held: 0 },
+          GROUND,
+          0,
+        ),
     },
     {
       kind: "body",
@@ -1283,6 +1335,7 @@ describe("picked where drawn, on every layer (#3634)", () => {
         health: 10,
         maxHealth: 10,
         wall: { kind: "rect", x: 0, y: 100, width: 60, height: 16 },
+        target: undefined,
       },
       structure,
       0,

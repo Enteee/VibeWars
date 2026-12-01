@@ -33,6 +33,20 @@ mål uden for skærmen eller under HUD'en en pil med omrids ved
 skærmkanten: standen eller en helligdom i ejerens farve, grå hvis ingen
 ejer den, alteret i guld. En spillers udfyldte pil tegnes oven på den.
 
+På banen viser hvert mål sin tilstand. Et flag er et banner i sit holds
+farve med sit holds form på; en relikvie er en stenurne, hvis ædelsten
+lyser i bærerens farve, med det holds form på urnen. En bærer har en
+ring i sit holds farve under sig, og et tabt flag eller en tabt relikvie
+ligger på siden i en pulserende ring. Standen er grå sten, mens den er
+tom; holdt lyser dens fatninger i holderens farve, og en bue rundt om den
+fyldes med uret hen mod løftet hvert 2. minut. Alterets top er grå, mens
+ingen holder det, og lyser i holderens farve med holderens form på
+forsiden. Et holds genopstandelseshelligdom lyser i dets farve og form.
+En ring blinker ud fra standen, når dens bue er fyldt, fra alteret, når
+dets holder skifter, og fra en helligdom, når den bringer sine døde
+tilbage. Har du slået reduceret bevægelse til i dit system, er der intet,
+der svajer, ånder eller blinker.
+
 En kamp åbner med hvert hold holdt samlet i sit startområde: du kan gå overalt inden for det og bruge enhver færdighed, så forbered fortryllelser, kampstillinger, ånder eller værn, før portene åbner; det andet hold holdes langt væk i sit eget startområde. Energi og liv regenererer, mens du venter, og bots forbereder sig også. En glitrende væg omkring dit holds startområde viser, hvor langt du kan gå. En linje øverst tæller de spillere, der har indlæst kampen. Når alle har indlæst den, tæller den 10 sekunder ned, og kampen starter, og dens ur med den. Der ventes ikke på en spiller, der ikke har indlæst kampen efter 20 sekunder: nedtællingen starter uden dem, og de kan stadig komme med senere.
 
 ## Udslettelse
@@ -329,8 +343,8 @@ kun baner lavet til den størrelse, og en størrelse, banen ikke passer
 til, flytter lobbyen til den første bane, der gør. Den går aldrig under
 en sides antal spillere, og en side, der har lige så mange spillere som
 holdstørrelsen, tager ikke flere ind. En 1v1 viser alle dine figurer,
-holdmedlemmer mærket med deres hold: klik på en for at spille den, eller
-vent og spil din aktive figur. **Forlad** på dit hold tager dig af det
+holdmedlemmer mærket med deres hold, din aktive markeret: klik på en for at
+spille den. **Forlad** på dit hold tager dig af det
 uden at forlade lobbyen.
 En gruppe i kø ([Find kamp](getting-started.md#vær-vært-for-eller-deltag-i-en-kamp)
 i Holdarena, Heltenes opstigning eller GvG) får en Holdlobby kun med sin
@@ -344,8 +358,8 @@ bots, stadig i køen, indtil et hold er fundet
 ([opvarmninger](getting-started.md#vær-vært-for-eller-deltag-i-en-kamp)).
 Når alle i gruppen har forladt en opvarmning, slutter den, og ingen ny starter
 af sig selv: værten trykker på **Start opvarmning nu** for at spille en til.
-Hvert trin varer 30 sekunder og slutter tidligt, så snart alle i
-Holdlobbyen er klar. At stemme og at tage en plads markerer dig som klar.
+Hvert trin slutter, så snart alle i Holdlobbyen er klar, uanset hvor
+lang tid det tager: der er intet ur. At stemme og at tage en plads markerer dig som klar.
 
 ![Holdarena: pilene for holdstørrelse nederst på skinnen og din lobbys hold, som du kan slutte dig til](../img/team-arena-1.png)
 
@@ -353,11 +367,16 @@ Holdlobbyen er klar. At stemme og at tage en plads markerer dig som klar.
 
 **Stem.** Alle på en side kan foreslå et Holdbuild af præcis sidens
 størrelse, ét forslag hver. Dine Holdbuilds åbnes fra fanen **Dine
-Holdbuilds** til højre: søg i dem efter navn, klik på et for at se dets
-medlemmer, derefter **Foreslå dette build**; på dit eget **Træk forslag
-tilbage**. Esc lukker den. Kun dine Holdbuilds af den størrelse og uden
+Holdbuilds** til højre: søg i dem efter navn, og klik på et for at
+foreslå det, eller på dit foreslåede igen for at trække det tilbage.
+**Rediger** ved siden af hvert åbner det i Holdeditor, mens du beholder
+din plads: Gem eller Tilbage sender dig tilbage til lobbyen, og gemmer du
+dit foreslåede build, foreslås det igen, som det er nu. Esc lukker
+skuffen. Kun dine Holdbuilds af den størrelse og uden
 problemer vises; skuffen siger, hvor mange af andre størrelser den
-udelader. Alle kan stemme på et af deres sides forslag, også deres eget.
+udelader. Alle kan stemme på et af deres sides forslag, også deres eget,
+eller på **Tilfældigt forvalgt hold**, altid det sidste kort, også når ingen
+har foreslået noget.
 Hvert forslag er et kort, der viser hvert medlem med sine våben, med sine
 evner, og initialerne på dem, der stemte på det: klik på et kort for at
 stemme, eller på et andet for at ændre din stemme; en stemme kan ikke
@@ -365,8 +384,8 @@ trækkes tilbage. Intet foreslås for dig: menuen laver og retter kun
 Holdbuilds. Et nyt forslag erstatter dit gamle, og stemmerne på det går
 tilbage til ingen. Flest stemmer vinder. Ved stemmelighed afgør
 kaptajnens stemme: værten på værtens side, den første, der deltog, på den
-anden. Med forslag og ingen stemmer vælges et tilfældigt. Uden forslag
-spiller siden et tilfældigt forudindstillet hold af sin størrelse, af den
+anden. Ellers vælges et tilfældigt blandt de lige. Vinder Tilfældigt
+forvalgt hold, eller har siden ingen spiller, spiller siden et tilfældigt forudindstillet hold af sin størrelse, af den
 slags, Holdeditoren giver dig at starte med; en side på én spiller et
 tilfældigt startbuild. En gruppe i kø, hvis holdplan ikke accepteres (en
 manglende plads, et ulovligt build), spiller også et tilfældigt
@@ -377,13 +396,14 @@ andens forslag, stemmer eller valg.
 **Tag en plads.** Det valgte builds figurer er pladser, hver af dem
 figuren med sine våben over sine evner: klik på en ledig plads for at
 tage den, eller på en anden ledig for at flytte, først til mølle, én
-hver. Den, der ikke tog noget, får den første ledige, og bots spiller
+hver. Pladsvalget venter, til alle spillere har en plads, og bots spiller
 resten under deres figurs navn. Så starter kampen, eller en gruppe i kø
 stiller sig i køen.
 
 Den, der forlader Holdlobbyen undervejs, overlader sin figur til en bot,
-så siden beholder sin størrelse. Den, der deltager på det tidspunkt, ser
-kun med.
+så siden beholder sin størrelse, og trinnet venter ikke længere på dem.
+Den, der mister forbindelsen, ventes på i 30 sekunder og regnes derefter
+som gået. Den, der deltager på det tidspunkt, ser kun med.
 
 Efter en holdkamp fra køen stiller vinderne sig selv i kø igen efter 20
 sekunder, og taberne (også ved uafgjort) vender tilbage til menuen; en
@@ -495,9 +515,13 @@ værten, så en vært kan få en forkert; intet tjekker dem mod kampen.
 
 Se dem på siden **Kampe**, under Holdeditor: de 50 seneste fra de sidste 7 dage, nyeste
 først, med nye, der dukker op, efterhånden som de spilles. En række er én
-linje: hvert holds spillere som ikonet for deres primære klasse (hold
-musen over for navnet), to hold eller tre, vinderen understreget, og
-banen, varigheden og hvornår. Hver række er mærket **fra værten**. Klik
+linje: de mennesker, der spillede, hver som deres signet og ikonet for
+deres primære klasse, ingen navne og ingen bots. Vinderne kommer først,
+understreget, så en skillelinje og taberne, dæmpet; ved uafgjort vises
+hvert hold efter tur. En side med flere, end der er plads til, ender i
+**+N** for resten: én per side på en telefon, flere, jo bredere rækken er, op til otte.
+Så banen, varigheden og hvornår; på en telefon
+står varigheden kun i den åbnede række, og hvornår forkortes til 5m eller 2t. Hver række er mærket **fra værten**. Klik
 på en for at se holdene, én fane hver, vinderens først: holdkortet.
 **Klon** kopierer et hold fra en afsluttet kamp til dine Holdbuilds, hver
 spillers build under deres navn, og åbner det. På en 1v1-side gemmer Klon

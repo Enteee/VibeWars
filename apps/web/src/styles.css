@@ -78,10 +78,14 @@
   unicode-bidi: isolate;
 }
 
+/* The page itself never scrolls: every screen scrolls inside its own
+   panel. A phone's keyboard that scrolled it to show the chat box leaves
+   nothing scrolled behind it, the HUD's bottom over black (#4488). */
 html,
 body {
   margin: 0;
   height: 100%;
+  overflow: hidden;
   background: var(--bg);
   color: var(--ink);
 }
@@ -672,9 +676,8 @@ body {
   letter-spacing: normal;
 }
 
-/* The queue's flyout (#2743), as the Lobby window; over a warmup, under its line (#3899). */
-#topbar .queue-window,
-.hud-warmup .queue-window {
+/* The queue's flyout (#2743), as the Lobby window. */
+#topbar .queue-window {
   position: absolute;
   top: calc(100% + 0.3rem);
   inset-inline-end: 0.5rem;
@@ -2947,6 +2950,141 @@ body:has(> .splash) #menu-background::after {
   text-transform: uppercase;
 }
 
+/* The closed row's humans (#4504): winners | losers, a signet and a
+   profession icon each, the losers dimmed and the winners underlined. */
+.match-row-players {
+  display: inline-flex;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+.match-players {
+  display: inline-flex;
+  gap: 0.3rem;
+  align-items: center;
+  padding-bottom: 2px;
+  border-bottom: 2px solid transparent;
+}
+
+.match-players:empty {
+  display: none;
+}
+
+.match-players.is-winner {
+  border-bottom-color: var(--accent);
+}
+
+.match-players.is-loser {
+  opacity: 0.6;
+}
+
+.match-split {
+  align-self: stretch;
+  width: 1px;
+  background: var(--line);
+}
+
+.match-unit {
+  display: inline-flex;
+  gap: 0.1rem;
+  align-items: center;
+}
+
+.match-player-icon {
+  width: 18px;
+  height: 18px;
+}
+
+.match-player-icon.is-unknown {
+  text-align: center;
+  line-height: 18px;
+}
+
+.match-more {
+  font-size: 0.8em;
+}
+
+/* Each side steps through ROW_PLAYER_CAPS with its row's width: the units
+   and the `+N` of every step are drawn, the row's width picks one (#4504).
+   The widths are measured: a unit is ~40px, the rest of the row ~320px. */
+.match-row {
+  container: match-row / inline-size;
+}
+
+.match-unit:not([data-step="0"]),
+.match-more:not([data-step="0"]),
+.match-when-short {
+  display: none;
+}
+
+@container match-row (width >= 39rem) {
+  .match-unit[data-step="1"] {
+    display: inline-flex;
+  }
+
+  .match-more[data-step="0"] {
+    display: none;
+  }
+
+  .match-more[data-step="1"] {
+    display: inline;
+  }
+}
+
+@container match-row (width >= 49rem) {
+  .match-unit[data-step="2"] {
+    display: inline-flex;
+  }
+
+  .match-more[data-step="1"] {
+    display: none;
+  }
+
+  .match-more[data-step="2"] {
+    display: inline;
+  }
+}
+
+@container match-row (width >= 69rem) {
+  .match-unit[data-step="3"] {
+    display: inline-flex;
+  }
+
+  .match-more[data-step="2"] {
+    display: none;
+  }
+
+  .match-more[data-step="3"] {
+    display: inline;
+  }
+}
+
+/* A phone's row has room for its players only without the duration, which
+   the opened row has, with when in short (5m, 2h), and each unit its
+   profession icon with the signet a badge on its corner. */
+@container match-row (width < 32.5rem) {
+  .match-row-head > .match-duration,
+  .match-when-long {
+    display: none;
+  }
+
+  .match-when-short {
+    display: inline;
+  }
+
+  .match-unit {
+    position: relative;
+  }
+
+  .match-unit > .signet {
+    position: absolute;
+    inset-inline-end: -3px;
+    bottom: -3px;
+    width: 10px;
+    height: 10px;
+  }
+}
+
 .match-tabs {
   display: flex;
   gap: 0.3rem;
@@ -5053,15 +5191,24 @@ body:has(> .splash) #menu-background::after {
    voters' initials on them, then the chosen build's characters as seats. */
 .team-lobby-status {
   display: flex;
-  align-items: center;
-  gap: 0.8rem;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
   white-space: nowrap;
 }
 
-.team-lobby-clock {
-  color: var(--accent);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
+/* Who the stage still waits for (#4529), muted under its title: one line,
+   cut short rather than wrap the bar on a phone. */
+.team-lobby-waiting {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--ink-dim);
+  font-size: 0.78rem;
+  text-overflow: ellipsis;
+}
+
+.team-lobby-waiting[hidden] {
+  display: none;
 }
 
 /* The sidebar's Team size, in the bar of a screen with no sidebar: the team editor (#2109). */
@@ -5087,23 +5234,12 @@ body:has(> .splash) #menu-background::after {
   text-align: center;
 }
 
-/* No proposal yet: where the cards would be. */
-.team-lobby-empty {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 6rem;
-  border: 1px dashed var(--line);
-  color: var(--ink-dim);
-  text-align: center;
-}
-
 /* Your Team Builds (#2116, #2102 option C): a tab on the right edge just
    below the top bar, and the drawer it opens there, 420 px of compact rows
    that expand. No dimming: the vote on the left stays clickable. */
 .screen .team-lobby-drawer-tab {
   position: fixed;
-  top: calc(var(--team-lobby-drawer-top, 3rem) + 0.9rem);
+  top: calc(var(--build-banner-space, 0px) + var(--team-lobby-topbar-height, 3rem) + 0.9rem);
   inset-inline-end: 0;
   z-index: 29;
   padding: 0.4rem 0.8rem;
@@ -5123,7 +5259,7 @@ body:has(> .splash) #menu-background::after {
 
 .team-lobby-drawer {
   position: fixed;
-  top: var(--team-lobby-drawer-top, 3rem);
+  top: calc(var(--build-banner-space, 0px) + var(--team-lobby-topbar-height, 3rem));
   inset-inline-end: 0;
   bottom: 0;
   z-index: 30;
@@ -5209,6 +5345,8 @@ body:has(> .splash) #menu-background::after {
 }
 
 .team-lobby-drawer-row {
+  display: flex;
+  align-items: stretch;
   border: 1px solid var(--line);
   border-radius: 5px;
   background: var(--bg);
@@ -5222,8 +5360,10 @@ body:has(> .splash) #menu-background::after {
 .screen .team-lobby-drawer-row-head {
   display: flex;
   flex-direction: column;
+  flex: 1;
   gap: 0.35rem;
-  width: 100%;
+  min-width: 0;
+  min-height: 44px;
   padding: 0.5rem 0.6rem;
   border: 0;
   background: none;
@@ -5269,38 +5409,17 @@ body:has(> .splash) #menu-background::after {
   font-size: 0.7rem;
 }
 
-.team-lobby-drawer-members {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.4rem;
-  margin: 0 0.6rem;
-  padding-top: 0.5rem;
-  border-top: 1px solid var(--line);
-}
-
-.team-lobby-drawer-member {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  min-width: 0;
-  padding: 0.3rem;
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  background: var(--panel);
-  font-size: 0.75rem;
-}
-
-.team-lobby-drawer-member-name {
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.screen .team-lobby-drawer-go {
-  display: block;
-  margin-block: 0.5rem 0.6rem;
-  margin-inline: auto 0.6rem;
+/* Beside the row's button, never inside it (#4383): a tap on Edit
+   never also proposes. */
+.screen .team-lobby-drawer-edit {
+  min-width: 44px;
+  min-height: 44px;
+  margin: 0;
+  border: 0;
+  border-inline-start: 1px solid var(--line);
+  border-radius: 0 5px 5px 0;
+  background: none;
+  color: var(--ink-dim);
 }
 
 /* A vote's state on the shared team card (#1864): yours, and the build
@@ -5513,51 +5632,6 @@ body:has(> .splash) #menu-background::after {
   pointer-events: none;
 }
 
-/* A warmup's line under the score (#3899): still queued, this match counts
-   for nothing. The top bar is hidden in a match (#454), so the line is the
-   queue's ring, and opens its flyout, Leave Queue in it. */
-.hud-warmup {
-  position: relative;
-  pointer-events: auto;
-}
-
-.hud-warmup > .topbar-queue {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-height: 1.8rem;
-  padding: 0.1rem 0.6rem;
-  background: rgb(14 17 22 / 85%);
-  border: 1px solid var(--line);
-  color: var(--ink);
-  font: inherit;
-  font-size: 0.85rem;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.hud-warmup > .topbar-queue:hover,
-.hud-warmup > .topbar-queue:focus-visible,
-.hud-warmup > .topbar-queue[aria-expanded="true"] {
-  border-color: var(--accent);
-}
-
-.hud-warmup > .topbar-queue[hidden] {
-  display: none;
-}
-
-/* Centred under the line, either way the text runs (#2655). */
-.hud-warmup .queue-window {
-  inset-inline: 0;
-  margin-inline: auto;
-}
-
-@media (pointer: coarse) {
-  .hud-warmup > .topbar-queue {
-    min-height: 44px;
-  }
-}
-
 .hud-carriers {
   display: flex;
   flex-direction: column;
@@ -5692,6 +5766,13 @@ body:has(> .splash) #menu-background::after {
   border-color: var(--accent);
 }
 
+/* A warmup's ☰ (#4416): the queue's ring, the glyph's size, so the
+   button stays its own. */
+.hud-menu-toggle > .topbar-queue-ring {
+  width: 1rem;
+  height: 1rem;
+}
+
 .hud-menu {
   display: flex;
   flex-direction: column;
@@ -5710,6 +5791,7 @@ body:has(> .splash) #menu-background::after {
   display: none;
 }
 
+.hud-leave-queue,
 .hud-mute,
 .hud-help,
 .hud-music,
@@ -5729,6 +5811,8 @@ body:has(> .splash) #menu-background::after {
   cursor: pointer;
 }
 
+.hud-leave-queue:hover,
+.hud-leave-queue:focus-visible,
 .hud-mute:hover,
 .hud-mute:focus-visible,
 .hud-help:hover,
@@ -5742,6 +5826,7 @@ body:has(> .splash) #menu-background::after {
   border-color: var(--accent);
 }
 
+.hud-leave-queue[hidden],
 .hud-fullscreen[hidden] {
   display: none;
 }
@@ -5750,6 +5835,12 @@ body:has(> .splash) #menu-background::after {
   flex: none;
   width: 24px;
   height: 24px;
+}
+
+/* Leave Queue's icon (#4416): the queue's ring, in an icon's room. */
+.hud-leave-queue > .topbar-queue-ring {
+  flex: none;
+  margin: 3px;
 }
 
 /* The first row (#160): "leave match (F10)", which asks before it leaves,
@@ -8672,6 +8763,8 @@ button.skill-group-header > .skill-group-rank {
     box-sizing: border-box;
     min-width: 0;
     max-width: 100%;
+    gap: 0.1rem;
+    anchor-name: --hud-target;
   }
 
   .hud-target-header {
@@ -8706,6 +8799,29 @@ button.skill-group-header > .skill-group-rank {
   .hud-target .effects-monitor,
   .hud-target-cast {
     max-width: min(170px, calc(var(--hud-top-width) - 1.2rem - 2px));
+  }
+
+  /* Two rows of smaller effects, their room kept with none, so the
+     frame's bottom, and the party window under it, stays put in a fight
+     (#4523). They still wrap, never cut (#834): a third row moves it.
+     Rows and parts sit closer, so the frame clears the arena's middle. */
+
+  .hud-target .effects-monitor,
+  .hud-target .effects-monitor[hidden] {
+    --hud-target-effect: 12px;
+
+    display: flex;
+    row-gap: 2px;
+    min-height: calc(2 * (var(--hud-target-effect) + 5px) + 2px);
+    align-content: flex-start;
+  }
+
+  .hud-target .effects-monitor > .effect {
+    --effect-size: var(--hud-target-effect);
+  }
+
+  .hud-target .effects-monitor[hidden] {
+    visibility: hidden;
   }
 }
 
@@ -8788,6 +8904,28 @@ button.skill-group-header > .skill-group-rank {
 
 .party-dock::after {
   min-height: 0.9rem;
+}
+
+/* A phone (#4523): the target frame comes down the left under the
+   scoreboard, wider than the room left of the party window, so the
+   window starts 8 px under the frame, banner and effects included, ends
+   above the HUD's bars, as the chat does, and centres between; a long
+   party scrolls. Without a target frame (the tutorial's) it
+   starts under the compass. Where anchors are missing, the frame's top
+   plus its usual height. */
+@media (width <= 30rem) {
+  .party-dock {
+    top: calc(3.2rem + var(--build-banner-space, 0px) + 8rem);
+    top: max(
+      calc(var(--hud-row-top) + var(--compass-size) + 8px),
+      calc(anchor(--hud-target bottom, 0px) + 8px)
+    );
+    bottom: calc(var(--hud-height, 10rem) + 0.4rem);
+  }
+
+  .party-dock::before {
+    min-height: 0;
+  }
 }
 
 .party-window {
@@ -9061,12 +9199,13 @@ button.skill-group-header > .skill-group-rank {
   --chat-reserve: calc(var(--chat-toggle-size) + var(--chat-inset) + 0.5rem);
 }
 
-/* A finger's icon on every screen (#3934), not only in a match, and the
-   reserve with it. Every screen's end scrolls clear of it: the shared
-   scrollers leave the reserve, so the editor's own (#3887) gives way. */
+/* A touch icon on every screen (#3934), small enough to leave the arena
+   be (#4487), not only in a match, and the reserve with it. Every
+   screen's end scrolls clear of it: the shared scrollers leave the
+   reserve, so the editor's own (#3887) gives way. */
 @media (pointer: coarse) {
   :root {
-    --chat-toggle-size: 44px;
+    --chat-toggle-size: 28px;
   }
 
   #screens,
@@ -10228,20 +10367,25 @@ body:has(> .splash) #app {
     flex-wrap: nowrap;
   }
 
-  /* The weapon sets take a finger too (#3889): a row of four left of the
-     bar, where two by two would hang below the screen. */
+  /* The weapon sets are as tall as health over energy and their gap
+     (#4487), square: a row of four left of the bar, where two by two
+     would hang below the screen. */
+  .hud {
+    --weapon-set-size: calc(2 * 16px + 0.3rem);
+  }
+
   .hud .weapon-sets {
-    grid-template-columns: repeat(4, 44px);
+    grid-template-columns: repeat(4, var(--weapon-set-size));
   }
 
   .hud .weapon-set {
-    width: 44px;
-    height: 44px;
+    width: var(--weapon-set-size);
+    height: var(--weapon-set-size);
   }
 
   .hud .weapon-set-off {
-    width: 20px;
-    height: 20px;
+    width: 16px;
+    height: 16px;
   }
 
   .hud-target {
@@ -10312,7 +10456,7 @@ body:has(> .splash) #app {
 
   #viewport > .chat .chat-toggle {
     position: relative;
-    padding: 0.5rem;
+    padding: 0.25rem;
   }
 
   /* A line came while it was closed: a dot on the icon, not the line. */
@@ -10337,7 +10481,8 @@ body:has(> .splash) #app {
 
 /* A phone on its side (#4484): the arena's middle starts just under the
    target frame, so nothing grows the top column downwards. The line before
-   the start sits beside the scoreboard, not between it and the frame; the
+   the start sits left of the column, out of its flow, so no wording of it
+   moves the frame (#4502); the
    target's effects sit beside its bars, as tall as they are, and scroll
    there. The bars take what is left of the top column's room (.hud-top),
    less the effects, the frame's padding, border and chain mark. */
@@ -10354,27 +10499,17 @@ body:has(> .splash) #app {
     );
   }
 
-  .hud-top {
-    display: grid;
-    grid-template-columns: 1fr auto auto 1fr;
-    justify-content: center;
-    justify-items: center;
-    column-gap: 0;
-  }
-
-  .hud-top > * {
-    grid-column: 1 / -1;
-  }
-
-  .hud-top > .hud-scoreboard {
-    grid-row: 1;
-    grid-column: 2;
-  }
-
+  /* Left of the column on the same side in every language, as the compass
+     and ☰ are on the right in every language (#2655), like the chat.
+     Wrapped within what the column leaves on its left, which is at least
+     half of the room's remainder, as the column is centred. */
   .hud-top > .hud-pre-match {
-    grid-row: 1;
-    grid-column: 3;
-    margin-inline-start: 0.4rem;
+    position: absolute;
+    top: 0;
+    right: calc(100% + 0.4rem);
+    inline-size: max-content;
+    max-inline-size: calc((100vw - var(--hud-top-room)) / 2 - 0.8rem);
+    text-align: end;
   }
 
   .hud-target {
@@ -10670,15 +10805,15 @@ body:has(> .splash) #app {
   }
 
   .hud .weapon-sets {
-    grid-template-columns: repeat(2, 44px);
+    grid-template-columns: repeat(2, var(--weapon-set-size));
   }
 
   .hud-bars {
-    margin-inline-start: calc(2 * 44px + 4px + 8px);
+    margin-inline-start: calc(2 * var(--weapon-set-size) + 4px + 8px);
   }
 
   [dir="rtl"] .hud-bars {
-    margin-inline: 0 calc(2 * 44px + 4px + 8px);
+    margin-inline: 0 calc(2 * var(--weapon-set-size) + 4px + 8px);
   }
 }
 
@@ -10737,6 +10872,7 @@ body:has(> .splash) #app {
   }
 
   .hud-leave,
+  .hud-leave-queue,
   .hud-mute,
   .hud-help,
   .hud-music,

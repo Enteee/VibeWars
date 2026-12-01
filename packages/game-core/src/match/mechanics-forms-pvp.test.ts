@@ -184,7 +184,7 @@ function spirit(id: string, ownerId: string, spawn: Vec2): ParticipantSpec {
     creature: {
       ownerId,
       kind: "spirit",
-      look: "spirit",
+      look: "binding-spirit",
       name: id,
       expiresInSeconds: Number.POSITIVE_INFINITY,
       ageSeconds: 0,

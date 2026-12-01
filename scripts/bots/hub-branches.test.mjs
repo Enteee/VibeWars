@@ -5,6 +5,7 @@ import {
   deleteBranches,
   formatPrune,
   formatSummary,
+  keepReason,
   refPath,
 } from "./hub-branches.mjs";
 
@@ -33,22 +34,27 @@ function pr(over) {
     state: /** @type {const} */ ("OPEN"),
     closedAt: null,
     role: /** @type {const} */ ("head"),
+    closes: /** @type {number[]} */ ([]),
     ...over,
   };
 }
 
-/** @param {Partial<import("./hub-branches.mjs").BranchRow>} over */
-const rules = (over) => branchesToPrune([row(over)], NOW).map((p) => p.rule);
+/**
+ * @param {Partial<import("./hub-branches.mjs").BranchRow>} over
+ * @param {[number, string][]} [cards] active cards, issue number and column
+ */
+const rules = (over, cards = []) =>
+  branchesToPrune([row(over)], NOW, new Map(cards)).remove.map((p) => p.rule);
 
 describe("branchesToPrune", () => {
   it("deletes the head of a merged PR", () => {
     expect(rules({ prs: [pr({ state: "MERGED", closedAt: NOW })] })).toEqual(["merged #7"]);
   });
 
-  it("keeps a PR closed unmerged 13 days ago, deletes it at 15", () => {
-    expect(rules({ prs: [pr({ state: "CLOSED", closedAt: NOW - 13 * DAY })] })).toEqual([]);
-    expect(rules({ prs: [pr({ state: "CLOSED", closedAt: NOW - 15 * DAY })] })).toEqual([
-      "closed #7 15d",
+  it("keeps a PR closed unmerged 6 days ago, deletes it at 8", () => {
+    expect(rules({ prs: [pr({ state: "CLOSED", closedAt: NOW - 6 * DAY })] })).toEqual([]);
+    expect(rules({ prs: [pr({ state: "CLOSED", closedAt: NOW - 8 * DAY })] })).toEqual([
+      "closed #7 8d",
     ]);
   });
 
@@ -56,21 +62,35 @@ describe("branchesToPrune", () => {
     expect(rules({ inMain: true })).toEqual(["in main"]);
   });
 
-  it("keeps a bot branch idle 13 days, deletes it at 15", () => {
-    expect(rules({ committedAt: NOW - 13 * DAY })).toEqual([]);
-    expect(rules({ committedAt: NOW - 15 * DAY })).toEqual(["idle 15d"]);
+  it("keeps a bot branch with no PR idle 6 days, deletes it at 8", () => {
+    expect(rules({ committedAt: NOW - 6 * DAY })).toEqual([]);
+    expect(rules({ committedAt: NOW - 8 * DAY })).toEqual(["idle 8d"]);
   });
 
-  it("keeps a non-bot branch with no PR, however old", () => {
-    expect(rules({ name: "operator/x", committedAt: NOW - 90 * DAY, inMain: true })).toEqual([]);
+  it("keeps an idle branch whose PR closed 6 days ago", () => {
+    expect(
+      rules({
+        committedAt: NOW - 30 * DAY,
+        prs: [pr({ state: "CLOSED", closedAt: NOW - 6 * DAY })],
+      }),
+    ).toEqual([]);
   });
 
-  it("keeps main, and release branches unless their PR merged", () => {
-    expect(rules({ name: "main", inMain: true, committedAt: 0 })).toEqual([]);
-    expect(rules({ name: "release/0.1.0", inMain: true, committedAt: 0 })).toEqual([]);
-    expect(rules({ name: "release/0.1.0", prs: [pr({ state: "MERGED", closedAt: NOW })] })).toEqual(
-      ["merged #7"],
+  it("proposes, never removes, a non-bot branch the rules select", () => {
+    const sweep = branchesToPrune(
+      [row({ name: "operator/x", committedAt: NOW - 90 * DAY, inMain: true })],
+      NOW,
+      new Map(),
     );
+    expect(sweep.remove).toEqual([]);
+    expect(sweep.propose.map((p) => p.rule)).toEqual(["in main"]);
+  });
+
+  it("keeps main, gh-pages and release branches, merged PR or not", () => {
+    for (const name of ["main", "gh-pages", "release/0.1.0"]) {
+      expect(rules({ name, inMain: true, committedAt: 0 })).toEqual([]);
+      expect(rules({ name, prs: [pr({ state: "MERGED", closedAt: NOW })] })).toEqual([]);
+    }
   });
 
   it("keeps the head and the base of an open PR", () => {
@@ -88,6 +108,33 @@ describe("branchesToPrune", () => {
 
   it("does not delete a branch because it was the base of a merged PR", () => {
     expect(rules({ prs: [pr({ state: "MERGED", role: "base", closedAt: NOW })] })).toEqual([]);
+  });
+
+  it("keeps the closed PR head of a card still in a working column", () => {
+    const closed = [pr({ state: "CLOSED", closedAt: NOW - 8 * DAY, closes: [44] })];
+    for (const column of ["Ready", "In Progress", "In Review", "QA", "Blocked"]) {
+      expect(rules({ prs: closed }, [[44, column]])).toEqual([]);
+    }
+    expect(rules({ prs: closed })).toEqual(["closed #7 8d"]);
+  });
+
+  it("keeps a branch named after a card in a working column, as a whole number", () => {
+    const old = { name: "bot/developer@2/issue-4387", committedAt: NOW - 30 * DAY };
+    expect(rules(old, [[4387, "In Progress"]])).toEqual([]);
+    expect(rules(old, [[438, "In Progress"]])).toEqual(["idle 30d"]);
+    expect(rules(old, [[43870, "In Progress"]])).toEqual(["idle 30d"]);
+  });
+});
+
+describe("keepReason", () => {
+  it("says why a branch stays", () => {
+    const none = new Map();
+    expect(keepReason(row({ name: "release/0.1.0" }), none)).toBe("a long-lived branch");
+    expect(keepReason(row({ prs: [pr({ number: 4501 })] }), none)).toBe("open PR 4501");
+    expect(keepReason(row({ name: "bot/x/issue-9" }), new Map([[9, "QA"]]))).toBe(
+      "card #9 is in QA",
+    );
+    expect(keepReason(row({}), none)).toBeNull();
   });
 });
 
@@ -115,17 +162,19 @@ describe("deleteBranches", () => {
     { name: "bot/a/one", sha: "1", rule: "merged #1" },
     { name: "bot/a/two", sha: "2", rule: "idle 20d" },
   ];
+  const failure = { error: "HTTP 500", rateLimited: false };
+  const limited = { error: "HTTP 403: API rate limit exceeded", rateLimited: true };
 
   /**
-   * @param {Record<string, { sha: string } | "gone" | "error">} refs
-   * @param {Record<string, "deleted" | "gone" | "error">} removes
+   * @param {Record<string, { sha: string } | "gone" | import("./hub-branches.mjs").GithubError>} refs
+   * @param {Record<string, "deleted" | import("./hub-branches.mjs").GithubError>} removes
    */
   function github(refs, removes = {}) {
     /** @type {string[]} */
     const removed = [];
     return {
       removed,
-      readRef: (/** @type {string} */ name) => Promise.resolve(refs[name] ?? "error"),
+      readRef: (/** @type {string} */ name) => Promise.resolve(refs[name] ?? failure),
       remove: (/** @type {string} */ name) => {
         removed.push(name);
         return Promise.resolve(removes[name] ?? "deleted");
@@ -140,11 +189,31 @@ describe("deleteBranches", () => {
     expect(out.deleted).toHaveLength(2);
   });
 
-  it("keeps a branch pushed to since", async () => {
+  it("records each branch before it removes it", async () => {
+    const gh = github({ "bot/a/one": { sha: "1" }, "bot/a/two": { sha: "2" } });
+    /** @type {string[]} */
+    const order = [];
+    await deleteBranches(chosen, {
+      ...gh,
+      record: (row) => order.push(`record ${row.name}`),
+      remove: (name) => {
+        order.push(`remove ${name}`);
+        return gh.remove(name);
+      },
+    });
+    expect(order).toEqual([
+      "record bot/a/one",
+      "remove bot/a/one",
+      "record bot/a/two",
+      "remove bot/a/two",
+    ]);
+  });
+
+  it("keeps a branch pushed to since, and says so", async () => {
     const gh = github({ "bot/a/one": { sha: "9" }, "bot/a/two": { sha: "2" } });
     const out = await deleteBranches(chosen, gh);
     expect(gh.removed).toEqual(["bot/a/two"]);
-    expect(out.skipped).toBe(1);
+    expect(out.failed).toEqual([{ name: "bot/a/one", reason: "kept: pushed to since" }]);
   });
 
   it("counts a ref that is already gone without deleting it", async () => {
@@ -154,21 +223,43 @@ describe("deleteBranches", () => {
     expect(out.deleted).toHaveLength(2);
   });
 
-  it("stops without deleting when the re-read fails", async () => {
-    const gh = github({ "bot/a/one": "error", "bot/a/two": { sha: "2" } });
+  it("does not delete a branch whose re-read fails, and goes on", async () => {
+    const gh = github({ "bot/a/one": failure, "bot/a/two": { sha: "2" } });
     const out = await deleteBranches(chosen, gh);
-    expect(gh.removed).toEqual([]);
-    expect(out.stoppedAt).toBe("bot/a/one");
+    expect(gh.removed).toEqual(["bot/a/two"]);
+    expect(out.failed).toEqual([{ name: "bot/a/one", reason: "HTTP 500" }]);
+    expect(out.stoppedAt).toBeNull();
   });
 
-  it("stops when a delete fails", async () => {
+  // #4518: one GitHub error among 89 deleted none of them.
+  it("goes on past a delete that fails in the middle, and lists it", async () => {
+    const three = [...chosen, { name: "bot/a/three", sha: "3", rule: "idle 20d" }];
+    const gh = github(
+      { "bot/a/one": { sha: "1" }, "bot/a/two": { sha: "2" }, "bot/a/three": { sha: "3" } },
+      { "bot/a/two": failure },
+    );
+    const out = await deleteBranches(three, gh);
+    expect(gh.removed).toEqual(["bot/a/one", "bot/a/two", "bot/a/three"]);
+    expect(out.deleted.map((row) => row.name)).toEqual(["bot/a/one", "bot/a/three"]);
+    expect(out.failed).toEqual([{ name: "bot/a/two", reason: "HTTP 500" }]);
+    expect(out.stoppedAt).toBeNull();
+  });
+
+  it("stops at a rate limit and says where", async () => {
     const gh = github(
       { "bot/a/one": { sha: "1" }, "bot/a/two": { sha: "2" } },
-      { "bot/a/one": "error" },
+      { "bot/a/one": limited },
     );
     const out = await deleteBranches(chosen, gh);
     expect(gh.removed).toEqual(["bot/a/one"]);
     expect(out.deleted).toEqual([]);
+    expect(out.stoppedAt).toBe("bot/a/one");
+  });
+
+  it("stops at a rate limit on the re-read", async () => {
+    const gh = github({ "bot/a/one": limited, "bot/a/two": { sha: "2" } });
+    const out = await deleteBranches(chosen, gh);
+    expect(gh.removed).toEqual([]);
     expect(out.stoppedAt).toBe("bot/a/one");
   });
 });

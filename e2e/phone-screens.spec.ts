@@ -210,7 +210,6 @@ async function press(page: Page, target: Locator): Promise<void> {
  * won to the Hall is out of an e2e's reach.
  */
 test("a party's Team Lobby and its Team Arena queue fit the phone (#3776)", async ({ browser }) => {
-  test.setTimeout(120_000);
   const { context, pages } = await openPeers(browser, 2);
   const [leader, member] = pages as [Page, Page];
   await openPhone(leader);
@@ -236,11 +235,17 @@ test("a party's Team Lobby and its Team Arena queue fit the phone (#3776)", asyn
   await expect(leader.getByRole("complementary", { name: "Your Team Builds" })).toBeVisible();
   await expectFitsPhone(leader, "Team Lobby, Your Team Builds");
 
-  // Nobody votes: the stage runs out, as a party with no build of its own does.
+  await press(leader, leader.getByRole("button", { name: "Close Your Team Builds", exact: true }));
+  await expect(leader.getByRole("complementary", { name: "Your Team Builds" })).toBeHidden();
+
+  // Both vote for a random preset team, as a party with no build of its
+  // own does (#4447): the last vote ends the stage.
+  const preset = '.team-lobby-proposals .play-card-open[aria-label="Random preset team"]';
+  await press(leader, leader.locator(preset));
+  await expect(leader.locator(preset)).toHaveAttribute("aria-pressed", "true");
+  await press(member, member.locator(preset));
   for (const page of [leader, member]) {
-    await expect(page.locator(".team-lobby-stage")).toHaveText("Take a character", {
-      timeout: 40_000,
-    });
+    await expect(page.locator(".team-lobby-stage")).toHaveText("Take a character");
     await page.bringToFront();
     await expectFitsPhone(page, "Team Lobby, seats");
   }

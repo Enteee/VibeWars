@@ -5,6 +5,7 @@ import { t } from "../i18n/index.js";
 import { teamOf, teamCharacter } from "../ui/team-builder.js";
 import { BUILD_FORMAT_VERSION, buildPayload, exportBuild } from "./build-transfer.js";
 import { CHARACTER_SCHEMA_VERSION, type StoredCharacter, type StoredTeam } from "./schema.js";
+import { TEAM_CODE_PREFIX, decodeTeamCode, encodeTeamCode } from "./team-code.js";
 import {
   TEAM_FORMAT,
   TEAM_FORMAT_VERSION,
@@ -54,24 +55,34 @@ function ids(): () => string {
   };
 }
 
-function code(members: readonly unknown[], overrides: Record<string, unknown> = {}): string {
-  return JSON.stringify({
+function payload(
+  members: readonly unknown[],
+  overrides: Record<string, unknown> = {},
+): Record<string, unknown> {
+  return {
     format: TEAM_FORMAT,
     formatVersion: TEAM_FORMAT_VERSION,
     name: "Duo",
     size: 4,
     members,
     ...overrides,
-  });
+  };
+}
+
+function code(members: readonly unknown[], overrides: Record<string, unknown> = {}): string {
+  return encodeTeamCode(JSON.stringify(payload(members, overrides)));
 }
 
 describe("team export", () => {
-  it("is one line holding every member's build as exportBuild writes it", () => {
+  it("is one opaque line holding every member's build as exportBuild writes it", () => {
     const text = exportTeam(TEAM);
+    const json = decodeTeamCode(text) ?? "";
 
-    expect(text).not.toContain("\n");
-    expect(text).toContain(exportBuild(ALICE));
-    expect(text).toContain(exportBuild(BOB));
+    expect(text).toMatch(/^VWT:[\w-]+$/);
+    expect(text).not.toContain(TEAM_FORMAT);
+    expect(json).toContain(exportBuild(ALICE));
+    expect(json).toContain(exportBuild(BOB));
+    expect(text.length).toBeLessThan(json.length);
   });
 
   it("round-trips into a new team whose members are its own builds (#1452)", () => {
@@ -113,11 +124,12 @@ describe("team import", () => {
   });
 
   it("refuses a version 2 code, from before a Team Build had a size (#2109)", () => {
-    const { size: _size, ...sizeless } = JSON.parse(code([buildPayload(ALICE)])) as Record<
-      string,
-      unknown
-    >;
-    const result = importTeam(JSON.stringify({ ...sizeless, formatVersion: 2 }), ids(), 0);
+    const { size: _size, ...sizeless } = payload([buildPayload(ALICE)]);
+    const result = importTeam(
+      encodeTeamCode(JSON.stringify({ ...sizeless, formatVersion: 2 })),
+      ids(),
+      0,
+    );
 
     expect(result.ok).toBe(false);
     expect(!result.ok && result.problems).toEqual([
@@ -201,9 +213,42 @@ describe("team import", () => {
   });
 
   it("never throws on junk", () => {
-    for (const junk of ["", "{", "null", "[]", '{"format":"vibewars.team"}', code([null, 3])]) {
-      expect(importTeam(junk, ids(), 0).ok).toBe(false);
+    const junk = ["", "{", "null", "[]", '{"format":"vibewars.team"}', code([null, 3])];
+    for (const json of ["", "{", "null", "[]", '"Duo"']) {
+      junk.push(encodeTeamCode(json));
     }
+    for (const text of junk) {
+      expect(importTeam(text, ids(), 0).ok).toBe(false);
+    }
+  });
+
+  it("takes a code wrapped and padded by a chat client", () => {
+    const text = exportTeam(TEAM);
+    const wrapped = `  ${text.slice(0, 40)}\n${text.slice(40, 90)} \r\n${text.slice(90)}\n`;
+
+    expect(importTeam(wrapped, ids(), 0)).toEqual(importTeam(text, ids(), 0));
+  });
+
+  it("says a cut-off or damaged code is one, and asks for the whole code again (#4491)", () => {
+    const text = exportTeam(TEAM);
+    const flipped = `${text.slice(0, 20)}${text[20] === "A" ? "B" : "A"}${text.slice(21)}`;
+    for (const damaged of [text.slice(0, -1), text.slice(0, 30), flipped, `${text}!`]) {
+      const result = importTeam(damaged, ids(), 0);
+
+      expect(!result.ok && result.problems).toEqual([t("storage.teamCodeDamaged")]);
+    }
+  });
+
+  it("refuses a readable JSON team, the code before #4491, plainly", () => {
+    const result = importTeam(JSON.stringify(payload([buildPayload(ALICE)])), ids(), 0);
+
+    expect(!result.ok && result.problems).toEqual([t("storage.teamCodeOld")]);
+  });
+
+  it("says other text is not a team code", () => {
+    const result = importTeam("hello", ids(), 0);
+
+    expect(!result.ok && result.problems).toEqual([t("storage.teamNotCode")]);
   });
 
   it("refuses members that only name a character, not a build (#1452)", () => {
@@ -219,7 +264,13 @@ describe("looksLikeTeam", () => {
 
     expect(looksLikeTeam(text)).toBe(true);
     expect(looksLikeTeam(text.slice(0, 30))).toBe(true);
+    expect(looksLikeTeam(` \n${TEAM_CODE_PREFIX}`)).toBe(true);
     expect(looksLikeTeam(exportBuild(ALICE))).toBe(false);
+    expect(looksLikeTeam("VWT")).toBe(false);
+  });
+
+  it("takes a readable JSON team too, so its paste is refused out loud", () => {
+    expect(looksLikeTeam(JSON.stringify(payload([])))).toBe(true);
   });
 });
 

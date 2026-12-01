@@ -34,6 +34,20 @@ konturpil vid skärmkanten: stället eller en helgedom i ägarens färg,
 grå om ingen äger den, altaret i guld. En spelares fyllda pil ritas
 ovanpå.
 
+På fältet visar varje mål sitt läge. En flagga är ett baner i sitt lags
+färg med sitt lags form på; en relik är en stenurna vars ädelsten lyser i
+bärarens färg, med det lagets form på urnan. En bärare har en ring i sitt
+lags färg under sig, och en tappad flagga eller relik ligger på sidan i en
+pulserande ring. Flaggstället är grå sten medan det är tomt; hållet lyser
+dess fästen i innehavarens färg och en båge runt det fylls medurs mot
+höjningen varannan minut. Altarets topp är grå medan ingen håller det, och
+lyser i innehavarens färg med innehavarens form på framsidan. Ett lags
+återuppståndelsehelgedom lyser i dess färg och form. En ring blixtrar ut
+från stället när dess båge fylls, från altaret när dess innehavare byts,
+och från en helgedom när den tar tillbaka sina döda. Har du slagit på
+minskad rörelse i ditt system är det inget som svajar, andas eller
+blixtrar.
+
 En match börjar med varje lag fasthållet tillsammans i sitt startområde: du kan gå var som helst inom det och använda vilken färdighet som helst, så förbered förtrollningar, ställningar, andar eller skydd innan portarna öppnas; det andra laget hålls långt borta i sitt eget startområde. Energi och hälsa återhämtar sig medan du väntar, och bottar förbereder sig också. En skimrande vägg runt ditt lags startområde visar hur långt du kan gå. En rad överst räknar spelarna som har läst in matchen. När alla har läst in den räknar den ner 10 sekunder och matchen börjar, och dess klocka med den. En spelare som inte har läst in den efter 20 sekunder väntar man inte på: nedräkningen börjar utan dem, och de kan fortfarande ansluta senare.
 
 ## Förintelse
@@ -322,8 +336,8 @@ och båda sidor spelar exakt så många; laglobbyn visar ingen Lagstorlek. En g�
 inte passar för flyttar lobbyn till den första karta som passar. Den går
 aldrig under en sidas antal spelare, och en sida som har lika många
 spelare som lagstorleken tar inte emot någon mer. Ett 1v1 listar alla
-dina karaktärer, lagmedlemmar märkta med sitt lag: klicka på en för att
-spela den, eller vänta och spela din aktiva karaktär.
+dina karaktärer, lagmedlemmar märkta med sitt lag, din aktiva markerad:
+klicka på en för att spela den.
 **Lämna** på ditt lag
 tar dig från det utan att lämna lobbyn.
 En köad grupp ([Hitta match](getting-started.md#var-värd-för-eller-gå-med-i-en-match)
@@ -336,8 +350,8 @@ en grupp som har väntat 30 s uppvärmningar mot bottar, fortfarande i kön,
 tills ett lag hittas ([uppvärmningar](getting-started.md#var-värd-för-eller-gå-med-i-en-match)).
 När alla i gruppen har lämnat en uppvärmning tar den slut och ingen ny startar
 av sig själv: värden trycker på **Starta uppvärmning nu** för att spela en till.
-Varje steg varar 30 sekunder och slutar tidigt när alla i laglobbyn är
-redo. Att rösta och ta en plats gör dig redo.
+Varje steg slutar när alla i laglobbyn är redo, hur lång tid det än tar:
+det finns ingen klocka. Att rösta och ta en plats gör dig redo.
 
 ![Lagarena: pilarna för lagstorlek längst ner i listen och din lobbys lag att gå med i](../img/team-arena-1.png)
 
@@ -345,20 +359,23 @@ redo. Att rösta och ta en plats gör dig redo.
 
 **Rösta.** Vem som helst på en sida får föreslå en lagbuild av exakt den
 sidans storlek, ett förslag var. Dina lagbuilds öppnas från fliken
-**Dina lagbuilds** till höger: sök efter dem med namn, klicka på en för
-att se dess medlemmar, och sedan **Föreslå builden**; på ditt eget,
-**Dra tillbaka förslag**. Esc stänger den. Bara dina lagbuilds av den
+**Dina lagbuilds** till höger: sök efter dem med namn, och klicka på en för att föreslå den,
+eller på din föreslagna igen för att dra tillbaka den. **Redigera**, bredvid var och en,
+öppnar den i Lagbyggare medan du behåller din plats: Spara eller Tillbaka tar dig tillbaka
+till lobbyn, och sparar du din föreslagna build föreslås den igen som den är nu. Esc stänger
+lådan. Bara dina lagbuilds av den
 storleken och utan problem listas; lådan säger hur många av andra
 storlekar den utelämnar. Vem som helst får rösta på ett av sin
-sidas förslag, sitt eget inräknat. Varje förslag är ett kort
+sidas förslag, sitt eget inräknat, eller på **Slumpat förvalt lag**, alltid
+det sista kortet, även när ingen har föreslagit något. Varje förslag är ett kort
 som visar varje medlem med sina vapen, med sina förmågor, och initialerna
 för dem som röstat på det: klicka på ett kort för att rösta, eller på ett
 annat för att ändra din röst; en röst kan inte tas tillbaka. Inget föreslås åt dig: menyn bara
 skapar och ändrar lagbuilds. Ett nytt förslag ersätter ditt gamla, och
 rösterna på det går tillbaka till noll. Flest röster vinner. Vid lika
 avgör kaptenens röst: värden på värdens sida, den som gick med
-först på den andra. Med förslag men inga röster väljs ett slumpmässigt.
-Utan förslag spelar sidan ett slumpat förvalt lag av sin storlek, den
+först på den andra. Annars väljs ett av de lika slumpmässigt. Vinner
+Slumpat förvalt lag, eller har sidan ingen spelare, spelar sidan ett slumpat förvalt lag av sin storlek, den
 sort Lagbyggare ger dig från början; en sida på en spelar en slumpad
 startbuild. En köad grupp vars lagplan inte godtas (en plats saknas, en
 otillåten build) spelar också ett slumpat förvalt lag, och får veta det
@@ -367,12 +384,14 @@ Ingen sida ser den andras förslag, röster eller val.
 
 **Ta plats.** Den valda buildens karaktärer är platser, var och en
 karaktären med sina vapen över sina förmågor: klicka på en ledig plats
-för att ta den, eller på en annan ledig för att flytta, först till kvarn, en var. Den som inte tog någon får den första lediga, och
+för att ta den, eller på en annan ledig för att flytta, först till kvarn, en var. Att ta plats väntar tills varje spelare har en plats, och
 bottar spelar resten, under sin karaktärs namn. Sedan startar matchen,
 eller så ställer sig en köad grupp i kön.
 
 Den som lämnar under laglobbyn lämnar sin karaktär till en bot, så att
-sidan behåller sin storlek. Den som går med då får bara titta.
+sidan behåller sin storlek, och steget väntar inte längre på den. Den som
+tappar anslutningen väntas på i 30 sekunder och räknas sedan som att ha
+lämnat. Den som går med då får bara titta.
 
 Efter en köad lagmatch köar vinnarna igen av sig själva efter
 20 sekunder, och förlorarna (även vid oavgjort) återvänder till menyn;
@@ -484,9 +503,13 @@ värden, så en värd kan få ett fel; inget kontrollerar dem mot matchen.
 
 Se dem på sidan **Matcher**, under Lagbyggare: de 50 senaste från de senaste 7 dagarna,
 nyaste först, med nya som dyker upp medan de spelas. En rad är en
-linje: varje lags spelare som ikonen för sitt primära yrke (håll pekaren
-över för namnet), två lag eller tre, vinnaren understruken, och kartan,
-längden och när. Varje rad är märkt **värdrapporterad**. Klicka på en för
+linje: de människor som spelade, var och en som sitt sigill och ikonen för
+sitt primära yrke, inga namn och inga bottar. Vinnarna kommer först,
+understrukna, sedan en avdelare och förlorarna, nedtonade; vid oavgjort
+visas varje lag i tur och ordning. En sida med fler än som får plats slutar
+i **+N** för resten: en per sida på en telefon, fler ju bredare raden blir, upp till åtta.
+Sedan kartan, längden och när; på en telefon
+lämnas längden till den öppnade raden och när kortas till 5m eller 2t. Varje rad är märkt **värdrapporterad**. Klicka på en för
 att se lagen, en flik var, vinnarens först: lagkortet. **Klona** kopierar
 ett lag från en avslutad match till dina lagbuilds, varje spelares build
 under sitt namn, och öppnar det. På en 1v1-sida sparar Klona spelarens build som en ny karaktär och öppnar den, eftersom en lagbuild är 2, 4 eller 8.

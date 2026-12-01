@@ -10,7 +10,7 @@ Bez hardvérovej akcelerácie grafiky sa aréna kreslí bez svojich svetiel a ti
 
 ## Výučba
 
-Keď VibeWars otvoríš prvýkrát, ponúkne ti krátku výučbu: prechádzku kaňonom, ktorá ťa naučí pohybovať sa a bojovať. Potom pokračuje v menu, krok za krokom: zmeň zameranie svojej postavy, zostav tím pre dvoch, pozri sa, na čo slúži každý režim, a zaraď ten tím do radu na prvý zápas 2v2 v Tímovej aréne. Kým krok ukazuje na ovládací prvok, zvyšok menu je stmavený. Výučbu môžeš kedykoľvek preskočiť tlačidlom **Preskočiť výučbu**. V menu si ju môžeš kedykoľvek zahrať znova cez **Pomoc → Spustiť výučbu znova**.
+Keď VibeWars otvoríš prvýkrát, ponúkne ti krátku výučbu: prechádzku kaňonom, ktorá ťa naučí pohybovať sa a bojovať. Potom pokračuje v menu, krok za krokom: zmeň zameranie svojej postavy, zostav tím pre dvoch, pozri sa, na čo slúži každý režim, a zaraď ten tím do radu na prvý zápas 2v2 v Tímovej aréne. Kým krok ukazuje na ovládací prvok, zvyšok menu je stmavený. Výučbu môžeš kedykoľvek preskočiť tlačidlom **Preskočiť výučbu**. V menu si ju môžeš kedykoľvek zahrať znova cez **Pomoc → Spustiť výučbu znova**. Prechádzka kaňonom končí posledným bojom, ktorý trvá najviac dve minúty. Ak dovtedy nikto nevyhrá, končí remízou.
 
 ## Lišta režimov
 
@@ -37,6 +37,7 @@ PvX a nesie jeho názov.
 2. Vyber **hlavné povolanie**, teda to, čím tvoja postava predovšetkým je,
    a **vedľajšie povolanie**, ktoré ti požičia svoje schopnosti, ale nie
    svoj hlavný atribút.
+   V zápase ukazuje odznak nad každou postavou ikonu jej hlavného povolania vo farbe jej vedľajšieho povolania.
 3. Naplň **lištu schopností** ôsmimi schopnosťami z knižnice schopností.
 4. Rozdeľ **body atribútov**. Atribút posilňuje schopnosti, ktoré ho
    používajú; čísla v popise schopnosti sa menia podľa toho, ako body
@@ -166,7 +167,9 @@ a **GvG** mapy Cechovej bitky. **Vlastná hra** ponúka každú mapu a jej hosti
 nevyberáš. Vo **Vlastnej hre** sa po spustení hostiteľom otvorí
 [tímové lobby](modes.md#tímové-lobby): tam navrhni tímový build, klikni na
 kartu, ktorá ukazuje zbrane a schopnosti každého člena, aby si zaň
-hlasoval, a potom klikni na miesto, aby si si zabral jednu z jeho postáv.
+hlasoval, alebo hlasuj za **Náhodný prednastavený tím**, a potom klikni na
+miesto, aby si si zabral jednu z jeho postáv. Každý krok čaká, kým ho
+neurobia všetci hráči.
 Miesta uvádzajú hráčov a ich povolania; meno postavy sa zobrazí v zápase.
 
 V **Tímovej aréne** (2, 4 alebo 8 na stranu, podľa **Veľkosti tímu**
@@ -185,7 +188,9 @@ potom sa vrátite do svojho lobby. Hostiteľ môže kedykoľvek opustiť frontu 
 nepríde žiadny iný tím, okno krúžku odpočítava 30 s do
 **rozcvičky** na svojom tlačidle **Začať rozcvičku hneď**: zápasu vo vlastnom lobby proti náhodnému prednastavenému
 tímu botov. Nič sa za ňu nezapočítava, žiadne hodnotenie ani História
-zápasov, a celý čas zostávate vo fronte: hovorí to aj štítok v zápase.
+zápasov, a celý čas zostávate vo fronte: ☰ zápasu sa zmení na točiaci sa
+krúžok, ktorý to hovorí, a hostiteľ nájde **Opustiť frontu** v jeho zozname
+ako prvé.
 Rozcvičky idú jedna za druhou, kým sa nenájde tím; potom sa rozcvička
 okamžite skončí a idete do svojho zápasu. Hostiteľ môže
 stlačiť **Začať rozcvičku hneď** a nečakať; hosť vidí tlačidlo sivé. Vo
@@ -203,8 +208,9 @@ prázdne, hráš ako `Hráč`. Vedľa zadaj **Značku cechu** s 2 až 4 písmena
 alebo číslicami a každý ju uvidí za tvojím menom, napríklad
 `Ente [VIBE]`. So zadanou značkou sa pod ňou objaví návrhár **Cechový plášť**:
 vyber ľubovoľnú farbu plášťa a lemu, nakresli znak a tvoje telo bude plášť nosiť v každom
-zápase: keď stojíš, zloží sa do tenkého pásu na okraji, a keď sa pohybuješ,
-veje za tebou. Jeho znak je vidno na chrbte plášťa vždy, keď sa tvoja postava otočí
+zápase: keď stojíš, visí ti z pliec a trochu sa hojdá vo vetre,
+keď sa pohybuješ, veje za tebou, a čím rýchlejšie ideš, tým ďalej, keď sa otáčaš,
+stočí sa s oneskorením, a keď zastaneš, švihne dopredu. Jeho znak je vidno na chrbte plášťa vždy, keď sa tvoja postava otočí
 od kamery. Ukazujú ho aj tvoje postavy v menu. **Bez plášťa** ho zloží. Farba príliš blízka modrej tvojho tímu alebo červenej tvojich nepriateľov sa pri kreslení trochu odkloní, aby žiadny plášť nevyzeral ako tím.
 
 Zmena platí okamžite pre lobby, v ktorom si.

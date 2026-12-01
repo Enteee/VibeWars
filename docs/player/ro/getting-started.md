@@ -10,7 +10,7 @@ Fără accelerare grafică hardware, arena este desenată fără luminile și um
 
 ## Tutorialul
 
-Prima dată când deschizi VibeWars, îți oferă un tutorial scurt: o plimbare printr-un canion care te învață să te miști și să lupți. Apoi continuă în meniu, pas cu pas: schimbă specializarea personajului tău, fă o echipă de doi, vezi la ce e bun fiecare mod și pune echipa la coadă pentru un prim meci 2v2 în Arena de echipe. Cât timp un pas arată spre un control, restul meniului e întunecat. Poți sări peste tutorial oricând cu **Sari peste tutorial**. Îl poți juca din nou oricând din **Ajutor → Reia tutorialul**, în meniu.
+Prima dată când deschizi VibeWars, îți oferă un tutorial scurt: o plimbare printr-un canion care te învață să te miști și să lupți. Apoi continuă în meniu, pas cu pas: schimbă specializarea personajului tău, fă o echipă de doi, vezi la ce e bun fiecare mod și pune echipa la coadă pentru un prim meci 2v2 în Arena de echipe. Cât timp un pas arată spre un control, restul meniului e întunecat. Poți sări peste tutorial oricând cu **Sari peste tutorial**. Îl poți juca din nou oricând din **Ajutor → Reia tutorialul**, în meniu. Drumul prin canion se încheie cu o ultimă luptă care durează cel mult două minute. Dacă până atunci nu a câștigat nimeni, se termină la egalitate.
 
 ## Bara modurilor
 
@@ -35,6 +35,7 @@ numit după el.
 2. Alege o **clasă principală**, ceea ce este în principal personajul tău, și o
    **clasă secundară**, care îți împrumută abilitățile ei, dar nu și atributul ei
    principal.
+   Într-un meci, insigna de deasupra fiecărui personaj arată iconița clasei sale principale în culoarea clasei sale secundare.
 3. Umple **bara de abilități** cu opt abilități din biblioteca de abilități.
 4. Cheltuiește-ți **punctele de atribut**. Un atribut întărește abilitățile care
    îl folosesc; numerele din descrierea unei abilități se schimbă pe măsură ce
@@ -163,8 +164,9 @@ puncte, iar **GvG** pe cele de Bătălie de bresle. **Joc găzduit** oferă toat
 **Buildurile tale de echipă** sunt doar la **Constructor de echipe** și nu alegi niciunul
 înainte de lobby. La **Joc găzduit**, când gazda pornește, lobby-ul deschide
 [Lobby-ul de echipă](modes.md#lobby-de-echipă): propune acolo un Build de echipă, dă clic
-pe o carte, care arată armele și abilitățile fiecărui membru, ca să votezi unul, apoi dă
-clic pe un loc ca să iei unul dintre personajele lui. Locurile listează jucătorii și
+pe o carte, care arată armele și abilitățile fiecărui membru, ca să votezi unul, sau
+votează **Echipă presetată aleatorie**, apoi dă clic pe un loc ca să iei unul dintre
+personajele lui. Fiecare pas așteaptă până când toți jucătorii l-au făcut. Locurile listează jucătorii și
 clasele lor; numele unui personaj apare în meci.
 
 La **Arenă de echipe** (2, 4 sau 8 de fiecare parte, după **Mărime echipă** a gazdei),
@@ -182,8 +184,9 @@ joci cu ea pe una dintre hărțile modului, fiecare parte cu buildurile ei, și 
 pleacă scoate tot grupul din ea. Cât timp nu vine altă echipă, fereastra cercului
 numără invers 30 s până la o **încălzire**, pe butonul ei **Începe încălzirea acum**: un meci în propriul lobby
 contra unei echipe presetate aleatorii de boți. Nu contează pentru nimic, nici rating,
-nici Istoricul meciurilor, iar tu rămâi tot timpul în coadă: o etichetă din meci îți
-spune asta. O încălzire urmează după alta până se găsește o echipă; atunci încălzirea
+nici Istoricul meciurilor, iar tu rămâi tot timpul în coadă: ☰ din meci
+devine un inel care se rotește și îți spune asta, iar gazda găsește **Ieși din
+coadă** primul în lista lui. O încălzire urmează după alta până se găsește o echipă; atunci încălzirea
 se termină imediat și treci la meciul tău. În loc să aștepte, gazda poate apăsa
 **Începe încălzirea acum**; un invitat vede butonul estompat. Nu există încălziri la
 [Ascensiunea Eroilor](modes.md#ascensiunea-eroilor), care așteaptă o echipă de la
@@ -199,8 +202,10 @@ indiferent cu ce joci. Jocul îți dă un **Nume** la prima vizită, de exemplu
 Scrie lângă el un **Tag de breaslă** de 2 până la 4 litere sau cifre și toată lumea
 îl vede după numele tău, de exemplu `Ente [VIBE]`. Cu un tag setat, sub el apare
 creatorul de **Pelerină de breaslă**: alege orice culoare pentru pelerină și margine,
-desenează o emblemă, iar corpul tău poartă pelerina în fiecare meci: se strânge într-o bandă
-subțire pe margine când stai și flutură în spatele tău când te miști. Emblema ei
+desenează o emblemă, iar corpul tău poartă pelerina în fiecare meci: atârnă de pe umerii tăi
+când stai, legănându-se puțin în vânt, flutură în spatele tău când te miști, cu atât mai
+departe cu cât mergi mai repede, se rotește cu întârziere când te întorci și se leagănă
+înainte când te oprești. Emblema ei
 se vede pe spatele pelerinei ori de câte ori figura ta se întoarce cu spatele la cameră. O arată și
 personajele tale din meniu. **Fără pelerină** o scoate. O culoare prea apropiată de albastrul echipei tale sau de roșul adversarilor e abătută puțin de la el când e desenată, ca nicio pelerină să nu semene cu o echipă.
 

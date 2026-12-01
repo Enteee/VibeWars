@@ -68,7 +68,8 @@ export const CREATURE_GLYPH: Readonly<
   "flesh-golem": { family: "creature", name: "flesh-golem" },
   "shambling-horror": { family: "creature", name: "shambling-horror" },
   "jagged-horror": { family: "creature", name: "jagged-horror" },
-  spirit: { family: "creature", name: "spirit" },
+  "nature-spirit": { family: "creature", name: "spirit" },
+  "binding-spirit": { family: "creature", name: "spirit" },
   // Until the priest's own glyph is drawn (#1186): a spirit's.
   priest: { family: "creature", name: "spirit" },
   // Until the Guild Lord's own glyph is drawn (#1222): a Ranger's, for its bow.

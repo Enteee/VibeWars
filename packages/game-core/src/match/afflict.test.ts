@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import { KILL_COUNT_MATCH_RULES } from "../match-rules.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
+import { statAt } from "../skills/scaling.js";
+import { NO_RANKS, getStatusDefinition } from "../skills/status.js";
 import { vec2 } from "../vec2.js";
 import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
 
@@ -43,7 +45,7 @@ describe("MatchSimulation.afflict (#3303)", () => {
   it("bleeds the one it names for as long as it lasts, and nobody else", () => {
     const sim = match();
     const full = health(sim, "a");
-    sim.afflict("a", "bleeding", 2, "script");
+    sim.afflict("a", "bleeding", 2, "script", NO_RANKS);
     for (let elapsed = 0; elapsed < 3; elapsed += DT) {
       sim.step(DT);
     }
@@ -58,7 +60,19 @@ describe("MatchSimulation.afflict (#3303)", () => {
   it("does nothing to someone not in the match", () => {
     const sim = match();
     expect(() => {
-      sim.afflict("nobody", "bleeding", 2, "script");
+      sim.afflict("nobody", "bleeding", 2, "script", NO_RANKS);
     }).not.toThrow();
+  });
+
+  it("puts its stats on at the ranks it is given (#4553)", () => {
+    const sim = match();
+    sim.afflict("a", "vow-of-piety", 10, "script", new Map([["dervish.wind-prayers", 12]]));
+    const held = sim.get("a")?.combatant.statuses.get("vow-of-piety");
+    const pips = getStatusDefinition("vow-of-piety").healthPips;
+    if (held === undefined) {
+      throw new Error("no vow of piety");
+    }
+    // Its regeneration scales 1 at rank 0 to 3.4 at 12.
+    expect(statAt(pips, held.ranks)).toBeCloseTo(3.4);
   });
 });

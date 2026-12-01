@@ -89,7 +89,7 @@ function around(
         creature: {
           ownerId: "f",
           kind: "spirit",
-          look: "spirit",
+          look: "nature-spirit",
           name: "Winnowing",
           expiresInSeconds: Infinity,
           ageSeconds: 0,

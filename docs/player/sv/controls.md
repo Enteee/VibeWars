@@ -46,6 +46,7 @@ Dessa tangenter är fasta:
 
 - **Vänsterklicka** på marken för att gå dit. Utan Shift går vänsterknappen bara.
 - På kartor med upphöjda plattformar går ett vänsterklick till ytan du ser, och **Alt + vänsterklick** till marken under den. En ring under markören markerar en plattform, en streckad ring marken. Över en tunnel går ett vänsterklick till den nivå du är på. **Alt + vänsterklick** går aldrig ovanför den nivå du står på: från marken går det ner i tunneln, och i en tunnel stannar det där.
+- Håll in **Alt** för att se tunnlarna under marken.
 
 ![En hel ring markerar ett klick på däcket, en streckad ring ett klick på marken under det](../img/alt-click.png)
 
@@ -85,6 +86,7 @@ På en telefon eller surfplatta, i en match och på träningsplatsen:
   strax bredvid en karaktär hittar den ändå. Ett tryck på dig själv går till
   den platsen, eller väljer det flaggställe eller den spak du står på.
 - **Tryck och håll** för att gå till marken under en avsats eller bro, som Alt+klick.
+- **Tryck och håll** visar också tunnlarna under marken.
 - **Dra** med ett finger för att se dig omkring; släpp, så glider vyn
   tillbaka till dig. **Nyp** för att zooma.
 - **Tryck** på en förmåga i fältet för att använda den på ditt mål.

@@ -11,7 +11,7 @@ Hardveres grafikus gyorsítás nélkül az aréna fények és árnyékok nélkü
 
 ## Az oktatás
 
-Amikor először nyitod meg a VibeWarst, rövid oktatást ajánl: egy sétát egy kanyonon át, ami megtanít mozogni és harcolni. Utána a menüben folytatódik, lépésről lépésre: változtasd meg a karaktered specializációját, rakj össze egy kétfős csapatot, nézd meg, mire való az egyes módok, majd állítsd sorba ezt a csapatot egy első 2v2-es Csapataréna-meccsre. Amíg egy lépés egy vezérlőre mutat, a menü többi része elsötétül. Az oktatást bármikor kihagyhatod az **Oktatás kihagyása** gombbal. A menüben bármikor újrajátszhatod: **Súgó → Oktatás újrakezdése**.
+Amikor először nyitod meg a VibeWarst, rövid oktatást ajánl: egy sétát egy kanyonon át, ami megtanít mozogni és harcolni. Utána a menüben folytatódik, lépésről lépésre: változtasd meg a karaktered specializációját, rakj össze egy kétfős csapatot, nézd meg, mire való az egyes módok, majd állítsd sorba ezt a csapatot egy első 2v2-es Csapataréna-meccsre. Amíg egy lépés egy vezérlőre mutat, a menü többi része elsötétül. Az oktatást bármikor kihagyhatod az **Oktatás kihagyása** gombbal. A menüben bármikor újrajátszhatod: **Súgó → Oktatás újrakezdése**. A kanyoni séta egy utolsó harccal ér véget, amely legfeljebb két percig tart. Ha addig senki sem nyert, döntetlennel ér véget.
 
 ## A módsáv
 
@@ -38,6 +38,7 @@ build, amelyről a nevét kapta.
 2. Válassz egy **elsődleges kasztot**, ami a karaktered főként, és egy
    **másodlagos kasztot**, amely kölcsönadja a készségeit, de az
    elsődleges tulajdonságát nem.
+   Meccsen minden karakter feletti jelvény az elsődleges kasztja ikonját mutatja a másodlagos kasztja színében.
 3. Töltsd fel a **Készségsávot** nyolc készséggel a készségkönyvtárból.
 4. Költsd el a **tulajdonságpontjaidat**. Egy tulajdonság erősebbé teszi
    az azt használó készségeket; a készség leírásában lévő számok
@@ -185,8 +186,9 @@ minden pályát kínál, és a házigazdája a csapatok fölött választ egyet.
 **Saját játékban**, amikor a házigazda indít, a lobbi megnyitja a
 [Csapatlobbit](modes.md#csapatlobbi): javasolj ott egy Csapatbuildet,
 kattints egy kártyára, amely minden tag fegyvereit és készségeit
-mutatja, hogy rá szavazz, aztán kattints egy helyre, hogy elfoglald
-valamelyik karakterét. A helyek a játékosokat és a kasztjaikat
+mutatja, hogy rá szavazz, vagy szavazz a **Véletlen előre megadott csapat**
+lehetőségre, aztán kattints egy helyre, hogy elfoglald valamelyik karakterét.
+Minden lépés megvárja, hogy minden játékos megtegye. A helyek a játékosokat és a kasztjaikat
 sorolják fel; a meccsen a karakter neve látszik.
 
 A **Csapatarénában** (oldalanként 2, 4 vagy 8, a házigazda
@@ -208,8 +210,9 @@ gyűrű ablakából; a vendég, aki kilép, az egész osztagot kiveszi a
 sorból. Amíg nem jön másik csapat, a gyűrű ablaka 30 mp-et
 számol vissza egy **bemelegítésig** a **Bemelegítés indítása most** gombján: egy meccs a saját lobbidban egy
 véletlen előre beállított botcsapat ellen. Semmibe nem számít, sem a
-pontszámba, sem a Meccselőzményekbe, és végig sorban maradtok: egy
-felirat a meccsben ezt jelzi. Egyik bemelegítés követi a másikat, amíg
+pontszámba, sem a Meccselőzményekbe, és végig sorban maradtok: a
+meccs ☰ jele forgó gyűrűvé válik, amely ezt jelzi, a házigazda pedig a
+listájában elsőként találja a **Sor elhagyása** gombot. Egyik bemelegítés követi a másikat, amíg
 csapat nem akad; akkor a bemelegítés azonnal véget ér, és mentek a
 meccsetekre. A házigazda várakozás helyett megnyomhatja
 a **Bemelegítés indítása most** gombot; a vendég szürkén látja. A
@@ -228,7 +231,9 @@ megváltoztasd. Üresen hagyva `Játékos` néven játszol. Írj mellé egy
 neved után, például `Ente [VIBE]`. Ha van céhjeled, alatta megjelenik a
 **Céhköpeny** tervező: válassz bármilyen köpeny- és szegélyszínt,
 rajzolj egy címert, és a tested minden meccsen viseli a köpenyt: álló helyzetben
-vékony csíkká hajtódik a peremeden, mozgás közben pedig mögötted lobog.
+a válladról lóg, és kicsit leng a szélben, mozgás közben mögötted lobog, annál
+messzebbre, minél gyorsabban haladsz, forduláskor késve fordul utánad, megálláskor
+pedig előrelendül.
 A címere a köpeny hátán látszik, valahányszor a figurád elfordul a kamerától.
 A menüben a karaktereid is mutatják. A **Nincs köpeny** leveszi. A csapatod kékjéhez vagy az ellenfeleid pirosához túl közeli szín rajzoláskor kicsit eltolódik tőle, hogy egyik köpeny se hasonlítson egy csapatra.
 

@@ -248,7 +248,11 @@ stone fitted to its outline, faces in upright facets (`rock-wall.ts`, #4379).
   floor. A standing body is a stacked figure (ADR-0057, `sprite-stack.ts`):
   helmeted and caped, 1 px outline `#08080a`, shaded dark at its feet to full
   colour at its cap, its robe in friend or foe colour, its profession glyph
-  on a dark badge disc on top. Its outfit follows its primary profession
+  on a dark badge disc on top. Its cape is a layer of its own, baked in five
+  states (hang, lift, trail, swing left and right) and drawn on a spring
+  between them, turned at most 12° and stretched at most 10%: it trails a
+  walk, swings late round a turn, swings past rest on a stop and sways
+  slowly in a per-body wind at rest (`cape-motion.ts`, #4312). Its outfit follows its primary profession
   and carries one accent of its secondary, the team colour staying torso
   and skirt (#4175, #4179, #4180, `profession-outfits.ts`, [study](profession-outfit-study.svg)):
   `profession-outfits-match.png`, ally over foe. It turns in 16 headings, the atlas baking
@@ -302,7 +306,7 @@ swells and pops bubbles every frame.
 
 Worked example, ground (`ground-grain.png`, Arena Crossroads, before and
 after): the floor mottled in its own tones, grass tufts and stones scattered
-on it, the grid over both.
+on it.
 
 ![ground grain](visual-style/ground-grain.png)
 
@@ -313,7 +317,7 @@ and wear from its id; it carries its own grain. On a layered map
 `ground-dressing.ts` scatters the biome's marks over it, each one shape, one
 tone and one outline and at most `MARK_MAX` 16 units, as a tile sprite from
 the world's origin. Both are stencilled to the ground's outline, under
-paving, pits and bodies; the grid and the outline's edge draw over them. A
+paving, pits and bodies; the outline's edge draws over them; the floor has no grid (#4384). A
 patch of ground redrawn over a tunnel or in front of a pit gets the same
 ground at the same place.
 
@@ -525,6 +529,18 @@ fillAlpha: 1, rings: 4, ring: 0x040c10, ringAlpha: 0.3, lip: true, ripple:
 `0x8cc0cc` at 0.14. The cells come from `liquid-cells.ts` (seed, site count,
 gap, texture size), which the other liquids reuse. The lip, the sunk wall and
 the rings are `water-painter.ts` `WATER_ART`.
+
+A basin (#4381) is the one built water: deep water with `"basin": true`, such
+as arena-crossroads' fountain. Natural water fades into its shore (#4311);
+a basin keeps its authored edge, and `maps:roughen` leaves it alone. A raised
+stone rim 16 u wide runs just inside its water, a step lighter than the biome's
+wall top so it reads against the paving round it, with a dark line on both
+edges. The rim has a lit lip toward the NW, an inner face shaded dark down to the water
+where it faces the camera, and a dark joint every ~40 u. At the centroid a
+round pedestal and bowl in the same stone, 0.2 × the inradius, cast a contact
+shadow on the water. Drops fall from the bowl's lip into rings that spread and
+fade, frozen under reduced motion. All of it is drawn over the water, never
+over the land, and it changes no gameplay.
 
 ![deep water by shallow on Blackwater Ford](visual-style/water-ford.webp)
 

@@ -7,6 +7,7 @@ import {
   type EmblemGrid,
   type EmblemPart,
 } from "./cape-shape.js";
+import { CAPE_STATES, type CapeState } from "./sprite-stack.js";
 import type { Point } from "./weapon-mark-geometry.js";
 
 /**
@@ -35,9 +36,14 @@ export const CAPE_LENGTH = 17;
 /** Below this study speed the trail keeps the way it last pointed. */
 const TRAIL_SPEED = 3;
 const TRAIL_LAG = 0.06;
-/** Unfolding starts at this study speed, is full at 3/4 of the run, and lags this long. */
+/**
+ * Unfolding starts at this study speed, is full at 3/4 of the run, and
+ * lags this long; folding lags less, so a stopping body's cape swings
+ * forward past where it hangs on its spring (#4312).
+ */
 const UNFOLD_FROM = 4;
 const UNFOLD_LAG = 0.2;
+const FOLD_LAG = 0.06;
 /** The node's spring and its damping ratio. */
 const SPRING = 260;
 const DAMPING = 0.55;
@@ -45,6 +51,11 @@ const DAMPING = 0.55;
 export const MAX_STEP_SECONDS = 1 / 20;
 /** A jump further than this many radii in one frame is a teleport: the cape starts over. */
 const JUMP_RADII = 3;
+/** The rest wind's period, seconds, by a body's `wind`, and its sway across and along the trail, in `CAPE_LENGTH`s. */
+const WIND_PERIOD_FROM = 2.5;
+const WIND_PERIOD_TO = 4;
+const WIND_ACROSS = 0.2;
+const WIND_ALONG = 0.08;
 
 /** One cape's state, mutated by `stepCapeMotion`. */
 export interface CapeMotion {
@@ -61,6 +72,10 @@ export interface CapeMotion {
   /** The body's velocity as the study's body would have it. */
   bodyVx: number;
   bodyVy: number;
+  /** Where the node hangs at rest, past the centre, in study units: the body's radius less one. */
+  rest: number;
+  /** Seconds stepped, which the rest wind sways by (#4312). */
+  clock: number;
   /** False until the first step, which puts the node on its target. */
   primed: boolean;
 }
@@ -77,6 +92,8 @@ export function newCapeMotion(): CapeMotion {
     nodeVy: 0,
     bodyVx: 0,
     bodyVy: 0,
+    rest: 0,
+    clock: 0,
     primed: false,
   };
 }
@@ -88,6 +105,8 @@ export interface CapeBody {
   readonly r: number;
   readonly vx: number;
   readonly vy: number;
+  /** Where in its sway the rest wind starts, 0 to 1: one body's cape is not in step with the next. */
+  readonly wind: number;
 }
 
 /** The study's `smooth`: 0 below 0, 1 above 1, smoothstep between. */
@@ -114,11 +133,20 @@ export function stepCapeMotion(state: CapeMotion, dt: number, body: CapeBody): v
     state.trailY = ty / m;
   }
   const want = smooth((speed - UNFOLD_FROM) / (RUN * 0.75 - UNFOLD_FROM));
-  state.unfold += (want - state.unfold) * (1 - Math.exp(-step / UNFOLD_LAG));
+  const unfoldLag = want < state.unfold ? FOLD_LAG : UNFOLD_LAG;
+  state.unfold += (want - state.unfold) * (1 - Math.exp(-step / unfoldLag));
   // On the trail line, `CAPE_LENGTH` past the rim at full unfold.
-  const reach = body.r - 1 + CAPE_LENGTH * state.unfold;
-  const targetX = state.trailX * reach;
-  const targetY = state.trailY * reach;
+  state.rest = body.r - 1;
+  state.clock += step;
+  const reach = state.rest + CAPE_LENGTH * state.unfold;
+  // At rest the wind sways it across the trail line and along it, out of step.
+  const period = WIND_PERIOD_FROM + (WIND_PERIOD_TO - WIND_PERIOD_FROM) * body.wind;
+  const turn = 2 * Math.PI * (state.clock / period + body.wind);
+  const still = 1 - state.unfold;
+  const across = WIND_ACROSS * CAPE_LENGTH * still * Math.sin(turn);
+  const along = WIND_ALONG * CAPE_LENGTH * still * Math.sin(turn + Math.PI / 2);
+  const targetX = state.trailX * (reach + along) - state.trailY * across;
+  const targetY = state.trailY * (reach + along) + state.trailX * across;
   if (!state.primed) {
     state.nodeX = targetX;
     state.nodeY = targetY;
@@ -141,6 +169,87 @@ export function capeJumped(distance: number, r: number): boolean {
 /** Start `state` over where it is, folded: after a teleport, a shadow step or a respawn. */
 export function reprimeCapeMotion(state: CapeMotion): void {
   Object.assign(state, newCapeMotion(), { trailX: state.trailX, trailY: state.trailY });
+}
+
+/**
+ * Where each cape state sits (#4312): how far out behind the body its
+ * hem is, in `CAPE_LENGTH`s past where it hangs, and how far to the
+ * body's right.
+ */
+const CAPE_STATE_AT: Readonly<Record<CapeState, { readonly back: number; readonly side: number }>> =
+  {
+    hang: { back: 0, side: 0 },
+    lift: { back: 0.5, side: 0 },
+    trail: { back: 1, side: 0 },
+    "swing-left": { back: 0.5, side: -0.6 },
+    "swing-right": { back: 0.5, side: 0.6 },
+  };
+
+/** The most the cape layer turns about its shoulder, radians, and how far off its state that takes. */
+const CAPE_TURN = (12 * Math.PI) / 180;
+const CAPE_TURN_REACH = 0.4;
+/** The most it stretches or squashes, and how far off its state that takes. */
+const CAPE_STRETCH = 0.1;
+const CAPE_STRETCH_REACH = 0.25;
+
+/** How the cape layer draws this frame (#4312): its baked state, turned and stretched toward its spring. */
+export interface CapeDrawState {
+  readonly state: CapeState;
+  /** Radians, clockwise on screen, about its shoulder. */
+  readonly angle: number;
+  readonly scaleY: number;
+}
+
+/** How far past a side heading a body turns away before its cape layer draws over it. */
+const CAPE_OVER_AWAY = 0.1;
+
+/**
+ * Whether the cape layer of a body facing `facing` draws over its body
+ * (#4312): facing away from the camera, its back toward it; side on and
+ * facing the camera, the cape is behind it.
+ */
+export function capeOver(facing: number): boolean {
+  return Math.sin(facing) < -CAPE_OVER_AWAY;
+}
+
+/** A cape that hangs still: what reduced motion draws. */
+export const CAPE_HANGING: CapeDrawState = { state: "hang", angle: 0, scaleY: 1 };
+
+/**
+ * The cape layer of a body facing `facing` with `state`'s spring (#4312):
+ * the baked state nearest the node's way out behind and to the side of
+ * where it hangs, and the rest of the way as a turn on screen and a
+ * stretch, so it moves smoothly between the baked states. A node swung
+ * forward past where it hangs squashes the hanging cape.
+ */
+export function capeDrawState(state: CapeMotion, facing: number): CapeDrawState {
+  const cos = Math.cos(facing);
+  const sin = Math.sin(facing);
+  const dx = state.nodeX - state.trailX * state.rest;
+  const dy = state.nodeY - state.trailY * state.rest;
+  const back = -(dx * cos + dy * sin) / CAPE_LENGTH;
+  const side = (dy * cos - dx * sin) / CAPE_LENGTH;
+  let nearest: CapeState = "hang";
+  let best = Infinity;
+  for (const name of CAPE_STATES) {
+    const at = CAPE_STATE_AT[name];
+    const d = Math.hypot(Math.max(back, 0) - at.back, side - at.side);
+    if (d < best) {
+      best = d;
+      nearest = name;
+    }
+  }
+  const at = CAPE_STATE_AT[nearest];
+  const offBack = back - at.back;
+  const offSide = side - at.side;
+  // The hem on screen goes right of the shoulder as the body's right and its back point right.
+  const right = -offSide * sin - offBack * cos;
+  const clamp = (x: number): number => Math.min(1, Math.max(-1, x));
+  return {
+    state: nearest,
+    angle: -CAPE_TURN * clamp(right / CAPE_TURN_REACH),
+    scaleY: 1 + CAPE_STRETCH * clamp(offBack / CAPE_STRETCH_REACH),
+  };
 }
 
 /** The thin band on the rim: an arc of `radius` from `from` to `to`, radians. */

@@ -134,6 +134,34 @@
         "y": 2400
       },
       {
+        "x": 2656,
+        "y": 2400
+      },
+      {
+        "x": 2656,
+        "y": 2592
+      },
+      {
+        "x": 2480,
+        "y": 2592
+      },
+      {
+        "x": 2480,
+        "y": 2720
+      },
+      {
+        "x": 2400,
+        "y": 2720
+      },
+      {
+        "x": 2400,
+        "y": 2592
+      },
+      {
+        "x": 2400,
+        "y": 2400
+      },
+      {
         "x": 900,
         "y": 2400
       }
@@ -405,6 +433,38 @@
           "y": 1530
         }
       ],
+      "layer": 1
+    },
+    {
+      "kind": "rect",
+      "x": 3180,
+      "y": 1780,
+      "width": 48,
+      "height": 180,
+      "layer": 1
+    },
+    {
+      "kind": "rect",
+      "x": 3180,
+      "y": 2320,
+      "width": 48,
+      "height": 100,
+      "layer": 1
+    },
+    {
+      "kind": "rect",
+      "x": 2400,
+      "y": 2388,
+      "width": 80,
+      "height": 24,
+      "layer": 1
+    },
+    {
+      "kind": "rect",
+      "x": 2576,
+      "y": 2388,
+      "width": 80,
+      "height": 24,
       "layer": 1
     }
   ],
@@ -1928,6 +1988,144 @@
           }
         ]
       }
+    },
+    {
+      "id": "chamber-floor",
+      "layer": 1,
+      "look": "flagstones",
+      "area": {
+        "kind": "rect",
+        "x": 2400,
+        "y": 2412,
+        "width": 256,
+        "height": 180
+      }
+    },
+    {
+      "id": "chamber-relic",
+      "layer": 1,
+      "look": "flagstones",
+      "area": {
+        "kind": "polygon",
+        "points": [
+          {
+            "x": 2466,
+            "y": 2460
+          },
+          {
+            "x": 2456,
+            "y": 2470
+          },
+          {
+            "x": 2440,
+            "y": 2470
+          },
+          {
+            "x": 2430,
+            "y": 2460
+          },
+          {
+            "x": 2430,
+            "y": 2444
+          },
+          {
+            "x": 2440,
+            "y": 2434
+          },
+          {
+            "x": 2456,
+            "y": 2434
+          },
+          {
+            "x": 2466,
+            "y": 2444
+          }
+        ]
+      }
+    },
+    {
+      "id": "chamber-shrine",
+      "layer": 1,
+      "look": "flagstones",
+      "area": {
+        "kind": "polygon",
+        "points": [
+          {
+            "x": 2554,
+            "y": 2564
+          },
+          {
+            "x": 2540,
+            "y": 2578
+          },
+          {
+            "x": 2516,
+            "y": 2578
+          },
+          {
+            "x": 2502,
+            "y": 2564
+          },
+          {
+            "x": 2502,
+            "y": 2540
+          },
+          {
+            "x": 2516,
+            "y": 2526
+          },
+          {
+            "x": 2540,
+            "y": 2526
+          },
+          {
+            "x": 2554,
+            "y": 2540
+          }
+        ]
+      }
+    },
+    {
+      "id": "chamber-ghost",
+      "layer": 1,
+      "look": "flagstones",
+      "area": {
+        "kind": "polygon",
+        "points": [
+          {
+            "x": 2614,
+            "y": 2554
+          },
+          {
+            "x": 2606,
+            "y": 2562
+          },
+          {
+            "x": 2594,
+            "y": 2562
+          },
+          {
+            "x": 2586,
+            "y": 2554
+          },
+          {
+            "x": 2586,
+            "y": 2542
+          },
+          {
+            "x": 2594,
+            "y": 2534
+          },
+          {
+            "x": 2606,
+            "y": 2534
+          },
+          {
+            "x": 2614,
+            "y": 2542
+          }
+        ]
+      }
     }
   ],
   "zones": [
@@ -2186,6 +2384,36 @@
       }
     },
     {
+      "id": "tunnel-lava",
+      "kind": "molten",
+      "layer": 0,
+      "area": {
+        "kind": "polygon",
+        "points": [
+          {
+            "x": 2120,
+            "y": 450
+          },
+          {
+            "x": 2760,
+            "y": 450
+          },
+          {
+            "x": 2760,
+            "y": 570
+          },
+          {
+            "x": 2500,
+            "y": 650
+          },
+          {
+            "x": 2120,
+            "y": 580
+          }
+        ]
+      }
+    },
+    {
       "id": "bad-ground-mire",
       "kind": "mire",
       "layer": 1,
@@ -2197,55 +2425,234 @@
             "y": 2800
           },
           {
-            "x": 6883,
-            "y": 2905
+            "x": 6871,
+            "y": 2935
           },
           {
-            "x": 6838,
-            "y": 2982
-          },
-          {
-            "x": 6775,
-            "y": 3010
+            "x": 6797,
+            "y": 3007
           },
           {
             "x": 6713,
             "y": 2982
           },
           {
-            "x": 6667,
-            "y": 2905
+            "x": 6658,
+            "y": 2872
           },
           {
-            "x": 6650,
-            "y": 2800
-          },
-          {
-            "x": 6667,
-            "y": 2695
+            "x": 6658,
+            "y": 2728
           },
           {
             "x": 6713,
             "y": 2618
           },
           {
-            "x": 6775,
-            "y": 2590
+            "x": 6797,
+            "y": 2593
           },
           {
-            "x": 6838,
-            "y": 2618
-          },
-          {
-            "x": 6883,
-            "y": 2695
+            "x": 6871,
+            "y": 2665
           }
         ]
       }
     }
   ],
-  "decor": [],
-  "gates": [],
+  "decor": [
+    {
+      "id": "fallen-1",
+      "kind": "fallen-body",
+      "at": {
+        "x": 2440,
+        "y": 2510
+      },
+      "layer": 1,
+      "rotation": 20,
+      "scale": 1,
+      "variant": 0
+    },
+    {
+      "id": "fallen-2",
+      "kind": "fallen-body",
+      "at": {
+        "x": 2492,
+        "y": 2550
+      },
+      "layer": 1,
+      "rotation": 300,
+      "scale": 1,
+      "variant": 1
+    },
+    {
+      "id": "fallen-3",
+      "kind": "fallen-body",
+      "at": {
+        "x": 2596,
+        "y": 2470
+      },
+      "layer": 1,
+      "rotation": 160,
+      "scale": 1,
+      "variant": 2
+    },
+    {
+      "id": "fallen-4",
+      "kind": "fallen-body",
+      "at": {
+        "x": 2610,
+        "y": 2520
+      },
+      "layer": 1,
+      "rotation": 35,
+      "scale": 1,
+      "variant": 3
+    },
+    {
+      "id": "fallen-5",
+      "kind": "fallen-body",
+      "at": {
+        "x": 2466,
+        "y": 2572
+      },
+      "layer": 1,
+      "rotation": 190,
+      "scale": 1,
+      "variant": 2
+    },
+    {
+      "id": "fallen-6",
+      "kind": "fallen-body",
+      "at": {
+        "x": 2550,
+        "y": 2494
+      },
+      "layer": 1,
+      "rotation": 340,
+      "scale": 1,
+      "variant": 0
+    },
+    {
+      "id": "fallen-7",
+      "kind": "fallen-body",
+      "at": {
+        "x": 2628,
+        "y": 2568
+      },
+      "layer": 1,
+      "rotation": 260,
+      "scale": 1,
+      "variant": 1
+    },
+    {
+      "id": "fallen-8",
+      "kind": "fallen-body",
+      "at": {
+        "x": 2430,
+        "y": 2470
+      },
+      "layer": 1,
+      "rotation": 110,
+      "scale": 1,
+      "variant": 3
+    },
+    {
+      "id": "fallen-9",
+      "kind": "fallen-body",
+      "at": {
+        "x": 2576,
+        "y": 2576
+      },
+      "layer": 1,
+      "rotation": 10,
+      "scale": 1,
+      "variant": 0
+    }
+  ],
+  "gates": [
+    {
+      "id": "drawbridge",
+      "wall": {
+        "kind": "rect",
+        "x": 3180,
+        "y": 1960,
+        "width": 48,
+        "height": 360,
+        "layer": 1
+      },
+      "opener": {
+        "kind": "breakable",
+        "breakable": "bridge-target"
+      },
+      "blocks": "all",
+      "look": "drawbridge"
+    },
+    {
+      "id": "back-door",
+      "wall": {
+        "kind": "rect",
+        "x": 2400,
+        "y": 2592,
+        "width": 80,
+        "height": 24,
+        "layer": 1
+      },
+      "opener": {
+        "kind": "switch"
+      },
+      "blocks": "all",
+      "look": "shrine-door"
+    }
+  ],
+  "switches": [
+    {
+      "id": "back-door-lever",
+      "layer": 1,
+      "position": {
+        "x": 2418,
+        "y": 2530
+      },
+      "targets": ["back-door", "back-door-portal"]
+    }
+  ],
+  "teleports": [
+    {
+      "id": "back-door-portal",
+      "from": {
+        "layer": 1,
+        "area": {
+          "kind": "polygon",
+          "points": [
+            {
+              "x": 2412,
+              "y": 2648
+            },
+            {
+              "x": 2468,
+              "y": 2648
+            },
+            {
+              "x": 2468,
+              "y": 2704
+            },
+            {
+              "x": 2412,
+              "y": 2704
+            }
+          ]
+        }
+      },
+      "to": {
+        "layer": 1,
+        "position": {
+          "x": 1640,
+          "y": 700
+        }
+      },
+      "enabled": false
+    }
+  ],
   "objectives": [],
   "breakables": [
     {
@@ -2259,6 +2666,19 @@
         "layer": 1
       },
       "health": 700
+    },
+    {
+      "id": "bridge-target",
+      "wall": {
+        "kind": "rect",
+        "x": 2928,
+        "y": 1878,
+        "width": 24,
+        "height": 24,
+        "layer": 1
+      },
+      "health": 1,
+      "target": true
     }
   ],
   "spawnPoints": [
@@ -2347,11 +2767,11 @@
       {
         "id": "south-stream-glow-1",
         "position": {
-          "x": 1700,
+          "x": 2300,
           "y": 3850
         },
         "layer": 1,
-        "radius": 600,
+        "radius": 700,
         "colour": 16738856,
         "intensity": 0.85,
         "flicker": 0.35
@@ -2359,11 +2779,11 @@
       {
         "id": "south-stream-glow-2",
         "position": {
-          "x": 3700,
+          "x": 4600,
           "y": 3850
         },
         "layer": 1,
-        "radius": 600,
+        "radius": 700,
         "colour": 16738856,
         "intensity": 0.85,
         "flicker": 0
@@ -2371,26 +2791,14 @@
       {
         "id": "south-stream-glow-3",
         "position": {
-          "x": 5600,
+          "x": 6900,
           "y": 3850
         },
         "layer": 1,
-        "radius": 600,
+        "radius": 700,
         "colour": 16738856,
         "intensity": 0.85,
         "flicker": 0.35
-      },
-      {
-        "id": "south-stream-glow-4",
-        "position": {
-          "x": 7300,
-          "y": 3850
-        },
-        "layer": 1,
-        "radius": 600,
-        "colour": 16738856,
-        "intensity": 0.85,
-        "flicker": 0
       },
       {
         "id": "bad-ground-glow",
@@ -2486,6 +2894,18 @@
         "radius": 600,
         "colour": 16738856,
         "intensity": 0.85,
+        "flicker": 0
+      },
+      {
+        "id": "chamber-light",
+        "position": {
+          "x": 2528,
+          "y": 2496
+        },
+        "layer": 1,
+        "radius": 260,
+        "colour": 16763981,
+        "intensity": 0.6,
         "flicker": 0
       }
     ]

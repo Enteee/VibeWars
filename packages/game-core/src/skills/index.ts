@@ -15,6 +15,16 @@ export type { ActiveCast, SlotSkill } from "./cast-state.js";
 export { CastState, resolvedBar } from "./cast-state.js";
 
 export { IMPLEMENTED_SKILLS, MAINTAINED_STATUSES, SKILLS_BY_ID, getSkill } from "./catalog.js";
+// The necromancer's minions (#4554), for a band a caller adds itself.
+export {
+  BONE_FIEND,
+  BONE_HORROR,
+  BONE_MINION,
+  FLESH_GOLEM,
+  JAGGED_HORROR,
+  SHAMBLING_HORROR,
+  VAMPIRIC_HORROR,
+} from "./catalog/shared.js";
 
 export type { GroundReach } from "./ground-reach.js";
 export { groundReach } from "./ground-reach.js";

@@ -152,7 +152,7 @@ describe("ArenaScene tunnel cutaway (#3272)", () => {
         return this;
       },
     });
-    const cover = { ground: fading(), seam: fading(), lines: fading(), grain: [fading()] };
+    const cover = { ground: fading(), seam: fading(), grain: [fading()] };
     const over = fading();
     const elsewhere = fading();
     const self = { team: "self", position: { x: 1620, y: 1450 }, layer: structure.ground - 1 };
@@ -172,13 +172,52 @@ describe("ArenaScene tunnel cutaway (#3272)", () => {
     expect(over.alpha).toBe(cover.ground.alpha);
     expect(over.alpha).toBeLessThan(1);
     expect(elsewhere.alpha).toBe(1);
-    // Its grain and grid go with it (#3484).
+    // Its grain goes with it (#3484).
     expect(cover.grain[0]?.alpha).toBe(cover.ground.alpha);
-    expect(cover.lines.alpha).toBe(cover.ground.alpha);
 
     self.layer = structure.ground;
     scene.cutAwayTunnels(0.016);
     expect(over.alpha).toBe(1);
+  });
+
+  it("shows no tunnel's outline without Alt or the below hold, even to a body inside (#4402)", () => {
+    const { structure } = mapStructure("arena-long-hall");
+    const fading = (alpha: number): { alpha: number; setAlpha(alpha: number): unknown } => ({
+      alpha,
+      setAlpha(next: number) {
+        this.alpha = next;
+        return this;
+      },
+    });
+    const covers = structure.tunnels.map(() => ({
+      ground: fading(1),
+      seam: { ...fading(1), visible: true },
+      grain: [],
+    }));
+    const self = { team: "self", position: { x: 1620, y: 1450 }, layer: structure.ground - 1 };
+    let altHeld = false;
+    let heldBelow = false;
+    const scene = Object.assign(new ArenaScene(), {
+      snapshot: { structure, actors: [self] },
+      tunnelCovers: new Map(covers.map((cover, at) => [at, cover])),
+      alt: { held: () => altHeld, dispose: () => undefined },
+      heldBelow: () => heldBelow,
+      reducedMotion: true,
+    }) as unknown as { cutAwayTunnels(dt: number): void };
+    const seams = (): [number, boolean][] => covers.map(({ seam }) => [seam.alpha, seam.visible]);
+
+    expect(structure.tunnels.length).toBeGreaterThan(1);
+    scene.cutAwayTunnels(0.016);
+    expect(seams()).toEqual(covers.map(() => [0, false]));
+
+    altHeld = true;
+    scene.cutAwayTunnels(0.016);
+    expect(seams()).toEqual(covers.map(() => [1, true]));
+
+    altHeld = false;
+    heldBelow = true;
+    scene.cutAwayTunnels(0.016);
+    expect(seams()).toEqual(covers.map(() => [1, true]));
   });
 
   it("fades the water over the viewer's tunnel with its cover, and no other water (#3350)", () => {
@@ -190,8 +229,8 @@ describe("ArenaScene tunnel cutaway (#3272)", () => {
         return this;
       },
     });
-    const cover = { ground: fading(), seam: fading(), lines: fading(), grain: [fading()] };
-    const otherCover = { ground: fading(), seam: fading(), lines: fading(), grain: [fading()] };
+    const cover = { ground: fading(), seam: fading(), grain: [fading()] };
+    const otherCover = { ground: fading(), seam: fading(), grain: [fading()] };
     const over = { surface: fading(), ripples: fading() };
     const overOther = { surface: fading(), ripples: fading() };
     const outside = fading();
@@ -232,8 +271,8 @@ describe("ArenaScene tunnel cutaway (#3272)", () => {
         return this;
       },
     });
-    const cover = { ground: fading(), seam: fading(), lines: fading(), grain: [fading()] };
-    const otherCover = { ground: fading(), seam: fading(), lines: fading(), grain: [fading()] };
+    const cover = { ground: fading(), seam: fading(), grain: [fading()] };
+    const otherCover = { ground: fading(), seam: fading(), grain: [fading()] };
     const [top, side] = [fading(), fading()];
     const overOther = fading();
     const solid = fading();
@@ -274,7 +313,7 @@ describe("ArenaScene tunnel cutaway (#3272)", () => {
         return this;
       },
     });
-    const cover = { ground: fading(), seam: fading(), lines: fading(), grain: [fading()] };
+    const cover = { ground: fading(), seam: fading(), grain: [fading()] };
     const [wallOver, tunnelWall] = [fading(), fading()];
     const [iceOver, iceElsewhere] = [fading(), fading()];
     const style = (tunnels: readonly number[]) => ({ tunnels });
@@ -282,7 +321,7 @@ describe("ArenaScene tunnel cutaway (#3272)", () => {
     const scene = Object.assign(new ArenaScene(), {
       snapshot: { structure, actors: [self] },
       tunnelCovers: new Map([[0, cover]]),
-      decksOverTunnels: new Map([[0, [wallOver]]]),
+      wallsOverTunnels: new Map([[0, [wallOver]]]),
       structureGraphics: new Map([["wall", tunnelWall]]),
       breakableDrawings: new Map([
         ["ice-wall", { graphics: iceOver }],
@@ -310,6 +349,83 @@ describe("ArenaScene tunnel cutaway (#3272)", () => {
     expect(iceOver.alpha).toBe(1);
   });
 
+  it("fades the wall over a tunnel, not its cover, while Alt shows its outline from outside (#4544)", () => {
+    const { structure } = mapStructure("tutorial-canyon");
+    const fading = (): { alpha: number; setAlpha(alpha: number): unknown } => ({
+      alpha: 1,
+      setAlpha(alpha: number) {
+        this.alpha = alpha;
+        return this;
+      },
+    });
+    const cover = { ground: fading(), seam: { ...fading(), visible: false }, grain: [fading()] };
+    const [box, stone, deck, paving] = [fading(), fading(), fading(), fading()];
+    const self = { team: "self", position: { x: 2440, y: 1200 }, layer: structure.ground };
+    let altHeld = false;
+    const scene = Object.assign(new ArenaScene(), {
+      snapshot: { structure, actors: [self] },
+      tunnelCovers: new Map([[0, cover]]),
+      wallsOverTunnels: new Map([[0, [box]]]),
+      wallTexturesOverTunnels: new Map([[0, [stone]]]),
+      decksOverTunnels: new Map([[0, [deck]]]),
+      pavingDrawn: { overTunnels: new Map([[0, [paving]]]) },
+      alt: { held: () => altHeld, dispose: () => undefined },
+      heldBelow: () => false,
+      reducedMotion: true,
+    }) as unknown as { cutAwayTunnels(dt: number): void };
+
+    expect(structure.tunnels).toHaveLength(1);
+    scene.cutAwayTunnels(0.016);
+    expect([box.alpha, stone.alpha]).toEqual([1, 1]);
+
+    altHeld = true;
+    scene.cutAwayTunnels(0.016);
+    expect(box.alpha).toBeLessThan(1);
+    expect(stone.alpha).toBe(box.alpha);
+    // Alt shows the tunnel's shape, never what is in it.
+    expect([cover.ground.alpha, cover.grain[0]?.alpha, deck.alpha, paving.alpha]).toEqual([
+      1, 1, 1, 1,
+    ]);
+
+    altHeld = false;
+    scene.cutAwayTunnels(0.016);
+    expect([box.alpha, stone.alpha]).toEqual([1, 1]);
+  });
+
+  it("leaves every cover piece of an arena map whole under Alt: no wall is over its tunnels (#4544)", () => {
+    const { structure } = mapStructure("arena-long-hall");
+    const fading = (): { alpha: number; setAlpha(alpha: number): unknown } => ({
+      alpha: 1,
+      setAlpha(alpha: number) {
+        this.alpha = alpha;
+        return this;
+      },
+    });
+    const covers = structure.tunnels.map(() => ({
+      ground: fading(),
+      seam: { ...fading(), visible: false },
+      grain: [fading()],
+    }));
+    const decks = structure.tunnels.map(() => fading());
+    const self = { team: "self", position: { x: 2400, y: 600 }, layer: structure.ground };
+    const scene = Object.assign(new ArenaScene(), {
+      snapshot: { structure, actors: [self] },
+      tunnelCovers: new Map(covers.map((cover, at) => [at, cover])),
+      decksOverTunnels: new Map(decks.map((deck, at) => [at, [deck]])),
+      alt: { held: () => true, dispose: () => undefined },
+      heldBelow: () => false,
+      reducedMotion: true,
+    }) as unknown as { cutAwayTunnels(dt: number): void };
+
+    scene.cutAwayTunnels(0.016);
+    expect(covers.every(({ seam }) => seam.alpha === 1)).toBe(true);
+    expect(
+      [...covers.flatMap(({ ground, grain }) => [ground, ...grain]), ...decks].map(
+        ({ alpha }) => alpha,
+      ),
+    ).toEqual([...covers.flatMap(() => [1, 1]), ...decks.map(() => 1)]);
+  });
+
   it("gives a walked-under top over the viewer's tunnel the lower of its two fades (#3352)", async () => {
     const { OVERHANG_FADED_ALPHA } = await import("./overhang-art.js");
     const { structure } = mapStructure("arena-long-hall");
@@ -320,7 +436,7 @@ describe("ArenaScene tunnel cutaway (#3272)", () => {
         return this;
       },
     });
-    const cover = { ground: fading(), seam: fading(), lines: fading(), grain: [fading()] };
+    const cover = { ground: fading(), seam: fading(), grain: [fading()] };
     const arch = fading();
     const self = {
       id: "me",
@@ -721,12 +837,43 @@ describe("ArenaScene lifts before their state (#4380)", () => {
       },
     );
     const scene = Object.assign(new ArenaScene(), {
-      snapshot: { lifts: [] },
+      snapshot: { lifts: [], structure },
       liftFrames: frames,
       add: { graphics: () => graphics },
     }) as unknown as { drawLifts(): void };
 
     scene.drawLifts();
     expect(planks).toEqual(frames.map(({ frame }) => frame.top - frame.foot));
+  });
+});
+
+describe("the cape layer (#4312)", () => {
+  /** A scene whose atlas names each cape frame by its state, the body's cape trailing a run. */
+  async function caped(reducedMotion: boolean) {
+    const { newCapeMotion, stepCapeMotion } = await import("./cape-motion.js");
+    const motion = newCapeMotion();
+    for (let i = 0; i < 60; i += 1) {
+      stepCapeMotion(motion, 1 / 60, { x: 0, y: 0, r: 14, vx: 180, vy: 0, wind: 0 });
+    }
+    const actor = { id: "a", team: "self", cosmetics: {}, cape: {} };
+    const scene = Object.assign(new ArenaScene(), {
+      reducedMotion,
+      capes: new Map([["a", { motion, x: 0, y: 0 }]]),
+      stackAtlas: { capeFrame: (_look: unknown, _bucket: number, state: string) => ({ state }) },
+    }) as unknown as {
+      figureCape(
+        actor: unknown,
+        heading: number,
+      ): { frame: unknown; draw: { state: string; angle: number; scaleY: number } } | undefined;
+    };
+    // Heading 0 faces +x, the way it ran.
+    return scene.figureCape(actor, 0);
+  }
+
+  it("hangs still under reduced motion, at angle 0, and trails a run otherwise", async () => {
+    const still = await caped(true);
+    expect(still?.frame).toEqual({ state: "hang" });
+    expect(still?.draw).toEqual({ state: "hang", angle: 0, scaleY: 1 });
+    expect((await caped(false))?.draw.state).toBe("trail");
   });
 });

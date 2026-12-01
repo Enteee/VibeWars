@@ -35,6 +35,20 @@ seta contornada na borda da tela: o suporte ou um santuário na cor do
 dono, cinza se não for de ninguém, e o altar em dourado. A seta preenchida
 de um jogador é desenhada por cima.
 
+No campo, cada objetivo mostra seu estado. Uma bandeira é um estandarte na
+cor da sua equipe com a forma da sua equipe; uma relíquia é uma urna de
+pedra cuja gema acende na cor de quem a carrega, com a forma dessa equipe
+na urna. Quem carrega tem um anel na cor da sua equipe embaixo, e uma
+bandeira ou relíquia largada fica de lado em um anel que pulsa. O suporte
+é de pedra cinza enquanto está vazio; controlado, seus encaixes brilham na
+cor de quem controla e um arco ao redor dele se enche no sentido horário
+rumo ao bônus de 2 minutos. O topo do altar é cinza enquanto ninguém
+controla, e brilha na cor de quem controla com a forma dele na frente. O
+santuário de ressurreição de uma equipe brilha na cor e na forma dela. Um
+anel lampeja do suporte quando seu arco se enche, do altar quando muda
+quem controla, e de um santuário quando ele traz seus mortos de volta. Se
+o seu sistema pedir movimento reduzido, nada balança, respira ou pisca.
+
 Uma partida abre com cada equipe retida junta na sua área inicial: você pode andar por qualquer lugar dentro dela e usar qualquer habilidade, então prepare encantamentos, posturas, espíritos ou proteções antes que as portas se abram; a outra equipe fica retida longe, na sua própria área inicial. Energia e vida se regeneram enquanto você espera, e os bots também se preparam. Uma parede cintilante em volta da área inicial da sua equipe mostra até onde você pode ir. Uma linha no topo conta os jogadores que carregaram a partida. Quando todos carregam, ela conta 10 segundos e a partida começa, e o seu relógio com ela. Um jogador que não carregou após 20 segundos não é esperado: a contagem começa sem ele, e ele ainda pode entrar depois.
 
 ## Aniquilação
@@ -320,8 +334,8 @@ mapas feitos para esse tamanho, e um tamanho que não serve ao mapa move a
 sala para o primeiro mapa que sirva. Ele nunca fica abaixo dos jogadores
 de um lado, e um lado com tantos jogadores quanto o tamanho da equipe não
 aceita mais ninguém. Um 1v1 lista todos os seus personagens, com os
-membros de equipe marcados com sua equipe: clique em um para jogar com
-ele, ou espere e jogue com seu personagem ativo.
+membros de equipe marcados com sua equipe e o seu ativo destacado: clique
+em um para jogar com ele.
 **Sair** da sua equipe tira você dela sem sair da sala.
 Um grupo na fila ([Buscar partida](getting-started.md#hospedar-ou-entrar-em-uma-partida)
 em Arena de Equipes, Ascensão dos Heróis ou GvG) recebe uma Sala de Equipe
@@ -334,8 +348,8 @@ que esperou 30 s joga aquecimentos contra bots, ainda na fila, até uma
 equipe ser encontrada ([aquecimentos](getting-started.md#hospedar-ou-entrar-em-uma-partida)).
 Quando todos do grupo saem de um aquecimento, ele termina e nenhum novo começa
 sozinho: o host pressiona **Começar aquecimento agora** para jogar outro.
-Cada etapa dura 30 segundos e termina antes quando todos na Sala de
-Equipe estiverem prontos. Votar e pegar um assento marcam você como pronto.
+Cada etapa termina quando todos na Sala de Equipe estiverem prontos, não
+importa quanto tempo leve: não há relógio. Votar e pegar um assento marcam você como pronto.
 
 ![Arena de Equipes: as setas de tamanho da equipe no pé da barra e a equipe da sua sala para entrar](../img/team-arena-1.png)
 
@@ -343,19 +357,22 @@ Equipe estiverem prontos. Votar e pegar um assento marcam você como pronto.
 
 **Votação.** Qualquer pessoa de um lado pode propor uma Build de Equipe
 exatamente do tamanho desse lado, uma proposta cada. Suas Builds de
-Equipe abrem pela aba **Suas Builds de Equipe** à direita: busque pelo
-nome, clique em uma para ver os membros e depois em **Propor esta build**;
-na sua, **Retirar proposta**. Esc fecha. Só aparecem suas Builds de Equipe
+Equipe abrem pela aba **Suas Builds de Equipe** à direita: busque pelo nome e clique em uma para propô-la,
+ou de novo na que você propôs para retirá-la. **Editar**, ao lado de cada uma, abre-a no Criador de
+Equipes enquanto você mantém seu lugar: Salvar ou Voltar leva você de volta à sala, e salvar a build que
+você propôs a propõe de novo como está agora. Esc fecha a gaveta. Só aparecem suas Builds de Equipe
 desse tamanho e sem problemas; a gaveta diz quantas de outros tamanhos
 ficaram de fora. Qualquer pessoa pode votar em uma das propostas do seu
-lado, inclusive a própria. Cada proposta é um cartão que mostra cada
+lado, inclusive a própria, ou em **Equipe predefinida aleatória**, sempre o
+último cartão, mesmo quando ninguém propôs nada. Cada proposta é um cartão que mostra cada
 membro segurando as armas, com as habilidades e as iniciais de quem votou
 nela: clique em um cartão para votar, ou em outro para mudar seu
 voto; não é possível retirá-lo. Ninguém propõe nada em seu lugar: o menu só cria e edita Builds de Equipe.
 Uma proposta nova substitui a anterior, e os votos nela voltam a zero.
 Vence quem tiver mais votos. Em um empate, decide o voto do capitão: o
-host no lado do host, o primeiro a entrar no outro. Com propostas e sem
-votos, uma é sorteada. Sem proposta, o lado joga uma equipe predefinida
+host no lado do host, o primeiro a entrar no outro. Fora isso, uma das
+empatadas é sorteada. Se Equipe predefinida aleatória vencer, ou se o lado
+não tiver jogador, o lado joga uma equipe predefinida
 aleatória do seu tamanho, do tipo que o Criador de Equipes dá no início;
 um lado de um só joga uma build inicial aleatória. Um grupo na fila cujo
 plano de equipe não é aceito (um assento faltando, uma build ilegal)
@@ -366,12 +383,14 @@ lado vê as propostas, os votos ou a escolha do outro.
 **Escolha.** Os personagens da build escolhida são assentos, cada um com o
 personagem segurando as armas sobre as habilidades: clique em um assento
 livre para pegá-lo, ou em outro livre para trocar, quem chegar primeiro leva, um
-cada. Quem não pegou nada recebe o primeiro livre, e os bots jogam os
+cada. A escolha espera até todo jogador ter um assento, e os bots jogam os
 outros, com o nome do personagem. Então a partida começa, ou um grupo na
 fila entra na fila.
 
 Quem sai durante a Sala de Equipe deixa seu personagem para um bot, para o
-lado manter o tamanho. Quem entra nessa hora só assiste.
+lado manter o tamanho, e a etapa não espera mais por ele. Quem perde a
+conexão é esperado por 30 segundos e depois conta como tendo saído. Quem
+entra nessa hora só assiste.
 
 Depois de uma partida de equipe na fila, os vencedores voltam à fila
 sozinhos depois de 20 segundos, e os perdedores (e em empate também)
@@ -468,9 +487,13 @@ host, então um host pode errar; nada os confere com a partida.
 
 Veja-os na página **Partidas**, abaixo de Criador de Equipes: as 50 mais
 recentes dos últimos 7 dias, as mais novas primeiro, com as novas aparecendo conforme são
-jogadas. Uma linha mostra os jogadores de cada equipe como o ícone da
-profissão primária (passe o mouse para ver o nome), duas ou três equipes,
-a vencedora sublinhada, e o mapa, a duração e quando. Toda linha é marcada
+jogadas. Uma linha é uma só linha: os humanos que jogaram, cada um como seu
+sinete e o ícone da profissão primária, sem nomes e sem bots. Os vencedores
+vêm primeiro, sublinhados, depois um divisor e os perdedores, esmaecidos; um
+empate mostra cada equipe por vez. Um lado com mais do que cabe termina em
+**+N** para o resto: um por lado num celular, mais conforme a linha se alarga, até oito.
+Depois o mapa, a duração e quando; num celular
+a duração fica para a linha aberta e quando se encurta para 5min ou 2h. Toda linha é marcada
 como **informado pelo host**. Clique em uma para ver as equipes, uma aba
 cada, a da vencedora primeiro: o cartão da equipe. **Clonar** copia uma
 equipe de uma partida terminada para suas Builds de Equipe, a build de
