@@ -22,7 +22,7 @@ const FRAME = 1 / 60;
 function run(state: CapeMotion, seconds: number, vx: number, vy: number): number {
   let peak = state.unfold;
   for (let i = 0; i < Math.round(seconds / FRAME); i++) {
-    stepCapeMotion(state, FRAME, { x: 0, y: 0, r: R, vx, vy });
+    stepCapeMotion(state, FRAME, { x: 0, y: 0, r: R, vx, vy, wind: 0 });
     peak = Math.max(peak, state.unfold);
   }
   return peak;
@@ -101,10 +101,10 @@ describe("cape motion (#1699)", () => {
   it("clamps a long frame, so a background tab does not explode the spring", () => {
     const long = newCapeMotion();
     const short = newCapeMotion();
-    stepCapeMotion(long, FRAME, { x: 0, y: 0, r: R, vx: RUN, vy: 0 });
-    stepCapeMotion(short, FRAME, { x: 0, y: 0, r: R, vx: RUN, vy: 0 });
-    stepCapeMotion(long, 5, { x: 0, y: 0, r: R, vx: RUN, vy: 0 });
-    stepCapeMotion(short, 1 / 20, { x: 0, y: 0, r: R, vx: RUN, vy: 0 });
+    stepCapeMotion(long, FRAME, { x: 0, y: 0, r: R, vx: RUN, vy: 0, wind: 0 });
+    stepCapeMotion(short, FRAME, { x: 0, y: 0, r: R, vx: RUN, vy: 0, wind: 0 });
+    stepCapeMotion(long, 5, { x: 0, y: 0, r: R, vx: RUN, vy: 0, wind: 0 });
+    stepCapeMotion(short, 1 / 20, { x: 0, y: 0, r: R, vx: RUN, vy: 0, wind: 0 });
     expect(long).toEqual(short);
   });
 
@@ -114,7 +114,7 @@ describe("cape motion (#1699)", () => {
     const state = newCapeMotion();
     run(state, 1, RUN, 0);
     reprimeCapeMotion(state);
-    stepCapeMotion(state, FRAME, { x: 0, y: 0, r: R, vx: 0, vy: 0 });
+    stepCapeMotion(state, FRAME, { x: 0, y: 0, r: R, vx: 0, vy: 0, wind: 0 });
     expect(state.unfold).toBe(0);
     expect(Math.hypot(state.nodeX, state.nodeY)).toBeCloseTo(R - 1);
   });
@@ -182,7 +182,7 @@ describe("the cape's emblem (#3627)", () => {
       [-RUN, RUN],
     ] as const) {
       for (let i = 0; i < 30; i++) {
-        stepCapeMotion(state, FRAME, { x: 0, y: 0, r: R, vx, vy });
+        stepCapeMotion(state, FRAME, { x: 0, y: 0, r: R, vx, vy, wind: 0 });
         expectOnCloth(state);
       }
     }

@@ -372,6 +372,8 @@ function recording(at: (x: number, y: number, radius?: number) => void = () => u
     scale: (k) => {
       shift = { ...shift, k: shift.k * k };
     },
+    // The figures recorded stand still, their cape hanging unturned (#4312).
+    rotate: () => undefined,
     rect: () => undefined,
     clip: () => undefined,
   };

@@ -163,19 +163,41 @@ export function ellipse(
 /**
  * How a pose moves the figure: how far it swings the legs and arms, leans
  * into a cast, lifts the torso and head (a breath) or the head alone
- * (a stride's bob), in `STACK_STEP`s, and sways the cape to one side and
- * out behind. The cape trails the legs by one walk frame (#4060).
+ * (a stride's bob), in `STACK_STEP`s. The cape is not in it: it is a
+ * layer of its own, swung by its spring (#4312).
  */
 interface PoseMotion {
   readonly stride: number;
   readonly lean: number;
   readonly rise: number;
   readonly bob: number;
-  readonly capeSide: number;
-  readonly capeOut: number;
 }
 
-const STILL: PoseMotion = { stride: 0, lean: 0, rise: 0, bob: 0, capeSide: 0, capeOut: 0 };
+const STILL: PoseMotion = { stride: 0, lean: 0, rise: 0, bob: 0 };
+
+/**
+ * The shapes the cape layer is baked in (#4312): hanging at rest, lifted
+ * and trailing out behind at a walk and a run, and swung to the body's
+ * left or right in a turn. The arena picks one by its spring and turns
+ * and stretches it between them.
+ */
+export const CAPE_STATES = ["hang", "lift", "trail", "swing-left", "swing-right"] as const;
+
+export type CapeState = (typeof CAPE_STATES)[number];
+
+/** How far a cape state sways the hem out behind and to the body's right. */
+interface CapeSway {
+  readonly out: number;
+  readonly side: number;
+}
+
+const CAPE_SWAY: Record<CapeState, CapeSway> = {
+  hang: { out: 0, side: 0 },
+  lift: { out: 1.2, side: 0 },
+  trail: { out: 2.4, side: 0 },
+  "swing-left": { out: 1.2, side: -1.5 },
+  "swing-right": { out: 1.2, side: 1.5 },
+};
 
 function poseMotion(pose: StackPose): PoseMotion {
   switch (pose) {
@@ -186,13 +208,13 @@ function poseMotion(pose: StackPose): PoseMotion {
     case "breath-b":
       return { ...STILL, rise: 1 };
     case "contact-a":
-      return { ...STILL, stride: 1, capeOut: 1 };
+      return { ...STILL, stride: 1 };
     case "pass-a":
-      return { ...STILL, bob: 1, capeSide: 1, capeOut: 1 };
+      return { ...STILL, bob: 1 };
     case "contact-b":
-      return { ...STILL, stride: -1, capeOut: 1 };
+      return { ...STILL, stride: -1 };
     case "pass-b":
-      return { ...STILL, bob: 1, capeSide: -1, capeOut: 1 };
+      return { ...STILL, bob: 1 };
     case "cast":
       return { ...STILL, lean: 1 };
   }
@@ -207,6 +229,8 @@ export interface Figure {
   /** Adds a cape slice, or only its lift when the figure wears none (#4171). */
   readonly cape: (parts: Point[][], light: number) => void;
   readonly motion: PoseMotion;
+  /** How the cape's hem sways (#4312). */
+  readonly sway: CapeSway;
   /** Shape the slices pushed from now on as `region` of the body (#4176). */
   readonly region: (region: BodyRegion) => void;
   /** Whether the arms are in the stack: a match bakes them apart (#4349). */
@@ -214,8 +238,8 @@ export interface Figure {
 }
 
 /** The cape's back at `hem` (1 at the hem, 0 at the shoulders), swayed. */
-function capeBack(motion: PoseMotion, x: number, rx: number, ry: number, hem: number): Point[] {
-  return ellipse(x - 0.12 * motion.capeOut * hem, 0.15 * motion.capeSide * hem, rx, ry, 14);
+function capeBack(sway: CapeSway, x: number, rx: number, ry: number, hem: number): Point[] {
+  return ellipse(x - 0.12 * sway.out * hem, 0.15 * sway.side * hem, rx, ry, 14);
 }
 
 /** The boots, striding. */
@@ -275,7 +299,7 @@ function skirtRadii(outfit: Outfit): readonly number[] {
  * cloth, a trim accent a ring under the hem, a belt accent over the belt.
  */
 function skirtSlices(
-  { push, cape, motion }: Figure,
+  { push, cape, motion, sway }: Figure,
   outfit: Outfit,
   accent: Accent | undefined,
 ): void {
@@ -291,7 +315,7 @@ function skirtSlices(
       push([ellipse(x, 0, r * 0.72 * 1.08, r * 1.08)], "cloth", 0.55, true);
     }
     const capeLength = robe ? 0.66 + 0.04 * (1 - i / 4) : 0.66;
-    cape([capeBack(motion, -0.3 - 0.06 * lean, 0.32, capeLength, 1 - i / 11)], 0.5 + 0.06 * i);
+    cape([capeBack(sway, -0.3 - 0.06 * lean, 0.32, capeLength, 1 - i / 11)], 0.5 + 0.06 * i);
     push([ellipse(x, 0, r * 0.72, r)], "team", 0.6 + 0.07 * i, true);
   });
   push(
@@ -368,7 +392,7 @@ function torsoSlices(figure: Figure, outfit: Outfit, accent: Accent | undefined)
     ];
   };
   for (let i = 0; i < 7; i += 1) {
-    figure.cape([capeBack(motion, -0.3, 0.3, 0.6 + 0.02 * i, (7 - i) / 11)], 0.6 + 0.05 * i);
+    figure.cape([capeBack(figure.sway, -0.3, 0.3, 0.6 + 0.02 * i, (7 - i) / 11)], 0.6 + 0.05 * i);
     if (i >= 2) {
       const r = radii[Math.min(i - 2, 4)] ?? 0;
       const x = 0.06 + 0.2 * lean * (i / 7);
@@ -507,7 +531,7 @@ function headSlices({ push, motion }: Figure, kind: HeadKind): void {
  * first (#4175), shaped to `body`'s build (#4176); its height is the
  * placing's (`stackLayers`). Without its cape (`caped` false) every other
  * slice keeps its lift, and without its `arms` the body's arms are left to
- * the arm layer (#4349).
+ * the arm layer (#4349). Its cape hangs, or sways as `sway` (#4312).
  */
 export function stackSlices(
   pose: StackPose,
@@ -516,6 +540,7 @@ export function stackSlices(
   body: FigureBody,
   caped = true,
   arms = true,
+  sway: CapeState = "hang",
 ): readonly StackSlice[] {
   const motion = poseMotion(pose);
   const slices: StackSlice[] = [];
@@ -531,6 +556,7 @@ export function stackSlices(
   };
   const figure: Figure = {
     motion,
+    sway: CAPE_SWAY[sway],
     arms,
     push,
     region: (next) => {
@@ -559,6 +585,22 @@ export function stackSlices(
   region = "head";
   headSlices(figure, outfit.head);
   return slices;
+}
+
+/**
+ * The cape alone in `state` (#4312), each slice at the lift it has on
+ * the whole figure: the cape layer, baked apart from a body baked without
+ * it, so the arena can swing it on its spring.
+ */
+export function capeSlices(
+  state: CapeState,
+  outfit: Outfit,
+  accent: Accent | undefined,
+  body: FigureBody,
+): readonly StackSlice[] {
+  return stackSlices("stand", outfit, accent, body, true, false, state).filter(
+    (slice) => slice.tone === "cape",
+  );
 }
 
 /** How many lifts a figure has: its highest slice's, and every one under it. */
@@ -1045,79 +1087,32 @@ export function stackLayers(
   return placeSlices(worn.slices, worn.colours, facing, r, STACK_STEP * HEIGHT_SCALE[height]);
 }
 
-/** What of a figure shows its emblem (#4308): a box round it, and the layers in that box. */
-export interface StackEmblemLayers {
-  readonly left: number;
-  readonly top: number;
-  readonly right: number;
-  readonly bottom: number;
-  readonly layers: readonly StackLayer[];
-}
-
 /**
- * The layers of `stackLayers` from the lowest lift `emblem`'s cells are on
- * up that reach into the box round it (#4308): filled, clipped to the
- * box, over the figure's `mirror`, its slices at its facing drawn
- * flipped, they paint the emblem the right way round and everything over
- * it, as a whole bake would, for a fraction of its fills. The box holds
- * the emblem both here and on the mirror, flipped, so no pixel of the
- * mirror's emblem is left showing. `undefined` for a figure showing none.
+ * Where the cape of `slices` hangs from at `facing` (#4312), relative to
+ * the centre of the feet: the middle of its top slice, placed as
+ * `stackLayers` places it. The cape layer turns and stretches about it.
  */
-export function stackEmblemLayers(
+export function capeShoulder(
   slices: readonly StackSlice[],
   facing: number,
   r: number,
-  tones: Record<StackTone, number>,
   height: Height,
-  emblem: StackEmblem,
-  mirror: { readonly slices: readonly StackSlice[]; readonly facing: number },
-): StackEmblemLayers | undefined {
-  const worn = wornSlices(slices, facing, tones, emblem);
-  if (worn.cells.length === 0) {
-    return undefined;
+): Point {
+  const top = slices.reduce<StackSlice | undefined>(
+    (high, slice) =>
+      slice.tone === "cape" && (high === undefined || slice.lift > high.lift) ? slice : high,
+    undefined,
+  );
+  if (top === undefined) {
+    return { x: 0, y: 0 };
   }
-  const step = STACK_STEP * HEIGHT_SCALE[height];
-  // The emblem here and on the mirror, flipped: the box paints over the
-  // mirror's emblem wherever its pixels fall, however one-sided.
-  const area = (from: readonly StackSlice[], at: number, flip: number) => {
-    const shown = wornSlices(from, at, tones, emblem);
-    const cells = shown.cells.flatMap((i) => shown.slices[i] ?? []);
-    return {
-      lifts: cells.map((slice) => slice.lift),
-      points: placeSlices(cells, [], at, r, step).flatMap((layer) =>
-        layer.points.map((p) => ({ x: flip * p.x, y: p.y })),
-      ),
-    };
-  };
-  const here = area(slices, facing, 1);
-  const there = area(mirror.slices, mirror.facing, -1);
-  const points = [...here.points, ...there.points];
-  const xs = points.map((p) => p.x);
-  const ys = points.map((p) => p.y);
-  const box = {
-    left: Math.min(...xs),
-    top: Math.min(...ys),
-    right: Math.max(...xs),
-    bottom: Math.max(...ys),
-  };
-  const lowest = Math.min(...here.lifts, ...there.lifts);
-  const kept = worn.slices.flatMap((slice, i) =>
-    slice.lift >= lowest ? [{ slice, colour: worn.colours[i] ?? STACK_OUTLINE }] : [],
+  const points = placeSlices([top], [], facing, r, STACK_STEP * HEIGHT_SCALE[height]).flatMap(
+    (layer) => layer.points,
   );
-  const layers = placeSlices(
-    kept.map(({ slice }) => slice),
-    kept.map(({ colour }) => colour),
-    facing,
-    r,
-    step,
-  ).filter(
-    (layer) =>
-      layer.points.some((p) => p.x >= box.left) &&
-      layer.points.some((p) => p.x <= box.right) &&
-      layer.points.some((p) => p.y >= box.top) &&
-      layer.points.some((p) => p.y <= box.bottom),
-  );
-  return { ...box, layers };
+  return {
+    x: points.reduce((sum, p) => sum + p.x, 0) / points.length,
+    y: points.reduce((sum, p) => sum + p.y, 0) / points.length,
+  };
 }
 
 /** A creature's `slices`, shaded in their own colours, placed (`placeSlices`). */
@@ -1249,7 +1244,7 @@ export const STACK_EMBLEM_HEADINGS: readonly number[] = Array.from(
   (_, i) => (STACK_HEADINGS * 3) / 4 + 1 + i,
 );
 
-/** A pose seen in a mirror: the other foot leads, the cape sways the other way. */
+/** A pose seen in a mirror: the other foot leads. */
 function mirroredPose(pose: StackPose): StackPose {
   switch (pose) {
     case "contact-a":
@@ -1265,22 +1260,55 @@ function mirroredPose(pose: StackPose): StackPose {
   }
 }
 
+/** A cape state seen in a mirror: a swing goes the other way. */
+function mirroredCape(state: CapeState): CapeState {
+  switch (state) {
+    case "swing-left":
+      return "swing-right";
+    case "swing-right":
+      return "swing-left";
+    default:
+      return state;
+  }
+}
+
+/** The bucket `bucket` is baked as, and whether it is its mirror (`bakedFrame`). */
+function bakedHeading(
+  bucket: number,
+  emblem: boolean,
+): { readonly bucket: number; readonly flipped: boolean } {
+  if (STACK_BAKED_HEADINGS.includes(bucket) || (emblem && STACK_EMBLEM_HEADINGS.includes(bucket))) {
+    return { bucket, flipped: false };
+  }
+  return { bucket: bucketOf(STACK_HEADINGS / 2 - bucket), flipped: true };
+}
+
 /**
  * Where a figure at `bucket` in `pose` is in the atlas (#4060). A figure
  * is the same both sides of its spine, so one facing right of the screen
  * is the one facing as far left, in the mirrored pose, flipped: the atlas
- * bakes only `STACK_BAKED_HEADINGS`, and for a look with an `emblem`,
- * whose mirror would flip it, `STACK_EMBLEM_HEADINGS` too (#4308).
+ * bakes only `STACK_BAKED_HEADINGS`.
  */
 export function bakedFrame(
   bucket: number,
   pose: StackPose,
-  emblem: boolean,
 ): { readonly bucket: number; readonly pose: StackPose; readonly flipped: boolean } {
-  if (STACK_BAKED_HEADINGS.includes(bucket) || (emblem && STACK_EMBLEM_HEADINGS.includes(bucket))) {
-    return { bucket, pose, flipped: false };
-  }
-  return { bucket: bucketOf(STACK_HEADINGS / 2 - bucket), pose: mirroredPose(pose), flipped: true };
+  const baked = bakedHeading(bucket, false);
+  return { ...baked, pose: baked.flipped ? mirroredPose(pose) : pose };
+}
+
+/**
+ * Where a cape at `bucket` in `state` is in the atlas (#4312), mirrored
+ * as its figure is (`bakedFrame`); for a cape with an `emblem`, whose
+ * mirror would flip it, `STACK_EMBLEM_HEADINGS` are baked too (#4308).
+ */
+export function bakedCape(
+  bucket: number,
+  state: CapeState,
+  emblem: boolean,
+): { readonly bucket: number; readonly state: CapeState; readonly flipped: boolean } {
+  const baked = bakedHeading(bucket, emblem);
+  return { ...baked, state: baked.flipped ? mirroredCape(state) : state };
 }
 
 /** The profession badge on top of a figure (ADR-0057): a dark disc with a rim, the glyph pale on it. */

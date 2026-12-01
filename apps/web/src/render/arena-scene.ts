@@ -102,6 +102,7 @@ import {
   StackAtlas,
   type BakeContext,
   type BodyStackLook,
+  type CapeFrame,
   type StackFrame,
   type StackLook,
 } from "./stack-atlas.js";
@@ -268,10 +269,14 @@ import {
   type Streak,
 } from "./body-rings.js";
 import {
+  CAPE_HANGING,
+  capeDrawState,
   capeJumped,
+  capeOver,
   newCapeMotion,
   reprimeCapeMotion,
   stepCapeMotion,
+  type CapeDrawState,
   type CapeMotion,
 } from "./cape-motion.js";
 import { CREATURE_ARMS } from "./creature-arms.js";
@@ -942,6 +947,19 @@ function strokeRing(
 /** How far a held item's depth sits over or under its figure's. */
 const HELD_DEPTH_STEP = FIGURE_DEPTH_SPAN * 0.001;
 
+/**
+ * A standing figure's cape layer this frame (#4312): its frame, how it
+ * swings, and whether it is drawn over the body, facing away, or under it.
+ */
+interface FigureCape {
+  readonly frame: CapeFrame;
+  readonly draw: CapeDrawState;
+  readonly over: boolean;
+}
+
+/** How far over or under its figure a cape layer sorts (#4312): nearer it than any held sprite. */
+const CAPE_DEPTH_STEP = HELD_DEPTH_STEP * 0.5;
+
 /** A held sprite to draw this frame: its frame, where its grip is and what it sorts with. */
 interface HeldDraw {
   readonly id: string;
@@ -1410,7 +1428,11 @@ export class ArenaScene extends Phaser.Scene {
     readonly alpha: number;
     /** Lying on its back (#4286): how much longer than it lies, as it tips over. */
     readonly lying?: { readonly stretch: number };
+    /** Its cape layer, standing and caped (#4312). */
+    readonly cape: FigureCape | undefined;
   }[] = [];
+  /** The cape layer's image of every caped standing figure (#4312). */
+  private capeFigures = new Map<string, Phaser.GameObjects.Image>();
   /** Every held item's frames, baked for the roster (#4348), and its canvas texture now. */
   private heldAtlas: HeldAtlas | undefined;
   private heldTexture = "";
@@ -1701,7 +1723,6 @@ export class ArenaScene extends Phaser.Scene {
     }
     named(key);
     const context: BakeContext = texture.context;
-    const scratch = document.createElement("canvas");
     return {
       context,
       addFrame: (name: string, x: number, y: number, w: number, h: number) => {
@@ -1714,16 +1735,6 @@ export class ArenaScene extends Phaser.Scene {
         if (!uploadCanvasRect(this.renderer, texture, x, y, w, h)) {
           texture.refresh();
         }
-      },
-      mirrorRect: (
-        fromX: number,
-        fromY: number,
-        toX: number,
-        toY: number,
-        w: number,
-        h: number,
-      ) => {
-        mirrorRect(texture.context, scratch, fromX, fromY, toX, toY, w, h);
       },
       destroy: () => {
         this.textures.remove(key);
@@ -2138,7 +2149,7 @@ export class ArenaScene extends Phaser.Scene {
       const still = jumped || dt <= 0;
       const vx = still ? 0 : (x - last.x) / dt;
       const vy = still ? 0 : (y - last.y) / dt;
-      stepCapeMotion(last.motion, dt, { x, y, r: actor.radius, vx, vy });
+      stepCapeMotion(last.motion, dt, { x, y, r: actor.radius, vx, vy, wind: cuePhase(actor.id) });
       last.x = x;
       last.y = y;
     }
@@ -3048,6 +3059,7 @@ export class ArenaScene extends Phaser.Scene {
       rise: 0,
       alpha: blend.lyingAlpha,
       lying: { stretch: blend.lyingStretch },
+      cape: undefined,
     });
     const standing =
       blend.standingAlpha > 0 ? this.stackAtlas?.frame(look, heading, "stand") : undefined;
@@ -3058,6 +3070,7 @@ export class ArenaScene extends Phaser.Scene {
         band: figureBand,
         rise: 0,
         alpha: blend.standingAlpha,
+        cape: this.figureCape(actor, heading, CAPE_HANGING),
       });
     }
   }
@@ -4030,6 +4043,7 @@ export class ArenaScene extends Phaser.Scene {
           band: characterBand(actor.layer, this.snapshot.structure.layerCount),
           rise: 0,
           alpha: 1,
+          cape: this.figureCape(actor, heading),
         });
         held = this.queueHeld(actor, heading, pose);
       }
@@ -4124,6 +4138,7 @@ export class ArenaScene extends Phaser.Scene {
         band: characterBand(actor.layer, this.snapshot.structure.layerCount),
         rise: -bob,
         alpha: 1,
+        cape: undefined,
       });
       return;
     }
@@ -4299,6 +4314,26 @@ export class ArenaScene extends Phaser.Scene {
     }
     motion.turn = stepTurn(motion.turn, target, this.now);
     return motion.turn.drawn;
+  }
+
+  /**
+   * `actor`'s cape layer at its drawn `heading` (#4312): swung by its
+   * spring, or hanging still under reduced motion and before its first
+   * step; over the body facing away. `undefined` without a cape, or
+   * while its cape row is baking.
+   */
+  private figureCape(
+    actor: RenderableActor,
+    heading: number,
+    hanging?: CapeDrawState,
+  ): FigureCape | undefined {
+    const facing = bucketFacing(heading);
+    const motion = this.capes.get(actor.id)?.motion;
+    const draw =
+      hanging ??
+      (this.reducedMotion || motion === undefined ? CAPE_HANGING : capeDrawState(motion, facing));
+    const frame = this.stackAtlas?.capeFrame(this.stackLook(actor), heading, draw.state);
+    return frame === undefined ? undefined : { frame, draw, over: capeOver(facing) };
   }
 
   /**
@@ -5038,7 +5073,8 @@ export class ArenaScene extends Phaser.Scene {
     const shown = new Set<string>();
     const scale = 1 / STACK_BAKE_SCALE;
     const depthPerY = this.arena.height > 0 ? FIGURE_DEPTH_SPAN / this.arena.height : 0;
-    for (const { actor, frame, band, rise, alpha, lying } of this.figures) {
+    const capes = new Set<string>();
+    for (const { actor, frame, band, rise, alpha, lying, cape } of this.figures) {
       const key = lying === undefined ? actor.id : lyingImage(actor.id);
       shown.add(key);
       let image = this.bodyFigures.get(key);
@@ -5075,6 +5111,10 @@ export class ArenaScene extends Phaser.Scene {
         .setTint(covered ? teamColour(actor.team) : (this.bodyTint(actor) ?? 0xffffff))
         .setAlpha((covered ? COVERED_SILHOUETTE_ALPHA : 1) * alpha)
         .setVisible(alpha > 0);
+      if (cape !== undefined) {
+        capes.add(actor.id);
+        this.updateCapeFigure(actor.id, cape, size, { x: at.x, y: at.y - rise }, image);
+      }
     }
     for (const [id, image] of this.bodyFigures) {
       if (shown.has(id)) {
@@ -5087,6 +5127,59 @@ export class ArenaScene extends Phaser.Scene {
         this.bodyFigures.delete(id);
       }
     }
+    for (const [id, image] of this.capeFigures) {
+      if (capes.has(id)) {
+        continue;
+      }
+      if (this.drawnActors.some((actor) => actor.id === id)) {
+        image.setVisible(false);
+      } else {
+        image.destroy();
+        this.capeFigures.delete(id);
+      }
+    }
+  }
+
+  /**
+   * The cape layer of the figure `body` draws, its feet at `feet` (#4312):
+   * hung from its shoulder anchor, turned about it and stretched down from
+   * it as its spring swings, flipped, tinted and faded as its body is, just
+   * over the body facing away and just under it otherwise.
+   */
+  private updateCapeFigure(
+    id: string,
+    cape: FigureCape,
+    size: number,
+    feet: { readonly x: number; readonly y: number },
+    body: Phaser.GameObjects.Image,
+  ): void {
+    const { frame, draw, over } = cape;
+    let image = this.capeFigures.get(id);
+    if (image === undefined) {
+      image = this.add.image(0, 0, this.stackTexture, frame.name);
+      this.capeFigures.set(id, image);
+    }
+    if (image.texture.key !== this.stackTexture) {
+      image.setTexture(this.stackTexture, frame.name);
+    } else if (image.frame.name !== frame.name) {
+      image.setFrame(frame.name);
+    }
+    // Flipped, the anchor is as far the other side of the feet.
+    const anchorX = frame.flipped ? frame.width - frame.anchorX : frame.anchorX;
+    image
+      .setFlipX(frame.flipped)
+      .setOrigin(anchorX / frame.width, frame.anchorY / frame.height)
+      .setDisplaySize(frame.width * size, frame.height * size * draw.scaleY)
+      .setRotation(draw.angle)
+      .setPosition(
+        feet.x + (anchorX - frame.feetX) * size,
+        feet.y + (frame.anchorY - frame.feetY) * size,
+      )
+      .setDepth(body.depth + (over ? CAPE_DEPTH_STEP : -CAPE_DEPTH_STEP))
+      .setTintMode(body.tintMode)
+      .setTint(body.tintTopLeft)
+      .setAlpha(body.alpha)
+      .setVisible(body.visible);
   }
 
   /** The dark disc the glyph rides on, on top of `actor`'s figure (ADR-0057). */
@@ -8432,32 +8525,6 @@ export type {
   RenderableWall,
 } from "./arena-snapshot.js";
 export { EMPTY_SNAPSHOT, actorAtPoint, healthFraction, teamColour } from "./arena-snapshot.js";
-
-/**
- * The `width` × `height` of `context`'s canvas at `fromX`, `fromY` drawn
- * at `toX`, `toY` mirrored left to right (#4308), by way of `scratch`: a
- * canvas drawn into itself is copied whole first, a figure atlas each frame.
- */
-function mirrorRect(
-  context: CanvasRenderingContext2D,
-  scratch: HTMLCanvasElement,
-  fromX: number,
-  fromY: number,
-  toX: number,
-  toY: number,
-  width: number,
-  height: number,
-): void {
-  if (scratch.width < width || scratch.height < height) {
-    [scratch.width, scratch.height] = [width, height];
-  }
-  scratch.getContext("2d")?.putImageData(context.getImageData(fromX, fromY, width, height), 0, 0);
-  context.save();
-  context.translate(toX + width, toY);
-  context.scale(-1, 1);
-  context.drawImage(scratch, 0, 0, width, height, 0, 0, width, height);
-  context.restore();
-}
 
 /**
  * The liquid cells' tile in `look`'s cell colour at its alpha (#4058),
