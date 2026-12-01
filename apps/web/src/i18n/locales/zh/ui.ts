@@ -1350,6 +1350,8 @@ export default {
   "teamLobby.spectating": "各队正在选择配置",
   "teamLobby.teamNote": "队伍：{team}",
   "teamLobby.voteTitle": "选择队伍配置",
+  "teamLobby.waitingFor": "等待：{names}",
+  "teamLobby.waitingMore": "另外 {count} 人",
   "teamLobby.withdrawProposal": "撤回提议：{name}",
   "teamLobby.yourVote": "你的投票 ✓",
 
