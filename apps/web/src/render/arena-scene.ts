@@ -202,7 +202,7 @@ import {
 } from "./projectiles.js";
 import { NO_COVER, frameClock, snapView, type CameraView, type Cover } from "./camera-rig.js";
 import { edgeMarkers, type EdgeMarker, type EdgeShrine, type EdgeThing } from "./edge-markers.js";
-import { statusRowLayout } from "./status-icons.js";
+import { shownStatuses, statusRowLayout } from "./status-icons.js";
 import {
   decayWalkMarker,
   walkMarkerAlpha,
@@ -4438,7 +4438,9 @@ export class ArenaScene extends Phaser.Scene {
     const seen = new Set<string>();
     for (const actor of this.drawnActors) {
       seen.add(actor.id);
-      const statuses = actor.dead ? [] : this.knownStatuses(actor.statuses);
+      const statuses = actor.dead
+        ? []
+        : shownStatuses(this.knownStatuses(actor.statuses), actor.creatureLook !== undefined);
       const row = statusRowLayout(
         statuses.length,
         actor.position.x,

@@ -1,4 +1,4 @@
-import type { StatusId, Vec2 } from "@vibewars/game-core";
+import { getStatusDefinition, type StatusId, type Vec2 } from "@vibewars/game-core";
 
 import { STATUS_ICON_SIZE } from "./arena-atlas.js";
 
@@ -810,4 +810,16 @@ export function statusRowLayout(count: number, x: number, y: number, radius: num
     icons: Array.from({ length: shown }, (_, i) => slotAt(i)),
     overflow: { count: count - shown, position: slotAt(shown) },
   };
+}
+
+/**
+ * The statuses an actor's row shows (#4569). A creature (pet, minion,
+ * spirit) shows no enchantments: they are the least actionable icon, and
+ * a blessed band would bury its bodies under them. Its hexes and
+ * conditions stay, since players act on those.
+ */
+export function shownStatuses(ids: readonly StatusId[], isCreature: boolean): StatusId[] {
+  return isCreature
+    ? ids.filter((id) => getStatusDefinition(id).category !== "enchantment")
+    : [...ids];
 }
