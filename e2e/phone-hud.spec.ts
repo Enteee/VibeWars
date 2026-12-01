@@ -533,6 +533,49 @@ for (const [held, device, free] of [
       await chat.locator(".chat-toggle").click();
       await expect(chat.locator(".chat-lines")).toBeVisible();
     });
+
+    test("the whole HUD is back, tappable, after the chat opens and closes with a keyboard (#4488)", async ({
+      page,
+    }) => {
+      await phoneMatch(page, phone, undefined, true);
+      const toggle = page.locator("#viewport > .chat .chat-toggle");
+      const arena = page.locator("#viewport canvas:not(.compass)");
+      const before = await arena.boundingBox();
+      expect(before, "the arena has a box").not.toBeNull();
+      // Emulation has no on-screen keyboard: what one leaves behind is
+      // played instead, the page shrunk under it and scrolled to the box.
+      for (let round = 0; round < 2; round += 1) {
+        await toggle.click();
+        await expect(page.locator(".chat-input")).toBeFocused();
+        await page.setViewportSize({ width: phone.width, height: Math.round(phone.height / 2) });
+        await page.evaluate(() => {
+          window.scrollTo(0, 200);
+          const scrolling = document.scrollingElement;
+          if (scrolling !== null) {
+            scrolling.scrollTop = 200;
+          }
+        });
+        await toggle.click();
+        await page.setViewportSize(phone);
+        await expect(page.locator(".chat-input")).toBeHidden();
+        await expect
+          .poll(() =>
+            page.evaluate(() => [window.scrollY, document.scrollingElement?.scrollTop ?? 0]),
+          )
+          .toEqual([0, 0]);
+        await expect.poll(async () => (await arena.boundingBox())?.height).toBe(before?.height);
+        const slot = await page.locator(".hud-skills > .hud-skill").first().boundingBox();
+        expect(slot, "slot 1 has a box").not.toBeNull();
+        if (slot !== null) {
+          expect(slot.y + slot.height, "slot 1 ends on screen").toBeLessThanOrEqual(phone.height);
+          const hit = await page.evaluate(
+            ({ x, y }) => document.elementFromPoint(x, y)?.closest(".hud-skill") !== null,
+            { x: slot.x + slot.width / 2, y: slot.y + slot.height / 2 },
+          );
+          expect(hit, "a tap on slot 1 lands on it").toBe(true);
+        }
+      }
+    });
   });
 }
 
