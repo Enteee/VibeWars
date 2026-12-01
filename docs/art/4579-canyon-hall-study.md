@@ -1,7 +1,7 @@
 # Canyon hall study (#4583, for #4579)
 
-Images: `4579-canyon-hall-plan.png` (800×293, ~14 KB, the layout in map units) and
-`4579-canyon-hall-details.png` (800×580, 39 KB, pool, statue door, hall, draw order). Regenerate
+Three images: `4579-canyon-hall-plan.png` (800×366, ~14 KB, the layout in map units) and
+`4579-canyon-hall-details.png` (800×580, 39 KB, pool, statue door, hall, draw order) and `4579-canyon-high-ground.png` (800×660, §6). Regenerate
 with `node scripts/assets/4583-canyon-hall-study.mjs docs/art` (inkscape and imagemagick). They
 are a guide, not coordinates. Coordinates below are canyon map units (tile 32 u). Where this
 conflicts with `4517-canyon-chamber-study.md`, this wins: the chamber alcove (§3 and §4 there) is
@@ -39,13 +39,14 @@ replaced by the hall; §1, §2 (bridge, target), §5 (divine favor) stand.
   **1200 u** away. The outline grows 200 north at x 900..2400: roughened basalt rim, as the other edges.
 - Warm sandstone floor `#6a5a44`, canyon rock walls, pale-gold roof shafts (`#fff1cc` at 0.16) over
   the aisle, soft gold floor pools. **Dressing:** eight pillars (stone `#6b675f`, 24 u square, wall
-  pass) in two rows at x 1300/1600/1900/2200, y 1760 and 2240, leaving a **480 u aisle**; twelve
+  pass) in two rows at x 1300/1600/1900/2200, y 1760 and 2240, leaving a **456 u clear aisle**; twelve
   `fallen-body` decors scattered in the aisle (non-signal tones, as 4517 §3); two braziers by the
   door.
-- **Light budget:** four lights: three hall lights `#ffcc4d` 0.6, r450, no flicker, at (1400, 2000),
-  (1850, 2000), (2250, 2000); a shrine glow `#ffcc4d` r200 at (1100, 2000). The old chamber light
-  goes; the tunnel, junction, exit and lava lights are freed (the build card counts them; the map
-  stays under `MAX_MAP_LIGHTS` 24).
+- **Light budget:** four lights: three hall lights `#ffcc4d` 0.6, r400, no flicker, at (1400, 2000),
+  (1850, 2000), (2250, 2000); a shrine glow `#ffcc4d` r200 at (1100, 2000). The map has no tunnel,
+  junction, exit or lava lights, only stream glows. These go: `chamber-light`, `north-stream-glow-1..3`,
+  `upper-stream-glow-1` and `-3` (deleted ground) and `upper-stream-glow-4` (east leg), 7 of the 16.
+  9 stay, 4 are added: **13**, under `MAX_MAP_LIGHTS` 24.
 - **Layers:** everything on layer 1, **no new layer**.
 - **Ghost:** the in-game `ghostly-hero` stacked figure, as in Hall of Heroes.
 
@@ -65,12 +66,15 @@ replaced by the hall; §1, §2 (bridge, target), §5 (divine favor) stand.
 - **Deleted:** everything north of the mid row: the north column (x 900..1500, y 400..1800), the north
   row, the tunnel (`tunnel`, walls, `tunnel-*-mouth` pits, `tunnel-*-steps`, `tunnel-lava`,
   `site-11`), the junction and its arms (`site-12`, `site-13*`, islands, `bad-ground-*`), the east
-  leg (`site-14`, `exit`, the outline east of x 3300) and the lights there. The old chamber alcove
+  leg (`site-14`, `exit`, the north row's east end of the outline, x > 3300 and north of the corridor; the ledge and the bridge approach stay) and the lights there. **Team 1's spawn (7600, 700) is in that deleted row:** it moves to the east end of the kept corridor beyond the ledge, or the card drops it if the tutorial needs only team 0 (the build card decides with #4581). The old chamber alcove
   and back door (`chamber-*`, `back-door*`, `fallen-*`) are replaced by §2 to §4.
 - **Closing the corridor:** the hall's north side (y 1600) and the corridor's old north exit closes with the
   roughened basalt rim as the canyon's other edges. East of the bridge the corridor and the
-  ledge stay as they are. The hall's 800 height is more than the camera's 1100 view shows at once, so
-  the rim is only ever seen as a wall.
+  ledge stay as they are. The camera view is 1100 u tall (`camera-rig.test.ts`) and the hall is 800, so
+  both rims (y 1600 and 2400) and about 150 u of rock beyond each are on screen together. The new
+  north edge at x 900..1500 (the old column mouth) is therefore dressed, not just closed: the same
+  roughened basalt rim, with 150 u of rock face behind it in the canyon's wall tone, so it reads as
+  the canyon's wall and not as a cut-off.
 
 ## 6. High ground (#4591)
 
@@ -94,5 +98,5 @@ Image: `4579-canyon-high-ground.png` (800×660, 17 KB): plan and a section from 
 
 ## Totals
 
-~6 KB new atlas (statues), 2 lights replace several, 0 layers added. No schema change beyond what
+~6 KB new atlas (statues), 4 lights replace 7 (16 become 13), 0 layers added. No schema change beyond what
 issue 4581 already adds (statue, hidden switch, `fallen-body` exists).
