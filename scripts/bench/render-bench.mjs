@@ -520,6 +520,14 @@ async function follow(page, mapId) {
       .locator('.team-lobby-solo .play-card-open[aria-pressed="true"]')
       .dispatchEvent("click");
   } else {
+    // The vote waits for every human (#4447): the lone player votes the
+    // random preset team, which ends it and opens the seats.
+    await page
+      .locator('.team-lobby-proposals .play-card-open[aria-label="Random preset team"]')
+      .dispatchEvent("click");
+    await page
+      .locator(".team-lobby-stage", { hasText: "Take a character" })
+      .waitFor({ timeout: 60_000 });
     // The Team Lobby redraws its seats faster than a click can settle on one.
     await page.locator(".team-lobby-seat").first().waitFor({ timeout: 60_000 });
     await page.locator(".team-lobby-seat").first().dispatchEvent("click");
