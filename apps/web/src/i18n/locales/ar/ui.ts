@@ -1770,6 +1770,11 @@ export default {
   "training.soundOn": "الصوت مفعّل.",
   "training.you": "أنت",
 
+  "tutorial.bridge.ground": "لا يمكنك رؤيته من هنا في الأسفل. اصعد إلى الحافة.",
+  "tutorial.bridge.hint": "من الحافة، أصب الهدف خلف الجدار.",
+  "tutorial.bridge.how": "اضغط {keys} لقوسك، ثم انقر بزر الفأرة الأيمن على الهدف مرتين.",
+  "tutorial.bridge.intro": "الجسر مرفوع. اصعد إلى الحافة وأخرج قوسك بـ {keys}.",
+  "tutorial.bridge.praise": "ها هو ينزل! الأرض المرتفعة ترى أبعد.",
   "tutorial.call.hint": "نادِ على جرذ، وسأضرب ذلك الجرذ.",
   "tutorial.call.how":
     "انقر بعجلة الفأرة على جرذ، أو انقر شريط الهدف، لتنادي عليه. {keys} يستهدف ما نادى عليه فريقك.",
@@ -1908,6 +1913,8 @@ export default {
   "tutorial.stepIn.how": "انقر بالزر الأيسر على المنصة، أو امشِ بـ {keys}.",
   "tutorial.stepIn.intro": "هيا، ادخل البوابة معي!",
   "tutorial.stepIn.praise": "معًا. احبس أنفاسك.",
+  "tutorial.touch.bridgeHow": "انقر مجموعة الأسلحة 2، يسار مهاراتك، ثم انقر الهدف مرتين.",
+  "tutorial.touch.bridgeIntro": "الجسر مرفوع. اصعد إلى الحافة وانقر مجموعة الأسلحة 2 لقوسك.",
   "tutorial.touch.callHow": "المس جرذًا، ثم المس شريط الهدف لتنادي عليه.",
   "tutorial.touch.callT": "هكذا تمامًا. أنت الآن على الهدف المنادى عليه.",
   "tutorial.touch.climbHow": "المس حيث تريد الوقوف. الضغط المطوّل يختار الأرض التي تحتها.",

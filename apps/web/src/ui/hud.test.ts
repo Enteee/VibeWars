@@ -291,6 +291,7 @@ describe("objectTargetName (#1225)", () => {
       outline: [],
       health,
       maxHealth: 700,
+      target: undefined,
     });
     const named = (health: number) =>
       objectTargetName("breakable-gap", 0, NOBODY, false, [], [gap(health)]);
@@ -308,6 +309,7 @@ describe("a breakable wall on the target frame (#3317)", () => {
     outline: [],
     health,
     maxHealth: 700,
+    target: undefined,
   });
   const node = () => {
     const classes = new Set<string>();

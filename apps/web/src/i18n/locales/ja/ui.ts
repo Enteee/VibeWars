@@ -1508,6 +1508,11 @@ export default {
   "training.soundOn": "サウンドオン。",
   "training.you": "自分",
 
+  "tutorial.bridge.ground": "ここからでは見えない。岩棚に上がろう。",
+  "tutorial.bridge.hint": "岩棚から、壁の向こうの的を射よう。",
+  "tutorial.bridge.how": "{keys} で弓に持ち替えて、的を二回右クリック。",
+  "tutorial.bridge.intro": "橋が上がっている。岩棚に登って、{keys} で弓を構えよう。",
+  "tutorial.bridge.praise": "下りてきた！高い所からは遠くまで見える。",
   "tutorial.call.hint": "ネズミを1匹コールして。そいつを叩くよ。",
   "tutorial.call.how":
     "ネズミをホイールクリックするか、ターゲットバーをクリックしてコールしよう。{keys} でチームのコール先をターゲット。",
@@ -1652,6 +1657,9 @@ export default {
   "tutorial.stepIn.how": "台を左クリック、または {keys} で歩く。",
   "tutorial.stepIn.intro": "さあ、一緒にテレポーターへ!",
   "tutorial.stepIn.praise": "一緒に。息を止めろ。",
+  "tutorial.touch.bridgeHow": "スキルの左の武器セット2をタップして、的を二回タップ。",
+  "tutorial.touch.bridgeIntro":
+    "橋が上がっている。岩棚に登って、武器セット2をタップして弓を構えよう。",
   "tutorial.touch.callHow": "ネズミをタップし、ターゲットバーをタップしてコールしよう。",
   "tutorial.touch.callT": "その通り。これでコール先を狙えている。",
   "tutorial.touch.climbHow": "立ちたい場所をタップ。長押しすると下の地面を選ぶ。",

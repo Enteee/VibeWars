@@ -1696,6 +1696,11 @@ export default {
   "training.soundOn": "Zvuk zapnutý.",
   "training.you": "Ty",
 
+  "tutorial.bridge.ground": "Odtiaľto zdola to nevidíš. Vylez na rímsu.",
+  "tutorial.bridge.hint": "Z rímsy zostreľ terč za múrom.",
+  "tutorial.bridge.how": "Stlač {keys} pre luk a potom dvakrát klikni pravým na terč.",
+  "tutorial.bridge.intro": "Most je zdvihnutý. Vylez na rímsu a vytiahni luk klávesom {keys}.",
+  "tutorial.bridge.praise": "A padá! Z výšky vidieť ďalej.",
   "tutorial.call.hint": "Označ potkana a ja udriem toho.",
   "tutorial.call.how":
     "Klikni kolieskom na potkana alebo klikni na lištu cieľa, aby si ho označil. {keys} zameria, čo tvoj tím označil.",
@@ -1842,6 +1847,9 @@ export default {
   "tutorial.stepIn.how": "Klikni ľavým na plošinu, alebo choď pomocou {keys}.",
   "tutorial.stepIn.intro": "Poď, do teleportu so mnou!",
   "tutorial.stepIn.praise": "Spolu. Zadrž dych.",
+  "tutorial.touch.bridgeHow": "Ťukni na sadu zbraní 2 vľavo od zručností a potom dvakrát na terč.",
+  "tutorial.touch.bridgeIntro":
+    "Most je zdvihnutý. Vylez na rímsu a ťukni na sadu zbraní 2 pre luk.",
   "tutorial.touch.callHow": "Ťukni na potkana, potom na lištu cieľa, aby si ho označil.",
   "tutorial.touch.callT": "Presne tak. Teraz mieriš na označený cieľ.",
   "tutorial.touch.climbHow": "Ťukni, kam sa postaviť. Podržanie vyberie zem pod tým.",

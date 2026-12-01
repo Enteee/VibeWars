@@ -1639,6 +1639,11 @@ export default {
   "training.soundOn": "הצליל פועל.",
   "training.you": "אתה",
 
+  "tutorial.bridge.ground": "מכאן למטה אי אפשר לראות אותה. עלה על המדף.",
+  "tutorial.bridge.hint": "מהמדף, ירה במטרה שמאחורי החומה.",
+  "tutorial.bridge.how": "לחץ {keys} לקשת, ואז לחץ פעמיים בכפתור הימני על המטרה.",
+  "tutorial.bridge.intro": "הגשר מורם. טפס על המדף והוצא את הקשת עם {keys}.",
+  "tutorial.bridge.praise": "הנה הוא יורד! מלמעלה רואים רחוק יותר.",
   "tutorial.call.hint": "סמן עכברוש, ואני אכה אותו.",
   "tutorial.call.how":
     "לחץ בגלגלת על עכברוש, או לחץ על פס המטרה, כדי לסמן אותו. {keys} מכוון למה שהצוות שלך סימן.",
@@ -1777,6 +1782,8 @@ export default {
   "tutorial.stepIn.how": "לחץ לחיצה שמאלית על המשטח, או לך עם {keys}.",
   "tutorial.stepIn.intro": "בוא, לתוך השוגר איתי!",
   "tutorial.stepIn.praise": "ביחד. עצור את הנשימה.",
+  "tutorial.touch.bridgeHow": "הקש על ערכת נשק 2, משמאל לכישורים, ואז הקש פעמיים על המטרה.",
+  "tutorial.touch.bridgeIntro": "הגשר מורם. טפס על המדף והקש על ערכת נשק 2 לקשת.",
   "tutorial.touch.callHow": "גע בעכברוש, ואז בפס המטרה כדי לסמן אותו.",
   "tutorial.touch.callT": "בדיוק. עכשיו אתה על המטרה המסומנת.",
   "tutorial.touch.climbHow": "גע איפה לעמוד. לחיצה ארוכה בוחרת את הקרקע שמתחת.",

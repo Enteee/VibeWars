@@ -1660,6 +1660,11 @@ export default {
   "training.soundOn": "Sunet pornit.",
   "training.you": "Tu",
 
+  "tutorial.bridge.ground": "De aici, de jos, nu se vede. Urcă pe pervaz.",
+  "tutorial.bridge.hint": "De pe pervaz, trage în ținta din spatele zidului.",
+  "tutorial.bridge.how": "Apasă {keys} pentru arc, apoi dă de două ori clic dreapta pe țintă.",
+  "tutorial.bridge.intro": "Podul e ridicat. Urcă pe pervaz și scoate arcul cu {keys}.",
+  "tutorial.bridge.praise": "Iată că se lasă! De sus se vede mai departe.",
   "tutorial.call.hint": "Semnalează un șobolan și îl lovesc pe acela.",
   "tutorial.call.how":
     "Clic cu rotița pe un șobolan sau clic pe bara țintei ca să-l semnalezi. {keys} țintește ce a semnalat echipa ta.",
@@ -1810,6 +1815,10 @@ export default {
   "tutorial.stepIn.how": "Clic stânga pe platformă sau mergi cu {keys}.",
   "tutorial.stepIn.intro": "Hai, în teleportor cu mine!",
   "tutorial.stepIn.praise": "Împreună. Ține-ți respirația.",
+  "tutorial.touch.bridgeHow":
+    "Atinge setul de arme 2, în stânga abilităților, apoi atinge ținta de două ori.",
+  "tutorial.touch.bridgeIntro":
+    "Podul e ridicat. Urcă pe pervaz și atinge setul de arme 2 pentru arc.",
   "tutorial.touch.callHow": "Atinge un șobolan, apoi bara țintei ca să-l semnalezi.",
   "tutorial.touch.callT": "Exact. Acum ești pe ținta semnalată.",
   "tutorial.touch.climbHow": "Atinge unde vrei să stai. Apăsarea lungă alege pământul de dedesubt.",

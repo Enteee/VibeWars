@@ -1576,6 +1576,11 @@ export default {
   "training.soundOn": "Ses açık.",
   "training.you": "Sen",
 
+  "tutorial.bridge.ground": "Buradan aşağıdan görünmüyor. Çıkıntıya çık.",
+  "tutorial.bridge.hint": "Çıkıntıdan duvarın ardındaki hedefi vur.",
+  "tutorial.bridge.how": "Yayın için {keys} tuşuna bas, sonra hedefe iki kez sağ tıkla.",
+  "tutorial.bridge.intro": "Köprü kalkık. Çıkıntıya tırman ve {keys} ile yayını çıkar.",
+  "tutorial.bridge.praise": "İşte iniyor! Yüksekten daha uzağı görürsün.",
   "tutorial.call.hint": "Bir sıçan çağır, ben onu vurayım.",
   "tutorial.call.how":
     "Bir sıçana tekerlekle tıkla ya da hedef çubuğuna tıkla, onu çağır. {keys} takımının çağırdığını hedefler.",
@@ -1723,6 +1728,10 @@ export default {
   "tutorial.stepIn.how": "Platforma sol tıkla ya da {keys} ile yürü.",
   "tutorial.stepIn.intro": "Hadi, benimle ışınlayıcıya!",
   "tutorial.stepIn.praise": "Birlikte. Nefesini tut.",
+  "tutorial.touch.bridgeHow":
+    "Becerilerinin solundaki 2. silah setine dokun, sonra hedefe iki kez dokun.",
+  "tutorial.touch.bridgeIntro":
+    "Köprü kalkık. Çıkıntıya tırman ve yayın için 2. silah setine dokun.",
   "tutorial.touch.callHow": "Bir sıçana dokun, sonra çağırmak için hedef çubuğuna dokun.",
   "tutorial.touch.callT": "İşte bu. Artık çağrılan hedeftesin.",
   "tutorial.touch.climbHow": "Duracağın yere dokun. Basılı tutmak alttaki zemini seçer.",

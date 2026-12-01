@@ -1480,6 +1480,11 @@ export default {
   "training.soundOn": "เปิดเสียงแล้ว",
   "training.you": "คุณ",
 
+  "tutorial.bridge.ground": "จากข้างล่างนี้มองไม่เห็น ขึ้นไปบนหิ้งหินสิ",
+  "tutorial.bridge.hint": "จากหิ้งหิน ยิงเป้าที่อยู่หลังกำแพง",
+  "tutorial.bridge.how": "กด {keys} เพื่อถือธนู แล้วคลิกขวาที่เป้าสองครั้ง",
+  "tutorial.bridge.intro": "สะพานถูกยกขึ้นอยู่ ปีนขึ้นหิ้งหินแล้วหยิบธนูด้วย {keys}",
+  "tutorial.bridge.praise": "ลงมาแล้ว! จากที่สูงมองเห็นได้ไกลกว่า",
   "tutorial.call.hint": "เรียกเป้าหนูสักตัว แล้วข้าจะตีตัวนั้น",
   "tutorial.call.how":
     "คลิกล้อเมาส์ที่หนู หรือคลิกแถบเป้าหมาย เพื่อเรียกเป้า {keys} เล็งสิ่งที่ทีมเรียกไว้",
@@ -1618,6 +1623,8 @@ export default {
   "tutorial.stepIn.how": "คลิกซ้ายที่แท่น หรือเดินด้วย {keys}",
   "tutorial.stepIn.intro": "มาเถอะ เข้าเครื่องเทเลพอร์ตไปกับข้า!",
   "tutorial.stepIn.praise": "ไปด้วยกัน กลั้นหายใจไว้",
+  "tutorial.touch.bridgeHow": "แตะชุดอาวุธ 2 ทางซ้ายของสกิล แล้วแตะเป้าสองครั้ง",
+  "tutorial.touch.bridgeIntro": "สะพานถูกยกขึ้นอยู่ ปีนขึ้นหิ้งหินแล้วแตะชุดอาวุธ 2 เพื่อถือธนู",
   "tutorial.touch.callHow": "แตะหนู แล้วแตะแถบเป้าหมายเพื่อเรียกเป้า",
   "tutorial.touch.callT": "นั่นแหละ ตอนนี้คุณเล็งเป้าที่ถูกเรียกไว้แล้ว",
   "tutorial.touch.climbHow": "แตะตรงที่จะยืน กดค้างเพื่อเลือกพื้นข้างล่าง",

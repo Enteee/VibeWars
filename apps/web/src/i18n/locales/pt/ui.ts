@@ -1654,6 +1654,12 @@ export default {
   "training.soundOn": "Som ligado.",
   "training.you": "Você",
 
+  "tutorial.bridge.ground": "Daqui de baixo não dá para ver. Sobe à saliência.",
+  "tutorial.bridge.hint": "Da saliência, acerta no alvo atrás do muro.",
+  "tutorial.bridge.how":
+    "Prime {keys} para o arco e depois clica duas vezes com o botão direito no alvo.",
+  "tutorial.bridge.intro": "A ponte está levantada. Sobe à saliência e tira o arco com {keys}.",
+  "tutorial.bridge.praise": "Lá vem ela! Do alto vê-se mais longe.",
   "tutorial.call.hint": "Marca um rato, e eu bato nesse.",
   "tutorial.call.how":
     "Clica com a roda num rato, ou clica na barra de alvo, para o marcar. {keys} mira o que a tua equipa marcou.",
@@ -1803,6 +1809,10 @@ export default {
   "tutorial.stepIn.how": "Clique esquerdo na plataforma, ou anda com {keys}.",
   "tutorial.stepIn.intro": "Anda, para o teletransportador comigo!",
   "tutorial.stepIn.praise": "Juntos. Sustém a respiração.",
+  "tutorial.touch.bridgeHow":
+    "Toca no conjunto de armas 2, à esquerda das tuas perícias, e depois toca duas vezes no alvo.",
+  "tutorial.touch.bridgeIntro":
+    "A ponte está levantada. Sobe à saliência e toca no conjunto de armas 2 para o arco.",
   "tutorial.touch.callHow": "Toque num rato e depois na barra de alvo para marcá-lo.",
   "tutorial.touch.callT": "É isso. Agora você está no alvo marcado.",
   "tutorial.touch.climbHow": "Toque onde quer ficar. Tocar e segurar escolhe o chão de baixo.",

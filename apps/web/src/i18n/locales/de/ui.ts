@@ -1598,6 +1598,13 @@ export default {
   "training.soundOn": "Ton an.",
   "training.you": "Du",
 
+  "tutorial.bridge.ground": "Von hier unten siehst du sie nicht. Rauf auf den Vorsprung.",
+  "tutorial.bridge.hint": "Schieß vom Vorsprung aus auf die Zielscheibe hinter der Mauer.",
+  "tutorial.bridge.how":
+    "Drück {keys} für deinen Bogen, dann zweimal Rechtsklick auf die Zielscheibe.",
+  "tutorial.bridge.intro":
+    "Die Brücke ist oben. Klettere auf den Vorsprung und nimm mit {keys} deinen Bogen.",
+  "tutorial.bridge.praise": "Da kommt sie runter! Von oben sieht man weiter.",
   "tutorial.call.hint": "Ruf eine Ratte aus, dann schlage ich die.",
   "tutorial.call.how":
     "Klick eine Ratte mit dem Mausrad oder klick die Zielleiste, um sie auszurufen. {keys} zielt auf das, was dein Team ausgerufen hat.",
@@ -1750,6 +1757,10 @@ export default {
   "tutorial.stepIn.how": "Linksklick auf die Plattform, oder geh mit {keys}.",
   "tutorial.stepIn.intro": "Komm, mit mir in den Teleporter!",
   "tutorial.stepIn.praise": "Zusammen. Halt die Luft an.",
+  "tutorial.touch.bridgeHow":
+    "Tipp auf Waffenset 2 links neben deinen Fertigkeiten, dann zweimal auf die Zielscheibe.",
+  "tutorial.touch.bridgeIntro":
+    "Die Brücke ist oben. Klettere auf den Vorsprung und tipp auf Waffenset 2 für deinen Bogen.",
   "tutorial.touch.callHow": "Tipp eine Ratte an, dann die Zielleiste, um sie auszurufen.",
   "tutorial.touch.callT": "Genau so. Jetzt bist du am ausgerufenen Ziel.",
   "tutorial.touch.climbHow": "Tipp, wo du stehen willst. Gedrückt halten wählt den Boden darunter.",

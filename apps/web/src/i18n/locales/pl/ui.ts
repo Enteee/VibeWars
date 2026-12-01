@@ -1706,6 +1706,11 @@ export default {
   "training.soundOn": "Dźwięk wł.",
   "training.you": "Ty",
 
+  "tutorial.bridge.ground": "Stąd, z dołu, go nie widać. Wejdź na półkę.",
+  "tutorial.bridge.hint": "Z półki zestrzel tarczę za murem.",
+  "tutorial.bridge.how": "Naciśnij {keys}, by wziąć łuk, a potem dwa razy kliknij prawym tarczę.",
+  "tutorial.bridge.intro": "Most jest podniesiony. Wejdź na półkę i wyjmij łuk klawiszem {keys}.",
+  "tutorial.bridge.praise": "Już opada! Z góry widać dalej.",
   "tutorial.call.hint": "Wskaż szczura, a uderzę w niego.",
   "tutorial.call.how":
     "Kliknij kółkiem szczura albo kliknij pasek celu, by go wskazać. {keys} celuje w to, co wskazała twoja drużyna.",
@@ -1852,6 +1857,10 @@ export default {
   "tutorial.stepIn.how": "Kliknij lewym na płytę albo idź klawiszami {keys}.",
   "tutorial.stepIn.intro": "Chodź, do teleportera ze mną!",
   "tutorial.stepIn.praise": "Razem. Wstrzymaj oddech.",
+  "tutorial.touch.bridgeHow":
+    "Stuknij zestaw broni 2, na lewo od umiejętności, a potem dwa razy tarczę.",
+  "tutorial.touch.bridgeIntro":
+    "Most jest podniesiony. Wejdź na półkę i stuknij zestaw broni 2, by wziąć łuk.",
   "tutorial.touch.callHow": "Dotknij szczura, potem paska celu, by go wskazać.",
   "tutorial.touch.callT": "Właśnie tak. Teraz celujesz we wskazany cel.",
   "tutorial.touch.climbHow": "Dotknij, gdzie stanąć. Przytrzymanie wybiera ziemię pod spodem.",

@@ -1572,6 +1572,12 @@ export default {
   "training.soundOn": "Ljud på.",
   "training.you": "Du",
 
+  "tutorial.bridge.ground": "Härifrån nere syns den inte. Upp på avsatsen.",
+  "tutorial.bridge.hint": "Skjut måltavlan bakom muren från avsatsen.",
+  "tutorial.bridge.how": "Tryck {keys} för din båge och högerklicka sedan två gånger på måltavlan.",
+  "tutorial.bridge.intro":
+    "Bron är uppdragen. Klättra upp på avsatsen och ta fram bågen med {keys}.",
+  "tutorial.bridge.praise": "Där kommer den ner! Högt upp ser man längre.",
   "tutorial.call.hint": "Ropa ut en råtta, så slår jag den.",
   "tutorial.call.how":
     "Klicka med hjulet på en råtta, eller klicka på målfältet, för att ropa ut den. {keys} siktar på det ditt lag ropade ut.",
@@ -1718,6 +1724,10 @@ export default {
   "tutorial.stepIn.how": "Vänsterklicka på plattan, eller gå med {keys}.",
   "tutorial.stepIn.intro": "Kom, in i teleportern med mig!",
   "tutorial.stepIn.praise": "Tillsammans. Håll andan.",
+  "tutorial.touch.bridgeHow":
+    "Tryck på vapenset 2 till vänster om dina färdigheter och tryck sedan två gånger på måltavlan.",
+  "tutorial.touch.bridgeIntro":
+    "Bron är uppdragen. Klättra upp på avsatsen och tryck på vapenset 2 för din båge.",
   "tutorial.touch.callHow": "Tryck på en råtta och sedan på målfältet för att ropa ut den.",
   "tutorial.touch.callT": "Just så. Nu är du på det utropade målet.",
   "tutorial.touch.climbHow": "Tryck där du vill stå. Tryck och håll väljer marken under.",

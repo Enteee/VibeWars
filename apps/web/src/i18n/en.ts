@@ -1573,6 +1573,11 @@ export const en = {
   "training.soundOn": "Sound on.",
   "training.you": "You",
 
+  "tutorial.bridge.ground": "You can't see it from down here. Get up on the ledge.",
+  "tutorial.bridge.hint": "From the ledge, shoot the target behind the wall.",
+  "tutorial.bridge.how": "Press {keys} for your bow, then right click the target twice.",
+  "tutorial.bridge.intro": "The bridge is up. Climb the ledge and take out your bow with {keys}.",
+  "tutorial.bridge.praise": "Down it comes! High ground sees further.",
   "tutorial.call.hint": "Call a rat, and I'll hit that one.",
   "tutorial.call.how":
     "Wheel-click a rat, or click the target bar, to call it. {keys} targets what your team called.",
@@ -1719,6 +1724,9 @@ export const en = {
   "tutorial.stepIn.how": "Left click the pad, or walk with {keys}.",
   "tutorial.stepIn.intro": "Come on, into the teleporter with me!",
   "tutorial.stepIn.praise": "Together. Hold your breath.",
+  "tutorial.touch.bridgeHow": "Tap weapon set 2, left of your skills, then tap the target twice.",
+  "tutorial.touch.bridgeIntro":
+    "The bridge is up. Climb the ledge and tap weapon set 2 for your bow.",
   "tutorial.touch.callHow": "Tap a rat, then tap the target bar to call it.",
   "tutorial.touch.callT": "That's it. Now you're on the called one.",
   "tutorial.touch.climbHow": "Tap where to stand. Press and hold picks the ground below.",

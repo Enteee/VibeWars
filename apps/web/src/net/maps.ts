@@ -6,9 +6,11 @@ import {
   shrinesOf,
   type MapShrine,
 } from "@vibewars/game-maps/match-fields";
-import { pointInShape } from "@vibewars/game-maps/geometry";
+import { pointInShape, shapeVertices } from "@vibewars/game-maps/geometry";
+import { polygonCentre } from "@vibewars/game-core";
 import type { GateLook, MapData } from "@vibewars/game-maps/schema";
 import { bundledMaps } from "./bundled-maps.js";
+import type { BreakableTarget } from "../render/breakable-objects.js";
 import { linkTargets, type SwitchTarget } from "../render/switch-link.js";
 import { warmFireLights } from "../render/lighting-model.js";
 import { outsideRim } from "../render/outside-land.js";
@@ -416,6 +418,8 @@ export interface LoadedStructure {
   readonly gateLooks: readonly GateLook[];
   /** What each switch works (#3236), in the map's order: the wire's switches carry no targets. */
   readonly switchTargets: readonly (readonly SwitchTarget[])[];
+  /** Which breakables are targets (#4527), in the map's order, and where each is roped to. */
+  readonly breakableTargets: readonly (BreakableTarget | undefined)[];
 }
 
 /** `map`'s decks, each switched one (#3068) as it starts, uncracked. */
@@ -498,6 +502,15 @@ export function structureOf(map: MapData): LoadedStructure {
     gateLayers: map.gates.map((gate) => gate.wall.layer),
     gateLooks: map.gates.map((gate) => gate.look),
     switchTargets: (map.switches ?? []).map((lever) => linkTargets(lever.id, map)),
+    breakableTargets: (map.breakables ?? []).map(({ id, target }) => {
+      if (target !== true) {
+        return undefined;
+      }
+      const opens = map.gates.find(
+        ({ opener }) => opener.kind === "breakable" && opener.breakable === id,
+      )?.wall;
+      return { rope: opens === undefined ? undefined : polygonCentre(shapeVertices(opens)) };
+    }),
   };
 }
 
@@ -509,6 +522,7 @@ const NO_STRUCTURE: LoadedStructure = {
   gateLayers: [],
   gateLooks: [],
   switchTargets: [],
+  breakableTargets: [],
 };
 const structures = new Map<string, LoadedStructure>();
 

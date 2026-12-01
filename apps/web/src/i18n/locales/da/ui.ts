@@ -1571,6 +1571,11 @@ export default {
   "training.soundOn": "Lyd til.",
   "training.you": "Dig",
 
+  "tutorial.bridge.ground": "Du kan ikke se den herfra. Kom op på afsatsen.",
+  "tutorial.bridge.hint": "Skyd målet bag muren fra afsatsen.",
+  "tutorial.bridge.how": "Tryk {keys} for din bue, og højreklik så to gange på målet.",
+  "tutorial.bridge.intro": "Broen er hejst. Klatr op på afsatsen og tag din bue frem med {keys}.",
+  "tutorial.bridge.praise": "Der kommer den ned! Fra højt oppe ser man længere.",
   "tutorial.call.hint": "Kald en rotte, så slår jeg den.",
   "tutorial.call.how":
     "Klik med hjulet på en rotte, eller klik på målbjælken, for at kalde den. {keys} sigter på det, dit hold har kaldt.",
@@ -1718,6 +1723,10 @@ export default {
   "tutorial.stepIn.how": "Venstreklik på pladen, eller gå med {keys}.",
   "tutorial.stepIn.intro": "Kom, ind i teleporten med mig!",
   "tutorial.stepIn.praise": "Sammen. Hold vejret.",
+  "tutorial.touch.bridgeHow":
+    "Tryk på våbensæt 2 til venstre for dine evner, og tryk så to gange på målet.",
+  "tutorial.touch.bridgeIntro":
+    "Broen er hejst. Klatr op på afsatsen og tryk på våbensæt 2 for din bue.",
   "tutorial.touch.callHow": "Tryk på en rotte, og så på målbjælken for at kalde den.",
   "tutorial.touch.callT": "Sådan. Nu er du på det kaldte mål.",
   "tutorial.touch.climbHow": "Tryk, hvor du vil stå. Tryk og hold vælger jorden nedenunder.",

@@ -1488,6 +1488,11 @@ export default {
   "training.soundOn": "Bật âm thanh.",
   "training.you": "Bạn",
 
+  "tutorial.bridge.ground": "Từ dưới này không thấy được. Leo lên gờ đá đi.",
+  "tutorial.bridge.hint": "Từ gờ đá, bắn mục tiêu sau bức tường.",
+  "tutorial.bridge.how": "Nhấn {keys} để cầm cung, rồi nhấp chuột phải vào mục tiêu hai lần.",
+  "tutorial.bridge.intro": "Cầu đang kéo lên. Leo lên gờ đá và rút cung bằng {keys}.",
+  "tutorial.bridge.praise": "Nó hạ xuống rồi! Đứng trên cao thì nhìn được xa hơn.",
   "tutorial.call.hint": "Gọi một con chuột, ta sẽ đánh con đó.",
   "tutorial.call.how":
     "Nhấp con lăn vào một con chuột, hoặc nhấp thanh mục tiêu, để gọi nó. {keys} nhắm vào mục tiêu đội bạn đã gọi.",
@@ -1634,6 +1639,8 @@ export default {
   "tutorial.stepIn.how": "Nhấp chuột trái vào bệ, hoặc đi bằng {keys}.",
   "tutorial.stepIn.intro": "Nào, vào cổng dịch chuyển cùng ta!",
   "tutorial.stepIn.praise": "Cùng nhau. Nín thở nào.",
+  "tutorial.touch.bridgeHow": "Chạm bộ vũ khí 2, bên trái kỹ năng, rồi chạm mục tiêu hai lần.",
+  "tutorial.touch.bridgeIntro": "Cầu đang kéo lên. Leo lên gờ đá và chạm bộ vũ khí 2 để cầm cung.",
   "tutorial.touch.callHow": "Chạm vào một con chuột, rồi chạm thanh mục tiêu để gọi nó.",
   "tutorial.touch.callT": "Đúng rồi. Giờ bạn đang nhắm mục tiêu đã gọi.",
   "tutorial.touch.climbHow": "Chạm chỗ muốn đứng. Nhấn giữ sẽ chọn mặt đất bên dưới.",

@@ -87,7 +87,7 @@ import { cursedBy } from "./render/ground-effect-look.js";
 import { ashCape } from "./render/body-painter.js";
 import { capeLook } from "./render/cape-shape.js";
 import { castBadgeType } from "./render/cast-badge.js";
-import { renderableBreakables } from "./render/breakable-objects.js";
+import { renderableBreakables, type BreakableTarget } from "./render/breakable-objects.js";
 import { NoWebGlError, createArenaViewport, type ArenaViewport } from "./render/arena-viewport.js";
 import { attachFollowCamera, type CameraLook } from "./render/follow-camera.js";
 import { showCombatFeedback } from "./render/combat-feedback.js";
@@ -443,6 +443,7 @@ export interface GatedMap extends Pick<
   readonly gateLayers: readonly number[];
   readonly gateLooks: readonly GateLook[];
   readonly switchTargets: readonly (readonly SwitchTarget[])[];
+  readonly breakableTargets: readonly (BreakableTarget | undefined)[];
 }
 
 /** A map's gates and switches where it has none. */
@@ -454,6 +455,7 @@ const UNGATED: GatedMap = {
   gateLayers: [],
   gateLooks: [],
   switchTargets: [],
+  breakableTargets: [],
 };
 
 /**
@@ -551,7 +553,7 @@ export function toArenaSnapshot(
     gates: renderableGates(gated.gates, gated.gateLayers, gated.gateLooks, match.gates, self?.team),
     switches: renderableSwitches(gated.switches, match.switches, gated.switchTargets, match),
     teleports: renderableTeleports(gated.teleports, match.teleports),
-    breakables: renderableBreakables(gated.breakables, match.breakables),
+    breakables: renderableBreakables(gated.breakables, match.breakables, gated.breakableTargets),
     lifts: match.lifts,
     shrines: renderableShrines(shrines, self?.team),
     clock: match.elapsedSeconds,
@@ -776,9 +778,15 @@ export async function startMatchView(
   }
   // A watcher has none (#480): nothing below sends an intent without it.
   const { seat } = viewed;
-  const { structure, wallLayers, wallRocks, gateLayers, gateLooks, switchTargets } = mapStructure(
-    viewed.map.id,
-  );
+  const {
+    structure,
+    wallLayers,
+    wallRocks,
+    gateLayers,
+    gateLooks,
+    switchTargets,
+    breakableTargets,
+  } = mapStructure(viewed.map.id);
   const walls = viewed.map.walls.map((wall, at) =>
     toRenderableWall(wall, wallLayers[at] ?? 0, wallRocks[at]),
   );
@@ -1461,7 +1469,7 @@ export async function startMatchView(
         flagField,
         relicField,
         altarLayer,
-        { ...viewed.map, gateLayers, gateLooks, switchTargets },
+        { ...viewed.map, gateLayers, gateLooks, switchTargets, breakableTargets },
         standing(match.decks),
       ),
       viewport?.pointerWorld(),

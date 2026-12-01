@@ -1570,6 +1570,11 @@ export default {
   "training.soundOn": "صدا روشن شد.",
   "training.you": "تو",
 
+  "tutorial.bridge.ground": "از این پایین دیده نمی‌شود. برو بالای لبه.",
+  "tutorial.bridge.hint": "از روی لبه، به هدف پشت دیوار شلیک کن.",
+  "tutorial.bridge.how": "{keys} را برای کمانت بزن، بعد دو بار روی هدف راست‌کلیک کن.",
+  "tutorial.bridge.intro": "پل بالاست. از لبه بالا برو و با {keys} کمانت را دربیاور.",
+  "tutorial.bridge.praise": "دارد پایین می‌آید! از بلندی دورتر را می‌بینی.",
   "tutorial.call.hint": "یک موش را اعلام کن، من همان را می‌زنم.",
   "tutorial.call.how":
     "با چرخ ماوس روی یک موش کلیک کن، یا روی نوار هدف کلیک کن، تا اعلامش کنی. {keys} هدفی را که تیمت اعلام کرده نشانه می‌گیرد.",
@@ -1718,6 +1723,9 @@ export default {
   "tutorial.stepIn.how": "روی سکو کلیک چپ کن، یا با {keys} راه برو.",
   "tutorial.stepIn.intro": "بیا، با من به تله‌پورت!",
   "tutorial.stepIn.praise": "با هم. نفست را نگه دار.",
+  "tutorial.touch.bridgeHow":
+    "دسته سلاح ۲ را، سمت چپ مهارت‌هایت، لمس کن و بعد دو بار هدف را لمس کن.",
+  "tutorial.touch.bridgeIntro": "پل بالاست. از لبه بالا برو و دسته سلاح ۲ را برای کمانت لمس کن.",
   "tutorial.touch.callHow": "یک موش را لمس کن، بعد نوار هدف را تا اعلامش کنی.",
   "tutorial.touch.callT": "همین است. حالا روی هدف اعلام‌شده‌ای.",
   "tutorial.touch.climbHow":

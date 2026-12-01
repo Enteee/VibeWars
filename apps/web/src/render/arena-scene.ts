@@ -474,6 +474,7 @@ import { SWITCH_MARK_ART, leverThrown, switchMarkKey } from "./switch-mark.js";
 import { paintArrival, paintTeleportEntry, paintTeleportExit } from "./teleport-mark.js";
 import { dotsAlong, switchFlashAlpha, switchLinkAlpha } from "./switch-link.js";
 import { doorPalette, GATE_ART, paintPlate, type GatePainter } from "./gate-mark.js";
+import { paintTarget } from "./target-mark.js";
 import {
   BARRIER_ART,
   BREAK_SECONDS,
@@ -2325,6 +2326,21 @@ export class ArenaScene extends Phaser.Scene {
         look: style.look,
         palette: wall.palette,
       };
+      if (breakable.target !== undefined) {
+        // A target (#4527) is no wall: a bullseye on its post, turned with a flash once felled.
+        paintTarget(
+          painter,
+          breakable.wall,
+          breakable.target.rope,
+          breakable.health > 0 ? undefined : fallAge,
+          {
+            height: style.height,
+            line: style.line,
+          },
+        );
+        g.restore();
+        continue;
+      }
       const fraction = breakableHealthFraction(breakable);
       if (breakable.health > 0) {
         const reveal = motion

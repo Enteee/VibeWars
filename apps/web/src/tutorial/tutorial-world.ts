@@ -2,6 +2,7 @@ import {
   BOT_REACTION,
   MINIMAL_GW_INSPIRED_PVP_V1 as RULESET,
   MatchSimulation,
+  NO_UPGRADES,
   PROFESSIONS,
   createRng,
   STARTER_BUILDS,
@@ -196,15 +197,32 @@ export function houseBuild(profession: ProfessionId): PlayerBuild {
 export const TUTORIAL_HEAL = "monk.heal-other";
 export const TUTORIAL_HEAL_SLOT = 7;
 
+/** The bow in the player's second weapon set (#4527): station 10 shoots it from the high ground. */
+export const TUTORIAL_BOW = "flatbow";
+
 /**
  * The player's build for the whole tutorial (#3303): the Warrior starter,
  * with Monk as its secondary and `TUTORIAL_HEAL` in the eighth slot, so
- * there is an ally's heal to teach. Non-elite, so the build stays legal.
+ * there is an ally's heal to teach, and `TUTORIAL_BOW` as its second
+ * weapon set (#4527). Non-elite, so the build stays legal.
  */
 export function tutorialPlayerBuild(): PlayerBuild {
   const starter = houseBuild(PLAYER_PROFESSION);
+  const [first, , third, fourth] = starter.equipment.weaponSets;
   return {
     ...starter,
+    equipment: {
+      ...starter.equipment,
+      weaponSets: [
+        first,
+        {
+          mainHand: { weaponId: TUTORIAL_BOW, requirementAttributeId: null, upgrades: NO_UPGRADES },
+          offHand: null,
+        },
+        third,
+        fourth,
+      ],
+    },
     secondaryProfession: "monk",
     skillBar: starter.skillBar.map((id, slot) =>
       slot === TUTORIAL_HEAL_SLOT ? TUTORIAL_HEAL : id,
