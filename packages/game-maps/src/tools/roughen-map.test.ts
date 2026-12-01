@@ -62,6 +62,29 @@ describe("roughenMap (#4369)", () => {
     expect(shapesOverlap(water?.area ?? pool, ramp.area)).toBe(false);
   }, 60_000);
 
+  it("leaves a basin as authored, and its neighbours pin to it (#4381)", () => {
+    const canyon = loadMap("arena-canyon");
+    const basin = {
+      kind: "polygon" as const,
+      points: [
+        { x: 1220, y: 800 },
+        { x: 1440, y: 800 },
+        { x: 1440, y: 1010 },
+        { x: 1220, y: 1010 },
+      ],
+    };
+    const map: MapData = {
+      ...canyon,
+      water: [
+        ...(canyon.water ?? []),
+        { id: "test-basin", layer: 1, depth: "deep", basin: true, area: basin },
+      ],
+    };
+    const report = roughenMap(map);
+    expect(report.map.water?.find(({ id }) => id === "test-basin")?.area).toEqual(basin);
+    expect(report.notes).toContain("test-basin: a basin, stayed as authored");
+  }, 60_000);
+
   it("refuses mirror mode on a map with no symmetry", () => {
     expect(() => roughenMap(loadMap("arena-canyon"), { mirror: true })).toThrow(/no symmetry/);
   });

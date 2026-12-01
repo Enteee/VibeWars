@@ -440,7 +440,12 @@ function mapDecks(map: MapData): MapDeck[] {
 
 /** What the renderer needs of a map's layers, its water and its zones, from its file. */
 export function structureOf(map: MapData): LoadedStructure {
-  const water = (map.water ?? []).map(({ layer, depth, area }) => ({ layer, depth, area }));
+  const water = (map.water ?? []).map(({ layer, depth, basin, area }) => ({
+    layer,
+    depth,
+    ...(basin === undefined ? {} : { basin }),
+    area,
+  }));
   const zones = (map.zones ?? []).map(({ kind, layer, area, schedule, path }) => ({
     kind,
     layer,

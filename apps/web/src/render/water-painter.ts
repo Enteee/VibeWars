@@ -1,6 +1,6 @@
 import type { Vec2 } from "@vibewars/game-core";
 
-import { WATER_LOOK, type WaterLook } from "./arena-palette.js";
+import { mix, shade, WATER_LOOK, type WaterLook } from "./arena-palette.js";
 import type { MapWater } from "./arena-snapshot.js";
 import type { LiquidCellsOptions } from "./liquid-cells.js";
 import {
@@ -113,21 +113,42 @@ function proceduralWater(depth: MapWater["depth"]): WaterArt {
         painter.fillStyle(look.ring, look.ringAlpha);
         painter.fillOutline(insetShore(shape.outline, shore, wall + ring * step));
       }
-      if (!look.lip) {
-        return;
+      if (look.lip) {
+        painter.lineStyle((LIP_WIDTH + 2) * line, edge.outline, 1);
+        strokeShore(painter, shore, 0);
+        for (let rise = 0; rise <= LIP_RISE; rise += 1) {
+          painter.lineStyle(LIP_WIDTH * line, edge.lip, 0.6 + (0.4 * rise) / LIP_RISE);
+          strokeShore(painter, shore, rise * line);
+        }
       }
-      painter.lineStyle((LIP_WIDTH + 2) * line, edge.outline, 1);
-      strokeShore(painter, shore, 0);
-      for (let rise = 0; rise <= LIP_RISE; rise += 1) {
-        painter.lineStyle(LIP_WIDTH * line, edge.lip, 0.6 + (0.4 * rise) / LIP_RISE);
-        strokeShore(painter, shore, rise * line);
+      if (shape.basin) {
+        paintBasinRim(painter, shape.outline, shore, line, edge);
+        paintBasinCentre(painter, basinCentre(shape.outline), line, edge, look);
       }
     },
     ripples(painter, shape, line, seconds, still) {
       if (look.rings > 0 && !still) {
         paintRingPulse(painter, shape, line, seconds, look);
       }
-      paintRings(painter, shape.ripples, line, seconds, still, look.ripple, look.rippleAlpha);
+      if (!shape.basin) {
+        paintRings(painter, shape.ripples, line, seconds, still, look.ripple, look.rippleAlpha);
+        return;
+      }
+      // A basin's centre piece stands over the middle of its water: no ripple shows under it.
+      const centre = basinCentre(shape.outline);
+      const clear = (ripple: Ripple): boolean =>
+        Math.hypot(ripple.at.x - centre.at.x, ripple.at.y - centre.at.y) >
+        2 * centre.radius + RIPPLE_HALF_LENGTH;
+      paintRings(
+        painter,
+        shape.ripples.filter(clear),
+        line,
+        seconds,
+        still,
+        look.ripple,
+        look.rippleAlpha,
+      );
+      paintBasinSpout(painter, centre, line, seconds, still, look);
     },
   };
 }
@@ -340,6 +361,222 @@ export function paintRipples(
     const { x, y } = ripple.at;
     painter.lineStyle(1.5 * line, colour, alpha * rippleSwell(ripple, seconds, still));
     painter.lineBetween(x - RIPPLE_HALF_LENGTH + drift, y, x + RIPPLE_HALF_LENGTH + drift, y);
+  }
+}
+
+/** World units wide a basin's stone rim is, just inside its water (#4381). */
+export const BASIN_RIM_WIDTH = 12;
+/** World units a basin's rim stands over its water: its inner face this tall. */
+export const BASIN_RIM_RISE = 8;
+/** World units between the dark joints along a basin's rim. */
+const BASIN_JOINT_SPACING = 40;
+/** A basin's centre piece's radius, a share of the basin's inradius. */
+export const BASIN_CENTRE_SHARE = 0.2;
+/** Seconds a drop takes to fall from the bowl into the basin. */
+const DROP_SECONDS = 1.1;
+/** Seconds a ring from a landed drop takes to spread and fade. */
+const SPLASH_SECONDS = 1.6;
+/** Drops falling from the bowl's lip at once, evenly round it. */
+const DROPS = 10;
+/** NW, the light's way on every map: a face toward it is lit. */
+const TO_LIGHT = { x: -Math.SQRT1_2, y: -Math.SQRT1_2 };
+
+/** Where a basin's centre piece stands and how big it is (#4381). */
+export interface BasinCentre {
+  readonly at: Vec2;
+  readonly radius: number;
+  /** World units its bowl stands over the water. */
+  readonly height: number;
+}
+
+/** `outline`'s centroid, and its centre piece, 0.2 × the inradius there. */
+export function basinCentre(outline: readonly Vec2[]): BasinCentre {
+  let area = 0;
+  let x = 0;
+  let y = 0;
+  outline.forEach((p, k) => {
+    const q = outline[(k + 1) % outline.length] ?? p;
+    const cross = p.x * q.y - q.x * p.y;
+    area += cross;
+    x += (p.x + q.x) * cross;
+    y += (p.y + q.y) * cross;
+  });
+  const at = area === 0 ? (outline[0] ?? { x: 0, y: 0 }) : { x: x / (3 * area), y: y / (3 * area) };
+  const inradius = Math.min(
+    ...outline.map((p, k) => {
+      const q = outline[(k + 1) % outline.length] ?? p;
+      const length = Math.hypot(q.x - p.x, q.y - p.y) || 1;
+      return Math.abs((q.x - p.x) * (p.y - at.y) - (p.x - at.x) * (q.y - p.y)) / length;
+    }),
+  );
+  const radius = BASIN_CENTRE_SHARE * inradius;
+  return { at, radius, height: 1.2 * radius };
+}
+
+/** An ellipse's outline, `rx` × `ry` round `at`. */
+function ellipse(at: Vec2, rx: number, ry: number): readonly Vec2[] {
+  return Array.from({ length: 24 }, (_, k) => {
+    const angle = (2 * Math.PI * k) / 24;
+    return { x: at.x + rx * Math.cos(angle), y: at.y + ry * Math.sin(angle) };
+  });
+}
+
+/**
+ * A basin's raised stone rim (#4381), `BASIN_RIM_WIDTH` inside its
+ * `shore`: the biome's wall-top stone, its inner face shaded down to the
+ * water where it faces the camera, a lit lip toward the NW and a dark
+ * joint every `BASIN_JOINT_SPACING`. It draws over the water only.
+ */
+function paintBasinRim(
+  painter: WaterPainter,
+  outline: readonly Vec2[],
+  shore: readonly (readonly [Vec2, Vec2])[],
+  line: number,
+  edge: WaterEdge,
+): void {
+  const inner = insetShore(outline, shore, BASIN_RIM_WIDTH);
+  const isShore = (a: Vec2, b: Vec2): boolean =>
+    shore.some(([from, to]) => from.x === a.x && from.y === a.y && to.x === b.x && to.y === b.y);
+  const lit = mix(edge.lip, 0xffffff, 0.35);
+  outline.forEach((a, k) => {
+    const b = outline[(k + 1) % outline.length] ?? a;
+    const a2 = inner[k] ?? a;
+    const b2 = inner[(k + 1) % inner.length] ?? b;
+    if (!isShore(a, b)) {
+      return;
+    }
+    const length = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+    const mid = { x: (a2.x + b2.x - a.x - b.x) / 2, y: (a2.y + b2.y - a.y - b.y) / 2 };
+    const reach = Math.hypot(mid.x, mid.y) || 1;
+    const inward = { x: mid.x / reach, y: mid.y / reach };
+    if (inward.y > 0.2) {
+      painter.fillStyle(shade(edge.lip, 0.45), 1);
+      painter.fillOutline([
+        a2,
+        b2,
+        { x: b2.x, y: b2.y + BASIN_RIM_RISE },
+        { x: a2.x, y: a2.y + BASIN_RIM_RISE },
+      ]);
+    }
+    painter.fillStyle(edge.lip, 1);
+    painter.fillOutline([a, b, b2, a2]);
+    const toLight = inward.x * TO_LIGHT.x + inward.y * TO_LIGHT.y;
+    if (toLight < -0.3) {
+      painter.lineStyle(2 * line, lit, 0.9);
+      painter.lineBetween(a.x, a.y, b.x, b.y);
+    } else if (toLight > 0.3) {
+      painter.lineStyle(2 * line, lit, 0.9);
+      painter.lineBetween(a2.x, a2.y, b2.x, b2.y);
+    }
+    painter.lineStyle(line, edge.outline, 1);
+    painter.lineBetween(a2.x, a2.y, b2.x, b2.y);
+    const joints = Math.max(1, Math.round(length / BASIN_JOINT_SPACING));
+    painter.lineStyle(line, edge.outline, 0.7);
+    for (let j = 0; j < joints; j += 1) {
+      const t = j / joints;
+      painter.lineBetween(
+        a.x + (b.x - a.x) * t,
+        a.y + (b.y - a.y) * t,
+        a2.x + (b2.x - a2.x) * t,
+        a2.y + (b2.y - a2.y) * t,
+      );
+    }
+  });
+}
+
+/**
+ * A basin's centre piece (#4381): a round pedestal and bowl in the rim's
+ * stone, lit from the NW, its contact shadow on the water and still water
+ * in the bowl.
+ */
+function paintBasinCentre(
+  painter: WaterPainter,
+  centre: BasinCentre,
+  line: number,
+  edge: WaterEdge,
+  look: WaterLook,
+): void {
+  const { at, radius, height } = centre;
+  const top = { x: at.x, y: at.y - height };
+  painter.fillStyle(0x000000, 0.3);
+  painter.fillOutline(
+    ellipse({ x: at.x + 0.3 * radius, y: at.y + 0.2 * radius }, 1.2 * radius, 0.6 * radius),
+  );
+  const stem = 0.3 * radius;
+  painter.fillStyle(shade(edge.lip, 0.35), 1);
+  painter.fillOutline(ellipse(at, stem, 0.5 * stem));
+  painter.fillOutline([
+    { x: at.x - stem, y: top.y },
+    { x: at.x + stem, y: top.y },
+    { x: at.x + stem, y: at.y },
+    { x: at.x - stem, y: at.y },
+  ]);
+  painter.fillStyle(edge.lip, 1);
+  painter.fillOutline([
+    { x: at.x - stem, y: top.y },
+    { x: at.x - 0.2 * stem, y: top.y },
+    { x: at.x - 0.2 * stem, y: at.y },
+    { x: at.x - stem, y: at.y },
+  ]);
+  painter.fillStyle(shade(edge.lip, 0.45), 1);
+  painter.fillOutline(ellipse({ x: top.x, y: top.y + 0.2 * radius }, radius, 0.5 * radius));
+  painter.fillStyle(edge.lip, 1);
+  painter.fillOutline(ellipse(top, radius, 0.5 * radius));
+  painter.fillStyle(look.fill, 1);
+  painter.fillOutline(
+    ellipse({ x: top.x, y: top.y + 0.04 * radius }, 0.78 * radius, 0.36 * radius),
+  );
+  painter.lineStyle(1.5 * line, mix(edge.lip, 0xffffff, 0.35), 0.9);
+  const lip = ellipse(top, radius, 0.5 * radius);
+  for (let k = 10; k < 17; k += 1) {
+    const p = lip[k];
+    const q = lip[k + 1];
+    if (p !== undefined && q !== undefined) {
+      painter.lineBetween(p.x, p.y, q.x, q.y);
+    }
+  }
+  painter.lineStyle(line, edge.outline, 1);
+  painter.strokeEllipse(top.x, top.y, 2 * radius, radius);
+}
+
+/**
+ * Water falling from a basin's bowl at render time `seconds` (#4381):
+ * `DROPS` streaks round its lip, each landing in a ring that spreads and
+ * fades. `still`, every drop and ring holds at phase 0.
+ */
+export function paintBasinSpout(
+  painter: Pick<WaterPainter, "lineStyle" | "lineBetween" | "strokeEllipse">,
+  centre: BasinCentre,
+  line: number,
+  seconds: number,
+  still: boolean,
+  look: WaterLook,
+): void {
+  const { at, radius, height } = centre;
+  const time = still ? 0 : seconds;
+  for (let k = 0; k < DROPS; k += 1) {
+    const angle = (2 * Math.PI * (k + 0.5)) / DROPS;
+    const from = {
+      x: at.x + radius * Math.cos(angle),
+      y: at.y - height + 0.5 * radius * Math.sin(angle),
+    };
+    const to = {
+      x: at.x + 1.5 * radius * Math.cos(angle),
+      y: at.y + 0.75 * radius * Math.sin(angle),
+    };
+    const fall = (((time / DROP_SECONDS + k / DROPS) % 1) + 1) % 1;
+    const dropAt = (p: number): Vec2 => ({
+      x: from.x + (to.x - from.x) * Math.sqrt(p),
+      y: from.y + (to.y - from.y) * p * p,
+    });
+    const head = dropAt(fall);
+    const tail = dropAt(Math.max(0, fall - 0.15));
+    painter.lineStyle(1.5 * line, look.ripple, 0.85);
+    painter.lineBetween(tail.x, tail.y, head.x, head.y);
+    const spread = (((time / SPLASH_SECONDS + k / DROPS) % 1) + 1) % 1;
+    const width = 4 + 0.6 * radius * spread;
+    painter.lineStyle(line, look.ripple, look.rippleAlpha * (1 - spread));
+    painter.strokeEllipse(to.x, to.y, width, width / 2);
   }
 }
 
