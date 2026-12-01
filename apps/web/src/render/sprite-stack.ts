@@ -1087,6 +1087,41 @@ export function stackLayers(
   return placeSlices(worn.slices, worn.colours, facing, r, STACK_STEP * HEIGHT_SCALE[height]);
 }
 
+/** The box a figure's layers stay inside at any facing, relative to the centre of its feet. */
+export interface StackBounds {
+  /** How far either side of the feet. */
+  readonly across: number;
+  readonly top: number;
+  readonly bottom: number;
+}
+
+/**
+ * The box `slices`, as tall as `height` stacks them, stay inside at every
+ * facing (#4312): each point turns on a circle round the feet, so it
+ * reaches as far across as that circle and as far up and down as the
+ * circle squashed. As cheap as a look of the slices, where placing them
+ * at every heading is a bake's work. An emblem's cells lie on the cape
+ * slices they are cut from, so they stay inside too.
+ */
+export function stackBounds(slices: readonly StackSlice[], r: number, height: Height): StackBounds {
+  const step = STACK_STEP * HEIGHT_SCALE[height];
+  let across = 0;
+  let top = 0;
+  let bottom = 0;
+  for (const slice of slices) {
+    const up = (slice.lift + 1 + slice.rise) * step * r;
+    for (const part of slice.parts) {
+      for (const p of part) {
+        const reach = Math.hypot(p.x, p.y) * r;
+        across = Math.max(across, reach);
+        top = Math.min(top, -reach * STACK_SQUASH - up);
+        bottom = Math.max(bottom, reach * STACK_SQUASH - up);
+      }
+    }
+  }
+  return { across, top, bottom };
+}
+
 /**
  * Where the cape of `slices` hangs from at `facing` (#4312), relative to
  * the centre of the feet: the middle of its top slice, placed as

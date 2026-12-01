@@ -40,6 +40,7 @@ import {
   lyingLayers,
   lyingShadow,
   lyingSlices,
+  stackBounds,
   stackLayers,
   stackLifts,
   stackPose,
@@ -234,6 +235,37 @@ describe("sprite-stack (ADR-0057, #4031)", () => {
     expect(mean(hem("trail"), "x")).toBeLessThan(mean(hem("lift"), "x"));
     expect(mean(hem("swing-right"), "y")).toBeGreaterThan(0.1);
     expect(mean(hem("swing-left"), "y")).toBeLessThan(-0.1);
+  });
+
+  it("bounds a cape in every state at every heading, emblem and all, from its slices alone (#4312)", () => {
+    const emblem = stackEmblem(
+      {
+        main: 0x802020,
+        trim: 0xc0a060,
+        emblem: packEmblem(new Array(EMBLEM_GRID ** 2).fill(1)),
+        palette: [0xe0d080],
+      },
+      { colour: "trim", studs: false },
+    );
+    for (const height of HEIGHTS) {
+      const body: FigureBody = { height, build: "heavy" };
+      for (const state of CAPE_STATES) {
+        const slices = capeSlices(state, WARRIOR_OUTFIT, undefined, body);
+        const box = stackBounds(slices, 12, height);
+        const tones = stackTones(0x59c2ff, undefined, WARRIOR_OUTFIT, undefined);
+        const points = Array.from({ length: STACK_HEADINGS }, (_, bucket) =>
+          stackLayers(slices, bucketFacing(bucket), 12, tones, height, emblem),
+        ).flatMap((layers) => layers.flatMap((layer) => layer.points));
+        for (const p of points) {
+          expect(Math.abs(p.x)).toBeLessThanOrEqual(box.across + 1e-9);
+          expect(p.y).toBeGreaterThanOrEqual(box.top - 1e-9);
+          expect(p.y).toBeLessThanOrEqual(box.bottom + 1e-9);
+        }
+        // No looser than a heading's turn away from the tightest box.
+        const across = Math.max(...points.map((p) => Math.abs(p.x)));
+        expect(across).toBeGreaterThan(0.95 * box.across);
+      }
+    }
   });
 
   it("draws a cape heading it does not bake as its mirror, its swing the other way (#4312)", () => {

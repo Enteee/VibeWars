@@ -18,6 +18,7 @@ import {
   bucketFacing,
   capeShoulder,
   capeSlices,
+  stackBounds,
   creatureBucket,
   creatureFacing,
   creatureLayers,
@@ -303,20 +304,20 @@ export function bakeCape(
   bucket: number,
   state: CapeState,
 ): void {
-  bakeLayers(context, x, y, capeLayers(look, bucket, state));
-}
-
-/** The polygons of `look`'s cape at `bucket` in `state`, emblem and all, relative to the feet (#4312). */
-function capeLayers(look: BodyStackLook, bucket: number, state: CapeState): StackLayer[] {
   const outfit = outfitOf(look.primary);
   const accent = accentOf(look.secondary);
-  return stackLayers(
-    capeSlices(state, outfit, accent, look.physique),
-    bucketFacing(bucket),
-    STACK_BAKE_RADIUS * STACK_BAKE_SCALE,
-    stackTones(look.body, look.cape, outfit, accent),
-    look.physique.height,
-    stackEmblem(look.cape, look.emblemFrame),
+  bakeLayers(
+    context,
+    x,
+    y,
+    stackLayers(
+      capeSlices(state, outfit, accent, look.physique),
+      bucketFacing(bucket),
+      STACK_BAKE_RADIUS * STACK_BAKE_SCALE,
+      stackTones(look.body, look.cape, outfit, accent),
+      look.physique.height,
+      stackEmblem(look.cape, look.emblemFrame),
+    ),
   );
 }
 
@@ -461,16 +462,18 @@ function capeRow(key: string, look: BodyStackLook): StackRow {
   const buckets = wearsEmblem(look.cape)
     ? [...STACK_BAKED_HEADINGS, ...STACK_EMBLEM_HEADINGS]
     : STACK_BAKED_HEADINGS;
-  const frames = CAPE_STATES.flatMap((state) =>
-    buckets.map((bucket) => ({
-      name: stackFrameName(capeKey(key), bucket, state),
-      layers: capeLayers(look, bucket, state),
-    })),
+  const outfit = outfitOf(look.primary);
+  const accent = accentOf(look.secondary);
+  const bounds = CAPE_STATES.map((state) =>
+    stackBounds(
+      capeSlices(state, outfit, accent, look.physique),
+      STACK_BAKE_RADIUS * STACK_BAKE_SCALE,
+      look.physique.height,
+    ),
   );
-  const points = frames.flatMap((frame) => frame.layers.flatMap((layer) => layer.points));
   const pad = STACK_OUTLINE_WIDTH * STACK_BAKE_SCALE + 1;
-  const feetX = Math.ceil(pad + Math.max(...points.map((p) => Math.abs(p.x))));
-  const feetY = Math.ceil(pad - Math.min(...points.map((p) => p.y)));
+  const feetX = Math.ceil(pad + Math.max(...bounds.map(({ across }) => across)));
+  const feetY = Math.ceil(pad - Math.min(...bounds.map(({ top }) => top)));
   const anchors = new Map<string, Point>();
   for (const bucket of buckets) {
     const anchor = capeAnchor(look, bucket);
@@ -478,22 +481,25 @@ function capeRow(key: string, look: BodyStackLook): StackRow {
       anchors.set(stackFrameName(capeKey(key), bucket, state), anchor);
     }
   }
+  const frames = CAPE_STATES.flatMap((state) =>
+    buckets.map((bucket) => ({
+      name: stackFrameName(capeKey(key), bucket, state),
+      bake: (context: BakeContext, x: number, y: number) => {
+        bakeCape(context, x, y, look, bucket, state);
+      },
+    })),
+  );
   return {
     key: capeKey(key),
     anchors,
     lying: false,
     width: 2 * feetX,
-    height: Math.ceil(feetY + Math.max(...points.map((p) => p.y)) + pad),
+    height: Math.ceil(feetY + Math.max(...bounds.map(({ bottom }) => bottom)) + pad),
     feetX,
     feetY,
     radius: STACK_BAKE_RADIUS,
     perLine: frames.length,
-    frames: frames.map(({ name, layers }) => ({
-      name,
-      bake: (context: BakeContext, x: number, y: number) => {
-        bakeLayers(context, x, y, layers);
-      },
-    })),
+    frames,
   };
 }
 

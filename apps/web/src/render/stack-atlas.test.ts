@@ -436,7 +436,7 @@ describe("StackAtlas (ADR-0057, #4031)", () => {
       expect(surface?.height).toBeLessThanOrEqual(4096);
       // A cape row a look, its 60 frames on one line, each the box round
       // the cape alone: about 57 px tall, not a body's 75 (#4312). Average,
-      // 34.6 MB; tall and heavy, 46.2 MB.
+      // 34.8 MB; tall and heavy, 46.2 MB.
       expect((surface?.width ?? 0) * (surface?.height ?? 0) * 4).toBeLessThan(budget);
     },
   );
