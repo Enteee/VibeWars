@@ -72,6 +72,7 @@ const FRAME: GateFrame = {
   height: 28,
   line: 1,
   palette: doorPalette(arenaPalette({ layerCount: 3, biome: "hall", ascentAct: null })),
+  fold: 1,
 };
 
 describe("gate doors (#3061, #3053)", () => {
@@ -133,6 +134,7 @@ describe("portcullis and secret passage (#3068)", () => {
     height: 28,
     line: 1,
     palette: arenaPalette({ layerCount: 3, biome: "hall", ascentAct: null }),
+    fold: 1,
   };
 
   it("draws a shut portcullis as the dark of its arch behind an iron grid", () => {
@@ -168,6 +170,7 @@ describe("a portcullis reads up or down from its footprint, also under a cover (
     height: 28,
     line: 1,
     palette: arenaPalette({ layerCount: 3, biome: "hall", ascentAct: null }),
+    fold: 1,
   };
   // A 14 u strip across an east-west tunnel, one longer than the open grid's
   // lift, and a wide gate across a north-south way.

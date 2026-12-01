@@ -64,7 +64,14 @@ function targetOf(map: MapData, id: string): SwitchTarget | undefined {
     if (candidate === id) {
       return {
         id,
-        kind: look === "secret" ? "passage" : blocks === "bodies-and-shots" ? "barrier" : look,
+        kind:
+          look === "secret"
+            ? "passage"
+            : blocks === "bodies-and-shots"
+              ? "barrier"
+              : look === "drawbridge"
+                ? "bridge"
+                : look,
         source: "gate",
         at,
         position: middleOf(wall),

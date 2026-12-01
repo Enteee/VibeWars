@@ -675,10 +675,14 @@ const plateOpenerSchema = z.object({
   oneWay: z.literal(true).optional(),
 });
 
-/** What opens a gate: a plate held, or a switch flipped (#3025). */
+/**
+ * What opens a gate: a plate held, a switch flipped (#3025), or a
+ * breakable wall struck down (#4527), which opens it for the match.
+ */
 const openerSchema = z.discriminatedUnion("kind", [
   plateOpenerSchema,
   z.object({ kind: z.literal("switch") }),
+  z.object({ kind: z.literal("breakable"), breakable: z.string().min(1) }),
 ]);
 
 /** A wall that its opener opens (#2691, #3025). */
@@ -693,9 +697,10 @@ const gateSchema = z.object({
   blocks: z.enum(["all", "bodies-and-shots"]),
   /**
    * What it is drawn as while closed (#3068): a `door`, a `portcullis`,
-   * or a `secret` passage that looks like the rock wall round it.
+   * a `secret` passage that looks like the rock wall round it, or a
+   * `drawbridge` raised over its ditch (#4527).
    */
-  look: z.enum(["door", "portcullis", "secret"]),
+  look: z.enum(["door", "portcullis", "secret", "drawbridge"]),
 });
 
 /** The most switches on a map (#3025). */
@@ -727,11 +732,14 @@ const teleportSchema = z.object({
 /** The most breakable walls on a map (#3031). */
 export const MAX_BREAKABLES = 6;
 
-/** A wall with health (#3031): struck down, it is gone for the match. */
+/**
+ * A wall with health (#3031): struck down, it is gone for the match. A
+ * target (#4527) has as little as 1, so one shot fells it.
+ */
 const breakableSchema = z.object({
   id: z.string().min(1),
   wall: wallSchema,
-  health: z.number().int().min(100).max(5000),
+  health: z.number().int().min(1).max(5000),
 });
 
 const spawnPointSchema = z.object({
@@ -1867,6 +1875,17 @@ export const mapDataSchema = z
           code: "custom",
           path: ["gates", index, "opener", "plate"],
           message: `one-way gate ${gate.id} needs its plate on the altar's side`,
+        });
+      }
+    });
+    const felledBy = new Set((map.breakables ?? []).map(({ id }) => id));
+    map.gates.forEach((gate, index) => {
+      const opener = gate.opener;
+      if (opener.kind === "breakable" && !felledBy.has(opener.breakable)) {
+        context.addIssue({
+          code: "custom",
+          path: ["gates", index, "opener", "breakable"],
+          message: `gate ${gate.id} opens on breakable ${opener.breakable}, which the map has not`,
         });
       }
     });
