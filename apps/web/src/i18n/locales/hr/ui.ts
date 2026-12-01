@@ -1647,11 +1647,12 @@ export default {
   "training.soundOn": "Zvuk uključen.",
   "training.you": "Ti",
 
+  "tutorial.bridge.down": "Evo ga, spušta se! Sad prijeđi preko.",
   "tutorial.bridge.ground": "Odavde dolje se ne vidi. Popni se na izbočinu.",
   "tutorial.bridge.hint": "S izbočine gađaj metu iza zida.",
   "tutorial.bridge.how": "Pritisni {keys} za luk, a zatim dvaput desnom tipkom klikni metu.",
   "tutorial.bridge.intro": "Most je podignut. Popni se na izbočinu i izvadi luk tipkom {keys}.",
-  "tutorial.bridge.praise": "Evo ga, spušta se! S visine se vidi dalje.",
+  "tutorial.bridge.praise": "S visine se vidi dalje.",
   "tutorial.call.hint": "Označi štakora i ja ću udariti njega.",
   "tutorial.call.how":
     "Klikni kotačićem na štakora ili klikni traku mete da ga označiš. {keys} cilja ono što je tvoj tim označio.",

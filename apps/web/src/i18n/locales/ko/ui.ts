@@ -1493,11 +1493,12 @@ export default {
   "training.soundOn": "소리 켜짐.",
   "training.you": "나",
 
+  "tutorial.bridge.down": "내려온다! 이제 건너가.",
   "tutorial.bridge.ground": "여기 아래에서는 안 보여. 바위턱으로 올라가.",
   "tutorial.bridge.hint": "바위턱에서 벽 너머의 과녁을 쏴.",
   "tutorial.bridge.how": "{keys}로 활을 들고, 과녁을 두 번 우클릭해.",
   "tutorial.bridge.intro": "다리가 올라가 있어. 바위턱에 올라가서 {keys}로 활을 꺼내.",
-  "tutorial.bridge.praise": "내려온다! 높은 곳에선 더 멀리 보여.",
+  "tutorial.bridge.praise": "높은 곳에선 더 멀리 보여.",
   "tutorial.call.hint": "쥐 한 마리를 지목해. 내가 그놈을 칠게.",
   "tutorial.call.how":
     "쥐를 휠 클릭하거나 대상 표시줄을 클릭해 지목해. {keys}(으)로 팀이 지목한 대상을 노린다.",

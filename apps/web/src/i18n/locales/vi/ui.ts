@@ -1489,11 +1489,12 @@ export default {
   "training.soundOn": "Bật âm thanh.",
   "training.you": "Bạn",
 
+  "tutorial.bridge.down": "Nó hạ xuống rồi! Giờ thì đi qua đi.",
   "tutorial.bridge.ground": "Từ dưới này không thấy được. Leo lên gờ đá đi.",
   "tutorial.bridge.hint": "Từ gờ đá, bắn mục tiêu sau bức tường.",
   "tutorial.bridge.how": "Nhấn {keys} để cầm cung, rồi nhấp chuột phải vào mục tiêu hai lần.",
   "tutorial.bridge.intro": "Cầu đang kéo lên. Leo lên gờ đá và rút cung bằng {keys}.",
-  "tutorial.bridge.praise": "Nó hạ xuống rồi! Đứng trên cao thì nhìn được xa hơn.",
+  "tutorial.bridge.praise": "Đứng trên cao thì nhìn được xa hơn.",
   "tutorial.call.hint": "Gọi một con chuột, ta sẽ đánh con đó.",
   "tutorial.call.how":
     "Nhấp con lăn vào một con chuột, hoặc nhấp thanh mục tiêu, để gọi nó. {keys} nhắm vào mục tiêu đội bạn đã gọi.",

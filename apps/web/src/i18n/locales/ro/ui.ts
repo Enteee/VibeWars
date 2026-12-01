@@ -1661,11 +1661,12 @@ export default {
   "training.soundOn": "Sunet pornit.",
   "training.you": "Tu",
 
+  "tutorial.bridge.down": "Iată că se lasă! Acum treci dincolo.",
   "tutorial.bridge.ground": "De aici, de jos, nu se vede. Urcă pe pervaz.",
   "tutorial.bridge.hint": "De pe pervaz, trage în ținta din spatele zidului.",
   "tutorial.bridge.how": "Apasă {keys} pentru arc, apoi dă de două ori clic dreapta pe țintă.",
   "tutorial.bridge.intro": "Podul e ridicat. Urcă pe pervaz și scoate arcul cu {keys}.",
-  "tutorial.bridge.praise": "Iată că se lasă! De sus se vede mai departe.",
+  "tutorial.bridge.praise": "De sus se vede mai departe.",
   "tutorial.call.hint": "Semnalează un șobolan și îl lovesc pe acela.",
   "tutorial.call.how":
     "Clic cu rotița pe un șobolan sau clic pe bara țintei ca să-l semnalezi. {keys} țintește ce a semnalat echipa ta.",

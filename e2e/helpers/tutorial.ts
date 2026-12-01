@@ -660,6 +660,10 @@ export function learnTests(mapId: string): void {
     await page.keyboard.press("Space");
     // Down: the mark goes west of the bridge, on the ground.
     await expect(frame).toHaveAttribute("data-mark-layer", "1", { timeout: 30_000 });
+    // Said as it comes down, not after the walk across (#4527).
+    await expect
+      .poll(() => hasSaid("Down it comes! Now walk across."), { timeout: 5_000 })
+      .toBe(true);
     // Up on the ledge all along: never told it cannot be seen from below.
     expect(await hasSaid("You can't see it from down here. Get up on the ledge.")).toBe(false);
     const [acrossX = 0, acrossY = 0] = ((await frame.getAttribute("data-mark")) ?? "")
@@ -671,13 +675,11 @@ export function learnTests(mapId: string): void {
     }
     // Across, the station done, and on to station 11.
     await expect(async () => {
-      if (await hasSaid("Down it comes! High ground sees further.")) {
+      if (await hasSaid("High ground sees further.")) {
         return;
       }
       await walkTo({ x: acrossX, y: acrossY }, LONG_STRIDE);
-      await expect
-        .poll(() => hasSaid("Down it comes! High ground sees further."), { timeout: 5_000 })
-        .toBe(true);
+      await expect.poll(() => hasSaid("High ground sees further."), { timeout: 5_000 }).toBe(true);
     }).toPass({ timeout: 90_000 });
     await expect
       .poll(() => hasSaid("Shh. Don't wake them. We go under."), { timeout: 15_000 })

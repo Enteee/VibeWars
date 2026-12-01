@@ -1599,13 +1599,14 @@ export default {
   "training.soundOn": "Ton an.",
   "training.you": "Du",
 
+  "tutorial.bridge.down": "Da kommt sie runter! Jetzt geh hinüber.",
   "tutorial.bridge.ground": "Von hier unten siehst du sie nicht. Rauf auf den Vorsprung.",
   "tutorial.bridge.hint": "Schieß vom Vorsprung aus auf die Zielscheibe hinter der Mauer.",
   "tutorial.bridge.how":
     "Drück {keys} für deinen Bogen, dann zweimal Rechtsklick auf die Zielscheibe.",
   "tutorial.bridge.intro":
     "Die Brücke ist oben. Klettere auf den Vorsprung und nimm mit {keys} deinen Bogen.",
-  "tutorial.bridge.praise": "Da kommt sie runter! Von oben sieht man weiter.",
+  "tutorial.bridge.praise": "Von oben sieht man weiter.",
   "tutorial.call.hint": "Ruf eine Ratte aus, dann schlage ich die.",
   "tutorial.call.how":
     "Klick eine Ratte mit dem Mausrad oder klick die Zielleiste, um sie auszurufen. {keys} zielt auf das, was dein Team ausgerufen hat.",

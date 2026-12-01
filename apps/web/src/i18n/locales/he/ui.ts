@@ -1640,11 +1640,12 @@ export default {
   "training.soundOn": "הצליל פועל.",
   "training.you": "אתה",
 
+  "tutorial.bridge.down": "הנה הוא יורד! עכשיו חצה אותו.",
   "tutorial.bridge.ground": "מכאן למטה אי אפשר לראות אותה. עלה על המדף.",
   "tutorial.bridge.hint": "מהמדף, ירה במטרה שמאחורי החומה.",
   "tutorial.bridge.how": "לחץ {keys} לקשת, ואז לחץ פעמיים בכפתור הימני על המטרה.",
   "tutorial.bridge.intro": "הגשר מורם. טפס על המדף והוצא את הקשת עם {keys}.",
-  "tutorial.bridge.praise": "הנה הוא יורד! מלמעלה רואים רחוק יותר.",
+  "tutorial.bridge.praise": "מלמעלה רואים רחוק יותר.",
   "tutorial.call.hint": "סמן עכברוש, ואני אכה אותו.",
   "tutorial.call.how":
     "לחץ בגלגלת על עכברוש, או לחץ על פס המטרה, כדי לסמן אותו. {keys} מכוון למה שהצוות שלך סימן.",

@@ -1771,11 +1771,12 @@ export default {
   "training.soundOn": "الصوت مفعّل.",
   "training.you": "أنت",
 
+  "tutorial.bridge.down": "ها هو ينزل! الآن اعبر عليه.",
   "tutorial.bridge.ground": "لا يمكنك رؤيته من هنا في الأسفل. اصعد إلى الحافة.",
   "tutorial.bridge.hint": "من الحافة، أصب الهدف خلف الجدار.",
   "tutorial.bridge.how": "اضغط {keys} لقوسك، ثم انقر بزر الفأرة الأيمن على الهدف مرتين.",
   "tutorial.bridge.intro": "الجسر مرفوع. اصعد إلى الحافة وأخرج قوسك بـ {keys}.",
-  "tutorial.bridge.praise": "ها هو ينزل! الأرض المرتفعة ترى أبعد.",
+  "tutorial.bridge.praise": "الأرض المرتفعة ترى أبعد.",
   "tutorial.call.hint": "نادِ على جرذ، وسأضرب ذلك الجرذ.",
   "tutorial.call.how":
     "انقر بعجلة الفأرة على جرذ، أو انقر شريط الهدف، لتنادي عليه. {keys} يستهدف ما نادى عليه فريقك.",

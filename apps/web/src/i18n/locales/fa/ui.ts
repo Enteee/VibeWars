@@ -1571,11 +1571,12 @@ export default {
   "training.soundOn": "صدا روشن شد.",
   "training.you": "تو",
 
+  "tutorial.bridge.down": "دارد پایین می‌آید! حالا از رویش رد شو.",
   "tutorial.bridge.ground": "از این پایین دیده نمی‌شود. برو بالای لبه.",
   "tutorial.bridge.hint": "از روی لبه، به هدف پشت دیوار شلیک کن.",
   "tutorial.bridge.how": "{keys} را برای کمانت بزن، بعد دو بار روی هدف راست‌کلیک کن.",
   "tutorial.bridge.intro": "پل بالاست. از لبه بالا برو و با {keys} کمانت را دربیاور.",
-  "tutorial.bridge.praise": "دارد پایین می‌آید! از بلندی دورتر را می‌بینی.",
+  "tutorial.bridge.praise": "از بلندی دورتر را می‌بینی.",
   "tutorial.call.hint": "یک موش را اعلام کن، من همان را می‌زنم.",
   "tutorial.call.how":
     "با چرخ ماوس روی یک موش کلیک کن، یا روی نوار هدف کلیک کن، تا اعلامش کنی. {keys} هدفی را که تیمت اعلام کرده نشانه می‌گیرد.",

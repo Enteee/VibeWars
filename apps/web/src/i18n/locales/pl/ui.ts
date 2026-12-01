@@ -1707,11 +1707,12 @@ export default {
   "training.soundOn": "Dźwięk wł.",
   "training.you": "Ty",
 
+  "tutorial.bridge.down": "Już opada! Teraz przejdź na drugą stronę.",
   "tutorial.bridge.ground": "Stąd, z dołu, go nie widać. Wejdź na półkę.",
   "tutorial.bridge.hint": "Z półki zestrzel tarczę za murem.",
   "tutorial.bridge.how": "Naciśnij {keys}, by wziąć łuk, a potem dwa razy kliknij prawym tarczę.",
   "tutorial.bridge.intro": "Most jest podniesiony. Wejdź na półkę i wyjmij łuk klawiszem {keys}.",
-  "tutorial.bridge.praise": "Już opada! Z góry widać dalej.",
+  "tutorial.bridge.praise": "Z góry widać dalej.",
   "tutorial.call.hint": "Wskaż szczura, a uderzę w niego.",
   "tutorial.call.how":
     "Kliknij kółkiem szczura albo kliknij pasek celu, by go wskazać. {keys} celuje w to, co wskazała twoja drużyna.",

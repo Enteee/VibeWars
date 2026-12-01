@@ -1698,12 +1698,13 @@ export default {
   "training.soundOn": "Звук включён.",
   "training.you": "Ты",
 
+  "tutorial.bridge.down": "Опускается! Теперь перейди по нему.",
   "tutorial.bridge.ground": "Отсюда снизу её не видно. Поднимись на уступ.",
   "tutorial.bridge.hint": "С уступа подстрели мишень за стеной.",
   "tutorial.bridge.how":
     "Нажми {keys}, чтобы взять лук, затем дважды щёлкни правой кнопкой по мишени.",
   "tutorial.bridge.intro": "Мост поднят. Заберись на уступ и достань лук клавишей {keys}.",
-  "tutorial.bridge.praise": "Опускается! Сверху видно дальше.",
+  "tutorial.bridge.praise": "Сверху видно дальше.",
   "tutorial.call.hint": "Отметь крысу, и я ударю её.",
   "tutorial.call.how":
     "Щёлкни колёсиком по крысе или по панели цели, чтобы отметить её. {keys} наводит на цель, отмеченную командой.",

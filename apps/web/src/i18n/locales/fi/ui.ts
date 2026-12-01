@@ -1593,13 +1593,14 @@ export default {
   "training.soundOn": "Ääni päällä.",
   "training.you": "Sinä",
 
+  "tutorial.bridge.down": "Sieltä se laskeutuu! Kävele nyt yli.",
   "tutorial.bridge.ground": "Täältä alhaalta sitä ei näe. Kiipeä ulokkeelle.",
   "tutorial.bridge.hint": "Ammu ulokkeelta muurin takana olevaa maalitaulua.",
   "tutorial.bridge.how":
     "Paina {keys} ottaaksesi jousen, ja napsauta sitten maalitaulua kahdesti oikealla.",
   "tutorial.bridge.intro":
     "Silta on ylhäällä. Kiipeä ulokkeelle ja ota jousi esiin näppäimellä {keys}.",
-  "tutorial.bridge.praise": "Sieltä se laskeutuu! Ylhäältä näkee kauemmas.",
+  "tutorial.bridge.praise": "Ylhäältä näkee kauemmas.",
   "tutorial.call.hint": "Merkitse rotta, niin lyön sitä.",
   "tutorial.call.how":
     "Napsauta rottaa rullalla tai napsauta kohdepalkkia merkitäksesi sen. {keys} kohdistaa siihen, minkä tiimisi merkitsi.",

@@ -1574,11 +1574,12 @@ export const en = {
   "training.soundOn": "Sound on.",
   "training.you": "You",
 
+  "tutorial.bridge.down": "Down it comes! Now walk across.",
   "tutorial.bridge.ground": "You can't see it from down here. Get up on the ledge.",
   "tutorial.bridge.hint": "From the ledge, shoot the target behind the wall.",
   "tutorial.bridge.how": "Press {keys} for your bow, then right click the target twice.",
   "tutorial.bridge.intro": "The bridge is up. Climb the ledge and take out your bow with {keys}.",
-  "tutorial.bridge.praise": "Down it comes! High ground sees further.",
+  "tutorial.bridge.praise": "High ground sees further.",
   "tutorial.call.hint": "Call a rat, and I'll hit that one.",
   "tutorial.call.how":
     "Wheel-click a rat, or click the target bar, to call it. {keys} targets what your team called.",

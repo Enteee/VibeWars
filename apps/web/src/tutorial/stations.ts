@@ -513,7 +513,7 @@ export interface BridgeStationSite {
  * Station 10 (playbook §10, #4527), in the canyon: a drawbridge raised
  * in a wall, and its target beyond the wall, which only the high ground
  * sees. The player climbs the ledge, takes out the bow and shoots it; the
- * bridge comes down. Tried from below, the tutor says why not, once.
+ * bridge comes down, and the tutor says so then. Tried from below, the tutor says why not, once.
  * Done once the target is down and the player is across.
  */
 export function bridgeStation(site: BridgeStationSite): Station {
@@ -532,6 +532,8 @@ export function bridgeStation(site: BridgeStationSite): Station {
       down(view)
         ? { kind: "ground", at: site.across, layer: site.lower }
         : { kind: "ground", at: site.shootFrom, layer: site.upper },
+    // Said as the bridge comes down, which ends the hint: the walk across is no nag (#4527).
+    reaction: { line: "tutorial.bridge.down", when: down },
     asides: [
       {
         line: "tutorial.bridge.ground",

@@ -488,6 +488,28 @@ describe("bridgeStation (#4527)", () => {
       ]),
     ).toEqual(["tutorial.bridge.intro", "tutorial.bridge.ground"]);
   });
+
+  it("says the bridge is down as it comes down, then no hint on the walk across, and praises across (#4527)", () => {
+    const runner = createTutorialRunner([bridgeStation(SITE)], () => KEYMAP_PRESETS.classic);
+    const up = { ...ON_LEDGE, bridgeTargetHealth: 1 };
+    const down = { ...BELOW, bridgeTargetHealth: 0 };
+    const looks: [Partial<TutorialView>, number][] = [
+      [up, 0],
+      [up, HINT_REPEAT_MS],
+      [{ ...ON_LEDGE, bridgeTargetHealth: 0 }, HINT_REPEAT_MS + 1_000],
+      [down, HINT_REPEAT_MS * 3],
+      [down, HINT_REPEAT_MS * 5],
+      [{ ...ACROSS, bridgeTargetHealth: 0 }, HINT_REPEAT_MS * 6],
+    ];
+    expect(looks.map(([over, at]) => runner.tick(view(over), at).say?.key)).toEqual([
+      "tutorial.bridge.intro",
+      "tutorial.bridge.hint",
+      "tutorial.bridge.down",
+      undefined,
+      undefined,
+      "tutorial.bridge.praise",
+    ]);
+  });
 });
 
 describe("tunnelStation (#3326)", () => {

@@ -1573,12 +1573,13 @@ export default {
   "training.soundOn": "Ljud på.",
   "training.you": "Du",
 
+  "tutorial.bridge.down": "Där kommer den ner! Gå över nu.",
   "tutorial.bridge.ground": "Härifrån nere syns den inte. Upp på avsatsen.",
   "tutorial.bridge.hint": "Skjut måltavlan bakom muren från avsatsen.",
   "tutorial.bridge.how": "Tryck {keys} för din båge och högerklicka sedan två gånger på måltavlan.",
   "tutorial.bridge.intro":
     "Bron är uppdragen. Klättra upp på avsatsen och ta fram bågen med {keys}.",
-  "tutorial.bridge.praise": "Där kommer den ner! Högt upp ser man längre.",
+  "tutorial.bridge.praise": "Högt upp ser man längre.",
   "tutorial.call.hint": "Ropa ut en råtta, så slår jag den.",
   "tutorial.call.how":
     "Klicka med hjulet på en råtta, eller klicka på målfältet, för att ropa ut den. {keys} siktar på det ditt lag ropade ut.",

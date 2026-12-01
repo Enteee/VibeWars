@@ -1697,11 +1697,12 @@ export default {
   "training.soundOn": "Zvuk zapnutý.",
   "training.you": "Ty",
 
+  "tutorial.bridge.down": "A padá! Teraz prejdi na druhú stranu.",
   "tutorial.bridge.ground": "Odtiaľto zdola to nevidíš. Vylez na rímsu.",
   "tutorial.bridge.hint": "Z rímsy zostreľ terč za múrom.",
   "tutorial.bridge.how": "Stlač {keys} pre luk a potom dvakrát klikni pravým na terč.",
   "tutorial.bridge.intro": "Most je zdvihnutý. Vylez na rímsu a vytiahni luk klávesom {keys}.",
-  "tutorial.bridge.praise": "A padá! Z výšky vidieť ďalej.",
+  "tutorial.bridge.praise": "Z výšky vidieť ďalej.",
   "tutorial.call.hint": "Označ potkana a ja udriem toho.",
   "tutorial.call.how":
     "Klikni kolieskom na potkana alebo klikni na lištu cieľa, aby si ho označil. {keys} zameria, čo tvoj tím označil.",

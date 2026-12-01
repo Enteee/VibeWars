@@ -1662,11 +1662,12 @@ export default {
   "training.soundOn": "Audio attivo.",
   "training.you": "Tu",
 
+  "tutorial.bridge.down": "Eccolo che scende! Ora attraversalo.",
   "tutorial.bridge.ground": "Da quaggiù non si vede. Sali sulla sporgenza.",
   "tutorial.bridge.hint": "Dalla sporgenza, colpisci il bersaglio dietro il muro.",
   "tutorial.bridge.how": "Premi {keys} per l'arco, poi fai due volte clic destro sul bersaglio.",
   "tutorial.bridge.intro": "Il ponte è alzato. Sali sulla sporgenza e prendi l'arco con {keys}.",
-  "tutorial.bridge.praise": "Eccolo che scende! Dall'alto si vede più lontano.",
+  "tutorial.bridge.praise": "Dall'alto si vede più lontano.",
   "tutorial.call.hint": "Segnala un ratto e colpisco quello.",
   "tutorial.call.how":
     "Clic con la rotella su un ratto, o clic sulla barra del bersaglio, per segnalarlo. {keys} punta ciò che la tua squadra ha segnalato.",

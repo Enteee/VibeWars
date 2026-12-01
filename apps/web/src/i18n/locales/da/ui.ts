@@ -1572,11 +1572,12 @@ export default {
   "training.soundOn": "Lyd til.",
   "training.you": "Dig",
 
+  "tutorial.bridge.down": "Der kommer den ned! Gå nu over.",
   "tutorial.bridge.ground": "Du kan ikke se den herfra. Kom op på afsatsen.",
   "tutorial.bridge.hint": "Skyd målet bag muren fra afsatsen.",
   "tutorial.bridge.how": "Tryk {keys} for din bue, og højreklik så to gange på målet.",
   "tutorial.bridge.intro": "Broen er hejst. Klatr op på afsatsen og tag din bue frem med {keys}.",
-  "tutorial.bridge.praise": "Der kommer den ned! Fra højt oppe ser man længere.",
+  "tutorial.bridge.praise": "Fra højt oppe ser man længere.",
   "tutorial.call.hint": "Kald en rotte, så slår jeg den.",
   "tutorial.call.how":
     "Klik med hjulet på en rotte, eller klik på målbjælken, for at kalde den. {keys} sigter på det, dit hold har kaldt.",

@@ -1674,12 +1674,13 @@ export default {
   "training.soundOn": "Son activé.",
   "training.you": "Toi",
 
+  "tutorial.bridge.down": "Le voilà qui descend ! Maintenant, traverse.",
   "tutorial.bridge.ground": "D'ici en bas, tu ne la vois pas. Monte sur la corniche.",
   "tutorial.bridge.hint": "Depuis la corniche, tire sur la cible derrière le mur.",
   "tutorial.bridge.how":
     "Appuie sur {keys} pour ton arc, puis fais deux clics droits sur la cible.",
   "tutorial.bridge.intro": "Le pont est levé. Monte sur la corniche et sors ton arc avec {keys}.",
-  "tutorial.bridge.praise": "Le voilà qui descend ! De haut, on voit plus loin.",
+  "tutorial.bridge.praise": "De haut, on voit plus loin.",
   "tutorial.call.hint": "Désigne un rat, et je frappe celui-là.",
   "tutorial.call.how":
     "Clic molette sur un rat, ou clic sur la barre de cible, pour le désigner. {keys} cible ce que ton équipe a désigné.",

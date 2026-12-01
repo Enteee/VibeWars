@@ -1504,12 +1504,13 @@ export default {
   "training.soundOn": "Suara nyala.",
   "training.you": "Kamu",
 
+  "tutorial.bridge.down": "Itu dia turun! Sekarang seberangi.",
   "tutorial.bridge.ground": "Dari bawah sini tidak terlihat. Naik ke langkan.",
   "tutorial.bridge.hint": "Dari langkan, tembak sasaran di balik tembok.",
   "tutorial.bridge.how": "Tekan {keys} untuk busurmu, lalu klik kanan sasaran dua kali.",
   "tutorial.bridge.intro":
     "Jembatannya terangkat. Naik ke langkan dan keluarkan busurmu dengan {keys}.",
-  "tutorial.bridge.praise": "Itu dia turun! Dari tempat tinggi, pandangan lebih jauh.",
+  "tutorial.bridge.praise": "Dari tempat tinggi, pandangan lebih jauh.",
   "tutorial.call.hint": "Tandai seekor tikus, dan aku pukul yang itu.",
   "tutorial.call.how":
     "Klik roda pada tikus, atau klik bilah target, untuk menandainya. {keys} membidik yang ditandai timmu.",

@@ -1577,11 +1577,12 @@ export default {
   "training.soundOn": "Ses açık.",
   "training.you": "Sen",
 
+  "tutorial.bridge.down": "İşte iniyor! Şimdi karşıya geç.",
   "tutorial.bridge.ground": "Buradan aşağıdan görünmüyor. Çıkıntıya çık.",
   "tutorial.bridge.hint": "Çıkıntıdan duvarın ardındaki hedefi vur.",
   "tutorial.bridge.how": "Yayın için {keys} tuşuna bas, sonra hedefe iki kez sağ tıkla.",
   "tutorial.bridge.intro": "Köprü kalkık. Çıkıntıya tırman ve {keys} ile yayını çıkar.",
-  "tutorial.bridge.praise": "İşte iniyor! Yüksekten daha uzağı görürsün.",
+  "tutorial.bridge.praise": "Yüksekten daha uzağı görürsün.",
   "tutorial.call.hint": "Bir sıçan çağır, ben onu vurayım.",
   "tutorial.call.how":
     "Bir sıçana tekerlekle tıkla ya da hedef çubuğuna tıkla, onu çağır. {keys} takımının çağırdığını hedefler.",

@@ -1466,11 +1466,12 @@ export default {
   "training.soundOn": "声音已开启。",
   "training.you": "你",
 
+  "tutorial.bridge.down": "降下来了！现在走过去。",
   "tutorial.bridge.ground": "从下面看不到它。爬上岩架。",
   "tutorial.bridge.hint": "在岩架上，射击墙后的靶子。",
   "tutorial.bridge.how": "按 {keys} 换弓，然后右键点击靶子两次。",
   "tutorial.bridge.intro": "吊桥升起来了。爬上岩架，用 {keys} 拿出弓。",
-  "tutorial.bridge.praise": "降下来了！站得高，看得远。",
+  "tutorial.bridge.praise": "站得高，看得远。",
   "tutorial.call.hint": "点名一只老鼠，我就打那只。",
   "tutorial.call.how": "用滚轮点击老鼠，或点击目标栏，即可点名。{keys} 选中你的队伍点名的目标。",
   "tutorial.call.intro": "两只老鼠。你来选，我来打。点名一只。",

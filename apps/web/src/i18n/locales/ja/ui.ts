@@ -1509,11 +1509,12 @@ export default {
   "training.soundOn": "サウンドオン。",
   "training.you": "自分",
 
+  "tutorial.bridge.down": "下りてきた！さあ、渡ろう。",
   "tutorial.bridge.ground": "ここからでは見えない。岩棚に上がろう。",
   "tutorial.bridge.hint": "岩棚から、壁の向こうの的を射よう。",
   "tutorial.bridge.how": "{keys} で弓に持ち替えて、的を二回右クリック。",
   "tutorial.bridge.intro": "橋が上がっている。岩棚に登って、{keys} で弓を構えよう。",
-  "tutorial.bridge.praise": "下りてきた！高い所からは遠くまで見える。",
+  "tutorial.bridge.praise": "高い所からは遠くまで見える。",
   "tutorial.call.hint": "ネズミを1匹コールして。そいつを叩くよ。",
   "tutorial.call.how":
     "ネズミをホイールクリックするか、ターゲットバーをクリックしてコールしよう。{keys} でチームのコール先をターゲット。",

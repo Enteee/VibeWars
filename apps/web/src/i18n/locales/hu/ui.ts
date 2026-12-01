@@ -1585,13 +1585,14 @@ export default {
   "training.soundOn": "Hang bekapcsolva.",
   "training.you": "Te",
 
+  "tutorial.bridge.down": "Már ereszkedik is! Most menj át rajta.",
   "tutorial.bridge.ground": "Innen lentről nem látod. Mássz fel a párkányra.",
   "tutorial.bridge.hint": "A párkányról lődd le a fal mögötti céltáblát.",
   "tutorial.bridge.how":
     "Nyomd meg: {keys} az íjhoz, majd kattints kétszer jobb gombbal a céltáblára.",
   "tutorial.bridge.intro":
     "A híd fel van húzva. Mássz fel a párkányra, és vedd elő az íjat: {keys}.",
-  "tutorial.bridge.praise": "Már ereszkedik is! Fentről messzebbre látni.",
+  "tutorial.bridge.praise": "Fentről messzebbre látni.",
   "tutorial.call.hint": "Jelölj ki egy patkányt, és azt ütöm.",
   "tutorial.call.how":
     "Kattints görgővel egy patkányra, vagy kattints a célpontsávra, hogy kijelöld. A(z) {keys} arra céloz, amit a csapatod kijelölt.",

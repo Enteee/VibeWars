@@ -1672,12 +1672,13 @@ export default {
   "training.soundOn": "Con sonido.",
   "training.you": "Tú",
 
+  "tutorial.bridge.down": "¡Ahí baja! Ahora crúzalo.",
   "tutorial.bridge.ground": "Desde aquí abajo no se ve. Sube a la cornisa.",
   "tutorial.bridge.hint": "Desde la cornisa, dispara a la diana tras el muro.",
   "tutorial.bridge.how":
     "Pulsa {keys} para el arco y luego haz clic derecho dos veces en la diana.",
   "tutorial.bridge.intro": "El puente está alzado. Sube a la cornisa y saca el arco con {keys}.",
-  "tutorial.bridge.praise": "¡Ahí baja! Desde lo alto se ve más lejos.",
+  "tutorial.bridge.praise": "Desde lo alto se ve más lejos.",
   "tutorial.call.hint": "Marca una rata y le pegaré a esa.",
   "tutorial.call.how":
     "Haz clic con la rueda en una rata, o en la barra de objetivo, para marcarla. {keys} apunta a lo que marcó tu equipo.",

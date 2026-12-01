@@ -1704,12 +1704,13 @@ export default {
   "training.soundOn": "Звук увімкнено.",
   "training.you": "Ти",
 
+  "tutorial.bridge.down": "Опускається! Тепер перейди по ньому.",
   "tutorial.bridge.ground": "Звідси, знизу, її не видно. Піднімися на виступ.",
   "tutorial.bridge.hint": "З виступу влуч у мішень за стіною.",
   "tutorial.bridge.how":
     "Натисни {keys}, щоб узяти лук, а тоді двічі клацни правою кнопкою по мішені.",
   "tutorial.bridge.intro": "Міст піднято. Залізь на виступ і дістань лук клавішею {keys}.",
-  "tutorial.bridge.praise": "Опускається! Згори видно далі.",
+  "tutorial.bridge.praise": "Згори видно далі.",
   "tutorial.call.hint": "Познач щура, і я вдарю його.",
   "tutorial.call.how":
     "Клацни коліщатком по щуру або клацни панель цілі, щоб позначити його. {keys} наводить на ціль, позначену командою.",

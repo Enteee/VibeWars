@@ -1692,11 +1692,12 @@ export default {
   "training.soundOn": "Zvuk zapnut.",
   "training.you": "Ty",
 
+  "tutorial.bridge.down": "A padá! Teď přejdi na druhou stranu.",
   "tutorial.bridge.ground": "Odsud zdola to nevidíš. Vylez na římsu.",
   "tutorial.bridge.hint": "Z římsy sestřel terč za zdí.",
   "tutorial.bridge.how": "Stiskni {keys} pro luk a pak dvakrát klikni pravým na terč.",
   "tutorial.bridge.intro": "Most je zvednutý. Vylez na římsu a vytáhni luk klávesou {keys}.",
-  "tutorial.bridge.praise": "A padá! Z výšky je vidět dál.",
+  "tutorial.bridge.praise": "Z výšky je vidět dál.",
   "tutorial.call.hint": "Označ krysu a já udeřím tu.",
   "tutorial.call.how":
     "Klikni kolečkem na krysu nebo klikni na lištu cíle, abys ji označil. {keys} zaměří, co tvůj tým označil.",

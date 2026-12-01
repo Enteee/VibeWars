@@ -1586,11 +1586,12 @@ export default {
   "training.soundOn": "Geluid aan.",
   "training.you": "Jij",
 
+  "tutorial.bridge.down": "Daar komt hij omlaag! Loop nu naar de overkant.",
   "tutorial.bridge.ground": "Van hier beneden zie je hem niet. Ga de richel op.",
   "tutorial.bridge.hint": "Schiet vanaf de richel op het doel achter de muur.",
   "tutorial.bridge.how": "Druk op {keys} voor je boog en klik dan twee keer rechts op het doel.",
   "tutorial.bridge.intro": "De brug is opgehaald. Klim de richel op en pak je boog met {keys}.",
-  "tutorial.bridge.praise": "Daar komt hij omlaag! Van boven zie je verder.",
+  "tutorial.bridge.praise": "Van boven zie je verder.",
   "tutorial.call.hint": "Roep een rat af, dan sla ik die.",
   "tutorial.call.how":
     "Klik met het wiel op een rat, of klik op de doelbalk, om hem af te roepen. {keys} richt op wat je team afriep.",
