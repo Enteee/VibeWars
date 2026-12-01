@@ -5,7 +5,10 @@ import arUi from "../apps/web/src/i18n/locales/ar/ui.js";
 import ruUi from "../apps/web/src/i18n/locales/ru/ui.js";
 import { key } from "./keys.js";
 import { hudMenuRow } from "./helpers/hud-menu.js";
+import { openLibraryGroup } from "./helpers/library.js";
+import { openRail, pickCharacter } from "./helpers/menu.js";
 import { enterHouseTeams, enterOwnTeams, hostLobby, saveSoloTeam } from "./helpers/peers.js";
+import { chooseProfession } from "./helpers/professions.js";
 import {
   PIXEL_8A_LANDSCAPE,
   PIXEL_8A_PORTRAIT,
@@ -80,9 +83,15 @@ async function phoneMatch(
   phone: Phone,
   lobby?: { readonly size: 1 | 2 | 4 | 8; readonly map: string },
   touch = false,
+  pet = false,
 ): Promise<void> {
   await page.setViewportSize(phone);
   await page.goto("./");
+  if (pet) {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await petRanger(page);
+    await page.setViewportSize(phone);
+  }
   // A team lobby's own Team Build, proposed, ends the vote at once: with
   // none, the side waits out the vote's 30 s clock for a preset team,
   // which put an 8v8 within seconds of the test's timeout (#3778). It is
@@ -147,6 +156,22 @@ async function phoneMatch(
   await (team === undefined ? enterHouseTeams([page]) : enterOwnTeams([{ page, team }]));
   await page.keyboard.press(key("target-closest"));
   await expect(page.locator(".hud-target-text")).not.toHaveText("no target");
+}
+
+/**
+ * A ranger with Charm Animal, saved and picked, as pet-calls.spec.ts
+ * makes one (#4523): its wolf is a party row and its commands, every run,
+ * not only when the house team happens to hand out a pet.
+ */
+async function petRanger(page: Page): Promise<void> {
+  await openRail(page, "Character Builder");
+  await page.getByRole("button", { name: "new character" }).click();
+  await chooseProfession(page, "primary", "ranger");
+  await page.locator("input.editor-name").fill("Houndmaster");
+  await openLibraryGroup(page, "Beast Mastery");
+  await page.locator(".skill-box", { hasText: "Charm Animal" }).locator(".skill-box-equip").click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await pickCharacter(page, "Houndmaster");
 }
 
 /**
@@ -317,6 +342,20 @@ for (const phone of PHONES) {
     await expect(page.locator(".build-banner")).toBeVisible();
     await expectApart(page, { absent: await soloAbsent(page) });
   });
+
+  // The party window under the target frame, its pet rows too (#4523).
+  for (const banner of [false, true]) {
+    test(`on a ${size} phone with a pet${banner ? " and the new-version banner up" : ""}, the party window clears the target frame (#4523)`, async ({
+      page,
+    }) => {
+      if (banner) {
+        await page.route("**/build.json", (route) => route.fulfill({ json: { build: "newer" } }));
+      }
+      await phoneMatch(page, phone, undefined, false, true);
+      await expect(page.locator(".party-companion")).not.toHaveCount(0);
+      await expectApart(page, { absent: [".party-toggle"] });
+    });
+  }
 
   test(`on a ${size} phone a Guild Battle's long scoreboard wraps clear of them too (#1226)`, async ({
     page,

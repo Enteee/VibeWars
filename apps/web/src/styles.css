@@ -8829,6 +8829,7 @@ body:has(#screens[style*="none"]) .now-playing {
     box-sizing: border-box;
     min-width: 0;
     max-width: 100%;
+    anchor-name: --hud-target;
   }
 
   .hud-target-header {
@@ -8958,6 +8959,28 @@ body:has(#screens[style*="none"]) .now-playing {
 
 .party-dock::after {
   min-height: 0.9rem;
+}
+
+/* A phone (#4523): the target frame comes down the left under the
+   scoreboard, wider than the room left of the party window, so the
+   window starts 8 px under the frame, banner and effects included, ends
+   above the HUD's bars, as the chat does, and centres between; a long
+   party scrolls. Without a target frame (the tutorial's) it
+   starts under the compass. Where anchors are missing, the frame's top
+   plus its usual height. */
+@media (width <= 30rem) {
+  .party-dock {
+    top: calc(3.2rem + var(--build-banner-space, 0px) + 8rem);
+    top: max(
+      calc(var(--hud-row-top) + var(--compass-size) + 8px),
+      calc(anchor(--hud-target bottom, 0px) + 8px)
+    );
+    bottom: calc(var(--hud-height, 10rem) + 0.4rem);
+  }
+
+  .party-dock::before {
+    min-height: 0;
+  }
 }
 
 .party-window {
