@@ -1450,6 +1450,8 @@ export const en = {
   "teamLobby.spectating": "Teams are choosing their builds",
   "teamLobby.teamNote": "Team: {team}",
   "teamLobby.voteTitle": "Choose a team build",
+  "teamLobby.waitingFor": "Waiting for: {names}",
+  "teamLobby.waitingMore": "+{count} more",
   "teamLobby.withdrawProposal": "Withdraw proposal: {name}",
   "teamLobby.yourVote": "Your vote ✓",
 

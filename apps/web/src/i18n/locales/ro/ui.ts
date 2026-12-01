@@ -1534,6 +1534,8 @@ export default {
   "teamLobby.spectating": "Echipele își aleg buildurile",
   "teamLobby.teamNote": "Echipă: {team}",
   "teamLobby.voteTitle": "Alege un build de echipă",
+  "teamLobby.waitingFor": "Se așteaptă: {names}",
+  "teamLobby.waitingMore": "+{count} în plus",
   "teamLobby.withdrawProposal": "Retrage propunerea: {name}",
   "teamLobby.yourVote": "Votul tău ✓",
 

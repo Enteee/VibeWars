@@ -5187,9 +5187,24 @@ body:has(> .splash) #menu-background::after {
    voters' initials on them, then the chosen build's characters as seats. */
 .team-lobby-status {
   display: flex;
-  align-items: center;
-  gap: 0.8rem;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
   white-space: nowrap;
+}
+
+/* Who the stage still waits for (#4529), muted under its title: one line,
+   cut short rather than wrap the bar on a phone. */
+.team-lobby-waiting {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--ink-dim);
+  font-size: 0.78rem;
+  text-overflow: ellipsis;
+}
+
+.team-lobby-waiting[hidden] {
+  display: none;
 }
 
 /* The sidebar's Team size, in the bar of a screen with no sidebar: the team editor (#2109). */

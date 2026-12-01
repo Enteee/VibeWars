@@ -1448,6 +1448,8 @@ export default {
   "teamLobby.spectating": "Holdene vælger deres builds",
   "teamLobby.teamNote": "Hold: {team}",
   "teamLobby.voteTitle": "Vælg et holdbuild",
+  "teamLobby.waitingFor": "Venter på: {names}",
+  "teamLobby.waitingMore": "+{count} mere",
   "teamLobby.withdrawProposal": "Træk forslag tilbage: {name}",
   "teamLobby.yourVote": "Din stemme ✓",
 

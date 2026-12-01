@@ -1639,6 +1639,8 @@ export default {
   "teamLobby.spectating": "الفرق تختار بناها",
   "teamLobby.teamNote": "الفريق: {team}",
   "teamLobby.voteTitle": "اختر بنية فريق",
+  "teamLobby.waitingFor": "بانتظار: {names}",
+  "teamLobby.waitingMore": "+{count} آخرين",
   "teamLobby.withdrawProposal": "اسحب الاقتراح: {name}",
   "teamLobby.yourVote": "صوتك ✓",
 

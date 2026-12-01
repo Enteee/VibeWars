@@ -1575,6 +1575,8 @@ export default {
   "teamLobby.spectating": "Команди вибирають білди",
   "teamLobby.teamNote": "Команда: {team}",
   "teamLobby.voteTitle": "Вибери командний білд",
+  "teamLobby.waitingFor": "Чекаємо на: {names}",
+  "teamLobby.waitingMore": "ще +{count}",
   "teamLobby.withdrawProposal": "Відкликати пропозицію: {name}",
   "teamLobby.yourVote": "Твій голос ✓",
 
