@@ -530,6 +530,18 @@ fillAlpha: 1, rings: 4, ring: 0x040c10, ringAlpha: 0.3, lip: true, ripple:
 gap, texture size), which the other liquids reuse. The lip, the sunk wall and
 the rings are `water-painter.ts` `WATER_ART`.
 
+A basin (#4381) is the one built water: deep water with `"basin": true`, such
+as arena-crossroads' fountain. Natural water fades into its shore (#4311);
+a basin keeps its authored edge, and `maps:roughen` leaves it alone. A raised
+stone rim 16 u wide runs just inside its water, a step lighter than the biome's
+wall top so it reads against the paving round it, with a dark line on both
+edges. The rim has a lit lip toward the NW, an inner face shaded dark down to the water
+where it faces the camera, and a dark joint every ~40 u. At the centroid a
+round pedestal and bowl in the same stone, 0.2 × the inradius, cast a contact
+shadow on the water. Drops fall from the bowl's lip into rings that spread and
+fade, frozen under reduced motion. All of it is drawn over the water, never
+over the land, and it changes no gameplay.
+
 ![deep water by shallow on Blackwater Ford](visual-style/water-ford.webp)
 
 ### Toxic fog

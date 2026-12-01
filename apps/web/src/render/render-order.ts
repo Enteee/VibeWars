@@ -242,7 +242,7 @@ const WALL = 2;
  */
 const WALL_TEXTURE = 2.02;
 /**
- * Scenery lying on a wall (#3326), such as the tutorial's sleeping guard:
+ * Scenery the scene lays on a layer (#3326), such as the tutorial's parasol:
  * just over its wall, under the next layer's supports and decks.
  */
 const WALL_TOP = 2.05;

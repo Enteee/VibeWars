@@ -4,10 +4,13 @@ import { describe, expect, it } from "vitest";
 import { shapesOverlap, shapeVertices } from "./geometry.js";
 import { loadAllMaps } from "./loader.js";
 import {
+  followShore,
   looksRoughened,
   polygonIsSimple,
+  ROUGHEN,
   ROUGHEN_KEEP_OUT,
   roughenPolygon,
+  type Roughened,
   type RoughenOptions,
   type Symmetry,
 } from "./roughen.js";
@@ -27,10 +30,12 @@ const POND = square(400, 400, 400);
 const MAPS = new Map(loadAllMaps().map((map) => [map.id, map]));
 const ROUGHENED = [
   "arena-canyon",
+  "arena-crossroads",
   "arena-long-hall",
   "ashen-courtyard",
   "barrow-field",
   "blackwater-ford",
+  "brazen-causeway",
   "broken-tower",
   "canthan-terraces",
   "cinder-sanctum",
@@ -243,3 +248,64 @@ describe("roughenPolygon (#4303)", () => {
     }
   });
 });
+
+describe("shores that follow (#4381)", () => {
+  const west = square(200, 400, 400);
+  const east = square(600, 400, 400);
+  const seam = (): { lead: Roughened; follower: Roughened | undefined } => {
+    const lead = roughenPolygon(west, options({ elementId: "west", followers: [east] }));
+    if (lead === undefined) throw new Error("the west pool stayed authored");
+    const follower = roughenPolygon(
+      east,
+      options({ elementId: "east", kind: "shallow-water", follow: [lead.lead] }),
+    );
+    return { lead, follower };
+  };
+
+  it("gives two touching pools one wavy seam, the same every time", () => {
+    const { lead, follower } = seam();
+    expect(follower).toBeDefined();
+    // The west pool's corners on the shared side, where they went.
+    const shared = lead.lead.to.filter((_, at) => lead.lead.from[at]?.x === 600);
+    expect(shared.length).toBeGreaterThan(3);
+    expect(shared.some(({ x }) => Math.abs(x - 600) > 2)).toBe(true);
+    const corners = new Set(
+      (follower?.points ?? []).map(({ x, y }) => `${String(x)},${String(y)}`),
+    );
+    for (const { x, y } of shared) {
+      expect(corners).toContain(`${String(x)},${String(y)}`);
+    }
+    expect(seam()).toEqual({ lead, follower });
+  });
+
+  it("moves a bank along a shore with it, its width kept", () => {
+    const { lead } = seam();
+    const bank = [
+      { x: 600, y: 420 },
+      { x: 620, y: 420 },
+      { x: 620, y: 780 },
+      { x: 600, y: 780 },
+    ];
+    const out = followShore(bank, {
+      follow: [lead.lead],
+      segment: ROUGHEN["shallow-water"].L,
+      siblings: [],
+      apart: [],
+      within: { width: 1200, height: 1200 },
+    });
+    expect(out).toBeDefined();
+    expect(out?.some((point) => offOutline(point, bank) > 2)).toBe(true);
+    // As wide everywhere, within 1 u: its area is the authored 20 × 360, give or take 360.
+    expect(Math.abs(area(out ?? []) - 20 * 360)).toBeLessThanOrEqual(360);
+  });
+});
+
+/** The area `points` enclose. */
+function area(points: readonly Vec2[]): number {
+  return Math.abs(
+    points.reduce((sum, p, k) => {
+      const q = points[(k + 1) % points.length] ?? p;
+      return sum + p.x * q.y - q.x * p.y;
+    }, 0) / 2,
+  );
+}

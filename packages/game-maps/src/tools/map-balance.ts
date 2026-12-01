@@ -25,9 +25,10 @@ import {
   type Segment,
   type PlayerBuild,
   type Vec2,
+  distanceSegmentToSegment,
 } from "@vibewars/game-core";
 
-import { pointInShape, wallToSegments } from "../geometry.js";
+import { pointInShape, shapesOverlap, shapeVertices, wallToSegments } from "../geometry.js";
 import { matchLayers } from "../layers.js";
 import { layeredFinder } from "../layered-finder.test-support.js";
 import { mapMatchRules, mapSimulationFields } from "../match-fields.js";
@@ -1245,6 +1246,159 @@ function guildHallIsleChecks(): BalanceCheck[] {
   ];
 }
 
+/**
+ * The Brazen Causeway's checks (#3435, #3521). The marsh is the slow way
+ * to the foe: wading its reed pools is at least 2.5 s slower than the
+ * causeway, and its slow ground starts where a player can see it start,
+ * never under a foot coming off a stair, at a lever, at the beacon or at
+ * a gatehouse, and never under the causeway.
+ */
+function brazenCausewayChecks(): BalanceCheck[] {
+  const centre = { x: 2800, y: 1400 };
+  const spawns = [
+    { x: 500, y: 1765 },
+    { x: 5124, y: 1019 },
+  ];
+  const shrines = [
+    { x: 800, y: 1100 },
+    { x: 4824, y: 1684 },
+  ];
+  const onto = [
+    "west-end-south-stair",
+    "west-end-north-stair",
+    "centre-north-stair",
+    "centre-south-stair",
+    "east-end-north-stair",
+    "east-end-south-stair",
+    "west-lever-stair",
+    "east-lever-stair",
+  ];
+  /** A route through `through`, every other stair onto the causeway shut. */
+  const only = (through: readonly string[]): Route => ({
+    through,
+    shut: onto.filter((id) => !through.includes(id)),
+  });
+  /** Each team's own walk time to `to[team]` by `route(team)`. */
+  const seconds = (map: MapData, to: readonly Vec2[], route: (team: number) => Route): number[] =>
+    [0, 1].map(
+      (team) =>
+        walkSecondsByRoute(map, to[team] ?? centre, 1, (each) =>
+          each === team ? route(team) : { through: [] },
+        )[team] ?? 0,
+    );
+  /** Whether each team's `across` takes at least `margin` seconds longer than its `along`. */
+  const slower = (
+    across: readonly number[],
+    along: readonly number[],
+    margin: number,
+  ): CheckResult => {
+    const gaps = [0, 1].map((team) => (across[team] ?? 0) - (along[team] ?? 0));
+    return {
+      pass: gaps.every((gap) => gap >= margin),
+      measured: `marsh slower by ${gaps.map((gap) => gap.toFixed(2)).join(" / ")} s, at least ${String(margin)} s`,
+    };
+  };
+  /** How far apart `a` and `b` are: 0 if they touch or overlap. */
+  const gap = (a: Shape, b: Shape): number => {
+    if (
+      shapeVertices(a).some((point) => pointInShape(point, b)) ||
+      shapeVertices(b).some((point) => pointInShape(point, a))
+    ) {
+      return 0;
+    }
+    const sides = wallToSegments(b);
+    return Math.min(
+      ...wallToSegments(a).flatMap((side) =>
+        sides.map((other) => distanceSegmentToSegment(side, other)),
+      ),
+    );
+  };
+  /** A point as a tiny square, so it measures as a shape. */
+  const spot = ({ x, y }: Vec2): Shape => ({
+    kind: "rect",
+    x: x - 0.5,
+    y: y - 0.5,
+    width: 1,
+    height: 1,
+  });
+  return [
+    ...(
+      [
+        [
+          "foe's spawn",
+          [spawns[1] ?? centre, spawns[0] ?? centre],
+          ["east-end-north-stair", "west-end-south-stair"],
+        ],
+        [
+          "foe's shrine",
+          [shrines[1] ?? centre, shrines[0] ?? centre],
+          ["east-end-south-stair", "west-end-north-stair"],
+        ],
+      ] as const
+    ).map(([name, to, down]) =>
+      check(
+        `makes the marsh to the ${name} at least 2.5 s slower than the causeway, gates open, each within 10 %`,
+        (map) => {
+          // Up the causeway's near end, down its far end on the side of `to`.
+          const along = seconds(map, to, (team) =>
+            only([team === 0 ? "west-end-south-stair" : "east-end-north-stair", down[team] ?? ""]),
+          );
+          const across = seconds(map, to, () => only([]));
+          return every(
+            within("causeway seconds", along, 0.1),
+            within("marsh seconds", across, 0.1),
+            slower(across, along, 2.5),
+          );
+        },
+      ),
+    ),
+    check(
+      "keeps every reed pool and mire clear of the stairs, levers, beacon, gatehouses and causeway",
+      (map) => {
+        const clear = 2 * RULESET.collision.playerRadius;
+        const slow = [
+          ...(map.water ?? []).filter(({ depth }) => depth === "shallow"),
+          ...(map.zones ?? []).filter(({ kind }) => kind === "mire"),
+        ];
+        const beacon = map.objectives.find(({ kind }) => kind === "storm-beacon");
+        if (beacon === undefined || !("position" in beacon)) throw new Error("no storm beacon");
+        const keepOff: { readonly id: string; readonly area: Shape }[] = [
+          ...map.transitions.map(({ id, area }) => ({ id, area })),
+          ...(map.switches ?? []).map(({ id, position }) => ({ id, area: spot(position) })),
+          { id: "storm-beacon", area: spot(beacon.position) },
+          ...map.decks
+            .filter(({ id }) => id.endsWith("-gatehouse"))
+            .map(({ id, footprint }) => ({ id, area: footprint })),
+        ];
+        const causeway = map.decks.find(({ id }) => id === "causeway");
+        if (causeway?.footprint.kind !== "polygon") throw new Error("no causeway");
+        // Its foot may be a bank of the marsh; a hair inside it is under it.
+        const under: Shape = {
+          kind: "polygon",
+          points: causeway.footprint.points.map(({ x, y }) => ({
+            x: x + Math.sign(centre.x - x) * 2,
+            y: y + Math.sign(centre.y - y) * 2,
+          })),
+        };
+        const near = slow.flatMap(({ id, area }) => [
+          ...keepOff.flatMap((each) => {
+            const apart = gap(area, each.area);
+            return apart < clear ? [`${id} ${apart.toFixed(0)} from ${each.id}`] : [];
+          }),
+          ...(shapesOverlap(area, under) ? [`${id} under the causeway`] : []),
+        ]);
+        return {
+          pass: near.length === 0,
+          measured:
+            near.length === 0
+              ? `all at least ${String(clear)} clear`
+              : `${near.join("; ")}, at least ${String(clear)}`,
+        };
+      },
+    ),
+  ];
+}
+
 /** Each map's own balance checks, by map id (#4411). */
 export const MAP_BALANCE_CHECKS: Readonly<Record<string, readonly BalanceCheck[]>> = {
   "arena-canyon": REBUILD_CHECKS,
@@ -1256,6 +1410,7 @@ export const MAP_BALANCE_CHECKS: Readonly<Record<string, readonly BalanceCheck[]
   "cinder-sanctum": cinderSanctumChecks(),
   "scarred-earth": scarredEarthChecks(),
   "guild-hall-isle": guildHallIsleChecks(),
+  "brazen-causeway": brazenCausewayChecks(),
 };
 
 /** Where a map without a shared objective is fought over: the point its walk tests walk to. */

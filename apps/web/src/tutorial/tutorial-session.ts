@@ -21,12 +21,7 @@ import { startMatchView, type MatchView } from "../match-view.js";
 import type { OptionsOwner } from "../ui/options-sections.js";
 import type { GoalMark } from "../render/goal-mark.js";
 import type { ChamberRelic } from "../render/chamber-art.js";
-import type {
-  MistGateProp,
-  ParasolProp,
-  SleeperProp,
-  TutorialProp,
-} from "../render/tutorial-props.js";
+import type { MistGateProp, ParasolProp, TutorialProp } from "../render/tutorial-props.js";
 import {
   NO_PROFESSIONS,
   createLocalConnection,
@@ -120,14 +115,6 @@ import {
 
 /** A long frame is not caught up on, as in the splash fight. */
 const MAX_STEP_SECONDS = 0.1;
-/** Station 11's guard (#3326), asleep on the rock over the tunnel's middle. */
-const SLEEPER: SleeperProp = {
-  id: "tutorial-sleeper",
-  kind: "sleeper",
-  position: TUNNEL.sleeper,
-  layer: TUNNEL.above,
-  facing: 0,
-};
 /** The parasol and deck chair (#3332), scenery in the bay off the junction's south arm (#3792). */
 const PARASOL: ParasolProp = {
   id: "tutorial-parasol",
@@ -471,12 +458,10 @@ export async function startTutorialSession(
         kind: "play",
         connect: () => Promise.resolve(connection),
         ranked: false,
-        // The guard asleep over the tunnel (#3326), only while station 11
-        // runs; the parasol in its bay (#3332), the mist gate (#3334) and
-        // the holy chamber (#4553) wherever the canyon is.
+        // The parasol in its bay (#3332), the mist gate (#3334) and the
+        // holy chamber (#4553) wherever the canyon is.
         props: () => [
           ...(stage.name === "canyon" ? [MIST_GATE, PARASOL, chamberProp()] : []),
-          ...(running === "tunnel" ? [SLEEPER] : []),
           ...relicProps(),
         ],
         tutorial: {

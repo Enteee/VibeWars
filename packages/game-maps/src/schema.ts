@@ -300,6 +300,12 @@ const waterSchema = z.object({
   id: z.string().min(1),
   layer: layerSchema,
   depth: z.enum(["deep", "shallow"]),
+  /**
+   * A built basin (#4381), not natural water: it keeps its authored
+   * edge, a stone rim and a centre piece, and no shore fades into it.
+   * Always deep.
+   */
+  basin: z.literal(true).optional(),
   area: z.discriminatedUnion("kind", [
     rectWallSchema,
     polygonWallSchema.extend({ points: z.array(vec2Schema).min(3).max(MAX_WATER_POINTS) }),
@@ -1957,6 +1963,13 @@ export const mapDataSchema = z
         });
       }
       waterIds.add(body.id);
+      if (body.basin === true && body.depth !== "deep") {
+        context.addIssue({
+          code: "custom",
+          path: ["water", index, "basin"],
+          message: `water ${body.id} is a basin, so it must be deep`,
+        });
+      }
       if (!shapeInBounds(body.area, map.width, map.height)) {
         context.addIssue({
           code: "custom",

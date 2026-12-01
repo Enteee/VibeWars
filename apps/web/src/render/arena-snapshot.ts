@@ -237,6 +237,8 @@ export type RenderableShape = RectRenderableWall | PolygonRenderableWall;
 export interface MapWater {
   readonly layer: number;
   readonly depth: "deep" | "shallow";
+  /** A built basin (#4381): a stone rim, a centre piece and a spout, no shore. */
+  readonly basin?: true;
   readonly area: RenderableShape;
 }
 

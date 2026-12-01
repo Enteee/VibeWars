@@ -2218,6 +2218,14 @@ describe("water (#2983)", () => {
     accepts([pond(), pond({ id: "ford", depth: "shallow", area: round(MAX_WATER_POINTS) })]);
   });
 
+  it("takes a deep basin and refuses a shallow one (#4381)", () => {
+    accepts([pond({ basin: true })]);
+    refuses(
+      [pond({ basin: true, depth: "shallow" })],
+      /water\.0\.basin: water pond is a basin, so it must be deep/,
+    );
+  });
+
   it("refuses more points than a curved shore needs, and more bodies than a map draws", () => {
     refuses([pond({ area: round(MAX_WATER_POINTS + 1) })], /water\.0\.area\.points/);
     const many = Array.from({ length: MAX_WATER_BODIES + 1 }, (_, at) =>

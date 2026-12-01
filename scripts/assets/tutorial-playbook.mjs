@@ -280,17 +280,17 @@ add(
 
 add(
   "11-tunnel",
-  "11 Sneak through the tunnel",
-  "Stay low and quiet through the tunnel.",
+  "11 Through the tunnel",
+  "Through the tunnel, round the lava on its floor.",
   canyon() +
     `<path d="M520,180 h200 v200 h-200 Z" fill="${ROCK}" stroke="${INK}" stroke-width="3"/><path d="M550,380 v-120 a70,70 0 0 1 140,0 v120 Z" fill="#0b0f14" stroke="${INK}" stroke-width="3"/>` +
     `<circle cx="620" cy="320" r="12" fill="#e8c27a" opacity=".8"/>` +
     body(400, 330, FRIEND) +
     tutor(450, 360) +
     arrow(416, 330, 560, 330) +
-    `<circle cx="620" cy="230" r="10" fill="${FOE}" opacity=".7"/><path d="M620,220 l30,-30 M620,220 l-30,-30" stroke="${FOE}" stroke-width="3" opacity=".5"/>` +
-    tag(660, 210, "sleeping guard") +
-    say("“Shh. Don't wake them.”") +
+    `<path d="M556,276 C590,262 650,262 684,278 C660,300 600,302 556,292 Z" fill="#ff5a1f" stroke="#ffd23d" stroke-width="2.5"/><path d="M580,282 C610,274 640,276 662,282" stroke="#ffd23d" stroke-width="2" fill="none"/>` +
+    tag(660, 250, "lava") +
+    say("“Through the tunnel. Mind the lava.”") +
     skip,
 );
 

@@ -350,6 +350,27 @@ describe("the tutorial canyon (#3245)", () => {
     }
   });
 
+  it("goes through station 11's tunnel west to east round its lava, not through it (#4555)", () => {
+    const tunnel = CANYON.tunnels.find(({ id }) => id === "tunnel");
+    const lava = (CANYON.zones ?? []).filter(
+      ({ kind, layer, area }) =>
+        kind === "molten" &&
+        layer === 0 &&
+        tunnel !== undefined &&
+        shapeVertices(area).every((point) => pointInShape(point, tunnel.footprint)),
+    );
+    expect(lava.map(({ id }) => id)).toEqual(["tunnel-lava"]);
+    // The lava as rock: a body that will not step in it still gets through.
+    const round: MapData = {
+      ...CANYON,
+      walls: [...CANYON.walls, ...lava.map(({ area }) => ({ ...area, layer: 0 }))],
+    };
+    const west = { x: 2100, y: 800 };
+    const east = { x: 2780, y: 800 };
+    expect(layeredFinder(CANYON, RADIUS).find(west, 0, east, 0)).toBeDefined();
+    expect(layeredFinder(round, RADIUS).find(west, 0, east, 0)).toBeDefined();
+  });
+
   it("holds at most half of MAX_LIGHTS, so zone glow and teleport lights fit (visual-style §2)", () => {
     expect(CANYON.lighting?.lights.length ?? 0).toBeLessThanOrEqual(MAX_LIGHTS / 2);
   });

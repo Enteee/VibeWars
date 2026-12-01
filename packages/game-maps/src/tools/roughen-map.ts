@@ -12,15 +12,21 @@ import {
   type Vec2,
 } from "@vibewars/game-core";
 
-import { shapeVertices } from "../geometry.js";
+import { shapesOverlap, shapeVertices } from "../geometry.js";
 import { matchLayers, matchTeleports } from "../layers.js";
 import { mapNavGraphs } from "../nav-graphs.js";
 import { balanceChecksOf, type BalanceCheck } from "./map-balance.js";
 import { findSymmetry, orbits } from "./map-symmetry.js";
 import {
+  BANK_WITHIN,
+  followShore,
   looksRoughened,
+  ROUGHEN,
   ROUGHEN_KEEP_OUT,
   roughenPolygon,
+  runsAlong,
+  SEAM_WITHIN,
+  type Lead,
   type RoughenKind,
   type Symmetry,
 } from "../roughen.js";
@@ -28,6 +34,7 @@ import {
   decorRefusal,
   mapDataSchema,
   MAX_OUTLINE_POINTS,
+  MAX_WATER_POINTS,
   type MapData,
   type Shape,
 } from "../schema.js";
@@ -47,8 +54,12 @@ interface Element {
   readonly kind: RoughenKind;
   readonly layer: number;
   readonly authored: readonly Vec2[];
+  /** A built basin (#4381): never roughened, and pinned to by its neighbours. */
+  readonly basin: boolean;
   /** Its roughened outline, once done; the authored one if it stayed. */
   shape?: readonly Vec2[];
+  /** How it moved, once roughened: what water beside it and the pavings on its shore follow (#4381). */
+  lead?: Lead;
 }
 
 /** What roughening a map did. */
@@ -92,18 +103,21 @@ function elementsOf(map: MapData): Element[] {
       kind: body.depth === "deep" ? "deep-water" : "shallow-water",
       layer: body.layer,
       authored: shapeVertices(body.area),
+      basin: body.basin === true,
     })),
     ...(map.zones ?? []).map((zone): Element => ({
       id: zone.id,
       kind: "zone",
       layer: zone.layer,
       authored: shapeVertices(zone.area),
+      basin: false,
     })),
     {
       id: "outline",
       kind: "map-edge",
       layer: map.groundLayer,
       authored: map.bounds.kind === "outline" ? map.bounds.outline : rectOutline(map),
+      basin: false,
     },
   ];
 }
@@ -136,6 +150,32 @@ function alongDropOff(from: Vec2, to: Vec2): Vec2[] {
     x: from.x + ((to.x - from.x) * k) / steps,
     y: from.y + ((to.y - from.y) * k) / steps,
   }));
+}
+
+/** How far water keeps from a ramp or stair (#4381): room for a player stepping off it. */
+const STEP_OFF = 2 * MINIMAL_GW_INSPIRED_PVP_V1.collision.playerRadius;
+
+/** How far under a deck's edge water may reach (#4381): its foot may stand on the bank. */
+const DECK_FOOT = 2;
+
+/** `points` with every side moved `by` outwards, inwards if negative, its corners mitred. */
+function grown(points: readonly Vec2[], by: number): Vec2[] {
+  const twiceArea = points.reduce((sum, a, index) => {
+    const b = points[(index + 1) % points.length] ?? a;
+    return sum + a.x * b.y - b.x * a.y;
+  }, 0);
+  // A side's outward normal, whichever way round the outline runs.
+  const normal = (a: Vec2, b: Vec2): Vec2 => {
+    const length = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+    const sign = twiceArea > 0 ? 1 : -1;
+    return { x: (sign * (b.y - a.y)) / length, y: (sign * (a.x - b.x)) / length };
+  };
+  return points.map((point, index) => {
+    const n1 = normal(points[(index + points.length - 1) % points.length] ?? point, point);
+    const n2 = normal(point, points[(index + 1) % points.length] ?? point);
+    const miter = by / Math.max(0.25, 1 + n1.x * n2.x + n1.y * n2.y);
+    return { x: point.x + (n1.x + n2.x) * miter, y: point.y + (n1.y + n2.y) * miter };
+  });
 }
 
 /** Whether every corner of `inner` is inside `outer`, by crossings. */
@@ -177,7 +217,7 @@ export function roughenMap(map: MapData, options: RoughenMapOptions = {}): Rough
     .map(({ id, kind }) => key(id, kind));
   const kept = new Set<string>();
   const roughenOnce = (keep: ReadonlySet<string>): RoughenReport =>
-    roughenWith(map, keep, symmetry, options.scale ?? 1);
+    roughenSeamed(map, keep, symmetry, options.scale ?? 1);
   let report = roughenOnce(kept);
   let cost = misfit(report.map);
   while (cost > 0) {
@@ -270,13 +310,51 @@ function misfit(map: MapData): number {
   );
 }
 
-/** `roughenMap` with the elements in `kept` as authored, mirrored if `mirror` is given, every amplitude times `scale`. */
-function roughenWith(
+/**
+ * `roughenWith`, and where water cannot follow the shore beside it
+ * (#4381), both again at half their amplitude, up to three times; then
+ * the follower stays as authored, and its neighbours pin to it.
+ */
+function roughenSeamed(
   map: MapData,
   kept: ReadonlySet<string>,
   mirror: Mirror | undefined,
   scale: number,
 ): RoughenReport {
+  const damp = new Map<string, number>();
+  const keep = new Set(kept);
+  for (;;) {
+    const tried = roughenWith(map, keep, mirror, scale, damp);
+    if ("report" in tried) {
+      return tried.report;
+    }
+    const [follower] = tried.failed;
+    if ((damp.get(follower ?? "") ?? 1) <= 1 / 2 ** HALVINGS) {
+      keep.add(follower ?? "");
+      continue;
+    }
+    for (const id of tried.failed) {
+      damp.set(id, (damp.get(id) ?? 1) / 2);
+    }
+  }
+}
+
+/** How many times `roughenSeamed` halves a seam's two shores before the follower stays. */
+const HALVINGS = 3;
+
+/**
+ * `roughenMap` with the elements in `kept` as authored, mirrored if
+ * `mirror` is given, every amplitude times `scale` and each element's
+ * `damp`. `failed` names water that could not follow the shore beside
+ * it (#4381), then the shores it follows.
+ */
+function roughenWith(
+  map: MapData,
+  kept: ReadonlySet<string>,
+  mirror: Mirror | undefined,
+  scale: number,
+  damp: ReadonlyMap<string, number>,
+): { readonly report: RoughenReport } | { readonly failed: readonly string[] } {
   const keepOut: Vec2[] = [
     ...map.spawnPoints.map(({ position }) => position),
     ...map.objectives.flatMap((objective) => ("position" in objective ? [objective.position] : [])),
@@ -286,11 +364,15 @@ function roughenWith(
     // A ramp's corners: an edge or water beside one never swings across it.
     ...map.transitions.flatMap(({ area }) => shapeVertices(area)),
   ];
-  // What water never grows over, by layer: ramps and stairs, gates, breakable walls, the start line.
+  // What water never grows over, by layer: ramps and stairs with room to step off them, any
+  // deck over it but its very foot, gates, breakable walls, the start line.
   const dry = (layer: number): Vec2[][] => [
     ...map.transitions
       .filter(({ from, to }) => from === layer || to === layer)
-      .map(({ area }) => shapeVertices(area)),
+      .map(({ area }) => grown(shapeVertices(area), STEP_OFF)),
+    ...map.decks
+      .filter((deck) => deck.layer > layer)
+      .map(({ footprint }) => grown(shapeVertices(footprint), -DECK_FOOT)),
     ...[...map.gates, ...(map.breakables ?? [])]
       .filter(({ wall }) => wall.layer === layer)
       .map(({ wall }) => shapeVertices(wall)),
@@ -304,18 +386,37 @@ function roughenWith(
   const transitions = map.transitions.map(({ area }) => shapeVertices(area));
   const elements = elementsOf(map);
   const notes: string[] = [];
+  // Whether an element is meant to be roughened: what a shore beside it may follow, or leave to follow it.
+  const roughens = (other: Element, index: number): boolean => {
+    const original = elements[mirror?.orbits[index]?.of ?? index] ?? other;
+    return (
+      !other.basin && other.layer >= map.groundLayer && !kept.has(key(original.id, original.kind))
+    );
+  };
+  let failed: string[] | undefined;
   elements.forEach((element, index) => {
+    if (failed !== undefined) {
+      return;
+    }
     const orbit = mirror?.orbits[index];
     const original = orbit === undefined ? undefined : elements[orbit.of];
     if (orbit !== undefined && original !== element && original?.shape !== undefined) {
       // An image: the shape it is the image of, moved, unless that stayed.
-      element.shape =
-        original.shape === original.authored
-          ? element.authored
-          : original.shape.map((point) => {
-              const { x, y } = orbit.image(point);
-              return { x: Math.round(x), y: Math.round(y) };
-            });
+      const image = (point: Vec2): Vec2 => {
+        const { x, y } = orbit.image(point);
+        return { x: Math.round(x), y: Math.round(y) };
+      };
+      const shape =
+        original.shape === original.authored ? element.authored : original.shape.map(image);
+      element.shape = shape;
+      if (original.lead !== undefined) {
+        element.lead = { from: original.lead.from.map((point) => orbit.image(point)), to: shape };
+      }
+      return;
+    }
+    if (element.basin) {
+      notes.push(`${element.id}: a basin, stayed as authored`);
+      element.shape = element.authored;
       return;
     }
     if (element.layer < map.groundLayer) {
@@ -343,6 +444,22 @@ function roughenWith(
         : undefined;
     const water = family(element.kind) === "water";
     const edge = element.kind === "map-edge";
+    // Water whose shore runs beside this one's (#4381): one seam, the later of the two following the earlier.
+    const beside = elements.filter(
+      (other, at) =>
+        other !== element &&
+        family(other.kind) === "water" &&
+        roughens(other, at) &&
+        (edge
+          ? other.layer === map.groundLayer
+          : water &&
+            other.layer === element.layer &&
+            other !== container &&
+            !(other.kind === "shallow-water" && allInside(other.authored, element.authored))) &&
+        runsAlong(element.authored, other.authored, SEAM_WITHIN, 0),
+    );
+    const leads = beside.flatMap((other) => (other.lead === undefined ? [] : [other.lead]));
+    const followers = beside.filter((other) => other.shape === undefined);
     const apart = water ? dry(element.layer) : [];
     // Every zone and water on the ground stays on it, as does every ramp.
     const contains = edge
@@ -362,21 +479,35 @@ function roughenWith(
         mirror === undefined ? keepOut : mirror.symmetry.flatMap((image) => keepOut.map(image)),
       // A border shared with what it keeps apart or holds stays where it is.
       pinned: [
-        ...peers.filter((other) => other !== container).map((other) => other.authored),
+        ...peers
+          .filter((other) => other !== container && !beside.includes(other))
+          .map((other) => other.authored),
         ...apart,
         ...contains,
       ],
       siblings: peers
-        .filter((other) => other.layer === element.layer)
+        .filter((other) => other.layer === element.layer && !beside.includes(other))
         .map((other) => other.shape ?? other.authored),
+      follow: leads,
+      followers: followers.map((other) => other.authored),
       apart,
       contains,
       ...(container?.shape === undefined ? {} : { inside: container.shape }),
       ...(edge ? { segment: edgeSegment(element.authored) } : {}),
       ...(mirror === undefined ? {} : { symmetry: mirror.symmetry }),
       within: map,
-      scale,
+      scale: scale * (damp.get(key(element.id, element.kind)) ?? 1),
     });
+    if (out === undefined && leads.length > 0) {
+      // The shores it follows already moved: they halve with it, or it stays and they pin to it.
+      failed = [
+        key(element.id, element.kind),
+        ...beside
+          .filter((other) => other.lead !== undefined)
+          .map((other) => key(other.id, other.kind)),
+      ];
+      return;
+    }
     if (out === undefined) {
       notes.push(`${element.id}: stayed as authored`);
       element.shape = element.authored;
@@ -385,8 +516,13 @@ function roughenWith(
         notes.push(`${element.id}: amplitude halved ${String(out.halvings)}×`);
       }
       element.shape = out.points;
+      element.lead = out.lead;
     }
   });
+  if (failed !== undefined) {
+    return { failed };
+  }
+  const paving = followedPavings(map, elements, dry, notes);
   const shapeOf = (id: string, kind: (k: RoughenKind) => boolean): readonly Vec2[] => {
     const found = elements.find((element) => element.id === id && kind(element.kind));
     if (found?.shape === undefined) {
@@ -424,6 +560,14 @@ function roughenWith(
               : { ...zone, area: polygon(shapeOf(zone.id, (kind) => kind === "zone")) },
           ),
         }),
+    ...(map.paving === undefined
+      ? {}
+      : {
+          paving: map.paving.map((each) => {
+            const moved = paving.get(each.id);
+            return moved === undefined ? each : { ...each, area: polygon(moved) };
+          }),
+        }),
   };
   const refusedBefore = new Set(
     map.decor.filter((prop) => decorRefusal(map, prop) !== undefined).map(({ id }) => id),
@@ -432,10 +576,64 @@ function roughenWith(
     .filter((prop) => !refusedBefore.has(prop.id) && decorRefusal(reshaped, prop) !== undefined)
     .map(({ id }) => id);
   return {
-    map: { ...reshaped, decor: reshaped.decor.filter(({ id }) => !deletedDecor.includes(id)) },
-    notes,
-    deletedDecor,
+    report: {
+      map: { ...reshaped, decor: reshaped.decor.filter(({ id }) => !deletedDecor.includes(id)) },
+      notes,
+      deletedDecor,
+    },
   };
+}
+
+/**
+ * The pavings that hug a roughened shore, moved with it (#4381), by id:
+ * a dirt bank or lip half or more of whose outline lies within
+ * `BANK_WITHIN` of one keeps its width as the shore waves. One that
+ * would then cross another paving, overlap what water keeps apart from,
+ * leave a deck it stood under or have more corners than an area may,
+ * stays as authored, noted. Other pavings are not touched.
+ */
+function followedPavings(
+  map: MapData,
+  elements: readonly Element[],
+  dry: (layer: number) => Vec2[][],
+  notes: string[],
+): Map<string, readonly Vec2[]> {
+  const moved = new Map<string, readonly Vec2[]>();
+  const pavings = map.paving ?? [];
+  for (const paving of pavings) {
+    const authored = shapeVertices(paving.area);
+    const shores = elements.filter(
+      (element) =>
+        family(element.kind) === "water" &&
+        element.layer === paving.layer &&
+        element.lead !== undefined,
+    );
+    if (!shores.some((shore) => runsAlong(authored, shore.authored, BANK_WITHIN, 1 / 2))) {
+      continue;
+    }
+    const decks = map.decks
+      .map(({ footprint }) => footprint)
+      .filter((footprint) => shapesOverlap(polygon(authored), footprint));
+    const out = followShore(authored, {
+      follow: shores.flatMap(({ lead }) => (lead === undefined ? [] : [lead])),
+      segment: ROUGHEN["shallow-water"].L,
+      siblings: pavings
+        .filter((other) => other !== paving && other.layer === paving.layer)
+        .map((other) => moved.get(other.id) ?? shapeVertices(other.area)),
+      apart: dry(paving.layer),
+      within: map,
+    });
+    if (
+      out === undefined ||
+      out.length > MAX_WATER_POINTS ||
+      !decks.every((footprint) => shapesOverlap(polygon(out), footprint))
+    ) {
+      notes.push(`${paving.id}: would cross what is beside it, stayed as authored`);
+      continue;
+    }
+    moved.set(paving.id, out);
+  }
+  return moved;
 }
 
 /** The amplitude scales the tool tries a map at, in order (#4411): each three quarters of the last. */
@@ -547,6 +745,7 @@ function main(args: string[]): void {
           bounds: out.bounds,
           ...(out.water === undefined ? {} : { water: out.water }),
           ...(out.zones === undefined ? {} : { zones: out.zones }),
+          ...(out.paving === undefined ? {} : { paving: out.paving }),
           decor: out.decor,
         }
       : out;

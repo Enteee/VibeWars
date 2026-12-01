@@ -993,7 +993,7 @@ export function chamberTutor(simulation: MatchSimulation): void {
 /** How far past the east stairs' top station 11's mark lies, and the tutor beside it. */
 const TUTOR_BESIDE_TUNNEL = 70;
 
-/** Station 11's tunnel (#3326), under its sleeping guard. */
+/** Station 11's tunnel (#3326), its floor part lava (#4555). */
 export interface CanyonTunnel {
   /** The tunnel's footprint: on `under` inside it is in the tunnel, on `above` over it. */
   readonly footprint: Shape;
@@ -1001,8 +1001,6 @@ export interface CanyonTunnel {
   readonly above: number;
   /** The mark, just past the east stairs' top, on `above`. */
   readonly mark: Vec2;
-  /** Where the guard lies: on the rock over the tunnel's middle, a wall of `above`. */
-  readonly sleeper: Vec2;
   /** The tutor's way through: the west stairs' top and foot, the east's foot and top. */
   readonly westTop: Vec2;
   readonly westFoot: Vec2;
@@ -1040,13 +1038,11 @@ export const TUNNEL: CanyonTunnel = ((): CanyonTunnel => {
   };
   const westEnds = ends(west.area, west.uphill);
   const eastEnds = ends(east.area, east.uphill);
-  const { x, y, width, height } = tunnel.footprint;
   return {
     footprint: tunnel.footprint,
     under: east.from,
     above: east.to,
     mark: eastEnds.top,
-    sleeper: vec2(x + width / 2, y + height / 2),
     westTop: westEnds.top,
     westFoot: westEnds.foot,
     eastFoot: eastEnds.foot,
@@ -1062,7 +1058,7 @@ export interface TunnelTutor {
 /**
  * The tutor at station 11: waits at the west stairs' top, and once the
  * player is down in the tunnel goes through it after them, waypoint by
- * waypoint, to beside the mark. Never over the top, where the guard lies.
+ * waypoint, to beside the mark, along the lane the lava leaves (#4555).
  */
 export function tunnelTutor(simulation: MatchSimulation): TunnelTutor {
   const { under, above, westTop, westFoot, eastFoot, eastTop } = TUNNEL;
