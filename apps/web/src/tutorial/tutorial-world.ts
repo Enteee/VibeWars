@@ -85,8 +85,15 @@ const FOE_AGGRO_PAST_LEASH = 200;
  * and come back (#3221), so none walks over the pair or the mark.
  */
 const ALLY_AHEAD = 400;
-/** The longest the front (#4524) lasts, won or not: the HUD clock counts it down. */
+/** The longest the front (#4524) lasts, won or not: its rules' time limit. */
 export const TUTORIAL_FRONT_SECONDS = 120;
+/**
+ * The sim time an unwon front ends at: the start of the tick that would
+ * reach `TUTORIAL_FRONT_SECONDS`, less half a tick, as summed ticks land a
+ * hair either side of it. The HUD clock counts down to it, so the draw
+ * reads 0:00, not the 0:01 that last tick rounds up to.
+ */
+const FRONT_ENDS_AT = TUTORIAL_FRONT_SECONDS - 1.5 / RULESET.tickRateHz;
 /** How far round a body the sky must be open, so no deck edge cuts it. */
 const OPEN_CLEARANCE = 40;
 /** The rings searched for an open start, outward from the first pick. */
@@ -442,14 +449,13 @@ export function tutorialWorld(
 
 /**
  * The front's match (#4524): it lasts `TUTORIAL_FRONT_SECONDS` of sim
- * time at most. Before the step that would reach it, a match nobody has
- * won ends a draw, so the mode's own time-up never decides: not
- * annihilation's defeat, not kill-count's sudden death.
+ * time at most. At `FRONT_ENDS_AT`, before the step that would reach it,
+ * a match nobody has won ends a draw, so the mode's own time-up never
+ * decides: not annihilation's defeat, not kill-count's sudden death.
  */
 class FrontSimulation extends MatchSimulation {
   public override step(dt: number): StepResult {
-    // Half a step of slack: summed ticks land a hair either side of the cap.
-    if (this.elapsedSeconds + dt >= TUTORIAL_FRONT_SECONDS - dt / 2) {
+    if (this.elapsedSeconds >= FRONT_ENDS_AT) {
       this.endInDraw();
     }
     return super.step(dt);
@@ -548,7 +554,9 @@ export interface FrontWorld {
   /** Where the pair arrive: their own side's spawn. */
   readonly arrival: Vec2;
   readonly ground: number;
-  /** The match clock the HUD counts down (#4524): `TUTORIAL_FRONT_SECONDS`. */
+  /** The rules its match plays by: the map mode's, ended at `TUTORIAL_FRONT_SECONDS` (#4524). */
+  readonly rules: MatchRules;
+  /** The match clock the HUD counts down (#4524): to the moment an unwon front ends. */
   readonly timeLimitSeconds: number;
 }
 
@@ -598,6 +606,7 @@ export function frontWorld(
     professions,
     arrival,
     ground: structure.ground,
-    timeLimitSeconds: rules.timeLimitSeconds,
+    rules,
+    timeLimitSeconds: FRONT_ENDS_AT,
   };
 }

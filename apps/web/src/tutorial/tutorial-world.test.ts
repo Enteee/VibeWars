@@ -15,7 +15,7 @@ import { arenaIds, arenaMap, hostMap, mapStructure, teamArenaMapIds } from "../n
 import { ACTOR_RADIUS, type RenderableWall } from "../render/arena-snapshot.js";
 import { DEFAULT_STEP, zoomFor } from "../render/camera-rig.js";
 import { pickSurface } from "../render/layer-surfaces.js";
-import { describeOutcome } from "../ui/hud.js";
+import { describeOutcome, scoreboardParts } from "../ui/hud.js";
 import { splashGraph, splashSpawn } from "../ui/splash-fight.js";
 
 import { MARK_REACH } from "./stations.js";
@@ -502,8 +502,19 @@ describe("frontWorld (#3334)", () => {
   it.each(capped)(
     "ends a draw at its time limit on $mapId",
     ({ mapId, size }) => {
-      const { simulation, timeLimitSeconds } = idleFront(mapId, size);
-      expect(timeLimitSeconds).toBe(TUTORIAL_FRONT_SECONDS);
+      const { map, simulation, rules, timeLimitSeconds } = idleFront(mapId, size);
+      expect(rules.timeLimitSeconds).toBe(TUTORIAL_FRONT_SECONDS);
+      // The HUD clock, as the scoreboard ends: from 2:00 at the start to 0:00 at the draw.
+      const clock = () =>
+        scoreboardParts([], 0, simulation.elapsedSeconds, timeLimitSeconds, map.mode, {
+          phase: simulation.phase,
+          score: [0, 0],
+          stand: undefined,
+          aggression: [],
+          altarHolder: undefined,
+          altarHeldSeconds: 0,
+        }).at(-1);
+      expect(clock()).toEqual({ kind: "text", text: "2:00" });
       while (
         simulation.phase === "active" &&
         simulation.elapsedSeconds < 2 * TUTORIAL_FRONT_SECONDS
@@ -515,6 +526,7 @@ describe("frontWorld (#3334)", () => {
         winningTeam: undefined,
         reason: "time",
       });
+      expect(clock()).toEqual({ kind: "text", text: "0:00" });
       expect(simulation.elapsedSeconds).toBeLessThan(TUTORIAL_FRONT_SECONDS);
       expect(describeOutcome(undefined, simulation.outcome.reason, 0, [])).toBe(
         t("hud.outcomeWithReason", { result: t("hud.outcomeDraw"), reason: t("hud.outcomeTime") }),
