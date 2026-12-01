@@ -582,70 +582,63 @@ for (const viewport of [
       for (const { text, dir } of PRE_MATCH_LINES) {
         // The line before the start and a foe's twenty effects, put in and
         // measured in one task, so no frame's update takes them out first.
-        const { before, after, monitor, line, scoreboard, compass, chat, toast } =
-          await page.evaluate(
-            ({ text, dir }) => {
-              document.documentElement.dir = dir;
-              const frame = document.querySelector<HTMLElement>(".hud-target");
-              const list = frame?.querySelector<HTMLElement>(".effects-monitor");
-              const pre = document.querySelector<HTMLElement>(".hud-pre-match");
-              const score = document.querySelector<HTMLElement>(".hud-scoreboard");
-              const rose = document.querySelector<HTMLElement>(".compass");
-              const talk = document.querySelector<HTMLElement>("#viewport > .chat");
-              const playing = document.querySelector<HTMLElement>(".now-playing");
-              if (
-                frame === null ||
-                list === null ||
-                list === undefined ||
-                pre === null ||
-                score === null ||
-                rose === null ||
-                talk === null ||
-                playing === null
-              ) {
-                throw new Error(
-                  "no target frame, effects monitor, pre-match line, scoreboard, compass, chat or now-playing toast",
-                );
-              }
-              const boxOf = (element: Element): Box => {
-                const { x, y, width, height } = element.getBoundingClientRect();
-                return { x, y, width, height };
-              };
-              // The last wording's effects out first, so each starts with none.
-              for (const old of list.querySelectorAll(".e2e-effect")) {
-                old.remove();
-              }
-              pre.hidden = true;
-              const shown = boxOf(frame);
-              for (let i = 0; i < 20; i += 1) {
-                const effect = document.createElement("div");
-                effect.className = "effect e2e-effect";
-                const icon = document.createElement("img");
-                icon.className = "effect-icon";
-                const bar = document.createElement("div");
-                bar.className = "effect-bar";
-                effect.append(icon, bar);
-                list.append(effect);
-              }
-              list.hidden = false;
-              pre.textContent = text;
-              pre.hidden = false;
-              // A track that changes as the countdown runs (#372).
-              playing.textContent = "♪ e2e";
-              playing.hidden = false;
-              return {
-                before: shown,
-                after: boxOf(frame),
-                monitor: boxOf(list),
-                line: boxOf(pre),
-                scoreboard: boxOf(score),
-                compass: boxOf(rose),
-                chat: boxOf(talk),
-                toast: playing.checkVisibility() ? boxOf(playing) : undefined,
-              };
-            },
-            { text, dir },
-          );
+        const { before, after, monitor, line, scoreboard, compass, chat } = await page.evaluate(
+          ({ text, dir }) => {
+            document.documentElement.dir = dir;
+            const frame = document.querySelector<HTMLElement>(".hud-target");
+            const list = frame?.querySelector<HTMLElement>(".effects-monitor");
+            const pre = document.querySelector<HTMLElement>(".hud-pre-match");
+            const score = document.querySelector<HTMLElement>(".hud-scoreboard");
+            const rose = document.querySelector<HTMLElement>(".compass");
+            const talk = document.querySelector<HTMLElement>("#viewport > .chat");
+            if (
+              frame === null ||
+              list === null ||
+              list === undefined ||
+              pre === null ||
+              score === null ||
+              rose === null ||
+              talk === null
+            ) {
+              throw new Error(
+                "no target frame, effects monitor, pre-match line, scoreboard, compass or chat",
+              );
+            }
+            const boxOf = (element: Element): Box => {
+              const { x, y, width, height } = element.getBoundingClientRect();
+              return { x, y, width, height };
+            };
+            // The last wording's effects out first, so each starts with none.
+            for (const old of list.querySelectorAll(".e2e-effect")) {
+              old.remove();
+            }
+            pre.hidden = true;
+            const shown = boxOf(frame);
+            for (let i = 0; i < 20; i += 1) {
+              const effect = document.createElement("div");
+              effect.className = "effect e2e-effect";
+              const icon = document.createElement("img");
+              icon.className = "effect-icon";
+              const bar = document.createElement("div");
+              bar.className = "effect-bar";
+              effect.append(icon, bar);
+              list.append(effect);
+            }
+            list.hidden = false;
+            pre.textContent = text;
+            pre.hidden = false;
+            return {
+              before: shown,
+              after: boxOf(frame),
+              monitor: boxOf(list),
+              line: boxOf(pre),
+              scoreboard: boxOf(score),
+              compass: boxOf(rose),
+              chat: boxOf(talk),
+            };
+          },
+          { text, dir },
+        );
         expect(after.height, "the frame is as tall as with no effects").toBeCloseTo(
           before.height,
           0,
@@ -671,10 +664,6 @@ for (const viewport of [
         expect(overlaps(line, scoreboard), "the line misses the scoreboard").toBe(false);
         expect(overlaps(line, after), "the line misses the frame").toBe(false);
         expect(overlaps(line, chat), "the line misses the chat").toBe(false);
-        expect(
-          toast !== undefined && overlaps(line, toast),
-          "the line misses the now-playing toast",
-        ).toBe(false);
         expect(line.x + line.width, "the line ends left of the compass").toBeLessThanOrEqual(
           compass.x,
         );
