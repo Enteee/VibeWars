@@ -2345,6 +2345,17 @@ export class MatchSimulation {
     }
   }
 
+  /**
+   * End the match now in a draw at time (#4524): no team wins, whatever
+   * the victory rule. A match already finished keeps its result.
+   */
+  public endInDraw(): void {
+    if (this.#outcome.phase === "finished") {
+      return;
+    }
+    this.#outcome = { phase: "finished", winningTeam: undefined, reason: "time" };
+  }
+
   /** Tell the match which teams still have a member on the way: none of them is empty (#2890). */
   public setAwaitedTeams(teams: ReadonlySet<number>): void {
     this.#awaitedTeams = teams;

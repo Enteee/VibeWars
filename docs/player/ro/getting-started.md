@@ -10,7 +10,7 @@ Fără accelerare grafică hardware, arena este desenată fără luminile și um
 
 ## Tutorialul
 
-Prima dată când deschizi VibeWars, îți oferă un tutorial scurt: o plimbare printr-un canion care te învață să te miști și să lupți. Apoi continuă în meniu, pas cu pas: schimbă specializarea personajului tău, fă o echipă de doi, vezi la ce e bun fiecare mod și pune echipa la coadă pentru un prim meci 2v2 în Arena de echipe. Cât timp un pas arată spre un control, restul meniului e întunecat. Poți sări peste tutorial oricând cu **Sari peste tutorial**. Îl poți juca din nou oricând din **Ajutor → Reia tutorialul**, în meniu. Drumul prin canion se încheie cu o ultimă luptă care durează cel mult două minute.
+Prima dată când deschizi VibeWars, îți oferă un tutorial scurt: o plimbare printr-un canion care te învață să te miști și să lupți. Apoi continuă în meniu, pas cu pas: schimbă specializarea personajului tău, fă o echipă de doi, vezi la ce e bun fiecare mod și pune echipa la coadă pentru un prim meci 2v2 în Arena de echipe. Cât timp un pas arată spre un control, restul meniului e întunecat. Poți sări peste tutorial oricând cu **Sari peste tutorial**. Îl poți juca din nou oricând din **Ajutor → Reia tutorialul**, în meniu. Drumul prin canion se încheie cu o ultimă luptă care durează cel mult două minute. Dacă până atunci nu a câștigat nimeni, se termină la egalitate.
 
 ## Bara modurilor
 

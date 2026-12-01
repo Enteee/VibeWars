@@ -10,7 +10,7 @@ Zonder hardwareversnelling van de graphics wordt de arena zonder lichten en scha
 
 ## De tutorial
 
-De eerste keer dat je VibeWars opent, biedt het een korte tutorial aan: een wandeling door een kloof die je leert bewegen en vechten. Daarna gaat hij verder in het menu, stap voor stap: verander de specialisatie van je personage, stel een team van twee samen, bekijk waar elke modus voor is en zet dat team in de wachtrij voor een eerste 2v2-match in de Team Arena. Zolang een stap naar een knop wijst, is de rest van het menu gedimd. Je kunt de tutorial altijd overslaan met **Tutorial overslaan**. Je kunt hem altijd opnieuw spelen via **Help → Tutorial opnieuw starten**, in het menu. De wandeling door de kloof eindigt met een laatste gevecht dat hooguit twee minuten duurt.
+De eerste keer dat je VibeWars opent, biedt het een korte tutorial aan: een wandeling door een kloof die je leert bewegen en vechten. Daarna gaat hij verder in het menu, stap voor stap: verander de specialisatie van je personage, stel een team van twee samen, bekijk waar elke modus voor is en zet dat team in de wachtrij voor een eerste 2v2-match in de Team Arena. Zolang een stap naar een knop wijst, is de rest van het menu gedimd. Je kunt de tutorial altijd overslaan met **Tutorial overslaan**. Je kunt hem altijd opnieuw spelen via **Help → Tutorial opnieuw starten**, in het menu. De wandeling door de kloof eindigt met een laatste gevecht dat hooguit twee minuten duurt. Heeft dan nog niemand gewonnen, dan eindigt het in een gelijkspel.
 
 ## De modusbalk
 

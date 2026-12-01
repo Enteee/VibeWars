@@ -9,11 +9,13 @@ import {
 import { describe, expect, it, vi } from "vitest";
 import { ELEVATION_STEP } from "@vibewars/game-maps/schema";
 
+import { t } from "../i18n/index.js";
 import { toRenderableWall } from "../match-view.js";
 import { arenaIds, arenaMap, hostMap, mapStructure, teamArenaMapIds } from "../net/maps.js";
 import { ACTOR_RADIUS, type RenderableWall } from "../render/arena-snapshot.js";
 import { DEFAULT_STEP, zoomFor } from "../render/camera-rig.js";
 import { pickSurface } from "../render/layer-surfaces.js";
+import { describeOutcome } from "../ui/hud.js";
 import { splashGraph, splashSpawn } from "../ui/splash-fight.js";
 
 import { MARK_REACH } from "./stations.js";
@@ -466,27 +468,28 @@ describe("frontWorld (#3334)", () => {
     }
     expect(nearest).toBeLessThan(start / 2);
   }, 60_000);
-
   // #4524: nobody able to win, as two idle bodies, the front still ends at
-  // 2:00 of sim time, whatever the map's mode: kill-count tied at time goes
-  // to sudden death, which only the cap ends. ~2,400 ticks of two bodies on
-  // every map the menu can pin (#4356), at its largest: guild-battle too.
+  // 2:00 of sim time, a draw, whatever the map's mode: never annihilation's
+  // defeat at time, never kill-count's sudden death. ~2,400 ticks of two
+  // bodies on every map the menu can pin (#4356), at its largest: guild-battle too.
   const capped = arenaIds().flatMap((mapId) => {
     const sizes = arenaMap(mapId)?.teamSizes ?? [];
     return sizes.length === 0 ? [] : [{ mapId, size: Math.max(...sizes) }];
   });
-  it.each(capped)("ends by its time limit on $mapId", ({ mapId, size }) => {
-    const { simulation, timeLimitSeconds } = frontWorld(
+  /** `mapId`'s front with only the player and one idle foe: nobody can win. */
+  const idleFront = (mapId: string, size: number) => {
+    const front = frontWorld(
       `capped-${mapId}`,
       mapId,
       size,
       tutorialPlayerBuild(),
       tutorialPlayerBuild(),
     );
-    expect(timeLimitSeconds).toBe(TUTORIAL_FRONT_SECONDS);
+    const { simulation } = front;
     const foe = [...simulation.participants()].find((each) => each.combatant.team === 1);
     for (const each of [...simulation.participants()]) {
-      if (each.id !== SELF_ID) {
+      // A map's own creatures, a Guild Lord and its guards, stay: without its lord a side loses.
+      if (each.id !== SELF_ID && each.creature === undefined) {
         simulation.remove(each.id);
       }
     }
@@ -494,14 +497,56 @@ describe("frontWorld (#3334)", () => {
       ...body("idle-foe", tutorialPlayerBuild(), foe?.position ?? { x: 0, y: 0 }, undefined),
       team: 1,
     });
-    while (
-      simulation.phase === "active" &&
-      simulation.elapsedSeconds < 2 * TUTORIAL_FRONT_SECONDS
-    ) {
+    return front;
+  };
+  it.each(capped)(
+    "ends a draw at its time limit on $mapId",
+    ({ mapId, size }) => {
+      const { simulation, timeLimitSeconds } = idleFront(mapId, size);
+      expect(timeLimitSeconds).toBe(TUTORIAL_FRONT_SECONDS);
+      while (
+        simulation.phase === "active" &&
+        simulation.elapsedSeconds < 2 * TUTORIAL_FRONT_SECONDS
+      ) {
+        simulation.step(TICK);
+      }
+      expect(simulation.outcome).toEqual({
+        phase: "finished",
+        winningTeam: undefined,
+        reason: "time",
+      });
+      expect(simulation.elapsedSeconds).toBeLessThan(TUTORIAL_FRONT_SECONDS);
+      expect(describeOutcome(undefined, simulation.outcome.reason, 0, [])).toBe(
+        t("hud.outcomeWithReason", { result: t("hud.outcomeDraw"), reason: t("hud.outcomeTime") }),
+      );
+      const tick = simulation.tick;
+      simulation.step(TICK);
+      expect(simulation.tick).toBe(tick);
+    },
+    60_000,
+  );
+
+  it("keeps a win in the last second before the cap", () => {
+    const [first] = capped;
+    if (first === undefined) {
+      throw new Error("no map to pin");
+    }
+    const { simulation } = idleFront(first.mapId, first.size);
+    while (simulation.elapsedSeconds < TUTORIAL_FRONT_SECONDS - 1) {
       simulation.step(TICK);
     }
-    expect(simulation.phase).toBe("finished");
-    expect(simulation.elapsedSeconds).toBeLessThanOrEqual(TUTORIAL_FRONT_SECONDS + TICK);
+    simulation.forfeit(1, new Set([0, 1]));
+    while (simulation.elapsedSeconds < TUTORIAL_FRONT_SECONDS + 1) {
+      simulation.step(TICK);
+      if (simulation.phase === "finished") {
+        break;
+      }
+    }
+    expect(simulation.outcome).toEqual({
+      phase: "finished",
+      winningTeam: 0,
+      reason: "annihilation",
+    });
   });
 });
 

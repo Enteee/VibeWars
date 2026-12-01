@@ -16,6 +16,7 @@ import {
   seedFromString,
   vec2,
   type Behaviour,
+  type MatchRules,
   type NavGraph,
   type ParticipantSpec,
   type PlayerBuild,
@@ -440,18 +441,18 @@ export function tutorialWorld(
 }
 
 /**
- * The front's match (#4524): at `TUTORIAL_FRONT_SECONDS` of sim time it
- * ends, won or not. A mode whose time-up leaves it running, kill-count
- * tied into sudden death, ends there a draw: one team forfeits from a
- * match of only itself, so nobody is left to win.
+ * The front's match (#4524): it lasts `TUTORIAL_FRONT_SECONDS` of sim
+ * time at most. Before the step that would reach it, a match nobody has
+ * won ends a draw, so the mode's own time-up never decides: not
+ * annihilation's defeat, not kill-count's sudden death.
  */
 class FrontSimulation extends MatchSimulation {
   public override step(dt: number): StepResult {
-    const result = super.step(dt);
-    if (this.phase === "active" && this.elapsedSeconds >= TUTORIAL_FRONT_SECONDS) {
-      this.forfeit(0, new Set([0]));
+    // Half a step of slack: summed ticks land a hair either side of the cap.
+    if (this.elapsedSeconds + dt >= TUTORIAL_FRONT_SECONDS - dt / 2) {
+      this.endInDraw();
     }
-    return result;
+    return super.step(dt);
   }
 }
 /** Where a tutorial fight stands (#3334): the battlefield it begins on, or the front it ends at. */
@@ -475,6 +476,7 @@ function fightOn(
 ): {
   readonly simulation: MatchSimulation;
   readonly professions: ReadonlyMap<string, Professions>;
+  readonly rules: MatchRules;
 } {
   const builds = createRng(seedFromString(`builds-${seed}`));
   const bots = splashParticipants(
@@ -486,12 +488,19 @@ function fightOn(
     () => builds.nextFloat(),
   );
   const participants = [...bots.participants.map(place), ...pair];
+  const rules: MatchRules =
+    kind === "battlefield"
+      ? SPLASH_RULES
+      : {
+          ...mapMatchRules(arenaMap(fight.mapId), map.mode),
+          timeLimitSeconds: TUTORIAL_FRONT_SECONDS,
+        };
   const simulation =
     kind === "battlefield"
       ? new MatchSimulation({
           seed,
           ruleset: RULESET,
-          matchRules: SPLASH_RULES,
+          matchRules: rules,
           teamCount: map.descriptor.teamCount,
           walls: map.walls,
           bounds: map.bounds,
@@ -503,10 +512,7 @@ function fightOn(
       : new FrontSimulation({
           seed,
           ruleset: RULESET,
-          matchRules: {
-            ...mapMatchRules(arenaMap(fight.mapId), map.mode),
-            timeLimitSeconds: TUTORIAL_FRONT_SECONDS,
-          },
+          matchRules: rules,
           teamCount: map.descriptor.teamCount,
           walls: map.walls,
           gates: map.gates,
@@ -527,7 +533,7 @@ function fightOn(
           guards: map.guards,
           participants,
         });
-  return { simulation, professions: bots.professions };
+  return { simulation, professions: bots.professions, rules };
 }
 
 /** Where the tutor stands beside the player as they arrive at the front. */
@@ -577,16 +583,21 @@ export function frontWorld(
     vec2(arrival.x + TUTOR_BESIDE.x, arrival.y + TUTOR_BESIDE.y),
   );
   const bot = { kind: "play-build", reaction: BOT_REACTION } as const;
-  const { simulation, professions } = fightOn(map, fight, graph, seed, "front", (spec) => spec, [
-    body(SELF_ID, playerBuild, arrival, undefined),
-    body(TUTOR_ID, tutorBuild, tutorAt, bot),
-  ]);
+  const { simulation, professions, rules } = fightOn(
+    map,
+    fight,
+    graph,
+    seed,
+    "front",
+    (spec) => spec,
+    [body(SELF_ID, playerBuild, arrival, undefined), body(TUTOR_ID, tutorBuild, tutorAt, bot)],
+  );
   return {
     map,
     simulation,
     professions,
     arrival,
     ground: structure.ground,
-    timeLimitSeconds: TUTORIAL_FRONT_SECONDS,
+    timeLimitSeconds: rules.timeLimitSeconds,
   };
 }
