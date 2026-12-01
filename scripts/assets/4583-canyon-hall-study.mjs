@@ -149,7 +149,7 @@ ${txt(200, 40, "Pool 140 x 110, 340 u west of the tutor: wading washes the dust.
 ${txt(200, 54, "Teleporter: existing teleport look; dark ring and no glow until the lever.", 10)}`;
 const dir = mkdtempSync(join(tmpdir(), "hall-"));
 const planSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="${PW}" height="${PH}">${plan}</svg>`;
-const detSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W * 2}" height="${H * 2}">${panel(1, "Pool (ping target) and teleporter, dormant / lit", p4)}${panel(2, "Statue door, shut / open", p2)}${panel(3, "Holy hall interior", p3)}${panel(4, "Draw order and light", `${txt(200, 60, "Ground pass: pool, hall floor, fallen bodies.", 11)}${txt(200, 84, "Wall pass: statues, door, pillars, relic, shrine.", 11)}${txt(200, 108, "Teleporter and lever: ground / wall pass, own glow.", 11)}${txt(200, 150, "No new map layer: everything is layer 1.", 11, GOLD)}${txt(200, 174, "Hall lights 4; the tunnel, junction and exit lights go.", 11)}`)}</svg>`;
+const detSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W * 2}" height="${H * 2}">${panel(1, "Pool (ping target) and teleporter, dormant / lit", p4)}${panel(2, "Statue door, shut / open", p2)}${panel(3, "Holy hall interior", p3)}${panel(4, "Draw order and light", `${txt(200, 60, "Ground pass: pool, hall floor, fallen bodies.", 11)}${txt(200, 84, "Wall pass: statues, door, pillars, relic, shrine.", 11)}${txt(200, 108, "Teleporter and lever: ground / wall pass, own glow.", 11)}${txt(200, 150, "No new map layer: everything is layer 1.", 11, GOLD)}${txt(200, 174, "4 hall lights; chamber, north and upper-west stream glows go (14 total).", 11)}`)}</svg>`;
 for (const [name, svg, w] of [
   ["4579-canyon-hall-plan", planSvg, PW],
   ["4579-canyon-hall-details", detSvg, W * 2],

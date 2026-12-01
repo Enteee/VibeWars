@@ -45,8 +45,8 @@ replaced by the hall; §1, §2 (bridge, target), §5 (divine favor) stand.
 - **Light budget:** four lights: three hall lights `#ffcc4d` 0.6, r400, no flicker, at (1400, 2000),
   (1850, 2000), (2250, 2000); a shrine glow `#ffcc4d` r200 at (1100, 2000). The map has no tunnel,
   junction, exit or lava lights, only stream glows. These go: `chamber-light`, `north-stream-glow-1..3`,
-  `upper-stream-glow-1` and `-3` (deleted ground) and `upper-stream-glow-4` (east leg), 7 of the 16.
-  9 stay, 4 are added: **13**, under `MAX_MAP_LIGHTS` 24.
+  `upper-stream-glow-1` and `-3` (deleted ground), 6 of the 16 (`upper-stream-glow-4` lights the kept east end and stays).
+  10 stay, 4 are added: **14**, under `MAX_MAP_LIGHTS` 24.
 - **Layers:** everything on layer 1, **no new layer**.
 - **Ghost:** the in-game `ghostly-hero` stacked figure, as in Hall of Heroes.
 
@@ -98,5 +98,5 @@ Image: `4579-canyon-high-ground.png` (800×660, 17 KB): plan and a section from 
 
 ## Totals
 
-~6 KB new atlas (statues), 4 lights replace 7 (16 become 13), 0 layers added. No schema change beyond what
+~6 KB new atlas (statues), 4 lights replace 6 (16 become 14), 0 layers added. No schema change beyond what
 issue 4581 already adds (statue, hidden switch, `fallen-body` exists).
