@@ -352,6 +352,18 @@
         "height": 75
       },
       "look": "canopy"
+    },
+    {
+      "id": "toppled-beam-east",
+      "layer": 2,
+      "footprint": {
+        "kind": "rect",
+        "x": 3680,
+        "y": 195,
+        "width": 220,
+        "height": 75
+      },
+      "look": "canopy"
     }
   ],
   "transitions": [
@@ -852,6 +864,22 @@
     {
       "kind": "rect",
       "x": 1690,
+      "y": 195,
+      "width": 30,
+      "height": 50,
+      "layer": 1
+    },
+    {
+      "kind": "rect",
+      "x": 3680,
+      "y": 195,
+      "width": 30,
+      "height": 50,
+      "layer": 1
+    },
+    {
+      "kind": "rect",
+      "x": 3870,
       "y": 195,
       "width": 30,
       "height": 50,
