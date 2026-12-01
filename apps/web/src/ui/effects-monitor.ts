@@ -10,7 +10,7 @@ import type { PlayerSnapshot } from "@vibewars/game-session";
 import { statusName } from "../i18n/game-names.js";
 import { t, type MessageKey } from "../i18n/index.js";
 import { STATUS_ICON } from "../render/status-icons.js";
-import { SHRINE_SOURCE } from "../tutorial/blessing.js";
+import { SHRINE_SOURCE } from "../tutorial/shrine-source.js";
 import { setHidden } from "./dom-write.js";
 import { SIGNET_ROW_PX, signetElement } from "./player-label.js";
 import { placeTip, type SkillTooltipPlacement } from "./skill-tooltip.js";

@@ -697,7 +697,6 @@ export function learnTests(mapId: string): void {
       await walkTo({ x: acrossX, y: acrossY }, LONG_STRIDE);
       await expect.poll(() => hasSaid("High ground sees further."), { timeout: 5_000 }).toBe(true);
     }).toPass({ timeout: 90_000 });
-    await expect.poll(() => hasSaid(CHAMBER_INTRO), { timeout: 15_000 }).toBe(true);
   });
 
   test(`Learn on ${mapId}, in the holy chamber`, async ({ page }) => {
@@ -705,7 +704,6 @@ export function learnTests(mapId: string): void {
     // (#3383, #4553). The walk in, to the relic and the shrine, some 30 s.
     test.setTimeout(180_000);
     const { frame, stage, hasSaid, walkTo } = await learn(page, mapId, 11);
-    await expect.poll(() => hasSaid(CHAMBER_INTRO), { timeout: 15_000 }).toBe(true);
     // The mark is on the relic's plinth until it is taken.
     await expect(frame).toHaveAttribute(
       "data-mark",
@@ -725,7 +723,12 @@ export function learnTests(mapId: string): void {
     };
     for (const [index, waypoint] of INTO_THE_CHAMBER.entries()) {
       await onTo(waypoint, `INTO_THE_CHAMBER[${String(index)}]`);
+      // The ghost is heard only once the player is in at the door, not out on the trail.
+      if (index === 0) {
+        expect(await hasSaid(CHAMBER_INTRO)).toBe(false);
+      }
     }
+    await expect.poll(() => hasSaid(CHAMBER_INTRO), { timeout: 15_000 }).toBe(true);
     await onTo(CHAMBER_RELIC, "onto the relic");
     // Taken: the mark moves to the shrine.
     await expect(frame).toHaveAttribute(

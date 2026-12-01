@@ -7,6 +7,8 @@ import {
   type StatusId,
 } from "@vibewars/game-core";
 
+import { SHRINE_SOURCE } from "./shrine-source.js";
+
 /**
  * The Blessing of the shrine (#4553): what the tutorial's holy chamber
  * gives the player's team once its relic is on the shrine. Each blessed
@@ -42,9 +44,6 @@ export const BLESSING_POOL: readonly Blessing[] = [
 
 /** How many of the pool a blessed body holds at once. */
 export const BLESSING_HELD = 4;
-
-/** Who a blessing is from: the shrine, nobody in the match. The effect tooltip names it. */
-export const SHRINE_SOURCE = "shrine";
 
 /** Every attribute at rank 12: what each blessing's numbers are read at. */
 export const BLESSING_RANKS: ReadonlyMap<string, number> = new Map(

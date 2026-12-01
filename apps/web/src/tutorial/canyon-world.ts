@@ -907,9 +907,8 @@ export function bridgeTutor(simulation: MatchSimulation): BridgeTutor {
   };
 }
 
-/** How near its plinth the player takes the relic (#4553), and how far the ghost's voice carries. */
+/** How near its plinth the player takes the relic (#4553). */
 const RELIC_REACH = 28;
-export const GHOST_SPEAKS = 180;
 /** Where the tutor waits in the chamber: just in from its door, east of it, clear of the plinth. */
 const TUTOR_IN_DOOR = vec2(70, 50);
 /** How far north of the chamber's door, on the trail, a seeded start past it puts the pair. */

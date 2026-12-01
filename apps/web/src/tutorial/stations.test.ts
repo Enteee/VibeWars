@@ -16,6 +16,7 @@ import {
   chamberStation,
   callStation,
   climbStation,
+  GHOST_SPEAKS,
   dodgeStation,
   gateStation,
   GATE_REACH,
@@ -428,7 +429,13 @@ describe("climbStation (#3323)", () => {
 });
 
 describe("chamberStation (#4553)", () => {
-  const SITE = { layer: 1, relic: vec2(2448, 2452), shrineAt: vec2(2528, 2552) } as const;
+  const SITE = {
+    layer: 1,
+    relic: vec2(2448, 2452),
+    shrineAt: vec2(2528, 2552),
+    ghost: vec2(2600, 2550),
+  } as const;
+  const BY_THE_GHOST = vec2(SITE.ghost.x, SITE.ghost.y - GHOST_SPEAKS);
 
   it("is done only once the relic is on the shrine", () => {
     const station = chamberStation(SITE);
@@ -454,9 +461,32 @@ describe("chamberStation (#4553)", () => {
     });
   });
 
+  it("holds the ghost's line until the player is near him, on his layer", () => {
+    const runner = createTutorialRunner([chamberStation(SITE)], () => KEYMAP_PRESETS.classic);
+    const far = vec2(SITE.ghost.x, SITE.ghost.y - GHOST_SPEAKS - 1);
+    const looks = [
+      { self: far, relic: "plinth" },
+      { self: BY_THE_GHOST, selfLayer: SITE.layer + 1, relic: "plinth" },
+      { self: BY_THE_GHOST, selfLayer: SITE.layer, relic: "plinth" },
+    ] as const;
+    const said = looks.map((over, at) => runner.tick(view(over), at * ASIDE_MS));
+    expect(said.map((beat) => beat.say?.key)).toEqual([
+      undefined,
+      undefined,
+      "tutorial.chamber.intro",
+    ]);
+    // Unheard, the relic is still marked.
+    expect(said[0]?.highlight).toEqual({ kind: "ground", at: SITE.relic, layer: SITE.layer });
+  });
+
   it("says the pair are blessed before the praise", () => {
     const runner = createTutorialRunner([chamberStation(SITE)], () => KEYMAP_PRESETS.classic);
-    const looks = [{ relic: "plinth" }, { relic: "shrine" }, { relic: "shrine" }] as const;
+    const near = { self: BY_THE_GHOST, selfLayer: SITE.layer };
+    const looks = [
+      { ...near, relic: "plinth" },
+      { ...near, relic: "shrine" },
+      { ...near, relic: "shrine" },
+    ] as const;
     expect(looks.map((over, at) => runner.tick(view(over), at * ASIDE_MS).say?.key)).toEqual([
       "tutorial.chamber.intro",
       "tutorial.chamber.blessed",

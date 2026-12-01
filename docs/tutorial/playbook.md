@@ -150,7 +150,7 @@ fails the tutorial: it hurts, the tutor jokes, the player walks on.
 - **Teach.** Enchantments keep you in the fight. Past the drawbridge, an 8×6 sandstone chamber
   opens south of the trail: fallen soldiers on its floor, one warm light, a relic on a plinth
   by the door and a shrine at the back. A ghostly hero (scenery, not a combatant) stands by the
-  shrine: "Bring the relic to the shrine, traveller, and receive the Blessing of the shrine."
+  shrine. Once the player is within 180 of him, in at the door, he says: "Bring the relic to the shrine, traveller, and receive the Blessing of the shrine."
 - **Do.** Walk over the relic to pick it up; it rides on the player's back. Only the player
   can carry it, and it cannot be dropped. Walk onto the shrine with it; it sits on the shrine.
 - **Check.** The relic is on the shrine. The tutor says first: "You and I have the Blessing of

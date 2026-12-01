@@ -136,6 +136,8 @@ export interface Station {
    * are no reaction: the hint goes on being said after them (#3303).
    */
   readonly asides?: readonly StationAside[];
+  /** Its intro waits until this holds or it is done (#4553): a voice heard only near it. */
+  readonly heard?: (view: TutorialView) => boolean;
   readonly done: (view: TutorialView) => boolean;
 }
 
@@ -556,12 +558,16 @@ export interface ChamberStationSite {
   readonly layer: number;
   readonly relic: Vec2;
   readonly shrineAt: Vec2;
+  readonly ghost: Vec2;
 }
+
+/** How far the chamber's ghost's voice carries (#4553): its line waits until the player is this near. */
+export const GHOST_SPEAKS = 180;
 
 /**
  * The holy chamber (playbook, "The holy chamber", #4553), past the
- * drawbridge: its ghostly hero bids the player bring the relic to the
- * shrine. The player walks over the relic, which they then carry, and
+ * drawbridge: its ghostly hero, once the player comes near, bids them
+ * bring the relic to the shrine. The player walks over the relic, which they then carry, and
  * onto the shrine's mark with it. Done once the relic is on the shrine,
  * with the blessing it gives said first.
  */
@@ -582,6 +588,9 @@ export function chamberStation(site: ChamberStationSite): Station {
         : { kind: "ground", at: site.shrineAt, layer: site.layer },
     // Said as the relic lands, before the praise: the pair are blessed (#4553).
     asides: [{ line: "tutorial.chamber.blessed", when: placed }],
+    heard: (view) =>
+      view.selfLayer === site.layer &&
+      Math.hypot(view.self.x - site.ghost.x, view.self.y - site.ghost.y) <= GHOST_SPEAKS,
     done: placed,
   };
 }
