@@ -165,11 +165,12 @@ describe("StackAtlas (ADR-0057, #4031)", () => {
   it("bakes each distinct look once, a row each; a cape and its colours make a look", () => {
     const { atlas: made, surfaces } = atlas();
     made.bake([FRIEND, FOE, CAPED, FOE, FRIEND]);
-    expect(made.bakedFigures).toBe(3 * LOOK);
+    expect(made.bakedFigures).toBe(3 * LOOK + STACK_BAKED_HEADINGS.length * CAPE_STATES.length);
     expect(new Set([FRIEND, FOE, CAPED].map(stackLookKey)).size).toBe(3);
     const frames = [...(surfaces[0]?.frames.entries() ?? [])];
     const rows = new Set(frames.filter(([name]) => !lying(name)).map(([, y]) => y));
-    expect(rows.size).toBe(3);
+    // Three body rows and the caped look's cape row (#4312).
+    expect(rows.size).toBe(4);
     // Their lying rows share one line, under the first row (#4286).
     const lines = [...new Set(frames.filter(([name]) => lying(name)).map(([, y]) => y))];
     expect(lines).toEqual([Math.min(...rows) + STACK_FRAME_HEIGHT]);
@@ -237,9 +238,10 @@ describe("StackAtlas (ADR-0057, #4031)", () => {
     expect(hang).toMatchObject(stackFrameSize(CAPED.physique));
     expect(hang?.anchorY).toBeLessThan((hang?.feetY ?? 0) - 10);
     // A body wearing none has no cape row.
-    made.bake([FRIEND]);
-    expect(made.capeFrame(FRIEND, 4, "hang")).toBeUndefined();
-    expect(made.bakedFigures).toBe(3 * LOOK + 2 * cape + extra);
+    const bare = atlas().atlas;
+    bare.bake([FRIEND]);
+    expect(bare.capeFrame(FRIEND, 4, "hang")).toBeUndefined();
+    expect(bare.bakedFigures).toBe(LOOK);
   });
 
   it("makes a look of a primary and of a secondary, each its own frames (#4175)", () => {
@@ -621,10 +623,13 @@ describe("StackAtlas creatures (#4171)", () => {
       Math.max(...row.map(([x, , w]) => x + w)) - Math.min(...row.map(([x]) => x)),
       row[0]?.[3] ?? 0,
     ];
-    const standing = boxes.filter(([name]) => !lying(name)).map(([, box]) => box);
+    const caped = (name: string): boolean => name.includes(":cape:");
+    const standing = boxes.filter(([name]) => !lying(name) && !caped(name)).map(([, box]) => box);
     const down = boxes.filter(([name]) => lying(name)).map(([, box]) => box);
-    // Its lying row, beside the others' up the canvas (#4286), uploads as its own rect.
-    expect(surfaces[1]?.rects).toEqual([rect(standing), rect(down)]);
+    const cape = boxes.filter(([name]) => caped(name)).map(([, box]) => box);
+    // Its lying row, beside the others' up the canvas (#4286), and its cape
+    // row (#4312) upload as rects of their own.
+    expect(surfaces[1]?.rects).toEqual([rect(standing), rect(down), rect(cape)]);
     expect(rect(down)[0]).toBeGreaterThan(0);
   });
 
@@ -683,21 +688,23 @@ describe("StackAtlas in steps (#4289)", () => {
     expect(surfaces).toHaveLength(1);
     const tasks = drain(made, queued, () => surfaces[0]);
     // A frame takes 1 ms, so a task draws until 4 ms have passed: 4 frames.
-    expect(tasks).toHaveLength(Math.ceil((3 * LOOK) / STACK_BAKE_STEP_MS));
+    const cape = STACK_BAKED_HEADINGS.length * CAPE_STATES.length;
+    expect(tasks).toHaveLength(Math.ceil((3 * LOOK + cape) / STACK_BAKE_STEP_MS));
     expect(tasks.slice(0, -1).every((task) => task.figures === STACK_BAKE_STEP_MS)).toBe(true);
     // An upload regenerates the whole atlas's mipmaps: once a row, as it
     // lands, the row and nothing more, never once a task; a look's lying
-    // row is a row of its own (#4286).
-    expect(tasks.reduce((sum, task) => sum + task.rects, 0)).toBe(6);
+    // row is a row of its own (#4286), and so is a cape's (#4312).
+    expect(tasks.reduce((sum, task) => sum + task.rects, 0)).toBe(7);
     const down = lyingFrameSize(FRIEND);
-    expect(surfaces[0]?.rects.map(([, , width, height]) => [width, height])).toEqual(
-      Array.from({ length: 3 }, () => [
+    expect(surfaces[0]?.rects.map(([, , width, height]) => [width, height])).toEqual([
+      ...Array.from({ length: 3 }, () => [
         [FRAMES * STACK_FRAME_WIDTH, STACK_FRAME_HEIGHT],
         [LYING * down.width, down.height],
       ]).flat(),
-    );
-    expect(made.bakedFigures).toBe(3 * LOOK);
-    expect(surfaces[0]?.frames.size).toBe(3 * LOOK);
+      [cape * STACK_FRAME_WIDTH, STACK_FRAME_HEIGHT],
+    ]);
+    expect(made.bakedFigures).toBe(3 * LOOK + cape);
+    expect(surfaces[0]?.frames.size).toBe(3 * LOOK + cape);
     expect(surfaces).toHaveLength(1);
     await expect(done).resolves.toBeUndefined();
   });

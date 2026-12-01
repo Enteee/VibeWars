@@ -156,26 +156,6 @@ describe("sprite-stack (ADR-0057, #4031)", () => {
     expect(lifted("contact-a", "visor")).toEqual([0, 0]);
   });
 
-  it("sways its cape out behind as it walks, the hem the most, to one side as it passes", () => {
-    const capes = (pose: (typeof STACK_POSES)[number]) =>
-      stackSlices(pose, WARRIOR_OUTFIT, undefined, AVERAGE_BODY)
-        .filter((slice) => slice.tone === "cape")
-        .map((slice) => {
-          const points = slice.parts[0] ?? [];
-          return {
-            x: points.reduce((sum, p) => sum + p.x, 0) / points.length,
-            y: points.reduce((sum, p) => sum + p.y, 0) / points.length,
-          };
-        });
-    const [hem, ...above] = capes("contact-a");
-    const [standingHem] = capes("stand");
-    expect(hem?.x).toBeLessThan((standingHem?.x ?? 0) - 0.1);
-    expect(hem?.y).toBeCloseTo(0);
-    expect(above.at(-1)?.x).toBeGreaterThan(hem?.x ?? 0);
-    expect(capes("pass-a")[0]?.y).toBeGreaterThan(0.1);
-    expect(capes("pass-b")[0]?.y).toBeLessThan(-0.1);
-  });
-
   it("turns in the nearest of sixteen heading buckets (#4060)", () => {
     expect(STACK_HEADINGS).toBe(16);
     expect(headingBucket(0)).toBe(0);
@@ -432,7 +412,8 @@ describe("sprite-stack (ADR-0057, #4031)", () => {
   });
 
   it("keeps the body's frames as they were when lifts replaced `same` (#4171)", () => {
-    // FNV-1a of the stand and contact-a layers, measured before the change.
+    // FNV-1a of the stand and contact-a layers, measured before the change;
+    // contact-a again when its cape stopped swaying with the walk (#4312).
     const fingerprint = (pose: (typeof STACK_POSES)[number]): number => {
       const tones = stackTones(
         0x3366cc,
@@ -456,7 +437,7 @@ describe("sprite-stack (ADR-0057, #4031)", () => {
       return hash;
     };
     expect(fingerprint("stand")).toBe(1718110711);
-    expect(fingerprint("contact-a")).toBe(47814412);
+    expect(fingerprint("contact-a")).toBe(1771380668);
   });
 
   describe("height and build (#4176)", () => {
