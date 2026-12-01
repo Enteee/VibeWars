@@ -6,22 +6,11 @@ import type { Point } from "./weapon-mark-geometry.js";
 
 /**
  * A prop the scene draws (#3326): scenery only, such as the tutorial's
- * sleeping guard or its parasol (#3332). Nothing in the simulation knows
+ * parasol (#3332) or its mist gate (#3334). Nothing in the simulation knows
  * it is there, so it cannot be clicked, targeted or hurt. Client-only and
  * yours alone.
  */
-export type TutorialProp = SleeperProp | ParasolProp | MistGateProp;
-
-/** The tutorial's sleeping guard (#3326), lying on top of a wall. */
-export interface SleeperProp {
-  readonly id: string;
-  readonly kind: "sleeper";
-  readonly position: Vec2;
-  /** The map layer whose wall it lies on top of, lifted by both heights. */
-  readonly layer: number;
-  /** The way its body lies, in radians. */
-  readonly facing: number;
-}
+export type TutorialProp = ParasolProp | MistGateProp;
 
 /**
  * The tutorial's parasol and deck chair (#3332), standing on the ground
@@ -37,123 +26,10 @@ export interface ParasolProp {
 }
 
 /** One stroke of any prop, in world units, for the scene to paint in its light. */
-export type PropCommand = SleeperCommand | ParasolCommand | MistGateCommand;
-
-/** One stroke of the sleeper, in world units, for the scene to paint in its light. */
-export type SleeperCommand =
-  /** The lantern's warm pool at its feet, unlit by the scene: it is the light. */
-  | {
-      readonly kind: "glow";
-      readonly at: Vec2;
-      readonly radius: number;
-      readonly colour: number;
-      readonly alpha: number;
-    }
-  /**
-   * The body (#3791): a foe's disc, as the body painter draws every
-   * fighter, lit where it lies; no cape, no weapon mark, no name or bar.
-   */
-  | {
-      readonly kind: "body";
-      readonly at: Vec2;
-      readonly radius: number;
-      readonly team: "enemy";
-      readonly facing: number;
-    }
-  /** A "z": three strokes in a box `size` wide, its middle at `at`. */
-  | {
-      readonly kind: "z";
-      readonly at: Vec2;
-      readonly size: number;
-      readonly colour: number;
-      readonly alpha: number;
-    };
+export type PropCommand = ParasolCommand | MistGateCommand;
 
 /** A fighter's disc, as the arena draws every body. */
 export const BODY_RADIUS = RULESET.collision.playerRadius;
-/** The lantern's light: warm, dim, a pool round the feet. */
-export const SLEEPER_GLOW = 0xffb25a;
-const GLOW_RADIUS = 46;
-const GLOW_ALPHA = 0.22;
-/** The z's are pale, so they read over the ground at game size. */
-const Z_COLOUR = 0xf4f1ea;
-/** How many z's drift at once, and how long one takes to rise and fade. */
-export const SLEEPER_ZS = 3;
-export const SLEEPER_Z_SECONDS = 2;
-/** How far a z rises while it fades. */
-export const SLEEPER_Z_RISE = 32;
-/** How big a z is when it is born: it grows a third as it rises. */
-export const SLEEPER_Z_SIZE = 14;
-/** How thick a z is stroked, in world units. */
-export const SLEEPER_Z_WIDTH = 2.5;
-
-/**
- * The sleeper at `position` at `seconds` on the scene's clock: the
- * lantern's glow at its back, behind `facing`, its foe's disc, then the
- * z's over the disc, each rising `SLEEPER_Z_RISE`
- * and fading over `SLEEPER_Z_SECONDS`, staggered by a third. Under reduced
- * motion two z's stand still.
- */
-export function sleeperCommands(
-  position: Vec2,
-  facing: number,
-  seconds: number,
-  reducedMotion: boolean,
-): readonly SleeperCommand[] {
-  const along = (units: number): Vec2 => ({
-    x: position.x + units * Math.cos(facing),
-    y: position.y + units * Math.sin(facing),
-  });
-  const glow: SleeperCommand = {
-    kind: "glow",
-    at: along(-BODY_RADIUS),
-    radius: GLOW_RADIUS,
-    colour: SLEEPER_GLOW,
-    alpha: GLOW_ALPHA,
-  };
-  const body: SleeperCommand = {
-    kind: "body",
-    at: position,
-    radius: BODY_RADIUS,
-    team: "enemy",
-    facing,
-  };
-  const zFrom = {
-    x: position.x + BODY_RADIUS,
-    y: position.y - BODY_RADIUS - SLEEPER_Z_SIZE / 2,
-  };
-  if (reducedMotion) {
-    return [
-      glow,
-      body,
-      { kind: "z", at: zFrom, size: SLEEPER_Z_SIZE, colour: Z_COLOUR, alpha: 0.9 },
-      {
-        kind: "z",
-        at: { x: zFrom.x + 8, y: zFrom.y - SLEEPER_Z_RISE / 2 },
-        size: SLEEPER_Z_SIZE * 1.2,
-        colour: Z_COLOUR,
-        alpha: 0.7,
-      },
-    ];
-  }
-  const zs = Array.from({ length: SLEEPER_ZS }, (_, k): SleeperCommand => {
-    const age = sleeperZAge(seconds, k);
-    return {
-      kind: "z",
-      at: { x: zFrom.x + 10 * age, y: zFrom.y - SLEEPER_Z_RISE * age },
-      size: SLEEPER_Z_SIZE * (1 + 0.3 * age),
-      colour: Z_COLOUR,
-      alpha: 1 - age,
-    };
-  });
-  return [glow, body, ...zs];
-}
-
-/** How far through its rise the `k`th z is at `seconds`, 0 to 1. */
-export function sleeperZAge(seconds: number, k: number): number {
-  const phase = seconds / SLEEPER_Z_SECONDS + k / SLEEPER_ZS;
-  return phase - Math.floor(phase);
-}
 
 /** One stroke of the parasol, in world units, for the scene to paint in its light. */
 export type ParasolCommand =

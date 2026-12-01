@@ -18,7 +18,7 @@ import { isTouchOnly } from "../input/touch-only.js";
 import { startMatchView, type MatchView } from "../match-view.js";
 import type { OptionsOwner } from "../ui/options-sections.js";
 import type { GoalMark } from "../render/goal-mark.js";
-import type { MistGateProp, ParasolProp, SleeperProp } from "../render/tutorial-props.js";
+import type { MistGateProp, ParasolProp } from "../render/tutorial-props.js";
 import {
   NO_PROFESSIONS,
   createLocalConnection,
@@ -106,14 +106,6 @@ import {
 
 /** A long frame is not caught up on, as in the splash fight. */
 const MAX_STEP_SECONDS = 0.1;
-/** Station 11's guard (#3326), asleep on the rock over the tunnel's middle. */
-const SLEEPER: SleeperProp = {
-  id: "tutorial-sleeper",
-  kind: "sleeper",
-  position: TUNNEL.sleeper,
-  layer: TUNNEL.above,
-  facing: 0,
-};
 /** The parasol and deck chair (#3332), scenery in the bay off the junction's south arm (#3792). */
 const PARASOL: ParasolProp = {
   id: "tutorial-parasol",
@@ -415,13 +407,9 @@ export async function startTutorialSession(
         tutorial: {
           party: [SELF_ID, TUTOR_ID],
           goals,
-          // The guard asleep over the tunnel (#3326), only while station 11
-          // runs; the parasol in its bay (#3332) and the mist gate (#3334)
+          // The parasol in its bay (#3332) and the mist gate (#3334)
           // wherever the canyon is.
-          props: () => [
-            ...(stage.name === "canyon" ? [MIST_GATE, PARASOL] : []),
-            ...(running === "tunnel" ? [SLEEPER] : []),
-          ],
+          props: () => (stage.name === "canyon" ? [MIST_GATE, PARASOL] : []),
           onWalk: (below) => {
             belowClicked = below;
           },

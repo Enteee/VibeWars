@@ -20,6 +20,7 @@ import {
   LEDGE,
   RAT_AGGRO,
   RAT_POCKET,
+  TUNNEL,
   badGroundTutor,
   bridgeAcrossStart,
   callTutor,
@@ -32,6 +33,7 @@ import {
   ledgeFootStart,
   gateStart,
   wallStart,
+  tunnelTutor,
   wallTutor,
 } from "./canyon-world.js";
 import { DODGE_REACH } from "./dodge-count.js";
@@ -514,6 +516,66 @@ describe("callTutor (#3331)", () => {
     simulation.remove(second);
     tutor.step(undefined, none);
     expect(simulation.get("tutorial-call-rat-3")?.position).toEqual(CALL_RATS.extra);
+  });
+});
+
+describe("tunnelTutor (#3326, #4555)", () => {
+  const RADIUS = MINIMAL_GW_INSPIRED_PVP_V1.collision.playerRadius;
+  const lava = (TUTORIAL_CANYON.zones ?? []).filter(
+    ({ kind, layer }) => kind === "molten" && layer === TUNNEL.under,
+  );
+  /** How far `point` is from the outline of `area`, 0 inside it. */
+  const fromLava = (point: Vec2, area: (typeof lava)[number]["area"]): number => {
+    if (pointInShape(point, area)) {
+      return 0;
+    }
+    const corners = shapeVertices(area);
+    return Math.min(
+      ...corners.map((a, k) => {
+        const b = corners[(k + 1) % corners.length] ?? a;
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const t = Math.max(
+          0,
+          Math.min(1, ((point.x - a.x) * dx + (point.y - a.y) * dy) / (dx * dx + dy * dy)),
+        );
+        return Math.hypot(point.x - (a.x + t * dx), point.y - (a.y + t * dy));
+      }),
+    );
+  };
+
+  it("has lava on the tunnel's floor", () => {
+    expect(
+      lava.some(({ area }) => pointInShape(polygonCentre(shapeVertices(area)), TUNNEL.footprint)),
+    ).toBe(true);
+  });
+
+  it("walks the tutor through the tunnel to beside the mark, never within a body of its lava", () => {
+    const build = houseBuild(PLAYER_PROFESSION);
+    const { simulation } = canyonWorld("tunnel-test", build, build, {
+      position: vec2(2440, 880),
+      layer: TUNNEL.under,
+      ratsSlain: true,
+    });
+    const tutor = tunnelTutor(simulation);
+    let closest = Infinity;
+    let at: Vec2 | undefined;
+    for (let walked = 0; walked < 60; walked += TICK) {
+      simulation.step(TICK);
+      tutor.step();
+      const body = simulation.get(TUTOR_ID);
+      at = body?.position;
+      if (body?.layer === TUNNEL.under) {
+        for (const { area } of lava) {
+          closest = Math.min(closest, fromLava(body.position, area));
+        }
+      }
+    }
+    expect(closest).toBeLessThan(Infinity);
+    expect(closest).toBeGreaterThanOrEqual(RADIUS);
+    expect(
+      Math.hypot((at?.x ?? 0) - TUNNEL.eastTop.x, (at?.y ?? 0) - TUNNEL.eastTop.y),
+    ).toBeLessThan(40);
   });
 });
 

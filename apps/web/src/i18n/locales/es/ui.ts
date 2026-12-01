@@ -1851,11 +1851,12 @@ export default {
   "tutorial.touch.wallHint": "Primero toca el muro, luego golpéalo.",
   "tutorial.touch.wallHow": "Toca el muro y vuelve a tocarlo para golpearlo.",
   "tutorial.touch.wallIntro": "Un muro bloquea el sendero. Tócalo y golpéalo.",
-  "tutorial.tunnel.hint": "Baja los escalones, cruza el túnel, hasta la marca.",
+  "tutorial.tunnel.hint": "Baja los escalones, cruza el túnel, hasta la marca. No pises la lava.",
   "tutorial.tunnel.how":
     "Haz clic en los escalones de bajada y luego en la marca tras el otro extremo.",
-  "tutorial.tunnel.intro": "Chis. No lo despiertes. Vamos por debajo.",
-  "tutorial.tunnel.praise": "Ni un ruido. Los túneles te ocultan de quien está arriba.",
+  "tutorial.tunnel.intro": "Por el túnel. Cuidado con la lava.",
+  "tutorial.tunnel.praise":
+    "Los túneles te ocultan de quien esté arriba, y la lava se queda abajo.",
   "tutorial.tutor": "Tutor",
   "tutorial.walk.hint": "¡Aquí! Pisa la marca brillante.",
   "tutorial.walk.how": "Clic izquierdo en el suelo, o camina con {keys}.",

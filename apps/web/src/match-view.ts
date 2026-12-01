@@ -220,7 +220,7 @@ export type MatchViewOptions =
       readonly tutorial?: {
         readonly party: readonly string[];
         readonly goals: () => readonly GoalMark[];
-        /** Scenery it lays on the map (#3326), such as a sleeping guard. */
+        /** Scenery it lays on the map (#3326), such as a parasol. */
         readonly props: () => readonly TutorialProp[];
         /** Each walk a click sends, and whether it was an Alt walk, to the ground below (#3323). */
         readonly onWalk: (below: boolean) => void;

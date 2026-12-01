@@ -145,15 +145,16 @@ fails the tutorial: it hurts, the tutor jokes, the player walks on.
   from the ground, the tutor says once: "You can't see it from down here. Get up on the
   ledge."
 
-## 11. Sneak through the tunnel
+## 11. Through the tunnel
 
-![Station 11: a tunnel under a sleeping guard, a dotted path in](img/11-tunnel.png)
+![Station 11: a tunnel under the rock, a dotted path in](img/11-tunnel.png)
 
-- **Teach.** A tunnel is a path under the rock, and the guard above it does not see in. The
-  tutor: "Shh. Don't wake them."
-- **Do.** Walk through the tunnel without leaving it.
-- **Check.** The player came out the far side. No stealth system is needed: the guard is
-  scenery, and the tunnel is a layer under the rock (the build card decides).
+- **Teach.** A tunnel is a path under the rock, out of sight of whoever is above. Lava runs
+  along the north side of its floor (#4555), and the tutor says: "Through the tunnel. Mind the
+  lava."
+- **Do.** Walk through the tunnel without leaving it, along the lane the lava leaves.
+- **Check.** The player came out the far side. The lava is a standing `molten` zone that burns
+  like any other, and the tunnel is a layer under the rock.
 
 ## 12. Call a target
 
