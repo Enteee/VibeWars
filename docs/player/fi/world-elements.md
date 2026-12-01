@@ -117,12 +117,12 @@ muuta kantamaasi eikä vahinkoasi.
 
 ## Tunnelit
 
-![Ylhäältä tunnelin paljastaa sauma, jossa on ritiläaukkoja; katkoviivarengas on pelaaja sen sisällä](../img/layers-tunnel.png)
+![Kun Alt on painettuna, viiva näyttää, missä tunneli kulkee; katkoviivarengas on pelaaja sen sisällä](../img/layers-tunnel.png)
 
-Jotkin käytävät kulkevat maan alla. Ylhäältä upotettu sauma
-ritiläaukkoineen näyttää, missä sellainen kulkee, ja sen kummankin pään
-valot ovat samanlaiset: menet alas lämpimän valon luota ja tulet ylös
-lämpimän valon luota.
+Jotkin käytävät kulkevat maan alla. Pidä **Alt** painettuna tai
+kosketusnäytöllä sormea painettuna, niin näet, missä ne kulkevat.
+Tunnelin kummankin pään valot ovat samanlaiset: menet alas lämpimän
+valon luota ja tulet ylös lämpimän valon luota.
 
 ## Sää ja tunnelma
 

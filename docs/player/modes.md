@@ -326,7 +326,7 @@ above the teams, shows only maps made for that size, and a size the map does not
 moves the lobby to the first map that does. It never goes below a side's
 players, and a side that has as many players as the team size takes
 nobody more. A 1v1 lists all your characters, team members labelled with
-their team: click one to play it, or wait and play your active character.
+their team, your active one marked: click one to play it.
 **Leave** on your team
 takes you off it without leaving the lobby.
 A queued party ([Find a match](getting-started.md#host-or-join-a-match)
@@ -339,8 +339,8 @@ that has waited 30 s plays warmups against bots, still in the queue, until
 a team is found ([warmups](getting-started.md#host-or-join-a-match)).
 Once everyone in the party has left a warmup, it ends and no new one starts
 on its own: the host presses **Start warmup now** to play another.
-Each stage lasts 30 seconds and ends early once everyone in the Team
-Lobby is ready. Voting and taking a seat mark you ready.
+Each stage ends once everyone in the Team Lobby is ready, however long
+that takes: there is no clock. Voting and taking a seat mark you ready.
 
 ![Team Arena: the Team size arrows at the foot of the rail, and your lobby's team to join](img/team-arena-1.png)
 
@@ -355,29 +355,32 @@ returns you to the lobby, and saving your proposed build proposes it
 again as it is now. Esc closes the drawer. Only your Team Builds of that size and with
 no problems are listed; the drawer says how many of other sizes it
 leaves out. Anyone may vote for one of their
-side's proposals, their own included. Each proposal is a card
+side's proposals, their own included, or for **Random preset team**,
+always the last card, even when nobody proposed. Each proposal is a card
 showing each member holding its weapons, with its skills, and the
 initials of who voted for it: click a card to vote, or another to
 change your vote; a vote cannot be taken back. Nothing is proposed for you: the menu only
 makes and edits Team Builds. A new proposal replaces your old one, and
 the votes for it go back to none. The most votes wins. On a tie the captain's
 vote decides: the host on the host's side, the earliest to
-join on the other. With proposals and no votes, one is picked at random.
-With no proposal, the side plays a random preset team of its size, the
-kind Team Builder starts you with; a side of one plays a random starter
-build. A queued party whose team plan is not accepted (a seat missing, an
+join on the other. Otherwise one of the tied is picked at random.
+If Random preset team wins, or the side has no player, the side plays a
+random preset team of its size, the kind Team Builder starts you with; a
+side of one plays a random starter build. A queued party whose team plan is not accepted (a seat missing, an
 illegal build) also plays a random preset team, and is told so as the
 match opens. Each side rolls its own, so both may play the same one.
 Neither side sees the other's proposals, votes or choice.
 
 **Claim.** The chosen build's characters are seats, each the character
 holding its weapons over its skills: click a free seat
-to take it, or another free one to move, first come, first served, one each. Whoever claimed nothing gets the first free one, and
+to take it, or another free one to move, first come, first served, one each. The claim waits until every player has a seat, and
 bots play the rest, under their character's name. Then the match starts, or a queued party
 joins the queue.
 
 Anyone who leaves during the Team Lobby leaves their character to a bot,
-so the side keeps its size. Someone joining then only watches.
+so the side keeps its size, and the stage no longer waits for them.
+Someone who loses their connection is waited for 30 seconds, then
+counts as having left. Someone joining then only watches.
 
 After a queued team match, its winners queue again on their own after
 20 seconds, and its losers (a draw too) return to the menu; a coded
@@ -488,9 +491,12 @@ get one wrong; nothing checks them against the match.
 
 See them on the **Matches** page, below Team Builder: the 50 most recent from the past 7 days,
 newest first, with new ones appearing as they are played. A row is one
-line: each team's players as their primary profession's icon (hover for
-the name), two teams or three, the winner underlined, and the map,
-duration and when. Every row is marked **host-reported**. Click one to
+line: the humans who played, each as their signet and primary
+profession's icon, no names and no bots. The winners come first,
+underlined, then a divider and the losers, dimmed; a draw shows each team
+in turn. A side with more than fit ends in **+N** for the rest: one a
+side on a phone, more as the row widens, up to eight. Then the map, duration and when; a phone
+leaves the duration to the opened row and shortens when to 5m or 2h. Every row is marked **host-reported**. Click one to
 see the teams, one tab each, the winner's first: the team card. **Clone** copies a team from
 a finished match into your Team Builds, each player's build under
 their name, and opens it. On a 1v1 side, Clone saves the player's build as a new character and opens that, because a Team Build is 2, 4 or 8.

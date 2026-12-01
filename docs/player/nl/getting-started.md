@@ -10,7 +10,7 @@ Zonder hardwareversnelling van de graphics wordt de arena zonder lichten en scha
 
 ## De tutorial
 
-De eerste keer dat je VibeWars opent, biedt het een korte tutorial aan: een wandeling door een kloof die je leert bewegen en vechten. Daarna gaat hij verder in het menu, stap voor stap: verander de specialisatie van je personage, stel een team van twee samen, bekijk waar elke modus voor is en zet dat team in de wachtrij voor een eerste 2v2-match in de Team Arena. Zolang een stap naar een knop wijst, is de rest van het menu gedimd. Je kunt de tutorial altijd overslaan met **Tutorial overslaan**. Je kunt hem altijd opnieuw spelen via **Help → Tutorial opnieuw starten**, in het menu.
+De eerste keer dat je VibeWars opent, biedt het een korte tutorial aan: een wandeling door een kloof die je leert bewegen en vechten. Daarna gaat hij verder in het menu, stap voor stap: verander de specialisatie van je personage, stel een team van twee samen, bekijk waar elke modus voor is en zet dat team in de wachtrij voor een eerste 2v2-match in de Team Arena. Zolang een stap naar een knop wijst, is de rest van het menu gedimd. Je kunt de tutorial altijd overslaan met **Tutorial overslaan**. Je kunt hem altijd opnieuw spelen via **Help → Tutorial opnieuw starten**, in het menu. De wandeling door de kloof eindigt met een laatste gevecht dat hooguit twee minuten duurt. Heeft dan nog niemand gewonnen, dan eindigt het in een gelijkspel.
 
 ## De modusbalk
 
@@ -35,6 +35,7 @@ daarnaar genoemd.
 2. Kies een **primaire klasse**, wat je personage vooral is, en een
    **secundaire klasse**, die je zijn skills leent maar niet zijn primaire
    attribuut.
+   In een match toont de badge boven elk personage het icoon van zijn primaire klasse in de kleur van zijn secundaire klasse.
 3. Vul de **Skillbalk** met acht skills uit de skillbibliotheek.
 4. Besteed je **attribuutpunten**. Een attribuut maakt de skills die het
    gebruiken sterker; de getallen in de beschrijving van een skill veranderen
@@ -169,8 +170,9 @@ Capture Points-maps, en **GvG** die van de Guild Battle. **Gehost spel** biedt
 elke map, en de host ervan kiest er een boven de teams. Je **Teambuilds** staan alleen op **Teambouwer**, en je kiest er geen
 voor de lobby. Als de host bij **Gehost spel** start, opent de lobby de
 [Teamlobby](modes.md#teamlobby): stel daar een Teambuild voor, klik op een
-kaart, die de wapens en skills van elk lid toont, om erop te stemmen, en klik
-dan op een stoel om een van de personages te nemen. Stoelen tonen de spelers en
+kaart, die de wapens en skills van elk lid toont, om erop te stemmen, of stem op **Willekeurig presetteam**, en klik
+dan op een stoel om een van de personages te nemen. Elke stap wacht tot
+elke speler hem gedaan heeft. Stoelen tonen de spelers en
 hun klassen; de naam van een personage staat in de match.
 
 Op **Team Arena** (2, 4 of 8 per kant, de **Teamgrootte** van de host),
@@ -207,9 +209,10 @@ zoals `AshenWolf`; typ eroverheen om hem te wijzigen. Laat je hem leeg, dan
 speel je als `Speler`. Typ ernaast een **Gildetag** van 2 tot 4 letters of
 cijfers, en iedereen ziet die achter je naam, zoals `Ente [VIBE]`. Met een tag
 verschijnt daaronder de ontwerper voor je **Gildecape**: kies elke cape- en
-randkleur die je wilt, teken een embleem, en je lichaam draagt de cape in elke match: hij vouwt
-tot een dunne band op je rand als je stilstaat en wappert achter je aan als je
-beweegt. Het embleem staat op de achterkant van de cape zodra je figuur zich
+randkleur die je wilt, teken een embleem, en je lichaam draagt de cape in elke match: hij hangt
+van je schouders als je stilstaat en wiegt wat in de wind, wappert achter je aan als je
+beweegt, verder naarmate je sneller gaat, zwaait laat mee als je draait en zwaait naar
+voren als je stopt. Het embleem staat op de achterkant van de cape zodra je figuur zich
 van de camera afkeert. Ook je personages in het menu laten hem zien. **Geen cape** doet hem
 af. Een kleur die te dicht bij het blauw van je team of het rood van je tegenstanders ligt, wordt bij het tekenen een beetje daarvan weggeschoven, zodat geen cape op een team lijkt.
 

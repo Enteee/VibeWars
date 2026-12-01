@@ -46,6 +46,7 @@ Estas teclas são fixas:
 
 - **Clique esquerdo** no chão para andar até lá. Sem Shift, o botão esquerdo só anda.
 - Nos mapas com plataformas elevadas, o clique esquerdo vai para a superfície que vês e **Alt + clique esquerdo** para o chão por baixo. Um anel sob o cursor indica uma plataforma; um tracejado, o chão. Sobre um túnel, um clique esquerdo vai para o nível em que estás. **Alt + clique esquerdo** nunca vai acima do nível em que estás: a partir do chão vai para o túnel, e num túnel fica lá.
+- Segure **Alt** para ver os túneis sob o chão.
 
 ![Um anel contínuo marca um clique na plataforma, um tracejado um clique no chão por baixo](../img/alt-click.png)
 
@@ -87,6 +88,7 @@ Em um celular ou tablet, em uma partida e no campo de treino:
   em você mesmo anda até aquele ponto, ou mira o suporte da bandeira ou a
   alavanca em que você está.
 - **Toque e segure** para andar até o chão sob uma saliência ou ponte, como Alt+clique.
+- **Tocar e segurar** também mostra os túneis sob o chão.
 - **Arraste** um dedo para olhar ao redor; solte e a visão desliza de volta
   para você. **Pince** para dar zoom.
 - **Toque** em uma habilidade da barra para usá-la no seu alvo.

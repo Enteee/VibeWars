@@ -123,12 +123,13 @@ Reichweite noch deinen Schaden.
 
 ## Tunnel
 
-![Von oben zeigt eine Naht mit Gitterschlitzen einen Tunnel; der gestrichelte Ring ist ein Spieler darin](../img/layers-tunnel.png)
+![Mit gehaltener Alt-Taste zeigt eine Linie, wo ein Tunnel verläuft; der gestrichelte Ring ist ein Spieler darin](../img/layers-tunnel.png)
 
-Manche Durchgänge verlaufen unter der Erde. Von oben zeigt eine
-eingelassene Fuge mit Gitterschlitzen, wo einer verläuft, und die
-Lichter an seinen beiden Enden passen zusammen: Gehst du bei einem
-warmen Licht hinunter, kommst du bei einem warmen Licht wieder heraus.
+Manche Durchgänge verlaufen unter der Erde. Halte **Alt** oder auf einem
+Touchscreen den Finger gedrückt, um zu sehen, wo sie verlaufen. Die
+Lichter an den beiden Enden eines Tunnels passen zusammen: Gehst du bei
+einem warmen Licht hinunter, kommst du bei einem warmen Licht wieder
+heraus.
 
 ## Zugbrücken, Seilbrücken und verborgene Durchgänge
 

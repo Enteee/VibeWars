@@ -10,7 +10,7 @@ Ohne Hardwarebeschleunigung der Grafik wird die Arena ohne ihre Lichter und Scha
 
 ## Das Tutorial
 
-Beim ersten Öffnen bietet dir VibeWars ein kurzes Tutorial an: einen Gang durch eine Schlucht, der dir Bewegen und Kämpfen beibringt. Danach geht es im Menü weiter, Schritt für Schritt: Ändere die Ausrichtung deines Charakters, bau ein Team aus zwei, sieh dir an, wofür jeder Modus da ist, und stell dieses Team für ein erstes 2v2-Match in der Teamarena in die Warteschlange. Solange ein Schritt auf ein Bedienelement zeigt, ist der Rest des Menüs abgedunkelt. Mit **Tutorial überspringen** kannst du jederzeit aussteigen. Im Menü kannst du es jederzeit über **Hilfe → Tutorial neu starten** noch einmal spielen.
+Beim ersten Öffnen bietet dir VibeWars ein kurzes Tutorial an: einen Gang durch eine Schlucht, der dir Bewegen und Kämpfen beibringt. Danach geht es im Menü weiter, Schritt für Schritt: Ändere die Ausrichtung deines Charakters, bau ein Team aus zwei, sieh dir an, wofür jeder Modus da ist, und stell dieses Team für ein erstes 2v2-Match in der Teamarena in die Warteschlange. Solange ein Schritt auf ein Bedienelement zeigt, ist der Rest des Menüs abgedunkelt. Mit **Tutorial überspringen** kannst du jederzeit aussteigen. Im Menü kannst du es jederzeit über **Hilfe → Tutorial neu starten** noch einmal spielen. Der Weg durch die Schlucht endet mit einem letzten Kampf, der höchstens zwei Minuten dauert. Hat bis dahin niemand gewonnen, endet er unentschieden.
 
 ## Die Modus-Leiste
 
@@ -35,6 +35,7 @@ PvX-Build, nach ihm benannt.
 1. Drück **Neuer Charakter**.
 2. Wähle eine **Primärklasse**, das, was dein Charakter hauptsächlich ist, und eine
    **Sekundärklasse**, die dir ihre Skills leiht, aber nicht ihr Primärattribut.
+   Im Match zeigt das Abzeichen über jedem Charakter das Symbol seiner Primärklasse in der Farbe seiner Sekundärklasse.
 3. Fülle die **Skill-Leiste** mit acht Skills aus der Skill-Bibliothek.
 4. Vergib deine **Attributpunkte**. Ein Attribut macht die Skills stärker, die es
    nutzen; die Zahlen in der Beschreibung eines Skills ändern sich, während du
@@ -163,7 +164,9 @@ Gildenschlacht. **Gehostetes Spiel** bietet jede Karte, und sein Host wählt ein
 im **Team-Editor**, und du wählst keinen vor der Lobby. Bei **Gehostetes Spiel** öffnet die
 Lobby beim Start des Hosts die [Team-Lobby](modes.md#team-lobby): Schlage dort einen
 Team-Build vor, klick auf eine Karte, die die Waffen und Skills jedes Mitglieds zeigt, um
-für einen zu stimmen, und klick dann auf einen Platz, um einen seiner Charaktere zu nehmen.
+für einen zu stimmen, oder stimm für **Zufälliges vorgefertigtes Team**, und klick dann auf
+einen Platz, um einen seiner Charaktere zu nehmen. Jeder Schritt wartet, bis alle Spieler
+ihn erledigt haben.
 Die Plätze zeigen die Spieler und ihre Klassen; der Name eines Charakters erscheint im Match.
 
 In der **Teamarena** (2, 4 oder 8 pro Seite, die **Teamgröße** des Hosts), im **Aufstieg
@@ -199,8 +202,9 @@ wie `AshenWolf`; tippe darüber, um ihn zu ändern. Bleibt er leer, spielst du a
 Tippe daneben ein **Gildenkürzel** aus 2 bis 4 Buchstaben oder Ziffern ein, und alle sehen
 es hinter deinem Namen, etwa `Ente [VIBE]`. Mit Kürzel erscheint darunter der Designer für
 den **Gildenumhang**: Wähle eine beliebige Umhang- und Saumfarbe, zeichne ein Emblem, und dein Körper trägt den
-Umhang in jedem Match: Er faltet sich an deinem Rand zu einem schmalen Band, wenn du stehst,
-und weht hinter dir, wenn du läufst. Sein Emblem zeigt sich auf der Rückseite des Umhangs,
+Umhang in jedem Match: Er hängt dir von den Schultern, wenn du stehst, und wiegt sich
+leicht im Wind, weht hinter dir, wenn du läufst, umso weiter, je schneller du bist, schwingt
+verspätet herum, wenn du dich drehst, und schwingt nach vorn, wenn du anhältst. Sein Emblem zeigt sich auf der Rückseite des Umhangs,
 sobald sich deine Figur von der Kamera abwendet. Deine Charaktere im Menü zeigen ihn auch. **Kein Umhang**
 nimmt ihn ab. Eine Farbe, die dem Blau deines Teams oder dem Rot deiner Gegner zu nahe ist, wird beim Zeichnen ein wenig davon weggerückt, damit kein Umhang wie ein Team aussieht.
 

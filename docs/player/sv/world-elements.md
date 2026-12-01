@@ -119,11 +119,11 @@ räckvidd eller din skada.
 
 ## Tunnlar
 
-![Uppifrån markerar en fog med gallerspringor en tunnel; den streckade ringen är en spelare nere i den](../img/layers-tunnel.png)
+![Med Alt nedtryckt visar en linje var en tunnel går; den streckade ringen är en spelare nere i den](../img/layers-tunnel.png)
 
-En del gångar går under marken. Uppifrån visar en försänkt fog med
-gallerspringor var en sådan går, och ljusen i dess två ändar matchar:
-går du ner vid ett varmt ljus kommer du upp vid ett varmt ljus.
+Vissa passager går under marken. Håll ned **Alt**, eller tryck och håll
+på en pekskärm, för att se var de går. Ljusen i en tunnels två ändar hör
+ihop: går du ner vid ett varmt ljus kommer du upp vid ett varmt ljus.
 
 ## Vindbryggor, repbroar och dolda gångar
 

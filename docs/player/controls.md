@@ -45,6 +45,7 @@ These keys are fixed:
 
 - **Left click** the ground to walk there. Without Shift, the left button only walks.
 - On maps with raised platforms, a left click goes to the surface you see, and **Alt + left click** to the ground below it. A ring under the cursor marks a platform, a dashed ring the ground. Over a tunnel, a left click goes to the level you are on. **Alt + left click** never goes above the level you stand on: from the ground it goes into the tunnel, and in a tunnel it stays there.
+- Hold **Alt** to see the tunnels under the ground.
 
 ![A solid ring marks a click on the deck, a dashed ring a click on the ground below it](img/alt-click.png)
 
@@ -83,6 +84,7 @@ On a phone or a tablet, in a match and in the Training Ground:
   it. A tap on yourself walks to that spot, or targets the flag stand or
   lever you stand on.
 - **Press and hold** to walk to the ground under a ledge or bridge, as Alt+click.
+- **Press and hold** also shows the tunnels under the ground.
 - **Drag** one finger to look around; let go and the view glides back to
   you. **Pinch** to zoom.
 - **Tap** a skill on the bar to use it on your target.

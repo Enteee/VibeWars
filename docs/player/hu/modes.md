@@ -365,9 +365,8 @@ erre a méretre készült pályákat mutatja, és ha a méret nem illik a
 pályához, a lobbi az első olyan pályára vált, amelyhez igen. Sosem megy
 egy oldal játékosszáma alá, és az az oldal, amelyben annyi játékos van,
 amekkora a csapatméret, senkit sem fogad be többet. Az 1v1 minden
-karakteredet felsorolja, a csapattagokat a csapatuk nevével jelölve:
-kattints egyre, hogy azzal játssz, vagy várj, és az aktív karaktereddel
-játszol. A csapatodnál lévő **Kilép** kivesz belőle anélkül, hogy
+karakteredet felsorolja, a csapattagokat a csapatuk nevével, az aktívat
+megjelölve: kattints egyre, hogy azzal játssz. A csapatodnál lévő **Kilép** kivesz belőle anélkül, hogy
 elhagynád a lobbit.
 A sorban álló osztag ([Meccskeresés](getting-started.md#meccs-indítása-vagy-csatlakozás)
 a Csapatarénában, a Hősök Útján vagy a GvG-ben) csak a saját oldalának
@@ -381,8 +380,8 @@ meccseket játszik botok ellen, továbbra is sorban, amíg csapat nem akad
 ([bemelegítések](getting-started.md#meccs-indítása-vagy-csatlakozás)).
 Ha az osztagban mindenki elhagyta a bemelegítést, az véget ér, és új nem indul
 magától: a házigazda a **Bemelegítés indítása most** gombbal indít egy újabbat.
-Minden szakasz 30 másodpercig tart, és korábban véget ér, ha a
-Csapatlobbiban mindenki kész. A szavazás és a hely elfoglalása késznek
+Minden szakasz akkor ér véget, amikor a Csapatlobbiban mindenki kész,
+akármeddig tart is: nincs óra. A szavazás és a hely elfoglalása késznek
 jelöl.
 
 ![Csapataréna: a csapatméret nyilai a sáv alján, és a lobbid csapata, amelyhez csatlakozhatsz](../img/team-arena-1.png)
@@ -399,7 +398,9 @@ visszavisz a lobbiba, és a javasolt buildod mentése újra javasolja
 olyannak, amilyen most. Az Esc bezárja a fiókot. Csak
 az ilyen méretű, probléma nélküli Csapatbuildjeid szerepelnek; a fiók
 kiírja, hány más méretűt hagy ki. Bárki szavazhat az oldala
-javaslatainak egyikére, a sajátját is beleértve. Minden javaslat egy
+javaslatainak egyikére, a sajátját is beleértve, vagy a **Véletlen előre
+megadott csapat** lehetőségre, amely mindig az utolsó kártya, akkor is,
+ha senki sem javasolt semmit. Minden javaslat egy
 kártya, amely minden tagot a fegyvereivel a kezében mutat, a
 készségeivel, és azok monogramjával, akik rá szavaztak: kattints egy
 kártyára, hogy szavazz, vagy egy másikra, hogy megváltoztasd a
@@ -408,8 +409,9 @@ javasol semmit: a menü csak Csapatbuildeket készít és szerkeszt. Az új
 javaslat lecseréli a régit, és a rá leadott szavazatok nullára állnak.
 A legtöbb szavazat nyer. Döntetlennél a kapitány szavazata dönt: a
 házigazda oldalán a házigazda, a másikon az, aki a legkorábban
-csatlakozott. Ha vannak javaslatok, de nincs szavazat, véletlenszerűen
-választ a játék egyet. Ha nincs javaslat, az oldal egy véletlen előre
+csatlakozott. Különben a játék véletlenszerűen választ egyet az
+egyenlők közül. Ha a Véletlen előre megadott csapat nyer, vagy az
+oldalnak nincs játékosa, az oldal egy véletlen előre
 beállított, a méretének megfelelő csapattal játszik, olyannal, amilyennel
 a Csapatszerkesztő is indít; az egyfős oldal egy véletlen kezdőbuilddel
 játszik. Az a sorban álló osztag, amelynek csapattervét nem fogadják el
@@ -421,12 +423,14 @@ Egyik oldal sem látja a másik javaslatait, szavazatait vagy döntését.
 **Foglalás.** A választott build karakterei a helyek, mindegyik a
 karakter, a fegyvereit a készségei fölött tartva: kattints egy szabad
 helyre, hogy elfoglald, vagy egy másik szabadra, hogy átülj, aki
-előbb jön, előbb kap, mindenki egyet. Aki semmit sem foglalt el, az
-első szabadot kapja, a többit pedig botok játsszák, a karakterük nevén.
+előbb jön, előbb kap, mindenki egyet. A foglalás addig vár, amíg
+minden játékosnak nem lesz helye, a többit pedig botok játsszák, a karakterük nevén.
 Aztán a meccs elindul, vagy a sorban álló osztag beáll a sorba.
 
 Aki a Csapatlobbi alatt kilép, a karakterét egy botra hagyja, így az
-oldal megtartja a méretét. Aki ekkor csatlakozik, csak néz.
+oldal megtartja a méretét, és a szakasz többé nem vár rá. Arra, aki
+elveszti a kapcsolatot, 30 másodpercig várnak, aztán kilépettnek
+számít. Aki ekkor csatlakozik, csak néz.
 
 Egy sorban álló csapatmeccs után a győztesek 20 másodperc után maguktól
 újra sorba állnak, a vesztesek (és döntetlennél is) visszatérnek a
@@ -588,10 +592,14 @@ egyet; semmi sem veti össze őket a meccsel.
 
 Ezeket a **Meccsek** oldalon látod, a Csapatszerkesztő alatt: az
 elmúlt 7 nap 50 legfrissebb meccsét, a legújabbal elöl, és az újak megjelennek, ahogy
-lejátsszák őket. Egy sor egy vonal: minden csapat játékosai az
-elsődleges kasztjuk ikonjaként (vidd föléjük az egeret a névért), két
-vagy három csapat, a győztes aláhúzva, és a pálya, az időtartam és az
-időpont. Minden sor **házigazda jelentette** jelölést kap. Kattints
+lejátsszák őket. Egy sor egy vonal: a játékban részt vett emberek,
+mindegyik a címereként és az elsődleges kasztja ikonjaként, nevek és
+botok nélkül. Elöl a győztesek, aláhúzva, aztán egy elválasztó és a
+vesztesek, halványítva; döntetlennél minden csapat sorra következik. Az
+az oldal, amelyben többen vannak, mint amennyi elfér, **+N**-nel végződik
+a többiekért: telefonon oldalanként egy, szélesebb sorban több, legfeljebb nyolc.
+Aztán a pálya, az időtartam és az időpont; telefonon
+az időtartam a megnyitott sorra marad, az időpont pedig 5p-re vagy 2ó-ra rövidül. Minden sor **házigazda jelentette** jelölést kap. Kattints
 egyre, hogy lásd a csapatokat, mindegyiket egy fülön, a győztesét
 elöl: ez a csapatkártya. A **Klón** egy befejezett meccs egyik
 csapatát a Csapatbuildjeid közé másolja, minden játékos buildjét a

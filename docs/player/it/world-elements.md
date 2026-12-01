@@ -122,12 +122,12 @@ alto non cambia la tua gittata né i tuoi danni.
 
 ## Tunnel
 
-![Dall'alto, una giuntura con fessure a grata segna un tunnel; l'anello tratteggiato è un giocatore al suo interno](../img/layers-tunnel.png)
+![Con Alt premuto, una linea mostra dove corre un tunnel; l'anello tratteggiato è un giocatore al suo interno](../img/layers-tunnel.png)
 
-Alcuni passaggi corrono sottoterra. Dall'alto, una fuga incassata con
-fessure a griglia segna dove ne corre uno, e le luci ai suoi due capi si
-corrispondono: scendi accanto a una luce calda e risali accanto a una
-luce calda.
+Alcuni passaggi corrono sottoterra. Tieni premuto **Alt**, o tieni il
+dito su uno schermo touch, per vedere dove corrono. Le luci ai due capi
+di un tunnel si corrispondono: scendi accanto a una luce calda e risali
+accanto a una luce calda.
 
 ## Ponti levatoi, ponti di corda e passaggi nascosti
 

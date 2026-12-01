@@ -342,9 +342,10 @@ function readPostedProposal(file) {
 
 /**
  * The branch proposal posted in the Operator topic (#4507), kept whole so its
- * message can be edited once hubd has closed it.
+ * message can be edited once hubd has closed it; `running` once the operator
+ * approved it and hubd is deleting (#4518).
  *
- * @typedef {{ proposal: import("./hub-branch-proposal.mjs").BranchProposal, messageId: number | null }} PostedBranches
+ * @typedef {import("./protocol.mjs").OpenBranchProposal} PostedBranches
  */
 
 /**
@@ -354,10 +355,14 @@ function readPostedProposal(file) {
 function readPostedBranches(file) {
   const raw = obj(readJson(file));
   const proposal = parseBranchProposal(raw.proposal);
-  if (proposal === null || !(typeof raw.messageId === "number" || raw.messageId === null)) {
+  if (
+    proposal === null ||
+    !(typeof raw.messageId === "number" || raw.messageId === null) ||
+    typeof raw.running !== "boolean"
+  ) {
     return null;
   }
-  return { proposal, messageId: raw.messageId };
+  return { proposal, messageId: raw.messageId, running: raw.running };
 }
 
 /**
@@ -878,6 +883,11 @@ async function answerOperator(company, mirror, answer) {
   }
   if (answer.branchDecision !== undefined) {
     writeAtomically(company.at.branchDecision, answer.branchDecision);
+    // A second tap while hubd deletes is told so (#4518).
+    const posted = company.postedBranches;
+    if (answer.branchDecision.decision === "approve" && posted !== null) {
+      company.setPostedBranches({ ...posted, running: true });
+    }
   }
   if (answer.sleepCancel !== undefined) {
     writeAtomically(company.at.sleepCancel, answer.sleepCancel);
@@ -1078,7 +1088,7 @@ function branchNotice(company, mirror, notice) {
       console.error("[link] a branch proposal was announced that hubd no longer holds");
       return;
     }
-    company.setPostedBranches({ proposal, messageId: null });
+    company.setPostedBranches({ proposal, messageId: null, running: false });
     mirror.push({ operator: { ...formatBranchProposal(proposal), branchProposal: proposal.id } });
     return;
   }

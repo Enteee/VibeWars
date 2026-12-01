@@ -35,7 +35,10 @@ import {
   TUNNEL_GRATING_STEP,
   tunnelCover,
   tunnelOpenings,
-  tunnelSeam,
+  tunnelOutline,
+  tunnelFloor,
+  visibleTunnelOutlines,
+  fadeTunnelOutline,
   rampDrawing,
   RING_PATH,
   traceHiddenOutline,
@@ -46,7 +49,7 @@ import {
   tunnelsHolding,
 } from "./layer-surfaces.js";
 import { AVERAGE_BODY } from "./figure-body.js";
-import { mapStructure } from "../net/maps.js";
+import { arenaIds, mapStructure } from "../net/maps.js";
 
 import { atRest } from "./pick.test-support.js";
 
@@ -1020,13 +1023,17 @@ describe("a level under the ground (#2973)", () => {
       expect(count(930, 585)).toBeGreaterThan(0);
     });
 
-    it("rims the hole as the seam, and puts no grating slot in it", () => {
+    it("rims the hole as the outline, a step down, and puts no grating slot in it", () => {
       // Over the first slot, centred at 780: the hole is 760..820 by 550..590.
-      const seam = tunnelSeam({ ...SUNK, transitions: [stair(760)] }, tunnel, 2);
-      expect(seam.edges).toContainEqual({ from: { x: 758, y: 590 }, to: { x: 822, y: 590 } });
-      expect(seam.edges).toContainEqual({ from: { x: 760, y: 548 }, to: { x: 760, y: 592 } });
-      // The lip runs on the roof's side of the hole's edge.
-      expect(seam.lips).toContainEqual({ from: { x: 762, y: 592 }, to: { x: 818, y: 592 } });
+      const seam = tunnelOutline({ ...SUNK, transitions: [stair(760)] }, tunnel);
+      expect(seam.edges).toContainEqual({
+        from: { x: 760, y: 590 + STEP },
+        to: { x: 820, y: 590 + STEP },
+      });
+      expect(seam.edges).toContainEqual({
+        from: { x: 760, y: 550 + STEP },
+        to: { x: 760, y: 590 + STEP },
+      });
       const centres = seam.slots.map((slot) => ((slot[0]?.x ?? 0) + (slot[1]?.x ?? 0)) / 2);
       expect(centres).toEqual([780 + TUNNEL_GRATING_STEP]);
     });
@@ -1058,30 +1065,137 @@ describe("a level under the ground (#2973)", () => {
     it("draws no edge across an open pit, only round the roof", () => {
       // A pit across the gallery's west end: its rim, not a seam, is the edge there.
       const pitted: MapStructure = { ...SUNK, pits: [{ footprint: rect(660, 540, 80, 90) }] };
-      const seam = tunnelSeam(pitted, tunnel, 2);
+      const seam = tunnelOutline(pitted, tunnel);
       const across = seam.edges.filter(
-        ({ from, to }) => from.x === to.x && from.x === 700 && from.y < 620 && to.y > 550,
+        ({ from, to }) =>
+          from.x === to.x && from.x === 700 && from.y < 620 + STEP && to.y > 550 + STEP,
       );
       expect(across).toEqual([]);
-      expect(seam.edges).toContainEqual({ from: { x: 740, y: 548 }, to: { x: 740, y: 622 } });
+      expect(seam.edges).toContainEqual({
+        from: { x: 740, y: 550 + STEP },
+        to: { x: 740, y: 620 + STEP },
+      });
     });
   });
 
-  it("seams the tunnel's cover with its edge and a grating slot every 120 along it (#3236)", () => {
+  it("outlines the tunnel with one edge where its floor draws, a grating slot every 120 along its roof (#3236, #4402)", () => {
     const [tunnel] = SUNK.tunnels;
     if (tunnel === undefined) throw new Error("no tunnel");
-    const seam = tunnelSeam(SUNK, tunnel, 2);
+    const seam = tunnelOutline(SUNK, tunnel);
     expect(seam.edges).toEqual([
-      { from: { x: 698, y: 550 }, to: { x: 982, y: 550 } },
-      { from: { x: 698, y: 620 }, to: { x: 982, y: 620 } },
-      { from: { x: 700, y: 548 }, to: { x: 700, y: 622 } },
-      { from: { x: 980, y: 548 }, to: { x: 980, y: 622 } },
+      { from: { x: 700, y: 550 + STEP }, to: { x: 980, y: 550 + STEP } },
+      { from: { x: 700, y: 620 + STEP }, to: { x: 980, y: 620 + STEP } },
+      { from: { x: 700, y: 550 + STEP }, to: { x: 700, y: 620 + STEP } },
+      { from: { x: 980, y: 550 + STEP }, to: { x: 980, y: 620 + STEP } },
     ]);
-    expect(seam.lips[0]).toEqual({ from: { x: 702, y: 552 }, to: { x: 978, y: 552 } });
     expect(seam.slots).toHaveLength(2);
     const centres = seam.slots.map((slot) => ((slot[0]?.x ?? 0) + (slot[1]?.x ?? 0)) / 2);
     expect(centres).toEqual([780, 780 + TUNNEL_GRATING_STEP]);
     expect(seam.slots[0]?.[0]?.y).toBeCloseTo(585 - 17.5);
+  });
+
+  describe("every tunnel on every map (#4402)", () => {
+    const tunnels = arenaIds().flatMap((id) => {
+      const { structure } = mapStructure(id);
+      return structure.tunnels.map(
+        (tunnel, at) => [`${id} #${String(at)}`, structure, tunnel] as const,
+      );
+    });
+    const boxOfPoints = (points: readonly Vec2[]) => {
+      const xs = points.map(({ x }) => x);
+      const ys = points.map(({ y }) => y);
+      return {
+        left: Math.min(...xs),
+        top: Math.min(...ys),
+        right: Math.max(...xs),
+        bottom: Math.max(...ys),
+      };
+    };
+    const footprintOf = (tunnel: MapStructure["tunnels"][number]) => {
+      const { footprint } = tunnel;
+      if (footprint.kind !== "rect") throw new Error("a tunnel's footprint is a rect");
+      return footprint;
+    };
+
+    it("has tunnels to check", () => {
+      expect(tunnels.length).toBeGreaterThan(10);
+    });
+
+    it.each(tunnels)(
+      "%s: outlines its floor's box, open only where it is entered",
+      (_, structure, tunnel) => {
+        const floor = boxOfPoints(tunnelFloor(structure, tunnel));
+        const step = floor.top - footprintOf(tunnel).y;
+        const edges = tunnelOutline(structure, tunnel).edges.flatMap(({ from, to }) => [from, to]);
+        const openings = tunnelOpenings(structure, tunnel).flatMap((hole) =>
+          hole.map(({ x, y }) => ({
+            x: Math.min(Math.max(x, floor.left), floor.right),
+            y: Math.min(Math.max(y + step, floor.top), floor.bottom),
+          })),
+        );
+        expect(boxOfPoints(edges.concat(openings))).toEqual(floor);
+        for (const point of edges) {
+          expect(point.x).toBeGreaterThanOrEqual(floor.left);
+          expect(point.x).toBeLessThanOrEqual(floor.right);
+          expect(point.y).toBeGreaterThanOrEqual(floor.top);
+          expect(point.y).toBeLessThanOrEqual(floor.bottom);
+        }
+      },
+    );
+
+    it.each(tunnels)(
+      "%s: a body at its walkable south edge is drawn on or north of the outline's south line",
+      (_, structure, tunnel) => {
+        const footprint = footprintOf(tunnel);
+        const openings = tunnelOpenings(structure, tunnel);
+        const { edges } = tunnelOutline(structure, tunnel);
+        // The sim lets a body's centre reach the footprint's edge; on a stair it is entering, not in.
+        const bottom = footprint.y + footprint.height;
+        const checked = Array.from({ length: 9 }, (_, at) => ({
+          x: footprint.x + (footprint.width * (at + 1)) / 10,
+          y: bottom,
+        })).filter(
+          (south) => !openings.some((hole) => pointInPolygon({ ...south, y: bottom - 1 }, hole)),
+        );
+        for (const south of checked) {
+          const drawnY = south.y - liftAt(structure, [], south, structure.ground - 1);
+          const line = edges.find(
+            ({ from, to }) =>
+              from.y === to.y &&
+              Math.min(from.x, to.x) <= south.x &&
+              south.x <= Math.max(from.x, to.x) &&
+              from.y >= drawnY,
+          );
+          expect(line, `${String(south.x)}: drawn at ${String(drawnY)}`).toBeDefined();
+        }
+      },
+    );
+
+    it.each(tunnels)("%s: keeps every grating slot on its roof", (_, structure, tunnel) => {
+      const footprint = footprintOf(tunnel);
+      for (const slot of tunnelOutline(structure, tunnel).slots) {
+        const box = boxOfPoints(slot);
+        expect(box.left).toBeGreaterThanOrEqual(footprint.x);
+        expect(box.right).toBeLessThanOrEqual(footprint.x + footprint.width);
+        expect(box.top).toBeGreaterThanOrEqual(footprint.y);
+        expect(box.bottom).toBeLessThanOrEqual(footprint.y + footprint.height);
+      }
+    });
+  });
+
+  it("shows every tunnel's outline only while Alt or the below hold is down (#4402)", () => {
+    const { structure } = mapStructure("arena-long-hall");
+    expect(visibleTunnelOutlines(structure, false, false)).toEqual([]);
+    expect(visibleTunnelOutlines(structure, true, false)).toEqual(structure.tunnels);
+    expect(visibleTunnelOutlines(structure, false, true)).toEqual(structure.tunnels);
+  });
+
+  it("fades the outline in and out over 120 ms, at once under reduced motion (#4402)", () => {
+    expect(fadeTunnelOutline(0, true, 0.06, false)).toBeCloseTo(0.5);
+    expect(fadeTunnelOutline(0.5, true, 0.12, false)).toBe(1);
+    expect(fadeTunnelOutline(1, false, 0.06, false)).toBeCloseTo(0.5);
+    expect(fadeTunnelOutline(0, true, 0.001, true)).toBe(1);
+    expect(fadeTunnelOutline(1, false, 0.001, true)).toBe(0);
   });
 
   it("lifts a ramp out of the pit from its floor to the ground", () => {

@@ -734,6 +734,7 @@ export default {
   "hud.switchTarget.portal": "την πύλη",
   "hud.switchTarget.bridge": "τη γέφυρα",
   "hud.switchTarget.lift": "τον ανελκυστήρα",
+  "hud.breakableTarget": "Στόχος",
   "hud.breakableWall": "Ραγισμένος τοίχος",
   "hud.targetDead": "νεκρός",
   "hud.targetEffects": "επιδράσεις στόχου",
@@ -852,6 +853,7 @@ export default {
   "matches.buildUnreadable": "Μη αναγνώσιμη σύνθεση",
   "matches.clone": "Κλώνος",
   "matches.daysAgo": { one: "πριν {count} ημ.", other: "πριν {count} ημ." },
+  "matches.daysAgoShort": "{count}η",
   "matches.draw": "Ισοπαλία",
   "matches.emptyMine": "Δεν υπάρχουν αγώνες με το τρέχον κλειδί παίκτη σου.",
   "matches.endAggression": "Επιθετικότητα στη λήξη",
@@ -872,15 +874,20 @@ export default {
   "matches.hostReportedTitle":
     "Δημοσιεύτηκε από τον οικοδεσπότη του αγώνα· δεν επαληθεύτηκε από κανέναν άλλον.",
   "matches.hoursAgo": { one: "πριν {count} ώ.", other: "πριν {count} ώ." },
+  "matches.hoursAgoShort": "{count}ω",
   "matches.justNow": "μόλις τώρα",
+  "matches.justNowShort": "τώρα",
   "matches.kindAscent": "Ανάβαση",
   "matches.kindGvg": "GvG",
   "matches.kindHosted": "Ιδιωτικό",
   "matches.kindRandom": "Τυχαίο",
   "matches.kindTeam": "Ομάδα",
+  "matches.losers": "Ηττημένοι",
   "matches.lost": "Ήττα",
   "matches.mine": "Οι αγώνες μου",
   "matches.minutesAgo": { one: "πριν {count} λ.", other: "πριν {count} λ." },
+  "matches.minutesAgoShort": "{count}λ",
+  "matches.morePlayers": "+{count}",
   "matches.noMatches": "Δεν υπάρχουν αγώνες ακόμη.",
   "matches.noneFit": "Κανένας αγώνας δεν ταιριάζει στα φίλτρα.",
   "matches.offline": "Δεν υπάρχει πρόσβαση στους αναμεταδότες αγώνων αυτή τη στιγμή.",
@@ -888,10 +895,12 @@ export default {
   "matches.tabBuilds": "Builds",
   "matches.tabDiagram": "Διάγραμμα",
   "matches.tabStats": "Στατιστικά",
+  "matches.teamN": "Ομάδα {n}",
   "matches.teamResult": "Ομάδα {team}: {result}",
   "matches.teamTab": "Ομάδα {team} · {result}",
   "matches.teamUnreadable": "Μια σύνθεση αυτής της ομάδας δεν διαβάζεται",
   "matches.unfinished": "Ημιτελής",
+  "matches.winners": "Νικητές",
   "matches.won": "Νίκη",
 
   "menu.characterBuilder": "Δημιουργία χαρακτήρα",
@@ -1448,12 +1457,12 @@ export default {
   "teamLobby.leave": "Έξοδος",
   "teamLobby.noPlayableTeamBuilds":
     "Καμία Σύνθεση ομάδας σου δεν παίζεται. Διόρθωσε μία στη Δημιουργία ομάδας.",
-  "teamLobby.noProposals": "Καμία πρόταση: παίζει μια τυχαία έτοιμη ομάδα",
   "teamLobby.noTeamBuildNamed": "Καμία Σύνθεση ομάδας με όνομα “{query}”.",
   "teamLobby.noTeamBuildOf":
     "Καμία Σύνθεση ομάδας για {size} παίκτες — φτιάξε μία στη Δημιουργία ομάδας.",
   "teamLobby.noTeamBuilds": "Δεν έχεις Συνθέσεις ομάδας. Φτιάξε μία στη Δημιουργία ομάδας.",
   "teamLobby.openSeat": "Ελεύθερη: σύνθεση {professions}",
+  "teamLobby.presetVote": "Τυχαία έτοιμη ομάδα",
   "teamLobby.proposals": "Προτάσεις",
   "teamLobby.proposeBuild": "Πρότεινε {name}",
   "teamLobby.proposed": "προτάθηκε",
@@ -1461,14 +1470,15 @@ export default {
   "teamLobby.search": "Αναζήτηση στις Συνθέσεις ομάδας…",
   "teamLobby.searchLabel": "Αναζήτηση στις Συνθέσεις ομάδας",
   "teamLobby.seatLabel": "{professions}: {holder}",
-  "teamLobby.seatsLine":
-    "Οι ελεύθερες θέσεις συμπληρώνονται όταν τελειώσει ο χρόνος: πρώτα παίκτες, μετά bots.",
+  "teamLobby.seatsLine": "Οι ελεύθερες θέσεις συμπληρώνονται με bots μόλις κάθε παίκτης έχει θέση.",
   "teamLobby.sitHere": "Κάτσε εδώ",
   "teamLobby.soloStarting": "Έναρξη…",
   "teamLobby.soloTitle": "Διάλεξε χαρακτήρα",
   "teamLobby.spectating": "Οι ομάδες διαλέγουν συνθέσεις",
   "teamLobby.teamNote": "Ομάδα: {team}",
   "teamLobby.voteTitle": "Διάλεξε σύνθεση ομάδας",
+  "teamLobby.waitingFor": "Αναμονή για: {names}",
+  "teamLobby.waitingMore": "+{count} ακόμη",
   "teamLobby.withdrawProposal": "Απόσυρση πρότασης: {name}",
   "teamLobby.yourVote": "Η ψήφος σου ✓",
 
@@ -1592,6 +1602,32 @@ export default {
   "training.soundOn": "Ήχος ανοιχτός.",
   "training.you": "Εσύ",
 
+  "tutorial.bridge.down": "Να τη, κατεβαίνει! Τώρα πέρνα απέναντι.",
+  "tutorial.bridge.ground": "Από εδώ κάτω δεν φαίνεται. Ανέβα στο πεζούλι.",
+  "tutorial.bridge.hint": "Από το πεζούλι, χτύπα τον στόχο πίσω από τον τοίχο.",
+  "tutorial.bridge.how": "Πάτα {keys} για το τόξο σου, μετά κάνε δύο φορές δεξί κλικ στον στόχο.",
+  "tutorial.bridge.intro":
+    "Η γέφυρα είναι σηκωμένη. Ανέβα στο πεζούλι και βγάλε το τόξο σου με {keys}.",
+  "tutorial.bridge.praise": "Από ψηλά βλέπεις πιο μακριά.",
+  "tutorial.chamber.blessed":
+    "Εσύ κι εγώ έχουμε την Ευλογία του ιερού: τέσσερις γητειές ο καθένας, και μια καινούργια κάθε φορά που τελειώνει μία.",
+  "tutorial.chamber.hint":
+    "Πάρε το κειμήλιο από το βάθρο του δίπλα στην πόρτα και πήγαινέ το στο ιερό.",
+  "tutorial.chamber.how":
+    "Περπάτα πάνω από το κειμήλιο για να το σηκώσεις, μετά ανέβα μαζί του στο ιερό.",
+  "tutorial.chamber.intro":
+    "Ένα φάντασμα μιλά: «Φέρε το κειμήλιο στο ιερό, ταξιδιώτη, και λάβε την Ευλογία του ιερού.»",
+  "tutorial.chamber.praise": "Οι γητειές σε κρατούν στη μάχη. Πρόσεχέ τες και στους συμμάχους σου.",
+  "tutorial.chamber.source": "Ευλογία του ιερού",
+  "tutorial.backdoor.hint": "Ο μοχλός είναι στον πίσω τοίχο. Τράβα τον και πέρνα.",
+  "tutorial.backdoor.how":
+    "Δεξί κλικ στον μοχλό, μετά πάτα {keys} ή κάνε δύο φορές δεξί κλικ πάνω του.",
+  "tutorial.backdoor.intro":
+    "Ένας μοχλός στην πίσω πόρτα. Τράβα τον: ο δρόμος μας συνεχίζει από πίσω.",
+  "tutorial.backdoor.opened":
+    "Οι νεκροί σηκώνονται να πολεμήσουν μαζί μας! Θα με ακολουθήσουν ως το μέτωπο.",
+  "tutorial.backdoor.praise":
+    "Ένας μοχλός, μια πόρτα κι ένα πέρασμα. Πρόσεχε τι κινεί ένας μοχλός.",
   "tutorial.call.hint": "Δήλωσε έναν αρουραίο και θα χτυπήσω αυτόν.",
   "tutorial.call.how":
     "Κάνε κλικ με τη ροδέλα σε αρουραίο ή κλικ στη μπάρα στόχου για να τον δηλώσεις. Το {keys} στοχεύει ό,τι δήλωσε η ομάδα σου.",
@@ -1633,8 +1669,7 @@ export default {
   "tutorial.menu.arena.signup":
     "Άνοιξε τις Συνθέσεις ομάδας σου και διάλεξε την ομάδα που έφτιαξες για να την προτείνεις.",
   "tutorial.menu.arena.signupDone": "Πρότεινε την ομάδα σου",
-  "tutorial.menu.arena.signupTimeout":
-    "Ο χρόνος τελείωσε, οπότε το λόμπι διάλεξε μια ομάδα για σένα.",
+  "tutorial.menu.arena.signupVotePicked": "Η ψηφοφορία διάλεξε μια ομάδα για σένα.",
   "tutorial.menu.arena.size":
     "Όρισε το μέγεθος ομάδας σε 2v2. Αντιμέτωπες βρίσκονται μόνο ομάδες ίδιου μεγέθους.",
   "tutorial.menu.arena.sizeDone": "Διάλεξε 2v2",
@@ -1745,6 +1780,11 @@ export default {
   "tutorial.stepIn.how": "Αριστερό κλικ στην πλατφόρμα, ή περπάτα με {keys}.",
   "tutorial.stepIn.intro": "Έλα, μέσα στον τηλεμεταφορέα μαζί μου!",
   "tutorial.stepIn.praise": "Μαζί. Κράτα την ανάσα σου.",
+  "tutorial.touch.backdoorHow": "Άγγιξε τον μοχλό, μετά άγγιξέ τον ξανά για να τον τραβήξεις.",
+  "tutorial.touch.bridgeHow":
+    "Πάτησε το σετ όπλων 2, αριστερά από τις δεξιότητές σου, μετά πάτησε δύο φορές τον στόχο.",
+  "tutorial.touch.bridgeIntro":
+    "Η γέφυρα είναι σηκωμένη. Ανέβα στο πεζούλι και πάτησε το σετ όπλων 2 για το τόξο σου.",
   "tutorial.touch.callHow": "Άγγιξε έναν αρουραίο, μετά τη μπάρα στόχου για να τον δηλώσεις.",
   "tutorial.touch.callT": "Αυτό είναι. Τώρα είσαι στον δηλωμένο στόχο.",
   "tutorial.touch.climbHow":
@@ -1764,10 +1804,10 @@ export default {
   "tutorial.touch.wallHint": "Άγγιξε πρώτα τον τοίχο, μετά χτύπα τον.",
   "tutorial.touch.wallHow": "Άγγιξε τον τοίχο, μετά άγγιξέ τον ξανά για να τον χτυπήσεις.",
   "tutorial.touch.wallIntro": "Ένας τοίχος κλείνει το μονοπάτι. Άγγιξέ τον και χτύπα τον.",
-  "tutorial.tunnel.hint": "Κάτω τα σκαλιά, μέσα από το τούνελ, ως το σημάδι.",
+  "tutorial.tunnel.hint": "Κάτω τα σκαλιά, μέσα από το τούνελ, ως το σημάδι. Μακριά από τη λάβα.",
   "tutorial.tunnel.how": "Κάνε κλικ στα σκαλιά κάτω, μετά στο σημάδι πέρα από την άλλη άκρη.",
-  "tutorial.tunnel.intro": "Σςς. Μην τον ξυπνήσεις. Πάμε από κάτω.",
-  "tutorial.tunnel.praise": "Ούτε κιχ. Τα τούνελ σε κρύβουν από όσους είναι πάνω.",
+  "tutorial.tunnel.intro": "Μέσα από το τούνελ. Πρόσεχε τη λάβα.",
+  "tutorial.tunnel.praise": "Τα τούνελ σε κρύβουν από όσους είναι από πάνω, και η λάβα μένει κάτω.",
   "tutorial.tutor": "Δάσκαλος",
   "tutorial.walk.hint": "Εδώ! Πάτα πάνω στο φωτεινό σημάδι.",
   "tutorial.walk.how": "Αριστερό κλικ στο έδαφος ή περπάτα με {keys}.",

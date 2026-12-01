@@ -18,7 +18,7 @@ import {
   heldSprites,
   type HeldBody,
 } from "../render/held-pose.js";
-import { newCapeMotion } from "../render/cape-motion.js";
+import { capeDrawState, capeOver, newCapeMotion } from "../render/cape-motion.js";
 import type { CapeLook } from "../render/cape-shape.js";
 import { paintFigureGround, type Painter, type StandingBody } from "../render/body-painter.js";
 import {
@@ -38,7 +38,9 @@ import {
 import {
   STACK_BAKE_RADIUS,
   STACK_BAKE_SCALE,
+  bakeCape,
   bakeFigure,
+  capeAnchor,
   type BakeContext,
   type BodyStackLook,
 } from "../render/stack-atlas.js";
@@ -169,7 +171,8 @@ export function figureBody(
 export type FigureWearing = Pick<BodyStackLook, "primary" | "secondary" | "physique">;
 
 /** What a figure's slices are drawn into: a bake's calls, and a transform to place them. */
-export type FigureContext = BakeContext & Pick<CanvasRenderingContext2D, "translate" | "scale">;
+export type FigureContext = BakeContext &
+  Pick<CanvasRenderingContext2D, "translate" | "scale" | "rotate">;
 
 /** Where a figure's badge goes: the badge's centre. */
 export interface FigureDecor {
@@ -272,13 +275,38 @@ export function paintFigure(
     }
     context.globalAlpha = 1;
   };
+  // Its cape layer as a match draws it (#4312): swung by its spring, about
+  // its shoulder, over the body facing away and under it otherwise.
+  const capeLayer = (): void => {
+    if (cape === undefined) {
+      return;
+    }
+    const draw = capeDrawState(cape.motion, facing);
+    const anchor = capeAnchor(look, heading);
+    context.save();
+    context.translate(body.x, body.y);
+    context.scale(size, size);
+    context.translate(anchor.x, anchor.y);
+    context.rotate(draw.angle);
+    context.scale(1, draw.scaleY);
+    context.translate(-anchor.x, -anchor.y);
+    bakeCape(context, 0, 0, look, heading, draw.state);
+    context.restore();
+  };
+  const over = capeOver(facing);
   const behind = (s: { readonly front: boolean }): boolean => !s.front;
   paintHeld([...items.filter(behind), ...arms.filter(behind)]);
+  if (!over) {
+    capeLayer();
+  }
   context.save();
   context.translate(body.x, body.y);
   context.scale(size, size);
   bakeFigure(context, 0, 0, look, heading, pose, false);
   context.restore();
+  if (over) {
+    capeLayer();
+  }
   paintHeld([...arms.filter((s) => s.front), ...items.filter((s) => s.front)]);
   const badge = stackBadge(body.r);
   painter.fillStyle(STACK_BADGE_RIM, 1);

@@ -291,12 +291,26 @@ describe("objectTargetName (#1225)", () => {
       outline: [],
       health,
       maxHealth: 700,
+      target: undefined,
     });
     const named = (health: number) =>
       objectTargetName("breakable-gap", 0, NOBODY, false, [], [gap(health)]);
     expect(named(350)).toBe(t("hud.breakableWall"));
     expect(named(0)).toBeUndefined();
     expect(objectTargetName("breakable-gap", 0, NOBODY)).toBeUndefined();
+  });
+
+  it("names a drawbridge's target a target, not a wall (#4527)", () => {
+    const post: RenderableBreakable = {
+      id: "breakable-bridge-target",
+      layer: 1,
+      wall: { kind: "rect", x: 0, y: 0, width: 24, height: 24 },
+      outline: [],
+      health: 1,
+      maxHealth: 1,
+      target: { rope: { x: 200, y: 12 } },
+    };
+    expect(objectTargetName(post.id, 0, NOBODY, false, [], [post])).toBe(t("hud.breakableTarget"));
   });
 });
 
@@ -308,6 +322,7 @@ describe("a breakable wall on the target frame (#3317)", () => {
     outline: [],
     health,
     maxHealth: 700,
+    target: undefined,
   });
   const node = () => {
     const classes = new Set<string>();

@@ -10,7 +10,7 @@ Bez hardverskog ubrzanja grafike arena se crta bez svojih svjetala i sjena, kako
 
 ## Vodič
 
-Kad prvi put otvoriš VibeWars, ponudi ti kratak vodič: šetnju kroz kanjon koja te uči kretati se i boriti. Zatim se nastavlja u izborniku, korak po korak: promijeni specijalizaciju svog lika, složi tim od dvoje, pogledaj čemu služi koji način igre i stavi taj tim u red čekanja za prvi meč 2v2 u Timskoj areni. Dok korak pokazuje na neku kontrolu, ostatak izbornika je zatamnjen. Vodič možeš preskočiti bilo kad gumbom **Preskoči vodič**. Možeš ga ponovno igrati bilo kad preko **Pomoć → Ponovno pokreni vodič**, u izborniku.
+Kad prvi put otvoriš VibeWars, ponudi ti kratak vodič: šetnju kroz kanjon koja te uči kretati se i boriti. Zatim se nastavlja u izborniku, korak po korak: promijeni specijalizaciju svog lika, složi tim od dvoje, pogledaj čemu služi koji način igre i stavi taj tim u red čekanja za prvi meč 2v2 u Timskoj areni. Dok korak pokazuje na neku kontrolu, ostatak izbornika je zatamnjen. Vodič možeš preskočiti bilo kad gumbom **Preskoči vodič**. Možeš ga ponovno igrati bilo kad preko **Pomoć → Ponovno pokreni vodič**, u izborniku. Šetnja kanjonom završava posljednjom borbom koja traje najviše dvije minute. Ako dotad nitko ne pobijedi, završava neriješeno.
 
 ## Traka načina
 
@@ -37,6 +37,7 @@ nazvan po njemu.
 2. Odaberi **primarnu profesiju**, ono što tvoj lik uglavnom jest, i
    **sekundarnu profesiju**, koja ti posuđuje svoje vještine, ali ne i svoj
    primarni atribut.
+   U meču značka iznad svakog lika pokazuje ikonu njegove primarne profesije u boji njegove sekundarne profesije.
 3. Popuni **traku vještina** s osam vještina iz biblioteke vještina.
 4. Potroši svoje **bodove atributa**. Atribut jača vještine koje ga
    koriste; brojevi u opisu vještine mijenjaju se dok trošiš.
@@ -165,7 +166,9 @@ kartu, a njezin domaćin bira jednu iznad timova. Tvoji **Timski sastavi** nalaz
 ne biraš nijedan. U **Igri s domaćinom**, kad domaćin pokrene, soba
 otvara [Timsku sobu](modes.md#timska-soba): tamo predloži timski sastav,
 klikni karticu, koja prikazuje oružja i vještine svakog člana, da glasaš
-za jedan, a zatim klikni mjesto da uzmeš jednog od njegovih likova. Mjesta navode
+za jedan, ili glasaj za **Nasumični unaprijed složeni tim**, a zatim klikni mjesto
+da uzmeš jednog od njegovih likova. Svaki korak čeka dok ga ne obave svi igrači.
+Mjesta navode
 igrače i njihove profesije; ime lika prikazuje se u meču.
 
 U **Timskoj areni** (2, 4 ili 8 po strani, prema **Veličini tima** domaćina),
@@ -204,8 +207,9 @@ promijeniš. Ostane li prazno, igraš kao `Igrač`. Upiši **Oznaku ceha** od 2 
 ili znamenke pokraj njega i svi je vide iza tvog imena, poput
 `Ente [VIBE]`. S postavljenom oznakom ispod se pojavljuje dizajner **Plašta ceha**:
 odaberi bilo koju boju plašta i ruba, nacrtaj amblem, i tvoje tijelo
-nosi plašt u svakom meču: skuplja se u tanku traku na tvom rubu dok
-stojiš i vijori se iza tebe dok se krećeš. Njegov amblem vidi se na leđima
+nosi plašt u svakom meču: visi ti s ramena dok
+stojiš i lagano se njiše na vjetru, vijori se iza tebe dok se krećeš, to dalje što
+brže ideš, okreće se sa zakašnjenjem kad skrećeš i zanjiše se naprijed kad staneš. Njegov amblem vidi se na leđima
 plašta kad god se tvoj lik okrene od kamere. Prikazuju ga i tvoji likovi u
 izborniku. **Bez plašta** ga skida. Boja preblizu plavoj boji tvog tima ili crvenoj boji tvojih protivnika pri crtanju se malo odmakne od nje, da nijedan plašt ne izgleda kao tim.
 

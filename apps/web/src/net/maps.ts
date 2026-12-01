@@ -6,11 +6,15 @@ import {
   shrinesOf,
   type MapShrine,
 } from "@vibewars/game-maps/match-fields";
-import { pointInShape } from "@vibewars/game-maps/geometry";
+import { pointInShape, shapeVertices } from "@vibewars/game-maps/geometry";
+import { polygonCentre } from "@vibewars/game-core";
 import type { GateLook, MapData } from "@vibewars/game-maps/schema";
 import { bundledMaps } from "./bundled-maps.js";
+import type { BreakableTarget } from "../render/breakable-objects.js";
 import { linkTargets, type SwitchTarget } from "../render/switch-link.js";
 import { warmFireLights } from "../render/lighting-model.js";
+import { outsideRim } from "../render/outside-land.js";
+import { roughPavings } from "../render/paving-painter.js";
 import arenaCanyon from "@vibewars/game-maps/maps/arena-canyon/map.json" with { type: "json" };
 import arenaCrossroads from "@vibewars/game-maps/maps/arena-crossroads/map.json" with { type: "json" };
 import arenaLongHall from "@vibewars/game-maps/maps/arena-long-hall/map.json" with { type: "json" };
@@ -414,6 +418,8 @@ export interface LoadedStructure {
   readonly gateLooks: readonly GateLook[];
   /** What each switch works (#3236), in the map's order: the wire's switches carry no targets. */
   readonly switchTargets: readonly (readonly SwitchTarget[])[];
+  /** Which breakables are targets (#4527), in the map's order, and where each is roped to. */
+  readonly breakableTargets: readonly (BreakableTarget | undefined)[];
 }
 
 /** `map`'s decks, each switched one (#3068) as it starts, uncracked. */
@@ -438,7 +444,12 @@ function mapDecks(map: MapData): MapDeck[] {
 
 /** What the renderer needs of a map's layers, its water and its zones, from its file. */
 export function structureOf(map: MapData): LoadedStructure {
-  const water = (map.water ?? []).map(({ layer, depth, area }) => ({ layer, depth, area }));
+  const water = (map.water ?? []).map(({ layer, depth, basin, area }) => ({
+    layer,
+    depth,
+    ...(basin === undefined ? {} : { basin }),
+    area,
+  }));
   const zones = (map.zones ?? []).map(({ kind, layer, area, schedule, path }) => ({
     kind,
     layer,
@@ -461,7 +472,10 @@ export function structureOf(map: MapData): LoadedStructure {
             layerCount: map.layers,
             biome: map.biome,
             ascentAct: map.ascentAct,
-            bounds: map.bounds,
+            bounds:
+              map.bounds.kind === "outline"
+                ? { ...map.bounds, rim: outsideRim(map.id, map.bounds.outside, map.bounds.outline) }
+                : map.bounds,
             ground: map.groundLayer,
             ...placedDecks(mapDecks(map)),
             overhangs: map.overhangs,
@@ -485,7 +499,7 @@ export function structureOf(map: MapData): LoadedStructure {
             zones,
             ...(map.lighting === undefined ? {} : { lighting: warmFireLights(map.lighting) }),
             ...(map.atmosphere === undefined ? {} : { atmosphere: map.atmosphere }),
-            ...(map.paving === undefined ? {} : { paving: map.paving }),
+            ...(map.paving === undefined ? {} : { paving: roughPavings(map, map.paving) }),
             ...(BARE_REFERENCE && map.id === benchReference.id ? { bare: true } : {}),
           },
     wallLayers: map.walls.map((wall) => wall.layer),
@@ -493,6 +507,15 @@ export function structureOf(map: MapData): LoadedStructure {
     gateLayers: map.gates.map((gate) => gate.wall.layer),
     gateLooks: map.gates.map((gate) => gate.look),
     switchTargets: (map.switches ?? []).map((lever) => linkTargets(lever.id, map)),
+    breakableTargets: (map.breakables ?? []).map(({ id, target }) => {
+      if (target !== true) {
+        return undefined;
+      }
+      const opens = map.gates.find(
+        ({ opener }) => opener.kind === "breakable" && opener.breakable === id,
+      )?.wall;
+      return { rope: opens === undefined ? undefined : polygonCentre(shapeVertices(opens)) };
+    }),
   };
 }
 
@@ -504,6 +527,7 @@ const NO_STRUCTURE: LoadedStructure = {
   gateLayers: [],
   gateLooks: [],
   switchTargets: [],
+  breakableTargets: [],
 };
 const structures = new Map<string, LoadedStructure>();
 

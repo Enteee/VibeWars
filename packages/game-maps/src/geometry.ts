@@ -1,5 +1,6 @@
 import {
   distancePointToSegment,
+  distancePointToSegmentXY,
   segment,
   segmentsIntersect,
   type Segment,
@@ -62,6 +63,51 @@ export function shapeVertices(shape: WallShape): Vec2[] {
   return wallToSegments(shape).map((side) => side.a);
 }
 
+/** From how many points a polygon's sides are banded by height for `pointInShape`. */
+const BANDED_FROM = 64;
+
+/** A polygon's sides by horizontal band: each band lists the sides that reach into it. */
+interface Bands {
+  readonly top: number;
+  readonly height: number;
+  readonly sides: readonly (readonly number[])[];
+}
+
+/** Each banded polygon's bands, by its points: an outline is asked of thousands of times. */
+const bandsOf = new WeakMap<readonly Vec2[], Bands>();
+
+/**
+ * The sides of the polygon `points` that may hold or cross height `y`,
+ * the side from point `i` to the next as `i`: `undefined`, every side,
+ * for a small polygon; for a roughened outline of hundreds of
+ * points (#4369), only those of `y`'s band, each side listed in every
+ * band its heights reach, a unit either way.
+ */
+function sidesNear(points: readonly Vec2[], y: number): readonly number[] | undefined {
+  if (points.length < BANDED_FROM) {
+    return undefined;
+  }
+  let bands = bandsOf.get(points);
+  if (bands === undefined) {
+    const ys = points.map((point) => point.y);
+    const top = Math.min(...ys) - 1;
+    const count = Math.ceil(points.length / 4);
+    const height = (Math.max(...ys) + 1 - top) / count;
+    const sides: number[][] = Array.from({ length: count }, () => []);
+    points.forEach((a, i) => {
+      const b = points[(i + 1) % points.length] ?? a;
+      const first = Math.floor((Math.min(a.y, b.y) - 1 - top) / height);
+      const last = Math.floor((Math.max(a.y, b.y) + 1 - top) / height);
+      for (let band = Math.max(0, first); band <= Math.min(count - 1, last); band += 1) {
+        sides[band]?.push(i);
+      }
+    });
+    bands = { top, height, sides };
+    bandsOf.set(points, bands);
+  }
+  return bands.sides[Math.floor((y - bands.top) / bands.height)] ?? [];
+}
+
 /** Whether `point` is inside `shape`, its outline included. */
 export function pointInShape(point: Vec2, shape: WallShape): boolean {
   if (shape.kind === "rect") {
@@ -72,16 +118,28 @@ export function pointInShape(point: Vec2, shape: WallShape): boolean {
       point.y <= shape.y + shape.height
     );
   }
-  const sides = wallToSegments(shape);
-  if (sides.some((side) => distancePointToSegment(point, side) === 0)) {
-    return true;
-  }
-  const crossings = sides.filter(
-    ({ a, b }) =>
+  const { points } = shape;
+  let inside = false;
+  const near = sidesNear(points, point.y);
+  const count = near?.length ?? points.length;
+  for (let k = 0; k < count; k += 1) {
+    const i = near === undefined ? k : (near[k] ?? 0);
+    const a = points[i];
+    const b = points[(i + 1) % points.length];
+    if (a === undefined || b === undefined) {
+      continue;
+    }
+    if (distancePointToSegmentXY(point.x, point.y, a.x, a.y, b.x, b.y) === 0) {
+      return true;
+    }
+    if (
       a.y > point.y !== b.y > point.y &&
-      point.x < a.x + ((point.y - a.y) / (b.y - a.y)) * (b.x - a.x),
-  );
-  return crossings.length % 2 === 1;
+      point.x < a.x + ((point.y - a.y) / (b.y - a.y)) * (b.x - a.x)
+    ) {
+      inside = !inside;
+    }
+  }
+  return inside;
 }
 
 /** Whether two shapes share any point, a shared edge included. */

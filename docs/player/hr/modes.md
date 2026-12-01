@@ -320,7 +320,7 @@ iznad timova, prikazuje samo karte napravljene za tu veličinu, a veličina koja
 premješta sobu na prvu kartu koja joj odgovara. Nikad ne ide ispod broja igrača
 neke strane, a strana s onoliko igrača kolika je veličina tima ne prima
 više nikoga. 1v1 navodi sve tvoje likove, članove timova označene s
-njihovim timom: klikni jednog da ga igraš ili pričekaj i igraj svog aktivnog lika.
+njihovim timom, a tvog aktivnog označenog: klikni jednog da ga igraš.
 **Izađi** na tvom timu
 miče te s njega bez napuštanja sobe.
 Grupa u redu ([Pronađi meč](getting-started.md#budi-domaćin-ili-se-pridruži-meču)
@@ -334,8 +334,8 @@ botova, još u redu, dok se ne pronađe tim
 ([zagrijavanja](getting-started.md#budi-domaćin-ili-se-pridruži-meču)).
 Kad svi u grupi napuste zagrijavanje, ono završava i novo ne počinje samo:
 domaćin pritisne **Započni zagrijavanje odmah** da bi se igralo još jedno.
-Svaka faza traje 30 sekundi i završava ranije kad su svi u Timskoj
-sobi spremni. Glasanje i uzimanje mjesta označavaju te kao spremnog.
+Svaka faza završava kad su svi u Timskoj sobi spremni, koliko god
+to trajalo: sata nema. Glasanje i uzimanje mjesta označavaju te kao spremnog.
 
 ![Timska arena: strelice veličine tima na dnu trake i tim tvoje sobe kojem se pridružuješ](../img/team-arena-1.png)
 
@@ -349,15 +349,16 @@ zadržavaš svoje mjesto: Spremi ili Natrag vraća te u sobu, a spremanje tvog p
 sastava ponovno ga predlaže onakvog kakav je sada. Esc zatvara ladicu. Navedeni su samo tvoji timski sastavi te veličine i
 bez problema; ladica kaže koliko ih je drugih veličina
 izostavila. Svatko može glasati za jedan od prijedloga
-svoje strane, uključujući vlastiti. Svaki je prijedlog kartica
+svoje strane, uključujući vlastiti, ili za **Nasumični unaprijed složeni tim**,
+uvijek zadnju karticu, čak i kad nitko ništa nije predložio. Svaki je prijedlog kartica
 koja prikazuje svakog člana s njegovim oružjem, s njegovim vještinama, i
 inicijale onih koji su glasali za njega: klikni karticu da glasaš ili drugu da
 promijeniš glas; glas se ne može povući. Ništa se ne predlaže umjesto tebe: izbornik samo
 stvara i uređuje timske sastave. Novi prijedlog zamjenjuje tvoj stari, a
 glasovi za njega vraćaju se na nulu. Pobjeđuje najviše glasova. Pri izjednačenju odlučuje
 glas kapetana: domaćin na domaćinovoj strani, a na drugoj onaj koji je
-najranije ušao. S prijedlozima bez glasova jedan se bira nasumično.
-Bez prijedloga strana igra nasumični unaprijed zadani tim svoje veličine,
+najranije ušao. Inače se jedan od izjednačenih bira nasumično.
+Ako pobijedi Nasumični unaprijed složeni tim ili strana nema nijednog igrača, strana igra nasumični unaprijed zadani tim svoje veličine,
 one vrste s kojom te počinje Uređivač timova; strana od jednog igra nasumični početni
 sastav. Grupa u redu čiji timski plan nije prihvaćen (nedostaje mjesto,
 nedopušten sastav) također igra nasumični unaprijed zadani tim i o tome dobiva obavijest pri
@@ -366,12 +367,14 @@ Nijedna strana ne vidi tuđe prijedloge, glasove ili izbor.
 
 **Uzimanje.** Likovi odabranog sastava su mjesta, svaki lik
 drži svoje oružje iznad svojih vještina: klikni slobodno mjesto
-da ga uzmeš ili drugo slobodno da se premjestiš, tko prvi njegov, svakome jedno. Tko nije uzeo ništa dobiva prvo slobodno, a
+da ga uzmeš ili drugo slobodno da se premjestiš, tko prvi njegov, svakome jedno. Uzimanje čeka dok svaki igrač ne dobije mjesto, a
 botovi igraju ostala, pod imenom svog lika. Zatim meč počinje ili grupa u redu
 ulazi u red.
 
 Tko napusti Timsku sobu, ostavlja svog lika botu,
-pa strana zadržava svoju veličinu. Tko tada uđe, samo gleda.
+pa strana zadržava svoju veličinu, a faza ga više ne čeka.
+Na onoga tko izgubi vezu čeka se 30 sekundi, a zatim se smatra
+da je otišao. Tko tada uđe, samo gleda.
 
 Nakon timskog meča iz reda pobjednici se sami vraćaju u red nakon
 20 sekundi, a poraženi (i neriješeno) vraćaju se na izbornik; meč
@@ -477,9 +480,12 @@ jedan pogriješiti; ništa ih ne provjerava u odnosu na meč.
 
 Vidi ih na stranici **Mečevi**, ispod Uređivača timova: 50 najnovijih iz zadnjih 7 dana,
 najnoviji prvi, a novi se pojavljuju kako se igraju. Redak je jedan
-red: igrači svakog tima kao ikona njihove primarne profesije (prijeđi mišem za
-ime), dva ili tri tima, pobjednik podcrtan, te karta,
-trajanje i kada. Svaki je redak označen s **prijavio domaćin**. Klikni jedan da
+red: ljudi koji su igrali, svaki kao svoj pečat i ikona primarne profesije,
+bez imena i bez botova. Pobjednici dolaze prvi, podcrtani, zatim razdjelnik
+i poraženi, prigušeni; kod neriješenog svaki se tim prikazuje redom. Strana
+s više igrača nego što stane završava s **+N** za ostale: jedan po strani
+na mobitelu, više kako se redak širi, do osam. Zatim karta, trajanje i kada; na mobitelu
+trajanje ostaje za otvoreni redak, a kada se skraćuje na 5 min ili 2 h. Svaki je redak označen s **prijavio domaćin**. Klikni jedan da
 vidiš timove, po jedna kartica za svaki, pobjednikov prvi: kartica tima. **Kloniraj** kopira tim iz
 završenog meča u tvoje timske sastave, sastav svakog igrača pod
 njegovim imenom, i otvara ga. Na strani 1v1 Kloniraj sprema sastav igrača kao novog lika i otvara njega, jer timski sastav ima 2, 4 ili 8.

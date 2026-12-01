@@ -2,7 +2,7 @@ import { polygonCentre, type Vec2 } from "@vibewars/game-core";
 import type { GateLook } from "@vibewars/game-maps/schema";
 
 import type { ArenaPalette } from "./arena-palette.js";
-import { GATE_DOOR_LOOK, GATE_PORTCULLIS_LOOK } from "./arena-palette.js";
+import { GATE_DOOR_LOOK, GATE_PORTCULLIS_LOOK, SHRINE_DOOR_LOOK } from "./arena-palette.js";
 import { teamColour, type RenderableShape } from "./arena-snapshot.js";
 import type { DecorCommand } from "./decor-art.js";
 import type { Team } from "./flag-objects.js";
@@ -40,6 +40,11 @@ export interface GateFrame {
   readonly line: number;
   /** Its door colours, as `doorPalette` gives them, lit for where it stands. */
   readonly palette: Pick<ArenaPalette, "wallTop" | "wallFace" | "wallStroke" | "wallLit">;
+  /**
+   * How far an opening drawbridge has folded down (#4527), or the shrine
+   * door sunk (#4554), 0 to 1; 1 for every other look.
+   */
+  readonly fold: number;
 }
 
 export type GateArt = (painter: GatePainter, wall: RenderableShape, frame: GateFrame) => void;
@@ -53,6 +58,34 @@ export function doorPalette(palette: ArenaPalette): ArenaPalette {
     wallStroke: GATE_DOOR_LOOK.edge,
     wallLit: GATE_DOOR_LOOK.lit,
   };
+}
+
+/** `palette` with its wall colours turned into the shrine door's pale stone (#4554). */
+function shrineDoorPalette(palette: ArenaPalette): ArenaPalette {
+  return {
+    ...palette,
+    wallTop: SHRINE_DOOR_LOOK.body,
+    wallFace: SHRINE_DOOR_LOOK.face,
+    wallStroke: SHRINE_DOOR_LOOK.edge,
+    wallLit: SHRINE_DOOR_LOOK.lit,
+  };
+}
+
+/**
+ * `palette` as a gate of `look` is coloured, for `litStructurePalette` to
+ * light: a door's and a drawbridge's oak (#4527), the shrine door's pale
+ * stone (#4554), the map's own stone for the rest.
+ */
+export function gatePalette(look: GateLook, palette: ArenaPalette): ArenaPalette {
+  switch (look) {
+    case "door":
+    case "drawbridge":
+      return doorPalette(palette);
+    case "shrine-door":
+      return shrineDoorPalette(palette);
+    default:
+      return palette;
+  }
 }
 
 /** How wide a door's lit top edge and its iron frame are, in CSS pixels. */
@@ -343,6 +376,195 @@ const secretOpen: GateArt = (painter, wall, { line, palette }) => {
   across(painter, wall, [0, 1]);
 };
 
+/** How far a drawbridge's ditch reaches across its gap, each side, in world units (#4527). */
+const DITCH_REACH = 32;
+/** How far above the raised leaf its chains run to the windlass, against the wall's height. */
+const CHAIN_RISE = 0.35;
+/** The planks' seams along a lowered leaf, as shares of its gap. */
+const PLANKS = [0.2, 0.4, 0.6, 0.8];
+
+/**
+ * The ditch under a drawbridge (#4527): its gap, widened across by `near`
+ * on its north or west side and `far` on its south or east one, where the
+ * leaf falls.
+ */
+function ditchOf(wall: RenderableShape, near: number, far: number): RenderableShape {
+  if (wall.kind !== "rect") {
+    return wall;
+  }
+  const { x, y, width, height } = wall;
+  return height >= width
+    ? { kind: "rect", x: x - near, y, width: width + near + far, height }
+    : { kind: "rect", x, y: y - near, width, height: height + near + far };
+}
+
+/** The chains from the leaf's top to its windlass: taut up, or slack once it is down. */
+function chains(painter: GatePainter, wall: RenderableShape, top: number, rise: number): void {
+  if (wall.kind !== "rect") {
+    return;
+  }
+  const { x, y, width, height } = wall;
+  for (const share of [0.15, 0.85]) {
+    const at =
+      height >= width
+        ? { x: x + width / 2, y: y + height * share }
+        : { x: x + width * share, y: y + height / 2 };
+    painter.lineBetween(at.x, at.y - top, at.x, at.y - top - rise);
+  }
+}
+
+/**
+ * Raised (#4527, docs/art/4517-canyon-chamber-study.md §1): the dark
+ * ditch, and over it the oak leaf upright in the gap, banded, its planks'
+ * seams on its top, the chains taut up to the windlass.
+ */
+const drawbridgeShut: GateArt = (painter, wall, { height, line, palette }) => {
+  painter.fillStyle(GATE_DOOR_LOOK.sill, 1);
+  painter.fillShape(ditchOf(wall, DITCH_REACH, DITCH_REACH));
+  if (height > 0) {
+    painter.fillColumn(wall, height, palette.wallFace);
+    painter.lineStyle(line * FRAME_WIDTH, GATE_DOOR_LOOK.band, 1);
+    for (const { from, to } of southFacingEdges(wall)) {
+      for (const share of [0.3, 0.7]) {
+        painter.lineBetween(from.x, from.y - height * share, to.x, to.y - height * share);
+      }
+    }
+  }
+  painter.save();
+  painter.translateCanvas(0, -height);
+  painter.fillStyle(palette.wallTop, 1);
+  painter.fillShape(wall);
+  painter.lineStyle(line, GATE_DOOR_LOOK.face, 1);
+  across(painter, wall, PLANKS);
+  painter.lineStyle(line * FRAME_WIDTH, palette.wallStroke, 1);
+  painter.strokeShape(wall);
+  painter.restore();
+  if (height > 0) {
+    painter.lineStyle(line * FRAME_WIDTH, GATE_DOOR_LOOK.band, 1);
+    chains(painter, wall, height, height * CHAIN_RISE);
+  }
+};
+
+/**
+ * Lowered (#4527): the leaf laid across the ditch, a plank deck the way
+ * one walks, iron-banded, its lit edge warm, the chains slack. While
+ * `fold` is short of 1 the leaf is still coming down: as high as it has
+ * left to fall, as far across as it has come.
+ */
+const drawbridgeOpen: GateArt = (painter, wall, { height, line, palette, fold }) => {
+  painter.fillStyle(GATE_DOOR_LOOK.sill, 1);
+  painter.fillShape(ditchOf(wall, DITCH_REACH, DITCH_REACH));
+  const rise = height * (1 - fold);
+  const leaf = ditchOf(wall, 0, DITCH_REACH * fold);
+  const deck = fold === 1 ? ditchOf(wall, DITCH_REACH, DITCH_REACH) : leaf;
+  if (rise > 0) {
+    painter.fillColumn(wall, rise, palette.wallFace);
+  }
+  painter.save();
+  painter.translateCanvas(0, -rise);
+  painter.fillStyle(palette.wallTop, 1);
+  painter.fillShape(deck);
+  painter.lineStyle(line, GATE_DOOR_LOOK.face, 1);
+  across(painter, deck, PLANKS);
+  painter.lineStyle(line * FRAME_WIDTH, GATE_DOOR_LOOK.band, 1);
+  painter.strokeShape(deck);
+  painter.lineStyle(line * LIT_WIDTH, palette.wallLit, 1);
+  for (const { from, to } of southFacingEdges(deck)) {
+    painter.lineBetween(from.x, from.y, to.x, to.y);
+  }
+  painter.restore();
+  if (height > 0) {
+    painter.lineStyle(line * FRAME_WIDTH, GATE_DOOR_LOOK.band, 1);
+    chains(painter, wall, rise, height * CHAIN_RISE * (1 - fold) + height * 0.1);
+  }
+};
+
+/** The inlay's ring: a regular polygon this many sided, as wide as this share of the face's height. */
+const RING_SIDES = 12;
+const RING_SHARE = 0.22;
+/** How high up the slab's front face the cross's arm and the ring sit, as a share of its height. */
+const INLAY_AT = 0.6;
+/** How far along the face the cross's arm runs either side of its middle, as a share of its width. */
+const ARM_SHARE = 0.25;
+
+/**
+ * The shrine door's gold inlay (#4554) on the front face of a slab
+ * `rise` tall standing on `wall`: a cross, upright through the middle,
+ * its arm across, and a ring round where they meet.
+ */
+function inlay(painter: GatePainter, wall: RenderableShape, rise: number, line: number): void {
+  painter.lineStyle(line * FRAME_WIDTH, SHRINE_DOOR_LOOK.gold, 1);
+  for (const { from, to } of southFacingEdges(wall)) {
+    const middle = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 - rise * INLAY_AT };
+    const arm = Math.hypot(to.x - from.x, to.y - from.y) * ARM_SHARE;
+    painter.lineBetween(
+      middle.x,
+      (from.y + to.y) / 2 - rise * 0.15,
+      middle.x,
+      middle.y - rise * 0.3,
+    );
+    painter.lineBetween(middle.x - arm, middle.y, middle.x + arm, middle.y);
+    const radius = rise * RING_SHARE;
+    painter.strokeShape({
+      kind: "polygon",
+      points: Array.from({ length: RING_SIDES }, (_, k) => ({
+        x: middle.x + radius * Math.cos((2 * Math.PI * k) / RING_SIDES),
+        y: middle.y + radius * Math.sin((2 * Math.PI * k) / RING_SIDES),
+      })),
+    });
+  }
+}
+
+/** The shrine door's slab, `rise` tall: its stone front, the inlay on it, its top, its lit edge. */
+function slab(
+  painter: GatePainter,
+  wall: RenderableShape,
+  rise: number,
+  line: number,
+  palette: GateFrame["palette"],
+): void {
+  if (rise > 0) {
+    painter.fillColumn(wall, rise, palette.wallFace);
+    inlay(painter, wall, rise, line);
+  }
+  painter.save();
+  painter.translateCanvas(0, -rise);
+  painter.fillStyle(palette.wallTop, 1);
+  painter.fillShape(wall);
+  painter.lineStyle(line, SHRINE_DOOR_LOOK.gold, 1);
+  across(painter, wall, [0.5]);
+  painter.lineStyle(line * FRAME_WIDTH, palette.wallStroke, 1);
+  painter.strokeShape(wall);
+  if (rise > 0) {
+    painter.lineStyle(line * LIT_WIDTH, palette.wallLit, 1);
+    for (const { from, to } of southFacingEdges(wall)) {
+      painter.lineBetween(from.x, from.y, to.x, to.y);
+    }
+  }
+  painter.restore();
+}
+
+/** Shut (#4554): the pale slab at wall height, gold-inlaid. */
+const shrineDoorShut: GateArt = (painter, wall, { height, line, palette }) => {
+  slab(painter, wall, height, line, palette);
+};
+
+/**
+ * Open (#4554): the dark doorway between its stone jambs, and while
+ * `fold` is short of 1 the slab still sinking into it, as tall as it has
+ * left to sink.
+ */
+const shrineDoorOpen: GateArt = (painter, wall, { height, line, palette, fold }) => {
+  painter.fillStyle(SHRINE_DOOR_LOOK.dark, 1);
+  painter.fillShape(wall);
+  painter.lineStyle(line * FRAME_WIDTH, palette.wallStroke, 1);
+  across(painter, wall, [0, 1]);
+  const rise = height * (1 - fold);
+  if (rise > 0) {
+    slab(painter, wall, rise, line, palette);
+  }
+};
+
 /**
  * A gate's look (#3068), by whether it stands open. Shut, a secret
  * passage is the very rock wall it hides in, so it has no art of its
@@ -352,8 +574,19 @@ export const GATE_ART: {
   readonly shut: Readonly<Record<Exclude<GateLook, "secret">, GateArt>>;
   readonly open: Readonly<Record<GateLook, GateArt>>;
 } = {
-  shut: { door: shut, portcullis: portcullisShut },
-  open: { door: open, portcullis: portcullisOpen, secret: secretOpen },
+  shut: {
+    door: shut,
+    portcullis: portcullisShut,
+    drawbridge: drawbridgeShut,
+    "shrine-door": shrineDoorShut,
+  },
+  open: {
+    door: open,
+    portcullis: portcullisOpen,
+    secret: secretOpen,
+    drawbridge: drawbridgeOpen,
+    "shrine-door": shrineDoorOpen,
+  },
 };
 
 /** The few drawing calls a team's shape needs (#4393), in Phaser `Graphics` terms. */

@@ -119,6 +119,28 @@ if (group === "api" && sub !== "graphql") {
     process.exit(0);
   }
   // Code scanning: what the test planted, or no alerts.
+  // The branches a test planted (#4518), on the first page.
+  if (rel.startsWith("branches?")) {
+    const planted = path.join(state, "branches.json");
+    console.log(fs.existsSync(planted) && /[?&]page=1$/.test(rel) ? fs.readFileSync(planted, "utf8") : "[]");
+    process.exit(0);
+  }
+  // A branch's ref (#4518): read, held while ref-hold exists, or deleted; one
+  // named in ref-fails fails its delete.
+  const ref = /^git[/]refs?[/]heads[/](.+)$/.exec(rel);
+  if (ref !== null) {
+    const name = decodeURIComponent(ref[1]);
+    if (argv.includes("DELETE")) {
+      const fails = path.join(state, "ref-fails");
+      if (fs.existsSync(fails) && fs.readFileSync(fails, "utf8") === name) { console.error("HTTP 500: Server Error"); process.exit(1); }
+      fs.appendFileSync(path.join(state, "deleted.log"), name + "\\n");
+      process.exit(0);
+    }
+    fs.writeFileSync(path.join(state, "ref-held"), "");
+    while (fs.existsSync(path.join(state, "ref-hold"))) { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50); }
+    console.log(JSON.stringify({ object: { sha: "s" } }));
+    process.exit(0);
+  }
   if (rel.startsWith("code-scanning/alerts")) {
     const planted = path.join(state, "alerts.json");
     const answer = fs.existsSync(planted) ? JSON.parse(fs.readFileSync(planted, "utf8")) : { code: 0, stdout: "[]", stderr: "" };
@@ -4235,4 +4257,94 @@ describe("release branches (#2707)", () => {
       `qa-tester signed off release/0.1.0 at ${head.slice(0, 8)}: it may be published.`,
     ]);
   }, 30_000);
+});
+
+describe("hubd deleting an approved branch proposal (#4518)", () => {
+  // #4518: 89 branches approved in Telegram held every agent and deleted none.
+  it("serves agents while it deletes, goes on past a failure, and reports k of n", async () => {
+    const hubd = await startHubd(5000);
+    await hubd.request("developer", "gh", BOARD_READ);
+    // Named with letters: a number would read as a card, and the board keeps #8 and #10 in Ready.
+    const names = Array.from({ length: 12 }, (_, i) => `feat/old-${String.fromCharCode(97 + i)}`);
+    fs.writeFileSync(
+      path.join(hubd.state, "branches.json"),
+      JSON.stringify(names.map((name) => ({ name, commit: { sha: "s" } }))),
+    );
+    fs.writeFileSync(path.join(hubd.state, "ref-fails"), "feat/old-h");
+    fs.writeFileSync(path.join(hubd.state, "ref-hold"), "");
+    const id = "e".repeat(32);
+    fs.writeFileSync(
+      path.join(hubd.root, "branch-proposal.json"),
+      JSON.stringify({
+        id,
+        by: "cicd-engineer",
+        at: Date.now(),
+        expiresAt: Date.now() + 3_600_000,
+        branches: names.map((name) => ({ name, sha: "s", rule: "idle 30d" })),
+      }),
+    );
+    fs.mkdirSync(path.join(hubd.root, "link"), { recursive: true });
+    fs.writeFileSync(
+      path.join(hubd.root, "link", "branch-decision.json"),
+      JSON.stringify({ id, decision: "approve" }),
+    );
+
+    // The run waits on GitHub's first ref read; another agent is served meanwhile.
+    await until(() => fs.existsSync(path.join(hubd.state, "ref-held")), "the first ref read");
+    const served = await hubd.request("developer", "gh", ["issue", "view", "7"]);
+    expect(served.code, String(served.reason)).toBe(0);
+    expect(readJson(path.join(hubd.root, "branch-run.json"))).toEqual({ id, deleted: 0 });
+    // A real prune would delete beside the run; a dry run only reads.
+    const prune = await hubd.request("manager", "branch", ["prune"]);
+    expect(prune).toMatchObject({ code: 1, stderr: "a branch deletion is running\n" });
+
+    fs.rmSync(path.join(hubd.state, "ref-hold"));
+    await until(
+      () => outboxEntries(hubd).some(({ message }) => message.branchClosed === id),
+      "the proposal to close",
+    );
+    const report = "Deleted 11 of 12\n• feat/old-h: HTTP 500: Server Error";
+    expect(outboxEntries(hubd).find(({ message }) => message.branchClosed === id)?.message).toEqual(
+      { branchClosed: id, outcome: "approved", note: report },
+    );
+    expect(
+      outboxEntries(hubd).find(({ message }) => message.to === "cicd-engineer")?.message.text,
+    ).toBe(`Branch proposal: ${report}`);
+    expect(
+      fs.readFileSync(path.join(hubd.state, "deleted.log"), "utf8").trim().split("\n"),
+    ).toEqual(names.filter((name) => name !== "feat/old-h"));
+    expect(fs.existsSync(path.join(hubd.root, "branch-proposal.json"))).toBe(false);
+    expect(fs.existsSync(path.join(hubd.root, "branch-run.json"))).toBe(false);
+  });
+
+  it("closes a run a restart cut short as interrupted, after how many", async () => {
+    const id = "f".repeat(32);
+    const hubd = await startHubd(5000, ({ root }) => {
+      fs.writeFileSync(
+        path.join(root, "branch-proposal.json"),
+        JSON.stringify({
+          id,
+          by: "hub",
+          at: Date.now(),
+          expiresAt: Date.now() + 3_600_000,
+          branches: [
+            { name: "feat/a", sha: "s", rule: "idle 30d" },
+            { name: "feat/b", sha: "s", rule: "idle 30d" },
+          ],
+        }),
+      );
+      fs.writeFileSync(path.join(root, "branch-run.json"), JSON.stringify({ id, deleted: 1 }));
+    });
+    await until(
+      () => outboxEntries(hubd).some(({ message }) => message.branchClosed === id),
+      "the interrupted proposal to close",
+    );
+    expect(outboxEntries(hubd).find(({ message }) => message.branchClosed === id)?.message).toEqual(
+      { branchClosed: id, outcome: "interrupted", note: "1 of 2" },
+    );
+    expect(outboxEntries(hubd).find(({ message }) => message.to === "manager")?.message.text).toBe(
+      "Branch proposal: interrupted by a hubd restart after 1 of 2",
+    );
+    expect(fs.existsSync(path.join(hubd.root, "branch-proposal.json"))).toBe(false);
+  });
 });

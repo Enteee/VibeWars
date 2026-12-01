@@ -851,7 +851,12 @@ export function objectTargetName(
     return leverName(switches.find((lever) => lever.id === targetId)?.targets ?? []);
   }
   if (targetId !== undefined && breakableIdOf(targetId) !== undefined) {
-    return targetWall(targetId, breakables) === undefined ? undefined : t("hud.breakableWall");
+    const wall = targetWall(targetId, breakables);
+    if (wall === undefined) {
+      return undefined;
+    }
+    // A target a gate hangs on (#4527) is no wall.
+    return t(wall.target === undefined ? "hud.breakableWall" : "hud.breakableTarget");
   }
   const relic = targetId === undefined ? undefined : relicTeamOf(targetId);
   if (relic !== undefined) {

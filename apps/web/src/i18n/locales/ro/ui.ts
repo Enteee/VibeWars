@@ -760,6 +760,7 @@ export default {
   "hud.switchTarget.portal": "portalul",
   "hud.switchTarget.bridge": "podul",
   "hud.switchTarget.lift": "liftul",
+  "hud.breakableTarget": "Țintă",
   "hud.breakableWall": "Zid crăpat",
   "hud.targetDead": "mort",
   "hud.targetEffects": "efectele țintei tale",
@@ -885,6 +886,7 @@ export default {
   "matches.buildUnreadable": "Build ilizibil",
   "matches.clone": "Clonează",
   "matches.daysAgo": { one: "acum {count} z", few: "acum {count} z", other: "acum {count} z" },
+  "matches.daysAgoShort": "{count}z",
   "matches.draw": "Egal",
   "matches.emptyMine": "Niciun meci cu cheia ta de jucător actuală.",
   "matches.endAggression": "Agresiune la final",
@@ -908,12 +910,15 @@ export default {
   "matches.hostReported": "raportat de gazdă",
   "matches.hostReportedTitle": "Publicat de gazda meciului; neverificat de altcineva.",
   "matches.hoursAgo": { one: "acum {count} h", few: "acum {count} h", other: "acum {count} h" },
+  "matches.hoursAgoShort": "{count}h",
   "matches.justNow": "chiar acum",
+  "matches.justNowShort": "acum",
   "matches.kindAscent": "Ascensiune",
   "matches.kindGvg": "GvG",
   "matches.kindHosted": "Găzduit",
   "matches.kindRandom": "Aleator",
   "matches.kindTeam": "Echipă",
+  "matches.losers": "Învinși",
   "matches.lost": "Pierdut",
   "matches.mine": "Meciurile mele",
   "matches.minutesAgo": {
@@ -921,6 +926,8 @@ export default {
     few: "acum {count} min",
     other: "acum {count} min",
   },
+  "matches.minutesAgoShort": "{count}m",
+  "matches.morePlayers": "+{count}",
   "matches.noMatches": "Niciun meci încă.",
   "matches.noneFit": "Niciun meci nu corespunde filtrelor.",
   "matches.offline": "Releele de meciuri nu pot fi contactate acum.",
@@ -928,10 +935,12 @@ export default {
   "matches.tabBuilds": "Builduri",
   "matches.tabDiagram": "Diagramă",
   "matches.tabStats": "Statistici",
+  "matches.teamN": "Echipa {n}",
   "matches.teamResult": "Echipa {team}: {result}",
   "matches.teamTab": "Echipa {team} · {result}",
   "matches.teamUnreadable": "Un build din această echipă nu poate fi citit",
   "matches.unfinished": "Neterminat",
+  "matches.winners": "Câștigători",
   "matches.won": "Câștigat",
 
   "menu.characterBuilder": "Constructor de personaje",
@@ -1506,12 +1515,12 @@ export default {
   "teamLobby.leave": "Ieși",
   "teamLobby.noPlayableTeamBuilds":
     "Niciunul dintre buildurile tale de echipă nu se poate juca. Repară unul în Constructorul de echipe.",
-  "teamLobby.noProposals": "Fără propuneri: joacă o echipă presetată aleatorie",
   "teamLobby.noTeamBuildNamed": "Niciun build de echipă numit „{query}”.",
   "teamLobby.noTeamBuildOf":
     "Niciun build de echipă de {size} jucători — creează unul în Constructorul de echipe.",
   "teamLobby.noTeamBuilds": "Nu ai builduri de echipă. Creează unul în Constructorul de echipe.",
   "teamLobby.openSeat": "Liber: build {professions}",
+  "teamLobby.presetVote": "Echipă presetată aleatorie",
   "teamLobby.proposals": "Propuneri",
   "teamLobby.proposeBuild": "Propune {name}",
   "teamLobby.proposed": "propus",
@@ -1519,14 +1528,15 @@ export default {
   "teamLobby.search": "Caută în buildurile tale de echipă…",
   "teamLobby.searchLabel": "Caută în buildurile tale de echipă",
   "teamLobby.seatLabel": "{professions}: {holder}",
-  "teamLobby.seatsLine":
-    "Locurile neocupate se completează când expiră timpul: mai întâi jucători, apoi boți.",
+  "teamLobby.seatsLine": "Locurile libere sunt ocupate de boți după ce fiecare jucător are un loc.",
   "teamLobby.sitHere": "Stai aici",
   "teamLobby.soloStarting": "Începe…",
   "teamLobby.soloTitle": "Alege-ți personajul",
   "teamLobby.spectating": "Echipele își aleg buildurile",
   "teamLobby.teamNote": "Echipă: {team}",
   "teamLobby.voteTitle": "Alege un build de echipă",
+  "teamLobby.waitingFor": "Se așteaptă: {names}",
+  "teamLobby.waitingMore": "+{count} în plus",
   "teamLobby.withdrawProposal": "Retrage propunerea: {name}",
   "teamLobby.yourVote": "Votul tău ✓",
 
@@ -1651,6 +1661,28 @@ export default {
   "training.soundOn": "Sunet pornit.",
   "training.you": "Tu",
 
+  "tutorial.bridge.down": "Iată că se lasă! Acum treci dincolo.",
+  "tutorial.bridge.ground": "De aici, de jos, nu se vede. Urcă pe pervaz.",
+  "tutorial.bridge.hint": "De pe pervaz, trage în ținta din spatele zidului.",
+  "tutorial.bridge.how": "Apasă {keys} pentru arc, apoi dă de două ori clic dreapta pe țintă.",
+  "tutorial.bridge.intro": "Podul e ridicat. Urcă pe pervaz și scoate arcul cu {keys}.",
+  "tutorial.bridge.praise": "De sus se vede mai departe.",
+  "tutorial.chamber.blessed":
+    "Tu și cu mine avem Binecuvântarea altarului: câte patru vrăji fiecare, și una nouă de câte ori se termină una.",
+  "tutorial.chamber.hint": "Ia relicva de pe soclul ei de lângă ușă și du-o la altar.",
+  "tutorial.chamber.how": "Treci peste relicvă ca s-o ridici, apoi urcă pe altar cu ea.",
+  "tutorial.chamber.intro":
+    "O fantomă vorbește: „Adu relicva la altar, călătorule, și primește Binecuvântarea altarului.”",
+  "tutorial.chamber.praise": "Vrăjile te țin în luptă. Urmărește-le și la aliații tăi.",
+  "tutorial.chamber.source": "Binecuvântarea altarului",
+  "tutorial.backdoor.hint": "Maneta e lângă peretele din spate. Trage-o și treci.",
+  "tutorial.backdoor.how":
+    "Clic dreapta pe manetă, apoi apasă {keys}, sau dă de două ori clic dreapta pe ea.",
+  "tutorial.backdoor.intro":
+    "O manetă lângă ușa din spate. Trage-o: drumul nostru continuă dincolo.",
+  "tutorial.backdoor.opened":
+    "Morții se ridică să lupte alături de noi! Mă vor urma până pe front.",
+  "tutorial.backdoor.praise": "O manetă, o ușă și un portal. Fii atent la ce mișcă o manetă.",
   "tutorial.call.hint": "Semnalează un șobolan și îl lovesc pe acela.",
   "tutorial.call.how":
     "Clic cu rotița pe un șobolan sau clic pe bara țintei ca să-l semnalezi. {keys} țintește ce a semnalat echipa ta.",
@@ -1692,8 +1724,7 @@ export default {
   "tutorial.menu.arena.signup":
     "Deschide Buildurile tale de echipă și alege echipa pe care ai făcut-o ca s-o propui.",
   "tutorial.menu.arena.signupDone": "Propune-ți echipa",
-  "tutorial.menu.arena.signupTimeout":
-    "Timpul a expirat, așa că lobby-ul a ales o echipă pentru tine.",
+  "tutorial.menu.arena.signupVotePicked": "Votul a ales o echipă pentru tine.",
   "tutorial.menu.arena.size":
     "Setează mărimea echipei la 2v2. Se întâlnesc doar echipe de aceeași mărime.",
   "tutorial.menu.arena.sizeDone": "Alege 2v2",
@@ -1802,6 +1833,11 @@ export default {
   "tutorial.stepIn.how": "Clic stânga pe platformă sau mergi cu {keys}.",
   "tutorial.stepIn.intro": "Hai, în teleportor cu mine!",
   "tutorial.stepIn.praise": "Împreună. Ține-ți respirația.",
+  "tutorial.touch.backdoorHow": "Atinge maneta, apoi atinge-o din nou ca s-o tragi.",
+  "tutorial.touch.bridgeHow":
+    "Atinge setul de arme 2, în stânga abilităților, apoi atinge ținta de două ori.",
+  "tutorial.touch.bridgeIntro":
+    "Podul e ridicat. Urcă pe pervaz și atinge setul de arme 2 pentru arc.",
   "tutorial.touch.callHow": "Atinge un șobolan, apoi bara țintei ca să-l semnalezi.",
   "tutorial.touch.callT": "Exact. Acum ești pe ținta semnalată.",
   "tutorial.touch.climbHow": "Atinge unde vrei să stai. Apăsarea lungă alege pământul de dedesubt.",
@@ -1819,11 +1855,11 @@ export default {
   "tutorial.touch.wallHint": "Întâi atinge zidul, apoi lovește-l.",
   "tutorial.touch.wallHow": "Atinge zidul, apoi atinge-l din nou ca să-l lovești.",
   "tutorial.touch.wallIntro": "Un zid blochează poteca. Atinge-l, apoi lovește-l.",
-  "tutorial.tunnel.hint": "Coboară treptele, prin tunel, până la semn.",
+  "tutorial.tunnel.hint": "Coboară treptele, prin tunel, până la semn. Ferește-te de lavă.",
   "tutorial.tunnel.how":
     "Dă clic pe treptele în jos, apoi pe semnul de dincolo de capătul celălalt.",
-  "tutorial.tunnel.intro": "Ssst. Nu-l trezi. Trecem pe dedesubt.",
-  "tutorial.tunnel.praise": "Niciun sunet. Tunelurile te ascund de cei de sus.",
+  "tutorial.tunnel.intro": "Prin tunel. Atenție la lavă.",
+  "tutorial.tunnel.praise": "Tunelurile te ascund de cei de sus, iar lava rămâne jos.",
   "tutorial.tutor": "Tutore",
   "tutorial.walk.hint": "Aici! Calcă pe semnul strălucitor.",
   "tutorial.walk.how": "Clic stânga pe sol, sau mergi cu {keys}.",

@@ -18,6 +18,8 @@ import { mapNavGraphs } from "../nav-graphs.js";
 import { mapMatchRules, mapSimulationFields } from "../match-fields.js";
 import type { MapData } from "../schema.js";
 import {
+  MAP_BALANCE_CHECKS,
+  WAYS_IN_CHECK,
   balanceVerdict,
   benchSeeds,
   failingRows,
@@ -29,7 +31,6 @@ import {
   walkSecondsByRoute,
   walksByRoute,
   walksTo,
-  walksToCentre,
   type MapBalanceResult,
   type Route,
 } from "./map-balance.js";
@@ -132,17 +133,14 @@ describe("walks and high ground (#3070)", () => {
   ])("%s", (_name, id) => {
     const map = loadMap(id);
 
-    it("walks each team from its spawn to the centre within 10 % of the other", () => {
-      const [walk0 = 0, walk1 = 0] = walksToCentre(map);
-      expect(walk0).toBeGreaterThan(0);
-      expect(Math.abs(walk0 - walk1) / Math.max(walk0, walk1)).toBeLessThanOrEqual(0.1);
-    });
-
-    it("gives the teams high ground within 25 % of each other", () => {
-      const [ground0 = 0, ground1 = 0] = highGround(map);
-      expect(ground0).toBeGreaterThan(0);
-      expect(Math.abs(ground0 - ground1) / Math.max(ground0, ground1)).toBeLessThanOrEqual(0.25);
-    }, 60_000);
+    it.each(MAP_BALANCE_CHECKS[id] ?? [])(
+      "$name",
+      ({ run }) => {
+        const { pass, measured } = run(map);
+        expect(pass, measured).toBe(true);
+      },
+      60_000,
+    );
   });
 
   // Ashen Courtyard (#3287, large since #3413): the centre is in the sunken well court, so the walks
@@ -884,11 +882,6 @@ describe("walks and high ground (#3070)", () => {
     // #3521: reed flats across each marsh and mire banked against the causeway make the marsh
     // the slow way, so a lever is worth throwing. Walk time counts the water at 75 % pace.
     describe("walk time (#3521)", () => {
-      const spawns = [
-        { x: 500, y: 1765 },
-        { x: 5124, y: 1019 },
-      ];
-      const foeSpawns = [spawns[1] ?? centre, spawns[0] ?? centre];
       /** Each team's own walk time to `to[team]` by `route(team)`. */
       const seconds = (
         on: MapData,
@@ -902,25 +895,14 @@ describe("walks and high ground (#3070)", () => {
               each === team ? route(team) : { through: [] },
             )[team] ?? 0,
         );
-      // Up the causeway's near end, down its far end on the side of `to`.
-      const causeway = (down: readonly string[]) => (team: number) =>
-        only([team === 0 ? "west-end-south-stair" : "east-end-north-stair", down[team] ?? ""]);
-      const marsh = () => only([]);
 
-      it.each([
-        ["foe's spawn", foeSpawns, ["east-end-north-stair", "west-end-south-stair"]],
-        ["foe's shrine", foes, ["east-end-south-stair", "west-end-north-stair"]],
-      ] as const)(
-        "makes the marsh to the %s at least 2.5 s slower than the causeway, gates open, each within 10 %",
-        (_, to, down) => {
-          const along = seconds(map, to, 1, causeway(down));
-          const across = seconds(map, to, 1, marsh);
-          within(along, 0.1);
-          within(across, 0.1);
-          for (const team of [0, 1]) {
-            expect((across[team] ?? 0) - (along[team] ?? 0)).toBeGreaterThanOrEqual(2.5);
-          }
+      it.each(MAP_BALANCE_CHECKS["brazen-causeway"] ?? [])(
+        "$name",
+        ({ run }) => {
+          const { pass, measured } = run(map);
+          expect(pass, measured).toBe(true);
         },
+        60_000,
       );
 
       it("keeps the causeway the fastest way to the centre, and every marsh way there under 25 s", () => {
@@ -1338,304 +1320,33 @@ describe("walks and high ground (#3070)", () => {
     });
   });
 
+  // The walks here wall the molten rivers: a bot wades lava at three times the cost and takes a bridge.
   describe("Cinder Sanctum", () => {
-    const loaded = loadMap("cinder-sanctum");
-    // The walks here read no zone costs, but a bot wades lava at three times the cost
-    // (HARMFUL_ZONE_COST) and takes a bridge: a route is a bridge, so the rivers are walls.
-    const map: MapData = {
-      ...loaded,
-      walls: [
-        ...loaded.walls,
-        ...(loaded.zones ?? [])
-          .filter((zone) => zone.kind === "molten")
-          .map(({ area, layer }) => ({ ...area, layer })),
-      ],
-    };
-    const shut: MapData = { ...map, walls: [...map.walls, ...map.gates.map(({ wall }) => wall)] };
-    const sanctum = { x: 2812, y: 1400 };
-    const relics = [
-      { x: 900, y: 1400 },
-      { x: 4724, y: 1400 },
-    ];
-    const ghosts = [
-      { x: 700, y: 860 },
-      { x: 4924, y: 1940 },
-    ];
-    /** The map with each team's seats moved onto the foe's relic spawn: the carrier's walk. */
-    const carrier = (on: MapData): MapData => ({
-      ...on,
-      spawnPoints: relics.map((_, team) => ({
-        team,
-        layer: 1,
-        position: relics[1 - team] ?? sanctum,
-      })),
-    });
-    const within = ([walk0 = 0, walk1 = 0]: readonly number[], share: number): void => {
-      expect(walk0).toBeGreaterThan(0);
-      expect(Math.abs(walk0 - walk1) / Math.max(walk0, walk1)).toBeLessThanOrEqual(share);
-    };
-    /** Each team's walk to its own `to` on `layer`, by a route of its own. */
-    const walks = (
-      on: MapData,
-      to: readonly Vec2[],
-      layer: number,
-      route: (team: number) => Route,
-    ): number[] =>
-      [0, 1].map(
-        (team) =>
-          walksByRoute(on, to[team] ?? sanctum, layer, (other) =>
-            other === team ? route(team) : { through: [] },
-          )[team] ?? 0,
-      );
-    // Every bank stair of both rivers, and the passage: a route opens only its own.
-    const banks = {
-      north: ["north-bridge-west-bank", "north-bridge-east-bank"],
-      causeway: ["causeway-west-bank", "causeway-east-bank"],
-      south: ["south-bridge-west-bank", "south-bridge-east-bank"],
-    };
-    const passage = ["passage-north-steps", "passage-south-steps"];
-    const allBanks = Object.values(banks).flat();
-    /**
-     * Team 1's route over `bridge`, and team 2's turned: the study's north bridge is team 1's
-     * north and, turned half round, team 2's south.
-     */
-    const over = (
-      bridge: keyof typeof banks,
-      extra: (team: number) => readonly string[] = () => [],
-    ) => {
-      const turned = { north: "south", causeway: "causeway", south: "north" } as const;
-      return (team: number): Route => {
-        const through = [...banks[team === 0 ? bridge : turned[bridge]], ...extra(team)];
-        return { through, shut: [...allBanks.filter((id) => !through.includes(id)), ...passage] };
-      };
-    };
-    const routes = [
-      ["the causeway", over("causeway")],
-      ["the north bridge", over("north")],
-      ["the south bridge", over("south")],
-    ] as const;
-    const seconds = MINIMAL_GW_INSPIRED_PVP_V1.movement.maxSpeedUnitsPerSecond;
+    const map = loadMap("cinder-sanctum");
 
-    it.each(routes)(
-      "walks each team to the sanctum by %s within 10 % of the other, in under 25 s",
-      (_, route) => {
-        // To the sanctum a team crosses its own river only.
-        const own = (team: number): Route => {
-          const { through, shut: closed = [] } = route(team);
-          const mine = through.filter((id) => id.includes(team === 0 ? "west" : "east"));
-          return { through: mine, shut: closed };
-        };
-        const walked = walks(map, [sanctum, sanctum], 3, own);
-        within(walked, 0.1);
-        for (const walk of walked) expect(walk / seconds).toBeLessThan(25);
+    it.each(MAP_BALANCE_CHECKS["cinder-sanctum"] ?? [])(
+      "$name",
+      ({ run }) => {
+        const { pass, measured } = run(map);
+        expect(pass, measured).toBe(true);
       },
+      60_000,
     );
-
-    it.each(routes)(
-      "walks each thief to the foe's relic by %s within 10 % of the other",
-      (_, route) => {
-        within(walks(map, [relics[1] ?? sanctum, relics[0] ?? sanctum], 1, route), 0.1);
-      },
-    );
-
-    it.each(routes)(
-      "walks each carrier from the foe's relic to its own ghost by %s within 10 % of the other",
-      (_, route) => {
-        within(walks(carrier(map), ghosts, 1, route), 0.1);
-      },
-    );
-
-    it("walks each team to its own relic spawn within 10 % of the other", () => {
-      within(
-        [0, 1].map((team) => walksTo(map, relics[team] ?? sanctum, 1)[team] ?? 0),
-        0.1,
-      );
-    });
-
-    it("keeps all three bridges for every thief and carrier with the passage doors shut, and the passage shut with them", () => {
-      for (const [, route] of routes) {
-        within(walks(shut, [relics[1] ?? sanctum, relics[0] ?? sanctum], 1, route), 0.1);
-        within(walks(carrier(shut), ghosts, 1, route), 0.1);
-      }
-      // From the north mouth's landing to the south one's: under the sanctum while the doors are open.
-      const atMouth = (on: MapData): MapData => ({
-        ...on,
-        spawnPoints: [0, 1].map((team) => ({ team, layer: 1, position: { x: 2812, y: 680 } })),
-      });
-      const south = { x: 2812, y: 2120 };
-      expect(walksByRoute(atMouth(map), south, 1, { through: passage })[0]).toBeGreaterThan(0);
-      expect(() => walksByRoute(atMouth(shut), south, 1, { through: passage })).toThrow();
-    });
-
-    it("keeps the walks within 10 % with the doors open and the ash walls broken", () => {
-      const broken = ["south-west-ash-wall", "north-east-ash-wall"];
-      within(walksByRoute(map, sanctum, 3, { through: [], broken }), 0.1);
-      within(
-        walks(carrier(map), ghosts, 1, () => ({ through: [], broken })),
-        0.1,
-      );
-    });
-
-    it("gives the teams high ground within 25 % of each other", () => {
-      within(highGround(map), 0.25);
-    }, 60_000);
   });
 
   // Scarred Earth (#3440): mirrored east to west, so every walk below is the same both ways. The
   // centre is on the great deck (layer 3), up the great hulk's own-side stair, then the deck's.
   describe("Scarred Earth", () => {
     const map = loadMap("scarred-earth");
-    const seconds = MINIMAL_GW_INSPIRED_PVP_V1.movement.maxSpeedUnitsPerSecond;
-    const centre = { x: 2700, y: 1400 };
-    const own = ["west", "east"];
-    /** A team's own side, and the far one. */
-    const side = (team: number, far = false): string => own[far ? 1 - team : team] ?? "";
-    const within = ([walk0 = 0, walk1 = 0]: readonly number[], share: number): void => {
-      expect(walk0).toBeGreaterThan(0);
-      expect(Math.abs(walk0 - walk1) / Math.max(walk0, walk1)).toBeLessThanOrEqual(share);
-    };
-    /** Up the great hulk's stair on `face` and the deck's on the same face, the other face shut. */
-    const up = (face: (team: number) => string) => (team: number) => {
-      const other = face(team) === "west" ? "east" : "west";
-      return {
-        through: [`great-hulk-${face(team)}-stair`, `great-deck-${face(team)}-stair`],
-        shut: [`great-hulk-${other}-stair`, `great-deck-${other}-stair`],
-      };
-    };
-    /**
-     * A cut across each half of the field, on the ground and the crater floors under it, from the
-     * north or south edge to the middle of the field: the walk to the great hulk goes round its
-     * open end, along the other lane.
-     */
-    const cut = (north: boolean): MapData => ({
-      ...map,
-      walls: [
-        ...map.walls,
-        ...[1700, map.width - 1720].flatMap((x) =>
-          [0, 1].map((layer) => ({
-            kind: "rect" as const,
-            x,
-            y: north ? 1100 : 0,
-            width: 20,
-            height: north ? map.height - 1100 : 1700,
-            layer,
-          })),
-        ),
-      ],
-    });
-    /** A hulk point's walk by the stair on `face` of `hulk`, its other stair shut. */
-    const byLane =
-      (hulk: (team: number) => string, face: "north" | "south") =>
-      (team: number): Route => ({
-        through: [`${hulk(team)}-${face}-stair`],
-        shut: [`${hulk(team)}-${face === "north" ? "south" : "north"}-stair`],
-      });
-    const points = [
-      ["own north", (team: number) => `north-${side(team)}-hulk`, { x: 1750, y: 640 }],
-      ["own south", (team: number) => `south-${side(team)}-hulk`, { x: 1750, y: 2160 }],
-      ["far north", (team: number) => `north-${side(team, true)}-hulk`, { x: 1750, y: 640 }],
-      ["far south", (team: number) => `south-${side(team, true)}-hulk`, { x: 1750, y: 2160 }],
-    ] as const;
-    /** Where team `team` finds a point given by its west image: its own, or the far team's. */
-    const at = (team: number, point: { x: number; y: number }, far: boolean) => {
-      const west = team === 0 ? !far : far;
-      return west ? point : { x: map.width - point.x, y: point.y };
-    };
-    /** Each team's walk to its own image of `point` by `route`. */
-    const toPoint = (
-      on: MapData,
-      point: { x: number; y: number },
-      far: boolean,
-      route: (team: number) => Route,
-    ): number[] =>
-      [0, 1].map(
-        (team) =>
-          walksByRoute(on, at(team, point, far), 2, (other) =>
-            other === team ? route(team) : { through: [] },
-          )[team] ?? 0,
-      );
 
-    it.each([
-      ["the west approach", map],
-      ["the north lane", cut(false)],
-      ["the south lane", cut(true)],
-    ])("walks each team to the centre by %s within 10 % of the other, in under 25 s", (_, on) => {
-      const walks = walksByRoute(
-        on,
-        centre,
-        3,
-        up((team) => side(team)),
-      );
-      within(walks, 0.1);
-      for (const walk of walks) expect(walk / seconds).toBeLessThan(25);
-    });
-
-    it("walks each team to the centre round by the far stair within 10 % of the other", () => {
-      within(
-        walksByRoute(
-          map,
-          centre,
-          3,
-          up((team) => side(team, true)),
-        ),
-        0.1,
-      );
-    });
-
-    it.each(
-      points.flatMap(([name, hulk, point]) =>
-        (["north", "south"] as const).map((face) => {
-          const outer = name.endsWith("north") === (face === "north");
-          return [name, outer ? "outer" : "inner", hulk, point, face] as const;
-        }),
-      ),
-    )(
-      "walks each team to the %s point by the %s lane within 10 % of the other",
-      (name, _, hulk, point, face) => {
-        within(toPoint(map, point, name.startsWith("far"), byLane(hulk, face)), 0.1);
+    it.each(MAP_BALANCE_CHECKS["scarred-earth"] ?? [])(
+      "$name",
+      ({ run }) => {
+        const { pass, measured } = run(map);
+        expect(pass, measured).toBe(true);
       },
+      60_000,
     );
-
-    it("walks each team to the centre and every point within 10 % of the other", () => {
-      within(walksTo(map, centre, 3), 0.1);
-      for (const [name, , point] of points) {
-        const far = name.startsWith("far");
-        within(
-          [0, 1].map((team) => walksTo(map, at(team, point, far), 2)[team] ?? 0),
-          0.1,
-        );
-      }
-    });
-
-    it("keeps every walk within 10 % as loaded, the trench gates shut and the palisades standing", () => {
-      const shut: MapData = {
-        ...map,
-        walls: [...map.walls, ...map.gates.map(({ wall }) => wall)],
-      };
-      within(
-        walksByRoute(
-          shut,
-          centre,
-          3,
-          up((team) => side(team)),
-        ),
-        0.1,
-      );
-      for (const [name, hulk, point] of points) {
-        for (const face of ["north", "south"] as const) {
-          within(toPoint(shut, point, name.startsWith("far"), byLane(hulk, face)), 0.1);
-        }
-      }
-    });
-
-    it("keeps the walks within 10 % with the gates open and the palisades broken", () => {
-      const broken = ["west-palisade", "east-palisade"];
-      within(walksByRoute(map, centre, 3, { through: [], broken }), 0.1);
-    });
-
-    it("gives the teams high ground within 25 % of each other", () => {
-      within(highGround(map), 0.25);
-    }, 60_000);
   });
 
   describe("The Warden's Gallery", () => {
@@ -1759,117 +1470,15 @@ describe("walks and high ground (#3070)", () => {
   // gatehouse, over it by its stairs, or round its end, dry along a pier or wading the inlet.
   describe("Guild Hall Isle", () => {
     const map = loadMap("guild-hall-isle");
-    const seconds = MINIMAL_GW_INSPIRED_PVP_V1.movement.maxSpeedUnitsPerSecond;
-    const stand = { x: 3000, y: 1300 };
-    /** Team `team`'s own `id`, named as team 0's: team 1's is its turn, west for east, north for south. */
-    const own = (team: number, id: string): string =>
-      team === 0
-        ? id
-        : id
-            .replace(/west/g, "@")
-            .replace(/east/g, "west")
-            .replace(/@/g, "east")
-            .replace(/north/g, "@")
-            .replace(/south/g, "north")
-            .replace(/@/g, "south");
-    const gatehouse = ["west-gatehouse-west-steps", "west-gatehouse-east-steps"];
-    const rampart = ["west-rampart-west-stair", "west-rampart-east-stair"];
-    const northPier = ["north-west-pier-west-stair", "north-west-pier-east-stair"];
-    const southPier = ["south-west-pier-west-stair", "south-west-pier-east-stair"];
-    const ways = [gatehouse, rampart, northPier, southPier];
-    /** The inlet a pier crosses, team 0's: wading it is the wet way round that end. */
-    const inlets = new Map<readonly string[], string>([
-      [northPier, "north-west-pier-inlet"],
-      [southPier, "south-west-pier-inlet"],
-    ]);
-    /**
-     * Through `way`, every other way out of the team's base shut. Round an end, the walk may
-     * take the pier or wade the inlet under it, so it need pass none of the pier's stairs.
-     */
-    const by =
-      (way: readonly string[]) =>
-      (team: number): Route => ({
-        through: way === northPier || way === southPier ? [] : way.map((id) => own(team, id)),
-        shut: ways
-          .filter((each) => each !== way)
-          .flatMap((each) => each.map((id) => own(team, id))),
-      });
-    /**
-     * Each team's walk to the stand by `way` on `on`. Round an end, the other end's inlet is
-     * made deep, so the walk goes round this end, by its pier or its wade.
-     */
-    const walksBy = (on: MapData, way: readonly string[]): number[] =>
-      [0, 1].map((team) => {
-        const other = [...inlets].filter(([end]) => end !== way).map(([, id]) => own(team, id));
-        const walled: MapData = {
-          ...on,
-          water: (on.water ?? []).map((each) =>
-            inlets.has(way) && other.includes(each.id) ? { ...each, depth: "deep" as const } : each,
-          ),
-        };
-        return walksByRoute(walled, stand, 2, by(way))[team] ?? 0;
-      });
-    const within = ([walk0 = 0, walk1 = 0]: readonly number[], share: number): void => {
-      expect(walk0).toBeGreaterThan(0);
-      expect(Math.abs(walk0 - walk1) / Math.max(walk0, walk1)).toBeLessThanOrEqual(share);
-    };
-    const lords = map.objectives.flatMap((objective) =>
-      objective.kind === "guild-lord" ? [objective] : [],
-    );
-    const flags = map.objectives.flatMap((objective) =>
-      objective.kind === "flag-spawn" ? [objective] : [],
-    );
 
-    it.each([
-      ["the gatehouse", gatehouse],
-      ["the rampart", rampart],
-      ["the north end", northPier],
-      ["the south end", southPier],
-    ])(
-      "walks each team to the flag stand by %s within 10 % of the other, in under 30 s",
-      (_, way) => {
-        const walks = walksBy(map, way);
-        within(walks, 0.1);
-        for (const walk of walks) expect(walk / seconds).toBeLessThan(30);
+    it.each(MAP_BALANCE_CHECKS["guild-hall-isle"] ?? [])(
+      "$name",
+      ({ run }) => {
+        const { pass, measured } = run(map);
+        expect(pass, measured).toBe(true);
       },
+      60_000,
     );
-
-    it("walks each team to the enemy Guild Lord within 10 % of the other", () => {
-      within(
-        [0, 1].map((team) => {
-          const lord = lords.find((each) => each.team !== team);
-          if (lord === undefined) throw new Error("no enemy lord");
-          return walksTo(map, lord.position, lord.layer)[team] ?? 0;
-        }),
-        0.1,
-      );
-    });
-
-    it("walks each team to its own flag within 10 % of the other", () => {
-      within(
-        [0, 1].map((team) => {
-          const flag = flags.find((each) => each.team === team);
-          if (flag === undefined) throw new Error("no flag");
-          return walksTo(map, flag.position, flag.layer)[team] ?? 0;
-        }),
-        0.1,
-      );
-    });
-
-    it("keeps the rampart and the ends open with the gatehouse doors shut", () => {
-      const shut: MapData = { ...map, walls: [...map.walls, ...map.gates.map(({ wall }) => wall)] };
-      within(walksBy(shut, rampart), 0.1);
-      within(walksBy(shut, northPier), 0.1);
-      within(walksBy(shut, southPier), 0.1);
-      // The shut doors turn the walk away from the gatehouse: it wades round an end instead.
-      expect(() => walksByRoute(shut, stand, 2, by(gatehouse))).toThrow(
-        /did not pass west-gatehouse-west-steps, west-gatehouse-east-steps/,
-      );
-    });
-
-    it("gives the teams high ground within 25 % of each other", () => {
-      within(highGround(map), 0.25);
-    }, 60_000);
   });
 
   // Hall of Heroes (#3442): three teams round a dais, the study's 120° turn with every stair and
@@ -2578,48 +2187,17 @@ describe("walks and high ground (#3070)", () => {
 });
 
 describe("the width of each team's way in (#3688)", () => {
-  /** Where a map without a shared objective is fought over: the point its walk tests walk to. */
-  const FOUGHT_OVER: Readonly<Record<string, { readonly at: Vec2; readonly layer: number }>> = {
-    "ashen-courtyard": { at: { x: 2320, y: 2000 }, layer: 0 },
-    "canthan-terraces": { at: { x: 1200, y: 1050 }, layer: 1 },
-    "cinder-sanctum": { at: { x: 2812, y: 1400 }, layer: 3 },
-    "elonian-plateau": { at: { x: 2270, y: 820 }, layer: 2 },
-    "hollow-deep": { at: { x: 3100, y: 1200 }, layer: 3 },
-    "moss-vale": { at: { x: 2500, y: 1300 }, layer: 2 },
-    "shiverpeak-pass": { at: { x: 2635, y: 1260 }, layer: 2 },
-    "sunken-bastion": { at: { x: 1350, y: 905 }, layer: 2 },
-  };
   /**
    * The maps whose teams' narrowest ways in were uneven when #3688 measured
    * them, each with the card that fixes it. One that is fixed leaves this list.
    */
   const UNEVEN: Readonly<Record<string, number>> = {};
 
-  /** Where `map` is fought over: its own point, else its shared objective nearest the centre, else its centre. */
-  const foughtOver = (map: MapData): { readonly at: Vec2; readonly layer: number } => {
-    const own = FOUGHT_OVER[map.id];
-    if (own !== undefined) return own;
-    const centre = vec2(map.width / 2, map.height / 2);
-    const away = (point: Vec2): number => Math.hypot(point.x - centre.x, point.y - centre.y);
-    const [shared] = map.objectives
-      .flatMap((objective) =>
-        "team" in objective || !("position" in objective)
-          ? []
-          : [{ at: objective.position, layer: objective.layer }],
-      )
-      .sort((a, b) => away(a.at) - away(b.at));
-    return shared ?? { at: centre, layer: map.groundLayer };
-  };
-
   it.each(loadAllMaps().map((map) => [map.id, map] as const))(
-    "%s: the teams' narrowest ways to where the map is fought over are within 25 % of each other",
+    `%s: ${WAYS_IN_CHECK.name}`,
     (id, map) => {
-      const { at, layer } = foughtOver(map);
-      const widths = narrowestWalks(map, at, layer).map(({ width }) => width);
-      const spread = (Math.max(...widths) - Math.min(...widths)) / Math.max(...widths);
-      // A way two bodies wide is no choke, however much wider another team's is.
-      const even = spread <= 0.25 || Math.min(...widths) >= 160;
-      expect(even).toBe(UNEVEN[id] === undefined);
+      const { pass, measured } = WAYS_IN_CHECK.run(map);
+      expect(pass, measured).toBe(UNEVEN[id] === undefined);
     },
     60_000,
   );

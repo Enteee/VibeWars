@@ -120,12 +120,12 @@ verandert niets aan je bereik of je schade.
 
 ## Tunnels
 
-![Van boven markeert een naad met roostergleuven een tunnel; de gestippelde ring is een speler erin](../img/layers-tunnel.png)
+![Met Alt ingedrukt toont een lijn waar een tunnel loopt; de gestippelde ring is een speler erin](../img/layers-tunnel.png)
 
-Sommige doorgangen lopen onder de grond. Van bovenaf geeft een verzonken
-naad met roostersleuven aan waar er een loopt, en de lichten aan de twee
-uiteinden horen bij elkaar: ga naar beneden bij een warm licht en je
-komt boven bij een warm licht.
+Sommige doorgangen lopen onder de grond. Houd **Alt** ingedrukt, of houd
+op een touchscreen je vinger op het scherm, om te zien waar ze lopen. De
+lichten aan de twee uiteinden van een tunnel horen bij elkaar: ga naar
+beneden bij een warm licht en je komt boven bij een warm licht.
 
 ## Ophaalbruggen, touwbruggen en geheime doorgangen
 

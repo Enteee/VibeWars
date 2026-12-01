@@ -45,6 +45,7 @@ Te klawisze są stałe:
 
 - **Kliknięcie lewym przyciskiem** na ziemi to marsz w to miejsce. Bez Shift lewy przycisk służy tylko do chodzenia.
 - Na mapach z podwyższonymi platformami kliknięcie lewym przyciskiem prowadzi na widoczną powierzchnię, a **Alt + kliknięcie lewym przyciskiem** na ziemię pod nią. Pierścień pod kursorem oznacza platformę, a przerywany pierścień ziemię. Nad tunelem lewe kliknięcie prowadzi na poziom, na którym jesteś. **Alt + lewe kliknięcie** nigdy nie prowadzi wyżej niż poziom, na którym stoisz: z ziemi prowadzi do tunelu, a w tunelu w nim zostaje.
+- Przytrzymaj **Alt**, by zobaczyć tunele pod ziemią.
 
 ![Pełny pierścień oznacza kliknięcie na pomost, przerywany kliknięcie na ziemię pod nim](../img/alt-click.png)
 
@@ -84,6 +85,7 @@ Na telefonie lub tablecie, w meczu i na poligonie:
   Dotknięcie tuż obok postaci nadal ją znajduje. Dotknięcie siebie prowadzi
   w to miejsce albo obiera na cel stojak flagi lub dźwignię, na której stoisz.
 - **Przytrzymaj** palec, by pójść na ziemię pod półką lub mostem, jak Alt+klik.
+- **Przytrzymanie** palca też pokazuje tunele pod ziemią.
 - **Przeciągnij** jednym palcem, aby się rozejrzeć; puść, a widok powoli
   wraca do ciebie. **Ściągnij palce**, aby przybliżać.
 - **Dotknij** umiejętności na pasku, aby użyć jej na swoim celu.

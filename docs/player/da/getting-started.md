@@ -10,7 +10,7 @@ Uden hardwareacceleration af grafikken tegnes arenaen uden sine lys og skygger, 
 
 ## Vejledningen
 
-Første gang du åbner VibeWars, tilbyder spillet en kort vejledning: en tur gennem en kløft, der lærer dig at bevæge dig og kæmpe. Derefter fortsætter den i menuen, et trin ad gangen: skift din karakters spec, byg et hold på to, se hvad hver spiltilstand er til, og sæt holdet i kø til en første 2v2-kamp i Holdarena. Mens et trin peger på en knap, er resten af menuen dæmpet. Du kan springe vejledningen over når som helst med **Spring vejledningen over**. Du kan spille den igen når som helst fra **Hjælp → Start vejledningen forfra**, i menuen.
+Første gang du åbner VibeWars, tilbyder spillet en kort vejledning: en tur gennem en kløft, der lærer dig at bevæge dig og kæmpe. Derefter fortsætter den i menuen, et trin ad gangen: skift din karakters spec, byg et hold på to, se hvad hver spiltilstand er til, og sæt holdet i kø til en første 2v2-kamp i Holdarena. Mens et trin peger på en knap, er resten af menuen dæmpet. Du kan springe vejledningen over når som helst med **Spring vejledningen over**. Du kan spille den igen når som helst fra **Hjælp → Start vejledningen forfra**, i menuen. Turen gennem kløften slutter med en sidste kamp, der højst varer to minutter. Har ingen vundet til den tid, ender den uafgjort.
 
 ## Skinnen med spiltilstande
 
@@ -35,6 +35,7 @@ din første start trak, altid sidst: et PvX-build, opkaldt efter det.
 1. Tryk på **Ny figur**.
 2. Vælg en **primær klasse**, det din figur primært er, og en **sekundær
    klasse**, som låner dig sine evner, men ikke sin primære attribut.
+   I en kamp viser mærket over hver karakter ikonet for dens primære klasse i farven fra dens sekundære klasse.
 3. Fyld **evnebjælken** med otte evner fra evnebiblioteket.
 4. Brug dine **attributpoint**. En attribut gør de evner, der bruger den,
    stærkere; tallene i en evnes beskrivelse ændrer sig, mens du bruger
@@ -170,8 +171,10 @@ tilbyder alle baner, og dets vært vælger en over holdene. Dine **Holdbuilds** 
 du vælger intet før lobbyen. På **Værtsspil** åbner lobbyen, når værten
 starter, [Holdlobbyen](modes.md#holdlobby): foreslå et Holdbuild der,
 klik på et kort, som viser hvert medlems våben og evner, for at stemme på
-et, og klik derefter på en plads for at tage en af dets figurer. Pladserne
-viser spillerne og deres klasser; en figurs navn vises i kampen.
+et, eller stem på **Tilfældigt forvalgt hold**, og klik derefter på en plads
+for at tage en af dets figurer. Hvert trin venter, til alle spillere har
+gjort det. Pladserne viser spillerne og deres klasser; en figurs navn vises
+i kampen.
 
 På **Holdarena** (2, 4 eller 8 på hver side, værtens **Holdstørrelse**),
 **Heltenes opstigning** og **GvG** (8 på hver side) er din lobby én side,
@@ -210,8 +213,9 @@ du det stå tomt, spiller du som `Spiller`. Skriv et **Laugsmærke** på 2 til
 4 bogstaver eller cifre ved siden af, så ser alle det efter dit navn,
 som `Ente [VIBE]`. Med et mærke sat dukker **Laugskappe**-designeren op
 under det: vælg en hvilken som helst farve til kappe og kant, tegn et emblem, så bærer din
-krop kappen i hver kamp: den foldes til et tyndt bånd på din kant, når du
-står stille, og flagrer bag dig, når du bevæger dig. Dens emblem ses på
+krop kappen i hver kamp: den hænger fra dine skuldre, når du
+står stille, og svajer lidt i vinden, flagrer bag dig, når du bevæger dig, længere jo
+hurtigere du går, svinger sent med rundt, når du drejer, og svinger frem, når du stopper. Dens emblem ses på
 bagsiden af kappen, når din figur vender sig væk fra kameraet. Dine figurer i
 menuen viser den også. **Ingen kappe** tager den af. En farve for tæt på dit holds blå eller dine fjenders røde drejes lidt væk fra den, når den tegnes, så ingen kappe ligner et hold.
 

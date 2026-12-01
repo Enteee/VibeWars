@@ -762,6 +762,7 @@ export default {
   "hud.switchTarget.portal": "il portale",
   "hud.switchTarget.bridge": "il ponte",
   "hud.switchTarget.lift": "il montacarichi",
+  "hud.breakableTarget": "Bersaglio",
   "hud.breakableWall": "Muro crepato",
   "hud.targetDead": "morto",
   "hud.targetEffects": "effetti del bersaglio",
@@ -887,6 +888,7 @@ export default {
   "matches.buildUnreadable": "Build illeggibile",
   "matches.clone": "Clona",
   "matches.daysAgo": { one: "{count} g fa", many: "{count} g fa", other: "{count} g fa" },
+  "matches.daysAgoShort": "{count}g",
   "matches.draw": "Pareggio",
   "matches.emptyMine": "Nessuna partita con la tua chiave giocatore attuale.",
   "matches.endAggression": "Aggressività allo scadere",
@@ -910,15 +912,20 @@ export default {
   "matches.hostReported": "dati dell'host",
   "matches.hostReportedTitle": "Pubblicato dall'host della partita; non verificato da altri.",
   "matches.hoursAgo": { one: "{count} h fa", many: "{count} h fa", other: "{count} h fa" },
+  "matches.hoursAgoShort": "{count}h",
   "matches.justNow": "adesso",
+  "matches.justNowShort": "ora",
   "matches.kindAscent": "Ascesa",
   "matches.kindGvg": "GvG",
   "matches.kindHosted": "Ospitata",
   "matches.kindRandom": "Casuale",
   "matches.kindTeam": "Squadre",
+  "matches.losers": "Sconfitti",
   "matches.lost": "Persa",
   "matches.mine": "Le mie partite",
   "matches.minutesAgo": { one: "{count} min fa", many: "{count} min fa", other: "{count} min fa" },
+  "matches.minutesAgoShort": "{count}m",
+  "matches.morePlayers": "+{count}",
   "matches.noMatches": "Ancora nessuna partita.",
   "matches.noneFit": "Nessuna partita corrisponde ai filtri.",
   "matches.offline": "Al momento i relay delle partite non sono raggiungibili.",
@@ -926,10 +933,12 @@ export default {
   "matches.tabBuilds": "Build",
   "matches.tabDiagram": "Diagramma",
   "matches.tabStats": "Statistiche",
+  "matches.teamN": "Squadra {n}",
   "matches.teamResult": "Squadra {team}: {result}",
   "matches.teamTab": "Squadra {team} · {result}",
   "matches.teamUnreadable": "Una build di questa squadra è illeggibile",
   "matches.unfinished": "Incompiuta",
+  "matches.winners": "Vincitori",
   "matches.won": "Vinta",
 
   "menu.characterBuilder": "Editor personaggi",
@@ -1506,12 +1515,12 @@ export default {
   "teamLobby.leave": "Esci",
   "teamLobby.noPlayableTeamBuilds":
     "Nessuna delle tue Build di squadra è giocabile. Correggine una nell'Editor squadre.",
-  "teamLobby.noProposals": "Nessuna proposta: gioca una squadra predefinita casuale",
   "teamLobby.noTeamBuildNamed": "Nessuna Build di squadra chiamata “{query}”.",
   "teamLobby.noTeamBuildOf":
     "Nessuna Build di squadra da {size} giocatori: creane una nell'Editor squadre.",
   "teamLobby.noTeamBuilds": "Non hai Build di squadra. Creane una nell'Editor squadre.",
   "teamLobby.openSeat": "Libero: build {professions}",
+  "teamLobby.presetVote": "Squadra predefinita casuale",
   "teamLobby.proposals": "Proposte",
   "teamLobby.proposeBuild": "Proponi {name}",
   "teamLobby.proposed": "proposta",
@@ -1520,13 +1529,15 @@ export default {
   "teamLobby.searchLabel": "Cerca tra le tue Build di squadra",
   "teamLobby.seatLabel": "{professions}: {holder}",
   "teamLobby.seatsLine":
-    "Allo scadere del tempo i posti liberi vengono assegnati: prima ai giocatori, poi ai bot.",
+    "I posti liberi vengono occupati da bot appena ogni giocatore ha un posto.",
   "teamLobby.sitHere": "Siediti",
   "teamLobby.soloStarting": "Avvio…",
   "teamLobby.soloTitle": "Scegli il personaggio",
   "teamLobby.spectating": "Le squadre stanno scegliendo le build",
   "teamLobby.teamNote": "Squadra: {team}",
   "teamLobby.voteTitle": "Scegli una build di squadra",
+  "teamLobby.waitingFor": "In attesa di: {names}",
+  "teamLobby.waitingMore": "+{count} altri",
   "teamLobby.withdrawProposal": "Ritira la proposta: {name}",
   "teamLobby.yourVote": "Il tuo voto ✓",
 
@@ -1651,6 +1662,31 @@ export default {
   "training.soundOn": "Audio attivo.",
   "training.you": "Tu",
 
+  "tutorial.bridge.down": "Eccolo che scende! Ora attraversalo.",
+  "tutorial.bridge.ground": "Da quaggiù non si vede. Sali sulla sporgenza.",
+  "tutorial.bridge.hint": "Dalla sporgenza, colpisci il bersaglio dietro il muro.",
+  "tutorial.bridge.how": "Premi {keys} per l'arco, poi fai due volte clic destro sul bersaglio.",
+  "tutorial.bridge.intro": "Il ponte è alzato. Sali sulla sporgenza e prendi l'arco con {keys}.",
+  "tutorial.bridge.praise": "Dall'alto si vede più lontano.",
+  "tutorial.chamber.blessed":
+    "Tu e io abbiamo la Benedizione del santuario: quattro incantesimi a testa, e uno nuovo ogni volta che uno finisce.",
+  "tutorial.chamber.hint":
+    "Prendi la reliquia dal suo piedistallo vicino alla porta e portala al santuario.",
+  "tutorial.chamber.how":
+    "Passa sopra la reliquia per raccoglierla, poi sali sul santuario con lei.",
+  "tutorial.chamber.intro":
+    "Un fantasma parla: «Porta la reliquia al santuario, viandante, e ricevi la Benedizione del santuario.»",
+  "tutorial.chamber.praise":
+    "Gli incantesimi ti tengono in combattimento. Tienili d'occhio anche sui tuoi alleati.",
+  "tutorial.chamber.source": "Benedizione del santuario",
+  "tutorial.backdoor.hint": "La leva è vicino alla parete di fondo. Tirala e passa.",
+  "tutorial.backdoor.how":
+    "Clic destro sulla leva, poi premi {keys}, o fai due clic destri su di essa.",
+  "tutorial.backdoor.intro":
+    "Una leva vicino alla porta sul retro. Tirala: la nostra strada prosegue oltre.",
+  "tutorial.backdoor.opened":
+    "I morti si alzano per combattere con noi! Mi seguiranno fino al fronte.",
+  "tutorial.backdoor.praise": "Una leva, una porta e un portale. Guarda cosa muove una leva.",
   "tutorial.call.hint": "Segnala un ratto e colpisco quello.",
   "tutorial.call.how":
     "Clic con la rotella su un ratto, o clic sulla barra del bersaglio, per segnalarlo. {keys} punta ciò che la tua squadra ha segnalato.",
@@ -1692,8 +1728,7 @@ export default {
   "tutorial.menu.arena.signup":
     "Apri Le tue Build di squadra e scegli la squadra che hai creato per proporla.",
   "tutorial.menu.arena.signupDone": "Proponi la tua squadra",
-  "tutorial.menu.arena.signupTimeout":
-    "Il tempo è scaduto, quindi la lobby ha scelto una squadra per te.",
+  "tutorial.menu.arena.signupVotePicked": "La votazione ha scelto una squadra per te.",
   "tutorial.menu.arena.size":
     "Imposta la dimensione della squadra su 2v2. Si affrontano solo squadre della stessa dimensione.",
   "tutorial.menu.arena.sizeDone": "Scegli 2v2",
@@ -1803,6 +1838,11 @@ export default {
   "tutorial.stepIn.how": "Clic sinistro sulla piattaforma, o cammina con {keys}.",
   "tutorial.stepIn.intro": "Dai, nel teletrasporto con me!",
   "tutorial.stepIn.praise": "Insieme. Trattieni il respiro.",
+  "tutorial.touch.backdoorHow": "Tocca la leva, poi toccala di nuovo per tirarla.",
+  "tutorial.touch.bridgeHow":
+    "Tocca il set di armi 2, a sinistra delle abilità, poi tocca due volte il bersaglio.",
+  "tutorial.touch.bridgeIntro":
+    "Il ponte è alzato. Sali sulla sporgenza e tocca il set di armi 2 per l'arco.",
   "tutorial.touch.callHow": "Tocca un ratto, poi la barra del bersaglio per segnalarlo.",
   "tutorial.touch.callT": "Esatto. Ora punti il bersaglio segnalato.",
   "tutorial.touch.climbHow": "Tocca dove stare. Una pressione lunga sceglie il terreno sotto.",
@@ -1821,10 +1861,11 @@ export default {
   "tutorial.touch.wallHint": "Prima tocca il muro, poi colpiscilo.",
   "tutorial.touch.wallHow": "Tocca il muro, poi toccalo di nuovo per colpirlo.",
   "tutorial.touch.wallIntro": "Un muro blocca il sentiero. Toccalo, poi colpiscilo.",
-  "tutorial.tunnel.hint": "Giù per i gradini, attraverso il tunnel, fino al segno.",
+  "tutorial.tunnel.hint":
+    "Giù per i gradini, attraverso il tunnel, fino al segno. Stai lontano dalla lava.",
   "tutorial.tunnel.how": "Clicca i gradini in discesa, poi il segno oltre l'altra estremità.",
-  "tutorial.tunnel.intro": "Sst. Non svegliarlo. Passiamo sotto.",
-  "tutorial.tunnel.praise": "Neanche un fiato. I tunnel ti nascondono a chi sta sopra.",
+  "tutorial.tunnel.intro": "Attraverso il tunnel. Attento alla lava.",
+  "tutorial.tunnel.praise": "I tunnel ti nascondono da chi sta sopra, e la lava resta sotto.",
   "tutorial.tutor": "Tutor",
   "tutorial.walk.hint": "Di qua! Sali sul segno luminoso.",
   "tutorial.walk.how": "Clic sinistro sul terreno, o cammina con {keys}.",

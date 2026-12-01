@@ -520,6 +520,12 @@ async function follow(page, mapId) {
       .locator('.team-lobby-solo .play-card-open[aria-pressed="true"]')
       .dispatchEvent("click");
   } else {
+    if ((await stage.textContent()) === "Choose a team build") {
+      // No clock runs (#4447): the seats wait for this vote, so take the preset.
+      await page
+        .locator('.team-lobby-proposals .play-card-open[aria-label="Random preset team"]')
+        .dispatchEvent("click");
+    }
     // The Team Lobby redraws its seats faster than a click can settle on one.
     await page.locator(".team-lobby-seat").first().waitFor({ timeout: 60_000 });
     await page.locator(".team-lobby-seat").first().dispatchEvent("click");

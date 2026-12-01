@@ -340,8 +340,8 @@ Kurucunun takımların üstündeki harita listesi yalnızca o boyut için yapıl
 gösterir ve haritaya uymayan bir boyut lobiyi uyan ilk haritaya geçirir.
 Asla bir tarafın oyuncu sayısının altına inmez ve takım boyutu kadar
 oyuncusu olan bir taraf kimseyi daha almaz. 1v1, tüm karakterlerini,
-takım üyelerini takımlarıyla etiketlenmiş olarak listeler: oynamak için
-birine tıkla ya da bekle ve etkin karakterinle oyna. Takımındaki
+takım üyelerini takımlarıyla etiketlenmiş, etkin olanını işaretli olarak
+listeler: oynamak için birine tıkla. Takımındaki
 **Ayrıl** seni lobiden çıkarmadan takımdan çıkarır.
 Sıradaki bir grup (Takım Arenası, Kahramanların Yükselişi ya da GvG'de
 [Maç bul](getting-started.md#maç-kur-ya-da-katıl)), grupta kaç kişi
@@ -355,8 +355,8 @@ sıradayken botlara karşı ısınmalar oynar
 Gruptaki herkes bir ısınmadan ayrıldığında ısınma biter ve yenisi
 kendiliğinden başlamaz: kurucu bir tane daha oynamak için
 **Isınmayı şimdi başlat**'a basar.
-Her aşama 30 saniye sürer ve Takım Lobisi'ndeki herkes hazır olunca
-erken biter. Oy vermek ve bir yer almak seni hazır işaretler.
+Her aşama, ne kadar sürerse sürsün, Takım Lobisi'ndeki herkes hazır
+olunca biter: saat yoktur. Oy vermek ve bir yer almak seni hazır işaretler.
 
 ![Takım Arenası: rayın altındaki takım boyutu okları ve katılacağın lobinin takımı](../img/team-arena-1.png)
 
@@ -371,15 +371,16 @@ Kaydet veya Geri seni lobiye döndürür, önerdiğin dizilimi kaydetmek de
 onu şimdiki hâliyle yeniden önerir. Esc çekmeceyi kapatır. Yalnızca o boyuttaki ve sorunsuz
 Takım Dizilimlerin listelenir; çekmece diğer boyutlardan kaçını dışarıda
 bıraktığını söyler. Herkes kendi tarafının önerilerinden birine, kendi
-önerisi dahil, oy verebilir. Her öneri, her üyeyi silahlarını tutarken,
+önerisi dahil, ya da kimse önermemiş olsa bile hep son kart olan
+**Rastgele hazır takım**'a oy verebilir. Her öneri, her üyeyi silahlarını tutarken,
 becerileriyle birlikte ve ona oy verenlerin baş harfleriyle gösteren bir
 karttır: oy vermek için bir karta, oyunu değiştirmek için başka birine
 tıkla; oy geri alınamaz. Senin için hiçbir şey önerilmez: menü yalnızca
 Takım Dizilimleri yapar ve düzenler. Yeni bir öneri eskisinin yerini
 alır ve ona verilen oylar sıfırlanır. En çok oy kazanır. Eşitlikte
 kaptanın oyu belirler: kurucunun tarafında kurucu, diğer tarafta en
-erken katılan. Öneri olup oy yoksa rastgele biri seçilir. Hiç öneri
-yoksa taraf, Takım Oluşturucu'nun seni başlattığı türden, kendi
+erken katılan. Aksi hâlde eşit olanlardan biri rastgele seçilir.
+Rastgele hazır takım kazanırsa ya da tarafta hiç oyuncu yoksa taraf, Takım Oluşturucu'nun seni başlattığı türden, kendi
 boyutunda rastgele hazır bir takım oynar; tek kişilik bir taraf rastgele
 bir başlangıç dizilimi oynar. Takım planı kabul edilmeyen (bir yer eksik,
 geçersiz bir dizilim) sıradaki bir grup da rastgele hazır bir takım
@@ -389,12 +390,14 @@ oynar ve bu, maç açılırken kendisine söylenir. Her taraf kendininkini
 
 **Al.** Seçilen dizilimin karakterleri yerlerdir; her biri becerilerinin
 üstünde silahlarını tutan karakterdir: almak için boş bir yere, taşınmak
-için başka bir boş yere tıkla; ilk gelen alır, kişi başı bir tane. Hiçbir
-şey almayan ilk boş yeri alır, geri kalanını botlar karakterlerinin adı
+için başka bir boş yere tıkla; ilk gelen alır, kişi başı bir tane. Alma,
+her oyuncunun bir yeri olana kadar bekler, geri kalanını botlar karakterlerinin adı
 altında oynar. Sonra maç başlar ya da sıradaki bir grup sıraya katılır.
 
 Takım Lobisi sırasında ayrılan herkes karakterini bir bota bırakır,
-böylece taraf boyutunu korur. O sırada katılan biri yalnızca izler.
+böylece taraf boyutunu korur ve aşama artık onu beklemez. Bağlantısı
+kopan biri 30 saniye beklenir, sonra ayrılmış sayılır. O sırada katılan
+biri yalnızca izler.
 
 Sıralı bir takım maçından sonra kazananlar 20 saniye sonra kendiliğinden
 yeniden sıraya girer, kaybedenler (beraberlik de) menüye döner; kodla
@@ -553,9 +556,13 @@ hiçbir şey onları maça karşı denetlemez.
 
 Onları Takım Oluşturucu'nun altındaki **Maçlar** sayfasında gör: son 7 günün
 en yeni 50 tanesi, en yenisi başta, oynandıkça yenileri belirerek. Bir satır
-tek bir çizgidir: her takımın oyuncuları ana mesleklerinin simgesi olarak
-(ad için üzerine gel), iki ya da üç takım, kazanan altı çizili, ayrıca
-harita, süre ve zaman. Her satır **kurucu bildirdi** olarak işaretlidir.
+tek bir çizgidir: oynayan insanlar, her biri mührü ve ana mesleğinin
+simgesi olarak, ad yok ve bot yok. Önce kazananlar gelir, altı çizili,
+sonra bir ayırıcı ve kaybedenler, soluk; beraberlikte her takım sırayla
+gösterilir. Sığandan fazlası olan bir taraf geri kalanlar için **+N** ile
+biter: telefonda taraf başına bir, satır genişledikçe daha fazla, en çok sekiz. Ardından
+harita, süre ve zaman; telefonda süre açılan
+satıra bırakılır ve zaman 5dk ya da 2sa olarak kısalır. Her satır **kurucu bildirdi** olarak işaretlidir.
 Takımları, her biri bir sekmede, kazananınki önce, görmek için birine
 tıkla: takım kartı. **Kopyala**, biten bir maçtan bir takımı, her
 oyuncunun dizilimi kendi adı altında olacak şekilde Takım Dizilimlerine

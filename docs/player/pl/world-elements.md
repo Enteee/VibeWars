@@ -119,12 +119,12 @@ ani obrażeń.
 
 ## Tunele
 
-![Z góry tunel zdradza szew z kratowymi szczelinami; przerywany pierścień to gracz w środku](../img/layers-tunnel.png)
+![Z wciśniętym Alt linia pokazuje, którędy biegnie tunel; przerywany pierścień to gracz w środku](../img/layers-tunnel.png)
 
-Niektóre przejścia biegną pod ziemią. Z góry wpuszczona w grunt spoina z
-otworami kraty pokazuje, którędy biegnie takie przejście, a światła na
-jego obu końcach do siebie pasują: zejdź przy ciepłym świetle, a
-wyjdziesz przy ciepłym świetle.
+Niektóre przejścia biegną pod ziemią. Przytrzymaj **Alt** albo
+przytrzymaj palec na ekranie dotykowym, aby zobaczyć, którędy biegną.
+Światła na obu końcach tunelu do siebie pasują: zejdź przy ciepłym
+świetle, a wyjdziesz przy ciepłym świetle.
 
 ## Mosty zwodzone, mosty linowe i ukryte przejścia
 

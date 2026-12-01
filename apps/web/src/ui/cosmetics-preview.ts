@@ -345,7 +345,7 @@ export function createCosmeticsPreview(
       cosmetics: worn,
     };
     trails.step([ground], dt, still);
-    stepCapeMotion(cape, dt, { x: position.x, y: position.y, r: BODY_RADIUS, vx, vy });
+    stepCapeMotion(cape, dt, { x: position.x, y: position.y, r: BODY_RADIUS, vx, vy, wind: 0 });
 
     const attack =
       beat.kind === "swing" && motion !== undefined ? swingFrame(motion, at) : REST_FRAME;

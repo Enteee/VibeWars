@@ -119,12 +119,12 @@ sus, nu ți se schimbă nici raza, nici daunele.
 
 ## Tuneluri
 
-![Văzut de sus, un rost cu fante de grilaj marchează un tunel; inelul punctat este un jucător înăuntru](../img/layers-tunnel.png)
+![Cu Alt apăsat, o linie arată pe unde trece un tunel; inelul punctat este un jucător înăuntru](../img/layers-tunnel.png)
 
-Unele pasaje trec pe sub pământ. De sus, un rost adâncit cu fante de
-grătar arată pe unde trece unul, iar luminile de la cele două capete ale
-lui se potrivesc: cobori lângă o lumină caldă și ieși lângă o lumină
-caldă.
+Unele treceri merg pe sub pământ. Ține apăsat **Alt**, sau ține degetul
+pe un ecran tactil, ca să vezi pe unde trec. Luminile de la cele două
+capete ale unui tunel se potrivesc: cobori lângă o lumină caldă și ieși
+lângă o lumină caldă.
 
 ## Poduri mobile, poduri de frânghie și pasaje ascunse
 

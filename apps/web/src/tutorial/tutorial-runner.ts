@@ -150,6 +150,10 @@ export function createTutorialRunner(
         pointing ??
         (typeof station.highlight === "function" ? station.highlight(view) : station.highlight);
       if (saidAt === undefined) {
+        // A voice heard only near it holds its intro until then (#4553).
+        if (station.heard !== undefined && !station.heard(view) && !station.done(view)) {
+          return quiet(highlight, mark);
+        }
         saidAt = nowMs;
         return beat(line(station, station.lines.intro), highlight, mark);
       }

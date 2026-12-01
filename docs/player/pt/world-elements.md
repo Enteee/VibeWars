@@ -119,12 +119,12 @@ seu dano.
 
 ## Túneis
 
-![Vista de cima, uma junta com fendas em grelha marca um túnel; o anel tracejado é um jogador lá dentro](../img/layers-tunnel.png)
+![Com Alt pressionado, uma linha mostra por onde passa um túnel; o anel tracejado é um jogador lá dentro](../img/layers-tunnel.png)
 
-Algumas passagens correm por baixo da terra. Visto de cima, um rejunte
-rebaixado com fendas de grade marca por onde uma delas passa, e as luzes
-das suas duas pontas combinam: desça junto a uma luz quente e você sai
-junto a uma luz quente.
+Algumas passagens correm por baixo da terra. Segure **Alt**, ou toque e
+segure numa tela sensível ao toque, para ver por onde passam. As luzes
+das duas pontas de um túnel combinam: desça junto a uma luz quente e
+você sai junto a uma luz quente.
 
 ## Pontes levadiças, pontes de corda e passagens secretas
 

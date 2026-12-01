@@ -326,8 +326,8 @@ mapas del anfitrión, sobre los equipos, solo muestra los hechos para ese tamañ
 encaja con el mapa lleva la sala al primer mapa que encaje. Nunca baja del número
 de jugadores de un bando, y un bando con tantos jugadores como el tamaño del equipo
 no acepta a nadie más. Un 1v1 muestra todos tus personajes, con los miembros de
-equipo etiquetados con su equipo: haz clic en uno para jugarlo, o espera y juega tu
-personaje activo. **Salir** en tu equipo te saca de él sin salir de la sala. Un
+equipo etiquetados con su equipo y tu activo marcado: haz clic en uno para jugarlo.
+**Salir** en tu equipo te saca de él sin salir de la sala. Un
 grupo en cola ([Buscar partida](getting-started.md#alojar-o-unirse-a-una-partida)
 en Arena por equipos, Ascenso de los Héroes o GvG) tiene una Sala de equipo solo de
 su propio bando, tan grande como el equipo del modo (el tamaño elegido en Arena por
@@ -339,8 +339,8 @@ hasta que se encuentra un equipo
 ([calentamientos](getting-started.md#alojar-o-unirse-a-una-partida)).
 Cuando todos en el grupo han salido de un calentamiento, este termina y no empieza
 otro solo: el anfitrión pulsa **Empezar calentamiento ya** para jugar otro.
-Cada etapa dura 30 segundos y
-termina antes si todos en la Sala de equipo están listos. Votar y tomar un asiento te marcan como listo.
+Cada etapa termina cuando todos en la Sala de equipo están listos, tarde lo que
+tarde: no hay reloj. Votar y tomar un asiento te marcan como listo.
 
 ![Arena por equipos: las flechas del tamaño del equipo al pie de la barra y el equipo de tu sala para unirte](../img/team-arena-1.png)
 
@@ -353,14 +353,16 @@ proponerla, o de nuevo en la que propusiste para retirarla. **Editar**, junto a 
 Creador de equipos sin que pierdas tu sitio: Guardar o Atrás te devuelve a la sala, y guardar la build
 que propusiste la vuelve a proponer tal como está ahora. Esc cierra el panel. Solo aparecen tus builds de equipo de ese tamaño y sin
 problemas; el panel indica cuántas de otros tamaños deja fuera. Cualquiera puede
-votar una de las propuestas de su bando, incluida la suya. Cada propuesta es una
+votar una de las propuestas de su bando, incluida la suya, o
+**Equipo predefinido al azar**, siempre la última carta, aunque nadie haya
+propuesto nada. Cada propuesta es una
 carta que muestra a cada miembro con sus armas, con sus habilidades, y las iniciales
 de quien la votó: haz clic en una carta para votar, o en otra para cambiar tu voto; no puedes retirarlo.
 Nada se propone por ti: el menú solo crea y edita builds de equipo. Una propuesta
 nueva sustituye a la anterior, y sus votos vuelven a cero. Gana la más votada. En
 caso de empate decide el voto del capitán: el anfitrión en su bando, y el primero
-en entrar en el otro. Con propuestas y sin votos, se elige una al azar. Sin
-propuestas, el bando juega un equipo predefinido al azar de su tamaño, del tipo con
+en entrar en el otro. Si no, se elige al azar una de las empatadas. Si gana
+Equipo predefinido al azar, o el bando no tiene jugadores, el bando juega un equipo predefinido al azar de su tamaño, del tipo con
 el que te hace empezar Creador de equipos; un bando de uno juega una build inicial
 aleatoria. Un grupo en cola cuyo plan de equipo no se acepta (falta un asiento, una
 build ilegal) también juega un equipo predefinido al azar, y se le avisa al abrirse
@@ -369,12 +371,14 @@ bando ve las propuestas, los votos ni la elección del otro.
 
 **Reclamar.** Los personajes de la build elegida son asientos, cada uno con el
 personaje sosteniendo sus armas sobre sus habilidades: haz clic en un asiento libre
-para tomarlo, o en otro libre para cambiar, por orden de llegada, uno cada uno. Quien
-no reclamó nada recibe el primero libre, y los bots juegan el resto, con el nombre
+para tomarlo, o en otro libre para cambiar, por orden de llegada, uno cada uno. La
+reclamación espera a que cada jugador tenga un asiento, y los bots juegan el resto, con el nombre
 de su personaje. Entonces empieza la partida, o un grupo en cola entra en la cola.
 
 Quien se va durante la Sala de equipo deja su personaje a un bot, así que el bando
-conserva su tamaño. Quien entre entonces solo observa.
+conserva su tamaño, y la etapa ya no lo espera. A quien pierde la conexión se le
+espera 30 segundos, y luego cuenta como si se hubiera ido. Quien entre entonces
+solo observa.
 
 Tras una partida en cola por equipos, los ganadores vuelven a la cola solos tras 20
 segundos, y los perdedores (también en empate) vuelven al menú; la partida de una
@@ -464,9 +468,12 @@ compara con la partida.
 
 Míralos en la página **Partidas**, debajo de Creador de equipos: las 50 más recientes de los últimos 7 días, las
 más nuevas primero, y las nuevas aparecen a medida que se juegan. Una fila es una
-línea: los jugadores de cada equipo como el icono de su profesión principal (pasa el
-ratón para ver el nombre), dos equipos o tres, el ganador subrayado, y el mapa, la
-duración y cuándo. Cada fila lleva la marca **del anfitrión**. Haz clic en una para ver
+línea: los humanos que jugaron, cada uno como su sello y el icono de su profesión
+principal, sin nombres y sin bots. Los ganadores van primero, subrayados, luego un
+separador y los perdedores, atenuados; un empate muestra cada equipo por turno. Un
+bando con más de los que caben termina en **+N** por el resto: uno por bando en un
+móvil, más a medida que la fila se ensancha, hasta ocho. Luego el mapa, la duración y cuándo; en un
+móvil la duración queda para la fila abierta y cuándo se acorta a 5m o 2h. Cada fila lleva la marca **del anfitrión**. Haz clic en una para ver
 los equipos, una pestaña por equipo, primero la del ganador: la carta de equipo.
 **Clonar** copia un equipo de una partida terminada a tus builds de equipo, con la
 build de cada jugador bajo su nombre, y lo abre. En un bando de 1v1, Clonar guarda la build del jugador como un personaje nuevo y lo abre, porque una build de equipo es de 2, 4 u 8.

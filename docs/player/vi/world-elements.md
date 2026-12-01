@@ -117,12 +117,11 @@ hơn không thay đổi tầm đánh hay sát thương của bạn.
 
 ## Đường hầm
 
-![Nhìn từ trên, một đường nối có khe lưới đánh dấu đường hầm; vòng nét đứt là người chơi ở dưới đó](../img/layers-tunnel.png)
+![Khi giữ Alt, một đường kẻ cho thấy đường hầm chạy qua đâu; vòng nét đứt là một người chơi ở dưới đó](../img/layers-tunnel.png)
 
-Một số lối đi chạy dưới mặt đất. Nhìn từ trên xuống, một đường nối lõm
-có các khe lưới đánh dấu nơi lối đi đó chạy qua, và ánh đèn ở hai đầu
-của nó giống nhau: đi xuống cạnh một ngọn đèn ấm thì bạn sẽ ra cạnh một
-ngọn đèn ấm.
+Một số lối đi chạy dưới mặt đất. Giữ **Alt**, hoặc nhấn giữ trên màn
+hình cảm ứng, để thấy chúng chạy qua đâu. Ánh đèn ở hai đầu một đường
+hầm khớp nhau: đi xuống bên ánh đèn ấm thì sẽ lên bên ánh đèn ấm.
 
 ## Cầu kéo, cầu dây và lối đi bí mật
 

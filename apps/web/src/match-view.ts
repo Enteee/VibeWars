@@ -87,7 +87,7 @@ import { cursedBy } from "./render/ground-effect-look.js";
 import { ashCape } from "./render/body-painter.js";
 import { capeLook } from "./render/cape-shape.js";
 import { castBadgeType } from "./render/cast-badge.js";
-import { renderableBreakables } from "./render/breakable-objects.js";
+import { renderableBreakables, type BreakableTarget } from "./render/breakable-objects.js";
 import { NoWebGlError, createArenaViewport, type ArenaViewport } from "./render/arena-viewport.js";
 import { attachFollowCamera, type CameraLook } from "./render/follow-camera.js";
 import { showCombatFeedback } from "./render/combat-feedback.js";
@@ -156,6 +156,7 @@ import { captureEvents, exposeCaptureState } from "./capture-events.js";
 import { captureClock, now } from "./capture-clock.js";
 import { setToastHost, toast } from "./ui/kit.js";
 import { signedText } from "./ui/player-label.js";
+import { watchVisualViewport } from "./ui/visual-viewport.js";
 import type { MatchRecordFields } from "./storage/match-history.js";
 
 /**
@@ -203,7 +204,7 @@ export interface MatchOutcome {
  * transport, or watching it from no team (#480), with no skill bar and
  * nothing to send. A watcher's `selfSessionId` is its own in the lobby,
  * which no body in the match has. A `tutorial` (#3221) lists only its
- * `party`, shows no scoreboard, and lays its `goals` and `props` on the ground.
+ * `party`, shows no scoreboard, and lays its `goals` on the ground.
  */
 export type MatchViewOptions =
   | {
@@ -216,11 +217,14 @@ export type MatchViewOptions =
        * until `firstSnapshot`, so this view says nothing of the link before.
        */
       readonly rejoining?: boolean;
+      /**
+       * Scenery the tutorial lays on the map (#3326), such as a sleeping
+       * guard, and on its front (#4553), the blessing's rings.
+       */
+      readonly props?: () => readonly TutorialProp[];
       readonly tutorial?: {
         readonly party: readonly string[];
         readonly goals: () => readonly GoalMark[];
-        /** Scenery it lays on the map (#3326), such as a sleeping guard. */
-        readonly props: () => readonly TutorialProp[];
         /** Each walk a click sends, and whether it was an Alt walk, to the ground below (#3323). */
         readonly onWalk: (below: boolean) => void;
         /** Each press of the `target-called` key while the team has a call (#3331). */
@@ -443,6 +447,7 @@ export interface GatedMap extends Pick<
   readonly gateLayers: readonly number[];
   readonly gateLooks: readonly GateLook[];
   readonly switchTargets: readonly (readonly SwitchTarget[])[];
+  readonly breakableTargets: readonly (BreakableTarget | undefined)[];
 }
 
 /** A map's gates and switches where it has none. */
@@ -454,6 +459,7 @@ const UNGATED: GatedMap = {
   gateLayers: [],
   gateLooks: [],
   switchTargets: [],
+  breakableTargets: [],
 };
 
 /**
@@ -551,7 +557,7 @@ export function toArenaSnapshot(
     gates: renderableGates(gated.gates, gated.gateLayers, gated.gateLooks, match.gates, self?.team),
     switches: renderableSwitches(gated.switches, match.switches, gated.switchTargets, match),
     teleports: renderableTeleports(gated.teleports, match.teleports),
-    breakables: renderableBreakables(gated.breakables, match.breakables),
+    breakables: renderableBreakables(gated.breakables, match.breakables, gated.breakableTargets),
     lifts: match.lifts,
     shrines: renderableShrines(shrines, self?.team),
     clock: match.elapsedSeconds,
@@ -776,9 +782,15 @@ export async function startMatchView(
   }
   // A watcher has none (#480): nothing below sends an intent without it.
   const { seat } = viewed;
-  const { structure, wallLayers, wallRocks, gateLayers, gateLooks, switchTargets } = mapStructure(
-    viewed.map.id,
-  );
+  const {
+    structure,
+    wallLayers,
+    wallRocks,
+    gateLayers,
+    gateLooks,
+    switchTargets,
+    breakableTargets,
+  } = mapStructure(viewed.map.id);
   const walls = viewed.map.walls.map((wall, at) =>
     toRenderableWall(wall, wallLayers[at] ?? 0, wallRocks[at]),
   );
@@ -818,6 +830,7 @@ export async function startMatchView(
       : attachFollowCamera(viewport, parent, viewed.map, () => viewport.size());
 
   const tutorial = options.kind === "play" ? options.tutorial : undefined;
+  const props = options.kind === "play" ? options.props : undefined;
   const hud = createHud(
     parent,
     (targetId, status) => {
@@ -934,6 +947,11 @@ export async function startMatchView(
   // The parent is the viewport: a height-only resize re-centres the party
   // window without resizing it.
   coverObserver.observe(parent);
+  // A phone's keyboard gone (#4488): the page back at its top, the arena
+  // its whole parent again, not the half the keyboard left it.
+  const stopSettling = watchVisualViewport(window, () => {
+    viewport?.refreshScale();
+  });
   // The party window grows with its members; the compass with the window.
   coverObserver.observe(compass.element);
   coverObserver.observe(partyWindow.element);
@@ -1461,7 +1479,7 @@ export async function startMatchView(
         flagField,
         relicField,
         altarLayer,
-        { ...viewed.map, gateLayers, gateLooks, switchTargets },
+        { ...viewed.map, gateLayers, gateLooks, switchTargets, breakableTargets },
         standing(match.decks),
       ),
       viewport?.pointerWorld(),
@@ -1483,8 +1501,8 @@ export async function startMatchView(
         seat?.sceneReady();
       }
     }
-    if (tutorial !== undefined) {
-      viewport?.scene.setProps(tutorial.props());
+    if (props !== undefined) {
+      viewport?.scene.setProps(props());
     }
     compass.update(latestArena, viewed.selfSessionId);
     // For the e2e specs: whom the scene rings as your target (#4413).
@@ -1694,6 +1712,7 @@ export async function startMatchView(
       guardUnload(false);
       offPointer?.();
       coverObserver.disconnect();
+      stopSettling();
       camera?.dispose();
       partyWindow.dispose();
       compass.dispose();

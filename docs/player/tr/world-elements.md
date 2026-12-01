@@ -123,12 +123,12 @@ da hasarını değiştirmez.
 
 ## Tüneller
 
-![Yukarıdan bakınca ızgara yarıklı bir derz tüneli belli eder; kesikli halka içindeki bir oyuncudur](../img/layers-tunnel.png)
+![Alt basılıyken bir çizgi tünelin nereden geçtiğini gösterir; kesikli halka içindeki bir oyuncudur](../img/layers-tunnel.png)
 
-Bazı geçitler yerin altından geçer. Yukarıdan bakınca ızgara yarıklı,
-gömme bir derz bir geçidin nereden geçtiğini gösterir ve iki ucundaki
-ışıklar birbirine uyar: sıcak bir ışığın yanından inersen sıcak bir
-ışığın yanından çıkarsın.
+Bazı geçitler yerin altından geçer. Nereden geçtiklerini görmek için
+**Alt** tuşunu basılı tut ya da dokunmatik ekranda parmağını basılı tut.
+Bir tünelin iki ucundaki ışıklar eşleşir: sıcak bir ışığın yanından
+inersen sıcak bir ışığın yanından çıkarsın.
 
 ## Kaldırmalı köprüler, halat köprüler ve gizli geçitler
 

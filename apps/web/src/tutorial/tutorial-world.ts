@@ -2,6 +2,7 @@ import {
   BOT_REACTION,
   MINIMAL_GW_INSPIRED_PVP_V1 as RULESET,
   MatchSimulation,
+  NO_UPGRADES,
   PROFESSIONS,
   createRng,
   STARTER_BUILDS,
@@ -16,10 +17,12 @@ import {
   seedFromString,
   vec2,
   type Behaviour,
+  type MatchRules,
   type NavGraph,
   type ParticipantSpec,
   type PlayerBuild,
   type ProfessionId,
+  type StepResult,
   type Vec2,
 } from "@vibewars/game-core";
 
@@ -40,6 +43,7 @@ import {
   type SplashMap,
 } from "../ui/splash-fight.js";
 
+import { bandRows, minionBand, type BandMinion } from "./minion-band.js";
 import { inwardStart, teleporterSpot } from "./tutorial-start.js";
 
 /** The player's profession: a Warrior, the plainest to learn on. */
@@ -83,6 +87,15 @@ const FOE_AGGRO_PAST_LEASH = 200;
  * and come back (#3221), so none walks over the pair or the mark.
  */
 const ALLY_AHEAD = 400;
+/** The longest the front (#4524) lasts, won or not: its rules' time limit. */
+export const TUTORIAL_FRONT_SECONDS = 120;
+/**
+ * The sim time an unwon front ends at: the start of the tick that would
+ * reach `TUTORIAL_FRONT_SECONDS`, less half a tick, as summed ticks land a
+ * hair either side of it. The HUD clock counts down to it, so the draw
+ * reads 0:00, not the 0:01 that last tick rounds up to.
+ */
+const FRONT_ENDS_AT = TUTORIAL_FRONT_SECONDS - 1.5 / RULESET.tickRateHz;
 /** How far round a body the sky must be open, so no deck edge cuts it. */
 const OPEN_CLEARANCE = 40;
 /** The rings searched for an open start, outward from the first pick. */
@@ -185,15 +198,32 @@ export function houseBuild(profession: ProfessionId): PlayerBuild {
 export const TUTORIAL_HEAL = "monk.heal-other";
 export const TUTORIAL_HEAL_SLOT = 7;
 
+/** The bow in the player's second weapon set (#4527): station 10 shoots it from the high ground. */
+export const TUTORIAL_BOW = "flatbow";
+
 /**
  * The player's build for the whole tutorial (#3303): the Warrior starter,
  * with Monk as its secondary and `TUTORIAL_HEAL` in the eighth slot, so
- * there is an ally's heal to teach. Non-elite, so the build stays legal.
+ * there is an ally's heal to teach, and `TUTORIAL_BOW` as its second
+ * weapon set (#4527). Non-elite, so the build stays legal.
  */
 export function tutorialPlayerBuild(): PlayerBuild {
   const starter = houseBuild(PLAYER_PROFESSION);
+  const [first, , third, fourth] = starter.equipment.weaponSets;
   return {
     ...starter,
+    equipment: {
+      ...starter.equipment,
+      weaponSets: [
+        first,
+        {
+          mainHand: { weaponId: TUTORIAL_BOW, requirementAttributeId: null, upgrades: NO_UPGRADES },
+          offHand: null,
+        },
+        third,
+        fourth,
+      ],
+    },
     secondaryProfession: "monk",
     skillBar: starter.skillBar.map((id, slot) =>
       slot === TUTORIAL_HEAL_SLOT ? TUTORIAL_HEAL : id,
@@ -436,6 +466,20 @@ export function tutorialWorld(
   };
 }
 
+/**
+ * The front's match (#4524): it lasts `TUTORIAL_FRONT_SECONDS` of sim
+ * time at most. At `FRONT_ENDS_AT`, before the step that would reach it,
+ * a match nobody has won ends a draw, so the mode's own time-up never
+ * decides: not annihilation's defeat, not kill-count's sudden death.
+ */
+class FrontSimulation extends MatchSimulation {
+  public override step(dt: number): StepResult {
+    if (this.elapsedSeconds >= FRONT_ENDS_AT) {
+      this.endInDraw();
+    }
+    return super.step(dt);
+  }
+}
 /** Where a tutorial fight stands (#3334): the battlefield it begins on, or the front it ends at. */
 type FightKind = "battlefield" | "front";
 
@@ -457,6 +501,7 @@ function fightOn(
 ): {
   readonly simulation: MatchSimulation;
   readonly professions: ReadonlyMap<string, Professions>;
+  readonly rules: MatchRules;
 } {
   const builds = createRng(seedFromString(`builds-${seed}`));
   const bots = splashParticipants(
@@ -468,12 +513,19 @@ function fightOn(
     () => builds.nextFloat(),
   );
   const participants = [...bots.participants.map(place), ...pair];
+  const rules: MatchRules =
+    kind === "battlefield"
+      ? SPLASH_RULES
+      : {
+          ...mapMatchRules(arenaMap(fight.mapId), map.mode),
+          timeLimitSeconds: TUTORIAL_FRONT_SECONDS,
+        };
   const simulation =
     kind === "battlefield"
       ? new MatchSimulation({
           seed,
           ruleset: RULESET,
-          matchRules: SPLASH_RULES,
+          matchRules: rules,
           teamCount: map.descriptor.teamCount,
           walls: map.walls,
           bounds: map.bounds,
@@ -482,10 +534,10 @@ function fightOn(
           layers: map.layers,
           participants,
         })
-      : new MatchSimulation({
+      : new FrontSimulation({
           seed,
           ruleset: RULESET,
-          matchRules: mapMatchRules(arenaMap(fight.mapId), map.mode),
+          matchRules: rules,
           teamCount: map.descriptor.teamCount,
           walls: map.walls,
           gates: map.gates,
@@ -506,7 +558,7 @@ function fightOn(
           guards: map.guards,
           participants,
         });
-  return { simulation, professions: bots.professions };
+  return { simulation, professions: bots.professions, rules };
 }
 
 /** Where the tutor stands beside the player as they arrive at the front. */
@@ -521,6 +573,10 @@ export interface FrontWorld {
   /** Where the pair arrive: their own side's spawn. */
   readonly arrival: Vec2;
   readonly ground: number;
+  /** The rules its match plays by: the map mode's, ended at `TUTORIAL_FRONT_SECONDS` (#4524). */
+  readonly rules: MatchRules;
+  /** The match clock the HUD counts down (#4524): to the moment an unwon front ends. */
+  readonly timeLimitSeconds: number;
 }
 
 /**
@@ -530,7 +586,8 @@ export interface FrontWorld {
  * its bots on `tutorBuild`. They arrive at their own side's spawn, with
  * its bots as the match starts: behind the foes, the foes still stood on
  * their spawn with nobody else to fight, was a death in seconds, the
- * tutorial's last impression.
+ * tutorial's last impression. The `band` of minions still standing as
+ * they left the canyon (#4554) comes too, round the tutor, following it.
  */
 export function frontWorld(
   seed: string,
@@ -538,6 +595,7 @@ export function frontWorld(
   teamSize: number,
   playerBuild: PlayerBuild,
   tutorBuild: PlayerBuild,
+  band: readonly BandMinion[],
 ): FrontWorld {
   // Two sides, as the battlefield has: a third team's objectives go.
   const map = hostMap(mapId, 2);
@@ -554,9 +612,25 @@ export function frontWorld(
     vec2(arrival.x + TUTOR_BESIDE.x, arrival.y + TUTOR_BESIDE.y),
   );
   const bot = { kind: "play-build", reaction: BOT_REACTION } as const;
-  const { simulation, professions } = fightOn(map, fight, graph, seed, "front", (spec) => spec, [
-    body(SELF_ID, playerBuild, arrival, undefined),
-    body(TUTOR_ID, tutorBuild, tutorAt, bot),
-  ]);
-  return { map, simulation, professions, arrival, ground: structure.ground };
+  const { simulation, professions, rules } = fightOn(
+    map,
+    fight,
+    graph,
+    seed,
+    "front",
+    (spec) => spec,
+    [body(SELF_ID, playerBuild, arrival, undefined), body(TUTOR_ID, tutorBuild, tutorAt, bot)],
+  );
+  for (const spec of minionBand(bandRows(tutorAt, band.length), structure.ground, TUTOR_ID, band)) {
+    simulation.add(spec);
+  }
+  return {
+    map,
+    simulation,
+    professions,
+    arrival,
+    ground: structure.ground,
+    rules,
+    timeLimitSeconds: FRONT_ENDS_AT,
+  };
 }

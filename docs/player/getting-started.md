@@ -11,7 +11,7 @@ lights and shadows, so that it stays smooth.
 
 ## The tutorial
 
-The first time you open VibeWars, it offers a short tutorial: a walk through a canyon that teaches you to move and fight. It then carries on in the menu, one step at a time: change your character's spec, build a team of two, see what each mode is for, and queue that team for a first 2v2 Team Arena match. While a step points at a control, the rest of the menu is dimmed. You can skip the tutorial at any time with **Skip tutorial**. You can play it again any time from **Help → Restart tutorial**, on the menu.
+The first time you open VibeWars, it offers a short tutorial: a walk through a canyon that teaches you to move and fight. It then carries on in the menu, one step at a time: change your character's spec, build a team of two, see what each mode is for, and queue that team for a first 2v2 Team Arena match. While a step points at a control, the rest of the menu is dimmed. You can skip the tutorial at any time with **Skip tutorial**. You can play it again any time from **Help → Restart tutorial**, on the menu. The canyon walk ends in a last fight that lasts two minutes at most. If nobody has won by then, it ends in a draw.
 
 ## The mode rail
 
@@ -38,6 +38,7 @@ named after it.
 2. Pick a **primary profession**, what your character mainly is, and a
    **secondary profession**, which lends you its skills but not its
    primary attribute.
+   In a match, the badge above each character shows its primary profession's icon in its secondary profession's colour.
 3. Fill the **skill bar** with eight skills from the skill library.
 4. Spend your **attribute points**. An attribute makes the skills that
    use it stronger; the numbers in a skill's description change as you
@@ -167,7 +168,8 @@ map, and its host picks one above the teams. Your **Team Builds** are on **Team 
 none before the lobby. On **Hosted Game**, when the host starts, the lobby
 opens the [Team Lobby](modes.md#team-lobby): propose a Team Build there,
 click a card, which shows each member's weapons and skills, to vote
-for one, then click a seat to take one of its characters. Seats list the
+for one, or vote for **Random preset team**, then click a seat to take
+one of its characters. Each step waits until every player has done it. Seats list the
 players and their professions; a character's name shows in the match.
 
 On **Team Arena** (2, 4 or 8 a side, the host's **Team size**),
@@ -207,8 +209,10 @@ it. Left empty, you play as `Player`. Type a **Guild tag** of 2 to 4 letters
 or digits beside it, and everyone sees it after your name, like
 `Ente [VIBE]`. With a tag set, the **Guild cape** designer appears under
 it: pick any cape colour and trim colour, draw an emblem, and your body
-wears the cape in every match: it folds to a thin band on your rim when
-you stand and streams out behind you when you move. Its emblem shows on
+wears the cape in every match: it hangs from your shoulders when you
+stand, swaying a little in the wind, trails out behind you when you move,
+the further the faster you go, swings round late when you turn and swings
+forward when you stop. Its emblem shows on
 the back of the cape whenever your figure turns away from the camera.
 Your characters in the menu show it too. **No cape** takes it off. A colour too close to the
 blue of your team or the red of your foes is turned a little away from it

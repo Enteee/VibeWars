@@ -127,12 +127,12 @@ mengubah jangkauan atau damage-mu.
 
 ## Terowongan
 
-![Dari atas, sambungan bercelah kisi menandai terowongan; cincin putus-putus adalah pemain di dalamnya](../img/layers-tunnel.png)
+![Dengan Alt ditahan, sebuah garis menunjukkan jalur terowongan; cincin putus-putus adalah pemain di dalamnya](../img/layers-tunnel.png)
 
-Sebagian lorong berada di bawah tanah. Dari atas, sambungan cekung
-dengan celah-celah kisi menandai jalur lorong itu, dan cahaya di kedua
-ujungnya serasi: turun di dekat cahaya hangat, dan kamu keluar di dekat
-cahaya hangat.
+Sebagian lorong berada di bawah tanah. Tahan **Alt**, atau tekan lama di
+layar sentuh, untuk melihat jalurnya. Cahaya di kedua ujung terowongan
+serasi: turun di dekat cahaya hangat, dan kamu keluar di dekat cahaya
+hangat.
 
 ## Cuaca dan suasana
 
