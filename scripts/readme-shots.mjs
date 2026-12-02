@@ -278,7 +278,16 @@ async function matchShots(page, dir) {
   await zoomTo(page, "Default", -120);
   await page.screenshot({ path: path.join(dir, "readme-match.png") });
   await zoomTo(page, "Wide", 120);
+  // Wide is only a quarter wider than Default: drag the view (right
+  // button held) north-west of the fight, so the plinths and the walkway
+  // over the lower floor are in frame, and shoot it held.
+  step = "map shot";
+  await page.mouse.move(640, 360);
+  await page.mouse.down({ button: "right" });
+  await page.mouse.move(900, 520, { steps: 12 });
+  await sleep(1500);
   await page.screenshot({ path: path.join(dir, "readme-map.png") });
+  await page.mouse.up({ button: "right" });
 }
 
 /**

@@ -117,7 +117,7 @@ Honest limits:
 
 ## Screenshots
 
-![The Warden's Gallery, wider: the raised plinths, the walls between them and the long walkway over the lower floor](docs/media/readme-map.png)
+![The Warden's Gallery, wider: two raised plinths with their stairs and the paved floor around them](docs/media/readme-map.png)
 
 ![Broken Tower in play: a stair up to a raised wall-walk, and the dark open ground beside it](docs/media/readme-heights.png)
 
