@@ -15,9 +15,9 @@ import {
 } from "@vibewars/game-core";
 
 /**
- * The tutorial's band of minions (#4554): the dead that rise in the holy
- * chamber's back doorway, follow the tutor through the canyon and fight
- * beside the pair at the front.
+ * The tutorial's band of minions (#4554, #4586): the dead that rise from
+ * the holy hall's floor as its lever is pulled, follow the tutor through
+ * its teleporter and fight beside the pair at the front.
  */
 
 /** How far apart the band's bodies rise, in its two rows of four. */
@@ -52,7 +52,7 @@ function isBandMinion(look: string): look is BandMinion {
   return Object.hasOwn(BAND_TEMPLATES, look);
 }
 
-/** The band as it rises in the back doorway (#4554): eight bodies, in this order. */
+/** The band as it rises in the holy hall (#4554, #4586): eight bodies, in this order. */
 export const BAND: readonly BandMinion[] = [
   "flesh-golem",
   "bone-fiend",
