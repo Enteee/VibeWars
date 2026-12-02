@@ -43,11 +43,13 @@ s tečkovanou čarou od páky k němu, i skrz zem nad tím. Když páku kdokoli
 přepne, to, co ovládá, blikne. Rámeček cíle říká, co udělá příští
 přepnutí, například _Páka · otevře mříž_.
 
-Některé brány se místo toho otevírají **nášlapnou deskou**: kamenným kotoučem, který se propadne a zbarví do mosazna, dokud na něm někdo stojí. Brána se zavře, když z ní sestoupí poslední, a její deska ji znovu otevře o půl sekundy později. Některé desky reagují jen na jeden tým.
+Některé brány se místo toho otevírají **nášlapnou deskou**: kamenným kotoučem, který se propadne a zbarví do mosazna, dokud na něm někdo stojí. Brána se zavře, když z ní sestoupí poslední, a její deska ji znovu otevře o půl sekundy později. Některé desky reagují jen na jeden tým: taková deska nese tvar a barvu toho týmu a brána, kterou otevírá, ukazuje stejný tvar.
+
+**Skrytá páka** tam zpočátku není: nikdo ji nemůže uvidět, zaměřit ani přepnout, dokud ji něco v zápase neodhalí. Pak se vysune ze země a funguje jako každá jiná páka.
 
 ## Portály
 
-Vejdeš-li do **portálu**, okamžitě se objevíš u jeho výstupu. Portál vede jen jedním směrem. Funkční portál je kruh runových kamenů kolem tyrkysového víru; vypnutý je tmavá mísa s přerušovaným šedým kruhem a páka ho může zapnout. Když dorazíš, okamžik označí bílý záblesk a rozšiřující se kruh. Po skoku tě pár sekund žádný portál znovu nevezme, takže se nemůžeš hned odrazit zpátky; kdokoli jiný jím ale projít může.
+Vejdeš-li do **portálu**, okamžitě se objevíš u jeho výstupu. Portál vede jen jedním směrem. Funkční portál je kruh runových kamenů kolem zářícího víru a jeho výstup září stejnou barvou, takže na mapě s více portály poznáš, který výstup patří ke kterému. Vypnutý je tmavá mísa s přerušovaným šedým kruhem a páka ho může zapnout. Když dorazíš, okamžik označí bílý záblesk a rozšiřující se kruh. Po skoku tě pár sekund žádný portál znovu nevezme, takže se nemůžeš hned odrazit zpátky; kdokoli jiný jím ale projít může. Zatímco čekáš, portály ti připadají ztlumené a kolem každého se plní tenký oblouk; když se uzavře, zase tě vezmou.
 
 ## Třpytivé brány a popraskané zdi
 
@@ -57,6 +59,8 @@ Vejdeš-li do **portálu**, okamžitě se objevíš u jeho výstupu. Portál ved
 
 **Popraskanou zeď** jde rozbít. Je to teplý, tesaný kámen, na rozdíl od modrošedých zdí, které se nikdy nerozbijí. Klikni na ni pravým tlačítkem a pak na ni zaútoč nebo ji zasáhni dovedností, která způsobuje zranění. Její ukazatel zdraví je vidět, když na ni ukazuješ nebo ji máš zaměřenou; jak slábne, šíří se praskliny, až se rozpadne v suť.
 
+**Socha** je bledá kamenná postava na tmavším podstavci. Nikdy nepraskne ani nepadne, ale každý zásah do ní se počítá. Některé brány se otevřou, jen když jsou dvě nebo více soch zasaženy během několika sekund po sobě, a jakmile se otevřou, zůstanou otevřené.
+
 ## Výšky
 
 ![Vyvýšená plošina se schody dolů na zem: jeden hráč nahoře na plošině, druhý na zemi pod ní](../img/layers-deck.png)
@@ -65,11 +69,11 @@ Vejdeš-li do **portálu**, okamžitě se objevíš u jeho výstupu. Portál ved
 
 ## Tunely
 
-![Shora tunel prozrazuje spára s mřížovými otvory; přerušovaný kroužek je hráč dole v něm](../img/layers-tunnel.png)
+![Se stisknutým Alt ukazuje čára, kudy vede tunel; přerušovaný kroužek je hráč dole v něm](../img/layers-tunnel.png)
 
-Některé průchody vedou pod zemí. Shora ukazuje zapuštěná spára se
-štěrbinami mříže, kudy takový průchod vede, a světla na jeho dvou
-koncích se shodují: sejdeš-li dolů u teplého světla, vyjdeš u teplého
+Některé průchody vedou pod zemí. Podrž **Alt**, nebo na dotykové
+obrazovce podrž prst, a uvidíš, kudy vedou. Světla na obou koncích
+tunelu se shodují: sejdeš-li dolů u teplého světla, vyjdeš u teplého
 světla.
 
 ## Padací mosty, provazové mosty a skryté průchody

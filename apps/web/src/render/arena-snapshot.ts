@@ -37,10 +37,10 @@ import type { AttackCast, SpellCast } from "./attack-clock.js";
 import type { ConditionCue } from "./body-conditions.js";
 import type { RenderableBreakable } from "./breakable-objects.js";
 import type { CapeLook } from "./cape-shape.js";
+import { isSpiritLook } from "./creature-shape.js";
 import {
   LYING_LIFTS,
   LYING_PIVOT,
-  STACK_GLYPH_TINT,
   STACK_HEIGHT,
   STACK_SQUASH,
   STACK_STEP,
@@ -60,13 +60,17 @@ import type {
   RenderableGate,
   RenderableSwitch,
   RenderableTeleport,
+  RenderableAltar,
   RenderableFlag,
+  RenderableShrine,
   RenderableStand,
 } from "./flag-objects.js";
+import type { OutsideRim } from "./outside-land.js";
 import type { GoalMark } from "./goal-mark.js";
 import type { SpawnBubble } from "./spawn-bubble.js";
 import { harmsViewer } from "./ground-effect-look.js";
 import { nearestWithin, pickAt, type ClickableKind, type DrawnClickable } from "./pick.js";
+import { professionGlyphTint } from "./profession-colours.js";
 import type { RenderableProjectile } from "./projectiles.js";
 import { screenPx } from "./screen-text.js";
 import type { WornCosmetics } from "../cosmetics/selection.js";
@@ -199,6 +203,8 @@ export interface PolygonRenderableWall {
 export type RenderableWall = (RectRenderableWall | PolygonRenderableWall) & {
   /** The layer it stands on (ADR-0051). */
   readonly layer: number;
+  /** Drawn as one rock, not built stone (#4379). */
+  readonly rock?: true;
 };
 
 /** A shut gate's door (#3061): it blocks as a wall does, and draws as a door. */
@@ -230,6 +236,8 @@ export type RenderableShape = RectRenderableWall | PolygonRenderableWall;
 export interface MapWater {
   readonly layer: number;
   readonly depth: "deep" | "shallow";
+  /** A built basin (#4381): a stone rim, a centre piece and a spout, no shore. */
+  readonly basin?: true;
   readonly area: RenderableShape;
 }
 
@@ -283,6 +291,11 @@ export interface MapOverhang {
   readonly look: OverhangLook;
 }
 
+/** A map's ground as drawn: its rectangle, or its outline with the edge's rim seeded from the map (#4304). */
+export type StructureBounds =
+  | Extract<MapBounds, { readonly kind: "rect" }>
+  | (Extract<MapBounds, { readonly kind: "outline" }> & { readonly rim: OutsideRim });
+
 /** A map's floors above and below the ground (ADR-0051), its water and zones, from its file: never per tick. */
 export interface MapStructure {
   readonly layerCount: number;
@@ -290,8 +303,8 @@ export interface MapStructure {
   readonly biome: Biome;
   /** Its act of the Ascent's look (#3589), which tints its fog; `null` off the Ascent. */
   readonly ascentAct: AscentAct | null;
-  /** Its ground: its rectangle, or an outline with natural land outside (#3066). */
-  readonly bounds: MapBounds;
+  /** Its ground: its rectangle, or an outline with natural land outside (#3066) and the rim between. */
+  readonly bounds: StructureBounds;
   /** The ground's layer: 1 on a map with pits and tunnels under it (#2973). */
   readonly ground: number;
   /** How it is lit (ADR-0052); a map without it is lit flat. */
@@ -629,11 +642,6 @@ export function toRenderableGroundEffect(
 export const SHRINE_RADIUS = 40;
 
 /** A team's resurrection shrine on the ground (#1199), in its side's colour. */
-export interface RenderableShrine {
-  readonly position: Vec2;
-  readonly side: "ally" | "enemy";
-}
-
 export interface ArenaSnapshot {
   readonly actors: readonly RenderableActor[];
   readonly walls: readonly RenderableWall[];
@@ -648,13 +656,15 @@ export interface ArenaSnapshot {
   /** A Guild Battle's flag stand (#1225); `undefined` on any other map. */
   readonly stand: RenderableStand | undefined;
   /** A Relic Run or King of the Hill altar (#1374, #1377); `undefined` on any other map. */
-  readonly altar: Vec2 | undefined;
+  readonly altar: RenderableAltar | undefined;
   /** Capture Points' shrines (#1378); `[]` on any other map. */
   readonly capturePoints: readonly RenderableCapturePoint[];
   /** The map's gates and their plates (#2691); `[]` on a map without them. */
   readonly gates: readonly RenderableGate[];
   /** The map's switches (#3025); `[]` on a map without them. */
   readonly switches: readonly RenderableSwitch[];
+  /** The target ids of the switches still hidden (#4581), which `switches` leaves out. */
+  readonly hiddenSwitches: readonly string[];
   /** The map's portals (#3030), on or off; `[]` on a map without them. */
   readonly teleports: readonly RenderableTeleport[];
   /**
@@ -721,6 +731,7 @@ export const EMPTY_SNAPSHOT: ArenaSnapshot = {
   capturePoints: [],
   gates: [],
   switches: [],
+  hiddenSwitches: [],
   teleports: [],
   breakables: [],
   lifts: [],
@@ -1059,7 +1070,7 @@ export function spiritRingAlpha(
   snapshot: Pick<ArenaSnapshot, "targetId" | "hoverId">,
   actor: RenderableActor,
 ): number | undefined {
-  if (actor.creatureLook !== "spirit" || actor.dead || actor.auraRadius === undefined) {
+  if (!isSpiritLook(actor.creatureLook) || actor.dead || actor.auraRadius === undefined) {
     return undefined;
   }
   const focused = actor.id === snapshot.targetId || actor.id === snapshot.hoverId;
@@ -1114,17 +1125,26 @@ export function isStackedFigure(actor: RenderableActor): boolean {
  * they clear both (ADR-0057). 0 for a flat body.
  */
 export function overheadRise(actor: RenderableActor): number {
-  return wearsFigureBadge(actor) ? stackOverheadRise(actor.radius, figureTall(actor)) : 0;
+  return standsAsFigure(actor) ? stackOverheadRise(actor.radius, figureTall(actor)) : 0;
 }
 
 /**
  * Whether `actor` stands as a figure with its glyph on a badge on top
  * (ADR-0057): a body, or a standing creature whose figure turns as a
  * body's does, the Ghostly Hero (#4171) or a minion (#4172), so its glyph
- * would hide it and its bar cut its head. A spirit keeps its glyph on
- * its plate.
+ * would hide it and its bar cut its head. A spirit wears none: a
+ * nature spirit's wisp is its glyph, and a binding spirit's ghost
+ * (#4428) has none, so a badge would only hide its pale head.
  */
 export function wearsFigureBadge(actor: RenderableActor): boolean {
+  return standsAsFigure(actor) && !isSpiritLook(actor.creatureLook);
+}
+
+/**
+ * Whether `actor` stands as a figure its bars must clear: a body, or a
+ * standing creature whose figure turns as a body's does.
+ */
+function standsAsFigure(actor: RenderableActor): boolean {
   if (actor.creatureLook === undefined) {
     return isStackedFigure(actor);
   }
@@ -1374,8 +1394,9 @@ export interface BodyGlyphLayout {
  * The glyph inside `actor`'s body (#1037): upright, centred, a dark mark
  * on the team colour, under the weapon mark. World sized, so it scales
  * with the body at every zoom. A player's is its primary profession's: on
- * the badge on top of its figure, pale and opaque, standing (ADR-0057)
- * or lying on its back (#4286); a creature's
+ * the badge on top of its figure, opaque, in its secondary profession's
+ * colour or pale with none (#4506), standing (ADR-0057) or lying on its
+ * back (#4286); a creature's
  * is its kind's (#1162), opaque, and its shape never lies down; a
  * Ghostly Hero's on its badge as a player's, its figure being a body's
  * (#4171), and pale when knocked down (#1377). A corpse greys it.
@@ -1384,7 +1405,7 @@ export interface BodyGlyphLayout {
  * living spirit, whose wisp is its glyph and whose core it would hide (#3306).
  */
 export function bodyGlyphLayout(actor: RenderableActor): BodyGlyphLayout | undefined {
-  if (actor.creatureLook === "spirit" && !actor.dead) {
+  if (isSpiritLook(actor.creatureLook) && !actor.dead) {
     return undefined;
   }
   const creature = actor.creatureLook !== undefined;
@@ -1411,13 +1432,14 @@ export function bodyGlyphLayout(actor: RenderableActor): BodyGlyphLayout | undef
     };
   }
   if (wearsFigureBadge(actor)) {
-    // On its badge on top of the figure, pale on the dark disc (ADR-0057).
+    // On its badge on top of the figure, on the dark disc (ADR-0057): the
+    // shape says the primary, the colour the secondary (#4506).
     return {
       glyph,
       x,
       y: y - stackBadge(actor.radius, figureTall(actor)).rise,
       size,
-      tint: STACK_GLYPH_TINT,
+      tint: professionGlyphTint(actor.secondaryProfession),
       alpha: 1,
     };
   }

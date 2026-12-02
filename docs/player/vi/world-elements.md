@@ -65,17 +65,26 @@ hạn _Cần gạt · mở cửa song sắt_.
 Một số cổng lại mở bằng **tấm áp lực**: một đĩa đá lún xuống và chuyển
 sang màu đồng thau khi có người đứng trên đó. Cổng đóng lại khi người
 cuối cùng bước ra, và nửa giây sau tấm lại mở được cổng. Một số
-tấm chỉ phản ứng với một đội.
+tấm chỉ phản ứng với một đội: tấm như vậy mang hình dạng và màu của đội đó,
+và cổng mà nó mở cũng hiện cùng hình dạng ấy.
+
+Một **cần gạt ẩn** ban đầu không có ở đó: không ai có thể nhìn thấy, chọn
+nó làm mục tiêu hay gạt nó cho đến khi có gì đó trong trận làm nó lộ ra.
+Khi đó nó nhô lên khỏi mặt đất và hoạt động như mọi cần gạt khác.
 
 ## Cổng dịch chuyển
 
 Bước vào **cổng dịch chuyển** và bạn xuất hiện ngay tại lối ra của nó.
 Cổng dịch chuyển chỉ đi một chiều. Cổng đang hoạt động là một vòng đá
-rune quanh một vòng xoáy màu ngọc lam; cổng đang tắt là một cái đĩa tối
+rune quanh một vòng xoáy phát sáng, và lối ra của nó sáng cùng màu, nên
+trên bản đồ có nhiều cổng bạn biết được lối ra nào thuộc cổng nào. Cổng
+đang tắt là một cái đĩa tối
 với vòng tròn nét đứt màu xám, và cần gạt có thể bật nó lên. Khi bạn tới
 nơi, một tia sáng trắng và một vòng tròn lan rộng đánh dấu khoảnh khắc đó.
 Sau một lần dịch chuyển, không cổng nào đưa bạn đi lại trong vài giây, nên
 bạn không thể bật ngược về ngay; người khác vẫn đi qua được bình thường.
+Trong lúc bạn chờ, các cổng trông mờ đi với bạn, với một cung mảnh dần lấp
+đầy quanh mỗi cổng; khi cung khép lại, cổng lại đưa bạn đi.
 
 ## Cổng lấp lánh và tường nứt
 
@@ -91,6 +100,11 @@ bức tường xám xanh không bao giờ vỡ. Nhấp chuột phải vào nó, 
 công hoặc đánh trúng nó bằng một kỹ năng gây sát thương. Thanh máu của nó
 hiện ra khi bạn trỏ vào hoặc nhắm nó; các vết nứt lan ra khi nó yếu đi,
 và cuối cùng nó sụp thành đống đá vụn.
+
+Một **bức tượng** là một tượng đá nhạt màu đứng trên một bệ tối màu hơn.
+Nó không bao giờ nứt hay đổ, nhưng mọi đòn đánh trúng nó đều được tính.
+Một số cổng chỉ mở khi hai bức tượng trở lên đều bị đánh trúng cách nhau
+không quá vài giây, và một khi đã mở thì cổng sẽ mở luôn.
 
 ## Độ cao
 
@@ -112,12 +126,11 @@ hơn không thay đổi tầm đánh hay sát thương của bạn.
 
 ## Đường hầm
 
-![Nhìn từ trên, một đường nối có khe lưới đánh dấu đường hầm; vòng nét đứt là người chơi ở dưới đó](../img/layers-tunnel.png)
+![Khi giữ Alt, một đường kẻ cho thấy đường hầm chạy qua đâu; vòng nét đứt là một người chơi ở dưới đó](../img/layers-tunnel.png)
 
-Một số lối đi chạy dưới mặt đất. Nhìn từ trên xuống, một đường nối lõm
-có các khe lưới đánh dấu nơi lối đi đó chạy qua, và ánh đèn ở hai đầu
-của nó giống nhau: đi xuống cạnh một ngọn đèn ấm thì bạn sẽ ra cạnh một
-ngọn đèn ấm.
+Một số lối đi chạy dưới mặt đất. Giữ **Alt**, hoặc nhấn giữ trên màn
+hình cảm ứng, để thấy chúng chạy qua đâu. Ánh đèn ở hai đầu một đường
+hầm khớp nhau: đi xuống bên ánh đèn ấm thì sẽ lên bên ánh đèn ấm.
 
 ## Cầu kéo, cầu dây và lối đi bí mật
 

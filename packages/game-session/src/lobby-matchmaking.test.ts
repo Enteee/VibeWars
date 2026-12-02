@@ -1,9 +1,5 @@
 import { ELITE_ZAISHEN_MAP, pickStarterTeam } from "@vibewars/game-core";
-import {
-  TEAM_LOBBY_VOTE_SECONDS,
-  type LobbyMode,
-  type WirePartyFormed,
-} from "@vibewars/game-protocol";
+import { type LobbyMode, type WirePartyFormed } from "@vibewars/game-protocol";
 import { describe, expect, it } from "vitest";
 
 import { openLobby, type Member, type TestLobby } from "./lobby-harness.test-support.js";
@@ -78,6 +74,8 @@ interface FakeMatch {
   readonly winningTeam: 0 | 1 | null;
   /** Still sending its end, until a test says otherwise. */
   draining: boolean;
+  /** Every human gone from it, when a test says (#4480). */
+  noHumans: boolean;
   /** How it was let go: retired to drain, or closed as `close` does. */
   readonly retired: boolean;
   readonly closed: boolean;
@@ -101,6 +99,7 @@ function fakeMatch(): FakeMatch {
       return winner;
     },
     draining: false,
+    noHumans: false,
     get retired() {
       return retired;
     },
@@ -129,7 +128,7 @@ async function ascentQueued(guests: readonly string[]): Promise<{
 }> {
   const match = fakeMatch();
   const run = await partyLobby(guests, "heroes-ascent", match);
-  await queue(run.lobby, 0);
+  await queue(run.lobby, run.party, 0);
   match.finish(0);
   await run.lobby.step(1);
   run.lobby.host.connection.findMatch(0, false);
@@ -137,13 +136,40 @@ async function ascentQueued(guests: readonly string[]): Promise<{
   return run;
 }
 
-/** Find a match, at `ascentRound` in Heroes' Ascent, and run the Team Lobby's vote and claim out. */
-async function queue(lobby: TestLobby, ascentRound: number | null = null): Promise<void> {
+/**
+ * Find a match, at `ascentRound` in Heroes' Ascent, and see the Team
+ * Lobby through, which has no clock (#4447): each of `party` who has not
+ * voted votes for a preset team, then each without a seat takes the first
+ * free one.
+ */
+async function queue(
+  lobby: TestLobby,
+  party: readonly Member[],
+  ascentRound: number | null = null,
+): Promise<void> {
   lobby.host.connection.findMatch(ascentRound, false);
   await settle();
-  for (let stage = 0; stage < 2; stage += 1) {
-    lobby.lobby.advance(TEAM_LOBBY_VOTE_SECONDS);
-    await settle();
+  for (const who of party) {
+    const id = who.transport.selfId;
+    const shown = who.connection.getSnapshot().teamLobby;
+    const side = shown?.sides[0];
+    const voted =
+      side?.presetVoterIds.includes(id) === true ||
+      side?.proposals.some(({ voterIds }) => voterIds.includes(id)) === true;
+    if (shown?.stage === "vote" && side !== undefined && side !== null && !voted) {
+      who.connection.vote(null);
+      await settle();
+    }
+  }
+  for (const who of party) {
+    const id = who.transport.selfId;
+    const shown = who.connection.getSnapshot().teamLobby;
+    const claims = shown?.sides[0]?.claims ?? [];
+    const free = claims.indexOf(null);
+    if (shown?.stage === "claim" && !claims.includes(id) && free >= 0) {
+      who.connection.claim(free);
+      await settle();
+    }
   }
   await landed();
 }
@@ -152,7 +178,7 @@ async function queue(lobby: TestLobby, ascentRound: number | null = null): Promi
 async function keyedPair(match?: () => FakeMatch): Promise<{ lobby: TestLobby; party: Member[] }> {
   const run = await partyLobby(["Ann"], "team-arena", match);
   const [host, ann] = run.party as [Member, Member];
-  await queue(run.lobby);
+  await queue(run.lobby, run.party);
   ann.connection.queueParty(keyOf(GUEST_KEY));
   host.connection.queueParty(keyOf(HOST_KEY));
   await landed();
@@ -211,7 +237,7 @@ describe("a party lobby's matchmaking (#1766)", () => {
 
   it("queues the party under a fresh nonce once its Team Lobby ends, its seats planned", async () => {
     const { lobby, party } = await partyLobby(["Ann"]);
-    await queue(lobby);
+    await queue(lobby, party);
 
     for (const who of party) {
       expect(who.connection.getSnapshot().phase).toBe("queued");
@@ -227,7 +253,7 @@ describe("a party lobby's matchmaking (#1766)", () => {
   it("keeps its mode and size while queued: the host.s picks are ignored (#2781)", async () => {
     const { lobby, party } = await partyLobby(["Ann"]);
     const [host] = party as [Member];
-    await queue(lobby);
+    await queue(lobby, party);
     host.connection.selectMode("gvg");
     host.connection.selectTeamSize(8);
     await settle();
@@ -247,7 +273,7 @@ describe("a party lobby's matchmaking (#1766)", () => {
     const [host, ann] = party as [Member, Member];
     const toHost = answers(host);
     const toAnn = answers(ann);
-    await queue(lobby);
+    await queue(lobby, party);
 
     ann.connection.queueParty(keyOf(GUEST_KEY));
     host.connection.queueParty(keyOf(HOST_KEY));
@@ -281,7 +307,7 @@ describe("a party lobby's matchmaking (#1766)", () => {
     const { lobby, party } = await partyLobby(["Ann"]);
     const [host] = party as [Member, Member];
     const toHost = answers(host);
-    await queue(lobby);
+    await queue(lobby, party);
     host.connection.queueParty(keyOf(HOST_KEY));
     await landed();
 
@@ -294,13 +320,13 @@ describe("a party lobby's matchmaking (#1766)", () => {
   it("takes the party out of the queue on Leave the queue, and when a member leaves", async () => {
     const { lobby, party } = await partyLobby(["Ann", "Bob"]);
     const [host, , bob] = party as [Member, Member, Member];
-    await queue(lobby);
+    await queue(lobby, party);
     host.connection.leaveQueue();
     await settle();
     expect(party.map(phaseOf)).toEqual(["waiting", "waiting", "waiting"]);
     expect(host.connection.getSnapshot().queueNonce).toBeNull();
 
-    await queue(lobby);
+    await queue(lobby, party);
     expect(phaseOf(host)).toBe("queued");
     await bob.connection.disconnect();
     await settle();
@@ -310,7 +336,7 @@ describe("a party lobby's matchmaking (#1766)", () => {
   it("takes the party out of the queue when a member's peer drops, its seat held (#1764)", async () => {
     const { lobby, party } = await partyLobby(["Ann"]);
     const [host, ann] = party as [Member, Member];
-    await queue(lobby);
+    await queue(lobby, party);
     expect(phaseOf(host)).toBe("queued");
     // Away, it can neither consent nor play: the party is not queued without it.
     lobby.network.partition("host", ann.transport.selfId);
@@ -328,7 +354,7 @@ describe("a party lobby's matchmaking (#1766)", () => {
     const [, ann] = party as [Member, Member];
     let signed = 0;
     ann.connection.onPartyProposal(() => (signed += 1));
-    await queue(lobby);
+    await queue(lobby, party);
     ann.connection.queueParty(keyOf(GUEST_KEY));
     await landed();
 
@@ -350,8 +376,8 @@ describe("a party lobby's matchmaking (#1766)", () => {
   });
 
   it("keeps a newcomer out of a queued party: it waits in the lobby, on no side", async () => {
-    const { lobby } = await partyLobby(["Ann"]);
-    await queue(lobby);
+    const { lobby, party } = await partyLobby(["Ann"]);
+    await queue(lobby, party);
     const late = await lobby.join("Late");
     expect(phaseOf(late)).toBe("queued");
     expect(
@@ -370,6 +396,8 @@ describe("a party lobby's matchmaking (#1766)", () => {
     await settle();
     expect(party.map(phaseOf)).toEqual(["in-match", "in-match"]);
     expect(party.map((who) => who.connection.getSnapshot().warmup)).toEqual([true, true]);
+    // It counts for nothing, so its host publishes no record (#4418).
+    expect(lobby.matches[0]?.plan.warmup).toBe(true);
     expect(party.map((who) => who.connection.getSnapshot().queueNonce)).toEqual([NONCE, NONCE]);
     const seats = [...(lobby.matches[0]?.plan.seats.values() ?? [])];
     expect(seats.filter((seat) => seat.team === 0).map((seat) => seat.bot)).toEqual([
@@ -498,6 +526,38 @@ describe("a party lobby's matchmaking (#1766)", () => {
     expect(party.map(phaseOf)).toEqual(["queued", "queued"]);
   });
 
+  it("drops a warmup its last human left, still queued, and plays no next one on its own (#4480)", async () => {
+    const matches: FakeMatch[] = [];
+    const { lobby, party } = await keyedPair(() => {
+      const match = fakeMatch();
+      matches.push(match);
+      return match;
+    });
+    const [host] = party as [Member, Member];
+    host.connection.startWarmup();
+    await settle();
+    await lobby.step(1);
+    expect(party.map(phaseOf)).toEqual(["in-match", "in-match"]);
+
+    if (matches[0] !== undefined) {
+      matches[0].noHumans = true;
+    }
+    await lobby.step(1);
+    expect(party.map(phaseOf)).toEqual(["queued", "queued"]);
+    expect(host.connection.getSnapshot()).toMatchObject({ warmup: false, queueNonce: NONCE });
+    expect(host.connection.getSnapshot().players.filter((player) => player.bot)).toEqual([]);
+    expect(matches[0]?.closed).toBe(true);
+    lobby.lobby.advance((WARMUP_GAP_MS + WARMUP_AFTER_MS) / 1000);
+    await settle();
+    expect(matches).toHaveLength(1);
+
+    // "Start warmup now" is how they get back in.
+    host.connection.startWarmup();
+    await settle();
+    expect(party.map(phaseOf)).toEqual(["in-match", "in-match"]);
+    expect(matches).toHaveLength(2);
+  });
+
   it("takes the party out of the queue on Leave the queue mid-warmup (#3899)", async () => {
     const { party } = await keyedPair();
     const [host] = party as [Member, Member];
@@ -515,7 +575,7 @@ describe("a Heroes' Ascent party's round (#1996)", () => {
   it("queues every member at the host's round, whatever the guest's own run was", async () => {
     const { lobby, party } = await partyLobby(["Ann"], "heroes-ascent");
     // Ann's own run, had she hosted, would be at round 0: the party's is the host's.
-    await queue(lobby, 2);
+    await queue(lobby, party, 2);
 
     expect(party.map(phaseOf)).toEqual(["queued", "queued"]);
     expect(party.map((who) => who.connection.getSnapshot().ascentRound)).toEqual([2, 2]);
@@ -523,11 +583,11 @@ describe("a Heroes' Ascent party's round (#1996)", () => {
 
   it("has no round outside Heroes' Ascent, nor once out of the queue", async () => {
     const { lobby, party } = await partyLobby(["Ann"]);
-    await queue(lobby);
+    await queue(lobby, party);
     expect(party.map((who) => who.connection.getSnapshot().ascentRound)).toEqual([null, null]);
 
     const ascent = await partyLobby(["Ann"], "heroes-ascent");
-    await queue(ascent.lobby, 3);
+    await queue(ascent.lobby, ascent.party, 3);
     ascent.lobby.host.connection.leaveQueue();
     await settle();
     expect(ascent.party.map(phaseOf)).toEqual(["waiting", "waiting"]);
@@ -588,7 +648,7 @@ describe("a Heroes' Ascent run's Elite Zaishen Battle (#2692)", () => {
       who.connection.chooseTeam(0);
     });
     await settle();
-    await queue(lobby, 0);
+    await queue(lobby, party, 0);
     return { lobby, party, match, plans };
   }
 
@@ -613,16 +673,16 @@ describe("a Heroes' Ascent run's Elite Zaishen Battle (#2692)", () => {
   });
 
   it("is fought again after a wipe", async () => {
-    const { lobby, match, plans } = await fought();
+    const { lobby, party, match, plans } = await fought();
     match.finish(1);
     await lobby.step(1);
-    await queue(lobby, 0);
+    await queue(lobby, party, 0);
     expect(plans).toHaveLength(2);
   });
 
   it("is not fought past the first map", async () => {
-    const { lobby } = await partyLobby(["Ann"], "heroes-ascent", fakeMatch());
-    await queue(lobby, 1);
+    const { lobby, party } = await partyLobby(["Ann"], "heroes-ascent", fakeMatch());
+    await queue(lobby, party, 1);
     expect(lobby.matches).toHaveLength(0);
   });
 });
@@ -751,7 +811,8 @@ describe("a Heroes' Ascent run's locked Team Build (#2539)", () => {
       seats(host.transport.selfId, bea.transport.selfId),
     );
 
-    lobby.lobby.advance(TEAM_LOBBY_VOTE_SECONDS);
+    // Cid takes the lowest vacant seat, the last to be taken: no clock ends the claim (#4447).
+    cid.connection.claim(2);
     await landed();
     expect(phaseOf(host)).toBe("queued");
     // Same builds, seat by seat; Cid in the lowest vacant seat, bots in the rest.
@@ -780,7 +841,8 @@ describe("a Team Arena party after a win (#3815)", () => {
     const [host, ann] = run.party as [Member, Member];
     host.connection.findMatch(null, false);
     await settle();
-    run.lobby.lobby.advance(TEAM_LOBBY_VOTE_SECONDS);
+    host.connection.vote(null);
+    ann.connection.vote(null);
     await settle();
     host.connection.claim(2);
     // Both seated: the claim is over.

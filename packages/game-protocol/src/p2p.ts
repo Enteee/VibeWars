@@ -211,7 +211,8 @@ export const CREATURE_LOOKS = [
   "flesh-golem",
   "shambling-horror",
   "jagged-horror",
-  "spirit",
+  "binding-spirit",
+  "nature-spirit",
   "priest",
   "guild-lord",
   "guard",
@@ -837,6 +838,8 @@ export interface WireCapturePoint {
   readonly capturer: WireTeam | null;
   /** From 0 to 1, toward `capturer`. */
   readonly progress: number;
+  /** The teams on it, in team order, when two or more are and it holds still; else `[]` (#4385). */
+  readonly contested: readonly WireTeam[];
 }
 
 /** A switched deck (#3068): whether it can be walked on, and how many bodies have stepped onto it. */
@@ -953,8 +956,11 @@ export interface WireSnapshot {
   readonly capturePoints: readonly WireCapturePoint[];
   /** Whether each of the map's gates is open (#2691), in its descriptor's order. */
   readonly gates: readonly boolean[];
-  /** Whether each of the map's switches points up (#3025), in its descriptor's order. */
-  readonly switches: readonly boolean[];
+  /**
+   * Whether each of the map's switches points up (#3025), in its
+   * descriptor's order; `null` while a hidden one (#4581) is not yet revealed.
+   */
+  readonly switches: readonly (boolean | null)[];
   /** Whether each of the map's teleports is on (#3030), in its descriptor's order. */
   readonly teleports: readonly boolean[];
   /** Each of the map's breakable walls' health (#3031), in its descriptor's order; 0 once crumbled. */
@@ -1757,12 +1763,11 @@ export interface WireAscentLock {
 
 /**
  * A Team Lobby (#1458): each side votes on a proposed Team Build, then
- * its players claim its characters. Both sides share one clock and stage.
+ * its players claim its characters. Both sides share one stage, which
+ * ends once every human has done its part, on no clock (#4447).
  */
 export interface WireTeamLobby {
   readonly stage: "vote" | "claim";
-  /** Whole seconds until the stage ends. */
-  readonly secondsLeft: number;
   /** By team; `null` for a side the recipient is not on, which is hidden from it. */
   readonly sides: readonly [WireTeamSide | null, WireTeamSide | null];
 }
@@ -1775,6 +1780,8 @@ export interface WireTeamSide {
   readonly captainId: string | null;
   /** In `"vote"`, in the order they were proposed, at most one per member; `[]` in `"claim"`. */
   readonly proposals: readonly WireTeamProposal[];
+  /** In `"vote"`, who voted for a random preset team (#4447), always an option; `[]` in `"claim"`. */
+  readonly presetVoterIds: readonly string[];
   /** `null` until the vote is over. */
   readonly chosen: WireTeamChoice | null;
   /** In `"claim"`, the peer holding each slot of `chosen`, `null` for free; `[]` in `"vote"`. */
@@ -1872,8 +1879,8 @@ export type WireLobbyCommand =
       readonly build: JsonValue;
     }
   | { readonly kind: "propose"; readonly slot: null }
-  /** In a Team Lobby's vote: vote for a proposal on one's own side. */
-  | { readonly kind: "vote"; readonly proposerId: string }
+  /** In a Team Lobby's vote: vote for a proposal on one's own side, or `null`, a random preset team (#4447). */
+  | { readonly kind: "vote"; readonly proposerId: string | null }
   /** In a Team Lobby's claim: take that slot of the chosen build. */
   | { readonly kind: "claim"; readonly slot: number }
   /**
@@ -2691,6 +2698,11 @@ function parseBoolean(value: unknown): boolean | undefined {
   return typeof value === "boolean" ? value : undefined;
 }
 
+/** A switch's state (#3025): up or not, or `null` while hidden (#4581). */
+function parseLever(value: unknown): boolean | null | undefined {
+  return value === null ? null : parseBoolean(value);
+}
+
 export function parsePeerWelcome(value: unknown): PeerWelcome | undefined {
   const raw = fields(value);
   if (
@@ -3009,7 +3021,7 @@ function parseSnapshot(raw: Fields): WireSnapshot | undefined {
   const relics = parseArray(raw.relics, MAX_WIRE_TEAMS, parseCarried(RELIC_PLACES));
   const altar = raw.altar === null ? null : parsePoint(raw.altar);
   const gates = parseArray(raw.gates, MAX_WIRE_TOGGLES, parseBoolean);
-  const switches = parseArray(raw.switches, MAX_WIRE_SWITCHES, parseBoolean);
+  const switches = parseArray(raw.switches, MAX_WIRE_SWITCHES, parseLever);
   const teleports = parseArray(raw.teleports, MAX_WIRE_TELEPORTS, parseBoolean);
   const breakables = parseArray(raw.breakables, MAX_WIRE_BREAKABLES, parseHealth);
   const decks = parseArray(raw.decks, MAX_WIRE_TOGGLES, parseDeck);
@@ -3083,7 +3095,11 @@ function snapshotTeamsWithin(snapshot: WireSnapshot, teamCount: WireTeamCount): 
     ...snapshot.groundEffects.map(({ team }) => team),
     ...snapshot.flags.map(({ team }) => team),
     ...snapshot.relics.map(({ team }) => team),
-    ...snapshot.capturePoints.flatMap(({ owner, capturer }) => [owner, capturer]),
+    ...snapshot.capturePoints.flatMap(({ owner, capturer, contested }) => [
+      owner,
+      capturer,
+      ...contested,
+    ]),
   ];
   return (
     snapshot.score.length === teamCount &&
@@ -3119,7 +3135,12 @@ function parseLift(value: unknown): WireLift | undefined {
 
 function parseCapturePoint(value: unknown): WireCapturePoint | undefined {
   const raw = fields(value);
+  const contested =
+    raw === undefined
+      ? undefined
+      : parseArray(raw.contested, 3, (team) => (isTeam(team) ? team : undefined));
   return raw !== undefined &&
+    contested !== undefined &&
     isNumber(raw.x) &&
     isNumber(raw.y) &&
     isWireLayer(raw.layer) &&
@@ -3135,6 +3156,7 @@ function parseCapturePoint(value: unknown): WireCapturePoint | undefined {
         owner: raw.owner,
         capturer: raw.capturer,
         progress: raw.progress,
+        contested,
       }
     : undefined;
 }
@@ -4070,13 +4092,17 @@ function parseTeamSide(value: unknown): WireTeamSide | null | undefined {
     return undefined;
   }
   const proposals = parseArray(raw.proposals, MAX_TEAM_LOBBY_SIDE, parseTeamProposal);
+  const presetVoterIds = parseArray(raw.presetVoterIds, MAX_TEAM_LOBBY_SIDE, parseString);
   const chosen = parseTeamChoice(raw.chosen);
   const claims = parseArray(raw.claims, raw.size, (item) =>
     item === null ? null : parseString(item),
   );
-  return proposals === undefined || chosen === undefined || claims === undefined
+  return proposals === undefined ||
+    presetVoterIds === undefined ||
+    chosen === undefined ||
+    claims === undefined
     ? undefined
-    : { size: raw.size, captainId: raw.captainId, proposals, chosen, claims };
+    : { size: raw.size, captainId: raw.captainId, proposals, presetVoterIds, chosen, claims };
 }
 
 function parseAscentLock(value: unknown): WireAscentLock | null | undefined {
@@ -4105,10 +4131,9 @@ function parseTeamLobby(value: unknown): WireTeamLobby | null | undefined {
   const theirs = parseTeamSide(sides?.[1]);
   return raw !== undefined &&
     isOneOf(raw.stage, ["vote", "claim"] as const) &&
-    isCount(raw.secondsLeft) &&
     ours !== undefined &&
     theirs !== undefined
-    ? { stage: raw.stage, secondsLeft: raw.secondsLeft, sides: [ours, theirs] }
+    ? { stage: raw.stage, sides: [ours, theirs] }
     : undefined;
 }
 
@@ -4205,7 +4230,9 @@ export function parseWireLobbyCommand(value: unknown): WireLobbyCommand | undefi
         : undefined;
     }
     case "vote":
-      return isString(raw.proposerId) ? { kind: "vote", proposerId: raw.proposerId } : undefined;
+      return isNullableString(raw.proposerId)
+        ? { kind: "vote", proposerId: raw.proposerId }
+        : undefined;
     case "claim":
       return isNumber(raw.slot) ? { kind: "claim", slot: raw.slot } : undefined;
     case "team-plan": {

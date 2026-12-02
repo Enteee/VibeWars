@@ -1244,7 +1244,7 @@ export const RANGER_SKILLS: readonly Skill[] = [
         count: 1,
         creature: {
           kind: "spirit",
-          look: "spirit",
+          look: "nature-spirit",
           name: "Winnowing",
           ...spiritBody("ranger.wilderness-survival", [1, 10]),
           attack: undefined,
@@ -1682,7 +1682,7 @@ export const RANGER_SKILLS: readonly Skill[] = [
         count: 1,
         creature: {
           kind: "spirit",
-          look: "spirit",
+          look: "nature-spirit",
           name: "Infuriating Heat",
           ...spiritBody("ranger.expertise", [1, 10]),
           attack: undefined,
@@ -3231,7 +3231,7 @@ export const RANGER_SKILLS: readonly Skill[] = [
         count: 1,
         creature: {
           kind: "spirit",
-          look: "spirit",
+          look: "nature-spirit",
           name: "Fertile Season",
           ...spiritBody("ranger.beast-mastery", [1, 10]),
           attack: undefined,
@@ -3283,7 +3283,7 @@ export const RANGER_SKILLS: readonly Skill[] = [
         count: 1,
         creature: {
           kind: "spirit",
-          look: "spirit",
+          look: "nature-spirit",
           name: "Quickening Zephyr",
           ...spiritBody("ranger.wilderness-survival", [1, 10]),
           attack: undefined,
@@ -3334,7 +3334,7 @@ export const RANGER_SKILLS: readonly Skill[] = [
         count: 1,
         creature: {
           kind: "spirit",
-          look: "spirit",
+          look: "nature-spirit",
           name: "Frozen Soil",
           ...spiritBody("ranger.wilderness-survival", [1, 10]),
           attack: undefined,
@@ -3385,7 +3385,7 @@ export const RANGER_SKILLS: readonly Skill[] = [
         count: 1,
         creature: {
           kind: "spirit",
-          look: "spirit",
+          look: "nature-spirit",
           name: "Muddy Terrain",
           ...spiritBody("ranger.wilderness-survival", [1, 10]),
           attack: undefined,
@@ -3436,7 +3436,7 @@ export const RANGER_SKILLS: readonly Skill[] = [
         count: 1,
         creature: {
           kind: "spirit",
-          look: "spirit",
+          look: "nature-spirit",
           name: "Conflagration",
           ...spiritBody("ranger.wilderness-survival", [1, 10]),
           attack: undefined,
@@ -3488,7 +3488,7 @@ export const RANGER_SKILLS: readonly Skill[] = [
         count: 1,
         creature: {
           kind: "spirit",
-          look: "spirit",
+          look: "nature-spirit",
           name: "Predatory Season",
           ...spiritBody("ranger.beast-mastery", [1, 10]),
           attack: undefined,
@@ -3539,7 +3539,7 @@ export const RANGER_SKILLS: readonly Skill[] = [
         count: 1,
         creature: {
           kind: "spirit",
-          look: "spirit",
+          look: "nature-spirit",
           name: "Winter",
           ...spiritBody("ranger.wilderness-survival", [1, 10]),
           attack: undefined,
@@ -3593,7 +3593,7 @@ export const RANGER_SKILLS: readonly Skill[] = [
         count: 1,
         creature: {
           kind: "spirit",
-          look: "spirit",
+          look: "nature-spirit",
           name: "Edge of Extinction",
           ...spiritBody("ranger.beast-mastery", [1, 10]),
           attack: undefined,
@@ -3652,7 +3652,7 @@ export const RANGER_SKILLS: readonly Skill[] = [
         count: 1,
         creature: {
           kind: "spirit",
-          look: "spirit",
+          look: "nature-spirit",
           name: "Pestilence",
           ...spiritBody("ranger.wilderness-survival", [1, 10]),
           attack: undefined,
@@ -3704,7 +3704,7 @@ export const RANGER_SKILLS: readonly Skill[] = [
         count: 1,
         creature: {
           kind: "spirit",
-          look: "spirit",
+          look: "nature-spirit",
           name: "Energizing Wind",
           ...spiritBody("ranger.beast-mastery", [1, 6]),
           attack: undefined,
@@ -3756,7 +3756,7 @@ export const RANGER_SKILLS: readonly Skill[] = [
         count: 1,
         creature: {
           kind: "spirit",
-          look: "spirit",
+          look: "nature-spirit",
           name: "Primal Echoes",
           ...spiritBody("ranger.beast-mastery", [1, 10]),
           attack: undefined,
@@ -3807,7 +3807,7 @@ export const RANGER_SKILLS: readonly Skill[] = [
         count: 1,
         creature: {
           kind: "spirit",
-          look: "spirit",
+          look: "nature-spirit",
           name: "Roaring Winds",
           ...spiritBody("ranger.wilderness-survival", [1, 10]),
           attack: undefined,
@@ -3859,7 +3859,7 @@ export const RANGER_SKILLS: readonly Skill[] = [
         count: 1,
         creature: {
           kind: "spirit",
-          look: "spirit",
+          look: "nature-spirit",
           name: "Quicksand",
           ...spiritBody("ranger.wilderness-survival", [1, 10]),
           attack: undefined,
@@ -3911,7 +3911,7 @@ export const RANGER_SKILLS: readonly Skill[] = [
         count: 1,
         creature: {
           kind: "spirit",
-          look: "spirit",
+          look: "nature-spirit",
           name: "Famine",
           ...spiritBody("ranger.wilderness-survival", [1, 10]),
           attack: undefined,
@@ -3965,7 +3965,7 @@ export const RANGER_SKILLS: readonly Skill[] = [
         count: 1,
         creature: {
           kind: "spirit",
-          look: "spirit",
+          look: "nature-spirit",
           name: "Lacerate",
           ...spiritBody("ranger.beast-mastery", [1, 10]),
           attack: undefined,
@@ -4026,7 +4026,7 @@ export const RANGER_SKILLS: readonly Skill[] = [
         count: 1,
         creature: {
           kind: "spirit",
-          look: "spirit",
+          look: "nature-spirit",
           name: "Symbiosis",
           ...spiritBody("ranger.beast-mastery", [1, 10]),
           attack: undefined,
@@ -4078,7 +4078,7 @@ export const RANGER_SKILLS: readonly Skill[] = [
         count: 1,
         creature: {
           kind: "spirit",
-          look: "spirit",
+          look: "nature-spirit",
           name: "Favorable Winds",
           ...spiritBody("ranger.marksmanship", [1, 10]),
           attack: undefined,
@@ -4130,7 +4130,7 @@ export const RANGER_SKILLS: readonly Skill[] = [
         count: 1,
         creature: {
           kind: "spirit",
-          look: "spirit",
+          look: "nature-spirit",
           name: "Brambles",
           ...spiritBody("ranger.wilderness-survival", [1, 10]),
           attack: undefined,
@@ -4182,7 +4182,7 @@ export const RANGER_SKILLS: readonly Skill[] = [
         count: 1,
         creature: {
           kind: "spirit",
-          look: "spirit",
+          look: "nature-spirit",
           name: "Tranquility",
           ...spiritBody("ranger.wilderness-survival", [1, 10]),
           attack: undefined,
@@ -4233,7 +4233,7 @@ export const RANGER_SKILLS: readonly Skill[] = [
         count: 1,
         creature: {
           kind: "spirit",
-          look: "spirit",
+          look: "nature-spirit",
           name: "Toxicity",
           ...spiritBody("ranger.beast-mastery", [1, 10]),
           attack: undefined,
@@ -4285,7 +4285,7 @@ export const RANGER_SKILLS: readonly Skill[] = [
         count: 1,
         creature: {
           kind: "spirit",
-          look: "spirit",
+          look: "nature-spirit",
           name: "Greater Conflagration",
           ...spiritBody("ranger.wilderness-survival", [1, 10]),
           attack: undefined,
@@ -6437,7 +6437,7 @@ export const RANGER_SKILLS: readonly Skill[] = [
         count: 1,
         creature: {
           kind: "spirit",
-          look: "spirit",
+          look: "nature-spirit",
           name: "Nature's Renewal",
           ...spiritBody("ranger.wilderness-survival", [1, 10]),
           attack: undefined,
@@ -6489,7 +6489,7 @@ export const RANGER_SKILLS: readonly Skill[] = [
         count: 1,
         creature: {
           kind: "spirit",
-          look: "spirit",
+          look: "nature-spirit",
           name: "Equinox",
           ...spiritBody("ranger.wilderness-survival", [1, 10]),
           attack: undefined,

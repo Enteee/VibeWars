@@ -6,9 +6,11 @@ behöver inget konto och inget att installera: spelet körs i den här
 webbläsarfliken. Spela det med tangentbord och mus, eller med touch på en
 telefon eller en surfplatta: se [Touch](controls.md#touch).
 
+Utan hårdvaruacceleration av grafiken ritas arenan utan sina ljus och skuggor, så att den förblir jämn.
+
 ## Guiden
 
-Första gången du öppnar VibeWars erbjuder spelet en kort guide: en promenad genom en kanjon som lär dig att röra dig och slåss. Sedan fortsätter den i menyn, ett steg i taget: byt din karaktärs inriktning, bygg ett lag på två, se vad varje läge är till för och ställ laget i kö till en första 2v2-match på Lagarena. Medan ett steg pekar på en kontroll är resten av menyn nedtonad. Du kan hoppa över guiden när som helst med **Hoppa över guiden**. Du kan spela den igen när som helst via **Hjälp → Starta om guiden**, i menyn.
+Första gången du öppnar VibeWars erbjuder spelet en kort guide: en promenad genom en kanjon som lär dig att röra dig och slåss. Sedan fortsätter den i menyn, ett steg i taget: byt din karaktärs inriktning, bygg ett lag på två, se vad varje läge är till för och ställ laget i kö till en första 2v2-match på Lagarena. Medan ett steg pekar på en kontroll är resten av menyn nedtonad. Du kan hoppa över guiden när som helst med **Hoppa över guiden**. Du kan spela den igen när som helst via **Hjälp → Starta om guiden**, i menyn. Vandringen genom ravinen slutar med en sista strid som varar högst två minuter. Har ingen vunnit då, slutar den oavgjort.
 
 ## Lägesraden
 
@@ -35,6 +37,7 @@ en PvX-build, uppkallad efter den.
 2. Välj ett **primärt yrke**, det din karaktär huvudsakligen är, och ett
    **sekundärt yrke**, som lånar ut sina förmågor till dig men inte sitt
    primära attribut.
+   Var en karaktär än visas, i en match, i menyerna eller i gränssnittet, är dess yrkesikon ikonen för dess primära yrke i färgen för dess sekundära yrke, eller blek utan ett sekundärt.
 3. Fyll **förmågeraden** med åtta förmågor från förmågebiblioteket.
 4. Fördela dina **attributpoäng**. Ett attribut gör förmågorna som
    använder det starkare; siffrorna i en förmågas beskrivning ändras
@@ -103,7 +106,7 @@ diagrammen under poängen, som visar dig och två andra tills **Visa alla**.
 ## Var värd för eller gå med i en match
 
 Du är alltid i en lobby: från det att sidan öppnas är du värd för en egen.
-Lobbyn är din grupp: **Lobby** i den övre raden, mellan Alternativ och
+Lobbyn är din grupp: **Lobby** i den övre raden, mellan Topplista och
 Musik, öppnar ett fönster med inbjudningslänken, Öppen/Stängd och Lämna,
 och en lista över vilka som är med; dess märke räknar dem.
 
@@ -167,7 +170,9 @@ erbjuder alla kartor, och dess värd väljer en ovanför lagen. Dina **lagbuilds
 du väljer ingen före lobbyn. I **Eget spel** öppnar lobbyn, när värden
 startar, [laglobbyn](modes.md#laglobby): föreslå en lagbuild där, klicka
 på ett kort, som visar varje medlems vapen och förmågor, för att rösta
-på en, och klicka sedan på en plats för att ta en av dess karaktärer.
+på en, eller rösta på **Slumpat förvalt lag**, och klicka sedan på en plats
+för att ta en av dess karaktärer. Varje steg väntar tills alla spelare har
+gjort det.
 Platserna listar spelarna och deras yrken; en karaktärs namn syns i matchen.
 
 I **Lagarena** (2, 4 eller 8 per sida, värdens **Lagstorlek**),
@@ -187,7 +192,8 @@ gäst som lämnar tar hela gruppen ur kön. Så länge inget annat lag dyker
 upp räknar ringens fönster ner 30 s till en **uppvärmning**, på sin knapp **Starta uppvärmning nu**:
 en match i er egen lobby mot ett slumpat förvalt lag av bottar. Den räknas
 inte, ingen rating och ingen Matchhistorik, och ni står kvar i kön hela
-tiden: en etikett i matchen säger det. Den ena uppvärmningen följer på den
+tiden: matchens ☰ blir en snurrande ring som säger det, och värden hittar
+**Lämna kön** först i dess lista. Den ena uppvärmningen följer på den
 andra tills ett lag hittas; då slutar uppvärmningen direkt och ni går till
 er match. Värden kan trycka på **Starta uppvärmning nu** i stället för att
 vänta; en gäst ser knappen gråtonad. Det finns inga uppvärmningar i
@@ -205,8 +211,9 @@ att ändra det. Lämnas det tomt spelar du som `Spelare`. Skriv en
 den efter ditt namn, som `Ente [VIBE]`. När en tagg är satt visas
 designverktyget **Gillesmantel** under den: välj vilken färg du vill
 på mantel och kant, rita ett emblem, så bär din kropp manteln i varje match:
-den viks ihop till ett smalt band vid din kant när du står still och
-fladdrar ut bakom dig när du rör dig. Dess emblem syns på mantelns
+den hänger från dina axlar när du står still och gungar lite
+i vinden, fladdrar ut bakom dig när du rör dig, längre ju fortare du går, svänger
+med sent när du vänder och svänger fram när du stannar. Dess emblem syns på mantelns
 baksida när din figur vänder sig bort från kameran. Dina karaktärer i menyn visar den
 också. **Ingen mantel** tar av den. En färg för nära ditt lags blå eller dina fienders röda vrids lite bort från den när den ritas, så att ingen mantel ser ut som ett lag.
 

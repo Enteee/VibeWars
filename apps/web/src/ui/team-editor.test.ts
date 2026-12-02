@@ -442,7 +442,7 @@ describe("⋯ → Load team (#3181, #3638)", () => {
     const short = exportTeam({ ...duo, members: duo.members.slice(0, 1) });
     expect(loadText(root, " ")).toEqual([t("buildEditor.pasteFirst")]);
     expect(loadText(root, build)).toEqual([t("teamPlay.buildCodeLoad")]);
-    expect(loadText(root, "{not json")).toEqual([t("storage.teamNotJson")]);
+    expect(loadText(root, "{not json")).toEqual([t("storage.teamNotCode")]);
     expect(loadText(root, short)).toEqual([t("storage.teamMemberCount", { size: 2, found: 1 })]);
     expect(imported).toEqual([]);
     expect(root.all("editor-load")[0]?.hidden).toBe(false);

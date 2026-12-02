@@ -162,6 +162,7 @@ export async function openLobby(
           isSpectator: plan.isSpectator,
           mode: plan.mode,
           publishRecord: () => undefined,
+          warmup: plan.warmup,
           nowSeconds: () => 0,
           signetOf: testSignet,
           recordReplay: options.recordReplay ?? false,

@@ -61,7 +61,7 @@ function spirit(
     creature: {
       ownerId,
       kind: "spirit",
-      look: "spirit",
+      look: "binding-spirit",
       name: id,
       expiresInSeconds: Number.POSITIVE_INFINITY,
       ageSeconds: 0,

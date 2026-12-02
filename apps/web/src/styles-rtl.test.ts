@@ -20,7 +20,7 @@ const CSS = fs.readFileSync(
  * around the HUD the same way in every language, and offscreen hosts.
  */
 const PINNED_PLACE =
-  /\.hud-skill-row|\.weapon-set|\.compass|\.party-dock|^\.hud-controls|^\.hud-jukebox|#viewport > \.chat|\.music-host|\.skill-drag-image|\.recharge-seconds|^\.hud-top$|#screens\[style\*="none"\]\) \.now-playing/;
+  /\.hud-skill-row|\.weapon-set|\.compass|\.party-dock|^\.hud-controls|^\.hud-jukebox|#viewport > \.chat|\.music-host|\.skill-drag-image|\.recharge-seconds|^\.hud-top$|^\.hud-top > \.hud-pre-match$/;
 
 /** Each declaration in the sheet, with the selector of its rule. */
 function declarations(): { selector: string; property: string; value: string }[] {

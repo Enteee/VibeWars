@@ -32,6 +32,7 @@ Tyto klávesy jsou pevné:
 
 - **Kliknutím levým** na zem tam dojdeš. Bez Shiftu levé tlačítko jen chodí.
 - Na mapách s vyvýšenými plošinami levé kliknutí míří na povrch, který vidíš, a **Alt + kliknutí levým** na zem pod ním. Kroužek pod kurzorem značí plošinu, čárkovaný kroužek zem. Nad tunelem jde levé kliknutí do úrovně, na které jsi. **Alt + levé kliknutí** nikdy nejde nad úroveň, na které stojíš: ze země jde do tunelu a v tunelu v něm zůstane.
+- Podrž **Alt** a uvidíš tunely pod zemí.
 
 ![Plný kroužek značí kliknutí na plošinu, přerušovaný kliknutí na zem pod ní](../img/alt-click.png)
 
@@ -57,6 +58,7 @@ Na telefonu nebo tabletu, v zápase i na cvičišti:
   vedle postavy ji stále najde. Klepnutí na sebe tě dovede na to místo nebo
   zaměří stojan vlajky či páku, na které stojíš.
 - **Podrž** prst a dojdeš na zem pod římsou nebo mostem, jako Alt+klik.
+- **Podržení** prstu také ukáže tunely pod zemí.
 - **Tažením** jedním prstem se rozhlížíš; po puštění se pohled plynule vrátí
   k tobě. **Sevřením** prstů přibližuješ.
 - **Klepnutím** na dovednost na liště ji použiješ na svůj cíl.
@@ -64,6 +66,8 @@ Na telefonu nebo tabletu, v zápase i na cvičišti:
 ## Horní lišta
 
 Mimo zápas je v horní liště **[?]** (tato Nápověda), **⚙** (Možnosti), **Lobby** (tvůj odkaz na pozvánku, Připojit se k lobby, Otevřeno/Zavřeno, Opustit a kdo je v tvojí lobby; její odznak je počítá), **♪** (hudba: co hraje a jak hlasitě), ztlumení zvuku a celá obrazovka. V zápase jsou tatáž tlačítka, kromě Lobby, v **☰** vpravo nahoře na obrazovce, spolu s **Opustit**; **M** dál ztlumí zvuk a **F10** dál opustí zápas i bez něj. V úzkém okně se tyto ikony a ostatní tlačítka obrazovky složí do **☰**; venku zůstane jen její hlavní tlačítko. ⚙ otevře Možnosti jako okno pod lištou, s obrazovkou stále za ním; zavře ho Esc, × nebo kliknutí mimo. [?] otevře Nápovědu stejně, jako okno pod ním se seznamem svých stránek vlevo; zápas za ním běží dál. Nápověda se zavírá svým křížkem ×, Esc, kliknutím mimo nebo dalším stisknutím [?].
+
+V Chromu nebo Edgi udělá krátký stisk Esc na celé obrazovce to, co Esc dělá ve hře; celou obrazovku opustíš podržením Esc. V ostatních prohlížečích ji Esc opustí a ⛶ ji vrátí.
 
 **Sdílej beat se svou lobby.** V editoru beatů (♪, pak **Upravit**) pošle **Sdílet s lobby** to, co jsi napsal, ať uložené, nebo ne, všem ostatním v lobby, kterou jsi hostoval nebo ke které ses připojil odkazem (nikdy v té, kterou našla fronta; nejvýše 8 KB, jedno sdílení za deset sekund). Uvidí odznak na ♪ a v jeho okně pod **Sdíleno s tebou** řádek za každého hráče, "Ann · Ember Deep", s **Přehrát**. Nic nehraje, dokud nestiskneš Přehrát, a jen mimo zápas; **Zpět na moji hudbu** vrátí tvoji. Sdílený beat se nikdy neuloží: zmizí, když opustíš lobby nebo znovu načteš stránku.
 

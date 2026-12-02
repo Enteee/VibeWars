@@ -34,6 +34,20 @@ ekran dışındaki ya da HUD'ın altındaki bir hedef, ekranın kenarında
 kimsenin değilse gri, sunak ise altın renginde. Bir oyuncunun dolu oku
 onun üstüne çizilir.
 
+Sahada her hedef durumunu gösterir. Bayrak, takımının renginde ve
+üstünde takımının şekli olan bir sancaktır; kalıntı, mücevheri
+taşıyanının renginde yanan, üstünde o takımın şekli olan taştan bir
+küptür. Taşıyanın altında takımının renginde bir halka vardır, düşmüş bir
+bayrak ya da kalıntı ise atan bir halkanın içinde yan yatar. Bayrak
+Direği boşken gri taştır; tutulduğunda yuvaları tutanın renginde parlar
+ve çevresindeki bir yay saat yönünde 2 dakikalık artışa doğru dolar.
+Sunağın tepesi kimse tutmuyorken gridir, tutulduğunda tutanın renginde
+parlar ve önünde tutanın şekli olur. Bir takımın diriliş tapınağı o
+takımın renginde ve şeklinde parlar. Yayı dolduğunda direkten, tutanı
+değiştiğinde sunaktan ve ölülerini geri getirdiğinde bir tapınaktan bir
+halka parlayarak yayılır. Sisteminde azaltılmış hareket açıksa hiçbir şey
+sallanmaz, nefes almaz ya da yanıp sönmez.
+
 Bir maç, her takım kendi başlangıç alanında bir arada tutularak açılır: bu alanın içinde istediğin yere yürüyebilir ve her beceriyi kullanabilirsin, o yüzden kapılar açılmadan önce tılsımlarını, duruşlarını, ruhlarını ya da korumalarını hazırla; öteki takım uzakta, kendi başlangıç alanında tutulur. Beklerken Enerji ve Can yenilenir, botlar da hazırlanır. Takımının başlangıç alanının çevresindeki parıldayan bir duvar, ne kadar uzağa gidebileceğini gösterir. Üstteki bir satır maçı yüklemiş oyuncuları sayar. Herkes yükleyince 10 saniye geri sayar ve maç başlar, saati de onunla. 20 saniye sonra hâlâ yüklememiş bir oyuncu beklenmez: geri sayım onsuz başlar ve o yine de sonradan katılabilir.
 
 ## İmha
@@ -266,7 +280,10 @@ bir tapınak yalnızca tarafsıza geri boşaltılır. Başka bir takımın sahip
 olduğu bir tapınak önce tarafsıza boşaltılır, sonra senin için
 doldurulur, yani onu almak iki kat uzun sürer. Uzaklaşırsan ilerlemesi
 olduğu yerde kalır; sahip olduğun bir tapınak bir düşman onu alana kadar
-senin kalır. Tapınaklar pusulada sahiplerinin renginde □ olarak görünür.
+senin kalır. Tapınaklar pusulada sahiplerinin renginde □ olarak görünür;
+biri alınırken alanın renginde yanıp söner. Ekran dışındayken kenardaki
+bir ok her birini gösterir, sahibinin işaretiyle ve ne kadar alındığıyla
+birlikte.
 
 Her 30 saniyede takımının sahip olduğu her tapınak bir puan getirir ve
 bir bildirim ile bir ses her tarafın ne kadar puan aldığını duyurur.
@@ -280,9 +297,20 @@ maçı bitirmez, ama tüm oyuncuları ayrılmış bir takım oyun dışı kalır
 tapınak tutan, sonra en son tek başına önde olan takım; hiçbiri hiç
 önde olmadıysa beraberliktir. Leşler puan getirmez.
 
-Her tapınak yerde sahibinin renginde bir halkadır, kimsenin değilken
-gridir; çevresindeki bir yay onu alan tarafa ne kadar yaklaştığını
-gösterir. Skor tablosu puanları, seninki önce, ve saati gösterir.
+Her tapınak, kristal bir kap taşıyan taş bir kaidedir ve durmanın
+nerede sayıldığını gösteren yerdeki bir halkanın içindedir. Kimsenin
+olmayan tapınak, soluk bir taş halka içinde ışıksız gridir. Bir
+takım onu alırken kap alttan o takımın rengiyle dolar, içinden bir
+ışık huzmesi yükselir ve halkanın çevresindeki bir yay ne kadar
+ilerlediğini gösterir; boşaltma da onu aynı şekilde boşaltır. Üzerindeki
+takımlar birbirini götürdüğünde hiçbir şey kıpırdamaz: kabın
+ağzı ve halka bir ✕ altında onların renklerinden şeritlere döner.
+Sahibi olan bir tapınak sahibinin renginde, yavaşça nefes alır gibi
+parlar, halkasının içinde yumuşak bir ışıltı olur ve el
+değiştirdiğinde parlayarak alevlenir. Renk asla tek ipucu değildir:
+takımının işareti ●, düşmanınki ▲ ve üçüncü bir takımınki ◆; takımın
+sahip olduğu bir tapınağın önünde ve aldığı bir tapınağın üstünde
+durur. Skor tablosu puanları, seninki önce, ve saati gösterir.
 
 Botlar takımının henüz sahip olmadığı tapınaklara dağılır ve alınana
 kadar üstlerinde durur. Büyü menzilindeki bir düşman onları oradan
@@ -312,8 +340,8 @@ Kurucunun takımların üstündeki harita listesi yalnızca o boyut için yapıl
 gösterir ve haritaya uymayan bir boyut lobiyi uyan ilk haritaya geçirir.
 Asla bir tarafın oyuncu sayısının altına inmez ve takım boyutu kadar
 oyuncusu olan bir taraf kimseyi daha almaz. 1v1, tüm karakterlerini,
-takım üyelerini takımlarıyla etiketlenmiş olarak listeler: oynamak için
-birine tıkla ya da bekle ve etkin karakterinle oyna. Takımındaki
+takım üyelerini takımlarıyla etiketlenmiş, etkin olanını işaretli olarak
+listeler: oynamak için birine tıkla. Takımındaki
 **Ayrıl** seni lobiden çıkarmadan takımdan çıkarır.
 Sıradaki bir grup (Takım Arenası, Kahramanların Yükselişi ya da GvG'de
 [Maç bul](getting-started.md#maç-kur-ya-da-katıl)), grupta kaç kişi
@@ -324,8 +352,11 @@ atabilirsin: grup sıradan çıkana kadar modunu ve boyutunu korur. Takım
 Arenası ve GvG'de 30 sn beklemiş bir grup, bir takım bulunana kadar hâlâ
 sıradayken botlara karşı ısınmalar oynar
 ([ısınmalar](getting-started.md#maç-kur-ya-da-katıl)).
-Her aşama 30 saniye sürer ve Takım Lobisi'ndeki herkes hazır olunca
-erken biter. Oy vermek ve bir yer almak seni hazır işaretler.
+Gruptaki herkes bir ısınmadan ayrıldığında ısınma biter ve yenisi
+kendiliğinden başlamaz: kurucu bir tane daha oynamak için
+**Isınmayı şimdi başlat**'a basar.
+Her aşama, ne kadar sürerse sürsün, Takım Lobisi'ndeki herkes hazır
+olunca biter: saat yoktur. Oy vermek ve bir yer almak seni hazır işaretler.
 
 ![Takım Arenası: rayın altındaki takım boyutu okları ve katılacağın lobinin takımı](../img/team-arena-1.png)
 
@@ -333,20 +364,23 @@ erken biter. Oy vermek ve bir yer almak seni hazır işaretler.
 
 **Oy ver.** Bir taraftaki herkes, tam o tarafın boyutunda bir Takım
 Dizilimi önerebilir, kişi başına bir öneri. Takım Dizilimlerin sağdaki
-**Takım Dizilimlerin** sekmesinden açılır: adlarıyla ara, üyelerini
-görmek için birine tıkla, sonra **Bu dizilimi öner**; seninkinde
-**Öneriyi geri çek**. Esc onu kapatır. Yalnızca o boyuttaki ve sorunsuz
+**Takım Dizilimlerin** sekmesinden açılır: adlarıyla ara ve önermek için
+birine, geri çekmek için de önerdiğine yeniden tıkla. Her birinin
+yanındaki **Düzenle**, yerini korurken onu Takım Oluşturucu'da açar:
+Kaydet veya Geri seni lobiye döndürür, önerdiğin dizilimi kaydetmek de
+onu şimdiki hâliyle yeniden önerir. Esc çekmeceyi kapatır. Yalnızca o boyuttaki ve sorunsuz
 Takım Dizilimlerin listelenir; çekmece diğer boyutlardan kaçını dışarıda
 bıraktığını söyler. Herkes kendi tarafının önerilerinden birine, kendi
-önerisi dahil, oy verebilir. Her öneri, her üyeyi silahlarını tutarken,
+önerisi dahil, ya da kimse önermemiş olsa bile hep son kart olan
+**Rastgele hazır takım**'a oy verebilir. Her öneri, her üyeyi silahlarını tutarken,
 becerileriyle birlikte ve ona oy verenlerin baş harfleriyle gösteren bir
 karttır: oy vermek için bir karta, oyunu değiştirmek için başka birine
 tıkla; oy geri alınamaz. Senin için hiçbir şey önerilmez: menü yalnızca
 Takım Dizilimleri yapar ve düzenler. Yeni bir öneri eskisinin yerini
 alır ve ona verilen oylar sıfırlanır. En çok oy kazanır. Eşitlikte
 kaptanın oyu belirler: kurucunun tarafında kurucu, diğer tarafta en
-erken katılan. Öneri olup oy yoksa rastgele biri seçilir. Hiç öneri
-yoksa taraf, Takım Oluşturucu'nun seni başlattığı türden, kendi
+erken katılan. Aksi hâlde eşit olanlardan biri rastgele seçilir.
+Rastgele hazır takım kazanırsa ya da tarafta hiç oyuncu yoksa taraf, Takım Oluşturucu'nun seni başlattığı türden, kendi
 boyutunda rastgele hazır bir takım oynar; tek kişilik bir taraf rastgele
 bir başlangıç dizilimi oynar. Takım planı kabul edilmeyen (bir yer eksik,
 geçersiz bir dizilim) sıradaki bir grup da rastgele hazır bir takım
@@ -356,12 +390,14 @@ oynar ve bu, maç açılırken kendisine söylenir. Her taraf kendininkini
 
 **Al.** Seçilen dizilimin karakterleri yerlerdir; her biri becerilerinin
 üstünde silahlarını tutan karakterdir: almak için boş bir yere, taşınmak
-için başka bir boş yere tıkla; ilk gelen alır, kişi başı bir tane. Hiçbir
-şey almayan ilk boş yeri alır, geri kalanını botlar karakterlerinin adı
+için başka bir boş yere tıkla; ilk gelen alır, kişi başı bir tane. Alma,
+her oyuncunun bir yeri olana kadar bekler, geri kalanını botlar karakterlerinin adı
 altında oynar. Sonra maç başlar ya da sıradaki bir grup sıraya katılır.
 
 Takım Lobisi sırasında ayrılan herkes karakterini bir bota bırakır,
-böylece taraf boyutunu korur. O sırada katılan biri yalnızca izler.
+böylece taraf boyutunu korur ve aşama artık onu beklemez. Bağlantısı
+kopan biri 30 saniye beklenir, sonra ayrılmış sayılır. O sırada katılan
+biri yalnızca izler.
 
 Sıralı bir takım maçından sonra kazananlar 20 saniye sonra kendiliğinden
 yeniden sıraya girer, kaybedenler (beraberlik de) menüye döner; kodla
@@ -520,9 +556,13 @@ hiçbir şey onları maça karşı denetlemez.
 
 Onları Takım Oluşturucu'nun altındaki **Maçlar** sayfasında gör: son 7 günün
 en yeni 50 tanesi, en yenisi başta, oynandıkça yenileri belirerek. Bir satır
-tek bir çizgidir: her takımın oyuncuları ana mesleklerinin simgesi olarak
-(ad için üzerine gel), iki ya da üç takım, kazanan altı çizili, ayrıca
-harita, süre ve zaman. Her satır **kurucu bildirdi** olarak işaretlidir.
+tek bir çizgidir: oynayan insanlar, her biri mührü ve ana mesleğinin
+simgesi olarak, ad yok ve bot yok. Önce kazananlar gelir, altı çizili,
+sonra bir ayırıcı ve kaybedenler, soluk; beraberlikte her takım sırayla
+gösterilir. Sığandan fazlası olan bir taraf geri kalanlar için **+N** ile
+biter: telefonda taraf başına bir, satır genişledikçe daha fazla, en çok sekiz. Ardından
+harita, süre ve zaman; telefonda süre açılan
+satıra bırakılır ve zaman 5dk ya da 2sa olarak kısalır. Her satır **kurucu bildirdi** olarak işaretlidir.
 Takımları, her biri bir sekmede, kazananınki önce, görmek için birine
 tıkla: takım kartı. **Kopyala**, biten bir maçtan bir takımı, her
 oyuncunun dizilimi kendi adı altında olacak şekilde Takım Dizilimlerine

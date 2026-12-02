@@ -49,7 +49,7 @@ describe("breakableSeed (#3370)", () => {
 
 describe("renderableBreakables (#3031)", () => {
   it("targets each as breakable-<id>, with its outline and health", () => {
-    expect(renderableBreakables([descriptor], [120])).toEqual([
+    expect(renderableBreakables([descriptor], [120], [], [])).toEqual([
       {
         id: "breakable-gap",
         layer: 0,
@@ -62,18 +62,20 @@ describe("renderableBreakables (#3031)", () => {
         ],
         health: 120,
         maxHealth: 300,
+        target: undefined,
+        statue: false,
       },
     ]);
   });
 
   it("stands whole before the first snapshot says otherwise", () => {
-    expect(renderableBreakables([descriptor], [])[0]?.health).toBe(300);
+    expect(renderableBreakables([descriptor], [], [], [])[0]?.health).toBe(300);
   });
 });
 
 describe("breakableAtPoint (#3031)", () => {
-  const standing: RenderableBreakable[] = renderableBreakables([descriptor], [300]);
-  const crumbled: RenderableBreakable[] = renderableBreakables([descriptor], [0]);
+  const standing: RenderableBreakable[] = renderableBreakables([descriptor], [300], [], []);
+  const crumbled: RenderableBreakable[] = renderableBreakables([descriptor], [0], [], []);
 
   it("picks a standing wall under the point, and nothing beside it", () => {
     expect(breakableAtPoint(standing, { x: 130, y: 108 }, FLAT_STRUCTURE)).toBe("breakable-gap");

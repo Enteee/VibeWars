@@ -65,17 +65,26 @@ _Håndtag · åbner faldgitteret_.
 Nogle porte åbner i stedet fra en **trykplade**: en stenskive, der synker og
 bliver messingfarvet, mens nogen står på den. Porten lukker, når den sidste
 træder af, og dens plade åbner den igen et halvt sekund senere.
-Nogle plader svarer kun til ét hold.
+Nogle plader svarer kun til ét hold: sådan en plade bærer holdets form og
+farve, og porten, den åbner, viser den samme form.
+
+Et **skjult håndtag** er der ikke i starten: ingen kan se det, vælge det som
+mål eller slå det om, før noget i kampen afslører det. Så hæver det sig op
+af gulvet og virker som ethvert andet håndtag.
 
 ## Portaler
 
 Gå ind i en **portal**, og du dukker straks op ved dens udgang. En portal går
 kun én vej. En portal, der virker, er en ring af runesten omkring en
-akvablå hvirvel; en, der er slukket, er en mørk skål med en stiplet grå ring,
+glødende hvirvel, og dens udgang gløder i samme farve, så du på et kort med
+flere portaler kan se, hvilken udgang der hører til hvilken. En, der er
+slukket, er en mørk skål med en stiplet grå ring,
 og et håndtag kan tænde den. Når du ankommer, markerer et hvidt glimt og en
 ring, der breder sig, øjeblikket. Efter et hop tager ingen portal dig igen i
 et par sekunder, så du ikke kan springe direkte tilbage; alle andre kan
-stadig gå igennem.
+stadig gå igennem. Mens du venter, ser portalerne dæmpede ud for dig, med
+en tynd bue, der fyldes op rundt om hver; når den lukker sig, tager de dig
+igen.
 
 ## Glitrende porte og revnede mure
 
@@ -91,6 +100,11 @@ til de blågrå mure, der aldrig går i stykker. Højreklik på den, og angrib d
 eller ram den med en skadesevne. Dens livsbjælke vises, mens du peger på den
 eller har den som mål; revnerne breder sig, efterhånden som den svækkes, og den
 falder sammen til murbrokker.
+
+En **statue** er en bleg stenfigur på en mørkere sokkel. Den revner eller
+falder aldrig, men hvert slag på den tæller. Nogle porte åbner kun, når to
+eller flere statuer alle bliver ramt inden for få sekunder af hinanden, og når
+de først er åbne, forbliver de åbne.
 
 ## Højder
 
@@ -112,11 +126,12 @@ hverken din rækkevidde eller din skade.
 
 ## Tunneler
 
-![Ovenfra markerer en søm med gitterslidser en tunnel; den stiplede ring er en spiller nede i den](../img/layers-tunnel.png)
+![Med Alt holdt nede viser en linje, hvor en tunnel løber; den stiplede ring er en spiller nede i den](../img/layers-tunnel.png)
 
-Nogle passager løber under jorden. Ovenfra markerer en nedsænket fuge
-med gitterspalter, hvor en af dem løber, og lyset i dens to ender passer
-sammen: går du ned ved et varmt lys, kommer du op ved et varmt lys.
+Nogle passager løber under jorden. Hold **Alt** nede, eller tryk og hold
+på en berøringsskærm, for at se hvor de løber. Lyset i en tunnels to
+ender passer sammen: går du ned ved et varmt lys, kommer du op ved et
+varmt lys.
 
 ## Vindebroer, rebbroer og skjulte gange
 

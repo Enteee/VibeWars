@@ -45,6 +45,7 @@ Aceste taste sunt fixe:
 
 - **Clic stânga** pe sol ca să mergi acolo. Fără Shift, butonul stâng doar te face să mergi.
 - Pe hărțile cu platforme înălțate, un clic stânga te duce pe suprafața pe care o vezi, iar **Alt + clic stânga** pe solul de dedesubt. Un cerc sub cursor marchează o platformă, un cerc punctat marchează solul. Deasupra unui tunel, un clic stânga duce la nivelul pe care ești. **Alt + clic stânga** nu duce niciodată deasupra nivelului pe care stai: de pe sol duce în tunel, iar într-un tunel rămâne acolo.
+- Ține apăsat **Alt** ca să vezi tunelurile de sub pământ.
 
 ![Un inel plin marchează un clic pe platformă, unul punctat un clic pe solul de dedesubt](../img/alt-click.png)
 
@@ -84,6 +85,7 @@ Pe un telefon sau o tabletă, într-un meci și pe terenul de antrenament:
   până în acel loc sau ține în țintă suportul de steag ori maneta pe care
   stai.
 - **Apasă lung** ca să mergi pe pământul de sub o cornișă sau un pod, ca Alt+clic.
+- **Apăsarea lungă** arată și tunelurile de sub pământ.
 - **Trage** cu un deget ca să te uiți în jur; ridică degetul și vederea
   alunecă înapoi la tine. **Ciupește** ca să dai zoom.
 - **Atinge** o abilitate de pe bară ca s-o folosești pe ținta ta.
@@ -99,6 +101,8 @@ celelalte butoane ale ecranului se strâng în **☰**; doar butonul principal r
 ⚙ deschide Opțiunile ca fereastră sub bară, cu ecranul încă în spate; Esc, × sau un clic în afară o închide.
 [?] deschide Ajutorul la fel, ca fereastră sub el cu paginile sale listate în stânga; meciul continuă în spate.
 Ajutorul se închide cu propriul ×, cu Esc, cu un clic în afară sau apăsând din nou [?].
+
+În Chrome sau Edge, o apăsare scurtă pe Esc în ecran complet face ce face Esc în joc; ține apăsat Esc ca să ieși din ecran complet. În alte browsere Esc iese din el, iar ⛶ îl readuce.
 
 **Trimite un beat lobby-ului tău.** În editorul de beaturi (♪, apoi **Editează**),
 **Trimite lobby-ului** trimite ce ai scris, salvat sau nu, tuturor celorlalți

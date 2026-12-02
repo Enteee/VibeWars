@@ -18,8 +18,11 @@ import { ELEVATION_STEP } from "@vibewars/game-maps/schema";
 /** A body's parts on one character band, in the order they draw. */
 export type CharacterPart = "body" | "figure" | "badge" | "glyph" | "marks" | "bar";
 
-/** A body of water's parts (#2984): its fill and shore, its drifting cells (#4058), then the ripples on it. */
-export type WaterPart = "surface" | "cells" | "ripples";
+/**
+ * A body of water's parts (#2984): its fill, its drifting cells (#4058),
+ * the ripples on it, then a shallow one's bank of foam and wet ground (#4311).
+ */
+export type WaterPart = "surface" | "cells" | "ripples" | "shore";
 
 /** An effect zone's parts (#3052): its painted ground, then its moving marks and edge. */
 export type ZonePart = "ground" | "cells" | "marks";
@@ -27,12 +30,12 @@ export type ZonePart = "ground" | "cells" | "marks";
 export type DecorPart = "shadow" | "low" | "tall" | "wall" | "column";
 /**
  * The ground grain's steps (#3484): the outline into the stencil, the
- * grain through it, the outline out, then the grid and the outline's
- * edge over the grain.
+ * grain through it, the outline out, then the floor's edge over the
+ * grain.
  */
 export type GrainPart = "stencil" | "floor" | "grain" | "release" | "lines";
-/** The grain on a patch of ground redrawn over a tunnel or a pit (#3484), then its grid. */
-export type PatchGrainPart = "grain" | "lines";
+/** The grain on a pit's near lip (#3484), then the pit's edge. */
+export type LipGrainPart = "grain" | "lines";
 
 export type RenderItem =
   | { readonly kind: "outside" }
@@ -67,12 +70,13 @@ export type RenderItem =
   | { readonly kind: "support"; readonly deckLayer: number }
   | { readonly kind: "side-face"; readonly deckLayer: number }
   | { readonly kind: "tunnel-cover"; readonly deckLayer: number }
-  | { readonly kind: "tunnel-grain"; readonly deckLayer: number; readonly part: PatchGrainPart }
-  | { readonly kind: "lip-grain"; readonly deckLayer: number; readonly part: PatchGrainPart }
+  | { readonly kind: "tunnel-grain"; readonly deckLayer: number }
+  | { readonly kind: "lip-grain"; readonly deckLayer: number; readonly part: LipGrainPart }
   | { readonly kind: "tunnel-seam"; readonly deckLayer: number }
   | { readonly kind: "deck-texture"; readonly deckLayer: number }
   | { readonly kind: "deck"; readonly deckLayer: number }
   | { readonly kind: "overhang"; readonly layer: number }
+  | { readonly kind: "lift-pad"; readonly upperLayer: number }
   | { readonly kind: "ramp"; readonly upperLayer: number }
   | { readonly kind: "lift"; readonly upperLayer: number }
   | { readonly kind: "hidden-outline" }
@@ -92,7 +96,7 @@ const OUTSIDE = -3;
 const PIT = -1.8;
 /**
  * The ground's floor in its material (#4309), its dressing over that
- * (#3484), both kept inside the ground's outline by a stencil, its grid
+ * (#3484), both kept inside the ground's outline by a stencil, its edge
  * over them, all under the pits, the paving and everything on the ground.
  */
 const GROUND_GRAIN: Record<GrainPart, number> = {
@@ -102,7 +106,7 @@ const GROUND_GRAIN: Record<GrainPart, number> = {
   release: -1.93,
   lines: -1.91,
 };
-/** Over the grid and deck shadows, under the first body; the wards draw just over it. */
+/** Over the floor's edge and deck shadows, under the first body; the wards draw just over it. */
 const GROUND_LIGHTING = 0.5;
 const LIT_GROUND_EFFECT = 0.6;
 /**
@@ -181,8 +185,18 @@ const GROUND_PAVING = -1.7;
 const DECK_PAVING = 5.55;
 /** A covered tunnel's seam (#3236): over the paving on the ground above it, under its water. */
 const TUNNEL_SEAM = 5.57;
-const GROUND_WATER: Record<WaterPart, number> = { surface: -1.6, cells: -1.55, ripples: -1.5 };
-const DECK_WATER: Record<WaterPart, number> = { surface: 5.6, cells: 5.65, ripples: 5.7 };
+const GROUND_WATER: Record<WaterPart, number> = {
+  surface: -1.6,
+  cells: -1.55,
+  ripples: -1.5,
+  shore: -1.45,
+};
+const DECK_WATER: Record<WaterPart, number> = {
+  surface: 5.6,
+  cells: 5.65,
+  ripples: 5.7,
+  shore: 5.72,
+};
 /**
  * A ground aura or footstep trail (ADR-0056 §4, #3578): on its layer's
  * floor and water, lit as they are, under every ward, trap, zone, torch
@@ -228,7 +242,7 @@ const WALL = 2;
  */
 const WALL_TEXTURE = 2.02;
 /**
- * Scenery lying on a wall (#3326), such as the tutorial's sleeping guard:
+ * Scenery the scene lays on a layer (#3326), such as the tutorial's parasol:
  * just over its wall, under the next layer's supports and decks.
  */
 const WALL_TOP = 2.05;
@@ -241,8 +255,8 @@ const SIDE_FACE = 4;
  * own, so it can be cut away for whoever is in it, under the deck.
  */
 const TUNNEL_COVER = 4.9;
-/** The grain on the ground over a tunnel (#3484), then its grid: over its cover, faded with it, under the deck. */
-const TUNNEL_GRAIN: Record<PatchGrainPart, number> = { grain: 4.92, lines: 4.94 };
+/** The grain on the ground over a tunnel (#3484): over its cover, faded with it, under the deck. */
+const TUNNEL_GRAIN = 4.92;
 /**
  * The baked stone of a stone deck's top (#4310): its stencil and tiled
  * sprite, over the ground and tunnel under it, under the deck's outline
@@ -250,8 +264,10 @@ const TUNNEL_GRAIN: Record<PatchGrainPart, number> = { grain: 4.92, lines: 4.94 
  */
 const DECK_TEXTURE = 4.96;
 const DECK = 5;
-/** The grain on a pit's near lip (#3484), then its grid and the pit's edge: over the lip, drawn with the deck. */
-const LIP_GRAIN: Record<PatchGrainPart, number> = { grain: 5.01, lines: 5.02 };
+/** The grain on a pit's near lip (#3484), then the pit's edge: over the lip, drawn with the deck. */
+const LIP_GRAIN: Record<LipGrainPart, number> = { grain: 5.01, lines: 5.02 };
+/** A lift's landing pad (#4380): its baked stone, under its rim and frame, drawn at the ramps' place. */
+const LIFT_PAD = 5.45;
 const RAMP = 5.5;
 /**
  * An awning, lean-to or canopy (#3293): at its layer's height, over the
@@ -333,7 +349,7 @@ export function renderOrder(item: RenderItem): number {
     case "tunnel-cover":
       return (item.deckLayer - 1) * LAYER_STACK + TUNNEL_COVER;
     case "tunnel-grain":
-      return (item.deckLayer - 1) * LAYER_STACK + TUNNEL_GRAIN[item.part];
+      return (item.deckLayer - 1) * LAYER_STACK + TUNNEL_GRAIN;
     case "lip-grain":
       return (item.deckLayer - 1) * LAYER_STACK + LIP_GRAIN[item.part];
     case "tunnel-seam":
@@ -344,6 +360,8 @@ export function renderOrder(item: RenderItem): number {
       return (item.deckLayer - 1) * LAYER_STACK + DECK;
     case "overhang":
       return (item.layer - 1) * LAYER_STACK + OVERHANG;
+    case "lift-pad":
+      return (item.upperLayer - 1) * LAYER_STACK + LIFT_PAD;
     case "ramp":
       return (item.upperLayer - 1) * LAYER_STACK + RAMP;
     case "lift":

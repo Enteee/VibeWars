@@ -9,10 +9,15 @@ import {
   FLAT_STRUCTURE,
   type ArenaSnapshot,
   type RenderableActor,
+  teamColour,
 } from "../render/arena-snapshot.js";
+import type { RenderableCapturePoint } from "../render/flag-objects.js";
+import { cssColour } from "./character-preview.js";
 import { AVERAGE_BODY } from "../render/figure-body.js";
 import {
+  CAPTURE_BLINK_SECONDS,
   STROKE_BATCH_MS,
+  capturePointStroke,
   compassReach,
   compassView,
   createStrokeRecorder,
@@ -84,6 +89,14 @@ const arena = (more: Partial<ArenaSnapshot>): ArenaSnapshot => ({
   ...more,
   actors: [me, ...(more.actors ?? [])],
 });
+
+function shrine(
+  position: RenderableCapturePoint["position"],
+  owner: RenderableCapturePoint["owner"],
+  capture?: RenderableCapturePoint["capture"],
+): RenderableCapturePoint {
+  return { position, layer: 0, owner, capture, contested: [] };
+}
 
 describe("compassView (#1056)", () => {
   it("puts you at the centre, a body 850 east at half radius on +x, north on -y", () => {
@@ -189,9 +202,9 @@ describe("compassView (#1056)", () => {
     const view = compassView(
       arena({
         shrines: [
-          { position: vec2(1000, 1850), side: "ally" },
-          { position: vec2(1850, 1000), side: "enemy" },
-          { position: vec2(3000, 1000), side: "enemy" },
+          { position: vec2(1000, 1850), layer: 0, team: "ally" },
+          { position: vec2(1850, 1000), layer: 0, team: "enemy" },
+          { position: vec2(3000, 1000), layer: 0, team: "enemy" },
         ],
       }),
       "me",
@@ -216,22 +229,22 @@ describe("compassView (#1056)", () => {
         flags: [
           {
             id: "flag/0",
-            side: "ally",
+            kind: "flag",
+            team: "ally",
             position: vec2(150, 1000),
             layer: 0,
-            carried: true,
-            onStand: false,
+            spot: { place: "carried", carrierId: "carrier" },
           },
           {
             id: "flag/1",
-            side: "enemy",
+            kind: "flag",
+            team: "enemy",
             position: vec2(3000, 1000),
             layer: 0,
-            carried: false,
-            onStand: false,
+            spot: { place: "home" },
           },
         ],
-        stand: { id: "flag-stand", position: vec2(1000, 150), layer: 0, holder: "enemy" },
+        stand: { id: "flag-stand", position: vec2(1000, 150), layer: 0, holder: "enemy", held: 0 },
       }),
       "me",
       SIZE,
@@ -246,7 +259,13 @@ describe("compassView (#1056)", () => {
   });
 
   it("marks no stand held by nobody in a side's colour, and none on another map (#1226)", () => {
-    const stand = { id: "flag-stand", position: vec2(1000, 150), layer: 0, holder: undefined };
+    const stand = {
+      id: "flag-stand",
+      position: vec2(1000, 150),
+      layer: 0,
+      holder: undefined,
+      held: 0,
+    };
     expect(compassView(arena({ stand }), "me", SIZE, RANGE_COMPASS)?.stand).toEqual({
       x: 0,
       y: -40,
@@ -257,10 +276,20 @@ describe("compassView (#1056)", () => {
   });
 
   it("marks a Relic Run's altar in reach, none out of reach or on another map (#1388)", () => {
-    const near = compassView(arena({ altar: vec2(1850, 1000) }), "me", SIZE, RANGE_COMPASS);
+    const near = compassView(
+      arena({ altar: { position: vec2(1850, 1000), layer: 0, holder: undefined } }),
+      "me",
+      SIZE,
+      RANGE_COMPASS,
+    );
     expect(near?.altar).toEqual({ x: 40, y: 0 });
     // Out of reach: not pinned to the rim.
-    const far = compassView(arena({ altar: vec2(3000, 1000) }), "me", SIZE, RANGE_COMPASS);
+    const far = compassView(
+      arena({ altar: { position: vec2(3000, 1000), layer: 0, holder: undefined } }),
+      "me",
+      SIZE,
+      RANGE_COMPASS,
+    );
     expect(far?.altar).toBeUndefined();
     expect(compassView(arena({}), "me", SIZE, RANGE_COMPASS)?.altar).toBeUndefined();
   });
@@ -269,11 +298,11 @@ describe("compassView (#1056)", () => {
     const view = compassView(
       arena({
         capturePoints: [
-          { position: vec2(1000, 1850), owner: "ally", ring: undefined },
-          { position: vec2(1850, 1000), owner: "enemy", ring: undefined },
-          { position: vec2(1000, 150), owner: undefined, ring: { side: "ally", fraction: 0.5 } },
+          shrine(vec2(1000, 1850), "ally"),
+          shrine(vec2(1850, 1000), "third"),
+          shrine(vec2(1000, 150), undefined, { team: "ally", fraction: 0.5 }),
           // Out of reach: not pinned to the rim.
-          { position: vec2(3000, 1000), owner: "enemy", ring: undefined },
+          shrine(vec2(3000, 1000), "enemy"),
         ],
       }),
       "me",
@@ -281,11 +310,23 @@ describe("compassView (#1056)", () => {
       RANGE_COMPASS,
     );
     expect(view?.capturePoints).toEqual([
-      { x: 0, y: 40, owner: "ally" },
-      { x: 40, y: 0, owner: "enemy" },
-      { x: 0, y: -40, owner: undefined },
+      { x: 0, y: 40, owner: "ally", capturer: undefined },
+      { x: 40, y: 0, owner: "third", capturer: undefined },
+      { x: 0, y: -40, owner: undefined, capturer: "ally" },
     ]);
     expect(compassView(arena({}), "me", SIZE, RANGE_COMPASS)?.capturePoints).toEqual([]);
+  });
+
+  it("strokes a shrine in its owner's real colour, blinking its capturer's while taken (#4385)", () => {
+    const third = cssColour(teamColour("third"));
+    const foe = cssColour(teamColour("enemy"));
+    const held = { x: 0, y: 0, owner: "third", capturer: undefined } as const;
+    expect(capturePointStroke(held, 0, false)).toBe(third);
+    const taken = { ...held, capturer: "enemy" } as const;
+    expect(capturePointStroke(taken, 0, false)).toBe(foe);
+    expect(capturePointStroke(taken, CAPTURE_BLINK_SECONDS, false)).toBe(third);
+    // Reduced motion holds it on the capturer's colour.
+    expect(capturePointStroke(taken, CAPTURE_BLINK_SECONDS, true)).toBe(foe);
   });
 
   it("clips a wall crossing the disc's edge, keeps one inside whole, skips one outside", () => {
@@ -327,6 +368,7 @@ describe("compassView (#1056)", () => {
           kind: "outline",
           outline: [vec2(0, 0), vec2(1850, 0), vec2(1850, 2000), vec2(0, 2000)],
           outside: "cliff",
+          rim: { rim: [], chunks: [] },
         },
       },
     });

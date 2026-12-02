@@ -65,17 +65,25 @@ acionamento faz, como _Alavanca · abre a grade levadiça_.
 Alguns portões abrem com uma **placa de pressão**: um disco de pedra que
 afunda e fica cor de latão enquanto alguém está sobre ele. O portão fecha
 quando o último sai, e a placa o abre de novo meio segundo
-depois. Algumas placas só respondem a uma equipe.
+depois. Algumas placas só respondem a uma equipe: uma placa assim leva a forma
+e a cor dessa equipe, e o portão que ela abre mostra a mesma forma.
+
+Uma **alavanca oculta** não está lá no começo: ninguém consegue vê-la,
+selecioná-la ou acioná-la até que algo na partida a revele. Então ela surge do
+chão e funciona como qualquer outra alavanca.
 
 ## Portais
 
 Entre num **portal** e você aparece na hora na saída dele. Um portal só vai
 num sentido. Um portal ativo é um círculo de pedras rúnicas em volta de um
-redemoinho azul-piscina; um desligado é um prato escuro com um anel cinza
+redemoinho brilhante, e a saída dele brilha na mesma cor, então num mapa com
+vários portais você consegue dizer qual saída é de qual. Um desligado é um prato escuro com um anel cinza
 tracejado, e uma alavanca pode ligá-lo. Quando você chega, um clarão branco e
 um anel que se espalha marcam o momento. Depois de um salto, nenhum portal
 leva você de novo por alguns segundos, então você não consegue voltar na
-hora; qualquer outra pessoa ainda pode passar.
+hora; qualquer outra pessoa ainda pode passar. Enquanto você espera, os
+portais parecem apagados para você, com um arco fino se enchendo em volta de
+cada um; quando ele se fecha, eles levam você de novo.
 
 ## Portões cintilantes e paredes rachadas
 
@@ -92,6 +100,11 @@ diferente das paredes cinza-azuladas que nunca quebram. Clique nela com o
 botão direito e depois ataque-a ou acerte-a com uma habilidade de dano. A
 barra de vida dela aparece enquanto você aponta para ela ou a tem como alvo;
 as rachaduras se espalham à medida que ela enfraquece, até virar entulho.
+
+Uma **estátua** é uma figura de pedra pálida sobre um pedestal mais escuro.
+Ela nunca racha nem cai, mas cada golpe nela conta. Alguns portões só abrem
+quando duas ou mais estátuas são todas atingidas com poucos segundos de
+diferença entre si, e depois de abertos ficam abertos.
 
 ## Alturas
 
@@ -115,12 +128,12 @@ seu dano.
 
 ## Túneis
 
-![Vista de cima, uma junta com fendas em grelha marca um túnel; o anel tracejado é um jogador lá dentro](../img/layers-tunnel.png)
+![Com Alt pressionado, uma linha mostra por onde passa um túnel; o anel tracejado é um jogador lá dentro](../img/layers-tunnel.png)
 
-Algumas passagens correm por baixo da terra. Visto de cima, um rejunte
-rebaixado com fendas de grade marca por onde uma delas passa, e as luzes
-das suas duas pontas combinam: desça junto a uma luz quente e você sai
-junto a uma luz quente.
+Algumas passagens correm por baixo da terra. Segure **Alt**, ou toque e
+segure numa tela sensível ao toque, para ver por onde passam. As luzes
+das duas pontas de um túnel combinam: desça junto a uma luz quente e
+você sai junto a uma luz quente.
 
 ## Pontes levadiças, pontes de corda e passagens secretas
 

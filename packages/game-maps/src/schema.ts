@@ -73,10 +73,13 @@ export const ELEVATION_STEP = 56;
 /** A discrete layer (ADR-0051): the map's `groundLayer` is the ground; its `layers` bounds it. */
 const layerSchema = z.number().int().nonnegative();
 
-/** A shape standing on one layer: walls on other layers do not count (ADR-0051). */
+/**
+ * A shape standing on one layer: walls on other layers do not count (ADR-0051).
+ * `rock` draws it as one rock, not built stone (#4379): presentation only.
+ */
 const wallSchema = z.discriminatedUnion("kind", [
-  rectWallSchema.extend({ layer: layerSchema }),
-  polygonWallSchema.extend({ layer: layerSchema }),
+  rectWallSchema.extend({ layer: layerSchema, rock: z.literal(true).optional() }),
+  polygonWallSchema.extend({ layer: layerSchema, rock: z.literal(true).optional() }),
 ]);
 
 /** The acts of the Heroes' Ascent's look, in climbing order (#3589, docs/art/visual-style.md §1b). */
@@ -249,7 +252,7 @@ const belowGroundSchema = z.object({
 /**
  * The most corners of a ground outline (#3066): a roughened edge (#4303)
  * has one every 30 units or so. The bots path on its `navCopy`, which
- * has far fewer, against their 600-node budget.
+ * has far fewer, against their node budget, `MAX_NAV_NODES`.
  */
 export const MAX_OUTLINE_POINTS = 512;
 
@@ -297,6 +300,12 @@ const waterSchema = z.object({
   id: z.string().min(1),
   layer: layerSchema,
   depth: z.enum(["deep", "shallow"]),
+  /**
+   * A built basin (#4381), not natural water: it keeps its authored
+   * edge, a stone rim and a centre piece, and no shore fades into it.
+   * Always deep.
+   */
+  basin: z.literal(true).optional(),
   area: z.discriminatedUnion("kind", [
     rectWallSchema,
     polygonWallSchema.extend({ points: z.array(vec2Schema).min(3).max(MAX_WATER_POINTS) }),
@@ -524,6 +533,8 @@ export const DECOR_KINDS = [
   "cobweb",
   "moss-run",
   "shield-plaque",
+  // The tutorial's holy chamber (#4553): a soldier fallen long ago, flat on the floor.
+  "fallen-body",
 ] as const;
 
 /** A decor kind (#4013). */
@@ -672,10 +683,20 @@ const plateOpenerSchema = z.object({
   oneWay: z.literal(true).optional(),
 });
 
-/** What opens a gate: a plate held, or a switch flipped (#3025). */
+/**
+ * What opens a gate: a plate held, a switch flipped (#3025), a breakable
+ * wall struck down (#4527), or statues (#4581) all hit within
+ * `withinSeconds` of each other; the last two open it for the match.
+ */
 const openerSchema = z.discriminatedUnion("kind", [
   plateOpenerSchema,
   z.object({ kind: z.literal("switch") }),
+  z.object({ kind: z.literal("breakable"), breakable: z.string().min(1) }),
+  z.object({
+    kind: z.literal("statues"),
+    statues: z.array(z.string().min(1)).min(2),
+    withinSeconds: z.number().positive().max(60),
+  }),
 ]);
 
 /** A wall that its opener opens (#2691, #3025). */
@@ -690,9 +711,11 @@ const gateSchema = z.object({
   blocks: z.enum(["all", "bodies-and-shots"]),
   /**
    * What it is drawn as while closed (#3068): a `door`, a `portcullis`,
-   * or a `secret` passage that looks like the rock wall round it.
+   * a `secret` passage that looks like the rock wall round it, a
+   * `drawbridge` raised over its ditch (#4527), or a `shrine-door`, a
+   * pale gold-inlaid slab that sinks open (#4554).
    */
-  look: z.enum(["door", "portcullis", "secret"]),
+  look: z.enum(["door", "portcullis", "secret", "drawbridge", "shrine-door"]),
 });
 
 /** The most switches on a map (#3025). */
@@ -704,6 +727,8 @@ const switchSchema = z.object({
   layer: layerSchema,
   position: vec2Schema,
   targets: z.array(z.string().min(1)).min(1),
+  /** Not drawn and not usable until the match reveals it (#4581). */
+  hidden: z.literal(true).optional(),
 });
 
 /** The most teleports on a map (#3030). */
@@ -724,12 +749,27 @@ const teleportSchema = z.object({
 /** The most breakable walls on a map (#3031). */
 export const MAX_BREAKABLES = 6;
 
-/** A wall with health (#3031): struck down, it is gone for the match. */
-const breakableSchema = z.object({
-  id: z.string().min(1),
-  wall: wallSchema,
-  health: z.number().int().min(100).max(5000),
-});
+/** The least health a breakable wall has (#3031); a target (#4527) may have as little as 1. */
+export const MIN_WALL_HEALTH = 100;
+
+/**
+ * A wall with health (#3031): struck down, it is gone for the match. A
+ * statue (#4581) is struck the same, but never loses health.
+ */
+const breakableSchema = z
+  .object({
+    id: z.string().min(1),
+    wall: wallSchema,
+    health: z.number().int().min(1).max(5000),
+    /** It is a bullseye on a post (#4527), not a stretch of wall: drawn so, felled by one shot. */
+    target: z.literal(true).optional(),
+    /** It is a stone statue on a plinth (#4581): every hit counts, none harms it. */
+    statue: z.literal(true).optional(),
+  })
+  .refine(({ target, statue }) => target !== true || statue !== true, {
+    message: "a breakable is a target or a statue, not both",
+    path: ["statue"],
+  });
 
 const spawnPointSchema = z.object({
   team: z.number().int().nonnegative(),
@@ -1491,20 +1531,16 @@ export const mapDataSchema = z
         });
       }
       overhangIds.add(overhang.id);
-      // It may hang over the outline's edge, as a deck may, but not wholly off the ground.
-      const over = shapeVertices(overhang.footprint).some(
+      // Wholly over the ground (#4550): a beam past the edge hangs in the void.
+      const inMap = shapeVertices(overhang.footprint).every(
         (corner) =>
-          corner.x >= 0 &&
-          corner.y >= 0 &&
-          corner.x <= map.width &&
-          corner.y <= map.height &&
-          onGround(map.bounds, corner),
+          corner.x >= 0 && corner.y >= 0 && corner.x <= map.width && corner.y <= map.height,
       );
-      if (!over) {
+      if (!inMap || !shapeOnGround(map.bounds, overhang.footprint)) {
         context.addIssue({
           code: "custom",
           path: ["overhangs", index, "footprint"],
-          message: `overhang ${overhang.id} must hang over the ground's outline`,
+          message: `overhang ${overhang.id} must be inside the ground's outline`,
         });
       }
     });
@@ -1867,6 +1903,33 @@ export const mapDataSchema = z
         });
       }
     });
+    const statues = new Set(
+      (map.breakables ?? []).filter(({ statue }) => statue === true).map(({ id }) => id),
+    );
+    const felledBy = new Set(
+      (map.breakables ?? []).filter(({ statue }) => statue !== true).map(({ id }) => id),
+    );
+    map.gates.forEach((gate, index) => {
+      const opener = gate.opener;
+      if (opener.kind === "breakable" && !felledBy.has(opener.breakable)) {
+        context.addIssue({
+          code: "custom",
+          path: ["gates", index, "opener", "breakable"],
+          message: `gate ${gate.id} opens on breakable ${opener.breakable}, which the map has not, or is a statue`,
+        });
+      }
+      if (opener.kind === "statues") {
+        opener.statues.forEach((id, at) => {
+          if (!statues.has(id) || opener.statues.indexOf(id) !== at) {
+            context.addIssue({
+              code: "custom",
+              path: ["gates", index, "opener", "statues", at],
+              message: `gate ${gate.id} opens on statue ${id}, which the map has not, or names twice`,
+            });
+          }
+        });
+      }
+    });
     map.gates.forEach((gate, index) => {
       const opener = gate.opener;
       if (opener.kind !== "plate") {
@@ -1935,6 +1998,13 @@ export const mapDataSchema = z
         });
       }
       waterIds.add(body.id);
+      if (body.basin === true && body.depth !== "deep") {
+        context.addIssue({
+          code: "custom",
+          path: ["water", index, "basin"],
+          message: `water ${body.id} is a basin, so it must be deep`,
+        });
+      }
       if (!shapeInBounds(body.area, map.width, map.height)) {
         context.addIssue({
           code: "custom",
@@ -2226,6 +2296,11 @@ export const mapDataSchema = z
         issue(`breakable id ${breakable.id} is used twice`);
       }
       breakableIds.add(breakable.id);
+      if (breakable.target !== true && breakable.health < MIN_WALL_HEALTH) {
+        issue(
+          `breakable ${breakable.id} needs health ${String(MIN_WALL_HEALTH)} or more: only a target has less`,
+        );
+      }
       const layer = breakable.wall.layer;
       const sides = wallToSegments(breakable.wall);
       const covers = (point: Vec2Data): boolean =>

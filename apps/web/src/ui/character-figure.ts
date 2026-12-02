@@ -9,15 +9,21 @@ import {
 
 import { BODY_GLYPH_SIZE, teamColour } from "../render/arena-snapshot.js";
 import { REST_FRAME } from "../render/attack-clock.js";
+import { armLookOf, armMotionOf } from "../render/arm-geometry.js";
 import { paintHeldPart } from "../render/held-atlas.js";
-import { HELD_ITEMS, heldPhysique, heldSprites } from "../render/held-pose.js";
-import { newCapeMotion } from "../render/cape-motion.js";
+import {
+  HELD_ITEMS,
+  armSprites,
+  heldPhysique,
+  heldSprites,
+  type HeldBody,
+} from "../render/held-pose.js";
+import { capeDrawState, capeOver, newCapeMotion } from "../render/cape-motion.js";
 import type { CapeLook } from "../render/cape-shape.js";
 import { paintFigureGround, type Painter, type StandingBody } from "../render/body-painter.js";
 import {
   STACK_BADGE_FILL,
   STACK_BADGE_RIM,
-  STACK_GLYPH_TINT,
   STACK_HEIGHT,
   STACK_OUTLINE_WIDTH,
   bucketFacing,
@@ -31,11 +37,14 @@ import {
 import {
   STACK_BAKE_RADIUS,
   STACK_BAKE_SCALE,
+  bakeCape,
   bakeFigure,
+  capeAnchor,
   type BakeContext,
   type BodyStackLook,
 } from "../render/stack-atlas.js";
 import { WARRIOR_OUTFIT } from "../render/profession-outfits.js";
+import { professionGlyphTint } from "../render/profession-colours.js";
 import { AVERAGE_BODY, HEIGHT_SCALE } from "../render/figure-body.js";
 import type { FigureBody } from "../cosmetics/body.js";
 import { ownBody } from "../cosmetics/view.js";
@@ -162,7 +171,8 @@ export function figureBody(
 export type FigureWearing = Pick<BodyStackLook, "primary" | "secondary" | "physique">;
 
 /** What a figure's slices are drawn into: a bake's calls, and a transform to place them. */
-export type FigureContext = BakeContext & Pick<CanvasRenderingContext2D, "translate" | "scale">;
+export type FigureContext = BakeContext &
+  Pick<CanvasRenderingContext2D, "translate" | "scale" | "rotate">;
 
 /** Where a figure's badge goes: the badge's centre. */
 export interface FigureDecor {
@@ -220,22 +230,34 @@ export function paintFigure(
     physique: wearing.physique,
   };
   const size = body.r / (STACK_BAKE_RADIUS * STACK_BAKE_SCALE);
-  // The items it holds: those behind the body's centre under the figure, the rest over it.
+  // Its arms and the items it holds, as a match draws them (#4349): those
+  // behind the body's centre under the figure, the rest over it, and an
+  // item further from the body than the arm holding it.
   const heading = headingBucket(body.facing);
   const facing = bucketFacing(heading);
-  const held = heldSprites(
+  const holder: HeldBody = {
+    weaponId: body.weaponId,
+    offhandId: body.offhandId,
+    physique: heldPhysique(wearing.physique),
+    facing,
+    casting: false,
+  };
+  const arm = armLookOf(look);
+  const sleeves = { sleeve: arm.sleeve ?? 0, hand: arm.hand ?? 0 };
+  const arms = armSprites(
     HELD_ITEMS,
-    {
-      weaponId: body.weaponId,
-      offhandId: body.offhandId,
-      physique: heldPhysique(wearing.physique),
-      facing,
-      casting: false,
-    },
+    holder,
     body.frame,
-  );
-  const paintHeld = (front: boolean): void => {
-    for (const sprite of held.filter((s) => s.front === front)) {
+    wearing.physique.build,
+    wearing.physique.height,
+    armMotionOf(pose),
+  ).map((sprite) => ({ ...sprite, alpha: 1, accent: 0 }));
+  const items = heldSprites(HELD_ITEMS, holder, body.frame).map((sprite) => ({
+    ...sprite,
+    accent: teamColour(body.team),
+  }));
+  const paintHeld = (sprites: typeof items): void => {
+    for (const sprite of sprites) {
       const part = HELD_ITEMS.partsOf(sprite.item, sprite.key).find((p) => p.hand === sprite.hand);
       if (part !== undefined) {
         context.globalAlpha = sprite.alpha;
@@ -243,22 +265,49 @@ export function paintFigure(
           context,
           body.x + sprite.dx * body.r,
           body.y + sprite.dy * body.r,
-          teamColour(body.team),
+          sprite.accent,
           part,
           facing,
           body.r,
+          sleeves,
         );
       }
     }
     context.globalAlpha = 1;
   };
-  paintHeld(false);
+  // Its cape layer as a match draws it (#4312): swung by its spring, about
+  // its shoulder, over the body facing away and under it otherwise.
+  const capeLayer = (): void => {
+    if (cape === undefined) {
+      return;
+    }
+    const draw = capeDrawState(cape.motion, facing);
+    const anchor = capeAnchor(look, heading);
+    context.save();
+    context.translate(body.x, body.y);
+    context.scale(size, size);
+    context.translate(anchor.x, anchor.y);
+    context.rotate(draw.angle);
+    context.scale(1, draw.scaleY);
+    context.translate(-anchor.x, -anchor.y);
+    bakeCape(context, 0, 0, look, heading, draw.state);
+    context.restore();
+  };
+  const over = capeOver(facing);
+  const behind = (s: { readonly front: boolean }): boolean => !s.front;
+  paintHeld([...items.filter(behind), ...arms.filter(behind)]);
+  if (!over) {
+    capeLayer();
+  }
   context.save();
   context.translate(body.x, body.y);
   context.scale(size, size);
-  bakeFigure(context, 0, 0, look, heading, pose);
+  bakeFigure(context, 0, 0, look, heading, pose, false);
   context.restore();
-  paintHeld(true);
+  if (over) {
+    capeLayer();
+  }
+  paintHeld([...arms.filter((s) => s.front), ...items.filter((s) => s.front)]);
   const badge = stackBadge(body.r);
   painter.fillStyle(STACK_BADGE_RIM, 1);
   painter.fillCircle(decor.badge.x, decor.badge.y, badge.radius + 1);
@@ -328,12 +377,14 @@ export function canvasPainter(context: CanvasRenderingContext2D): Painter {
 
 /**
  * The primary profession's glyph as the arena tints it on a figure's
- * badge (#1037, ADR-0057): `glyph` filled pale, its alpha kept, as Phaser's fill
- * tint does, `pixels` wide; `undefined` with no 2D context.
+ * badge (#1037, ADR-0057): `glyph` filled in `colour`, a
+ * `professionGlyphTint` (#4520), its alpha kept, as Phaser's fill tint
+ * does, `pixels` wide; `undefined` with no 2D context.
  */
 export function tintedGlyph(
   glyph: HTMLImageElement,
   pixels: number,
+  colour: number,
 ): HTMLCanvasElement | undefined {
   const tinted = document.createElement("canvas");
   tinted.width = pixels;
@@ -344,7 +395,7 @@ export function tintedGlyph(
   }
   tint.drawImage(glyph, 0, 0, pixels, pixels);
   tint.globalCompositeOperation = "source-in";
-  tint.fillStyle = cssColour(STACK_GLYPH_TINT);
+  tint.fillStyle = cssColour(colour);
   tint.fillRect(0, 0, pixels, pixels);
   return tinted;
 }
@@ -403,7 +454,10 @@ export function createCharacterFigure(
     context.clearRect(0, 0, FIGURE_FRAME, FIGURE_FRAME);
     paintFigure(painter, context, body, look, "stand", decor, () => {
       const size = Math.round(BODY_GLYPH_SIZE * perUnit);
-      const tinted = glyph === undefined ? undefined : tintedGlyph(glyph, size);
+      const tinted =
+        glyph === undefined
+          ? undefined
+          : tintedGlyph(glyph, size, professionGlyphTint(look.secondary));
       if (tinted !== undefined) {
         drawBodyGlyph(context, decor.badge, tinted);
       }

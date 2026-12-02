@@ -100,7 +100,7 @@ The match HUD sits as GW1's does (#1042): what you look at in the fight
 is at the screen's two centres, and the arena between them is clear.
 
 ```text
- now-playing        [ scoreboard: score · clock · enemies ]        controls
+                    [ scoreboard: score · clock · enemies ]        controls
                     [ target frame, effects growing down   ]
 
                                (arena)                             party
@@ -293,7 +293,7 @@ Where an area skill lands (#5), the scene flashes the area it hit:
   shrink, because an animated radius would misstate the area.
 - **It fades from full to zero alpha over 0.4 s**, then is removed, so a
   Barrage volley never stacks into a solid disc.
-- **It is drawn under the actors** and over the grid and walls, so it never
+- **It is drawn under the actors** and over the floor and walls, so it never
   hides a health bar, a status plate or a target ring.
 
 It cannot be confused with the target ring. The target ring is yellow and
@@ -325,7 +325,7 @@ as long as it lasts, all drawn the same (#3283, `3191-skill-visuals.md`):
   body inside a dashed area on its own layer that reaches it: one mark
   however many areas, gone when it steps out.
 - **Its skill's icon at the centre**, 22 units across at 55 % alpha.
-- **It is drawn under the grid, the walls and every body**, so a ward
+- **It is drawn under the walls and every body**, so a ward
   never hides who stands in it.
 
 A pulse flashes each time it lands: the area flash, at its radius, from

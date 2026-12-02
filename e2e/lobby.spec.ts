@@ -1001,8 +1001,10 @@ test("a 1v1 lists every character, team members too, and one click plays the one
 test("a spectator presses Watch and follows the match 10 s late, with nothing to act with (#480)", async ({
   browser,
 }) => {
-  // The pre-match countdown (#3818) and the 10 s delay both come before the first look.
-  test.setTimeout(90_000);
+  // The pre-match countdown (#3818), the boot and the 10 s delay come before
+  // the first look, the arena built inside the delay (#4462): 22-23 s after
+  // the click, 75-79 s for the whole test locally: 120 s is 1.5x that.
+  test.setTimeout(120_000);
   const { context, pages } = await openPeers(browser, 3);
   const [host, guest, watcher] = pages as [Page, Page, Page];
 
@@ -1015,22 +1017,34 @@ test("a spectator presses Watch and follows the match 10 s late, with nothing to
     await watcher.getByRole("button", { name: "Watch", exact: true }).click();
 
     // Booting its arena beside two pages that draw a match, the watcher's
-    // page freezes 10-14 s on software GL before it can say observe: Watching
-    // came 10-16 s after the click, locally (#4139; the boot's cost is #4130's).
-    await expect(watcher.locator(".hud-watching")).toHaveText("Watching · 10 s delay", {
-      timeout: 25_000,
-    });
-    await expect(watcher.locator(".hud-skills")).toBeHidden();
-    await expect(watcher.locator(".hud-bar-health")).toBeHidden();
-    // While the delay fills, no empty score, target frame or compass.
-    await expect(watcher.locator(".hud-target")).toBeHidden();
-    await expect(watcher.locator(".hud-scoreboard")).toBeHidden();
-    await expect(watcher.locator("canvas.compass")).toBeHidden();
+    // page freezes 10-14 s on software GL before it can say observe (#4139;
+    // the boot's cost is #4130's). Then the delay fills behind a notice, with
+    // no empty score or target frame, while its arena builds (#4462). Seen at
+    // once: the page may freeze again as it builds, and checked one by one
+    // the first snapshot could land between them.
+    await expect
+      .poll(
+        () =>
+          watcher.evaluate(() => ({
+            notice: document.querySelector(".arena-notice")?.textContent,
+            hudTop: document.querySelector<HTMLElement>(".hud-top")?.hidden,
+          })),
+        { timeout: 25_000 },
+      )
+      .toEqual({ notice: "Watching, 10 s behind…", hudTop: true });
     // The first delayed snapshot: the arena, following team 1's first seat.
+    // 10.5-11.5 s after the notice locally: the delay, its build fitting in
+    // it on software GL since #4432 (#4462).
     const target = watcher.locator(".hud-target-text");
     await expect(target).toHaveText("Host", { timeout: 20_000 });
+    await expect(watcher.locator(".hud-watching")).toHaveText("Watching · 10 s delay");
+    await expect(watcher.locator(".arena-notice")).toHaveCount(0);
     await expect(watcher.locator("#viewport canvas:not(.compass)")).toBeVisible();
     await expect(watcher.locator(".hud-scoreboard")).toContainText("1 v 1");
+    // Nothing to act with: no skills, no bars, no compass.
+    await expect(watcher.locator(".hud-skills")).toBeHidden();
+    await expect(watcher.locator(".hud-bar-health")).toBeHidden();
+    await expect(watcher.locator("canvas.compass")).toBeHidden();
 
     await watcher.keyboard.press(key("target-next"));
     await expect(target).toHaveText("Guest");

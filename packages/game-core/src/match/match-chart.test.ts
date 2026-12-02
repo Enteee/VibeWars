@@ -72,7 +72,12 @@ function fakeMatch(): {
       }
     },
     get capturePoints() {
-      return owners.map((owner) => ({ owner, capturer: owner, progress: owner === null ? 0 : 1 }));
+      return owners.map((owner) => ({
+        owner,
+        capturer: owner,
+        progress: owner === null ? 0 : 1,
+        contested: [],
+      }));
     },
     stand: undefined,
     altarState: { holder: null, heldSeconds: 0 },

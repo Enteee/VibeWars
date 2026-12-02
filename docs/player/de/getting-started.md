@@ -6,9 +6,11 @@ Du brauchst kein Konto und musst nichts installieren: Das Spiel läuft in diesem
 Browser-Tab. Spiel es mit Tastatur und Maus oder per Touch auf dem Handy oder
 Tablet: siehe [Touch](controls.md#touch).
 
+Ohne Hardwarebeschleunigung der Grafik wird die Arena ohne ihre Lichter und Schatten gezeichnet, damit sie flüssig bleibt.
+
 ## Das Tutorial
 
-Beim ersten Öffnen bietet dir VibeWars ein kurzes Tutorial an: einen Gang durch eine Schlucht, der dir Bewegen und Kämpfen beibringt. Danach geht es im Menü weiter, Schritt für Schritt: Ändere die Ausrichtung deines Charakters, bau ein Team aus zwei, sieh dir an, wofür jeder Modus da ist, und stell dieses Team für ein erstes 2v2-Match in der Teamarena in die Warteschlange. Solange ein Schritt auf ein Bedienelement zeigt, ist der Rest des Menüs abgedunkelt. Mit **Tutorial überspringen** kannst du jederzeit aussteigen. Im Menü kannst du es jederzeit über **Hilfe → Tutorial neu starten** noch einmal spielen.
+Beim ersten Öffnen bietet dir VibeWars ein kurzes Tutorial an: einen Gang durch eine Schlucht, der dir Bewegen und Kämpfen beibringt. Danach geht es im Menü weiter, Schritt für Schritt: Ändere die Ausrichtung deines Charakters, bau ein Team aus zwei, sieh dir an, wofür jeder Modus da ist, und stell dieses Team für ein erstes 2v2-Match in der Teamarena in die Warteschlange. Solange ein Schritt auf ein Bedienelement zeigt, ist der Rest des Menüs abgedunkelt. Mit **Tutorial überspringen** kannst du jederzeit aussteigen. Im Menü kannst du es jederzeit über **Hilfe → Tutorial neu starten** noch einmal spielen. Der Weg durch die Schlucht endet mit einem letzten Kampf, der höchstens zwei Minuten dauert. Hat bis dahin niemand gewonnen, endet er unentschieden.
 
 ## Die Modus-Leiste
 
@@ -33,6 +35,7 @@ PvX-Build, nach ihm benannt.
 1. Drück **Neuer Charakter**.
 2. Wähle eine **Primärklasse**, das, was dein Charakter hauptsächlich ist, und eine
    **Sekundärklasse**, die dir ihre Skills leiht, aber nicht ihr Primärattribut.
+   Überall, wo ein Charakter gezeigt wird, im Match, in den Menüs und im HUD, ist sein Klassensymbol das seiner Primärklasse in der Farbe seiner Sekundärklasse, ohne Sekundärklasse blass.
 3. Fülle die **Skill-Leiste** mit acht Skills aus der Skill-Bibliothek.
 4. Vergib deine **Attributpunkte**. Ein Attribut macht die Skills stärker, die es
    nutzen; die Zahlen in der Beschreibung eines Skills ändern sich, während du
@@ -103,7 +106,7 @@ die dich und zwei andere zeigen, bis du **Alle zeigen** drückst.
 ## Match hosten oder beitreten
 
 Du bist immer in einer Lobby: Ab dem Moment, in dem die Seite öffnet, hostet sie eine
-eigene. Die Lobby ist deine Gruppe: **Lobby** in der oberen Leiste, zwischen Optionen
+eigene. Die Lobby ist deine Gruppe: **Lobby** in der oberen Leiste, zwischen Rangliste
 und Musik, öffnet ein Fenster mit dem Einladungslink, Offen/Zu und Verlassen und einer
 Liste, wer drin ist; das Abzeichen zählt sie.
 
@@ -161,7 +164,9 @@ Gildenschlacht. **Gehostetes Spiel** bietet jede Karte, und sein Host wählt ein
 im **Team-Editor**, und du wählst keinen vor der Lobby. Bei **Gehostetes Spiel** öffnet die
 Lobby beim Start des Hosts die [Team-Lobby](modes.md#team-lobby): Schlage dort einen
 Team-Build vor, klick auf eine Karte, die die Waffen und Skills jedes Mitglieds zeigt, um
-für einen zu stimmen, und klick dann auf einen Platz, um einen seiner Charaktere zu nehmen.
+für einen zu stimmen, oder stimm für **Zufälliges vorgefertigtes Team**, und klick dann auf
+einen Platz, um einen seiner Charaktere zu nehmen. Jeder Schritt wartet, bis alle Spieler
+ihn erledigt haben.
 Die Plätze zeigen die Spieler und ihre Klassen; der Name eines Charakters erscheint im Match.
 
 In der **Teamarena** (2, 4 oder 8 pro Seite, die **Teamgröße** des Hosts), im **Aufstieg
@@ -179,7 +184,8 @@ Warteschlange. Solange kein anderes Team kommt, zählt das Fenster des Rings 30 
 bis zum **Aufwärmen** herunter, angezeigt auf seinem Knopf **Aufwärmen jetzt starten**:
 ein Match in deiner eigenen Lobby gegen ein zufälliges
 vorgefertigtes Team aus Bots. Es zählt für nichts, keine Wertung und kein Spielverlauf, und du
-bleibst die ganze Zeit in der Warteschlange: Ein Hinweis im Match sagt es. Ein Aufwärmen folgt
+bleibst die ganze Zeit in der Warteschlange: Das ☰ des Matches wird zu einem sich drehenden Ring,
+der es sagt, und der Host findet **Abmelden** zuerst in seiner Liste. Ein Aufwärmen folgt
 dem nächsten, bis ein Team gefunden ist; dann endet das Aufwärmen sofort und du gehst zu deinem
 Match. Der Host kann **Aufwärmen jetzt starten** drücken, statt zu warten; ein Gast sieht
 den Knopf ausgegraut.
@@ -196,8 +202,9 @@ wie `AshenWolf`; tippe darüber, um ihn zu ändern. Bleibt er leer, spielst du a
 Tippe daneben ein **Gildenkürzel** aus 2 bis 4 Buchstaben oder Ziffern ein, und alle sehen
 es hinter deinem Namen, etwa `Ente [VIBE]`. Mit Kürzel erscheint darunter der Designer für
 den **Gildenumhang**: Wähle eine beliebige Umhang- und Saumfarbe, zeichne ein Emblem, und dein Körper trägt den
-Umhang in jedem Match: Er faltet sich an deinem Rand zu einem schmalen Band, wenn du stehst,
-und weht hinter dir, wenn du läufst. Sein Emblem zeigt sich auf der Rückseite des Umhangs,
+Umhang in jedem Match: Er hängt dir von den Schultern, wenn du stehst, und wiegt sich
+leicht im Wind, weht hinter dir, wenn du läufst, umso weiter, je schneller du bist, schwingt
+verspätet herum, wenn du dich drehst, und schwingt nach vorn, wenn du anhältst. Sein Emblem zeigt sich auf der Rückseite des Umhangs,
 sobald sich deine Figur von der Kamera abwendet. Deine Charaktere im Menü zeigen ihn auch. **Kein Umhang**
 nimmt ihn ab. Eine Farbe, die dem Blau deines Teams oder dem Rot deiner Gegner zu nahe ist, wird beim Zeichnen ein wenig davon weggerückt, damit kein Umhang wie ein Team aussieht.
 

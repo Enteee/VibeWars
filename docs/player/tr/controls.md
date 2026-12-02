@@ -47,6 +47,7 @@ Bu tuşlar sabittir:
 
 - Oraya yürümek için yere **sol tıkla**. Shift olmadan sol düğme yalnızca yürütür.
 - Yükseltilmiş platformları olan haritalarda sol tık gördüğün yüzeye, **Alt + sol tık** ise onun altındaki zemine gider. İmlecin altındaki bir halka platformu, kesikli bir halka zemini gösterir. Bir tünelin üzerinde sol tık bulunduğun seviyeye gider. **Alt + sol tık** asla durduğun seviyenin üstüne gitmez: zemindeyken tünele iner, tüneldeyken orada kalır.
+- Yerin altındaki tünelleri görmek için **Alt** tuşunu basılı tut.
 
 ![Düz halka güverteye, kesikli halka altındaki zemine yapılan tıklamayı gösterir](../img/alt-click.png)
 
@@ -86,6 +87,7 @@ Telefonda veya tablette, maçta ve eğitim alanında:
   hemen yanına dokunmak da onu bulur. Kendine dokunmak o noktaya yürütür ya
   da üzerinde durduğun bayrak direğini veya kolu hedef alır.
 - **Basılı tut**: çıkıntının ya da köprünün altındaki zemine yürürsün, Alt+tıklama gibi.
+- **Basılı tutmak** da yerin altındaki tünelleri gösterir.
 - Etrafına bakmak için tek parmakla **sürükle**; bırakınca görünüm sana
   doğru kayarak döner. Yakınlaştırmak için **parmaklarını sıkıştır**.
 - Hedefinde kullanmak için çubuktaki bir yeteneğe **dokun**.
@@ -104,6 +106,8 @@ ekran arkasında kalır; Esc, × ya da dışarıya bir tık onu kapatır. [?] da
 şekilde, altında, sayfaları solda listelenen bir pencere olarak açar; maç
 arkasında sürer. Yardım kendi × düğmesiyle, Esc ile, dışarıya bir tıkla ya
 da [?]'e yeniden basarak kapanır.
+
+Chrome veya Edge'de tam ekranda kısa bir Esc, Esc'nin oyunda yaptığını yapar; tam ekrandan çıkmak için Esc'yi basılı tut. Diğer tarayıcılarda Esc tam ekrandan çıkar, ⛶ geri getirir.
 
 **Lobinle bir beat paylaş.** Beat editöründe (♪, sonra **Düzenle**),
 **Lobiyle paylaş**, yazdığını, kaydedilmiş olsun ya da olmasın, kurduğun

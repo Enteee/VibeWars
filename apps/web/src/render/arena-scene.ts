@@ -9,13 +9,10 @@ import type {
 } from "@vibewars/game-maps/schema";
 
 import {
-  ALTAR_REACH_UNITS,
-  CAPTURE_REACH_UNITS,
   GATE_PLATE_REACH_UNITS,
   getSkill,
   isStatusId,
   isWeaponId,
-  ZONE_RULES,
   zoneOffsetAt,
   zonePhaseAt,
   polygonCentre,
@@ -105,6 +102,7 @@ import {
   StackAtlas,
   type BakeContext,
   type BodyStackLook,
+  type CapeFrame,
   type StackFrame,
   type StackLook,
 } from "./stack-atlas.js";
@@ -114,7 +112,7 @@ import {
   DECK_LIP,
   pitFloor,
   pitWall,
-  TUNNEL_MOUTH,
+  tunnelMouth,
   WALL_STROKE,
   arenaPalette,
   type ArenaPalette,
@@ -160,7 +158,9 @@ import {
   boxWithout,
   segmentInBox,
   tunnelFloor,
-  tunnelSeam,
+  tunnelOutline,
+  visibleTunnelOutlines,
+  fadeTunnelOutline,
   tunnelOpenings,
   tunnelsHolding,
   traceHiddenPolyline,
@@ -201,8 +201,8 @@ import {
   shotFadeAlpha,
 } from "./projectiles.js";
 import { NO_COVER, frameClock, snapView, type CameraView, type Cover } from "./camera-rig.js";
-import { edgeMarkers, type EdgeMarker, type EdgeThing } from "./edge-markers.js";
-import { statusRowLayout } from "./status-icons.js";
+import { edgeMarkers, type EdgeMarker, type EdgeShrine, type EdgeThing } from "./edge-markers.js";
+import { shownStatuses, statusRowLayout } from "./status-icons.js";
 import {
   decayWalkMarker,
   walkMarkerAlpha,
@@ -221,10 +221,12 @@ import {
   shownFrame,
   type AttackFrame,
 } from "./attack-clock.js";
+import { armLookOf, armMotionOf, shaftKeysOf } from "./arm-geometry.js";
 import { HeldAtlas, type HeldFrame } from "./held-atlas.js";
 import {
   HELD_DISPLAY_BOOST,
   HELD_ITEMS,
+  armSprites,
   heldPhysique,
   heldSprites,
   heldTip,
@@ -269,10 +271,14 @@ import {
   type Streak,
 } from "./body-rings.js";
 import {
+  CAPE_HANGING,
+  capeDrawState,
   capeJumped,
+  capeOver,
   newCapeMotion,
   reprimeCapeMotion,
   stepCapeMotion,
+  type CapeDrawState,
   type CapeMotion,
 } from "./cape-motion.js";
 import { CREATURE_ARMS } from "./creature-arms.js";
@@ -289,6 +295,7 @@ import {
   creatureOutline,
   creatureTick,
   dashes,
+  isSpiritLook,
   spiritBob,
   spiritWisp,
   type OrnamentColour,
@@ -307,7 +314,7 @@ import {
   recordFlag,
   recordStand,
   recordSwitch,
-  type RenderableCapturePoint,
+  type Team,
   type RenderableGate,
   type RenderableSwitch,
   type RenderableTeleport,
@@ -384,13 +391,12 @@ import {
 } from "./body-reactions.js";
 import { lyingPose } from "./lying-pose.js";
 import {
-  SLEEPER_Z_WIDTH,
   mistGateCommands,
   parasolCommands,
-  sleeperCommands,
   type PropCommand,
   type TutorialProp,
 } from "./tutorial-props.js";
+import { blessingRingCommands, carriedRelicCommands, chamberCommands } from "./chamber-art.js";
 import { cullToView, StaticGraphicsCull, type Box } from "./graphics-cull.js";
 import { layerZoom, mapLayerChanged, type MapLayer } from "./map-layer.js";
 import { matchCreatureLooks } from "./match-creature-looks.js";
@@ -412,6 +418,24 @@ import {
   type DecorCommand,
   type MapDecor,
 } from "./decor-art.js";
+import { altarBase, altarGround, altarOccluders, altarTop } from "./altar-art.js";
+import {
+  STAND_HEIGHT,
+  flagArt,
+  standBase,
+  standGround,
+  standOccluders,
+  standTop,
+  type FlagArt,
+} from "./flag-art.js";
+import { burstRing, glowDisc, shapeMark } from "./objective-art.js";
+import {
+  rezShrineBase,
+  rezShrineGround,
+  rezShrineOccluders,
+  rezShrineTop,
+} from "./rez-shrine-art.js";
+import { shrineGround, shrineOccluders, shrinePlinth, shrineVessel } from "./shrine-art.js";
 import { DECOR_TEXTURE_SCALE, DecorTextureKeys, decorBounds, packDecor } from "./decor-bake.js";
 import {
   DECK_ART,
@@ -435,8 +459,9 @@ import {
   type TunnelCoverBox,
   type WallPiece,
 } from "./cover-pieces.js";
-import { liftFrame, liftPlatform, liftShaft, type LiftFrame } from "./lift-art.js";
+import { LIFT_AT_REST, liftFrame, liftPlatform, liftShaft, type LiftFrame } from "./lift-art.js";
 import { paintDeckShadows, sunShadowOffset } from "./shadow-geometry.js";
+import { fullLightingAsked, rendererName, softwareRenderer } from "./software-gl.js";
 import { passEnd, passStart } from "./pass-timing.js";
 import { FootstepTrails, auraOf, paintAura, paintMotes } from "./cosmetic-ground.js";
 import { swingRibbon } from "./cosmetic-trail.js";
@@ -448,10 +473,24 @@ import {
   spawnStyleOf,
 } from "./cosmetic-reactions.js";
 import { LIGHT_MARK_ART, lightMarkKey } from "./light-mark.js";
-import { SWITCH_MARK_ART, leverThrown, switchMarkKey } from "./switch-mark.js";
-import { paintArrival, paintTeleportEntry, paintTeleportExit } from "./teleport-mark.js";
+import { SWITCH_MARK_ART, leverRisen, leverThrown, switchMarkKey } from "./switch-mark.js";
+import {
+  paintArrival,
+  paintTeleportEntry,
+  paintTeleportExit,
+  paintTeleportReady,
+} from "./teleport-mark.js";
 import { dotsAlong, switchFlashAlpha, switchLinkAlpha } from "./switch-link.js";
-import { doorPalette, GATE_ART, paintPlate, type GatePainter } from "./gate-mark.js";
+import {
+  GATE_ART,
+  gateCentre,
+  gatePalette,
+  paintGateTeamMark,
+  paintPlate,
+  type GatePainter,
+} from "./gate-mark.js";
+import { paintStatue } from "./statue-mark.js";
+import { paintTarget } from "./target-mark.js";
 import {
   BARRIER_ART,
   BREAK_SECONDS,
@@ -502,7 +541,14 @@ import {
 } from "./water-painter.js";
 import { waterPieces, waterShapeOf, type WaterPiece, type WaterShape } from "./water-shape.js";
 import { WaterFx, paintWaterFx, type WaterAt } from "./water-fx.js";
-import { SPIRE_LOOK, ZONE_EDGE_WIDTH, ZONE_LOOK, strikeEdgeScale } from "./zone-look.js";
+import {
+  SPIRE_LOOK,
+  ZONE_EDGE_WIDTH,
+  ZONE_LOOK,
+  strikeEdgeScale,
+  zoneFillAlpha,
+  zoneRinged,
+} from "./zone-look.js";
 import { HAZARD_ART, hazardKindOf, pathMotionAt, phaseProgressAt } from "./hazard-marks.js";
 import {
   OUTSIDE_TILE,
@@ -514,6 +560,8 @@ import {
 } from "./outside-land.js";
 import { GROUND_TILE, groundTileKey, paintDressing } from "./ground-dressing.js";
 import { groundBaker, type GroundRequest } from "./texture-pack/ground-bake.js";
+import { zoneMaterialKey, type ZoneBake, type ZoneMaterialArt } from "./zone-material.js";
+import { shoreMaterialOf, zoneMaterialOf } from "./zone-material-art.js";
 import {
   GroundQuad,
   groundTextures,
@@ -521,6 +569,7 @@ import {
   type SurfaceTile,
 } from "./texture-pack/ground-quad.js";
 import { TILE } from "./texture-pack/materials.js";
+import { rockWallArt, type RockTones } from "./rock-wall.js";
 import { boxOfPoints, faceShades, stencilSteps, type DrawnWall } from "./wall-tops.js";
 import {
   isStonePaving,
@@ -533,7 +582,7 @@ import {
   pavingTunnelPieces,
 } from "./paving-painter.js";
 import { withZoneLights } from "./zone-light.js";
-import { insideRuns, shownBoxes, shownFill } from "./cell-cover.js";
+import { shownBoxes, shownFill } from "./cell-cover.js";
 import {
   AtmosphereParticles,
   fogArtOf,
@@ -552,8 +601,6 @@ import {
   groundArtOf,
   liquidOf,
   paintZoneGround,
-  paintZoneRelief,
-  paintZoneShadow,
   paintZoneMotion,
   zoneArtOf,
   zoneGroundAlpha,
@@ -567,7 +614,6 @@ import {
   BODY_EDGE_WIDTH,
   SELF_RIM,
   formAuraBreath,
-  paintBodyDisc,
   paintBodyMarks,
   paintFormAura,
   paintFigureGround,
@@ -579,6 +625,7 @@ import {
 } from "./body-painter.js";
 import type { Point } from "./weapon-mark-geometry.js";
 import { uploadCanvasRect } from "./canvas-rect-upload.js";
+import { professionGlyphTint } from "./profession-colours.js";
 import type {
   ArenaSnapshot,
   FloatingText,
@@ -587,6 +634,7 @@ import type {
   RenderableWall,
   RenderableShape,
   MapStructure,
+  MapWater,
   MapZone,
 } from "./arena-snapshot.js";
 
@@ -616,8 +664,8 @@ const DECK_LIP_WIDTH = 3;
 /** The dark of a drop-off's broken lip, under its pale crumbled edge (#3069). */
 const DROP_OFF_CRACK = 0x2a2420;
 const WALL_LIT_WIDTH = 2;
-/** A covered tunnel's seam (#3236): its recessed edge's dark, in CSS px, and a grating slot's bars across it. */
-const TUNNEL_SEAM_WIDTH = 4;
+/** A covered tunnel's outline (#3236, #4402): its line, in CSS px, and a grating slot's bars across it. */
+const TUNNEL_OUTLINE_WIDTH = 2;
 const GRATING_BARS = 3;
 /** Pixels per world unit of a zone's painted ground (#3052): sharp at a close zoom. */
 const ZONE_TEXTURE_SCALE = 2;
@@ -628,9 +676,14 @@ let zoneGroundTextures = 0;
 /** Pavings painted so far: each texture gets a key of its own, across maps and restarts. */
 let pavingTextures = 0;
 
-/** A painted zone's ground (#3052): its art, its image and the texture the image shows. */
+/**
+ * A zone's ground: its material (#4311), the image of its bake and the
+ * texture the image shows, and the art its motion is drawn by (#3052),
+ * which a hazard has none of.
+ */
 interface ZoneGround {
-  readonly art: ZoneArt;
+  readonly material: ZoneMaterialArt;
+  readonly art: ZoneArt | undefined;
   readonly image: Phaser.GameObjects.Image;
   readonly key: string;
   /** A liquid's caustics (#4062) over it, or none. */
@@ -647,10 +700,14 @@ const HOVER_RADIUS = 12;
 const HOVER_DASHES = 8;
 /** A lever's link to what it works (#3236): its targets' outline, and the dots of its line. */
 const SWITCH_LINK_WIDTH = 3;
+/** How deep a revealed lever (#4581) starts under the floor, in world units. */
+const LEVER_SINK = 24;
 const SWITCH_LINK_DOT_STEP = 14;
 const SWITCH_LINK_DOT_RADIUS = 1.6;
 /** The ground over the tunnel the local body is in (#3234): how much of it still draws. */
 const TUNNEL_CUTAWAY_ALPHA = 0.15;
+/** How long a lowered drawbridge takes to fold down across its ditch (#4527), and the shrine door to sink (#4554). */
+const DRAWBRIDGE_FOLD_SECONDS = 0.8;
 /** How long that ground takes to fade out or back in, in seconds. */
 const TUNNEL_CUTAWAY_FADE = 0.2;
 /**
@@ -711,18 +768,29 @@ interface BodyMotion {
   walked: number;
   turn: StackTurn | undefined;
 }
-/** A flag's pole, world units up from its foot (#1225): stand-in shapes until its asset. */
-const FLAG_POLE = 26;
-/** Its pennant, along the pole and out from it. */
-const FLAG_PENNANT_HEIGHT = 11;
-const FLAG_PENNANT_LENGTH = 16;
 /** A carried flag stands on its carrier's head: this far up from the body's centre. */
 const FLAG_CARRIED_LIFT = 22;
 /** The flag stand nobody holds, neutral grey (#1225). */
 const STAND_NEUTRAL = 0x8b949e;
+/** How far a held team plate's glow reaches round it (#4393), in world units. */
+const GATE_PLATE_GLOW_UNITS = 22;
+/** A shrine's vessel over its plinth, in the same y-sort (#4385). */
+const SHRINE_VESSEL_STEP = 0.001;
+
+/**
+ * A flag stand, altar or resurrection shrine as drawn (#4387): its ground,
+ * its stone painted once, its top; and the team it last showed, and since
+ * when, for its burst.
+ */
+interface PlaceDrawing {
+  readonly ground: Phaser.GameObjects.Graphics;
+  readonly base: Phaser.GameObjects.Graphics;
+  readonly top: Phaser.GameObjects.Graphics;
+  shown: Team | undefined;
+  changedAt: number | undefined;
+}
 /** The altar on an edge marker (#1413): the palette's `altar` gold, as the compass draws it (#1388). */
 const ALTAR_GOLD = 0xc8a45a;
-const FLAG_POLE_COLOUR = 0xd8dee9;
 const HEALTH_BAR_BG = 0x11161d;
 const HEALTH_BAR_FILL = 0x7ee787;
 const HEALTH_BAR_LOW = 0xff7b72;
@@ -748,8 +816,7 @@ const INK = "#d7dee8";
  */
 const TEXT_EDGE = "#0b0f14";
 const DEAD_INK = "#4a5464";
-/** The same two inks as tints, for the profession glyph before a name (#281). */
-const INK_TINT = 0xd7dee8;
+/** The dead ink as a tint, for the profession glyph before a corpse's name (#281). */
 const DEAD_INK_TINT = 0x4a5464;
 /**
  * The name a click would hit (#2738): the target ring's yellow, so what
@@ -785,6 +852,10 @@ const NAME_FLAME_CORE = 0xffffff;
 /** An off-screen marker's length, tip to base, and width, screen px (#440). */
 const EDGE_MARKER_LENGTH = 12;
 const EDGE_MARKER_WIDTH = 10;
+/** A shrine's marker (#4385): how far behind its arrow, how big its shape, how wide its arc, px. */
+const EDGE_SHRINE_GAP = 9;
+const EDGE_SHRINE_SCALE = 0.8;
+const EDGE_SHRINE_ARC = 7;
 /** A skill impact's spikes and ring (#1139). */
 const IMPACT_LINE_WIDTH = 1.5;
 /** An outlined impact spike's dark edge (#3292): this much wider than the spike, the sprites' outline colour. */
@@ -820,8 +891,6 @@ const OVERLAY_DEPTH = renderOrder({ kind: "ui" });
 const SHOT_GLOW_DEPTH = renderOrder({ kind: "shot-glow" });
 /** Over every world object, names and numbers included. */
 const EDGE_MARKER_DEPTH = renderOrder({ kind: "edge-marker" });
-/** How far apart the floor's grid lines are, world units. */
-const GRID_STEP = 64;
 /** The arena's icon sheet (#1671) and its frame map, as Phaser keys them. */
 const ATLAS = "arena-atlas";
 const ATLAS_MAP = "arena-atlas-map";
@@ -898,6 +967,19 @@ function strokeRing(
 /** How far a held item's depth sits over or under its figure's. */
 const HELD_DEPTH_STEP = FIGURE_DEPTH_SPAN * 0.001;
 
+/**
+ * A standing figure's cape layer this frame (#4312): its frame, how it
+ * swings, and whether it is drawn over the body, facing away, or under it.
+ */
+interface FigureCape {
+  readonly frame: CapeFrame;
+  readonly draw: CapeDrawState;
+  readonly over: boolean;
+}
+
+/** How far over or under its figure a cape layer sorts (#4312): nearer it than any held sprite. */
+const CAPE_DEPTH_STEP = HELD_DEPTH_STEP * 0.5;
+
 /** A held sprite to draw this frame: its frame, where its grip is and what it sorts with. */
 interface HeldDraw {
   readonly id: string;
@@ -909,6 +991,10 @@ interface HeldDraw {
   readonly band: number;
   readonly front: boolean;
   readonly alpha: number;
+  /** How much larger than its bake it is drawn: held items, not arms (#4349). */
+  readonly boost: number;
+  /** How far over or under its figure's depth it sits, in `HELD_DEPTH_STEP`s. */
+  readonly depth: number;
 }
 
 export class ArenaScene extends Phaser.Scene {
@@ -928,6 +1014,10 @@ export class ArenaScene extends Phaser.Scene {
   private deckGroundIcons = new Map<number, Phaser.GameObjects.Image>();
   /** The map's baked ground (#4309), from `loadGround`: what its floor is drawn in. */
   private ground: GroundTextures | undefined;
+  /** Its zones' baked materials (#4311), by `zoneMaterialKey`. */
+  private zoneBakes: ReadonlyMap<string, ZoneBake> = new Map();
+  /** Settles once the zones' materials `loadGround` asked for are in. */
+  private zonesDone: Promise<void> = Promise.resolve();
   /** The floor's grid and the outline's edge, over its grain (#3484). */
   private floorLines: Phaser.GameObjects.Graphics | undefined;
   /** The grid, the arena's edge and the walls (#1353), over the wards; drawn when they change. */
@@ -942,6 +1032,38 @@ export class ArenaScene extends Phaser.Scene {
   private mapOccluders: readonly Occluder[] = [];
   /** `mapOccluders` as the local body sees them: its own tunnel cut away (#3234). */
   private occluders: readonly Occluder[] = [];
+  /**
+   * Each Capture Points shrine (#4385), by index: its ring on its floor,
+   * its plinth painted once, its vessel redrawn every frame, and whose it
+   * was and since when, for a capture's burst; with the map they are for.
+   */
+  private shrines: {
+    readonly map: MapLayer | undefined;
+    readonly drawings: readonly {
+      readonly ground: Phaser.GameObjects.Graphics;
+      readonly plinth: Phaser.GameObjects.Graphics;
+      readonly vessel: Phaser.GameObjects.Graphics;
+      owner: Team | undefined;
+      changedAt: number | undefined;
+    }[];
+    /** What of the shrines hides a body behind them (#4323). */
+    readonly occluders: readonly Occluder[];
+  } = { map: undefined, drawings: [], occluders: [] };
+  /**
+   * The flag stand, the altar and each resurrection shrine (#4387): each
+   * one's ground under the bodies, its stone painted once, its top redrawn
+   * every frame, and what it last showed and since when, for its burst;
+   * with the map they are for.
+   */
+  private places: {
+    readonly map: MapLayer | undefined;
+    readonly stand: PlaceDrawing | undefined;
+    readonly altar: PlaceDrawing | undefined;
+    readonly shrines: readonly PlaceDrawing[];
+    readonly occluders: readonly Occluder[];
+  } = { map: undefined, stand: undefined, altar: undefined, shrines: [], occluders: [] };
+  /** Who was dead last frame, so a body rising at its shrine bursts it (#4387). */
+  private deadLastFrame: ReadonlySet<string> = new Set();
   /** The tunnels the local body stands in, whose covers are cut away (#3234). */
   private viewerTunnels: ReadonlySet<number> = new Set();
   private hiddenOutlines: Phaser.GameObjects.Graphics | undefined;
@@ -967,9 +1089,8 @@ export class ArenaScene extends Phaser.Scene {
     {
       readonly ground: Phaser.GameObjects.Graphics;
       readonly seam: Phaser.GameObjects.Graphics;
-      /** The ground over its cover's pieces (#3484), faded with it, and the grid over that. */
+      /** The ground over its cover's pieces (#3484), faded with it. */
       grain: GroundPatch[];
-      readonly lines: Phaser.GameObjects.Graphics;
     }
   >();
   /**
@@ -1015,8 +1136,16 @@ export class ArenaScene extends Phaser.Scene {
    * tunnel's index: tops and side faces, faded with its cover.
    */
   private readonly decksOverTunnels = new Map<number, Phaser.GameObjects.Graphics[]>();
-  /** The wall-top texture sprites over each tunnel (#3808), faded with its cover. */
+  /**
+   * What of the walls over each tunnel draws on its own (#3418, #4544):
+   * boxes, gates and the edges over their stone, faded with its cover and
+   * while its outline shows.
+   */
+  private readonly wallsOverTunnels = new Map<number, Phaser.GameObjects.Graphics[]>();
+  /** The wall-top texture sprites over each tunnel (#3808), faded as its walls are. */
   private readonly wallTexturesOverTunnels = new Map<number, Phaser.GameObjects.TileSprite[]>();
+  /** The deck texture sprites over each tunnel (#3808), faded with its cover. */
+  private readonly deckTexturesOverTunnels = new Map<number, Phaser.GameObjects.TileSprite[]>();
   /** The outside land's texture on the wall tops (#3808): stencils, sprites, light and edges. */
   private wallTextures: Phaser.GameObjects.GameObject[] = [];
   /** The floor, map and structure graphics, cut to the camera every frame (#3240). */
@@ -1025,6 +1154,8 @@ export class ArenaScene extends Phaser.Scene {
   private readonly liftGraphics = new Map<number, Phaser.GameObjects.Graphics>();
   /** Each lift as its art draws it, in the snapshot's `lifts` order; set when the map is drawn. */
   private liftFrames: readonly { readonly frame: LiftFrame; readonly upperLayer: number }[] = [];
+  /** Each lift's landing pad (#4380), in the baked paving stone; set when the map is drawn. */
+  private liftPads: Phaser.GameObjects.TileSprite[] = [];
   /**
    * The map's water (#2984), built when the map changes: each body split
    * by the tunnel covers under it (#3350).
@@ -1044,11 +1175,15 @@ export class ArenaScene extends Phaser.Scene {
     number,
     { readonly graphics: Phaser.GameObjects.Graphics; readonly painter: WaterPainter }
   >();
+  /** When each open gate, by its index, was first drawn open, in scene seconds: a drawbridge folds (#4527) and a team gate bursts (#4393) from there. */
+  private readonly gatesOpenedAt = new Map<number, number>();
   /** Each lever's last state and when it flipped to it, in scene seconds: its throw plays from there (#3053). */
   private readonly leverFlips = new Map<
     string,
     { readonly up: boolean; readonly at: number | undefined }
   >();
+  /** The levers seen hidden (#4581), and when each hidden one was revealed, in scene seconds: it rises from there. */
+  private readonly leverRises = new Map<string, number | undefined>();
   /**
    * Where each body last came out of a portal (#3030), and the cooldown
    * it came out with: its arrival ring stays there as the body walks on.
@@ -1057,6 +1192,14 @@ export class ArenaScene extends Phaser.Scene {
     string,
     { readonly readyAt: number; readonly at: Vec2; readonly layer: number }
   >();
+  /**
+   * Whether your own portal cooldown ran last frame, and when it last
+   * ended (#4393): every entry bursts as you may go again.
+   */
+  private readonly teleportCooling: { cooling: boolean; endedAt: number | undefined } = {
+    cooling: false,
+    endedAt: undefined,
+  };
   /** Each layer's ground auras and footstep trails (ADR-0056 §4, #3578). */
   private readonly cosmeticGraphics = new Map<
     number,
@@ -1094,9 +1237,20 @@ export class ArenaScene extends Phaser.Scene {
         readonly overTunnels: ReadonlyMap<number, readonly Phaser.GameObjects.Image[]>;
       }
     | undefined;
-  /** Each painted zone's ground (#3052), one canvas texture per zone, made when the map changes. */
+  /**
+   * Each painted zone's ground (#3052), one canvas texture per zone, and
+   * each shallow water's bank (#4311), made when the map changes.
+   */
   private zoneGrounds:
-    | { readonly zones: readonly MapZone[]; readonly grounds: readonly (ZoneGround | undefined)[] }
+    | {
+        readonly zones: readonly MapZone[];
+        readonly water: readonly MapWater[];
+        readonly grounds: readonly (ZoneGround | undefined)[];
+        readonly shores: readonly {
+          readonly image: Phaser.GameObjects.Image;
+          readonly key: string;
+        }[];
+      }
     | undefined;
   /**
    * The map's lighting with its zones' lights (#3052) and its portals'
@@ -1188,6 +1342,11 @@ export class ArenaScene extends Phaser.Scene {
    */
   private goals = new Map<string, { mark: GoalMark; goneAt: number | undefined }>();
   private readonly goalGraphics = new Map<number, Phaser.GameObjects.Graphics>();
+  /**
+   * The team marks on plate-opened gates (#4393), one graphics per layer's
+   * wall-top depth, so a mark lies over its shut door rather than under it.
+   */
+  private readonly gateTeamGraphics = new Map<number, Phaser.GameObjects.Graphics>();
   /**
    * Your spawn bubble (#3909), with when it left the snapshot, so it fades
    * at the start; and your last bump against it, for its ripple.
@@ -1314,7 +1473,11 @@ export class ArenaScene extends Phaser.Scene {
     readonly alpha: number;
     /** Lying on its back (#4286): how much longer than it lies, as it tips over. */
     readonly lying?: { readonly stretch: number };
+    /** Its cape layer, standing and caped (#4312). */
+    readonly cape: FigureCape | undefined;
   }[] = [];
+  /** The cape layer's image of every caped standing figure (#4312). */
+  private capeFigures = new Map<string, Phaser.GameObjects.Image>();
   /** Every held item's frames, baked for the roster (#4348), and its canvas texture now. */
   private heldAtlas: HeldAtlas | undefined;
   private heldTexture = "";
@@ -1426,9 +1589,20 @@ export class ArenaScene extends Phaser.Scene {
     this.bakeRoster();
   }
 
-  /** How the first frame is made, set before the first snapshot (#4318). */
+  /**
+   * How the first frame is made (#4318). The menu fight sets it once, before
+   * its first snapshot. A watcher goes from steps to now mid-warmup, when its
+   * delay ends (#4462): the next frame draws at once, and a stepped chain
+   * still running finishes what is left of the same arena; a changed
+   * structure bumps the generation and ends it.
+   */
   public setWarmup(warmup: Warmup): void {
     this.warmup = warmup;
+  }
+
+  /** Resolves once the last `loadGround`'s zone materials (#4311) are in, or are not wanted. */
+  public zonesLoaded(): Promise<void> {
+    return this.zonesDone;
   }
 
   /**
@@ -1444,11 +1618,33 @@ export class ArenaScene extends Phaser.Scene {
    * Bakes the ground of the map `request` names (#4309) in the worker, and
    * keeps its textures for the floor: awaited before the map's first
    * snapshot, so the floor is drawn once, in its material. Resolves to
-   * how long the worker took, ms.
+   * how long the worker took on the floor, ms.
    */
   public async loadGround(request: GroundRequest): Promise<number> {
-    const bake = await bakeGroundOffThread(request);
+    this.zoneBakes = new Map();
+    const bake = await bakeGroundOffThread.floor(request);
     this.ground = groundTextures(this.textures, bake);
+    // Its zones' materials take a second on a map of lava (#4311): baked
+    // next, they never hold the first frame up. A zone has no ground until
+    // they come, and a map left by then never takes them.
+    this.zonesDone = bakeGroundOffThread.zones(request.zones).then(
+      (zones) => {
+        if (this.ground?.mapId !== request.mapId) {
+          return;
+        }
+        this.zoneBakes = new Map(
+          zones.zones.flatMap((zone, index) => {
+            const art = request.zones[index];
+            return art === undefined ? [] : [[zoneMaterialKey(art), zone] as const];
+          }),
+        );
+        this.dropZoneGrounds();
+      },
+      (error: unknown) => {
+        // Its zones keep their flat stand-ins (drawZones).
+        console.error(`[arena] zone materials for "${request.mapId}" failed to bake`, error);
+      },
+    );
     return bake.ms;
   }
 
@@ -1465,16 +1661,37 @@ export class ArenaScene extends Phaser.Scene {
       return;
     }
     this.rosterBaking = true;
-    this.heldAtlas?.bake(
-      this.snapshot.actors.filter(isStackedFigure).flatMap((actor) => {
-        const accent = teamColour(actor.team);
-        const weapon =
-          actor.weaponId !== undefined && isWeaponId(actor.weaponId) ? actor.weaponId : "unarmed";
-        const offhand =
-          actor.offhandId === "shield" || actor.offhandId === "focus" ? [actor.offhandId] : [];
-        return [weapon, ...offhand].map((item) => ({ item, accent }));
-      }),
-    );
+    // The roster's held items and arms bake with the bodies, in this task
+    // (#4400): a bake in steps left them bare for its first seconds, for
+    // ten and more on a slow machine.
+    const held = this.snapshot.actors.filter(isStackedFigure).flatMap((actor) => {
+      const accent = teamColour(actor.team);
+      const weapon =
+        actor.weaponId !== undefined && isWeaponId(actor.weaponId) ? actor.weaponId : "unarmed";
+      const offhand =
+        actor.offhandId === "shield" || actor.offhandId === "focus" ? [actor.offhandId] : [];
+      return [
+        ...[weapon, ...offhand].map((item) => ({ item, accent })),
+        armLookOf(this.stackLook(actor)),
+      ];
+    });
+    if (this.warmup === "steps") {
+      this.heldAtlas?.bake(held);
+    } else {
+      this.heldAtlas?.bakeNow(held);
+    }
+    const armLooks = this.snapshot.actors
+      .filter(isStackedFigure)
+      .map((actor) => armLookOf(this.stackLook(actor)));
+    this.heldAtlas?.bakeReaches(armLooks);
+    for (const actor of this.snapshot.actors.filter(isStackedFigure)) {
+      if (actor.weaponId !== undefined) {
+        this.heldAtlas?.bakeKeys(
+          armLookOf(this.stackLook(actor)),
+          shaftKeysOf(HELD_ITEMS, actor.weaponId),
+        );
+      }
+    }
     // The creatures on the field too (#4171), in the same build and
     // upload. Every other look the seats' professions and the map can
     // bring on then bakes alone, one per task, off the frame path, so it
@@ -1551,7 +1768,6 @@ export class ArenaScene extends Phaser.Scene {
     }
     named(key);
     const context: BakeContext = texture.context;
-    const scratch = document.createElement("canvas");
     return {
       context,
       addFrame: (name: string, x: number, y: number, w: number, h: number) => {
@@ -1564,16 +1780,6 @@ export class ArenaScene extends Phaser.Scene {
         if (!uploadCanvasRect(this.renderer, texture, x, y, w, h)) {
           texture.refresh();
         }
-      },
-      mirrorRect: (
-        fromX: number,
-        fromY: number,
-        toX: number,
-        toY: number,
-        w: number,
-        h: number,
-      ) => {
-        mirrorRect(texture.context, scratch, fromX, fromY, toX, toY, w, h);
       },
       destroy: () => {
         this.textures.remove(key);
@@ -1668,7 +1874,12 @@ export class ArenaScene extends Phaser.Scene {
       sheet.add(frame, 0, x, y, w, h);
     }
     this.groundGraphics = this.add.graphics().setDepth(GROUND_DEPTH);
-    this.lightingPass = new LightingPass(this);
+    this.lightingPass = new LightingPass(
+      this,
+      this.renderer instanceof Phaser.Renderer.WebGL.WebGLRenderer &&
+        softwareRenderer(rendererName(this.renderer.gl)) &&
+        !fullLightingAsked(window.location.search),
+    );
     this.vignette = new Vignette(this);
     this.stackAtlas = new StackAtlas(
       (width, height) => this.stackSurface(width, height),
@@ -1786,24 +1997,28 @@ export class ArenaScene extends Phaser.Scene {
     }
     this.drawGoals();
     this.drawSpawnBubble();
-    this.drawStand();
-    this.drawAltar(g);
-    for (const point of this.snapshot.capturePoints) {
-      this.drawCapturePoint(g, point);
+    this.drawPlaces();
+    this.drawShrines();
+    for (const graphics of this.gateTeamGraphics.values()) {
+      graphics.clear();
     }
-    for (const gate of this.snapshot.gates) {
-      this.drawGate(g, gate);
+    for (const [at, gate] of this.snapshot.gates.entries()) {
+      this.drawGate(g, gate, at);
     }
     // Each overlay on its own layer's band (#3409): over the deck it
     // stands on, under the bodies there, covered as a body there would be.
+    for (const id of this.snapshot.hiddenSwitches) {
+      this.leverRises.set(id, undefined);
+    }
     for (const lever of this.snapshot.switches) {
       const band = this.bandOf(lever.layer);
       if (band !== undefined) {
         this.drawSwitch(band.body, lever);
       }
     }
+    const ready = this.teleportCooldown();
     for (const teleport of this.snapshot.teleports) {
-      this.drawTeleport(teleport);
+      this.drawTeleport(teleport, ready);
     }
     for (const breakable of this.snapshot.breakables) {
       this.drawBreakableOverlay(effects, breakable);
@@ -1820,6 +2035,10 @@ export class ArenaScene extends Phaser.Scene {
         const breath = formAuraBreath(this.now, cuePhase(actor.id), this.reducedMotion);
         paintFormAura(phaserPainter(band.body), x, y, actor.radius, breath);
       }
+    }
+    // Each flag's glow or ring under the bodies; the flag itself over them.
+    for (const flag of this.snapshot.flags) {
+      this.drawFlagGround(flag);
     }
     this.drawProps();
     this.figures.length = 0;
@@ -1982,7 +2201,7 @@ export class ArenaScene extends Phaser.Scene {
       const still = jumped || dt <= 0;
       const vx = still ? 0 : (x - last.x) / dt;
       const vy = still ? 0 : (y - last.y) / dt;
-      stepCapeMotion(last.motion, dt, { x, y, r: actor.radius, vx, vy });
+      stepCapeMotion(last.motion, dt, { x, y, r: actor.radius, vx, vy, wind: cuePhase(actor.id) });
       last.x = x;
       last.y = y;
     }
@@ -2023,44 +2242,48 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   /**
-   * A Relic Run or King of the Hill altar (#1374, #1377): a neutral ring
-   * on the ground as wide as a relic or ghost must come to score, and a
-   * stone at its centre.
+   * A gate's plate (#2691): its reach in its team's colour, a stone plate
+   * that sinks while held (#3053), a team's breathing under it while held
+   * (#4393); an open gate's door swung aside on its layer (#3061, #3053);
+   * a drawbridge folding down over `DRAWBRIDGE_FOLD_SECONDS` (#4527), at
+   * once under reduced motion. A team plate's gate wears that team's shape,
+   * and bursts in its colour as it opens.
    */
-  private drawAltar(g: Phaser.GameObjects.Graphics): void {
-    const altar = this.snapshot.altar;
-    if (altar === undefined) {
-      return;
+  private drawGate(g: Phaser.GameObjects.Graphics, gate: RenderableGate, at: number): void {
+    const openedAt = gate.open ? (this.gatesOpenedAt.get(at) ?? this.now) : undefined;
+    if (openedAt === undefined) {
+      this.gatesOpenedAt.delete(at);
+    } else {
+      this.gatesOpenedAt.set(at, openedAt);
     }
-    g.fillStyle(STAND_NEUTRAL, 0.14);
-    g.fillCircle(altar.x, altar.y, ALTAR_REACH_UNITS);
-    g.lineStyle(3, STAND_NEUTRAL, 0.9);
-    g.strokeCircle(altar.x, altar.y, ALTAR_REACH_UNITS);
-    g.fillStyle(FLAG_POLE_COLOUR, 1);
-    g.fillRect(altar.x - 9, altar.y - 9, 18, 18);
-  }
-
-  /**
-   * A gate's plate (#2691): its reach in its side's colour, a stone plate
-   * that sinks while held (#3053); an open gate's door swung aside on its
-   * layer (#3061, #3053).
-   */
-  private drawGate(g: Phaser.GameObjects.Graphics, gate: RenderableGate): void {
+    const opened = openedAt === undefined ? undefined : this.now - openedAt;
     const line = 1 / (this.view?.zoom ?? 1);
     const plate = gate.plate;
+    const team = plate?.team;
     if (plate !== undefined) {
       const { x, y } = plate.position;
-      const colour = plate.side === undefined ? STAND_NEUTRAL : teamColour(plate.side);
+      const colour = team === undefined ? STAND_NEUTRAL : teamColour(team);
       g.fillStyle(colour, gate.open ? 0.3 : 0.12);
       g.fillCircle(x, y, GATE_PLATE_REACH_UNITS);
       g.lineStyle(2, colour, 0.9);
       g.strokeCircle(x, y, GATE_PLATE_REACH_UNITS);
-      paintPlate(g, plate.position, gate.open, line);
+      if (team !== undefined && gate.open) {
+        paintDecor(
+          g,
+          glowDisc(plate.position, GATE_PLATE_GLOW_UNITS, team, this.now, this.reducedMotion),
+          undefined,
+          0,
+        );
+      }
+      paintPlate(g, plate.position, gate.open, line, team);
     }
     // The plate lies on the ground; the gate stands on its own layer (#3409).
     const body = this.bandOf(gate.layer)?.body;
     if (body === undefined) {
       return;
+    }
+    if (team !== undefined) {
+      this.drawGateTeam(this.gateTeamGraphicsOn(gate.layer), gate, team, opened, line);
     }
     if (gate.blocks === "bodies-and-shots") {
       this.drawBarrier(body, gate, line);
@@ -2075,10 +2298,50 @@ export class ArenaScene extends Phaser.Scene {
       GATE_ART.open[gate.look](this.gatePainter(body), gate.wall, {
         height: layerCount === 1 ? 0 : WALL_HEIGHT,
         line,
-        palette: gate.look === "door" ? doorPalette(palette) : palette,
+        palette: gatePalette(gate.look, palette),
+        fold:
+          this.reducedMotion || openedAt === undefined
+            ? 1
+            : Math.min(1, (this.now - openedAt) / DRAWBRIDGE_FOLD_SECONDS),
       });
       body.restore();
     }
+  }
+
+  /** The graphics a gate's team mark on `layer` draws in (#4393), made on first use. */
+  private gateTeamGraphicsOn(layer: number): Phaser.GameObjects.Graphics {
+    const depth = renderOrder({ kind: "wall-top", layer });
+    let g = this.gateTeamGraphics.get(depth);
+    if (g === undefined) {
+      g = this.add.graphics().setDepth(depth);
+      this.gateTeamGraphics.set(depth, g);
+    }
+    return g;
+  }
+
+  /**
+   * Whose plate opens `gate` (#4393): `team`'s shape on its door's top, or
+   * on the ground in its doorway once open, and its burst `opened` seconds
+   * after it opened, out to the door's width.
+   */
+  private drawGateTeam(
+    g: Phaser.GameObjects.Graphics,
+    gate: RenderableGate,
+    team: Team,
+    opened: number | undefined,
+    line: number,
+  ): void {
+    const { layerCount, ground } = this.snapshot.structure;
+    const centre = gateCentre(gate.wall);
+    const height = layerCount === 1 || gate.open ? 0 : WALL_HEIGHT;
+    const reach =
+      gate.wall.kind === "rect" ? Math.max(gate.wall.width, gate.wall.height) / 2 : WALL_HEIGHT;
+    const lift = elevationOf(gate.layer, ground);
+    paintDecor(g, burstRing(centre, 0, reach, team, opened, this.reducedMotion), undefined, lift);
+    g.save();
+    g.translateCanvas(0, -lift - height);
+    paintGateTeamMark(g, centre, team, line);
+    g.restore();
   }
 
   /**
@@ -2167,6 +2430,27 @@ export class ArenaScene extends Phaser.Scene {
         look: style.look,
         palette: wall.palette,
       };
+      if (breakable.statue) {
+        // A statue (#4581) is no wall either: it stands as it is, whatever strikes it.
+        paintStatue(painter, breakable.wall, { height: style.height, line: style.line });
+        g.restore();
+        continue;
+      }
+      if (breakable.target !== undefined) {
+        // A target (#4527) is no wall: a bullseye on its post, turned with a flash once felled.
+        paintTarget(
+          painter,
+          breakable.wall,
+          breakable.target.rope,
+          breakable.health > 0 ? undefined : fallAge,
+          {
+            height: style.height,
+            line: style.line,
+          },
+        );
+        g.restore();
+        continue;
+      }
       const fraction = breakableHealthFraction(breakable);
       if (breakable.health > 0) {
         const reveal = motion
@@ -2281,8 +2565,17 @@ export class ArenaScene extends Phaser.Scene {
       this.reducedMotion,
     );
     const lift = recordSwitch(this.recording, lever, this.snapshot.structure.ground, g.depth);
+    // A lever seen hidden (#4581) rises out of the floor once it shows.
+    if (this.leverRises.has(lever.id) && this.leverRises.get(lever.id) === undefined) {
+      this.leverRises.set(lever.id, this.now);
+    }
+    const risesAt = this.leverRises.get(lever.id);
+    const risen = leverRisen(
+      risesAt === undefined ? undefined : this.now - risesAt,
+      this.reducedMotion,
+    );
     g.save();
-    g.translateCanvas(0, -lift);
+    g.translateCanvas(0, -lift + (1 - risen) * LEVER_SINK);
     SWITCH_MARK_ART[switchMarkKey(lever.mark)](g, lever.position, thrown);
     g.restore();
   }
@@ -2335,23 +2628,45 @@ export class ArenaScene extends Phaser.Scene {
    * A portal (#3030): its entry's swirl and its exit's ring, each on its
    * own layer and in that layer's band (#3409).
    */
-  private drawTeleport(teleport: RenderableTeleport): void {
+  private drawTeleport(teleport: RenderableTeleport, ready: number | undefined): void {
     const { ground } = this.snapshot.structure;
     const time = this.reducedMotion ? 0 : this.now;
     const entry = this.bandOf(teleport.from.layer)?.body;
     if (entry !== undefined) {
+      const at = polygonCentre(teleport.from.area);
       entry.save();
       entry.translateCanvas(0, -elevationOf(teleport.from.layer, ground));
-      paintTeleportEntry(entry, polygonCentre(teleport.from.area), teleport.on, time);
+      paintTeleportEntry(entry, at, teleport.on, time, teleport.pair, ready);
+      const ended = this.teleportCooling.endedAt;
+      if (teleport.on && ended !== undefined && !this.reducedMotion) {
+        paintTeleportReady(entry, at, teleport.pair, this.now - ended);
+      }
       entry.restore();
     }
     const exit = this.bandOf(teleport.to.layer)?.body;
     if (exit !== undefined) {
       exit.save();
       exit.translateCanvas(0, -elevationOf(teleport.to.layer, ground));
-      paintTeleportExit(exit, teleport.to.position, teleport.on);
+      paintTeleportExit(exit, teleport.to.position, teleport.on, teleport.pair);
       exit.restore();
     }
+  }
+
+  /**
+   * How much of your own portal cooldown is left, 0..1 (#4393), and when
+   * it ends, the moment every entry bursts; `undefined` while you may go,
+   * and for a spectator, who has none.
+   */
+  private teleportCooldown(): number | undefined {
+    const { actors, clock } = this.snapshot;
+    const self = actors.find(({ team }) => team === "self");
+    const left = self === undefined ? 0 : self.teleportReadyAt - clock;
+    const cooling = left > 0;
+    if (this.teleportCooling.cooling && !cooling) {
+      this.teleportCooling.endedAt = this.now;
+    }
+    this.teleportCooling.cooling = cooling;
+    return cooling ? Math.min(1, left / TELEPORT_COOLDOWN_SECONDS) : undefined;
   }
 
   /**
@@ -2391,97 +2706,307 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   /**
-   * A Capture Points shrine (#1378): the stand's marker as wide as a
-   * player must come to count on it, in its owner's colour, neutral grey
-   * with none; round it, clockwise from the top, its capturer's progress.
+   * The Capture Points shrines (#1378, #4385): each a stone plinth and a
+   * vessel standing on its point's floor, in the bodies' y-sort, and its
+   * presence ring on that floor under them. Rebuilt with the map; the
+   * vessel and the ring redraw every frame, for the fill, breath and burst.
    */
-  private drawCapturePoint(g: Phaser.GameObjects.Graphics, point: RenderableCapturePoint): void {
-    const { x, y } = point.position;
-    const colour = point.owner === undefined ? STAND_NEUTRAL : teamColour(point.owner);
-    g.fillStyle(colour, 0.18);
-    g.fillCircle(x, y, CAPTURE_REACH_UNITS);
-    g.lineStyle(3, colour, 0.9);
-    g.strokeCircle(x, y, CAPTURE_REACH_UNITS);
-    g.fillStyle(BODY_EDGE, 1);
-    g.fillCircle(x, y, 5);
-    if (point.ring !== undefined) {
-      const top = -Math.PI / 2;
-      g.lineStyle(5, teamColour(point.ring.side), 1);
-      g.beginPath();
-      g.arc(x, y, CAPTURE_REACH_UNITS + 6, top, top + point.ring.fraction * 2 * Math.PI);
-      g.strokePath();
+  private drawShrines(): void {
+    const points = this.snapshot.capturePoints;
+    const { structure } = this.snapshot;
+    if (this.shrines.map !== this.drawnMap || this.shrines.drawings.length !== points.length) {
+      for (const { ground, plinth, vessel } of this.shrines.drawings) {
+        ground.destroy();
+        plinth.destroy();
+        vessel.destroy();
+      }
+      const colours = materialsOf(structure).decor;
+      this.shrines = {
+        map: this.drawnMap,
+        drawings: points.map((point) => {
+          const band = characterBand(point.layer, structure.layerCount);
+          const tall = renderOrder({ kind: "decor", layer: point.layer, band, part: "tall" });
+          const plinth = this.add.graphics().setDepth(tall);
+          paintDecor(
+            plinth,
+            shrinePlinth(point.position, colours),
+            this.tintAt(point.position, point.layer),
+            elevationOf(point.layer, structure.ground),
+          );
+          return {
+            ground: this.add
+              .graphics()
+              .setDepth(renderOrder({ kind: "goal-mark", layer: point.layer })),
+            plinth,
+            vessel: this.add.graphics().setDepth(tall + SHRINE_VESSEL_STEP),
+            owner: point.owner,
+            changedAt: undefined,
+          };
+        }),
+        occluders: points.flatMap((point) =>
+          shrineOccluders(point.position, point.layer, elevationOf(point.layer, structure.ground)),
+        ),
+      };
+      this.occluders = [
+        ...seenFrom(this.mapOccluders, this.viewerTunnels),
+        ...this.objectOccluders(),
+      ];
     }
+    points.forEach((point, at) => {
+      const drawing = this.shrines.drawings[at];
+      if (drawing === undefined) {
+        return;
+      }
+      if (point.owner !== drawing.owner) {
+        drawing.owner = point.owner;
+        drawing.changedAt = this.now;
+      }
+      const lift = elevationOf(point.layer, structure.ground);
+      const age = drawing.changedAt === undefined ? undefined : this.now - drawing.changedAt;
+      drawing.ground.clear();
+      paintDecor(
+        drawing.ground,
+        shrineGround(point, this.now, this.reducedMotion, age),
+        undefined,
+        lift,
+      );
+      drawing.vessel.clear();
+      paintDecor(
+        drawing.vessel,
+        shrineVessel(point, this.now, this.reducedMotion),
+        this.tintAt(point.position, point.layer),
+        lift,
+      );
+    });
+  }
+
+  /** What of the shrines, the stand and the altar hides a body behind them (#4323, #4387). */
+  private objectOccluders(): Occluder[] {
+    return [...this.shrines.occluders, ...this.places.occluders];
   }
 
   /**
-   * The flag stand (#1225): a ring on the ground in its holder's colour,
-   * neutral grey with none, round a pole; the target ring when selected.
+   * The flag stand, the altar and each team's resurrection shrine (#4387):
+   * a lit stone base standing on its floor, in the bodies' y-sort, its top
+   * lit for its holder or team, and its glow, ring and arc on that floor
+   * under them. Rebuilt with the map; the top and ground redraw every frame.
    */
-  private drawStand(): void {
-    const stand = this.snapshot.stand;
-    const band = stand === undefined ? undefined : this.bandOf(stand.layer);
-    if (stand === undefined || band === undefined) {
+  private drawPlaces(): void {
+    const { stand, altar, shrines, structure } = this.snapshot;
+    if (
+      this.places.map !== this.drawnMap ||
+      (this.places.stand === undefined) !== (stand === undefined) ||
+      (this.places.altar === undefined) !== (altar === undefined) ||
+      this.places.shrines.length !== shrines.length
+    ) {
+      for (const drawing of [
+        ...(this.places.stand === undefined ? [] : [this.places.stand]),
+        ...(this.places.altar === undefined ? [] : [this.places.altar]),
+        ...this.places.shrines,
+      ]) {
+        drawing.ground.destroy();
+        drawing.base.destroy();
+        drawing.top.destroy();
+      }
+      const stone = materialsOf(structure).decor;
+      this.places = {
+        map: this.drawnMap,
+        stand:
+          stand === undefined
+            ? undefined
+            : this.placeDrawing(stand.position, stand.layer, standBase(stand.position, stone)),
+        altar:
+          altar === undefined
+            ? undefined
+            : this.placeDrawing(altar.position, altar.layer, altarBase(altar.position, stone)),
+        shrines: shrines.map((shrine) =>
+          this.placeDrawing(shrine.position, shrine.layer, rezShrineBase(shrine.position, stone)),
+        ),
+        occluders: [
+          ...(stand === undefined
+            ? []
+            : standOccluders(stand.position, stand.layer, this.floorLift(stand.layer))),
+          ...(altar === undefined
+            ? []
+            : altarOccluders(altar.position, altar.layer, this.floorLift(altar.layer))),
+          ...shrines.flatMap((shrine) =>
+            rezShrineOccluders(shrine.position, shrine.layer, this.floorLift(shrine.layer)),
+          ),
+        ],
+      };
+      this.occluders = [
+        ...seenFrom(this.mapOccluders, this.viewerTunnels),
+        ...this.objectOccluders(),
+      ];
+    }
+    const still = this.reducedMotion;
+    const now = this.now;
+    if (stand !== undefined && this.places.stand !== undefined) {
+      const drawing = this.places.stand;
+      // The burst fires as the arc fills, not as the holder changes (#4387).
+      const shown = stand.holder !== undefined && stand.held >= 1 ? stand.holder : undefined;
+      const lift = recordStand(this.recording, stand, structure.ground, drawing.base.depth);
+      const flagOn = this.snapshot.flags.some((flag) => flag.spot.place === "stand");
+      this.paintPlace(
+        drawing,
+        shown,
+        stand.position,
+        stand.layer,
+        lift,
+        (age) => standGround(stand, now, still, age),
+        standTop(stand, flagOn),
+      );
+      if (stand.id === this.snapshot.targetId) {
+        drawing.ground.lineStyle(2, TARGET_RING, 1);
+        drawing.ground.strokeCircle(
+          stand.position.x,
+          stand.position.y - lift,
+          STAND_RADIUS + TARGET_RING_OFFSET,
+        );
+      }
+    }
+    if (altar !== undefined && this.places.altar !== undefined) {
+      this.paintPlace(
+        this.places.altar,
+        altar.holder,
+        altar.position,
+        altar.layer,
+        this.floorLift(altar.layer),
+        (age) => altarGround(altar, now, still, age),
+        altarTop(altar, now, still),
+      );
+    }
+    // A body that rose this frame at its own team's shrine bursts it, once
+    // a wave however many rose.
+    const risen = this.snapshot.actors.filter(
+      (actor) => !actor.dead && this.deadLastFrame.has(actor.id),
+    );
+    this.deadLastFrame = new Set(
+      this.snapshot.actors.filter((actor) => actor.dead).map((actor) => actor.id),
+    );
+    shrines.forEach((shrine, at) => {
+      const drawing = this.places.shrines[at];
+      if (drawing === undefined) {
+        return;
+      }
+      const rose = risen.some(
+        (actor) =>
+          (actor.team === "self" ? "ally" : actor.team) === shrine.team &&
+          Math.hypot(actor.position.x - shrine.position.x, actor.position.y - shrine.position.y) <=
+            SHRINE_RADIUS,
+      );
+      if (rose) {
+        drawing.changedAt = now;
+      }
+      this.paintPlace(
+        drawing,
+        drawing.shown,
+        shrine.position,
+        shrine.layer,
+        this.floorLift(shrine.layer),
+        (age) => rezShrineGround(shrine, now, still, age),
+        rezShrineTop(shrine, now, still),
+      );
+    });
+  }
+
+  /** How high `layer`'s floor lifts what stands on it (ADR-0051). */
+  private floorLift(layer: number): number {
+    return elevationOf(layer, this.snapshot.structure.ground);
+  }
+
+  /** A place's three drawings on `layer`, its stone painted once. */
+  private placeDrawing(position: Vec2, layer: number, base: readonly DecorCommand[]): PlaceDrawing {
+    const { structure } = this.snapshot;
+    const band = characterBand(layer, structure.layerCount);
+    const tall = renderOrder({ kind: "decor", layer, band, part: "tall" });
+    const stone = this.add.graphics().setDepth(tall);
+    paintDecor(stone, base, this.tintAt(position, layer), elevationOf(layer, structure.ground));
+    return {
+      ground: this.add.graphics().setDepth(renderOrder({ kind: "goal-mark", layer })),
+      base: stone,
+      top: this.add.graphics().setDepth(tall + SHRINE_VESSEL_STEP),
+      shown: undefined,
+      changedAt: undefined,
+    };
+  }
+
+  /**
+   * Redraw a place's ground and top; when what it shows changes to a team,
+   * its burst starts. `ground` takes how long ago that was.
+   */
+  private paintPlace(
+    drawing: PlaceDrawing,
+    shown: Team | undefined,
+    position: Vec2,
+    layer: number,
+    lift: number,
+    ground: (burstAge: number | undefined) => readonly DecorCommand[],
+    top: readonly DecorCommand[],
+  ): void {
+    if (shown !== drawing.shown) {
+      drawing.shown = shown;
+      drawing.changedAt = shown === undefined ? undefined : this.now;
+    }
+    const age = drawing.changedAt === undefined ? undefined : this.now - drawing.changedAt;
+    drawing.ground.clear();
+    paintDecor(drawing.ground, ground(age), undefined, lift);
+    drawing.top.clear();
+    paintDecor(drawing.top, top, this.tintAt(position, layer), lift);
+  }
+
+  /** A flag's or relic's glow, ring or fallen self on its floor, under the bodies (#4387). */
+  private drawFlagGround(flag: RenderableFlag): void {
+    const band = this.bandOf(flag.layer);
+    if (band === undefined) {
       return;
     }
-    // On its layer's band, lifted as a lever is (#3634).
-    const { body: g, marks } = band;
-    const lift = recordStand(this.recording, stand, this.snapshot.structure.ground, g.depth);
-    const { x } = stand.position;
-    const y = stand.position.y - lift;
-    const colour = stand.holder === undefined ? STAND_NEUTRAL : teamColour(stand.holder);
-    g.fillStyle(colour, 0.18);
-    g.fillCircle(x, y, STAND_RADIUS);
-    g.lineStyle(3, colour, 0.9);
-    g.strokeCircle(x, y, STAND_RADIUS);
-    g.fillStyle(BODY_EDGE, 1);
-    g.fillCircle(x, y, 5);
-    if (!this.snapshot.flags.some((flag) => flag.onStand)) {
-      g.lineStyle(3, FLAG_POLE_COLOUR, 1);
-      g.lineBetween(x, y, x, y - FLAG_POLE);
-    }
-    if (stand.id === this.snapshot.targetId) {
-      marks.lineStyle(2, TARGET_RING, 1);
-      marks.strokeCircle(x, y, STAND_RADIUS + TARGET_RING_OFFSET);
-    }
+    const art = this.flagArtOf(flag);
+    paintDecor(band.body, art.ground, undefined, this.floorLift(flag.layer));
   }
 
   /**
-   * A flag (#1225): a pole with a pennant in its team's colour, standing
-   * at its foot, or on its carrier's head; the target ring when selected.
+   * A flag (#1225, #4387): a banner standing at its foot, on the stand, or
+   * small on its carrier's back; a relic its reliquary; the target ring
+   * when selected.
    */
   private drawFlag(marks: Phaser.GameObjects.Graphics, flag: RenderableFlag): void {
     const lift = recordFlag(this.recording, flag, this.snapshot.structure.ground, marks.depth);
-    const x = flag.position.x;
+    const art = this.flagArtOf(flag);
+    paintDecor(marks, art.standing, this.tintAt(flag.position, flag.layer), lift);
+    const { x } = flag.position;
     const y = flag.position.y - lift;
-    // A carrier is a standing figure: the flag stands over its badge (ADR-0057).
-    const foot = y - (flag.carried ? FLAG_CARRIED_LIFT + stackOverheadRise(STACK_BAKE_RADIUS) : 0);
-    const top = foot - FLAG_POLE;
-    marks.lineStyle(3, BODY_EDGE, 1);
-    marks.lineBetween(x, foot, x, top);
-    marks.lineStyle(2, FLAG_POLE_COLOUR, 1);
-    marks.lineBetween(x, foot, x, top);
-    marks.fillStyle(teamColour(flag.side), 1);
-    marks.fillTriangle(
-      x + 1,
-      top,
-      x + 1 + FLAG_PENNANT_LENGTH,
-      top + FLAG_PENNANT_HEIGHT / 2,
-      x + 1,
-      top + FLAG_PENNANT_HEIGHT,
-    );
-    marks.lineStyle(1, BODY_EDGE, 1);
-    marks.strokeTriangle(
-      x + 1,
-      top,
-      x + 1 + FLAG_PENNANT_LENGTH,
-      top + FLAG_PENNANT_HEIGHT / 2,
-      x + 1,
-      top + FLAG_PENNANT_HEIGHT,
-    );
-    if (flag.id === this.snapshot.targetId && !flag.carried && !flag.onStand) {
+    if (
+      flag.id === this.snapshot.targetId &&
+      (flag.spot.place === "home" || flag.spot.place === "ground")
+    ) {
       marks.lineStyle(2, TARGET_RING, 1);
       marks.strokeCircle(x, y, FLAG_PICK_RADIUS);
     }
+  }
+
+  /** `flag`'s art this frame, its foot where it stands: on a carrier's back, the stand's top. */
+  private flagArtOf(flag: RenderableFlag): FlagArt {
+    const spot = flag.spot;
+    const { x, y } = flag.position;
+    const rise =
+      spot.place === "carried"
+        ? FLAG_CARRIED_LIFT + stackOverheadRise(STACK_BAKE_RADIUS)
+        : spot.place === "stand"
+          ? STAND_HEIGHT
+          : 0;
+    const carrier =
+      spot.place === "carried"
+        ? this.snapshot.actors.find((actor) => actor.id === spot.carrierId)?.team
+        : undefined;
+    return flagArt(
+      flag,
+      { x, y: y - rise },
+      carrier,
+      materialsOf(this.snapshot.structure).decor,
+      this.now,
+      this.reducedMotion,
+    );
   }
 
   /** Hand each attack clock its actor's swing timer; forget those who left. */
@@ -2532,6 +3057,7 @@ export class ArenaScene extends Phaser.Scene {
       id: actor.id,
       kind: actor.team === "self" ? "self" : actor.team === "ally" ? "friend" : "foe",
       colour: undefined,
+      shrine: undefined,
       position: actor.position,
       dead: actor.dead,
       targeted: actor.id === this.snapshot.targetId,
@@ -2546,21 +3072,27 @@ export class ArenaScene extends Phaser.Scene {
   /** The objectives a mode is played around (#1413), each in the colour the arena draws it. */
   private objectiveEdgeThings(): EdgeThing[] {
     const { stand, altar, capturePoints } = this.snapshot;
-    const objective = (id: string, position: Vec2, colour: number): EdgeThing => ({
+    const objective = (
+      id: string,
+      position: Vec2,
+      colour: number,
+      shrine?: EdgeShrine,
+    ): EdgeThing => ({
       id,
       kind: "objective",
       colour,
+      shrine,
       position,
       dead: false,
       targeted: false,
     });
-    const owned = (side: "ally" | "enemy" | undefined): number =>
+    const owned = (side: Team | undefined): number =>
       side === undefined ? STAND_NEUTRAL : teamColour(side);
     return [
       ...capturePoints.map((point, index) =>
-        objective(`capture-point/${String(index)}`, point.position, owned(point.owner)),
+        objective(`capture-point/${String(index)}`, point.position, owned(point.owner), point),
       ),
-      ...(altar === undefined ? [] : [objective("altar", altar, ALTAR_GOLD)]),
+      ...(altar === undefined ? [] : [objective("altar", altar.position, ALTAR_GOLD)]),
       ...(stand === undefined ? [] : [objective(stand.id, stand.position, owned(stand.holder))]),
     ];
   }
@@ -2592,6 +3124,9 @@ export class ArenaScene extends Phaser.Scene {
       // Stroked, not filled, so it never reads as a body (#1413).
       g.lineStyle(2 / view.zoom, marker.colour ?? STAND_NEUTRAL, 1);
       g.strokePoints(points, true);
+      if (marker.shrine !== undefined) {
+        this.drawEdgeShrine(g, marker.shrine, at(-EDGE_MARKER_LENGTH - EDGE_SHRINE_GAP, 0), view);
+      }
       return;
     }
     const fill =
@@ -2604,6 +3139,47 @@ export class ArenaScene extends Phaser.Scene {
       1,
     );
     g.strokePoints(points, true);
+  }
+
+  /**
+   * A shrine's marker beside its arrow (#4385): its owner's shape, none
+   * for nobody's, and round it its capture's arc, clockwise from the top.
+   */
+  private drawEdgeShrine(
+    g: Phaser.GameObjects.Graphics,
+    shrine: EdgeShrine,
+    centre: Phaser.Math.Vector2,
+    view: CameraView,
+  ): void {
+    const px = 1 / view.zoom;
+    if (shrine.owner !== undefined) {
+      for (const command of shapeMark(shrine.owner, { x: 0, y: 0 })) {
+        const points = command.kind === "poly" || command.kind === "outline" ? command.points : [];
+        const placed = points.map((p) => ({
+          x: centre.x + p.x * EDGE_SHRINE_SCALE * px,
+          y: centre.y + p.y * EDGE_SHRINE_SCALE * px,
+        }));
+        if (command.kind === "poly") {
+          g.fillStyle(command.colour, command.alpha);
+          tracePath(g, placed);
+          g.fillPath();
+        } else if (command.kind === "outline") {
+          g.lineStyle(px, command.colour, command.alpha);
+          tracePath(g, placed);
+          g.strokePath();
+        }
+      }
+    }
+    if (shrine.capture !== undefined) {
+      const top = -Math.PI / 2;
+      const r = EDGE_SHRINE_ARC * px;
+      g.lineStyle(3 * px, BODY_EDGE, 0.8);
+      g.strokeCircle(centre.x, centre.y, r);
+      g.lineStyle(2 * px, teamColour(shrine.capture.team), 1);
+      g.beginPath();
+      g.arc(centre.x, centre.y, r, top, top + shrine.capture.fraction * 2 * Math.PI);
+      g.strokePath();
+    }
   }
 
   /**
@@ -2649,6 +3225,7 @@ export class ArenaScene extends Phaser.Scene {
       rise: 0,
       alpha: blend.lyingAlpha,
       lying: { stretch: blend.lyingStretch },
+      cape: undefined,
     });
     const standing =
       blend.standingAlpha > 0 ? this.stackAtlas?.frame(look, heading, "stand") : undefined;
@@ -2659,6 +3236,7 @@ export class ArenaScene extends Phaser.Scene {
         band: figureBand,
         rise: 0,
         alpha: blend.standingAlpha,
+        cape: this.figureCape(actor, heading, CAPE_HANGING),
       });
     }
   }
@@ -2705,7 +3283,7 @@ export class ArenaScene extends Phaser.Scene {
    * off-hand at their hand anchors, queued to be drawn with its figure.
    * An item not baked yet is none: never a flat mark.
    */
-  private queueHeld(actor: RenderableActor, heading: number): HeldBody {
+  private queueHeld(actor: RenderableActor, heading: number, pose: StackPose): HeldBody {
     const body: HeldBody = {
       weaponId: actor.weaponId,
       offhandId: actor.offhandId,
@@ -2720,7 +3298,35 @@ export class ArenaScene extends Phaser.Scene {
     const accent = teamColour(actor.team);
     const band = characterBand(actor.layer, this.snapshot.structure.layerCount);
     const { x, y } = actor.position;
-    heldSprites(HELD_ITEMS, body, this.heldFrameOf(actor)).forEach((sprite, i) => {
+    const look = this.stackLook(actor);
+    const arms = armLookOf(look);
+    const held = this.heldFrameOf(actor);
+    armSprites(
+      HELD_ITEMS,
+      body,
+      held,
+      look.physique.build,
+      look.physique.height,
+      armMotionOf(pose),
+    ).forEach((sprite) => {
+      const frame = atlas.frame(arms, sprite.key, sprite.hand, heading);
+      if (frame !== undefined) {
+        this.heldDraws.push({
+          id: `${actor.id}#arm-${sprite.hand}`,
+          actor,
+          frame,
+          x: x + sprite.dx * actor.radius,
+          y: y + sprite.dy * actor.radius,
+          depthY: y,
+          band,
+          front: sprite.front,
+          alpha: 1,
+          boost: 1,
+          depth: 0.5,
+        });
+      }
+    });
+    heldSprites(HELD_ITEMS, body, held).forEach((sprite, i) => {
       const frame = atlas.frame({ item: sprite.item, accent }, sprite.key, sprite.hand, heading);
       if (frame !== undefined) {
         this.heldDraws.push({
@@ -2733,6 +3339,8 @@ export class ArenaScene extends Phaser.Scene {
           band,
           front: sprite.front,
           alpha: sprite.alpha,
+          boost: HELD_DISPLAY_BOOST,
+          depth: 1,
         });
       }
     });
@@ -2767,6 +3375,8 @@ export class ArenaScene extends Phaser.Scene {
         band: characterBand(actor.layer, this.snapshot.structure.layerCount),
         front: false,
         alpha: 1,
+        boost: HELD_DISPLAY_BOOST,
+        depth: 1,
       });
     }
   }
@@ -2793,7 +3403,7 @@ export class ArenaScene extends Phaser.Scene {
       } else if (image.frame.name !== frame.name) {
         image.setFrame(frame.name);
       }
-      const size = (actor.radius / frame.radius) * HELD_DISPLAY_BOOST;
+      const size = (actor.radius / frame.radius) * draw.boost;
       const base = renderOrder({ kind: "character", band: draw.band, part: "figure" });
       const depth = base + Math.min(Math.max(draw.depthY * depthPerY, 0), FIGURE_DEPTH_SPAN * 0.99);
       const covered = hiddenAt(this.occluders, actor.layer, draw.x, draw.y);
@@ -2801,7 +3411,7 @@ export class ArenaScene extends Phaser.Scene {
         .setOrigin(frame.pivotX / frame.width, frame.pivotY / frame.height)
         .setDisplaySize(frame.width * size, frame.height * size)
         .setPosition(draw.x, draw.y)
-        .setDepth(depth + (draw.front ? HELD_DEPTH_STEP : -HELD_DEPTH_STEP))
+        .setDepth(depth + (draw.front ? draw.depth : -draw.depth) * HELD_DEPTH_STEP)
         .setTint(this.bodyTint(actor) ?? 0xffffff)
         .setAlpha(draw.alpha)
         .setVisible(!covered);
@@ -3021,7 +3631,14 @@ export class ArenaScene extends Phaser.Scene {
       g.save();
       g.translateCanvas(0, -elevationOf(goal.mark.layer, ground));
       if (goal.mark.kind === "portal") {
-        paintTeleportEntry(g, goal.mark.position, true, this.reducedMotion ? 0 : this.now);
+        paintTeleportEntry(
+          g,
+          goal.mark.position,
+          true,
+          this.reducedMotion ? 0 : this.now,
+          0,
+          undefined,
+        );
         g.restore();
         continue;
       }
@@ -3057,69 +3674,59 @@ export class ArenaScene extends Phaser.Scene {
 
   /**
    * The props (#3326) just over their layer's walls' depth, lit where they
-   * lie: a sleeper on top of a wall, lifted by the layer's height and the
-   * wall's; a parasol (#3332) or the mist gate (#3334) on the layer's
-   * ground, by the layer's alone.
+   * stand: a parasol (#3332), the mist gate (#3334) or the holy chamber
+   * (#4553) on the layer's ground, lifted by the layer's height. The
+   * blessing's ring lies under its body, unlit as a goal is; a carried
+   * relic rides over its carrier's figure.
    */
   private drawProps(): void {
     for (const graphics of this.propGraphics.values()) {
       graphics.clear();
     }
-    const { ground, layerCount } = this.snapshot.structure;
+    const { ground } = this.snapshot.structure;
+    const stone = materialsOf(this.snapshot.structure).decor;
     for (const prop of this.props) {
-      const depth = renderOrder({ kind: "wall-top", layer: prop.layer });
+      const depth = renderOrder(
+        prop.kind === "blessing-ring"
+          ? { kind: "goal-mark", layer: prop.layer }
+          : prop.kind === "carried-relic"
+            ? { kind: "character", part: "badge", band: prop.layer }
+            : { kind: "wall-top", layer: prop.layer },
+      );
       let g = this.propGraphics.get(depth);
       if (g === undefined) {
         g = this.add.graphics().setDepth(depth);
         this.propGraphics.set(depth, g);
       }
-      const onWall = prop.kind === "sleeper" && layerCount > 1;
-      const lift = elevationOf(prop.layer, ground) + (onWall ? WALL_HEIGHT : 0);
+      const lift = elevationOf(prop.layer, ground);
+      if (prop.kind === "blessing-ring") {
+        paintDecor(
+          g,
+          blessingRingCommands(prop.position, this.now, this.reducedMotion),
+          undefined,
+          lift,
+        );
+        continue;
+      }
       const tint = this.tintAt(prop.position, prop.layer);
+      if (prop.kind === "chamber" || prop.kind === "carried-relic") {
+        const art =
+          prop.kind === "chamber"
+            ? chamberCommands(prop, stone, this.now, this.reducedMotion)
+            : carriedRelicCommands(prop.position, stone);
+        paintDecor(g, art, tint, lift);
+        continue;
+      }
       const lit = (colour: number): number =>
         tint === undefined ? colour : multiplyColour(colour, tint);
       const commands: readonly PropCommand[] =
-        prop.kind === "sleeper"
-          ? sleeperCommands(prop.position, prop.facing, this.now, this.reducedMotion)
-          : prop.kind === "mist-gate"
-            ? mistGateCommands(prop.position, this.now, this.reducedMotion)
-            : parasolCommands(prop.position);
+        prop.kind === "mist-gate"
+          ? mistGateCommands(prop.position, this.now, this.reducedMotion)
+          : parasolCommands(prop.position);
       g.save();
       g.translateCanvas(0, -lift);
       for (const command of commands) {
         switch (command.kind) {
-          case "glow":
-            g.fillStyle(command.colour, command.alpha / 2);
-            g.fillCircle(command.at.x, command.at.y, command.radius);
-            g.fillStyle(command.colour, command.alpha);
-            g.fillCircle(command.at.x, command.at.y, command.radius / 2);
-            break;
-          case "body":
-            paintBodyDisc(phaserPainter(g), {
-              x: command.at.x,
-              y: command.at.y,
-              r: command.radius,
-              facing: command.facing,
-              team: command.team,
-              weaponId: undefined,
-              offhandId: undefined,
-              frame: REST_FRAME,
-              cape: undefined,
-              tint,
-            });
-            break;
-          case "z": {
-            const { at, size } = command;
-            const half = size / 2;
-            g.lineStyle(SLEEPER_Z_WIDTH, command.colour, command.alpha);
-            g.beginPath();
-            g.moveTo(at.x - half, at.y - half);
-            g.lineTo(at.x + half, at.y - half);
-            g.lineTo(at.x - half, at.y + half);
-            g.lineTo(at.x + half, at.y + half);
-            g.strokePath();
-            break;
-          }
           case "shape":
             g.fillStyle(lit(command.colour), command.alpha);
             tracePath(g, command.outline);
@@ -3585,7 +4192,8 @@ export class ArenaScene extends Phaser.Scene {
         swingTrail: this.swingTrail(actor, frame),
       };
       const heading = this.figureHeading(actor);
-      const figure = this.stackAtlas?.frame(this.stackLook(actor), heading, this.figurePose(actor));
+      const pose = this.figurePose(actor);
+      const figure = this.stackAtlas?.frame(this.stackLook(actor), heading, pose);
       if (figure === undefined) {
         // Its look is still baking: the flat disc until it is (ADR-0057).
         paintStandingBody(phaserPainter(g), body, phaserPainter(marks));
@@ -3598,8 +4206,9 @@ export class ArenaScene extends Phaser.Scene {
           band: characterBand(actor.layer, this.snapshot.structure.layerCount),
           rise: 0,
           alpha: 1,
+          cape: this.figureCape(actor, heading),
         });
-        held = this.queueHeld(actor, heading);
+        held = this.queueHeld(actor, heading, pose);
       }
       this.drawCastGlow(marks, actor, frame, held);
     }
@@ -3607,10 +4216,7 @@ export class ArenaScene extends Phaser.Scene {
     this.drawBodyRings(g, actor);
     this.drawConditionCues(g, actor);
 
-    if (actor.id === this.snapshot.targetId) {
-      marks.lineStyle(2, TARGET_RING, 1);
-      marks.strokeCircle(x, y, actor.radius + TARGET_RING_OFFSET);
-    }
+    this.drawTargetRing(marks, actor);
     if (actor.id === this.snapshot.calledId) {
       this.drawCallChevron(marks, actor);
     }
@@ -3667,7 +4273,9 @@ export class ArenaScene extends Phaser.Scene {
     }
 
     // A spirit's plate is a wisp (#3306), bobbing, inside a team rim.
-    const bob = look === "spirit" ? spiritBob(this.now, cuePhase(actor.id), this.reducedMotion) : 0;
+    const bob = isSpiritLook(look)
+      ? spiritBob(this.now, cuePhase(actor.id), this.reducedMotion)
+      : 0;
     // Standing, a stacked creature (#4171) is its figure on the team's
     // plate, the figure bobbing as a whole; until its look is baked, the disc.
     const figure =
@@ -3693,10 +4301,11 @@ export class ArenaScene extends Phaser.Scene {
         band: characterBand(actor.layer, this.snapshot.structure.layerCount),
         rise: -bob,
         alpha: 1,
+        cape: undefined,
       });
       return;
     }
-    if (look === "spirit") {
+    if (isSpiritLook(look)) {
       this.drawSpiritWisp(g, actor, y + bob, team);
     } else {
       tracePath(g, creatureOutline(x, y, actor.radius));
@@ -3749,6 +4358,18 @@ export class ArenaScene extends Phaser.Scene {
     tracePath(g, spiritWisp(x, y, r, SPIRIT_CORE_SCALE));
     g.fillStyle(this.lit(SPIRIT_CORE, actor), 1);
     g.fillPath();
+  }
+
+  /**
+   * The ring round your target, the one the server confirmed: gone the
+   * frame after Esc's clear lands (#1151, #4413).
+   */
+  private drawTargetRing(marks: Phaser.GameObjects.Graphics, actor: RenderableActor): void {
+    if (actor.id === this.snapshot.targetId) {
+      const { x, y } = actor.position;
+      marks.lineStyle(2, TARGET_RING, 1);
+      marks.strokeCircle(x, y, actor.radius + TARGET_RING_OFFSET);
+    }
   }
 
   /**
@@ -3859,6 +4480,26 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   /**
+   * `actor`'s cape layer at its drawn `heading` (#4312): swung by its
+   * spring, or hanging still under reduced motion and before its first
+   * step; over the body facing away. `undefined` without a cape, or
+   * while its cape row is baking.
+   */
+  private figureCape(
+    actor: RenderableActor,
+    heading: number,
+    hanging?: CapeDrawState,
+  ): FigureCape | undefined {
+    const facing = bucketFacing(heading);
+    const motion = this.capes.get(actor.id)?.motion;
+    const draw =
+      hanging ??
+      (this.reducedMotion || motion === undefined ? CAPE_HANGING : capeDrawState(motion, facing));
+    const frame = this.stackAtlas?.capeFrame(this.stackLook(actor), heading, draw.state);
+    return frame === undefined ? undefined : { frame, draw, over: capeOver(facing) };
+  }
+
+  /**
    * Whether `actor` moved within `MOVING_SECONDS`, and which way: the
    * snapshot does not move a body every frame, so a frame standing still
    * between two steps is still moving.
@@ -3931,7 +4572,9 @@ export class ArenaScene extends Phaser.Scene {
     const seen = new Set<string>();
     for (const actor of this.drawnActors) {
       seen.add(actor.id);
-      const statuses = actor.dead ? [] : this.knownStatuses(actor.statuses);
+      const statuses = actor.dead
+        ? []
+        : shownStatuses(this.knownStatuses(actor.statuses), actor.creatureLook !== undefined);
       const row = statusRowLayout(
         statuses.length,
         actor.position.x,
@@ -4177,8 +4820,8 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   /**
-   * The glyph before `actor`'s name (#281): shown with the name, greyed with
-   * a corpse's. Its frame and tint are set only when they change, as the
+   * The glyph before `actor`'s name (#281): shown with the name, filled in
+   * its secondary's colour (#4520), greyed with a corpse's. Its frame and tint are set only when they change, as the
    * label's colour is, so a steady frame re-uploads nothing.
    */
   private updateNameGlyph(
@@ -4204,7 +4847,11 @@ export class ArenaScene extends Phaser.Scene {
     if (glyph.frame.name !== frame) {
       glyph.setFrame(frame);
     }
-    const tint = hovered ? HOVER_INK_TINT : actor.dead ? DEAD_INK_TINT : INK_TINT;
+    const tint = hovered
+      ? HOVER_INK_TINT
+      : actor.dead
+        ? DEAD_INK_TINT
+        : professionGlyphTint(actor.secondaryProfession);
     if (glyph.tint !== tint) {
       glyph.setTint(tint);
     }
@@ -4343,12 +4990,6 @@ export class ArenaScene extends Phaser.Scene {
       return;
     }
     g.clear();
-    // Each team's resurrection shrine (#1199): a ring in its side's colour,
-    // under the wards, whether its priest stands or not.
-    for (const shrine of this.snapshot.shrines) {
-      g.lineStyle(2, teamColour(shrine.side), 0.7);
-      g.strokeCircle(shrine.position.x, shrine.position.y, SHRINE_RADIUS);
-    }
     for (const deck of this.deckGroundGraphics.values()) {
       deck.clear();
     }
@@ -4601,7 +5242,8 @@ export class ArenaScene extends Phaser.Scene {
     const shown = new Set<string>();
     const scale = 1 / STACK_BAKE_SCALE;
     const depthPerY = this.arena.height > 0 ? FIGURE_DEPTH_SPAN / this.arena.height : 0;
-    for (const { actor, frame, band, rise, alpha, lying } of this.figures) {
+    const capes = new Set<string>();
+    for (const { actor, frame, band, rise, alpha, lying, cape } of this.figures) {
       const key = lying === undefined ? actor.id : lyingImage(actor.id);
       shown.add(key);
       let image = this.bodyFigures.get(key);
@@ -4638,6 +5280,10 @@ export class ArenaScene extends Phaser.Scene {
         .setTint(covered ? teamColour(actor.team) : (this.bodyTint(actor) ?? 0xffffff))
         .setAlpha((covered ? COVERED_SILHOUETTE_ALPHA : 1) * alpha)
         .setVisible(alpha > 0);
+      if (cape !== undefined) {
+        capes.add(actor.id);
+        this.updateCapeFigure(actor.id, cape, size, { x: at.x, y: at.y - rise }, image);
+      }
     }
     for (const [id, image] of this.bodyFigures) {
       if (shown.has(id)) {
@@ -4650,6 +5296,59 @@ export class ArenaScene extends Phaser.Scene {
         this.bodyFigures.delete(id);
       }
     }
+    for (const [id, image] of this.capeFigures) {
+      if (capes.has(id)) {
+        continue;
+      }
+      if (this.drawnActors.some((actor) => actor.id === id)) {
+        image.setVisible(false);
+      } else {
+        image.destroy();
+        this.capeFigures.delete(id);
+      }
+    }
+  }
+
+  /**
+   * The cape layer of the figure `body` draws, its feet at `feet` (#4312):
+   * hung from its shoulder anchor, turned about it and stretched down from
+   * it as its spring swings, flipped, tinted and faded as its body is, just
+   * over the body facing away and just under it otherwise.
+   */
+  private updateCapeFigure(
+    id: string,
+    cape: FigureCape,
+    size: number,
+    feet: { readonly x: number; readonly y: number },
+    body: Phaser.GameObjects.Image,
+  ): void {
+    const { frame, draw, over } = cape;
+    let image = this.capeFigures.get(id);
+    if (image === undefined) {
+      image = this.add.image(0, 0, this.stackTexture, frame.name);
+      this.capeFigures.set(id, image);
+    }
+    if (image.texture.key !== this.stackTexture) {
+      image.setTexture(this.stackTexture, frame.name);
+    } else if (image.frame.name !== frame.name) {
+      image.setFrame(frame.name);
+    }
+    // Flipped, the anchor is as far the other side of the feet.
+    const anchorX = frame.flipped ? frame.width - frame.anchorX : frame.anchorX;
+    image
+      .setFlipX(frame.flipped)
+      .setOrigin(anchorX / frame.width, frame.anchorY / frame.height)
+      .setDisplaySize(frame.width * size, frame.height * size * draw.scaleY)
+      .setRotation(draw.angle)
+      .setPosition(
+        feet.x + (anchorX - frame.feetX) * size,
+        feet.y + (frame.anchorY - frame.feetY) * size,
+      )
+      .setDepth(body.depth + (over ? CAPE_DEPTH_STEP : -CAPE_DEPTH_STEP))
+      .setTintMode(body.tintMode)
+      .setTint(body.tintTopLeft)
+      .setAlpha(body.alpha)
+      .setVisible(body.visible);
   }
 
   /** The dark disc the glyph rides on, on top of `actor`'s figure (ADR-0057). */
@@ -4875,7 +5574,7 @@ export class ArenaScene extends Phaser.Scene {
         this.buildWaterCells(structure.ground);
       },
       (): void => {
-        this.zoneGroundsOf(structure.zones);
+        this.zoneGroundsOf(structure);
       },
     ];
     void runInSteps(textures, this.schedule, alive)
@@ -4949,7 +5648,7 @@ export class ArenaScene extends Phaser.Scene {
     const line = 1 / next.zoom;
     const palette = arenaPalette(next.structure);
     const { ground } = next.structure;
-    this.drawFloor(palette, line);
+    this.drawFloor(line);
     this.drawGrain(next.structure, palette);
     this.drawOutside(next.structure.bounds, next.lighting);
     this.drawPaving(next.structure);
@@ -4998,6 +5697,7 @@ export class ArenaScene extends Phaser.Scene {
     this.buildWaterCells(ground);
     this.drawPits(next.structure, line, palette);
     const lifts: { readonly frame: LiftFrame; readonly upperLayer: number }[] = [];
+    this.dropLiftPads();
     for (const transition of next.structure.transitions) {
       const lit = litStructurePalette(
         transitionPalette(palette, materialsOf(next.structure).transition[transition.look]),
@@ -5010,6 +5710,7 @@ export class ArenaScene extends Phaser.Scene {
       } else {
         const frame = liftFrame(next.structure, transition, line, lit);
         const upperLayer = Math.max(transition.from, transition.to);
+        this.drawLiftPad(frame, upperLayer, transition, next.lighting);
         liftShaft(this.structureAt({ kind: "ramp", upperLayer }), frame);
         lifts.push({ frame, upperLayer });
       }
@@ -5030,17 +5731,25 @@ export class ArenaScene extends Phaser.Scene {
       graphics.destroy();
     }
     this.decksOverTunnels.clear();
-    for (const sprite of [...this.wallTexturesOverTunnels.values()].flat()) {
+    for (const graphics of [...this.wallsOverTunnels.values()].flat()) {
+      graphics.destroy();
+    }
+    this.wallsOverTunnels.clear();
+    for (const sprite of [
+      ...[...this.wallTexturesOverTunnels.values()].flat(),
+      ...[...this.deckTexturesOverTunnels.values()].flat(),
+    ]) {
       sprite.destroy();
     }
     this.wallTexturesOverTunnels.clear();
+    this.deckTexturesOverTunnels.clear();
     const covers = tunnelCoverBoxes(next.structure);
     // What each wall draws, by layer, for its top's and faces' textures (#3808, #4310).
     const drawnWalls = new Map<number, TexturedWall[]>();
     const drawn = (layer: number, wall: TexturedWall): void => {
       drawnWalls.set(layer, [...(drawnWalls.get(layer) ?? []), wall]);
     };
-    for (const wall of next.walls) {
+    for (const [index, wall] of next.walls.entries()) {
       const held = deckHeldBy(wall, next.structure);
       const g = this.structureAt(
         held === undefined
@@ -5061,16 +5770,16 @@ export class ArenaScene extends Phaser.Scene {
       // A shut secret passage (#3068) is the rock wall it hides in.
       if (isDoor(wall) && wall.look !== "secret") {
         const flat = next.structure.layerCount === 1;
-        const look = wall.look === "door" ? doorPalette(palette) : palette;
+        const look = gatePalette(wall.look, palette);
         // A shut gate over a tunnel fades whole with its cover: it is small (#3418).
-        const shut =
-          over === undefined ? g : this.overTunnel(over, { kind: "wall", layer: wall.layer });
+        const shut = over === undefined ? g : this.wallOverTunnel(over, wall.layer);
         shut.save();
         shut.translateCanvas(0, -base);
         GATE_ART.shut[wall.look](this.gatePainter(shut), wall, {
           height: flat ? 0 : WALL_HEIGHT,
           line,
           palette: litStructurePalette(look, next.lighting, wall, wall.layer),
+          fold: 1,
         });
         shut.restore();
         // Its own art, under the layer's stone: it shuts the stone of a wall behind it.
@@ -5086,6 +5795,21 @@ export class ArenaScene extends Phaser.Scene {
         continue;
       }
       const lit = litStructurePalette(palette, next.lighting, wall, wall.layer);
+      // A rock wall is one rock (#4379), in its own art: it shuts the stone of a wall behind it.
+      // Over a tunnel it draws built, as its pieces fade with the cover (no rock wall is over one).
+      if (wall.rock === true && held === undefined && over === undefined) {
+        const flat = next.structure.layerCount === 1;
+        const box = texturedWall(
+          wall,
+          flat ? 0 : base,
+          flat ? 0 : base + WALL_HEIGHT,
+          lit,
+          undefined,
+        );
+        this.paintRockWall(g, box, index, line, next.lighting, materialsOf(next.structure).decor);
+        drawn(wall.layer, box);
+        continue;
+      }
       if (next.structure.layerCount === 1) {
         this.drawFlatWall(g, wall, line, lit);
         drawn(wall.layer, texturedWall(wall, 0, 0, lit, undefined));
@@ -5184,20 +5908,20 @@ export class ArenaScene extends Phaser.Scene {
       this.drawDropOff(dropOff, ground, line);
     }
     this.mapOccluders = occludersOf(next.walls, next.structure);
-    this.occluders = seenFrom(this.mapOccluders, this.viewerTunnels);
+    this.occluders = [
+      ...seenFrom(this.mapOccluders, this.viewerTunnels),
+      ...this.objectOccluders(),
+    ];
     this.drawnMap = next;
     this.drawDecor(next.structure, next.walls, next.lighting);
     this.staticCull.capture([
       ...(this.floorLines === undefined ? [] : [this.floorLines]),
       g,
       ...this.structureGraphics.values(),
-      ...[...this.tunnelCovers.values()].flatMap(({ ground, lines, seam }) => [
-        ground,
-        lines,
-        seam,
-      ]),
+      ...[...this.tunnelCovers.values()].flatMap(({ ground, seam }) => [ground, seam]),
       ...[...this.waterOverTunnels.values()].map(({ surface }) => surface),
       ...[...this.decksOverTunnels.values()].flat(),
+      ...[...this.wallsOverTunnels.values()].flat(),
       ...this.coversDrawn.flatMap(({ graphics }) =>
         graphics instanceof Phaser.GameObjects.Graphics ? [graphics] : [],
       ),
@@ -5285,7 +6009,7 @@ export class ArenaScene extends Phaser.Scene {
    * The ground over the tunnel the local body is in, and the paving, decks,
    * walls and breakables on it (#3272, #3352, #3418), cut away (#3234): they fade to `TUNNEL_CUTAWAY_ALPHA` and stop
    * hiding whoever is in that tunnel, and fade back in once the body leaves. At once under reduced
-   * motion.
+   * motion. Its walls also fade while its outline shows (#4544), so the outline is never under them.
    */
   private cutAwayTunnels(dt: number): void {
     const self = this.snapshot.actors.find(({ team }) => team === "self");
@@ -5298,28 +6022,52 @@ export class ArenaScene extends Phaser.Scene {
       [...inside].some((id) => !this.viewerTunnels.has(id))
     ) {
       this.viewerTunnels = inside;
-      this.occluders = seenFrom(this.mapOccluders, inside);
+      this.occluders = [...seenFrom(this.mapOccluders, inside), ...this.objectOccluders()];
     }
     const step = this.reducedMotion ? 1 : (dt * (1 - TUNNEL_CUTAWAY_ALPHA)) / TUNNEL_CUTAWAY_FADE;
-    for (const [at, { ground, seam, grain, lines }] of this.tunnelCovers) {
+    const outlined = visibleTunnelOutlines(
+      this.snapshot.structure,
+      this.alt?.held() === true,
+      this.heldBelow(),
+    );
+    for (const [at, { ground, seam, grain }] of this.tunnelCovers) {
       const target = inside.has(at) ? TUNNEL_CUTAWAY_ALPHA : 1;
       const alpha = ground.alpha;
       if (alpha !== target) {
         const next =
           alpha < target ? Math.min(target, alpha + step) : Math.max(target, alpha - step);
         ground.setAlpha(next);
-        seam.setAlpha(next);
-        lines.setAlpha(next);
         grain.forEach((piece) => piece.setAlpha(next));
       }
+      // The outline is its own (#4402): only on demand, whoever is inside.
+      const tunnel = this.snapshot.structure.tunnels[at];
+      const shown = tunnel !== undefined && outlined.includes(tunnel);
+      const outline = fadeTunnelOutline(seam.alpha, shown, dt, this.reducedMotion);
+      seam.setAlpha(outline);
+      seam.visible = outline > 0;
       for (const piece of this.pavingDrawn?.overTunnels.get(at) ?? []) {
         piece.setAlpha(ground.alpha);
       }
       for (const piece of this.decksOverTunnels.get(at) ?? []) {
         piece.setAlpha(ground.alpha);
       }
-      for (const sprite of this.wallTexturesOverTunnels.get(at) ?? []) {
+      for (const sprite of this.deckTexturesOverTunnels.get(at) ?? []) {
         sprite.setAlpha(ground.alpha);
+      }
+      // A wall over it also fades while its outline shows (#4544), so the
+      // outline is not under it; what is under the ground over it stays hidden.
+      const walls = [
+        ...(this.wallsOverTunnels.get(at) ?? []),
+        ...(this.wallTexturesOverTunnels.get(at) ?? []),
+      ];
+      const wallTarget = inside.has(at) || shown ? TUNNEL_CUTAWAY_ALPHA : 1;
+      const wallAlpha = walls[0]?.alpha ?? wallTarget;
+      if (wallAlpha !== wallTarget) {
+        const next =
+          wallAlpha < wallTarget
+            ? Math.min(wallTarget, wallAlpha + step)
+            : Math.max(wallTarget, wallAlpha - step);
+        walls.forEach((piece) => piece.setAlpha(next));
       }
       const water = this.waterOverTunnels.get(at);
       water?.surface.setAlpha(ground.alpha);
@@ -5651,19 +6399,53 @@ export class ArenaScene extends Phaser.Scene {
     for (const graphics of this.liftGraphics.values()) {
       graphics.clear();
     }
+    const sun = this.snapshot.structure.lighting?.sun;
     this.liftFrames.forEach(({ frame, upperLayer }, at) => {
-      const lift = this.snapshot.lifts[at];
-      if (lift === undefined) {
-        return;
-      }
+      // No state for it yet (the menu fight, a preview, the first frames):
+      // the platform rests at its foot, never an empty pad (#4380).
+      const lift = this.snapshot.lifts[at] ?? LIFT_AT_REST;
       const depth = renderOrder({ kind: "lift", upperLayer });
       let graphics = this.liftGraphics.get(depth);
       if (graphics === undefined) {
         graphics = this.add.graphics().setDepth(depth);
         this.liftGraphics.set(depth, graphics);
       }
-      liftPlatform(graphics, frame, lift);
+      // Thrown from the top of its rise, as a deck one layer up throws its own (#4479).
+      const shadow =
+        sun === undefined ? { x: 0, y: 0 } : sunShadowOffset(sun, frame.head - frame.foot);
+      liftPlatform(graphics, frame, lift, shadow);
     });
+  }
+
+  /**
+   * A lift's landing pad (#4380): the baked paving stone over its box,
+   * lit where it stands as its structure's colours are, under its rim and
+   * frame. Dropped when the map is drawn again.
+   */
+  private drawLiftPad(
+    frame: LiftFrame,
+    upperLayer: number,
+    transition: MapStructure["transitions"][number],
+    lighting: MapLighting | undefined,
+  ): void {
+    const { left, top, right, bottom, foot } = frame;
+    const pad = this.tiledSprite(
+      { x: left, y: top - foot, w: right - left, h: bottom - top },
+      this.surface().paving,
+      renderOrder({ kind: "lift-pad", upperLayer }),
+    );
+    if (lighting !== undefined) {
+      pad.setTint(structureTint(lighting, transition.area, transition.from));
+    }
+    this.liftPads.push(pad);
+  }
+
+  /** Drops the lifts' landing pads, if any. */
+  private dropLiftPads(): void {
+    for (const pad of this.liftPads) {
+      pad.destroy();
+    }
+    this.liftPads = [];
   }
 
   /** The static graphics at `item`'s place in the draw order. */
@@ -5907,6 +6689,13 @@ export class ArenaScene extends Phaser.Scene {
     return graphics;
   }
 
+  /** Graphics of its own for a wall over `tunnel`, at its layer's wall depth (#4544). */
+  private wallOverTunnel(tunnel: number, layer: number): Phaser.GameObjects.Graphics {
+    const graphics = this.add.graphics().setDepth(renderOrder({ kind: "wall", layer }));
+    this.wallsOverTunnels.set(tunnel, [...(this.wallsOverTunnels.get(tunnel) ?? []), graphics]);
+    return graphics;
+  }
+
   /**
    * The graphics `deck`'s top draws in: its layer's, or its own for a top
    * walked under, faded as an overhang is while a body is under it (#3312).
@@ -5953,11 +6742,10 @@ export class ArenaScene extends Phaser.Scene {
    * so it covers them, each tunnel's seam over its paving (#3236).
    */
   private drawPits(structure: MapStructure, line: number, palette: ArenaPalette): void {
-    for (const [at, { ground, seam, grain, lines }] of this.tunnelCovers) {
+    for (const [at, { ground, seam, grain }] of this.tunnelCovers) {
       if (at >= structure.tunnels.length) {
         ground.destroy();
         seam.destroy();
-        lines.destroy();
         grain.forEach((piece) => {
           piece.destroy();
         });
@@ -5992,7 +6780,7 @@ export class ArenaScene extends Phaser.Scene {
       this.fillFan(pit, drawing.floor);
       pit.fillStyle(pitWall(palette), 1);
       this.fillFan(pit, drawing.farWall);
-      pit.fillStyle(TUNNEL_MOUTH, 1);
+      pit.fillStyle(tunnelMouth(palette), 1);
       for (const mouth of drawing.mouths) {
         this.fillFan(pit, mouth);
       }
@@ -6001,7 +6789,7 @@ export class ArenaScene extends Phaser.Scene {
       for (const passage of drawing.passages) {
         this.fillFan(pit, passage);
       }
-      this.drawGroundPatch(cover, lipLines, drawing.lip, line, palette);
+      this.drawGroundPatch(cover, drawing.lip, palette);
       this.lipGrain.push(...this.groundPatchGrain(drawing.lip, structure, palette, "lip-grain"));
       lipLines.lineStyle(line, palette.wallStroke, 1);
       this.strokeShape(lipLines, each.footprint);
@@ -6012,23 +6800,23 @@ export class ArenaScene extends Phaser.Scene {
         const deckLayer = structure.ground;
         drawn = {
           ground: this.add.graphics().setDepth(renderOrder({ kind: "tunnel-cover", deckLayer })),
-          seam: this.add.graphics().setDepth(renderOrder({ kind: "tunnel-seam", deckLayer })),
-          grain: [],
-          lines: this.add
+          seam: this.add
             .graphics()
-            .setDepth(renderOrder({ kind: "tunnel-grain", deckLayer, part: "lines" })),
+            .setDepth(renderOrder({ kind: "tunnel-seam", deckLayer }))
+            .setAlpha(0)
+            .setVisible(false),
+          grain: [],
         };
         this.tunnelCovers.set(at, drawn);
       }
       drawn.ground.clear();
       drawn.seam.clear();
-      drawn.lines.clear();
       drawn.grain.forEach((piece) => {
         piece.destroy();
       });
       drawn.grain = [];
       for (const piece of tunnelCover(structure, tunnel)) {
-        this.drawGroundPatch(drawn.ground, drawn.lines, piece, line, palette);
+        this.drawGroundPatch(drawn.ground, piece, palette);
         for (const grain of this.groundPatchGrain(piece, structure, palette, "tunnel-grain")) {
           drawn.grain.push(grain.setAlpha(drawn.ground.alpha));
         }
@@ -6038,10 +6826,10 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   /**
-   * The seam a covered tunnel shows on the ground (#3236): a recessed edge,
-   * dark with its lit lip inside, and grating slots along its middle, all in
-   * the biome's rock, so from above it reads as a passage running under.
-   * Each hole its shafts go down by (#3329) is rimmed the same way.
+   * The outline a covered tunnel shows while Alt is held (#3236, #4402):
+   * one line where a body in it is drawn, and grating slots along its
+   * middle, in the biome's rock, so from above it reads as a passage
+   * running under. Each hole its shafts go down by (#3329) is left open.
    */
   private drawTunnelSeam(
     g: Phaser.GameObjects.Graphics,
@@ -6050,17 +6838,13 @@ export class ArenaScene extends Phaser.Scene {
     line: number,
     palette: ArenaPalette,
   ): void {
-    const seam = tunnelSeam(structure, tunnel, (line * TUNNEL_SEAM_WIDTH) / 2);
-    g.lineStyle(line * TUNNEL_SEAM_WIDTH, palette.wallFace, 1);
+    const seam = tunnelOutline(structure, tunnel);
+    g.lineStyle(line * TUNNEL_OUTLINE_WIDTH, palette.wallLit, 1);
     for (const { from, to } of seam.edges) {
       g.lineBetween(from.x, from.y, to.x, to.y);
     }
-    g.lineStyle(line, palette.wallLit, 0.8);
-    for (const { from, to } of seam.lips) {
-      g.lineBetween(from.x, from.y, to.x, to.y);
-    }
     for (const slot of seam.slots) {
-      g.fillStyle(TUNNEL_MOUTH, 1);
+      g.fillStyle(tunnelMouth(palette), 1);
       this.fillFan(g, slot);
       g.lineStyle(line * WALL_LIT_WIDTH, palette.wallFace, 1);
       const [nw, ne, se, sw] = slot;
@@ -6103,7 +6887,10 @@ export class ArenaScene extends Phaser.Scene {
     const ys = outline.map(({ y }) => y);
     const [left, top] = [Math.min(...xs), Math.min(...ys)];
     const [width, height] = [Math.max(...xs) - left, Math.max(...ys) - top];
-    const depth = renderOrder({ kind, deckLayer: structure.ground, part: "grain" });
+    const deckLayer = structure.ground;
+    const depth = renderOrder(
+      kind === "tunnel-grain" ? { kind, deckLayer } : { kind, deckLayer, part: "grain" },
+    );
     return [
       this.groundQuad(left, top, width, height).setDepth(depth),
       this.add
@@ -6114,15 +6901,10 @@ export class ArenaScene extends Phaser.Scene {
     ];
   }
 
-  /**
-   * The floor over the box `outline`, as `drawFloor` draws it there, and
-   * its grid on `lines`, which draws over the patch's grain (#3484).
-   */
+  /** The floor over the box `outline`, as `drawFloor` draws it there. */
   private drawGroundPatch(
     g: Phaser.GameObjects.Graphics,
-    lines: Phaser.GameObjects.Graphics,
     outline: readonly Vec2[],
-    line: number,
     palette: ArenaPalette,
   ): void {
     const xs = outline.map(({ x }) => x);
@@ -6131,16 +6913,6 @@ export class ArenaScene extends Phaser.Scene {
     const [top, bottom] = [Math.min(...ys), Math.max(...ys)];
     g.fillStyle(palette.floor ?? 0, 1);
     g.fillRect(left, top, right - left, bottom - top);
-    if (palette.grid === undefined) {
-      return;
-    }
-    lines.lineStyle(line, palette.grid, 1);
-    for (let x = Math.ceil(left / GRID_STEP) * GRID_STEP; x <= right; x += GRID_STEP) {
-      lines.lineBetween(x, top, x, bottom);
-    }
-    for (let y = Math.ceil(top / GRID_STEP) * GRID_STEP; y <= bottom; y += GRID_STEP) {
-      lines.lineBetween(left, y, right, y);
-    }
   }
 
   /**
@@ -6199,6 +6971,49 @@ export class ArenaScene extends Phaser.Scene {
     this.strokeShape(g, wall);
   }
 
+  /**
+   * A rock wall (#4379) as one rock: `rockWallArt` of its top and faces
+   * in the biome's boulder stone, lit by the light where it stands as a
+   * textured wall is. Drawn once with the map.
+   */
+  private paintRockWall(
+    g: Phaser.GameObjects.Graphics,
+    box: TexturedWall,
+    seed: number,
+    line: number,
+    lighting: MapLighting | undefined,
+    tones: RockTones,
+  ): void {
+    const { wall, top, drawn, shades } = box;
+    const light = lighting === undefined ? 0xffffff : structureTint(lighting, wall, wall.layer);
+    const art = rockWallArt(
+      {
+        outline: shapeOutline(wall).map(({ x, y }) => ({ x, y: y - top })),
+        triangles: drawn.top,
+      },
+      drawn.faces.map((polygon, at) => ({ polygon, shades: shades[at] ?? [] })),
+      seed,
+      tones,
+    );
+    for (const { points, colours } of art.fills) {
+      shadeFan(
+        g,
+        points,
+        colours.map((colour) => multiplyColour(colour, light)),
+      );
+    }
+    for (const { points, colour, width, closed } of art.lines) {
+      g.lineStyle(line * width, multiplyColour(colour, light), 1);
+      const ends = closed ? points.length : points.length - 1;
+      for (let at = 0; at < ends; at += 1) {
+        const [from, to] = [points[at], points[(at + 1) % points.length]];
+        if (from !== undefined && to !== undefined) {
+          g.lineBetween(from.x, from.y, to.x, to.y);
+        }
+      }
+    }
+  }
+
   /** A wall with height: its front face, its top, and a lit edge along the top's front. */
   private drawWallBox(
     g: Phaser.GameObjects.Graphics,
@@ -6237,7 +7052,7 @@ export class ArenaScene extends Phaser.Scene {
     const triangles = shapeTriangles(wall);
     for (const { tunnel, box } of pieces) {
       const painter = clippedPainter(
-        tunnel === undefined ? g : this.overTunnel(tunnel, { kind: "wall", layer: wall.layer }),
+        tunnel === undefined ? g : this.wallOverTunnel(tunnel, wall.layer),
         box,
       );
       painter.fillStyle(palette.wallFace, 1);
@@ -6359,7 +7174,7 @@ export class ArenaScene extends Phaser.Scene {
         if (group === undefined) {
           this.wallTextures.push(...sprites, ...faded);
         } else {
-          this.decksOverTunnels.set(group, [...(this.decksOverTunnels.get(group) ?? []), ...faded]);
+          this.wallsOverTunnels.set(group, [...(this.wallsOverTunnels.get(group) ?? []), ...faded]);
           this.wallTexturesOverTunnels.set(group, [
             ...(this.wallTexturesOverTunnels.get(group) ?? []),
             ...sprites,
@@ -6444,8 +7259,8 @@ export class ArenaScene extends Phaser.Scene {
         overhang: 1,
       });
     } else if (tunnel !== undefined) {
-      this.wallTexturesOverTunnels.set(tunnel, [
-        ...(this.wallTexturesOverTunnels.get(tunnel) ?? []),
+      this.deckTexturesOverTunnels.set(tunnel, [
+        ...(this.deckTexturesOverTunnels.get(tunnel) ?? []),
         sprite,
       ]);
     } else {
@@ -6513,29 +7328,47 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   /**
-   * The floor's grid, under the water and the ward circles on it (#2984),
-   * over the floor `drawGrain` lays in its material (#4309). On a map with
-   * a ground outline (#3066) its edge is traced over both. The grid and
-   * the edge are on `floorLines`, over the floor's grain (#3484).
+   * The floor's edge, under the water and the ward circles on it (#2984),
+   * over the floor `drawGrain` lays in its material (#4309): the arena's
+   * rectangle edged in `wall-stroke`, or on a map with a ground outline
+   * (#3066) that outline traced. It is on `floorLines`, over the floor's
+   * grain (#3484).
    */
-  private drawFloor(palette: ArenaPalette, line: number): void {
+  private drawFloor(line: number): void {
     const lines = this.floorLines;
     if (lines === undefined) {
       return;
     }
     lines.clear();
     const { bounds } = this.snapshot.structure;
-    this.drawGrid(lines, line, palette);
-    if (bounds.kind === "outline") {
+    if (bounds.kind === "rect") {
+      const { width, height } = this.arena;
+      lines.lineStyle(line, WALL_STROKE, 1);
+      lines.strokeRect(0, 0, width, height);
+    } else {
       paintOutsideEdge(
         {
           lineStyle: (width, colour, alpha) => lines.lineStyle(width, colour, alpha),
           strokeOutline: (points) => {
             this.strokeShape(lines, { kind: "polygon", points });
           },
+          strokeLine: (points) => {
+            lines.strokePoints(
+              points.map((p) => new Phaser.Math.Vector2(p.x, p.y)),
+              false,
+            );
+          },
+          fillStyle: (colour, alpha) => lines.fillStyle(colour, alpha),
+          fillPolygon: (points) => {
+            lines.fillPoints(
+              points.map((p) => new Phaser.Math.Vector2(p.x, p.y)),
+              true,
+            );
+          },
         },
         bounds.outside,
         bounds.outline,
+        bounds.rim,
       );
     }
   }
@@ -6561,7 +7394,7 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   /**
-   * The ground's floor and dressing (#3484, #4309), under its grid: the
+   * The ground's floor and dressing (#3484, #4309), under its edge: the
    * floor in its baked material, one quad over the arena, then sprites
    * tiled from the world's origin with the biome's dressing, over the
    * boxes no deck that is up draws over opaque (#3671), and on a map with
@@ -6842,7 +7675,7 @@ export class ArenaScene extends Phaser.Scene {
     }
     const line = 1 / (this.view?.zoom ?? 1);
     const { zones, ground } = this.snapshot.structure;
-    const grounds = this.zoneGroundsOf(zones);
+    const grounds = this.zoneGroundsOf(this.snapshot.structure);
     for (const [index, zone] of zones.entries()) {
       let g = this.zoneGraphics.get(zone.layer);
       if (g === undefined) {
@@ -6858,16 +7691,25 @@ export class ArenaScene extends Phaser.Scene {
       g.save();
       g.translateCanvas(moved.x, moved.y - lift);
       const painted = grounds[index];
-      if (painted !== undefined) {
-        const { left, top } = painted.art.bounds;
-        const alpha = zoneGroundAlpha(painted.art, look, this.now, this.reducedMotion);
+      if (painted === undefined) {
+        // Until its material is baked, or for good if the bake failed, a
+        // zone stands in as its flat fill: never unseen lava (#4311).
+        g.fillStyle(look.fill, zoneFillAlpha(look, this.now, this.reducedMotion));
+        this.fillShape(g, zone.area);
+      } else {
+        const { left, top } = painted.material.bounds;
+        const { art } = painted;
+        const alpha =
+          art === undefined ? 1 : zoneGroundAlpha(art, look, this.now, this.reducedMotion);
         painted.image.setPosition(left + moved.x, top + moved.y - lift).setAlpha(alpha);
         if (painted.caustics !== undefined) {
           painted.caustics.shader.setPosition(left + moved.x, top + moved.y - lift);
           painted.caustics.uniforms.time = this.reducedMotion ? 0 : this.now;
           painted.caustics.uniforms.alpha = alpha;
         }
-        paintZoneMotion(this.zoneMotionPainter(g), painted.art, line, this.now, this.reducedMotion);
+        if (art !== undefined) {
+          paintZoneMotion(this.zoneMotionPainter(g), art, line, this.now, this.reducedMotion);
+        }
       }
       // A timed or moving hazard (#3029) is drawn by its phase on the match
       // clock, where its path has taken it: the host strikes by the same.
@@ -6885,16 +7727,19 @@ export class ArenaScene extends Phaser.Scene {
           ...pathMotionAt(zone.path, clock),
         });
       }
-      const edgeScale = ZONE_RULES[zone.kind].trigger === "strike" ? strikeEdgeScale(phase) : 1;
-      // A zone with a ground is drawn by its rounded outline, its shadow under its edge (#4037).
+      // A zone ends in its material, with no line (Q224, #4311): only a
+      // strike telegraphing or striking is ringed, as that ring is gameplay.
       const drawn: RenderableShape =
-        painted === undefined ? zone.area : { kind: "polygon", points: painted.art.outline };
-      if (painted !== undefined) {
-        paintZoneShadow(this.zoneMotionPainter(g), painted.art.outline, line);
+        painted === undefined ? zone.area : { kind: "polygon", points: painted.material.outline };
+      if (zoneRinged(zone.kind, phase)) {
+        // A boulder's edge stays faint: the rock is what is seen coming.
+        g.lineStyle(
+          ZONE_EDGE_WIDTH * strikeEdgeScale(phase) * line,
+          look.edge,
+          hazard === "boulder" ? 0.4 : 1,
+        );
+        this.strokeShape(g, drawn);
       }
-      // A boulder's edge stays faint: the rock is what is seen coming.
-      g.lineStyle(ZONE_EDGE_WIDTH * edgeScale * line, look.edge, hazard === "boulder" ? 0.4 : 1);
-      this.strokeShape(g, drawn);
       if (zone.kind === "draining-spire") {
         this.drawSpire(g, drawn, line);
       }
@@ -7007,21 +7852,39 @@ export class ArenaScene extends Phaser.Scene {
    * once: a kind still drawn flat has none. Made again only when the map's
    * zones change.
    */
-  private zoneGroundsOf(zones: readonly MapZone[]): readonly (ZoneGround | undefined)[] {
-    if (this.zoneGrounds?.zones === zones) {
+  private zoneGroundsOf(structure: MapStructure): readonly (ZoneGround | undefined)[] {
+    const { zones, water, ground } = structure;
+    if (this.zoneGrounds?.zones === zones && this.zoneGrounds.water === water) {
       return this.zoneGrounds.grounds;
     }
     this.dropZoneGrounds();
     const grounds = zones.map((zone, index) => {
-      const art = zoneArtOf(zone, index);
-      if (art === undefined) {
+      const material = zoneMaterialOf(zone, index);
+      const bake = this.zoneBakes.get(zoneMaterialKey(material));
+      if (bake === undefined) {
         return undefined;
       }
+      const art = zoneArtOf(zone, index);
       const depth = renderOrder({ kind: "zone", layer: zone.layer, part: "ground" });
-      const ground = this.paintGround(art, 0, depth, true);
-      return { art, ...ground, caustics: this.zoneCausticsOf(art, zone.layer, ground.key) };
+      const ground = this.materialGround(material, bake, depth);
+      const caustics =
+        art === undefined ? undefined : this.zoneCausticsOf(art, material, zone.layer, ground.key);
+      return { material, art, ...ground, caustics };
     });
-    this.zoneGrounds = { zones, grounds };
+    // A bank is still and stays where its water is: placed once, on its layer.
+    const shores = water.flatMap((body, index) => {
+      const material = shoreMaterialOf(body, index);
+      const bake =
+        material === undefined ? undefined : this.zoneBakes.get(zoneMaterialKey(material));
+      if (material === undefined || bake === undefined) {
+        return [];
+      }
+      const depth = renderOrder({ kind: "water", layer: body.layer, part: "shore" });
+      const shore = this.materialGround(material, bake, depth);
+      shore.image.y -= elevationOf(body.layer, ground);
+      return [shore];
+    });
+    this.zoneGrounds = { zones, water, grounds, shores };
     return grounds;
   }
 
@@ -7033,6 +7896,7 @@ export class ArenaScene extends Phaser.Scene {
    */
   private zoneCausticsOf(
     art: ZoneArt,
+    material: ZoneMaterialArt,
     layer: number,
     ground: string,
   ): ZoneCausticsDraw | undefined {
@@ -7041,7 +7905,7 @@ export class ArenaScene extends Phaser.Scene {
       return undefined;
     }
     const { colour, cell, strength } = ZONE_CAUSTICS[liquid];
-    const { left, top, width, height } = art.bounds;
+    const { left, top, width, height } = material.bounds;
     const uniforms = { time: 0, alpha: 1 };
     const shader = this.add
       .shader(
@@ -7075,16 +7939,36 @@ export class ArenaScene extends Phaser.Scene {
     return { shader, uniforms };
   }
 
+  /** A zone's material, baked in the worker (#4311), as an image at `depth` over its bounds. */
+  private materialGround(
+    material: ZoneMaterialArt,
+    bake: ZoneBake,
+    depth: number,
+  ): { readonly image: Phaser.GameObjects.Image; readonly key: string } {
+    const key = `zone-ground-${String(zoneGroundTextures)}`;
+    zoneGroundTextures += 1;
+    const texture = this.textures.createCanvas(key, bake.width, bake.height);
+    if (texture === null) {
+      throw new Error("zones: could not create a zone's ground");
+    }
+    texture.context.putImageData(new ImageData(bake.data, bake.width, bake.height), 0, 0);
+    texture.refresh();
+    const image = this.add
+      .image(material.bounds.left, material.bounds.top, key)
+      .setOrigin(0, 0)
+      .setScale(1 / bake.scale)
+      .setDepth(depth);
+    return { image, key };
+  }
+
   /**
    * `art`'s still ground painted once onto a canvas texture of its own,
-   * as an image `lift` world units up at `depth`: a zone's, with its
-   * `relief` (#4037), or lava paving's (#3245), without.
+   * as an image `lift` world units up at `depth`: lava paving's (#3245).
    */
   private paintGround(
     art: ZoneArt,
     lift: number,
     depth: number,
-    relief: boolean,
   ): { readonly image: Phaser.GameObjects.Image; readonly key: string } {
     const { width, height } = art.bounds;
     const scale = Math.min(ZONE_TEXTURE_SCALE, ZONE_TEXTURE_MAX_SIDE / Math.max(1, width, height));
@@ -7099,9 +7983,6 @@ export class ArenaScene extends Phaser.Scene {
       throw new Error("zones: could not create a zone's ground");
     }
     paintZoneGround(texture.context, art, scale);
-    if (relief) {
-      paintZoneRelief(texture.context, art, scale);
-    }
     texture.refresh();
     const image = this.add
       .image(art.bounds.left, art.bounds.top - lift, key)
@@ -7136,9 +8017,11 @@ export class ArenaScene extends Phaser.Scene {
     this.dropGrain();
     this.dropZoneGrounds();
     this.dropWallTextures();
+    this.dropLiftPads();
     this.dropPaving();
     this.dropDecorBake();
     this.leverFlips.clear();
+    this.gatesOpenedAt.clear();
     this.footsteps.clear();
     this.waterFx.clear();
     this.alt?.dispose();
@@ -7170,7 +8053,6 @@ export class ArenaScene extends Phaser.Scene {
           groundArtOf("lava", paving.area, index),
           elevationOf(paving.layer, structure.ground),
           renderOrder({ kind: "paving", layer: paving.layer }),
-          false,
         ),
       );
     const covers = structure.tunnels.flatMap((tunnel, at) =>
@@ -7265,6 +8147,10 @@ export class ArenaScene extends Phaser.Scene {
         this.textures.remove(painted.key);
         painted.caustics?.shader.destroy();
       }
+    }
+    for (const shore of this.zoneGrounds?.shores ?? []) {
+      shore.image.destroy();
+      this.textures.remove(shore.key);
     }
     this.zoneGrounds = undefined;
   }
@@ -7497,46 +8383,6 @@ export class ArenaScene extends Phaser.Scene {
         outline.map((a, k) => [a, outline[(k + 1) % outline.length] ?? a] as const),
     };
   }
-
-  /**
-   * The grid over the arena's bounds, not the screen: over its rectangle,
-   * edged in `wall-stroke`, or inside its outline (#3066), whose edge the
-   * outside draws. Past either is `bg` or the outside. A ground not
-   * laid in tiles, as river ice is not, has no grid.
-   */
-  private drawGrid(g: Phaser.GameObjects.Graphics, line: number, palette: ArenaPalette): void {
-    const { width, height } = this.arena;
-    const { bounds } = this.snapshot.structure;
-    const { grid } = palette;
-    if (bounds.kind === "outline") {
-      if (grid === undefined) {
-        return;
-      }
-      g.lineStyle(line, grid, 1);
-      for (let x = 0; x <= width; x += GRID_STEP) {
-        for (const [from, to] of insideRuns(bounds.outline, "x", x)) {
-          g.lineBetween(x, from, x, to);
-        }
-      }
-      for (let y = 0; y <= height; y += GRID_STEP) {
-        for (const [from, to] of insideRuns(bounds.outline, "y", y)) {
-          g.lineBetween(from, y, to, y);
-        }
-      }
-      return;
-    }
-    if (grid !== undefined) {
-      g.lineStyle(line, grid, 1);
-      for (let x = 0; x <= width; x += GRID_STEP) {
-        g.lineBetween(x, 0, x, height);
-      }
-      for (let y = 0; y <= height; y += GRID_STEP) {
-        g.lineBetween(0, y, width, y);
-      }
-    }
-    g.lineStyle(line, WALL_STROKE, 1);
-    g.strokeRect(0, 0, width, height);
-  }
 }
 
 /** Fills convex `polygon` as a fan of triangles. */
@@ -7589,7 +8435,7 @@ function greyOf(share: number): number {
  * bright each corner of each of its faces is, where its top is, and its
  * lit colours.
  */
-interface TexturedWall {
+export interface TexturedWall {
   readonly drawn: DrawnWall;
   /** Per face in `drawn.faces`, per corner: `faceShades`. */
   readonly shades: readonly (readonly number[])[];
@@ -7600,9 +8446,10 @@ interface TexturedWall {
 
 /**
  * What a wall standing from lift `base` to `top` draws, through `piece`'s
- * box when it is split over tunnels: its front faces, and its top.
+ * box when it is split over tunnels: its front faces, and its top. A rock
+ * wall (#4379) is one rock in its own art, so not in the stone's stencil.
  */
-function texturedWall(
+export function texturedWall(
   wall: RenderableWall,
   base: number,
   top: number,
@@ -7625,7 +8472,7 @@ function texturedWall(
     shades: faces.map(({ shades }) => shades),
     drawn: {
       group: piece?.tunnel,
-      textured: true,
+      textured: wall.rock !== true,
       faces: faces.map(({ polygon }) => polygon),
       top: cut(
         shapeTriangles(wall).map((corners) => corners.map(({ x, y }) => ({ x, y: y - top }))),
@@ -7893,32 +8740,6 @@ export type {
   RenderableWall,
 } from "./arena-snapshot.js";
 export { EMPTY_SNAPSHOT, actorAtPoint, healthFraction, teamColour } from "./arena-snapshot.js";
-
-/**
- * The `width` × `height` of `context`'s canvas at `fromX`, `fromY` drawn
- * at `toX`, `toY` mirrored left to right (#4308), by way of `scratch`: a
- * canvas drawn into itself is copied whole first, a figure atlas each frame.
- */
-function mirrorRect(
-  context: CanvasRenderingContext2D,
-  scratch: HTMLCanvasElement,
-  fromX: number,
-  fromY: number,
-  toX: number,
-  toY: number,
-  width: number,
-  height: number,
-): void {
-  if (scratch.width < width || scratch.height < height) {
-    [scratch.width, scratch.height] = [width, height];
-  }
-  scratch.getContext("2d")?.putImageData(context.getImageData(fromX, fromY, width, height), 0, 0);
-  context.save();
-  context.translate(toX + width, toY);
-  context.scale(-1, 1);
-  context.drawImage(scratch, 0, 0, width, height, 0, 0, width, height);
-  context.restore();
-}
 
 /**
  * The liquid cells' tile in `look`'s cell colour at its alpha (#4058),

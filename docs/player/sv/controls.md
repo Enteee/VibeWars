@@ -46,6 +46,7 @@ Dessa tangenter är fasta:
 
 - **Vänsterklicka** på marken för att gå dit. Utan Shift går vänsterknappen bara.
 - På kartor med upphöjda plattformar går ett vänsterklick till ytan du ser, och **Alt + vänsterklick** till marken under den. En ring under markören markerar en plattform, en streckad ring marken. Över en tunnel går ett vänsterklick till den nivå du är på. **Alt + vänsterklick** går aldrig ovanför den nivå du står på: från marken går det ner i tunneln, och i en tunnel stannar det där.
+- Håll in **Alt** för att se tunnlarna under marken.
 
 ![En hel ring markerar ett klick på däcket, en streckad ring ett klick på marken under det](../img/alt-click.png)
 
@@ -85,6 +86,7 @@ På en telefon eller surfplatta, i en match och på träningsplatsen:
   strax bredvid en karaktär hittar den ändå. Ett tryck på dig själv går till
   den platsen, eller väljer det flaggställe eller den spak du står på.
 - **Tryck och håll** för att gå till marken under en avsats eller bro, som Alt+klick.
+- **Tryck och håll** visar också tunnlarna under marken.
 - **Dra** med ett finger för att se dig omkring; släpp, så glider vyn
   tillbaka till dig. **Nyp** för att zooma.
 - **Tryck** på en förmåga i fältet för att använda den på ditt mål.
@@ -100,6 +102,8 @@ skärmens andra knappar in i **☰**; bara dess huvudknapp står kvar utanför.
 ⚙ öppnar Alternativ som ett fönster under raden, med skärmen kvar bakom; Esc, × eller ett klick utanför stänger det.
 [?] öppnar Hjälp på samma sätt, som ett fönster under den med sina sidor listade längs vänsterkanten; en match fortsätter bakom.
 Hjälp stängs med fönstrets ×, Esc, ett klick utanför, eller ett nytt tryck på [?].
+
+I Chrome eller Edge gör ett kort tryck på Esc i helskärm det Esc gör i spelet; håll ned Esc för att lämna helskärm. I andra webbläsare lämnar Esc den, och ⛶ tar tillbaka den.
 
 **Dela en beat med din lobby.** I beat-redigeraren (♪, sedan **Ändra**)
 skickar **Dela med lobbyn** det du har skrivit, sparat eller inte, till

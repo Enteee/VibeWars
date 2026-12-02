@@ -33,6 +33,19 @@ puncte, un obiectiv din afara ecranului sau de sub HUD primește o săgeată con
 la marginea ecranului: suportul sau un sanctuar în culoarea proprietarului, gri dacă
 nu e al nimănui, altarul în auriu. Săgeata plină a unui jucător se desenează peste ea.
 
+Pe teren, fiecare obiectiv își arată starea. Un steag este un drapel în culoarea
+echipei sale, cu forma echipei sale pe el; o relicvă este o urnă de piatră a cărei
+gemă se aprinde în culoarea purtătorului, cu forma acelei echipe pe urnă. Un purtător
+are sub el un inel în culoarea echipei sale, iar un steag sau o relicvă lăsată zace pe
+o parte într-un inel care pulsează. Suportul de steag e din piatră gri cât timp e gol;
+ținut, locașurile lui strălucesc în culoarea deținătorului, iar un arc în jurul lui se
+umple în sensul acelor de ceasornic spre impulsul de 2 minute. Vârful altarului e gri
+cât timp nu îl deține nimeni și strălucește în culoarea deținătorului, cu forma
+deținătorului pe față. Sanctuarul de înviere al unei echipe strălucește în culoarea și
+forma ei. Un inel țâșnește din suport când arcul i se umple, din altar când i se schimbă
+deținătorul și dintr-un sanctuar când își readuce morții. Dacă sistemul tău cere
+mișcare redusă, nimic nu se leagănă, nu respiră și nu clipește.
+
 Un meci începe cu fiecare echipă ținută laolaltă în zona ei de start: poți merge oriunde în interiorul ei și poți folosi orice abilitate, așa că pregătește farmece, posturi, spirite sau protecții înainte să se deschidă porțile; cealaltă echipă este ținută departe, în propria zonă de start. Energia și Viața se regenerează cât aștepți, iar boții se pregătesc și ei. Un zid sclipitor în jurul zonei de start a echipei tale arată până unde poți merge. Un rând sus numără jucătorii care au încărcat meciul. Când l-au încărcat toți, numără invers 10 secunde și meciul începe, iar odată cu el și ceasul său. Un jucător care nu l-a încărcat după 20 de secunde nu este așteptat: numărătoarea începe fără el și se poate alătura și mai târziu.
 
 ## Anihilare
@@ -248,7 +261,9 @@ nimeni, iar un sanctuar deținut de cineva doar se golește înapoi la neutru. U
 deținut de altă echipă e mai întâi golit la neutru, apoi umplut pentru tine, așa că
 durează de două ori mai mult. Dacă pleci, progresul rămâne unde era; un sanctuar pe
 care îl deții rămâne al tău până îl ia un inamic. Sanctuarele apar pe busolă ca □ în
-culoarea proprietarului.
+culoarea proprietarului, clipind în cea a cuceritorului cât timp unul e cucerit. În
+afara ecranului, o săgeată la margine arată spre fiecare, cu semnul proprietarului și
+cât de departe e cucerit.
 
 La fiecare 30 de secunde, fiecare sanctuar deținut de echipa ta marchează un punct, iar
 un mesaj și un sunet anunță ce a marcat fiecare parte. La fiecare 60 de secunde de pe
@@ -262,9 +277,18 @@ puncte; la egalitate de puncte, cea care ține mai multe sanctuare, apoi echipa 
 fost ultima singură în frunte, iar dacă nu a fost niciuna, e remiză. Uciderile nu aduc
 puncte.
 
-Fiecare sanctuar este un cerc pe sol în culoarea proprietarului, gri cât timp nu e al
-nimănui, cu un arc în jur care arată cât de departe a ajuns cel care îl cucerește.
-Tabela de scor arată punctele, ale tale primele, și ceasul.
+Fiecare sanctuar este un soclu de piatră care poartă un vas de cristal, într-un cerc
+pe sol care arată unde contează să stai. Un sanctuar al nimănui e gri și stins,
+într-un cerc de piatră palid. Cât timp o echipă îl cucerește, vasul se umple de jos
+în culoarea acelei echipe, un fascicul de lumină se ridică din el, iar un arc în
+jurul cercului arată cât de departe a ajuns; golirea îl golește la fel. Când echipele
+de pe el se anulează reciproc, nimic nu se mișcă: marginea vasului și cercul devin
+dungi în culorile lor sub un ✕. Un sanctuar cu proprietar strălucește în culoarea
+proprietarului, respirând încet, cu o lumină blândă în interiorul cercului, și se
+aprinde puternic când își schimbă stăpânul. Culoarea nu e niciodată singurul indiciu:
+semnul echipei tale e ●, al inamicului ▲, iar al unei a treia echipe ◆, pe fața unui
+sanctuar pe care echipa îl deține și deasupra unuia pe care îl cucerește. Tabela de
+scor arată punctele, ale tale primele, și ceasul.
 
 Boții se împrăștie pe sanctuarele pe care echipa ta nu le deține încă și stau pe ele
 până sunt cucerite. Un inamic aflat la distanță de vrajă nu îi trage de acolo: urcă pe
@@ -293,7 +317,7 @@ doar hărțile făcute pentru acea mărime, iar o mărime nepotrivită pentru ha
 lobby-ul la prima hartă potrivită. Nu coboară niciodată sub numărul de jucători al unei
 părți, iar o parte cu atâția jucători câți spune mărimea echipei nu mai primește pe
 nimeni. Un 1v1 listează toate personajele tale, cu membrii de echipă etichetați cu echipa
-lor: dă clic pe unul ca să-l joci sau așteaptă și joacă personajul activ. **Ieși** din
+lor, cel activ marcat: dă clic pe unul ca să-l joci. **Ieși** din
 echipa ta te scoate din ea fără să părăsești lobby-ul. Un grup la coadă
 ([Caută meci](getting-started.md#găzduiește-un-meci-sau-intră-într-unul) la Arenă de
 echipe, Ascensiunea Eroilor sau GvG) primește un Lobby de echipă doar al părții lui, de
@@ -302,8 +326,11 @@ câți sunt în grup; boții ocupă locurile pe care nu le revendică nimeni. C�
 coadă, poți răsfoi celelalte moduri: grupul își păstrează modul și mărimea până iese din
 coadă. La Arenă de echipe și GvG, un grup care a așteptat 30 s joacă încălziri contra
 boților, tot la coadă, până se găsește o echipă
-([încălziri](getting-started.md#găzduiește-un-meci-sau-intră-într-unul)). Fiecare etapă durează 30 de secunde și se încheie mai devreme când toți cei din
-Lobby-ul de echipă sunt gata. Votul și ocuparea unui loc te marchează ca fiind gata.
+([încălziri](getting-started.md#găzduiește-un-meci-sau-intră-într-unul)).
+După ce toți din grup au părăsit o încălzire, aceasta se încheie și nu începe alta de la
+sine: gazda apasă **Începe încălzirea acum** ca să joace încă una.
+Fiecare etapă se încheie când toți cei din Lobby-ul de echipă sunt gata, oricât ar
+dura: nu există ceas. Votul și ocuparea unui loc te marchează ca fiind gata.
 
 ![Arenă de echipe: săgețile pentru mărimea echipei la baza barei și echipa lobby-ului tău, căreia i te alături](../img/team-arena-1.png)
 
@@ -311,18 +338,22 @@ Lobby-ul de echipă sunt gata. Votul și ocuparea unui loc te marchează ca fiin
 
 **Vot.** Oricine dintr-o parte poate propune un Build de echipă de exact mărimea acelei
 părți, câte o propunere de persoană. Buildurile tale se deschid din fila **Buildurile
-tale de echipă** din dreapta: caută-le după nume, dă clic pe unul ca să-i vezi membrii,
-apoi **Propune acest build**; pe al tău, **Retrage propunerea**. Esc o închide. Sunt
+tale de echipă** din dreapta: caută-le după nume și dă clic pe unul ca să-l propui, sau
+din nou pe cel propus de tine ca să-l retragi. **Editează**, lângă fiecare, îl deschide
+în Constructorul de echipe cât timp îți păstrezi locul: Salvează sau Înapoi te întoarce
+în lobby, iar salvarea buildului propus de tine îl propune din nou așa cum este acum. Esc
+închide sertarul. Sunt
 listate doar Buildurile tale de echipă de acea mărime și fără probleme; sertarul spune
 câte de alte mărimi lasă deoparte. Oricine poate vota una dintre propunerile părții lui,
-inclusiv pe a sa. Fiecare propunere este o carte care arată fiecare membru cu armele în
+inclusiv pe a sa, sau **Echipă presetată aleatorie**, mereu ultima carte, chiar și când
+nu a propus nimeni nimic. Fiecare propunere este o carte care arată fiecare membru cu armele în
 mâini, cu abilitățile lui, și inițialele celor care au votat-o: dă clic pe o carte ca să
 votezi sau pe alta ca să-ți schimbi votul; un vot nu poate fi retras. Nu se propune nimic
 în locul tău: meniul doar creează și editează Builduri de echipă. O propunere nouă o
 înlocuiește pe cea veche, iar voturile pentru ea revin la zero. Câștigă cele mai multe
 voturi. La egalitate decide votul căpitanului: gazda în partea gazdei, primul intrat în
-cealaltă. Cu propuneri și fără voturi, se alege una la întâmplare. Fără nicio propunere,
-partea joacă o echipă presetată aleatorie de mărimea ei, de felul celei cu care te face
+cealaltă. Altfel, se alege la întâmplare una dintre cele la egalitate. Dacă câștigă
+Echipă presetată aleatorie sau partea nu are niciun jucător, partea joacă o echipă presetată aleatorie de mărimea ei, de felul celei cu care te face
 să începi Constructor de echipe; o parte de una singură joacă un build de început
 aleatoriu. Un grup de la coadă al cărui plan de echipă nu e acceptat (un loc lipsă, un
 build ilegal) joacă și el o echipă presetată aleatorie, iar i se spune asta când începe
@@ -331,12 +362,13 @@ Nicio parte nu vede propunerile, voturile sau alegerea celeilalte.
 
 **Revendicare.** Personajele buildului ales sunt locuri, fiecare fiind personajul cu
 armele deasupra abilităților: dă clic pe un loc liber ca să-l iei sau pe altul liber ca
-să te muți, primul venit, primul servit, câte unul de persoană. Cine nu a revendicat
-nimic îl primește pe primul liber, iar boții le joacă pe celelalte, sub numele
+să te muți, primul venit, primul servit, câte unul de persoană. Revendicarea așteaptă până
+când fiecare jucător are un loc, iar boții le joacă pe celelalte, sub numele
 personajului lor. Apoi meciul pornește sau un grup de la coadă intră la coadă.
 
 Cine pleacă în timpul Lobby-ului de echipă își lasă personajul unui bot, așa că partea
-își păstrează mărimea. Cine intră atunci doar privește.
+își păstrează mărimea, iar etapa nu îl mai așteaptă. Pe cine își pierde conexiunea îl
+așteaptă 30 de secunde, apoi se consideră că a plecat. Cine intră atunci doar privește.
 
 După un meci de echipă de la coadă, câștigătorii intră din nou singuri la coadă după 20
 de secunde, iar învinșii (și la o remiză) se întorc la meniu; meciul unui lobby cu cod
@@ -473,9 +505,13 @@ toți nu este publicat. Înregistrările sunt raportate de gazdă, așa că o ga
 una; nimic nu le verifică față de meci.
 
 Le vezi pe pagina **Meciuri**, sub Constructor de echipe: cele mai recente 50 din ultimele 7 zile, cele mai noi
-primele, iar cele noi apar pe măsură ce se joacă. Un rând înseamnă o linie: jucătorii
-fiecărei echipe ca pictograma clasei lor principale (ține cursorul pentru nume), două
-echipe sau trei, câștigătoarea subliniată, plus harta, durata și când. Fiecare rând este
+primele, iar cele noi apar pe măsură ce se joacă. Un rând înseamnă o linie: oamenii
+care au jucat, fiecare ca sigiliul său și pictograma clasei sale principale, fără nume
+și fără boți. Câștigătorii vin primii, subliniați, apoi un separator și învinșii,
+estompați; la egalitate fiecare echipă apare pe rând. O parte cu mai mulți decât încap
+se termină în **+N** pentru restul: unul pe parte pe telefon, mai mulți pe măsură ce rândul se lărgește, până la opt.
+Apoi harta, durata și când; pe telefon
+durata rămâne pentru rândul deschis, iar când se scurtează la 5m sau 2h. Fiecare rând este
 marcat **raportat de gazdă**. Dă clic pe unul ca să vezi echipele, câte o filă pentru
 fiecare, a câștigătoarei prima: cartea echipei. **Clonează** copiază o echipă dintr-un
 meci terminat în Buildurile tale de echipă, cu buildul fiecărui jucător sub numele lui, și

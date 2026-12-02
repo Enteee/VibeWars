@@ -101,6 +101,7 @@ export {
   circleIntersectsSegment,
   closestPointOnSegment,
   distancePointToSegment,
+  distancePointToSegmentXY,
   distanceSegmentToSegment,
   distanceWithinRange,
   firstHit,
@@ -268,6 +269,8 @@ export type {
   CreatureLook,
   GroundEffect,
   MatchLayers,
+  MatchMapFields,
+  CreatureSpecOptions,
   MatchSimulationOptions,
   Participant,
   ParticipantSpec,
@@ -284,11 +287,13 @@ export {
   MAX_MAP_CREATURES,
   companionMode,
   creatureAuraRadius,
+  creatureSpec,
   MAX_GROUND_EFFECTS,
   MatchSimulation,
   walkableAreas,
 } from "./match/simulation.js";
 export { deckBlocksSight, rampRims, UPHILL, type Uphill } from "./match/layer-rules.js";
+export { sharedLayeredNavGraph } from "./match/nav-cache.js";
 export type { CorpseCandidate } from "./match/corpses.js";
 export { isFreshCorpse, nearestFreshCorpse } from "./match/corpses.js";
 export {

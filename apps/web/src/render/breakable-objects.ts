@@ -13,6 +13,12 @@ import { elevationOf } from "./render-order.js";
  * server keeps its health; the client only shows it.
  */
 
+/** A breakable that is a target on a post (#4527), not a wall: roped to the bridge it lowers. */
+export interface BreakableTarget {
+  /** The middle of the gate it opens, which its rope runs to; none if it opens none. */
+  readonly rope: Vec2 | undefined;
+}
+
 /** A breakable wall, standing or crumbled. */
 export interface RenderableBreakable {
   /** What a click on it targets: `breakable-<id>`. */
@@ -25,6 +31,10 @@ export interface RenderableBreakable {
   /** 0 once it has crumbled: then rubble, and nothing to click. */
   readonly health: number;
   readonly maxHealth: number;
+  /** A target (#4527) draws as one; a wall's is none. */
+  readonly target: BreakableTarget | undefined;
+  /** Whether it is a statue (#4581): drawn so, never cracked or felled. */
+  readonly statue: boolean;
 }
 
 /**
@@ -47,10 +57,14 @@ export function breakableSeed(id: string): number {
 /**
  * Every breakable wall, with its health as `health` gives it; `[]` on a
  * map without them. One the snapshot has not reached yet stands whole.
+ * `targets`, in the map's order, says which are targets (#4527): the
+ * wire's breakables carry none; `statues` which are statues (#4581).
  */
 export function renderableBreakables(
   breakables: readonly BreakableDescriptor[],
   health: readonly number[],
+  targets: readonly (BreakableTarget | undefined)[],
+  statues: readonly boolean[],
 ): RenderableBreakable[] {
   return breakables.map(({ id, layer, wall, maxHealth }, at) => ({
     id: breakableTargetId(id),
@@ -59,6 +73,8 @@ export function renderableBreakables(
     outline: shapeOutline(wall),
     health: health[at] ?? maxHealth,
     maxHealth,
+    target: targets[at],
+    statue: statues[at] === true,
   }));
 }
 

@@ -32,6 +32,20 @@ sasaran yang di luar layar atau tertutup HUD mendapat panah bergaris tepi di
 tepi layar: tiang atau kuil dalam warna pemiliknya, abu-abu kalau
 belum dimiliki siapa pun, altar dalam warna emas. Panah terisi milik pemain digambar di atasnya.
 
+Di medan, setiap sasaran menunjukkan keadaannya. Bendera adalah panji
+dalam warna timnya dengan bentuk timnya di atasnya; relik adalah guci batu yang
+permatanya menyala dalam warna pembawanya, dengan bentuk tim itu di guci. Pembawa
+punya cincin dalam warna timnya di bawahnya, dan bendera atau relik yang jatuh
+tergeletak miring di dalam cincin yang berdenyut. Tiang bendera berupa batu abu-abu
+selama kosong; saat dikuasai, soketnya menyala dalam warna penguasanya dan sebuah
+busur di sekelilingnya terisi searah jarum jam menuju dorongan 2 menit. Puncak
+altar abu-abu selama tak ada yang menguasainya, dan menyala dalam warna penguasa
+dengan bentuk penguasa di bagian depannya. Kuil kebangkitan setiap tim menyala
+dalam warna dan bentuknya. Sebuah cincin memancar keluar dari tiang saat busurnya
+penuh, dari altar saat penguasanya berganti, dan dari kuil saat kuil itu
+menghidupkan kembali yang mati. Jika sistemmu menyalakan gerakan yang dikurangi,
+tidak ada yang bergoyang, bernapas, atau berkedip.
+
 Pertandingan dibuka dengan setiap tim ditahan bersama di area awalnya: kamu bisa berjalan ke mana saja di dalamnya dan memakai skill apa pun, jadi siapkan berkah, kuda-kuda, roh, atau pelindung sebelum gerbang terbuka; tim lawan ditahan jauh di area awalnya sendiri. Energi dan Darah pulih selama kamu menunggu, dan bot juga bersiap. Dinding berkilau di sekitar area awal timmu menunjukkan seberapa jauh kamu bisa pergi. Satu baris di atas menghitung pemain yang sudah selesai memuat pertandingan. Begitu semua selesai memuat, baris itu menghitung mundur 10 detik dan pertandingan dimulai, beserta jamnya. Pemain yang belum selesai memuat setelah 20 detik tidak ditunggu: hitung mundur dimulai tanpanya, dan ia masih bisa bergabung nanti.
 
 ## Pemusnahan
@@ -254,8 +268,9 @@ dua tim lain itu lebih banyak, tak ada yang merebut, dan kuil yang dimiliki siap
 hanya dikuras kembali menjadi netral. Kuil yang dimiliki tim lain dikuras dulu menjadi
 netral, lalu diisi untukmu, jadi merebutnya butuh waktu dua kali lipat. Kalau kamu
 pergi, kemajuannya tetap di tempatnya; kuil yang kamu miliki tetap milikmu
-sampai musuh merebutnya. Kuil tampil di kompas sebagai □ dalam warna
-pemiliknya.
+sampai musuh merebutnya. Kuil tampil di kompas sebagai □ dalam warna pemiliknya, berkedip dalam
+warna perebutnya selama sedang direbut. Di luar layar, panah di tepi menunjuk ke masing-masing,
+dengan tanda pemiliknya dan seberapa jauh ia direbut.
 
 Setiap 30 detik, setiap kuil yang dimiliki timmu mencetak satu poin, dan sebuah notifikasi
 dan suara mengumumkan poin yang dicetak setiap pihak. Setiap 60 detik waktu laga, anggota timmu yang mati bangkit di kuil markasmu dengan Darah dan Energi penuh, bahkan kalau ada musuh berdiri di sana, kecuali moral mereka sudah di titik terendah. Papan skor menghitung mundur ke gelombang berikutnya. Setiap kematian mengurangi moral, dan hantu bangkit pada gelombang yang sama, di tempatnya sendiri.
@@ -264,10 +279,16 @@ langsung menang. Pemusnahan tim tidak mengakhiri laga, tapi tim yang semua pemai
 sama, tim yang menguasai lebih banyak kuil, lalu tim yang terakhir unggul
 sendirian, dan kalau tak pernah ada, hasilnya seri. Kill tidak memberi poin.
 
-Setiap kuil adalah lingkaran di tanah dalam warna pemiliknya, abu-abu selama
-belum dimiliki siapa pun, dengan busur di sekelilingnya yang menunjukkan seberapa jauh kemajuannya bagi
-siapa pun yang sedang merebutnya. Papan skor menampilkan poin, milikmu lebih dulu, dan
-waktu.
+Setiap kuil adalah alas batu yang membawa bejana kristal, di dalam lingkaran di tanah yang menunjukkan
+di mana berdiri dihitung. Kuil yang belum dimiliki siapa pun berwarna abu-abu tanpa cahaya dalam
+lingkaran batu yang samar. Selama sebuah tim merebutnya, bejana terisi dari bawah dengan warna tim itu,
+seberkas cahaya naik darinya, dan busur di sekeliling lingkaran menunjukkan seberapa jauh kemajuannya;
+pengurasan mengosongkannya dengan cara yang sama. Saat tim-tim di atasnya saling meniadakan, tidak
+ada yang bergerak: bibir bejana dan lingkarannya berubah menjadi garis-garis warna mereka di bawah ✕.
+Kuil yang dimiliki bersinar dalam warna pemiliknya, berdenyut pelan, dengan cahaya lembut di dalam
+lingkarannya, dan menyala terang saat berpindah tangan. Warna tidak pernah menjadi satu-satunya
+petunjuk: tanda timmu ●, musuh ▲, dan tim ketiga ◆, di bagian depan kuil yang dimiliki tim itu dan di
+atas kuil yang sedang direbutnya. Papan skor menampilkan poin, milikmu lebih dulu, dan waktu.
 
 Bot menyebar ke kuil-kuil yang belum dimiliki timmu dan berdiri
 di sana sampai kuil itu direbut. Musuh dalam jangkauan mantra tidak memancing mereka
@@ -295,7 +316,7 @@ di atas tim, hanya menampilkan peta yang dibuat untuk ukuran itu, dan ukuran yan
 memindahkan lobi ke peta pertama yang cocok. Ukurannya tidak pernah di bawah jumlah pemain
 satu sisi, dan sisi yang pemainnya sebanyak ukuran tim tidak menerima
 siapa pun lagi. Laga 1v1 menampilkan semua karaktermu, anggota tim diberi label dengan
-timnya: klik salah satunya untuk memainkannya, atau tunggu dan mainkan karakter aktifmu.
+timnya, karakter aktifmu ditandai: klik salah satunya untuk memainkannya.
 **Keluar** di timmu
 mengeluarkanmu dari tim tanpa meninggalkan lobi.
 Party yang mengantre ([Cari lawan](getting-started.md#menjadi-host-atau-bergabung-ke-laga)
@@ -307,8 +328,11 @@ mode dan ukurannya sampai keluar dari antrean.
 Di Arena Tim dan GvG, party yang sudah menunggu 30 detik memainkan pemanasan
 melawan bot, tetap di antrean, sampai tim ditemukan
 ([pemanasan](getting-started.md#menjadi-host-atau-bergabung-ke-laga)).
-Setiap tahap berlangsung 30 detik dan berakhir lebih cepat begitu semua orang di Lobi
-Tim siap. Memberi suara dan mengambil kursi menandaimu siap.
+Begitu semua orang di party sudah keluar dari pemanasan, pemanasan itu berakhir
+dan tidak ada yang baru dimulai sendiri: host menekan
+**Mulai pemanasan sekarang** untuk memainkan satu lagi.
+Setiap tahap berakhir begitu semua orang di Lobi Tim siap, berapa pun
+lamanya: tidak ada batas waktu. Memberi suara dan mengambil kursi menandaimu siap.
 
 ![Arena Tim: panah ukuran tim di bagian bawah rel, dan tim lobimu untuk bergabung](../img/team-arena-1.png)
 
@@ -316,20 +340,22 @@ Tim siap. Memberi suara dan mengambil kursi menandaimu siap.
 
 **Voting.** Siapa pun di sebuah sisi boleh mengusulkan Build Tim yang ukurannya persis sama dengan
 ukuran sisinya, satu usulan per orang. Build Tim-mu terbuka dari tab **Build
-Timmu** di kanan: cari berdasarkan nama, klik salah satunya untuk melihat
-anggotanya, lalu **Usulkan build ini**; pada usulanmu, **Tarik
-usulan**. Esc menutupnya. Hanya Build Tim-mu dengan ukuran itu dan
+Timmu** di kanan: cari berdasarkan nama, dan klik salah satunya untuk mengusulkannya, atau klik
+lagi usulanmu untuk menariknya. **Ubah**, di samping masing-masing, membukanya di Pembuat Tim
+sementara kursimu tetap kamu pegang: Simpan atau Kembali membawamu kembali ke lobi, dan menyimpan
+build yang kamu usulkan akan mengusulkannya lagi seperti sekarang. Esc menutup laci itu. Hanya Build Tim-mu dengan ukuran itu dan
 tanpa masalah yang ditampilkan; laci itu menyebutkan berapa banyak build ukuran lain yang
 tidak ditampilkan. Siapa pun boleh memberi suara untuk salah satu usulan
-sisinya, termasuk usulannya sendiri. Setiap usulan adalah kartu
+sisinya, termasuk usulannya sendiri, atau untuk **Tim preset acak**,
+selalu kartu terakhir, bahkan saat tak ada yang mengusulkan. Setiap usulan adalah kartu
 yang menampilkan setiap anggota memegang senjatanya, dengan skill-skillnya, dan
 inisial siapa saja yang memilihnya: klik kartu untuk memberi suara, atau kartu lain untuk
 mengubah suaramu; suara tidak bisa ditarik kembali. Tak ada yang diusulkan untukmu: menu hanya
 membuat dan mengedit Build Tim. Usulan baru menggantikan usulan lamamu, dan
 suara untuknya kembali nol. Suara terbanyak menang. Kalau seri, suara
 kapten yang menentukan: host di sisi host, yang paling awal
-bergabung di sisi lain. Kalau ada usulan tapi tak ada suara, satu dipilih secara acak.
-Kalau tak ada usulan, sisi itu memainkan tim preset acak seukurannya, jenis
+bergabung di sisi lain. Selain itu, satu dari yang seri dipilih secara acak.
+Kalau Tim preset acak menang, atau sisi itu tak punya pemain, sisi itu memainkan tim preset acak seukurannya, jenis
 yang diberikan Pembuat Tim di awal; sisi berisi satu orang memainkan build awal
 acak. Party yang mengantre dan rencana timnya tidak diterima (kursi kosong, build
 ilegal) juga memainkan tim preset acak, dan diberi tahu soal itu saat
@@ -338,12 +364,14 @@ Tak ada sisi yang melihat usulan, suara, atau pilihan sisi lain.
 
 **Klaim.** Karakter-karakter dari build terpilih adalah kursi, masing-masing berupa karakter
 yang memegang senjatanya di atas skill-skillnya: klik kursi kosong
-untuk mengambilnya, atau kursi kosong lain untuk pindah, siapa cepat dia dapat, satu per orang. Siapa pun yang tidak mengklaim apa-apa mendapat kursi kosong pertama, dan
+untuk mengambilnya, atau kursi kosong lain untuk pindah, siapa cepat dia dapat, satu per orang. Klaim menunggu sampai setiap pemain punya kursi, dan
 bot memainkan sisanya, dengan nama karakternya. Lalu laga dimulai, atau party yang mengantre
 masuk ke antrean.
 
 Siapa pun yang keluar selama Lobi Tim menyerahkan karakternya kepada bot,
-jadi sisi itu tetap pada ukurannya. Orang yang bergabung saat itu hanya menonton.
+jadi sisi itu tetap pada ukurannya, dan tahap itu tidak lagi menunggunya.
+Orang yang kehilangan koneksi ditunggu 30 detik, lalu
+dianggap sudah keluar. Orang yang bergabung saat itu hanya menonton.
 
 Setelah laga tim dari antrean, pemenangnya otomatis mengantre lagi setelah
 20 detik, dan yang kalah (seri juga) kembali ke menu; laga dari lobi
@@ -449,9 +477,12 @@ salah mencatat; tak ada yang mencocokkannya dengan laga.
 
 Lihat di halaman **Laga**, di bawah Pembuat Tim: 50 terbaru dari 7 hari terakhir,
 yang terbaru di depan, dengan yang baru muncul seiring dimainkan. Satu baris adalah satu
-garis: pemain setiap tim sebagai ikon profesi utama mereka (arahkan kursor untuk
-melihat nama), dua tim atau tiga, pemenang digarisbawahi, serta peta,
-durasi dan waktunya. Setiap baris ditandai **laporan host**. Klik salah satunya untuk
+garis: manusia yang bermain, masing-masing sebagai signet dan ikon profesi utama
+mereka, tanpa nama dan tanpa bot. Pemenang di depan, digarisbawahi, lalu pembatas
+dan yang kalah, diredupkan; hasil seri menampilkan setiap tim bergiliran. Sisi
+yang lebih banyak dari yang muat diakhiri **+N** untuk sisanya: satu per sisi di
+ponsel, lebih banyak saat baris melebar, hingga delapan. Lalu peta, durasi dan waktunya; di ponsel
+durasi ditinggalkan untuk baris yang dibuka dan waktunya dipersingkat menjadi 5m atau 2j. Setiap baris ditandai **laporan host**. Klik salah satunya untuk
 melihat tim-timnya, satu tab per tim, pemenang lebih dulu: kartu tim. **Klon** menyalin tim dari
 laga yang sudah selesai ke Build Tim-mu, build setiap pemain dengan
 nama mereka, lalu membukanya. Di sisi 1v1, Klon menyimpan build pemain itu sebagai karakter baru lalu membukanya, karena Build Tim berukuran 2, 4 atau 8.

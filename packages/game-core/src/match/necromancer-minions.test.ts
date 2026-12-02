@@ -2,12 +2,18 @@ import { describe, expect, it } from "vitest";
 
 import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
-import { FLESH_GOLEM } from "../skills/catalog/shared.js";
+import { FLESH_GOLEM, SHAMBLING_HORROR } from "../skills/catalog/shared.js";
 import type { CombatEvent } from "../skills/effects.js";
 import { magnitudeAtRank, resolveMagnitudeAtRanks } from "../skills/scaling.js";
 import { distance, vec2, type Vec2 } from "../vec2.js";
 import type { CombatLogEntry } from "./combat-log.js";
-import { MatchSimulation, type Participant, type ParticipantSpec } from "./simulation.js";
+import { MASTERLESS_TEAM } from "./minions.js";
+import {
+  MatchSimulation,
+  creatureSpec,
+  type Participant,
+  type ParticipantSpec,
+} from "./simulation.js";
 import { NO_RANKS } from "../skills/status.js";
 
 /**
@@ -351,5 +357,67 @@ describe("Putrid Flesh and Feast for the Dead (#1836)", () => {
       false,
     );
     expect(events).toContainEqual({ kind: "creature-destroyed", targetId: shambling.id });
+  });
+});
+
+describe("a map's minion (#4554)", () => {
+  /** A leader `l` on team 0, and a Shambling Horror of `band`'s on its team, at its heel. */
+  function band(
+    team: number,
+    ownerId: string | undefined,
+  ): { sim: MatchSimulation; horror: Participant } {
+    const sim = new MatchSimulation({
+      seed: "map-minion",
+      participants: [spec("l", 0, vec2(0, 0), { skillBar: [] })],
+    });
+    const horror = sim.add(
+      creatureSpec(SHAMBLING_HORROR, {
+        id: "band/0",
+        team,
+        ownerId,
+        leaderId: ownerId === undefined && team !== MASTERLESS_TEAM ? "l" : undefined,
+        facing: 0,
+        skillId: undefined,
+        at: vec2(40, 0),
+        layer: 0,
+        ranks: new Map([[DEATH_MAGIC, 12]]),
+        companion: false,
+        summonedAtTick: 0,
+      }),
+    );
+    return { sim, horror };
+  }
+
+  it("does not rot, unowned on a real team", () => {
+    const { sim, horror } = band(0, undefined);
+    stepFor(sim, 10);
+    expect(horror.combatant.health).toBe(horror.combatant.maxHealth);
+  });
+
+  it("rots when it is someone's, and when it is masterless", () => {
+    for (const { sim, horror } of [band(0, "l"), band(MASTERLESS_TEAM, undefined)]) {
+      stepFor(sim, 10);
+      expect(horror.combatant.health).toBeLessThan(horror.combatant.maxHealth);
+    }
+  });
+
+  it("follows its leader", () => {
+    const { sim, horror } = band(0, undefined);
+    sim.walkTo("l", vec2(600, 0));
+    stepFor(sim, 6);
+    expect(distance(horror.position, get(sim, "l").position)).toBeLessThan(200);
+  });
+
+  it("stands its Jagged Horror up on its team, after the same leader, unowned", () => {
+    const { sim, horror } = band(0, undefined);
+    kill(sim, horror.id);
+    stepFor(sim, DT);
+    const jagged = [...sim.participants()].find(
+      (participant) => participant.creature?.name === "Jagged Horror",
+    );
+    expect(jagged?.combatant.team).toBe(0);
+    expect(jagged?.creature?.ownerId).toBeUndefined();
+    expect(jagged?.creature?.leaderId).toBe("l");
+    expect(jagged?.combatant.maxHealth).toBe(320);
   });
 });

@@ -19,6 +19,7 @@ import {
 import { swingRibbon } from "../render/cosmetic-trail.js";
 import { STACK_HEADINGS, bucketFacing, stackPose } from "../render/sprite-stack.js";
 import { WEAPON_MOTION, type WeaponMotion } from "../render/weapon-pose.js";
+import { professionGlyphTint } from "../render/profession-colours.js";
 import type { FigureLook } from "./character-card.js";
 import {
   canvasPainter,
@@ -217,7 +218,9 @@ export function createCosmeticsPreview(
 
   let shown: FigureLook | undefined;
   let glyph: HTMLImageElement | undefined;
-  let tinted: { readonly pixels: number; readonly canvas: HTMLCanvasElement } | undefined;
+  let tinted:
+    | { readonly pixels: number; readonly colour: number; readonly canvas: HTMLCanvasElement }
+    | undefined;
   /** The professions whose outfit is worn (#4175): none until known or picked, the bare body's. */
   let wearing: Omit<FigureWearing, "physique"> = { primary: undefined, secondary: undefined };
   /** The profession whose glyph is worn: the last asked for wins, however the loads finish. */
@@ -345,7 +348,7 @@ export function createCosmeticsPreview(
       cosmetics: worn,
     };
     trails.step([ground], dt, still);
-    stepCapeMotion(cape, dt, { x: position.x, y: position.y, r: BODY_RADIUS, vx, vy });
+    stepCapeMotion(cape, dt, { x: position.x, y: position.y, r: BODY_RADIUS, vx, vy, wind: 0 });
 
     const attack =
       beat.kind === "swing" && motion !== undefined ? swingFrame(motion, at) : REST_FRAME;
@@ -401,9 +404,10 @@ export function createCosmeticsPreview(
     context.restore();
     context.globalAlpha = paintReaction(painter, ground, still);
     const pixels = Math.round(BODY_GLYPH_SIZE * ratio * scale);
-    if (glyph !== undefined && tinted?.pixels !== pixels) {
-      const made = tintedGlyph(glyph, pixels);
-      tinted = made === undefined ? undefined : { pixels, canvas: made };
+    const colour = professionGlyphTint(wearing.secondary);
+    if (glyph !== undefined && (tinted?.pixels !== pixels || tinted.colour !== colour)) {
+      const made = tintedGlyph(glyph, pixels, colour);
+      tinted = made === undefined ? undefined : { pixels, colour, canvas: made };
     }
     const pose = stackPose({
       casting: beat.kind === "cast",

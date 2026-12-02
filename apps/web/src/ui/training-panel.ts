@@ -63,7 +63,8 @@ import {
   withNames,
   type ArenaSnapshot,
 } from "../render/arena-snapshot.js";
-import { groundRequest, type GroundRequest } from "../render/texture-pack/ground-bake.js";
+import type { GroundRequest } from "../render/texture-pack/ground-bake.js";
+import { groundRequest } from "../render/texture-pack/ground-request.js";
 import {
   NoWebGlError,
   createArenaViewport,
@@ -731,13 +732,19 @@ export function createTrainingPanel(): TrainingPanel {
         gateLayers: setup.structure.gateLayers,
         gateLooks: setup.structure.gateLooks,
         switchTargets: setup.structure.switchTargets,
+        breakableTargets: setup.structure.breakableTargets,
+        breakableStatues: setup.structure.breakableStatues,
       },
       blocking: gateWalls(
         setup.map.gates,
         setup.structure.gateLayers,
         setup.structure.gateLooks,
         setup.map.walls.map((wall, at) =>
-          toRenderableWall(wall, setup.structure.wallLayers[at] ?? 0),
+          toRenderableWall(
+            wall,
+            setup.structure.wallLayers[at] ?? 0,
+            setup.structure.wallRocks[at],
+          ),
         ),
         allWallSegments(setup.map.walls),
         setup.map.breakables,
@@ -1123,6 +1130,7 @@ export function createTrainingPanel(): TrainingPanel {
             knockdowns,
             session.blocking(latestMatch.gates, latestMatch.breakables).walls,
             session.shrines,
+            undefined,
             undefined,
             undefined,
             session.gated,

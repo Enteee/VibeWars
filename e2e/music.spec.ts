@@ -473,100 +473,6 @@ test("Off plays nothing after a click, and the music mute survives a reload (#37
   await expect(page.getByLabel("Mute music")).toBeChecked();
 });
 
-interface Box {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
-
-test("the now-playing toast at a match start covers none of the HUD (#372)", async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto("./");
-  await expect(page.locator(".mode-rail")).toBeVisible();
-  // The toast hides after a few seconds, which a busy page can spend before
-  // a locator gets to it: note where it is, every frame it shows in the
-  // match. It first shows on the lobby screen, bottom left (#556), and moves
-  // top left once the screens give way to the match.
-  await page.evaluate(() => {
-    const toast = document.querySelector<HTMLElement>(".now-playing");
-    const screens = document.querySelector<HTMLElement>("#screens");
-    if (toast === null || screens === null) {
-      throw new Error("no now-playing toast or #screens");
-    }
-    const note = (): void => {
-      if (!toast.hidden && screens.style.display === "none") {
-        Object.assign(window, { toastBox: toast.getBoundingClientRect().toJSON() as unknown });
-      }
-      requestAnimationFrame(note);
-    };
-    note();
-  });
-  // The first click on the rail, on the way to hosting, starts the music.
-  await startSoloMatch(page);
-  await expect(page.locator(".hud-bar-health .hud-bar-label")).toContainText("hp");
-
-  const toastBox = (): Promise<Box | null> =>
-    page.evaluate(() => (window as { toastBox?: Box }).toastBox ?? null);
-  await expect.poll(toastBox, { timeout: 5_000 }).not.toBeNull();
-  const box = await toastBox();
-  for (const part of [".hud-skills", ".hud-bar-health", ".hud-scoreboard", ".hud-menu-toggle"]) {
-    const other = await page.locator(part).boundingBox();
-    expect(other, part).not.toBeNull();
-    if (box !== null && other !== null) {
-      const overlaps =
-        box.x < other.x + other.width &&
-        other.x < box.x + box.width &&
-        box.y < other.y + other.height &&
-        other.y < box.y + box.height;
-      expect(overlaps, `the toast overlaps ${part}`).toBe(false);
-    }
-  }
-});
-
-test("the now-playing toast in the build editor stays off the Training panel (#591)", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 1280, height: 720 });
-  await page.goto("./");
-  await expect(page.locator(".mode-rail")).toBeVisible();
-  // The toast hides after a few seconds: note its box every frame it shows
-  // while the Training Ground is up.
-  await page.evaluate(() => {
-    const toast = document.querySelector<HTMLElement>(".now-playing");
-    if (toast === null) {
-      throw new Error("no now-playing toast");
-    }
-    const note = (): void => {
-      if (!toast.hidden && document.querySelector(".editor-layout.has-training") !== null) {
-        Object.assign(window, { toastBox: toast.getBoundingClientRect().toJSON() as unknown });
-      }
-      requestAnimationFrame(note);
-    };
-    note();
-  });
-  // The click on the rail starts the music; the editor opens at once
-  // after, well inside the toast's few seconds.
-  await openRail(page, "Character Builder");
-  await page.getByRole("button", { name: "new character" }).click();
-  await expect(page.locator(".training-log")).toBeVisible();
-
-  const toastBox = (): Promise<Box | null> =>
-    page.evaluate(() => (window as { toastBox?: Box }).toastBox ?? null);
-  await expect.poll(toastBox, { timeout: 5_000 }).not.toBeNull();
-  const box = await toastBox();
-  const log = await page.locator(".training").boundingBox();
-  expect(log).not.toBeNull();
-  if (box !== null && log !== null) {
-    const overlaps =
-      box.x < log.x + log.width &&
-      log.x < box.x + box.width &&
-      box.y < log.y + log.height &&
-      log.y < box.y + box.height;
-    expect(overlaps, "the toast overlaps the Training panel").toBe(false);
-  }
-});
-
 /** In the music host's frame, every message the game posts to it. */
 async function recordHostInbox(page: Page): Promise<void> {
   await page.addInitScript(() => {
@@ -650,6 +556,8 @@ test("the ♪ popover names the menu's track, and a fixed intensity reaches the 
   await expect(page.locator(".music-now-playing-title")).toContainText(
     titles.get(menuTrack ?? "") ?? "no such track",
   );
+  // The popover is the one place that names it: no box pops up (#4490).
+  await expect(page.locator(".now-playing")).toHaveCount(0);
   const intensity = page.getByRole("group", { name: "intensity" });
   // The menu is calm: the director picks 0, and Auto says so.
   await expect(intensity.getByRole("button", { name: "Auto (0)" })).toHaveAttribute(

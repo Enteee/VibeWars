@@ -1,5 +1,6 @@
 import {
   FLAG_STAND_ID,
+  STAND_HOLD_SECONDS,
   flagId,
   relicId,
   switchTargetId,
@@ -14,9 +15,10 @@ import {
   type Vec2,
 } from "@vibewars/game-core";
 import type { GateDescriptor, SwitchDescriptor, TeleportDescriptor } from "@vibewars/game-protocol";
+import type { MapShrine } from "@vibewars/game-maps/match-fields";
 import type { GateLook } from "@vibewars/game-maps/schema";
 import type { PlayerSnapshot } from "@vibewars/game-session";
-import type { RenderableShape } from "./arena-snapshot.js";
+import { teamSide, type RenderableActor, type RenderableShape } from "./arena-snapshot.js";
 import type { DrawnClickable } from "./pick.js";
 import { elevationOf } from "./render-order.js";
 import type { SwitchTarget } from "./switch-link.js";
@@ -33,21 +35,30 @@ export const FLAG_PICK_RADIUS = 24;
 /** The stand's ring, and how far from its centre a right click picks it. */
 export const STAND_RADIUS = 36;
 
-export type FlagSide = "ally" | "enemy";
+/**
+ * Where a flag or relic is (#4387): at its spawn, on the stand, on a
+ * carrier, or lying where it fell.
+ */
+export type FlagSpot =
+  | { readonly place: "home" }
+  | { readonly place: "stand" }
+  | { readonly place: "carried"; readonly carrierId: string }
+  | { readonly place: "ground" };
 
-/** A flag or a relic where it is: at its spawn, on the ground, on the stand or over its carrier's head. */
+/** A flag or a relic where it is: at its spawn, on the ground, on the stand or on its carrier's back. */
 export interface RenderableFlag {
   /** Its target id, `flag/<team>` or `relic/<team>`. */
   readonly id: string;
-  readonly side: FlagSide;
+  /** A banner, or a relic's reliquary (#4387). */
+  readonly kind: "flag" | "relic";
+  /** Its team, in its real colour (#4387): a third team's is never the foe's. */
+  readonly team: Team;
   /** Its foot: the carrier's position while carried. */
   readonly position: Vec2;
   /** The layer it lies on, or its carrier stands on (ADR-0051): drawn lifted by it. */
   readonly layer: number;
-  /** On a carrier, drawn over the head; nowhere to pick. */
-  readonly carried: boolean;
-  /** On the stand: the stand is what a click picks. */
-  readonly onStand: boolean;
+  /** Carried, nowhere to pick; on the stand, the stand is what a click picks. */
+  readonly spot: FlagSpot;
 }
 
 export interface RenderableStand {
@@ -55,13 +66,32 @@ export interface RenderableStand {
   readonly position: Vec2;
   /** The layer it stands on (ADR-0051): drawn lifted by it. */
   readonly layer: number;
-  /** Whose flag is on it; `undefined`, neutral grey, for nobody's. */
-  readonly holder: FlagSide | undefined;
+  /** Whose flag is on it; `undefined`, unlit, for nobody's. */
+  readonly holder: Team | undefined;
+  /** How far its holder is toward `STAND_HOLD_SECONDS`, 0..1 (#4387). */
+  readonly held: number;
 }
 
-/** Your team's side, or the foe's; a spectator reads team 0 as theirs, as the scoreboard does. */
-function sideOf(team: number, selfTeam: number | undefined): FlagSide {
-  return team === (selfTeam ?? 0) ? "ally" : "enemy";
+/** A Relic Run or King of the Hill altar (#1374, #1377) and who holds it (#4387). */
+export interface RenderableAltar {
+  readonly position: Vec2;
+  /** The layer it stands on (ADR-0051). */
+  readonly layer: number;
+  /** King of the Hill's holder; `undefined`, unlit, for nobody, and on a Relic Run. */
+  readonly holder: Team | undefined;
+}
+
+/** A team's resurrection shrine (#1199, #4387), in its real team colour. */
+export interface RenderableShrine {
+  readonly position: Vec2;
+  /** The layer it stands on (ADR-0051). */
+  readonly layer: number;
+  readonly team: Team;
+}
+
+/** `team` from `selfTeam`'s view; a spectator reads team 0 as theirs, as the scoreboard does. */
+function teamOf(team: number, selfTeam: number | undefined): Team {
+  return teamSide(team, selfTeam ?? 0);
 }
 
 /**
@@ -86,10 +116,10 @@ export function renderableFlags(
       : [
           {
             id: flagId(team),
-            side: sideOf(team, selfTeam),
+            kind: "flag",
+            team: teamOf(team, selfTeam),
             ...foot,
-            carried: place.kind === "carried",
-            onStand: place.kind === "stand",
+            spot: spotOf(place),
           },
         ];
   });
@@ -115,13 +145,26 @@ export function renderableRelics(
       : [
           {
             id: relicId(team),
-            side: sideOf(team, selfTeam),
+            kind: "relic",
+            team: teamOf(team, selfTeam),
             ...foot,
-            carried: place.kind === "carried",
-            onStand: false,
+            spot: spotOf(place),
           },
         ];
   });
+}
+
+function spotOf(place: FlagPlace): FlagSpot {
+  switch (place.kind) {
+    case "spawn":
+      return { place: "home" };
+    case "stand":
+      return { place: "stand" };
+    case "carried":
+      return { place: "carried", carrierId: place.carrierId };
+    case "ground":
+      return { place: "ground" };
+  }
 }
 
 /** A point on a layer (ADR-0051). */
@@ -169,8 +212,38 @@ export function renderableStand(
     id: FLAG_STAND_ID,
     position: field.stand,
     layer: field.standLayer,
-    holder: stand.holder === undefined ? undefined : sideOf(stand.holder, selfTeam),
+    holder: stand.holder === undefined ? undefined : teamOf(stand.holder, selfTeam),
+    held: Math.min(1, Math.max(0, stand.heldSeconds / STAND_HOLD_SECONDS)),
   };
+}
+
+/** The altar, lit for its holder; `undefined` on a map without one. */
+export function renderableAltar(
+  layer: number | undefined,
+  altar: Vec2 | undefined,
+  holder: number | undefined,
+  selfTeam: number | undefined,
+): RenderableAltar | undefined {
+  if (altar === undefined || layer === undefined) {
+    return undefined;
+  }
+  return {
+    position: altar,
+    layer,
+    holder: holder === undefined ? undefined : teamOf(holder, selfTeam),
+  };
+}
+
+/** Each team's resurrection shrine (#1199), from `selfTeam`'s view. */
+export function renderableShrines(
+  shrines: readonly MapShrine[],
+  selfTeam: number | undefined,
+): RenderableShrine[] {
+  return shrines.map(({ team, position, layer }) => ({
+    position,
+    layer,
+    team: teamOf(team, selfTeam),
+  }));
 }
 
 /**
@@ -186,7 +259,7 @@ export function recordFlag(
   depth: number,
 ): number {
   const lift = elevationOf(flag.layer, ground);
-  if (!flag.carried && !flag.onStand) {
+  if (flag.spot.place === "home" || flag.spot.place === "ground") {
     const { x, y } = flag.position;
     out.push({
       kind: "flag",
@@ -216,23 +289,30 @@ export function recordStand(
   return lift;
 }
 
+/** A team as the arena colours it: yours, the foe, or a third (#2684). */
+export type Team = RenderableActor["team"];
+
 /**
- * A Capture Points shrine (#1378) as the arena draws it: the stand's
- * marker in its owner's colour, neutral grey with none, and round it how
- * far toward its capturer it is, while that is not the whole of it.
+ * A Capture Points shrine (#1378) as the arena draws it (#4385): whose
+ * it is, who is taking it and how far, and which teams contest it, each
+ * in its real team colour, so a third team never looks like the foe.
  */
 export interface RenderableCapturePoint {
   readonly position: Vec2;
-  /** Whose it is; `undefined`, neutral grey, for nobody's. */
-  readonly owner: FlagSide | undefined;
-  /** The progress ring: whose colour, and how much of the circle; `undefined` for none. */
-  readonly ring: { readonly side: FlagSide; readonly fraction: number } | undefined;
+  /** The layer it stands on (ADR-0051): its shrine stands on that floor. */
+  readonly layer: number;
+  /** Whose it is; `undefined`, neutral stone, for nobody's. */
+  readonly owner: Team | undefined;
+  /** Who is filling or draining it, and how far it is; only while `0 < progress < 1`. */
+  readonly capture: { readonly team: Team; readonly fraction: number } | undefined;
+  /** The teams standing on it when two or more are, its progress frozen; `[]` otherwise. */
+  readonly contested: readonly Team[];
 }
 
-/** A gate (#2691): its pressure plate in your side's colour, or none for anyone's. */
+/** A gate (#2691): its pressure plate in its team's colour (#4393), or none for anyone's. */
 export interface RenderableGate {
   /** A switch's gate (#3025) has no plate. */
-  readonly plate: { readonly position: Vec2; readonly side: FlagSide | undefined } | undefined;
+  readonly plate: { readonly position: Vec2; readonly team: Team | undefined } | undefined;
   readonly open: boolean;
   /**
    * What it stops while closed (#3031): `all`, a door of the map's walls;
@@ -260,7 +340,7 @@ export function renderableGates(
       opener.kind === "plate"
         ? {
             position: opener.plate,
-            side: opener.team === null ? undefined : sideOf(opener.team, selfTeam),
+            team: opener.team === null ? undefined : teamOf(opener.team, selfTeam),
           }
         : undefined,
     open: open[at] === true,
@@ -318,21 +398,39 @@ export const SWITCH_PICK_RADIUS = 18;
 /**
  * Every switch, pointing as `up` says, with what it works (`targets`, by
  * switch, in the map's order) as `states` say; `[]` on a map without them.
+ * One hidden (#4581), `null` in `up`, is not there at all.
  */
 export function renderableSwitches(
   switches: readonly SwitchDescriptor[],
-  up: readonly boolean[],
+  up: readonly (boolean | null)[],
   targets: readonly (readonly SwitchTarget[])[],
   states: TargetStates,
 ): RenderableSwitch[] {
-  return switches.map(({ id, position, layer }, at) => ({
-    id: switchTargetId(id),
-    mark: id,
-    position,
-    layer,
-    up: up[at] !== false,
-    targets: (targets[at] ?? []).map((target) => ({ ...target, on: targetOn(target, states) })),
-  }));
+  return switches.flatMap(({ id, position, layer }, at) =>
+    up[at] === null
+      ? []
+      : [
+          {
+            id: switchTargetId(id),
+            mark: id,
+            position,
+            layer,
+            up: up[at] !== false,
+            targets: (targets[at] ?? []).map((target) => ({
+              ...target,
+              on: targetOn(target, states),
+            })),
+          },
+        ],
+  );
+}
+
+/** The target ids of the switches `up` says are hidden (#4581). */
+export function hiddenSwitches(
+  switches: readonly SwitchDescriptor[],
+  up: readonly (boolean | null)[],
+): string[] {
+  return switches.flatMap(({ id }, at) => (up[at] === null ? [switchTargetId(id)] : []));
 }
 
 /** A portal (#3030) as the arena draws it: its entry, its exit, and whether it is on. */
@@ -344,7 +442,12 @@ export interface RenderableTeleport {
   /** Where a body that goes stands. */
   readonly to: { readonly layer: number; readonly position: Vec2 };
   readonly on: boolean;
+  /** Which pair hue it wears (#4393), so an entry matches its exit: its place in the map's list, mod 4. */
+  readonly pair: number;
 }
+
+/** How many pair hues there are (#4393): a fifth portal wears the first's again. */
+export const TELEPORT_PAIRS = 4;
 
 /** Every teleport, on or off as `on` says; `[]` on a map without them. */
 export function renderableTeleports(
@@ -356,6 +459,7 @@ export function renderableTeleports(
     from: { layer: from.layer, area: from.area.points },
     to,
     on: on[at] === true,
+    pair: at % TELEPORT_PAIRS,
   }));
 }
 
@@ -385,16 +489,16 @@ export function renderableCapturePoints(
   points: readonly CapturePoint[],
   selfTeam: number | undefined,
 ): RenderableCapturePoint[] {
-  return points.map((point) => {
-    // Owned and full, the marker says it all; nobody's progress, nothing to show.
-    const settled = point.progress >= 1 && point.owner === point.capturer;
-    return {
-      position: point.position,
-      owner: point.owner === null ? undefined : sideOf(point.owner, selfTeam),
-      ring:
-        point.capturer === null || point.progress <= 0 || settled
-          ? undefined
-          : { side: sideOf(point.capturer, selfTeam), fraction: point.progress },
-    };
-  });
+  // A spectator reads team 0 as theirs, as the scoreboard does.
+  const side = (team: number): Team => teamOf(team, selfTeam);
+  return points.map((point) => ({
+    position: point.position,
+    layer: point.layer,
+    owner: point.owner === null ? undefined : side(point.owner),
+    capture:
+      point.capturer === null || point.progress <= 0 || point.progress >= 1
+        ? undefined
+        : { team: side(point.capturer), fraction: point.progress },
+    contested: point.contested.map(side),
+  }));
 }

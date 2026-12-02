@@ -52,6 +52,22 @@ export function leverThrown(up: boolean, since: number | undefined, still: boole
   return up ? 1 - t : t;
 }
 
+/** How long a revealed lever (#4581) takes to rise out of the floor, in seconds. */
+export const LEVER_RISE_SECONDS = 0.6;
+
+/**
+ * How far a revealed lever (#4581) has risen, 0 under the floor to 1
+ * standing, `since` seconds after it showed; with no rise seen, or under
+ * reduced motion, it stands.
+ */
+export function leverRisen(since: number | undefined, still: boolean): number {
+  if (since === undefined || still || since >= LEVER_RISE_SECONDS) {
+    return 1;
+  }
+  // Eased out: it pushes up and slows as it settles.
+  return 1 - (1 - since / LEVER_RISE_SECONDS) ** 2;
+}
+
 /** The arm's angle up and thrown, in radians from east: it leans back standing, lies right thrown. */
 const ARM_UP = (-110 * Math.PI) / 180;
 const ARM_DOWN = (-12 * Math.PI) / 180;

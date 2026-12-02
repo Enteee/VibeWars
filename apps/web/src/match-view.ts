@@ -74,7 +74,7 @@ import {
 } from "./render/arena-snapshot.js";
 import { attackCastOf, spellCastOf } from "./render/attack-clock.js";
 import { CREATURE_ARMS } from "./render/creature-arms.js";
-import { groundRequest } from "./render/texture-pack/ground-bake.js";
+import { groundRequest } from "./render/texture-pack/ground-request.js";
 import { CREATURE_DRAWN_RADIUS } from "./render/creature-shape.js";
 import type { GoalMark } from "./render/goal-mark.js";
 import { spawnBubbleContact, type SpawnBubble } from "./render/spawn-bubble.js";
@@ -87,7 +87,7 @@ import { cursedBy } from "./render/ground-effect-look.js";
 import { ashCape } from "./render/body-painter.js";
 import { capeLook } from "./render/cape-shape.js";
 import { castBadgeType } from "./render/cast-badge.js";
-import { renderableBreakables } from "./render/breakable-objects.js";
+import { renderableBreakables, type BreakableTarget } from "./render/breakable-objects.js";
 import { NoWebGlError, createArenaViewport, type ArenaViewport } from "./render/arena-viewport.js";
 import { attachFollowCamera, type CameraLook } from "./render/follow-camera.js";
 import { showCombatFeedback } from "./render/combat-feedback.js";
@@ -99,6 +99,7 @@ import {
   flashTargetCast,
   renderLeave,
   attachHudMenu,
+  attachWarmup,
   renderKeyLabels,
   renderMute,
   refreshSkillBar,
@@ -111,12 +112,14 @@ import {
   updateFollowed,
   updateHud,
   updateRecharges,
+  type HudWarmup,
 } from "./ui/hud.js";
 import { labelWeaponSets, renderWeaponSets, weaponSetSlots } from "./ui/weapon-set-slots.js";
 import {
   fileMap,
   mapFlagField,
   mapMode,
+  mapAltarLayer,
   mapRelicField,
   mapShrines,
   mapStructure,
@@ -124,11 +127,14 @@ import {
 import {
   renderableCapturePoints,
   renderableGates,
+  hiddenSwitches,
   renderableSwitches,
   renderableTeleports,
   renderableFlags,
   renderableRelics,
   renderableStand,
+  renderableAltar,
+  renderableShrines,
 } from "./render/flag-objects.js";
 import { compassReach, createCompass } from "./ui/compass.js";
 import { groundFailedNotice, noWebGlNotice, watchingNotice } from "./ui/arena-notice.js";
@@ -151,6 +157,7 @@ import { captureEvents, exposeCaptureState } from "./capture-events.js";
 import { captureClock, now } from "./capture-clock.js";
 import { setToastHost, toast } from "./ui/kit.js";
 import { signedText } from "./ui/player-label.js";
+import { watchVisualViewport } from "./ui/visual-viewport.js";
 import type { MatchRecordFields } from "./storage/match-history.js";
 
 /**
@@ -163,6 +170,8 @@ import type { MatchRecordFields } from "./storage/match-history.js";
 
 export interface MatchViewCallbacks {
   readonly onLeave: () => void;
+  /** Leave Queue in ☰ during a warmup (#4416); a match that is never one has none. */
+  readonly onLeaveQueue?: () => void;
   /** Surfaces connection trouble so the shell can tell the player. */
   readonly onConnectionChange?: (state: ConnectionState) => void;
   /** Once, on the first snapshot of the match finished (#881): how it ended for this player. */
@@ -196,7 +205,7 @@ export interface MatchOutcome {
  * transport, or watching it from no team (#480), with no skill bar and
  * nothing to send. A watcher's `selfSessionId` is its own in the lobby,
  * which no body in the match has. A `tutorial` (#3221) lists only its
- * `party`, shows no scoreboard, and lays its `goals` and `props` on the ground.
+ * `party`, shows no scoreboard, and lays its `goals` on the ground.
  */
 export type MatchViewOptions =
   | {
@@ -209,11 +218,14 @@ export type MatchViewOptions =
        * until `firstSnapshot`, so this view says nothing of the link before.
        */
       readonly rejoining?: boolean;
+      /**
+       * Scenery the tutorial lays on the map (#3326), such as a sleeping
+       * guard, and on its front (#4553), the blessing's rings.
+       */
+      readonly props?: () => readonly TutorialProp[];
       readonly tutorial?: {
         readonly party: readonly string[];
         readonly goals: () => readonly GoalMark[];
-        /** Scenery it lays on the map (#3326), such as a sleeping guard. */
-        readonly props: () => readonly TutorialProp[];
         /** Each walk a click sends, and whether it was an Alt walk, to the ground below (#3323). */
         readonly onWalk: (below: boolean) => void;
         /** Each press of the `target-called` key while the team has a call (#3331). */
@@ -301,8 +313,8 @@ export interface MatchView {
   record(): MatchRecordFields | undefined;
   /** Shows `line` over the result, or none. */
   setEndLine(line: EndLine | undefined): void;
-  /** A warmup's line under the score (#3899), `line`, kept up until set to none. */
-  setLabel(line: HTMLElement | undefined): void;
+  /** A warmup (#3899) as ☰ shows it (#4416), kept up until set to none. */
+  setWarmup(warmup: HudWarmup | undefined): void;
   /** What the camera shows (#3222), or nothing before its first frame or without a canvas. */
   camera(): CameraLook | undefined;
   /** Settles once a snapshot of the match from the host is drawn (#4329); a seat's own body is in it. */
@@ -310,10 +322,24 @@ export interface MatchView {
   dispose(): Promise<void>;
 }
 
-export function toRenderableWall(wall: WallDescriptor, layer: number): RenderableWall {
+/** `wall` on `layer`, as one rock when `rock` (#4379): a gate or a breakable never is. */
+export function toRenderableWall(
+  wall: WallDescriptor,
+  layer: number,
+  rock = false,
+): RenderableWall {
+  const marked = rock ? { rock: true as const } : {};
   return wall.kind === "rect"
-    ? { kind: "rect", x: wall.x, y: wall.y, width: wall.width, height: wall.height, layer }
-    : { kind: "polygon", points: wall.points, layer };
+    ? {
+        kind: "rect",
+        x: wall.x,
+        y: wall.y,
+        width: wall.width,
+        height: wall.height,
+        layer,
+        ...marked,
+      }
+    : { kind: "polygon", points: wall.points, layer, ...marked };
 }
 
 /**
@@ -422,6 +448,8 @@ export interface GatedMap extends Pick<
   readonly gateLayers: readonly number[];
   readonly gateLooks: readonly GateLook[];
   readonly switchTargets: readonly (readonly SwitchTarget[])[];
+  readonly breakableTargets: readonly (BreakableTarget | undefined)[];
+  readonly breakableStatues: readonly boolean[];
 }
 
 /** A map's gates and switches where it has none. */
@@ -433,6 +461,8 @@ const UNGATED: GatedMap = {
   gateLayers: [],
   gateLooks: [],
   switchTargets: [],
+  breakableTargets: [],
+  breakableStatues: [],
 };
 
 /**
@@ -465,6 +495,35 @@ export class KnockdownLengths {
   }
 }
 
+/**
+ * The arena as its match starts, with nobody in it (#4462): what a
+ * watcher's scene builds while its delay fills. Its walls and structure
+ * come out of the same `blocking` and `standing` as every snapshot's, and
+ * its teleports, which the map's light reads, as they start: so the first
+ * snapshot draws on what is built, unless a gate, a wall or a deck has
+ * moved by then.
+ */
+export function startingArena(
+  map: Pick<MapDescriptor, "gates" | "breakables" | "teleports">,
+  teleportsOn: readonly boolean[],
+  structure: MapStructure,
+  blocking: ReturnType<typeof gateWalls>,
+  standing: ReturnType<typeof switchedStructure>,
+): ArenaSnapshot {
+  const decks = [...structure.decks, ...structure.downDecks]
+    .flatMap(({ switched }) => (switched === null ? [] : [switched]))
+    .sort((a, b) => a.at - b.at)
+    .map(({ up, cracks }) => ({ up, cracks }));
+  const closed = map.gates.map(() => false);
+  const whole = map.breakables.map(({ maxHealth }) => maxHealth);
+  return {
+    ...EMPTY_SNAPSHOT,
+    walls: blocking(closed, whole).walls,
+    structure: standing(decks),
+    teleports: renderableTeleports(map.teleports, teleportsOn),
+  };
+}
+
 /** Project the wire snapshot onto the renderer's own shape (ADR-0001). */
 export function toArenaSnapshot(
   match: MatchSnapshot,
@@ -473,6 +532,7 @@ export function toArenaSnapshot(
   shrines: readonly MapShrine[],
   flagField: FlagField | undefined,
   relicField: RelicField | undefined,
+  altarLayer: number | undefined,
   gated: GatedMap = UNGATED,
   structure: MapStructure = FLAT_STRUCTURE,
 ): ArenaSnapshot {
@@ -495,17 +555,20 @@ export function toArenaSnapshot(
       ...renderableRelics(match.relics, relicField, match.players, self?.team),
     ],
     stand: renderableStand(match.stand, flagField, self?.team),
-    altar: match.altar,
+    altar: renderableAltar(altarLayer, match.altar, match.altarHolder, self?.team),
     capturePoints: renderableCapturePoints(match.capturePoints, self?.team),
     gates: renderableGates(gated.gates, gated.gateLayers, gated.gateLooks, match.gates, self?.team),
     switches: renderableSwitches(gated.switches, match.switches, gated.switchTargets, match),
+    hiddenSwitches: hiddenSwitches(gated.switches, match.switches),
     teleports: renderableTeleports(gated.teleports, match.teleports),
-    breakables: renderableBreakables(gated.breakables, match.breakables),
+    breakables: renderableBreakables(
+      gated.breakables,
+      match.breakables,
+      gated.breakableTargets,
+      gated.breakableStatues,
+    ),
     lifts: match.lifts,
-    shrines: shrines.map((shrine) => ({
-      position: shrine.position,
-      side: shrine.team === side ? "ally" : "enemy",
-    })),
+    shrines: renderableShrines(shrines, self?.team),
     clock: match.elapsedSeconds,
     projectiles: match.projectiles.map((shot) => {
       const shooter = match.players.find((player) => player.sessionId === shot.attackerId);
@@ -728,10 +791,19 @@ export async function startMatchView(
   }
   // A watcher has none (#480): nothing below sends an intent without it.
   const { seat } = viewed;
-  const { structure, wallLayers, gateLayers, gateLooks, switchTargets } = mapStructure(
-    viewed.map.id,
+  const {
+    structure,
+    wallLayers,
+    wallRocks,
+    gateLayers,
+    gateLooks,
+    switchTargets,
+    breakableTargets,
+    breakableStatues,
+  } = mapStructure(viewed.map.id);
+  const walls = viewed.map.walls.map((wall, at) =>
+    toRenderableWall(wall, wallLayers[at] ?? 0, wallRocks[at]),
   );
-  const walls = viewed.map.walls.map((wall, at) => toRenderableWall(wall, wallLayers[at] ?? 0));
   // Once per match, for the skill bar's line-of-sight hint (#485).
   const wallSegments = allWallSegments(viewed.map.walls);
   const blocking = gateWalls(
@@ -761,12 +833,14 @@ export async function startMatchView(
   );
   const flagField = mapFlagField(viewed.map.id);
   const relicField = mapRelicField(viewed.map.id, viewed.map.teamCount);
+  const altarLayer = mapAltarLayer(viewed.map.id);
   const camera =
     viewport === undefined
       ? undefined
       : attachFollowCamera(viewport, parent, viewed.map, () => viewport.size());
 
   const tutorial = options.kind === "play" ? options.tutorial : undefined;
+  const props = options.kind === "play" ? options.props : undefined;
   const hud = createHud(
     parent,
     (targetId, status) => {
@@ -860,6 +934,15 @@ export async function startMatchView(
     } else {
       parent.style.removeProperty("--chat-room");
     }
+    // One centred on the right, as a phone's under the compass (#4523), keeps the
+    // chat above the HUD to its left: its lines grow up beside the window.
+    if (party.height > 0 && (party.left + party.right) / 2 - origin.left >= origin.width / 2) {
+      // From the chat's 0.9rem inset to 0.4rem short of the window.
+      const width = party.left - origin.left - 1.3 * rem;
+      parent.style.setProperty("--chat-left-of-party-width", `${String(width)}px`);
+    } else {
+      parent.style.removeProperty("--chat-left-of-party-width");
+    }
     placeEnd(hud);
     const keepOut = [compass.element, partyWindow.element]
       .map((element) => element.getBoundingClientRect())
@@ -883,6 +966,11 @@ export async function startMatchView(
   // The parent is the viewport: a height-only resize re-centres the party
   // window without resizing it.
   coverObserver.observe(parent);
+  // A phone's keyboard gone (#4488): the page back at its top, the arena
+  // its whole parent again, not the half the keyboard left it.
+  const stopSettling = watchVisualViewport(window, () => {
+    viewport?.refreshScale();
+  });
   // The party window grows with its members; the compass with the window.
   coverObserver.observe(compass.element);
   coverObserver.observe(partyWindow.element);
@@ -945,6 +1033,9 @@ export async function startMatchView(
   const leave = renderLeave(hud, callbacks.onLeave, options.kind === "play" && options.ranked);
   // Leave and the rest under one ☰ (#3923).
   const menu = attachHudMenu(hud, leave);
+  const setWarmup = attachWarmup(hud, () => {
+    callbacks.onLeaveQueue?.();
+  });
   // Options over the match (#454), a window like the music's (#2386): the
   // match goes on underneath.
   const optionsWindow = attachOptionsWindow(hud.options, parent, owner);
@@ -1275,6 +1366,19 @@ export async function startMatchView(
         waiting = watchingNotice(viewed.delaySeconds);
         parent.appendChild(waiting);
         hud.top.hidden = true;
+        // Its lighting, decor and shaders build now, while the delay
+        // fills, not after it: ~10 s on software GL (#4462). In steps, as
+        // the menu fight's (#4318), so the page answers meanwhile.
+        viewport?.scene.setWarmup("steps");
+        viewport?.scene.setSnapshot(
+          startingArena(
+            viewed.map,
+            (fileMap(viewed.map.id)?.teleports ?? []).map(({ enabled }) => enabled),
+            structure,
+            blocking,
+            standing,
+          ),
+        );
       }
       return;
     }
@@ -1282,6 +1386,9 @@ export async function startMatchView(
       waiting.remove();
       waiting = undefined;
       hud.top.hidden = false;
+      // The bodies bake at once, as a player's do (#4400), and what is
+      // left of the arena with them.
+      viewport?.scene.setWarmup("now");
     }
     // Before the host's first, a seat's snapshot is an empty stand-in.
     if (
@@ -1390,7 +1497,15 @@ export async function startMatchView(
         shrines,
         flagField,
         relicField,
-        { ...viewed.map, gateLayers, gateLooks, switchTargets },
+        altarLayer,
+        {
+          ...viewed.map,
+          gateLayers,
+          gateLooks,
+          switchTargets,
+          breakableTargets,
+          breakableStatues,
+        },
         standing(match.decks),
       ),
       viewport?.pointerWorld(),
@@ -1412,11 +1527,16 @@ export async function startMatchView(
         seat?.sceneReady();
       }
     }
-    if (tutorial !== undefined) {
-      viewport?.scene.setProps(tutorial.props());
+    if (props !== undefined) {
+      viewport?.scene.setProps(props());
     }
     compass.update(latestArena, viewed.selfSessionId);
-    // For the e2e specs: who your team has called.
+    // For the e2e specs: whom the scene rings as your target (#4413).
+    const ringed = latestArena.targetId ?? "";
+    if (parent.dataset.target !== ringed) {
+      parent.dataset.target = ringed;
+    }
+    // And who your team has called.
     const called = latestArena.calledId ?? "";
     if (parent.dataset.called !== called) {
       parent.dataset.called = called;
@@ -1566,8 +1686,6 @@ export async function startMatchView(
 
   /** The end line (#1997), made the first time it is set. */
   const setEndLine = endLineSetter(hud.end);
-  /** The warmup's line (#3899), while one is set. */
-  let label: HTMLElement | undefined;
 
   return {
     firstSnapshot: () => firstDrawn,
@@ -1611,16 +1729,7 @@ export async function startMatchView(
     },
     camera: () => camera?.look(),
     setEndLine,
-    setLabel(line) {
-      if (line === label) {
-        return;
-      }
-      label?.remove();
-      label = line;
-      if (line !== undefined) {
-        hud.top.insertBefore(line, hud.carriers);
-      }
-    },
+    setWarmup,
     async dispose(): Promise<void> {
       // Order matters: stop listening before tearing down, so a late
       // event cannot touch a destroyed scene.
@@ -1629,6 +1738,7 @@ export async function startMatchView(
       guardUnload(false);
       offPointer?.();
       coverObserver.disconnect();
+      stopSettling();
       camera?.dispose();
       partyWindow.dispose();
       compass.dispose();
@@ -1638,6 +1748,7 @@ export async function startMatchView(
       parent.style.removeProperty("--hud-height");
       parent.style.removeProperty("--chat-beside-hud-width");
       parent.style.removeProperty("--chat-room");
+      parent.style.removeProperty("--chat-left-of-party-width");
       parent.classList.remove("is-chat-above-hud");
       nameReveal.detach();
       window.removeEventListener("keydown", handleKeyDown);

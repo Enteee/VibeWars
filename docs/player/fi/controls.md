@@ -48,6 +48,7 @@ Nämä näppäimet ovat kiinteitä:
 
 - **Vasen napsautus** maahan kävelee sinne. Ilman Shiftiä vasen painike vain kävelee.
 - Kartoilla, joilla on korotettuja tasanteita, vasen napsautus vie näkemällesi pinnalle ja **Alt + vasen napsautus** sen alla olevaan maahan. Kursorin alla oleva rengas merkitsee tasannetta, katkoviivarengas maata. Tunnelin päällä vasen napsautus vie sille tasolle, jolla olet. **Alt + vasen napsautus** ei koskaan vie sen tason yläpuolelle, jolla seisot: maasta se vie tunneliin, ja tunnelissa se pysyy siellä.
+- Pidä **Alt** pohjassa nähdäksesi maan alla kulkevat tunnelit.
 
 ![Yhtenäinen rengas merkitsee napsautusta tasolle, katkoviivarengas napsautusta sen alla olevaan maahan](../img/alt-click.png)
 
@@ -90,6 +91,7 @@ Puhelimella tai tabletilla, ottelussa ja harjoituskentällä:
   kävelee sille kohdalle tai kohdistaa lipputelineeseen tai vipuun, jonka
   päällä seisot.
 - **Paina pitkään** kävelläksesi maahan reunan tai sillan alle, kuten Alt+napsautuksella.
+- **Pitkä painallus** näyttää myös maan alla kulkevat tunnelit.
 - **Vedä** yhdellä sormella katsoaksesi ympärillesi; päästä irti, ja näkymä
   liukuu takaisin luoksesi. **Nipistä** zoomataksesi.
 - **Napauta** palkin taitoa käyttääksesi sitä kohteeseesi.
@@ -105,6 +107,8 @@ näkymän muut painikkeet taittuvat **☰**-valikkoon; vain sen pääpainike jä
 ⚙ avaa Asetukset ikkunana palkin alle, näkymä yhä sen takana; Esc, × tai napsautus ikkunan ulkopuolelle sulkee sen.
 [?] avaa Ohjeen samalla tavalla, ikkunana sen alle, sivut lueteltuina vasemmalla; ottelu jatkuu sen takana.
 Ohje sulkeutuu sen ×:llä, Escillä, napsautuksella ikkunan ulkopuolelle tai painamalla [?] uudelleen.
+
+Chromessa tai Edgessä lyhyt Esc koko näytössä tekee sen, mitä Esc tekee pelissä; pidä Esc pohjassa poistuaksesi koko näytöstä. Muissa selaimissa Esc poistuu siitä, ja ⛶ palauttaa sen.
 
 **Jaa biitti aulasi kanssa.** Biittieditorissa (♪, sitten **Muokkaa**)
 **Jaa aulaan** lähettää kirjoittamasi, tallennettuna tai ei, kaikille

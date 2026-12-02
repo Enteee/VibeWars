@@ -1,11 +1,20 @@
 import { describe, expect, it } from "vitest";
 
-import { arenaPalette, GATE_DOOR_LOOK, GATE_PORTCULLIS_LOOK } from "./arena-palette.js";
-import type { RenderableShape } from "./arena-snapshot.js";
+import {
+  arenaPalette,
+  GATE_DOOR_LOOK,
+  GATE_PORTCULLIS_LOOK,
+  SHRINE_DOOR_LOOK,
+} from "./arena-palette.js";
+import { BODY_EDGE, teamColour, type RenderableShape } from "./arena-snapshot.js";
+import type { Team } from "./flag-objects.js";
 import {
   doorPalette,
   GATE_ART,
+  gateCentre,
+  gatePalette,
   openLeaves,
+  paintGateTeamMark,
   paintPlate,
   type GateArt,
   type GateFrame,
@@ -72,6 +81,7 @@ const FRAME: GateFrame = {
   height: 28,
   line: 1,
   palette: doorPalette(arenaPalette({ layerCount: 3, biome: "hall", ascentAct: null })),
+  fold: 1,
 };
 
 describe("gate doors (#3061, #3053)", () => {
@@ -133,6 +143,7 @@ describe("portcullis and secret passage (#3068)", () => {
     height: 28,
     line: 1,
     palette: arenaPalette({ layerCount: 3, biome: "hall", ascentAct: null }),
+    fold: 1,
   };
 
   it("draws a shut portcullis as the dark of its arch behind an iron grid", () => {
@@ -163,11 +174,93 @@ describe("portcullis and secret passage (#3068)", () => {
   });
 });
 
+describe("a drawbridge (#4527)", () => {
+  const STONE: GateFrame = {
+    height: 28,
+    line: 1,
+    palette: arenaPalette({ layerCount: 3, biome: "volcanic", ascentAct: null }),
+    fold: 1,
+  };
+  // The canyon's: a 48 u wall across a north-south trail, its ditch 32 u each side.
+  const GAP: RenderableShape = { kind: "rect", x: 3180, y: 1960, width: 48, height: 360 };
+  const DITCH: RenderableShape = { kind: "rect", x: 3148, y: 1960, width: 112, height: 360 };
+
+  it("draws a raised one as its leaf upright over a dark ditch wider than the gap", () => {
+    const shut = draw(GATE_ART.shut.drawbridge, GAP, STONE);
+    expect(shut.fills[0]).toEqual({ shape: DITCH, colour: GATE_DOOR_LOOK.sill, alpha: 1 });
+    expect(shut.columns).toEqual([{ height: 28, colour: STONE.palette.wallFace }]);
+    // The leaf's top, a wall's height up, its gap and no wider.
+    expect(shut.fills[1]).toEqual({ shape: GAP, colour: STONE.palette.wallTop, alpha: 1 });
+    expect(shut.strokes).toEqual([GAP]);
+    // Its chains rise above it.
+    expect(shut.segments.filter(({ lift }) => lift === 0).length).toBeGreaterThan(0);
+  });
+
+  it("lays a lowered one across the whole ditch, flat, with nothing left standing", () => {
+    const open = draw(GATE_ART.open.drawbridge, GAP, STONE);
+    expect(open.columns).toEqual([]);
+    expect(open.fills).toEqual([
+      { shape: DITCH, colour: GATE_DOOR_LOOK.sill, alpha: 1 },
+      { shape: DITCH, colour: STONE.palette.wallTop, alpha: 1 },
+    ]);
+    expect(open.strokes).toEqual([DITCH]);
+  });
+
+  it("folds one coming down: as high as it has left to fall, as far across as it has come", () => {
+    const half = draw(GATE_ART.open.drawbridge, GAP, { ...STONE, fold: 0.5 });
+    expect(half.columns).toEqual([{ height: 14, colour: STONE.palette.wallFace }]);
+    expect(half.fills[1]).toEqual({
+      shape: { kind: "rect", x: 3180, y: 1960, width: 64, height: 360 },
+      colour: STONE.palette.wallTop,
+      alpha: 1,
+    });
+  });
+});
+
+describe("the holy chamber's back door (#4554)", () => {
+  const STONE: GateFrame = {
+    height: 28,
+    line: 1,
+    palette: gatePalette(
+      "shrine-door",
+      arenaPalette({ layerCount: 3, biome: "volcanic", ascentAct: null }),
+    ),
+    fold: 1,
+  };
+  // The canyon's: 80 u across the chamber's back wall.
+  const DOOR: RenderableShape = { kind: "rect", x: 2400, y: 2592, width: 80, height: 24 };
+
+  it("is pale stone, not the oak of a door or a drawbridge", () => {
+    expect(STONE.palette.wallTop).toBe(SHRINE_DOOR_LOOK.body);
+    expect(STONE.palette.wallTop).not.toBe(GATE_DOOR_LOOK.body);
+  });
+
+  it("stands shut at wall height, its gold cross and ring on its front", () => {
+    const shut = draw(GATE_ART.shut["shrine-door"], DOOR, STONE);
+    expect(shut.columns).toEqual([{ height: 28, colour: STONE.palette.wallFace }]);
+    expect(shut.fills).toEqual([{ shape: DOOR, colour: SHRINE_DOOR_LOOK.body, alpha: 1 }]);
+    // The cross on the front face, and the ring round its middle.
+    expect(
+      shut.segments.filter(({ colour, lift }) => colour === SHRINE_DOOR_LOOK.gold && lift === 0),
+    ).toHaveLength(2);
+    expect(shut.strokes.some(({ kind }) => kind === "polygon")).toBe(true);
+  });
+
+  it("sinks: half down while opening, and once open only its dark doorway", () => {
+    const half = draw(GATE_ART.open["shrine-door"], DOOR, { ...STONE, fold: 0.5 });
+    expect(half.columns).toEqual([{ height: 14, colour: STONE.palette.wallFace }]);
+    const open = draw(GATE_ART.open["shrine-door"], DOOR, STONE);
+    expect(open.columns).toEqual([]);
+    expect(open.fills).toEqual([{ shape: DOOR, colour: SHRINE_DOOR_LOOK.dark, alpha: 1 }]);
+  });
+});
+
 describe("a portcullis reads up or down from its footprint, also under a cover (#3644)", () => {
   const STONE: GateFrame = {
     height: 28,
     line: 1,
     palette: arenaPalette({ layerCount: 3, biome: "hall", ascentAct: null }),
+    fold: 1,
   };
   // A 14 u strip across an east-west tunnel, one longer than the open grid's
   // lift, and a wide gate across a north-south way.
@@ -243,15 +336,28 @@ describe("a portcullis reads up or down from its footprint, also under a cover (
   }
 });
 
+interface DrawnPlate {
+  fills: number[];
+  strokes: number[];
+  faces: number;
+  /** The colours of the shapes it fills, and of their outlines. */
+  shapes: number[];
+  outlines: number[];
+}
+
 describe("a gate's pressure plate (#3053)", () => {
-  function plate(held: boolean): { fills: number[]; strokes: number[]; faces: number } {
+  function plate(held: boolean, team?: Team): DrawnPlate {
     const fills: number[] = [];
     const strokes: number[] = [];
+    const shapes: number[] = [];
+    const outlines: number[] = [];
+    let fill = 0;
     let stroke = 0;
     let faces = 0;
     const painter: PlatePainter = {
       fillStyle: (colour) => {
         fills.push(colour);
+        fill = colour;
         if (colour === GATE_DOOR_LOOK.plateFace) {
           faces += 1;
         }
@@ -261,9 +367,11 @@ describe("a gate's pressure plate (#3053)", () => {
       },
       fillEllipse: () => undefined,
       strokeEllipse: () => strokes.push(stroke),
+      fillPoints: () => shapes.push(fill),
+      strokePoints: () => outlines.push(stroke),
     };
-    paintPlate(painter, { x: 0, y: 0 }, held, 1);
-    return { fills, strokes, faces };
+    paintPlate(painter, { x: 0, y: 0 }, held, 1, team);
+    return { fills, strokes, faces, shapes, outlines };
   }
 
   it("stands proud with a front face, and sinks flush, ringed brass, while held", () => {
@@ -271,5 +379,47 @@ describe("a gate's pressure plate (#3053)", () => {
     expect(plate(true).faces).toBe(0);
     expect(plate(false).strokes).not.toContain(GATE_DOOR_LOOK.knob);
     expect(plate(true).strokes).toContain(GATE_DOOR_LOOK.knob);
+  });
+
+  it("wears its team's shape and colour, held or not, and a free plate neither (#4393)", () => {
+    for (const held of [false, true]) {
+      for (const team of ["ally", "enemy", "third"] as const) {
+        const drawn = plate(held, team);
+        expect(drawn.shapes).toEqual([teamColour(team)]);
+        expect(drawn.outlines).toEqual([BODY_EDGE]);
+        expect(drawn.strokes).toContain(teamColour(team));
+        expect(drawn.strokes).not.toContain(GATE_DOOR_LOOK.knob);
+      }
+      expect(plate(held).shapes).toEqual([]);
+    }
+    expect(plate(true).strokes).toContain(GATE_DOOR_LOOK.knob);
+  });
+});
+
+describe("a team plate's gate (#4393)", () => {
+  it("marks its door's centre with the team's shape", () => {
+    const at = gateCentre({ kind: "rect", x: 100, y: 40, width: 8, height: 60 });
+    expect(at).toEqual({ x: 104, y: 70 });
+    const shapes: { colour: number; points: { x: number; y: number }[] }[] = [];
+    let fill = 0;
+    paintGateTeamMark(
+      {
+        fillStyle: (colour) => {
+          fill = colour;
+        },
+        lineStyle: () => undefined,
+        fillPoints: (points) => shapes.push({ colour: fill, points }),
+        strokePoints: () => undefined,
+      },
+      at,
+      "enemy",
+      1,
+    );
+    expect(shapes.map(({ colour }) => colour)).toEqual([teamColour("enemy")]);
+    // The foe's triangle: three corners, round the door's middle.
+    expect(shapes[0]?.points).toHaveLength(3);
+    for (const point of shapes[0]?.points ?? []) {
+      expect(Math.hypot(point.x - at.x, point.y - at.y)).toBeLessThan(8);
+    }
   });
 });

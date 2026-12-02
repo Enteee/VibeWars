@@ -114,7 +114,7 @@ wall and ground stay desaturated, so every signal colour is the loudest thing
 on screen. Shallow water is `#8fb8d6` at 30 %, paler and greyer than a spring.
 
 Colour never decides alone: danger is also **warm** (damage; poison and drain have their own hues, §6), help is
-**cool and still**, and each zone kind should have its own outline pattern (target, see §6).
+**cool and still**, and each zone kind is its own material (§6).
 
 ## 1b. Ascent acts
 
@@ -238,6 +238,8 @@ Recipe (now): every wall top is its biome's baked `top` stone and every face
 the `face` stone, darkened to 50 % at its foot (`wall-tops.ts`,
 `texture-pack/`, #4310); a deck top is the top stone at 50 %, seed + 3, and
 a paving's stones the top stone at 62 %. Lit edge and stroke stay as drawn.
+A wall marked `rock` is one rock, never a tiled texture: the boulder's faceted
+stone fitted to its outline, faces in upright facets (`rock-wall.ts`, #4379).
 **Target**: irregular outlines.
 
 ## 4. Outline and texture
@@ -246,7 +248,11 @@ a paving's stones the top stone at 62 %. Lit edge and stroke stay as drawn.
   floor. A standing body is a stacked figure (ADR-0057, `sprite-stack.ts`):
   helmeted and caped, 1 px outline `#08080a`, shaded dark at its feet to full
   colour at its cap, its robe in friend or foe colour, its profession glyph
-  on a dark badge disc on top. Its outfit follows its primary profession
+  on a dark badge disc on top. Its cape is a layer of its own, baked in five
+  states (hang, lift, trail, swing left and right) and drawn on a spring
+  between them, turned at most 12° and stretched at most 10%: it trails a
+  walk, swings late round a turn, swings past rest on a stop and sways
+  slowly in a per-body wind at rest (`cape-motion.ts`, #4312). Its outfit follows its primary profession
   and carries one accent of its secondary, the team colour staying torso
   and skirt (#4175, #4179, #4180, `profession-outfits.ts`, [study](profession-outfit-study.svg)):
   `profession-outfits-match.png`, ally over foe. It turns in 16 headings, the atlas baking
@@ -269,32 +275,38 @@ a paving's stones the top stone at 62 %. Lit edge and stroke stay as drawn.
   `npc-stack-match.png` (scene `npc-figures`), a guild hall's guards, lord and
   priest with a pet and rats: discs and figures at Default zoom, then Close.
   **A wall top**, a deck edge and a cover cap have a 1 px gothic outline,
-  `WALL_STROKE` `#08080a`, in every biome (#4056); a prop has a 2 px dark outline. **A zone** has a hard
-  bright edge, 2 lines wide, never softer than its fill.
-- **No fill is flat** (a zone's is not: `zone-painter.ts`, #3052; nor any
+  `WALL_STROKE` `#08080a`, in every biome (#4056); a prop has a 2 px dark outline. **A zone** has no
+  line (Q224, #4311): it is its own material, and it ends the way the stuff
+  ends, in tendrils within about 10 units of its polygon, a halo of its own
+  kind (soot, wet dark, scorch) just outside. Only a strike about to fire, or
+  firing, is ringed. A shallow water's bank is the same: wet ground, then foam
+  breaking up with noise, never a shore line.
+- **No fill is flat** (a zone's is not: `zone-material.ts`, #4311; nor any
   map's floor: its biome's baked material, `texture-pack/`, #4309; nor a wall top, wall face, deck or
   paving: its biome's baked stone, #4310). Use noise: fractal noise, 3 octaves, at a scale of
   about **one feature per body** (30 units): grain finer than that is lost at
   zoom 1, coarser reads as a blotch. Keep it at 50 to 80 % opacity over the
   base tone, so the base still names the material.
 - **Line weights**, in world units at zoom 1 (`line` = one CSS px): hairline
-  1, outline 2, zone edge 2 (`ZONE_EDGE_WIDTH`), shore of deep water 3
-  (`WATER_LOOK.deep.shoreWidth`). Heavier edges (3 and 4) are target.
+  1, outline 2, a strike's ring 2 (`ZONE_EDGE_WIDTH`), 2.5 times that while
+  it telegraphs or fires (`strikeEdgeScale`). Heavier edges (3 and 4) are target.
 - **Small things stay legible at 16 px.** A prop under 16 px across is a
   mark, not a drawing: one shape, one colour, one outline.
 
-Worked example, mire (`mire.svg`): dull earth, noise, bubble rings, a lumpy
-rim in a lighter tone.
+Worked example, mire (`mire.svg`, from before #4311): dull earth, noise,
+bubble rings. Its rim is no longer a lighter line: the mud frays out over a
+wet-dark halo.
 
 ![mire](visual-style/mire.svg)
 
-Recipe (now): `ZONE_LOOK.mire` (edge `0x9c7a46`, `painter: "mud"`):
-`zone-painter.ts` paints mottled mud with dark pools once per map, and
-bubbles swell and pop every frame.
+Recipe (now): `zone-material.ts` paints wet mud with sheen and bubbles,
+blurred, warped by two noise octaves and thresholded softly
+(`smoothstep(0.38, 0.56)`), once per map in the ground worker; `zone-painter.ts`
+swells and pops bubbles every frame.
 
 Worked example, ground (`ground-grain.png`, Arena Crossroads, before and
 after): the floor mottled in its own tones, grass tufts and stones scattered
-on it, the grid over both.
+on it.
 
 ![ground grain](visual-style/ground-grain.png)
 
@@ -305,7 +317,7 @@ and wear from its id; it carries its own grain. On a layered map
 `ground-dressing.ts` scatters the biome's marks over it, each one shape, one
 tone and one outline and at most `MARK_MAX` 16 units, as a tile sprite from
 the world's origin. Both are stencilled to the ground's outline, under
-paving, pits and bodies; the grid and the outline's edge draw over them. A
+paving, pits and bodies; the outline's edge draws over them; the floor has no grid (#4384). A
 patch of ground redrawn over a tunnel or in front of a pit gets the same
 ground at the same place.
 
@@ -343,8 +355,11 @@ Now: `zone-look.ts` (`zoneFillAlpha`, `strikeEdgeScale`), `hazard-marks.ts`
 
 Every rule below can be checked from one screenshot.
 
-1. **A zone's edge is always visible**: a hard rim, 2 lines wide, over
-   water, fog and light.
+1. **A zone is recognised by its material and colour family**, never by a
+   line (Q224, #4311): ember orange is fire damage, sickly green is poison
+   and mire, teal is benefit. Its material stays brighter and more saturated
+   than the floor, and its rim beats the floor's p95 luminance. Only strike
+   rings are lines. Damage still applies exactly inside the polygon.
 2. **Signal class sets the hue.** Damage is warm (fire, lava, strike); poison
    is acid green or olive (foul and tainted water); drain is violet (draining
    spire); rockfall is grey. Help is cool blue or green. A harmful thing never
@@ -353,14 +368,15 @@ Every rule below can be checked from one screenshot.
 3. **Art never hides a body, a projectile or a telegraph.** Decoration sits
    under bodies, and tall props are drawn beside, not on, a lane.
 4. **Zone tint stays above water and light** in render order.
-5. **Each kind of zone has its own shape language** (target: today every
-   edge is a solid line), so two kinds that share a hue still differ: harmful ground has a **dashed** edge, help a **solid**
-   one, strike zones a **dashed edge that goes solid** when they fire.
+5. **Each kind of zone has its own material**, so two kinds that share a hue
+   still differ: scorched is char with dying ember seams, molten crust plates
+   on a hot sheet, a vent cracked cinder with a glowing mouth, mire wet mud,
+   foul water murky ripples, a spring clear teal with caustics.
 6. **A dark corner is lit enough to fight in**: bodies at 0.7 or more.
 7. **Hidden bodies show their x-ray outline** under every cover.
-8. **At 16 px** a zone is still told from the next by hue **and** edge.
-9. **Colour-blind pass**: view the screenshot in grey; the danger edge and
-   the telegraph still stand out.
+8. **At 16 px** a zone is still told from the next by hue **and** material.
+9. **Colour-blind pass**: view the screenshot in grey; a zone still parts
+   from the floor by luminance, and the telegraph still stands out.
 10. **A flying spell** keeps its own sprite and adds a near-white core on
     its head, a ground shadow on the deck under it and a short warm trail
     behind its tail, all sized from the sprite as drawn; it lands in a
@@ -514,6 +530,18 @@ fillAlpha: 1, rings: 4, ring: 0x040c10, ringAlpha: 0.3, lip: true, ripple:
 gap, texture size), which the other liquids reuse. The lip, the sunk wall and
 the rings are `water-painter.ts` `WATER_ART`.
 
+A basin (#4381) is the one built water: deep water with `"basin": true`, such
+as arena-crossroads' fountain. Natural water fades into its shore (#4311);
+a basin keeps its authored edge, and `maps:roughen` leaves it alone. A raised
+stone rim 16 u wide runs just inside its water, a step lighter than the biome's
+wall top so it reads against the paving round it, with a dark line on both
+edges. The rim has a lit lip toward the NW, an inner face shaded dark down to the water
+where it faces the camera, and a dark joint every ~40 u. At the centroid a
+round pedestal and bowl in the same stone, 0.2 × the inradius, cast a contact
+shadow on the water. Drops fall from the bowl's lip into rings that spread and
+fade, frozen under reduced motion. All of it is drawn over the water, never
+over the land, and it changes no gameplay.
+
 ![deep water by shallow on Blackwater Ford](visual-style/water-ford.webp)
 
 ### Toxic fog
@@ -631,7 +659,7 @@ A reviewer or QA ticks these on a map or world-art PR, from a screenshot.
 - [ ] Every height step reads: lit top, lip, darker face, shadow or pit.
 - [ ] The map names its biome.
 - [ ] An Ascent map states its `ascentAct` and follows the §1b palette; bodies and signals read as well in the dark act as in the bright one.
-- [ ] Every zone has a visible edge, over water and light.
+- [ ] Every zone reads by its material against the floor, with no line (Q224).
 - [ ] Hue follows signal class (§6 rule 2): harmful never wears help blue or green.
 - [ ] Hazards telegraph by edge width within 0.3 s.
 - [ ] Nothing hides a body, projectile or telegraph.

@@ -6,9 +6,11 @@ partida. Você não precisa de conta nem de instalar nada: o jogo roda
 nesta aba do navegador. Jogue com teclado e mouse, ou no celular ou
 tablet por toque: veja [Toque](controls.md#toque).
 
+Sem aceleração gráfica por hardware, a arena é desenhada sem as suas luzes e sombras, para continuar fluida.
+
 ## O tutorial
 
-Na primeira vez que você abre o VibeWars, ele oferece um tutorial curto: uma caminhada por um cânion que ensina a se mover e a lutar. Depois ele continua no menu, um passo de cada vez: mude a especialização do seu personagem, monte uma equipe de dois, veja para que serve cada modo e coloque essa equipe na fila para uma primeira partida 2v2 na Arena de Equipes. Enquanto um passo aponta para um controle, o resto do menu fica escurecido. Você pode pular o tutorial a qualquer momento com **Saltar tutorial**. Podes jogá-lo de novo a qualquer momento em **Ajuda → Reiniciar tutorial**, no menu.
+Na primeira vez que você abre o VibeWars, ele oferece um tutorial curto: uma caminhada por um cânion que ensina a se mover e a lutar. Depois ele continua no menu, um passo de cada vez: mude a especialização do seu personagem, monte uma equipe de dois, veja para que serve cada modo e coloque essa equipe na fila para uma primeira partida 2v2 na Arena de Equipes. Enquanto um passo aponta para um controle, o resto do menu fica escurecido. Você pode pular o tutorial a qualquer momento com **Saltar tutorial**. Podes jogá-lo de novo a qualquer momento em **Ajuda → Reiniciar tutorial**, no menu. A caminhada pelo desfiladeiro termina em uma última luta que dura no máximo dois minutos. Se ninguém tiver vencido até lá, termina empatada.
 
 ## A barra de modos
 
@@ -34,6 +36,7 @@ por último: uma build PvX, com o nome dela.
 2. Escolha uma **profissão primária**, o que seu personagem é
    principalmente, e uma **profissão secundária**, que empresta as
    habilidades dela, mas não o atributo primário.
+   Onde quer que um personagem apareça, numa partida, nos menus ou na interface, o ícone da sua profissão é o da sua profissão primária na cor da sua profissão secundária, ou pálido se não tiver.
 3. Preencha a **Barra de habilidades** com oito habilidades da biblioteca
    de habilidades.
 4. Gaste seus **pontos de atributo**. Um atributo deixa mais fortes as
@@ -106,7 +109,7 @@ até **Mostrar tudo**.
 ## Hospedar ou entrar em uma partida
 
 Você está sempre em uma sala: desde que a página abre, ela hospeda uma
-sala sua. A sala é o seu grupo: **Sala** na barra superior, entre Opções e
+sala sua. A sala é o seu grupo: **Sala** na barra superior, entre Tabela de líderes e
 Música, abre uma janela com o link de convite, Aberta/Fechada e Sair, e
 uma lista de quem está nela; o selo conta as pessoas.
 
@@ -173,8 +176,9 @@ Suas **Builds de Equipe** ficam só no **Criador de Equipes**, e você não
 escolhe nenhuma antes da sala. Em **Partida Hospedada**, quando o host
 inicia, a sala abre a [Sala de Equipe](modes.md#sala-de-equipe): proponha
 ali uma Build de Equipe, clique em um cartão, que mostra as armas e
-habilidades de cada membro, para votar em uma, e depois clique em um
-assento para pegar um dos personagens. Os assentos listam os jogadores e
+habilidades de cada membro, para votar em uma, ou vote em **Equipe predefinida aleatória**, e
+depois clique em um assento para pegar um dos personagens. Cada etapa
+espera até todos os jogadores a terem feito. Os assentos listam os jogadores e
 suas profissões; o nome de um personagem aparece na partida.
 
 Em **Arena de Equipes** (2, 4 ou 8 por lado, o **Tamanho** do host),
@@ -194,8 +198,9 @@ voltam à sua sala depois. O host pode sair da fila pela janela do anel a qualqu
 nenhuma outra equipe aparece, a janela do anel faz uma contagem
 regressiva de 30 s até um **aquecimento**, no seu botão **Começar aquecimento agora**: uma partida na sua própria sala
 contra uma equipe predefinida aleatória de bots. Ele não conta para nada, nem
-classificação nem Histórico de partidas, e você continua na fila o tempo todo: um
-rótulo na partida avisa isso. Um aquecimento segue o outro até uma equipe ser
+classificação nem Histórico de partidas, e você continua na fila o tempo todo: o ☰
+da partida vira um anel giratório que avisa isso, e o host encontra **Sair da
+fila** em primeiro lugar na lista dele. Um aquecimento segue o outro até uma equipe ser
 encontrada; então o aquecimento termina na hora e você vai para a sua partida.
 Em vez de esperar, o host pode pressionar **Começar aquecimento agora**;
 um convidado vê o botão acinzentado. Não há aquecimentos em
@@ -213,8 +218,9 @@ joga como `Jogador`. Digite ao lado uma **Tag da guilda** de 2 a 4 letras
 ou dígitos, e todos a veem depois do seu nome, como `Ente [VIBE]`. Com
 uma tag definida, o criador de **Capa da guilda** aparece embaixo: escolha
 a cor que quiser para a capa e a barra, desenhe um emblema, e seu corpo usa a capa em toda
-partida: ela se dobra em uma faixa fina na borda quando você para e
-esvoaça atrás de você quando anda. O emblema dela aparece nas costas da capa
+partida: ela pende dos seus ombros quando você está parado, balançando um pouco ao vento,
+esvoaça atrás de você quando anda, tanto mais longe quanto mais rápido você vai, gira
+atrasada quando você vira e balança para a frente quando você para. O emblema dela aparece nas costas da capa
 sempre que sua figura se vira de costas para a câmera. Seus personagens no menu também a
 mostram. **Sem capa** a remove. Uma cor perto demais do azul do seu time ou do vermelho dos seus inimigos é desviada um pouco dele ao ser desenhada, para que nenhuma capa pareça um time.
 

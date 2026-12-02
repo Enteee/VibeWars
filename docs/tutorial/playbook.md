@@ -74,8 +74,10 @@ fails the tutorial: it hurts, the tutor jokes, the player walks on.
 
 - **Teach.** Movement under pressure. A red ring on the ground shows where a boulder lands in
   about 1.5 s.
-- **Do.** Step out of three rings in a row.
-- **Check.** Three boulders landed without hitting the player.
+- **Do.** Step out of three rings in a row, then catch up with the tutor at the run's east end.
+- **Check.** Three boulders landed without hitting the player, and the player is within 120
+  units of the tutor, on its layer, wherever it is (#4587). Nothing glows on the ground; once the
+  dodges are done, the tutor's row in the party window pulses.
 
 ## 5. Break the wall
 
@@ -85,7 +87,8 @@ fails the tutorial: it hurts, the tutor jokes, the player walks on.
   target with a health bar and falls when emptied.
 - **Do.** Target the wall and attack it until it falls.
 - **Check.** The wall is destroyed and the way opens.
-- **HUD.** Highlight the **target frame** (`ui/hud.ts`: name, health %, what it casts).
+- **HUD.** Highlight the **target frame** (`ui/hud.ts`: name, health %, what it casts). Nothing
+  glows on the ground by the wall (#4587).
 
 ## 6. Heal the tutor
 
@@ -107,8 +110,9 @@ fails the tutorial: it hurts, the tutor jokes, the player walks on.
 
 - **Teach.** Ground effects: mud slows (Crippled), lava burns. The **effects monitor**
   (`ui/effects-monitor.ts`) shows the icons with draining bars, and conditions run out.
-- **Do.** Walk to the marker on the far side, through the mud or around it.
-- **Check.** The marker is reached. If the player crossed the mud, the Crippled icon was shown.
+- **Do.** Get past the bad ground, through the mud or around it.
+- **Check.** The player is anywhere across the trail's full width just past it, on its layer
+  (#4587); nothing glows on the ground. If the player crossed the mud, the Crippled icon was shown.
 
 ## 8. Rats
 
@@ -134,15 +138,65 @@ fails the tutorial: it hurts, the tutor jokes, the player walks on.
 - **Do.** Reach the ledge, then Alt+click the ground beneath it.
 - **Check.** The player is on the upper layer, then on the lower one under it.
 
-## 11. Sneak through the tunnel
+## 10. Lower the drawbridge
 
-![Station 11: a tunnel under a sleeping guard, a dotted path in](img/11-tunnel.png)
+- **Teach.** High ground sees further. A wall across the trail hides the drawbridge's target
+  from the ground; the ledge sees over it. The tutor: "The bridge is up. Climb the ledge and
+  take out your bow with F2."
+- **Do.** Climb back onto the ledge, swap to the bow (weapon set 2), target the target beyond
+  the wall and shoot it. It falls to one arrow; the bridge folds down; walk across.
+- **Check.** The target is down and the player stands on the trail past the bridge. Tried
+  from the ground, the tutor says once: "You can't see it from down here. Get up on the
+  ledge."
 
-- **Teach.** A tunnel is a path under the rock, and the guard above it does not see in. The
-  tutor: "Shh. Don't wake them."
-- **Do.** Walk through the tunnel without leaving it.
-- **Check.** The player came out the far side. No stealth system is needed: the guard is
-  scenery, and the tunnel is a layer under the rock (the build card decides).
+## The holy chamber
+
+- **Teach.** Enchantments keep you in the fight. Past the drawbridge, an 8×6 sandstone chamber
+  opens south of the trail: fallen soldiers on its floor, one warm light, a relic on a plinth
+  by the door and a shrine at the back. A ghostly hero (scenery, not a combatant) stands by the
+  shrine. Once the player is within 180 of him, in at the door, he says: "Bring the relic to the shrine, traveller, and receive the Blessing of the shrine."
+- **Do.** Walk over the relic to pick it up; it rides on the player's back. Only the player
+  can carry it, and it cannot be dropped. Walk onto the shrine with it; it sits on the shrine.
+- **Check.** The relic is on the shrine. The tutor says first: "You and I have the Blessing of
+  the shrine: four enchantments each, and a new one whenever one ends."
+- **The Blessing of the shrine.** The player and the tutor each hold 4 different enchantments
+  from a pool of 12 (`apps/web/src/tutorial/blessing.ts`), each at attribute rank 12 with that
+  rank's duration, drawn from the session's seed. One that ends is replaced at once by a
+  different one. A gold ring pulses under each blessed body (steady under reduced motion), and
+  the effect tooltip names its source "Blessing of the shrine". It lasts the rest of the
+  tutorial: at the front (§14), every living member of the player's team holds it, a bot that
+  joins later included. A dead body holds none.
+
+## The back door
+
+- **Teach.** A lever can work more than one thing. Blessed, the tutor says: "A lever by the back
+  door. Pull it: our way on lies beyond." A gold-inlaid pale stone door stands in the chamber's
+  back wall, west of the shrine, and the lever beside it.
+- **Do.** Right click the lever and press Space (or right click it twice). The door sinks open in
+  0.8 s and the portal behind it lights up. Step into the portal.
+- **The dead rise.** As the door opens, a band of necromancer minions rises from the fallen on the
+  chamber's floor, once: a Flesh Golem, a Bone Fiend, a Bone Horror, a Vampiric Horror, two Bone
+  Minions, a Shambling Horror and a Jagged Horror. The tutor says: "The dead rise to fight with
+  us! They follow me, all the way to the front." They are on the player's team, nobody's
+  minions: they follow the tutor, fight what it fights or the nearest foe, and do not rot, since
+  no necromancer keeps them up. They can die; a Shambling Horror's Jagged Horror rises in its
+  place, on the same side. The lever pulled again shuts the door, and the tutor pulls it back
+  open: no more rise.
+- **Check.** The player came through the portal, at the top of the tunnel's west steps. The tutor
+  and the band follow through it, and the tutor says: "One lever, a door and a portal. Look for
+  what a lever works." The band still standing as the pair leave the canyon goes to the front
+  (§14), behind the tutor, blessed like the rest of the team.
+
+## 11. Through the tunnel
+
+![Station 11: a tunnel under the rock, a dotted path in](img/11-tunnel.png)
+
+- **Teach.** A tunnel is a path under the rock, out of sight of whoever is above. Lava runs
+  along the north side of its floor (#4555), and the tutor says: "Through the tunnel. Mind the
+  lava."
+- **Do.** Walk through the tunnel without leaving it, along the lane the lava leaves.
+- **Check.** The player came out the far side. The lava is a standing `molten` zone that burns
+  like any other, and the tunnel is a layer under the rock.
 
 ## 12. Call a target
 
@@ -181,6 +235,9 @@ with the battlefield's three.
 - The mist gate at the canyon's east end (the same single map) opens on the pair's own spawn, among their team. The tutor:
   "Our team fights beyond the mist. Follow me." Through the gate: "Now they're in front of us. Charge!"
   The player joins the background fight on the tutor's team (bots), now a normal bot match.
+- **The charge (#4580).** As the front opens, the tutor yells "CHAAAAARGE!" and storms toward
+  the nearest foe, its band at its heels, then fights as its bot. The band arrives in rows
+  behind the tutor, off the foes' side, never inside the pair: round it, they boxed it in.
 - The mode is the background fight's. A win or loss screen ends it and leads to the menu.
   It leads into the menu quest (15).
 - **Out.** The tutorial is never offered again unless the record is cleared. **Options →
@@ -217,7 +274,7 @@ It teaches the menu one step at a time, and the record is `done` only once its l
      character in it, fill it until it has no problems, and save it.
   4. **Modes** (`modes`, #3543): open each of the rail's five modes and read one line on it.
   5. **Arena** (`arena`, #3544): open Team Arena, set the size to 2v2, press Find a match,
-     propose the team from step 3 from **Your Team Builds** in the Team Lobby (any playable
+     propose the team from step 3 by clicking it in **Your Team Builds** in the Team Lobby (any playable
      team of two, if it offers not that one), then vote and take a seat until the party is
      queued. The overlay lifts, "You're in the queue. Good luck." shows in the panel for 5 s
      or until clicked, and the record is `done`. The tutorial never leaves the queue for the

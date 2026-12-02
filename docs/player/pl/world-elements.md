@@ -66,17 +66,26 @@ przykład _Dźwignia · otwiera bronę_.
 Niektóre bramy otwiera zamiast tego **płyta naciskowa**: kamienny krąg, który
 zapada się i robi się mosiężny, dopóki ktoś na nim stoi. Brama zamyka się,
 gdy zejdzie z niej ostatnia osoba, a płyta znów ją otwiera pół sekundy
-później. Niektóre płyty reagują tylko na jedną drużynę.
+później. Niektóre płyty reagują tylko na jedną drużynę: taka płyta nosi
+kształt i kolor tej drużyny, a brama, którą otwiera, pokazuje ten sam
+kształt.
+
+**Ukrytej dźwigni** na początku nie ma: nikt nie może jej zobaczyć, obrać na
+cel ani przestawić, dopóki coś w meczu jej nie odsłoni. Wtedy wysuwa się z
+podłoża i działa jak każda inna dźwignia.
 
 ## Portale
 
 Wejdź w **portal**, a od razu znajdziesz się przy jego wyjściu. Portal działa
 tylko w jedną stronę. Działający portal to krąg kamieni runicznych wokół
-turkusowego wiru; wyłączony to ciemna misa z przerywanym szarym pierścieniem,
+świecącego wiru, a jego wyjście świeci tym samym kolorem, więc na mapie
+z kilkoma portalami poznasz, które wyjście należy do którego. Wyłączony to ciemna misa z przerywanym szarym pierścieniem,
 a dźwignia może go włączyć. Gdy przybywasz, chwilę tę znaczą biały błysk
 i rozchodzący się pierścień. Po skoku przez kilka sekund żaden portal nie
 przeniesie cię ponownie, więc nie możesz od razu odbić się z powrotem;
-każdy inny wciąż może przejść.
+każdy inny wciąż może przejść. Póki czekasz, portale wyglądają dla ciebie
+na przygaszone, a wokół każdego wypełnia się cienki łuk; gdy się zamknie,
+znów cię przeniosą.
 
 ## Migoczące bramy i popękane mury
 
@@ -92,6 +101,11 @@ niebieskoszare mury, które nigdy nie pękają. Kliknij go prawym przyciskiem,
 a potem zaatakuj albo traf umiejętnością zadającą obrażenia. Jego pasek
 zdrowia widać, gdy na niego wskazujesz lub masz go za cel; w miarę słabnięcia
 rozchodzą się po nim pęknięcia, aż rozpada się w gruz.
+
+**Posąg** to blada kamienna postać na ciemniejszym cokole. Nigdy nie pęka ani
+nie upada, ale każde trafienie w niego się liczy. Niektóre bramy otwierają
+się tylko wtedy, gdy dwa lub więcej posągów zostanie trafionych w odstępie
+kilku sekund od siebie, a raz otwarte pozostają otwarte.
 
 ## Wysokości
 
@@ -114,12 +128,12 @@ ani obrażeń.
 
 ## Tunele
 
-![Z góry tunel zdradza szew z kratowymi szczelinami; przerywany pierścień to gracz w środku](../img/layers-tunnel.png)
+![Z wciśniętym Alt linia pokazuje, którędy biegnie tunel; przerywany pierścień to gracz w środku](../img/layers-tunnel.png)
 
-Niektóre przejścia biegną pod ziemią. Z góry wpuszczona w grunt spoina z
-otworami kraty pokazuje, którędy biegnie takie przejście, a światła na
-jego obu końcach do siebie pasują: zejdź przy ciepłym świetle, a
-wyjdziesz przy ciepłym świetle.
+Niektóre przejścia biegną pod ziemią. Przytrzymaj **Alt** albo
+przytrzymaj palec na ekranie dotykowym, aby zobaczyć, którędy biegną.
+Światła na obu końcach tunelu do siebie pasują: zejdź przy ciepłym
+świetle, a wyjdziesz przy ciepłym świetle.
 
 ## Mosty zwodzone, mosty linowe i ukryte przejścia
 

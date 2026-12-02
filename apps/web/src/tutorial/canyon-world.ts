@@ -1,17 +1,19 @@
 import {
   MINIMAL_GW_INSPIRED_PVP_V1 as RULESET,
   MatchSimulation,
+  NO_RANKS,
   breakableTargetId,
   critterSpec,
   getSkill,
   polygonCentre,
+  switchTargetId,
   vec2,
   type MatchZone,
   type ParticipantSpec,
   type PlayerBuild,
   type Vec2,
 } from "@vibewars/game-core";
-import { allWallSegments } from "@vibewars/game-maps/geometry";
+import { allWallSegments, pointInShape, shapeVertices } from "@vibewars/game-maps/geometry";
 import {
   matchBreakables,
   matchGates,
@@ -22,7 +24,7 @@ import {
   matchTeleports,
   matchZones,
 } from "@vibewars/game-maps/layers";
-import type { Shape } from "@vibewars/game-maps/schema";
+import type { MapData, Shape } from "@vibewars/game-maps/schema";
 import type { MapDescriptor } from "@vibewars/game-protocol";
 
 import { toMapDescriptor } from "../training/scenario-setup.js";
@@ -35,11 +37,15 @@ import {
   CANYON_REJOIN,
   CANYON_SITES,
   CANYON_SOUTH_ARM,
+  CHAMBER_GHOST,
+  CHAMBER_RELIC,
+  CHAMBER_SHRINE,
   TUTORIAL_CANYON,
   type CanyonPoint,
 } from "./canyon-map.js";
+import { minionBand } from "./minion-band.js";
 import type { RatTally, RatWatch } from "./rat-watch.js";
-import { SKILLS_ON_RATS, pingBranch, type Junction } from "./stations.js";
+import { SKILLS_ON_RATS, pingBranch, type Junction, type RelicPlace } from "./stations.js";
 import { SELF_ID, TUTOR_ID, body } from "./tutorial-world.js";
 
 /** Where the tutor stands as the pair arrives: beside the player, to the north. */
@@ -66,9 +72,9 @@ export const DODGE_MARK: CanyonPoint = ((): CanyonPoint => {
   };
 })();
 
-/** Station 5's mark (#3302): this far west of the cracked wall's west face. */
+/** Where the trail meets station 5's wall (#3302): this far west of its west face. */
 const MARK_BEFORE_WALL = 60;
-/** Where the tutor waits by the wall, from the mark. */
+/** Where the tutor waits by the wall, from `face`. */
 const TUTOR_AT_WALL = vec2(0, -90);
 
 /** Station 5's wall (#3302): the breakable that shuts the trail east of the boulder run. */
@@ -76,7 +82,7 @@ export interface CanyonWall {
   readonly id: string;
   /** What a body targets to strike it. */
   readonly targetId: string;
-  /** The mark at its west face, where the trail meets it. */
+  /** Just west of its west face, where the trail meets it. */
   readonly face: Vec2;
   readonly layer: number;
   readonly maxHealth: number;
@@ -164,10 +170,10 @@ export function wallStart(): CanyonStart {
 
 /**
  * The canyon entered at station 8 (#3383), which only an e2e build's
- * seeded start does: the pair on station 7's mark, where it leaves them.
+ * seeded start does: the pair past station 7's bad ground, where it leaves them.
  */
 export function pocketStart(): CanyonStart {
-  return { position: BAD_GROUND.mark, layer: BAD_GROUND.layer, ratsSlain: false };
+  return { position: BAD_GROUND.beyond, layer: BAD_GROUND.layer, ratsSlain: false };
 }
 
 /**
@@ -323,22 +329,24 @@ export function clearingTutor(simulation: MatchSimulation): ClearingTutor {
         simulation.walkTo(TUTOR_ID, CLEARING.east, CLEARING.layer);
       }
       if (!healed && health > maxHealth * BLEED_FLOOR) {
-        simulation.afflict(TUTOR_ID, "bleeding", BLEED_SECONDS, BLEED_SOURCE);
+        simulation.afflict(TUTOR_ID, "bleeding", BLEED_SECONDS, BLEED_SOURCE, NO_RANKS);
       }
     },
   };
 }
 
-/** How far north of the mire station 7's mark lies (#3310), past its far edge. */
-const MARK_BEYOND_MIRE = 170;
+/** How far north of the mire the clear way comes back in (#3310), past its far edge. */
+const BEYOND_MIRE = 170;
+/** How far north and south of that the area station 7 ends in reaches (#4587). */
+const PAST_REACH = 80;
 /** How far south of the mire station 7 is reckoned to begin, where the north leg starts. */
 const START_BEFORE_MIRE = 350;
-/** How far east of station 7's mark the tutor waits for the player. */
+/** How far east of where the clear way comes back in the tutor waits for the player. */
 const TUTOR_BY_MARK = 80;
 /** How near a waypoint the tutor must come before it walks to the next. */
 const WAYPOINT_REACH = 20;
 
-/** Station 7's site (#3310): the mark past the bad ground, and the tutor's way round it. */
+/** Station 7's site (#3310): the area past the bad ground, and the tutor's way round it. */
 export interface CanyonBadGround {
   readonly layer: number;
   /** Where the station is reckoned to begin: due south of the mire. */
@@ -347,9 +355,34 @@ export interface CanyonBadGround {
    * North of the mire, where the clear way east comes back in: the
    * straight line from `start` runs through the mud.
    */
-  readonly mark: Vec2;
-  /** The tutor's way to beside the mark, round the mire's east side, in no zone. */
+  readonly beyond: Vec2;
+  /** The trail's full width around `beyond` (#4587): the player in it is past the bad ground. */
+  readonly past: Shape;
+  /** The tutor's way to beside `beyond`, round the mire's east side, in no zone. */
   readonly tutorRoute: readonly Vec2[];
+}
+
+/**
+ * Where the map's outline crosses the row through `at`: the trail's west
+ * and east edge either side of it.
+ */
+function trailAcross(map: MapData, at: Vec2): readonly [number, number] {
+  if (map.bounds.kind !== "outline") {
+    throw new Error(`${map.id}: no outline to measure the trail across`);
+  }
+  const points = map.bounds.outline;
+  const xs = points.flatMap((from, k) => {
+    const to = points[(k + 1) % points.length] ?? from;
+    return from.y <= at.y === to.y <= at.y
+      ? []
+      : [from.x + ((at.y - from.y) * (to.x - from.x)) / (to.y - from.y)];
+  });
+  const west = Math.max(...xs.filter((x) => x < at.x));
+  const east = Math.min(...xs.filter((x) => x > at.x));
+  if (!Number.isFinite(west) || !Number.isFinite(east)) {
+    throw new Error(`${map.id}: the trail has no edges either side of ${String(at.x)}`);
+  }
+  return [west, east];
 }
 
 export const BAD_GROUND: CanyonBadGround = ((): CanyonBadGround => {
@@ -364,16 +397,24 @@ export const BAD_GROUND: CanyonBadGround = ((): CanyonBadGround => {
   const east = Math.max(...points.map(({ x }) => x));
   const north = Math.min(...points.map(({ y }) => y));
   const south = Math.max(...points.map(({ y }) => y));
-  const mark = vec2(east, north - MARK_BEYOND_MIRE);
+  const beyond = vec2(east, north - BEYOND_MIRE);
+  const [west, eastEdge] = trailAcross(map, beyond);
   return {
     layer: zone.layer,
     start: vec2(centre.x, south + START_BEFORE_MIRE),
-    mark,
+    beyond,
+    past: {
+      kind: "rect",
+      x: west,
+      y: beyond.y - PAST_REACH,
+      width: eastEdge - west,
+      height: 2 * PAST_REACH,
+    },
     // Up the north leg's east side, through the bulge east of the mire, and back in.
     tutorRoute: [
       vec2(east + 100, south + 140),
       vec2(east + 250, centre.y),
-      vec2(mark.x + TUTOR_BY_MARK, mark.y),
+      vec2(beyond.x + TUTOR_BY_MARK, beyond.y),
     ],
   };
 })();
@@ -808,10 +849,333 @@ export function ledgeTutor(simulation: MatchSimulation): LedgeTutor {
   };
 }
 
+/** How far west of station 10's drawbridge (#4527) the pair end up, and the trail past it counts. */
+const PAST_THE_BRIDGE = 160;
+const BEYOND_THE_BRIDGE = 400;
+/** How far east of it the tutor waits for it to come down. */
+const BEFORE_THE_BRIDGE = 140;
+/** How far in from the ledge's west end the player shoots from. */
+const LEDGE_END = 40;
+
+/**
+ * Station 10's drawbridge (#4527): a gate in a wall across the trail west
+ * of station 9's ledge, raised until its target, beyond the wall, falls.
+ * The wall hides the target from the ground; the ledge sees over it.
+ */
+export interface CanyonBridge {
+  /** The gate's index among the map's, as the simulation keeps them. */
+  readonly gate: number;
+  /** What a body targets to shoot the target. */
+  readonly targetId: string;
+  readonly targetBreakable: string;
+  /** The ground, and the ledge's layer. */
+  readonly lower: number;
+  readonly upper: number;
+  /** On the ledge, at its end nearest the target: where the player shoots from. */
+  readonly shootFrom: Vec2;
+  /** The trail past the bridge: standing in it is being across. */
+  readonly beyond: Shape;
+  /** Where the tutor waits east of it, and where the pair end up west of it. */
+  readonly before: Vec2;
+  readonly across: Vec2;
+}
+
+export const BRIDGE: CanyonBridge = ((): CanyonBridge => {
+  const map = TUTORIAL_CANYON;
+  const gate = map.gates.findIndex(({ id }) => id === "drawbridge");
+  const wall = map.gates[gate]?.wall;
+  const opener = map.gates[gate]?.opener;
+  if (wall?.kind !== "rect" || opener?.kind !== "breakable" || LEDGE.footprint.kind !== "rect") {
+    throw new Error(`${map.id}: no drawbridge for station 10`);
+  }
+  const middle = wall.y + wall.height / 2;
+  const ledge = LEDGE.footprint;
+  return {
+    gate,
+    targetId: breakableTargetId(opener.breakable),
+    targetBreakable: opener.breakable,
+    lower: wall.layer,
+    upper: LEDGE.upper,
+    shootFrom: vec2(ledge.x + LEDGE_END, ledge.y + ledge.height / 2),
+    beyond: {
+      kind: "rect",
+      x: wall.x - BEYOND_THE_BRIDGE,
+      y: wall.y,
+      width: BEYOND_THE_BRIDGE,
+      height: wall.height,
+    },
+    before: vec2(wall.x + wall.width + BEFORE_THE_BRIDGE, middle),
+    across: vec2(wall.x - PAST_THE_BRIDGE, middle),
+  };
+})();
+
+/**
+ * The canyon entered at the holy chamber (#3383, #4527, #4553), which only an e2e
+ * build's seeded start does: the pair past station 10's drawbridge, where
+ * it leaves them, and station 8's rats slain.
+ */
+export function bridgeAcrossStart(): CanyonStart {
+  return { position: BRIDGE.across, layer: BRIDGE.lower, ratsSlain: true };
+}
+
+/** The tutor at station 10 (#4527), stepped once a frame. */
+export interface BridgeTutor {
+  readonly step: () => void;
+}
+
+/**
+ * The tutor at station 10: to the drawbridge, to wait by it on the
+ * ground while the player climbs and shoots, and across once it is down.
+ */
+export function bridgeTutor(simulation: MatchSimulation): BridgeTutor {
+  let crossing = false;
+  simulation.walkTo(TUTOR_ID, BRIDGE.before, BRIDGE.lower);
+  return {
+    step: () => {
+      if (!crossing && simulation.gates[BRIDGE.gate]?.open === true) {
+        crossing = true;
+        simulation.walkTo(
+          TUTOR_ID,
+          vec2(BRIDGE.across.x, BRIDGE.across.y + TUTOR_BESIDE_LEDGE),
+          BRIDGE.lower,
+        );
+      }
+    },
+  };
+}
+
+/** How near its plinth the player takes the relic (#4553). */
+const RELIC_REACH = 28;
+/** Where the tutor waits in the chamber: just in from its door, east of it, clear of the plinth. */
+const TUTOR_IN_DOOR = vec2(70, 50);
+
+/**
+ * The holy chamber (#4553): an alcove south of the trail past
+ * the drawbridge, its door in its north wall. The relic stands on a
+ * plinth by the door, the shrine at the back, the ghostly hero beside it.
+ */
+export interface CanyonChamber {
+  readonly layer: number;
+  /** The room's floor: standing in it is being in the chamber. */
+  readonly floor: Shape;
+  readonly relic: Vec2;
+  /** The shrine's mark: standing on it with the relic puts the relic on it. */
+  readonly shrine: Shape;
+  readonly shrineAt: Vec2;
+  readonly ghost: Vec2;
+  /** The middle of its doorway. */
+  readonly door: Vec2;
+}
+
+export const CHAMBER: CanyonChamber = ((): CanyonChamber => {
+  const map = TUTORIAL_CANYON;
+  const floor = map.paving?.find(({ id }) => id === "chamber-floor")?.area;
+  const shrine = map.paving?.find(({ id }) => id === "chamber-shrine")?.area;
+  if (floor?.kind !== "rect" || shrine === undefined) {
+    throw new Error(`${map.id}: no holy chamber`);
+  }
+  return {
+    layer: CHAMBER_SHRINE.layer,
+    floor,
+    relic: CHAMBER_RELIC.position,
+    shrine,
+    shrineAt: CHAMBER_SHRINE.position,
+    ghost: CHAMBER_GHOST.position,
+    door: vec2(floor.x + floor.width / 2, floor.y),
+  };
+})();
+
+/**
+ * Where the relic is once the player has moved from where it was at
+ * `place`: taken off its plinth by walking over it, put on the shrine by
+ * walking onto its mark with it. Only the player's body counts: the
+ * tutor never takes it, and once on the shrine it stays there.
+ */
+export function relicStep(simulation: MatchSimulation, place: RelicPlace): RelicPlace {
+  const self = simulation.get(SELF_ID);
+  if (place === "shrine" || self?.layer !== CHAMBER.layer) {
+    return place;
+  }
+  const { x, y } = self.position;
+  if (place === "plinth") {
+    return Math.hypot(x - CHAMBER.relic.x, y - CHAMBER.relic.y) <= RELIC_REACH ? "carried" : place;
+  }
+  return pointInShape(self.position, CHAMBER.shrine) ? "shrine" : place;
+}
+
+/** The tutor in the holy chamber (#4553): into the chamber, to wait just in from its door. */
+export function chamberTutor(simulation: MatchSimulation): void {
+  simulation.walkTo(
+    TUTOR_ID,
+    vec2(CHAMBER.door.x + TUTOR_IN_DOOR.x, CHAMBER.door.y + TUTOR_IN_DOOR.y),
+    CHAMBER.layer,
+  );
+}
+
+/** How far in from the back door, on the chamber's floor, a seeded start there puts the pair (#4554). */
+const IN_FROM_THE_BACK_DOOR = 40;
+/** How far east of just in from the back door the tutor waits for the lever: beside the doorway, not in it. */
+const TUTOR_BESIDE_THE_DOORWAY = 60;
+/** How far west of the portal's exit, off the tunnel's steps, the tutor goes once through. */
+const TUTOR_PAST_THE_PORTAL = 70;
+/** How near the portal's exit the player stands once through it. */
+const PORTAL_EXIT_REACH = 60;
+
+/**
+ * The holy chamber's back door (#4554): a gate in its back wall that a
+ * lever beside it opens, and behind it a portal, which the same lever
+ * turns on, to the top of the tunnel's west steps.
+ */
+export interface CanyonBackDoor {
+  readonly layer: number;
+  /** The gate's index among the map's, as the simulation keeps them. */
+  readonly gate: number;
+  /** What a body targets to pull the lever, and where it stands. */
+  readonly leverTargetId: string;
+  readonly lever: Vec2;
+  /** On the floor, just in from the door. */
+  readonly inside: Vec2;
+  /**
+   * The fallen bodies on the chamber's floor the band rises from, one
+   * each: farthest from the door first, so the nearest, if any is left
+   * over, stays lying and the way to the door stays clear.
+   */
+  readonly fallen: readonly Vec2[];
+  /** The middle of the portal's entry, behind the door. */
+  readonly portal: Vec2;
+  /** Where the portal puts whoever steps in, and on which layer. */
+  readonly exit: Vec2;
+  readonly exitLayer: number;
+}
+
+export const BACK_DOOR: CanyonBackDoor = ((): CanyonBackDoor => {
+  const map = TUTORIAL_CANYON;
+  const gate = map.gates.findIndex(({ id }) => id === "back-door");
+  const wall = map.gates[gate]?.wall;
+  const lever = map.switches?.find(({ targets }) => targets.includes("back-door"));
+  const portal = map.teleports?.find(({ id }) => lever?.targets.includes(id) === true);
+  if (wall?.kind !== "rect" || lever === undefined || portal === undefined) {
+    throw new Error(`${map.id}: no back door, lever and portal for the holy chamber`);
+  }
+  const doorway = vec2(wall.x + wall.width / 2, wall.y + wall.height / 2);
+  return {
+    layer: wall.layer,
+    gate,
+    leverTargetId: switchTargetId(lever.id),
+    lever: lever.position,
+    inside: vec2(wall.x + wall.width / 2, wall.y - IN_FROM_THE_BACK_DOOR),
+    fallen: map.decor
+      .filter(({ kind, layer }) => kind === "fallen-body" && layer === wall.layer)
+      .map(({ at }) => at)
+      .sort(
+        (a, b) =>
+          Math.hypot(b.x - doorway.x, b.y - doorway.y) -
+          Math.hypot(a.x - doorway.x, a.y - doorway.y),
+      ),
+    portal: polygonCentre(shapeVertices(portal.from.area)),
+    exit: portal.to.position,
+    exitLayer: portal.to.layer,
+  };
+})();
+
+/**
+ * The canyon entered at the back door (#3383, #4554), which only an e2e
+ * build's seeded start does: the pair in the holy chamber, by its back
+ * door, the relic on the shrine.
+ */
+export function backDoorStart(): CanyonStart {
+  return { position: BACK_DOOR.inside, layer: BACK_DOOR.layer, ratsSlain: true };
+}
+
+/**
+ * The canyon entered at station 11 (#3383, #4554), which only an e2e
+ * build's seeded start does: the pair where the back door's portal puts
+ * them, at the top of the tunnel's west steps.
+ */
+export function portalExitStart(): CanyonStart {
+  return { position: BACK_DOOR.exit, layer: BACK_DOOR.exitLayer, ratsSlain: true };
+}
+
+/** Whether the player has come through the back door's portal (#4554): they stand by its exit. */
+export function throughThePortal(simulation: MatchSimulation): boolean {
+  const self = simulation.get(SELF_ID);
+  return (
+    self?.layer === BACK_DOOR.exitLayer &&
+    Math.hypot(self.position.x - BACK_DOOR.exit.x, self.position.y - BACK_DOOR.exit.y) <=
+      PORTAL_EXIT_REACH
+  );
+}
+
+/** The tutor at the back door (#4554), stepped once a frame. */
+export interface BackDoorTutor {
+  readonly step: () => void;
+  /** The tutor has come out of the portal behind the player: its way on is the tunnel. */
+  readonly through: () => boolean;
+}
+
+/**
+ * The tutor at the back door (#4554): waits beside its doorway; the
+ * moment it opens, the band rises from the fallen on the floor, once. A lever pulled again after shuts it,
+ * so the tutor pulls it back open: once open, it stays so. Once the player
+ * is through the portal, the tutor follows them through it, and the band
+ * the tutor.
+ */
+export function backDoorTutor(simulation: MatchSimulation): BackDoorTutor {
+  let risen = false;
+  let reopening = false;
+  let following = false;
+  let through = false;
+  let goal = {
+    at: vec2(BACK_DOOR.inside.x + TUTOR_BESIDE_THE_DOORWAY, BACK_DOOR.inside.y),
+    layer: BACK_DOOR.layer,
+  };
+  simulation.walkTo(TUTOR_ID, goal.at, goal.layer);
+  return {
+    step: () => {
+      const open = simulation.gates[BACK_DOOR.gate]?.open === true;
+      if (!risen && open) {
+        risen = true;
+        for (const spec of minionBand(BACK_DOOR.fallen, BACK_DOOR.layer, TUTOR_ID)) {
+          simulation.add(spec);
+        }
+      }
+      if (risen && !open && !reopening) {
+        reopening = true;
+        simulation.requestAttack(TUTOR_ID, BACK_DOOR.leverTargetId);
+      } else if (reopening && open) {
+        reopening = false;
+        simulation.walkTo(TUTOR_ID, goal.at, goal.layer);
+      }
+      // Into the portal itself, and from its exit on beside it: its own
+      // leg, so the tutor's way on does not hang on a path finding the portal.
+      if (!following && throughThePortal(simulation)) {
+        following = true;
+        goal = { at: BACK_DOOR.portal, layer: BACK_DOOR.layer };
+        simulation.walkTo(TUTOR_ID, goal.at, goal.layer);
+      }
+      const at = simulation.get(TUTOR_ID)?.position;
+      if (
+        following &&
+        goal.at === BACK_DOOR.portal &&
+        at !== undefined &&
+        Math.hypot(at.x - BACK_DOOR.exit.x, at.y - BACK_DOOR.exit.y) <= PORTAL_EXIT_REACH
+      ) {
+        through = true;
+        goal = {
+          at: vec2(BACK_DOOR.exit.x - TUTOR_PAST_THE_PORTAL, BACK_DOOR.exit.y),
+          layer: BACK_DOOR.exitLayer,
+        };
+        simulation.walkTo(TUTOR_ID, goal.at, goal.layer);
+      }
+    },
+    through: () => through,
+  };
+}
+
 /** How far past the east stairs' top station 11's mark lies, and the tutor beside it. */
 const TUTOR_BESIDE_TUNNEL = 70;
 
-/** Station 11's tunnel (#3326), under its sleeping guard. */
+/** Station 11's tunnel (#3326), its floor part lava (#4555). */
 export interface CanyonTunnel {
   /** The tunnel's footprint: on `under` inside it is in the tunnel, on `above` over it. */
   readonly footprint: Shape;
@@ -819,8 +1183,6 @@ export interface CanyonTunnel {
   readonly above: number;
   /** The mark, just past the east stairs' top, on `above`. */
   readonly mark: Vec2;
-  /** Where the guard lies: on the rock over the tunnel's middle, a wall of `above`. */
-  readonly sleeper: Vec2;
   /** The tutor's way through: the west stairs' top and foot, the east's foot and top. */
   readonly westTop: Vec2;
   readonly westFoot: Vec2;
@@ -858,13 +1220,11 @@ export const TUNNEL: CanyonTunnel = ((): CanyonTunnel => {
   };
   const westEnds = ends(west.area, west.uphill);
   const eastEnds = ends(east.area, east.uphill);
-  const { x, y, width, height } = tunnel.footprint;
   return {
     footprint: tunnel.footprint,
     under: east.from,
     above: east.to,
     mark: eastEnds.top,
-    sleeper: vec2(x + width / 2, y + height / 2),
     westTop: westEnds.top,
     westFoot: westEnds.foot,
     eastFoot: eastEnds.foot,
@@ -880,7 +1240,7 @@ export interface TunnelTutor {
 /**
  * The tutor at station 11: waits at the west stairs' top, and once the
  * player is down in the tunnel goes through it after them, waypoint by
- * waypoint, to beside the mark. Never over the top, where the guard lies.
+ * waypoint, to beside the mark, along the lane the lava leaves (#4555).
  */
 export function tunnelTutor(simulation: MatchSimulation): TunnelTutor {
   const { under, above, westTop, westFoot, eastFoot, eastTop } = TUNNEL;

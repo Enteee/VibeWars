@@ -32,6 +32,20 @@ nằm ngoài màn hình hoặc dưới HUD có một mũi tên viền ở mép m
 hoặc đền mang màu của chủ sở hữu, xám nếu chưa thuộc về ai, tế đàn màu vàng.
 Mũi tên đặc của người chơi được vẽ đè lên nó.
 
+Trên chiến trường, mỗi mục tiêu cho thấy trạng thái của nó. Lá cờ là một
+ngọn cờ mang màu của đội nó với hình dạng của đội nó trên đó; thánh tích là
+một chiếc bình đá có viên ngọc sáng lên theo màu của người mang, với hình
+dạng của đội đó trên bình. Người mang có một vòng màu của đội mình bên dưới,
+và lá cờ hoặc thánh tích bị đánh rơi nằm nghiêng trong một vòng nhấp nháy
+theo nhịp. Bệ cờ là đá xám khi còn trống; khi bị giữ, các hốc của nó phát
+sáng theo màu của đội giữ và một cung quanh nó đầy dần theo chiều kim đồng
+hồ tới lần tăng sĩ khí sau mỗi 2 phút. Mặt trên tế đàn có màu xám khi không
+ai giữ, và phát sáng theo màu của đội giữ với hình dạng của đội giữ ở mặt
+trước. Đền hồi sinh của mỗi đội phát sáng theo màu và hình dạng của đội đó.
+Một vòng lóe ra từ bệ khi cung của nó đầy, từ tế đàn khi đội giữ thay đổi,
+và từ đền khi nó đưa người chết của mình trở lại. Nếu hệ thống của bạn bật
+giảm chuyển động, không có gì đung đưa, phập phồng hay lóe sáng.
+
 Trận đấu mở đầu với mỗi đội bị giữ cùng nhau trong khu vực xuất phát của mình: bạn có thể đi bất cứ đâu bên trong khu vực đó và dùng bất kỳ kỹ năng nào, nên hãy chuẩn bị phù phép, tư thế, linh hồn hoặc kết giới trước khi cổng mở; đội kia bị giữ ở xa trong khu vực xuất phát của riêng họ. Năng lượng và Máu hồi lại trong lúc chờ, và bot cũng chuẩn bị. Một bức tường lấp lánh quanh khu vực xuất phát của đội bạn cho bạn thấy mình đi được bao xa. Một dòng ở trên cùng đếm số người chơi đã tải xong trận. Khi mọi người đã tải xong, nó đếm ngược 10 giây rồi trận đấu bắt đầu, cùng với đồng hồ của trận. Người chơi chưa tải xong sau 20 giây sẽ không được chờ: đếm ngược bắt đầu mà không có họ, và họ vẫn có thể vào sau.
 
 ## Hủy diệt
@@ -251,7 +265,9 @@ trừ tổng số vạch của cả hai đội kia; nếu hai đội kia đông 
 bị rút về trung lập, rồi được lấp đầy cho bạn, nên chiếm nó mất gấp đôi thời
 gian. Bước ra thì tiến độ của nó giữ nguyên chỗ cũ; đền bạn sở hữu vẫn là của
 bạn cho đến khi địch chiếm nó. Các đền hiện trên la bàn là □ theo màu của chủ
-sở hữu.
+sở hữu, nhấp nháy theo màu của đội đang chiếm khi một đền đang bị chiếm. Ngoài
+màn hình, một mũi tên ở mép chỉ tới từng đền, kèm dấu của chủ sở hữu và mức đã
+chiếm được.
 
 Mỗi 30 giây, mỗi đền đội bạn sở hữu ghi một điểm, và một thông báo cùng âm
 thanh cho biết mỗi bên ghi được bao nhiêu. Mỗi 60 giây theo đồng hồ trận,
@@ -264,9 +280,18 @@ rời đi sẽ bị loại. Sau 8 phút, đội nhiều điểm hơn thắng; n�
 giữ nhiều đền hơn thắng, rồi đến đội dẫn trước một mình sau cùng, và nếu
 chưa từng có đội nào như vậy, đó là hòa. Hạ gục không ghi điểm nào.
 
-Mỗi đền là một vòng tròn trên mặt đất theo màu của chủ sở hữu, xám khi chưa
-thuộc về ai, với một cung tròn quanh nó cho biết đã tiến được bao xa về phía
-đội đang chiếm. Bảng điểm hiển thị điểm số, của bạn trước, và đồng hồ.
+Mỗi đền là một bệ đá đỡ một chiếc bình pha lê, nằm trong một vòng tròn trên
+mặt đất cho biết đứng ở đâu thì được tính. Đền chưa thuộc về ai có màu xám
+không sáng trong một vòng đá mờ. Khi một đội đang chiếm, bình đầy dần từ
+dưới lên theo màu của đội đó, một luồng sáng bốc lên từ bình, và một cung
+quanh vòng tròn cho biết đã tiến được bao xa; khi bị rút cạn, bình cũng vơi
+đi theo cách đó. Khi các đội trên đền triệt tiêu lẫn nhau, không có gì thay đổi:
+miệng bình và vòng tròn chuyển thành các sọc màu của các đội đó dưới một dấu
+✕. Đền có chủ sở hữu phát sáng theo màu của chủ, nhịp nhàng chậm rãi như
+thở, với ánh sáng dịu bên trong vòng tròn, và bừng sáng khi đổi chủ. Màu sắc
+không bao giờ là dấu hiệu duy nhất: dấu của đội bạn là ●, của địch là ▲ và
+của đội thứ ba là ◆, ở mặt trước của đền mà đội đó sở hữu và phía trên đền
+mà đội đó đang chiếm. Bảng điểm hiển thị điểm số, của bạn trước, và đồng hồ.
 
 Bot tản ra các đền mà đội bạn chưa sở hữu và đứng trên đó cho đến khi chiếm
 được. Địch trong tầm Phép không kéo được chúng đi: chúng bước lên một đền
@@ -295,8 +320,7 @@ hiển thị bản đồ làm cho cỡ đó, và cỡ nào không hợp với b�
 sang bản đồ đầu tiên hợp. Nó không bao giờ xuống dưới số người chơi của một
 bên, và bên có số người chơi bằng cỡ đội thì không nhận thêm ai. Trận 1v1
 liệt kê mọi nhân vật của bạn, các thành viên đội được gắn nhãn tên đội của
-họ: nhấn vào một nhân vật để chơi, hoặc chờ và chơi nhân vật đang dùng của
-bạn. **Rời** trên đội của bạn đưa bạn ra khỏi đội mà không rời sảnh. Tổ đội
+họ, nhân vật đang dùng của bạn được đánh dấu: nhấn vào một nhân vật để chơi. **Rời** trên đội của bạn đưa bạn ra khỏi đội mà không rời sảnh. Tổ đội
 xếp hàng ([Tìm trận](getting-started.md#tạo-hoặc-vào-trận) ở Đấu trường
 đội, Đỉnh Anh Hùng hoặc GvG) nhận một Sảnh Đội chỉ của riêng bên mình, có cỡ
 bằng đội của chế độ (cỡ đã chọn của Đấu trường đội, 8 với các chế độ khác)
@@ -305,8 +329,10 @@ xếp hàng, bạn có thể xem các chế độ khác: tổ đội giữ chế
 cho đến khi rời hàng chờ. Ở Đấu trường đội và GvG, một tổ đội đã chờ 30
 giây sẽ chơi các trận khởi động với bot, vẫn trong hàng chờ, cho đến khi
 tìm thấy một đội ([khởi động](getting-started.md#tạo-hoặc-vào-trận)).
-Mỗi giai đoạn kéo dài 30 giây và kết thúc sớm khi
-mọi người trong Sảnh Đội đã sẵn sàng. Bỏ phiếu và nhận chỗ sẽ đánh dấu bạn
+Khi mọi người trong tổ đội đã rời một trận khởi động, trận đó kết thúc và không
+trận mới nào tự bắt đầu: chủ phòng nhấn **Khởi động ngay** để chơi trận khác.
+Mỗi giai đoạn kết thúc khi mọi người trong Sảnh Đội đã sẵn sàng, dù mất
+bao lâu: không có đồng hồ. Bỏ phiếu và nhận chỗ sẽ đánh dấu bạn
 sẵn sàng.
 
 ![Đấu trường đội: các mũi tên cỡ đội ở cuối thanh, và đội trong sảnh của bạn để tham gia](../img/team-arena-1.png)
@@ -315,19 +341,22 @@ sẵn sàng.
 
 **Bỏ phiếu.** Bất kỳ ai ở một bên đều có thể đề xuất một Build đội đúng cỡ
 của bên đó, mỗi người một đề xuất. Build đội của bạn mở từ thẻ **Build đội
-của bạn** bên phải: tìm theo tên, nhấn vào một build để xem các thành viên,
-rồi **Đề xuất build này**; trên đề xuất của bạn, **Rút đề xuất**. Esc đóng
-nó. Chỉ Build đội của bạn có cỡ đó và không có vấn đề mới được liệt kê; ngăn
+của bạn** bên phải: tìm theo tên, và nhấn vào một build để đề xuất nó, hoặc
+nhấn lại build bạn đã đề xuất để rút nó. **Sửa**, bên cạnh mỗi build, mở nó
+trong Tạo Đội trong khi bạn vẫn giữ chỗ của mình: Lưu hoặc Quay lại đưa bạn
+về sảnh, và lưu build bạn đã đề xuất sẽ đề xuất lại nó như hiện tại. Esc đóng
+ngăn kéo. Chỉ Build đội của bạn có cỡ đó và không có vấn đề mới được liệt kê; ngăn
 kéo cho biết nó bỏ qua bao nhiêu build cỡ khác. Ai cũng có thể bầu cho một
-trong các đề xuất của bên mình, kể cả đề xuất của chính mình. Mỗi đề xuất là
+trong các đề xuất của bên mình, kể cả đề xuất của chính mình, hoặc cho **Đội có sẵn ngẫu nhiên**, luôn là
+thẻ cuối cùng, kể cả khi không ai đề xuất. Mỗi đề xuất là
 một thẻ hiển thị từng thành viên cầm vũ khí của mình, cùng kỹ năng, và chữ
 cái đầu tên của những người đã bầu cho nó: nhấn vào một thẻ để bầu, hoặc thẻ
 khác để đổi phiếu; phiếu không thể rút lại. Không có gì được đề xuất thay
 bạn: menu chỉ tạo và sửa Build đội. Đề xuất mới thay thế đề xuất cũ của bạn,
 và số phiếu của nó trở về không. Nhiều phiếu nhất sẽ thắng. Nếu hòa, phiếu
 của đội trưởng quyết định: chủ phòng ở bên của chủ phòng, người vào sớm nhất
-ở bên kia. Có đề xuất mà không có phiếu, một đề xuất được chọn ngẫu nhiên.
-Không có đề xuất, bên đó chơi một đội có sẵn ngẫu nhiên đúng cỡ, loại đội mà
+ở bên kia. Nếu không, một trong các đề xuất hòa được chọn ngẫu nhiên.
+Nếu Đội có sẵn ngẫu nhiên thắng, hoặc bên đó không có người chơi, bên đó chơi một đội có sẵn ngẫu nhiên đúng cỡ, loại đội mà
 Tạo Đội cho bạn lúc đầu; bên chỉ có một người chơi một build khởi đầu ngẫu
 nhiên. Tổ đội xếp hàng có kế hoạch đội không được chấp nhận (thiếu một chỗ,
 một build không hợp lệ) cũng chơi một đội có sẵn ngẫu nhiên, và được báo khi
@@ -337,12 +366,13 @@ Không bên nào thấy đề xuất, phiếu bầu hay lựa chọn của bên 
 **Nhận chỗ.** Các nhân vật của build được chọn là các chỗ, mỗi chỗ là nhân
 vật cầm vũ khí phía trên các kỹ năng của mình: nhấn vào một chỗ trống để
 nhận, hoặc một chỗ trống khác để chuyển, ai đến trước được trước, mỗi người
-một chỗ. Ai không nhận gì sẽ được chỗ trống đầu tiên, và bot chơi phần còn
+một chỗ. Việc nhận chỗ chờ đến khi mọi người chơi đều có chỗ, và bot chơi phần còn
 lại, dưới tên nhân vật của chúng. Sau đó trận bắt đầu, hoặc tổ đội xếp hàng
 vào hàng chờ.
 
 Ai rời đi trong lúc Sảnh Đội diễn ra sẽ để lại nhân vật của mình cho bot, nên
-bên đó giữ nguyên cỡ. Người vào lúc đó chỉ được xem.
+bên đó giữ nguyên cỡ, và giai đoạn không còn chờ họ nữa. Ai mất kết nối sẽ
+được chờ 30 giây, sau đó bị tính là đã rời đi. Người vào lúc đó chỉ được xem.
 
 Sau một trận đội có xếp hàng, đội thắng tự xếp hàng lại sau 20 giây, còn đội
 thua (cả khi hòa) trở về menu; trận của sảnh vào bằng mã đưa mọi người về
@@ -451,9 +481,12 @@ gì đối chiếu chúng với trận đấu.
 
 Xem chúng ở trang **Trận đấu**, bên dưới Tạo Đội: 50 trận gần nhất trong 7 ngày qua, mới nhất
 trước, với các trận mới xuất hiện khi chúng được chơi. Mỗi hàng là một dòng:
-người chơi của mỗi đội dưới dạng biểu tượng lớp chính của họ (rê chuột để xem
-tên), hai hoặc ba đội, đội thắng được gạch chân, cùng bản đồ, thời lượng và
-thời điểm. Mỗi hàng đều được đánh dấu **chủ phòng báo**. Nhấn vào một hàng để
+những người thật đã chơi, mỗi người là ấn ký và biểu tượng lớp chính của họ,
+không tên và không bot. Bên thắng đứng trước, được gạch chân, rồi một vạch ngăn
+và bên thua, làm mờ; khi hòa, từng đội hiện lần lượt. Bên nào đông hơn chỗ chứa
+sẽ kết thúc bằng **+N** cho phần còn lại: một mỗi bên trên điện thoại, nhiều hơn khi hàng
+rộng ra, tối đa tám. Sau đó là bản đồ, thời lượng và thời điểm; trên điện thoại
+thời lượng để dành cho hàng được mở và thời điểm rút gọn thành 5ph hoặc 2g. Mỗi hàng đều được đánh dấu **chủ phòng báo**. Nhấn vào một hàng để
 xem các đội, mỗi đội một thẻ, đội thắng trước: thẻ đội. **Chép** sao chép một
 đội từ trận đã kết thúc vào Build đội của bạn, build của mỗi người chơi dưới
 tên của họ, và mở nó. Với một bên 1v1, Chép lưu build của người chơi thành

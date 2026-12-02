@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { vec2, type FlagField, type RelicField } from "@vibewars/game-core";
+import {
+  STAND_HOLD_SECONDS,
+  vec2,
+  type CapturePoint,
+  type FlagField,
+  type RelicField,
+} from "@vibewars/game-core";
 import type { PlayerSnapshot } from "@vibewars/game-session";
 import type { Vec2 } from "@vibewars/game-core";
 
@@ -7,6 +13,7 @@ import {
   FLAG_PICK_RADIUS,
   STAND_RADIUS,
   renderableCapturePoints,
+  hiddenSwitches,
   renderableGates,
   renderableSwitches,
   renderableTeleports,
@@ -14,6 +21,8 @@ import {
   renderableFlags,
   renderableRelics,
   renderableStand,
+  renderableAltar,
+  renderableShrines,
   recordFlag,
   recordStand,
   recordSwitch,
@@ -75,19 +84,19 @@ describe("renderableFlags", () => {
     expect(flags).toEqual([
       {
         id: "flag/0",
-        side: "enemy",
+        kind: "flag",
+        team: "enemy",
         position: vec2(560, 1000),
         layer: 0,
-        carried: false,
-        onStand: false,
+        spot: { place: "home" },
       },
       {
         id: "flag/1",
-        side: "ally",
+        kind: "flag",
+        team: "ally",
         position: vec2(1200, 900),
         layer: 1,
-        carried: true,
-        onStand: false,
+        spot: { place: "carried", carrierId: "x" },
       },
     ]);
   });
@@ -103,9 +112,22 @@ describe("renderableFlags", () => {
       0,
     );
     // Each on its own layer (#3634), so it is drawn and picked lifted.
-    expect(flags.map((flag) => [flag.position, flag.layer, flag.onStand])).toEqual([
-      [FIELD.stand, 1, true],
-      [vec2(10, 20), 2, false],
+    expect(flags.map((flag) => [flag.position, flag.layer, flag.spot])).toEqual([
+      [FIELD.stand, 1, { place: "stand" }],
+      [vec2(10, 20), 2, { place: "ground" }],
+    ]);
+  });
+
+  it("keeps a third team's flag its own, never the foe's (#4387)", () => {
+    const field: FlagField = {
+      ...FIELD,
+      spawns: [...FIELD.spawns, { team: 2, position: vec2(1500, 300), layer: 0 }],
+    };
+    const spawned = [0, 1, 2].map((team) => ({ team, place: { kind: "spawn" } as const }));
+    expect(renderableFlags(spawned, field, [], 0).map((flag) => flag.team)).toEqual([
+      "ally",
+      "enemy",
+      "third",
     ]);
   });
 
@@ -123,10 +145,48 @@ describe("renderableStand", () => {
     ).toBeUndefined();
     expect(renderableStand({ holder: 1, heldSeconds: 4 }, FIELD, 0)?.holder).toBe("enemy");
     expect(renderableStand({ holder: 1, heldSeconds: 4 }, FIELD, 1)?.holder).toBe("ally");
+    expect(renderableStand({ holder: 2, heldSeconds: 4 }, FIELD, 0)?.holder).toBe("third");
     expect(renderableStand(undefined, undefined, 0)).toBeUndefined();
     expect(
       renderableStand({ holder: undefined, heldSeconds: 0 }, { ...FIELD, standLayer: 2 }, 0)?.layer,
     ).toBe(2);
+  });
+
+  it("fills toward the win, clamped to 0..1 (#4387)", () => {
+    const held = (heldSeconds: number): number | undefined =>
+      renderableStand({ holder: 0, heldSeconds }, FIELD, 0)?.held;
+    expect(held(0)).toBe(0);
+    expect(held(STAND_HOLD_SECONDS / 2)).toBe(0.5);
+    expect(held(STAND_HOLD_SECONDS)).toBe(1);
+    expect(held(STAND_HOLD_SECONDS + 7)).toBe(1);
+    expect(held(-1)).toBe(0);
+  });
+});
+
+describe("renderableAltar and renderableShrines (#4387)", () => {
+  it("maps the altar's holder to its real team, on its layer, unlit for nobody", () => {
+    const altar = (holder: number | undefined, selfTeam: number | undefined) =>
+      renderableAltar(2, vec2(1100, 700), holder, selfTeam);
+    expect(altar(undefined, 0)).toEqual({ position: vec2(1100, 700), layer: 2, holder: undefined });
+    expect(altar(0, 0)?.holder).toBe("ally");
+    expect(altar(1, 0)?.holder).toBe("enemy");
+    expect(altar(2, 0)?.holder).toBe("third");
+    // A spectator reads team 0 as theirs.
+    expect(altar(1, undefined)?.holder).toBe("enemy");
+    expect(renderableAltar(2, undefined, 0, 0)).toBeUndefined();
+    expect(renderableAltar(undefined, vec2(5, 5), 0, 0)).toBeUndefined();
+  });
+
+  it("gives each team's shrine its real team, on its layer", () => {
+    const shrines = renderableShrines(
+      [0, 1, 2].map((team) => ({ team, position: vec2(team, 0), layer: team })),
+      1,
+    );
+    expect(shrines).toEqual([
+      { position: vec2(0, 0), layer: 0, team: "enemy" },
+      { position: vec2(1, 0), layer: 1, team: "ally" },
+      { position: vec2(2, 0), layer: 2, team: "third" },
+    ]);
   });
 });
 
@@ -155,19 +215,19 @@ describe("renderableRelics (#1374)", () => {
     expect(relics).toEqual([
       {
         id: "relic/0",
-        side: "ally",
+        kind: "relic",
+        team: "ally",
         position: vec2(600, 400),
         layer: 0,
-        carried: false,
-        onStand: false,
+        spot: { place: "ground" },
       },
       {
         id: "relic/1",
-        side: "enemy",
+        kind: "relic",
+        team: "enemy",
         position: vec2(1200, 900),
         layer: 1,
-        carried: true,
-        onStand: false,
+        spot: { place: "carried", carrierId: "x" },
       },
     ]);
     expect(flagObjectAtPoint(relics, undefined, vec2(605, 400))).toBe("relic/0");
@@ -207,39 +267,47 @@ describe("flagObjectAtPoint", () => {
 
 describe("Capture Points' shrines as the arena draws them (#1378)", () => {
   const at = vec2(1100, 700);
+  const point = (
+    owner: number | null,
+    capturer: number | null,
+    progress: number,
+    contested: number[] = [],
+  ): CapturePoint => ({ position: at, layer: 0, owner, capturer, progress, contested });
 
-  it("tints each by its owner from your team, grey for nobody's", () => {
-    const points = renderableCapturePoints(
-      [
-        { position: at, layer: 0, owner: 1, capturer: 1, progress: 1 },
-        { position: at, layer: 0, owner: null, capturer: null, progress: 0 },
-      ],
-      1,
-    );
-    expect(points.map((point) => point.owner)).toEqual(["ally", undefined]);
+  it("colours each by its owner's real team from yours, none for nobody's", () => {
+    const points = renderableCapturePoints([point(1, 1, 1), point(null, null, 0)], 1);
+    expect(points.map(({ owner }) => owner)).toEqual(["ally", undefined]);
     // A spectator reads team 0 as theirs, as the scoreboard does.
-    expect(
-      renderableCapturePoints(
-        [{ position: at, layer: 0, owner: 1, capturer: 1, progress: 1 }],
-        undefined,
-      )[0]?.owner,
-    ).toBe("enemy");
+    expect(renderableCapturePoints([point(1, 1, 1)], undefined)[0]?.owner).toBe("enemy");
   });
 
-  it("rings the capturer's progress, and none on a shrine owned in full or untouched", () => {
-    const [draining, filling, held, untouched] = renderableCapturePoints(
-      [
-        { position: at, layer: 0, owner: 0, capturer: 0, progress: 0.25 },
-        { position: at, layer: 0, owner: null, capturer: 1, progress: 0.6 },
-        { position: at, layer: 0, owner: 0, capturer: 0, progress: 1 },
-        { position: at, layer: 0, owner: null, capturer: null, progress: 0 },
-      ],
+  it("keeps a third team apart from the foe (#4385)", () => {
+    const points = renderableCapturePoints(
+      [point(2, 2, 1), point(1, 1, 1), point(null, 2, 0.4)],
       0,
     );
-    expect(draining).toMatchObject({ owner: "ally", ring: { side: "ally", fraction: 0.25 } });
-    expect(filling).toMatchObject({ owner: undefined, ring: { side: "enemy", fraction: 0.6 } });
-    expect(held?.ring).toBeUndefined();
-    expect(untouched?.ring).toBeUndefined();
+    expect(points.map(({ owner }) => owner)).toEqual(["third", "enemy", undefined]);
+    expect(points[2]?.capture).toEqual({ team: "third", fraction: 0.4 });
+  });
+
+  it("says who is taking it only while it is part way", () => {
+    const [draining, filling, held, untouched] = renderableCapturePoints(
+      [point(0, 0, 0.25), point(null, 1, 0.6), point(0, 0, 1), point(null, null, 0)],
+      0,
+    );
+    expect(draining).toMatchObject({ owner: "ally", capture: { team: "ally", fraction: 0.25 } });
+    expect(filling).toMatchObject({ owner: undefined, capture: { team: "enemy", fraction: 0.6 } });
+    expect(held?.capture).toBeUndefined();
+    expect(untouched?.capture).toBeUndefined();
+  });
+
+  it("lists the teams that contest it, and none on a shrine one team holds", () => {
+    const [tied, alone] = renderableCapturePoints(
+      [point(null, null, 0, [0, 1, 2]), point(1, 1, 1)],
+      1,
+    );
+    expect(tied?.contested).toEqual(["enemy", "ally", "third"]);
+    expect(alone?.contested).toEqual([]);
   });
 });
 
@@ -254,13 +322,27 @@ describe("renderableGates (#2691)", () => {
     ] as const;
     expect(
       renderableGates(gates, [0, 0], ["door", "door"], [true, false], 1).map(({ plate, open }) => ({
-        side: plate?.side,
+        team: plate?.team,
         open,
       })),
     ).toEqual([
-      { side: "ally", open: true },
-      { side: undefined, open: false },
+      { team: "ally", open: true },
+      { team: undefined, open: false },
     ]);
+  });
+
+  it("maps each plate's team through the side mapping, a third team its own (#4393)", () => {
+    const gates = [
+      { wall, blocks: "all", opener: { kind: "plate", plate, team: 0 } },
+      { wall, blocks: "all", opener: { kind: "plate", plate, team: 1 } },
+      { wall, blocks: "all", opener: { kind: "plate", plate, team: 2 } },
+    ] as const;
+    const teams = (self: number | undefined): unknown[] =>
+      renderableGates(gates, [0, 0, 0], ["door", "door", "door"], [], self).map(
+        ({ plate }) => plate?.team,
+      );
+    expect(teams(1)).toEqual(["enemy", "ally", "third"]);
+    expect(teams(undefined)).toEqual(["ally", "enemy", "third"]);
   });
 
   it("draws a gate closed before the first snapshot says otherwise", () => {
@@ -309,6 +391,14 @@ describe("renderableSwitches and switchAtPoint (#3025)", () => {
         targets: [],
       },
     ]);
+  });
+
+  it("leaves out a hidden one, and names it among the hidden (#4581)", () => {
+    expect(renderableSwitches(switches, [null, true], [], NONE).map(({ id }) => id)).toEqual([
+      "switch-east",
+    ]);
+    expect(hiddenSwitches(switches, [null, true])).toEqual(["switch-west"]);
+    expect(hiddenSwitches(switches, [false, true])).toEqual([]);
   });
 
   it("says whether each target is open, on, up or high (#3236)", () => {
@@ -367,13 +457,24 @@ describe("renderableTeleports (#3030)", () => {
         from: { layer: 0, area: area.points },
         to: { layer: 1, position: { x: 500, y: 200 } },
         on: true,
+        pair: 0,
       },
       {
         id: "down",
         from: { layer: 1, area: area.points },
         to: { layer: 0, position: { x: 90, y: 90 } },
         on: false,
+        pair: 1,
       },
     ]);
+  });
+
+  it("gives each portal its place in the list as its pair, repeating past four (#4393)", () => {
+    const many = Array.from({ length: 6 }, (_, at) => ({
+      id: `t${String(at)}`,
+      from: { layer: 0, area },
+      to: { layer: 0, position: { x: 90, y: 90 } },
+    }));
+    expect(renderableTeleports(many, []).map(({ pair }) => pair)).toEqual([0, 1, 2, 3, 0, 1]);
   });
 });

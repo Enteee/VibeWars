@@ -6,9 +6,11 @@ ottelun. Et tarvitse tiliä etkä asenna mitään: peli toimii tässä
 selaimen välilehdessä. Pelaa näppäimistöllä ja hiirellä tai kosketuksella
 puhelimella tai tabletilla: katso [Kosketus](controls.md#kosketus).
 
+Ilman grafiikan laitteistokiihdytystä areena piirretään ilman valojaan ja varjojaan, jotta se pysyy sujuvana.
+
 ## Opetus
 
-Kun avaat VibeWarsin ensimmäistä kertaa, se tarjoaa lyhyen opetuksen: kävelyn kanjonin läpi, joka opettaa liikkumaan ja taistelemaan. Sen jälkeen opetus jatkuu valikossa askel kerrallaan: vaihda hahmosi erikoistumista, kokoa kahden hengen tiimi, katso mihin kukin pelitila on tarkoitettu ja laita tiimi jonoon ensimmäiseen 2v2-otteluun Tiimiareenalla. Kun askel osoittaa jotain säädintä, muu valikko on himmennetty. Voit ohittaa opetuksen milloin tahansa painikkeella **Ohita opetus**. Voit pelata sen uudelleen milloin tahansa valikosta: **Ohje → Aloita opetus alusta**.
+Kun avaat VibeWarsin ensimmäistä kertaa, se tarjoaa lyhyen opetuksen: kävelyn kanjonin läpi, joka opettaa liikkumaan ja taistelemaan. Sen jälkeen opetus jatkuu valikossa askel kerrallaan: vaihda hahmosi erikoistumista, kokoa kahden hengen tiimi, katso mihin kukin pelitila on tarkoitettu ja laita tiimi jonoon ensimmäiseen 2v2-otteluun Tiimiareenalla. Kun askel osoittaa jotain säädintä, muu valikko on himmennetty. Voit ohittaa opetuksen milloin tahansa painikkeella **Ohita opetus**. Voit pelata sen uudelleen milloin tahansa valikosta: **Ohje → Aloita opetus alusta**. Kanjonikävely päättyy viimeiseen taisteluun, joka kestää enintään kaksi minuuttia. Jos kukaan ei ole voittanut siihen mennessä, se päättyy tasapeliin.
 
 ## Pelitilapalkki
 
@@ -35,6 +37,7 @@ nimetty sen mukaan.
 2. Valitse **pääammatti**, eli mitä hahmosi pääasiassa on, ja
    **sivuammatti**, joka lainaa sinulle taitonsa mutta ei
    pääominaisuuttaan.
+   Missä tahansa hahmo näkyy, ottelussa, valikoissa tai käyttöliittymässä, sen ammattikuvake on sen pääammatin kuvake sen sivuammatin värissä, tai vaalea, jos sivuammattia ei ole.
 3. Täytä **taitopalkki** kahdeksalla taidolla taitokirjastosta.
 4. Käytä **ominaisuuspisteesi**. Ominaisuus vahvistaa taitoja, jotka
    käyttävät sitä; taidon kuvauksen luvut muuttuvat, kun käytät pisteitä.
@@ -105,7 +108,7 @@ näyttävät sinut ja kaksi muuta, kunnes painat **Näytä kaikki**.
 ## Isännöi ottelu tai liity siihen
 
 Olet aina aulassa: siitä hetkestä, kun sivu avautuu, se isännöi omaa
-aulaasi. Aula on ryhmäsi: yläpalkin **Aula**, Asetusten ja Musiikin
+aulaasi. Aula on ryhmäsi: yläpalkin **Aula**, Tulostaulun ja Musiikin
 välissä, avaa ikkunan, jossa ovat kutsulinkki, Avoin/Suljettu ja Poistu
 sekä luettelo aulassa olevista; sen merkki laskee heidät.
 
@@ -169,8 +172,9 @@ tarjoaa kaikki kartat, ja sen isäntä valitsee yhden tiimien yläpuolelta. **Ti
 valitse mitään ennen aulaa. Kun isäntä aloittaa **Isännöidyssä pelissä**,
 aula avaa [tiimiaulan](modes.md#tiimiaula): ehdota siellä tiimibuildia,
 napsauta korttia, joka näyttää jokaisen jäsenen aseet ja taidot,
-äänestääksesi sitä, ja napsauta sitten paikkaa ottaaksesi yhden sen
-hahmoista. Paikat luettelevat pelaajat ja heidän ammattinsa; hahmon nimi
+äänestääksesi sitä, tai äänestä vaihtoehtoa **Arvottu valmis tiimi**, ja
+napsauta sitten paikkaa ottaaksesi yhden sen hahmoista. Jokainen vaihe
+odottaa, kunnes jokainen pelaaja on tehnyt sen. Paikat luettelevat pelaajat ja heidän ammattinsa; hahmon nimi
 näkyy ottelussa.
 
 **Tiimiareenassa** (2, 4 tai 8 per puoli, isännän **Tiimin koko**),
@@ -191,7 +195,8 @@ ryhmän pois jonosta. Niin kauan kuin muuta tiimiä ei tule, renkaan ikkuna
 laskee 30 s **lämmittelyyn** **Aloita lämmittely nyt** -painikkeessaan: ottelu omassa aulassasi
 satunnaista valmista bottitiimiä vastaan. Se ei vaikuta mihinkään, ei
 luokitukseen eikä Otteluhistoriaan, ja pysytte jonossa koko ajan: ottelun
-merkintä kertoo sen. Lämmittelyt seuraavat toisiaan, kunnes tiimi löytyy;
+☰ muuttuu pyöriväksi renkaaksi, joka kertoo sen, ja isäntä löytää
+**Poistu jonosta** sen luettelon ensimmäisenä. Lämmittelyt seuraavat toisiaan, kunnes tiimi löytyy;
 silloin lämmittely päättyy heti ja siirrytte otteluunne. Isäntä voi painaa
 **Aloita lämmittely nyt** odottamisen sijaan; vieras näkee painikkeen harmaana.
 [Sankarien nousussa](modes.md#sankarien-nousu) ei ole lämmittelyjä, koska
@@ -208,9 +213,10 @@ vaihtaaksesi sen. Tyhjänä pelaat nimellä `Player`. Kirjoita viereen
 **Kiltatunnus**, 2–4 kirjainta tai numeroa, ja kaikki näkevät sen nimesi
 perässä, kuten `Ente [VIBE]`. Kun tunnus on asetettu, sen alle ilmestyy
 **Kiltaviitta**-suunnittelija: valitse mikä tahansa viitan ja reunuksen väri,
-piirrä tunnus, ja hahmosi kantaa viittaa jokaisessa ottelussa: se taittuu
-ohueksi nauhaksi reunallesi, kun seisot, ja liehuu perässäsi, kun
-liikut. Sen tunnus näkyy viitan selkäpuolella aina, kun hahmosi kääntyy
+piirrä tunnus, ja hahmosi kantaa viittaa jokaisessa ottelussa: se roikkuu
+olkapäiltäsi, kun seisot, ja heiluu hieman tuulessa, liehuu perässäsi, kun
+liikut, sitä kauempana mitä nopeammin kuljet, kääntyy viiveellä, kun käännyt, ja
+heilahtaa eteenpäin, kun pysähdyt. Sen tunnus näkyy viitan selkäpuolella aina, kun hahmosi kääntyy
 poispäin kamerasta. Myös valikon hahmosi näyttävät sen. **Ei viittaa** riisuu sen. Väriä, joka on liian lähellä joukkueesi sinistä tai vastustajiesi punaista, käännetään piirrettäessä hieman siitä poispäin, jotta mikään viitta ei näytä joukkueelta.
 
 Muutos tulee voimaan heti siinä aulassa, jossa olet.

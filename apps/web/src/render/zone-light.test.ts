@@ -49,6 +49,7 @@ const portal = (id: string, on: boolean): RenderableTeleport => ({
   },
   to: { layer: 0, position: { x: 900, y: 900 } },
   on,
+  pair: 0,
 });
 
 describe("a zone's own light (#3052)", () => {

@@ -1,9 +1,11 @@
-import type { Vec2 } from "@vibewars/game-core";
+import { distancePointToSegment, pointInPolygon, type Vec2 } from "@vibewars/game-core";
+import { hashString } from "@vibewars/game-maps/roughen";
 import type { OutsideKind } from "@vibewars/game-maps/schema";
 
 import { OUTSIDE_LOOK } from "./arena-palette.js";
 import { boxUnder, type CellBox, coverBoxes } from "./cell-cover.js";
 import { type HazardPainter, hash, paintRock } from "./hazard-marks.js";
+import { seeded } from "./zone-painter.js";
 
 /**
  * The natural land outside a map's ground outline (#3066,
@@ -24,10 +26,14 @@ export interface OutsidePainter extends HazardPainter {
   fillRect(x: number, y: number, width: number, height: number): void;
 }
 
-/** What an edge is traced with. */
+/** What an edge is traced and its chunks filled with. */
 export interface EdgePainter {
   lineStyle(width: number, colour: number, alpha: number): void;
   strokeOutline(outline: readonly Vec2[]): void;
+  /** An open line, its ends not joined. */
+  strokeLine(points: readonly Vec2[]): void;
+  fillStyle(colour: number, alpha: number): void;
+  fillPolygon(points: readonly Vec2[]): void;
 }
 
 /** Paints one tile of `kind` at the origin, `OUTSIDE_TILE` square; it repeats without a seam. */
@@ -204,65 +210,255 @@ interface EdgeStroke {
   readonly alpha: number;
 }
 
-/** Each kind's edge, outermost first: the ground's line is drawn last, over the rest. */
-export const OUTSIDE_EDGE: Record<OutsideKind, readonly EdgeStroke[]> = {
-  // A haze falling away below, a dark outline, a pale lip, as a deck's lip.
-  cliff: [
-    { offset: 44, width: 40, colour: OUTSIDE_LOOK.cliff.deep, alpha: 0.12 },
-    { offset: 26, width: 28, colour: OUTSIDE_LOOK.cliff.deep, alpha: 0.18 },
-    { offset: 14, width: 18, colour: OUTSIDE_LOOK.cliff.deep, alpha: 0.25 },
-    { offset: 4, width: 8, colour: OUTSIDE_LOOK.cliff.deep, alpha: 0.9 },
-    { offset: -1.25, width: 2.5, colour: OUTSIDE_LOOK.cliff.lip, alpha: 1 },
-  ],
-  // A dark crevice, a thin pale rim.
-  rock: [
-    { offset: 3, width: 6, colour: OUTSIDE_LOOK.rock.crevice, alpha: 1 },
-    { offset: -0.75, width: 1.5, colour: OUTSIDE_LOOK.rock.rim, alpha: 0.9 },
-  ],
-  // A soft dark shadow, no line.
-  forest: [
-    { offset: 3, width: 6, colour: OUTSIDE_LOOK.forest.shadow, alpha: 0.9 },
-    { offset: -5, width: 10, colour: OUTSIDE_LOOK.forest.shadow, alpha: 0.3 },
-  ],
-  // Shallows, then the shore, as the deep water's shoreline.
-  "deep-water": [
-    { offset: 5, width: 10, colour: OUTSIDE_LOOK["deep-water"].ripple, alpha: 0.8 },
-    { offset: -1.5, width: 3, colour: OUTSIDE_LOOK["deep-water"].shore, alpha: 1 },
-  ],
-  // A black crevice, a dull ember in it, a rim of pale ash.
-  basalt: [
-    { offset: 3, width: 6, colour: OUTSIDE_LOOK.basalt.crack, alpha: 1 },
-    { offset: 3, width: 1.5, colour: OUTSIDE_LOOK.basalt.ember, alpha: 0.7 },
-    { offset: -1.25, width: 2.5, colour: OUTSIDE_LOOK.basalt.ash, alpha: 0.9 },
-  ],
+/**
+ * Each kind's edge (#4304, docs/art/organic-edges-study.md, treatment B):
+ * a crevice along the outline, outermost first; the ground's rim, broken
+ * into lengths over it; and tumbled chunks outside, their sides and their
+ * lit tops. Every part is darker than a playable floor (§6).
+ */
+interface EdgeLook {
+  readonly crevice: readonly EdgeStroke[];
+  readonly rim: EdgeStroke;
+  readonly chunk: { readonly side: number; readonly top: number; readonly shadow: number };
+}
+
+export const OUTSIDE_EDGE: Record<OutsideKind, EdgeLook> = {
+  // A haze falling away below, a dark crevice, a pale lip; scree below it.
+  cliff: {
+    crevice: [
+      { offset: 20, width: 32, colour: OUTSIDE_LOOK.cliff.deep, alpha: 0.2 },
+      { offset: 4, width: 8, colour: OUTSIDE_LOOK.cliff.deep, alpha: 0.9 },
+    ],
+    rim: { offset: -1.25, width: 2.5, colour: OUTSIDE_LOOK.cliff.lip, alpha: 1 },
+    chunk: {
+      side: OUTSIDE_LOOK.cliff.streak,
+      top: OUTSIDE_LOOK.cliff.lip,
+      shadow: OUTSIDE_LOOK.cliff.deep,
+    },
+  },
+  // A dark crevice, a thin pale rim, broken stone.
+  rock: {
+    crevice: [{ offset: 3, width: 6, colour: OUTSIDE_LOOK.rock.crevice, alpha: 1 }],
+    rim: { offset: -0.75, width: 1.5, colour: OUTSIDE_LOOK.rock.rim, alpha: 0.9 },
+    chunk: {
+      side: OUTSIDE_LOOK.rock.chunk,
+      top: OUTSIDE_LOOK.rock.rim,
+      shadow: OUTSIDE_LOOK.rock.crevice,
+    },
+  },
+  // A soft dark shadow, no line; mossy stones under the trees.
+  forest: {
+    crevice: [{ offset: 3, width: 6, colour: OUTSIDE_LOOK.forest.shadow, alpha: 0.9 }],
+    rim: { offset: -5, width: 10, colour: OUTSIDE_LOOK.forest.shadow, alpha: 0.3 },
+    chunk: {
+      side: OUTSIDE_LOOK.forest.canopy,
+      top: OUTSIDE_LOOK.forest.lit,
+      shadow: OUTSIDE_LOOK.forest.shadow,
+    },
+  },
+  // Shallows, then the shore, as the deep water's shoreline; wet stones off it.
+  "deep-water": {
+    crevice: [{ offset: 5, width: 10, colour: OUTSIDE_LOOK["deep-water"].ripple, alpha: 0.8 }],
+    rim: { offset: -1.5, width: 3, colour: OUTSIDE_LOOK["deep-water"].shore, alpha: 1 },
+    chunk: {
+      side: OUTSIDE_LOOK["deep-water"].ripple,
+      top: OUTSIDE_LOOK["deep-water"].shore,
+      shadow: OUTSIDE_LOOK["deep-water"].base,
+    },
+  },
+  // A black crevice, a dull ember in it, a rim of pale ash; cooled blocks.
+  basalt: {
+    crevice: [
+      { offset: 3, width: 6, colour: OUTSIDE_LOOK.basalt.crack, alpha: 1 },
+      { offset: 3, width: 1.5, colour: OUTSIDE_LOOK.basalt.ember, alpha: 0.7 },
+    ],
+    rim: { offset: -1.25, width: 2.5, colour: OUTSIDE_LOOK.basalt.ash, alpha: 0.9 },
+    chunk: {
+      side: OUTSIDE_LOOK.basalt.top,
+      top: OUTSIDE_LOOK.basalt.lit,
+      shadow: OUTSIDE_LOOK.basalt.crack,
+    },
+  },
 };
 
-/** Traces `kind`'s edge along `outline`. */
+/** A chunk of the edge tumbled outside (#4304): its shadow, its body and its lit top. */
+export interface RimChunk {
+  readonly shadow: readonly Vec2[];
+  readonly body: readonly Vec2[];
+  readonly top: readonly Vec2[];
+}
+
+/** A map edge's parts seeded from its map (#4304): render-only, nothing collides with them. */
+export interface OutsideRim {
+  /** The lengths the ground's rim is broken into, each an open line. */
+  readonly rim: readonly (readonly Vec2[])[];
+  readonly chunks: readonly RimChunk[];
+}
+
+/** World units of outline per chance of a chunk. */
+const CHUNK_SPACING = 30;
+/** How many of those chances lay a chunk. */
+const CHUNK_SHARE = 0.6;
+/** A chunk's radius, smallest and largest, world units. */
+const CHUNK_RADIUS = { least: 3, most: 12 };
+/** How far past its radius a chunk may roll from the outline. */
+const CHUNK_ROLL = 36;
+/** The least gap between a chunk and the outline: it never touches the floor. */
+const CHUNK_CLEARANCE = 2;
+/** A length of the broken rim, and a break in it, shortest and longest, world units. */
+const RIM_LENGTH = { least: 24, most: 80 };
+const RIM_BREAK = { least: 3, most: 12 };
+
+/**
+ * `outline`'s rim of `kind` on map `mapId`: its rim broken where the
+ * seed says, and chunks tumbled to the outside, each wholly clear of the
+ * ground. The same on every client and every load.
+ */
+export function outsideRim(mapId: string, kind: OutsideKind, outline: readonly Vec2[]): OutsideRim {
+  const random = seeded(hashString(`${mapId}:rim`));
+  const between = (range: { readonly least: number; readonly most: number }): number =>
+    range.least + random() * (range.most - range.least);
+  const rim: Vec2[][] = [];
+  const lip = offsetOutline(outline, OUTSIDE_EDGE[kind].rim.offset);
+  let drawing = true;
+  let left = between(RIM_LENGTH);
+  let line: Vec2[] = [lip[0] ?? { x: 0, y: 0 }];
+  for (const [at, from] of lip.entries()) {
+    const to = lip[(at + 1) % lip.length] ?? from;
+    const length = Math.hypot(to.x - from.x, to.y - from.y);
+    let walked = 0;
+    while (length - walked > left) {
+      walked += left;
+      const cut = lerp(from, to, walked / length);
+      if (drawing) {
+        line.push(cut);
+        rim.push(line);
+      }
+      line = [cut];
+      drawing = !drawing;
+      left = between(drawing ? RIM_LENGTH : RIM_BREAK);
+    }
+    left -= length - walked;
+    line.push(to);
+  }
+  if (drawing && line.length > 1) {
+    rim.push(line);
+  }
+
+  const out = outwardSign(outline);
+  const chunks: RimChunk[] = [];
+  outline.forEach((from, at) => {
+    const to = outline[(at + 1) % outline.length] ?? from;
+    const length = Math.hypot(to.x - from.x, to.y - from.y);
+    const n = normal(from, to);
+    for (let walked = random() * CHUNK_SPACING; walked < length; walked += CHUNK_SPACING) {
+      if (random() >= CHUNK_SHARE) {
+        continue;
+      }
+      // Most chunks are small and lie near the edge; a few are big, or rolled far.
+      const radius = CHUNK_RADIUS.least + random() ** 2 * (CHUNK_RADIUS.most - CHUNK_RADIUS.least);
+      const roll = radius + CHUNK_CLEARANCE + random() ** 2 * CHUNK_ROLL;
+      const foot = lerp(from, to, walked / length);
+      const centre = { x: foot.x + n.x * out * roll, y: foot.y + n.y * out * roll };
+      const chunk = rimChunk(centre, radius, random);
+      if (clearOf(centre, radius + CHUNK_CLEARANCE, outline)) {
+        chunks.push(chunk);
+      }
+    }
+  });
+  // Drawn top to bottom, so a chunk lower on screen stands in front.
+  chunks.sort((a, b) => (a.body[0]?.y ?? 0) - (b.body[0]?.y ?? 0));
+  return { rim, chunks };
+}
+
+/** An irregular six-sided chunk at `centre`, squashed as the ground is seen, its top lit from the NW. */
+function rimChunk(centre: Vec2, radius: number, random: () => number): RimChunk {
+  const turn = random() * Math.PI;
+  const body = Array.from({ length: 6 }, (_, k) => {
+    const angle = turn + (k * Math.PI) / 3 + (random() - 0.5) * 0.6;
+    const reach = radius * (0.7 + 0.3 * random());
+    return { x: centre.x + Math.cos(angle) * reach, y: centre.y + Math.sin(angle) * reach * 0.8 };
+  });
+  const top = body.map((corner) => ({
+    x: centre.x - radius * 0.15 + (corner.x - centre.x) * 0.55,
+    y: centre.y - radius * 0.2 + (corner.y - centre.y) * 0.55,
+  }));
+  const shadow = body.map((corner) => ({ x: corner.x + radius * 0.3, y: corner.y + radius * 0.4 }));
+  return { shadow, body, top };
+}
+
+/**
+ * Whether `point` is outside `outline` and at least `reach` from it: a
+ * chunk round it, which no corner of reaches past its radius, is clear.
+ */
+function clearOf(point: Vec2, reach: number, outline: readonly Vec2[]): boolean {
+  return (
+    !pointInPolygon(point, outline) &&
+    outline.every((a, at) => {
+      const b = outline[(at + 1) % outline.length] ?? a;
+      // A side wholly further off on one axis cannot be near: most are.
+      if (
+        Math.min(a.x, b.x) - point.x >= reach ||
+        point.x - Math.max(a.x, b.x) >= reach ||
+        Math.min(a.y, b.y) - point.y >= reach ||
+        point.y - Math.max(a.y, b.y) >= reach
+      ) {
+        return true;
+      }
+      return distancePointToSegment(point, { a, b }) >= reach;
+    })
+  );
+}
+
+function lerp(from: Vec2, to: Vec2, share: number): Vec2 {
+  return { x: from.x + (to.x - from.x) * share, y: from.y + (to.y - from.y) * share };
+}
+
+/** Traces `kind`'s edge along `outline`: its crevice, its broken rim, then its chunks. */
 export function paintOutsideEdge(
   painter: EdgePainter,
   kind: OutsideKind,
   outline: readonly Vec2[],
+  rim: OutsideRim,
 ): void {
-  for (const stroke of OUTSIDE_EDGE[kind]) {
+  const look = OUTSIDE_EDGE[kind];
+  for (const stroke of look.crevice) {
     painter.lineStyle(stroke.width, stroke.colour, stroke.alpha);
     painter.strokeOutline(offsetOutline(outline, stroke.offset));
+  }
+  painter.lineStyle(look.rim.width, look.rim.colour, look.rim.alpha);
+  for (const length of rim.rim) {
+    painter.strokeLine(length);
+  }
+  for (const chunk of rim.chunks) {
+    painter.fillStyle(look.chunk.shadow, 0.5);
+    painter.fillPolygon(chunk.shadow);
+    painter.fillStyle(look.chunk.side, 1);
+    painter.fillPolygon(chunk.body);
+    painter.fillStyle(look.chunk.top, 0.45);
+    painter.fillPolygon(chunk.top);
   }
 }
 
 /** A mitre may reach this many times the offset at a sharp corner, no further. */
 const MITRE_LIMIT = 3;
 
-/**
- * `outline` moved `offset` outward (negative: inward), each corner along
- * its bisector, whichever way round the outline is wound.
- */
-export function offsetOutline(outline: readonly Vec2[], offset: number): readonly Vec2[] {
+/** 1 if `outline`'s left normal (`normal`) points out of it, -1 if in: its winding, y down. */
+function outwardSign(outline: readonly Vec2[]): number {
   const area = outline.reduce((sum, p, k) => {
     const q = outline[(k + 1) % outline.length] ?? p;
     return sum + p.x * q.y - q.x * p.y;
   }, 0);
   // With y down, a positive shoelace sum winds clockwise on screen, and (dy, -dx) points out.
-  const out = area > 0 ? offset : -offset;
+  return area > 0 ? 1 : -1;
+}
+
+/**
+ * `outline` moved `offset` outward (negative: inward), each corner along
+ * its bisector, whichever way round the outline is wound.
+ */
+export function offsetOutline(outline: readonly Vec2[], offset: number): readonly Vec2[] {
+  const out = outwardSign(outline) * offset;
   return outline.map((p, k) => {
     const before = outline[(k + outline.length - 1) % outline.length] ?? p;
     const after = outline[(k + 1) % outline.length] ?? p;

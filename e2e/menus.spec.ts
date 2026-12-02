@@ -97,6 +97,36 @@ test("#1272: the editor's Discard question takes the status's room: the bar stay
   await expect(bar.getByRole("button", { name: "Save", exact: true })).toBeInViewport();
 });
 
+for (const editor of [
+  { rail: "Team Builder", open: "New team build" },
+  { rail: "Character Builder", open: "New character" },
+] as const) {
+  test(`#4466: on a phone, the ${editor.rail}'s Discard question stays out with Save, where it can be answered`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 400, height: 760 });
+    await page.goto("./");
+    await openRail(page, editor.rail);
+    await page.getByRole("button", { name: editor.open, exact: true }).click();
+    await page.locator("input.editor-name").fill("Rurik");
+    const bar = page.locator("#topbar");
+    const discard = bar.getByRole("button", { name: "Discard", exact: true });
+    const keep = bar.getByRole("button", { name: "Keep editing", exact: true });
+
+    await page.keyboard.press("Escape");
+    await expect(bar.getByText("Discard changes?")).toBeInViewport();
+    await expect(discard).toBeInViewport();
+    await expect(keep).toBeInViewport();
+    await keep.click();
+    await expect(bar.getByRole("button", { name: "Save", exact: true })).toBeInViewport();
+    await expect(page.locator("input.editor-name")).toHaveValue("Rurik");
+
+    await page.keyboard.press("Escape");
+    await discard.click();
+    await expect(page.locator("input.editor-name")).toHaveCount(0);
+  });
+}
+
 test("#1526: a guest joins from the title bar, follows the host's mode, and leaves to a lobby of its own", async ({
   browser,
 }) => {
@@ -297,8 +327,8 @@ test("#579: Random Arena's cards are buttons: Enter or Space chooses; Edit is on
   await expect(page.locator("#topbar .topbar-screen-actions").getByRole("button")).toHaveCount(0);
   await expect(page.locator("#topbar .topbar-options")).toBeVisible();
   await expect(page.locator("#topbar .topbar-music")).toBeVisible();
-  // The Leaderboard follows Help (#3575), Match history it (#3848); Lobby sits between Options and
-  // Music (#2385); the queue icon, before Help, hides while nothing is queued (#2743).
+  // Options follows Help (#4442), the Leaderboard Options (#3575), Lobby the Leaderboard (#2385);
+  // the queue icon, before Help, hides while nothing is queued (#2743).
   await expect(page.locator("#topbar .topbar-queue")).toBeHidden();
   expect(
     await page
@@ -307,8 +337,8 @@ test("#579: Random Arena's cards are buttons: Enter or Space chooses; Edit is on
   ).toEqual([
     "topbar-queue",
     "topbar-help",
-    "topbar-leaderboard",
     "topbar-options",
+    "topbar-leaderboard",
     "topbar-lobby-button",
     "topbar-music",
     "topbar-mute",
@@ -351,6 +381,21 @@ for (const screen of ["Random Arena", "Character Builder"] as const) {
     expect(await bar.textContent()).not.toMatch(/[A-Za-z0-9_-]{43}/);
   });
 }
+
+test("#4444: beside the shown rail a screen's title is not drawn, yet still names the screen", async ({
+  page,
+}) => {
+  await openMenu(page);
+  await openRail(page, "Random Arena");
+  await expect(page.getByRole("heading", { name: "Random Arena" })).toHaveCount(1);
+  // Visually hidden, not display: none, so its box is a single clipped pixel.
+  const box = await page.locator(".rail-title").boundingBox();
+  expect(box?.width).toBeLessThanOrEqual(1);
+  expect(box?.height).toBeLessThanOrEqual(1);
+  // Its empty head takes no room either: the screen's content starts at the top.
+  const head = await page.locator(".rail-head").evaluate((node) => node.getClientRects().length);
+  expect(head).toBe(0);
+});
 
 test("#1525: on a phone, the ⋯, the global icons and the Lobby window's Copy invite link stay on screen", async ({
   page,

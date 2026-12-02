@@ -2,7 +2,8 @@ import { defaultBuildEquipment } from "@vibewars/game-core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CHARACTER_SCHEMA_VERSION, type StoredCharacter } from "../storage/schema.js";
-import { createProfessionDot, miniSkillCells } from "./character-preview.js";
+import { PROFESSION_COLOUR, STACK_GLYPH_TINT } from "../render/profession-colours.js";
+import { createProfessionGlyph, cssColour, miniSkillCells } from "./character-preview.js";
 import { professionIcon } from "./icons.js";
 
 function character(skillBar: (string | null)[]): StoredCharacter {
@@ -50,7 +51,7 @@ describe("miniSkillCells (#578)", () => {
   });
 });
 
-/** Just enough DOM for a dot; the unit tests run in Node. */
+/** Just enough DOM for a glyph; the unit tests run in Node. */
 class FakeElement {
   className = "";
   textContent = "";
@@ -91,7 +92,7 @@ class FakeElement {
   }
 }
 
-describe("createProfessionDot (#1785)", () => {
+describe("createProfessionGlyph (#4520)", () => {
   beforeEach(() => {
     vi.stubGlobal("document", { createElement: () => new FakeElement() });
   });
@@ -100,28 +101,23 @@ describe("createProfessionDot (#1785)", () => {
     vi.unstubAllGlobals();
   });
 
-  const dot = (...args: Parameters<typeof createProfessionDot>): FakeElement =>
-    createProfessionDot(...args) as unknown as FakeElement;
-  const masks = (shown: FakeElement): (string | undefined)[] =>
-    shown.all("character-dot-glyph").map((glyph) => glyph.properties.get("mask-image"));
+  const glyph = (...args: Parameters<typeof createProfessionGlyph>): FakeElement =>
+    createProfessionGlyph(...args) as unknown as FakeElement;
 
-  it("shows the primary's icon and no text, labelled with the profession's name", () => {
-    const shown = dot("elementalist", undefined);
+  it("masks the primary's icon over the pale tint with no secondary, named for it", () => {
+    const shown = glyph("elementalist", undefined);
     expect(shown.text()).toBe("");
-    expect(masks(shown)).toEqual([`url("${professionIcon("elementalist")}")`]);
-    expect(shown.all("character-dot-secondary")).toEqual([]);
+    expect(shown.properties.get("mask-image")).toBe(`url("${professionIcon("elementalist")}")`);
+    expect(shown.properties.get("background-color")).toBe(cssColour(STACK_GLYPH_TINT));
     expect(shown.title).toBe("Elementalist");
     expect(shown.attributes.get("aria-label")).toBe("Elementalist");
   });
 
-  it("adds the secondary's icon on its disc, and names both", () => {
-    const shown = dot("elementalist", "monk", "ally");
-    expect(shown.text()).toBe("");
-    expect(masks(shown)).toEqual([
-      `url("${professionIcon("elementalist")}")`,
-      `url("${professionIcon("monk")}")`,
-    ]);
-    expect(shown.all("character-dot-secondary")).toHaveLength(1);
+  it("fills the primary's icon in the secondary's colour, and names both", () => {
+    const shown = glyph("elementalist", "monk");
+    expect(shown.properties.get("mask-image")).toBe(`url("${professionIcon("elementalist")}")`);
+    expect(shown.properties.get("background-color")).toBe(cssColour(PROFESSION_COLOUR.monk));
+    expect(shown.children).toEqual([]);
     expect(shown.title).toBe("Elementalist / Monk");
     expect(shown.attributes.get("aria-label")).toBe("Elementalist / Monk");
   });

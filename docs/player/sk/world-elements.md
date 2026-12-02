@@ -63,16 +63,24 @@ urobí ďalšie prepnutie, napríklad _Páka · otvorí mrežu_.
 Niektoré brány namiesto toho otvára **nášľapná doska**: kamenný kotúč, ktorý
 sa prepadne a zmosadznie, kým na ňom niekto stojí. Brána sa zatvorí, keď
 z dosky zíde posledný, a doska ju znova otvorí o pol sekundy neskôr.
-Niektoré dosky reagujú len na jeden tím.
+Niektoré dosky reagujú len na jeden tím: taká doska nesie tvar a farbu toho
+tímu a brána, ktorú otvára, ukazuje rovnaký tvar.
+
+**Skrytá páka** tam spočiatku nie je: nikto ju nemôže vidieť, zamerať ani
+prepnúť, kým ju niečo v zápase neodhalí. Potom sa vysunie zo zeme a funguje
+ako každá iná páka.
 
 ## Portály
 
 Vojdi do **portálu** a hneď sa ocitneš pri jeho výstupe. Portál vedie len
-jedným smerom. Funkčný portál je kruh runových kameňov okolo tyrkysového víru;
-vypnutý je tmavá misa s prerušovaným sivým kruhom a páka ho môže zapnúť. Keď
+jedným smerom. Funkčný portál je kruh runových kameňov okolo žiariaceho víru
+a jeho výstup žiari rovnakou farbou, takže na mape s viacerými portálmi
+spoznáš, ktorý výstup patrí ku ktorému. Vypnutý je tmavá misa s prerušovaným sivým kruhom a páka ho môže zapnúť. Keď
 prídeš, ten okamih označí biely záblesk a rozbiehajúci sa kruh. Po skoku ťa
 niekoľko sekúnd žiadny portál znova nevezme, takže sa nemôžeš hneď odraziť
-späť; ktokoľvek iný ním však prejsť môže.
+späť; ktokoľvek iný ním však prejsť môže. Kým čakáš, portály sa ti zdajú
+stlmené a okolo každého sa plní tenký oblúk; keď sa uzavrie, znova ťa
+vezmú.
 
 ## Trblietavé brány a popraskané múry
 
@@ -88,6 +96,11 @@ modrosivých múrov, ktoré sa nikdy nerozbijú. Klikni naň pravým tlačidlom
 a potom naň zaútoč alebo ho zasiahni schopnosťou, ktorá spôsobuje zranenie.
 Jeho lišta zdravia sa ukazuje, kým naň ukazuješ alebo ho máš zameraný; ako
 slabne, šíria sa po ňom praskliny, až sa zrúti na sutiny.
+
+**Socha** je bledá kamenná postava na tmavšom podstavci. Nikdy nepraskne ani
+nespadne, ale každý zásah do nej sa počíta. Niektoré brány sa otvoria, len
+keď sú dve alebo viac sôch zasiahnuté v rozmedzí niekoľkých sekúnd od seba, a
+keď sa raz otvoria, zostanú otvorené.
 
 ## Výšky
 
@@ -109,11 +122,11 @@ zranenie.
 
 ## Tunely
 
-![Zhora tunel prezrádza škára s mriežkovými otvormi; prerušovaný krúžok je hráč dolu v ňom](../img/layers-tunnel.png)
+![So stlačeným Alt ukazuje čiara, kade vedie tunel; prerušovaný krúžok je hráč dole v ňom](../img/layers-tunnel.png)
 
-Niektoré priechody vedú pod zemou. Zhora ukazuje zapustená škára so
-štrbinami mreže, kadiaľ taký priechod vedie, a svetlá na jeho dvoch
-koncoch sa zhodujú: zídeš dole pri teplom svetle a vyjdeš pri teplom
+Niektoré priechody vedú pod zemou. Podrž **Alt**, alebo na dotykovej
+obrazovke podrž prst, a uvidíš, kade vedú. Svetlá na oboch koncoch
+tunela sa zhodujú: zídeš dolu pri teplom svetle a vyjdeš pri teplom
 svetle.
 
 ## Padacie mosty, lanové mosty a skryté chodby

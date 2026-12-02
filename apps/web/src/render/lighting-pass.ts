@@ -120,8 +120,16 @@ export function shownStage(budget: LightingStage, reducedMotion: boolean): Light
  * without its shadows, then flat.
  */
 export class LightingBudget {
-  public stage: LightingStage = "full";
+  public stage: LightingStage;
   private over = 0;
+
+  /**
+   * Flat from the start on a software rasterizer (#4432): it pays for the
+   * light maps at the frame's read back, which the timing never sees.
+   */
+  public constructor(software = false) {
+    this.stage = software ? "flat" : "full";
+  }
 
   public record(milliseconds: number): void {
     this.over = milliseconds > LIGHTING_BUDGET_MS ? this.over + 1 : 0;
@@ -735,7 +743,7 @@ export class LightingPass {
   private width = 0;
   private height = 0;
   private stage: LightingStage = "full";
-  private readonly budget = new LightingBudget();
+  private readonly budget: LightingBudget;
   /** Counts the maps dropped: a build in steps ends when it moves on (#4318). */
   private generation = 0;
   private readonly rebuild = (): void => {
@@ -744,8 +752,10 @@ export class LightingPass {
 
   private readonly scene: Phaser.Scene;
 
-  public constructor(scene: Phaser.Scene) {
+  /** `software`: the scene is drawn by a software rasterizer (#4432). */
+  public constructor(scene: Phaser.Scene, software = false) {
     this.scene = scene;
+    this.budget = new LightingBudget(software);
     scene.game.renderer.on(Phaser.Renderer.Events.RESTORE_WEBGL, this.rebuild);
   }
 

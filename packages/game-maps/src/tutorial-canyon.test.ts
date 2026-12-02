@@ -1,9 +1,12 @@
 import {
+  breakableTargetId,
+  hasLineOfSight,
   MatchSimulation,
   MINIMAL_GW_INSPIRED_PVP_V1,
   STARTER_BUILDS,
   loadoutOf,
   resolveLoadout,
+  switchTargetId,
   type Vec2,
 } from "@vibewars/game-core";
 import { readFileSync, readdirSync } from "node:fs";
@@ -11,7 +14,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
-import { pointInShape, shapeVertices } from "./geometry.js";
+import { pointInShape, shapeVertices, wallToSegments } from "./geometry.js";
 import { layeredFinder } from "./layered-finder.test-support.js";
 import { mapSimulationFields } from "./match-fields.js";
 import { unlinkedTransitions } from "./nav-graphs.js";
@@ -105,6 +108,49 @@ function walled(of: MapData): MapData {
   return { ...of, walls: [...of.walls, ...(of.breakables ?? []).map(({ wall }) => wall)] };
 }
 
+/** `map` with every gate a wall: station 10's drawbridge raised (#4527). */
+function gated(of: MapData): MapData {
+  return { ...of, walls: [...of.walls, ...of.gates.map(({ wall }) => wall)] };
+}
+
+/** Station 10's drawbridge, and the middle of the target that lowers it (#4527). */
+function bridge(of: MapData) {
+  const gate = of.gates.find(({ id }) => id === "drawbridge");
+  const target = of.breakables?.find(({ id }) => id === "bridge-target");
+  if (gate === undefined || target?.wall.kind !== "rect")
+    throw new Error(`${of.id}: no drawbridge`);
+  const { x, y, width, height } = target.wall;
+  return { gate, target, middle: { x: x + width / 2, y: y + height / 2 } };
+}
+
+/** A starter `profession` body for `MatchSimulation`, with its first weapon set. */
+function starter(profession: string, id: string, at: Vec2, layer: number, team: number) {
+  const build = STARTER_BUILDS.find(({ primaryProfession }) => primaryProfession === profession);
+  if (build === undefined) throw new Error(`no starter ${profession}`);
+  const loadout = loadoutOf(build);
+  const resolved = resolveLoadout(
+    {
+      primaryProfession: loadout.primaryProfession,
+      secondaryProfession: loadout.secondaryProfession,
+      allocatedRanks: loadout.attributeRanks,
+      equipment: loadout.equipment,
+    },
+    RULESET.combat,
+  );
+  return {
+    id,
+    team,
+    layer,
+    skillBar: [],
+    attributeRanks: resolved.attributeRanks,
+    equipment: resolved.weaponSets[0].equipment,
+    baseEnergyPips: resolved.weaponSets[0].baseEnergyPips,
+    maxHealth: 1e6,
+    spawn: at,
+    facing: 0,
+  };
+}
+
 /** Whether a body of `radius` walks from site `from` to site `to` on `of`. */
 function walks(of: MapData, from: string, to: string, radius = RADIUS): boolean {
   return (
@@ -148,6 +194,121 @@ describe("the tutorial canyon (#3245)", () => {
     expect(walks(shut, "arrival", "site-4")).toBe(true);
     expect(walks(shut, "site-4", "site-6")).toBe(false);
     expect(walks(shut, "arrival", "exit")).toBe(false);
+  });
+
+  it("does not pass station 10's drawbridge while it is raised (#4527)", () => {
+    const { gate } = bridge(CANYON);
+    expect(gate).toMatchObject({ blocks: "all", look: "drawbridge" });
+    const raised = gated(CANYON);
+    expect(walks(raised, "site-8", "site-9")).toBe(true);
+    expect(walks(raised, "site-9", "site-11")).toBe(false);
+  });
+
+  it("shows station 10's target from the ledge, and from no ground on this side of its wall (#4527)", () => {
+    const { gate, target, middle } = bridge(CANYON);
+    const ledge = CANYON.decks.find(({ id }) => id === "ledge");
+    if (ledge?.footprint.kind !== "rect" || gate.wall.kind !== "rect") throw new Error("no ledge");
+    if (CANYON.bounds.kind !== "outline") throw new Error("the canyon has an outline");
+    const outline = { kind: "polygon" as const, points: CANYON.bounds.outline };
+    // The ground's sight: its walls, the raised bridge, the basalt round the canyon.
+    const ground = CANYON.groundLayer;
+    const sight = [
+      ...CANYON.walls.filter(({ layer }) => layer === ground).flatMap(wallToSegments),
+      ...wallToSegments(gate.wall),
+      ...sides(shapeVertices(outline)).map(([a, b]) => ({ a, b })),
+    ];
+    const near = gate.wall.x + gate.wall.width;
+    const reach = 800;
+    let seen = 0;
+    for (let x = near + 16; x <= middle.x + reach; x += 32) {
+      for (let y = middle.y - reach; y <= middle.y + reach; y += 32) {
+        const at = { x, y };
+        if (Math.hypot(x - middle.x, y - middle.y) > reach || !pointInShape(at, outline)) {
+          continue;
+        }
+        expect(hasLineOfSight(at, middle, sight), `${String(x)},${String(y)}`).toBe(false);
+        seen += 1;
+      }
+    }
+    expect(seen).toBeGreaterThan(100);
+    // From the ledge's end nearest it, nothing on the ledge's layer is in the way.
+    const { x, y, height } = ledge.footprint;
+    const upper = CANYON.walls.filter(({ layer }) => layer === ledge.layer).flatMap(wallToSegments);
+    expect(hasLineOfSight({ x: x + 30, y: y + height / 2 }, middle, upper)).toBe(true);
+    expect(target.health).toBe(1);
+  });
+
+  it("lowers station 10's drawbridge when an arrow from the ledge fells its target (#4527)", () => {
+    const { middle } = bridge(CANYON);
+    const ledge = CANYON.decks.find(({ id }) => id === "ledge");
+    if (ledge?.footprint.kind !== "rect") throw new Error("no ledge");
+    const { x, y, height } = ledge.footprint;
+    const sim = new MatchSimulation({
+      seed: "tutorial-canyon:bridge",
+      ruleset: RULESET,
+      ...mapSimulationFields(CANYON, CANYON.teams),
+      participants: [
+        starter("ranger", "archer", { x: x + 30, y: y + height / 2 }, ledge.layer, 0),
+        starter("warrior", "foe", site(CANYON, "exit"), layerOf(CANYON, "exit"), 1),
+      ],
+    });
+    const DT = 1 / RULESET.tickRateHz;
+    const run = (seconds: number): void => {
+      for (let t = 0; t < seconds; t += DT) sim.step(DT);
+    };
+    const open = (): boolean | undefined =>
+      sim.gates.find((_, at) => CANYON.gates[at]?.id === "drawbridge")?.open;
+    run(1);
+    expect(open()).toBe(false);
+    expect(sim.requestAttack("archer", breakableTargetId("bridge-target"))?.ok).toBe(true);
+    run(4);
+    expect(sim.breakables.find(({ id }) => id === "bridge-target")?.health).toBe(0);
+    expect(open()).toBe(true);
+    expect(middle.x).toBeLessThan(x);
+  });
+
+  it("shuts the holy chamber's back door on its portal until its lever is pulled (#4554)", () => {
+    const door = CANYON.gates.find(({ id }) => id === "back-door");
+    const lever = CANYON.switches?.find(({ id }) => id === "back-door-lever");
+    const portal = CANYON.teleports?.find(({ id }) => id === "back-door-portal");
+    if (door === undefined || lever === undefined || portal === undefined) {
+      throw new Error("no back door, lever or portal");
+    }
+    expect(door).toMatchObject({ opener: { kind: "switch" }, blocks: "all", look: "shrine-door" });
+    expect([...lever.targets].sort()).toEqual(["back-door", "back-door-portal"]);
+    expect(portal.enabled).toBe(false);
+    const sim = new MatchSimulation({
+      seed: "tutorial-canyon:back-door",
+      ruleset: RULESET,
+      ...mapSimulationFields(CANYON, CANYON.teams),
+      participants: [
+        starter("warrior", "player", site(CANYON, "chamber-floor"), lever.layer, 0),
+        starter("warrior", "foe", site(CANYON, "exit"), layerOf(CANYON, "exit"), 1),
+      ],
+    });
+    const DT = 1 / RULESET.tickRateHz;
+    const run = (seconds: number): void => {
+      for (let t = 0; t < seconds; t += DT) sim.step(DT);
+    };
+    const entry = shapeVertices(portal.from.area);
+    const into = {
+      x: entry.reduce((sum, { x }) => sum + x, 0) / entry.length,
+      y: entry.reduce((sum, { y }) => sum + y, 0) / entry.length,
+    };
+    const player = () => sim.get("player");
+    // Shut, the door keeps the player out of its niche.
+    sim.walkTo("player", into, portal.from.layer);
+    run(6);
+    expect(player()?.position.y).toBeLessThan(door.wall.kind === "rect" ? door.wall.y : 0);
+    // The lever opens the door and turns the portal on: through it, to the tunnel's west steps.
+    expect(sim.requestAttack("player", switchTargetId(lever.id))?.ok).toBe(true);
+    run(4);
+    expect(sim.gates.find((_, at) => CANYON.gates[at]?.id === "back-door")?.open).toBe(true);
+    sim.walkTo("player", into, portal.from.layer);
+    run(6);
+    const at = player()?.position ?? { x: 0, y: 0 };
+    expect(Math.hypot(at.x - portal.to.position.x, at.y - portal.to.position.y)).toBeLessThan(80);
+    expect(player()?.layer).toBe(portal.to.layer);
   });
 
   it("walks down from the ledge at station 9 to the trail under it", () => {
@@ -232,6 +393,27 @@ describe("the tutorial canyon (#3245)", () => {
         }
       }
     }
+  });
+
+  it("goes through station 11's tunnel west to east round its lava, not through it (#4555)", () => {
+    const tunnel = CANYON.tunnels.find(({ id }) => id === "tunnel");
+    const lava = (CANYON.zones ?? []).filter(
+      ({ kind, layer, area }) =>
+        kind === "molten" &&
+        layer === 0 &&
+        tunnel !== undefined &&
+        shapeVertices(area).every((point) => pointInShape(point, tunnel.footprint)),
+    );
+    expect(lava.map(({ id }) => id)).toEqual(["tunnel-lava"]);
+    // The lava as rock: a body that will not step in it still gets through.
+    const round: MapData = {
+      ...CANYON,
+      walls: [...CANYON.walls, ...lava.map(({ area }) => ({ ...area, layer: 0 }))],
+    };
+    const west = { x: 2100, y: 800 };
+    const east = { x: 2780, y: 800 };
+    expect(layeredFinder(CANYON, RADIUS).find(west, 0, east, 0)).toBeDefined();
+    expect(layeredFinder(round, RADIUS).find(west, 0, east, 0)).toBeDefined();
   });
 
   it("holds at most half of MAX_LIGHTS, so zone glow and teleport lights fit (visual-style §2)", () => {

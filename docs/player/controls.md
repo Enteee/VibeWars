@@ -45,6 +45,7 @@ These keys are fixed:
 
 - **Left click** the ground to walk there. Without Shift, the left button only walks.
 - On maps with raised platforms, a left click goes to the surface you see, and **Alt + left click** to the ground below it. A ring under the cursor marks a platform, a dashed ring the ground. Over a tunnel, a left click goes to the level you are on. **Alt + left click** never goes above the level you stand on: from the ground it goes into the tunnel, and in a tunnel it stays there.
+- Hold **Alt** to see the tunnels under the ground.
 
 ![A solid ring marks a click on the deck, a dashed ring a click on the ground below it](img/alt-click.png)
 
@@ -83,6 +84,7 @@ On a phone or a tablet, in a match and in the Training Ground:
   it. A tap on yourself walks to that spot, or targets the flag stand or
   lever you stand on.
 - **Press and hold** to walk to the ground under a ledge or bridge, as Alt+click.
+- **Press and hold** also shows the tunnels under the ground.
 - **Drag** one finger to look around; let go and the view glides back to
   you. **Pinch** to zoom.
 - **Tap** a skill on the bar to use it on your target.
@@ -98,6 +100,8 @@ the screen's other buttons fold into **☰**; only its main button stays out.
 ⚙ opens Options as a window under the bar, the screen still behind it; Esc, × or a click outside closes it.
 [?] opens Help the same way, as a window under it with its pages listed down the left; a match keeps running behind it.
 Help closes with its ×, Esc, a click outside, or another press of [?].
+
+In Chrome or Edge, a short Esc in fullscreen does what Esc does in the game; hold Esc to leave fullscreen. In other browsers Esc leaves it, and ⛶ goes back.
 
 **Share a beat with your lobby.** In the beat editor (♪, then **Edit**),
 **Share with lobby** sends what you have typed, saved or not, to everyone

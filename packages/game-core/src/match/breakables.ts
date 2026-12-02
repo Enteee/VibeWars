@@ -20,6 +20,11 @@ export interface BreakableField {
   readonly layer: number;
   /** Its health as the match starts, and the most it has. */
   readonly maxHealth: number;
+  /**
+   * A statue (#4581): struck like any wall, every hit counted, but it
+   * never loses health and never falls.
+   */
+  readonly statue?: true;
 }
 
 /** One breakable wall as it stands. */
@@ -41,9 +46,9 @@ export function standing(breakable: BreakableState): boolean {
   return breakable.health > 0;
 }
 
-/** `breakable` after `amount` damage; a crumbled one stays down. */
+/** `breakable` after `amount` damage; a crumbled one stays down, a statue as it was. */
 export function damageBreakable(breakable: Breakable, amount: number): Breakable {
-  if (!standing(breakable) || amount <= 0) {
+  if (!standing(breakable) || amount <= 0 || breakable.statue === true) {
     return breakable;
   }
   return { ...breakable, health: Math.max(0, breakable.health - Math.round(amount)) };

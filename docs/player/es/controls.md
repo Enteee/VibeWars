@@ -46,6 +46,7 @@ Estas teclas son fijas:
 
 - **Clic izquierdo** en el suelo para caminar hasta allí. Sin Shift, el botón izquierdo solo camina.
 - En los mapas con plataformas elevadas, el clic izquierdo va a la superficie que ves, y **Alt + clic izquierdo** al suelo que hay debajo. Un anillo bajo el cursor indica una plataforma; uno discontinuo, el suelo. Sobre un túnel, un clic izquierdo va al nivel en el que estás. **Alt + clic izquierdo** nunca va por encima del nivel en el que estás: desde el suelo va al túnel, y dentro de un túnel se queda en él.
+- Mantén **Alt** para ver los túneles bajo el suelo.
 
 ![Un anillo continuo marca un clic en la plataforma; uno discontinuo, un clic en el suelo de debajo](../img/alt-click.png)
 
@@ -87,6 +88,7 @@ En un móvil o una tableta, en una partida y en el campo de entrenamiento:
   camina hasta ese punto, o selecciona la base de bandera o la palanca en la
   que estás.
 - **Mantén pulsado** para caminar al suelo bajo una cornisa o un puente, como Alt+clic.
+- **Mantener pulsado** también muestra los túneles bajo el suelo.
 - **Arrastra** un dedo para mirar alrededor; suéltalo y la vista vuelve a ti
   deslizándose. **Pellizca** para hacer zoom.
 - **Toca** una habilidad de la barra para usarla sobre tu objetivo.
@@ -105,6 +107,8 @@ ventana bajo la barra, con la pantalla aún detrás; Esc, × o un clic fuera la
 cierran. [?] abre la Ayuda igual, como una
 ventana bajo él con sus páginas listadas a la izquierda; la partida sigue detrás. La
 Ayuda se cierra con su ×, Esc, un clic fuera u otra pulsación de [?].
+
+En Chrome o Edge, un Esc corto en pantalla completa hace lo que Esc hace en el juego; mantén Esc pulsado para salir de pantalla completa. En otros navegadores Esc sale de ella, y ⛶ la recupera.
 
 **Comparte un ritmo con tu sala.** En el editor de ritmos (♪, luego
 **Editar**), **Compartir en la sala** envía lo que has escrito, guardado o

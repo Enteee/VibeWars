@@ -7,6 +7,7 @@ import {
   gateWalls,
   KnockdownLengths,
   outcomeArrived,
+  startingArena,
   switchedStructure,
   toArenaSnapshot,
 } from "./match-view.js";
@@ -19,6 +20,7 @@ import {
   type MapDeck,
 } from "./render/arena-snapshot.js";
 import { atRest } from "./render/pick.test-support.js";
+import { escapeIntent } from "./input/attack-key.js";
 
 function player(sessionId: string, knockdownRemaining: number): PlayerSnapshot {
   return {
@@ -108,6 +110,18 @@ describe("outcomeArrived (#2692)", () => {
 });
 
 describe("toArenaSnapshot", () => {
+  it("drops the target ring once Esc's clear lands (#1151, #4413)", () => {
+    const foe = { ...player("foe", 0), team: 1 };
+    const targeted = match([{ ...player("me", 0), targetSessionId: "foe" }, foe]);
+    expect(escapeIntent(targeted)).toBe("clear-target");
+    const ring = (snapshot: MatchSnapshot) =>
+      toArenaSnapshot(snapshot, new KnockdownLengths(), [], [], undefined, undefined, undefined)
+        .targetId;
+    expect(ring(targeted)).toBe("foe");
+    // The server took `{ kind: "target", targetSessionId: null }`.
+    expect(ring(match([player("me", 0), foe]))).toBeUndefined();
+  });
+
   it("carries a player's primary and secondary profession to its figure (#4175)", () => {
     const arena = toArenaSnapshot(
       match([
@@ -117,6 +131,7 @@ describe("toArenaSnapshot", () => {
       new KnockdownLengths(),
       [],
       [],
+      undefined,
       undefined,
       undefined,
     );
@@ -136,6 +151,7 @@ describe("toArenaSnapshot", () => {
       [],
       undefined,
       undefined,
+      undefined,
     );
     expect(arena.actors.map((actor) => [actor.id, actor.team])).toEqual([
       ["a", "ally"],
@@ -146,8 +162,15 @@ describe("toArenaSnapshot", () => {
   it("keeps a knockdown's length, the most time left seen, until it ends (#4286)", () => {
     const knockdowns = new KnockdownLengths();
     const seen = (left: number) =>
-      toArenaSnapshot(match([player("kd", left)]), knockdowns, [], [], undefined, undefined)
-        .actors[0];
+      toArenaSnapshot(
+        match([player("kd", left)]),
+        knockdowns,
+        [],
+        [],
+        undefined,
+        undefined,
+        undefined,
+      ).actors[0];
     expect(seen(2)).toMatchObject({ knockdownRemaining: 2, knockdownTotal: 2 });
     expect(seen(1.5)).toMatchObject({ knockdownRemaining: 1.5, knockdownTotal: 2 });
     expect(seen(0.5)).toMatchObject({ knockdownRemaining: 0.5, knockdownTotal: 2 });
@@ -159,7 +182,7 @@ describe("toArenaSnapshot", () => {
   it("forgets a body that left while down, so its next knockdown falls again (#4286)", () => {
     const knockdowns = new KnockdownLengths();
     const seen = (players: readonly PlayerSnapshot[]) =>
-      toArenaSnapshot(match(players), knockdowns, [], [], undefined, undefined).actors;
+      toArenaSnapshot(match(players), knockdowns, [], [], undefined, undefined, undefined).actors;
     seen([player("me", 0), player("kd", 3)]);
     seen([player("me", 0)]);
     expect(seen([player("me", 0), player("kd", 1)])[1]).toMatchObject({
@@ -170,12 +193,13 @@ describe("toArenaSnapshot", () => {
 
   it("keeps each view's knockdowns apart (#4286)", () => {
     const menu = new KnockdownLengths();
-    toArenaSnapshot(match([player("kd", 3)]), menu, [], [], undefined, undefined);
+    toArenaSnapshot(match([player("kd", 3)]), menu, [], [], undefined, undefined, undefined);
     const arena = toArenaSnapshot(
       match([player("kd", 1)]),
       new KnockdownLengths(),
       [],
       [],
+      undefined,
       undefined,
       undefined,
     );
@@ -188,6 +212,7 @@ describe("toArenaSnapshot", () => {
       new KnockdownLengths(),
       [],
       [],
+      undefined,
       undefined,
       undefined,
     );
@@ -217,6 +242,7 @@ describe("toArenaSnapshot", () => {
       [],
       undefined,
       undefined,
+      undefined,
     );
     expect(arena.actors.map((actor) => actor.radius)).toEqual([
       MINIMAL_GW_INSPIRED_PVP_V1.collision.playerRadius,
@@ -233,7 +259,12 @@ describe("toArenaSnapshot", () => {
       ...player(`me/c${String(i + 1)}`, 0),
       creature: {
         ownerId: "me",
-        kind: look === "beast" ? "pet" : look === "spirit" ? "spirit" : "minion",
+        kind:
+          look === "beast"
+            ? "pet"
+            : look === "nature-spirit" || look === "binding-spirit"
+              ? "spirit"
+              : "minion",
         look,
         mode: null,
         armedAttack: null,
@@ -246,6 +277,7 @@ describe("toArenaSnapshot", () => {
       new KnockdownLengths(),
       [],
       [],
+      undefined,
       undefined,
       undefined,
     );
@@ -275,6 +307,7 @@ describe("toArenaSnapshot", () => {
             new KnockdownLengths(),
             [],
             [],
+            undefined,
             undefined,
             undefined,
           ),
@@ -309,6 +342,7 @@ describe("toArenaSnapshot", () => {
       [],
       undefined,
       undefined,
+      undefined,
     );
     expect(arena.actors.map((actor) => [actor.weaponId, actor.offhandId])).toEqual([
       ["spear", "shield"],
@@ -336,6 +370,7 @@ describe("toArenaSnapshot", () => {
       new KnockdownLengths(),
       [],
       [],
+      undefined,
       undefined,
       undefined,
     );
@@ -377,6 +412,7 @@ describe("toArenaSnapshot", () => {
       [],
       undefined,
       undefined,
+      undefined,
     );
     const [body, corpse] = arena.actors;
     expect(body?.formed).toBe(true);
@@ -390,7 +426,15 @@ describe("toArenaSnapshot", () => {
     const inside = { x: ACTOR_RADIUS - 1, y: 0 };
     const drawnOnly = { x: ACTOR_RADIUS * 1.2, y: 0 };
     const solo = atRest(
-      toArenaSnapshot(match([formed]), new KnockdownLengths(), [], [], undefined, undefined),
+      toArenaSnapshot(
+        match([formed]),
+        new KnockdownLengths(),
+        [],
+        [],
+        undefined,
+        undefined,
+        undefined,
+      ),
     );
     expect(actorAtPoint(solo, inside)?.id).toBe("formed");
     expect(actorAtPoint(solo, drawnOnly)).toBeUndefined();
@@ -410,6 +454,7 @@ describe("toArenaSnapshot", () => {
       new KnockdownLengths(),
       [],
       [],
+      undefined,
       undefined,
       undefined,
     );
@@ -436,6 +481,7 @@ describe("toArenaSnapshot", () => {
       [],
       undefined,
       undefined,
+      undefined,
     );
     expect(arena.actors.map((actor) => [actor.id, actor.conditionCues])).toEqual([
       ["alive", ["burning"]],
@@ -460,6 +506,7 @@ describe("toArenaSnapshot", () => {
       new KnockdownLengths(),
       [],
       [],
+      undefined,
       undefined,
       undefined,
     );
@@ -531,5 +578,36 @@ describe("switchedStructure (#3068)", () => {
     ];
     expect(standing(states)).toBe(standing([...states]));
     expect(standing(states)).not.toBe(standing([states[0] ?? { up: true, cracks: 0 }]));
+  });
+});
+
+describe("startingArena (#4462)", () => {
+  const door = { kind: "rect", x: 244, y: 680, width: 16, height: 80 } as const;
+  const gate = { wall: door, blocks: "all", opener: { kind: "switch" } } as const;
+  const blocking = gateWalls([gate], [0], ["door"], [], [], []);
+  const footprint = { kind: "rect", x: 0, y: 0, width: 100, height: 40 } as const;
+  const switched = { whenDown: "fall", hinge: null, afterCrossings: null, cracks: 0 } as const;
+  const up: MapDeck = {
+    layer: 2,
+    footprint,
+    look: "bridge-plank",
+    switched: { ...switched, at: 1, up: true },
+  };
+  const down: MapDeck = { ...up, switched: { ...switched, at: 0, up: false } };
+  const structure = { ...FLAT_STRUCTURE, layerCount: 3, decks: [up], downDecks: [down] };
+  const standing = switchedStructure(structure);
+  const map = { gates: [gate], breakables: [], teleports: [] };
+
+  it("builds on the very walls and structure the match's first snapshot brings, so nothing builds twice", () => {
+    const arena = startingArena(map, [], structure, blocking, standing);
+    // As the host sends them at the start: the gate shut, the decks as they start.
+    expect(arena.walls).toBe(blocking([false], []).walls);
+    expect(arena.structure).toBe(
+      standing([
+        { up: false, cracks: 0 },
+        { up: true, cracks: 0 },
+      ]),
+    );
+    expect(arena.actors).toEqual([]);
   });
 });

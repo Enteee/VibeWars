@@ -629,6 +629,8 @@ describe("every message fits in one Trystero chunk (#403)", () => {
         // Each voter votes once, so a side's votes are its humans.
         voterIds: [id(i)],
       })),
+      // Every vote is on a proposal above, none on the random preset team.
+      presetVoterIds: [],
       chosen: {
         proposerId: id(0),
         reason: "captain",

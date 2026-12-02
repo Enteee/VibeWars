@@ -65,17 +65,24 @@ frame says what the next throw does, such as _Lever · opens Portcullis_.
 Some gates open from a **pressure plate** instead: a stone disc that
 sinks and turns brass while someone stands on it. The gate closes when
 the last one steps off, and its plate opens it again half a second
-later. Some plates answer only to one team.
+later. Some plates answer only to one team: such a plate wears that
+team's shape and colour, and the gate it opens shows the same shape.
+
+A **hidden lever** is not there at first: nobody can see, target or
+throw it until something in the match reveals it. Then it rises out of
+the floor and works like any other lever.
 
 ## Portals
 
 Walk into a **portal** and you appear at once at its exit. A portal only
-goes one way. A working portal is a ring of rune stones round an aqua
-swirl; one that is switched off is a dark dish with a dashed grey ring,
+goes one way. A working portal is a ring of rune stones round a glowing
+swirl, and its exit glows in the same colour, so on a map with several
+portals you can tell which exit is whose. One that is switched off is a dark dish with a dashed grey ring,
 and a lever may switch it on. When you arrive, a white burst and a
 spreading ring mark the moment. After a jump, no portal takes you again
 for a few seconds, so you cannot bounce straight back; anyone else can
-still go through.
+still go through. While you wait, portals look dim to you, with a thin
+arc filling up round each; when it closes, they take you again.
 
 ## Shimmering gates and cracked walls
 
@@ -90,6 +97,11 @@ A **cracked wall** can be broken. It is warm, chiselled stone, unlike
 the blue-grey walls that never break. Right click it, then attack it or
 hit it with a damage skill. Its health bar shows while you point at it
 or target it; cracks spread as it weakens, and it falls to rubble.
+
+A **statue** is a pale stone figure on a darker plinth. It never cracks
+or falls, but every hit on it counts. Some gates open only when two or
+more statues are all struck within a few seconds of each other, and
+once open they stay open.
 
 ## Heights
 
@@ -110,10 +122,10 @@ higher up does not change your range or your damage.
 
 ## Tunnels
 
-![From above, a seam with grating slots marks a tunnel; the dashed ring is a player down in it](img/layers-tunnel.png)
+![With Alt held, a line shows where a tunnel runs; the dashed ring is a player down in it](img/layers-tunnel.png)
 
-Some passages run under the ground. From above, a recessed seam with
-grating slots marks where one runs, and the lights at its two ends
+Some passages run under the ground. Hold **Alt**, or press and hold on a
+touch screen, to see where they run. The lights at a tunnel's two ends
 match: go down by a warm light and you come out by a warm light.
 
 ## Drawbridges, rope bridges and hidden passages

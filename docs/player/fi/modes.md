@@ -34,6 +34,20 @@ saa ääriviivoitetun nuolen näytön reunaan: teline tai pyhäkkö omistajansa
 värissä, harmaana, jos se ei ole kenenkään, alttari kultaisena. Pelaajan
 täytetty nuoli piirtyy sen päälle.
 
+Kentällä jokainen tavoite näyttää tilansa. Lippu on viiri tiiminsä
+värissä tiiminsä muoto päällään; reliikki on kiviuurna, jonka jalokivi
+hehkuu kantajansa värissä, ja uurnassa on tämän tiimin muoto. Kantajan
+alla on rengas sen tiimin värissä, ja pudotettu lippu tai reliikki
+makaa kyljellään sykkivässä renkaassa. Lipputeline on harmaata kiveä,
+kun se on tyhjä; pidettynä sen kannat hehkuvat pitäjän värissä, ja
+kaari sen ympärillä täyttyy myötäpäivään kohti 2 minuutin
+moraalinnousua. Alttarin yläosa on harmaa, kun kukaan ei pidä sitä, ja
+hehkuu pitäjän värissä pitäjän muoto edessään. Tiimin
+ylösnousemuspyhäkkö hehkuu sen värissä ja muodossa. Rengas välähtää
+telineestä, kun sen kaari täyttyy, alttarista, kun sen pitäjä vaihtuu,
+ja pyhäköstä, kun se tuo kuolleensa takaisin. Jos järjestelmässäsi on
+vähennetty liike päällä, mikään ei huoju, hengitä eikä välähdä.
+
 Ottelu alkaa jokainen joukkue pidettynä yhdessä lähtöalueellaan: voit kävellä missä tahansa sen sisällä ja käyttää mitä tahansa taitoa, joten valmistele lumoukset, asennot, henget tai suojat ennen kuin portit aukeavat; toinen joukkue pidetään kaukana omalla lähtöalueellaan. Energia ja terveys palautuvat odottaessasi, ja myös botit valmistautuvat. Joukkueesi lähtöalueen ympärillä hohtava seinä näyttää, kuinka pitkälle voit kävellä. Ylhäällä oleva rivi laskee pelaajat, jotka ovat ladanneet ottelun. Kun kaikki ovat ladanneet, se laskee 10 sekuntia ja ottelu alkaa, ja sen kello sen mukana. Pelaajaa, joka ei ole ladannut 20 sekunnin jälkeen, ei odoteta: lähtölaskenta alkaa ilman häntä, ja hän voi silti liittyä myöhemmin.
 
 ## Tuho
@@ -282,8 +296,10 @@ vain tyhjennetään takaisin neutraaliksi. Toisen tiimin omistama pyhäkkö
 tyhjennetään ensin neutraaliksi ja täytetään sitten sinulle, joten sen
 valtaaminen kestää kaksi kertaa kauemmin. Kävele pois, niin sen edistys
 jää siihen, mihin se jäi; omistamasi pyhäkkö pysyy sinun, kunnes
-vihollinen valtaa sen. Pyhäköt näkyvät kompassissa merkillä □
-omistajansa värissä.
+vihollinen valtaa sen. Pyhäköt näkyvät kompassissa merkillä □ omistajansa
+värissä, ja valtaajan värissä vilkkuen, kun jotakin vallataan. Ruudun
+ulkopuolella reunan nuoli osoittaa kuhunkin, ja siinä on omistajan merkki
+ja se, kuinka pitkälle valtaus on edennyt.
 
 Joka 30. sekunti jokainen tiimisi omistama pyhäkkö tuo pisteen, ja ilmoitus
 ja ääni kertovat, mitä kumpikin puoli sai. Ottelukellon joka 60. sekunti tiimisi kuolleet nousevat tukikohtasi pyhäköllä täydellä terveydellä ja energialla, vaikka vihollinen seisoisi siellä, ellei heidän moraalinsa ole pohjalla. Tulostaulu laskee aikaa seuraavaan aaltoon. Jokainen kuolema vie moraalia, ja aave nousee samassa aallossa omalla paikallaan.
@@ -293,10 +309,20 @@ se, jolla on enemmän pyhäkköjä, sitten tiimi, joka oli viimeksi yksin
 johdossa, ja jos kukaan ei koskaan ollut, tulos on tasapeli. Tapoista ei
 saa pisteitä.
 
-Jokainen pyhäkkö on maassa oleva rengas omistajansa värissä, harmaa, kun
-kukaan ei omista sitä, ja sen ympärillä on kaari, joka näyttää, kuinka
-pitkällä se on valtaajaansa kohti. Tulostaulu näyttää pisteet, omasi
-ensin, ja kellon.
+Jokainen pyhäkkö on kivijalusta, jonka päällä on kristalliastia, maassa
+olevan renkaan sisällä, joka näyttää, missä seisominen lasketaan.
+Pyhäkkö, jota kukaan ei omista, on valaisematon harmaa haalean
+kivirenkaan sisällä. Kun joukkue valtaa sitä, astia täyttyy pohjasta
+alkaen joukkueen värillä, siitä nousee valonsäde ja renkaan ympärillä
+oleva kaari näyttää, kuinka pitkällä se on; tyhjentäminen tyhjentää sen
+samalla tavalla. Kun sen päällä olevat joukkueet kumoavat toisensa, mikään
+ei liiku: astian reuna ja rengas muuttuvat niiden värien raidoiksi
+✕-merkin alla. Omistettu pyhäkkö hehkuu omistajansa värissä hitaasti
+hengittäen, renkaansa sisällä pehmeä hehku, ja leimahtaa, kun se vaihtaa
+omistajaa. Väri ei ole koskaan ainoa vihje: joukkueesi merkki on ●,
+vihollisen ▲ ja kolmannen joukkueen ◆, joukkueen omistaman pyhäkön
+etupuolella ja sen pyhäkön yläpuolella, jota se valtaa. Tulostaulu
+näyttää pisteet, omasi ensin, ja kellon.
 
 Botit levittäytyvät pyhäköille, joita tiimisi ei vielä omista, ja
 seisovat niillä, kunnes ne on vallattu. Loitsukantaman sisällä oleva
@@ -325,8 +351,8 @@ tiimien yläpuolella näyttää vain sille koolle tehdyt kartat, ja koko, jolle 
 siirtää aulan ensimmäiseen sopivaan karttaan. Se ei koskaan mene puolen
 pelaajamäärän alle, eikä puoli, jolla on yhtä monta pelaajaa kuin tiimin
 koko, ota ketään lisää. 1v1 luettelee kaikki hahmosi, tiimien jäsenet
-tiiminsä nimellä merkittyinä: napsauta yhtä pelataksesi sillä, tai odota
-ja pelaa aktiivisella hahmollasi.
+tiiminsä nimellä merkittyinä ja aktiivisen hahmosi merkittynä: napsauta
+yhtä pelataksesi sillä.
 Tiimisi **Poistu** vie sinut pois tiimistä poistumatta aulasta.
 Jonossa oleva ryhmä ([Etsi ottelu](getting-started.md#isännöi-ottelu-tai-liity-siihen)
 Tiimiareenassa, Sankarien nousussa tai GvG:ssä) saa tiimiaulan vain
@@ -338,8 +364,10 @@ pelitilansa ja kokonsa, kunnes se poistuu jonosta.
 Tiimiareenassa ja GvG:ssä ryhmä, joka on odottanut 30 s, pelaa lämmittelyjä
 botteja vastaan, yhä jonossa, kunnes tiimi löytyy
 ([lämmittelyt](getting-started.md#isännöi-ottelu-tai-liity-siihen)).
-Jokainen vaihe kestää 30 sekuntia ja päättyy aikaisemmin, kun kaikki
-tiimiaulassa ovat valmiita. Äänestäminen ja paikan ottaminen merkitsevät
+Kun kaikki ryhmässä ovat poistuneet lämmittelystä, se päättyy eikä uutta ala
+itsestään: isäntä painaa **Aloita lämmittely nyt** pelatakseen toisen.
+Jokainen vaihe päättyy, kun kaikki tiimiaulassa ovat valmiita, kesti se
+kuinka kauan tahansa: kelloa ei ole. Äänestäminen ja paikan ottaminen merkitsevät
 sinut valmiiksi.
 
 ![Tiimiareena: tiimin koon nuolet palkin alaosassa ja aulasi tiimi, johon liittyä](../img/team-arena-1.png)
@@ -349,19 +377,25 @@ sinut valmiiksi.
 **Äänestä.** Kuka tahansa puolella voi ehdottaa tiimibuildia, joka on
 täsmälleen puolen kokoinen, yhden ehdotuksen kukin. Tiimibuildisi
 aukeavat oikealla olevalta **Omat tiimibuildit** -välilehdeltä: hae niitä
-nimellä, napsauta yhtä nähdäksesi sen jäsenet, sitten **Ehdota tätä
-buildia**; omassasi **Peru ehdotus**. Esc sulkee sen. Vain sen kokoiset ja
+nimellä ja napsauta yhtä ehdottaaksesi sitä tai ehdottamaasi uudelleen
+peruaksesi sen. Kunkin vieressä oleva **Muokkaa** avaa sen
+Tiimieditorissa, ja paikkasi säilyy: Tallenna tai Takaisin palauttaa sinut
+aulaan, ja ehdottamasi buildin tallentaminen ehdottaa sitä uudelleen
+sellaisena kuin se nyt on. Esc sulkee laatikon. Vain sen kokoiset ja
 ongelmattomat tiimibuildisi luetellaan; laatikko kertoo, montako muun
 kokoista se jättää pois. Kuka tahansa voi äänestää yhtä oman puolensa
-ehdotuksista, omansa mukaan lukien. Jokainen ehdotus on kortti, joka
+ehdotuksista, omansa mukaan lukien, tai **Arvottu valmis tiimi** -korttia,
+joka on aina viimeinen, vaikka kukaan ei olisi ehdottanut mitään.
+Jokainen ehdotus on kortti, joka
 näyttää jokaisen jäsenen aseineen ja taitoineen sekä sitä äänestäneiden
 nimikirjaimet: napsauta korttia äänestääksesi tai toista vaihtaaksesi
 ääntäsi; ääntä ei voi perua. Mitään ei ehdoteta puolestasi: valikko
 vain luo ja muokkaa tiimibuildeja. Uusi ehdotus korvaa vanhan, ja sen
 äänet palaavat nollaan. Eniten ääniä voittaa. Tasatilanteessa kapteenin
 ääni ratkaisee: isännän puolella isäntä, toisella puolella ensimmäisenä
-liittynyt. Jos ehdotuksia on mutta ääniä ei, yksi valitaan
-satunnaisesti. Jos ehdotusta ei ole, puoli pelaa satunnaisella oman
+liittynyt. Muuten yksi tasatilanteen ehdotuksista valitaan
+satunnaisesti. Jos Arvottu valmis tiimi voittaa tai puolella ei ole
+pelaajaa, puoli pelaa satunnaisella oman
 kokoisellaan valmiilla tiimillä, sellaisella, jolla Tiimieditori
 aloittaa; yhden hengen puoli pelaa satunnaisella aloitusbuildilla.
 Jonossa oleva ryhmä, jonka tiimisuunnitelmaa ei hyväksytä (paikka
@@ -373,12 +407,14 @@ ei näe toisen ehdotuksia, ääniä eikä valintaa.
 **Lunasta.** Valitun buildin hahmot ovat paikkoja, joista kukin näyttää
 hahmon aseineen taitojensa yllä: napsauta vapaata paikkaa
 ottaaksesi sen tai toista vapaata siirtyäksesi, ensin tullutta palvellaan
-ensin, yksi kullekin. Jokainen, joka ei lunastanut mitään, saa ensimmäisen
-vapaan, ja botit pelaavat loput hahmonsa nimellä. Sitten ottelu alkaa,
+ensin, yksi kullekin. Lunastus odottaa, kunnes jokaisella pelaajalla on
+paikka, ja botit pelaavat loput hahmonsa nimellä. Sitten ottelu alkaa,
 tai jonossa oleva ryhmä liittyy jonoon.
 
 Jokainen, joka poistuu tiimiaulan aikana, jättää hahmonsa botille, joten
-puoli säilyttää kokonsa. Silloin liittyvä vain katsoo.
+puoli säilyttää kokonsa, eikä vaihe enää odota häntä. Yhteyden
+menettänyttä odotetaan 30 sekuntia, minkä jälkeen hänet lasketaan
+poistuneeksi. Silloin liittyvä vain katsoo.
 
 Jonotetun tiimiottelun jälkeen sen voittajat jonottavat uudelleen
 itsestään 20 sekunnin kuluttua, ja sen häviäjät (myös tasapelissä)
@@ -490,9 +526,13 @@ ilmoittaa jonkin väärin; mikään ei tarkista niitä ottelua vasten.
 
 Näet ne **Ottelut**-sivulla Tiimieditorin alla: 50 uusinta viimeisen 7 päivän ajalta, uusin
 ensin, ja uudet ilmestyvät sitä mukaa kuin niitä pelataan. Rivi on yksi
-rivi: kunkin tiimin pelaajat pääammattinsa kuvakkeina (vie hiiri päälle
-nähdäksesi nimen), kaksi tai kolme tiimiä, voittaja alleviivattuna, sekä
-kartta, kesto ja ajankohta. Jokainen rivi on merkitty **isännän
+rivi: pelanneet ihmiset, kukin sinettinään ja pääammattinsa kuvakkeena,
+ilman nimiä ja ilman botteja. Voittajat tulevat ensin alleviivattuina,
+sitten erotin ja häviäjät himmennettyinä; tasapelissä kukin tiimi näkyy
+vuorollaan. Puoli, jossa on enemmän kuin mahtuu, päättyy merkintään
+**+N** lopuista: yksi puolta kohden puhelimessa, enemmän rivin levetessä,
+enintään kahdeksan. Sitten kartta, kesto ja ajankohta; puhelimessa
+kesto jää avatulle riville ja ajankohta lyhenee muotoon 5min tai 2t. Jokainen rivi on merkitty **isännän
 ilmoittama**. Napsauta yhtä nähdäksesi tiimit, yksi välilehti kullekin,
 voittajan ensin: tiimikortti. **Kloonaa** kopioi päättyneen ottelun
 tiimin tiimibuildeihisi, jokaisen pelaajan buildin hänen nimellään, ja

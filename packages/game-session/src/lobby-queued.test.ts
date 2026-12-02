@@ -137,6 +137,7 @@ function fakeMatch(): FakeMatch {
       return winner;
     },
     abandoned: false,
+    noHumans: false,
     droppedWeaponSwaps: 0,
     replay: null,
     ending: null,
@@ -273,6 +274,7 @@ async function openQueued(options: OpenQueuedOptions = {}): Promise<QueuedLobby>
         isSpectator: plan.isSpectator,
         mode: plan.mode,
         publishRecord: () => undefined,
+        warmup: plan.warmup,
         nowSeconds: () => 0,
         signetOf: testSignet,
         recordReplay: false,

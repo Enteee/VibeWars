@@ -15,6 +15,8 @@ export interface TutorialView {
   /** The layer the player's body is on: a mark is stood on from its own layer. */
   readonly selfLayer: number;
   readonly tutor: Vec2;
+  /** The layer the tutor's body is on (#4587). */
+  readonly tutorLayer: number;
   /** Whether `point`, on the ground, is on screen now. */
   readonly inView: (point: Vec2) => boolean;
   /** The rockfalls dodged so far in the canyon (#3247): it only grows. */
@@ -23,8 +25,14 @@ export interface TutorialView {
   readonly hitBy: "rockfall" | undefined;
   /** The health of the canyon's cracked wall (#3302), or none outside the canyon. */
   readonly wallHealth: number | undefined;
-  /** The player has targeted that wall: once true, it stays true. */
-  readonly wallTargeted: boolean;
+  /** The health of station 10's target (#4527), or none outside the canyon. */
+  readonly bridgeTargetHealth: number | undefined;
+  /** Where the holy chamber's relic is (#4553), or none outside the canyon. */
+  readonly relic: RelicPlace | undefined;
+  /** The holy chamber's back door stands open (#4554). */
+  readonly backDoorOpen: boolean;
+  /** The player has come through the back door's portal (#4554): once true, it stays true. */
+  readonly throughPortal: boolean;
   /** A zone's strike has hurt the tutor (#3303): once true, it stays true. */
   readonly tutorHit: boolean;
   /** The player has targeted the tutor: once true, it stays true. */
@@ -132,6 +140,8 @@ export interface Station {
    * are no reaction: the hint goes on being said after them (#3303).
    */
   readonly asides?: readonly StationAside[];
+  /** Its intro waits until this holds or it is done (#4553): a voice heard only near it. */
+  readonly heard?: (view: TutorialView) => boolean;
   readonly done: (view: TutorialView) => boolean;
 }
 
@@ -211,12 +221,25 @@ export function stepInStation(pad: Vec2, layer: number): Station {
 /** How many rockfalls station 4 has the player dodge. */
 export const DODGES_NEEDED = 3;
 
+/** How near the tutor, on its layer, the player has caught up with it (#4587), in world units. */
+export const CATCH_UP = 120;
+
+/** Whether the player stands within `CATCH_UP` of the tutor, on its layer, ahead or behind. */
+function caughtUp(view: TutorialView): boolean {
+  return (
+    view.selfLayer === view.tutorLayer &&
+    Math.hypot(view.self.x - view.tutor.x, view.self.y - view.tutor.y) <= CATCH_UP
+  );
+}
+
 /**
  * Station 4 (playbook §4), in the canyon: dodge `DODGES_NEEDED`
- * rockfalls, then reach the mark at the boulder run's east end, on
- * `layer`. A hit neither counts nor undoes a dodge.
+ * rockfalls, then catch up with the tutor (#4587), wherever it is. A hit
+ * neither counts nor undoes a dodge. Nothing glows on the ground: once
+ * the dodges are done, the tutor's row in the party window, `tutorId`'s,
+ * pulses.
  */
-export function dodgeStation(mark: Vec2, layer: number): Station {
+export function dodgeStation(tutorId: string): Station {
   return {
     id: "dodge",
     world: "canyon",
@@ -228,19 +251,21 @@ export function dodgeStation(mark: Vec2, layer: number): Station {
       hit: "tutorial.dodge.hit",
     },
     keys: ["move-up", "move-left", "move-down", "move-right"],
-    highlight: { kind: "ground", at: mark },
-    done: (view) => view.rockfallDodges >= DODGES_NEEDED && onMark(view, mark, layer),
+    highlight: (view) =>
+      view.rockfallDodges >= DODGES_NEEDED
+        ? { kind: "hud", element: partyRow(tutorId) }
+        : undefined,
+    done: (view) => view.rockfallDodges >= DODGES_NEEDED && caughtUp(view),
   };
 }
 
 /**
  * Station 5 (playbook §5), in the canyon: target the cracked wall and
- * break it. The ground mark at its west face, `face`, stands until the
- * wall is targeted, the target frame pulses throughout; the tutor reacts
- * once to the first blow, the wall below its `maxHealth`. A wall broken
- * before the station begins is done at once.
+ * break it. The target frame pulses throughout, and nothing glows on the
+ * ground (#4587); the tutor reacts once to the first blow, the wall below
+ * its `maxHealth`. A wall broken before the station begins is done at once.
  */
-export function breakWallStation(face: Vec2, maxHealth: number): Station {
+export function breakWallStation(maxHealth: number): Station {
   return {
     id: "break-wall",
     world: "canyon",
@@ -253,7 +278,6 @@ export function breakWallStation(face: Vec2, maxHealth: number): Station {
     // A wall is targeted by a click: `target-closest` picks bodies only.
     keys: ["attack"],
     highlight: { kind: "hud", element: ".hud-target" },
-    mark: (view) => (view.wallTargeted ? undefined : face),
     reaction: {
       line: "tutorial.wall.firstHit",
       when: (view) => view.wallHealth !== undefined && view.wallHealth < maxHealth,
@@ -310,14 +334,15 @@ export const EFFECTS_MONITOR = ".effects-monitor";
 export const HEALTH_BAR = ".hud-bar-health";
 
 /**
- * Station 7 (playbook §7), in the canyon: walk to the mark past the bad
- * ground, on `layer`, through the mud or round it. The first status the
+ * Station 7 (playbook §7), in the canyon: get past the bad ground, into
+ * `past` on `layer` (#4587), the trail's full width beyond it, through
+ * the mud or round it. Nothing glows on the ground. The first status the
  * ground gives the player gets one line, the mire's or the molten strip's,
- * and the effects monitor pulses, the mark beside it, until that status
- * runs out; a later one gets neither. The first drop in health gets the
- * health bar's line, pointing at it. Done on the mark, however the player came.
+ * and the effects monitor pulses until that status runs out; a later one
+ * gets neither. The first drop in health gets the health bar's line,
+ * pointing at it. Done in `past`, however the player came.
  */
-export function badGroundStation(mark: Vec2, layer: number): Station {
+export function badGroundStation(past: Shape, layer: number): Station {
   /** The first status the ground gave, and whether it has run out since. */
   let first: ZoneStatus | undefined;
   let ranOut = false;
@@ -337,8 +362,7 @@ export function badGroundStation(mark: Vec2, layer: number): Station {
     },
     keys: ["move-up", "move-left", "move-down", "move-right"],
     highlight: (view) =>
-      look(view).showing ? { kind: "hud", element: EFFECTS_MONITOR } : { kind: "ground", at: mark },
-    mark: (view) => (look(view).showing ? mark : undefined),
+      look(view).showing ? { kind: "hud", element: EFFECTS_MONITOR } : undefined,
     asides: [
       { line: "tutorial.ground.mired", when: (view) => look(view).first === "mired" },
       {
@@ -354,7 +378,7 @@ export function badGroundStation(mark: Vec2, layer: number): Station {
         highlight: { kind: "hud", element: HEALTH_BAR },
       },
     ],
-    done: (view) => onMark(view, mark, layer),
+    done: (view) => view.selfLayer === layer && pointInShape(view.self, past),
   };
 }
 
@@ -497,9 +521,135 @@ export function climbStation(ledge: Shape, stairs: Shape, upper: number, lower: 
   };
 }
 
+/** What station 10 needs of the canyon (#4527): `BRIDGE` in `canyon-world.ts`. */
+export interface BridgeStationSite {
+  readonly targetId: string;
+  readonly lower: number;
+  readonly upper: number;
+  readonly shootFrom: Vec2;
+  readonly beyond: Shape;
+  readonly across: Vec2;
+}
+
+/**
+ * Station 10 (playbook §10, #4527), in the canyon: a drawbridge raised
+ * in a wall, and its target beyond the wall, which only the high ground
+ * sees. The player climbs the ledge, takes out the bow and shoots it; the
+ * bridge comes down, and the tutor says so then. Tried from below, the tutor says why not, once.
+ * Done once the target is down and the player is across.
+ */
+export function bridgeStation(site: BridgeStationSite): Station {
+  const down = (view: TutorialView): boolean => view.bridgeTargetHealth === 0;
+  return {
+    id: "bridge",
+    world: "canyon",
+    lines: {
+      intro: "tutorial.bridge.intro",
+      hint: "tutorial.bridge.hint",
+      praise: "tutorial.bridge.praise",
+      how: "tutorial.bridge.how",
+    },
+    keys: ["weapon-set-2"],
+    highlight: (view) =>
+      down(view)
+        ? { kind: "ground", at: site.across, layer: site.lower }
+        : { kind: "ground", at: site.shootFrom, layer: site.upper },
+    // Said as the bridge comes down, which ends the hint: the walk across is no nag (#4527).
+    reaction: { line: "tutorial.bridge.down", when: down },
+    asides: [
+      {
+        line: "tutorial.bridge.ground",
+        when: (view) =>
+          !down(view) && view.selfLayer === site.lower && view.selfTarget === site.targetId,
+      },
+    ],
+    done: (view) =>
+      down(view) && view.selfLayer === site.lower && pointInShape(view.self, site.beyond),
+  };
+}
+
+/** Where the holy chamber's relic is (#4553): on its plinth, carried by the player, or on the shrine. */
+export type RelicPlace = "plinth" | "carried" | "shrine";
+
+/** What the chamber station needs of the canyon (#4553): `CHAMBER` in `canyon-world.ts`. */
+export interface ChamberStationSite {
+  readonly layer: number;
+  readonly relic: Vec2;
+  readonly shrineAt: Vec2;
+  readonly ghost: Vec2;
+}
+
+/** How far the chamber's ghost's voice carries (#4553): its line waits until the player is this near. */
+export const GHOST_SPEAKS = 180;
+
+/**
+ * The holy chamber (playbook, "The holy chamber", #4553), past the
+ * drawbridge: its ghostly hero, once the player comes near, bids them
+ * bring the relic to the shrine. The player walks over the relic, which they then carry, and
+ * onto the shrine's mark with it. Done once the relic is on the shrine,
+ * with the blessing it gives said first.
+ */
+export function chamberStation(site: ChamberStationSite): Station {
+  const placed = (view: TutorialView): boolean => view.relic === "shrine";
+  return {
+    id: "chamber",
+    world: "canyon",
+    lines: {
+      intro: "tutorial.chamber.intro",
+      hint: "tutorial.chamber.hint",
+      praise: "tutorial.chamber.praise",
+      how: "tutorial.chamber.how",
+    },
+    highlight: (view) =>
+      view.relic === "plinth"
+        ? { kind: "ground", at: site.relic, layer: site.layer }
+        : { kind: "ground", at: site.shrineAt, layer: site.layer },
+    // Said as the relic lands, before the praise: the pair are blessed (#4553).
+    asides: [{ line: "tutorial.chamber.blessed", when: placed }],
+    heard: (view) =>
+      view.selfLayer === site.layer &&
+      Math.hypot(view.self.x - site.ghost.x, view.self.y - site.ghost.y) <= GHOST_SPEAKS,
+    done: placed,
+  };
+}
+/** Where the back door's lever is (#4554), and its layer. */
+export interface BackDoorStationSite {
+  readonly layer: number;
+  readonly lever: Vec2;
+  /** The middle of the portal's entry, behind the door. */
+  readonly portal: Vec2;
+}
+
+/**
+ * The back door (playbook, "The back door", #4554), in the holy chamber
+ * once it is blessed: pull the lever by its back wall, which opens the
+ * door and lights the portal behind it, and step in. The dead rise to
+ * fight alongside as the door opens. Done once through the portal.
+ */
+export function backDoorStation(site: BackDoorStationSite): Station {
+  return {
+    id: "backdoor",
+    world: "canyon",
+    lines: {
+      intro: "tutorial.backdoor.intro",
+      hint: "tutorial.backdoor.hint",
+      praise: "tutorial.backdoor.praise",
+      how: "tutorial.backdoor.how",
+    },
+    // A lever is targeted by a click, then pulled as a wall is struck.
+    keys: ["attack"],
+    highlight: (view) =>
+      view.backDoorOpen
+        ? { kind: "ground", at: site.portal, layer: site.layer }
+        : { kind: "ground", at: site.lever, layer: site.layer },
+    reaction: { line: "tutorial.backdoor.opened", when: (view) => view.backDoorOpen },
+    done: (view) => view.throughPortal,
+  };
+}
+
 /**
  * Station 11 (playbook §11), in the canyon: through the
- * `tunnel` on `under`, beneath the guard asleep on top, to the mark at
+ * `tunnel` on `under`, past its lava flow, to the mark at
  * `mark` on `above`. Each half of it, west and east of its middle, latches
  * once the player has stood in it underground, in either order. Done on
  * the mark with both halves walked.

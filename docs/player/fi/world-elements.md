@@ -64,17 +64,26 @@ esimerkiksi _Vipu · avaa: laskuristikko_.
 Jotkin portit aukeavat sen sijaan **painelaatasta**: kivikiekko, joka painuu
 alas ja muuttuu messinginväriseksi, kun joku seisoo sen päällä. Portti sulkeutuu,
 kun viimeinen astuu pois, ja sen laatta avaa sen uudelleen puoli sekuntia
-myöhemmin. Jotkin laatat vastaavat vain yhdelle joukkueelle.
+myöhemmin. Jotkin laatat vastaavat vain yhdelle joukkueelle: sellaisessa
+laatassa on sen joukkueen muoto ja väri, ja portissa, jonka se avaa, näkyy
+sama muoto.
+
+**Piilotettu vipu** ei ole aluksi paikalla: kukaan ei voi nähdä sitä, valita sitä
+kohteeksi tai kääntää sitä, ennen kuin jokin ottelussa paljastaa sen. Silloin se
+nousee lattiasta ja toimii kuten mikä tahansa muu vipu.
 
 ## Portaalit
 
 Kun kävelet **portaaliin**, ilmestyt heti sen uloskäynnille. Portaali vie vain
-yhteen suuntaan. Toimiva portaali on riimukivien rengas vedenvihreän pyörteen
-ympärillä; pois kytketty on tumma malja, jossa on katkoviivainen harmaa
+yhteen suuntaan. Toimiva portaali on riimukivien rengas hehkuvan pyörteen
+ympärillä, ja sen uloskäynti hehkuu samalla värillä, joten kartalla, jolla on
+useita portaaleja, näet, mikä uloskäynti kuuluu mihinkin. Pois kytketty on tumma malja, jossa on katkoviivainen harmaa
 rengas, ja vipu voi kytkeä sen päälle. Kun saavut, valkoinen välähdys ja
 leviävä rengas merkitsevät hetken. Hypyn jälkeen mikään portaali ei vie sinua
 uudelleen muutamaan sekuntiin, joten et voi pomppia heti takaisin; kuka
-tahansa muu pääsee silti läpi.
+tahansa muu pääsee silti läpi. Odottaessasi portaalit näyttävät sinulle
+himmeiltä, ja kunkin ympärille täyttyy ohut kaari; kun se sulkeutuu, ne vievät
+sinut taas.
 
 ## Hohtavat portit ja halkeilleet muurit
 
@@ -90,6 +99,11 @@ kuin siniharmaat muurit, jotka eivät koskaan rikkoudu. Klikkaa sitä oikealla j
 hyökkää sen kimppuun tai osu siihen vahinkotaidolla. Sen terveyspalkki näkyy,
 kun osoitat sitä tai se on kohteenasi; halkeamat leviävät sen heiketessä, ja se
 sortuu raunioiksi.
+
+**Patsas** on vaalea kivihahmo tummemmalla jalustalla. Se ei koskaan halkeile
+eikä kaadu, mutta jokainen siihen osuva isku lasketaan. Jotkin portit aukeavat
+vain, kun kahteen tai useampaan patsaaseen osutaan muutaman sekunnin sisällä
+toisistaan, ja kerran auettuaan ne pysyvät auki.
 
 ## Korkeudet
 
@@ -112,12 +126,12 @@ muuta kantamaasi eikä vahinkoasi.
 
 ## Tunnelit
 
-![Ylhäältä tunnelin paljastaa sauma, jossa on ritiläaukkoja; katkoviivarengas on pelaaja sen sisällä](../img/layers-tunnel.png)
+![Kun Alt on painettuna, viiva näyttää, missä tunneli kulkee; katkoviivarengas on pelaaja sen sisällä](../img/layers-tunnel.png)
 
-Jotkin käytävät kulkevat maan alla. Ylhäältä upotettu sauma
-ritiläaukkoineen näyttää, missä sellainen kulkee, ja sen kummankin pään
-valot ovat samanlaiset: menet alas lämpimän valon luota ja tulet ylös
-lämpimän valon luota.
+Jotkin käytävät kulkevat maan alla. Pidä **Alt** painettuna tai
+kosketusnäytöllä sormea painettuna, niin näet, missä ne kulkevat.
+Tunnelin kummankin pään valot ovat samanlaiset: menet alas lämpimän
+valon luota ja tulet ylös lämpimän valon luota.
 
 ## Sää ja tunnelma
 

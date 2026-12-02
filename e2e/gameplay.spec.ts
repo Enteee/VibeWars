@@ -17,6 +17,12 @@ import {
 } from "./helpers/peers.js";
 import { bringStarter, starterKey } from "./helpers/starter.js";
 
+// A match start and a few dozen reads of a page whose every frame is a
+// 0.4-0.7 s task on CI's software GL ran 38-66 s against the default 60 s,
+// two pages or one (#4453). Until frames are cheaper (#4432), every test
+// here gets 120 s.
+test.describe.configure({ timeout: 120_000 });
+
 /**
  * Browser tests for playing (brief §31): start a match, basic movement,
  * skill activation.
@@ -29,11 +35,7 @@ import { bringStarter, starterKey } from "./helpers/starter.js";
  * result of a key press that went to the server and came back.
  */
 
-/**
- * No music: the now-playing toast (#372) shows over the arena for a few
- * seconds at a match start, so one frame would have it and the next not.
- * Music has its own spec.
- */
+/** No music: music has its own spec. */
 test.beforeEach(async ({ page }) => {
   await page.addInitScript((key) => {
     localStorage.setItem(
@@ -292,13 +294,52 @@ test("a match renders the arena and a populated HUD", async ({ page }) => {
   expect(energy.y + energy.height).toBeLessThanOrEqual(skills.y);
   expect(Math.abs(health.width - skills.width)).toBeLessThan(2);
   expect(Math.abs(energy.width - skills.width)).toBeLessThan(2);
-  // The compass (#1056): top right, under the match buttons.
+  // The compass (#1056): top right, on ☰'s row, left of it (#4427).
   await expect(page.locator(".compass")).toBeVisible();
   const compass = await box(".compass");
   // ☰ alone while its list is closed (#3923).
   const controls = await box(".hud-controls");
-  expect(compass.y).toBeGreaterThan(controls.y + controls.height);
-  expect(1280 - (compass.x + compass.width)).toBeLessThan(30);
+  expect(Math.abs(compass.y - controls.y)).toBeLessThanOrEqual(2);
+  expect(compass.x + compass.width).toBeLessThan(controls.x);
+  expect(controls.x - (compass.x + compass.width)).toBeLessThan(12);
+});
+
+test("the compass, ☰, the top centre and the party window stay apart on a desktop (#4427)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await startSoloMatch(page);
+  await expect(page.locator(".compass")).toBeVisible();
+  const parts = [".compass", ".hud-controls", ".hud-top", ".party-window"];
+  for (const viewport of [
+    { width: 1366, height: 768 },
+    { width: 1920, height: 1080 },
+  ]) {
+    await page.setViewportSize(viewport);
+    const boxes = [];
+    for (const part of parts) {
+      const found = page.locator(part);
+      // A 1v1 shows no party window unless the house hands out a pet.
+      if (await found.isVisible()) {
+        const box = await found.boundingBox();
+        expect(box, `${part} has a box`).not.toBeNull();
+        if (box !== null) {
+          boxes.push({ part, box });
+        }
+      }
+    }
+    expect(boxes.length).toBeGreaterThanOrEqual(3);
+    for (const [i, { part, box }] of boxes.entries()) {
+      for (const other of boxes.slice(i + 1)) {
+        const apart =
+          box.x + box.width <= other.box.x ||
+          other.box.x + other.box.width <= box.x ||
+          box.y + box.height <= other.box.y ||
+          other.box.y + other.box.height <= box.y;
+        expect(apart, `${part} and ${other.part} at ${String(viewport.width)}`).toBe(true);
+      }
+    }
+  }
 });
 
 test("hovering a slot shows its tooltip at the host's ranks, above the bar (#485)", async ({
@@ -571,9 +612,8 @@ async function spotShot(
 }
 
 test("clicking the ground walks there, round a wall, and stops (#310)", async ({ page }) => {
-  // The match start (~22 s since #3852) and a dozen pixel samples, seconds
-  // each on a software renderer and far more on a loaded one, outrun the
-  // default 60 s (#3866).
+  // The match start and a dozen pixel samples ran 1.3 min on a loaded
+  // runner, too close to even the file's budget (#3866).
   test.slow();
   // Ember Pits breathes, and never settles unless motion is reduced.
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -645,10 +685,6 @@ test("clicking the ground keeps the target, and Space attacks it from there (#31
 test("Esc cancels the attack; leaving the match is a button that asks first (#160)", async ({
   page,
 }) => {
-  // A match started on two pages, then a dozen HUD clicks, seconds each on
-  // a software renderer and far more on a loaded one, outrun the default
-  // 60 s (#4140).
-  test.slow();
   const opponent = await page.context().newPage();
   await startLobbyMatch(page, [opponent]);
   const attacking = page.locator(".hud-attacking");
@@ -764,6 +800,16 @@ test("Tab targets the nearest enemy (#55)", async ({ page }) => {
   // The browser kept its focus where it was: Tab is the game's now.
   expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
 
+  // Nothing running, so Esc lets the target go (#1151): the frame and the
+  // ring both, one round trip later (#4413).
+  const ring = page.locator("#viewport");
+  await expect(ring).toHaveAttribute("data-target", /^\S+$/);
+  await page.keyboard.press("Escape");
+  await expect(target).toHaveText("no target", { timeout: 2000 });
+  await expect(ring).toHaveAttribute("data-target", "", { timeout: 2000 });
+  await page.keyboard.press("Tab");
+  await expect(target).not.toHaveText("no target");
+
   // Cleared again when the target leaves.
   await leaveMatch(opponent);
   await expect(target).toHaveText("no target");
@@ -818,20 +864,24 @@ test("the target panel shows the target's professions before its name (#281)", a
   // The opponent plays the Elementalist/Mesmer starter build.
   const opponent = await page.context().newPage();
   await startLobbyMatch(page, [opponent]);
+  const glyph = page.locator(".hud-target-professions .profession-glyph");
   const icons = page.locator(".hud-target-professions img");
+  await expect(glyph).toHaveCount(0);
   await expect(icons).toHaveCount(0);
 
   await page.keyboard.press("Tab");
   await expect(page.locator(".hud-target-text")).not.toHaveText("no target");
-  // The professions, then the weapon it carries (#419).
-  await expect(icons).toHaveCount(3);
-  await expect(icons.first()).toHaveAttribute("alt", "Elementalist");
-  await expect(icons.first()).toHaveAttribute("src", /icons\/profession\/elementalist\.svg$/);
-  await expect(icons.nth(1)).toHaveAttribute("alt", "Mesmer");
-  await expect(icons.nth(2)).toHaveAttribute("src", /icons\/weapon\/[a-z-]+\.svg$/);
+  // One glyph, the primary's in the secondary's colour (#4520), then the
+  // weapon it carries (#419).
+  await expect(glyph).toHaveCount(1);
+  await expect(glyph).toHaveAttribute("aria-label", "Elementalist / Mesmer");
+  await expect(glyph).toHaveAttribute("style", /icons\/profession\/elementalist\.svg/);
+  await expect(icons).toHaveCount(1);
+  await expect(icons).toHaveAttribute("src", /icons\/weapon\/[a-z-]+\.svg$/);
 
   // Gone with the target, when it leaves.
   await leaveMatch(opponent);
+  await expect(glyph).toHaveCount(0);
   await expect(icons).toHaveCount(0);
   await opponent.close();
 });
@@ -1054,9 +1104,6 @@ test("the HUD's energy bar shows its regeneration as arrows (#504)", async ({ pa
 test("an RMB drag pans; a left click then walks to the panned point; letting go comes back (#442)", async ({
   page,
 }) => {
-  // A solo match's start (~45 s on a loaded runner), the zoom, the pan and
-  // three walks outrun the default 60 s.
-  test.slow();
   // Narrow and tall, so the arena is wider than the view and the pan has
   // room: every arena today fits a 16:9 window's view across.
   await page.setViewportSize({ width: 600, height: 900 });

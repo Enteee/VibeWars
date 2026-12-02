@@ -189,6 +189,21 @@ describe("validateMapData", () => {
     ).toThrow(MapValidationError);
   });
 
+  it("takes `rock: true` on a rect or a polygon wall, and nothing else for it (#4379)", () => {
+    const [rect, polygon] = validMap.walls;
+    const withRock = (rock: unknown): boolean =>
+      mapDataSchema.safeParse({
+        ...validMap,
+        walls: [
+          { ...rect, rock },
+          { ...polygon, rock },
+        ],
+      }).success;
+    expect(withRock(true)).toBe(true);
+    expect(withRock(false)).toBe(false);
+    expect(withRock("yes")).toBe(false);
+  });
+
   it("rejects an unrecognized wall kind rather than silently dropping it", () => {
     expect(() =>
       validateMapData({
@@ -1198,12 +1213,85 @@ describe("ghost maps (#2689)", () => {
       expect(() =>
         validateMapData({ ...validMap, breakables: [{ ...crack, health: 99 }] }),
       ).toThrow(/health/);
+      // A target (#4527) falls to one shot; it still has some.
+      expect(() =>
+        validateMapData({ ...validMap, breakables: [{ ...crack, health: 1, target: true }] }),
+      ).not.toThrow();
+      expect(() =>
+        validateMapData({ ...validMap, breakables: [{ ...crack, health: 0, target: true }] }),
+      ).toThrow(/health/);
       expect(() =>
         validateMapData({ ...validMap, breakables: [{ ...crack, health: 5001 }] }),
       ).toThrow(/health/);
       expect(() => validateMapData({ ...validMap, breakables: [crack, crack] })).toThrow(
         /breakable id crack is used twice/,
       );
+    });
+
+    it("opens a gate on a breakable the map has, and on no other (#4527)", () => {
+      const felled = {
+        ...barrier,
+        id: "bridge",
+        opener: { kind: "breakable", breakable: "crack" },
+      };
+      expect(() =>
+        validateMapData({ ...validMap, gates: [felled], breakables: [crack] }),
+      ).not.toThrow();
+      expect(() => validateMapData({ ...validMap, gates: [felled] })).toThrow(
+        /gate bridge opens on breakable crack, which the map has not/,
+      );
+    });
+
+    it("opens a gate on two or more statues, each named once, and a breakable on none (#4581)", () => {
+      const east = { ...crack, id: "east", statue: true };
+      const west = {
+        ...crack,
+        id: "west",
+        statue: true,
+        wall: { kind: "rect", layer: 0, x: 140, y: 40, width: 8, height: 40 },
+      };
+      const struck = {
+        ...barrier,
+        id: "vault",
+        opener: { kind: "statues", statues: ["east", "west"], withinSeconds: 3 },
+      };
+      expect(() =>
+        validateMapData({ ...validMap, gates: [struck], breakables: [east, west] }),
+      ).not.toThrow();
+      expect(() =>
+        validateMapData({
+          ...validMap,
+          gates: [struck],
+          breakables: [east, { ...west, statue: undefined }],
+        }),
+      ).toThrow(/gate vault opens on statue west, which the map has not/);
+      const twice = { ...struck, opener: { ...struck.opener, statues: ["east", "east"] } };
+      expect(() =>
+        validateMapData({ ...validMap, gates: [twice], breakables: [east, west] }),
+      ).toThrow(/names twice/);
+      const alone = { ...struck, opener: { ...struck.opener, statues: ["east"] } };
+      expect(() => validateMapData({ ...validMap, gates: [alone], breakables: [east] })).toThrow();
+      const felled = { ...barrier, id: "bridge", opener: { kind: "breakable", breakable: "east" } };
+      expect(() => validateMapData({ ...validMap, gates: [felled], breakables: [east] })).toThrow(
+        /gate bridge opens on breakable east, which the map has not, or is a statue/,
+      );
+      expect(() =>
+        validateMapData({ ...validMap, breakables: [{ ...east, target: true }] }),
+      ).toThrow(/a target or a statue, not both/);
+    });
+
+    it("takes a hidden switch (#4581)", () => {
+      const lever = {
+        id: "lever",
+        layer: 0,
+        position: { x: 30, y: 60 },
+        targets: ["door"],
+        hidden: true,
+      };
+      const door = { ...barrier, id: "door", opener: { kind: "switch" } };
+      expect(
+        validateMapData({ ...validMap, gates: [door], switches: [lever] }).switches?.[0]?.hidden,
+      ).toBe(true);
     });
 
     it("refuses one over a switch or a plate", () => {
@@ -1995,6 +2083,18 @@ describe("decor (#4013)", () => {
     );
   });
 
+  it("takes a fallen body (#4553) in each of its four poses, never a fifth", () => {
+    const body = (variant: number) =>
+      prop({
+        id: `fallen-${String(variant)}`,
+        kind: "fallen-body",
+        variant,
+        at: { x: 700 + variant * 60, y: 900 },
+      });
+    accepts([0, 1, 2, 3].map(body));
+    refuses([body(4)], /decor\.0\.variant/);
+  });
+
   it("lets a reed stand in shallow water, never in deep (#4019)", () => {
     const reed = (at: { x: number; y: number }) => prop({ id: "reed", kind: "reed", at });
     const marsh = {
@@ -2168,6 +2268,14 @@ describe("water (#2983)", () => {
   it("is optional, and may be deep or shallow, a rectangle or a polygon", () => {
     expect(validateMapData(layerTest).water).toBeUndefined();
     accepts([pond(), pond({ id: "ford", depth: "shallow", area: round(MAX_WATER_POINTS) })]);
+  });
+
+  it("takes a deep basin and refuses a shallow one (#4381)", () => {
+    accepts([pond({ basin: true })]);
+    refuses(
+      [pond({ basin: true, depth: "shallow" })],
+      /water\.0\.basin: water pond is a basin, so it must be deep/,
+    );
   });
 
   it("refuses more points than a curved shore needs, and more bodies than a map draws", () => {
@@ -2785,16 +2893,44 @@ describe("overhangs (#3293)", () => {
     refuses({ overhangs: many }, /overhangs/);
   });
 
-  it("refuses a footprint wholly off the ground, and lets one hang over its edge", () => {
+  it("refuses a footprint over the ground's edge or off it, and takes one inside (#4550)", () => {
     const off = {
       ...awning("off"),
       footprint: { kind: "rect", x: -300, y: 300, width: 120, height: 80 },
     };
-    refuses({ overhangs: [off] }, /overhang off must hang over the ground's outline/);
+    refuses({ overhangs: [off] }, /overhang off must be inside the ground's outline/);
     const edge = {
       ...awning("edge"),
       footprint: { kind: "rect", x: -60, y: 300, width: 120, height: 80 },
     };
-    expect(validateMapData({ ...layerTest, overhangs: [edge] }).overhangs).toHaveLength(1);
+    refuses({ overhangs: [edge] }, /overhang edge must be inside the ground's outline/);
+    expect(validateMapData({ ...layerTest, overhangs: [awning("inside")] }).overhangs).toHaveLength(
+      1,
+    );
+  });
+
+  it("refuses one whose corners are on the ground but whose side crosses the outline (#4550)", () => {
+    // A notch down from the top edge, its tip under the awning's top side.
+    const notched = {
+      kind: "outline",
+      outline: [
+        { x: 0, y: 0 },
+        { x: 480, y: 0 },
+        { x: 560, y: 340 },
+        { x: 640, y: 0 },
+        { x: 1600, y: 0 },
+        { x: 1600, y: 800 },
+        { x: 0, y: 800 },
+      ],
+      outside: "rock",
+    };
+    refuses(
+      { bounds: notched, overhangs: [awning("notch")] },
+      /overhang notch must be inside the ground's outline/,
+    );
+    const clear = awning("clear", 1, 900);
+    expect(
+      validateMapData({ ...layerTest, bounds: notched, overhangs: [clear] }).overhangs,
+    ).toHaveLength(1);
   });
 });

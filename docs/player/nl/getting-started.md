@@ -6,9 +6,11 @@ Je hebt geen account nodig en hoeft niets te installeren: het spel draait in
 dit browsertabblad. Speel het met toetsenbord en muis, of met aanraking op een
 telefoon of tablet: zie [Aanraking](controls.md#aanraking).
 
+Zonder hardwareversnelling van de graphics wordt de arena zonder lichten en schaduwen getekend, zodat hij vloeiend blijft.
+
 ## De tutorial
 
-De eerste keer dat je VibeWars opent, biedt het een korte tutorial aan: een wandeling door een kloof die je leert bewegen en vechten. Daarna gaat hij verder in het menu, stap voor stap: verander de specialisatie van je personage, stel een team van twee samen, bekijk waar elke modus voor is en zet dat team in de wachtrij voor een eerste 2v2-match in de Team Arena. Zolang een stap naar een knop wijst, is de rest van het menu gedimd. Je kunt de tutorial altijd overslaan met **Tutorial overslaan**. Je kunt hem altijd opnieuw spelen via **Help → Tutorial opnieuw starten**, in het menu.
+De eerste keer dat je VibeWars opent, biedt het een korte tutorial aan: een wandeling door een kloof die je leert bewegen en vechten. Daarna gaat hij verder in het menu, stap voor stap: verander de specialisatie van je personage, stel een team van twee samen, bekijk waar elke modus voor is en zet dat team in de wachtrij voor een eerste 2v2-match in de Team Arena. Zolang een stap naar een knop wijst, is de rest van het menu gedimd. Je kunt de tutorial altijd overslaan met **Tutorial overslaan**. Je kunt hem altijd opnieuw spelen via **Help → Tutorial opnieuw starten**, in het menu. De wandeling door de kloof eindigt met een laatste gevecht dat hooguit twee minuten duurt. Heeft dan nog niemand gewonnen, dan eindigt het in een gelijkspel.
 
 ## De modusbalk
 
@@ -33,6 +35,7 @@ daarnaar genoemd.
 2. Kies een **primaire klasse**, wat je personage vooral is, en een
    **secundaire klasse**, die je zijn skills leent maar niet zijn primaire
    attribuut.
+   Overal waar een personage te zien is, in een match, in de menu's of in de HUD, is zijn klasse-icoon dat van zijn primaire klasse in de kleur van zijn secundaire klasse, of bleek zonder secundaire.
 3. Vul de **Skillbalk** met acht skills uit de skillbibliotheek.
 4. Besteed je **attribuutpunten**. Een attribuut maakt de skills die het
    gebruiken sterker; de getallen in de beschrijving van een skill veranderen
@@ -104,7 +107,7 @@ tot **Alles tonen**.
 
 Je zit altijd in een lobby: vanaf het moment dat de pagina opent, host hij er
 een van jezelf. De lobby is je groep: **Lobby** in de bovenste balk, tussen
-Opties en Muziek, opent een venster met de uitnodigingslink, Open/Gesloten en
+Ranglijst en Muziek, opent een venster met de uitnodigingslink, Open/Gesloten en
 Verlaten, en een lijst van wie erin zit; de badge telt ze.
 
 - **Uitnodigen:** druk in het Lobby-venster op **Link kopiëren** en stuur de
@@ -167,8 +170,9 @@ Capture Points-maps, en **GvG** die van de Guild Battle. **Gehost spel** biedt
 elke map, en de host ervan kiest er een boven de teams. Je **Teambuilds** staan alleen op **Teambouwer**, en je kiest er geen
 voor de lobby. Als de host bij **Gehost spel** start, opent de lobby de
 [Teamlobby](modes.md#teamlobby): stel daar een Teambuild voor, klik op een
-kaart, die de wapens en skills van elk lid toont, om erop te stemmen, en klik
-dan op een stoel om een van de personages te nemen. Stoelen tonen de spelers en
+kaart, die de wapens en skills van elk lid toont, om erop te stemmen, of stem op **Willekeurig presetteam**, en klik
+dan op een stoel om een van de personages te nemen. Elke stap wacht tot
+elke speler hem gedaan heeft. Stoelen tonen de spelers en
 hun klassen; de naam van een personage staat in de match.
 
 Op **Team Arena** (2, 4 of 8 per kant, de **Teamgrootte** van de host),
@@ -188,7 +192,8 @@ vertrekt, haalt de hele groep eruit. Zolang er geen ander team komt, telt
 het venster van de ring 30 s af naar een **opwarmpotje**, op zijn knop **Nu opwarmen**: een match in
 je eigen lobby tegen een willekeurig kant-en-klaar team van bots. Het telt
 nergens voor, geen rating en geen Wedstrijdgeschiedenis, en je blijft de hele
-tijd in de wachtrij: een label in de match zegt dat. Het ene opwarmpotje volgt op
+tijd in de wachtrij: de ☰ van de match wordt een draaiende ring die dat zegt,
+en de host vindt **Uit wachtrij** als eerste in de lijst. Het ene opwarmpotje volgt op
 het andere tot er een team is gevonden; dan stopt het opwarmpotje meteen en ga je
 naar je match. De host kan op **Nu opwarmen** drukken in plaats van te
 wachten; een gast ziet die knop grijs. Er zijn geen opwarmpotjes in
@@ -204,9 +209,10 @@ zoals `AshenWolf`; typ eroverheen om hem te wijzigen. Laat je hem leeg, dan
 speel je als `Speler`. Typ ernaast een **Gildetag** van 2 tot 4 letters of
 cijfers, en iedereen ziet die achter je naam, zoals `Ente [VIBE]`. Met een tag
 verschijnt daaronder de ontwerper voor je **Gildecape**: kies elke cape- en
-randkleur die je wilt, teken een embleem, en je lichaam draagt de cape in elke match: hij vouwt
-tot een dunne band op je rand als je stilstaat en wappert achter je aan als je
-beweegt. Het embleem staat op de achterkant van de cape zodra je figuur zich
+randkleur die je wilt, teken een embleem, en je lichaam draagt de cape in elke match: hij hangt
+van je schouders als je stilstaat en wiegt wat in de wind, wappert achter je aan als je
+beweegt, verder naarmate je sneller gaat, zwaait laat mee als je draait en zwaait naar
+voren als je stopt. Het embleem staat op de achterkant van de cape zodra je figuur zich
 van de camera afkeert. Ook je personages in het menu laten hem zien. **Geen cape** doet hem
 af. Een kleur die te dicht bij het blauw van je team of het rood van je tegenstanders ligt, wordt bij het tekenen een beetje daarvan weggeschoven, zodat geen cape op een team lijkt.
 

@@ -6,9 +6,11 @@ No necesitas cuenta ni instalar nada: el juego funciona en esta pestaña del
 navegador. Juega con teclado y ratón, o en un teléfono o una tableta con el
 tacto: consulta [Táctil](controls.md#táctil).
 
+Sin aceleración gráfica por hardware, la arena se dibuja sin sus luces ni sombras, para que siga fluida.
+
 ## El tutorial
 
-La primera vez que abres VibeWars, te ofrece un tutorial corto: un paseo por un cañón que te enseña a moverte y a luchar. Después sigue en el menú, paso a paso: cambia la especialización de tu personaje, crea un equipo de dos, mira para qué sirve cada modo y pon ese equipo en la cola para una primera partida 2v2 de Arena por equipos. Mientras un paso señala un control, el resto del menú queda atenuado. Puedes saltarte el tutorial en cualquier momento con **Saltar tutorial**. Puedes volver a jugarlo cuando quieras desde **Ayuda → Reiniciar tutorial**, en el menú.
+La primera vez que abres VibeWars, te ofrece un tutorial corto: un paseo por un cañón que te enseña a moverte y a luchar. Después sigue en el menú, paso a paso: cambia la especialización de tu personaje, crea un equipo de dos, mira para qué sirve cada modo y pon ese equipo en la cola para una primera partida 2v2 de Arena por equipos. Mientras un paso señala un control, el resto del menú queda atenuado. Puedes saltarte el tutorial en cualquier momento con **Saltar tutorial**. Puedes volver a jugarlo cuando quieras desde **Ayuda → Reiniciar tutorial**, en el menú. El paseo por el cañón termina con una última pelea que dura como mucho dos minutos. Si para entonces nadie ha ganado, termina en empate.
 
 ## La barra de modos
 
@@ -34,6 +36,7 @@ una build de PvX, con su nombre.
 2. Elige una **profesión principal**, lo que tu personaje es sobre todo, y
    una **profesión secundaria**, que te presta sus habilidades pero no su
    atributo principal.
+   Dondequiera que se muestre un personaje, en una partida, en los menús o en la interfaz, el icono de su profesión es el de su profesión principal en el color de su profesión secundaria, o pálido si no tiene.
 3. Llena la **Barra de habilidades** con ocho habilidades de la biblioteca.
 4. Gasta tus **puntos de atributo**. Un atributo hace más fuertes las
    habilidades que lo usan; los números de la descripción de una habilidad
@@ -104,7 +107,7 @@ que pulses **Mostrar todo**.
 ## Alojar o unirse a una partida
 
 Siempre estás en una sala: desde que se abre la página aloja una propia. La
-sala es tu grupo: **Sala** en la barra superior, entre Opciones y Música, abre
+sala es tu grupo: **Sala** en la barra superior, entre Clasificación y Música, abre
 una ventana con el enlace de invitación, Abierta/Cerrada y Salir, y una lista
 de quién está dentro; su insignia los cuenta.
 
@@ -167,7 +170,9 @@ equipo** están solo en **Creador de equipos**, y no eliges ninguna antes de la
 sala. En **Partida alojada**, cuando el anfitrión empieza, la sala abre la
 [Sala de equipo](modes.md#sala-de-equipo): propón ahí una build de equipo, haz
 clic en una carta, que muestra las armas y habilidades de cada miembro, para
-votar por una, y luego haz clic en un asiento para tomar uno de sus personajes.
+votar por una, o vota por **Equipo predefinido al azar**, y luego haz clic en un
+asiento para tomar uno de sus personajes. Cada paso espera a que todos los
+jugadores lo hayan hecho.
 Los asientos muestran a los jugadores y sus profesiones; el nombre de un
 personaje se ve en la partida.
 
@@ -187,8 +192,9 @@ modo, cada bando con sus builds, y luego volvéis a tu sala. El anfitrión puede
 de la cola a todo el grupo. Mientras no llega otro equipo, la ventana del anillo
 cuenta 30 s hasta un **calentamiento**, en su botón **Empezar calentamiento ya**: una partida en tu propia sala
 contra un equipo predefinido de bots al azar. No cuenta para nada, ni puntuación
-ni Historial de partidas, y sigues en la cola todo el tiempo: una etiqueta en la
-partida lo indica. Un calentamiento sigue a otro hasta que se encuentra un
+ni Historial de partidas, y sigues en la cola todo el tiempo: el ☰ de la
+partida se convierte en un anillo giratorio que lo indica, y el anfitrión
+encuentra **Salir de la cola** primero en su lista. Un calentamiento sigue a otro hasta que se encuentra un
 equipo; entonces el calentamiento termina al instante y vas a tu partida. El
 anfitrión puede pulsar **Empezar calentamiento ya** en vez de esperar; un
 invitado ve el botón en gris. No hay calentamientos en
@@ -206,8 +212,9 @@ vacío, juegas como `Jugador`. Escribe una **Etiqueta de gremio** de 2 a 4 letra
 o dígitos al lado, y todos la verán tras tu nombre, como `Ente [VIBE]`. Con una
 etiqueta puesta, aparece debajo el diseñador de **Capa de gremio**: elige el
 color que quieras para la capa y el ribete, dibuja un emblema, y tu cuerpo llevará la capa en
-cada partida: se pliega en una banda fina en tu borde cuando estás quieto y
-ondea detrás de ti cuando te mueves. Su emblema se ve en la espalda de la capa
+cada partida: cuelga de tus hombros cuando estás quieto, meciéndose un poco con el viento,
+ondea detrás de ti cuando te mueves, más lejos cuanto más rápido vas, gira con
+retraso cuando te giras y se balancea hacia delante cuando te detienes. Su emblema se ve en la espalda de la capa
 siempre que tu figura da la espalda a la cámara. Tus personajes del menú también la
 muestran. **Sin capa** te la quita. Un color demasiado cercano al azul de tu equipo o al rojo de tus rivales se aparta un poco de él al dibujarse, para que ninguna capa parezca un equipo.
 

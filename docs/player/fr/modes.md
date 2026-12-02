@@ -35,6 +35,21 @@ détourée au bord de l'écran : le socle ou un sanctuaire à la couleur de son
 propriétaire, gris s'il n'est à personne, l'autel en or. La flèche pleine d'un
 joueur s'affiche par-dessus.
 
+Sur le terrain, chaque objectif montre son état. Un drapeau est une bannière à
+la couleur de son équipe, avec la forme de son équipe dessus ; une relique est
+une urne de pierre dont la gemme s'allume à la couleur de son porteur, avec la
+forme de cette équipe sur l'urne. Un porteur a sous lui un anneau à la couleur
+de son équipe, et un drapeau ou une relique lâché repose sur le flanc dans un
+anneau qui pulse. Le socle est en pierre grise tant qu'il est vide ; tenu, ses
+logements brillent à la couleur du détenteur et un arc autour de lui se
+remplit dans le sens des aiguilles d'une montre jusqu'au bonus de 2 minutes. Le
+dessus de l'autel est gris tant que personne ne le tient, et brille à la
+couleur du détenteur avec la forme du détenteur sur sa face. Le sanctuaire de
+résurrection d'une équipe brille à sa couleur et à sa forme. Un anneau jaillit
+du socle quand son arc est plein, de l'autel quand son détenteur change, et
+d'un sanctuaire quand il ramène ses morts. Si ton système demande des
+animations réduites, rien ne se balance, ne respire ni ne clignote.
+
 Un match s'ouvre avec chaque équipe retenue ensemble dans sa zone de départ : tu peux aller n'importe où à l'intérieur et utiliser n'importe quelle compétence, alors prépare enchantements, postures, esprits ou protections avant que les portes s'ouvrent ; l'autre équipe est retenue loin, dans sa propre zone de départ. L'énergie et la santé se régénèrent pendant l'attente, et les bots se préparent aussi. Un mur chatoyant autour de la zone de départ de ton équipe montre jusqu'où tu peux aller. Une ligne en haut compte les joueurs qui ont chargé le match. Une fois que tout le monde a chargé, elle décompte 10 secondes et le match commence, et son chrono avec lui. Un joueur qui n'a pas chargé après 20 secondes n'est pas attendu : le décompte commence sans lui, et il peut encore rejoindre plus tard.
 
 ## Annihilation
@@ -265,7 +280,9 @@ neutre. Un sanctuaire d'une autre équipe est d'abord ramené au neutre, puis
 rempli pour toi : le prendre prend donc deux fois plus de temps. Pars et sa
 progression reste où elle était ; un sanctuaire à toi reste à toi jusqu'à ce
 qu'un ennemi le prenne. Les sanctuaires s'affichent sur la boussole en □ à la
-couleur de leur propriétaire.
+couleur de leur propriétaire, clignotant à celle du preneur pendant qu'on en
+prend un. Hors de l'écran, une flèche au bord pointe vers chacun, avec la
+marque de son propriétaire et où en est sa prise.
 
 Toutes les 30 secondes, chaque sanctuaire de ton équipe marque un point, et une
 notification et un son annoncent ce que chaque camp a marqué. Toutes les 60
@@ -279,9 +296,20 @@ l'équipe avec le plus de points gagne ; à égalité, celle qui tient le plus d
 sanctuaires, puis l'équipe qui a été seule en tête en dernier, et si aucune ne
 l'a été, c'est un match nul. Les éliminations ne marquent rien.
 
-Chaque sanctuaire est un anneau au sol à la couleur de son propriétaire, gris si
-personne ne le possède, avec un arc qui montre où il en est pour celui qui le
-prend. Le tableau des scores montre les points, les tiens d'abord, et le temps.
+Chaque sanctuaire est un socle de pierre portant un vase de cristal, dans un
+anneau au sol qui montre où il compte de se tenir. Un sanctuaire sans
+propriétaire est gris et éteint, dans un pâle anneau de pierre. Pendant qu'une
+équipe le prend, le vase se remplit par le bas à la couleur de cette équipe, un
+rayon de lumière s'en élève, et un arc autour de l'anneau montre où il en est ;
+une vidange le vide de la même façon. Quand les équipes qui s'y tiennent
+s'annulent, rien ne bouge : le bord du vase et l'anneau se changent en rayures de
+leurs couleurs sous un ✕. Un sanctuaire possédé luit à la couleur de son
+propriétaire, respirant lentement, avec une douce lueur dans son anneau, et
+s'embrase quand il change de mains. La couleur n'est jamais le seul indice : la
+marque de ton équipe est ●, celle de l'ennemi ▲ et celle d'une troisième équipe
+◆, sur le devant d'un sanctuaire que l'équipe possède et au-dessus de celui
+qu'elle prend. Le tableau des scores montre les points, les tiens d'abord, et le
+temps.
 
 Les bots se répartissent sur les sanctuaires que ton équipe n'a pas encore et
 s'y tiennent jusqu'à leur prise. Un ennemi à portée de sort ne les attire pas :
@@ -312,8 +340,8 @@ l'hôte, au-dessus des équipes, n'affiche que les cartes faites pour cette tail
 convient pas à la carte fait passer le salon à la première carte qui convient.
 Elle ne descend jamais sous le nombre de joueurs d'un camp, et un camp qui a
 autant de joueurs que la taille d'équipe n'accepte plus personne. Un 1v1 liste
-tous tes personnages, les membres d'équipe étiquetés avec leur équipe : clique
-sur l'un pour le jouer, ou attends et joue ton personnage actif.
+tous tes personnages, les membres d'équipe étiquetés avec leur équipe, ton actif
+marqué : clique sur l'un pour le jouer.
 **Quitter** sur ton équipe te retire de celle-ci sans quitter le salon.
 Un groupe en file ([Trouver un match](getting-started.md#héberger-ou-rejoindre-un-match)
 sur Arène d'équipe, Ascension des héros ou GvG) reçoit un Salon d'équipe de son
@@ -324,8 +352,11 @@ le groupe garde son mode et sa taille jusqu'à ce qu'il quitte la file.
 En Arène d'équipe et en GvG, un groupe qui a attendu 30 s joue des
 échauffements contre des bots, toujours en file, jusqu'à ce qu'une équipe soit
 trouvée ([échauffements](getting-started.md#héberger-ou-rejoindre-un-match)).
-Chaque étape dure 30 secondes et se termine plus tôt quand tout le monde dans le
-Salon d'équipe est prêt. Voter et prendre une place te marquent comme prêt.
+Une fois que tout le monde dans le groupe a quitté un échauffement, il prend fin
+et aucun autre ne démarre tout seul : l'hôte appuie sur
+**Lancer l'échauffement** pour en jouer un autre.
+Chaque étape se termine quand tout le monde dans le Salon d'équipe est prêt,
+quel que soit le temps que ça prend : il n'y a pas d'horloge. Voter et prendre une place te marquent comme prêt.
 
 ![Arène par équipes : les flèches de taille d'équipe au bas du rail, et l'équipe de ton salon à rejoindre](../img/team-arena-1.png)
 
@@ -333,19 +364,23 @@ Salon d'équipe est prêt. Voter et prendre une place te marquent comme prêt.
 
 **Vote.** Toute personne d'un camp peut proposer un Build d'équipe d'exactement
 la taille de ce camp, une proposition chacun. Tes Builds d'équipe s'ouvrent depuis
-l'onglet **Tes Builds d'équipe** à droite : cherche-les par nom, clique sur l'un
-pour voir ses membres, puis **Proposer ce build** ; sur les tiens, **Retirer la
-proposition**. Esc le ferme. Seuls tes Builds d'équipe de cette taille et sans
+l'onglet **Tes Builds d'équipe** à droite : cherche-les par nom, et clique sur l'un pour le proposer, ou
+de nouveau sur celui que tu proposes pour le retirer. **Modifier**, à côté de chacun, l'ouvre dans
+l'Atelier d'équipes sans que tu perdes ta place : Sauver ou Retour te ramène au salon, et sauver le
+build que tu proposes le propose de nouveau tel qu'il est maintenant. Esc ferme le panneau. Seuls tes Builds d'équipe de cette taille et sans
 problème sont listés ; le panneau indique combien il en masque d'autres tailles.
-Chacun peut voter pour l'une des propositions de son camp, la sienne comprise.
+Chacun peut voter pour l'une des propositions de son camp, la sienne comprise,
+ou pour **Équipe préréglée au hasard**, toujours la dernière carte, même quand
+personne n'a rien proposé.
 Chaque proposition est une carte montrant chaque membre tenant ses armes, avec
 ses compétences, et les initiales de ceux qui ont voté pour elle : clique sur une
 carte pour voter, ou sur une autre pour changer ton vote ; tu ne peux pas le retirer. Rien n'est proposé
 à ta place : le menu sert seulement à créer et modifier des Builds d'équipe. Une
 nouvelle proposition remplace ton ancienne, et ses votes retombent à zéro. Le plus
 de votes l'emporte. En cas d'égalité, le vote du capitaine décide : l'hôte du côté
-de l'hôte, le premier arrivé de l'autre côté. Avec des propositions sans vote,
-l'une est tirée au hasard. Sans proposition, le camp joue une équipe préréglée au
+de l'hôte, le premier arrivé de l'autre côté. Sinon, l'une des ex æquo est tirée
+au hasard. Si Équipe préréglée au hasard l'emporte, ou si le camp n'a aucun
+joueur, le camp joue une équipe préréglée au
 hasard de sa taille, du genre de celle avec laquelle l'Atelier d'équipes te fait
 démarrer ; un camp d'un seul joueur joue un build de départ aléatoire. Un groupe
 en file dont le plan d'équipe n'est pas accepté (une place manquante, un build
@@ -356,12 +391,14 @@ camp ne voit les propositions, les votes ou le choix de l'autre.
 **Choix des places.** Les personnages du build choisi sont des places, chacune le
 personnage tenant ses armes au-dessus de ses compétences : clique sur une place
 libre pour la prendre, ou sur une autre place libre pour changer, premier arrivé premier
-servi, une chacun. Celui qui n'a rien pris reçoit la première place libre, et les
+servi, une chacun. Le choix attend que chaque joueur ait une place, et les
 bots jouent le reste, sous le nom de leur personnage. Ensuite le match commence,
 ou un groupe en file entre dans la file.
 
 Celui qui part pendant le Salon d'équipe laisse son personnage à un bot, le camp
-garde donc sa taille. Celui qui arrive à ce moment ne fait que regarder.
+garde donc sa taille, et l'étape ne l'attend plus. Celui qui perd sa connexion
+est attendu 30 secondes, puis compte comme parti. Celui qui arrive à ce moment
+ne fait que regarder.
 
 Après un match d'équipe en file, ses gagnants repartent en file tout seuls après
 20 secondes, et ses perdants (un match nul aussi) retournent au menu ; le match
@@ -456,9 +493,13 @@ l'hôte, un hôte peut donc se tromper ; rien ne les vérifie par rapport au mat
 
 Tu les trouves sur la page **Matchs**, sous l'Atelier d'équipes : les 50 plus récentes des 7 derniers jours,
 de la plus récente à la plus ancienne, les nouvelles apparaissant au fil des matchs.
-Une ligne tient sur une seule ligne : les joueurs de chaque équipe sous l'icône de
-leur profession principale (survole pour le nom), deux ou trois équipes, le gagnant
-souligné, et la carte, la durée et quand. Chaque ligne est marquée **déclaré par
+Une ligne tient sur une seule ligne : les humains qui ont joué, chacun sous son sceau
+et l'icône de sa profession principale, sans noms ni bots. Les gagnants viennent en
+premier, soulignés, puis un séparateur et les perdants, estompés ; en cas d'égalité,
+chaque équipe s'affiche à son tour. Un camp qui compte plus de joueurs que la place
+n'en permet se termine par **+N** pour le reste : un par camp sur un téléphone,
+plus à mesure que la ligne s'élargit, jusqu'à huit. Puis la carte, la durée et quand ; sur un
+téléphone, la durée est laissée à la ligne ouverte et quand se raccourcit en 5min ou 2h. Chaque ligne est marquée **déclaré par
 l'hôte**. Clique sur l'une pour voir les équipes, un onglet chacune, le gagnant
 d'abord : la carte d'équipe. **Cloner** copie une équipe d'un match terminé dans tes
 Builds d'équipe, le build de chaque joueur sous son nom, et l'ouvre. Pour un camp 1v1, Cloner enregistre le build du joueur comme nouveau personnage et l'ouvre, car un Build d'équipe compte 2, 4 ou 8 membres.

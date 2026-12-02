@@ -53,6 +53,14 @@ describe("chatSide (#479)", () => {
 });
 
 describe("ChatLog (#479)", () => {
+  it("never mutes an unmutable sender (#4595)", () => {
+    const log = new ChatLog(new Set(["tutor"]));
+    log.mute("tutor", true);
+    log.mute("bob", true);
+    expect(log.isMuted("tutor")).toBe(false);
+    expect(log.isMuted("bob")).toBe(true);
+  });
+
   it(`keeps the last ${String(CHAT_LINES_KEPT)} lines`, () => {
     const log = new ChatLog();
     for (let i = 0; i < CHAT_LINES_KEPT + 5; i += 1) {
@@ -72,6 +80,25 @@ describe("ChatLog (#479)", () => {
     expect(log.visible().map(({ line: kept }) => kept.text)).toEqual(["one"]);
     log.mute("bob", false);
     expect(log.visible().map(({ line: kept }) => kept.text)).toEqual(["one", "two", "three"]);
+  });
+
+  it("moves a sender's newest line last when it is said again, instead of a copy (#4486)", () => {
+    const log = new ChatLog();
+    const said = (fromId: string, text: string, at = 0) => ({
+      line: line(fromId, 0, text),
+      at,
+      signet: undefined,
+    });
+    log.add(said("tutor", "step on"));
+    log.add(said("me", "ok"));
+    const again = said("tutor", "step on", 10);
+    expect(log.again(again).replaced?.line.text).toBe("step on");
+    expect(log.visible().map(({ line: kept }) => kept.text)).toEqual(["ok", "step on"]);
+    expect(log.visible()[1]).toBe(again);
+    // Something else said since is a new line, and so is an older one.
+    expect(log.again(said("tutor", "jump")).replaced).toBeUndefined();
+    expect(log.again(said("tutor", "step on")).replaced).toBeUndefined();
+    expect(log.visible()).toHaveLength(4);
   });
 });
 
@@ -102,6 +129,10 @@ class FakeElement {
 
   constructor(tagName: string) {
     this.tagName = tagName;
+  }
+
+  matches(selectors: string): boolean {
+    return selectors.split(", ").includes(this.tagName);
   }
 
   readonly classList = {
@@ -204,10 +235,12 @@ class FakeElement {
 
 const fakeDocument: {
   activeElement: FakeElement | null;
+  scrollingElement: null;
   createElement: (tag: string) => FakeElement;
   createDocumentFragment: () => FakeElement;
 } = {
   activeElement: null,
+  scrollingElement: null,
   createElement: (tag) => new FakeElement(tag),
   createDocumentFragment: () => new FakeElement(""),
 };
@@ -233,6 +266,8 @@ describe("mountChat: closed and open (#2018)", () => {
   let root: FakeElement;
   let input: FakeElement;
   let toggle: FakeElement;
+  /** Where the page was scrolled to, as `window.scrollTo` was last asked. */
+  let scrolledTo: [number, number] | undefined;
   const isOpen = (): boolean => root.classList.contains("is-open");
 
   beforeEach(() => {
@@ -242,7 +277,13 @@ describe("mountChat: closed and open (#2018)", () => {
     signets.clear();
     fakeDocument.activeElement = null;
     vi.stubGlobal("document", fakeDocument);
+    scrolledTo = undefined;
     vi.stubGlobal("window", {
+      document: fakeDocument,
+      visualViewport: null,
+      scrollTo: (x: number, y: number) => {
+        scrolledTo = [x, y];
+      },
       addEventListener: (_type: string, listener: (event: unknown) => void) => {
         windowListeners.push(listener);
       },
@@ -263,6 +304,7 @@ describe("mountChat: closed and open (#2018)", () => {
       selfTeam: () => 0,
       send: (channel, text) => sent.push(`${channel}:${text}`),
       signetOf: (fromId) => signets.get(fromId),
+      unmutable: new Set(["tutor"]),
     });
     root = chat.root as unknown as FakeElement;
     input = root.find("chat-input");
@@ -326,6 +368,21 @@ describe("mountChat: closed and open (#2018)", () => {
     });
   });
 
+  it("mutes no unmutable sender on a click, and says nothing; others still mute (#4595)", () => {
+    chat.add({ channel: "team", fromId: "tutor", name: "Tutor", team: 0, text: "step on" });
+    chat.add({ channel: "all", fromId: "ann", name: "Ann", team: 0, text: "hi" });
+    const [tutor, ann] = root.all("chat-line-name");
+    expect(tutor?.title).toBe("");
+    tutor?.click();
+    expect(root.all("chat-line").map((row) => row.dataset.from)).toEqual(["tutor", "ann"]);
+    expect(root.all("chat-notice")).toHaveLength(0);
+    ann?.click();
+    expect(root.all("chat-line").map((row) => row.dataset.from ?? "notice")).toEqual([
+      "tutor",
+      "notice",
+    ]);
+  });
+
   it("mounts closed, in and out of a match, with its icon named for Enter", () => {
     expect(isOpen()).toBe(false);
     chat.setInMatch(true);
@@ -341,6 +398,14 @@ describe("mountChat: closed and open (#2018)", () => {
     expect(input.placeholder).toBe(t("chat.placeholder"));
     toggle.click();
     expect(isOpen()).toBe(false);
+  });
+
+  it("puts the page back at its top as it closes, where a phone's keyboard scrolled it (#4488)", () => {
+    toggle.click();
+    scrolledTo = undefined;
+    input.dispatch("keydown", key("Escape"));
+    expect(scrolledTo).toEqual([0, 0]);
+    expect(fakeDocument.activeElement).toBeNull();
   });
 
   it("opens on Enter from the page", () => {
@@ -381,6 +446,34 @@ describe("mountChat: closed and open (#2018)", () => {
     expect(unread()).toBe(false);
     chat.add({ channel: "all", fromId: "ann", name: "Ann", team: 1, text: "still there?" });
     expect(unread()).toBe(false);
+  });
+
+  it("shows a repeated line and notice again at the bottom: two repeats leave one each (#4486)", () => {
+    const tutor = {
+      channel: "team",
+      fromId: "tutor",
+      name: "Tutor",
+      team: 0,
+      text: "step on",
+    } as const;
+    chat.repeat(tutor);
+    chat.repeatNotice("Click the ground");
+    const first = root.find("chat-line");
+    vi.advanceTimersByTime(9000);
+    expect(first.classList.contains("is-faded")).toBe(true);
+    chat.add({ channel: "all", fromId: "ann", name: "Ann", team: 0, text: "hi" });
+    for (let i = 0; i < 2; i += 1) {
+      chat.repeat(tutor);
+      chat.repeatNotice("Click the ground");
+    }
+    const rows = root.all("chat-line");
+    expect(rows.map((row) => row.dataset.from ?? "notice")).toEqual(["ann", "tutor", "notice"]);
+    expect(rows.every((row) => !row.classList.contains("is-faded"))).toBe(true);
+    // Fading starts over from the repeat.
+    vi.advanceTimersByTime(7000);
+    expect(rows[1]?.classList.contains("is-faded")).toBe(false);
+    vi.advanceTimersByTime(2000);
+    expect(rows[1]?.classList.contains("is-faded")).toBe(true);
   });
 
   it(`fades a line once it has shown ${String(CHAT_LINE_SHOWN_SECONDS)} s, and shows it again open`, () => {

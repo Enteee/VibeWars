@@ -89,6 +89,15 @@ describe("the lighting budget (ADR-0052)", () => {
     expect(stageShadows("flat")).toBe(false);
   });
 
+  it("starts flat on a software rasterizer, and fast frames never bring the maps back (#4432)", () => {
+    const budget = new LightingBudget(true);
+    expect(budget.stage).toBe("flat");
+    for (let i = 0; i < OVER_BUDGET_LIMIT * 2; i++) {
+      budget.record(0);
+    }
+    expect(budget.stage).toBe("flat");
+  });
+
   it("forgives a slow frame that a fast one follows", () => {
     const budget = new LightingBudget();
     for (let i = 0; i < OVER_BUDGET_LIMIT * 2; i++) {

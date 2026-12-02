@@ -6,9 +6,11 @@ Bạn không cần tài khoản và không cần cài gì: game chạy ngay tron
 duyệt này. Hãy chơi bằng bàn phím và chuột, hoặc bằng cảm ứng trên điện
 thoại hay máy tính bảng: xem [Cảm ứng](controls.md#cảm-ứng).
 
+Không có tăng tốc đồ họa phần cứng, đấu trường được vẽ không có ánh sáng và bóng đổ, để vẫn mượt mà.
+
 ## Hướng dẫn
 
-Lần đầu bạn mở VibeWars, trò chơi sẽ mời bạn một hướng dẫn ngắn: đi qua một hẻm núi để học di chuyển và chiến đấu. Sau đó hướng dẫn tiếp tục trong menu, từng bước một: đổi hướng đi của nhân vật, lập một đội hai người, xem mỗi chế độ để làm gì, rồi đưa đội đó vào hàng chờ cho trận 2v2 đầu tiên ở Đấu trường đội. Khi một bước chỉ vào một nút, phần còn lại của menu bị làm tối. Bạn có thể bỏ qua hướng dẫn bất cứ lúc nào bằng **Bỏ qua hướng dẫn**. Bạn có thể chơi lại bất cứ lúc nào từ **Hỗ trợ → Chơi lại hướng dẫn**, ở menu.
+Lần đầu bạn mở VibeWars, trò chơi sẽ mời bạn một hướng dẫn ngắn: đi qua một hẻm núi để học di chuyển và chiến đấu. Sau đó hướng dẫn tiếp tục trong menu, từng bước một: đổi hướng đi của nhân vật, lập một đội hai người, xem mỗi chế độ để làm gì, rồi đưa đội đó vào hàng chờ cho trận 2v2 đầu tiên ở Đấu trường đội. Khi một bước chỉ vào một nút, phần còn lại của menu bị làm tối. Bạn có thể bỏ qua hướng dẫn bất cứ lúc nào bằng **Bỏ qua hướng dẫn**. Bạn có thể chơi lại bất cứ lúc nào từ **Hỗ trợ → Chơi lại hướng dẫn**, ở menu. Chuyến đi qua hẻm núi kết thúc bằng một trận đánh cuối kéo dài tối đa hai phút. Nếu đến lúc đó chưa ai thắng, trận đấu kết thúc hòa.
 
 ## Thanh chế độ
 
@@ -33,6 +35,7 @@ PvX, mang tên của build đó.
 2. Chọn một **lớp chính**, thứ mà nhân vật của bạn chủ yếu là, và một
    **lớp phụ**, lớp cho bạn mượn kỹ năng nhưng không cho thuộc tính chính
    của nó.
+   Ở bất cứ đâu nhân vật được hiển thị, trong trận đấu, trong menu hay trên HUD, biểu tượng lớp của nó là biểu tượng lớp chính bằng màu của lớp phụ, hoặc nhạt nếu không có lớp phụ.
 3. Lấp đầy **thanh kỹ năng** bằng tám kỹ năng từ thư viện kỹ năng.
 4. Phân bổ **điểm thuộc tính**. Một thuộc tính làm mạnh hơn các kỹ năng dùng
    nó; các con số trong mô tả kỹ năng thay đổi khi bạn phân bổ.
@@ -100,8 +103,8 @@ nằm dưới điểm số, nơi hiện bạn và hai người khác cho đến 
 ## Tạo hoặc vào trận
 
 Bạn luôn ở trong một sảnh: ngay từ lúc trang mở ra, nó đã tạo một sảnh của
-riêng bạn. Sảnh là tổ đội của bạn: **Sảnh** trên thanh trên cùng, giữa Tùy
-chọn và Nhạc, mở một cửa sổ có link mời, Mở/Đóng và Rời, cùng danh sách
+riêng bạn. Sảnh là tổ đội của bạn: **Sảnh** trên thanh trên cùng, giữa Bảng xếp
+hạng và Nhạc, mở một cửa sổ có link mời, Mở/Đóng và Rời, cùng danh sách
 những ai đang ở trong; huy hiệu số của nó đếm số người.
 
 - **Mời:** nhấn **Chép link mời** trong cửa sổ Sảnh và gửi link cho bạn bè.
@@ -161,8 +164,9 @@ còn **GvG** các bản đồ Chiến Bang. **Trận tự tạo** cung cấp m�
 **Build đội** của bạn chỉ nằm ở **Tạo Đội**, và bạn không chọn build nào
 trước khi vào sảnh. Ở **Trận tự tạo**, khi chủ phòng bắt đầu, sảnh mở
 [Sảnh Đội](modes.md#sảnh-đội): đề xuất một Build đội ở đó, nhấn vào một
-thẻ, thẻ hiển thị vũ khí và kỹ năng của từng thành viên, để bầu cho nó, rồi
-nhấn vào một chỗ để nhận một trong các nhân vật của build đó. Các chỗ liệt
+thẻ, thẻ hiển thị vũ khí và kỹ năng của từng thành viên, để bầu cho nó, hoặc
+bầu cho **Đội có sẵn ngẫu nhiên**, rồi nhấn vào một chỗ để nhận một trong các
+nhân vật của build đó. Mỗi bước chờ đến khi mọi người chơi đều làm xong. Các chỗ liệt
 kê người chơi và lớp của họ; tên nhân vật hiện trong trận.
 
 Ở **Đấu trường đội** (2, 4 hoặc 8 mỗi bên, theo **Cỡ đội** của chủ phòng),
@@ -182,8 +186,9 @@ tổ đội ra khỏi hàng chờ. Trong lúc chưa có đội nào khác tới,
 vòng xoay đếm ngược 30 giây tới một trận **khởi động** trên nút **Khởi động ngay** của nó: một
 trận trong chính sảnh của bạn với một đội bot có sẵn ngẫu nhiên. Trận này
 không tính gì cả, không có điểm xếp hạng và không vào Lịch sử trận đấu, và
-bạn vẫn ở trong hàng chờ suốt thời gian đó: một nhãn trong trận cho biết
-điều này. Các trận khởi động nối tiếp nhau cho đến khi tìm thấy một đội;
+bạn vẫn ở trong hàng chờ suốt thời gian đó: nút ☰ của trận biến thành một
+vòng xoay cho biết điều này, và chủ phòng thấy **Rời hàng chờ** đứng đầu danh
+sách của nó. Các trận khởi động nối tiếp nhau cho đến khi tìm thấy một đội;
 khi đó trận khởi động kết thúc ngay và bạn vào trận của mình. Chủ phòng có
 thể nhấn **Khởi động ngay** thay vì chờ; khách thấy nút này bị làm mờ. Không
 có trận khởi động ở [Đỉnh Anh Hùng](modes.md#đỉnh-anh-hùng), nơi bạn chờ
@@ -200,8 +205,9 @@ với tên `Người chơi`. Gõ một **Tag Bang** gồm 2 đến 4 chữ cái 
 cạnh, và mọi người sẽ thấy nó sau tên bạn, như `Ente [VIBE]`. Khi đã có tag,
 công cụ thiết kế **Áo choàng Bang** xuất hiện bên dưới: chọn màu áo choàng
 và màu viền tùy ý, vẽ một biểu tượng, và cơ thể bạn sẽ khoác áo choàng trong mọi trận:
-nó gấp lại thành một dải mỏng trên vành của bạn khi bạn đứng yên và tung bay
-phía sau khi bạn di chuyển. Biểu tượng của nó hiện ở mặt sau áo choàng mỗi
+nó rủ xuống từ vai bạn khi bạn đứng yên, khẽ đung đưa trong gió,
+tung bay phía sau khi bạn di chuyển, càng đi nhanh càng bay xa, xoay theo chậm một nhịp
+khi bạn quay người và văng về phía trước khi bạn dừng lại. Biểu tượng của nó hiện ở mặt sau áo choàng mỗi
 khi nhân vật của bạn quay lưng lại với camera. Nhân vật của bạn trong menu cũng hiển thị nó.
 **Không áo choàng** cởi nó ra. Màu quá gần màu xanh của đội bạn hoặc màu đỏ của đối thủ sẽ bị đẩy lệch đi một chút khi vẽ, để không áo choàng nào trông giống một đội.
 

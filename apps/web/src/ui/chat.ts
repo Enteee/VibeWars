@@ -7,6 +7,7 @@ import { chatIcon } from "./icons.js";
 import { button, h, iconButton } from "./kit.js";
 import { isOptionsWindowOpen } from "./options-screen.js";
 import { SIGNET_ROW_PX, signedText, signetElement } from "./player-label.js";
+import { settlePage } from "./visual-viewport.js";
 
 /**
  * Chat (#479): the panel at the lower left, in the lobby, on the menu's
@@ -69,6 +70,12 @@ export interface KeptLine {
 export class ChatLog {
   readonly #lines: KeptLine[] = [];
   readonly #muted = new Set<string>();
+  readonly #unmutable: ReadonlySet<string>;
+
+  /** `unmutable`: the senders a mute leaves alone (#4595). */
+  public constructor(unmutable: ReadonlySet<string> = new Set()) {
+    this.#unmutable = unmutable;
+  }
 
   /** Keep `kept`; whether it shows, which a muted sender's does not. */
   public add(kept: KeptLine): boolean {
@@ -77,8 +84,26 @@ export class ChatLog {
     return !this.#muted.has(kept.line.fromId);
   }
 
+  /**
+   * Keep `kept`, unless its sender's newest kept line says the same on the
+   * same channel: that one goes, and `kept` takes its place last (#4486).
+   * The line it replaces, if any, and whether `kept` shows.
+   */
+  public again(kept: KeptLine): {
+    readonly replaced: KeptLine | undefined;
+    readonly shows: boolean;
+  } {
+    const index = this.#lines.findLastIndex(({ line }) => line.fromId === kept.line.fromId);
+    const last = this.#lines[index];
+    const same = last?.line.channel === kept.line.channel && last.line.text === kept.line.text;
+    if (same) {
+      this.#lines.splice(index, 1);
+    }
+    return { replaced: same ? last : undefined, shows: this.add(kept) };
+  }
+
   public mute(id: string, muted: boolean): void {
-    if (muted) {
+    if (muted && !this.#unmutable.has(id)) {
       this.#muted.add(id);
     } else {
       this.#muted.delete(id);
@@ -115,20 +140,32 @@ export interface ChatDeps {
   readonly send: (channel: ChatChannel, text: string) => void;
   /** The sender's signet now (#2821); `undefined` for a bot or someone not known yet. */
   readonly signetOf: (fromId: string) => number | undefined;
+  /** The senders that cannot be muted, such as the tutorial's tutor (#4595). */
+  readonly unmutable: ReadonlySet<string>;
 }
 
 export interface ChatPanel {
   readonly root: HTMLElement;
   add(line: ChatLine): void;
+  /**
+   * `line`, or, when its sender's newest line says the same, that line
+   * again at the bottom, shown afresh rather than a copy (#4486).
+   */
+  repeat(line: ChatLine): void;
   /** A line of this client's own, such as being told to slow down. */
   notice(text: string): void;
+  /** `notice`, or the same notice again at the bottom, shown afresh (#4486). */
+  repeatNotice(text: string): void;
   /** In a match, team chat is the default; elsewhere all. */
   setInMatch(inMatch: boolean): void;
   dispose(): void;
 }
 
 export function mountChat(deps: ChatDeps): ChatPanel {
-  const log = new ChatLog();
+  const log = new ChatLog(deps.unmutable);
+  /** Whether a click on `fromId`'s name mutes them: not yours, not an unmutable's. */
+  const mutable = (fromId: string): boolean =>
+    fromId !== deps.selfId && !deps.unmutable.has(fromId);
   const root = h("section", "chat");
   root.setAttribute("aria-label", t("chat.label"));
   const lines = h("div", "chat-lines");
@@ -205,8 +242,21 @@ export function mountChat(deps: ChatDeps): ChatPanel {
     return row;
   };
 
-  const lineElement = ({ line, at, signet }: KeptLine): HTMLElement => {
+  /** The row each kept line shows in, so a repeat can take it away. */
+  const rows = new WeakMap<KeptLine, HTMLElement>();
+  /** The newest row of each notice text, for the same. Notices go on a repaint. */
+  const noticeRows = new Map<string, HTMLElement>();
+  const drop = (row: HTMLElement | undefined): void => {
+    if (row !== undefined) {
+      fresh.delete(row);
+      row.remove();
+    }
+  };
+
+  const lineElement = (kept: KeptLine): HTMLElement => {
+    const { line, at, signet } = kept;
     const row = h("div", "chat-line");
+    rows.set(kept, row);
     row.dataset.channel = line.channel;
     row.dataset.from = line.fromId;
     const tag = h(
@@ -215,7 +265,7 @@ export function mountChat(deps: ChatDeps): ChatPanel {
       `[${t(line.channel === "team" ? "chat.team" : "chat.all")}]`,
     );
     const name = button(line.name, "chat-line-name", () => {
-      if (line.fromId === deps.selfId) {
+      if (!mutable(line.fromId)) {
         return;
       }
       log.mute(line.fromId, true);
@@ -226,7 +276,7 @@ export function mountChat(deps: ChatDeps): ChatPanel {
       });
     });
     name.dataset.side = chatSide(line, deps.selfId, deps.selfTeam());
-    name.title = line.fromId === deps.selfId ? "" : t("chat.mute", { name: line.name });
+    name.title = mutable(line.fromId) ? t("chat.mute", { name: line.name }) : "";
     row.append(
       tag,
       " ",
@@ -241,12 +291,13 @@ export function mountChat(deps: ChatDeps): ChatPanel {
   /** Every kept line again, as after a mute: notices are this client's and go. */
   const repaint = (): void => {
     fresh.clear();
+    noticeRows.clear();
     lines.replaceChildren(...log.visible().map(lineElement));
     follow();
     fade();
   };
 
-  const notice = (text: string | Node, undo?: () => void): void => {
+  const notice = (text: string | Node, undo?: () => void): HTMLElement => {
     const row = h("div", "chat-line chat-notice", typeof text === "string" ? text : undefined);
     if (typeof text !== "string") {
       row.append(text);
@@ -257,6 +308,7 @@ export function mountChat(deps: ChatDeps): ChatPanel {
     lines.append(fading(row, Date.now()));
     follow();
     fade();
+    return row;
   };
 
   // Closed, the panel is its lines and the icon, and every click but the
@@ -277,6 +329,9 @@ export function mountChat(deps: ChatDeps): ChatPanel {
     } else {
       input.value = "";
       input.blur();
+      // Where the keyboard scrolled the page to, it does not scroll back
+      // from (#4488): the HUD under it would stay over black.
+      settlePage(window);
     }
   };
   setOpen(false);
@@ -330,26 +385,47 @@ export function mountChat(deps: ChatDeps): ChatPanel {
   };
   window.addEventListener("keydown", onKeyDown);
 
+  /** `kept`, if it `shows`, at the bottom. */
+  const show = (kept: KeptLine, shows: boolean): void => {
+    const { line } = kept;
+    if (shows) {
+      // A phone in a match shows no line closed (#3778): the icon is
+      // marked instead, until the panel opens. Not for your own line.
+      if (!open && line.fromId !== deps.selfId) {
+        root.classList.add("has-unread");
+      }
+      lines.append(lineElement(kept));
+      while (lines.childElementCount > CHAT_LINES_KEPT) {
+        lines.firstElementChild?.remove();
+      }
+      follow();
+      fade();
+    }
+  };
+  const arrived = (line: ChatLine): KeptLine => ({
+    line,
+    at: Date.now(),
+    signet: deps.signetOf(line.fromId),
+  });
+
   return {
     root,
     add(line) {
-      const kept = { line, at: Date.now(), signet: deps.signetOf(line.fromId) };
-      if (log.add(kept)) {
-        // A phone in a match shows no line closed (#3778): the icon is
-        // marked instead, until the panel opens. Not for your own line.
-        if (!open && line.fromId !== deps.selfId) {
-          root.classList.add("has-unread");
-        }
-        lines.append(lineElement(kept));
-        while (lines.childElementCount > CHAT_LINES_KEPT) {
-          lines.firstElementChild?.remove();
-        }
-        follow();
-        fade();
-      }
+      const added = arrived(line);
+      show(added, log.add(added));
+    },
+    repeat(line) {
+      const added = arrived(line);
+      const { replaced, shows } = log.again(added);
+      drop(replaced === undefined ? undefined : rows.get(replaced));
+      show(added, shows);
     },
     notice(text) {
       notice(text);
+    },
+    repeatNotice(text) {
+      drop(noticeRows.get(text));
+      noticeRows.set(text, notice(text));
     },
     setInMatch(value) {
       channel = value ? "team" : "all";

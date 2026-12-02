@@ -83,7 +83,6 @@ import { t } from "./i18n/index.js";
 import { loadLocale } from "./i18n/load-locale.js";
 import { startMatchView, type MatchView } from "./match-view.js";
 import { beatEdits } from "./music/beat-edits.js";
-import { musicPlayer } from "./music/music-player.js";
 import { music } from "./music/play-music.js";
 import { sharedTracks } from "./music/shared-tracks.js";
 import { TRACKS } from "./music/tracks/index.js";
@@ -172,7 +171,6 @@ import {
   type SoloEntry,
   type TeamLobbyScreen,
 } from "./ui/team-lobby-screen.js";
-import { createNowPlayingToast, nowPlayingText } from "./ui/now-playing.js";
 import {
   clearStarterCharacterId,
   loadActiveCharacterId,
@@ -221,12 +219,7 @@ import {
 } from "./ui/team-play.js";
 import { mountTopbar, paintStatus, type StatusState } from "./ui/topbar.js";
 import { closeTopbarPopover, isTopbarPopoverOpen } from "./ui/topbar-popover.js";
-import {
-  queueButton,
-  queueStatus,
-  type QueueButton,
-  type QueueStatusInput,
-} from "./ui/queue-popover.js";
+import { queueStatus, type QueueStatusInput } from "./ui/queue-popover.js";
 import { rankLineElement, standingOf, type Standing } from "./ui/leaderboard-window.js";
 import { duplicateTeam, newTeam, replaceMember, teamCharacter } from "./ui/team-builder.js";
 import {
@@ -460,10 +453,6 @@ async function main(): Promise<void> {
   // Every screen reads its text in the player's language (#2648).
   await loadLocale();
   const screenRoot = requireElement("#screens");
-  const showNowPlaying = createNowPlayingToast(document.body);
-  musicPlayer().onNowPlaying((trackId) => {
-    showNowPlaying(nowPlayingText(trackId, TRACKS, music().intensity));
-  });
   const viewport = requireElement("#viewport");
   // The e2e build draws no menu fight unless the URL asks (#3156): the
   // module takes a rejected start as a choice that could not draw.
@@ -663,13 +652,6 @@ async function main(): Promise<void> {
    * entered. Kept by lobby, as the queue has ended by then.
    */
   let warmupFoundIn: LobbyConnection | undefined;
-  /**
-   * A warmup's line over its match (#3899): the top bar is hidden there
-   * (#454), so the queue's ring, its flyout and Leave Queue come with it.
-   */
-  let warmupLine:
-    | { readonly element: HTMLElement; readonly text: HTMLElement; readonly queue: QueueButton }
-    | undefined;
   /** The lobby's chat (#479), for as long as the lobby: on its screen, then over its match. */
   let chat: ChatPanel | undefined;
   /**
@@ -2035,6 +2017,7 @@ async function main(): Promise<void> {
         // The sidebar comes back at the size the build was saved at (#3794).
         saveTeamSize("teams", saved.size);
         menuQuest?.event({ kind: "team-saved", team: saved, isNew: !state.stored });
+        await teamsChanged(saved.id);
       },
       onDraft: (draft) => {
         menuQuest?.event({
@@ -2046,13 +2029,16 @@ async function main(): Promise<void> {
       },
       onDuplicate: (source) => {
         void (async () => {
-          await teams.save(duplicateTeam(source, crypto.randomUUID()));
+          const copy = duplicateTeam(source, crypto.randomUUID());
+          await teams.save(copy);
+          await teamsChanged(copy.id);
           showMenu();
         })();
       },
       onDelete: (id) => {
         void (async () => {
           await teams.delete(id);
+          await teamsChanged(id);
           showMenu();
         })();
       },
@@ -2453,34 +2439,27 @@ async function main(): Promise<void> {
     }
   };
 
-  /** A warmup's line over its match (#3899): the queue it is still in, how long, and its flyout. */
+  /**
+   * A warmup in its match's ☰ (#4416): the top bar is hidden there (#454),
+   * so ☰ turns as the queue's ring, the queue it is still in and how long
+   * its tooltip, and Leave Queue is in its list for whoever may leave.
+   */
   const paintWarmup = (): void => {
     if (match === undefined || !matchWarmup) {
       return;
     }
-    const input = queueInput();
-    const status = queueStatus(input, Date.now());
-    if (status === undefined) {
-      match.setLabel(undefined);
-      return;
-    }
-    if (warmupLine === undefined) {
-      const element = document.createElement("div");
-      element.className = "hud-warmup";
-      const queue = queueButton(element, leaveAnyQueue, () => {
-        lobby?.startWarmup();
-      });
-      const text = document.createElement("span");
-      queue.element.append(text);
-      element.append(queue.element);
-      warmupLine = { element, text, queue };
-    }
-    warmupLine.queue.setQueue(input);
-    warmupLine.text.textContent = t("queue.warmupRunning", {
-      queue: status.title,
-      waited: status.waited,
-    });
-    match.setLabel(warmupLine.element);
+    const status = queueStatus(queueInput(), Date.now());
+    match.setWarmup(
+      status === undefined
+        ? undefined
+        : {
+            title: t("queue.warmupRunning", { queue: status.title, waited: status.waited }),
+            // A guest's leaveAnyQueue does nothing: the host leaves for the party.
+            canLeave:
+              queue !== undefined ||
+              (teamQueue !== undefined && lobby?.getSnapshot().isHost === true),
+          },
+    );
   };
 
   /**
@@ -2853,6 +2832,34 @@ async function main(): Promise<void> {
   };
 
   /**
+   * Saved Team Builds changed while a Team Lobby is open (#4383): its
+   * drawer lists them again, and a change to the proposed one in the
+   * vote proposes it again, or withdraws it once it is gone or no
+   * longer proposable.
+   */
+  const teamsChanged = async (changedId: string): Promise<void> => {
+    const picks = teamPicks;
+    if (picks === undefined) {
+      return;
+    }
+    const [{ teams: saved }, { characters: roster }] = await Promise.all([
+      teams.list(),
+      characters.list(),
+    ]);
+    if (teamPicks !== picks) {
+      return;
+    }
+    picks.teams = saved;
+    picks.solo = soloEntries(rosterOrder(roster, loadStarterCharacterId()), saved);
+    const snapshot = lobby?.getSnapshot();
+    if (picks.proposed !== changedId || snapshot?.teamLobby?.stage !== "vote") {
+      lobbyChanged();
+      return;
+    }
+    proposeTeam(proposableTeams(saved, snapshot.teamSize).find(({ id }) => id === changedId)?.id);
+  };
+
+  /**
    * At 1v1 (#2141, #2387) there are no Team Builds: a player on a side
    * proposes the chooser's pick in the vote, the active character until a
    * click, and again once that changes. In the claim stage it takes its
@@ -2945,6 +2952,18 @@ async function main(): Promise<void> {
           lobby?.vote(proposerId);
         },
         onPropose: proposeTeam,
+        // The seat stays (Q230): the editor's way out comes back to the lobby.
+        onEdit: (teamId) => {
+          void (async () => {
+            const [team, { characters: roster }] = await Promise.all([
+              teams.load(teamId),
+              characters.list(),
+            ]);
+            if (team !== undefined && lobby === joined) {
+              showTeamEditor(openedTeam(team, true), roster);
+            }
+          })();
+        },
         onPickSolo: pickSolo,
         onClaim: (slot) => {
           lobby?.claim(slot);
@@ -2977,6 +2996,7 @@ async function main(): Promise<void> {
   const mountLobbyChat = (joined: LobbyConnection): void => {
     chat = mountChat({
       selfId: joined.selfSessionId,
+      unmutable: new Set(),
       selfTeam: () =>
         joined.getSnapshot().players.find((p) => p.sessionId === joined.selfSessionId)?.team ??
         null,
@@ -3300,6 +3320,21 @@ async function main(): Promise<void> {
   };
 
   /**
+   * Where a way out of a match lands (#4417), `notice` said there. The lobby
+   * goes back to waiting by itself once the match is over (#44), so another
+   * can start straight away (brief §46): the party, on its host's mode
+   * (#1526), or its Team Lobby; else the menu.
+   */
+  const landAfterMatch = (notice?: string): void => {
+    if (lobby !== undefined) {
+      lobbyNotice = notice ?? lobbyNotice;
+    } else {
+      menuNotice = notice ?? menuNotice;
+    }
+    showMenu();
+  };
+
+  /**
    * Back to where the player came from: the lobby if there is one, else
    * the menu, with `notice` on it. A no-op once the match is gone, so a
    * lost connection racing a leave click exits once.
@@ -3313,7 +3348,10 @@ async function main(): Promise<void> {
     if (matchWarmup) {
       // Its end, whoever ended it, is no news: the party is still queued (#3899).
       await dropWarmupView();
-      lobbyChanged();
+      // Landed as from any match (#4417), unless the found one has the screen.
+      if (!inMatch()) {
+        landAfterMatch();
+      }
       return;
     }
     // Out before its countdown is over, or by it (#1997): no second exit.
@@ -3367,15 +3405,7 @@ async function main(): Promise<void> {
       await leaveLobby(notice);
       return;
     }
-    // The lobby goes back to waiting by itself once the match is over
-    // (#44), so another can start straight away (brief §46): the party,
-    // on its host's mode (#1526).
-    if (lobby !== undefined) {
-      lobbyNotice = said ?? lobbyNotice;
-    } else {
-      menuNotice = said ?? menuNotice;
-    }
-    showMenu();
+    landAfterMatch(said);
   };
 
   /**
@@ -3541,8 +3571,6 @@ async function main(): Promise<void> {
     }
     match = undefined;
     matchWarmup = false;
-    warmupLine?.queue.dispose();
-    warmupLine = undefined;
     hallWatch.resume();
     enteringMatch = false;
     await leaving.dispose();
@@ -3615,6 +3643,7 @@ async function main(): Promise<void> {
           onLeave: () => {
             void exitMatch();
           },
+          onLeaveQueue: leaveAnyQueue,
           onFinished: (finished) => {
             matchFinished = true;
             if (matchWarmup) {
@@ -3902,6 +3931,9 @@ async function main(): Promise<void> {
     tutorialRun = run;
     // The match view's, so the menu background stops: one fight at a time.
     showViewport(true);
+    // The tutorial has a chat of its own (#4486): a lobby's waits off the
+    // page until the menu takes it back.
+    chat?.root.remove();
     try {
       const session = await startTutorialSession(viewport, {
         mapId,

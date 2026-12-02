@@ -75,8 +75,8 @@ import {
   sharesFloor,
   type FloorTransition,
 } from "./layer-rules.js";
+import { sharedLayeredNavGraph } from "./nav-cache.js";
 import {
-  buildLayeredNavGraph,
   createLayeredPathFinder,
   navGraphFor,
   isStandable,
@@ -193,6 +193,7 @@ import { resolveMagnitude, resolveMagnitudeAtRanks, statAt } from "../skills/sca
 import { nearestSpiritWithin, resolveTargets, spiritsWithin } from "../skills/targeting.js";
 import {
   advanceStatuses,
+  attackMissChanceOf,
   clampMoveSpeed,
   effectiveActivationSeconds,
   effectiveMaxHealth,
@@ -518,7 +519,8 @@ export const CREATURE_LOOKS = [
   "flesh-golem",
   "shambling-horror",
   "jagged-horror",
-  "spirit",
+  "binding-spirit",
+  "nature-spirit",
   "priest",
   "guild-lord",
   "guard",
@@ -645,12 +647,17 @@ export function creatureAuraRadius(creature: Creature): number | null {
 
 /**
  * A creature's own Health pips: a minion's rot (#467), a Guild Lord's
- * innate regeneration (#1222); 0 for anyone else.
+ * innate regeneration (#1222); 0 for anyone else. A minion rots if it is
+ * someone's or masterless (#2092); a map's, unowned on a real team, as
+ * the tutorial's band (#4554), does not: nobody's Death Magic keeps it up.
  */
 function creaturePips(participant: Participant): number {
   switch (participant.creature?.kind) {
     case "minion":
-      return minionDegenerationPips(participant.creature.ageSeconds);
+      return participant.creature.ownerId === undefined &&
+        participant.combatant.team !== MASTERLESS_TEAM
+        ? 0
+        : minionDegenerationPips(participant.creature.ageSeconds);
     case "guild-lord":
       return GUILD_LORD_HEALTH_PIPS;
     default:
@@ -682,6 +689,154 @@ export const MAX_CREATURES = 32;
  */
 export const SPIRIT_MAX_ENERGY = 30;
 const SPIRIT_ENERGY_PIPS = 4;
+
+/** An unowned creature's team, and whom it follows: `undefined` for nobody. */
+interface UnownedBand {
+  readonly team: number;
+  readonly leaderId: string | undefined;
+}
+
+/** A masterless creature's (#2092): on `MASTERLESS_TEAM`, following nobody. */
+const MASTERLESS_BAND: UnownedBand = { team: MASTERLESS_TEAM, leaderId: undefined };
+
+/** Who a creature is, where it stands and whose numbers it has, as `creatureSpec` makes it. */
+export interface CreatureSpecOptions {
+  readonly id: string;
+  readonly team: number;
+  /** Whose it is; `undefined`: masterless (#2092), or a map's (#4554). */
+  readonly ownerId: string | undefined;
+  /** Whom it follows instead of its owner (#1377); a map's minion follows one (#4554). */
+  readonly leaderId: string | undefined;
+  readonly facing: number;
+  readonly skillId: string | undefined;
+  readonly at: Vec2;
+  readonly layer: number;
+  /** The ranks its numbers are read at: its summoner's, once (#467). */
+  readonly ranks: ReadonlyMap<string, number>;
+  /** It travels with `skillId` on its owner's bar (#1046). */
+  readonly companion: boolean;
+  readonly summonedAtTick: number;
+}
+
+/**
+ * One creature of `template` (#1052), as the simulation adds a summoned
+ * one; exported so a caller may `add` one of its own (#4554), as the
+ * tutorial's band of minions.
+ */
+export function creatureSpec(
+  template: CreatureTemplate,
+  {
+    id,
+    team,
+    ownerId,
+    leaderId,
+    facing,
+    skillId,
+    at,
+    layer,
+    ranks,
+    companion,
+    summonedAtTick,
+  }: CreatureSpecOptions,
+): ParticipantSpec {
+  return {
+    id,
+    team,
+    skillBar: [],
+    // The summoner's rank, read once (#467): the creature's weapon mastery.
+    attributeRanks:
+      template.attack === undefined
+        ? new Map()
+        : new Map([[template.attack.attributeId, ranks.get(template.attack.attributeId) ?? 0]]),
+    equipment: creatureResolvedEquipment(
+      resolveMagnitudeAtRanks(template.armor, ranks),
+      template.attack,
+      template.attack === undefined ? 0 : (ranks.get(template.attack.attributeId) ?? 0),
+    ),
+    spawn: at,
+    layer,
+    facing,
+    // Spawning Power is the summoner's (#1098), for what they create: spirits
+    // and minions. A pet is charmed, not created, and is not on the wiki's
+    // list (#1144).
+    maxHealth:
+      template.kind === "pet"
+        ? resolveMagnitudeAtRanks(template.maxHealth, ranks)
+        : spawningPowerHealth(
+            ranks.get(SPAWNING_POWER_ATTRIBUTE) ?? 0,
+            resolveMagnitudeAtRanks(template.maxHealth, ranks),
+          ),
+    maxEnergy: template.kind === "spirit" ? SPIRIT_MAX_ENERGY : 0,
+    baseEnergyPips: template.kind === "spirit" ? SPIRIT_ENERGY_PIPS : 0,
+    behaviour: template.behaviour,
+    creature: {
+      ownerId,
+      kind: template.kind,
+      look: template.look,
+      name: template.name,
+      expiresInSeconds:
+        template.durationSeconds === undefined
+          ? Number.POSITIVE_INFINITY
+          : resolveMagnitudeAtRanks(template.durationSeconds, ranks),
+      ageSeconds: 0,
+      summonedAtTick,
+      skillId,
+      aura: template.aura,
+      onDeath: template.onDeath,
+      ownerDisableSeconds:
+        template.ownerDisableOnDeath === undefined
+          ? 0
+          : resolveMagnitudeAtRanks(template.ownerDisableOnDeath, ranks),
+      deathBurst:
+        template.deathBurst === undefined
+          ? undefined
+          : template.deathBurst.effect === "apply-status"
+            ? {
+                ...template.deathBurst,
+                durationSeconds: resolveMagnitudeAtRanks(
+                  template.deathBurst.durationSeconds,
+                  ranks,
+                ),
+              }
+            : template.deathBurst.effect === "resurrect"
+              ? {
+                  ...template.deathBurst,
+                  healthPercent: resolveMagnitudeAtRanks(template.deathBurst.healthPercent, ranks),
+                }
+              : {
+                  ...template.deathBurst,
+                  perSecondAlive: resolveMagnitudeAtRanks(
+                    template.deathBurst.perSecondAlive,
+                    ranks,
+                  ),
+                },
+      onDeathInRange:
+        template.onDeathInRange?.kind === "damage-same-type"
+          ? {
+              ...template.onDeathInRange,
+              damage: resolveMagnitudeAtRanks(template.onDeathInRange.damage, ranks),
+            }
+          : template.onDeathInRange,
+      pulse:
+        template.pulse === undefined
+          ? undefined
+          : {
+              ...template.pulse,
+              heal: resolveMagnitudeAtRanks(template.pulse.heal, ranks),
+              pulsed: 0,
+            },
+      replacedBy: template.replacedBy,
+      corpsesLeft:
+        template.leavesCorpses === undefined
+          ? 0
+          : Math.round(resolveMagnitudeAtRanks(template.leavesCorpses, ranks)),
+      companionSkillId: companion ? skillId : undefined,
+      leaderId,
+      mode: "guard",
+      bondStatusId: undefined,
+    },
+  };
+}
 
 /** The most creatures a map places itself (#1281): a map with more is refused at setup. */
 export const MAX_MAP_CREATURES = 24;
@@ -1033,6 +1188,37 @@ export interface MatchSimulationOptions {
   /** How many wall sets to keep (#3467); a test lowers it to force evictions. Omitted: `WALL_SET_LIMIT`. */
   readonly wallSetLimit?: number;
 }
+
+/**
+ * The simulation options a map fills in, every one required: all but the
+ * seed, rules, teams and players. The one list of them (#4482): game-maps
+ * builds it, a host carries it and hands it on whole, so a field added
+ * here reaches every match or fails to compile on the way.
+ */
+export type MatchMapFields = {
+  readonly layers: MatchLayers;
+  readonly bounds: NonNullable<MatchSimulationOptions["bounds"]>;
+} & Required<
+  Pick<
+    MatchSimulationOptions,
+    | "walls"
+    | "zones"
+    | "gates"
+    | "switches"
+    | "teleports"
+    | "breakables"
+    | "switchedDecks"
+    | "lifts"
+    | "shrines"
+    | "guildLords"
+    | "flagField"
+    | "relicField"
+    | "ghostField"
+    | "capturePoints"
+    | "startLine"
+    | "guards"
+  >
+>;
 
 export interface StepResult {
   readonly tick: number;
@@ -1664,6 +1850,8 @@ export class MatchSimulation {
 
   #tick = 0;
   #elapsedSeconds = 0;
+  /** When each statue (#4581) was last hit, by its index in the breakables. */
+  readonly #statueHits = new Map<number, number>();
   /**
    * `stepHeld` has run and `step` not yet (#3817): attacks are dropped,
    * and every skill but one for the caster or its allies (#3910).
@@ -1711,8 +1899,8 @@ export class MatchSimulation {
    * leave, or where any bearer of Malign Intervention fell (#2092).
    */
   readonly #replacements: {
-    /** Whose it is; `undefined`: masterless (#2092), at `ranks`. */
-    readonly ownerId: string | undefined;
+    /** Whose it is, by id; else the unowned band it stands up in (#2092, #4554), at `ranks`. */
+    readonly by: string | UnownedBand;
     readonly skillId: string;
     readonly creature: CreatureTemplate;
     readonly count: number;
@@ -1838,7 +2026,8 @@ export class MatchSimulation {
     this.#outlineEdge = polygonSides(this.#layers?.outline?.polygon ?? []);
     this.#mapWalls = options.walls ?? [];
     this.#rampRims = this.#layers === undefined ? [] : rampRims(this.#layers);
-    this.#gatedGraphs = buildLayeredNavGraph(
+    this.#gatedGraphs = sharedLayeredNavGraph(
+      this.#layers,
       this.#layers === undefined
         ? [{ walls: this.#mapWalls, water: [], walkable: [], open: [] }]
         : this.#layers.walls.map((walls, layer) => ({
@@ -2312,6 +2501,17 @@ export class MatchSimulation {
     }
   }
 
+  /**
+   * End the match now in a draw at time (#4524): no team wins, whatever
+   * the victory rule. A match already finished keeps its result.
+   */
+  public endInDraw(): void {
+    if (this.#outcome.phase === "finished") {
+      return;
+    }
+    this.#outcome = { phase: "finished", winningTeam: undefined, reason: "time" };
+  }
+
   /** Tell the match which teams still have a member on the way: none of them is empty (#2890). */
   public setAwaitedTeams(teams: ReadonlySet<number>): void {
     this.#awaitedTeams = teams;
@@ -2408,6 +2608,7 @@ export class MatchSimulation {
         id,
         owner.combatant.team,
         owner.id,
+        undefined,
         owner.facing,
         skillId,
         template,
@@ -2436,12 +2637,14 @@ export class MatchSimulation {
   }
 
   /**
-   * `count` masterless creatures of `template` at `at` (#2092), numbers
-   * read on `ranks`: Malign Intervention's horror. Nobody's, so no cap
-   * culls for them and no trigger fires; as many as `MAX_CREATURES`
-   * leaves room for. Ids are `masterless/c<n>`.
+   * `count` unowned creatures of `template` at `at`, numbers read on
+   * `ranks`: masterless (#2092), Malign Intervention's horror, or a map's
+   * on `band`'s team following its leader (#4554), a fallen map minion's
+   * replacement. Nobody's, so no cap culls for them and no trigger fires;
+   * as many as `MAX_CREATURES` leaves room for. Ids are `masterless/c<n>`.
    */
-  #summonMasterless(
+  #summonUnowned(
+    band: UnownedBand,
     template: CreatureTemplate,
     count: number,
     at: Vec2,
@@ -2452,19 +2655,32 @@ export class MatchSimulation {
     for (let i = 0; i < fits; i += 1) {
       const id = creatureId(undefined, this.#nextCreature);
       this.#nextCreature += 1;
-      this.#addCreature(id, MASTERLESS_TEAM, undefined, 0, skillId, template, at, ranks, false);
+      this.#addCreature(
+        id,
+        band.team,
+        undefined,
+        band.leaderId,
+        0,
+        skillId,
+        template,
+        at,
+        ranks,
+        false,
+      );
     }
   }
 
   /**
    * Adds one creature of `template` at `at` (#1052): `ownerId`'s, on
    * `team`, its numbers read on `ranks`; `undefined` and
-   * `MASTERLESS_TEAM` for a masterless one (#2092).
+   * `MASTERLESS_TEAM` for a masterless one (#2092), or a map's on its
+   * team (#4554), following `leaderId`.
    */
   #addCreature(
     id: string,
     team: number,
     ownerId: string | undefined,
+    leaderId: string | undefined,
     facing: number,
     skillId: string | undefined,
     template: CreatureTemplate,
@@ -2472,109 +2688,24 @@ export class MatchSimulation {
     ranks: ReadonlyMap<string, number>,
     companion: boolean,
   ): void {
-    this.add({
-      id,
-      team,
-      skillBar: [],
-      // The summoner's rank, read once (#467): the creature's weapon mastery.
-      attributeRanks:
-        template.attack === undefined
-          ? new Map()
-          : new Map([[template.attack.attributeId, ranks.get(template.attack.attributeId) ?? 0]]),
-      equipment: creatureResolvedEquipment(
-        resolveMagnitudeAtRanks(template.armor, ranks),
-        template.attack,
-        template.attack === undefined ? 0 : (ranks.get(template.attack.attributeId) ?? 0),
-      ),
-      spawn: at,
-      // Where its summoner stands (ADR-0051); a masterless one stands on the ground.
-      layer:
-        (ownerId === undefined ? undefined : this.#participants.get(ownerId)?.layer) ??
-        this.#ground,
-      facing,
-      // Spawning Power is the summoner's (#1098), for what they create: spirits
-      // and minions. A pet is charmed, not created, and is not on the wiki's
-      // list (#1144).
-      maxHealth:
-        template.kind === "pet"
-          ? resolveMagnitudeAtRanks(template.maxHealth, ranks)
-          : spawningPowerHealth(
-              ranks.get(SPAWNING_POWER_ATTRIBUTE) ?? 0,
-              resolveMagnitudeAtRanks(template.maxHealth, ranks),
-            ),
-      maxEnergy: template.kind === "spirit" ? SPIRIT_MAX_ENERGY : 0,
-      baseEnergyPips: template.kind === "spirit" ? SPIRIT_ENERGY_PIPS : 0,
-      behaviour: template.behaviour,
-      creature: {
+    this.add(
+      creatureSpec(template, {
+        id,
+        team,
         ownerId,
-        kind: template.kind,
-        look: template.look,
-        name: template.name,
-        expiresInSeconds:
-          template.durationSeconds === undefined
-            ? Number.POSITIVE_INFINITY
-            : resolveMagnitudeAtRanks(template.durationSeconds, ranks),
-        ageSeconds: 0,
-        summonedAtTick: this.#tick,
+        leaderId,
+        facing,
         skillId,
-        aura: template.aura,
-        onDeath: template.onDeath,
-        ownerDisableSeconds:
-          template.ownerDisableOnDeath === undefined
-            ? 0
-            : resolveMagnitudeAtRanks(template.ownerDisableOnDeath, ranks),
-        deathBurst:
-          template.deathBurst === undefined
-            ? undefined
-            : template.deathBurst.effect === "apply-status"
-              ? {
-                  ...template.deathBurst,
-                  durationSeconds: resolveMagnitudeAtRanks(
-                    template.deathBurst.durationSeconds,
-                    ranks,
-                  ),
-                }
-              : template.deathBurst.effect === "resurrect"
-                ? {
-                    ...template.deathBurst,
-                    healthPercent: resolveMagnitudeAtRanks(
-                      template.deathBurst.healthPercent,
-                      ranks,
-                    ),
-                  }
-                : {
-                    ...template.deathBurst,
-                    perSecondAlive: resolveMagnitudeAtRanks(
-                      template.deathBurst.perSecondAlive,
-                      ranks,
-                    ),
-                  },
-        onDeathInRange:
-          template.onDeathInRange?.kind === "damage-same-type"
-            ? {
-                ...template.onDeathInRange,
-                damage: resolveMagnitudeAtRanks(template.onDeathInRange.damage, ranks),
-              }
-            : template.onDeathInRange,
-        pulse:
-          template.pulse === undefined
-            ? undefined
-            : {
-                ...template.pulse,
-                heal: resolveMagnitudeAtRanks(template.pulse.heal, ranks),
-                pulsed: 0,
-              },
-        replacedBy: template.replacedBy,
-        corpsesLeft:
-          template.leavesCorpses === undefined
-            ? 0
-            : Math.round(resolveMagnitudeAtRanks(template.leavesCorpses, ranks)),
-        companionSkillId: companion ? skillId : undefined,
-        leaderId: undefined,
-        mode: "guard",
-        bondStatusId: undefined,
-      },
-    });
+        at,
+        // Where its summoner stands (ADR-0051); an unowned one stands on the ground.
+        layer:
+          (ownerId === undefined ? undefined : this.#participants.get(ownerId)?.layer) ??
+          this.#ground,
+        ranks,
+        companion,
+        summonedAtTick: this.#tick,
+      }),
+    );
   }
 
   /**
@@ -5216,7 +5347,10 @@ export class MatchSimulation {
       best: [],
       pairs: undefined,
       short: [],
-      walls: this.#breakables.flatMap((wall, at) => (standing(wall) ? [at] : [])),
+      // A statue (#4581) never falls, so striking it opens no way.
+      walls: this.#breakables.flatMap((wall, at) =>
+        standing(wall) && wall.statue !== true ? [at] : [],
+      ),
       wallGains: new Map(),
     };
   }
@@ -5319,6 +5453,10 @@ export class MatchSimulation {
   ): void {
     this.#botLevers.length = 0;
     this.#switches.forEach((lever, at) => {
+      // A hidden lever (#4581) is not there to a bot either.
+      if (!lever.shown) {
+        return;
+      }
       this.#botLevers.push({
         targetId: switchTargetId(lever.id),
         position: lever.position,
@@ -5331,7 +5469,7 @@ export class MatchSimulation {
     });
     this.#botBreakables.length = 0;
     this.#breakables.forEach((wall, at) => {
-      if (!standing(wall)) {
+      if (!standing(wall) || wall.statue === true) {
         return;
       }
       this.#botBreakables.push({
@@ -7690,10 +7828,27 @@ export class MatchSimulation {
     });
   }
 
-  /** The switch `targetId` names (#3025), or `undefined` if the map has none by that id. */
+  /** The switch `targetId` names (#3025), or `undefined` if the map has none by that id shown (#4581). */
   #switchOf(targetId: string): Switch | undefined {
     const id = switchIdOf(targetId);
-    return id === undefined ? undefined : this.#switches.find((lever) => lever.id === id);
+    return id === undefined
+      ? undefined
+      : this.#switches.find((lever) => lever.id === id && lever.shown);
+  }
+
+  /**
+   * Shows the hidden switch `id` (#4581): from now on a lever like any
+   * other. False if the map has no switch by that id, or it is shown.
+   */
+  public revealSwitch(id: string): boolean {
+    const at = this.#switches.findIndex((lever) => lever.id === id);
+    const lever = this.#switches[at];
+    if (lever === undefined || lever.shown) {
+      return false;
+    }
+    this.#switches[at] = { ...lever, shown: true };
+    this.#botWaysChanged();
+    return true;
   }
 
   /**
@@ -8240,7 +8395,15 @@ export class MatchSimulation {
    * (#3140) had crumbled.
    */
   #currentWallSet(flips: readonly SwitchField[] = [], broken?: number): WallSet {
-    let gates = this.#gates;
+    // A gate the crumbled wall opens (#4527) stands open with it.
+    let gates =
+      broken === undefined
+        ? this.#gates
+        : this.#gates.map((gate) =>
+            gate.opener.kind === "breakable" && gate.opener.breakable === broken
+              ? { ...gate, open: true }
+              : gate,
+          );
     let switchedDecks = this.#switchedDecks;
     let teleports = this.#teleports;
     for (const flip of flips) {
@@ -8339,12 +8502,25 @@ export class MatchSimulation {
     }
     const closing: Gate[] = [];
     for (const [at, gate] of this.#gates.entries()) {
-      const held = [...this.#participants.values()].some(
-        (record) =>
-          countsForTeam(record) &&
-          !record.combatant.dead &&
-          holdsPlate(gate, record.combatant.team, record.position),
-      );
+      const opener = gate.opener;
+      // A breakable's gate (#4527) is held open by its wall being down, a statues'
+      // (#4581) by every statue hit within the window.
+      const held =
+        opener.kind === "breakable"
+          ? (this.#breakables[opener.breakable]?.health ?? 1) <= 0
+          : opener.kind === "statues"
+            ? opener.statues.every(
+                (statue) =>
+                  this.#elapsedSeconds -
+                    (this.#statueHits.get(statue) ?? Number.NEGATIVE_INFINITY) <=
+                  opener.withinSeconds,
+              )
+            : [...this.#participants.values()].some(
+                (record) =>
+                  countsForTeam(record) &&
+                  !record.combatant.dead &&
+                  holdsPlate(gate, record.combatant.team, record.position),
+              );
       // Two levers flipped in one step on the same gate leave it as it was.
       const flipped = (toggles.gates.get(at) ?? 0) % 2 === 1;
       const next = stepGate(gate, held, flipped, dt);
@@ -8488,6 +8664,18 @@ export class MatchSimulation {
     if (wall === undefined || !standing(wall)) {
       return;
     }
+    if (wall.statue === true) {
+      // A statue (#4581) takes the hit and nothing of it.
+      this.#statueHits.set(at, this.#elapsedSeconds);
+      events.push({
+        kind: "damage",
+        targetId: breakableTargetId(wall.id),
+        amount: 0,
+        unreduced: 0,
+        critical: false,
+      });
+      return;
+    }
     const next = damageBreakable(wall, amount);
     this.#breakables[at] = next;
     const taken = wall.health - next.health;
@@ -8552,6 +8740,12 @@ export class MatchSimulation {
     attack.swingElapsed = Math.max(0, attack.swingElapsed - interval);
     record.outOfCombatSeconds = 0;
     loseActionEnergy(record.combatant);
+    // A blinded blow misses a wall too (#4581), rolled only when it can.
+    const missChance = attackMissChanceOf(record.combatant);
+    if (missChance > 0 && this.#rng.nextFloat() < missChance) {
+      this.#logWeapon(record.id, weapon.id, [{ kind: "attack-missed", targetId: target.id }]);
+      return;
+    }
     const rules = this.#ruleset.combat;
     const amount = wallDamage(
       wallBlow(weaponSnapshotOf(record.combatant), this.#rng, rules),
@@ -10289,13 +10483,18 @@ export class MatchSimulation {
     if (creature.corpsesLeft <= 0) {
       this.#leaving.add(record.id);
     }
-    if (creature.replacedBy !== undefined && creature.ownerId !== undefined) {
+    // A map's minion's stands up on its team, after its leader, at its own ranks (#4554).
+    const team = record.combatant.team;
+    if (
+      creature.replacedBy !== undefined &&
+      (creature.ownerId !== undefined || team !== MASTERLESS_TEAM)
+    ) {
       this.#replacements.push({
-        ownerId: creature.ownerId,
+        by: creature.ownerId ?? { team, leaderId: creature.leaderId },
         skillId: creature.skillId ?? "",
         ...creature.replacedBy,
         at: record.position,
-        ranks: undefined,
+        ranks: creature.ownerId === undefined ? ranksOf(record.combatant) : undefined,
       });
     }
   }
@@ -10315,7 +10514,7 @@ export class MatchSimulation {
         continue;
       }
       this.#replacements.push({
-        ownerId,
+        by: ownerId,
         skillId: record.creature?.skillId ?? "",
         creature,
         count,
@@ -10334,7 +10533,7 @@ export class MatchSimulation {
     for (const { creature, count, ranks, masterless, skillId } of replacedOnDeath) {
       if (masterless === true) {
         this.#replacements.push({
-          ownerId: undefined,
+          by: MASTERLESS_BAND,
           skillId: skillId ?? "",
           creature,
           count,
@@ -10353,12 +10552,12 @@ export class MatchSimulation {
    */
   #replaceFallen(): void {
     const replacements = this.#replacements.splice(0);
-    for (const { ownerId, skillId, creature, count, at, ranks } of replacements) {
-      if (ownerId === undefined) {
-        this.#summonMasterless(creature, count, at, ranks ?? new Map(), skillId);
+    for (const { by, skillId, creature, count, at, ranks } of replacements) {
+      if (typeof by !== "string") {
+        this.#summonUnowned(by, creature, count, at, ranks ?? new Map(), skillId);
         continue;
       }
-      const owner = this.#participants.get(ownerId);
+      const owner = this.#participants.get(by);
       if (owner !== undefined && !owner.combatant.dead) {
         this.#summon(
           owner,
@@ -11043,14 +11242,53 @@ export class MatchSimulation {
 
   /**
    * A status from outside any skill or zone, a script's (the tutorial's
-   * bleeding tutor, #3303), on the living participant `id` for `seconds`.
-   * Nobody is credited; a dead or absent one gets nothing.
+   * bleeding tutor, #3303; the shrine's blessing, #4553), on the living
+   * participant `id` for `seconds`, its stats at `ranks`. Nobody is
+   * credited; a dead or absent one gets nothing.
    */
-  public afflict(id: string, statusId: StatusId, seconds: number, sourceId: string): void {
+  public afflict(
+    id: string,
+    statusId: StatusId,
+    seconds: number,
+    sourceId: string,
+    ranks: ReadonlyMap<string, number>,
+  ): void {
     const record = this.#participants.get(id);
     if (record !== undefined && record.combatant.health > 0) {
-      applyStatus(record.combatant, statusId, seconds, sourceId, NO_RANKS);
+      applyStatus(record.combatant, statusId, seconds, sourceId, ranks);
     }
+  }
+
+  /**
+   * A condition from outside any skill (#4581), such as `blind`, on the
+   * living participant `id` for `seconds`, endless if infinite. It shows and
+   * ends like any other. False for an unknown, dead or invulnerable body,
+   * or a status that is not a condition.
+   */
+  public inflict(id: string, statusId: StatusId, seconds: number): boolean {
+    const record = this.#participants.get(id);
+    if (
+      record === undefined ||
+      record.combatant.health <= 0 ||
+      getStatusDefinition(statusId).category !== "condition"
+    ) {
+      return false;
+    }
+    return applyStatus(record.combatant, statusId, seconds, id, new Map()) !== undefined;
+  }
+
+  /**
+   * Ends the condition `statusId` on participant `id` at once (#4581). False
+   * if there is no such body, the status is not a condition, or the body
+   * does not have it.
+   */
+  public cure(id: string, statusId: StatusId): boolean {
+    const record = this.#participants.get(id);
+    return (
+      record !== undefined &&
+      getStatusDefinition(statusId).category === "condition" &&
+      record.combatant.statuses.remove(statusId)
+    );
   }
 
   /**

@@ -29,9 +29,7 @@ import { decodeTemplate } from "../storage/gw1-template.js";
 import type { MatchRecord as KeptMatch } from "../storage/match-history.js";
 import { isTeamBuildSize } from "../storage/schema.js";
 import { lookOfCharacter, teamFigureCard, type TeamFigureMember } from "./character-card.js";
-import { professionLabel } from "./character-preview.js";
 import { formatClock } from "./hud.js";
-import { professionIcon } from "./icons.js";
 import { button, h, screenBar, syncList, wordmark } from "./kit.js";
 import { chartRoster, renderMatchCharts } from "./match-charts.js";
 import { renderSummary, summaryTables } from "./match-summary.js";
@@ -137,19 +135,35 @@ export function recentMatches(
     .slice(0, MATCHES_KEPT);
 }
 
+/** The words for how long ago, in full and as a phone's row has room for (#4504). */
+const AGO_KEYS = {
+  long: ["matches.justNow", "matches.minutesAgo", "matches.hoursAgo", "matches.daysAgo"],
+  short: [
+    "matches.justNowShort",
+    "matches.minutesAgoShort",
+    "matches.hoursAgoShort",
+    "matches.daysAgoShort",
+  ],
+} as const;
+
 /** `endedAt` (unix seconds) as how long before `nowSeconds` it was. */
-export function relativeTime(endedAt: number, nowSeconds: number): string {
+export function relativeTime(
+  endedAt: number,
+  nowSeconds: number,
+  form: keyof typeof AGO_KEYS = "long",
+): string {
+  const [now, minutes, hours, days] = AGO_KEYS[form];
   const ago = Math.max(0, nowSeconds - endedAt);
   if (ago < 60) {
-    return t("matches.justNow");
+    return t(now);
   }
   if (ago < 3600) {
-    return t("matches.minutesAgo", { count: Math.floor(ago / 60) });
+    return t(minutes, { count: Math.floor(ago / 60) });
   }
   if (ago < 86_400) {
-    return t("matches.hoursAgo", { count: Math.floor(ago / 3600) });
+    return t(hours, { count: Math.floor(ago / 3600) });
   }
-  return t("matches.daysAgo", { count: Math.floor(ago / 86_400) });
+  return t(days, { count: Math.floor(ago / 86_400) });
 }
 
 /** "Won", "Lost", "Draw" or, its host gone, "Unfinished", for team `team` of `record`. */
@@ -164,65 +178,101 @@ function teamResult(record: ShownRecord, team: number): string {
 }
 
 /**
- * A team on the closed row (#2585): one primary profession icon per
- * player, the name and both professions on hover, and the winner's
- * underlined. A build it can't read is a question mark.
+ * The closed row's result (#4419): yours when you played it, else only a
+ * draw. Whoever else won waits for the opened row, which names the teams.
  */
-function teamIcons(
-  record: ShownRecord,
-  team: number,
-  players: MatchRecordTeam,
-  yours: boolean,
-): HTMLElement {
-  const icons = h("span", record.winningTeam === team ? "match-team is-winner" : "match-team");
-  if (yours) {
-    icons.appendChild(h("span", "match-you", t("matches.you")));
+function rowResult({ record, kept }: ShownMatch): string | undefined {
+  if (kept !== undefined) {
+    return teamResult(record, kept.selfTeam);
   }
-  for (const player of players.players) {
-    const name = playerLabelText(player.name, player.guildTag, 0);
-    const label = player.bot ? t("matches.bot", { name }) : name;
-    if (player.pubkey !== null) {
-      icons.appendChild(signetElement(keySignet(player.pubkey), 12));
-    }
-    const decoded = decodeTemplateCode(player.template);
-    if (!decoded.ok) {
-      const unknown = icons.appendChild(h("span", "match-player-icon is-unknown", "?"));
-      unknown.title = t("matches.playerBuild", {
-        player: label,
-        build: t("matches.buildUnreadable"),
-      });
-      continue;
-    }
-    const { primaryProfession, secondaryProfession } = decoded.build;
-    const icon = document.createElement("img");
-    icon.className = "match-player-icon";
-    icon.src = professionIcon(primaryProfession);
-    icon.alt = t("matches.playerBuild", {
-      player: label,
-      build: professionLabel(primaryProfession, secondaryProfession),
-    });
-    icon.title = icon.alt;
-    icons.appendChild(icon);
+  if (record.winningTeam === null && record.endReason !== "host-left") {
+    return t("matches.draw");
   }
-  return icons;
+  return undefined;
 }
 
 /**
- * Between two teams: which side won, or a draw; neither when the host
- * left (#3903). Three teams (#2684) are
- * just set apart: the winner's underline says who won.
+ * How many units a closed row's group shows before `+N` (#4504), one cap
+ * per step of the row's width: the narrowest row shows the first.
  */
-function resultMark(record: ShownRecord): string {
-  if (record.endReason === "host-left") {
-    return t("matches.versus");
+export const ROW_PLAYER_CAPS = [1, 2, 4, 8] as const;
+
+/**
+ * A human on the closed row (#4504): their signet alone (#4520), no name
+ * and no profession; the opened match's cards show who played what.
+ */
+function playerUnit(pubkey: string): HTMLElement {
+  const unit = h("span", "match-unit");
+  unit.appendChild(signetElement(keySignet(pubkey), 12));
+  return unit;
+}
+
+/**
+ * One side of the closed row: its humans' units, up to the widest cap,
+ * then a `+N` for the rest at each cap it passes. Each unit and each
+ * count carries the step it shows from (`data-step`), and the row's width
+ * picks the step (CSS), so a resize needs no redraw.
+ */
+function playerGroup(
+  players: readonly MatchRecordPlayer[],
+  label: string,
+  result: "" | " is-winner" | " is-loser",
+): HTMLElement {
+  const group = h("span", `match-players${result}`);
+  group.setAttribute("role", "group");
+  group.setAttribute("aria-label", label);
+  const humans = players.filter(
+    (player): player is MatchRecordPlayer & { readonly pubkey: string } =>
+      !player.bot && player.pubkey !== null,
+  );
+  humans.slice(0, ROW_PLAYER_CAPS.at(-1)).forEach(({ pubkey }, index) => {
+    const step = ROW_PLAYER_CAPS.findIndex((cap) => index < cap);
+    group.appendChild(playerUnit(pubkey)).setAttribute("data-step", String(step));
+  });
+  ROW_PLAYER_CAPS.forEach((cap, step) => {
+    if (humans.length > cap) {
+      group
+        .appendChild(
+          h("span", "match-more", t("matches.morePlayers", { count: humans.length - cap })),
+        )
+        .setAttribute("data-step", String(step));
+    }
+  });
+  return group;
+}
+
+/**
+ * The closed row's players (#4504), humans only: the winners, a divider,
+ * then every other team's. A draw or an unfinished match is its teams in
+ * order, a divider between each. A side of bots only shows nothing, and
+ * with no humans at all there is nothing.
+ */
+function rowPlayers(record: ShownRecord): HTMLElement[] {
+  const winner = record.endReason === "host-left" ? null : record.winningTeam;
+  const groups =
+    winner === null
+      ? record.teams.map(({ players }, team) =>
+          playerGroup(players, t("matches.teamN", { n: team + 1 }), ""),
+        )
+      : [
+          playerGroup(record.teams[winner]?.players ?? [], t("matches.winners"), " is-winner"),
+          playerGroup(
+            record.teams.flatMap(({ players }, team) => (team === winner ? [] : players)),
+            t("matches.losers"),
+            " is-loser",
+          ),
+        ];
+  if (groups.every((group) => group.children.length === 0)) {
+    return [];
   }
-  if (record.winningTeam === null) {
-    return t("matches.draw");
-  }
-  if (record.teams.length > 2) {
-    return t("matches.versus");
-  }
-  return t(record.winningTeam === 0 ? "matches.wonLeft" : "matches.wonRight");
+  const row = h("span", "match-row-players");
+  groups.forEach((group, at) => {
+    if (at > 0) {
+      row.appendChild(h("span", "match-split")).setAttribute("aria-hidden", "true");
+    }
+    row.appendChild(group);
+  });
+  return [row];
 }
 
 /** A player as a team card's member row: its name, and the look its template says. */
@@ -402,10 +452,19 @@ function matchDetail(shown: ShownMatch, onCloneTeam: (team: MatchRecordTeam) => 
   return detail;
 }
 
-/** A kind's icon, a mask in the kind's colour (#2741). */
-function kindIcon(mode: LobbyMode): HTMLElement {
+/**
+ * A kind's icon, a mask in the kind's colour (#2741). Beside a label it is
+ * decoration; `named`, it stands in for the label and says the kind (#4419).
+ */
+function kindIcon(mode: LobbyMode, named = false): HTMLElement {
   const icon = h("span", "match-kind-icon");
-  icon.setAttribute("aria-hidden", "true");
+  if (named) {
+    icon.setAttribute("role", "img");
+    icon.setAttribute("aria-label", railLabel(mode));
+    icon.title = railLabel(mode);
+  } else {
+    icon.setAttribute("aria-hidden", "true");
+  }
   icon.setAttribute("style", `--icon: url("${railIconUrl(mode)}")`);
   return icon;
 }
@@ -505,20 +564,22 @@ function matchRow(shown: ShownMatch, onCloneTeam: (team: MatchRecordTeam) => voi
   const { record, kept } = shown;
   const row = h("li", "match-row");
   row.setAttribute("data-kind", record.mode);
+  // Both forms of when: a phone's row shows the short one (#4504).
   const when = h("span", "match-when");
+  when.append(h("span", "match-when-long"), h("span", "match-when-short"));
   rowWhen.set(row, when);
   const head = row.appendChild(document.createElement("button"));
   head.type = "button";
   head.className = "match-row-head";
   head.setAttribute("aria-expanded", "false");
-  // The closed row is one scoreboard line (#2585): names wait for the opened row.
+  // The closed row is one line (#2585): the kind is its icon and colour alone,
+  // and the players are their signets and professions (#4504): names wait
+  // for the opened row (#4419).
+  const result = rowResult(shown);
   head.append(
-    kindIcon(record.mode),
-    h("span", "match-mode", railLabel(record.mode)),
-    ...record.teams.flatMap((players, team) => [
-      ...(team === 0 ? [] : [h("span", "match-result", resultMark(record))]),
-      teamIcons(record, team, players, kept?.selfTeam === team),
-    ]),
+    kindIcon(record.mode, true),
+    ...(result === undefined ? [] : [h("span", "match-result", result)]),
+    ...rowPlayers(record),
     h("span", "match-map", mapName(record.map)),
     h("span", "match-duration", formatClock(record.durationSeconds)),
     when,
@@ -527,6 +588,9 @@ function matchRow(shown: ShownMatch, onCloneTeam: (team: MatchRecordTeam) => voi
   if (kept === undefined) {
     const badge = head.appendChild(h("span", "match-host-reported", t("matches.hostReported")));
     badge.title = t("matches.hostReportedTitle");
+    // Named by its title, so a phone's compact mark still says what it means.
+    badge.setAttribute("role", "img");
+    badge.setAttribute("aria-label", t("matches.hostReportedTitle"));
   }
   let detail: HTMLElement | undefined;
   head.addEventListener("click", () => {
@@ -603,7 +667,11 @@ export function renderMatchesScreen(
       (element, match) => {
         const when = rowWhen.get(element);
         if (when !== undefined) {
-          when.textContent = relativeTime(match.record.endedAt, nowSeconds);
+          const [long, short] = when.children;
+          if (long !== undefined && short !== undefined) {
+            long.textContent = relativeTime(match.record.endedAt, nowSeconds);
+            short.textContent = relativeTime(match.record.endedAt, nowSeconds, "short");
+          }
         }
       },
     );

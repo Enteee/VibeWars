@@ -9,13 +9,16 @@ import {
 import { describe, expect, it, vi } from "vitest";
 import { ELEVATION_STEP } from "@vibewars/game-maps/schema";
 
+import { t } from "../i18n/index.js";
 import { toRenderableWall } from "../match-view.js";
 import { arenaIds, arenaMap, hostMap, mapStructure, teamArenaMapIds } from "../net/maps.js";
 import { ACTOR_RADIUS, type RenderableWall } from "../render/arena-snapshot.js";
 import { DEFAULT_STEP, zoomFor } from "../render/camera-rig.js";
 import { pickSurface } from "../render/layer-surfaces.js";
+import { describeOutcome, scoreboardParts } from "../ui/hud.js";
 import { splashGraph, splashSpawn } from "../ui/splash-fight.js";
 
+import { BAND } from "./minion-band.js";
 import { MARK_REACH } from "./stations.js";
 import { teleporterReach } from "./tutorial-start.js";
 import {
@@ -24,8 +27,11 @@ import {
   TUTOR_ID,
   TUTOR_PROFESSIONS,
   TUTORIAL_HEAL,
+  TUTORIAL_FRONT_SECONDS,
   TUTORIAL_HEAL_SLOT,
   FOE_KEEP_OFF,
+  body,
+  chargeAtFront,
   drawTutorProfession,
   frontWorld,
   inOpenView,
@@ -55,6 +61,8 @@ const MARK_SECONDS = 30;
 const MARK_CLEAR = 150;
 /** How long the front plays before its foes must have left their spawn for the centre. */
 const FRONT_SECONDS = 60;
+/** How soon the charging tutor strikes a foe at the front (#4580). */
+const CHARGE_SECONDS = 20;
 
 /** `mapId`'s walls, as the scene draws them. */
 function wallsOf(mapId: string): readonly RenderableWall[] {
@@ -412,7 +420,7 @@ describe("a walk along Crossroads' cellar-west (#3234)", () => {
 
 describe("frontWorld (#3334)", () => {
   const front = (mapId: string, seed: string): ReturnType<typeof frontWorld> =>
-    frontWorld(seed, mapId, 4, tutorialPlayerBuild(), tutorialPlayerBuild());
+    frontWorld(seed, mapId, 4, tutorialPlayerBuild(), tutorialPlayerBuild(), []);
 
   it("puts the pair on the side they fought with, the tutor one of its bots", () => {
     const { simulation } = front("arena-canyon", "sides");
@@ -428,6 +436,69 @@ describe("frontWorld (#3334)", () => {
     const fight = { mapId, teamSize: 4, still: false };
     expect(arrival).toEqual(splashSpawn(splashGraph(map), map, fight, 0, 1.5));
     expect(simulation.get(SELF_ID)?.position).toEqual(arrival);
+  });
+
+  // #4580: centred on the tutor, four of the band stood inside its body,
+  // and the solid allies kept it from ever reaching a foe.
+  it.each(teamArenaMapIds(8))("stands the whole band clear of the pair on %s", (mapId) => {
+    const { simulation } = frontWorld(
+      `band-${mapId}`,
+      mapId,
+      4,
+      tutorialPlayerBuild(),
+      tutorialPlayerBuild(),
+      BAND,
+    );
+    const pair = [SELF_ID, TUTOR_ID].flatMap((id) => simulation.get(id) ?? []);
+    const band = [...simulation.participants()].filter(({ id }) => id.startsWith("band/"));
+    expect(band).toHaveLength(BAND.length);
+    for (const minion of band) {
+      for (const one of pair) {
+        const apart = Math.hypot(
+          minion.position.x - one.position.x,
+          minion.position.y - one.position.y,
+        );
+        expect(apart, `${minion.id} from ${one.id}`).toBeGreaterThan(24);
+      }
+    }
+  });
+
+  it("sends the tutor charging in with its band of eight, to strike a foe", () => {
+    const { map, simulation } = frontWorld(
+      "charge",
+      "arena-canyon",
+      4,
+      tutorialPlayerBuild(),
+      tutorialPlayerBuild(),
+      BAND,
+    );
+    const foesAt = splashSpawn(
+      splashGraph(map),
+      map,
+      {
+        mapId: "arena-canyon",
+        teamSize: 4,
+        still: false,
+      },
+      1,
+      (4 - 1) / 2,
+    );
+    const toFoes = (): number => {
+      const at = simulation.get(TUTOR_ID)?.position ?? { x: 0, y: 0 };
+      return Math.hypot(at.x - foesAt.x, at.y - foesAt.y);
+    };
+    const start = toFoes();
+    chargeAtFront(simulation);
+    let struck = false;
+    let closest = start;
+    for (let tick = 0; tick < CHARGE_SECONDS / TICK && !struck; tick += 1) {
+      struck = simulation
+        .step(TICK)
+        .log.some(({ cause, sourceId }) => cause === "weapon" && sourceId === TUTOR_ID);
+      closest = Math.min(closest, toFoes());
+    }
+    expect(start - closest).toBeGreaterThanOrEqual(100);
+    expect(struck).toBe(true);
   });
 
   // QA (#3334): landed behind the foes on Crossroads, the pair stood among
@@ -464,6 +535,99 @@ describe("frontWorld (#3334)", () => {
     }
     expect(nearest).toBeLessThan(start / 2);
   }, 60_000);
+  // #4524: nobody able to win, as two idle bodies, the front still ends at
+  // 2:00 of sim time, a draw, whatever the map's mode: never annihilation's
+  // defeat at time, never kill-count's sudden death. ~2,400 ticks of two
+  // bodies on every map the menu can pin (#4356), at its largest: guild-battle too.
+  const capped = arenaIds().flatMap((mapId) => {
+    const sizes = arenaMap(mapId)?.teamSizes ?? [];
+    return sizes.length === 0 ? [] : [{ mapId, size: Math.max(...sizes) }];
+  });
+  /** `mapId`'s front with only the player and one idle foe: nobody can win. */
+  const idleFront = (mapId: string, size: number) => {
+    const front = frontWorld(
+      `capped-${mapId}`,
+      mapId,
+      size,
+      tutorialPlayerBuild(),
+      tutorialPlayerBuild(),
+      [],
+    );
+    const { simulation } = front;
+    const foe = [...simulation.participants()].find((each) => each.combatant.team === 1);
+    for (const each of [...simulation.participants()]) {
+      // A map's own creatures, a Guild Lord and its guards, stay: without its lord a side loses.
+      if (each.id !== SELF_ID && each.creature === undefined) {
+        simulation.remove(each.id);
+      }
+    }
+    simulation.add({
+      ...body("idle-foe", tutorialPlayerBuild(), foe?.position ?? { x: 0, y: 0 }, undefined),
+      team: 1,
+    });
+    return front;
+  };
+  it.each(capped)(
+    "ends a draw at its time limit on $mapId",
+    ({ mapId, size }) => {
+      const { map, simulation, rules, timeLimitSeconds } = idleFront(mapId, size);
+      expect(rules.timeLimitSeconds).toBe(TUTORIAL_FRONT_SECONDS);
+      // The HUD clock, as the scoreboard ends: from 2:00 at the start to 0:00 at the draw.
+      const clock = () =>
+        scoreboardParts([], 0, simulation.elapsedSeconds, timeLimitSeconds, map.mode, {
+          phase: simulation.phase,
+          score: [0, 0],
+          stand: undefined,
+          aggression: [],
+          altarHolder: undefined,
+          altarHeldSeconds: 0,
+        }).at(-1);
+      expect(clock()).toEqual({ kind: "text", text: "2:00" });
+      while (
+        simulation.phase === "active" &&
+        simulation.elapsedSeconds < 2 * TUTORIAL_FRONT_SECONDS
+      ) {
+        simulation.step(TICK);
+      }
+      expect(simulation.outcome).toEqual({
+        phase: "finished",
+        winningTeam: undefined,
+        reason: "time",
+      });
+      expect(clock()).toEqual({ kind: "text", text: "0:00" });
+      expect(simulation.elapsedSeconds).toBeLessThan(TUTORIAL_FRONT_SECONDS);
+      expect(describeOutcome(undefined, simulation.outcome.reason, 0, [])).toBe(
+        t("hud.outcomeWithReason", { result: t("hud.outcomeDraw"), reason: t("hud.outcomeTime") }),
+      );
+      const tick = simulation.tick;
+      simulation.step(TICK);
+      expect(simulation.tick).toBe(tick);
+    },
+    60_000,
+  );
+
+  it("keeps a win in the last second before the cap", () => {
+    const [first] = capped;
+    if (first === undefined) {
+      throw new Error("no map to pin");
+    }
+    const { simulation } = idleFront(first.mapId, first.size);
+    while (simulation.elapsedSeconds < TUTORIAL_FRONT_SECONDS - 1) {
+      simulation.step(TICK);
+    }
+    simulation.forfeit(1, new Set([0, 1]));
+    while (simulation.elapsedSeconds < TUTORIAL_FRONT_SECONDS + 1) {
+      simulation.step(TICK);
+      if (simulation.phase === "finished") {
+        break;
+      }
+    }
+    expect(simulation.outcome).toEqual({
+      phase: "finished",
+      winningTeam: 0,
+      reason: "annihilation",
+    });
+  });
 });
 
 describe("the tutorial on every map the menu background pins (#4356)", () => {
@@ -482,7 +646,7 @@ describe("the tutorial on every map the menu background pins (#4356)", () => {
   it.each(pinned)("seats two sides on $mapId ($teams teams), and steps", ({ mapId, size }) => {
     const worlds = [
       tutorialWorld(mapId, size, `pinned-${mapId}`, "monk", VIEWPORT).simulation,
-      frontWorld(`pinned-${mapId}`, mapId, size, tutorialPlayerBuild(), tutorialPlayerBuild())
+      frontWorld(`pinned-${mapId}`, mapId, size, tutorialPlayerBuild(), tutorialPlayerBuild(), [])
         .simulation,
     ];
     for (const simulation of worlds) {

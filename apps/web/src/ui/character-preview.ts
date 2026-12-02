@@ -1,32 +1,11 @@
-import { MINIMAL_GW_INSPIRED_PVP_V1, type ProfessionId } from "@vibewars/game-core";
+import type { ProfessionId } from "@vibewars/game-core";
 
-import {
-  BODY_EDGE,
-  BODY_GLYPH_ALPHA,
-  BODY_GLYPH_SIZE,
-  teamColour,
-  type RenderableActor,
-} from "../render/arena-snapshot.js";
+import { professionGlyphTint } from "../render/profession-colours.js";
 import { professionName, skillName } from "../i18n/game-names.js";
 import { t } from "../i18n/index.js";
 import { SKILL_BAR_SLOTS } from "../storage/build-validation.js";
 import type { TeamCharacter } from "../storage/schema.js";
 import { professionIcon, skillIcon } from "./icons.js";
-
-/**
- * The little circle that stands for a character in a list.
- *
- * It is drawn in the colour the arena actually paints *you* — reusing
- * `teamColour("self")` rather than a fresh constant, so the menu can
- * never disagree with the game about what you look like.
- *
- * It deliberately does *not* colour-code by profession. Arena colour
- * means team, not class, and inventing a per-profession palette here
- * would teach players something the match then contradicts. The
- * primary profession's glyph sits inside it as the arena draws it on
- * your body (#1785), tinted rather than coloured, and the secondary's
- * on a small dark disc at its lower right.
- */
 
 /** "Elementalist / Monk", for the line under the name. */
 export function professionLabel(
@@ -49,65 +28,25 @@ export function cssColour(colour: number): string {
   return `#${colour.toString(16).padStart(6, "0")}`;
 }
 
-/** The secondary's disc, as a share of the circle's diameter (#1785). */
-export const SECONDARY_BADGE_SHARE = 0.45;
-/** Below this, px, the secondary's disc is unreadable and left out. */
-export const SECONDARY_BADGE_MIN_PX = 8;
-/** The secondary's glyph, as a share of its disc. */
-const SECONDARY_GLYPH_SHARE = 0.75;
-
-/** A profession glyph, its SVG as a mask over `tint`: the SVGs carry their own fill. */
-function professionGlyph(profession: ProfessionId, sizePx: number, tint: string): HTMLElement {
-  const glyph = document.createElement("span");
-  glyph.className = "character-dot-glyph";
-  glyph.style.setProperty("mask-image", `url("${professionIcon(profession)}")`);
-  glyph.style.setProperty("background-color", tint);
-  glyph.style.width = `${String(sizePx)}px`;
-  glyph.style.height = `${String(sizePx)}px`;
-  return glyph;
-}
-
-/** `BODY_EDGE` at `alpha`, as CSS. */
-function bodyEdge(alpha: number): string {
-  const channel = (shift: number): string => String((BODY_EDGE >> shift) & 0xff);
-  return `rgba(${channel(16)}, ${channel(8)}, ${channel(0)}, ${String(alpha)})`;
-}
-
 /**
- * The same circle for any professions, in the colour the arena paints
- * `team` (#580): a lobby shows who will be your ally and who your foe.
- * It holds no text; its label is the professions' names.
+ * A character's professions as one glyph (#4520), where a name or a row
+ * shows them: the primary's icon, its SVG as a mask over
+ * `professionGlyphTint` of the secondary, as the arena fills a figure's
+ * badge. It holds no text; its label is the professions' names.
  */
-export function createProfessionDot(
+export function createProfessionGlyph(
   primary: ProfessionId,
   secondary: ProfessionId | undefined,
-  team: RenderableActor["team"] = "self",
 ): HTMLElement {
-  const dot = document.createElement("span");
-  dot.className = "character-dot";
-  dot.style.setProperty("--dot-colour", cssColour(teamColour(team)));
-  const diameter = MINIMAL_GW_INSPIRED_PVP_V1.collision.playerRadius * 2;
-  dot.style.width = `${String(diameter)}px`;
-  dot.style.height = `${String(diameter)}px`;
+  const glyph = document.createElement("span");
+  glyph.className = "profession-glyph";
+  glyph.style.setProperty("mask-image", `url("${professionIcon(primary)}")`);
+  glyph.style.setProperty("background-color", cssColour(professionGlyphTint(secondary)));
   const label = professionLabel(primary, secondary);
-  dot.title = label;
-  dot.setAttribute("role", "img");
-  dot.setAttribute("aria-label", label);
-  // The arena's glyph is BODY_GLYPH_SIZE across a body of the same diameter.
-  dot.appendChild(professionGlyph(primary, BODY_GLYPH_SIZE, bodyEdge(BODY_GLYPH_ALPHA)));
-  const badgePx = Math.round(diameter * SECONDARY_BADGE_SHARE);
-  if (secondary !== undefined && badgePx >= SECONDARY_BADGE_MIN_PX) {
-    const badge = document.createElement("span");
-    badge.className = "character-dot-secondary";
-    badge.style.width = `${String(badgePx)}px`;
-    badge.style.height = `${String(badgePx)}px`;
-    badge.style.setProperty("background-color", bodyEdge(1));
-    badge.appendChild(
-      professionGlyph(secondary, Math.round(badgePx * SECONDARY_GLYPH_SHARE), "var(--ink)"),
-    );
-    dot.appendChild(badge);
-  }
-  return dot;
+  glyph.title = label;
+  glyph.setAttribute("role", "img");
+  glyph.setAttribute("aria-label", label);
+  return glyph;
 }
 
 /** One cell of a mini skill bar: the skill's icon, or `null` for an empty slot. */

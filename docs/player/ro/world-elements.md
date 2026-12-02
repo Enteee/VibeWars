@@ -65,17 +65,26 @@ de exemplu _Manetă · deschide grilajul_.
 Unele porți se deschid în schimb de la o **placă de presiune**: un disc de
 piatră care se lasă în jos și devine de alamă cât timp stă cineva pe el. Poarta
 se închide când coboară ultimul, iar placa o deschide din nou o jumătate de
-secundă mai târziu. Unele plăci răspund doar unei singure echipe.
+secundă mai târziu. Unele plăci răspund doar unei singure echipe: o astfel de
+placă poartă forma și culoarea acelei echipe, iar poarta pe care o deschide
+arată aceeași formă.
+
+O **manetă ascunsă** nu e acolo la început: nimeni nu o poate vedea, lua ca
+țintă sau trage până când ceva din meci o dezvăluie. Atunci se ridică din podea
+și funcționează ca orice altă manetă.
 
 ## Portaluri
 
 Intră într-un **portal** și apari pe loc la ieșirea lui. Un portal merge doar
 într-un sens. Un portal activ este un cerc de pietre runice în jurul unui vârtej
-de culoarea apei; unul oprit este un taler întunecat cu un inel gri punctat, iar
+strălucitor, iar ieșirea lui strălucește în aceeași culoare, așa că pe o hartă
+cu mai multe portaluri îți dai seama care ieșire e a cărui portal. Unul oprit
+este un taler întunecat cu un inel gri punctat, iar
 o manetă îl poate porni. Când ajungi, o explozie albă și un inel care se lărgește
 marchează momentul. După un salt, niciun portal nu te mai ia câteva secunde,
 așa că nu poți sări imediat înapoi; oricine altcineva poate trece în
-continuare.
+continuare. Cât aștepți, portalurile ți se par estompate, iar în jurul
+fiecăruia se umple un arc subțire; când se închide, te iau din nou.
 
 ## Porți sclipitoare și ziduri crăpate
 
@@ -92,6 +101,11 @@ deosebire de zidurile gri-albăstrui care nu se sparg niciodată. Dă click drea
 pe el, apoi atacă-l sau lovește-l cu o abilitate de daune. Bara lui de viață se
 vede cât timp arăți spre el sau îl ai ca țintă; crăpăturile se întind pe măsură
 ce slăbește, până se prăbușește în dărâmături.
+
+O **statuie** este o siluetă palidă de piatră pe un soclu mai închis la culoare.
+Nu crapă și nu cade niciodată, dar fiecare lovitură în ea contează. Unele porți
+se deschid doar când două sau mai multe statui sunt lovite toate la câteva
+secunde una de alta, iar odată deschise rămân deschise.
 
 ## Înălțimi
 
@@ -114,12 +128,12 @@ sus, nu ți se schimbă nici raza, nici daunele.
 
 ## Tuneluri
 
-![Văzut de sus, un rost cu fante de grilaj marchează un tunel; inelul punctat este un jucător înăuntru](../img/layers-tunnel.png)
+![Cu Alt apăsat, o linie arată pe unde trece un tunel; inelul punctat este un jucător înăuntru](../img/layers-tunnel.png)
 
-Unele pasaje trec pe sub pământ. De sus, un rost adâncit cu fante de
-grătar arată pe unde trece unul, iar luminile de la cele două capete ale
-lui se potrivesc: cobori lângă o lumină caldă și ieși lângă o lumină
-caldă.
+Unele treceri merg pe sub pământ. Ține apăsat **Alt**, sau ține degetul
+pe un ecran tactil, ca să vezi pe unde trec. Luminile de la cele două
+capete ale unui tunel se potrivesc: cobori lângă o lumină caldă și ieși
+lângă o lumină caldă.
 
 ## Poduri mobile, poduri de frânghie și pasaje ascunse
 

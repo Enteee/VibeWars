@@ -19,6 +19,8 @@ export interface Ripple {
 export interface WaterShape {
   readonly layer: number;
   readonly depth: MapWater["depth"];
+  /** A built basin (#4381), its rim and centre piece drawn over the water. */
+  readonly basin: boolean;
   /** The shore, corner by corner. */
   readonly outline: readonly Vec2[];
   /**
@@ -56,6 +58,7 @@ export function waterShapeOf(water: MapWater): WaterShape {
   return {
     layer: water.layer,
     depth: water.depth,
+    basin: water.basin === true,
     outline,
     anchor: {
       centre: { x: (left + right) / 2, y: (top + bottom) / 2 },

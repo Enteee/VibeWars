@@ -54,7 +54,7 @@ import {
   targetHealthLabel,
   targetHealthPercent,
   targetEffectRows,
-  targetProfessionIcons,
+  targetProfessions,
   targetChainIcon,
   targetWeaponIcon,
 } from "./hud.js";
@@ -291,12 +291,28 @@ describe("objectTargetName (#1225)", () => {
       outline: [],
       health,
       maxHealth: 700,
+      target: undefined,
+      statue: false,
     });
     const named = (health: number) =>
       objectTargetName("breakable-gap", 0, NOBODY, false, [], [gap(health)]);
     expect(named(350)).toBe(t("hud.breakableWall"));
     expect(named(0)).toBeUndefined();
     expect(objectTargetName("breakable-gap", 0, NOBODY)).toBeUndefined();
+  });
+
+  it("names a drawbridge's target a target, not a wall (#4527)", () => {
+    const post: RenderableBreakable = {
+      id: "breakable-bridge-target",
+      layer: 1,
+      wall: { kind: "rect", x: 0, y: 0, width: 24, height: 24 },
+      outline: [],
+      health: 1,
+      maxHealth: 1,
+      target: { rope: { x: 200, y: 12 } },
+      statue: false,
+    };
+    expect(objectTargetName(post.id, 0, NOBODY, false, [], [post])).toBe(t("hud.breakableTarget"));
   });
 });
 
@@ -308,6 +324,8 @@ describe("a breakable wall on the target frame (#3317)", () => {
     outline: [],
     health,
     maxHealth: 700,
+    target: undefined,
+    statue: false,
   });
   const node = () => {
     const classes = new Set<string>();
@@ -630,8 +648,8 @@ describe("objectiveScoreToast in King of the Hill (#1399)", () => {
 
 describe("objectiveScoreToast in Capture Points (#1408)", () => {
   const shrines = [
-    { position: { x: 0, y: 0 }, layer: 0, owner: 0, capturer: null, progress: 1 },
-    { position: { x: 9, y: 0 }, layer: 0, owner: 1, capturer: null, progress: 1 },
+    { position: { x: 0, y: 0 }, layer: 0, owner: 0, capturer: null, progress: 1, contested: [] },
+    { position: { x: 9, y: 0 }, layer: 0, owner: 1, capturer: null, progress: 1, contested: [] },
   ];
   const score = (scoreTeam0: number, scoreTeam1: number) => ({
     score: [scoreTeam0, scoreTeam1],
@@ -835,6 +853,7 @@ describe("carriedBundle (#1225, #1374)", () => {
     expect(controls.children).toEqual([hud.menuToggle, hud.menu]);
     expect(menu.hidden).toBe(true);
     expect(menu.children.map((row) => row.className)).toEqual([
+      "hud-leave-queue",
       "hud-leave",
       "hud-mute",
       "hud-help",
@@ -843,6 +862,7 @@ describe("carriedBundle (#1225, #1374)", () => {
       "hud-music",
     ]);
     expect(menu.children).toEqual([
+      hud.leaveQueue,
       hud.leave,
       hud.mute,
       hud.help,
@@ -1868,7 +1888,7 @@ describe("muteButtonState", () => {
   });
 });
 
-describe("targetProfessionIcons (#281)", () => {
+describe("targetProfessions (#281, #4520)", () => {
   const target = (
     primaryProfession: PlayerSnapshot["primaryProfession"],
     secondaryProfession: PlayerSnapshot["secondaryProfession"],
@@ -1917,19 +1937,20 @@ describe("targetProfessionIcons (#281)", () => {
     statuses: [],
   });
 
-  it("shows the primary, then the secondary, each named for alt and title", () => {
-    const icons = targetProfessionIcons(target("warrior", "monk"));
-    expect(icons.map((icon) => icon.name)).toEqual(["Warrior", "Monk"]);
-    expect(icons[0]?.src).toMatch(/icons\/profession\/warrior\.svg$/);
-    expect(icons[1]?.src).toMatch(/icons\/profession\/monk\.svg$/);
+  it("gives the primary and the secondary, for one glyph", () => {
+    expect(targetProfessions(target("warrior", "monk"))).toEqual({
+      primary: "warrior",
+      secondary: "monk",
+    });
   });
 
-  it("shows the primary alone with no secondary, and nothing with no profession", () => {
-    expect(targetProfessionIcons(target("ranger", undefined)).map((icon) => icon.name)).toEqual([
-      "Ranger",
-    ]);
-    expect(targetProfessionIcons(target(undefined, undefined))).toEqual([]);
-    expect(targetProfessionIcons(undefined)).toEqual([]);
+  it("gives the primary alone with no secondary, and nothing with no profession", () => {
+    expect(targetProfessions(target("ranger", undefined))).toEqual({
+      primary: "ranger",
+      secondary: undefined,
+    });
+    expect(targetProfessions(target(undefined, undefined))).toBeUndefined();
+    expect(targetProfessions(undefined)).toBeUndefined();
   });
 });
 

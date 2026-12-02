@@ -201,7 +201,6 @@ describe("queueStatus (#2743)", () => {
       expect(team(9_000)?.warmupSeconds).toBe(21);
       expect(team(WARMUP_AFTER_MS - 800, { isHost: false })?.warmupSeconds).toBe(1);
       expect(team(WARMUP_AFTER_MS)).not.toHaveProperty("warmupSeconds");
-      expect(team(WARMUP_AFTER_MS)).not.toHaveProperty("warmupNow");
       expect(team(0, { warmup: true })).not.toHaveProperty("warmupSeconds");
     });
 
@@ -209,6 +208,12 @@ describe("queueStatus (#2743)", () => {
       expect(team(0)?.warmupNow).toBe("enabled");
       expect(team(0, { isHost: false })?.warmupNow).toBe("disabled");
       expect(team(0, { warmup: true })).not.toHaveProperty("warmupNow");
+    });
+
+    it("still offers it once its countdown is over, to a party that left its warmup (#4480)", () => {
+      expect(team(WARMUP_AFTER_MS)?.warmupNow).toBe("enabled");
+      expect(team(5 * WARMUP_AFTER_MS, { isHost: false })?.warmupNow).toBe("disabled");
+      expect(team(5 * WARMUP_AFTER_MS, { warmup: true })).not.toHaveProperty("warmupNow");
     });
 
     it("is none in Heroes' Ascent, in the Vault, and in Random Arena", () => {

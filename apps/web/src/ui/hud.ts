@@ -16,6 +16,7 @@ import {
   STAND_HOLD_SECONDS,
   STATUS_DEFINITIONS,
   type MatchMode,
+  type ProfessionId,
   type Segment,
   type StandState,
   type StatusId,
@@ -29,7 +30,7 @@ import type {
   SlotRecharge,
 } from "@vibewars/game-session";
 
-import { itemName, professionName, skillName } from "../i18n/game-names.js";
+import { itemName, skillName } from "../i18n/game-names.js";
 import { formatNumber, t, type MessageKey } from "../i18n/index.js";
 import type { KeyLabeller } from "../input/key-labels.js";
 import { SKILL_ACTIONS, actionLabel, codeLabel, type Keymap } from "../input/keymap.js";
@@ -38,7 +39,7 @@ import type { RenderableBreakable } from "../render/breakable-objects.js";
 import type { LinkedTarget, RenderableSwitch } from "../render/flag-objects.js";
 import type { SwitchTargetKind } from "../render/switch-link.js";
 import { botTagElement } from "./bot-tag.js";
-import { cssColour } from "./character-preview.js";
+import { createProfessionGlyph, cssColour, professionLabel } from "./character-preview.js";
 import { paintHealthTint } from "./health-tint.js";
 import {
   attackingIcon,
@@ -46,7 +47,6 @@ import {
   helpIcon,
   isEliteSkill,
   leaveIcon,
-  professionIcon,
   settingsIcon,
   skillBadgeHtml,
   skillIcon,
@@ -202,8 +202,10 @@ export interface HudElements {
   readonly controls: HTMLElement;
   /** ☰, which opens and shuts `menu`; `attachHudMenu` drives the two. */
   readonly menuToggle: HTMLButtonElement;
-  /** The list under ☰: leave, mute, Help, Options, fullscreen and music, in that order. */
+  /** The list under ☰: Leave Queue in a warmup, leave, mute, Help, Options, fullscreen and music, in that order. */
   readonly menu: HTMLElement;
+  /** Leave Queue (#4416), the list's first row while a warmup's queue may be left; `attachWarmup` shows it. */
+  readonly leaveQueue: HTMLButtonElement;
   /** Sound on or off (#112); `renderMute` keeps it showing which. */
   readonly mute: HTMLButtonElement;
   /** Opens the jukebox (#372), showing whether the music is muted. */
@@ -293,12 +295,20 @@ export function createHud(
   menuToggle.setAttribute("aria-expanded", "false");
   const menu = element("div", "hud-menu", controls);
   menu.hidden = true;
-  const leave = element("div", "hud-leave", menu);
   const row = (className: string, label: string, icon = ""): HTMLButtonElement => {
     const node = menu.appendChild(iconButton(className, label, icon));
     element("span", "hud-menu-label", node).textContent = label;
     return node;
   };
+  // A warmup's queue (#4416), above leave: the queue's ring is its icon.
+  const leaveQueue = menu.appendChild(document.createElement("button"));
+  leaveQueue.type = "button";
+  leaveQueue.className = "hud-leave-queue";
+  leaveQueue.setAttribute("aria-label", t("queue.leaveQueue"));
+  leaveQueue.appendChild(queueRing());
+  element("span", "hud-menu-label", leaveQueue).textContent = t("queue.leaveQueue");
+  leaveQueue.hidden = true;
+  const leave = element("div", "hud-leave", menu);
   const mute = row("hud-mute", t("hud.muteSounds"));
   const help = row("hud-help", t("hud.help"), helpIcon());
   help.setAttribute("aria-haspopup", "dialog");
@@ -472,6 +482,7 @@ export function createHud(
     controls,
     menuToggle,
     menu,
+    leaveQueue,
     mute,
     music,
     leave,
@@ -840,7 +851,15 @@ export function objectTargetName(
     return leverName(switches.find((lever) => lever.id === targetId)?.targets ?? []);
   }
   if (targetId !== undefined && breakableIdOf(targetId) !== undefined) {
-    return targetWall(targetId, breakables) === undefined ? undefined : t("hud.breakableWall");
+    const wall = targetWall(targetId, breakables);
+    if (wall === undefined) {
+      return undefined;
+    }
+    // A target a gate hangs on (#4527) is no wall, nor is a statue (#4581).
+    if (wall.statue) {
+      return t("hud.breakableStatue");
+    }
+    return t(wall.target === undefined ? "hud.breakableWall" : "hud.breakableTarget");
   }
   const relic = targetId === undefined ? undefined : relicTeamOf(targetId);
   if (relic !== undefined) {
@@ -1743,6 +1762,54 @@ export function renderLeave(hud: HudElements, onLeave: () => void, ranked: boole
   return control;
 }
 
+/** The queue's turning ring (#2743), as the top bar shows it. */
+function queueRing(): HTMLElement {
+  const ring = document.createElement("span");
+  ring.className = "topbar-queue-ring";
+  return ring;
+}
+
+/** A warmup as ☰ shows it (#4416): the queue's line, and whether this tab may leave the queue. */
+export interface HudWarmup {
+  readonly title: string;
+  readonly canLeave: boolean;
+}
+
+/**
+ * While the match is a warmup (#4416), ☰ is the queue's ring, the queue's
+ * line its tooltip, and the list's first row is Leave Queue, which calls
+ * `onLeaveQueue`. None puts ☰ back. The row going takes focus to leave's.
+ * The line changes each second, so it stays out of the button's name.
+ */
+export function attachWarmup(
+  hud: Pick<HudElements, "menuToggle" | "leaveQueue" | "leave">,
+  onLeaveQueue: () => void,
+): (warmup: HudWarmup | undefined) => void {
+  hud.leaveQueue.addEventListener("click", onLeaveQueue);
+  let warming = false;
+  return (warmup) => {
+    if (warmup === undefined) {
+      if (warming) {
+        hud.menuToggle.textContent = TOPBAR_FOLD_GLYPH;
+        hud.menuToggle.setAttribute("aria-label", t("hud.menu"));
+        hud.menuToggle.removeAttribute("title");
+      }
+    } else {
+      if (!warming) {
+        hud.menuToggle.replaceChildren(queueRing());
+        hud.menuToggle.setAttribute("aria-label", t("hud.menuWarmup"));
+      }
+      hud.menuToggle.title = warmup.title;
+    }
+    warming = warmup !== undefined;
+    const canLeave = warmup?.canLeave === true;
+    if (!canLeave && document.activeElement === hud.leaveQueue) {
+      hud.leave.querySelector("button")?.focus();
+    }
+    hud.leaveQueue.hidden = !canLeave;
+  };
+}
+
 /** The match's ☰ (#3923), as the keyboard and the match drive it. */
 export interface HudMenu {
   readonly isOpen: () => boolean;
@@ -1832,15 +1899,21 @@ export interface ProfessionIcon {
   readonly name: string;
 }
 
+/** A character's professions, as its one glyph shows them (#4520). */
+export interface Professions {
+  readonly primary: ProfessionId;
+  readonly secondary: ProfessionId | undefined;
+}
+
 /**
- * The target's profession icons (#281): the primary, then the secondary
- * if it has one, in their own colours as the editor shows them. None for
- * no target, or for one without a profession, like a training dummy.
+ * The target's professions (#281), for its one glyph: the primary's icon
+ * in the secondary's colour (#4520). None for no target, or for one
+ * without a profession, like a training dummy.
  */
-export function targetProfessionIcons(target: PlayerSnapshot | undefined): ProfessionIcon[] {
-  return [target?.primaryProfession, target?.secondaryProfession].flatMap((id) =>
-    id === undefined ? [] : [{ src: professionIcon(id), name: professionName(id) }],
-  );
+export function targetProfessions(target: PlayerSnapshot | undefined): Professions | undefined {
+  return target?.primaryProfession === undefined
+    ? undefined
+    : { primary: target.primaryProfession, secondary: target.secondaryProfession };
 }
 
 /**
@@ -1884,25 +1957,33 @@ function renderTargetChain(img: HTMLImageElement, icon: ProfessionIcon | undefin
   }
 }
 
-/** Replace the icons only when the target or its professions changed, never every frame. */
+/** Replace the glyph and the weapon only when the target or its professions changed, never every frame. */
 function renderTargetProfessions(container: HTMLElement, target: PlayerSnapshot | undefined): void {
-  const weapon = targetWeaponIcon(target);
-  const icons = [...targetProfessionIcons(target), ...(weapon === undefined ? [] : [weapon])];
-  const key = icons.map((icon) => icon.name).join(" / ");
+  const professions = targetProfessions(target);
+  const held = targetWeaponIcon(target);
+  const key = [
+    ...(professions === undefined
+      ? []
+      : [professionLabel(professions.primary, professions.secondary)]),
+    ...(held === undefined ? [] : [held.name]),
+  ].join(" / ");
   if (container.dataset.professions === key) {
     return;
   }
   container.dataset.professions = key;
   container.title = key;
-  container.replaceChildren(
-    ...icons.map((icon) => {
-      const img = document.createElement("img");
-      img.src = icon.src;
-      img.alt = icon.name;
-      img.title = icon.name;
-      return img;
-    }),
-  );
+  const shown: HTMLElement[] = [];
+  if (professions !== undefined) {
+    shown.push(createProfessionGlyph(professions.primary, professions.secondary));
+  }
+  if (held !== undefined) {
+    const img = document.createElement("img");
+    img.src = held.src;
+    img.alt = held.name;
+    img.title = held.name;
+    shown.push(img);
+  }
+  container.replaceChildren(...shown);
 }
 
 /** What the cast row shows of a skill (#727): its icon, its type badge's markup and its name. */

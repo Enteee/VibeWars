@@ -1,5 +1,7 @@
 import {
   ZONE_RULES,
+  createRng,
+  seedFromString,
   vec2,
   zonesHolding,
   type MatchSimulation,
@@ -16,9 +18,11 @@ import { t } from "../i18n/index.js";
 import { loadKeymap } from "../input/keymap-preference.js";
 import { isTouchOnly } from "../input/touch-only.js";
 import { startMatchView, type MatchView } from "../match-view.js";
+import { mountChat } from "../ui/chat.js";
 import type { OptionsOwner } from "../ui/options-sections.js";
 import type { GoalMark } from "../render/goal-mark.js";
-import type { MistGateProp, ParasolProp, SleeperProp } from "../render/tutorial-props.js";
+import type { ChamberRelic } from "../render/chamber-art.js";
+import type { MistGateProp, ParasolProp, TutorialProp } from "../render/tutorial-props.js";
 import {
   NO_PROFESSIONS,
   createLocalConnection,
@@ -26,15 +30,24 @@ import {
   type Professions,
 } from "../training/local-connection.js";
 
+import { blessTeam, blessedBodies } from "./blessing.js";
 import { mountSkipTutorial } from "./tutorial-offer.js";
 import { hudTarget } from "./hud-target.js";
 import { touchLine } from "./touch-lines.js";
 
 import {
+  BACK_DOOR,
   BAD_GROUND,
   CALL_RATS,
+  BRIDGE,
+  CHAMBER,
+  backDoorStart,
+  backDoorTutor,
+  bridgeAcrossStart,
+  bridgeTutor,
+  chamberTutor,
+  relicStep,
   CRACKED_WALL,
-  DODGE_MARK,
   JUNCTION,
   LEDGE,
   RAT_POCKET,
@@ -51,10 +64,14 @@ import {
   forkStart,
   gateStart,
   ledgeFootStart,
+  portalExitStart,
+  throughThePortal,
   tunnelTutor,
   wallStart,
   wallTutor,
+  type BackDoorTutor,
   type BadGroundTutor,
+  type BridgeTutor,
   type CallTutor,
   type CanyonStart,
   type ClearingTutor,
@@ -67,12 +84,16 @@ import {
 import { CANYON_EXIT } from "./canyon-map.js";
 import { createHealWatch, type HealWatch } from "./heal-watch.js";
 import { createDodgeCounter, type DodgeCounter } from "./dodge-count.js";
+import { bandSurvivors } from "./minion-band.js";
 import { createRatWatch, type RatWatch } from "./rat-watch.js";
 import {
   ZONE_STATUSES,
+  backDoorStation,
   badGroundStation,
   breakWallStation,
   callStation,
+  bridgeStation,
+  chamberStation,
   climbStation,
   dodgeStation,
   healStation,
@@ -89,26 +110,19 @@ import {
   type ZoneStatus,
 } from "./stations.js";
 import { LOOK_STATION, lockedIntent } from "./movement-lock.js";
-import { PRAISE_MS, createTutorialRunner, type TutorLine } from "./tutorial-runner.js";
+import { createTutorialRunner, type TutorLine } from "./tutorial-runner.js";
 import {
   SELF_ID,
   TUTORIAL_HEAL,
   TUTORIAL_HEAL_SLOT,
   TUTOR_ID,
+  chargeAtFront,
   frontWorld,
   tutorialWorld,
 } from "./tutorial-world.js";
 
 /** A long frame is not caught up on, as in the splash fight. */
 const MAX_STEP_SECONDS = 0.1;
-/** Station 11's guard (#3326), asleep on the rock over the tunnel's middle. */
-const SLEEPER: SleeperProp = {
-  id: "tutorial-sleeper",
-  kind: "sleeper",
-  position: TUNNEL.sleeper,
-  layer: TUNNEL.above,
-  facing: 0,
-};
 /** The parasol and deck chair (#3332), scenery in the bay off the junction's south arm (#3792). */
 const PARASOL: ParasolProp = {
   id: "tutorial-parasol",
@@ -131,7 +145,10 @@ const SEEDED_STARTS: ReadonlyMap<string, () => CanyonStart> = new Map([
   ["break-wall", wallStart],
   ["rats", pocketStart],
   ["climb", ledgeFootStart],
-  ["tunnel", ledgeFootStart],
+  ["bridge", ledgeFootStart],
+  ["chamber", bridgeAcrossStart],
+  ["backdoor", backDoorStart],
+  ["tunnel", portalExitStart],
   ["ping", forkStart],
   ["gate", gateStart],
 ]);
@@ -284,15 +301,21 @@ export async function startTutorialSession(
   const frame = document.createElement("div");
   frame.className = "tutorial-frame";
   frame.dataset.world = stage.name;
-  const speech = document.createElement("p");
-  speech.className = "tutorial-speech";
-  speech.setAttribute("role", "status");
-  const said = document.createElement("span");
-  said.className = "tutorial-said";
-  const how = document.createElement("span");
-  how.className = "tutorial-how";
-  speech.append(said, how);
-  frame.append(speech);
+  // The tutor speaks in the chat (#4486), like anyone else in a match:
+  // its lines fade, and the chat icon brings them back. Nobody else is
+  // there, so what the player types is only shown back to them.
+  const chat = mountChat({
+    selfId: SELF_ID,
+    selfTeam: () => 0,
+    send: (channel, text) => {
+      chat.add({ channel, fromId: SELF_ID, name: t("training.you"), team: 0, text });
+    },
+    signetOf: () => undefined,
+    // Muting the tutor would hide the lessons (#4595).
+    unmutable: new Set([TUTOR_ID]),
+  });
+  chat.setInMatch(true);
+  chat.root.classList.add("tutorial-chat");
 
   let ended = false;
   let view: MatchView | undefined;
@@ -300,7 +323,6 @@ export async function startTutorialSession(
   let tutorSent = false;
   let swapping = false;
   let rockfallDodges = 0;
-  let wallTargeted = false;
   let atWall: WallTutor | undefined;
   // Station 6's (#3303), read only while it runs: once true, they stay true.
   let tutorTargeted = false;
@@ -318,6 +340,15 @@ export async function startTutorialSession(
   // Station 9's (#3323): whether the last walk the player sent was an Alt walk.
   let belowClicked = false;
   let onLedge: LedgeTutor | undefined;
+  let atBridge: BridgeTutor | undefined;
+  // The holy chamber's (#4553): the tutor sent in, and where the relic is.
+  let chamberSent = false;
+  let relic: ChamberRelic = "plinth";
+  // The Blessing of the shrine's draws, from the session's seed: one seed draws the same.
+  const blessings = createRng(seedFromString(`${seed}-blessing`));
+  // The back door's (#4554): the tutor there, and whether the player has come through its portal.
+  let atBackDoor: BackDoorTutor | undefined;
+  let throughPortal = false;
   let inTunnel: TunnelTutor | undefined;
   // Station 12's (#3331): whether the player has targeted the call with its key.
   let calledTargeted = false;
@@ -349,6 +380,7 @@ export async function startTutorialSession(
     cancelAnimationFrame(request);
     pulse(undefined);
     frame.remove();
+    chat.dispose();
     await view?.dispose();
     view = undefined;
   };
@@ -364,9 +396,53 @@ export async function startTutorialSession(
     const skills = Object.fromEntries(
       Object.entries(line.skills).map(([slot, id]) => [slot, skillName(id)]),
     );
-    said.textContent = t(touchLine(line.key, touch), { ...skills, keys: line.keys.join(" ") });
-    how.textContent =
-      line.how === undefined ? "" : t(touchLine(line.how, touch), { keys: line.keys.join(" ") });
+    // A station's hint comes back every HINT_REPEAT_MS: shown again, not
+    // copied, so a player who stalls keeps the earlier lessons (#4486).
+    chat.repeat({
+      channel: "team",
+      fromId: TUTOR_ID,
+      name: t("tutorial.tutor"),
+      team: 0,
+      text: t(touchLine(line.key, touch), { ...skills, keys: line.keys.join(" ") }),
+    });
+    // What to press under it, the player's own hint rather than the tutor's words.
+    if (line.how !== undefined) {
+      chat.repeatNotice(t(touchLine(line.how, touch), { keys: line.keys.join(" ") }));
+    }
+  };
+  /** The holy chamber (#4553): its plinth, shrine and ghost, and the relic where it is. */
+  const chamberProp = (): TutorialProp => ({
+    id: "tutorial-chamber",
+    kind: "chamber",
+    position: CHAMBER.ghost,
+    layer: CHAMBER.layer,
+    relicAt: CHAMBER.relic,
+    shrineAt: CHAMBER.shrineAt,
+    relic,
+  });
+  /** The blessing's gold ring (#4553) under each living body that holds it, in this stage. */
+  const blessingRings = (): readonly TutorialProp[] =>
+    blessedBodies(stage.simulation).map(({ position, layer }, k) => ({
+      id: `tutorial-blessing-${String(k)}`,
+      kind: "blessing-ring",
+      position,
+      layer,
+    }));
+  /** The relic on the player's back while they carry it (#4553), and the rings. */
+  const relicProps = (): readonly TutorialProp[] => {
+    const self = stage.simulation.get(SELF_ID);
+    const carried: readonly TutorialProp[] =
+      relic === "carried" && self !== undefined
+        ? [
+            {
+              id: "tutorial-relic",
+              kind: "carried-relic",
+              position: self.position,
+              layer: self.layer,
+            },
+          ]
+        : [];
+    return [...carried, ...blessingRings()];
   };
   const open = (): Promise<MatchView> => {
     const { connection } = stage;
@@ -390,7 +466,12 @@ export async function startTutorialSession(
             });
           },
         },
-        { kind: "play", connect: () => Promise.resolve(connection), ranked: false },
+        {
+          kind: "play",
+          connect: () => Promise.resolve(connection),
+          ranked: false,
+          props: blessingRings,
+        },
         options.owner,
       );
     }
@@ -405,16 +486,15 @@ export async function startTutorialSession(
         kind: "play",
         connect: () => Promise.resolve(connection),
         ranked: false,
+        // The parasol in its bay (#3332), the mist gate (#3334) and the
+        // holy chamber (#4553) wherever the canyon is.
+        props: () => [
+          ...(stage.name === "canyon" ? [MIST_GATE, PARASOL, chamberProp()] : []),
+          ...relicProps(),
+        ],
         tutorial: {
           party: [SELF_ID, TUTOR_ID],
           goals,
-          // The guard asleep over the tunnel (#3326), only while station 11
-          // runs; the parasol in its bay (#3332) and the mist gate (#3334)
-          // wherever the canyon is.
-          props: () => [
-            ...(stage.name === "canyon" ? [MIST_GATE, PARASOL] : []),
-            ...(running === "tunnel" ? [SLEEPER] : []),
-          ],
           onWalk: (below) => {
             belowClicked = below;
           },
@@ -431,16 +511,19 @@ export async function startTutorialSession(
     walkStation(mark, ground),
     lookStation(teleporter),
     stepInStation(teleporter, ground),
-    dodgeStation(DODGE_MARK.position, DODGE_MARK.layer),
-    breakWallStation(CRACKED_WALL.face, CRACKED_WALL.maxHealth),
+    dodgeStation(TUTOR_ID),
+    breakWallStation(CRACKED_WALL.maxHealth),
     healStation(TUTOR_ID, TUTORIAL_HEAL_SLOT),
-    badGroundStation(BAD_GROUND.mark, BAD_GROUND.layer),
+    badGroundStation(BAD_GROUND.past, BAD_GROUND.layer),
     ratsStation(
       RAT_POCKET.pocket,
       { runner: RAT_POCKET.rats[0].id, big: RAT_POCKET.rats[1].id },
       playerBuild.skillBar,
     ),
     climbStation(LEDGE.footprint, LEDGE.stairs, LEDGE.upper, LEDGE.lower),
+    bridgeStation(BRIDGE),
+    chamberStation(CHAMBER),
+    backDoorStation(BACK_DOOR),
     tunnelStation(TUNNEL.footprint, TUNNEL.under, TUNNEL.above, TUNNEL.mark),
     callStation(),
     pingStation(JUNCTION),
@@ -449,6 +532,10 @@ export async function startTutorialSession(
   // A seeded start past the last station starts at the last (#3383).
   const firstStation = Math.min(options.firstStation, stations.length - 1);
   const runner = createTutorialRunner(stations, loadKeymap, firstStation);
+  // A seeded start past the chamber (#4553) finds the relic already on the shrine.
+  if (firstStation > stations.findIndex(({ id }) => id === "chamber")) {
+    relic = "shrine";
+  }
   const inView = (point: Vec2): boolean => {
     const look = view?.camera();
     if (look === undefined) {
@@ -472,6 +559,8 @@ export async function startTutorialSession(
     frame.append(flash);
     await view?.dispose();
     view = undefined;
+    // The last world's tutor is not the next one's (#4580).
+    delete frame.dataset.tutor;
     stage = build();
     const opened = await open();
     // Stopped while it was being built: `stop` had no view to drop.
@@ -481,8 +570,8 @@ export async function startTutorialSession(
     }
     view = opened;
     frame.dataset.world = stage.name;
-    // Over the new view, which was added after it.
-    parent.append(frame);
+    // Over the new view, which was added after them.
+    parent.append(chat.root, frame);
     flash.className = "tutorial-flash tutorial-flash-out";
     window.setTimeout(() => {
       flash.remove();
@@ -535,32 +624,44 @@ export async function startTutorialSession(
   };
   /**
    * Back to the front (#3334): a fresh match on the opening fight's map,
-   * the pair at their own side's spawn, the tutor one of the bots. No
-   * line stands over it, and nothing points.
+   * the pair at their own side's spawn, the tutor one of the bots, which
+   * charges in with a yell (#4580). No other line stands over it, and
+   * nothing points.
    */
   const frontStage = (): Stage => {
+    // The band still standing as the pair leave the canyon goes with them (#4554).
+    const band = stage.name === "canyon" ? bandSurvivors(stage.simulation, TUTOR_ID) : [];
     const front = frontWorld(
       `${seed}-front`,
       options.mapId,
       options.teamSize,
       playerBuild,
       tutorBuild,
+      band,
     );
     for (const [id, bot] of front.professions) {
       professions.set(id, bot);
     }
-    // The gate's praise stands over the front a moment, then the tutor is quiet.
-    window.setTimeout(() => {
-      said.textContent = "";
-      how.textContent = "";
-    }, PRAISE_MS);
+    // The tutor yells and storms in, its band behind it (#4580): one team
+    // chat line, which fades as the others do.
+    chargeAtFront(front.simulation);
+    chat.add({
+      channel: "team",
+      fromId: TUTOR_ID,
+      name: t("tutorial.tutor"),
+      team: 0,
+      text: t("tutorial.front.charge"),
+    });
     highlight = undefined;
     besideHud = undefined;
     pulse(undefined);
     return {
       name: "front",
       simulation: front.simulation,
-      connection: connect(front.simulation, front.map.descriptor),
+      // Its clock counts down to the front's end (#4524), as a match's does.
+      connection: Object.assign(connect(front.simulation, front.map.descriptor), {
+        timeLimitSeconds: front.timeLimitSeconds,
+      }),
       ground: front.ground,
       fixed: [],
       dodges: undefined,
@@ -569,6 +670,15 @@ export async function startTutorialSession(
       callRats: undefined,
       zones: [],
     };
+  };
+  /** Where the tutor is, and on which layer (#4554), for the e2e specs to wait on: its charge too (#4580). */
+  const showTutor = (world: MatchSimulation): void => {
+    const tutorAt = world.get(TUTOR_ID);
+    if (tutorAt === undefined) {
+      delete frame.dataset.tutor;
+    } else {
+      frame.dataset.tutor = `${String(Math.round(tutorAt.position.x))},${String(Math.round(tutorAt.position.y))},${String(tutorAt.layer)}`;
+    }
   };
   const step = (now: number): void => {
     if (ended) {
@@ -581,8 +691,11 @@ export async function startTutorialSession(
     const { simulation: world, connection, dodges, heals, rats, callRats } = stage;
     connection.advance(last === undefined ? 0 : Math.min((now - last) / 1000, MAX_STEP_SECONDS));
     last = now;
-    // The front is a match like any other: no station reads it.
+    // The front is a match like any other: no station reads it. The
+    // player's whole team holds the Blessing of the shrine (#4553).
     if (stage.name === "front") {
+      blessTeam(world, 0, blessings);
+      showTutor(world);
       request = requestAnimationFrame(step);
       return;
     }
@@ -597,7 +710,19 @@ export async function startTutorialSession(
       stage.name === "canyon"
         ? world.breakables.find(({ id }) => id === CRACKED_WALL.id)?.health
         : undefined;
-    wallTargeted ||= wallHealth !== undefined && self?.targetId === CRACKED_WALL.targetId;
+    const bridgeTargetHealth =
+      stage.name === "canyon"
+        ? world.breakables.find(({ id }) => id === BRIDGE.targetBreakable)?.health
+        : undefined;
+    // The holy chamber's relic (#4553), taken and put on the shrine by the
+    // player alone; once there, the pair hold the Blessing of the shrine.
+    if (stage.name === "canyon") {
+      throughPortal ||= throughThePortal(world);
+      relic = relicStep(world, relic);
+      if (relic === "shrine") {
+        blessTeam(world, 0, blessings);
+      }
+    }
     const healing = running === "heal" && heals !== undefined;
     tutorTargeted ||= healing && self?.targetId === TUTOR_ID;
     const energy = self?.combatant.energy;
@@ -646,11 +771,15 @@ export async function startTutorialSession(
           self: self.position,
           selfLayer: self.layer,
           tutor: tutor.position,
+          tutorLayer: tutor.layer,
           inView,
           rockfallDodges,
           hitBy: tally?.hit === true ? "rockfall" : undefined,
           wallHealth,
-          wallTargeted,
+          bridgeTargetHealth,
+          relic: stage.name === "canyon" ? relic : undefined,
+          backDoorOpen: stage.name === "canyon" && world.gates[BACK_DOOR.gate]?.open === true,
+          throughPortal,
           tutorHit,
           tutorTargeted,
           healedTutor,
@@ -715,9 +844,36 @@ export async function startTutorialSession(
       if (beat.station === "climb") {
         onLedge?.step();
       }
+      // Station 10 is next: the tutor waits by the drawbridge, and crosses once it is down.
+      if (atBridge === undefined && beat.station === "bridge" && stage.name === "canyon") {
+        atBridge = bridgeTutor(world);
+      }
+      if (beat.station === "bridge") {
+        atBridge?.step();
+      }
+      // The holy chamber is next (#4553): the tutor goes in, to wait by its door.
+      if (!chamberSent && beat.station === "chamber" && stage.name === "canyon") {
+        chamberSent = true;
+        chamberTutor(world);
+      }
+      // The back door is next (#4554): the tutor waits by it, the band rises
+      // as it opens, and both follow the player through its portal.
+      if (atBackDoor === undefined && beat.station === "backdoor" && stage.name === "canyon") {
+        atBackDoor = backDoorTutor(world);
+      }
+      // On past the praise, the next station begun, until the tutor is out of the portal.
+      const portalTaken = atBackDoor?.through() ?? true;
+      if (!portalTaken) {
+        atBackDoor?.step();
+      }
       // Station 11 is next: the tutor waits at the tunnel's west steps, then
       // goes through it behind the player.
-      if (inTunnel === undefined && beat.station === "tunnel" && stage.name === "canyon") {
+      if (
+        inTunnel === undefined &&
+        portalTaken &&
+        beat.station === "tunnel" &&
+        stage.name === "canyon"
+      ) {
         inTunnel = tunnelTutor(world);
       }
       // Only while it is on: the tutor walks on to station 12 from wherever it is.
@@ -763,6 +919,7 @@ export async function startTutorialSession(
         frame.dataset.mark = `${String(Math.round(at.x))},${String(Math.round(at.y))}`;
         frame.dataset.markLayer = String(markLayer());
       }
+      showTutor(world);
       // The wall's health (#3302), for the e2e specs to wait on.
       if (wallHealth === undefined) {
         delete frame.dataset.wall;
@@ -797,7 +954,7 @@ export async function startTutorialSession(
   const first = stations[firstStation];
   if (first === undefined || first.world === "battlefield") {
     view = await open();
-    parent.append(frame);
+    parent.append(chat.root, frame);
   } else {
     running = first.id;
     await enter(canyonStage);

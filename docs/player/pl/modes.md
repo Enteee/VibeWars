@@ -31,6 +31,19 @@ ekranem lub pod interfejsem dostaje konturową strzałkę przy krawędzi ekranu:
 lub kapliczka w kolorze właściciela, szara, gdy nie ma właściciela, ołtarz w złocie.
 Wypełniona strzałka gracza rysuje się na niej.
 
+Na polu każdy cel pokazuje swój stan. Flaga to sztandar w kolorze swojej drużyny z
+kształtem swojej drużyny; relikwia to kamienna urna, której klejnot świeci w kolorze
+niosącego, z kształtem jego drużyny na urnie. Niosący ma pod sobą pierścień w kolorze
+swojej drużyny, a upuszczona flaga lub relikwia leży na boku w pulsującym pierścieniu.
+Stojak flagi jest z szarego kamienia, dopóki jest pusty; utrzymywany, jego gniazda
+świecą w kolorze utrzymującego, a łuk wokół niego wypełnia się zgodnie z ruchem
+wskazówek zegara aż do premii co 2 minuty. Wierzch ołtarza jest szary, dopóki nikt go
+nie utrzymuje, i świeci w kolorze utrzymującego z jego kształtem z przodu. Kapliczka
+wskrzeszenia każdej drużyny świeci w jej kolorze i kształcie. Pierścień błyska ze
+stojaka, gdy jego łuk się wypełni, z ołtarza, gdy zmieni się utrzymujący, i z
+kapliczki, gdy przywraca swoich poległych. Jeśli w systemie masz włączone ograniczenie
+ruchu, nic się nie kołysze, nie oddycha ani nie błyska.
+
 Mecz zaczyna się od zatrzymania każdej drużyny razem w jej strefie startowej: możesz chodzić po niej, gdzie chcesz, i używać dowolnej umiejętności, więc przygotuj zaczarowania, postawy, duchy lub osłony, zanim otworzą się wrota; druga drużyna jest zatrzymana daleko, we własnej strefie startowej. Energia i Zdrowie odnawiają się, gdy czekasz, a boty też się przygotowują. Migocząca ściana wokół strefy startowej twojej drużyny pokazuje, jak daleko możesz zajść. Wiersz u góry liczy graczy, którzy wczytali mecz. Gdy wczytają go wszyscy, odlicza 10 sekund i mecz się zaczyna, a z nim jego zegar. Na gracza, który nie wczytał go po 20 sekundach, się nie czeka: odliczanie zaczyna się bez niego, a on wciąż może dołączyć później.
 
 ## Anihilacja
@@ -240,7 +253,9 @@ dwóch; jeśli te dwie mają przewagę, nikt nie przejmuje, a kapliczka, którą
 tylko opada do neutralnej. Kapliczka innej drużyny najpierw opada do neutralnej, a potem
 wypełnia się dla ciebie, więc jej zdobycie trwa dwa razy dłużej. Odejdź, a jej postęp
 zostanie tam, gdzie był; twoja kapliczka pozostaje twoja, dopóki wróg jej nie przejmie.
-Kapliczki pokazują się na kompasie jako □ w kolorze właściciela.
+Kapliczki pokazują się na kompasie jako □ w kolorze właściciela, migając w kolorze
+przejmującego, gdy któraś jest przejmowana. Poza ekranem strzałka na krawędzi wskazuje
+każdą, ze znakiem właściciela i tym, jak daleko zaszło przejmowanie.
 
 Co 30 sekund każda kapliczka twojej drużyny zdobywa punkt, a komunikat i dźwięk ogłaszają, ile zdobyła każda strona. Co 60 sekund zegara meczu polegli twojej drużyny powstają na kapliczce twojej bazy z pełnym Zdrowiem i Energią, nawet jeśli stoi tam wróg, chyba że ich morale jest na najniższym poziomie. Tablica wyników odlicza do następnej fali. Każda śmierć kosztuje morale, a duch powstaje z tą samą falą, w swoim miejscu.
 Zdobądź **20 punktów przewagi** nad każdą inną drużyną, aby wygrać od razu. Wybicie nie
@@ -249,9 +264,17 @@ drużyna z większą liczbą punktów; przy równej liczbie ta, która trzyma wi
 potem drużyna, która ostatnia była sama na prowadzeniu, a jeśli żadna nigdy nie była,
 jest remis. Zabójstwa nie dają punktów.
 
-Każda kapliczka to pierścień na ziemi w kolorze właściciela, szary, gdy nie ma
-właściciela, z łukiem pokazującym postęp przejmującego. Tablica wyników pokazuje punkty,
-najpierw wasze, oraz zegar.
+Każda kapliczka to kamienny cokół z kryształowym naczyniem, w pierścieniu na ziemi,
+który pokazuje, gdzie stanie się liczy. Niczyja kapliczka jest nieoświetlona i szara w
+bladym kamiennym pierścieniu. Gdy drużyna ją przejmuje, naczynie napełnia się od dołu
+kolorem tej drużyny, wznosi się z niego promień światła, a łuk wokół pierścienia
+pokazuje postęp; opróżnianie opróżnia je w ten sam sposób. Gdy drużyny na niej
+znoszą się nawzajem, nic się nie rusza: brzeg naczynia i pierścień zmieniają się w pasy
+ich kolorów pod ✕. Kapliczka z właścicielem świeci w jego kolorze, powoli pulsując, z
+miękką poświatą wewnątrz pierścienia, i rozbłyska, gdy zmienia właściciela. Kolor nigdy
+nie jest jedyną wskazówką: znak twojej drużyny to ●, wroga ▲, a trzeciej drużyny ◆, z
+przodu kapliczki, którą drużyna posiada, i nad tą, którą przejmuje. Tablica wyników
+pokazuje punkty, najpierw wasze, oraz zegar.
 
 Boty rozchodzą się po kapliczkach, których twoja drużyna jeszcze nie posiada, i stoją
 na nich, aż zostaną przejęte. Wróg w zasięgu czaru ich nie odciąga: wchodzą na kapliczkę
@@ -263,23 +286,24 @@ W Szczycie Bohaterów gra w nie The Warden's Gallery (8v8, 5200x2500): słoneczn
 
 ## Lobby drużyny
 
-Hostowane lobby nie rozpoczyna meczu, gdy wszyscy są gotowi. Najpierw otwiera Lobby drużyny, gdzie każda strona wspólnie wybiera jeden build drużyny, a potem rozdziela jego postacie. Na Szczycie Bohaterów i w GvG strona ma rozmiar drużyny trybu (8), który **Rozmiar drużyny** na pasku bocznym pokazuje jako zablokowany. Na Arenie drużynowej lider grupy wybiera strzałkami 2v2, 4v4 lub 8v8, gdy grupa nie jest w kolejce, a reszta grupy widzi go zablokowany. Zaczyna od rozmiaru ostatnio wybranego przez lidera na Arenie drużynowej, początkowo 4v4. Grupa nigdy nie wybiera rozmiaru mniejszego niż liczba jej graczy, a grupa z tyloma graczami, ile wynosi rozmiar, nie przyjmuje nikogo więcej („Grupa jest pełna”). Dwie grupy spotykają się tylko przy tym samym rozmiarze, a okno ikony kolejki na górnym pasku go podaje: „Arena drużynowa 2v2”. W Grze prywatnej host ustawia strzałkami rozmiar drużyny, 1v1 do 8v8, przed Lobby drużyny, a obie strony grają dokładnie tyloma; Lobby drużyny nie pokazuje Rozmiaru drużyny. Gość widzi rozmiar hosta, zablokowany. Lista map hosta, nad drużynami, pokazuje tylko mapy stworzone dla tego rozmiaru, a rozmiar nieodpowiedni dla mapy przenosi lobby na pierwszą pasującą mapę. Nigdy nie schodzi poniżej liczby graczy strony, a strona z tyloma graczami, ile wynosi rozmiar drużyny, nie przyjmuje nikogo więcej. W 1v1 lista obejmuje wszystkie twoje postacie, z członkami drużyn opisanymi nazwą ich drużyny: kliknij jedną, aby nią grać, albo poczekaj i zagraj aktywną postacią.
+Hostowane lobby nie rozpoczyna meczu, gdy wszyscy są gotowi. Najpierw otwiera Lobby drużyny, gdzie każda strona wspólnie wybiera jeden build drużyny, a potem rozdziela jego postacie. Na Szczycie Bohaterów i w GvG strona ma rozmiar drużyny trybu (8), który **Rozmiar drużyny** na pasku bocznym pokazuje jako zablokowany. Na Arenie drużynowej lider grupy wybiera strzałkami 2v2, 4v4 lub 8v8, gdy grupa nie jest w kolejce, a reszta grupy widzi go zablokowany. Zaczyna od rozmiaru ostatnio wybranego przez lidera na Arenie drużynowej, początkowo 4v4. Grupa nigdy nie wybiera rozmiaru mniejszego niż liczba jej graczy, a grupa z tyloma graczami, ile wynosi rozmiar, nie przyjmuje nikogo więcej („Grupa jest pełna”). Dwie grupy spotykają się tylko przy tym samym rozmiarze, a okno ikony kolejki na górnym pasku go podaje: „Arena drużynowa 2v2”. W Grze prywatnej host ustawia strzałkami rozmiar drużyny, 1v1 do 8v8, przed Lobby drużyny, a obie strony grają dokładnie tyloma; Lobby drużyny nie pokazuje Rozmiaru drużyny. Gość widzi rozmiar hosta, zablokowany. Lista map hosta, nad drużynami, pokazuje tylko mapy stworzone dla tego rozmiaru, a rozmiar nieodpowiedni dla mapy przenosi lobby na pierwszą pasującą mapę. Nigdy nie schodzi poniżej liczby graczy strony, a strona z tyloma graczami, ile wynosi rozmiar drużyny, nie przyjmuje nikogo więcej. W 1v1 lista obejmuje wszystkie twoje postacie, z członkami drużyn opisanymi nazwą ich drużyny, z oznaczoną aktywną: kliknij jedną, aby nią grać.
 **Opuść** przy twojej drużynie zdejmuje cię z niej bez opuszczania lobby.
 Grupa w kolejce ([Znajdź mecz](getting-started.md#hostuj-mecz-lub-dołącz)
 na Arenie drużynowej, Szczycie Bohaterów lub w GvG) dostaje Lobby drużyny tylko ze swoją stroną,
 o rozmiarze drużyny trybu (wybrany rozmiar Areny drużynowej, 8 dla pozostałych), niezależnie od liczby osób w grupie; miejsca, których nikt nie zajmie, grają boty.
 W kolejce możesz przeglądać inne tryby: grupa zachowuje swój tryb i rozmiar, dopóki nie opuści kolejki. Na Arenie drużynowej i w GvG grupa, która czekała 30 s, gra rozgrzewki z botami, wciąż w kolejce, dopóki nie znajdzie się drużyna ([rozgrzewki](getting-started.md#hostuj-mecz-lub-dołącz)).
-Każdy etap trwa 30 sekund i kończy się wcześniej, gdy wszyscy w Lobby drużyny są gotowi. Głosowanie i zajęcie miejsca oznaczają gotowość.
+Gdy wszyscy z grupy opuszczą rozgrzewkę, kończy się ona i nowa nie zaczyna się sama: host naciska **Zacznij rozgrzewkę teraz**, by zagrać kolejną.
+Każdy etap kończy się, gdy wszyscy w Lobby drużyny są gotowi, bez względu na to, ile to trwa: nie ma zegara. Głosowanie i zajęcie miejsca oznaczają gotowość.
 
 ![Arena drużynowa: strzałki rozmiaru drużyny u dołu paska i drużyna twojego lobby, do której dołączasz](../img/team-arena-1.png)
 
 ![Po dołączeniu: jesteś w swojej drużynie jako gospodarz, jeszcze niegotowy](../img/team-arena-2.png)
 
-**Głosowanie.** Każdy po danej stronie może zaproponować build drużyny dokładnie rozmiaru tej strony, po jednej propozycji. Twoje buildy drużyn otwierasz z karty **Twoje buildy drużyn** po prawej: szukaj po nazwie, kliknij jeden, aby zobaczyć członków, a potem **Zaproponuj ten build**; na swoim **Wycofaj propozycję**. Esc zamyka. Na liście są tylko twoje buildy drużyn tego rozmiaru i bez problemów; szuflada mówi, ile innych rozmiarów pomija. Każdy może zagłosować na propozycję swojej strony, także własną. Każda propozycja to karta pokazująca każdego członka trzymającego broń, z jego umiejętnościami, oraz inicjały głosujących: kliknij kartę, aby zagłosować, albo inną, aby zmienić głos; głosu nie można cofnąć. Nic nie jest proponowane za ciebie: menu służy tylko do tworzenia i edycji buildów drużyn. Nowa propozycja zastępuje twoją poprzednią, a głosy na nią wracają do zera. Wygrywa najwięcej głosów. Przy remisie decyduje głos kapitana: hosta po stronie hosta, a po drugiej tego, kto dołączył najwcześniej. Gdy są propozycje, ale nie ma głosów, jedna jest wybierana losowo. Bez propozycji strona gra losową gotową drużyną swojego rozmiaru, taką jaką zaczynasz w Kreatorze drużyn; strona jednoosobowa gra losowym buildem startowym. Grupa w kolejce, której plan drużyny nie zostanie przyjęty (brakujące miejsce, niedozwolony build), również gra losową gotową drużyną i dowiaduje się o tym na początku meczu. Każda strona losuje własną, więc obie mogą grać tą samą. Żadna strona nie widzi propozycji, głosów ani wyboru drugiej.
+**Głosowanie.** Każdy po danej stronie może zaproponować build drużyny dokładnie rozmiaru tej strony, po jednej propozycji. Twoje buildy drużyn otwierasz z karty **Twoje buildy drużyn** po prawej: szukaj po nazwie i kliknij jeden, aby go zaproponować, albo ponownie swój zaproponowany, aby go wycofać. **Edytuj** obok każdego otwiera go w Kreatorze drużyn, a ty zachowujesz swoje miejsce: Zapisz lub Wstecz wraca do lobby, a zapisanie zaproponowanego buildu proponuje go ponownie w obecnej postaci. Esc zamyka szufladę. Na liście są tylko twoje buildy drużyn tego rozmiaru i bez problemów; szuflada mówi, ile innych rozmiarów pomija. Każdy może zagłosować na propozycję swojej strony, także własną, albo na **Losowa gotowa drużyna**, zawsze ostatnią kartę, nawet gdy nikt nic nie zaproponował. Każda propozycja to karta pokazująca każdego członka trzymającego broń, z jego umiejętnościami, oraz inicjały głosujących: kliknij kartę, aby zagłosować, albo inną, aby zmienić głos; głosu nie można cofnąć. Nic nie jest proponowane za ciebie: menu służy tylko do tworzenia i edycji buildów drużyn. Nowa propozycja zastępuje twoją poprzednią, a głosy na nią wracają do zera. Wygrywa najwięcej głosów. Przy remisie decyduje głos kapitana: hosta po stronie hosta, a po drugiej tego, kto dołączył najwcześniej. W przeciwnym razie jedna z remisujących jest wybierana losowo. Jeśli wygra Losowa gotowa drużyna albo strona nie ma gracza, strona gra losową gotową drużyną swojego rozmiaru, taką jaką zaczynasz w Kreatorze drużyn; strona jednoosobowa gra losowym buildem startowym. Grupa w kolejce, której plan drużyny nie zostanie przyjęty (brakujące miejsce, niedozwolony build), również gra losową gotową drużyną i dowiaduje się o tym na początku meczu. Każda strona losuje własną, więc obie mogą grać tą samą. Żadna strona nie widzi propozycji, głosów ani wyboru drugiej.
 
-**Zajmowanie.** Postacie wybranego buildu to miejsca, każde to postać trzymająca broń nad swoimi umiejętnościami: kliknij wolne miejsce, aby je zająć, albo inne wolne, aby się przesiąść, kto pierwszy, ten lepszy, po jednym. Kto nic nie zajął, dostaje pierwsze wolne, a resztą grają boty, pod nazwą swojej postaci. Potem zaczyna się mecz, albo grupa staje w kolejce.
+**Zajmowanie.** Postacie wybranego buildu to miejsca, każde to postać trzymająca broń nad swoimi umiejętnościami: kliknij wolne miejsce, aby je zająć, albo inne wolne, aby się przesiąść, kto pierwszy, ten lepszy, po jednym. Zajmowanie czeka, aż każdy gracz będzie miał miejsce, a resztą grają boty, pod nazwą swojej postaci. Potem zaczyna się mecz, albo grupa staje w kolejce.
 
-Kto wyjdzie w trakcie Lobby drużyny, zostawia swoją postać botowi, więc strona zachowuje rozmiar. Kto wtedy dołączy, tylko ogląda.
+Kto wyjdzie w trakcie Lobby drużyny, zostawia swoją postać botowi, więc strona zachowuje rozmiar, a etap już na niego nie czeka. Na kogoś, kto straci połączenie, etap czeka 30 sekund, a potem uznaje go za tego, kto wyszedł. Kto wtedy dołączy, tylko ogląda.
 
 Po meczu drużynowym z kolejki zwycięzcy sami wracają do kolejki po 20 sekundach, a przegrani (także przy remisie) wracają do menu; mecz lobby z kodem przywraca wszystkich do lobby. Przycisk pod wynikiem pomija oczekiwanie albo, dla zwycięzców, wychodzi bez ustawiania się w kolejce.
 Zwycięzcy Areny drużynowej zachowują na następny mecz build drużyny i miejsce każdego gracza, bez lobby drużyny, chyba że grupa od tego czasu się zmieniła: ktoś wyszedł, jest nieobecny albo dołączył. Wtedy wybierają drużynę od nowa.
@@ -318,7 +342,7 @@ Tablica wyników pokazuje najpierw twoją drużynę, potem pozostałe po kolei, 
 
 Każdy mecz rozegrany do końca, w dowolnym trybie i także z botami, jest publikowany przez hosta jako publiczny zapis meczu na przekaźnikach Nostr, których używa gra. Każdy może go przeczytać i nie można z tego zrezygnować. Zapis zawiera tryb, mapę, czas zakończenia i długość meczu, kto wygrał i dlaczego oraz nazwę w grze, tag gildii i build każdego gracza (jego kod szablonu GW1: profesje, atrybuty i pasek umiejętności, bez ekwipunku), z botami oznaczonymi jako boty. Jest w nim także publiczny klucz gracza każdego człowieka, który rysuje jego sygnet, tarczę obok nazwy; sygnet to tylko klucz zgłoszony przez hosta meczu. Twoja nazwa w grze i klucz są w każdym zapisie meczu, w którym grasz, więc każdy może powiązać te mecze ze sobą. Nic innego, co mogłoby cię zidentyfikować, tam nie trafia: żaden adres, id peera ani lobby. Mecz, który kończy się, bo host wyszedł lub wszyscy wyszli, nie jest publikowany. Zapisy zgłaszają hosty, więc host może się pomylić; nic nie sprawdza ich z przebiegiem meczu.
 
-Zobaczysz je na stronie **Mecze**, pod Kreatorem drużyn: 50 najnowszych z ostatnich 7 dni, od najnowszych, a nowe pojawiają się w miarę rozgrywania. Wiersz to jedna linia: gracze każdej drużyny jako ikony ich głównej profesji (najedź, aby zobaczyć nazwę), dwie lub trzy drużyny, zwycięzca podkreślony oraz mapa, czas trwania i kiedy. Każdy wiersz ma oznaczenie **zgłoszone przez hosta**. Kliknij jeden, aby zobaczyć drużyny, po jednej karcie, najpierw zwycięzców: karta drużyny. **Klonuj** kopiuje drużynę z ukończonego meczu do twoich buildów drużyn, z buildem każdego gracza pod jego nazwą, i otwiera ją. Po stronie 1v1 Klonuj zapisuje build gracza jako nową postać i otwiera ją, bo build drużyny ma 2, 4 lub 8 miejsc.
+Zobaczysz je na stronie **Mecze**, pod Kreatorem drużyn: 50 najnowszych z ostatnich 7 dni, od najnowszych, a nowe pojawiają się w miarę rozgrywania. Wiersz to jedna linia: ludzie, którzy grali, każdy jako swój sygnet i ikona głównej profesji, bez nazw i bez botów. Zwycięzcy są pierwsi, podkreśleni, potem separator i przegrani, przygaszeni; przy remisie każda drużyna pokazuje się po kolei. Strona z większą liczbą graczy, niż się mieści, kończy się na **+N** za resztę: jeden na stronę na telefonie, więcej, w miarę jak wiersz się poszerza, do ośmiu. Potem mapa, czas trwania i kiedy; na telefonie czas trwania zostaje dla otwartego wiersza, a kiedy skraca się do 5 min lub 2 h. Każdy wiersz ma oznaczenie **zgłoszone przez hosta**. Kliknij jeden, aby zobaczyć drużyny, po jednej karcie, najpierw zwycięzców: karta drużyny. **Klonuj** kopiuje drużynę z ukończonego meczu do twoich buildów drużyn, z buildem każdego gracza pod jego nazwą, i otwiera ją. Po stronie 1v1 Klonuj zapisuje build gracza jako nową postać i otwiera ją, bo build drużyny ma 2, 4 lub 8 miejsc.
 
 Każdy wiersz zaczyna się ikoną trybu, a ikona i lewa krawędź wiersza mają kolor trybu: pomarańczowy Losowy, niebieski Drużyna, złoty Szczyt, fioletowy GvG, zielony Prywatny. Nad listą przyciski filtrują ją po **Rodzaj** (Losowy, Drużyna, Szczyt, GvG, Prywatny) i **Rozmiar** (1v1, 2v2, 4v4, 8v8): naciśnij dowolną liczbę, a mecz pokaże się, jeśli pasuje do jednego wciśniętego rodzaju i jednego wciśniętego rozmiaru; grupa bez wciśniętych przepuszcza wszystko. Rozmiar to największa drużyna, wliczając boty, więc Gra prywatna 3v2 nie pasuje do żadnego rozmiaru. Przyciski zostają takie, jak je ustawiłeś, do odświeżenia strony.
 

@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 
 import { projection } from "./camera.js";
 import { PIXEL_8A_PORTRAIT } from "./helpers/phone.js";
+import { TUTOR_ID, tutorHow, tutorSaid } from "./helpers/tutorial.js";
 
 /**
  * Phones are welcome (#3782): a Pixel 8a is offered the tutorial after the
@@ -27,11 +28,23 @@ test("a phone learns to walk with a tap (#3782)", async ({ page }) => {
 
   const frame = page.locator(".tutorial-frame");
   await expect(frame).toHaveCount(1, { timeout: 30_000 });
-  await expect(frame.locator(".tutorial-how")).toHaveText("Tap the ground to walk there.");
+  await expect(tutorHow(page)).toHaveText("Tap the ground to walk there.");
+  // The tutor's line shows with the chat closed, then fades like any line
+  // (#4486); the hint repeats it every 10 s, so each wait spans a repeat.
+  const chat = page.locator("#viewport > .chat");
+  await expect(chat).not.toHaveClass(/\bis-open\b/);
+  // A faded line is see-through, which Playwright still counts as visible.
+  const row = chat.locator(`.chat-line[data-from="${TUTOR_ID}"]`).last();
+  await expect(async () => {
+    await expect(tutorSaid(page)).toBeVisible({ timeout: 1000 });
+    await expect(row).not.toHaveClass(/\bis-faded\b/, { timeout: 1000 });
+  }).toPass({ timeout: 15_000 });
+  await expect(row).toHaveClass(/\bis-faded\b/, { timeout: 15_000 });
+  await expect(chat).not.toHaveClass(/\bis-open\b/);
   await expect(frame).toHaveAttribute("data-mark", /^-?\d+,-?\d+$/);
   const [x = 0, y = 0] = ((await frame.getAttribute("data-mark")) ?? "").split(",").map(Number);
   const stage = page.locator("#viewport");
-  const said = frame.locator(".tutorial-said");
+  const said = tutorSaid(page);
   // The praise stands 2.5 s only, then the next station's intro: either is past the walk.
   const walked = /Nice stride! You're a natural\.|Look north!/;
   // The camera may still be easing in on a slow runner, which makes one
@@ -138,12 +151,12 @@ test("a phone climbs down under the ledge with a long-press (#3878)", async ({ p
     await page.touchscreen.tap(at.x, at.y);
     await expect(frame).not.toHaveAttribute("data-mark-layer", upper, { timeout: 3_000 });
   }).toPass({ timeout: 180_000 });
-  await expect(frame.locator(".tutorial-how")).toHaveText(
+  await expect(tutorHow(page)).toHaveText(
     "Tap where to stand. Press and hold picks the ground below.",
   );
 
   // Held still 600 ms on the mark: the walk goes under the ledge, not onto it.
-  const said = frame.locator(".tutorial-said");
+  const said = tutorSaid(page);
   // The praise stands 2.5 s only, then station 10's intro: either is past the climb.
   const climbed = /Two layers, one spot\. You read the ground now\.|Steps join layers\./;
   const cdp = await page.context().newCDPSession(page);

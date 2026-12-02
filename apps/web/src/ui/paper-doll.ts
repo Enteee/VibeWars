@@ -6,7 +6,6 @@ import {
   type ArmorSlot,
   type EquippedRune,
   type InsigniaId,
-  type ProfessionId,
   type RuneEffect,
   type WeaponSetIndex,
 } from "@vibewars/game-core";
@@ -25,6 +24,8 @@ import {
   setRune,
   type RuneChoice,
 } from "./gear-editor.js";
+import { professionGlyphTint } from "../render/profession-colours.js";
+import { cssColour } from "./character-preview.js";
 import { gearIconImg, insigniaIcon, runeIcon } from "./icons.js";
 import { button, h, syncList } from "./kit.js";
 import { HELD, PAPER_DOLL_ANCHORS, PAPER_DOLL_SIZE } from "./paper-doll-figure.js";
@@ -70,20 +71,6 @@ const PIECE_NUMBER: Readonly<Record<ArmorSlot, string>> = {
   hands: "③",
   legs: "④",
   feet: "⑤",
-};
-
-/** The figure takes the primary's colour, the colour of its icon (scripts/assets/icon-kit.mjs). */
-const PROFESSION_TINT: Readonly<Record<ProfessionId, string>> = {
-  warrior: "#e3b341",
-  ranger: "#8fd36b",
-  monk: "#9ecbff",
-  necromancer: "#3fb68b",
-  mesmer: "#e87fd0",
-  elementalist: "#ff6e5a",
-  assassin: "#c0405e",
-  ritualist: "#a9e5e0",
-  paragon: "#f0883e",
-  dervish: "#c9a27e",
 };
 
 /** The figure (#2058); the stylesheet draws it, and tints it through it as a mask. */
@@ -470,7 +457,10 @@ export function mountPaperDoll(context: PaperDollContext): PaperDoll {
     isOpen: () => open !== undefined,
     close,
     update(character) {
-      figure.style.setProperty("--tint", PROFESSION_TINT[character.primaryProfession]);
+      figure.style.setProperty(
+        "--tint",
+        cssColour(professionGlyphTint(character.secondaryProfession)),
+      );
 
       for (const piece of pieces) {
         const worn = character.equipment.armor[piece.slot];

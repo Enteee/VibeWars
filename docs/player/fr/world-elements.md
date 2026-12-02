@@ -72,18 +72,29 @@ Certaines portes s'ouvrent plutôt avec une **plaque de pression** : un
 disque de pierre qui s'enfonce et prend la couleur du laiton tant que
 quelqu'un se tient dessus. La porte se ferme quand le dernier en descend, et
 sa plaque la rouvre une demi-seconde plus tard. Certaines
-plaques ne répondent qu'à une seule équipe.
+plaques ne répondent qu'à une seule équipe : une telle plaque porte la
+forme et la couleur de cette équipe, et la porte qu'elle ouvre montre la
+même forme.
+
+Un **levier caché** n'est pas là au départ : personne ne peut le voir, le
+cibler ni l'actionner tant que quelque chose dans le match ne l'a pas
+révélé. Il sort alors du sol et fonctionne comme n'importe quel autre
+levier.
 
 ## Portails
 
 Entre dans un **portail** et tu apparais aussitôt à sa sortie. Un portail ne
 va que dans un sens. Un portail actif est un cercle de pierres runiques
-autour d'un tourbillon couleur aqua ; un portail éteint est une coupe sombre
+autour d'un tourbillon lumineux, et sa sortie luit de la même couleur :
+sur une carte à plusieurs portails, tu sais ainsi quelle sortie va avec
+quel portail. Un portail éteint est une coupe sombre
 entourée d'un anneau gris en pointillés, et un levier peut l'allumer. À ton
 arrivée, un éclat blanc et un anneau qui s'élargit marquent le moment. Après
 un saut, aucun portail ne te reprend pendant quelques secondes : tu ne peux
 donc pas rebondir aussitôt en arrière ; n'importe qui d'autre peut toujours
-passer.
+passer. Pendant que tu attends, les portails te paraissent ternes, avec un
+fin arc qui se remplit autour de chacun ; quand il se referme, ils te
+reprennent.
 
 ## Portes miroitantes et murs fissurés
 
@@ -100,6 +111,12 @@ la différence des murs gris-bleu qui ne cassent jamais. Fais un clic droit
 dessus, puis attaque-le ou frappe-le avec une compétence de dégâts. Sa barre
 de vie s'affiche tant que tu le pointes ou le cibles ; les fissures
 s'étendent à mesure qu'il faiblit, et il finit en gravats.
+
+Une **statue** est une silhouette de pierre pâle sur un socle plus sombre.
+Elle ne se fissure ni ne tombe jamais, mais chaque coup porté compte.
+Certaines portes ne s'ouvrent que si deux statues ou plus sont toutes
+frappées à quelques secondes d'intervalle, et une fois ouvertes, elles
+restent ouvertes.
 
 ## Hauteurs
 
@@ -123,12 +140,12 @@ ne change ni ta portée ni tes dégâts.
 
 ## Tunnels
 
-![Vu d'en haut, une jointure à grilles marque un tunnel ; l'anneau en pointillés est un joueur dedans](../img/layers-tunnel.png)
+![Alt enfoncée, une ligne montre où passe un tunnel ; l'anneau en pointillés est un joueur dedans](../img/layers-tunnel.png)
 
-Certains passages courent sous terre. Vu d'en haut, un joint encastré
-percé de fentes de grille marque par où passe l'un d'eux, et les
-lumières à ses deux bouts sont assorties : descends près d'une lumière
-chaude et tu ressors près d'une lumière chaude.
+Certains passages courent sous terre. Maintiens **Alt**, ou garde le
+doigt appuyé sur un écran tactile, pour voir par où ils passent. Les
+lumières aux deux bouts d'un tunnel sont assorties : descends près d'une
+lumière chaude et tu ressors près d'une lumière chaude.
 
 ## Météo et ambiance
 

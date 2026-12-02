@@ -1,5 +1,5 @@
 import { STARTER_BUILDS } from "@vibewars/game-core";
-import type { MatchRecordTeam } from "@vibewars/game-protocol";
+import type { MatchRecordPlayer, MatchRecordTeam } from "@vibewars/game-protocol";
 import { MATCH_RECORD_VERSION, recordTemplate, type MatchRecord } from "@vibewars/game-session";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -292,39 +292,174 @@ describe("the Matches page (#2532)", () => {
     expect(note.textContent).toBe(t("matches.offline"));
   });
 
-  it("shows a record as one line: mode, each player's profession, winner, map, duration, when, badge (#2585)", () => {
+  it("shows a record as one line: kind icon, map, duration, when, badge; no teams (#2585, #4419)", () => {
     const { root } = render();
     hear("a");
     const [row] = root.all("match-row");
     expect(root.one("matches-note").hidden).toBe(true);
-    expect(row?.one("match-mode").textContent).toBe("Random Arena");
-    expect(row?.one("match-when").textContent).toBe(t("matches.minutesAgo", { count: 2 }));
+    // The kind is the row's icon, not its text (#4419).
+    expect(row?.all("match-mode")).toEqual([]);
+    expect(row?.one("match-row-head").children.map((each) => each.textContent)).not.toContain(
+      "Random Arena",
+    );
+    expect(row?.one("match-when-long").textContent).toBe(t("matches.minutesAgo", { count: 2 }));
+    // A phone's row has the short form (#4504).
+    expect(row?.one("match-when-short").textContent).toBe(
+      t("matches.minutesAgoShort", { count: 2 }),
+    );
     expect(row?.one("match-duration").textContent).toBe("5:05");
     const badge = row?.one("match-host-reported");
     expect(badge?.title).toBe(t("matches.hostReportedTitle"));
-    const teams = row?.all("match-team") ?? [];
-    expect(teams.map((team) => team.className)).toEqual(["match-team is-winner", "match-team"]);
-    expect(row?.one("match-result").textContent).toBe(t("matches.wonLeft"));
-    const icons = teams.map((team) => team.all("match-player-icon"));
-    expect(icons.map((team) => team.length)).toEqual([1, 1]);
-    expect(icons[0]?.[0]?.title).toMatch(/^Ann \[VIBE\]: \S/);
-    expect(icons[1]?.[0]?.title).toMatch(/^Elementalist Bot \(bot\): \S/);
-    expect(icons[0]?.[0]?.src).not.toBe("");
-    // No team card and no names until the row is opened.
+    // A match you did not play has a winner the opened row names (#4419).
+    expect(row?.all("match-result")).toEqual([]);
+    // No teams, no team card and no names until the row is opened.
+    expect(row?.all("match-team")).toEqual([]);
     expect(row?.all("play-card")).toHaveLength(0);
     expect(row?.all("match-player-name")).toHaveLength(0);
   });
 
-  it("marks a draw, and no team the winner; a second team's win points right", () => {
+  it("marks a draw on the row of a match you did not play (#4419)", () => {
     const { root } = render();
     hear("a", { ...RECORD, winningTeam: null });
     expect(root.one("match-result").textContent).toBe(t("matches.draw"));
-    expect(root.all("match-team").map((team) => team.className)).toEqual([
-      "match-team",
-      "match-team",
-    ]);
-    hear("b", { ...RECORD, endedAt: RECORD.endedAt + 1, winningTeam: 1 });
-    expect(root.all("match-result")[0]?.textContent).toBe(t("matches.wonRight"));
+  });
+
+  describe("the closed row's players (#4504)", () => {
+    const human = (key: string, template = played(0)): MatchRecordPlayer => ({
+      name: `Player ${key}`,
+      guildTag: null,
+      bot: false,
+      pubkey: key.repeat(64),
+      template,
+    });
+    const bot: MatchRecordPlayer = {
+      name: "Bot",
+      guildTag: null,
+      bot: true,
+      pubkey: null,
+      template: played(1),
+    };
+    const team = (...players: MatchRecordPlayer[]): MatchRecordTeam => ({ players });
+    /** The row's groups and dividers, as class names, in order. */
+    const shape = (row: FakeElement): string[] =>
+      row.one("match-row-players").children.map((child) => child.className);
+
+    it("puts the winners first, then a divider and the losers, whichever team won", () => {
+      const { root } = render();
+      hear("a", {
+        ...RECORD,
+        winningTeam: 1,
+        teams: [team(human("a"), bot), team(human("b"), human("c"))],
+      });
+      const row = root.one("match-row-head");
+      expect(shape(row)).toEqual([
+        "match-players is-winner",
+        "match-split",
+        "match-players is-loser",
+      ]);
+      const [winners, losers] = row.all("match-players");
+      expect(winners?.attributes.get("aria-label")).toBe(t("matches.winners"));
+      expect(losers?.attributes.get("aria-label")).toBe(t("matches.losers"));
+      expect(row.one("match-split").attributes.get("aria-hidden")).toBe("true");
+      // A bot is no unit: one human lost, two won.
+      expect(winners?.all("match-unit")).toHaveLength(2);
+      expect(losers?.all("match-unit")).toHaveLength(1);
+    });
+
+    it("shows each player's signet alone, no profession icon, no name and no title (#4520)", () => {
+      const { root } = render();
+      hear("a");
+      const row = root.one("match-row-head");
+      const [unit] = row.all("match-unit");
+      expect(unit?.children.map((child) => child.className)).toEqual(["signet"]);
+      expect(row.all("match-player-icon")).toEqual([]);
+      expect(row.all("match-player-name")).toEqual([]);
+      expect(row.all("match-unit").every((each) => each.title === "")).toBe(true);
+    });
+
+    it("keeps a draw's teams in order, nobody won", () => {
+      const { root } = render();
+      hear("a", { ...RECORD, winningTeam: null, teams: [team(human("a")), team(human("b"))] });
+      const row = root.one("match-row-head");
+      expect(shape(row)).toEqual(["match-players", "match-split", "match-players"]);
+      expect(row.all("match-players").map((group) => group.attributes.get("aria-label"))).toEqual([
+        t("matches.teamN", { n: 1 }),
+        t("matches.teamN", { n: 2 }),
+      ]);
+    });
+
+    it("keeps an unfinished match's teams in order, whatever its winning team says", async () => {
+      kept = [{ ...KEPT, ended: { ...KEPT.ended, winningTeam: 0, endReason: "host-left" } }];
+      const { root } = render();
+      await historyRead();
+      root.one("match-chip-mine").click();
+      // Team 2's bots are no units, and its group stays, empty, past the divider.
+      expect(shape(root.one("match-row-head"))).toEqual([
+        "match-players",
+        "match-split",
+        "match-players",
+      ]);
+    });
+
+    it("puts both of three teams' losers together, after the winner (#2684)", () => {
+      const { root } = render();
+      hear("a", {
+        ...RECORD,
+        winningTeam: 2,
+        teams: [team(human("a")), team(human("b")), team(human("c"), human("d"))],
+      });
+      const row = root.one("match-row-head");
+      expect(shape(row)).toEqual([
+        "match-players is-winner",
+        "match-split",
+        "match-players is-loser",
+      ]);
+      expect(row.all("match-players").map((group) => group.all("match-unit").length)).toEqual([
+        2, 2,
+      ]);
+    });
+
+    it("shows a build it can't read as its signet, as any other (#4520)", () => {
+      const { root } = render();
+      hear("a", { ...RECORD, teams: [team(human("a", "not a template")), team(bot)] });
+      const [unit] = root.one("match-row-head").all("match-unit");
+      expect(unit?.children.map((child) => child.className)).toEqual(["signet"]);
+    });
+
+    it("steps a side through 1, 2, 4 and 8 with the row's width, then +N for the rest", () => {
+      const { root } = render();
+      const many = (count: number, key: string): MatchRecordPlayer[] =>
+        Array.from({ length: count }, () => human(key));
+      hear("a", {
+        ...RECORD,
+        winningTeam: 0,
+        teams: [team(...many(6, "a")), team(...many(5, "b")), team(...many(5, "c"))],
+      });
+      const [winners, losers] = root.one("match-row-head").all("match-players");
+      const steps = (group: typeof winners, className: string): (string | undefined)[] =>
+        group?.all(className).map((each) => each.attributes.get("data-step")) ?? [];
+      expect(steps(winners, "match-unit")).toEqual(["0", "1", "2", "2", "3", "3"]);
+      expect(winners?.all("match-more").map((more) => more.textContent)).toEqual([
+        "+5",
+        "+4",
+        "+2",
+      ]);
+      expect(steps(winners, "match-more")).toEqual(["0", "1", "2"]);
+      // Ten losers: at most eight shown, and a count at every step.
+      expect(losers?.all("match-unit")).toHaveLength(8);
+      expect(losers?.all("match-more").map((more) => more.textContent)).toEqual([
+        "+9",
+        "+8",
+        "+6",
+        "+2",
+      ]);
+    });
+
+    it("shows nothing for a match of bots only", () => {
+      const { root } = render();
+      hear("a", { ...RECORD, teams: [team(bot), team(bot)] });
+      expect(root.one("match-row-head").all("match-row-players")).toEqual([]);
+    });
   });
 
   it("puts a record heard live at the top when it is the newest", () => {
@@ -332,7 +467,7 @@ describe("the Matches page (#2532)", () => {
     hear("old", { ...RECORD, endedAt: RECORD.endedAt - 600 });
     hear("new");
     hear("older", { ...RECORD, endedAt: RECORD.endedAt - 3600 });
-    expect(root.all("match-when").map((when) => when.textContent)).toEqual([
+    expect(root.all("match-when-long").map((when) => when.textContent)).toEqual([
       t("matches.minutesAgo", { count: 2 }),
       t("matches.minutesAgo", { count: 12 }),
       t("matches.hoursAgo", { count: 1 }),
@@ -379,18 +514,6 @@ describe("the Matches page (#2532)", () => {
     expect(root.all("match-detail")).toHaveLength(0);
   });
 
-  it("says a build it cannot read is unreadable", () => {
-    const { root } = render();
-    const [ann, bot] = [RECORD.teams[0]?.players[0], RECORD.teams[1]];
-    if (ann === undefined || bot === undefined) {
-      return;
-    }
-    hear("a", { ...RECORD, teams: [{ players: [{ ...ann, template: "!!!" }] }, bot] });
-    expect(root.one("match-player-icon").title).toBe(
-      t("matches.playerBuild", { player: "Ann [VIBE]", build: t("matches.buildUnreadable") }),
-    );
-  });
-
   it("puts the winner's tab first and opens it, keeping each team's number (#2637)", () => {
     const { root } = render();
     hear("a", { ...PAIRS, winningTeam: 1 });
@@ -414,17 +537,16 @@ describe("the Matches page (#2532)", () => {
   it("draws a signet for each human and none for a bot (#2739)", () => {
     const { root } = render();
     hear("a");
-    const teams = root.all("match-team");
-    expect(teams[0]?.all("signet")).toHaveLength(1);
-    expect(teams[1]?.all("signet")).toHaveLength(0);
     root.one("match-row-head").click();
     const detail = root.one("match-detail");
     const headings = detail.all("match-player-heading");
     expect(headings[0]?.title).toBe("Ann [VIBE]");
     expect(headings[0]?.all("signet")).toHaveLength(1);
+    detail.all("match-tab")[1]?.click();
+    expect(root.one("match-detail").one("match-player-heading").all("signet")).toHaveLength(0);
   });
 
-  it("shows three teams: on the row, and a tab each, the winner's first (#2684)", () => {
+  it("shows three teams a tab each, the winner's first (#2684)", () => {
     const { root } = render();
     const third = {
       players: [
@@ -432,15 +554,6 @@ describe("the Matches page (#2532)", () => {
       ],
     };
     hear("a", { ...RECORD, teams: [...RECORD.teams, third], winningTeam: 2 });
-    expect(root.all("match-team").map((team) => team.className)).toEqual([
-      "match-team",
-      "match-team",
-      "match-team is-winner",
-    ]);
-    expect(root.all("match-result").map((mark) => mark.textContent)).toEqual([
-      t("matches.versus"),
-      t("matches.versus"),
-    ]);
     root.one("match-row-head").click();
     expect(
       root
@@ -629,6 +742,19 @@ describe("the Matches page (#2532)", () => {
     expect(rows[0]?.one("match-row-head").children[0]?.className).toBe("match-kind-icon");
   });
 
+  it("names the kind on the row's icon, and leaves a chip's icon to its label (#4419)", () => {
+    const { root } = render();
+    hear("a");
+    const icon = root.one("match-row").one("match-kind-icon");
+    expect(icon.attributes.get("role")).toBe("img");
+    expect(icon.attributes.get("aria-label")).toBe("Random Arena");
+    expect(icon.title).toBe("Random Arena");
+    expect(icon.attributes.get("aria-hidden")).toBeUndefined();
+    const chip = root.one("match-chip").one("match-kind-icon");
+    expect(chip.attributes.get("aria-hidden")).toBe("true");
+    expect(chip.attributes.get("role")).toBeUndefined();
+  });
+
   it("filters by kind AND size, toggling aria-pressed, and says when nothing fits (#2741)", () => {
     const { root } = render();
     hear("a");
@@ -721,12 +847,10 @@ describe("the Matches page (#2532)", () => {
     expect(mine.attributes.get("aria-pressed")).toBe("true");
     const rows = root.all("match-row");
     expect(rows.map((row) => row.attributes.get("data-kind"))).toEqual(["team-arena"]);
-    // Never published, so not marked as the host's report; "You" on your team.
+    // Never published, so not marked as the host's report; your result on the row (#4419).
     expect(rows[0]?.all("match-host-reported")).toEqual([]);
-    const teams = rows[0]?.all("match-team") ?? [];
-    expect(teams.map((team) => team.all("match-you").length)).toEqual([0, 1]);
-    expect(rows[0]?.one("match-you").textContent).toBe(t("matches.you"));
-    expect(rows[0]?.one("match-when").textContent).toBe(t("matches.hoursAgo", { count: 1 }));
+    expect(rows[0]?.one("match-result").textContent).toBe(t("matches.lost"));
+    expect(rows[0]?.one("match-when-long").textContent).toBe(t("matches.hoursAgo", { count: 1 }));
     expect(rows[0]?.one("match-duration").textContent).toBe("2:05");
 
     mine.click();
@@ -762,10 +886,7 @@ describe("the Matches page (#2532)", () => {
     root.one("match-chip-mine").click();
     const rows = root.all("match-row");
     expect(rows).toHaveLength(1);
-    expect(rows[0]?.one("match-result").textContent).toBe(t("matches.versus"));
-    expect(
-      rows[0]?.all("match-team").filter((team) => team.className.includes("is-winner")),
-    ).toEqual([]);
+    expect(rows[0]?.one("match-result").textContent).toBe(t("matches.unfinished"));
     root.one("match-row-head").click();
     expect(root.one("match-detail-summary").textContent).toBe(
       t("matches.endSummary", { reason: t("matches.endHostLeft"), duration: "2:05" }),
@@ -871,6 +992,18 @@ describe("a match's relative time (#2532)", () => {
     expect(relativeTime(now - 2 * 3600, now)).toBe(t("matches.hoursAgo", { count: 2 }));
     expect(relativeTime(now - 3 * 86_400, now)).toBe(t("matches.daysAgo", { count: 3 }));
     expect(relativeTime(now + 60, now)).toBe(t("matches.justNow"));
+  });
+
+  it("has a short form for a phone's row (#4504)", () => {
+    const now = 1_000_000;
+    expect(relativeTime(now - 30, now, "short")).toBe(t("matches.justNowShort"));
+    expect(relativeTime(now - 125, now, "short")).toBe(t("matches.minutesAgoShort", { count: 2 }));
+    expect(relativeTime(now - 2 * 3600, now, "short")).toBe(
+      t("matches.hoursAgoShort", { count: 2 }),
+    );
+    expect(relativeTime(now - 3 * 86_400, now, "short")).toBe(
+      t("matches.daysAgoShort", { count: 3 }),
+    );
   });
 });
 

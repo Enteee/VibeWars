@@ -6,9 +6,11 @@ laga. Kamu tidak perlu akun dan tidak perlu memasang apa pun: game berjalan di
 tab browser ini. Mainkan dengan keyboard dan mouse, atau dengan sentuhan di
 ponsel atau tablet: lihat [Sentuh](controls.md#sentuh).
 
+Tanpa akselerasi grafis perangkat keras, arena digambar tanpa cahaya dan bayangannya, agar tetap lancar.
+
 ## Tutorial
 
-Saat pertama kali kamu membuka VibeWars, game ini menawarkan tutorial singkat: berjalan melewati ngarai yang mengajarimu bergerak dan bertarung. Lalu tutorial berlanjut di menu, selangkah demi selangkah: ubah spesialisasi karaktermu, buat tim berisi dua, lihat kegunaan setiap mode, dan masukkan tim itu ke antrean untuk pertandingan 2v2 pertama di Arena Tim. Selama satu langkah menunjuk sebuah kontrol, sisa menu diredupkan. Kamu bisa melewati tutorial kapan saja dengan **Lewati tutorial**. Kamu bisa memainkannya lagi kapan saja lewat **Bantuan → Ulangi tutorial**, di menu.
+Saat pertama kali kamu membuka VibeWars, game ini menawarkan tutorial singkat: berjalan melewati ngarai yang mengajarimu bergerak dan bertarung. Lalu tutorial berlanjut di menu, selangkah demi selangkah: ubah spesialisasi karaktermu, buat tim berisi dua, lihat kegunaan setiap mode, dan masukkan tim itu ke antrean untuk pertandingan 2v2 pertama di Arena Tim. Selama satu langkah menunjuk sebuah kontrol, sisa menu diredupkan. Kamu bisa melewati tutorial kapan saja dengan **Lewati tutorial**. Kamu bisa memainkannya lagi kapan saja lewat **Bantuan → Ulangi tutorial**, di menu. Perjalanan di ngarai berakhir dengan pertarungan terakhir yang berlangsung paling lama dua menit. Jika sampai saat itu tidak ada yang menang, pertarungan berakhir seri.
 
 ## Rel mode
 
@@ -35,6 +37,7 @@ paling akhir: sebuah build PvX, dinamai sesuai build itu.
 2. Pilih **profesi utama**, yaitu jati diri utama karaktermu, dan
    **profesi kedua**, yang meminjamkan skill-skillnya tapi tidak atribut
    utamanya.
+   Di mana pun karakter ditampilkan, dalam pertandingan, menu, atau HUD, ikon profesinya adalah ikon profesi utamanya dengan warna profesi keduanya, atau pucat jika tidak punya.
 3. Isi **bar skill** dengan delapan skill dari perpustakaan skill.
 4. Bagikan **poin atribut**-mu. Sebuah atribut membuat skill yang
    memakainya lebih kuat; angka-angka di deskripsi skill berubah seiring
@@ -104,7 +107,7 @@ dan dua orang lain sampai **Tampilkan semua**.
 
 Kamu selalu berada di sebuah lobi: sejak halaman dibuka, kamu menjadi host
 lobimu sendiri. Lobi adalah party-mu: **Lobi** di bilah atas, di antara
-Opsi dan Musik, membuka jendela berisi link undangan, Buka/Tertutup dan
+Papan peringkat dan Musik, membuka jendela berisi link undangan, Buka/Tertutup dan
 Keluar, serta daftar siapa saja yang ada di dalamnya; lencananya menghitung jumlah mereka.
 
 - **Undang:** tekan **Salin link undangan** di jendela Lobi lalu kirim
@@ -165,7 +168,8 @@ peta, dan host-nya memilih satu di atas tim. **Build Tim**-mu hanya ada di **Pem
 satu pun sebelum lobi. Di **Game Host**, saat host memulai, lobi
 membuka [Lobi Tim](modes.md#lobi-tim): usulkan Build Tim di sana,
 klik sebuah kartu, yang menampilkan senjata dan skill setiap anggota, untuk memilih
-salah satunya, lalu klik sebuah kursi untuk mengambil salah satu karakternya. Kursi menampilkan
+salah satunya, atau pilih **Tim preset acak**, lalu klik sebuah kursi untuk mengambil salah satu
+karakternya. Setiap langkah menunggu sampai semua pemain melakukannya. Kursi menampilkan
 pemain dan profesi mereka; nama karakter tampil di dalam laga.
 
 Di **Arena Tim** (2, 4 atau 8 per sisi, sesuai **Ukuran tim** host),
@@ -186,7 +190,9 @@ party keluar dari antrean. Selama belum ada tim lain yang datang, jendela
 cincin menghitung mundur 30 detik menuju **pemanasan** di tombolnya, **Mulai pemanasan sekarang**: laga di
 lobimu sendiri melawan tim bot preset acak. Pemanasan tidak dihitung sama
 sekali, tanpa rating dan tanpa Riwayat pertandingan, dan kalian tetap di
-antrean sepanjang waktu: sebuah label di laga mengatakannya. Pemanasan
+antrean sepanjang waktu: ☰ di laga berubah menjadi cincin berputar yang
+mengatakannya, dan host menemukan **Keluar Antrean** paling atas di
+daftarnya. Pemanasan
 berganti pemanasan sampai tim ditemukan; lalu pemanasan langsung berakhir
 dan kalian menuju laga kalian. Host bisa menekan **Mulai pemanasan sekarang**
 alih-alih menunggu; tamu melihat tombol itu berwarna abu-abu. Tidak ada pemanasan di
@@ -204,8 +210,10 @@ menggantinya. Kalau dikosongkan, kamu bermain sebagai `Player`. Ketik **Tag guil
 atau angka di sebelahnya, dan semua orang melihatnya setelah namamu, misalnya
 `Ente [VIBE]`. Begitu tag diisi, perancang **Jubah guild** muncul di
 bawahnya: pilih warna jubah dan pinggiran apa saja, gambar sebuah lambang, dan tubuhmu
-memakai jubah itu di setiap laga: jubah terlipat menjadi pita tipis di tepi tubuhmu saat
-kamu berdiri dan berkibar di belakangmu saat kamu bergerak. Lambangnya tampil di
+memakai jubah itu di setiap laga: jubah tergantung dari bahumu saat
+kamu berdiri, sedikit berayun tertiup angin, berkibar di belakangmu saat kamu bergerak,
+makin jauh makin cepat kamu melaju, berputar belakangan saat kamu berbelok, dan
+terayun ke depan saat kamu berhenti. Lambangnya tampil di
 punggung jubah setiap kali sosokmu berbalik membelakangi kamera. Karakter-karaktermu di
 menu juga menampilkannya. **Tanpa jubah** melepasnya. Warna yang terlalu dekat dengan biru timmu atau merah lawanmu digeser sedikit menjauh darinya saat digambar, supaya tidak ada jubah yang mirip sebuah tim.
 

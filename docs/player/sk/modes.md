@@ -32,6 +32,19 @@ cieľ mimo obrazovky alebo pod HUD obrysovú šípku na okraji
 obrazovky: stojan alebo svätyňa vo farbe svojho vlastníka, sivá, ak nikomu
 nepatrí, oltár v zlatej. Vyplnená šípka hráča sa kreslí cez ňu.
 
+Na bojisku každý cieľ ukazuje svoj stav. Vlajka je zástava vo farbe svojho
+tímu s tvarom svojho tímu; relikvia je kamenná urna, ktorej drahokam svieti
+vo farbe nositeľa, s tvarom jeho tímu na urne. Nositeľ má pod sebou kruh vo
+farbe svojho tímu a položená vlajka alebo relikvia leží na boku v pulzujúcom
+kruhu. Stojan na vlajku je zo sivého kameňa, kým je prázdny; keď ho niekto
+drží, jeho objímky žiaria vo farbe držiteľa a oblúk okolo neho sa plní v
+smere hodinových ručičiek k dvojminútovej posile. Vrch oltára je sivý, kým
+ho nikto nedrží, a žiari vo farbe držiteľa s tvarom držiteľa vpredu.
+Svätyňa vzkriesenia každého tímu žiari v jeho farbe a tvare. Kruh vyšľahne
+zo stojana, keď sa jeho oblúk naplní, z oltára, keď sa zmení jeho držiteľ,
+a zo svätyne, keď vráti svojich mŕtvych. Ak máš v systéme zapnutý obmedzený
+pohyb, nič sa nehojdá, nedýcha ani nebliká.
+
 Zápas sa začína s každým tímom drženým spolu v jeho štartovej oblasti: môžeš v nej chodiť kamkoľvek a použiť akúkoľvek schopnosť, takže si pred otvorením brán priprav očarovania, postoje, duchov alebo ochrany; druhý tím je držaný ďaleko vo svojej vlastnej štartovej oblasti. Energia a zdravie sa počas čakania obnovujú a boti sa pripravujú tiež. Trblietavá stena okolo štartovej oblasti tvojho tímu ukazuje, kam až môžeš dôjsť. Riadok hore počíta hráčov, ktorým sa zápas načítal. Keď sa načíta všetkým, odpočíta 10 sekúnd a zápas sa začne, a s ním aj jeho čas. Na hráča, ktorému sa zápas nenačítal ani po 20 sekundách, sa nečaká: odpočítavanie začne bez neho a pripojiť sa môže aj neskôr.
 
 ## Anihilácia
@@ -260,8 +273,10 @@ sa len vyprázdni späť na neutrálnu. Svätyňa, ktorú vlastní iný tím, sa
 vyprázdni na neutrálnu a potom naplní pre teba, takže jej obsadenie trvá dvakrát
 tak dlho. Odíď
 a jej postup zostane tam, kde bol; svätyňa, ktorú vlastníš, zostáva tvoja,
-kým ju nepriateľ neobsadí. Svätyne sa na kompase zobrazujú ako □ vo
-farbe vlastníka.
+kým ju nepriateľ neobsadí. Svätyne sa na kompase zobrazujú ako □ vo farbe
+vlastníka a blikajú vo farbe dobyvateľa, kým sa niektorá obsadzuje. Mimo
+obrazovky na každú ukazuje šípka na okraji so značkou vlastníka a tým, ako
+ďaleko je obsadená.
 
 Každých 30 sekúnd získa každá svätyňa, ktorú tvoj tím vlastní, bod a oznámenie
 so zvukom ohlási, čo každá strana získala. Každých 60 sekúnd času zápasu vstanú mŕtvi tvojho tímu pri svätyni tvojej základne s plným zdravím a energiou, aj keď tam stojí nepriateľ, pokiaľ ich morálka nie je na minime. Výsledková tabuľa odpočítava čas do ďalšej vlny. Každá smrť stojí morálku a prízrak vstáva v tej istej vlne na svojom mieste.
@@ -270,10 +285,19 @@ vyhráš okamžite. Vyhladenie zápas neukončí, ale tím, ktorého hráči vš
 bodoch ten, ktorý drží viac svätýň, potom tím, ktorý bol naposledy v
 samostatnom vedení, a ak taký nikdy nebol, je to remíza. Zabitia nedávajú body.
 
-Každá svätyňa je kruh na zemi vo farbe vlastníka, sivý, kým
-ju nikto nevlastní, s oblúkom okolo, ktorý ukazuje, ako ďaleko je k
-tomu, kto ju berie. Výsledková tabuľa ukazuje body, tvoje ako prvé, a
-čas.
+Každá svätyňa je kamenný podstavec nesúci krištáľovú nádobu, v kruhu
+na zemi, ktorý ukazuje, kde sa státie počíta. Svätyňa, ktorú nikto
+nevlastní, je nerozsvietená sivá v bledom kamennom kruhu. Kým ju tím
+berie, nádoba sa plní odspodu farbou toho tímu, stúpa z nej lúč
+svetla a oblúk okolo kruhu ukazuje, ako ďaleko je; vyčerpávanie ju
+vyprázdňuje rovnako. Keď sa tímy na nej navzájom vyrušia, nič sa
+nehýbe: okraj nádoby a kruh sa zmenia na pruhy ich farieb pod ✕.
+Vlastnená svätyňa žiari farbou vlastníka, pomaly dýcha, s jemnou
+žiarou vnútri svojho kruhu, a vzplanie, keď zmení majiteľa. Farba
+nikdy nie je jediným vodidlom: značka tvojho tímu je ●, nepriateľa ▲
+a tretieho tímu ◆, na prednej strane svätyne, ktorú tím vlastní, a
+nad tou, ktorú berie. Výsledková tabuľa ukazuje body, tvoje ako prvé,
+a čas.
 
 Boti sa rozídu po svätyniach, ktoré tvoj tím ešte nevlastní, a stoja
 na nich, kým nie sú obsadené. Nepriateľ na dostrel kúzla ich
@@ -301,7 +325,7 @@ nad tímami ukazuje len mapy určené pre túto veľkosť a veľkosť, ktorá ma
 presunie lobby na prvú mapu, ktorá sedí. Nikdy neklesne pod počet hráčov
 strany a strana s toľkými hráčmi, aká je veľkosť tímu, už nikoho
 neprijme. Pri 1v1 sú uvedené všetky tvoje postavy, členovia tímov označení
-svojím tímom: kliknutím si jednu vyberieš, alebo počkaj a hraj za svoju aktívnu postavu.
+svojím tímom, tvoja aktívna označená: kliknutím si jednu vyberieš.
 **Odísť** pri tvojom tíme
 ťa z neho odstráni bez opustenia lobby.
 Družina vo fronte ([Nájsť zápas](getting-started.md#hostiť-zápas-alebo-sa-pripojiť)
@@ -312,8 +336,10 @@ Kým je vo fronte, môžeš si prezerať ostatné režimy: družina si ponecháv
 režim a veľkosť, kým neopustí frontu. V Tímovej aréne a GvG hrá družina,
 ktorá čakala 30 s, rozcvičky proti botom, stále vo fronte, kým sa nenájde
 tím ([rozcvičky](getting-started.md#hostiť-zápas-alebo-sa-pripojiť)).
-Každá fáza trvá 30 sekúnd a skončí skôr, len čo sú všetci v tímovom
-lobby pripravení. Hlasovanie a zabratie miesta ťa označia ako pripraveného.
+Keď všetci v družine opustia rozcvičku, skončí a nová sa sama nezačne:
+hostiteľ stlačí **Začať rozcvičku hneď**, aby ste hrali ďalšiu.
+Každá fáza skončí, len čo sú všetci v tímovom lobby pripravení, nech to
+trvá akokoľvek dlho: nijaké hodiny nie sú. Hlasovanie a zabratie miesta ťa označia ako pripraveného.
 
 ![Tímová aréna: šípky veľkosti tímu dole na lište a tím tvojho lobby, ku ktorému sa pridáš](../img/team-arena-1.png)
 
@@ -321,20 +347,23 @@ lobby pripravení. Hlasovanie a zabratie miesta ťa označia ako pripraveného.
 
 **Hlasovanie.** Ktokoľvek zo strany môže navrhnúť tímový build presne takej
 veľkosti, akú má strana, po jednom návrhu. Tvoje tímové buildy sa otvoria zo
-záložky **Tvoje tímové buildy** vpravo: vyhľadávaj ich podľa názvu, kliknutím
-na jeden uvidíš jeho členov, potom **Navrhnúť tento build**; pri tvojom **Stiahnuť
-návrh**. Esc ho zatvorí. Uvedené sú len tvoje tímové buildy tejto veľkosti a
+záložky **Tvoje tímové buildy** vpravo: vyhľadávaj ich podľa názvu a kliknutím na
+jeden ho navrhneš, alebo opätovným kliknutím na tvoj navrhnutý ho stiahneš.
+**Upraviť** vedľa každého ho otvorí v Tvorbe tímov, kým si držíš svoje miesto:
+Uložiť alebo Späť ťa vráti do lobby a uložením tvojho navrhnutého buildu ho znova
+navrhneš taký, aký je teraz. Esc zatvorí panel. Uvedené sú len tvoje tímové buildy tejto veľkosti a
 bez problémov; panel povie, koľko buildov iných veľkostí vynecháva. Každý môže
 hlasovať za jeden z návrhov svojej
-strany, aj za vlastný. Každý návrh je karta
+strany, aj za vlastný, alebo za **Náhodný prednastavený tím**, vždy poslednú
+kartu, aj keď nikto nič nenavrhol. Každý návrh je karta
 ukazujúca každého člena s jeho zbraňami a schopnosťami a
 iniciály toho, kto zaň hlasoval: kliknutím na kartu hlasuješ, kliknutím na inú
 zmeníš hlas; hlas sa nedá vziať späť. Nič sa nenavrhuje za teba: menu len
 vytvára a upravuje tímové buildy. Nový návrh nahradí tvoj starý a
 hlasy zaň sa vynulujú. Vyhráva najviac hlasov. Pri rovnosti rozhoduje hlas
 kapitána: hostiteľ na strane hostiteľa, na druhej ten, kto sa pripojil
-najskôr. Ak sú návrhy a žiadne hlasy, jeden sa vyberie náhodne.
-Bez návrhu hrá strana náhodný prednastavený tím svojej veľkosti, taký,
+najskôr. Inak sa jeden z rovnocenných vyberie náhodne. Ak vyhrá Náhodný
+prednastavený tím alebo strana nemá žiadneho hráča, hrá strana náhodný prednastavený tím svojej veľkosti, taký,
 s akým ťa začína Tvorba tímov; strana s jedným hráčom hrá náhodný štartovací
 build. Družina vo fronte, ktorej tímový plán nie je prijatý (chýbajúce miesto,
 nepovolený build), tiež hrá náhodný prednastavený tím a dozvie sa to pri
@@ -343,12 +372,14 @@ otvorení zápasu. Každá strana si losuje vlastný, takže obe môžu hrať te
 
 **Zabratie.** Postavy vybraného buildu sú miesta, každé s postavou
 držiacou zbrane nad svojimi schopnosťami: kliknutím na voľné miesto
-si ho zaberieš, alebo na iné voľné, aby si sa presunul, kto prv príde, ten prv berie, každý jedno. Kto si nič nezabral, dostane prvé voľné a
+si ho zaberieš, alebo na iné voľné, aby si sa presunul, kto prv príde, ten prv berie, každý jedno. Zaberanie čaká, kým každý hráč nemá miesto, a
 ostatné hrajú boti, pod menom svojej postavy. Potom sa zápas spustí alebo družina
 vo fronte sa zaradí do fronty.
 
 Kto počas tímového lobby odíde, nechá svoju postavu botovi,
-takže strana si zachová veľkosť. Kto sa vtedy pripojí, len sleduje.
+takže strana si zachová veľkosť, a fáza na neho už nečaká. Na toho, kto
+stratí spojenie, sa čaká 30 sekúnd, potom sa počíta, že odišiel. Kto sa
+vtedy pripojí, len sleduje.
 
 Po tímovom zápase z fronty sa víťazi po 20 sekundách sami znova zaradia do
 fronty a porazení (aj pri remíze) sa vrátia do menu; zápas lobby s kódom
@@ -454,9 +485,12 @@ hostiteľ môže niektorý nahlásiť zle; nič ich so zápasom neoveruje.
 
 Pozri si ich na stránke **Zápasy**, pod **Tvorba tímov**: 50 najnovších za posledných 7 dní,
 najnovšie ako prvé, a nové pribúdajú, ako sa hrajú. Riadok je jeden
-riadok: hráči každého tímu ako ikona ich hlavného povolania (názov uvidíš po
-prejdení kurzorom), dva tímy alebo tri, víťaz podčiarknutý a mapa,
-trvanie a kedy. Každý riadok je označený **od hostiteľa**. Kliknutím na jeden
+riadok: ľudia, ktorí hrali, každý ako svoja pečať a ikona hlavného povolania,
+bez mien a bez botov. Víťazi idú prví, podčiarknutí, potom oddeľovač a porazení,
+stlmení; pri remíze sa každý tím zobrazí postupne. Strana s viacerými, než sa
+zmestí, končí **+N** za zvyšok: jeden na stranu na telefóne, viac, ako sa riadok
+rozširuje, až osem. Potom mapa, trvanie a kedy; na telefóne
+zostane trvanie až v otvorenom riadku a kedy sa skráti na 5 min alebo 2 h. Každý riadok je označený **od hostiteľa**. Kliknutím na jeden
 uvidíš tímy, každý na vlastnej záložke, víťaza ako prvého: kartu tímu. **Klonovať** skopíruje tím z
 odohraného zápasu do tvojich tímových buildov, build každého hráča pod
 jeho menom, a otvorí ho. Na strane 1v1 Klonovať uloží build hráča ako novú postavu a otvorí tú, pretože tímový build má 2, 4 alebo 8 členov.

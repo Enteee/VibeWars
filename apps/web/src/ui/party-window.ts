@@ -13,13 +13,14 @@ import {
   setSignet,
   signetElement,
 } from "./player-label.js";
+import { createProfessionGlyph, professionLabel } from "./character-preview.js";
 import { setHidden } from "./dom-write.js";
 import { healthTint, paintHealthTint, type HealthTint } from "./health-tint.js";
 import {
   lostHealthPercent,
   targetHealthPercent,
-  targetProfessionIcons,
-  type ProfessionIcon,
+  targetProfessions,
+  type Professions,
 } from "./hud.js";
 import { skillIcon } from "./icons.js";
 import { pipsElement, renderPips } from "./pips.js";
@@ -45,7 +46,8 @@ export interface PartyRow {
   readonly guildTag: string | undefined;
   /** After the tag (#2702); 0 for none. */
   readonly heroRank: number;
-  readonly professions: readonly ProfessionIcon[];
+  /** As the target frame shows them (#4520); undefined for none. */
+  readonly professions: Professions | undefined;
   /** A lobby's bot (#1194): its name wears the BOT tag. */
   readonly bot: boolean;
   readonly self: boolean;
@@ -72,7 +74,7 @@ function partyRow(player: PlayerSnapshot, self: PlayerSnapshot): PartyRow {
     signet: player.signet,
     guildTag: player.guildTag,
     heroRank: player.heroRank,
-    professions: targetProfessionIcons(player),
+    professions: targetProfessions(player),
     bot: player.bot,
     self: player.sessionId === self.sessionId,
     dead: player.dead,
@@ -289,17 +291,15 @@ function paintRow(elements: RowElements, row: PartyRow, player: PlayerSnapshot, 
     return;
   }
   elements.key = key;
-  const icons = row.professions.map((icon) => icon.name).join(" / ");
-  if (elements.professions.dataset.professions !== icons) {
-    elements.professions.dataset.professions = icons;
+  const { professions } = row;
+  const label =
+    professions === undefined ? "" : professionLabel(professions.primary, professions.secondary);
+  if (elements.professions.dataset.professions !== label) {
+    elements.professions.dataset.professions = label;
     elements.professions.replaceChildren(
-      ...row.professions.map((icon) => {
-        const img = document.createElement("img");
-        img.src = icon.src;
-        img.alt = icon.name;
-        img.title = icon.name;
-        return img;
-      }),
+      ...(professions === undefined
+        ? []
+        : [createProfessionGlyph(professions.primary, professions.secondary)]),
     );
   }
   setSignet(elements.signet, row.signet, SIGNET_ROW_PX);

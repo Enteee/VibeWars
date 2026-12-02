@@ -1028,7 +1028,7 @@ function gothicSlices(
   prop: MapDecor,
   piece: GothicPiece,
 ): readonly (GothicSlice & { readonly points: (shape: number) => Vec2[] })[] {
-  const slices = piece.build(gothicRandom(gothicSeed(prop.kind, prop.variant)));
+  const slices = piece.build(gothicRandom(gothicSeed(prop.kind, prop.variant)), prop.variant);
   const mirror = prop.variant % 2 === 1 ? -1 : 1;
   const wall = piece.mount === "wall";
   const radians = wall ? 0 : (prop.rotation * Math.PI) / 180;

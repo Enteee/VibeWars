@@ -32,6 +32,7 @@ Questi tasti sono fissi:
 
 - **Clic sinistro** sul terreno per camminare fin lì. Senza Shift, il tasto sinistro serve solo a camminare.
 - Nelle mappe con piattaforme rialzate, il clic sinistro porta alla superficie che vedi e **Alt + clic sinistro** al terreno sottostante. Un anello sotto il cursore indica una piattaforma, uno tratteggiato il terreno. Sopra un tunnel, un clic sinistro va al livello in cui sei. **Alt + clic sinistro** non va mai sopra il livello su cui ti trovi: dal terreno va nel tunnel, e in un tunnel resta lì.
+- Tieni premuto **Alt** per vedere i tunnel sotto il terreno.
 
 ![Un anello pieno segna un clic sulla piattaforma, uno tratteggiato un clic sul suolo sottostante](../img/alt-click.png)
 
@@ -58,6 +59,7 @@ Su un telefono o un tablet, in partita e nel campo di allenamento:
   cammina fino a quel punto, oppure bersaglia la base bandiera o la leva su
   cui ti trovi.
 - **Tieni premuto** per camminare fino al terreno sotto una sporgenza o un ponte, come Alt+clic.
+- **Tenere premuto** mostra anche i tunnel sotto il terreno.
 - **Trascina** un dito per guardarti intorno; rilascia e la visuale torna su
   di te. **Pizzica** per zoomare.
 - **Tocca** un'abilità nella barra per usarla sul tuo bersaglio.
@@ -65,6 +67,8 @@ Su un telefono o un tablet, in partita e nel campo di allenamento:
 ## La barra superiore
 
 Fuori dalla partita, la barra superiore contiene **[?]** (questo Aiuto), **⚙** (Opzioni), **Lobby** (il tuo link d'invito, Entra in una lobby, Aperta/Chiusa, Esci e chi c'è nella tua lobby; il badge li conta), **♪** (musica: cosa suona e a che volume), il silenzioso e lo schermo intero. In partita gli stessi pulsanti, tranne Lobby, stanno in **☰** in alto a destra, insieme a **Esci**; **M** continua a silenziare e **F10** continua a uscire anche senza. In una finestra stretta, queste icone e gli altri pulsanti della schermata si raccolgono in **☰**; resta fuori solo il pulsante principale. ⚙ apre Opzioni in una finestra sotto la barra, con la schermata ancora dietro; Esc, × o un clic fuori la chiudono. [?] apre Aiuto allo stesso modo, in una finestra sotto di esso con le sue pagine elencate a sinistra; la partita continua dietro. Aiuto si chiude con la sua ×, con Esc, con un clic fuori o premendo di nuovo [?].
+
+In Chrome o Edge, un Esc breve a schermo intero fa ciò che Esc fa nel gioco; tieni premuto Esc per uscire dallo schermo intero. Negli altri browser Esc ne esce, e ⛶ lo ripristina.
 
 **Condividi un beat con la tua lobby.** Nell'editor del beat (♪, poi **Modifica**), **Condividi in lobby** invia ciò che hai scritto, salvato o no, a tutti gli altri in una lobby che ospiti o a cui ti sei unito tramite link (mai in una trovata dalla coda; al massimo 8 KB, una condivisione ogni dieci secondi). Vedono un badge su ♪, e in **Condivisi con te** nella sua finestra una riga per giocatore, "Ann · Ember Deep", con **Avvia**. Non parte nulla finché non premi Avvia, e solo fuori dalla partita; **Torna alla mia musica** riporta alla tua. Un beat condiviso non viene mai salvato: sparisce quando lasci la lobby o ricarichi.
 

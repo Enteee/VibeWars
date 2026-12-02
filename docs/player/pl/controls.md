@@ -45,6 +45,7 @@ Te klawisze są stałe:
 
 - **Kliknięcie lewym przyciskiem** na ziemi to marsz w to miejsce. Bez Shift lewy przycisk służy tylko do chodzenia.
 - Na mapach z podwyższonymi platformami kliknięcie lewym przyciskiem prowadzi na widoczną powierzchnię, a **Alt + kliknięcie lewym przyciskiem** na ziemię pod nią. Pierścień pod kursorem oznacza platformę, a przerywany pierścień ziemię. Nad tunelem lewe kliknięcie prowadzi na poziom, na którym jesteś. **Alt + lewe kliknięcie** nigdy nie prowadzi wyżej niż poziom, na którym stoisz: z ziemi prowadzi do tunelu, a w tunelu w nim zostaje.
+- Przytrzymaj **Alt**, by zobaczyć tunele pod ziemią.
 
 ![Pełny pierścień oznacza kliknięcie na pomost, przerywany kliknięcie na ziemię pod nim](../img/alt-click.png)
 
@@ -84,6 +85,7 @@ Na telefonie lub tablecie, w meczu i na poligonie:
   Dotknięcie tuż obok postaci nadal ją znajduje. Dotknięcie siebie prowadzi
   w to miejsce albo obiera na cel stojak flagi lub dźwignię, na której stoisz.
 - **Przytrzymaj** palec, by pójść na ziemię pod półką lub mostem, jak Alt+klik.
+- **Przytrzymanie** palca też pokazuje tunele pod ziemią.
 - **Przeciągnij** jednym palcem, aby się rozejrzeć; puść, a widok powoli
   wraca do ciebie. **Ściągnij palce**, aby przybliżać.
 - **Dotknij** umiejętności na pasku, aby użyć jej na swoim celu.
@@ -99,6 +101,8 @@ pozostałe przyciski ekranu chowają się pod **☰**; na wierzchu zostaje tylko
 ⚙ otwiera Opcje jako okno pod paskiem, z ekranem wciąż widocznym za nim; zamyka je Esc, × lub kliknięcie poza oknem.
 [?] otwiera Pomoc tak samo, jako okno pod nim z listą stron po lewej; mecz toczy się za nim dalej.
 Pomoc zamyka jej ×, Esc, kliknięcie poza oknem lub ponowne naciśnięcie [?].
+
+W Chrome lub Edge krótkie Esc na pełnym ekranie robi to, co Esc w grze; przytrzymaj Esc, aby wyjść z pełnego ekranu. W innych przeglądarkach Esc z niego wychodzi, a ⛶ go przywraca.
 
 **Podziel się bitem ze swoim lobby.** W edytorze bitów (♪, potem **Edytuj**)
 **Udostępnij w lobby** wysyła to, co wpisano, zapisane lub nie, wszystkim innym

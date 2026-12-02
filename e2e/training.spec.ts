@@ -52,11 +52,16 @@ async function expectFilledSlots(page: Page, names: readonly string[]): Promise<
  * a wide editor. Motion is reduced: a standing body breathes (#4060), and
  * scorched ground, water and flames move, so only then does a shot of a
  * world nobody moved hold still.
+ * `query` is added to the page URL.
  */
-async function openTraining(page: Page, keymap: Keymap = DEFAULT_KEYMAP): Promise<Locator> {
+async function openTraining(
+  page: Page,
+  keymap: Keymap = DEFAULT_KEYMAP,
+  query = "",
+): Promise<Locator> {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize(WIDE);
-  await page.goto("./");
+  await page.goto(`./${query}`);
   await openRail(page, "Character Builder");
   await page.getByRole("button", { name: "new character" }).click();
   await chooseProfession(page, "primary", "elementalist");
@@ -390,7 +395,8 @@ test("Wilds: a double right click on the lever opens the side room's door, and y
 
 /**
  * Heights opened and walked east from the spawn to the pond's south shore,
- * reduced motion on: what samples its water against its floor (#2985).
+ * reduced motion on: what samples its water against its floor (#2985). Its
+ * lighting is full even on CI's SwiftShader: one e2e drives the light maps (#4432).
  */
 async function walkedToHeightsWater(page: Page): Promise<{
   readonly canvas: Locator;
@@ -401,7 +407,7 @@ async function walkedToHeightsWater(page: Page): Promise<{
     dy: number,
   ) => Promise<[number, number]>;
 }> {
-  const canvas = await openTraining(page);
+  const canvas = await openTraining(page, DEFAULT_KEYMAP, "?lighting=full");
   await page.locator("select.training-scenario").selectOption("heights");
   await expect(page.locator(".training-log")).toContainText("── Heights ──");
   await takeControl(page);

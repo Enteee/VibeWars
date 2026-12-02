@@ -6,6 +6,7 @@ import huUi from "../apps/web/src/i18n/locales/hu/ui.js";
 import idUi from "../apps/web/src/i18n/locales/id/ui.js";
 import { exportBuild } from "../apps/web/src/storage/build-transfer.js";
 import { CHARACTER_SCHEMA_VERSION } from "../apps/web/src/storage/schema.js";
+import { decodeTeamCode } from "../apps/web/src/storage/team-code.js";
 import { defaultEquipmentFor } from "../packages/game-core/src/equipment/loadout.js";
 import { STORAGE_NAMESPACE } from "./helpers/base.js";
 import { filterChip, openLibraryGroup } from "./helpers/library.js";
@@ -613,7 +614,7 @@ test("a new team is stored only on Save, which leaves the editor (#573, #1902)",
 
   // The name is the last crumb, and Save and ⋯ are the bar's only buttons.
   const bar = page.locator("#topbar");
-  await expect(bar.locator("span.topbar-crumb")).toHaveText(["VibeWars", "Team Builder"]);
+  await expect(bar.locator("span.topbar-crumb")).toHaveText(["VibeWars"]);
   await expect(bar.locator(".topbar-crumb").last()).toHaveAttribute("aria-label", "team name");
   await expect(bar.getByRole("textbox", { name: "team name", exact: true })).toBeVisible();
   await expect(bar.getByRole("button", { name: "Back", exact: true })).toHaveCount(0);
@@ -1681,8 +1682,8 @@ test("Share copies a team as one line; pasted on Team Builder it opens unsaved (
   const line = page.getByLabel("team to share");
   await expect(line).toBeFocused();
   const code = await line.inputValue();
-  expect(code).toContain("vibewars.team");
-  expect(code).not.toContain("\n");
+  // An opaque code, not readable JSON (#4491), on one line.
+  expect(code).toMatch(/^VWT:[\w-]+$/);
   await page.keyboard.press("Escape");
   await expect(line).toBeHidden();
 
@@ -1692,7 +1693,9 @@ test("Share copies a team as one line; pasted on Team Builder it opens unsaved (
 
   // On Team Builder, a build code is not a team and is ignored; the team code
   // opens the team unsaved, its members its own (#1452).
-  const build = JSON.stringify((JSON.parse(code) as { members: unknown[] }).members[0]);
+  const build = JSON.stringify(
+    (JSON.parse(decodeTeamCode(code) ?? "") as { members: unknown[] }).members[0],
+  );
   await paste(page.locator(".screen"), build);
   await expect(page.locator(".toast")).toBeHidden();
   await paste(page.locator(".screen"), code);

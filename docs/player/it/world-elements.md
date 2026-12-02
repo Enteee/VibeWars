@@ -68,17 +68,26 @@ Alcuni cancelli si aprono invece con una **piastra a pressione**: un disco
 di pietra che si abbassa e diventa d'ottone mentre qualcuno ci sta sopra.
 Il cancello si chiude quando scende l'ultimo, e la piastra lo riapre mezzo
 secondo dopo. Alcune piastre rispondono a una
-sola squadra.
+sola squadra: una piastra così porta la forma e il colore di quella
+squadra, e il cancello che apre mostra la stessa forma.
+
+Una **leva nascosta** all'inizio non c'è: nessuno può vederla,
+selezionarla o azionarla finché qualcosa nella partita non la rivela.
+Allora emerge dal pavimento e funziona come qualsiasi altra leva.
 
 ## Portali
 
 Entra in un **portale** e compari subito alla sua uscita. Un portale va in
 una sola direzione. Un portale attivo è un cerchio di pietre runiche
-intorno a un vortice color acqua; uno spento è una conca scura con un
+intorno a un vortice luminoso, e la sua uscita brilla dello stesso
+colore, così su una mappa con più portali capisci quale uscita è di
+quale. Uno spento è una conca scura con un
 anello grigio tratteggiato, e una leva può accenderlo. Quando arrivi, un
 lampo bianco e un anello che si allarga segnano il momento. Dopo un salto,
 nessun portale ti riprende per qualche secondo, così non puoi rimbalzare
-subito indietro; chiunque altro può comunque passare.
+subito indietro; chiunque altro può comunque passare. Mentre aspetti, i
+portali ti appaiono spenti, con un arco sottile che si riempie intorno a
+ciascuno; quando si chiude, ti riprendono.
 
 ## Cancelli scintillanti e muri crepati
 
@@ -95,6 +104,11 @@ diversa dai muri grigio-azzurri che non si rompono mai. Fai clic destro su
 di esso, poi attaccalo o colpiscilo con un'abilità che infligge danni. La
 sua barra della salute si vede mentre lo indichi o lo bersagli; le crepe si
 allargano man mano che cede, e alla fine crolla in macerie.
+
+Una **statua** è una figura di pietra chiara su un piedistallo più scuro.
+Non si crepa e non cade mai, ma ogni colpo che riceve conta. Alcuni
+cancelli si aprono solo quando due o più statue vengono colpite tutte a
+pochi secondi l'una dall'altra, e una volta aperti restano aperti.
 
 ## Altezze
 
@@ -117,12 +131,12 @@ alto non cambia la tua gittata né i tuoi danni.
 
 ## Tunnel
 
-![Dall'alto, una giuntura con fessure a grata segna un tunnel; l'anello tratteggiato è un giocatore al suo interno](../img/layers-tunnel.png)
+![Con Alt premuto, una linea mostra dove corre un tunnel; l'anello tratteggiato è un giocatore al suo interno](../img/layers-tunnel.png)
 
-Alcuni passaggi corrono sottoterra. Dall'alto, una fuga incassata con
-fessure a griglia segna dove ne corre uno, e le luci ai suoi due capi si
-corrispondono: scendi accanto a una luce calda e risali accanto a una
-luce calda.
+Alcuni passaggi corrono sottoterra. Tieni premuto **Alt**, o tieni il
+dito su uno schermo touch, per vedere dove corrono. Le luci ai due capi
+di un tunnel si corrispondono: scendi accanto a una luce calda e risali
+accanto a una luce calda.
 
 ## Ponti levatoi, ponti di corda e passaggi nascosti
 

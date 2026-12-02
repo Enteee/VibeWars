@@ -6,9 +6,11 @@ match. Pas de compte, rien à installer : le jeu tourne dans cet onglet du
 navigateur. Joue au clavier et à la souris, ou au toucher sur téléphone ou
 tablette : vois [Tactile](controls.md#tactile).
 
+Sans accélération graphique matérielle, l’arène est dessinée sans ses lumières ni ses ombres, pour rester fluide.
+
 ## Le tutoriel
 
-La première fois que tu ouvres VibeWars, il te propose un court tutoriel : une marche dans un canyon qui t'apprend à te déplacer et à combattre. Il continue ensuite dans le menu, une étape à la fois : change la spécialisation de ton personnage, monte une équipe de deux, découvre à quoi sert chaque mode, puis inscris cette équipe dans la file pour un premier match 2v2 en Arène d'équipe. Tant qu'une étape désigne un contrôle, le reste du menu est assombri. Tu peux passer le tutoriel à tout moment avec **Passer le tutoriel**. Tu peux le rejouer à tout moment depuis **Aide → Recommencer le tutoriel**, dans le menu.
+La première fois que tu ouvres VibeWars, il te propose un court tutoriel : une marche dans un canyon qui t'apprend à te déplacer et à combattre. Il continue ensuite dans le menu, une étape à la fois : change la spécialisation de ton personnage, monte une équipe de deux, découvre à quoi sert chaque mode, puis inscris cette équipe dans la file pour un premier match 2v2 en Arène d'équipe. Tant qu'une étape désigne un contrôle, le reste du menu est assombri. Tu peux passer le tutoriel à tout moment avec **Passer le tutoriel**. Tu peux le rejouer à tout moment depuis **Aide → Recommencer le tutoriel**, dans le menu. La marche dans le canyon se termine par un dernier combat qui dure deux minutes au plus. Si personne n'a gagné d'ici là, il se termine par un match nul.
 
 ## La colonne des modes
 
@@ -36,6 +38,7 @@ dernier : un build PvX, nommé d'après celui-ci.
 2. Choisis une **profession principale**, ce qu'est surtout ton personnage, et
    une **profession secondaire**, qui te prête ses compétences mais pas son
    attribut principal.
+   Partout où un personnage apparaît, en match, dans les menus ou dans l'interface, l'icône de sa profession est celle de sa profession principale dans la couleur de sa profession secondaire, ou pâle s'il n'en a pas.
 3. Remplis la **barre de compétences** avec huit compétences de la
    bibliothèque de compétences.
 4. Dépense tes **points d'attribut**. Un attribut renforce les compétences qui
@@ -109,7 +112,7 @@ placent sous les scores, qui te montrent avec deux autres joueurs jusqu'à
 ## Héberger ou rejoindre un match
 
 Tu es toujours dans un salon : dès que la page s'ouvre, elle en héberge un à
-toi. Le salon est ton groupe : **Salon** dans la barre du haut, entre Options
+toi. Le salon est ton groupe : **Salon** dans la barre du haut, entre Classement
 et Musique, ouvre une fenêtre avec le lien d'invitation, Ouvert/Fermé et
 Quitter, et la liste de qui s'y trouve ; sa pastille les compte.
 
@@ -175,7 +178,9 @@ d'équipe** ne sont que dans l'**Atelier d'équipes**, et tu n'en choisis aucun
 avant le salon. Sur **Partie hébergée**, quand l'hôte lance, le salon ouvre le
 [Salon d'équipe](modes.md#salon-déquipe) : propose-y un Build d'équipe, clique
 sur une carte, qui montre les armes et compétences de chaque membre, pour voter
-pour elle, puis clique sur une place pour prendre un de ses personnages. Les
+pour elle, ou vote pour **Équipe préréglée au hasard**, puis clique sur une place
+pour prendre un de ses personnages. Chaque étape attend que tous les joueurs
+l'aient faite. Les
 places listent les joueurs et leurs professions ; le nom d'un personnage
 s'affiche en match.
 
@@ -196,7 +201,8 @@ la file. Tant qu'aucune autre équipe n'arrive, la fenêtre de l'anneau
 décompte 30 s jusqu'à un **échauffement**, sur son bouton **Lancer l'échauffement** : un match dans ton propre
 salon contre une équipe préréglée de bots au hasard. Il ne compte pour rien,
 ni classement ni Historique des parties, et vous restez dans la file tout du
-long : une étiquette dans le match le rappelle. Les échauffements
+long : le ☰ du match devient un anneau qui tourne et le rappelle, et l'hôte
+trouve **Quitter la file** en premier dans sa liste. Les échauffements
 s'enchaînent jusqu'à ce qu'une équipe soit trouvée ; l'échauffement s'arrête
 alors aussitôt et vous partez à votre match. L'hôte peut appuyer sur
 **Lancer l'échauffement** plutôt que d'attendre ; un invité voit le bouton grisé.
@@ -215,8 +221,10 @@ joues sous le nom `Joueur`. Tape un **Tag de guilde** de 2 à 4 lettres ou
 chiffres à côté, et tout le monde le voit après ton nom, comme `Ente [VIBE]`.
 Avec un tag, le créateur de **Cape de guilde** apparaît en dessous : choisis la
 couleur de cape et de bordure que tu veux, dessine un emblème, et ton corps porte la
-cape dans chaque match : elle se replie en une fine bande sur ton bord quand tu
-es immobile et flotte derrière toi quand tu bouges. Son emblème s'affiche au
+cape dans chaque match : elle pend de tes épaules quand tu
+es immobile, ondulant un peu au vent, flotte derrière toi quand tu bouges, d'autant plus
+loin que tu vas vite, pivote en retard quand tu tournes et se balance vers l'avant quand
+tu t'arrêtes. Son emblème s'affiche au
 dos de la cape chaque fois que ta figurine se détourne de la caméra. Tes personnages dans le
 menu la montrent aussi. **Sans cape** la retire. Une couleur trop proche du bleu de ton équipe ou du rouge de tes adversaires en est un peu écartée quand elle est dessinée, pour qu'aucune cape ne ressemble à une équipe.
 

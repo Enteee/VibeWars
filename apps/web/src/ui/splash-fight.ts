@@ -21,7 +21,7 @@ import { NO_GUILD } from "@vibewars/game-session";
 import { KnockdownLengths, toArenaSnapshot, toRenderableWall } from "../match-view.js";
 import { hostMap, mapStructure } from "../net/maps.js";
 import { createArenaViewport } from "../render/arena-viewport.js";
-import { groundRequest } from "../render/texture-pack/ground-bake.js";
+import { groundRequest } from "../render/texture-pack/ground-request.js";
 import { NO_COVER, VIEW_ASPECT, VIEW_STEPS, zoomFor } from "../render/camera-rig.js";
 import {
   NO_PROFESSIONS,
@@ -241,8 +241,10 @@ export async function startSplashFight(
     warmup: "steps",
   });
   const connection = splashConnection(map, fight, `splash-${String(Math.random())}`);
-  const { structure, wallLayers } = mapStructure(map.descriptor.id);
-  const walls = map.descriptor.walls.map((wall, at) => toRenderableWall(wall, wallLayers[at] ?? 0));
+  const { structure, wallLayers, wallRocks } = mapStructure(map.descriptor.id);
+  const walls = map.descriptor.walls.map((wall, at) =>
+    toRenderableWall(wall, wallLayers[at] ?? 0, wallRocks[at]),
+  );
   const { width, height } = map.descriptor;
   viewport.setArenaBounds(width, height);
   await viewport.scene.loadGround(groundRequest(map.descriptor.id, structure, map.descriptor));
@@ -281,6 +283,7 @@ export async function startSplashFight(
         knockdowns,
         walls,
         [],
+        undefined,
         undefined,
         undefined,
         undefined,

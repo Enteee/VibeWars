@@ -14,12 +14,24 @@ import {
 import { shapeVertices, wallToSegments } from "./geometry.js";
 import { dropOffOutward, type MapData } from "./schema.js";
 
+const LAYERS = new WeakMap<MapData, MatchLayers>();
+
 /**
  * `map`'s layers, as the simulation and its path finder take them
  * (ADR-0051): a tunnel is a deck of the ground, over the layer under it
- * (#2973).
+ * (#2973). The same object for the same `map`, so every match on it
+ * shares one nav graph (#4403).
  */
 export function matchLayers(map: MapData): MatchLayers {
+  let layers = LAYERS.get(map);
+  if (layers === undefined) {
+    layers = buildMatchLayers(map);
+    LAYERS.set(map, layers);
+  }
+  return layers;
+}
+
+function buildMatchLayers(map: MapData): MatchLayers {
   return {
     count: map.layers,
     ground: map.groundLayer,
@@ -85,6 +97,7 @@ export function matchZones(map: MapData): MatchZone[] {
 
 /** `map`'s gates, as the simulation takes them (#2691, #3025), in its order, each on its wall's layer. */
 export function matchGates(map: MapData): GateField[] {
+  const breakables = (map.breakables ?? []).map(({ id }) => id);
   return map.gates.map(({ wall, opener, blocks }) => ({
     segments: wallToSegments(wall),
     layer: wall.layer,
@@ -92,7 +105,15 @@ export function matchGates(map: MapData): GateField[] {
     opener:
       opener.kind === "plate"
         ? { kind: "plate", plate: opener.plate, team: opener.team }
-        : { kind: "switch" },
+        : opener.kind === "breakable"
+          ? { kind: "breakable", breakable: breakables.indexOf(opener.breakable) }
+          : opener.kind === "statues"
+            ? {
+                kind: "statues",
+                statues: opener.statues.map((statue) => breakables.indexOf(statue)),
+                withinSeconds: opener.withinSeconds,
+              }
+            : { kind: "switch" },
   }));
 }
 
@@ -106,10 +127,11 @@ export function matchSwitches(map: MapData): SwitchField[] {
   const teleports = (map.teleports ?? []).map(({ id }) => id);
   const decks = matchSwitchedDecks(map).map(({ id }) => id);
   const lifts = matchLifts(map).map(({ id }) => id);
-  return (map.switches ?? []).map(({ id, layer, position, targets }) => ({
+  return (map.switches ?? []).map(({ id, layer, position, targets, hidden }) => ({
     id,
     layer,
     position,
+    ...(hidden === true ? { hidden } : {}),
     gates: targets.flatMap((target) => (gates.includes(target) ? [gates.indexOf(target)] : [])),
     teleports: targets.flatMap((target) =>
       teleports.includes(target) ? [teleports.indexOf(target)] : [],
@@ -153,10 +175,11 @@ export function matchTeleports(map: MapData): TeleportField[] {
 
 /** `map`'s breakable walls, as the simulation takes them (#3031), in its order. */
 export function matchBreakables(map: MapData): BreakableField[] {
-  return (map.breakables ?? []).map(({ id, wall, health }) => ({
+  return (map.breakables ?? []).map(({ id, wall, health, statue }) => ({
     id,
     segments: wallToSegments(wall),
     layer: wall.layer,
     maxHealth: health,
+    ...(statue === true ? { statue } : {}),
   }));
 }

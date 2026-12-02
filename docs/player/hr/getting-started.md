@@ -6,9 +6,11 @@ meču. Ne trebaš račun ni instalaciju: igra radi u
 ovoj kartici preglednika. Igraj ga tipkovnicom i mišem ili dodirom na
 mobitelu ili tabletu: vidi [Dodir](controls.md#dodir).
 
+Bez hardverskog ubrzanja grafike arena se crta bez svojih svjetala i sjena, kako bi ostala glatka.
+
 ## Vodič
 
-Kad prvi put otvoriš VibeWars, ponudi ti kratak vodič: šetnju kroz kanjon koja te uči kretati se i boriti. Zatim se nastavlja u izborniku, korak po korak: promijeni specijalizaciju svog lika, složi tim od dvoje, pogledaj čemu služi koji način igre i stavi taj tim u red čekanja za prvi meč 2v2 u Timskoj areni. Dok korak pokazuje na neku kontrolu, ostatak izbornika je zatamnjen. Vodič možeš preskočiti bilo kad gumbom **Preskoči vodič**. Možeš ga ponovno igrati bilo kad preko **Pomoć → Ponovno pokreni vodič**, u izborniku.
+Kad prvi put otvoriš VibeWars, ponudi ti kratak vodič: šetnju kroz kanjon koja te uči kretati se i boriti. Zatim se nastavlja u izborniku, korak po korak: promijeni specijalizaciju svog lika, složi tim od dvoje, pogledaj čemu služi koji način igre i stavi taj tim u red čekanja za prvi meč 2v2 u Timskoj areni. Dok korak pokazuje na neku kontrolu, ostatak izbornika je zatamnjen. Vodič možeš preskočiti bilo kad gumbom **Preskoči vodič**. Možeš ga ponovno igrati bilo kad preko **Pomoć → Ponovno pokreni vodič**, u izborniku. Šetnja kanjonom završava posljednjom borbom koja traje najviše dvije minute. Ako dotad nitko ne pobijedi, završava neriješeno.
 
 ## Traka načina
 
@@ -35,6 +37,7 @@ nazvan po njemu.
 2. Odaberi **primarnu profesiju**, ono što tvoj lik uglavnom jest, i
    **sekundarnu profesiju**, koja ti posuđuje svoje vještine, ali ne i svoj
    primarni atribut.
+   Gdje god se lik prikazuje, u meču, u izbornicima ili u sučelju, ikona njegove profesije je ikona njegove primarne profesije u boji njegove sekundarne profesije, ili blijeda ako je nema.
 3. Popuni **traku vještina** s osam vještina iz biblioteke vještina.
 4. Potroši svoje **bodove atributa**. Atribut jača vještine koje ga
    koriste; brojevi u opisu vještine mijenjaju se dok trošiš.
@@ -102,7 +105,7 @@ koji prikazuju tebe i još dvoje dok ne pritisneš **Prikaži sve**.
 
 Uvijek si u sobi: od trenutka kad se stranica otvori vodi jednu
 svoju. Soba je tvoja grupa: **Soba** na gornjoj traci, između
-Opcija i Glazbe, otvara prozor s pozivnicom, Otvoreno/Zatvoreno i
+Ljestvice i Glazbe, otvara prozor s pozivnicom, Otvoreno/Zatvoreno i
 Izađi te popisom tko je u njoj; značka ih broji.
 
 - **Pozovi:** pritisni **Kopiraj pozivnicu** u prozoru Sobe i pošalji
@@ -163,7 +166,9 @@ kartu, a njezin domaćin bira jednu iznad timova. Tvoji **Timski sastavi** nalaz
 ne biraš nijedan. U **Igri s domaćinom**, kad domaćin pokrene, soba
 otvara [Timsku sobu](modes.md#timska-soba): tamo predloži timski sastav,
 klikni karticu, koja prikazuje oružja i vještine svakog člana, da glasaš
-za jedan, a zatim klikni mjesto da uzmeš jednog od njegovih likova. Mjesta navode
+za jedan, ili glasaj za **Nasumični unaprijed složeni tim**, a zatim klikni mjesto
+da uzmeš jednog od njegovih likova. Svaki korak čeka dok ga ne obave svi igrači.
+Mjesta navode
 igrače i njihove profesije; ime lika prikazuje se u meču.
 
 U **Timskoj areni** (2, 4 ili 8 po strani, prema **Veličini tima** domaćina),
@@ -183,8 +188,9 @@ sobu. Domaćin može napustiti red iz prozora prstena u bilo kojem trenutku; gos
 grupu iz njega. Dok ne dođe nijedan drugi tim, prozor prstena
 odbrojava 30 s do **zagrijavanja** na svom gumbu **Započni zagrijavanje odmah**: meča u tvojoj vlastitoj sobi protiv
 nasumičnog unaprijed zadanog tima botova. Ne računa se ni za što, ni za
-rejting ni za Povijest mečeva, a cijelo vrijeme ostajete u redu: oznaka u
-meču to kaže. Zagrijavanje slijedi za zagrijavanjem dok se ne pronađe tim;
+rejting ni za Povijest mečeva, a cijelo vrijeme ostajete u redu: ☰ meča
+pretvara se u prsten koji se vrti i to kaže, a domaćin u njegovu popisu prvo
+nalazi **Napusti red**. Zagrijavanje slijedi za zagrijavanjem dok se ne pronađe tim;
 tada zagrijavanje odmah završava i idete na svoj meč. Domaćin može
 pritisnuti **Započni zagrijavanje odmah** umjesto da čeka; gostu je taj gumb zasivljen.
 Nema zagrijavanja u [Usponu heroja](modes.md#uspon-heroja), koji čeka
@@ -201,8 +207,9 @@ promijeniš. Ostane li prazno, igraš kao `Igrač`. Upiši **Oznaku ceha** od 2 
 ili znamenke pokraj njega i svi je vide iza tvog imena, poput
 `Ente [VIBE]`. S postavljenom oznakom ispod se pojavljuje dizajner **Plašta ceha**:
 odaberi bilo koju boju plašta i ruba, nacrtaj amblem, i tvoje tijelo
-nosi plašt u svakom meču: skuplja se u tanku traku na tvom rubu dok
-stojiš i vijori se iza tebe dok se krećeš. Njegov amblem vidi se na leđima
+nosi plašt u svakom meču: visi ti s ramena dok
+stojiš i lagano se njiše na vjetru, vijori se iza tebe dok se krećeš, to dalje što
+brže ideš, okreće se sa zakašnjenjem kad skrećeš i zanjiše se naprijed kad staneš. Njegov amblem vidi se na leđima
 plašta kad god se tvoj lik okrene od kamere. Prikazuju ga i tvoji likovi u
 izborniku. **Bez plašta** ga skida. Boja preblizu plavoj boji tvog tima ili crvenoj boji tvojih protivnika pri crtanju se malo odmakne od nje, da nijedan plašt ne izgleda kao tim.
 

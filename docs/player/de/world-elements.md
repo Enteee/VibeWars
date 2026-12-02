@@ -67,17 +67,27 @@ bewirkt, etwa _Hebel · öffnet das Fallgitter_.
 Manche Tore öffnen sich stattdessen über eine **Druckplatte**: eine Steinscheibe,
 die einsinkt und messingfarben wird, solange jemand darauf steht. Das Tor
 schließt sich, wenn der Letzte heruntertritt, und seine Platte öffnet es eine halbe
-Sekunde später wieder. Manche Platten reagieren nur auf ein Team.
+Sekunde später wieder. Manche Platten reagieren nur auf ein Team: Eine solche
+Platte trägt die Form und Farbe dieses Teams, und das Tor, das sie öffnet,
+zeigt dieselbe Form.
+
+Ein **versteckter Hebel** ist anfangs nicht da: Niemand kann ihn sehen, anvisieren
+oder umlegen, bis etwas im Match ihn enthüllt. Dann steigt er aus dem Boden und
+funktioniert wie jeder andere Hebel.
 
 ## Portale
 
 Läufst du in ein **Portal**, erscheinst du sofort an seinem Ausgang. Ein Portal
 führt nur in eine Richtung. Ein aktives Portal ist ein Ring aus Runensteinen um
-einen türkisen Wirbel; ein abgeschaltetes ist eine dunkle Schale mit einem
+einen leuchtenden Wirbel, und sein Ausgang leuchtet in derselben Farbe, sodass
+du auf einer Karte mit mehreren Portalen erkennst, welcher Ausgang zu welchem
+gehört. Ein abgeschaltetes ist eine dunkle Schale mit einem
 gestrichelten grauen Ring, und ein Hebel kann es einschalten. Wenn du ankommst,
 markieren ein weißer Blitz und ein sich ausbreitender Ring den Moment. Nach
 einem Sprung nimmt dich ein paar Sekunden lang kein Portal mit, sodass du
 nicht sofort zurückspringen kannst; alle anderen können weiterhin hindurch.
+Solange du wartest, wirken die Portale für dich gedämpft, und um jedes füllt
+sich ein dünner Bogen; schließt er sich, nehmen sie dich wieder mit.
 
 ## Schimmernde Tore und rissige Mauern
 
@@ -94,6 +104,11 @@ anders als die blaugrauen Mauern, die nie brechen. Rechtsklick auf sie, dann
 greif sie an oder triff sie mit einer Schadensfertigkeit. Ihr Lebensbalken ist
 zu sehen, solange du auf sie zeigst oder sie anvisierst; Risse breiten sich aus,
 während sie schwächer wird, und sie zerfällt zu Schutt.
+
+Eine **Statue** ist eine blasse Steinfigur auf einem dunkleren Sockel. Sie
+bekommt nie Risse und fällt nie, aber jeder Treffer auf ihr zählt. Manche Tore
+öffnen sich nur, wenn zwei oder mehr Statuen alle innerhalb weniger Sekunden
+nacheinander getroffen werden, und einmal offen, bleiben sie offen.
 
 ## Höhen
 
@@ -117,12 +132,13 @@ Reichweite noch deinen Schaden.
 
 ## Tunnel
 
-![Von oben zeigt eine Naht mit Gitterschlitzen einen Tunnel; der gestrichelte Ring ist ein Spieler darin](../img/layers-tunnel.png)
+![Mit gehaltener Alt-Taste zeigt eine Linie, wo ein Tunnel verläuft; der gestrichelte Ring ist ein Spieler darin](../img/layers-tunnel.png)
 
-Manche Durchgänge verlaufen unter der Erde. Von oben zeigt eine
-eingelassene Fuge mit Gitterschlitzen, wo einer verläuft, und die
-Lichter an seinen beiden Enden passen zusammen: Gehst du bei einem
-warmen Licht hinunter, kommst du bei einem warmen Licht wieder heraus.
+Manche Durchgänge verlaufen unter der Erde. Halte **Alt** oder auf einem
+Touchscreen den Finger gedrückt, um zu sehen, wo sie verlaufen. Die
+Lichter an den beiden Enden eines Tunnels passen zusammen: Gehst du bei
+einem warmen Licht hinunter, kommst du bei einem warmen Licht wieder
+heraus.
 
 ## Zugbrücken, Seilbrücken und verborgene Durchgänge
 

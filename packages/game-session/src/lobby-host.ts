@@ -17,8 +17,6 @@ import {
   MAX_LOBBY_PLAYERS,
   PROTOCOL_VERSION,
   TEAM_ARENA_SIZES,
-  TEAM_LOBBY_CLAIM_SECONDS,
-  TEAM_LOBBY_VOTE_SECONDS,
   helloProtocolVersion,
   isTeamArenaSize,
   isTeamQueueMode,
@@ -209,8 +207,8 @@ interface TeamSide {
   readonly proposals: Map<string, readonly PlayerBuild[]>;
   /** Each proposer's slots of its next proposal, as they arrive, one a message. */
   readonly pending: Map<string, (PlayerBuild | undefined)[]>;
-  /** Each voter's proposer. */
-  readonly votes: Map<string, string>;
+  /** Each voter's proposer, `null` for a random preset team (#4447). */
+  readonly votes: Map<string, string | null>;
   /** Once the vote is over. */
   chosen:
     | {
@@ -247,11 +245,13 @@ interface TeamPlan {
   readonly seats: Map<number, TeamPlanSeat>;
 }
 
-/** A Team Lobby (#1458): both sides vote, then claim, on one clock. */
+/**
+ * A Team Lobby (#1458): both sides vote, then claim. There is no clock
+ * (#4447): a stage ends once every human has voted, or has a seat or
+ * none is left to take.
+ */
 interface TeamLobby {
   stage: "vote" | "claim";
-  /** In whole ms, on the lobby's clock. */
-  endsAt: number;
   readonly sides: readonly [TeamSide, TeamSide];
   /** A team mode's (#1766): side 0 alone, the party, which queues once it ends. */
   readonly forQueue: boolean;
@@ -353,6 +353,11 @@ export interface MatchPlan {
    * names the replay's hash.
    */
   readonly recordReplay: boolean;
+  /**
+   * It is a queued party's warmup against bots (#3899): it counts for
+   * nothing, so it publishes no record (#4418).
+   */
+  readonly warmup: boolean;
 }
 
 /** What a ranked queued lobby's host runs its two signing rounds with (ADR-0055, #3573). */
@@ -934,6 +939,10 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
     secondary: build.secondaryProfession ?? null,
   });
 
+  /** Who on `side` voted for `votedFor`: a proposer, or `null` for a preset team. */
+  const votersFor = (side: TeamSide, votedFor: string | null): string[] =>
+    [...side.votes].flatMap(([voterId, vote]) => (vote === votedFor ? [voterId] : []));
+
   /** `team`'s side as its own members see it. */
   const wireSide = (lobby: TeamLobby, team: 0 | 1): WireTeamSide => {
     const side = lobby.sides[team];
@@ -948,11 +957,10 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
             primary: build.primaryProfession,
             secondary: build.secondaryProfession ?? null,
           })),
-          voterIds: [...side.votes].flatMap(([voterId, votedFor]) =>
-            votedFor === proposerId ? [voterId] : [],
-          ),
+          voterIds: votersFor(side, proposerId),
         }),
       ),
+      presetVoterIds: lobby.stage === "vote" ? votersFor(side, null) : [],
       chosen:
         side.chosen === undefined
           ? null
@@ -969,7 +977,6 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
   /** The Team Lobby as `team` sees it: the other side's choices are hidden from it. */
   const wireTeamLobby = (lobby: TeamLobby, team: 0 | 1 | null): WireTeamLobby => ({
     stage: lobby.stage,
-    secondsLeft: countdownLeft(lobby.endsAt),
     sides: [team === 0 ? wireSide(lobby, 0) : null, team === 1 ? wireSide(lobby, 1) : null],
   });
 
@@ -1217,6 +1224,7 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
           isSpectator: (peerId) => peerMember(peerId)?.team === null,
           transport: room,
           recordReplay: rankedRound !== undefined,
+          warmup,
         }),
         room,
         starts: new Map(),
@@ -1294,7 +1302,6 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
     phase = "team-lobby";
     teamLobby = {
       stage: "vote",
-      endsAt: clockMs() + TEAM_LOBBY_VOTE_SECONDS * 1000,
       sides: [emptySide(size), emptySide(forQueue ? 0 : size)],
       forQueue,
       ascentRound,
@@ -1331,7 +1338,6 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
     phase = "team-lobby";
     const lobby: TeamLobby = {
       stage: "claim",
-      endsAt: clockMs() + TEAM_LOBBY_CLAIM_SECONDS * 1000,
       sides: [
         {
           ...emptySide(lock.chosen.builds.length),
@@ -1379,9 +1385,8 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
       ? side.votes.has(member.id)
       : side.claims.includes(member.id) || !side.claims.includes(null);
 
-  /** Whether `team` plays a preset team: nobody proposed, or nobody is there to. */
-  const playsPreset = (team: 0 | 1, side: TeamSide): boolean =>
-    side.proposals.size === 0 || humansOn(team).length === 0;
+  /** Whether `team` plays a preset team unvoted: nobody is there to vote (#4447). */
+  const playsPreset = (team: 0 | 1): boolean => humansOn(team).length === 0;
 
   /** One of `options`, at random from the lobby's RNG. */
   const pick = <T>(options: readonly T[]): T | undefined =>
@@ -1426,10 +1431,10 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
   };
 
   /**
-   * The Team Build `team` plays, and why: the most votes; on a tie the
-   * captain's vote if it is one of the tied, else one of them at random;
-   * with no votes any proposal at random; with no proposal, or nobody to
-   * make one, a random preset team of `size`.
+   * The Team Build `team` plays, and why: the most votes, a random preset
+   * team among the options (#4447); on a tie the captain's vote if it is
+   * one of the tied, else one of them at random; with nobody to vote, a
+   * random preset team of `size`.
    */
   const chooseFor = (
     team: 0 | 1,
@@ -1437,11 +1442,16 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
     size: number,
     not: readonly PresetTeam[],
   ): NonNullable<TeamSide["chosen"]> => {
-    if (playsPreset(team, side)) {
-      const preset = presetTeamFor(size, not);
-      return { proposerId: null, reason: "preset", presetName: preset.name, builds: preset.builds };
+    const preset = (): NonNullable<TeamSide["chosen"]> => {
+      const { name, builds } = presetTeamFor(size, not);
+      return { proposerId: null, reason: "preset", presetName: name, builds };
+    };
+    if (playsPreset(team)) {
+      return preset();
     }
-    const tally = new Map([...side.proposals.keys()].map((proposerId) => [proposerId, 0]));
+    const tally = new Map<string | null, number>(
+      [...side.proposals.keys(), null].map((proposerId) => [proposerId, 0]),
+    );
     for (const votedFor of side.votes.values()) {
       tally.set(votedFor, (tally.get(votedFor) ?? 0) + 1);
     }
@@ -1450,12 +1460,15 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
     const captain = captainOf(team);
     const captainsVote = captain === null ? undefined : side.votes.get(captain);
     const [only] = tied;
-    const [proposerId, reason]: [string | undefined, WireTeamChoice["reason"]] =
+    const [proposerId, reason]: [string | null | undefined, WireTeamChoice["reason"]] =
       most > 0 && tied.length === 1
         ? [only, "votes"]
         : most > 0 && captainsVote !== undefined && tied.includes(captainsVote)
           ? [captainsVote, "captain"]
           : [pick(tied), "random"];
+    if (proposerId === null) {
+      return preset();
+    }
     const builds = proposerId === undefined ? undefined : side.proposals.get(proposerId);
     if (proposerId === undefined || builds === undefined) {
       throw new Error("a side with proposals chose none");
@@ -1485,7 +1498,6 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
         side.claims = Array.from({ length: side.chosen.builds.length }, () => null);
       }
       lobby.stage = "claim";
-      lobby.endsAt = clockMs() + TEAM_LOBBY_CLAIM_SECONDS * 1000;
       clearReady();
       readyThoseWithNoSeatToPick(lobby);
       if (everyoneReady()) {
@@ -1774,17 +1786,24 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
     gatherParty();
   };
 
-  /** Whether every human on a side is ready, which ends a Team Lobby's stage early. */
+  /** Whether every human on a side is ready, which alone ends a Team Lobby's stage (#4447). */
   const everyoneReady = (): boolean =>
     [...members.values()].every(
       (member) => member.bot !== null || member.team === null || member.ready,
     );
 
-  /** `proposerId`'s proposal gone, and the votes for it back to none. */
+  /**
+   * `proposerId`'s proposal gone, and the votes for it back to none. In the
+   * vote, its voters are asked again: readiness alone ends the stage (#4447).
+   */
   const dropProposal = (side: TeamSide, proposerId: string): boolean => {
     for (const [voterId, votedFor] of side.votes) {
       if (votedFor === proposerId) {
         side.votes.delete(voterId);
+        const voter = members.get(voterId);
+        if (voter !== undefined && teamLobby?.stage === "vote") {
+          voter.ready = false;
+        }
       }
     }
     return side.proposals.delete(proposerId);
@@ -1879,7 +1898,6 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
           }
         }
       }
-      teamLobby.endsAt = clockMs() + TEAM_LOBBY_VOTE_SECONDS * 1000;
     }
     clearReady();
     return true;
@@ -1965,7 +1983,7 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
         if (lobby.stage !== "vote") {
           return false;
         }
-        if (!side.proposals.has(command.proposerId)) {
+        if (command.proposerId !== null && !side.proposals.has(command.proposerId)) {
           refuse(member.id, "invalid-vote");
           return false;
         }
@@ -3582,7 +3600,6 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
         return;
       }
       const shown = countdownEndsAt === undefined ? null : countdownLeft(countdownEndsAt);
-      const shownStage = teamLobby === undefined ? null : countdownLeft(teamLobby.endsAt);
       elapsed += seconds;
       for (const [peerId, pending] of pendingProofs) {
         if (nowMs() - pending.since >= LOBBY_PROOF_MS) {
@@ -3597,13 +3614,6 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
       }
       if (queueing?.warmupAt !== undefined && clockMs() >= queueing.warmupAt) {
         startWarmup();
-      }
-      if (teamLobby !== undefined) {
-        if (clockMs() >= teamLobby.endsAt) {
-          endStage(teamLobby);
-        } else if (countdownLeft(teamLobby.endsAt) !== shownStage) {
-          broadcast();
-        }
       }
       if (queued !== undefined && !runQueue(queued, shown)) {
         return;
@@ -3629,6 +3639,16 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
         return;
       }
       match.host.advance(seconds);
+      // A warmup its last human left (#4480): dropped, and no next one
+      // until someone asks for it with "Start warmup now".
+      if (warmup && match.host.noHumans) {
+        dropWarmup();
+        if (queueing !== undefined) {
+          queueing.warmupAt = undefined;
+        }
+        broadcast();
+        return;
+      }
       // A warmup over: the next after a moment, still queued (#3899).
       if (warmup && (match.host.phase === "finished" || match.host.abandoned)) {
         dropWarmup();

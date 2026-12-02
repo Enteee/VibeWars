@@ -98,8 +98,6 @@ function gradeEach<Look extends string, LookColours extends GradedColours<LookCo
 export interface ArenaPalette {
   /** The ground's fill; `undefined` leaves the scene's background showing. */
   readonly floor: number | undefined;
-  /** The tile grid over the ground; `undefined` where the ground is not laid in tiles, as river ice is not. */
-  readonly grid: number | undefined;
   readonly wallTop: number;
   readonly wallFace: number;
   readonly wallLit: number;
@@ -125,7 +123,6 @@ function gradePalette(palette: ArenaPalette): ArenaPalette {
 
 const FLAT: ArenaPalette = gradePalette({
   floor: undefined,
-  grid: 0x1a212c,
   wallTop: 0x202836,
   wallFace: 0x202836,
   wallLit: 0x3b4759,
@@ -142,7 +139,6 @@ const FLAT: ArenaPalette = gradePalette({
 /** Direction D: docs/art/art-direction.md, "2.5D: Graphic layers". */
 const GRAPHIC_LAYERS: ArenaPalette = {
   floor: 0x26303f,
-  grid: 0x34415a,
   wallTop: 0x4b5a70,
   wallFace: shade(0x4b5a70, 0.4),
   wallLit: 0xa9bbd0,
@@ -189,8 +185,16 @@ export function pitFloor(palette: ArenaPalette): number {
 export function pitWall(palette: ArenaPalette): number {
   return shade(palette.wallTop, 0.6);
 }
-/** Where a tunnel leaves a pit: near black, so it reads as a way in. */
-export const TUNNEL_MOUTH = 0x05070a;
+/**
+ * How much darker than the floor a tunnel's mouth is (#4380): dark enough
+ * to read as an opening into shade under its rim, never a hole into nothing.
+ */
+const TUNNEL_MOUTH_SHADE = 0.3;
+
+/** Where a tunnel leaves a pit: the floor's tone `TUNNEL_MOUTH_SHADE` darker, so it reads as a way in. */
+export function tunnelMouth(palette: ArenaPalette): number {
+  return shade(palette.floor ?? ARENA_BACKGROUND, TUNNEL_MOUTH_SHADE);
+}
 
 /**
  * How a depth of water looks (#2984, #4058): line widths are CSS px. Deep
@@ -204,10 +208,8 @@ export interface WaterLook {
   readonly rings: number;
   readonly ring: number;
   readonly ringAlpha: number;
-  /** Deep water's lip and sunk wall; shallow water's thin shore line. */
+  /** Deep water's lip and sunk wall; shallow water has none, its bank is foam (#4311). */
   readonly lip: boolean;
-  readonly shore: number;
-  readonly shoreWidth: number;
   readonly ripple: number;
   readonly rippleAlpha: number;
   readonly cell: number;
@@ -228,8 +230,6 @@ export const WATER_LOOK: Record<"deep" | "shallow", WaterLook> = {
     ring: 0x040c10,
     ringAlpha: 0.3,
     lip: true,
-    shore: 0x0e2228,
-    shoreWidth: 3,
     ripple: 0xb4d2dc,
     rippleAlpha: 0.35,
     cell: 0x3c6a78,
@@ -242,8 +242,6 @@ export const WATER_LOOK: Record<"deep" | "shallow", WaterLook> = {
     ring: 0x040c10,
     ringAlpha: 0,
     lip: false,
-    shore: 0xa8d8e0,
-    shoreWidth: 1,
     ripple: 0xd2ecf2,
     rippleAlpha: 0.4,
     cell: 0x8cc0cc,
@@ -332,6 +330,20 @@ export const SWITCHED_DECK_LOOK = {
   hole: 0x0b0e14,
   chain: 0x8a8f99,
   fray: 0xd9a54a,
+};
+
+/**
+ * The holy chamber's back door (#4554, docs/art/4517-canyon-chamber-study.md §4):
+ * a pale stone slab, a gold cross and ring inlaid, that sinks open on a
+ * dark doorway. Not oak, not iron, so it never reads as the drawbridge.
+ */
+export const SHRINE_DOOR_LOOK = {
+  body: 0xc9b98f,
+  face: shade(0xc9b98f, 0.4),
+  lit: 0xe8dcb8,
+  edge: 0x5c5038,
+  gold: 0xffcc4d,
+  dark: 0x0b0e14,
 };
 
 /** A portcullis (#3068): an iron grid in a stone arch, and the dark it closes. */
@@ -727,7 +739,6 @@ export const ACT_TONES: Record<AscentAct, Pick<BiomeTones, "ground" | "rock">> =
 /** What each colour of the arena is made of. */
 const PALETTE_MATERIAL: Record<keyof ArenaPalette, Material> = {
   floor: "ground",
-  grid: "ground",
   wallTop: "rock",
   wallFace: "rock",
   wallLit: "rock",
@@ -817,7 +828,7 @@ export interface PavingLookColours {
 }
 
 /** `from` moved `share` of the way to `to`, channel by channel. */
-function mix(from: number, to: number, share: number): number {
+export function mix(from: number, to: number, share: number): number {
   const channel = (at: number): number =>
     Math.round(((from >> at) & 0xff) + (((to >> at) & 0xff) - ((from >> at) & 0xff)) * share) << at;
   return channel(16) | channel(8) | channel(0);
@@ -995,23 +1006,6 @@ function lookColours<
   ) as Record<Look, Colours>;
 }
 
-/**
- * Whether a biome's ground is laid in tiles, and drawn with the grid on it:
- * dressed stone and packed earth are; river ice is one sheet (#3286).
- */
-const TILED_GROUND: Record<Biome, boolean> = {
-  hall: true,
-  heights: true,
-  wilds: true,
-  desert: true,
-  volcanic: true,
-  snow: false,
-  marsh: true,
-  jungle: true,
-  coast: true,
-  cavern: true,
-};
-
 /** The marks scattered on a biome's ground (#3484), from its own tones. */
 export interface GroundDressingTones {
   /** The biome's first mark: a crack, a pebble, a tuft, a cinder or a drift. */
@@ -1059,10 +1053,9 @@ const GROUND_MARKS: Record<Biome, (tones: BiomeTones) => readonly [mark: number,
   };
 
 /** A biome's materials tinted from the hall's by `tones`, before the gothic grade. */
-function tintedMaterials(biome: Biome, tones: BiomeTones, tiled: boolean): BiomeMaterials {
-  const palette = tintAll(GRAPHIC_LAYERS, (slot) => PALETTE_MATERIAL[slot], tones);
+function tintedMaterials(biome: Biome, tones: BiomeTones): BiomeMaterials {
   return {
-    palette: tiled ? palette : { ...palette, grid: undefined },
+    palette: tintAll(GRAPHIC_LAYERS, (slot) => PALETTE_MATERIAL[slot], tones),
     deck: lookColours(DECK_LOOK, DECK_MATERIAL, tones),
     transition: lookColours(TRANSITION_LOOK, TRANSITION_MATERIAL, tones),
     paving: pavingColours(tones),
@@ -1075,13 +1068,13 @@ function tintedMaterials(biome: Biome, tones: BiomeTones, tiled: boolean): Biome
 
 /** A biome's materials, before the gothic grade: what its test compares against (#4056). */
 export function ungradedMaterials(biome: Biome): BiomeMaterials {
-  return tintedMaterials(biome, BIOME_TONES[biome], TILED_GROUND[biome]);
+  return tintedMaterials(biome, BIOME_TONES[biome]);
 }
 
 /** Every material in the gothic grade (#4056), decor too (#4059), here and only here. */
-function biomeMaterials(biome: Biome, tones: BiomeTones, tiled: boolean): BiomeMaterials {
+function biomeMaterials(biome: Biome, tones: BiomeTones): BiomeMaterials {
   const { palette, deck, transition, paving, overhang, dressing, breakable, decor } =
-    tintedMaterials(biome, tones, tiled);
+    tintedMaterials(biome, tones);
   return {
     palette: gradePalette(palette),
     deck: gradeEach(deck),
@@ -1096,16 +1089,16 @@ function biomeMaterials(biome: Biome, tones: BiomeTones, tiled: boolean): BiomeM
 
 /** Each biome's materials (#3172), tinted from the hall's by its tones. */
 export const BIOME: Record<Biome, BiomeMaterials> = {
-  hall: biomeMaterials("hall", BIOME_TONES.hall, TILED_GROUND.hall),
-  heights: biomeMaterials("heights", BIOME_TONES.heights, TILED_GROUND.heights),
-  wilds: biomeMaterials("wilds", BIOME_TONES.wilds, TILED_GROUND.wilds),
-  desert: biomeMaterials("desert", BIOME_TONES.desert, TILED_GROUND.desert),
-  volcanic: biomeMaterials("volcanic", BIOME_TONES.volcanic, TILED_GROUND.volcanic),
-  snow: biomeMaterials("snow", BIOME_TONES.snow, TILED_GROUND.snow),
-  marsh: biomeMaterials("marsh", BIOME_TONES.marsh, TILED_GROUND.marsh),
-  jungle: biomeMaterials("jungle", BIOME_TONES.jungle, TILED_GROUND.jungle),
-  coast: biomeMaterials("coast", BIOME_TONES.coast, TILED_GROUND.coast),
-  cavern: biomeMaterials("cavern", BIOME_TONES.cavern, TILED_GROUND.cavern),
+  hall: biomeMaterials("hall", BIOME_TONES.hall),
+  heights: biomeMaterials("heights", BIOME_TONES.heights),
+  wilds: biomeMaterials("wilds", BIOME_TONES.wilds),
+  desert: biomeMaterials("desert", BIOME_TONES.desert),
+  volcanic: biomeMaterials("volcanic", BIOME_TONES.volcanic),
+  snow: biomeMaterials("snow", BIOME_TONES.snow),
+  marsh: biomeMaterials("marsh", BIOME_TONES.marsh),
+  jungle: biomeMaterials("jungle", BIOME_TONES.jungle),
+  coast: biomeMaterials("coast", BIOME_TONES.coast),
+  cavern: biomeMaterials("cavern", BIOME_TONES.cavern),
 };
 
 /** What a map is drawn in: its biome, and the Ascent act laid over it (#3618). */
@@ -1113,17 +1106,6 @@ export interface MapLook {
   readonly biome: Biome;
   readonly ascentAct: AscentAct | null;
 }
-
-/**
- * Whether an act's ground takes the tile grid. The grid is lighter than
- * its floor, and nothing is lighter than the heavenly marble: tinted that
- * pale, it clips to white, so that floor is laid as one sheet.
- */
-const ACT_TILED: Record<AscentAct, boolean> = {
-  volcanic: true,
-  underworld: true,
-  heavenly: false,
-};
 
 const ACT_MATERIALS = new Map<string, BiomeMaterials>();
 
@@ -1142,11 +1124,7 @@ export function materialsOf(map: MapLook): BiomeMaterials {
   if (known !== undefined) {
     return known;
   }
-  const materials = biomeMaterials(
-    biome,
-    { ...BIOME_TONES[biome], ...ACT_TONES[ascentAct] },
-    TILED_GROUND[biome] && ACT_TILED[ascentAct],
-  );
+  const materials = biomeMaterials(biome, { ...BIOME_TONES[biome], ...ACT_TONES[ascentAct] });
   ACT_MATERIALS.set(key, materials);
   return materials;
 }
@@ -1297,7 +1275,13 @@ export const OUTSIDE_LOOK = {
     lip: 0xa9bbd0,
     deep: 0x0b0f14,
   }),
-  rock: gradeAll({ base: 0x3f3c37, grain: [0x36332f, 0x4a4640], crevice: 0x14120f, rim: 0xb4ad9f }),
+  rock: gradeAll({
+    base: 0x3f3c37,
+    grain: [0x36332f, 0x4a4640],
+    crevice: 0x14120f,
+    rim: 0xb4ad9f,
+    chunk: 0x55504a,
+  }),
   forest: gradeAll({
     base: 0x1c2a1f,
     grain: [0x18241a, 0x223226],
