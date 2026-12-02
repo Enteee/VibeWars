@@ -279,7 +279,7 @@ async function hostedMap(page, mapId) {
     while (!(await offered()) && (await arrow.isEnabled())) {
       await arrow.click();
       // The lobby takes the new size, and redraws its maps, a moment later.
-      await option.waitFor({ state: "attached", timeout: 2000 }).catch(() => undefined);
+      await option.waitFor({ state: "attached", timeout: 10_000 }).catch(() => undefined);
     }
   }
   // The reference map is offered only by a build with VIBEWARS_BENCH_REFERENCE (#3255).
