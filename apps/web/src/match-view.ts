@@ -1316,18 +1316,22 @@ export async function startMatchView(
     if (captured !== undefined) {
       const players = latestMatch.players;
       const self = players.find((p) => p.sessionId === viewed.selfSessionId);
+      const caster = players.find((p) => p.sessionId === message.casterSessionId);
+      /** How far `other` stood from the local seat; `Infinity` when either is unknown. */
+      const from = (other: (typeof players)[number] | undefined): number =>
+        self === undefined || other === undefined
+          ? Number.POSITIVE_INFINITY
+          : Math.hypot(other.x - self.x, other.y - self.y);
       for (const event of message.events) {
         const target = players.find((p) => p.sessionId === event.targetId);
+        const range = Math.min(from(caster), from(target));
         captured.push({
           t: now(),
           kind: event.kind,
           skillId: message.skillId,
           own: message.casterSessionId === viewed.selfSessionId,
           layer: self?.layer ?? null,
-          range:
-            self === undefined || target === undefined
-              ? null
-              : Math.hypot(target.x - self.x, target.y - self.y),
+          range: Number.isFinite(range) ? range : null,
         });
       }
     }

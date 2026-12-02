@@ -5,13 +5,14 @@
  */
 
 /**
- * @typedef {{ t: number, kind: string, skillId: string, range?: number | null }} CaptureEvent  `t` in seconds of the video; `range` from the player to the target
+ * @typedef {{ t: number, kind: string, skillId: string, range?: number | null }} CaptureEvent  `t` in seconds of the video; `range` from the player to the nearer of caster and target
  * @typedef {{ scene: string, from: number, to: number, speed: number }} Cut  a slice of a scene video, played at `speed`
  */
 
 /** How near the player the first clash is, world units (#4627). */
 export const CLASH_RANGE = 400;
-/** The longest lone run before the clash, and the clash's own shot, seconds. */
+/** The shortest and longest lone run before the clash, and the clash's own shot, seconds. */
+export const RUSH_MIN_SECONDS = 2;
 export const RUSH_SECONDS = 4.5;
 export const LEGACY_SECONDS = 3;
 
@@ -30,7 +31,8 @@ export function firstOf(events, kind, after = 0) {
  * The fight video's shots (#4627), in cut order:
  *
  * - `rush`: the player's lone run, from their first move to the first
- *   `damage` within `CLASH_RANGE` of them, at most `RUSH_SECONDS`;
+ *   `damage` within `CLASH_RANGE` of them, at least `RUSH_MIN_SECONDS` and
+ *   at most `RUSH_SECONDS`;
  * - `legacy`: that clash, `LEGACY_SECONDS`, where the music picks up;
  * - `fight`: the first interrupt after it, the run-up at full speed, the
  *   hit in slow motion, then its aftermath (6 s on the timeline);
@@ -48,7 +50,7 @@ export function fightPlan(events, moved, sceneSeconds) {
   const clash = events.find(
     (event) =>
       event.kind === "damage" &&
-      event.t >= moved &&
+      event.t >= moved + RUSH_MIN_SECONDS &&
       typeof event.range === "number" &&
       event.range <= CLASH_RANGE,
   );

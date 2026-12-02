@@ -10,6 +10,7 @@ import {
   cutSeconds,
   decodedSeconds,
   LEGACY_SECONDS,
+  RUSH_MIN_SECONDS,
   RUSH_SECONDS,
   fightPlan,
   musicOffset,
@@ -42,6 +43,12 @@ describe("fightPlan (#4627)", () => {
 
   it("keeps the run at its longest, ending on the clash", () => {
     expect(fightPlan(events, 2, 40)?.rush).toMatchObject({ from: 13.5 - RUSH_SECONDS, to: 13.5 });
+  });
+
+  it("runs at least RUSH_MIN_SECONDS: a clash at the first move is no run", () => {
+    const plan = fightPlan([hit(10.5, 100), ...events], 10, 40);
+    expect(plan?.rush).toMatchObject({ from: 10, to: 13.5 });
+    expect(RUSH_MIN_SECONDS).toBeGreaterThan(0.5);
   });
 
   it("slows the interrupt after the clash, then goes on with the battle", () => {

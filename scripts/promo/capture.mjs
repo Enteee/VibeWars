@@ -46,7 +46,7 @@ import {
   walkTo,
 } from "./actions.mjs";
 import { CLIMB_MATCHES, CLIMB_SECRET, climbPubkey, climbRecords } from "./climb.mjs";
-import { fightPlan, musicSettled } from "./plan.mjs";
+import { CLASH_RANGE, fightPlan, musicSettled } from "./plan.mjs";
 
 const PORT = 4322;
 const ROOT = path.join(import.meta.dirname, "..", "..");
@@ -558,11 +558,12 @@ class NoSeatError extends Error {}
  * `readme-shots.mjs` does it); resolves when the match canvas is up.
  *
  * A stepped scene's lobby runs in real time with its clock pumped, then
- * recording starts at the match canvas.
+ * recording starts at the match canvas, or later where the scene starts it
+ * itself (`unrecorded`).
  *
  * @param {import("@playwright/test").Page} page
  * @param {string} mapId
- * @param {{ stepper: Stepper, name: string } | undefined} [stepped]
+ * @param {{ stepper: Stepper, name: string, unrecorded?: boolean } | undefined} [stepped]
  * @param {(labels: string[]) => number} [pickSeat]  the seat to take, by the seats' labels; else the first
  */
 async function startMatch(page, mapId, stepped, pickSeat) {
@@ -578,7 +579,9 @@ async function startMatch(page, mapId, stepped, pickSeat) {
   step = "match";
   await page.locator("#viewport canvas:not(.compass)").waitFor({ timeout: 90_000 });
   await stopPump?.();
-  await stepped?.stepper.start(path.join(OUT, `${stepped.name}.webm`));
+  if (stepped?.unrecorded !== true) {
+    await stepped?.stepper.start(path.join(OUT, `${stepped.name}.webm`));
+  }
 }
 
 /**
@@ -653,7 +656,7 @@ async function walk(page, key, ms, stepper) {
 async function pageEvents(page) {
   return page.evaluate(() => ({
     timeOrigin: performance.timeOrigin,
-    events: /** @type {{ t: number, kind: string, skillId: string }[]} */ (
+    events: /** @type {{ t: number, kind: string, skillId: string, range?: number | null }[]} */ (
       /** @type {unknown} */ (Reflect.get(globalThis, "__capture")) ?? []
     ),
   }));
@@ -677,11 +680,17 @@ async function fight(browser, url) {
     const scene = await openScene(browser, "fight", url, "stepped");
     const frame = stepper(scene.page);
     scene.stepper = frame;
-    await startMatch(scene.page, "wardens-gallery", { stepper: frame, name: "fight" });
-    scene.marks.matchStart = scene.now();
+    await startMatch(scene.page, "wardens-gallery", {
+      stepper: frame,
+      name: "fight",
+      unrecorded: true,
+    });
     step = "fight";
-    // Heroes are held for the raise; Space takes the nearest foe on and keeps at it.
+    // Heroes are held for the raise, stepped but not recorded: no shot uses it,
+    // and a slow host spends a try's wall time on the fight instead.
     await frame.steps(frames(20_000));
+    await frame.start(path.join(OUT, "fight.webm"));
+    // Space takes the nearest foe on and keeps at it.
     const moved = scene.now();
     scene.marks.fightStart = moved;
     await scene.page.keyboard.down("KeyW");
@@ -708,8 +717,21 @@ async function fight(browser, url) {
       await fightMusic(browser, url);
       return;
     }
+    // Which half failed: no damage with a range, none near, or no interrupt after.
+    const timed = seen.events.map((e) => ({ ...e, t: (e.t - frame.origin()) / 1000 }));
+    const ranged = timed.filter((e) => e.kind === "damage" && typeof e.range === "number");
+    const near = ranged.find((e) => e.t >= moved && Number(e.range) <= CLASH_RANGE);
     console.error(
-      `fight try ${String(attempt)}: no clash near the player with an interrupt after it`,
+      `fight try ${String(attempt)}: no clash near the player with an interrupt after it` +
+        ` (damage with a range: ${String(ranged.length)},` +
+        ` nearest ${String(Math.min(...ranged.map((e) => Number(e.range))))},` +
+        ` first clash at ${String(near?.t)} s,` +
+        ` interrupts at ${
+          timed
+            .filter((e) => e.kind === "interrupted")
+            .map((e) => e.t.toFixed(1))
+            .join(" ") || "none"
+        } s)`,
     );
   }
   throw new Error(`no fight with a clash and an interrupt in ${String(FIGHT_TRIES)} tries`);
