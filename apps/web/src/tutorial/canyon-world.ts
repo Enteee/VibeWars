@@ -724,7 +724,7 @@ export interface CanyonBridge {
   /** The ground, and the ledge's layer. */
   readonly lower: number;
   readonly upper: number;
-  /** On the ledge, at its end nearest the target: where the player shoots from. */
+  /** On the ledge, at its end nearest the target and in line with it: where the player shoots from. */
   readonly shootFrom: Vec2;
   /** The trail past the bridge: standing in it is being across. */
   readonly beyond: Shape;
@@ -738,7 +738,16 @@ export const BRIDGE: CanyonBridge = ((): CanyonBridge => {
   const gate = map.gates.findIndex(({ id }) => id === "drawbridge");
   const wall = map.gates[gate]?.wall;
   const opener = map.gates[gate]?.opener;
-  if (wall?.kind !== "rect" || opener?.kind !== "breakable" || LEDGE.footprint.kind !== "rect") {
+  const target =
+    opener?.kind === "breakable"
+      ? map.breakables?.find(({ id }) => id === opener.breakable)?.wall
+      : undefined;
+  if (
+    wall?.kind !== "rect" ||
+    opener?.kind !== "breakable" ||
+    target?.kind !== "rect" ||
+    LEDGE.footprint.kind !== "rect"
+  ) {
     throw new Error(`${map.id}: no drawbridge for station 10`);
   }
   const middle = wall.y + wall.height / 2;
@@ -749,7 +758,8 @@ export const BRIDGE: CanyonBridge = ((): CanyonBridge => {
     targetBreakable: opener.breakable,
     lower: wall.layer,
     upper: LEDGE.upper,
-    shootFrom: vec2(ledge.x + LEDGE_END, ledge.y + ledge.height / 2),
+    // In line with the target, not the wide deck's middle (#4591).
+    shootFrom: vec2(ledge.x + LEDGE_END, target.y + target.height / 2),
     beyond: {
       kind: "rect",
       x: wall.x - BEYOND_THE_BRIDGE,

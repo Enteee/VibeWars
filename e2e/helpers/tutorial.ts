@@ -626,11 +626,15 @@ export function learnTests(mapId: string): void {
       .map(Number);
     // Across, the station done, and on to the wash (#4584): a click past
     // the bridge, on the ground, routes down the ramp and in under the deck.
+    // Alt held, as a stride short of it may land under the deck, which a
+    // plain click would take for the deck.
     await expect(async () => {
       if (await hasSaid("High ground sees further.")) {
         return;
       }
+      await page.keyboard.down("Alt");
       await walkTo({ x: acrossX, y: acrossY }, LONG_STRIDE);
+      await page.keyboard.up("Alt");
       await expect.poll(() => hasSaid("High ground sees further."), { timeout: 5_000 }).toBe(true);
     }).toPass({ timeout: 90_000 });
   });

@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 import { projection } from "./camera.js";
 import { PIXEL_8A_PORTRAIT } from "./helpers/phone.js";
-import { TUTOR_ID, tutorHow, tutorSaid } from "./helpers/tutorial.js";
+import { TUTOR_ID, learn, tutorHow, tutorSaid } from "./helpers/tutorial.js";
 
 /**
  * Phones are welcome (#3782): a Pixel 8a is offered the tutorial after the
@@ -116,14 +116,12 @@ test("a phone goes down under the high ground with a long-press (#3878, #4591)",
 }) => {
   // From the ramp's foot, up and down again on a loaded runner.
   test.setTimeout(300_000);
-  await page.goto("./?menu-background=bench-flat&tutorial-station=9");
-  const frame = page.locator(".tutorial-frame");
-  await expect(frame).toHaveCount(1, { timeout: 30_000 });
+  // Through `learn`, which keeps every line said on the body.
+  const { frame, stage, hasSaid } = await learn(page, "bench-flat", 9);
   await expect(frame).toHaveAttribute("data-mark", /^-?\d+,-?\d+$/);
   const [underX = 0, underY = 0] = ((await frame.getAttribute("data-mark")) ?? "")
     .split(",")
     .map(Number);
-  const stage = page.locator("#viewport");
   const canvas = page.locator("#viewport canvas:not(.compass)");
   /** Where `point` is on the page, a stride toward it at most, clear of the tutor's lines. */
   const toward = async (point: { x: number; y: number }): Promise<{ x: number; y: number }> => {
@@ -146,8 +144,7 @@ test("a phone goes down under the high ground with a long-press (#3878, #4591)",
   // Up by taps, a stride at a time, until the tutor says how to go under.
   const said = tutorSaid(page);
   const under = "Press and hold. The dashed ring is below you.";
-  const saidUnder = async (): Promise<boolean> =>
-    ((await page.locator("body").getAttribute("data-said-log")) ?? "").split("|").includes(under);
+  const saidUnder = (): Promise<boolean> => hasSaid(under);
   await expect(async () => {
     if (await saidUnder()) {
       return;

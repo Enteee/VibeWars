@@ -513,6 +513,14 @@ describe("ratPocket (#3316)", () => {
 describe("highTutor (#4591)", () => {
   const build = houseBuild(PLAYER_PROFESSION);
 
+  it("shoots the drawbridge's target from the deck's west end, in line with it, not the wide deck's middle", () => {
+    const target = TUTORIAL_CANYON.breakables?.find(({ id }) => id === BRIDGE.targetBreakable);
+    expect(target?.wall.kind).toBe("rect");
+    const centre = target?.wall.kind === "rect" ? target.wall.y + target.wall.height / 2 : NaN;
+    expect(pointInShape(BRIDGE.shootFrom, LEDGE.footprint)).toBe(true);
+    expect(BRIDGE.shootFrom.y).toBe(centre);
+  });
+
   it("walks the tutor in by the low entry, under the deck's middle, off the ramp; the player comes down to it", () => {
     const { simulation } = canyonWorld("high-test", build, build, ledgeFootStart());
     // Only the pair: no rat bites on the way.
