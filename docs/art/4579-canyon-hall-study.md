@@ -84,13 +84,15 @@ Image: `4579-canyon-high-ground.png` (800×660, 17 KB): plan and a section from 
   layer 2. Top: lit pale stone `#a8977c`, the lightest large thing in the frame, with a lighter lip;
   its south face is a dark retaining wall `#3a2f26`. The deck's west edge meets the bridge's wall
   (x 3180), where the target is shot over.
-- **Ramp:** at the east (approach) end, north half: **x 3910..4050, y 1800..2080**, rising westward
+- **Ramp:** at the east (approach) end, north half: **x 3910..4050, y 1800..2040**, rising westward
   onto the deck. Brighter stone `#c4b190` with a pale-gold edge line and 4 tread lines, so it reads
   as walkable up.
-- **Low entry:** beside the ramp, the south half **y 2140..2400** stays open on layer 1 and runs
+- **Low entry:** beside the ramp, the south half **y 2040..2400** (360 u, so the canyon's 340 u
+  pinch rule holds) stays open on layer 1 and runs
   west _under_ the deck: an arch in the retaining wall, 260 u wide, dark inside, with a pale-gold
   lintel mark so it reads as a way in. Under the deck the passage ends at the bridge gate (x 3180);
-  once the bridge lowers it joins the west side. The north half under the deck is solid.
+  once the bridge lowers it joins the west side. Nothing under the deck is solid: a solid north
+  half would pinch the way below 340 u.
 - **Tutor** waits under the deck's middle at **(3600, 2270)**, never on the ramp or in the entry.
 - **Up versus under:** the deck is the lightest big shape, the arch the darkest, and the ramp the
   bright slope between them. **Light:** none new (the arch is dark by shadow, not a light).
