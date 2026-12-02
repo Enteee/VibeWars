@@ -965,6 +965,30 @@ const SCENES = {
   ),
 };
 
+/** A scene's hard cap: its tries' budget plus a try's slack; a hung try fails here, not at the job's 2 h cancel (#4373). */
+const SCENE_TIMEOUT_MS = SCENE_WALL_MS + 5 * 60_000;
+
+/**
+ * @param {string} name
+ * @param {Promise<void> | undefined} run
+ */
+async function withSceneTimeout(name, run) {
+  /** @type {NodeJS.Timeout | undefined} */
+  let timer;
+  try {
+    await Promise.race([
+      run,
+      new Promise((_, reject) => {
+        timer = setTimeout(() => {
+          reject(new Error(`scene ${name} ran past ${String(SCENE_TIMEOUT_MS / 60_000)} min`));
+        }, SCENE_TIMEOUT_MS);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 const wanted = options.scene === undefined ? Object.keys(SCENES) : [options.scene];
 const unknown = wanted.find((name) => !(name in SCENES));
 if (unknown !== undefined) {
@@ -983,7 +1007,7 @@ try {
   });
   for (const name of wanted) {
     step = `scene ${name}`;
-    await SCENES[name]?.(browser, url);
+    await withSceneTimeout(name, SCENES[name]?.(browser, url));
   }
 } catch (error) {
   console.error(`promo capture failed at "${step}":`);
