@@ -89,7 +89,8 @@ export function idleWander(context: BehaviourContext, cursor: BehaviourCursor): 
  * pets do round their master: every `FOLLOWER_WANDER_MIN_SECONDS` to
  * `FOLLOWER_WANDER_MAX_SECONDS`, to a point within
  * `FOLLOWER_WANDER_UNITS` of the leader that it can walk straight to.
- * Only while both stand on one layer, the leader stands still, and
+ * Only while both stand on one layer, the leader stands still and
+ * neither attacks nor walks to interact with anything, and
  * neither has been in combat for `FOLLOWER_CALM_SECONDS`; otherwise
  * `undefined`, and the stroll under way is dropped. Its caller counts
  * `cursor.wanderSeconds` down every tick.
@@ -103,6 +104,8 @@ export function followerWander(
   const heading = context.headingOf(leader.id);
   if (
     leader.combatant.dead ||
+    leader.combatant.attack !== undefined ||
+    leader.interact !== undefined ||
     leader.layer !== self.layer ||
     heading.x !== 0 ||
     heading.y !== 0 ||

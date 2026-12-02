@@ -1104,7 +1104,9 @@ export function backDoorTutor(simulation: MatchSimulation): BackDoorTutor {
           simulation.add(spec);
         }
       }
-      if (risen && !open && !reopening) {
+      // Asked again while it is shut and the tutor is not on its way: a
+      // lever still cooling down from the player's pull refuses it.
+      if (risen && !open && simulation.get(TUTOR_ID)?.interact === undefined) {
         reopening = true;
         simulation.requestAttack(TUTOR_ID, BACK_DOOR.leverTargetId);
       } else if (reopening && open) {

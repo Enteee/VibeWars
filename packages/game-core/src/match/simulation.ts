@@ -2361,9 +2361,9 @@ export class MatchSimulation {
 
   /**
    * Which way `id` walks this tick (#4589), a unit vector: its held
-   * direction, else toward the next waypoint of its walk or its
-   * behaviour's follow, or the goal itself with no route yet. `ZERO`
-   * while it stands, dead, or for an unknown id.
+   * direction, else toward the next waypoint of its walk, its behaviour's
+   * follow, or its attack's or interaction's approach, or the goal itself with no route yet.
+   * `ZERO` while it stands, dead, or for an unknown id.
    */
   public headingOf(id: string): Vec2 {
     const record = this.#participants.get(id);
@@ -2374,7 +2374,12 @@ export class MatchSimulation {
     if (held.x !== 0 || held.y !== 0) {
       return normalize(held);
     }
-    const goal = record.walkGoal ?? record.followGoal?.point;
+    const goal =
+      record.walkGoal ??
+      record.followGoal?.point ??
+      (record.combatant.attack === undefined && record.interact === undefined
+        ? undefined
+        : record.route?.goal);
     if (goal === undefined) {
       return ZERO;
     }
