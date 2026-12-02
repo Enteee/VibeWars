@@ -129,21 +129,28 @@ fails the tutorial: it hurts, the tutor jokes, the player walks on.
 - **Check.** Three rats dead, two or more distinct skill ids landed on them. Dead with fewer,
   one more rat comes: "Try a different skill on this one."
 
-## 9. Climb a layer
+## 9. The high ground
 
-![Station 9: a ledge, a solid ring on top and a dashed ring on the ground below](img/9-climb.png)
+![Station 9: the deck wall to wall, its ramp up, and the tutor under it in the low entry's arch, a dashed ring under the cursor](img/9-high.png)
 
-- **Teach.** A ring under the cursor marks the ledge, a dashed ring the ground below it.
-  **Alt + click** walks to the ground under a ledge.
-- **Do.** Reach the ledge, then Alt+click the ground beneath it.
-- **Check.** The player is on the upper layer, then on the lower one under it.
+- **Teach.** Two layers, one spot. The deck spans the trail wall to wall; beside its ramp up,
+  the low entry runs in under it. The tutor walks straight in underneath and waits under the
+  deck's middle: "I can see a drawbridge ahead, and a target behind it." Then: "Come down here
+  to me, I have a bow for you." A ring under the cursor marks the deck, a dashed ring the
+  ground below it; **Alt + click** (long-press on touch) walks to the ground under the deck,
+  said once to a player up on it.
+- **Do.** Reach the tutor under the deck: in by the low entry, or down from the deck by an
+  Alt+click. Up on the deck first, the player must still come down.
+- **Check.** The player stands within 60 units of the tutor, on the ground under the deck. The
+  tutor hands over the bow, once: the tutorial build starts with weapon set 2 empty, so its key
+  does nothing before. "Take it. Now get up there and shoot the target."
 
 ## 10. Lower the drawbridge
 
 - **Teach.** High ground sees further. A wall across the trail hides the drawbridge's target
-  from the ground; the ledge sees over it. The tutor: "The bridge is up. Climb the ledge and
-  take out your bow with F2."
-- **Do.** Climb back onto the ledge, swap to the bow (weapon set 2), target the target beyond
+  from the ground; the deck sees over it. The tutor: "Up the ramp, then take out your bow with
+  F2."
+- **Do.** Up the ramp onto the deck, swap to the bow (weapon set 2), target the target beyond
   the wall and shoot it. It falls to one arrow; the bridge folds down; walk across.
 - **Check.** The target is down and the player stands on the trail past the bridge. Tried
   from the ground, the tutor says once: "You can't see it from down here. Get up on the
@@ -291,8 +298,8 @@ It teaches the menu one step at a time, and the record is `done` only once its l
 - The canyon, the teleporter, the boulders, the wall and the rats follow `docs/art/visual-style.md` and the map-look rule: lit,
   readable, 2.5D.
 - On a touch-only device (#3782) the lines that name a key or a mouse button say the gesture
-  instead (`apps/web/src/tutorial/touch-lines.ts`), and station 9 is done back on the lower
-  layer by any way down: a tap on a ledge always picks its top. A HUD highlight whose element a
+  instead (`apps/web/src/tutorial/touch-lines.ts`), and station 9's way down from the deck
+  is a long-press: a tap on a deck always picks its top. A HUD highlight whose element a
   phone keeps behind the Party toggle pulses the toggle (`hud-target.ts`). The menu quest passes
   by its one mouse-only beat, the team step's drag of a character onto a member.
 

@@ -1682,7 +1682,7 @@ export default {
   "tutorial.bridge.hint": "Depuis la corniche, tire sur la cible derrière le mur.",
   "tutorial.bridge.how":
     "Appuie sur {keys} pour ton arc, puis fais deux clics droits sur la cible.",
-  "tutorial.bridge.intro": "Le pont est levé. Monte sur la corniche et sors ton arc avec {keys}.",
+  "tutorial.bridge.intro": "Monte la rampe, puis sors ton arc avec {keys}.",
   "tutorial.bridge.praise": "De haut, on voit plus loin.",
   "tutorial.chamber.blessed":
     "Toi et moi avons la Bénédiction du sanctuaire : quatre enchantements chacun, et un nouveau dès que l'un d'eux prend fin.",
@@ -1704,13 +1704,13 @@ export default {
   "tutorial.lever.praise":
     "Un levier caché, et un chemin de retour. Regarde ce qu'un levier actionne.",
   "tutorial.call.t": "C'est ça. {keys} trouve la cible désignée.",
-  "tutorial.climb.hint": "Monte sur la corniche, puis descends au sol en dessous.",
-  "tutorial.climb.how":
+  "tutorial.high.bow": "Prends-le. Maintenant monte là-haut et tire sur la cible.",
+  "tutorial.high.come": "Descends ici me rejoindre, j'ai un arc pour toi.",
+  "tutorial.high.hint": "Descends me rejoindre, sous la hauteur.",
+  "tutorial.high.how":
     "Clique là où tu veux te tenir. Alt+clic (Option sur Mac) choisit le sol du dessous.",
-  "tutorial.climb.intro": "Monte les marches. Un cercle plein montre où tu seras.",
-  "tutorial.climb.praise": "Deux niveaux, un seul endroit. Tu sais lire le terrain.",
-  "tutorial.climb.tip": "Astuce : Alt+clic choisit le sol sous une corniche.",
-  "tutorial.climb.under": "Maintiens Alt et clique. Le cercle en pointillés est sous toi.",
+  "tutorial.high.intro": "Je vois un pont-levis devant nous, et une cible derrière.",
+  "tutorial.high.under": "Maintiens Alt et clique. Le cercle en pointillés est sous toi.",
   "tutorial.coach.lost": "Reviens en arrière pour continuer le tutoriel.",
   "tutorial.dodge.hint":
     "Attends près d'un cercle que son ombre paraisse, écarte-toi, puis rattrape-moi.",
@@ -1852,12 +1852,10 @@ export default {
   "tutorial.touch.leverHow": "Touche le levier, puis touche-le encore pour le tirer.",
   "tutorial.touch.bridgeHow":
     "Touche le set d'armes 2, à gauche de tes compétences, puis touche la cible deux fois.",
-  "tutorial.touch.bridgeIntro":
-    "Le pont est levé. Monte sur la corniche et touche le set d'armes 2 pour ton arc.",
+  "tutorial.touch.bridgeIntro": "Monte la rampe, puis touche le set d'armes 2 pour ton arc.",
   "tutorial.touch.callT": "C'est ça. Tu vises maintenant la cible désignée.",
-  "tutorial.touch.climbHow": "Touche où te placer. Un appui long choisit le sol en dessous.",
-  "tutorial.touch.climbTip": "Astuce : un appui long choisit le sol sous une corniche.",
-  "tutorial.touch.climbUnder": "Appuie longuement. Le cercle en pointillés est sous toi.",
+  "tutorial.touch.highHow": "Touche où te placer. Un appui long choisit le sol en dessous.",
+  "tutorial.touch.highUnder": "Appuie longuement. Le cercle en pointillés est sous toi.",
   "tutorial.touch.healHint":
     "Touche d'abord mon nom dans la liste du groupe. Touche Groupe si la liste est fermée.",
   "tutorial.touch.healHow":

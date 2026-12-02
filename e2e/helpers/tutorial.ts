@@ -62,10 +62,10 @@ export const CLEAR_WAY = [
 ];
 export const PAST_THE_MUD = { x: 6900, y: 2420 };
 /**
- * On station 9's ledge (#3323), just west of its stairs' top and near its
- * north edge: a click here picks the deck, never the ground beside or
- * under it, so the walk up ends on the ledge (the ledge spans x 3290-3910,
- * y 1800-1980).
+ * On the high ground (#3323, #4591), just west of its ramp's top and near
+ * its north edge: a click here picks the deck, never the ground under it,
+ * so the walk up ends on it (the deck spans x 3290-3910, y 1800-2400, the
+ * ramp y 1800-2040).
  */
 export const ON_THE_LEDGE = { x: 3850, y: 1830 };
 /**
@@ -73,19 +73,15 @@ export const ON_THE_LEDGE = { x: 3850, y: 1830 };
  */
 export const BRIDGE_TARGET = { x: 2940, y: 1890 };
 /**
- * How far south of the ground under it a click on station 9's ledge lands
+ * How far south of the ground under it a click on the high ground lands
  * (#4527): it picks the deck, a layer up, drawn this far above its floor.
  */
 export const LEDGE_LIFT = 56;
 /**
- * Station 10's way down from the ledge (#4527): off the foot of its
- * stairs, south clear of them, into the trail the drawbridge spans.
+ * The high ground's low entry (#4591): on the ground east of the deck,
+ * south of its ramp, where the way in under it starts.
  */
-export const DOWN_TO_THE_BRIDGE = [
-  { x: 4080, y: 1890 },
-  { x: 4100, y: 2250 },
-  { x: 3300, y: 2250 },
-];
+export const BY_THE_LOW_ENTRY = { x: 4150, y: 2250 };
 /**
  * How far above the view's middle a walk's click may land, in CSS px
  * (#3363): below the target frame at the top, which a click calls.
@@ -135,7 +131,7 @@ export function tutorHow(page: Page): Locator {
 /** The furthest a click in the canyon sends the player, in world units: well inside the view. */
 export const STRIDE = 250;
 /** Station 10's first line (#4527), whichever key it names for the bow. */
-const BRIDGE_INTRO = /\|The bridge is up\. Climb the ledge/;
+const BRIDGE_INTRO = /\|Up the ramp, then take out your bow/;
 
 /**
  * Through the splash to its end, where a first-timer is offered the
@@ -474,7 +470,7 @@ export function learnTests(mapId: string): void {
   });
 
   test(`Learn on ${mapId}, from the rat pocket`, async ({ page }) => {
-    // The rats some 60 s (#3316), the ledge some 30 s (#3323).
+    // The rats some 60 s (#3316), the high ground some 30 s (#4591).
     test.setTimeout(240_000);
     const { frame, stage, saidLog, hasSaid, walkTo } = await learn(page, mapId, 8);
     // Station 8 (#3316): from past station 7's bad ground, its three rats at the
@@ -514,61 +510,91 @@ export function learnTests(mapId: string): void {
       await expect.poll(() => hasSaid(fought), { timeout: 3_000 }).toBe(true);
     }).toPass({ timeout: 120_000 });
 
-    // Station 9 (#3323): up the steps onto the ledge, its mark; then an
-    // Alt+click on the same mark walks to the ground under it.
+    // The high ground (#4591): the tutor goes under the deck with a bow,
+    // set 2 still empty. Up the ramp, told how to go under; then an
+    // Alt+click on the mark, the ground under the deck, walks down to the
+    // tutor, who hands the bow over.
     await expect
-      .poll(() => hasSaid("Up the steps. A solid ring is where you'll stand."), {
+      .poll(() => hasSaid("I can see a drawbridge ahead, and a target behind it."), {
         timeout: 15_000,
       })
       .toBe(true);
-    await expect(frame).toHaveAttribute("data-mark", /^-?\d+,-?\d+$/);
-    const [ledgeX = 0, ledgeY = 0] = ((await frame.getAttribute("data-mark")) ?? "")
+    const bow = page.locator(".hud .weapon-set").nth(1);
+    await expect(bow).toHaveClass(/is-empty/);
+    await expect(frame).toHaveAttribute("data-mark-layer", "1");
+    const [underX = 0, underY = 0] = ((await frame.getAttribute("data-mark")) ?? "")
       .split(",")
       .map(Number);
-    // Up by the stairs' top, not the mark: a click toward the mark can
-    // pick the ground under or past the deck, a walk up the stairs,
-    // across and off the edge, and that one earns the tip. No click once
-    // the mark has gone under.
-    const upper = (await frame.getAttribute("data-mark-layer")) ?? "";
+    const how = "Hold Alt and click. The dashed ring is below you.";
     await expect(async () => {
-      if ((await frame.getAttribute("data-mark-layer")) !== upper) {
+      if (await hasSaid(how)) {
         return;
       }
       await walkTo(ON_THE_LEDGE);
-      await expect(frame).not.toHaveAttribute("data-mark-layer", upper, { timeout: 3_000 });
+      await expect.poll(() => hasSaid(how), { timeout: 3_000 }).toBe(true);
     }).toPass({ timeout: 90_000 });
-    await expect
-      .poll(() => hasSaid("Hold Alt and click. The dashed ring is below you."), {
-        timeout: 15_000,
-      })
-      .toBe(true);
-    const tip = "Tip: Alt+click picks the ground under a ledge.";
-    expect(await hasSaid(tip), "no tip while the player is still up").toBe(false);
-    const climbed = "Two layers, one spot. You read the ground now.";
+    const handed = "Take it. Now get up there and shoot the target.";
     await expect(async () => {
-      if (await hasSaid(climbed)) {
+      if (await hasSaid(handed)) {
         return;
       }
       await page.keyboard.down("Alt");
-      await walkTo({ x: ledgeX, y: ledgeY });
+      await walkTo({ x: underX, y: underY });
       await page.keyboard.up("Alt");
-      await expect.poll(() => hasSaid(climbed), { timeout: 5_000 }).toBe(true);
+      await expect.poll(() => hasSaid(handed), { timeout: 5_000 }).toBe(true);
     }).toPass({ timeout: 60_000 });
-    // Down by an Alt walk: no tip.
-    expect(await hasSaid(tip), "no tip after an Alt walk down").toBe(false);
+    await expect(bow).not.toHaveClass(/is-empty/);
 
     // On to station 10 (#4527), by the drawbridge.
     await expect(saidLog).toHaveAttribute("data-said-log", BRIDGE_INTRO, { timeout: 15_000 });
   });
 
+  test(`Learn on ${mapId}, at the high ground by its low entry`, async ({ page }) => {
+    // Seeded at the foot of the high ground's ramp (#3383, #4591), set 2
+    // empty. In on the ground by the low entry beside the ramp, under the
+    // deck to the tutor, who hands the bow over; some 20 s.
+    test.setTimeout(120_000);
+    const { frame, hasSaid, walkTo } = await learn(page, mapId, 9);
+    await expect
+      .poll(() => hasSaid("I can see a drawbridge ahead, and a target behind it."), {
+        timeout: 15_000,
+      })
+      .toBe(true);
+    const bow = page.locator(".hud .weapon-set").nth(1);
+    await expect(bow).toHaveClass(/is-empty/);
+    // The bow's key before the handover: an empty set, nothing happens.
+    await page.keyboard.press("F2");
+    await expect(bow).toHaveClass(/is-empty/);
+    await expect(page.locator(".hud .weapon-set").nth(0)).toHaveClass(/is-active/);
+    const [underX = 0, underY = 0] = ((await frame.getAttribute("data-mark")) ?? "")
+      .split(",")
+      .map(Number);
+    const handed = "Take it. Now get up there and shoot the target.";
+    await walkTo(BY_THE_LOW_ENTRY);
+    await expect(async () => {
+      if (await hasSaid(handed)) {
+        return;
+      }
+      // On the ground, an Alt+click under the deck walks in by the low entry.
+      await page.keyboard.down("Alt");
+      await walkTo({ x: underX, y: underY });
+      await page.keyboard.up("Alt");
+      await expect.poll(() => hasSaid(handed), { timeout: 5_000 }).toBe(true);
+    }).toPass({ timeout: 60_000 });
+    // In by the low entry: never told how to go under from the deck.
+    expect(await hasSaid("Hold Alt and click. The dashed ring is below you.")).toBe(false);
+    await expect(bow).not.toHaveClass(/is-empty/);
+    await expect(frame).toHaveAttribute("data-mark-layer", "2", { timeout: 15_000 });
+  });
+
   test(`Learn on ${mapId}, from the drawbridge`, async ({ page }) => {
-    // Seeded at the foot of station 9's ledge (#3383). The climb, the
-    // shot and the walk across some 60 s.
+    // Seeded at the foot of the high ground's ramp (#3383), the bow in
+    // set 2 (#4591). The climb, the shot and the walk across some 60 s.
     test.setTimeout(240_000);
     const { frame, stage, saidLog, hasSaid, walkTo } = await learn(page, mapId, 10);
-    // Station 10 (#4527): back up onto the ledge to its west end, the bow
-    // out, the target beyond the wall shot until it falls, then down and
-    // across the bridge it lowers.
+    // Station 10 (#4527): up the ramp onto the high ground to its west end,
+    // the bow out, the target beyond the wall shot until it falls, then
+    // down and across the bridge it lowers.
     await expect(saidLog).toHaveAttribute("data-said-log", BRIDGE_INTRO, { timeout: 15_000 });
     await expect(frame).toHaveAttribute("data-mark-layer", "2");
     const [shootX = 0, shootY = 0] = ((await frame.getAttribute("data-mark")) ?? "")
@@ -587,7 +613,8 @@ export function learnTests(mapId: string): void {
         ).toBeLessThan(40);
       }).toPass({ timeout: 90_000 });
     };
-    await onTo(ON_THE_LEDGE, "up the steps", LEDGE_LIFT);
+    await expect(page.locator(".hud .weapon-set").nth(1)).not.toHaveClass(/is-empty/);
+    await onTo(ON_THE_LEDGE, "up the ramp", LEDGE_LIFT);
     await onTo({ x: shootX, y: shootY }, "to the ledge's end", LEDGE_LIFT);
     await page.keyboard.press("F2");
     const target = page.locator(".hud-target");
@@ -610,11 +637,8 @@ export function learnTests(mapId: string): void {
     const [acrossX = 0, acrossY = 0] = ((await frame.getAttribute("data-mark")) ?? "")
       .split(",")
       .map(Number);
-    await onTo(ON_THE_LEDGE, "back to the steps", LEDGE_LIFT);
-    for (const [index, waypoint] of DOWN_TO_THE_BRIDGE.entries()) {
-      await onTo(waypoint, `DOWN_TO_THE_BRIDGE[${String(index)}]`);
-    }
-    // Across, the station done, and on to the wash (#4584).
+    // Across, the station done, and on to the wash (#4584): a click past
+    // the bridge, on the ground, routes down the ramp and in under the deck.
     await expect(async () => {
       if (await hasSaid("High ground sees further.")) {
         return;

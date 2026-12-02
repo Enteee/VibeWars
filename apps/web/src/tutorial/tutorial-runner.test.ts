@@ -10,9 +10,9 @@ import {
   RAT_SKILLS,
   badGroundStation,
   breakWallStation,
-  climbStation,
   dodgeStation,
   healStation,
+  highStation,
   leverStation,
   lookStation,
   partyRow,
@@ -60,7 +60,6 @@ const CAMERA = {
   ratFled: false,
   bigRatDown: false,
   extraRat: false,
-  belowClicked: false,
   calledId: undefined,
   calledTargeted: false,
   lastPing: undefined,
@@ -178,7 +177,7 @@ describe("the tutorial runner", () => {
     ]);
   });
 
-  it("runs walk, look around and step in, swaps to the canyon once, dodges, breaks the wall, heals the tutor, crosses the bad ground, kills the rats, climbs the ledge, pulls the hall's lever, goes through its teleporter and finishes (#3247, #3302, #3303, #3310, #3316, #3323, #3792, #4586)", () => {
+  it("runs walk, look around and step in, swaps to the canyon once, dodges, breaks the wall, heals the tutor, crosses the bad ground, kills the rats, is handed the bow under the high ground, pulls the hall's lever, goes through its teleporter and finishes (#3247, #3302, #3303, #3310, #3316, #3792, #4586, #4591)", () => {
     const pad = vec2(200, -900);
     const goal = vec2(2850, 1800);
     const across = vec2(6900, 720);
@@ -190,9 +189,9 @@ describe("the tutorial runner", () => {
       height: 160,
     } as const;
     const pocket = vec2(5200, 2100);
-    const ledge = { kind: "rect", x: 3290, y: 1800, width: 620, height: 180 } as const;
-    const stairs = { kind: "rect", x: 3890, y: 1800, width: 140, height: 180 } as const;
-    const onLedge = vec2(3600, 1890);
+    const ledge = { kind: "rect", x: 3290, y: 1800, width: 620, height: 600 } as const;
+    const under = vec2(3600, 2220);
+    const onLedge = vec2(3600, 2100);
     const lever = vec2(1010, 1640);
     const portal = vec2(960, 2320);
     const bar = [
@@ -215,7 +214,7 @@ describe("the tutorial runner", () => {
         healStation("tutor", 7),
         badGroundStation(past, 0),
         ratsStation(pocket, { runner: "rat-1", big: "rat-2" }, bar),
-        climbStation(ledge, stairs, 2, 1),
+        highStation({ footprint: ledge, upper: 2, lower: 1, under }),
         leverStation({ layer: 1, lever, portal }),
       ],
       () => KEYMAP_PRESETS.classic,
@@ -240,8 +239,10 @@ describe("the tutorial runner", () => {
       ratsAlive: 0,
       extraRat: true,
       skillsOnRats: two,
-      self: vec2(3600, 2100),
+      self: vec2(4200, 2220),
       selfLayer: 1,
+      tutor: under,
+      tutorLayer: 1,
     };
     const shown: TutorialView = { ...climb, self: vec2(1200, 1700), leverShown: true };
     const on: TutorialView = { ...shown, teleporterOn: true };
@@ -289,11 +290,12 @@ describe("the tutorial runner", () => {
       ],
       [climb, 11_000 + 8 * PRAISE_MS + 9 * ASIDE_MS],
       [{ ...climb, self: onLedge, selfLayer: 2 }, 11_000 + 8 * PRAISE_MS + 10 * ASIDE_MS],
-      [{ ...climb, self: onLedge, belowClicked: true }, 11_000 + 8 * PRAISE_MS + 11 * ASIDE_MS],
-      [{ ...climb, self: onLedge, belowClicked: true }, 11_000 + 9 * PRAISE_MS + 11 * ASIDE_MS],
-      [shown, 11_000 + 10 * PRAISE_MS + 12 * ASIDE_MS],
-      [on, 11_000 + 10 * PRAISE_MS + 13 * ASIDE_MS],
-      [{ ...on, throughTeleporter: true }, 11_000 + 10 * PRAISE_MS + 14 * ASIDE_MS],
+      [{ ...climb, self: onLedge, selfLayer: 2 }, 11_000 + 8 * PRAISE_MS + 11 * ASIDE_MS],
+      [{ ...climb, self: vec2(3630, 2220) }, 11_000 + 8 * PRAISE_MS + 12 * ASIDE_MS],
+      [{ ...climb, self: vec2(3630, 2220) }, 11_000 + 9 * PRAISE_MS + 12 * ASIDE_MS],
+      [shown, 11_000 + 10 * PRAISE_MS + 13 * ASIDE_MS],
+      [on, 11_000 + 10 * PRAISE_MS + 14 * ASIDE_MS],
+      [{ ...on, throughTeleporter: true }, 11_000 + 10 * PRAISE_MS + 15 * ASIDE_MS],
     ];
     const beats = ticks.map(([view, now]) => runner.tick(view, now));
     expect(beats.map((beat) => beat.say?.key)).toEqual([
@@ -326,9 +328,10 @@ describe("the tutorial runner", () => {
       undefined,
       "tutorial.rats.again",
       "tutorial.rats.praise",
-      "tutorial.climb.intro",
-      "tutorial.climb.under",
-      "tutorial.climb.praise",
+      "tutorial.high.intro",
+      "tutorial.high.come",
+      "tutorial.high.under",
+      "tutorial.high.bow",
       // The ghost's line waits until the lever shows (#4586).
       undefined,
       "tutorial.lever.intro",
@@ -336,16 +339,15 @@ describe("the tutorial runner", () => {
       "tutorial.lever.praise",
     ]);
     // The lever is marked once it shows, then the teleporter once it is on (#4586).
-    expect([beats[32]?.highlight, beats[33]?.highlight, beats[34]?.highlight]).toEqual([
+    expect([beats[33]?.highlight, beats[34]?.highlight, beats[35]?.highlight]).toEqual([
       undefined,
       { kind: "ground", at: lever, layer: 1 },
       { kind: "ground", at: portal, layer: 1 },
     ]);
-    // The ledge is marked on its layer, then the ground under its middle.
-    expect(beats.slice(29, 31).map((beat) => beat.highlight)).toEqual([
-      { kind: "ground", at: onLedge, layer: 2 },
-      { kind: "ground", at: onLedge, layer: 1 },
-    ]);
+    // The ground under the high ground's middle is marked, where the tutor waits (#4591).
+    expect(beats.slice(29, 32).map((beat) => beat.highlight)).toEqual(
+      Array.from({ length: 3 }, () => ({ kind: "ground", at: under, layer: 1 })),
+    );
     // The rats name their skills from the catalog; the runner lights its strike, the big rat
     // Hammer Bash until it is down, then Crushing Blow; otherwise the pocket is marked.
     expect(beats[23]?.say?.skills).toEqual({ skill: RAT_SKILLS.runner });
@@ -394,9 +396,9 @@ describe("the tutorial runner", () => {
     // The world turns once, under the step in's praise, and stays turned.
     expect(beats.map((beat) => beat.world)).toEqual([
       ...Array<string>(5).fill("battlefield"),
-      ...Array<string>(31).fill("canyon"),
+      ...Array<string>(32).fill("canyon"),
     ]);
-    expect(beats.map((beat) => beat.finished)).toEqual([...Array<boolean>(35).fill(false), true]);
+    expect(beats.map((beat) => beat.finished)).toEqual([...Array<boolean>(36).fill(false), true]);
   });
 
   it("says a station's reaction once, then no more hints until it is done (#3302)", () => {

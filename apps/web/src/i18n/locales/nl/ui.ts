@@ -1593,7 +1593,7 @@ export default {
   "tutorial.bridge.ground": "Van hier beneden zie je hem niet. Ga de richel op.",
   "tutorial.bridge.hint": "Schiet vanaf de richel op het doel achter de muur.",
   "tutorial.bridge.how": "Druk op {keys} voor je boog en klik dan twee keer rechts op het doel.",
-  "tutorial.bridge.intro": "De brug is opgehaald. Klim de richel op en pak je boog met {keys}.",
+  "tutorial.bridge.intro": "De helling op, en pak dan je boog met {keys}.",
   "tutorial.bridge.praise": "Van boven zie je verder.",
   "tutorial.chamber.blessed":
     "Jij en ik hebben de Zegen van het heiligdom: elk vier betoveringen, en een nieuwe zodra er een afloopt.",
@@ -1615,13 +1615,13 @@ export default {
     "De doden staan op om met ons te vechten! Ze volgen mij helemaal naar het front.",
   "tutorial.lever.praise": "Een verborgen hendel, en een weg terug. Kijk wat een hendel bedient.",
   "tutorial.call.t": "Zo is het. {keys} vindt het afgeroepen doel.",
-  "tutorial.climb.hint": "Op de richel, en dan omlaag naar de grond eronder.",
-  "tutorial.climb.how":
+  "tutorial.high.bow": "Pak aan. Ga nu daarboven staan en schiet het doel neer.",
+  "tutorial.high.come": "Kom hier naar beneden, naar mij, ik heb een boog voor je.",
+  "tutorial.high.hint": "Naar beneden, naar mij, onder de hoogte.",
+  "tutorial.high.how":
     "Klik waar je wilt staan. Alt+klik (Option op een Mac) kiest de grond eronder.",
-  "tutorial.climb.intro": "De treden op. Een volle ring is waar je komt te staan.",
-  "tutorial.climb.praise": "Twee lagen, één plek. Nu kun je het terrein lezen.",
-  "tutorial.climb.tip": "Tip: Alt+klik kiest de grond onder een richel.",
-  "tutorial.climb.under": "Houd Alt ingedrukt en klik. De gestippelde ring ligt onder je.",
+  "tutorial.high.intro": "Ik zie verderop een ophaalbrug, en een doel erachter.",
+  "tutorial.high.under": "Houd Alt ingedrukt en klik. De gestippelde ring ligt onder je.",
   "tutorial.coach.lost": "Ga terug om verder te gaan met de tutorial.",
   "tutorial.dodge.hint": "Wacht bij een ring op zijn schaduw, stap opzij en haal me dan in.",
   "tutorial.dodge.hit": "Au! Een groeiende schaduw betekent: bewegen.",
@@ -1759,12 +1759,10 @@ export default {
   "tutorial.touch.leverHow": "Tik op de hendel en tik nog eens om eraan te trekken.",
   "tutorial.touch.bridgeHow":
     "Tik op wapenset 2, links van je vaardigheden, en tik dan twee keer op het doel.",
-  "tutorial.touch.bridgeIntro":
-    "De brug is opgehaald. Klim de richel op en tik op wapenset 2 voor je boog.",
+  "tutorial.touch.bridgeIntro": "De helling op, en tik dan op wapenset 2 voor je boog.",
   "tutorial.touch.callT": "Zo is het. Nu zit je op het afgeroepen doel.",
-  "tutorial.touch.climbHow": "Tik waar je wilt staan. Lang indrukken kiest de grond eronder.",
-  "tutorial.touch.climbTip": "Tip: lang indrukken kiest de grond onder een richel.",
-  "tutorial.touch.climbUnder": "Druk lang. De gestippelde ring ligt onder je.",
+  "tutorial.touch.highHow": "Tik waar je wilt staan. Lang indrukken kiest de grond eronder.",
+  "tutorial.touch.highUnder": "Druk lang. De gestippelde ring ligt onder je.",
   "tutorial.touch.healHint":
     "Tik eerst op mijn naam in de groepslijst. Tik op Groep als de lijst dicht is.",
   "tutorial.touch.healHow":

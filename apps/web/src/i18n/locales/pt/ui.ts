@@ -1663,7 +1663,7 @@ export default {
   "tutorial.bridge.hint": "Da saliência, acerta no alvo atrás do muro.",
   "tutorial.bridge.how":
     "Prime {keys} para o arco e depois clica duas vezes com o botão direito no alvo.",
-  "tutorial.bridge.intro": "A ponte está levantada. Sobe à saliência e tira o arco com {keys}.",
+  "tutorial.bridge.intro": "Sobe a rampa e tira o arco com {keys}.",
   "tutorial.bridge.praise": "Do alto vê-se mais longe.",
   "tutorial.chamber.blessed":
     "Tu e eu temos a Bênção do santuário: quatro encantamentos cada um, e um novo sempre que um acaba.",
@@ -1685,13 +1685,13 @@ export default {
   "tutorial.lever.praise":
     "Uma alavanca escondida e um caminho de volta. Repare no que uma alavanca aciona.",
   "tutorial.call.t": "É isso. {keys} encontra o alvo marcado.",
-  "tutorial.climb.hint": "Suba na saliência e depois desça ao chão embaixo dela.",
-  "tutorial.climb.how":
+  "tutorial.high.bow": "Toma. Agora sobe lá acima e acerta no alvo.",
+  "tutorial.high.come": "Desce aqui até mim, tenho um arco para ti.",
+  "tutorial.high.hint": "Desce até mim, por baixo da plataforma alta.",
+  "tutorial.high.how":
     "Clique onde quer ficar. Alt+clique (Option no Mac) escolhe o chão de baixo.",
-  "tutorial.climb.intro": "Suba os degraus. Um anel cheio marca onde você vai ficar.",
-  "tutorial.climb.praise": "Duas camadas, um só lugar. Agora você lê o terreno.",
-  "tutorial.climb.tip": "Dica: Alt+clique escolhe o chão sob uma saliência.",
-  "tutorial.climb.under": "Segure Alt e clique. O anel tracejado está abaixo de você.",
+  "tutorial.high.intro": "Vejo uma ponte levadiça à frente, e um alvo atrás dela.",
+  "tutorial.high.under": "Segure Alt e clique. O anel tracejado está abaixo de você.",
   "tutorial.coach.lost": "Volta atrás para continuar o tutorial.",
   "tutorial.dodge.hint":
     "Espera junto a um círculo pela sua sombra, afasta-te e depois alcança-me.",
@@ -1829,12 +1829,10 @@ export default {
   "tutorial.touch.leverHow": "Toca na alavanca e toca de novo para a puxar.",
   "tutorial.touch.bridgeHow":
     "Toca no conjunto de armas 2, à esquerda das tuas perícias, e depois toca duas vezes no alvo.",
-  "tutorial.touch.bridgeIntro":
-    "A ponte está levantada. Sobe à saliência e toca no conjunto de armas 2 para o arco.",
+  "tutorial.touch.bridgeIntro": "Sobe a rampa e toca no conjunto de armas 2 para o arco.",
   "tutorial.touch.callT": "É isso. Agora você está no alvo marcado.",
-  "tutorial.touch.climbHow": "Toque onde quer ficar. Tocar e segurar escolhe o chão de baixo.",
-  "tutorial.touch.climbTip": "Dica: tocar e segurar escolhe o chão sob uma saliência.",
-  "tutorial.touch.climbUnder": "Toque e segure. O anel tracejado está abaixo de você.",
+  "tutorial.touch.highHow": "Toque onde quer ficar. Tocar e segurar escolhe o chão de baixo.",
+  "tutorial.touch.highUnder": "Toque e segure. O anel tracejado está abaixo de você.",
   "tutorial.touch.healHint":
     "Primeiro toque no meu nome na lista do grupo. Toque em Grupo se a lista estiver fechada.",
   "tutorial.touch.healHow":

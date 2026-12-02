@@ -1593,8 +1593,7 @@ export default {
   "tutorial.bridge.hint": "A párkányról lődd le a fal mögötti céltáblát.",
   "tutorial.bridge.how":
     "Nyomd meg: {keys} az íjhoz, majd kattints kétszer jobb gombbal a céltáblára.",
-  "tutorial.bridge.intro":
-    "A híd fel van húzva. Mássz fel a párkányra, és vedd elő az íjat: {keys}.",
+  "tutorial.bridge.intro": "Fel a rámpán, aztán vedd elő az íjad ezzel: {keys}.",
   "tutorial.bridge.praise": "Fentről messzebbre látni.",
   "tutorial.chamber.blessed":
     "Neked és nekem is megvan a Szentély áldása: fejenként négy bűbáj, és egy új, valahányszor egy lejár.",
@@ -1613,13 +1612,13 @@ export default {
     "A holtak felkelnek, hogy velünk harcoljanak! Követnek engem egészen a frontig.",
   "tutorial.lever.praise": "Egy rejtett kar és egy út vissza. Figyeld, mit mozgat egy kar.",
   "tutorial.call.t": "Ez az. A(z) {keys} megtalálja a kijelölt célpontot.",
-  "tutorial.climb.hint": "Fel a párkányra, aztán le az alatta lévő földre.",
-  "tutorial.climb.how":
+  "tutorial.high.bow": "Fogd. Most menj fel oda, és lődd le a célpontot.",
+  "tutorial.high.come": "Gyere le ide hozzám, van egy íjam neked.",
+  "tutorial.high.hint": "Le hozzám, a magaslat alá.",
+  "tutorial.high.how":
     "Kattints oda, ahol állni akarsz. Az Alt+kattintás (Macen Option) az alsó talajt választja.",
-  "tutorial.climb.intro": "Fel a lépcsőn. A teli kör mutatja, hol fogsz állni.",
-  "tutorial.climb.praise": "Két szint, egy pont. Most már olvasod a terepet.",
-  "tutorial.climb.tip": "Tipp: az Alt+kattintás a párkány alatti talajt választja.",
-  "tutorial.climb.under": "Tartsd lenyomva az Altot, és kattints. A szaggatott kör alattad van.",
+  "tutorial.high.intro": "Látok elöl egy felvonóhidat, mögötte egy célpontot.",
+  "tutorial.high.under": "Tartsd lenyomva az Altot, és kattints. A szaggatott kör alattad van.",
   "tutorial.coach.lost": "Lépj vissza, hogy folytasd az oktatót.",
   "tutorial.dodge.hint": "Várd ki egy gyűrűnél az árnyékát, lépj ki, aztán érj utol.",
   "tutorial.dodge.hit": "Jaj! A növekvő árnyék azt jelenti: mozdulj.",
@@ -1756,13 +1755,11 @@ export default {
   "tutorial.touch.leverHow": "Koppints a karra, majd koppints rá újra, hogy meghúzd.",
   "tutorial.touch.bridgeHow":
     "Koppints a 2. fegyverkészletre a képességeid bal oldalán, majd kétszer a céltáblára.",
-  "tutorial.touch.bridgeIntro":
-    "A híd fel van húzva. Mássz fel a párkányra, és koppints a 2. fegyverkészletre az íjért.",
+  "tutorial.touch.bridgeIntro": "Fel a rámpán, aztán koppints a 2. fegyverkészletre az íjadért.",
   "tutorial.touch.callT": "Ez az. Most a kijelölt célponton vagy.",
-  "tutorial.touch.climbHow":
+  "tutorial.touch.highHow":
     "Koppints oda, ahol állni akarsz. A hosszú nyomás az alatta lévő talajt választja.",
-  "tutorial.touch.climbTip": "Tipp: a hosszú nyomás a párkány alatti talajt választja.",
-  "tutorial.touch.climbUnder": "Nyomd hosszan. A szaggatott kör alattad van.",
+  "tutorial.touch.highUnder": "Nyomd hosszan. A szaggatott kör alattad van.",
   "tutorial.touch.healHint":
     "Előbb koppints a nevemre a csapatlistában. Koppints az Osztag gombra, ha a lista zárva van.",
   "tutorial.touch.healHow":

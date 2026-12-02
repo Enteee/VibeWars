@@ -1680,7 +1680,7 @@ export default {
   "tutorial.bridge.hint": "Desde la cornisa, dispara a la diana tras el muro.",
   "tutorial.bridge.how":
     "Pulsa {keys} para el arco y luego haz clic derecho dos veces en la diana.",
-  "tutorial.bridge.intro": "El puente está alzado. Sube a la cornisa y saca el arco con {keys}.",
+  "tutorial.bridge.intro": "Sube por la rampa y saca tu arco con {keys}.",
   "tutorial.bridge.praise": "Desde lo alto se ve más lejos.",
   "tutorial.chamber.blessed":
     "Tú y yo tenemos la Bendición del santuario: cuatro encantamientos cada uno, y uno nuevo cada vez que termina uno.",
@@ -1703,13 +1703,13 @@ export default {
   "tutorial.lever.praise":
     "Una palanca oculta y un camino de vuelta. Fíjate en lo que mueve una palanca.",
   "tutorial.call.t": "Eso es. {keys} encuentra el objetivo marcado.",
-  "tutorial.climb.hint": "Sube a la cornisa y luego baja al suelo que hay debajo.",
-  "tutorial.climb.how":
+  "tutorial.high.bow": "Tómalo. Ahora sube ahí y dispara al blanco.",
+  "tutorial.high.come": "Baja aquí conmigo, tengo un arco para ti.",
+  "tutorial.high.hint": "Baja conmigo, bajo la plataforma alta.",
+  "tutorial.high.how":
     "Haz clic donde quieras estar. Alt+clic (Option en Mac) elige el suelo de abajo.",
-  "tutorial.climb.intro": "Sube los escalones. Un anillo sólido marca dónde estarás.",
-  "tutorial.climb.praise": "Dos niveles, un mismo sitio. Ya sabes leer el terreno.",
-  "tutorial.climb.tip": "Consejo: Alt+clic elige el suelo bajo una cornisa.",
-  "tutorial.climb.under": "Mantén Alt y haz clic. El anillo discontinuo está debajo de ti.",
+  "tutorial.high.intro": "Veo un puente levadizo más adelante, y un blanco detrás.",
+  "tutorial.high.under": "Mantén Alt y haz clic. El anillo discontinuo está debajo de ti.",
   "tutorial.coach.lost": "Vuelve atrás para seguir con el tutorial.",
   "tutorial.dodge.hint":
     "Espera junto a un círculo a que aparezca su sombra, apártate y luego alcánzame.",
@@ -1849,12 +1849,10 @@ export default {
   "tutorial.touch.leverHow": "Toca la palanca y vuelve a tocarla para tirar de ella.",
   "tutorial.touch.bridgeHow":
     "Toca el set de armas 2, a la izquierda de tus habilidades, y luego toca la diana dos veces.",
-  "tutorial.touch.bridgeIntro":
-    "El puente está alzado. Sube a la cornisa y toca el set de armas 2 para el arco.",
+  "tutorial.touch.bridgeIntro": "Sube por la rampa y toca el juego de armas 2 para tu arco.",
   "tutorial.touch.callT": "Eso es. Ahora vas a por el objetivo marcado.",
-  "tutorial.touch.climbHow": "Toca donde quieras estar. Mantener pulsado elige el suelo de debajo.",
-  "tutorial.touch.climbTip": "Consejo: mantener pulsado elige el suelo bajo una cornisa.",
-  "tutorial.touch.climbUnder": "Mantén pulsado. El anillo discontinuo está debajo de ti.",
+  "tutorial.touch.highHow": "Toca donde quieras estar. Mantener pulsado elige el suelo de debajo.",
+  "tutorial.touch.highUnder": "Mantén pulsado. El anillo discontinuo está debajo de ti.",
   "tutorial.touch.healHint":
     "Primero toca mi nombre en la lista del grupo. Toca Grupo si la lista está cerrada.",
   "tutorial.touch.healHow":

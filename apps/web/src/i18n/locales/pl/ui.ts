@@ -1714,7 +1714,7 @@ export default {
   "tutorial.bridge.ground": "Stąd, z dołu, go nie widać. Wejdź na półkę.",
   "tutorial.bridge.hint": "Z półki zestrzel tarczę za murem.",
   "tutorial.bridge.how": "Naciśnij {keys}, by wziąć łuk, a potem dwa razy kliknij prawym tarczę.",
-  "tutorial.bridge.intro": "Most jest podniesiony. Wejdź na półkę i wyjmij łuk klawiszem {keys}.",
+  "tutorial.bridge.intro": "W górę po rampie, potem wyjmij łuk klawiszem {keys}.",
   "tutorial.bridge.praise": "Z góry widać dalej.",
   "tutorial.chamber.blessed":
     "Ty i ja mamy Błogosławieństwo kapliczki: po cztery zaklęcia, i nowe za każdym razem, gdy któreś się skończy.",
@@ -1732,13 +1732,13 @@ export default {
   "tutorial.lever.dead": "Umarli powstają, by walczyć z nami! Pójdą za mną aż na front.",
   "tutorial.lever.praise": "Ukryta dźwignia i droga powrotna. Patrz, co porusza dźwignia.",
   "tutorial.call.t": "Właśnie tak. {keys} znajduje wskazany cel.",
-  "tutorial.climb.hint": "Wejdź na półkę, a potem zejdź na ziemię pod nią.",
-  "tutorial.climb.how":
+  "tutorial.high.bow": "Weź go. Teraz wejdź tam na górę i zestrzel cel.",
+  "tutorial.high.come": "Zejdź tu do mnie, mam dla ciebie łuk.",
+  "tutorial.high.hint": "Zejdź do mnie, pod wzniesienie.",
+  "tutorial.high.how":
     "Kliknij tam, gdzie chcesz stanąć. Alt+klik (Option na Macu) wybiera ziemię niżej.",
-  "tutorial.climb.intro": "Wejdź po schodach. Pełny krąg to miejsce, gdzie staniesz.",
-  "tutorial.climb.praise": "Dwie warstwy, jedno miejsce. Już umiesz czytać teren.",
-  "tutorial.climb.tip": "Wskazówka: Alt+klik wybiera ziemię pod półką.",
-  "tutorial.climb.under": "Przytrzymaj Alt i kliknij. Przerywany krąg jest pod tobą.",
+  "tutorial.high.intro": "Widzę przed nami zwodzony most, a za nim cel.",
+  "tutorial.high.under": "Przytrzymaj Alt i kliknij. Przerywany krąg jest pod tobą.",
   "tutorial.coach.lost": "Wróć, aby kontynuować samouczek.",
   "tutorial.dodge.hint": "Poczekaj przy kręgu na jego cień, odsuń się, a potem mnie dogoń.",
   "tutorial.dodge.hit": "Au! Rosnący cień znaczy: ruszaj się.",
@@ -1872,12 +1872,10 @@ export default {
   "tutorial.touch.leverHow": "Dotknij dźwigni, potem dotknij jej znowu, by ją pociągnąć.",
   "tutorial.touch.bridgeHow":
     "Stuknij zestaw broni 2, na lewo od umiejętności, a potem dwa razy tarczę.",
-  "tutorial.touch.bridgeIntro":
-    "Most jest podniesiony. Wejdź na półkę i stuknij zestaw broni 2, by wziąć łuk.",
+  "tutorial.touch.bridgeIntro": "W górę po rampie, potem dotknij zestawu broni 2, by wziąć łuk.",
   "tutorial.touch.callT": "Właśnie tak. Teraz celujesz we wskazany cel.",
-  "tutorial.touch.climbHow": "Dotknij, gdzie stanąć. Przytrzymanie wybiera ziemię pod spodem.",
-  "tutorial.touch.climbTip": "Wskazówka: przytrzymanie wybiera ziemię pod półką.",
-  "tutorial.touch.climbUnder": "Przytrzymaj palec. Przerywany krąg jest pod tobą.",
+  "tutorial.touch.highHow": "Dotknij, gdzie stanąć. Przytrzymanie wybiera ziemię pod spodem.",
+  "tutorial.touch.highUnder": "Przytrzymaj palec. Przerywany krąg jest pod tobą.",
   "tutorial.touch.healHint":
     "Najpierw dotknij mojego imienia na liście drużyny. Dotknij Grupa, jeśli lista jest zamknięta.",
   "tutorial.touch.healHow":

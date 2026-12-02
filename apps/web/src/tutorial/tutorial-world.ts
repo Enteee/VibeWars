@@ -23,8 +23,10 @@ import {
   type ParticipantSpec,
   type PlayerBuild,
   type ProfessionId,
+  type ResolvedLoadout,
   type StepResult,
   type Vec2,
+  type WeaponSetIndex,
 } from "@vibewars/game-core";
 
 import { mapMatchRules } from "@vibewars/game-maps/match-fields";
@@ -199,22 +201,37 @@ export function houseBuild(profession: ProfessionId): PlayerBuild {
 export const TUTORIAL_HEAL = "monk.heal-other";
 export const TUTORIAL_HEAL_SLOT = 7;
 
-/** The bow in the player's second weapon set (#4527): station 10 shoots it from the high ground. */
+/** The bow the tutor hands over at the high ground (#4591), for station 10 to shoot (#4527). */
 export const TUTORIAL_BOW = "flatbow";
+/** The weapon set it goes in: the second. */
+export const TUTORIAL_BOW_SET: WeaponSetIndex = 1;
 
 /**
  * The player's build for the whole tutorial (#3303): the Warrior starter,
  * with Monk as its secondary and `TUTORIAL_HEAL` in the eighth slot, so
- * there is an ally's heal to teach, and `TUTORIAL_BOW` as its second
- * weapon set (#4527). Non-elite, so the build stays legal.
+ * there is an ally's heal to teach, and its second weapon set empty until
+ * the tutor hands over the bow (#4591). Non-elite, so the build stays legal.
  */
 export function tutorialPlayerBuild(): PlayerBuild {
   const starter = houseBuild(PLAYER_PROFESSION);
   const [first, , third, fourth] = starter.equipment.weaponSets;
   return {
     ...starter,
+    equipment: { ...starter.equipment, weaponSets: [first, null, third, fourth] },
+    secondaryProfession: "monk",
+    skillBar: starter.skillBar.map((id, slot) =>
+      slot === TUTORIAL_HEAL_SLOT ? TUTORIAL_HEAL : id,
+    ),
+  };
+}
+
+/** `build` with `TUTORIAL_BOW` in its second weapon set (#4591): what the high ground hands over. */
+export function withBow(build: PlayerBuild): PlayerBuild {
+  const [first, , third, fourth] = build.equipment.weaponSets;
+  return {
+    ...build,
     equipment: {
-      ...starter.equipment,
+      ...build.equipment,
       weaponSets: [
         first,
         {
@@ -225,21 +242,12 @@ export function tutorialPlayerBuild(): PlayerBuild {
         fourth,
       ],
     },
-    secondaryProfession: "monk",
-    skillBar: starter.skillBar.map((id, slot) =>
-      slot === TUTORIAL_HEAL_SLOT ? TUTORIAL_HEAL : id,
-    ),
   };
 }
-/** One of the tutorial's bodies on the pair's side, `build` resolved as a match does. */
-export function body(
-  id: string,
-  build: PlayerBuild,
-  spawn: Vec2,
-  behaviour: Behaviour | undefined,
-): ParticipantSpec {
+/** `build` resolved as a match does. */
+function resolved(build: PlayerBuild): ResolvedLoadout {
   const loadout = loadoutOf(build);
-  const resolved = resolveLoadout(
+  return resolveLoadout(
     {
       primaryProfession: loadout.primaryProfession,
       secondaryProfession: loadout.secondaryProfession,
@@ -248,11 +256,29 @@ export function body(
     },
     RULESET.combat,
   );
+}
+
+/**
+ * The tutor hands `id`, whose build is `build`, the bow (#4591): into
+ * its empty second set, the body left as it is, mid-tutorial.
+ */
+export function handBow(simulation: MatchSimulation, id: string, build: PlayerBuild): void {
+  const set = resolved(withBow(build)).weaponSets[TUTORIAL_BOW_SET];
+  simulation.armWeaponSet(id, TUTORIAL_BOW_SET, set);
+}
+
+/** One of the tutorial's bodies on the pair's side, `build` resolved as a match does. */
+export function body(
+  id: string,
+  build: PlayerBuild,
+  spawn: Vec2,
+  behaviour: Behaviour | undefined,
+): ParticipantSpec {
   return {
     id,
     team: 0,
-    skillBar: loadout.skillBar,
-    ...loadoutSpec(resolved),
+    skillBar: loadoutOf(build).skillBar,
+    ...loadoutSpec(resolved(build)),
     spawn,
     facing: 0,
     ...(behaviour === undefined ? {} : { behaviour }),

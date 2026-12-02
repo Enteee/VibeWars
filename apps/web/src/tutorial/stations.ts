@@ -70,8 +70,6 @@ export interface TutorialView {
   readonly bigRatDown: boolean;
   /** The rats died before two skills landed, so one more came: once true, it stays true. */
   readonly extraRat: boolean;
-  /** The last walk the player sent was an Alt walk, to the ground under the click (#3323). */
-  readonly belowClicked: boolean;
   /** Whom the player's team has called (#3331), if anyone. */
   readonly calledId: string | undefined;
   /** The player has targeted the team's call with its key since the statue door (#4585) began. */
@@ -481,52 +479,45 @@ export function shapeCentre(shape: Shape): Vec2 {
   };
 }
 
+/** What the high ground needs of the canyon (#4591): `LEDGE` in `canyon-world.ts`. */
+export interface HighStationSite {
+  readonly footprint: Shape;
+  readonly upper: number;
+  readonly lower: number;
+  readonly under: Vec2;
+}
+
+/** How near the tutor, under the deck, the player is handed the bow (#4591). */
+export const NEAR_THE_TUTOR = 60;
+
 /**
- * Station 9 (playbook §9), in the canyon: up onto `ledge`,
- * on `upper`, then down to the ground under it, on `lower`. The mark is
- * on the ledge until the player has stood on it, then under its middle;
- * the cursor's rings teach the rest. Any way down counts, but one that was
- * no Alt walk (or long-press, #3878) gets the tip, once. Done under the
- * ledge, after it.
+ * The high ground (playbook §9, #4591), in the canyon: the tutor waits
+ * under the deck's middle, and calls the player down to it for a bow. The
+ * way down from the deck is an Alt walk (or long-press, #3878), which is
+ * said, once, to a player up there; the low entry beside the ramp is the
+ * other way in. Done beside the tutor, under the deck, on the ground: the
+ * session hands the bow over then.
  */
-export function climbStation(ledge: Shape, stairs: Shape, upper: number, lower: number): Station {
-  const centre = shapeCentre(ledge);
-  /** The player has stood on the ledge; then has come down, and whether by an Alt walk. */
-  let up = false;
-  let down: { readonly byAlt: boolean } | undefined;
-  const look = (view: TutorialView): { up: boolean; down: typeof down } => {
-    // Not on its stairs (#3343): their top overlaps the ledge, and a walk
-    // ordered from there can still take the player back down them.
-    up ||=
-      view.selfLayer === upper &&
-      pointInShape(view.self, ledge) &&
-      !pointInShape(view.self, stairs);
-    if (up && down === undefined && view.selfLayer === lower) {
-      down = { byAlt: view.belowClicked };
-    }
-    return { up, down };
-  };
+export function highStation(site: HighStationSite): Station {
   return {
-    id: "climb",
+    id: "high",
     world: "canyon",
     lines: {
-      intro: "tutorial.climb.intro",
-      hint: "tutorial.climb.hint",
-      praise: "tutorial.climb.praise",
-      how: "tutorial.climb.how",
+      intro: "tutorial.high.intro",
+      hint: "tutorial.high.hint",
+      praise: "tutorial.high.bow",
+      how: "tutorial.high.how",
     },
-    highlight: (view) => ({ kind: "ground", at: centre, layer: look(view).up ? lower : upper }),
+    highlight: { kind: "ground", at: site.under, layer: site.lower },
     asides: [
-      { line: "tutorial.climb.under", when: (view) => look(view).up },
-      {
-        line: "tutorial.climb.tip",
-        when: (view) => {
-          const { down: came } = look(view);
-          return came !== undefined && !came.byAlt;
-        },
-      },
+      { line: "tutorial.high.come", when: () => true },
+      { line: "tutorial.high.under", when: (view) => view.selfLayer === site.upper },
     ],
-    done: (view) => look(view).up && view.selfLayer === lower && pointInShape(view.self, ledge),
+    done: (view) =>
+      view.selfLayer === site.lower &&
+      view.tutorLayer === site.lower &&
+      pointInShape(view.self, site.footprint) &&
+      Math.hypot(view.self.x - view.tutor.x, view.self.y - view.tutor.y) <= NEAR_THE_TUTOR,
   };
 }
 
@@ -543,8 +534,9 @@ export interface BridgeStationSite {
 /**
  * Station 10 (playbook §10, #4527), in the canyon: a drawbridge raised
  * in a wall, and its target beyond the wall, which only the high ground
- * sees. The player climbs the ledge, takes out the bow and shoots it; the
- * bridge comes down, and the tutor says so then. Tried from below, the tutor says why not, once.
+ * sees. The player, handed the bow at the high ground (#4591), goes up
+ * the ramp, takes the bow out and shoots it; the bridge comes down, and
+ * the tutor says so then. Tried from below, the tutor says why not, once.
  * Done once the target is down and the player is across.
  */
 export function bridgeStation(site: BridgeStationSite): Station {

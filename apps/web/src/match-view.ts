@@ -226,8 +226,6 @@ export type MatchViewOptions =
       readonly tutorial?: {
         readonly party: readonly string[];
         readonly goals: () => readonly GoalMark[];
-        /** Each walk a click sends, and whether it was an Alt walk, to the ground below (#3323). */
-        readonly onWalk: (below: boolean) => void;
         /** Each press of the `target-called` key while the team has a call (#3331). */
         readonly onCalledTargeted: () => void;
       };
@@ -1633,7 +1631,6 @@ export async function startMatchView(
               seat.sendIntent(intent);
               if (intent.kind === "walk-to") {
                 viewport.scene.showWalkMarker(world);
-                tutorial?.onWalk(altKey);
               }
             }
           } else if (button === "middle" && phase === "down" && latestArena !== undefined) {
@@ -1677,7 +1674,6 @@ export async function startMatchView(
       seat.sendIntent(intent);
       if (intent.kind === "walk-to") {
         viewport?.scene.showWalkMarker(world);
-        tutorial?.onWalk(false);
       }
     }
   });
@@ -1690,7 +1686,6 @@ export async function startMatchView(
       seat.sendIntent(intent);
       if (intent.kind === "walk-to") {
         viewport?.scene.showWalkMarker(world);
-        tutorial?.onWalk(true);
       }
     }
   });
