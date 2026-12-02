@@ -778,7 +778,8 @@ export function learnTests(mapId: string): void {
       if (await hasSaid(LEVER_PRAISE)) {
         return;
       }
-      await walkTo(HALL_TELEPORTER, LONG_STRIDE);
+      // A short stride: the teleporter is south, and a long one clicks the skill bar.
+      await walkTo(HALL_TELEPORTER);
       await expect.poll(() => hasSaid(LEVER_PRAISE), { timeout: 5_000 }).toBe(true);
     }).toPass({ timeout: 60_000 });
 

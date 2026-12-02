@@ -10,7 +10,7 @@ Ilman grafiikan laitteistokiihdytystä areena piirretään ilman valojaan ja var
 
 ## Opetus
 
-Kun avaat VibeWarsin ensimmäistä kertaa, se tarjoaa lyhyen opetuksen: kävelyn kanjonin läpi, joka opettaa liikkumaan ja taistelemaan. Sen jälkeen opetus jatkuu valikossa askel kerrallaan: vaihda hahmosi erikoistumista, kokoa kahden hengen tiimi, katso mihin kukin pelitila on tarkoitettu ja laita tiimi jonoon ensimmäiseen 2v2-otteluun Tiimiareenalla. Kun askel osoittaa jotain säädintä, muu valikko on himmennetty. Voit ohittaa opetuksen milloin tahansa painikkeella **Ohita opetus**. Voit pelata sen uudelleen milloin tahansa valikosta: **Ohje → Aloita opetus alusta**. Kanjonikävely päättyy viimeiseen taisteluun, joka kestää enintään kaksi minuuttia. Jos kukaan ei ole voittanut siihen mennessä, se päättyy tasapeliin.
+Kun avaat VibeWarsin ensimmäistä kertaa, se tarjoaa lyhyen opetuksen: kävelyn kanjonin läpi, joka opettaa liikkumaan ja taistelemaan. Sen jälkeen opetus jatkuu valikossa askel kerrallaan: vaihda hahmosi erikoistumista, kokoa kahden hengen tiimi, katso mihin kukin pelitila on tarkoitettu ja laita tiimi jonoon ensimmäiseen 2v2-otteluun Tiimiareenalla. Kun askel osoittaa jotain säädintä, muu valikko on himmennetty. Voit ohittaa opetuksen milloin tahansa painikkeella **Ohita opetus**. Voit pelata sen uudelleen milloin tahansa valikosta: **Ohje → Aloita opetus alusta**. Kanjonikävely päättyy viimeiseen taisteluun, joka kestää enintään kaksi minuuttia. Jos kukaan ei ole voittanut siihen mennessä, se päättyy tasapeliin. Kanjonin viimeinen pysäkki on pyhä sali: kanna pyhäinjäännös pyhäkölle aaveen siunausta varten, vedä sitten piilotetusta vivusta, jonka hän näyttää sinulle, ja astu teleportin kautta siihen viimeiseen taisteluun.
 
 ## Pelitilapalkki
 

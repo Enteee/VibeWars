@@ -11,7 +11,7 @@ Hardveres grafikus gyorsítás nélkül az aréna fények és árnyékok nélkü
 
 ## Az oktatás
 
-Amikor először nyitod meg a VibeWarst, rövid oktatást ajánl: egy sétát egy kanyonon át, ami megtanít mozogni és harcolni. Utána a menüben folytatódik, lépésről lépésre: változtasd meg a karaktered specializációját, rakj össze egy kétfős csapatot, nézd meg, mire való az egyes módok, majd állítsd sorba ezt a csapatot egy első 2v2-es Csapataréna-meccsre. Amíg egy lépés egy vezérlőre mutat, a menü többi része elsötétül. Az oktatást bármikor kihagyhatod az **Oktatás kihagyása** gombbal. A menüben bármikor újrajátszhatod: **Súgó → Oktatás újrakezdése**. A kanyoni séta egy utolsó harccal ér véget, amely legfeljebb két percig tart. Ha addig senki sem nyert, döntetlennel ér véget.
+Amikor először nyitod meg a VibeWarst, rövid oktatást ajánl: egy sétát egy kanyonon át, ami megtanít mozogni és harcolni. Utána a menüben folytatódik, lépésről lépésre: változtasd meg a karaktered specializációját, rakj össze egy kétfős csapatot, nézd meg, mire való az egyes módok, majd állítsd sorba ezt a csapatot egy első 2v2-es Csapataréna-meccsre. Amíg egy lépés egy vezérlőre mutat, a menü többi része elsötétül. Az oktatást bármikor kihagyhatod az **Oktatás kihagyása** gombbal. A menüben bármikor újrajátszhatod: **Súgó → Oktatás újrakezdése**. A kanyoni séta egy utolsó harccal ér véget, amely legfeljebb két percig tart. Ha addig senki sem nyert, döntetlennel ér véget. A kanyon utolsó állomása egy szent csarnok: vidd az ereklyét a szentélyhez a szellem áldásáért, aztán húzd meg a rejtett kart, amelyet megmutat, és lépj át a teleporton abba az utolsó harcba.
 
 ## A módsáv
 

@@ -10,7 +10,7 @@ Không có tăng tốc đồ họa phần cứng, đấu trường được vẽ
 
 ## Hướng dẫn
 
-Lần đầu bạn mở VibeWars, trò chơi sẽ mời bạn một hướng dẫn ngắn: đi qua một hẻm núi để học di chuyển và chiến đấu. Sau đó hướng dẫn tiếp tục trong menu, từng bước một: đổi hướng đi của nhân vật, lập một đội hai người, xem mỗi chế độ để làm gì, rồi đưa đội đó vào hàng chờ cho trận 2v2 đầu tiên ở Đấu trường đội. Khi một bước chỉ vào một nút, phần còn lại của menu bị làm tối. Bạn có thể bỏ qua hướng dẫn bất cứ lúc nào bằng **Bỏ qua hướng dẫn**. Bạn có thể chơi lại bất cứ lúc nào từ **Hỗ trợ → Chơi lại hướng dẫn**, ở menu. Chuyến đi qua hẻm núi kết thúc bằng một trận đánh cuối kéo dài tối đa hai phút. Nếu đến lúc đó chưa ai thắng, trận đấu kết thúc hòa.
+Lần đầu bạn mở VibeWars, trò chơi sẽ mời bạn một hướng dẫn ngắn: đi qua một hẻm núi để học di chuyển và chiến đấu. Sau đó hướng dẫn tiếp tục trong menu, từng bước một: đổi hướng đi của nhân vật, lập một đội hai người, xem mỗi chế độ để làm gì, rồi đưa đội đó vào hàng chờ cho trận 2v2 đầu tiên ở Đấu trường đội. Khi một bước chỉ vào một nút, phần còn lại của menu bị làm tối. Bạn có thể bỏ qua hướng dẫn bất cứ lúc nào bằng **Bỏ qua hướng dẫn**. Bạn có thể chơi lại bất cứ lúc nào từ **Hỗ trợ → Chơi lại hướng dẫn**, ở menu. Chuyến đi qua hẻm núi kết thúc bằng một trận đánh cuối kéo dài tối đa hai phút. Nếu đến lúc đó chưa ai thắng, trận đấu kết thúc hòa. Điểm dừng cuối của hẻm núi là một sảnh thánh: mang thánh tích tới điện thờ để nhận phước lành của hồn ma, rồi kéo cần gạt ẩn mà hồn ma chỉ cho bạn và bước qua cổng dịch chuyển vào trận chiến cuối cùng đó.
 
 ## Thanh chế độ
 

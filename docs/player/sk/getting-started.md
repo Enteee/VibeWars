@@ -10,7 +10,7 @@ Bez hardvérovej akcelerácie grafiky sa aréna kreslí bez svojich svetiel a ti
 
 ## Výučba
 
-Keď VibeWars otvoríš prvýkrát, ponúkne ti krátku výučbu: prechádzku kaňonom, ktorá ťa naučí pohybovať sa a bojovať. Potom pokračuje v menu, krok za krokom: zmeň zameranie svojej postavy, zostav tím pre dvoch, pozri sa, na čo slúži každý režim, a zaraď ten tím do radu na prvý zápas 2v2 v Tímovej aréne. Kým krok ukazuje na ovládací prvok, zvyšok menu je stmavený. Výučbu môžeš kedykoľvek preskočiť tlačidlom **Preskočiť výučbu**. V menu si ju môžeš kedykoľvek zahrať znova cez **Pomoc → Spustiť výučbu znova**. Prechádzka kaňonom končí posledným bojom, ktorý trvá najviac dve minúty. Ak dovtedy nikto nevyhrá, končí remízou.
+Keď VibeWars otvoríš prvýkrát, ponúkne ti krátku výučbu: prechádzku kaňonom, ktorá ťa naučí pohybovať sa a bojovať. Potom pokračuje v menu, krok za krokom: zmeň zameranie svojej postavy, zostav tím pre dvoch, pozri sa, na čo slúži každý režim, a zaraď ten tím do radu na prvý zápas 2v2 v Tímovej aréne. Kým krok ukazuje na ovládací prvok, zvyšok menu je stmavený. Výučbu môžeš kedykoľvek preskočiť tlačidlom **Preskočiť výučbu**. V menu si ju môžeš kedykoľvek zahrať znova cez **Pomoc → Spustiť výučbu znova**. Prechádzka kaňonom končí posledným bojom, ktorý trvá najviac dve minúty. Ak dovtedy nikto nevyhrá, končí remízou. Poslednou zastávkou v kaňone je svätá sieň: odnes relikviu k svätyni pre požehnanie ducha, potom potiahni skrytú páku, ktorú ti ukáže, a vstúp teleportom do toho posledného boja.
 
 ## Lišta režimov
 
