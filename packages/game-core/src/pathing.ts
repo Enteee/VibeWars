@@ -1126,7 +1126,22 @@ export interface LayeredPathFinder {
     toLayer: number,
     options?: { readonly avoid?: readonly Avoid[] },
   ): RouteWaypoint[] | undefined;
+  /**
+   * Everywhere a body from `from` on `fromLayer` has a way to (#4606):
+   * one flood, then a cheap test per point, where `find` is a search per
+   * point and a full one for each it cannot reach.
+   */
+  reachableFrom(from: Vec2, fromLayer: number): ReachableSet;
 }
+
+/** Where `LayeredPathFinder.reachableFrom` found a way to, as the walls stood then. */
+export interface ReachableSet {
+  /** Whether `find` from the set's start would have a way to `point` on `layer`. */
+  has(point: Vec2, layer: number): boolean;
+}
+
+/** A set with nothing in it: the start has no way anywhere. */
+const NOWHERE: ReachableSet = { has: () => false };
 
 /** One layer of a map, as `buildLayeredNavGraph` reads it. */
 export interface NavLayer {
@@ -1511,6 +1526,74 @@ class AStar implements LayeredPathFinder {
       return rest === undefined ? undefined : [{ ...spot, layer: fromLayer }, ...rest];
     }
     return this.#search(from, fromLayer, to, toLayer);
+  }
+
+  public reachableFrom(from: Vec2, fromLayer: number): ReachableSet {
+    const start = this.#graphs[fromLayer];
+    const fromGrid = this.#grids[fromLayer];
+    if (![from.x, from.y].every(Number.isFinite) || start === undefined || fromGrid === undefined) {
+      return NOWHERE;
+    }
+    // Off the deck's clearance, `find` starts from the nearest spot it can.
+    const at =
+      start.walkable.length > 0 && !isStandable(start, from) ? nearestStandable(start, from) : from;
+    if (start.walkable.length > 0 && !isStandable(start, at)) {
+      return NOWHERE;
+    }
+    // The vertices `#search` can reach: first those the start sees, as it
+    // relaxes them, then along every edge it may walk.
+    const reached = new Uint8Array(this.#points.length);
+    const queue: number[] = [];
+    const last = this.#firstOf[fromLayer + 1] ?? 0;
+    for (let j = this.#firstOf[fromLayer] ?? 0; j < last; j += 1) {
+      const node = this.#points[j];
+      if (
+        node !== undefined &&
+        (this.#isPortal[j] === 1 || distance(node, at) > ARRIVED) &&
+        isClear(fromGrid, at, node)
+      ) {
+        reached[j] = 1;
+        queue.push(j);
+      }
+    }
+    // The queue grows as it is walked: every vertex reached is in it once.
+    for (const current of queue) {
+      const edges = this.#edges[current] ?? NO_EDGES;
+      const costs = this.#costs[current] ?? NO_EDGES;
+      for (let k = 0; k < edges.length; k += 1) {
+        const next = edges[k] ?? current;
+        if (reached[next] === 0 && Number.isFinite(costs[k] ?? Number.POSITIVE_INFINITY)) {
+          reached[next] = 1;
+          queue.push(next);
+        }
+      }
+    }
+    return {
+      has: (point, layer) => {
+        const end = this.#graphs[layer];
+        const grid = this.#grids[layer];
+        if (
+          ![point.x, point.y].every(Number.isFinite) ||
+          end === undefined ||
+          grid === undefined ||
+          (end.walkable.length > 0 && !isStandable(end, point))
+        ) {
+          return false;
+        }
+        // Straight there, or from a vertex reached on its layer that sees it.
+        if (layer === fromLayer && isClear(fromGrid, at, point)) {
+          return true;
+        }
+        const after = this.#firstOf[layer + 1] ?? 0;
+        for (let i = this.#firstOf[layer] ?? 0; i < after; i += 1) {
+          const node = this.#points[i];
+          if (reached[i] === 1 && node !== undefined && isClear(grid, node, point)) {
+            return true;
+          }
+        }
+        return false;
+      },
+    };
   }
 
   #search(from: Vec2, fromLayer: number, to: Vec2, toLayer: number): RouteWaypoint[] | undefined {
