@@ -209,10 +209,10 @@ export async function learn(page: Page, mapId: string, station: number): Promise
   const walkTo = async (point: { x: number; y: number }, stride = STRIDE): Promise<void> => {
     // A stride toward it at most, so the click stays clear of the HUD
     // at the screen's edges, whoever follows it up clicks again.
+    // Aimed from the camera the click is placed by: a second read, on a
+    // slow runner seconds later, lands the click off the point (#4586).
     const view = await projection(stage, page.locator("#viewport canvas:not(.compass)"));
-    const [cx = 0, cy = 0] = ((await stage.getAttribute("data-camera")) ?? "")
-      .split(",")
-      .map(Number);
+    const { x: cx, y: cy } = view.camera;
     const far = Math.hypot(point.x - cx, point.y - cy);
     // Never up into the target frame, either: a click there calls the
     // target, and a statue called on the way would count (#3363, #4585).
@@ -700,8 +700,9 @@ export function learnTests(mapId: string): void {
 
   test(`Learn on ${mapId}, in the holy hall`, async ({ page }) => {
     // Seeded just in from the statue door (#3383, #4586). The relic by the
-    // door, the walk the hall's length to the shrine, some 30 s.
-    test.setTimeout(180_000);
+    // door, the walk the hall's length to the shrine, some 30 s; a loaded
+    // runner, sharing the machine, twice that.
+    test.setTimeout(240_000);
     const { frame, stage, hasSaid, walkTo } = await learn(page, mapId, 13);
     // The ghost, beside the relic, is heard at once; the mark is on the relic until it is taken.
     await expect.poll(() => hasSaid(CHAMBER_INTRO), { timeout: 15_000 }).toBe(true);
@@ -712,14 +713,24 @@ export function learnTests(mapId: string): void {
     const onTo = async (point: { x: number; y: number }, leg: string): Promise<void> => {
       await expect(async () => {
         await walkTo(point, LONG_STRIDE);
-        const [cx = 0, cy = 0] = ((await stage.getAttribute("data-camera")) ?? "")
-          .split(",")
-          .map(Number);
+        // Judged where the walk stops, not on the way (#4586).
+        let camera = "";
+        await expect
+          .poll(
+            async () => {
+              const was = camera;
+              camera = (await stage.getAttribute("data-camera")) ?? "";
+              return camera === was;
+            },
+            { timeout: 15_000, intervals: [500] },
+          )
+          .toBe(true);
+        const [cx = 0, cy = 0] = camera.split(",").map(Number);
         expect(
           Math.hypot(cx - point.x, cy - point.y),
           `${leg}: at ${String(cx)},${String(cy)}`,
         ).toBeLessThan(20);
-      }).toPass({ timeout: 60_000 });
+      }).toPass({ timeout: 90_000 });
     };
     await onTo(HALL_RELIC, "onto the relic");
     // Taken: the mark moves to the shrine at the hall's far end.
