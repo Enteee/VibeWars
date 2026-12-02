@@ -10758,7 +10758,10 @@ body:has(> .splash) #app {
     grid-template-columns: repeat(2, var(--weapon-set-size));
   }
 
+  /* At least as tall as the sets (#4629): side by side, the bars alone are
+     lower, and the sets would rise over the HUD's top into the chat. */
   .hud-bars {
+    min-height: calc(2 * var(--weapon-set-size) + 4px);
     margin-inline-start: calc(2 * var(--weapon-set-size) + 4px + 8px);
   }
 
