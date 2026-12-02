@@ -57,7 +57,7 @@ Ove su tipke fiksne:
 - **Svjetlucava vrata** zaustavljaju tijela, strijele i druge projektile; čarolija bačena izravno na metu prolazi. **Napukli zid** može se srušiti: desni klik na njega, a zatim ga napadni ili pogodi vještinom koja nanosi štetu.
 - **Klik kotačićem** na neprijatelja da ga označiš svom timu: njihov **T** ga cilja.
   Na tlu ili savezniku postavlja oznaku na to mjesto. Ili klikni traku mete
-  na vrhu da označiš neprijatelja kojeg ciljaš.
+  na vrhu da označiš neprijatelja, napukli zid ili kip koji ciljaš.
 - Klikni kompas da svom timu označiš to mjesto; povuci po njemu da nacrtaš
   crtu koju vide nekoliko sekundi.
 - **Kotačić** zumira. **Povlačenje desnom tipkom** služi za razgledavanje; pusti

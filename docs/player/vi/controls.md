@@ -64,7 +64,8 @@ Các phím sau là cố định:
 - **Cổng lấp lánh** chặn cơ thể, mũi tên và các loại đạn khác; phép thi triển thẳng vào mục tiêu vẫn đi qua. **Tường nứt** có thể phá được: nhấp chuột phải vào nó, rồi tấn công hoặc đánh trúng nó bằng một kỹ năng gây sát thương.
 - **Nhấn con lăn** vào một địch để gọi nó cho đội: phím **T** của họ sẽ nhắm
   vào nó. Trên mặt đất hoặc một đồng minh, nó ping vị trí đó. Hoặc nhấn vào
-  thanh mục tiêu ở phía trên để gọi địch bạn đang nhắm.
+  thanh mục tiêu ở phía trên để gọi địch, bức tường nứt hoặc bức tượng bạn
+  đang nhắm.
 - Nhấn vào la bàn để ping vị trí đó cho đội; kéo trên la bàn để vẽ một đường
   mà họ thấy trong vài giây.
 - **Con lăn** để phóng to thu nhỏ. **Kéo chuột phải** để nhìn xung quanh;

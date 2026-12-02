@@ -62,7 +62,8 @@ Ces touches sont fixes :
 - Une **porte miroitante** arrête les corps, les flèches et les autres projectiles ; un sort lancé directement sur une cible passe. Un **mur fissuré** peut être brisé : fais un clic droit dessus, puis attaque-le ou frappe-le avec une compétence de dégâts.
 - **Clic molette** sur un ennemi pour l'annoncer à ton équipe : leur **T** le
   cible. Au sol ou sur un allié, il signale cet endroit. Ou clique sur la
-  barre de cible en haut pour annoncer l'ennemi que tu cibles.
+  barre de cible en haut pour annoncer l'ennemi, le mur fissuré ou la statue
+  que tu cibles.
 - Clique sur la boussole pour signaler cet endroit à ton équipe ; fais-y
   glisser la souris pour tracer une ligne visible quelques secondes.
 - La **molette** zoome. **Glisser avec le clic droit** fait regarder autour ;

@@ -58,7 +58,7 @@ Tombol-tombol ini tetap:
 - **Gerbang berkilau** menahan tubuh, panah, dan proyektil lain; mantra yang dirapal langsung ke target tetap lewat. **Tembok retak** bisa dihancurkan: klik kanan tembok itu, lalu serang atau hantam dengan skill yang memberi damage.
 - **Klik roda** pada musuh untuk mengumumkannya ke timmu: tombol **T** mereka menargetkannya.
   Di tanah atau pada sekutu, klik roda memberi ping di titik itu. Atau klik bar target
-  di atas untuk mengumumkan musuh yang sedang kamu targetkan.
+  di atas untuk mengumumkan musuh, tembok retak, atau patung yang sedang kamu targetkan.
 - Klik kompas untuk memberi ping di titik itu untuk timmu; seret di atasnya untuk menggambar
   garis yang mereka lihat selama beberapa detik.
 - **Roda** untuk zoom. **Seret kanan** untuk melihat sekeliling; lepaskan dan pandangan

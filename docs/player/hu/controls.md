@@ -64,7 +64,7 @@ Ezek a billentyűk rögzítettek:
 - **Görgőkattintás** egy ellenségen: bemondod a csapatodnak, és náluk a
   **T** azt veszi célba. A talajon vagy egy szövetségesen azt a pontot
   jelzi. Vagy kattints a felül lévő célpontsávra, hogy bemondd a célba
-  vett ellenséget.
+  vett ellenséget, repedt falat vagy szobrot.
 - Kattints az iránytűre, hogy jelezd azt a pontot a csapatodnak; húzd
   rajta az egeret, és vonalat rajzolsz, amelyet néhány másodpercig látnak.
 - A **görgő** nagyít. **Jobb gombos húzással** körülnézel; ha elengeded,

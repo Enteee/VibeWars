@@ -58,7 +58,8 @@ Aceste taste sunt fixe:
 - O **poartă sclipitoare** oprește trupurile, săgețile și alte proiectile; o vrajă aruncată direct asupra unei ținte trece. Un **zid crăpat** poate fi spart: dă click dreapta pe el, apoi atacă-l sau lovește-l cu o abilitate de daune.
 - **Clic pe rotiță** pe un inamic ca să-l anunți echipei tale: tasta lor **T** îl țintește.
   Pe sol sau pe un aliat, semnalează acel loc cu un ping. Sau dă clic pe bara de
-  țintă de sus ca să anunți inamicul pe care l-ai țintit.
+  țintă de sus ca să anunți inamicul, zidul crăpat sau statuia pe care ai
+  țintit-o.
 - Dă clic pe busolă ca să semnalezi acel loc echipei tale; trage pe ea ca să
   desenezi o linie pe care o văd câteva secunde.
 - **Rotița** mărește sau micșorează imaginea. **Tragere cu dreapta** te lasă să

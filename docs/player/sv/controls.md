@@ -59,8 +59,8 @@ Dessa tangenter är fasta:
 - En **skimrande port** stoppar kroppar, pilar och andra projektiler; en besvärjelse som kastas direkt på ett mål går igenom. En **sprucken mur** kan slås sönder: högerklicka på den och anfall den eller träffa den med en skadefärdighet.
 - **Klicka med hjulet** på en fiende för att utpeka den för ditt lag:
   deras **T** väljer den som mål. På marken eller en allierad pingar det
-  den platsen. Eller klicka på målraden högst upp för att utpeka fienden
-  du har som mål.
+  den platsen. Eller klicka på målraden högst upp för att utpeka fienden,
+  den spruckna muren eller statyn du har som mål.
 - Klicka på kompassen för att pinga den platsen för ditt lag; dra på den
   för att rita en linje som de ser i några sekunder.
 - **Hjulet** zoomar. **Högerdrag** ser dig omkring; släpp, så glider

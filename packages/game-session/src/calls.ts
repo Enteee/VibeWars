@@ -36,11 +36,11 @@ export type Team = 0 | 1 | 2;
 export interface CallBoard {
   /**
    * `callerId` on `team` calls or pings at match time `now`. A call needs
-   * `isCallable(team, targetId)` (#4585); a ping is pulled into the arena, and one off
-   * the number line is dropped. A stroke's points are pulled in too,
-   * and one past the caller's `STROKES_PER_SECOND` is dropped: it is
-   * never in the view, only in `freshStrokes` and `strokes`. Whether
-   * the team's view changed.
+   * `isCallable(team, targetId)` (#4585); a ping is pulled into the
+   * arena, and one off the number line is dropped. A stroke's points are
+   * pulled in too, and one past the caller's `STROKES_PER_SECOND` is
+   * dropped: it is never in the view, only in `freshStrokes` and
+   * `strokes`. Whether the team's view changed.
    */
   call(
     team: Team,

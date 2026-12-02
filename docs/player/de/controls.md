@@ -57,7 +57,8 @@ Diese Tasten sind fest:
 - Ein **schimmerndes Tor** hält Körper, Pfeile und andere Geschosse auf; ein Zauber, der direkt auf ein Ziel gewirkt wird, kommt durch. Eine **rissige Mauer** lässt sich zerschlagen: Rechtsklick auf sie, dann greif sie an oder triff sie mit einer Schadensfertigkeit.
 - **Mausrad-Klick** auf einen Gegner sagt ihn für dein Team an: Ihr **T** visiert
   ihn an. Auf den Boden oder einen Verbündeten pingt er diese Stelle. Oder klick
-  auf die Zielleiste oben, um den Gegner anzusagen, den du im Visier hast.
+  auf die Zielleiste oben, um anzusagen, was du im Visier hast: einen Gegner,
+  eine rissige Mauer oder eine Statue.
 - Klick auf den Kompass pingt die Stelle für dein Team; ziehst du darauf, zeichnest
   du eine Linie, die dein Team ein paar Sekunden sieht.
 - **Mausrad** zoomt. **Rechts ziehen** schaut dich um; lass los, und die Ansicht

@@ -61,8 +61,8 @@ Bu tuşlar sabittir:
 - **Parıldayan bir kapı** bedenleri, okları ve diğer mermileri durdurur; doğrudan bir hedefe yapılan büyü geçer. **Çatlak bir duvar** kırılabilir: ona sağ tıkla, sonra ona saldır ya da hasar veren bir yetenekle vur.
 - Takımına bildirmek için bir düşmana **teker tıkla**: onların **T**'si
   onu hedef alır. Zemine ya da bir müttefike yapılırsa o noktayı
-  işaretler. Ya da hedef aldığın düşmanı bildirmek için üstteki hedef
-  çubuğuna tıkla.
+  işaretler. Ya da hedef aldığın düşmanı, çatlak duvarı ya da heykeli
+  bildirmek için üstteki hedef çubuğuna tıkla.
 - Takımın için bir noktayı işaretlemek üzere pusulaya tıkla; birkaç
   saniye görecekleri bir çizgi çizmek için üzerinde sürükle.
 - **Teker** yakınlaştırır. **Sağ sürükleme** etrafa bakar; bırakınca
