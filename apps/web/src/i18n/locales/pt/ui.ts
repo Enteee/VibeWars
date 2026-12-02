@@ -1670,7 +1670,7 @@ export default {
   "tutorial.chamber.hint":
     "Apanha a relíquia junto ao fantasma e leva-a até ao santuário ao fundo do salão.",
   "tutorial.chamber.how":
-    "Passa por cima da relíquia para a apanhar e depois sobe ao santuário com ela.",
+    "Clique com o botão direito na relíquia, depois pressione {keys}, ou clique nela com o direito duas vezes. Leve-a para o santuário.",
   "tutorial.chamber.intro":
     "Um fantasma fala: «Traz a relíquia ao santuário, viajante, e recebe a Bênção do santuário.»",
   "tutorial.chamber.praise":

@@ -803,11 +803,14 @@ export interface WireGroundEffect {
   readonly durationSeconds: number;
 }
 
-/** Where a Relic Run's relic is (#1374): game-core's `CarriedPlace` kinds, a bundle's three. */
-export const RELIC_PLACES = ["spawn", "carried", "ground"] as const;
+/** Where any bundle may be (#1225, #1374): game-core's `CarriedPlace` kinds. */
+const BUNDLE_PLACES = ["spawn", "carried", "ground"] as const;
+
+/** Where a relic is (#1374): game-core's `RelicPlace` kinds, a bundle's and the altar it rests on (#4631). */
+export const RELIC_PLACES = [...BUNDLE_PLACES, "altar"] as const;
 
 /** Where a Guild Battle's flag is (#1225): game-core's `FlagPlace` kinds, a bundle's and the stand. */
-export const FLAG_PLACES = [...RELIC_PLACES, "stand"] as const;
+export const FLAG_PLACES = [...BUNDLE_PLACES, "stand"] as const;
 
 /** A team's bundle (#1225, #1374), in one of `Place`. */
 export interface WireCarried<Place extends string> {

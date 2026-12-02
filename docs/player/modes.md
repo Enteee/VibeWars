@@ -121,8 +121,11 @@ it first. Every 2 minutes, each team's shrine brings its dead back.
 Each team has a **flag** in its base, and the **flag stand** is in the
 centre. Target your flag and press **Space** to take it up; carry it to
 the stand, target the stand and press **Space** to plant it. A carrier
-walks slower and cannot attack or use attack skills; it drops the flag
-when it dies, swaps weapons or presses **Drop flag** above its Health bar.
+walks a quarter slower and cannot attack or use attack skills. It walks
+through its own team, but a foe still blocks it. It drops the flag when it
+dies, swaps weapons or presses **Drop flag** above its Health bar, and the
+flag stays where it fell until someone reaches it. Your team takes it up
+from there. A foe who reaches it, with empty hands, sends it home.
 Planting yours on the stand sends a foe's flag there home.
 Every 2 minutes your flag holds the stand, your team gains 10% morale.
 
@@ -148,7 +151,7 @@ by a north or a south route; the altar shows on the compass as ◆.
 Target your relic and press **Space** to take it up. Carry it onto the
 altar and you score a point at once, and the relic goes back to your base.
 Every point is announced, with a fanfare that rises for yours and falls
-for theirs. A carrier walks slower and cannot
+for theirs. A carrier walks a quarter slower and cannot
 attack or use attack skills. It walks through its own team, but a foe
 still blocks it. It drops the relic when it dies or presses
 **Drop relic** above its Health bar, and the relic stays where it fell

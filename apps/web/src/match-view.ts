@@ -130,8 +130,7 @@ import {
   hiddenSwitches,
   renderableSwitches,
   renderableTeleports,
-  renderableFlags,
-  renderableRelics,
+  renderableBundles,
   renderableStand,
   renderableAltar,
   renderableShrines,
@@ -228,6 +227,8 @@ export type MatchViewOptions =
         readonly goals: () => readonly GoalMark[];
         /** Each press of the `target-called` key while the team has a call (#3331). */
         readonly onCalledTargeted: () => void;
+        /** The relic the tutorial's simulation runs (#4631), which no map file declares. */
+        readonly relicField?: RelicField | undefined;
       };
     }
   | {
@@ -550,10 +551,11 @@ export function toArenaSnapshot(
   return {
     walls,
     structure,
-    flags: [
-      ...renderableFlags(match.flags, flagField, match.players, self?.team),
-      ...renderableRelics(match.relics, relicField, match.players, self?.team),
-    ],
+    flags: renderableBundles(
+      { flags: match.flags, flagField, relics: match.relics, relicField },
+      match.players,
+      self?.team,
+    ),
     stand: renderableStand(match.stand, flagField, self?.team),
     altar: renderableAltar(altarLayer, match.altar, match.altarHolder, self?.team),
     capturePoints: renderableCapturePoints(match.capturePoints, self?.team),
@@ -832,7 +834,9 @@ export async function startMatchView(
     },
   );
   const flagField = mapFlagField(viewed.map.id);
-  const relicField = mapRelicField(viewed.map.id, viewed.map.teamCount);
+  const relicField =
+    (options.kind === "play" ? options.tutorial?.relicField : undefined) ??
+    mapRelicField(viewed.map.id, viewed.map.teamCount);
   const altarLayer = mapAltarLayer(viewed.map.id);
   const camera =
     viewport === undefined

@@ -1517,7 +1517,7 @@ export default {
     "Kau dan aku punya Berkah kuil: masing-masing empat pesona, dan yang baru setiap kali satu berakhir.",
   "tutorial.chamber.hint": "Ambil relik di dekat hantu, lalu bawa ke kuil di ujung aula.",
   "tutorial.chamber.how":
-    "Jalan melewati relik untuk memungutnya, lalu jalan ke atas kuil sambil membawanya.",
+    "Klik kanan reliknya, lalu tekan {keys}, atau klik kanan dua kali. Bawa ke atas kuil.",
   "tutorial.chamber.intro":
     "Sesosok hantu berkata: “Bawa relik ini ke kuil, pengembara, dan terimalah Berkah kuil.”",
   "tutorial.chamber.praise":

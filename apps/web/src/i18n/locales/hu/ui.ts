@@ -1599,7 +1599,8 @@ export default {
     "Neked és nekem is megvan a Szentély áldása: fejenként négy bűbáj, és egy új, valahányszor egy lejár.",
   "tutorial.chamber.hint":
     "Vedd fel az ereklyét a szellem mellől, és vidd el a szentélyhez a csarnok túlsó végébe.",
-  "tutorial.chamber.how": "Sétálj rá az ereklyére, hogy felvedd, aztán lépj vele a szentélyre.",
+  "tutorial.chamber.how":
+    "Jobb klikk az ereklyére, aztán nyomd meg: {keys}, vagy kattints rá kétszer jobb gombbal. Vidd fel a szentélyre.",
   "tutorial.chamber.intro":
     "Egy szellem szól: „Hozd el az ereklyét a szentélyhez, vándor, és fogadd a Szentély áldását.”",
   "tutorial.chamber.praise": "A bűbájok harcban tartanak. Figyeld őket a szövetségeseiden is.",

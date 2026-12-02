@@ -1689,7 +1689,7 @@ export default {
   "tutorial.chamber.hint":
     "Ramasse la relique près du fantôme, et porte-la jusqu'au sanctuaire au fond de la salle.",
   "tutorial.chamber.how":
-    "Marche sur la relique pour la ramasser, puis monte sur le sanctuaire avec elle.",
+    "Clic droit sur la relique, puis appuie sur {keys}, ou fais deux clics droits dessus. Porte-la sur le sanctuaire.",
   "tutorial.chamber.intro":
     "Un fantôme parle : « Apporte la relique au sanctuaire, voyageur, et reçois la Bénédiction du sanctuaire. »",
   "tutorial.chamber.praise":

@@ -310,16 +310,17 @@ export type { Shrine } from "./match/priest.js";
 export { PRIEST_SKILL_ID, priestId } from "./match/priest.js";
 export type { GuildLord } from "./match/guild-lord.js";
 export type { CarriedObject, CarriedPlace, CarriedSpawn } from "./match/carried.js";
-export { FLAG_STAND_ID, isCarriedObjectId } from "./match/carried.js";
+export { BUNDLE_REACH_UNITS, FLAG_STAND_ID, isCarriedObjectId } from "./match/carried.js";
 export type { FlagField, FlagPlace, FlagState, StandState } from "./match/flags.js";
-export {
-  FLAG_MORALE_BOOST,
-  FLAG_REACH_UNITS,
-  STAND_HOLD_SECONDS,
-  flagId,
-  flagTeamOf,
-} from "./match/flags.js";
-export type { RelicCarry, RelicField, RelicState, RelicTarget } from "./match/relics.js";
+export { FLAG_MORALE_BOOST, STAND_HOLD_SECONDS, flagId, flagTeamOf } from "./match/flags.js";
+export type {
+  RelicCarry,
+  RelicField,
+  RelicOnScore,
+  RelicPlace,
+  RelicState,
+  RelicTarget,
+} from "./match/relics.js";
 export type { Gate, GateBlocks, GateField, GateOpener } from "./match/gates.js";
 export type { Breakable, BreakableField, BreakableState } from "./match/breakables.js";
 export {
@@ -350,7 +351,7 @@ export {
   MAX_PIPS,
   onCapturePoint,
 } from "./match/capture-points.js";
-export { ALTAR_REACH_UNITS, relicId, relicTeamOf } from "./match/relics.js";
+export { relicId, relicTeamOf } from "./match/relics.js";
 export type { AltarState } from "./match/altar.js";
 export type { GhostField, GhostLevel, GhostSpawn } from "./match/ghost.js";
 export { CLAIM_SKILL_ID, ghostId, ghostSpec, isGhostId, onHill } from "./match/ghost.js";

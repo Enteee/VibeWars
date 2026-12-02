@@ -121,11 +121,14 @@ vráti jeho mŕtvych.
 
 Každý tím má vo svojej základni **vlajku** a **stojan na vlajku** je v
 strede. Zameraj svoju vlajku a stlačením **Space** ju zdvihni; odnes ju k
-stojanu, zameraj stojan a stlačením **Space** ju zapichni. Nositeľ
-kráča pomalšie a nemôže útočiť ani používať útočné schopnosti; vlajku položí,
-keď zomrie, vymení zbrane alebo stlačí **Položiť vlajku** nad lištou zdravia.
-Zapichnutím svojej vlajky do stojana pošleš tamojšiu nepriateľskú vlajku domov.
-Každé 2 minúty, počas ktorých tvoja vlajka drží stojan, získa tvoj tím 10 % morálky.
+stojanu, zameraj stojan a stlačením **Space** ju zapichni. Nositeľ kráča o štvrtinu
+pomalšie a nemôže útočiť ani používať útočné schopnosti. Prechádza cez vlastný tím,
+ale nepriateľ ho stále blokuje. Vlajku položí, keď zomrie, vymení zbrane alebo
+stlačí **Položiť vlajku** nad lištou zdravia, a vlajka zostane tam, kde spadla, kým
+k nej niekto nedôjde. Tvoj tím ju odtiaľ zdvihne. Nepriateľ, ktorý k nej dôjde s
+prázdnymi rukami, ju pošle domov. Zapichnutím svojej vlajky do stojana pošleš
+tamojšiu nepriateľskú vlajku domov. Každé 2 minúty, počas ktorých tvoja vlajka drží
+stojan, získa tvoj tím 10 % morálky.
 
 Tím, ktorého Pán cechu zomrie, okamžite prehráva, a rovnako aj tím, ktorého
 hráči sú všetci mŕtvi pri najnižšej morálke. Po 28 minútach vyhráva tím,
@@ -149,13 +152,12 @@ severnou alebo južnou trasou; na kompase sa oltár zobrazuje ako ◆.
 Zameraj svoju relikviu a stlačením **Space** ju zdvihni. Odnes ju na
 oltár a okamžite získaš bod a relikvia sa vráti do tvojej základne.
 Každý bod sa oznámi fanfárou, ktorá pri tvojom stúpa a pri ich klesá.
-Nositeľ kráča pomalšie a nemôže
-útočiť ani používať útočné schopnosti. Prechádza cez vlastný tím, ale nepriateľ
-ho stále blokuje. Relikviu položí, keď zomrie alebo stlačí
-**Položiť relikviu** nad lištou zdravia, a relikvia zostane tam, kde spadla,
-kým k nej niekto nedôjde. Tvoj tím ju odtiaľ zdvihne. Nepriateľ, ktorý k nej
-dôjde s prázdnymi rukami, ju pošle domov. Nepriateľská relikvia v jeho základni
-nie je tvoja na dotýkanie.
+Nositeľ kráča o štvrtinu pomalšie a nemôže útočiť ani používať útočné
+schopnosti. Prechádza cez vlastný tím, ale nepriateľ ho stále blokuje. Relikviu
+položí, keď zomrie alebo stlačí **Položiť relikviu** nad lištou zdravia, a
+relikvia zostane tam, kde spadla, kým k nej niekto nedôjde. Tvoj tím ju odtiaľ
+zdvihne. Nepriateľ, ktorý k nej dôjde s prázdnymi rukami, ju pošle domov.
+Nepriateľská relikvia v jeho základni nie je tvoja na dotýkanie.
 
 Mŕtvi zostávajú ležať, kým ich spojenec neoživí, a každá smrť stojí
 morálku. Vyhladením druhého tímu vyhráš okamžite. Po 8 minútach vyhráva tím

@@ -1661,7 +1661,7 @@ export default {
   "tutorial.chamber.hint":
     "Podigni relikviju kraj duha i odnesi je do svetišta na drugom kraju dvorane.",
   "tutorial.chamber.how":
-    "Prijeđi preko relikvije da je pokupiš, a zatim s njom stani na svetište.",
+    "Desni klik na relikviju, zatim pritisni {keys} ili dvaput desno klikni na nju. Odnesi je na svetište.",
   "tutorial.chamber.intro":
     "Duh govori: „Donesi relikviju do svetišta, putniče, i primi Blagoslov svetišta.”",
   "tutorial.chamber.praise": "Začaranja te drže u borbi. Pazi na njih i kod svojih saveznika.",

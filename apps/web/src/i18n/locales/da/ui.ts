@@ -1586,7 +1586,7 @@ export default {
   "tutorial.chamber.hint":
     "Saml relikvien op ved spøgelset, og bær den hen til helligdommen i den fjerne ende af hallen.",
   "tutorial.chamber.how":
-    "Gå hen over relikvien for at samle den op, og gå så ind på helligdommen med den.",
+    "Højreklik på relikvien, og tryk så {keys}, eller højreklik på den to gange. Bær den ind på helligdommen.",
   "tutorial.chamber.intro":
     "Et spøgelse taler: »Bring relikvien til helligdommen, vandrer, og modtag Helligdommens velsignelse.«",
   "tutorial.chamber.praise":

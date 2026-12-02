@@ -16,8 +16,7 @@ const CHAMBER: ChamberProp = {
   kind: "chamber",
   position: { x: 200, y: 300 },
   layer: 1,
-  relicAt: { x: 100, y: 100 },
-  relic: "floor",
+  home: false,
 };
 
 /** How wide the ring's gold line is drawn across. */
@@ -43,10 +42,9 @@ describe("the holy hall's art (#4553, #4586)", () => {
     expect(ringWidth(BLESSING_PULSE_SECONDS / 4, true)).toBeCloseTo(BLESSING_RING_WIDTH);
   });
 
-  it("draws the relic on the floor (#4586), gone once carried, and on the shrine once there", () => {
-    const strokes = (relic: ChamberProp["relic"]): number =>
-      chamberCommands({ ...CHAMBER, relic }, STONE, 0, true).length;
-    expect(strokes("floor")).toBeGreaterThan(strokes("carried"));
-    expect(strokes("shrine")).toBeGreaterThan(strokes("carried"));
+  it("draws the relic on the shrine once it rests there (#4631), and none before", () => {
+    const strokes = (home: boolean): number =>
+      chamberCommands({ ...CHAMBER, home }, STONE, 0, true).length;
+    expect(strokes(true)).toBeGreaterThan(strokes(false));
   });
 });

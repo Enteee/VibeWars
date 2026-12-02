@@ -1,5 +1,5 @@
 import type { Vec2 } from "../vec2.js";
-import { FLAG_REACH_UNITS } from "./flags.js";
+import { BUNDLE_REACH_UNITS } from "./carried.js";
 import { atObjective, type BodyOnFloors } from "./layer-rules.js";
 
 /**
@@ -16,7 +16,7 @@ import { atObjective, type BodyOnFloors } from "./layer-rules.js";
  */
 
 /** How near a player stands to a shrine to count on it: as near as a flag is reached. */
-export const CAPTURE_REACH_UNITS = FLAG_REACH_UNITS;
+export const CAPTURE_REACH_UNITS = BUNDLE_REACH_UNITS;
 
 /** Seconds `MAX_PIPS` net take to fill a neutral shrine; fewer take proportionally longer. */
 export const CAPTURE_SECONDS = 8;

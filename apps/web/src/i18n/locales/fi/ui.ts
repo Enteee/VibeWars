@@ -1608,7 +1608,7 @@ export default {
   "tutorial.chamber.hint":
     "Poimi pyhäinjäännös aaveen vierestä ja kanna se pyhäkölle salin perälle.",
   "tutorial.chamber.how":
-    "Kävele pyhäinjäännöksen yli poimiaksesi sen, ja kävele sitten sen kanssa pyhäkön päälle.",
+    "Napsauta pyhäinjäännöstä oikealla painikkeella, paina sitten {keys} tai napsauta sitä oikealla kahdesti. Kanna se pyhäkön päälle.",
   "tutorial.chamber.intro":
     "Aave puhuu: ”Tuo pyhäinjäännös pyhäkölle, matkalainen, ja ota vastaan Pyhäkön siunaus.”",
   "tutorial.chamber.praise":

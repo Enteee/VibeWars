@@ -120,10 +120,13 @@ nó trước. Mỗi 2 phút, đền của mỗi đội đưa người chết c�
 
 Mỗi đội có một **lá cờ** trong căn cứ, và **bệ cờ** ở trung tâm. Nhắm lá cờ
 của bạn và nhấn **Space** để nhặt lên; mang nó tới bệ, nhắm bệ và nhấn
-**Space** để cắm. Người mang cờ đi chậm hơn và không thể tấn công hay dùng kỹ
-năng Tấn công; họ đánh rơi cờ khi chết, đổi vũ khí hoặc nhấn **Thả cờ** phía
-trên thanh Máu. Cắm cờ của bạn lên bệ sẽ đưa cờ của địch đang ở đó về nhà.
-Cứ mỗi 2 phút cờ của bạn giữ bệ, đội bạn nhận thêm 10% sĩ khí.
+**Space** để cắm. Người mang cờ đi chậm hơn một phần tư và không thể tấn công
+hay dùng kỹ năng Tấn công. Họ đi xuyên qua đồng đội, nhưng địch vẫn chặn
+được. Họ đánh rơi cờ khi chết, đổi vũ khí hoặc nhấn **Thả cờ** phía trên
+thanh Máu, và lá cờ nằm yên chỗ rơi cho đến khi có ai tới. Đội bạn nhặt nó
+lên từ đó. Địch tới được nó, với hai tay trống, sẽ đưa nó về nhà. Cắm cờ của
+bạn lên bệ sẽ đưa cờ của địch đang ở đó về nhà. Cứ mỗi 2 phút cờ của bạn giữ
+bệ, đội bạn nhận thêm 10% sĩ khí.
 
 Đội có Lãnh chúa Bang chết sẽ thua ngay lập tức, và đội có mọi người chơi đều
 chết khi sĩ khí ở mức thấp nhất cũng vậy. Sau 28 phút, đội gây nhiều sát
@@ -147,12 +150,12 @@ lối phía bắc hoặc phía nam; tế đàn hiện trên la bàn là ◆. Nh�
 của bạn và nhấn **Space** để nhặt lên. Mang nó lên tế đàn và bạn ghi một
 điểm ngay lập tức, và thánh tích trở về căn cứ của bạn. Mỗi điểm đều được
 thông báo, với tiếng kèn dâng lên cho đội bạn và trầm xuống cho đội kia.
-Người mang thánh tích đi chậm hơn và không thể tấn công hay dùng kỹ năng Tấn
-công. Họ đi xuyên qua đồng đội, nhưng địch vẫn chặn được. Họ đánh rơi thánh
-tích khi chết hoặc nhấn **Thả thánh tích** phía trên thanh Máu, và thánh tích
-nằm yên chỗ rơi cho đến khi có ai tới. Đội bạn nhặt nó lên từ đó. Địch tới
-được nó, với hai tay trống, sẽ đưa nó về nhà. Thánh tích của địch trong căn
-cứ của chúng thì bạn không được chạm vào.
+Người mang thánh tích đi chậm hơn một phần tư và không thể tấn công hay dùng
+kỹ năng Tấn công. Họ đi xuyên qua đồng đội, nhưng địch vẫn chặn được. Họ đánh
+rơi thánh tích khi chết hoặc nhấn **Thả thánh tích** phía trên thanh Máu, và
+thánh tích nằm yên chỗ rơi cho đến khi có ai tới. Đội bạn nhặt nó lên từ đó.
+Địch tới được nó, với hai tay trống, sẽ đưa nó về nhà. Thánh tích của địch
+trong căn cứ của chúng thì bạn không được chạm vào.
 
 Người chết nằm yên cho đến khi một đồng minh hồi sinh họ, và mỗi lần chết tốn
 sĩ khí. Quét sạch đội kia để thắng ngay lập tức. Sau 8 phút, đội nhiều điểm

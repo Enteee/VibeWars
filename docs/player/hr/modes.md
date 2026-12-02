@@ -120,11 +120,14 @@ ubij prvog. Svake 2 minute svetište svakog tima vraća njegove mrtve.
 
 Svaki tim ima **zastavu** u svojoj bazi, a **stalak za zastavu** je u
 središtu. Ciljaj svoju zastavu i pritisni **Space** da je podigneš; nosi je do
-stalka, ciljaj stalak i pritisni **Space** da je postaviš. Nositelj
-hoda sporije i ne može napadati ni koristiti vještine napada; ispušta zastavu
-kad umre, zamijeni oružje ili pritisne **Ispusti zastavu** iznad trake zdravlja.
-Postavljanje tvoje na stalak šalje neprijateljsku koja je tamo natrag kući.
-Svake 2 minute dok tvoja zastava drži stalak, tvoj tim dobiva 10% morala.
+stalka, ciljaj stalak i pritisni **Space** da je postaviš. Nositelj hoda
+četvrtinu sporije i ne može napadati ni koristiti vještine napada. Prolazi kroz
+svoj tim, ali ga neprijatelj i dalje blokira. Ispušta zastavu kad umre, zamijeni
+oružje ili pritisne **Ispusti zastavu** iznad trake zdravlja, a zastava ostaje
+gdje je pala dok netko ne dođe do nje. Tvoj je tim odatle podiže. Neprijatelj
+koji dođe do nje, praznih ruku, šalje je kući. Postavljanje tvoje na stalak
+šalje neprijateljsku koja je tamo natrag kući. Svake 2 minute dok tvoja zastava
+drži stalak, tvoj tim dobiva 10% morala.
 
 Tim čiji Gospodar ceha umre odmah gubi, kao i tim čiji su
 igrači svi mrtvi na najnižem moralu. Nakon 28 minuta pobjeđuje tim
@@ -148,13 +151,12 @@ sjevernim ili južnim putem; oltar se na kompasu prikazuje kao ◆.
 Ciljaj svoju relikviju i pritisni **Space** da je podigneš. Odnesi je na
 oltar i odmah osvajaš bod, a relikvija se vraća u tvoju bazu.
 Svaki se bod najavljuje, uz fanfaru koja raste za tvoje, a pada
-za njihove. Nositelj hoda sporije i ne može
-napadati ni koristiti vještine napada. Prolazi kroz svoj tim, ali ga neprijatelj
-i dalje blokira. Ispušta relikviju kad umre ili pritisne
-**Ispusti relikviju** iznad trake zdravlja, a relikvija ostaje gdje je pala
-dok netko ne dođe do nje. Tvoj je tim odatle podiže. Neprijatelj koji
-dođe do nje, praznih ruku, šalje je kući. Neprijateljska relikvija u njegovoj bazi
-nije tvoja da je diraš.
+za njihove. Nositelj hoda četvrtinu sporije i ne može napadati ni koristiti
+vještine napada. Prolazi kroz svoj tim, ali ga neprijatelj i dalje blokira.
+Ispušta relikviju kad umre ili pritisne **Ispusti relikviju** iznad trake
+zdravlja, a relikvija ostaje gdje je pala dok netko ne dođe do nje. Tvoj je tim
+odatle podiže. Neprijatelj koji dođe do nje, praznih ruku, šalje je kući.
+Neprijateljska relikvija u njegovoj bazi nije tvoja da je diraš.
 
 Mrtvi ostaju ležati dok ih saveznik ne uskrsne, a svaka smrt stoji
 morala. Zbriši drugi tim da odmah pobijediš. Nakon 8 minuta pobjeđuje tim

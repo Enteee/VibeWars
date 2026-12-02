@@ -119,11 +119,13 @@ fiecărei echipe își readuce morții.
 
 Fiecare echipă are un **steag** în bază, iar **suportul de steag** se află în centru.
 Țintește-ți steagul și apasă **Space** ca să-l ridici; du-l la suport, țintește suportul
-și apasă **Space** ca să-l plantezi. Un purtător merge mai încet și nu poate ataca sau
-folosi abilități de atac; lasă steagul când moare, schimbă armele sau apasă **Lasă
-steagul** deasupra barei de Viață. Plantarea steagului tău pe suport trimite acasă un
-steag inamic aflat acolo. La fiecare 2 minute în care steagul tău ține suportul, echipa
-ta câștigă 10% moral.
+și apasă **Space** ca să-l plantezi. Un purtător merge cu un sfert mai încet și nu poate
+ataca sau folosi abilități de atac. Trece prin propria echipă, dar un inamic tot îl
+blochează. Lasă steagul când moare, schimbă armele sau apasă **Lasă steagul** deasupra
+barei de Viață, iar steagul rămâne unde a căzut până ajunge cineva la el. Echipa ta îl
+ridică de acolo. Un inamic care ajunge la el, cu mâinile goale, îl trimite acasă.
+Plantarea steagului tău pe suport trimite acasă un steag inamic aflat acolo. La fiecare
+2 minute în care steagul tău ține suportul, echipa ta câștigă 10% moral.
 
 Echipa al cărei Lord al breslei moare pierde imediat, la fel și o echipă ai cărei
 jucători sunt toți morți la moralul minim. După 28 de minute câștigă echipa care a
@@ -146,10 +148,10 @@ află în centru, la același drum de ambele baze, pe o rută de nord sau de sud
 apare pe busolă ca ◆. Țintește-ți relicva și apasă **Space** ca s-o ridici. Du-o pe
 altar și marchezi imediat un punct, iar relicva revine la baza ta. Fiecare punct e
 anunțat, cu o fanfară care urcă pentru ale tale și coboară pentru ale lor. Un purtător
-merge mai încet și nu poate ataca sau folosi abilități de atac. Trece prin propria
-echipă, dar un inamic tot îl blochează. Lasă relicva când moare sau apasă **Lasă
-relicva** deasupra barei de Viață, iar relicva rămâne unde a căzut până ajunge cineva
-la ea. Echipa ta o ridică de acolo. Un inamic care ajunge la ea, cu mâinile goale, o
+merge cu un sfert mai încet și nu poate ataca sau folosi abilități de atac. Trece prin
+propria echipă, dar un inamic tot îl blochează. Lasă relicva când moare sau apasă **Lasă
+relicva** deasupra barei de Viață, iar relicva rămâne unde a căzut până ajunge cineva la
+ea. Echipa ta o ridică de acolo. Un inamic care ajunge la ea, cu mâinile goale, o
 trimite acasă. Relicva unui inamic din baza lui nu e a ta de atins.
 
 Morții rămân la pământ până când un aliat îi învie, iar fiecare moarte costă moral.

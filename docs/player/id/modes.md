@@ -118,11 +118,14 @@ Bodyguard dulu. Setiap 2 menit, kuil setiap tim menghidupkan kembali anggotanya 
 
 Setiap tim punya **bendera** di markasnya, dan **tiang bendera** ada di
 tengah. Targetkan benderamu lalu tekan **Space** untuk mengangkatnya; bawa ke
-tiang, targetkan tiang itu lalu tekan **Space** untuk menancapkannya. Pembawa bendera
-berjalan lebih lambat dan tidak bisa menyerang atau memakai skill serangan; ia menjatuhkan bendera
-saat mati, mengganti senjata atau menekan **Jatuhkan bendera** di atas bar Darah-nya.
-Menancapkan benderamu di tiang memulangkan bendera musuh yang ada di sana.
-Setiap 2 menit benderamu menguasai tiang, timmu mendapat 10% moral.
+tiang, targetkan tiang itu lalu tekan **Space** untuk menancapkannya. Pembawa bendera berjalan
+seperempat lebih lambat dan tidak bisa menyerang atau memakai skill serangan. Ia bisa berjalan
+menembus timnya sendiri, tapi musuh tetap menghalanginya. Ia menjatuhkan bendera saat mati,
+mengganti senjata atau menekan **Jatuhkan bendera** di atas bar Darah-nya, dan bendera tetap di
+tempat jatuhnya sampai ada yang mencapainya. Timmu mengangkatnya dari sana. Musuh yang
+mencapainya, dengan tangan kosong, memulangkannya. Menancapkan benderamu di tiang memulangkan
+bendera musuh yang ada di sana. Setiap 2 menit benderamu menguasai tiang, timmu mendapat 10%
+moral.
 
 Tim yang Penguasa Guild-nya mati langsung kalah, begitu juga tim yang
 semua pemainnya mati pada moral terendah. Setelah 28 menit, tim
@@ -146,13 +149,12 @@ lewat rute utara atau selatan; altar tampil di kompas sebagai ◆.
 Targetkan relikmu lalu tekan **Space** untuk mengangkatnya. Bawa ke atas
 altar dan kamu langsung mencetak satu poin, dan relik kembali ke markasmu.
 Setiap poin diumumkan, dengan fanfare yang naik untuk poinmu dan turun
-untuk poin mereka. Pembawa relik berjalan lebih lambat dan tidak bisa
-menyerang atau memakai skill serangan. Ia bisa berjalan menembus timnya sendiri, tapi musuh
-tetap menghalanginya. Ia menjatuhkan relik saat mati atau menekan
-**Jatuhkan relik** di atas bar Darah-nya, dan relik tetap di tempat jatuhnya
-sampai ada yang mencapainya. Timmu mengangkatnya dari sana. Musuh yang
-mencapainya, dengan tangan kosong, memulangkannya. Relik musuh di markasnya
-bukan untuk kamu sentuh.
+untuk poin mereka. Pembawa relik berjalan seperempat lebih lambat dan tidak bisa menyerang
+atau memakai skill serangan. Ia bisa berjalan menembus timnya sendiri, tapi musuh tetap
+menghalanginya. Ia menjatuhkan relik saat mati atau menekan **Jatuhkan relik** di atas bar
+Darah-nya, dan relik tetap di tempat jatuhnya sampai ada yang mencapainya. Timmu
+mengangkatnya dari sana. Musuh yang mencapainya, dengan tangan kosong, memulangkannya.
+Relik musuh di markasnya bukan untuk kamu sentuh.
 
 Yang mati tetap tergeletak sampai sekutu membangkitkan mereka, dan setiap kematian mengurangi
 moral. Habisi tim lawan untuk langsung menang. Setelah 8 menit tim

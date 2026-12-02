@@ -125,11 +125,14 @@ dets døde tilbage.
 Hvert hold har et **flag** i sin base, og **flagstanden** står i midten.
 Vælg dit flag som mål, og tryk på **Mellemrum** for at tage det op; bær
 det hen til standen, vælg standen som mål, og tryk på **Mellemrum** for
-at plante det. En bærer går langsommere og kan ikke angribe eller bruge
-angrebsevner; den taber flaget, når den dør, skifter våben eller trykker
-på **Slip flag** over sin livbjælke. Planter du dit på standen, sendes en
-fjendes flag dér hjem. For hvert 2. minut dit flag holder standen, får
-dit hold 10 % moral.
+at plante det. En bærer går en fjerdedel langsommere og kan ikke angribe
+eller bruge angrebsevner. Den går gennem sit eget hold, men en fjende
+spærrer stadig vejen. Den taber flaget, når den dør, skifter våben eller
+trykker på **Slip flag** over sin livbjælke, og flaget bliver liggende,
+hvor det faldt, indtil nogen når det. Dit hold tager det op derfra. En
+fjende, der når det med tomme hænder, sender det hjem. Planter du dit på
+standen, sendes en fjendes flag dér hjem. For hvert 2. minut dit flag
+holder standen, får dit hold 10 % moral.
 
 Det hold, hvis Laugsherre dør, taber med det samme, og det samme gør et
 hold, hvis spillere alle er døde på laveste moral. Efter 28 minutter
@@ -153,13 +156,13 @@ nordlig eller en sydlig rute; alteret vises på kompasset som ◆.
 Vælg din relikvie som mål, og tryk på **Mellemrum** for at tage den op.
 Bær den op på alteret, så scorer du et point med det samme, og relikvien
 vender tilbage til din base. Hvert point annonceres med en fanfare, der
-stiger for jeres og falder for deres. En bærer går langsommere og kan
-ikke angribe eller bruge angrebsevner. Den går gennem sit eget hold, men
-en fjende spærrer stadig vejen. Den taber relikvien, når den dør eller
-trykker på **Slip relikvie** over sin livbjælke, og relikvien bliver
-liggende, hvor den faldt, indtil nogen når den. Dit hold tager den op
-derfra. En fjende, der når den med tomme hænder, sender den hjem. En
-fjendes relikvie i dens base er ikke din at røre.
+stiger for jeres og falder for deres. En bærer går en fjerdedel
+langsommere og kan ikke angribe eller bruge angrebsevner. Den går gennem
+sit eget hold, men en fjende spærrer stadig vejen. Den taber relikvien,
+når den dør eller trykker på **Slip relikvie** over sin livbjælke, og
+relikvien bliver liggende, hvor den faldt, indtil nogen når den. Dit
+hold tager den op derfra. En fjende, der når den med tomme hænder,
+sender den hjem. En fjendes relikvie i dens base er ikke din at røre.
 
 De døde bliver liggende, indtil en allieret genopliver dem, og hver død
 koster moral. Udslet det andet hold for at vinde med det samme. Efter 8

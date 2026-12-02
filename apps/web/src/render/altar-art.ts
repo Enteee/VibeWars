@@ -1,4 +1,4 @@
-import { ALTAR_REACH_UNITS, type Vec2 } from "@vibewars/game-core";
+import { BUNDLE_REACH_UNITS, type Vec2 } from "@vibewars/game-core";
 
 import { teamColour } from "./arena-snapshot.js";
 import type { DecorCommand } from "./decor-art.js";
@@ -105,7 +105,7 @@ export function altarGround(
   burstAge: number | undefined,
 ): DecorCommand[] {
   const at = altar.position;
-  const reach = ALTAR_REACH_UNITS;
+  const reach = BUNDLE_REACH_UNITS;
   const commands: DecorCommand[] = [];
   if (altar.holder !== undefined) {
     commands.push(...glowDisc(at, reach - 4, altar.holder, clock, still));

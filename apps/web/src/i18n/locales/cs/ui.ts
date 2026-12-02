@@ -1704,7 +1704,8 @@ export default {
   "tutorial.chamber.blessed":
     "Ty i já máme Požehnání svatyně: každý čtyři očarování a nové pokaždé, když nějaké skončí.",
   "tutorial.chamber.hint": "Seber relikvii u ducha a odnes ji ke svatyni na druhém konci síně.",
-  "tutorial.chamber.how": "Přejdi přes relikvii, abys ji sebral, a pak s ní vstup na svatyni.",
+  "tutorial.chamber.how":
+    "Klikni na relikvii pravým tlačítkem, pak stiskni {keys}, nebo na ni klikni pravým dvakrát. Odnes ji na svatyni.",
   "tutorial.chamber.intro":
     "Duch promlouvá: „Přines relikvii ke svatyni, poutníku, a přijmi Požehnání svatyně.“",
   "tutorial.chamber.praise": "Očarování tě drží v boji. Hlídej je i u svých spojenců.",

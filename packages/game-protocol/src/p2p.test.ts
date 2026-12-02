@@ -934,6 +934,14 @@ const VALID: readonly [string, (value: unknown) => unknown, unknown][] = [
     },
   ],
   ["snapshot with relics and an altar (#1374)", parseWireSnapshotPart, relicked],
+  [
+    "snapshot with a relic resting on its altar (#4631)",
+    parseWireSnapshotPart,
+    {
+      ...relicked,
+      relics: [{ team: 0, place: "altar", carrierId: null, x: null, y: null, layer: null }],
+    },
+  ],
   ["snapshot with a held altar (#1377)", parseWireSnapshotPart, hill],
   ["snapshot with capture points (#1378)", parseWireSnapshotPart, shrined],
   ["snapshot with gates (#2691)", parseWireSnapshotPart, { ...snapshot, gates: [true, false] }],
@@ -1838,6 +1846,14 @@ const MALFORMED: readonly [string, (value: unknown) => unknown, unknown][] = [
     {
       ...flagged,
       flags: [{ team: 0, place: "carried", carrierId: null, x: null, y: null, layer: null }],
+    },
+  ],
+  [
+    "snapshot with a flag on an altar (#4631)",
+    parseWireSnapshotPart,
+    {
+      ...flagged,
+      flags: [{ team: 0, place: "altar", carrierId: null, x: null, y: null, layer: null }],
     },
   ],
   [

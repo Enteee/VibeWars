@@ -1600,7 +1600,7 @@ export default {
   "tutorial.chamber.hint":
     "Raap het relikwie bij de geest op en draag het naar het heiligdom aan het eind van de hal.",
   "tutorial.chamber.how":
-    "Loop over het relikwie om het op te pakken en loop er dan mee het heiligdom op.",
+    "Rechtsklik op het relikwie en druk dan op {keys}, of rechtsklik er twee keer op. Draag het naar het heiligdom.",
   "tutorial.chamber.intro":
     "Een geest spreekt: “Breng het relikwie naar het heiligdom, reiziger, en ontvang de Zegen van het heiligdom.”",
   "tutorial.chamber.praise":

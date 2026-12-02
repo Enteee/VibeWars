@@ -9,7 +9,8 @@ import {
 import { NO_RANKS } from "../skills/status.js";
 import { vec2, type Vec2 } from "../vec2.js";
 import { CAPTURE_SECONDS, MAX_PIPS } from "./capture-points.js";
-import { flagId, FLAG_REACH_UNITS, type FlagField } from "./flags.js";
+import { BUNDLE_REACH_UNITS } from "./carried.js";
+import { flagId, type FlagField } from "./flags.js";
 import type { GateField } from "./gates.js";
 import { guildLordId } from "./guild-lord.js";
 import { switchTargetId } from "./switches.js";
@@ -469,7 +470,7 @@ describe("an objective on a layer (ADR-0051, #2900)", () => {
   });
 
   it("a flag on a deck is taken up from the deck, and lies on its dropper's layer", () => {
-    const within = vec2(ON_DECK.x + FLAG_REACH_UNITS / 2, ON_DECK.y);
+    const within = vec2(ON_DECK.x + BUNDLE_REACH_UNITS / 2, ON_DECK.y);
     const sim = arena([spec("a", 0, within, 1)], { flagField: DECK_FLAGS });
     sim.requestAttack("a", flagId(0));
     sim.step(DT);

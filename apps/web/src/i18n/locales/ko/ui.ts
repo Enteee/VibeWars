@@ -1505,7 +1505,8 @@ export default {
   "tutorial.chamber.blessed":
     "너와 나는 성소의 축복을 받았어. 각자 마법부여 네 개, 하나가 끝날 때마다 새로 하나씩.",
   "tutorial.chamber.hint": "유령 옆의 유물을 집어서 전당 끝의 성소로 가져가.",
-  "tutorial.chamber.how": "유물 위로 걸어가서 줍고, 그대로 성소 위로 걸어가.",
+  "tutorial.chamber.how":
+    "유물을 우클릭한 뒤 {keys}를 누르거나, 두 번 우클릭해. 그대로 성소 위로 옮겨.",
   "tutorial.chamber.intro": "유령이 말해. “여행자여, 유물을 성소로 가져와 성소의 축복을 받으라.”",
   "tutorial.chamber.praise": "마법부여가 너를 싸움에서 버티게 해 줘. 동료들한테 걸린 것도 잘 봐.",
   "tutorial.chamber.source": "성소의 축복",

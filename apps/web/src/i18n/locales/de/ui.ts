@@ -1613,7 +1613,8 @@ export default {
     "Du und ich haben den Segen des Schreins: je vier Verzauberungen, und eine neue, sobald eine endet.",
   "tutorial.chamber.hint":
     "Heb das Relikt beim Geist auf und trag es zum Schrein am anderen Ende der Halle.",
-  "tutorial.chamber.how": "Lauf über das Relikt, um es aufzuheben, und dann damit auf den Schrein.",
+  "tutorial.chamber.how":
+    "Rechtsklick auf das Relikt, dann {keys} drücken oder zweimal rechts darauf klicken. Trag es auf den Schrein.",
   "tutorial.chamber.intro":
     "Ein Geist spricht: „Bring das Relikt zum Schrein, Reisender, und empfange den Segen des Schreins.“",
   "tutorial.chamber.praise":

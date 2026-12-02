@@ -836,7 +836,7 @@ describe("carriedBundle (#1225, #1374)", () => {
       () => undefined,
     );
     vi.unstubAllGlobals();
-    expect(hud.dropFlag.hidden).toBe(true);
+    expect(hud.dropBundle.hidden).toBe(true);
   });
 
   it("folds the match's buttons into ☰'s list, in its order, shut (#3923)", () => {

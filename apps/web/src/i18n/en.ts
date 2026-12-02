@@ -1587,7 +1587,8 @@ export const en = {
     "You and I have the Blessing of the shrine: four enchantments each, and a new one whenever one ends.",
   "tutorial.chamber.hint":
     "Pick up the relic by the ghost, and carry it to the shrine at the far end of the hall.",
-  "tutorial.chamber.how": "Walk over the relic to pick it up, then walk onto the shrine with it.",
+  "tutorial.chamber.how":
+    "Right click the relic, then press {keys}, or right click it twice. Carry it onto the shrine.",
   "tutorial.chamber.intro":
     'A ghost speaks: "Bring the relic to the shrine, traveller, and receive the Blessing of the shrine."',
   "tutorial.chamber.praise":

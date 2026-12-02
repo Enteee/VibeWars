@@ -756,7 +756,15 @@ export function learnTests(mapId: string): void {
         ).toBeLessThan(20);
       }).toPass({ timeout: 90_000 });
     };
-    await onTo(HALL_RELIC, "onto the relic");
+    // Taken as a match's relic is (#4631): targeted, then Space walks to it and takes it up.
+    const target = page.locator(".hud-target");
+    await expect(async () => {
+      const view = await projection(stage, page.locator("#viewport canvas:not(.compass)"));
+      const at = view.onPage(HALL_RELIC);
+      await page.mouse.click(at.x, at.y, { button: "right" });
+      await expect(target).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 30_000 });
+    await page.keyboard.press("Space");
     // Taken: the mark moves to the shrine at the hall's far end.
     await expect(frame).toHaveAttribute(
       "data-mark",

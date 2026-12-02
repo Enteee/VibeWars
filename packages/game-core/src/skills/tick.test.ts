@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { unarmedResolvedEquipment } from "../equipment/resolve.js";
-import { FLAG_CARRIER_SPEED_MULTIPLIER } from "../match/flags.js";
+import { BUNDLE_CARRIER_SPEED } from "../match/carried.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 
 import { getSkill } from "./catalog.js";
@@ -243,14 +243,11 @@ describe("statusMoveSpeed (#4095)", () => {
     expect(speedOf("dash", "crippled")).toBe(0.75);
   });
 
-  it("lets a flag carrier with Dash run at 1.5 / 1.2", () => {
+  it("lets a flag carrier with Dash run at 1.5 × 0.75", () => {
     const modifiers = aggregateModifiers([{ id: "dash", ranks: NO_RANKS }]);
     expect(
-      clampMoveSpeed(
-        statusMoveSpeed(modifiers) / FLAG_CARRIER_SPEED_MULTIPLIER,
-        modifiers.speedCapBreaker,
-      ),
-    ).toBeCloseTo(1.5 / 1.2, 10);
+      clampMoveSpeed(statusMoveSpeed(modifiers) * BUNDLE_CARRIER_SPEED, modifiers.speedCapBreaker),
+    ).toBeCloseTo(1.5 * 0.75, 10);
   });
 });
 

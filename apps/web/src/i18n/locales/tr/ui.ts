@@ -1590,7 +1590,8 @@ export default {
     "Sende de bende de Tapınağın Kutsaması var: her birimize dört büyü, biri bittiğinde de yenisi.",
   "tutorial.chamber.hint":
     "Hayaletin yanındaki kalıntıyı al ve salonun öbür ucundaki tapınağa taşı.",
-  "tutorial.chamber.how": "Kalıntıyı almak için üzerinden yürü, sonra onunla tapınağın üstüne çık.",
+  "tutorial.chamber.how":
+    "Kalıntıya sağ tıkla, sonra {keys} tuşuna bas ya da iki kez sağ tıkla. Onu tapınağın üstüne taşı.",
   "tutorial.chamber.intro":
     "Bir hayalet konuşuyor: “Kalıntıyı tapınağa getir, yolcu, ve Tapınağın Kutsamasını al.”",
   "tutorial.chamber.praise":

@@ -1673,7 +1673,8 @@ export default {
   "tutorial.chamber.blessed":
     "Tu și cu mine avem Binecuvântarea altarului: câte patru vrăji fiecare, și una nouă de câte ori se termină una.",
   "tutorial.chamber.hint": "Ridică relicva de lângă fantomă și du-o la altarul din capătul sălii.",
-  "tutorial.chamber.how": "Treci peste relicvă ca s-o ridici, apoi urcă pe altar cu ea.",
+  "tutorial.chamber.how":
+    "Clic dreapta pe relicvă, apoi apasă {keys}, sau dă de două ori clic dreapta pe ea. Du-o pe altar.",
   "tutorial.chamber.intro":
     "O fantomă vorbește: „Adu relicva la altar, călătorule, și primește Binecuvântarea altarului.”",
   "tutorial.chamber.praise": "Vrăjile te țin în luptă. Urmărește-le și la aliații tăi.",

@@ -1687,7 +1687,7 @@ export default {
   "tutorial.chamber.hint":
     "Recoge la reliquia junto al fantasma y llévala al santuario al fondo de la sala.",
   "tutorial.chamber.how":
-    "Pasa por encima de la reliquia para recogerla y luego súbete al santuario con ella.",
+    "Haz clic derecho en la reliquia, luego pulsa {keys}, o haz clic derecho en ella dos veces. Llévala al santuario.",
   "tutorial.chamber.intro":
     "Un fantasma habla: «Lleva la reliquia al santuario, viajero, y recibe la Bendición del santuario».",
   "tutorial.chamber.praise":

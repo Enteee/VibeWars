@@ -10,6 +10,7 @@ import {
   type FlagPlace,
   type FlagState,
   type RelicField,
+  type RelicPlace,
   type RelicState,
   type StandState,
   type Vec2,
@@ -94,64 +95,56 @@ function teamOf(team: number, selfTeam: number | undefined): Team {
   return teamSide(team, selfTeam ?? 0);
 }
 
-/**
- * Every flag that can be drawn, from the snapshot and the map: a flag
- * whose carrier is not in the snapshot is not drawn, nor any on a map
- * without a field.
- */
-export function renderableFlags(
-  flags: readonly FlagState[],
-  field: FlagField | undefined,
-  players: readonly PlayerSnapshot[],
-  selfTeam: number | undefined,
-): RenderableFlag[] {
-  if (field === undefined) {
-    return [];
-  }
-  return flags.flatMap(({ team, place }) => {
-    const stand = { position: field.stand, layer: field.standLayer };
-    const foot = flagFoot(field.spawns, stand, team, place, players);
-    return foot === undefined
-      ? []
-      : [
-          {
-            id: flagId(team),
-            kind: "flag",
-            team: teamOf(team, selfTeam),
-            ...foot,
-            spot: spotOf(place),
-          },
-        ];
-  });
+/** The bundles in a snapshot, flags and relics (#1225, #1374), and the maps' fields they lie on. */
+export interface Bundles {
+  readonly flags: readonly FlagState[];
+  readonly flagField: FlagField | undefined;
+  readonly relics: readonly RelicState[];
+  readonly relicField: RelicField | undefined;
 }
 
 /**
- * Every relic that can be drawn (#1374), as a flag: one whose carrier is
- * not in the snapshot is not drawn, nor any on a map without an altar.
+ * Every flag and relic that can be drawn (#1225, #1374, #4631), one way:
+ * one whose carrier is not in the snapshot is not drawn, nor any on a
+ * map without its field, nor a relic resting on its altar, which the
+ * altar's own art carries.
  */
-export function renderableRelics(
-  relics: readonly RelicState[],
-  field: RelicField | undefined,
+export function renderableBundles(
+  bundles: Bundles,
   players: readonly PlayerSnapshot[],
   selfTeam: number | undefined,
 ): RenderableFlag[] {
-  if (field === undefined) {
-    return [];
-  }
-  return relics.flatMap(({ team, place }) => {
-    const foot = flagFoot(field.spawns, undefined, team, place, players);
-    return foot === undefined
+  const { flags, flagField, relics, relicField } = bundles;
+  const stand =
+    flagField === undefined
+      ? undefined
+      : { position: flagField.stand, layer: flagField.standLayer };
+  const drawn = (
+    kind: RenderableFlag["kind"],
+    spawns: readonly CarriedSpawn[],
+    { team, place }: { readonly team: number; readonly place: FlagPlace | RelicPlace },
+  ): RenderableFlag[] => {
+    const foot = flagFoot(spawns, stand, team, place, players);
+    return foot === undefined || place.kind === "altar"
       ? []
       : [
           {
-            id: relicId(team),
-            kind: "relic",
+            id: kind === "flag" ? flagId(team) : relicId(team),
+            kind,
             team: teamOf(team, selfTeam),
             ...foot,
             spot: spotOf(place),
           },
         ];
-  });
+  };
+  return [
+    ...(flagField === undefined
+      ? []
+      : flags.flatMap((flag) => drawn("flag", flagField.spawns, flag))),
+    ...(relicField === undefined
+      ? []
+      : relics.flatMap((relic) => drawn("relic", relicField.spawns, relic))),
+  ];
 }
 
 function spotOf(place: FlagPlace): FlagSpot {
@@ -173,15 +166,17 @@ interface FlagFoot {
   readonly layer: number;
 }
 
-/** Where a flag or relic stands, or its carrier, from the map's spawns and stand. */
+/** Where a flag or relic stands, or its carrier, from the map's spawns and stand; none on an altar. */
 function flagFoot(
   spawns: readonly CarriedSpawn[],
   stand: FlagFoot | undefined,
   team: number,
-  place: FlagPlace,
+  place: FlagPlace | RelicPlace,
   players: readonly PlayerSnapshot[],
 ): FlagFoot | undefined {
   switch (place.kind) {
+    case "altar":
+      return undefined;
     case "spawn": {
       const spawn = spawns.find((at) => at.team === team);
       return spawn === undefined ? undefined : { position: spawn.position, layer: spawn.layer };

@@ -111,10 +111,13 @@ zurück. Solange der Bodyguard lebt, nimmt sein Lord 20 % weniger Schaden, also 
 
 Jedes Team hat eine **Flagge** in seiner Basis, und der **Flaggenstand** ist in der Mitte. Visiere
 deine Flagge an und drück **Space**, um sie aufzunehmen; trag sie zum Stand, visiere den Stand an und
-drück **Space**, um sie zu setzen. Ein Träger läuft langsamer und kann weder angreifen noch
-Angriffs-Skills nutzen; er lässt die Flagge fallen, wenn er stirbt, die Waffe wechselt oder **Flagge
-ablegen** über seiner Lebensleiste drückt. Setzt du deine auf den Stand, schickt das die Flagge eines
-Gegners dort nach Hause. Alle 2 Minuten, die deine Flagge den Stand hält, bekommt dein Team 10 % Moral.
+drück **Space**, um sie zu setzen. Ein Träger läuft ein Viertel langsamer und kann weder angreifen noch
+Angriffs-Skills nutzen. Er läuft durch sein eigenes Team, aber ein Gegner blockiert ihn weiter. Er
+lässt die Flagge fallen, wenn er stirbt, die Waffe wechselt oder **Flagge ablegen** über seiner
+Lebensleiste drückt, und die Flagge bleibt liegen, bis jemand hinkommt. Dein Team nimmt sie von dort
+auf. Ein Gegner, der sie mit leeren Händen erreicht, schickt sie nach Hause. Setzt du deine auf den
+Stand, schickt das die Flagge eines Gegners dort nach Hause. Alle 2 Minuten, die deine Flagge den Stand
+hält, bekommt dein Team 10 % Moral.
 
 Das Team, dessen Gildenlord stirbt, verliert sofort, ebenso ein Team, dessen Spieler alle tot sind und
 das die niedrigste Moral hat. Nach 28 Minuten gewinnt das Team, das dem gegnerischen Gildenlord am
@@ -135,12 +138,12 @@ Guild Hall Isle (8v8, 6000x2600) spielt es: eine Insel im Meer. Jeder Guild Lord
 der Mitte, von beiden Basen gleich weit, über eine Nord- oder eine Südroute; auf dem Kompass erscheint
 der Altar als ◆. Visiere dein Relikt an und drück **Space**, um es aufzunehmen. Trag es auf den Altar,
 und du bekommst sofort einen Punkt, und das Relikt kehrt in deine Basis zurück. Jeder Punkt wird
-angesagt, mit einer Fanfare, die für deine steigt und für ihre fällt. Ein Träger läuft langsamer und
-kann weder angreifen noch Angriffs-Skills nutzen. Er läuft durch sein eigenes Team, aber ein Gegner
-blockiert ihn weiter. Er lässt das Relikt fallen, wenn er stirbt oder **Relikt ablegen** über seiner
-Lebensleiste drückt, und das Relikt bleibt liegen, bis jemand hinkommt. Dein Team nimmt es von dort
-auf. Ein Gegner, der es mit leeren Händen erreicht, schickt es nach Hause. Das Relikt eines Gegners in
-seiner Basis darfst du nicht anrühren.
+angesagt, mit einer Fanfare, die für deine steigt und für ihre fällt. Ein Träger läuft ein Viertel
+langsamer und kann weder angreifen noch Angriffs-Skills nutzen. Er läuft durch sein eigenes Team, aber
+ein Gegner blockiert ihn weiter. Er lässt das Relikt fallen, wenn er stirbt oder **Relikt ablegen**
+über seiner Lebensleiste drückt, und das Relikt bleibt liegen, bis jemand hinkommt. Dein Team nimmt es
+von dort auf. Ein Gegner, der es mit leeren Händen erreicht, schickt es nach Hause. Das Relikt eines
+Gegners in seiner Basis darfst du nicht anrühren.
 
 Die Toten bleiben liegen, bis ein Verbündeter sie wiederbelebt, und jeder Tod kostet Moral. Lösche das
 andere Team aus, um sofort zu gewinnen. Nach 8 Minuten gewinnt das Team mit mehr Punkten; bei Gleichstand

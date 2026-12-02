@@ -1,11 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import { vec2 } from "../vec2.js";
-import { isCarriedObjectId } from "./carried.js";
+import { BUNDLE_REACH_UNITS, isCarriedObjectId } from "./carried.js";
 import { flagId } from "./flags.js";
 import { floorOf } from "./layer-rules.js";
 import {
-  ALTAR_REACH_UNITS,
   carriedRelic,
   initialRelics,
   onAltar,
@@ -29,6 +28,7 @@ const FIELD: RelicField = {
   altarLayer: 0,
   relicTarget: "altar",
   relicCarry: "own",
+  onScore: "home",
   spawns: [
     { team: 0, position: vec2(100, 700), layer: 0 },
     { team: 1, position: vec2(2100, 700), layer: 0 },
@@ -83,15 +83,22 @@ describe("taking, carrying and scoring", () => {
 
   it("scores on the altar: a point for the team, and the relic goes home", () => {
     expect(
-      onAltar(FIELD, { position: vec2(1100 - ALTAR_REACH_UNITS, 700), floors: floorOf(0) }),
+      onAltar(FIELD, { position: vec2(1100 - BUNDLE_REACH_UNITS, 700), floors: floorOf(0) }),
     ).toBe(true);
     expect(
-      onAltar(FIELD, { position: vec2(1100 - ALTAR_REACH_UNITS - 1, 700), floors: floorOf(0) }),
+      onAltar(FIELD, { position: vec2(1100 - BUNDLE_REACH_UNITS - 1, 700), floors: floorOf(0) }),
     ).toBe(false);
     const after = step(BOTH_CARRIED, { kind: "score", carrierId: "a", team: 0 });
     expect(after.scored).toEqual([0]);
     expect(after.state.relics[0]).toEqual({ team: 0, place: { kind: "spawn" } });
     expect(after.state.relics[1]).toEqual(BOTH_CARRIED.relics[1]);
+  });
+
+  it("rests on the altar for good on a field that keeps it there (#4631)", () => {
+    const resting = { ...FIELD, onScore: "rest" } as const;
+    const after = stepRelics(resting, BOTH_CARRIED, [{ kind: "score", carrierId: "a", team: 0 }]);
+    expect(after.state.relics[0]).toEqual({ team: 0, place: { kind: "altar" } });
+    expect(relicRefusal(resting, after.state, "b", 0, relicId(0))).toBe("no-target");
   });
 
   it("scores nothing for a player with no relic", () => {
@@ -163,6 +170,7 @@ describe("the foe's relic to your Ghostly Hero (#2695)", () => {
     altarLayer: 0,
     relicTarget: "own-ghost",
     relicCarry: "foe",
+    onScore: "home",
     spawns: FIELD.spawns,
   };
   const HOME = initialRelics(GHOST_FIELD);

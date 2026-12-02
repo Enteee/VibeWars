@@ -6,7 +6,7 @@ import { FOE_RELIC_RUN_MATCH_RULES, RELIC_RUN_MATCH_RULES } from "../match-rules
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { vec2, type Vec2 } from "../vec2.js";
 import { applyIntent } from "./apply-intent.js";
-import { FLAG_CARRIER_SPEED_MULTIPLIER } from "./flags.js";
+import { BUNDLE_CARRIER_SPEED } from "./carried.js";
 import { ghostId } from "./ghost.js";
 import { relicId, type RelicField } from "./relics.js";
 import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
@@ -97,6 +97,7 @@ const FIELD: RelicField & { altar: Vec2 } = {
   altarLayer: 0,
   relicTarget: "altar",
   relicCarry: "own",
+  onScore: "home",
   spawns: [
     { team: 0, position: vec2(120, 900), layer: 0 },
     { team: 1, position: vec2(3080, 900), layer: 0 },
@@ -222,10 +223,7 @@ describe("a relic carrier", () => {
     for (let tick = 0; tick < RULES.tickRateHz; tick += 1) {
       sim.step(DT);
     }
-    expect(before.y - get(sim, "a").position.y).toBeCloseTo(
-      SPEED / FLAG_CARRIER_SPEED_MULTIPLIER,
-      3,
-    );
+    expect(before.y - get(sim, "a").position.y).toBeCloseTo(SPEED * BUNDLE_CARRIER_SPEED, 3);
     get(sim, "x").position = vec2(800, 300);
     expect(applyIntent(sim, "a", { kind: "attack", targetId: "x" })).toEqual({
       kind: "attack",
@@ -296,6 +294,7 @@ describe("the foe's relic to your Ghostly Hero (#2695)", () => {
     altarLayer: 0,
     relicTarget: "own-ghost",
     relicCarry: "foe",
+    onScore: "home",
     spawns: [
       { team: 0, position: vec2(900, 900), layer: 0 },
       { team: 1, position: vec2(1000, 900), layer: 0 },

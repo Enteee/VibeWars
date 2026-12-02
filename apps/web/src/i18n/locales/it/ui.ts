@@ -1676,7 +1676,7 @@ export default {
   "tutorial.chamber.hint":
     "Raccogli la reliquia vicino al fantasma e portala al santuario in fondo alla sala.",
   "tutorial.chamber.how":
-    "Passa sopra la reliquia per raccoglierla, poi sali sul santuario con lei.",
+    "Clic destro sulla reliquia, poi premi {keys}, o fai due clic destri su di essa. Portala sul santuario.",
   "tutorial.chamber.intro":
     "Un fantasma parla: «Porta la reliquia al santuario, viandante, e ricevi la Benedizione del santuario.»",
   "tutorial.chamber.praise":

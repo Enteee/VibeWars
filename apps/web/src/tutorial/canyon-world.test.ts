@@ -2,6 +2,7 @@ import {
   MINIMAL_GW_INSPIRED_PVP_V1,
   pointInPolygon,
   polygonCentre,
+  relicId,
   vec2,
   type MatchSimulation,
   type Vec2,
@@ -36,7 +37,7 @@ import {
   leverShown,
   leverStart,
   leverTutor,
-  relicStep,
+  chamberRelic,
   pocketStart,
   reachableNear,
   ratPocket,
@@ -751,23 +752,54 @@ describe("the statue door (#4585)", () => {
   });
 });
 
-describe("the holy hall's relic (#4553, #4586)", () => {
+describe("the holy hall's relic (#4553, #4586, #4631)", () => {
   const build = houseBuild(PLAYER_PROFESSION);
   const at = (position: Vec2): CanyonStart => ({ position, layer: CHAMBER.layer, ratsSlain: true });
+  /** Steps `simulation` until `done`, or `seconds` at most. */
+  const runUntil = (simulation: MatchSimulation, seconds: number, done: () => boolean): void => {
+    for (let elapsed = 0; elapsed < seconds && !done(); elapsed += TICK) {
+      simulation.step(TICK);
+    }
+  };
 
-  it("is taken by the player walking over it, and put on the shrine by walking onto it", () => {
-    const onRelic = canyonWorld("chamber-test", build, build, at(CHAMBER.relic)).simulation;
-    expect(relicStep(onRelic, "floor")).toBe("carried");
-    const onShrine = canyonWorld("chamber-test", build, build, at(CHAMBER.shrineAt)).simulation;
-    expect(relicStep(onShrine, "floor")).toBe("floor");
-    expect(relicStep(onShrine, "carried")).toBe("shrine");
-    const midway = vec2((CHAMBER.relic.x + CHAMBER.shrineAt.x) / 2, CHAMBER.shrineAt.y);
-    const inTheAisle = canyonWorld("chamber-test", build, build, at(midway)).simulation;
-    expect(relicStep(inTheAisle, "carried")).toBe("carried");
-    expect(relicStep(inTheAisle, "shrine")).toBe("shrine");
+  it("is a match's relic: walked over it stays, and Space takes it up", () => {
+    const { simulation } = canyonWorld("chamber-test", build, build, at(CHAMBER.relic));
+    runUntil(simulation, 1, () => false);
+    expect(chamberRelic(simulation)?.kind).toBe("spawn");
+    simulation.requestAttack(SELF_ID, relicId(0));
+    runUntil(simulation, 2, () => chamberRelic(simulation)?.kind === "carried");
+    expect(chamberRelic(simulation)).toEqual({ kind: "carried", carrierId: SELF_ID });
+    expect(simulation.carriesBundle(SELF_ID)).toBe(true);
   });
 
-  it("is never taken by the tutor", () => {
+  it("is dropped where the player stands, and lies there until taken again", () => {
+    const { simulation } = canyonWorld("chamber-test", build, build, at(CHAMBER.relic));
+    simulation.requestAttack(SELF_ID, relicId(0));
+    runUntil(simulation, 2, () => chamberRelic(simulation)?.kind === "carried");
+    simulation.walkTo(SELF_ID, vec2(CHAMBER.relic.x - 200, CHAMBER.relic.y), CHAMBER.layer);
+    runUntil(simulation, 0.5, () => false);
+    simulation.dropBundle(SELF_ID);
+    const dropped = chamberRelic(simulation);
+    expect(dropped?.kind).toBe("ground");
+    runUntil(simulation, 2, () => false);
+    expect(chamberRelic(simulation)).toEqual(dropped);
+    simulation.requestAttack(SELF_ID, relicId(0));
+    runUntil(simulation, 3, () => chamberRelic(simulation)?.kind === "carried");
+    expect(chamberRelic(simulation)?.kind).toBe("carried");
+  });
+
+  it("rests on the shrine for good once carried onto it", () => {
+    const { simulation } = canyonWorld("chamber-test", build, build, at(CHAMBER.relic));
+    simulation.requestAttack(SELF_ID, relicId(0));
+    runUntil(simulation, 2, () => chamberRelic(simulation)?.kind === "carried");
+    simulation.walkTo(SELF_ID, CHAMBER.shrineAt, CHAMBER.layer);
+    runUntil(simulation, 30, () => chamberRelic(simulation)?.kind === "altar");
+    expect(chamberRelic(simulation)).toEqual({ kind: "altar" });
+    expect(simulation.carriesBundle(SELF_ID)).toBe(false);
+    expect(simulation.requestAttack(SELF_ID, relicId(0))).toMatchObject({ ok: false });
+  });
+
+  it("is never taken by the tutor standing on it", () => {
     // The tutor starts 80 north of the player: on the relic, the player well off it.
     const start = at(vec2(CHAMBER.relic.x, CHAMBER.relic.y + 80));
     const { simulation } = canyonWorld("chamber-test", build, build, start);
@@ -775,7 +807,8 @@ describe("the holy hall's relic (#4553, #4586)", () => {
     expect(
       Math.hypot((tutor?.x ?? 0) - CHAMBER.relic.x, (tutor?.y ?? 0) - CHAMBER.relic.y),
     ).toBeLessThan(10);
-    expect(relicStep(simulation, "floor")).toBe("floor");
+    runUntil(simulation, 1, () => false);
+    expect(chamberRelic(simulation)?.kind).toBe("spawn");
   });
 
   it("lies inside the hall by the ghost, the shrine 1000 u and more away at its far end", () => {

@@ -1477,7 +1477,7 @@ export default {
   "tutorial.bridge.praise": "站得高，看得远。",
   "tutorial.chamber.blessed": "你和我都有圣坛的祝福：每人四个附魔，每结束一个就补上一个新的。",
   "tutorial.chamber.hint": "捡起幽灵旁边的圣物，把它带到大厅尽头的圣坛。",
-  "tutorial.chamber.how": "走过圣物就能捡起它，然后带着它走上圣坛。",
+  "tutorial.chamber.how": "右键点击圣物，然后按 {keys}，或再右键点它一次。把它带上圣坛。",
   "tutorial.chamber.intro": "一个幽灵说道：“旅人，把圣物带到圣坛，领受圣坛的祝福吧。”",
   "tutorial.chamber.praise": "附魔让你在战斗中撑得更久。也留意一下盟友身上的附魔。",
   "tutorial.chamber.source": "圣坛的祝福",

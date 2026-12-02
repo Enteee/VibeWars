@@ -1710,7 +1710,8 @@ export default {
     "Ty aj ja máme Požehnanie svätyne: každý štyri očarovania a nové zakaždým, keď niektoré skončí.",
   "tutorial.chamber.hint":
     "Zdvihni relikviu pri duchovi a odnes ju k svätyni na druhom konci siene.",
-  "tutorial.chamber.how": "Prejdi cez relikviu, aby si ju zobral, a potom s ňou vstúp na svätyňu.",
+  "tutorial.chamber.how":
+    "Klikni na relikviu pravým tlačidlom, potom stlač {keys}, alebo na ňu klikni pravým dvakrát. Odnes ju na svätyňu.",
   "tutorial.chamber.intro":
     "Duch prehovorí: „Prines relikviu k svätyni, pútnik, a prijmi Požehnanie svätyne.“",
   "tutorial.chamber.praise": "Očarovania ťa držia v boji. Sleduj ich aj u svojich spojencov.",

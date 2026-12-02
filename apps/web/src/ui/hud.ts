@@ -130,7 +130,7 @@ export interface HudElements {
   /** Your morale next to the health bar (#843): "−15%", "+10%"; hidden at 0. */
   readonly morale: HTMLElement;
   /** GW1's Drop button above the health bar (#1225): shown while you carry a flag or relic (#1374). */
-  readonly dropFlag: HTMLButtonElement;
+  readonly dropBundle: HTMLButtonElement;
   readonly energyFill: HTMLElement;
   /** Overcast's grey band at the energy bar's right end (#461). */
   readonly energyOvercast: HTMLElement;
@@ -257,7 +257,7 @@ export function renderKeyLabels(
 export function createHud(
   parent: HTMLElement,
   onEndUpkeep: (targetId: string, statusId: StatusId) => void,
-  onDropFlag: () => void,
+  onDropBundle: () => void,
   onCall: () => void,
   inMatch = true,
 ): HudElements {
@@ -405,13 +405,13 @@ export function createHud(
   const morale = element("span", "hud-morale", status);
   morale.hidden = true;
   const gearText = element("span", "hud-gear", status);
-  const dropFlag = document.createElement("button");
-  dropFlag.type = "button";
-  dropFlag.className = "hud-drop";
-  dropFlag.textContent = t("hud.dropFlag");
-  dropFlag.hidden = true;
-  dropFlag.addEventListener("click", onDropFlag);
-  status.append(dropFlag);
+  const dropBundle = document.createElement("button");
+  dropBundle.type = "button";
+  dropBundle.className = "hud-drop";
+  dropBundle.textContent = t("hud.dropFlag");
+  dropBundle.hidden = true;
+  dropBundle.addEventListener("click", onDropBundle);
+  status.append(dropBundle);
 
   const healthRow = element("div", "hud-bar hud-bar-health", bars);
   const healthFill = element("div", "hud-bar-fill", healthRow);
@@ -438,7 +438,7 @@ export function createHud(
     healthText,
     healthPips,
     morale,
-    dropFlag,
+    dropBundle,
     energyFill,
     energyOvercast,
     energyText,
@@ -911,14 +911,16 @@ export function carrierLines(
         return [];
     }
   });
-  const relics = yoursFirst(match.relics).map(({ team, place }): CarrierLine => {
+  const relics = yoursFirst(match.relics).flatMap(({ team, place }): CarrierLine[] => {
     switch (place.kind) {
       case "carried":
-        return { team, ...carrier("✦", place.carrierId) };
+        return [{ team, ...carrier("✦", place.carrierId) }];
       case "ground":
-        return { team, text: `✦ ${t("hud.carrierDropped")}`, signet: undefined };
+        return [{ team, text: `✦ ${t("hud.carrierDropped")}`, signet: undefined }];
       case "spawn":
-        return { team, text: `✦ ${t("hud.carrierAtBase")}`, signet: undefined };
+        return [{ team, text: `✦ ${t("hud.carrierAtBase")}`, signet: undefined }];
+      case "altar":
+        return [];
     }
   });
   return [...flags, ...relics];
@@ -2445,9 +2447,9 @@ export function updateHud(
   paintHealthTint(hud.healthRow, self);
   renderMorale(hud.morale, self.morale);
   const bundle = match === undefined ? undefined : carriedBundle(match, self.sessionId);
-  setHidden(hud.dropFlag, bundle === undefined);
+  setHidden(hud.dropBundle, bundle === undefined);
   if (bundle !== undefined) {
-    setText(hud.dropFlag, t(DROP_LABELS[bundle]));
+    setText(hud.dropBundle, t(DROP_LABELS[bundle]));
   }
   // Counted to the ceiling overcast leaves, the rest of the bar greyed (#461).
   const energyText = t("hud.energy", {

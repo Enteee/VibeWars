@@ -1587,7 +1587,7 @@ export default {
   "tutorial.chamber.hint":
     "Plocka upp reliken vid spöket och bär den till helgedomen längst bort i salen.",
   "tutorial.chamber.how":
-    "Gå över reliken för att plocka upp den, och gå sedan upp på helgedomen med den.",
+    "Högerklicka på reliken och tryck sedan {keys}, eller högerklicka på den två gånger. Bär upp den på helgedomen.",
   "tutorial.chamber.intro":
     "Ett spöke talar: ”För reliken till helgedomen, vandrare, och ta emot Helgedomens välsignelse.”",
   "tutorial.chamber.praise":
