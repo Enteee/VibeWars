@@ -1771,6 +1771,9 @@ export default {
   "training.soundOn": "الصوت مفعّل.",
   "training.you": "أنت",
 
+  "tutorial.blind.cry": "آآآه! لا أستطيع الرؤية!",
+  "tutorial.blind.intro":
+    "أعماني الغبار. العمى علّة، أي تأثير سيئ مثل النزيف أو العرج: ضرباتي تخطئ في الغالب. العلل تزول مع الوقت، أو يزيلها شيء ما.",
   "tutorial.bridge.down": "ها هو ينزل! الآن اعبر عليه.",
   "tutorial.bridge.ground": "لا يمكنك رؤيته من هنا في الأسفل. اصعد إلى الحافة.",
   "tutorial.bridge.hint": "من الحافة، أصب الهدف خلف الجدار.",
@@ -1962,6 +1965,10 @@ export default {
     "انقر على الجدار بالزر الأيمن، ثم اضغط {keys}، أو انقر عليه بالزر الأيمن مرتين.",
   "tutorial.wall.intro": "جدار يسدّ الطريق. انقر عليه بالزر الأيمن، ثم اضربه.",
   "tutorial.wall.praise": "سقط! الطريق مفتوح.",
+  "tutorial.wash.hint": "أشِر إلى الماء، وسأمشي إليه.",
+  "tutorial.wash.intro": "هناك ماء أمامنا مباشرة. أرشدني: أشِر إلى حيث يجب أن أذهب!",
+  "tutorial.wash.praise": "آه، صرت أرى من جديد!",
+  "tutorial.wash.wrong": "هذا ليس ماءً… ابحث عن البركة قرب القصب.",
 
   "weaponSets.empty": "مجموعة الأسلحة {number}: فارغة",
   "weaponSets.holds": "مجموعة الأسلحة {number}: {gear}",

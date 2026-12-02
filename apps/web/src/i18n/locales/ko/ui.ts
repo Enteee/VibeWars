@@ -1493,6 +1493,9 @@ export default {
   "training.soundOn": "소리 켜짐.",
   "training.you": "나",
 
+  "tutorial.blind.cry": "으아악! 앞이 안 보여!",
+  "tutorial.blind.intro":
+    "먼지 때문에 눈이 멀었어. Blind는 상태이상이야. Bleeding이나 Crippled 같은 나쁜 효과지. 내 공격이 대부분 빗나가. 상태이상은 시간이 지나면 풀리거나, 뭔가가 없애 줘.",
   "tutorial.bridge.down": "내려온다! 이제 건너가.",
   "tutorial.bridge.ground": "여기 아래에서는 안 보여. 바위턱으로 올라가.",
   "tutorial.bridge.hint": "바위턱에서 벽 너머의 과녁을 쏴.",
@@ -1685,6 +1688,10 @@ export default {
   "tutorial.wall.how": "벽을 우클릭한 뒤 {keys}를 누르거나, 두 번 우클릭해.",
   "tutorial.wall.intro": "벽이 길을 막고 있어. 우클릭하고, 쳐 봐.",
   "tutorial.wall.praise": "무너진다! 길이 열렸어.",
+  "tutorial.wash.hint": "물에 핑을 찍어 줘. 그쪽으로 걸어갈게.",
+  "tutorial.wash.intro": "바로 앞에 물이 있어. 안내해 줘. 내가 갈 곳에 핑을 찍어!",
+  "tutorial.wash.praise": "아, 다시 보인다!",
+  "tutorial.wash.wrong": "거긴 물이 아니야… 갈대 옆 웅덩이를 찾아봐.",
 
   "weaponSets.empty": "무기 세트 {number}: 비어 있음",
   "weaponSets.holds": "무기 세트 {number}: {gear}",

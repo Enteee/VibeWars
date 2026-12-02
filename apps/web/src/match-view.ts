@@ -1,4 +1,4 @@
-import type { FlagField, RelicField, Segment } from "@vibewars/game-core";
+import type { FlagField, RelicField, Segment, Vec2 } from "@vibewars/game-core";
 import { ELITE_ZAISHEN_MAP, teamBubble } from "@vibewars/game-core";
 import { allWallSegments } from "@vibewars/game-maps/geometry";
 import type { MapShrine } from "@vibewars/game-maps/match-fields";
@@ -317,6 +317,8 @@ export interface MatchView {
   setWarmup(warmup: HudWarmup | undefined): void;
   /** What the camera shows (#3222), or nothing before its first frame or without a canvas. */
   camera(): CameraLook | undefined;
+  /** One splash on the water at `at` on `layer` (#4584), the tutorial's wash; none without a canvas. */
+  splash(at: Vec2, layer: number): void;
   /** Settles once a snapshot of the match from the host is drawn (#4329); a seat's own body is in it. */
   firstSnapshot(): Promise<void>;
   dispose(): Promise<void>;
@@ -1728,6 +1730,9 @@ export async function startMatchView(
           };
     },
     camera: () => camera?.look(),
+    splash: (at, layer) => {
+      viewport?.scene.splashAt(at, layer);
+    },
     setEndLine,
     setWarmup,
     async dispose(): Promise<void> {

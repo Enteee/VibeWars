@@ -1662,6 +1662,9 @@ export default {
   "training.soundOn": "Audio attivo.",
   "training.you": "Tu",
 
+  "tutorial.blind.cry": "AAAH! Non ci vedo!",
+  "tutorial.blind.intro":
+    "La polvere mi ha accecato. La Cecità è una condizione, un effetto negativo come Sanguinamento o Menomazione: i miei attacchi vanno quasi sempre a vuoto. Le condizioni svaniscono da sole, o qualcosa le rimuove.",
   "tutorial.bridge.down": "Eccolo che scende! Ora attraversalo.",
   "tutorial.bridge.ground": "Da quaggiù non si vede. Sali sulla sporgenza.",
   "tutorial.bridge.hint": "Dalla sporgenza, colpisci il bersaglio dietro il muro.",
@@ -1877,6 +1880,10 @@ export default {
   "tutorial.wall.how": "Clic destro sul muro, poi premi {keys}, o fai due clic destri su di esso.",
   "tutorial.wall.intro": "Un muro blocca il sentiero. Clic destro sopra, poi colpiscilo.",
   "tutorial.wall.praise": "Crolla! Il sentiero è aperto.",
+  "tutorial.wash.hint": "Segnala l'acqua e ci andrò a piedi.",
+  "tutorial.wash.intro": "C'è dell'acqua proprio qui davanti. Guidami: segnala dove devo andare!",
+  "tutorial.wash.praise": "Ahh, ci vedo di nuovo!",
+  "tutorial.wash.wrong": "Quella non è acqua… Cerca lo stagno vicino alle canne.",
 
   "weaponSets.empty": "Set di armi {number}: vuoto",
   "weaponSets.holds": "Set di armi {number}: {gear}",

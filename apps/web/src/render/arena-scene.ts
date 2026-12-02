@@ -1822,6 +1822,15 @@ export class ArenaScene extends Phaser.Scene {
     this.areaFlashes.push(flash);
   }
 
+  /**
+   * One splash on the water at `at` on `layer` (#4061): the tutorial's
+   * wash (#4584) as the tutor's Blind washes off. One still ring under
+   * reduced motion.
+   */
+  public splashAt(at: Vec2, layer: number): void {
+    this.waterFx.splash(at.x, at.y, layer, this.reducedMotion);
+  }
+
   /** Mark where you clicked the floor to walk, replacing the last mark (#310). */
   public showWalkMarker(point: Vec2): void {
     this.walkMarker = walkMarkerAt(point);

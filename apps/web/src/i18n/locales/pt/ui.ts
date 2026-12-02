@@ -1655,6 +1655,9 @@ export default {
   "training.soundOn": "Som ligado.",
   "training.you": "Você",
 
+  "tutorial.blind.cry": "AAAH! Não vejo nada!",
+  "tutorial.blind.intro":
+    "O pó cegou-me. Cegueira é uma condição, um efeito mau como Sangramento ou Aleijamento: os meus ataques falham quase sempre. As condições passam, ou alguma coisa as remove.",
   "tutorial.bridge.down": "Lá vem ela! Agora atravessa-a.",
   "tutorial.bridge.ground": "Daqui de baixo não dá para ver. Sobe à saliência.",
   "tutorial.bridge.hint": "Da saliência, acerta no alvo atrás do muro.",
@@ -1869,6 +1872,10 @@ export default {
     "Clique com o botão direito no muro, depois pressione {keys}, ou clique nele com o direito duas vezes.",
   "tutorial.wall.intro": "Um muro bloqueia a trilha. Clique com o botão direito nele e golpeie.",
   "tutorial.wall.praise": "Caiu! A trilha está aberta.",
+  "tutorial.wash.hint": "Assinala a água, e eu vou a pé até lá.",
+  "tutorial.wash.intro": "Há água mesmo aqui à frente. Guia-me: assinala para onde devo ir!",
+  "tutorial.wash.praise": "Ahh, já consigo ver!",
+  "tutorial.wash.wrong": "Isso não é água… Procura o charco junto aos juncos.",
 
   "weaponSets.empty": "Conjunto de armas {number}: vazio",
   "weaponSets.holds": "Conjunto de armas {number}: {gear}",

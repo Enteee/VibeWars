@@ -43,6 +43,8 @@ const CAMERA = {
   hitBy: undefined,
   wallHealth: undefined,
   bridgeTargetHealth: undefined,
+  tutorBlind: false,
+  tutorInWater: false,
   relic: undefined,
   backDoorOpen: false,
   throughPortal: false,

@@ -41,11 +41,15 @@ import {
   CALL_RATS,
   BRIDGE,
   CHAMBER,
+  WASH,
   backDoorStart,
   backDoorTutor,
   bridgeAcrossStart,
   bridgeTutor,
   chamberTutor,
+  tutorBlind,
+  tutorInWater,
+  washTutor,
   relicStep,
   CRACKED_WALL,
   JUNCTION,
@@ -72,6 +76,7 @@ import {
   type BackDoorTutor,
   type BadGroundTutor,
   type BridgeTutor,
+  type WashTutor,
   type CallTutor,
   type CanyonStart,
   type ClearingTutor,
@@ -94,6 +99,7 @@ import {
   callStation,
   bridgeStation,
   chamberStation,
+  washStation,
   climbStation,
   dodgeStation,
   healStation,
@@ -146,6 +152,7 @@ const SEEDED_STARTS: ReadonlyMap<string, () => CanyonStart> = new Map([
   ["rats", pocketStart],
   ["climb", ledgeFootStart],
   ["bridge", ledgeFootStart],
+  ["wash", bridgeAcrossStart],
   ["chamber", bridgeAcrossStart],
   ["backdoor", backDoorStart],
   ["tunnel", portalExitStart],
@@ -341,6 +348,8 @@ export async function startTutorialSession(
   let belowClicked = false;
   let onLedge: LedgeTutor | undefined;
   let atBridge: BridgeTutor | undefined;
+  // The wash's (#4584): the blinded tutor, walked by the player's pings.
+  let atWash: WashTutor | undefined;
   // The holy chamber's (#4553): the tutor sent in, and where the relic is.
   let chamberSent = false;
   let relic: ChamberRelic = "plinth";
@@ -353,8 +362,9 @@ export async function startTutorialSession(
   // Station 12's (#3331): whether the player has targeted the call with its key.
   let calledTargeted = false;
   let atCall: CallTutor | undefined;
-  // Station 13's (#3332): the player's newest ping or compass line end since
-  // it began, and the newest ping and line segment seen so far, by id.
+  // Station 13's (#3332) and the wash's (#4584): the player's newest ping or
+  // compass line end since it began, and the newest ping and line segment
+  // seen so far, by id.
   let lastPing: Vec2 | undefined;
   let pingSeen = -1;
   let strokeSeen = -1;
@@ -522,6 +532,7 @@ export async function startTutorialSession(
     ),
     climbStation(LEDGE.footprint, LEDGE.stairs, LEDGE.upper, LEDGE.lower),
     bridgeStation(BRIDGE),
+    washStation(WASH),
     chamberStation(CHAMBER),
     backDoorStation(BACK_DOOR),
     tunnelStation(TUNNEL.footprint, TUNNEL.under, TUNNEL.above, TUNNEL.mark),
@@ -755,7 +766,7 @@ export async function startTutorialSession(
     const ping = calls.pings.findLast(({ byId, id }) => byId === SELF_ID && id > pingSeen);
     const stroke = calls.strokes.findLast(({ byId, id }) => byId === SELF_ID && id > strokeSeen);
     const lineEnd = stroke?.points.at(-1);
-    if (running === "ping") {
+    if (running === "ping" || running === "wash") {
       lastPing =
         lineEnd !== undefined
           ? vec2(lineEnd[0], lineEnd[1])
@@ -777,6 +788,8 @@ export async function startTutorialSession(
           hitBy: tally?.hit === true ? "rockfall" : undefined,
           wallHealth,
           bridgeTargetHealth,
+          tutorBlind: stage.name === "canyon" && tutorBlind(world),
+          tutorInWater: stage.name === "canyon" && tutorInWater(world),
           relic: stage.name === "canyon" ? relic : undefined,
           backDoorOpen: stage.name === "canyon" && world.gates[BACK_DOOR.gate]?.open === true,
           throughPortal,
@@ -804,6 +817,10 @@ export async function startTutorialSession(
       // The look station halts a walk still under way from the one before (#3970).
       if (beat.station === LOOK_STATION && running !== LOOK_STATION) {
         connection.sendIntent({ kind: "stop" });
+      }
+      // A ping is only the station's that it was sent in (#4584).
+      if (beat.station !== running) {
+        lastPing = undefined;
       }
       running = beat.station;
       highlight = beat.highlight;
@@ -850,6 +867,18 @@ export async function startTutorialSession(
       }
       if (beat.station === "bridge") {
         atBridge?.step();
+      }
+      // The wash is next (#4584): the blinded tutor walks to the player's pings
+      // until it stands in the pool. Past it, it is never left blind.
+      if (atWash === undefined && beat.station === "wash" && stage.name === "canyon") {
+        atWash = washTutor(world, (at, layer) => {
+          view?.splash(at, layer);
+        });
+      }
+      if (beat.station === "wash") {
+        atWash?.step(lastPing);
+      } else if (beat.station !== "bridge" && stage.name === "canyon" && tutorBlind(world)) {
+        world.cure(TUTOR_ID, "blind");
       }
       // The holy chamber is next (#4553): the tutor goes in, to wait by its door.
       if (!chamberSent && beat.station === "chamber" && stage.name === "canyon") {

@@ -12,6 +12,8 @@ import { describe, expect, it } from "vitest";
 import { CANYON_ARRIVAL, TUTORIAL_CANYON } from "./canyon-map.js";
 import {
   BACK_DOOR,
+  BRIDGE,
+  WASH,
   BAD_GROUND,
   CALL_RATS,
   CHAMBER,
@@ -27,6 +29,7 @@ import {
   backDoorTutor,
   badGroundTutor,
   bridgeAcrossStart,
+  bridgeTutor,
   callTutor,
   type CanyonStart,
   canyonWorld,
@@ -42,7 +45,10 @@ import {
   portalExitStart,
   throughThePortal,
   tunnelTutor,
+  tutorBlind,
+  tutorInWater,
   wallTutor,
+  washTutor,
   type BackDoorTutor,
 } from "./canyon-world.js";
 import { DODGE_REACH } from "./dodge-count.js";
@@ -733,6 +739,101 @@ describe("pingTutor (#3332, #3792)", () => {
       expect(at(simulation, beside)).toBe(true);
     },
   );
+});
+
+describe("the wash (#4584)", () => {
+  const build = houseBuild(PLAYER_PROFESSION);
+  const run = (simulation: MatchSimulation, seconds: number, each: () => void): void => {
+    for (let t = 0; t < seconds; t += TICK) {
+      each();
+      simulation.step(TICK);
+    }
+  };
+
+  it("blinds the tutor as the drawbridge lands, and not before", () => {
+    const { simulation } = canyonWorld("wash-test", build, build, bridgeAcrossStart());
+    const atBridge = bridgeTutor(simulation);
+    atBridge.step();
+    expect(tutorBlind(simulation)).toBe(false);
+    // From across, the player walks to the target and strikes it down.
+    simulation.requestAttack(SELF_ID, BRIDGE.targetId);
+    run(simulation, 20, () => {
+      atBridge.step();
+    });
+    expect(simulation.gates[BRIDGE.gate]?.open).toBe(true);
+    expect(tutorBlind(simulation)).toBe(true);
+  });
+
+  it("walks the blind tutor to the newest ping, and cures it in the pool, not elsewhere", () => {
+    const { simulation } = canyonWorld("wash-test", build, build, bridgeAcrossStart());
+    const splashes: { at: Vec2; layer: number }[] = [];
+    const washing = washTutor(simulation, (at, layer) => {
+      splashes.push({ at, layer });
+    });
+    expect(tutorBlind(simulation)).toBe(true);
+    // Targeted, so its Blind shows in the target frame's effects row.
+    expect(simulation.get(SELF_ID)?.targetId).toBe(TUTOR_ID);
+    const tutorAt = (): Vec2 => simulation.get(TUTOR_ID)?.position ?? vec2(0, 0);
+    const start = tutorAt();
+    // Unpinged, it goes nowhere.
+    run(simulation, 2, () => {
+      washing.step(undefined);
+    });
+    expect(Math.hypot(tutorAt().x - start.x, tutorAt().y - start.y)).toBeLessThan(5);
+    // Pinged away from the water, then to it: the newest wins.
+    const astray = vec2(start.x - 40, start.y + 60);
+    run(simulation, 0.5, () => {
+      washing.step(astray);
+    });
+    run(simulation, 6, () => {
+      washing.step(astray);
+    });
+    expect(Math.hypot(tutorAt().x - astray.x, tutorAt().y - astray.y)).toBeLessThan(20);
+    expect(tutorInWater(simulation)).toBe(false);
+    expect(tutorBlind(simulation)).toBe(true);
+    expect(splashes).toEqual([]);
+    run(simulation, 15, () => {
+      washing.step(WASH.middle);
+    });
+    expect(tutorInWater(simulation)).toBe(true);
+    expect(tutorBlind(simulation)).toBe(false);
+    // Washed well in, by the middle, not at the pool's edge.
+    expect(Math.hypot(tutorAt().x - WASH.middle.x, tutorAt().y - WASH.middle.y)).toBeLessThan(40);
+    // One splash, the cure's, where it washed.
+    expect(splashes).toHaveLength(1);
+    expect(splashes[0]?.layer).toBe(WASH.layer);
+    expect(pointInShape(splashes[0]?.at ?? vec2(0, 0), WASH.pool)).toBe(true);
+  });
+
+  it("walks the blind tutor as near as it can stand to a ping off its ground, the wall or the gorge", () => {
+    const north = TUTORIAL_CANYON.bounds;
+    const gorge = TUTORIAL_CANYON.pits.find(({ id }) => id === "lower-gorge")?.footprint;
+    // Past the canyon's north wall, off the map; and in the gorge south of the pool.
+    const wall = vec2(WASH.middle.x, WASH.middle.y - 280);
+    const chasm = vec2(WASH.middle.x, 2950);
+    expect(north.kind === "outline" && pointInPolygon(wall, north.outline)).toBe(false);
+    expect(gorge !== undefined && pointInShape(chasm, gorge)).toBe(true);
+    for (const ping of [wall, chasm]) {
+      const { simulation } = canyonWorld("wash-test", build, build, bridgeAcrossStart());
+      const washing = washTutor(simulation, () => undefined);
+      const from = (): number => {
+        const at = simulation.get(TUTOR_ID)?.position ?? vec2(0, 0);
+        return Math.hypot(at.x - ping.x, at.y - ping.y);
+      };
+      const start = from();
+      run(simulation, 8, () => {
+        washing.step(ping);
+      });
+      expect(from()).toBeLessThan(start - 40);
+      expect(simulation.get(TUTOR_ID)?.layer).toBe(WASH.layer);
+    }
+  });
+
+  it("lies on the trail past the drawbridge, on its ground", () => {
+    expect(WASH.layer).toBe(BRIDGE.lower);
+    expect(WASH.middle.x).toBeLessThan(BRIDGE.across.x);
+    expect(pointInShape(WASH.middle, WASH.pool)).toBe(true);
+  });
 });
 
 describe("the holy chamber's relic (#4553)", () => {

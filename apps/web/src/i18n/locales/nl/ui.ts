@@ -1586,6 +1586,9 @@ export default {
   "training.soundOn": "Geluid aan.",
   "training.you": "Jij",
 
+  "tutorial.blind.cry": "AAAH! Ik zie niks!",
+  "tutorial.blind.intro":
+    "Het stof heeft me verblind. Blind is een conditie, een slecht effect zoals Bloeding of Kreupel: mijn aanvallen missen meestal. Condities gaan vanzelf over, of iets haalt ze weg.",
   "tutorial.bridge.down": "Daar komt hij omlaag! Loop nu naar de overkant.",
   "tutorial.bridge.ground": "Van hier beneden zie je hem niet. Ga de richel op.",
   "tutorial.bridge.hint": "Schiet vanaf de richel op het doel achter de muur.",
@@ -1801,6 +1804,10 @@ export default {
     "Rechtsklik op de muur en druk dan op {keys}, of rechtsklik er twee keer op.",
   "tutorial.wall.intro": "Een muur verspert het pad. Rechtsklik erop en sla erop.",
   "tutorial.wall.praise": "Hij valt! Het pad is vrij.",
+  "tutorial.wash.hint": "Ping het water, dan loop ik erheen.",
+  "tutorial.wash.intro": "Er is water vlak voor ons. Leid me: ping waar ik heen moet!",
+  "tutorial.wash.praise": "Ahh, ik kan weer zien!",
+  "tutorial.wash.wrong": "Dat is geen water… Zoek de poel bij het riet.",
 
   "weaponSets.empty": "Wapenset {number}: leeg",
   "weaponSets.holds": "Wapenset {number}: {gear}",

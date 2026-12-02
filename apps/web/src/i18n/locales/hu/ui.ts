@@ -1585,6 +1585,9 @@ export default {
   "training.soundOn": "Hang bekapcsolva.",
   "training.you": "Te",
 
+  "tutorial.blind.cry": "ÁÁÁH! Nem látok!",
+  "tutorial.blind.intro":
+    "A por megvakított. A Blind egy kór, egy rossz hatás, mint a Bleeding vagy a Crippled: a támadásaim többnyire mellémennek. A kórok elmúlnak, vagy valami eltávolítja őket.",
   "tutorial.bridge.down": "Már ereszkedik is! Most menj át rajta.",
   "tutorial.bridge.ground": "Innen lentről nem látod. Mássz fel a párkányra.",
   "tutorial.bridge.hint": "A párkányról lődd le a fal mögötti céltáblát.",
@@ -1797,6 +1800,10 @@ export default {
     "Jobb klikk a falra, aztán nyomd meg: {keys}, vagy kattints rá kétszer jobb gombbal.",
   "tutorial.wall.intro": "Egy fal zárja el az ösvényt. Jobb klikk rá, aztán üsd.",
   "tutorial.wall.praise": "Leomlik! Az ösvény szabad.",
+  "tutorial.wash.hint": "Jelöld meg a vizet, és odasétálok.",
+  "tutorial.wash.intro": "Mindjárt előttünk víz van. Vezess: jelöld meg, merre menjek!",
+  "tutorial.wash.praise": "Áh, újra látok!",
+  "tutorial.wash.wrong": "Az nem víz… Keresd a tavacskát a nádas mellett.",
 
   "weaponSets.empty": "{number}. fegyverkészlet: üres",
   "weaponSets.holds": "{number}. fegyverkészlet: {gear}",

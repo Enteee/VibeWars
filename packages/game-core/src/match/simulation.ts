@@ -2276,6 +2276,25 @@ export class MatchSimulation {
     return isStandable(this.#graphOn(layer), point);
   }
 
+  /**
+   * The point nearest `point` a body may stand on `layer`, as the walls
+   * stand now: a click off the layer, in a wall or a chasm, walked to
+   * where it can be (#4584).
+   */
+  public standableNear(point: Vec2, layer: number): Vec2 {
+    return nearestStandable(this.#graphOn(layer), point);
+  }
+
+  /** Whether `id` has a way, as the walls stand now, to where it may stand nearest `point` on `layer` (#4584). */
+  public canWalkTo(id: string, point: Vec2, layer: number): boolean {
+    const record = this.#participants.get(id);
+    return (
+      record !== undefined &&
+      this.#paths.find(record.position, record.layer, this.standableNear(point, layer), layer) !==
+        undefined
+    );
+  }
+
   /** Every switch (#3025), which way it points and when it may move again; `[]` on a map without them. */
   public get switches(): readonly Switch[] {
     return this.#switches;

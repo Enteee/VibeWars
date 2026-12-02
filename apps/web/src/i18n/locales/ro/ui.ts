@@ -1661,6 +1661,9 @@ export default {
   "training.soundOn": "Sunet pornit.",
   "training.you": "Tu",
 
+  "tutorial.blind.cry": "AAAH! Nu văd nimic!",
+  "tutorial.blind.intro":
+    "Praful m-a orbit. Blind este o afecțiune, un efect rău precum Bleeding sau Crippled: atacurile mele ratează aproape mereu. Afecțiunile trec de la sine sau ceva le înlătură.",
   "tutorial.bridge.down": "Iată că se lasă! Acum treci dincolo.",
   "tutorial.bridge.ground": "De aici, de jos, nu se vede. Urcă pe pervaz.",
   "tutorial.bridge.hint": "De pe pervaz, trage în ținta din spatele zidului.",
@@ -1872,6 +1875,10 @@ export default {
     "Clic dreapta pe zid, apoi apasă {keys}, sau dă de două ori clic dreapta pe el.",
   "tutorial.wall.intro": "Un zid blochează poteca. Clic dreapta pe el, apoi lovește-l.",
   "tutorial.wall.praise": "Cade! Poteca e liberă.",
+  "tutorial.wash.hint": "Semnalează apa și merg până la ea.",
+  "tutorial.wash.intro": "E apă chiar în față. Ghidează-mă: semnalează unde să merg!",
+  "tutorial.wash.praise": "Ahh, văd din nou!",
+  "tutorial.wash.wrong": "Aia nu e apă… Caută iazul de lângă stuf.",
 
   "weaponSets.empty": "Set de arme {number}: gol",
   "weaponSets.holds": "Set de arme {number}: {gear}",

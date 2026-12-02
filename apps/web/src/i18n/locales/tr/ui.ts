@@ -1577,6 +1577,9 @@ export default {
   "training.soundOn": "Ses açık.",
   "training.you": "Sen",
 
+  "tutorial.blind.cry": "AAAH! Göremiyorum!",
+  "tutorial.blind.intro":
+    "Toz gözümü kör etti. Blind bir rahatsızlıktır, Bleeding ya da Crippled gibi kötü bir etki: saldırılarım çoğunlukla ıskalar. Rahatsızlıklar kendiliğinden geçer ya da bir şey onları kaldırır.",
   "tutorial.bridge.down": "İşte iniyor! Şimdi karşıya geç.",
   "tutorial.bridge.ground": "Buradan aşağıdan görünmüyor. Çıkıntıya çık.",
   "tutorial.bridge.hint": "Çıkıntıdan duvarın ardındaki hedefi vur.",
@@ -1782,6 +1785,11 @@ export default {
   "tutorial.wall.how": "Duvara sağ tıkla, sonra {keys} tuşuna bas ya da iki kez sağ tıkla.",
   "tutorial.wall.intro": "Bir duvar patikayı kapatıyor. Ona sağ tıkla, sonra vur.",
   "tutorial.wall.praise": "Yıkıldı! Patika açık.",
+  "tutorial.wash.hint": "Suyu işaretle, oraya yürürüm.",
+  "tutorial.wash.intro":
+    "Hemen ileride su var. Bana yol göster: nereye gitmem gerektiğini işaretle!",
+  "tutorial.wash.praise": "Ahh, yeniden görebiliyorum!",
+  "tutorial.wash.wrong": "Orası su değil… Sazlıkların yanındaki gölcüğe bak.",
 
   "weaponSets.empty": "Silah seti {number}: boş",
   "weaponSets.holds": "Silah seti {number}: {gear}",

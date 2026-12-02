@@ -1672,6 +1672,9 @@ export default {
   "training.soundOn": "Con sonido.",
   "training.you": "Tú",
 
+  "tutorial.blind.cry": "¡AAAH! ¡No veo nada!",
+  "tutorial.blind.intro":
+    "El polvo me ha cegado. Ceguera es una condición, un efecto malo como Sangrado o Lisiado: mis ataques fallan casi siempre. Las condiciones se pasan solas, o algo las quita.",
   "tutorial.bridge.down": "¡Ahí baja! Ahora crúzalo.",
   "tutorial.bridge.ground": "Desde aquí abajo no se ve. Sube a la cornisa.",
   "tutorial.bridge.hint": "Desde la cornisa, dispara a la diana tras el muro.",
@@ -1891,6 +1894,10 @@ export default {
     "Haz clic derecho en el muro, luego pulsa {keys}, o haz clic derecho en él dos veces.",
   "tutorial.wall.intro": "Un muro bloquea el sendero. Haz clic derecho en él y golpéalo.",
   "tutorial.wall.praise": "¡Se derrumba! El sendero está abierto.",
+  "tutorial.wash.hint": "Marca el agua y caminaré hasta ella.",
+  "tutorial.wash.intro": "Hay agua justo delante. Guíame: ¡marca adónde tengo que ir!",
+  "tutorial.wash.praise": "¡Ahh, vuelvo a ver!",
+  "tutorial.wash.wrong": "Eso no es agua… Busca la charca junto a los juncos.",
 
   "weaponSets.empty": "Set de armas {number}: vacío",
   "weaponSets.holds": "Set de armas {number}: {gear}",

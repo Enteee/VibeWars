@@ -149,6 +149,25 @@ fails the tutorial: it hurts, the tutor jokes, the player walks on.
   from the ground, the tutor says once: "You can't see it from down here. Get up on the
   ledge."
 
+## The wash
+
+- **Teach.** Conditions, and pinging an ally where to go. The drawbridge's landing blinds the
+  tutor, who crossed with the player, and the player's target is set to it, so its Blind shows
+  as an icon in the target frame's effects row. The tutor: "AAAH! I can't see!", then, that
+  effects row lit: "The dust blinded me. Blind is a
+  condition, a bad effect like Bleeding or Crippled: my attacks mostly miss. Conditions wear
+  off, or something removes them." Then: "There's water just ahead. Guide me: ping where I
+  should go!", with the ping's keys under it, the compass lit.
+- **Do.** Ping the shallow pool by the reeds, some 340 west of where the tutor stands. Blind,
+  the tutor walks to each ping, the newest, or as near it as it can stand; one more than 160
+  off the pool gets, once: "That's not water… Look for the pool by the reeds."
+- **Check.** In the pool the tutor wades on to its middle, pings aside, and is cured there
+  (after 3 s in the water wherever it stands, if a body keeps it from the middle) with a splash
+  (reduced motion: one still ring), the Blind icon gone: "Ahh, I can see again!" The tutor is
+  never left blind past the wash: leaving it any other way cures it, and the front's tutor is
+  never blind. The blinding and the wash are one station (`washStation`): there is nothing to
+  do between them.
+
 ## The holy chamber
 
 - **Teach.** Enchantments keep you in the fight. Past the drawbridge, an 8×6 sandstone chamber

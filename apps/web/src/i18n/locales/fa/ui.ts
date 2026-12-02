@@ -1571,6 +1571,9 @@ export default {
   "training.soundOn": "صدا روشن شد.",
   "training.you": "تو",
 
+  "tutorial.blind.cry": "آآآخ! نمی‌بینم!",
+  "tutorial.blind.intro":
+    "گرد و خاک کورم کرد. کوری یک عارضه است، اثری بد مثل خونریزی یا لنگی: حمله‌هایم بیشتر خطا می‌روند. عارضه‌ها خودشان از بین می‌روند، یا چیزی برطرفشان می‌کند.",
   "tutorial.bridge.down": "دارد پایین می‌آید! حالا از رویش رد شو.",
   "tutorial.bridge.ground": "از این پایین دیده نمی‌شود. برو بالای لبه.",
   "tutorial.bridge.hint": "از روی لبه، به هدف پشت دیوار شلیک کن.",
@@ -1775,6 +1778,10 @@ export default {
   "tutorial.wall.how": "روی دیوار کلیک راست کن، بعد {keys} را بزن، یا دوبار رویش کلیک راست کن.",
   "tutorial.wall.intro": "دیواری راه را بسته است. رویش کلیک راست کن، بعد بزنش.",
   "tutorial.wall.praise": "فرو ریخت! راه باز است.",
+  "tutorial.wash.hint": "آب را پینگ کن، تا خودم تا آنجا بروم.",
+  "tutorial.wash.intro": "همین جلوتر آب هست. راهنمایی‌ام کن: جایی را که باید بروم پینگ کن!",
+  "tutorial.wash.praise": "آخیش، دوباره می‌بینم!",
+  "tutorial.wash.wrong": "آن آب نیست… دنبال برکه‌ی کنار نی‌ها بگرد.",
 
   "weaponSets.empty": "ست سلاح {number}: خالی",
   "weaponSets.holds": "ست سلاح {number}: {gear}",

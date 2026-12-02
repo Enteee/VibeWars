@@ -1574,6 +1574,9 @@ export const en = {
   "training.soundOn": "Sound on.",
   "training.you": "You",
 
+  "tutorial.blind.cry": "AAAH! I can't see!",
+  "tutorial.blind.intro":
+    "The dust blinded me. Blind is a condition, a bad effect like Bleeding or Crippled: my attacks mostly miss. Conditions wear off, or something removes them.",
   "tutorial.bridge.down": "Down it comes! Now walk across.",
   "tutorial.bridge.ground": "You can't see it from down here. Get up on the ledge.",
   "tutorial.bridge.hint": "From the ledge, shoot the target behind the wall.",
@@ -1778,6 +1781,10 @@ export const en = {
   "tutorial.wall.how": "Right click the wall, then press {keys}, or right click it twice.",
   "tutorial.wall.intro": "A wall blocks the trail. Right click it, then hit it.",
   "tutorial.wall.praise": "Down it goes! The trail is open.",
+  "tutorial.wash.hint": "Ping the water, and I'll walk to it.",
+  "tutorial.wash.intro": "There's water just ahead. Guide me: ping where I should go!",
+  "tutorial.wash.praise": "Ahh, I can see again!",
+  "tutorial.wash.wrong": "That's not water… Look for the pool by the reeds.",
 
   "weaponSets.empty": "Weapon set {number}: empty",
   "weaponSets.holds": "Weapon set {number}: {gear}",

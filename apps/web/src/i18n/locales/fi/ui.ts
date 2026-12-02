@@ -1593,6 +1593,9 @@ export default {
   "training.soundOn": "Ääni päällä.",
   "training.you": "Sinä",
 
+  "tutorial.blind.cry": "AAAH! En näe mitään!",
+  "tutorial.blind.intro":
+    "Pöly sokaisi minut. Blind on vaiva, paha vaikutus kuten Bleeding tai Crippled: hyökkäykseni menevät enimmäkseen ohi. Vaivat menevät ohi itsestään, tai jokin poistaa ne.",
   "tutorial.bridge.down": "Sieltä se laskeutuu! Kävele nyt yli.",
   "tutorial.bridge.ground": "Täältä alhaalta sitä ei näe. Kiipeä ulokkeelle.",
   "tutorial.bridge.hint": "Ammu ulokkeelta muurin takana olevaa maalitaulua.",
@@ -1804,6 +1807,10 @@ export default {
     "Napsauta muuria oikealla painikkeella, paina sitten {keys} tai napsauta sitä oikealla kahdesti.",
   "tutorial.wall.intro": "Muuri tukkii polun. Napsauta sitä oikealla ja lyö.",
   "tutorial.wall.praise": "Se kaatuu! Polku on auki.",
+  "tutorial.wash.hint": "Merkitse vesi, niin kävelen sen luo.",
+  "tutorial.wash.intro": "Ihan edessä on vettä. Ohjaa minua: merkitse, minne minun pitää mennä!",
+  "tutorial.wash.praise": "Aah, näen taas!",
+  "tutorial.wash.wrong": "Tuo ei ole vettä… Etsi lampi kaislojen vierestä.",
 
   "weaponSets.empty": "Asesarja {number}: tyhjä",
   "weaponSets.holds": "Asesarja {number}: {gear}",

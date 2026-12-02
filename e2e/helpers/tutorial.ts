@@ -130,6 +130,10 @@ const BACK_DOOR_EXIT = { x: 1640, y: 700, layer: 1 };
 const BACK_DOOR_INTRO = "A lever by the back door. Pull it: our way on lies beyond.";
 const BACK_DOOR_OPENED =
   "The dead rise to fight with us! They follow me, all the way to the front.";
+/** The wash's pool west of the drawbridge (#4584), its middle, and a ping well off it. */
+const WASH_POOL = { x: 2700, y: 2060 };
+const OFF_THE_POOL = { x: 3020, y: 2250 };
+const WASH_WRONG = "That's not water… Look for the pool by the reeds.";
 /** The holy chamber's first line, the ghost's, and the line the blessing is said with (#4553). */
 const CHAMBER_INTRO =
   'A ghost speaks: "Bring the relic to the shrine, traveller, and receive the Blessing of the shrine."';
@@ -713,11 +717,43 @@ export function learnTests(mapId: string): void {
     }).toPass({ timeout: 90_000 });
   });
 
+  test(`Learn on ${mapId}, washing the blinded tutor`, async ({ page }) => {
+    // Seeded west of station 10's drawbridge, the tutor blinded by its
+    // dust (#3383, #4584). Two pings and the tutor's walk, some 20 s.
+    test.setTimeout(120_000);
+    const { stage, hasSaid } = await learn(page, mapId, 11);
+    await expect.poll(() => hasSaid("AAAH! I can't see!"), { timeout: 15_000 }).toBe(true);
+    // The tutor is targeted, its Blind an icon in the target frame's effects row.
+    const conditions = page.locator(".hud-target .effects-monitor .effect-icon");
+    await expect(conditions).not.toHaveCount(0, { timeout: 10_000 });
+    await expect
+      .poll(() => hasSaid("There's water just ahead. Guide me: ping where I should go!"), {
+        timeout: 15_000,
+      })
+      .toBe(true);
+    const canvas = page.locator("#viewport canvas:not(.compass)");
+    const ping = async (point: { x: number; y: number }): Promise<void> => {
+      const at = (await projection(stage, canvas)).onPage(point);
+      await page.mouse.click(at.x, at.y, { button: "middle" });
+    };
+    // A ping well off the pool is not water, and the tutor says so.
+    await expect(async () => {
+      await ping(OFF_THE_POOL);
+      await expect.poll(() => hasSaid(WASH_WRONG), { timeout: 4_000 }).toBe(true);
+    }).toPass({ timeout: 30_000 });
+    // Pinged into the pool, the tutor walks there and washes.
+    await expect(async () => {
+      await ping(WASH_POOL);
+      await expect.poll(() => hasSaid("Ahh, I can see again!"), { timeout: 10_000 }).toBe(true);
+    }).toPass({ timeout: 60_000 });
+    await expect(conditions).toHaveCount(0);
+  });
+
   test(`Learn on ${mapId}, in the holy chamber`, async ({ page }) => {
     // Seeded west of station 10's drawbridge, where it leaves the player
     // (#3383, #4553). The walk in, to the relic and the shrine, some 30 s.
     test.setTimeout(180_000);
-    const { frame, stage, hasSaid, walkTo } = await learn(page, mapId, 11);
+    const { frame, stage, hasSaid, walkTo } = await learn(page, mapId, 12);
     // The mark is on the relic's plinth until it is taken.
     await expect(frame).toHaveAttribute(
       "data-mark",
@@ -769,7 +805,7 @@ export function learnTests(mapId: string): void {
     // Seeded in the holy chamber by its back door, the relic on the shrine
     // (#3383, #4554). The lever, the dead rising, the portal: some 20 s.
     test.setTimeout(120_000);
-    const { frame, stage, hasSaid, walkTo } = await learn(page, mapId, 12);
+    const { frame, stage, hasSaid, walkTo } = await learn(page, mapId, 13);
     await expect.poll(() => hasSaid(BACK_DOOR_INTRO), { timeout: 15_000 }).toBe(true);
     // The mark is on the lever until the door is open.
     await expect(frame).toHaveAttribute(
@@ -827,7 +863,7 @@ export function learnTests(mapId: string): void {
     // (#3331), the walk on to the fork some 30 s; the junction is the next
     // test's, which a loaded runner's 7 min here left no room for.
     test.setTimeout(420_000);
-    const { frame, stage, saidLog, hasSaid, walkTo } = await learn(page, mapId, 13);
+    const { frame, stage, saidLog, hasSaid, walkTo } = await learn(page, mapId, 14);
     const target = page.locator(".hud-target");
     // Station 11 (#3326): onto the tunnel's west steps, an Alt walk down into its west half, on through its east half
     // along the lane the lava leaves (#4555), and up the far steps to the mark.
@@ -943,7 +979,7 @@ export function learnTests(mapId: string): void {
   test(`Learn on ${mapId}, from the junction by its north arm`, async ({ page }) => {
     // Seeded at the junction's fork (#3792), the arm some 40 s.
     test.setTimeout(180_000);
-    const { frame, stage, hasSaid, walkTo } = await learn(page, mapId, 15);
+    const { frame, stage, hasSaid, walkTo } = await learn(page, mapId, 16);
     // Station 13 (#3332, #3792): a wheel-click on the north arm sends the
     // tutor along it, and the player walks it too, round the island to the
     // rejoin, told once that the call was heard.
@@ -959,7 +995,7 @@ export function learnTests(mapId: string): void {
   test(`Learn on ${mapId}, from the junction by its south arm to the gate`, async ({ page }) => {
     // Seeded at the junction's fork (#3792), the arm some 40 s, the gate some 20 s.
     test.setTimeout(180_000);
-    const { frame, stage, hasSaid, walkTo } = await learn(page, mapId, 15);
+    const { frame, stage, hasSaid, walkTo } = await learn(page, mapId, 16);
     // Station 13 (#3792): the south arm pinged, the tutor along it, the
     // player after it round the island to the rejoin.
     await expect.poll(() => hasSaid("Left or right? You call it."), { timeout: 15_000 }).toBe(true);
@@ -982,7 +1018,7 @@ export function learnTests(mapId: string): void {
   test(`Learn on ${mapId}, from the gate to the menu`, async ({ page }) => {
     // Seeded at the junction's rejoin, where station 13 leaves the pair (#3334, #3792).
     test.setTimeout(180_000);
-    const { frame, hasSaid, walkTo } = await learn(page, mapId, 16);
+    const { frame, hasSaid, walkTo } = await learn(page, mapId, 17);
     // Station 14 (#3334): east from the rejoin into the mist gate, the
     // tutor ahead, and out among its team.
     await expect

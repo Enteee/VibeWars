@@ -1509,6 +1509,9 @@ export default {
   "training.soundOn": "サウンドオン。",
   "training.you": "自分",
 
+  "tutorial.blind.cry": "うわあああ！何も見えない！",
+  "tutorial.blind.intro":
+    "砂ぼこりで目がやられた。Blindは状態異常、BleedingやCrippledみたいな悪い効果だ。攻撃がほとんど外れる。状態異常は時間で消えるか、何かで取り除ける。",
   "tutorial.bridge.down": "下りてきた！さあ、渡ろう。",
   "tutorial.bridge.ground": "ここからでは見えない。岩棚に上がろう。",
   "tutorial.bridge.hint": "岩棚から、壁の向こうの的を射よう。",
@@ -1707,6 +1710,10 @@ export default {
   "tutorial.wall.how": "壁を右クリックして {keys} を押すか、もう一度右クリック。",
   "tutorial.wall.intro": "壁が道をふさいでいる。右クリックして、叩こう。",
   "tutorial.wall.praise": "崩れた！道が開いたぞ。",
+  "tutorial.wash.hint": "水をピンで示してくれ。そこまで歩く。",
+  "tutorial.wash.intro": "すぐ先に水がある。案内してくれ。行く場所をピンで示して！",
+  "tutorial.wash.praise": "ふう、また見えるようになった！",
+  "tutorial.wash.wrong": "そこは水じゃない…葦のそばの池を探してくれ。",
 
   "weaponSets.empty": "武器セット{number}: 空",
   "weaponSets.holds": "武器セット{number}: {gear}",
