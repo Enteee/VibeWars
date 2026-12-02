@@ -1580,7 +1580,7 @@ export async function startMatchView(
         latestArena.breakables,
         match,
       );
-      updateFollowed(hud, viewed.selfSessionId, followed, match);
+      updateFollowed(hud, followed, match);
       return;
     }
     const target = match.players.find((p) => p.sessionId === self?.targetSessionId);
@@ -1772,7 +1772,6 @@ export async function startMatchView(
       hud.root.remove();
       hud.slotTips.dispose();
       hud.effects.dispose();
-      hud.targetEffects.dispose();
       setToastHost(null);
       hud.top.remove();
       hud.end.remove();

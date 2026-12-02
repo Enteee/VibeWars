@@ -258,7 +258,8 @@ test("a match renders the arena and a populated HUD", async ({ page }) => {
   await startSoloMatch(page);
 
   await expect(page.locator(".hud-skills .hud-skill")).toHaveCount(8);
-  await expect(page.locator(".hud-target")).toContainText("no target");
+  // No target, no frame (#4629).
+  await expect(page.locator(".hud-target")).toBeHidden();
   expect(await readEnergy(page)).toBeGreaterThan(0);
   // The bar is as wide as its slots, so a knockdown drain over it ends at
   // the last one, not out over the floor (#545).
@@ -269,7 +270,10 @@ test("a match renders the arena and a populated HUD", async ({ page }) => {
   );
 
   // Laid out as GW1 (#1042): the target frame top centre under the
-  // scoreboard, your bars and skill bar bottom centre, health over energy.
+  // scoreboard, your bars and skill bar bottom centre, health left of
+  // energy, each half the skill bar (#4629).
+  await page.keyboard.press("Tab");
+  await expect(page.locator(".hud-target")).toBeVisible();
   const box = async (
     selector: string,
   ): Promise<{ x: number; y: number; width: number; height: number }> => {
@@ -290,10 +294,16 @@ test("a match renders the arena and a populated HUD", async ({ page }) => {
   expect(720 - (skills.y + skills.height)).toBeLessThan(1.5 * 16);
   const health = await box(".hud-bar-health");
   const energy = await box(".hud-bar-energy");
-  expect(health.y + health.height).toBeLessThanOrEqual(energy.y);
+  expect(health.x + health.width).toBeLessThanOrEqual(energy.x);
+  expect(Math.abs(health.y - energy.y)).toBeLessThan(1);
   expect(energy.y + energy.height).toBeLessThanOrEqual(skills.y);
-  expect(Math.abs(health.width - skills.width)).toBeLessThan(2);
-  expect(Math.abs(energy.width - skills.width)).toBeLessThan(2);
+  expect(Math.abs(health.x - skills.x)).toBeLessThan(2);
+  expect(Math.abs(energy.x + energy.width - (skills.x + skills.width))).toBeLessThan(2);
+  expect(health.width).toBeGreaterThan(skills.width * 0.45);
+  expect(Math.abs(health.width - energy.width)).toBeLessThan(2);
+  // Your effects sit over energy, not health.
+  const effects = page.locator(".hud-bars > .effects-monitor");
+  await expect(effects).toHaveCount(1);
   // The compass (#1056): top right, on ☰'s row, left of it (#4427).
   await expect(page.locator(".compass")).toBeVisible();
   const compass = await box(".compass");
@@ -544,21 +554,23 @@ test("an enemy skill with nothing targeted targets the nearest enemy", async ({ 
   const opponent = await page.context().newPage();
   await startLobbyMatch(page, [opponent]);
   const target = page.locator(".hud-target-text");
-  await expect(target).toHaveText("no target");
+  await expect(target).toBeHidden();
 
   // Slot 1 is Fireball. Whether it is then in range or not, the target
   // stays picked.
   await page.keyboard.press(key("skill-1"));
 
-  await expect(target).not.toHaveText("no target");
+  await expect(target).toBeVisible();
   await opponent.close();
 });
 
-/** A foe's health as the target frame says it, in percent, e.g. "85%" -> 85 (#484). */
+/** A foe's health as the target frame's fill shows it, in percent, e.g. "85%" -> 85 (#484, #4629). */
 async function readTargetHealth(page: Page): Promise<number> {
-  const text = (await page.locator(".hud-target-health .hud-bar-label").textContent()) ?? "";
-  const match = /^(\d+)%/.exec(text);
-  expect(match, `could not read target health from ${JSON.stringify(text)}`).not.toBeNull();
+  const width = await page
+    .locator(".hud-target-health .hud-bar-fill")
+    .evaluate((fill) => (fill as HTMLElement).style.width);
+  const match = /^([\d.]+)%$/.exec(width);
+  expect(match, `could not read target health from ${JSON.stringify(width)}`).not.toBeNull();
   return Number(match?.[1] ?? NaN);
 }
 
@@ -575,7 +587,7 @@ test("Space attacks the nearest enemy with the weapon, and moving stops it (#160
 
   // Nothing targeted: Space picks the nearest enemy, as an enemy skill does.
   await page.keyboard.press(key("attack"));
-  await expect(page.locator(".hud-target-text")).not.toHaveText("no target");
+  await expect(page.locator(".hud-target-text")).toBeVisible();
   await expect(attacking).toBeVisible();
   await expect(attacking).toHaveText("attacking");
   const before = await readTargetHealth(page);
@@ -658,7 +670,7 @@ test("clicking the ground keeps the target, and Space attacks it from there (#31
   const canvas = await startLobbyMatch(page, [opponent]);
   const target = page.locator(".hud-target-text");
   await page.keyboard.press("Tab");
-  await expect(target).not.toHaveText("no target");
+  await expect(target).toBeVisible();
   const before = await readTargetHealth(page);
   // The opponent comes most of the way, so the swing comes within the poll below.
   const coming = approach(opponent);
@@ -672,12 +684,12 @@ test("clicking the ground keeps the target, and Space attacks it from there (#31
     position: await matchPoint(page, canvas, { x: spawnOf(0).x, y: spawnOf(0).y + 200 }),
   });
   await expect.poll(cameraY, { timeout: 10_000 }).toBeGreaterThan(from + 30);
-  await expect(target).not.toHaveText("no target");
+  await expect(target).toBeVisible();
 
   await page.keyboard.press(" ");
   await expect(page.locator(".hud-attacking")).toBeVisible();
   await expect.poll(() => readTargetHealth(page), { timeout: 30_000 }).toBeLessThan(before);
-  await expect(target).not.toHaveText("no target");
+  await expect(target).toBeVisible();
   await coming;
   await opponent.close();
 });
@@ -793,10 +805,10 @@ test("Tab targets the nearest enemy (#55)", async ({ page }) => {
   const opponent = await page.context().newPage();
   await startLobbyMatch(page, [opponent]);
   const target = page.locator(".hud-target-text");
-  await expect(target).toHaveText("no target");
+  await expect(target).toBeHidden();
 
   await page.keyboard.press("Tab");
-  await expect(target).not.toHaveText("no target");
+  await expect(target).toBeVisible();
   // The browser kept its focus where it was: Tab is the game's now.
   expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
 
@@ -805,14 +817,14 @@ test("Tab targets the nearest enemy (#55)", async ({ page }) => {
   const ring = page.locator("#viewport");
   await expect(ring).toHaveAttribute("data-target", /^\S+$/);
   await page.keyboard.press("Escape");
-  await expect(target).toHaveText("no target", { timeout: 2000 });
+  await expect(target).toBeHidden({ timeout: 2000 });
   await expect(ring).toHaveAttribute("data-target", "", { timeout: 2000 });
   await page.keyboard.press("Tab");
-  await expect(target).not.toHaveText("no target");
+  await expect(target).toBeVisible();
 
   // Cleared again when the target leaves.
   await leaveMatch(opponent);
-  await expect(target).toHaveText("no target");
+  await expect(target).toBeHidden();
   await opponent.close();
 });
 
@@ -870,7 +882,7 @@ test("the target panel shows the target's professions before its name (#281)", a
   await expect(icons).toHaveCount(0);
 
   await page.keyboard.press("Tab");
-  await expect(page.locator(".hud-target-text")).not.toHaveText("no target");
+  await expect(page.locator(".hud-target-text")).toBeVisible();
   // One glyph, the primary's in the secondary's colour (#4520), then the
   // weapon it carries (#419).
   await expect(glyph).toHaveCount(1);
@@ -973,9 +985,11 @@ test("the target frame shows the target's health and the skill it casts, filling
   await expect(health).toBeHidden();
   await expect(cast).toBeHidden();
 
-  // A foe at full health: the percentage alone.
+  // A foe at full health: a full bar with its name in it, and no number (#4629).
   await page.keyboard.press("Tab");
-  await expect(health).toHaveText("100%");
+  await expect(health.locator(".hud-bar-fill")).toHaveAttribute("style", /width: 100%/);
+  await expect(health.locator(".hud-target-text")).not.toBeEmpty();
+  await expect(health).not.toContainText("%");
   await expect(cast).toBeHidden();
 
   // The 3 s cast can end before a slow runner reads the bar twice: keep

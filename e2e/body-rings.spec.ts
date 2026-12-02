@@ -201,7 +201,7 @@ async function allThree(
     await ready(page, /^Mystic Regeneration/);
     if ((await wearing(/^Life Siphon$/).count()) === 0) {
       await foe.keyboard.press(key("target-next"));
-      await expect(foe.locator(".hud-target-text")).not.toHaveText("no target");
+      await expect(foe.locator(".hud-target-text")).toBeVisible();
       await ready(foe, /^Life Siphon/);
       await foe.keyboard.press(LIFE_SIPHON);
       await expect(wearing(/^Life Siphon$/)).toBeVisible({ timeout: 30_000 });
@@ -250,7 +250,7 @@ test("a hexed body wears the violet halo over its bar, with its stance band and 
 
   // The foe walks into range and hexes you.
   await foe.keyboard.press(key("target-next"));
-  await expect(foe.locator(".hud-target-text")).not.toHaveText("no target");
+  await expect(foe.locator(".hud-target-text")).toBeVisible();
   await foe.keyboard.press(LIFE_SIPHON);
   await expect(wearing(/^Life Siphon$/)).toBeVisible({ timeout: 30_000 });
   await until(page, async () => (await halo()).equals(before), false);
