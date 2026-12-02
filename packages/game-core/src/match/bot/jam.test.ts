@@ -235,8 +235,9 @@ describe("a follower a body holds up (#3702)", () => {
     });
 
     it("boxed in on the way for 3 s, gives that shrine up for the other", () => {
-      // Shrine A in a box whose one door a still pet plugs (a pet is no
-      // teammate a shrine is left to); shrine B in the open, farther.
+      // Shrine A in a box whose one door a pet with no mind plugs (a pet is no
+      // teammate a shrine is left to, and with no behaviour it is never asked
+      // to make way, #4592); shrine B in the open, farther.
       const box = [
         ...rect(600, 50, 400, 10),
         ...rect(990, 50, 10, 500),
@@ -256,12 +257,133 @@ describe("a follower a body holds up (#3702)", () => {
         ],
         participants: [
           fighter("bot", 0, WARRIOR, vec2(450, 300)),
-          { ...pet("plug", "nobody", vec2(605, 300)), behaviour: { kind: "idle" } },
+          { ...pet("plug", "nobody", vec2(605, 300)), behaviour: undefined },
           foe(),
         ],
       });
       for (let t = 0; t < 12; t += DT) sim.step(DT);
       expect(distance(sim.get("bot")?.position ?? vec2(0, 0), vec2(100, 650))).toBeLessThan(150);
     });
+  });
+});
+
+/**
+ * A walker a clump of bodies holds up goes round it whole, and asks the
+ * idle ones in a narrow way to step aside (#4592).
+ */
+describe("a walker a clump holds up (#4592)", () => {
+  /** Stands where it is put, out of everyone's way unless asked: its owner is far off. */
+  const STAY: Behaviour = { ...HEEL, leashUnits: 5000, heelUnits: 4000 };
+
+  /** A body that stands where it is put, as a pet minding nobody. */
+  const stay = (id: string, at: Vec2): ParticipantSpec => ({
+    ...pet(id, "far", at),
+    behaviour: STAY,
+  });
+
+  /** A corridor one body wide along y = 300, with a niche on its north side at x 480 to 530. */
+  const niched = (): Segment[] => [
+    ...rect(250, 0, 230, 286),
+    ...rect(480, 0, 50, 246),
+    ...rect(530, 0, 220, 286),
+    ...rect(250, 314, 500, BOUNDS.height - 314),
+  ];
+
+  const corridorMatch = (seed: string, plug: ParticipantSpec, walls = niched()) =>
+    new MatchSimulation({
+      seed,
+      ruleset: RULESET,
+      bounds: BOUNDS,
+      walls,
+      participants: [
+        body("oa", 0, vec2(900, 300)),
+        body("far", 0, vec2(1500, 700)),
+        plug,
+        pet("a", "oa", vec2(200, 300)),
+      ],
+    });
+
+  it("goes round a clump of four across its way within 3 s of meeting it", () => {
+    // A wall of bodies, each gap narrower than the pet: none of them is passed alone.
+    const clump = [255, 285, 315, 345].map((y, k) => body(`c${String(k)}`, 0, vec2(520, y)));
+    const sim = new MatchSimulation({
+      seed: "clump",
+      ruleset: RULESET,
+      bounds: BOUNDS,
+      participants: [body("oa", 0, vec2(800, 300)), ...clump, pet("a", "oa", vec2(300, 300))],
+    });
+    // About 0.7 s to walk to it, 3 s to get round, and the rest of the way.
+    expect(arrival(sim, { a: "oa" }, 5)).toBeLessThan(5);
+  });
+
+  it("in a corridor one body wide, has an idle body step aside, and gets through", () => {
+    const sim = corridorMatch("niche", stay("plug", vec2(505, 300)));
+    expect(arrival(sim, { a: "oa" }, 10)).toBeLessThan(10);
+    expect(sim.get("plug")?.position.y ?? 300).toBeLessThan(300 - 10);
+  });
+
+  it("waits on a busy body in the corridor without jittering", () => {
+    // Walking a patrol to and fro in the niche's mouth: busy, never asked.
+    const busy = body("plug", 0, vec2(505, 300), {
+      behaviour: { kind: "patrol", waypoints: [vec2(500, 300), vec2(510, 300)], loop: true },
+    });
+    const sim = corridorMatch("busy", busy, corridor(28));
+    for (let t = 0; t < 3; t += DT) sim.step(DT);
+    const at: Vec2[] = [];
+    for (let t = 0; t < 2; t += DT) {
+      sim.step(DT);
+      at.push(sim.get("a")?.position ?? vec2(0, 0));
+    }
+    const mean = vec2(
+      at.reduce((sum, p) => sum + p.x, 0) / at.length,
+      at.reduce((sum, p) => sum + p.y, 0) / at.length,
+    );
+    const spread = Math.sqrt(at.reduce((sum, p) => sum + distance(p, mean) ** 2, 0) / at.length);
+    expect(spread).toBeLessThan(3);
+  });
+
+  it("never asks a player to move", () => {
+    const sim = corridorMatch("player", body("plug", 0, vec2(505, 300)));
+    for (let t = 0; t < 8; t += DT) sim.step(DT);
+    expect(sim.get("plug")?.position).toEqual(vec2(505, 300));
+  });
+
+  it("does the same for a seed", () => {
+    const run = () => {
+      const sim = corridorMatch("same", stay("plug", vec2(505, 300)));
+      for (let t = 0; t < 6; t += DT) sim.step(DT);
+      return [sim.get("a")?.position, sim.get("plug")?.position];
+    };
+    expect(run()).toEqual(run());
+  });
+});
+
+describe("a bot ringed by its own band (#4580, #4592)", () => {
+  it("still reaches a foe", () => {
+    const at = vec2(500, 400);
+    const band = Array.from({ length: 8 }, (_, k) => {
+      const angle = (2 * Math.PI * k) / 8;
+      const spec = pet(
+        `m${String(k)}`,
+        "tutor",
+        vec2(at.x + 24 * Math.cos(angle), at.y + 24 * Math.sin(angle)),
+      );
+      return {
+        ...spec,
+        creature:
+          spec.creature === undefined
+            ? undefined
+            : { ...spec.creature, ownerId: undefined, leaderId: "tutor", kind: "minion" as const },
+      };
+    });
+    const sim = new MatchSimulation({
+      seed: "band",
+      ruleset: RULESET,
+      bounds: BOUNDS,
+      participants: [body("tutor", 0, at), ...band, body("foe", 1, vec2(900, 400))],
+    });
+    sim.requestAttack("tutor", "foe");
+    for (let t = 0; t < 6; t += DT) sim.step(DT);
+    expect(distance(sim.get("tutor")?.position ?? at, vec2(900, 400))).toBeLessThan(60);
   });
 });

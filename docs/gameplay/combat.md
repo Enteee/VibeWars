@@ -1595,7 +1595,10 @@ brackets.
   and a click or an attack walks straight on rather than round them
   (#1295), while foes are blocked by them. A minion or pet of yours that you stand
   in lets you step off it in any direction without a shove; once apart,
-  it blocks you again.
+  it blocks you again. A bot, minion or pet held up by a clump of bodies
+  goes round the whole clump, keeping to one side, and in a narrow way
+  asks the idle bots and creatures in it to step aside, then waits for
+  them (#4592). A player is never moved; a busy body is waited on.
 - **Walls** resolve after players, so someone squeezed between a blocker
   and a wall ends up outside the wall rather than inside it.
 - **Line of sight** is a geometric query against wall segments, shared
