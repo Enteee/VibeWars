@@ -1694,6 +1694,7 @@ export default {
   "tutorial.ground.intro": "Blato te usporava. Lava peče. Ti biraš.",
   "tutorial.ground.mired": "Vidiš tu ikonu? Blato. Proći će.",
   "tutorial.ground.praise": "Prešao si! Sad znaš što tlo može.",
+  "tutorial.front.charge": "JURIIIIIŠ!",
   "tutorial.front.end": "Sad znaš osnove. Vidimo se vani!",
   "tutorial.front.menu": "U izbornik",
   "tutorial.menu.arena.farewell": "U redu si čekanja. Sretno.",

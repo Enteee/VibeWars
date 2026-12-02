@@ -1726,6 +1726,7 @@ export default {
   "tutorial.ground.intro": "El barro te frena. La lava quema. Tú decides.",
   "tutorial.ground.mired": "¿Ves ese icono? Barro. Se pasa.",
   "tutorial.ground.praise": "¡Al otro lado! Ya sabes lo que hace el suelo.",
+  "tutorial.front.charge": "¡A LA CARGAAAAA!",
   "tutorial.front.end": "Ya sabes lo básico. ¡Nos vemos ahí fuera!",
   "tutorial.front.menu": "Volver al menú",
   "tutorial.menu.arena.farewell": "Estás en la cola. Buena suerte.",

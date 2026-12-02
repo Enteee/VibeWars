@@ -1622,6 +1622,7 @@ export const en = {
   "tutorial.ground.intro": "Mud slows you. Lava burns. Your call.",
   "tutorial.ground.mired": "See that icon? Mud. It wears off.",
   "tutorial.ground.praise": "Across! Now you know what the ground can do.",
+  "tutorial.front.charge": "CHAAAAARGE!",
   "tutorial.front.end": "You know the ropes now. See you out there!",
   "tutorial.front.menu": "Back to menu",
   "tutorial.menu.arena.farewell": "You're in the queue. Good luck.",

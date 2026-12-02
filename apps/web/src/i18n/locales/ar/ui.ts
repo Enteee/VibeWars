@@ -1816,6 +1816,7 @@ export default {
   "tutorial.ground.intro": "الطين يبطئك. الحمم تحرق. القرار لك.",
   "tutorial.ground.mired": "ترى تلك الأيقونة؟ طين. سيزول أثره.",
   "tutorial.ground.praise": "عبرت! الآن تعرف ما تفعله الأرض.",
+  "tutorial.front.charge": "هجـــــوم!",
   "tutorial.front.end": "أنت تعرف الأساسيات الآن. نراك هناك!",
   "tutorial.front.menu": "العودة إلى القائمة",
   "tutorial.menu.arena.farewell": "أنت في الطابور. حظًا موفقًا.",

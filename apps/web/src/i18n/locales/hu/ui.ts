@@ -1636,6 +1636,7 @@ export default {
   "tutorial.ground.intro": "A sár lelassít. A láva éget. Te döntesz.",
   "tutorial.ground.mired": "Látod az ikont? Sár. Elmúlik.",
   "tutorial.ground.praise": "Átértél! Most már tudod, mire képes a talaj.",
+  "tutorial.front.charge": "ROHAAAAAM!",
   "tutorial.front.end": "Most már tudod az alapokat. Odakint találkozunk!",
   "tutorial.front.menu": "Vissza a menübe",
   "tutorial.menu.arena.farewell": "Sorban állsz. Sok sikert!",

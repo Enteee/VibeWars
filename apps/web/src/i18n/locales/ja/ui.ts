@@ -1553,6 +1553,7 @@ export default {
   "tutorial.ground.intro": "泥は足を鈍らせる。溶岩は焼く。君次第だ。",
   "tutorial.ground.mired": "あのアイコンが見える？泥だ。そのうち消える。",
   "tutorial.ground.praise": "渡れた！これで地面のことがわかったね。",
+  "tutorial.front.charge": "突撃ぃぃぃぃ!",
   "tutorial.front.end": "これで基本は身についた。戦場で会おう!",
   "tutorial.front.menu": "メニューへ戻る",
   "tutorial.menu.arena.farewell": "キューに入った。健闘を祈る。",

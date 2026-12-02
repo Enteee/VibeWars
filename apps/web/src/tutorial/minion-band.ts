@@ -22,6 +22,8 @@ import {
 
 /** How far apart the band's bodies rise, in its two rows of four. */
 const BAND_SPACING = 26;
+/** How far behind the tutor the band's first row stands (#4580): clear of its body. */
+const BAND_BEHIND = 40;
 /** The Death Magic the band's numbers are read at: a strong necromancer's. */
 const BAND_DEATH_MAGIC = 12;
 
@@ -62,11 +64,19 @@ export const BAND: readonly BandMinion[] = [
   "jagged-horror",
 ];
 
-/** `count` spots round `at`, in rows of four: where the band stands as it arrives at the front. */
-export function bandRows(at: Vec2, count: number): readonly Vec2[] {
-  return Array.from({ length: count }, (_, k) =>
-    vec2(at.x + ((k % 4) - 1.5) * BAND_SPACING, at.y + (Math.floor(k / 4) - 0.5) * BAND_SPACING),
-  );
+/**
+ * `count` spots behind `at`, in rows of four across `away`: where the
+ * band stands as it arrives at the front (#4580). Its first row is
+ * `BAND_BEHIND` back along `away`, a unit vector off the foe, so no body
+ * boxes in the one at `at`.
+ */
+export function bandRows(at: Vec2, away: Vec2, count: number): readonly Vec2[] {
+  const across = vec2(-away.y, away.x);
+  return Array.from({ length: count }, (_, k) => {
+    const back = BAND_BEHIND + Math.floor(k / 4) * BAND_SPACING;
+    const side = ((k % 4) - 1.5) * BAND_SPACING;
+    return vec2(at.x + away.x * back + across.x * side, at.y + away.y * back + across.y * side);
+  });
 }
 
 /**

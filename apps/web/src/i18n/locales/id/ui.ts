@@ -1556,6 +1556,7 @@ export default {
   "tutorial.ground.intro": "Lumpur memperlambatmu. Lava membakar. Kamu yang pilih.",
   "tutorial.ground.mired": "Lihat ikon itu? Lumpur. Nanti hilang.",
   "tutorial.ground.praise": "Sampai! Sekarang kamu tahu ulah tanah ini.",
+  "tutorial.front.charge": "SERBUUUUU!",
   "tutorial.front.end": "Sekarang kamu tahu dasarnya. Sampai jumpa di luar sana!",
   "tutorial.front.menu": "Ke menu",
   "tutorial.menu.arena.farewell": "Kamu sudah di antrean. Semoga beruntung.",

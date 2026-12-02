@@ -1000,6 +1000,22 @@ export function learnTests(mapId: string): void {
     // leads into the menu quest (#3540), and the menu never offers it again.
     await expect(page.locator(".hud-scoreboard")).toBeVisible({ timeout: 30_000 });
     await expect(page.locator(".tutorial-frame[data-mark]")).toHaveCount(0);
+    // #4580: the tutor yells and storms off toward the foes, never stuck at the spawn.
+    await expect(frame).toHaveAttribute("data-world", "front");
+    await expect.poll(() => hasSaid("CHAAAAARGE!"), { timeout: 15_000 }).toBe(true);
+    const tutorAt = async (): Promise<number[]> =>
+      ((await frame.getAttribute("data-tutor")) ?? "").split(",").map(Number);
+    await expect.poll(async () => (await tutorAt()).length, { timeout: 15_000 }).toBe(3);
+    const [fromX = 0, fromY = 0] = await tutorAt();
+    await expect
+      .poll(
+        async () => {
+          const [x = fromX, y = fromY] = await tutorAt();
+          return Math.hypot(x - fromX, y - fromY);
+        },
+        { timeout: 20_000 },
+      )
+      .toBeGreaterThanOrEqual(100);
     const leave = await hudMenuRow(page, "leave");
     await leave.getByRole("button", { name: "leave match" }).click();
     await leave.getByRole("button", { name: "yes" }).click();

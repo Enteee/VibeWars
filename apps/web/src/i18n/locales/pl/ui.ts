@@ -1756,6 +1756,7 @@ export default {
   "tutorial.ground.intro": "Błoto spowalnia. Lawa parzy. Twój wybór.",
   "tutorial.ground.mired": "Widzisz tę ikonę? Błoto. Minie.",
   "tutorial.ground.praise": "Po drugiej stronie! Teraz wiesz, co potrafi grunt.",
+  "tutorial.front.charge": "DO ATAAAAAKU!",
   "tutorial.front.end": "Znasz już podstawy. Do zobaczenia na polu bitwy!",
   "tutorial.front.menu": "Wróć do menu",
   "tutorial.menu.arena.farewell": "Jesteś w kolejce. Powodzenia.",
