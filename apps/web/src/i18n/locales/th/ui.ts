@@ -884,7 +884,6 @@ export default {
   "music.sharedPlaying": "กำลังเล่น",
   "music.sharedRow": "{name} · {title}",
   "music.sharedWithYou": "แชร์ให้คุณ",
-  "music.toast": "♪ {track}",
   "music.trackWithMood": "{track} ({mood})",
 
   "options.controls": "การควบคุม",

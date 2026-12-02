@@ -1013,7 +1013,6 @@ export default {
   "music.sharedPlaying": "Hraje",
   "music.sharedRow": "{name} · {title}",
   "music.sharedWithYou": "Sdíleno s tebou",
-  "music.toast": "♪ {track}",
   "music.trackWithMood": "{track} ({mood})",
 
   "options.controls": "ovládání",

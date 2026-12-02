@@ -1019,7 +1019,6 @@ export default {
   "music.sharedPlaying": "Грає",
   "music.sharedRow": "{name} · {title}",
   "music.sharedWithYou": "Поділилися з тобою",
-  "music.toast": "♪ {track}",
   "music.trackWithMood": "{track} ({mood})",
 
   "options.controls": "керування",

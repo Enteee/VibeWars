@@ -933,7 +933,6 @@ export default {
   "music.sharedPlaying": "Spelar",
   "music.sharedRow": "{name} · {title}",
   "music.sharedWithYou": "Delat med dig",
-  "music.toast": "♪ {track}",
   "music.trackWithMood": "{track} ({mood})",
 
   "options.controls": "kontroller",

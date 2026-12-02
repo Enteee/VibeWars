@@ -8701,79 +8701,11 @@ button.skill-group-header > .skill-group-rank {
   color: var(--accent);
 }
 
-/* The now-playing toast: top left, just under the top bar, where a match has
-   nothing (the skill bar is along the bottom, the scoreboard in the middle
-   and the buttons on the right). On a menu screen that corner is the title,
-   so there it sits bottom left (#501). In the build editor with the Training
-   Ground it sits bottom right, over the foot of the library, because bottom
-   left is the Training log you watch while you test a build (#591). */
-.now-playing {
-  position: fixed;
-  inset-inline-start: 1rem;
-  top: calc(2.9rem + var(--build-banner-space, 0px));
-  z-index: 10;
-  padding: 0.4rem 0.8rem;
-  background: rgb(14 17 22 / 90%);
-  border: 1px solid var(--line);
-  color: var(--ink);
-  pointer-events: none;
-}
-
-body:has(#screens:not([style*="none"])) .now-playing {
-  top: auto;
-  bottom: 1rem;
-}
-
-body:has(.editor-layout.has-training) .now-playing {
-  inset-inline-start: auto;
-  inset-inline-end: 1rem;
-}
-
-/* In the lobby bottom left is the chat (#479). */
-body:has(#app > .chat) .now-playing {
-  inset-inline-start: auto;
-  inset-inline-end: 1rem;
-}
-
-/* In a match the right is the match buttons and the compass in every
-   language (#2655), so the toast stays on the left. */
-body:has(#screens[style*="none"]) .now-playing {
-  inset-inline: auto;
-  left: 1rem;
-}
-
-.now-playing[hidden] {
-  display: none;
-}
-
-/* A phone's menu (#3934): every corner is a screen's content or the chat,
-   so the toast shows centred under the top bar, however many rows that
-   bar takes, for the few seconds it is up. A match keeps its corner. */
-@media (pointer: coarse) and ((width <= 30rem) or (height <= 30rem)) {
-  #topbar {
-    anchor-name: --topbar;
-  }
-
-  body:has(#screens:not([style*="none"])) .now-playing {
-    top: calc(2.9rem + var(--build-banner-space, 0px));
-    top: calc(anchor(--topbar bottom) + 0.4rem);
-    bottom: auto;
-    inset-inline: 0;
-    width: fit-content;
-    max-width: calc(100vw - 2 * var(--chat-inset));
-    margin-inline: auto;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-}
-
 /*
  * A phone in a match (#1297): the centred scoreboard and target frame are
  * wider than the room left of the compass and ☰. So they go down a row
- * (#3923), left, clear of both (#4427); and the toast takes the top left
- * corner they leave, on one line. The target frame's bar and effects shrink to
- * that room, less its padding, border and chain mark.
+ * (#3923), left, clear of both (#4427). The target frame's bar and effects
+ * shrink to that room, less its padding, border and chain mark.
  */
 @media (width <= 30rem) {
   :root {
@@ -8852,19 +8784,6 @@ body:has(#screens[style*="none"]) .now-playing {
 
   .hud-target .effects-monitor[hidden] {
     visibility: hidden;
-  }
-
-  .now-playing {
-    top: calc(0.6rem + var(--build-banner-space, 0px));
-    inset-inline-start: 0.6rem;
-    max-width: calc(100vw - 10rem);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  body:has(#screens[style*="none"]) .now-playing {
-    left: 0.6rem;
   }
 }
 
@@ -9285,7 +9204,7 @@ body:has(#screens[style*="none"]) .now-playing {
 
 #viewport.is-chat-above-hud > .chat {
   bottom: calc(var(--hud-height, 10rem) + 0.4rem);
-  width: min(24rem, 40vw);
+  width: min(24rem, 40vw, var(--chat-left-of-party-width, 40vw));
 }
 
 /* Below a party window on the left: its lines take only the room under
@@ -10530,12 +10449,6 @@ body:has(> .splash) #app {
     inline-size: max-content;
     max-inline-size: calc((100vw - var(--hud-top-room)) / 2 - 0.8rem);
     text-align: end;
-  }
-
-  /* The now-playing toast's corner is the line's while it shows: the line
-     is what to read then, and the toast's track is in the music settings. */
-  body:has(.hud-pre-match:not([hidden])) .now-playing {
-    display: none;
   }
 
   .hud-target {

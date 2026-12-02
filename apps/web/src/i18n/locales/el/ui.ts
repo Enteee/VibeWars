@@ -946,7 +946,6 @@ export default {
   "music.sharedPlaying": "Παίζει",
   "music.sharedRow": "{name} · {title}",
   "music.sharedWithYou": "Μοιράστηκαν μαζί σου",
-  "music.toast": "♪ {track}",
   "music.trackWithMood": "{track} ({mood})",
 
   "options.controls": "χειρισμός",

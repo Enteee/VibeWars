@@ -893,7 +893,6 @@ export default {
   "music.sharedPlaying": "Memutar",
   "music.sharedRow": "{name} · {title}",
   "music.sharedWithYou": "Dibagikan ke kamu",
-  "music.toast": "♪ {track}",
   "music.trackWithMood": "{track} ({mood})",
 
   "options.controls": "kontrol",

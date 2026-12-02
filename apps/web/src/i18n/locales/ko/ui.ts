@@ -888,7 +888,6 @@ export default {
   "music.sharedPlaying": "재생 중",
   "music.sharedRow": "{name} · {title}",
   "music.sharedWithYou": "공유받은 곡",
-  "music.toast": "♪ {track}",
   "music.trackWithMood": "{track} ({mood})",
 
   "options.controls": "조작",

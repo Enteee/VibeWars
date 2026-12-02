@@ -938,7 +938,6 @@ export default {
   "music.sharedPlaying": "Szól",
   "music.sharedRow": "{name} · {title}",
   "music.sharedWithYou": "Veled megosztva",
-  "music.toast": "♪ {track}",
   "music.trackWithMood": "{track} ({mood})",
 
   "options.controls": "irányítás",

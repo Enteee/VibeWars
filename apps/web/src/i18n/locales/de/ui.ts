@@ -942,7 +942,6 @@ export default {
   "music.sharedPlaying": "Läuft",
   "music.sharedRow": "{name} · {title}",
   "music.sharedWithYou": "Mit dir geteilt",
-  "music.toast": "♪ {track}",
   "music.trackWithMood": "{track} ({mood})",
 
   "options.controls": "Steuerung",

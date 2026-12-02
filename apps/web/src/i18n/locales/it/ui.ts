@@ -985,7 +985,6 @@ export default {
   "music.sharedPlaying": "In corso",
   "music.sharedRow": "{name} · {title}",
   "music.sharedWithYou": "Condivisi con te",
-  "music.toast": "♪ {track}",
   "music.trackWithMood": "{track} ({mood})",
 
   "options.controls": "comandi",

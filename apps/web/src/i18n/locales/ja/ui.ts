@@ -892,7 +892,6 @@ export default {
   "music.sharedPlaying": "再生中",
   "music.sharedRow": "{name} · {title}",
   "music.sharedWithYou": "共有された曲",
-  "music.toast": "♪ {track}",
   "music.trackWithMood": "{track} ({mood})",
 
   "options.controls": "操作",

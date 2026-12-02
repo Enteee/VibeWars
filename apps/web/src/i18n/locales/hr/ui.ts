@@ -983,7 +983,6 @@ export default {
   "music.sharedPlaying": "Svira",
   "music.sharedRow": "{name} · {title}",
   "music.sharedWithYou": "Podijeljeno s tobom",
-  "music.toast": "♪ {track}",
   "music.trackWithMood": "{track} ({mood})",
 
   "options.controls": "kontrole",

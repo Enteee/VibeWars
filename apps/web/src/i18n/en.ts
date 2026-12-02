@@ -933,7 +933,6 @@ export const en = {
   "music.sharedPlaying": "Playing",
   "music.sharedRow": "{name} · {title}",
   "music.sharedWithYou": "Shared with you",
-  "music.toast": "♪ {track}",
   "music.trackWithMood": "{track} ({mood})",
 
   "options.controls": "controls",

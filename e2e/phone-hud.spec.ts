@@ -59,19 +59,12 @@ function overlaps(a: Box, b: Box): boolean {
   return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 }
 
-/** Every box of one frame, the toast's and each part's, null where hidden; and the window's size. */
+/** Every box of one frame, each part's, null where hidden; and the window's size. */
 interface Frame {
   readonly width: number;
   readonly height: number;
   readonly boxes: Record<string, Box | null>;
 }
-
-/**
- * Which frame: the last with the toast up (`hudFrame`), or the last at
- * all (`hudNow`), its toast null once it hid. Both only once the bot is
- * targeted.
- */
-type FrameName = "hudFrame" | "hudNow";
 
 /**
  * A match against a bot from the menu on show, the bot targeted, the HUD
@@ -102,16 +95,13 @@ async function phoneMatch(
     team = await saveSoloTeam(page, lobby.size);
     await page.setViewportSize(phone);
   }
-  // The toast hides after a few seconds: note where it is, every frame it
-  // shows in the match, as music.spec.ts does (#372). Every other part is
-  // noted in that same frame (#1793): the build banner still grows early
+  // Every part is noted in the same frame (#1793): the build banner still grows early
   // in a match, so boxes read in different frames come from different
   // layouts.
   await page.evaluate((parts) => {
-    const toast = document.querySelector<HTMLElement>(".now-playing");
     const screens = document.querySelector<HTMLElement>("#screens");
-    if (toast === null || screens === null) {
-      throw new Error("no now-playing toast or #screens");
+    if (screens === null) {
+      throw new Error("no #screens");
     }
     /** Its box, or null where it is not shown, as Playwright's `isVisible` judges. */
     const boxOf = (element: Element | null): DOMRectReadOnly | null => {
@@ -123,9 +113,7 @@ async function phoneMatch(
     };
     const note = (): void => {
       if (screens.style.display === "none") {
-        const boxes: Record<string, unknown> = {
-          ".now-playing": toast.hidden ? null : (toast.getBoundingClientRect().toJSON() as unknown),
-        };
+        const boxes: Record<string, unknown> = {};
         for (const part of parts) {
           boxes[part] = boxOf(document.querySelector(part))?.toJSON() ?? null;
         }
@@ -133,10 +121,7 @@ async function phoneMatch(
         // Only once the bot is targeted, which also means the HUD is up.
         const target = document.querySelector(".hud-target-text")?.textContent ?? "";
         if (target !== "" && target !== "no target") {
-          Object.assign(
-            window,
-            toast.hidden ? { hudNow: frame } : { hudNow: frame, hudFrame: frame },
-          );
+          Object.assign(window, { hudFrame: frame });
         }
       }
       requestAnimationFrame(note);
@@ -149,9 +134,8 @@ async function phoneMatch(
   await page.getByRole("button", { name: "Ready", exact: true }).click();
   await page.getByRole("button", { name: "start match" }).click();
   // Any character will do: a 1v1's house team's one seat (#1525), or the
-  // own Team Build's first in a team lobby. Targeted
-  // while held before the start (#3818): the toast, up as the match's
-  // music begins, is gone by the time the countdown is.
+  // own Team Build's first in a team lobby. Targeted while held before
+  // the start (#3818).
   await (team === undefined ? enterHouseTeams([page]) : enterOwnTeams([{ page, team }]));
   await page.keyboard.press(key("target-closest"));
   await expect(page.locator(".hud-target-text")).not.toHaveText("no target");
@@ -183,7 +167,7 @@ async function soloAbsent(page: Page): Promise<readonly string[]> {
 }
 
 /**
- * The `which` frame noted at `phone`'s size: every box in it misses every
+ * The last frame noted at `phone`'s size: every box in it misses every
  * other. Only fullscreen, which shows only where the browser offers it,
  * and the parts named in `absent` may be missing; those in `ignored` are
  * not measured. Returns the boxes measured.
@@ -191,22 +175,17 @@ async function soloAbsent(page: Page): Promise<readonly string[]> {
 async function expectApart(
   page: Page,
   {
-    which = "hudFrame",
     absent = [],
     ignored = [],
     phone,
   }: {
-    readonly which?: FrameName;
     readonly absent?: readonly string[];
     readonly ignored?: readonly string[];
     readonly phone?: Phone;
   } = {},
 ): Promise<Map<string, Box>> {
   const read = (): Promise<Frame | null> =>
-    page.evaluate(
-      (name) => (window as unknown as Record<string, Frame | undefined>)[name] ?? null,
-      which,
-    );
+    page.evaluate(() => (window as unknown as { hudFrame?: Frame }).hudFrame ?? null);
   await expect
     .poll(
       async () => {
@@ -216,12 +195,8 @@ async function expectApart(
           (phone === undefined || (frame.width === phone.width && frame.height === phone.height))
         );
       },
-      // The toast comes up with the match's music, once the countdown
-      // ends; the countdown waits for the match's second frame, which
-      // waits for the baked ground (#4309). On the software renderer the
-      // specs run on, the bake and the first frame drawing its quad took
-      // 1.5 s and 3.7 s more than before, so the toast came 3.5 s after
-      // the target instead of with it; the CI runner is slower again.
+      // A frame at a new size waits for the HUD's observers, on a slow
+      // software renderer.
       { timeout: 15_000 },
     )
     .toBe(true);
@@ -231,9 +206,7 @@ async function expectApart(
       continue;
     }
     if (box === null) {
-      if (!(which === "hudNow" && part === ".now-playing")) {
-        expect(absent, `${part} is missing`).toContain(part);
-      }
+      expect(absent, `${part} is missing`).toContain(part);
       continue;
     }
     expect(absent, `${part} is shown`).not.toContain(part);
@@ -353,6 +326,23 @@ for (const phone of PHONES) {
       await phoneMatch(page, phone, undefined, false, true);
       await expect(page.locator(".party-companion")).not.toHaveCount(0);
       await expectApart(page, { absent: [".party-toggle"] });
+      // A long line in the chat above the HUD grows it up beside the
+      // window, not under it. Measured a frame after the line shows.
+      await page.keyboard.press("Enter");
+      await page.locator(".chat-input").fill("gg, well played, see you all in the next match");
+      await page.keyboard.press("Enter");
+      await expect(page.locator("#viewport > .chat .chat-line")).toBeVisible();
+      await page.evaluate(
+        () =>
+          new Promise<void>((resolve) => {
+            requestAnimationFrame(() => {
+              requestAnimationFrame(() => {
+                resolve();
+              });
+            });
+          }),
+      );
+      await expectApart(page, { absent: [".party-toggle"] });
       // The window stays put whether the target has no effects or two
       // full rows of them; a third row may move it, but every effect
       // shows, none cut (#834). Put in and measured in one task, so no
@@ -426,12 +416,7 @@ for (const phone of PHONES) {
     await expect(page.locator(".hud-scoreboard")).toContainText("Lord");
     // A mouse keeps the party window open, under the compass, where the
     // long scoreboard and target frame may reach: a phone collapses it.
-    // The toast is not what this measures: an 8v8's load may outlast it.
-    await expectApart(page, {
-      which: "hudNow",
-      absent: [".party-toggle"],
-      ignored: [".party-window"],
-    });
+    await expectApart(page, { absent: [".party-toggle"], ignored: [".party-window"] });
   });
 }
 
@@ -461,8 +446,7 @@ for (const [held, device, free] of [
       page,
     }) => {
       await phoneMatch(page, phone, { size: 8, map: "ember-pits" }, true);
-      // The toast is not what this measures: an 8v8's load may outlast it.
-      const boxes = await expectApart(page, { which: "hudNow", absent: [".party-window"] });
+      const boxes = await expectApart(page, { absent: [".party-window"] });
       expectArenaFree(boxes, phone, free);
       await expectSkillRow(page, phone);
       const toggle = page.locator(".party-toggle");
@@ -615,70 +599,63 @@ for (const viewport of [
       for (const { text, dir } of PRE_MATCH_LINES) {
         // The line before the start and a foe's twenty effects, put in and
         // measured in one task, so no frame's update takes them out first.
-        const { before, after, monitor, line, scoreboard, compass, chat, toast } =
-          await page.evaluate(
-            ({ text, dir }) => {
-              document.documentElement.dir = dir;
-              const frame = document.querySelector<HTMLElement>(".hud-target");
-              const list = frame?.querySelector<HTMLElement>(".effects-monitor");
-              const pre = document.querySelector<HTMLElement>(".hud-pre-match");
-              const score = document.querySelector<HTMLElement>(".hud-scoreboard");
-              const rose = document.querySelector<HTMLElement>(".compass");
-              const talk = document.querySelector<HTMLElement>("#viewport > .chat");
-              const playing = document.querySelector<HTMLElement>(".now-playing");
-              if (
-                frame === null ||
-                list === null ||
-                list === undefined ||
-                pre === null ||
-                score === null ||
-                rose === null ||
-                talk === null ||
-                playing === null
-              ) {
-                throw new Error(
-                  "no target frame, effects monitor, pre-match line, scoreboard, compass, chat or now-playing toast",
-                );
-              }
-              const boxOf = (element: Element): Box => {
-                const { x, y, width, height } = element.getBoundingClientRect();
-                return { x, y, width, height };
-              };
-              // The last wording's effects out first, so each starts with none.
-              for (const old of list.querySelectorAll(".e2e-effect")) {
-                old.remove();
-              }
-              pre.hidden = true;
-              const shown = boxOf(frame);
-              for (let i = 0; i < 20; i += 1) {
-                const effect = document.createElement("div");
-                effect.className = "effect e2e-effect";
-                const icon = document.createElement("img");
-                icon.className = "effect-icon";
-                const bar = document.createElement("div");
-                bar.className = "effect-bar";
-                effect.append(icon, bar);
-                list.append(effect);
-              }
-              list.hidden = false;
-              pre.textContent = text;
-              pre.hidden = false;
-              // A track that changes as the countdown runs (#372).
-              playing.textContent = "♪ e2e";
-              playing.hidden = false;
-              return {
-                before: shown,
-                after: boxOf(frame),
-                monitor: boxOf(list),
-                line: boxOf(pre),
-                scoreboard: boxOf(score),
-                compass: boxOf(rose),
-                chat: boxOf(talk),
-                toast: playing.checkVisibility() ? boxOf(playing) : undefined,
-              };
-            },
-            { text, dir },
-          );
+        const { before, after, monitor, line, scoreboard, compass, chat } = await page.evaluate(
+          ({ text, dir }) => {
+            document.documentElement.dir = dir;
+            const frame = document.querySelector<HTMLElement>(".hud-target");
+            const list = frame?.querySelector<HTMLElement>(".effects-monitor");
+            const pre = document.querySelector<HTMLElement>(".hud-pre-match");
+            const score = document.querySelector<HTMLElement>(".hud-scoreboard");
+            const rose = document.querySelector<HTMLElement>(".compass");
+            const talk = document.querySelector<HTMLElement>("#viewport > .chat");
+            if (
+              frame === null ||
+              list === null ||
+              list === undefined ||
+              pre === null ||
+              score === null ||
+              rose === null ||
+              talk === null
+            ) {
+              throw new Error(
+                "no target frame, effects monitor, pre-match line, scoreboard, compass or chat",
+              );
+            }
+            const boxOf = (element: Element): Box => {
+              const { x, y, width, height } = element.getBoundingClientRect();
+              return { x, y, width, height };
+            };
+            // The last wording's effects out first, so each starts with none.
+            for (const old of list.querySelectorAll(".e2e-effect")) {
+              old.remove();
+            }
+            pre.hidden = true;
+            const shown = boxOf(frame);
+            for (let i = 0; i < 20; i += 1) {
+              const effect = document.createElement("div");
+              effect.className = "effect e2e-effect";
+              const icon = document.createElement("img");
+              icon.className = "effect-icon";
+              const bar = document.createElement("div");
+              bar.className = "effect-bar";
+              effect.append(icon, bar);
+              list.append(effect);
+            }
+            list.hidden = false;
+            pre.textContent = text;
+            pre.hidden = false;
+            return {
+              before: shown,
+              after: boxOf(frame),
+              monitor: boxOf(list),
+              line: boxOf(pre),
+              scoreboard: boxOf(score),
+              compass: boxOf(rose),
+              chat: boxOf(talk),
+            };
+          },
+          { text, dir },
+        );
         expect(after.height, "the frame is as tall as with no effects").toBeCloseTo(
           before.height,
           0,
@@ -704,10 +681,6 @@ for (const viewport of [
         expect(overlaps(line, scoreboard), "the line misses the scoreboard").toBe(false);
         expect(overlaps(line, after), "the line misses the frame").toBe(false);
         expect(overlaps(line, chat), "the line misses the chat").toBe(false);
-        expect(
-          toast !== undefined && overlaps(line, toast),
-          "the line misses the now-playing toast",
-        ).toBe(false);
         expect(line.x + line.width, "the line ends left of the compass").toBeLessThanOrEqual(
           compass.x,
         );
@@ -829,7 +802,7 @@ test.describe("a Pixel 8a turned mid-match (#3778)", () => {
     page,
   }) => {
     await phoneMatch(page, PIXEL_8A_PORTRAIT.viewport, { size: 8, map: "ember-pits" }, true);
-    await expectApart(page, { which: "hudNow", absent: [".party-window"] });
+    await expectApart(page, { absent: [".party-window"] });
     for (const [phone, free] of [
       [PIXEL_8A_LANDSCAPE.viewport, { width: 0.4, height: 0.3 }],
       [PIXEL_8A_PORTRAIT.viewport, { width: 0.5, height: 0.5 }],
@@ -837,11 +810,7 @@ test.describe("a Pixel 8a turned mid-match (#3778)", () => {
       await page.setViewportSize(phone);
       // A few frames for the HUD's observers to re-measure.
       await page.waitForTimeout(300);
-      const boxes = await expectApart(page, {
-        which: "hudNow",
-        absent: [".party-window"],
-        phone,
-      });
+      const boxes = await expectApart(page, { absent: [".party-window"], phone });
       expectArenaFree(boxes, phone, free);
       await expectSkillRow(page, phone);
     }

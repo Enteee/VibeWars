@@ -934,7 +934,6 @@ export default {
   "music.sharedPlaying": "Çalıyor",
   "music.sharedRow": "{name} · {title}",
   "music.sharedWithYou": "Seninle paylaşılan",
-  "music.toast": "♪ {track}",
   "music.trackWithMood": "{track} ({mood})",
 
   "options.controls": "kontroller",

@@ -985,7 +985,6 @@ export default {
   "music.sharedPlaying": "מתנגן",
   "music.sharedRow": "{name} · {title}",
   "music.sharedWithYou": "שותף איתך",
-  "music.toast": "♪ {track}",
   "music.trackWithMood": "{track} ({mood})",
 
   "options.controls": "שליטה",

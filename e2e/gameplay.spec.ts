@@ -35,11 +35,7 @@ test.describe.configure({ timeout: 120_000 });
  * result of a key press that went to the server and came back.
  */
 
-/**
- * No music: the now-playing toast (#372) shows over the arena for a few
- * seconds at a match start, so one frame would have it and the next not.
- * Music has its own spec.
- */
+/** No music: music has its own spec. */
 test.beforeEach(async ({ page }) => {
   await page.addInitScript((key) => {
     localStorage.setItem(

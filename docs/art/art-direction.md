@@ -100,7 +100,7 @@ The match HUD sits as GW1's does (#1042): what you look at in the fight
 is at the screen's two centres, and the arena between them is clear.
 
 ```text
- now-playing        [ scoreboard: score · clock · enemies ]        controls
+                    [ scoreboard: score · clock · enemies ]        controls
                     [ target frame, effects growing down   ]
 
                                (arena)                             party
