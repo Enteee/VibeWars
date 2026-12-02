@@ -1459,7 +1459,7 @@ dropping your own (#3366).
 | `objective-theirs` | the foe scores an objective                                    | 0.48 s | −9 dBFS  | The same fifth falling, darker                |
 | `lever`            | a lever within 350 of you flips                                | 0.18 s | −12 dBFS | Dry wooden clack, short metal ratchet         |
 | `gate-stone`       | a stone gate within 700 moves, or a drawbridge goes up         | 0.55 s | −10 dBFS | Low, slow grinding rumble, pitchless          |
-| `drawbridge`       | a drawbridge within 700 comes down (#4582)                     | 1.60 s | −4 dBFS  | Chain rattle and creak, BANG landing at 0.8 s |
+| `drawbridge`       | a drawbridge within 700 comes down (#4582)                     | 1.00 s | −4 dBFS  | Chain rattle and creak, BANG landing at 0.8 s |
 | `barrier`          | an energy barrier within 700 moves                             | 0.35 s | −13 dBFS | Soft sine hum, rising                         |
 | `wall-crumble`     | a breakable wall within 700 falls                              | 0.60 s | −7 dBFS  | Heavy low noise burst into rattles            |
 | `enchant-on`       | an enchantment lands on you                                    | 0.30 s | −14 dBFS | Soft brass shimmer, two partials, slow attack |
