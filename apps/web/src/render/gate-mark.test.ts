@@ -10,9 +10,11 @@ import { BODY_EDGE, teamColour, type RenderableShape } from "./arena-snapshot.js
 import type { Team } from "./flag-objects.js";
 import {
   doorPalette,
+  drawbridgeLanding,
   GATE_ART,
   gateCentre,
   gatePalette,
+  observeGate,
   openLeaves,
   paintGateTeamMark,
   paintPlate,
@@ -421,5 +423,64 @@ describe("a team plate's gate (#4393)", () => {
     for (const point of shapes[0]?.points ?? []) {
       expect(Math.hypot(point.x - at.x, point.y - at.y)).toBeLessThan(8);
     }
+  });
+});
+
+describe("observeGate (#4582)", () => {
+  const FOLD = 0.8;
+
+  it("lands a drawbridge once, the fold after it opened", () => {
+    let seen = observeGate(undefined, false, 0, FOLD);
+    expect(seen).toEqual({ open: false, openedAt: undefined, landed: false });
+    seen = observeGate(seen, true, 1, FOLD);
+    expect(seen).toEqual({ open: true, openedAt: 1, landed: false });
+    expect(observeGate(seen, true, 1.5, FOLD).landed).toBe(false);
+    const landed = observeGate(seen, true, 1.8, FOLD);
+    expect(landed).toEqual({ open: true, openedAt: 1, landed: true });
+    expect(observeGate(landed, true, 3, FOLD)).toBe(landed);
+  });
+
+  it("finds a gate already open at load down, with nothing to land", () => {
+    const seen = observeGate(undefined, true, 5, FOLD);
+    expect(seen).toEqual({ open: true, openedAt: undefined, landed: true });
+    expect(observeGate(seen, true, 9, FOLD)).toBe(seen);
+  });
+
+  it("lands again after it is raised and lowered", () => {
+    const down = observeGate(observeGate(undefined, true, 0, FOLD), false, 2, FOLD);
+    expect(down).toEqual({ open: false, openedAt: undefined, landed: false });
+    const again = observeGate(observeGate(down, true, 3, FOLD), true, 4, FOLD);
+    expect(again).toEqual({ open: true, openedAt: 3, landed: true });
+  });
+});
+
+describe("drawbridgeLanding (#4582)", () => {
+  it("lands a bridge over a north-south gap on its east edge, across the ditch", () => {
+    const landing = drawbridgeLanding({ kind: "rect", x: 100, y: 200, width: 40, height: 120 });
+    expect(landing?.deck).toEqual({ kind: "rect", x: 68, y: 200, width: 104, height: 120 });
+    expect(landing?.edge).toEqual([
+      { x: 172, y: 200 },
+      { x: 172, y: 320 },
+    ]);
+  });
+
+  it("lands a bridge over an east-west gap on its south edge", () => {
+    const landing = drawbridgeLanding({ kind: "rect", x: 100, y: 200, width: 120, height: 40 });
+    expect(landing?.edge).toEqual([
+      { x: 100, y: 272 },
+      { x: 220, y: 272 },
+    ]);
+  });
+
+  it("has no landing for a gate that is not a rect", () => {
+    const wall: RenderableShape = {
+      kind: "polygon",
+      points: [
+        { x: 0, y: 0 },
+        { x: 10, y: 0 },
+        { x: 5, y: 10 },
+      ],
+    };
+    expect(drawbridgeLanding(wall)).toBeUndefined();
   });
 });

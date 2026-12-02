@@ -1010,7 +1010,11 @@ export async function startMatchView(
 
   const sounds = soundPlayer();
   // A watcher has no cast to be refused.
-  const matchSounds = attachMatchSounds(seat ?? viewed, sounds, worldPlacesOf(viewed.map));
+  const matchSounds = attachMatchSounds(
+    seat ?? viewed,
+    sounds,
+    worldPlacesOf(viewed.map, gateLooks),
+  );
   const matchMusic = attachMatchMusic(viewed, {
     screen: "match",
     menuDepth: null,

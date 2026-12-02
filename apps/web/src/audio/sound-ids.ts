@@ -26,6 +26,7 @@ export const SOUND_IDS = [
   "objective-theirs",
   "lever",
   "gate-stone",
+  "drawbridge",
   "barrier",
   "wall-crumble",
   "enchant-on",

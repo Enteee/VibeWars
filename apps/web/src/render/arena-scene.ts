@@ -109,6 +109,7 @@ import {
 import { runInSteps, type Schedule, type Warmup } from "./warmup.js";
 import {
   ARENA_BACKGROUND,
+  BRIDGE_DUST_LOOK,
   DECK_LIP,
   pitFloor,
   pitWall,
@@ -484,7 +485,9 @@ import { dotsAlong, switchFlashAlpha, switchLinkAlpha } from "./switch-link.js";
 import {
   GATE_ART,
   gateCentre,
+  type GateSeen,
   gatePalette,
+  observeGate,
   paintGateTeamMark,
   paintPlate,
   type GatePainter,
@@ -494,6 +497,7 @@ import { paintTarget } from "./target-mark.js";
 import {
   BARRIER_ART,
   BREAK_SECONDS,
+  BRIDGE_DUST_SECONDS,
   BREAKABLE_ART,
   breakablePalette,
   CHIP_SECONDS,
@@ -501,6 +505,7 @@ import {
   type CrackNetwork,
   crackTip,
   DUST_SECONDS,
+  paintBridgeDust,
   paintChips,
   paintDust,
   type StonePainter,
@@ -708,6 +713,9 @@ const SWITCH_LINK_DOT_RADIUS = 1.6;
 const TUNNEL_CUTAWAY_ALPHA = 0.15;
 /** How long a lowered drawbridge takes to fold down across its ditch (#4527), and the shrine door to sink (#4554). */
 const DRAWBRIDGE_FOLD_SECONDS = 0.8;
+/** The camera's jolt as a drawbridge on screen lands (#4582): how long, in ms, and how hard, as a share of the view. */
+const BRIDGE_SHAKE_MS = 220;
+const BRIDGE_SHAKE_INTENSITY = 0.006;
 /** How long that ground takes to fade out or back in, in seconds. */
 const TUNNEL_CUTAWAY_FADE = 0.2;
 /**
@@ -1175,8 +1183,12 @@ export class ArenaScene extends Phaser.Scene {
     number,
     { readonly graphics: Phaser.GameObjects.Graphics; readonly painter: WaterPainter }
   >();
-  /** When each open gate, by its index, was first drawn open, in scene seconds: a drawbridge folds (#4527) and a team gate bursts (#4393) from there. */
-  private readonly gatesOpenedAt = new Map<number, number>();
+  /**
+   * What this client has seen of each gate, by its index (#4582): from when
+   * it opened a drawbridge folds (#4527), lands and raises its dust, and a
+   * team gate bursts (#4393).
+   */
+  private readonly gatesSeen = new Map<number, GateSeen>();
   /** Each lever's last state and when it flipped to it, in scene seconds: its throw plays from there (#3053). */
   private readonly leverFlips = new Map<
     string,
@@ -2259,13 +2271,14 @@ export class ArenaScene extends Phaser.Scene {
    * and bursts in its colour as it opens.
    */
   private drawGate(g: Phaser.GameObjects.Graphics, gate: RenderableGate, at: number): void {
-    const openedAt = gate.open ? (this.gatesOpenedAt.get(at) ?? this.now) : undefined;
-    if (openedAt === undefined) {
-      this.gatesOpenedAt.delete(at);
-    } else {
-      this.gatesOpenedAt.set(at, openedAt);
-    }
+    const before = this.gatesSeen.get(at);
+    const seen = observeGate(before, gate.open, this.now, DRAWBRIDGE_FOLD_SECONDS);
+    this.gatesSeen.set(at, seen);
+    const { openedAt } = seen;
     const opened = openedAt === undefined ? undefined : this.now - openedAt;
+    if (gate.look === "drawbridge" && openedAt !== undefined) {
+      this.drawBridgeLanding(gate, openedAt, before?.landed === false && seen.landed);
+    }
     const line = 1 / (this.view?.zoom ?? 1);
     const plate = gate.plate;
     const team = plate?.team;
@@ -2315,6 +2328,36 @@ export class ArenaScene extends Phaser.Scene {
       });
       body.restore();
     }
+  }
+
+  /**
+   * A drawbridge's landing (#4582), `DRAWBRIDGE_FOLD_SECONDS` after it
+   * opened: on the frame it `lands`, a small shake if it is on screen;
+   * then its dust cloud over it and anyone on it. Neither under reduced
+   * motion; its BANG plays all the same (`soundsForWorld`).
+   */
+  private drawBridgeLanding(gate: RenderableGate, openedAt: number, lands: boolean): void {
+    const camera = this.cameras.main;
+    const centre = gateCentre(gate.wall);
+    if (lands && !this.reducedMotion && camera.worldView.contains(centre.x, centre.y)) {
+      camera.shake(BRIDGE_SHAKE_MS, BRIDGE_SHAKE_INTENSITY);
+    }
+    const effects = this.markGraphics;
+    const age = this.now - openedAt - DRAWBRIDGE_FOLD_SECONDS;
+    if (effects === undefined || age < 0 || age >= BRIDGE_DUST_SECONDS) {
+      return;
+    }
+    effects.save();
+    effects.translateCanvas(0, -elevationOf(gate.layer, this.snapshot.structure.ground));
+    paintBridgeDust(
+      this.stonePainter(effects),
+      gate.wall,
+      age,
+      BRIDGE_DUST_LOOK.dust,
+      BRIDGE_DUST_LOOK.lit,
+      this.reducedMotion,
+    );
+    effects.restore();
   }
 
   /** The graphics a gate's team mark on `layer` draws in (#4393), made on first use. */
@@ -2498,7 +2541,8 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   /**
-   * Over a breakable wall (#3031): the dust of its fall, and its health
+   * Over a breakable wall (#3031): the dust of its fall (none
+   * under reduced motion, #4582), and its health
    * bar while it is hovered or your target. The wall itself draws on its
    * own graphics (#3370).
    */
@@ -2509,7 +2553,12 @@ export class ArenaScene extends Phaser.Scene {
     const { structure } = this.snapshot;
     const fellAt = this.breakableDrawings.get(breakable.id)?.seen?.fellAt;
     const look = this.breakableStyle?.look;
-    if (fellAt !== undefined && look !== undefined && this.now - fellAt < DUST_SECONDS) {
+    if (
+      !this.reducedMotion &&
+      fellAt !== undefined &&
+      look !== undefined &&
+      this.now - fellAt < DUST_SECONDS
+    ) {
       g.save();
       g.translateCanvas(0, -elevationOf(breakable.layer, structure.ground));
       paintDust(this.stonePainter(g), breakable.wall, this.now - fellAt, look.dust);
@@ -8030,7 +8079,7 @@ export class ArenaScene extends Phaser.Scene {
     this.dropPaving();
     this.dropDecorBake();
     this.leverFlips.clear();
-    this.gatesOpenedAt.clear();
+    this.gatesSeen.clear();
     this.footsteps.clear();
     this.waterFx.clear();
     this.alt?.dispose();

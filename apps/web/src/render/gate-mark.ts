@@ -398,6 +398,67 @@ function ditchOf(wall: RenderableShape, near: number, far: number): RenderableSh
     : { kind: "rect", x, y: y - near, width, height: height + near + far };
 }
 
+/**
+ * Where a lowered drawbridge lies (#4582): its deck across the ditch, and
+ * the edge its leaf lands on, the south or east one. `undefined` for a
+ * gate that is not a rect.
+ */
+export function drawbridgeLanding(
+  wall: RenderableShape,
+): { readonly deck: RenderableShape; readonly edge: readonly [Vec2, Vec2] } | undefined {
+  const deck = ditchOf(wall, DITCH_REACH, DITCH_REACH);
+  if (wall.kind !== "rect" || deck.kind !== "rect") {
+    return undefined;
+  }
+  const { x, y, width, height } = deck;
+  const right = x + width;
+  const bottom = y + height;
+  // A gap taller than wide is crossed west to east, as `ditchOf` widens it.
+  const edge: readonly [Vec2, Vec2] =
+    wall.height >= wall.width
+      ? [
+          { x: right, y },
+          { x: right, y: bottom },
+        ]
+      : [
+          { x, y: bottom },
+          { x: right, y: bottom },
+        ];
+  return { deck, edge };
+}
+
+/** What this client has seen of one gate (#4582). */
+export interface GateSeen {
+  readonly open: boolean;
+  /** When it opened, seconds; `undefined` while shut, and for one first seen open. */
+  readonly openedAt: number | undefined;
+  /** Whether it has finished opening: `fold` seconds after `openedAt`, or at once if first seen open. */
+  readonly landed: boolean;
+}
+
+/**
+ * `seen` brought up to `open` at `now` (#4582): a gate that opens is timed
+ * from now and lands `fold` seconds on; one first seen open is already
+ * down, with no fold, dust or BANG to show. `seen` itself while nothing changed.
+ */
+export function observeGate(
+  seen: GateSeen | undefined,
+  open: boolean,
+  now: number,
+  fold: number,
+): GateSeen {
+  if (seen === undefined) {
+    return { open, openedAt: undefined, landed: open };
+  }
+  if (open !== seen.open) {
+    return { open, openedAt: open ? now : undefined, landed: open && fold <= 0 };
+  }
+  if (seen.landed || seen.openedAt === undefined || now - seen.openedAt < fold) {
+    return seen;
+  }
+  return { ...seen, landed: true };
+}
+
 /** The chains from the leaf's top to its windlass: taut up, or slack once it is down. */
 function chains(painter: GatePainter, wall: RenderableShape, top: number, rise: number): void {
   if (wall.kind !== "rect") {

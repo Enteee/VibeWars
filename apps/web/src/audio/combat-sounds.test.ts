@@ -455,9 +455,9 @@ describe("soundsForWorld", () => {
   // A lever 300 away, gates and walls 600 away: each just inside its earshot.
   const places: WorldPlaces = {
     gates: [
-      { at: { x: 600, y: 0 }, blocks: "all" },
-      { at: { x: 0, y: 600 }, blocks: "all" },
-      { at: { x: -600, y: 0 }, blocks: "bodies-and-shots" },
+      { at: { x: 600, y: 0 }, blocks: "all", look: "door" },
+      { at: { x: 0, y: 600 }, blocks: "all", look: "portcullis" },
+      { at: { x: -600, y: 0 }, blocks: "bodies-and-shots", look: "door" },
     ],
     switches: [{ x: 300, y: 0 }],
     breakables: [{ x: 0, y: -600 }],
@@ -484,6 +484,19 @@ describe("soundsForWorld", () => {
     const barrier = world([true], [false, false, true], [40]);
     expect(soundsForWorld(still, barrier, ME, places)).toEqual(["barrier"]);
     expect(soundsForWorld(barrier, still, ME, places)).toEqual(["barrier"]);
+  });
+
+  it("BANGs a drawbridge coming down, and grinds it going up (#4582)", () => {
+    const bridge: WorldPlaces = {
+      ...places,
+      gates: [{ at: { x: 600, y: 0 }, blocks: "all", look: "drawbridge" }],
+    };
+    const up = world([true], [false], [40]);
+    const down = world([true], [true], [40]);
+    expect(soundsForWorld(up, down, ME, bridge)).toEqual(["drawbridge"]);
+    expect(soundsForWorld(down, down, ME, bridge)).toEqual([]);
+    expect(soundsForWorld(undefined, down, ME, bridge)).toEqual([]);
+    expect(soundsForWorld(down, up, ME, bridge)).toEqual(["gate-stone"]);
   });
 
   it("crumbles a wall once, when it falls to 0", () => {
