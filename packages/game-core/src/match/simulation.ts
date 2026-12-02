@@ -1277,8 +1277,13 @@ interface ParticipantRecord extends Participant {
   jam: Jam | undefined;
   /** The side its last step passed a body on (#3707), kept while bodies stay in its way; `undefined` with none. */
   passRight: boolean | undefined;
-  /** The body its follow's routes keep clear of after a jam (#3702), until `until`. */
-  avoid: { readonly body: Avoid; readonly until: number } | undefined;
+  /** The bodies its follow's routes keep clear of after a jam (#3702, a clump since #4592), until `until`. */
+  avoid: { readonly bodies: readonly Avoid[]; readonly until: number } | undefined;
+  /**
+   * Where it steps, in turn, off a jammed walker's line when asked to
+   * make way (#4592), until `until`; only while it stands idle.
+   */
+  makeWay: { readonly aside: Vec2[]; readonly until: number } | undefined;
   /** A goal it gave up, boxed in on the way (#3702): its behaviour picks another until `until`. */
   jammedGoal: { readonly at: Vec2; readonly layer: number; readonly until: number } | undefined;
   /**
@@ -1476,6 +1481,10 @@ interface Jam {
   detourUntil: number;
   /** Whether `detour` backs off a narrow way, to wait there (#3702). */
   yielding: boolean;
+  /** The side of the clump `detour` passes, 1 right of its way, -1 left (#4592); `undefined` for none. */
+  side: 1 | -1 | undefined;
+  /** Whether it already turned to the clump's other side (#4592): it does so once. */
+  turned: boolean;
   /** Until when it stands, yielding. */
   holdUntil: number;
 }
@@ -1497,6 +1506,15 @@ export const JAMMED_GOAL_SECONDS = 5;
 
 /** How long a follower that backs out of a narrow way waits for the other (#3702). */
 const YIELD_SECONDS = 1;
+
+/** The most bodies a jam counts in the clump it walks round (#4592). */
+const CLUMP_BODIES = 12;
+
+/** How long a walker that asked a clump to make way waits for it, without pushing (#4592). */
+const MAKE_WAY_WAIT_SECONDS = 0.5;
+
+/** How long a body asked to make way keeps at it before its own behaviour takes it back (#4592). */
+const MAKE_WAY_SECONDS = 2;
 
 /** How far, in its radii, a follower backs out of a narrow way looking for room to stand aside (#3702). */
 const YIELD_BACK_RADII = 12;
@@ -2502,6 +2520,7 @@ export class MatchSimulation {
       jam: undefined,
       passRight: undefined,
       avoid: undefined,
+      makeWay: undefined,
       jammedGoal: undefined,
       teleportReadyAt: 0,
       resolvedMaxHealth: spec.maxHealth ?? this.#ruleset.combat.baseHealth,
@@ -4682,9 +4701,11 @@ export class MatchSimulation {
         continue;
       }
       if (!record.combatant.cast.inAftercast) {
-        this.advanceMovement(record, record.inputDirection, dt);
-        this.#advanceWalk(record, dt);
-        this.#advanceFollow(record, dt);
+        if (!this.#advanceMakeWay(record, dt)) {
+          this.advanceMovement(record, record.inputDirection, dt);
+          this.#advanceWalk(record, dt);
+          this.#advanceFollow(record, dt);
+        }
       }
       this.#holdInBubble(record, bubbles);
       const statusEvents = this.#runResources(record, dt);
@@ -4806,9 +4827,11 @@ export class MatchSimulation {
       // The aftercast holds the body still; a held direction or a clicked
       // point is kept for after it.
       if (!down && !record.combatant.cast.inAftercast) {
-        this.advanceMovement(record, record.inputDirection, dt);
-        this.#advanceWalk(record, dt);
-        this.#advanceFollow(record, dt);
+        if (!this.#advanceMakeWay(record, dt)) {
+          this.advanceMovement(record, record.inputDirection, dt);
+          this.#advanceWalk(record, dt);
+          this.#advanceFollow(record, dt);
+        }
       }
       // Where it stands now, before its statuses run (ADR-0053).
       this.#applyZones(record);
@@ -7049,6 +7072,8 @@ export class MatchSimulation {
       detour: [],
       detourUntil: now,
       yielding: false,
+      side: undefined,
+      turned: false,
       holdUntil: now,
     });
     const seconds = now - jam.since;
@@ -7069,15 +7094,29 @@ export class MatchSimulation {
       return;
     }
     const radii = this.#radiusOf(record) + this.#radiusOf(blocker);
+    const clump = this.#clumpOf(record, blocker, passing);
+    const way = normalize(sub(next, record.position));
+    // A side taken is kept until the clump is passed or the detour runs
+    // out; with no headway after it, the other side is tried, once.
+    if (jam.stage === 1 && jam.side !== undefined && !jam.turned) {
+      jam.turned = true;
+      const side = jam.side === 1 ? -1 : 1;
+      const round = this.#roundClump(record, clump, way, side);
+      if (round !== undefined) {
+        this.#detourRound(record, jam, side, round);
+        return;
+      }
+    }
     if (jam.stage === 0) {
       jam.actedAt = now;
-      const way = normalize(sub(next, record.position));
-      const beside = this.#sidestep(record, blocker, way, radii);
-      if (beside !== undefined) {
-        jam.stage = 1;
-        jam.detour = [beside];
-        jam.detourUntil = now + DETOUR_SECONDS;
-        return;
+      const nearer = this.#nearerSide(record, clump, way);
+      for (const side of [nearer, nearer === 1 ? -1 : 1] as const) {
+        const round = this.#roundClump(record, clump, way, side);
+        if (round !== undefined) {
+          jam.stage = 1;
+          this.#detourRound(record, jam, side, round);
+          return;
+        }
       }
       // No room either side. Two followers face to face in a narrow way: one
       // yields. A follower always has a jam, so this asks only that both follow.
@@ -7091,12 +7130,23 @@ export class MatchSimulation {
         }
         return;
       }
+      // Nor by yielding: whoever in the clump stands idle is asked to step
+      // aside, and it waits for them rather than pushing.
+      if (this.#askMakeWay(record, clump, way)) {
+        jam.stage = 1;
+        jam.holdUntil = now + MAKE_WAY_WAIT_SECONDS;
+        return;
+      }
     }
     if (jam.stage <= 1) {
-      // Plan round the body: it costs, but a way past it still goes.
+      // Plan round the clump: it costs, but a way past it still goes.
       jam.stage = 2;
       record.avoid = {
-        body: { at: blocker.position, layer: blocker.layer, radius: radii },
+        bodies: clump.map((body) => ({
+          at: body.position,
+          layer: body.layer,
+          radius: this.#radiusOf(record) + this.#radiusOf(body),
+        })),
         until: now + AVOID_SECONDS,
       };
       record.route = undefined;
@@ -7147,29 +7197,201 @@ export class MatchSimulation {
   }
 
   /**
-   * A point beside `blocker` and a step past it, for `record` walking
-   * `way` (#3702): on the side whose point it can stand on and walk to,
-   * the right if both, as `steerAround` passes. Wide first, then
-   * shoulder to shoulder; `undefined` when neither side has room.
+   * The clump `blocker` is part of, for `record` (#4592): every body it
+   * cannot walk through on its layer, but `passing`, chained to
+   * `blocker` by gaps narrower than `record` is wide, nearest first,
+   * then by id; at most `CLUMP_BODIES`, `blocker` first.
    */
-  #sidestep(
+  #clumpOf(
     record: ParticipantRecord,
     blocker: ParticipantRecord,
-    way: Vec2,
-    radii: number,
-  ): Vec2 | undefined {
-    // Right of travel, y growing downward.
-    const right = vec2(-way.y, way.x);
-    const past = scale(way, radii);
-    for (const wide of [2, 1]) {
-      for (const side of [1, -1]) {
-        const point = add(add(blocker.position, scale(right, side * wide * radii)), past);
-        if (this.#clearStep(record, point)) {
-          return point;
+    passing: string | undefined,
+  ): ParticipantRecord[] {
+    const wide = 2 * this.#radiusOf(record);
+    const others = [...this.#participants.values()]
+      .filter(
+        (other) =>
+          other !== record &&
+          other !== blocker &&
+          other.id !== passing &&
+          other.layer === record.layer &&
+          !other.combatant.dead &&
+          !this.#walksThrough(record, other),
+      )
+      .map((other) => ({ other, away: distance(other.position, record.position) }))
+      .sort((a, b) => a.away - b.away || (a.other.id < b.other.id ? -1 : 1))
+      .map(({ other }) => other);
+    const clump = [blocker];
+    for (let index = 0; index < clump.length && clump.length < CLUMP_BODIES; index += 1) {
+      const at = clump[index];
+      if (at === undefined) {
+        break;
+      }
+      for (const other of others) {
+        if (clump.length >= CLUMP_BODIES) {
+          break;
+        }
+        const gap =
+          distance(other.position, at.position) - this.#radiusOf(other) - this.#radiusOf(at);
+        if (gap < wide && !clump.includes(other)) {
+          clump.push(other);
         }
       }
     }
-    return undefined;
+    return clump;
+  }
+
+  /**
+   * How far right of `record`'s way `way` (`side` 1), or left (-1), its
+   * centre goes to pass `clump` one radius clear (#4592), and how far
+   * along the way its centre is clear of the clump's near and far ends.
+   * Behind it, the near end is less than 0.
+   */
+  #clumpReach(
+    record: ParticipantRecord,
+    clump: readonly ParticipantRecord[],
+    way: Vec2,
+    side: 1 | -1,
+  ): { readonly out: number; readonly near: number; readonly far: number } {
+    // Right of travel, y growing downward.
+    const right = vec2(-way.y, way.x);
+    const radius = this.#radiusOf(record);
+    let edge = 0;
+    let near = Number.POSITIVE_INFINITY;
+    let far = Number.NEGATIVE_INFINITY;
+    for (const body of clump) {
+      const offset = sub(body.position, record.position);
+      const reach = this.#radiusOf(body);
+      edge = Math.max(edge, side * dot(offset, right) + reach);
+      near = Math.min(near, dot(offset, way) - reach);
+      far = Math.max(far, dot(offset, way) + reach);
+    }
+    return { out: edge + 2 * radius, near: near - radius, far: far + radius };
+  }
+
+  /** The side of `clump` nearer `record`'s way `way` (#4592): the right on a tie, as `steerAround` passes. */
+  #nearerSide(record: ParticipantRecord, clump: readonly ParticipantRecord[], way: Vec2): 1 | -1 {
+    return this.#clumpReach(record, clump, way, -1).out <
+      this.#clumpReach(record, clump, way, 1).out
+      ? -1
+      : 1;
+  }
+
+  /**
+   * The way round `clump` on `side` of `record`'s way `way` (#4592):
+   * abeam of its near end and then past its far one, on the tangent one
+   * walker radius clear of it; back out first when it stands in the
+   * clump's pocket, level with its near end. `undefined` when a wall or
+   * the ground's edge is in the way.
+   */
+  #roundClump(
+    record: ParticipantRecord,
+    clump: readonly ParticipantRecord[],
+    way: Vec2,
+    side: 1 | -1,
+  ): Vec2[] | undefined {
+    const { out, near, far } = this.#clumpReach(record, clump, way, side);
+    const across = scale(vec2(-way.y, way.x), side * out);
+    const back = add(record.position, scale(way, Math.min(0, near)));
+    const round = [
+      ...(near < 0 ? [back] : []),
+      add(back, across),
+      add(add(record.position, across), scale(way, far)),
+    ];
+    const graph = this.#graphOn(record.layer);
+    return round.every(
+      (point, index) =>
+        isStandable(graph, point) && walkIsClear(graph, round[index - 1] ?? record.position, point),
+    )
+      ? round
+      : undefined;
+  }
+
+  /** `jam` walks `round` on `side` (#4592): given the time to walk it, and a sidestep's more. */
+  #detourRound(record: ParticipantRecord, jam: Jam, side: 1 | -1, round: Vec2[]): void {
+    const speed = this.#ruleset.movement.maxSpeedUnitsPerSecond * this.#speedOf(record);
+    jam.side = side;
+    jam.detour = round;
+    jam.detourUntil =
+      this.#elapsedSeconds +
+      round.reduce(
+        (sum, point, index) => sum + distance(round[index - 1] ?? record.position, point),
+        0,
+      ) /
+        speed +
+      DETOUR_SECONDS;
+  }
+
+  /**
+   * Asks every idle ally in `clump` standing on `record`'s way `way`,
+   * ahead of it and within a body's breadth of its line, to step off it
+   * (#4592), as `#standAside` finds room, on along the way. The rest of
+   * the clump stays put. Whether any was asked: a foe, a busy body, a
+   * player's, or one off the line, never is.
+   */
+  #askMakeWay(record: ParticipantRecord, clump: readonly ParticipantRecord[], way: Vec2): boolean {
+    const right = vec2(-way.y, way.x);
+    let asked = false;
+    for (const body of clump) {
+      const radii = this.#radiusOf(record) + this.#radiusOf(body);
+      const offset = sub(body.position, record.position);
+      if (
+        !this.#idle(body) ||
+        body.combatant.team !== record.combatant.team ||
+        dot(offset, way) <= 0 ||
+        Math.abs(dot(offset, right)) >= radii
+      ) {
+        continue;
+      }
+      const aside = this.#standAside(body, scale(way, -1), radii);
+      if (aside.length > 0) {
+        body.makeWay = { aside, until: this.#elapsedSeconds + MAKE_WAY_SECONDS };
+        asked = true;
+      }
+    }
+    return asked;
+  }
+
+  /**
+   * Whether `record` may be asked to make way (#4592): a bot or a
+   * creature, never a player, standing with no goal of its own, not
+   * attacking and not casting.
+   */
+  #idle(record: ParticipantRecord): boolean {
+    const { combatant } = record;
+    return (
+      record.behaviour !== undefined &&
+      record.followGoal === undefined &&
+      record.walkGoal === undefined &&
+      record.inputDirection.x === 0 &&
+      record.inputDirection.y === 0 &&
+      combatant.attack === undefined &&
+      !combatant.cast.isCasting &&
+      !combatant.cast.inAftercast
+    );
+  }
+
+  /**
+   * A body asked to make way steps aside (#4592), but only while it
+   * stands idle: anything of its own to do ends the request. Whether it
+   * stepped.
+   */
+  #advanceMakeWay(record: ParticipantRecord, dt: number): boolean {
+    const request = record.makeWay;
+    if (request === undefined) {
+      return false;
+    }
+    const at = request.aside[0];
+    if (at !== undefined && distance(record.position, at) <= this.#radiusOf(record) / 2) {
+      request.aside.shift();
+    }
+    const on = request.aside[0];
+    if (on === undefined || this.#elapsedSeconds >= request.until || !this.#idle(record)) {
+      record.makeWay = undefined;
+      return false;
+    }
+    this.#stepToward(record, on, undefined, true, dt);
+    return true;
   }
 
   /**
@@ -7198,12 +7420,6 @@ export class MatchSimulation {
       last = behind;
     }
     return last === undefined ? [] : [last];
-  }
-
-  /** Whether `record` can walk straight to `point` on its layer and stand there, as `#route` asks. */
-  #clearStep(record: ParticipantRecord, point: Vec2): boolean {
-    const graph = this.#graphOn(record.layer);
-    return isStandable(graph, point) && walkIsClear(graph, record.position, point);
   }
 
   /**
@@ -7656,12 +7872,7 @@ export class MatchSimulation {
     if (record.avoid !== undefined && now >= record.avoid.until) {
       record.avoid = undefined;
     }
-    const path = this.#route(
-      record,
-      point,
-      goal.layer,
-      record.avoid === undefined ? undefined : [record.avoid.body],
-    );
+    const path = this.#route(record, point, goal.layer, record.avoid?.bodies);
     const next = path?.[0];
     if (next !== undefined) {
       this.#stepToward(record, next, goal.passing, path?.length === 1, dt);
@@ -10918,6 +11129,7 @@ export class MatchSimulation {
     record.route = undefined;
     record.jam = undefined;
     record.avoid = undefined;
+    record.makeWay = undefined;
     record.passRight = undefined;
     record.history.clear();
     this.#stepStart.set(record.id, position);
@@ -12117,6 +12329,7 @@ export class MatchSimulation {
     record.route = undefined;
     record.jam = undefined;
     record.avoid = undefined;
+    record.makeWay = undefined;
     record.passRight = undefined;
     record.interact = undefined;
     record.respawnInSeconds = 0;
