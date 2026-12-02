@@ -311,6 +311,8 @@ export async function startTutorialSession(
       chat.add({ channel, fromId: SELF_ID, name: t("training.you"), team: 0, text });
     },
     signetOf: () => undefined,
+    // Muting the tutor would hide the lessons (#4595).
+    unmutable: new Set([TUTOR_ID]),
   });
   chat.setInMatch(true);
   chat.root.classList.add("tutorial-chat");
