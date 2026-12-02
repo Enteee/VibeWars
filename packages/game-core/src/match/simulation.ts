@@ -7304,21 +7304,27 @@ export class MatchSimulation {
   }
 
   /**
-   * Asks every idle body in `clump` to step off `record`'s way `way`
-   * (#4592), as `#standAside` finds room, on along the way. Whether any
-   * was asked: a busy body, or a player's, never is.
+   * Asks every idle ally in `clump` standing on `record`'s way `way`,
+   * ahead of it and within a body's breadth of its line, to step off it
+   * (#4592), as `#standAside` finds room, on along the way. The rest of
+   * the clump stays put. Whether any was asked: a foe, a busy body, a
+   * player's, or one off the line, never is.
    */
   #askMakeWay(record: ParticipantRecord, clump: readonly ParticipantRecord[], way: Vec2): boolean {
+    const right = vec2(-way.y, way.x);
     let asked = false;
     for (const body of clump) {
-      if (!this.#idle(body)) {
+      const radii = this.#radiusOf(record) + this.#radiusOf(body);
+      const offset = sub(body.position, record.position);
+      if (
+        !this.#idle(body) ||
+        body.combatant.team !== record.combatant.team ||
+        dot(offset, way) <= 0 ||
+        Math.abs(dot(offset, right)) >= radii
+      ) {
         continue;
       }
-      const aside = this.#standAside(
-        body,
-        scale(way, -1),
-        this.#radiusOf(record) + this.#radiusOf(body),
-      );
+      const aside = this.#standAside(body, scale(way, -1), radii);
       if (aside.length > 0) {
         body.makeWay = { aside, until: this.#elapsedSeconds + MAKE_WAY_SECONDS };
         asked = true;

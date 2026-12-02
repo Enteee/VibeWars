@@ -364,6 +364,13 @@ describe("a walker a clump of bodies holds up (#4592)", () => {
     expect(spread).toBeLessThan(4);
   });
 
+  it("never asks an idle foe to make way", () => {
+    const foe = body("foe", 1, vec2(500, 300), { behaviour: { kind: "idle" } });
+    const sim = heelPast([foe], corridor(32, 440, 560));
+    for (let t = 0; t < 6; t += DT) sim.step(DT);
+    expect(sim.get("foe")?.position).toEqual(vec2(500, 300));
+  });
+
   it("never moves a player's body", () => {
     const sim = heelPast([body("player", 0, vec2(500, 300))], corridor(32, 440, 560));
     for (let t = 0; t < 6; t += DT) sim.step(DT);
