@@ -793,6 +793,30 @@ describe("the wash (#4584)", () => {
     expect(tutorBlind(simulation)).toBe(false);
   });
 
+  it("walks the blind tutor as near as it can stand to a ping off its ground, the wall or the gorge", () => {
+    const north = TUTORIAL_CANYON.bounds;
+    const gorge = TUTORIAL_CANYON.pits.find(({ id }) => id === "lower-gorge")?.footprint;
+    // Past the canyon's north wall, off the map; and in the gorge south of the pool.
+    const wall = vec2(WASH.middle.x, WASH.middle.y - 280);
+    const chasm = vec2(WASH.middle.x, 2950);
+    expect(north.kind === "outline" && pointInPolygon(wall, north.outline)).toBe(false);
+    expect(gorge !== undefined && pointInShape(chasm, gorge)).toBe(true);
+    for (const ping of [wall, chasm]) {
+      const { simulation } = canyonWorld("wash-test", build, build, bridgeAcrossStart());
+      const washing = washTutor(simulation);
+      const from = (): number => {
+        const at = simulation.get(TUTOR_ID)?.position ?? vec2(0, 0);
+        return Math.hypot(at.x - ping.x, at.y - ping.y);
+      };
+      const start = from();
+      run(simulation, 8, () => {
+        washing.step(ping);
+      });
+      expect(from()).toBeLessThan(start - 40);
+      expect(simulation.get(TUTOR_ID)?.layer).toBe(WASH.layer);
+    }
+  });
+
   it("lies on the trail past the drawbridge, on its ground", () => {
     expect(WASH.layer).toBe(BRIDGE.lower);
     expect(WASH.middle.x).toBeLessThan(BRIDGE.across.x);

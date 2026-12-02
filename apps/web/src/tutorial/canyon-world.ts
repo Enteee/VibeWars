@@ -991,6 +991,28 @@ export interface WashTutor {
   readonly step: (ping: Vec2 | undefined) => void;
 }
 
+/** How far apart the wash tries points back from a ping, toward the tutor, for one it can reach. */
+const REACH_STEP = 20;
+
+/**
+ * The point nearest `ping` on the wash's ground the tutor can walk to
+ * (#4584): a ping on a wall, off the map or in the gorge stands it as
+ * near as it can get, never across a chasm it has no way over. Tried back
+ * from the ping toward the tutor, which can always reach where it stands.
+ */
+function reachableNear(simulation: MatchSimulation, ping: Vec2): Vec2 {
+  const from = simulation.get(TUTOR_ID)?.position ?? ping;
+  const steps = Math.ceil(Math.hypot(from.x - ping.x, from.y - ping.y) / REACH_STEP);
+  for (let step = 0; step < steps; step += 1) {
+    const toward = step / steps;
+    const point = vec2(ping.x + (from.x - ping.x) * toward, ping.y + (from.y - ping.y) * toward);
+    if (simulation.canWalkTo(TUTOR_ID, point, WASH.layer)) {
+      return simulation.standableNear(point, WASH.layer);
+    }
+  }
+  return from;
+}
+
 /**
  * The tutor at the wash (#4584): blind, it goes nowhere until pinged, then
  * to the newest ping, the nearest it can stand to it. In the pool, it is
@@ -1015,7 +1037,7 @@ export function washTutor(simulation: MatchSimulation): WashTutor {
       }
       if (ping !== undefined && ping !== heading) {
         heading = ping;
-        simulation.walkTo(TUTOR_ID, ping, WASH.layer);
+        simulation.walkTo(TUTOR_ID, reachableNear(simulation, ping), WASH.layer);
       }
     },
   };
