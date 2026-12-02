@@ -58,8 +58,8 @@ describe("the coach's lock", () => {
 
 describe("the coach's focus trap", () => {
   it("cycles Tab round the open controls and never out of them", () => {
-    const list = ["target", "gotIt", "skip"];
-    expect(cycleFocus(list, "target", false)).toBe("gotIt");
+    const list = ["target", "link", "skip"];
+    expect(cycleFocus(list, "target", false)).toBe("link");
     expect(cycleFocus(list, "skip", false)).toBe("target");
     expect(cycleFocus(list, "target", true)).toBe("skip");
   });

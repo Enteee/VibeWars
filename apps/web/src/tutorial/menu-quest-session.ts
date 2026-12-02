@@ -1,4 +1,3 @@
-import { attributeName, professionName } from "../i18n/game-names.js";
 import { t } from "../i18n/index.js";
 
 import type { CoachOverlay } from "./coach-overlay.js";
@@ -8,6 +7,7 @@ import {
   advanceMenuQuest,
   beatTarget,
   foldMenuQuestEvent,
+  forcedTeamId,
   menuQuestChecklist,
   menuQuestStep,
   resumeMenuQuest,
@@ -31,15 +31,7 @@ import { saveTutorialRecord } from "./tutorial-preference.js";
 function lineNames(): Readonly<Record<string, string>> {
   return {
     characters: t("rail.characters"),
-    random: t("menu.randomTag"),
-    reroll: t("menu.reroll"),
-    clone: t("menu.clone"),
     newCharacter: t("menu.newCharacter"),
-    warrior: professionName("warrior"),
-    monk: professionName("monk"),
-    strength: attributeName("warrior.strength"),
-    divineFavor: attributeName("monk.divine-favor"),
-    healingPrayers: attributeName("monk.healing-prayers"),
   };
 }
 
@@ -53,6 +45,8 @@ export interface MenuQuestSession {
    * done, the closing line goes, as for a match found.
    */
   stop(): void;
+  /** The Team Build the Team Lobby lets the player propose alone, if any (#4632). */
+  forcedTeamId(): string | undefined;
 }
 
 export interface MenuQuestOptions {
@@ -61,8 +55,6 @@ export interface MenuQuestOptions {
   readonly touch: boolean;
   /** The coach to show it on; `onSkip` once Skip tutorial is confirmed. */
   readonly coach: (callbacks: { readonly onSkip: () => void }) => CoachOverlay;
-  /** Opens the rail's drawer, where it is one: the modes step lights its entries (#3990). */
-  readonly openRail: () => void;
   readonly onEnd: (end: "done" | "skipped") => void;
 }
 
@@ -96,8 +88,8 @@ export function startMenuQuest(options: MenuQuestOptions): MenuQuestSession {
     const beat = shownBeat(cursor, state);
     const objectives = menuQuestChecklist(cursor, state);
     const target = beatTarget(beat, state);
-    const lead = beat.kind === "do" ? beat.lead?.(state) : undefined;
-    const line = options.touch && beat.kind === "do" ? (beat.touchLine ?? beat.line) : beat.line;
+    const lead = beat.lead?.(state);
+    const line = options.touch ? (beat.touchLine ?? beat.line) : beat.line;
     const view = JSON.stringify([cursor, line, lead, target, objectives]);
     if (view === shown) {
       return;
@@ -105,7 +97,8 @@ export function startMenuQuest(options: MenuQuestOptions): MenuQuestSession {
     shown = view;
     coach.show({
       title: t(step.title),
-      line: lead === undefined ? t(line, lineNames()) : `${t(lead)} ${t(line, lineNames())}`,
+      lead: lead === undefined ? undefined : t(lead, lineNames()),
+      line: t(line, lineNames()),
       target,
       // The member's build is the player's to edit, Back only pointed at.
       locked: beat !== MEMBER_BACK_BEAT,
@@ -113,24 +106,13 @@ export function startMenuQuest(options: MenuQuestOptions): MenuQuestSession {
         label: t(label, lineNames()),
         done,
       })),
-      gotIt:
-        beat.kind === "explain"
-          ? () => {
-              advance(true);
-            }
-          : undefined,
     });
   };
-  const enter = (step: MenuQuestStepId): void => {
-    if (step === "modes") {
-      options.openRail();
-    }
-  };
-  const advance = (gotIt: boolean): void => {
+  const advance = (): void => {
     if (over) {
       return;
     }
-    const next = advanceMenuQuest(cursor, state, gotIt);
+    const next = advanceMenuQuest(cursor, state);
     if (next === "done") {
       finish("done");
       return;
@@ -138,22 +120,21 @@ export function startMenuQuest(options: MenuQuestOptions): MenuQuestSession {
     // A step is only ever entered at its first beat: that is where it resumes.
     if (next !== cursor && next.beat === 0) {
       saveTutorialRecord(`menu:${next.step}`);
-      enter(next.step);
     }
     cursor = next;
     show();
   };
   saveTutorialRecord(`menu:${cursor.step}`);
-  enter(cursor.step);
   show();
   return {
     event: (event) => {
       state = foldMenuQuestEvent(state, event);
-      advance(false);
+      advance();
     },
     stop: () => {
       over = true;
       coach.remove();
     },
+    forcedTeamId: () => (over ? undefined : forcedTeamId(cursor, state)),
   };
 }

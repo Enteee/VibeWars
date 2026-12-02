@@ -123,6 +123,21 @@ export function proposableTeams(teams: readonly StoredTeam[], size: number): rea
   return teams.filter((team) => team.size === size && isPlayable(team));
 }
 
+/**
+ * The Team Build the vote lets the player propose alone (#4632):
+ * `forcedTeamId`, if it is one the side of `size` can propose. One it
+ * cannot forces nothing, so the vote never locks every way out.
+ */
+export function forcedOffered(
+  teams: readonly StoredTeam[],
+  size: number,
+  forcedTeamId: string | undefined,
+): string | undefined {
+  return proposableTeams(teams, size).some(({ id }) => id === forcedTeamId)
+    ? forcedTeamId
+    : undefined;
+}
+
 /** The builds drawer's rows (#2116): `teams` a side of `size` can propose, named like `query`. */
 export interface DrawerRows {
   readonly rows: readonly StoredTeam[];
@@ -225,25 +240,35 @@ export function presetCard(
   side: WireTeamSide,
   snapshot: LobbySnapshot,
   onVote: (proposerId: null) => void,
+  locked = false,
 ): HTMLElement {
   const name = t("teamLobby.presetVote");
   const card = voteCard(
-    { title: name, members: [], label: name },
+    { title: name, members: [], label: name, disabled: locked },
     side.presetVoterIds,
     snapshot,
     () => {
       onVote(null);
     },
   );
+  lockedHint(card, locked);
   // The menu quest's arena step lets it through too: with no clock, a
   // player with no Team Build of their own would otherwise be stuck.
   card.setAttribute("data-tutorial", "team-builds");
   return card;
 }
 
+/** Says why `node` is `locked` (#4632): another Team Build is the one to propose. */
+function lockedHint(node: HTMLElement, locked: boolean): void {
+  if (locked) {
+    node.setAttribute("aria-disabled", "true");
+    node.title = t("teamLobby.proposeForced");
+  }
+}
+
 /** A card of the vote: what is voted for, its voters' tokens and count, pressed to vote. */
 function voteCard(
-  shown: Pick<TeamFigureCardOptions, "title" | "members" | "label">,
+  shown: Pick<TeamFigureCardOptions, "title" | "members" | "label" | "disabled">,
   voterIds: readonly string[],
   snapshot: LobbySnapshot,
   vote: () => void,
@@ -385,6 +410,8 @@ export interface TeamLobbyView {
   readonly teams: readonly StoredTeam[];
   /** The player's own proposal, if any. */
   readonly proposedTeamId: string | undefined;
+  /** The one Team Build the player may propose, if any (#4632): the tutorial's. */
+  readonly forcedTeamId: string | undefined;
   readonly solo: SoloChoice;
   readonly notice: string | undefined;
 }
@@ -492,7 +519,7 @@ export function mountTeamLobbyScreen(
       proposals,
     ],
     solo: [soloCards],
-    claim: [seats, h("div", "screen-info team-lobby-seats-line", t("teamLobby.seatsLine"))],
+    claim: [seats],
     none: [],
   };
   let region: Region | undefined;
@@ -516,6 +543,7 @@ export function mountTeamLobbyScreen(
     snapshot,
     teams,
     proposedTeamId,
+    forcedTeamId,
     solo,
     notice: problem,
   }: TeamLobbyView): void => {
@@ -562,8 +590,9 @@ export function mountTeamLobbyScreen(
       syncSolo(soloCards, solo.entries, solo.picked, callbacks.onPickSolo);
     } else if (lobby.stage === "vote") {
       show("vote");
-      drawer.update(teams, side.size, proposedTeamId);
-      syncProposals(proposals, side, snapshot, callbacks.onVote);
+      const forced = forcedOffered(teams, side.size, forcedTeamId);
+      drawer.update(teams, side.size, proposedTeamId, forced);
+      syncProposals(proposals, side, snapshot, callbacks.onVote, forced !== undefined);
     } else if (side.chosen === null || side.size === 1) {
       // A 1v1 takes its one seat itself (#2387), so has none to show.
       show("none");
@@ -590,6 +619,7 @@ function syncProposals(
   side: WireTeamSide,
   snapshot: LobbySnapshot,
   onVote: (proposerId: string | null) => void,
+  presetLocked: boolean,
 ): void {
   syncDrawn<WireTeamProposal | null>(
     cards,
@@ -599,6 +629,7 @@ function syncProposals(
     (proposal) =>
       proposal === null
         ? JSON.stringify([
+            presetLocked,
             side.presetVoterIds,
             snapshot.selfSessionId,
             side.presetVoterIds.map((id) => personOf(snapshot.players, id)),
@@ -612,7 +643,7 @@ function syncProposals(
           ]),
     (proposal) =>
       proposal === null
-        ? presetCard(side, snapshot, onVote)
+        ? presetCard(side, snapshot, onVote, presetLocked)
         : proposalCard(proposal, side, snapshot, onVote),
   );
 }
@@ -654,7 +685,12 @@ function syncSeats(
 interface BuildsDrawer {
   readonly tab: HTMLButtonElement;
   readonly element: HTMLElement;
-  update(teams: readonly StoredTeam[], size: number, proposedTeamId: string | undefined): void;
+  update(
+    teams: readonly StoredTeam[],
+    size: number,
+    proposedTeamId: string | undefined,
+    forcedTeamId: string | undefined,
+  ): void;
   /** Close it, focus back on its tab; true when it was open. */
   readonly putAway: () => boolean;
   /** Closed, its search empty. */
@@ -683,12 +719,15 @@ function professionChip({ character }: StoredTeam["members"][number]): HTMLEleme
 function drawerRow(
   team: StoredTeam,
   proposed: boolean,
+  locked: boolean,
   onPick: () => void,
   onEdit: () => void,
 ): HTMLElement {
   const row = h("div", "team-lobby-drawer-row");
   row.classList.toggle("is-proposed", proposed);
   const head = button("", "team-lobby-drawer-row-head", onPick);
+  head.disabled = locked;
+  lockedHint(head, locked);
   head.setAttribute(
     "aria-label",
     t(proposed ? "teamLobby.withdrawProposal" : "teamLobby.proposeBuild", { name: team.name }),
@@ -723,7 +762,8 @@ function buildsDrawer(
     readonly teams: readonly StoredTeam[];
     readonly size: number;
     readonly proposedTeamId: string | undefined;
-  } = { teams: [], size: 0, proposedTeamId: undefined };
+    readonly forcedTeamId: string | undefined;
+  } = { teams: [], size: 0, proposedTeamId: undefined, forcedTeamId: undefined };
 
   const element = h("aside", "team-lobby-drawer");
   const drawerName = t("teamLobby.buildsDrawer");
@@ -766,7 +806,7 @@ function buildsDrawer(
   };
 
   const fill = (): void => {
-    const { teams, size, proposedTeamId } = shown;
+    const { teams, size, proposedTeamId, forcedTeamId } = shown;
     const proposable = proposableTeams(teams, size);
     search.hidden = proposable.length === 0;
     if (proposable.length === 0) {
@@ -789,11 +829,12 @@ function buildsDrawer(
       list,
       rows,
       (team) => team.id,
-      (team) => JSON.stringify([team, team.id === proposedTeamId]),
+      (team) => JSON.stringify([team, team.id === proposedTeamId, forcedTeamId]),
       (team) =>
         drawerRow(
           team,
           team.id === proposedTeamId,
+          forcedTeamId !== undefined && team.id !== forcedTeamId,
           () => {
             const at = performance.now();
             if (lastPick?.teamId === team.id && at - lastPick.at < SAME_CLICK_MS) {
@@ -843,8 +884,8 @@ function buildsDrawer(
   return {
     tab,
     element,
-    update: (teams, size, proposedTeamId) => {
-      shown = { teams, size, proposedTeamId };
+    update: (teams, size, proposedTeamId, forcedTeamId) => {
+      shown = { teams, size, proposedTeamId, forcedTeamId };
       fill();
     },
     putAway: () => {

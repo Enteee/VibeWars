@@ -1443,12 +1443,12 @@ export default {
   "teamLobby.presetVote": "Случаен готов отбор",
   "teamLobby.proposals": "Предложения",
   "teamLobby.proposeBuild": "Предложи {name}",
+  "teamLobby.proposeForced": "Предложи отбора, който току-що изгради",
   "teamLobby.proposed": "предложен",
   "teamLobby.proposerBuild": "Отборен билд на {name}",
   "teamLobby.search": "Търси в отборните си билдове…",
   "teamLobby.searchLabel": "Търси в отборните си билдове",
   "teamLobby.seatLabel": "{professions}: {holder}",
-  "teamLobby.seatsLine": "Свободните места се заемат от ботове, щом всеки играч има място.",
   "teamLobby.sitHere": "Седни тук",
   "teamLobby.soloStarting": "Започва…",
   "teamLobby.soloTitle": "Избери героя си",
@@ -1633,10 +1633,10 @@ export default {
   "tutorial.menu.arena.find":
     "Натисни Намери мач, за да се запишеш. Групата ти е едната страна: съотборник, влязъл чрез твоя линк за покана, заема място, а ботове играят останалите.",
   "tutorial.menu.arena.findDone": "Намери мач",
-  "tutorial.menu.arena.open": "Отвори Отборна арена от лентата.",
+  "tutorial.menu.arena.open": "Отвори Отборна арена и заведи току-що изградения си отбор в битка.",
   "tutorial.menu.arena.openDone": "Отвори Отборна арена",
   "tutorial.menu.arena.queue":
-    "Гласувай за отбора си, после вземи герой. Щом направиш и двете, групата ти влиза в опашката.",
+    "Избери героя, с когото искаш да играеш. Играта започва, щом всички изберат; свободните места се заемат от ботове.",
   "tutorial.menu.arena.queueDone": "Влез в опашката",
   "tutorial.menu.arena.signup":
     "Отвори Твоите отборни билдове и избери отбора, който направи, за да го предложиш.",
@@ -1645,58 +1645,37 @@ export default {
   "tutorial.menu.arena.size": "Задай размер на отбора 2v2. Срещат се само отбори с еднакъв размер.",
   "tutorial.menu.arena.sizeDone": "Избери 2v2",
   "tutorial.menu.arena.title": "Докажи отбора си в мач 2v2 на Отборна арена.",
-  "tutorial.menu.gotIt": "Разбрах",
-  "tutorial.menu.menu.characters":
-    "В „Герои“ създаваш и променяш с кого играеш: професия, умения и екипировка.",
-  "tutorial.menu.menu.rail":
-    "Това е главното меню. Отстрани са начините за игра: избери един, за да го отвориш.",
-  "tutorial.menu.menu.teams": "В „Отбори“ събираш герои в отбор за отборните битки.",
-  "tutorial.menu.menu.title": "За да продължиш, трябва да смениш специализацията си.",
+  "tutorial.menu.arena.voteFirst": "Първо гласувай за отбора си.",
   "tutorial.menu.skipAsk": "Да пропуснеш ли остатъка от обучението?",
-  "tutorial.menu.modes.gvg":
-    "GvG е гилдия срещу гилдия, 8 на 8, на Guild Hall Isle. Убий вражеския Лорд на гилдията, за да победиш, и пази своя жив.",
-  "tutorial.menu.modes.heroesAscent":
-    "Възход на героите е поредица от карти, 8 на 8, срещу отбори от твоя кръг. Победиш ли, минаваш на следващата карта, чак до Залата на героите; загубиш ли, започваш отначало.",
-  "tutorial.menu.modes.hostedGame":
-    "Игра с домакин е твоето собствено лоби: прати на приятели линка за покана и избери картата и размера на отбора. Ботове заемат всяко място, което никой не вземе.",
-  "tutorial.menu.modes.randomArena":
-    "Случайна арена е най-бързата битка: твоят собствен герой в отбор от непознати, 1v1, 2v2 или 4v4. Картата се тегли за теб и на всяко място е истински играч.",
-  "tutorial.menu.modes.teamArena":
-    "Отборна арена е твоята група и отборен билд срещу друг отбор, 2v2, 4v4 или 8v8, с размер по твой избор. Ботове заемат всяко свободно място, а всеки мач тегли своята карта.",
-  "tutorial.menu.modes.title": "Знай къде да се биеш.",
   "tutorial.menu.spec.attributes":
-    "Разпредели точките за атрибути. Всеки ранг засилва уменията на този атрибут.",
-  "tutorial.menu.spec.attributesDone": "Промени атрибут",
+    "Разпредели всички точки за атрибути: всеки ранг засилва уменията на този атрибут.",
+  "tutorial.menu.spec.attributesDone": "Разпредели всички точки за атрибути",
   "tutorial.menu.spec.gear":
     "Броня, руни и инсигнии: избери част на фигурата, после какво да сложиш на нея.",
   "tutorial.menu.spec.gearDone": "Смени част от екипировката",
+  "tutorial.menu.spec.lead":
+    "Това е главното меню. Отстрани са начините за игра и за изграждане на отбора ти.",
   "tutorial.menu.spec.new": "Направи свой герой: натисни „{newCharacter}“.",
   "tutorial.menu.spec.newDone": "Натисни „{newCharacter}“",
   "tutorial.menu.spec.open": "Отвори {characters}.",
   "tutorial.menu.spec.openDone": "Отвори {characters}",
   "tutorial.menu.spec.professions":
-    "Основната професия е това, което си: нейните умения и всичките ѝ атрибути, включително този, който има само тя ({warrior}: {strength}; {monk}: {divineFavor}). Втората добавя своите умения и другите си атрибути, но никога този специален: {warrior}/{monk} може да лекува с „{healingPrayers}“, но няма „{divineFavor}“.",
+    "Професиите ти определят уменията ти. Смени първата или втората си професия.",
   "tutorial.menu.spec.professionsDone": "Смени професия",
-  "tutorial.menu.spec.random":
-    "Това е твоят герой с етикет „{random}“: играта го изтегли за теб, готов за игра. Не можеш да го променяш, но „{reroll}“ тегли нов, а „{clone}“ ти дава копие за редактиране.",
   "tutorial.menu.spec.save": "Запази героя си, за да остане новият билд.",
   "tutorial.menu.spec.saveDone": "Запази",
   "tutorial.menu.spec.skills":
-    "Отвори група в списъка, после плъзни умение върху място в лентата си, за да го смениш.",
-  "tutorial.menu.spec.skillsDone": "Сложи умение в лентата",
+    "Тези 8 места са лентата ти с умения: уменията, които взимаш в битка. Избери умение за всяко място.",
+  "tutorial.menu.spec.skillsDone": "Запълни всички 8 места",
   "tutorial.menu.spec.title": "Смени специализацията си.",
   "tutorial.menu.spec.weapons": "Избери оръжие за оръжейния си комплект от списъка.",
   "tutorial.menu.spec.weaponsDone": "Смени оръжие",
-  "tutorial.menu.team.build":
-    "Името на член отваря билда му в редактора на билдове. Като се върнеш, промените ти остават, незапазени.",
   "tutorial.menu.team.character":
     "Плъзни героя си от „Моите герои“ върху член. Членът става негово копие.",
   "tutorial.menu.team.characterDone": "Сложи героя си в отбора",
   "tutorial.menu.team.characterTouch": "Докосни своя герой, после „Сложи тук“ на член на отбора.",
   "tutorial.menu.team.fill": "Дай билд на всеки член, докато в отбора не останат проблеми.",
   "tutorial.menu.team.fillDone": "Попълни отбора",
-  "tutorial.menu.team.members":
-    "Отборът винаги има толкова членове, колкото е размерът му. Никога не добавяш член: заменяш един.",
   "tutorial.menu.team.memberBack":
     "Това е билдът на този член. Натисни Назад, за да се върнеш към отбора си.",
   "tutorial.menu.team.new": "Сега направи нов отборен билд.",
@@ -1705,8 +1684,7 @@ export default {
   "tutorial.menu.team.sizeDone": "Размерът на отбора е 2v2",
   "tutorial.menu.team.open": "Отвори „Отбори“, където са отборните ти билдове.",
   "tutorial.menu.team.openDone": "Отвори „Отбори“",
-  "tutorial.menu.team.save":
-    "Запази отбора си. Запазването винаги го съхранява, а подсказката му назовава всичко, което още пречи да се играе с него.",
+  "tutorial.menu.team.save": "Запази отбора си.",
   "tutorial.menu.team.saveDone": "Запази",
   "tutorial.menu.team.title": "Изгради отбор, за да успееш.",
   "tutorial.heal.energy": "Синята лента е енергия. Уменията я харчат.",

@@ -1564,12 +1564,12 @@ export default {
   "teamLobby.presetVote": "Випадкова готова команда",
   "teamLobby.proposals": "Пропозиції",
   "teamLobby.proposeBuild": "Запропонувати {name}",
+  "teamLobby.proposeForced": "Запропонувати щойно зібрану команду",
   "teamLobby.proposed": "запропоновано",
   "teamLobby.proposerBuild": "Командний білд: {name}",
   "teamLobby.search": "Шукати у своїх командних білдах…",
   "teamLobby.searchLabel": "Шукати у своїх командних білдах",
   "teamLobby.seatLabel": "{professions}: {holder}",
-  "teamLobby.seatsLine": "Вільні місця займуть боти, щойно кожен гравець матиме місце.",
   "teamLobby.sitHere": "Сісти тут",
   "teamLobby.soloStarting": "Запуск…",
   "teamLobby.soloTitle": "Вибери персонажа",
@@ -1757,10 +1757,10 @@ export default {
   "tutorial.menu.arena.find":
     "Натисни Знайти матч, щоб записатися. Твоя група — одна сторона: товариш, що приєднався за твоїм посиланням-запрошенням, займе місце, а решту зіграють боти.",
   "tutorial.menu.arena.findDone": "Знайти матч",
-  "tutorial.menu.arena.open": "Відкрий Командну арену на панелі.",
+  "tutorial.menu.arena.open": "Відкрий Командну арену й поведи в бій щойно зібрану команду.",
   "tutorial.menu.arena.openDone": "Відкрий Командну арену",
   "tutorial.menu.arena.queue":
-    "Проголосуй за свою команду, потім візьми персонажа. Коли зробиш і те, і те, група стане в чергу.",
+    "Обери персонажа, за якого хочеш грати. Гра почнеться, щойно всі оберуть; вільні місця займуть боти.",
   "tutorial.menu.arena.queueDone": "Стань у чергу",
   "tutorial.menu.arena.signup":
     "Відкрий Твої командні білди й вибери створену команду, щоб запропонувати її.",
@@ -1770,50 +1770,30 @@ export default {
     "Встанови розмір команди 2v2. Зустрічаються лише команди однакового розміру.",
   "tutorial.menu.arena.sizeDone": "Вибери 2v2",
   "tutorial.menu.arena.title": "Доведи силу своєї команди в матчі 2v2 на Командній арені.",
-  "tutorial.menu.gotIt": "Зрозуміло",
-  "tutorial.menu.menu.characters":
-    "У «Персонажах» ти створюєш і змінюєш того, ким граєш: професію, навички та спорядження.",
-  "tutorial.menu.menu.rail":
-    "Це головне меню. Збоку — способи грати: обери один, щоб відкрити його.",
-  "tutorial.menu.menu.teams": "У «Командах» ти збираєш персонажів у команду для командних боїв.",
-  "tutorial.menu.menu.title": "Щоб іти далі, треба змінити спеціалізацію.",
+  "tutorial.menu.arena.voteFirst": "Спершу проголосуй за свою команду.",
   "tutorial.menu.skipAsk": "Пропустити решту навчання?",
-  "tutorial.menu.modes.gvg":
-    "GvG — це гільдія проти гільдії, 8 на 8, на Guild Hall Isle. Убий ворожого Лорда гільдії, щоб перемогти, і збережи свого живим.",
-  "tutorial.menu.modes.heroesAscent":
-    "Сходження героїв — це низка мап, 8 на 8, проти команд твого раунду. Переможеш — переходиш на наступну мапу, аж до Залу героїв; програєш — починаєш спочатку.",
-  "tutorial.menu.modes.hostedGame":
-    "Власна гра — це твоє власне лобі: надішли друзям посилання-запрошення та обери мапу й розмір команди. Боти займають кожне місце, яке ніхто не взяв.",
-  "tutorial.menu.modes.randomArena":
-    "Випадкова арена — найшвидший бій: твій власний персонаж у команді з незнайомцями, 1v1, 2v2 або 4v4. Мапа випадає навмання, і на кожному місці живий гравець.",
-  "tutorial.menu.modes.teamArena":
-    "Командна арена — це твоя група й командний білд проти іншої команди, 2v2, 4v4 або 8v8, розмір обираєш ти. Боти займають кожне вільне місце, а кожен матч розігрує свою мапу.",
-  "tutorial.menu.modes.title": "Знай, де битися.",
   "tutorial.menu.spec.attributes":
-    "Розподіли очки атрибутів. Кожен ранг посилює навички цього атрибута.",
-  "tutorial.menu.spec.attributesDone": "Зміни атрибут",
+    "Розподіли всі очки атрибутів: кожен ранг посилює навички цього атрибута.",
+  "tutorial.menu.spec.attributesDone": "Розподіли всі очки атрибутів",
   "tutorial.menu.spec.gear":
     "Броня, руни й відзнаки: вибери частину на фігурі, потім що на неї вдягнути.",
   "tutorial.menu.spec.gearDone": "Зміни частину спорядження",
+  "tutorial.menu.spec.lead": "Це головне меню. Збоку — способи грати й зібрати свою команду.",
   "tutorial.menu.spec.new": "Створи свого: натисни «{newCharacter}».",
   "tutorial.menu.spec.newDone": "Натисни «{newCharacter}»",
   "tutorial.menu.spec.open": "Відкрий {characters}.",
   "tutorial.menu.spec.openDone": "Відкрий {characters}",
   "tutorial.menu.spec.professions":
-    "Основна професія — це те, ким ти є: її навички й усі її атрибути, зокрема той, що є лише в неї ({warrior}: {strength}; {monk}: {divineFavor}). Додаткова додає свої навички й інші атрибути, але ніколи не той особливий: {warrior}/{monk} може лікувати через «{healingPrayers}», але «{divineFavor}» у нього немає.",
+    "Професії визначають твої навички. Зміни першу чи другу професію.",
   "tutorial.menu.spec.professionsDone": "Зміни професію",
-  "tutorial.menu.spec.random":
-    "Це твій персонаж із позначкою «{random}»: гра випадково зібрала його для тебе, він готовий до гри. Змінити його не можна, але «{reroll}» збере нового, а «{clone}» дасть копію для редагування.",
   "tutorial.menu.spec.save": "Збережи персонажа, щоб новий білд залишився.",
   "tutorial.menu.spec.saveDone": "Зберегти",
   "tutorial.menu.spec.skills":
-    "Відкрий групу в списку, потім перетягни навичку на місце в панелі, щоб замінити її.",
-  "tutorial.menu.spec.skillsDone": "Постав навичку на панель",
+    "Ці 8 комірок — твоя панель навичок: навички, які ти береш у бій. Обери навичку для кожної комірки.",
+  "tutorial.menu.spec.skillsDone": "Заповни всі 8 комірок",
   "tutorial.menu.spec.title": "Зміни спеціалізацію.",
   "tutorial.menu.spec.weapons": "Вибери зі списку зброю для свого набору зброї.",
   "tutorial.menu.spec.weaponsDone": "Зміни зброю",
-  "tutorial.menu.team.build":
-    "Ім'я учасника відкриває його білд у редакторі білдів. Коли повернешся, зміни залишаться незбереженими.",
   "tutorial.menu.team.character":
     "Перетягни свого персонажа з «Мої персонажі» на учасника. Учасник стане його копією.",
   "tutorial.menu.team.characterDone": "Постав персонажа в команду",
@@ -1821,8 +1801,6 @@ export default {
     "Торкнися свого персонажа, потім «Поставити сюди» біля учасника.",
   "tutorial.menu.team.fill": "Дай білд кожному учаснику, доки в команди не залишиться проблем.",
   "tutorial.menu.team.fillDone": "Заповни команду",
-  "tutorial.menu.team.members":
-    "У команді завжди стільки учасників, який її розмір. Учасника не додають: його замінюють.",
   "tutorial.menu.team.memberBack":
     "Це білд цього учасника. Натисни «Назад», щоб повернутися до команди.",
   "tutorial.menu.team.new": "Тепер створи новий командний білд.",
@@ -1831,8 +1809,7 @@ export default {
   "tutorial.menu.team.sizeDone": "Розмір команди 2v2",
   "tutorial.menu.team.open": "Відкрий «Команди», де твої командні білди.",
   "tutorial.menu.team.openDone": "Відкрий «Команди»",
-  "tutorial.menu.team.save":
-    "Збережи команду. Збереження завжди її записує, а підказка називає все, що ще заважає нею грати.",
+  "tutorial.menu.team.save": "Збережи свою команду.",
   "tutorial.menu.team.saveDone": "Зберегти",
   "tutorial.menu.team.title": "Збери команду, щоб перемагати.",
   "tutorial.heal.energy": "Синя смуга — це енергія. Навички її витрачають.",

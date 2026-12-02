@@ -1436,12 +1436,12 @@ export default {
   "teamLobby.presetVote": "تیم آمادهٔ تصادفی",
   "teamLobby.proposals": "پیشنهادها",
   "teamLobby.proposeBuild": "پیشنهاد {name}",
+  "teamLobby.proposeForced": "پیشنهاد تیمی که تازه ساختی",
   "teamLobby.proposed": "پیشنهاد شد",
   "teamLobby.proposerBuild": "بیلد تیمی {name}",
   "teamLobby.search": "جستجوی بیلدهای تیمی‌ات…",
   "teamLobby.searchLabel": "جستجوی بیلدهای تیمی‌ات",
   "teamLobby.seatLabel": "{professions}: {holder}",
-  "teamLobby.seatsLine": "وقتی هر بازیکن جایی گرفت، جاهای خالی با بات‌ها پر می‌شوند.",
   "teamLobby.sitHere": "اینجا بنشین",
   "teamLobby.soloStarting": "در حال شروع…",
   "teamLobby.soloTitle": "شخصیتت را انتخاب کن",
@@ -1623,10 +1623,10 @@ export default {
   "tutorial.menu.arena.find":
     "برای ثبت‌نام، یافتن مسابقه را بزن. گروه تو یک طرف است: هم‌تیمی‌ای که با لینک دعوت تو بیاید یک جایگاه می‌گیرد و بات‌ها بقیه را بازی می‌کنند.",
   "tutorial.menu.arena.findDone": "یافتن مسابقه",
-  "tutorial.menu.arena.open": "آرنای تیمی را از نوار باز کن.",
+  "tutorial.menu.arena.open": "آرنای تیمی را باز کن و تیمی را که تازه ساختی به نبرد ببر.",
   "tutorial.menu.arena.openDone": "آرنای تیمی را باز کن",
   "tutorial.menu.arena.queue":
-    "به تیمت رأی بده، بعد یک شخصیت بردار. وقتی هر دو انجام شد، گروهت در صف قرار می‌گیرد.",
+    "شخصیتی را که می‌خواهی بازی کنی انتخاب کن. بازی به محض اینکه همه انتخاب کردند شروع می‌شود؛ جاهای خالی با بات‌ها پر می‌شوند.",
   "tutorial.menu.arena.queueDone": "وارد صف شو",
   "tutorial.menu.arena.signup":
     "بیلدهای تیمی تو را باز کن و تیمی را که ساختی انتخاب کن تا پیشنهادش بدهی.",
@@ -1636,59 +1636,36 @@ export default {
     "اندازهٔ تیم را روی 2v2 بگذار. فقط تیم‌های هم‌اندازه با هم روبه‌رو می‌شوند.",
   "tutorial.menu.arena.sizeDone": "2v2 را انتخاب کن",
   "tutorial.menu.arena.title": "تیمت را در یک مسابقهٔ 2v2 آرنای تیمی ثابت کن.",
-  "tutorial.menu.gotIt": "فهمیدم",
-  "tutorial.menu.menu.characters":
-    "در «شخصیت‌ها» کسی را که با او بازی می‌کنی می‌سازی و تغییر می‌دهی: حرفه، مهارت‌ها و تجهیزات.",
-  "tutorial.menu.menu.rail":
-    "این منوی اصلی است. در کنار، راه‌های بازی هست: یکی را برگزین تا باز شود.",
-  "tutorial.menu.menu.teams":
-    "در «تیم‌ها» شخصیت‌ها را برای نبردهای تیمی در یک تیم کنار هم می‌گذاری.",
-  "tutorial.menu.menu.title": "برای ادامه، باید تخصصت را عوض کنی.",
+  "tutorial.menu.arena.voteFirst": "اول به تیمت رأی بده.",
   "tutorial.menu.skipAsk": "بقیهٔ آموزش رد شود؟",
-  "tutorial.menu.modes.gvg":
-    "GvG انجمن در برابر انجمن است، 8 به 8، در Guild Hall Isle. ارباب انجمن دشمن را بکش تا ببری، و ارباب خودت را زنده نگه دار.",
-  "tutorial.menu.modes.heroesAscent":
-    "عروج قهرمانان رشته‌ای از نقشه‌هاست، 8 به 8، در برابر تیم‌های هم‌دور تو. اگر ببری به نقشهٔ بعدی می‌روی، تا تالار قهرمانان؛ اگر ببازی از نو شروع می‌کنی.",
-  "tutorial.menu.modes.hostedGame":
-    "بازی میزبانی‌شده لابی خود توست: لینک دعوت را برای دوستانت بفرست و نقشه و اندازهٔ تیم را برگزین. بات‌ها هر جایی را که کسی نگیرد بازی می‌کنند.",
-  "tutorial.menu.modes.randomArena":
-    "آرنای تصادفی سریع‌ترین نبرد است: شخصیت خودت، در تیمی از غریبه‌ها، 1v1، 2v2 یا 4v4. نقشه برایت قرعه‌کشی می‌شود و هر جا یک بازیکن واقعی است.",
-  "tutorial.menu.modes.teamArena":
-    "آرنای تیمی گروه تو و یک بیلد تیمی در برابر تیمی دیگر است، 2v2، 4v4 یا 8v8، به اندازه‌ای که خودت برگزینی. بات‌ها هر جای خالی را می‌گیرند، و هر مسابقه نقشهٔ خودش را قرعه می‌کشد.",
-  "tutorial.menu.modes.title": "بدان کجا بجنگی.",
   "tutorial.menu.spec.attributes":
-    "امتیازهای ویژگی‌ات را خرج کن. هر رتبه مهارت‌های آن ویژگی را قوی‌تر می‌کند.",
-  "tutorial.menu.spec.attributesDone": "یک ویژگی را تغییر بده",
+    "همهٔ امتیازهای ویژگی‌ات را خرج کن: هر رتبه مهارت‌های آن ویژگی را قوی‌تر می‌کند.",
+  "tutorial.menu.spec.attributesDone": "همهٔ امتیازهای ویژگی را خرج کن",
   "tutorial.menu.spec.gear":
     "زره، رون‌ها و نشان‌ها: تکه‌ای را روی پیکر انتخاب کن، بعد آنچه رویش می‌رود.",
   "tutorial.menu.spec.gearDone": "یک تکه از تجهیزات را عوض کن",
+  "tutorial.menu.spec.lead": "این منوی اصلی است. در کنار، راه‌های بازی کردن و ساختن تیمت هست.",
   "tutorial.menu.spec.new": "شخصیت خودت را بساز: «{newCharacter}» را بزن.",
   "tutorial.menu.spec.newDone": "«{newCharacter}» را بزن",
   "tutorial.menu.spec.open": "{characters} را باز کن.",
   "tutorial.menu.spec.openDone": "{characters} را باز کن",
   "tutorial.menu.spec.professions":
-    "حرفهٔ اصلی‌ات همان چیزی است که هستی: مهارت‌هایش و همهٔ ویژگی‌هایش، از جمله ویژگی‌ای که فقط خودش دارد ({warrior}: {strength}؛ {monk}: {divineFavor}). حرفهٔ دوم مهارت‌ها و ویژگی‌های دیگرش را اضافه می‌کند، هرگز آن ویژگی خاص را: یک {warrior}/{monk} می‌تواند با «{healingPrayers}» درمان کند، اما «{divineFavor}» ندارد.",
+    "حرفه‌هایت مهارت‌هایت را تعیین می‌کنند. حرفهٔ اول یا دومت را عوض کن.",
   "tutorial.menu.spec.professionsDone": "یک حرفه را عوض کن",
-  "tutorial.menu.spec.random":
-    "این شخصیتِ «{random}» توست: بازی آن را برایت به‌طور تصادفی ساخته، آمادهٔ بازی. نمی‌توانی تغییرش بدهی، اما «{reroll}» یکی تازه می‌سازد و «{clone}» نسخه‌ای برای ویرایش به تو می‌دهد.",
   "tutorial.menu.spec.save": "شخصیتت را ذخیره کن تا بیلد تازه بماند.",
   "tutorial.menu.spec.saveDone": "ذخیره",
   "tutorial.menu.spec.skills":
-    "یک گروه را در فهرست باز کن، سپس مهارتی را روی یک جای نوارت بکش تا جایگزین شود.",
-  "tutorial.menu.spec.skillsDone": "یک مهارت روی نوارت بگذار",
+    "این 8 خانه نوار مهارت توست: مهارت‌هایی که به نبرد می‌بری. برای هر خانه یک مهارت انتخاب کن.",
+  "tutorial.menu.spec.skillsDone": "هر 8 خانه را پر کن",
   "tutorial.menu.spec.title": "تخصصت را عوض کن.",
   "tutorial.menu.spec.weapons": "از فهرست سلاحی برای ست سلاحت انتخاب کن.",
   "tutorial.menu.spec.weaponsDone": "یک سلاح را عوض کن",
-  "tutorial.menu.team.build":
-    "نام هر عضو بیلدش را در ویرایشگر بیلد باز می‌کند. وقتی برگردی، تغییراتت می‌مانند، ذخیره‌نشده.",
   "tutorial.menu.team.character":
     "شخصیتت را از «شخصیت‌های من» روی یک عضو بکش. آن عضو کپی‌ای از آن می‌شود.",
   "tutorial.menu.team.characterDone": "شخصیتت را در تیم بگذار",
   "tutorial.menu.team.characterTouch": "روی شخصیتت بزن، بعد روی «اینجا بگذار» کنار یک عضو.",
   "tutorial.menu.team.fill": "به هر عضو یک بیلد بده، تا تیم دیگر هیچ مشکلی نداشته باشد.",
   "tutorial.menu.team.fillDone": "تیم را کامل کن",
-  "tutorial.menu.team.members":
-    "یک تیم همیشه به اندازهٔ خودش عضو دارد. هرگز عضوی اضافه نمی‌کنی: یکی را جایگزین می‌کنی.",
   "tutorial.menu.team.memberBack": "این بیلد همان عضو است. بازگشت را بزن تا به تیمت برگردی.",
   "tutorial.menu.team.new": "حالا یک بیلد تیمی جدید بساز.",
   "tutorial.menu.team.newDone": "یک تیم دونفره شروع کن",
@@ -1696,8 +1673,7 @@ export default {
   "tutorial.menu.team.sizeDone": "اندازهٔ تیم 2v2 است",
   "tutorial.menu.team.open": "«تیم‌ها» را باز کن، جایی که بیلدهای تیمی‌ات هستند.",
   "tutorial.menu.team.openDone": "«تیم‌ها» را باز کن",
-  "tutorial.menu.team.save":
-    "تیمت را ذخیره کن. ذخیره همیشه تیم را نگه می‌دارد و راهنمایش هر چیزی را که هنوز مانع بازی با آن است نام می‌برد.",
+  "tutorial.menu.team.save": "تیمت را ذخیره کن.",
   "tutorial.menu.team.saveDone": "ذخیره",
   "tutorial.menu.team.title": "برای موفقیت یک تیم بساز.",
   "tutorial.heal.energy": "آن نوار آبی انرژی است. مهارت‌ها آن را خرج می‌کنند.",

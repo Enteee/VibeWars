@@ -1567,12 +1567,12 @@ export default {
   "teamLobby.presetVote": "Losowa gotowa drużyna",
   "teamLobby.proposals": "Propozycje",
   "teamLobby.proposeBuild": "Zaproponuj {name}",
+  "teamLobby.proposeForced": "Zaproponuj drużynę, którą właśnie zbudowałeś",
   "teamLobby.proposed": "zaproponowano",
   "teamLobby.proposerBuild": "Build drużyny: {name}",
   "teamLobby.search": "Szukaj w buildach drużyn…",
   "teamLobby.searchLabel": "Szukaj w buildach drużyn",
   "teamLobby.seatLabel": "{professions}: {holder}",
-  "teamLobby.seatsLine": "Wolne miejsca zajmą boty, gdy każdy gracz będzie miał miejsce.",
   "teamLobby.sitHere": "Usiądź tu",
   "teamLobby.soloStarting": "Rozpoczynanie…",
   "teamLobby.soloTitle": "Wybierz postać",
@@ -1759,10 +1759,11 @@ export default {
   "tutorial.menu.arena.find":
     "Naciśnij Znajdź mecz, aby się zapisać. Twoja grupa to jedna strona: kompan, który dołączy przez twój link z zaproszeniem, zajmie miejsce, a resztę zagrają boty.",
   "tutorial.menu.arena.findDone": "Znajdź mecz",
-  "tutorial.menu.arena.open": "Otwórz Arenę drużynową na pasku.",
+  "tutorial.menu.arena.open":
+    "Otwórz Arenę drużynową i zabierz do walki drużynę, którą właśnie zbudowałeś.",
   "tutorial.menu.arena.openDone": "Otwórz Arenę drużynową",
   "tutorial.menu.arena.queue":
-    "Zagłosuj na swoją drużynę, potem weź postać. Gdy zrobisz jedno i drugie, twoja grupa trafi do kolejki.",
+    "Wybierz postać, którą chcesz grać. Gra zaczyna się, gdy wszyscy wybiorą; wolne miejsca zajmą boty.",
   "tutorial.menu.arena.queueDone": "Dołącz do kolejki",
   "tutorial.menu.arena.signup":
     "Otwórz Twoje buildy drużyn i wybierz utworzoną drużynę, aby ją zaproponować.",
@@ -1772,58 +1773,36 @@ export default {
     "Ustaw rozmiar drużyny na 2v2. Spotykają się tylko drużyny tego samego rozmiaru.",
   "tutorial.menu.arena.sizeDone": "Wybierz 2v2",
   "tutorial.menu.arena.title": "Sprawdź swoją drużynę w meczu 2v2 na Arenie drużynowej.",
-  "tutorial.menu.gotIt": "Rozumiem",
-  "tutorial.menu.menu.characters":
-    "W Postaciach tworzysz i zmieniasz, kim grasz: profesję, umiejętności i ekwipunek.",
-  "tutorial.menu.menu.rail":
-    "To jest menu główne. Z boku są sposoby gry: wybierz jeden, aby go otworzyć.",
-  "tutorial.menu.menu.teams": "W Drużynach łączysz postacie w drużynę do walk drużynowych.",
-  "tutorial.menu.menu.title": "Aby iść dalej, musisz zmienić swoją specjalizację.",
+  "tutorial.menu.arena.voteFirst": "Najpierw zagłosuj na swoją drużynę.",
   "tutorial.menu.skipAsk": "Pominąć resztę samouczka?",
-  "tutorial.menu.modes.gvg":
-    "GvG to gildia przeciw gildii, 8 na 8, na Wyspie Siedziby Gildii. Zabij wrogiego Lorda Gildii, by wygrać, i utrzymaj swojego przy życiu.",
-  "tutorial.menu.modes.heroesAscent":
-    "Szczyt Bohaterów to seria map, 8 na 8, przeciw drużynom z twojej rundy. Gdy wygrasz, przechodzisz na następną mapę, aż do Sali Bohaterów; gdy przegrasz, zaczynasz od nowa.",
-  "tutorial.menu.modes.hostedGame":
-    "Gra prywatna to twoje własne lobby: wyślij znajomym link z zaproszeniem i wybierz mapę oraz rozmiar drużyny. Boty grają na każdym miejscu, którego nikt nie zajmie.",
-  "tutorial.menu.modes.randomArena":
-    "Arena losowa to najszybsza walka: twoja własna postać w drużynie z nieznajomymi, 1v1, 2v2 lub 4v4. Mapa jest losowana za ciebie, a każde miejsce to prawdziwy gracz.",
-  "tutorial.menu.modes.teamArena":
-    "Arena drużynowa to twoja grupa i build drużyny przeciw innej drużynie, 2v2, 4v4 lub 8v8, w wybranym przez ciebie rozmiarze. Boty zajmują każde wolne miejsce, a każdy mecz losuje swoją mapę.",
-  "tutorial.menu.modes.title": "Wiedz, gdzie walczyć.",
   "tutorial.menu.spec.attributes":
-    "Rozdaj punkty atrybutów. Każda ranga wzmacnia umiejętności tego atrybutu.",
-  "tutorial.menu.spec.attributesDone": "Zmień atrybut",
+    "Rozdaj wszystkie punkty atrybutów: każda ranga wzmacnia umiejętności tego atrybutu.",
+  "tutorial.menu.spec.attributesDone": "Rozdaj wszystkie punkty atrybutów",
   "tutorial.menu.spec.gear":
     "Pancerz, runy i insygnia: wybierz część na postaci, potem co na nią trafi.",
   "tutorial.menu.spec.gearDone": "Zmień część ekwipunku",
+  "tutorial.menu.spec.lead": "To jest menu główne. Z boku są sposoby gry i budowania drużyny.",
   "tutorial.menu.spec.new": "Stwórz własną: naciśnij „{newCharacter}”.",
   "tutorial.menu.spec.newDone": "Naciśnij „{newCharacter}”",
   "tutorial.menu.spec.open": "Otwórz {characters}.",
   "tutorial.menu.spec.openDone": "Otwórz {characters}",
   "tutorial.menu.spec.professions":
-    "Główna profesja to to, kim jesteś: jej umiejętności i wszystkie jej atrybuty, łącznie z tym, który ma tylko ona ({warrior}: {strength}; {monk}: {divineFavor}). Druga dodaje swoje umiejętności i pozostałe atrybuty, nigdy ten szczególny: {warrior}/{monk} może leczyć atrybutem „{healingPrayers}”, ale nie ma „{divineFavor}”.",
+    "Twoje profesje decydują o umiejętnościach. Zmień pierwszą lub drugą profesję.",
   "tutorial.menu.spec.professionsDone": "Zmień profesję",
-  "tutorial.menu.spec.random":
-    "To twoja postać z etykietą „{random}”: gra wylosowała ją dla ciebie, gotową do gry. Nie możesz jej zmienić, ale „{reroll}” losuje nową, a „{clone}” daje ci kopię do edycji.",
   "tutorial.menu.spec.save": "Zapisz postać, by zachować nowy build.",
   "tutorial.menu.spec.saveDone": "Zapisz",
   "tutorial.menu.spec.skills":
-    "Otwórz grupę na liście, a potem przeciągnij umiejętność na miejsce na pasku, żeby ją podmienić.",
-  "tutorial.menu.spec.skillsDone": "Daj umiejętność na pasek",
+    "Tych 8 miejsc to twój pasek umiejętności: umiejętności, które zabierasz do walki. Wybierz umiejętność do każdego miejsca.",
+  "tutorial.menu.spec.skillsDone": "Wypełnij wszystkie 8 miejsc",
   "tutorial.menu.spec.title": "Zmień swoją specjalizację.",
   "tutorial.menu.spec.weapons": "Wybierz z listy broń do swojego zestawu broni.",
   "tutorial.menu.spec.weaponsDone": "Zmień broń",
-  "tutorial.menu.team.build":
-    "Imię członka otwiera jego build w edytorze buildów. Po powrocie zmiany zostają, niezapisane.",
   "tutorial.menu.team.character":
     "Przeciągnij swoją postać z Moje postacie na członka. Członek staje się jej kopią.",
   "tutorial.menu.team.characterDone": "Wstaw swoją postać do drużyny",
   "tutorial.menu.team.characterTouch": "Stuknij swoją postać, a potem Wstaw tutaj przy członku.",
   "tutorial.menu.team.fill": "Daj każdemu członkowi build, aż drużynie nie zostaną żadne problemy.",
   "tutorial.menu.team.fillDone": "Uzupełnij drużynę",
-  "tutorial.menu.team.members":
-    "Drużyna zawsze ma tylu członków, ile wynosi jej rozmiar. Nigdy nie dodajesz członka: zastępujesz jednego.",
   "tutorial.menu.team.memberBack": "To build tego członka. Naciśnij Wstecz, aby wrócić do drużyny.",
   "tutorial.menu.team.new": "Teraz utwórz nowy build drużyny.",
   "tutorial.menu.team.newDone": "Zacznij drużynę 2-osobową",
@@ -1831,8 +1810,7 @@ export default {
   "tutorial.menu.team.sizeDone": "Rozmiar drużyny to 2v2",
   "tutorial.menu.team.open": "Otwórz Drużyny, gdzie są twoje buildy drużyn.",
   "tutorial.menu.team.openDone": "Otwórz Drużyny",
-  "tutorial.menu.team.save":
-    "Zapisz swoją drużynę. Zapisz zawsze ją zachowuje, a jego podpowiedź wskazuje wszystko, co wciąż nie pozwala nią grać.",
+  "tutorial.menu.team.save": "Zapisz swoją drużynę.",
   "tutorial.menu.team.saveDone": "Zapisz",
   "tutorial.menu.team.title": "Zbuduj drużynę, by odnieść sukces.",
   "tutorial.heal.energy": "Ten niebieski pasek to energia. Umiejętności ją zużywają.",

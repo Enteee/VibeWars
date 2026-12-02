@@ -1461,13 +1461,12 @@ export default {
   "teamLobby.presetVote": "Zufälliges vorgefertigtes Team",
   "teamLobby.proposals": "Vorschläge",
   "teamLobby.proposeBuild": "{name} vorschlagen",
+  "teamLobby.proposeForced": "Das gerade gebaute Team vorschlagen",
   "teamLobby.proposed": "vorgeschlagen",
   "teamLobby.proposerBuild": "Team-Build von {name}",
   "teamLobby.search": "Deine Team-Builds suchen…",
   "teamLobby.searchLabel": "Deine Team-Builds suchen",
   "teamLobby.seatLabel": "{professions}: {holder}",
-  "teamLobby.seatsLine":
-    "Freie Plätze werden mit Bots besetzt, sobald jeder Spieler einen Platz hat.",
   "teamLobby.sitHere": "Hier setzen",
   "teamLobby.soloStarting": "Startet…",
   "teamLobby.soloTitle": "Wähle deinen Charakter",
@@ -1656,10 +1655,11 @@ export default {
   "tutorial.menu.arena.find":
     "Drück Match suchen, um dich anzumelden. Deine Gruppe ist eine Seite: Wer über deinen Einladungslink beitritt, nimmt einen Platz, Bots spielen den Rest.",
   "tutorial.menu.arena.findDone": "Match suchen",
-  "tutorial.menu.arena.open": "Öffne die Teamarena in der Leiste.",
+  "tutorial.menu.arena.open":
+    "Öffne die Teamarena und führ dein gerade gebautes Team in den Kampf.",
   "tutorial.menu.arena.openDone": "Öffne die Teamarena",
   "tutorial.menu.arena.queue":
-    "Stimm für dein Team, dann nimm einen Charakter. Sobald beides erledigt ist, steht deine Gruppe in der Warteschlange.",
+    "Wähle den Charakter, den du spielen willst. Das Spiel startet, sobald alle gewählt haben; freie Plätze werden mit Bots besetzt.",
   "tutorial.menu.arena.queueDone": "Tritt der Warteschlange bei",
   "tutorial.menu.arena.signup":
     "Öffne Deine Team-Builds und wähle das Team, das du gebaut hast, um es vorzuschlagen.",
@@ -1669,51 +1669,31 @@ export default {
     "Stell die Teamgröße auf 2v2. Nur Teams gleicher Größe treffen aufeinander.",
   "tutorial.menu.arena.sizeDone": "Wähle 2v2",
   "tutorial.menu.arena.title": "Beweise dein Team in einem 2v2-Match der Teamarena.",
-  "tutorial.menu.gotIt": "Verstanden",
-  "tutorial.menu.menu.characters":
-    "Unter Charaktere erstellst und änderst du, wen du spielst: Beruf, Fertigkeiten und Ausrüstung.",
-  "tutorial.menu.menu.rail":
-    "Das ist das Hauptmenü. An der Seite stehen die Spielarten: Wähle eine, um sie zu öffnen.",
-  "tutorial.menu.menu.teams":
-    "Unter Teams stellst du Charaktere zu einem Team für die Teamkämpfe zusammen.",
-  "tutorial.menu.menu.title": "Um weiterzukommen, musst du deine Spezialisierung ändern.",
+  "tutorial.menu.arena.voteFirst": "Stimm zuerst für dein Team.",
   "tutorial.menu.skipAsk": "Den Rest des Tutorials überspringen?",
-  "tutorial.menu.modes.gvg":
-    "GvG ist Gilde gegen Gilde, 8 gegen 8, auf der Gildenhallen-Insel. Töte den gegnerischen Gildenlord, um zu gewinnen, und halte deinen am Leben.",
-  "tutorial.menu.modes.heroesAscent":
-    "Aufstieg der Helden ist eine Folge von Karten, 8 gegen 8, gegen Teams in deiner Runde. Gewinnst du, geht es weiter zur nächsten Karte, bis hinauf zur Halle der Helden; verlierst du, fängst du von vorn an.",
-  "tutorial.menu.modes.hostedGame":
-    "Ein Gehostetes Spiel ist deine eigene Lobby: Schick Freunden den Einladungslink und wähle Karte und Teamgröße. Bots spielen jeden Platz, den niemand nimmt.",
-  "tutorial.menu.modes.randomArena":
-    "Die Zufallsarena ist der schnellste Kampf: dein eigener Charakter in einem Team aus Fremden, 1v1, 2v2 oder 4v4. Die Karte wird für dich ausgelost, und jeder Platz ist ein echter Spieler.",
-  "tutorial.menu.modes.teamArena":
-    "Die Teamarena ist deine Gruppe mit einem Team-Build gegen ein anderes Team, 2v2, 4v4 oder 8v8, in der Größe deiner Wahl. Bots übernehmen jeden freien Platz, und jedes Match lost seine Karte aus.",
-  "tutorial.menu.modes.title": "Wisse, wo du kämpfst.",
   "tutorial.menu.spec.attributes":
-    "Verteile deine Attributpunkte. Jeder Rang stärkt die Fertigkeiten dieses Attributs.",
-  "tutorial.menu.spec.attributesDone": "Ändere ein Attribut",
+    "Verteile alle Attributpunkte: Jeder Rang stärkt die Fertigkeiten dieses Attributs.",
+  "tutorial.menu.spec.attributesDone": "Verteile alle Attributpunkte",
   "tutorial.menu.spec.gear":
     "Rüstung, Runen und Insignien: Wähle ein Teil an der Figur, dann, was darauf kommt.",
   "tutorial.menu.spec.gearDone": "Ändere ein Ausrüstungsteil",
+  "tutorial.menu.spec.lead":
+    "Das ist das Hauptmenü. An der Seite geht es zum Spielen und zum Bau deines Teams.",
   "tutorial.menu.spec.new": "Bau dir deinen eigenen: Drücke „{newCharacter}“.",
   "tutorial.menu.spec.newDone": "Drücke „{newCharacter}“",
   "tutorial.menu.spec.open": "Öffne {characters}.",
   "tutorial.menu.spec.openDone": "Öffne {characters}",
   "tutorial.menu.spec.professions":
-    "Deine Primärklasse ist, was du bist: ihre Fertigkeiten und alle ihre Attribute, auch das, das nur sie hat ({warrior}: {strength}; {monk}: {divineFavor}). Deine Sekundärklasse bringt ihre Fertigkeiten und ihre übrigen Attribute mit, nie dieses besondere: Ein {warrior}/{monk} kann mit „{healingPrayers}“ heilen, hat aber keine „{divineFavor}“.",
+    "Deine Klassen bestimmen deine Fertigkeiten. Wechsle deine Primär- oder Sekundärklasse.",
   "tutorial.menu.spec.professionsDone": "Wechsle eine Klasse",
-  "tutorial.menu.spec.random":
-    "Das ist dein Charakter mit der Marke „{random}“: Das Spiel hat ihn für dich ausgewürfelt, spielbereit. Ändern kannst du ihn nicht, aber „{reroll}“ würfelt einen neuen aus und „{clone}“ gibt dir eine Kopie zum Bearbeiten.",
   "tutorial.menu.spec.save": "Speichere deinen Charakter, um den neuen Build zu behalten.",
   "tutorial.menu.spec.saveDone": "Speichern",
   "tutorial.menu.spec.skills":
-    "Öffne eine Gruppe in der Liste und zieh dann eine Fertigkeit auf einen Platz deiner Leiste, um sie einzuwechseln.",
-  "tutorial.menu.spec.skillsDone": "Lege eine Fertigkeit auf deine Leiste",
+    "Diese 8 Plätze sind deine Fertigkeitenleiste: die Fertigkeiten, die du in den Kampf mitnimmst. Wähle für jeden Platz eine Fertigkeit.",
+  "tutorial.menu.spec.skillsDone": "Belege alle 8 Plätze",
   "tutorial.menu.spec.title": "Ändere deine Spezialisierung.",
   "tutorial.menu.spec.weapons": "Wähle aus der Liste eine Waffe für dein Waffenset.",
   "tutorial.menu.spec.weaponsDone": "Ändere eine Waffe",
-  "tutorial.menu.team.build":
-    "Der Name eines Mitglieds öffnet seinen Build im Build-Editor. Beim Zurückkehren bleibt, was du geändert hast, ungespeichert.",
   "tutorial.menu.team.character":
     "Zieh deinen Charakter aus Meine Charaktere auf ein Mitglied. Das Mitglied wird eine Kopie davon.",
   "tutorial.menu.team.characterDone": "Setz deinen Charakter ins Team",
@@ -1722,8 +1702,6 @@ export default {
   "tutorial.menu.team.fill":
     "Gib jedem Mitglied einen Build, bis das Team keine Probleme mehr hat.",
   "tutorial.menu.team.fillDone": "Füll das Team",
-  "tutorial.menu.team.members":
-    "Ein Team hat immer so viele Mitglieder wie seine Größe. Du fügst nie ein Mitglied hinzu: Du ersetzt eines.",
   "tutorial.menu.team.memberBack":
     "Das ist der Build dieses Mitglieds. Mit Zurück kommst du zu deinem Team.",
   "tutorial.menu.team.new": "Erstelle jetzt einen neuen Team-Build.",
@@ -1732,8 +1710,7 @@ export default {
   "tutorial.menu.team.sizeDone": "Teamgröße ist 2v2",
   "tutorial.menu.team.open": "Öffne Teams, wo deine Team-Builds sind.",
   "tutorial.menu.team.openDone": "Öffne Teams",
-  "tutorial.menu.team.save":
-    "Speichere dein Team. Speichern sichert es immer, und der Hinweis nennt alles, was das Team noch am Spielen hindert.",
+  "tutorial.menu.team.save": "Speichere dein Team.",
   "tutorial.menu.team.saveDone": "Speichern",
   "tutorial.menu.team.title": "Bau ein Team, um erfolgreich zu sein.",
   "tutorial.heal.energy": "Der blaue Balken ist Energie. Fertigkeiten verbrauchen sie.",

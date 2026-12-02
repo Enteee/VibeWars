@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 
+import { accessibleAttributeIds } from "@vibewars/game-core";
+
+import { remainingPoints } from "../build-points.js";
 import { newCharacter } from "../ui/build-editor.js";
 import type { StoredCharacter, StoredTeam, TeamCharacter } from "../storage/schema.js";
 import { teamCharacter, teamOf } from "../ui/team-builder.js";
@@ -12,10 +15,10 @@ import {
   beatTarget,
   currentBeat,
   foldMenuQuestEvent,
+  forcedTeamId,
   isMenuQuestStepId,
   menuQuestStep,
   menuQuestChecklist,
-  modesStep,
   resumeMenuQuest,
   shownBeat,
   stepComplete,
@@ -31,19 +34,18 @@ const TEAM = { id: "t1" } as unknown as StoredTeam;
 /** A step to do, not just read: two objectives on two events. */
 const PICK_AND_QUEUE: MenuQuestStep = {
   id: "pick-and-queue",
-  title: "tutorial.menu.menu.title",
+  title: "tutorial.menu.arena.title",
   beats: [
     {
-      kind: "do",
       target: "rail",
-      line: "tutorial.menu.menu.rail",
+      line: "tutorial.menu.arena.signup",
       objectives: [
         {
           id: "picked",
-          label: "tutorial.menu.menu.teams",
+          label: "tutorial.menu.arena.signupDone",
           done: (s) => s.teamPicked !== undefined,
         },
-        { id: "sized", label: "tutorial.menu.menu.teams", done: (s) => s.teamSize === 4 },
+        { id: "sized", label: "tutorial.menu.arena.sizeDone", done: (s) => s.teamSize === 4 },
       ],
     },
   ],
@@ -65,8 +67,7 @@ describe("the menu quest", () => {
   });
 
   it("ticks an objective once its event came, and completes a step only when all hold", () => {
-    const [picked, sized] =
-      PICK_AND_QUEUE.beats[0]?.kind === "do" ? PICK_AND_QUEUE.beats[0].objectives : [];
+    const [picked, sized] = PICK_AND_QUEUE.beats[0]?.objectives ?? [];
     let state = foldMenuQuestEvent(NO_MENU_QUEST_EVENTS, {
       kind: "team-picked",
       teamId: "t1",
@@ -79,21 +80,27 @@ describe("the menu quest", () => {
     expect(stepComplete(PICK_AND_QUEUE, state)).toBe(true);
   });
 
-  it("moves past an explanation on Got it only", () => {
-    const start = resumeMenuQuest("menu");
-    expect(advanceMenuQuest(start, NO_MENU_QUEST_EVENTS, false)).toEqual(start);
-    expect(advanceMenuQuest(start, NO_MENU_QUEST_EVENTS, true)).toEqual({ step: "menu", beat: 1 });
+  it("has no beat without a thing to do (#4632)", () => {
+    for (const step of MENU_QUEST_STEPS) {
+      for (const beat of step.beats) {
+        expect(beat.objectives.length).toBeGreaterThan(0);
+      }
+    }
   });
 
-  it("walks the main menu's three explanations, rail, Characters, Teams, then on to the spec", () => {
-    let cursor = advanceMenuQuest(resumeMenuQuest("menu"), NO_MENU_QUEST_EVENTS, false);
-    const targets: string[] = [];
-    while (cursor !== "done" && cursor.step === "menu") {
-      targets.push(beatTarget(currentBeat(cursor), NO_MENU_QUEST_EVENTS));
-      cursor = advanceMenuQuest(cursor, NO_MENU_QUEST_EVENTS, true);
-    }
-    expect(targets).toEqual(["rail", "rail-characters", "rail-teams"]);
-    expect(cursor).toEqual({ step: "spec", beat: 0 });
+  it("opens on the main menu said, and Character Builder to open (#4632)", () => {
+    const start = resumeMenuQuest(MENU_QUEST_STEPS[0].id);
+    const first = currentBeat(start);
+    expect(start).toEqual({ step: "spec", beat: 0 });
+    expect(beatTarget(first, NO_MENU_QUEST_EVENTS)).toBe("rail-characters");
+    expect(first.lead?.(NO_MENU_QUEST_EVENTS)).toBe("tutorial.menu.spec.lead");
+    expect(first.line).toBe("tutorial.menu.spec.open");
+    expect(advanceMenuQuest(start, NO_MENU_QUEST_EVENTS)).toEqual(start);
+  });
+
+  it("skips through every beat already done in one advance (#4632)", () => {
+    const state = fold([{ kind: "screen-shown", screen: "characters" }, { kind: "character-new" }]);
+    expect(advanceMenuQuest(resumeMenuQuest("spec"), state)).toEqual({ step: "spec", beat: 2 });
   });
 
   it("resumes a saved step at its first beat", () => {
@@ -103,7 +110,9 @@ describe("the menu quest", () => {
   });
 
   it("knows its step ids, and no others", () => {
-    expect(isMenuQuestStepId("menu")).toBe(true);
+    expect(isMenuQuestStepId("spec")).toBe(true);
+    // The main menu's own step is gone (#4632): a record of it is stale.
+    expect(isMenuQuestStepId("menu")).toBe(false);
     expect(isMenuQuestStepId("x")).toBe(false);
   });
 });
@@ -126,7 +135,7 @@ function draft(before: StoredCharacter, after: StoredCharacter): MenuQuestEvent 
 
 /** The spec step from `events`: where it is, or done with it. */
 function specAfter(events: readonly MenuQuestEvent[]): number | "past" {
-  const cursor = advanceMenuQuest(resumeMenuQuest("spec"), fold(events), false);
+  const cursor = advanceMenuQuest(resumeMenuQuest("spec"), fold(events));
   return cursor !== "done" && cursor.step === "spec" ? cursor.beat : "past";
 }
 
@@ -140,55 +149,74 @@ describe("the spec step (#3541)", () => {
   const characters: MenuQuestEvent = { kind: "screen-shown", screen: "characters" };
   const opened: MenuQuestEvent[] = [
     characters,
-    { kind: "roster-shown", random: true },
     { kind: "character-new" },
     { kind: "screen-shown", screen: "character-builder" },
   ];
+  /** `switched` with the accessible attributes at `ranks`, in order, the rest at `rest`. */
+  const ranked = (ranks: readonly number[], rest = 0): StoredCharacter => ({
+    ...switched,
+    attributes: accessibleAttributeIds(switched.primaryProfession, switched.secondaryProfession)
+      .map((attributeId, at) => ({ attributeId, rank: ranks[at] ?? rest }))
+      .filter(({ rank }) => rank > 0),
+  });
+  /** The spec step on the attributes beat, after the switch and `edit`. */
+  const attributesAfter = (edit: StoredCharacter): number | "past" =>
+    specAfter([...opened, draft(START, switched), draft(switched, edit)]);
+  const full: StoredCharacter = {
+    ...ranked([12, 12, 3]),
+    skillBar: [
+      "ranger.barrage",
+      "ranger.troll-unguent",
+      null,
+      null,
+      null,
+      null,
+      null,
+      "monk.orison-of-healing",
+    ],
+  };
 
-  it("opens Characters, explains the Random character, then asks for New character (#3786)", () => {
-    const [open, random, fresh] = MENU_QUEST_STEPS[1].beats.map((beat) =>
+  it("opens Characters, then asks for New character (#3786, #4632)", () => {
+    const [open, fresh] = MENU_QUEST_STEPS[0].beats.map((beat) =>
       beatTarget(beat, NO_MENU_QUEST_EVENTS),
     );
-    expect([open, random, fresh]).toEqual(["rail-characters", "character-random", "character-new"]);
+    expect([open, fresh]).toEqual(["rail-characters", "character-new"]);
     expect(specAfter([])).toBe(0);
-    // Not past Characters until its roster is drawn.
-    expect(specAfter([characters])).toBe(0);
-    const withRandom = fold([characters, { kind: "roster-shown", random: true }]);
-    expect(advanceMenuQuest(resumeMenuQuest("spec"), withRandom, false)).toEqual({
-      step: "spec",
-      beat: 1,
-    });
-    expect(advanceMenuQuest({ step: "spec", beat: 1 }, withRandom, true)).toEqual({
-      step: "spec",
-      beat: 2,
-    });
+    expect(specAfter([characters])).toBe(1);
     // Opening the builder alone is no new character: New character is still asked for.
-    const builder = foldMenuQuestEvent(withRandom, {
-      kind: "screen-shown",
-      screen: "character-builder",
-    });
-    expect(advanceMenuQuest({ step: "spec", beat: 2 }, builder, false)).toEqual({
-      step: "spec",
-      beat: 2,
-    });
-    expect(specAfter(opened)).toBe(3);
+    expect(specAfter([characters, { kind: "screen-shown", screen: "character-builder" }])).toBe(1);
+    expect(specAfter(opened)).toBe(2);
   });
 
-  it("skips the Random character's beat when the roster has none (#3786)", () => {
-    expect(specAfter([characters, { kind: "roster-shown", random: false }])).toBe(2);
+  it("holds the attributes beat until every point that can be spent is (#4632)", () => {
+    expect(remainingPoints(ranked([12]))).toBeGreaterThan(0);
+    expect(attributesAfter(ranked([12]))).toBe(3);
+    expect(remainingPoints(ranked([12, 12, 3]))).toBe(0);
+    expect(attributesAfter(ranked([12, 12, 3]))).toBe(4);
   });
 
-  it("moves past the Random character's beat on New character pressed, Got it unpressed (#3786)", () => {
-    expect(
-      specAfter([characters, { kind: "roster-shown", random: true }, { kind: "character-new" }]),
-    ).toBe(3);
+  it("passes the attributes beat on a point stranded: too few for any next rank (#4632)", () => {
+    // Every attribute ranked, so the next rank of each costs 2 or more.
+    const stranded = ranked([12, 11, 6], 1);
+    expect(remainingPoints(stranded)).toBe(1);
+    expect(attributesAfter(stranded)).toBe(4);
+  });
+
+  it("holds the skills beat until all 8 slots are filled (#4632)", () => {
+    const events = [...opened, draft(START, switched), draft(switched, ranked([12, 12, 3]))];
+    expect(specAfter([...events, draft(ranked([12, 12, 3]), full)])).toBe(4);
+    const filled: StoredCharacter = {
+      ...full,
+      skillBar: full.skillBar.map((skill, slot) => skill ?? `ranger.slot-${String(slot)}`),
+    };
+    expect(specAfter([...events, draft(ranked([12, 12, 3]), filled)])).toBe(5);
   });
 
   it("ticks the switch on a primary or a secondary profession changed", () => {
     expect(fold([draft(START, switched)]).buildChanged.professions).toBe(true);
     const secondary = fold([draft(START, { ...START, secondaryProfession: "mesmer" })]);
     expect(secondary.buildChanged.professions).toBe(true);
-    expect(specAfter([...opened, draft(START, switched)])).toBe(4);
+    expect(specAfter([...opened, draft(START, switched)])).toBe(3);
   });
 
   it("never ticks attributes or skills for the reset a switch makes", () => {
@@ -250,12 +278,13 @@ describe("the spec step (#3541)", () => {
         weapons: true,
         gear: true,
       },
+      buildDraft: { ...full, skillBar: full.skillBar.map((skill) => skill ?? "ranger.barrage") },
     };
     const at = (state: MenuQuestState): number | "past" => {
-      const cursor = advanceMenuQuest(resumeMenuQuest("spec"), state, false);
+      const cursor = advanceMenuQuest(resumeMenuQuest("spec"), state);
       return cursor !== "done" && cursor.step === "spec" ? cursor.beat : "past";
     };
-    expect(at(all)).toBe(8);
+    expect(at(all)).toBe(7);
     const invalid = {
       ...START,
       skillBar: ["warrior.sprint", "warrior.sprint", ...START.skillBar.slice(2)],
@@ -265,19 +294,15 @@ describe("the spec step (#3541)", () => {
       before: START,
       after: invalid,
     });
-    expect(at(refused)).toBe(8);
+    expect(at(refused)).toBe(7);
     const saved = foldMenuQuestEvent(all, { kind: "character-saved", before: START, after: START });
     expect(at(saved)).toBe("past");
   });
 });
 
 /** The team step from `events`: where it is, or done with it. */
-function teamAfter(state: MenuQuestState, gotIt = false): number | "past" {
-  let cursor = advanceMenuQuest(resumeMenuQuest("team"), state, false);
-  // The three explanations are read: Got it on each.
-  while (gotIt && cursor !== "done" && currentBeat(cursor).kind === "explain") {
-    cursor = advanceMenuQuest(cursor, state, true);
-  }
+function teamAfter(state: MenuQuestState): number | "past" {
+  const cursor = advanceMenuQuest(resumeMenuQuest("team"), state);
   return cursor !== "done" && cursor.step === "team" ? cursor.beat : "past";
 }
 
@@ -296,13 +321,7 @@ describe("the team step (#3542)", () => {
   });
 
   it("follows the spec step", () => {
-    expect(MENU_QUEST_STEPS.map(({ id }) => id)).toEqual([
-      "menu",
-      "spec",
-      "team",
-      "modes",
-      "arena",
-    ]);
+    expect(MENU_QUEST_STEPS.map(({ id }) => id)).toEqual(["spec", "team", "arena"]);
   });
 
   it("opens Teams, sets the sidebar to 2v2, then a new team of two (#3794)", () => {
@@ -330,33 +349,22 @@ describe("the team step (#3542)", () => {
     expect(teamAfter(fold([teams, size2, draft(opened, false)]))).toBe(2);
   });
 
-  it("explains the editor, then waits for the character in the team", () => {
-    expect(teamAfter(fold([teams, size2, draft(opened)]), true)).toBe(5);
-    expect(teamAfter(fold([teams, size2, draft(opened), draft(copied)]), true)).toBe(6);
+  it("waits for the character in the team, nothing to read first (#4632)", () => {
+    expect(teamAfter(fold([teams, size2, draft(opened)]))).toBe(3);
+    expect(teamAfter(fold([teams, size2, draft(opened), draft(copied)]))).toBe(4);
   });
 
-  it("shows the way Back over a member's build opened from its name, and counts its beat done (#3785)", () => {
+  it("shows the way Back over a member's build opened from its name (#3785)", () => {
     const member: MenuQuestEvent = { kind: "screen-shown", screen: "member-editor" };
     const back: MenuQuestEvent = { kind: "screen-shown", screen: "team-editor" };
-    // On the member-name beat, Got it unpressed.
-    const onName = { step: "team", beat: 4 } as const;
-    expect(currentBeat(onName).line).toBe("tutorial.menu.team.build");
+    const onCharacter = { step: "team", beat: 3 } as const;
     const inMember = fold([teams, size2, draft(opened), member]);
-    const next = advanceMenuQuest(onName, inMember, false);
-    expect(next).toEqual({ step: "team", beat: 5 });
-    expect(next !== "done" && shownBeat(next, inMember)).toBe(MEMBER_BACK_BEAT);
-    expect(next !== "done" && menuQuestChecklist(next, inMember)).toEqual([]);
-    // Back: the team editor again, and the beat after the name.
+    expect(advanceMenuQuest(onCharacter, inMember)).toEqual(onCharacter);
+    expect(shownBeat(onCharacter, inMember)).toBe(MEMBER_BACK_BEAT);
+    expect(menuQuestChecklist(onCharacter, inMember)).toEqual([]);
+    // Back: the team editor again, and the beat it was on.
     const returned = fold([teams, size2, draft(opened), member, back, draft(opened)]);
-    expect(advanceMenuQuest(onName, returned, false)).toEqual({ step: "team", beat: 5 });
-    expect(shownBeat({ step: "team", beat: 5 }, returned)).toBe(
-      currentBeat({ step: "team", beat: 5 }),
-    );
-    // Opened on an earlier beat: that one still waits for its Got it.
-    expect(advanceMenuQuest({ step: "team", beat: 3 }, inMember, false)).toEqual({
-      step: "team",
-      beat: 3,
-    });
+    expect(shownBeat(onCharacter, returned)).toBe(currentBeat(onCharacter));
   });
 
   it("takes a copy of any of the player's characters, not only the one saved (#4335)", () => {
@@ -387,11 +395,11 @@ describe("the team step (#3542)", () => {
     const saved = foldMenuQuestEvent(reopened, { kind: "team-saved", team: filled, isNew: false });
     expect(saved.questTeamId).toBe("t1");
     // The player passed New team build before that early Save.
-    const onCharacter = { step: "team", beat: 5 } as const;
+    const onCharacter = { step: "team", beat: 3 } as const;
     expect(currentBeat(onCharacter).line).toBe("tutorial.menu.team.character");
-    expect(advanceMenuQuest(onCharacter, early, false)).toEqual({ step: "team", beat: 6 });
-    const past = advanceMenuQuest(onCharacter, saved, false);
-    expect(past !== "done" && past.step).toBe("modes");
+    expect(advanceMenuQuest(onCharacter, early)).toEqual({ step: "team", beat: 4 });
+    const past = advanceMenuQuest(onCharacter, saved);
+    expect(past !== "done" && past.step).toBe("arena");
   });
 
   it("never takes a copy in a team of four (#4335)", () => {
@@ -402,22 +410,20 @@ describe("the team step (#3542)", () => {
   it("keeps the character ticked once in, even if replaced later", () => {
     const state = fold([teams, size2, draft(opened), draft(copied), draft(opened)]);
     expect(state.characterInTeam).toBe(true);
-    expect(teamAfter(state, true)).toBe(6);
+    expect(teamAfter(state)).toBe(4);
   });
 
   it("is filled only with every member built and no problem", () => {
-    expect(teamAfter(fold([teams, size2, draft(opened), draft(filled)]), true)).toBe(7);
+    expect(teamAfter(fold([teams, size2, draft(opened), draft(filled)]))).toBe(5);
     const unnamed = { ...filled, name: " " };
-    expect(
-      teamAfter(fold([teams, size2, draft(opened), draft(copied), draft(unnamed)]), true),
-    ).toBe(6);
+    expect(teamAfter(fold([teams, size2, draft(opened), draft(copied), draft(unnamed)]))).toBe(4);
   });
 
   it("completes Save on a team of two saved, playable, and remembers its id", () => {
     const ready = fold([teams, size2, draft(opened), draft(filled)]);
     const unnamed = { ...filled, name: "" };
     const refused = foldMenuQuestEvent(ready, { kind: "team-saved", team: unnamed, isNew: true });
-    expect(teamAfter(refused, true)).toBe(7);
+    expect(teamAfter(refused)).toBe(5);
     expect(refused.questTeamId).toBeUndefined();
     const four = teamOf(
       "t1",
@@ -427,68 +433,8 @@ describe("the team step (#3542)", () => {
     const wrongSize = foldMenuQuestEvent(ready, { kind: "team-saved", team: four, isNew: true });
     expect(wrongSize.questTeamId).toBeUndefined();
     const saved = foldMenuQuestEvent(ready, { kind: "team-saved", team: filled, isNew: true });
-    expect(teamAfter(saved, true)).toBe("past");
+    expect(teamAfter(saved)).toBe("past");
     expect(saved.questTeamId).toBe("t1");
-  });
-});
-
-describe("the modes step (#3543)", () => {
-  const shown = (screen: MenuQuestScreen): MenuQuestEvent => ({ kind: "screen-shown", screen });
-  const MODES = ["random-arena", "team-arena", "heroes-ascent", "gvg", "hosted-game"] as const;
-
-  it("follows the team step, and lights the rail's five modes in turn, in its order (#3990)", () => {
-    const step = menuQuestStep("modes");
-    expect(MENU_QUEST_STEPS.map(({ id }) => id).slice(-3, -1)).toEqual(["team", "modes"]);
-    expect(step.beats.map((beat) => [beat.kind, beatTarget(beat, NO_MENU_QUEST_EVENTS)])).toEqual(
-      MODES.map((mode) => ["explain", `rail-${mode}`]),
-    );
-  });
-
-  it("goes on with each Got it alone, on any screen, and to the arena after the fifth (#3990)", () => {
-    let cursor: MenuQuestCursor | "done" = resumeMenuQuest("modes");
-    const state = fold([shown("teams")]);
-    for (const [at, mode] of MODES.entries()) {
-      if (cursor === "done") {
-        throw new Error(`done before ${mode}`);
-      }
-      expect(advanceMenuQuest(cursor, state, false)).toEqual({ step: "modes", beat: at });
-      cursor = advanceMenuQuest(cursor, state, true);
-    }
-    expect(cursor).toEqual({ step: "arena", beat: 0 });
-  });
-
-  it("stays on its mode when the player opens another from the rail (#3990)", () => {
-    const state = fold([shown("gvg")]);
-    expect(advanceMenuQuest(resumeMenuQuest("modes"), state, false)).toEqual({
-      step: "modes",
-      beat: 0,
-    });
-  });
-
-  it("lists the five modes, each ticked once the quest is past its beat", () => {
-    const labels = menuQuestChecklist(resumeMenuQuest("modes"), NO_MENU_QUEST_EVENTS);
-    expect(labels.map(({ label }) => label)).toEqual([
-      "rail.randomArena",
-      "rail.teamArena",
-      "rail.heroesAscent",
-      "rail.gvg",
-      "rail.hostedGame",
-    ]);
-    expect(labels.every(({ done }) => !done)).toBe(true);
-    const fourth = menuQuestChecklist({ step: "modes", beat: 3 }, NO_MENU_QUEST_EVENTS);
-    expect(fourth.map(({ done }) => done)).toEqual([true, true, true, false, false]);
-  });
-
-  it("skips a mode the rail does not show", () => {
-    const step = modesStep(["random-arena", "gvg"]);
-    expect(step.beats.map((beat) => [beat.kind, beatTarget(beat, NO_MENU_QUEST_EVENTS)])).toEqual([
-      ["explain", "rail-random-arena"],
-      ["explain", "rail-gvg"],
-    ]);
-    expect(step.checklist).toEqual([
-      { label: "rail.randomArena", beat: 0 },
-      { label: "rail.gvg", beat: 1 },
-    ]);
   });
 });
 
@@ -510,13 +456,13 @@ describe("the arena step (#3544)", () => {
     let cursor: MenuQuestCursor | "done" = resumeMenuQuest("arena");
     for (const event of events) {
       state = foldMenuQuestEvent(state, event);
-      cursor = cursor === "done" ? cursor : advanceMenuQuest(cursor, state, false);
+      cursor = cursor === "done" ? cursor : advanceMenuQuest(cursor, state);
     }
-    return cursor === "done" ? cursor : advanceMenuQuest(cursor, state, false);
+    return cursor === "done" ? cursor : advanceMenuQuest(cursor, state);
   };
 
-  it("ends the quest, after the modes step", () => {
-    expect(MENU_QUEST_STEPS.map(({ id }) => id).slice(-2)).toEqual(["modes", "arena"]);
+  it("ends the quest, right after the team step (#4632)", () => {
+    expect(MENU_QUEST_STEPS.map(({ id }) => id).slice(-2)).toEqual(["team", "arena"]);
     expect(
       menuQuestStep("arena").beats.map((beat) => beatTarget(beat, NO_MENU_QUEST_EVENTS)),
     ).toEqual(["rail-team-arena", "team-size", "find-match", "team-builds", "team-lobby"]);
@@ -553,7 +499,7 @@ describe("the arena step (#3544)", () => {
       shown("team-lobby"),
     ];
     const step = (events: readonly MenuQuestEvent[]): MenuQuestCursor | "done" =>
-      advanceMenuQuest({ step: "arena", beat: 3 }, fold([...start, ...events]), false);
+      advanceMenuQuest({ step: "arena", beat: 3 }, fold([...start, ...events]));
     expect(step([picked("other", ["other", filled.id])])).toEqual({ step: "arena", beat: 3 });
     expect(step([picked(filled.id, ["other", filled.id])])).toEqual({ step: "arena", beat: 4 });
     // Deleted since: any team of two it offered counts.
@@ -564,17 +510,14 @@ describe("the arena step (#3544)", () => {
     const signup = { step: "arena", beat: 3 } as const;
     const queue = { step: "arena", beat: 4 } as const;
     const ended: MenuQuestEvent = { kind: "vote-ended" };
-    const lead = (state: MenuQuestState): string | undefined => {
-      const beat = currentBeat(queue);
-      return beat.kind === "do" ? beat.lead?.(state) : undefined;
-    };
+    const lead = (state: MenuQuestState): string | undefined => currentBeat(queue).lead?.(state);
     // The vote picked another team: on to the queue, saying so.
     const votePicked = fold([shown("team-lobby"), ended]);
-    expect(advanceMenuQuest(signup, votePicked, false)).toEqual(queue);
+    expect(advanceMenuQuest(signup, votePicked)).toEqual(queue);
     expect(lead(votePicked)).toBe("tutorial.menu.arena.signupVotePicked");
     // The player picked, then the vote ended: one beat on, the usual line.
     const both = fold([shown("team-lobby"), picked("duo", ["duo"]), ended, ended]);
-    expect(advanceMenuQuest(signup, both, false)).toEqual(queue);
+    expect(advanceMenuQuest(signup, both)).toEqual(queue);
     expect(lead(both)).toBeUndefined();
     // Another team than the quest's, picked by the vote: on all the same.
     const filled = teamOf("t1", 2, [teamCharacter(START, "m1"), teamCharacter(START, "m2")]);
@@ -583,20 +526,31 @@ describe("the arena step (#3544)", () => {
       picked("other", ["other", filled.id]),
       ended,
     ]);
-    expect(advanceMenuQuest(signup, other, false)).toEqual(queue);
+    expect(advanceMenuQuest(signup, other)).toEqual(queue);
+  });
+
+  it("asks for the vote first while it is still open (#4632)", () => {
+    const queue = { step: "arena", beat: 4 } as const;
+    const open = fold([shown("team-lobby"), picked("duo", ["duo"])]);
+    expect(currentBeat(queue).lead?.(open)).toBe("tutorial.menu.arena.voteFirst");
+  });
+
+  it("forces the quest's team on the signup beat alone (#4632)", () => {
+    const filled = teamOf("t1", 2, [teamCharacter(START, "m1"), teamCharacter(START, "m2")]);
+    const saved = fold([{ kind: "team-saved", team: filled, isNew: true }]);
+    expect(forcedTeamId({ step: "arena", beat: 3 }, saved)).toBe("t1");
+    expect(forcedTeamId({ step: "arena", beat: 2 }, saved)).toBeUndefined();
+    expect(forcedTeamId({ step: "arena", beat: 4 }, saved)).toBeUndefined();
+    expect(forcedTeamId({ step: "arena", beat: 3 }, NO_MENU_QUEST_EVENTS)).toBeUndefined();
   });
 
   it("never takes a queue of another size or mode", () => {
     const cursor = { step: "arena", beat: 4 } as const;
-    expect(advanceMenuQuest(cursor, fold([queued(3)]), false)).toEqual(cursor);
-    expect(advanceMenuQuest(cursor, fold([queued(4)]), false)).toEqual(cursor);
+    expect(advanceMenuQuest(cursor, fold([queued(3)]))).toEqual(cursor);
+    expect(advanceMenuQuest(cursor, fold([queued(4)]))).toEqual(cursor);
     expect(
-      advanceMenuQuest(
-        cursor,
-        fold([{ kind: "queue-joined", mode: "random-arena", size: 2 }]),
-        false,
-      ),
+      advanceMenuQuest(cursor, fold([{ kind: "queue-joined", mode: "random-arena", size: 2 }])),
     ).toEqual(cursor);
-    expect(advanceMenuQuest(cursor, fold([queued(2)]), false)).toBe("done");
+    expect(advanceMenuQuest(cursor, fold([queued(2)]))).toBe("done");
   });
 });

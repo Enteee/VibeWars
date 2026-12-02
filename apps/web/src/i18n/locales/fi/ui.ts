@@ -1458,12 +1458,12 @@ export default {
   "teamLobby.presetVote": "Arvottu valmis tiimi",
   "teamLobby.proposals": "Ehdotukset",
   "teamLobby.proposeBuild": "Ehdota: {name}",
+  "teamLobby.proposeForced": "Ehdota juuri rakentamaasi tiimiä",
   "teamLobby.proposed": "ehdotettu",
   "teamLobby.proposerBuild": "Tiimibuildi: {name}",
   "teamLobby.search": "Hae tiimibuildeistasi…",
   "teamLobby.searchLabel": "Hae tiimibuildeistasi",
   "teamLobby.seatLabel": "{professions}: {holder}",
-  "teamLobby.seatsLine": "Vapaat paikat täytetään boteilla, kun jokaisella pelaajalla on paikka.",
   "teamLobby.sitHere": "Istu tähän",
   "teamLobby.soloStarting": "Aloitetaan…",
   "teamLobby.soloTitle": "Valitse hahmosi",
@@ -1649,10 +1649,10 @@ export default {
   "tutorial.menu.arena.find":
     "Ilmoittaudu painamalla Etsi ottelu. Porukkasi on yksi puoli: kutsulinkilläsi liittyvä tiimikaveri ottaa paikan, ja botit pelaavat loput.",
   "tutorial.menu.arena.findDone": "Etsi ottelu",
-  "tutorial.menu.arena.open": "Avaa Tiimiareena palkista.",
+  "tutorial.menu.arena.open": "Avaa Tiimiareena ja vie juuri rakentamasi tiimi taisteluun.",
   "tutorial.menu.arena.openDone": "Avaa Tiimiareena",
   "tutorial.menu.arena.queue":
-    "Äänestä tiimiäsi ja ota sitten hahmo. Kun molemmat on tehty, porukkasi on jonossa.",
+    "Valitse hahmo, jolla haluat pelata. Peli alkaa heti, kun kaikki ovat valinneet; vapaat paikat täytetään boteilla.",
   "tutorial.menu.arena.queueDone": "Liity jonoon",
   "tutorial.menu.arena.signup":
     "Avaa Omat tiimibuildit ja ehdota tekemääsi tiimiä valitsemalla se.",
@@ -1662,50 +1662,30 @@ export default {
     "Aseta tiimin kooksi 2v2. Vastakkain joutuvat vain samankokoiset tiimit.",
   "tutorial.menu.arena.sizeDone": "Valitse 2v2",
   "tutorial.menu.arena.title": "Todista tiimisi 2v2-ottelussa Tiimiareenalla.",
-  "tutorial.menu.gotIt": "Selvä",
-  "tutorial.menu.menu.characters":
-    "Hahmoissa luot ja muutat, kenellä pelaat: ammatin, taidot ja varusteet.",
-  "tutorial.menu.menu.rail":
-    "Tämä on päävalikko. Sivussa ovat pelitavat: valitse yksi avataksesi sen.",
-  "tutorial.menu.menu.teams": "Joukkueissa kokoat hahmot joukkueeksi joukkuetaisteluihin.",
-  "tutorial.menu.menu.title": "Jatkaaksesi sinun on vaihdettava erikoistumisesi.",
+  "tutorial.menu.arena.voteFirst": "Äänestä ensin tiimiäsi.",
   "tutorial.menu.skipAsk": "Ohitetaanko loput opastuksesta?",
-  "tutorial.menu.modes.gvg":
-    "GvG on kilta vastaan kilta, 8 vastaan 8, kartalla Guild Hall Isle. Surmaa vihollisen killanherra voittaaksesi, ja pidä omasi hengissä.",
-  "tutorial.menu.modes.heroesAscent":
-    "Sankarien nousu on sarja karttoja, 8 vastaan 8, oman kierroksesi tiimejä vastaan. Voita, niin pääset seuraavalle kartalle, aina Sankarien saliin asti; häviä, niin aloitat alusta.",
-  "tutorial.menu.modes.hostedGame":
-    "Isännöity peli on oma aulasi: lähetä kavereille kutsulinkki ja valitse kartta ja tiimin koko. Botit pelaavat jokaisen paikan, jota kukaan ei ota.",
-  "tutorial.menu.modes.randomArena":
-    "Satunnaisareena on nopein taistelu: oma hahmosi tuntemattomien tiimissä, 1v1, 2v2 tai 4v4. Kartta arvotaan sinulle, ja jokainen paikka on oikea pelaaja.",
-  "tutorial.menu.modes.teamArena":
-    "Tiimiareena on oma porukkasi ja tiimibuildi toista tiimiä vastaan, 2v2, 4v4 tai 8v8, valitsemasi koon mukaan. Botit ottavat jokaisen vapaan paikan, ja jokainen ottelu arpoo karttansa.",
-  "tutorial.menu.modes.title": "Tiedä, missä taistella.",
   "tutorial.menu.spec.attributes":
-    "Käytä ominaisuuspisteesi. Jokainen taso vahvistaa sen ominaisuuden taitoja.",
-  "tutorial.menu.spec.attributesDone": "Muuta ominaisuutta",
+    "Käytä kaikki ominaisuuspisteesi: jokainen taso vahvistaa sen ominaisuuden taitoja.",
+  "tutorial.menu.spec.attributesDone": "Käytä kaikki ominaisuuspisteet",
   "tutorial.menu.spec.gear":
     "Panssari, riimut ja arvomerkit: valitse osa hahmosta ja sitten mitä siihen tulee.",
   "tutorial.menu.spec.gearDone": "Vaihda varusteen osa",
+  "tutorial.menu.spec.lead": "Tämä on päävalikko. Sivussa ovat tavat pelata ja rakentaa tiimisi.",
   "tutorial.menu.spec.new": "Tee oma: paina ”{newCharacter}”.",
   "tutorial.menu.spec.newDone": "Paina ”{newCharacter}”",
   "tutorial.menu.spec.open": "Avaa {characters}.",
   "tutorial.menu.spec.openDone": "Avaa {characters}",
   "tutorial.menu.spec.professions":
-    "Pääammattisi on se, mitä olet: sen taidot ja kaikki sen ominaisuudet, myös se, joka on vain sillä ({warrior}: {strength}; {monk}: {divineFavor}). Sivuammatti tuo taitonsa ja muut ominaisuutensa, ei koskaan sitä erityistä: {warrior}/{monk} voi parantaa ominaisuudella ”{healingPrayers}”, mutta ”{divineFavor}” puuttuu.",
+    "Ammattisi määräävät taitosi. Vaihda ensimmäinen tai toinen ammattisi.",
   "tutorial.menu.spec.professionsDone": "Vaihda ammatti",
-  "tutorial.menu.spec.random":
-    "Tämä on ”{random}”-merkitty hahmosi: peli arpoi sen sinulle valmiiksi pelattavaksi. Et voi muuttaa sitä, mutta ”{reroll}” arpoo uuden ja ”{clone}” antaa sinulle kopion muokattavaksi.",
   "tutorial.menu.spec.save": "Tallenna hahmosi, niin uusi build säilyy.",
   "tutorial.menu.spec.saveDone": "Tallenna",
   "tutorial.menu.spec.skills":
-    "Avaa listasta ryhmä ja vedä taito palkkisi paikalle vaihtaaksesi sen.",
-  "tutorial.menu.spec.skillsDone": "Laita taito palkkiisi",
+    "Nämä 8 paikkaa ovat taitopalkkisi: taidot, jotka viet taisteluun. Valitse taito jokaiseen paikkaan.",
+  "tutorial.menu.spec.skillsDone": "Täytä kaikki 8 paikkaa",
   "tutorial.menu.spec.title": "Vaihda erikoistumisesi.",
   "tutorial.menu.spec.weapons": "Valitse listasta ase asesarjaasi.",
   "tutorial.menu.spec.weaponsDone": "Vaihda ase",
-  "tutorial.menu.team.build":
-    "Jäsenen nimi avaa sen buildin buildieditorissa. Kun palaat, muutoksesi säilyvät tallentamattomina.",
   "tutorial.menu.team.character":
     "Vedä hahmosi kohdasta Omat hahmot jäsenen päälle. Jäsenestä tulee sen kopio.",
   "tutorial.menu.team.characterDone": "Laita hahmosi tiimiin",
@@ -1713,8 +1693,6 @@ export default {
   "tutorial.menu.team.fill":
     "Anna jokaiselle jäsenelle build, kunnes tiimissä ei ole enää ongelmia.",
   "tutorial.menu.team.fillDone": "Täytä tiimi",
-  "tutorial.menu.team.members":
-    "Tiimissä on aina yhtä monta jäsentä kuin sen koko. Et koskaan lisää jäsentä: vaihdat yhden.",
   "tutorial.menu.team.memberBack":
     "Tämä on sen jäsenen build. Palaa joukkueeseesi painamalla Takaisin.",
   "tutorial.menu.team.new": "Tee nyt uusi tiimibuildi.",
@@ -1723,8 +1701,7 @@ export default {
   "tutorial.menu.team.sizeDone": "Tiimin koko on 2v2",
   "tutorial.menu.team.open": "Avaa Tiimit, jossa tiimibuildisi ovat.",
   "tutorial.menu.team.openDone": "Avaa Tiimit",
-  "tutorial.menu.team.save":
-    "Tallenna tiimisi. Tallenna tallentaa sen aina, ja sen vihje nimeää kaiken, mikä vielä estää tiimillä pelaamisen.",
+  "tutorial.menu.team.save": "Tallenna tiimisi.",
   "tutorial.menu.team.saveDone": "Tallenna",
   "tutorial.menu.team.title": "Rakenna tiimi menestyäksesi.",
   "tutorial.heal.energy": "Tuo sininen palkki on energiaa. Taidot kuluttavat sitä.",

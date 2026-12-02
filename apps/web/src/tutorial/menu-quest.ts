@@ -1,9 +1,10 @@
 import type { LobbyMode } from "@vibewars/game-protocol";
 
+import { pointsSpent } from "../build-points.js";
 import type { MessageKey } from "../i18n/index.js";
-import { validateBuild } from "../storage/build-validation.js";
+import { SKILL_BAR_SLOTS, validateBuild } from "../storage/build-validation.js";
 import type { StoredCharacter, StoredTeam, TeamCharacter } from "../storage/schema.js";
-import { RAIL, isModeEntry, type RailEntry } from "../ui/rail.js";
+import type { RailEntry } from "../ui/rail.js";
 import { validateTeam } from "../ui/team-builder.js";
 
 /**
@@ -24,8 +25,6 @@ export type MenuQuestScreen =
 /** Something the menu did that an objective may be waiting for. */
 export type MenuQuestEvent =
   | { readonly kind: "screen-shown"; readonly screen: MenuQuestScreen }
-  /** The Characters screen drawn (#3786): whether the rolled Random character is on it. */
-  | { readonly kind: "roster-shown"; readonly random: boolean }
   /** The build editor opened on a character never saved: New character (#3786). */
   | { readonly kind: "character-new" }
   /** One edit in the build editor (#3541): the draft before it, and after. */
@@ -82,8 +81,8 @@ export interface MenuQuestState {
   readonly screen: MenuQuestScreen | undefined;
   readonly screensShown: readonly MenuQuestScreen[];
   readonly buildChanged: BuildChanges;
-  /** Whether the Characters screen, as last drawn, shows a Random character (#3786). */
-  readonly rosterRandom: boolean | undefined;
+  /** The build editor's draft, as last edited (#4632). */
+  readonly buildDraft: StoredCharacter | undefined;
   /** Whether New character was ever pressed (#3786). */
   readonly newCharacterOpened: boolean;
   readonly charactersSaved: readonly {
@@ -95,14 +94,12 @@ export interface MenuQuestState {
   /** Whether a draft ever held a copy of the player's character (#3542). */
   readonly characterInTeam: boolean;
   readonly teamsSaved: readonly { readonly team: StoredTeam; readonly isNew: boolean }[];
-  /** The team the quest had saved (#3542), for the modes step to pick. */
+  /** The team the quest had saved (#3542), for the arena step to propose. */
   readonly questTeamId: string | undefined;
   readonly teamSize: number | undefined;
   /** Team Builder's sidebar size, as last reported (#3794). */
   readonly teamBuildSize: number | undefined;
   readonly teamPicked: { readonly teamId: string; readonly offered: readonly string[] } | undefined;
-  /** Whether a member's build was ever opened from the team editor (#3785). */
-  readonly memberBuildOpened: boolean;
   readonly voteEnded: boolean;
   readonly queueJoined: { readonly mode: LobbyMode; readonly size: number } | undefined;
 }
@@ -122,26 +119,17 @@ export type MenuTarget = string | ((state: MenuQuestState) => string);
 
 /**
  * One beat, pointing at the controls whose `data-tutorial` holds its
- * target: an explanation the player reads and dismisses, or a thing to do.
+ * target: a thing to do (#4632), moved on from once its objectives hold.
  */
-export type MenuBeat =
-  | {
-      readonly kind: "explain";
-      readonly target: MenuTarget;
-      readonly line: MessageKey;
-      /** What also moves it on, Got it unpressed: the player did what it explains (#3785). */
-      readonly passed?: (state: MenuQuestState) => boolean;
-    }
-  | {
-      readonly kind: "do";
-      readonly target: MenuTarget;
-      readonly line: MessageKey;
-      readonly objectives: readonly Objective[];
-      /** The line on a touch-only device, where a finger does it another way (#3876). */
-      readonly touchLine?: MessageKey;
-      /** A line said first, for how the beat before it ended (#3785). */
-      readonly lead?: (state: MenuQuestState) => MessageKey | undefined;
-    };
+export interface MenuBeat {
+  readonly target: MenuTarget;
+  readonly line: MessageKey;
+  readonly objectives: readonly Objective[];
+  /** The line on a touch-only device, where a finger does it another way (#3876). */
+  readonly touchLine?: MessageKey;
+  /** A line said first: what the player is looking at, or how the beat before it ended (#3785). */
+  readonly lead?: (state: MenuQuestState) => MessageKey | undefined;
+}
 
 export interface MenuQuestStep {
   readonly id: string;
@@ -153,47 +141,6 @@ export interface MenuQuestStep {
    * beat it names.
    */
   readonly checklist?: readonly { readonly label: MessageKey; readonly beat: number }[];
-}
-
-/** What the modes step says about each mode (#3543), as `docs/player/modes.md` has it. */
-const MODE_LINES: Readonly<Record<LobbyMode, MessageKey>> = {
-  "random-arena": "tutorial.menu.modes.randomArena",
-  "team-arena": "tutorial.menu.modes.teamArena",
-  "heroes-ascent": "tutorial.menu.modes.heroesAscent",
-  gvg: "tutorial.menu.modes.gvg",
-  "hosted-game": "tutorial.menu.modes.hostedGame",
-};
-
-/**
- * The modes step (#3543): for each of `modes`, in rail order, the coach
- * lights its rail entry and says what it is, and Got it goes on to the
- * next (#3990). The screen never changes. The list ticks a mode once its
- * beat is passed.
- */
-export function modesStep(modes: readonly LobbyMode[]): {
-  readonly id: "modes";
-  readonly title: MessageKey;
-  readonly beats: readonly MenuBeat[];
-  readonly checklist: readonly { readonly label: MessageKey; readonly beat: number }[];
-} {
-  return {
-    id: "modes",
-    title: "tutorial.menu.modes.title",
-    beats: modes.map((mode): MenuBeat => ({
-      kind: "explain",
-      target: `rail-${mode}`,
-      line: MODE_LINES[mode],
-    })),
-    checklist: modes.map((mode, at) => ({ label: railItemLabel(mode), beat: at })),
-  };
-}
-
-function railItemLabel(entry: RailEntry): MessageKey {
-  const item = RAIL.find((each) => each.entry === entry);
-  if (item === undefined) {
-    throw new Error(`no rail entry ${entry}`);
-  }
-  return item.label;
 }
 
 /**
@@ -210,50 +157,34 @@ function questTeamPicked(state: MenuQuestState): boolean {
   return quest === undefined || !picked.offered.includes(quest) || picked.teamId === quest;
 }
 
-/** The modes the rail shows, in its order: the ones the modes step explains. */
-const RAIL_MODES: readonly LobbyMode[] = RAIL.map(({ entry }) => entry).filter(isModeEntry);
+/** Whether the draft's bar has a skill in every slot (#4632). */
+function barFilled(draft: StoredCharacter | undefined): boolean {
+  return (
+    draft?.skillBar.length === SKILL_BAR_SLOTS && draft.skillBar.every((skill) => skill !== null)
+  );
+}
 
 /** The steps, in order. The step cards of #3538 add theirs after the menu's. */
 export const MENU_QUEST_STEPS = [
-  {
-    id: "menu",
-    title: "tutorial.menu.menu.title",
-    beats: [
-      { kind: "explain", target: "rail", line: "tutorial.menu.menu.rail" },
-      { kind: "explain", target: "rail-characters", line: "tutorial.menu.menu.characters" },
-      { kind: "explain", target: "rail-teams", line: "tutorial.menu.menu.teams" },
-    ],
-  },
   {
     id: "spec",
     title: "tutorial.menu.spec.title",
     beats: [
       {
-        kind: "do",
         target: "rail-characters",
         line: "tutorial.menu.spec.open",
+        // The quest's first bubble (#4632): what the rail is, then where to go.
+        lead: () => "tutorial.menu.spec.lead",
         objectives: [
           {
             id: "open",
             label: "tutorial.menu.spec.openDone",
-            // Drawn, so the next beat knows whether there is a Random
-            // character; or already left through New character.
-            done: (state) =>
-              (state.screen === "characters" && state.rosterRandom !== undefined) ||
-              state.newCharacterOpened,
+            // Or already left through New character.
+            done: (state) => state.screensShown.includes("characters") || state.newCharacterOpened,
           },
         ],
       },
       {
-        // The rolled character cannot be opened (#1147): said, not asked.
-        // Skipped with none on the roster, or once New character is pressed.
-        kind: "explain",
-        target: "character-random",
-        line: "tutorial.menu.spec.random",
-        passed: (state) => state.rosterRandom === false || state.newCharacterOpened,
-      },
-      {
-        kind: "do",
         target: "character-new",
         line: "tutorial.menu.spec.new",
         objectives: [
@@ -265,7 +196,6 @@ export const MENU_QUEST_STEPS = [
         ],
       },
       {
-        kind: "do",
         target: "professions",
         line: "tutorial.menu.spec.professions",
         objectives: [
@@ -277,31 +207,32 @@ export const MENU_QUEST_STEPS = [
         ],
       },
       {
-        kind: "do",
         target: "attributes",
         line: "tutorial.menu.spec.attributes",
         objectives: [
           {
             id: "attributes",
             label: "tutorial.menu.spec.attributesDone",
-            done: (state) => state.buildChanged.attributes,
+            // As far as the points go: a stranded point or two never holds it (#4632).
+            done: (state) =>
+              state.buildChanged.attributes &&
+              state.buildDraft !== undefined &&
+              pointsSpent(state.buildDraft),
           },
         ],
       },
       {
-        kind: "do",
         target: "skills",
         line: "tutorial.menu.spec.skills",
         objectives: [
           {
             id: "skills",
             label: "tutorial.menu.spec.skillsDone",
-            done: (state) => state.buildChanged.skills,
+            done: (state) => state.buildChanged.skills && barFilled(state.buildDraft),
           },
         ],
       },
       {
-        kind: "do",
         target: "weapons",
         line: "tutorial.menu.spec.weapons",
         objectives: [
@@ -313,7 +244,6 @@ export const MENU_QUEST_STEPS = [
         ],
       },
       {
-        kind: "do",
         target: "gear",
         line: "tutorial.menu.spec.gear",
         objectives: [
@@ -325,7 +255,6 @@ export const MENU_QUEST_STEPS = [
         ],
       },
       {
-        kind: "do",
         target: "save",
         line: "tutorial.menu.spec.save",
         objectives: [
@@ -345,7 +274,6 @@ export const MENU_QUEST_STEPS = [
     title: "tutorial.menu.team.title",
     beats: [
       {
-        kind: "do",
         target: "rail-teams",
         line: "tutorial.menu.team.open",
         objectives: [
@@ -357,7 +285,6 @@ export const MENU_QUEST_STEPS = [
         ],
       },
       {
-        kind: "do",
         // A new team takes the sidebar's size: 2v2 first (#3794).
         target: "team-build-size",
         line: "tutorial.menu.team.size",
@@ -373,7 +300,6 @@ export const MENU_QUEST_STEPS = [
         ],
       },
       {
-        kind: "do",
         // Only the New team build card: a 4v4 draft stepped to 2v2 counts too.
         target: "team-new",
         line: "tutorial.menu.team.new",
@@ -385,16 +311,7 @@ export const MENU_QUEST_STEPS = [
           },
         ],
       },
-      { kind: "explain", target: "team-members", line: "tutorial.menu.team.members" },
       {
-        kind: "explain",
-        target: "team-member-build",
-        line: "tutorial.menu.team.build",
-        // The line invites the click: the build it opens is the beat done.
-        passed: (state) => state.memberBuildOpened,
-      },
-      {
-        kind: "do",
         target: "team-character",
         line: "tutorial.menu.team.character",
         // A finger starts no drag: it taps, then Put here (#3876).
@@ -408,7 +325,6 @@ export const MENU_QUEST_STEPS = [
         ],
       },
       {
-        kind: "do",
         target: "team-character",
         line: "tutorial.menu.team.fill",
         objectives: [
@@ -420,7 +336,6 @@ export const MENU_QUEST_STEPS = [
         ],
       },
       {
-        kind: "do",
         target: "team-save",
         line: "tutorial.menu.team.save",
         objectives: [
@@ -433,7 +348,6 @@ export const MENU_QUEST_STEPS = [
       },
     ],
   },
-  modesStep(RAIL_MODES),
   {
     // Team Arena's team is picked in the Team Lobby Find a match opens,
     // and the party queues once that ends (#3544).
@@ -441,7 +355,6 @@ export const MENU_QUEST_STEPS = [
     title: "tutorial.menu.arena.title",
     beats: [
       {
-        kind: "do",
         target: "rail-team-arena",
         line: "tutorial.menu.arena.open",
         objectives: [
@@ -453,7 +366,6 @@ export const MENU_QUEST_STEPS = [
         ],
       },
       {
-        kind: "do",
         target: "team-size",
         line: "tutorial.menu.arena.size",
         objectives: [
@@ -465,7 +377,6 @@ export const MENU_QUEST_STEPS = [
         ],
       },
       {
-        kind: "do",
         target: "find-match",
         line: "tutorial.menu.arena.find",
         objectives: [
@@ -477,7 +388,6 @@ export const MENU_QUEST_STEPS = [
         ],
       },
       {
-        kind: "do",
         target: "team-builds",
         line: "tutorial.menu.arena.signup",
         objectives: [
@@ -490,13 +400,14 @@ export const MENU_QUEST_STEPS = [
         ],
       },
       {
-        kind: "do",
         target: "team-lobby",
         line: "tutorial.menu.arena.queue",
         lead: (state) =>
-          state.voteEnded && state.teamPicked === undefined
-            ? "tutorial.menu.arena.signupVotePicked"
-            : undefined,
+          !state.voteEnded
+            ? "tutorial.menu.arena.voteFirst"
+            : state.teamPicked === undefined
+              ? "tutorial.menu.arena.signupVotePicked"
+              : undefined,
         objectives: [
           {
             id: "queue",
@@ -537,7 +448,7 @@ export const NO_MENU_QUEST_EVENTS: MenuQuestState = {
     weapons: false,
     gear: false,
   },
-  rosterRandom: undefined,
+  buildDraft: undefined,
   newCharacterOpened: false,
   charactersSaved: [],
   teamDraft: undefined,
@@ -547,7 +458,6 @@ export const NO_MENU_QUEST_EVENTS: MenuQuestState = {
   teamSize: undefined,
   teamBuildSize: undefined,
   teamPicked: undefined,
-  memberBuildOpened: false,
   voteEnded: false,
   queueJoined: undefined,
 };
@@ -626,19 +536,17 @@ export function foldMenuQuestEvent(state: MenuQuestState, event: MenuQuestEvent)
       return {
         ...state,
         screen: event.screen,
-        memberBuildOpened: state.memberBuildOpened || event.screen === "member-editor",
         screensShown: state.screensShown.includes(event.screen)
           ? state.screensShown
           : [...state.screensShown, event.screen],
       };
-    case "roster-shown":
-      return { ...state, rosterRandom: event.random };
     case "character-new":
       return { ...state, newCharacterOpened: true };
     case "build-draft":
       return {
         ...state,
         buildChanged: foldBuildDraft(state.buildChanged, event.before, event.draft),
+        buildDraft: event.draft,
       };
     case "character-saved":
       return {
@@ -658,7 +566,7 @@ export function foldMenuQuestEvent(state: MenuQuestState, event: MenuQuestEvent)
         ...state,
         teamsSaved: [...state.teamsSaved, { team: event.team, isNew: event.isNew }],
         // A team of two, playable, saved new or again (#4335): the one the
-        // modes step picks.
+        // arena step proposes.
         questTeamId:
           event.team.size === 2 && teamFilled(event.team) ? event.team.id : state.questTeamId,
       };
@@ -694,9 +602,7 @@ export function menuQuestChecklist(
     return checklist.map(({ label, beat }) => ({ label, done: cursor.beat > beat }));
   }
   const beat = shownBeat(cursor, state);
-  return beat.kind === "do"
-    ? beat.objectives.map(({ label, done }) => ({ label, done: done(state) }))
-    : [];
+  return beat.objectives.map(({ label, done }) => ({ label, done: done(state) }));
 }
 
 /** A launch with `menu:<id>` resumes at the start of that step, never mid-way. */
@@ -714,7 +620,6 @@ export function beatTarget(beat: MenuBeat, state: MenuQuestState): string {
  * its name, is open (#3785): Back, to the team editor and the beat it was on.
  */
 export const MEMBER_BACK_BEAT: MenuBeat = {
-  kind: "do",
   target: "screen-back",
   line: "tutorial.menu.team.memberBack",
   objectives: [],
@@ -737,35 +642,23 @@ export function currentBeat(cursor: MenuQuestCursor): MenuBeat {
 
 /** A step is complete once every objective of every beat in it holds. */
 export function stepComplete(step: MenuQuestStep, state: MenuQuestState): boolean {
-  return step.beats.every(
-    (beat) => beat.kind === "explain" || beat.objectives.every(({ done }) => done(state)),
-  );
+  return step.beats.every((beat) => beat.objectives.every(({ done }) => done(state)));
 }
 
 /**
- * The cursor after `state`, and Got it if `gotIt`: an explanation moves on
- * on Got it only, a thing to do once all its objectives hold. Past a
- * step's last beat is the next step's first, and past the last step,
- * `"done"`.
+ * The cursor after `state`: a beat moves on once all its objectives hold
+ * (#4632). Past a step's last beat is the next step's first, and past
+ * the last step, `"done"`.
  */
 export function advanceMenuQuest(
   cursor: MenuQuestCursor,
   state: MenuQuestState,
-  gotIt: boolean,
 ): MenuQuestCursor | "done" {
   let at = cursor;
-  let pressed = gotIt;
   for (;;) {
-    const beat = currentBeat(at);
-    const passed =
-      beat.kind === "explain"
-        ? pressed || beat.passed?.(state) === true
-        : beat.objectives.every(({ done }) => done(state));
-    if (!passed) {
+    if (!currentBeat(at).objectives.every(({ done }) => done(state))) {
       return at;
     }
-    // Got it dismisses the one explanation it was pressed on.
-    pressed = false;
     const stepIndex = STEPS.findIndex(({ id }) => id === at.step);
     if (at.beat + 1 < menuQuestStep(at.step).beats.length) {
       at = { step: at.step, beat: at.beat + 1 };
@@ -777,4 +670,15 @@ export function advanceMenuQuest(
       at = resumeMenuQuest(next.id);
     }
   }
+}
+
+/**
+ * The Team Build the Team Lobby lets the player propose alone (#4632):
+ * the quest's, while the beat asks for it. The lobby forces it only
+ * where it offers it, so a team gone or of the wrong size forces nothing.
+ */
+export function forcedTeamId(cursor: MenuQuestCursor, state: MenuQuestState): string | undefined {
+  return cursor.step === "arena" && beatTarget(currentBeat(cursor), state) === "team-builds"
+    ? state.questTeamId
+    : undefined;
 }

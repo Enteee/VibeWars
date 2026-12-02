@@ -15,6 +15,7 @@ import type * as Figure from "./character-figure.js";
 import type * as Kit from "./kit.js";
 import {
   drawerRows,
+  forcedOffered,
   drawerShowing,
   initial,
   mountTeamLobbyScreen,
@@ -426,8 +427,16 @@ describe("the Team Lobby's body (#1460)", () => {
     teams: readonly StoredTeam[] = [],
     proposed?: string,
     solo: SoloChoice = NO_SOLO,
+    forced?: string,
   ): void => {
-    screen?.update({ snapshot: shown, teams, proposedTeamId: proposed, solo, notice: undefined });
+    screen?.update({
+      snapshot: shown,
+      teams,
+      proposedTeamId: proposed,
+      forcedTeamId: forced,
+      solo,
+      notice: undefined,
+    });
   };
   /** A Team Lobby mounted on a root of its own, showing `shown`; the root. */
   const body = (
@@ -435,11 +444,12 @@ describe("the Team Lobby's body (#1460)", () => {
     teams: readonly StoredTeam[] = [],
     proposed?: string,
     solo: SoloChoice = NO_SOLO,
+    forced?: string,
   ): FakeElement => {
     const root = new FakeElement();
     screen?.dispose();
     screen = mountTeamLobbyScreen(root as unknown as HTMLElement, callbacks);
-    refresh(shown, teams, proposed, solo);
+    refresh(shown, teams, proposed, solo, forced);
     return root;
   };
 
@@ -878,6 +888,47 @@ describe("the Team Lobby's body (#1460)", () => {
       ...element.children.flatMap(tags),
     ];
     expect(tags(shown)).not.toContain("SELECT");
+  });
+
+  it("lets only the forced Team Build be proposed, the preset team locked too (#4632)", () => {
+    const quest = team("quest", "Quest", 4);
+    const other = team("other", "Other", 4);
+    const shown = body(
+      lobby("aria", "vote", voteSide([])),
+      [quest, other],
+      undefined,
+      NO_SOLO,
+      "quest",
+    );
+    const heads = drawerOf(shown).heads();
+    expect(heads.map((head) => head.disabled)).toEqual([false, true]);
+    expect(heads[1]?.attributes.get("aria-disabled")).toBe("true");
+    expect(heads[1]?.title).toBe(t("teamLobby.proposeForced"));
+    const [preset] = shown.all("play-card");
+    expect(press(preset)?.disabled).toBe(true);
+    expect(preset?.title).toBe(t("teamLobby.proposeForced"));
+    // Once it is proposed, the beat is past: every team is free again.
+    refresh(lobby("aria", "vote", voteSide([])), [quest, other], "quest");
+    expect(
+      drawerOf(shown)
+        .heads()
+        .map((head) => head.disabled),
+    ).toEqual([false, false]);
+    expect(press(shown.all("play-card")[0])?.disabled).toBe(false);
+  });
+
+  it("forces nothing when the forced Team Build is not one the side can propose (#4632)", () => {
+    const other = team("other", "Other", 4);
+    const shown = body(lobby("aria", "vote", voteSide([])), [other], undefined, NO_SOLO, "gone");
+    expect(
+      drawerOf(shown)
+        .heads()
+        .map((head) => head.disabled),
+    ).toEqual([false]);
+    expect(press(shown.all("play-card")[0])?.disabled).toBe(false);
+    expect(forcedOffered([other], 4, "gone")).toBeUndefined();
+    expect(forcedOffered([other], 4, "other")).toBe("other");
+    expect(forcedOffered([other], 2, "other")).toBeUndefined();
   });
 
   it("always lists the random preset team last, which a click votes for (#4447)", () => {

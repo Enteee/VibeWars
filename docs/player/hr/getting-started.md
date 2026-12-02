@@ -10,7 +10,7 @@ Bez hardverskog ubrzanja grafike arena se crta bez svojih svjetala i sjena, kako
 
 ## Vodič
 
-Kad prvi put otvoriš VibeWars, ponudi ti kratak vodič: šetnju kroz kanjon koja te uči kretati se i boriti. Zatim se nastavlja u izborniku, korak po korak: promijeni specijalizaciju svog lika, složi tim od dvoje, pogledaj čemu služi koji način igre i stavi taj tim u red čekanja za prvi meč 2v2 u Timskoj areni. Dok korak pokazuje na neku kontrolu, ostatak izbornika je zatamnjen. Vodič možeš preskočiti bilo kad gumbom **Preskoči vodič**. Možeš ga ponovno igrati bilo kad preko **Pomoć → Ponovno pokreni vodič**, u izborniku. Šetnja kanjonom završava posljednjom borbom koja traje najviše dvije minute. Ako dotad nitko ne pobijedi, završava neriješeno. Posljednja postaja kanjona je sveta dvorana: odnesi relikviju do svetišta za duhov blagoslov, zatim povuci skrivenu polugu koju ti pokaže i uđi kroz teleporter u tu posljednju borbu.
+Kad prvi put otvoriš VibeWars, ponudi ti kratak vodič: šetnju kroz kanjon koja te uči kretati se i boriti. Zatim se nastavlja u izborniku, korak po korak: promijeni specijalizaciju svog lika, složi tim od dvoje i stavi taj tim u red čekanja za prvi meč 2v2 u Timskoj areni. Dok korak pokazuje na neku kontrolu, ostatak izbornika je zatamnjen. Vodič možeš preskočiti bilo kad gumbom **Preskoči vodič**. Možeš ga ponovno igrati bilo kad preko **Pomoć → Ponovno pokreni vodič**, u izborniku. Šetnja kanjonom završava posljednjom borbom koja traje najviše dvije minute. Ako dotad nitko ne pobijedi, završava neriješeno. Posljednja postaja kanjona je sveta dvorana: odnesi relikviju do svetišta za duhov blagoslov, zatim povuci skrivenu polugu koju ti pokaže i uđi kroz teleporter u tu posljednju borbu.
 
 ## Traka načina
 

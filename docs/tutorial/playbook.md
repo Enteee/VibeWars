@@ -269,26 +269,26 @@ It teaches the menu one step at a time, and the record is `done` only once its l
   `skipped`.
 - **Steps are data** (`apps/web/src/tutorial/menu-quest.ts`): a step is an id, a title and a
   list of beats. A beat points at the control with `data-tutorial="<id>"`, never at a CSS
-  class, and is either an explanation, dismissed by **Got it**, or a thing to do, whose
-  objectives tick live in the panel as the menu reports what happened (a screen shown, a
-  character or team saved, a team size, a team picked, a queue joined). A step is complete
-  when all its objectives hold.
+  class, and is always a thing to do (#4632): there is no Got it. It may say a lead first,
+  what the player is looking at, then the task, whose objectives tick live in the panel as
+  the menu reports what happened (a screen shown, a character or team saved, a team size, a
+  team picked, a queue joined). It moves on the moment they all hold.
 - **Resume.** Every step saves `menu:<step-id>` as it starts. A launch that finds one
   resumes at the start of that step, after the splash; a link takes the quest down and keeps
   the record. A step id the quest no longer has is deleted, and the tutorial is offered
   again.
 - **The steps**, in order:
-  1. **Main menu** (`menu`, #3540): three explanations, on the mode rail, Characters and
-     Teams, under the quest title "To go on, you must change your spec."
-  2. **Spec** (`spec`, #3541): open the character in the builder, change its professions,
-     an attribute, a skill, a weapon and a piece of gear, and save it.
-  3. **Team** (`team`, #3542): in Team Builder, start a new team of two, put the
+  1. **Spec** (`spec`, #3541): the first bubble says what the main menu is, and asks to
+     open Character Builder. Then press New character, change a profession, spend all the
+     attribute points (as far as rank costs let them go), fill all 8 skill slots, change a
+     weapon and a piece of gear, and save it.
+  2. **Team** (`team`, #3542): in Team Builder, start a new team of two, put the
      character in it, fill it until it has no problems, and save it.
-  4. **Modes** (`modes`, #3543): open each of the rail's five modes and read one line on it.
-  5. **Arena** (`arena`, #3544): open Team Arena, set the size to 2v2, press Find a match,
-     propose the team from step 3 by clicking it in **Your Team Builds** in the Team Lobby (any playable
-     team of two, if it offers not that one), then vote and take a seat until the party is
-     queued. The overlay lifts, "You're in the queue. Good luck." shows in the panel for 5 s
+  3. **Arena** (`arena`, #3544): open Team Arena, set the size to 2v2, press Find a match,
+     propose the team from step 2 by clicking it in **Your Team Builds** in the Team Lobby.
+     While that beat is on, every other Team Build and the random preset team are disabled
+     (#4632); if the lobby does not offer the quest's team, nothing is, and any playable team
+     of two will do. Then vote and take a seat until the party is queued. The overlay lifts, "You're in the queue. Good luck." shows in the panel for 5 s
      or until clicked, and the record is `done`. The tutorial never leaves the queue for the
      player; a match found takes the line down.
 

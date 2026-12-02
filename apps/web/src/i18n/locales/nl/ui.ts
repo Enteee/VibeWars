@@ -1448,13 +1448,12 @@ export default {
   "teamLobby.presetVote": "Willekeurig presetteam",
   "teamLobby.proposals": "Voorstellen",
   "teamLobby.proposeBuild": "{name} voorstellen",
+  "teamLobby.proposeForced": "Het team voorstellen dat je net hebt gebouwd",
   "teamLobby.proposed": "voorgesteld",
   "teamLobby.proposerBuild": "Teambuild van {name}",
   "teamLobby.search": "Doorzoek je Teambuilds…",
   "teamLobby.searchLabel": "Doorzoek je Teambuilds",
   "teamLobby.seatLabel": "{professions}: {holder}",
-  "teamLobby.seatsLine":
-    "Vrije plaatsen worden met bots gevuld zodra elke speler een plaats heeft.",
   "teamLobby.sitHere": "Hier zitten",
   "teamLobby.soloStarting": "Starten…",
   "teamLobby.soloTitle": "Kies je personage",
@@ -1642,10 +1641,11 @@ export default {
   "tutorial.menu.arena.find":
     "Druk op Match zoeken om je in te schrijven. Je groep is één kant: een teamgenoot die via je uitnodigingslink meedoet neemt een plek, en bots spelen de rest.",
   "tutorial.menu.arena.findDone": "Match zoeken",
-  "tutorial.menu.arena.open": "Open de Team Arena in de balk.",
+  "tutorial.menu.arena.open":
+    "Open de Team Arena en neem je net gebouwde team mee naar een gevecht.",
   "tutorial.menu.arena.openDone": "Open de Team Arena",
   "tutorial.menu.arena.queue":
-    "Stem op je team en neem dan een personage. Zodra beide gedaan zijn, staat je groep in de wachtrij.",
+    "Kies het personage waarmee je wilt spelen. Het spel begint zodra iedereen heeft gekozen; vrije plaatsen worden met bots gevuld.",
   "tutorial.menu.arena.queueDone": "Ga in de wachtrij",
   "tutorial.menu.arena.signup":
     "Open Jouw Teambuilds en kies het team dat je maakte om het voor te stellen.",
@@ -1655,59 +1655,37 @@ export default {
     "Zet de teamgrootte op 2v2. Alleen teams van dezelfde grootte treffen elkaar.",
   "tutorial.menu.arena.sizeDone": "Kies 2v2",
   "tutorial.menu.arena.title": "Bewijs je team in een 2v2-match in de Team Arena.",
-  "tutorial.menu.gotIt": "Begrepen",
-  "tutorial.menu.menu.characters":
-    "Bij Personages maak en wijzig je met wie je speelt: beroep, vaardigheden en uitrusting.",
-  "tutorial.menu.menu.rail":
-    "Dit is het hoofdmenu. Aan de zijkant staan de manieren om te spelen: kies er een om hem te openen.",
-  "tutorial.menu.menu.teams":
-    "Bij Teams zet je personages samen in een team voor de teamgevechten.",
-  "tutorial.menu.menu.title": "Om verder te gaan, moet je je specialisatie veranderen.",
+  "tutorial.menu.arena.voteFirst": "Stem eerst op je team.",
   "tutorial.menu.skipAsk": "De rest van de tutorial overslaan?",
-  "tutorial.menu.modes.gvg":
-    "GvG is gilde tegen gilde, 8 tegen 8, op Gildehalleiland. Dood de vijandelijke Gildeheer om te winnen, en houd die van jou in leven.",
-  "tutorial.menu.modes.heroesAscent":
-    "Heroes' Ascent is een reeks maps, 8 tegen 8, tegen teams in jouw ronde. Win en je gaat door naar de volgende map, tot aan de Hal der Helden; verlies en je begint opnieuw.",
-  "tutorial.menu.modes.hostedGame":
-    "Een Gehost spel is je eigen lobby: stuur vrienden de uitnodigingslink en kies de map en de teamgrootte. Bots spelen elke plek die niemand inneemt.",
-  "tutorial.menu.modes.randomArena":
-    "Random Arena is het snelste gevecht: je eigen personage, in een team van vreemden, 1v1, 2v2 of 4v4. De map wordt voor je geloot, en elke plek is een echte speler.",
-  "tutorial.menu.modes.teamArena":
-    "Team Arena is je groep met een teambuild tegen een ander team, 2v2, 4v4 of 8v8, in de grootte die je kiest. Bots nemen elke vrije plek in, en elke match loot zijn eigen map.",
-  "tutorial.menu.modes.title": "Weet waar je vecht.",
   "tutorial.menu.spec.attributes":
-    "Besteed je attribuutpunten. Elke rang maakt de vaardigheden van dat attribuut sterker.",
-  "tutorial.menu.spec.attributesDone": "Wijzig een attribuut",
+    "Besteed al je attribuutpunten: elke rang maakt de vaardigheden van dat attribuut sterker.",
+  "tutorial.menu.spec.attributesDone": "Besteed alle attribuutpunten",
   "tutorial.menu.spec.gear":
     "Pantser, runes en insignes: kies een stuk op de figuur, dan wat erop komt.",
   "tutorial.menu.spec.gearDone": "Wissel een uitrustingsstuk",
+  "tutorial.menu.spec.lead":
+    "Dit is het hoofdmenu. Aan de zijkant staan de manieren om te spelen en je team te bouwen.",
   "tutorial.menu.spec.new": "Maak je eigen: druk op {newCharacter}.",
   "tutorial.menu.spec.newDone": "Druk op {newCharacter}",
   "tutorial.menu.spec.open": "Open {characters}.",
   "tutorial.menu.spec.openDone": "Open {characters}",
   "tutorial.menu.spec.professions":
-    "Je primaire klasse is wat je bent: haar vaardigheden en al haar attributen, ook het attribuut dat alleen zij heeft ({warrior}: {strength}; {monk}: {divineFavor}). Je secundaire voegt haar vaardigheden en haar andere attributen toe, nooit dat speciale: een {warrior}/{monk} kan genezen met {healingPrayers}, maar heeft geen {divineFavor}.",
+    "Je klassen bepalen je vaardigheden. Wissel je eerste of tweede klasse.",
   "tutorial.menu.spec.professionsDone": "Wissel een klasse",
-  "tutorial.menu.spec.random":
-    "Dit is je personage met het label {random}: het spel heeft het voor je geloot, klaar om te spelen. Je kunt het niet veranderen, maar {reroll} loot een nieuw en {clone} geeft je een kopie om te bewerken.",
   "tutorial.menu.spec.save": "Sla je personage op om de nieuwe build te houden.",
   "tutorial.menu.spec.saveDone": "Opslaan",
   "tutorial.menu.spec.skills":
-    "Open een groep in de lijst en sleep dan een vaardigheid naar een plek in je balk om hem te wisselen.",
-  "tutorial.menu.spec.skillsDone": "Zet een vaardigheid op je balk",
+    "Deze 8 vakken zijn je vaardighedenbalk: de vaardigheden die je meeneemt in een gevecht. Kies voor elk vak een vaardigheid.",
+  "tutorial.menu.spec.skillsDone": "Vul alle 8 vakken",
   "tutorial.menu.spec.title": "Verander je specialisatie.",
   "tutorial.menu.spec.weapons": "Kies uit de lijst een wapen voor je wapenset.",
   "tutorial.menu.spec.weaponsDone": "Wissel een wapen",
-  "tutorial.menu.team.build":
-    "De naam van een lid opent zijn build in de build-editor. Als je terugkomt, blijft wat je veranderde, niet opgeslagen.",
   "tutorial.menu.team.character":
     "Sleep je personage uit Mijn personages naar een lid. Het lid wordt er een kopie van.",
   "tutorial.menu.team.characterDone": "Zet je personage in het team",
   "tutorial.menu.team.characterTouch": "Tik op je personage en dan op Hier plaatsen bij een lid.",
   "tutorial.menu.team.fill": "Geef elk lid een build, tot het team geen problemen meer heeft.",
   "tutorial.menu.team.fillDone": "Vul het team",
-  "tutorial.menu.team.members":
-    "Een team heeft altijd zoveel leden als zijn grootte. Je voegt nooit een lid toe: je vervangt er een.",
   "tutorial.menu.team.memberBack":
     "Dit is de build van dat lid. Ga Terug om naar je team terug te keren.",
   "tutorial.menu.team.new": "Maak nu een nieuwe teambuild.",
@@ -1716,8 +1694,7 @@ export default {
   "tutorial.menu.team.sizeDone": "Teamgrootte is 2v2",
   "tutorial.menu.team.open": "Open Teams, waar je teambuilds staan.",
   "tutorial.menu.team.openDone": "Open Teams",
-  "tutorial.menu.team.save":
-    "Sla je team op. Opslaan bewaart het altijd, en de hint noemt alles wat het team nog verhindert te spelen.",
+  "tutorial.menu.team.save": "Sla je team op.",
   "tutorial.menu.team.saveDone": "Opslaan",
   "tutorial.menu.team.title": "Bouw een team om te slagen.",
   "tutorial.heal.energy": "Die blauwe balk is energie. Vaardigheden verbruiken die.",
