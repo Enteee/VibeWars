@@ -1313,14 +1313,23 @@ export async function startMatchView(
     if (latestMatch === undefined) {
       return;
     }
-    for (const event of message.events) {
-      captured?.push({
-        t: now(),
-        kind: event.kind,
-        skillId: message.skillId,
-        own: message.casterSessionId === viewed.selfSessionId,
-        layer: latestMatch.players.find((p) => p.sessionId === viewed.selfSessionId)?.layer ?? null,
-      });
+    if (captured !== undefined) {
+      const players = latestMatch.players;
+      const self = players.find((p) => p.sessionId === viewed.selfSessionId);
+      for (const event of message.events) {
+        const target = players.find((p) => p.sessionId === event.targetId);
+        captured.push({
+          t: now(),
+          kind: event.kind,
+          skillId: message.skillId,
+          own: message.casterSessionId === viewed.selfSessionId,
+          layer: self?.layer ?? null,
+          range:
+            self === undefined || target === undefined
+              ? null
+              : Math.hypot(target.x - self.x, target.y - self.y),
+        });
+      }
     }
     if (viewport !== undefined) {
       showCombatFeedback(viewport.scene, message, latestMatch, structure.ground);

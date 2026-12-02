@@ -15,6 +15,11 @@ export interface CaptureEvent {
   readonly own: boolean;
   /** The layer the local seat stood on then; `null` when it had no position. */
   readonly layer: number | null;
+  /**
+   * How far the event's target stood from the local seat then (#4627):
+   * the cut lands on the first clash near its player. `null` with no target.
+   */
+  readonly range: number | null;
 }
 
 /** Whether the page asked to record its events: `?capture`. */

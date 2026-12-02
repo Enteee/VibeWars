@@ -2,11 +2,16 @@ import fs from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import {
+  CAPTIONED,
+  MUSIC_FADE,
   beatGrid,
   captionBox,
+  checkTake,
   cutSeconds,
+  decodedSeconds,
   fightCuts,
   musicOffset,
+  musicPlan,
   musicSettled,
   wrap,
 } from "./plan.mjs";
@@ -112,5 +117,77 @@ describe("captions (#3811)", () => {
         expect(line.length * 0.6 * box.fontSize).toBeLessThanOrEqual(1080);
       }
     }
+  });
+});
+
+describe("the captions of the cut (#4627)", () => {
+  /** @type {unknown} */
+  const raw = JSON.parse(fs.readFileSync(new URL("captions.json", import.meta.url), "utf8"));
+  const file = /** @type {{ cold: string[], end: string[], captions: { scene: string }[] }} */ (
+    raw
+  );
+
+  it("are keyed by exactly the shots the cut captions", () => {
+    expect(file.captions.map(({ scene }) => scene)).toEqual(CAPTIONED);
+  });
+
+  it("open on black with the two lines, and end on the name and the address", () => {
+    expect(file.cold).toEqual(["You have been summoned", "Pick up your weapons"]);
+    expect(file.end).toEqual(["VibeWars", "enteee.github.io/VibeWars"]);
+    expect(file.end).not.toContain("Free. Open. Fun.");
+  });
+});
+
+describe("the music take's length (#4627)", () => {
+  it("is decoded: the last time ffmpeg reached", () => {
+    const log = "size=N/A time=00:00:12.50 bitrate=N/A\rsize=N/A time=00:01:04.32 bitrate=N/A\n";
+    expect(decodedSeconds(log)).toBeCloseTo(64.32);
+  });
+
+  it("throws when nothing was decoded, rather than passing as NaN", () => {
+    expect(() => decodedSeconds("Duration: N/A, start: 0.000000, bitrate: N/A")).toThrow();
+    expect(() => decodedSeconds("")).toThrow();
+  });
+
+  it("must hold the part the cut plays and one beat more", () => {
+    const part = { from: 20, length: 30 };
+    expect(() => {
+      checkTake("battle", 50.5, part, 0.5);
+    }).not.toThrow();
+    expect(() => {
+      checkTake("battle", 50.4, part, 0.5);
+    }).toThrow(/50\.4 s, the cut needs 50\.5 s/);
+  });
+
+  it("throws on a length that is not a number", () => {
+    expect(() => {
+      checkTake("battle", Number.NaN, { from: 0, length: 1 }, 0.5);
+    }).toThrow();
+  });
+});
+
+describe("musicPlan (#4627)", () => {
+  const grid = { period: 0.44, phase: 0.1 };
+  const cut = { length: 48, legacy: 18.5 };
+  const plan = musicPlan(cut, { settled: 3 }, { settled: 20, grid });
+  const half = MUSIC_FADE / 2;
+
+  it("plays the menu's take, calm, from its settled point into the crossfade", () => {
+    expect(plan.calm).toEqual({ from: 3, length: cut.legacy + half });
+  });
+
+  it("puts a battle beat on the legacy cut's frame", () => {
+    // The battle part enters at `legacy - half`: the legacy frame is `half` into it.
+    const beats = (plan.battle.from + half - grid.phase) / grid.period;
+    expect(beats - Math.round(beats)).toBeCloseTo(0);
+  });
+
+  it("starts the battle part after its take's last switch", () => {
+    expect(plan.battle.from).toBeGreaterThanOrEqual(20);
+    expect(plan.battle.from).toBeLessThan(20 + grid.period);
+  });
+
+  it("fills the cut once the crossfade overlaps the two parts", () => {
+    expect(plan.calm.length + plan.battle.length - MUSIC_FADE).toBeCloseTo(cut.length);
   });
 });

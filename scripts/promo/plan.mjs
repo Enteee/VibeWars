@@ -161,3 +161,71 @@ export function wrap(text, maxChars) {
   }
   return lines;
 }
+
+/** The cut's shots with a caption (#4627), each keyed in `captions.json`. */
+export const CAPTIONED = ["build", "team", "legacy", "friends", "climb"];
+
+/**
+ * A take's length, seconds, by decoding it: the last `time=` that
+ * `ffmpeg -i <take> -f null -` prints. A MediaRecorder webm has no
+ * duration in its header, so this never reads `format=duration` (#4627).
+ *
+ * @param {string} log ffmpeg's stderr
+ */
+export function decodedSeconds(log) {
+  const last = [...log.matchAll(/time=(\d+):(\d+):(\d+(?:\.\d+)?)/g)].at(-1);
+  const seconds =
+    last === undefined
+      ? Number.NaN
+      : Number(last[1]) * 3600 + Number(last[2]) * 60 + Number(last[3]);
+  if (!Number.isFinite(seconds) || seconds <= 0) {
+    throw new Error("no length decoded from the take");
+  }
+  return seconds;
+}
+
+/**
+ * Throws unless a take of `length` seconds holds `needed` seconds from
+ * `from`, and one beat more.
+ *
+ * @param {string} name
+ * @param {number} length decoded seconds of the take
+ * @param {{ from: number, length: number }} needed the part of the take the cut plays
+ * @param {number} beat seconds
+ */
+export function checkTake(name, length, needed, beat) {
+  const wanted = needed.from + needed.length + beat;
+  if (!Number.isFinite(length) || !Number.isFinite(wanted)) {
+    throw new Error(`the ${name} take's length is not known`);
+  }
+  if (length < wanted) {
+    throw new Error(
+      `the ${name} take is ${length.toFixed(1)} s, the cut needs ${wanted.toFixed(1)} s of it; shoot it again, longer`,
+    );
+  }
+}
+
+/** Seconds the calm music crossfades into the battle's, centred on the `legacy` cut. */
+export const MUSIC_FADE = 0.3;
+
+/**
+ * The music under the cut (#4627): the menu take, calm, until the
+ * `legacy` cut, then the fight's, crossfaded over `MUSIC_FADE` centred on
+ * that cut, so the music picks up there with a beat on its frame. Each
+ * part starts after its take's last switch.
+ *
+ * @param {{ length: number, legacy: number }} cut timeline seconds: the whole, and the `legacy` cut
+ * @param {{ settled: number }} calm the menu take
+ * @param {{ settled: number, grid: { period: number, phase: number } }} battle the fight's take
+ * @returns {{ calm: { from: number, length: number }, battle: { from: number, length: number } }} parts of each take
+ */
+export function musicPlan(cut, calm, battle) {
+  const half = MUSIC_FADE / 2;
+  // The battle part starts at `legacy - half` on the timeline; its take is
+  // `offset + t` there, with a beat at `offset + legacy`.
+  const offset = musicOffset(battle.grid, cut.legacy, battle.settled - (cut.legacy - half));
+  return {
+    calm: { from: calm.settled, length: cut.legacy + half },
+    battle: { from: offset + cut.legacy - half, length: cut.length - cut.legacy + half },
+  };
+}
