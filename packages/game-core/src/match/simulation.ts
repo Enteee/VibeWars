@@ -1362,6 +1362,8 @@ function degenerationSources(combatant: Combatant): {
 
 /** How far short of zero a respawn countdown may stop and still rise: dt sums drift (#4075). */
 const RESPAWN_EPSILON = 1e-9;
+/** Closer than this to where it walks, a body stands: it has no heading (#4589). */
+const MIN_HEADING_UNITS = 1e-6;
 
 /** How far short of its interval a swing or a flight may be and still land; see `#advanceAttack`. */
 const SWING_EPSILON = 1e-9;
@@ -2358,6 +2360,36 @@ export class MatchSimulation {
   public moveSpeedFactorOf(id: string): number {
     const record = this.#participants.get(id);
     return record === undefined ? 1 : this.#speedOf(record);
+  }
+
+  /**
+   * Which way `id` walks this tick (#4589), a unit vector: its held
+   * direction, else toward the next waypoint of its walk, its behaviour's
+   * follow, or its attack's or interaction's approach, or the goal itself with no route yet.
+   * `ZERO` while it stands, dead, or for an unknown id.
+   */
+  public headingOf(id: string): Vec2 {
+    const record = this.#participants.get(id);
+    if (record === undefined || record.combatant.dead) {
+      return ZERO;
+    }
+    const held = record.inputDirection;
+    if (held.x !== 0 || held.y !== 0) {
+      return normalize(held);
+    }
+    const goal =
+      record.walkGoal ??
+      record.followGoal?.point ??
+      (record.combatant.attack === undefined && record.interact === undefined
+        ? undefined
+        : record.route?.goal);
+    if (goal === undefined) {
+      return ZERO;
+    }
+    const toward = record.route?.waypoints[0] ?? goal;
+    return distance(toward, record.position) < MIN_HEADING_UNITS
+      ? ZERO
+      : normalize(sub(toward, record.position));
   }
 
   /**
@@ -5691,6 +5723,7 @@ export class MatchSimulation {
         isStandable(this.#graphOn(record.layer), point) &&
         walkIsClear(this.#graphOn(record.layer), record.position, point),
       speedOf: (participantId) => this.moveSpeedFactorOf(participantId),
+      headingOf: (participantId) => this.headingOf(participantId),
       foeCentroid: centroids !== undefined && centroids.foes.count > 0 ? centroids.foes : undefined,
       objectives: this.#botObjectives,
       projectiles: this.#projectiles,
