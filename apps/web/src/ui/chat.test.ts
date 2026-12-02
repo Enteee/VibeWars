@@ -53,6 +53,14 @@ describe("chatSide (#479)", () => {
 });
 
 describe("ChatLog (#479)", () => {
+  it("never mutes an unmutable sender (#4595)", () => {
+    const log = new ChatLog(new Set(["tutor"]));
+    log.mute("tutor", true);
+    log.mute("bob", true);
+    expect(log.isMuted("tutor")).toBe(false);
+    expect(log.isMuted("bob")).toBe(true);
+  });
+
   it(`keeps the last ${String(CHAT_LINES_KEPT)} lines`, () => {
     const log = new ChatLog();
     for (let i = 0; i < CHAT_LINES_KEPT + 5; i += 1) {
@@ -296,6 +304,7 @@ describe("mountChat: closed and open (#2018)", () => {
       selfTeam: () => 0,
       send: (channel, text) => sent.push(`${channel}:${text}`),
       signetOf: (fromId) => signets.get(fromId),
+      unmutable: new Set(["tutor"]),
     });
     root = chat.root as unknown as FakeElement;
     input = root.find("chat-input");
@@ -357,6 +366,21 @@ describe("mountChat: closed and open (#2018)", () => {
         signetUrl(9, SIGNET_ROW_PX),
       ]);
     });
+  });
+
+  it("mutes no unmutable sender on a click, and says nothing; others still mute (#4595)", () => {
+    chat.add({ channel: "team", fromId: "tutor", name: "Tutor", team: 0, text: "step on" });
+    chat.add({ channel: "all", fromId: "ann", name: "Ann", team: 0, text: "hi" });
+    const [tutor, ann] = root.all("chat-line-name");
+    expect(tutor?.title).toBe("");
+    tutor?.click();
+    expect(root.all("chat-line").map((row) => row.dataset.from)).toEqual(["tutor", "ann"]);
+    expect(root.all("chat-notice")).toHaveLength(0);
+    ann?.click();
+    expect(root.all("chat-line").map((row) => row.dataset.from ?? "notice")).toEqual([
+      "tutor",
+      "notice",
+    ]);
   });
 
   it("mounts closed, in and out of a match, with its icon named for Enter", () => {

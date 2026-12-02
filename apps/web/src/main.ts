@@ -3002,6 +3002,7 @@ async function main(): Promise<void> {
   const mountLobbyChat = (joined: LobbyConnection): void => {
     chat = mountChat({
       selfId: joined.selfSessionId,
+      unmutable: new Set(),
       selfTeam: () =>
         joined.getSnapshot().players.find((p) => p.sessionId === joined.selfSessionId)?.team ??
         null,

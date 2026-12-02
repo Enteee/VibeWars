@@ -70,6 +70,12 @@ export interface KeptLine {
 export class ChatLog {
   readonly #lines: KeptLine[] = [];
   readonly #muted = new Set<string>();
+  readonly #unmutable: ReadonlySet<string>;
+
+  /** `unmutable`: the senders a mute leaves alone (#4595). */
+  public constructor(unmutable: ReadonlySet<string> = new Set()) {
+    this.#unmutable = unmutable;
+  }
 
   /** Keep `kept`; whether it shows, which a muted sender's does not. */
   public add(kept: KeptLine): boolean {
@@ -97,7 +103,7 @@ export class ChatLog {
   }
 
   public mute(id: string, muted: boolean): void {
-    if (muted) {
+    if (muted && !this.#unmutable.has(id)) {
       this.#muted.add(id);
     } else {
       this.#muted.delete(id);
@@ -134,6 +140,8 @@ export interface ChatDeps {
   readonly send: (channel: ChatChannel, text: string) => void;
   /** The sender's signet now (#2821); `undefined` for a bot or someone not known yet. */
   readonly signetOf: (fromId: string) => number | undefined;
+  /** The senders that cannot be muted, such as the tutorial's tutor (#4595). */
+  readonly unmutable: ReadonlySet<string>;
 }
 
 export interface ChatPanel {
@@ -154,7 +162,10 @@ export interface ChatPanel {
 }
 
 export function mountChat(deps: ChatDeps): ChatPanel {
-  const log = new ChatLog();
+  const log = new ChatLog(deps.unmutable);
+  /** Whether a click on `fromId`'s name mutes them: not yours, not an unmutable's. */
+  const mutable = (fromId: string): boolean =>
+    fromId !== deps.selfId && !deps.unmutable.has(fromId);
   const root = h("section", "chat");
   root.setAttribute("aria-label", t("chat.label"));
   const lines = h("div", "chat-lines");
@@ -254,7 +265,7 @@ export function mountChat(deps: ChatDeps): ChatPanel {
       `[${t(line.channel === "team" ? "chat.team" : "chat.all")}]`,
     );
     const name = button(line.name, "chat-line-name", () => {
-      if (line.fromId === deps.selfId) {
+      if (!mutable(line.fromId)) {
         return;
       }
       log.mute(line.fromId, true);
@@ -265,7 +276,7 @@ export function mountChat(deps: ChatDeps): ChatPanel {
       });
     });
     name.dataset.side = chatSide(line, deps.selfId, deps.selfTeam());
-    name.title = line.fromId === deps.selfId ? "" : t("chat.mute", { name: line.name });
+    name.title = mutable(line.fromId) ? t("chat.mute", { name: line.name }) : "";
     row.append(
       tag,
       " ",
