@@ -529,10 +529,29 @@ async function startMatch(page, mapId, stepped, pickSeat) {
   await page.locator(".lobby-map select").selectOption(mapId);
   await page.getByRole("button", { name: "Ready", exact: true }).click();
   await page.getByRole("button", { name: "Start match" }).click();
+  await teamLobby(page, { proposeRow: "8 members", pickSeat, stopPump });
+  step = "match";
+  await page.locator("#viewport canvas:not(.compass)").waitFor({ timeout: 90_000 });
+  await stopPump?.();
+  await stepped?.stepper.start(path.join(OUT, `${stepped.name}.webm`));
+}
+
+/**
+ * The Team Lobby has no clock (#4447): this human votes for a proposal, then takes a seat.
+ *
+ * @param {import("@playwright/test").Page} page
+ * @param {object} [options]
+ * @param {string} [options.proposeRow]  a Team Builds row to propose first; else the proposals already there (the random preset)
+ * @param {(labels: string[]) => number} [options.pickSeat]  the seat to take, by the seats' labels; else the first
+ * @param {() => Promise<void>} [options.stopPump]  stops the caller's clock pump before a seatless throw
+ */
+async function teamLobby(page, { proposeRow, pickSeat, stopPump } = {}) {
   step = "team lobby";
-  await liveClick(page.getByRole("button", { name: /^Your Team Builds/ }));
-  // A row's click proposes it (#4383); a vote for the proposal readies.
-  await liveClick(page.getByText("8 members").first());
+  if (proposeRow !== undefined) {
+    await liveClick(page.getByRole("button", { name: /^Your Team Builds/ }));
+    // A row's click proposes it (#4383); a vote for the proposal readies.
+    await liveClick(page.getByText(proposeRow).first());
+  }
   await liveClick(page.locator(".team-lobby-proposals .play-card-open").first());
   step = "seat";
   // A seat is a button labelled with its professions; `pickSeat` picks by them, else the first.
@@ -549,10 +568,6 @@ async function startMatch(page, mapId, stepped, pickSeat) {
   }
   console.log("seat:", labels[at]);
   await liveClick(seats.nth(at));
-  step = "match";
-  await page.locator("#viewport canvas:not(.compass)").waitFor({ timeout: 90_000 });
-  await stopPump?.();
-  await stepped?.stepper.start(path.join(OUT, `${stepped.name}.webm`));
 }
 
 /**
@@ -967,6 +982,9 @@ async function friends(browser, url) {
   await page.getByRole("button", { name: "Ready", exact: true }).click();
   scene.marks.ready = scene.now();
   await page.getByRole("button", { name: "start match" }).click();
+  // 1v1: each human is alone on a side, so each votes and takes the one seat.
+  await teamLobby(guest);
+  await teamLobby(page);
   await page.locator("#viewport canvas:not(.compass)").waitFor({ timeout: 90_000 });
   await page.locator(".hud-pre-match", { hasText: /Match starts in/ }).waitFor({ timeout: 90_000 });
   scene.marks.countdown = scene.now();
