@@ -355,8 +355,8 @@ returns you to the lobby, and saving your proposed build proposes it
 again as it is now. Esc closes the drawer. Only your Team Builds of that size and with
 no problems are listed; the drawer says how many of other sizes it
 leaves out. Anyone may vote for one of their
-side's proposals, their own included, or for **Random preset team**,
-always the last card, even when nobody proposed. Each proposal is a card
+side's proposals, their own included, or for the **Random** card,
+always the last, even when nobody proposed. Each proposal is a card
 showing each member holding its weapons, with its skills, and the
 initials of who voted for it: click a card to vote, or another to
 change your vote; a vote cannot be taken back. Nothing is proposed for you: the menu only
@@ -364,7 +364,7 @@ makes and edits Team Builds. A new proposal replaces your old one, and
 the votes for it go back to none. The most votes wins. On a tie the captain's
 vote decides: the host on the host's side, the earliest to
 join on the other. Otherwise one of the tied is picked at random.
-If Random preset team wins, or the side has no player, the side plays a
+If the Random card wins, or the side has no player, the side plays a
 random preset team of its size, the kind Team Builder starts you with; a
 side of one plays a random starter build. A queued party whose team plan is not accepted (a seat missing, an
 illegal build) also plays a random preset team, and is told so as the

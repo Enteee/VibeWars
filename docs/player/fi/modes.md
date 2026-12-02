@@ -384,7 +384,7 @@ aulaan, ja ehdottamasi buildin tallentaminen ehdottaa sitä uudelleen
 sellaisena kuin se nyt on. Esc sulkee laatikon. Vain sen kokoiset ja
 ongelmattomat tiimibuildisi luetellaan; laatikko kertoo, montako muun
 kokoista se jättää pois. Kuka tahansa voi äänestää yhtä oman puolensa
-ehdotuksista, omansa mukaan lukien, tai **Arvottu valmis tiimi** -korttia,
+ehdotuksista, omansa mukaan lukien, tai **Arvottu**-korttia,
 joka on aina viimeinen, vaikka kukaan ei olisi ehdottanut mitään.
 Jokainen ehdotus on kortti, joka
 näyttää jokaisen jäsenen aseineen ja taitoineen sekä sitä äänestäneiden
@@ -394,7 +394,7 @@ vain luo ja muokkaa tiimibuildeja. Uusi ehdotus korvaa vanhan, ja sen
 äänet palaavat nollaan. Eniten ääniä voittaa. Tasatilanteessa kapteenin
 ääni ratkaisee: isännän puolella isäntä, toisella puolella ensimmäisenä
 liittynyt. Muuten yksi tasatilanteen ehdotuksista valitaan
-satunnaisesti. Jos Arvottu valmis tiimi voittaa tai puolella ei ole
+satunnaisesti. Jos Arvottu-kortti voittaa tai puolella ei ole
 pelaajaa, puoli pelaa satunnaisella oman
 kokoisellaan valmiilla tiimillä, sellaisella, jolla Tiimieditori
 aloittaa; yhden hengen puoli pelaa satunnaisella aloitusbuildilla.

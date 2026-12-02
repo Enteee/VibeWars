@@ -370,7 +370,7 @@ l'Atelier d'équipes sans que tu perdes ta place : Sauver ou Retour te ramène a
 build que tu proposes le propose de nouveau tel qu'il est maintenant. Esc ferme le panneau. Seuls tes Builds d'équipe de cette taille et sans
 problème sont listés ; le panneau indique combien il en masque d'autres tailles.
 Chacun peut voter pour l'une des propositions de son camp, la sienne comprise,
-ou pour **Équipe préréglée au hasard**, toujours la dernière carte, même quand
+ou pour la carte **Aléatoire**, toujours la dernière, même quand
 personne n'a rien proposé.
 Chaque proposition est une carte montrant chaque membre tenant ses armes, avec
 ses compétences, et les initiales de ceux qui ont voté pour elle : clique sur une
@@ -379,7 +379,7 @@ carte pour voter, ou sur une autre pour changer ton vote ; tu ne peux pas le ret
 nouvelle proposition remplace ton ancienne, et ses votes retombent à zéro. Le plus
 de votes l'emporte. En cas d'égalité, le vote du capitaine décide : l'hôte du côté
 de l'hôte, le premier arrivé de l'autre côté. Sinon, l'une des ex æquo est tirée
-au hasard. Si Équipe préréglée au hasard l'emporte, ou si le camp n'a aucun
+au hasard. Si la carte Aléatoire l'emporte, ou si le camp n'a aucun
 joueur, le camp joue une équipe préréglée au
 hasard de sa taille, du genre de celle avec laquelle l'Atelier d'équipes te fait
 démarrer ; un camp d'un seul joueur joue un build de départ aléatoire. Un groupe

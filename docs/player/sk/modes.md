@@ -354,16 +354,16 @@ Uložiť alebo Späť ťa vráti do lobby a uložením tvojho navrhnutého build
 navrhneš taký, aký je teraz. Esc zatvorí panel. Uvedené sú len tvoje tímové buildy tejto veľkosti a
 bez problémov; panel povie, koľko buildov iných veľkostí vynecháva. Každý môže
 hlasovať za jeden z návrhov svojej
-strany, aj za vlastný, alebo za **Náhodný prednastavený tím**, vždy poslednú
-kartu, aj keď nikto nič nenavrhol. Každý návrh je karta
+strany, aj za vlastný, alebo za kartu **Náhodný**, vždy poslednú,
+aj keď nikto nič nenavrhol. Každý návrh je karta
 ukazujúca každého člena s jeho zbraňami a schopnosťami a
 iniciály toho, kto zaň hlasoval: kliknutím na kartu hlasuješ, kliknutím na inú
 zmeníš hlas; hlas sa nedá vziať späť. Nič sa nenavrhuje za teba: menu len
 vytvára a upravuje tímové buildy. Nový návrh nahradí tvoj starý a
 hlasy zaň sa vynulujú. Vyhráva najviac hlasov. Pri rovnosti rozhoduje hlas
 kapitána: hostiteľ na strane hostiteľa, na druhej ten, kto sa pripojil
-najskôr. Inak sa jeden z rovnocenných vyberie náhodne. Ak vyhrá Náhodný
-prednastavený tím alebo strana nemá žiadneho hráča, hrá strana náhodný prednastavený tím svojej veľkosti, taký,
+najskôr. Inak sa jeden z rovnocenných vyberie náhodne. Ak vyhrá karta
+Náhodný alebo strana nemá žiadneho hráča, hrá strana náhodný prednastavený tím svojej veľkosti, taký,
 s akým ťa začína Tvorba tímov; strana s jedným hráčom hrá náhodný štartovací
 build. Družina vo fronte, ktorej tímový plán nie je prijatý (chýbajúce miesto,
 nepovolený build), tiež hrá náhodný prednastavený tím a dozvie sa to pri
