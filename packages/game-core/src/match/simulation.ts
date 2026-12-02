@@ -8129,6 +8129,21 @@ export class MatchSimulation {
   }
 
   /**
+   * The guard `id` takes up `post` instead (#4586): with no foe near, it
+   * walks there as a guard walks home, and holds it from then. False if
+   * there is no such body, or it is no guard.
+   */
+  public repost(id: string, post: Vec2): boolean {
+    const record = this.#participants.get(id);
+    if (record?.behaviour?.kind !== "guard") {
+      return false;
+    }
+    record.behaviour = { ...record.behaviour, post };
+    record.cursor = createCursor();
+    return true;
+  }
+
+  /**
    * The step's switch flips (#3025), in arrival order, of those still
    * alive: each lever that moves toggles its gates and its teleports
    * (#3030). Returns how many times each was toggled, by index.

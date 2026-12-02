@@ -190,6 +190,24 @@ describe("the Ghostly Hero (#2689)", () => {
     expect(get(sim, "a").combatant.morale).toBe(0);
   });
 
+  it("walks to a new post and holds it once reposted (#4586)", () => {
+    const sim = ascent();
+    const post = vec2(300, 800);
+    expect(sim.repost(GHOST_0, post)).toBe(true);
+    stepUntil(
+      sim,
+      () => Math.hypot(get(sim, GHOST_0).position.x - 300, get(sim, GHOST_0).position.y - 800) < 5,
+      10,
+    );
+    for (let tick = 0; tick < 60; tick += 1) {
+      sim.step(DT);
+    }
+    expect(get(sim, GHOST_0).position.y).toBeGreaterThan(795);
+    // A body with no guard's post is refused, as is no body.
+    expect(sim.repost("a", post)).toBe(false);
+    expect(sim.repost("nobody", post)).toBe(false);
+  });
+
   it("credits nobody for a ghost a masterless creature killed", () => {
     const sim = ascent(minion("m", "nobody", MASTERLESS_TEAM));
     get(sim, GHOST_0).combatant.health = 1;
