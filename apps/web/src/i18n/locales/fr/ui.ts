@@ -1687,7 +1687,7 @@ export default {
   "tutorial.chamber.blessed":
     "Toi et moi avons la Bénédiction du sanctuaire : quatre enchantements chacun, et un nouveau dès que l'un d'eux prend fin.",
   "tutorial.chamber.hint":
-    "Prends la relique sur son socle près de la porte, et porte-la jusqu'au sanctuaire.",
+    "Ramasse la relique près du fantôme, et porte-la jusqu'au sanctuaire au fond de la salle.",
   "tutorial.chamber.how":
     "Marche sur la relique pour la ramasser, puis monte sur le sanctuaire avec elle.",
   "tutorial.chamber.intro":
@@ -1695,21 +1695,14 @@ export default {
   "tutorial.chamber.praise":
     "Les enchantements te gardent dans le combat. Surveille-les aussi sur tes alliés.",
   "tutorial.chamber.source": "Bénédiction du sanctuaire",
-  "tutorial.backdoor.hint": "Le levier est contre le mur du fond. Tire-le et passe.",
-  "tutorial.backdoor.how":
+  "tutorial.lever.hint": "Tire le levier près du mur nord, puis entre dans le téléporteur.",
+  "tutorial.lever.how":
     "Clic droit sur le levier, puis appuie sur {keys}, ou fais deux clics droits dessus.",
-  "tutorial.backdoor.intro":
-    "Un levier près de la porte du fond. Tire-le : notre chemin continue derrière.",
-  "tutorial.backdoor.opened":
+  "tutorial.lever.intro": "Le fantôme parle : « Tire le levier pour retourner à la bataille. »",
+  "tutorial.lever.dead":
     "Les morts se lèvent pour combattre à nos côtés ! Ils me suivront jusqu'au front.",
-  "tutorial.backdoor.praise":
-    "Un levier, une porte et un portail. Regarde ce qu'un levier actionne.",
-  "tutorial.call.hint": "Désigne un rat, et je frappe celui-là.",
-  "tutorial.call.how":
-    "Clic molette sur un rat, ou clic sur la barre de cible, pour le désigner. {keys} cible ce que ton équipe a désigné.",
-  "tutorial.call.intro": "Deux rats. Tu choisis, je frappe. Désigne-en un.",
-  "tutorial.call.other": "Désigne l'autre.",
-  "tutorial.call.praise": "Désigne-la, et l'équipe frappe la même cible.",
+  "tutorial.lever.praise":
+    "Un levier caché, et un chemin de retour. Regarde ce qu'un levier actionne.",
   "tutorial.call.t": "C'est ça. {keys} trouve la cible désignée.",
   "tutorial.climb.hint": "Monte sur la corniche, puis descends au sol en dessous.",
   "tutorial.climb.how":
@@ -1819,10 +1812,6 @@ export default {
     "Sauve ton équipe. Sauver l'enregistre toujours, et son indice nomme tout ce qui l'empêche encore d'être jouée.",
   "tutorial.menu.team.saveDone": "Sauver",
   "tutorial.menu.team.title": "Bâtis une équipe pour réussir.",
-  "tutorial.gate.hint": "Dans la brume, derrière moi.",
-  "tutorial.gate.how": "Clic gauche sur le sol, ou marche avec {keys}.",
-  "tutorial.gate.intro": "Notre équipe se bat de l'autre côté de la brume. Suis-moi.",
-  "tutorial.gate.praise": "Ils sont devant nous maintenant. À l'attaque !",
   "tutorial.heal.energy": "Cette barre bleue, c'est l'énergie. Les compétences la dépensent.",
   "tutorial.heal.hint": "Clique d'abord sur mon nom dans la liste du groupe.",
   "tutorial.heal.how": "Clique sur mon nom dans la liste du groupe, puis appuie sur {keys}.",
@@ -1837,13 +1826,8 @@ export default {
   "tutorial.look.praise": "Le voilà ! Notre chemin autour du combat.",
   "tutorial.offer": "Nouveau ? Ton tuteur va te montrer les bases.",
   "tutorial.offerTitle": "Première fois ?",
-  "tutorial.ping.called": "J'y vais. On se retrouve là où les chemins se rejoignent.",
-  "tutorial.ping.hint": "Signale le chemin que tu veux prendre.",
   "tutorial.ping.how":
     "Clic molette sur le sol, clic sur la boussole, ou glisse sur la boussole pour tracer une ligne.",
-  "tutorial.ping.intro": "À gauche ou à droite ? À toi de voir.",
-  "tutorial.ping.praise": "Bien vu. En avant.",
-  "tutorial.ping.view": "Jolie vue.",
   "tutorial.rats.again": "Essaie une autre compétence sur celui-ci.",
   "tutorial.rats.big":
     "Un gros. Frappe-le jusqu'à ce que {bash} s'allume, renverse-le, puis {crush}.",
@@ -1865,12 +1849,11 @@ export default {
   "tutorial.stepIn.how": "Clic gauche sur le socle, ou marche avec {keys}.",
   "tutorial.stepIn.intro": "Viens, dans le téléporteur avec moi !",
   "tutorial.stepIn.praise": "Ensemble. Retiens ton souffle.",
-  "tutorial.touch.backdoorHow": "Touche le levier, puis touche-le encore pour le tirer.",
+  "tutorial.touch.leverHow": "Touche le levier, puis touche-le encore pour le tirer.",
   "tutorial.touch.bridgeHow":
     "Touche le set d'armes 2, à gauche de tes compétences, puis touche la cible deux fois.",
   "tutorial.touch.bridgeIntro":
     "Le pont est levé. Monte sur la corniche et touche le set d'armes 2 pour ton arc.",
-  "tutorial.touch.callHow": "Touche un rat, puis la barre de cible pour le désigner.",
   "tutorial.touch.callT": "C'est ça. Tu vises maintenant la cible désignée.",
   "tutorial.touch.climbHow": "Touche où te placer. Un appui long choisit le sol en dessous.",
   "tutorial.touch.climbTip": "Astuce : un appui long choisit le sol sous une corniche.",
@@ -1883,17 +1866,10 @@ export default {
   "tutorial.touch.pingHow": "Touche la boussole, ou glisse dessus pour tracer une ligne.",
   "tutorial.touch.ratsHow": "Touche un rat pour le cibler.",
   "tutorial.touch.statuesHow": "Touche une statue, puis la barre de cible, pour la désigner.",
-  "tutorial.touch.tunnelHow":
-    "Touche les marches qui descendent, puis la marque après l'autre bout.",
   "tutorial.touch.walk": "Touche le sol pour y marcher.",
   "tutorial.touch.wallHint": "Touche d'abord le mur, puis frappe-le.",
   "tutorial.touch.wallHow": "Touche le mur, puis touche-le encore pour le frapper.",
   "tutorial.touch.wallIntro": "Un mur bloque le sentier. Touche-le, puis frappe.",
-  "tutorial.tunnel.hint":
-    "Descends les marches, traverse le tunnel, jusqu'à la marque. Évite la lave.",
-  "tutorial.tunnel.how": "Clique les marches qui descendent, puis la marque après l'autre bout.",
-  "tutorial.tunnel.intro": "Par le tunnel. Attention à la lave.",
-  "tutorial.tunnel.praise": "Les tunnels te cachent de ceux d'en haut, et la lave reste en bas.",
   "tutorial.tutor": "Tuteur",
   "tutorial.walk.hint": "Par ici ! Avance sur la marque lumineuse.",
   "tutorial.walk.how": "Clic gauche sur le sol, ou marche avec {keys}.",

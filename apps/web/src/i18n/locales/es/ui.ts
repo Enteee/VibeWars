@@ -1685,7 +1685,7 @@ export default {
   "tutorial.chamber.blessed":
     "Tú y yo tenemos la Bendición del santuario: cuatro encantamientos cada uno, y uno nuevo cada vez que termina uno.",
   "tutorial.chamber.hint":
-    "Coge la reliquia de su pedestal junto a la puerta y llévala al santuario.",
+    "Recoge la reliquia junto al fantasma y llévala al santuario al fondo de la sala.",
   "tutorial.chamber.how":
     "Pasa por encima de la reliquia para recogerla y luego súbete al santuario con ella.",
   "tutorial.chamber.intro":
@@ -1693,21 +1693,15 @@ export default {
   "tutorial.chamber.praise":
     "Los encantamientos te mantienen en la pelea. Fíjate en ellos también en tus aliados.",
   "tutorial.chamber.source": "Bendición del santuario",
-  "tutorial.backdoor.hint": "La palanca está junto a la pared del fondo. Tira de ella y cruza.",
-  "tutorial.backdoor.how":
+  "tutorial.lever.hint":
+    "Tira de la palanca junto al muro norte y luego entra en el teletransportador.",
+  "tutorial.lever.how":
     "Haz clic derecho en la palanca, luego pulsa {keys}, o haz clic derecho en ella dos veces.",
-  "tutorial.backdoor.intro":
-    "Una palanca junto a la puerta trasera. Tira de ella: nuestro camino sigue al otro lado.",
-  "tutorial.backdoor.opened":
+  "tutorial.lever.intro": "El fantasma habla: «Tira de la palanca para volver a la batalla».",
+  "tutorial.lever.dead":
     "¡Los muertos se alzan para luchar con nosotros! Me seguirán hasta el frente.",
-  "tutorial.backdoor.praise":
-    "Una palanca, una puerta y un portal. Fíjate en lo que mueve una palanca.",
-  "tutorial.call.hint": "Marca una rata y le pegaré a esa.",
-  "tutorial.call.how":
-    "Haz clic con la rueda en una rata, o en la barra de objetivo, para marcarla. {keys} apunta a lo que marcó tu equipo.",
-  "tutorial.call.intro": "Dos ratas. Tú eliges, yo golpeo. Marca una.",
-  "tutorial.call.other": "Marca la otra.",
-  "tutorial.call.praise": "Márcalo y el equipo golpea lo mismo.",
+  "tutorial.lever.praise":
+    "Una palanca oculta y un camino de vuelta. Fíjate en lo que mueve una palanca.",
   "tutorial.call.t": "Eso es. {keys} encuentra el objetivo marcado.",
   "tutorial.climb.hint": "Sube a la cornisa y luego baja al suelo que hay debajo.",
   "tutorial.climb.how":
@@ -1817,10 +1811,6 @@ export default {
     "Guarda tu equipo. Guardar siempre lo guarda, y su pista nombra lo que aún impide jugar con él.",
   "tutorial.menu.team.saveDone": "Guardar",
   "tutorial.menu.team.title": "Arma un equipo para triunfar.",
-  "tutorial.gate.hint": "A la niebla, detrás de mí.",
-  "tutorial.gate.how": "Haz clic izquierdo en el suelo o camina con {keys}.",
-  "tutorial.gate.intro": "Nuestro equipo lucha más allá de la niebla. Sígueme.",
-  "tutorial.gate.praise": "Ahora los tenemos delante. ¡A la carga!",
   "tutorial.heal.energy": "Esa barra azul es energía. Las habilidades la gastan.",
   "tutorial.heal.hint": "Primero haz clic en mi nombre en la lista del grupo.",
   "tutorial.heal.how": "Haz clic en mi nombre en la lista del grupo y pulsa {keys}.",
@@ -1835,13 +1825,8 @@ export default {
   "tutorial.look.praise": "¡Ahí está! Nuestro camino alrededor de la lucha.",
   "tutorial.offer": "¿Eres nuevo? Tu tutor te enseñará lo básico.",
   "tutorial.offerTitle": "¿Primera vez?",
-  "tutorial.ping.called": "Voy. Nos vemos donde se unen los caminos.",
-  "tutorial.ping.hint": "Marca el camino que quieres seguir.",
   "tutorial.ping.how":
     "Haz clic con la rueda en el suelo, haz clic en la brújula o arrastra sobre la brújula para trazar una línea.",
-  "tutorial.ping.intro": "¿Izquierda o derecha? Tú decides.",
-  "tutorial.ping.praise": "Buena elección. Adelante.",
-  "tutorial.ping.view": "Bonitas vistas.",
   "tutorial.rats.again": "Prueba otra habilidad con esta.",
   "tutorial.rats.big": "Uno grande. Golpéalo hasta que {bash} se ilumine, derríbalo y usa {crush}.",
   "tutorial.rats.hint": "Usa dos habilidades distintas con las ratas.",
@@ -1861,12 +1846,11 @@ export default {
   "tutorial.stepIn.how": "Haz clic izquierdo en la plataforma, o camina con {keys}.",
   "tutorial.stepIn.intro": "¡Vamos, al teletransportador conmigo!",
   "tutorial.stepIn.praise": "Juntos. Contén la respiración.",
-  "tutorial.touch.backdoorHow": "Toca la palanca y vuelve a tocarla para tirar de ella.",
+  "tutorial.touch.leverHow": "Toca la palanca y vuelve a tocarla para tirar de ella.",
   "tutorial.touch.bridgeHow":
     "Toca el set de armas 2, a la izquierda de tus habilidades, y luego toca la diana dos veces.",
   "tutorial.touch.bridgeIntro":
     "El puente está alzado. Sube a la cornisa y toca el set de armas 2 para el arco.",
-  "tutorial.touch.callHow": "Toca una rata y luego la barra de objetivo para marcarla.",
   "tutorial.touch.callT": "Eso es. Ahora vas a por el objetivo marcado.",
   "tutorial.touch.climbHow": "Toca donde quieras estar. Mantener pulsado elige el suelo de debajo.",
   "tutorial.touch.climbTip": "Consejo: mantener pulsado elige el suelo bajo una cornisa.",
@@ -1879,17 +1863,10 @@ export default {
   "tutorial.touch.pingHow": "Toca la brújula o arrastra sobre ella para trazar una línea.",
   "tutorial.touch.ratsHow": "Toca una rata para seleccionarla.",
   "tutorial.touch.statuesHow": "Toca una estatua y luego la barra de objetivo para marcarla.",
-  "tutorial.touch.tunnelHow": "Toca los escalones de bajada y luego la marca tras el otro extremo.",
   "tutorial.touch.walk": "Toca el suelo para caminar hasta allí.",
   "tutorial.touch.wallHint": "Primero toca el muro, luego golpéalo.",
   "tutorial.touch.wallHow": "Toca el muro y vuelve a tocarlo para golpearlo.",
   "tutorial.touch.wallIntro": "Un muro bloquea el sendero. Tócalo y golpéalo.",
-  "tutorial.tunnel.hint": "Baja los escalones, cruza el túnel, hasta la marca. No pises la lava.",
-  "tutorial.tunnel.how":
-    "Haz clic en los escalones de bajada y luego en la marca tras el otro extremo.",
-  "tutorial.tunnel.intro": "Por el túnel. Cuidado con la lava.",
-  "tutorial.tunnel.praise":
-    "Los túneles te ocultan de quien esté arriba, y la lava se queda abajo.",
   "tutorial.tutor": "Tutor",
   "tutorial.walk.hint": "¡Aquí! Pisa la marca brillante.",
   "tutorial.walk.how": "Clic izquierdo en el suelo, o camina con {keys}.",

@@ -1500,27 +1500,20 @@ export default {
   "tutorial.bridge.praise": "Đứng trên cao thì nhìn được xa hơn.",
   "tutorial.chamber.blessed":
     "Bạn và tôi có Phước lành của điện thờ: mỗi người bốn phép yểm, và một phép mới mỗi khi một phép hết.",
-  "tutorial.chamber.hint": "Lấy thánh tích trên bệ cạnh cửa, rồi mang nó tới điện thờ.",
+  "tutorial.chamber.hint": "Nhặt thánh tích cạnh hồn ma, rồi mang nó tới điện thờ ở cuối sảnh.",
   "tutorial.chamber.how": "Đi qua thánh tích để nhặt nó, rồi mang nó bước lên điện thờ.",
   "tutorial.chamber.intro":
     "Một hồn ma cất lời: “Hãy mang thánh tích tới điện thờ, hỡi lữ khách, và nhận Phước lành của điện thờ.”",
   "tutorial.chamber.praise":
     "Phép yểm giữ bạn trụ lại trong trận. Để ý cả phép yểm trên đồng đội nữa.",
   "tutorial.chamber.source": "Phước lành của điện thờ",
-  "tutorial.backdoor.hint": "Cần gạt ở cạnh bức tường phía sau. Kéo nó rồi đi qua.",
-  "tutorial.backdoor.how":
+  "tutorial.lever.hint": "Kéo cần gạt cạnh bức tường phía bắc, rồi bước vào cổng dịch chuyển.",
+  "tutorial.lever.how":
     "Nhấp chuột phải vào cần gạt, rồi nhấn {keys}, hoặc nhấp chuột phải hai lần.",
-  "tutorial.backdoor.intro": "Có cần gạt cạnh cửa sau. Kéo nó: đường của chúng ta nằm phía sau.",
-  "tutorial.backdoor.opened":
+  "tutorial.lever.intro": "Hồn ma cất lời: “Hãy kéo cần gạt để trở lại trận chiến.”",
+  "tutorial.lever.dead":
     "Người chết trỗi dậy chiến đấu cùng chúng ta! Chúng sẽ theo ta tới tận tiền tuyến.",
-  "tutorial.backdoor.praise":
-    "Một cần gạt, một cánh cửa và một cổng dịch chuyển. Hãy để ý cần gạt điều khiển gì.",
-  "tutorial.call.hint": "Gọi một con chuột, ta sẽ đánh con đó.",
-  "tutorial.call.how":
-    "Nhấp con lăn vào một con chuột, hoặc nhấp thanh mục tiêu, để gọi nó. {keys} nhắm vào mục tiêu đội bạn đã gọi.",
-  "tutorial.call.intro": "Hai con chuột. Bạn chọn, ta đánh. Gọi một con.",
-  "tutorial.call.other": "Gọi con kia.",
-  "tutorial.call.praise": "Gọi mục tiêu, và cả đội đánh cùng một chỗ.",
+  "tutorial.lever.praise": "Một cần gạt ẩn, và một lối trở về. Hãy để ý cần gạt điều khiển gì.",
   "tutorial.call.t": "Đúng rồi. {keys} tìm mục tiêu đã gọi.",
   "tutorial.climb.hint": "Lên gờ đá, rồi xuống mặt đất bên dưới nó.",
   "tutorial.climb.how": "Nhấp vào chỗ muốn đứng. Alt+nhấp (Option trên Mac) chọn mặt đất bên dưới.",
@@ -1624,10 +1617,6 @@ export default {
     "Lưu đội của bạn. Lưu luôn lưu đội, và gợi ý của nó nêu mọi thứ vẫn khiến đội chưa thể chơi.",
   "tutorial.menu.team.saveDone": "Lưu",
   "tutorial.menu.team.title": "Xây một đội để thành công.",
-  "tutorial.gate.hint": "Vào màn sương, theo sau ta.",
-  "tutorial.gate.how": "Nhấp chuột trái xuống đất, hoặc đi bằng {keys}.",
-  "tutorial.gate.intro": "Đội ta đang chiến đấu bên kia màn sương. Theo ta.",
-  "tutorial.gate.praise": "Giờ chúng ở trước mặt ta. Xung phong!",
   "tutorial.heal.energy": "Thanh màu xanh đó là năng lượng. Kỹ năng tiêu tốn nó.",
   "tutorial.heal.hint": "Bấm vào tên tôi trong danh sách nhóm trước.",
   "tutorial.heal.how": "Bấm vào tên tôi trong danh sách nhóm, rồi nhấn {keys}.",
@@ -1642,13 +1631,8 @@ export default {
   "tutorial.look.praise": "Nó đây rồi! Đường vòng qua trận chiến của ta.",
   "tutorial.offer": "Mới đến? Người hướng dẫn sẽ chỉ bạn những điều cơ bản.",
   "tutorial.offerTitle": "Lần đầu?",
-  "tutorial.ping.called": "Tôi đi đây. Gặp nhau ở chỗ các lối nhập lại.",
-  "tutorial.ping.hint": "Ping con đường bạn muốn đi.",
   "tutorial.ping.how":
     "Nhấp chuột giữa lên mặt đất, nhấp vào la bàn, hoặc kéo trên la bàn để vẽ một đường.",
-  "tutorial.ping.intro": "Trái hay phải? Bạn quyết định.",
-  "tutorial.ping.praise": "Chọn hay lắm. Tiến lên.",
-  "tutorial.ping.view": "Cảnh đẹp đấy.",
   "tutorial.rats.again": "Thử một kỹ năng khác với con này.",
   "tutorial.rats.big":
     "Con to đấy. Đánh nó đến khi {bash} sáng lên, rồi quật ngã nó và dùng {crush}.",
@@ -1669,10 +1653,9 @@ export default {
   "tutorial.stepIn.how": "Nhấp chuột trái vào bệ, hoặc đi bằng {keys}.",
   "tutorial.stepIn.intro": "Nào, vào cổng dịch chuyển cùng ta!",
   "tutorial.stepIn.praise": "Cùng nhau. Nín thở nào.",
-  "tutorial.touch.backdoorHow": "Chạm vào cần gạt, rồi chạm lần nữa để kéo nó.",
+  "tutorial.touch.leverHow": "Chạm vào cần gạt, rồi chạm lần nữa để kéo nó.",
   "tutorial.touch.bridgeHow": "Chạm bộ vũ khí 2, bên trái kỹ năng, rồi chạm mục tiêu hai lần.",
   "tutorial.touch.bridgeIntro": "Cầu đang kéo lên. Leo lên gờ đá và chạm bộ vũ khí 2 để cầm cung.",
-  "tutorial.touch.callHow": "Chạm vào một con chuột, rồi chạm thanh mục tiêu để gọi nó.",
   "tutorial.touch.callT": "Đúng rồi. Giờ bạn đang nhắm mục tiêu đã gọi.",
   "tutorial.touch.climbHow": "Chạm chỗ muốn đứng. Nhấn giữ sẽ chọn mặt đất bên dưới.",
   "tutorial.touch.climbTip": "Mẹo: nhấn giữ sẽ chọn mặt đất dưới gờ đá.",
@@ -1685,16 +1668,10 @@ export default {
   "tutorial.touch.pingHow": "Chạm vào la bàn, hoặc kéo trên đó để vẽ một đường.",
   "tutorial.touch.ratsHow": "Chạm vào một con chuột để chọn nó.",
   "tutorial.touch.statuesHow": "Chạm vào một bức tượng rồi chạm thanh mục tiêu để gọi nó.",
-  "tutorial.touch.tunnelHow": "Chạm vào bậc đi xuống, rồi vào dấu ở quá đầu bên kia.",
   "tutorial.touch.walk": "Chạm mặt đất để đi tới đó.",
   "tutorial.touch.wallHint": "Chạm vào bức tường trước, rồi đánh nó.",
   "tutorial.touch.wallHow": "Chạm vào bức tường, rồi chạm lần nữa để đánh.",
   "tutorial.touch.wallIntro": "Một bức tường chắn lối. Chạm vào nó, rồi đánh.",
-  "tutorial.tunnel.hint": "Xuống bậc thang, qua đường hầm, tới dấu. Tránh xa dung nham.",
-  "tutorial.tunnel.how": "Nhấp vào bậc đi xuống, rồi vào dấu ở quá đầu bên kia.",
-  "tutorial.tunnel.intro": "Qua đường hầm. Coi chừng dung nham.",
-  "tutorial.tunnel.praise":
-    "Đường hầm che khuất khỏi những ai ở trên, còn dung nham thì ở lại bên dưới.",
   "tutorial.tutor": "Người hướng dẫn",
   "tutorial.walk.hint": "Đằng này! Bước lên dấu phát sáng.",
   "tutorial.walk.how": "Nhấp chuột trái xuống đất, hoặc đi bằng {keys}.",

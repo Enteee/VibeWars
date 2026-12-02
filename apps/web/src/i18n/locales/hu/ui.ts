@@ -1599,25 +1599,19 @@ export default {
   "tutorial.chamber.blessed":
     "Neked és nekem is megvan a Szentély áldása: fejenként négy bűbáj, és egy új, valahányszor egy lejár.",
   "tutorial.chamber.hint":
-    "Vedd el az ereklyét a talapzatáról az ajtó mellett, és vidd el a szentélyhez.",
+    "Vedd fel az ereklyét a szellem mellől, és vidd el a szentélyhez a csarnok túlsó végébe.",
   "tutorial.chamber.how": "Sétálj rá az ereklyére, hogy felvedd, aztán lépj vele a szentélyre.",
   "tutorial.chamber.intro":
     "Egy szellem szól: „Hozd el az ereklyét a szentélyhez, vándor, és fogadd a Szentély áldását.”",
   "tutorial.chamber.praise": "A bűbájok harcban tartanak. Figyeld őket a szövetségeseiden is.",
   "tutorial.chamber.source": "Szentély áldása",
-  "tutorial.backdoor.hint": "A kar a hátsó falnál van. Húzd meg, és menj át.",
-  "tutorial.backdoor.how":
+  "tutorial.lever.hint": "Húzd meg a kart az északi falnál, aztán lépj a teleportba.",
+  "tutorial.lever.how":
     "Jobb klikk a karra, aztán nyomd meg: {keys}, vagy kattints rá kétszer jobb gombbal.",
-  "tutorial.backdoor.intro": "Egy kar a hátsó ajtónál. Húzd meg: az utunk mögötte folytatódik.",
-  "tutorial.backdoor.opened":
+  "tutorial.lever.intro": "A szellem szól: „Húzd meg a kart, hogy visszatérj a csatába.”",
+  "tutorial.lever.dead":
     "A holtak felkelnek, hogy velünk harcoljanak! Követnek engem egészen a frontig.",
-  "tutorial.backdoor.praise": "Egy kar, egy ajtó és egy kapu. Figyeld, mit mozgat egy kar.",
-  "tutorial.call.hint": "Jelölj ki egy patkányt, és azt ütöm.",
-  "tutorial.call.how":
-    "Kattints görgővel egy patkányra, vagy kattints a célpontsávra, hogy kijelöld. A(z) {keys} arra céloz, amit a csapatod kijelölt.",
-  "tutorial.call.intro": "Két patkány. Te választasz, én ütök. Jelölj ki egyet.",
-  "tutorial.call.other": "Jelöld ki a másikat.",
-  "tutorial.call.praise": "Jelöld ki, és a csapat ugyanazt üti.",
+  "tutorial.lever.praise": "Egy rejtett kar és egy út vissza. Figyeld, mit mozgat egy kar.",
   "tutorial.call.t": "Ez az. A(z) {keys} megtalálja a kijelölt célpontot.",
   "tutorial.climb.hint": "Fel a párkányra, aztán le az alatta lévő földre.",
   "tutorial.climb.how":
@@ -1724,10 +1718,6 @@ export default {
     "Mentsd el a csapatod. A Mentés mindig eltárolja, és a tippje megnevez mindent, ami még akadályozza, hogy játszani lehessen vele.",
   "tutorial.menu.team.saveDone": "Mentés",
   "tutorial.menu.team.title": "Építs csapatot a sikerhez.",
-  "tutorial.gate.hint": "Be a ködbe, utánam.",
-  "tutorial.gate.how": "Kattints a földre bal gombbal, vagy járj ezekkel: {keys}.",
-  "tutorial.gate.intro": "A csapatunk a ködön túl harcol. Kövess!",
-  "tutorial.gate.praise": "Most előttünk vannak. Rohamra!",
   "tutorial.heal.energy": "Az a kék sáv az energia. A képességek azt fogyasztják.",
   "tutorial.heal.hint": "Előbb kattints a nevemre a csapatlistában.",
   "tutorial.heal.how": "Kattints a nevemre a csapatlistában, aztán nyomd meg: {keys}.",
@@ -1741,13 +1731,8 @@ export default {
   "tutorial.look.praise": "Ott van! Az utunk a harc mellett.",
   "tutorial.offer": "Új vagy? A tanítód megmutatja az alapokat.",
   "tutorial.offerTitle": "Először jársz itt?",
-  "tutorial.ping.called": "Indulok. Ott találkozunk, ahol az utak összefutnak.",
-  "tutorial.ping.hint": "Jelöld meg, merre mennél.",
   "tutorial.ping.how":
     "Kattints a görgővel a földre, kattints az iránytűre, vagy húzz vonalat az iránytűn.",
-  "tutorial.ping.intro": "Balra vagy jobbra? Te döntesz.",
-  "tutorial.ping.praise": "Jó választás. Tovább.",
-  "tutorial.ping.view": "Szép kilátás.",
   "tutorial.rats.again": "Próbálj ki egy másik képességet ezen.",
   "tutorial.rats.big":
     "Egy nagy. Üsd, amíg a {bash} fel nem villan, aztán döntsd le, és jöhet a {crush}.",
@@ -1768,12 +1753,11 @@ export default {
   "tutorial.stepIn.how": "Bal klikk a talapzatra, vagy sétálj ezekkel: {keys}.",
   "tutorial.stepIn.intro": "Gyere, velem a teleportba!",
   "tutorial.stepIn.praise": "Együtt. Tartsd vissza a lélegzeted.",
-  "tutorial.touch.backdoorHow": "Koppints a karra, majd koppints rá újra, hogy meghúzd.",
+  "tutorial.touch.leverHow": "Koppints a karra, majd koppints rá újra, hogy meghúzd.",
   "tutorial.touch.bridgeHow":
     "Koppints a 2. fegyverkészletre a képességeid bal oldalán, majd kétszer a céltáblára.",
   "tutorial.touch.bridgeIntro":
     "A híd fel van húzva. Mássz fel a párkányra, és koppints a 2. fegyverkészletre az íjért.",
-  "tutorial.touch.callHow": "Koppints egy patkányra, aztán a célpontsávra, hogy kijelöld.",
   "tutorial.touch.callT": "Ez az. Most a kijelölt célponton vagy.",
   "tutorial.touch.climbHow":
     "Koppints oda, ahol állni akarsz. A hosszú nyomás az alatta lévő talajt választja.",
@@ -1787,15 +1771,10 @@ export default {
   "tutorial.touch.pingHow": "Koppints az iránytűre, vagy húzz rajta vonalat.",
   "tutorial.touch.ratsHow": "Koppints egy patkányra, hogy megcélozd.",
   "tutorial.touch.statuesHow": "Koppints egy szoborra, majd a célpontsávra, hogy kijelöld.",
-  "tutorial.touch.tunnelHow": "Koppints a lefelé vezető lépcsőre, aztán a túlsó vég mögötti jelre.",
   "tutorial.touch.walk": "Koppints a talajra, hogy odasétálj.",
   "tutorial.touch.wallHint": "Előbb koppints a falra, aztán üsd.",
   "tutorial.touch.wallHow": "Koppints a falra, aztán koppints rá újra, hogy üsd.",
   "tutorial.touch.wallIntro": "Egy fal zárja el az ösvényt. Koppints rá, aztán üsd.",
-  "tutorial.tunnel.hint": "Le a lépcsőn, át az alagúton, a jelig. Kerüld a lávát.",
-  "tutorial.tunnel.how": "Kattints a lefelé vezető lépcsőre, aztán a túlsó vég mögötti jelre.",
-  "tutorial.tunnel.intro": "Át az alagúton. Vigyázz a lávára.",
-  "tutorial.tunnel.praise": "Az alagút elrejt a fentiek elől, a láva pedig lent marad.",
   "tutorial.tutor": "Tanító",
   "tutorial.walk.hint": "Ide! Lépj a világító jelre.",
   "tutorial.walk.how": "Bal kattintás a talajra, vagy sétálj ezekkel: {keys}.",

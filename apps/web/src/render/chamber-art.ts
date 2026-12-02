@@ -5,25 +5,26 @@ import { reliquary } from "./flag-art.js";
 import { SQUASH, ellipse, line, outline, poly, stoneDrum, type Stone } from "./objective-art.js";
 
 /**
- * The tutorial's holy chamber (#4553, docs/art/4517-canyon-chamber-study.md
- * §3, §5): the relic's plinth by the door, the shrine at the back with its
- * gold vessel, the ghostly hero beside it, the relic where it is, and the
- * gold ring under each body the shrine has blessed. Scenery only: the
- * simulation knows none of it. No Phaser here, so it is tested in Node.
+ * The tutorial's holy hall (#4553, #4586, docs/art/4579-canyon-hall-study.md
+ * §3): the shrine at the far end with its gold vessel, the relic where it
+ * is, on the floor by the door to begin with, and the gold ring under each
+ * body the shrine has blessed. The ghostly hero is a body in the match
+ * (#4586), drawn as any creature is. Scenery only: the simulation knows
+ * none of it. No Phaser here, so it is tested in Node.
  */
 
-/** Where the relic is: on its plinth, on the player's back, or on the shrine. */
-export type ChamberRelic = "plinth" | "carried" | "shrine";
+/** Where the relic is: on the floor, on the player's back, or on the shrine. */
+export type ChamberRelic = "floor" | "carried" | "shrine";
 
-/** The chamber's still furniture and its ghost, on the ground of `layer`. */
+/** The hall's shrine and its relic, on the ground of `layer`. */
 export interface ChamberProp {
   readonly id: string;
   readonly kind: "chamber";
-  /** The ghost's foot: where the scene lights the prop from. */
+  /** The shrine's foot: where the scene lights the prop from. */
   readonly position: Vec2;
   readonly layer: number;
+  /** Where the relic lies on the floor until it is taken. */
   readonly relicAt: Vec2;
-  readonly shrineAt: Vec2;
   readonly relic: ChamberRelic;
 }
 
@@ -58,21 +59,12 @@ const DASHES = 12;
 /** Points round one ellipse. */
 const ROUND = 32;
 
-/** The ghost's pale green (the ritualist ghost language), its glow, and how it floats. */
-export const GHOST_GREEN = 0xbfe8b8;
-const GHOST_GLOW = 0x9fdc9a;
-const GHOST_ALPHA = 0.55;
-const GHOST_HEIGHT = 44;
-const GHOST_FLOAT = 3;
-const GHOST_FLOAT_SECONDS = 4;
-
-/** The relic's plinth, low; the shrine's, taller, and its vessel. */
-const RELIC_PLINTH = { radius: 9, height: 12, shadow: 12 } as const;
+/** The shrine's plinth, and its vessel. */
 const SHRINE_PLINTH = { radius: 13, height: 20, shadow: 17 } as const;
 const VESSEL_HALF = 9;
 const VESSEL_HEIGHT = 10;
 const VESSEL_SHADE = 0xb8862c;
-/** The relic on its plinth and on the shrine, at its size; on a back, smaller. */
+/** The relic on the floor and on the shrine, at its size; on a back, smaller. */
 const RELIC_SCALE = 0.8;
 export const CARRIED_RELIC_SCALE = 0.6;
 
@@ -108,30 +100,6 @@ export function blessingRingCommands(foot: Vec2, clock: number, still: boolean):
       const [from, to] = round(foot, rx * INNER, 2 * dash * k, 2 * dash * k + dash, 1);
       return line(from ?? foot, to ?? foot, 1.5, BLESSING_PALE, 0.8);
     }),
-  ];
-}
-
-/** The ghostly hero standing at `foot`: a pale green figure, see-through, floating a little. */
-function ghost(foot: Vec2, clock: number, still: boolean): DecorCommand[] {
-  const lift = still ? 0 : GHOST_FLOAT * Math.sin((clock / GHOST_FLOAT_SECONDS) * 2 * Math.PI);
-  const { x } = foot;
-  const base = foot.y - 4 - lift;
-  const top = base - GHOST_HEIGHT;
-  const robe = [
-    { x: x - 6, y: top + 12 },
-    { x: x + 6, y: top + 12 },
-    { x: x + 10, y: base - 2 },
-    { x: x + 5, y: base },
-    { x, y: base - 3 },
-    { x: x - 5, y: base },
-    { x: x - 10, y: base - 2 },
-  ];
-  return [
-    ellipse(foot, 12, 12 * SQUASH, GHOST_GLOW, 0.3, true),
-    ellipse({ x, y: (top + base) / 2 }, 14, GHOST_HEIGHT / 2 + 4, GHOST_GLOW, 0.18, true),
-    poly(robe, GHOST_GREEN, GHOST_ALPHA, true),
-    ellipse({ x, y: top + 6 }, 6, 6, GHOST_GREEN, GHOST_ALPHA + 0.1, true),
-    { kind: "outline", points: robe, width: 1, colour: GHOST_GLOW, alpha: 0.7 },
   ];
 }
 
@@ -180,9 +148,9 @@ function shrine(
 }
 
 /**
- * The chamber's strokes at `clock` seconds: the relic's plinth (the relic
- * on it until it is taken), the shrine (the relic on it once it is put
- * there), and the ghost. `still` is reduced motion.
+ * The hall's strokes at `clock` seconds: the relic on the floor until it
+ * is taken, and the shrine, the relic on it once it is put there.
+ * `still` is reduced motion.
  */
 export function chamberCommands(
   prop: ChamberProp,
@@ -191,12 +159,9 @@ export function chamberCommands(
   still: boolean,
 ): DecorCommand[] {
   const { relicAt } = prop;
-  const plinthTop = { x: relicAt.x, y: relicAt.y - RELIC_PLINTH.height };
   return [
-    ...stoneDrum(relicAt, RELIC_PLINTH.radius, RELIC_PLINTH.height, RELIC_PLINTH.shadow, stone),
-    ...(prop.relic === "plinth" ? reliquary(plinthTop, undefined, stone, RELIC_SCALE) : []),
-    ...shrine(prop.shrineAt, stone, prop.relic === "shrine", clock, still),
-    ...ghost(prop.position, clock, still),
+    ...(prop.relic === "floor" ? reliquary(relicAt, undefined, stone, RELIC_SCALE) : []),
+    ...shrine(prop.position, stone, prop.relic === "shrine", clock, still),
   ];
 }
 

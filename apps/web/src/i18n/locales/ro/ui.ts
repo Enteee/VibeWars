@@ -1672,26 +1672,18 @@ export default {
   "tutorial.bridge.praise": "De sus se vede mai departe.",
   "tutorial.chamber.blessed":
     "Tu și cu mine avem Binecuvântarea altarului: câte patru vrăji fiecare, și una nouă de câte ori se termină una.",
-  "tutorial.chamber.hint": "Ia relicva de pe soclul ei de lângă ușă și du-o la altar.",
+  "tutorial.chamber.hint": "Ridică relicva de lângă fantomă și du-o la altarul din capătul sălii.",
   "tutorial.chamber.how": "Treci peste relicvă ca s-o ridici, apoi urcă pe altar cu ea.",
   "tutorial.chamber.intro":
     "O fantomă vorbește: „Adu relicva la altar, călătorule, și primește Binecuvântarea altarului.”",
   "tutorial.chamber.praise": "Vrăjile te țin în luptă. Urmărește-le și la aliații tăi.",
   "tutorial.chamber.source": "Binecuvântarea altarului",
-  "tutorial.backdoor.hint": "Maneta e lângă peretele din spate. Trage-o și treci.",
-  "tutorial.backdoor.how":
+  "tutorial.lever.hint": "Trage maneta de lângă zidul de nord, apoi intră în teleportor.",
+  "tutorial.lever.how":
     "Clic dreapta pe manetă, apoi apasă {keys}, sau dă de două ori clic dreapta pe ea.",
-  "tutorial.backdoor.intro":
-    "O manetă lângă ușa din spate. Trage-o: drumul nostru continuă dincolo.",
-  "tutorial.backdoor.opened":
-    "Morții se ridică să lupte alături de noi! Mă vor urma până pe front.",
-  "tutorial.backdoor.praise": "O manetă, o ușă și un portal. Fii atent la ce mișcă o manetă.",
-  "tutorial.call.hint": "Semnalează un șobolan și îl lovesc pe acela.",
-  "tutorial.call.how":
-    "Clic cu rotița pe un șobolan sau clic pe bara țintei ca să-l semnalezi. {keys} țintește ce a semnalat echipa ta.",
-  "tutorial.call.intro": "Doi șobolani. Tu alegi, eu lovesc. Semnalează unul.",
-  "tutorial.call.other": "Semnalează-l pe celălalt.",
-  "tutorial.call.praise": "Semnalează-l, și echipa lovește aceeași țintă.",
+  "tutorial.lever.intro": "Fantoma vorbește: „Trage maneta ca să te întorci în bătălie.”",
+  "tutorial.lever.dead": "Morții se ridică să lupte alături de noi! Mă vor urma până pe front.",
+  "tutorial.lever.praise": "O manetă ascunsă și un drum înapoi. Fii atent la ce mișcă o manetă.",
   "tutorial.call.t": "Exact. {keys} găsește ținta semnalată.",
   "tutorial.climb.hint": "Urcă pe cornișă, apoi coboară pe pământul de sub ea.",
   "tutorial.climb.how":
@@ -1798,10 +1790,6 @@ export default {
     "Salvează-ți echipa. Salvarea o păstrează mereu, iar indiciul ei numește tot ce încă o împiedică să fie jucată.",
   "tutorial.menu.team.saveDone": "Salvează",
   "tutorial.menu.team.title": "Construiește o echipă ca să reușești.",
-  "tutorial.gate.hint": "În ceață, după mine.",
-  "tutorial.gate.how": "Clic stânga pe teren sau mergi cu {keys}.",
-  "tutorial.gate.intro": "Echipa noastră luptă dincolo de ceață. Urmează-mă.",
-  "tutorial.gate.praise": "Acum sunt în fața noastră. La atac!",
   "tutorial.heal.energy": "Bara aceea albastră e energia. Abilitățile o consumă.",
   "tutorial.heal.hint": "Mai întâi dă clic pe numele meu în lista grupului.",
   "tutorial.heal.how": "Dă clic pe numele meu în lista grupului, apoi apasă {keys}.",
@@ -1816,13 +1804,8 @@ export default {
   "tutorial.look.praise": "Iată-l! Drumul nostru pe lângă luptă.",
   "tutorial.offer": "Ești nou? Tutorele tău îți arată elementele de bază.",
   "tutorial.offerTitle": "Prima dată?",
-  "tutorial.ping.called": "Pornesc. Ne vedem unde se unesc cărările.",
-  "tutorial.ping.hint": "Semnalează drumul pe care vrei să mergi.",
   "tutorial.ping.how":
     "Clic cu rotița pe sol, clic pe busolă sau trage pe busolă ca să desenezi o linie.",
-  "tutorial.ping.intro": "Stânga sau dreapta? Tu decizi.",
-  "tutorial.ping.praise": "Bună alegere. Înainte.",
-  "tutorial.ping.view": "Frumoasă priveliște.",
   "tutorial.rats.again": "Încearcă altă abilitate pe acesta.",
   "tutorial.rats.big":
     "Unul mare. Lovește-l până se aprinde {bash}, apoi doboară-l și folosește {crush}.",
@@ -1843,12 +1826,11 @@ export default {
   "tutorial.stepIn.how": "Clic stânga pe platformă sau mergi cu {keys}.",
   "tutorial.stepIn.intro": "Hai, în teleportor cu mine!",
   "tutorial.stepIn.praise": "Împreună. Ține-ți respirația.",
-  "tutorial.touch.backdoorHow": "Atinge maneta, apoi atinge-o din nou ca s-o tragi.",
+  "tutorial.touch.leverHow": "Atinge maneta, apoi atinge-o din nou ca s-o tragi.",
   "tutorial.touch.bridgeHow":
     "Atinge setul de arme 2, în stânga abilităților, apoi atinge ținta de două ori.",
   "tutorial.touch.bridgeIntro":
     "Podul e ridicat. Urcă pe pervaz și atinge setul de arme 2 pentru arc.",
-  "tutorial.touch.callHow": "Atinge un șobolan, apoi bara țintei ca să-l semnalezi.",
   "tutorial.touch.callT": "Exact. Acum ești pe ținta semnalată.",
   "tutorial.touch.climbHow": "Atinge unde vrei să stai. Apăsarea lungă alege pământul de dedesubt.",
   "tutorial.touch.climbTip": "Sfat: apăsarea lungă alege pământul de sub o cornișă.",
@@ -1861,16 +1843,10 @@ export default {
   "tutorial.touch.pingHow": "Atinge busola sau trage pe ea ca să desenezi o linie.",
   "tutorial.touch.ratsHow": "Atinge un șobolan ca să-l țintești.",
   "tutorial.touch.statuesHow": "Atinge o statuie, apoi bara de țintă, ca s-o semnalezi.",
-  "tutorial.touch.tunnelHow": "Atinge treptele în jos, apoi semnul de dincolo de capătul celălalt.",
   "tutorial.touch.walk": "Atinge solul ca să mergi acolo.",
   "tutorial.touch.wallHint": "Întâi atinge zidul, apoi lovește-l.",
   "tutorial.touch.wallHow": "Atinge zidul, apoi atinge-l din nou ca să-l lovești.",
   "tutorial.touch.wallIntro": "Un zid blochează poteca. Atinge-l, apoi lovește-l.",
-  "tutorial.tunnel.hint": "Coboară treptele, prin tunel, până la semn. Ferește-te de lavă.",
-  "tutorial.tunnel.how":
-    "Dă clic pe treptele în jos, apoi pe semnul de dincolo de capătul celălalt.",
-  "tutorial.tunnel.intro": "Prin tunel. Atenție la lavă.",
-  "tutorial.tunnel.praise": "Tunelurile te ascund de cei de sus, iar lava rămâne jos.",
   "tutorial.tutor": "Tutore",
   "tutorial.walk.hint": "Aici! Calcă pe semnul strălucitor.",
   "tutorial.walk.how": "Clic stânga pe sol, sau mergi cu {keys}.",

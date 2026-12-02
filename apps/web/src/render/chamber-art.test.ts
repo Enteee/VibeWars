@@ -14,11 +14,10 @@ const FOOT = { x: 100, y: 200 };
 const CHAMBER: ChamberProp = {
   id: "chamber",
   kind: "chamber",
-  position: { x: 300, y: 300 },
+  position: { x: 200, y: 300 },
   layer: 1,
   relicAt: { x: 100, y: 100 },
-  shrineAt: { x: 200, y: 300 },
-  relic: "plinth",
+  relic: "floor",
 };
 
 /** How wide the ring's gold line is drawn across. */
@@ -31,7 +30,7 @@ const ringWidth = (clock: number, still: boolean): number => {
   return Math.max(...xs) - Math.min(...xs);
 };
 
-describe("the holy chamber's art (#4553)", () => {
+describe("the holy hall's art (#4553, #4586)", () => {
   it("rings a blessed body in gold, 30 u across, pulsing by a tenth", () => {
     expect(ringWidth(0, false)).toBeCloseTo(BLESSING_RING_WIDTH);
     expect(ringWidth(BLESSING_PULSE_SECONDS / 4, false)).toBeCloseTo(BLESSING_RING_WIDTH * 1.1);
@@ -44,25 +43,10 @@ describe("the holy chamber's art (#4553)", () => {
     expect(ringWidth(BLESSING_PULSE_SECONDS / 4, true)).toBeCloseTo(BLESSING_RING_WIDTH);
   });
 
-  it("draws the relic on its plinth, gone once carried, and on the shrine once there", () => {
+  it("draws the relic on the floor (#4586), gone once carried, and on the shrine once there", () => {
     const strokes = (relic: ChamberProp["relic"]): number =>
       chamberCommands({ ...CHAMBER, relic }, STONE, 0, true).length;
-    expect(strokes("plinth")).toBeGreaterThan(strokes("carried"));
+    expect(strokes("floor")).toBeGreaterThan(strokes("carried"));
     expect(strokes("shrine")).toBeGreaterThan(strokes("carried"));
-  });
-
-  it("keeps the ghost still under reduced motion, floating otherwise", () => {
-    const ghostTop = (clock: number, still: boolean): number => {
-      const commands = chamberCommands(CHAMBER, STONE, clock, still);
-      return Math.min(
-        ...commands.flatMap((command) =>
-          command.kind === "poly" && command.points.some(({ x }) => x === CHAMBER.position.x + 6)
-            ? command.points.map(({ y }) => y)
-            : [],
-        ),
-      );
-    };
-    expect(ghostTop(1, true)).toBe(ghostTop(0, true));
-    expect(ghostTop(1, false)).not.toBe(ghostTop(0, false));
   });
 });
