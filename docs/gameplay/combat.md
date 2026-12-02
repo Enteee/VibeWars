@@ -1752,7 +1752,7 @@ once its master is past cast range, picking no fight until at heel
 again. At heel, with no foe within earshot and neither it nor its master
 in combat for 3 s, it strolls while its master stands to a point 50 to
 100 from it, out of touch so an ally can reach it, every 2 to 5 s,
-and steps aside when its master walks into it
+and steps aside when its master walks into it, to whichever side is free, else on ahead
 (#4589). A pet does both too. A master holds 2
 plus half its Death Magic, rounded down (8 at 12): raising past it kills
 the weakest first, by Health left and the oldest of equals, and that is

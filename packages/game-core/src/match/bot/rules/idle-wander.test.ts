@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { RANGE_MELEE } from "../../../distances.js";
 import { distance, vec2, type Vec2 } from "../../../vec2.js";
-import { createCursor, type Behaviour } from "../../behaviour.js";
+import { createCursor, decide, type Behaviour } from "../../behaviour.js";
 import type { MatchSimulation, ParticipantSpec } from "../../simulation.js";
 import {
   FOLLOWER_CALM_SECONDS,
@@ -150,6 +150,23 @@ describe("an idle follower (#4589)", () => {
     sim.walkTo("lead", goal);
     trace(sim, "lead", 4);
     expect(distance(sim.get("lead")?.position ?? LEADER, goal)).toBeLessThan(GAP);
+  });
+
+  it("steps aside the free way when a wall is on the side it leans to, else on ahead", () => {
+    const sim = match(
+      [body("lead", 0, LEADER), follower("m1", vec2(LEADER.x + GAP, LEADER.y + 2))],
+      "boxed",
+    );
+    sim.walkTo("lead", vec2(LEADER.x + 200, LEADER.y));
+    sim.step(DT);
+    const self = sim.get("m1");
+    if (self === undefined) throw new Error("no m1");
+    // It leans south of the leader's walk east.
+    const stepTo = (walkable: (point: Vec2) => boolean): Vec2 | undefined =>
+      decide(FOLLOW, createCursor(), contextFor(sim, "m1", { walkable })).moveDirection;
+    expect(stepTo(() => true)?.y).toBeGreaterThan(0);
+    expect(stepTo((point) => point.y <= self.position.y)?.y).toBeLessThan(0);
+    expect(stepTo((point) => point.y === self.position.y)).toEqual(sim.headingOf("lead"));
   });
 
   it("strolls out of touch of its leader, so an ally can walk up to it", () => {

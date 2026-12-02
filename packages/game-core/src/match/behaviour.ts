@@ -973,7 +973,10 @@ function followAndAttack(
  * it a leader walking dead into its pet, or ringed by its minions, stands
  * still for as long as it walks. It steps square to the leader's walk, by
  * key or by path, to the side it already leans to, else the leader's
- * right; `undefined` when it is not in the way.
+ * right, unless a body or a wall stands on that side and not the other:
+ * a minion boxed in by its band in a doorway steps the free way, and
+ * with neither free walks on ahead of the leader until one is.
+ * `undefined` when it is not in the way.
  */
 function makeWay(owner: Participant, context: BehaviourContext): BehaviourIntent | undefined {
   const self = context.self;
@@ -990,7 +993,28 @@ function makeWay(owner: Participant, context: BehaviourContext): BehaviourIntent
   if (along <= 0 || along > touch + context.stepUnits || Math.abs(across) >= touch) {
     return undefined;
   }
-  return { ...STAND_STILL, moveDirection: across < 0 ? vec2(-right.x, -right.y) : right };
+  const leaned = across < 0 ? vec2(-right.x, -right.y) : right;
+  const other = vec2(-leaned.x, -leaned.y);
+  const blocked = (side: Vec2): boolean =>
+    !context.walkable(vec2(self.position.x + side.x * touch, self.position.y + side.y * touch)) ||
+    context.participants.some(
+      (body) =>
+        body !== self &&
+        body !== owner &&
+        !body.combatant.dead &&
+        body.layer === self.layer &&
+        distance(
+          body.position,
+          vec2(
+            self.position.x + side.x * context.stepUnits,
+            self.position.y + side.y * context.stepUnits,
+          ),
+        ) < context.touchUnits(body),
+    );
+  return {
+    ...STAND_STILL,
+    moveDirection: !blocked(leaned) ? leaned : !blocked(other) ? other : ahead,
+  };
 }
 
 /** How often a follower with skills looks for one to use (#2689): a guard's think. */
