@@ -27,6 +27,7 @@ import {
   decodedSeconds,
   fightPlan,
   musicPlan,
+  portraitX,
   wrap,
 } from "./plan.mjs";
 
@@ -178,15 +179,16 @@ function onsets(file) {
 /**
  * One piece of the timeline, rendered to its own file at `width`x`height`.
  *
- * @param {{ src: string, from: number, to: number, speed: number, zoom?: number, fadeIn?: number }} cut  `fadeIn`: seconds up from black
+ * @param {{ src: string, from: number, to: number, speed: number, zoom?: number, fadeIn?: number, focus?: number }} cut  `fadeIn`: seconds up from black; `focus`: where across the frame (0-1) a 9:16 crop is centred, the middle if absent
  * @param {number} width
  * @param {number} height
  * @param {string} file
  */
 function renderCut(cut, width, height, file) {
   const portrait = height > width;
-  // 9:16 takes the middle of the 16:9 frame, where the camera keeps the action.
-  const crop = portrait ? "crop=ih*9/16:ih," : "";
+  // 9:16 takes the middle of the 16:9 frame, where the camera keeps the action,
+  // or a menu's moving part off-centre (`focus`).
+  const crop = portrait ? `crop=ih*9/16:ih:x=${portraitX(cut.focus ?? 0.5)},` : "";
   // A zoom is a centre crop of the frame (the camera keeps the hero there).
   const zoom = cut.zoom === undefined ? "" : `crop=iw/${String(cut.zoom)}:ih/${String(cut.zoom)},`;
   execFileSync("ffmpeg", [
@@ -318,7 +320,7 @@ function renderCold(length, width, height, file, dir) {
  * where the `legacy` cut falls, which the music picks up on.
  */
 function timeline() {
-  /** @type {({ scene: string, src: string, from: number, to: number, speed: number, zoom?: number, fadeIn?: number } | { scene: string, card: string[], length: number })[]} */
+  /** @type {({ scene: string, src: string, from: number, to: number, speed: number, zoom?: number, fadeIn?: number, focus?: number } | { scene: string, card: string[], length: number })[]} */
   const pieces = [{ scene: "cold", card: COLD, length: 5 }];
 
   // The builders in action, from their first move; the build fades up from black.
@@ -338,6 +340,8 @@ function timeline() {
     from: team - 0.3,
     to: team + 3.7,
     speed: 1,
+    // The slots are on the left of the page, the roster on the right.
+    focus: 0.33,
   });
 
   // The lone run, the clash, and the interrupt, from one fight.
@@ -376,6 +380,8 @@ function timeline() {
     from: climb,
     to: climb + 5,
     speed: 1,
+    // The list runs down the left of the page, beside the rail.
+    focus: 0.18,
   });
   pieces.push({ scene: "end", card: END, length: 4 });
   const length = pieces.reduce((sum, piece) => sum + pieceSeconds(piece), 0);

@@ -15,6 +15,7 @@ import {
   musicOffset,
   musicPlan,
   musicSettled,
+  portraitX,
   wrap,
 } from "./plan.mjs";
 
@@ -111,6 +112,12 @@ describe("the music slice (#3983)", () => {
     }
     expect(offset - settled).toBeLessThan(grid.period);
     expect(((offset + 14.1 - grid.phase) / grid.period) % 1).toBeCloseTo(0, 5);
+  });
+});
+
+describe("portrait crop (#4627)", () => {
+  it("centres on the focus and clamps to the frame", () => {
+    expect(portraitX(0.33)).toBe("'max(0,min(iw-ow,iw*0.33-ow/2))'");
   });
 });
 

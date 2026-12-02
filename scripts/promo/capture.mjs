@@ -784,6 +784,26 @@ async function musicTake(page) {
 }
 
 /**
+ * Drag `from` onto `to` with the mouse, in a few visible steps. Not
+ * `dragTo`: its stability checks wait for still frames, seconds each on a
+ * busy runner, and the shot is only a few seconds long.
+ *
+ * @param {import("@playwright/test").Page} page
+ * @param {import("@playwright/test").Locator} from
+ * @param {import("@playwright/test").Locator} to
+ */
+async function drag(page, from, to) {
+  await from.scrollIntoViewIfNeeded();
+  await to.scrollIntoViewIfNeeded();
+  const [a, b] = [await from.boundingBox(), await to.boundingBox()];
+  if (a === null || b === null) throw new Error("drag: an end is not on the page");
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 8 });
+  await page.mouse.up();
+}
+
+/**
  * The Character Builder in action (#4627, shot 1, `marks.build`): a new
  * Warrior's bar filled by dragging skills in from the library, Strength
  * raised, a Monk secondary chosen, at a human pace so each change shows.
@@ -792,7 +812,7 @@ async function musicTake(page) {
  * @param {string} url
  */
 async function editor(browser, url) {
-  const scene = await openScene(browser, "editor", url);
+  const scene = await openScene(browser, "editor", url, "stepped");
   const { page } = scene;
   step = "editor";
   await openRail(page, "Character Builder");
@@ -812,29 +832,33 @@ async function editor(browser, url) {
     page.locator(
       `.editor-attribute[aria-label="Strength"] .attribute-pip[data-pip="${String(pip)}"]`,
     );
+  await settle(page);
+  // Stepped from here, so a slow host cannot stretch the moves past the shot.
+  const steps = stepper(page);
+  scene.stepper = steps;
+  await steps.start(path.join(OUT, "editor.webm"));
   /** One move, then the pointer off what it touched, and a beat for the eye. */
   const move = async (/** @type {() => Promise<void>} */ act) => {
     await act();
     await page.mouse.move(SIZE.width / 2, SIZE.height - 2);
-    await sleep(HUMAN_MS);
+    await steps.steps(frames(HUMAN_MS));
   };
-  await settle(page);
-  await sleep(1000);
+  await steps.steps(frames(1000));
   scene.marks.build = scene.now();
-  await move(() => skill(0).dragTo(slots.nth(0)));
+  await move(() => drag(page, skill(0), slots.nth(0)));
   await move(() => strength(8).click());
-  await move(() => skill(1).dragTo(slots.nth(1)));
+  await move(() => drag(page, skill(1), slots.nth(1)));
   await move(async () => {
     await page.locator('.editor-profession[data-which="secondary"]').click();
-    await sleep(HUMAN_MS);
+    await steps.steps(frames(HUMAN_MS));
     await page
       .locator('.editor-profession-field:has(.editor-profession[data-which="secondary"])')
       .locator('.profession-grid .profession-cell[data-profession="monk"]')
       .click();
   });
   await move(() => strength(11).click());
-  await move(() => skill(-1).dragTo(slots.nth(2)));
-  await sleep(1500);
+  await move(() => drag(page, skill(-1), slots.nth(2)));
+  await steps.steps(frames(1500));
   const { events, timeOrigin } = await pageEvents(page);
   await closeScene(scene, "editor", events, timeOrigin);
 }
@@ -1077,7 +1101,7 @@ async function settle(page) {
  * @param {string} url
  */
 async function team(browser, url) {
-  const scene = await openScene(browser, "team", url);
+  const scene = await openScene(browser, "team", url, "stepped");
   const { page } = scene;
   step = "team characters";
   await saveCharacters(page, TEAM);
@@ -1092,7 +1116,10 @@ async function team(browser, url) {
   await page.getByLabel("team name").fill("Stormveil Vanguard");
   await page.getByRole("tab", { name: "My characters", exact: true }).click();
   await settle(page);
-  await sleep(1000);
+  // Stepped from here, so a slow host cannot stretch the four drops past the shot.
+  scene.stepper = stepper(page);
+  await scene.stepper.start(path.join(OUT, "team.webm"));
+  await scene.stepper.steps(frames(1000));
   scene.marks.team = scene.now();
   const rows = page.locator(".team-grid .team-row");
   const names = page.locator(".team-grid .team-row-name");
@@ -1100,12 +1127,13 @@ async function team(browser, url) {
     const pick = page.locator(".team-pick").filter({
       has: page.locator(".team-pick-name").getByText(name, { exact: true }),
     });
-    await pick.dragTo(rows.nth(seat));
-    await names.nth(seat).filter({ hasText: name }).waitFor();
+    await scene.stepper.steps(frames(300));
+    await drag(page, pick, rows.nth(seat));
     await page.mouse.move(SIZE.width / 2, SIZE.height - 2);
-    await sleep(HUMAN_MS);
+    await names.nth(seat).filter({ hasText: name }).waitFor();
+    await scene.stepper.steps(frames(600));
   }
-  await sleep(1500);
+  await scene.stepper.steps(frames(1500));
   const { events, timeOrigin } = await pageEvents(page);
   await closeScene(scene, "team", events, timeOrigin);
 }
@@ -1121,7 +1149,7 @@ async function team(browser, url) {
  * @param {string} url
  */
 async function matches(browser, url) {
-  const scene = await openScene(browser, "matches", url);
+  const scene = await openScene(browser, "matches", url, "stepped");
   const { page } = scene;
   step = "seed matches";
   // The page has opened its database by now: the store is there to fill.
@@ -1166,15 +1194,19 @@ async function matches(browser, url) {
     throw new Error(`My matches shows ${String(shown)} of ${String(CLIMB_MATCHES)} seeded`);
   }
   await settle(page);
-  await sleep(1000);
+  // Stepped from here: one scroll step a frame, however slowly the host draws.
+  const steps = stepper(page);
+  scene.stepper = steps;
+  await steps.start(path.join(OUT, "matches.webm"));
+  await steps.steps(frames(1000));
   step = "climb";
   scene.marks.scroll = scene.now();
   const body = page.locator(".rail-body");
-  for (const delta of scrollSteps((CLIMB_SPEED * CLIMB_MS) / 1000, CLIMB_MS, 50)) {
+  for (const delta of scrollSteps((CLIMB_SPEED * CLIMB_MS) / 1000, CLIMB_MS, 1000 / FPS)) {
     await body.evaluate((element, by) => {
       element.scrollTop += by;
     }, delta);
-    await sleep(50);
+    await steps.steps(1);
   }
   const { events, timeOrigin } = await pageEvents(page);
   await closeScene(scene, "matches", events, timeOrigin);
@@ -1192,6 +1224,8 @@ async function menuMusic(browser, url) {
   for (let attempt = 1; attempt <= FIGHT_TRIES; attempt += 1) {
     const scene = await openScene(browser, "menu-music", url, "none");
     step = "menu music";
+    // Sound opens on the first gesture: a click where the menu has nothing.
+    await scene.page.mouse.click(SIZE.width / 2, SIZE.height - 2);
     await sleep(MENU_MUSIC_MS);
     const music = await musicTake(scene.page);
     const switches = await musicSwitches(scene.page);
