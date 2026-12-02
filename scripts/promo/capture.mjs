@@ -983,8 +983,12 @@ async function friends(browser, url) {
   scene.marks.ready = scene.now();
   await liveClick(page.getByRole("button", { name: "start match" }));
   // 1v1: each human is alone on a side, so each votes and takes the one seat.
+  // A page behind the other does not redraw: each is brought forward for its turn.
+  await guest.bringToFront();
   await teamLobby(guest);
+  await page.bringToFront();
   await teamLobby(page);
+  step = "friends match";
   await page.locator("#viewport canvas:not(.compass)").waitFor({ timeout: 90_000 });
   await page.locator(".hud-pre-match", { hasText: /Match starts in/ }).waitFor({ timeout: 90_000 });
   scene.marks.countdown = scene.now();
