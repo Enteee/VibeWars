@@ -481,7 +481,7 @@ describe("frontWorld (#3334)", () => {
         still: false,
       },
       1,
-      1.5,
+      (4 - 1) / 2,
     );
     const toFoes = (): number => {
       const at = simulation.get(TUTOR_ID)?.position ?? { x: 0, y: 0 };

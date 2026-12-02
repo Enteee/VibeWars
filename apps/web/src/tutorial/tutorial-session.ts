@@ -18,6 +18,7 @@ import { t } from "../i18n/index.js";
 import { loadKeymap } from "../input/keymap-preference.js";
 import { isTouchOnly } from "../input/touch-only.js";
 import { startMatchView, type MatchView } from "../match-view.js";
+import { mountChat } from "../ui/chat.js";
 import type { OptionsOwner } from "../ui/options-sections.js";
 import type { GoalMark } from "../render/goal-mark.js";
 import type { ChamberRelic } from "../render/chamber-art.js";
@@ -110,7 +111,7 @@ import {
   type ZoneStatus,
 } from "./stations.js";
 import { LOOK_STATION, lockedIntent } from "./movement-lock.js";
-import { PRAISE_MS, createTutorialRunner, type TutorLine } from "./tutorial-runner.js";
+import { createTutorialRunner, type TutorLine } from "./tutorial-runner.js";
 import {
   SELF_ID,
   TUTORIAL_HEAL,
@@ -301,15 +302,19 @@ export async function startTutorialSession(
   const frame = document.createElement("div");
   frame.className = "tutorial-frame";
   frame.dataset.world = stage.name;
-  const speech = document.createElement("p");
-  speech.className = "tutorial-speech";
-  speech.setAttribute("role", "status");
-  const said = document.createElement("span");
-  said.className = "tutorial-said";
-  const how = document.createElement("span");
-  how.className = "tutorial-how";
-  speech.append(said, how);
-  frame.append(speech);
+  // The tutor speaks in the chat (#4486), like anyone else in a match:
+  // its lines fade, and the chat icon brings them back. Nobody else is
+  // there, so what the player types is only shown back to them.
+  const chat = mountChat({
+    selfId: SELF_ID,
+    selfTeam: () => 0,
+    send: (channel, text) => {
+      chat.add({ channel, fromId: SELF_ID, name: t("training.you"), team: 0, text });
+    },
+    signetOf: () => undefined,
+  });
+  chat.setInMatch(true);
+  chat.root.classList.add("tutorial-chat");
 
   let ended = false;
   let view: MatchView | undefined;
@@ -375,6 +380,7 @@ export async function startTutorialSession(
     cancelAnimationFrame(request);
     pulse(undefined);
     frame.remove();
+    chat.dispose();
     await view?.dispose();
     view = undefined;
   };
@@ -390,9 +396,19 @@ export async function startTutorialSession(
     const skills = Object.fromEntries(
       Object.entries(line.skills).map(([slot, id]) => [slot, skillName(id)]),
     );
-    said.textContent = t(touchLine(line.key, touch), { ...skills, keys: line.keys.join(" ") });
-    how.textContent =
-      line.how === undefined ? "" : t(touchLine(line.how, touch), { keys: line.keys.join(" ") });
+    // A station's hint comes back every HINT_REPEAT_MS: shown again, not
+    // copied, so a player who stalls keeps the earlier lessons (#4486).
+    chat.repeat({
+      channel: "team",
+      fromId: TUTOR_ID,
+      name: t("tutorial.tutor"),
+      team: 0,
+      text: t(touchLine(line.key, touch), { ...skills, keys: line.keys.join(" ") }),
+    });
+    // What to press under it, the player's own hint rather than the tutor's words.
+    if (line.how !== undefined) {
+      chat.repeatNotice(t(touchLine(line.how, touch), { keys: line.keys.join(" ") }));
+    }
   };
   /** The holy chamber (#4553): its plinth, shrine and ghost, and the relic where it is. */
   const chamberProp = (): TutorialProp => ({
@@ -554,8 +570,8 @@ export async function startTutorialSession(
     }
     view = opened;
     frame.dataset.world = stage.name;
-    // Over the new view, which was added after it.
-    parent.append(frame);
+    // Over the new view, which was added after them.
+    parent.append(chat.root, frame);
     flash.className = "tutorial-flash tutorial-flash-out";
     window.setTimeout(() => {
       flash.remove();
@@ -626,15 +642,16 @@ export async function startTutorialSession(
     for (const [id, bot] of front.professions) {
       professions.set(id, bot);
     }
-    // The tutor yells and storms in, its band behind it (#4580); the yell
-    // stands over the front a moment, then the tutor is quiet.
+    // The tutor yells and storms in, its band behind it (#4580): one team
+    // chat line, which fades as the others do.
     chargeAtFront(front.simulation);
-    said.textContent = t("tutorial.front.charge");
-    how.textContent = "";
-    window.setTimeout(() => {
-      said.textContent = "";
-      how.textContent = "";
-    }, PRAISE_MS);
+    chat.add({
+      channel: "team",
+      fromId: TUTOR_ID,
+      name: t("tutorial.tutor"),
+      team: 0,
+      text: t("tutorial.front.charge"),
+    });
     highlight = undefined;
     besideHud = undefined;
     pulse(undefined);
@@ -938,7 +955,7 @@ export async function startTutorialSession(
   const first = stations[firstStation];
   if (first === undefined || first.world === "battlefield") {
     view = await open();
-    parent.append(frame);
+    parent.append(chat.root, frame);
   } else {
     running = first.id;
     await enter(canyonStage);
