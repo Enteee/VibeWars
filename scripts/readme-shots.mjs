@@ -214,7 +214,6 @@ async function startMatch(page, mapId) {
   // The lobby's clock runs: no waiting between these.
   await page.getByRole("button", { name: /^Your Team Builds/ }).click();
   await page.getByText("8 members").first().click();
-  await page.getByRole("button", { name: "Propose this build" }).click();
   await page.mouse.click(470, 300);
   step = "seat";
   // The seat card has no handle of its own: the button just under its
