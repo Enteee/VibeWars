@@ -537,7 +537,7 @@ async function startMatch(page, mapId, stepped, pickSeat) {
 }
 
 /**
- * The Team Lobby has no clock (#4447): this human votes for a proposal, then takes a seat.
+ * The Team Lobby has no clock (#4447): this human votes for a proposal, then takes a seat; a side of one picks a character instead.
  *
  * @param {import("@playwright/test").Page} page
  * @param {object} [options]
@@ -552,16 +552,15 @@ async function teamLobby(page, { proposeRow, pickSeat, stopPump } = {}) {
     // A row's click proposes it (#4383); a vote for the proposal readies.
     await liveClick(page.getByText(proposeRow).first());
   }
-  await liveClick(page.locator(".team-lobby-proposals .play-card-open").first()).catch(
-    async (/** @type {unknown} */ error) => {
-      // The failure screenshot is the last page, which may not be this one: say what this one shows.
-      console.error(
-        "team lobby page text:",
-        (await page.locator("body").innerText()).slice(0, 1500),
-      );
-      throw error;
-    },
-  );
+  const vote = page.locator(".team-lobby-proposals .play-card-open").first();
+  // A side of one has no vote or seat: its player picks a character (#2387) and is in.
+  const solo = page.locator(".team-lobby-solo .play-card-open:enabled").first();
+  await vote.or(solo).waitFor({ timeout: 60_000 });
+  if (await solo.isVisible()) {
+    await liveClick(solo);
+    return;
+  }
+  await liveClick(vote);
   step = "seat";
   // A seat is a button labelled with its professions; `pickSeat` picks by them, else the first.
   const seats = page.locator("button:has(.team-lobby-seat-free)");
