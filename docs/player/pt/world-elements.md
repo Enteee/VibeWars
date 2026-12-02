@@ -68,6 +68,10 @@ quando o último sai, e a placa o abre de novo meio segundo
 depois. Algumas placas só respondem a uma equipe: uma placa assim leva a forma
 e a cor dessa equipe, e o portão que ela abre mostra a mesma forma.
 
+Uma **alavanca oculta** não está lá no começo: ninguém consegue vê-la,
+selecioná-la ou acioná-la até que algo na partida a revele. Então ela surge do
+chão e funciona como qualquer outra alavanca.
+
 ## Portais
 
 Entre num **portal** e você aparece na hora na saída dele. Um portal só vai
@@ -96,6 +100,11 @@ diferente das paredes cinza-azuladas que nunca quebram. Clique nela com o
 botão direito e depois ataque-a ou acerte-a com uma habilidade de dano. A
 barra de vida dela aparece enquanto você aponta para ela ou a tem como alvo;
 as rachaduras se espalham à medida que ela enfraquece, até virar entulho.
+
+Uma **estátua** é uma figura de pedra pálida sobre um pedestal mais escuro.
+Ela nunca racha nem cai, mas cada golpe nela conta. Alguns portões só abrem
+quando duas ou mais estátuas são todas atingidas com poucos segundos de
+diferença entre si, e depois de abertos ficam abertos.
 
 ## Alturas
 

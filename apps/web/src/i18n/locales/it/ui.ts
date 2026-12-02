@@ -763,6 +763,7 @@ export default {
   "hud.switchTarget.bridge": "il ponte",
   "hud.switchTarget.lift": "il montacarichi",
   "hud.breakableTarget": "Bersaglio",
+  "hud.breakableStatue": "Statua",
   "hud.breakableWall": "Muro crepato",
   "hud.targetDead": "morto",
   "hud.targetEffects": "effetti del bersaglio",

@@ -758,6 +758,7 @@ export default {
   "hud.switchTarget.bridge": "most",
   "hud.switchTarget.lift": "dizalo",
   "hud.breakableTarget": "Meta",
+  "hud.breakableStatue": "Kip",
   "hud.breakableWall": "Napukli zid",
   "hud.targetDead": "mrtav",
   "hud.targetEffects": "učinci tvoje mete",

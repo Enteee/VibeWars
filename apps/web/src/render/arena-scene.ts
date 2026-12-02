@@ -473,7 +473,7 @@ import {
   spawnStyleOf,
 } from "./cosmetic-reactions.js";
 import { LIGHT_MARK_ART, lightMarkKey } from "./light-mark.js";
-import { SWITCH_MARK_ART, leverThrown, switchMarkKey } from "./switch-mark.js";
+import { SWITCH_MARK_ART, leverRisen, leverThrown, switchMarkKey } from "./switch-mark.js";
 import {
   paintArrival,
   paintTeleportEntry,
@@ -489,6 +489,7 @@ import {
   paintPlate,
   type GatePainter,
 } from "./gate-mark.js";
+import { paintStatue } from "./statue-mark.js";
 import { paintTarget } from "./target-mark.js";
 import {
   BARRIER_ART,
@@ -699,6 +700,8 @@ const HOVER_RADIUS = 12;
 const HOVER_DASHES = 8;
 /** A lever's link to what it works (#3236): its targets' outline, and the dots of its line. */
 const SWITCH_LINK_WIDTH = 3;
+/** How deep a revealed lever (#4581) starts under the floor, in world units. */
+const LEVER_SINK = 24;
 const SWITCH_LINK_DOT_STEP = 14;
 const SWITCH_LINK_DOT_RADIUS = 1.6;
 /** The ground over the tunnel the local body is in (#3234): how much of it still draws. */
@@ -1179,6 +1182,8 @@ export class ArenaScene extends Phaser.Scene {
     string,
     { readonly up: boolean; readonly at: number | undefined }
   >();
+  /** The levers seen hidden (#4581), and when each hidden one was revealed, in scene seconds: it rises from there. */
+  private readonly leverRises = new Map<string, number | undefined>();
   /**
    * Where each body last came out of a portal (#3030), and the cooldown
    * it came out with: its arrival ring stays there as the body walks on.
@@ -2002,6 +2007,9 @@ export class ArenaScene extends Phaser.Scene {
     }
     // Each overlay on its own layer's band (#3409): over the deck it
     // stands on, under the bodies there, covered as a body there would be.
+    for (const id of this.snapshot.hiddenSwitches) {
+      this.leverRises.set(id, undefined);
+    }
     for (const lever of this.snapshot.switches) {
       const band = this.bandOf(lever.layer);
       if (band !== undefined) {
@@ -2422,6 +2430,12 @@ export class ArenaScene extends Phaser.Scene {
         look: style.look,
         palette: wall.palette,
       };
+      if (breakable.statue) {
+        // A statue (#4581) is no wall either: it stands as it is, whatever strikes it.
+        paintStatue(painter, breakable.wall, { height: style.height, line: style.line });
+        g.restore();
+        continue;
+      }
       if (breakable.target !== undefined) {
         // A target (#4527) is no wall: a bullseye on its post, turned with a flash once felled.
         paintTarget(
@@ -2551,8 +2565,17 @@ export class ArenaScene extends Phaser.Scene {
       this.reducedMotion,
     );
     const lift = recordSwitch(this.recording, lever, this.snapshot.structure.ground, g.depth);
+    // A lever seen hidden (#4581) rises out of the floor once it shows.
+    if (this.leverRises.has(lever.id) && this.leverRises.get(lever.id) === undefined) {
+      this.leverRises.set(lever.id, this.now);
+    }
+    const risesAt = this.leverRises.get(lever.id);
+    const risen = leverRisen(
+      risesAt === undefined ? undefined : this.now - risesAt,
+      this.reducedMotion,
+    );
     g.save();
-    g.translateCanvas(0, -lift);
+    g.translateCanvas(0, -lift + (1 - risen) * LEVER_SINK);
     SWITCH_MARK_ART[switchMarkKey(lever.mark)](g, lever.position, thrown);
     g.restore();
   }

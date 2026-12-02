@@ -725,6 +725,7 @@ export const en = {
   "hud.switchTarget.bridge": "Bridge",
   "hud.switchTarget.lift": "Lift",
   "hud.breakableTarget": "Target",
+  "hud.breakableStatue": "Statue",
   "hud.breakableWall": "Cracked wall",
   "hud.targetDead": "dead",
   "hud.targetEffects": "your target's effects",

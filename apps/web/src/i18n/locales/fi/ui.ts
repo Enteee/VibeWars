@@ -736,6 +736,7 @@ export default {
   "hud.switchTarget.bridge": "silta",
   "hud.switchTarget.lift": "hissi",
   "hud.breakableTarget": "Maalitaulu",
+  "hud.breakableStatue": "Patsas",
   "hud.breakableWall": "Halkeillut muuri",
   "hud.targetDead": "kuollut",
   "hud.targetEffects": "kohteesi vaikutukset",

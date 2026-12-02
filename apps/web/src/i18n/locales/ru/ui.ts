@@ -776,6 +776,7 @@ export default {
   "hud.switchTarget.bridge": "мост",
   "hud.switchTarget.lift": "подъёмник",
   "hud.breakableTarget": "Мишень",
+  "hud.breakableStatue": "Статуя",
   "hud.breakableWall": "Треснувшая стена",
   "hud.targetDead": "мёртв",
   "hud.targetEffects": "эффекты цели",

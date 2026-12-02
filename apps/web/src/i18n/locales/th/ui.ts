@@ -676,6 +676,7 @@ export default {
   "hud.switchTarget.bridge": "สะพาน",
   "hud.switchTarget.lift": "ลิฟต์",
   "hud.breakableTarget": "เป้า",
+  "hud.breakableStatue": "รูปปั้น",
   "hud.breakableWall": "กำแพงร้าว",
   "hud.targetDead": "ตาย",
   "hud.targetEffects": "เอฟเฟกต์ของเป้าหมาย",

@@ -779,6 +779,7 @@ export default {
   "hud.switchTarget.bridge": "most",
   "hud.switchTarget.lift": "windę",
   "hud.breakableTarget": "Tarcza strzelnicza",
+  "hud.breakableStatue": "Posąg",
   "hud.breakableWall": "Popękany mur",
   "hud.targetDead": "martwy",
   "hud.targetEffects": "efekty twojego celu",

@@ -398,21 +398,39 @@ export const SWITCH_PICK_RADIUS = 18;
 /**
  * Every switch, pointing as `up` says, with what it works (`targets`, by
  * switch, in the map's order) as `states` say; `[]` on a map without them.
+ * One hidden (#4581), `null` in `up`, is not there at all.
  */
 export function renderableSwitches(
   switches: readonly SwitchDescriptor[],
-  up: readonly boolean[],
+  up: readonly (boolean | null)[],
   targets: readonly (readonly SwitchTarget[])[],
   states: TargetStates,
 ): RenderableSwitch[] {
-  return switches.map(({ id, position, layer }, at) => ({
-    id: switchTargetId(id),
-    mark: id,
-    position,
-    layer,
-    up: up[at] !== false,
-    targets: (targets[at] ?? []).map((target) => ({ ...target, on: targetOn(target, states) })),
-  }));
+  return switches.flatMap(({ id, position, layer }, at) =>
+    up[at] === null
+      ? []
+      : [
+          {
+            id: switchTargetId(id),
+            mark: id,
+            position,
+            layer,
+            up: up[at] !== false,
+            targets: (targets[at] ?? []).map((target) => ({
+              ...target,
+              on: targetOn(target, states),
+            })),
+          },
+        ],
+  );
+}
+
+/** The target ids of the switches `up` says are hidden (#4581). */
+export function hiddenSwitches(
+  switches: readonly SwitchDescriptor[],
+  up: readonly (boolean | null)[],
+): string[] {
+  return switches.flatMap(({ id }, at) => (up[at] === null ? [switchTargetId(id)] : []));
 }
 
 /** A portal (#3030) as the arena draws it: its entry, its exit, and whether it is on. */

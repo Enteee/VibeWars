@@ -760,6 +760,7 @@ export default {
   "hud.switchTarget.bridge": "a ponte",
   "hud.switchTarget.lift": "o elevador",
   "hud.breakableTarget": "Alvo",
+  "hud.breakableStatue": "Estátua",
   "hud.breakableWall": "Muro rachado",
   "hud.targetDead": "morto",
   "hud.targetEffects": "efeitos do seu alvo",

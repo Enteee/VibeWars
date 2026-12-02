@@ -69,6 +69,10 @@ ponovno otvori pola sekunde kasnije. Neke ploče odgovaraju samo jednom timu:
 takva ploča nosi oblik i boju tog tima, a vrata koja otvara pokazuju isti
 oblik.
 
+**Skrivena poluga** u početku nije tu: nitko je ne može vidjeti, odabrati
+kao metu ni povući dok je nešto u meču ne otkrije. Tada izroni iz tla i radi
+kao svaka druga poluga.
+
 ## Portali
 
 Uđi u **portal** i odmah se pojaviš na njegovu izlazu. Portal vodi samo u
@@ -96,6 +100,11 @@ plavosivih zidova koji se nikad ne ruše. Desni klik na njega, a zatim ga
 napadni ili pogodi vještinom koja nanosi štetu. Traka zdravlja mu se
 prikazuje dok pokazuješ na njega ili ga imaš kao metu; pukotine se šire kako
 slabi i na kraju se uruši u ruševine.
+
+**Kip** je blijedi kameni lik na tamnijem postolju. Nikad ne napukne ni ne
+padne, ali svaki pogodak u njega se računa. Neka se vrata otvaraju samo kad
+se dva ili više kipova pogode unutar nekoliko sekundi jedan od drugoga, a
+kad se jednom otvore, ostaju otvorena.
 
 ## Visine
 

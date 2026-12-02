@@ -420,6 +420,8 @@ export interface LoadedStructure {
   readonly switchTargets: readonly (readonly SwitchTarget[])[];
   /** Which breakables are targets (#4527), in the map's order, and where each is roped to. */
   readonly breakableTargets: readonly (BreakableTarget | undefined)[];
+  /** Which breakables are statues (#4581), in the map's order. */
+  readonly breakableStatues: readonly boolean[];
 }
 
 /** `map`'s decks, each switched one (#3068) as it starts, uncracked. */
@@ -516,6 +518,7 @@ export function structureOf(map: MapData): LoadedStructure {
       )?.wall;
       return { rope: opens === undefined ? undefined : polygonCentre(shapeVertices(opens)) };
     }),
+    breakableStatues: (map.breakables ?? []).map(({ statue }) => statue === true),
   };
 }
 
@@ -528,6 +531,7 @@ const NO_STRUCTURE: LoadedStructure = {
   gateLooks: [],
   switchTargets: [],
   breakableTargets: [],
+  breakableStatues: [],
 };
 const structures = new Map<string, LoadedStructure>();
 

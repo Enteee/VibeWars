@@ -74,6 +74,11 @@ kemudian. Beberapa pelat hanya merespons satu tim: pelat seperti itu memakai
 bentuk dan warna tim tersebut, dan gerbang yang dibukanya menampilkan bentuk
 yang sama.
 
+**Tuas tersembunyi** tidak ada di sana pada awalnya: tak seorang pun bisa
+melihatnya, menargetkannya, atau menariknya sampai sesuatu dalam pertandingan
+mengungkapnya. Lalu tuas itu muncul dari lantai dan bekerja seperti tuas
+lainnya.
+
 ## Portal
 
 Masuk ke **portal** dan kamu langsung muncul di pintu keluarnya. Portal
@@ -104,6 +109,12 @@ berbeda dari tembok biru keabu-abuan yang tidak pernah hancur. Klik kanan
 tembok itu, lalu serang atau hantam dengan skill yang memberi damage. Bar
 Darah-nya tampil selama kamu menunjuknya atau menargetkannya; retakannya
 menyebar saat ia melemah, dan akhirnya ia runtuh menjadi puing.
+
+**Patung** adalah sosok batu pucat di atas alas yang lebih gelap. Ia tidak
+pernah retak atau roboh, tapi setiap pukulan padanya dihitung. Beberapa
+gerbang hanya terbuka bila dua patung atau lebih semuanya dipukul dalam
+selang beberapa detik satu sama lain, dan begitu terbuka, gerbang itu
+tetap terbuka.
 
 ## Ketinggian
 

@@ -683,6 +683,7 @@ export default {
   "hud.switchTarget.bridge": "jembatan",
   "hud.switchTarget.lift": "lift",
   "hud.breakableTarget": "Papan sasaran",
+  "hud.breakableStatue": "Patung",
   "hud.breakableWall": "Dinding retak",
   "hud.targetDead": "tewas",
   "hud.targetEffects": "efek targetmu",

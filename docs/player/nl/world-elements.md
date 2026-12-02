@@ -69,6 +69,10 @@ seconde later weer. Sommige platen reageren maar op
 één team: zo'n plaat draagt de vorm en kleur van dat team, en de poort die
 hij opent toont dezelfde vorm.
 
+Een **verborgen hendel** is er eerst niet: niemand kan hem zien, als doel
+kiezen of overhalen tot iets in de match hem onthult. Dan rijst hij op uit
+de vloer en werkt hij als elke andere hendel.
+
 ## Portalen
 
 Loop je een **portaal** in, dan sta je meteen bij zijn uitgang. Een portaal
@@ -98,6 +102,11 @@ anders dan de blauwgrijze muren die nooit breken. Rechtsklik erop en val hem
 aan of raak hem met een schadevaardigheid. Zijn gezondheidsbalk is te zien
 zolang je ernaar wijst of hem als doel hebt; scheuren verspreiden zich
 naarmate hij verzwakt, en hij valt uiteen tot puin.
+
+Een **standbeeld** is een bleke stenen figuur op een donkerder sokkel. Het
+barst of valt nooit, maar elke treffer erop telt. Sommige poorten gaan
+alleen open als twee of meer standbeelden allemaal binnen een paar seconden
+van elkaar worden geraakt, en eenmaal open blijven ze open.
 
 ## Hoogtes
 

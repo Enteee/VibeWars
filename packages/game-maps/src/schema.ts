@@ -684,13 +684,19 @@ const plateOpenerSchema = z.object({
 });
 
 /**
- * What opens a gate: a plate held, a switch flipped (#3025), or a
- * breakable wall struck down (#4527), which opens it for the match.
+ * What opens a gate: a plate held, a switch flipped (#3025), a breakable
+ * wall struck down (#4527), or statues (#4581) all hit within
+ * `withinSeconds` of each other; the last two open it for the match.
  */
 const openerSchema = z.discriminatedUnion("kind", [
   plateOpenerSchema,
   z.object({ kind: z.literal("switch") }),
   z.object({ kind: z.literal("breakable"), breakable: z.string().min(1) }),
+  z.object({
+    kind: z.literal("statues"),
+    statues: z.array(z.string().min(1)).min(2),
+    withinSeconds: z.number().positive().max(60),
+  }),
 ]);
 
 /** A wall that its opener opens (#2691, #3025). */
@@ -721,6 +727,8 @@ const switchSchema = z.object({
   layer: layerSchema,
   position: vec2Schema,
   targets: z.array(z.string().min(1)).min(1),
+  /** Not drawn and not usable until the match reveals it (#4581). */
+  hidden: z.literal(true).optional(),
 });
 
 /** The most teleports on a map (#3030). */
@@ -744,14 +752,24 @@ export const MAX_BREAKABLES = 6;
 /** The least health a breakable wall has (#3031); a target (#4527) may have as little as 1. */
 export const MIN_WALL_HEALTH = 100;
 
-/** A wall with health (#3031): struck down, it is gone for the match. */
-const breakableSchema = z.object({
-  id: z.string().min(1),
-  wall: wallSchema,
-  health: z.number().int().min(1).max(5000),
-  /** It is a bullseye on a post (#4527), not a stretch of wall: drawn so, felled by one shot. */
-  target: z.literal(true).optional(),
-});
+/**
+ * A wall with health (#3031): struck down, it is gone for the match. A
+ * statue (#4581) is struck the same, but never loses health.
+ */
+const breakableSchema = z
+  .object({
+    id: z.string().min(1),
+    wall: wallSchema,
+    health: z.number().int().min(1).max(5000),
+    /** It is a bullseye on a post (#4527), not a stretch of wall: drawn so, felled by one shot. */
+    target: z.literal(true).optional(),
+    /** It is a stone statue on a plinth (#4581): every hit counts, none harms it. */
+    statue: z.literal(true).optional(),
+  })
+  .refine(({ target, statue }) => target !== true || statue !== true, {
+    message: "a breakable is a target or a statue, not both",
+    path: ["statue"],
+  });
 
 const spawnPointSchema = z.object({
   team: z.number().int().nonnegative(),
@@ -1885,14 +1903,30 @@ export const mapDataSchema = z
         });
       }
     });
-    const felledBy = new Set((map.breakables ?? []).map(({ id }) => id));
+    const statues = new Set(
+      (map.breakables ?? []).filter(({ statue }) => statue === true).map(({ id }) => id),
+    );
+    const felledBy = new Set(
+      (map.breakables ?? []).filter(({ statue }) => statue !== true).map(({ id }) => id),
+    );
     map.gates.forEach((gate, index) => {
       const opener = gate.opener;
       if (opener.kind === "breakable" && !felledBy.has(opener.breakable)) {
         context.addIssue({
           code: "custom",
           path: ["gates", index, "opener", "breakable"],
-          message: `gate ${gate.id} opens on breakable ${opener.breakable}, which the map has not`,
+          message: `gate ${gate.id} opens on breakable ${opener.breakable}, which the map has not, or is a statue`,
+        });
+      }
+      if (opener.kind === "statues") {
+        opener.statues.forEach((id, at) => {
+          if (!statues.has(id) || opener.statues.indexOf(id) !== at) {
+            context.addIssue({
+              code: "custom",
+              path: ["gates", index, "opener", "statues", at],
+              message: `gate ${gate.id} opens on statue ${id}, which the map has not, or names twice`,
+            });
+          }
         });
       }
     });

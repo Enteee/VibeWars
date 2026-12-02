@@ -32,6 +32,8 @@ export interface SwitchField {
   readonly decks: readonly number[];
   /** The lever lifts it sends off (#3079), as indices into the match's lifts. */
   readonly lifts: readonly number[];
+  /** Hidden (#4581): not there to anyone until the match reveals it. */
+  readonly hidden?: true;
 }
 
 /** One switch as it stands. */
@@ -40,19 +42,21 @@ export interface SwitchState {
   readonly up: boolean;
   /** The match second from which it may be flipped again. */
   readonly readyAt: number;
+  /** Whether it is there to see and use: false while a hidden one (#4581) waits. */
+  readonly shown: boolean;
 }
 
 /** A switch on the map, and how it stands. */
 export interface Switch extends SwitchField, SwitchState {}
 
-/** Every switch starts up and ready. */
+/** Every switch starts up and ready, and shown unless it is hidden. */
 export function initialSwitches(fields: readonly SwitchField[]): Switch[] {
-  return fields.map((field) => ({ ...field, up: true, readyAt: 0 }));
+  return fields.map((field) => ({ ...field, up: true, readyAt: 0, shown: field.hidden !== true }));
 }
 
-/** `lever` flipped at match second `now`; the same lever while it rests. */
+/** `lever` flipped at match second `now`; the same lever while it rests or is hidden. */
 export function flipSwitch(lever: Switch, now: number): Switch {
-  return now < lever.readyAt
+  return !lever.shown || now < lever.readyAt
     ? lever
     : { ...lever, up: !lever.up, readyAt: now + SWITCH_COOLDOWN_SECONDS };
 }

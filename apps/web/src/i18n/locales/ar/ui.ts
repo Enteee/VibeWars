@@ -812,6 +812,7 @@ export default {
   "hud.switchTarget.bridge": "الجسر",
   "hud.switchTarget.lift": "المصعد",
   "hud.breakableTarget": "هدف الرماية",
+  "hud.breakableStatue": "تمثال",
   "hud.breakableWall": "جدار متصدّع",
   "hud.targetDead": "ميت",
   "hud.targetEffects": "تأثيرات هدفك",

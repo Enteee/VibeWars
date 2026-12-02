@@ -69,6 +69,10 @@ secundă mai târziu. Unele plăci răspund doar unei singure echipe: o astfel d
 placă poartă forma și culoarea acelei echipe, iar poarta pe care o deschide
 arată aceeași formă.
 
+O **manetă ascunsă** nu e acolo la început: nimeni nu o poate vedea, lua ca
+țintă sau trage până când ceva din meci o dezvăluie. Atunci se ridică din podea
+și funcționează ca orice altă manetă.
+
 ## Portaluri
 
 Intră într-un **portal** și apari pe loc la ieșirea lui. Un portal merge doar
@@ -97,6 +101,11 @@ deosebire de zidurile gri-albăstrui care nu se sparg niciodată. Dă click drea
 pe el, apoi atacă-l sau lovește-l cu o abilitate de daune. Bara lui de viață se
 vede cât timp arăți spre el sau îl ai ca țintă; crăpăturile se întind pe măsură
 ce slăbește, până se prăbușește în dărâmături.
+
+O **statuie** este o siluetă palidă de piatră pe un soclu mai închis la culoare.
+Nu crapă și nu cade niciodată, dar fiecare lovitură în ea contează. Unele porți
+se deschid doar când două sau mai multe statui sunt lovite toate la câteva
+secunde una de alta, iar odată deschise rămân deschise.
 
 ## Înălțimi
 

@@ -127,6 +127,7 @@ import {
 import {
   renderableCapturePoints,
   renderableGates,
+  hiddenSwitches,
   renderableSwitches,
   renderableTeleports,
   renderableFlags,
@@ -448,6 +449,7 @@ export interface GatedMap extends Pick<
   readonly gateLooks: readonly GateLook[];
   readonly switchTargets: readonly (readonly SwitchTarget[])[];
   readonly breakableTargets: readonly (BreakableTarget | undefined)[];
+  readonly breakableStatues: readonly boolean[];
 }
 
 /** A map's gates and switches where it has none. */
@@ -460,6 +462,7 @@ const UNGATED: GatedMap = {
   gateLooks: [],
   switchTargets: [],
   breakableTargets: [],
+  breakableStatues: [],
 };
 
 /**
@@ -556,8 +559,14 @@ export function toArenaSnapshot(
     capturePoints: renderableCapturePoints(match.capturePoints, self?.team),
     gates: renderableGates(gated.gates, gated.gateLayers, gated.gateLooks, match.gates, self?.team),
     switches: renderableSwitches(gated.switches, match.switches, gated.switchTargets, match),
+    hiddenSwitches: hiddenSwitches(gated.switches, match.switches),
     teleports: renderableTeleports(gated.teleports, match.teleports),
-    breakables: renderableBreakables(gated.breakables, match.breakables, gated.breakableTargets),
+    breakables: renderableBreakables(
+      gated.breakables,
+      match.breakables,
+      gated.breakableTargets,
+      gated.breakableStatues,
+    ),
     lifts: match.lifts,
     shrines: renderableShrines(shrines, self?.team),
     clock: match.elapsedSeconds,
@@ -790,6 +799,7 @@ export async function startMatchView(
     gateLooks,
     switchTargets,
     breakableTargets,
+    breakableStatues,
   } = mapStructure(viewed.map.id);
   const walls = viewed.map.walls.map((wall, at) =>
     toRenderableWall(wall, wallLayers[at] ?? 0, wallRocks[at]),
@@ -1479,7 +1489,14 @@ export async function startMatchView(
         flagField,
         relicField,
         altarLayer,
-        { ...viewed.map, gateLayers, gateLooks, switchTargets, breakableTargets },
+        {
+          ...viewed.map,
+          gateLayers,
+          gateLooks,
+          switchTargets,
+          breakableTargets,
+          breakableStatues,
+        },
         standing(match.decks),
       ),
       viewport?.pointerWorld(),

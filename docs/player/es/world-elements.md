@@ -69,6 +69,10 @@ cuando el último se baja, y su placa vuelve a abrirla medio segundo
 después. Algunas placas solo responden a un equipo: una placa así lleva la
 forma y el color de ese equipo, y la puerta que abre muestra la misma forma.
 
+Una **palanca oculta** no está ahí al principio: nadie puede verla, fijarla
+como objetivo ni accionarla hasta que algo en la partida la revela. Entonces
+surge del suelo y funciona como cualquier otra palanca.
+
 ## Portales
 
 Si entras en un **portal**, apareces al instante en su salida. Un portal solo
@@ -97,6 +101,11 @@ los muros gris azulados que nunca se rompen. Haz clic derecho en él y luego
 atácalo o golpéalo con una habilidad de daño. Su barra de salud se ve mientras
 lo señalas o lo tienes como objetivo; las grietas se extienden a medida que se
 debilita, y acaba hecho escombros.
+
+Una **estatua** es una figura de piedra pálida sobre un pedestal más oscuro.
+Nunca se agrieta ni cae, pero cada golpe que recibe cuenta. Algunas puertas
+solo se abren cuando dos o más estatuas reciben un golpe con pocos segundos de
+diferencia entre sí, y una vez abiertas siguen abiertas.
 
 ## Alturas
 

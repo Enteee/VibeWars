@@ -68,6 +68,10 @@ cuối cùng bước ra, và nửa giây sau tấm lại mở được cổng. M
 tấm chỉ phản ứng với một đội: tấm như vậy mang hình dạng và màu của đội đó,
 và cổng mà nó mở cũng hiện cùng hình dạng ấy.
 
+Một **cần gạt ẩn** ban đầu không có ở đó: không ai có thể nhìn thấy, chọn
+nó làm mục tiêu hay gạt nó cho đến khi có gì đó trong trận làm nó lộ ra.
+Khi đó nó nhô lên khỏi mặt đất và hoạt động như mọi cần gạt khác.
+
 ## Cổng dịch chuyển
 
 Bước vào **cổng dịch chuyển** và bạn xuất hiện ngay tại lối ra của nó.
@@ -96,6 +100,11 @@ bức tường xám xanh không bao giờ vỡ. Nhấp chuột phải vào nó, 
 công hoặc đánh trúng nó bằng một kỹ năng gây sát thương. Thanh máu của nó
 hiện ra khi bạn trỏ vào hoặc nhắm nó; các vết nứt lan ra khi nó yếu đi,
 và cuối cùng nó sụp thành đống đá vụn.
+
+Một **bức tượng** là một tượng đá nhạt màu đứng trên một bệ tối màu hơn.
+Nó không bao giờ nứt hay đổ, nhưng mọi đòn đánh trúng nó đều được tính.
+Một số cổng chỉ mở khi hai bức tượng trở lên đều bị đánh trúng cách nhau
+không quá vài giây, và một khi đã mở thì cổng sẽ mở luôn.
 
 ## Độ cao
 

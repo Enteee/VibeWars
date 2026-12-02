@@ -10017,7 +10017,11 @@
             ]
           }
         },
-        { "name": "switches", "optional": false, "type": { "array": "boolean" } },
+        {
+          "name": "switches",
+          "optional": false,
+          "type": { "array": { "union": ["null", { "literal": false }, { "literal": true }] } }
+        },
         { "name": "teleports", "optional": false, "type": { "array": "boolean" } },
         { "name": "tick", "optional": false, "type": "number" },
         {
@@ -10521,7 +10525,11 @@
             ]
           }
         },
-        { "name": "switches", "optional": false, "type": { "array": "boolean" } },
+        {
+          "name": "switches",
+          "optional": false,
+          "type": { "array": { "union": ["null", { "literal": false }, { "literal": true }] } }
+        },
         { "name": "teleports", "optional": false, "type": { "array": "boolean" } },
         { "name": "tick", "optional": false, "type": "number" },
         {

@@ -107,7 +107,13 @@ export function matchGates(map: MapData): GateField[] {
         ? { kind: "plate", plate: opener.plate, team: opener.team }
         : opener.kind === "breakable"
           ? { kind: "breakable", breakable: breakables.indexOf(opener.breakable) }
-          : { kind: "switch" },
+          : opener.kind === "statues"
+            ? {
+                kind: "statues",
+                statues: opener.statues.map((statue) => breakables.indexOf(statue)),
+                withinSeconds: opener.withinSeconds,
+              }
+            : { kind: "switch" },
   }));
 }
 
@@ -121,10 +127,11 @@ export function matchSwitches(map: MapData): SwitchField[] {
   const teleports = (map.teleports ?? []).map(({ id }) => id);
   const decks = matchSwitchedDecks(map).map(({ id }) => id);
   const lifts = matchLifts(map).map(({ id }) => id);
-  return (map.switches ?? []).map(({ id, layer, position, targets }) => ({
+  return (map.switches ?? []).map(({ id, layer, position, targets, hidden }) => ({
     id,
     layer,
     position,
+    ...(hidden === true ? { hidden } : {}),
     gates: targets.flatMap((target) => (gates.includes(target) ? [gates.indexOf(target)] : [])),
     teleports: targets.flatMap((target) =>
       teleports.includes(target) ? [teleports.indexOf(target)] : [],
@@ -168,10 +175,11 @@ export function matchTeleports(map: MapData): TeleportField[] {
 
 /** `map`'s breakable walls, as the simulation takes them (#3031), in its order. */
 export function matchBreakables(map: MapData): BreakableField[] {
-  return (map.breakables ?? []).map(({ id, wall, health }) => ({
+  return (map.breakables ?? []).map(({ id, wall, health, statue }) => ({
     id,
     segments: wallToSegments(wall),
     layer: wall.layer,
     maxHealth: health,
+    ...(statue === true ? { statue } : {}),
   }));
 }

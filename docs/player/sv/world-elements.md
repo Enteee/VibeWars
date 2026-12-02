@@ -69,6 +69,10 @@ när den sista kliver av, och plattan öppnar porten igen en halv
 sekund senare. Vissa plattor svarar bara på ett lag: en sådan platta bär
 lagets form och färg, och porten den öppnar visar samma form.
 
+En **dold spak** finns inte där från början: ingen kan se den, välja den
+som mål eller dra i den förrän något i matchen avslöjar den. Då reser
+den sig ur golvet och fungerar som vilken annan spak som helst.
+
 ## Portaler
 
 Gå in i en **portal** så dyker du genast upp vid dess utgång. En portal
@@ -98,6 +102,11 @@ skillnad från de blågrå murarna som aldrig går sönder. Högerklicka på
 den, och anfall den eller träffa den med en skadefärdighet. Dess
 hälsomätare syns medan du pekar på den eller har den som mål; sprickor
 sprider sig när den försvagas, och till sist rasar den till grus.
+
+En **staty** är en blek stenfigur på en mörkare sockel. Den spricker
+eller faller aldrig, men varje träff på den räknas. Vissa portar
+öppnas bara när två eller fler statyer alla träffas inom några
+sekunder från varandra, och när de väl är öppna förblir de öppna.
 
 ## Höjder
 

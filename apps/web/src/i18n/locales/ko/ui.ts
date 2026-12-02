@@ -679,6 +679,7 @@ export default {
   "hud.switchTarget.bridge": "다리",
   "hud.switchTarget.lift": "리프트",
   "hud.breakableTarget": "과녁",
+  "hud.breakableStatue": "석상",
   "hud.breakableWall": "금 간 벽",
   "hud.targetDead": "사망",
   "hud.targetEffects": "대상의 효과",

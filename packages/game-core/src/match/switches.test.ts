@@ -43,6 +43,14 @@ function lever(): ReturnType<typeof initialSwitches>[number] {
 }
 
 describe("flipSwitch (#3025)", () => {
+  it("leaves a hidden lever as it is until it is shown (#4581)", () => {
+    const [hidden] = initialSwitches([{ ...LEVER, hidden: true }]);
+    if (hidden === undefined) throw new Error("no switch");
+    expect(hidden.shown).toBe(false);
+    expect(flipSwitch(hidden, 1)).toBe(hidden);
+    expect(flipSwitch({ ...hidden, shown: true }, 1).up).toBe(false);
+  });
+
   it("starts up, and each flip turns it", () => {
     const start = lever();
     expect(start).toMatchObject({ up: true, readyAt: 0 });
@@ -177,6 +185,18 @@ describe("switches in a match (#3025)", () => {
     if (puller === undefined) throw new Error("no puller");
     puller.combatant.dead = true;
     expect(sim.requestAttack("puller", LEVER_ID)).toEqual({ ok: false, reason: "caster-dead" });
+  });
+
+  it("hides a hidden switch from orders until the match reveals it (#4581)", () => {
+    const sim = arena([body("puller", 0, vec2(100, 300)), foe], [{ ...LEVER, hidden: true }]);
+    expect(sim.switches[0]?.shown).toBe(false);
+    expect(sim.requestAttack("puller", LEVER_ID)).toEqual({ ok: false, reason: "no-target" });
+    expect(sim.revealSwitch("nowhere")).toBe(false);
+    expect(sim.revealSwitch("lever")).toBe(true);
+    expect(sim.revealSwitch("lever")).toBe(false);
+    expect(sim.requestAttack("puller", LEVER_ID)).toEqual({ ok: true });
+    run(sim, 2);
+    expect(open(sim)).toEqual([true, false]);
   });
 
   it("moves a body standing in the doorway when its flip closes the gate", () => {

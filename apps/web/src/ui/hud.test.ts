@@ -292,6 +292,7 @@ describe("objectTargetName (#1225)", () => {
       health,
       maxHealth: 700,
       target: undefined,
+      statue: false,
     });
     const named = (health: number) =>
       objectTargetName("breakable-gap", 0, NOBODY, false, [], [gap(health)]);
@@ -309,6 +310,7 @@ describe("objectTargetName (#1225)", () => {
       health: 1,
       maxHealth: 1,
       target: { rope: { x: 200, y: 12 } },
+      statue: false,
     };
     expect(objectTargetName(post.id, 0, NOBODY, false, [], [post])).toBe(t("hud.breakableTarget"));
   });
@@ -323,6 +325,7 @@ describe("a breakable wall on the target frame (#3317)", () => {
     health,
     maxHealth: 700,
     target: undefined,
+    statue: false,
   });
   const node = () => {
     const classes = new Set<string>();

@@ -318,3 +318,77 @@ describe("a breakable's gate (#4527)", () => {
     expect(open(sim)).toBe(true);
   });
 });
+
+describe("statues and their gate (#4581)", () => {
+  /** A statue's footprint, 20 across, centred on `at`. */
+  const statue = (id: string, x: number, y: number): BreakableField => ({
+    id,
+    segments: [
+      vec2(x - 10, y - 10),
+      vec2(x + 10, y - 10),
+      vec2(x + 10, y + 10),
+      vec2(x - 10, y + 10),
+    ].map((a, at, corners) => ({ a, b: corners[(at + 1) % corners.length] ?? a })),
+    layer: 0,
+    maxHealth: 500,
+    statue: true,
+  });
+  const field: GateField = {
+    ...FIELD,
+    opener: { kind: "statues", statues: [0, 1], withinSeconds: 2 },
+  };
+
+  function arena(): MatchSimulation {
+    return new MatchSimulation({
+      seed: "statues",
+      ruleset: RULESET,
+      bounds: BOUNDS,
+      participants: [
+        fighter("north", 0, RANGER, vec2(150, 250), { behaviour: undefined }),
+        fighter("south", 0, RANGER, vec2(150, 550), { behaviour: undefined }),
+        body("foe", 1, vec2(1500, 700)),
+      ],
+      gates: [field],
+      breakables: [statue("north-statue", 250, 250), statue("south-statue", 250, 550)],
+    });
+  }
+
+  it("takes every hit and never loses health or falls", () => {
+    const sim = arena();
+    expect(sim.requestAttack("north", breakableTargetId("north-statue"))?.ok).toBe(true);
+    run(sim, 8);
+    expect(sim.breakables[0]?.health).toBe(500);
+    expect(sim.requestAttack("north", breakableTargetId("north-statue"))?.ok).toBe(true);
+  });
+
+  it("opens for good once both statues are struck together", () => {
+    const sim = arena();
+    sim.requestAttack("north", breakableTargetId("north-statue"));
+    sim.requestAttack("south", breakableTargetId("south-statue"));
+    run(sim, 4);
+    expect(open(sim)).toBe(true);
+    sim.walkTo("north", vec2(100, 250));
+    sim.walkTo("south", vec2(100, 550));
+    run(sim, 6);
+    expect(open(sim)).toBe(true);
+  });
+
+  it("stays shut when the two are struck 3 s apart", () => {
+    const sim = arena();
+    // North strikes its statue for 2 s and leaves; south starts on its own 3 s later.
+    sim.requestAttack("north", breakableTargetId("north-statue"));
+    run(sim, 2);
+    sim.walkTo("north", vec2(100, 250));
+    run(sim, 3);
+    sim.requestAttack("south", breakableTargetId("south-statue"));
+    run(sim, 3);
+    expect(open(sim)).toBe(false);
+  });
+
+  it("names only statues: one statue alone never opens it", () => {
+    const [gate] = initialGates([field]);
+    if (gate === undefined) throw new Error("no gate");
+    expect(stepGate(gate, false, true, DT)).toBe(gate);
+    expect(stepGate(gate, true, false, DT).open).toBe(true);
+  });
+});

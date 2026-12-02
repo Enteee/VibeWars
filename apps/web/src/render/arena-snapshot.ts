@@ -663,6 +663,8 @@ export interface ArenaSnapshot {
   readonly gates: readonly RenderableGate[];
   /** The map's switches (#3025); `[]` on a map without them. */
   readonly switches: readonly RenderableSwitch[];
+  /** The target ids of the switches still hidden (#4581), which `switches` leaves out. */
+  readonly hiddenSwitches: readonly string[];
   /** The map's portals (#3030), on or off; `[]` on a map without them. */
   readonly teleports: readonly RenderableTeleport[];
   /**
@@ -729,6 +731,7 @@ export const EMPTY_SNAPSHOT: ArenaSnapshot = {
   capturePoints: [],
   gates: [],
   switches: [],
+  hiddenSwitches: [],
   teleports: [],
   breakables: [],
   lifts: [],

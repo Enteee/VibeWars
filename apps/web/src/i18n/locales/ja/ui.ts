@@ -683,6 +683,7 @@ export default {
   "hud.switchTarget.bridge": "橋",
   "hud.switchTarget.lift": "リフト",
   "hud.breakableTarget": "的",
+  "hud.breakableStatue": "彫像",
   "hud.breakableWall": "ひび割れた壁",
   "hud.targetDead": "死亡",
   "hud.targetEffects": "ターゲットの効果",

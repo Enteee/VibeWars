@@ -725,6 +725,7 @@ export default {
   "hud.switchTarget.bridge": "köprüyü",
   "hud.switchTarget.lift": "asansörü",
   "hud.breakableTarget": "Hedef tahtası",
+  "hud.breakableStatue": "Heykel",
   "hud.breakableWall": "Çatlak duvar",
   "hud.targetDead": "ölü",
   "hud.targetEffects": "hedefinin etkileri",
