@@ -21,8 +21,8 @@ const FRAME = 1 / 60;
 /** Shallow water east of x = 0 on layer 0, dry ground west of it. */
 const shallowEast: WaterAt = ({ x }, layer) => (layer === 0 && x >= 0 ? "shallow" : undefined);
 
-function body(x: number, y = 0, id = "a"): WadingBody {
-  return { id, position: { x, y }, layer: 0, dead: false };
+function body(x: number, y = 0, id = "a", statuses: readonly string[] = []): WadingBody {
+  return { id, position: { x, y }, layer: 0, dead: false, statuses };
 }
 
 /** Walk one body from `from` to `to` along x at 2 u a frame. */
@@ -113,6 +113,17 @@ describe("WaterFx splash (#4061)", () => {
     fx.step([body(20)], shallowEast, FRAME, false);
     expect(fx.rings()).toHaveLength(0);
     expect(fx.droplets()).toHaveLength(0);
+  });
+
+  it("splashes a body standing in the water as its Blind washes off, not one cured on dry ground (#4584)", () => {
+    const fx = new WaterFx();
+    fx.step([body(20, 0, "a", ["blind"]), body(-20, 0, "b", ["blind"])], shallowEast, FRAME, false);
+    fx.step([body(20, 0, "a", ["blind"]), body(-20, 0, "b", ["blind"])], shallowEast, FRAME, false);
+    expect(fx.rings()).toHaveLength(0);
+    fx.step([body(20, 0, "a"), body(-20, 0, "b")], shallowEast, FRAME, false);
+    expect(fx.rings()).toHaveLength(1);
+    expect(fx.rings()[0]?.x).toBe(20);
+    expect(fx.droplets().length).toBeGreaterThanOrEqual(SPLASH_DROPLETS_MIN);
   });
 
   it("is one still ring for STILL_RING_SECONDS under reduced motion", () => {

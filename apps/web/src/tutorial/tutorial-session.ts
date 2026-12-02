@@ -532,7 +532,7 @@ export async function startTutorialSession(
     ),
     climbStation(LEDGE.footprint, LEDGE.stairs, LEDGE.upper, LEDGE.lower),
     bridgeStation(BRIDGE),
-    washStation(WASH, TUTOR_ID),
+    washStation(WASH),
     chamberStation(CHAMBER),
     backDoorStation(BACK_DOOR),
     tunnelStation(TUNNEL.footprint, TUNNEL.under, TUNNEL.above, TUNNEL.mark),

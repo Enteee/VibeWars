@@ -723,6 +723,9 @@ export function learnTests(mapId: string): void {
     test.setTimeout(120_000);
     const { stage, hasSaid } = await learn(page, mapId, 11);
     await expect.poll(() => hasSaid("AAAH! I can't see!"), { timeout: 15_000 }).toBe(true);
+    // The tutor is targeted, its Blind an icon in the target frame's effects row.
+    const conditions = page.locator(".hud-target .effects-monitor .effect-icon");
+    await expect(conditions).not.toHaveCount(0, { timeout: 10_000 });
     await expect
       .poll(() => hasSaid("There's water just ahead. Guide me: ping where I should go!"), {
         timeout: 15_000,
@@ -743,6 +746,7 @@ export function learnTests(mapId: string): void {
       await ping(WASH_POOL);
       await expect.poll(() => hasSaid("Ahh, I can see again!"), { timeout: 10_000 }).toBe(true);
     }).toPass({ timeout: 60_000 });
+    await expect(conditions).toHaveCount(0);
   });
 
   test(`Learn on ${mapId}, in the holy chamber`, async ({ page }) => {

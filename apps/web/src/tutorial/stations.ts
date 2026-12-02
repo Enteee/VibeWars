@@ -335,6 +335,8 @@ export function healStation(tutorId: string, healSlot: number): Station {
 
 /** The effects monitor (#3310), where a status shows as an icon and a draining bar. */
 export const EFFECTS_MONITOR = ".effects-monitor";
+/** The target frame's effects row (#4584): the conditions on whoever the player has targeted. */
+export const TARGET_EFFECTS = `.hud-target ${EFFECTS_MONITOR}`;
 /** The player's health bar on the HUD (#3310). */
 export const HEALTH_BAR = ".hud-bar-health";
 
@@ -583,14 +585,15 @@ export const NEAR_THE_POOL = 160;
 
 /**
  * The wash (playbook, "The wash", #4584), past the drawbridge, whose
- * dust blinded the tutor: it cries out, the tutor's row in the party
- * window is lit while conditions are explained, then the tutor asks to
+ * dust blinded the tutor: it cries out, the target frame's effects row,
+ * the tutor targeted and Blind on it, is lit while conditions are
+ * explained, then the tutor asks to
  * be pinged to the water. Blind, it walks to each ping, the newest; one
  * far from the pool gets a word, once. Merges the blinding's lines in as
  * its intro and first asides: there is nothing to do between them. Done
  * once the tutor, in the pool, is cured.
  */
-export function washStation(site: WashStationSite, tutorId: string): Station {
+export function washStation(site: WashStationSite): Station {
   return {
     id: "wash",
     world: "canyon",
@@ -605,7 +608,7 @@ export function washStation(site: WashStationSite, tutorId: string): Station {
       {
         line: "tutorial.blind.intro",
         when: () => true,
-        highlight: { kind: "hud", element: partyRow(tutorId) },
+        highlight: { kind: "hud", element: TARGET_EFFECTS },
       },
       { line: "tutorial.wash.intro", when: () => true },
       {

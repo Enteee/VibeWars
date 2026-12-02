@@ -1013,26 +1013,43 @@ function reachableNear(simulation: MatchSimulation, ping: Vec2): Vec2 {
   return from;
 }
 
+/** How near the pool's middle the tutor washes (#4584): well in, where its splash shows. */
+const WASH_REACH = 24;
+/** How long in the water before it washes wherever it is (#4584), if a body keeps it from the middle. */
+const WASH_WADE_SECONDS = 3;
+
 /**
  * The tutor at the wash (#4584): blind, it goes nowhere until pinged, then
- * to the newest ping, the nearest it can stand to it. In the pool, it is
- * cured and stands. Blinded here if the landing did not, as a seeded start.
+ * to the newest ping, the nearest it can reach to it. In the pool it wades
+ * on to the middle, deaf to pings, and is cured there, and stands. The
+ * player targets it, so its Blind shows in the target frame's effects
+ * row. Blinded here if the landing did not, as a seeded start.
  */
 export function washTutor(simulation: MatchSimulation): WashTutor {
   if (!tutorBlind(simulation)) {
     simulation.inflict(TUTOR_ID, "blind", Number.POSITIVE_INFINITY);
   }
+  simulation.setTarget(SELF_ID, TUTOR_ID);
   let heading: Vec2 | undefined;
+  let wadingSince: number | undefined;
   let washed = false;
   return {
     step: (ping) => {
       if (washed) {
         return;
       }
-      if (tutorInWater(simulation)) {
-        washed = true;
-        simulation.cure(TUTOR_ID, "blind");
-        simulation.cancelAction(TUTOR_ID);
+      if (wadingSince === undefined && tutorInWater(simulation)) {
+        wadingSince = simulation.elapsedSeconds;
+        simulation.walkTo(TUTOR_ID, WASH.middle, WASH.layer);
+      }
+      if (wadingSince !== undefined) {
+        const at = simulation.get(TUTOR_ID)?.position ?? WASH.middle;
+        const near = Math.hypot(at.x - WASH.middle.x, at.y - WASH.middle.y) <= WASH_REACH;
+        if (near || simulation.elapsedSeconds - wadingSince >= WASH_WADE_SECONDS) {
+          washed = true;
+          simulation.cure(TUTOR_ID, "blind");
+          simulation.cancelAction(TUTOR_ID);
+        }
         return;
       }
       if (ping !== undefined && ping !== heading) {

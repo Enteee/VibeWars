@@ -768,6 +768,8 @@ describe("the wash (#4584)", () => {
     const { simulation } = canyonWorld("wash-test", build, build, bridgeAcrossStart());
     const washing = washTutor(simulation);
     expect(tutorBlind(simulation)).toBe(true);
+    // Targeted, so its Blind shows in the target frame's effects row.
+    expect(simulation.get(SELF_ID)?.targetId).toBe(TUTOR_ID);
     const tutorAt = (): Vec2 => simulation.get(TUTOR_ID)?.position ?? vec2(0, 0);
     const start = tutorAt();
     // Unpinged, it goes nowhere.
@@ -791,6 +793,8 @@ describe("the wash (#4584)", () => {
     });
     expect(tutorInWater(simulation)).toBe(true);
     expect(tutorBlind(simulation)).toBe(false);
+    // Washed well in, by the middle, not at the pool's edge.
+    expect(Math.hypot(tutorAt().x - WASH.middle.x, tutorAt().y - WASH.middle.y)).toBeLessThan(40);
   });
 
   it("walks the blind tutor as near as it can stand to a ping off its ground, the wall or the gorge", () => {

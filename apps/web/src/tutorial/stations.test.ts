@@ -9,6 +9,7 @@ import {
   DODGES_NEEDED,
   backDoorStation,
   EFFECTS_MONITOR,
+  TARGET_EFFECTS,
   MARK_REACH,
   RAT_SKILLS,
   SKILLS_ON_RATS,
@@ -526,18 +527,17 @@ describe("chamberStation (#4553)", () => {
 
 describe("washStation (#4584)", () => {
   const SITE = { middle: vec2(2700, 2060) };
-  const TUTOR = "tutor";
 
   it("is done only once the tutor, in the pool, is cured", () => {
-    const station = washStation(SITE, TUTOR);
+    const station = washStation(SITE);
     expect(station.done(view({ tutorBlind: true }))).toBe(false);
     expect(station.done(view({ tutorBlind: true, tutorInWater: true }))).toBe(false);
     expect(station.done(view({ tutorBlind: false }))).toBe(false);
     expect(station.done(view({ tutorBlind: false, tutorInWater: true }))).toBe(true);
   });
 
-  it("cries out, explains with the tutor's row lit, asks for a ping, then praises the wash", () => {
-    const runner = createTutorialRunner([washStation(SITE, TUTOR)], () => KEYMAP_PRESETS.classic);
+  it("cries out, explains with the tutor's conditions lit, asks for a ping, then praises the wash", () => {
+    const runner = createTutorialRunner([washStation(SITE)], () => KEYMAP_PRESETS.classic);
     const blind = { tutorBlind: true };
     const looks = [blind, blind, blind, blind, { tutorBlind: false, tutorInWater: true }];
     const beats = looks.map((over, at) => runner.tick(view(over), at * ASIDE_MS));
@@ -549,13 +549,13 @@ describe("washStation (#4584)", () => {
       "tutorial.wash.praise",
     ]);
     expect(beats[0]?.say?.how).toBe("tutorial.ping.how");
-    expect(beats[1]?.highlight).toEqual({ kind: "hud", element: partyRow(TUTOR) });
+    expect(beats[1]?.highlight).toEqual({ kind: "hud", element: TARGET_EFFECTS });
     // Once it has asked for the ping, the compass.
     expect(beats[3]?.highlight).toEqual({ kind: "hud", element: ".compass" });
   });
 
   it("says a ping far from the pool is not water, once", () => {
-    const runner = createTutorialRunner([washStation(SITE, TUTOR)], () => KEYMAP_PRESETS.classic);
+    const runner = createTutorialRunner([washStation(SITE)], () => KEYMAP_PRESETS.classic);
     const near = { tutorBlind: true, lastPing: vec2(SITE.middle.x + NEAR_THE_POOL, SITE.middle.y) };
     const far = {
       tutorBlind: true,
