@@ -967,6 +967,19 @@ async function friends(browser, url) {
   await page.getByRole("button", { name: "Ready", exact: true }).click();
   scene.marks.ready = scene.now();
   await page.getByRole("button", { name: "start match" }).click();
+  // The clockless Team Lobby (#4447): each player votes for the random preset team, then takes the free seat.
+  step = "team lobby";
+  const preset = '.team-lobby-proposals .play-card-open[aria-label="Random preset team"]';
+  for (const seated of [page, guest]) {
+    await seated.bringToFront();
+    await liveClick(seated.locator(preset));
+  }
+  step = "seat";
+  for (const seated of [page, guest]) {
+    await seated.bringToFront();
+    await liveClick(seated.locator("button:has(.team-lobby-seat-free)").first());
+  }
+  step = "match";
   try {
     await page.locator("#viewport canvas:not(.compass)").waitFor({ timeout: 90_000 });
   } catch (error) {
