@@ -1010,7 +1010,11 @@ export async function startMatchView(
 
   const sounds = soundPlayer();
   // A watcher has no cast to be refused.
-  const matchSounds = attachMatchSounds(seat ?? viewed, sounds, worldPlacesOf(viewed.map));
+  const matchSounds = attachMatchSounds(
+    seat ?? viewed,
+    sounds,
+    worldPlacesOf(viewed.map, gateLooks),
+  );
   const matchMusic = attachMatchMusic(viewed, {
     screen: "match",
     menuDepth: null,
@@ -1303,6 +1307,7 @@ export async function startMatchView(
     const self = latestMatch?.players.find((p) => p.sessionId === viewed.selfSessionId);
     return {
       position: self === undefined ? null : { x: self.x, y: self.y },
+      layer: self?.layer ?? null,
       gatesOpen: latestMatch?.gates ?? [],
     };
   });
@@ -1316,6 +1321,7 @@ export async function startMatchView(
         kind: event.kind,
         skillId: message.skillId,
         own: message.casterSessionId === viewed.selfSessionId,
+        layer: latestMatch.players.find((p) => p.sessionId === viewed.selfSessionId)?.layer ?? null,
       });
     }
     if (viewport !== undefined) {

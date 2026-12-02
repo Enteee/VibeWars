@@ -3,7 +3,7 @@ import { polygonCentre, type Vec2 } from "@vibewars/game-core";
 import type { ArenaPalette, BreakableLook } from "./arena-palette.js";
 import { BARRIER_LOOK, BREAKABLE_WALL_LOOK } from "./arena-palette.js";
 import type { RenderableShape } from "./arena-snapshot.js";
-import type { GatePainter } from "./gate-mark.js";
+import { drawbridgeLanding, type GatePainter } from "./gate-mark.js";
 import { shapeOutline, southFacingEdges } from "./layer-surfaces.js";
 
 /**
@@ -758,6 +758,65 @@ export function paintDust(
       radius * 1.4,
     );
   }
+}
+
+/** How long the dust of a drawbridge's landing billows, in seconds (#4582). */
+export const BRIDGE_DUST_SECONDS = 2.5;
+/** The puffs of that cloud along the edge the leaf lands on, and across its deck. */
+const BRIDGE_EDGE_PUFFS = 6;
+const BRIDGE_DECK_PUFFS = 4;
+
+/**
+ * The cloud a drawbridge throws up as it lands (#4582), `age` seconds on:
+ * `paintDust`'s puffs, bigger, along the edge it slammed on and over its
+ * deck and ditch, swelling, rising and drifting east as they thin; thick
+ * enough at first to half hide the bridge. Each puff a shaded body under
+ * a top lit `lit`, so the cloud stands in the air. None when `still`, for
+ * reduced motion.
+ */
+export function paintBridgeDust(
+  painter: StonePainter,
+  wall: RenderableShape,
+  age: number,
+  colour: number,
+  lit: number,
+  still: boolean,
+): void {
+  const landing = drawbridgeLanding(wall);
+  if (still || landing === undefined || age < 0 || age >= BRIDGE_DUST_SECONDS) {
+    return;
+  }
+  const share = age / BRIDGE_DUST_SECONDS;
+  // Thins slowly at first, so the cloud hangs before it clears.
+  const thin = 1 - share * share;
+  const [from, to] = landing.edge;
+  const centre = polygonCentre(shapeOutline(landing.deck));
+  const puffs: Vec2[] = [];
+  for (let k = 0; k < BRIDGE_EDGE_PUFFS; k += 1) {
+    const along = (k + 0.5) / BRIDGE_EDGE_PUFFS;
+    puffs.push({ x: from.x + (to.x - from.x) * along, y: from.y + (to.y - from.y) * along });
+  }
+  const middle = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 };
+  for (let k = 0; k < BRIDGE_DECK_PUFFS; k += 1) {
+    const along = k / BRIDGE_DECK_PUFFS;
+    puffs.push({
+      x: middle.x + (centre.x - middle.x) * 2 * along,
+      y: middle.y + (centre.y - middle.y) * 2 * along,
+    });
+  }
+  const radius = 20 + 28 * Math.sqrt(share);
+  const rise = 34 * share;
+  const drift = 14 * share;
+  puffs.forEach((at, k) => {
+    // Each puff its own lean, so the cloud billows rather than marches.
+    const lean = Math.sin(k * 2.4) * 6 * share;
+    const x = at.x + drift + lean;
+    const y = at.y - rise * (0.7 + 0.3 * ((k * 7) % 3));
+    painter.fillStyle(colour, 0.85 * thin);
+    painter.fillEllipse(x, y, radius * 2, radius * 1.5);
+    painter.fillStyle(lit, 0.5 * thin);
+    painter.fillEllipse(x - radius * 0.15, y - radius * 0.3, radius * 1.3, radius * 0.9);
+  });
 }
 
 /** Where and how a barrier draws: on its layer, translated to its base. */

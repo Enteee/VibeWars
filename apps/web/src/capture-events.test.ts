@@ -19,11 +19,11 @@ describe("exposeCaptureState (#3982)", () => {
   it("is on the window only with ?capture, and reads what it is given", () => {
     const page = {};
     vi.stubGlobal("window", page);
-    const read = () => ({ position: { x: 1, y: 2 }, gatesOpen: [true] });
+    const read = () => ({ position: { x: 1, y: 2 }, layer: 2, gatesOpen: [true] });
     exposeCaptureState("", read);
     expect(Reflect.get(page, "__captureState")).toBeUndefined();
     exposeCaptureState("?capture", read);
     const exposed = Reflect.get(page, "__captureState") as typeof read;
-    expect(exposed()).toEqual({ position: { x: 1, y: 2 }, gatesOpen: [true] });
+    expect(exposed()).toEqual({ position: { x: 1, y: 2 }, layer: 2, gatesOpen: [true] });
   });
 });

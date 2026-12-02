@@ -2,9 +2,12 @@ import { describe, expect, it } from "vitest";
 
 import {
   BREAK_SECONDS,
+  BRIDGE_DUST_SECONDS,
   crackNetwork,
   crackTip,
+  paintBridgeDust,
   revealedLength,
+  type StonePainter,
   SAG_TO,
   sagShare,
   tumbleChunks,
@@ -122,5 +125,55 @@ describe("a wall's fall (#3370)", () => {
         expect(delay + flight).toBeLessThanOrEqual(BREAK_SECONDS);
       }
     }
+  });
+});
+
+describe("paintBridgeDust (#4582)", () => {
+  /** The tutorial's drawbridge: a north-south gap, crossed west to east. */
+  const bridge = { kind: "rect", x: 2000, y: 1000, width: 40, height: 120 } as const;
+
+  /** The puffs painted `age` seconds after the landing: their centres and alphas. */
+  function puffs(age: number, still = false): { y: number; width: number; alpha: number }[] {
+    const drawn: { y: number; width: number; alpha: number }[] = [];
+    let alpha = 0;
+    const painter: StonePainter = {
+      save: () => undefined,
+      restore: () => undefined,
+      translateCanvas: () => undefined,
+      fillStyle: (_colour, a) => {
+        alpha = a;
+      },
+      lineStyle: () => undefined,
+      fillShape: () => undefined,
+      strokeShape: () => undefined,
+      lineBetween: () => undefined,
+      fillColumn: () => undefined,
+      fillEllipse: (_x, y, width) => {
+        drawn.push({ y, width, alpha });
+      },
+    };
+    paintBridgeDust(painter, bridge, age, 0x8a7457, 0xd8b98a, still);
+    return drawn;
+  }
+  const mean = (values: number[]): number => values.reduce((a, b) => a + b, 0) / values.length;
+
+  it("billows up, out and thinner over its seconds, then is gone", () => {
+    const early = puffs(0.1);
+    const late = puffs(2);
+    expect(early.length).toBeGreaterThanOrEqual(10);
+    expect(late).toHaveLength(early.length);
+    expect(mean(late.map(({ y }) => y))).toBeLessThan(mean(early.map(({ y }) => y)));
+    expect(mean(late.map(({ width }) => width))).toBeGreaterThan(
+      mean(early.map(({ width }) => width)),
+    );
+    expect(Math.max(...late.map(({ alpha }) => alpha))).toBeLessThan(
+      Math.max(...early.map(({ alpha }) => alpha)),
+    );
+    expect(puffs(BRIDGE_DUST_SECONDS)).toEqual([]);
+    expect(puffs(-0.1)).toEqual([]);
+  });
+
+  it("paints nothing for reduced motion", () => {
+    expect(puffs(0.4, true)).toEqual([]);
   });
 });

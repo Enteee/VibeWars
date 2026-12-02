@@ -79,6 +79,28 @@ const towerMap = JSON.parse(
 );
 /** Broken Tower's gates, in the order the page's `gatesOpen` reports them (#4079). */
 const TOWER_GATES = /** @type {{ gates: GateDef[] }} */ (towerMap).gates;
+/** How far past a stair's ends the walk aims, world units. */
+const STAIR_REACH = 60;
+/**
+ * Where to walk for the transition `id` of Broken Tower, uphill north: the
+ * middle of its south edge, then of its north edge (found by id, so a map edit moves the shot).
+ *
+ * @param {string} id
+ */
+function stairWay(id) {
+  const stair =
+    /** @type {{ transitions: { id: string, area: { x: number, y: number, width: number, height: number } }[] }} */ (
+      towerMap
+    ).transitions.find((transition) => transition.id === id);
+  if (stair === undefined) {
+    throw new Error(`broken-tower has no transition "${id}"`);
+  }
+  const { x, y, width, height } = stair.area;
+  return {
+    foot: { x: x + width / 2, y: y + height + STAIR_REACH },
+    top: { x: x + width / 2, y: y - STAIR_REACH },
+  };
+}
 /**
  * The seat an action shot takes, by the seats' labels; -1 for none: an
  * Elementalist's, for a cast with something to see (#3982).
@@ -115,7 +137,7 @@ function sceneBudget(id) {
 }
 /** The longest an action shot waits for its event, ms. */
 const ACTION_MS = 35_000;
-/** @typedef {{ kind: string, skillId: string, own: boolean }} Combat */
+/** @typedef {{ kind: string, skillId: string, own: boolean, layer: number | null }} Combat */
 /**
  * A heal skill's target rule (#4373); undefined for a skill that does not
  * heal its target on every use.
@@ -135,7 +157,7 @@ const castAll = async (page, stepper) => {
  * The action shots: the map, the seat taken, what the player presses
  * between waits (it says what it did, for the try's log), the event
  * that starts each, and whether the seat's bar can make it at all.
- * @type {Record<string, { map: string, seat: typeof CASTER_SEAT, play: typeof castAll, wanted: (event: Combat) => boolean, can: (bar: string[]) => boolean }>}
+ * @type {Record<string, { map: string, stair?: string, seat: typeof CASTER_SEAT, play: typeof castAll, wanted: (event: Combat) => boolean, can: (bar: string[]) => boolean }>}
  */
 const ACTIONS = {
   cast: {
@@ -157,8 +179,11 @@ const ACTIONS = {
     map: "broken-tower",
     seat: CASTER_SEAT,
     play: castAll,
-    wanted: (e) => e.own && e.kind === "damage",
+    // The point of the shot is the layers: only a hit from layer 2 counts.
+    wanted: (e) => e.own && e.kind === "damage" && e.layer === 2,
     can: () => true,
+    // Up this stair onto the hill terrace; the human is team 0, who spawns at its west end.
+    stair: "hill-south-west-stair",
   },
 };
 
@@ -529,11 +554,38 @@ async function startMatch(page, mapId, stepped, pickSeat) {
   await page.locator(".lobby-map select").selectOption(mapId);
   await page.getByRole("button", { name: "Ready", exact: true }).click();
   await page.getByRole("button", { name: "Start match" }).click();
+  await teamLobby(page, { proposeRow: "8 members", pickSeat, stopPump });
+  step = "match";
+  await page.locator("#viewport canvas:not(.compass)").waitFor({ timeout: 90_000 });
+  await stopPump?.();
+  await stepped?.stepper.start(path.join(OUT, `${stepped.name}.webm`));
+}
+
+/**
+ * The Team Lobby has no clock (#4447): this human votes for a proposal, then takes a seat; a side of one picks a character instead.
+ *
+ * @param {import("@playwright/test").Page} page
+ * @param {object} [options]
+ * @param {string} [options.proposeRow]  a Team Builds row to propose first; else the proposals already there (the random preset)
+ * @param {(labels: string[]) => number} [options.pickSeat]  the seat to take, by the seats' labels; else the first
+ * @param {() => Promise<void>} [options.stopPump]  stops the caller's clock pump before a seatless throw
+ */
+async function teamLobby(page, { proposeRow, pickSeat, stopPump } = {}) {
   step = "team lobby";
-  await liveClick(page.getByRole("button", { name: /^Your Team Builds/ }));
-  // A row's click proposes it (#4383); a vote for the proposal readies.
-  await liveClick(page.getByText("8 members").first());
-  await liveClick(page.locator(".team-lobby-proposals .play-card-open").first());
+  if (proposeRow !== undefined) {
+    await liveClick(page.getByRole("button", { name: /^Your Team Builds/ }));
+    // A row's click proposes it (#4383); a vote for the proposal readies.
+    await liveClick(page.getByText(proposeRow).first());
+  }
+  const vote = page.locator(".team-lobby-proposals .play-card-open").first();
+  // A side of one has no vote or seat: its player picks a character (#2387) and is in.
+  const solo = page.locator(".team-lobby-solo .play-card-open:enabled").first();
+  await vote.or(solo).waitFor({ timeout: 60_000 });
+  if (await solo.isVisible()) {
+    await liveClick(solo);
+    return;
+  }
+  await liveClick(vote);
   step = "seat";
   // A seat is a button labelled with its professions; `pickSeat` picks by them, else the first.
   const seats = page.locator("button:has(.team-lobby-seat-free)");
@@ -549,10 +601,6 @@ async function startMatch(page, mapId, stepped, pickSeat) {
   }
   console.log("seat:", labels[at]);
   await liveClick(seats.nth(at));
-  step = "match";
-  await page.locator("#viewport canvas:not(.compass)").waitFor({ timeout: 90_000 });
-  await stopPump?.();
-  await stepped?.stepper.start(path.join(OUT, `${stepped.name}.webm`));
 }
 
 /**
@@ -821,6 +869,27 @@ async function actionScene(browser, url, name, shot) {
       fs.rmSync(scene.dir, { recursive: true, force: true });
       continue;
     }
+    if (shot.stair !== undefined) {
+      const { foot, top } = stairWay(shot.stair);
+      const at =
+        (/** @type {{ x: number, y: number }} */ to) =>
+        (/** @type {Awaited<ReturnType<typeof captureState>>} */ state) =>
+          state.position !== null &&
+          Math.hypot(state.position.x - to.x, state.position.y - to.y) < 80;
+      // The foot first, so the way up is the stair and not a cliff edge; then up it.
+      const atFoot = await walkTo(scene.page, frame, foot, at(foot), ACTION_MS, deadline);
+      const up =
+        atFoot &&
+        (await walkTo(scene.page, frame, top, (state) => state.layer === 2, ACTION_MS, deadline));
+      if (!up) {
+        console.error(
+          `${id} try ${String(attempt)}: no ramp (${atFoot ? "up the stair" : "to its foot"}); ${await describeTry(scene.page)}`,
+        );
+        const { events, timeOrigin } = await pageEvents(scene.page);
+        await closeScene(scene, id, events, timeOrigin);
+        continue;
+      }
+    }
     /** @type {Record<string, number>} */
     const played = {};
     const hit = await waitEvent(
@@ -966,7 +1035,17 @@ async function friends(browser, url) {
   await page.getByRole("button", { name: "join team 1" }).click();
   await page.getByRole("button", { name: "Ready", exact: true }).click();
   scene.marks.ready = scene.now();
-  await page.getByRole("button", { name: "start match" }).click();
+  // A DOM click on a disabled button does nothing: wait for both humans' ready to reach the host.
+  const start = page.getByRole("button", { name: "start match" });
+  await start.and(page.locator(":enabled")).waitFor({ timeout: 60_000 });
+  await liveClick(start);
+  // 1v1: each human is alone on a side, so each votes and takes the one seat.
+  // A page behind the other does not redraw: each is brought forward for its turn.
+  await guest.bringToFront();
+  await teamLobby(guest);
+  await page.bringToFront();
+  await teamLobby(page);
+  step = "friends match";
   await page.locator("#viewport canvas:not(.compass)").waitFor({ timeout: 90_000 });
   await page.locator(".hud-pre-match", { hasText: /Match starts in/ }).waitFor({ timeout: 90_000 });
   scene.marks.countdown = scene.now();

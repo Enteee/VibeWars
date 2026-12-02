@@ -338,7 +338,7 @@ export function soundsForWorld(
       gate !== undefined &&
       near(gate.at, LOUD_EARSHOT)
     ) {
-      sounds.add(gate.blocks === "all" ? "gate-stone" : "barrier");
+      sounds.add(gateSound(gate, open));
     }
   });
   next.breakables.forEach((health, at) => {
@@ -353,6 +353,18 @@ export function soundsForWorld(
     }
   });
   return [...sounds];
+}
+
+/**
+ * What a gate moving to `open` sounds like: a drawbridge coming down its
+ * chains' creak and the BANG as it lands (#4582), any other door or a
+ * drawbridge going up stone grinding, a barrier its hum.
+ */
+function gateSound(gate: WorldPlaces["gates"][number], open: boolean): SoundId {
+  if (gate.blocks !== "all") {
+    return "barrier";
+  }
+  return open && gate.look === "drawbridge" ? "drawbridge" : "gate-stone";
 }
 
 /** How near a harmful area's edge you are warned of it (#3297). */

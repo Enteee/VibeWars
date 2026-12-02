@@ -324,6 +324,15 @@ export const GATE_DOOR_LOOK = {
   plateHeld: 0x6f695f,
 };
 
+/**
+ * The cloud a drawbridge throws up as it lands (#4582): canyon dirt in
+ * shadow, and its top caught warm by the canyon light.
+ */
+export const BRIDGE_DUST_LOOK = {
+  dust: 0x8a7457,
+  lit: 0xd8b98a,
+};
+
 /** A switched deck (#3068) gone down or giving way: its cracks, its holes, the chains and frayed rope. */
 export const SWITCHED_DECK_LOOK = {
   crack: 0x1c2330,

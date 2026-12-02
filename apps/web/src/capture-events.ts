@@ -13,6 +13,8 @@ export interface CaptureEvent {
   readonly skillId: string;
   /** Whether the local seat caused it: the trailer shoots its own player, not any bot. */
   readonly own: boolean;
+  /** The layer the local seat stood on then; `null` when it had no position. */
+  readonly layer: number | null;
 }
 
 /** Whether the page asked to record its events: `?capture`. */
@@ -34,10 +36,12 @@ export function captureEvents(search: string): CaptureEvent[] | undefined {
   return events;
 }
 
-/** What the capture script steers by: the local player's spot, and which gates are open. */
+/** What the capture script steers by: the local player's spot and layer, and which gates are open. */
 export interface CaptureState {
   /** The local seat's player; `null` before spawn, or as a watcher. */
   readonly position: { readonly x: number; readonly y: number } | null;
+  /** The layer that seat stands on; `null` when it has no position. */
+  readonly layer: number | null;
   /** The match's gates in map order. */
   readonly gatesOpen: readonly boolean[];
 }
