@@ -140,6 +140,7 @@ export function contextFor(
     seesBetween: () => true,
     walkable: () => true,
     speedOf: (participantId) => sim.moveSpeedFactorOf(participantId),
+    headingOf: (participantId) => sim.headingOf(participantId),
     foeCentroid: centroidOf(participants, (other) => other.combatant.team !== team),
     objectives: NO_OBJECTIVES,
     projectiles: sim.projectiles,

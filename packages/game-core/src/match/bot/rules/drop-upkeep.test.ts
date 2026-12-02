@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { NO_RANKS, type StatusId } from "../../../skills/status.js";
-import { vec2 } from "../../../vec2.js";
+import { vec2, ZERO } from "../../../vec2.js";
 import { createCursor, decide, NO_OBJECTIVES, type BehaviourCursor } from "../../behaviour.js";
 import type { MatchSimulation } from "../../simulation.js";
 import { UPKEEP_DROP_SECONDS } from "./drop-upkeep.js";
@@ -49,6 +49,7 @@ describe("play-build ends its own upkeep when Energy-starved (#2492)", () => {
       seesBetween: () => true,
       walkable: () => true,
       speedOf: () => 1,
+      headingOf: () => ZERO,
       foeCentroid: undefined,
       objectives: NO_OBJECTIVES,
       projectiles: [],

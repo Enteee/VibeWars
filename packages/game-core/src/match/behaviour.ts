@@ -5,6 +5,7 @@ import type { StatusId } from "../skills/status.js";
 import { effectiveMaxHealth } from "../skills/tick.js";
 import { distance, dot, normalize, sub, vec2, ZERO, type Vec2 } from "../vec2.js";
 import { guard, playBuild, prepareInBubble } from "./bot/play-build.js";
+import { followerWander } from "./bot/rules/idle-wander.js";
 import type { FlankPlace, HoldPlace } from "./bot/plan.js";
 import type { PlanOverride } from "./bot/stalemate.js";
 import { strikePointOf, type BreakableField } from "./breakables.js";
@@ -345,11 +346,14 @@ export interface BehaviourCursor {
         readonly routedAt: number;
       }
     | undefined;
-  /** `play-build` before the start (#3910): seconds until it wanders next. */
+  /**
+   * `play-build` before the start (#3910), and an idle follower (#4589):
+   * seconds until it wanders next.
+   */
   wanderSeconds: number;
-  /** `play-build` before the start: how many wanders it has rolled, for the next roll. */
+  /** `play-build` before the start, and an idle follower: how many wanders it has rolled, for the next roll. */
   wanders: number;
-  /** `play-build` before the start: where it is wandering to, until there. */
+  /** `play-build` before the start, and an idle follower: where it is wandering to, until there. */
   wanderTo: Vec2 | undefined;
 }
 
@@ -392,6 +396,12 @@ export interface BehaviourContext {
   walkable(point: Vec2): boolean;
   /** Any participant's current movement-speed factor by id, 1 at base (#4166). */
   speedOf(participantId: string): number;
+  /**
+   * Which way any participant walks this tick by id (#4589), a unit
+   * vector: its held direction, else toward the next point of its walk or
+   * its follow. `ZERO` while it stands, dead, or unknown.
+   */
+  headingOf(participantId: string): Vec2;
   /** Where the living players of every other team stand on average (#2545). */
   readonly foeCentroid: Vec2 | undefined;
   /** What a bot plays for besides the foes (#2542). */
@@ -845,6 +855,8 @@ function followAndAttack(
     return STAND_STILL;
   }
   const d = distance(owner.position, self.position);
+  // Its strolls' wait runs every tick (#4589), not only while idle.
+  cursor.wanderSeconds -= context.dt;
   if (cursor.returning && d <= behaviour.heelUnits) {
     cursor.returning = false;
   } else if (!cursor.returning && d > behaviour.leashUnits) {
@@ -903,10 +915,23 @@ function followAndAttack(
   }
   const mode = self.creature?.mode;
   const aside = makeWay(owner, context);
+  // At heel with nothing to do: out of the leader's way, else a stroll
+  // round it, with no foe in its aggro (#4589).
+  const idle = (): BehaviourIntent => {
+    if (aside !== undefined) {
+      cursor.wanderTo = undefined;
+      return aside;
+    }
+    if (context.participants.some((other) => inAggro(other) && !other.combatant.dead)) {
+      cursor.wanderTo = undefined;
+      return STAND_STILL;
+    }
+    return followerWander(context, cursor, owner) ?? STAND_STILL;
+  };
   if (behaviour.engage === "owner-target" && mode === "heel") {
     return d > behaviour.heelUnits && d - context.stepUnits > behaviour.heelUnits
       ? toOwner
-      : (aside ?? STAND_STILL);
+      : idle();
   }
   if (behaviour.engage === "owner-target") {
     // Guard goes for what its owner attacks, Fight for what its owner
@@ -939,25 +964,21 @@ function followAndAttack(
   if (d > behaviour.heelUnits && d - context.stepUnits > behaviour.heelUnits) {
     return toOwner;
   }
-  return aside ?? STAND_STILL;
+  return idle();
 }
 
 /**
- * A pet at rest that its owner walks into steps aside (#3666): owner and
- * pet block each other, as in GW1 PvP, so without it an owner walking
- * dead into its pet stands still for as long as the key is held. It steps
- * square to the owner's walk, to the side it already leans to, else its
- * owner's right; `undefined` when it is not in the way.
+ * A follower at rest that its leader walks into steps aside (#3666, every
+ * follower since #4589): they block each other, as in GW1 PvP, so without
+ * it a leader walking dead into its pet, or ringed by its minions, stands
+ * still for as long as it walks. It steps square to the leader's walk, by
+ * key or by path, to the side it already leans to, else the leader's
+ * right; `undefined` when it is not in the way.
  */
 function makeWay(owner: Participant, context: BehaviourContext): BehaviourIntent | undefined {
   const self = context.self;
-  const walk = owner.inputDirection;
-  if (
-    self.creature?.kind !== "pet" ||
-    owner.combatant.dead ||
-    owner.layer !== self.layer ||
-    (walk.x === 0 && walk.y === 0)
-  ) {
+  const walk = context.headingOf(owner.id);
+  if (owner.combatant.dead || owner.layer !== self.layer || (walk.x === 0 && walk.y === 0)) {
     return undefined;
   }
   const ahead = normalize(walk);
