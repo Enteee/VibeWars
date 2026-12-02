@@ -774,8 +774,12 @@ export async function startTutorialSession(
         },
         now,
       );
-      // The freeze lifts on the frame the step-in's intro is said (#4588).
-      lock.hear(beat.say?.key);
+      // The freeze lifts on the frame the step-in's intro is said (#4588),
+      // and a move key held through it walks on that frame (#4623).
+      const held = lock.hear(beat.say?.key);
+      if (held !== undefined) {
+        connection.sendIntent(held);
+      }
       // A ping is only the station's that it was sent in (#4584).
       if (beat.station !== running) {
         lastPing = undefined;

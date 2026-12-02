@@ -10,12 +10,16 @@ export const UNFREEZE_LINE: MessageKey = "tutorial.stepIn.intro";
 
 /** Whether the player may walk yet (#4588). */
 export interface MovementLock {
-  /** Hears the line the tutor says this tick, if any: `UNFREEZE_LINE` lifts the freeze. */
-  hear(line: MessageKey | undefined): void;
+  /**
+   * Hears the line the tutor says this tick, if any: `UNFREEZE_LINE` lifts
+   * the freeze, and returns, once, the move the player still holds (#4623).
+   */
+  hear(line: MessageKey | undefined): ClientIntent | undefined;
   /**
    * Whether `intent` is dropped now: walking, by keys or by a click, tap
    * or press and hold, while frozen. The camera still pans and zooms, and
-   * everything else passes.
+   * everything else passes. A dropped move is held until a stop (#4623);
+   * a click is one-shot, and is not.
    */
   drops(intent: ClientIntent): boolean;
 }
@@ -27,10 +31,27 @@ export interface MovementLock {
  */
 export function createMovementLock(frozen: boolean): MovementLock {
   let locked = frozen;
+  let held: ClientIntent | undefined;
   return {
     hear: (line) => {
-      locked &&= line !== UNFREEZE_LINE;
+      if (!locked || line !== UNFREEZE_LINE) {
+        return undefined;
+      }
+      locked = false;
+      const move = held;
+      held = undefined;
+      return move;
     },
-    drops: (intent) => locked && (intent.kind === "move" || intent.kind === "walk-to"),
+    drops: (intent) => {
+      if (!locked) {
+        return false;
+      }
+      if (intent.kind === "move") {
+        held = intent;
+      } else if (intent.kind === "stop") {
+        held = undefined;
+      }
+      return intent.kind === "move" || intent.kind === "walk-to";
+    },
   };
 }

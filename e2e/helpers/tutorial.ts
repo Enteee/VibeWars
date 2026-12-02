@@ -267,6 +267,8 @@ export function learnTests(mapId: string): void {
     await page.mouse.click(box.x + box.width * 0.3, box.y + box.height * 0.6);
     await page.waitForTimeout(500);
     expect(await camera()).toEqual(settled);
+    // W held from here, through the freeze, walks once it lifts (#4623).
+    await page.keyboard.down("KeyW");
     // A right-drag north to the leash finds it, no wheel (#3970).
     const centre = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
     await page.mouse.move(centre.x, centre.y);
@@ -281,6 +283,13 @@ export function learnTests(mapId: string): void {
     await expect
       .poll(() => hasSaid("Come on, into the teleporter with me!"), { timeout: 10_000 })
       .toBe(true);
+    // The W never let go walks with no second press: the view, glided
+    // home within a second, keeps moving after it (#4623).
+    await page.waitForTimeout(1_500);
+    const walking = await camera();
+    await page.waitForTimeout(500);
+    expect(await camera()).not.toEqual(walking);
+    await page.keyboard.up("KeyW");
     await expect(frame).not.toHaveAttribute("data-mark", /.+/);
     const [padX = 0, padY = 0] = ((await frame.getAttribute("data-teleporter")) ?? "")
       .split(",")

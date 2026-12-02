@@ -49,3 +49,46 @@ describe("createMovementLock (#3970, #4588)", () => {
     }
   });
 });
+
+describe("a move held through the freeze (#4623)", () => {
+  const RIGHT: ClientIntent = { kind: "move", dirX: 1, dirY: -1 };
+
+  it("is handed back on the frame the freeze lifts", () => {
+    const lock = createMovementLock(true);
+    expect(lock.drops(KEYS)).toBe(true);
+    expect(lock.hear("tutorial.look.intro")).toBeUndefined();
+    expect(lock.hear(UNFREEZE_LINE)).toEqual(KEYS);
+  });
+
+  it("is forgotten once the key is let go", () => {
+    const lock = createMovementLock(true);
+    lock.drops(KEYS);
+    expect(lock.drops({ kind: "stop" })).toBe(false);
+    expect(lock.hear(UNFREEZE_LINE)).toBeUndefined();
+  });
+
+  it("is the last direction held", () => {
+    const lock = createMovementLock(true);
+    lock.drops(KEYS);
+    lock.drops(RIGHT);
+    expect(lock.hear(UNFREEZE_LINE)).toEqual(RIGHT);
+  });
+
+  it("is handed back once", () => {
+    const lock = createMovementLock(true);
+    lock.drops(KEYS);
+    lock.hear(UNFREEZE_LINE);
+    expect(lock.hear(UNFREEZE_LINE)).toBeUndefined();
+  });
+
+  it("is never a click", () => {
+    const lock = createMovementLock(true);
+    expect(lock.drops(CLICK)).toBe(true);
+    expect(lock.hear(UNFREEZE_LINE)).toBeUndefined();
+  });
+
+  it("is nothing when no key was held", () => {
+    expect(createMovementLock(true).hear(UNFREEZE_LINE)).toBeUndefined();
+    expect(createMovementLock(false).hear(UNFREEZE_LINE)).toBeUndefined();
+  });
+});
