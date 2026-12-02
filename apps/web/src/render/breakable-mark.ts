@@ -787,7 +787,8 @@ export function paintBridgeDust(
     return;
   }
   const share = age / BRIDGE_DUST_SECONDS;
-  const thin = (1 - share) * (1 - share);
+  // Thins slowly at first, so the cloud hangs before it clears.
+  const thin = 1 - share * share;
   const [from, to] = landing.edge;
   const centre = polygonCentre(shapeOutline(landing.deck));
   const puffs: Vec2[] = [];
@@ -803,7 +804,7 @@ export function paintBridgeDust(
       y: middle.y + (centre.y - middle.y) * 2 * along,
     });
   }
-  const radius = 12 + 20 * Math.sqrt(share);
+  const radius = 20 + 28 * Math.sqrt(share);
   const rise = 34 * share;
   const drift = 14 * share;
   puffs.forEach((at, k) => {
@@ -811,9 +812,9 @@ export function paintBridgeDust(
     const lean = Math.sin(k * 2.4) * 6 * share;
     const x = at.x + drift + lean;
     const y = at.y - rise * (0.7 + 0.3 * ((k * 7) % 3));
-    painter.fillStyle(colour, 0.7 * thin);
+    painter.fillStyle(colour, 0.85 * thin);
     painter.fillEllipse(x, y, radius * 2, radius * 1.5);
-    painter.fillStyle(lit, 0.45 * thin);
+    painter.fillStyle(lit, 0.5 * thin);
     painter.fillEllipse(x - radius * 0.15, y - radius * 0.3, radius * 1.3, radius * 0.9);
   });
 }
