@@ -678,7 +678,8 @@ export async function startTutorialSession(
     // The holy hall's relic (#4553), taken and put on the shrine by the
     // player alone; once there, the pair hold the Blessing of the shrine.
     if (stage.name === "canyon") {
-      throughTeleporter ||= throughTheTeleporter(world);
+      // Latched only while the lever station runs (#4586): its exit is ground walked earlier.
+      throughTeleporter ||= running === "lever" && throughTheTeleporter(world);
       relic = relicStep(world, relic);
       if (relic === "shrine") {
         blessTeam(world, 0, blessings);
@@ -887,7 +888,7 @@ export async function startTutorialSession(
         say(beat.say);
       }
       if (beat.finished) {
-        // Through the hall's teleporter (#4586), under its praise, and out at the pair's own spawn.
+        // Through the hall's teleporter (#4586), under its praise, and on to the front.
         void enter(frontStage);
       } else if (beat.world !== stage.name && beat.world !== "battlefield") {
         // Into the teleporter together, under its praise.

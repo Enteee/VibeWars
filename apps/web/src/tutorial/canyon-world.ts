@@ -1240,10 +1240,15 @@ export function teleporterOn(simulation: MatchSimulation): boolean {
   return simulation.teleports[LEVER.teleport]?.on === true;
 }
 
-/** Whether the player has come through the hall's teleporter (#4586): they stand by its exit. */
+/**
+ * Whether the player has come through the hall's teleporter (#4586): it is
+ * on and they stand by its exit. The exit is open corridor the player walks
+ * on the way to the bridge, so standing there with it off is no passage.
+ */
 export function throughTheTeleporter(simulation: MatchSimulation): boolean {
   const self = simulation.get(SELF_ID);
   return (
+    teleporterOn(simulation) &&
     self?.layer === LEVER.exitLayer &&
     Math.hypot(self.position.x - LEVER.exit.x, self.position.y - LEVER.exit.y) <=
       TELEPORT_EXIT_REACH

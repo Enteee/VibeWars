@@ -826,6 +826,14 @@ describe("the holy hall's ghost, lever and teleporter (#4586)", () => {
     expect(off(simulation.get(GHOST_ID)?.position, CHAMBER.ghost)).toBeLessThan(10);
   });
 
+  it("takes standing on the teleporter's exit, on the way to the bridge, for no passage", () => {
+    const start = { position: LEVER.exit, layer: LEVER.exitLayer, ratsSlain: false };
+    const { simulation } = canyonWorld("exit-test", build, build, start);
+    run(simulation, { step: () => undefined }, 1);
+    expect(off(simulation.get(SELF_ID)?.position, LEVER.exit)).toBeLessThan(10);
+    expect(throughTheTeleporter(simulation)).toBe(false);
+  });
+
   it("hides the lever, and keeps the teleporter off, until the ghost has run to it", () => {
     const { simulation } = canyonWorld("hall-test", build, build, leverStart());
     run(simulation, { step: () => undefined }, 2);
