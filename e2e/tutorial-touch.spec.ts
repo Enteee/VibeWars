@@ -7,14 +7,17 @@ import { TUTOR_ID, tutorHow, tutorSaid } from "./helpers/tutorial.js";
 /**
  * Phones are welcome (#3782): a Pixel 8a is offered the tutorial after the
  * splash like any other device, its tutor names the gesture rather than a
- * key, and a tap walks its first station. Only that one station: the rest
- * is `tutorial.spec`'s, which is at its per-spec ceiling.
+ * key, and its start is frozen to a tap as to a click (#4588). Only that
+ * one station: the rest is `tutorial.spec`'s, which is at its per-spec
+ * ceiling.
  */
 
 test.use(PIXEL_8A_PORTRAIT);
 
-test("a phone learns to walk with a tap (#3782)", async ({ page }) => {
-  // A solo start plus a walk on a loaded runner, as tutorial.spec's first station.
+test("a phone is told to drag to look, and a tap walks nowhere while frozen (#3782, #4588)", async ({
+  page,
+}) => {
+  // A solo start on a loaded runner, as tutorial.spec's first station.
   test.setTimeout(240_000);
   await page.goto("./?splash&menu-background=bench-flat");
   const splash = page.locator(".splash");
@@ -28,7 +31,7 @@ test("a phone learns to walk with a tap (#3782)", async ({ page }) => {
 
   const frame = page.locator(".tutorial-frame");
   await expect(frame).toHaveCount(1, { timeout: 30_000 });
-  await expect(tutorHow(page)).toHaveText("Tap the ground to walk there.");
+  await expect(tutorHow(page)).toHaveText("Drag one finger to look.");
   // The tutor's line shows with the chat closed, then fades like any line
   // (#4486); the hint repeats it every 10 s, so each wait spans a repeat.
   const chat = page.locator("#viewport > .chat");
@@ -41,25 +44,22 @@ test("a phone learns to walk with a tap (#3782)", async ({ page }) => {
   }).toPass({ timeout: 15_000 });
   await expect(row).toHaveClass(/\bis-faded\b/, { timeout: 15_000 });
   await expect(chat).not.toHaveClass(/\bis-open\b/);
-  await expect(frame).toHaveAttribute("data-mark", /^-?\d+,-?\d+$/);
-  const [x = 0, y = 0] = ((await frame.getAttribute("data-mark")) ?? "").split(",").map(Number);
+  // Frozen (#4588): a tap on the ground does not move the view's centre.
   const stage = page.locator("#viewport");
-  const said = tutorSaid(page);
-  // The praise stands 2.5 s only, then the next station's intro: either is past the walk.
-  const walked = /Nice stride! You're a natural\.|Look north!/;
-  // The camera may still be easing in on a slow runner, which makes one
-  // projection stale: project afresh and tap again until the walk lands.
+  const camera = async (): Promise<string> => (await stage.getAttribute("data-camera")) ?? "";
+  let settled = "";
   await expect(async () => {
-    if (walked.test((await said.textContent()) ?? "")) {
-      return;
-    }
-    const at = (await projection(stage, page.locator("#viewport canvas:not(.compass)"))).onPage({
-      x,
-      y,
-    });
-    await page.touchscreen.tap(at.x, at.y);
-    await expect(said).toHaveText(walked, { timeout: 15_000 });
-  }).toPass({ timeout: 120_000 });
+    settled = await camera();
+    await page.waitForTimeout(300);
+    expect(await camera()).toBe(settled);
+  }).toPass({ timeout: 10_000 });
+  const box = await page.locator("#viewport canvas:not(.compass)").boundingBox();
+  if (box === null) {
+    throw new Error("no canvas");
+  }
+  await page.touchscreen.tap(box.x + box.width * 0.3, box.y + box.height * 0.6);
+  await page.waitForTimeout(800);
+  expect(await camera()).toBe(settled);
 });
 
 test("a phone puts its character in the team by tap and Put here (#3876)", async ({ page }) => {

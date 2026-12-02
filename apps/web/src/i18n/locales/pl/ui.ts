@@ -1844,7 +1844,8 @@ export default {
   "tutorial.learn": "Naucz się grać",
   "tutorial.look.hint": "Przeciągnij widok na północ. Znajdź teleporter!",
   "tutorial.look.how": "Przytrzymaj prawy przycisk i przeciągnij, by się rozejrzeć.",
-  "tutorial.look.intro": "Może ten teleporter przeprowadzi nas wokół pola bitwy. Spójrz na północ!",
+  "tutorial.look.intro":
+    "Ta wojna nigdy się nie kończy. Teleporter na północy może przeprowadzić nas wokół pola bitwy. Spójrz na północ!",
   "tutorial.look.praise": "Jest! Nasza droga wokół walki.",
   "tutorial.offer": "Nowy? Twój nauczyciel pokaże ci podstawy.",
   "tutorial.offerTitle": "Pierwszy raz?",
@@ -1889,10 +1890,6 @@ export default {
   "tutorial.touch.wallHow": "Dotknij muru, potem dotknij go znowu, by uderzyć.",
   "tutorial.touch.wallIntro": "Mur zagradza ścieżkę. Dotknij go, potem uderz.",
   "tutorial.tutor": "Nauczyciel",
-  "tutorial.walk.hint": "Tutaj! Wejdź na świecący znak.",
-  "tutorial.walk.how": "Kliknij lewym na ziemię albo idź klawiszami {keys}.",
-  "tutorial.walk.intro": "Ta wojna nigdy się nie kończy. Chodź ze mną; mam pomysł.",
-  "tutorial.walk.praise": "Ładny krok! Masz talent.",
   "tutorial.wall.firstHit": "Jest! Pęka. Dalej.",
   "tutorial.wall.hint": "Najpierw kliknij mur prawym przyciskiem, potem go uderz.",
   "tutorial.wall.how":

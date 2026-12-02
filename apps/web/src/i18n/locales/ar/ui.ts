@@ -1898,7 +1898,8 @@ export default {
   "tutorial.learn": "تعلّم اللعب",
   "tutorial.look.hint": "اسحب العرض نحو الشمال. جد البوابة!",
   "tutorial.look.how": "اضغط الزر الأيمن واسحب لتنظر.",
-  "tutorial.look.intro": "ربما تأخذنا هذه البوابة حول ساحة المعركة. انظر شمالًا!",
+  "tutorial.look.intro":
+    "هذه الحرب لا تنتهي. قد تأخذنا بوابة في الشمال حول ساحة المعركة. انظر شمالًا!",
   "tutorial.look.praise": "ها هي! طريقنا حول القتال.",
   "tutorial.offer": "جديد هنا؟ معلّمك سيريك الأساسيات.",
   "tutorial.offerTitle": "أول مرة؟",
@@ -1939,10 +1940,6 @@ export default {
   "tutorial.touch.wallHow": "المس الجدار، ثم المسه مجددًا لتضربه.",
   "tutorial.touch.wallIntro": "جدار يسدّ الطريق. المسه، ثم اضربه.",
   "tutorial.tutor": "المعلّم",
-  "tutorial.walk.hint": "هنا! قف على العلامة المتوهجة.",
-  "tutorial.walk.how": "انقر يسارًا على الأرض، أو امشِ بـ {keys}.",
-  "tutorial.walk.intro": "هذه الحرب لا تنتهي. امشِ معي؛ لديّ فكرة.",
-  "tutorial.walk.praise": "خطوة رائعة! أنت موهوب.",
   "tutorial.wall.firstHit": "هناك! إنه يتشقق. واصل.",
   "tutorial.wall.hint": "انقر على الجدار بالزر الأيمن أولًا، ثم اضربه.",
   "tutorial.wall.how":

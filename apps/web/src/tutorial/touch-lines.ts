@@ -21,7 +21,6 @@ const TOUCH_LINES: Partial<Readonly<Record<MessageKey, MessageKey>>> = {
   "tutorial.rats.how": "tutorial.touch.ratsHow",
   "tutorial.statues.how": "tutorial.touch.statuesHow",
   "tutorial.stepIn.how": "tutorial.touch.walk",
-  "tutorial.walk.how": "tutorial.touch.walk",
   "tutorial.wall.hint": "tutorial.touch.wallHint",
   "tutorial.wall.how": "tutorial.touch.wallHow",
   "tutorial.wall.intro": "tutorial.touch.wallIntro",

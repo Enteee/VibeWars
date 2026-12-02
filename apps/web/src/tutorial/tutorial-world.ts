@@ -30,12 +30,14 @@ import {
 } from "@vibewars/game-core";
 
 import { mapMatchRules } from "@vibewars/game-maps/match-fields";
+import type { Shape } from "@vibewars/game-maps/schema";
 
 import { toRenderableWall } from "../match-view.js";
 import { arenaMap, hostMap, mapStructure } from "../net/maps.js";
 import { DEFAULT_STEP, VIEW_ASPECT, VIEW_STEPS, type Size } from "../render/camera-rig.js";
 import { pickSurface, shapeOutline } from "../render/layer-surfaces.js";
 import { elevationOf } from "../render/render-order.js";
+import { TELEPORT_RADIUS } from "../render/teleport-mark.js";
 import type { MapStructure, RenderableWall } from "../render/arena-snapshot.js";
 import type { Professions } from "../training/local-connection.js";
 import {
@@ -67,10 +69,8 @@ export function drawTutorProfession(random: () => number): ProfessionId {
 
 export const SELF_ID = "tutorial-you";
 export const TUTOR_ID = "tutorial-tutor";
-/** Where the tutor stands, from the player's start. */
-const TUTOR_POST = vec2(160, 0);
-/** Where the mark glows, from the tutor's post. */
-const MARK_OFFSET = vec2(0, 70);
+/** Where the tutor stands, from the player's start (#4588): right beside them. */
+const TUTOR_POST = vec2(48, 0);
 /** Where the tutor waits by the teleporter (#3222), from its pad. */
 const BESIDE_PAD = vec2(70, 0);
 /** The default view's half, in world units: how far the start keeps from every edge. */
@@ -80,14 +80,14 @@ const HALF_VIEW = vec2(
 );
 /**
  * A foe in the tutorial (#3221) goes no nearer the start, the tutor's
- * post or the mark than this, and picks a fight no further than
+ * post or the teleporter than this, and picks a fight no further than
  * `FOE_AGGRO_PAST_LEASH` past where it stops.
  */
 export const FOE_KEEP_OFF = 700;
 const FOE_AGGRO_PAST_LEASH = 200;
 /**
  * How far ahead of the pair, towards the centre, their side's bots start
- * and come back (#3221), so none walks over the pair or the mark.
+ * and come back (#3221), so none walks over the pair or the teleporter.
  */
 const ALLY_AHEAD = 400;
 /** The longest the front (#4524) lasts, won or not: its rules' time limit. */
@@ -116,15 +116,15 @@ export interface TutorialWorld {
   readonly simulation: MatchSimulation;
   readonly playerBuild: PlayerBuild;
   readonly tutorBuild: PlayerBuild;
-  /** Where the tutor stands for station 1, beside the mark. */
+  /** Where the tutor stands from the start, beside the player (#4588). */
   readonly post: Vec2;
-  /** Where station 1 sends the player. */
-  readonly mark: Vec2;
-  /** The teleporter's pad (#3222), north of the start: found in station 2, stepped on in 3. */
+  /** The teleporter's pad (#3222), north of the start: found in station 2, walked into in 3. */
   readonly teleporter: Vec2;
+  /** The teleporter's area (#4588): the player in it has walked into it. */
+  readonly teleporterArea: Shape;
   /** Where the tutor walks for station 3, beside the pad. */
   readonly besidePad: Vec2;
-  /** The layer the pair and the mark stand on. */
+  /** The layer the pair and the teleporter stand on. */
   readonly ground: number;
   /** Each foe's guard (#3257): its post and leash, which keep it off the pair's places. */
   readonly foes: readonly Guard[];
@@ -286,16 +286,14 @@ export function body(
 }
 
 /**
- * The player's start, the tutor's post and the mark, laid out from
- * `from`; `undefined` when the post or the mark is not standable where it
- * belongs (#4352): snapped out of a wall, both went to one spot, the tutor
- * stood on the mark, and a tap on the mark targeted the tutor.
+ * The player's start and the tutor's post, laid out from `from`;
+ * `undefined` when the post is not standable where it belongs (#4352):
+ * snapped out of a wall, it could land on the player.
  */
-function placesFrom(graph: NavGraph, from: Vec2): readonly [Vec2, Vec2, Vec2] | undefined {
+function placesFrom(graph: NavGraph, from: Vec2): readonly [Vec2, Vec2] | undefined {
   const start = nearestStandable(graph, from);
   const post = vec2(start.x + TUTOR_POST.x, start.y + TUTOR_POST.y);
-  const mark = vec2(post.x + MARK_OFFSET.x, post.y + MARK_OFFSET.y);
-  return isStandable(graph, post) && isStandable(graph, mark) ? [start, post, mark] : undefined;
+  return isStandable(graph, post) ? [start, post] : undefined;
 }
 
 /**
@@ -356,7 +354,7 @@ function openAround(covered: (at: Vec2) => boolean): (at: Vec2) => boolean {
 }
 
 /**
- * The pair's places nearest `from` with open sky over all three (#3221):
+ * The pair's places nearest `from` with open sky over both (#3221):
  * a first-timer's first look at their body is never a ghost under a deck.
  * Throws when nothing in reach is open and laid out whole (#4352); the
  * test over every map keeps that from shipping.
@@ -365,7 +363,7 @@ function openPlaces(
   graph: NavGraph,
   from: Vec2,
   open: (at: Vec2) => boolean,
-): readonly [Vec2, Vec2, Vec2] {
+): readonly [Vec2, Vec2] {
   for (let ring = 0; ring <= OPEN_SEARCH_RINGS; ring += 1) {
     const angles = ring === 0 ? 1 : OPEN_SEARCH_ANGLES;
     for (let index = 0; index < angles; index += 1) {
@@ -386,8 +384,8 @@ function openPlaces(
 /**
  * The first-time tutorial's fight (#3218, #3221): the menu's bots on
  * `mapId`, the foes held off the pair, the player inward from their side's
- * spawn under open sky, and the tutor, a `tutorProfession`, walking in
- * from the row behind. The teleporter (#3222) stands north of the mark,
+ * spawn under open sky, and the tutor, a `tutorProfession`, right beside
+ * them (#4588). The teleporter (#3222) stands north of the pair,
  * just past the default view on a canvas of `viewport`.
  */
 export function tutorialWorld(
@@ -412,36 +410,37 @@ export function tutorialWorld(
   // Inward from the background's spawn, so the view is filled.
   const edge = splashSpawn(graph, map, fight, 0, teamSize);
   const open = openAround((at) => !inOpenView(structure, walls, at));
-  const [spawn, post, mark] = openPlaces(graph, inwardStart(edge, map.descriptor, HALF_VIEW), open);
+  const [spawn, post] = openPlaces(graph, inwardStart(edge, map.descriptor, HALF_VIEW), open);
   const standable = (at: Vec2): Vec2 => nearestStandable(graph, at);
-  // Measured from the mark, where the player stands when they look
-  // (#3970): the look counts only while it is the current station.
+  // Measured from the start, where the player stands frozen while they
+  // look (#3970, #4588).
   const paths = createPathFinder(graph);
   const walk = (to: Vec2): number | undefined => {
-    const path = paths.find(mark, to);
+    const path = paths.find(spawn, to);
     if (path === undefined) {
       return undefined;
     }
     let length = 0;
-    let from = mark;
+    let from = spawn;
     for (const point of path) {
       length += Math.hypot(point.x - from.x, point.y - from.y);
       from = point;
     }
     return length;
   };
-  const teleporter = teleporterSpot(mark, viewport, standable, open, walk);
+  const teleporter = teleporterSpot(spawn, viewport, standable, open, walk);
+  const teleporterArea: Shape = {
+    kind: "rect",
+    x: teleporter.x - TELEPORT_RADIUS,
+    y: teleporter.y - TELEPORT_RADIUS,
+    width: TELEPORT_RADIUS * 2,
+    height: TELEPORT_RADIUS * 2,
+  };
   const besidePad = standable(vec2(teleporter.x + BESIDE_PAD.x, teleporter.y + BESIDE_PAD.y));
-  // The tutor walks in from the row behind, moved as far.
-  const behind = splashSpawn(graph, map, fight, 0, teamSize + 1);
-  const tutorSpawn = nearestStandable(
-    graph,
-    vec2(behind.x + spawn.x - edge.x, behind.y + spawn.y - edge.y),
-  );
   const centre = vec2(map.descriptor.width / 2, map.descriptor.height / 2);
   // Their side's bots, moved as far as the pair and then ahead of it,
   // the way their side faces. They hold that front rather than escort
-  // the pair (#3833), or they would follow the tutor onto the mark.
+  // the pair (#3833), or they would follow the tutor to the teleporter.
   const forward = Math.hypot(centre.x - edge.x, centre.y - edge.y);
   const ahead = (from: Vec2): Vec2 =>
     forward === 0
@@ -466,7 +465,7 @@ export function tutorialWorld(
           ? { ...bot, spawn: spot, behaviour: { ...bot.behaviour, escort: false } }
           : { ...bot, spawn: spot };
       }
-      const guard = guarding(bot.spawn, centre, [spawn, post, mark, teleporter, besidePad]);
+      const guard = guarding(bot.spawn, centre, [spawn, post, teleporter, besidePad]);
       foes.push(guard);
       return { ...bot, behaviour: guard };
     },
@@ -474,20 +473,18 @@ export function tutorialWorld(
       body(SELF_ID, playerBuild, spawn, undefined),
       // Walked as a player is, so the session can send it on (#3222):
       // a behaviour would take its walk back every tick.
-      body(TUTOR_ID, tutorBuild, tutorSpawn, undefined),
+      body(TUTOR_ID, tutorBuild, post, undefined),
     ],
   );
-  // The tutor walks over and stays by the mark.
-  simulation.walkTo(TUTOR_ID, post, ground);
   return {
     map,
     simulation,
     playerBuild,
     tutorBuild,
     post,
-    mark,
     ground,
     teleporter,
+    teleporterArea,
     besidePad,
     foes,
   };

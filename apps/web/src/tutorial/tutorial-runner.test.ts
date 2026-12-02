@@ -19,7 +19,6 @@ import {
   ratsStation,
   skillSlot,
   stepInStation,
-  walkStation,
   type Station,
   type TutorialView,
 } from "./stations.js";
@@ -32,6 +31,8 @@ import {
 } from "./tutorial-runner.js";
 
 const MARK = vec2(200, 100);
+/** An area about `MARK`, which a station is done in. */
+const MARK_AREA = { kind: "rect", x: MARK.x - 24, y: MARK.y - 24, width: 48, height: 48 } as const;
 const CAMERA = {
   selfLayer: 0,
   tutorLayer: 0,
@@ -71,7 +72,7 @@ const label = (code: string): string => code;
 describe("the tutorial runner", () => {
   it("says the intro once, then the hint at 10 s and again at 20 s", () => {
     const runner = createTutorialRunner(
-      [walkStation(MARK, 0)],
+      [stepInStation(MARK_AREA, 0)],
       () => KEYMAP_PRESETS.classic,
       0,
       label,
@@ -80,30 +81,29 @@ describe("the tutorial runner", () => {
       (now) => runner.tick(AWAY, now).say?.key,
     );
     expect(said).toEqual([
-      "tutorial.walk.intro",
+      "tutorial.stepIn.intro",
       undefined,
       undefined,
-      "tutorial.walk.hint",
+      "tutorial.stepIn.hint",
       undefined,
-      "tutorial.walk.hint",
+      "tutorial.stepIn.hint",
       undefined,
     ]);
   });
 
   it("points at the mark until it is done, then praises, and the last station finishes", () => {
-    const runner = createTutorialRunner(
-      [walkStation(MARK, 0)],
-      () => KEYMAP_PRESETS.classic,
-      0,
-      label,
-    );
+    const marked: Station = {
+      ...stepInStation(MARK_AREA, 0),
+      highlight: { kind: "ground", at: MARK },
+    };
+    const runner = createTutorialRunner([marked], () => KEYMAP_PRESETS.classic, 0, label);
     expect(runner.tick(AWAY, 0)).toMatchObject({
       highlight: { kind: "ground", at: MARK },
       finished: false,
     });
     const praised = runner.tick(ON_MARK, 3_000);
     expect(praised).toMatchObject({ highlight: undefined, finished: true });
-    expect(praised.say).toMatchObject({ key: "tutorial.walk.praise", how: undefined });
+    expect(praised.say).toMatchObject({ key: "tutorial.stepIn.praise", how: undefined });
     expect(runner.tick(ON_MARK, 4_000)).toEqual({
       say: undefined,
       highlight: undefined,
@@ -113,29 +113,40 @@ describe("the tutorial runner", () => {
   });
 
   it("moves on to the next station's intro once the praise has stood", () => {
-    const next: Station = { ...walkStation(vec2(400, 400), 0), id: "next" };
+    const next: Station = {
+      ...stepInStation(MARK_AREA, 0),
+      id: "next",
+      highlight: { kind: "ground", at: vec2(400, 400) },
+      done: () => false,
+    };
     const runner = createTutorialRunner(
-      [walkStation(MARK, 0), next],
+      [stepInStation(MARK_AREA, 0), next],
       () => KEYMAP_PRESETS.classic,
       0,
       label,
     );
     runner.tick(AWAY, 0);
     expect(runner.tick(ON_MARK, 1_000)).toMatchObject({
-      say: { key: "tutorial.walk.praise" },
+      say: { key: "tutorial.stepIn.praise" },
       finished: false,
     });
     expect(runner.tick(ON_MARK, 1_000 + PRAISE_MS - 1).say).toBeUndefined();
     expect(runner.tick(ON_MARK, 1_000 + PRAISE_MS)).toMatchObject({
-      say: { key: "tutorial.walk.intro", how: "tutorial.walk.how" },
+      say: { key: "tutorial.stepIn.intro", how: "tutorial.stepIn.how" },
       highlight: { kind: "ground", at: vec2(400, 400) },
     });
   });
 
   it("starts at station `first`, in that station's world (#3383)", () => {
-    const later: Station = { ...walkStation(vec2(400, 400), 0), id: "later", world: "canyon" };
+    const later: Station = {
+      ...stepInStation(MARK_AREA, 0),
+      id: "later",
+      world: "canyon",
+      highlight: { kind: "ground", at: vec2(400, 400) },
+      done: () => false,
+    };
     const runner = createTutorialRunner(
-      [walkStation(MARK, 0), later],
+      [stepInStation(MARK_AREA, 0), later],
       () => KEYMAP_PRESETS.classic,
       1,
       label,
@@ -143,14 +154,14 @@ describe("the tutorial runner", () => {
     expect(runner.tick(AWAY, 0)).toMatchObject({
       station: "later",
       world: "canyon",
-      say: { key: "tutorial.walk.intro" },
+      say: { key: "tutorial.stepIn.intro" },
       highlight: { kind: "ground", at: vec2(400, 400) },
     });
   });
 
   it("shows the keys as bound in the keymap passed in, read again on every line", () => {
     let keymap: Keymap = KEYMAP_PRESETS.classic;
-    const runner = createTutorialRunner([walkStation(MARK, 0)], () => keymap, 0, label);
+    const runner = createTutorialRunner([stepInStation(MARK_AREA, 0)], () => keymap, 0, label);
     // Every first key, then every second.
     expect(runner.tick(AWAY, 0).say?.keys).toEqual([
       "KeyW",
@@ -177,8 +188,9 @@ describe("the tutorial runner", () => {
     ]);
   });
 
-  it("runs walk, look around and step in, swaps to the canyon once, dodges, breaks the wall, heals the tutor, crosses the bad ground, kills the rats, is handed the bow under the high ground, pulls the hall's lever, goes through its teleporter and finishes (#3247, #3302, #3303, #3310, #3316, #3792, #4586, #4591)", () => {
+  it("runs look around and step in, swaps to the canyon once, dodges, breaks the wall, heals the tutor, crosses the bad ground, kills the rats, is handed the bow under the high ground, pulls the hall's lever, goes through its teleporter and finishes (#3247, #3302, #3303, #3310, #3316, #3792, #4586, #4588, #4591)", () => {
     const pad = vec2(200, -900);
+    const padArea = { kind: "rect", x: pad.x - 24, y: pad.y - 24, width: 48, height: 48 } as const;
     const goal = vec2(2850, 1800);
     const across = vec2(6900, 720);
     const past = {
@@ -206,9 +218,8 @@ describe("the tutorial runner", () => {
     ];
     const runner = createTutorialRunner(
       [
-        walkStation(MARK, 0),
         lookStation(pad),
-        stepInStation(pad, 0),
+        stepInStation(padArea, 0),
         dodgeStation("tutor"),
         breakWallStation(400),
         healStation("tutor", 7),
@@ -247,8 +258,6 @@ describe("the tutorial runner", () => {
     const shown: TutorialView = { ...climb, self: vec2(1200, 1700), leverShown: true };
     const on: TutorialView = { ...shown, teleporterOn: true };
     const ticks: [TutorialView, number][] = [
-      [AWAY, 0],
-      [ON_MARK, 1_000],
       [ON_MARK, 1_000 + PRAISE_MS],
       [looked, 2_000 + PRAISE_MS],
       [looked, 2_000 + 2 * PRAISE_MS],
@@ -299,8 +308,6 @@ describe("the tutorial runner", () => {
     ];
     const beats = ticks.map(([view, now]) => runner.tick(view, now));
     expect(beats.map((beat) => beat.say?.key)).toEqual([
-      "tutorial.walk.intro",
-      "tutorial.walk.praise",
       "tutorial.look.intro",
       "tutorial.look.praise",
       "tutorial.stepIn.intro",
@@ -339,21 +346,21 @@ describe("the tutorial runner", () => {
       "tutorial.lever.praise",
     ]);
     // The lever is marked once it shows, then the teleporter once it is on (#4586).
-    expect([beats[33]?.highlight, beats[34]?.highlight, beats[35]?.highlight]).toEqual([
+    expect([beats[31]?.highlight, beats[32]?.highlight, beats[33]?.highlight]).toEqual([
       undefined,
       { kind: "ground", at: lever, layer: 1 },
       { kind: "ground", at: portal, layer: 1 },
     ]);
     // The ground under the high ground's middle is marked, where the tutor waits (#4591).
-    expect(beats.slice(29, 32).map((beat) => beat.highlight)).toEqual(
+    expect(beats.slice(27, 30).map((beat) => beat.highlight)).toEqual(
       Array.from({ length: 3 }, () => ({ kind: "ground", at: under, layer: 1 })),
     );
     // The rats name their skills from the catalog; the runner lights its strike, the big rat
     // Hammer Bash until it is down, then Crushing Blow; otherwise the pocket is marked.
-    expect(beats[23]?.say?.skills).toEqual({ skill: RAT_SKILLS.runner });
-    expect(beats[24]?.say?.skills).toEqual({ bash: RAT_SKILLS.bash, crush: RAT_SKILLS.crush });
-    expect(beats[21]?.say?.keys).toEqual(["Tab", "KeyC"]);
-    expect(beats.slice(21, 27).map((beat) => beat.highlight)).toEqual([
+    expect(beats[21]?.say?.skills).toEqual({ skill: RAT_SKILLS.runner });
+    expect(beats[22]?.say?.skills).toEqual({ bash: RAT_SKILLS.bash, crush: RAT_SKILLS.crush });
+    expect(beats[19]?.say?.keys).toEqual(["Tab", "KeyC"]);
+    expect(beats.slice(19, 25).map((beat) => beat.highlight)).toEqual([
       { kind: "ground", at: pocket },
       { kind: "hud", element: skillSlot(3) },
       { kind: "hud", element: skillSlot(3) },
@@ -362,27 +369,23 @@ describe("the tutorial runner", () => {
       { kind: "ground", at: pocket },
     ]);
     // Nothing on the ground past the bad ground (#4587), the effects monitor while the mud's status lasts.
-    expect(beats.slice(18, 20).map((beat) => [beat.highlight, beat.mark])).toEqual([
-      [undefined, undefined],
-      [{ kind: "hud", element: EFFECTS_MONITOR }, undefined],
+    expect(beats.slice(16, 18).map((beat) => beat.highlight)).toEqual([
+      undefined,
+      { kind: "hud", element: EFFECTS_MONITOR },
     ]);
     // The tutor's party row pulses until it is targeted, then the heal's slot.
-    expect(beats.slice(13, 17).map((beat) => beat.highlight)).toEqual([
+    expect(beats.slice(11, 15).map((beat) => beat.highlight)).toEqual([
       { kind: "hud", element: partyRow("tutor") },
       { kind: "hud", element: partyRow("tutor") },
       { kind: "hud", element: skillSlot(7) },
       { kind: "hud", element: skillSlot(7) },
     ]);
-    expect(beats[13]?.say?.keys).toEqual(["Digit8"]);
-    // The frame pulses throughout, with no mark by the wall (#4587).
-    expect(beats[9]?.highlight).toEqual({ kind: "hud", element: ".hud-target" });
-    expect(beats.slice(9, 12).map((beat) => [beat.highlight?.kind, beat.mark])).toEqual([
-      ["hud", undefined],
-      ["hud", undefined],
-      ["hud", undefined],
-    ]);
+    expect(beats[11]?.say?.keys).toEqual(["Digit8"]);
+    // The frame pulses throughout (#4587).
+    expect(beats[7]?.highlight).toEqual({ kind: "hud", element: ".hud-target" });
+    expect(beats.slice(7, 10).map((beat) => beat.highlight?.kind)).toEqual(["hud", "hud", "hud"]);
     // The wall station is next from the dodge's praise on, the heal from the wall's.
-    expect(beats.slice(7, 13).map((beat) => beat.station)).toEqual([
+    expect(beats.slice(5, 11).map((beat) => beat.station)).toEqual([
       "dodge",
       "break-wall",
       "break-wall",
@@ -390,15 +393,16 @@ describe("the tutorial runner", () => {
       "break-wall",
       "heal",
     ]);
-    expect(beats[4]?.highlight).toEqual({ kind: "ground", at: pad });
+    // Nothing glows at the teleporter (#4588): it is the mark.
+    expect(beats[2]?.highlight).toBeUndefined();
     // Nothing glows on the boulder run (#4587).
-    expect(beats[6]?.highlight).toBeUndefined();
+    expect(beats[4]?.highlight).toBeUndefined();
     // The world turns once, under the step in's praise, and stays turned.
     expect(beats.map((beat) => beat.world)).toEqual([
-      ...Array<string>(5).fill("battlefield"),
+      ...Array<string>(3).fill("battlefield"),
       ...Array<string>(32).fill("canyon"),
     ]);
-    expect(beats.map((beat) => beat.finished)).toEqual([...Array<boolean>(36).fill(false), true]);
+    expect(beats.map((beat) => beat.finished)).toEqual([...Array<boolean>(34).fill(false), true]);
   });
 
   it("says a station's reaction once, then no more hints until it is done (#3302)", () => {
@@ -544,7 +548,7 @@ describe("the tutorial runner", () => {
     ]);
 
     const walker = createTutorialRunner(
-      [walkStation(MARK, 0)],
+      [stepInStation(MARK_AREA, 0)],
       () => KEYMAP_PRESETS.classic,
       0,
       label,

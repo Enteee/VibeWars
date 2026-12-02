@@ -136,8 +136,6 @@ export interface Station {
    */
   readonly highlight:
     StationHighlight | ((view: TutorialView) => StationHighlight | undefined) | undefined;
-  /** A mark on the ground beside a HUD highlight (#3302), while this returns one. */
-  readonly mark?: (view: TutorialView) => Vec2 | undefined;
   /** A line said once, the first look at which `when` holds (#3302). */
   readonly reaction?: StationAside;
   /**
@@ -150,41 +148,12 @@ export interface Station {
   readonly done: (view: TutorialView) => boolean;
 }
 
-/** How close to a ground mark the player's body counts as on it, in world units. */
-export const MARK_REACH = 40;
-
 /**
- * Whether the player stands on the mark at `at` on `layer`: near it, and
- * on its layer, never under it on a floor below or over it on a deck.
- */
-function onMark(view: TutorialView, at: Vec2, layer: number): boolean {
-  return (
-    view.selfLayer === layer && Math.hypot(view.self.x - at.x, view.self.y - at.y) <= MARK_REACH
-  );
-}
-
-/** Station 1 (playbook §1): walk to the glowing mark by the tutor, on `layer`. */
-export function walkStation(mark: Vec2, layer: number): Station {
-  return {
-    id: "walk",
-    world: "battlefield",
-    lines: {
-      intro: "tutorial.walk.intro",
-      hint: "tutorial.walk.hint",
-      praise: "tutorial.walk.praise",
-      how: "tutorial.walk.how",
-    },
-    keys: ["move-up", "move-left", "move-down", "move-right"],
-    highlight: { kind: "ground", at: mark },
-    done: (view) => onMark(view, mark, layer),
-  };
-}
-
-/**
- * Station 2 (playbook §2): find the teleporter north of the pair. It is
- * done the moment it comes into view (#3970), by a drag, the wheel or a
- * pinch alike. The right button has no key in the keymap, so the lines
- * name the mouse. The session locks walking while it runs.
+ * Station 2 (playbook §2): from beside the tutor, find the teleporter
+ * north of the pair. It is done the moment it comes into view (#3970), by
+ * a drag, the wheel or a pinch alike. The right button has no key in the
+ * keymap, so the lines name the mouse. The player is frozen from the start
+ * until the next station's intro (#4588).
  */
 export function lookStation(teleporter: Vec2): Station {
   let seen = false;
@@ -206,8 +175,12 @@ export function lookStation(teleporter: Vec2): Station {
   };
 }
 
-/** Station 3 (playbook §3): step onto the teleporter's pad, on `layer`, where its goal glows. */
-export function stepInStation(pad: Vec2, layer: number): Station {
+/**
+ * Station 3 (playbook §3): walk into the teleporter, done once the player
+ * stands in its `area` on `layer` (#4588). Nothing glows on the ground:
+ * the teleporter is the mark.
+ */
+export function stepInStation(area: Shape, layer: number): Station {
   return {
     id: "step-in",
     world: "battlefield",
@@ -218,8 +191,8 @@ export function stepInStation(pad: Vec2, layer: number): Station {
       how: "tutorial.stepIn.how",
     },
     keys: ["move-up", "move-left", "move-down", "move-right"],
-    highlight: { kind: "ground", at: pad },
-    done: (view) => onMark(view, pad, layer),
+    highlight: undefined,
+    done: (view) => view.selfLayer === layer && pointInShape(view.self, area),
   };
 }
 

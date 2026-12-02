@@ -95,7 +95,7 @@ describe("teleporterSpot (#3222)", () => {
     expect(spot).toEqual(vec2(START.x, START.y - shelf));
   });
 
-  // QA (#3970): on Crossroads a deck north of the mark has no ground under
+  // QA (#3970): on Crossroads a deck north of the start has no ground under
   // it, and the walk round it is shorter to the west: the pad goes there.
   it("takes the spot in reach with the shortest walk", () => {
     const west = START.x - 160;

@@ -1834,7 +1834,8 @@ export default {
   "tutorial.learn": "Nauč sa hrať",
   "tutorial.look.hint": "Potiahni pohľad na sever. Nájdi teleport!",
   "tutorial.look.how": "Drž pravé tlačidlo a ťahaj, aby si sa rozhliadol.",
-  "tutorial.look.intro": "Možno nás tento teleport dostane okolo bojiska. Pozri sa na sever!",
+  "tutorial.look.intro":
+    "Táto vojna nikdy neskončí. Teleport na severe nás možno dostane okolo bojiska. Pozri sa na sever!",
   "tutorial.look.praise": "Tu je! Naša cesta okolo boja.",
   "tutorial.offer": "Si tu nový? Tvoj učiteľ ti ukáže základy.",
   "tutorial.offerTitle": "Prvýkrát?",
@@ -1878,10 +1879,6 @@ export default {
   "tutorial.touch.wallHow": "Ťukni na múr, potom naň ťukni znova a udri.",
   "tutorial.touch.wallIntro": "Chodník blokuje múr. Ťukni naň a potom doň udri.",
   "tutorial.tutor": "Učiteľ",
-  "tutorial.walk.hint": "Sem! Stúp na žiariacu značku.",
-  "tutorial.walk.how": "Klikni ľavým na zem, alebo choď klávesmi {keys}.",
-  "tutorial.walk.intro": "Táto vojna nikdy neskončí. Poď so mnou; mám nápad.",
-  "tutorial.walk.praise": "Pekný krok! Si prirodzený talent.",
   "tutorial.wall.firstHit": "Tak! Praská. Pokračuj.",
   "tutorial.wall.hint": "Najprv klikni na múr pravým tlačidlom, potom doň udri.",
   "tutorial.wall.how":

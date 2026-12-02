@@ -1821,7 +1821,7 @@ export default {
   "tutorial.look.hint": "Arrastra la vista hacia el norte. ¡Encuentra el teletransportador!",
   "tutorial.look.how": "Mantén el botón derecho y arrastra para mirar.",
   "tutorial.look.intro":
-    "Quizá este teletransportador nos lleve alrededor del campo de batalla. ¡Mira al norte!",
+    "Esta guerra nunca acaba. Un teletransportador al norte podría llevarnos alrededor del campo de batalla. ¡Mira al norte!",
   "tutorial.look.praise": "¡Ahí está! Nuestro camino alrededor de la lucha.",
   "tutorial.offer": "¿Eres nuevo? Tu tutor te enseñará lo básico.",
   "tutorial.offerTitle": "¿Primera vez?",
@@ -1866,10 +1866,6 @@ export default {
   "tutorial.touch.wallHow": "Toca el muro y vuelve a tocarlo para golpearlo.",
   "tutorial.touch.wallIntro": "Un muro bloquea el sendero. Tócalo y golpéalo.",
   "tutorial.tutor": "Tutor",
-  "tutorial.walk.hint": "¡Aquí! Pisa la marca brillante.",
-  "tutorial.walk.how": "Clic izquierdo en el suelo, o camina con {keys}.",
-  "tutorial.walk.intro": "Esta guerra nunca acaba. Camina conmigo; tengo una idea.",
-  "tutorial.walk.praise": "¡Buen paso! Lo llevas en la sangre.",
   "tutorial.wall.firstHit": "¡Ahí! Se agrieta. Sigue así.",
   "tutorial.wall.hint": "Primero haz clic derecho en el muro, luego golpéalo.",
   "tutorial.wall.how":

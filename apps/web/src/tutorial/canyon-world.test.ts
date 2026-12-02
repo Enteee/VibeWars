@@ -56,10 +56,12 @@ import {
 import { DODGE_REACH } from "./dodge-count.js";
 import { BAND } from "./minion-band.js";
 import { createRatWatch, type RatTally, type RatWatch } from "./rat-watch.js";
-import { MARK_REACH, NEAR_THE_TUTOR } from "./stations.js";
+import { NEAR_THE_TUTOR } from "./stations.js";
 import { PLAYER_PROFESSION, SELF_ID, TUTOR_ID, houseBuild } from "./tutorial-world.js";
 
 const TICK = 1 / MINIMAL_GW_INSPIRED_PVP_V1.tickRateHz;
+/** How near a spot a body counts as at it, in world units. */
+const REACH = 40;
 
 /** One step, its log fed to `watch` as the connection would deliver it. */
 const stepWatched = (simulation: MatchSimulation, watch: RatWatch): void => {
@@ -137,7 +139,7 @@ describe("canyonWorld (#3247)", () => {
         (self?.position.x ?? 0) - DODGE_MARK.position.x,
         (self?.position.y ?? 0) - DODGE_MARK.position.y,
       ),
-    ).toBeLessThanOrEqual(MARK_REACH);
+    ).toBeLessThanOrEqual(REACH);
   });
 
   it("keeps the mark within the last landing's DODGE_REACH, so a dodge there counts", () => {
@@ -152,8 +154,8 @@ describe("canyonWorld (#3247)", () => {
       DODGE_MARK.position.y - centre.y,
     );
     // Anywhere the player counts as on the mark is in reach, and outside the ring.
-    expect(fromCentre + MARK_REACH).toBeLessThan(DODGE_REACH);
-    expect(last.polygon.some(({ x }) => x >= DODGE_MARK.position.x - MARK_REACH)).toBe(false);
+    expect(fromCentre + REACH).toBeLessThan(DODGE_REACH);
+    expect(last.polygon.some(({ x }) => x >= DODGE_MARK.position.x - REACH)).toBe(false);
   });
 });
 
@@ -228,11 +230,11 @@ describe("clearingTutor (#3303)", () => {
       body().combatant.statuses.active.some(({ id }) => id === "bleeding");
     const fromCentre = (): number =>
       Math.hypot(body().position.x - CLEARING.centre.x, body().position.y - CLEARING.centre.y);
-    for (let walked = 0; walked < 40 && fromCentre() > MARK_REACH; walked += TICK) {
+    for (let walked = 0; walked < 40 && fromCentre() > REACH; walked += TICK) {
       simulation.step(TICK);
       tutor.step(false, false);
     }
-    expect(fromCentre()).toBeLessThanOrEqual(MARK_REACH);
+    expect(fromCentre()).toBeLessThanOrEqual(REACH);
     expect(pointInPolygon(body().position, rockfall.polygon)).toBe(true);
 
     const before = body().combatant.health;
@@ -264,7 +266,7 @@ describe("clearingTutor (#3303)", () => {
     }
     expect(
       Math.hypot(body().position.x - CLEARING.east.x, body().position.y - CLEARING.east.y),
-    ).toBeLessThanOrEqual(MARK_REACH);
+    ).toBeLessThanOrEqual(REACH);
     // Healed, it bleeds no more, and natural regeneration takes it back up.
     const healed = body().combatant.health;
     for (let after = 0; after < 15; after += TICK) {
@@ -373,7 +375,7 @@ describe("badGroundTutor (#3310)", () => {
       tutor.step();
       expect(zones.filter((zone) => pointInPolygon(body().position, zone.polygon))).toEqual([]);
     }
-    expect(away()).toBeLessThanOrEqual(MARK_REACH);
+    expect(away()).toBeLessThanOrEqual(REACH);
   });
 
   it("lets the player walk the molten strip's length and live", () => {

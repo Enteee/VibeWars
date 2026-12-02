@@ -1844,7 +1844,8 @@ export default {
   "tutorial.learn": "Навчитися грати",
   "tutorial.look.hint": "Потягни огляд на північ. Знайди телепорт!",
   "tutorial.look.how": "Затисни праву кнопку й тягни, щоб роззирнутися.",
-  "tutorial.look.intro": "Може, цей телепорт виведе нас в обхід поля бою. Поглянь на північ!",
+  "tutorial.look.intro":
+    "Ця війна ніколи не скінчиться. Телепорт на півночі може вивести нас в обхід поля бою. Поглянь на північ!",
   "tutorial.look.praise": "Ось він! Наш шлях в обхід битви.",
   "tutorial.offer": "Вперше тут? Наставник покаже основи.",
   "tutorial.offerTitle": "Вперше?",
@@ -1890,10 +1891,6 @@ export default {
   "tutorial.touch.wallHow": "Торкнися стіни, потім торкнися знову, щоб ударити.",
   "tutorial.touch.wallIntro": "Стіна перегородила стежку. Торкнися її, тоді бий.",
   "tutorial.tutor": "Наставник",
-  "tutorial.walk.hint": "Сюди! Стань на сяйливу позначку.",
-  "tutorial.walk.how": "Лівий клік по землі або йди клавішами {keys}.",
-  "tutorial.walk.intro": "Ця війна ніколи не скінчиться. Ходімо зі мною; є ідея.",
-  "tutorial.walk.praise": "Чудовий крок! У тебе талант.",
   "tutorial.wall.firstHit": "Ось! Тріскає. Давай далі.",
   "tutorial.wall.hint": "Спершу правий клік по стіні, тоді бий.",
   "tutorial.wall.how":

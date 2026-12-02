@@ -1736,7 +1736,8 @@ export default {
   "tutorial.learn": "Opettele pelaamaan",
   "tutorial.look.hint": "Vedä näkymää pohjoiseen. Löydä teleportti!",
   "tutorial.look.how": "Pidä oikeaa painiketta ja vedä katsoaksesi.",
-  "tutorial.look.intro": "Ehkä tämä teleportti vie meidät taistelukentän ohi. Katso pohjoiseen!",
+  "tutorial.look.intro":
+    "Tämä sota ei lopu koskaan. Pohjoisessa oleva teleportti voisi viedä meidät taistelukentän ohi. Katso pohjoiseen!",
   "tutorial.look.praise": "Siinä se on! Tiemme taistelun ohi.",
   "tutorial.offer": "Uusi täällä? Opettajasi näyttää perusteet.",
   "tutorial.offerTitle": "Ensimmäinen kerta?",
@@ -1780,10 +1781,6 @@ export default {
   "tutorial.touch.wallHow": "Napauta muuria ja napauta uudelleen lyödäksesi.",
   "tutorial.touch.wallIntro": "Muuri tukkii polun. Napauta sitä ja lyö.",
   "tutorial.tutor": "Opettaja",
-  "tutorial.walk.hint": "Tänne! Astu hehkuvalle merkille.",
-  "tutorial.walk.how": "Vasen napsautus maahan, tai kävele näppäimillä {keys}.",
-  "tutorial.walk.intro": "Tämä sota ei lopu koskaan. Kävele kanssani; minulla on idea.",
-  "tutorial.walk.praise": "Hieno askel! Olet luonnonlahjakkuus.",
   "tutorial.wall.firstHit": "Siinä! Se halkeilee. Jatka.",
   "tutorial.wall.hint": "Napsauta ensin muuria oikealla, sitten lyö sitä.",
   "tutorial.wall.how":

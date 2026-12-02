@@ -1822,7 +1822,7 @@ export default {
   "tutorial.look.hint": "Fais glisser la vue vers le nord. Trouve le téléporteur !",
   "tutorial.look.how": "Maintiens le bouton droit et fais glisser pour regarder.",
   "tutorial.look.intro":
-    "Ce téléporteur pourrait nous faire contourner le champ de bataille. Regarde au nord !",
+    "Cette guerre ne finit jamais. Un téléporteur au nord pourrait nous faire contourner le champ de bataille. Regarde au nord !",
   "tutorial.look.praise": "Le voilà ! Notre chemin autour du combat.",
   "tutorial.offer": "Nouveau ? Ton tuteur va te montrer les bases.",
   "tutorial.offerTitle": "Première fois ?",
@@ -1869,10 +1869,6 @@ export default {
   "tutorial.touch.wallHow": "Touche le mur, puis touche-le encore pour le frapper.",
   "tutorial.touch.wallIntro": "Un mur bloque le sentier. Touche-le, puis frappe.",
   "tutorial.tutor": "Tuteur",
-  "tutorial.walk.hint": "Par ici ! Avance sur la marque lumineuse.",
-  "tutorial.walk.how": "Clic gauche sur le sol, ou marche avec {keys}.",
-  "tutorial.walk.intro": "Cette guerre ne finit jamais. Marche avec moi, j'ai une idée.",
-  "tutorial.walk.praise": "Belle foulée ! Tu es doué.",
   "tutorial.wall.firstHit": "Là ! Il se fissure. Continue.",
   "tutorial.wall.hint": "D'abord un clic droit sur le mur, puis frappe-le.",
   "tutorial.wall.how":

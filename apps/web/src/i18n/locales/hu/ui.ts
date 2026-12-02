@@ -1726,7 +1726,8 @@ export default {
   "tutorial.learn": "Tanulj meg játszani",
   "tutorial.look.hint": "Húzd a nézetet északra. Keresd meg a teleportot!",
   "tutorial.look.how": "Tartsd lenyomva a jobb gombot, és húzd a körülnézéshez.",
-  "tutorial.look.intro": "Talán ez a teleport elvisz minket a csatatér mellett. Nézz északra!",
+  "tutorial.look.intro":
+    "Ez a háború sosem ér véget. Egy északi teleport talán elvisz minket a csatatér mellett. Nézz északra!",
   "tutorial.look.praise": "Ott van! Az utunk a harc mellett.",
   "tutorial.offer": "Új vagy? A tanítód megmutatja az alapokat.",
   "tutorial.offerTitle": "Először jársz itt?",
@@ -1773,10 +1774,6 @@ export default {
   "tutorial.touch.wallHow": "Koppints a falra, aztán koppints rá újra, hogy üsd.",
   "tutorial.touch.wallIntro": "Egy fal zárja el az ösvényt. Koppints rá, aztán üsd.",
   "tutorial.tutor": "Tanító",
-  "tutorial.walk.hint": "Ide! Lépj a világító jelre.",
-  "tutorial.walk.how": "Bal kattintás a talajra, vagy sétálj ezekkel: {keys}.",
-  "tutorial.walk.intro": "Ez a háború sosem ér véget. Gyere velem; van egy ötletem.",
-  "tutorial.walk.praise": "Szép lépés! Született tehetség vagy.",
   "tutorial.wall.firstHit": "Ez az! Reped. Csak így tovább.",
   "tutorial.wall.hint": "Előbb jobb klikk a falra, aztán üsd.",
   "tutorial.wall.how":
