@@ -15,6 +15,8 @@ export interface TutorialView {
   /** The layer the player's body is on: a mark is stood on from its own layer. */
   readonly selfLayer: number;
   readonly tutor: Vec2;
+  /** The layer the tutor's body is on (#4587). */
+  readonly tutorLayer: number;
   /** Whether `point`, on the ground, is on screen now. */
   readonly inView: (point: Vec2) => boolean;
   /** The rockfalls dodged so far in the canyon (#3247): it only grows. */
@@ -23,8 +25,6 @@ export interface TutorialView {
   readonly hitBy: "rockfall" | undefined;
   /** The health of the canyon's cracked wall (#3302), or none outside the canyon. */
   readonly wallHealth: number | undefined;
-  /** The player has targeted that wall: once true, it stays true. */
-  readonly wallTargeted: boolean;
   /** The health of station 10's target (#4527), or none outside the canyon. */
   readonly bridgeTargetHealth: number | undefined;
   /** Where the holy chamber's relic is (#4553), or none outside the canyon. */
@@ -221,12 +221,25 @@ export function stepInStation(pad: Vec2, layer: number): Station {
 /** How many rockfalls station 4 has the player dodge. */
 export const DODGES_NEEDED = 3;
 
+/** How near the tutor, on its layer, the player has caught up with it (#4587), in world units. */
+export const CATCH_UP = 120;
+
+/** Whether the player stands within `CATCH_UP` of the tutor, on its layer, ahead or behind. */
+function caughtUp(view: TutorialView): boolean {
+  return (
+    view.selfLayer === view.tutorLayer &&
+    Math.hypot(view.self.x - view.tutor.x, view.self.y - view.tutor.y) <= CATCH_UP
+  );
+}
+
 /**
  * Station 4 (playbook §4), in the canyon: dodge `DODGES_NEEDED`
- * rockfalls, then reach the mark at the boulder run's east end, on
- * `layer`. A hit neither counts nor undoes a dodge.
+ * rockfalls, then catch up with the tutor (#4587), wherever it is. A hit
+ * neither counts nor undoes a dodge. Nothing glows on the ground: once
+ * the dodges are done, the tutor's row in the party window, `tutorId`'s,
+ * pulses.
  */
-export function dodgeStation(mark: Vec2, layer: number): Station {
+export function dodgeStation(tutorId: string): Station {
   return {
     id: "dodge",
     world: "canyon",
@@ -238,19 +251,21 @@ export function dodgeStation(mark: Vec2, layer: number): Station {
       hit: "tutorial.dodge.hit",
     },
     keys: ["move-up", "move-left", "move-down", "move-right"],
-    highlight: { kind: "ground", at: mark },
-    done: (view) => view.rockfallDodges >= DODGES_NEEDED && onMark(view, mark, layer),
+    highlight: (view) =>
+      view.rockfallDodges >= DODGES_NEEDED
+        ? { kind: "hud", element: partyRow(tutorId) }
+        : undefined,
+    done: (view) => view.rockfallDodges >= DODGES_NEEDED && caughtUp(view),
   };
 }
 
 /**
  * Station 5 (playbook §5), in the canyon: target the cracked wall and
- * break it. The ground mark at its west face, `face`, stands until the
- * wall is targeted, the target frame pulses throughout; the tutor reacts
- * once to the first blow, the wall below its `maxHealth`. A wall broken
- * before the station begins is done at once.
+ * break it. The target frame pulses throughout, and nothing glows on the
+ * ground (#4587); the tutor reacts once to the first blow, the wall below
+ * its `maxHealth`. A wall broken before the station begins is done at once.
  */
-export function breakWallStation(face: Vec2, maxHealth: number): Station {
+export function breakWallStation(maxHealth: number): Station {
   return {
     id: "break-wall",
     world: "canyon",
@@ -263,7 +278,6 @@ export function breakWallStation(face: Vec2, maxHealth: number): Station {
     // A wall is targeted by a click: `target-closest` picks bodies only.
     keys: ["attack"],
     highlight: { kind: "hud", element: ".hud-target" },
-    mark: (view) => (view.wallTargeted ? undefined : face),
     reaction: {
       line: "tutorial.wall.firstHit",
       when: (view) => view.wallHealth !== undefined && view.wallHealth < maxHealth,
@@ -320,14 +334,15 @@ export const EFFECTS_MONITOR = ".effects-monitor";
 export const HEALTH_BAR = ".hud-bar-health";
 
 /**
- * Station 7 (playbook §7), in the canyon: walk to the mark past the bad
- * ground, on `layer`, through the mud or round it. The first status the
+ * Station 7 (playbook §7), in the canyon: get past the bad ground, into
+ * `past` on `layer` (#4587), the trail's full width beyond it, through
+ * the mud or round it. Nothing glows on the ground. The first status the
  * ground gives the player gets one line, the mire's or the molten strip's,
- * and the effects monitor pulses, the mark beside it, until that status
- * runs out; a later one gets neither. The first drop in health gets the
- * health bar's line, pointing at it. Done on the mark, however the player came.
+ * and the effects monitor pulses until that status runs out; a later one
+ * gets neither. The first drop in health gets the health bar's line,
+ * pointing at it. Done in `past`, however the player came.
  */
-export function badGroundStation(mark: Vec2, layer: number): Station {
+export function badGroundStation(past: Shape, layer: number): Station {
   /** The first status the ground gave, and whether it has run out since. */
   let first: ZoneStatus | undefined;
   let ranOut = false;
@@ -347,8 +362,7 @@ export function badGroundStation(mark: Vec2, layer: number): Station {
     },
     keys: ["move-up", "move-left", "move-down", "move-right"],
     highlight: (view) =>
-      look(view).showing ? { kind: "hud", element: EFFECTS_MONITOR } : { kind: "ground", at: mark },
-    mark: (view) => (look(view).showing ? mark : undefined),
+      look(view).showing ? { kind: "hud", element: EFFECTS_MONITOR } : undefined,
     asides: [
       { line: "tutorial.ground.mired", when: (view) => look(view).first === "mired" },
       {
@@ -364,7 +378,7 @@ export function badGroundStation(mark: Vec2, layer: number): Station {
         highlight: { kind: "hud", element: HEALTH_BAR },
       },
     ],
-    done: (view) => onMark(view, mark, layer),
+    done: (view) => view.selfLayer === layer && pointInShape(view.self, past),
   };
 }
 

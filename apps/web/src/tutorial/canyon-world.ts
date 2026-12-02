@@ -24,7 +24,7 @@ import {
   matchTeleports,
   matchZones,
 } from "@vibewars/game-maps/layers";
-import type { Shape } from "@vibewars/game-maps/schema";
+import type { MapData, Shape } from "@vibewars/game-maps/schema";
 import type { MapDescriptor } from "@vibewars/game-protocol";
 
 import { toMapDescriptor } from "../training/scenario-setup.js";
@@ -72,9 +72,9 @@ export const DODGE_MARK: CanyonPoint = ((): CanyonPoint => {
   };
 })();
 
-/** Station 5's mark (#3302): this far west of the cracked wall's west face. */
+/** Where the trail meets station 5's wall (#3302): this far west of its west face. */
 const MARK_BEFORE_WALL = 60;
-/** Where the tutor waits by the wall, from the mark. */
+/** Where the tutor waits by the wall, from `face`. */
 const TUTOR_AT_WALL = vec2(0, -90);
 
 /** Station 5's wall (#3302): the breakable that shuts the trail east of the boulder run. */
@@ -82,7 +82,7 @@ export interface CanyonWall {
   readonly id: string;
   /** What a body targets to strike it. */
   readonly targetId: string;
-  /** The mark at its west face, where the trail meets it. */
+  /** Just west of its west face, where the trail meets it. */
   readonly face: Vec2;
   readonly layer: number;
   readonly maxHealth: number;
@@ -170,10 +170,10 @@ export function wallStart(): CanyonStart {
 
 /**
  * The canyon entered at station 8 (#3383), which only an e2e build's
- * seeded start does: the pair on station 7's mark, where it leaves them.
+ * seeded start does: the pair past station 7's bad ground, where it leaves them.
  */
 export function pocketStart(): CanyonStart {
-  return { position: BAD_GROUND.mark, layer: BAD_GROUND.layer, ratsSlain: false };
+  return { position: BAD_GROUND.beyond, layer: BAD_GROUND.layer, ratsSlain: false };
 }
 
 /**
@@ -335,16 +335,18 @@ export function clearingTutor(simulation: MatchSimulation): ClearingTutor {
   };
 }
 
-/** How far north of the mire station 7's mark lies (#3310), past its far edge. */
-const MARK_BEYOND_MIRE = 170;
+/** How far north of the mire the clear way comes back in (#3310), past its far edge. */
+const BEYOND_MIRE = 170;
+/** How far north and south of that the area station 7 ends in reaches (#4587). */
+const PAST_REACH = 80;
 /** How far south of the mire station 7 is reckoned to begin, where the north leg starts. */
 const START_BEFORE_MIRE = 350;
-/** How far east of station 7's mark the tutor waits for the player. */
+/** How far east of where the clear way comes back in the tutor waits for the player. */
 const TUTOR_BY_MARK = 80;
 /** How near a waypoint the tutor must come before it walks to the next. */
 const WAYPOINT_REACH = 20;
 
-/** Station 7's site (#3310): the mark past the bad ground, and the tutor's way round it. */
+/** Station 7's site (#3310): the area past the bad ground, and the tutor's way round it. */
 export interface CanyonBadGround {
   readonly layer: number;
   /** Where the station is reckoned to begin: due south of the mire. */
@@ -353,9 +355,34 @@ export interface CanyonBadGround {
    * North of the mire, where the clear way east comes back in: the
    * straight line from `start` runs through the mud.
    */
-  readonly mark: Vec2;
-  /** The tutor's way to beside the mark, round the mire's east side, in no zone. */
+  readonly beyond: Vec2;
+  /** The trail's full width around `beyond` (#4587): the player in it is past the bad ground. */
+  readonly past: Shape;
+  /** The tutor's way to beside `beyond`, round the mire's east side, in no zone. */
   readonly tutorRoute: readonly Vec2[];
+}
+
+/**
+ * Where the map's outline crosses the row through `at`: the trail's west
+ * and east edge either side of it.
+ */
+function trailAcross(map: MapData, at: Vec2): readonly [number, number] {
+  if (map.bounds.kind !== "outline") {
+    throw new Error(`${map.id}: no outline to measure the trail across`);
+  }
+  const points = map.bounds.outline;
+  const xs = points.flatMap((from, k) => {
+    const to = points[(k + 1) % points.length] ?? from;
+    return from.y <= at.y === to.y <= at.y
+      ? []
+      : [from.x + ((at.y - from.y) * (to.x - from.x)) / (to.y - from.y)];
+  });
+  const west = Math.max(...xs.filter((x) => x < at.x));
+  const east = Math.min(...xs.filter((x) => x > at.x));
+  if (!Number.isFinite(west) || !Number.isFinite(east)) {
+    throw new Error(`${map.id}: the trail has no edges either side of ${String(at.x)}`);
+  }
+  return [west, east];
 }
 
 export const BAD_GROUND: CanyonBadGround = ((): CanyonBadGround => {
@@ -370,16 +397,24 @@ export const BAD_GROUND: CanyonBadGround = ((): CanyonBadGround => {
   const east = Math.max(...points.map(({ x }) => x));
   const north = Math.min(...points.map(({ y }) => y));
   const south = Math.max(...points.map(({ y }) => y));
-  const mark = vec2(east, north - MARK_BEYOND_MIRE);
+  const beyond = vec2(east, north - BEYOND_MIRE);
+  const [west, eastEdge] = trailAcross(map, beyond);
   return {
     layer: zone.layer,
     start: vec2(centre.x, south + START_BEFORE_MIRE),
-    mark,
+    beyond,
+    past: {
+      kind: "rect",
+      x: west,
+      y: beyond.y - PAST_REACH,
+      width: eastEdge - west,
+      height: 2 * PAST_REACH,
+    },
     // Up the north leg's east side, through the bulge east of the mire, and back in.
     tutorRoute: [
       vec2(east + 100, south + 140),
       vec2(east + 250, centre.y),
-      vec2(mark.x + TUTOR_BY_MARK, mark.y),
+      vec2(beyond.x + TUTOR_BY_MARK, beyond.y),
     ],
   };
 })();

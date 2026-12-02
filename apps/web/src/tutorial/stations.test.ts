@@ -5,6 +5,7 @@ import { en } from "../i18n/en.js";
 import { KEYMAP_PRESETS } from "../input/keymap.js";
 
 import {
+  CATCH_UP,
   DODGES_NEEDED,
   backDoorStation,
   EFFECTS_MONITOR,
@@ -44,11 +45,11 @@ const view = (over: Partial<TutorialView> = {}): TutorialView => ({
   self: vec2(0, 0),
   selfLayer: GROUND,
   tutor: vec2(40, 0),
+  tutorLayer: GROUND,
   inView: () => false,
   rockfallDodges: 0,
   hitBy: undefined,
   wallHealth: undefined,
-  wallTargeted: false,
   bridgeTargetHealth: undefined,
   relic: undefined,
   backDoorOpen: false,
@@ -120,42 +121,64 @@ describe("stepInStation (#3222)", () => {
   });
 });
 
-describe("dodgeStation (#3247)", () => {
-  const MARK = vec2(2850, 1800);
+describe("dodgeStation (#3247, #4587)", () => {
+  const station = dodgeStation("tutor");
+  const TUTOR = vec2(2850, 1700);
+  /** The player `dx`, `dy` from the tutor, which stands at `TUTOR` on the ground. */
+  const near = (dx: number, dy: number, over: Partial<TutorialView> = {}): TutorialView =>
+    view({ tutor: TUTOR, tutorLayer: GROUND, self: vec2(TUTOR.x + dx, TUTOR.y + dy), ...over });
 
-  it("needs every dodge and the mark", () => {
-    const station = dodgeStation(MARK, GROUND);
-    expect(station.done(view({ self: MARK, rockfallDodges: DODGES_NEEDED - 1 }))).toBe(false);
-    expect(station.done(view({ rockfallDodges: DODGES_NEEDED }))).toBe(false);
-    expect(station.done(view({ self: MARK, rockfallDodges: DODGES_NEEDED }))).toBe(true);
+  it("needs every dodge and the tutor caught up with, within CATCH_UP, ahead or behind", () => {
+    expect(station.done(near(0, 0, { rockfallDodges: DODGES_NEEDED - 1 }))).toBe(false);
+    expect(station.done(near(CATCH_UP + 1, 0, { rockfallDodges: DODGES_NEEDED }))).toBe(false);
+    expect(station.done(near(CATCH_UP, 0, { rockfallDodges: DODGES_NEEDED }))).toBe(true);
+    expect(station.done(near(-CATCH_UP, 0, { rockfallDodges: DODGES_NEEDED }))).toBe(true);
   });
 
-  it("is not done on the mark from another layer", () => {
-    const station = dodgeStation(MARK, GROUND);
+  it("counts the tutor wherever it is, still walking to its spot or not", () => {
+    const elsewhere = vec2(1200, 900);
     expect(
-      station.done(view({ self: MARK, selfLayer: GROUND - 1, rockfallDodges: DODGES_NEEDED })),
-    ).toBe(false);
-  });
-
-  it("is not done by a hit, nor kept from being done by one", () => {
-    const station = dodgeStation(MARK, GROUND);
-    expect(station.done(view({ self: MARK, hitBy: "rockfall" }))).toBe(false);
-    expect(
-      station.done(view({ self: MARK, hitBy: "rockfall", rockfallDodges: DODGES_NEEDED })),
+      station.done(
+        view({
+          tutor: elsewhere,
+          tutorLayer: GROUND,
+          self: elsewhere,
+          rockfallDodges: DODGES_NEEDED,
+        }),
+      ),
     ).toBe(true);
   });
 
-  it("runs in the canyon, pointing at its mark, with a line for a hit", () => {
-    const station = dodgeStation(MARK, GROUND);
+  it("is not done beside the tutor from another layer", () => {
+    expect(station.done(near(0, 0, { selfLayer: GROUND - 1, rockfallDodges: DODGES_NEEDED }))).toBe(
+      false,
+    );
+  });
+
+  it("is not done by a hit, nor kept from being done by one", () => {
+    expect(station.done(near(0, 0, { hitBy: "rockfall" }))).toBe(false);
+    expect(station.done(near(0, 0, { hitBy: "rockfall", rockfallDodges: DODGES_NEEDED }))).toBe(
+      true,
+    );
+  });
+
+  it("runs in the canyon with nothing on the ground, the tutor's row pulsing once the dodges are done", () => {
+    if (typeof station.highlight !== "function") {
+      throw new Error("a dodge station's highlight follows the dodges");
+    }
     expect(station.world).toBe("canyon");
-    expect(station.highlight).toEqual({ kind: "ground", at: MARK });
+    expect(station.mark).toBeUndefined();
+    expect(station.highlight(view({ rockfallDodges: DODGES_NEEDED - 1 }))).toBeUndefined();
+    expect(station.highlight(view({ rockfallDodges: DODGES_NEEDED }))).toEqual({
+      kind: "hud",
+      element: partyRow("tutor"),
+    });
     expect(station.lines.hit).toBe("tutorial.dodge.hit");
   });
 });
 
 describe("breakWallStation (#3302)", () => {
-  const face = vec2(3480, 1800);
-  const station = breakWallStation(face, 400);
+  const station = breakWallStation(400);
 
   it("is not done while the wall stands at any health, nor outside the canyon, and is done at 0", () => {
     for (const wallHealth of [400, 250, 1, undefined]) {
@@ -165,15 +188,12 @@ describe("breakWallStation (#3302)", () => {
   });
 
   it("is done at once for a wall already broken, before any target or blow", () => {
-    expect(breakWallStation(face, 400).done(view({ wallHealth: 0, wallTargeted: false }))).toBe(
-      true,
-    );
+    expect(breakWallStation(400).done(view({ wallHealth: 0 }))).toBe(true);
   });
 
-  it("marks the wall's face until it is targeted, and pulses the target frame", () => {
+  it("pulses the target frame, with no mark on the ground (#4587)", () => {
     expect(station.highlight).toEqual({ kind: "hud", element: ".hud-target" });
-    expect(station.mark?.(view({ wallHealth: 400 }))).toEqual(face);
-    expect(station.mark?.(view({ wallHealth: 400, wallTargeted: true }))).toBeUndefined();
+    expect(station.mark).toBeUndefined();
   });
 
   it("reacts to the first blow: the wall below its full health", () => {
@@ -224,21 +244,24 @@ describe("healStation (#3303)", () => {
 });
 
 describe("badGroundStation (#3310)", () => {
+  /** The trail's full width past the bad ground. */
+  const PAST = { kind: "rect", x: 6500, y: 640, width: 600, height: 160 } as const;
   const ACROSS = vec2(6900, 720);
   /** What a runner over the station alone says at each look, `ASIDE_MS` apart. */
   const says = (looks: readonly Partial<TutorialView>[]): (string | undefined)[] => {
     const runner = createTutorialRunner(
-      [badGroundStation(ACROSS, GROUND)],
+      [badGroundStation(PAST, GROUND)],
       () => KEYMAP_PRESETS.classic,
     );
     return looks.map((over, at) => runner.tick(view(over), at * ASIDE_MS).say?.key);
   };
 
-  it("is done on the mark, on its layer, and only there", () => {
-    const station = badGroundStation(ACROSS, GROUND);
+  it("is done anywhere across the trail past the bad ground, on its layer, and not short of it (#4587)", () => {
+    const station = badGroundStation(PAST, GROUND);
     expect(station.done(view({ self: ACROSS }))).toBe(true);
-    expect(station.done(view({ self: vec2(ACROSS.x + MARK_REACH, ACROSS.y) }))).toBe(true);
-    expect(station.done(view({ self: vec2(ACROSS.x, ACROSS.y + MARK_REACH + 1) }))).toBe(false);
+    expect(station.done(view({ self: vec2(PAST.x + 1, PAST.y + 1) }))).toBe(true);
+    expect(station.done(view({ self: vec2(PAST.x + PAST.width - 1, ACROSS.y) }))).toBe(true);
+    expect(station.done(view({ self: vec2(ACROSS.x, PAST.y + PAST.height + 1) }))).toBe(false);
     expect(station.done(view({ self: ACROSS, selfLayer: GROUND - 1 }))).toBe(false);
     expect(station.done(view({ self: ACROSS, zoneStatus: "mired" }))).toBe(true);
   });
@@ -268,20 +291,19 @@ describe("badGroundStation (#3310)", () => {
     ).toEqual(["tutorial.ground.intro", "tutorial.ground.health", undefined, undefined]);
   });
 
-  it("pulses the effects monitor, the mark beside it, while the first status lasts, then never again", () => {
-    const station = badGroundStation(ACROSS, GROUND);
-    if (typeof station.highlight !== "function" || station.mark === undefined) {
+  it("pulses the effects monitor while the first status lasts, then never again, and nothing on the ground", () => {
+    const station = badGroundStation(PAST, GROUND);
+    if (typeof station.highlight !== "function") {
       throw new Error("a bad ground station's highlight follows the player's statuses");
     }
-    const { highlight, mark } = station;
-    const at = (over: Partial<TutorialView>): unknown => [highlight(view(over)), mark(view(over))];
-    const ground = [{ kind: "ground", at: ACROSS }, undefined];
-    const monitor = [{ kind: "hud", element: EFFECTS_MONITOR }, ACROSS];
-    expect(at({})).toEqual(ground);
-    expect(at({ zoneStatus: "mired" })).toEqual(monitor);
-    expect(at({ zoneStatus: "mired" })).toEqual(monitor);
-    expect(at({})).toEqual(ground);
-    expect(at({ zoneStatus: "burning" })).toEqual(ground);
+    const { highlight } = station;
+    const monitor = { kind: "hud", element: EFFECTS_MONITOR };
+    expect(station.mark).toBeUndefined();
+    expect(highlight(view({}))).toBeUndefined();
+    expect(highlight(view({ zoneStatus: "mired" }))).toEqual(monitor);
+    expect(highlight(view({ zoneStatus: "mired" }))).toEqual(monitor);
+    expect(highlight(view({}))).toBeUndefined();
+    expect(highlight(view({ zoneStatus: "burning" }))).toBeUndefined();
   });
 });
 
@@ -887,10 +909,10 @@ describe("a station whose how line names the target bar lights it (#3884)", () =
     walkStation(at, GROUND),
     lookStation(at),
     stepInStation(at, GROUND),
-    dodgeStation(at, GROUND),
-    breakWallStation(at, 400),
+    dodgeStation("tutor"),
+    breakWallStation(400),
     healStation("tutor", 7),
-    badGroundStation(at, GROUND),
+    badGroundStation(box, GROUND),
     ratsStation(at, { runner: "rat-1", big: "rat-2" }, houseBuild(PLAYER_PROFESSION).skillBar),
     climbStation(box, box, 2, 1),
     tunnelStation(box, 0, 1, at),

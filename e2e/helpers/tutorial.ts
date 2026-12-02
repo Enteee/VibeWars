@@ -38,8 +38,15 @@ export const CANYON_ARRIVAL = { x: 1000, y: 3500 };
  * near enough for each of its strikes to count as a dodge, out of its reach.
  */
 export const DODGE_SPOT = { x: 1860, y: 3620 };
-/** The middle of the canyon's cracked wall (#3302), station 5's, east of its mark. */
+/**
+ * Beside the tutor waiting at the boulder run's east end (#4587), at
+ * (2790, 3330): within station 4's `CATCH_UP`.
+ */
+export const BY_THE_RUN_TUTOR = { x: 2790, y: 3400 };
+/** The middle of the canyon's cracked wall (#3302), station 5's. */
 export const WALL_MIDDLE = { x: 3600, y: 3500 };
+/** Just west of that wall's west face, where the trail meets it. */
+export const BEFORE_THE_WALL = { x: 3480, y: 3500 };
 /**
  * West of the canyon's clearing (#3303), out of its rockfall's reach and
  * in a heal's range of the tutor waiting east of it.
@@ -47,7 +54,7 @@ export const WALL_MIDDLE = { x: 3600, y: 3500 };
 export const BY_CLEARING = { x: 4900, y: 3500 };
 /**
  * Station 7's way round the mire (#3310): up the north leg's east side and
- * through the bulge east of the mud, in no zone; then its mark, north of it.
+ * through the bulge east of the mud, in no zone; then past it, north of it.
  */
 export const CLEAR_WAY = [
   { x: 7000, y: 3150 },
@@ -428,16 +435,17 @@ export function learnTests(mapId: string): void {
       await walkTo(DODGE_SPOT);
       await expect(frame).toHaveAttribute("data-dodges", /^[3-9]$/, { timeout: 3_000 });
     }).toPass({ timeout: 90_000 });
-    await expect(frame).toHaveAttribute("data-mark", /^-?\d+,-?\d+$/);
-    const [goalX = 0, goalY = 0] = ((await frame.getAttribute("data-mark")) ?? "")
-      .split(",")
-      .map(Number);
+    // Nothing glows on the ground (#4587): the tutor's row points at it.
+    await expect(frame).not.toHaveAttribute("data-mark", /./);
+    await expect(page.locator(`.party-row[data-member="${TUTOR_ID}"]`)).toHaveClass(
+      /tutorial-pulse/,
+    );
     const quick = "Quick feet! The rocks can't catch you.";
     await expect(async () => {
       if (await hasSaid(quick)) {
         return;
       }
-      await walkTo({ x: goalX, y: goalY });
+      await walkTo(BY_THE_RUN_TUTOR);
       await expect.poll(() => hasSaid(quick), { timeout: 3_000 }).toBe(true);
     }).toPass({ timeout: 90_000 });
 
@@ -455,7 +463,7 @@ export function learnTests(mapId: string): void {
     // draws slowly.
     test.setTimeout(300_000);
     const { frame, stage, hasSaid, walkTo } = await learn(page, mapId, 5);
-    // Station 5 (#3302): from station 4's mark up to the wall's, target
+    // Station 5 (#3302): from the boulder run's end up to the wall, target
     // the wall, strike it until it falls.
     await expect(frame).toHaveAttribute("data-world", "canyon", { timeout: 15_000 });
     await expect
@@ -464,12 +472,11 @@ export function learnTests(mapId: string): void {
       })
       .toBe(true);
     await expect(frame).toHaveAttribute("data-wall", "700");
-    const [faceX = 0, faceY = 0] = ((await frame.getAttribute("data-mark")) ?? "")
-      .split(",")
-      .map(Number);
+    // No mark by the wall (#4587); the target frame pulses.
+    await expect(frame).not.toHaveAttribute("data-mark", /./);
     const target = page.locator(".hud-target");
     await expect(async () => {
-      await walkTo({ x: faceX, y: faceY });
+      await walkTo(BEFORE_THE_WALL);
       const view = await projection(stage, page.locator("#viewport canvas:not(.compass)"));
       const at = view.onPage(WALL_MIDDLE);
       await page.mouse.click(at.x, at.y, { button: "right" });
@@ -480,8 +487,6 @@ export function learnTests(mapId: string): void {
     const wallBar = target.locator(".hud-target-health");
     await expect(wallBar).toBeVisible();
     await expect(wallBar.locator(".hud-bar-label")).toHaveText("100%");
-    // The mark by the wall goes once it is targeted; the frame pulses on.
-    await expect(frame).not.toHaveAttribute("data-mark", /./);
     await page.keyboard.press("Space");
     await expect
       .poll(() => hasSaid("There! It cracks. Keep going."), { timeout: 15_000 })
@@ -524,14 +529,12 @@ export function learnTests(mapId: string): void {
     }).toPass({ timeout: 30_000 });
     expect(await hasSaid("That blue bar is energy. Skills spend it.")).toBe(true);
 
-    // Station 7 (#3310): the mark past the bad ground, reached the clear way round.
+    // Station 7 (#3310): past the bad ground, the clear way round; nothing
+    // glows on the ground (#4587).
     await expect
       .poll(() => hasSaid("Mud slows you. Lava burns. Your call."), { timeout: 10_000 })
       .toBe(true);
-    await expect(frame).toHaveAttribute(
-      "data-mark",
-      `${String(PAST_THE_MUD.x)},${String(PAST_THE_MUD.y)}`,
-    );
+    await expect(frame).not.toHaveAttribute("data-mark", /./);
     for (const point of CLEAR_WAY) {
       await expect(async () => {
         await walkTo(point);
@@ -563,7 +566,7 @@ export function learnTests(mapId: string): void {
     // The rats some 60 s (#3316), the ledge some 30 s (#3323).
     test.setTimeout(240_000);
     const { frame, stage, saidLog, hasSaid, walkTo } = await learn(page, mapId, 8);
-    // Station 8 (#3316): from station 7's mark, its three rats at the
+    // Station 8 (#3316): from past station 7's bad ground, its three rats at the
     // pocket west along the second row; the closest targeted again and
     // again, two skills and the plain attack kill them all.
     await expect

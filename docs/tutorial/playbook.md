@@ -74,8 +74,10 @@ fails the tutorial: it hurts, the tutor jokes, the player walks on.
 
 - **Teach.** Movement under pressure. A red ring on the ground shows where a boulder lands in
   about 1.5 s.
-- **Do.** Step out of three rings in a row.
-- **Check.** Three boulders landed without hitting the player.
+- **Do.** Step out of three rings in a row, then catch up with the tutor at the run's east end.
+- **Check.** Three boulders landed without hitting the player, and the player is within 120
+  units of the tutor, on its layer, wherever it is (#4587). Nothing glows on the ground; once the
+  dodges are done, the tutor's row in the party window pulses.
 
 ## 5. Break the wall
 
@@ -85,7 +87,8 @@ fails the tutorial: it hurts, the tutor jokes, the player walks on.
   target with a health bar and falls when emptied.
 - **Do.** Target the wall and attack it until it falls.
 - **Check.** The wall is destroyed and the way opens.
-- **HUD.** Highlight the **target frame** (`ui/hud.ts`: name, health %, what it casts).
+- **HUD.** Highlight the **target frame** (`ui/hud.ts`: name, health %, what it casts). Nothing
+  glows on the ground by the wall (#4587).
 
 ## 6. Heal the tutor
 
@@ -107,8 +110,9 @@ fails the tutorial: it hurts, the tutor jokes, the player walks on.
 
 - **Teach.** Ground effects: mud slows (Crippled), lava burns. The **effects monitor**
   (`ui/effects-monitor.ts`) shows the icons with draining bars, and conditions run out.
-- **Do.** Walk to the marker on the far side, through the mud or around it.
-- **Check.** The marker is reached. If the player crossed the mud, the Crippled icon was shown.
+- **Do.** Get past the bad ground, through the mud or around it.
+- **Check.** The player is anywhere across the trail's full width just past it, on its layer
+  (#4587); nothing glows on the ground. If the player crossed the mud, the Crippled icon was shown.
 
 ## 8. Rats
 
