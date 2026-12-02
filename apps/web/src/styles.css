@@ -9204,7 +9204,7 @@ button.skill-group-header > .skill-group-rank {
 
 #viewport.is-chat-above-hud > .chat {
   bottom: calc(var(--hud-height, 10rem) + 0.4rem);
-  width: min(24rem, 40vw);
+  width: min(24rem, 40vw, var(--chat-left-of-party-width, 40vw));
 }
 
 /* Below a party window on the left: its lines take only the room under

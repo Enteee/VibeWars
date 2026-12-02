@@ -924,6 +924,15 @@ export async function startMatchView(
     } else {
       parent.style.removeProperty("--chat-room");
     }
+    // One centred on the right, as a phone's under the compass (#4523), keeps the
+    // chat above the HUD to its left: its lines grow up beside the window.
+    if (party.height > 0 && (party.left + party.right) / 2 - origin.left >= origin.width / 2) {
+      // From the chat's 0.9rem inset to 0.4rem short of the window.
+      const width = party.left - origin.left - 1.3 * rem;
+      parent.style.setProperty("--chat-left-of-party-width", `${String(width)}px`);
+    } else {
+      parent.style.removeProperty("--chat-left-of-party-width");
+    }
     placeEnd(hud);
     const keepOut = [compass.element, partyWindow.element]
       .map((element) => element.getBoundingClientRect())
@@ -1722,6 +1731,7 @@ export async function startMatchView(
       parent.style.removeProperty("--hud-height");
       parent.style.removeProperty("--chat-beside-hud-width");
       parent.style.removeProperty("--chat-room");
+      parent.style.removeProperty("--chat-left-of-party-width");
       parent.classList.remove("is-chat-above-hud");
       nameReveal.detach();
       window.removeEventListener("keydown", handleKeyDown);

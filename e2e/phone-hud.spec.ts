@@ -326,6 +326,23 @@ for (const phone of PHONES) {
       await phoneMatch(page, phone, undefined, false, true);
       await expect(page.locator(".party-companion")).not.toHaveCount(0);
       await expectApart(page, { absent: [".party-toggle"] });
+      // A long line in the chat above the HUD grows it up beside the
+      // window, not under it. Measured a frame after the line shows.
+      await page.keyboard.press("Enter");
+      await page.locator(".chat-input").fill("gg, well played, see you all in the next match");
+      await page.keyboard.press("Enter");
+      await expect(page.locator("#viewport > .chat .chat-line")).toBeVisible();
+      await page.evaluate(
+        () =>
+          new Promise<void>((resolve) => {
+            requestAnimationFrame(() => {
+              requestAnimationFrame(() => {
+                resolve();
+              });
+            });
+          }),
+      );
+      await expectApart(page, { absent: [".party-toggle"] });
       // The window stays put whether the target has no effects or two
       // full rows of them; a third row may move it, but every effect
       // shows, none cut (#834). Put in and measured in one task, so no
