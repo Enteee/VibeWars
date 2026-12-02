@@ -31,8 +31,8 @@ import {
 } from "../training/local-connection.js";
 
 /** The widest view step: smaller characters, and the whole fight in frame. */
-const WIDEST_STEP = 3;
-const VIEW_HEIGHT = VIEW_STEPS[WIDEST_STEP].height;
+const WIDEST_STEP = VIEW_STEPS.length - 1;
+const VIEW_HEIGHT = Math.max(...VIEW_STEPS.map((step) => step.height));
 /** How far outside the view box a body starts, or inside it when still. */
 const OFFSCREEN_MARGIN = 80;
 /** Between two bodies of a side as they walk in. */

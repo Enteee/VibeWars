@@ -108,7 +108,7 @@ async function takeControl(page: Page): Promise<void> {
 /**
  * Step out to Wide, the pointer on the centre, and wait for the camera to
  * settle. The stage draws at a match's scale (#709) and follows you past
- * the map's edge (#721): at Wide it shows about 590 by 580 round you.
+ * the map's edge (#721): at Wide it shows about 360 by 355 round you.
  */
 async function wholeMap(page: Page): Promise<void> {
   const stage = page.locator(".training-stage");
@@ -1123,7 +1123,7 @@ test("(25) the wheel over the arena steps the zoom; over the build panel it does
 }) => {
   const canvas = await openTraining(page);
   const stage = page.locator(".training-stage");
-  await expect(stage).toHaveAttribute("data-zoom-step", "Default");
+  await expect(stage).toHaveAttribute("data-zoom-step", "Near");
   const box = await canvas.boundingBox();
   if (box === null) {
     throw new Error("the arena canvas has no box");
@@ -1139,7 +1139,7 @@ test("(25) the wheel over the arena steps the zoom; over the build panel it does
     await page.waitForTimeout(200);
     await page.mouse.wheel(0, -100);
   }
-  await expect(stage).toHaveAttribute("data-zoom-step", "Near");
+  await expect(stage).toHaveAttribute("data-zoom-step", "Close");
   expect(await scrolled()).toEqual(before);
 
   const editor = await page.locator(".editor").boundingBox();
@@ -1150,7 +1150,7 @@ test("(25) the wheel over the arena steps the zoom; over the build panel it does
   await page.waitForTimeout(200);
   await page.mouse.wheel(0, 100);
   await page.waitForTimeout(300);
-  await expect(stage).toHaveAttribute("data-zoom-step", "Near");
+  await expect(stage).toHaveAttribute("data-zoom-step", "Close");
 });
 
 test("(26) left click walks, even onto a dummy, and never targets; right click targets (#438)", async ({
@@ -1396,11 +1396,11 @@ test("(34) Backbreaker lays the melee dummy flat until it rises (#545)", async (
   // Near enough that the view, which follows you (#721), shows the dummy.
   await wholeMap(page);
   await walkTo(page, canvas, { x: 250, y: 210 });
-  // Back to Default, so the probe below lies well inside the body.
+  // Back to Near, so the probe below lies well inside the body.
   const stage = page.locator(".training-stage");
   await stage.hover();
   await page.mouse.wheel(0, -100);
-  await expect(stage).toHaveAttribute("data-zoom-step", "Default");
+  await expect(stage).toHaveAttribute("data-zoom-step", "Near");
   await settleCamera(page);
 
   // The caster, at (360, 210): the double click walks in and swings.
@@ -1456,7 +1456,7 @@ test("(36) the arena draws at a match's scale: the stage shows less of the world
   await page.getByRole("button", { name: "new character" }).click();
   const stage = page.locator(".training-stage");
   await expect(page.locator(".training canvas")).toBeVisible();
-  // What a match's canvas, the whole window (#454), shows at Default.
+  // What a match's canvas, the whole window (#454), shows at Near.
   const match = size;
   await expect(stage).toHaveAttribute("data-zoom", zoomFor(DEFAULT_STEP, match).toFixed(4));
   const box = await stage.boundingBox();
@@ -1537,23 +1537,23 @@ test("(37) a name keeps its screen size at every zoom (#456)", async ({ page }) 
     await page.mouse.move(1, 1);
   };
 
-  // Nearer the ladder first: from the spawn, Default shows the stage up
-  // to x 333, and the first dummy's name, at 360, would be cut by its edge.
+  // Nearer the ladder first: from the spawn, Near would cut the first
+  // dummy's name, at 360, by its edge.
   await wholeMap(page);
   await walkTo(page, canvas, { x: 250, y: 210 });
   await wheel(-100);
 
-  // Nobody named, at Default and at Wide.
+  // Nobody named, at Near and at Wide.
   await page.mouse.move(1, 1);
-  await expect(stage).toHaveAttribute("data-zoom-step", "Default");
+  await expect(stage).toHaveAttribute("data-zoom-step", "Near");
   await cameraSettled(page);
-  const blankDefault = await nameBand(page, canvas, first);
+  const blankNear = await nameBand(page, canvas, first);
   await wheel(100);
   await expect(stage).toHaveAttribute("data-zoom-step", "Wide");
   await cameraSettled(page);
   const blankWide = await nameBand(page, canvas, first);
 
-  // Target the first dummy: its name, alone, at Wide, then at Default.
+  // Target the first dummy: its name, alone, at Wide, then at Near.
   const dummy = (await trainingView(page, canvas)).onPage(first);
   await page.mouse.click(dummy.x, dummy.y, { button: "right" });
   await page.mouse.move(1, 1);
@@ -1562,9 +1562,9 @@ test("(37) a name keeps its screen size at every zoom (#456)", async ({ page }) 
   const wide = await inkHeight(page, blankWide, await nameBand(page, canvas, first));
   await page.waitForTimeout(200);
   await wheel(-100);
-  await expect(stage).toHaveAttribute("data-zoom-step", "Default");
+  await expect(stage).toHaveAttribute("data-zoom-step", "Near");
   await cameraSettled(page);
-  const near = await inkHeight(page, blankDefault, await nameBand(page, canvas, first));
+  const near = await inkHeight(page, blankNear, await nameBand(page, canvas, first));
 
   // An 11 px name, not one the zoom shrank to a few pixels.
   expect(near).toBeGreaterThanOrEqual(7);
