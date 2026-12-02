@@ -9,7 +9,9 @@ import {
   checkTake,
   cutSeconds,
   decodedSeconds,
-  fightCuts,
+  LEGACY_SECONDS,
+  RUSH_SECONDS,
+  fightPlan,
   musicOffset,
   musicPlan,
   musicSettled,
@@ -22,24 +24,44 @@ import {
  */
 const event = (t, kind) => ({ t, kind, skillId: "" });
 
-describe("fightCuts (#3811)", () => {
-  it("slows the interrupt and follows with the events after it", () => {
-    const plan = fightCuts([event(9, "interrupted"), event(12, "resurrected")], 30);
-    expect(plan?.cuts.map((cut) => cut.speed)).toEqual([1, 0.5, 1]);
-    expect(plan?.cuts[plan.hit]?.from).toBeCloseTo(8.6);
+/**
+ * @param {number} t
+ * @param {number | null} range
+ */
+const hit = (t, range) => ({ t, kind: "damage", skillId: "", range });
+
+describe("fightPlan (#4627)", () => {
+  const events = [hit(12, 900), hit(13.5, 380), event(19, "interrupted")];
+
+  it("runs from the first move and lands on the first clash near the player", () => {
+    const plan = fightPlan(events, 10, 40);
+    expect(plan?.rush).toMatchObject({ from: 10, to: 13.5 });
+    expect(plan?.legacy).toMatchObject({ from: 13.5, to: 13.5 + LEGACY_SECONDS });
   });
 
-  it("fails without an interrupt, so the capture is retried", () => {
-    expect(fightCuts([event(5, "resurrected")], 30)).toBeUndefined();
+  it("keeps the run at its longest, ending on the clash", () => {
+    expect(fightPlan(events, 2, 40)?.rush).toMatchObject({ from: 13.5 - RUSH_SECONDS, to: 13.5 });
   });
 
-  it("ignores an interrupt in the raise, before the fight", () => {
-    expect(fightCuts([event(1, "interrupted")], 30)).toBeUndefined();
+  it("slows the interrupt after the clash, then goes on with the battle", () => {
+    const plan = fightPlan(events, 10, 40);
+    expect(plan?.fight.map((cut) => cut.speed)).toEqual([1, 0.5, 1]);
+    expect(plan?.fight.reduce((sum, cut) => sum + cutSeconds(cut), 0)).toBeCloseTo(6);
+    expect(plan?.friends).toMatchObject({ from: 22, to: 26 });
   });
 
-  it("drops an event too close to the end of the video", () => {
-    const plan = fightCuts([event(5, "interrupted"), event(29.5, "resurrected")], 30);
-    expect(plan?.cuts).toHaveLength(2);
+  it("fails with no damage near the player, so the take is shot again", () => {
+    expect(
+      fightPlan([hit(12, 900), hit(13, null), event(19, "interrupted")], 10, 40),
+    ).toBeUndefined();
+  });
+
+  it("fails with no interrupt clear of the clash's shot", () => {
+    expect(fightPlan([hit(13.5, 300), event(17, "interrupted")], 10, 40)).toBeUndefined();
+  });
+
+  it("fails when the video ends too soon after the interrupt", () => {
+    expect(fightPlan(events, 10, 25)).toBeUndefined();
   });
 
   it("counts a slow cut at its slowed length", () => {

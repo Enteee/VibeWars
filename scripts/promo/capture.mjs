@@ -9,9 +9,10 @@
  *   <scene>.json   `{ events, marks }`: the combat events (`?capture`, seconds
  *                  of the video) and named moments, for `assemble.mjs`
  *   music.webm     the music of a real-time run of the fight, one continuous take, tapped
- *                  inside the music host (see `AUDIO_TAP`); the music bed
+ *                  inside the music host (see `AUDIO_TAP`); the battle's music
+ *   menu-music.webm  the same of the menu, idle: the calm music before it (#4627)
  *
- *   --scene <name>  shoot one scene: fight, editor, act-<name>, friends, ranked
+ *   --scene <name>  shoot one scene: fight, editor, team, matches, menu-music, act-<name>
  *   --url <url>     use a client served there, built with
  *                   VITE_VIBEWARS_TRANSPORT=broadcast and VITE_VIBEWARS_SPLASH=off
  *
@@ -27,7 +28,11 @@ import { parseArgs } from "node:util";
 
 import { chromium } from "@playwright/test";
 
-import { getSkill } from "../../packages/game-core/dist/index.js";
+import {
+  STARTER_BUILDS,
+  encodeTemplateCode,
+  getSkill,
+} from "../../packages/game-core/dist/index.js";
 import {
   advance,
   captureState,
@@ -36,10 +41,12 @@ import {
   healHurt,
   healTarget,
   readHud,
+  scrollSteps,
   waitEvent,
   walkTo,
 } from "./actions.mjs";
-import { musicSettled } from "./plan.mjs";
+import { CLIMB_MATCHES, CLIMB_SECRET, climbPubkey, climbRecords } from "./climb.mjs";
+import { fightPlan, musicSettled } from "./plan.mjs";
 
 const PORT = 4322;
 const ROOT = path.join(import.meta.dirname, "..", "..");
@@ -49,15 +56,30 @@ const { values: options } = parseArgs({
   options: { url: { type: "string" }, scene: { type: "string" } },
 });
 
-/** The Elementalist/Mesmer starter build, as in `readme-shots.mjs`. */
-const BUILD_CODE = "OgVFoMm8lmMgufXOyleRGFB";
 const NAME = "Aria Stormveil";
+/** The Team Builder's members (#4627): starter builds of four professions, by name. */
+const TEAM = [
+  { name: NAME, primary: "elementalist" },
+  { name: "Kael Emberhand", primary: "warrior" },
+  { name: "Mira Dawnsong", primary: "monk" },
+  { name: "Torvin Ashguard", primary: "ranger" },
+];
+/** The pace of the builders' shots, ms between moves: a viewer sees each one (#4627). */
+const HUMAN_MS = 600;
 /** A fight is tried this often before the run fails: an interrupt is not certain. */
 const FIGHT_TRIES = 5;
 /** The longest a fight is watched for its interrupt, ms. */
 const FIGHT_MS = 150_000;
-/** The ranked scene's map. */
-const RANKED_MAP = "broken-tower";
+/**
+ * The fight's music take after the raise, ms: the cut plays some 30 s of
+ * it from the `legacy` cut on, and the take's switch settles near 20 s in.
+ */
+const FIGHT_MUSIC_MS = 44_000;
+/** The menu's take, ms: the cut plays some 19 s of it, after its switch has settled. */
+const MENU_MUSIC_MS = 40_000;
+/** The Matches list's scroll, px a second, and how long it runs, ms. */
+const CLIMB_SPEED = 170;
+const CLIMB_MS = 6000;
 /** A shot is tried this often before the run fails (#3982). */
 const SCENE_TRIES = 5;
 /** @typedef {{ id: string, opener: { kind: string, plate?: { x: number, y: number } } }} GateDef */
@@ -279,8 +301,6 @@ async function serve() {
       ...process.env,
       VITE_VIBEWARS_TRANSPORT: "broadcast",
       VITE_VIBEWARS_SPLASH: "off",
-      // The ranked scene shows the end panel from the e2e fixture; the build is thrown away after.
-      VITE_VIBEWARS_SUMMARY_FIXTURE: "on",
     },
     detached: true,
   });
@@ -640,10 +660,12 @@ async function pageEvents(page) {
 }
 
 /**
- * The fight, and the cold open before it: the Gallery's raise, then a
- * fight watched until it has an interrupt. Frame-stepped (#4006), so the
- * video is smooth; the music is another, real-time run (`fightMusic`).
- * Retried: a match with no interrupt is no use to the cut.
+ * The fight (#4627, shots 3-6): after the Gallery's raise the player runs
+ * alone into the first clash near them, and the fight is watched on until
+ * an interrupt after it, and a little more (`fightPlan`). Frame-stepped
+ * (#4006), so the video is smooth; the music is another, real-time run
+ * (`fightMusic`). Retried: a take with no clash or no interrupt is no use
+ * to the cut.
  *
  * @param {import("@playwright/test").Browser} browser
  * @param {string} url
@@ -660,34 +682,37 @@ async function fight(browser, url) {
     step = "fight";
     // Heroes are held for the raise; Space takes the nearest foe on and keeps at it.
     await frame.steps(frames(20_000));
-    scene.marks.fightStart = scene.now();
+    const moved = scene.now();
+    scene.marks.fightStart = moved;
     await scene.page.keyboard.down("KeyW");
     await walk(scene.page, "KeyD", 3000, frame);
     await scene.page.keyboard.up("KeyW");
+    // Event times as `closeScene` writes them: seconds of the video.
+    const planned = async () => {
+      const { events } = await pageEvents(scene.page);
+      const timed = events.map((e) => ({ ...e, t: (e.t - frame.origin()) / 1000 }));
+      return fightPlan(timed, moved, Number.POSITIVE_INFINITY) !== undefined;
+    };
     let watched = 0;
-    let seen = await pageEvents(scene.page);
-    while (
-      watched < FIGHT_MS &&
-      Date.now() < deadline &&
-      !seen.events.some((e) => e.kind === "interrupted" && e.t > 0)
-    ) {
+    while (watched < FIGHT_MS && Date.now() < deadline && !(await planned())) {
       await scene.page.keyboard.press("Space");
       await frame.steps(frames(2000));
       watched += 2000;
-      seen = await pageEvents(scene.page);
     }
-    // A little more, so the cut has an aftermath.
-    await frame.steps(frames(6000));
-    seen = await pageEvents(scene.page);
-    const interrupted = seen.events.some((event) => event.kind === "interrupted");
+    const found = await planned();
+    // The interrupt's aftermath and the battle after it: `friends` ends 7 s past it.
+    await frame.steps(frames(10_000));
+    const seen = await pageEvents(scene.page);
     await closeScene(scene, "fight", seen.events, seen.timeOrigin);
-    if (interrupted) {
+    if (found) {
       await fightMusic(browser, url);
       return;
     }
-    console.error(`fight try ${String(attempt)}: no interrupt`);
+    console.error(
+      `fight try ${String(attempt)}: no clash near the player with an interrupt after it`,
+    );
   }
-  throw new Error(`no fight with an interrupt in ${String(FIGHT_TRIES)} tries`);
+  throw new Error(`no fight with a clash and an interrupt in ${String(FIGHT_TRIES)} tries`);
 }
 
 /**
@@ -704,7 +729,7 @@ async function fightMusic(browser, url) {
     await startMatch(scene.page, "wardens-gallery");
     step = "fight music";
     await sleep(20_000);
-    for (let i = 0; i < 8; i += 1) {
+    for (let played = 0; played < FIGHT_MUSIC_MS; played += 2000) {
       await scene.page.keyboard.press("Space");
       await sleep(2000);
     }
@@ -759,8 +784,9 @@ async function musicTake(page) {
 }
 
 /**
- * The build editor: a character with both professions and a full bar,
- * the template pasted, a skill's tooltip open.
+ * The Character Builder in action (#4627, shot 1, `marks.build`): a new
+ * Warrior's bar filled by dragging skills in from the library, Strength
+ * raised, a Monk secondary chosen, at a human pace so each change shows.
  *
  * @param {import("@playwright/test").Browser} browser
  * @param {string} url
@@ -769,35 +795,48 @@ async function editor(browser, url) {
   const scene = await openScene(browser, "editor", url);
   const { page } = scene;
   step = "editor";
-  await sleep(1500);
   await openRail(page, "Character Builder");
-  await sleep(800);
   await page.getByRole("button", { name: "new character" }).click();
-  await page.locator("input.editor-name").waitFor();
-  await sleep(1000);
-  scene.marks.paste = scene.now();
-  await paste(page, BUILD_CODE);
-  await page.locator(".toast", { hasText: "Imported" }).waitFor();
   await page.locator("input.editor-name").fill(NAME);
+  for (const group of ["Strength", "Tactics"]) {
+    await page.locator(".skill-library button.skill-group-header", { hasText: group }).click();
+  }
+  // The library's open groups, by id: a new secondary adds groups of its own.
+  const ids = await page
+    .locator(".skill-library .skill-box[data-skill-id]")
+    .evaluateAll((boxes) => boxes.map((box) => box.getAttribute("data-skill-id") ?? ""));
+  const skill = (/** @type {number} */ at) =>
+    page.locator(`.skill-library .skill-box[data-skill-id="${ids.at(at) ?? ""}"]`);
+  const slots = page.locator(".skill-bar-grid .skill-slot");
+  const strength = (/** @type {number} */ pip) =>
+    page.locator(
+      `.editor-attribute[aria-label="Strength"] .attribute-pip[data-pip="${String(pip)}"]`,
+    );
+  /** One move, then the pointer off what it touched, and a beat for the eye. */
+  const move = async (/** @type {() => Promise<void>} */ act) => {
+    await act();
+    await page.mouse.move(SIZE.width / 2, SIZE.height - 2);
+    await sleep(HUMAN_MS);
+  };
+  await settle(page);
+  await sleep(1000);
+  scene.marks.build = scene.now();
+  await move(() => skill(0).dragTo(slots.nth(0)));
+  await move(() => strength(8).click());
+  await move(() => skill(1).dragTo(slots.nth(1)));
+  await move(async () => {
+    await page.locator('.editor-profession[data-which="secondary"]').click();
+    await sleep(HUMAN_MS);
+    await page
+      .locator('.editor-profession-field:has(.editor-profession[data-which="secondary"])')
+      .locator('.profession-grid .profession-cell[data-profession="monk"]')
+      .click();
+  });
+  await move(() => strength(11).click());
+  await move(() => skill(-1).dragTo(slots.nth(2)));
   await sleep(1500);
-  await page.getByText("Fireball", { exact: true }).locator("visible=true").first().hover();
-  await page.locator(".skill-tip").first().waitFor();
-  await sleep(2500);
   const { events, timeOrigin } = await pageEvents(page);
   await closeScene(scene, "editor", events, timeOrigin);
-}
-
-/**
- * Wait out the pre-match hold: the countdown shows, then goes, and the
- * spawn bubble fades. What is filmed after this is the live match.
- *
- * @param {import("@playwright/test").Page} page
- */
-async function waitLive(page) {
-  const hold = page.locator(".hud-pre-match");
-  await hold.filter({ hasText: /Match starts in/ }).waitFor({ timeout: 90_000 });
-  await hold.waitFor({ state: "hidden", timeout: 90_000 });
-  await sleep(2500);
 }
 
 /**
@@ -990,125 +1029,197 @@ async function gateScene(browser, url) {
 }
 
 /**
- * Play with friends: a Hosted Game lobby, Copy invite link, a second
- * player in another page of the same browser context joining by it, then
- * both ready and the match starting. The guest's page is recorded too and ignored.
+ * Save `members` as characters, through the Character Builder as a player
+ * would: each a starter build of its profession, its code pasted, named.
+ * Ends on the Character Builder's list.
  *
- * @param {import("@playwright/test").Browser} browser
- * @param {string} url
+ * @param {import("@playwright/test").Page} page
+ * @param {readonly { name: string, primary: string }[]} members
  */
-async function friends(browser, url) {
-  const scene = await openScene(browser, "friends", url);
-  const { page, context } = scene;
-  step = "lobby";
-  await openRail(page, "Hosted Game");
-  // 1v1: a side of one each, so two players are a full match.
-  await page.getByRole("button", { name: "Smaller team" }).click();
-  await page.getByRole("button", { name: "Smaller team" }).click();
-  await sleep(1500);
-  scene.marks.copy = scene.now();
-  const lobby = page.locator("#topbar .topbar-lobby-button");
-  await lobby.click();
-  await page.locator("#topbar .lobby-window .topbar-lobby-open").click();
-  await page.locator("#topbar .lobby-window .lobby-copy").click();
-  await page.locator(".toast", { hasText: "Copied" }).waitFor();
-  const invite = await page.evaluate(() => navigator.clipboard.readText());
-  await sleep(1500);
-  await page.keyboard.press("Escape");
-  step = "guest joins";
-  const guest = await context.newPage();
-  guest.setDefaultTimeout(20_000);
-  await guest.goto(`${url}?capture`);
-  await guest.locator(".mode-rail").waitFor();
-  await guest.goto(invite);
-  await page.bringToFront();
-  scene.marks.joined = scene.now();
-  await page
-    .locator(".lobby-panel", { hasText: /Spectating:.+,/ })
-    .first()
-    .waitFor({ timeout: 60_000 }); // the join crosses a loaded runner: 20 s was not always enough (v0.14.0)
-  await sleep(1500);
-  step = "friends ready";
-  await guest.getByRole("button", { name: "join team 2" }).click();
-  await guest.getByRole("button", { name: "Ready", exact: true }).click();
-  await page.bringToFront();
-  await page.getByRole("button", { name: "join team 1" }).click();
-  await page.getByRole("button", { name: "Ready", exact: true }).click();
-  scene.marks.ready = scene.now();
-  // A DOM click on a disabled button does nothing: wait for both humans' ready to reach the host.
-  const start = page.getByRole("button", { name: "start match" });
-  await start.and(page.locator(":enabled")).waitFor({ timeout: 60_000 });
-  await liveClick(start);
-  // 1v1: each human is alone on a side, so each votes and takes the one seat.
-  // A page behind the other does not redraw: each is brought forward for its turn.
-  await guest.bringToFront();
-  await teamLobby(guest);
-  await page.bringToFront();
-  await teamLobby(page);
-  step = "friends match";
-  await page.locator("#viewport canvas:not(.compass)").waitFor({ timeout: 90_000 });
-  await page.locator(".hud-pre-match", { hasText: /Match starts in/ }).waitFor({ timeout: 90_000 });
-  scene.marks.countdown = scene.now();
-  await sleep(4000);
-  const { events, timeOrigin } = await pageEvents(page);
-  await closeScene(scene, "friends", events, timeOrigin);
+async function saveCharacters(page, members) {
+  await openRail(page, "Character Builder");
+  for (const { name, primary } of members) {
+    const build = STARTER_BUILDS.find(
+      (starter) => starter.primaryProfession === primary && starter.secondaryProfession,
+    );
+    const code = build === undefined ? undefined : encodeTemplateCode(build);
+    if (code?.ok !== true) {
+      throw new Error(`no starter build with a code for ${primary}`);
+    }
+    await page.getByRole("button", { name: "new character" }).click();
+    await page.locator("input.editor-name").waitFor();
+    await paste(page, code.code);
+    await page.locator(".toast", { hasText: "Imported" }).waitFor();
+    await page.locator("input.editor-name").fill(name);
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await page.locator(".screen-characters").waitFor();
+  }
 }
 
 /**
- * Ranked: the match end panel with its charts (the e2e fixture's fixed
- * summary), then a match with the character wearing what a top
- * player has earned, zoomed on the cape: the cosmetics' unlock facts are seeded into this
- * context's storage, as a fetched leaderboard would leave them.
+ * Park the pointer where it hovers nothing, and wait out any toast: no
+ * tooltip or toast in a shot (#4627, Q274).
+ *
+ * @param {import("@playwright/test").Page} page
+ */
+async function settle(page) {
+  await page.mouse.move(SIZE.width / 2, SIZE.height - 2);
+  await page.locator(".toast").waitFor({ state: "hidden" });
+  await page.locator(".skill-tip").waitFor({ state: "hidden" });
+}
+
+/**
+ * The Team Builder in action (#4627, shot 2): four characters saved
+ * first, then a new 4v4 Team Build whose slots fill one by one as each is
+ * dragged in (`marks.team`).
  *
  * @param {import("@playwright/test").Browser} browser
  * @param {string} url
  */
-async function ranked(browser, url) {
-  const scene = await openScene(browser, "ranked", url);
+async function team(browser, url) {
+  const scene = await openScene(browser, "team", url);
   const { page } = scene;
-  step = "end panel";
-  scene.marks.panel = scene.now();
-  await page.goto(`${url}?summary-fixture=win`);
-  await sleep(4500);
-  step = "seed cosmetics";
-  await page.evaluate(() => {
-    localStorage.setItem(
-      "vibewars.cosmetics",
-      JSON.stringify({
-        choice: {
-          aura: "aura-starlight",
-          trail: "trail-starlight",
-          swing: "swing-starlight",
-          emblemFrame: "emblem-frame-gilt",
-          frame: "frame-orchid",
-          title: "title-champion",
-        },
-        facts: { wins: 500, streak: 5, rank: 1 },
-      }),
-    );
-  });
-  await page.goto(`${url}?capture`);
-  await page.locator(".mode-rail").waitFor();
-  step = "match in the look";
-  await startMatch(page, RANKED_MAP);
-  await waitLive(page);
-  // Wheel in on the hero, the camera's centre, and walk: the cape is the subject.
-  await page.mouse.move(960, 540);
-  await page.mouse.wheel(0, -400);
-  await sleep(800);
-  scene.marks.cape = scene.now();
-  await walk(page, "KeyD", 3500);
+  step = "team characters";
+  await saveCharacters(page, TEAM);
+  step = "team builder";
+  await openRail(page, "Team Builder");
+  const size = page.locator(".mode-rail .mode-rail-size-value");
+  while ((await size.textContent())?.trim() !== "4v4") {
+    const smaller = Number((await size.textContent())?.trim().split("v")[0]) > 4;
+    await page.getByRole("button", { name: smaller ? "Smaller team" : "Larger team" }).click();
+  }
+  await page.getByRole("button", { name: "New team build", exact: true }).click();
+  await page.getByLabel("team name").fill("Stormveil Vanguard");
+  await page.getByRole("tab", { name: "My characters", exact: true }).click();
+  await settle(page);
+  await sleep(1000);
+  scene.marks.team = scene.now();
+  const rows = page.locator(".team-grid .team-row");
+  const names = page.locator(".team-grid .team-row-name");
+  for (const [seat, { name }] of TEAM.entries()) {
+    const pick = page.locator(".team-pick").filter({
+      has: page.locator(".team-pick-name").getByText(name, { exact: true }),
+    });
+    await pick.dragTo(rows.nth(seat));
+    await names.nth(seat).filter({ hasText: name }).waitFor();
+    await page.mouse.move(SIZE.width / 2, SIZE.height - 2);
+    await sleep(HUMAN_MS);
+  }
+  await sleep(1500);
   const { events, timeOrigin } = await pageEvents(page);
-  await closeScene(scene, "ranked", events, timeOrigin);
+  await closeScene(scene, "team", events, timeOrigin);
+}
+
+/**
+ * The Matches page scrolling down a long list of the player's matches
+ * (#4627, shot 7, `marks.scroll`). The list is seeded: the player key and
+ * `CLIMB_MATCHES` kept records of the current type (`climb.mjs`), in this
+ * scene's browser profile only. The page deletes a record it cannot
+ * parse, so a short list fails the scene.
+ *
+ * @param {import("@playwright/test").Browser} browser
+ * @param {string} url
+ */
+async function matches(browser, url) {
+  const scene = await openScene(browser, "matches", url);
+  const { page } = scene;
+  step = "seed matches";
+  // The page has opened its database by now: the store is there to fill.
+  await openRail(page, "Matches");
+  await page.evaluate(
+    async ({ secret, records }) => {
+      localStorage.setItem("vibewars.playerKey", secret);
+      const db = await /** @type {Promise<IDBDatabase>} */ (
+        new Promise((resolve, reject) => {
+          const open = globalThis.indexedDB.open("vibewars");
+          open.onsuccess = () => {
+            resolve(open.result);
+          };
+          open.onerror = () => {
+            reject(new Error(`the page's database: ${String(open.error)}`));
+          };
+        })
+      );
+      const tx = db.transaction("match-history", "readwrite");
+      for (const record of records) {
+        tx.objectStore("match-history").put(record, record.id);
+      }
+      await new Promise((resolve, reject) => {
+        tx.oncomplete = resolve;
+        tx.onerror = () => {
+          reject(new Error(`seeding the matches: ${String(tx.error)}`));
+        };
+      });
+      db.close();
+    },
+    { secret: CLIMB_SECRET, records: climbRecords(climbPubkey(), Date.now()) },
+  );
+  await page.reload();
+  await page.locator(".mode-rail").waitFor();
+  step = "my matches";
+  await openRail(page, "Matches");
+  await page.getByRole("button", { name: "My matches" }).click();
+  const rows = page.locator("ol.match-list > li.match-row");
+  await rows.nth(CLIMB_MATCHES - 1).waitFor({ state: "attached" });
+  const shown = await rows.count();
+  if (shown !== CLIMB_MATCHES) {
+    throw new Error(`My matches shows ${String(shown)} of ${String(CLIMB_MATCHES)} seeded`);
+  }
+  await settle(page);
+  await sleep(1000);
+  step = "climb";
+  scene.marks.scroll = scene.now();
+  const body = page.locator(".rail-body");
+  for (const delta of scrollSteps((CLIMB_SPEED * CLIMB_MS) / 1000, CLIMB_MS, 50)) {
+    await body.evaluate((element, by) => {
+      element.scrollTop += by;
+    }, delta);
+    await sleep(50);
+  }
+  const { events, timeOrigin } = await pageEvents(page);
+  await closeScene(scene, "matches", events, timeOrigin);
+}
+
+/**
+ * The menu's music (#4627): the calm before the battle, one take of the
+ * menu left idle, in real time. Its `musicSettled` mark goes into
+ * `menu-music.json`.
+ *
+ * @param {import("@playwright/test").Browser} browser
+ * @param {string} url
+ */
+async function menuMusic(browser, url) {
+  for (let attempt = 1; attempt <= FIGHT_TRIES; attempt += 1) {
+    const scene = await openScene(browser, "menu-music", url, "none");
+    step = "menu music";
+    await sleep(MENU_MUSIC_MS);
+    const music = await musicTake(scene.page);
+    const switches = await musicSwitches(scene.page);
+    await scene.context.close();
+    if (music !== undefined) {
+      fs.mkdirSync(OUT, { recursive: true });
+      fs.writeFileSync(path.join(OUT, "menu-music.webm"), Buffer.from(music.base64, "base64"));
+      const marks = { musicSettled: musicSettled(switches, music.startedAt) };
+      fs.writeFileSync(
+        path.join(OUT, "menu-music.json"),
+        JSON.stringify({ events: [], marks }, null, 1),
+      );
+      console.log(`menu music: settled at ${String(marks.musicSettled)} s`);
+      return;
+    }
+    console.error(`menu music try ${String(attempt)}: no music`);
+  }
+  throw new Error(`no menu music take in ${String(FIGHT_TRIES)} tries`);
 }
 
 /** The scenes by name; an `act-<name>` is made from `ACTIONS`. */
 /** @type {Record<string, (browser: import("@playwright/test").Browser, url: string) => Promise<void>>} */
 const SCENES = {
   fight,
+  "menu-music": menuMusic,
   editor,
-  friends,
-  ranked,
+  team,
+  matches,
   "act-gate": gateScene,
   ...Object.fromEntries(
     Object.entries(ACTIONS).map(([name, shot]) => [

@@ -298,3 +298,21 @@ export async function walkTo(page, stepper, target, done, limitMs, deadline) {
     }
   }
 }
+
+/**
+ * A steady scroll (#4627): `distance` px over `ms`, one whole-pixel step
+ * every `stepMs`, the remainder spread so the steps never differ by more
+ * than a pixel and add up to `distance`.
+ *
+ * @param {number} distance px
+ * @param {number} ms
+ * @param {number} stepMs
+ */
+export function scrollSteps(distance, ms, stepMs) {
+  const count = Math.max(1, Math.round(ms / stepMs));
+  const total = Math.round(distance);
+  return Array.from(
+    { length: count },
+    (_, i) => Math.floor((total * (i + 1)) / count) - Math.floor((total * i) / count),
+  );
+}

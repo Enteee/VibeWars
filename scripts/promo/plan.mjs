@@ -5,12 +5,15 @@
  */
 
 /**
- * @typedef {{ t: number, kind: string, skillId: string }} CaptureEvent  `t` in seconds of the video
+ * @typedef {{ t: number, kind: string, skillId: string, range?: number | null }} CaptureEvent  `t` in seconds of the video; `range` from the player to the target
  * @typedef {{ scene: string, from: number, to: number, speed: number }} Cut  a slice of a scene video, played at `speed`
  */
 
-/** What the fight scene looks for, in the order the storyboard shows it. */
-export const FIGHT_KINDS = ["interrupted", "resurrected", "invulnerable"];
+/** How near the player the first clash is, world units (#4627). */
+export const CLASH_RANGE = 400;
+/** The longest lone run before the clash, and the clash's own shot, seconds. */
+export const RUSH_SECONDS = 4.5;
+export const LEGACY_SECONDS = 3;
 
 /**
  * The first event of `kind` at or after `after`, or `undefined`.
@@ -24,35 +27,50 @@ export function firstOf(events, kind, after = 0) {
 }
 
 /**
- * The fight's cuts: a run-up at full speed, the event itself in slow
- * motion, then the aftermath, for each kind found. `interrupted` is the
- * one the music must land on, so the plan names its slow-mo cut `hit`.
- * Returns `undefined` when there is no interrupt, which the caller treats as a failed run.
+ * The fight video's shots (#4627), in cut order:
+ *
+ * - `rush`: the player's lone run, from their first move to the first
+ *   `damage` within `CLASH_RANGE` of them, at most `RUSH_SECONDS`;
+ * - `legacy`: that clash, `LEGACY_SECONDS`, where the music picks up;
+ * - `fight`: the first interrupt after it, the run-up at full speed, the
+ *   hit in slow motion, then its aftermath (6 s on the timeline);
+ * - `friends`: the battle going on after that, 4 s.
+ *
+ * Returns `undefined` when the take has no clash, no interrupt after it,
+ * or too little after the interrupt, which the caller treats as a failed run.
  *
  * @param {readonly CaptureEvent[]} events
+ * @param {number} moved seconds of the video the player first moved
  * @param {number} sceneSeconds length of the scene video
- * @returns {{ cuts: Cut[], hit: number } | undefined} `hit`: index of the interrupt's slow-mo cut
+ * @returns {{ rush: Cut, legacy: Cut, fight: Cut[], friends: Cut } | undefined}
  */
-export function fightCuts(events, sceneSeconds) {
-  const interrupt = firstOf(events, "interrupted", 2);
-  if (interrupt === undefined) {
+export function fightPlan(events, moved, sceneSeconds) {
+  const clash = events.find(
+    (event) =>
+      event.kind === "damage" &&
+      event.t >= moved &&
+      typeof event.range === "number" &&
+      event.range <= CLASH_RANGE,
+  );
+  if (clash === undefined) {
     return undefined;
   }
-  /** @type {Cut[]} */
-  const cuts = [
-    { scene: "fight", from: Math.max(0, interrupt.t - 2), to: interrupt.t - 0.4, speed: 1 },
-    { scene: "fight", from: interrupt.t - 0.4, to: interrupt.t + 0.6, speed: 0.5 },
-  ];
-  const hit = 1;
-  let after = interrupt.t + 0.6;
-  for (const kind of FIGHT_KINDS.slice(1)) {
-    const found = firstOf(events, kind, after);
-    if (found !== undefined && found.t + 1.5 < sceneSeconds) {
-      cuts.push({ scene: "fight", from: found.t - 1, to: found.t + 1.5, speed: 1 });
-      after = found.t + 1.5;
-    }
+  const legacyEnd = clash.t + LEGACY_SECONDS;
+  // The interrupt's run-up starts after the clash's shot: no frame twice.
+  const hit = firstOf(events, "interrupted", legacyEnd + 2);
+  if (hit === undefined || hit.t + 7 > sceneSeconds) {
+    return undefined;
   }
-  return { cuts, hit };
+  return {
+    rush: { scene: "rush", from: Math.max(moved, clash.t - RUSH_SECONDS), to: clash.t, speed: 1 },
+    legacy: { scene: "legacy", from: clash.t, to: legacyEnd, speed: 1 },
+    fight: [
+      { scene: "montage", from: hit.t - 2, to: hit.t - 0.4, speed: 1 },
+      { scene: "montage", from: hit.t - 0.4, to: hit.t + 0.6, speed: 0.5 },
+      { scene: "montage", from: hit.t + 0.6, to: hit.t + 3, speed: 1 },
+    ],
+    friends: { scene: "friends", from: hit.t + 3, to: hit.t + 7, speed: 1 },
+  };
 }
 
 /**
