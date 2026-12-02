@@ -257,6 +257,9 @@ function percentile(frames, p) {
   return NaN;
 }
 
+/** How long a loaded CI runner may take to redraw the lobby's maps after a size step (#4613). */
+const LOBBY_REDRAW_MS = 10_000;
+
 /**
  * Open the Hosted Game lobby and pick `mapId` as its map. The lobby offers
  * only the maps of the team size on the rail, so for a map the size shown
@@ -279,11 +282,15 @@ async function hostedMap(page, mapId) {
     while (!(await offered()) && (await arrow.isEnabled())) {
       await arrow.click();
       // The lobby takes the new size, and redraws its maps, a moment later.
-      await option.waitFor({ state: "attached", timeout: 2000 }).catch(() => undefined);
+      await option.waitFor({ state: "attached", timeout: LOBBY_REDRAW_MS }).catch(() => undefined);
     }
   }
   // The reference map is offered only by a build with VIBEWARS_BENCH_REFERENCE (#3255).
-  if (!(await offered())) {
+  const attached = await option
+    .waitFor({ state: "attached", timeout: LOBBY_REDRAW_MS })
+    .then(() => true)
+    .catch(() => false);
+  if (!attached) {
     throw new Error(`${mapId}: the lobby does not offer it, so this build cannot measure it`);
   }
   await select.selectOption(mapId);
