@@ -99,6 +99,114 @@ export async function cycleSkills(page, stepper) {
   await page.keyboard.press("Space");
 }
 
+/** The target rules a heal may be cast with on yourself, and on another ally. */
+const ON_SELF = new Set(["self", "single-ally", "single-any", "single-ally-not-spirit"]);
+const ON_OTHER = new Set([
+  "single-ally",
+  "single-other-ally",
+  "single-any",
+  "single-ally-not-spirit",
+]);
+
+/**
+ * What the HUD shows a player: the skill bar's skill ids by slot, slot 1
+ * first and "" for an empty slot, and the party window's living members
+ * with their health in percent.
+ *
+ * @param {import("@playwright/test").Page} page
+ * @returns {Promise<{ slots: string[], members: { id: string, self: boolean, health: number }[] }>}
+ */
+export async function readHud(page) {
+  const slots = await page
+    .locator(".hud-skills .hud-skill")
+    .evaluateAll((all) => all.map((slot) => slot.getAttribute("data-skill-id") ?? ""));
+  const members = await page.locator(".party-row:not(.is-dead)").evaluateAll((all) =>
+    all.map((row) => ({
+      id: row.getAttribute("data-member") ?? "",
+      self: row.classList.contains("is-self"),
+      health: Number.parseFloat(row.querySelector(".party-health-percent")?.textContent ?? ""),
+    })),
+  );
+  return { slots, members };
+}
+
+/**
+ * What a heal effect may say and still land on any hurt target: its
+ * amount and how that is scaled. Any other field is a precondition, as
+ * Restore Condition's `perRemoved` (no condition removed: no heal), or is
+ * one this list has not met yet, so the heal does not count.
+ */
+const PLAIN_HEAL = new Set([
+  "kind",
+  "amount",
+  "received",
+  "recipient",
+  "per",
+  "divineFavorBonus",
+  "perAlly",
+  "ofCasterHealth",
+]);
+
+/**
+ * A skill's target rule when it heals whoever it targets on every use
+ * (#4373), undefined otherwise: the heal is one of its own effects, not
+ * under an `if` or a trigger, goes to the target (or to the caster, for a
+ * skill on self), and asks nothing of the target, the caster or a corpse.
+ *
+ * @param {{ target: string, corpse: unknown, activationWhile?: unknown, effects: readonly object[] } | undefined} skill
+ */
+export function healTarget(skill) {
+  if (skill === undefined || skill.corpse !== undefined || skill.activationWhile !== undefined) {
+    return undefined;
+  }
+  const lands = skill.effects.some((effect) => {
+    const fields = /** @type {Record<string, unknown>} */ (effect);
+    return (
+      fields.kind === "heal" &&
+      (fields.recipient === undefined ||
+        (fields.recipient === "caster" && skill.target === "self")) &&
+      Object.keys(fields).every((key) => PLAIN_HEAL.has(key))
+    );
+  });
+  return lands ? skill.target : undefined;
+}
+
+/**
+ * Heal whoever in the party is hurt (#4373): the member with the least
+ * health is targeted by a click on their party row, as a player would,
+ * and every heal on the bar that can land on them goes off. Never Tab,
+ * which takes a foe.
+ *
+ * @param {import("@playwright/test").Page} page
+ * @param {Steps} stepper
+ * @param {(skillId: string) => string | undefined} healRule  a heal's target rule; undefined for any other skill
+ * @returns {Promise<string>}  what it did, for the try's log
+ */
+export async function healHurt(page, stepper, healRule) {
+  const hud = await readHud(page);
+  const heals = hud.slots.flatMap((id, i) => {
+    const rule = healRule(id);
+    return rule === undefined ? [] : [{ slot: i + 1, rule }];
+  });
+  if (heals.length === 0) {
+    return "no heal on the bar";
+  }
+  const hurt = hud.members
+    .filter((member) => member.health < 100)
+    .sort((a, b) => a.health - b.health)[0];
+  if (hurt === undefined) {
+    return "nobody hurt";
+  }
+  // Dispatched: the stepped clock holds the frames Playwright's actionability check waits for.
+  await page.locator(`.party-row[data-member="${hurt.id}"]`).dispatchEvent("click");
+  const fits = hurt.self ? ON_SELF : ON_OTHER;
+  for (const heal of heals.filter((h) => fits.has(h.rule))) {
+    await page.keyboard.press(`Digit${String(heal.slot)}`);
+    await stepper.steps(frames(250));
+  }
+  return hurt.self ? "healed self" : "healed an ally";
+}
+
 /**
  * Walk forward for `ms` (W is toward the cursor, held at the centre).
  *
