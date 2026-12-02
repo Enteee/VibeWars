@@ -34,6 +34,7 @@ import {
   cycleSkills,
   describeTry,
   healHurt,
+  healTarget,
   readHud,
   waitEvent,
   walkTo,
@@ -105,15 +106,13 @@ function sceneBudget(id) {
 const ACTION_MS = 35_000;
 /** @typedef {{ kind: string, skillId: string, own: boolean }} Combat */
 /**
- * A heal skill's target rule (#4373); undefined for a skill that heals nobody.
+ * A heal skill's target rule (#4373); undefined for a skill that does not
+ * heal its target on every use.
  *
  * @param {string} skillId
  */
 function healRule(skillId) {
-  const skill = getSkill(skillId);
-  return skill !== undefined && JSON.stringify(skill.effects).includes('"kind":"heal"')
-    ? skill.target
-    : undefined;
+  return healTarget(getSkill(skillId));
 }
 /** @typedef {import("./actions.mjs").Steps} Steps */
 /** @type {(page: import("@playwright/test").Page, stepper: Steps) => Promise<string>} */
@@ -123,9 +122,9 @@ const castAll = async (page, stepper) => {
 };
 /**
  * The action shots: the map, the seat taken, what the player presses
- * between waits (it says what it did, for the try's log), and the event
- * that starts each.
- * @type {Record<string, { map: string, seat: RegExp, play: typeof castAll, wanted: (event: Combat) => boolean }>}
+ * between waits (it says what it did, for the try's log), the event
+ * that starts each, and whether the seat's bar can make it at all.
+ * @type {Record<string, { map: string, seat: RegExp, play: typeof castAll, wanted: (event: Combat) => boolean, can: (bar: string[]) => boolean }>}
  */
 const ACTIONS = {
   cast: {
@@ -133,18 +132,22 @@ const ACTIONS = {
     seat: CASTER_SEAT,
     play: castAll,
     wanted: (e) => e.own && e.kind === "damage" && e.skillId !== "",
+    can: () => true,
   },
   heal: {
     map: "ember-pits",
     seat: HEALER_SEAT,
     play: (page, stepper) => healHurt(page, stepper, healRule),
     wanted: (e) => e.own && e.kind === "heal" && e.skillId !== "",
+    // A drawn bar may hold no heal that lands: no wait would show one.
+    can: (bar) => bar.some((skillId) => healRule(skillId) !== undefined),
   },
   ramp: {
     map: "broken-tower",
     seat: CASTER_SEAT,
     play: castAll,
     wanted: (e) => e.own && e.kind === "damage",
+    can: () => true,
   },
 };
 
@@ -801,6 +804,12 @@ async function actionScene(browser, url, name, shot) {
     console.log(
       `${id} try ${String(attempt)}: bar ${JSON.stringify(bar)}, heals ${JSON.stringify(heals)}`,
     );
+    if (!shot.can(bar)) {
+      console.error(`${id} try ${String(attempt)}: the bar cannot make the shot`);
+      await scene.context.close();
+      fs.rmSync(scene.dir, { recursive: true, force: true });
+      continue;
+    }
     /** @type {Record<string, number>} */
     const played = {};
     const hit = await waitEvent(

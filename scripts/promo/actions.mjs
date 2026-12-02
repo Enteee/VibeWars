@@ -131,6 +131,47 @@ export async function readHud(page) {
 }
 
 /**
+ * What a heal effect may say and still land on any hurt target: its
+ * amount and how that is scaled. Any other field is a precondition, as
+ * Restore Condition's `perRemoved` (no condition removed: no heal), or is
+ * one this list has not met yet, so the heal does not count.
+ */
+const PLAIN_HEAL = new Set([
+  "kind",
+  "amount",
+  "received",
+  "recipient",
+  "per",
+  "divineFavorBonus",
+  "perAlly",
+  "ofCasterHealth",
+]);
+
+/**
+ * A skill's target rule when it heals whoever it targets on every use
+ * (#4373), undefined otherwise: the heal is one of its own effects, not
+ * under an `if` or a trigger, goes to the target (or to the caster, for a
+ * skill on self), and asks nothing of the target, the caster or a corpse.
+ *
+ * @param {{ target: string, corpse: unknown, activationWhile?: unknown, effects: readonly object[] } | undefined} skill
+ */
+export function healTarget(skill) {
+  if (skill === undefined || skill.corpse !== undefined || skill.activationWhile !== undefined) {
+    return undefined;
+  }
+  const lands = skill.effects.some((effect) => {
+    const fields = /** @type {Record<string, unknown>} */ (effect);
+    return (
+      fields.kind === "heal" &&
+      (fields.recipient === undefined ||
+        (fields.recipient === "caster" && skill.target === "self")) &&
+      Object.keys(fields).every((key) => PLAIN_HEAL.has(key))
+    );
+  });
+  return lands ? skill.target : undefined;
+}
+
+/**
  * Heal whoever in the party is hurt (#4373): the member with the least
  * health is targeted by a click on their party row, as a player would,
  * and every heal on the bar that can land on them goes off. Never Tab,

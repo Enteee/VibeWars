@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { healHurt, waitEvent, walkTo } from "./actions.mjs";
+import { getSkill } from "../../packages/game-core/src/index.ts";
+import { healHurt, healTarget, waitEvent, walkTo } from "./actions.mjs";
 
 const FPS = 20;
 /** The player's speed, units per second: about what the game gives a walking character. */
@@ -163,5 +164,24 @@ describe("healHurt (#4373)", () => {
     const none = hud(["bolt"], [{ id: "me", self: true, health: 10 }]);
     expect(await healHurt(none.page, none.stepper, healRule)).toBe("no heal on the bar");
     expect([...full.done, ...none.done]).toEqual([]);
+  });
+});
+
+describe("healTarget", () => {
+  /** @param {string} id */
+  const rule = (id) => healTarget(getSkill(id));
+
+  it("counts a heal that lands on its target on every use", () => {
+    expect(rule("monk.orison-of-healing")).toBe("single-ally");
+    expect(rule("monk.heal-other")).toBe("single-other-ally");
+  });
+
+  it("does not count a heal per condition removed: without one it heals nobody", () => {
+    expect(rule("monk.restore-condition")).toBeUndefined();
+  });
+
+  it("does not count a skill that heals nobody", () => {
+    expect(rule("monk.smite")).toBeUndefined();
+    expect(healTarget(undefined)).toBeUndefined();
   });
 });
