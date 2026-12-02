@@ -295,7 +295,7 @@ describe("badGroundTutor (#3310)", () => {
   const badGround = (world: ReturnType<typeof canyonWorld>) =>
     world.zones.filter(({ id }) => id.startsWith("bad-ground-"));
 
-  it("puts the mark past the mire, in no zone, the straight way to it through the mud", () => {
+  it("puts the way back in past the mire, in no zone, the straight way to it through the mud", () => {
     const world = canyonWorld("canyon-test", build, build);
     const zones = badGround(world);
     expect(zones.map(({ kind }) => kind).sort()).toEqual(["mire", "molten"]);
@@ -304,18 +304,54 @@ describe("badGroundTutor (#3310)", () => {
       throw new Error("no mire");
     }
     for (const zone of world.zones) {
-      expect(pointInPolygon(BAD_GROUND.mark, zone.polygon)).toBe(false);
+      expect(pointInPolygon(BAD_GROUND.beyond, zone.polygon)).toBe(false);
       expect(pointInPolygon(BAD_GROUND.start, zone.polygon)).toBe(false);
     }
-    const { start, mark } = BAD_GROUND;
+    const { start, beyond } = BAD_GROUND;
     const through = Array.from({ length: 21 }, (_, k) => ({
-      x: start.x + ((mark.x - start.x) * k) / 20,
-      y: start.y + ((mark.y - start.y) * k) / 20,
+      x: start.x + ((beyond.x - start.x) * k) / 20,
+      y: start.y + ((beyond.y - start.y) * k) / 20,
     })).some((point) => pointInPolygon(point, mire.polygon));
     expect(through).toBe(true);
   });
 
-  it("walks the tutor round the bad ground, never into it, to wait beside the mark", () => {
+  it("ends station 7 in the trail's full width past the bad ground, clear of every zone (#4587)", () => {
+    const world = canyonWorld("canyon-test", build, build);
+    const { past, beyond, start, tutorRoute } = BAD_GROUND;
+    if (past.kind !== "rect") {
+      throw new Error("station 7's area is a rect");
+    }
+    expect(pointInShape(beyond, past)).toBe(true);
+    expect(pointInShape(start, past)).toBe(false);
+    expect(pointInShape(tutorRoute[tutorRoute.length - 1] ?? start, past)).toBe(true);
+    // Wall to wall: a step past either side is off the map.
+    const bounds = TUTORIAL_CANYON.bounds;
+    if (bounds.kind !== "outline") {
+      throw new Error("the canyon has an outline");
+    }
+    const outline = { kind: "polygon", points: bounds.outline } as const;
+    expect(pointInShape(vec2(past.x + 1, beyond.y), outline)).toBe(true);
+    expect(pointInShape(vec2(past.x - 1, beyond.y), outline)).toBe(false);
+    expect(pointInShape(vec2(past.x + past.width - 1, beyond.y), outline)).toBe(true);
+    expect(pointInShape(vec2(past.x + past.width + 1, beyond.y), outline)).toBe(false);
+    const corners = [
+      vec2(past.x, past.y),
+      vec2(past.x + past.width, past.y),
+      vec2(past.x, past.y + past.height),
+      vec2(past.x + past.width, past.y + past.height),
+    ];
+    for (const zone of world.zones) {
+      for (const corner of corners) {
+        expect(pointInPolygon(corner, zone.polygon), zone.id).toBe(false);
+      }
+      expect(
+        zone.polygon.filter((point) => pointInShape(point, past)),
+        zone.id,
+      ).toEqual([]);
+    }
+  });
+
+  it("walks the tutor round the bad ground, never into it, to wait past it", () => {
     const world = pastTheWall();
     const { simulation } = world;
     const zones = badGround(world);
@@ -327,7 +363,7 @@ describe("badGroundTutor (#3310)", () => {
       }
       return found;
     };
-    const waiting = BAD_GROUND.tutorRoute[BAD_GROUND.tutorRoute.length - 1] ?? BAD_GROUND.mark;
+    const waiting = BAD_GROUND.tutorRoute[BAD_GROUND.tutorRoute.length - 1] ?? BAD_GROUND.beyond;
     const away = (): number =>
       Math.hypot(body().position.x - waiting.x, body().position.y - waiting.y);
     for (let elapsed = 0; elapsed < 60; elapsed += TICK) {

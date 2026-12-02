@@ -48,7 +48,6 @@ import {
   chamberTutor,
   relicStep,
   CRACKED_WALL,
-  DODGE_MARK,
   JUNCTION,
   LEDGE,
   RAT_POCKET,
@@ -323,7 +322,6 @@ export async function startTutorialSession(
   let tutorSent = false;
   let swapping = false;
   let rockfallDodges = 0;
-  let wallTargeted = false;
   let atWall: WallTutor | undefined;
   // Station 6's (#3303), read only while it runs: once true, they stay true.
   let tutorTargeted = false;
@@ -512,10 +510,10 @@ export async function startTutorialSession(
     walkStation(mark, ground),
     lookStation(teleporter),
     stepInStation(teleporter, ground),
-    dodgeStation(DODGE_MARK.position, DODGE_MARK.layer),
-    breakWallStation(CRACKED_WALL.face, CRACKED_WALL.maxHealth),
+    dodgeStation(TUTOR_ID),
+    breakWallStation(CRACKED_WALL.maxHealth),
     healStation(TUTOR_ID, TUTORIAL_HEAL_SLOT),
-    badGroundStation(BAD_GROUND.mark, BAD_GROUND.layer),
+    badGroundStation(BAD_GROUND.past, BAD_GROUND.layer),
     ratsStation(
       RAT_POCKET.pocket,
       { runner: RAT_POCKET.rats[0].id, big: RAT_POCKET.rats[1].id },
@@ -688,7 +686,6 @@ export async function startTutorialSession(
       stage.name === "canyon"
         ? world.breakables.find(({ id }) => id === CRACKED_WALL.id)?.health
         : undefined;
-    wallTargeted ||= wallHealth !== undefined && self?.targetId === CRACKED_WALL.targetId;
     const bridgeTargetHealth =
       stage.name === "canyon"
         ? world.breakables.find(({ id }) => id === BRIDGE.targetBreakable)?.health
@@ -750,11 +747,11 @@ export async function startTutorialSession(
           self: self.position,
           selfLayer: self.layer,
           tutor: tutor.position,
+          tutorLayer: tutor.layer,
           inView,
           rockfallDodges,
           hitBy: tally?.hit === true ? "rockfall" : undefined,
           wallHealth,
-          wallTargeted,
           bridgeTargetHealth,
           relic: stage.name === "canyon" ? relic : undefined,
           backDoorOpen: stage.name === "canyon" && world.gates[BACK_DOOR.gate]?.open === true,

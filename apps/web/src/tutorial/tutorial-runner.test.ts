@@ -37,11 +37,11 @@ import {
 const MARK = vec2(200, 100);
 const CAMERA = {
   selfLayer: 0,
+  tutorLayer: 0,
   inView: () => false,
   rockfallDodges: 0,
   hitBy: undefined,
   wallHealth: undefined,
-  wallTargeted: false,
   bridgeTargetHealth: undefined,
   relic: undefined,
   backDoorOpen: false,
@@ -181,8 +181,14 @@ describe("the tutorial runner", () => {
   it("runs walk, look around and step in, swaps to the canyon once, dodges, breaks the wall, heals the tutor, crosses the bad ground, kills the rats, climbs the ledge, goes through the tunnel, calls a rat, pings an arm of the junction, goes through the mist gate and finishes (#3247, #3302, #3303, #3310, #3316, #3323, #3326, #3331, #3332, #3334, #3792)", () => {
     const pad = vec2(200, -900);
     const goal = vec2(2850, 1800);
-    const face = vec2(3480, 1800);
     const across = vec2(6900, 720);
+    const past = {
+      kind: "rect",
+      x: across.x - 300,
+      y: across.y - 80,
+      width: 600,
+      height: 160,
+    } as const;
     const pocket = vec2(5200, 2100);
     const ledge = { kind: "rect", x: 3290, y: 1800, width: 620, height: 180 } as const;
     const stairs = { kind: "rect", x: 3890, y: 1800, width: 140, height: 180 } as const;
@@ -213,10 +219,10 @@ describe("the tutorial runner", () => {
         walkStation(MARK, 0),
         lookStation(pad),
         stepInStation(pad, 0),
-        dodgeStation(goal, 0),
-        breakWallStation(face, 400),
+        dodgeStation("tutor"),
+        breakWallStation(400),
         healStation("tutor", 7),
-        badGroundStation(across, 0),
+        badGroundStation(past, 0),
         ratsStation(pocket, { runner: "rat-1", big: "rat-2" }, bar),
         climbStation(ledge, stairs, 2, 1),
         tunnelStation(tunnel, 0, 1, pastTunnel),
@@ -229,8 +235,8 @@ describe("the tutorial runner", () => {
       label,
     );
     const looked = { ...ON_MARK, inView: () => true };
-    const dodged = { ...looked, self: goal, rockfallDodges: DODGES_NEEDED };
-    const broken = { ...dodged, wallHealth: 0, wallTargeted: true };
+    const dodged = { ...looked, self: goal, tutor: goal, rockfallDodges: DODGES_NEEDED };
+    const broken = { ...dodged, wallHealth: 0 };
     const healed = { tutorHit: true, tutorTargeted: true, energySpent: true, healedTutor: true };
     const rats: TutorialView = {
       ...broken,
@@ -261,9 +267,9 @@ describe("the tutorial runner", () => {
       [{ ...dodged, rockfallDodges: DODGES_NEEDED - 1 }, 4_000 + 3 * PRAISE_MS],
       [dodged, 5_000 + 3 * PRAISE_MS],
       [{ ...dodged, wallHealth: 400 }, 5_000 + 4 * PRAISE_MS],
-      [{ ...dodged, wallHealth: 400, wallTargeted: true }, 6_000 + 4 * PRAISE_MS],
-      [{ ...dodged, wallHealth: 380, wallTargeted: true }, 7_000 + 4 * PRAISE_MS],
-      [{ ...dodged, wallHealth: 0, wallTargeted: true }, 8_000 + 4 * PRAISE_MS],
+      [{ ...dodged, wallHealth: 400 }, 6_000 + 4 * PRAISE_MS],
+      [{ ...dodged, wallHealth: 380 }, 7_000 + 4 * PRAISE_MS],
+      [{ ...dodged, wallHealth: 0 }, 8_000 + 4 * PRAISE_MS],
       [{ ...broken }, 8_000 + 5 * PRAISE_MS],
       [{ ...broken, tutorHit: true }, 8_000 + 5 * PRAISE_MS + ASIDE_MS],
       [{ ...broken, tutorHit: true, tutorTargeted: true }, 9_000 + 5 * PRAISE_MS + ASIDE_MS],
@@ -396,10 +402,10 @@ describe("the tutorial runner", () => {
       { kind: "hud", element: skillSlot(2) },
       { kind: "ground", at: pocket },
     ]);
-    // The mark past the bad ground, then the effects monitor while the mud's status lasts.
+    // Nothing on the ground past the bad ground (#4587), the effects monitor while the mud's status lasts.
     expect(beats.slice(18, 20).map((beat) => [beat.highlight, beat.mark])).toEqual([
-      [{ kind: "ground", at: across }, undefined],
-      [{ kind: "hud", element: EFFECTS_MONITOR }, across],
+      [undefined, undefined],
+      [{ kind: "hud", element: EFFECTS_MONITOR }, undefined],
     ]);
     // The tutor's party row pulses until it is targeted, then the heal's slot.
     expect(beats.slice(13, 17).map((beat) => beat.highlight)).toEqual([
@@ -409,10 +415,10 @@ describe("the tutorial runner", () => {
       { kind: "hud", element: skillSlot(7) },
     ]);
     expect(beats[13]?.say?.keys).toEqual(["Digit8"]);
-    // The frame pulses throughout; the mark by the wall stands until it is targeted.
+    // The frame pulses throughout, with no mark by the wall (#4587).
     expect(beats[9]?.highlight).toEqual({ kind: "hud", element: ".hud-target" });
     expect(beats.slice(9, 12).map((beat) => [beat.highlight?.kind, beat.mark])).toEqual([
-      ["hud", face],
+      ["hud", undefined],
       ["hud", undefined],
       ["hud", undefined],
     ]);
@@ -426,7 +432,8 @@ describe("the tutorial runner", () => {
       "heal",
     ]);
     expect(beats[4]?.highlight).toEqual({ kind: "ground", at: pad });
-    expect(beats[6]?.highlight).toEqual({ kind: "ground", at: goal });
+    // Nothing glows on the boulder run (#4587).
+    expect(beats[6]?.highlight).toBeUndefined();
     // The world turns once, under the step in's praise, and stays turned.
     expect(beats.map((beat) => beat.world)).toEqual([
       ...Array<string>(5).fill("battlefield"),
@@ -436,9 +443,8 @@ describe("the tutorial runner", () => {
   });
 
   it("says a station's reaction once, then no more hints until it is done (#3302)", () => {
-    const face = vec2(3480, 1800);
     const runner = createTutorialRunner(
-      [breakWallStation(face, 700)],
+      [breakWallStation(700)],
       () => KEYMAP_PRESETS.classic,
       0,
       label,
@@ -446,7 +452,6 @@ describe("the tutorial runner", () => {
     const wall = (wallHealth: number): TutorialView => ({
       ...AWAY,
       wallHealth,
-      wallTargeted: true,
     });
     const said = [
       runner.tick(wall(700), 0),
@@ -494,7 +499,12 @@ describe("the tutorial runner", () => {
 
   it("says two asides true on the same tick in turn, each standing ASIDE_MS (#3310)", () => {
     const runner = createTutorialRunner(
-      [badGroundStation(MARK, 0)],
+      [
+        badGroundStation(
+          { kind: "rect", x: MARK.x - 50, y: MARK.y - 50, width: 100, height: 100 },
+          0,
+        ),
+      ],
       () => KEYMAP_PRESETS.classic,
       0,
       label,
@@ -554,9 +564,8 @@ describe("the tutorial runner", () => {
   });
 
   it("reacts to a hit once in HIT_REPEAT_MS, and only at a station with a hit line (#3247)", () => {
-    const goal = vec2(2850, 1800);
     const runner = createTutorialRunner(
-      [dodgeStation(goal, 0)],
+      [dodgeStation("tutor")],
       () => KEYMAP_PRESETS.classic,
       0,
       label,
