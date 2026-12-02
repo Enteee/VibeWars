@@ -42,7 +42,7 @@ function follower(id: string, spawn: Vec2, behaviour = FOLLOW): ParticipantSpec 
     creature: {
       ownerId: undefined,
       kind: "minion",
-      look: "undead",
+      look: "bone-minion",
       name: id,
       expiresInSeconds: Number.POSITIVE_INFINITY,
       ageSeconds: 0,
