@@ -377,6 +377,32 @@ describe("the tutorial canyon (#3245)", () => {
     ).toBeLessThanOrEqual(4);
   });
 
+  it("spans the corridor with the high ground, a ramp up onto it and a low entry under it (#4591)", () => {
+    const map = CANYON;
+    const ledge = map.decks.find(({ id }) => id === "ledge");
+    const ramp = map.transitions.find(({ id }) => id === "ledge-ramp");
+    if (ledge?.footprint.kind !== "rect" || ramp?.area.kind !== "rect") throw new Error("no ledge");
+    expect(ramp).toMatchObject({ look: "ramp", from: map.groundLayer, to: ledge.layer });
+    const { x, y, width, height } = ledge.footprint;
+    // Wall to wall: no ground beside the deck to walk round it by.
+    expect([y, y + height]).toEqual([1800, 2400]);
+    const middle = { x: x + width / 2, y: y + height / 2 };
+    const east = ramp.area.x + ramp.area.width + 150;
+    // Up the ramp, from the trail east of it, onto the deck; with no ramp, no way up.
+    const up = { x: east, y: ramp.area.y + ramp.area.height / 2 };
+    expect(layeredFinder(map, RADIUS).find(up, map.groundLayer, middle, ledge.layer)).toBeDefined();
+    const rampless = { ...map, transitions: map.transitions.filter((each) => each !== ramp) };
+    expect(
+      layeredFinder(rampless, RADIUS).find(up, map.groundLayer, middle, ledge.layer),
+    ).toBeUndefined();
+    // In by the low entry beside it, under the deck's middle, on the ground all the way.
+    const low = { x: east, y: (ramp.area.y + ramp.area.height + y + height) / 2 };
+    const under = { x: middle.x, y: low.y };
+    const route = layeredFinder(map, RADIUS).find(low, map.groundLayer, under, map.groundLayer);
+    expect(route).toBeDefined();
+    expect(route?.every(({ layer }) => layer === map.groundLayer)).toBe(true);
+  });
+
   it("runs its lava streams in rock, a body's radius and more from anywhere a body stands", () => {
     const map = CANYON;
     {

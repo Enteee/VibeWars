@@ -212,7 +212,7 @@
         "x": 3290,
         "y": 1800,
         "width": 620,
-        "height": 180
+        "height": 600
       },
       "look": "ledge",
       "switched": null
@@ -221,34 +221,22 @@
   "overhangs": [],
   "transitions": [
     {
-      "id": "ledge-steps",
+      "id": "ledge-ramp",
       "from": 1,
       "to": 2,
       "area": {
         "kind": "rect",
-        "x": 3890,
+        "x": 3910,
         "y": 1800,
         "width": 140,
-        "height": 180
+        "height": 240
       },
       "uphill": "w",
-      "look": "stairs",
+      "look": "ramp",
       "lift": null
     }
   ],
-  "dropOffs": [
-    {
-      "layer": 2,
-      "from": {
-        "x": 3300,
-        "y": 1980
-      },
-      "to": {
-        "x": 3880,
-        "y": 1980
-      }
-    }
-  ],
+  "dropOffs": [],
   "walls": [
     {
       "kind": "rect",
@@ -995,35 +983,35 @@
         "points": [
           {
             "x": 3794,
-            "y": 2150
+            "y": 2270
           },
           {
             "x": 3680,
-            "y": 2220
+            "y": 2340
           },
           {
             "x": 3520,
-            "y": 2220
+            "y": 2340
           },
           {
             "x": 3406,
-            "y": 2150
+            "y": 2270
           },
           {
             "x": 3406,
-            "y": 2050
+            "y": 2170
           },
           {
             "x": 3520,
-            "y": 1980
+            "y": 2100
           },
           {
             "x": 3680,
-            "y": 1980
+            "y": 2100
           },
           {
             "x": 3794,
-            "y": 2050
+            "y": 2170
           }
         ]
       }
