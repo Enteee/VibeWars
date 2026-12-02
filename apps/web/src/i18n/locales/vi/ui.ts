@@ -1627,7 +1627,7 @@ export default {
   "tutorial.look.hint": "Kéo khung nhìn về phía bắc. Tìm cổng dịch chuyển!",
   "tutorial.look.how": "Giữ nút phải và kéo để nhìn quanh.",
   "tutorial.look.intro":
-    "Có lẽ cổng dịch chuyển này đưa ta vòng qua chiến trường. Nhìn về phía bắc!",
+    "Cuộc chiến này không bao giờ dứt. Một cổng dịch chuyển ở phía bắc có thể đưa ta vòng qua chiến trường. Nhìn về phía bắc!",
   "tutorial.look.praise": "Nó đây rồi! Đường vòng qua trận chiến của ta.",
   "tutorial.offer": "Mới đến? Người hướng dẫn sẽ chỉ bạn những điều cơ bản.",
   "tutorial.offerTitle": "Lần đầu?",
@@ -1673,10 +1673,6 @@ export default {
   "tutorial.touch.wallHow": "Chạm vào bức tường, rồi chạm lần nữa để đánh.",
   "tutorial.touch.wallIntro": "Một bức tường chắn lối. Chạm vào nó, rồi đánh.",
   "tutorial.tutor": "Người hướng dẫn",
-  "tutorial.walk.hint": "Đằng này! Bước lên dấu phát sáng.",
-  "tutorial.walk.how": "Nhấp chuột trái xuống đất, hoặc đi bằng {keys}.",
-  "tutorial.walk.intro": "Cuộc chiến này không bao giờ dứt. Đi cùng tôi; tôi có ý này.",
-  "tutorial.walk.praise": "Bước đi đẹp! Bạn có năng khiếu.",
   "tutorial.wall.firstHit": "Đó! Nó nứt rồi. Tiếp tục.",
   "tutorial.wall.hint": "Nhấp chuột phải vào bức tường trước, rồi đánh nó.",
   "tutorial.wall.how":

@@ -1730,7 +1730,7 @@ export default {
   "tutorial.look.hint": "Sleep het beeld naar het noorden. Vind de teleporter!",
   "tutorial.look.how": "Houd de rechterknop vast en sleep om rond te kijken.",
   "tutorial.look.intro":
-    "Misschien brengt deze teleporter ons om het slagveld heen. Kijk naar het noorden!",
+    "Deze oorlog eindigt nooit. Een teleporter in het noorden kan ons om het slagveld heen brengen. Kijk naar het noorden!",
   "tutorial.look.praise": "Daar is hij! Onze weg om het gevecht heen.",
   "tutorial.offer": "Nieuw hier? Je leraar laat je de basis zien.",
   "tutorial.offerTitle": "Eerste keer?",
@@ -1778,10 +1778,6 @@ export default {
   "tutorial.touch.wallHow": "Tik op de muur en tik nog eens om erop te slaan.",
   "tutorial.touch.wallIntro": "Een muur verspert het pad. Tik erop en sla erop.",
   "tutorial.tutor": "Leraar",
-  "tutorial.walk.hint": "Hierheen! Stap op de gloeiende markering.",
-  "tutorial.walk.how": "Klik links op de grond, of loop met {keys}.",
-  "tutorial.walk.intro": "Deze oorlog eindigt nooit. Loop met me mee; ik heb een idee.",
-  "tutorial.walk.praise": "Mooie pas! Je bent een natuurtalent.",
   "tutorial.wall.firstHit": "Daar! Hij barst. Ga door.",
   "tutorial.wall.hint": "Rechtsklik eerst op de muur, sla er dan op.",
   "tutorial.wall.how":

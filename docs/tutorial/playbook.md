@@ -34,32 +34,36 @@ real HUD is the authority.
 
 ## Part A: the battlefield
 
-## 1. Walk
+## 1. Beside the tutor
 
-![Station 1: the tutor and a glowing mark, a cursor ring](img/1-walk.png)
+![The start: the player right beside the tutor, standing still](img/1-start.png)
 
-- The tutor walks over: "This war never ends. Walk with me; I have an idea."
-- **Teach.** Left click on the ground walks. WASD or the arrows walk too.
-- **Do.** Walk to the glowing mark by the tutor.
-- **Check.** The player's body reaches the mark.
+- No station: the player starts **right beside the tutor** (≤ 60 units), both facing the same
+  way, and is **frozen from the first frame**. No move keys, no click-to-walk, no autorun. The
+  camera still drags, wheels and pinches. Restarting the tutorial freezes them again; a seeded
+  start past §2 is not frozen. Skipping ends the freeze with the tutorial.
 
 ## 2. Look around
 
 ![Station 2: the teleporter beyond the top edge of the view](img/2-look.png)
 
-- The tutor: "Maybe if we used this teleporter, we'd find a way around the battlefield." The
-  **teleporter is in the north, outside the view**: the player must look there.
+- The tutor: "This war never ends. A teleporter to the north could get us around the
+  battlefield. Look north!" The **teleporter is in the north, outside the view**: the player
+  must look there.
 - **Teach.** The wheel zooms. Right-drag looks around, and the view glides back.
-- **Do.** Zoom out once, then right-drag until the teleporter is on screen.
-- **Check.** A zoom and a right-drag happened and the teleporter is in view.
+- **Do.** Right-drag (or zoom out) until the teleporter is on screen.
+- **Check.** The teleporter has been in view. If it is in view from the start, the station is
+  done at once; the line is still said.
 
 ## 3. Step in
 
 ![Station 3: the player at the teleporter, the tutor beside them](img/3-teleport.png)
 
+- The tutor: "Come on, into the teleporter with me!" The freeze lifts on the frame this line
+  shows, never earlier. Nothing glows on the ground: the teleporter is the mark.
 - **Do.** Walk into the teleporter. The tutor follows: "Together. Hold your breath."
-- **Check.** The player is on the pad. A flash (fade only under reduced motion) and the scene
-  switches to the canyon.
+- **Check.** The player is in the teleporter's area. A flash (fade only under reduced motion)
+  and the scene switches to the canyon.
 
 ## Part B: the canyon
 
