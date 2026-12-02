@@ -981,7 +981,7 @@ async function friends(browser, url) {
   await page.getByRole("button", { name: "join team 1" }).click();
   await page.getByRole("button", { name: "Ready", exact: true }).click();
   scene.marks.ready = scene.now();
-  await page.getByRole("button", { name: "start match" }).click();
+  await liveClick(page.getByRole("button", { name: "start match" }));
   // 1v1: each human is alone on a side, so each votes and takes the one seat.
   await teamLobby(guest);
   await teamLobby(page);
