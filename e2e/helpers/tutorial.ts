@@ -783,7 +783,12 @@ export function learnTests(mapId: string): void {
     // Striking the tutor's statue too gets a word: the other one.
     await page.keyboard.press("Space");
     await expect.poll(() => hasSaid("Not that one — the other!"), { timeout: 15_000 }).toBe(true);
-    // The other struck while the tutor is on the first: the door opens.
+    // The other struck while the tutor is on the first: the door opens. Both
+    // frames read "Statue", so the first is let go (Esc stops the attack, Esc
+    // again clears the target) and a miss cannot pass for the second.
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Escape");
+    await expect(target).toBeHidden();
     await targetAt(STATUE_SPEAR);
     await page.keyboard.press("Space");
     await expect.poll(() => hasSaid("Together! The door is open."), { timeout: 30_000 }).toBe(true);
