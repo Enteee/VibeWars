@@ -967,7 +967,19 @@ async function friends(browser, url) {
   await page.getByRole("button", { name: "Ready", exact: true }).click();
   scene.marks.ready = scene.now();
   await page.getByRole("button", { name: "start match" }).click();
-  await page.locator("#viewport canvas:not(.compass)").waitFor({ timeout: 90_000 });
+  try {
+    await page.locator("#viewport canvas:not(.compass)").waitFor({ timeout: 90_000 });
+  } catch (error) {
+    // The log is all a CI run leaves: say what each page showed when the match did not start.
+    for (const seen of [page, guest]) {
+      const text = await seen
+        .locator("body")
+        .innerText({ timeout: 5000 })
+        .catch(() => "(unreadable)");
+      console.error(`friends page at the failure: ${text.replace(/\s+/g, " ").slice(0, 600)}`);
+    }
+    throw error;
+  }
   await page.locator(".hud-pre-match", { hasText: /Match starts in/ }).waitFor({ timeout: 90_000 });
   scene.marks.countdown = scene.now();
   await sleep(4000);
