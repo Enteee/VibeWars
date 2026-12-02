@@ -552,7 +552,16 @@ async function teamLobby(page, { proposeRow, pickSeat, stopPump } = {}) {
     // A row's click proposes it (#4383); a vote for the proposal readies.
     await liveClick(page.getByText(proposeRow).first());
   }
-  await liveClick(page.locator(".team-lobby-proposals .play-card-open").first());
+  await liveClick(page.locator(".team-lobby-proposals .play-card-open").first()).catch(
+    async (/** @type {unknown} */ error) => {
+      // The failure screenshot is the last page, which may not be this one: say what this one shows.
+      console.error(
+        "team lobby page text:",
+        (await page.locator("body").innerText()).slice(0, 1500),
+      );
+      throw error;
+    },
+  );
   step = "seat";
   // A seat is a button labelled with its professions; `pickSeat` picks by them, else the first.
   const seats = page.locator("button:has(.team-lobby-seat-free)");
