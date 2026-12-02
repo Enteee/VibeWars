@@ -60,6 +60,7 @@ import {
   canyonWorld,
   clearingTutor,
   ledgeTutor,
+  hallStart,
   leverShown,
   leverStart,
   leverTutor,
@@ -131,7 +132,7 @@ const SEEDED_STARTS: ReadonlyMap<string, () => CanyonStart> = new Map([
   ["bridge", ledgeFootStart],
   ["wash", bridgeAcrossStart],
   ["statues", statuesStart],
-  ["chamber", bridgeAcrossStart],
+  ["chamber", hallStart],
   ["lever", leverStart],
 ]);
 /** What a HUD element a station points at wears while it does (#3302). */

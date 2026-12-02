@@ -1133,6 +1133,25 @@ export function chamberTutor(simulation: MatchSimulation): void {
   );
 }
 
+/** Where a seeded start in the hall puts the pair (#4586): in from the statue door, south of the ghost's hearing. */
+const IN_FROM_THE_STATUE_DOOR = vec2(-100, 250);
+
+/**
+ * The canyon entered at the holy hall (#4553, #4586), which only an e2e
+ * build's seeded start does: the pair just in through the statue door,
+ * which a seeded start leaves shut, the relic still on the floor.
+ */
+export function hallStart(): CanyonStart {
+  return {
+    position: vec2(
+      CHAMBER.door.x + IN_FROM_THE_STATUE_DOOR.x,
+      CHAMBER.door.y + IN_FROM_THE_STATUE_DOOR.y,
+    ),
+    layer: CHAMBER.layer,
+    ratsSlain: true,
+  };
+}
+
 /** How far east of the shrine a seeded start at the lever puts the pair (#4586): off its mark. */
 const EAST_OF_THE_SHRINE = 80;
 /** Where the ghost stands by the lever: south-east of it, clear of the wall. */

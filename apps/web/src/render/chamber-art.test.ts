@@ -51,18 +51,11 @@ describe("the holy chamber's art (#4553)", () => {
     expect(strokes("shrine")).toBeGreaterThan(strokes("carried"));
   });
 
-  it("keeps the ghost still under reduced motion, floating otherwise", () => {
-    const ghostTop = (clock: number, still: boolean): number => {
-      const commands = chamberCommands(CHAMBER, STONE, clock, still);
-      return Math.min(
-        ...commands.flatMap((command) =>
-          command.kind === "poly" && command.points.some(({ x }) => x === CHAMBER.position.x + 6)
-            ? command.points.map(({ y }) => y)
-            : [],
-        ),
-      );
-    };
-    expect(ghostTop(1, true)).toBe(ghostTop(0, true));
-    expect(ghostTop(1, false)).not.toBe(ghostTop(0, false));
+  it("keeps the blessed shrine's glow still under reduced motion, breathing otherwise", () => {
+    const home = { ...CHAMBER, relic: "shrine" } as const;
+    const at = (clock: number, still: boolean) => chamberCommands(home, STONE, clock, still);
+    const half = BLESSING_PULSE_SECONDS / 2;
+    expect(at(half, true)).toEqual(at(0, true));
+    expect(at(half, false)).not.toEqual(at(0, false));
   });
 });

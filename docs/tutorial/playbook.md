@@ -18,8 +18,8 @@ real HUD is the authority.
 - **The story.** The war is endless. The **tutor**, a teammate from that fight, comes to the
   player and says so, and that there must be a better way to fight. The way: a **teleporter**
   in the north, outside the first view. It drops the pair into the **tutorial world**, a misty
-  canyon with lava, where everything is learnt by doing. At the end a mist gate leads back to the
-  pair's own side and into the real fight. Name and profession of the tutor are an **open question
+  canyon with lava, where everything is learnt by doing. At the end a teleporter in a holy hall leads back to
+  the pair's own side and into the real fight. Name and profession of the tutor are an **open question
   for the operator review** (proposal: a Monk; no GW1 character names).
 - **Always.** A **Skip tutorial** button sits in a fixed corner on every station. Esc does not
   skip, because Esc means cancel in the game. Each station shows one short line and the key or
@@ -185,12 +185,13 @@ fails the tutorial: it hurts, the tutor jokes, the player walks on.
   or fall. A ranged player quick enough to strike both alone opens it too: the station teaches,
   it does not police (`statuesStation`).
 
-## The holy chamber
+## The holy hall
 
-- **Teach.** Enchantments keep you in the fight. Past the drawbridge, an 8×6 sandstone chamber
-  opens south of the trail: fallen soldiers on its floor, one warm light, a relic on a plinth
-  by the door and a shrine at the back. A ghostly hero (scenery, not a combatant) stands by the
-  shrine. Once the player is within 180 of him, in at the door, he says: "Bring the relic to the shrine, traveller, and receive the Blessing of the shrine."
+- **Teach.** Enchantments keep you in the fight. Through the statue door, a huge sandstone hall
+  opens west of it (#4586): fallen soldiers on its floor, warm lights, a relic on the floor by
+  the door and a shrine at the far west end. The Ghostly Hero, the in-game one on the pair's
+  team, stands by the relic. Once the player is within 180 of him he says: "Bring the relic to
+  the shrine, traveller, and receive the Blessing of the shrine."
 - **Do.** Walk over the relic to pick it up; it rides on the player's back. Only the player
   can carry it, and it cannot be dropped. Walk onto the shrine with it; it sits on the shrine.
 - **Check.** The relic is on the shrine. The tutor says first: "You and I have the Blessing of
@@ -203,73 +204,32 @@ fails the tutorial: it hurts, the tutor jokes, the player walks on.
   tutorial: at the front (§14), every living member of the player's team holds it, a bot that
   joins later included. A dead body holds none.
 
-## The back door
+## The lever
 
-- **Teach.** A lever can work more than one thing. Blessed, the tutor says: "A lever by the back
-  door. Pull it: our way on lies beyond." A gold-inlaid pale stone door stands in the chamber's
-  back wall, west of the shrine, and the lever beside it.
-- **Do.** Right click the lever and press Space (or right click it twice). The door sinks open in
-  0.8 s and the portal behind it lights up. Step into the portal.
-- **The dead rise.** As the door opens, a band of necromancer minions rises from the fallen on the
-  chamber's floor, once: a Flesh Golem, a Bone Fiend, a Bone Horror, a Vampiric Horror, two Bone
-  Minions, a Shambling Horror and a Jagged Horror. The tutor says: "The dead rise to fight with
-  us! They follow me, all the way to the front." They are on the player's team, nobody's
+- **Teach.** Not every lever is in plain sight. Blessed, the ghost walks to the hall's north
+  wall by the shrine, where a hidden lever shows itself, and says: "Pull the lever to return to
+  the battle."
+- **Do.** Right click the lever and press Space (or right click it twice). The teleporter in the
+  hall's far south-west corner lights up. Step into it.
+- **The dead rise.** As the lever is pulled, a band of necromancer minions rises from the fallen
+  on the hall's floor, once: a Flesh Golem, a Bone Fiend, a Bone Horror, a Vampiric Horror, two
+  Bone Minions, a Shambling Horror and a Jagged Horror. The tutor says: "The dead rise to fight
+  with us! They follow me, all the way to the front." They are on the player's team, nobody's
   minions: they follow the tutor, fight what it fights or the nearest foe, and do not rot, since
   no necromancer keeps them up. They can die; a Shambling Horror's Jagged Horror rises in its
-  place, on the same side. The lever pulled again shuts the door, and the tutor pulls it back
-  open: no more rise.
-- **Check.** The player came through the portal, at the top of the tunnel's west steps. The tutor
-  and the band follow through it, and the tutor says: "One lever, a door and a portal. Look for
-  what a lever works." The band still standing as the pair leave the canyon goes to the front
-  (§14), behind the tutor, blessed like the rest of the team.
+  place, on the same side.
+- **Check.** The player went through the teleporter. The tutor says: "Not every lever is in
+  plain sight. Back to the battle!" and the pair, with the band still standing, go straight to
+  the front (§14), blessed like the rest of the team.
 
-## 11. Through the tunnel
-
-![Station 11: a tunnel under the rock, a dotted path in](img/11-tunnel.png)
-
-- **Teach.** A tunnel is a path under the rock, out of sight of whoever is above. Lava runs
-  along the north side of its floor (#4555), and the tutor says: "Through the tunnel. Mind the
-  lava."
-- **Do.** Walk through the tunnel without leaving it, along the lane the lava leaves.
-- **Check.** The player came out the far side. The lava is a standing `molten` zone that burns
-  like any other, and the tunnel is a layer under the rock.
-
-## 12. Call a target
-
-![Station 12: a rat called, the party window with the tutor](img/12-call.png)
-
-- **Teach.** Wheel-click a foe to call it for the team (the tutor attacks it). Clicking the
-  target bar calls the current target. **T** targets the team's called foe.
-- **Do.** Call one of two rats.
-- **Check.** A call happened and the tutor attacked that rat.
-- **HUD.** The party window (the tutor's health there).
-
-## 13. Ping the way
-
-There is no station 10 (the ramp to a high deck went with the merge of the two canyon maps, #3792):
-the stations keep their numbers, and the canyon has stations 4–9 and 11–14, thirteen in all
-with the battlefield's three.
-
-![Station 13: a two-arm junction, a ping on one arm, the compass](img/13-junction.png)
-
-- At a **junction round a rock island** the trail splits into a north and a south arm, each a
-  short detour, rejoining at a mark further on. The tutor: "Left or right? You call it."
-- **Teach.** Wheel-click the ground, or click the **compass**, to ping. Dragging on the compass
-  draws a line.
-- **Do.** Ping the arm you pick.
-- **Check.** A ping on an arm, the tutor says "On my way. Meet me where the paths join." once
-  and walks that arm; the hint is not said again on the way. The player reaches the rejoin mark
-  (`site-13r`) by either arm. The player may walk the other one. A ping on neither arm, or walking
-  on unpinged, gets the hint once each. A small bay off the south arm holds a parasol and a deck
-  chair, and the tutor says "Nice view." as it passes: scenery, not a wrong way.
-- **HUD.** The compass.
+The tunnel, the rat call and the ping junction (old stations 11–13) and the mist gate went with
+the hall (#4586): calling a foe is taught at the statue door, pinging at the wash.
 
 ## 14. Back to the front
 
 ![Station 14: the pair emerges at their own spawn, the fight ahead](img/14-front.png)
 
-- The mist gate at the canyon's east end (the same single map) opens on the pair's own spawn, among their team. The tutor:
-  "Our team fights beyond the mist. Follow me." Through the gate: "Now they're in front of us. Charge!"
+- The hall's teleporter puts the pair at their own spawn, among their team.
   The player joins the background fight on the tutor's team (bots), now a normal bot match.
 - **The charge (#4580).** As the front opens, the tutor yells "CHAAAAARGE!" and storms toward
   the nearest foe, its band at its heels, then fights as its bot. The band arrives in rows
