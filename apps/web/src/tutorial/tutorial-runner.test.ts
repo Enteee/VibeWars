@@ -10,13 +10,10 @@ import {
   RAT_SKILLS,
   badGroundStation,
   breakWallStation,
-  callStation,
-  pingStation,
   climbStation,
-  tunnelStation,
   dodgeStation,
-  gateStation,
   healStation,
+  leverStation,
   lookStation,
   partyRow,
   ratsStation,
@@ -47,8 +44,9 @@ const CAMERA = {
   tutorInWater: false,
   relic: undefined,
   statueDoorOpen: false,
-  backDoorOpen: false,
-  throughPortal: false,
+  leverShown: false,
+  teleporterOn: false,
+  throughTeleporter: false,
   tutorHit: false,
   tutorTargeted: false,
   healedTutor: false,
@@ -64,9 +62,7 @@ const CAMERA = {
   extraRat: false,
   belowClicked: false,
   calledId: undefined,
-  hitByTutor: new Set<string>(),
   calledTargeted: false,
-  calledLost: false,
   lastPing: undefined,
 };
 const AWAY: TutorialView = { self: vec2(0, 0), tutor: vec2(180, 100), ...CAMERA };
@@ -182,7 +178,7 @@ describe("the tutorial runner", () => {
     ]);
   });
 
-  it("runs walk, look around and step in, swaps to the canyon once, dodges, breaks the wall, heals the tutor, crosses the bad ground, kills the rats, climbs the ledge, goes through the tunnel, calls a rat, pings an arm of the junction, goes through the mist gate and finishes (#3247, #3302, #3303, #3310, #3316, #3323, #3326, #3331, #3332, #3334, #3792)", () => {
+  it("runs walk, look around and step in, swaps to the canyon once, dodges, breaks the wall, heals the tutor, crosses the bad ground, kills the rats, climbs the ledge, pulls the hall's lever, goes through its teleporter and finishes (#3247, #3302, #3303, #3310, #3316, #3323, #3792, #4586)", () => {
     const pad = vec2(200, -900);
     const goal = vec2(2850, 1800);
     const across = vec2(6900, 720);
@@ -197,17 +193,8 @@ describe("the tutorial runner", () => {
     const ledge = { kind: "rect", x: 3290, y: 1800, width: 620, height: 180 } as const;
     const stairs = { kind: "rect", x: 3890, y: 1800, width: 140, height: 180 } as const;
     const onLedge = vec2(3600, 1890);
-    const tunnel = { kind: "rect", x: 2080, y: 450, width: 720, height: 500 } as const;
-    const pastTunnel = vec2(3240, 700);
-    const junction = {
-      fork: vec2(4900, 700),
-      layer: 1,
-      north: vec2(5450, 375),
-      south: vec2(5450, 1335),
-      rejoin: vec2(6150, 700),
-      bay: vec2(5660, 1545),
-    };
-    const gate = vec2(7600, 700);
+    const lever = vec2(1010, 1640);
+    const portal = vec2(960, 2320);
     const bar = [
       "warrior.enraged-smash",
       RAT_SKILLS.bash,
@@ -229,10 +216,7 @@ describe("the tutorial runner", () => {
         badGroundStation(past, 0),
         ratsStation(pocket, { runner: "rat-1", big: "rat-2" }, bar),
         climbStation(ledge, stairs, 2, 1),
-        tunnelStation(tunnel, 0, 1, pastTunnel),
-        callStation(),
-        pingStation(junction),
-        gateStation(gate, 1),
+        leverStation({ layer: 1, lever, portal }),
       ],
       () => KEYMAP_PRESETS.classic,
       0,
@@ -259,7 +243,8 @@ describe("the tutorial runner", () => {
       self: vec2(3600, 2100),
       selfLayer: 1,
     };
-    const called: TutorialView = { ...climb, self: vec2(4200, 700), selfLayer: 1 };
+    const shown: TutorialView = { ...climb, self: vec2(1200, 1700), leverShown: true };
+    const on: TutorialView = { ...shown, teleporterOn: true };
     const ticks: [TutorialView, number][] = [
       [AWAY, 0],
       [ON_MARK, 1_000],
@@ -306,32 +291,9 @@ describe("the tutorial runner", () => {
       [{ ...climb, self: onLedge, selfLayer: 2 }, 11_000 + 8 * PRAISE_MS + 10 * ASIDE_MS],
       [{ ...climb, self: onLedge, belowClicked: true }, 11_000 + 8 * PRAISE_MS + 11 * ASIDE_MS],
       [{ ...climb, self: onLedge, belowClicked: true }, 11_000 + 9 * PRAISE_MS + 11 * ASIDE_MS],
-      [{ ...climb, self: vec2(2200, 700), selfLayer: 0 }, 11_000 + 10 * PRAISE_MS + 12 * ASIDE_MS],
-      [{ ...climb, self: vec2(2700, 700), selfLayer: 0 }, 11_000 + 10 * PRAISE_MS + 13 * ASIDE_MS],
-      [{ ...climb, self: pastTunnel, selfLayer: 1 }, 11_000 + 10 * PRAISE_MS + 14 * ASIDE_MS],
-      [{ ...called, calledId: "call-rat-1" }, 11_000 + 11 * PRAISE_MS + 16 * ASIDE_MS],
-      [
-        { ...called, calledId: "call-rat-1", hitByTutor: new Set(["call-rat-1"]) },
-        11_000 + 11 * PRAISE_MS + 17 * ASIDE_MS,
-      ],
-      [{ ...called, tutor: junction.fork }, 11_000 + 12 * PRAISE_MS + 17 * ASIDE_MS],
-      [
-        { ...called, lastPing: junction.south, tutor: junction.fork },
-        11_000 + 12 * PRAISE_MS + 18 * ASIDE_MS,
-      ],
-      [
-        { ...called, lastPing: junction.south, tutor: junction.south },
-        11_000 + 12 * PRAISE_MS + 19 * ASIDE_MS,
-      ],
-      [
-        { ...called, lastPing: junction.south, self: junction.rejoin, tutor: junction.rejoin },
-        11_000 + 12 * PRAISE_MS + 20 * ASIDE_MS,
-      ],
-      [
-        { ...called, lastPing: junction.south, self: junction.rejoin, tutor: junction.rejoin },
-        11_000 + 13 * PRAISE_MS + 20 * ASIDE_MS,
-      ],
-      [{ ...called, self: gate, tutor: gate }, 12_000 + 13 * PRAISE_MS + 20 * ASIDE_MS],
+      [shown, 11_000 + 10 * PRAISE_MS + 12 * ASIDE_MS],
+      [on, 11_000 + 10 * PRAISE_MS + 13 * ASIDE_MS],
+      [{ ...on, throughTeleporter: true }, 11_000 + 10 * PRAISE_MS + 14 * ASIDE_MS],
     ];
     const beats = ticks.map(([view, now]) => runner.tick(view, now));
     expect(beats.map((beat) => beat.say?.key)).toEqual([
@@ -367,27 +329,18 @@ describe("the tutorial runner", () => {
       "tutorial.climb.intro",
       "tutorial.climb.under",
       "tutorial.climb.praise",
-      "tutorial.tunnel.intro",
+      // The ghost's line waits until the lever shows (#4586).
       undefined,
+      "tutorial.lever.intro",
+      "tutorial.lever.dead",
+      "tutorial.lever.praise",
+    ]);
+    // The lever is marked once it shows, then the teleporter once it is on (#4586).
+    expect([beats[32]?.highlight, beats[33]?.highlight, beats[34]?.highlight]).toEqual([
       undefined,
-      "tutorial.tunnel.praise",
-      "tutorial.call.intro",
-      "tutorial.call.praise",
-      "tutorial.ping.intro",
-      "tutorial.ping.called",
-      "tutorial.ping.view",
-      "tutorial.ping.praise",
-      "tutorial.gate.intro",
-      "tutorial.gate.praise",
+      { kind: "ground", at: lever, layer: 1 },
+      { kind: "ground", at: portal, layer: 1 },
     ]);
-    // The compass is lit while a ping is wanted, the fork marked beside it, then the rejoin.
-    expect([beats[38]?.highlight, beats[38]?.mark, beats[39]?.mark]).toEqual([
-      { kind: "hud", element: ".compass" },
-      junction.fork,
-      junction.rejoin,
-    ]);
-    // The target bar, which the call lines name, is lit while the call is wanted (#3884).
-    expect(beats[36]?.highlight).toEqual({ kind: "hud", element: ".hud-target" });
     // The ledge is marked on its layer, then the ground under its middle.
     expect(beats.slice(29, 31).map((beat) => beat.highlight)).toEqual([
       { kind: "ground", at: onLedge, layer: 2 },
@@ -441,9 +394,9 @@ describe("the tutorial runner", () => {
     // The world turns once, under the step in's praise, and stays turned.
     expect(beats.map((beat) => beat.world)).toEqual([
       ...Array<string>(5).fill("battlefield"),
-      ...Array<string>(39).fill("canyon"),
+      ...Array<string>(31).fill("canyon"),
     ]);
-    expect(beats.map((beat) => beat.finished)).toEqual([...Array<boolean>(43).fill(false), true]);
+    expect(beats.map((beat) => beat.finished)).toEqual([...Array<boolean>(35).fill(false), true]);
   });
 
   it("says a station's reaction once, then no more hints until it is done (#3302)", () => {
