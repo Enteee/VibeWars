@@ -135,7 +135,7 @@ const castAll = async (page, stepper) => {
  * The action shots: the map, the seat taken, what the player presses
  * between waits (it says what it did, for the try's log), the event
  * that starts each, and whether the seat's bar can make it at all.
- * @type {Record<string, { map: string, seat: typeof CASTER_SEAT, play: typeof castAll, wanted: (event: Combat) => boolean, can: (bar: string[]) => boolean }>}
+ * @type {Record<string, { map: string, stand?: { x: number, y: number }, seat: typeof CASTER_SEAT, play: typeof castAll, wanted: (event: Combat) => boolean, can: (bar: string[]) => boolean }>}
  */
 const ACTIONS = {
   cast: {
@@ -159,6 +159,8 @@ const ACTIONS = {
     play: castAll,
     wanted: (e) => e.own && e.kind === "damage",
     can: () => true,
+    // The hill terrace (layer 2), just up the south-west stair: the shot is fought from it.
+    stand: { x: 2370, y: 1700 },
   },
 };
 
@@ -843,6 +845,19 @@ async function actionScene(browser, url, name, shot) {
       await scene.context.close();
       fs.rmSync(scene.dir, { recursive: true, force: true });
       continue;
+    }
+    if (shot.stand !== undefined) {
+      const { x, y } = shot.stand;
+      const there = await walkTo(
+        scene.page,
+        frame,
+        shot.stand,
+        (state) =>
+          state.position !== null && Math.hypot(state.position.x - x, state.position.y - y) < 80,
+        ACTION_MS,
+        deadline,
+      );
+      console.log(`${id} try ${String(attempt)}: stood on the terrace: ${String(there)}`);
     }
     /** @type {Record<string, number>} */
     const played = {};
