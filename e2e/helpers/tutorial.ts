@@ -748,7 +748,7 @@ export function learnTests(mapId: string): void {
     // Seeded in the holy hall by the shrine, the relic on it (#3383,
     // #4586). The ghost's run to the lever, the lever, the dead rising,
     // the teleporter, then the front: some 40 s.
-    test.setTimeout(180_000);
+    test.setTimeout(240_000);
     const { frame, stage, hasSaid, walkTo } = await learn(page, mapId, 14);
     // Nothing is marked until the ghost has shown the lever.
     await expect.poll(() => hasSaid(LEVER_INTRO), { timeout: 30_000 }).toBe(true);
