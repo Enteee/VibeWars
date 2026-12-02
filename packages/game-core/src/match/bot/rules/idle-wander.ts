@@ -11,8 +11,13 @@ export const WANDER_REACH_FRACTION = 0.5;
 export const WANDER_MIN_SECONDS = 3;
 export const WANDER_MAX_SECONDS = 6;
 
-/** How far from its leader an idle follower strolls (#4589). */
-export const FOLLOWER_WANDER_UNITS = 40;
+/**
+ * How near and how far from its leader an idle follower strolls (#4589):
+ * outside touch range (`RANGE_MELEE`), so an ally walking up to the
+ * leader can touch it, and inside heel (`AREA_IN_THE_AREA`).
+ */
+export const FOLLOWER_WANDER_MIN_UNITS = 50;
+export const FOLLOWER_WANDER_MAX_UNITS = 100;
 
 /** The shortest and longest wait between two of a follower's strolls (#4589). */
 export const FOLLOWER_WANDER_MIN_SECONDS = 2;
@@ -62,6 +67,23 @@ function inDisc(around: Vec2, radius: number, roll: (key: string) => number): Ve
 }
 
 /**
+ * A point in the ring from `inner` to `outer` round `around`, at most a
+ * quarter turn either way from `from`'s bearing, so a stroll goes round
+ * rather than through the middle; the square root spreads them evenly.
+ */
+function inRing(
+  around: Vec2,
+  from: Vec2,
+  inner: number,
+  outer: number,
+  roll: (key: string) => number,
+): Vec2 {
+  const angle = Math.atan2(from.y - around.y, from.x - around.x) + Math.PI * (roll("angle") - 0.5);
+  const reach = Math.sqrt(inner * inner + (outer * outer - inner * inner) * roll("reach"));
+  return { x: around.x + reach * Math.cos(angle), y: around.y + reach * Math.sin(angle) };
+}
+
+/**
  * Walk about the team's bubble (#3910, #3930), as a player waiting for
  * the start does: every `WANDER_MIN_SECONDS` to `WANDER_MAX_SECONDS`, to
  * a point within `WANDER_REACH_FRACTION` of the bubble's margin round a
@@ -87,8 +109,9 @@ export function idleWander(context: BehaviourContext, cursor: BehaviourCursor): 
 /**
  * An idle follower mills about its leader (#4589), as GW1's minions and
  * pets do round their master: every `FOLLOWER_WANDER_MIN_SECONDS` to
- * `FOLLOWER_WANDER_MAX_SECONDS`, to a point within
- * `FOLLOWER_WANDER_UNITS` of the leader that it can walk straight to.
+ * `FOLLOWER_WANDER_MAX_SECONDS`, to a point `FOLLOWER_WANDER_MIN_UNITS`
+ * to `FOLLOWER_WANDER_MAX_UNITS` from the leader, round from where it
+ * stands, that it can walk straight to.
  * Only while both stand on one layer, the leader stands still and
  * neither attacks nor walks to interact with anything, and
  * neither has been in combat for `FOLLOWER_CALM_SECONDS`; otherwise
@@ -121,7 +144,13 @@ export function followerWander(
     FOLLOWER_WANDER_MIN_SECONDS,
     FOLLOWER_WANDER_MAX_SECONDS,
     (roll) => {
-      const point = inDisc(leader.position, FOLLOWER_WANDER_UNITS, roll);
+      const point = inRing(
+        leader.position,
+        self.position,
+        FOLLOWER_WANDER_MIN_UNITS,
+        FOLLOWER_WANDER_MAX_UNITS,
+        roll,
+      );
       return context.walkable(point) ? point : undefined;
     },
   );

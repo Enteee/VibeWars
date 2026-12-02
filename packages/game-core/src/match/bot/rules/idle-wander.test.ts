@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
 
+import { RANGE_MELEE } from "../../../distances.js";
 import { distance, vec2, type Vec2 } from "../../../vec2.js";
 import { createCursor, type Behaviour } from "../../behaviour.js";
 import type { MatchSimulation, ParticipantSpec } from "../../simulation.js";
 import {
   FOLLOWER_CALM_SECONDS,
   FOLLOWER_WANDER_MAX_SECONDS,
-  FOLLOWER_WANDER_UNITS,
+  FOLLOWER_WANDER_MAX_UNITS,
+  FOLLOWER_WANDER_MIN_UNITS,
   followerWander,
 } from "./idle-wander.js";
 import { body, contextFor, DT, match, RULESET } from "./test-support.js";
@@ -99,7 +101,7 @@ describe("an idle follower (#4589)", () => {
   it("strolls about within reach of its leader, the same for a seed", () => {
     const path = trace(band("wander"), "m1", SECONDS);
     for (const at of path) {
-      expect(distance(at, LEADER)).toBeLessThanOrEqual(FOLLOWER_WANDER_UNITS + GAP + TOLERANCE);
+      expect(distance(at, LEADER)).toBeLessThanOrEqual(FOLLOWER_WANDER_MAX_UNITS + GAP + TOLERANCE);
     }
     const start = path[0] ?? LEADER;
     expect(Math.max(...path.map((at) => distance(at, start)))).toBeGreaterThan(10);
@@ -107,14 +109,14 @@ describe("an idle follower (#4589)", () => {
     expect(trace(band("other"), "m1", SECONDS)).not.toEqual(path);
   });
 
-  it("picks only points it can walk to, within reach of its leader", () => {
+  it("picks only points it can walk to, out of touch of its leader but within reach", () => {
     const sim = band("walkable");
     const leader = sim.get("lead");
     if (leader === undefined) throw new Error("no lead");
     // Calm, so it rolls a point every time its wait is reset.
     sim.step(FOLLOWER_CALM_SECONDS + DT);
     const cursor = createCursor();
-    const context = contextFor(sim, "m1", { walkable: (point) => point.x < LEADER.x });
+    const context = contextFor(sim, "m1", { walkable: (point) => point.y < LEADER.y });
     let picked = 0;
     for (let roll = 0; roll < 40; roll += 1) {
       cursor.wanderSeconds = 0;
@@ -122,8 +124,9 @@ describe("an idle follower (#4589)", () => {
       const to = cursor.wanderTo;
       if (to !== undefined) {
         picked += 1;
-        expect(to.x).toBeLessThan(LEADER.x);
-        expect(distance(to, LEADER)).toBeLessThanOrEqual(FOLLOWER_WANDER_UNITS);
+        expect(to.y).toBeLessThan(LEADER.y);
+        expect(distance(to, LEADER)).toBeLessThanOrEqual(FOLLOWER_WANDER_MAX_UNITS);
+        expect(distance(to, LEADER)).toBeGreaterThanOrEqual(FOLLOWER_WANDER_MIN_UNITS);
       }
     }
     expect(picked).toBeGreaterThan(0);
@@ -147,5 +150,21 @@ describe("an idle follower (#4589)", () => {
     sim.walkTo("lead", goal);
     trace(sim, "lead", 4);
     expect(distance(sim.get("lead")?.position ?? LEADER, goal)).toBeLessThan(GAP);
+  });
+
+  it("strolls out of touch of its leader, so an ally can walk up to it", () => {
+    const band = Array.from({ length: 8 }, (_, k) => {
+      const angle = (2 * Math.PI * k) / 8;
+      return follower(
+        `r${String(k)}`,
+        vec2(LEADER.x + GAP * Math.cos(angle), LEADER.y + GAP * Math.sin(angle)),
+      );
+    });
+    const ally = body("ally", 0, vec2(LEADER.x + 150, LEADER.y));
+    const sim = match([body("lead", 0, LEADER), ...band, ally], "touch");
+    trace(sim, "ally", SECONDS);
+    sim.walkTo("ally", LEADER);
+    trace(sim, "ally", 4);
+    expect(distance(sim.get("ally")?.position ?? LEADER, LEADER)).toBeLessThanOrEqual(RANGE_MELEE);
   });
 });
