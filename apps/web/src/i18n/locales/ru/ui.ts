@@ -1748,6 +1748,7 @@ export default {
   "tutorial.ground.intro": "Грязь замедляет. Лава жжёт. Решать тебе.",
   "tutorial.ground.mired": "Видишь значок? Грязь. Это пройдёт.",
   "tutorial.ground.praise": "Перешёл! Теперь ты знаешь, на что способна земля.",
+  "tutorial.front.charge": "В АТАААААКУ!",
   "tutorial.front.end": "Теперь ты знаешь основы. Увидимся на поле боя!",
   "tutorial.front.menu": "В меню",
   "tutorial.menu.arena.farewell": "Ты в очереди. Удачи!",

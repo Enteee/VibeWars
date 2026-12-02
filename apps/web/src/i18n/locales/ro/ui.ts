@@ -1710,6 +1710,7 @@ export default {
   "tutorial.ground.intro": "Noroiul te încetinește. Lava arde. Tu alegi.",
   "tutorial.ground.mired": "Vezi iconița? Noroi. Trece.",
   "tutorial.ground.praise": "Ai trecut! Acum știi ce poate solul.",
+  "tutorial.front.charge": "LA ATAAAAAC!",
   "tutorial.front.end": "Acum știi elementele de bază. Ne vedem acolo!",
   "tutorial.front.menu": "Înapoi la meniu",
   "tutorial.menu.arena.farewell": "Ești în coadă. Baftă!",

@@ -1739,6 +1739,7 @@ export default {
   "tutorial.ground.intro": "Bahno tě zpomalí. Láva pálí. Volba je tvoje.",
   "tutorial.ground.mired": "Vidíš tu ikonu? Bahno. Odezní.",
   "tutorial.ground.praise": "Jsi na druhé straně! Teď víš, co umí zem.",
+  "tutorial.front.charge": "ÚTOOOOOK!",
   "tutorial.front.end": "Teď už víš, jak na to. Uvidíme se venku!",
   "tutorial.front.menu": "Zpět do menu",
   "tutorial.menu.arena.farewell": "Jsi ve frontě. Hodně štěstí.",

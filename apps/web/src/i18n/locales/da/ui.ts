@@ -1623,6 +1623,7 @@ export default {
   "tutorial.ground.intro": "Mudder sinker dig. Lava brænder. Du vælger.",
   "tutorial.ground.mired": "Ser du ikonet? Mudder. Det går over.",
   "tutorial.ground.praise": "Ovre! Nu ved du, hvad jorden kan.",
+  "tutorial.front.charge": "ANGRIIIIIB!",
   "tutorial.front.end": "Nu kender du det grundlæggende. Vi ses derude!",
   "tutorial.front.menu": "Til menuen",
   "tutorial.menu.arena.farewell": "Du står i køen. Held og lykke.",

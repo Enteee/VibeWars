@@ -12,6 +12,7 @@ import {
   loadoutOf,
   loadoutSpec,
   nearestStandable,
+  normalize,
   pointInPolygon,
   resolveLoadout,
   seedFromString,
@@ -587,7 +588,8 @@ export interface FrontWorld {
  * its bots as the match starts: behind the foes, the foes still stood on
  * their spawn with nobody else to fight, was a death in seconds, the
  * tutorial's last impression. The `band` of minions still standing as
- * they left the canyon (#4554) comes too, round the tutor, following it.
+ * they left the canyon (#4554) comes too, following the tutor, in rows
+ * behind it, off the foes' side (#4580): round it, they boxed it in.
  */
 export function frontWorld(
   seed: string,
@@ -621,7 +623,10 @@ export function frontWorld(
     (spec) => spec,
     [body(SELF_ID, playerBuild, arrival, undefined), body(TUTOR_ID, tutorBuild, tutorAt, bot)],
   );
-  for (const spec of minionBand(bandRows(tutorAt, band.length), structure.ground, TUTOR_ID, band)) {
+  const foesAt = splashSpawn(graph, map, fight, 1, middle);
+  const away = normalize(vec2(tutorAt.x - foesAt.x, tutorAt.y - foesAt.y));
+  const spots = bandRows(tutorAt, away, band.length).map((at) => nearestStandable(graph, at));
+  for (const spec of minionBand(spots, structure.ground, TUTOR_ID, band)) {
     simulation.add(spec);
   }
   return {
@@ -633,4 +638,27 @@ export function frontWorld(
     rules,
     timeLimitSeconds: FRONT_ENDS_AT,
   };
+}
+
+/**
+ * The tutor's charge at the front (#4580): it storms off toward the
+ * nearest living foe, its band at its heels, and its bot fights from
+ * wherever that brings it. With no foe standing, it stays put.
+ */
+export function chargeAtFront(simulation: MatchSimulation): void {
+  const tutor = simulation.get(TUTOR_ID);
+  if (tutor === undefined) {
+    return;
+  }
+  const foes = [...simulation.participants()].filter(
+    ({ combatant }) => combatant.team !== tutor.combatant.team && !combatant.dead,
+  );
+  const off = (at: Vec2): number => Math.hypot(at.x - tutor.position.x, at.y - tutor.position.y);
+  const nearest = foes.reduce<(typeof foes)[number] | undefined>(
+    (best, foe) => (best === undefined || off(foe.position) < off(best.position) ? foe : best),
+    undefined,
+  );
+  if (nearest !== undefined) {
+    simulation.walkTo(TUTOR_ID, nearest.position, nearest.layer);
+  }
 }

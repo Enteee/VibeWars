@@ -1628,6 +1628,7 @@ export default {
   "tutorial.ground.intro": "Калта те забавя. Лавата гори. Ти избираш.",
   "tutorial.ground.mired": "Виждаш ли иконата? Кал. Ще отмине.",
   "tutorial.ground.praise": "Премина! Вече знаеш какво може земята.",
+  "tutorial.front.charge": "АТАААААКА!",
   "tutorial.front.end": "Вече знаеш основното. До скоро на бойното поле!",
   "tutorial.front.menu": "Към менюто",
   "tutorial.menu.arena.farewell": "В опашката си. Успех!",

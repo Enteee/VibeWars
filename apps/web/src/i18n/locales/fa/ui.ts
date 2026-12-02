@@ -1618,6 +1618,7 @@ export default {
   "tutorial.ground.intro": "گل کندت می‌کند. گدازه می‌سوزاند. انتخاب با توست.",
   "tutorial.ground.mired": "آن نماد را می‌بینی؟ گل. اثرش می‌رود.",
   "tutorial.ground.praise": "رد شدی! حالا می‌دانی زمین چه می‌کند.",
+  "tutorial.front.charge": "حمله‌ه‌ه‌ه‌ه!",
   "tutorial.front.end": "حالا اصول کار را بلدی. آن بیرون می‌بینمت!",
   "tutorial.front.menu": "بازگشت به منو",
   "tutorial.menu.arena.farewell": "در صف هستی. موفق باشی.",

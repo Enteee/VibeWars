@@ -1539,6 +1539,7 @@ export default {
   "tutorial.ground.intro": "Bùn làm bạn chậm. Dung nham thiêu đốt. Tùy bạn.",
   "tutorial.ground.mired": "Thấy biểu tượng đó không? Bùn. Sẽ hết thôi.",
   "tutorial.ground.praise": "Qua rồi! Giờ bạn biết mặt đất làm được gì.",
+  "tutorial.front.charge": "XUNG PHONGGGGG!",
   "tutorial.front.end": "Giờ bạn đã nắm được cơ bản. Hẹn gặp ngoài kia!",
   "tutorial.front.menu": "Về menu",
   "tutorial.menu.arena.farewell": "Bạn đã vào hàng chờ. Chúc may mắn.",

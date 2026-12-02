@@ -1645,6 +1645,7 @@ export default {
   "tutorial.ground.intro": "Muta hidastaa. Laava polttaa. Sinä päätät.",
   "tutorial.ground.mired": "Näetkö kuvakkeen? Mutaa. Se menee ohi.",
   "tutorial.ground.praise": "Perillä! Nyt tiedät, mitä maa voi tehdä.",
+  "tutorial.front.charge": "HYÖKKÄÄÄÄÄYS!",
   "tutorial.front.end": "Nyt osaat perusteet. Nähdään siellä!",
   "tutorial.front.menu": "Takaisin valikkoon",
   "tutorial.menu.arena.farewell": "Olet jonossa. Onnea matkaan.",

@@ -1526,6 +1526,7 @@ export default {
   "tutorial.ground.intro": "โคลนทำให้ช้า ลาวาเผาไหม้ เธอเลือกเอง",
   "tutorial.ground.mired": "เห็นไอคอนนั่นไหม? โคลน เดี๋ยวก็หาย",
   "tutorial.ground.praise": "ข้ามมาได้! ตอนนี้รู้แล้วว่าพื้นทำอะไรได้",
+  "tutorial.front.charge": "บุกกกกกก!",
   "tutorial.front.end": "ตอนนี้คุณรู้พื้นฐานแล้ว แล้วพบกันข้างนอก!",
   "tutorial.front.menu": "กลับเมนู",
   "tutorial.menu.arena.farewell": "คุณอยู่ในคิวแล้ว โชคดี",

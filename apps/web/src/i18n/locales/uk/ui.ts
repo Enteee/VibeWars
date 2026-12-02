@@ -1753,6 +1753,7 @@ export default {
   "tutorial.ground.intro": "Багнюка сповільнює. Лава пече. Вирішуй сам.",
   "tutorial.ground.mired": "Бачиш значок? Багнюка. Це мине.",
   "tutorial.ground.praise": "Перейшов! Тепер ти знаєш, що може земля.",
+  "tutorial.front.charge": "В АТАААААКУ!",
   "tutorial.front.end": "Тепер ти знаєш основи. Побачимось на полі бою!",
   "tutorial.front.menu": "До меню",
   "tutorial.menu.arena.farewell": "Ти в черзі. Щасти!",

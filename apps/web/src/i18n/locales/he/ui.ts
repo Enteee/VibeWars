@@ -1684,6 +1684,7 @@ export default {
   "tutorial.ground.intro": "בוץ מאט אותך. לבה שורפת. ההחלטה שלך.",
   "tutorial.ground.mired": "רואה את הסמל? בוץ. זה עובר.",
   "tutorial.ground.praise": "עברת! עכשיו אתה יודע מה הקרקע עושה.",
+  "tutorial.front.charge": "להסתעררררר!",
   "tutorial.front.end": "עכשיו אתה מכיר את הבסיס. נתראה שם!",
   "tutorial.front.menu": "חזרה לתפריט",
   "tutorial.menu.arena.farewell": "אתם בתור. בהצלחה.",

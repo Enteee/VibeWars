@@ -1537,6 +1537,7 @@ export default {
   "tutorial.ground.intro": "진흙은 느리게 하고, 용암은 태워. 네가 골라.",
   "tutorial.ground.mired": "저 아이콘 보여? 진흙이야. 곧 사라져.",
   "tutorial.ground.praise": "건넜다! 이제 땅이 뭘 하는지 알겠지.",
+  "tutorial.front.charge": "돌겨어어어억!",
   "tutorial.front.end": "이제 기본은 다 알았어. 전장에서 만나요!",
   "tutorial.front.menu": "메뉴로",
   "tutorial.menu.arena.farewell": "대기열에 들어갔습니다. 행운을 빌어요.",
