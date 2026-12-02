@@ -27,7 +27,7 @@ export interface TutorialView {
   readonly wallHealth: number | undefined;
   /** The health of station 10's target (#4527), or none outside the canyon. */
   readonly bridgeTargetHealth: number | undefined;
-  /** Where the holy chamber's relic is (#4553), or none outside the canyon. */
+  /** Where the holy hall's relic is (#4553), or none outside the canyon. */
   readonly relic: RelicPlace | undefined;
   /** The tutor is blind (#4584). */
   readonly tutorBlind: boolean;
@@ -35,10 +35,12 @@ export interface TutorialView {
   readonly tutorInWater: boolean;
   /** The statue door stands open (#4585). */
   readonly statueDoorOpen: boolean;
-  /** The holy chamber's back door stands open (#4554). */
-  readonly backDoorOpen: boolean;
-  /** The player has come through the back door's portal (#4554): once true, it stays true. */
-  readonly throughPortal: boolean;
+  /** The holy hall's hidden lever has been shown (#4586). */
+  readonly leverShown: boolean;
+  /** The holy hall's teleporter is lit (#4586): its lever has been pulled. */
+  readonly teleporterOn: boolean;
+  /** The player has gone through the hall's teleporter (#4586): once true, it stays true. */
+  readonly throughTeleporter: boolean;
   /** A zone's strike has hurt the tutor (#3303): once true, it stays true. */
   readonly tutorHit: boolean;
   /** The player has targeted the tutor: once true, it stays true. */
@@ -72,16 +74,11 @@ export interface TutorialView {
   readonly belowClicked: boolean;
   /** Whom the player's team has called (#3331), if anyone. */
   readonly calledId: string | undefined;
-  /** The rats the tutor has struck at station 12: it only grows. */
-  readonly hitByTutor: ReadonlySet<string>;
-  /** The player has targeted the team's call with its key since station 12 or the statue door (#4585) began. */
+  /** The player has targeted the team's call with its key since the statue door (#4585) began. */
   readonly calledTargeted: boolean;
-  /** A rat called at station 12 died before the tutor struck it: once true, it stays true. */
-  readonly calledLost: boolean;
   /**
-   * Where the player last pinged at station 13 (#3332) or the wash
-   * (#4584): the newest ping, or the last point of the newest compass
-   * line, since the station began; none yet.
+   * Where the player last pinged at the wash (#4584): the newest ping, or
+   * the last point of the newest compass line, since it began; none yet.
    */
   readonly lastPing: Vec2 | undefined;
 }
@@ -667,8 +664,8 @@ export function statuesStation(site: StatuesStationSite): Station {
   };
 }
 
-/** Where the holy chamber's relic is (#4553): on its plinth, carried by the player, or on the shrine. */
-export type RelicPlace = "plinth" | "carried" | "shrine";
+/** Where the holy hall's relic is (#4553): on the floor, carried by the player, or on the shrine. */
+export type RelicPlace = "floor" | "carried" | "shrine";
 
 /** What the chamber station needs of the canyon (#4553): `CHAMBER` in `canyon-world.ts`. */
 export interface ChamberStationSite {
@@ -700,7 +697,7 @@ export function chamberStation(site: ChamberStationSite): Station {
       how: "tutorial.chamber.how",
     },
     highlight: (view) =>
-      view.relic === "plinth"
+      view.relic === "floor"
         ? { kind: "ground", at: site.relic, layer: site.layer }
         : { kind: "ground", at: site.shrineAt, layer: site.layer },
     // Said as the relic lands, before the praise: the pair are blessed (#4553).
@@ -711,236 +708,43 @@ export function chamberStation(site: ChamberStationSite): Station {
     done: placed,
   };
 }
-/** Where the back door's lever is (#4554), and its layer. */
-export interface BackDoorStationSite {
+/** Where the holy hall's lever and teleporter are (#4586), and their layer. */
+export interface LeverStationSite {
   readonly layer: number;
   readonly lever: Vec2;
-  /** The middle of the portal's entry, behind the door. */
-  readonly portal: Vec2;
+  /** The middle of the teleporter's floor. */
+  readonly teleporter: Vec2;
 }
 
 /**
- * The back door (playbook, "The back door", #4554), in the holy chamber
- * once it is blessed: pull the lever by its back wall, which opens the
- * door and lights the portal behind it, and step in. The dead rise to
- * fight alongside as the door opens. Done once through the portal.
+ * The lever (playbook, "The lever", #4586), the last, in the holy hall
+ * once it is blessed: the ghost runs to a hidden lever by the north wall,
+ * which shows itself, and bids the player pull it. Pulled, the teleporter
+ * in the far corner lights and the dead rise, and the tutor says so. Done
+ * once the player is through the teleporter, which takes the pair
+ * straight to the front.
  */
-export function backDoorStation(site: BackDoorStationSite): Station {
+export function leverStation(site: LeverStationSite): Station {
   return {
-    id: "backdoor",
+    id: "lever",
     world: "canyon",
     lines: {
-      intro: "tutorial.backdoor.intro",
-      hint: "tutorial.backdoor.hint",
-      praise: "tutorial.backdoor.praise",
-      how: "tutorial.backdoor.how",
+      intro: "tutorial.lever.intro",
+      hint: "tutorial.lever.hint",
+      praise: "tutorial.lever.praise",
+      how: "tutorial.lever.how",
     },
     // A lever is targeted by a click, then pulled as a wall is struck.
     keys: ["attack"],
     highlight: (view) =>
-      view.backDoorOpen
-        ? { kind: "ground", at: site.portal, layer: site.layer }
-        : { kind: "ground", at: site.lever, layer: site.layer },
-    reaction: { line: "tutorial.backdoor.opened", when: (view) => view.backDoorOpen },
-    done: (view) => view.throughPortal,
-  };
-}
-
-/**
- * Station 11 (playbook §11), in the canyon: through the
- * `tunnel` on `under`, past its lava flow, to the mark at
- * `mark` on `above`. Each half of it, west and east of its middle, latches
- * once the player has stood in it underground, in either order. Done on
- * the mark with both halves walked.
- */
-export function tunnelStation(tunnel: Shape, under: number, above: number, mark: Vec2): Station {
-  const middle = shapeCentre(tunnel).x;
-  /** The halves walked underground: once true, they stay true. */
-  let west = false;
-  let east = false;
-  const look = (view: TutorialView): boolean => {
-    if (view.selfLayer === under && pointInShape(view.self, tunnel)) {
-      if (view.self.x < middle) {
-        west = true;
-      } else {
-        east = true;
-      }
-    }
-    return west && east;
-  };
-  return {
-    id: "tunnel",
-    world: "canyon",
-    lines: {
-      intro: "tutorial.tunnel.intro",
-      hint: "tutorial.tunnel.hint",
-      praise: "tutorial.tunnel.praise",
-      how: "tutorial.tunnel.how",
-    },
-    highlight: { kind: "ground", at: mark, layer: above },
-    done: (view) => look(view) && onMark(view, mark, above),
-  };
-}
-
-/**
- * Station 12 (playbook §12), at the canyon's two rats: call one, and the
- * tutor attacks it. The party window, where the tutor stands, is lit.
- * Once the player targets the call with its key, that is said once; once
- * a called rat died before the tutor struck it, the player is told to
- * call the other. Done once the tutor has struck the rat called at the
- * time: the watch counts only the station's rats, so a call on the tutor
- * or on nothing never is.
- */
-export function callStation(): Station {
-  /** The tutor has struck the called rat: once true, it stays true. */
-  let struck = false;
-  return {
-    id: "call",
-    world: "canyon",
-    lines: {
-      intro: "tutorial.call.intro",
-      hint: "tutorial.call.hint",
-      praise: "tutorial.call.praise",
-      how: "tutorial.call.how",
-    },
-    keys: ["target-called"],
-    // The target bar, which both its lines name (#3884), as the wall station does.
-    highlight: { kind: "hud", element: ".hud-target" },
-    asides: [
-      { line: "tutorial.call.t", when: (view) => view.calledTargeted },
-      { line: "tutorial.call.other", when: (view) => view.calledLost },
-    ],
-    done: (view) => {
-      struck ||= view.calledId !== undefined && view.hitByTutor.has(view.calledId);
-      return struck;
-    },
-  };
-}
-
-/** Which arm of the junction a ping at station 13 (#3332, #3792) calls, round its rock island. */
-export type PingBranch = "north" | "south";
-
-/** Station 13's junction, as `pingStation` reads it: where it splits, its arms' marks, the rejoin. */
-export interface Junction {
-  readonly fork: Vec2;
-  readonly layer: number;
-  readonly north: Vec2;
-  readonly south: Vec2;
-  /** Where the arms meet again, east of the island: the station's mark. */
-  readonly rejoin: Vec2;
-  /** The bay off the south arm, where the parasol and deck chair stand. */
-  readonly bay: Vec2;
-}
-
-/**
- * The arm a ping at `at` calls, from the junction's `fork`: the one whose
- * mark it is nearer, as long as it is nearer that mark than the fork is.
- * A ping behind the player, back past the fork, or at the rejoin calls
- * neither.
- */
-export function pingBranch(at: Vec2, fork: Vec2, north: Vec2, south: Vec2): PingBranch | undefined {
-  const far = (from: Vec2, to: Vec2): number => Math.hypot(from.x - to.x, from.y - to.y);
-  const branch = far(at, north) <= far(at, south) ? "north" : "south";
-  const end = branch === "north" ? north : south;
-  return far(at, end) < far(fork, end) ? branch : undefined;
-}
-
-/** How far east of the fork the player walks, unpinged, before station 13 says its hint again. */
-export const PAST_THE_FORK = 300;
-/** How near the bay the tutor passes for its line on the view there. */
-export const BY_THE_BAY = 320;
-
-/**
- * Station 13 (playbook §13), at the canyon's junction (#3792): ping an
- * arm, and the tutor walks it. The compass is lit. The first arm called
- * is the tutor's; the player may walk either. Passing the bay off the
- * south arm, the tutor says one line on the view. The call heard, the
- * tutor says so once and points at the rejoin; the hint is not said again
- * on the walk there. A ping on neither arm, or a walk east unpinged, gets
- * the hint once each. Done once an arm is called and the player stands on
- * the rejoin mark.
- */
-export function pingStation(junction: Junction): Station {
-  const { fork, layer, north, south, rejoin, bay } = junction;
-  /** An arm has been called: once true, it stays true. */
-  let called = false;
-  /** A ping has called neither: once true, it stays true. */
-  let strayPing = false;
-  const look = (view: TutorialView): void => {
-    if (view.lastPing === undefined) {
-      return;
-    }
-    const branch = pingBranch(view.lastPing, fork, north, south);
-    called ||= branch !== undefined;
-    strayPing ||= branch === undefined && !called;
-  };
-  return {
-    id: "ping",
-    world: "canyon",
-    lines: {
-      intro: "tutorial.ping.intro",
-      hint: "tutorial.ping.hint",
-      praise: "tutorial.ping.praise",
-      how: "tutorial.ping.how",
-    },
-    highlight: { kind: "hud", element: ".compass" },
-    mark: (view) => {
-      look(view);
-      return called ? rejoin : fork;
-    },
-    reaction: {
-      line: "tutorial.ping.called",
-      when: (view) => {
-        look(view);
-        return called;
-      },
-    },
-    asides: [
-      {
-        line: "tutorial.ping.view",
-        when: (view) => Math.hypot(view.tutor.x - bay.x, view.tutor.y - bay.y) <= BY_THE_BAY,
-      },
-      {
-        line: "tutorial.ping.hint",
-        when: (view) => {
-          look(view);
-          return strayPing;
-        },
-      },
-      {
-        line: "tutorial.ping.hint",
-        when: (view) => !called && view.self.x > fork.x + PAST_THE_FORK,
-      },
-    ],
-    done: (view) => {
-      look(view);
-      return called && onMark(view, rejoin, layer);
-    },
-  };
-}
-
-/** How near the mist gate's middle the player counts as through it (#3334): it is wider than a mark. */
-export const GATE_REACH = 80;
-
-/**
- * Station 14 (playbook §14), the last: through the mist gate at `gate`,
- * on `layer`, at the canyon's east end, and out among its team. Done
- * once the player stands in it; the front's fight is no station.
- */
-export function gateStation(gate: Vec2, layer: number): Station {
-  return {
-    id: "gate",
-    world: "canyon",
-    lines: {
-      intro: "tutorial.gate.intro",
-      hint: "tutorial.gate.hint",
-      praise: "tutorial.gate.praise",
-      how: "tutorial.gate.how",
-    },
-    keys: ["move-up", "move-left", "move-down", "move-right"],
-    highlight: { kind: "ground", at: gate, layer },
-    done: (view) =>
-      view.selfLayer === layer &&
-      Math.hypot(view.self.x - gate.x, view.self.y - gate.y) <= GATE_REACH,
+      !view.leverShown
+        ? undefined
+        : view.teleporterOn
+          ? { kind: "ground", at: site.teleporter, layer: site.layer }
+          : { kind: "ground", at: site.lever, layer: site.layer },
+    reaction: { line: "tutorial.lever.dead", when: (view) => view.teleporterOn },
+    // The ghost bids it once it stands by the lever, which shows itself then.
+    heard: (view) => view.leverShown,
+    done: (view) => view.throughTeleporter,
   };
 }

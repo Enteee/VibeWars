@@ -1718,26 +1718,20 @@ export default {
   "tutorial.bridge.praise": "Z góry widać dalej.",
   "tutorial.chamber.blessed":
     "Ty i ja mamy Błogosławieństwo kapliczki: po cztery zaklęcia, i nowe za każdym razem, gdy któreś się skończy.",
-  "tutorial.chamber.hint": "Weź relikwię z cokołu przy drzwiach i zanieś ją do kapliczki.",
+  "tutorial.chamber.hint":
+    "Podnieś relikwię z podłogi przy drzwiach i zanieś ją do kapliczki na drugim końcu.",
   "tutorial.chamber.how":
     "Przejdź po relikwii, żeby ją podnieść, a potem wejdź z nią na kapliczkę.",
   "tutorial.chamber.intro":
     "Duch przemawia: „Przynieś relikwię do kapliczki, wędrowcze, i przyjmij Błogosławieństwo kapliczki.”",
   "tutorial.chamber.praise": "Zaklęcia trzymają cię w walce. Pilnuj ich też u swoich sojuszników.",
   "tutorial.chamber.source": "Błogosławieństwo kapliczki",
-  "tutorial.backdoor.hint": "Dźwignia jest przy tylnej ścianie. Pociągnij ją i przejdź.",
-  "tutorial.backdoor.how":
+  "tutorial.lever.how":
     "Kliknij dźwignię prawym przyciskiem, potem naciśnij {keys} albo kliknij ją prawym dwa razy.",
-  "tutorial.backdoor.intro":
-    "Dźwignia przy tylnych drzwiach. Pociągnij ją: nasza droga wiedzie dalej za nimi.",
-  "tutorial.backdoor.opened": "Umarli powstają, by walczyć z nami! Pójdą za mną aż na front.",
-  "tutorial.backdoor.praise": "Jedna dźwignia, drzwi i portal. Patrz, co porusza dźwignia.",
-  "tutorial.call.hint": "Wskaż szczura, a uderzę w niego.",
-  "tutorial.call.how":
-    "Kliknij kółkiem szczura albo kliknij pasek celu, by go wskazać. {keys} celuje w to, co wskazała twoja drużyna.",
-  "tutorial.call.intro": "Dwa szczury. Ty wybierasz, ja biję. Wskaż jednego.",
-  "tutorial.call.other": "Wskaż drugiego.",
-  "tutorial.call.praise": "Wskaż cel, a drużyna bije w to samo.",
+  "tutorial.lever.hint": "Pociągnij dźwignię przy północnej ścianie, a potem wejdź do teleportera.",
+  "tutorial.lever.intro": "Duch przemawia: „Pociągnij dźwignię, by wrócić do bitwy.”",
+  "tutorial.lever.praise": "Nie każda dźwignia jest na widoku. Wracamy do bitwy!",
+  "tutorial.lever.dead": "Umarli powstają, by walczyć z nami! Pójdą za mną aż na front.",
   "tutorial.call.t": "Właśnie tak. {keys} znajduje wskazany cel.",
   "tutorial.climb.hint": "Wejdź na półkę, a potem zejdź na ziemię pod nią.",
   "tutorial.climb.how":
@@ -1842,10 +1836,6 @@ export default {
     "Zapisz swoją drużynę. Zapisz zawsze ją zachowuje, a jego podpowiedź wskazuje wszystko, co wciąż nie pozwala nią grać.",
   "tutorial.menu.team.saveDone": "Zapisz",
   "tutorial.menu.team.title": "Zbuduj drużynę, by odnieść sukces.",
-  "tutorial.gate.hint": "W mgłę, za mną.",
-  "tutorial.gate.how": "Kliknij lewym przyciskiem ziemię albo idź klawiszami {keys}.",
-  "tutorial.gate.intro": "Nasza drużyna walczy za mgłą. Za mną.",
-  "tutorial.gate.praise": "Teraz są przed nami. Do ataku!",
   "tutorial.heal.energy": "Ten niebieski pasek to energia. Umiejętności ją zużywają.",
   "tutorial.heal.hint": "Najpierw kliknij moje imię na liście drużyny.",
   "tutorial.heal.how": "Kliknij moje imię na liście drużyny, potem wciśnij {keys}.",
@@ -1859,13 +1849,8 @@ export default {
   "tutorial.look.praise": "Jest! Nasza droga wokół walki.",
   "tutorial.offer": "Nowy? Twój nauczyciel pokaże ci podstawy.",
   "tutorial.offerTitle": "Pierwszy raz?",
-  "tutorial.ping.called": "Już idę. Spotkajmy się tam, gdzie ścieżki się łączą.",
-  "tutorial.ping.hint": "Wskaż drogę, którą chcesz iść.",
   "tutorial.ping.how":
     "Kliknij kółkiem w ziemię, kliknij kompas albo przeciągnij po kompasie, by narysować linię.",
-  "tutorial.ping.intro": "W lewo czy w prawo? Ty decydujesz.",
-  "tutorial.ping.praise": "Dobry wybór. Naprzód.",
-  "tutorial.ping.view": "Ładny widok.",
   "tutorial.rats.again": "Spróbuj innej umiejętności na tym.",
   "tutorial.rats.big": "Duży. Bij go, aż {bash} się zaświeci, potem go powal i użyj {crush}.",
   "tutorial.rats.hint": "Użyj na szczurach dwóch różnych umiejętności.",
@@ -1885,12 +1870,11 @@ export default {
   "tutorial.stepIn.how": "Kliknij lewym na płytę albo idź klawiszami {keys}.",
   "tutorial.stepIn.intro": "Chodź, do teleportera ze mną!",
   "tutorial.stepIn.praise": "Razem. Wstrzymaj oddech.",
-  "tutorial.touch.backdoorHow": "Dotknij dźwigni, potem dotknij jej znowu, by ją pociągnąć.",
+  "tutorial.touch.leverHow": "Dotknij dźwigni, potem dotknij jej znowu, by ją pociągnąć.",
   "tutorial.touch.bridgeHow":
     "Stuknij zestaw broni 2, na lewo od umiejętności, a potem dwa razy tarczę.",
   "tutorial.touch.bridgeIntro":
     "Most jest podniesiony. Wejdź na półkę i stuknij zestaw broni 2, by wziąć łuk.",
-  "tutorial.touch.callHow": "Dotknij szczura, potem paska celu, by go wskazać.",
   "tutorial.touch.callT": "Właśnie tak. Teraz celujesz we wskazany cel.",
   "tutorial.touch.climbHow": "Dotknij, gdzie stanąć. Przytrzymanie wybiera ziemię pod spodem.",
   "tutorial.touch.climbTip": "Wskazówka: przytrzymanie wybiera ziemię pod półką.",
@@ -1903,15 +1887,10 @@ export default {
   "tutorial.touch.pingHow": "Dotknij kompasu albo przeciągnij po nim, by narysować linię.",
   "tutorial.touch.ratsHow": "Dotknij szczura, by go namierzyć.",
   "tutorial.touch.statuesHow": "Dotknij posągu, a potem paska celu, by go wskazać.",
-  "tutorial.touch.tunnelHow": "Dotknij stopni w dół, potem znacznika za drugim końcem.",
   "tutorial.touch.walk": "Dotknij ziemi, by tam pójść.",
   "tutorial.touch.wallHint": "Najpierw dotknij muru, potem go uderz.",
   "tutorial.touch.wallHow": "Dotknij muru, potem dotknij go znowu, by uderzyć.",
   "tutorial.touch.wallIntro": "Mur zagradza ścieżkę. Dotknij go, potem uderz.",
-  "tutorial.tunnel.hint": "W dół po stopniach, przez tunel, do znacznika. Omijaj lawę.",
-  "tutorial.tunnel.how": "Kliknij stopnie w dół, potem znacznik za drugim końcem.",
-  "tutorial.tunnel.intro": "Przez tunel. Uważaj na lawę.",
-  "tutorial.tunnel.praise": "Tunele kryją cię przed tymi na górze, a lawa zostaje na dole.",
   "tutorial.tutor": "Nauczyciel",
   "tutorial.walk.hint": "Tutaj! Wejdź na świecący znak.",
   "tutorial.walk.how": "Kliknij lewym na ziemię albo idź klawiszami {keys}.",

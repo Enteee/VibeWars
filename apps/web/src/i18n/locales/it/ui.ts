@@ -1674,7 +1674,7 @@ export default {
   "tutorial.chamber.blessed":
     "Tu e io abbiamo la Benedizione del santuario: quattro incantesimi a testa, e uno nuovo ogni volta che uno finisce.",
   "tutorial.chamber.hint":
-    "Prendi la reliquia dal suo piedistallo vicino alla porta e portala al santuario.",
+    "Prendi la reliquia dal pavimento vicino alla porta e portala al santuario in fondo.",
   "tutorial.chamber.how":
     "Passa sopra la reliquia per raccoglierla, poi sali sul santuario con lei.",
   "tutorial.chamber.intro":
@@ -1682,20 +1682,12 @@ export default {
   "tutorial.chamber.praise":
     "Gli incantesimi ti tengono in combattimento. Tienili d'occhio anche sui tuoi alleati.",
   "tutorial.chamber.source": "Benedizione del santuario",
-  "tutorial.backdoor.hint": "La leva è vicino alla parete di fondo. Tirala e passa.",
-  "tutorial.backdoor.how":
+  "tutorial.lever.how":
     "Clic destro sulla leva, poi premi {keys}, o fai due clic destri su di essa.",
-  "tutorial.backdoor.intro":
-    "Una leva vicino alla porta sul retro. Tirala: la nostra strada prosegue oltre.",
-  "tutorial.backdoor.opened":
-    "I morti si alzano per combattere con noi! Mi seguiranno fino al fronte.",
-  "tutorial.backdoor.praise": "Una leva, una porta e un portale. Guarda cosa muove una leva.",
-  "tutorial.call.hint": "Segnala un ratto e colpisco quello.",
-  "tutorial.call.how":
-    "Clic con la rotella su un ratto, o clic sulla barra del bersaglio, per segnalarlo. {keys} punta ciò che la tua squadra ha segnalato.",
-  "tutorial.call.intro": "Due ratti. Tu scegli, io colpisco. Segnalane uno.",
-  "tutorial.call.other": "Segnala l'altro.",
-  "tutorial.call.praise": "Segnalalo, e la squadra colpisce lo stesso bersaglio.",
+  "tutorial.lever.hint": "Tira la leva vicino alla parete nord, poi entra nel teletrasporto.",
+  "tutorial.lever.intro": "Il fantasma parla: «Tira la leva per tornare alla battaglia.»",
+  "tutorial.lever.praise": "Non tutte le leve sono in vista. Si torna alla battaglia!",
+  "tutorial.lever.dead": "I morti si alzano per combattere con noi! Mi seguiranno fino al fronte.",
   "tutorial.call.t": "Esatto. {keys} trova il bersaglio segnalato.",
   "tutorial.climb.hint": "Sali sulla sporgenza, poi scendi a terra sotto di essa.",
   "tutorial.climb.how":
@@ -1803,10 +1795,6 @@ export default {
     "Salva la tua squadra. Salva la memorizza sempre, e il suo suggerimento indica tutto ciò che ancora le impedisce di giocare.",
   "tutorial.menu.team.saveDone": "Salva",
   "tutorial.menu.team.title": "Costruisci una squadra per avere successo.",
-  "tutorial.gate.hint": "Nella nebbia, dietro di me.",
-  "tutorial.gate.how": "Clic sinistro sul terreno, o cammina con {keys}.",
-  "tutorial.gate.intro": "La nostra squadra combatte oltre la nebbia. Seguimi.",
-  "tutorial.gate.praise": "Ora sono davanti a noi. All'attacco!",
   "tutorial.heal.energy": "Quella barra blu è l'energia. Le abilità la consumano.",
   "tutorial.heal.hint": "Prima clicca il mio nome nella lista del gruppo.",
   "tutorial.heal.how": "Clicca il mio nome nella lista del gruppo, poi premi {keys}.",
@@ -1821,13 +1809,8 @@ export default {
   "tutorial.look.praise": "Eccolo! La nostra via attorno alla battaglia.",
   "tutorial.offer": "Nuovo qui? Il tuo tutor ti mostrerà le basi.",
   "tutorial.offerTitle": "Prima volta?",
-  "tutorial.ping.called": "Arrivo. Ci vediamo dove i sentieri si uniscono.",
-  "tutorial.ping.hint": "Segnala la strada che vuoi prendere.",
   "tutorial.ping.how":
     "Clic con la rotellina sul terreno, clic sulla bussola o trascina sulla bussola per tracciare una linea.",
-  "tutorial.ping.intro": "Sinistra o destra? Decidi tu.",
-  "tutorial.ping.praise": "Ottima scelta. Avanti.",
-  "tutorial.ping.view": "Bella vista.",
   "tutorial.rats.again": "Prova un'altra abilità su questo.",
   "tutorial.rats.big":
     "Uno grosso. Colpiscilo finché {bash} si accende, poi atterralo e usa {crush}.",
@@ -1849,12 +1832,11 @@ export default {
   "tutorial.stepIn.how": "Clic sinistro sulla piattaforma, o cammina con {keys}.",
   "tutorial.stepIn.intro": "Dai, nel teletrasporto con me!",
   "tutorial.stepIn.praise": "Insieme. Trattieni il respiro.",
-  "tutorial.touch.backdoorHow": "Tocca la leva, poi toccala di nuovo per tirarla.",
+  "tutorial.touch.leverHow": "Tocca la leva, poi toccala di nuovo per tirarla.",
   "tutorial.touch.bridgeHow":
     "Tocca il set di armi 2, a sinistra delle abilità, poi tocca due volte il bersaglio.",
   "tutorial.touch.bridgeIntro":
     "Il ponte è alzato. Sali sulla sporgenza e tocca il set di armi 2 per l'arco.",
-  "tutorial.touch.callHow": "Tocca un ratto, poi la barra del bersaglio per segnalarlo.",
   "tutorial.touch.callT": "Esatto. Ora punti il bersaglio segnalato.",
   "tutorial.touch.climbHow": "Tocca dove stare. Una pressione lunga sceglie il terreno sotto.",
   "tutorial.touch.climbTip":
@@ -1868,16 +1850,10 @@ export default {
   "tutorial.touch.pingHow": "Tocca la bussola, o trascina sopra per tracciare una linea.",
   "tutorial.touch.ratsHow": "Tocca un ratto per selezionarlo.",
   "tutorial.touch.statuesHow": "Tocca una statua, poi la barra del bersaglio, per segnalarla.",
-  "tutorial.touch.tunnelHow": "Tocca i gradini in discesa, poi il segno oltre l'altra estremità.",
   "tutorial.touch.walk": "Tocca il terreno per camminare lì.",
   "tutorial.touch.wallHint": "Prima tocca il muro, poi colpiscilo.",
   "tutorial.touch.wallHow": "Tocca il muro, poi toccalo di nuovo per colpirlo.",
   "tutorial.touch.wallIntro": "Un muro blocca il sentiero. Toccalo, poi colpiscilo.",
-  "tutorial.tunnel.hint":
-    "Giù per i gradini, attraverso il tunnel, fino al segno. Stai lontano dalla lava.",
-  "tutorial.tunnel.how": "Clicca i gradini in discesa, poi il segno oltre l'altra estremità.",
-  "tutorial.tunnel.intro": "Attraverso il tunnel. Attento alla lava.",
-  "tutorial.tunnel.praise": "I tunnel ti nascondono da chi sta sopra, e la lava resta sotto.",
   "tutorial.tutor": "Tutor",
   "tutorial.walk.hint": "Di qua! Sali sul segno luminoso.",
   "tutorial.walk.how": "Clic sinistro sul terreno, o cammina con {keys}.",

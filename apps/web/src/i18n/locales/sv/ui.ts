@@ -1585,7 +1585,8 @@ export default {
   "tutorial.bridge.praise": "Högt upp ser man längre.",
   "tutorial.chamber.blessed":
     "Du och jag har Helgedomens välsignelse: fyra förtrollningar var, och en ny varje gång en tar slut.",
-  "tutorial.chamber.hint": "Ta reliken från sockeln vid dörren och bär den till helgedomen.",
+  "tutorial.chamber.hint":
+    "Ta reliken från golvet vid dörren och bär den till helgedomen längst bort.",
   "tutorial.chamber.how":
     "Gå över reliken för att plocka upp den, och gå sedan upp på helgedomen med den.",
   "tutorial.chamber.intro":
@@ -1593,19 +1594,13 @@ export default {
   "tutorial.chamber.praise":
     "Förtrollningar håller dig kvar i striden. Håll koll på dem hos dina allierade också.",
   "tutorial.chamber.source": "Helgedomens välsignelse",
-  "tutorial.backdoor.hint": "Spaken sitter vid bakväggen. Dra i den och gå igenom.",
-  "tutorial.backdoor.how":
+  "tutorial.lever.how":
     "Högerklicka på spaken och tryck sedan {keys}, eller högerklicka på den två gånger.",
-  "tutorial.backdoor.intro": "En spak vid bakdörren. Dra i den: vår väg fortsätter bortom den.",
-  "tutorial.backdoor.opened":
+  "tutorial.lever.hint": "Dra i spaken vid norra väggen och kliv sedan in i teleportern.",
+  "tutorial.lever.intro": "Spöket talar: ”Dra i spaken för att återvända till striden.”",
+  "tutorial.lever.praise": "Alla spakar syns inte direkt. Tillbaka till striden!",
+  "tutorial.lever.dead":
     "De döda reser sig för att strida med oss! De följer mig ända till fronten.",
-  "tutorial.backdoor.praise": "En spak, en dörr och en portal. Se efter vad en spak styr.",
-  "tutorial.call.hint": "Ropa ut en råtta, så slår jag den.",
-  "tutorial.call.how":
-    "Klicka med hjulet på en råtta, eller klicka på målfältet, för att ropa ut den. {keys} siktar på det ditt lag ropade ut.",
-  "tutorial.call.intro": "Två råttor. Du väljer, jag slår. Ropa ut en.",
-  "tutorial.call.other": "Ropa ut den andra.",
-  "tutorial.call.praise": "Ropa ut det, så slår laget samma sak.",
   "tutorial.call.t": "Just så. {keys} hittar det utropade målet.",
   "tutorial.climb.hint": "Upp på avsatsen, och sedan ner till marken under den.",
   "tutorial.climb.how":
@@ -1710,10 +1705,6 @@ export default {
     "Spara ditt lag. Spara lagrar det alltid, och tipset nämner allt som fortfarande hindrar laget från att spelas.",
   "tutorial.menu.team.saveDone": "Spara",
   "tutorial.menu.team.title": "Bygg ett lag för att lyckas.",
-  "tutorial.gate.hint": "In i dimman, efter mig.",
-  "tutorial.gate.how": "Vänsterklicka på marken, eller gå med {keys}.",
-  "tutorial.gate.intro": "Vårt lag strider bortom dimman. Följ mig.",
-  "tutorial.gate.praise": "Nu är de framför oss. Anfall!",
   "tutorial.heal.energy": "Den blå mätaren är energi. Färdigheter förbrukar den.",
   "tutorial.heal.hint": "Klicka först på mitt namn i grupplistan.",
   "tutorial.heal.how": "Klicka på mitt namn i grupplistan och tryck sedan {keys}.",
@@ -1727,13 +1718,8 @@ export default {
   "tutorial.look.praise": "Där är den! Vår väg runt striden.",
   "tutorial.offer": "Ny här? Din lärare visar dig grunderna.",
   "tutorial.offerTitle": "Första gången?",
-  "tutorial.ping.called": "Jag går. Vi ses där stigarna möts.",
-  "tutorial.ping.hint": "Pinga vägen du vill gå.",
   "tutorial.ping.how":
     "Klicka med hjulet på marken, klicka på kompassen eller dra på kompassen för att rita en linje.",
-  "tutorial.ping.intro": "Vänster eller höger? Du bestämmer.",
-  "tutorial.ping.praise": "Bra val. Vidare.",
-  "tutorial.ping.view": "Fin utsikt.",
   "tutorial.rats.again": "Prova en annan färdighet på den här.",
   "tutorial.rats.big": "En stor. Slå den tills {bash} lyser, fäll den sedan och använd {crush}.",
   "tutorial.rats.hint": "Använd två olika färdigheter på råttorna.",
@@ -1753,12 +1739,11 @@ export default {
   "tutorial.stepIn.how": "Vänsterklicka på plattan, eller gå med {keys}.",
   "tutorial.stepIn.intro": "Kom, in i teleportern med mig!",
   "tutorial.stepIn.praise": "Tillsammans. Håll andan.",
-  "tutorial.touch.backdoorHow": "Tryck på spaken och tryck igen för att dra i den.",
+  "tutorial.touch.leverHow": "Tryck på spaken och tryck igen för att dra i den.",
   "tutorial.touch.bridgeHow":
     "Tryck på vapenset 2 till vänster om dina färdigheter och tryck sedan två gånger på måltavlan.",
   "tutorial.touch.bridgeIntro":
     "Bron är uppdragen. Klättra upp på avsatsen och tryck på vapenset 2 för din båge.",
-  "tutorial.touch.callHow": "Tryck på en råtta och sedan på målfältet för att ropa ut den.",
   "tutorial.touch.callT": "Just så. Nu är du på det utropade målet.",
   "tutorial.touch.climbHow": "Tryck där du vill stå. Tryck och håll väljer marken under.",
   "tutorial.touch.climbTip": "Tips: tryck och håll väljer marken under en avsats.",
@@ -1771,16 +1756,10 @@ export default {
   "tutorial.touch.pingHow": "Tryck på kompassen eller dra på den för att rita en linje.",
   "tutorial.touch.ratsHow": "Tryck på en råtta för att välja den.",
   "tutorial.touch.statuesHow": "Tryck på en staty och sedan på målfältet för att kalla den.",
-  "tutorial.touch.tunnelHow": "Tryck på stegen ner, sedan på märket bortom andra änden.",
   "tutorial.touch.walk": "Tryck på marken för att gå dit.",
   "tutorial.touch.wallHint": "Tryck först på muren, slå den sedan.",
   "tutorial.touch.wallHow": "Tryck på muren och tryck igen för att slå den.",
   "tutorial.touch.wallIntro": "En mur spärrar stigen. Tryck på den och slå sedan.",
-  "tutorial.tunnel.hint":
-    "Ner för trappstegen, genom tunneln, till märket. Håll dig borta från lavan.",
-  "tutorial.tunnel.how": "Klicka på stegen ner, sedan på märket bortom andra änden.",
-  "tutorial.tunnel.intro": "Genom tunneln. Akta lavan.",
-  "tutorial.tunnel.praise": "Tunnlar döljer dig för dem ovanför, och lavan stannar nere.",
   "tutorial.tutor": "Lärare",
   "tutorial.walk.hint": "Hitåt! Kliv på det glödande märket.",
   "tutorial.walk.how": "Vänsterklicka på marken, eller gå med {keys}.",

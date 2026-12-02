@@ -1588,27 +1588,19 @@ export default {
   "tutorial.bridge.praise": "Yüksekten daha uzağı görürsün.",
   "tutorial.chamber.blessed":
     "Sende de bende de Tapınağın Kutsaması var: her birimize dört büyü, biri bittiğinde de yenisi.",
-  "tutorial.chamber.hint": "Kapının yanındaki kaidesinden kalıntıyı al ve tapınağa taşı.",
+  "tutorial.chamber.hint": "Kapının yanında yerdeki kalıntıyı al ve öbür uçtaki tapınağa taşı.",
   "tutorial.chamber.how": "Kalıntıyı almak için üzerinden yürü, sonra onunla tapınağın üstüne çık.",
   "tutorial.chamber.intro":
     "Bir hayalet konuşuyor: “Kalıntıyı tapınağa getir, yolcu, ve Tapınağın Kutsamasını al.”",
   "tutorial.chamber.praise":
     "Büyüler seni savaşta tutar. Müttefiklerinin üzerindekilere de göz kulak ol.",
   "tutorial.chamber.source": "Tapınağın Kutsaması",
-  "tutorial.backdoor.hint": "Kol arka duvarın yanında. Çek ve geç.",
-  "tutorial.backdoor.how": "Kola sağ tıkla, sonra {keys} tuşuna bas ya da iki kez sağ tıkla.",
-  "tutorial.backdoor.intro":
-    "Arka kapının yanında bir kol var. Çek onu: yolumuz ötesinde devam ediyor.",
-  "tutorial.backdoor.opened":
+  "tutorial.lever.how": "Kola sağ tıkla, sonra {keys} tuşuna bas ya da iki kez sağ tıkla.",
+  "tutorial.lever.hint": "Kuzey duvarının yanındaki kolu çek, sonra ışınlayıcıya gir.",
+  "tutorial.lever.intro": "Hayalet konuşuyor: “Savaşa dönmek için kolu çek.”",
+  "tutorial.lever.praise": "Her kol göz önünde değildir. Savaşa geri dönüyoruz!",
+  "tutorial.lever.dead":
     "Ölüler bizimle savaşmak için kalkıyor! Cepheye kadar beni takip edecekler.",
-  "tutorial.backdoor.praise":
-    "Tek bir kol, bir kapı ve bir geçit. Bir kolun neyi çalıştırdığına bak.",
-  "tutorial.call.hint": "Bir sıçan çağır, ben onu vurayım.",
-  "tutorial.call.how":
-    "Bir sıçana tekerlekle tıkla ya da hedef çubuğuna tıkla, onu çağır. {keys} takımının çağırdığını hedefler.",
-  "tutorial.call.intro": "İki sıçan. Sen seç, ben vurayım. Birini çağır.",
-  "tutorial.call.other": "Ötekini çağır.",
-  "tutorial.call.praise": "Çağır, takım aynı hedefe vursun.",
   "tutorial.call.t": "İşte bu. {keys} çağrılan hedefi bulur.",
   "tutorial.climb.hint": "Çıkıntıya çık, sonra altındaki zemine in.",
   "tutorial.climb.how":
@@ -1712,10 +1704,6 @@ export default {
     "Takımını kaydet. Kaydet onu her zaman saklar ve ipucu takımın oynanmasını hâlâ engelleyen her şeyi söyler.",
   "tutorial.menu.team.saveDone": "Kaydet",
   "tutorial.menu.team.title": "Başarılı olmak için bir takım kur.",
-  "tutorial.gate.hint": "Sisin içine, peşimden.",
-  "tutorial.gate.how": "Zemine sol tıkla ya da {keys} ile yürü.",
-  "tutorial.gate.intro": "Takımımız sisin ötesinde savaşıyor. Beni takip et.",
-  "tutorial.gate.praise": "Şimdi önümüzdeler. Saldır!",
   "tutorial.heal.energy": "O mavi çubuk enerjidir. Yetenekler onu harcar.",
   "tutorial.heal.hint": "Önce grup listesinde adıma tıkla.",
   "tutorial.heal.how": "Grup listesinde adıma tıkla, sonra {keys} tuşuna bas.",
@@ -1730,13 +1718,8 @@ export default {
   "tutorial.look.praise": "İşte orada! Savaşın etrafından yolumuz.",
   "tutorial.offer": "Yeni misin? Öğretmenin sana temelleri gösterecek.",
   "tutorial.offerTitle": "İlk kez mi?",
-  "tutorial.ping.called": "Yoldayım. Yolların birleştiği yerde buluşalım.",
-  "tutorial.ping.hint": "Gitmek istediğin yolu işaretle.",
   "tutorial.ping.how":
     "Zemine tekerlekle tıkla, pusulaya tıkla ya da pusulada sürükleyip bir çizgi çiz.",
-  "tutorial.ping.intro": "Sol mu sağ mı? Sen karar ver.",
-  "tutorial.ping.praise": "İyi seçim. İleri.",
-  "tutorial.ping.view": "Güzel manzara.",
   "tutorial.rats.again": "Bunda başka bir yetenek dene.",
   "tutorial.rats.big":
     "Büyük bir tane. {bash} yanana kadar vur, sonra onu yere ser ve {crush} kullan.",
@@ -1757,12 +1740,11 @@ export default {
   "tutorial.stepIn.how": "Platforma sol tıkla ya da {keys} ile yürü.",
   "tutorial.stepIn.intro": "Hadi, benimle ışınlayıcıya!",
   "tutorial.stepIn.praise": "Birlikte. Nefesini tut.",
-  "tutorial.touch.backdoorHow": "Kola dokun, sonra çekmek için yine dokun.",
+  "tutorial.touch.leverHow": "Kola dokun, sonra çekmek için yine dokun.",
   "tutorial.touch.bridgeHow":
     "Becerilerinin solundaki 2. silah setine dokun, sonra hedefe iki kez dokun.",
   "tutorial.touch.bridgeIntro":
     "Köprü kalkık. Çıkıntıya tırman ve yayın için 2. silah setine dokun.",
-  "tutorial.touch.callHow": "Bir sıçana dokun, sonra çağırmak için hedef çubuğuna dokun.",
   "tutorial.touch.callT": "İşte bu. Artık çağrılan hedeftesin.",
   "tutorial.touch.climbHow": "Duracağın yere dokun. Basılı tutmak alttaki zemini seçer.",
   "tutorial.touch.climbTip": "İpucu: basılı tutmak çıkıntının altındaki zemini seçer.",
@@ -1773,15 +1755,10 @@ export default {
   "tutorial.touch.pingHow": "Pusulaya dokun ya da üzerinde sürükleyip bir çizgi çiz.",
   "tutorial.touch.ratsHow": "Hedeflemek için bir fareye dokun.",
   "tutorial.touch.statuesHow": "Bir heykele, ardından hedef çubuğuna dokunarak onu işaretle.",
-  "tutorial.touch.tunnelHow": "Aşağı inen basamaklara, sonra öbür ucun ötesindeki işarete dokun.",
   "tutorial.touch.walk": "Oraya yürümek için zemine dokun.",
   "tutorial.touch.wallHint": "Önce duvara dokun, sonra vur.",
   "tutorial.touch.wallHow": "Duvara dokun, sonra vurmak için yine dokun.",
   "tutorial.touch.wallIntro": "Bir duvar patikayı kapatıyor. Ona dokun, sonra vur.",
-  "tutorial.tunnel.hint": "Basamaklardan in, tünelden geç, işarete var. Lavdan uzak dur.",
-  "tutorial.tunnel.how": "Aşağı inen basamaklara, sonra öbür ucun ötesindeki işarete tıkla.",
-  "tutorial.tunnel.intro": "Tünelden geç. Lava dikkat et.",
-  "tutorial.tunnel.praise": "Tüneller seni yukarıdakilerden gizler, lav da aşağıda kalır.",
   "tutorial.tutor": "Öğretmen",
   "tutorial.walk.hint": "Buraya! Parlayan işarete bas.",
   "tutorial.walk.how": "Zemine sol tıkla ya da {keys} ile yürü.",

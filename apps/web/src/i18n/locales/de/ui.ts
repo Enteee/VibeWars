@@ -1612,28 +1612,21 @@ export default {
   "tutorial.bridge.praise": "Von oben sieht man weiter.",
   "tutorial.chamber.blessed":
     "Du und ich haben den Segen des Schreins: je vier Verzauberungen, und eine neue, sobald eine endet.",
-  "tutorial.chamber.hint": "Nimm das Relikt von seinem Sockel an der Tür und trag es zum Schrein.",
+  "tutorial.chamber.hint":
+    "Nimm das Relikt vom Boden an der Tür und trag es zum Schrein am anderen Ende.",
   "tutorial.chamber.how": "Lauf über das Relikt, um es aufzuheben, und dann damit auf den Schrein.",
   "tutorial.chamber.intro":
     "Ein Geist spricht: „Bring das Relikt zum Schrein, Reisender, und empfange den Segen des Schreins.“",
   "tutorial.chamber.praise":
     "Verzauberungen halten dich im Kampf. Achte auch bei deinen Verbündeten darauf.",
   "tutorial.chamber.source": "Segen des Schreins",
-  "tutorial.backdoor.hint": "Der Hebel ist an der Rückwand. Zieh ihn und geh hindurch.",
-  "tutorial.backdoor.how":
+  "tutorial.lever.how":
     "Rechtsklick auf den Hebel, dann {keys} drücken oder zweimal rechts auf ihn klicken.",
-  "tutorial.backdoor.intro":
-    "Ein Hebel an der Hintertür. Zieh ihn: Unser Weg führt dahinter weiter.",
-  "tutorial.backdoor.opened":
+  "tutorial.lever.hint": "Zieh den Hebel an der Nordwand und tritt dann in den Teleporter.",
+  "tutorial.lever.intro": "Der Geist spricht: „Zieh den Hebel, um in die Schlacht zurückzukehren.“",
+  "tutorial.lever.praise": "Nicht jeder Hebel liegt offen da. Zurück in die Schlacht!",
+  "tutorial.lever.dead":
     "Die Toten erheben sich, um mit uns zu kämpfen! Sie folgen mir bis an die Front.",
-  "tutorial.backdoor.praise":
-    "Ein Hebel, eine Tür und ein Portal. Achte darauf, was ein Hebel bewegt.",
-  "tutorial.call.hint": "Ruf eine Ratte aus, dann schlage ich die.",
-  "tutorial.call.how":
-    "Klick eine Ratte mit dem Mausrad oder klick die Zielleiste, um sie auszurufen. {keys} zielt auf das, was dein Team ausgerufen hat.",
-  "tutorial.call.intro": "Zwei Ratten. Du wählst, ich schlage. Ruf eine aus.",
-  "tutorial.call.other": "Ruf die andere aus.",
-  "tutorial.call.praise": "Ausrufen, und das Team schlägt dasselbe.",
   "tutorial.call.t": "Genau so. {keys} findet das ausgerufene Ziel.",
   "tutorial.climb.hint": "Rauf auf den Vorsprung, dann runter auf den Boden darunter.",
   "tutorial.climb.how":
@@ -1743,10 +1736,6 @@ export default {
     "Speichere dein Team. Speichern sichert es immer, und der Hinweis nennt alles, was das Team noch am Spielen hindert.",
   "tutorial.menu.team.saveDone": "Speichern",
   "tutorial.menu.team.title": "Bau ein Team, um erfolgreich zu sein.",
-  "tutorial.gate.hint": "In den Nebel, mir nach.",
-  "tutorial.gate.how": "Linksklick auf den Boden, oder geh mit {keys}.",
-  "tutorial.gate.intro": "Unser Team kämpft jenseits des Nebels. Folge mir.",
-  "tutorial.gate.praise": "Jetzt sind sie vor uns. Angriff!",
   "tutorial.heal.energy": "Der blaue Balken ist Energie. Fertigkeiten verbrauchen sie.",
   "tutorial.heal.hint": "Klick zuerst meinen Namen in der Gruppenliste an.",
   "tutorial.heal.how": "Klick meinen Namen in der Gruppenliste an, dann drück {keys}.",
@@ -1761,13 +1750,8 @@ export default {
   "tutorial.look.praise": "Da ist er! Unser Weg um die Schlacht herum.",
   "tutorial.offer": "Neu hier? Dein Lehrer zeigt dir, wie es geht.",
   "tutorial.offerTitle": "Zum ersten Mal hier?",
-  "tutorial.ping.called": "Bin unterwegs. Wir treffen uns, wo die Wege zusammenlaufen.",
-  "tutorial.ping.hint": "Pinge den Weg, den du gehen willst.",
   "tutorial.ping.how":
     "Klick mit dem Mausrad auf den Boden, klick auf den Kompass oder zieh auf dem Kompass eine Linie.",
-  "tutorial.ping.intro": "Links oder rechts? Du entscheidest.",
-  "tutorial.ping.praise": "Gute Wahl. Weiter.",
-  "tutorial.ping.view": "Schöne Aussicht.",
   "tutorial.rats.again": "Versuch bei dieser eine andere Fertigkeit.",
   "tutorial.rats.big":
     "Ein großer. Schlag zu, bis {bash} aufleuchtet, dann wirf ihn um und nimm {crush}.",
@@ -1789,12 +1773,11 @@ export default {
   "tutorial.stepIn.how": "Linksklick auf die Plattform, oder geh mit {keys}.",
   "tutorial.stepIn.intro": "Komm, mit mir in den Teleporter!",
   "tutorial.stepIn.praise": "Zusammen. Halt die Luft an.",
-  "tutorial.touch.backdoorHow": "Tipp auf den Hebel, dann noch mal, um ihn zu ziehen.",
+  "tutorial.touch.leverHow": "Tipp auf den Hebel, dann noch mal, um ihn zu ziehen.",
   "tutorial.touch.bridgeHow":
     "Tipp auf Waffenset 2 links neben deinen Fertigkeiten, dann zweimal auf die Zielscheibe.",
   "tutorial.touch.bridgeIntro":
     "Die Brücke ist oben. Klettere auf den Vorsprung und tipp auf Waffenset 2 für deinen Bogen.",
-  "tutorial.touch.callHow": "Tipp eine Ratte an, dann die Zielleiste, um sie auszurufen.",
   "tutorial.touch.callT": "Genau so. Jetzt bist du am ausgerufenen Ziel.",
   "tutorial.touch.climbHow": "Tipp, wo du stehen willst. Gedrückt halten wählt den Boden darunter.",
   "tutorial.touch.climbTip": "Tipp: Gedrückt halten wählt den Boden unter einem Vorsprung.",
@@ -1807,17 +1790,10 @@ export default {
   "tutorial.touch.pingHow": "Tipp auf den Kompass oder zieh darauf eine Linie.",
   "tutorial.touch.ratsHow": "Tipp eine Ratte an, um sie ins Ziel zu nehmen.",
   "tutorial.touch.statuesHow": "Tipp eine Statue, dann tipp die Zielleiste, um sie auszurufen.",
-  "tutorial.touch.tunnelHow":
-    "Tipp auf die Stufen hinab, dann auf die Markierung hinter dem anderen Ende.",
   "tutorial.touch.walk": "Tipp auf den Boden, um dorthin zu gehen.",
   "tutorial.touch.wallHint": "Tipp zuerst auf die Mauer, dann schlag zu.",
   "tutorial.touch.wallHow": "Tipp auf die Mauer, dann noch mal, um zuzuschlagen.",
   "tutorial.touch.wallIntro": "Eine Mauer versperrt den Pfad. Tipp drauf, dann schlag zu.",
-  "tutorial.tunnel.hint":
-    "Die Stufen hinab, durch den Tunnel, zur Markierung. Bleib von der Lava weg.",
-  "tutorial.tunnel.how": "Klick die Stufen hinab, dann die Markierung hinter dem anderen Ende.",
-  "tutorial.tunnel.intro": "Durch den Tunnel. Vorsicht, Lava.",
-  "tutorial.tunnel.praise": "Tunnel verbergen dich vor allen da oben, und die Lava bleibt unten.",
   "tutorial.tutor": "Lehrer",
   "tutorial.walk.hint": "Hier drüben! Tritt auf die leuchtende Markierung.",
   "tutorial.walk.how": "Linksklick auf den Boden, oder geh mit {keys}.",

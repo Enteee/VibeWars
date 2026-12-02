@@ -1598,7 +1598,7 @@ export default {
   "tutorial.chamber.blessed":
     "Jij en ik hebben de Zegen van het heiligdom: elk vier betoveringen, en een nieuwe zodra er een afloopt.",
   "tutorial.chamber.hint":
-    "Pak het relikwie van zijn sokkel bij de deur en draag het naar het heiligdom.",
+    "Pak het relikwie van de vloer bij de deur en draag het naar het heiligdom aan het eind.",
   "tutorial.chamber.how":
     "Loop over het relikwie om het op te pakken en loop er dan mee het heiligdom op.",
   "tutorial.chamber.intro":
@@ -1606,20 +1606,14 @@ export default {
   "tutorial.chamber.praise":
     "Betoveringen houden je in het gevecht. Let er ook op bij je bondgenoten.",
   "tutorial.chamber.source": "Zegen van het heiligdom",
-  "tutorial.backdoor.hint": "De hendel zit bij de achterwand. Trek eraan en ga erdoor.",
-  "tutorial.backdoor.how":
+  "tutorial.lever.how":
     "Rechtsklik op de hendel en druk dan op {keys}, of rechtsklik er twee keer op.",
-  "tutorial.backdoor.intro":
-    "Een hendel bij de achterdeur. Trek eraan: onze weg gaat erachter verder.",
-  "tutorial.backdoor.opened":
+  "tutorial.lever.hint": "Trek aan de hendel bij de noordmuur en stap dan de teleporter in.",
+  "tutorial.lever.intro":
+    "De geest spreekt: “Trek aan de hendel om terug te keren naar de strijd.”",
+  "tutorial.lever.praise": "Niet elke hendel zit in het zicht. Terug naar de strijd!",
+  "tutorial.lever.dead":
     "De doden staan op om met ons te vechten! Ze volgen mij helemaal naar het front.",
-  "tutorial.backdoor.praise": "Eén hendel, een deur en een portaal. Kijk wat een hendel bedient.",
-  "tutorial.call.hint": "Roep een rat af, dan sla ik die.",
-  "tutorial.call.how":
-    "Klik met het wiel op een rat, of klik op de doelbalk, om hem af te roepen. {keys} richt op wat je team afriep.",
-  "tutorial.call.intro": "Twee ratten. Jij kiest, ik sla. Roep er één af.",
-  "tutorial.call.other": "Roep de andere af.",
-  "tutorial.call.praise": "Roep het af, en het team slaat hetzelfde.",
   "tutorial.call.t": "Zo is het. {keys} vindt het afgeroepen doel.",
   "tutorial.climb.hint": "Op de richel, en dan omlaag naar de grond eronder.",
   "tutorial.climb.how":
@@ -1726,10 +1720,6 @@ export default {
     "Sla je team op. Opslaan bewaart het altijd, en de hint noemt alles wat het team nog verhindert te spelen.",
   "tutorial.menu.team.saveDone": "Opslaan",
   "tutorial.menu.team.title": "Bouw een team om te slagen.",
-  "tutorial.gate.hint": "De mist in, achter mij aan.",
-  "tutorial.gate.how": "Klik met links op de grond, of loop met {keys}.",
-  "tutorial.gate.intro": "Ons team vecht voorbij de mist. Volg mij.",
-  "tutorial.gate.praise": "Nu staan ze voor ons. Aanvallen!",
   "tutorial.heal.energy": "Die blauwe balk is energie. Vaardigheden verbruiken die.",
   "tutorial.heal.hint": "Klik eerst op mijn naam in de groepslijst.",
   "tutorial.heal.how": "Klik op mijn naam in de groepslijst en druk dan op {keys}.",
@@ -1744,13 +1734,8 @@ export default {
   "tutorial.look.praise": "Daar is hij! Onze weg om het gevecht heen.",
   "tutorial.offer": "Nieuw hier? Je leraar laat je de basis zien.",
   "tutorial.offerTitle": "Eerste keer?",
-  "tutorial.ping.called": "Ik ga. We zien elkaar waar de paden samenkomen.",
-  "tutorial.ping.hint": "Ping de kant die je op wilt.",
   "tutorial.ping.how":
     "Klik met het wiel op de grond, klik op het kompas, of sleep over het kompas om een lijn te tekenen.",
-  "tutorial.ping.intro": "Links of rechts? Jij beslist.",
-  "tutorial.ping.praise": "Goed gekozen. Verder.",
-  "tutorial.ping.view": "Mooi uitzicht.",
   "tutorial.rats.again": "Probeer een andere vaardigheid op deze.",
   "tutorial.rats.big":
     "Een grote. Sla hem tot {bash} oplicht, sla hem dan neer en gebruik {crush}.",
@@ -1771,12 +1756,11 @@ export default {
   "tutorial.stepIn.how": "Klik links op het platform, of loop met {keys}.",
   "tutorial.stepIn.intro": "Kom, de teleporter in met mij!",
   "tutorial.stepIn.praise": "Samen. Houd je adem in.",
-  "tutorial.touch.backdoorHow": "Tik op de hendel en tik nog eens om eraan te trekken.",
+  "tutorial.touch.leverHow": "Tik op de hendel en tik nog eens om eraan te trekken.",
   "tutorial.touch.bridgeHow":
     "Tik op wapenset 2, links van je vaardigheden, en tik dan twee keer op het doel.",
   "tutorial.touch.bridgeIntro":
     "De brug is opgehaald. Klim de richel op en tik op wapenset 2 voor je boog.",
-  "tutorial.touch.callHow": "Tik op een rat en dan op de doelbalk om hem af te roepen.",
   "tutorial.touch.callT": "Zo is het. Nu zit je op het afgeroepen doel.",
   "tutorial.touch.climbHow": "Tik waar je wilt staan. Lang indrukken kiest de grond eronder.",
   "tutorial.touch.climbTip": "Tip: lang indrukken kiest de grond onder een richel.",
@@ -1789,17 +1773,10 @@ export default {
   "tutorial.touch.pingHow": "Tik op het kompas, of sleep erover om een lijn te tekenen.",
   "tutorial.touch.ratsHow": "Tik op een rat om hem te kiezen.",
   "tutorial.touch.statuesHow": "Tik een beeld en dan de doelbalk om het af te roepen.",
-  "tutorial.touch.tunnelHow":
-    "Tik op de treden omlaag, dan op de markering voorbij het andere eind.",
   "tutorial.touch.walk": "Tik op de grond om erheen te lopen.",
   "tutorial.touch.wallHint": "Tik eerst op de muur, sla er dan op.",
   "tutorial.touch.wallHow": "Tik op de muur en tik nog eens om erop te slaan.",
   "tutorial.touch.wallIntro": "Een muur verspert het pad. Tik erop en sla erop.",
-  "tutorial.tunnel.hint": "De treden af, door de tunnel, naar de markering. Blijf van de lava af.",
-  "tutorial.tunnel.how": "Klik op de treden omlaag, dan op de markering voorbij het andere eind.",
-  "tutorial.tunnel.intro": "Door de tunnel. Pas op voor de lava.",
-  "tutorial.tunnel.praise":
-    "Tunnels verbergen je voor wie erboven staat, en de lava blijft beneden.",
   "tutorial.tutor": "Leraar",
   "tutorial.walk.hint": "Hierheen! Stap op de gloeiende markering.",
   "tutorial.walk.how": "Klik links op de grond, of loop met {keys}.",

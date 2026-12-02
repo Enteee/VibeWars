@@ -22,9 +22,8 @@ import { MAX_LIGHTS, validateMapData, type MapData } from "./schema.js";
 
 /**
  * The tutorial canyon (#3245): one trail from the arrival pad past every
- * station site to the mist gate, shut by station 5's wall until it falls,
- * on one map (#3792). Station 13's junction splits the trail into two
- * arms round a rock island, which rejoin at `site-13r`.
+ * station site to the holy hall's shrine (#4586), shut by station 5's
+ * wall until it falls, on one map (#3792).
  */
 
 const RULESET = MINIMAL_GW_INSPIRED_PVP_V1;
@@ -53,7 +52,7 @@ function marked(of: MapData, id: string) {
   return paving;
 }
 
-/** The layer of the site `id` on `of`: the tunnel's (11) is below the ground. */
+/** The layer of the site `id` on `of`. */
 function layerOf(of: MapData, id: string): number {
   return marked(of, id).layer;
 }
@@ -69,23 +68,16 @@ function site(of: MapData, id: string): Vec2 {
   };
 }
 
-/** The trail by one arm of the junction: the arrival, every site, the exit. */
-function trail(arm: "site-13n" | "site-13s"): string[] {
-  return [
-    "arrival",
-    ...[4, 5, 6, 7, 8, 9, 11, 12, 13].map((station) => `site-${String(station)}`),
-    arm,
-    "site-13r",
-    "site-14",
-    "exit",
-  ];
-}
+/** The trail: the arrival, every site, the hall's relic and its shrine at the far end (#4586). */
+const TRAIL: readonly string[] = [
+  "arrival",
+  ...[4, 5, 6, 7, 8, 9].map((station) => `site-${String(station)}`),
+  "hall-relic",
+  "hall-shrine",
+];
 
-/** The trail's legs, site to next site, by either arm. */
-const LEGS = (["site-13n", "site-13s"] as const).flatMap((arm) => {
-  const ids = trail(arm);
-  return ids.slice(1).map((id, k) => [ids[k] ?? "", id] as const);
-});
+/** The trail's legs, site to next site. */
+const LEGS = TRAIL.slice(1).map((id, k) => [TRAIL[k] ?? "", id] as const);
 
 /** How far `point` is from the segment `a`–`b`. */
 function toSegment(point: Vec2, a: Vec2, b: Vec2): number {
@@ -173,17 +165,34 @@ describe("every tutorial map (#3245)", () => {
 });
 
 describe("the tutorial canyon (#3245)", () => {
-  it("marks the arrival pad, every station's site but 10's, both arms, the rejoin and the exit", () => {
-    for (const id of [...trail("site-13n"), "site-13s", "site-13b"]) {
+  it("marks the arrival pad, sites 4 to 9, and the hall's relic, ghost and shrine", () => {
+    for (const id of [...TRAIL, "hall-ghost"]) {
       expect(
         CANYON.paving?.some((paving) => paving.id === id),
         id,
       ).toBe(true);
     }
-    expect(CANYON.paving?.some((paving) => paving.id === "site-10")).toBe(false);
+    for (const id of ["site-10", "site-11", "site-13", "exit"]) {
+      expect(
+        CANYON.paving?.some((paving) => paving.id === id),
+        id,
+      ).toBe(false);
+    }
   });
 
-  it("walks from each arrival through every site in order to the exit once the wall is down", () => {
+  it("lays the holy hall west of the statue door, huge, its shrine at the far end (#4586)", () => {
+    const floor = marked(CANYON, "hall-floor").area;
+    const door = CANYON.gates.find(({ id }) => id === "statue-door")?.wall;
+    if (floor.kind !== "rect" || door?.kind !== "rect") throw new Error("no hall or door");
+    expect(floor.width).toBeGreaterThanOrEqual(1400);
+    expect(floor.height).toBeGreaterThanOrEqual(800);
+    expect(floor.x + floor.width).toBe(door.x);
+    expect(site(CANYON, "hall-shrine").x).toBeLessThan(floor.x + floor.width / 4);
+    expect(site(CANYON, "hall-relic").x).toBeGreaterThan(floor.x + (floor.width * 3) / 4);
+    expect(CANYON.tunnels).toEqual([]);
+  });
+
+  it("walks from the arrival through every site in order to the shrine once the wall is down", () => {
     for (const [from, to] of LEGS) {
       expect(walks(CANYON, from, to), `${from} → ${to}`).toBe(true);
     }
@@ -193,7 +202,7 @@ describe("the tutorial canyon (#3245)", () => {
     const shut = walled(CANYON);
     expect(walks(shut, "arrival", "site-4")).toBe(true);
     expect(walks(shut, "site-4", "site-6")).toBe(false);
-    expect(walks(shut, "arrival", "exit")).toBe(false);
+    expect(walks(shut, "arrival", "hall-shrine")).toBe(false);
   });
 
   it("does not pass station 10's drawbridge while it is raised (#4527)", () => {
@@ -201,7 +210,7 @@ describe("the tutorial canyon (#3245)", () => {
     expect(gate).toMatchObject({ blocks: "all", look: "drawbridge" });
     const raised = gated(CANYON);
     expect(walks(raised, "site-8", "site-9")).toBe(true);
-    expect(walks(raised, "site-9", "site-11")).toBe(false);
+    expect(walks(raised, "site-9", "hall-relic")).toBe(false);
   });
 
   it("shows station 10's target from the ledge, and from no ground on this side of its wall (#4527)", () => {
@@ -249,7 +258,7 @@ describe("the tutorial canyon (#3245)", () => {
       ...mapSimulationFields(CANYON, CANYON.teams),
       participants: [
         starter("ranger", "archer", { x: x + 30, y: y + height / 2 }, ledge.layer, 0),
-        starter("warrior", "foe", site(CANYON, "exit"), layerOf(CANYON, "exit"), 1),
+        starter("warrior", "foe", site(CANYON, "site-8"), layerOf(CANYON, "site-8"), 1),
       ],
     });
     const DT = 1 / RULESET.tickRateHz;
@@ -267,48 +276,52 @@ describe("the tutorial canyon (#3245)", () => {
     expect(middle.x).toBeLessThan(x);
   });
 
-  it("shuts the holy chamber's back door on its portal until its lever is pulled (#4554)", () => {
-    const door = CANYON.gates.find(({ id }) => id === "back-door");
-    const lever = CANYON.switches?.find(({ id }) => id === "back-door-lever");
-    const portal = CANYON.teleports?.find(({ id }) => id === "back-door-portal");
-    if (door === undefined || lever === undefined || portal === undefined) {
-      throw new Error("no back door, lever or portal");
-    }
-    expect(door).toMatchObject({ opener: { kind: "switch" }, blocks: "all", look: "shrine-door" });
-    expect([...lever.targets].sort()).toEqual(["back-door", "back-door-portal"]);
-    expect(portal.enabled).toBe(false);
+  it("lights the hall's teleporter only once its hidden lever is shown and pulled (#4586)", () => {
+    const lever = CANYON.switches?.find(({ id }) => id === "hall-lever");
+    const teleporter = CANYON.teleports?.find(({ id }) => id === "hall-teleporter");
+    if (lever === undefined || teleporter === undefined) throw new Error("no lever or teleporter");
+    expect(lever).toMatchObject({ hidden: true, targets: ["hall-teleporter"] });
+    expect(teleporter.enabled).toBe(false);
+    const floor = marked(CANYON, "hall-floor").area;
+    expect(pointInShape(lever.position, floor)).toBe(true);
     const sim = new MatchSimulation({
-      seed: "tutorial-canyon:back-door",
+      seed: "tutorial-canyon:hall-lever",
       ruleset: RULESET,
       ...mapSimulationFields(CANYON, CANYON.teams),
       participants: [
-        starter("warrior", "player", site(CANYON, "chamber-floor"), lever.layer, 0),
-        starter("warrior", "foe", site(CANYON, "exit"), layerOf(CANYON, "exit"), 1),
+        starter("warrior", "player", site(CANYON, "hall-shrine"), lever.layer, 0),
+        starter("warrior", "foe", site(CANYON, "site-8"), layerOf(CANYON, "site-8"), 1),
       ],
     });
     const DT = 1 / RULESET.tickRateHz;
     const run = (seconds: number): void => {
       for (let t = 0; t < seconds; t += DT) sim.step(DT);
     };
-    const entry = shapeVertices(portal.from.area);
+    const entry = shapeVertices(teleporter.from.area);
     const into = {
       x: entry.reduce((sum, { x }) => sum + x, 0) / entry.length,
       y: entry.reduce((sum, { y }) => sum + y, 0) / entry.length,
     };
-    const player = () => sim.get("player");
-    // Shut, the door keeps the player out of its niche.
-    sim.walkTo("player", into, portal.from.layer);
+    const exit = teleporter.to.position;
+    const fromExit = (): number => {
+      const at = sim.get("player")?.position ?? { x: 0, y: 0 };
+      return Math.hypot(at.x - exit.x, at.y - exit.y);
+    };
+    // Dark, the teleporter is a floor like any other: the player stands on it.
+    sim.walkTo("player", into, teleporter.from.layer);
     run(6);
-    expect(player()?.position.y).toBeLessThan(door.wall.kind === "rect" ? door.wall.y : 0);
-    // The lever opens the door and turns the portal on: through it, to the tunnel's west steps.
+    expect(fromExit()).toBeGreaterThan(80);
+    // Hidden, the lever is not there to pull; shown, it lights the teleporter.
+    sim.requestAttack("player", switchTargetId(lever.id));
+    run(6);
+    expect(sim.teleports.find(({ id }) => id === teleporter.id)?.on).toBe(false);
+    expect(sim.revealSwitch(lever.id)).toBe(true);
     expect(sim.requestAttack("player", switchTargetId(lever.id))?.ok).toBe(true);
-    run(4);
-    expect(sim.gates.find((_, at) => CANYON.gates[at]?.id === "back-door")?.open).toBe(true);
-    sim.walkTo("player", into, portal.from.layer);
-    run(6);
-    const at = player()?.position ?? { x: 0, y: 0 };
-    expect(Math.hypot(at.x - portal.to.position.x, at.y - portal.to.position.y)).toBeLessThan(80);
-    expect(player()?.layer).toBe(portal.to.layer);
+    run(8);
+    expect(sim.teleports.find(({ id }) => id === teleporter.id)?.on).toBe(true);
+    sim.walkTo("player", into, teleporter.from.layer);
+    run(8);
+    expect(fromExit()).toBeLessThan(80);
   });
 
   it("walks down from the ledge at station 9 to the trail under it", () => {
@@ -351,7 +364,7 @@ describe("the tutorial canyon (#3245)", () => {
       ...mapSimulationFields(map, map.teams),
       participants: [
         body("walker", start, ledge.layer, 0),
-        body("foe", site(map, "exit"), layerOf(map, "exit"), 1),
+        body("foe", site(map, "site-8"), layerOf(map, "site-8"), 1),
       ],
     });
     sim.walkTo("walker", under, map.groundLayer);
@@ -372,7 +385,7 @@ describe("the tutorial canyon (#3245)", () => {
       // Every floor: the ground inside the outline, and every deck on it.
       const floors = [ground, ...map.decks.map(({ footprint }) => footprint)];
       const streams = (map.paving ?? []).filter(({ look }) => look === "lava");
-      expect(streams).toHaveLength(4);
+      expect(streams).toHaveLength(3);
       for (const stream of streams) {
         const lava = shapeVertices(stream.area);
         for (const floor of floors) {
@@ -395,27 +408,6 @@ describe("the tutorial canyon (#3245)", () => {
     }
   });
 
-  it("goes through station 11's tunnel west to east round its lava, not through it (#4555)", () => {
-    const tunnel = CANYON.tunnels.find(({ id }) => id === "tunnel");
-    const lava = (CANYON.zones ?? []).filter(
-      ({ kind, layer, area }) =>
-        kind === "molten" &&
-        layer === 0 &&
-        tunnel !== undefined &&
-        shapeVertices(area).every((point) => pointInShape(point, tunnel.footprint)),
-    );
-    expect(lava.map(({ id }) => id)).toEqual(["tunnel-lava"]);
-    // The lava as rock: a body that will not step in it still gets through.
-    const round: MapData = {
-      ...CANYON,
-      walls: [...CANYON.walls, ...lava.map(({ area }) => ({ ...area, layer: 0 }))],
-    };
-    const west = { x: 2100, y: 800 };
-    const east = { x: 2780, y: 800 };
-    expect(layeredFinder(CANYON, RADIUS).find(west, 0, east, 0)).toBeDefined();
-    expect(layeredFinder(round, RADIUS).find(west, 0, east, 0)).toBeDefined();
-  });
-
   it("holds at most half of MAX_LIGHTS, so zone glow and teleport lights fit (visual-style §2)", () => {
     expect(CANYON.lighting?.lights.length ?? 0).toBeLessThanOrEqual(MAX_LIGHTS / 2);
   });
@@ -436,37 +428,7 @@ describe("the tutorial canyon (#3245)", () => {
       expect(walks(open, from, to, 170), `${from} → ${to}`).toBe(true);
     }
     // Through the door one at a time: it is 120 wide.
-    expect(walks(CANYON, "site-9", "site-11", 50)).toBe(true);
-    expect(walks(CANYON, "site-9", "site-11", 70)).toBe(false);
-  });
-
-  it("splits the trail at station 13 into two arms round a rock island, neither through it", () => {
-    const island = CANYON.walls.find(({ kind }) => kind === "polygon");
-    if (island === undefined) throw new Error("no island");
-    expect(pointInShape(site(CANYON, "site-13"), island)).toBe(false);
-    expect(pointInShape({ x: 5450, y: 700 }, island)).toBe(true);
-    // Each arm alone, the other walled shut, still reaches the rejoin.
-    for (const [arm, other] of [
-      ["site-13n", "site-13s"],
-      ["site-13s", "site-13n"],
-    ] as const) {
-      const { x, y } = site(CANYON, other);
-      const shut: MapData = {
-        ...CANYON,
-        walls: [
-          ...CANYON.walls,
-          {
-            kind: "rect",
-            x: x - 30,
-            y: y - 250,
-            width: 60,
-            height: 500,
-            layer: CANYON.groundLayer,
-          },
-        ],
-      };
-      expect(walks(shut, "site-13", arm, 170), arm).toBe(true);
-      expect(walks(shut, arm, "site-13r", 170), arm).toBe(true);
-    }
+    expect(walks(CANYON, "site-9", "hall-relic", 50)).toBe(true);
+    expect(walks(CANYON, "site-9", "hall-relic", 70)).toBe(false);
   });
 });

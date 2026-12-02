@@ -5,7 +5,9 @@ import {
   breakableTargetId,
   critterSpec,
   getSkill,
+  ghostSpec,
   polygonCentre,
+  stayBehaviour,
   switchTargetId,
   vec2,
   type MatchZone,
@@ -32,26 +34,16 @@ import { SPLASH_RULES } from "../ui/splash-fight.js";
 
 import {
   CANYON_ARRIVAL,
-  CANYON_BAY,
-  CANYON_NORTH_ARM,
-  CANYON_REJOIN,
   CANYON_SITES,
-  CANYON_SOUTH_ARM,
-  CHAMBER_GHOST,
-  CHAMBER_RELIC,
-  CHAMBER_SHRINE,
+  HALL_GHOST,
+  HALL_RELIC,
+  HALL_SHRINE,
   TUTORIAL_CANYON,
   type CanyonPoint,
 } from "./canyon-map.js";
 import { minionBand } from "./minion-band.js";
 import type { RatTally, RatWatch } from "./rat-watch.js";
-import {
-  SKILLS_ON_RATS,
-  pingBranch,
-  shapeCentre,
-  type Junction,
-  type RelicPlace,
-} from "./stations.js";
+import { SKILLS_ON_RATS, shapeCentre, type RelicPlace } from "./stations.js";
 import { SELF_ID, TUTOR_ID, body } from "./tutorial-world.js";
 
 /** Where the tutor stands as the pair arrives: beside the player, to the north. */
@@ -193,28 +185,10 @@ export function ledgeFootStart(): CanyonStart {
 }
 
 /**
- * The canyon entered at station 13 (#3792), which only an e2e build's
- * seeded start does: the pair at the junction's fork, where station 12
- * leaves them, and station 8's rats slain.
- */
-export function forkStart(): CanyonStart {
-  return { position: JUNCTION.fork, layer: JUNCTION.layer, ratsSlain: true };
-}
-
-/**
- * The canyon entered at station 14 (#3334), which only an e2e build's
- * seeded start does: the pair at the junction's rejoin, where station 13
- * leaves them, and station 8's rats slain.
- */
-export function gateStart(): CanyonStart {
-  return { position: JUNCTION.rejoin, layer: JUNCTION.layer, ratsSlain: true };
-}
-
-/**
  * The tutorial canyon (#3245), one map (#3792), as a world for the pair:
- * no bots, only its zones, which strike on their own clock, and the rats
- * of stations 8 (#3316) and 12. The player stands on `start`, the
- * arrival unless a seeded start says otherwise, the tutor beside them;
+ * no bots, only its zones, which strike on their own clock, the rats of
+ * station 8 (#3316) and the holy hall's ghost (#4586). The player stands
+ * on `start`, the arrival unless a seeded start says otherwise, the tutor beside them;
  * both play the builds they played on the battlefield.
  */
 export function canyonWorld(
@@ -259,7 +233,7 @@ export function canyonWorld(
         layer,
       },
       ...rats,
-      ...CALL_RATS.rats.map(callRatAt),
+      ghostAt(CHAMBER.ghost, CHAMBER.ghost),
     ],
   });
   return {
@@ -669,90 +643,6 @@ export function ratPocket(
   };
 }
 
-/** Station 12's two rats (#3331): they bite only once hit. */
-export interface CanyonCallRats {
-  readonly layer: number;
-  readonly rats: readonly [CanyonRat, CanyonRat];
-  /** Where one more rat comes, if both died with neither called and struck by the tutor. */
-  readonly extra: Vec2;
-  /** Where the tutor waits for the call: west of the rats, on the player's side. */
-  readonly tutorSpot: Vec2;
-}
-
-export const CALL_RATS: CanyonCallRats = ((): CanyonCallRats => {
-  const site = CANYON_SITES.get(12);
-  if (site === undefined) {
-    throw new Error("no site 12 for station 12");
-  }
-  const { position, layer } = site;
-  const at = (dx: number, dy: number): Vec2 => vec2(position.x + dx, position.y + dy);
-  return {
-    layer,
-    rats: [
-      { id: "tutorial-call-rat-1", post: at(0, -100), maxHealth: undefined },
-      { id: "tutorial-call-rat-2", post: at(0, 100), maxHealth: undefined },
-    ],
-    extra: at(0, 0),
-    tutorSpot: at(-250, 0),
-  };
-})();
-
-/** Station 12's rats hold their posts (#3331): no aggro, so they bite only once hit. */
-const CALL_GROUND: RatGround = { layer: CALL_RATS.layer, aggroUnits: 0 };
-
-function callRatAt(rat: CanyonRat): ParticipantSpec {
-  return ratSpec(CALL_GROUND, rat.id, rat.post, rat.post, rat.maxHealth, undefined);
-}
-
-/** Station 12 at the two rats (#3331), stepped once a frame with the team's call. */
-export interface CallTutor {
-  /** A called rat died before the tutor struck it: once true, it stays true. */
-  readonly lost: () => boolean;
-  readonly step: (calledId: string | undefined, tally: RatTally) => void;
-}
-
-/**
- * Sends the tutor to wait by station 12's rats, then has it attack
- * whichever rat the team calls, the latest call if it changes, and never
- * one uncalled. Once both rats are dead with neither struck by the
- * tutor, one more comes, watched by `watch`.
- */
-export function callTutor(simulation: MatchSimulation, watch: RatWatch): CallTutor {
-  simulation.walkTo(TUTOR_ID, CALL_RATS.tutorSpot, CALL_RATS.layer);
-  const ids = CALL_RATS.rats.map(({ id }) => id);
-  /** The rats the team has called. */
-  const called = new Set<string>();
-  let lost = false;
-  const standing = (id: string): boolean => simulation.get(id)?.combatant.dead === false;
-  return {
-    lost: () => lost,
-    step: (calledId, tally) => {
-      if (calledId !== undefined && ids.includes(calledId)) {
-        called.add(calledId);
-      }
-      lost ||= ids.some((id) => called.has(id) && !standing(id) && !tally.hitByTutor.has(id));
-      const tutor = simulation.get(TUTOR_ID);
-      if (
-        tutor !== undefined &&
-        calledId !== undefined &&
-        ids.includes(calledId) &&
-        standing(calledId) &&
-        tutor.combatant.attack?.targetId !== calledId
-      ) {
-        simulation.requestAttack(TUTOR_ID, calledId);
-      }
-      if (ids.every((id) => !standing(id) && !tally.hitByTutor.has(id))) {
-        const id = `tutorial-call-rat-${String(ids.length + 1)}`;
-        ids.push(id);
-        watch.watch(id);
-        simulation.add(
-          ratSpec(CALL_GROUND, id, CALL_RATS.extra, CALL_RATS.extra, undefined, undefined),
-        );
-      }
-    },
-  };
-}
-
 /** How far beside the player the tutor keeps at station 9 (#3323), in world units. */
 const TUTOR_BESIDE_LEDGE = 90;
 /** How far past a stair's ends the tutor's way runs, on the layer there. */
@@ -1154,50 +1044,71 @@ export function statueTutor(simulation: MatchSimulation): StatueTutor {
   };
 }
 
-/** How near its plinth the player takes the relic (#4553). */
+/** How near the relic on the floor the player takes it (#4553). */
 const RELIC_REACH = 28;
-/** Where the tutor waits in the chamber: just in from its door, east of it, clear of the plinth. */
-const TUTOR_IN_DOOR = vec2(70, 50);
+/** Where the tutor waits in the hall: just in from the statue door, off the relic's way. */
+const TUTOR_IN_DOOR = vec2(-90, 70);
+/** The ghostly hero's level (#2689): the lowest, as nothing in the hall fights it. */
+const GHOST_LEVEL = 20;
+/** Its facing as the hall is built: east, at the door the pair come in by. */
+const GHOST_FACING = 0;
+
+/** The hall's Ghostly Hero (#4586): the in-game one, on the pair's team, its own id. */
+export const GHOST_ID = "tutorial-ghost";
 
 /**
- * The holy chamber (#4553): an alcove south of the trail past
- * the drawbridge, its door in its north wall. The relic stands on a
- * plinth by the door, the shrine at the back, the ghostly hero beside it.
+ * The holy hall (#4586, docs/art/4579-canyon-hall-study.md §3), west of
+ * the statue door: the relic on the floor by the door, the ghostly hero
+ * beside it, the shrine at the far end.
  */
 export interface CanyonChamber {
   readonly layer: number;
-  /** The room's floor: standing in it is being in the chamber. */
+  /** The hall's floor: standing in it is being in the hall. */
   readonly floor: Shape;
   readonly relic: Vec2;
   /** The shrine's mark: standing on it with the relic puts the relic on it. */
   readonly shrine: Shape;
   readonly shrineAt: Vec2;
   readonly ghost: Vec2;
-  /** The middle of its doorway. */
+  /** The middle of the statue door, the hall's way in. */
   readonly door: Vec2;
 }
 
 export const CHAMBER: CanyonChamber = ((): CanyonChamber => {
   const map = TUTORIAL_CANYON;
-  const floor = map.paving?.find(({ id }) => id === "chamber-floor")?.area;
-  const shrine = map.paving?.find(({ id }) => id === "chamber-shrine")?.area;
+  const floor = map.paving?.find(({ id }) => id === "hall-floor")?.area;
+  const shrine = map.paving?.find(({ id }) => id === "hall-shrine")?.area;
   if (floor?.kind !== "rect" || shrine === undefined) {
-    throw new Error(`${map.id}: no holy chamber`);
+    throw new Error(`${map.id}: no holy hall`);
   }
   return {
-    layer: CHAMBER_SHRINE.layer,
+    layer: HALL_SHRINE.layer,
     floor,
-    relic: CHAMBER_RELIC.position,
+    relic: HALL_RELIC.position,
     shrine,
-    shrineAt: CHAMBER_SHRINE.position,
-    ghost: CHAMBER_GHOST.position,
-    door: vec2(floor.x + floor.width / 2, floor.y),
+    shrineAt: HALL_SHRINE.position,
+    ghost: HALL_GHOST.position,
+    door: vec2(floor.x + floor.width, floor.y + floor.height / 2),
   };
 })();
 
+/** The hall's ghost at `at` (#4586), staying at `post`: as `ghostSpec` builds a team's. */
+function ghostAt(at: Vec2, post: Vec2): ParticipantSpec {
+  return {
+    ...ghostSpec(
+      { team: 0, position: at, layer: CHAMBER.layer },
+      GHOST_LEVEL,
+      GHOST_FACING,
+      Number.POSITIVE_INFINITY,
+    ),
+    id: GHOST_ID,
+    behaviour: stayBehaviour(post),
+  };
+}
+
 /**
  * Where the relic is once the player has moved from where it was at
- * `place`: taken off its plinth by walking over it, put on the shrine by
+ * `place`: taken off the floor by walking over it, put on the shrine by
  * walking onto its mark with it. Only the player's body counts: the
  * tutor never takes it, and once on the shrine it stays there.
  */
@@ -1207,13 +1118,13 @@ export function relicStep(simulation: MatchSimulation, place: RelicPlace): Relic
     return place;
   }
   const { x, y } = self.position;
-  if (place === "plinth") {
+  if (place === "floor") {
     return Math.hypot(x - CHAMBER.relic.x, y - CHAMBER.relic.y) <= RELIC_REACH ? "carried" : place;
   }
   return pointInShape(self.position, CHAMBER.shrine) ? "shrine" : place;
 }
 
-/** The tutor in the holy chamber (#4553): into the chamber, to wait just in from its door. */
+/** The tutor in the holy hall (#4553): in through the statue door, to wait just inside it. */
 export function chamberTutor(simulation: MatchSimulation): void {
   simulation.walkTo(
     TUTOR_ID,
@@ -1222,333 +1133,190 @@ export function chamberTutor(simulation: MatchSimulation): void {
   );
 }
 
-/** How far in from the back door, on the chamber's floor, a seeded start there puts the pair (#4554). */
-const IN_FROM_THE_BACK_DOOR = 40;
-/** How far east of just in from the back door the tutor waits for the lever: beside the doorway, not in it. */
-const TUTOR_BESIDE_THE_DOORWAY = 60;
-/** How far west of the portal's exit, off the tunnel's steps, the tutor goes once through. */
-const TUTOR_PAST_THE_PORTAL = 70;
-/** How near the portal's exit the player stands once through it. */
-const PORTAL_EXIT_REACH = 60;
+/** How far east of the shrine a seeded start at the lever puts the pair (#4586): off its mark. */
+const EAST_OF_THE_SHRINE = 80;
+/** Where the ghost stands by the lever: south-east of it, clear of the wall. */
+const GHOST_BY_THE_LEVER = vec2(60, 50);
+/** How near its post the ghost counts as there, and the lever is shown. */
+const GHOST_THERE = 24;
+/** Where the tutor waits for the lever: between it and the teleporter. */
+const TUTOR_FOR_THE_LEVER = vec2(150, 300);
+/** How near the teleporter's middle a body stood the frame before it was through. */
+const TELEPORTER_REACH = 60;
+/** How near the teleporter's exit a body stands once through. */
+const EXIT_REACH = 40;
+/** Where the tutor waits once through: north of the exit, off the teleporter's floor. */
+const TUTOR_PAST_THE_EXIT = vec2(0, -70);
 
 /**
- * The holy chamber's back door (#4554): a gate in its back wall that a
- * lever beside it opens, and behind it a portal, which the same lever
- * turns on, to the top of the tunnel's west steps.
+ * The hall's hidden lever and its teleporter (#4586, study §4): the lever
+ * by the north wall at the shrine end, shown once the hall is blessed;
+ * pulled, it lights the teleporter in the far south-west corner, and the
+ * dead on the hall's floor rise.
  */
-export interface CanyonBackDoor {
+export interface CanyonLever {
   readonly layer: number;
-  /** The gate's index among the map's, as the simulation keeps them. */
-  readonly gate: number;
-  /** What a body targets to pull the lever, and where it stands. */
-  readonly leverTargetId: string;
+  /** The switch's map id, as `revealSwitch` takes it. */
+  readonly id: string;
+  /** What a body targets to pull it, and where it stands. */
+  readonly targetId: string;
   readonly lever: Vec2;
-  /** On the floor, just in from the door. */
-  readonly inside: Vec2;
+  /** Where the ghost stands beside it. */
+  readonly ghostPost: Vec2;
+  /** The teleporter's map id, and the middle of its floor. */
+  readonly teleporterId: string;
+  readonly teleporter: Vec2;
+  /** Where it puts whoever steps in. */
+  readonly exit: Vec2;
   /**
-   * The fallen bodies on the chamber's floor the band rises from, one
-   * each: farthest from the door first, so the nearest, if any is left
-   * over, stays lying and the way to the door stays clear.
+   * The fallen bodies on the hall's floor the band rises from, one each:
+   * nearest the teleporter first, so the band rises on the way out.
    */
   readonly fallen: readonly Vec2[];
-  /** The middle of the portal's entry, behind the door. */
-  readonly portal: Vec2;
-  /** Where the portal puts whoever steps in, and on which layer. */
-  readonly exit: Vec2;
-  readonly exitLayer: number;
 }
 
-export const BACK_DOOR: CanyonBackDoor = ((): CanyonBackDoor => {
+export const LEVER: CanyonLever = ((): CanyonLever => {
   const map = TUTORIAL_CANYON;
-  const gate = map.gates.findIndex(({ id }) => id === "back-door");
-  const wall = map.gates[gate]?.wall;
-  const lever = map.switches?.find(({ targets }) => targets.includes("back-door"));
-  const portal = map.teleports?.find(({ id }) => lever?.targets.includes(id) === true);
-  if (wall?.kind !== "rect" || lever === undefined || portal === undefined) {
-    throw new Error(`${map.id}: no back door, lever and portal for the holy chamber`);
+  const teleport = map.teleports?.[0];
+  const lever = map.switches?.find(
+    ({ targets }) => teleport !== undefined && targets.includes(teleport.id),
+  );
+  if (teleport === undefined || lever === undefined) {
+    throw new Error(`${map.id}: no lever and teleporter for the holy hall`);
   }
-  const doorway = vec2(wall.x + wall.width / 2, wall.y + wall.height / 2);
+  const middle = polygonCentre(shapeVertices(teleport.from.area));
   return {
-    layer: wall.layer,
-    gate,
-    leverTargetId: switchTargetId(lever.id),
+    layer: lever.layer,
+    id: lever.id,
+    targetId: switchTargetId(lever.id),
     lever: lever.position,
-    inside: vec2(wall.x + wall.width / 2, wall.y - IN_FROM_THE_BACK_DOOR),
+    ghostPost: vec2(
+      lever.position.x + GHOST_BY_THE_LEVER.x,
+      lever.position.y + GHOST_BY_THE_LEVER.y,
+    ),
+    teleporterId: teleport.id,
+    teleporter: middle,
+    exit: teleport.to.position,
     fallen: map.decor
-      .filter(({ kind, layer }) => kind === "fallen-body" && layer === wall.layer)
+      .filter(({ kind, layer }) => kind === "fallen-body" && layer === lever.layer)
       .map(({ at }) => at)
       .sort(
         (a, b) =>
-          Math.hypot(b.x - doorway.x, b.y - doorway.y) -
-          Math.hypot(a.x - doorway.x, a.y - doorway.y),
+          Math.hypot(a.x - middle.x, a.y - middle.y) - Math.hypot(b.x - middle.x, b.y - middle.y),
       ),
-    portal: polygonCentre(shapeVertices(portal.from.area)),
-    exit: portal.to.position,
-    exitLayer: portal.to.layer,
   };
 })();
 
-/**
- * The canyon entered at the back door (#3383, #4554), which only an e2e
- * build's seeded start does: the pair in the holy chamber, by its back
- * door, the relic on the shrine.
- */
-export function backDoorStart(): CanyonStart {
-  return { position: BACK_DOOR.inside, layer: BACK_DOOR.layer, ratsSlain: true };
+/** Whether the hall's teleporter is lit (#4586): its lever has been pulled. */
+export function teleporterOn(simulation: MatchSimulation): boolean {
+  return simulation.teleports.find(({ id }) => id === LEVER.teleporterId)?.on === true;
+}
+
+/** Whether the hall's lever is there to see and pull (#4581): the ghost has come to it. */
+export function leverShown(simulation: MatchSimulation): boolean {
+  return simulation.switches.find(({ id }) => id === LEVER.id)?.shown === true;
 }
 
 /**
- * The canyon entered at station 11 (#3383, #4554), which only an e2e
- * build's seeded start does: the pair where the back door's portal puts
- * them, at the top of the tunnel's west steps.
+ * The canyon entered at the lever (#3383, #4586), which only an e2e
+ * build's seeded start does: the pair in the holy hall beside its shrine,
+ * the relic on it.
  */
-export function portalExitStart(): CanyonStart {
-  return { position: BACK_DOOR.exit, layer: BACK_DOOR.exitLayer, ratsSlain: true };
-}
-
-/** Whether the player has come through the back door's portal (#4554): they stand by its exit. */
-export function throughThePortal(simulation: MatchSimulation): boolean {
-  const self = simulation.get(SELF_ID);
-  return (
-    self?.layer === BACK_DOOR.exitLayer &&
-    Math.hypot(self.position.x - BACK_DOOR.exit.x, self.position.y - BACK_DOOR.exit.y) <=
-      PORTAL_EXIT_REACH
-  );
-}
-
-/** The tutor at the back door (#4554), stepped once a frame. */
-export interface BackDoorTutor {
-  readonly step: () => void;
-  /** The tutor has come out of the portal behind the player: its way on is the tunnel. */
-  readonly through: () => boolean;
-}
-
-/**
- * The tutor at the back door (#4554): waits beside its doorway; the
- * moment it opens, the band rises from the fallen on the floor, once. A lever pulled again after shuts it,
- * so the tutor pulls it back open: once open, it stays so. Once the player
- * is through the portal, the tutor follows them through it, and the band
- * the tutor.
- */
-export function backDoorTutor(simulation: MatchSimulation): BackDoorTutor {
-  let risen = false;
-  let reopening = false;
-  let following = false;
-  let through = false;
-  let goal = {
-    at: vec2(BACK_DOOR.inside.x + TUTOR_BESIDE_THE_DOORWAY, BACK_DOOR.inside.y),
-    layer: BACK_DOOR.layer,
+export function leverStart(): CanyonStart {
+  return {
+    position: vec2(CHAMBER.shrineAt.x + EAST_OF_THE_SHRINE, CHAMBER.shrineAt.y),
+    layer: CHAMBER.layer,
+    ratsSlain: true,
   };
-  simulation.walkTo(TUTOR_ID, goal.at, goal.layer);
+}
+
+/**
+ * Whether `id` went through the hall's teleporter (#4586): it stood on its
+ * floor the frame before and by its exit now. Stateful: one per body, read
+ * once a frame.
+ */
+export function teleporterWatch(id: string): (simulation: MatchSimulation) => boolean {
+  let before: Vec2 | undefined;
+  return (simulation) => {
+    const at = simulation.get(id)?.position;
+    const went =
+      at !== undefined &&
+      before !== undefined &&
+      Math.hypot(before.x - LEVER.teleporter.x, before.y - LEVER.teleporter.y) <=
+        TELEPORTER_REACH &&
+      Math.hypot(at.x - LEVER.exit.x, at.y - LEVER.exit.y) <= EXIT_REACH;
+    before = at;
+    return went;
+  };
+}
+
+/** The ghost, the tutor and the band at the hall's lever (#4586), stepped once a frame. */
+export interface LeverTutor {
+  readonly step: () => void;
+}
+
+/**
+ * The hall's lever (#4586): the ghost runs to it, and once there the
+ * lever is shown; the tutor waits by it. Pulled, the teleporter lights
+ * and the band rises from the fallen on the floor, once; the tutor walks
+ * into the teleporter, and waits by its exit. A lever pulled again after
+ * darkens it, so the tutor pulls it back on: once lit, it stays so.
+ */
+export function leverTutor(simulation: MatchSimulation): LeverTutor {
+  const ghost = simulation.get(GHOST_ID);
+  // It runs: its post moved to the lever, it walks there as a guard walks home.
+  if (ghost !== undefined) {
+    simulation.remove(GHOST_ID);
+    simulation.add(ghostAt(ghost.position, LEVER.ghostPost));
+  }
+  let risen = false;
+  let relighting = false;
+  let through = false;
+  const tutorThrough = teleporterWatch(TUTOR_ID);
+  const toTeleporter = (): void => {
+    simulation.walkTo(TUTOR_ID, LEVER.teleporter, LEVER.layer);
+  };
+  simulation.walkTo(
+    TUTOR_ID,
+    vec2(LEVER.lever.x + TUTOR_FOR_THE_LEVER.x, LEVER.lever.y + TUTOR_FOR_THE_LEVER.y),
+    LEVER.layer,
+  );
   return {
     step: () => {
-      const open = simulation.gates[BACK_DOOR.gate]?.open === true;
-      if (!risen && open) {
+      const at = simulation.get(GHOST_ID)?.position;
+      if (
+        !leverShown(simulation) &&
+        at !== undefined &&
+        Math.hypot(at.x - LEVER.ghostPost.x, at.y - LEVER.ghostPost.y) <= GHOST_THERE
+      ) {
+        simulation.revealSwitch(LEVER.id);
+      }
+      const on = teleporterOn(simulation);
+      if (!risen && on) {
         risen = true;
-        for (const spec of minionBand(BACK_DOOR.fallen, BACK_DOOR.layer, TUTOR_ID)) {
+        for (const spec of minionBand(LEVER.fallen, LEVER.layer, TUTOR_ID)) {
           simulation.add(spec);
         }
+        toTeleporter();
       }
-      // Asked again while it is shut and the tutor is not on its way: a
+      // Asked again while it is dark and the tutor is not on its way: a
       // lever still cooling down from the player's pull refuses it.
-      if (risen && !open && simulation.get(TUTOR_ID)?.interact === undefined) {
-        reopening = true;
-        simulation.requestAttack(TUTOR_ID, BACK_DOOR.leverTargetId);
-      } else if (reopening && open) {
-        reopening = false;
-        simulation.walkTo(TUTOR_ID, goal.at, goal.layer);
+      if (risen && !on && simulation.get(TUTOR_ID)?.interact === undefined) {
+        relighting = true;
+        simulation.requestAttack(TUTOR_ID, LEVER.targetId);
+      } else if (relighting && on) {
+        relighting = false;
+        if (!through) {
+          toTeleporter();
+        }
       }
-      // Into the portal itself, and from its exit on beside it: its own
-      // leg, so the tutor's way on does not hang on a path finding the portal.
-      if (!following && throughThePortal(simulation)) {
-        following = true;
-        goal = { at: BACK_DOOR.portal, layer: BACK_DOOR.layer };
-        simulation.walkTo(TUTOR_ID, goal.at, goal.layer);
-      }
-      const at = simulation.get(TUTOR_ID)?.position;
-      if (
-        following &&
-        goal.at === BACK_DOOR.portal &&
-        at !== undefined &&
-        Math.hypot(at.x - BACK_DOOR.exit.x, at.y - BACK_DOOR.exit.y) <= PORTAL_EXIT_REACH
-      ) {
+      if (!through && tutorThrough(simulation)) {
         through = true;
-        goal = {
-          at: vec2(BACK_DOOR.exit.x - TUTOR_PAST_THE_PORTAL, BACK_DOOR.exit.y),
-          layer: BACK_DOOR.exitLayer,
-        };
-        simulation.walkTo(TUTOR_ID, goal.at, goal.layer);
-      }
-    },
-    through: () => through,
-  };
-}
-
-/** How far past the east stairs' top station 11's mark lies, and the tutor beside it. */
-const TUTOR_BESIDE_TUNNEL = 70;
-
-/** Station 11's tunnel (#3326), its floor part lava (#4555). */
-export interface CanyonTunnel {
-  /** The tunnel's footprint: on `under` inside it is in the tunnel, on `above` over it. */
-  readonly footprint: Shape;
-  readonly under: number;
-  readonly above: number;
-  /** The mark, just past the east stairs' top, on `above`. */
-  readonly mark: Vec2;
-  /** The tutor's way through: the west stairs' top and foot, the east's foot and top. */
-  readonly westTop: Vec2;
-  readonly westFoot: Vec2;
-  readonly eastFoot: Vec2;
-  readonly eastTop: Vec2;
-}
-
-export const TUNNEL: CanyonTunnel = ((): CanyonTunnel => {
-  const map = TUTORIAL_CANYON;
-  const tunnel = map.tunnels.find(({ id }) => id === "tunnel");
-  const west = map.transitions.find(({ id }) => id === "tunnel-west-steps");
-  const east = map.transitions.find(({ id }) => id === "tunnel-east-steps");
-  if (
-    tunnel?.footprint.kind !== "rect" ||
-    west?.area.kind !== "rect" ||
-    east?.area.kind !== "rect"
-  ) {
-    throw new Error(`${map.id}: no tunnel and its steps for station 11`);
-  }
-  /** A flight's foot and top, each `PAST_THE_STAIRS` beyond its ends. */
-  const ends = (
-    area: { x: number; y: number; width: number; height: number },
-    uphill: "n" | "s" | "e" | "w",
-  ): { foot: Vec2; top: Vec2 } => {
-    const middle = vec2(area.x + area.width / 2, area.y + area.height / 2);
-    const along = { n: vec2(0, -1), s: vec2(0, 1), e: vec2(1, 0), w: vec2(-1, 0) }[uphill];
-    const half =
-      Math.abs(along.x) * (area.width / 2) +
-      Math.abs(along.y) * (area.height / 2) +
-      PAST_THE_STAIRS;
-    return {
-      foot: vec2(middle.x - along.x * half, middle.y - along.y * half),
-      top: vec2(middle.x + along.x * half, middle.y + along.y * half),
-    };
-  };
-  const westEnds = ends(west.area, west.uphill);
-  const eastEnds = ends(east.area, east.uphill);
-  return {
-    footprint: tunnel.footprint,
-    under: east.from,
-    above: east.to,
-    mark: eastEnds.top,
-    westTop: westEnds.top,
-    westFoot: westEnds.foot,
-    eastFoot: eastEnds.foot,
-    eastTop: vec2(eastEnds.top.x + TUTOR_BESIDE_TUNNEL, eastEnds.top.y),
-  };
-})();
-
-/** The tutor at station 11 (#3326), stepped once a frame. */
-export interface TunnelTutor {
-  readonly step: () => void;
-}
-
-/**
- * The tutor at station 11: waits at the west stairs' top, and once the
- * player is down in the tunnel goes through it after them, waypoint by
- * waypoint, to beside the mark, along the lane the lava leaves (#4555).
- */
-export function tunnelTutor(simulation: MatchSimulation): TunnelTutor {
-  const { under, above, westTop, westFoot, eastFoot, eastTop } = TUNNEL;
-  let route: readonly { at: Vec2; layer: number }[] = [
-    { at: westFoot, layer: under },
-    { at: eastFoot, layer: under },
-    { at: eastTop, layer: above },
-  ];
-  let following = false;
-  simulation.walkTo(TUTOR_ID, westTop, above);
-  return {
-    step: () => {
-      const self = simulation.get(SELF_ID);
-      const tutor = simulation.get(TUTOR_ID);
-      if (self === undefined || tutor === undefined) {
-        return;
-      }
-      if (!following) {
-        if (self.layer !== under) {
-          return;
-        }
-        following = true;
-      } else {
-        const [next] = route;
-        if (
-          next === undefined ||
-          Math.hypot(tutor.position.x - next.at.x, tutor.position.y - next.at.y) > WAYPOINT_REACH
-        ) {
-          return;
-        }
-        route = route.slice(1);
-      }
-      const [next] = route;
-      if (next !== undefined) {
-        simulation.walkTo(TUTOR_ID, next.at, next.layer);
-      }
-    },
-  };
-}
-
-/** Station 13's junction (#3332, #3792), round its rock island: its fork, arms, rejoin and bay. */
-export const JUNCTION: Junction = ((): Junction => {
-  const site = CANYON_SITES.get(13);
-  if (site === undefined) {
-    throw new Error("no site 13 for station 13");
-  }
-  return {
-    fork: site.position,
-    layer: site.layer,
-    north: CANYON_NORTH_ARM.position,
-    south: CANYON_SOUTH_ARM.position,
-    rejoin: CANYON_REJOIN.position,
-    bay: CANYON_BAY.position,
-  };
-})();
-
-/** How far north of the rejoin the tutor waits for the player there. */
-const TUTOR_BY_REJOIN = 90;
-
-/** The tutor at station 13 (#3332), stepped once a frame with the player's latest ping. */
-export interface PingTutor {
-  readonly step: (ping: Vec2 | undefined) => void;
-}
-
-/**
- * The tutor at station 13: waits at the fork, and walks the arm the
- * player pings first (#3792), by its mark round the island, to beside
- * the rejoin. A later ping on the other arm does not turn it.
- */
-export function pingTutor(simulation: MatchSimulation): PingTutor {
-  const { fork, layer, north, south, rejoin } = JUNCTION;
-  const beside = vec2(rejoin.x, rejoin.y - TUTOR_BY_REJOIN);
-  /** Where the tutor is bound: waiting, along its arm, or on to the rejoin. */
-  let state: "fork" | "arm" | "rejoin" = "fork";
-  /** The arm's mark the tutor walks by, once one is called. */
-  let arm: Vec2 | undefined;
-  simulation.walkTo(TUTOR_ID, fork, layer);
-  return {
-    step: (ping) => {
-      if (state === "fork") {
-        const branch = ping === undefined ? undefined : pingBranch(ping, fork, north, south);
-        if (branch === undefined) {
-          return;
-        }
-        arm = branch === "north" ? north : south;
-        state = "arm";
-        simulation.walkTo(TUTOR_ID, arm, layer);
-        return;
-      }
-      const tutor = simulation.get(TUTOR_ID);
-      if (state !== "arm" || arm === undefined || tutor === undefined) {
-        return;
-      }
-      if (Math.hypot(tutor.position.x - arm.x, tutor.position.y - arm.y) <= WAYPOINT_REACH) {
-        state = "rejoin";
-        simulation.walkTo(TUTOR_ID, beside, layer);
+        simulation.walkTo(
+          TUTOR_ID,
+          vec2(LEVER.exit.x + TUTOR_PAST_THE_EXIT.x, LEVER.exit.y + TUTOR_PAST_THE_EXIT.y),
+          LEVER.layer,
+        );
       }
     },
   };

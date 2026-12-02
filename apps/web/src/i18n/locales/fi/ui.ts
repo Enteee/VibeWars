@@ -1606,7 +1606,8 @@ export default {
   "tutorial.bridge.praise": "Ylhäältä näkee kauemmas.",
   "tutorial.chamber.blessed":
     "Sinulla ja minulla on Pyhäkön siunaus: kummallakin neljä lumousta, ja uusi aina, kun yksi päättyy.",
-  "tutorial.chamber.hint": "Ota pyhäinjäännös jalustaltaan oven vierestä ja kanna se pyhäkölle.",
+  "tutorial.chamber.hint":
+    "Ota pyhäinjäännös lattialta oven vierestä ja kanna se pyhäkölle salin perälle.",
   "tutorial.chamber.how":
     "Kävele pyhäinjäännöksen yli poimiaksesi sen, ja kävele sitten sen kanssa pyhäkön päälle.",
   "tutorial.chamber.intro":
@@ -1614,19 +1615,13 @@ export default {
   "tutorial.chamber.praise":
     "Lumoukset pitävät sinut taistelussa. Pidä silmällä niitä myös liittolaisillasi.",
   "tutorial.chamber.source": "Pyhäkön siunaus",
-  "tutorial.backdoor.hint": "Vipu on takaseinän vieressä. Vedä sitä ja kulje läpi.",
-  "tutorial.backdoor.how":
+  "tutorial.lever.how":
     "Napsauta vipua oikealla painikkeella, paina sitten {keys} tai napsauta sitä oikealla kahdesti.",
-  "tutorial.backdoor.intro": "Vipu takaoven vieressä. Vedä sitä: tiemme jatkuu sen takana.",
-  "tutorial.backdoor.opened":
+  "tutorial.lever.hint": "Vedä vivusta pohjoisseinän vieressä ja astu sitten teleporttiin.",
+  "tutorial.lever.intro": "Aave puhuu: ”Vedä vivusta palataksesi taisteluun.”",
+  "tutorial.lever.praise": "Kaikki vivut eivät ole näkyvillä. Takaisin taisteluun!",
+  "tutorial.lever.dead":
     "Kuolleet nousevat taistelemaan kanssamme! Ne seuraavat minua rintamalle asti.",
-  "tutorial.backdoor.praise": "Yksi vipu, ovi ja portaali. Katso, mitä vipu liikuttaa.",
-  "tutorial.call.hint": "Merkitse rotta, niin lyön sitä.",
-  "tutorial.call.how":
-    "Napsauta rottaa rullalla tai napsauta kohdepalkkia merkitäksesi sen. {keys} kohdistaa siihen, minkä tiimisi merkitsi.",
-  "tutorial.call.intro": "Kaksi rottaa. Sinä valitset, minä lyön. Merkitse yksi.",
-  "tutorial.call.other": "Merkitse se toinen.",
-  "tutorial.call.praise": "Merkitse se, niin tiimi lyö samaa.",
   "tutorial.call.t": "Juuri noin. {keys} löytää merkityn kohteen.",
   "tutorial.climb.hint": "Ylös reunalle, sitten alas sen alla olevalle maalle.",
   "tutorial.climb.how":
@@ -1733,10 +1728,6 @@ export default {
     "Tallenna tiimisi. Tallenna tallentaa sen aina, ja sen vihje nimeää kaiken, mikä vielä estää tiimillä pelaamisen.",
   "tutorial.menu.team.saveDone": "Tallenna",
   "tutorial.menu.team.title": "Rakenna tiimi menestyäksesi.",
-  "tutorial.gate.hint": "Sumuun, perässäni.",
-  "tutorial.gate.how": "Napsauta maata vasemmalla, tai kävele näppäimillä {keys}.",
-  "tutorial.gate.intro": "Joukkueemme taistelee sumun takana. Seuraa minua.",
-  "tutorial.gate.praise": "Nyt he ovat edessämme. Hyökkäykseen!",
   "tutorial.heal.energy": "Tuo sininen palkki on energiaa. Taidot kuluttavat sitä.",
   "tutorial.heal.hint": "Napsauta ensin nimeäni ryhmän luettelossa.",
   "tutorial.heal.how": "Napsauta nimeäni ryhmän luettelossa ja paina sitten {keys}.",
@@ -1750,12 +1741,7 @@ export default {
   "tutorial.look.praise": "Siinä se on! Tiemme taistelun ohi.",
   "tutorial.offer": "Uusi täällä? Opettajasi näyttää perusteet.",
   "tutorial.offerTitle": "Ensimmäinen kerta?",
-  "tutorial.ping.called": "Matkalla. Tavataan siellä, missä polut yhtyvät.",
-  "tutorial.ping.hint": "Merkitse suunta, johon haluat mennä.",
   "tutorial.ping.how": "Napsauta maata rullalla, napsauta kompassia tai vedä kompassilla viiva.",
-  "tutorial.ping.intro": "Vasemmalle vai oikealle? Sinä päätät.",
-  "tutorial.ping.praise": "Hyvä valinta. Eteenpäin.",
-  "tutorial.ping.view": "Hieno näköala.",
   "tutorial.rats.again": "Kokeile tähän eri taitoa.",
   "tutorial.rats.big": "Iso. Lyö sitä, kunnes {bash} syttyy, kaada se ja käytä sitten {crush}.",
   "tutorial.rats.hint": "Käytä rottiin kahta eri taitoa.",
@@ -1775,12 +1761,11 @@ export default {
   "tutorial.stepIn.how": "Vasen klikkaus alustalle, tai kävele näppäimillä {keys}.",
   "tutorial.stepIn.intro": "Tule, teleporttiin kanssani!",
   "tutorial.stepIn.praise": "Yhdessä. Pidätä hengitystä.",
-  "tutorial.touch.backdoorHow": "Napauta vipua ja napauta uudelleen vetääksesi sitä.",
+  "tutorial.touch.leverHow": "Napauta vipua ja napauta uudelleen vetääksesi sitä.",
   "tutorial.touch.bridgeHow":
     "Napauta asesarjaa 2 taitojesi vasemmalla puolella ja sitten maalitaulua kahdesti.",
   "tutorial.touch.bridgeIntro":
     "Silta on ylhäällä. Kiipeä ulokkeelle ja napauta asesarjaa 2 ottaaksesi jousen.",
-  "tutorial.touch.callHow": "Napauta rottaa ja sitten kohdepalkkia merkitäksesi sen.",
   "tutorial.touch.callT": "Juuri noin. Nyt olet merkityn kohteen kimpussa.",
   "tutorial.touch.climbHow": "Napauta, mihin haluat seistä. Pitkä painallus valitsee maan alta.",
   "tutorial.touch.climbTip": "Vinkki: pitkä painallus valitsee maan reunan alta.",
@@ -1793,16 +1778,10 @@ export default {
   "tutorial.touch.pingHow": "Napauta kompassia tai vedä sillä viiva.",
   "tutorial.touch.ratsHow": "Napauta rottaa valitaksesi sen.",
   "tutorial.touch.statuesHow": "Napauta patsasta ja sitten kohdepalkkia kutsuaksesi sen.",
-  "tutorial.touch.tunnelHow": "Napauta portaita alas, sitten merkkiä toisen pään takana.",
   "tutorial.touch.walk": "Napauta maata kävelläksesi sinne.",
   "tutorial.touch.wallHint": "Napauta ensin muuria, sitten lyö sitä.",
   "tutorial.touch.wallHow": "Napauta muuria ja napauta uudelleen lyödäksesi.",
   "tutorial.touch.wallIntro": "Muuri tukkii polun. Napauta sitä ja lyö.",
-  "tutorial.tunnel.hint": "Portaat alas, tunnelin läpi, merkille. Pysy poissa laavasta.",
-  "tutorial.tunnel.how": "Napsauta portaita alas, sitten merkkiä toisen pään takana.",
-  "tutorial.tunnel.intro": "Tunnelin läpi. Varo laavaa.",
-  "tutorial.tunnel.praise":
-    "Tunnelit kätkevät sinut yläpuolella olevilta, ja laava pysyy alhaalla.",
   "tutorial.tutor": "Opettaja",
   "tutorial.walk.hint": "Tänne! Astu hehkuvalle merkille.",
   "tutorial.walk.how": "Vasen napsautus maahan, tai kävele näppäimillä {keys}.",

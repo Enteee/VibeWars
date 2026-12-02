@@ -1516,7 +1516,8 @@ export default {
   "tutorial.bridge.praise": "Dari tempat tinggi, pandangan lebih jauh.",
   "tutorial.chamber.blessed":
     "Kau dan aku punya Berkah kuil: masing-masing empat pesona, dan yang baru setiap kali satu berakhir.",
-  "tutorial.chamber.hint": "Ambil relik dari alasnya di dekat pintu, lalu bawa ke kuil.",
+  "tutorial.chamber.hint":
+    "Ambil relik dari lantai di dekat pintu, lalu bawa ke kuil di ujung sana.",
   "tutorial.chamber.how":
     "Jalan melewati relik untuk memungutnya, lalu jalan ke atas kuil sambil membawanya.",
   "tutorial.chamber.intro":
@@ -1524,20 +1525,12 @@ export default {
   "tutorial.chamber.praise":
     "Pesona menjagamu tetap bertarung. Perhatikan juga pesona pada sekutumu.",
   "tutorial.chamber.source": "Berkah kuil",
-  "tutorial.backdoor.hint": "Tuasnya di dekat dinding belakang. Tarik dan lewati.",
-  "tutorial.backdoor.how": "Klik kanan tuasnya, lalu tekan {keys}, atau klik kanan dua kali.",
-  "tutorial.backdoor.intro":
-    "Ada tuas di dekat pintu belakang. Tarik: jalan kita berlanjut di baliknya.",
-  "tutorial.backdoor.opened":
+  "tutorial.lever.how": "Klik kanan tuasnya, lalu tekan {keys}, atau klik kanan dua kali.",
+  "tutorial.lever.hint": "Tarik tuas di dekat dinding utara, lalu masuk ke teleporter.",
+  "tutorial.lever.intro": "Hantu itu berkata: “Tarik tuasnya untuk kembali ke pertempuran.”",
+  "tutorial.lever.praise": "Tidak semua tuas terlihat jelas. Kembali ke pertempuran!",
+  "tutorial.lever.dead":
     "Orang mati bangkit untuk bertarung bersama kita! Mereka mengikutiku sampai ke garis depan.",
-  "tutorial.backdoor.praise":
-    "Satu tuas, sebuah pintu dan portal. Perhatikan apa yang digerakkan tuas.",
-  "tutorial.call.hint": "Tandai seekor tikus, dan aku pukul yang itu.",
-  "tutorial.call.how":
-    "Klik roda pada tikus, atau klik bilah target, untuk menandainya. {keys} membidik yang ditandai timmu.",
-  "tutorial.call.intro": "Dua tikus. Kamu pilih, aku pukul. Tandai satu.",
-  "tutorial.call.other": "Tandai yang satunya.",
-  "tutorial.call.praise": "Tandai, dan tim memukul sasaran yang sama.",
   "tutorial.call.t": "Begitu. {keys} menemukan sasaran yang ditandai.",
   "tutorial.climb.hint": "Naik ke tepian, lalu turun ke tanah di bawahnya.",
   "tutorial.climb.how":
@@ -1644,10 +1637,6 @@ export default {
     "Simpan timmu. Simpan selalu menyimpannya, dan petunjuknya menyebut apa pun yang masih membuat tim tidak bisa dimainkan.",
   "tutorial.menu.team.saveDone": "Simpan",
   "tutorial.menu.team.title": "Bangun tim untuk sukses.",
-  "tutorial.gate.hint": "Masuk ke kabut, ikuti aku.",
-  "tutorial.gate.how": "Klik kiri tanah, atau berjalan dengan {keys}.",
-  "tutorial.gate.intro": "Tim kita bertarung di balik kabut. Ikuti aku.",
-  "tutorial.gate.praise": "Sekarang mereka di depan kita. Serbu!",
   "tutorial.heal.energy": "Bilah biru itu energi. Keterampilan memakainya.",
   "tutorial.heal.hint": "Klik namaku di daftar regu dulu.",
   "tutorial.heal.how": "Klik namaku di daftar regu, lalu tekan {keys}.",
@@ -1662,13 +1651,8 @@ export default {
   "tutorial.look.praise": "Itu dia! Jalan kita memutari pertempuran.",
   "tutorial.offer": "Baru di sini? Gurumu akan menunjukkan dasarnya.",
   "tutorial.offerTitle": "Pertama kali?",
-  "tutorial.ping.called": "Aku jalan. Kita bertemu di tempat jalan bertemu.",
-  "tutorial.ping.hint": "Ping jalan yang ingin kamu tempuh.",
   "tutorial.ping.how":
     "Klik roda di tanah, klik kompas, atau seret di kompas untuk menggambar garis.",
-  "tutorial.ping.intro": "Kiri atau kanan? Kamu yang tentukan.",
-  "tutorial.ping.praise": "Pilihan bagus. Lanjut.",
-  "tutorial.ping.view": "Pemandangan bagus.",
   "tutorial.rats.again": "Coba skill lain pada yang ini.",
   "tutorial.rats.big": "Yang besar. Pukul sampai {bash} menyala, lalu jatuhkan dan pakai {crush}.",
   "tutorial.rats.hint": "Gunakan dua skill berbeda pada tikus-tikus itu.",
@@ -1688,11 +1672,10 @@ export default {
   "tutorial.stepIn.how": "Klik kiri landasannya, atau berjalan dengan {keys}.",
   "tutorial.stepIn.intro": "Ayo, masuk teleporter bersamaku!",
   "tutorial.stepIn.praise": "Bersama. Tahan napasmu.",
-  "tutorial.touch.backdoorHow": "Ketuk tuasnya, lalu ketuk lagi untuk menariknya.",
+  "tutorial.touch.leverHow": "Ketuk tuasnya, lalu ketuk lagi untuk menariknya.",
   "tutorial.touch.bridgeHow": "Ketuk set senjata 2, di kiri skill-mu, lalu ketuk sasaran dua kali.",
   "tutorial.touch.bridgeIntro":
     "Jembatannya terangkat. Naik ke langkan dan ketuk set senjata 2 untuk busurmu.",
-  "tutorial.touch.callHow": "Ketuk tikus, lalu ketuk bilah target untuk menandainya.",
   "tutorial.touch.callT": "Begitu. Sekarang kamu mengincar sasaran yang ditandai.",
   "tutorial.touch.climbHow": "Ketuk tempat berdiri. Tekan lama memilih tanah di bawahnya.",
   "tutorial.touch.climbTip": "Tips: tekan lama memilih tanah di bawah tepian.",
@@ -1705,16 +1688,10 @@ export default {
   "tutorial.touch.pingHow": "Ketuk kompas, atau seret di atasnya untuk menggambar garis.",
   "tutorial.touch.ratsHow": "Ketuk tikus untuk membidiknya.",
   "tutorial.touch.statuesHow": "Ketuk sebuah patung, lalu ketuk bilah target untuk menandainya.",
-  "tutorial.touch.tunnelHow": "Ketuk tangga turun, lalu tanda di balik ujung satunya.",
   "tutorial.touch.walk": "Ketuk tanah untuk berjalan ke sana.",
   "tutorial.touch.wallHint": "Ketuk temboknya dulu, lalu pukul.",
   "tutorial.touch.wallHow": "Ketuk temboknya, lalu ketuk lagi untuk memukul.",
   "tutorial.touch.wallIntro": "Sebuah tembok menghalangi jalan. Ketuk, lalu pukul.",
-  "tutorial.tunnel.hint": "Turuni tangga, lewati terowongan, ke tanda. Jauhi lava.",
-  "tutorial.tunnel.how": "Klik tangga turun, lalu tanda di balik ujung satunya.",
-  "tutorial.tunnel.intro": "Lewat terowongan. Awas lava.",
-  "tutorial.tunnel.praise":
-    "Terowongan menyembunyikanmu dari siapa pun di atas, dan lava tetap di bawah.",
   "tutorial.tutor": "Guru",
   "tutorial.walk.hint": "Ke sini! Injak tanda yang bercahaya.",
   "tutorial.walk.how": "Klik kiri di tanah, atau berjalan dengan {keys}.",
