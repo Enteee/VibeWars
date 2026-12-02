@@ -6,6 +6,8 @@ Začínáš s 480 **zdraví** a 20 **energie** a zbroj ti energii přidává: V�
 
 Šipky na tvých ukazatelích jsou **pipy**: každá znamená zdraví nebo energii, která se každou sekundu trochu vrací nebo ubývá. ![Krvácení](../../../apps/web/public/icons/status/bleeding.svg) **Krvácení**, ![Hoření](../../../apps/web/public/icons/status/burning.svg) **Hoření** a ![Otrava](../../../apps/web/public/icons/status/poison.svg) **Otrava** ubírají zdraví; Regeneration a léčivá kouzla ho přidávají. Když jsi 5 sekund mimo boj, začne se ti zdraví vracet samo, tím rychleji, čím déle mimo boj zůstaneš.
 
+Tvůj pruh Zdraví je vlevo od pruhu Energie a čísla ukazují jen tvoje. Každý jiný pruh, v okně družiny i v rámečku cíle, ukazuje jen naplnění, povolání a jméno uvnitř a značky na pravém konci: žlutý trojúhelník nahoru při očarování, fialový trojúhelník dolů při kletbě, hnědý trojúhelník dolů při stavu a zlatý meč při kouzlu zbraně.
+
 ## Adrenalin
 
 ![Válečník](../../../apps/web/public/icons/profession/warrior.svg) **Válečník**, ![Paragon](../../../apps/web/public/icons/profession/paragon.svg) **Paragon** a další mají dovednosti, které místo energie stojí **adrenalin**. Každá taková dovednost se nabíjí sama: každý zásah zbraní dá každé z nich jeden stupeň, stejně jako když schytáš velký zásah. Použití jedné ji vyprázdní a ostatním vezme jeden stupeň. Po 25 sekundách mimo boj se vyprázdní všechny.

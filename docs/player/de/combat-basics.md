@@ -15,6 +15,8 @@ die jede Sekunde ein wenig zurückkommen oder abfließen. ![Blutung](../../../ap
 5 Sekunden aus dem Kampf, kommt dein Leben von selbst zurück, und zwar umso
 schneller, je länger du draußen bleibst.
 
+Deine Lebensleiste sitzt links neben deiner Energieleiste, und nur deine zeigen Zahlen. Jede andere Leiste, im Gruppenfenster und im Zielfenster, zeigt nur die Füllung, Beruf und Name darin und Zeichen am rechten Ende: ein gelbes Dreieck nach oben bei Verzauberung, ein violettes Dreieck nach unten bei Verhexung, ein braunes Dreieck nach unten bei einem Zustand und ein goldenes Schwert bei einem Waffenzauber.
+
 ## Adrenalin
 
 ![Krieger](../../../apps/web/public/icons/profession/warrior.svg) **Krieger**, ![Paragon](../../../apps/web/public/icons/profession/paragon.svg) **Paragon** und andere haben Skills, die **Adrenalin** statt Energie kosten.

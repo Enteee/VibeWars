@@ -14,6 +14,8 @@ a ![Jed](../../../apps/web/public/icons/status/poison.svg) **Jed** uberajú zdra
 5 sekúnd mimo boja, zdravie sa ti začne vracať samo, a to tým rýchlejšie, čím
 dlhšie mimo boja zostaneš.
 
+Tvoj pruh Zdravia je vľavo od pruhu Energie a čísla ukazujú len tvoje. Každý iný pruh, v okne družiny aj v rámčeku cieľa, ukazuje len naplnenie, povolanie a meno vnútri a značky na pravom konci: žltý trojuholník nahor pri očarovaní, fialový trojuholník nadol pri kliatbe, hnedý trojuholník nadol pri stave a zlatý meč pri kúzle zbrane.
+
 ## Adrenalín
 
 ![Bojovník](../../../apps/web/public/icons/profession/warrior.svg) **Bojovníci**, ![Paragon](../../../apps/web/public/icons/profession/paragon.svg) **Paragoni** a iní majú schopnosti, ktoré namiesto energie stoja

@@ -14,6 +14,8 @@ vraćaju ili odlaze, po malo svake sekunde. ![Krvarenje](../../../apps/web/publi
 sekundi izvan borbe zdravlje ti se počinje vraćati samo od sebe, sve brže
 što dulje ostaješ izvan nje.
 
+Tvoja traka Zdravlja je lijevo od trake Energije i samo tvoje pokazuju brojeve. Svaka druga traka, u prozoru družine i okviru mete, pokazuje samo ispunu, zanimanje i ime unutra te oznake na desnom kraju: žuti trokut prema gore pri začaranosti, ljubičasti trokut prema dolje pri kletvi, smeđi trokut prema dolje pod stanjem i zlatni mač pod čarolijom oružja.
+
 ## Adrenalin
 
 ![Ratnik](../../../apps/web/public/icons/profession/warrior.svg) **Ratnici**, ![Paragon](../../../apps/web/public/icons/profession/paragon.svg) **Paragoni** i drugi imaju vještine koje umjesto energije troše

@@ -15,6 +15,8 @@ onttrekken Gezondheid; Regeneration en genezingsspreuken voegen die toe. Ben je
 5 seconden buiten gevecht, dan komt je Gezondheid vanzelf terug, sneller
 naarmate je langer buiten gevecht blijft.
 
+Je Gezondheidsbalk staat links van je Energiebalk, en alleen die van jou tonen getallen. Elke andere balk, in het groepsvenster en het doelkader, toont alleen de vulling, het beroep en de naam erin en tekens aan het rechtereinde: een gele driehoek omhoog bij betovering, een paarse driehoek omlaag bij een vloek, een bruine driehoek omlaag bij een toestand en een gouden zwaard bij een wapenspreuk.
+
 ## Adrenaline
 
 ![Krijger](../../../apps/web/public/icons/profession/warrior.svg) **Krijgers**, ![Paragon](../../../apps/web/public/icons/profession/paragon.svg) **Paragons** en anderen hebben skills die **adrenaline** kosten in plaats

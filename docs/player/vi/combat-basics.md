@@ -12,6 +12,8 @@ Các mũi tên trên thanh của bạn là **vạch**: mỗi vạch là Máu ho�
 ![Poison](../../../apps/web/public/icons/status/poison.svg) **Poison** rút Máu; Regeneration và Phép hồi máu thêm Máu. Ra khỏi giao tranh 5
 giây, Máu của bạn bắt đầu tự hồi, càng nhanh khi bạn ở ngoài càng lâu.
 
+Thanh Máu của bạn nằm bên trái thanh Năng lượng, và chỉ thanh của bạn hiện số. Mọi thanh khác, trong cửa sổ nhóm và khung mục tiêu, chỉ hiện phần đầy, nghề và tên bên trong cùng các dấu ở đầu bên phải: tam giác vàng hướng lên khi được yểm bùa, tam giác tím hướng xuống khi bị nguyền, tam giác nâu hướng xuống khi chịu trạng thái, và thanh kiếm vàng khi có phép vũ khí.
+
 ## Adrenaline
 
 ![Warrior](../../../apps/web/public/icons/profession/warrior.svg) **Warrior**, ![Paragon](../../../apps/web/public/icons/profession/paragon.svg) **Paragon** và một số lớp khác có kỹ năng tốn **adrenaline** thay cho
