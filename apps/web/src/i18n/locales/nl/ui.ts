@@ -1761,6 +1761,12 @@ export default {
   "tutorial.rats.runs": "Hij rent weg. Een bewegende vijand krijgt meer van {skill}.",
   "tutorial.skip": "Overslaan",
   "tutorial.skipTutorial": "Tutorial overslaan",
+  "tutorial.statues.hint": "Roep één beeld af, dan sla ik het. Jij slaat het andere.",
+  "tutorial.statues.how":
+    "Klik een beeld en dan de doelbalk om het af te roepen. {keys} richt op wat je team afriep.",
+  "tutorial.statues.intro": "We moeten beide beelden tegelijk raken om de deur te openen.",
+  "tutorial.statues.praise": "Samen! De deur is open.",
+  "tutorial.statues.same": "Niet die — de andere!",
   "tutorial.stepIn.hint": "Stap op het platform van de teleporter. Ik sta vlak naast je.",
   "tutorial.stepIn.how": "Klik links op het platform, of loop met {keys}.",
   "tutorial.stepIn.intro": "Kom, de teleporter in met mij!",
@@ -1782,6 +1788,7 @@ export default {
   "tutorial.touch.look": "Sleep met één vinger om rond te kijken.",
   "tutorial.touch.pingHow": "Tik op het kompas, of sleep erover om een lijn te tekenen.",
   "tutorial.touch.ratsHow": "Tik op een rat om hem te kiezen.",
+  "tutorial.touch.statuesHow": "Tik een beeld en dan de doelbalk om het af te roepen.",
   "tutorial.touch.tunnelHow":
     "Tik op de treden omlaag, dan op de markering voorbij het andere eind.",
   "tutorial.touch.walk": "Tik op de grond om erheen te lopen.",

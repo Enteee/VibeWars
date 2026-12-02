@@ -41,7 +41,7 @@ Tyto klávesy jsou pevné:
 - **Pravým kliknutím** na páku ji zaměříš; **Space** k ní dojde a přepne ji, čímž otevře nebo zavře brány, které ovládá.
 - Vejdeš-li do **portálu**, přenese tě k jeho výstupu. Páka ho může zapínat a vypínat; po přenosu 5 s odpočívá, než tě vezme znovu.
 - **Třpytivá brána** zastaví těla, šípy i jiné střely; kouzlo seslané přímo na cíl projde. **Popraskanou zeď** jde rozbít: klikni na ni pravým tlačítkem a pak na ni zaútoč nebo ji zasáhni dovedností, která způsobuje zranění.
-- **Kliknutím kolečkem** na nepřítele ho nahlásíš svému týmu: jejich **T** ho zaměří. Na zemi nebo spojenci to označí dané místo. Nebo klikni na lištu cíle nahoře a nahlas nepřítele, kterého máš zaměřeného.
+- **Kliknutím kolečkem** na nepřítele ho nahlásíš svému týmu: jejich **T** ho zaměří. Na zemi nebo spojenci to označí dané místo. Nebo klikni na lištu cíle nahoře a nahlas zaměřeného nepřítele, popraskanou zeď nebo sochu.
 - Kliknutím na kompas označíš dané místo pro svůj tým; tažením po něm nakreslíš čáru, kterou uvidí na několik sekund.
 - **Kolečko** přibližuje. **Tažením pravým** se rozhlížíš; po puštění se pohled plynule vrátí k tobě.
 - Kliknutím na dovednost na liště ji použiješ, kliknutím na jméno v okně skupiny zaměříš daného spojence.

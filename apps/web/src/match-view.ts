@@ -853,7 +853,10 @@ export async function startMatchView(
     },
     // A click on the target frame, as the `call-target` key (#2737).
     () => {
-      const call = seat === undefined ? undefined : callTargetCall(seat.getSnapshot());
+      const call =
+        seat === undefined
+          ? undefined
+          : callTargetCall(seat.getSnapshot(), latestArena?.breakables ?? []);
       if (call !== undefined) {
         seat?.sendCall(call);
       }
@@ -1238,7 +1241,7 @@ export async function startMatchView(
       const snapshot = seat.getSnapshot();
       const call =
         action === "call-target"
-          ? callTargetCall(snapshot)
+          ? callTargetCall(snapshot, latestArena?.breakables ?? [])
           : pingCall(snapshot, viewport?.pointerWorld());
       if (call !== undefined) {
         seat.sendCall(call);

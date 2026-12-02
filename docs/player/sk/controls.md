@@ -59,7 +59,8 @@ Tieto klávesy sú pevné:
 - **Trblietavá brána** zastaví telá, šípy aj iné strely; kúzlo zoslané priamo na cieľ prejde. **Popraskaný múr** sa dá rozbiť: klikni naň pravým tlačidlom a potom naň zaútoč alebo ho zasiahni schopnosťou, ktorá spôsobuje zranenie.
 - **Kliknutím kolieskom** na nepriateľa ho určíš svojmu tímu: ich **T** ho
   zameria. Na zemi alebo spojencovi to miesto označí signálom. Alebo klikni
-  na lištu cieľa hore, aby si určil nepriateľa, ktorého máš zameraného.
+  na lištu cieľa hore, aby si určil zameraného nepriateľa, popraskaný múr
+  alebo sochu.
 - Kliknutím na kompas označíš to miesto signálom pre svoj tím; ťahaním po
   ňom nakreslíš čiaru, ktorú na niekoľko sekúnd uvidia.
 - **Koliesko** približuje. **Ťahaním pravým tlačidlom** sa rozhliadaš; keď

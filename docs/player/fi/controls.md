@@ -64,7 +64,8 @@ Nämä näppäimet ovat kiinteitä:
 - **Rullan napsautus** viholliseen ilmoittaa sen tiimillesi: heidän
   **T**-näppäimensä kohdistaa siihen. Maassa tai liittolaisessa se
   merkitsee sen kohdan. Tai napsauta ylhäällä olevaa kohdepalkkia
-  ilmoittaaksesi vihollisen, johon olet kohdistanut.
+  ilmoittaaksesi vihollisen, halkeilleen muurin tai patsaan, johon olet
+  kohdistanut.
 - Napsauta kompassia merkitäksesi sen kohdan tiimillesi; vedä sen päällä
   piirtääksesi viivan, jonka he näkevät muutaman sekunnin ajan.
 - **Rulla** zoomaa. **Oikealla vetäminen** katselee ympärilleen; päästä irti,

@@ -894,7 +894,7 @@ export function createTrainingPanel(): TrainingPanel {
         snapshot === undefined || event.repeat
           ? undefined
           : action === "call-target"
-            ? callTargetCall(snapshot)
+            ? callTargetCall(snapshot, latestArena.breakables)
             : pingCall(snapshot, viewport?.pointerWorld());
       if (call !== undefined) {
         session?.connection.sendCall(call);

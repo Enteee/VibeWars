@@ -58,7 +58,7 @@ Disse taster er faste:
 - En **glitrende port** stopper kroppe, pile og andre projektiler; en besværgelse kastet direkte på et mål slipper igennem. En **revnet mur** kan slås i stykker: højreklik på den, og angrib den eller ram den med en skadesevne.
 - **Hjulklik** på en fjende for at udpege den for dit hold: deres **T** vælger den.
   På jorden eller en allieret pinger det stedet. Eller klik på målbjælken
-  øverst for at udpege den fjende, du har valgt som mål.
+  øverst for at udpege den fjende, revnede mur eller statue, du har valgt som mål.
 - Klik på kompasset for at pinge det sted for dit hold; træk på det for at
   tegne en streg, som de ser i et par sekunder.
 - **Hjulet** zoomer. **Højretræk** ser dig omkring; slip, og billedet

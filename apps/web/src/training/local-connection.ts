@@ -2,9 +2,11 @@ import {
   MINIMAL_GW_INSPIRED_PVP_V1,
   adrenalineLossIn,
   applyIntent,
+  callCandidateOf,
   companionMode,
   creatureAuraRadius,
   drainAccumulator,
+  isCallable,
   raisedMaxEnergy,
   listedArmor,
   raisedMaxHealth,
@@ -200,6 +202,12 @@ export function createLocalConnection(options: {
   const calls = createCallBoard(map);
   const alive = (id: string): boolean => simulation.get(id)?.combatant.dead === false;
   const selfTeam = (): 0 | 1 => (simulation.get(selfId)?.combatant.team === 1 ? 1 : 0);
+  /** Whether `team` may call `targetId` (#4585): a living foe, or a breakable still standing. */
+  const callable = (team: number, targetId: string): boolean =>
+    isCallable(
+      team,
+      callCandidateOf(targetId, (id) => simulation.get(id)?.combatant, simulation.breakables),
+    );
 
   const deliver = (result: StepResult): void => {
     for (const handler of stepHandlers) {
@@ -245,14 +253,12 @@ export function createLocalConnection(options: {
       return;
     }
     const team = selfTeam();
-    const isLiveEnemy = (targetId: string): boolean =>
-      alive(targetId) && simulation.get(targetId)?.combatant.team !== team;
-    calls.call(team, selfId, call, simulation.elapsedSeconds, isLiveEnemy);
+    calls.call(team, selfId, call, simulation.elapsedSeconds, callable);
   };
 
   const getCalls = (): CallsSnapshot => {
     const now = simulation.elapsedSeconds;
-    calls.step(now, alive);
+    calls.step(now, callable);
     // Your own lines echo straight back, as pings do (#2391).
     return { ...calls.view(selfTeam(), now), strokes: calls.strokes(selfTeam(), now) };
   };

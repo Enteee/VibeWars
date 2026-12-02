@@ -491,10 +491,24 @@ describe("the call keys (#443)", () => {
   });
 
   it("calls your target when it is a living foe, and nothing else", () => {
-    expect(callTargetCall(targeting("foe"))).toEqual({ kind: "target", targetId: "foe" });
-    expect(callTargetCall(targeting("ally"))).toBeUndefined();
-    expect(callTargetCall(targeting(undefined))).toBeUndefined();
-    expect(callTargetCall(targeting("foe", true))).toBeUndefined();
+    expect(callTargetCall(targeting("foe"), [])).toEqual({ kind: "target", targetId: "foe" });
+    expect(callTargetCall(targeting("ally"), [])).toBeUndefined();
+    expect(callTargetCall(targeting(undefined), [])).toBeUndefined();
+    expect(callTargetCall(targeting("foe", true), [])).toBeUndefined();
+  });
+
+  it("calls your target when it is a standing breakable, not a fallen one (#4585)", () => {
+    const breakables = [
+      { id: "breakable-statue", health: 100 },
+      { id: "breakable-rubble", health: 0 },
+    ];
+    expect(callTargetCall(targeting("breakable-statue"), breakables)).toEqual({
+      kind: "target",
+      targetId: "breakable-statue",
+    });
+    expect(callTargetCall(targeting("breakable-rubble"), breakables)).toBeUndefined();
+    expect(callTargetCall(targeting("breakable-statue", true), breakables)).toBeUndefined();
+    expect(callTargetCall(targeting("breakable-gone"), breakables)).toBeUndefined();
   });
 
   it("pings under the pointer while you are alive and it is on the arena", () => {

@@ -59,7 +59,8 @@ Te klawisze są stałe:
 - **Migocząca brama** zatrzymuje ciała, strzały i inne pociski; czar rzucony prosto na cel przechodzi. **Popękany mur** da się rozbić: kliknij go prawym przyciskiem, a potem zaatakuj albo traf umiejętnością zadającą obrażenia.
 - **Kliknięcie kółkiem** wroga wskazuje go twojej drużynie: ich **T** obiera go
   na cel. Na ziemi lub na sojuszniku oznacza to miejsce pingiem. Możesz też
-  kliknąć pasek celu u góry, aby wskazać wroga, którego masz na celu.
+  kliknąć pasek celu u góry, aby wskazać to, co masz na celu: wroga,
+  popękany mur lub posąg.
 - Kliknięcie kompasu pinguje to miejsce dla twojej drużyny; przeciągnięcie po nim
   rysuje linię, którą widzą przez kilka sekund.
 - **Kółko** przybliża widok. **Przeciąganie z prawym przyciskiem** pozwala się

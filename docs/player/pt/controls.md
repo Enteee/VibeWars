@@ -60,8 +60,8 @@ Estas teclas são fixas:
 - Um **portão cintilante** trava corpos, flechas e outros projéteis; um feitiço lançado diretamente sobre um alvo passa. Uma **parede rachada** pode ser partida: clica nela com o botão direito e depois ataca-a ou atinge-a com uma perícia de dano.
 - **Clique na roda** em um inimigo para anunciá-lo à sua equipe: a tecla
   **T** deles mira nele. No chão ou em um aliado, marca aquele ponto com
-  um ping. Ou clique na barra de alvo no topo para anunciar o inimigo que
-  você está mirando.
+  um ping. Ou clique na barra de alvo no topo para anunciar o inimigo, a
+  parede rachada ou a estátua que você está mirando.
 - Clique na bússola para marcar aquele ponto para sua equipe; arraste
   nela para desenhar uma linha que eles veem por alguns segundos.
 - A **roda** dá zoom. **Arrastar com o botão direito** olha em volta;

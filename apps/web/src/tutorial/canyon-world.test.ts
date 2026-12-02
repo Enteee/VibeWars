@@ -13,6 +13,7 @@ import { CANYON_ARRIVAL, TUTORIAL_CANYON } from "./canyon-map.js";
 import {
   BACK_DOOR,
   BRIDGE,
+  STATUES,
   REACH_STEP,
   WASH,
   BAD_GROUND,
@@ -45,6 +46,9 @@ import {
   gateStart,
   wallStart,
   portalExitStart,
+  statueDoorOpen,
+  statuesStart,
+  statueTutor,
   throughThePortal,
   tunnelTutor,
   tutorBlind,
@@ -536,7 +540,7 @@ describe("callTutor (#3331)", () => {
   });
 
   it("has the tutor strike the rat called, the latest call, and never the other", () => {
-    const { simulation } = canyonWorld("call-test", build, build, bridgeAcrossStart());
+    const { simulation } = canyonWorld("call-test", build, build, portalExitStart());
     const watch = createRatWatch(SELF_ID, TUTOR_ID, [first, second], build.skillBar);
     const tutor = callTutor(simulation, watch);
     const attacking = (): string | undefined =>
@@ -549,7 +553,7 @@ describe("callTutor (#3331)", () => {
     expect(attacking()).toBe(first);
     tutor.step(second, watch.tally());
     expect(attacking()).toBe(second);
-    // The tutor walks from west of station 10's drawbridge, round through the tunnel.
+    // The tutor walks from the back door's portal exit, through the tunnel.
     for (let walked = 0; walked < 90 && !watch.tally().hitByTutor.has(second); walked += TICK) {
       stepWatched(simulation, watch);
       tutor.step(second, watch.tally());
@@ -870,6 +874,62 @@ describe("the wash (#4584)", () => {
     expect(WASH.layer).toBe(BRIDGE.lower);
     expect(WASH.middle.x).toBeLessThan(BRIDGE.across.x);
     expect(pointInShape(WASH.middle, WASH.pool)).toBe(true);
+  });
+});
+
+describe("the statue door (#4585)", () => {
+  const build = houseBuild(PLAYER_PROFESSION);
+  const [shield, spear] = STATUES.statues;
+  if (shield === undefined || spear === undefined) throw new Error("no statues");
+  const run = (simulation: MatchSimulation, seconds: number, each: () => void): void => {
+    for (let t = 0; t < seconds; t += TICK) {
+      each();
+      simulation.step(TICK);
+    }
+  };
+  const tutorOn = (simulation: MatchSimulation): string | undefined =>
+    simulation.get(TUTOR_ID)?.combatant.attack?.targetId;
+
+  it("has the tutor wait while nothing is called, then strike the called statue, which alone opens nothing", () => {
+    const { simulation } = canyonWorld("statues-test", build, build, statuesStart());
+    const atDoor = statueTutor(simulation);
+    run(simulation, 3, () => {
+      atDoor.step(undefined);
+    });
+    expect(tutorOn(simulation)).toBeUndefined();
+    // A call on the player's own tutor is no statue's: it strikes nothing.
+    run(simulation, 1, () => {
+      atDoor.step(TUTOR_ID);
+    });
+    expect(tutorOn(simulation)).toBeUndefined();
+    run(simulation, 10, () => {
+      atDoor.step(shield);
+    });
+    expect(tutorOn(simulation)).toBe(shield);
+    expect(statueDoorOpen(simulation)).toBe(false);
+    // The call moved: so does the tutor.
+    run(simulation, 1, () => {
+      atDoor.step(spear);
+    });
+    expect(tutorOn(simulation)).toBe(spear);
+    expect(statueDoorOpen(simulation)).toBe(false);
+  });
+
+  it("opens the door once the player strikes the other statue, and the tutor stops", () => {
+    const { simulation } = canyonWorld("statues-test", build, build, statuesStart());
+    const atDoor = statueTutor(simulation);
+    simulation.requestAttack(SELF_ID, spear);
+    run(simulation, 15, () => {
+      atDoor.step(shield);
+    });
+    expect(statueDoorOpen(simulation)).toBe(true);
+    expect(tutorOn(simulation)).toBeUndefined();
+  });
+
+  it("is a door in a cross-wall west of the wash, its statues east of it", () => {
+    expect(STATUES.layer).toBe(WASH.layer);
+    expect(STATUES.front.x).toBeLessThan(WASH.middle.x);
+    expect(STATUES.statues).toHaveLength(2);
   });
 });
 

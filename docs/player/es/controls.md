@@ -60,8 +60,8 @@ Estas teclas son fijas:
 - Una **puerta reluciente** detiene cuerpos, flechas y otros proyectiles; un hechizo lanzado directamente sobre un objetivo pasa. Un **muro agrietado** se puede romper: haz clic derecho en él y luego atácalo o golpéalo con una habilidad de daño.
 - **Clic con la rueda** en un enemigo para marcarlo para tu equipo: su **T**
   lo selecciona. En el suelo o en un aliado, señala ese punto. O haz clic en
-  la barra de objetivo de arriba para marcar al enemigo que tienes
-  seleccionado.
+  la barra de objetivo de arriba para marcar al enemigo, el muro agrietado o
+  la estatua que tienes seleccionado.
 - Haz clic en la brújula para señalar ese punto a tu equipo; arrastra sobre
   ella para dibujar una línea que verán unos segundos.
 - La **rueda** acerca o aleja. **Arrastrar con el botón derecho** mira

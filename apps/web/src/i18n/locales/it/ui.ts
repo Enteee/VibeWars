@@ -1838,6 +1838,13 @@ export default {
   "tutorial.rats.runs": "Sta scappando. Un nemico in movimento subisce di più da {skill}.",
   "tutorial.skip": "Salta",
   "tutorial.skipTutorial": "Salta tutorial",
+  "tutorial.statues.hint": "Segnala una statua e io la colpisco. Tu colpisci l'altra.",
+  "tutorial.statues.how":
+    "Clicca una statua, poi la barra del bersaglio, per segnalarla. {keys} punta a ciò che ha segnalato la tua squadra.",
+  "tutorial.statues.intro":
+    "Dobbiamo colpire entrambe le statue nello stesso momento per aprire la porta.",
+  "tutorial.statues.praise": "Insieme! La porta è aperta.",
+  "tutorial.statues.same": "Non quella, l'altra!",
   "tutorial.stepIn.hint": "Sali sulla piattaforma del teletrasporto. Sono proprio accanto a te.",
   "tutorial.stepIn.how": "Clic sinistro sulla piattaforma, o cammina con {keys}.",
   "tutorial.stepIn.intro": "Dai, nel teletrasporto con me!",
@@ -1860,6 +1867,7 @@ export default {
   "tutorial.touch.look": "Trascina un dito per guardare.",
   "tutorial.touch.pingHow": "Tocca la bussola, o trascina sopra per tracciare una linea.",
   "tutorial.touch.ratsHow": "Tocca un ratto per selezionarlo.",
+  "tutorial.touch.statuesHow": "Tocca una statua, poi la barra del bersaglio, per segnalarla.",
   "tutorial.touch.tunnelHow": "Tocca i gradini in discesa, poi il segno oltre l'altra estremità.",
   "tutorial.touch.walk": "Tocca il terreno per camminare lì.",
   "tutorial.touch.wallHint": "Prima tocca il muro, poi colpiscilo.",

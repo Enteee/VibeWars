@@ -1778,6 +1778,13 @@ export default {
   "tutorial.rats.runs": "Sie rennt. Ein Gegner in Bewegung nimmt mehr von {skill}.",
   "tutorial.skip": "Überspringen",
   "tutorial.skipTutorial": "Tutorial überspringen",
+  "tutorial.statues.hint": "Ruf eine Statue aus, und ich schlage sie. Du schlägst die andere.",
+  "tutorial.statues.how":
+    "Klick eine Statue, dann klick die Zielleiste, um sie auszurufen. {keys} zielt auf das, was dein Team ausgerufen hat.",
+  "tutorial.statues.intro":
+    "Wir müssen beide Statuen gleichzeitig treffen, damit sich die Tür öffnet.",
+  "tutorial.statues.praise": "Zusammen! Die Tür ist offen.",
+  "tutorial.statues.same": "Nicht die – die andere!",
   "tutorial.stepIn.hint": "Tritt auf die Plattform des Teleporters. Ich bin direkt neben dir.",
   "tutorial.stepIn.how": "Linksklick auf die Plattform, oder geh mit {keys}.",
   "tutorial.stepIn.intro": "Komm, mit mir in den Teleporter!",
@@ -1799,6 +1806,7 @@ export default {
   "tutorial.touch.look": "Mit einem Finger ziehen, um dich umzusehen.",
   "tutorial.touch.pingHow": "Tipp auf den Kompass oder zieh darauf eine Linie.",
   "tutorial.touch.ratsHow": "Tipp eine Ratte an, um sie ins Ziel zu nehmen.",
+  "tutorial.touch.statuesHow": "Tipp eine Statue, dann tipp die Zielleiste, um sie auszurufen.",
   "tutorial.touch.tunnelHow":
     "Tipp auf die Stufen hinab, dann auf die Markierung hinter dem anderen Ende.",
   "tutorial.touch.walk": "Tipp auf den Boden, um dorthin zu gehen.",

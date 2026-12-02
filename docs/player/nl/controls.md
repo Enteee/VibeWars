@@ -57,7 +57,8 @@ Deze toetsen liggen vast:
 - Een **glinsterende poort** houdt lichamen, pijlen en andere projectielen tegen; een spreuk die rechtstreeks op een doel wordt uitgesproken, gaat erdoor. Een **gebarsten muur** kun je kapotmaken: rechtsklik erop en val hem aan of raak hem met een schadevaardigheid.
 - **Wielklik** op een vijand om hem voor je team aan te wijzen: hun **T** kiest
   hem. Op de grond of een bondgenoot pingt het die plek. Of klik op de
-  doelwitbalk bovenaan om de vijand aan te wijzen die je gekozen hebt.
+  doelwitbalk bovenaan om de vijand, gebarsten muur of het standbeeld aan te
+  wijzen dat je gekozen hebt.
 - Klik op het kompas om die plek voor je team te pingen; sleep erover om een
   lijn te tekenen die ze een paar seconden zien.
 - **Wiel** zoomt. **Rechts slepen** kijkt rond; laat los en het beeld glijdt

@@ -134,6 +134,9 @@ const BACK_DOOR_OPENED =
 const WASH_POOL = { x: 2700, y: 2060 };
 const OFF_THE_POOL = { x: 3020, y: 2250 };
 const WASH_WRONG = "That's not water… Look for the pool by the reeds.";
+/** The statue door's two statues (#4585), the north one with a shield, the south one with a spear. */
+const STATUE_SHIELD = { x: 2480, y: 1860 };
+const STATUE_SPEAR = { x: 2480, y: 2140 };
 /** The holy chamber's first line, the ghost's, and the line the blessing is said with (#4553). */
 const CHAMBER_INTRO =
   'A ghost speaks: "Bring the relic to the shrine, traveller, and receive the Blessing of the shrine."';
@@ -749,11 +752,53 @@ export function learnTests(mapId: string): void {
     await expect(conditions).toHaveCount(0);
   });
 
+  test(`Learn on ${mapId}, opening the statue door`, async ({ page }) => {
+    // Seeded east of the statue door, past the wash (#3383, #4585). A call,
+    // two strikes and the tutor's walk to the door, some 20 s.
+    test.setTimeout(120_000);
+    const { stage, hasSaid } = await learn(page, mapId, 12);
+    await expect
+      .poll(() => hasSaid("We must strike both statues at the same time to open the door."), {
+        timeout: 15_000,
+      })
+      .toBe(true);
+    const target = page.locator(".hud-target");
+    await expect(target).toHaveClass(/tutorial-pulse/);
+    const canvas = page.locator("#viewport canvas:not(.compass)");
+    const targetAt = async (point: { x: number; y: number }): Promise<void> => {
+      await expect(async () => {
+        const at = (await projection(stage, canvas)).onPage(point);
+        await page.mouse.click(at.x, at.y, { button: "right" });
+        await expect(target).toBeVisible({ timeout: 2_000 });
+      }).toPass({ timeout: 30_000 });
+    };
+    // A statue targeted is called with a click on the target frame, and T finds the call.
+    await targetAt(STATUE_SHIELD);
+    await expect(target).toHaveClass(/is-callable/);
+    await target.click();
+    await page.keyboard.press("KeyT");
+    await expect
+      .poll(() => hasSaid("That's it. T finds the call."), { timeout: 10_000 })
+      .toBe(true);
+    // Striking the tutor's statue too gets a word: the other one.
+    await page.keyboard.press("Space");
+    await expect.poll(() => hasSaid("Not that one — the other!"), { timeout: 15_000 }).toBe(true);
+    // The other struck while the tutor is on the first: the door opens. Both
+    // frames read "Statue", so the first is let go (Esc stops the attack, Esc
+    // again clears the target) and a miss cannot pass for the second.
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Escape");
+    await expect(target).toBeHidden();
+    await targetAt(STATUE_SPEAR);
+    await page.keyboard.press("Space");
+    await expect.poll(() => hasSaid("Together! The door is open."), { timeout: 30_000 }).toBe(true);
+  });
+
   test(`Learn on ${mapId}, in the holy chamber`, async ({ page }) => {
     // Seeded west of station 10's drawbridge, where it leaves the player
     // (#3383, #4553). The walk in, to the relic and the shrine, some 30 s.
     test.setTimeout(180_000);
-    const { frame, stage, hasSaid, walkTo } = await learn(page, mapId, 12);
+    const { frame, stage, hasSaid, walkTo } = await learn(page, mapId, 13);
     // The mark is on the relic's plinth until it is taken.
     await expect(frame).toHaveAttribute(
       "data-mark",
@@ -805,7 +850,7 @@ export function learnTests(mapId: string): void {
     // Seeded in the holy chamber by its back door, the relic on the shrine
     // (#3383, #4554). The lever, the dead rising, the portal: some 20 s.
     test.setTimeout(120_000);
-    const { frame, stage, hasSaid, walkTo } = await learn(page, mapId, 13);
+    const { frame, stage, hasSaid, walkTo } = await learn(page, mapId, 14);
     await expect.poll(() => hasSaid(BACK_DOOR_INTRO), { timeout: 15_000 }).toBe(true);
     // The mark is on the lever until the door is open.
     await expect(frame).toHaveAttribute(
@@ -863,7 +908,7 @@ export function learnTests(mapId: string): void {
     // (#3331), the walk on to the fork some 30 s; the junction is the next
     // test's, which a loaded runner's 7 min here left no room for.
     test.setTimeout(420_000);
-    const { frame, stage, saidLog, hasSaid, walkTo } = await learn(page, mapId, 14);
+    const { frame, stage, saidLog, hasSaid, walkTo } = await learn(page, mapId, 15);
     const target = page.locator(".hud-target");
     // Station 11 (#3326): onto the tunnel's west steps, an Alt walk down into its west half, on through its east half
     // along the lane the lava leaves (#4555), and up the far steps to the mark.
@@ -979,7 +1024,7 @@ export function learnTests(mapId: string): void {
   test(`Learn on ${mapId}, from the junction by its north arm`, async ({ page }) => {
     // Seeded at the junction's fork (#3792), the arm some 40 s.
     test.setTimeout(180_000);
-    const { frame, stage, hasSaid, walkTo } = await learn(page, mapId, 16);
+    const { frame, stage, hasSaid, walkTo } = await learn(page, mapId, 17);
     // Station 13 (#3332, #3792): a wheel-click on the north arm sends the
     // tutor along it, and the player walks it too, round the island to the
     // rejoin, told once that the call was heard.
@@ -995,7 +1040,7 @@ export function learnTests(mapId: string): void {
   test(`Learn on ${mapId}, from the junction by its south arm to the gate`, async ({ page }) => {
     // Seeded at the junction's fork (#3792), the arm some 40 s, the gate some 20 s.
     test.setTimeout(180_000);
-    const { frame, stage, hasSaid, walkTo } = await learn(page, mapId, 16);
+    const { frame, stage, hasSaid, walkTo } = await learn(page, mapId, 17);
     // Station 13 (#3792): the south arm pinged, the tutor along it, the
     // player after it round the island to the rejoin.
     await expect.poll(() => hasSaid("Left or right? You call it."), { timeout: 15_000 }).toBe(true);
@@ -1018,7 +1063,7 @@ export function learnTests(mapId: string): void {
   test(`Learn on ${mapId}, from the gate to the menu`, async ({ page }) => {
     // Seeded at the junction's rejoin, where station 13 leaves the pair (#3334, #3792).
     test.setTimeout(180_000);
-    const { frame, hasSaid, walkTo } = await learn(page, mapId, 17);
+    const { frame, hasSaid, walkTo } = await learn(page, mapId, 18);
     // Station 14 (#3334): east from the rejoin into the mist gate, the
     // tutor ahead, and out among its team.
     await expect

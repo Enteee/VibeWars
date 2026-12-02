@@ -42,6 +42,7 @@ import {
   BRIDGE,
   CHAMBER,
   WASH,
+  STATUES,
   backDoorStart,
   backDoorTutor,
   bridgeAcrossStart,
@@ -50,6 +51,9 @@ import {
   tutorBlind,
   tutorInWater,
   washTutor,
+  statueDoorOpen,
+  statuesStart,
+  statueTutor,
   relicStep,
   CRACKED_WALL,
   JUNCTION,
@@ -77,6 +81,7 @@ import {
   type BadGroundTutor,
   type BridgeTutor,
   type WashTutor,
+  type StatueTutor,
   type CallTutor,
   type CanyonStart,
   type ClearingTutor,
@@ -100,6 +105,7 @@ import {
   bridgeStation,
   chamberStation,
   washStation,
+  statuesStation,
   climbStation,
   dodgeStation,
   healStation,
@@ -153,6 +159,7 @@ const SEEDED_STARTS: ReadonlyMap<string, () => CanyonStart> = new Map([
   ["climb", ledgeFootStart],
   ["bridge", ledgeFootStart],
   ["wash", bridgeAcrossStart],
+  ["statues", statuesStart],
   ["chamber", bridgeAcrossStart],
   ["backdoor", backDoorStart],
   ["tunnel", portalExitStart],
@@ -350,6 +357,8 @@ export async function startTutorialSession(
   let atBridge: BridgeTutor | undefined;
   // The wash's (#4584): the blinded tutor, walked by the player's pings.
   let atWash: WashTutor | undefined;
+  // The statue door's (#4585): the tutor, striking the called statue.
+  let atStatues: StatueTutor | undefined;
   // The holy chamber's (#4553): the tutor sent in, and where the relic is.
   let chamberSent = false;
   let relic: ChamberRelic = "plinth";
@@ -359,7 +368,8 @@ export async function startTutorialSession(
   let atBackDoor: BackDoorTutor | undefined;
   let throughPortal = false;
   let inTunnel: TunnelTutor | undefined;
-  // Station 12's (#3331): whether the player has targeted the call with its key.
+  // Station 12's (#3331) and the statue door's (#4585): whether the player
+  // has targeted the call with its key since the station began.
   let calledTargeted = false;
   let atCall: CallTutor | undefined;
   // Station 13's (#3332) and the wash's (#4584): the player's newest ping or
@@ -509,7 +519,7 @@ export async function startTutorialSession(
             belowClicked = below;
           },
           onCalledTargeted: () => {
-            calledTargeted ||= running === "call";
+            calledTargeted ||= running === "call" || running === "statues";
           },
         },
       },
@@ -533,6 +543,7 @@ export async function startTutorialSession(
     climbStation(LEDGE.footprint, LEDGE.stairs, LEDGE.upper, LEDGE.lower),
     bridgeStation(BRIDGE),
     washStation(WASH),
+    statuesStation(STATUES),
     chamberStation(CHAMBER),
     backDoorStation(BACK_DOOR),
     tunnelStation(TUNNEL.footprint, TUNNEL.under, TUNNEL.above, TUNNEL.mark),
@@ -791,6 +802,7 @@ export async function startTutorialSession(
           tutorBlind: stage.name === "canyon" && tutorBlind(world),
           tutorInWater: stage.name === "canyon" && tutorInWater(world),
           relic: stage.name === "canyon" ? relic : undefined,
+          statueDoorOpen: stage.name === "canyon" && statueDoorOpen(world),
           backDoorOpen: stage.name === "canyon" && world.gates[BACK_DOOR.gate]?.open === true,
           throughPortal,
           tutorHit,
@@ -802,6 +814,7 @@ export async function startTutorialSession(
           ratsAlive: atRats?.alive() ?? 0,
           skillsOnRats: ratTally?.skillsOnRats ?? NO_SKILLS,
           selfTarget: self.targetId,
+          selfAttack: self.combatant.attack?.targetId,
           ratFled: atRats?.fled() ?? false,
           bigRatDown: ratTally?.knockedDown.has(RAT_POCKET.rats[1].id) ?? false,
           extraRat: atRats?.extra() ?? false,
@@ -821,6 +834,7 @@ export async function startTutorialSession(
       // A ping is only the station's that it was sent in (#4584).
       if (beat.station !== running) {
         lastPing = undefined;
+        calledTargeted = false;
       }
       running = beat.station;
       highlight = beat.highlight;
@@ -879,6 +893,14 @@ export async function startTutorialSession(
         atWash?.step(lastPing);
       } else if (beat.station !== "bridge" && stage.name === "canyon" && tutorBlind(world)) {
         world.cure(TUTOR_ID, "blind");
+      }
+      // The statue door is next (#4585): the tutor waits before it, and
+      // strikes the statue the team calls.
+      if (atStatues === undefined && beat.station === "statues" && stage.name === "canyon") {
+        atStatues = statueTutor(world);
+      }
+      if (beat.station === "statues") {
+        atStatues?.step(calledId);
       }
       // The holy chamber is next (#4553): the tutor goes in, to wait by its door.
       if (!chamberSent && beat.station === "chamber" && stage.name === "canyon") {

@@ -36,24 +36,25 @@ export type Team = 0 | 1 | 2;
 export interface CallBoard {
   /**
    * `callerId` on `team` calls or pings at match time `now`. A call needs
-   * `isLiveEnemy(targetId)`; a ping is pulled into the arena, and one off
-   * the number line is dropped. A stroke's points are pulled in too,
-   * and one past the caller's `STROKES_PER_SECOND` is dropped: it is
-   * never in the view, only in `freshStrokes` and `strokes`. Whether
-   * the team's view changed.
+   * `isCallable(team, targetId)` (#4585); a ping is pulled into the
+   * arena, and one off the number line is dropped. A stroke's points are
+   * pulled in too, and one past the caller's `STROKES_PER_SECOND` is
+   * dropped: it is never in the view, only in `freshStrokes` and
+   * `strokes`. Whether the team's view changed.
    */
   call(
     team: Team,
     callerId: string,
     call: PeerCall,
     now: number,
-    isLiveEnemy: (targetId: string) => boolean,
+    isCallable: (team: Team, targetId: string) => boolean,
   ): boolean;
   /**
-   * Expire pings and drop calls on a target that died or left, at match
-   * time `now`. The teams whose view changed.
+   * Expire pings and drop each team's call on a target it may no longer
+   * call (#4585): a foe that died or left, a breakable that fell. At
+   * match time `now`. The teams whose view changed.
    */
-  step(now: number, isAlive: (id: string) => boolean): Team[];
+  step(now: number, isCallable: (team: Team, targetId: string) => boolean): Team[];
   /** What `team` is shown at match time `now`. */
   view(team: Team, now: number): WireCalls;
   /** `team`'s live line segments at match time `now`, the newest `MAX_WIRE_STROKES` (#2391). */
@@ -130,10 +131,10 @@ export function createCallBoard(map: {
     }));
 
   return {
-    call(team, callerId, call, now, isLiveEnemy) {
+    call(team, callerId, call, now, isCallable) {
       const calls = teams[team];
       if (call.kind === "target") {
-        if (!isLiveEnemy(call.targetId)) {
+        if (!isCallable(team, call.targetId)) {
           return false;
         }
         calls.target = { targetId: call.targetId, callerId };
@@ -173,14 +174,14 @@ export function createCallBoard(map: {
       calls.pings = [...calls.pings, ping].slice(-MAX_WIRE_PINGS);
       return true;
     },
-    step(now, isAlive) {
+    step(now, isCallable) {
       const changed: Team[] = [];
       for (const team of TEAMS) {
         const calls = teams[team];
         // Each client ages its own copy of the lines: dropping them is no change.
         calls.strokes = live(calls.strokes, now);
         const pings = calls.pings.filter((ping) => now - ping.at < PING_SECONDS);
-        const lost = calls.target !== null && !isAlive(calls.target.targetId);
+        const lost = calls.target !== null && !isCallable(team, calls.target.targetId);
         if (pings.length !== calls.pings.length || lost) {
           calls.pings = pings;
           if (lost) {
