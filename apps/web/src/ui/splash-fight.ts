@@ -36,7 +36,7 @@ const VIEW_HEIGHT = Math.max(...VIEW_STEPS.map((step) => step.height));
 /** How far outside the view box a body starts, or inside it when still. */
 const OFFSCREEN_MARGIN = 80;
 /** Between two bodies of a side as they walk in. */
-const SPAWN_SPACING = 70;
+const SPAWN_SPACING = 60;
 /** As a body stands in a map: the sim's own walkable query needs one. */
 const SPAWN_CLEARANCE = 24;
 /** Each team faces into the view from where it enters: right, left, up. */

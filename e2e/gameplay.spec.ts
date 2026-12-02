@@ -1117,13 +1117,13 @@ test("an RMB drag pans; a left click then walks to the panned point; letting go 
   // A click walks right from the first spawn along its row, which is open to
   // well past the goal below, and near enough the centre to be on screen.
   const spawn = spawnOf(0);
-  const middle = (await projection(stage, canvas)).onPage({ x: spawn.x + 220, y: spawn.y });
+  const middle = (await projection(stage, canvas)).onPage({ x: spawn.x + 150, y: spawn.y });
   await page.mouse.click(middle.x, middle.y);
   // Over the canvas, for the wheel; then Close.
   await page.mouse.move(centre.x, centre.y);
   await page.mouse.wheel(0, -100);
   await expect(stage).toHaveAttribute("data-zoom-step", "Close");
-  await expect.poll(cameraX, { timeout: 15_000 }).toBeGreaterThan(spawn.x + 190);
+  await expect.poll(cameraX, { timeout: 15_000 }).toBeGreaterThan(spawn.x + 120);
   // Both: the view still eases to Close after the camera has stopped, and every leg below uses zoom.
   let last = "";
   await expect

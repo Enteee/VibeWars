@@ -97,7 +97,8 @@ async function takeControl(page: Page, canvas: Locator): Promise<void> {
 
 /**
  * Tap the ground short of the dummy, which starts off the narrow stage,
- * until you stand there and the camera has caught up; the dummy's point.
+ * in two steps, each in view, until you stand there and the camera has
+ * caught up; the dummy's point.
  */
 async function walkNearDummy(
   page: Page,
@@ -107,26 +108,28 @@ async function walkNearDummy(
   if (dummy === undefined) {
     throw new Error("no dummy on the stage");
   }
-  const spot = { x: dummy.x - 150, y: dummy.y + 30 };
-  await tapWorld(page, canvas, spot);
-  await expect
-    .poll(async () => {
-      const you = await shownAt(page, "you");
-      return you === undefined ? Infinity : Math.hypot(you.x - spot.x, you.y - spot.y);
-    })
-    .toBeLessThan(6);
-  // The camera eases after you: wait until it centres on where you stopped.
-  await expect
-    .poll(async () => {
-      const you = await shownAt(page, "you");
-      const [x = Number.NaN, y = Number.NaN] = (
-        (await stage(page).getAttribute("data-camera")) ?? ""
-      )
-        .split(",")
-        .map(Number);
-      return you === undefined ? Infinity : Math.hypot(you.x - x, you.y - y);
-    })
-    .toBeLessThan(2);
+  for (const short of [150, 80]) {
+    const spot = { x: dummy.x - short, y: dummy.y + 30 };
+    await tapWorld(page, canvas, spot);
+    await expect
+      .poll(async () => {
+        const you = await shownAt(page, "you");
+        return you === undefined ? Infinity : Math.hypot(you.x - spot.x, you.y - spot.y);
+      })
+      .toBeLessThan(6);
+    // The camera eases after you: wait until it centres on where you stopped.
+    await expect
+      .poll(async () => {
+        const you = await shownAt(page, "you");
+        const [x = Number.NaN, y = Number.NaN] = (
+          (await stage(page).getAttribute("data-camera")) ?? ""
+        )
+          .split(",")
+          .map(Number);
+        return you === undefined ? Infinity : Math.hypot(you.x - x, you.y - y);
+      })
+      .toBeLessThan(2);
+  }
   return dummy;
 }
 
