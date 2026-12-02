@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { pointInPolygon, type Vec2 } from "@vibewars/game-core";
 
-import { DECK_SHADOW, DECK_TINT, OVERHANG_SHADE } from "./arena-palette.js";
+import { DECK_SHADOW, DECK_TINT, GALLERY_MOUTH, OVERHANG_SHADE } from "./arena-palette.js";
 import type { MapStructure, RenderableShape } from "./arena-snapshot.js";
 import {
   CASTER_HEIGHT,
@@ -248,5 +248,73 @@ describe("the fixed deck shadow (#2988)", () => {
     ]);
     expect(paint(true, shaded)).toEqual(shade);
     expect(paint(false, shaded)).toEqual(shade);
+  });
+});
+
+describe("a gallery's mouth (#4591)", () => {
+  /** The shapes laid in the mouth's colour. */
+  function mouth(structure: MapStructure): RenderableShape[] {
+    const shapes: RenderableShape[] = [];
+    let colour = 0;
+    paintDeckShadows(
+      {
+        save: () => undefined,
+        restore: () => undefined,
+        translateCanvas: () => undefined,
+        fillStyle: (next) => {
+          colour = next;
+        },
+        fillShape: (shape) => {
+          if (colour === GALLERY_MOUTH.colour) {
+            shapes.push(shape);
+          }
+        },
+      },
+      structure,
+      true,
+    );
+    return shapes;
+  }
+  const gallery = {
+    ...STRUCTURE,
+    decks: [{ layer: 1, footprint: BRIDGE, look: "gallery", switched: null }],
+  } as const;
+
+  it("darkens the ground out from its open east edge, in bands", () => {
+    const depth = GALLERY_MOUTH.depth / GALLERY_MOUTH.alphas.length;
+    expect(mouth(gallery)).toEqual(
+      GALLERY_MOUTH.alphas.map((_, k) => ({
+        kind: "rect",
+        x: 300 + k * depth,
+        y: 100,
+        width: depth,
+        height: 100,
+      })),
+    );
+  });
+
+  it("leaves the ramp up onto it be: only the rest of the edge is a way in", () => {
+    const ramped: MapStructure = {
+      ...gallery,
+      transitions: [
+        {
+          from: 0,
+          to: 1,
+          area: { kind: "rect", x: 300, y: 100, width: 40, height: 40 },
+          uphill: "w",
+          look: "ramp",
+          lift: null,
+        },
+      ],
+    };
+    const shapes = mouth(ramped);
+    expect(shapes).toHaveLength(GALLERY_MOUTH.alphas.length);
+    for (const shape of shapes) {
+      expect(shape.kind === "rect" && shape.y >= 140 && shape.y + shape.height === 200).toBe(true);
+    }
+  });
+
+  it("is a gallery's alone", () => {
+    expect(mouth(STRUCTURE)).toEqual([]);
   });
 });

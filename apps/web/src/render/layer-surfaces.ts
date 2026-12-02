@@ -385,6 +385,25 @@ export function southFacingEdges(shape: RenderableShape): readonly Segment[] {
   return pairs.filter(({ from, to }) => Math.sign(winding) * (from.x - to.x) > 0);
 }
 
+/**
+ * Of `edges`, pieces of `shape`'s outline taken in its order, as
+ * `openEdges` gives them, those whose outside faces `side` (#4591).
+ */
+export function edgesFacing(
+  shape: RenderableShape,
+  edges: readonly Segment[],
+  side: "south" | "east",
+): readonly Segment[] {
+  const outline = shapeOutline(shape);
+  const winding = outline.reduce((sum, from, k) => {
+    const to = outline[(k + 1) % outline.length] ?? from;
+    return sum + from.x * to.y - to.x * from.y;
+  }, 0);
+  return edges.filter(
+    ({ from, to }) => Math.sign(winding) * (side === "south" ? from.x - to.x : to.y - from.y) > 0,
+  );
+}
+
 /** How far apart a drop-off's broken lip notches its edge (#3069). */
 const LIP_NOTCH_EVERY = 10;
 /** How deep a notch bites into the edge, either side of it. */

@@ -11,6 +11,7 @@ import {
 } from "./arena-palette.js";
 import type { RenderableShape } from "./arena-snapshot.js";
 import {
+  edgesFacing,
   MERLON_HEIGHT,
   PARAPET_HEIGHT,
   plankLines,
@@ -133,6 +134,8 @@ const OPENING_WIDTH = 0.5;
 const PASSAGE_HEIGHT = 0.7;
 /** An arch walked along its face (#3312): the lintel over its open face, as a share of the face. */
 const LINTEL = 0.2;
+/** A gallery's lintel over its way in (#4591), in world units across. */
+const GALLERY_LINTEL = 6;
 /** The segments an arch's round top is drawn in. */
 const ARCH_SEGMENTS = 8;
 /** How far apart a gatehouse grid's bars are, in world units. */
@@ -957,6 +960,25 @@ export const DECK_ART: Record<DeckLook, DeckArt> = {
       painter.lineStyle(deck.line, deck.palette.plank, 1);
       strokeSegments(painter, plankLines(deck.footprint, PAVING));
       statue(painter, deck);
+    },
+  },
+  /**
+   * High ground walked under (#4591): planks across its pale top, a lit
+   * lip on its open south edges, coursed masonry down its face,
+   * and a pale-gold lintel over its open east edge, the way in under it.
+   * Neither baked stone nor fading: it stays the lightest thing about.
+   */
+  gallery: {
+    side: (painter, deck) => {
+      courses(painter, deck, true);
+    },
+    top: (painter, { footprint, open, line, palette }) => {
+      painter.lineStyle(line, palette.plank, 1);
+      strokeSegments(painter, acrossLong(footprint, DECK_PLANK));
+      painter.lineStyle(line * 2, palette.wallLit, 1);
+      strokeSegments(painter, edgesFacing(footprint, open, "south"));
+      painter.lineStyle(GALLERY_LINTEL, palette.wallFace, 1);
+      strokeSegments(painter, edgesFacing(footprint, open, "east"));
     },
   },
 };
