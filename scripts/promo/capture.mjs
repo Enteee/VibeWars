@@ -79,6 +79,28 @@ const towerMap = JSON.parse(
 );
 /** Broken Tower's gates, in the order the page's `gatesOpen` reports them (#4079). */
 const TOWER_GATES = /** @type {{ gates: GateDef[] }} */ (towerMap).gates;
+/** How far past a stair's ends the walk aims, world units. */
+const STAIR_REACH = 60;
+/**
+ * Where to walk for the transition `id` of Broken Tower, uphill north: the
+ * middle of its south edge, then of its north edge (found by id, so a map edit moves the shot).
+ *
+ * @param {string} id
+ */
+function stairWay(id) {
+  const stair =
+    /** @type {{ transitions: { id: string, area: { x: number, y: number, width: number, height: number } }[] }} */ (
+      towerMap
+    ).transitions.find((transition) => transition.id === id);
+  if (stair === undefined) {
+    throw new Error(`broken-tower has no transition "${id}"`);
+  }
+  const { x, y, width, height } = stair.area;
+  return {
+    foot: { x: x + width / 2, y: y + height + STAIR_REACH },
+    top: { x: x + width / 2, y: y - STAIR_REACH },
+  };
+}
 /**
  * The seat an action shot takes, by the seats' labels; -1 for none: an
  * Elementalist's, for a cast with something to see (#3982).
@@ -115,7 +137,7 @@ function sceneBudget(id) {
 }
 /** The longest an action shot waits for its event, ms. */
 const ACTION_MS = 35_000;
-/** @typedef {{ kind: string, skillId: string, own: boolean }} Combat */
+/** @typedef {{ kind: string, skillId: string, own: boolean, layer: number | null }} Combat */
 /**
  * A heal skill's target rule (#4373); undefined for a skill that does not
  * heal its target on every use.
@@ -135,7 +157,7 @@ const castAll = async (page, stepper) => {
  * The action shots: the map, the seat taken, what the player presses
  * between waits (it says what it did, for the try's log), the event
  * that starts each, and whether the seat's bar can make it at all.
- * @type {Record<string, { map: string, stand?: { x: number, y: number }, seat: typeof CASTER_SEAT, play: typeof castAll, wanted: (event: Combat) => boolean, can: (bar: string[]) => boolean }>}
+ * @type {Record<string, { map: string, stair?: string, seat: typeof CASTER_SEAT, play: typeof castAll, wanted: (event: Combat) => boolean, can: (bar: string[]) => boolean }>}
  */
 const ACTIONS = {
   cast: {
@@ -157,10 +179,11 @@ const ACTIONS = {
     map: "broken-tower",
     seat: CASTER_SEAT,
     play: castAll,
-    wanted: (e) => e.own && e.kind === "damage",
+    // The point of the shot is the layers: only a hit from layer 2 counts.
+    wanted: (e) => e.own && e.kind === "damage" && e.layer === 2,
     can: () => true,
-    // The hill terrace (layer 2), just up the south-west stair: the shot is fought from it.
-    stand: { x: 2370, y: 1700 },
+    // Up this stair onto the hill terrace; the human is team 0, who spawns at its west end.
+    stair: "hill-south-west-stair",
   },
 };
 
@@ -846,18 +869,26 @@ async function actionScene(browser, url, name, shot) {
       fs.rmSync(scene.dir, { recursive: true, force: true });
       continue;
     }
-    if (shot.stand !== undefined) {
-      const { x, y } = shot.stand;
-      const there = await walkTo(
-        scene.page,
-        frame,
-        shot.stand,
-        (state) =>
-          state.position !== null && Math.hypot(state.position.x - x, state.position.y - y) < 80,
-        ACTION_MS,
-        deadline,
-      );
-      console.log(`${id} try ${String(attempt)}: stood on the terrace: ${String(there)}`);
+    if (shot.stair !== undefined) {
+      const { foot, top } = stairWay(shot.stair);
+      const at =
+        (/** @type {{ x: number, y: number }} */ to) =>
+        (/** @type {Awaited<ReturnType<typeof captureState>>} */ state) =>
+          state.position !== null &&
+          Math.hypot(state.position.x - to.x, state.position.y - to.y) < 80;
+      // The foot first, so the way up is the stair and not a cliff edge; then up it.
+      const atFoot = await walkTo(scene.page, frame, foot, at(foot), ACTION_MS, deadline);
+      const up =
+        atFoot &&
+        (await walkTo(scene.page, frame, top, (state) => state.layer === 2, ACTION_MS, deadline));
+      if (!up) {
+        console.error(
+          `${id} try ${String(attempt)}: no ramp (${atFoot ? "up the stair" : "to its foot"}); ${await describeTry(scene.page)}`,
+        );
+        const { events, timeOrigin } = await pageEvents(scene.page);
+        await closeScene(scene, id, events, timeOrigin);
+        continue;
+      }
     }
     /** @type {Record<string, number>} */
     const played = {};

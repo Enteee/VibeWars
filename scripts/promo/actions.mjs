@@ -8,7 +8,7 @@
  */
 
 /** @typedef {{ steps(count: number): Promise<void>, seconds(): number }} Steps */
-/** @typedef {{ t: number, kind: string, skillId: string, own: boolean }} Seen */
+/** @typedef {{ t: number, kind: string, skillId: string, own: boolean, layer: number | null }} Seen */
 
 const FPS = 20;
 const frames = (/** @type {number} */ ms) => Math.round((ms * FPS) / 1000);
@@ -225,12 +225,12 @@ export async function advance(page, stepper, ms) {
  * and which gates are open.
  *
  * @param {import("@playwright/test").Page} page
- * @returns {Promise<{ position: { x: number, y: number } | null, gatesOpen: boolean[] }>}
+ * @returns {Promise<{ position: { x: number, y: number } | null, layer: number | null, gatesOpen: boolean[] }>}
  */
 export async function captureState(page) {
   return page.evaluate(() => {
     const read = /** @type {unknown} */ (Reflect.get(globalThis, "__captureState"));
-    const none = { position: null, gatesOpen: /** @type {boolean[]} */ ([]) };
+    const none = { position: null, layer: null, gatesOpen: /** @type {boolean[]} */ ([]) };
     return typeof read === "function"
       ? /** @type {typeof none} */ (Reflect.apply(read, globalThis, []))
       : none;
