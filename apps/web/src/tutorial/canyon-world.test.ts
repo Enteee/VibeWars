@@ -766,7 +766,10 @@ describe("the wash (#4584)", () => {
 
   it("walks the blind tutor to the newest ping, and cures it in the pool, not elsewhere", () => {
     const { simulation } = canyonWorld("wash-test", build, build, bridgeAcrossStart());
-    const washing = washTutor(simulation);
+    const splashes: { at: Vec2; layer: number }[] = [];
+    const washing = washTutor(simulation, (at, layer) => {
+      splashes.push({ at, layer });
+    });
     expect(tutorBlind(simulation)).toBe(true);
     // Targeted, so its Blind shows in the target frame's effects row.
     expect(simulation.get(SELF_ID)?.targetId).toBe(TUTOR_ID);
@@ -788,6 +791,7 @@ describe("the wash (#4584)", () => {
     expect(Math.hypot(tutorAt().x - astray.x, tutorAt().y - astray.y)).toBeLessThan(20);
     expect(tutorInWater(simulation)).toBe(false);
     expect(tutorBlind(simulation)).toBe(true);
+    expect(splashes).toEqual([]);
     run(simulation, 15, () => {
       washing.step(WASH.middle);
     });
@@ -795,6 +799,10 @@ describe("the wash (#4584)", () => {
     expect(tutorBlind(simulation)).toBe(false);
     // Washed well in, by the middle, not at the pool's edge.
     expect(Math.hypot(tutorAt().x - WASH.middle.x, tutorAt().y - WASH.middle.y)).toBeLessThan(40);
+    // One splash, the cure's, where it washed.
+    expect(splashes).toHaveLength(1);
+    expect(splashes[0]?.layer).toBe(WASH.layer);
+    expect(pointInShape(splashes[0]?.at ?? vec2(0, 0), WASH.pool)).toBe(true);
   });
 
   it("walks the blind tutor as near as it can stand to a ping off its ground, the wall or the gorge", () => {
@@ -807,7 +815,7 @@ describe("the wash (#4584)", () => {
     expect(gorge !== undefined && pointInShape(chasm, gorge)).toBe(true);
     for (const ping of [wall, chasm]) {
       const { simulation } = canyonWorld("wash-test", build, build, bridgeAcrossStart());
-      const washing = washTutor(simulation);
+      const washing = washTutor(simulation, () => undefined);
       const from = (): number => {
         const at = simulation.get(TUTOR_ID)?.position ?? vec2(0, 0);
         return Math.hypot(at.x - ping.x, at.y - ping.y);

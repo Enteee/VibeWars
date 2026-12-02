@@ -871,7 +871,9 @@ export async function startTutorialSession(
       // The wash is next (#4584): the blinded tutor walks to the player's pings
       // until it stands in the pool. Past it, it is never left blind.
       if (atWash === undefined && beat.station === "wash" && stage.name === "canyon") {
-        atWash = washTutor(world);
+        atWash = washTutor(world, (at, layer) => {
+          view?.splash(at, layer);
+        });
       }
       if (beat.station === "wash") {
         atWash?.step(lastPing);

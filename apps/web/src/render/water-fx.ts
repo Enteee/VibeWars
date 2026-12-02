@@ -1,7 +1,7 @@
 /**
  * Water in motion (#4061): the wake a body leaves wading through shallow
- * water, and the splash of a body stepping into it, washing its Blind
- * off in it (#4584) or a shot landing on water. Purely visual: the rings and droplets are positions over time,
+ * water, and the splash of a body stepping into it or a shot landing on
+ * water. Purely visual: the rings and droplets are positions over time,
  * pooled and capped so a crowd at the fountain costs the same every
  * frame. Under reduced motion there is no wake and no droplet; a splash
  * is one still ring.
@@ -63,7 +63,6 @@ export interface WadingBody {
   readonly position: { readonly x: number; readonly y: number };
   readonly layer: number;
   readonly dead: boolean;
-  readonly statuses: readonly string[];
 }
 
 /** The depth of the water at `at` on `layer`, or `undefined` on dry ground. */
@@ -78,8 +77,6 @@ interface Wader {
   y: number;
   layer: number;
   wet: boolean;
-  /** Blind (#4584): one cured of it in shallow water washed it off, and splashes. */
-  blind: boolean;
   walked: number;
   /** The step it was last seen in. */
   seen: number;
@@ -142,8 +139,7 @@ export function paintWaterFx(
 /**
  * Every wake and splash on the water. `step` follows the bodies: one
  * wading leaves a ring each `WAKE_SPACING` walked, one stepping from dry
- * ground into shallow water splashes, and so does one cured of Blind in
- * it, the tutorial's wash (#4584). `splash` is a shot landing. Rings
+ * ground into shallow water splashes. `splash` is a shot landing. Rings
  * and droplets live in pools of `MAX_WATER_RINGS` and
  * `MAX_WATER_DROPLETS`, reused oldest first.
  */
@@ -183,7 +179,6 @@ export class WaterFx {
       }
       const { x, y } = body.position;
       const wet = waterAt(body.position, body.layer) === "shallow";
-      const blind = body.statuses.includes("blind");
       const was = this.waders.get(body.id);
       if (was === undefined) {
         // First seen: it was already where it is, so it neither splashes nor wakes.
@@ -192,7 +187,6 @@ export class WaterFx {
           y,
           layer: body.layer,
           wet,
-          blind,
           walked: 0,
           seen: this.steps,
         });
@@ -200,7 +194,7 @@ export class WaterFx {
       }
       const moved = Math.hypot(x - was.x, y - was.y);
       const sameLayer = was.layer === body.layer;
-      if (wet && sameLayer && (!was.wet || (was.blind && !blind))) {
+      if (wet && !was.wet && sameLayer) {
         this.splash(x, y, body.layer, reducedMotion);
         was.walked = 0;
       } else if (wet && sameLayer && moved <= WAKE_SPACING * WAKE_JUMP) {
@@ -218,7 +212,6 @@ export class WaterFx {
       was.y = y;
       was.layer = body.layer;
       was.wet = wet;
-      was.blind = blind;
       was.seen = this.steps;
     }
     for (const [id, wader] of this.waders) {

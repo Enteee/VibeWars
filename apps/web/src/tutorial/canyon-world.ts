@@ -1021,11 +1021,14 @@ const WASH_WADE_SECONDS = 3;
 /**
  * The tutor at the wash (#4584): blind, it goes nowhere until pinged, then
  * to the newest ping, the nearest it can reach to it. In the pool it wades
- * on to the middle, deaf to pings, and is cured there, and stands. The
- * player targets it, so its Blind shows in the target frame's effects
+ * on to the middle, deaf to pings, and is cured there, `splash` asked
+ * for where it stands, and stands. The player targets it, so its Blind shows in the target frame's effects
  * row. Blinded here if the landing did not, as a seeded start.
  */
-export function washTutor(simulation: MatchSimulation): WashTutor {
+export function washTutor(
+  simulation: MatchSimulation,
+  splash: (at: Vec2, layer: number) => void,
+): WashTutor {
   if (!tutorBlind(simulation)) {
     simulation.inflict(TUTOR_ID, "blind", Number.POSITIVE_INFINITY);
   }
@@ -1049,6 +1052,7 @@ export function washTutor(simulation: MatchSimulation): WashTutor {
           washed = true;
           simulation.cure(TUTOR_ID, "blind");
           simulation.cancelAction(TUTOR_ID);
+          splash(at, WASH.layer);
         }
         return;
       }
