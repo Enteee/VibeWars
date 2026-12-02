@@ -31,6 +31,7 @@ vi.mock("../pathing.js", async (importOriginal) => {
           FINDS.count += 1;
           return paths.find(from, fromLayer, to, toLayer);
         },
+        reachableFrom: (from, fromLayer) => paths.reachableFrom(from, fromLayer),
       };
     },
   };

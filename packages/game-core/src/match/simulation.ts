@@ -2295,6 +2295,20 @@ export class MatchSimulation {
     );
   }
 
+  /**
+   * `canWalkTo` for many points from where `id` stands now (#4606): one
+   * flood for the lot, so asking is cheap, the more so where it has no
+   * way. Built for the walls as they stand now; never kept past this tick.
+   */
+  public reachableFrom(id: string): (point: Vec2, layer: number) => boolean {
+    const record = this.#participants.get(id);
+    if (record === undefined) {
+      return () => false;
+    }
+    const reachable = this.#paths.reachableFrom(record.position, record.layer);
+    return (point, layer) => reachable.has(this.standableNear(point, layer), layer);
+  }
+
   /** Every switch (#3025), which way it points and when it may move again; `[]` on a map without them. */
   public get switches(): readonly Switch[] {
     return this.#switches;

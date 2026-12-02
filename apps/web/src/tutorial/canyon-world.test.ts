@@ -13,6 +13,7 @@ import { CANYON_ARRIVAL, TUTORIAL_CANYON } from "./canyon-map.js";
 import {
   BACK_DOOR,
   BRIDGE,
+  REACH_STEP,
   WASH,
   BAD_GROUND,
   CALL_RATS,
@@ -38,6 +39,7 @@ import {
   pingTutor,
   relicStep,
   pocketStart,
+  reachableNear,
   ratPocket,
   ledgeFootStart,
   gateStart,
@@ -826,6 +828,41 @@ describe("the wash (#4584)", () => {
       });
       expect(from()).toBeLessThan(start - 40);
       expect(simulation.get(TUTOR_ID)?.layer).toBe(WASH.layer);
+    }
+  });
+
+  it("finds the point a ping stands the tutor at with one flood, as one search per point did (#4606)", () => {
+    const { simulation } = canyonWorld("wash-test", build, build, bridgeAcrossStart());
+    // The scan as it was: one search for each point tried.
+    const oracle = (ping: Vec2): Vec2 => {
+      const from = simulation.get(TUTOR_ID)?.position ?? ping;
+      const steps = Math.ceil(Math.hypot(from.x - ping.x, from.y - ping.y) / REACH_STEP);
+      for (let step = 0; step < steps; step += 1) {
+        const toward = step / steps;
+        const point = vec2(
+          ping.x + (from.x - ping.x) * toward,
+          ping.y + (from.y - ping.y) * toward,
+        );
+        if (simulation.canWalkTo(TUTOR_ID, point, WASH.layer)) {
+          return simulation.standableNear(point, WASH.layer);
+        }
+      }
+      return from;
+    };
+    const pings = [
+      // In the pool, and beyond it.
+      WASH.middle,
+      vec2(WASH.middle.x - 300, WASH.middle.y),
+      // Past the north wall, off the map; in the gorge.
+      vec2(WASH.middle.x, WASH.middle.y - 280),
+      vec2(WASH.middle.x, 2950),
+      // A spread round the wash, near and far.
+      ...[-600, -200, 200, 600].flatMap((dx) =>
+        [-400, 0, 400].map((dy) => vec2(WASH.middle.x + dx, WASH.middle.y + dy)),
+      ),
+    ];
+    for (const ping of pings) {
+      expect(reachableNear(simulation, ping)).toEqual(oracle(ping));
     }
   });
 
