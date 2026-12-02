@@ -1775,6 +1775,8 @@ export default {
   "tutorial.stepIn.intro": "Komm, mit mir in den Teleporter!",
   "tutorial.stepIn.praise": "Zusammen. Halt die Luft an.",
   "tutorial.touch.leverHow": "Tipp auf den Hebel, dann noch mal, um ihn zu ziehen.",
+  "tutorial.touch.chamberHow":
+    "Tipp auf das Relikt, dann noch mal, um es aufzuheben. Trag es auf den Schrein.",
   "tutorial.touch.bridgeHow":
     "Tipp auf Waffenset 2 links neben deinen Fertigkeiten, dann zweimal auf die Zielscheibe.",
   "tutorial.touch.bridgeIntro": "Die Rampe hoch, dann tipp auf Waffenset 2 für deinen Bogen.",

@@ -1747,6 +1747,8 @@ export default {
   "tutorial.stepIn.intro": "Хайде, в телепорта с мен!",
   "tutorial.stepIn.praise": "Заедно. Задръж дъха си.",
   "tutorial.touch.leverHow": "Докосни лоста, после го докосни пак, за да го дръпнеш.",
+  "tutorial.touch.chamberHow":
+    "Докосни реликвата, после пак, за да я вземеш. Занеси я до светилището.",
   "tutorial.touch.bridgeHow":
     "Докосни оръжеен набор 2, вляво от уменията, после докосни мишената два пъти.",
   "tutorial.touch.bridgeIntro": "Нагоре по рампата, после докосни оръжеен набор 2 за лъка.",

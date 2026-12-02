@@ -1649,6 +1649,7 @@ export default {
   "tutorial.stepIn.intro": "자, 나랑 순간이동기로!",
   "tutorial.stepIn.praise": "함께. 숨 참아.",
   "tutorial.touch.leverHow": "레버를 탭한 다음, 한 번 더 탭해 당기세요.",
+  "tutorial.touch.chamberHow": "성물을 탭하고 한 번 더 탭해 집으세요. 성소 위로 옮기세요.",
   "tutorial.touch.bridgeHow": "스킬 왼쪽의 무기 세트 2를 탭하고, 과녁을 두 번 탭해.",
   "tutorial.touch.bridgeIntro": "경사로를 올라가서 무기 세트 2를 탭해 활을 꺼내.",
   "tutorial.touch.callT": "바로 그거야. 이제 지목된 대상을 노리고 있어.",

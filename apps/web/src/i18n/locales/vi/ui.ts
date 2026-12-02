@@ -1655,6 +1655,8 @@ export default {
   "tutorial.stepIn.intro": "Nào, vào cổng dịch chuyển cùng ta!",
   "tutorial.stepIn.praise": "Cùng nhau. Nín thở nào.",
   "tutorial.touch.leverHow": "Chạm vào cần gạt, rồi chạm lần nữa để kéo nó.",
+  "tutorial.touch.chamberHow":
+    "Chạm vào thánh vật, rồi chạm lần nữa để nhặt lên. Mang nó lên đền thờ.",
   "tutorial.touch.bridgeHow": "Chạm bộ vũ khí 2, bên trái kỹ năng, rồi chạm mục tiêu hai lần.",
   "tutorial.touch.bridgeIntro": "Lên dốc, rồi chạm bộ vũ khí 2 để lấy cung.",
   "tutorial.touch.callT": "Đúng rồi. Giờ bạn đang nhắm mục tiêu đã gọi.",

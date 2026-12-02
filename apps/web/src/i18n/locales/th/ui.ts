@@ -1636,6 +1636,7 @@ export default {
   "tutorial.stepIn.intro": "มาเถอะ เข้าเครื่องเทเลพอร์ตไปกับข้า!",
   "tutorial.stepIn.praise": "ไปด้วยกัน กลั้นหายใจไว้",
   "tutorial.touch.leverHow": "แตะคันโยก แล้วแตะอีกครั้งเพื่อดึง",
+  "tutorial.touch.chamberHow": "แตะวัตถุศักดิ์สิทธิ์ แล้วแตะอีกครั้งเพื่อหยิบ ถือไปวางบนศาลเจ้า",
   "tutorial.touch.bridgeHow": "แตะชุดอาวุธ 2 ทางซ้ายของสกิล แล้วแตะเป้าสองครั้ง",
   "tutorial.touch.bridgeIntro": "ขึ้นทางลาด แล้วแตะชุดอาวุธ 2 เพื่อหยิบธนู",
   "tutorial.touch.callT": "นั่นแหละ ตอนนี้คุณเล็งเป้าที่ถูกเรียกไว้แล้ว",

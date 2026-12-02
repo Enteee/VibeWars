@@ -1856,6 +1856,7 @@ export default {
   "tutorial.stepIn.intro": "Pojď, do teleportu se mnou!",
   "tutorial.stepIn.praise": "Spolu. Zadrž dech.",
   "tutorial.touch.leverHow": "Klepni na páku, pak na ni klepni znovu a zatáhni.",
+  "tutorial.touch.chamberHow": "Ťukni na relikvii a pak znovu, abys ji zvedl. Odnes ji na svatyni.",
   "tutorial.touch.bridgeHow": "Klepni na sadu zbraní 2 vlevo od dovedností a pak dvakrát na terč.",
   "tutorial.touch.bridgeIntro": "Nahoru po rampě, pak klepni na sadu zbraní 2 pro luk.",
   "tutorial.touch.callT": "Přesně tak. Teď míříš na označený cíl.",

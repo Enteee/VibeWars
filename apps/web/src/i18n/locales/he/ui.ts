@@ -1794,6 +1794,7 @@ export default {
   "tutorial.stepIn.intro": "בוא, לתוך השוגר איתי!",
   "tutorial.stepIn.praise": "ביחד. עצור את הנשימה.",
   "tutorial.touch.leverHow": "גע בידית, ואז גע בה שוב כדי למשוך אותה.",
+  "tutorial.touch.chamberHow": "הקש על השריד, ואז שוב כדי להרים אותו. שא אותו אל המקדש.",
   "tutorial.touch.bridgeHow": "הקש על ערכת נשק 2, משמאל לכישורים, ואז הקש פעמיים על המטרה.",
   "tutorial.touch.bridgeIntro": "עלה ברמפה, ואז הקש על ערכת נשק 2 בשביל הקשת.",
   "tutorial.touch.callT": "בדיוק. עכשיו אתה על המטרה המסומנת.",

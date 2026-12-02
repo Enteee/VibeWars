@@ -1740,6 +1740,8 @@ export const en = {
   "tutorial.stepIn.intro": "Come on, into the teleporter with me!",
   "tutorial.stepIn.praise": "Together. Hold your breath.",
   "tutorial.touch.leverHow": "Tap the lever, then tap it again to pull it.",
+  "tutorial.touch.chamberHow":
+    "Tap the relic, then tap it again to pick it up. Carry it onto the shrine.",
   "tutorial.touch.bridgeHow": "Tap weapon set 2, left of your skills, then tap the target twice.",
   "tutorial.touch.bridgeIntro": "Up the ramp, then tap weapon set 2 for your bow.",
   "tutorial.touch.callT": "That's it. Now you're on the called one.",

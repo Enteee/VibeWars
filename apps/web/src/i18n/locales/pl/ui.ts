@@ -1871,6 +1871,8 @@ export default {
   "tutorial.stepIn.intro": "Chodź, do teleportera ze mną!",
   "tutorial.stepIn.praise": "Razem. Wstrzymaj oddech.",
   "tutorial.touch.leverHow": "Dotknij dźwigni, potem dotknij jej znowu, by ją pociągnąć.",
+  "tutorial.touch.chamberHow":
+    "Dotknij relikwii, a potem jeszcze raz, by ją podnieść. Zanieś ją na kapliczkę.",
   "tutorial.touch.bridgeHow":
     "Stuknij zestaw broni 2, na lewo od umiejętności, a potem dwa razy tarczę.",
   "tutorial.touch.bridgeIntro": "W górę po rampie, potem dotknij zestawu broni 2, by wziąć łuk.",

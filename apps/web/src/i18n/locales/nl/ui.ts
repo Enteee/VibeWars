@@ -1757,6 +1757,8 @@ export default {
   "tutorial.stepIn.intro": "Kom, de teleporter in met mij!",
   "tutorial.stepIn.praise": "Samen. Houd je adem in.",
   "tutorial.touch.leverHow": "Tik op de hendel en tik nog eens om eraan te trekken.",
+  "tutorial.touch.chamberHow":
+    "Tik op het relikwie en tik nog eens om het op te pakken. Draag het naar het heiligdom.",
   "tutorial.touch.bridgeHow":
     "Tik op wapenset 2, links van je vaardigheden, en tik dan twee keer op het doel.",
   "tutorial.touch.bridgeIntro": "De helling op, en tik dan op wapenset 2 voor je boog.",

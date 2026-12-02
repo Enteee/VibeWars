@@ -1832,6 +1832,8 @@ export default {
   "tutorial.stepIn.intro": "Dai, nel teletrasporto con me!",
   "tutorial.stepIn.praise": "Insieme. Trattieni il respiro.",
   "tutorial.touch.leverHow": "Tocca la leva, poi toccala di nuovo per tirarla.",
+  "tutorial.touch.chamberHow":
+    "Tocca la reliquia, poi toccala di nuovo per raccoglierla. Portala sul santuario.",
   "tutorial.touch.bridgeHow":
     "Tocca il set di armi 2, a sinistra delle abilità, poi tocca due volte il bersaglio.",
   "tutorial.touch.bridgeIntro": "Su per la rampa, poi tocca il set di armi 2 per l'arco.",

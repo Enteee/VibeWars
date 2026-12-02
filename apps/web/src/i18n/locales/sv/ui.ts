@@ -1740,6 +1740,8 @@ export default {
   "tutorial.stepIn.intro": "Kom, in i teleportern med mig!",
   "tutorial.stepIn.praise": "Tillsammans. Håll andan.",
   "tutorial.touch.leverHow": "Tryck på spaken och tryck igen för att dra i den.",
+  "tutorial.touch.chamberHow":
+    "Tryck på reliken och tryck igen för att plocka upp den. Bär den till helgedomen.",
   "tutorial.touch.bridgeHow":
     "Tryck på vapenset 2 till vänster om dina färdigheter och tryck sedan två gånger på måltavlan.",
   "tutorial.touch.bridgeIntro": "Uppför rampen, och tryck sedan på vapenuppsättning 2 för bågen.",

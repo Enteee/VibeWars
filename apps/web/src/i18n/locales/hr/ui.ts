@@ -1811,6 +1811,7 @@ export default {
   "tutorial.stepIn.intro": "Hajde, u teleporter sa mnom!",
   "tutorial.stepIn.praise": "Zajedno. Zadrži dah.",
   "tutorial.touch.leverHow": "Dodirni polugu, pa je dodirni opet da je povučeš.",
+  "tutorial.touch.chamberHow": "Dodirni relikviju, pa opet da je podigneš. Odnesi je na svetište.",
   "tutorial.touch.bridgeHow":
     "Dodirni set oružja 2, lijevo od vještina, a zatim dvaput dodirni metu.",
   "tutorial.touch.bridgeIntro": "Uz rampu, pa dodirni set oružja 2 za luk.",

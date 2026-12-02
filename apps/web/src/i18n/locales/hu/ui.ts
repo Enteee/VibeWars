@@ -1755,6 +1755,7 @@ export default {
   "tutorial.stepIn.intro": "Gyere, velem a teleportba!",
   "tutorial.stepIn.praise": "Együtt. Tartsd vissza a lélegzeted.",
   "tutorial.touch.leverHow": "Koppints a karra, majd koppints rá újra, hogy meghúzd.",
+  "tutorial.touch.chamberHow": "Koppints az ereklyére, majd újra, hogy felvedd. Vidd a szentélyre.",
   "tutorial.touch.bridgeHow":
     "Koppints a 2. fegyverkészletre a képességeid bal oldalán, majd kétszer a céltáblára.",
   "tutorial.touch.bridgeIntro": "Fel a rámpán, aztán koppints a 2. fegyverkészletre az íjadért.",

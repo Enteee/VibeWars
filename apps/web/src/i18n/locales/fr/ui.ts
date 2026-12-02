@@ -1850,6 +1850,8 @@ export default {
   "tutorial.stepIn.intro": "Viens, dans le téléporteur avec moi !",
   "tutorial.stepIn.praise": "Ensemble. Retiens ton souffle.",
   "tutorial.touch.leverHow": "Touche le levier, puis touche-le encore pour le tirer.",
+  "tutorial.touch.chamberHow":
+    "Touche la relique, puis touche-la encore pour la ramasser. Porte-la sur le sanctuaire.",
   "tutorial.touch.bridgeHow":
     "Touche le set d'armes 2, à gauche de tes compétences, puis touche la cible deux fois.",
   "tutorial.touch.bridgeIntro": "Monte la rampe, puis touche le set d'armes 2 pour ton arc.",

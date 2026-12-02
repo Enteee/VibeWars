@@ -1739,6 +1739,8 @@ export default {
   "tutorial.stepIn.intro": "Kom, ind i teleporten med mig!",
   "tutorial.stepIn.praise": "Sammen. Hold vejret.",
   "tutorial.touch.leverHow": "Tryk på håndtaget, og tryk igen for at trække i det.",
+  "tutorial.touch.chamberHow":
+    "Tryk på relikvien, og tryk igen for at samle den op. Bær den hen på helligdommen.",
   "tutorial.touch.bridgeHow":
     "Tryk på våbensæt 2 til venstre for dine evner, og tryk så to gange på målet.",
   "tutorial.touch.bridgeIntro": "Op ad rampen, og tryk så på våbensæt 2 for din bue.",

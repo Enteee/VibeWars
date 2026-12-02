@@ -1925,6 +1925,7 @@ export default {
   "tutorial.stepIn.intro": "هيا، ادخل البوابة معي!",
   "tutorial.stepIn.praise": "معًا. احبس أنفاسك.",
   "tutorial.touch.leverHow": "المس الرافعة، ثم المسها مجددًا لتسحبها.",
+  "tutorial.touch.chamberHow": "انقر على الأثر، ثم انقر عليه مجددًا لتحمله. احمله إلى المزار.",
   "tutorial.touch.bridgeHow": "انقر مجموعة الأسلحة 2، يسار مهاراتك، ثم انقر الهدف مرتين.",
   "tutorial.touch.bridgeIntro": "اصعد المنحدر، ثم المس مجموعة الأسلحة 2 لقوسك.",
   "tutorial.touch.callT": "هكذا تمامًا. أنت الآن على الهدف المنادى عليه.",

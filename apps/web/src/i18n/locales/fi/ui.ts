@@ -1762,6 +1762,8 @@ export default {
   "tutorial.stepIn.intro": "Tule, teleporttiin kanssani!",
   "tutorial.stepIn.praise": "Yhdessä. Pidätä hengitystä.",
   "tutorial.touch.leverHow": "Napauta vipua ja napauta uudelleen vetääksesi sitä.",
+  "tutorial.touch.chamberHow":
+    "Napauta jäännettä ja napauta uudelleen nostaaksesi sen. Kanna se pyhäkölle.",
   "tutorial.touch.bridgeHow":
     "Napauta asesarjaa 2 taitojesi vasemmalla puolella ja sitten maalitaulua kahdesti.",
   "tutorial.touch.bridgeIntro": "Ylös luiskaa, ja napauta sitten asesarjaa 2 saadaksesi jousen.",

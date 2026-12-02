@@ -1669,6 +1669,8 @@ export default {
   "tutorial.stepIn.intro": "さあ、一緒にテレポーターへ!",
   "tutorial.stepIn.praise": "一緒に。息を止めろ。",
   "tutorial.touch.leverHow": "レバーをタップし、もう一度タップして引こう。",
+  "tutorial.touch.chamberHow":
+    "聖遺物をタップし、もう一度タップして拾おう。そのまま祠の上へ運ぼう。",
   "tutorial.touch.bridgeHow": "スキルの左の武器セット2をタップして、的を二回タップ。",
   "tutorial.touch.bridgeIntro": "スロープを上って、武器セット2をタップして弓を構えて。",
   "tutorial.touch.callT": "その通り。これでコール先を狙えている。",

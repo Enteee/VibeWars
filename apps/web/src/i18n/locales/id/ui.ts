@@ -1672,6 +1672,7 @@ export default {
   "tutorial.stepIn.intro": "Ayo, masuk teleporter bersamaku!",
   "tutorial.stepIn.praise": "Bersama. Tahan napasmu.",
   "tutorial.touch.leverHow": "Ketuk tuasnya, lalu ketuk lagi untuk menariknya.",
+  "tutorial.touch.chamberHow": "Ketuk relik, lalu ketuk lagi untuk mengambilnya. Bawa ke kuil.",
   "tutorial.touch.bridgeHow": "Ketuk set senjata 2, di kiri skill-mu, lalu ketuk sasaran dua kali.",
   "tutorial.touch.bridgeIntro": "Naiki tanjakan, lalu ketuk set senjata 2 untuk busurmu.",
   "tutorial.touch.callT": "Begitu. Sekarang kamu mengincar sasaran yang ditandai.",

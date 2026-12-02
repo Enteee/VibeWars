@@ -1827,6 +1827,8 @@ export default {
   "tutorial.stepIn.intro": "Anda, para o teletransportador comigo!",
   "tutorial.stepIn.praise": "Juntos. Sustém a respiração.",
   "tutorial.touch.leverHow": "Toca na alavanca e toca de novo para a puxar.",
+  "tutorial.touch.chamberHow":
+    "Toca na relíquia e toca outra vez para a apanhar. Leva-a até ao santuário.",
   "tutorial.touch.bridgeHow":
     "Toca no conjunto de armas 2, à esquerda das tuas perícias, e depois toca duas vezes no alvo.",
   "tutorial.touch.bridgeIntro": "Sobe a rampa e toca no conjunto de armas 2 para o arco.",

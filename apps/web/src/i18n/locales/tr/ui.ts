@@ -1742,6 +1742,7 @@ export default {
   "tutorial.stepIn.intro": "Hadi, benimle ışınlayıcıya!",
   "tutorial.stepIn.praise": "Birlikte. Nefesini tut.",
   "tutorial.touch.leverHow": "Kola dokun, sonra çekmek için yine dokun.",
+  "tutorial.touch.chamberHow": "Kalıntıya dokun, almak için bir kez daha dokun. Onu tapınağa taşı.",
   "tutorial.touch.bridgeHow":
     "Becerilerinin solundaki 2. silah setine dokun, sonra hedefe iki kez dokun.",
   "tutorial.touch.bridgeIntro": "Rampadan yukarı çık, sonra yayın için silah seti 2'ye dokun.",
