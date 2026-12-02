@@ -71,6 +71,10 @@ secondo dopo. Alcune piastre rispondono a una
 sola squadra: una piastra così porta la forma e il colore di quella
 squadra, e il cancello che apre mostra la stessa forma.
 
+Una **leva nascosta** all'inizio non c'è: nessuno può vederla,
+selezionarla o azionarla finché qualcosa nella partita non la rivela.
+Allora emerge dal pavimento e funziona come qualsiasi altra leva.
+
 ## Portali
 
 Entra in un **portale** e compari subito alla sua uscita. Un portale va in
@@ -100,6 +104,11 @@ diversa dai muri grigio-azzurri che non si rompono mai. Fai clic destro su
 di esso, poi attaccalo o colpiscilo con un'abilità che infligge danni. La
 sua barra della salute si vede mentre lo indichi o lo bersagli; le crepe si
 allargano man mano che cede, e alla fine crolla in macerie.
+
+Una **statua** è una figura di pietra chiara su un piedistallo più scuro.
+Non si crepa e non cade mai, ma ogni colpo che riceve conta. Alcuni
+cancelli si aprono solo quando due o più statue vengono colpite tutte a
+pochi secondi l'una dall'altra, e una volta aperti restano aperti.
 
 ## Altezze
 

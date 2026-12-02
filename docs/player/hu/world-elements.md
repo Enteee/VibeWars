@@ -70,6 +70,10 @@ kinyitja. Néhány lap csak az egyik csapatnak engedelmeskedik: az ilyen lap
 annak a csapatnak a formáját és színét viseli, és a kapu, amelyet nyit,
 ugyanazt a formát mutatja.
 
+A **rejtett kar** eleinte nincs ott: senki sem láthatja, veheti célba vagy
+billentheti át, amíg valami a meccsen fel nem fedi. Ekkor kiemelkedik a
+padlóból, és úgy működik, mint bármelyik másik kar.
+
 ## Portálok
 
 Lépj egy **portálba**, és azonnal a kijáratánál termsz. A portál csak egy
@@ -97,6 +101,11 @@ kékesszürke falak, amelyek sosem törnek. Kattints rá jobb gombbal, aztán
 támadd meg, vagy találd el egy sebző készséggel. Az életerősávja látszik,
 amíg rámutatsz vagy célba veszed; ahogy gyengül, terjednek rajta a
 repedések, végül törmelékké omlik.
+
+A **szobor** halvány kőalak egy sötétebb talapzaton. Sosem reped meg és
+sosem dől le, de minden rá mért ütés számít. Egyes kapuk csak akkor
+nyílnak ki, ha két vagy több szobrot néhány másodpercen belül egymás után
+eltalálnak, és ha egyszer kinyíltak, nyitva maradnak.
 
 ## Magaslatok
 

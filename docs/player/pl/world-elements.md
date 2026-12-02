@@ -70,6 +70,10 @@ później. Niektóre płyty reagują tylko na jedną drużynę: taka płyta nosi
 kształt i kolor tej drużyny, a brama, którą otwiera, pokazuje ten sam
 kształt.
 
+**Ukrytej dźwigni** na początku nie ma: nikt nie może jej zobaczyć, obrać na
+cel ani przestawić, dopóki coś w meczu jej nie odsłoni. Wtedy wysuwa się z
+podłoża i działa jak każda inna dźwignia.
+
 ## Portale
 
 Wejdź w **portal**, a od razu znajdziesz się przy jego wyjściu. Portal działa
@@ -97,6 +101,11 @@ niebieskoszare mury, które nigdy nie pękają. Kliknij go prawym przyciskiem,
 a potem zaatakuj albo traf umiejętnością zadającą obrażenia. Jego pasek
 zdrowia widać, gdy na niego wskazujesz lub masz go za cel; w miarę słabnięcia
 rozchodzą się po nim pęknięcia, aż rozpada się w gruz.
+
+**Posąg** to blada kamienna postać na ciemniejszym cokole. Nigdy nie pęka ani
+nie upada, ale każde trafienie w niego się liczy. Niektóre bramy otwierają
+się tylko wtedy, gdy dwa lub więcej posągów zostanie trafionych w odstępie
+kilku sekund od siebie, a raz otwarte pozostają otwarte.
 
 ## Wysokości
 

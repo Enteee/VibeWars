@@ -13,6 +13,7 @@ import {
   FLAG_PICK_RADIUS,
   STAND_RADIUS,
   renderableCapturePoints,
+  hiddenSwitches,
   renderableGates,
   renderableSwitches,
   renderableTeleports,
@@ -390,6 +391,14 @@ describe("renderableSwitches and switchAtPoint (#3025)", () => {
         targets: [],
       },
     ]);
+  });
+
+  it("leaves out a hidden one, and names it among the hidden (#4581)", () => {
+    expect(renderableSwitches(switches, [null, true], [], NONE).map(({ id }) => id)).toEqual([
+      "switch-east",
+    ]);
+    expect(hiddenSwitches(switches, [null, true])).toEqual(["switch-west"]);
+    expect(hiddenSwitches(switches, [false, true])).toEqual([]);
   });
 
   it("says whether each target is open, on, up or high (#3236)", () => {

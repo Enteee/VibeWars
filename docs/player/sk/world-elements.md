@@ -66,6 +66,10 @@ z dosky zíde posledný, a doska ju znova otvorí o pol sekundy neskôr.
 Niektoré dosky reagujú len na jeden tím: taká doska nesie tvar a farbu toho
 tímu a brána, ktorú otvára, ukazuje rovnaký tvar.
 
+**Skrytá páka** tam spočiatku nie je: nikto ju nemôže vidieť, zamerať ani
+prepnúť, kým ju niečo v zápase neodhalí. Potom sa vysunie zo zeme a funguje
+ako každá iná páka.
+
 ## Portály
 
 Vojdi do **portálu** a hneď sa ocitneš pri jeho výstupe. Portál vedie len
@@ -92,6 +96,11 @@ modrosivých múrov, ktoré sa nikdy nerozbijú. Klikni naň pravým tlačidlom
 a potom naň zaútoč alebo ho zasiahni schopnosťou, ktorá spôsobuje zranenie.
 Jeho lišta zdravia sa ukazuje, kým naň ukazuješ alebo ho máš zameraný; ako
 slabne, šíria sa po ňom praskliny, až sa zrúti na sutiny.
+
+**Socha** je bledá kamenná postava na tmavšom podstavci. Nikdy nepraskne ani
+nespadne, ale každý zásah do nej sa počíta. Niektoré brány sa otvoria, len
+keď sú dve alebo viac sôch zasiahnuté v rozmedzí niekoľkých sekúnd od seba, a
+keď sa raz otvoria, zostanú otvorené.
 
 ## Výšky
 

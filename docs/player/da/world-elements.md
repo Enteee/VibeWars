@@ -68,6 +68,10 @@ træder af, og dens plade åbner den igen et halvt sekund senere.
 Nogle plader svarer kun til ét hold: sådan en plade bærer holdets form og
 farve, og porten, den åbner, viser den samme form.
 
+Et **skjult håndtag** er der ikke i starten: ingen kan se det, vælge det som
+mål eller slå det om, før noget i kampen afslører det. Så hæver det sig op
+af gulvet og virker som ethvert andet håndtag.
+
 ## Portaler
 
 Gå ind i en **portal**, og du dukker straks op ved dens udgang. En portal går
@@ -96,6 +100,11 @@ til de blågrå mure, der aldrig går i stykker. Højreklik på den, og angrib d
 eller ram den med en skadesevne. Dens livsbjælke vises, mens du peger på den
 eller har den som mål; revnerne breder sig, efterhånden som den svækkes, og den
 falder sammen til murbrokker.
+
+En **statue** er en bleg stenfigur på en mørkere sokkel. Den revner eller
+falder aldrig, men hvert slag på den tæller. Nogle porte åbner kun, når to
+eller flere statuer alle bliver ramt inden for få sekunder af hinanden, og når
+de først er åbne, forbliver de åbne.
 
 ## Højder
 

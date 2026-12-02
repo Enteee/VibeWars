@@ -68,6 +68,10 @@ the last one steps off, and its plate opens it again half a second
 later. Some plates answer only to one team: such a plate wears that
 team's shape and colour, and the gate it opens shows the same shape.
 
+A **hidden lever** is not there at first: nobody can see, target or
+throw it until something in the match reveals it. Then it rises out of
+the floor and works like any other lever.
+
 ## Portals
 
 Walk into a **portal** and you appear at once at its exit. A portal only
@@ -93,6 +97,11 @@ A **cracked wall** can be broken. It is warm, chiselled stone, unlike
 the blue-grey walls that never break. Right click it, then attack it or
 hit it with a damage skill. Its health bar shows while you point at it
 or target it; cracks spread as it weakens, and it falls to rubble.
+
+A **statue** is a pale stone figure on a darker plinth. It never cracks
+or falls, but every hit on it counts. Some gates open only when two or
+more statues are all struck within a few seconds of each other, and
+once open they stay open.
 
 ## Heights
 

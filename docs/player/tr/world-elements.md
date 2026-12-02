@@ -72,6 +72,10 @@ indiğinde kapı kapanır ve plaka kapıyı yarım saniye sonra yeniden
 açar. Bazı plakalar yalnızca tek bir takıma yanıt verir: böyle bir plaka o
 takımın şeklini ve rengini taşır, açtığı kapı da aynı şekli gösterir.
 
+**Gizli bir kol** başta orada değildir: maçta bir şey onu ortaya çıkarana
+kadar kimse onu göremez, hedef alamaz ya da çeviremez. Sonra yerden
+yükselir ve diğer kollar gibi çalışır.
+
 ## Portallar
 
 Bir **portala** girersen anında çıkışında belirirsin. Bir portal yalnızca
@@ -100,6 +104,11 @@ aksine sıcak renkli, yontulmuş taştandır. Ona sağ tıkla, sonra ona saldır
 ya da hasar veren bir yetenekle vur. Üstüne geldiğinde ya da onu hedef
 aldığında can çubuğu görünür; zayıfladıkça çatlaklar yayılır ve sonunda
 yıkılıp moloza döner.
+
+**Heykel**, daha koyu bir kaide üzerindeki solgun taş bir figürdür. Asla
+çatlamaz ya da yıkılmaz ama ona her vuruş sayılır. Bazı kapılar ancak iki
+ya da daha fazla heykelin hepsi birbirinden birkaç saniye arayla
+vurulduğunda açılır ve bir kez açıldıktan sonra açık kalır.
 
 ## Yükseklikler
 

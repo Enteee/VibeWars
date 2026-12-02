@@ -1242,6 +1242,58 @@ describe("ghost maps (#2689)", () => {
       );
     });
 
+    it("opens a gate on two or more statues, each named once, and a breakable on none (#4581)", () => {
+      const east = { ...crack, id: "east", statue: true };
+      const west = {
+        ...crack,
+        id: "west",
+        statue: true,
+        wall: { kind: "rect", layer: 0, x: 140, y: 40, width: 8, height: 40 },
+      };
+      const struck = {
+        ...barrier,
+        id: "vault",
+        opener: { kind: "statues", statues: ["east", "west"], withinSeconds: 3 },
+      };
+      expect(() =>
+        validateMapData({ ...validMap, gates: [struck], breakables: [east, west] }),
+      ).not.toThrow();
+      expect(() =>
+        validateMapData({
+          ...validMap,
+          gates: [struck],
+          breakables: [east, { ...west, statue: undefined }],
+        }),
+      ).toThrow(/gate vault opens on statue west, which the map has not/);
+      const twice = { ...struck, opener: { ...struck.opener, statues: ["east", "east"] } };
+      expect(() =>
+        validateMapData({ ...validMap, gates: [twice], breakables: [east, west] }),
+      ).toThrow(/names twice/);
+      const alone = { ...struck, opener: { ...struck.opener, statues: ["east"] } };
+      expect(() => validateMapData({ ...validMap, gates: [alone], breakables: [east] })).toThrow();
+      const felled = { ...barrier, id: "bridge", opener: { kind: "breakable", breakable: "east" } };
+      expect(() => validateMapData({ ...validMap, gates: [felled], breakables: [east] })).toThrow(
+        /gate bridge opens on breakable east, which the map has not, or is a statue/,
+      );
+      expect(() =>
+        validateMapData({ ...validMap, breakables: [{ ...east, target: true }] }),
+      ).toThrow(/a target or a statue, not both/);
+    });
+
+    it("takes a hidden switch (#4581)", () => {
+      const lever = {
+        id: "lever",
+        layer: 0,
+        position: { x: 30, y: 60 },
+        targets: ["door"],
+        hidden: true,
+      };
+      const door = { ...barrier, id: "door", opener: { kind: "switch" } };
+      expect(
+        validateMapData({ ...validMap, gates: [door], switches: [lever] }).switches?.[0]?.hidden,
+      ).toBe(true);
+    });
+
     it("refuses one over a switch or a plate", () => {
       const lever = { id: "lever", layer: 0, position: { x: 124, y: 60 }, targets: ["door"] };
       const door = { ...barrier, id: "door", opener: { kind: "switch" } };

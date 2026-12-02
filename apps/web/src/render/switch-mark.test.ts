@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import { SWITCH_MARK_LOOK } from "./arena-palette.js";
 import {
+  LEVER_RISE_SECONDS,
   LEVER_THROW_SECONDS,
+  leverRisen,
   SWITCH_MARK_ART,
   leverThrown,
   switchMarkKey,
@@ -78,5 +80,17 @@ describe("a lever's throw (#3053)", () => {
   it("snaps to rest under reduced motion", () => {
     expect(leverThrown(false, 0, true)).toBe(1);
     expect(leverThrown(true, 0, true)).toBe(0);
+  });
+});
+
+describe("a hidden lever's rise (#4581)", () => {
+  it("rises from the floor to standing, and stands with no rise seen or under reduced motion", () => {
+    expect(leverRisen(0, false)).toBe(0);
+    const half = leverRisen(LEVER_RISE_SECONDS / 2, false);
+    expect(half).toBeGreaterThan(0.5);
+    expect(half).toBeLessThan(1);
+    expect(leverRisen(LEVER_RISE_SECONDS, false)).toBe(1);
+    expect(leverRisen(undefined, false)).toBe(1);
+    expect(leverRisen(0, true)).toBe(1);
   });
 });

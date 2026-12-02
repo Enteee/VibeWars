@@ -68,6 +68,10 @@ myöhemmin. Jotkin laatat vastaavat vain yhdelle joukkueelle: sellaisessa
 laatassa on sen joukkueen muoto ja väri, ja portissa, jonka se avaa, näkyy
 sama muoto.
 
+**Piilotettu vipu** ei ole aluksi paikalla: kukaan ei voi nähdä sitä, valita sitä
+kohteeksi tai kääntää sitä, ennen kuin jokin ottelussa paljastaa sen. Silloin se
+nousee lattiasta ja toimii kuten mikä tahansa muu vipu.
+
 ## Portaalit
 
 Kun kävelet **portaaliin**, ilmestyt heti sen uloskäynnille. Portaali vie vain
@@ -95,6 +99,11 @@ kuin siniharmaat muurit, jotka eivät koskaan rikkoudu. Klikkaa sitä oikealla j
 hyökkää sen kimppuun tai osu siihen vahinkotaidolla. Sen terveyspalkki näkyy,
 kun osoitat sitä tai se on kohteenasi; halkeamat leviävät sen heiketessä, ja se
 sortuu raunioiksi.
+
+**Patsas** on vaalea kivihahmo tummemmalla jalustalla. Se ei koskaan halkeile
+eikä kaadu, mutta jokainen siihen osuva isku lasketaan. Jotkin portit aukeavat
+vain, kun kahteen tai useampaan patsaaseen osutaan muutaman sekunnin sisällä
+toisistaan, ja kerran auettuaan ne pysyvät auki.
 
 ## Korkeudet
 

@@ -71,6 +71,10 @@ Sekunde später wieder. Manche Platten reagieren nur auf ein Team: Eine solche
 Platte trägt die Form und Farbe dieses Teams, und das Tor, das sie öffnet,
 zeigt dieselbe Form.
 
+Ein **versteckter Hebel** ist anfangs nicht da: Niemand kann ihn sehen, anvisieren
+oder umlegen, bis etwas im Match ihn enthüllt. Dann steigt er aus dem Boden und
+funktioniert wie jeder andere Hebel.
+
 ## Portale
 
 Läufst du in ein **Portal**, erscheinst du sofort an seinem Ausgang. Ein Portal
@@ -100,6 +104,11 @@ anders als die blaugrauen Mauern, die nie brechen. Rechtsklick auf sie, dann
 greif sie an oder triff sie mit einer Schadensfertigkeit. Ihr Lebensbalken ist
 zu sehen, solange du auf sie zeigst oder sie anvisierst; Risse breiten sich aus,
 während sie schwächer wird, und sie zerfällt zu Schutt.
+
+Eine **Statue** ist eine blasse Steinfigur auf einem dunkleren Sockel. Sie
+bekommt nie Risse und fällt nie, aber jeder Treffer auf ihr zählt. Manche Tore
+öffnen sich nur, wenn zwei oder mehr Statuen alle innerhalb weniger Sekunden
+nacheinander getroffen werden, und einmal offen, bleiben sie offen.
 
 ## Höhen
 
