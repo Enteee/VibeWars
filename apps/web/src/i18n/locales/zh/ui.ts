@@ -1466,6 +1466,9 @@ export default {
   "training.soundOn": "声音已开启。",
   "training.you": "你",
 
+  "tutorial.blind.cry": "啊啊啊！我看不见了！",
+  "tutorial.blind.intro":
+    "灰尘迷了我的眼。Blind 是一种异常状态，和 Bleeding、Crippled 一样是负面效果：我的攻击大多会落空。异常状态会自行消退，或者被某种东西移除。",
   "tutorial.bridge.down": "降下来了！现在走过去。",
   "tutorial.bridge.ground": "从下面看不到它。爬上岩架。",
   "tutorial.bridge.hint": "在岩架上，射击墙后的靶子。",
@@ -1650,6 +1653,10 @@ export default {
   "tutorial.wall.how": "右键点击墙，然后按 {keys}，或再右键点它一次。",
   "tutorial.wall.intro": "一堵墙挡住了小路。右键点它，然后打它。",
   "tutorial.wall.praise": "倒了！小路通了。",
+  "tutorial.wash.hint": "标记那片水，我就走过去。",
+  "tutorial.wash.intro": "前面不远就有水。给我引路：标记我该去的地方！",
+  "tutorial.wash.praise": "啊，我又能看见了！",
+  "tutorial.wash.wrong": "那不是水……去找芦苇旁边的水塘。",
 
   "weaponSets.empty": "武器组 {number}：空",
   "weaponSets.holds": "武器组 {number}：{gear}",

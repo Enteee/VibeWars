@@ -1640,6 +1640,9 @@ export default {
   "training.soundOn": "הצליל פועל.",
   "training.you": "אתה",
 
+  "tutorial.blind.cry": "אאאה! אני לא רואה!",
+  "tutorial.blind.intro":
+    "האבק עיוור אותי. עיוורון הוא פגע, השפעה רעה כמו דימום או צליעה: ההתקפות שלי מחטיאות כמעט תמיד. פגעים חולפים מעצמם, או שמשהו מסיר אותם.",
   "tutorial.bridge.down": "הנה הוא יורד! עכשיו חצה אותו.",
   "tutorial.bridge.ground": "מכאן למטה אי אפשר לראות אותה. עלה על המדף.",
   "tutorial.bridge.hint": "מהמדף, ירה במטרה שמאחורי החומה.",
@@ -1829,6 +1832,10 @@ export default {
   "tutorial.wall.how": "לחיצה ימנית על החומה, ואז לחץ {keys}, או לחץ עליה בימני פעמיים.",
   "tutorial.wall.intro": "חומה חוסמת את השביל. לחץ עליה בלחצן הימני, ואז הכה בה.",
   "tutorial.wall.praise": "היא נופלת! השביל פתוח.",
+  "tutorial.wash.hint": "סמן את המים, ואני אלך אליהם.",
+  "tutorial.wash.intro": "יש מים ממש לפנינו. הנחה אותי: סמן לאן ללכת!",
+  "tutorial.wash.praise": "אהה, אני רואה שוב!",
+  "tutorial.wash.wrong": "אלה לא מים… חפש את הבריכה ליד הקנים.",
 
   "weaponSets.empty": "סט נשק {number}: ריק",
   "weaponSets.holds": "סט נשק {number}: {gear}",

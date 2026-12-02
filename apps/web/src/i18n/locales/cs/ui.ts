@@ -1692,6 +1692,9 @@ export default {
   "training.soundOn": "Zvuk zapnut.",
   "training.you": "Ty",
 
+  "tutorial.blind.cry": "AAAH! Nevidím!",
+  "tutorial.blind.intro":
+    "Prach mě oslepil. Slepota je stav, špatný účinek jako Krvácení nebo Zmrzačení: moje útoky většinou minou. Stavy samy vyprchají, nebo je něco odstraní.",
   "tutorial.bridge.down": "A padá! Teď přejdi na druhou stranu.",
   "tutorial.bridge.ground": "Odsud zdola to nevidíš. Vylez na římsu.",
   "tutorial.bridge.hint": "Z římsy sestřel terč za zdí.",
@@ -1895,6 +1898,10 @@ export default {
     "Klikni na zeď pravým tlačítkem, pak stiskni {keys}, nebo na ni klikni pravým dvakrát.",
   "tutorial.wall.intro": "Stezku blokuje zeď. Klikni na ni pravým tlačítkem a pak do ní udeř.",
   "tutorial.wall.praise": "Padá! Stezka je volná.",
+  "tutorial.wash.hint": "Označ vodu a já k ní dojdu.",
+  "tutorial.wash.intro": "Kousek před námi je voda. Naveď mě: označ, kam mám jít!",
+  "tutorial.wash.praise": "Ááá, zase vidím!",
+  "tutorial.wash.wrong": "To není voda… Hledej tůňku u rákosí.",
 
   "weaponSets.empty": "Sada zbraní {number}: prázdná",
   "weaponSets.holds": "Sada zbraní {number}: {gear}",

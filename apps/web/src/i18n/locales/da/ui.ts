@@ -1572,6 +1572,9 @@ export default {
   "training.soundOn": "Lyd til.",
   "training.you": "Dig",
 
+  "tutorial.blind.cry": "AAAH! Jeg kan ikke se!",
+  "tutorial.blind.intro":
+    "Støvet blindede mig. Blind er en tilstand, en dårlig effekt som Bleeding eller Crippled: mine angreb rammer mest ved siden af. Tilstande går over, eller noget fjerner dem.",
   "tutorial.bridge.down": "Der kommer den ned! Gå nu over.",
   "tutorial.bridge.ground": "Du kan ikke se den herfra. Kom op på afsatsen.",
   "tutorial.bridge.hint": "Skyd målet bag muren fra afsatsen.",
@@ -1780,6 +1783,10 @@ export default {
   "tutorial.wall.how": "Højreklik på muren, og tryk så {keys}, eller højreklik på den to gange.",
   "tutorial.wall.intro": "En mur spærrer stien. Højreklik på den, og slå så.",
   "tutorial.wall.praise": "Den falder! Stien er åben.",
+  "tutorial.wash.hint": "Ping vandet, så går jeg derhen.",
+  "tutorial.wash.intro": "Der er vand lige forude. Vis mig vej: ping, hvor jeg skal gå hen!",
+  "tutorial.wash.praise": "Ahh, jeg kan se igen!",
+  "tutorial.wash.wrong": "Det er ikke vand… Kig efter dammen ved sivene.",
 
   "weaponSets.empty": "Våbensæt {number}: tomt",
   "weaponSets.holds": "Våbensæt {number}: {gear}",

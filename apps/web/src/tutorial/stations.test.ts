@@ -28,6 +28,8 @@ import {
   pingBranch,
   pingStation,
   ratsStation,
+  washStation,
+  NEAR_THE_POOL,
   skillSlot,
   stepInStation,
   tunnelStation,
@@ -51,6 +53,8 @@ const view = (over: Partial<TutorialView> = {}): TutorialView => ({
   hitBy: undefined,
   wallHealth: undefined,
   bridgeTargetHealth: undefined,
+  tutorBlind: false,
+  tutorInWater: false,
   relic: undefined,
   backDoorOpen: false,
   throughPortal: false,
@@ -516,6 +520,55 @@ describe("chamberStation (#4553)", () => {
       "tutorial.chamber.intro",
       "tutorial.chamber.blessed",
       "tutorial.chamber.praise",
+    ]);
+  });
+});
+
+describe("washStation (#4584)", () => {
+  const SITE = { middle: vec2(2700, 2060) };
+  const TUTOR = "tutor";
+
+  it("is done only once the tutor, in the pool, is cured", () => {
+    const station = washStation(SITE, TUTOR);
+    expect(station.done(view({ tutorBlind: true }))).toBe(false);
+    expect(station.done(view({ tutorBlind: true, tutorInWater: true }))).toBe(false);
+    expect(station.done(view({ tutorBlind: false }))).toBe(false);
+    expect(station.done(view({ tutorBlind: false, tutorInWater: true }))).toBe(true);
+  });
+
+  it("cries out, explains with the tutor's row lit, asks for a ping, then praises the wash", () => {
+    const runner = createTutorialRunner([washStation(SITE, TUTOR)], () => KEYMAP_PRESETS.classic);
+    const blind = { tutorBlind: true };
+    const looks = [blind, blind, blind, blind, { tutorBlind: false, tutorInWater: true }];
+    const beats = looks.map((over, at) => runner.tick(view(over), at * ASIDE_MS));
+    expect(beats.map((beat) => beat.say?.key)).toEqual([
+      "tutorial.blind.cry",
+      "tutorial.blind.intro",
+      "tutorial.wash.intro",
+      undefined,
+      "tutorial.wash.praise",
+    ]);
+    expect(beats[0]?.say?.how).toBe("tutorial.ping.how");
+    expect(beats[1]?.highlight).toEqual({ kind: "hud", element: partyRow(TUTOR) });
+    // Once it has asked for the ping, the compass.
+    expect(beats[3]?.highlight).toEqual({ kind: "hud", element: ".compass" });
+  });
+
+  it("says a ping far from the pool is not water, once", () => {
+    const runner = createTutorialRunner([washStation(SITE, TUTOR)], () => KEYMAP_PRESETS.classic);
+    const near = { tutorBlind: true, lastPing: vec2(SITE.middle.x + NEAR_THE_POOL, SITE.middle.y) };
+    const far = {
+      tutorBlind: true,
+      lastPing: vec2(SITE.middle.x + NEAR_THE_POOL + 1, SITE.middle.y),
+    };
+    const looks = [near, near, near, near, far, far];
+    expect(looks.map((over, at) => runner.tick(view(over), at * ASIDE_MS).say?.key)).toEqual([
+      "tutorial.blind.cry",
+      "tutorial.blind.intro",
+      "tutorial.wash.intro",
+      undefined,
+      "tutorial.wash.wrong",
+      undefined,
     ]);
   });
 });

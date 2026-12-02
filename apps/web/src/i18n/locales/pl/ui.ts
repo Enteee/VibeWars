@@ -1707,6 +1707,9 @@ export default {
   "training.soundOn": "Dźwięk wł.",
   "training.you": "Ty",
 
+  "tutorial.blind.cry": "AAAA! Nic nie widzę!",
+  "tutorial.blind.intro":
+    "Pył mnie oślepił. Oślepienie to dolegliwość, zły efekt jak Krwawienie czy Okaleczenie: moje ataki prawie zawsze chybiają. Dolegliwości mijają same albo coś je usuwa.",
   "tutorial.bridge.down": "Już opada! Teraz przejdź na drugą stronę.",
   "tutorial.bridge.ground": "Stąd, z dołu, go nie widać. Wejdź na półkę.",
   "tutorial.bridge.hint": "Z półki zestrzel tarczę za murem.",
@@ -1913,6 +1916,10 @@ export default {
     "Kliknij mur prawym przyciskiem, potem naciśnij {keys} albo kliknij go prawym dwa razy.",
   "tutorial.wall.intro": "Mur zagradza ścieżkę. Kliknij go prawym, potem uderz.",
   "tutorial.wall.praise": "Pada! Ścieżka wolna.",
+  "tutorial.wash.hint": "Wskaż wodę, a do niej dojdę.",
+  "tutorial.wash.intro": "Tuż przed nami jest woda. Prowadź mnie: wskaż, dokąd mam iść!",
+  "tutorial.wash.praise": "Ach, znowu widzę!",
+  "tutorial.wash.wrong": "To nie woda… Szukaj stawu przy trzcinach.",
 
   "weaponSets.empty": "Zestaw broni {number}: pusty",
   "weaponSets.holds": "Zestaw broni {number}: {gear}",

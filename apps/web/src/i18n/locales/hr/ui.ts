@@ -1647,6 +1647,9 @@ export default {
   "training.soundOn": "Zvuk uključen.",
   "training.you": "Ti",
 
+  "tutorial.blind.cry": "AAAH! Ne vidim!",
+  "tutorial.blind.intro":
+    "Prašina me zaslijepila. Zaslijepljenost je stanje, loš učinak poput Krvarenja ili Osakaćenosti: moji napadi uglavnom promašuju. Stanja prođu sama, ili ih nešto ukloni.",
   "tutorial.bridge.down": "Evo ga, spušta se! Sad prijeđi preko.",
   "tutorial.bridge.ground": "Odavde dolje se ne vidi. Popni se na izbočinu.",
   "tutorial.bridge.hint": "S izbočine gađaj metu iza zida.",
@@ -1850,6 +1853,10 @@ export default {
   "tutorial.wall.how": "Desni klik na zid, zatim pritisni {keys} ili dvaput desno klikni na njega.",
   "tutorial.wall.intro": "Zid zatvara stazu. Desni klik na njega, pa ga udari.",
   "tutorial.wall.praise": "Pada! Staza je otvorena.",
+  "tutorial.wash.hint": "Označi vodu i doći ću do nje.",
+  "tutorial.wash.intro": "Odmah naprijed ima vode. Vodi me: označi kamo da idem!",
+  "tutorial.wash.praise": "Ahh, opet vidim!",
+  "tutorial.wash.wrong": "To nije voda… Potraži jezerce kraj trske.",
 
   "weaponSets.empty": "Komplet oružja {number}: prazan",
   "weaponSets.holds": "Komplet oružja {number}: {gear}",

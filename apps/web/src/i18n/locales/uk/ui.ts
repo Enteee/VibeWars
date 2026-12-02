@@ -1704,6 +1704,9 @@ export default {
   "training.soundOn": "Звук увімкнено.",
   "training.you": "Ти",
 
+  "tutorial.blind.cry": "А-А-А! Я нічого не бачу!",
+  "tutorial.blind.intro":
+    "Пил мене засліпив. Blind — це стан, поганий ефект на кшталт Bleeding чи Crippled: мої атаки майже завжди мимо. Стани минають самі або щось їх знімає.",
   "tutorial.bridge.down": "Опускається! Тепер перейди по ньому.",
   "tutorial.bridge.ground": "Звідси, знизу, її не видно. Піднімися на виступ.",
   "tutorial.bridge.hint": "З виступу влуч у мішень за стіною.",
@@ -1913,6 +1916,10 @@ export default {
     "Правий клік по стіні, потім натисни {keys} або двічі клацни по ній правою кнопкою.",
   "tutorial.wall.intro": "Стіна перегородила стежку. Правий клік по ній, тоді бий.",
   "tutorial.wall.praise": "Впала! Стежка відкрита.",
+  "tutorial.wash.hint": "Познач воду, і я до неї піду.",
+  "tutorial.wash.intro": "Просто попереду вода. Скеруй мене: познач, куди мені йти!",
+  "tutorial.wash.praise": "Ах, я знову бачу!",
+  "tutorial.wash.wrong": "Це не вода… Шукай ставок біля очерету.",
 
   "weaponSets.empty": "Набір зброї {number}: порожньо",
   "weaponSets.holds": "Набір зброї {number}: {gear}",

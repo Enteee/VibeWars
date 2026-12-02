@@ -1489,6 +1489,9 @@ export default {
   "training.soundOn": "Bật âm thanh.",
   "training.you": "Bạn",
 
+  "tutorial.blind.cry": "AAAH! Tôi không thấy gì cả!",
+  "tutorial.blind.intro":
+    "Bụi làm tôi mù rồi. Blind là một dị trạng, hiệu ứng xấu giống Bleeding hay Crippled: đòn đánh của tôi hầu như trượt hết. Dị trạng sẽ tự hết, hoặc có thứ gì đó gỡ bỏ chúng.",
   "tutorial.bridge.down": "Nó hạ xuống rồi! Giờ thì đi qua đi.",
   "tutorial.bridge.ground": "Từ dưới này không thấy được. Leo lên gờ đá đi.",
   "tutorial.bridge.hint": "Từ gờ đá, bắn mục tiêu sau bức tường.",
@@ -1696,6 +1699,10 @@ export default {
     "Nhấp chuột phải vào bức tường, rồi nhấn {keys}, hoặc nhấp chuột phải hai lần.",
   "tutorial.wall.intro": "Một bức tường chắn lối. Nhấp chuột phải vào nó, rồi đánh.",
   "tutorial.wall.praise": "Đổ rồi! Lối đi đã mở.",
+  "tutorial.wash.hint": "Ping chỗ nước, tôi sẽ đi tới đó.",
+  "tutorial.wash.intro": "Ngay phía trước có nước. Dẫn đường cho tôi: ping chỗ tôi nên đi!",
+  "tutorial.wash.praise": "Ahh, tôi thấy lại rồi!",
+  "tutorial.wash.wrong": "Đó không phải nước… Tìm cái ao cạnh đám lau sậy.",
 
   "weaponSets.empty": "Bộ vũ khí {number}: trống",
   "weaponSets.holds": "Bộ vũ khí {number}: {gear}",

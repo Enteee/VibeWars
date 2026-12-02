@@ -1504,6 +1504,9 @@ export default {
   "training.soundOn": "Suara nyala.",
   "training.you": "Kamu",
 
+  "tutorial.blind.cry": "AAAH! Aku tidak bisa melihat!",
+  "tutorial.blind.intro":
+    "Debu membutakanku. Blind adalah Kondisi, efek buruk seperti Bleeding atau Crippled: seranganku kebanyakan meleset. Kondisi hilang sendiri, atau ada yang menghapusnya.",
   "tutorial.bridge.down": "Itu dia turun! Sekarang seberangi.",
   "tutorial.bridge.ground": "Dari bawah sini tidak terlihat. Naik ke langkan.",
   "tutorial.bridge.hint": "Dari langkan, tembak sasaran di balik tembok.",
@@ -1715,6 +1718,10 @@ export default {
   "tutorial.wall.how": "Klik kanan temboknya, lalu tekan {keys}, atau klik kanan dua kali.",
   "tutorial.wall.intro": "Sebuah tembok menghalangi jalan. Klik kanan, lalu pukul.",
   "tutorial.wall.praise": "Runtuh! Jalannya terbuka.",
+  "tutorial.wash.hint": "Ping airnya, nanti aku berjalan ke sana.",
+  "tutorial.wash.intro": "Ada air tepat di depan. Pandu aku: ping ke mana aku harus pergi!",
+  "tutorial.wash.praise": "Ahh, aku bisa melihat lagi!",
+  "tutorial.wash.wrong": "Itu bukan air… Cari kolam di dekat alang-alang.",
 
   "weaponSets.empty": "Set senjata {number}: kosong",
   "weaponSets.holds": "Set senjata {number}: {gear}",

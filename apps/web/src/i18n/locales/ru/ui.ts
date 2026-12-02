@@ -1698,6 +1698,9 @@ export default {
   "training.soundOn": "Звук включён.",
   "training.you": "Ты",
 
+  "tutorial.blind.cry": "А-А-А! Я ничего не вижу!",
+  "tutorial.blind.intro":
+    "Пыль меня ослепила. Blind — это состояние, плохой эффект вроде Bleeding или Crippled: мои атаки почти всегда мимо. Состояния проходят сами или что-то их снимает.",
   "tutorial.bridge.down": "Опускается! Теперь перейди по нему.",
   "tutorial.bridge.ground": "Отсюда снизу её не видно. Поднимись на уступ.",
   "tutorial.bridge.hint": "С уступа подстрели мишень за стеной.",
@@ -1906,6 +1909,10 @@ export default {
     "Правый клик по стене, затем нажми {keys} или дважды щёлкни по ней правой кнопкой.",
   "tutorial.wall.intro": "Стена перегородила тропу. Правый клик по ней, потом бей.",
   "tutorial.wall.praise": "Рухнула! Тропа открыта.",
+  "tutorial.wash.hint": "Отметь воду, и я к ней пойду.",
+  "tutorial.wash.intro": "Прямо впереди вода. Направь меня: отметь, куда мне идти!",
+  "tutorial.wash.praise": "Ах, я снова вижу!",
+  "tutorial.wash.wrong": "Это не вода… Ищи пруд у камышей.",
 
   "weaponSets.empty": "Набор оружия {number}: пусто",
   "weaponSets.holds": "Набор оружия {number}: {gear}",

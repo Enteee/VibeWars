@@ -1697,6 +1697,9 @@ export default {
   "training.soundOn": "Zvuk zapnutý.",
   "training.you": "Ty",
 
+  "tutorial.blind.cry": "AAAH! Nevidím!",
+  "tutorial.blind.intro":
+    "Prach ma oslepil. Oslepenie je neduh, zlý účinok ako Krvácanie alebo Zmrzačenie: moje útoky väčšinou minú. Neduhy samy pominú, alebo ich niečo odstráni.",
   "tutorial.bridge.down": "A padá! Teraz prejdi na druhú stranu.",
   "tutorial.bridge.ground": "Odtiaľto zdola to nevidíš. Vylez na rímsu.",
   "tutorial.bridge.hint": "Z rímsy zostreľ terč za múrom.",
@@ -1900,6 +1903,10 @@ export default {
     "Klikni na múr pravým tlačidlom, potom stlač {keys}, alebo naň klikni pravým dvakrát.",
   "tutorial.wall.intro": "Chodník blokuje múr. Klikni naň pravým tlačidlom a potom doň udri.",
   "tutorial.wall.praise": "Padá! Chodník je voľný.",
+  "tutorial.wash.hint": "Označ vodu a ja k nej dôjdem.",
+  "tutorial.wash.intro": "Kúsok pred nami je voda. Naveď ma: označ, kam mám ísť!",
+  "tutorial.wash.praise": "Ách, zase vidím!",
+  "tutorial.wash.wrong": "To nie je voda… Hľadaj jazierko pri tŕstí.",
 
   "weaponSets.empty": "Sada zbraní {number}: prázdna",
   "weaponSets.holds": "Sada zbraní {number}: {gear}",

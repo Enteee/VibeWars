@@ -45,7 +45,13 @@ import {
 } from "./canyon-map.js";
 import { minionBand } from "./minion-band.js";
 import type { RatTally, RatWatch } from "./rat-watch.js";
-import { SKILLS_ON_RATS, pingBranch, type Junction, type RelicPlace } from "./stations.js";
+import {
+  SKILLS_ON_RATS,
+  pingBranch,
+  shapeCentre,
+  type Junction,
+  type RelicPlace,
+} from "./stations.js";
 import { SELF_ID, TUTOR_ID, body } from "./tutorial-world.js";
 
 /** Where the tutor stands as the pair arrives: beside the player, to the north. */
@@ -925,7 +931,8 @@ export interface BridgeTutor {
 
 /**
  * The tutor at station 10: to the drawbridge, to wait by it on the
- * ground while the player climbs and shoots, and across once it is down.
+ * ground while the player climbs and shoots, and across once it is down,
+ * blinded by its dust (#4584).
  */
 export function bridgeTutor(simulation: MatchSimulation): BridgeTutor {
   let crossing = false;
@@ -934,11 +941,81 @@ export function bridgeTutor(simulation: MatchSimulation): BridgeTutor {
     step: () => {
       if (!crossing && simulation.gates[BRIDGE.gate]?.open === true) {
         crossing = true;
+        // The landing's dust blinds it (#4584), until it washes at the pool.
+        simulation.inflict(TUTOR_ID, "blind", Number.POSITIVE_INFINITY);
         simulation.walkTo(
           TUTOR_ID,
           vec2(BRIDGE.across.x, BRIDGE.across.y + TUTOR_BESIDE_LEDGE),
           BRIDGE.lower,
         );
+      }
+    },
+  };
+}
+
+/**
+ * The wash (#4584): a shallow pool on the trail west of the drawbridge,
+ * where the tutor, blinded as the bridge landed, washes its eyes.
+ */
+export interface CanyonWash {
+  readonly layer: number;
+  /** The pool: the tutor standing in it is washed. */
+  readonly pool: Shape;
+  readonly middle: Vec2;
+}
+
+export const WASH: CanyonWash = ((): CanyonWash => {
+  const map = TUTORIAL_CANYON;
+  const pool = map.water?.find(({ id }) => id === "wash-pool");
+  if (pool === undefined) {
+    throw new Error(`${map.id}: no pool to wash in`);
+  }
+  return { layer: pool.layer, pool: pool.area, middle: shapeCentre(pool.area) };
+})();
+
+/** Whether the tutor is blind (#4584). */
+export function tutorBlind(simulation: MatchSimulation): boolean {
+  return (
+    simulation.get(TUTOR_ID)?.combatant.statuses.active.some(({ id }) => id === "blind") === true
+  );
+}
+
+/** Whether the tutor stands in the wash's pool (#4584). */
+export function tutorInWater(simulation: MatchSimulation): boolean {
+  const tutor = simulation.get(TUTOR_ID);
+  return tutor?.layer === WASH.layer && pointInShape(tutor.position, WASH.pool);
+}
+
+/** The blinded tutor at the wash (#4584), stepped once a frame with the player's newest ping. */
+export interface WashTutor {
+  readonly step: (ping: Vec2 | undefined) => void;
+}
+
+/**
+ * The tutor at the wash (#4584): blind, it goes nowhere until pinged, then
+ * to the newest ping, the nearest it can stand to it. In the pool, it is
+ * cured and stands. Blinded here if the landing did not, as a seeded start.
+ */
+export function washTutor(simulation: MatchSimulation): WashTutor {
+  if (!tutorBlind(simulation)) {
+    simulation.inflict(TUTOR_ID, "blind", Number.POSITIVE_INFINITY);
+  }
+  let heading: Vec2 | undefined;
+  let washed = false;
+  return {
+    step: (ping) => {
+      if (washed) {
+        return;
+      }
+      if (tutorInWater(simulation)) {
+        washed = true;
+        simulation.cure(TUTOR_ID, "blind");
+        simulation.cancelAction(TUTOR_ID);
+        return;
+      }
+      if (ping !== undefined && ping !== heading) {
+        heading = ping;
+        simulation.walkTo(TUTOR_ID, ping, WASH.layer);
       }
     },
   };

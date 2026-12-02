@@ -1573,6 +1573,9 @@ export default {
   "training.soundOn": "Ljud på.",
   "training.you": "Du",
 
+  "tutorial.blind.cry": "AAAH! Jag ser ingenting!",
+  "tutorial.blind.intro":
+    "Dammet bländade mig. Blind är en åkomma, en dålig effekt som Bleeding eller Crippled: mina attacker missar för det mesta. Åkommor går över, eller så tar något bort dem.",
   "tutorial.bridge.down": "Där kommer den ner! Gå över nu.",
   "tutorial.bridge.ground": "Härifrån nere syns den inte. Upp på avsatsen.",
   "tutorial.bridge.hint": "Skjut måltavlan bakom muren från avsatsen.",
@@ -1782,6 +1785,10 @@ export default {
     "Högerklicka på muren och tryck sedan {keys}, eller högerklicka på den två gånger.",
   "tutorial.wall.intro": "En mur spärrar stigen. Högerklicka på den och slå sedan.",
   "tutorial.wall.praise": "Den faller! Stigen är öppen.",
+  "tutorial.wash.hint": "Pinga vattnet, så går jag dit.",
+  "tutorial.wash.intro": "Det finns vatten strax framför. Led mig: pinga dit jag ska gå!",
+  "tutorial.wash.praise": "Ahh, jag ser igen!",
+  "tutorial.wash.wrong": "Det där är inte vatten… Leta efter dammen vid vassen.",
 
   "weaponSets.empty": "Vapenset {number}: tomt",
   "weaponSets.holds": "Vapenset {number}: {gear}",

@@ -12,6 +12,8 @@ import { describe, expect, it } from "vitest";
 import { CANYON_ARRIVAL, TUTORIAL_CANYON } from "./canyon-map.js";
 import {
   BACK_DOOR,
+  BRIDGE,
+  WASH,
   BAD_GROUND,
   CALL_RATS,
   CHAMBER,
@@ -27,6 +29,7 @@ import {
   backDoorTutor,
   badGroundTutor,
   bridgeAcrossStart,
+  bridgeTutor,
   callTutor,
   type CanyonStart,
   canyonWorld,
@@ -42,7 +45,10 @@ import {
   portalExitStart,
   throughThePortal,
   tunnelTutor,
+  tutorBlind,
+  tutorInWater,
   wallTutor,
+  washTutor,
   type BackDoorTutor,
 } from "./canyon-world.js";
 import { DODGE_REACH } from "./dodge-count.js";
@@ -733,6 +739,65 @@ describe("pingTutor (#3332, #3792)", () => {
       expect(at(simulation, beside)).toBe(true);
     },
   );
+});
+
+describe("the wash (#4584)", () => {
+  const build = houseBuild(PLAYER_PROFESSION);
+  const run = (simulation: MatchSimulation, seconds: number, each: () => void): void => {
+    for (let t = 0; t < seconds; t += TICK) {
+      each();
+      simulation.step(TICK);
+    }
+  };
+
+  it("blinds the tutor as the drawbridge lands, and not before", () => {
+    const { simulation } = canyonWorld("wash-test", build, build, bridgeAcrossStart());
+    const atBridge = bridgeTutor(simulation);
+    atBridge.step();
+    expect(tutorBlind(simulation)).toBe(false);
+    // From across, the player walks to the target and strikes it down.
+    simulation.requestAttack(SELF_ID, BRIDGE.targetId);
+    run(simulation, 20, () => {
+      atBridge.step();
+    });
+    expect(simulation.gates[BRIDGE.gate]?.open).toBe(true);
+    expect(tutorBlind(simulation)).toBe(true);
+  });
+
+  it("walks the blind tutor to the newest ping, and cures it in the pool, not elsewhere", () => {
+    const { simulation } = canyonWorld("wash-test", build, build, bridgeAcrossStart());
+    const washing = washTutor(simulation);
+    expect(tutorBlind(simulation)).toBe(true);
+    const tutorAt = (): Vec2 => simulation.get(TUTOR_ID)?.position ?? vec2(0, 0);
+    const start = tutorAt();
+    // Unpinged, it goes nowhere.
+    run(simulation, 2, () => {
+      washing.step(undefined);
+    });
+    expect(Math.hypot(tutorAt().x - start.x, tutorAt().y - start.y)).toBeLessThan(5);
+    // Pinged away from the water, then to it: the newest wins.
+    const astray = vec2(start.x - 40, start.y + 60);
+    run(simulation, 0.5, () => {
+      washing.step(astray);
+    });
+    run(simulation, 6, () => {
+      washing.step(astray);
+    });
+    expect(Math.hypot(tutorAt().x - astray.x, tutorAt().y - astray.y)).toBeLessThan(20);
+    expect(tutorInWater(simulation)).toBe(false);
+    expect(tutorBlind(simulation)).toBe(true);
+    run(simulation, 15, () => {
+      washing.step(WASH.middle);
+    });
+    expect(tutorInWater(simulation)).toBe(true);
+    expect(tutorBlind(simulation)).toBe(false);
+  });
+
+  it("lies on the trail past the drawbridge, on its ground", () => {
+    expect(WASH.layer).toBe(BRIDGE.lower);
+    expect(WASH.middle.x).toBeLessThan(BRIDGE.across.x);
+    expect(pointInShape(WASH.middle, WASH.pool)).toBe(true);
+  });
 });
 
 describe("the holy chamber's relic (#4553)", () => {

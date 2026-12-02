@@ -1674,6 +1674,9 @@ export default {
   "training.soundOn": "Son activé.",
   "training.you": "Toi",
 
+  "tutorial.blind.cry": "AAAH ! Je n'y vois plus rien !",
+  "tutorial.blind.intro":
+    "La poussière m'a aveuglé. La Cécité est une altération, un effet néfaste comme Saignement ou Infirmité : mes attaques ratent presque toujours. Les altérations s'estompent, ou quelque chose les retire.",
   "tutorial.bridge.down": "Le voilà qui descend ! Maintenant, traverse.",
   "tutorial.bridge.ground": "D'ici en bas, tu ne la vois pas. Monte sur la corniche.",
   "tutorial.bridge.hint": "Depuis la corniche, tire sur la cible derrière le mur.",
@@ -1894,6 +1897,10 @@ export default {
     "Clic droit sur le mur, puis appuie sur {keys}, ou fais deux clics droits dessus.",
   "tutorial.wall.intro": "Un mur bloque le sentier. Clic droit dessus, puis frappe.",
   "tutorial.wall.praise": "Il tombe ! Le sentier est ouvert.",
+  "tutorial.wash.hint": "Signale l'eau, et j'y marcherai.",
+  "tutorial.wash.intro": "Il y a de l'eau juste devant. Guide-moi : signale où je dois aller !",
+  "tutorial.wash.praise": "Ahh, je vois de nouveau !",
+  "tutorial.wash.wrong": "Ce n'est pas de l'eau… Cherche la mare près des roseaux.",
 
   "weaponSets.empty": "Set d'armes {number} : vide",
   "weaponSets.holds": "Set d'armes {number} : {gear}",

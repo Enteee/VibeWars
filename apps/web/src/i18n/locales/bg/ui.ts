@@ -1579,6 +1579,9 @@ export default {
   "training.soundOn": "Звукът е включен.",
   "training.you": "Ти",
 
+  "tutorial.blind.cry": "ААААХ! Не виждам!",
+  "tutorial.blind.intro":
+    "Прахът ме ослепи. Blind е състояние, лош ефект като Bleeding или Crippled: атаките ми почти винаги пропускат. Състоянията отминават сами или нещо ги премахва.",
   "tutorial.bridge.down": "Ето го, пада! Сега мини по него.",
   "tutorial.bridge.ground": "Оттук долу не се вижда. Качи се на перваза.",
   "tutorial.bridge.hint": "От перваза стреляй по мишената зад стената.",
@@ -1787,6 +1790,10 @@ export default {
     "Десен клик върху стената, после натисни {keys} или щракни я двукратно с десния бутон.",
   "tutorial.wall.intro": "Стена препречва пътеката. Десен клик върху нея, после я удари.",
   "tutorial.wall.praise": "Падна! Пътеката е отворена.",
+  "tutorial.wash.hint": "Посочи водата и ще отида до нея.",
+  "tutorial.wash.intro": "Точно напред има вода. Води ме: посочи къде да отида!",
+  "tutorial.wash.praise": "Ахх, пак виждам!",
+  "tutorial.wash.wrong": "Това не е вода… Търси езерцето до тръстиките.",
 
   "weaponSets.empty": "Оръжеен комплект {number}: празен",
   "weaponSets.holds": "Оръжеен комплект {number}: {gear}",

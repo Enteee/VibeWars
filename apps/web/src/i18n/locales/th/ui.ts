@@ -1481,6 +1481,9 @@ export default {
   "training.soundOn": "เปิดเสียงแล้ว",
   "training.you": "คุณ",
 
+  "tutorial.blind.cry": "อ๊ากกก! ข้ามองไม่เห็น!",
+  "tutorial.blind.intro":
+    "ฝุ่นทำให้ข้าตาบอด Blind เป็นสภาวะผิดปกติ ผลร้ายแบบเดียวกับ Bleeding หรือ Crippled: การโจมตีของข้าพลาดเกือบหมด สภาวะผิดปกติจะหายไปเอง หรือมีบางอย่างลบมันออก",
   "tutorial.bridge.down": "ลงมาแล้ว! ทีนี้เดินข้ามไปเลย",
   "tutorial.bridge.ground": "จากข้างล่างนี้มองไม่เห็น ขึ้นไปบนหิ้งหินสิ",
   "tutorial.bridge.hint": "จากหิ้งหิน ยิงเป้าที่อยู่หลังกำแพง",
@@ -1672,6 +1675,10 @@ export default {
   "tutorial.wall.how": "คลิกขวาที่กำแพง แล้วกด {keys} หรือคลิกขวาที่มันสองครั้ง",
   "tutorial.wall.intro": "กำแพงขวางทางอยู่ คลิกขวาที่มัน แล้วตีเลย",
   "tutorial.wall.praise": "พังแล้ว! ทางเปิดแล้ว",
+  "tutorial.wash.hint": "ปิงที่น้ำ แล้วข้าจะเดินไปเอง",
+  "tutorial.wash.intro": "ข้างหน้ามีน้ำอยู่ นำทางข้าที: ปิงตรงที่ข้าควรไป!",
+  "tutorial.wash.praise": "อา ข้ามองเห็นอีกแล้ว!",
+  "tutorial.wash.wrong": "นั่นไม่ใช่น้ำ… มองหาสระข้างกอกกสิ",
 
   "weaponSets.empty": "ชุดอาวุธ {number}: ว่าง",
   "weaponSets.holds": "ชุดอาวุธ {number}: {gear}",

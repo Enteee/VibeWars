@@ -1599,6 +1599,9 @@ export default {
   "training.soundOn": "Ton an.",
   "training.you": "Du",
 
+  "tutorial.blind.cry": "AAAH! Ich kann nichts sehen!",
+  "tutorial.blind.intro":
+    "Der Staub hat mich geblendet. Blindheit ist ein Zustand, ein übler Effekt wie Blutung oder Verkrüppelung: Meine Angriffe gehen meistens daneben. Zustände klingen ab, oder etwas entfernt sie.",
   "tutorial.bridge.down": "Da kommt sie runter! Jetzt geh hinüber.",
   "tutorial.bridge.ground": "Von hier unten siehst du sie nicht. Rauf auf den Vorsprung.",
   "tutorial.bridge.hint": "Schieß vom Vorsprung aus auf die Zielscheibe hinter der Mauer.",
@@ -1818,6 +1821,10 @@ export default {
     "Rechtsklick auf die Mauer, dann {keys} drücken oder zweimal rechts auf sie klicken.",
   "tutorial.wall.intro": "Eine Mauer versperrt den Pfad. Rechtsklick drauf, dann schlag zu.",
   "tutorial.wall.praise": "Sie fällt! Der Pfad ist frei.",
+  "tutorial.wash.hint": "Pinge das Wasser, dann gehe ich hin.",
+  "tutorial.wash.intro": "Gleich da vorne ist Wasser. Führ mich: Pinge, wohin ich gehen soll!",
+  "tutorial.wash.praise": "Ahh, ich kann wieder sehen!",
+  "tutorial.wash.wrong": "Das ist kein Wasser… Such den Tümpel beim Schilf.",
 
   "weaponSets.empty": "Waffenset {number}: leer",
   "weaponSets.holds": "Waffenset {number}: {gear}",

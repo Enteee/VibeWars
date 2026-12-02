@@ -29,6 +29,10 @@ export interface TutorialView {
   readonly bridgeTargetHealth: number | undefined;
   /** Where the holy chamber's relic is (#4553), or none outside the canyon. */
   readonly relic: RelicPlace | undefined;
+  /** The tutor is blind (#4584). */
+  readonly tutorBlind: boolean;
+  /** The tutor stands in the wash's pool (#4584). */
+  readonly tutorInWater: boolean;
   /** The holy chamber's back door stands open (#4554). */
   readonly backDoorOpen: boolean;
   /** The player has come through the back door's portal (#4554): once true, it stays true. */
@@ -71,8 +75,9 @@ export interface TutorialView {
   /** A rat called at station 12 died before the tutor struck it: once true, it stays true. */
   readonly calledLost: boolean;
   /**
-   * Where the player last pinged at station 13 (#3332): the newest ping,
-   * or the last point of the newest compass line, since it began; none yet.
+   * Where the player last pinged at station 13 (#3332) or the wash
+   * (#4584): the newest ping, or the last point of the newest compass
+   * line, since the station began; none yet.
    */
   readonly lastPing: Vec2 | undefined;
 }
@@ -462,7 +467,7 @@ export function ratsStation(
 }
 
 /** The middle of `shape`'s bounds. */
-function shapeCentre(shape: Shape): Vec2 {
+export function shapeCentre(shape: Shape): Vec2 {
   const corners = shapeVertices(shape);
   const xs = corners.map(({ x }) => x);
   const ys = corners.map(({ y }) => y);
@@ -565,6 +570,53 @@ export function bridgeStation(site: BridgeStationSite): Station {
     ],
     done: (view) =>
       down(view) && view.selfLayer === site.lower && pointInShape(view.self, site.beyond),
+  };
+}
+
+/** What the wash needs of the canyon (#4584): `WASH` in `canyon-world.ts`. */
+export interface WashStationSite {
+  readonly middle: Vec2;
+}
+
+/** How far from the pool's middle a ping still calls the tutor to it (#4584). */
+export const NEAR_THE_POOL = 160;
+
+/**
+ * The wash (playbook, "The wash", #4584), past the drawbridge, whose
+ * dust blinded the tutor: it cries out, the tutor's row in the party
+ * window is lit while conditions are explained, then the tutor asks to
+ * be pinged to the water. Blind, it walks to each ping, the newest; one
+ * far from the pool gets a word, once. Merges the blinding's lines in as
+ * its intro and first asides: there is nothing to do between them. Done
+ * once the tutor, in the pool, is cured.
+ */
+export function washStation(site: WashStationSite, tutorId: string): Station {
+  return {
+    id: "wash",
+    world: "canyon",
+    lines: {
+      intro: "tutorial.blind.cry",
+      hint: "tutorial.wash.hint",
+      praise: "tutorial.wash.praise",
+      how: "tutorial.ping.how",
+    },
+    highlight: { kind: "hud", element: ".compass" },
+    asides: [
+      {
+        line: "tutorial.blind.intro",
+        when: () => true,
+        highlight: { kind: "hud", element: partyRow(tutorId) },
+      },
+      { line: "tutorial.wash.intro", when: () => true },
+      {
+        line: "tutorial.wash.wrong",
+        when: (view) =>
+          view.lastPing !== undefined &&
+          Math.hypot(view.lastPing.x - site.middle.x, view.lastPing.y - site.middle.y) >
+            NEAR_THE_POOL,
+      },
+    ],
+    done: (view) => view.tutorInWater && !view.tutorBlind,
   };
 }
 
