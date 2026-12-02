@@ -1580,8 +1580,7 @@ export default {
   "tutorial.bridge.ground": "Härifrån nere syns den inte. Upp på avsatsen.",
   "tutorial.bridge.hint": "Skjut måltavlan bakom muren från avsatsen.",
   "tutorial.bridge.how": "Tryck {keys} för din båge och högerklicka sedan två gånger på måltavlan.",
-  "tutorial.bridge.intro":
-    "Bron är uppdragen. Klättra upp på avsatsen och ta fram bågen med {keys}.",
+  "tutorial.bridge.intro": "Uppför rampen, och ta sedan fram bågen med {keys}.",
   "tutorial.bridge.praise": "Högt upp ser man längre.",
   "tutorial.chamber.blessed":
     "Du och jag har Helgedomens välsignelse: fyra förtrollningar var, och en ny varje gång en tar slut.",
@@ -1602,13 +1601,13 @@ export default {
     "De döda reser sig för att strida med oss! De följer mig ända till fronten.",
   "tutorial.lever.praise": "En dold spak och en väg tillbaka. Se efter vad en spak styr.",
   "tutorial.call.t": "Just så. {keys} hittar det utropade målet.",
-  "tutorial.climb.hint": "Upp på avsatsen, och sedan ner till marken under den.",
-  "tutorial.climb.how":
+  "tutorial.high.bow": "Ta den. Gå nu upp dit och skjut målet.",
+  "tutorial.high.come": "Kom hit ner till mig, jag har en båge åt dig.",
+  "tutorial.high.hint": "Ner till mig, under höjden.",
+  "tutorial.high.how":
     "Klicka där du vill stå. Alt+klick (Option på en Mac) väljer marken nedanför.",
-  "tutorial.climb.intro": "Uppför trappan. En hel ring visar var du kommer att stå.",
-  "tutorial.climb.praise": "Två lager, en plats. Nu kan du läsa terrängen.",
-  "tutorial.climb.tip": "Tips: Alt+klick väljer marken under en avsats.",
-  "tutorial.climb.under": "Håll ner Alt och klicka. Den streckade ringen ligger under dig.",
+  "tutorial.high.intro": "Jag ser en vindbrygga längre fram, och ett mål bakom den.",
+  "tutorial.high.under": "Håll ner Alt och klicka. Den streckade ringen ligger under dig.",
   "tutorial.coach.lost": "Gå tillbaka för att fortsätta guiden.",
   "tutorial.dodge.hint": "Vänta vid en ring på dess skugga, kliv undan och hinn sedan ikapp mig.",
   "tutorial.dodge.hit": "Aj! En växande skugga betyder: flytta dig.",
@@ -1743,12 +1742,10 @@ export default {
   "tutorial.touch.leverHow": "Tryck på spaken och tryck igen för att dra i den.",
   "tutorial.touch.bridgeHow":
     "Tryck på vapenset 2 till vänster om dina färdigheter och tryck sedan två gånger på måltavlan.",
-  "tutorial.touch.bridgeIntro":
-    "Bron är uppdragen. Klättra upp på avsatsen och tryck på vapenset 2 för din båge.",
+  "tutorial.touch.bridgeIntro": "Uppför rampen, och tryck sedan på vapenuppsättning 2 för bågen.",
   "tutorial.touch.callT": "Just så. Nu är du på det utropade målet.",
-  "tutorial.touch.climbHow": "Tryck där du vill stå. Tryck och håll väljer marken under.",
-  "tutorial.touch.climbTip": "Tips: tryck och håll väljer marken under en avsats.",
-  "tutorial.touch.climbUnder": "Tryck och håll. Den streckade ringen ligger under dig.",
+  "tutorial.touch.highHow": "Tryck där du vill stå. Tryck och håll väljer marken under.",
+  "tutorial.touch.highUnder": "Tryck och håll. Den streckade ringen ligger under dig.",
   "tutorial.touch.healHint":
     "Tryck först på mitt namn i grupplistan. Tryck på Grupp om listan är stängd.",
   "tutorial.touch.healHow":

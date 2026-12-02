@@ -26,6 +26,8 @@ import {
   SELF_ID,
   TUTOR_ID,
   TUTOR_PROFESSIONS,
+  TUTORIAL_BOW,
+  TUTORIAL_BOW_SET,
   TUTORIAL_HEAL,
   TUTORIAL_FRONT_SECONDS,
   TUTORIAL_HEAL_SLOT,
@@ -34,9 +36,11 @@ import {
   chargeAtFront,
   drawTutorProfession,
   frontWorld,
+  handBow,
   inOpenView,
   tutorialPlayerBuild,
   tutorialWorld,
+  withBow,
 } from "./tutorial-world.js";
 
 // The catalog as the e2e's bench build has it (#4352): bench-flat, where
@@ -356,6 +360,45 @@ describe("tutorialPlayerBuild (#3303)", () => {
     expect(validatePlayerBuild(build, MINIMAL_GW_INSPIRED_PVP_V1.attributes)).toEqual([]);
     const { simulation } = tutorialWorld("arena-canyon", 4, "heal", "monk", VIEWPORT);
     expect(simulation.get(SELF_ID)?.skillBar[TUTORIAL_HEAL_SLOT]).toBe(TUTORIAL_HEAL);
+  });
+});
+
+describe("the bow at the high ground (#4591)", () => {
+  it("starts with the second weapon set empty, so its key does nothing", () => {
+    const build = tutorialPlayerBuild();
+    expect(build.equipment.weaponSets[TUTORIAL_BOW_SET]).toBeNull();
+    const { simulation } = tutorialWorld("arena-canyon", 4, "bow", "monk", VIEWPORT);
+    expect(simulation.requestWeaponSet(SELF_ID, TUTORIAL_BOW_SET)).toEqual({
+      kind: "refused",
+      reason: "empty-set",
+    });
+  });
+
+  it("is a legal build with the flatbow in its second set", () => {
+    const build = withBow(tutorialPlayerBuild());
+    expect(build.equipment.weaponSets[TUTORIAL_BOW_SET]?.mainHand.weaponId).toBe(TUTORIAL_BOW);
+    expect(build.equipment.weaponSets[0]).toEqual(tutorialPlayerBuild().equipment.weaponSets[0]);
+    expect(validatePlayerBuild(build, MINIMAL_GW_INSPIRED_PVP_V1.attributes)).toEqual([]);
+  });
+
+  it("is handed over into the second set, health, energy and statuses kept, set 1 in hand", () => {
+    const { simulation, playerBuild } = tutorialWorld("arena-canyon", 4, "bow", "monk", VIEWPORT);
+    const self = simulation.get(SELF_ID);
+    if (self === undefined) throw new Error("no player");
+    const { combatant, position } = self;
+    combatant.health = combatant.maxHealth / 2;
+    combatant.energy = 7;
+    combatant.statuses.apply("bleeding", 10, TUTOR_ID, new Map());
+    handBow(simulation, SELF_ID, playerBuild);
+    const after = simulation.get(SELF_ID);
+    expect(after?.combatant).toBe(combatant);
+    expect(after?.position).toEqual(position);
+    expect(combatant.health).toBe(combatant.maxHealth / 2);
+    expect(combatant.energy).toBe(7);
+    expect(combatant.statuses.has("bleeding")).toBe(true);
+    expect(after?.activeWeaponSet).toBe(0);
+    expect(simulation.requestWeaponSet(SELF_ID, TUTORIAL_BOW_SET)).toEqual({ kind: "swapped" });
+    expect(simulation.get(SELF_ID)?.combatant.equipment.mainHand.weapon.id).toBe(TUTORIAL_BOW);
   });
 });
 

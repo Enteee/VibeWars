@@ -15,10 +15,10 @@ import {
   breakWallStation,
   bridgeStation,
   chamberStation,
-  climbStation,
   GHOST_SPEAKS,
   dodgeStation,
   healStation,
+  highStation,
   leverStation,
   lookStation,
   partyRow,
@@ -26,6 +26,7 @@ import {
   statuesStation,
   washStation,
   NEAR_THE_POOL,
+  NEAR_THE_TUTOR,
   skillSlot,
   stepInStation,
   type Station,
@@ -69,7 +70,6 @@ const view = (over: Partial<TutorialView> = {}): TutorialView => ({
   ratFled: false,
   bigRatDown: false,
   extraRat: false,
-  belowClicked: false,
   calledId: undefined,
   calledTargeted: false,
   lastPing: undefined,
@@ -372,83 +372,57 @@ describe("ratsStation (#3316)", () => {
   });
 });
 
-describe("climbStation (#3323)", () => {
-  const LEDGE = { kind: "rect", x: 3290, y: 1800, width: 620, height: 180 } as const;
-  const STAIRS = { kind: "rect", x: 3890, y: 1800, width: 140, height: 180 } as const;
-  const UPPER = 2;
-  const LOWER = 1;
-  const MIDDLE = vec2(3600, 1890);
-  const ON_LEDGE = { self: MIDDLE, selfLayer: UPPER };
-  const UNDER = { self: MIDDLE, selfLayer: LOWER };
-  const BESIDE = { self: vec2(3600, 2100), selfLayer: LOWER };
+describe("highStation (#4591)", () => {
+  const SITE = {
+    footprint: { kind: "rect", x: 3290, y: 1800, width: 620, height: 600 },
+    upper: 2,
+    lower: 1,
+    under: vec2(3600, 2220),
+  } as const;
+  const TUTOR = { tutor: SITE.under, tutorLayer: SITE.lower };
+  const ON_TOP = { ...TUTOR, self: vec2(3600, 2100), selfLayer: SITE.upper };
+  const BY_IT = { ...TUTOR, self: vec2(3600 + NEAR_THE_TUTOR - 1, 2220), selfLayer: SITE.lower };
+  const OFF_IT = { ...TUTOR, self: vec2(3600 + NEAR_THE_TUTOR + 1, 2220), selfLayer: SITE.lower };
+  const EAST = { ...TUTOR, self: vec2(4200, 2220), selfLayer: SITE.lower };
   /** What a runner over the station alone says at each look, `ASIDE_MS` apart. */
   const says = (looks: readonly Partial<TutorialView>[]): (string | undefined)[] => {
-    const runner = createTutorialRunner(
-      [climbStation(LEDGE, STAIRS, UPPER, LOWER)],
-      () => KEYMAP_PRESETS.classic,
-    );
+    const runner = createTutorialRunner([highStation(SITE)], () => KEYMAP_PRESETS.classic);
     return looks.map((over, at) => runner.tick(view(over), at * ASIDE_MS).say?.key);
   };
 
-  it("is not done under the ledge before the ledge was reached", () => {
-    const station = climbStation(LEDGE, STAIRS, UPPER, LOWER);
-    expect(station.done(view(UNDER))).toBe(false);
-    expect(station.done(view(BESIDE))).toBe(false);
+  it("is done only within 60 units of the tutor, on the ground under the deck", () => {
+    const station = highStation(SITE);
+    expect(station.done(view(BY_IT))).toBe(true);
+    expect(station.done(view(OFF_IT))).toBe(false);
+    // Over the tutor on the deck is not beside it.
+    expect(station.done(view({ ...BY_IT, selfLayer: SITE.upper }))).toBe(false);
   });
 
-  it("is done on the lower layer under the ledge after it, and not beside it", () => {
-    const station = climbStation(LEDGE, STAIRS, UPPER, LOWER);
-    expect(station.done(view(ON_LEDGE))).toBe(false);
-    expect(station.done(view(BESIDE))).toBe(false);
-    expect(station.done(view(UNDER))).toBe(true);
+  it("is not done beside the tutor before it is under the deck", () => {
+    const station = highStation(SITE);
+    const onTheWay = { self: vec2(4200, 2220), tutor: vec2(4230, 2220) };
+    expect(station.done(view({ ...EAST, ...onTheWay }))).toBe(false);
   });
 
-  it("does not count the stairs' top, where it overlaps the ledge, as up (#3343)", () => {
-    const station = climbStation(LEDGE, STAIRS, UPPER, LOWER);
-    if (typeof station.highlight !== "function") {
-      throw new Error("a climb station's mark moves");
-    }
-    const onStairsTop = { self: vec2(3900, 1890), selfLayer: UPPER };
-    expect(station.highlight(view(onStairsTop))).toEqual({
-      kind: "ground",
-      at: MIDDLE,
-      layer: UPPER,
-    });
-    expect(station.done(view(UNDER))).toBe(false);
+  it("marks the ground under the deck's middle, where the tutor waits", () => {
+    expect(highStation(SITE).highlight).toEqual({ kind: "ground", at: SITE.under, layer: 1 });
   });
 
-  it("marks the ledge, then the ground under its middle once the player stood on it", () => {
-    const station = climbStation(LEDGE, STAIRS, UPPER, LOWER);
-    if (typeof station.highlight !== "function") {
-      throw new Error("a climb station's mark moves");
-    }
-    const { highlight } = station;
-    const onLedge = { kind: "ground", at: MIDDLE, layer: UPPER };
-    const under = { kind: "ground", at: MIDDLE, layer: LOWER };
-    expect(highlight(view(BESIDE))).toEqual(onLedge);
-    expect(highlight(view(UNDER))).toEqual(onLedge);
-    expect(highlight(view(ON_LEDGE))).toEqual(under);
-    expect(highlight(view(BESIDE))).toEqual(under);
-  });
-
-  it("says how to go under once up, and no tip after an Alt walk down", () => {
-    expect(says([BESIDE, ON_LEDGE, { ...UNDER, belowClicked: true }])).toEqual([
-      "tutorial.climb.intro",
-      "tutorial.climb.under",
-      "tutorial.climb.praise",
+  it("calls the player down, says how to go under once on the deck, and hands the bow", () => {
+    expect(says([EAST, EAST, ON_TOP, BY_IT])).toEqual([
+      "tutorial.high.intro",
+      "tutorial.high.come",
+      "tutorial.high.under",
+      "tutorial.high.bow",
     ]);
   });
 
-  it("tips Alt once, when the player came down another way", () => {
-    expect(
-      says([BESIDE, ON_LEDGE, BESIDE, BESIDE, { ...BESIDE, belowClicked: true }, UNDER]),
-    ).toEqual([
-      "tutorial.climb.intro",
-      "tutorial.climb.under",
-      "tutorial.climb.tip",
+  it("never says how to go under to a player who came in by the low entry", () => {
+    expect(says([EAST, EAST, EAST, BY_IT])).toEqual([
+      "tutorial.high.intro",
+      "tutorial.high.come",
       undefined,
-      undefined,
-      "tutorial.climb.praise",
+      "tutorial.high.bow",
     ]);
   });
 });
@@ -769,7 +743,7 @@ describe("a station whose how line names the target bar lights it (#3884)", () =
     healStation("tutor", 7),
     badGroundStation(box, GROUND),
     ratsStation(at, { runner: "rat-1", big: "rat-2" }, houseBuild(PLAYER_PROFESSION).skillBar),
-    climbStation(box, box, 2, 1),
+    highStation({ footprint: box, upper: 2, lower: 1, under: at }),
     statuesStation({ statues: [] }),
     leverStation({ layer: GROUND, lever: at, portal: at }),
   ];

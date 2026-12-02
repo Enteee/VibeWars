@@ -1668,7 +1668,7 @@ export default {
   "tutorial.bridge.ground": "De aici, de jos, nu se vede. Urcă pe pervaz.",
   "tutorial.bridge.hint": "De pe pervaz, trage în ținta din spatele zidului.",
   "tutorial.bridge.how": "Apasă {keys} pentru arc, apoi dă de două ori clic dreapta pe țintă.",
-  "tutorial.bridge.intro": "Podul e ridicat. Urcă pe pervaz și scoate arcul cu {keys}.",
+  "tutorial.bridge.intro": "Urcă rampa, apoi scoate arcul cu {keys}.",
   "tutorial.bridge.praise": "De sus se vede mai departe.",
   "tutorial.chamber.blessed":
     "Tu și cu mine avem Binecuvântarea altarului: câte patru vrăji fiecare, și una nouă de câte ori se termină una.",
@@ -1685,13 +1685,13 @@ export default {
   "tutorial.lever.dead": "Morții se ridică să lupte alături de noi! Mă vor urma până pe front.",
   "tutorial.lever.praise": "O manetă ascunsă și un drum înapoi. Fii atent la ce mișcă o manetă.",
   "tutorial.call.t": "Exact. {keys} găsește ținta semnalată.",
-  "tutorial.climb.hint": "Urcă pe cornișă, apoi coboară pe pământul de sub ea.",
-  "tutorial.climb.how":
+  "tutorial.high.bow": "Ia-l. Acum urcă acolo sus și trage în țintă.",
+  "tutorial.high.come": "Coboară aici la mine, am un arc pentru tine.",
+  "tutorial.high.hint": "Jos la mine, sub înălțime.",
+  "tutorial.high.how":
     "Dă clic unde vrei să stai. Alt+clic (Option pe Mac) alege terenul de dedesubt.",
-  "tutorial.climb.intro": "Urcă treptele. Cercul plin arată unde vei sta.",
-  "tutorial.climb.praise": "Două niveluri, un singur loc. Acum știi să citești terenul.",
-  "tutorial.climb.tip": "Sfat: Alt+clic alege terenul de sub o cornișă.",
-  "tutorial.climb.under": "Ține apăsat Alt și dă clic. Cercul punctat e sub tine.",
+  "tutorial.high.intro": "Văd un pod mobil în față, și o țintă în spatele lui.",
+  "tutorial.high.under": "Ține apăsat Alt și dă clic. Cercul punctat e sub tine.",
   "tutorial.coach.lost": "Întoarce-te ca să continui tutorialul.",
   "tutorial.dodge.hint": "Așteaptă lângă un cerc umbra lui, ferește-te, apoi ajunge-mă din urmă.",
   "tutorial.dodge.hit": "Au! O umbră care crește înseamnă: mișcă-te.",
@@ -1829,12 +1829,10 @@ export default {
   "tutorial.touch.leverHow": "Atinge maneta, apoi atinge-o din nou ca s-o tragi.",
   "tutorial.touch.bridgeHow":
     "Atinge setul de arme 2, în stânga abilităților, apoi atinge ținta de două ori.",
-  "tutorial.touch.bridgeIntro":
-    "Podul e ridicat. Urcă pe pervaz și atinge setul de arme 2 pentru arc.",
+  "tutorial.touch.bridgeIntro": "Urcă rampa, apoi atinge setul de arme 2 pentru arc.",
   "tutorial.touch.callT": "Exact. Acum ești pe ținta semnalată.",
-  "tutorial.touch.climbHow": "Atinge unde vrei să stai. Apăsarea lungă alege pământul de dedesubt.",
-  "tutorial.touch.climbTip": "Sfat: apăsarea lungă alege pământul de sub o cornișă.",
-  "tutorial.touch.climbUnder": "Apasă lung. Cercul punctat e sub tine.",
+  "tutorial.touch.highHow": "Atinge unde vrei să stai. Apăsarea lungă alege pământul de dedesubt.",
+  "tutorial.touch.highUnder": "Apasă lung. Cercul punctat e sub tine.",
   "tutorial.touch.healHint":
     "Mai întâi atinge numele meu în lista grupului. Atinge Grup dacă lista e închisă.",
   "tutorial.touch.healHow":

@@ -164,6 +164,11 @@ export const DECK_SHADOW = { colour: 0x080b10, alpha: 0.55, offset: 32 };
  */
 export const OVERHANG_SHADE = { colour: 0x080b10, alpha: 0.2, offsets: [6, 14] } as const;
 export const DECK_TINT = { colour: 0x0d131c, alpha: 0.55 };
+/**
+ * The dark mouth on the ground under a gallery's way in (#4591): bands
+ * `depth` deep out from its edge, each lighter than the last.
+ */
+export const GALLERY_MOUTH = { colour: 0x14100c, alphas: [0.7, 0.45, 0.2], depth: 70 } as const;
 export const DECK_LIP = 0xffffff;
 
 /**
@@ -428,7 +433,7 @@ export interface DeckLookColours {
   readonly side: number;
   /** A parapet's or a railing's top, or a terrace's grass lip. */
   readonly edgeTop: number;
-  /** A parapet's face, or a railing's posts. */
+  /** A parapet's face, a railing's posts, or a gallery's lintel. */
   readonly edgeFace: number;
   /** Piers and posts down to the layer below. */
   readonly support: number;
@@ -561,6 +566,19 @@ const DECK_LOOK: Record<DeckLook, DeckLookColours> = {
     edgeTop: 0xe8c27a,
     edgeFace: shade(0x5d6470, 0.25),
     support: 0x7d8592,
+  },
+  /**
+   * High ground walked under (#4591): pale lit stone, the lightest big
+   * shape about it, its lip lighter still, a dark retaining face, and a
+   * pale-gold lintel over its way in.
+   */
+  gallery: {
+    top: 0xa8977c,
+    detail: 0x8a7a62,
+    side: 0x3a2f26,
+    edgeTop: 0xd0c0a0,
+    edgeFace: 0xd9c27a,
+    support: 0x14100c,
   },
 };
 
@@ -783,6 +801,7 @@ const DECK_MATERIAL: Record<DeckLook, LookMaterial<DeckLookColours>> = {
   rooftop: { of: "earth" },
   pier: { of: "wood" },
   plinth: { of: "stone", but: { edgeTop: "kept" } },
+  gallery: { of: "kept" },
 };
 
 const TRANSITION_MATERIAL: Record<TransitionLook, LookMaterial<TransitionLookColours>> = {

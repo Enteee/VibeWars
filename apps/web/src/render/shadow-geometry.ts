@@ -1,9 +1,9 @@
 import { pointInPolygon, type Vec2 } from "@vibewars/game-core";
 import { ELEVATION_STEP, type MapLighting } from "@vibewars/game-maps/schema";
 
-import { DECK_SHADOW, DECK_TINT, OVERHANG_SHADE } from "./arena-palette.js";
+import { DECK_SHADOW, DECK_TINT, GALLERY_MOUTH, OVERHANG_SHADE } from "./arena-palette.js";
 import type { MapStructure, RenderableShape, RenderableWall } from "./arena-snapshot.js";
-import { shapeOutline } from "./layer-surfaces.js";
+import { edgesFacing, openEdges, shapeOutline } from "./layer-surfaces.js";
 import { isIndoors } from "./lighting-model.js";
 
 /**
@@ -174,10 +174,30 @@ export interface DeckShadowPainter {
 }
 
 /**
+ * A gallery's way in (#4591), its open east edge, as a dark mouth on the
+ * ground out from it: dark by shadow, not by a light.
+ */
+function paintGalleryMouth(
+  painter: DeckShadowPainter,
+  structure: MapStructure,
+  deck: MapStructure["decks"][number],
+): void {
+  const band = GALLERY_MOUTH.depth / GALLERY_MOUTH.alphas.length;
+  for (const { from, to } of edgesFacing(deck.footprint, openEdges(structure, deck), "east")) {
+    const y = Math.min(from.y, to.y);
+    const height = Math.abs(to.y - from.y);
+    GALLERY_MOUTH.alphas.forEach((alpha, k) => {
+      painter.fillStyle(GALLERY_MOUTH.colour, alpha);
+      painter.fillShape({ kind: "rect", x: from.x + k * band, y, width: band, height });
+    });
+  }
+}
+
+/**
  * What each bridge throws on the ground: a hard shadow, and the ground
  * under it a step darker. Where the light maps cast shadows (#2988) they
  * replace the fixed one; the step darker stays. An overhang (#3293) throws
- * a soft shade.
+ * a soft shade, and a gallery's way in (#4591) a dark mouth.
  */
 export function paintDeckShadows(
   painter: DeckShadowPainter,
@@ -197,6 +217,9 @@ export function paintDeckShadows(
     }
     painter.fillStyle(DECK_TINT.colour, DECK_TINT.alpha);
     painter.fillShape(deck.footprint);
+    if (deck.look === "gallery") {
+      paintGalleryMouth(painter, structure, deck);
+    }
   }
   // An overhang's soft shade on the ground under it (#3293); the light maps do not know it.
   for (const overhang of structure.overhangs) {

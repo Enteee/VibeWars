@@ -255,20 +255,24 @@ add(
 );
 
 add(
-  "9-climb",
-  "9 Climb a layer",
-  "Up the ledge, or Alt + click to drop below.",
+  "9-high",
+  "9 The high ground",
+  "The tutor waits underneath with a bow. Alt + click to go down to it.",
   canyon() +
-    `<rect x="560" y="236" width="190" height="110" fill="${DECK_F}" stroke="${INK}" stroke-width="2"/><rect x="560" y="196" width="190" height="110" fill="${DECK}" stroke="${INK}" stroke-width="2"/>` +
-    `<ellipse cx="655" cy="254" rx="30" ry="14" fill="none" stroke="#fff" stroke-width="3"/><ellipse cx="655" cy="346" rx="30" ry="14" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="6 5"/>` +
-    body(655, 238, FRIEND) +
-    tutor(600, 250) +
-    cursor(655, 346) +
+    // The deck wall to wall, its dark arch the low entry, the ramp up beside it.
+    `<rect x="300" y="250" width="380" height="110" fill="${DECK_F}" stroke="${INK}" stroke-width="2"/><rect x="300" y="150" width="380" height="110" fill="${DECK}" stroke="${INK}" stroke-width="2"/>` +
+    `<path d="M430,360 V310 A60,50 0 0 1 550,310 V360 Z" fill="#141010" stroke="${GLOW}" stroke-width="2"/>` +
+    `<path d="M680,150 L780,150 L780,250 L680,250 Z" fill="#c4b190" stroke="${INK}" stroke-width="2"/><path d="M700,150 v100 M720,150 v100 M740,150 v100 M760,150 v100" stroke="${INK}" stroke-width="1.5" opacity=".6"/>` +
+    `<ellipse cx="490" cy="346" rx="30" ry="14" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="6 5"/>` +
+    tutor(490, 338) +
+    `<path d="M500,330 q14,-14 0,-28" stroke="${GLOW}" stroke-width="3" fill="none"/>` +
+    body(600, 200, FRIEND) +
+    cursor(490, 346) +
     key(386, 424, "Alt", 46) +
     tag(440, 445, "+ click", "start") +
-    tag(770, 392, "dashed: the ground below", "end") +
-    tag(770, 184, "solid: the ledge", "end") +
-    say("“Up we go. Wait, what's down there?”") +
+    tag(800, 392, "dashed: the ground below", "end") +
+    tag(800, 132, "ramp up", "end") +
+    say("“Come down here to me, I have a bow for you.”") +
     skip,
 );
 

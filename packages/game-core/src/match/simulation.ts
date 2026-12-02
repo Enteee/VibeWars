@@ -3671,6 +3671,29 @@ export class MatchSimulation {
   }
 
   /**
+   * Put `weapons` in a participant's spare set `set`, as a weapon handed
+   * over mid-fight (#4591): unlike `rearm`, the body is left as it is,
+   * health, energy, statuses and the set in hand. The set in hand is
+   * never replaced under them; nor is the first, which every body holds.
+   */
+  public armWeaponSet(id: string, set: WeaponSetIndex, weapons: ResolvedWeaponSet | null): void {
+    const record = this.#participants.get(id);
+    if (record === undefined || set === 0 || set === record.activeWeaponSet) {
+      return;
+    }
+    const [first, second, third, fourth] = record.weaponSets;
+    record.weaponSets = [
+      first,
+      set === 1 ? weapons : second,
+      set === 2 ? weapons : third,
+      set === 3 ? weapons : fourth,
+    ];
+    if (record.pendingWeaponSet === set && weapons === null) {
+      record.pendingWeaponSet = undefined;
+    }
+  }
+
+  /**
    * A bar that keeps a companion's skill keeps the companion as it is,
    * alive or dead; one that drops it sends it away; one that gains it
    * brings a fresh one beside its owner (#1046).

@@ -1511,8 +1511,7 @@ export default {
   "tutorial.bridge.ground": "Dari bawah sini tidak terlihat. Naik ke langkan.",
   "tutorial.bridge.hint": "Dari langkan, tembak sasaran di balik tembok.",
   "tutorial.bridge.how": "Tekan {keys} untuk busurmu, lalu klik kanan sasaran dua kali.",
-  "tutorial.bridge.intro":
-    "Jembatannya terangkat. Naik ke langkan dan keluarkan busurmu dengan {keys}.",
+  "tutorial.bridge.intro": "Naiki tanjakan, lalu keluarkan busurmu dengan {keys}.",
   "tutorial.bridge.praise": "Dari tempat tinggi, pandangan lebih jauh.",
   "tutorial.chamber.blessed":
     "Kau dan aku punya Berkah kuil: masing-masing empat pesona, dan yang baru setiap kali satu berakhir.",
@@ -1532,13 +1531,13 @@ export default {
   "tutorial.lever.praise":
     "Tuas tersembunyi, dan jalan kembali. Perhatikan apa yang digerakkan tuas.",
   "tutorial.call.t": "Begitu. {keys} menemukan sasaran yang ditandai.",
-  "tutorial.climb.hint": "Naik ke tepian, lalu turun ke tanah di bawahnya.",
-  "tutorial.climb.how":
+  "tutorial.high.bow": "Ambillah. Sekarang naik ke sana dan tembak sasarannya.",
+  "tutorial.high.come": "Turunlah ke sini, aku punya busur untukmu.",
+  "tutorial.high.hint": "Turun ke sini, di bawah dataran tinggi.",
+  "tutorial.high.how":
     "Klik tempat kamu mau berdiri. Alt+klik (Option di Mac) memilih tanah di bawah.",
-  "tutorial.climb.intro": "Naiki tangga. Lingkaran penuh menandai tempatmu berdiri.",
-  "tutorial.climb.praise": "Dua lapisan, satu titik. Sekarang kamu bisa membaca medan.",
-  "tutorial.climb.tip": "Tips: Alt+klik memilih tanah di bawah tepian.",
-  "tutorial.climb.under": "Tahan Alt lalu klik. Lingkaran putus-putus ada di bawahmu.",
+  "tutorial.high.intro": "Aku melihat jembatan angkat di depan, dan sasaran di baliknya.",
+  "tutorial.high.under": "Tahan Alt lalu klik. Lingkaran putus-putus ada di bawahmu.",
   "tutorial.coach.lost": "Kembali untuk melanjutkan tutorial.",
   "tutorial.dodge.hint":
     "Tunggu di dekat lingkaran sampai bayangannya muncul, menyingkir, lalu susul aku.",
@@ -1674,12 +1673,10 @@ export default {
   "tutorial.stepIn.praise": "Bersama. Tahan napasmu.",
   "tutorial.touch.leverHow": "Ketuk tuasnya, lalu ketuk lagi untuk menariknya.",
   "tutorial.touch.bridgeHow": "Ketuk set senjata 2, di kiri skill-mu, lalu ketuk sasaran dua kali.",
-  "tutorial.touch.bridgeIntro":
-    "Jembatannya terangkat. Naik ke langkan dan ketuk set senjata 2 untuk busurmu.",
+  "tutorial.touch.bridgeIntro": "Naiki tanjakan, lalu ketuk set senjata 2 untuk busurmu.",
   "tutorial.touch.callT": "Begitu. Sekarang kamu mengincar sasaran yang ditandai.",
-  "tutorial.touch.climbHow": "Ketuk tempat berdiri. Tekan lama memilih tanah di bawahnya.",
-  "tutorial.touch.climbTip": "Tips: tekan lama memilih tanah di bawah tepian.",
-  "tutorial.touch.climbUnder": "Tekan lama. Lingkaran putus-putus ada di bawahmu.",
+  "tutorial.touch.highHow": "Ketuk tempat berdiri. Tekan lama memilih tanah di bawahnya.",
+  "tutorial.touch.highUnder": "Tekan lama. Lingkaran putus-putus ada di bawahmu.",
   "tutorial.touch.healHint":
     "Ketuk namaku di daftar regu dulu. Ketuk Party kalau daftarnya tertutup.",
   "tutorial.touch.healHow":

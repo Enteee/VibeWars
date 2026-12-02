@@ -279,10 +279,38 @@
       },
       "look": "plinth",
       "switched": null
+    },
+    {
+      "id": "high-gallery",
+      "layer": 2,
+      "footprint": {
+        "kind": "rect",
+        "x": 1100,
+        "y": 230,
+        "width": 150,
+        "height": 120
+      },
+      "look": "gallery",
+      "switched": null
     }
   ],
   "overhangs": [],
   "transitions": [
+    {
+      "id": "gallery-ramp",
+      "from": 1,
+      "to": 2,
+      "area": {
+        "kind": "rect",
+        "x": 1250,
+        "y": 230,
+        "width": 145,
+        "height": 60
+      },
+      "uphill": "w",
+      "look": "ramp",
+      "lift": null
+    },
     {
       "id": "ramp-1",
       "from": 1,

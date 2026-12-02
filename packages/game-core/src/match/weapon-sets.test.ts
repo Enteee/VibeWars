@@ -417,3 +417,33 @@ describe("weapon sets (#489)", () => {
     expect(get(match, "a").activeWeaponSet).toBe(0);
   });
 });
+
+describe("armWeaponSet (#4591)", () => {
+  it("fills an empty set mid-fight, leaving health, energy and statuses as they are", () => {
+    const match = sim();
+    const body = get(match, "a").combatant;
+    body.health = 200;
+    body.energy = 12;
+    body.statuses.apply("burning", 10, "foe", NO_RANKS);
+    match.armWeaponSet("a", 3, BOW);
+    expect(get(match, "a").combatant).toBe(body);
+    expect(body.health).toBe(200);
+    expect(body.energy).toBe(12);
+    expect(body.statuses.has("burning")).toBe(true);
+    expect(get(match, "a").activeWeaponSet).toBe(0);
+    expect(match.requestWeaponSet("a", 3)).toEqual({ kind: "swapped" });
+    expect(weaponOf(match, "a")).toBe("recurve-bow");
+  });
+
+  it("never replaces the set in hand, nor the first", () => {
+    const match = sim();
+    match.requestWeaponSet("a", 1);
+    match.armWeaponSet("a", 1, BOW);
+    match.armWeaponSet("a", 0, BOW);
+    expect(weaponOf(match, "a")).toBe("axe");
+    expect(match.requestWeaponSet("a", 0)).toEqual({ kind: "swapped" });
+    expect(weaponOf(match, "a")).toBe("sword");
+    expect(match.requestWeaponSet("a", 1)).toEqual({ kind: "swapped" });
+    expect(weaponOf(match, "a")).toBe("axe");
+  });
+});

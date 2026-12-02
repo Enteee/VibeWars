@@ -122,6 +122,7 @@ export const DECK_LOOKS = [
   "rooftop",
   "pier",
   "plinth",
+  "gallery",
 ] as const;
 
 /** What a transition is drawn as (#3067); #3069 gives each its own climbing pace. */

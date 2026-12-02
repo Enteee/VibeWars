@@ -32,7 +32,7 @@ import {
   canyonWorld,
   clearingTutor,
   hallStart,
-  ledgeTutor,
+  highTutor,
   leverShown,
   leverStart,
   leverTutor,
@@ -56,6 +56,7 @@ import {
 import { DODGE_REACH } from "./dodge-count.js";
 import { BAND } from "./minion-band.js";
 import { createRatWatch, type RatTally, type RatWatch } from "./rat-watch.js";
+import { NEAR_THE_TUTOR } from "./stations.js";
 import { PLAYER_PROFESSION, SELF_ID, TUTOR_ID, houseBuild } from "./tutorial-world.js";
 
 const TICK = 1 / MINIMAL_GW_INSPIRED_PVP_V1.tickRateHz;
@@ -94,7 +95,7 @@ describe("canyonWorld (#3247)", () => {
     expect(world.zones.filter(({ kind }) => kind === "rockfall").length).toBeGreaterThanOrEqual(3);
   });
 
-  it("starts the pair by station 9's ledge, with station 8's rats slain, for a seeded station 10 (#3383)", () => {
+  it("starts the pair at the foot of the high ground's ramp, with station 8's rats slain, for a seeded high ground or bridge (#3383, #4591)", () => {
     const world = canyonWorld("canyon-test", build, build, ledgeFootStart());
     const { simulation } = world;
     for (let elapsed = 0; elapsed < 1; elapsed += TICK) {
@@ -509,21 +510,24 @@ describe("ratPocket (#3316)", () => {
   });
 });
 
-describe("ledgeTutor (#3323)", () => {
+describe("highTutor (#4591)", () => {
   const build = houseBuild(PLAYER_PROFESSION);
 
-  it("takes the player up the stairs onto the ledge and down under it, the tutor along by the stairs", () => {
-    const { simulation } = canyonWorld("ledge-test", build, build, ledgeFootStart());
+  it("shoots the drawbridge's target from the deck's west end, in line with it, not the wide deck's middle", () => {
+    const target = TUTORIAL_CANYON.breakables?.find(({ id }) => id === BRIDGE.targetBreakable);
+    expect(target?.wall.kind).toBe("rect");
+    const centre = target?.wall.kind === "rect" ? target.wall.y + target.wall.height / 2 : NaN;
+    expect(pointInShape(BRIDGE.shootFrom, LEDGE.footprint)).toBe(true);
+    expect(BRIDGE.shootFrom.y).toBe(centre);
+  });
+
+  it("walks the tutor in by the low entry, under the deck's middle, off the ramp; the player comes down to it", () => {
+    const { simulation } = canyonWorld("high-test", build, build, ledgeFootStart());
     // Only the pair: no rat bites on the way.
     for (const { id } of RAT_POCKET.rats) {
       simulation.remove(id);
     }
-    const { footprint, upper, lower, foot, top } = LEDGE;
-    const corners = shapeVertices(footprint);
-    const middle = vec2(
-      (Math.min(...corners.map(({ x }) => x)) + Math.max(...corners.map(({ x }) => x))) / 2,
-      (Math.min(...corners.map(({ y }) => y)) + Math.max(...corners.map(({ y }) => y))) / 2,
-    );
+    const { footprint, ramp, upper, lower, under } = LEDGE;
     const body = (id: string) => {
       const found = simulation.get(id);
       if (found === undefined) {
@@ -531,32 +535,33 @@ describe("ledgeTutor (#3323)", () => {
       }
       return found;
     };
-    const tutor = ledgeTutor(simulation);
-    let tutorLayer = body(TUTOR_ID).layer;
     const run = (seconds: number): void => {
       for (let elapsed = 0; elapsed < seconds; elapsed += TICK) {
         simulation.step(TICK);
-        tutor.step();
-        const { layer, position } = body(TUTOR_ID);
-        if (layer !== tutorLayer) {
-          // Only ever on the stairs: never off the ledge's edge.
-          expect(position.x).toBeGreaterThanOrEqual(Math.min(foot.x, top.x));
-          expect(position.x).toBeLessThanOrEqual(Math.max(foot.x, top.x));
-          tutorLayer = layer;
-        }
+        // On the ground all the way: never up the ramp.
+        expect(body(TUTOR_ID).layer).toBe(lower);
       }
     };
-    simulation.walkTo(SELF_ID, middle, upper);
+    highTutor(simulation);
+    // The player up the ramp onto the deck, over the tutor's spot.
+    simulation.walkTo(SELF_ID, under, upper);
     run(40);
     expect(body(SELF_ID).layer).toBe(upper);
-    expect(pointInShape(body(SELF_ID).position, footprint)).toBe(true);
-    expect(body(TUTOR_ID).layer).toBe(upper);
-    // An Alt walk: the same point, the ground under it.
-    simulation.walkTo(SELF_ID, middle, lower);
+    const tutorAt = body(TUTOR_ID).position;
+    expect(Math.hypot(tutorAt.x - under.x, tutorAt.y - under.y)).toBeLessThanOrEqual(4);
+    expect(pointInShape(tutorAt, footprint)).toBe(true);
+    expect(pointInShape(tutorAt, ramp)).toBe(false);
+    // Well in from the deck's east end, where the low entry is.
+    const east = Math.max(...shapeVertices(footprint).map(({ x }) => x));
+    expect(east - tutorAt.x).toBeGreaterThan(200);
+    // An Alt walk: the same point, the ground under it, beside the tutor.
+    simulation.walkTo(SELF_ID, vec2(under.x + 40, under.y), lower);
     run(40);
     expect(body(SELF_ID).layer).toBe(lower);
-    expect(pointInShape(body(SELF_ID).position, footprint)).toBe(true);
-    expect(body(TUTOR_ID).layer).toBe(lower);
+    const selfAt = body(SELF_ID).position;
+    expect(Math.hypot(selfAt.x - tutorAt.x, selfAt.y - tutorAt.y)).toBeLessThanOrEqual(
+      NEAR_THE_TUTOR,
+    );
   });
 });
 

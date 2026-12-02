@@ -1607,8 +1607,7 @@ export default {
   "tutorial.bridge.hint": "Schieß vom Vorsprung aus auf die Zielscheibe hinter der Mauer.",
   "tutorial.bridge.how":
     "Drück {keys} für deinen Bogen, dann zweimal Rechtsklick auf die Zielscheibe.",
-  "tutorial.bridge.intro":
-    "Die Brücke ist oben. Klettere auf den Vorsprung und nimm mit {keys} deinen Bogen.",
+  "tutorial.bridge.intro": "Die Rampe hoch, dann zieh deinen Bogen mit {keys}.",
   "tutorial.bridge.praise": "Von oben sieht man weiter.",
   "tutorial.chamber.blessed":
     "Du und ich haben den Segen des Schreins: je vier Verzauberungen, und eine neue, sobald eine endet.",
@@ -1629,13 +1628,13 @@ export default {
   "tutorial.lever.praise":
     "Ein verborgener Hebel und ein Weg zurück. Achte darauf, was ein Hebel bewegt.",
   "tutorial.call.t": "Genau so. {keys} findet das ausgerufene Ziel.",
-  "tutorial.climb.hint": "Rauf auf den Vorsprung, dann runter auf den Boden darunter.",
-  "tutorial.climb.how":
+  "tutorial.high.bow": "Nimm ihn. Jetzt rauf da und schieß auf das Ziel.",
+  "tutorial.high.come": "Komm hier runter zu mir, ich habe einen Bogen für dich.",
+  "tutorial.high.hint": "Runter zu mir, unter die Anhöhe.",
+  "tutorial.high.how":
     "Klick dorthin, wo du stehen willst. Alt+Klick (Option auf dem Mac) wählt den Boden darunter.",
-  "tutorial.climb.intro": "Die Stufen hoch. Ein voller Ring zeigt, wo du stehst.",
-  "tutorial.climb.praise": "Zwei Ebenen, eine Stelle. Jetzt liest du das Gelände.",
-  "tutorial.climb.tip": "Tipp: Alt+Klick wählt den Boden unter einem Vorsprung.",
-  "tutorial.climb.under": "Halte Alt und klick. Der gestrichelte Ring liegt unter dir.",
+  "tutorial.high.intro": "Ich sehe vorne eine Zugbrücke und dahinter ein Ziel.",
+  "tutorial.high.under": "Halte Alt und klick. Der gestrichelte Ring liegt unter dir.",
   "tutorial.coach.lost": "Geh zurück, um mit dem Tutorial weiterzumachen.",
   "tutorial.dodge.hint":
     "Warte an einem Ring auf seinen Schatten, tritt heraus, dann hol mich ein.",
@@ -1777,12 +1776,10 @@ export default {
   "tutorial.touch.leverHow": "Tipp auf den Hebel, dann noch mal, um ihn zu ziehen.",
   "tutorial.touch.bridgeHow":
     "Tipp auf Waffenset 2 links neben deinen Fertigkeiten, dann zweimal auf die Zielscheibe.",
-  "tutorial.touch.bridgeIntro":
-    "Die Brücke ist oben. Klettere auf den Vorsprung und tipp auf Waffenset 2 für deinen Bogen.",
+  "tutorial.touch.bridgeIntro": "Die Rampe hoch, dann tipp auf Waffenset 2 für deinen Bogen.",
   "tutorial.touch.callT": "Genau so. Jetzt bist du am ausgerufenen Ziel.",
-  "tutorial.touch.climbHow": "Tipp, wo du stehen willst. Gedrückt halten wählt den Boden darunter.",
-  "tutorial.touch.climbTip": "Tipp: Gedrückt halten wählt den Boden unter einem Vorsprung.",
-  "tutorial.touch.climbUnder": "Halte gedrückt. Der gestrichelte Ring liegt unter dir.",
+  "tutorial.touch.highHow": "Tipp, wo du stehen willst. Gedrückt halten wählt den Boden darunter.",
+  "tutorial.touch.highUnder": "Halte gedrückt. Der gestrichelte Ring liegt unter dir.",
   "tutorial.touch.healHint":
     "Tipp zuerst meinen Namen in der Gruppenliste an. Tipp auf Gruppe, falls die Liste zu ist.",
   "tutorial.touch.healHow":

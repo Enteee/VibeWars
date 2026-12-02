@@ -1669,7 +1669,7 @@ export default {
   "tutorial.bridge.ground": "Da quaggiù non si vede. Sali sulla sporgenza.",
   "tutorial.bridge.hint": "Dalla sporgenza, colpisci il bersaglio dietro il muro.",
   "tutorial.bridge.how": "Premi {keys} per l'arco, poi fai due volte clic destro sul bersaglio.",
-  "tutorial.bridge.intro": "Il ponte è alzato. Sali sulla sporgenza e prendi l'arco con {keys}.",
+  "tutorial.bridge.intro": "Su per la rampa, poi estrai l'arco con {keys}.",
   "tutorial.bridge.praise": "Dall'alto si vede più lontano.",
   "tutorial.chamber.blessed":
     "Tu e io abbiamo la Benedizione del santuario: quattro incantesimi a testa, e uno nuovo ogni volta che uno finisce.",
@@ -1689,13 +1689,12 @@ export default {
   "tutorial.lever.dead": "I morti si alzano per combattere con noi! Mi seguiranno fino al fronte.",
   "tutorial.lever.praise": "Una leva nascosta e una via del ritorno. Guarda cosa muove una leva.",
   "tutorial.call.t": "Esatto. {keys} trova il bersaglio segnalato.",
-  "tutorial.climb.hint": "Sali sulla sporgenza, poi scendi a terra sotto di essa.",
-  "tutorial.climb.how":
-    "Clicca dove vuoi stare. Alt+clic (Option su Mac) sceglie il terreno sotto.",
-  "tutorial.climb.intro": "Su per i gradini. Un cerchio pieno indica dove starai.",
-  "tutorial.climb.praise": "Due livelli, un solo punto. Ora sai leggere il terreno.",
-  "tutorial.climb.tip": "Suggerimento: Alt+clic sceglie il terreno sotto una sporgenza.",
-  "tutorial.climb.under": "Tieni premuto Alt e clicca. Il cerchio tratteggiato è sotto di te.",
+  "tutorial.high.bow": "Prendilo. Ora sali lassù e colpisci il bersaglio.",
+  "tutorial.high.come": "Scendi qui da me, ho un arco per te.",
+  "tutorial.high.hint": "Giù da me, sotto l'altura.",
+  "tutorial.high.how": "Clicca dove vuoi stare. Alt+clic (Option su Mac) sceglie il terreno sotto.",
+  "tutorial.high.intro": "Vedo un ponte levatoio più avanti, e un bersaglio dietro.",
+  "tutorial.high.under": "Tieni premuto Alt e clicca. Il cerchio tratteggiato è sotto di te.",
   "tutorial.coach.lost": "Torna indietro per continuare il tutorial.",
   "tutorial.dodge.hint": "Aspetta vicino a un cerchio la sua ombra, spostati, poi raggiungimi.",
   "tutorial.dodge.hit": "Ahi! Un'ombra che cresce vuol dire: muoviti.",
@@ -1835,13 +1834,10 @@ export default {
   "tutorial.touch.leverHow": "Tocca la leva, poi toccala di nuovo per tirarla.",
   "tutorial.touch.bridgeHow":
     "Tocca il set di armi 2, a sinistra delle abilità, poi tocca due volte il bersaglio.",
-  "tutorial.touch.bridgeIntro":
-    "Il ponte è alzato. Sali sulla sporgenza e tocca il set di armi 2 per l'arco.",
+  "tutorial.touch.bridgeIntro": "Su per la rampa, poi tocca il set di armi 2 per l'arco.",
   "tutorial.touch.callT": "Esatto. Ora punti il bersaglio segnalato.",
-  "tutorial.touch.climbHow": "Tocca dove stare. Una pressione lunga sceglie il terreno sotto.",
-  "tutorial.touch.climbTip":
-    "Suggerimento: una pressione lunga sceglie il terreno sotto una sporgenza.",
-  "tutorial.touch.climbUnder": "Tieni premuto. Il cerchio tratteggiato è sotto di te.",
+  "tutorial.touch.highHow": "Tocca dove stare. Una pressione lunga sceglie il terreno sotto.",
+  "tutorial.touch.highUnder": "Tieni premuto. Il cerchio tratteggiato è sotto di te.",
   "tutorial.touch.healHint":
     "Prima tocca il mio nome nella lista del gruppo. Tocca Gruppo se la lista è chiusa.",
   "tutorial.touch.healHow":

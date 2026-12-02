@@ -6,6 +6,7 @@ import {
   zonesHolding,
   type MatchSimulation,
   type MatchZone,
+  type PlayerBuild,
   type ProfessionId,
   type StatusId,
   type Vec2,
@@ -59,7 +60,7 @@ import {
   badGroundTutor,
   canyonWorld,
   clearingTutor,
-  ledgeTutor,
+  highTutor,
   leverShown,
   leverStart,
   leverTutor,
@@ -77,7 +78,6 @@ import {
   type StatueTutor,
   type CanyonStart,
   type ClearingTutor,
-  type LedgeTutor,
   type LeverTutor,
   type RatPocket,
   type WallTutor,
@@ -94,7 +94,7 @@ import {
   chamberStation,
   washStation,
   statuesStation,
-  climbStation,
+  highStation,
   dodgeStation,
   healStation,
   leverStation,
@@ -115,7 +115,9 @@ import {
   TUTOR_ID,
   chargeAtFront,
   frontWorld,
+  handBow,
   tutorialWorld,
+  withBow,
 } from "./tutorial-world.js";
 
 /** A long frame is not caught up on, as in the splash fight. */
@@ -127,7 +129,7 @@ const MAX_STEP_SECONDS = 0.1;
 const SEEDED_STARTS: ReadonlyMap<string, () => CanyonStart> = new Map([
   ["break-wall", wallStart],
   ["rats", pocketStart],
-  ["climb", ledgeFootStart],
+  ["high", ledgeFootStart],
   ["bridge", ledgeFootStart],
   ["wash", bridgeAcrossStart],
   ["statues", statuesStart],
@@ -321,9 +323,9 @@ export async function startTutorialSession(
   let onBadGround: BadGroundTutor | undefined;
   // Station 8's (#3316).
   let atRats: RatPocket | undefined;
-  // Station 9's (#3323): whether the last walk the player sent was an Alt walk.
-  let belowClicked = false;
-  let onLedge: LedgeTutor | undefined;
+  // The high ground's (#4591): the tutor sent under the deck, and the bow handed over.
+  let highSent = false;
+  let bowHanded = false;
   let atBridge: BridgeTutor | undefined;
   // The wash's (#4584): the blinded tutor, walked by the player's pings.
   let atWash: WashTutor | undefined;
@@ -475,9 +477,6 @@ export async function startTutorialSession(
         tutorial: {
           party: [SELF_ID, TUTOR_ID],
           goals,
-          onWalk: (below) => {
-            belowClicked = below;
-          },
           onCalledTargeted: () => {
             calledTargeted ||= running === "statues";
           },
@@ -499,7 +498,7 @@ export async function startTutorialSession(
       { runner: RAT_POCKET.rats[0].id, big: RAT_POCKET.rats[1].id },
       playerBuild.skillBar,
     ),
-    climbStation(LEDGE.footprint, LEDGE.stairs, LEDGE.upper, LEDGE.lower),
+    highStation(LEDGE),
     bridgeStation(BRIDGE),
     washStation(WASH),
     statuesStation(STATUES),
@@ -517,6 +516,10 @@ export async function startTutorialSession(
   if (firstStation > stations.findIndex(({ id }) => id === "chamber")) {
     relic = "shrine";
   }
+  // One past the high ground (#4591) starts with the bow it hands over.
+  bowHanded = firstStation > stations.findIndex(({ id }) => id === "high");
+  /** The player's build as it stands: with the bow once it is handed over. */
+  const armed = (): PlayerBuild => (bowHanded ? withBow(playerBuild) : playerBuild);
   const inView = (point: Vec2): boolean => {
     const look = view?.camera();
     if (look === undefined) {
@@ -564,7 +567,7 @@ export async function startTutorialSession(
   const canyonStage = (): Stage => {
     // Only a seeded start enters it at a later station (#3383).
     const start = running === undefined ? undefined : SEEDED_STARTS.get(running)?.();
-    const canyon = canyonWorld(`${seed}-canyon`, playerBuild, tutorBuild, start);
+    const canyon = canyonWorld(`${seed}-canyon`, armed(), tutorBuild, start);
     const heals = createHealWatch(SELF_ID, TUTOR_ID, TUTORIAL_HEAL);
     const rats = createRatWatch(
       SELF_ID,
@@ -607,7 +610,7 @@ export async function startTutorialSession(
       `${seed}-front`,
       options.mapId,
       options.teamSize,
-      playerBuild,
+      armed(),
       tutorBuild,
       band,
     );
@@ -767,7 +770,6 @@ export async function startTutorialSession(
           ratFled: atRats?.fled() ?? false,
           bigRatDown: ratTally?.knockedDown.has(RAT_POCKET.rats[1].id) ?? false,
           extraRat: atRats?.extra() ?? false,
-          belowClicked,
           calledId,
           calledTargeted,
           lastPing,
@@ -784,6 +786,11 @@ export async function startTutorialSession(
       if (beat.station !== running) {
         lastPing = undefined;
         calledTargeted = false;
+      }
+      // Done at the high ground (#4591): the tutor hands the bow over, once.
+      if (!bowHanded && running === "high" && beat.station !== "high" && stage.name === "canyon") {
+        bowHanded = true;
+        handBow(world, SELF_ID, playerBuild);
       }
       running = beat.station;
       highlight = beat.highlight;
@@ -815,13 +822,10 @@ export async function startTutorialSession(
       if (ratTally !== undefined) {
         atRats?.step(ratTally);
       }
-      // Station 9 is next: the tutor keeps beside the player, by the stairs.
-      if (onLedge === undefined && beat.station === "climb" && stage.name === "canyon") {
-        onLedge = ledgeTutor(world);
-      }
-      // Only while it is on: it keeps beside the player wherever they go.
-      if (beat.station === "climb") {
-        onLedge?.step();
+      // The high ground is next (#4591): the tutor goes straight under the deck, to wait with the bow.
+      if (!highSent && beat.station === "high" && stage.name === "canyon") {
+        highSent = true;
+        highTutor(world);
       }
       // Station 10 is next: the tutor waits by the drawbridge, and crosses once it is down.
       if (atBridge === undefined && beat.station === "bridge" && stage.name === "canyon") {

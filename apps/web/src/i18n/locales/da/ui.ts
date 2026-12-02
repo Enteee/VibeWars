@@ -1579,7 +1579,7 @@ export default {
   "tutorial.bridge.ground": "Du kan ikke se den herfra. Kom op på afsatsen.",
   "tutorial.bridge.hint": "Skyd målet bag muren fra afsatsen.",
   "tutorial.bridge.how": "Tryk {keys} for din bue, og højreklik så to gange på målet.",
-  "tutorial.bridge.intro": "Broen er hejst. Klatr op på afsatsen og tag din bue frem med {keys}.",
+  "tutorial.bridge.intro": "Op ad rampen, og tag så din bue frem med {keys}.",
   "tutorial.bridge.praise": "Fra højt oppe ser man længere.",
   "tutorial.chamber.blessed":
     "Du og jeg har Helligdommens velsignelse: fire fortryllelser hver, og en ny, hver gang en slutter.",
@@ -1599,13 +1599,13 @@ export default {
   "tutorial.lever.dead": "De døde rejser sig for at kæmpe med os! De følger mig helt til fronten.",
   "tutorial.lever.praise": "Et skjult håndtag og en vej tilbage. Se efter, hvad et håndtag styrer.",
   "tutorial.call.t": "Sådan. {keys} finder det kaldte mål.",
-  "tutorial.climb.hint": "Op på afsatsen, og så ned på jorden under den.",
-  "tutorial.climb.how":
+  "tutorial.high.bow": "Tag den. Gå nu derop og skyd målet.",
+  "tutorial.high.come": "Kom herned til mig, jeg har en bue til dig.",
+  "tutorial.high.hint": "Ned til mig, under det høje terræn.",
+  "tutorial.high.how":
     "Klik hvor du vil stå. Alt+klik (Option på en Mac) vælger jorden nedenunder.",
-  "tutorial.climb.intro": "Op ad trappen. En fuld ring er der, hvor du kommer til at stå.",
-  "tutorial.climb.praise": "To lag, ét sted. Nu kan du læse terrænet.",
-  "tutorial.climb.tip": "Tip: Alt+klik vælger jorden under en afsats.",
-  "tutorial.climb.under": "Hold Alt nede og klik. Den stiplede ring er under dig.",
+  "tutorial.high.intro": "Jeg kan se en vindebro forude, og et mål bag den.",
+  "tutorial.high.under": "Hold Alt nede og klik. Den stiplede ring er under dig.",
   "tutorial.coach.lost": "Gå tilbage for at fortsætte vejledningen.",
   "tutorial.dodge.hint": "Vent ved en ring på dens skygge, træd væk, og indhent mig så.",
   "tutorial.dodge.hit": "Av! En voksende skygge betyder: flyt dig.",
@@ -1741,12 +1741,10 @@ export default {
   "tutorial.touch.leverHow": "Tryk på håndtaget, og tryk igen for at trække i det.",
   "tutorial.touch.bridgeHow":
     "Tryk på våbensæt 2 til venstre for dine evner, og tryk så to gange på målet.",
-  "tutorial.touch.bridgeIntro":
-    "Broen er hejst. Klatr op på afsatsen og tryk på våbensæt 2 for din bue.",
+  "tutorial.touch.bridgeIntro": "Op ad rampen, og tryk så på våbensæt 2 for din bue.",
   "tutorial.touch.callT": "Sådan. Nu er du på det kaldte mål.",
-  "tutorial.touch.climbHow": "Tryk, hvor du vil stå. Tryk og hold vælger jorden nedenunder.",
-  "tutorial.touch.climbTip": "Tip: tryk og hold vælger jorden under en afsats.",
-  "tutorial.touch.climbUnder": "Tryk og hold. Den stiplede ring er under dig.",
+  "tutorial.touch.highHow": "Tryk, hvor du vil stå. Tryk og hold vælger jorden nedenunder.",
+  "tutorial.touch.highUnder": "Tryk og hold. Den stiplede ring er under dig.",
   "tutorial.touch.healHint":
     "Tryk først på mit navn i gruppelisten. Tryk på Gruppe, hvis listen er lukket.",
   "tutorial.touch.healHow":

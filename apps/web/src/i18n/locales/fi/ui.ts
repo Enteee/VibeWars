@@ -1601,8 +1601,7 @@ export default {
   "tutorial.bridge.hint": "Ammu ulokkeelta muurin takana olevaa maalitaulua.",
   "tutorial.bridge.how":
     "Paina {keys} ottaaksesi jousen, ja napsauta sitten maalitaulua kahdesti oikealla.",
-  "tutorial.bridge.intro":
-    "Silta on ylhäällä. Kiipeä ulokkeelle ja ota jousi esiin näppäimellä {keys}.",
+  "tutorial.bridge.intro": "Ylös luiskaa, ja ota sitten jousi esiin näppäimellä {keys}.",
   "tutorial.bridge.praise": "Ylhäältä näkee kauemmas.",
   "tutorial.chamber.blessed":
     "Sinulla ja minulla on Pyhäkön siunaus: kummallakin neljä lumousta, ja uusi aina, kun yksi päättyy.",
@@ -1623,13 +1622,13 @@ export default {
     "Kuolleet nousevat taistelemaan kanssamme! Ne seuraavat minua rintamalle asti.",
   "tutorial.lever.praise": "Piilotettu vipu ja tie takaisin. Katso, mitä vipu liikuttaa.",
   "tutorial.call.t": "Juuri noin. {keys} löytää merkityn kohteen.",
-  "tutorial.climb.hint": "Ylös reunalle, sitten alas sen alla olevalle maalle.",
-  "tutorial.climb.how":
+  "tutorial.high.bow": "Ota se. Mene nyt tuonne ylös ja ammu maali.",
+  "tutorial.high.come": "Tule tänne alas luokseni, minulla on sinulle jousi.",
+  "tutorial.high.hint": "Alas luokseni, korokkeen alle.",
+  "tutorial.high.how":
     "Napsauta kohtaa, jossa haluat seistä. Alt+napsautus (Macissa Option) valitsee alemman maan.",
-  "tutorial.climb.intro": "Portaat ylös. Yhtenäinen rengas näyttää, mihin päädyt seisomaan.",
-  "tutorial.climb.praise": "Kaksi kerrosta, yksi kohta. Nyt osaat lukea maastoa.",
-  "tutorial.climb.tip": "Vinkki: Alt+napsautus valitsee maan reunan alta.",
-  "tutorial.climb.under": "Pidä Alt pohjassa ja napsauta. Katkoviivarengas on allasi.",
+  "tutorial.high.intro": "Näen edessä laskusillan ja sen takana maalin.",
+  "tutorial.high.under": "Pidä Alt pohjassa ja napsauta. Katkoviivarengas on allasi.",
   "tutorial.coach.lost": "Palaa takaisin jatkaaksesi opastusta.",
   "tutorial.dodge.hint": "Odota renkaan luona sen varjoa, astu pois ja ota minut sitten kiinni.",
   "tutorial.dodge.hit": "Auts! Kasvava varjo tarkoittaa: liiku.",
@@ -1765,12 +1764,10 @@ export default {
   "tutorial.touch.leverHow": "Napauta vipua ja napauta uudelleen vetääksesi sitä.",
   "tutorial.touch.bridgeHow":
     "Napauta asesarjaa 2 taitojesi vasemmalla puolella ja sitten maalitaulua kahdesti.",
-  "tutorial.touch.bridgeIntro":
-    "Silta on ylhäällä. Kiipeä ulokkeelle ja napauta asesarjaa 2 ottaaksesi jousen.",
+  "tutorial.touch.bridgeIntro": "Ylös luiskaa, ja napauta sitten asesarjaa 2 saadaksesi jousen.",
   "tutorial.touch.callT": "Juuri noin. Nyt olet merkityn kohteen kimpussa.",
-  "tutorial.touch.climbHow": "Napauta, mihin haluat seistä. Pitkä painallus valitsee maan alta.",
-  "tutorial.touch.climbTip": "Vinkki: pitkä painallus valitsee maan reunan alta.",
-  "tutorial.touch.climbUnder": "Paina pitkään. Katkoviivarengas on allasi.",
+  "tutorial.touch.highHow": "Napauta, mihin haluat seistä. Pitkä painallus valitsee maan alta.",
+  "tutorial.touch.highUnder": "Paina pitkään. Katkoviivarengas on allasi.",
   "tutorial.touch.healHint":
     "Napauta ensin nimeäni ryhmän luettelossa. Napauta Ryhmä, jos luettelo on kiinni.",
   "tutorial.touch.healHow":

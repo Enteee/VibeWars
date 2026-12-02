@@ -1654,7 +1654,7 @@ export default {
   "tutorial.bridge.ground": "Odavde dolje se ne vidi. Popni se na izbočinu.",
   "tutorial.bridge.hint": "S izbočine gađaj metu iza zida.",
   "tutorial.bridge.how": "Pritisni {keys} za luk, a zatim dvaput desnom tipkom klikni metu.",
-  "tutorial.bridge.intro": "Most je podignut. Popni se na izbočinu i izvadi luk tipkom {keys}.",
+  "tutorial.bridge.intro": "Uz rampu, pa izvadi luk tipkom {keys}.",
   "tutorial.bridge.praise": "S visine se vidi dalje.",
   "tutorial.chamber.blessed":
     "Ti i ja imamo Blagoslov svetišta: svatko po četiri začaranja, i novo kad god jedno završi.",
@@ -1673,12 +1673,12 @@ export default {
   "tutorial.lever.dead": "Mrtvi ustaju da se bore s nama! Slijedit će me sve do bojišnice.",
   "tutorial.lever.praise": "Skrivena poluga i put natrag. Pazi što poluga pokreće.",
   "tutorial.call.t": "Tako je. {keys} pronalazi označenu metu.",
-  "tutorial.climb.hint": "Gore na izbočinu, pa dolje na tlo ispod nje.",
-  "tutorial.climb.how": "Klikni gdje želiš stati. Alt+klik (Option na Macu) bira tlo ispod.",
-  "tutorial.climb.intro": "Uz stepenice. Puni krug pokazuje gdje ćeš stati.",
-  "tutorial.climb.praise": "Dva sloja, jedno mjesto. Sad znaš čitati teren.",
-  "tutorial.climb.tip": "Savjet: Alt+klik bira tlo ispod izbočine.",
-  "tutorial.climb.under": "Drži Alt i klikni. Isprekidani krug je ispod tebe.",
+  "tutorial.high.bow": "Uzmi ga. Sad se popni gore i pogodi metu.",
+  "tutorial.high.come": "Siđi ovamo do mene, imam luk za tebe.",
+  "tutorial.high.hint": "Dolje do mene, ispod uzvisine.",
+  "tutorial.high.how": "Klikni gdje želiš stati. Alt+klik (Option na Macu) bira tlo ispod.",
+  "tutorial.high.intro": "Vidim pokretni most ispred, i metu iza njega.",
+  "tutorial.high.under": "Drži Alt i klikni. Isprekidani krug je ispod tebe.",
   "tutorial.coach.lost": "Vrati se natrag za nastavak vodiča.",
   "tutorial.dodge.hint": "Pričekaj kod kruga njegovu sjenu, makni se, pa me sustigni.",
   "tutorial.dodge.hit": "Joj! Sjena koja raste znači: miči se.",
@@ -1813,12 +1813,10 @@ export default {
   "tutorial.touch.leverHow": "Dodirni polugu, pa je dodirni opet da je povučeš.",
   "tutorial.touch.bridgeHow":
     "Dodirni set oružja 2, lijevo od vještina, a zatim dvaput dodirni metu.",
-  "tutorial.touch.bridgeIntro":
-    "Most je podignut. Popni se na izbočinu i dodirni set oružja 2 za luk.",
+  "tutorial.touch.bridgeIntro": "Uz rampu, pa dodirni set oružja 2 za luk.",
   "tutorial.touch.callT": "Tako je. Sad ciljaš označenu metu.",
-  "tutorial.touch.climbHow": "Dodirni gdje želiš stajati. Dugi pritisak bira tlo ispod.",
-  "tutorial.touch.climbTip": "Savjet: dugi pritisak bira tlo ispod izbočine.",
-  "tutorial.touch.climbUnder": "Pritisni i drži. Isprekidani krug je ispod tebe.",
+  "tutorial.touch.highHow": "Dodirni gdje želiš stajati. Dugi pritisak bira tlo ispod.",
+  "tutorial.touch.highUnder": "Pritisni i drži. Isprekidani krug je ispod tebe.",
   "tutorial.touch.healHint":
     "Prvo dodirni moje ime na popisu skupine. Dodirni Grupa ako je popis zatvoren.",
   "tutorial.touch.healHow":

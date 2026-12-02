@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 import { projection } from "./camera.js";
 import { PIXEL_8A_PORTRAIT } from "./helpers/phone.js";
-import { TUTOR_ID, tutorHow, tutorSaid } from "./helpers/tutorial.js";
+import { TUTOR_ID, learn, tutorHow, tutorSaid } from "./helpers/tutorial.js";
 
 /**
  * Phones are welcome (#3782): a Pixel 8a is offered the tutorial after the
@@ -104,24 +104,24 @@ test("a phone puts its character in the team by tap and Put here (#3876)", async
   await expect(panel).toContainText("Fill the team");
 });
 
-/** On station 9's ledge, as `tutorial.spec`'s ON_THE_LEDGE: a tap here picks the deck. */
+/** On the high ground, as `tutorial.spec`'s ON_THE_LEDGE: a tap here picks the deck. */
 const ON_THE_LEDGE = { x: 3850, y: 1830 };
 /** Screen px a tap goes sideways from the camera's centre at most, inside a Pixel 8a's width. */
 const REACH_PX = 160;
 /** Screen px a tap goes up at most: the tutor's lines sit over the arena above that. */
 const CLEAR_ABOVE_PX = 100;
 
-test("a phone climbs down under the ledge with a long-press (#3878)", async ({ page }) => {
-  // From the stairs' foot, up and down again on a loaded runner.
+test("a phone goes down under the high ground with a long-press (#3878, #4591)", async ({
+  page,
+}) => {
+  // From the ramp's foot, up and down again on a loaded runner.
   test.setTimeout(300_000);
-  await page.goto("./?menu-background=bench-flat&tutorial-station=9");
-  const frame = page.locator(".tutorial-frame");
-  await expect(frame).toHaveCount(1, { timeout: 30_000 });
+  // Through `learn`, which keeps every line said on the body.
+  const { frame, stage, hasSaid } = await learn(page, "bench-flat", 9);
   await expect(frame).toHaveAttribute("data-mark", /^-?\d+,-?\d+$/);
-  const [ledgeX = 0, ledgeY = 0] = ((await frame.getAttribute("data-mark")) ?? "")
+  const [underX = 0, underY = 0] = ((await frame.getAttribute("data-mark")) ?? "")
     .split(",")
     .map(Number);
-  const stage = page.locator("#viewport");
   const canvas = page.locator("#viewport canvas:not(.compass)");
   /** Where `point` is on the page, a stride toward it at most, clear of the tutor's lines. */
   const toward = async (point: { x: number; y: number }): Promise<{ x: number; y: number }> => {
@@ -141,30 +141,32 @@ test("a phone climbs down under the ledge with a long-press (#3878)", async ({ p
     return { x: mid.x + dx * reach, y: mid.y + dy * reach };
   };
 
-  // Up by taps, a stride at a time, until the mark goes under the ledge.
-  const upper = (await frame.getAttribute("data-mark-layer")) ?? "";
+  // Up by taps, a stride at a time, until the tutor says how to go under.
+  const said = tutorSaid(page);
+  const under = "Press and hold. The dashed ring is below you.";
+  const saidUnder = (): Promise<boolean> => hasSaid(under);
   await expect(async () => {
-    if ((await frame.getAttribute("data-mark-layer")) !== upper) {
+    if (await saidUnder()) {
       return;
     }
     const at = await toward(ON_THE_LEDGE);
     await page.touchscreen.tap(at.x, at.y);
-    await expect(frame).not.toHaveAttribute("data-mark-layer", upper, { timeout: 3_000 });
+    await expect.poll(saidUnder, { timeout: 3_000 }).toBe(true);
   }).toPass({ timeout: 180_000 });
   await expect(tutorHow(page)).toHaveText(
     "Tap where to stand. Press and hold picks the ground below.",
   );
 
-  // Held still 600 ms on the mark: the walk goes under the ledge, not onto it.
-  const said = tutorSaid(page);
-  // The praise stands 2.5 s only, then station 10's intro: either is past the climb.
-  const climbed = /Two layers, one spot\. You read the ground now\.|Steps join layers\./;
+  // Held still 600 ms on the mark: the walk goes under the deck, to the tutor, not onto it.
+  // The handover stands 2.5 s only, then station 10's intro: either is past it.
+  const climbed =
+    /Take it\. Now get up there and shoot the target\.|Up the ramp, then tap weapon set 2/;
   const cdp = await page.context().newCDPSession(page);
   await expect(async () => {
     if (climbed.test((await said.textContent()) ?? "")) {
       return;
     }
-    const at = await toward({ x: ledgeX, y: ledgeY });
+    const at = await toward({ x: underX, y: underY });
     await cdp.send("Input.dispatchTouchEvent", {
       type: "touchStart",
       touchPoints: [{ ...at, id: 0 }],

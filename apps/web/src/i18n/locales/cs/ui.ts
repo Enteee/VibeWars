@@ -1699,7 +1699,7 @@ export default {
   "tutorial.bridge.ground": "Odsud zdola to nevidíš. Vylez na římsu.",
   "tutorial.bridge.hint": "Z římsy sestřel terč za zdí.",
   "tutorial.bridge.how": "Stiskni {keys} pro luk a pak dvakrát klikni pravým na terč.",
-  "tutorial.bridge.intro": "Most je zvednutý. Vylez na římsu a vytáhni luk klávesou {keys}.",
+  "tutorial.bridge.intro": "Nahoru po rampě, pak vytáhni luk pomocí {keys}.",
   "tutorial.bridge.praise": "Z výšky je vidět dál.",
   "tutorial.chamber.blessed":
     "Ty i já máme Požehnání svatyně: každý čtyři očarování a nové pokaždé, když nějaké skončí.",
@@ -1716,13 +1716,13 @@ export default {
   "tutorial.lever.dead": "Mrtví vstávají, aby bojovali s námi! Půjdou za mnou až na frontu.",
   "tutorial.lever.praise": "Skrytá páka a cesta zpět. Všímej si, co páka ovládá.",
   "tutorial.call.t": "Přesně tak. {keys} najde označený cíl.",
-  "tutorial.climb.hint": "Nahoru na římsu, pak dolů na zem pod ní.",
-  "tutorial.climb.how":
+  "tutorial.high.bow": "Vezmi si ho. Teď vylez nahoru a sestřel terč.",
+  "tutorial.high.come": "Pojď sem dolů ke mně, mám pro tebe luk.",
+  "tutorial.high.hint": "Dolů ke mně, pod vyvýšené místo.",
+  "tutorial.high.how":
     "Klikni, kam se chceš postavit. Alt+klik (Option na Macu) vybere zem pod tebou.",
-  "tutorial.climb.intro": "Nahoru po schodech. Plný kruh ukazuje, kde budeš stát.",
-  "tutorial.climb.praise": "Dvě vrstvy, jedno místo. Teď už terén umíš číst.",
-  "tutorial.climb.tip": "Tip: Alt+klik vybere zem pod římsou.",
-  "tutorial.climb.under": "Drž Alt a klikni. Čárkovaný kruh je pod tebou.",
+  "tutorial.high.intro": "Vidím před námi padací most a za ním terč.",
+  "tutorial.high.under": "Drž Alt a klikni. Čárkovaný kruh je pod tebou.",
   "tutorial.coach.lost": "Vrať se zpět a pokračuj ve výuce.",
   "tutorial.dodge.hint": "Počkej u kruhu na jeho stín, uhni a pak mě dožeň.",
   "tutorial.dodge.hit": "Au! Rostoucí stín znamená: uhni.",
@@ -1856,12 +1856,10 @@ export default {
   "tutorial.stepIn.praise": "Spolu. Zadrž dech.",
   "tutorial.touch.leverHow": "Klepni na páku, pak na ni klepni znovu a zatáhni.",
   "tutorial.touch.bridgeHow": "Klepni na sadu zbraní 2 vlevo od dovedností a pak dvakrát na terč.",
-  "tutorial.touch.bridgeIntro":
-    "Most je zvednutý. Vylez na římsu a klepni na sadu zbraní 2 pro luk.",
+  "tutorial.touch.bridgeIntro": "Nahoru po rampě, pak klepni na sadu zbraní 2 pro luk.",
   "tutorial.touch.callT": "Přesně tak. Teď míříš na označený cíl.",
-  "tutorial.touch.climbHow": "Klepni, kam se postavit. Podržení vybere zem pod tím.",
-  "tutorial.touch.climbTip": "Tip: podržení vybere zem pod římsou.",
-  "tutorial.touch.climbUnder": "Podrž prst. Čárkovaný kruh je pod tebou.",
+  "tutorial.touch.highHow": "Klepni, kam se postavit. Podržení vybere zem pod tím.",
+  "tutorial.touch.highUnder": "Podrž prst. Čárkovaný kruh je pod tebou.",
   "tutorial.touch.healHint":
     "Nejdřív klepni na mé jméno v seznamu družiny. Když je seznam zavřený, klepni na Skupina.",
   "tutorial.touch.healHow":

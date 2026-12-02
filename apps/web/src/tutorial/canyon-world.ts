@@ -175,10 +175,9 @@ export function pocketStart(): CanyonStart {
 }
 
 /**
- * The canyon entered at station 9 or 10 (#3383, #3878), which only an
- * e2e build's seeded start does: the pair at the foot of station 9's
- * ledge, on the trail where station 9 leaves them, and station 8's
- * rats slain.
+ * The canyon entered at the high ground or station 10 (#3383, #4591),
+ * which only an e2e build's seeded start does: the pair at the foot of
+ * the high ground's ramp, and station 8's rats slain.
  */
 export function ledgeFootStart(): CanyonStart {
   return { position: LEDGE.foot, layer: LEDGE.lower, ratsSlain: true };
@@ -644,106 +643,63 @@ export function ratPocket(
   };
 }
 
-/** How far beside the player the tutor keeps at station 9 (#3323), in world units. */
-const TUTOR_BESIDE_LEDGE = 90;
-/** How far past a stair's ends the tutor's way runs, on the layer there. */
-const PAST_THE_STAIRS = 60;
+/** How far beside the player the tutor keeps across station 10's bridge (#4527), in world units. */
+const TUTOR_ACROSS = 90;
+/** How far past the ramp's ends the pair's way runs, on the layer there. */
+const PAST_THE_RAMP = 60;
 
-/** Station 9's ledge (#3323): a deck, and the stairs up to it. */
+/**
+ * The high ground (#3323, #4591): a deck wall to wall across the trail, a
+ * ramp up onto it at its east end, and beside the ramp the low entry, the
+ * way in on the ground under it.
+ */
 export interface CanyonLedge {
   /** The deck's footprint. */
   readonly footprint: Shape;
   /** The deck's layer, and the ground's under it. */
   readonly upper: number;
   readonly lower: number;
-  /** The stairs up to it: standing on them is not standing on the ledge. */
-  readonly stairs: Shape;
-  /** The stairs' foot, on `lower`, and their top, on `upper`: the tutor's only way. */
+  /** The ramp up to it: standing on it is not standing on the deck. */
+  readonly ramp: Shape;
+  /** The ramp's foot, on `lower`, and its top, on `upper`. */
   readonly foot: Vec2;
   readonly top: Vec2;
+  /** Under the deck's middle, in line with the low entry: where the tutor waits with the bow. */
+  readonly under: Vec2;
 }
 
 export const LEDGE: CanyonLedge = ((): CanyonLedge => {
   const map = TUTORIAL_CANYON;
   const deck = map.decks.find(({ id }) => id === "ledge");
-  const stairs = map.transitions.find(({ id }) => id === "ledge-steps");
-  if (deck === undefined || stairs?.area.kind !== "rect") {
-    throw new Error(`${map.id}: no ledge and ledge-steps for station 9`);
+  const ramp = map.transitions.find(({ id }) => id === "ledge-ramp");
+  if (deck?.footprint.kind !== "rect" || ramp?.area.kind !== "rect") {
+    throw new Error(`${map.id}: no ledge and ledge-ramp for the high ground`);
   }
-  const { x, y, width, height } = stairs.area;
+  const { x, y, width, height } = ramp.area;
   const middle = vec2(x + width / 2, y + height / 2);
-  // `uphill` is the way the stairs climb: the top is that way, the foot the other.
-  const along = { n: vec2(0, -1), s: vec2(0, 1), e: vec2(1, 0), w: vec2(-1, 0) }[stairs.uphill];
-  const half = Math.abs(along.x) * (width / 2) + Math.abs(along.y) * (height / 2) + PAST_THE_STAIRS;
+  // `uphill` is the way the ramp climbs: the top is that way, the foot the other.
+  const along = { n: vec2(0, -1), s: vec2(0, 1), e: vec2(1, 0), w: vec2(-1, 0) }[ramp.uphill];
+  const half = Math.abs(along.x) * (width / 2) + Math.abs(along.y) * (height / 2) + PAST_THE_RAMP;
+  const ledge = deck.footprint;
   return {
-    footprint: deck.footprint,
-    stairs: stairs.area,
-    upper: stairs.to,
-    lower: stairs.from,
+    footprint: ledge,
+    ramp: ramp.area,
+    upper: ramp.to,
+    lower: ramp.from,
     foot: vec2(middle.x - along.x * half, middle.y - along.y * half),
     top: vec2(middle.x + along.x * half, middle.y + along.y * half),
+    // The low entry runs from the ramp's south side to the deck's.
+    under: vec2(ledge.x + ledge.width / 2, (y + height + ledge.y + ledge.height) / 2),
   };
 })();
 
-/** The tutor at station 9 (#3323), stepped once a frame. */
-export interface LedgeTutor {
-  readonly step: () => void;
-}
-
 /**
- * Keeps the tutor beside the player at station 9: at the stairs' foot
- * until the player is on the ledge, up the stairs after them, and down
- * the stairs again once they are below. It never drops off the edge.
+ * The tutor at the high ground (#4591): straight in by the low entry, to
+ * wait under the deck's middle with the bow, off the ramp and out of the
+ * entry, so it blocks neither.
  */
-export function ledgeTutor(simulation: MatchSimulation): LedgeTutor {
-  const { upper, lower, foot, top } = LEDGE;
-  /** The layer the tutor is on its way to, and the waypoints left. */
-  let bound = lower;
-  let route: readonly { at: Vec2; layer: number }[] = [{ at: foot, layer: lower }];
-  const walk = (): void => {
-    const [next] = route;
-    if (next !== undefined) {
-      simulation.walkTo(TUTOR_ID, next.at, next.layer);
-    }
-  };
-  walk();
-  return {
-    step: () => {
-      const self = simulation.get(SELF_ID);
-      const tutor = simulation.get(TUTOR_ID);
-      if (self === undefined || tutor === undefined) {
-        return;
-      }
-      if (self.layer !== bound && (self.layer === upper || self.layer === lower)) {
-        bound = self.layer;
-        const beside = {
-          at: vec2(self.position.x + TUTOR_BESIDE_LEDGE, self.position.y),
-          layer: bound,
-        };
-        const stairs =
-          bound === upper
-            ? [
-                { at: foot, layer: lower },
-                { at: top, layer: upper },
-              ]
-            : [
-                { at: top, layer: upper },
-                { at: foot, layer: lower },
-              ];
-        route = tutor.layer === bound ? [beside] : [...stairs, beside];
-        walk();
-        return;
-      }
-      const [next] = route;
-      if (
-        next !== undefined &&
-        Math.hypot(tutor.position.x - next.at.x, tutor.position.y - next.at.y) <= WAYPOINT_REACH
-      ) {
-        route = route.slice(1);
-        walk();
-      }
-    },
-  };
+export function highTutor(simulation: MatchSimulation): void {
+  simulation.walkTo(TUTOR_ID, LEDGE.under, LEDGE.lower);
 }
 
 /** How far west of station 10's drawbridge (#4527) the pair end up, and the trail past it counts. */
@@ -768,7 +724,7 @@ export interface CanyonBridge {
   /** The ground, and the ledge's layer. */
   readonly lower: number;
   readonly upper: number;
-  /** On the ledge, at its end nearest the target: where the player shoots from. */
+  /** On the ledge, at its end nearest the target and in line with it: where the player shoots from. */
   readonly shootFrom: Vec2;
   /** The trail past the bridge: standing in it is being across. */
   readonly beyond: Shape;
@@ -782,7 +738,16 @@ export const BRIDGE: CanyonBridge = ((): CanyonBridge => {
   const gate = map.gates.findIndex(({ id }) => id === "drawbridge");
   const wall = map.gates[gate]?.wall;
   const opener = map.gates[gate]?.opener;
-  if (wall?.kind !== "rect" || opener?.kind !== "breakable" || LEDGE.footprint.kind !== "rect") {
+  const target =
+    opener?.kind === "breakable"
+      ? map.breakables?.find(({ id }) => id === opener.breakable)?.wall
+      : undefined;
+  if (
+    wall?.kind !== "rect" ||
+    opener?.kind !== "breakable" ||
+    target?.kind !== "rect" ||
+    LEDGE.footprint.kind !== "rect"
+  ) {
     throw new Error(`${map.id}: no drawbridge for station 10`);
   }
   const middle = wall.y + wall.height / 2;
@@ -793,7 +758,8 @@ export const BRIDGE: CanyonBridge = ((): CanyonBridge => {
     targetBreakable: opener.breakable,
     lower: wall.layer,
     upper: LEDGE.upper,
-    shootFrom: vec2(ledge.x + LEDGE_END, ledge.y + ledge.height / 2),
+    // In line with the target, not the wide deck's middle (#4591).
+    shootFrom: vec2(ledge.x + LEDGE_END, target.y + target.height / 2),
     beyond: {
       kind: "rect",
       x: wall.x - BEYOND_THE_BRIDGE,
@@ -836,7 +802,7 @@ export function bridgeTutor(simulation: MatchSimulation): BridgeTutor {
         simulation.inflict(TUTOR_ID, "blind", Number.POSITIVE_INFINITY);
         simulation.walkTo(
           TUTOR_ID,
-          vec2(BRIDGE.across.x, BRIDGE.across.y + TUTOR_BESIDE_LEDGE),
+          vec2(BRIDGE.across.x, BRIDGE.across.y + TUTOR_ACROSS),
           BRIDGE.lower,
         );
       }
