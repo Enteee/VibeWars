@@ -18,8 +18,8 @@ real HUD is the authority.
 - **The story.** The war is endless. The **tutor**, a teammate from that fight, comes to the
   player and says so, and that there must be a better way to fight. The way: a **teleporter**
   in the north, outside the first view. It drops the pair into the **tutorial world**, a misty
-  canyon with lava, where everything is learnt by doing. At the end a mist gate leads back to the
-  pair's own side and into the real fight. Name and profession of the tutor are an **open question
+  canyon with lava, where everything is learnt by doing. At the end a teleporter in a holy hall
+  leads back to the pair's own side and into the real fight. Name and profession of the tutor are an **open question
   for the operator review** (proposal: a Monk; no GW1 character names).
 - **Always.** A **Skip tutorial** button sits in a fixed corner on every station. Esc does not
   skip, because Esc means cancel in the game. Each station shows one short line and the key or
@@ -185,14 +185,18 @@ fails the tutorial: it hurts, the tutor jokes, the player walks on.
   or fall. A ranged player quick enough to strike both alone opens it too: the station teaches,
   it does not police (`statuesStation`).
 
-## The holy chamber
+## The holy hall
 
-- **Teach.** Enchantments keep you in the fight. Past the drawbridge, an 8×6 sandstone chamber
-  opens south of the trail: fallen soldiers on its floor, one warm light, a relic on a plinth
-  by the door and a shrine at the back. A ghostly hero (scenery, not a combatant) stands by the
-  shrine. Once the player is within 180 of him, in at the door, he says: "Bring the relic to the shrine, traveller, and receive the Blessing of the shrine."
+- **Teach.** Enchantments keep you in the fight. Through the statue door lies the holy hall
+  (#4586), 1500 × 800, warm sandstone between two rows of pillars, fallen soldiers in its aisle.
+  The relic, the Relic Run reliquary, lies on the floor just in from the door, and the ghostly
+  hero stands beside it: a Heroes' Ascent Ghostly Hero in the match, on the player's team, so
+  neither the player nor anyone else fights him. The shrine stands at the hall's far west end.
+  Once the player is within 180 of him, he says: "Bring the relic to the shrine, traveller, and
+  receive the Blessing of the shrine."
 - **Do.** Walk over the relic to pick it up; it rides on the player's back. Only the player
-  can carry it, and it cannot be dropped. Walk onto the shrine with it; it sits on the shrine.
+  can carry it, and it cannot be dropped. Carry it the hall's length and walk onto the shrine
+  with it; it sits on the shrine.
 - **Check.** The relic is on the shrine. The tutor says first: "You and I have the Blessing of
   the shrine: four enchantments each, and a new one whenever one ends."
 - **The Blessing of the shrine.** The player and the tutor each hold 4 different enchantments
@@ -200,77 +204,38 @@ fails the tutorial: it hurts, the tutor jokes, the player walks on.
   rank's duration, drawn from the session's seed. One that ends is replaced at once by a
   different one. A gold ring pulses under each blessed body (steady under reduced motion), and
   the effect tooltip names its source "Blessing of the shrine". It lasts the rest of the
-  tutorial: at the front (§14), every living member of the player's team holds it, a bot that
-  joins later included. A dead body holds none.
+  tutorial: at the front, every living member of the player's team holds it, a bot that joins
+  later included. A dead body holds none.
 
-## The back door
+## The lever
 
-- **Teach.** A lever can work more than one thing. Blessed, the tutor says: "A lever by the back
-  door. Pull it: our way on lies beyond." A gold-inlaid pale stone door stands in the chamber's
-  back wall, west of the shrine, and the lever beside it.
-- **Do.** Right click the lever and press Space (or right click it twice). The door sinks open in
-  0.8 s and the portal behind it lights up. Step into the portal.
-- **The dead rise.** As the door opens, a band of necromancer minions rises from the fallen on the
-  chamber's floor, once: a Flesh Golem, a Bone Fiend, a Bone Horror, a Vampiric Horror, two Bone
-  Minions, a Shambling Horror and a Jagged Horror. The tutor says: "The dead rise to fight with
-  us! They follow me, all the way to the front." They are on the player's team, nobody's
-  minions: they follow the tutor, fight what it fights or the nearest foe, and do not rot, since
-  no necromancer keeps them up. They can die; a Shambling Horror's Jagged Horror rises in its
-  place, on the same side. The lever pulled again shuts the door, and the tutor pulls it back
-  open: no more rise.
-- **Check.** The player came through the portal, at the top of the tunnel's west steps. The tutor
-  and the band follow through it, and the tutor says: "One lever, a door and a portal. Look for
-  what a lever works." The band still standing as the pair leave the canyon goes to the front
-  (§14), behind the tutor, blessed like the rest of the team.
+- **Teach.** A lever can be hidden, and can work a teleporter. Blessed, the ghost runs to a
+  lever by the hall's north wall near the shrine, hidden until he stands beside it; it shows,
+  and he says: "Pull the lever to return to the battle." A teleporter stands dark in the hall's
+  far south-west corner from the start, and takes nobody until the lever is pulled.
+- **Do.** Right click the lever and press Space (or right click it twice). The teleporter
+  lights up. Step into it.
+- **The dead rise.** As the teleporter comes on, a band of necromancer minions rises from the
+  fallen on the hall's floor, once: a Flesh Golem, a Bone Fiend, a Bone Horror, a Vampiric
+  Horror, two Bone Minions, a Shambling Horror and a Jagged Horror (under reduced motion they
+  are simply there). The tutor says: "The dead rise to fight with us! They follow me, all the
+  way to the front." They are on the player's team, nobody's minions: they follow the tutor,
+  fight what it fights or the nearest foe, and do not rot, since no necromancer keeps them up.
+  They can die; a Shambling Horror's Jagged Horror rises in its place, on the same side. The
+  tutor walks into the teleporter, the band at its heels. The lever pulled again turns the
+  teleporter off, and the tutor, still in the hall, pulls it back on: no more rise.
+- **Check.** The player came through the teleporter, before the tutor or after it. The tutor
+  says: "A hidden lever, and a way back. Look for what a lever works." The session goes
+  straight to the front, the tutor and the band still standing with the player, blessed like
+  the rest of the team.
 
-## 11. Through the tunnel
+## Back to the front
 
-![Station 11: a tunnel under the rock, a dotted path in](img/11-tunnel.png)
+![The pair emerges at their own spawn, the fight ahead](img/14-front.png)
 
-- **Teach.** A tunnel is a path under the rock, out of sight of whoever is above. Lava runs
-  along the north side of its floor (#4555), and the tutor says: "Through the tunnel. Mind the
-  lava."
-- **Do.** Walk through the tunnel without leaving it, along the lane the lava leaves.
-- **Check.** The player came out the far side. The lava is a standing `molten` zone that burns
-  like any other, and the tunnel is a layer under the rock.
-
-## 12. Call a target
-
-![Station 12: a rat called, the party window with the tutor](img/12-call.png)
-
-- **Teach.** Wheel-click a foe to call it for the team (the tutor attacks it). Clicking the
-  target bar calls the current target. **T** targets the team's called foe.
-- **Do.** Call one of two rats.
-- **Check.** A call happened and the tutor attacked that rat.
-- **HUD.** The party window (the tutor's health there).
-
-## 13. Ping the way
-
-There is no station 10 (the ramp to a high deck went with the merge of the two canyon maps, #3792):
-the stations keep their numbers, and the canyon has stations 4–9 and 11–14, thirteen in all
-with the battlefield's three.
-
-![Station 13: a two-arm junction, a ping on one arm, the compass](img/13-junction.png)
-
-- At a **junction round a rock island** the trail splits into a north and a south arm, each a
-  short detour, rejoining at a mark further on. The tutor: "Left or right? You call it."
-- **Teach.** Wheel-click the ground, or click the **compass**, to ping. Dragging on the compass
-  draws a line.
-- **Do.** Ping the arm you pick.
-- **Check.** A ping on an arm, the tutor says "On my way. Meet me where the paths join." once
-  and walks that arm; the hint is not said again on the way. The player reaches the rejoin mark
-  (`site-13r`) by either arm. The player may walk the other one. A ping on neither arm, or walking
-  on unpinged, gets the hint once each. A small bay off the south arm holds a parasol and a deck
-  chair, and the tutor says "Nice view." as it passes: scenery, not a wrong way.
-- **HUD.** The compass.
-
-## 14. Back to the front
-
-![Station 14: the pair emerges at their own spawn, the fight ahead](img/14-front.png)
-
-- The mist gate at the canyon's east end (the same single map) opens on the pair's own spawn, among their team. The tutor:
-  "Our team fights beyond the mist. Follow me." Through the gate: "Now they're in front of us. Charge!"
-  The player joins the background fight on the tutor's team (bots), now a normal bot match.
+- Out of the teleporter, a fresh match on the background fight's map opens on the pair's own
+  spawn, among their team. The player joins it on the tutor's team (bots), now a normal bot
+  match. No station runs there, and nothing is marked.
 - **The charge (#4580).** As the front opens, the tutor yells "CHAAAAARGE!" and storms toward
   the nearest foe, its band at its heels, then fights as its bot. The band arrives in rows
   behind the tutor, off the foes' side, never inside the pair: round it, they boxed it in.
@@ -279,7 +244,7 @@ with the battlefield's three.
 - **Out.** The tutorial is never offered again unless the record is cleared. **Options →
   Replay tutorial** is a proposal for the review.
 - **Down, not out** (resurrecting a fallen ally) was dropped from this storyboard; it can be
-  added to the canyon as a station before 14 if the operator wants it.
+  added to the canyon as a station before the lever if the operator wants it.
 
 ## 15. The menu quest
 

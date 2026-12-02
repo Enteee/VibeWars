@@ -7,7 +7,6 @@ import { KEYMAP_PRESETS } from "../input/keymap.js";
 import {
   CATCH_UP,
   DODGES_NEEDED,
-  backDoorStation,
   EFFECTS_MONITOR,
   TARGET_EFFECTS,
   MARK_REACH,
@@ -17,24 +16,19 @@ import {
   breakWallStation,
   bridgeStation,
   chamberStation,
-  callStation,
   climbStation,
   GHOST_SPEAKS,
   dodgeStation,
-  gateStation,
-  GATE_REACH,
   healStation,
+  leverStation,
   lookStation,
   partyRow,
-  pingBranch,
-  pingStation,
   ratsStation,
   statuesStation,
   washStation,
   NEAR_THE_POOL,
   skillSlot,
   stepInStation,
-  tunnelStation,
   walkStation,
   type Station,
   type TutorialView,
@@ -59,8 +53,9 @@ const view = (over: Partial<TutorialView> = {}): TutorialView => ({
   tutorInWater: false,
   relic: undefined,
   statueDoorOpen: false,
-  backDoorOpen: false,
-  throughPortal: false,
+  leverShown: false,
+  teleporterOn: false,
+  throughTeleporter: false,
   tutorHit: false,
   tutorTargeted: false,
   healedTutor: false,
@@ -76,9 +71,7 @@ const view = (over: Partial<TutorialView> = {}): TutorialView => ({
   extraRat: false,
   belowClicked: false,
   calledId: undefined,
-  hitByTutor: new Set<string>(),
   calledTargeted: false,
-  calledLost: false,
   lastPing: undefined,
   ...over,
 });
@@ -461,7 +454,7 @@ describe("climbStation (#3323)", () => {
   });
 });
 
-describe("chamberStation (#4553)", () => {
+describe("chamberStation (#4553, #4586)", () => {
   const SITE = {
     layer: 1,
     relic: vec2(2448, 2452),
@@ -472,7 +465,7 @@ describe("chamberStation (#4553)", () => {
 
   it("is done only once the relic is on the shrine", () => {
     const station = chamberStation(SITE);
-    expect(station.done(view({ relic: "plinth" }))).toBe(false);
+    expect(station.done(view({ relic: "floor" }))).toBe(false);
     expect(station.done(view({ relic: "carried", self: SITE.shrineAt }))).toBe(false);
     expect(station.done(view({ relic: "shrine" }))).toBe(true);
   });
@@ -482,7 +475,7 @@ describe("chamberStation (#4553)", () => {
     if (typeof station.highlight !== "function") {
       throw new Error("a chamber station's mark moves");
     }
-    expect(station.highlight(view({ relic: "plinth" }))).toEqual({
+    expect(station.highlight(view({ relic: "floor" }))).toEqual({
       kind: "ground",
       at: SITE.relic,
       layer: SITE.layer,
@@ -498,9 +491,9 @@ describe("chamberStation (#4553)", () => {
     const runner = createTutorialRunner([chamberStation(SITE)], () => KEYMAP_PRESETS.classic);
     const far = vec2(SITE.ghost.x, SITE.ghost.y - GHOST_SPEAKS - 1);
     const looks = [
-      { self: far, relic: "plinth" },
-      { self: BY_THE_GHOST, selfLayer: SITE.layer + 1, relic: "plinth" },
-      { self: BY_THE_GHOST, selfLayer: SITE.layer, relic: "plinth" },
+      { self: far, relic: "floor" },
+      { self: BY_THE_GHOST, selfLayer: SITE.layer + 1, relic: "floor" },
+      { self: BY_THE_GHOST, selfLayer: SITE.layer, relic: "floor" },
     ] as const;
     const said = looks.map((over, at) => runner.tick(view(over), at * ASIDE_MS));
     expect(said.map((beat) => beat.say?.key)).toEqual([
@@ -516,7 +509,7 @@ describe("chamberStation (#4553)", () => {
     const runner = createTutorialRunner([chamberStation(SITE)], () => KEYMAP_PRESETS.classic);
     const near = { self: BY_THE_GHOST, selfLayer: SITE.layer };
     const looks = [
-      { ...near, relic: "plinth" },
+      { ...near, relic: "floor" },
       { ...near, relic: "shrine" },
       { ...near, relic: "shrine" },
     ] as const;
@@ -624,58 +617,57 @@ describe("statuesStation (#4585)", () => {
   });
 });
 
-describe("backDoorStation (#4554)", () => {
-  const SITE = { layer: 1, lever: vec2(2418, 2530), portal: vec2(2440, 2676) } as const;
+describe("leverStation (#4586)", () => {
+  const SITE = { layer: 1, lever: vec2(1010, 1640), portal: vec2(960, 2320) } as const;
+  const shown = { leverShown: true };
+  const on = { leverShown: true, teleporterOn: true };
 
-  it("is done only once the player has come through the portal", () => {
-    const station = backDoorStation(SITE);
+  it("is done only once the player has come through the teleporter", () => {
+    const station = leverStation(SITE);
     expect(station.done(view({}))).toBe(false);
-    expect(station.done(view({ backDoorOpen: true }))).toBe(false);
-    expect(station.done(view({ backDoorOpen: true, self: SITE.portal }))).toBe(false);
-    expect(station.done(view({ backDoorOpen: true, throughPortal: true }))).toBe(true);
+    expect(station.done(view(on))).toBe(false);
+    expect(station.done(view({ ...on, self: SITE.portal }))).toBe(false);
+    expect(station.done(view({ ...on, throughTeleporter: true }))).toBe(true);
   });
 
-  it("marks the lever, then the portal once the door is open", () => {
-    const station = backDoorStation(SITE);
+  it("marks nothing while the lever is hidden, then the lever, then the teleporter once on", () => {
+    const station = leverStation(SITE);
     if (typeof station.highlight !== "function") {
-      throw new Error("a back door station's mark moves");
+      throw new Error("a lever station's mark moves");
     }
-    expect(station.highlight(view({}))).toEqual({ kind: "ground", at: SITE.lever, layer: 1 });
-    expect(station.highlight(view({ backDoorOpen: true }))).toEqual({
-      kind: "ground",
-      at: SITE.portal,
-      layer: 1,
-    });
+    expect(station.highlight(view({}))).toBeUndefined();
+    expect(station.highlight(view(shown))).toEqual({ kind: "ground", at: SITE.lever, layer: 1 });
+    expect(station.highlight(view(on))).toEqual({ kind: "ground", at: SITE.portal, layer: 1 });
   });
 
-  it("says the dead rise as the door opens, before the praise", () => {
-    const runner = createTutorialRunner([backDoorStation(SITE)], () => KEYMAP_PRESETS.classic);
-    const looks = [{}, { backDoorOpen: true }, { backDoorOpen: true, throughPortal: true }];
+  it("holds the ghost's line until the lever shows, says the dead rise as the teleporter comes on, then praises", () => {
+    const runner = createTutorialRunner([leverStation(SITE)], () => KEYMAP_PRESETS.classic);
+    const looks = [{}, shown, on, { ...on, throughTeleporter: true }];
     expect(looks.map((over, at) => runner.tick(view(over), at * ASIDE_MS).say?.key)).toEqual([
-      "tutorial.backdoor.intro",
-      "tutorial.backdoor.opened",
-      "tutorial.backdoor.praise",
+      undefined,
+      "tutorial.lever.intro",
+      "tutorial.lever.dead",
+      "tutorial.lever.praise",
     ]);
   });
 
-  it("says no lever hint once the door is open, while the player looks at the band", () => {
-    const runner = createTutorialRunner([backDoorStation(SITE)], () => KEYMAP_PRESETS.classic);
-    const open = { backDoorOpen: true };
+  it("says no lever hint once the teleporter is on, while the player looks at the band", () => {
+    const runner = createTutorialRunner([leverStation(SITE)], () => KEYMAP_PRESETS.classic);
     const looks: [Partial<TutorialView>, number][] = [
-      [{}, 0],
-      [{}, HINT_REPEAT_MS],
-      [open, HINT_REPEAT_MS + 1_000],
-      [open, HINT_REPEAT_MS * 3],
-      [open, HINT_REPEAT_MS * 5],
-      [{ ...open, throughPortal: true }, HINT_REPEAT_MS * 6],
+      [shown, 0],
+      [shown, HINT_REPEAT_MS],
+      [on, HINT_REPEAT_MS + 1_000],
+      [on, HINT_REPEAT_MS * 3],
+      [on, HINT_REPEAT_MS * 5],
+      [{ ...on, throughTeleporter: true }, HINT_REPEAT_MS * 6],
     ];
     expect(looks.map(([over, at]) => runner.tick(view(over), at).say?.key)).toEqual([
-      "tutorial.backdoor.intro",
-      "tutorial.backdoor.hint",
-      "tutorial.backdoor.opened",
+      "tutorial.lever.intro",
+      "tutorial.lever.hint",
+      "tutorial.lever.dead",
       undefined,
       undefined,
-      "tutorial.backdoor.praise",
+      "tutorial.lever.praise",
     ]);
   });
 });
@@ -767,248 +759,9 @@ describe("bridgeStation (#4527)", () => {
   });
 });
 
-describe("tunnelStation (#3326)", () => {
-  const TUNNEL = { kind: "rect", x: 2080, y: 450, width: 720, height: 500 } as const;
-  const UNDER = 0;
-  const ABOVE = 1;
-  const MARK = vec2(3240, 700);
-  const tunnel = () => tunnelStation(TUNNEL, UNDER, ABOVE, MARK);
-  const WEST_UNDER = { self: vec2(2200, 700), selfLayer: UNDER };
-  const EAST_UNDER = { self: vec2(2700, 700), selfLayer: UNDER };
-  const WEST_OVER = { self: vec2(2200, 700), selfLayer: ABOVE };
-  const EAST_OVER = { self: vec2(2700, 700), selfLayer: ABOVE };
-  const BEFORE = { self: vec2(1500, 700), selfLayer: ABOVE };
-  const ON_MARK = { self: MARK, selfLayer: ABOVE };
-
-  it("is done on the mark after both halves underground, then not before", () => {
-    const station = tunnel();
-    expect(station.done(view(ON_MARK))).toBe(false);
-    expect(station.done(view(WEST_UNDER))).toBe(false);
-    expect(station.done(view(EAST_UNDER))).toBe(false);
-    expect(station.done(view(ON_MARK))).toBe(true);
-  });
-
-  it("is done from the east mouth first too", () => {
-    const station = tunnel();
-    for (const over of [EAST_UNDER, WEST_UNDER]) {
-      station.done(view(over));
-    }
-    expect(station.done(view(ON_MARK))).toBe(true);
-  });
-
-  it("is not done over the top to the mark", () => {
-    const station = tunnel();
-    for (const over of [BEFORE, WEST_OVER, EAST_OVER]) {
-      station.done(view(over));
-    }
-    expect(station.done(view(ON_MARK))).toBe(false);
-  });
-
-  it("keeps the west half once walked, but wants the east half underground", () => {
-    const station = tunnel();
-    for (const over of [WEST_UNDER, WEST_OVER, EAST_OVER]) {
-      station.done(view(over));
-    }
-    expect(station.done(view(ON_MARK))).toBe(false);
-    station.done(view(EAST_UNDER));
-    expect(station.done(view(ON_MARK))).toBe(true);
-  });
-
-  it("marks the east mouth's top on the ground's layer", () => {
-    expect(tunnel().highlight).toEqual({ kind: "ground", at: MARK, layer: ABOVE });
-  });
-});
-
-describe("callStation (#3331)", () => {
-  const RAT = "tutorial-call-rat-1";
-  const OTHER = "tutorial-call-rat-2";
-
-  it("is not done with a call the tutor has not struck, nor a strike on a rat not called", () => {
-    const station = callStation();
-    expect(station.done(view({ calledId: RAT }))).toBe(false);
-    expect(station.done(view({ calledId: OTHER, hitByTutor: new Set([RAT]) }))).toBe(false);
-    expect(station.done(view({ hitByTutor: new Set([RAT]) }))).toBe(false);
-  });
-
-  it("is done once the tutor has struck the rat called, and stays done", () => {
-    const station = callStation();
-    expect(station.done(view({ calledId: RAT, hitByTutor: new Set([RAT]) }))).toBe(true);
-    expect(station.done(view())).toBe(true);
-  });
-
-  it("is not done by a call on the tutor", () => {
-    expect(callStation().done(view({ calledId: "tutorial-tutor" }))).toBe(false);
-  });
-
-  it("lights the target bar, which its lines name (#3884)", () => {
-    expect(callStation().highlight).toEqual({ kind: "hud", element: ".hud-target" });
-  });
-
-  it("says T finds the call once, the first time the player uses it", () => {
-    const runner = createTutorialRunner([callStation()], () => KEYMAP_PRESETS.classic);
-    const looks = [
-      {},
-      { calledId: RAT, calledTargeted: true },
-      { calledId: RAT, calledTargeted: true },
-    ];
-    expect(looks.map((over, at) => runner.tick(view(over), at * ASIDE_MS))).toMatchObject([
-      { say: { key: "tutorial.call.intro" } },
-      { say: { key: "tutorial.call.t", keys: ["T"] } },
-      { say: undefined },
-    ]);
-  });
-
-  it("says call the other once, when the rat called died before the tutor struck it", () => {
-    const runner = createTutorialRunner([callStation()], () => KEYMAP_PRESETS.classic);
-    const looks = [
-      {},
-      { calledLost: true },
-      { calledLost: true },
-      { calledId: OTHER, calledLost: true, hitByTutor: new Set([OTHER]) },
-    ];
-    expect(looks.map((over, at) => runner.tick(view(over), at * ASIDE_MS).say?.key)).toEqual([
-      "tutorial.call.intro",
-      "tutorial.call.other",
-      undefined,
-      "tutorial.call.praise",
-    ]);
-  });
-});
-
-describe("pingStation (#3332, #3792)", () => {
-  // As on the canyon: two arms round an island east of the fork, rejoining past it, a bay south.
-  const JUNCTION = {
-    fork: vec2(0, 0),
-    layer: GROUND,
-    north: vec2(550, -285),
-    south: vec2(550, 285),
-    rejoin: vec2(1250, 0),
-    bay: vec2(620, 480),
-  };
-  const station = (): ReturnType<typeof pingStation> => pingStation(JUNCTION);
-  const ON_NORTH = vec2(520, -260);
-  const ON_SOUTH = vec2(560, 300);
-  const ON_REJOIN = { self: JUNCTION.rejoin };
-
-  it("calls the arm whose mark a ping is nearer, and neither from behind the fork or at the rejoin", () => {
-    const { fork, north, south, rejoin } = JUNCTION;
-    expect(pingBranch(ON_NORTH, fork, north, south)).toBe("north");
-    expect(pingBranch(vec2(200, -60), fork, north, south)).toBe("north");
-    expect(pingBranch(ON_SOUTH, fork, north, south)).toBe("south");
-    expect(pingBranch(vec2(-300, 0), fork, north, south)).toBeUndefined();
-    expect(pingBranch(rejoin, fork, north, south)).toBeUndefined();
-  });
-
-  it("lights the compass, with the fork marked beside it until an arm is called, then the rejoin", () => {
-    const ping = station();
-    expect(ping.highlight).toEqual({ kind: "hud", element: ".compass" });
-    expect(ping.mark?.(view())).toEqual(JUNCTION.fork);
-    ping.done(view({ lastPing: ON_SOUTH }));
-    expect(ping.mark?.(view())).toEqual(JUNCTION.rejoin);
-  });
-
-  it("is done on the rejoin by either arm once one is called, and not before", () => {
-    for (const arm of [ON_NORTH, ON_SOUTH]) {
-      const ping = station();
-      expect(ping.done(view(ON_REJOIN))).toBe(false);
-      expect(ping.done(view({ lastPing: arm }))).toBe(false);
-      expect(ping.done(view(ON_REJOIN))).toBe(true);
-      expect(ping.done(view({ ...ON_REJOIN, selfLayer: GROUND + 1 }))).toBe(false);
-    }
-  });
-
-  it("holds an arm's call through a later stray ping", () => {
-    const ping = station();
-    ping.done(view({ lastPing: ON_NORTH }));
-    expect(ping.done(view({ ...ON_REJOIN, lastPing: vec2(-300, 0) }))).toBe(true);
-  });
-
-  it("says its line on the view once, as the tutor passes the bay", () => {
-    const runner = createTutorialRunner([station()], () => KEYMAP_PRESETS.classic);
-    const looks: Partial<TutorialView>[] = [
-      {},
-      { lastPing: ON_SOUTH, tutor: vec2(200, 100) },
-      { lastPing: ON_SOUTH, tutor: JUNCTION.south },
-      { lastPing: ON_SOUTH, tutor: JUNCTION.south },
-    ];
-    expect(looks.map((over, at) => runner.tick(view(over), at * ASIDE_MS).say?.key)).toEqual([
-      "tutorial.ping.intro",
-      "tutorial.ping.called",
-      "tutorial.ping.view",
-      undefined,
-    ]);
-  });
-
-  it("says the call was heard once, then no hint on the walk to the rejoin", () => {
-    const runner = createTutorialRunner([station()], () => KEYMAP_PRESETS.classic);
-    const said: (string | undefined)[] = [runner.tick(view(), 0).say?.key];
-    // Called at 1 s, then 30 s on the north arm, a look a second, nowhere near the rejoin.
-    for (let at = 1; at <= 31; at += 1) {
-      said.push(runner.tick(view({ lastPing: ON_NORTH, self: ON_NORTH }), at * 1000).say?.key);
-    }
-    expect(31_000).toBeGreaterThan(HINT_REPEAT_MS * 2);
-    expect(said.filter((key) => key !== undefined)).toEqual([
-      "tutorial.ping.intro",
-      "tutorial.ping.called",
-    ]);
-  });
-
-  it("counts a ping far from both arms for neither, and says the hint once for it", () => {
-    const ping = station();
-    const runner = createTutorialRunner([ping], () => KEYMAP_PRESETS.classic);
-    const far = vec2(-300, 0);
-    const looks: Partial<TutorialView>[] = [{}, { lastPing: far }, { lastPing: far }];
-    expect(looks.map((over, at) => runner.tick(view(over), at * ASIDE_MS).say?.key)).toEqual([
-      "tutorial.ping.intro",
-      "tutorial.ping.hint",
-      undefined,
-    ]);
-    expect(ping.done(view({ ...ON_REJOIN, lastPing: far }))).toBe(false);
-  });
-
-  it("says the hint once when the player walks on east unpinged, and waits", () => {
-    const ping = station();
-    const runner = createTutorialRunner([ping], () => KEYMAP_PRESETS.classic);
-    const past = { self: vec2(JUNCTION.fork.x + 350, 0) };
-    const looks: Partial<TutorialView>[] = [{}, past, past];
-    expect(looks.map((over, at) => runner.tick(view(over), at * ASIDE_MS).say?.key)).toEqual([
-      "tutorial.ping.intro",
-      "tutorial.ping.hint",
-      undefined,
-    ]);
-    expect(ping.done(view(ON_REJOIN))).toBe(false);
-  });
-});
-
-describe("gateStation (#3334)", () => {
-  const GATE = vec2(7600, 700);
-  const LAYER = 1;
-
-  it("is done in the gate, within GATE_REACH, and not beyond", () => {
-    const station = gateStation(GATE, LAYER);
-    const at = (self: Vec2, selfLayer = LAYER): boolean => station.done(view({ self, selfLayer }));
-    expect(at(vec2(GATE.x - GATE_REACH, GATE.y))).toBe(true);
-    expect(at(vec2(GATE.x, GATE.y + GATE_REACH + 1))).toBe(false);
-    expect(at(vec2(GATE.x - 400, GATE.y))).toBe(false);
-  });
-
-  it("is not done under the gate or over it, on another layer", () => {
-    const station = gateStation(GATE, LAYER);
-    expect(station.done(view({ self: GATE, selfLayer: LAYER - 1 }))).toBe(false);
-    expect(station.done(view({ self: GATE, selfLayer: LAYER + 1 }))).toBe(false);
-  });
-
-  it("points at the gate, in the canyon", () => {
-    const station = gateStation(GATE, LAYER);
-    expect(station.highlight).toEqual({ kind: "ground", at: GATE, layer: LAYER });
-    expect(station.world).toBe("canyon");
-  });
-});
-
 describe("a station whose how line names the target bar lights it (#3884)", () => {
   const box = { kind: "rect", x: 0, y: 0, width: 100, height: 100 } as const;
   const at = vec2(0, 0);
-  const junction = { fork: at, layer: GROUND, north: at, south: at, rejoin: at, bay: at };
   const stations = [
     walkStation(at, GROUND),
     lookStation(at),
@@ -1019,11 +772,8 @@ describe("a station whose how line names the target bar lights it (#3884)", () =
     badGroundStation(box, GROUND),
     ratsStation(at, { runner: "rat-1", big: "rat-2" }, houseBuild(PLAYER_PROFESSION).skillBar),
     climbStation(box, box, 2, 1),
-    tunnelStation(box, 0, 1, at),
-    callStation(),
     statuesStation({ statues: [] }),
-    pingStation(junction),
-    gateStation(at, GROUND),
+    leverStation({ layer: GROUND, lever: at, portal: at }),
   ];
   /** Its how line, on a desktop or by touch, names the target bar. */
   const namesTargetBar = (station: Station): boolean =>
@@ -1033,8 +783,8 @@ describe("a station whose how line names the target bar lights it (#3884)", () =
     });
   const naming = stations.filter(namesTargetBar);
 
-  it("finds the call station's lines", () => {
-    expect(naming.map((station) => station.id)).toContain("call");
+  it("finds the statue door's lines", () => {
+    expect(naming.map((station) => station.id)).toContain("statues");
   });
 
   it.each(naming)("$id", (station) => {

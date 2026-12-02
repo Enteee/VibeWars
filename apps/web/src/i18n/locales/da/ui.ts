@@ -1584,7 +1584,7 @@ export default {
   "tutorial.chamber.blessed":
     "Du og jeg har Helligdommens velsignelse: fire fortryllelser hver, og en ny, hver gang en slutter.",
   "tutorial.chamber.hint":
-    "Tag relikvien fra dens sokkel ved døren, og bær den hen til helligdommen.",
+    "Saml relikvien op ved spøgelset, og bær den hen til helligdommen i den fjerne ende af hallen.",
   "tutorial.chamber.how":
     "Gå hen over relikvien for at samle den op, og gå så ind på helligdommen med den.",
   "tutorial.chamber.intro":
@@ -1592,19 +1592,12 @@ export default {
   "tutorial.chamber.praise":
     "Fortryllelser holder dig i kampen. Hold også øje med dem på dine allierede.",
   "tutorial.chamber.source": "Helligdommens velsignelse",
-  "tutorial.backdoor.hint": "Håndtaget er ved bagvæggen. Træk i det, og gå igennem.",
-  "tutorial.backdoor.how":
+  "tutorial.lever.hint": "Træk i håndtaget ved nordvæggen, og træd så ind i teleporten.",
+  "tutorial.lever.how":
     "Højreklik på håndtaget, og tryk så {keys}, eller højreklik på det to gange.",
-  "tutorial.backdoor.intro": "Et håndtag ved bagdøren. Træk i det: vores vej går videre bagved.",
-  "tutorial.backdoor.opened":
-    "De døde rejser sig for at kæmpe med os! De følger mig helt til fronten.",
-  "tutorial.backdoor.praise": "Ét håndtag, en dør og en portal. Se efter, hvad et håndtag styrer.",
-  "tutorial.call.hint": "Kald en rotte, så slår jeg den.",
-  "tutorial.call.how":
-    "Klik med hjulet på en rotte, eller klik på målbjælken, for at kalde den. {keys} sigter på det, dit hold har kaldt.",
-  "tutorial.call.intro": "To rotter. Du vælger, jeg slår. Kald én.",
-  "tutorial.call.other": "Kald den anden.",
-  "tutorial.call.praise": "Kald det, og holdet slår det samme.",
+  "tutorial.lever.intro": "Spøgelset taler: »Træk i håndtaget for at vende tilbage til slaget.«",
+  "tutorial.lever.dead": "De døde rejser sig for at kæmpe med os! De følger mig helt til fronten.",
+  "tutorial.lever.praise": "Et skjult håndtag og en vej tilbage. Se efter, hvad et håndtag styrer.",
   "tutorial.call.t": "Sådan. {keys} finder det kaldte mål.",
   "tutorial.climb.hint": "Op på afsatsen, og så ned på jorden under den.",
   "tutorial.climb.how":
@@ -1710,10 +1703,6 @@ export default {
     "Gem dit hold. Gem gemmer det altid, og tippet nævner alt, der stadig forhindrer, at holdet kan spilles.",
   "tutorial.menu.team.saveDone": "Gem",
   "tutorial.menu.team.title": "Byg et hold for at få succes.",
-  "tutorial.gate.hint": "Ind i tågen, efter mig.",
-  "tutorial.gate.how": "Venstreklik på jorden, eller gå med {keys}.",
-  "tutorial.gate.intro": "Vores hold kæmper på den anden side af tågen. Følg mig.",
-  "tutorial.gate.praise": "Nu er de foran os. Angrib!",
   "tutorial.heal.energy": "Den blå bjælke er energi. Evner bruger den.",
   "tutorial.heal.hint": "Klik først på mit navn i gruppelisten.",
   "tutorial.heal.how": "Klik på mit navn i gruppelisten, og tryk så {keys}.",
@@ -1727,13 +1716,8 @@ export default {
   "tutorial.look.praise": "Der er den! Vores vej uden om kampen.",
   "tutorial.offer": "Ny her? Din læremester viser dig det grundlæggende.",
   "tutorial.offerTitle": "Første gang?",
-  "tutorial.ping.called": "Jeg går nu. Vi mødes, hvor stierne løber sammen.",
-  "tutorial.ping.hint": "Ping den vej, du vil gå.",
   "tutorial.ping.how":
     "Klik med hjulet på jorden, klik på kompasset, eller træk på kompasset for at tegne en linje.",
-  "tutorial.ping.intro": "Venstre eller højre? Du bestemmer.",
-  "tutorial.ping.praise": "Godt valgt. Videre.",
-  "tutorial.ping.view": "Flot udsigt.",
   "tutorial.rats.again": "Prøv en anden færdighed på den her.",
   "tutorial.rats.big": "En stor. Slå den, til {bash} lyser op, slå den så omkuld og brug {crush}.",
   "tutorial.rats.hint": "Brug to forskellige færdigheder på rotterne.",
@@ -1753,12 +1737,11 @@ export default {
   "tutorial.stepIn.how": "Venstreklik på pladen, eller gå med {keys}.",
   "tutorial.stepIn.intro": "Kom, ind i teleporten med mig!",
   "tutorial.stepIn.praise": "Sammen. Hold vejret.",
-  "tutorial.touch.backdoorHow": "Tryk på håndtaget, og tryk igen for at trække i det.",
+  "tutorial.touch.leverHow": "Tryk på håndtaget, og tryk igen for at trække i det.",
   "tutorial.touch.bridgeHow":
     "Tryk på våbensæt 2 til venstre for dine evner, og tryk så to gange på målet.",
   "tutorial.touch.bridgeIntro":
     "Broen er hejst. Klatr op på afsatsen og tryk på våbensæt 2 for din bue.",
-  "tutorial.touch.callHow": "Tryk på en rotte, og så på målbjælken for at kalde den.",
   "tutorial.touch.callT": "Sådan. Nu er du på det kaldte mål.",
   "tutorial.touch.climbHow": "Tryk, hvor du vil stå. Tryk og hold vælger jorden nedenunder.",
   "tutorial.touch.climbTip": "Tip: tryk og hold vælger jorden under en afsats.",
@@ -1771,15 +1754,10 @@ export default {
   "tutorial.touch.pingHow": "Tryk på kompasset, eller træk på det for at tegne en linje.",
   "tutorial.touch.ratsHow": "Tryk på en rotte for at vælge den.",
   "tutorial.touch.statuesHow": "Tryk på en statue og så på målbjælken for at kalde den.",
-  "tutorial.touch.tunnelHow": "Tryk på trinene ned, så på mærket bag den anden ende.",
   "tutorial.touch.walk": "Tryk på jorden for at gå derhen.",
   "tutorial.touch.wallHint": "Tryk først på muren, og slå den så.",
   "tutorial.touch.wallHow": "Tryk på muren, og tryk igen for at slå den.",
   "tutorial.touch.wallIntro": "En mur spærrer stien. Tryk på den, og slå så.",
-  "tutorial.tunnel.hint": "Ned ad trinene, gennem tunnelen, hen til mærket. Hold dig fra lavaen.",
-  "tutorial.tunnel.how": "Klik på trinene ned, så på mærket bag den anden ende.",
-  "tutorial.tunnel.intro": "Gennem tunnelen. Pas på lavaen.",
-  "tutorial.tunnel.praise": "Tunneler skjuler dig for dem ovenover, og lavaen bliver nedenunder.",
   "tutorial.tutor": "Læremester",
   "tutorial.walk.hint": "Herovre! Træd ind på det glødende mærke.",
   "tutorial.walk.how": "Venstreklik på jorden, eller gå med {keys}.",

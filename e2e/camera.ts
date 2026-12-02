@@ -2,6 +2,8 @@ import { expect, type Locator } from "@playwright/test";
 
 /** World units to screen, through the arena's follow camera as it stands. */
 export interface Projection {
+  /** The world point at the canvas centre, as it was read. */
+  readonly camera: { readonly x: number; readonly y: number };
   /** CSS px per world unit. */
   readonly zoom: number;
   /** A world point on the canvas, canvas px: for `click({ position })`. */
@@ -30,6 +32,7 @@ export async function projection(stage: Locator, canvas: Locator): Promise<Proje
     y: box.height / 2 + (world.y - cy) * zoom,
   });
   return {
+    camera: { x: cx, y: cy },
     zoom,
     onCanvas,
     onPage(world) {

@@ -18,7 +18,8 @@ import { pickSurface } from "../render/layer-surfaces.js";
 import { describeOutcome, scoreboardParts } from "../ui/hud.js";
 import { splashGraph, splashSpawn } from "../ui/splash-fight.js";
 
-import { BAND } from "./minion-band.js";
+import { LEVER, canyonWorld, leverStart, leverTutor, teleporterOn } from "./canyon-world.js";
+import { BAND, bandSurvivors } from "./minion-band.js";
 import { MARK_REACH } from "./stations.js";
 import { teleporterReach } from "./tutorial-start.js";
 import {
@@ -460,6 +461,36 @@ describe("frontWorld (#3334)", () => {
         );
         expect(apart, `${minion.id} from ${one.id}`).toBeGreaterThan(24);
       }
+    }
+  });
+
+  it("receives the band still standing as the player leaves the hall's teleporter (#4586)", () => {
+    const build = tutorialPlayerBuild();
+    const { simulation: canyon } = canyonWorld("survivors", build, build, leverStart());
+    const hall = leverTutor(canyon);
+    for (let elapsed = 0; elapsed < 30 && !teleporterOn(canyon); elapsed += TICK) {
+      canyon.step(TICK);
+      hall.step();
+      canyon.requestAttack(SELF_ID, LEVER.leverTargetId);
+    }
+    canyon.step(TICK);
+    hall.step();
+    // Two of the band fall before the player is through.
+    for (const id of ["band/0", "band/7"]) {
+      const minion = canyon.get(id);
+      if (minion === undefined) {
+        throw new Error(`no ${id} risen`);
+      }
+      minion.combatant.dead = true;
+    }
+    const survivors = bandSurvivors(canyon, TUTOR_ID);
+    expect(survivors).toEqual(BAND.slice(1, 7));
+    const { simulation } = frontWorld("survivors", "arena-canyon", 4, build, build, survivors);
+    const band = [...simulation.participants()].filter(({ id }) => id.startsWith("band/"));
+    expect(band.map(({ creature }) => creature?.look)).toEqual(survivors);
+    for (const { combatant, creature } of band) {
+      expect(combatant.team).toBe(0);
+      expect(creature?.leaderId).toBe(TUTOR_ID);
     }
   });
 

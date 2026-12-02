@@ -279,58 +279,6 @@ add(
 );
 
 add(
-  "11-tunnel",
-  "11 Through the tunnel",
-  "Through the tunnel, round the lava on its floor.",
-  canyon() +
-    `<path d="M520,180 h200 v200 h-200 Z" fill="${ROCK}" stroke="${INK}" stroke-width="3"/><path d="M550,380 v-120 a70,70 0 0 1 140,0 v120 Z" fill="#0b0f14" stroke="${INK}" stroke-width="3"/>` +
-    `<circle cx="620" cy="320" r="12" fill="#e8c27a" opacity=".8"/>` +
-    body(400, 330, FRIEND) +
-    tutor(450, 360) +
-    arrow(416, 330, 560, 330) +
-    `<path d="M556,276 C590,262 650,262 684,278 C660,300 600,302 556,292 Z" fill="#ff5a1f" stroke="#ffd23d" stroke-width="2.5"/><path d="M580,282 C610,274 640,276 662,282" stroke="#ffd23d" stroke-width="2" fill="none"/>` +
-    tag(660, 250, "lava") +
-    say("“Through the tunnel. Mind the lava.”") +
-    skip,
-);
-
-add(
-  "12-call",
-  "12 Call a target",
-  "Wheel-click a foe to call it.",
-  canyon() +
-    rat(620, 280) +
-    rat(700, 330) +
-    body(320, 320, FRIEND) +
-    tutor(380, 350) +
-    `<circle cx="620" cy="280" r="34" fill="none" stroke="${GLOW}" stroke-width="4"/><path d="M620,236 v-24 m-8,8 l8,-8 l8,8" stroke="${GLOW}" stroke-width="3" fill="none"/>` +
-    party(1) +
-    key(24, 424, "T") +
-    tag(62, 445, "targets the called foe", "start") +
-    say("“That one. Call it.”") +
-    skip,
-);
-
-add(
-  "13-junction",
-  "13 Ping the way",
-  "A junction round a rock island: wheel-click an arm to ping.",
-  canyon() +
-    `<path d="M300,330 L480,330 L560,230 L700,230 L780,330 L860,330 M480,330 L560,430 L700,430 L780,330" stroke="#4a3d36" stroke-width="60" fill="none" stroke-linejoin="round"/>` +
-    `<polygon points="560,330 600,290 660,290 700,330 660,370 600,370" fill="${ROCK}" stroke="${INK}" stroke-width="3"/>` +
-    `<path d="M300,330 L480,330 L560,230 L700,230 L780,330 L860,330 M480,330 L560,430 L700,430 L780,330" stroke="#6a5a4e" stroke-width="3" fill="none" stroke-dasharray="6 8"/>` +
-    `<circle cx="630" cy="230" r="16" fill="none" stroke="${GLOW}" stroke-width="4"/><circle cx="630" cy="230" r="30" fill="none" stroke="${GLOW}" stroke-width="2" opacity=".5"/>` +
-    tag(630, 190, "ping an arm") +
-    tag(700, 460, "the other arm rejoins") +
-    body(380, 330, FRIEND) +
-    tutor(430, 350) +
-    cursor(630, 230) +
-    `<circle cx="${W - 90}" cy="${H - 150}" r="60" fill="#0b0f14" opacity=".8" stroke="#7a8697" stroke-width="3"/><circle cx="${W - 70}" cy="${H - 175}" r="8" fill="none" stroke="${GLOW}" stroke-width="3"/>` +
-    say("“Left or right? You call it. Ping our way.”") +
-    skip,
-);
-
-add(
   "14-front",
   "14 Back to the front",
   "The canyon opens behind the lines. Follow the tutor.",

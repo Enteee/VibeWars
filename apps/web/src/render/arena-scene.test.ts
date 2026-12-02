@@ -350,7 +350,8 @@ describe("ArenaScene tunnel cutaway (#3272)", () => {
   });
 
   it("fades the wall over a tunnel, not its cover, while Alt shows its outline from outside (#4544)", () => {
-    const { structure } = mapStructure("tutorial-canyon");
+    // Any map with a tunnel: the walls over it are the scene's to say (#4586).
+    const { structure } = mapStructure("arena-long-hall");
     const fading = (): { alpha: number; setAlpha(alpha: number): unknown } => ({
       alpha: 1,
       setAlpha(alpha: number) {
@@ -360,7 +361,7 @@ describe("ArenaScene tunnel cutaway (#3272)", () => {
     });
     const cover = { ground: fading(), seam: { ...fading(), visible: false }, grain: [fading()] };
     const [box, stone, deck, paving] = [fading(), fading(), fading(), fading()];
-    const self = { team: "self", position: { x: 2440, y: 1200 }, layer: structure.ground };
+    const self = { team: "self", position: { x: 2400, y: 600 }, layer: structure.ground };
     let altHeld = false;
     const scene = Object.assign(new ArenaScene(), {
       snapshot: { structure, actors: [self] },
@@ -374,7 +375,7 @@ describe("ArenaScene tunnel cutaway (#3272)", () => {
       reducedMotion: true,
     }) as unknown as { cutAwayTunnels(dt: number): void };
 
-    expect(structure.tunnels).toHaveLength(1);
+    expect(structure.tunnels.length).toBeGreaterThan(0);
     scene.cutAwayTunnels(0.016);
     expect([box.alpha, stone.alpha]).toEqual([1, 1]);
 
