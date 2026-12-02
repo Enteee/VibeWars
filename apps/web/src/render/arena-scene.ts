@@ -390,12 +390,7 @@ import {
   type BodyRespawn,
 } from "./body-reactions.js";
 import { lyingPose } from "./lying-pose.js";
-import {
-  mistGateCommands,
-  parasolCommands,
-  type PropCommand,
-  type TutorialProp,
-} from "./tutorial-props.js";
+import type { TutorialProp } from "./tutorial-props.js";
 import { blessingRingCommands, carriedRelicCommands, chamberCommands } from "./chamber-art.js";
 import { cullToView, StaticGraphicsCull, type Box } from "./graphics-cull.js";
 import { layerZoom, mapLayerChanged, type MapLayer } from "./map-layer.js";
@@ -3683,8 +3678,8 @@ export class ArenaScene extends Phaser.Scene {
 
   /**
    * The props (#3326) just over their layer's walls' depth, lit where they
-   * stand: a parasol (#3332), the mist gate (#3334) or the holy chamber
-   * (#4553) on the layer's ground, lifted by the layer's height. The
+   * stand: the holy chamber (#4553) on the layer's ground, lifted by the
+   * layer's height. The
    * blessing's ring lies under its body, unlit as a goal is; a carried
    * relic rides over its carrier's figure.
    */
@@ -3718,41 +3713,11 @@ export class ArenaScene extends Phaser.Scene {
         continue;
       }
       const tint = this.tintAt(prop.position, prop.layer);
-      if (prop.kind === "chamber" || prop.kind === "carried-relic") {
-        const art =
-          prop.kind === "chamber"
-            ? chamberCommands(prop, stone, this.now, this.reducedMotion)
-            : carriedRelicCommands(prop.position, stone);
-        paintDecor(g, art, tint, lift);
-        continue;
-      }
-      const lit = (colour: number): number =>
-        tint === undefined ? colour : multiplyColour(colour, tint);
-      const commands: readonly PropCommand[] =
-        prop.kind === "mist-gate"
-          ? mistGateCommands(prop.position, this.now, this.reducedMotion)
-          : parasolCommands(prop.position);
-      g.save();
-      g.translateCanvas(0, -lift);
-      for (const command of commands) {
-        switch (command.kind) {
-          case "shape":
-            g.fillStyle(lit(command.colour), command.alpha);
-            tracePath(g, command.outline);
-            g.fillPath();
-            break;
-          case "stroke":
-            g.lineStyle(command.width, lit(command.colour), 1);
-            tracePath(g, command.points, false);
-            g.strokePath();
-            break;
-          case "mist":
-            g.fillStyle(command.colour, command.alpha);
-            g.fillEllipse(command.at.x, command.at.y, command.width, command.height);
-            break;
-        }
-      }
-      g.restore();
+      const art =
+        prop.kind === "chamber"
+          ? chamberCommands(prop, stone, this.now, this.reducedMotion)
+          : carriedRelicCommands(prop.position, stone);
+      paintDecor(g, art, tint, lift);
     }
   }
 
