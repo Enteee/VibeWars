@@ -546,3 +546,50 @@ describe("a route that avoids bodies (#3702)", () => {
     expect(AVOID_COST).toBeGreaterThan(1);
   });
 });
+
+describe("reachableFrom (#4606)", () => {
+  // The ground parted by a wall the whole way down, its east strip reached
+  // only by a teleport, one way; a walled-off pocket; the deck's north
+  // edge a drop-off, one way down.
+  const DIVIDE = wall(rect(1300, -10, 8, 820));
+  const POCKET = wall(rect(100, 600, 150, 120));
+  const ACROSS: NavTeleport = {
+    from: 0,
+    area: rect(200, 100, 40, 40),
+    to: 0,
+    exit: vec2(1450, 400),
+  };
+  const NORTH: NavDropOff = {
+    layer: 1,
+    edge: { a: vec2(700, 300), b: vec2(900, 300) },
+    outward: vec2(0, -1),
+  };
+  const paths = createLayeredPathFinder(
+    graphs([...DIVIDE, ...POCKET]),
+    TRANSITIONS,
+    [ACROSS],
+    [NORTH],
+  );
+  const grid = [0, 1].flatMap((layer) =>
+    Array.from({ length: 32 }, (_, i) =>
+      Array.from({ length: 16 }, (_, j) => ({ point: vec2(25 + 50 * i, 25 + 50 * j), layer })),
+    ).flat(),
+  );
+
+  it.each([
+    { name: "the west ground", from: vec2(200, 200), layer: 0 },
+    { name: "the east strip, past the teleport", from: vec2(1450, 600), layer: 0 },
+    { name: "the deck", from: vec2(800, 400), layer: 1 },
+    { name: "inside the pocket", from: vec2(175, 660), layer: 0 },
+    { name: "a deck's edge, off its clearance", from: vec2(800, 302), layer: 1 },
+    { name: "off the deck", from: vec2(800, 150), layer: 1 },
+  ])("from $name, has a way exactly where find finds one", ({ from, layer }) => {
+    const reachable = paths.reachableFrom(from, layer);
+    const found = grid.map(
+      ({ point, layer: to }) => paths.find(from, layer, point, to) !== undefined,
+    );
+    expect(grid.map(({ point, layer: to }) => reachable.has(point, to))).toEqual(found);
+    // Neither everywhere nor nowhere: the grid tells the sides apart.
+    expect(new Set(found)).toEqual(new Set([true, false]));
+  });
+});

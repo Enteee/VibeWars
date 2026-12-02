@@ -25,6 +25,7 @@ vi.mock("../../pathing.js", async (importOriginal) => {
           FINDS.count += 1;
           return paths.find(...query);
         },
+        reachableFrom: (from, fromLayer) => paths.reachableFrom(from, fromLayer),
       };
     },
   };
@@ -235,8 +236,9 @@ describe("a follower a body holds up (#3702)", () => {
     });
 
     it("boxed in on the way for 3 s, gives that shrine up for the other", () => {
-      // Shrine A in a box whose one door a still pet plugs (a pet is no
-      // teammate a shrine is left to); shrine B in the open, farther.
+      // Shrine A in a box whose one door a pet plugs, pacing in it: busy,
+      // so never asked to make way (#4592), and no teammate a shrine is
+      // left to. Shrine B in the open, farther.
       const box = [
         ...rect(600, 50, 400, 10),
         ...rect(990, 50, 10, 500),
@@ -256,12 +258,153 @@ describe("a follower a body holds up (#3702)", () => {
         ],
         participants: [
           fighter("bot", 0, WARRIOR, vec2(450, 300)),
-          { ...pet("plug", "nobody", vec2(605, 300)), behaviour: { kind: "idle" } },
+          {
+            ...pet("plug", "nobody", vec2(605, 300)),
+            behaviour: {
+              kind: "patrol",
+              waypoints: [vec2(605, 290), vec2(605, 310)],
+              loop: true,
+            },
+          },
           foe(),
         ],
       });
       for (let t = 0; t < 12; t += DT) sim.step(DT);
       expect(distance(sim.get("bot")?.position ?? vec2(0, 0), vec2(100, 650))).toBeLessThan(150);
     });
+  });
+});
+
+describe("a walker a clump of bodies holds up (#4592)", () => {
+  /** A body standing still with nothing to do: a bot, so it may be asked to make way. */
+  const idle = (id: string, at: Vec2) => body(id, 0, at, { behaviour: { kind: "idle" } });
+  /** A body pacing a few units on the spot: busy, so it is never asked. */
+  const busy = (id: string, at: Vec2) =>
+    body(id, 0, at, {
+      behaviour: {
+        kind: "patrol",
+        waypoints: [vec2(at.x, at.y - 4), vec2(at.x, at.y + 4)],
+        loop: true,
+      },
+    });
+  /** Pet "a" heels east from x 300 to owner "oa" at x 900, past `blockers`, through `walls`. */
+  const heelPast = (blockers: readonly ParticipantSpec[], walls: readonly Segment[] = []) =>
+    new MatchSimulation({
+      seed: "jam",
+      ruleset: RULESET,
+      bounds: BOUNDS,
+      walls,
+      participants: [body("oa", 0, vec2(900, 300)), pet("a", "oa", vec2(300, 300)), ...blockers],
+    });
+  /** Seconds until pet "a" is past x = `x`, or `Infinity` past `seconds`. */
+  const past = (sim: MatchSimulation, x: number, seconds: number) => {
+    for (let t = 0; t < seconds; t += DT) {
+      if ((sim.get("a")?.position.x ?? 0) > x) {
+        return t;
+      }
+      sim.step(DT);
+    }
+    return Number.POSITIVE_INFINITY;
+  };
+  /**
+   * Eight still bodies in a pocket open to the pet, a hand's width
+   * apart: it walks in, and round any one of them is into the next.
+   */
+  const pocket = () => [
+    idle("c1", vec2(480, 255)),
+    idle("c2", vec2(480, 285)),
+    idle("c3", vec2(480, 315)),
+    idle("c4", vec2(480, 345)),
+    idle("c5", vec2(450, 255)),
+    idle("c6", vec2(450, 345)),
+    idle("c7", vec2(420, 255)),
+    idle("c8", vec2(420, 345)),
+  ];
+
+  it("walks out of a pocket of eight in the open and round it within 3 s, moving none", () => {
+    const sim = heelPast(pocket());
+    // Unhindered, 196 units at 180 a second: a little over a second.
+    expect(past(sim, 500, 6)).toBeLessThan(1.1 + 3);
+    for (const [id, at] of pocket().map((spec) => [spec.id, spec.spawn] as const)) {
+      expect(sim.get(id)?.position).toEqual(at);
+    }
+  });
+
+  it("walks round the pocket the same way every time", () => {
+    const run = () => {
+      const sim = heelPast(pocket());
+      for (let t = 0; t < 3; t += DT) sim.step(DT);
+      return ["a", "c1", "c2", "c3", "c4", "c5", "c6", "c7", "c8"].map(
+        (id) => sim.get(id)?.position,
+      );
+    };
+    expect(run()).toEqual(run());
+  });
+
+  it("asks an idle body in a corridor one body wide to step aside, and gets through", () => {
+    const sim = heelPast([idle("plug", vec2(500, 300))], corridor(32, 440, 560));
+    expect(past(sim, 600, 8)).toBeLessThan(8);
+    expect(sim.get("plug")?.position).not.toEqual(vec2(500, 300));
+  });
+
+  it("waits on a busy body in that corridor, standing, not pushing", () => {
+    const sim = heelPast([busy("plug", vec2(500, 300))], corridor(32, 440, 560));
+    // Up to the body, and held up by it.
+    expect(past(sim, 440, 4)).toBeLessThan(4);
+    for (let t = 0; t < 1; t += DT) sim.step(DT);
+    const seen: Vec2[] = [];
+    for (let t = 0; t < 2; t += DT) {
+      sim.step(DT);
+      seen.push(sim.get("a")?.position ?? vec2(0, 0));
+    }
+    const mean = vec2(
+      seen.reduce((sum, at) => sum + at.x, 0) / seen.length,
+      seen.reduce((sum, at) => sum + at.y, 0) / seen.length,
+    );
+    const spread = Math.max(...seen.map((at) => distance(at, mean)));
+    expect(spread).toBeLessThan(4);
+  });
+
+  it("never asks an idle foe to make way", () => {
+    const foe = body("foe", 1, vec2(500, 300), { behaviour: { kind: "idle" } });
+    const sim = heelPast([foe], corridor(32, 440, 560));
+    for (let t = 0; t < 6; t += DT) sim.step(DT);
+    expect(sim.get("foe")?.position).toEqual(vec2(500, 300));
+  });
+
+  it("never moves a player's body", () => {
+    const sim = heelPast([body("player", 0, vec2(500, 300))], corridor(32, 440, 560));
+    for (let t = 0; t < 6; t += DT) sim.step(DT);
+    expect(sim.get("player")?.position).toEqual(vec2(500, 300));
+  });
+
+  it("a bot spawned inside its own band of minions still reaches its foe (#4580)", () => {
+    const minion = (id: string, at: Vec2) => ({ ...pet(id, "tutor", at), team: 0 });
+    const band = [0, 1, 2, 3, 4, 5, 6, 7].map((index) => {
+      const angle = (index * Math.PI) / 4;
+      return minion(
+        `m${String(index)}`,
+        vec2(400 + 22 * Math.cos(angle), 400 + 22 * Math.sin(angle)),
+      );
+    });
+    const sim = new MatchSimulation({
+      seed: "jam",
+      ruleset: RULESET,
+      bounds: BOUNDS,
+      participants: [
+        fighter("tutor", 0, WARRIOR, vec2(400, 400)),
+        minion("inside", vec2(404, 404)),
+        ...band,
+        body("foe", 1, vec2(700, 400)),
+      ],
+    });
+    let reached = false;
+    for (let t = 0; t < 8 && !reached; t += DT) {
+      sim.step(DT);
+      reached =
+        distance(sim.get("tutor")?.position ?? vec2(0, 0), sim.get("foe")?.position ?? vec2(0, 0)) <
+        60;
+    }
+    expect(reached).toBe(true);
   });
 });
