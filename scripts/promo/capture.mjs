@@ -79,10 +79,21 @@ const towerMap = JSON.parse(
 );
 /** Broken Tower's gates, in the order the page's `gatesOpen` reports them (#4079). */
 const TOWER_GATES = /** @type {{ gates: GateDef[] }} */ (towerMap).gates;
-/** The seat an action shot takes: an Elementalist's, for a cast with something to see (#3982). */
-const CASTER_SEAT = /Elementalist|\(E\/|\/E\)/;
-/** The heal shot's seat: a Monk's, whose bar holds the heals (#4373). */
-const HEALER_SEAT = /Monk|\(Mo\/|\/Mo\)/;
+/**
+ * The seat an action shot takes, by the seats' labels; -1 for none: an
+ * Elementalist's, for a cast with something to see (#3982).
+ *
+ * @param {string[]} labels
+ */
+const CASTER_SEAT = (labels) => labels.findIndex((label) => /Elementalist|\(E\/|\/E\)/.test(label));
+/**
+ * The heal shot's seat: the last Monk's (#4373). A starter team lists its
+ * protection Monk (Mo/W, Mo/D, Mo/P) first, whose bar holds no heal that
+ * lands; the healer after it holds Healing Burst or Dwayna's Kiss.
+ *
+ * @param {string[]} labels
+ */
+const HEALER_SEAT = (labels) => labels.findLastIndex((label) => /Monk|\(Mo\/|\/Mo\)/.test(label));
 /** The wall time one try of a scene may take: 35 s of match time is about 7 min at 12x on a slow runner. */
 const TRY_WALL_MS = 8 * 60_000;
 /** The wall time all tries of one scene may take together. */
@@ -124,7 +135,7 @@ const castAll = async (page, stepper) => {
  * The action shots: the map, the seat taken, what the player presses
  * between waits (it says what it did, for the try's log), the event
  * that starts each, and whether the seat's bar can make it at all.
- * @type {Record<string, { map: string, seat: RegExp, play: typeof castAll, wanted: (event: Combat) => boolean, can: (bar: string[]) => boolean }>}
+ * @type {Record<string, { map: string, seat: typeof CASTER_SEAT, play: typeof castAll, wanted: (event: Combat) => boolean, can: (bar: string[]) => boolean }>}
  */
 const ACTIONS = {
   cast: {
@@ -507,9 +518,9 @@ class NoSeatError extends Error {}
  * @param {import("@playwright/test").Page} page
  * @param {string} mapId
  * @param {{ stepper: Stepper, name: string } | undefined} [stepped]
- * @param {RegExp} [seatLabel]  the seat to take, by its label; else the first
+ * @param {(labels: string[]) => number} [pickSeat]  the seat to take, by the seats' labels; else the first
  */
-async function startMatch(page, mapId, stepped, seatLabel) {
+async function startMatch(page, mapId, stepped, pickSeat) {
   const stopPump = stepped?.stepper.pump();
   step = "hosted game";
   await openRail(page, "Hosted Game");
@@ -524,17 +535,17 @@ async function startMatch(page, mapId, stepped, seatLabel) {
   await liveClick(page.getByText("8 members").first());
   await liveClick(page.locator(".team-lobby-proposals .play-card-open").first());
   step = "seat";
-  // A seat is a button labelled with its professions; `seatLabel` picks a caster's, else the first.
+  // A seat is a button labelled with its professions; `pickSeat` picks by them, else the first.
   const seats = page.locator("button:has(.team-lobby-seat-free)");
   const labels = await seats.evaluateAll((all) =>
     all.map((b) => b.getAttribute("aria-label") ?? ""),
   );
   console.log("seats:", JSON.stringify(labels));
-  const at = seatLabel === undefined ? 0 : labels.findIndex((label) => seatLabel.test(label));
+  const at = pickSeat === undefined ? 0 : pickSeat(labels);
   if (at < 0) {
     // Stop the pump first: once the caller closes the context its evaluate rejects, unhandled.
     await stopPump?.().catch(() => undefined);
-    throw new NoSeatError(`no seat matches ${String(seatLabel)} among ${JSON.stringify(labels)}`);
+    throw new NoSeatError(`no seat to take among ${JSON.stringify(labels)}`);
   }
   console.log("seat:", labels[at]);
   await liveClick(seats.nth(at));
