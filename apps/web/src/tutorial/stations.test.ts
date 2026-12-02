@@ -29,6 +29,7 @@ import {
   pingBranch,
   pingStation,
   ratsStation,
+  statuesStation,
   washStation,
   NEAR_THE_POOL,
   skillSlot,
@@ -57,6 +58,7 @@ const view = (over: Partial<TutorialView> = {}): TutorialView => ({
   tutorBlind: false,
   tutorInWater: false,
   relic: undefined,
+  statueDoorOpen: false,
   backDoorOpen: false,
   throughPortal: false,
   tutorHit: false,
@@ -68,6 +70,7 @@ const view = (over: Partial<TutorialView> = {}): TutorialView => ({
   ratsAlive: 0,
   skillsOnRats: new Set<string>(),
   selfTarget: undefined,
+  selfAttack: undefined,
   ratFled: false,
   bigRatDown: false,
   extraRat: false,
@@ -573,6 +576,54 @@ describe("washStation (#4584)", () => {
   });
 });
 
+describe("statuesStation (#4585)", () => {
+  const SHIELD = "breakable-statue-shield";
+  const SPEAR = "breakable-statue-spear";
+  const SITE = { statues: [SHIELD, SPEAR] };
+
+  it("is done only once the door is open", () => {
+    const station = statuesStation(SITE);
+    expect(station.done(view({ calledId: SHIELD, selfAttack: SPEAR }))).toBe(false);
+    expect(station.done(view({ statueDoorOpen: true }))).toBe(true);
+  });
+
+  it("calls with the target bar lit, and its how line names T", () => {
+    const runner = createTutorialRunner([statuesStation(SITE)], () => KEYMAP_PRESETS.classic);
+    const beat = runner.tick(view(), 0);
+    expect(beat.say).toMatchObject({ key: "tutorial.statues.intro", keys: ["T"] });
+    expect(beat.highlight).toEqual({ kind: "hud", element: ".hud-target" });
+  });
+
+  it("says T finds the call once, and sends the player off the tutor's statue once", () => {
+    const runner = createTutorialRunner([statuesStation(SITE)], () => KEYMAP_PRESETS.classic);
+    const called = { calledId: SHIELD };
+    const looks = [
+      {},
+      { ...called, calledTargeted: true },
+      { ...called, calledTargeted: true, selfAttack: SHIELD },
+      { ...called, calledTargeted: true, selfAttack: SHIELD },
+      { ...called, calledTargeted: true, selfAttack: SPEAR, statueDoorOpen: true },
+    ];
+    expect(looks.map((over, at) => runner.tick(view(over), at * ASIDE_MS).say?.key)).toEqual([
+      "tutorial.statues.intro",
+      "tutorial.call.t",
+      "tutorial.statues.same",
+      undefined,
+      "tutorial.statues.praise",
+    ]);
+  });
+
+  it("says nothing of a statue struck that nobody called", () => {
+    const runner = createTutorialRunner([statuesStation(SITE)], () => KEYMAP_PRESETS.classic);
+    const looks = [{}, { selfAttack: SHIELD }, { selfAttack: SHIELD }];
+    expect(looks.map((over, at) => runner.tick(view(over), at * ASIDE_MS).say?.key)).toEqual([
+      "tutorial.statues.intro",
+      undefined,
+      undefined,
+    ]);
+  });
+});
+
 describe("backDoorStation (#4554)", () => {
   const SITE = { layer: 1, lever: vec2(2418, 2530), portal: vec2(2440, 2676) } as const;
 
@@ -970,6 +1021,7 @@ describe("a station whose how line names the target bar lights it (#3884)", () =
     climbStation(box, box, 2, 1),
     tunnelStation(box, 0, 1, at),
     callStation(),
+    statuesStation({ statues: [] }),
     pingStation(junction),
     gateStation(at, GROUND),
   ];

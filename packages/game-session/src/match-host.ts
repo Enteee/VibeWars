@@ -6,6 +6,8 @@ import {
   ZERO,
   adrenalineLossIn,
   applyIntent,
+  callCandidateOf,
+  isCallable,
   drainAccumulator,
   teamIds,
   loadoutOf,
@@ -991,6 +993,13 @@ export function createMatchHost(options: MatchHostOptions): MatchHost {
   /** Alive and in the match. */
   const isAlive = (id: string): boolean => sim.get(id)?.combatant.dead === false;
 
+  /** Whether `team` may call `targetId` (#4585): a living foe, or a breakable still standing. */
+  const callable = (team: Team, targetId: string): boolean =>
+    isCallable(
+      team,
+      callCandidateOf(targetId, (id) => sim.get(id)?.combatant, sim.breakables),
+    );
+
   /** The seated peers, every one connected: who is sent the match as it is played. */
   const players = (): string[] =>
     [...seats.values()].flatMap((seat) => (seat.peerId === undefined ? [] : [seat.peerId]));
@@ -1414,9 +1423,7 @@ export function createMatchHost(options: MatchHostOptions): MatchHost {
     }
     // It may change the team's call twice: now, and when it lapses.
     charge(seat.playerId, 2 * CALLED_CHARS);
-    const isLiveEnemy = (targetId: string): boolean =>
-      isAlive(targetId) && sim.get(targetId)?.combatant.team !== seat.team;
-    if (calls.call(seat.team, seat.playerId, call, sim.elapsedSeconds, isLiveEnemy)) {
+    if (calls.call(seat.team, seat.playerId, call, sim.elapsedSeconds, callable)) {
       callsDirty.add(seat.team);
     }
   });
@@ -1730,13 +1737,11 @@ export function createMatchHost(options: MatchHostOptions): MatchHost {
   const botCalledAt = new Map<Team, number>();
   /**
    * A team's caller calls its focus, as `botCalls` allows (#4188): its
-   * lowest-id living bot with a live foe for its team target.
+   * lowest-id living bot with a target it may call (#4585) for its team target.
    */
   const botCall = (team: Team): void => {
     const now = sim.elapsedSeconds;
     const up = calls.view(team, now).target;
-    const isLiveEnemy = (targetId: string): boolean =>
-      isAlive(targetId) && sim.get(targetId)?.combatant.team !== team;
     let caller: { readonly id: string; readonly targetId: string } | undefined;
     for (const participant of sim.participants()) {
       const targetId = sim.botTargetOf(participant.id);
@@ -1744,7 +1749,7 @@ export function createMatchHost(options: MatchHostOptions): MatchHost {
         participant.combatant.team === team &&
         isAlive(participant.id) &&
         targetId !== undefined &&
-        isLiveEnemy(targetId) &&
+        callable(team, targetId) &&
         (caller === undefined || participant.id < caller.id)
       ) {
         caller = { id: participant.id, targetId };
@@ -1763,9 +1768,7 @@ export function createMatchHost(options: MatchHostOptions): MatchHost {
     ) {
       return;
     }
-    if (
-      calls.call(team, caller.id, { kind: "target", targetId: caller.targetId }, now, isLiveEnemy)
-    ) {
+    if (calls.call(team, caller.id, { kind: "target", targetId: caller.targetId }, now, callable)) {
       botCalledAt.set(team, now);
       callsDirty.add(team);
     }
@@ -1779,7 +1782,7 @@ export function createMatchHost(options: MatchHostOptions): MatchHost {
     }
     const result = stepOrHold();
     expireDropped();
-    for (const team of calls.step(sim.elapsedSeconds, isAlive)) {
+    for (const team of calls.step(sim.elapsedSeconds, callable)) {
       callsDirty.add(team);
     }
     // After the step, so a call on a foe that just died is followed at once.

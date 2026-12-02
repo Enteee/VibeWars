@@ -8,6 +8,7 @@ import {
   breakableTargetId,
   damageBreakable,
   initialBreakables,
+  isCallable,
   strikePointOf,
   type BreakableField,
 } from "./breakables.js";
@@ -209,5 +210,20 @@ describe("breakable walls (#3031)", () => {
     expect(sim.requestSkill("hexer", 0)?.check.ok).toBe(true);
     run(sim, 3);
     expect(health(sim) ?? 300).toBeLessThan(300);
+  });
+});
+
+describe("isCallable (#4585)", () => {
+  it("calls a living foe, never an ally, the dead or nothing", () => {
+    expect(isCallable(0, { kind: "body", team: 1, dead: false })).toBe(true);
+    expect(isCallable(0, { kind: "body", team: 0, dead: false })).toBe(false);
+    expect(isCallable(0, { kind: "body", team: 1, dead: true })).toBe(false);
+    expect(isCallable(0, undefined)).toBe(false);
+  });
+
+  it("calls a breakable while it stands, for any team, and not once it falls", () => {
+    expect(isCallable(0, { kind: "breakable", health: 1 })).toBe(true);
+    expect(isCallable(1, { kind: "breakable", health: 300 })).toBe(true);
+    expect(isCallable(0, { kind: "breakable", health: 0 })).toBe(false);
   });
 });

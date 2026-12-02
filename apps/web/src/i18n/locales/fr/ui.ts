@@ -1854,6 +1854,13 @@ export default {
   "tutorial.rats.runs": "Il s'enfuit. Un ennemi en mouvement subit plus de {skill}.",
   "tutorial.skip": "Passer",
   "tutorial.skipTutorial": "Passer le tutoriel",
+  "tutorial.statues.hint": "Désigne une statue, et je la frappe. Toi, frappe l'autre.",
+  "tutorial.statues.how":
+    "Clique sur une statue, puis sur la barre de cible, pour la désigner. {keys} cible ce que ton équipe a désigné.",
+  "tutorial.statues.intro":
+    "Nous devons frapper les deux statues en même temps pour ouvrir la porte.",
+  "tutorial.statues.praise": "Ensemble ! La porte est ouverte.",
+  "tutorial.statues.same": "Pas celle-là — l'autre !",
   "tutorial.stepIn.hint": "Monte sur le socle du téléporteur. Je suis juste à côté.",
   "tutorial.stepIn.how": "Clic gauche sur le socle, ou marche avec {keys}.",
   "tutorial.stepIn.intro": "Viens, dans le téléporteur avec moi !",
@@ -1875,6 +1882,7 @@ export default {
   "tutorial.touch.look": "Glisse un doigt pour regarder.",
   "tutorial.touch.pingHow": "Touche la boussole, ou glisse dessus pour tracer une ligne.",
   "tutorial.touch.ratsHow": "Touche un rat pour le cibler.",
+  "tutorial.touch.statuesHow": "Touche une statue, puis la barre de cible, pour la désigner.",
   "tutorial.touch.tunnelHow":
     "Touche les marches qui descendent, puis la marque après l'autre bout.",
   "tutorial.touch.walk": "Touche le sol pour y marcher.",

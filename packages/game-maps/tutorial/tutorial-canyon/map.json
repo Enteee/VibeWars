@@ -397,6 +397,22 @@
   "walls": [
     {
       "kind": "rect",
+      "x": 2400,
+      "y": 1800,
+      "width": 24,
+      "height": 140,
+      "layer": 1
+    },
+    {
+      "kind": "rect",
+      "x": 2400,
+      "y": 2060,
+      "width": 24,
+      "height": 340,
+      "layer": 1
+    },
+    {
+      "kind": "rect",
       "x": 2080,
       "y": 380,
       "width": 720,
@@ -2731,6 +2747,24 @@
       },
       "blocks": "all",
       "look": "shrine-door"
+    },
+    {
+      "id": "statue-door",
+      "wall": {
+        "kind": "rect",
+        "x": 2400,
+        "y": 1940,
+        "width": 24,
+        "height": 120,
+        "layer": 1
+      },
+      "opener": {
+        "kind": "statues",
+        "statues": ["statue-shield", "statue-spear"],
+        "withinSeconds": 2
+      },
+      "blocks": "all",
+      "look": "shrine-door"
     }
   ],
   "switches": [
@@ -2807,6 +2841,32 @@
       },
       "health": 1,
       "target": true
+    },
+    {
+      "id": "statue-shield",
+      "wall": {
+        "kind": "rect",
+        "x": 2460,
+        "y": 1840,
+        "width": 40,
+        "height": 40,
+        "layer": 1
+      },
+      "health": 100,
+      "statue": true
+    },
+    {
+      "id": "statue-spear",
+      "wall": {
+        "kind": "rect",
+        "x": 2460,
+        "y": 2120,
+        "width": 40,
+        "height": 40,
+        "layer": 1
+      },
+      "health": 100,
+      "statue": true
     }
   ],
   "spawnPoints": [

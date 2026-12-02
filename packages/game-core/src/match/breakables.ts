@@ -85,3 +85,45 @@ export function breakableTargetId(id: string): string {
 export function breakableIdOf(targetId: string): string | undefined {
   return targetId.startsWith(PREFIX) ? targetId.slice(PREFIX.length) : undefined;
 }
+
+/**
+ * What a team call names (#4585), as the simulation or a snapshot sees
+ * it: a body, by its team and whether it is dead, or a breakable, by
+ * its health.
+ */
+export type CallCandidate =
+  | { readonly kind: "body"; readonly team: number; readonly dead: boolean }
+  | { readonly kind: "breakable"; readonly health: number };
+
+/**
+ * Whether `team` may call `candidate` (#4585): a living foe, or a
+ * breakable still standing (a statue, a wall, a target), whoever's side
+ * it is on. Nothing, an ally, the dead and the fallen are not.
+ */
+export function isCallable(team: number, candidate: CallCandidate | undefined): boolean {
+  if (candidate === undefined) {
+    return false;
+  }
+  return candidate.kind === "breakable"
+    ? candidate.health > 0
+    : !candidate.dead && candidate.team !== team;
+}
+
+/**
+ * What `targetId` names for a call (#4585), as the simulation has it:
+ * one of `breakables`, by its map id, or the body `bodyOf` finds;
+ * `undefined` for neither.
+ */
+export function callCandidateOf(
+  targetId: string,
+  bodyOf: (id: string) => { readonly team: number; readonly dead: boolean } | undefined,
+  breakables: readonly Pick<Breakable, "id" | "health">[],
+): CallCandidate | undefined {
+  const breakableId = breakableIdOf(targetId);
+  if (breakableId !== undefined) {
+    const breakable = breakables.find(({ id }) => id === breakableId);
+    return breakable === undefined ? undefined : { kind: "breakable", health: breakable.health };
+  }
+  const body = bodyOf(targetId);
+  return body === undefined ? undefined : { kind: "body", team: body.team, dead: body.dead };
+}

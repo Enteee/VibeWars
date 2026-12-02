@@ -14,6 +14,7 @@ import { describe, expect, it } from "vitest";
 import { MESSAGE_BURST } from "./intent-budget.js";
 import type { PeerMatchConnection } from "./match-client.js";
 import {
+  ARENA,
   TICK_SECONDS,
   settle,
   starterBuild,
@@ -112,6 +113,32 @@ describe("calls through the P2P host (#443)", () => {
     await settle();
     await match.step(TICK_SECONDS);
     expect(c.connection.getCalls().target).toBeNull();
+  });
+
+  it("calls a standing breakable, and refuses a fallen one (#4585)", async () => {
+    const wall = (id: string, maxHealth: number) => ({
+      id,
+      segments: [{ a: { x: 1500, y: 100 }, b: { x: 1500, y: 300 } }],
+      layer: 0,
+      maxHealth,
+    });
+    const match = startMatch({
+      map: { ...ARENA, breakables: [wall("statue", 100), wall("rubble", 0)] },
+    });
+    const { a, c } = await fourInAMatch(match);
+    a.connection.sendCall({ kind: "target", targetId: "breakable-rubble" });
+    await settle();
+    await match.step(TICK_SECONDS);
+    expect(c.connection.getCalls().target).toBeNull();
+
+    a.connection.sendCall({ kind: "target", targetId: "breakable-statue" });
+    await settle();
+    await match.step(TICK_SECONDS);
+    await match.step(TICK_SECONDS);
+    expect(c.connection.getCalls().target).toEqual({
+      targetId: "breakable-statue",
+      callerId: a.connection.selfSessionId,
+    });
   });
 
   it("gives a rejoining peer the call its team has up", async () => {

@@ -1,4 +1,4 @@
-import type { Vec2 } from "@vibewars/game-core";
+import { isCallable, type CallCandidate, type Vec2 } from "@vibewars/game-core";
 import type { ClientIntent, PeerCall } from "@vibewars/game-protocol";
 import type { CallsSnapshot, MatchSnapshot } from "@vibewars/game-session";
 
@@ -8,6 +8,7 @@ import {
   selfLayer,
   type ArenaSnapshot,
 } from "../render/arena-snapshot.js";
+import type { RenderableBreakable } from "../render/breakable-objects.js";
 import { pickSurface } from "../render/layer-surfaces.js";
 import { attackClickIntents } from "./attack-key.js";
 import type { DoubleClick } from "./double-click.js";
@@ -171,15 +172,27 @@ export function middleClickAction(
 
 /**
  * The `call-target` key (#443): your current target, if it is a living
- * foe and you are alive; otherwise nothing.
+ * foe or one of `breakables` still standing (#4585) and you are alive;
+ * otherwise nothing.
  */
-export function callTargetCall(snapshot: MatchSnapshot): PeerCall | undefined {
+export function callTargetCall(
+  snapshot: MatchSnapshot,
+  breakables: readonly Pick<RenderableBreakable, "id" | "health">[],
+): PeerCall | undefined {
   const self = snapshot.players.find((player) => player.sessionId === snapshot.selfSessionId);
-  const target = snapshot.players.find((player) => player.sessionId === self?.targetSessionId);
-  if (self === undefined || self.dead || target === undefined || target.dead) {
+  const targetId = self?.targetSessionId;
+  if (self === undefined || self.dead || targetId === undefined) {
     return undefined;
   }
-  return target.team === self.team ? undefined : { kind: "target", targetId: target.sessionId };
+  const body = snapshot.players.find((player) => player.sessionId === targetId);
+  const breakable = breakables.find(({ id }) => id === targetId);
+  const candidate: CallCandidate | undefined =
+    body !== undefined
+      ? { kind: "body", team: body.team, dead: body.dead }
+      : breakable === undefined
+        ? undefined
+        : { kind: "breakable", health: breakable.health };
+  return isCallable(self.team, candidate) ? { kind: "target", targetId } : undefined;
 }
 
 /**

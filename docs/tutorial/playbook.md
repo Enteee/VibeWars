@@ -168,6 +168,23 @@ fails the tutorial: it hurts, the tutor jokes, the player walks on.
   never blind. The blinding and the wash are one station (`washStation`): there is nothing to
   do between them.
 
+## The statue door
+
+- **Teach.** Calling a target that is not a foe, and striking together. Past the wash, a pale
+  stone door shuts a cross-wall, two statues before it, 280 apart. The tutor walks to the door's
+  front: "We must strike both statues at the same time to open the door." Then: "Call one
+  statue, and I'll strike it. You strike the other.", the target bar lit, the call's keys under
+  it.
+- **Do.** Target a statue and call it (the target bar, or the call key: a standing breakable is
+  callable as a living foe is); the tutor strikes whatever is called, the latest call, and
+  waits while nothing is. Then target and strike the other statue. Targeting the call with its
+  key gets, once: "That's it. T finds the call." Striking the statue the tutor is on gets, once:
+  "Not that one — the other!"
+- **Check.** Both statues struck within 2 s of each other (the door's `statues` opener): the
+  door opens for good, and the tutor stops: "Together! The door is open." Statues never crack
+  or fall. A ranged player quick enough to strike both alone opens it too: the station teaches,
+  it does not police (`statuesStation`).
+
 ## The holy chamber
 
 - **Teach.** Enchantments keep you in the fight. Past the drawbridge, an 8×6 sandstone chamber

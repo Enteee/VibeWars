@@ -420,10 +420,24 @@ describe("the tutorial canyon (#3245)", () => {
     expect(CANYON.lighting?.lights.length ?? 0).toBeLessThanOrEqual(MAX_LIGHTS / 2);
   });
 
-  it("is at least 340 wide at every pinch, so the tutor and the player pass", () => {
+  it("is at least 340 wide at every pinch but the statue door, so the tutor and the player pass", () => {
+    // The statue door (#4585) is the hall's one way in, 120 wide by design:
+    // its cross-wall aside, the trail keeps the width.
+    const door = CANYON.gates.find(({ id }) => id === "statue-door")?.wall;
+    if (door?.kind !== "rect") throw new Error("no statue door");
+    const open: MapData = {
+      ...CANYON,
+      walls: CANYON.walls.filter(
+        (wall) => wall.kind !== "rect" || wall.x !== door.x || wall.width !== door.width,
+      ),
+    };
+    expect(open.walls).toHaveLength(CANYON.walls.length - 2);
     for (const [from, to] of LEGS) {
-      expect(walks(CANYON, from, to, 170), `${from} → ${to}`).toBe(true);
+      expect(walks(open, from, to, 170), `${from} → ${to}`).toBe(true);
     }
+    // Through the door one at a time: it is 120 wide.
+    expect(walks(CANYON, "site-9", "site-11", 50)).toBe(true);
+    expect(walks(CANYON, "site-9", "site-11", 70)).toBe(false);
   });
 
   it("splits the trail at station 13 into two arms round a rock island, neither through it", () => {

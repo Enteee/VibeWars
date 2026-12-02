@@ -33,6 +33,8 @@ export interface TutorialView {
   readonly tutorBlind: boolean;
   /** The tutor stands in the wash's pool (#4584). */
   readonly tutorInWater: boolean;
+  /** The statue door stands open (#4585). */
+  readonly statueDoorOpen: boolean;
   /** The holy chamber's back door stands open (#4554). */
   readonly backDoorOpen: boolean;
   /** The player has come through the back door's portal (#4554): once true, it stays true. */
@@ -58,6 +60,8 @@ export interface TutorialView {
   readonly skillsOnRats: ReadonlySet<string>;
   /** Whom the player has targeted now, if anyone. */
   readonly selfTarget: string | undefined;
+  /** Whom or what the player is attacking (#4585), if anything. */
+  readonly selfAttack: string | undefined;
   /** Station 8's runner has fled the player's first blow: once true, it stays true. */
   readonly ratFled: boolean;
   /** Station 8's big rat has been knocked down: once true, it stays true. */
@@ -70,7 +74,7 @@ export interface TutorialView {
   readonly calledId: string | undefined;
   /** The rats the tutor has struck at station 12: it only grows. */
   readonly hitByTutor: ReadonlySet<string>;
-  /** The player has targeted the team's call with its key at station 12: once true, it stays true. */
+  /** The player has targeted the team's call with its key since station 12 or the statue door (#4585) began. */
   readonly calledTargeted: boolean;
   /** A rat called at station 12 died before the tutor struck it: once true, it stays true. */
   readonly calledLost: boolean;
@@ -620,6 +624,46 @@ export function washStation(site: WashStationSite): Station {
       },
     ],
     done: (view) => view.tutorInWater && !view.tutorBlind,
+  };
+}
+
+/** What the statue door needs of the canyon (#4585): `STATUES` in `canyon-world.ts`. */
+export interface StatuesStationSite {
+  /** The statues' target ids. */
+  readonly statues: readonly string[];
+}
+
+/**
+ * The statue door (playbook, "The statue door", #4585), past the wash:
+ * two statues struck together open it. The player calls one, which the
+ * tutor strikes, and strikes the other. The target bar, where a call is
+ * made, is lit. Once the player targets the call with its key, that is
+ * said once; once they strike the statue the tutor is on, they are sent
+ * to the other. Done once the door is open, however it was struck.
+ */
+export function statuesStation(site: StatuesStationSite): Station {
+  return {
+    id: "statues",
+    world: "canyon",
+    lines: {
+      intro: "tutorial.statues.intro",
+      hint: "tutorial.statues.hint",
+      praise: "tutorial.statues.praise",
+      how: "tutorial.statues.how",
+    },
+    keys: ["target-called"],
+    highlight: { kind: "hud", element: ".hud-target" },
+    asides: [
+      { line: "tutorial.call.t", when: (view) => view.calledTargeted },
+      {
+        line: "tutorial.statues.same",
+        when: (view) =>
+          view.calledId !== undefined &&
+          site.statues.includes(view.calledId) &&
+          view.selfAttack === view.calledId,
+      },
+    ],
+    done: (view) => view.statueDoorOpen,
   };
 }
 

@@ -5,6 +5,7 @@ import {
   relicTeamOf,
   switchIdOf,
   breakableIdOf,
+  isCallable,
   getSkill,
   POINT_TICK_SECONDS,
   maxHealthLossOfStatusIds,
@@ -2198,19 +2199,27 @@ export function isTargetCallClick(event: MouseEvent): boolean {
 }
 
 /**
- * Whether a click on the target frame calls `target` (#2737): a living
- * foe while you are alive, as the `call-target` key. A watcher calls nothing.
+ * Whether a click on the target frame calls `target`, or the breakable
+ * `wall` when the target is one (#2737, #4585): a living foe or a
+ * standing breakable while you are alive, as the `call-target` key. A
+ * watcher calls nothing.
  */
 export function isCallableTarget(
   self: PlayerSnapshot | undefined,
   target: PlayerSnapshot | undefined,
+  wall: Pick<RenderableBreakable, "health"> | undefined,
 ): boolean {
   return (
     self !== undefined &&
     !self.dead &&
-    target !== undefined &&
-    !target.dead &&
-    target.team !== self.team
+    isCallable(
+      self.team,
+      target !== undefined
+        ? { kind: "body", team: target.team, dead: target.dead }
+        : wall === undefined
+          ? undefined
+          : { kind: "breakable", health: wall.health },
+    )
   );
 }
 
@@ -2257,15 +2266,16 @@ function renderTarget(
   setHidden(hud.targetLeader, leader === undefined);
   setText(hud.targetLeader, leader ?? "");
   // Armor on hover: a number to look up, not to read at a glance. A
-  // living foe, while you are alive, is one a click calls (#2737).
+  // living foe or a standing breakable, while you are alive, is one a
+  // click calls (#2737, #4585).
   const armor = target === undefined ? "" : t("hud.armor", { armor: target.armor });
-  const callable = isCallableTarget(self, target);
-  const title = callable ? `${armor}\n${t("hud.callTarget")}` : armor;
+  const wall = target === undefined ? targetWall(self?.targetSessionId, breakables) : undefined;
+  const callable = isCallableTarget(self, target, wall);
+  const title = callable ? [armor, t("hud.callTarget")].filter(Boolean).join("\n") : armor;
   if (hud.targetPanel.title !== title) {
     hud.targetPanel.title = title;
   }
   hud.targetPanel.classList.toggle("is-callable", callable);
-  const wall = target === undefined ? targetWall(self?.targetSessionId, breakables) : undefined;
   setHidden(hud.targetHealth, target === undefined && wall === undefined);
   if (wall !== undefined) {
     renderWallHealth(hud, wall);

@@ -1064,6 +1064,95 @@ export function washTutor(
   };
 }
 
+/**
+ * The statue door (#4585), west of the wash: a door in a cross-wall with
+ * two statues before it, which opens once both are struck together.
+ */
+export interface CanyonStatues {
+  readonly layer: number;
+  /** The door's index in the match's gates. */
+  readonly gate: number;
+  /** The statues' target ids. */
+  readonly statues: readonly string[];
+  /** Where the tutor waits, before the door between the statues. */
+  readonly front: Vec2;
+}
+
+/** How far east of the door the tutor waits (#4585), clear of its swing. */
+const BEFORE_THE_DOOR = 60;
+
+export const STATUES: CanyonStatues = ((): CanyonStatues => {
+  const map = TUTORIAL_CANYON;
+  const gate = map.gates.findIndex(({ id }) => id === "statue-door");
+  const wall = map.gates[gate]?.wall;
+  const opener = map.gates[gate]?.opener;
+  if (wall?.kind !== "rect" || opener?.kind !== "statues") {
+    throw new Error(`${map.id}: no statue door`);
+  }
+  return {
+    layer: wall.layer,
+    gate,
+    statues: opener.statues.map(breakableTargetId),
+    front: vec2(wall.x + wall.width + BEFORE_THE_DOOR, wall.y + wall.height / 2),
+  };
+})();
+
+/** Whether the statue door stands open (#4585). */
+export function statueDoorOpen(simulation: MatchSimulation): boolean {
+  return simulation.gates[STATUES.gate]?.open === true;
+}
+
+/** How far east of the door a seeded start at the statues stands the pair (#4585). */
+const STATUES_START = 240;
+
+/**
+ * The canyon entered at the statue door (#4585), which only an e2e build's
+ * seeded start does: the pair east of the statues, the tutor washed.
+ */
+export function statuesStart(): CanyonStart {
+  return {
+    position: vec2(STATUES.front.x + STATUES_START, STATUES.front.y),
+    layer: STATUES.layer,
+    ratsSlain: true,
+  };
+}
+
+/** The tutor at the statue door (#4585), stepped once a frame with the team's call. */
+export interface StatueTutor {
+  readonly step: (calledId: string | undefined) => void;
+}
+
+/**
+ * The tutor at the statue door (#4585): to its front, then it strikes
+ * whichever statue the team calls, the latest call if it changes, and
+ * waits while none is. Once the door opens it stops.
+ */
+export function statueTutor(simulation: MatchSimulation): StatueTutor {
+  simulation.walkTo(TUTOR_ID, STATUES.front, STATUES.layer);
+  let done = false;
+  return {
+    step: (calledId) => {
+      if (done) {
+        return;
+      }
+      if (statueDoorOpen(simulation)) {
+        done = true;
+        simulation.cancelAction(TUTOR_ID);
+        return;
+      }
+      const tutor = simulation.get(TUTOR_ID);
+      if (
+        tutor !== undefined &&
+        calledId !== undefined &&
+        STATUES.statues.includes(calledId) &&
+        tutor.combatant.attack?.targetId !== calledId
+      ) {
+        simulation.requestAttack(TUTOR_ID, calledId);
+      }
+    },
+  };
+}
+
 /** How near its plinth the player takes the relic (#4553). */
 const RELIC_REACH = 28;
 /** Where the tutor waits in the chamber: just in from its door, east of it, clear of the plinth. */

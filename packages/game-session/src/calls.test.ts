@@ -6,12 +6,13 @@ import {
   STROKE_SECONDS,
   type PeerCall,
 } from "@vibewars/game-protocol";
+import { isCallable } from "@vibewars/game-core";
 
 import { PING_SECONDS, STROKES_PER_SECOND, createCallBoard } from "./calls.js";
 
 const BOUNDS = { width: 960, height: 640, bounds: { kind: "rect" } } as const;
 /** b is team 0's living foe; everyone else is not. */
-const foeB = (id: string): boolean => id === "b";
+const foeB = (_team: number, id: string): boolean => id === "b";
 const alive = (): boolean => true;
 
 describe("createCallBoard (#443)", () => {
@@ -99,10 +100,34 @@ describe("createCallBoard (#443)", () => {
 
   it("clears a call when its target dies or leaves", () => {
     const board = createCallBoard(BOUNDS);
-    board.call(1, "b", { kind: "target", targetId: "a" }, 0, (id) => id === "a");
+    board.call(1, "b", { kind: "target", targetId: "a" }, 0, (_team, id) => id === "a");
     expect(board.step(0.05, alive)).toEqual([]);
-    expect(board.step(0.1, (id) => id !== "a")).toEqual([1]);
+    expect(board.step(0.1, (_team, id) => id !== "a")).toEqual([1]);
     expect(board.view(1, 0.1).target).toBeNull();
+  });
+
+  it("calls a standing breakable, refuses a fallen one, and drops its call when it falls (#4585)", () => {
+    const health = new Map([
+      ["breakable-statue", 100],
+      ["breakable-rubble", 0],
+    ]);
+    const callable = (team: number, id: string): boolean => {
+      const standing = health.get(id);
+      return isCallable(
+        team,
+        standing === undefined ? undefined : { kind: "breakable", health: standing },
+      );
+    };
+    const board = createCallBoard(BOUNDS);
+    const rubble = { kind: "target", targetId: "breakable-rubble" } as const;
+    expect(board.call(0, "a", rubble, 0, callable)).toBe(false);
+    const statue = { kind: "target", targetId: "breakable-statue" } as const;
+    expect(board.call(0, "a", statue, 0, callable)).toBe(true);
+    expect(board.call(1, "b", statue, 0, callable)).toBe(true);
+    expect(board.step(0.05, callable)).toEqual([]);
+    health.set("breakable-statue", 0);
+    expect(board.step(0.1, callable)).toEqual([0, 1]);
+    expect(board.view(0, 0.1).target).toBeNull();
   });
 
   it("pulls a ping into the arena, and drops one off the number line", () => {
@@ -138,7 +163,7 @@ describe("createCallBoard (#443)", () => {
 
   it("lets the last of two calls in one tick win", () => {
     const board = createCallBoard(BOUNDS);
-    const foes = (id: string): boolean => id === "b" || id === "e";
+    const foes = (_team: number, id: string): boolean => id === "b" || id === "e";
     board.call(0, "a", { kind: "target", targetId: "b" }, 0, foes);
     board.call(0, "c", { kind: "target", targetId: "e" }, 0, foes);
     expect(board.view(0, 0).target).toEqual({ targetId: "e", callerId: "c" });

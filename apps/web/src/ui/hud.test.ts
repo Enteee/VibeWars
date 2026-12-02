@@ -2242,12 +2242,20 @@ describe("a click on the target frame calls its target (#2737)", () => {
   it("calls a living foe while you are alive, and nothing else", () => {
     const self = player({ sessionId: "me", team: 0 });
     const foe = player({ sessionId: "foe", team: 1 });
-    expect(isCallableTarget(self, foe)).toBe(true);
-    expect(isCallableTarget(self, player({ sessionId: "ally", team: 0 }))).toBe(false);
-    expect(isCallableTarget(self, { ...foe, dead: true })).toBe(false);
-    expect(isCallableTarget({ ...self, dead: true }, foe)).toBe(false);
-    expect(isCallableTarget(self, undefined)).toBe(false);
-    expect(isCallableTarget(undefined, foe)).toBe(false);
+    expect(isCallableTarget(self, foe, undefined)).toBe(true);
+    expect(isCallableTarget(self, player({ sessionId: "ally", team: 0 }), undefined)).toBe(false);
+    expect(isCallableTarget(self, { ...foe, dead: true }, undefined)).toBe(false);
+    expect(isCallableTarget({ ...self, dead: true }, foe, undefined)).toBe(false);
+    expect(isCallableTarget(self, undefined, undefined)).toBe(false);
+    expect(isCallableTarget(undefined, foe, undefined)).toBe(false);
+  });
+
+  it("calls a standing breakable while you are alive, and not a fallen one (#4585)", () => {
+    const self = player({ sessionId: "me", team: 0 });
+    expect(isCallableTarget(self, undefined, { health: 100 })).toBe(true);
+    expect(isCallableTarget(self, undefined, { health: 0 })).toBe(false);
+    expect(isCallableTarget({ ...self, dead: true }, undefined, { health: 100 })).toBe(false);
+    expect(isCallableTarget(undefined, undefined, { health: 100 })).toBe(false);
   });
 });
 
