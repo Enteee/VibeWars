@@ -520,9 +520,9 @@ async function startMatch(page, mapId, stepped, seatLabel) {
   await page.getByRole("button", { name: "Start match" }).click();
   step = "team lobby";
   await liveClick(page.getByRole("button", { name: /^Your Team Builds/ }));
+  // A row's click proposes it (#4383); a vote for the proposal readies.
   await liveClick(page.getByText("8 members").first());
-  await liveClick(page.getByRole("button", { name: "Propose this build" }));
-  await liveClick(page.locator(".team-lobby-proposals button").first());
+  await liveClick(page.locator(".team-lobby-proposals .play-card-open").first());
   step = "seat";
   // A seat is a button labelled with its professions; `seatLabel` picks a caster's, else the first.
   const seats = page.locator("button:has(.team-lobby-seat-free)");
