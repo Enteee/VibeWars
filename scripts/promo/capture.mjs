@@ -990,7 +990,10 @@ async function friends(browser, url) {
   await page.getByRole("button", { name: "join team 1" }).click();
   await page.getByRole("button", { name: "Ready", exact: true }).click();
   scene.marks.ready = scene.now();
-  await liveClick(page.getByRole("button", { name: "start match" }));
+  // A DOM click on a disabled button does nothing: wait for both humans' ready to reach the host.
+  const start = page.getByRole("button", { name: "start match" });
+  await start.and(page.locator(":enabled")).waitFor({ timeout: 60_000 });
+  await liveClick(start);
   // 1v1: each human is alone on a side, so each votes and takes the one seat.
   // A page behind the other does not redraw: each is brought forward for its turn.
   await guest.bringToFront();
