@@ -31,6 +31,7 @@ import {
   type CanyonStart,
   canyonWorld,
   clearingTutor,
+  hallStart,
   ledgeTutor,
   leverShown,
   leverStart,
@@ -772,7 +773,8 @@ describe("the holy hall's relic (#4553, #4586)", () => {
   });
 
   it("lies inside the hall by the ghost, the shrine 1000 u and more away at its far end", () => {
-    for (const point of [CHAMBER.relic, CHAMBER.shrineAt, CHAMBER.ghost]) {
+    // A seeded start there stands the pair just in from the statue door.
+    for (const point of [CHAMBER.relic, CHAMBER.shrineAt, CHAMBER.ghost, hallStart().position]) {
       expect(pointInShape(point, CHAMBER.floor)).toBe(true);
     }
     expect(pointInShape(CHAMBER.shrineAt, CHAMBER.shrine)).toBe(true);

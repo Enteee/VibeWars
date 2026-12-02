@@ -807,7 +807,7 @@ export const BRIDGE: CanyonBridge = ((): CanyonBridge => {
 })();
 
 /**
- * The canyon entered at the holy chamber (#3383, #4527, #4553), which only an e2e
+ * The canyon entered at the wash (#3383, #4527, #4584), which only an e2e
  * build's seeded start does: the pair past station 10's drawbridge, where
  * it leaves them, and station 8's rats slain.
  */
@@ -968,6 +968,8 @@ export interface CanyonStatues {
   readonly statues: readonly string[];
   /** Where the tutor waits, before the door between the statues. */
   readonly front: Vec2;
+  /** The middle of the doorway's west face, where the hall begins (#4586). */
+  readonly door: Vec2;
 }
 
 /** How far east of the door the tutor waits (#4585), clear of its swing. */
@@ -986,6 +988,7 @@ export const STATUES: CanyonStatues = ((): CanyonStatues => {
     gate,
     statues: opener.statues.map(breakableTargetId),
     front: vec2(wall.x + wall.width + BEFORE_THE_DOOR, wall.y + wall.height / 2),
+    door: vec2(wall.x, wall.y + wall.height / 2),
   };
 })();
 
@@ -1083,6 +1086,22 @@ export const CHAMBER: CanyonChamber = ((): CanyonChamber => {
     ghost: HALL_GHOST.position,
   };
 })();
+
+/** How far in from the statue door a seeded start in the hall stands the pair (#4586). */
+const IN_FROM_THE_DOOR = 80;
+
+/**
+ * The canyon entered at the holy hall (#3383, #4586), which only an e2e
+ * build's seeded start does: the pair just in from the statue door, the
+ * relic before them.
+ */
+export function hallStart(): CanyonStart {
+  return {
+    position: vec2(STATUES.door.x - IN_FROM_THE_DOOR, STATUES.door.y),
+    layer: CHAMBER.layer,
+    ratsSlain: true,
+  };
+}
 
 /** The hall's ghostly hero (#4586): its team's, as Heroes' Ascent names it. */
 export const GHOST_ID = ghostId(0);

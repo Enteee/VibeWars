@@ -66,6 +66,7 @@ import {
   pocketStart,
   ratPocket,
   ledgeFootStart,
+  hallStart,
   teleporterOn,
   throughTheTeleporter,
   wallStart,
@@ -131,7 +132,7 @@ const SEEDED_STARTS: ReadonlyMap<string, () => CanyonStart> = new Map([
   ["bridge", ledgeFootStart],
   ["wash", bridgeAcrossStart],
   ["statues", statuesStart],
-  ["chamber", bridgeAcrossStart],
+  ["chamber", hallStart],
   ["lever", leverStart],
 ]);
 /** What a HUD element a station points at wears while it does (#3302). */
