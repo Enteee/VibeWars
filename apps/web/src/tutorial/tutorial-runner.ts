@@ -1,5 +1,3 @@
-import type { Vec2 } from "@vibewars/game-core";
-
 import type { MessageKey } from "../i18n/index.js";
 import {
   bindingLabel,
@@ -38,8 +36,6 @@ export interface TutorialBeat {
   readonly say: TutorLine | undefined;
   /** What to point at, or nothing between stations. */
   readonly highlight: StationHighlight | undefined;
-  /** A ground mark beside a HUD highlight (#3302), or none. */
-  readonly mark: Vec2 | undefined;
   /** The station running, or the next from its predecessor's praise on; none once finished. */
   readonly station: string | undefined;
   /** The last station is done: its praise is said and nothing comes after. */
@@ -120,17 +116,15 @@ export function createTutorialRunner(
   const beat = (
     say: TutorLine | undefined,
     highlight: StationHighlight | undefined,
-    mark?: Vec2,
   ): TutorialBeat => ({
     say,
     highlight,
-    mark,
     finished,
     world: worldOf(),
     station: stations[index]?.id,
   });
-  const quiet = (highlight: StationHighlight | undefined, mark?: Vec2): TutorialBeat =>
-    beat(undefined, highlight, mark);
+  const quiet = (highlight: StationHighlight | undefined): TutorialBeat =>
+    beat(undefined, highlight);
 
   return {
     tick(view, nowMs) {
@@ -145,17 +139,16 @@ export function createTutorialRunner(
         }
         praisedAt = undefined;
       }
-      const mark = station.mark?.(view);
       const highlight =
         pointing ??
         (typeof station.highlight === "function" ? station.highlight(view) : station.highlight);
       if (saidAt === undefined) {
         // A voice heard only near it holds its intro until then (#4553).
         if (station.heard !== undefined && !station.heard(view) && !station.done(view)) {
-          return quiet(highlight, mark);
+          return quiet(highlight);
         }
         saidAt = nowMs;
-        return beat(line(station, station.lines.intro), highlight, mark);
+        return beat(line(station, station.lines.intro), highlight);
       }
       // An aside that is due is said before the praise, and stands its `ASIDE_MS` (#3310).
       const aside = (station.asides ?? []).findIndex(
@@ -179,7 +172,7 @@ export function createTutorialRunner(
         saidAt = nowMs;
         pointing = undefined;
         asideStands = false;
-        return beat(line(station, reaction.line), highlight, mark);
+        return beat(line(station, reaction.line), highlight);
       }
       const said = dwelling ? undefined : station.asides?.[aside];
       if (said !== undefined) {
@@ -187,7 +180,7 @@ export function createTutorialRunner(
         saidAt = nowMs;
         asideStands = true;
         pointing = said.highlight;
-        return beat(line(station, said.line, said.skills), pointing ?? highlight, mark);
+        return beat(line(station, said.line, said.skills), pointing ?? highlight);
       }
       const { hit } = station.lines;
       if (
@@ -199,16 +192,16 @@ export function createTutorialRunner(
         saidAt = nowMs;
         pointing = undefined;
         asideStands = false;
-        return beat(line(station, hit), highlight, mark);
+        return beat(line(station, hit), highlight);
       }
       // Once it has reacted, the player is on it: no more nudging.
       if (!reacted && nowMs - saidAt >= HINT_REPEAT_MS) {
         saidAt = nowMs;
         pointing = undefined;
         asideStands = false;
-        return beat(line(station, station.lines.hint), highlight, mark);
+        return beat(line(station, station.lines.hint), highlight);
       }
-      return quiet(highlight, mark);
+      return quiet(highlight);
     },
   };
 }

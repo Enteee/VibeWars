@@ -61,7 +61,7 @@ export function teleporterReach(viewport: Size): { readonly near: number; readon
  * Where the teleporter stands (#3222): north of `start`, inside
  * `teleporterReach`, on ground `standable` snaps to and `open` passes,
  * the shortest `walk` from `start` (#3970: on Crossroads the deck north of
- * the mark has no ground under it, and the walk round it is shorter to its
+ * the start has no ground under it, and the walk round it is shorter to its
  * west end), nearest first: after the drag it stands low on the screen,
  * below the tutor's line, which would hide it higher up. Where no ground
  * in reach is open, as on canyon under its plateau, the open spot farthest

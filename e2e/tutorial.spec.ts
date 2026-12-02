@@ -38,7 +38,9 @@ test.describe("the first-time tutorial (#3218)", () => {
     await expect(page.locator(".help-window")).toHaveCount(0);
     const frame = page.locator(".tutorial-frame");
     await expect(frame).toHaveCount(1, { timeout: 30_000 });
-    await expect(tutorSaid(page)).toHaveText("This war never ends. Walk with me; I have an idea.");
+    await expect(tutorSaid(page)).toHaveText(
+      "This war never ends. A teleporter to the north could get us around the battlefield. Look north!",
+    );
 
     // Quit midway: the record it had stays, so the offer never comes back.
     await pastTheSplash(page, FLAT_MAP);

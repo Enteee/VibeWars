@@ -9,7 +9,6 @@ import {
   DODGES_NEEDED,
   EFFECTS_MONITOR,
   TARGET_EFFECTS,
-  MARK_REACH,
   RAT_SKILLS,
   SKILLS_ON_RATS,
   badGroundStation,
@@ -29,7 +28,6 @@ import {
   NEAR_THE_POOL,
   skillSlot,
   stepInStation,
-  walkStation,
   type Station,
   type TutorialView,
 } from "./stations.js";
@@ -38,6 +36,8 @@ import { ASIDE_MS, HINT_REPEAT_MS, createTutorialRunner } from "./tutorial-runne
 import { PLAYER_PROFESSION, houseBuild } from "./tutorial-world.js";
 
 const PAD = vec2(500, -900);
+/** The teleporter's area about `PAD`, as the battlefield lays it (#4588). */
+const PAD_AREA = { kind: "rect", x: PAD.x - 24, y: PAD.y - 24, width: 48, height: 48 } as const;
 const GROUND = 2;
 const view = (over: Partial<TutorialView> = {}): TutorialView => ({
   self: vec2(0, 0),
@@ -103,22 +103,24 @@ describe("lookStation (#3222)", () => {
   });
 });
 
-describe("stepInStation (#3222)", () => {
-  it("is done on the pad, within MARK_REACH, and not beyond", () => {
-    const station = stepInStation(PAD, GROUND);
-    expect(station.done(view({ self: vec2(PAD.x + MARK_REACH, PAD.y) }))).toBe(true);
-    expect(station.done(view({ self: vec2(PAD.x, PAD.y + MARK_REACH + 1) }))).toBe(false);
+describe("stepInStation (#3222, #4588)", () => {
+  it("is done inside the teleporter's area only", () => {
+    const station = stepInStation(PAD_AREA, GROUND);
+    expect(station.done(view({ self: PAD }))).toBe(true);
+    expect(station.done(view({ self: vec2(PAD.x + 23, PAD.y - 23) }))).toBe(true);
+    expect(station.done(view({ self: vec2(PAD.x + 25, PAD.y) }))).toBe(false);
+    expect(station.done(view({ self: vec2(PAD.x, PAD.y + 40) }))).toBe(false);
   });
 
   // QA (#3222): under canyon's plateau, at the pad's x and y, counted as on it.
   it("is not done under the pad or over it, on another layer", () => {
-    const station = stepInStation(PAD, GROUND);
+    const station = stepInStation(PAD_AREA, GROUND);
     expect(station.done(view({ self: PAD, selfLayer: GROUND - 1 }))).toBe(false);
     expect(station.done(view({ self: PAD, selfLayer: GROUND + 1 }))).toBe(false);
   });
 
-  it("points at the pad", () => {
-    expect(stepInStation(PAD, GROUND).highlight).toEqual({ kind: "ground", at: PAD });
+  it("lights no ground: the teleporter is the mark", () => {
+    expect(stepInStation(PAD_AREA, GROUND).highlight).toBeUndefined();
   });
 });
 
@@ -168,7 +170,6 @@ describe("dodgeStation (#3247, #4587)", () => {
       throw new Error("a dodge station's highlight follows the dodges");
     }
     expect(station.world).toBe("canyon");
-    expect(station.mark).toBeUndefined();
     expect(station.highlight(view({ rockfallDodges: DODGES_NEEDED - 1 }))).toBeUndefined();
     expect(station.highlight(view({ rockfallDodges: DODGES_NEEDED }))).toEqual({
       kind: "hud",
@@ -194,7 +195,6 @@ describe("breakWallStation (#3302)", () => {
 
   it("pulses the target frame, with no mark on the ground (#4587)", () => {
     expect(station.highlight).toEqual({ kind: "hud", element: ".hud-target" });
-    expect(station.mark).toBeUndefined();
   });
 
   it("reacts to the first blow: the wall below its full health", () => {
@@ -299,7 +299,6 @@ describe("badGroundStation (#3310)", () => {
     }
     const { highlight } = station;
     const monitor = { kind: "hud", element: EFFECTS_MONITOR };
-    expect(station.mark).toBeUndefined();
     expect(highlight(view({}))).toBeUndefined();
     expect(highlight(view({ zoneStatus: "mired" }))).toEqual(monitor);
     expect(highlight(view({ zoneStatus: "mired" }))).toEqual(monitor);
@@ -763,9 +762,8 @@ describe("a station whose how line names the target bar lights it (#3884)", () =
   const box = { kind: "rect", x: 0, y: 0, width: 100, height: 100 } as const;
   const at = vec2(0, 0);
   const stations = [
-    walkStation(at, GROUND),
     lookStation(at),
-    stepInStation(at, GROUND),
+    stepInStation(box, GROUND),
     dodgeStation("tutor"),
     breakWallStation(400),
     healStation("tutor", 7),

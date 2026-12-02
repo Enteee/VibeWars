@@ -1747,7 +1747,7 @@ export default {
   "tutorial.look.hint": "Zieh die Ansicht nach Norden. Finde den Teleporter!",
   "tutorial.look.how": "Halte die rechte Taste und zieh, um dich umzusehen.",
   "tutorial.look.intro":
-    "Vielleicht führt uns dieser Teleporter um das Schlachtfeld herum. Schau nach Norden!",
+    "Dieser Krieg endet nie. Ein Teleporter im Norden könnte uns um das Schlachtfeld herumführen. Schau nach Norden!",
   "tutorial.look.praise": "Da ist er! Unser Weg um die Schlacht herum.",
   "tutorial.offer": "Neu hier? Dein Lehrer zeigt dir, wie es geht.",
   "tutorial.offerTitle": "Zum ersten Mal hier?",
@@ -1796,10 +1796,6 @@ export default {
   "tutorial.touch.wallHow": "Tipp auf die Mauer, dann noch mal, um zuzuschlagen.",
   "tutorial.touch.wallIntro": "Eine Mauer versperrt den Pfad. Tipp drauf, dann schlag zu.",
   "tutorial.tutor": "Lehrer",
-  "tutorial.walk.hint": "Hier drüben! Tritt auf die leuchtende Markierung.",
-  "tutorial.walk.how": "Linksklick auf den Boden, oder geh mit {keys}.",
-  "tutorial.walk.intro": "Dieser Krieg endet nie. Geh mit mir; ich habe eine Idee.",
-  "tutorial.walk.praise": "Schöner Schritt! Ein Naturtalent.",
   "tutorial.wall.firstHit": "Da! Sie bekommt Risse. Weiter so.",
   "tutorial.wall.hint": "Erst ein Rechtsklick auf die Mauer, dann schlag zu.",
   "tutorial.wall.how":

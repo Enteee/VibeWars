@@ -276,15 +276,16 @@ import { type PlayerBuild, zaishenMoraleBoost } from "@vibewars/game-core";
 
 /**
  * The station the tutorial starts at, as an index (#3383): the URL's
- * `?tutorial-station=N`, 1 for the first, in an e2e build only; 0 in a
- * player's, whose build folds the check away.
+ * `?tutorial-station=N`, numbered as the playbook is, in an e2e build
+ * only; 0 in a player's, whose build folds the check away. The playbook's
+ * §1 is the start beside the tutor, no station (#4588): §2 is the first.
  */
 function tutorialFirstStation(): number {
   if (import.meta.env.VITE_VIBEWARS_TUTORIAL_STATION !== "on") {
     return 0;
   }
   const station = Number(new URLSearchParams(window.location.search).get("tutorial-station"));
-  return Number.isInteger(station) && station > 1 ? station - 1 : 0;
+  return Number.isInteger(station) && station > 2 ? station - 2 : 0;
 }
 
 /**

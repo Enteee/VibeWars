@@ -231,43 +231,24 @@ export async function learn(page: Page, mapId: string, station: number): Promise
  */
 export function learnTests(mapId: string): void {
   test(`Learn on ${mapId}, from the start`, async ({ page }) => {
-    // A walk, a drag and a walk in a sim that runs no faster than the page
-    // draws: a loaded runner takes most of a minute (#3222).
+    // A drag and a walk in a sim that runs no faster than the page draws:
+    // a loaded runner takes most of a minute (#3222).
     test.setTimeout(240_000);
     const { frame, stage, hasSaid } = await learn(page, mapId, 1);
-    await expect(tutorSaid(page)).toHaveText("This war never ends. Walk with me; I have an idea.");
-    await expect(tutorHow(page)).toContainText("W");
+    // Station 2 (#4588): beside the tutor, frozen, told to look north.
+    await expect(tutorSaid(page)).toHaveText(
+      "This war never ends. A teleporter to the north could get us around the battlefield. Look north!",
+    );
+    await expect(tutorHow(page)).toHaveText("Hold the right button and drag to look.");
     // Only the pair in the party window, and no scoreline (#3221).
     await expect(page.locator(".party-window .party-row")).toHaveCount(2);
     await expect(page.locator(".hud-scoreboard")).toBeHidden();
     // No empty target frame over the teleporter's pad (#3222).
     await expect(page.locator(".hud-target")).toBeHidden();
-    await expect(frame).toHaveAttribute("data-mark", /^-?\d+,-?\d+$/);
-    const [x = 0, y = 0] = ((await frame.getAttribute("data-mark")) ?? "").split(",").map(Number);
-    // The camera may still be easing in on a slow runner, which makes one
-    // projection stale: project afresh and click again until the walk lands.
-    const stride = "Nice stride! You're a natural.";
-    await expect(async () => {
-      if (await hasSaid(stride)) {
-        return;
-      }
-      const view = await projection(
-        page.locator("#viewport"),
-        page.locator("#viewport canvas:not(.compass)"),
-      );
-      const at = view.onPage({ x, y });
-      await page.mouse.click(at.x, at.y);
-      await expect.poll(() => hasSaid(stride), { timeout: 5_000 }).toBe(true);
-    }).toPass({ timeout: 30_000 });
-
-    // Station 2 (#3222): a right-drag north to the leash finds it, no wheel (#3970).
-    await expect
-      .poll(() => hasSaid("Maybe this teleporter gets us around the battlefield. Look north!"), {
-        timeout: 10_000,
-      })
-      .toBe(true);
+    // Nothing glows on the ground (#4588).
     await expect(frame).not.toHaveAttribute("data-mark", /.+/);
-    // Walking is locked while it runs (#3970): W held does not move the view's centre.
+    // Frozen from the first frame (#4588): neither W held nor a click on
+    // the ground moves the view's centre.
     const camera = async (): Promise<readonly number[]> =>
       ((await stage.getAttribute("data-camera")) ?? "").split(",").map(Number);
     let settled: readonly number[] = [];
@@ -276,15 +257,17 @@ export function learnTests(mapId: string): void {
       await page.waitForTimeout(300);
       expect(await camera()).toEqual(settled);
     }).toPass({ timeout: 10_000 });
-    await page.keyboard.down("KeyW");
-    await page.waitForTimeout(500);
-    await page.keyboard.up("KeyW");
-    await page.waitForTimeout(300);
-    expect(await camera()).toEqual(settled);
     const box = await page.locator("#viewport canvas:not(.compass)").boundingBox();
     if (box === null) {
       throw new Error("no canvas");
     }
+    await page.keyboard.down("KeyW");
+    await page.waitForTimeout(500);
+    await page.keyboard.up("KeyW");
+    await page.mouse.click(box.x + box.width * 0.3, box.y + box.height * 0.6);
+    await page.waitForTimeout(500);
+    expect(await camera()).toEqual(settled);
+    // A right-drag north to the leash finds it, no wheel (#3970).
     const centre = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
     await page.mouse.move(centre.x, centre.y);
     await page.mouse.down({ button: "right" });
@@ -292,10 +275,14 @@ export function learnTests(mapId: string): void {
     await expect.poll(() => hasSaid("There it is! Our way around the fight.")).toBe(true);
     await page.mouse.up({ button: "right" });
 
-    // Station 3: the pad carries the mark. The view has glided back, so the
-    // pad may be off the top: click toward it until it shows, then on it.
-    await expect(frame).toHaveAttribute("data-mark", /^-?\d+,-?\d+$/, { timeout: 10_000 });
-    const [padX = 0, padY = 0] = ((await frame.getAttribute("data-mark")) ?? "")
+    // Station 3: unfrozen with its intro; walk into the teleporter. The
+    // view has glided back, so the pad may be off the top: click toward
+    // it until it shows, then on it.
+    await expect
+      .poll(() => hasSaid("Come on, into the teleporter with me!"), { timeout: 10_000 })
+      .toBe(true);
+    await expect(frame).not.toHaveAttribute("data-mark", /.+/);
+    const [padX = 0, padY = 0] = ((await frame.getAttribute("data-teleporter")) ?? "")
       .split(",")
       .map(Number);
     // Once on the pad the guide speaks and the view closes: a retry that

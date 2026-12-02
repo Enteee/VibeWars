@@ -1714,7 +1714,8 @@ export default {
   "tutorial.learn": "Lär dig spela",
   "tutorial.look.hint": "Dra vyn norrut. Hitta teleportern!",
   "tutorial.look.how": "Håll in höger knapp och dra för att se dig om.",
-  "tutorial.look.intro": "Kanske tar den här teleportern oss runt slagfältet. Titta norrut!",
+  "tutorial.look.intro":
+    "Det här kriget tar aldrig slut. En teleporter i norr kan ta oss runt slagfältet. Titta norrut!",
   "tutorial.look.praise": "Där är den! Vår väg runt striden.",
   "tutorial.offer": "Ny här? Din lärare visar dig grunderna.",
   "tutorial.offerTitle": "Första gången?",
@@ -1761,10 +1762,6 @@ export default {
   "tutorial.touch.wallHow": "Tryck på muren och tryck igen för att slå den.",
   "tutorial.touch.wallIntro": "En mur spärrar stigen. Tryck på den och slå sedan.",
   "tutorial.tutor": "Lärare",
-  "tutorial.walk.hint": "Hitåt! Kliv på det glödande märket.",
-  "tutorial.walk.how": "Vänsterklicka på marken, eller gå med {keys}.",
-  "tutorial.walk.intro": "Det här kriget tar aldrig slut. Gå med mig; jag har en idé.",
-  "tutorial.walk.praise": "Fint steg! Du är en naturbegåvning.",
   "tutorial.wall.firstHit": "Där! Den spricker. Fortsätt.",
   "tutorial.wall.hint": "Högerklicka först på muren, slå den sedan.",
   "tutorial.wall.how":

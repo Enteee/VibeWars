@@ -1800,7 +1800,7 @@ export default {
   "tutorial.look.hint": "Trage imaginea spre nord. Găsește teleportorul!",
   "tutorial.look.how": "Ține apăsat butonul drept și trage ca să privești.",
   "tutorial.look.intro":
-    "Poate acest teleportor ne duce pe lângă câmpul de luptă. Privește spre nord!",
+    "Războiul acesta nu se termină. Un teleportor din nord ne-ar putea duce pe lângă câmpul de luptă. Privește spre nord!",
   "tutorial.look.praise": "Iată-l! Drumul nostru pe lângă luptă.",
   "tutorial.offer": "Ești nou? Tutorele tău îți arată elementele de bază.",
   "tutorial.offerTitle": "Prima dată?",
@@ -1848,10 +1848,6 @@ export default {
   "tutorial.touch.wallHow": "Atinge zidul, apoi atinge-l din nou ca să-l lovești.",
   "tutorial.touch.wallIntro": "Un zid blochează poteca. Atinge-l, apoi lovește-l.",
   "tutorial.tutor": "Tutore",
-  "tutorial.walk.hint": "Aici! Calcă pe semnul strălucitor.",
-  "tutorial.walk.how": "Clic stânga pe sol, sau mergi cu {keys}.",
-  "tutorial.walk.intro": "Războiul acesta nu se termină. Vino cu mine; am o idee.",
-  "tutorial.walk.praise": "Pas frumos! Ai talent.",
   "tutorial.wall.firstHit": "Uite! Crapă. Continuă.",
   "tutorial.wall.hint": "Întâi clic dreapta pe zid, apoi lovește-l.",
   "tutorial.wall.how":

@@ -101,13 +101,12 @@ import {
   lookStation,
   ratsStation,
   stepInStation,
-  walkStation,
   type Station,
   type StationHighlight,
   type TutorialWorldName,
   type ZoneStatus,
 } from "./stations.js";
-import { LOOK_STATION, lockedIntent } from "./movement-lock.js";
+import { LOOK_STATION, UNFREEZE_LINE, createMovementLock } from "./movement-lock.js";
 import { createTutorialRunner, type TutorLine } from "./tutorial-runner.js";
 import {
   SELF_ID,
@@ -199,11 +198,19 @@ export async function startTutorialSession(
   options: TutorialSessionOptions,
 ): Promise<TutorialSession> {
   const seed = `tutorial-${String(Math.random())}`;
-  const { map, simulation, playerBuild, tutorBuild, mark, ground, teleporter, besidePad } =
-    tutorialWorld(options.mapId, options.teamSize, seed, options.tutorProfession, {
-      width: Math.max(1, parent.clientWidth),
-      height: Math.max(1, parent.clientHeight),
-    });
+  const {
+    map,
+    simulation,
+    playerBuild,
+    tutorBuild,
+    ground,
+    teleporter,
+    teleporterArea,
+    besidePad,
+  } = tutorialWorld(options.mapId, options.teamSize, seed, options.tutorProfession, {
+    width: Math.max(1, parent.clientWidth),
+    height: Math.max(1, parent.clientHeight),
+  });
   const professions = new Map<string, Professions>([
     [
       SELF_ID,
@@ -226,12 +233,12 @@ export async function startTutorialSession(
       guildOf: () => NO_GUILD,
       professionsOf: (id) => professions.get(id) ?? NO_PROFESSIONS,
     });
-    // Walking is locked by the station running (#3970), so it lifts with
-    // it: no flag is left behind for a skip or a leave to clear.
+    // Walking is locked here, with the connection (#3970, #4588): no flag
+    // is left behind for a skip or a leave to clear.
     const send = connection.sendIntent.bind(connection);
     return Object.assign(connection, {
       sendIntent: (intent: ClientIntent): void => {
-        if (!lockedIntent(running, intent)) {
+        if (!lock.drops(intent)) {
           send(intent);
         }
       },
@@ -255,9 +262,7 @@ export async function startTutorialSession(
     zones: [],
   };
   let highlight: StationHighlight | undefined;
-  /** A ground mark beside a HUD highlight (#3302). */
-  let besideHud: Vec2 | undefined;
-  const markAt = (): Vec2 | undefined => (highlight?.kind === "ground" ? highlight.at : besideHud);
+  const markAt = (): Vec2 | undefined => (highlight?.kind === "ground" ? highlight.at : undefined);
   const markLayer = (): number =>
     (highlight?.kind === "ground" ? highlight.layer : undefined) ?? stage.ground;
   const goals = (): readonly GoalMark[] => {
@@ -278,6 +283,8 @@ export async function startTutorialSession(
   const frame = document.createElement("div");
   frame.className = "tutorial-frame";
   frame.dataset.world = stage.name;
+  // Where the battlefield's teleporter is (#4588), for the e2e specs to walk into.
+  frame.dataset.teleporter = `${String(Math.round(teleporter.x))},${String(Math.round(teleporter.y))}`;
   // The tutor speaks in the chat (#4486), like anyone else in a match:
   // its lines fade, and the chat icon brings them back. Nobody else is
   // there, so what the player types is only shown back to them.
@@ -481,9 +488,8 @@ export async function startTutorialSession(
   };
 
   const stations: readonly Station[] = [
-    walkStation(mark, ground),
     lookStation(teleporter),
-    stepInStation(teleporter, ground),
+    stepInStation(teleporterArea, ground),
     dodgeStation(TUTOR_ID),
     breakWallStation(CRACKED_WALL.maxHealth),
     healStation(TUTOR_ID, TUTORIAL_HEAL_SLOT),
@@ -503,6 +509,10 @@ export async function startTutorialSession(
   // A seeded start past the last station starts at the last (#3383).
   const firstStation = Math.min(options.firstStation, stations.length - 1);
   const runner = createTutorialRunner(stations, loadKeymap, firstStation);
+  // Frozen from the first frame (#4588), unless a seeded start is past the look.
+  const lock = createMovementLock(
+    firstStation <= stations.findIndex(({ id }) => id === LOOK_STATION),
+  );
   // A seeded start past the hall's chamber station (#4553) finds the relic already on the shrine.
   if (firstStation > stations.findIndex(({ id }) => id === "chamber")) {
     relic = "shrine";
@@ -615,7 +625,6 @@ export async function startTutorialSession(
       text: t("tutorial.front.charge"),
     });
     highlight = undefined;
-    besideHud = undefined;
     pulse(undefined);
     return {
       name: "front",
@@ -765,10 +774,8 @@ export async function startTutorialSession(
         },
         now,
       );
-      // The look station halts a walk still under way from the one before (#3970).
-      if (beat.station === LOOK_STATION && running !== LOOK_STATION) {
-        connection.sendIntent({ kind: "stop" });
-      }
+      // The freeze lifts on the frame the step-in's intro is said (#4588).
+      lock.hear(beat.say?.key);
       // A ping is only the station's that it was sent in (#4584).
       if (beat.station !== running) {
         lastPing = undefined;
@@ -776,7 +783,6 @@ export async function startTutorialSession(
       }
       running = beat.station;
       highlight = beat.highlight;
-      besideHud = beat.mark;
       pulse(highlight?.kind === "hud" ? findHud(highlight.element) : undefined);
       // Station 5 is next: the tutor goes to wait by the wall, and joins in
       // once the player has struck it.
@@ -852,7 +858,7 @@ export async function startTutorialSession(
       }
       atLever?.step();
       // Station 3 has begun: the tutor goes to stand by the pad.
-      if (!tutorSent && highlight?.kind === "ground" && highlight.at === teleporter) {
+      if (!tutorSent && beat.say?.key === UNFREEZE_LINE) {
         tutorSent = true;
         world.walkTo(TUTOR_ID, besidePad, ground);
       }

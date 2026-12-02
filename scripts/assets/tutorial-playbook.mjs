@@ -117,19 +117,14 @@ const party = (hp) =>
 
 // A. The battlefield
 add(
-  "1-walk",
-  "1 Walk to the tutor",
-  "The tutor comes to you. Walk to the mark.",
+  "1-start",
+  "1 Beside the tutor",
+  "You start right beside the tutor, standing still.",
   scene() +
-    marker(560, 330, 1) +
-    tutor(600, 300) +
-    body(240, 300, FRIEND) +
-    cursor(560, 330) +
-    key(402, 424, "W", 30) +
-    key(436, 424, "A", 30) +
-    key(470, 424, "S", 30) +
-    key(504, 424, "D", 30) +
-    say("“This war never ends. Walk with me; I have an idea.”") +
+    body(480, 330, FRIEND) +
+    tutor(528, 330) +
+    tag(480, 380, "you cannot walk yet") +
+    say("“This war never ends. A teleporter to the north could get us around it.”") +
     skip,
 );
 
@@ -147,7 +142,7 @@ add(
     tag(480, 128, "outside your view") +
     `<rect x="840" y="400" width="40" height="64" rx="18" fill="#dfe7f1" stroke="${INK}" stroke-width="2"/><path d="M860,400 v28 M840,428 h40" stroke="${INK}" stroke-width="2"/><rect x="860" y="400" width="20" height="28" fill="${GLOW}"/>` +
     tag(832, 448, "right-drag", "end") +
-    say("“Maybe if we used this teleporter, we'd find a way around the battlefield.”") +
+    say("“Look north!”") +
     skip,
 );
 
@@ -160,7 +155,6 @@ add(
     body(480, 210, FRIEND, 12) +
     `<rect x="0" y="0" width="${W}" height="${H}" fill="url(#glow)" opacity=".15"/>` +
     tutor(560, 250) +
-    marker(480, 200, 1) +
     `<path d="M600,220 C680,180 760,160 840,150" stroke="#cfd8e0" stroke-width="30" opacity=".25" fill="none"/>` +
     say("“Together. Hold your breath.”") +
     skip,
