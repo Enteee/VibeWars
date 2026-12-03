@@ -123,7 +123,7 @@ Fiecare echipă are un **steag** în bază, iar **suportul de steag** se află �
 ataca sau folosi abilități de atac. Trece prin propria echipă, dar un inamic tot îl
 blochează. Lasă steagul când moare, schimbă armele sau apasă **Lasă steagul** deasupra
 barei de Viață, iar steagul rămâne unde a căzut până ajunge cineva la el. Echipa ta îl
-ridică de acolo. Un inamic care ajunge la el, cu mâinile goale, îl trimite acasă.
+ridică de acolo. Un inamic care ajunge la el îl trimite acasă.
 Plantarea steagului tău pe suport trimite acasă un steag inamic aflat acolo. La fiecare
 2 minute în care steagul tău ține suportul, echipa ta câștigă 10% moral.
 
@@ -151,7 +151,7 @@ anunțat, cu o fanfară care urcă pentru ale tale și coboară pentru ale lor. 
 merge cu un sfert mai încet și nu poate ataca sau folosi abilități de atac. Trece prin
 propria echipă, dar un inamic tot îl blochează. Lasă relicva când moare sau apasă **Lasă
 relicva** deasupra barei de Viață, iar relicva rămâne unde a căzut până ajunge cineva la
-ea. Echipa ta o ridică de acolo. Un inamic care ajunge la ea, cu mâinile goale, o
+ea. Echipa ta o ridică de acolo. Un inamic care ajunge la ea o
 trimite acasă. Relicva unui inamic din baza lui nu e a ta de atins.
 
 Morții rămân la pământ până când un aliat îi învie, iar fiecare moarte costă moral.

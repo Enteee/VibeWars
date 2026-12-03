@@ -136,7 +136,7 @@ támadókészséget. Átsétál a saját csapatán, de az ellenség továbbra is
 elállja az útját. Elejti a zászlót, amikor meghal, fegyvert vált, vagy
 megnyomja az Életerő-sávja fölötti **Zászló le** gombot, és a zászló
 ott marad, ahová esett, amíg valaki el nem éri. A csapatod onnan veszi
-fel. Az az ellenség, amely üres kézzel éri el, hazaküldi. Ha a
+fel. Az az ellenség, amely eléri, hazaküldi. Ha a
 sajátodat leszúrod a tartóra, az ott lévő ellenséges zászló hazamegy.
 Minden 2 percért, amíg a zászlód a tartón van, a csapatod 10% morált
 nyer.
@@ -171,7 +171,7 @@ támadhat, és nem használhat támadókészséget. Átsétál a saját csapatá
 de az ellenség továbbra is elállja az útját. Elejti az ereklyét, amikor
 meghal, vagy megnyomja az Életerő-sávja fölötti **Ereklye le** gombot,
 és az ereklye ott marad, ahová esett, amíg valaki el nem éri. A
-csapatod onnan veszi fel. Az az ellenség, amely üres kézzel éri el,
+csapatod onnan veszi fel. Az az ellenség, amely eléri,
 hazaküldi. Az ellenség bázisán lévő ereklyéje nem a tiéd, nem nyúlhatsz
 hozzá.
 

@@ -130,7 +130,7 @@ eller bruge angrebsevner. Den går gennem sit eget hold, men en fjende
 spærrer stadig vejen. Den taber flaget, når den dør, skifter våben eller
 trykker på **Slip flag** over sin livbjælke, og flaget bliver liggende,
 hvor det faldt, indtil nogen når det. Dit hold tager det op derfra. En
-fjende, der når det med tomme hænder, sender det hjem. Planter du dit på
+fjende, der når det, sender det hjem. Planter du dit på
 standen, sendes en fjendes flag dér hjem. For hvert 2. minut dit flag
 holder standen, får dit hold 10 % moral.
 
@@ -161,7 +161,7 @@ langsommere og kan ikke angribe eller bruge angrebsevner. Den går gennem
 sit eget hold, men en fjende spærrer stadig vejen. Den taber relikvien,
 når den dør eller trykker på **Slip relikvie** over sin livbjælke, og
 relikvien bliver liggende, hvor den faldt, indtil nogen når den. Dit
-hold tager den op derfra. En fjende, der når den med tomme hænder,
+hold tager den op derfra. En fjende, der når den,
 sender den hjem. En fjendes relikvie i dens base er ikke din at røre.
 
 De døde bliver liggende, indtil en allieret genopliver dem, og hver død

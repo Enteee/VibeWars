@@ -39,6 +39,8 @@ const take = (playerId: string, team: number, target: string): FlagAction => ({
   playerId,
   team,
   targetId: target,
+  position: vec2(0, 0),
+  layer: 0,
 });
 
 /** `actions` in one tick from `state`. */
@@ -137,8 +139,8 @@ describe("dropping a flag", () => {
       team: 0,
       place: { kind: "ground", position: vec2(800, 900), layer: 0 },
     });
-    // A foe with a flag in hand returns nothing (#4631).
-    expect(flagRefusal(FIELD, after, "x", 1, flagId(0))).toBe("hands-full");
+    // A foe with a flag in hand returns it all the same (#4631).
+    expect(flagRefusal(FIELD, after, "x", 1, flagId(0))).toBeUndefined();
   });
 
   it("does nothing for a player who carries none", () => {

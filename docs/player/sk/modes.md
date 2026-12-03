@@ -125,8 +125,8 @@ stojanu, zameraj stojan a stlačením **Space** ju zapichni. Nositeľ kráča o 
 pomalšie a nemôže útočiť ani používať útočné schopnosti. Prechádza cez vlastný tím,
 ale nepriateľ ho stále blokuje. Vlajku položí, keď zomrie, vymení zbrane alebo
 stlačí **Položiť vlajku** nad lištou zdravia, a vlajka zostane tam, kde spadla, kým
-k nej niekto nedôjde. Tvoj tím ju odtiaľ zdvihne. Nepriateľ, ktorý k nej dôjde s
-prázdnymi rukami, ju pošle domov. Zapichnutím svojej vlajky do stojana pošleš
+k nej niekto nedôjde. Tvoj tím ju odtiaľ zdvihne. Nepriateľ, ktorý k nej dôjde,
+ju pošle domov. Zapichnutím svojej vlajky do stojana pošleš
 tamojšiu nepriateľskú vlajku domov. Každé 2 minúty, počas ktorých tvoja vlajka drží
 stojan, získa tvoj tím 10 % morálky.
 
@@ -156,7 +156,7 @@ Nositeľ kráča o štvrtinu pomalšie a nemôže útočiť ani používať úto
 schopnosti. Prechádza cez vlastný tím, ale nepriateľ ho stále blokuje. Relikviu
 položí, keď zomrie alebo stlačí **Položiť relikviu** nad lištou zdravia, a
 relikvia zostane tam, kde spadla, kým k nej niekto nedôjde. Tvoj tím ju odtiaľ
-zdvihne. Nepriateľ, ktorý k nej dôjde s prázdnymi rukami, ju pošle domov.
+zdvihne. Nepriateľ, ktorý k nej dôjde, ju pošle domov.
 Nepriateľská relikvia v jeho základni nie je tvoja na dotýkanie.
 
 Mŕtvi zostávajú ležať, kým ich spojenec neoživí, a každá smrť stojí

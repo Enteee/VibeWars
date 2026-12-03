@@ -123,7 +123,7 @@ seperempat lebih lambat dan tidak bisa menyerang atau memakai skill serangan. Ia
 menembus timnya sendiri, tapi musuh tetap menghalanginya. Ia menjatuhkan bendera saat mati,
 mengganti senjata atau menekan **Jatuhkan bendera** di atas bar Darah-nya, dan bendera tetap di
 tempat jatuhnya sampai ada yang mencapainya. Timmu mengangkatnya dari sana. Musuh yang
-mencapainya, dengan tangan kosong, memulangkannya. Menancapkan benderamu di tiang memulangkan
+mencapainya memulangkannya. Menancapkan benderamu di tiang memulangkan
 bendera musuh yang ada di sana. Setiap 2 menit benderamu menguasai tiang, timmu mendapat 10%
 moral.
 
@@ -153,7 +153,7 @@ untuk poin mereka. Pembawa relik berjalan seperempat lebih lambat dan tidak bisa
 atau memakai skill serangan. Ia bisa berjalan menembus timnya sendiri, tapi musuh tetap
 menghalanginya. Ia menjatuhkan relik saat mati atau menekan **Jatuhkan relik** di atas bar
 Darah-nya, dan relik tetap di tempat jatuhnya sampai ada yang mencapainya. Timmu
-mengangkatnya dari sana. Musuh yang mencapainya, dengan tangan kosong, memulangkannya.
+mengangkatnya dari sana. Musuh yang mencapainya memulangkannya.
 Relik musuh di markasnya bukan untuk kamu sentuh.
 
 Yang mati tetap tergeletak sampai sekutu membangkitkan mereka, dan setiap kematian mengurangi

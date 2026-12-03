@@ -115,7 +115,7 @@ drück **Space**, um sie zu setzen. Ein Träger läuft ein Viertel langsamer und
 Angriffs-Skills nutzen. Er läuft durch sein eigenes Team, aber ein Gegner blockiert ihn weiter. Er
 lässt die Flagge fallen, wenn er stirbt, die Waffe wechselt oder **Flagge ablegen** über seiner
 Lebensleiste drückt, und die Flagge bleibt liegen, bis jemand hinkommt. Dein Team nimmt sie von dort
-auf. Ein Gegner, der sie mit leeren Händen erreicht, schickt sie nach Hause. Setzt du deine auf den
+auf. Ein Gegner, der sie erreicht, schickt sie nach Hause. Setzt du deine auf den
 Stand, schickt das die Flagge eines Gegners dort nach Hause. Alle 2 Minuten, die deine Flagge den Stand
 hält, bekommt dein Team 10 % Moral.
 
@@ -142,7 +142,7 @@ angesagt, mit einer Fanfare, die für deine steigt und für ihre fällt. Ein Tr�
 langsamer und kann weder angreifen noch Angriffs-Skills nutzen. Er läuft durch sein eigenes Team, aber
 ein Gegner blockiert ihn weiter. Er lässt das Relikt fallen, wenn er stirbt oder **Relikt ablegen**
 über seiner Lebensleiste drückt, und das Relikt bleibt liegen, bis jemand hinkommt. Dein Team nimmt es
-von dort auf. Ein Gegner, der es mit leeren Händen erreicht, schickt es nach Hause. Das Relikt eines
+von dort auf. Ein Gegner, der es erreicht, schickt es nach Hause. Das Relikt eines
 Gegners in seiner Basis darfst du nicht anrühren.
 
 Die Toten bleiben liegen, bis ein Verbündeter sie wiederbelebt, und jeder Tod kostet Moral. Lösche das

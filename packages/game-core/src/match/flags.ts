@@ -61,8 +61,7 @@ export interface FlagsState {
 }
 
 /** Why Space on a flag or the stand does nothing. */
-export type FlagRefusal =
-  "no-target" | "not-your-flag" | "hands-full" | "flag-on-stand" | "no-flag-carried";
+export type FlagRefusal = "no-target" | "not-your-flag" | "flag-on-stand" | "no-flag-carried";
 
 /**
  * One thing that moves a flag this tick, in simulation order: a carrier
@@ -148,15 +147,7 @@ export function flagRefusal(
     return "no-target";
   }
   if (targetId !== FLAG_STAND_ID) {
-    const refusal = bundleRefusal(
-      "flag",
-      field.spawns,
-      state.flags,
-      carriesFlag,
-      playerId,
-      team,
-      targetId,
-    );
+    const refusal = bundleRefusal("flag", field.spawns, state.flags, carriesFlag, team, targetId);
     return refusal === "not-yours" ? "not-your-flag" : refusal;
   }
   if (carriedFlag(state.flags, playerId) !== undefined) {

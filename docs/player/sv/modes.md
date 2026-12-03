@@ -130,7 +130,7 @@ inte attackera eller använda attackförmågor. Den går igenom sitt eget
 lag, men en fiende blockerar den fortfarande. Den tappar flaggan när den
 dör, byter vapen eller trycker på **Släpp flagga** ovanför sin
 hälsomätare, och flaggan ligger kvar där den föll tills någon når den.
-Ditt lag tar upp den därifrån. En fiende som når den, med tomma händer,
+Ditt lag tar upp den därifrån. En fiende som når den
 skickar den hem. Sätter du din på stället skickas en fiendes flagga där
 hem. Var 2:a minut som din flagga håller stället får ditt lag 10 % moral.
 
@@ -162,7 +162,7 @@ attackera eller använda attackförmågor. Den går igenom sitt eget lag, men
 en fiende blockerar den fortfarande. Den tappar reliken när den dör eller
 trycker på **Släpp relik** ovanför sin hälsomätare, och reliken ligger
 kvar där den föll tills någon når den. Ditt lag tar upp den därifrån. En
-fiende som når den, med tomma händer, skickar den hem. En fiendes relik i
+fiende som når den skickar den hem. En fiendes relik i
 dess bas är inte din att röra.
 
 De döda ligger kvar tills en allierad återupplivar dem, och varje död

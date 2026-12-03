@@ -130,7 +130,7 @@ becerisi kullanamaz. Kendi takımının içinden geçer, ama bir düşman
 yine de onu durdurur. Öldüğünde, silah değiştirdiğinde ya da Can
 çubuğunun üstündeki **Bayrağı bırak**'a bastığında bayrağı düşürür ve
 bayrak biri ona ulaşana kadar düştüğü yerde kalır. Takımın onu oradan
-alır. Ona eli boş ulaşan bir düşman onu üssüne geri gönderir.
+alır. Ona ulaşan bir düşman onu üssüne geri gönderir.
 Seninkini direğe dikmek, oradaki düşman bayrağını üssüne geri
 gönderir. Bayrağın direği tuttuğu her 2 dakikada takımın %10 moral
 kazanır.
@@ -162,7 +162,7 @@ yürür ve saldıramaz ya da saldırı becerisi kullanamaz. Kendi takımının
 içinden geçer, ama bir düşman yine de onu durdurur. Öldüğünde ya da Can
 çubuğunun üstündeki **Kalıntıyı bırak**'a bastığında kalıntıyı düşürür
 ve kalıntı biri ona ulaşana kadar düştüğü yerde kalır. Takımın onu
-oradan alır. Ona eli boş ulaşan bir düşman onu üssüne geri gönderir.
+oradan alır. Ona ulaşan bir düşman onu üssüne geri gönderir.
 Düşmanın üssündeki kalıntısına dokunmak sana düşmez.
 
 Ölüler bir müttefik onları diriltene kadar yerde kalır ve her ölüm

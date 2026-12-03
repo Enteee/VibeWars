@@ -47,12 +47,15 @@ export interface CarriedDrop {
   readonly layer: number;
 }
 
-/** A player who reached a bundle, or the stand, this tick. */
+/** A player who reached a bundle, or the stand, this tick, and where they stand. */
 export interface CarriedArrival {
   readonly kind: "interact";
   readonly playerId: string;
   readonly team: number;
   readonly targetId: string;
+  /** Where a bundle they already carry falls when they take up another (GW1). */
+  readonly position: Vec2;
+  readonly layer: number;
 }
 
 export const AT_SPAWN: CarriedPlace = { kind: "spawn" };
@@ -88,8 +91,8 @@ export const BUNDLE_REACH_UNITS = 60;
 /** A carrier's speed is multiplied by this (GW1's 25% slow): hands full of flag or relic. */
 export const BUNDLE_CARRIER_SPEED = 0.75;
 
-/** Why Space on a bundle does nothing: not there, not yours to take nor return, or hands full. */
-export type BundleRefusal = "no-target" | "not-yours" | "hands-full";
+/** Why Space on a bundle does nothing: not there, or not yours to take nor return. */
+export type BundleRefusal = "no-target" | "not-yours";
 
 /**
  * Whether a member of `team` carries `bundleTeam`'s bundle when they
@@ -114,17 +117,17 @@ export function bundlePoint(
 }
 
 /**
- * Why a member of `team`, `playerId`, may not walk to `targetId`, a
- * bundle of `kind`, and take it up or return it now, or `undefined` if
- * they may (GW1): one they carry wherever it lies, one they send home
- * only on the ground, never at its spawn, and either with empty hands.
+ * Why a member of `team` may not walk to `targetId`, a bundle of
+ * `kind`, and take it up or return it now, or `undefined` if they may
+ * (GW1): one they carry wherever it lies, one they send home only on
+ * the ground, never at its spawn. Full hands are no bar: `takeBundle`
+ * swaps.
  */
 export function bundleRefusal(
   kind: CarriedKind,
   spawns: readonly CarriedSpawn[],
   objects: readonly AnyCarried[],
   carries: CarriesBundle,
-  playerId: string,
   team: number,
   targetId: string,
 ): BundleRefusal | undefined {
@@ -132,16 +135,15 @@ export function bundleRefusal(
   if (object === undefined || lyingPoint(spawns, object) === undefined) {
     return "no-target";
   }
-  if (!carries(object.team, team) && object.place.kind !== "ground") {
-    return "not-yours";
-  }
-  return carriedBy(objects, playerId) === undefined ? undefined : "hands-full";
+  return !carries(object.team, team) && object.place.kind !== "ground" ? "not-yours" : undefined;
 }
 
 /**
  * `objects` once `playerId`, of `team`, has reached `targetId`, a bundle
- * of `kind`: one they carry is in their hands, a foe's lying one is back
- * at its spawn. Refused, by `bundleRefusal`, nothing changes.
+ * of `kind`: one they carry is in their hands, and the one they held
+ * lies at their feet (GW1: taking a second drops the first); a foe's
+ * lying one is back at its spawn. Refused, by `bundleRefusal`, nothing
+ * changes.
  */
 export function takeBundle<T extends AnyCarried>(
   kind: CarriedKind,
@@ -150,15 +152,18 @@ export function takeBundle<T extends AnyCarried>(
   carries: CarriesBundle,
   arrival: CarriedArrival,
 ): readonly (T | CarriedObject)[] {
-  const { playerId, team, targetId } = arrival;
-  if (bundleRefusal(kind, spawns, objects, carries, playerId, team, targetId) !== undefined) {
+  const { playerId, team, targetId, position, layer } = arrival;
+  if (bundleRefusal(kind, spawns, objects, carries, team, targetId) !== undefined) {
     return objects;
   }
-  return objects.map((object) => {
+  const target = objects.find((object) => carriedObjectId(kind, object.team) === targetId);
+  const takes = target !== undefined && carries(target.team, team);
+  const hands = takes ? dropCarried(objects, playerId, position, layer) : objects;
+  return hands.map((object) => {
     if (carriedObjectId(kind, object.team) !== targetId) {
       return object;
     }
-    return carries(object.team, team)
+    return takes
       ? { team: object.team, place: { kind: "carried", carrierId: playerId } }
       : { team: object.team, place: AT_SPAWN };
   });

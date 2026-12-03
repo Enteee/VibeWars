@@ -134,7 +134,7 @@ hyökkäystaitoja. Se kävelee oman tiiminsä läpi, mutta vihollinen estää
 sen yhä. Se pudottaa lipun, kun se kuolee, vaihtaa asetta tai painaa
 terveyspalkkinsa yläpuolella olevaa **Pudota lippu**, ja lippu pysyy
 siellä, minne se putosi, kunnes joku saavuttaa sen. Tiimisi nostaa sen
-sieltä. Vihollinen, joka saavuttaa sen tyhjin käsin, lähettää sen kotiin.
+sieltä. Vihollinen, joka saavuttaa sen, lähettää sen kotiin.
 Oman lippusi pystyttäminen telineelle lähettää siellä olevan vihollisen
 lipun kotiin. Jokaista 2 minuuttia kohden, jonka lippusi pitää telinettä,
 tiimisi saa 10 % moraalia.
@@ -168,7 +168,7 @@ kävelee oman tiiminsä läpi, mutta vihollinen estää sen yhä. Se pudottaa
 reliikin, kun se kuolee tai painaa terveyspalkkinsa yläpuolella olevaa
 **Pudota reliikki**, ja reliikki pysyy siellä, minne se putosi, kunnes
 joku saavuttaa sen. Tiimisi nostaa sen sieltä. Vihollinen, joka saavuttaa
-sen tyhjin käsin, lähettää sen kotiin. Vihollisen reliikkiin sen
+sen, lähettää sen kotiin. Vihollisen reliikkiin sen
 tukikohdassa et saa koskea.
 
 Kuolleet pysyvät maassa, kunnes liittolainen herättää heidät henkiin,

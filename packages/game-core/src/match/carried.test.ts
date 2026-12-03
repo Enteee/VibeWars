@@ -28,11 +28,28 @@ const AT_HOME: readonly CarriedObject[] = [
 ];
 /** Each side carries its own, as a flag is and a Relic Run's relic. */
 const OWN = (bundleTeam: number, team: number): boolean => bundleTeam === team;
+/** Either side carries either, so one player may reach a second. */
+const ANY = (): boolean => true;
+/** Where whoever reaches a bundle stands. */
+const FEET = vec2(500, 600);
 
 describe.each<CarriedKind>(["flag", "relic"])("a %s", (kind) => {
   const id = (team: number): string => carriedObjectId(kind, team);
-  const reach = (objects: readonly CarriedObject[], playerId: string, team: number, of: number) =>
-    takeBundle(kind, SPAWNS, objects, OWN, { kind: "interact", playerId, team, targetId: id(of) });
+  const reach = (
+    objects: readonly CarriedObject[],
+    playerId: string,
+    team: number,
+    of: number,
+    carries = OWN,
+  ) =>
+    takeBundle(kind, SPAWNS, objects, carries, {
+      kind: "interact",
+      playerId,
+      team,
+      targetId: id(of),
+      position: FEET,
+      layer: 1,
+    });
   const lying = dropCarried(reach(AT_HOME, "a", 0, 0), "a", vec2(400, 300), 0);
 
   it("is taken up by its own side", () => {
@@ -51,14 +68,25 @@ describe.each<CarriedKind>(["flag", "relic"])("a %s", (kind) => {
   });
 
   it("is sent home by a foe from the ground, never from its spawn", () => {
-    expect(bundleRefusal(kind, SPAWNS, AT_HOME, OWN, "x", 1, id(0))).toBe("not-yours");
+    expect(bundleRefusal(kind, SPAWNS, AT_HOME, OWN, 1, id(0))).toBe("not-yours");
     expect(reach(lying, "x", 1, 0)[0]).toEqual({ team: 0, place: AT_SPAWN });
   });
 
-  it("is one in a hand at a time", () => {
+  it("is one in a hand at a time: taking a second drops the first where they stand (GW1)", () => {
+    const carrying = reach(lying, "x", 1, 1, ANY);
+    expect(bundleRefusal(kind, SPAWNS, carrying, ANY, 1, id(0))).toBeUndefined();
+    expect(reach(carrying, "x", 1, 0, ANY)).toEqual([
+      { team: 0, place: { kind: "carried", carrierId: "x" } },
+      { team: 1, place: { kind: "ground", position: FEET, layer: 1 } },
+    ]);
+  });
+
+  it("is sent home by a foe whose hands are full, who keeps what they hold", () => {
     const carrying = reach(lying, "x", 1, 1);
-    expect(bundleRefusal(kind, SPAWNS, carrying, OWN, "x", 1, id(0))).toBe("hands-full");
-    expect(reach(carrying, "x", 1, 0)).toEqual(carrying);
+    expect(reach(carrying, "x", 1, 0)).toEqual([
+      { team: 0, place: AT_SPAWN },
+      { team: 1, place: { kind: "carried", carrierId: "x" } },
+    ]);
   });
 });
 

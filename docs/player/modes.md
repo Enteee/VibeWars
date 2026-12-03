@@ -125,7 +125,7 @@ walks a quarter slower and cannot attack or use attack skills. It walks
 through its own team, but a foe still blocks it. It drops the flag when it
 dies, swaps weapons or presses **Drop flag** above its Health bar, and the
 flag stays where it fell until someone reaches it. Your team takes it up
-from there. A foe who reaches it, with empty hands, sends it home.
+from there. A foe who reaches it sends it home.
 Planting yours on the stand sends a foe's flag there home.
 Every 2 minutes your flag holds the stand, your team gains 10% morale.
 
@@ -156,7 +156,7 @@ attack or use attack skills. It walks through its own team, but a foe
 still blocks it. It drops the relic when it dies or presses
 **Drop relic** above its Health bar, and the relic stays where it fell
 until someone reaches it. Your team takes it up from there. A foe who
-reaches it, with empty hands, sends it home. A foe's relic in its base
+reaches it sends it home. A foe's relic in its base
 is not yours to touch.
 
 The dead stay down until an ally resurrects them, and each death costs

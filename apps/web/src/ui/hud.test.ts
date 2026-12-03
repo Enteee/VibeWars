@@ -872,7 +872,7 @@ describe("carriedBundle (#1225, #1374)", () => {
     ]);
   });
 
-  it("shows the scoreboard, unless told not to, as the tutorial does (#3221)", () => {
+  it("shows the scoreboard and carriers, unless told not to, as the tutorial does (#3221)", () => {
     vi.stubGlobal("document", { createElement: () => new FakeNode() });
     const make = (inMatch?: boolean): HudElements =>
       createHud(
@@ -887,6 +887,9 @@ describe("carriedBundle (#1225, #1374)", () => {
     vi.unstubAllGlobals();
     expect(ordinary.scoreboard.hidden).toBe(false);
     expect(tutorial.scoreboard.hidden).toBe(true);
+    // #4631: the tutorial's relic is carried, but no Relic Run to report.
+    expect(ordinary.carriers.hidden).toBe(false);
+    expect(tutorial.carriers.hidden).toBe(true);
     // QA (#3222): an empty frame covered the teleporter's pad.
     expect(ordinary.showsNoTarget).toBe(true);
     expect(tutorial.showsNoTarget).toBe(false);

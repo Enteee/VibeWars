@@ -133,7 +133,7 @@ camina un cuarto más despacio y no puede atacar ni usar habilidades de ataque.
 Atraviesa a su propio equipo, pero un enemigo lo sigue bloqueando. La suelta
 si muere, cambia de armas o pulsa **Soltar bandera** sobre su barra de salud,
 y la bandera se queda donde cayó hasta que alguien llegue. Tu equipo la coge
-desde ahí. Un enemigo que llegue a ella, con las manos vacías, la manda a
+desde ahí. Un enemigo que llegue a ella la manda a
 casa. Plantar la tuya en la base de bandera manda a casa la bandera enemiga
 que hubiera allí. Cada 2 minutos que tu bandera esté en la base de bandera, tu
 equipo gana un 10% de moral.
@@ -164,7 +164,7 @@ despacio y no puede atacar ni usar habilidades de ataque. Atraviesa a su propio
 equipo, pero un enemigo lo sigue bloqueando. Suelta la reliquia si muere o pulsa
 **Soltar reliquia** sobre su barra de salud, y la reliquia se queda donde cayó
 hasta que alguien llegue. Tu equipo la coge desde ahí. Un enemigo que llegue a
-ella, con las manos vacías, la manda a casa. La reliquia de un enemigo en su base
+ella la manda a casa. La reliquia de un enemigo en su base
 no se puede tocar.
 
 Los muertos siguen caídos hasta que un aliado los resucita, y cada muerte cuesta

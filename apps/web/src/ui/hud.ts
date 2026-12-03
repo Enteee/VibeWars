@@ -250,7 +250,8 @@ export function renderKeyLabels(
  * The HUD, in `parent`. `onEndUpkeep` ends an enchantment you maintain,
  * double-clicked in your effects monitor (#838); `onCall` calls your
  * target for your team, clicked on the target frame (#2737). Without
- * `inMatch`, as in the tutorial (#3221), the scoreboard never shows, and
+ * `inMatch`, as in the tutorial (#3221), the scoreboard and the carrier
+ * lines never show (#4631: its relic is no Relic Run), and
  * the target frame only while there is a target (#3222): an empty one
  * covered the teleporter's pad.
  */
@@ -278,6 +279,7 @@ export function createHud(
   respawn.setAttribute("role", "status");
   respawn.hidden = true;
   const carriers = element("div", "hud-carriers", top);
+  carriers.hidden = !inMatch;
   const end = element("div", "hud-end", parent);
   const result = element("div", "hud-result", end);
   // The result is announced (#4090); the running score is not, it changes too often.

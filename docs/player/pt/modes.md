@@ -136,7 +136,7 @@ carrega anda um quarto mais devagar e não pode atacar nem usar habilidades
 de ataque. Atravessa a própria equipe, mas um inimigo ainda o bloqueia.
 Larga a bandeira ao morrer, trocar de armas ou pressionar **Largar
 bandeira** acima da barra de vida, e ela fica onde caiu até alguém chegar.
-Sua equipe a pega dali. Um inimigo que chegar nela, de mãos vazias, a
+Sua equipe a pega dali. Um inimigo que chegar nela a
 manda para casa. Fincar a sua no suporte manda para casa a bandeira
 inimiga que estiver lá. A cada 2 minutos em que sua bandeira fica no
 suporte, sua equipe ganha 10% de moral.
@@ -168,7 +168,7 @@ Quem carrega anda um quarto mais devagar e não pode atacar nem usar
 habilidades de ataque. Atravessa a própria equipe, mas um inimigo ainda o
 bloqueia. Larga a relíquia ao morrer ou ao pressionar **Largar relíquia**
 acima da barra de vida, e ela fica onde caiu até alguém chegar. Sua equipe
-a pega dali. Um inimigo que chegar nela, de mãos vazias, a manda para
+a pega dali. Um inimigo que chegar nela a manda para
 casa. A relíquia de um inimigo na base dele não é sua para tocar.
 
 Os mortos ficam caídos até um aliado os ressuscitar, e cada morte custa

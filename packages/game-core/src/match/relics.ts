@@ -60,7 +60,7 @@ export interface RelicsState {
 }
 
 /** Why Space on a relic does nothing. */
-export type RelicRefusal = "no-target" | "not-your-relic" | "hands-full";
+export type RelicRefusal = "no-target" | "not-your-relic";
 
 /**
  * One thing that moves a relic this tick, in simulation order: a carrier
@@ -138,15 +138,14 @@ export function relicTargetPosition(
 }
 
 /**
- * Why a member of `team`, `playerId`, may not walk to `targetId` and
- * take up or return a relic there now, or `undefined` if they may: one
- * their team carries wherever it lies, with empty hands; one it sends
- * home only on the ground, never at its spawn, and with empty hands.
+ * Why a member of `team` may not walk to `targetId` and take up or
+ * return a relic there now, or `undefined` if they may: one their team
+ * carries wherever it lies (taking it drops any they held); one it
+ * sends home only on the ground, never at its spawn.
  */
 export function relicRefusal(
   field: RelicField,
   state: RelicsState,
-  playerId: string,
   team: number,
   targetId: string,
 ): RelicRefusal | undefined {
@@ -155,7 +154,6 @@ export function relicRefusal(
     field.spawns,
     state.relics,
     carries(field),
-    playerId,
     team,
     targetId,
   );

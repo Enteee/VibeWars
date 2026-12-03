@@ -124,7 +124,7 @@ của bạn và nhấn **Space** để nhặt lên; mang nó tới bệ, nhắm 
 hay dùng kỹ năng Tấn công. Họ đi xuyên qua đồng đội, nhưng địch vẫn chặn
 được. Họ đánh rơi cờ khi chết, đổi vũ khí hoặc nhấn **Thả cờ** phía trên
 thanh Máu, và lá cờ nằm yên chỗ rơi cho đến khi có ai tới. Đội bạn nhặt nó
-lên từ đó. Địch tới được nó, với hai tay trống, sẽ đưa nó về nhà. Cắm cờ của
+lên từ đó. Địch tới được nó sẽ đưa nó về nhà. Cắm cờ của
 bạn lên bệ sẽ đưa cờ của địch đang ở đó về nhà. Cứ mỗi 2 phút cờ của bạn giữ
 bệ, đội bạn nhận thêm 10% sĩ khí.
 
@@ -154,7 +154,7 @@ Người mang thánh tích đi chậm hơn một phần tư và không thể t�
 kỹ năng Tấn công. Họ đi xuyên qua đồng đội, nhưng địch vẫn chặn được. Họ đánh
 rơi thánh tích khi chết hoặc nhấn **Thả thánh tích** phía trên thanh Máu, và
 thánh tích nằm yên chỗ rơi cho đến khi có ai tới. Đội bạn nhặt nó lên từ đó.
-Địch tới được nó, với hai tay trống, sẽ đưa nó về nhà. Thánh tích của địch
+Địch tới được nó sẽ đưa nó về nhà. Thánh tích của địch
 trong căn cứ của chúng thì bạn không được chạm vào.
 
 Người chết nằm yên cho đến khi một đồng minh hồi sinh họ, và mỗi lần chết tốn

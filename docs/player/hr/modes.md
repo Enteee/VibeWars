@@ -125,7 +125,7 @@ stalka, ciljaj stalak i pritisni **Space** da je postaviš. Nositelj hoda
 svoj tim, ali ga neprijatelj i dalje blokira. Ispušta zastavu kad umre, zamijeni
 oružje ili pritisne **Ispusti zastavu** iznad trake zdravlja, a zastava ostaje
 gdje je pala dok netko ne dođe do nje. Tvoj je tim odatle podiže. Neprijatelj
-koji dođe do nje, praznih ruku, šalje je kući. Postavljanje tvoje na stalak
+koji dođe do nje, šalje je kući. Postavljanje tvoje na stalak
 šalje neprijateljsku koja je tamo natrag kući. Svake 2 minute dok tvoja zastava
 drži stalak, tvoj tim dobiva 10% morala.
 
@@ -155,7 +155,7 @@ za njihove. Nositelj hoda četvrtinu sporije i ne može napadati ni koristiti
 vještine napada. Prolazi kroz svoj tim, ali ga neprijatelj i dalje blokira.
 Ispušta relikviju kad umre ili pritisne **Ispusti relikviju** iznad trake
 zdravlja, a relikvija ostaje gdje je pala dok netko ne dođe do nje. Tvoj je tim
-odatle podiže. Neprijatelj koji dođe do nje, praznih ruku, šalje je kući.
+odatle podiže. Neprijatelj koji dođe do nje, šalje je kući.
 Neprijateljska relikvija u njegovoj bazi nije tvoja da je diraš.
 
 Mrtvi ostaju ležati dok ih saveznik ne uskrsne, a svaka smrt stoji

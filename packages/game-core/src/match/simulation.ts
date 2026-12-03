@@ -8056,6 +8056,8 @@ export class MatchSimulation {
         playerId: record.id,
         team: record.combatant.team,
         targetId: interact.targetId,
+        position: record.position,
+        layer: record.layer,
       });
     } else if (approach === "arrived") {
       // One bundle at a time: the ashes fall before a flag or relic is taken (#1434).
@@ -8067,6 +8069,8 @@ export class MatchSimulation {
         playerId: record.id,
         team: record.combatant.team,
         targetId: interact.targetId,
+        position: record.position,
+        layer: record.layer,
       });
     }
   }
@@ -8088,7 +8092,7 @@ export class MatchSimulation {
     if (relicTeamOf(targetId) !== undefined) {
       return this.#relicField === undefined || this.#relicsState === undefined
         ? "no-target"
-        : relicRefusal(this.#relicField, this.#relicsState, id, combatant.team, targetId);
+        : relicRefusal(this.#relicField, this.#relicsState, combatant.team, targetId);
     }
     return this.#flagField === undefined || this.#flagsState === undefined
       ? "no-target"

@@ -137,7 +137,7 @@ compétences d'attaque. Il traverse sa propre équipe, mais un ennemi le bloque
 toujours. Il lâche le drapeau quand il meurt, change d'armes ou appuie sur
 **Lâcher drapeau** au-dessus de sa barre de santé, et le drapeau reste où il
 est tombé jusqu'à ce que quelqu'un l'atteigne. Ton équipe le reprend là. Un
-ennemi qui l'atteint, les mains vides, le renvoie chez lui. Planter le tien sur
+ennemi qui l'atteint le renvoie chez lui. Planter le tien sur
 le socle renvoie chez lui un drapeau ennemi qui s'y trouve. Toutes les 2
 minutes où ton drapeau tient le socle, ton équipe gagne 10% de moral.
 
@@ -168,7 +168,7 @@ lentement et ne peut ni attaquer ni utiliser de compétences d'attaque. Il
 traverse sa propre équipe, mais un ennemi le bloque toujours. Il lâche la
 relique quand il meurt ou appuie sur **Lâcher relique** au-dessus de sa barre de
 santé, et la relique reste où elle est tombée jusqu'à ce que quelqu'un
-l'atteigne. Ton équipe la reprend là. Un ennemi qui l'atteint, les mains vides,
+l'atteigne. Ton équipe la reprend là. Un ennemi qui l'atteint
 la renvoie chez elle. Tu ne peux pas toucher à une relique ennemie dans sa base.
 
 Les morts restent à terre jusqu'à ce qu'un allié les ressuscite, et chaque mort
