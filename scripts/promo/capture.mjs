@@ -70,6 +70,8 @@ const HUMAN_MS = 600;
 const FIGHT_TRIES = 5;
 /** The longest a fight is watched for its interrupt, ms. */
 const FIGHT_MS = 150_000;
+/** The longest a fight is watched for its clash, ms: past it the take is given up. */
+const CLASH_MS = 40_000;
 /**
  * The fight's music take after the raise, ms: the cut plays some 30 s of
  * it from the `legacy` cut on, and the take's switch settles near 20 s in.
@@ -678,7 +680,7 @@ async function pageEvents(page) {
 async function fight(browser, url) {
   const budget = sceneBudget("fight");
   for (let attempt = 1; attempt <= FIGHT_TRIES; attempt += 1) {
-    let deadline = budget(attempt - 1);
+    budget(attempt - 1);
     const scene = await openScene(browser, "fight", url, "stepped");
     const frame = stepper(scene.page);
     scene.stepper = frame;
@@ -699,23 +701,30 @@ async function fight(browser, url) {
     await walk(scene.page, "KeyD", 3000, frame);
     await scene.page.keyboard.up("KeyW");
     // Event times as `closeScene` writes them: seconds of the video.
-    // A take with its clash may use the scene's whole budget: on a slow host
-    // (a frame a second) the try's own deadline ends before the interrupt.
-    const planned = async () => {
+    // A take is given up in match time, never wall time: a slow host (half a
+    // frame a second) spends a try's wall budget before the clash comes.
+    const watch = async () => {
       const { events } = await pageEvents(scene.page);
       const timed = events.map((e) => ({ ...e, t: (e.t - frame.origin()) / 1000 }));
-      if (fightClash(timed, moved) !== undefined) {
-        deadline = budget.end;
-      }
-      return fightPlan(timed, moved, Number.POSITIVE_INFINITY) !== undefined;
+      return {
+        clashed: fightClash(timed, moved) !== undefined,
+        found: fightPlan(timed, moved, Number.POSITIVE_INFINITY) !== undefined,
+      };
     };
     let watched = 0;
-    while (watched < FIGHT_MS && Date.now() < deadline && !(await planned())) {
+    let state = await watch();
+    while (
+      watched < FIGHT_MS &&
+      (state.clashed || watched < CLASH_MS) &&
+      Date.now() < budget.end &&
+      !state.found
+    ) {
       await scene.page.keyboard.press("Space");
       await frame.steps(frames(2000));
       watched += 2000;
+      state = await watch();
     }
-    const found = await planned();
+    const { found } = state;
     // The interrupt's aftermath and the battle after it: `friends` ends 7 s past it.
     await frame.steps(frames(10_000));
     const seen = await pageEvents(scene.page);
