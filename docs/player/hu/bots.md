@@ -16,7 +16,9 @@ botra hagyja.
 
 A lobbiban és a Csapatlobbiban a bot ugyanúgy néz ki, mint bárki más. A
 meccsen **BOT** címke jelöli a névtábláján, a célpontkeretben, az
-osztagablakban és a meccs összegzésében.
+osztagablakban és a meccs összegzésében. Telefonon az osztagablak elhagyja
+a címkét és a botok közös névkezdetét, így minden bot a számaként és a
+buildjeként olvasható.
 
 A botok egyetlen meccsre készülnek: amint vége, a lobbi újra az embereit
 sorolja fel, és a következő meccs botjai újonnan készülnek.

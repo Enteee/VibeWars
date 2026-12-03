@@ -15,7 +15,9 @@ postavu botovi.
 
 V lobby a v tímovom lobby vyzerá bot ako ktokoľvek iný. V
 zápase má na menovke, v rámiku cieľa, v okne družiny
-a v súhrne zápasu označenie **BOT**.
+a v súhrne zápasu označenie **BOT**. Na telefóne okno družiny
+vynechá označenie aj začiatok mena, ktorý majú boti spoločný, takže
+každý bot sa číta ako svoje číslo a build.
 
 Boti sú vytvorení na jeden zápas: keď sa skončí, lobby opäť uvádza svojich
 ľudí a boti ďalšieho zápasu sa vytvoria nanovo.

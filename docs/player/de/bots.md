@@ -15,7 +15,9 @@ zufälliges vorgefertigtes Team, nur aus Bots. Wer während der Team-Lobby geht,
 
 In der Lobby und der Team-Lobby sieht ein Bot aus wie alle anderen. Im Match
 trägt er den Hinweis **BOT** auf dem Namensschild, im Zielfenster, im
-Gruppenfenster und in der Match-Übersicht.
+Gruppenfenster und in der Match-Übersicht. Auf dem Handy lässt das
+Gruppenfenster den Hinweis und den Namensanfang weg, den alle Bots teilen,
+sodass jeder Bot nur noch als seine Nummer und sein Build dasteht.
 
 Bots gelten für ein Match: Ist es vorbei, listet die Lobby wieder ihre Leute
 auf, und die Bots für das nächste Match werden neu erstellt.

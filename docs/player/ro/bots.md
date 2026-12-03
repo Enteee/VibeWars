@@ -15,7 +15,9 @@ echipă își lasă personajul unui bot.
 
 În lobby și în Lobby-ul de echipă, un bot arată ca oricine altcineva. În meci
 este marcat cu **BOT** pe plăcuța cu nume, în cadrul țintei, în fereastra
-grupului și în rezumatul meciului.
+grupului și în rezumatul meciului. Pe un telefon, fereastra grupului lasă
+deoparte marcajul și începutul de nume pe care îl au în comun boții, așa că
+fiecare bot se citește ca numărul și buildul lui.
 
 Boții sunt creați pentru un singur meci: după ce se termină, lobby-ul își
 listează din nou oamenii, iar boții meciului următor sunt creați din nou.

@@ -13,7 +13,9 @@ Strona bez ludzi gra losową gotową drużyną złożoną z samych botów. Kto w
 w trakcie Lobby drużyny, zostawia swoją postać botowi.
 
 W lobby i w Lobby drużyny bot wygląda jak każdy inny. W meczu ma oznaczenie **BOT**
-na tabliczce z nazwą, w ramce celu, w oknie grupy i w podsumowaniu meczu.
+na tabliczce z nazwą, w ramce celu, w oknie grupy i w podsumowaniu meczu. Na
+telefonie okno grupy pomija oznaczenie i początek nazwy wspólny dla botów, więc
+każdy bot widnieje jako swój numer i build.
 
 Boty powstają na jeden mecz: po jego zakończeniu lobby znów wymienia swoich ludzi,
 a boty następnego meczu tworzone są od nowa.
