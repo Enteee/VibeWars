@@ -15,7 +15,9 @@ lika botu.
 
 U sobi i Timskoj sobi bot izgleda kao i svi drugi. U
 meču je označen s **BOT** na natpisu s imenom, okviru mete, prozoru
-grupe i sažetku meča.
+grupe i sažetku meča. Na telefonu prozor grupe izostavlja oznaku i
+početak imena koji botovi dijele, pa se svaki bot čita kao svoj broj i
+sastav.
 
 Botovi se stvaraju za jedan meč: kad završi, soba opet navodi svoje ljude,
 a botovi sljedećeg meča stvaraju se iznova.

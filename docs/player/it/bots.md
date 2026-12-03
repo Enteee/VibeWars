@@ -6,7 +6,7 @@ Un **bot** è un giocatore controllato dal gioco. In una lobby che ospiti, i bot
 
 Nessuno aggiunge i bot: una lobby elenca solo le persone. Quando la [Lobby squadra](modes.md#lobby-squadra) finisce, ogni schieramento gioca la Build di squadra che ha scelto, e ogni personaggio che nessuno ha preso viene giocato da un bot, con il nome di quel personaggio. Uno schieramento senza nessuno gioca una squadra predefinita casuale, tutta di bot. Chi esce durante la Lobby squadra lascia il proprio personaggio a un bot.
 
-Nella lobby e nella Lobby squadra un bot sembra uno come gli altri. In partita ha l'etichetta **BOT** sulla targhetta, nel riquadro del bersaglio, nella finestra del gruppo e nel riepilogo della partita.
+Nella lobby e nella Lobby squadra un bot sembra uno come gli altri. In partita ha l'etichetta **BOT** sulla targhetta, nel riquadro del bersaglio, nella finestra del gruppo e nel riepilogo della partita. Su un telefono la finestra del gruppo toglie l'etichetta e l'inizio del nome che i bot hanno in comune, così ogni bot si legge come il suo numero e la sua build.
 
 I bot esistono per una sola partita: quando finisce, la lobby torna a elencare le sue persone e per la partita dopo si creano bot nuovi.
 

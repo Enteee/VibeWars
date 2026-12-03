@@ -15,7 +15,9 @@ sırasında ayrılan biri karakterini bir bota bırakır.
 
 Lobide ve Takım Lobisi'nde bir bot herkes gibi görünür. Maçta ad
 plakasında, hedef çerçevesinde, grup penceresinde ve maç özetinde
-**BOT** etiketi taşır.
+**BOT** etiketi taşır. Telefonda grup penceresi etiketi ve botların
+ortak ad başlangıcını göstermez, böylece her bot numarası ve
+dizilimiyle okunur.
 
 Botlar tek bir maç için yapılır: maç bitince lobi yine insanlarını
 listeler ve sonraki maçın botları baştan yapılır.

@@ -46,6 +46,12 @@ export const FULL_ROWS = 8;
 export interface PartyRow {
   readonly id: string;
   readonly name: string;
+  /**
+   * The words at the start of the name that every bot in the party shares
+   * (#4649), as a lobby names its bots after one team's builds; a phone
+   * leaves them out, so the bots stay told apart. Empty for none.
+   */
+  readonly shared: string;
   /** Just before the name, kept whole when the name is cut short (#2805); undefined for none. */
   readonly signet: number | undefined;
   /** After the name, kept whole when the name is cut short (#1406). */
@@ -73,10 +79,30 @@ export interface PartyRow {
   readonly armedAttack: ArmedAttackSnapshot | undefined;
 }
 
-function partyRow(player: PlayerSnapshot, self: PlayerSnapshot): PartyRow {
+/**
+ * The whole words, and the space after them, that every one of `names`
+ * starts with, leaving each at least one word of its own; empty for fewer
+ * than two names.
+ */
+export function sharedLead(names: readonly string[]): string {
+  const [first, ...rest] = names.map((name) => name.split(" "));
+  if (first === undefined || rest.length === 0) {
+    return "";
+  }
+  let count = 0;
+  while (
+    [first, ...rest].every((words) => count < words.length - 1 && words[count] === first[count])
+  ) {
+    count++;
+  }
+  return count === 0 ? "" : `${first.slice(0, count).join(" ")} `;
+}
+
+function partyRow(player: PlayerSnapshot, self: PlayerSnapshot, lead: string): PartyRow {
   return {
     id: player.sessionId,
     name: player.name,
+    shared: player.bot ? lead : "",
     signet: player.signet,
     guildTag: player.guildTag,
     heroRank: player.heroRank,
@@ -131,7 +157,8 @@ export function partyRows(
   if (members.length === 1) {
     return [];
   }
-  return members.map((player) => partyRow(player, self));
+  const lead = sharedLead(members.filter((player) => player.bot).map((player) => player.name));
+  return members.map((player) => partyRow(player, self, lead));
 }
 
 export interface PartyWindow {
@@ -149,7 +176,9 @@ interface RowElements {
   readonly row: HTMLButtonElement;
   readonly professions: HTMLElement;
   readonly signet: HTMLImageElement;
-  readonly name: HTMLElement;
+  /** The name's shared start (#4649), and the rest of it. */
+  readonly lead: HTMLElement;
+  readonly own: HTMLElement;
   readonly guildTag: HTMLElement;
   readonly heroRank: HTMLElement;
   readonly botTag: HTMLElement;
@@ -215,6 +244,8 @@ function createRow(
   const professions = span("party-row-professions", header);
   const signet = header.appendChild(signetElement(undefined, SIGNET_ROW_PX));
   const name = span("party-row-name", header);
+  const lead = span("party-row-lead", name);
+  const own = span("party-row-own", name);
   const guildTag = header.appendChild(guildTagElement());
   const heroRank = header.appendChild(heroRankElement());
   const botTag = header.appendChild(botTagElement("party-row-bot"));
@@ -258,7 +289,8 @@ function createRow(
     row,
     professions,
     signet,
-    name,
+    lead,
+    own,
     guildTag,
     heroRank,
     botTag,
@@ -301,7 +333,8 @@ function paintRow(elements: RowElements, row: PartyRow, player: PlayerSnapshot, 
     );
   }
   setSignet(elements.signet, row.signet, SIGNET_ROW_PX);
-  elements.name.textContent = row.name;
+  elements.lead.textContent = row.shared;
+  elements.own.textContent = row.name.slice(row.shared.length);
   setGuildTag(elements.guildTag, row.guildTag);
   setHeroRank(elements.heroRank, row.heroRank);
   elements.botTag.hidden = !row.bot;

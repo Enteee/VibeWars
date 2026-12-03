@@ -8886,6 +8886,40 @@ button.skill-group-header > .skill-group-rank {
   .party-dock::before {
     min-height: 0;
   }
+
+  /* That narrow window still names everyone (#4649): a name keeps four
+     characters and its ellipsis; a signet, a tag or a rank, the arrows
+     and the effect marks clip before it does. The bot chip goes: a bot's
+     build name says it, and the start of it every bot shares goes too. */
+  .party-window .bar-overlay > .bar-who {
+    min-width: calc(1.2em + 5.5ch);
+  }
+
+  .party-window .bar-who > .party-row-name {
+    min-width: 5.5ch;
+  }
+
+  .party-window .party-row-bot.bot-tag {
+    display: none;
+  }
+
+  .party-window .party-row-lead {
+    display: none;
+  }
+
+  .party-window .bar-who > :not(.party-row-professions, .party-row-name) {
+    flex-shrink: 1;
+    min-width: 0;
+    margin-inline: 0;
+    overflow: hidden;
+  }
+
+  .party-window .bar-overlay > .vital-pips,
+  .party-window .bar-overlay > .effect-marks {
+    flex-shrink: 1;
+    min-width: 0;
+    overflow: hidden;
+  }
 }
 
 .party-window {
