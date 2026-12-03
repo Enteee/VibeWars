@@ -806,3 +806,34 @@ for (const [held, device] of [
     });
   });
 }
+
+// Open in an 8v8, the party window keeps clear of the screen's centre,
+// where your own character stands, in either direction (#4645).
+for (const phone of [
+  { width: 390, height: 844 },
+  { width: 360, height: 780 },
+]) {
+  test.describe(`a ${String(phone.width)}x${String(phone.height)} touch phone's open party window (#4645)`, () => {
+    test.use({ ...PIXEL_8A_PORTRAIT, viewport: phone });
+
+    for (const dir of ["ltr", "rtl"] as const) {
+      test(`misses your character at the centre, ${dir}`, async ({ page }) => {
+        await phoneMatch(page, phone, { size: 8, map: "ember-pits" }, true);
+        await page.evaluate((value) => {
+          document.documentElement.dir = value;
+        }, dir);
+        await page.locator(".party-toggle").click();
+        const panel = page.locator(".party-window");
+        await expect(panel.locator(".party-row")).toHaveCount(8);
+        const box = await panel.boundingBox();
+        expect(box, "the open party window has a box").not.toBeNull();
+        if (box === null) return;
+        const centre = phone.width / 2;
+        const clear = box.x >= centre + 24 || box.x + box.width <= centre - 24;
+        expect(clear, `the window spans x ${String(box.x)}..${String(box.x + box.width)}`).toBe(
+          true,
+        );
+      });
+    }
+  });
+}
