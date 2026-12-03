@@ -17,6 +17,10 @@ on:
         description: Release tag to attach the cuts to, for example v0.12.0. It must already be published.
         type: string
         required: true
+      dry_run:
+        description: Build and keep the artifact for 3 days; attach nothing. For proving a capture fix on a branch.
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -25,7 +29,7 @@ env:
   TAG: ${{ github.event_name == 'release' && github.event.release.tag_name || inputs.tag }}
 
 concurrency:
-  group: trailer-${{ github.event_name == 'release' && github.event.release.tag_name || inputs.tag }}
+  group: ${{ inputs.dry_run && format('trailer-dry-{0}-{1}', inputs.tag, github.run_id) || format('trailer-{0}', github.event_name == 'release' && github.event.release.tag_name || inputs.tag) }}
   cancel-in-progress: false
 
 jobs:
@@ -94,11 +98,12 @@ jobs:
             out/promo/vibewars-trailer-16x9.mp4
             out/promo/vibewars-trailer-9x16.mp4
           if-no-files-found: error
-          retention-days: 1
+          retention-days: ${{ inputs.dry_run && 3 || 1 }}
 
   publish:
     name: publish
     needs: build
+    if: github.event_name == 'release' || !inputs.dry_run
     runs-on: ubuntu-latest
     timeout-minutes: 15
     # Runs no repository code: no checkout, no devenv, no pnpm.
