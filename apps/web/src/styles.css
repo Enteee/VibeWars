@@ -8976,8 +8976,9 @@ button.skill-group-header > .skill-group-rank {
   }
 
   /* That narrow window still names everyone (#4649): a name keeps four
-     characters and its ellipsis, and the arrows and effect marks clip
-     before it does. The bot chip goes: a bot's build name says it. */
+     characters and its ellipsis; a signet, a tag or a rank, the arrows
+     and the effect marks clip before it does. The bot chip goes: a bot's
+     build name says it. */
   .party-window .bar-overlay > .bar-who {
     min-width: calc(1.2em + 5.5ch);
   }
@@ -8988,6 +8989,12 @@ button.skill-group-header > .skill-group-rank {
 
   .party-window .party-row-bot.bot-tag {
     display: none;
+  }
+
+  .party-window .bar-who > :not(.party-row-professions, .party-row-name) {
+    flex-shrink: 1;
+    min-width: 0;
+    overflow: hidden;
   }
 
   .party-window .bar-overlay > .vital-pips,
