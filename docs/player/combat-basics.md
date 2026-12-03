@@ -15,6 +15,8 @@ back, or draining away, a little every second. ![Bleeding](../../apps/web/public
 fight for 5 seconds, your Health starts coming back on its own, faster
 the longer you stay out.
 
+Your Health bar sits left of your Energy bar, and only yours show numbers. Every other bar, in the party window and the target frame, shows just its fill, the profession and name inside it, and marks at its right end: a yellow upward triangle when enchanted, a purple downward triangle when hexed, a brown downward triangle under a condition, and a gold sword under a weapon spell.
+
 ## Adrenaline
 
 ![Warrior](../../apps/web/public/icons/profession/warrior.svg) **Warriors**, ![Paragon](../../apps/web/public/icons/profession/paragon.svg) **Paragons** and others have skills that cost **adrenaline**

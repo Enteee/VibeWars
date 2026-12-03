@@ -15,6 +15,8 @@ revine ori se scurge, câte puțin în fiecare secundă. ![Bleeding](../../../ap
 afara luptei 5 secunde, Viața începe să revină singură, cu atât mai repede cu
 cât stai mai mult afară.
 
+Bara ta de Viață stă la stânga barei de Energie și doar ale tale arată numere. Orice altă bară, în fereastra grupului și în cadrul țintei, arată doar umplerea, profesia și numele în interior și semne la capătul drept: un triunghi galben în sus când e fermecat, unul mov în jos când e blestemat, unul maro în jos sub o stare și o sabie aurie sub o vrajă de armă.
+
 ## Adrenalină
 
 ![Warrior](../../../apps/web/public/icons/profession/warrior.svg) **Warrior**, ![Paragon](../../../apps/web/public/icons/profession/paragon.svg) **Paragon** și alții au abilități care costă **adrenalină** în loc de
