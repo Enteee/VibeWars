@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
 
 import { getSkill } from "../../packages/game-core/src/index.ts";
-import { healHurt, healTarget, scrollSteps, waitEvent, walkTo } from "./actions.mjs";
+import {
+  castOne,
+  damageSkill,
+  healHurt,
+  healTarget,
+  scrollSteps,
+  waitEvent,
+  walkTo,
+} from "./actions.mjs";
 
 const FPS = 20;
 /** The player's speed, units per second: about what the game gives a walking character. */
@@ -83,46 +91,81 @@ describe("waitEvent (#4365)", () => {
   });
 });
 
-describe("healHurt (#4373)", () => {
-  /**
-   * A fake page whose HUD shows `slots` and `members`; it records the
-   * party rows clicked and the keys pressed.
-   *
-   * @param {string[]} slots
-   * @param {{ id: string, self: boolean, health: number }[]} members
-   */
-  function hud(slots, members) {
-    /** @type {string[]} */
-    const done = [];
-    const page = {
-      /** @param {string} selector */
-      locator: (selector) => ({
-        // Every slot button, empty ones too, so a slot's index is its key.
-        evaluateAll: () =>
-          Promise.resolve(
-            selector === ".hud-skills .hud-skill"
-              ? slots
-              : selector.startsWith(".party-row")
-                ? members
-                : [],
-          ),
-        dispatchEvent: () => Promise.resolve(void done.push(`click ${selector}`)),
-      }),
-      keyboard: {
-        /** @param {string} key */
-        press: (key) => Promise.resolve(void done.push(key)),
+/**
+ * A fake page whose HUD shows `slots` (an id, or "" for an empty slot;
+ * `far` lists the ids out of range of the target) and `members`; it
+ * records the party rows clicked and the keys pressed. A pressed slot
+ * shows casting until the cast is over.
+ *
+ * @param {string[]} slots
+ * @param {{ id: string, self: boolean, health: number }[]} members
+ * @param {string[]} [far]
+ */
+function hud(slots, members, far = []) {
+  /** @type {string[]} */
+  const done = [];
+  let casting = -1;
+  let castLeft = 0;
+  const page = {
+    /** @param {string} selector */
+    locator: (selector) => ({
+      // Every slot button, empty ones too, so a slot's index is its key.
+      evaluateAll: () =>
+        Promise.resolve(
+          selector === ".hud-skills .hud-skill"
+            ? slots.map((id, i) => ({
+                id,
+                ready: id !== "" && i !== casting,
+                far: far.includes(id),
+                casting: i === casting,
+              }))
+            : selector.startsWith(".party-row")
+              ? members
+              : [],
+        ),
+      dispatchEvent: () => Promise.resolve(void done.push(`click ${selector}`)),
+    }),
+    keyboard: {
+      /** @param {string} key */
+      press: (key) => {
+        done.push(key);
+        if (key.startsWith("Digit")) {
+          casting = Number(key.slice(5)) - 1;
+          castLeft = 2 * FPS;
+        }
+        return Promise.resolve();
       },
-    };
-    const stepper = { seconds: () => 0, steps: () => Promise.resolve() };
-    return { page: /** @type {never} */ (page), stepper, done };
-  }
+    },
+  };
+  const stepper = {
+    seconds: () => 0,
+    /** @param {number} count */
+    steps: (count) => {
+      castLeft -= count;
+      if (castLeft <= 0) {
+        casting = -1;
+      }
+      return Promise.resolve();
+    },
+  };
+  return { page: /** @type {never} */ (page), stepper, done };
+}
+/** Every skill casts in a second. */
+const oneSecond = () => 1;
+
+describe("healHurt (#4373)", () => {
   /** @type {Record<string, string>} */
   const rules = { heal: "single-ally", other: "single-other-ally", mend: "self" };
   /** @param {string} id */
   const healRule = (id) => rules[id];
+  /** @param {Parameters<typeof hud>} args */
+  const heal = (...args) => {
+    const fake = hud(...args);
+    return { ...fake, did: healHurt(fake.page, fake.stepper, healRule, oneSecond) };
+  };
 
-  it("aims at the most hurt ally by their party row, never Tab", async () => {
-    const { page, stepper, done } = hud(
+  it("aims at the most hurt ally by their party row, never Tab, and casts one heal", async () => {
+    const { did, done } = heal(
       ["bolt", "heal", "other", "mend"],
       [
         { id: "me", self: true, health: 100 },
@@ -130,40 +173,98 @@ describe("healHurt (#4373)", () => {
         { id: "b", self: false, health: 40 },
       ],
     );
-    expect(await healHurt(page, stepper, healRule)).toBe("healed an ally");
-    expect(done).toEqual(['click .party-row[data-member="b"]', "Digit2", "Digit3"]);
+    expect(await did).toBe("healed an ally");
+    expect(done).toEqual(['click .party-row[data-member="b"]', "Digit2"]);
   });
 
   it("presses a heal by its slot when an empty slot comes before it", async () => {
-    const { page, stepper, done } = hud(
+    const { did, done } = heal(
       ["bolt", "", "heal"],
       [
         { id: "me", self: true, health: 100 },
         { id: "a", self: false, health: 50 },
       ],
     );
-    expect(await healHurt(page, stepper, healRule)).toBe("healed an ally");
+    expect(await did).toBe("healed an ally");
     expect(done).toEqual(['click .party-row[data-member="a"]', "Digit3"]);
   });
 
-  it("heals self with the heals that may target self", async () => {
-    const { page, stepper, done } = hud(
-      ["heal", "other", "mend"],
+  it("heals self first, even with an ally lower, with a heal that may target self (#4646)", async () => {
+    const { did, done } = heal(
+      ["other", "mend"],
       [
-        { id: "me", self: true, health: 60 },
-        { id: "a", self: false, health: 100 },
+        { id: "me", self: true, health: 80 },
+        { id: "a", self: false, health: 30 },
       ],
     );
-    expect(await healHurt(page, stepper, healRule)).toBe("healed self");
-    expect(done).toEqual(['click .party-row[data-member="me"]', "Digit1", "Digit3"]);
+    expect(await did).toBe("healed self");
+    expect(done).toEqual(['click .party-row[data-member="me"]', "Digit2"]);
+  });
+
+  it("leaves an ally out of range alone: no key, no walk over (#4646)", async () => {
+    const { did, done } = heal(
+      ["heal"],
+      [
+        { id: "me", self: true, health: 100 },
+        { id: "a", self: false, health: 40 },
+      ],
+      ["heal"],
+    );
+    expect(await did).toBe("hurt ally out of range");
+    expect(done).toEqual(['click .party-row[data-member="a"]']);
   });
 
   it("presses nothing when nobody is hurt or the bar has no heal", async () => {
-    const full = hud(["heal"], [{ id: "me", self: true, health: 100 }]);
-    expect(await healHurt(full.page, full.stepper, healRule)).toBe("nobody hurt");
-    const none = hud(["bolt"], [{ id: "me", self: true, health: 10 }]);
-    expect(await healHurt(none.page, none.stepper, healRule)).toBe("no heal on the bar");
+    const full = heal(["heal"], [{ id: "me", self: true, health: 100 }]);
+    expect(await full.did).toBe("nobody hurt");
+    const none = heal(["bolt"], [{ id: "me", self: true, health: 10 }]);
+    expect(await none.did).toBe("no heal on the bar");
     expect([...full.done, ...none.done]).toEqual([]);
+  });
+});
+
+describe("castOne (#4646)", () => {
+  /** @param {string} id */
+  const damages = (id) => id.startsWith("bolt");
+
+  it("presses one ready damage slot a round, and nothing while it casts", async () => {
+    const { page, stepper, done } = hud(["ward", "bolt", "bolt-2"], []);
+    expect(await castOne(page, stepper, damages, oneSecond, true)).toBe("cast bolt");
+    expect(await castOne(page, stepper, damages, oneSecond, true)).toBe("cast bolt");
+    expect(done).toEqual(["Tab", "Digit2", "Tab", "Digit2"]);
+  });
+
+  it("walks to a far foe only when it may", async () => {
+    const stay = hud(["bolt"], [], ["bolt"]);
+    expect(await castOne(stay.page, stay.stepper, damages, oneSecond, false)).toBe(
+      "foe out of range",
+    );
+    expect(stay.done).toEqual(["Tab"]);
+    const go = hud(["bolt"], [], ["bolt"]);
+    expect(await castOne(go.page, go.stepper, damages, oneSecond, true)).toBe("cast bolt");
+  });
+
+  it("presses nothing with no damage skill on the bar", async () => {
+    const { page, stepper, done } = hud(["ward", ""], []);
+    expect(await castOne(page, stepper, damages, oneSecond, true)).toBe("no damage skill ready");
+    expect(done).toEqual(["Tab"]);
+  });
+});
+
+describe("damageSkill (#4646)", () => {
+  /** @param {string} id */
+  const damage = (id) => damageSkill(getSkill(id));
+
+  it("accepts a plain damage spell", () => {
+    expect(damage("elementalist.fireball")).toBe(true);
+    expect(damage("elementalist.flare")).toBe(true);
+  });
+
+  it("rejects a heal, a stance and an enchantment", () => {
+    expect(damage("monk.orison-of-healing")).toBe(false);
+    expect(damage("warrior.frenzy")).toBe(false);
+    expect(damage("elementalist.aura-of-restoration")).toBe(false);
+    expect(damageSkill(undefined)).toBe(false);
   });
 });
 
