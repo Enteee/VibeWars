@@ -9,7 +9,6 @@ import {
   PROFESSIONS,
   type ProfessionId,
   type SkillType,
-  type StatusId,
 } from "@vibewars/game-core";
 
 import { SKILL_TYPE_KEY } from "../ui/icons.js";
@@ -22,7 +21,6 @@ import {
   PROFESSION_GLYPH_SIZE,
   PROJECTILE_HEIGHT,
   PROJECTILE_WIDTH,
-  STATUS_ICON_SIZE,
   bodyProfessionFrame,
   creatureFrame,
   groundFrame,
@@ -32,12 +30,10 @@ import {
   SHOT_GLOW_FRAME,
   SHOT_GLOW_TEXTURE_SIZE,
   skillTypeFrame,
-  statusFrame,
   type AtlasFrame,
 } from "./arena-atlas.js";
 import { NAME_LABEL_HEIGHT } from "./arena-snapshot.js";
 import { PROJECTILE_SPRITES } from "./projectiles.js";
-import { STATUS_ICON } from "./status-icons.js";
 
 const PUBLIC = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../public");
 const { map, sheet } = composeArenaAtlas(PUBLIC);
@@ -48,9 +44,6 @@ function expectFrame(name: string, w: number, h: number): void {
 
 describe("the arena atlas (#1671)", () => {
   it("has a frame at its texture size for every icon the scene draws", () => {
-    for (const id of Object.keys(STATUS_ICON) as StatusId[]) {
-      expectFrame(statusFrame(id), STATUS_ICON_SIZE, STATUS_ICON_SIZE);
-    }
     for (const profession of Object.keys(PROFESSIONS) as ProfessionId[]) {
       expectFrame(professionFrame(profession), PROFESSION_GLYPH_SIZE, PROFESSION_GLYPH_SIZE);
       expectFrame(
@@ -73,6 +66,10 @@ describe("the arena atlas (#1671)", () => {
     for (const skillId of GROUND_EFFECT_SKILLS) {
       expectFrame(groundFrame(skillId), GROUND_ICON_TEXTURE_SIZE, GROUND_ICON_TEXTURE_SIZE);
     }
+  });
+
+  it("has no status icons: the scene draws none under bodies (#4628)", () => {
+    expect(Object.keys(map.frames).filter((name) => name.startsWith("status/"))).toEqual([]);
   });
 
   it("knows every ward and trap as a ground skill", () => {

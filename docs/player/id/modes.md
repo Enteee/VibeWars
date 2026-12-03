@@ -129,10 +129,8 @@ semua pemainnya mati pada moral terendah. Setelah 28 menit, tim
 yang memberikan damage terbanyak ke Penguasa Guild musuh menang; seri di situ berarti
 kekalahan untuk keduanya, karena tidak ada hasil seri.
 
-Papan skor menampilkan Darah setiap Penguasa Guild, milikmu lebih dulu, siapa yang menguasai
-tiang dan berapa lama lagi sampai dorongan mereka, kapan kuil berikutnya menghidupkan kembali
-yang mati, dan, dalam 3 menit terakhir, damage setiap tim ke penguasa
-musuh. Di bawahnya, sebaris teks menyebut siapa pun yang membawa bendera. Dorongan muncul sebagai
+Papan skor menampilkan Darah setiap Penguasa Guild, milikmu lebih dulu, dan
+waktu. Di bawahnya, sebaris teks menyebut siapa pun yang membawa bendera. Dorongan muncul sebagai
 "Dorongan Moral! +10%", atau "Dorongan Moral musuh". Di kompas, ♛ menandai
 setiap Penguasa Guild, ⚑ setiap bendera dan ◎ tiangnya.
 
@@ -237,9 +235,7 @@ Yang mati tetap tergeletak sampai sekutu membangkitkan mereka, dan setiap kemati
 moral. Habisi tim lawan untuk langsung menang. Setelah 8 menit tim
 dengan poin lebih banyak menang; poin sama berarti seri. Kill tidak memberi poin.
 
-Papan skor menampilkan poin, milikmu lebih dulu, lalu altar: `▲` dan
-waktu sampai poin berikutnya bagi penguasanya, dalam warna penguasa itu, atau `▲ —`
-abu-abu selama tak ada yang menguasainya.
+Papan skor menampilkan poin, milikmu lebih dulu, dan waktu.
 
 Bot juga mengincar altar: selama timmu tidak menguasainya, yang
 paling dekat dengan Pahlawan Hantu-mu mengambilnya, kecuali kamu sendiri sudah hampir
@@ -273,7 +269,7 @@ warna perebutnya selama sedang direbut. Di luar layar, panah di tepi menunjuk ke
 dengan tanda pemiliknya dan seberapa jauh ia direbut.
 
 Setiap 30 detik, setiap kuil yang dimiliki timmu mencetak satu poin, dan sebuah notifikasi
-dan suara mengumumkan poin yang dicetak setiap pihak. Setiap 60 detik waktu laga, anggota timmu yang mati bangkit di kuil markasmu dengan Darah dan Energi penuh, bahkan kalau ada musuh berdiri di sana, kecuali moral mereka sudah di titik terendah. Papan skor menghitung mundur ke gelombang berikutnya. Setiap kematian mengurangi moral, dan hantu bangkit pada gelombang yang sama, di tempatnya sendiri.
+dan suara mengumumkan poin yang dicetak setiap pihak. Setiap 60 detik waktu laga, anggota timmu yang mati bangkit di kuil markasmu dengan Darah dan Energi penuh, bahkan kalau ada musuh berdiri di sana, kecuali moral mereka sudah di titik terendah. Setiap kematian mengurangi moral, dan hantu bangkit pada gelombang yang sama, di tempatnya sendiri.
 Unggul **20 poin** dari setiap tim lain untuk
 langsung menang. Pemusnahan tim tidak mengakhiri laga, tapi tim yang semua pemainnya sudah keluar tersingkir. Setelah 8 menit tim dengan poin lebih banyak menang; kalau poin
 sama, tim yang menguasai lebih banyak kuil, lalu tim yang terakhir unggul
@@ -346,8 +342,8 @@ sementara kursimu tetap kamu pegang: Simpan atau Kembali membawamu kembali ke lo
 build yang kamu usulkan akan mengusulkannya lagi seperti sekarang. Esc menutup laci itu. Hanya Build Tim-mu dengan ukuran itu dan
 tanpa masalah yang ditampilkan; laci itu menyebutkan berapa banyak build ukuran lain yang
 tidak ditampilkan. Siapa pun boleh memberi suara untuk salah satu usulan
-sisinya, termasuk usulannya sendiri, atau untuk **Tim preset acak**,
-selalu kartu terakhir, bahkan saat tak ada yang mengusulkan. Setiap usulan adalah kartu
+sisinya, termasuk usulannya sendiri, atau untuk kartu **Acak**,
+selalu yang terakhir, bahkan saat tak ada yang mengusulkan. Setiap usulan adalah kartu
 yang menampilkan setiap anggota memegang senjatanya, dengan skill-skillnya, dan
 inisial siapa saja yang memilihnya: klik kartu untuk memberi suara, atau kartu lain untuk
 mengubah suaramu; suara tidak bisa ditarik kembali. Tak ada yang diusulkan untukmu: menu hanya
@@ -355,7 +351,7 @@ membuat dan mengedit Build Tim. Usulan baru menggantikan usulan lamamu, dan
 suara untuknya kembali nol. Suara terbanyak menang. Kalau seri, suara
 kapten yang menentukan: host di sisi host, yang paling awal
 bergabung di sisi lain. Selain itu, satu dari yang seri dipilih secara acak.
-Kalau Tim preset acak menang, atau sisi itu tak punya pemain, sisi itu memainkan tim preset acak seukurannya, jenis
+Kalau kartu Acak menang, atau sisi itu tak punya pemain, sisi itu memainkan tim preset acak seukurannya, jenis
 yang diberikan Pembuat Tim di awal; sisi berisi satu orang memainkan build awal
 acak. Party yang mengantre dan rencana timnya tidak diterima (kursi kosong, build
 ilegal) juga memainkan tim preset acak, dan diberi tahu soal itu saat

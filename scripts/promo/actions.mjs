@@ -183,7 +183,11 @@ export async function readHud(page) {
     all.map((row) => ({
       id: row.getAttribute("data-member") ?? "",
       self: row.classList.contains("is-self"),
-      health: Number.parseFloat(row.querySelector(".party-health-percent")?.textContent ?? ""),
+      // The bar's fill (#4629): the row shows no number.
+      health: Number.parseFloat(
+        row.querySelector(".party-health .hud-bar-fill")?.getAttribute("style")?.split(":")[1] ??
+          "",
+      ),
     })),
   );
   return { slots, states, members };

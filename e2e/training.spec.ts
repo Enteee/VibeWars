@@ -106,9 +106,19 @@ async function takeControl(page: Page): Promise<void> {
 }
 
 /**
+ * Expand the stage, which takes control: the same zoom (#709), more of the
+ * world round you, for a walk the small stage would not show the end of.
+ */
+async function expandStage(page: Page): Promise<void> {
+  await page.getByRole("button", { name: "expand training ground" }).click();
+  await expect(page.locator(".training")).toHaveClass(/is-expanded/);
+  await expect(page.locator(".training")).toHaveClass(/is-armed/);
+}
+
+/**
  * Step out to Wide, the pointer on the centre, and wait for the camera to
  * settle. The stage draws at a match's scale (#709) and follows you past
- * the map's edge (#721): at Wide it shows about 590 by 580 round you.
+ * the map's edge (#721): at Wide it shows about 350 by 345 round you.
  */
 async function wholeMap(page: Page): Promise<void> {
   const stage = page.locator(".training-stage");
@@ -289,13 +299,15 @@ test("on Heights you step off the bridge's broken north lip onto the ground (#30
   // it. The shortest way down is over its drop-off, x 440 to 520; without
   // it, the walk would go back down the stairs. All by click, not by held
   // keys: game time runs slower than wall time under load (#327). Wide
-  // shows about 590 by 580 round you, so first to the stairs' foot. A
-  // layer-2 deck draws one ELEVATION_STEP (56) up the screen; the click
-  // picks the topmost surface drawn under it, the bridge.
+  // shows about 350 by 345 round you, so first to the stairs' foot, then
+  // half way up them, then onto the bridge's north half. A layer-2 deck
+  // draws one ELEVATION_STEP (56) up the screen, the stairs half that half
+  // way; the click picks the topmost surface drawn under it, the bridge.
   await wholeMap(page);
   await walkOnto({ x: 260, y: 450 }, 0);
-  await walkOnto({ x: 470, y: 450 }, 56);
-  const below = { x: 480, y: 250 };
+  await walkOnto({ x: 370, y: 450 }, 28);
+  await walkOnto({ x: 470, y: 400 }, 56);
+  const below = { x: 480, y: 260 };
   const onPage = (await trainingView(page, canvas)).onPage(below);
   await page.mouse.click(onPage.x, onPage.y);
   let leftAt: { readonly x: number; readonly y: number } | undefined;
@@ -348,8 +360,8 @@ test("Wilds' gas spout strikes the dummy in it, logged by its kind (#3029)", asy
 test("Wilds: a double right click on the lever opens the side room's door, and you walk in (#3025, #3061)", async ({
   page,
 }) => {
-  // Three walks, in game time, which runs slower than wall time under load (#327).
-  test.setTimeout(90_000);
+  // Four walks, in game time, which runs slower than wall time under load (#327).
+  test.setTimeout(120_000);
   const canvas = await openTraining(page);
   await page.locator("select.training-scenario").selectOption("wilds");
   await expect(page.locator(".training-log")).toContainText("── Wilds ──");
@@ -361,6 +373,9 @@ test("Wilds: a double right click on the lever opens the side room's door, and y
       .map(Number);
     return Math.hypot(x - world.x, y - world.y) <= reach;
   };
+  // Near enough the lever that the view, which follows you (#721), shows
+  // it, and far enough that the pull below still walks.
+  await stepTo(page, canvas, { x: 220, y: 520 });
 
   // A shut door is an oak box at wall height; an open one swung aside over
   // a dark sill (#3061, #3053). Its top face, a wall's height up: of its
@@ -384,7 +399,7 @@ test("Wilds: a double right click on the lever opens the side room's door, and y
 
   await pull(false);
 
-  const room = { x: 130, y: 720 };
+  const room = { x: 170, y: 740 };
   const inRoom = (await trainingView(page, canvas)).onPage(room);
   await page.mouse.click(inRoom.x, inRoom.y);
   await expect.poll(() => near(room, 5), { timeout: 20_000 }).toBe(true);
@@ -437,15 +452,20 @@ async function walkedToHeightsWater(page: Page): Promise<{
     }, shot.toString("base64"));
     return mean / (1 - vignette);
   };
-  // The stage shows less than the map's width: from the spawn, walk east in hops.
+  // The stage shows less than the map's width: from the spawn, walk east
+  // in hops, each in view.
   // South of the pits, as drawn one step down (#2973).
   for (const hop of [
+    { x: 230, y: 560 },
     { x: 350, y: 650 },
+    { x: 475, y: 700 },
     { x: 600, y: 740 },
+    { x: 725, y: 700 },
     { x: 850, y: 650 },
+    { x: 930, y: 530 },
     { x: 940, y: 420 },
   ]) {
-    await walkTo(page, canvas, hop);
+    await stepTo(page, canvas, hop);
   }
   return {
     canvas,
@@ -471,24 +491,25 @@ async function walkedToHeightsWater(page: Page): Promise<{
 // Two tests, each with its own budget: one walk round both is too long on a loaded box (#4057).
 
 test("Heights draws its water: the deep pond darker than the floor (#2985)", async ({ page }) => {
-  // A walk and a wait for a still camera (#721).
-  test.setTimeout(60_000);
+  // Ten hops and a wait for a still camera (#721).
+  test.setTimeout(90_000);
   const { canvas, waterAndFloor } = await walkedToHeightsWater(page);
   // The pond lies in torch-east-door's and fire-east-hearth's warm pools (#4057), so
   // the floor is the pond mirrored across the line through both: as far from each.
   // Round the pond's east end first: the door is further than the stage shows.
-  await walkTo(page, canvas, { x: 1060, y: 230 });
+  await stepTo(page, canvas, { x: 1000, y: 330 });
+  await stepTo(page, canvas, { x: 1060, y: 230 });
   const [pond, northFloor] = await waterAndFloor(907, 124, 23, 76);
   expect(pond).toBeLessThan(northFloor);
 });
 
 test("Heights draws its water: a puddle paler than the floor (#2985)", async ({ page }) => {
-  // A walk and a wait for a still camera (#721).
-  test.setTimeout(60_000);
+  // Ten hops and a wait for a still camera (#721).
+  test.setTimeout(90_000);
   const { canvas, waterAndFloor } = await walkedToHeightsWater(page);
   // West of the puddle: south of it is the east pit, sunk and darker (#2973).
   // West of the pit first: the puddle is further than the stage shows.
-  await walkTo(page, canvas, { x: 930, y: 560 });
+  await stepTo(page, canvas, { x: 930, y: 560 });
   const [puddle, westFloor] = await waterAndFloor(990, 715, 80, 0);
   expect(puddle).toBeGreaterThan(westFloor);
 });
@@ -811,8 +832,10 @@ async function shownNames(page: Page): Promise<string[]> {
  * The band a dummy's name is drawn in, as a screenshot: 11 px text at
  * every zoom (#456), whose bottom sits 3 px over the cast bar's top, 19
  * world units over the body's 14 radius and its stacked figure's rise
- * (ADR-0057, `nameLabelBottom`). Labels are
- * Phaser text, not DOM, so a pixel diff is the only way to see one.
+ * (ADR-0057, `nameLabelBottom`), and 4 px below that: a dummy's
+ * physique can stand shorter than `stackOverheadRise`'s default figure,
+ * and closer steps magnify the gap. Labels are Phaser text, not DOM, so a
+ * pixel diff is the only way to see one.
  */
 async function nameBand(
   page: Page,
@@ -823,7 +846,7 @@ async function nameBand(
     x: dummy.x,
     y: dummy.y - 14 - stackOverheadRise(14) - 19,
   });
-  return page.screenshot({ clip: { x: bar.x - 40, y: bar.y - 3 - 20, width: 80, height: 22 } });
+  return page.screenshot({ clip: { x: bar.x - 40, y: bar.y - 3 - 20, width: 80, height: 26 } });
 }
 
 test("(18) names show only on the target, under the cursor, and under Shift (#253, #302)", async ({
@@ -907,8 +930,7 @@ test("(20) a double right click on a far enemy attacks it: you walk there and sw
   await expect(page.locator(".training-log")).toContainText("── Armor ladder ──");
   await takeControl(page);
   await wholeMap(page);
-  // Near enough that the view, which follows you (#721), shows the dummy.
-  await walkTo(page, canvas, { x: 250, y: 210 });
+  await nearWardedCaster(page, canvas);
 
   // The warded caster, at (460, 210): far out of a sword's reach.
   const dummy = (await trainingView(page, canvas)).onPage({ x: 460, y: 210 });
@@ -1053,6 +1075,41 @@ async function walkTo(
   await stillArena(page, canvas);
 }
 
+/**
+ * Walk to `world` with a click on the ground, until you stand there and
+ * the camera has caught up: a hop on the way, cheaper than `walkTo`'s
+ * wait for a still arena, which a flashing zone never gives (#3496).
+ */
+async function stepTo(
+  page: Page,
+  canvas: Locator,
+  world: { readonly x: number; readonly y: number },
+): Promise<void> {
+  const at = (await trainingView(page, canvas)).onPage(world);
+  await page.mouse.click(at.x, at.y);
+  await expect
+    .poll(
+      async () => {
+        const [x = Number.NaN, y = Number.NaN] = ((await shownAt(page, "you")) ?? "")
+          .split(",")
+          .map(Number);
+        return Math.hypot(x - world.x, y - world.y);
+      },
+      { timeout: 20_000 },
+    )
+    .toBeLessThan(5);
+  await settleCamera(page);
+}
+
+/**
+ * Near the armor ladder's warded caster, at (460, 210), in two walks: the
+ * view, which follows you (#721), shows about 350 round you at Wide.
+ */
+async function nearWardedCaster(page: Page, canvas: Locator): Promise<void> {
+  await walkTo(page, canvas, { x: 250, y: 210 });
+  await walkTo(page, canvas, { x: 320, y: 150 });
+}
+
 test("(23) Esc stops a walk to a clicked point, and the next Esc releases the arena (#342)", async ({
   page,
 }) => {
@@ -1061,7 +1118,7 @@ test("(23) Esc stops a walk to a clicked point, and the next Esc releases the ar
   await wholeMap(page);
   // Empty ground near the top edge, a long walk from the spawn, and on
   // the stage of a view that follows you (#721).
-  const goal = { x: 330, y: 30 };
+  const goal = { x: 240, y: 60 };
   const corner = (await trainingView(page, canvas)).onPage(goal);
   await page.mouse.click(corner.x, corner.y);
   await page.waitForTimeout(300);
@@ -1123,7 +1180,7 @@ test("(25) the wheel over the arena steps the zoom; over the build panel it does
 }) => {
   const canvas = await openTraining(page);
   const stage = page.locator(".training-stage");
-  await expect(stage).toHaveAttribute("data-zoom-step", "Default");
+  await expect(stage).toHaveAttribute("data-zoom-step", "Near");
   const box = await canvas.boundingBox();
   if (box === null) {
     throw new Error("the arena canvas has no box");
@@ -1139,7 +1196,7 @@ test("(25) the wheel over the arena steps the zoom; over the build panel it does
     await page.waitForTimeout(200);
     await page.mouse.wheel(0, -100);
   }
-  await expect(stage).toHaveAttribute("data-zoom-step", "Near");
+  await expect(stage).toHaveAttribute("data-zoom-step", "Close");
   expect(await scrolled()).toEqual(before);
 
   const editor = await page.locator(".editor").boundingBox();
@@ -1150,7 +1207,7 @@ test("(25) the wheel over the arena steps the zoom; over the build panel it does
   await page.waitForTimeout(200);
   await page.mouse.wheel(0, 100);
   await page.waitForTimeout(300);
-  await expect(stage).toHaveAttribute("data-zoom-step", "Near");
+  await expect(stage).toHaveAttribute("data-zoom-step", "Close");
 });
 
 test("(26) left click walks, even onto a dummy, and never targets; right click targets (#438)", async ({
@@ -1159,7 +1216,7 @@ test("(26) left click walks, even onto a dummy, and never targets; right click t
   const canvas = await openTraining(page);
   await page.locator("select.training-scenario").selectOption("armor-ladder");
   await expect(page.locator(".training-log")).toContainText("── Armor ladder ──");
-  await takeControl(page);
+  await expandStage(page);
   await wholeMap(page);
   const [first] = LADDER;
 
@@ -1258,8 +1315,7 @@ test("(29) an attack skill pressed out of reach walks in, then lands (#415)", as
   await expect(page.locator(".training-log")).toContainText("── Armor ladder ──");
   await takeControl(page);
   await wholeMap(page);
-  // Near enough that the view, which follows you (#721), shows the dummy.
-  await walkTo(page, canvas, { x: 250, y: 210 });
+  await nearWardedCaster(page, canvas);
 
   // Target the warded caster, at (460, 210), far out of an axe's reach.
   const dummy = (await trainingView(page, canvas)).onPage({ x: 460, y: 210 });
@@ -1281,14 +1337,15 @@ test("(30) a spell pressed out of range walks in, then goes off (#499)", async (
   await takeControl(page);
   await wholeMap(page);
 
-  // Target the warded caster, at (460, 210), from where the view, which
-  // follows you (#721), shows it.
-  await walkTo(page, canvas, { x: 250, y: 210 });
+  // Target the warded caster, at (460, 210).
+  await nearWardedCaster(page, canvas);
   const dummy = (await trainingView(page, canvas)).onPage({ x: 460, y: 210 });
   await page.mouse.click(dummy.x, dummy.y, { button: "right" });
 
   // A left click walks and keeps the target (#438): to the top-left
-  // corner, about 480 from the dummy, out of Fireball's 420.
+  // corner, about 480 from the dummy, out of Fireball's 420. In two
+  // walks, as the view shows only so far.
+  await walkTo(page, canvas, { x: 170, y: 60 });
   await walkTo(page, canvas, { x: 20, y: 20 });
   await page.keyboard.press(skillKey(0));
 
@@ -1321,8 +1378,7 @@ test("(31) a slot out of reach of the target is marked, and the mark goes once i
   await takeControl(page);
   await wholeMap(page);
   const slot = page.locator(FILLED_SLOTS).first();
-  // Near enough that the view, which follows you (#721), shows the dummy.
-  await walkTo(page, canvas, { x: 250, y: 210 });
+  await nearWardedCaster(page, canvas);
   // No target, no mark.
   await expect(slot).not.toHaveClass(/is-out-of-range/);
 
@@ -1396,11 +1452,11 @@ test("(34) Backbreaker lays the melee dummy flat until it rises (#545)", async (
   // Near enough that the view, which follows you (#721), shows the dummy.
   await wholeMap(page);
   await walkTo(page, canvas, { x: 250, y: 210 });
-  // Back to Default, so the probe below lies well inside the body.
+  // Back to Near, so the probe below lies well inside the body.
   const stage = page.locator(".training-stage");
   await stage.hover();
   await page.mouse.wheel(0, -100);
-  await expect(stage).toHaveAttribute("data-zoom-step", "Default");
+  await expect(stage).toHaveAttribute("data-zoom-step", "Near");
   await settleCamera(page);
 
   // The caster, at (360, 210): the double click walks in and swings.
@@ -1456,7 +1512,7 @@ test("(36) the arena draws at a match's scale: the stage shows less of the world
   await page.getByRole("button", { name: "new character" }).click();
   const stage = page.locator(".training-stage");
   await expect(page.locator(".training canvas")).toBeVisible();
-  // What a match's canvas, the whole window (#454), shows at Default.
+  // What a match's canvas, the whole window (#454), shows at Near.
   const match = size;
   await expect(stage).toHaveAttribute("data-zoom", zoomFor(DEFAULT_STEP, match).toFixed(4));
   const box = await stage.boundingBox();
@@ -1537,23 +1593,24 @@ test("(37) a name keeps its screen size at every zoom (#456)", async ({ page }) 
     await page.mouse.move(1, 1);
   };
 
-  // Nearer the ladder first: from the spawn, Default shows the stage up
-  // to x 333, and the first dummy's name, at 360, would be cut by its edge.
+  // Beside the first dummy, at (360, 90), so its name is near the middle
+  // of the view at every zoom: the vignette (#4057) dims the edges.
   await wholeMap(page);
   await walkTo(page, canvas, { x: 250, y: 210 });
+  await walkTo(page, canvas, { x: 300, y: 60 });
   await wheel(-100);
 
-  // Nobody named, at Default and at Wide.
+  // Nobody named, at Near and at Wide.
   await page.mouse.move(1, 1);
-  await expect(stage).toHaveAttribute("data-zoom-step", "Default");
+  await expect(stage).toHaveAttribute("data-zoom-step", "Near");
   await cameraSettled(page);
-  const blankDefault = await nameBand(page, canvas, first);
+  const blankNear = await nameBand(page, canvas, first);
   await wheel(100);
   await expect(stage).toHaveAttribute("data-zoom-step", "Wide");
   await cameraSettled(page);
   const blankWide = await nameBand(page, canvas, first);
 
-  // Target the first dummy: its name, alone, at Wide, then at Default.
+  // Target the first dummy: its name, alone, at Wide, then at Near.
   const dummy = (await trainingView(page, canvas)).onPage(first);
   await page.mouse.click(dummy.x, dummy.y, { button: "right" });
   await page.mouse.move(1, 1);
@@ -1562,9 +1619,9 @@ test("(37) a name keeps its screen size at every zoom (#456)", async ({ page }) 
   const wide = await inkHeight(page, blankWide, await nameBand(page, canvas, first));
   await page.waitForTimeout(200);
   await wheel(-100);
-  await expect(stage).toHaveAttribute("data-zoom-step", "Default");
+  await expect(stage).toHaveAttribute("data-zoom-step", "Near");
   await cameraSettled(page);
-  const near = await inkHeight(page, blankDefault, await nameBand(page, canvas, first));
+  const near = await inkHeight(page, blankNear, await nameBand(page, canvas, first));
 
   // An 11 px name, not one the zoom shrank to a few pixels.
   expect(near).toBeGreaterThanOrEqual(7);
@@ -1983,7 +2040,7 @@ test("(47) under Show names, a right click on a name only targets it; a left cli
   await expect(page.locator(".training-log")).toContainText("── Armor ladder ──");
   await takeControl(page);
   await wholeMap(page);
-  await walkTo(page, canvas, { x: 250, y: 210 });
+  await nearWardedCaster(page, canvas);
   const stage = page.locator(".training-stage");
   const before = await stage.getAttribute("data-positions");
 

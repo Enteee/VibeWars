@@ -470,7 +470,7 @@ test("the host starts a match and both players enter the arena", async ({ browse
   }
 });
 
-test("a lobby match shows the score, the clock and both fighters", async ({ browser }) => {
+test("a lobby match shows the clock and both fighters", async ({ browser }) => {
   // The scoreboard was blank for a long time: the host tracked score and
   // clock, the HUD could draw them, and the two were never connected.
   const { context, pages } = await openPeers(browser, 2);
@@ -481,11 +481,8 @@ test("a lobby match shows the score, the clock and both fighters", async ({ brow
     await expect(host.locator("#viewport canvas:not(.compass)")).toBeVisible();
 
     const scoreboard = host.locator(".hud-scoreboard");
-    // The living on each side (#881).
-    await expect(scoreboard).toContainText("1 v 1");
-
-    // The clock advances.
-    await expect(scoreboard).toContainText(/\d+:\d\d/);
+    // An Annihilation bar is the clock alone (#4630), and it advances.
+    await expect(scoreboard).toHaveText(/^\d+:\d\d$/);
     const firstReading = (await scoreboard.textContent()) ?? "";
     await expect(scoreboard).not.toHaveText(firstReading, { timeout: 5000 });
 
@@ -568,13 +565,13 @@ test("a guest whose page reloads mid-match is put back in its seat (#4110)", asy
     await expect(guest.locator(".reconnect-overlay-detail")).toHaveText(
       "Putting you back in your match. Your seat is held.",
     );
-    await expect(guest.locator(".hud-scoreboard")).toContainText("1 v 1", { timeout: 25_000 });
+    await expect(guest.locator(".hud-scoreboard")).toHaveText(/^\d+:\d\d$/, { timeout: 25_000 });
     await expect(guest.locator(".reconnect-overlay:visible")).toHaveCount(0);
     expect(
       await guest.evaluate(() => (window as unknown as { overlayTexts: string[] }).overlayTexts),
     ).toEqual(["Putting you back in your match. Your seat is held."]);
     await expect(guest.locator(".screen-rail")).toHaveCount(0);
-    await expect(host.locator(".hud-scoreboard")).toContainText("1 v 1");
+    await expect(host.locator(".hud-scoreboard")).toHaveText(/^\d+:\d\d$/);
     // The old one taken as it was read; the match entered again leaves a new one, no hold yet.
     expect((await rejoinRecordIn(guest, name)).expiresAt).toBeNull();
   } finally {
@@ -1040,7 +1037,7 @@ test("a spectator presses Watch and follows the match 10 s late, with nothing to
     await expect(watcher.locator(".hud-watching")).toHaveText("Watching · 10 s delay");
     await expect(watcher.locator(".arena-notice")).toHaveCount(0);
     await expect(watcher.locator("#viewport canvas:not(.compass)")).toBeVisible();
-    await expect(watcher.locator(".hud-scoreboard")).toContainText("1 v 1");
+    await expect(watcher.locator(".hud-scoreboard")).toHaveText(/^\d+:\d\d$/);
     // Nothing to act with: no skills, no bars, no compass.
     await expect(watcher.locator(".hud-skills")).toBeHidden();
     await expect(watcher.locator(".hud-bar-health")).toBeHidden();

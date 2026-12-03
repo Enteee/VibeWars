@@ -168,18 +168,13 @@ test("two players queue for a 1v1, are matched, see the versus splash, play it o
       });
     }
 
-    // The count and the foe's pip (#881).
-    await expect(alice.locator(".hud-scoreboard")).toContainText("1 v 1");
-    const pip = alice.locator(".hud-enemy-pip");
-    await expect(pip).toHaveAttribute("aria-label", "Bob");
-    // Its hover label, signet beside the name (#3232).
-    await expect(pip.locator(".hud-enemy-label")).toContainText("Bob");
-    await expect(pip).not.toHaveClass(/is-dead/);
+    // The top bar is the clock alone: no living count, no foes' pips (#4630).
+    await expect(alice.locator(".hud-scoreboard")).toHaveText(/^\d+:\d\d$/);
+    await expect(alice.locator(".hud-enemy-pip")).toHaveCount(0);
     const [aliceHud, bobHud] = await aliceBeatsBob(alice, bob);
     expect(aliceHud.result).toMatch(/victory/i);
     expect(bobHud.result).toMatch(/defeat/i);
-    expect(aliceHud.scoreboard).toContain("1 v 0");
-    expect(aliceHud.pip).toMatch(/\bis-dead\b/);
+    expect(aliceHud.scoreboard).toMatch(/^\d+:\d\d$/);
 
     // Four seconds on, the queue screen says how it went.
     await expect(alice.locator(".queue-status")).toHaveText("Victory", { timeout: 10_000 });
@@ -320,7 +315,6 @@ test("a ranked 1v1 ends in a receipt both players published, which holds (#3680)
 interface ResultHud {
   readonly result: string;
   readonly scoreboard: string;
-  readonly pip: string;
 }
 
 /**
@@ -336,7 +330,6 @@ async function resultShown(page: Page): Promise<ResultHud> {
       return {
         result: result.textContent,
         scoreboard: document.querySelector(".hud-scoreboard")?.textContent ?? "",
-        pip: document.querySelector(".hud-enemy-pip")?.className ?? "",
       };
     },
     undefined,

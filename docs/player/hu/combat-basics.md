@@ -16,6 +16,8 @@ varázslatok hozzáadnak. Ha 5 másodpercig kimaradsz a harcból, az
 Életerőd magától kezd visszatérni, annál gyorsabban, minél tovább
 maradsz kint.
 
+Az Életerő-csíkod az Energia-csíkod bal oldalán van, és csak a tieid mutatnak számokat. Minden más csík, a csapatablakban és a célpontkeretben, csak a kitöltést, benne a kasztot és a nevet, a jobb végén pedig jeleket mutat: sárga felfelé mutató háromszög bűbájnál, lila lefelé mutató háromszög átoknál, barna lefelé mutató háromszög állapotnál és arany kard fegyvervarázslatnál.
+
 ## Adrenalin
 
 A ![Warrior](../../../apps/web/public/icons/profession/warrior.svg) **Warriornak**, a ![Paragon](../../../apps/web/public/icons/profession/paragon.svg) **Paragonnak** és másoknak vannak olyan készségeik, amelyek

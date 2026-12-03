@@ -77,7 +77,7 @@ degeneration on its combatant (#807), as GW1: a hex that drains health,
 then poison or disease, then bleeding; never a blend. Burning, and a hex
 that drains only energy, tint nothing. The deep-wound band is drawn over
 any tint, and a corpse is never tinted. The tint is never the only signal:
-the status icons and the pips say it too.
+the effects monitors and the pips say it too.
 
 ### Effects monitor
 
@@ -87,7 +87,7 @@ second row, never `+N`, and with none the monitor takes no room.
 
 | Part         | Look                                                                                                         |
 | ------------ | ------------------------------------------------------------------------------------------------------------ |
-| Icon         | The status SVG at 24 px, plate and glyph as in the arena                                                     |
+| Icon         | The status SVG at 24 px, plate and glyph baked in                                                            |
 | Duration bar | 3 px under the icon, as wide as it, `ink-dim` on `bg`, draining to empty; none for a status with no duration |
 | Yours tick   | A 6 px `ink` square edged in `bg`, over the icon's top-right corner: an enchantment you cast                 |
 
@@ -294,7 +294,7 @@ Where an area skill lands (#5), the scene flashes the area it hit:
 - **It fades from full to zero alpha over 0.4 s**, then is removed, so a
   Barrage volley never stacks into a solid disc.
 - **It is drawn under the actors** and over the floor and walls, so it never
-  hides a health bar, a status plate or a target ring.
+  hides a health bar or a target ring.
 
 It cannot be confused with the target ring. The target ring is yellow and
 hugs one actor (9 px outside a radius of 14). The flash is team-coloured,
@@ -470,7 +470,7 @@ r + 13 … r + 21 (#1125), the name with its bottom 3 px over that. A
 number that starts on the bar and rises through the name hides both, and the
 name it hides is your target's.
 
-- **Numbers, names and the status `+N` keep their size on screen** at
+- **Numbers and names keep their size on screen** at
   every zoom step and window size (#456), as GW1's do: 11 px, 13 px for a
   skill's number, 17 px for a critical hit. Their rise, their stacking and
   the gaps that place them are screen px too; the bodies, bars, icons and
@@ -573,15 +573,14 @@ Outward from the centre:
 **The target ring sits at r + 9** (operator, Q26), its 2 px stroke from
 r + 8 to r + 10, so nothing on the body reaches it: the weapon mark stops at
 r + 7.5 and the off-hand mark inside r + 7. It is still drawn last. Its top
-passes under the health bar (r + 8 … r + 12 above the centre) and its bottom
-under the first status plate (from r + 6 below), both drawn over it; the
-sides, where you look for it, stay clear.
+passes under the health bar (r + 8 … r + 12 above the centre), drawn over
+it; the sides, where you look for it, stay clear.
 
 **The enchantment and hex rings** (#1117) say a living body is enchanted or
-hexed, one ring per category however many: the status row says which. The
+hexed, one ring per category however many: the effects monitors say which. The
 hex ring is broken into 8 dashes at 50% duty, one centred on 12 o'clock, as
 the broken-ring hex badge; solid against broken still reads without the
-colour. Both stay inside r + 6, clear of the target ring and the status row.
+colour. Both stay inside r + 6, the bodies' outer limit, clear of the target ring.
 They are drawn on the body, under every mark, so the weapon and the off-hand
 cross them. They are static, reduced motion or not; a knocked-down body keeps
 them round its centre, and a corpse wears none.
@@ -607,7 +606,7 @@ bottom edge to r + 6, one every 0.4 s, alternating sides; two hollow
 growing as they rise, on a dark halo. Disease shows as poison. Shape
 tells them apart without the colour: triangles up, dots down, hollow
 circles. At most two per body, burning before bleeding before poisoned;
-the third stays in the status row. Each body runs its own phase, from
+the third shows only in the effects monitors. Each body runs its own phase, from
 its id, so a burning team does not flicker in step. They draw over the
 rings and under every mark. Under reduced motion they are the same marks,
 frozen: flames at 4.5, 6 and 4.5, one drop at r + 3, the bubbles
@@ -695,8 +694,8 @@ Why it reads, and what it is not:
 - **Not the swing flash**, which is a 2 px team-coloured arc at r + 6,
   centred on the facing, spanning ±45°, and fades in 120 ms. The shield is
   `ink`, standing, and begins where the flash ends.
-- **Not a status, area flash or self rim.** Statuses are plates under the
-  body; the area flash is a team-coloured ring at 40 units or more; the self
+- **Not a status, area flash or self rim.** Statuses are rings and cues on
+  the body; the area flash is a team-coloured ring at 40 units or more; the self
   rim is inside the body. The off-hand is `ink`, partial and outside.
 - **Draw order**: body, edge, self rim, off-hand, weapon mark, target ring.
   In Phaser the shield is one `arc` path stroked twice, the focus one
@@ -789,7 +788,7 @@ every body also shows its primary profession's glyph inside its circle
   profession colour. The self rim stays over it.
 - **Under** the off-hand and weapon marks. The scene draws in layers, bottom
   up: bodies, body glyphs, every mark on a body (off-hand, weapon, target
-  ring, call chevron, bars), then shots, status icons, names
+  ring, call chevron, bars), then shots, names
   and numbers. So in a clump a neighbour's weapon crosses your body: the
   weapon is the more urgent read.
 - **A corpse**: the glyph in `dead` at full opacity, same size, inside the
@@ -1368,10 +1367,9 @@ normal token, and two overlapping outlines stay legible.
 
 - Icons are drawn on a 24×24 grid with strokes of at least 2 units.
 - **16 px** is the smallest size anything renders at, and it is the size
-  status icons are drawn at in the arena (`STATUS_ICON_SIZE`, no camera
-  zoom). So every status glyph, not just its plate, must read at 16 px.
-  Check it at true scale, under an actor of radius 14, not enlarged on its
-  own.
+  status icons are drawn at in the target effects monitor. So every status
+  glyph, not just its plate, must read at 16 px. Check it at true scale,
+  not enlarged on its own.
 - A glyph must leave most of its plate showing: if the glyph fills the
   plate, the plate's outline is all that is left and the category stops
   reading.

@@ -140,10 +140,8 @@ cuyos jugadores están todos muertos con la moral mínima. Tras 28 minutos, gana
 el equipo que hizo más daño al Señor del Gremio enemigo; un empate ahí es una
 derrota para ambos, porque no hay empates.
 
-El marcador muestra la salud de cada Señor del Gremio, primero el tuyo, quién
-controla la base de bandera y cuánto falta para su bonus, cuándo devolverán los
-santuarios a los muertos y, en los últimos 3 minutos, el daño de cada equipo al
-señor enemigo. Debajo, una línea nombra a quien lleva una bandera. Un bonus
+El marcador muestra la salud de cada Señor del Gremio, primero el tuyo, y
+el reloj. Debajo, una línea nombra a quien lleva una bandera. Un bonus
 aparece como "¡Bonus de moral! +10%" o "Bonus de moral enemigo". En la brújula,
 ♛ marca a cada Señor del Gremio, ⚑ cada bandera y ◎ la base de bandera.
 
@@ -239,9 +237,7 @@ Los muertos siguen caídos hasta que un aliado los resucita, y cada muerte cuest
 moral. Elimina al otro equipo para ganar al instante. Tras 8 minutos gana el
 equipo con más puntos; con los mismos puntos es un empate. Las bajas no puntúan.
 
-El marcador muestra los puntos, primero los tuyos, y luego el altar: `▲` y el
-tiempo hasta el próximo punto de quien lo controla, en su color, o un `▲ —` gris
-mientras nadie lo controla.
+El marcador muestra los puntos, primero los tuyos, y el reloj.
 
 Los bots también van a por el altar: mientras tu equipo no lo controla, el más
 cercano a tu Héroe Fantasmal se encarga de él, salvo que tú estés a punto de
@@ -278,7 +274,7 @@ Cada 30 segundos, cada santuario de tu equipo anota un punto, y un aviso y un
 sonido anuncian lo que anotó cada bando. Cada 60 segundos del reloj de la partida,
 los muertos de tu equipo se levantan en el santuario de tu base con salud y
 energía completas, aunque haya un enemigo ahí, salvo que su moral esté en el
-mínimo. El marcador cuenta atrás hasta la próxima oleada. Cada muerte cuesta
+mínimo. Cada muerte cuesta
 moral, y un fantasma se levanta en la misma oleada, en su propio sitio. Saca **20
 puntos de ventaja** a todos los demás equipos para ganar al instante. Eliminar a un equipo no termina la partida, pero un equipo cuyos jugadores se han ido todos queda fuera. Tras 8 minutos gana el equipo con más puntos; con los mismos
 puntos, el que controle más santuarios, luego el equipo que estuvo el último por
@@ -354,7 +350,7 @@ Creador de equipos sin que pierdas tu sitio: Guardar o Atrás te devuelve a la s
 que propusiste la vuelve a proponer tal como está ahora. Esc cierra el panel. Solo aparecen tus builds de equipo de ese tamaño y sin
 problemas; el panel indica cuántas de otros tamaños deja fuera. Cualquiera puede
 votar una de las propuestas de su bando, incluida la suya, o
-**Equipo predefinido al azar**, siempre la última carta, aunque nadie haya
+la carta **Aleatorio**, siempre la última, aunque nadie haya
 propuesto nada. Cada propuesta es una
 carta que muestra a cada miembro con sus armas, con sus habilidades, y las iniciales
 de quien la votó: haz clic en una carta para votar, o en otra para cambiar tu voto; no puedes retirarlo.
@@ -362,7 +358,7 @@ Nada se propone por ti: el menú solo crea y edita builds de equipo. Una propues
 nueva sustituye a la anterior, y sus votos vuelven a cero. Gana la más votada. En
 caso de empate decide el voto del capitán: el anfitrión en su bando, y el primero
 en entrar en el otro. Si no, se elige al azar una de las empatadas. Si gana
-Equipo predefinido al azar, o el bando no tiene jugadores, el bando juega un equipo predefinido al azar de su tamaño, del tipo con
+la carta Aleatorio, o el bando no tiene jugadores, el bando juega un equipo predefinido al azar de su tamaño, del tipo con
 el que te hace empezar Creador de equipos; un bando de uno juega una build inicial
 aleatoria. Un grupo en cola cuyo plan de equipo no se acepta (falta un asiento, una
 build ilegal) también juega un equipo predefinido al azar, y se le avisa al abrirse

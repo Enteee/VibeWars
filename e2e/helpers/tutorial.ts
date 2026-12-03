@@ -386,15 +386,17 @@ export function learnTests(mapId: string): void {
       await expect(target).toBeVisible({ timeout: 2_000 });
     }).toPass({ timeout: 60_000 });
     await expect(target).toHaveClass(/tutorial-pulse/);
-    // The frame shows the wall's health, as it does a body's (#3317).
+    // The frame shows the wall's health, as it does a body's (#3317): a
+    // fill, its name inside, no number (#4629).
     const wallBar = target.locator(".hud-target-health");
+    const wallFill = wallBar.locator(".hud-bar-fill");
     await expect(wallBar).toBeVisible();
-    await expect(wallBar.locator(".hud-bar-label")).toHaveText("100%");
+    await expect(wallFill).toHaveAttribute("style", /width: 100%/);
     await page.keyboard.press("Space");
     await expect
       .poll(() => hasSaid("There! It cracks. Keep going."), { timeout: 15_000 })
       .toBe(true);
-    await expect(wallBar.locator(".hud-bar-label")).not.toHaveText("100%");
+    await expect(wallFill).not.toHaveAttribute("style", /width: 100%/);
     await expect(frame).toHaveAttribute("data-wall", "0", { timeout: 90_000 });
     await expect
       .poll(() => hasSaid("Down it goes! The trail is open."), { timeout: 5_000 })
@@ -654,9 +656,9 @@ export function learnTests(mapId: string): void {
     test.setTimeout(120_000);
     const { stage, hasSaid } = await learn(page, mapId, 11);
     await expect.poll(() => hasSaid("AAAH! I can't see!"), { timeout: 15_000 }).toBe(true);
-    // The tutor is targeted, its Blind an icon in the target frame's effects row.
-    const conditions = page.locator(".hud-target .effects-monitor .effect-icon");
-    await expect(conditions).not.toHaveCount(0, { timeout: 10_000 });
+    // The tutor is targeted, its Blind a condition's mark on the target frame's bar (#4629).
+    const conditions = page.locator(".hud-target .effect-mark.is-condition");
+    await expect(conditions).toHaveCount(1, { timeout: 10_000 });
     await expect
       .poll(() => hasSaid("There's water just ahead. Guide me: ping where I should go!"), {
         timeout: 15_000,

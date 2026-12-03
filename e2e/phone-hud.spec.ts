@@ -120,7 +120,7 @@ async function phoneMatch(
         const frame = { width: innerWidth, height: innerHeight, boxes };
         // Only once the bot is targeted, which also means the HUD is up.
         const target = document.querySelector(".hud-target-text")?.textContent ?? "";
-        if (target !== "" && target !== "no target") {
+        if (target !== "") {
           Object.assign(window, { hudFrame: frame });
         }
       }
@@ -138,7 +138,7 @@ async function phoneMatch(
   // the start (#3818).
   await (team === undefined ? enterHouseTeams([page]) : enterOwnTeams([{ page, team }]));
   await page.keyboard.press(key("target-closest"));
-  await expect(page.locator(".hud-target-text")).not.toHaveText("no target");
+  await expect(page.locator(".hud-target-text")).toBeVisible();
 }
 
 /**
@@ -343,79 +343,50 @@ for (const phone of PHONES) {
           }),
       );
       await expectApart(page, { absent: [".party-toggle"] });
-      // The window stays put whether the target has no effects or two
-      // full rows of them; a third row may move it, but every effect
-      // shows, none cut (#834). Put in and measured in one task, so no
-      // frame's update takes them out first.
+      // The window stays put whatever the target carries: its effects are
+      // marks inside the bar (#4629), all four shown, never cut, the name
+      // giving way. Put in and measured in one task, so no frame's update
+      // takes them out first.
       const measured = await page.evaluate(() => {
-        const list = document.querySelector<HTMLElement>(".hud-target .effects-monitor");
+        const marks = document.querySelector<HTMLElement>(".hud-target .effect-marks");
         const party = document.querySelector<HTMLElement>(".party-window");
-        if (list === null || party === null) {
-          throw new Error("no target effects monitor or party window");
+        if (marks === null || party === null) {
+          throw new Error("no target effect marks or party window");
         }
+        const bar = marks.closest(".hud-bar")?.getBoundingClientRect();
         const top = (): number => party.getBoundingClientRect().top;
-        const add = (): HTMLElement => {
-          const effect = document.createElement("div");
-          effect.className = "effect";
-          const icon = document.createElement("img");
-          icon.className = "effect-icon";
-          const bar = document.createElement("div");
-          bar.className = "effect-bar";
-          effect.append(icon, bar);
-          list.append(effect);
-          return effect;
-        };
-        const rows = (): number =>
-          new Set(
-            [...list.children].map((effect) => Math.round(effect.getBoundingClientRect().top)),
-          ).size;
-        list.hidden = true;
         const none = top();
-        list.hidden = false;
-        // Two full rows: add until one more would start a third.
-        let twoRows = 0;
-        for (;;) {
-          const effect = add();
-          if (rows() > 2) {
-            effect.remove();
-            break;
-          }
-          twoRows += 1;
+        for (const kind of ["enchantment", "hex", "condition", "weapon-spell"]) {
+          const mark = document.createElement("span");
+          mark.className = `effect-mark is-${kind}`;
+          marks.append(mark);
         }
-        const full = top();
-        while (list.children.length < 20) {
-          add();
-        }
-        const view = { width: window.innerWidth, height: window.innerHeight };
-        const shown = [...list.children].filter((effect) => {
-          const box = effect.getBoundingClientRect();
-          const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+        const inside = [...marks.children].filter((mark) => {
+          const box = mark.getBoundingClientRect();
           return (
+            bar !== undefined &&
             box.width > 0 &&
-            box.left >= 0 &&
-            box.top >= 0 &&
-            box.right <= view.width &&
-            box.bottom <= view.height &&
-            hit !== null &&
-            effect.contains(hit)
+            box.left >= bar.left &&
+            box.right <= bar.right &&
+            box.top >= bar.top &&
+            box.bottom <= bar.bottom
           );
         }).length;
-        return { none, full, twoRows, shown };
+        return { none, full: top(), inside };
       });
-      expect(measured.twoRows).toBeGreaterThanOrEqual(10);
       expect(Math.abs(measured.full - measured.none)).toBeLessThanOrEqual(1);
-      expect(measured.shown).toBe(20);
+      expect(measured.inside).toBe(4);
     });
   }
 
-  test(`on a ${size} phone a Guild Battle's long scoreboard wraps clear of them too (#1226)`, async ({
+  test(`on a ${size} phone a Guild Battle's scoreboard stays clear of them too (#1226, #4630)`, async ({
     page,
   }) => {
     // A Guild Hall is played eight a side (#2104).
     await phoneMatch(page, phone, { size: 8, map: "guild-hall-isle" });
     await expect(page.locator(".hud-scoreboard")).toContainText("Lord");
     // A mouse keeps the party window open, under the compass, where the
-    // long scoreboard and target frame may reach: a phone collapses it.
+    // scoreboard and target frame may reach: a phone collapses it.
     await expectApart(page, { absent: [".party-toggle"], ignored: [".party-window"] });
   });
 }
@@ -589,65 +560,45 @@ for (const viewport of [
   { width: 844, height: 390 },
   { width: 740, height: 360 },
 ]) {
-  test.describe(`a phone held on its side at ${String(viewport.width)}x${String(viewport.height)}, before the start, its target under many effects (#4484)`, () => {
+  test.describe(`a phone held on its side at ${String(viewport.width)}x${String(viewport.height)}, before the start, its target targeted (#4484)`, () => {
     test.use({ ...PIXEL_8A_LANDSCAPE, viewport });
 
-    test("the line before the start sits left of the scoreboard, any wording of it, the effects beside the target's bars: the frame grows no taller, the arena's middle free", async ({
+    test("the line before the start sits left of the scoreboard, any wording of it: the frame grows no taller, the arena's middle free", async ({
       page,
     }) => {
       await phoneMatch(page, viewport, undefined, true);
       for (const { text, dir } of PRE_MATCH_LINES) {
-        // The line before the start and a foe's twenty effects, put in and
-        // measured in one task, so no frame's update takes them out first.
-        const { before, after, monitor, line, scoreboard, compass, chat } = await page.evaluate(
+        // The line before the start, put in and measured in one task, so
+        // no frame's update takes it out first. The target's effects are
+        // marks inside its bar (#4629), so they cannot grow the frame.
+        const { before, after, line, scoreboard, compass, chat } = await page.evaluate(
           ({ text, dir }) => {
             document.documentElement.dir = dir;
             const frame = document.querySelector<HTMLElement>(".hud-target");
-            const list = frame?.querySelector<HTMLElement>(".effects-monitor");
             const pre = document.querySelector<HTMLElement>(".hud-pre-match");
             const score = document.querySelector<HTMLElement>(".hud-scoreboard");
             const rose = document.querySelector<HTMLElement>(".compass");
             const talk = document.querySelector<HTMLElement>("#viewport > .chat");
             if (
               frame === null ||
-              list === null ||
-              list === undefined ||
               pre === null ||
               score === null ||
               rose === null ||
               talk === null
             ) {
-              throw new Error(
-                "no target frame, effects monitor, pre-match line, scoreboard, compass or chat",
-              );
+              throw new Error("no target frame, pre-match line, scoreboard, compass or chat");
             }
             const boxOf = (element: Element): Box => {
               const { x, y, width, height } = element.getBoundingClientRect();
               return { x, y, width, height };
             };
-            // The last wording's effects out first, so each starts with none.
-            for (const old of list.querySelectorAll(".e2e-effect")) {
-              old.remove();
-            }
             pre.hidden = true;
             const shown = boxOf(frame);
-            for (let i = 0; i < 20; i += 1) {
-              const effect = document.createElement("div");
-              effect.className = "effect e2e-effect";
-              const icon = document.createElement("img");
-              icon.className = "effect-icon";
-              const bar = document.createElement("div");
-              bar.className = "effect-bar";
-              effect.append(icon, bar);
-              list.append(effect);
-            }
-            list.hidden = false;
             pre.textContent = text;
             pre.hidden = false;
             return {
               before: shown,
               after: boxOf(frame),
-              monitor: boxOf(list),
               line: boxOf(pre),
               scoreboard: boxOf(score),
               compass: boxOf(rose),
@@ -656,27 +607,13 @@ for (const viewport of [
           },
           { text, dir },
         );
-        expect(after.height, "the frame is as tall as with no effects").toBeCloseTo(
-          before.height,
-          0,
-        );
+        expect(after.height, "the frame is as tall as with no line").toBeCloseTo(before.height, 0);
         expect(after.y, "the frame stays where it was").toBeCloseTo(before.y, 0);
         expect(after.y + after.height, "the frame ends above the arena's middle").toBeLessThan(
           (viewport.height * (1 - 0.3)) / 2,
         );
         expect(after.x + after.width, "the frame ends left of the compass").toBeLessThanOrEqual(
           compass.x,
-        );
-        // The frame reads from its start: right to left, the effects are left of the bars.
-        if (dir === "ltr") {
-          expect(monitor.x, "the effects are right of the bars").toBeGreaterThan(after.x + 100);
-        } else {
-          expect(monitor.x + monitor.width, "the effects are left of the bars").toBeLessThan(
-            after.x + after.width - 100,
-          );
-        }
-        expect(monitor.y + monitor.height, "the effects end inside the frame").toBeLessThanOrEqual(
-          after.y + after.height,
         );
         expect(overlaps(line, scoreboard), "the line misses the scoreboard").toBe(false);
         expect(overlaps(line, after), "the line misses the frame").toBe(false);
@@ -836,7 +773,7 @@ for (const [held, device] of [
   test.describe(`a touch phone held ${held}, its small buttons (#4487)`, () => {
     test.use(device);
 
-    test("each weapon set is square and as tall as health over energy; the chat icon is 28 px", async ({
+    test("each weapon set is square and as tall as two bars and their gap; the chat icon is 28 px", async ({
       page,
     }) => {
       await phoneMatch(page, device.viewport, undefined, true);
@@ -845,7 +782,13 @@ for (const [held, device] of [
       expect(health).not.toBeNull();
       expect(energy).not.toBeNull();
       if (health === null || energy === null) return;
-      const bars = energy.y + energy.height - health.y;
+      // Health and energy side by side (#4629), not over each other any more.
+      expect(Math.abs(health.y - energy.y)).toBeLessThan(1);
+      expect(health.width).toBeGreaterThanOrEqual(120);
+      const gap = await page
+        .locator(".hud-bars")
+        .evaluate((bars) => parseFloat(getComputedStyle(bars).rowGap));
+      const bars = 2 * health.height + gap;
       const sets = await page
         .locator(".hud .weapon-set")
         .evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().toJSON() as Box));
@@ -861,5 +804,36 @@ for (const [held, device] of [
       expect(Math.abs(icon.width - 28)).toBeLessThanOrEqual(1);
       expect(Math.abs(icon.height - 28)).toBeLessThanOrEqual(1);
     });
+  });
+}
+
+// Open in an 8v8, the party window keeps clear of the screen's centre,
+// where your own character stands, in either direction (#4645).
+for (const phone of [
+  { width: 390, height: 844 },
+  { width: 360, height: 780 },
+]) {
+  test.describe(`a ${String(phone.width)}x${String(phone.height)} touch phone's open party window (#4645)`, () => {
+    test.use({ ...PIXEL_8A_PORTRAIT, viewport: phone });
+
+    for (const dir of ["ltr", "rtl"] as const) {
+      test(`misses your character at the centre, ${dir}`, async ({ page }) => {
+        await phoneMatch(page, phone, { size: 8, map: "ember-pits" }, true);
+        await page.evaluate((value) => {
+          document.documentElement.dir = value;
+        }, dir);
+        await page.locator(".party-toggle").click();
+        const panel = page.locator(".party-window");
+        await expect(panel.locator(".party-row")).toHaveCount(8);
+        const box = await panel.boundingBox();
+        expect(box, "the open party window has a box").not.toBeNull();
+        if (box === null) return;
+        const centre = phone.width / 2;
+        const clear = box.x >= centre + 24 || box.x + box.width <= centre - 24;
+        expect(clear, `the window spans x ${String(box.x)}..${String(box.x + box.width)}`).toBe(
+          true,
+        );
+      });
+    }
   });
 }

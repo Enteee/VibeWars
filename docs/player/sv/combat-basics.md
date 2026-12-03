@@ -15,6 +15,8 @@ och ![Poison](../../../apps/web/public/icons/status/poison.svg) **Poison** tömm
 den. Är du utanför striden i 5 sekunder börjar din hälsa komma tillbaka
 av sig själv, snabbare ju längre du håller dig utanför.
 
+Din Hälsomätare sitter till vänster om din Energimätare, och bara dina visar siffror. Varje annan mätare, i gruppfönstret och målramen, visar bara fyllningen, yrke och namn inuti och märken i högra änden: en gul triangel uppåt vid förtrollning, en lila triangel nedåt vid förbannelse, en brun triangel nedåt vid ett tillstånd och ett guldsvärd vid en vapenbesvärjelse.
+
 ## Adrenalin
 
 ![Warrior](../../../apps/web/public/icons/profession/warrior.svg) **Warrior**, ![Paragon](../../../apps/web/public/icons/profession/paragon.svg) **Paragon** och andra har förmågor som kostar **adrenalin** i

@@ -136,16 +136,18 @@ describe("partyRows (#1055)", () => {
     const [me, kaja, odo, bleeder] = partyRows(match([ME, KAJA, ODO, BLEEDER]));
     expect(kaja?.targeted).toBe(true);
     expect(me?.targeted).toBe(false);
-    expect(odo).toMatchObject({ dead: true, healthPercent: undefined, healthPoints: undefined });
+    expect(odo).toMatchObject({ dead: true, fill: 0, marks: [] });
     expect(partyRows(match([ME, { ...ODO, respawnIn: 2 }]))[1]?.respawnIn).toBe(2);
     expect(partyRows(match([ME, { ...ODO, respawnIn: null }]))[1]?.respawnIn).toBeUndefined();
-    expect(bleeder).toMatchObject({ tint: "bleeding", pips: -3 });
+    expect(bleeder).toMatchObject({ tint: "bleeding", pips: -3, marks: ["condition"] });
     expect(me?.tint).toBeNull();
   });
 
-  it("labels health with the percentage and the points, as the target frame does for an ally", () => {
+  it("fills the bar to the health left, and carries no number for it (#4629)", () => {
     const [, kaja] = partyRows(match([ME, KAJA]));
-    expect(kaja).toMatchObject({ healthPercent: 25, healthPoints: "120 / 480" });
+    expect(kaja).toMatchObject({ fill: 25, marks: [] });
+    expect(Object.keys(kaja ?? {})).not.toContain("healthPercent");
+    expect(Object.keys(kaja ?? {})).not.toContain("healthPoints");
   });
 
   it("carries the professions as the target frame shows them", () => {
@@ -315,6 +317,12 @@ describe("createPartyWindow (#1055)", () => {
     return found;
   };
   const memberIds = (): (string | undefined)[] => panel().children.map((row) => row.dataset.member);
+  /** A row's bar, and the glyph, signet, name, tags and countdown inside it (#4629). */
+  const bar = (row: FakeElement | undefined): FakeElement | undefined => row?.children[0];
+  const overlay = (row: FakeElement | undefined): FakeElement | undefined =>
+    bar(row)?.children.find((node) => node.className === "bar-overlay");
+  const who = (row: FakeElement | undefined): FakeElement[] =>
+    overlay(row)?.children[0]?.children ?? [];
 
   beforeEach(() => {
     parent = new FakeElement();
@@ -368,32 +376,47 @@ describe("createPartyWindow (#1055)", () => {
     expect(panel().children[1]).toBe(kaja);
   });
 
-  it("outlines your target's row, and shows a dead member's word, not a bar", () => {
+  it("outlines your target's row, and shows a dead member's bar empty, the name still in it (#4629)", () => {
     party.update(match([ME, KAJA, ODO]));
     const [, kaja, odo] = panel().children;
     expect(kaja?.classes.has("is-targeted")).toBe(true);
     expect(odo?.classes.has("is-dead")).toBe(true);
-    const [, bar, dead] = odo?.children ?? [];
-    expect(bar?.hidden).toBe(true);
-    expect(dead?.hidden).toBe(false);
+    expect(odo?.children).toHaveLength(1);
+    expect(bar(odo)?.hidden).toBe(false);
+    expect(bar(odo)?.children[0]?.style.width).toBe("0%");
+    expect(who(odo)[2]?.textContent).toBe("odo");
   });
 
-  it("counts a dead member back beside their word, and drops it when they rise (#3367)", () => {
+  it("puts the glyph and name inside the bar, the pips and marks at its end, and no numbers (#4629)", () => {
+    party.update(match([ME, BLEEDER]));
+    const [, bleeder] = panel().children;
+    expect(overlay(bleeder)?.children.map((node) => node.className)).toEqual([
+      "bar-who party-row-header",
+      "vital-pips",
+      "effect-marks",
+    ]);
+    expect(who(bleeder).map((node) => node.className)).toContain("party-row-name");
+    const marks = overlay(bleeder)?.children[2];
+    expect(marks?.dataset.marks).toBe("condition");
+    expect(marks?.children.map((node) => node.className)).toEqual(["effect-mark is-condition"]);
+    expect(bar(bleeder)?.children.map((node) => node.className)).not.toContain("hud-bar-label");
+  });
+
+  it("counts a dead member back after the name, and drops it when they rise (#3367)", () => {
     party.update(match([ME, KAJA, { ...ODO, respawnIn: 4 }]));
-    const odo = () => panel().children[2];
-    const respawn = () => odo()?.children[2]?.children[0];
+    const respawn = () =>
+      who(panel().children[2]).find((node) => node.className === "party-row-respawn");
     expect(respawn()?.textContent).toBe("4");
     party.update(match([ME, KAJA, { ...ODO, respawnIn: null }]));
     expect(respawn()?.textContent).toBe("");
     party.update(match([ME, KAJA, { ...ODO, dead: false, respawnIn: undefined }]));
     expect(respawn()?.textContent).toBe("");
-    expect(odo()?.children[2]?.hidden).toBe(true);
   });
 
   it("shows the BOT tag after a bot's name, and on no one else's (#1194)", () => {
     party.update(match([ME, player("bot-1", { name: "Monk Bot", bot: true })]));
     const tags = panel().children.map((row) => {
-      const [, , , , , tag] = row.children[0]?.children ?? [];
+      const [, , , , , tag] = who(row);
       return tag === undefined ? undefined : { text: tag.textContent, hidden: tag.hidden };
     });
     expect(tags).toEqual([
@@ -405,7 +428,7 @@ describe("createPartyWindow (#1055)", () => {
   it("draws a signet before each human's name, and none, taking no room, for a bot (#2805)", () => {
     party.update(match([{ ...ME, signet: 42 }, player("bot-1", { name: "Monk Bot", bot: true })]));
     const signets = panel().children.map((row) => {
-      const [, signet] = row.children[0]?.children ?? [];
+      const [, signet] = who(row);
       return { hidden: signet?.hidden, marked: signet?.src.startsWith("data:image/svg+xml,") };
     });
     expect(signets).toEqual([
@@ -506,13 +529,12 @@ describe("createPartyWindow (#1055)", () => {
     }
   });
 
-  it("shows a dead pet's word, and its buttons still order it (#1110)", () => {
+  it("shows a dead pet's empty bar, and its buttons still order it (#1110, #4629)", () => {
     party.update(match([ME, { ...WOLF, dead: true, health: 0 }]));
     const [, block] = panel().children;
     const [row, orders] = block?.children ?? [];
-    const [, bar, dead] = row?.children ?? [];
-    expect(bar?.hidden).toBe(true);
-    expect(dead?.hidden).toBe(false);
+    expect(row?.classes.has("is-dead")).toBe(true);
+    expect(bar(row)?.children[0]?.style.width).toBe("0%");
     orders?.children[0]?.listeners.get("click")?.({ preventDefault: () => undefined });
     expect(commanded).toEqual([["me/c1", "guard"]]);
   });

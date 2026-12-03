@@ -30,7 +30,7 @@ const arena = JSON.parse(
 /**
  * A strip just past your body's right edge, r + 1 to r + 5, as in
  * `body-rings.spec.ts`: where the glow's ring closes in (r + 4, frozen),
- * clear of the target ring at r + 8 and of the status row under you.
+ * clear of the target ring at r + 8.
  * Watched every frame from now on, in the page: the glow lasts 0.3 s, which
  * a screenshot round trip on a busy runner can miss. `window.strip` holds,
  * per frame since, whether the strip differs from the frame it started at.

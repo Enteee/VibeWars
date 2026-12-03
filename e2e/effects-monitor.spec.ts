@@ -164,7 +164,7 @@ test("a ward's aura shows with no bar while you stand in it (#1087)", async ({ p
   await expect(icon.locator(".effect-bar")).toBeHidden();
 });
 
-test("the target frame shows a foe's enchantment, at 16 px and not marked yours (#835)", async ({
+test("the target frame marks a foe's enchantment with GW1's yellow triangle, and no icon row (#4629)", async ({
   page,
 }) => {
   // One context, so the two pages find each other (helpers/peers.ts).
@@ -182,16 +182,17 @@ test("the target frame shows a foe's enchantment, at 16 px and not marked yours 
   await page.getByRole("button", { name: "start match" }).click();
   await playOwnTeams([{ page }, { page: foe }]);
 
-  const effects = page.getByRole("list", { name: "your target's effects" });
-  await expect(effects).toBeHidden();
+  // Nothing targeted, no frame at all.
+  await expect(page.locator(".hud-target")).toBeHidden();
   await page.keyboard.press(key("target-next"));
-  await expect(page.locator(".hud-target-text")).not.toHaveText("no target");
-  await expect(effects).toBeHidden();
+  await expect(page.locator(".hud-target-text")).toBeVisible();
+  const marks = page.locator(".hud-target-health .effect-mark");
+  await expect(marks).toHaveCount(0);
 
   await foe.keyboard.press(ARMOR_OF_EARTH);
-  const icon = effects.getByRole("listitem").filter({ has: page.getByAltText("Armor Boost") });
-  await expect(icon).toBeVisible();
-  await expect(icon).not.toHaveClass(/is-yours/);
-  expect((await icon.getByRole("img").boundingBox())?.width).toBe(16);
+  const enchanted = page.getByRole("img", { name: "enchanted" });
+  await expect(enchanted).toBeVisible();
+  await expect(marks).toHaveCount(1);
+  await expect(page.locator(".hud-target .effects-monitor")).toHaveCount(0);
   await foe.close();
 });
