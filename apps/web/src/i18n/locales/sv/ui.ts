@@ -623,7 +623,6 @@ export default {
   "hud.moraleBoostTheirs": "Fiendens moralhöjning",
   "hud.music": "Musik",
   "hud.muteSounds": "Stäng av ljud",
-  "hud.noTarget": "inget mål",
   "hud.options": "Alternativ",
   "hud.outcomeAggression": "aggression {ours} mot {theirs}",
   "hud.outcomeDefeat": "Förlust",
@@ -721,8 +720,10 @@ export default {
   "hud.breakableTarget": "Måltavla",
   "hud.breakableStatue": "Staty",
   "hud.breakableWall": "Sprucken mur",
-  "hud.targetDead": "död",
-  "hud.targetEffects": "ditt måls effekter",
+  "hud.markEnchanted": "förtrollad",
+  "hud.markHexed": "förhäxad",
+  "hud.markConditioned": "drabbad av tillstånd",
+  "hud.markWeaponSpell": "vapenbesvärjelse",
   "hud.yourEffects": "dina effekter",
 
   "jukebox.bpm": "{bpm} bpm",
@@ -970,7 +971,6 @@ export default {
   "paperDoll.rune": "Runa",
   "paperDoll.statusDuration": "{statuses} −{percent} % varaktighet",
 
-  "partyWindow.dead": "död",
   "partyWindow.fight": "Anfall",
   "partyWindow.guard": "Vakta",
   "partyWindow.heel": "Fot",

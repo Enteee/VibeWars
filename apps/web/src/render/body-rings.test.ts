@@ -109,7 +109,7 @@ describe("bodyRings (#1117, #3226)", () => {
     );
   });
 
-  it("every ring, the shimmer too, stays inside r + 6, clear of the status row and the target ring", () => {
+  it("every ring, the shimmer too, stays inside r + 6, the bodies' outer limit, clear of the target ring", () => {
     const rings = [
       ...bodyRings(r, { ...NONE, enchanted: true, stanced: true }),
       invulnerableRing(r),

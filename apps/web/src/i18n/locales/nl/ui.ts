@@ -624,7 +624,6 @@ export default {
   "hud.moraleBoostTheirs": "Moraalboost vijand",
   "hud.music": "Muziek",
   "hud.muteSounds": "Geluid dempen",
-  "hud.noTarget": "geen doelwit",
   "hud.options": "Opties",
   "hud.outcomeAggression": "agressie {ours} v {theirs}",
   "hud.outcomeDefeat": "Verlies",
@@ -722,8 +721,10 @@ export default {
   "hud.breakableTarget": "Schietschijf",
   "hud.breakableStatue": "Standbeeld",
   "hud.breakableWall": "Gescheurde muur",
-  "hud.targetDead": "dood",
-  "hud.targetEffects": "effecten op je doelwit",
+  "hud.markEnchanted": "betoverd",
+  "hud.markHexed": "behekst",
+  "hud.markConditioned": "met conditie",
+  "hud.markWeaponSpell": "wapenspreuk",
   "hud.yourEffects": "je effecten",
 
   "jukebox.bpm": "{bpm} bpm",
@@ -973,7 +974,6 @@ export default {
   "paperDoll.rune": "Rune",
   "paperDoll.statusDuration": "{statuses} −{percent}% duur",
 
-  "partyWindow.dead": "dood",
   "partyWindow.fight": "Vecht",
   "partyWindow.guard": "Bewaak",
   "partyWindow.heel": "Volg",

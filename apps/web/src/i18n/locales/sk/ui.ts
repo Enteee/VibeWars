@@ -675,7 +675,6 @@ export default {
   "hud.moraleBoostTheirs": "Nepriateľská posila morálky",
   "hud.music": "Hudba",
   "hud.muteSounds": "Stlmiť zvuky",
-  "hud.noTarget": "bez cieľa",
   "hud.options": "Nastavenia",
   "hud.outcomeAggression": "agresia {ours} : {theirs}",
   "hud.outcomeDefeat": "Prehra",
@@ -773,8 +772,10 @@ export default {
   "hud.breakableTarget": "Terč",
   "hud.breakableStatue": "Socha",
   "hud.breakableWall": "Popraskaný múr",
-  "hud.targetDead": "mŕtvy",
-  "hud.targetEffects": "efekty tvojho cieľa",
+  "hud.markEnchanted": "očarovaný",
+  "hud.markHexed": "prekliaty",
+  "hud.markConditioned": "postihnutý stavom",
+  "hud.markWeaponSpell": "kúzlo zbrane",
   "hud.yourEffects": "tvoje efekty",
 
   "jukebox.bpm": "{bpm} bpm",
@@ -1055,7 +1056,6 @@ export default {
   "paperDoll.rune": "Runa",
   "paperDoll.statusDuration": "{statuses}: trvanie −{percent} %",
 
-  "partyWindow.dead": "mŕtvy",
   "partyWindow.fight": "Boj",
   "partyWindow.guard": "Stráž",
   "partyWindow.heel": "K nohe",

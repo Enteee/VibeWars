@@ -15,6 +15,8 @@ l'énergie qui revient, ou qui s'écoule, un peu chaque seconde. ![Saignement](.
 ajoutent. Hors combat pendant 5 secondes, ta santé commence à revenir toute
 seule, d'autant plus vite que tu restes hors combat.
 
+Ta barre de Santé est à gauche de ta barre d'Énergie, et seules les tiennes affichent des nombres. Toute autre barre, dans la fenêtre de groupe et le cadre de cible, n'affiche que son remplissage, la profession et le nom à l'intérieur, et des marques à son extrémité droite : un triangle jaune vers le haut sous enchantement, un triangle violet vers le bas sous maléfice, un triangle brun vers le bas sous un état, et une épée dorée sous un sort d'arme.
+
 ## Adrénaline
 
 Les ![Guerrier](../../../apps/web/public/icons/profession/warrior.svg) **Guerriers**, les ![Parangon](../../../apps/web/public/icons/profession/paragon.svg) **Parangons** et d'autres ont des compétences qui coûtent de

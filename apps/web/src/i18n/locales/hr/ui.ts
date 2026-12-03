@@ -657,7 +657,6 @@ export default {
   "hud.moraleBoostTheirs": "Neprijateljsko podizanje morala",
   "hud.music": "Glazba",
   "hud.muteSounds": "Isključi zvukove",
-  "hud.noTarget": "nema mete",
   "hud.options": "Opcije",
   "hud.outcomeAggression": "agresija {ours} : {theirs}",
   "hud.outcomeDefeat": "Poraz",
@@ -755,8 +754,10 @@ export default {
   "hud.breakableTarget": "Meta",
   "hud.breakableStatue": "Kip",
   "hud.breakableWall": "Napukli zid",
-  "hud.targetDead": "mrtav",
-  "hud.targetEffects": "učinci tvoje mete",
+  "hud.markEnchanted": "začaran",
+  "hud.markHexed": "uklet",
+  "hud.markConditioned": "pod stanjem",
+  "hud.markWeaponSpell": "čarolija oružja",
   "hud.yourEffects": "tvoji učinci",
 
   "jukebox.bpm": "{bpm} bpm",
@@ -1021,7 +1022,6 @@ export default {
   "paperDoll.rune": "Runa",
   "paperDoll.statusDuration": "{statuses}: −{percent}% trajanja",
 
-  "partyWindow.dead": "mrtav",
   "partyWindow.fight": "Bori se",
   "partyWindow.guard": "Čuvaj",
   "partyWindow.heel": "K nozi",

@@ -652,7 +652,6 @@ export default {
   "hud.moraleBoostTheirs": "חיזוק מורל לאויב",
   "hud.music": "מוזיקה",
   "hud.muteSounds": "השתק צלילים",
-  "hud.noTarget": "אין מטרה",
   "hud.options": "אפשרויות",
   "hud.outcomeAggression": "תוקפנות {ours} מול {theirs}",
   "hud.outcomeDefeat": "תבוסה",
@@ -750,8 +749,10 @@ export default {
   "hud.breakableTarget": "מטרה",
   "hud.breakableStatue": "פסל",
   "hud.breakableWall": "חומה סדוקה",
-  "hud.targetDead": "מת",
-  "hud.targetEffects": "ההשפעות על המטרה שלך",
+  "hud.markEnchanted": "מכושף",
+  "hud.markHexed": "מקולל",
+  "hud.markConditioned": "תחת מצב",
+  "hud.markWeaponSpell": "כישוף נשק",
   "hud.yourEffects": "ההשפעות עליך",
 
   "jukebox.bpm": "{bpm} bpm",
@@ -1023,7 +1024,6 @@ export default {
   "paperDoll.rune": "רונה",
   "paperDoll.statusDuration": "{statuses} משך −{percent}%",
 
-  "partyWindow.dead": "מת",
   "partyWindow.fight": "הילחם",
   "partyWindow.guard": "שמור",
   "partyWindow.heel": "לצדי",

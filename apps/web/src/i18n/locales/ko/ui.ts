@@ -579,7 +579,6 @@ export default {
   "hud.moraleBoostTheirs": "적 사기 상승",
   "hud.music": "음악",
   "hud.muteSounds": "소리 끄기",
-  "hud.noTarget": "대상 없음",
   "hud.options": "옵션",
   "hud.outcomeAggression": "공세 {ours} : {theirs}",
   "hud.outcomeDefeat": "패배",
@@ -676,8 +675,10 @@ export default {
   "hud.breakableTarget": "과녁",
   "hud.breakableStatue": "석상",
   "hud.breakableWall": "금 간 벽",
-  "hud.targetDead": "사망",
-  "hud.targetEffects": "대상의 효과",
+  "hud.markEnchanted": "마법부여됨",
+  "hud.markHexed": "저주받음",
+  "hud.markConditioned": "상태 이상",
+  "hud.markWeaponSpell": "무기 주문",
   "hud.yourEffects": "내 효과",
 
   "jukebox.bpm": "{bpm} BPM",
@@ -922,7 +923,6 @@ export default {
   "paperDoll.rune": "룬",
   "paperDoll.statusDuration": "{statuses} 지속 시간 −{percent}%",
 
-  "partyWindow.dead": "사망",
   "partyWindow.fight": "공격",
   "partyWindow.guard": "방어",
   "partyWindow.heel": "복귀",

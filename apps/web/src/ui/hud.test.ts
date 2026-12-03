@@ -50,9 +50,7 @@ import {
   skillSlotHtml,
   castRowSkill,
   targetCast,
-  targetHealthLabel,
   targetHealthPercent,
-  targetEffectRows,
   targetProfessions,
   targetChainIcon,
   targetWeaponIcon,
@@ -335,6 +333,10 @@ describe("a breakable wall on the target frame (#3317)", () => {
       hidden: true,
       title: "",
       dataset: {} as Record<string, string>,
+      children: [] as unknown[],
+      replaceChildren(...children: unknown[]): void {
+        this.children = children;
+      },
       classList: {
         toggle: (name: string, on?: boolean): boolean => {
           if (on ?? !classes.has(name)) {
@@ -358,8 +360,8 @@ describe("a breakable wall on the target frame (#3317)", () => {
       targetHealth: node(),
       targetHealthFill: node(),
       targetHealthLost: node(),
-      targetHealthText: node(),
       targetHealthPips: node(),
+      targetMarks: node(),
     };
     return { parts, hud: parts as unknown as TargetHealthBar };
   };
@@ -384,11 +386,11 @@ describe("a breakable wall on the target frame (#3317)", () => {
     expect(wallHealthPercent(wall(0))).toBe(0);
   });
 
-  it("shows 350/700 as a half-full neutral bar labelled 50%, no pips", () => {
+  it("shows 350/700 as a half-full neutral bar, no number, pips or marks (#4629)", () => {
     const { parts, hud } = frame();
     renderWallHealth(hud, wall(350));
     expect(parts.targetHealthFill.style.getPropertyValue("width")).toBe("50%");
-    expect(parts.targetHealthText.textContent).toBe("50%");
+    expect(parts.targetMarks.children).toEqual([]);
     expect(parts.targetHealth.classes.has("is-wall")).toBe(true);
     expect(parts.targetHealth.classes.has("is-dead")).toBe(false);
     expect(parts.targetHealthPips.hidden).toBe(true);
@@ -398,7 +400,6 @@ describe("a breakable wall on the target frame (#3317)", () => {
     const { parts, hud } = frame();
     renderWallHealth(hud, wall(0));
     expect(parts.targetHealthFill.style.getPropertyValue("width")).toBe("0%");
-    expect(parts.targetHealthText.textContent).toBe("0%");
     expect(parts.targetHealth.classes.has("is-dead")).toBe(true);
   });
 });
@@ -886,9 +887,6 @@ describe("carriedBundle (#1225, #1374)", () => {
     vi.unstubAllGlobals();
     expect(ordinary.scoreboard.hidden).toBe(false);
     expect(tutorial.scoreboard.hidden).toBe(true);
-    // QA (#3222): an empty frame covered the teleporter's pad.
-    expect(ordinary.showsNoTarget).toBe(true);
-    expect(tutorial.showsNoTarget).toBe(false);
   });
 });
 
@@ -929,23 +927,6 @@ describe("lostHealthPercent (#764)", () => {
       (match[1] ?? "").trim(),
     );
     expect(selectors).toEqual([".hud-bar-lost"]);
-  });
-});
-
-describe("targetHealthLabel (#484)", () => {
-  it("shows a foe's percentage alone", () => {
-    expect(targetHealthLabel(player({ health: 412 }), 0)).toBe("85%");
-    expect(targetHealthLabel(player({ health: 412 }), undefined)).toBe("85%");
-  });
-
-  it("adds the hit points for an ally or yourself", () => {
-    expect(targetHealthLabel(player({ health: 412 }), 1)).toBe("85% · 412 / 480");
-  });
-
-  it("says dead", () => {
-    expect(targetHealthLabel(player({ health: 0, dead: true }), 0)).toBe(
-      `0% · ${t("hud.targetDead")}`,
-    );
   });
 });
 
@@ -1683,58 +1664,6 @@ describe("targetChainIcon (#916)", () => {
   });
 });
 
-describe("targetEffectRows (#835)", () => {
-  const self = player({ sessionId: "me", team: 0 });
-  const names = new Map([
-    ["me", { name: "Ann", signet: undefined }],
-    ["foe", { name: "Mhenlo", signet: undefined }],
-    ["ally", { name: "Cynn", signet: undefined }],
-  ]);
-  const foe = player({
-    statuses: [
-      { id: "bleeding", endsAt: 20, durationSeconds: 10, casterId: "me" },
-      { id: "crippled", endsAt: 15, durationSeconds: 10, casterId: "ally" },
-    ],
-  });
-  const ally = player({
-    sessionId: "ally",
-    team: 0,
-    statuses: [{ id: "armor-boost", endsAt: 18, durationSeconds: 10, casterId: "me" }],
-  });
-
-  it("shows the target's statuses in the order the host sent them", () => {
-    const rows = targetEffectRows(self.sessionId, foe, names, 10);
-    expect(rows.map((row) => [row.id, row.casterName, row.fraction])).toEqual([
-      ["bleeding", t("effects.you"), 1],
-      ["crippled", "Cynn", 0.5],
-    ]);
-  });
-
-  it("replaces them with the new target's when the target changes", () => {
-    expect(targetEffectRows(self.sessionId, ally, names, 10).map((row) => row.id)).toEqual([
-      "armor-boost",
-    ]);
-  });
-
-  it("ticks an enchantment you put on an ally, never a condition you put on a foe", () => {
-    expect(targetEffectRows(self.sessionId, ally, names, 10)[0]?.yours).toBe(true);
-    expect(targetEffectRows(self.sessionId, foe, names, 10)[0]?.yours).toBe(false);
-  });
-
-  it("shows nothing with no target, a dead one, or no match clock", () => {
-    expect(targetEffectRows(self.sessionId, undefined, names, 10)).toEqual([]);
-    expect(targetEffectRows(self.sessionId, { ...foe, dead: true }, names, 10)).toEqual([]);
-    expect(targetEffectRows(self.sessionId, foe, names, undefined)).toEqual([]);
-  });
-
-  it("shows what your own monitor does when you target yourself", () => {
-    const me = { ...ally, sessionId: "me" };
-    expect(targetEffectRows(me.sessionId, me, names, 10)).toEqual([
-      expect.objectContaining({ id: "armor-boost", yours: true, casterName: t("effects.you") }),
-    ]);
-  });
-});
-
 /** Just enough of an element for `createHud` to build into, without jsdom. */
 class FakeNode {
   className = "";
@@ -1791,14 +1720,14 @@ describe("createHud's layout (#1042)", () => {
       .map((node) => node.className.split(" "))
       .flatMap((classes) => names.filter((name) => classes.includes(name)));
 
-  it("stacks your block, top down: message, effects, morale, gear and Drop, health, energy, skills", () => {
+  it("lays your block out: message, morale, gear and Drop, your effects, health then energy (#4629), skills", () => {
     const { hud } = build();
     const order = [
       "hud-message",
-      "effects-monitor",
       "hud-morale",
       "hud-gear",
       "hud-drop",
+      "effects-monitor",
       "hud-bar-health",
       "hud-bar-energy",
       "hud-skills",
@@ -1821,15 +1750,28 @@ describe("createHud's layout (#1042)", () => {
     expect(descendants(hud.root as unknown as FakeNode)).not.toContain(hud.targetPanel);
   });
 
-  it("grows the target frame's effects below its cast row", () => {
+  it("gives the target frame no effect icons, only marks inside its bar (#4629)", () => {
     const { hud } = build();
-    const rows = (hud.targetPanel as unknown as FakeNode).children.map((node) => node.className);
-    expect(rows).toEqual([
+    const panel = hud.targetPanel as unknown as FakeNode;
+    expect(panel.children.map((node) => node.className)).toEqual([
       "hud-target-header",
       "hud-target-health-row",
       "hud-target-cast",
-      "effects-monitor",
     ]);
+    const overlay = (hud.targetHealth as unknown as FakeNode).children.find(
+      (node) => node.className === "bar-overlay",
+    );
+    expect(overlay?.children.map((node) => node.className)).toEqual([
+      "bar-who",
+      "vital-pips",
+      "effect-marks",
+    ]);
+    expect(overlay?.children[0]?.children).toEqual([hud.targetProfessions, hud.targetText]);
+  });
+
+  it("hides the whole target frame with no target, from the start (#4629)", () => {
+    const { hud } = build();
+    expect(hud.targetPanel.hidden).toBe(true);
   });
 
   it("shows a match's toast under the target frame, in the top column (#1465)", () => {

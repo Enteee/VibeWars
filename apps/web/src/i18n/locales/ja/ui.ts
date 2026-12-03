@@ -582,7 +582,6 @@ export default {
   "hud.moraleBoostTheirs": "敵のモラルブースト",
   "hud.music": "音楽",
   "hud.muteSounds": "サウンドをミュート",
-  "hud.noTarget": "ターゲットなし",
   "hud.options": "オプション",
   "hud.outcomeAggression": "攻勢 {ours} : {theirs}",
   "hud.outcomeDefeat": "敗北",
@@ -680,8 +679,10 @@ export default {
   "hud.breakableTarget": "的",
   "hud.breakableStatue": "彫像",
   "hud.breakableWall": "ひび割れた壁",
-  "hud.targetDead": "死亡",
-  "hud.targetEffects": "ターゲットの効果",
+  "hud.markEnchanted": "エンチャント中",
+  "hud.markHexed": "呪い中",
+  "hud.markConditioned": "状態異常",
+  "hud.markWeaponSpell": "武器魔法",
   "hud.yourEffects": "自分の効果",
 
   "jukebox.bpm": "{bpm} BPM",
@@ -927,7 +928,6 @@ export default {
   "paperDoll.rune": "ルーン",
   "paperDoll.statusDuration": "{statuses}の持続時間 −{percent}%",
 
-  "partyWindow.dead": "死亡",
   "partyWindow.fight": "戦闘",
   "partyWindow.guard": "防衛",
   "partyWindow.heel": "追従",

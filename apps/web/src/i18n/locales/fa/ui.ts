@@ -621,7 +621,6 @@ export default {
   "hud.moraleBoostTheirs": "تقویت روحیهٔ دشمن",
   "hud.music": "موسیقی",
   "hud.muteSounds": "بی‌صدا کردن",
-  "hud.noTarget": "بدون هدف",
   "hud.options": "تنظیمات",
   "hud.outcomeAggression": "تهاجم {ours} مقابل {theirs}",
   "hud.outcomeDefeat": "شکست",
@@ -719,8 +718,10 @@ export default {
   "hud.breakableTarget": "سیبل",
   "hud.breakableStatue": "مجسمه",
   "hud.breakableWall": "دیوار ترک‌خورده",
-  "hud.targetDead": "مرده",
-  "hud.targetEffects": "اثرهای هدفت",
+  "hud.markEnchanted": "افسون‌شده",
+  "hud.markHexed": "نفرین‌شده",
+  "hud.markConditioned": "دچار حالت",
+  "hud.markWeaponSpell": "افسون سلاح",
   "hud.yourEffects": "اثرهای تو",
 
   "jukebox.bpm": "{bpm} bpm",
@@ -972,7 +973,6 @@ export default {
   "paperDoll.rune": "رون",
   "paperDoll.statusDuration": "{statuses} −{percent}% مدت",
 
-  "partyWindow.dead": "مرده",
   "partyWindow.fight": "نبرد",
   "partyWindow.guard": "نگهبانی",
   "partyWindow.heel": "کنارم",

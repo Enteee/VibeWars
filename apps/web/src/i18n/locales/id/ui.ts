@@ -581,7 +581,6 @@ export default {
   "hud.moraleBoostTheirs": "Dorongan Moral musuh",
   "hud.music": "Musik",
   "hud.muteSounds": "Bisukan suara",
-  "hud.noTarget": "tanpa target",
   "hud.options": "Opsi",
   "hud.outcomeAggression": "agresi {ours} vs {theirs}",
   "hud.outcomeDefeat": "Kalah",
@@ -680,8 +679,10 @@ export default {
   "hud.breakableTarget": "Papan sasaran",
   "hud.breakableStatue": "Patung",
   "hud.breakableWall": "Dinding retak",
-  "hud.targetDead": "tewas",
-  "hud.targetEffects": "efek targetmu",
+  "hud.markEnchanted": "terpesona",
+  "hud.markHexed": "terkutuk",
+  "hud.markConditioned": "terkena kondisi",
+  "hud.markWeaponSpell": "mantra senjata",
   "hud.yourEffects": "efekmu",
 
   "jukebox.bpm": "{bpm} bpm",
@@ -928,7 +929,6 @@ export default {
   "paperDoll.rune": "Rune",
   "paperDoll.statusDuration": "{statuses} −{percent}% durasi",
 
-  "partyWindow.dead": "tewas",
   "partyWindow.fight": "Serang",
   "partyWindow.guard": "Jaga",
   "partyWindow.heel": "Ikut",

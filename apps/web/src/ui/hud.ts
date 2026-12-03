@@ -54,16 +54,15 @@ import {
 } from "./icons.js";
 import {
   createEffectsMonitor,
-  type EffectCaster,
   effectRows,
   maintainedRows,
-  type EffectRow,
   type EffectsMonitor,
 } from "./effects-monitor.js";
 import { percent, setHidden, setStyle, setText } from "./dom-write.js";
 import { iconButton, TOPBAR_FOLD_GLYPH } from "./kit.js";
 import { energyLabel, overcastBandElement, renderOvercastBand } from "./overcast-band.js";
 import { pipsElement, renderPips } from "./pips.js";
+import { effectMarks, effectMarksElement, renderEffectMarks } from "./effect-marks.js";
 import { preMatchLine } from "./pre-match-line.js";
 import { closeTopbarPopover, refocusVia } from "./topbar-popover.js";
 import {
@@ -148,28 +147,27 @@ export interface HudElements {
   /** One line above your bars, for why a key did nothing. */
   readonly message: HTMLElement;
   readonly targetPanel: HTMLElement;
-  /** Whether the target frame shows with nothing targeted: "no target". */
-  readonly showsNoTarget: boolean;
-  /** The target's statuses, as your own monitor shows them (#835). */
-  readonly targetEffects: EffectsMonitor;
-  /** The target's primary and secondary profession icons, before its name (#281). */
+  /** The row over the bar (#4629): signet, BOT, attacking, invulnerable, leader; gone when all are. */
+  readonly targetHeader: HTMLElement;
+  /** The target's profession glyph and weapon, inside its bar before its name (#281, #4629). */
   readonly targetProfessions: HTMLElement;
   /** The target's signet (#2819), hidden for a bot, creature or nothing. */
   readonly targetSignet: HTMLImageElement;
   /** The bits it shows, so an unchanged one touches nothing. */
   targetSignetShown: number | undefined;
-  /** The target's name, or "no target", in the panel's header. */
+  /** The target's name, inside its health bar (#4629). */
   readonly targetText: HTMLElement;
   /** Whom your team's Ghostly Hero follows, or that it stays (#1377). */
   readonly targetLeader: HTMLElement;
   /** The BOT tag after a lobby bot's name (#1194); hidden for anyone else. */
   readonly targetBot: HTMLElement;
-  /** The target's health bar (#484), labelled with its percentage. */
+  /** The target's health bar (#484): fill only, its name inside, no numbers (#4629). */
   readonly targetHealth: HTMLElement;
   readonly targetHealthFill: HTMLElement;
   readonly targetHealthLost: HTMLElement;
-  readonly targetHealthText: HTMLElement;
   readonly targetHealthPips: HTMLElement;
+  /** GW1's effect marks at the bar's right end (#4629). */
+  readonly targetMarks: HTMLElement;
   /** Your dagger chain mark on the target, right of its health (#916). */
   readonly targetChain: HTMLImageElement;
   /** What the target is casting (#484): icon (#727), badge, name and a filling bar. */
@@ -245,9 +243,8 @@ export function renderKeyLabels(
  * The HUD, in `parent`. `onEndUpkeep` ends an enchantment you maintain,
  * double-clicked in your effects monitor (#838); `onCall` calls your
  * target for your team, clicked on the target frame (#2737). Without
- * `inMatch`, as in the tutorial (#3221), the scoreboard never shows, and
- * the target frame only while there is a target (#3222): an empty one
- * covered the teleporter's pad.
+ * `inMatch`, as in the tutorial (#3221), the scoreboard never shows. The
+ * target frame shows only while there is a target (#3222, #4629).
  */
 export function createHud(
   parent: HTMLElement,
@@ -313,10 +310,11 @@ export function createHud(
   const music = row("hud-music", t("hud.music"));
   music.setAttribute("aria-haspopup", "dialog");
 
-  // Three rows (#484): who, how hurt, and what they are casting. The cast
-  // row keeps its space when empty, so the HUD never jumps; the effects
-  // under it grow downward (#1042), so the health bar never moves.
+  // Rows (#484, #4629): what is on them, then who and how hurt in one
+  // bar, then what they are casting. The cast row keeps its space when
+  // empty, so the HUD never jumps; with no target the frame is gone.
   const targetPanel = element("div", "hud-target", top);
+  targetPanel.hidden = true;
   // A click calls the target (#2737); a press keeps the keyboard with the
   // arena, as a party row does. An effect's icon or a button is its own.
   targetPanel.addEventListener("mousedown", (event) => {
@@ -338,9 +336,7 @@ export function createHud(
     }
   });
   const targetHeader = element("div", "hud-target-header", targetPanel);
-  const targetProfessions = element("span", "hud-target-professions", targetHeader);
   const targetSignet = targetHeader.appendChild(signetElement(undefined, SIGNET_TARGET_PX));
-  const targetText = element("span", "hud-target-text", targetHeader);
   const targetBot = targetHeader.appendChild(botTagElement("hud-target-bot"));
   const attacking = element("span", "hud-attacking", targetHeader);
   const swords = attacking.appendChild(document.createElement("img"));
@@ -356,13 +352,16 @@ export function createHud(
   const targetHealth = element("div", "hud-bar hud-target-health", targetHealthRow);
   const targetHealthFill = element("div", "hud-bar-fill", targetHealth);
   const targetHealthLost = element("div", "hud-bar-lost", targetHealth);
-  const targetHealthText = element("span", "hud-bar-label", targetHealth);
-  const targetHealthPips = targetHealth.appendChild(pipsElement());
+  const targetOverlay = element("span", "bar-overlay", targetHealth);
+  const targetWho = element("span", "bar-who", targetOverlay);
+  const targetProfessions = element("span", "hud-target-professions", targetWho);
+  const targetText = element("span", "hud-target-text", targetWho);
+  const targetHealthPips = targetOverlay.appendChild(pipsElement());
+  const targetMarks = targetOverlay.appendChild(effectMarksElement());
   const targetChain = targetHealthRow.appendChild(document.createElement("img"));
   targetChain.className = "hud-target-chain";
   targetChain.alt = "";
   targetChain.hidden = true;
-  targetHealth.hidden = true;
   const targetCast = element("div", "hud-target-cast", targetPanel);
   const targetCastIcon = targetCast.appendChild(document.createElement("img"));
   targetCastIcon.className = "skill-icon hud-target-cast-icon";
@@ -373,26 +372,14 @@ export function createHud(
   const targetCastName = element("span", "hud-target-cast-name", targetCast);
   const targetCastBar = element("span", "hud-target-cast-bar", targetCast);
   const targetCastFill = element("span", "hud-target-cast-fill", targetCastBar);
-  const targetEffects = createEffectsMonitor(
-    targetPanel,
-    TARGET_EFFECT_ICON_PX,
-    t("hud.targetEffects"),
-    "below",
-  );
 
-  // Bottom centre, as GW1 (#1042), bottom up: the skill bar, energy,
-  // health, morale and gear, your effects growing upward, and a message.
+  // Bottom centre, as GW1 (#1042), bottom up: the skill bar, then health
+  // and energy side by side (#4629), morale and gear over health, your
+  // effects over energy growing upward, and a message.
   const message = element("div", "hud-message", root);
   message.setAttribute("role", "status");
   // As wide as the skill bar: everything else in it takes its width.
   const column = element("div", "hud-column", root);
-  const effects = createEffectsMonitor(
-    column,
-    EFFECT_ICON_PX,
-    t("hud.yourEffects"),
-    "above",
-    onEndUpkeep,
-  );
   const bars = element("div", "hud-bars", column);
 
   const status = element("div", "hud-status", bars);
@@ -406,6 +393,13 @@ export function createHud(
   dropFlag.hidden = true;
   dropFlag.addEventListener("click", onDropFlag);
   status.append(dropFlag);
+  const effects = createEffectsMonitor(
+    bars,
+    EFFECT_ICON_PX,
+    t("hud.yourEffects"),
+    "above",
+    onEndUpkeep,
+  );
 
   const healthRow = element("div", "hud-bar hud-bar-health", bars);
   const healthFill = element("div", "hud-bar-fill", healthRow);
@@ -445,8 +439,7 @@ export function createHud(
     slotTips: createSlotTooltips(),
     message,
     targetPanel,
-    showsNoTarget: inMatch,
-    targetEffects,
+    targetHeader,
     targetProfessions,
     targetSignet,
     targetSignetShown: undefined,
@@ -456,7 +449,7 @@ export function createHud(
     targetHealth,
     targetHealthFill,
     targetHealthLost,
-    targetHealthText,
+    targetMarks,
     targetHealthPips,
     targetChain,
     targetCast,
@@ -1385,13 +1378,13 @@ export function wallHealthPercent(wall: Pick<RenderableBreakable, "health" | "ma
 /** The target frame's health bar. */
 export type TargetHealthBar = Pick<
   HudElements,
-  "targetHealth" | "targetHealthFill" | "targetHealthLost" | "targetHealthText" | "targetHealthPips"
+  "targetHealth" | "targetHealthFill" | "targetHealthLost" | "targetHealthPips" | "targetMarks"
 >;
 
 /**
  * A wall's health on the target frame's bar (#3317): neutral, as a wall is
- * nobody's, the percentage alone, no pips, as walls do not regenerate, and
- * an empty track once it has crumbled.
+ * nobody's, the fill alone (#4629), no pips or marks, as walls neither
+ * regenerate nor carry effects, and an empty track once it has crumbled.
  */
 export function renderWallHealth(hud: TargetHealthBar, wall: RenderableBreakable): void {
   hud.targetHealth.classList.toggle("is-dead", wall.health <= 0);
@@ -1400,24 +1393,8 @@ export function renderWallHealth(hud: TargetHealthBar, wall: RenderableBreakable
   const health = wallHealthPercent(wall);
   setStyle(hud.targetHealthFill.style, "width", percent(health / 100));
   setStyle(hud.targetHealthLost.style, "width", percent(0));
-  setText(hud.targetHealthText, `${String(health)}%`);
   renderPips(hud.targetHealthPips, 0);
-}
-
-/**
- * The label on the target's health bar (#484): the percentage, which is
- * what players call, and for yourself and allies the hit points as well.
- * A foe, or anyone to a spectator, shows the percentage alone, as GW1
- * shows a foe's bar alone.
- */
-export function targetHealthLabel(target: PlayerSnapshot, selfTeam: number | undefined): string {
-  const percent = `${String(targetHealthPercent(target))}%`;
-  if (target.dead) {
-    return `${percent} · ${t("hud.targetDead")}`;
-  }
-  return target.team === selfTeam
-    ? `${percent} · ${String(Math.round(target.health))} / ${String(Math.round(target.maxHealth))}`
-    : percent;
+  renderEffectMarks(hud.targetMarks, []);
 }
 
 /** The target frame's cast row icon, px (#727). */
@@ -2024,10 +2001,11 @@ function renderTarget(
     (self === undefined
       ? undefined
       : objectTargetName(self.targetSessionId, self.team, stand, beacon, switches, breakables));
-  setHidden(hud.targetPanel, name === undefined && !hud.showsNoTarget);
-  setText(hud.targetText, name ?? t("hud.noTarget"));
+  setHidden(hud.targetPanel, name === undefined);
+  setText(hud.targetText, name ?? "");
   setHidden(hud.targetBot, target?.bot !== true);
-  setHidden(hud.attacking, self === undefined || !isAttackingTarget(self, target));
+  const attacking = self !== undefined && isAttackingTarget(self, target);
+  setHidden(hud.attacking, !attacking);
   const invulnerable = target === undefined || target.dead ? 0 : target.invulnerableSeconds;
   setHidden(hud.targetInvulnerable, invulnerable <= 0);
   setText(hud.targetInvulnerable, invulnerable > 0 ? invulnerableLabel(invulnerable) : "");
@@ -2045,9 +2023,19 @@ function renderTarget(
     hud.targetPanel.title = title;
   }
   hud.targetPanel.classList.toggle("is-callable", callable);
-  setHidden(hud.targetHealth, target === undefined && wall === undefined);
+  // The bar carries the name (#4629), so it is there for anything
+  // targeted: a switch or a stand, which have no health, get the bare track.
+  hud.targetHealth.classList.toggle("is-object", target === undefined && wall === undefined);
   if (wall !== undefined) {
     renderWallHealth(hud, wall);
+  } else if (target === undefined) {
+    hud.targetHealth.classList.toggle("is-dead", false);
+    hud.targetHealth.classList.toggle("is-wall", false);
+    paintHealthTint(hud.targetHealth, { dead: true, statuses: [] });
+    setStyle(hud.targetHealthFill.style, "width", percent(0));
+    setStyle(hud.targetHealthLost.style, "width", percent(0));
+    renderPips(hud.targetHealthPips, 0);
+    renderEffectMarks(hud.targetMarks, []);
   }
   if (target !== undefined) {
     hud.targetHealth.classList.toggle("is-dead", target.dead);
@@ -2055,33 +2043,22 @@ function renderTarget(
     paintHealthTint(hud.targetHealth, target);
     setStyle(hud.targetHealthFill.style, "width", percent(targetHealthPercent(target) / 100));
     setStyle(hud.targetHealthLost.style, "width", percent(lostHealthPercent(target) / 100));
-    setText(hud.targetHealthText, targetHealthLabel(target, self?.team));
     renderPips(hud.targetHealthPips, target.healthPips);
+    renderEffectMarks(hud.targetMarks, target.dead ? [] : effectMarks(target.statuses));
   }
+  setHidden(
+    hud.targetHeader,
+    target?.signet === undefined &&
+      target?.bot !== true &&
+      !attacking &&
+      invulnerable <= 0 &&
+      leader === undefined,
+  );
   renderTargetCast(hud, target);
 }
 
 /** The effects monitor's icons in the HUD, px (#834). */
 const EFFECT_ICON_PX = 24;
-
-/** The target frame's effect icons, px (#835). */
-const TARGET_EFFECT_ICON_PX = 16;
-
-/**
- * The target frame's effects (#835): the target's statuses as your own
- * monitor would show them, the tick on an enchantment you put on it.
- * None with no target, a dead one, or no match clock.
- */
-export function targetEffectRows(
-  selfId: string,
-  target: PlayerSnapshot | undefined,
-  casters: ReadonlyMap<string, EffectCaster>,
-  now: number | undefined,
-): EffectRow[] {
-  return target === undefined || target.dead || now === undefined
-    ? []
-    : effectRows(target, selfId, casters, now);
-}
 
 /** How far past the latest snapshot the effects count down, s: ten snapshots. */
 const MAX_CLOCK_LEAD_SECONDS = 0.5;
@@ -2101,22 +2078,17 @@ function matchNow(hud: HudElements, matchSeconds: number): number {
 
 /**
  * A watcher's target frame (#480): the player it follows, as a player's
- * frame shows its target. `viewerId` is the watcher's, which no body has.
+ * frame shows its target.
  * `updateHud` draws the rest, with no self.
  */
 export function updateFollowed(
   hud: HudElements,
-  viewerId: string,
   followed: PlayerSnapshot | undefined,
   match: MatchSnapshot,
 ): void {
   const names = new Map(match.players.map((player) => [player.sessionId, player.name]));
-  const casters = new Map(match.players.map((player) => [player.sessionId, player]));
   renderTarget(hud, undefined, followed, match.stand, false, names, [], []);
   renderTargetChain(hud.targetChain, undefined);
-  hud.targetEffects.update(
-    targetEffectRows(viewerId, followed, casters, matchNow(hud, match.elapsedSeconds)),
-  );
 }
 
 /**
@@ -2249,7 +2221,6 @@ export function updateHud(
 
   renderTarget(hud, self, target, match?.stand, beacon, names, switches, breakables);
   renderTargetChain(hud.targetChain, targetChainIcon(target, chainMark));
-  hud.targetEffects.update(targetEffectRows(self.sessionId, target, casters, now));
 
   // Grey out skills the player cannot currently afford or the weapon in
   // hand cannot use (#417), and mark those that cannot reach the target. The server is still the authority on

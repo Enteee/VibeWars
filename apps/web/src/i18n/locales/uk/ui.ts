@@ -678,7 +678,6 @@ export default {
   "hud.moraleBoostTheirs": "Бойовий дух ворога",
   "hud.music": "Музика",
   "hud.muteSounds": "Вимкнути звук",
-  "hud.noTarget": "немає цілі",
   "hud.options": "Опції",
   "hud.outcomeAggression": "агресія {ours} : {theirs}",
   "hud.outcomeDefeat": "Поразка",
@@ -777,8 +776,10 @@ export default {
   "hud.breakableTarget": "Мішень",
   "hud.breakableStatue": "Статуя",
   "hud.breakableWall": "Потріскана стіна",
-  "hud.targetDead": "мертвий",
-  "hud.targetEffects": "ефекти цілі",
+  "hud.markEnchanted": "зачарований",
+  "hud.markHexed": "проклятий",
+  "hud.markConditioned": "під станом",
+  "hud.markWeaponSpell": "закляття зброї",
   "hud.yourEffects": "твої ефекти",
 
   "jukebox.bpm": "{bpm} уд/хв",
@@ -1058,7 +1059,6 @@ export default {
   "paperDoll.rune": "Руна",
   "paperDoll.statusDuration": "{statuses}: тривалість −{percent}%",
 
-  "partyWindow.dead": "мертвий",
   "partyWindow.fight": "Бій",
   "partyWindow.guard": "Охорона",
   "partyWindow.heel": "До ноги",

@@ -660,7 +660,6 @@ export default {
   "hud.moraleBoostTheirs": "Impuls de moral inamic",
   "hud.music": "Muzică",
   "hud.muteSounds": "Oprește sunetele",
-  "hud.noTarget": "fără țintă",
   "hud.options": "Opțiuni",
   "hud.outcomeAggression": "agresiune {ours} v {theirs}",
   "hud.outcomeDefeat": "Înfrângere",
@@ -758,8 +757,10 @@ export default {
   "hud.breakableTarget": "Țintă",
   "hud.breakableStatue": "Statuie",
   "hud.breakableWall": "Zid crăpat",
-  "hud.targetDead": "mort",
-  "hud.targetEffects": "efectele țintei tale",
+  "hud.markEnchanted": "vrăjit",
+  "hud.markHexed": "blestemat",
+  "hud.markConditioned": "afectat de o stare",
+  "hud.markWeaponSpell": "vrajă de armă",
   "hud.yourEffects": "efectele tale",
 
   "jukebox.bpm": "{bpm} bpm",
@@ -1025,7 +1026,6 @@ export default {
   "paperDoll.rune": "Rună",
   "paperDoll.statusDuration": "{statuses} −{percent}% durată",
 
-  "partyWindow.dead": "mort",
   "partyWindow.fight": "Luptă",
   "partyWindow.guard": "Păzește",
   "partyWindow.heel": "Aici",

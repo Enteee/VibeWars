@@ -571,7 +571,6 @@ export default {
   "hud.moraleBoostTheirs": "敌方士气提升",
   "hud.music": "音乐",
   "hud.muteSounds": "静音",
-  "hud.noTarget": "无目标",
   "hud.options": "选项",
   "hud.outcomeAggression": "攻势 {ours} : {theirs}",
   "hud.outcomeDefeat": "失败",
@@ -668,8 +667,10 @@ export default {
   "hud.breakableTarget": "箭靶",
   "hud.breakableStatue": "雕像",
   "hud.breakableWall": "开裂的墙",
-  "hud.targetDead": "阵亡",
-  "hud.targetEffects": "目标的效果",
+  "hud.markEnchanted": "附魔中",
+  "hud.markHexed": "受咒中",
+  "hud.markConditioned": "异常状态",
+  "hud.markWeaponSpell": "武器魔法",
   "hud.yourEffects": "你的效果",
 
   "jukebox.bpm": "{bpm} bpm",
@@ -913,7 +914,6 @@ export default {
   "paperDoll.rune": "符文",
   "paperDoll.statusDuration": "{statuses}持续时间 −{percent}%",
 
-  "partyWindow.dead": "阵亡",
   "partyWindow.fight": "战斗",
   "partyWindow.guard": "守卫",
   "partyWindow.heel": "跟随",

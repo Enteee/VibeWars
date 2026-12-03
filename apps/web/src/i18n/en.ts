@@ -624,7 +624,6 @@ export const en = {
   "hud.moraleBoostTheirs": "Enemy morale boost",
   "hud.music": "Music",
   "hud.muteSounds": "Mute sounds",
-  "hud.noTarget": "no target",
   "hud.options": "Options",
   "hud.outcomeAggression": "aggression {ours} v {theirs}",
   "hud.outcomeDefeat": "Defeat",
@@ -722,8 +721,10 @@ export const en = {
   "hud.breakableTarget": "Target",
   "hud.breakableStatue": "Statue",
   "hud.breakableWall": "Cracked wall",
-  "hud.targetDead": "dead",
-  "hud.targetEffects": "your target's effects",
+  "hud.markEnchanted": "enchanted",
+  "hud.markHexed": "hexed",
+  "hud.markConditioned": "conditioned",
+  "hud.markWeaponSpell": "weapon spell",
   "hud.yourEffects": "your effects",
 
   "jukebox.bpm": "{bpm} bpm",
@@ -970,7 +971,6 @@ export const en = {
   "paperDoll.rune": "Rune",
   "paperDoll.statusDuration": "{statuses} −{percent}% duration",
 
-  "partyWindow.dead": "dead",
   "partyWindow.fight": "Fight",
   "partyWindow.guard": "Guard",
   "partyWindow.heel": "Heel",

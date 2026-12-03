@@ -7,8 +7,9 @@ import { startSoloMatch } from "./helpers/peers.js";
 import { chooseProfession } from "./helpers/professions.js";
 
 /**
- * Calls on your pet (#1108): Call of Haste goes on the wolf Charm Animal
- * brings, whatever you have selected, and starts recharging.
+ * Calls on your pet (#1108): Call of Haste is cast at the wolf Charm Animal
+ * brings, whatever you have selected, and starts recharging; the wolf is
+ * targeted from its party row.
  */
 
 test("Call of Haste goes on your wolf and recharges (#1108)", async ({ page }) => {
@@ -34,6 +35,6 @@ test("Call of Haste goes on your wolf and recharges (#1108)", async ({ page }) =
   // no aiming at a moving pet on the canvas (#2719).
   await page.locator(".party-companion .party-row").click();
   await expect(page.locator(".hud-target-text")).toContainText("Wolf");
-  const effects = page.getByRole("list", { name: "your target's effects" });
-  await expect(effects.getByAltText("Call of Haste")).toBeVisible();
+  // A shout is no mark on another's bar (#4629): that it lands on the
+  // pet, not on you, is game-core's pet-calls.test.ts.
 });

@@ -711,7 +711,6 @@ export default {
   "hud.moraleBoostTheirs": "رفع معنويات العدو",
   "hud.music": "الموسيقى",
   "hud.muteSounds": "كتم الأصوات",
-  "hud.noTarget": "لا هدف",
   "hud.options": "الخيارات",
   "hud.outcomeAggression": "عدوان {ours} ضد {theirs}",
   "hud.outcomeDefeat": "هزيمة",
@@ -809,8 +808,10 @@ export default {
   "hud.breakableTarget": "هدف الرماية",
   "hud.breakableStatue": "تمثال",
   "hud.breakableWall": "جدار متصدّع",
-  "hud.targetDead": "ميت",
-  "hud.targetEffects": "تأثيرات هدفك",
+  "hud.markEnchanted": "مسحور",
+  "hud.markHexed": "ملعون",
+  "hud.markConditioned": "مصاب بحالة",
+  "hud.markWeaponSpell": "تعويذة سلاح",
   "hud.yourEffects": "تأثيراتك",
 
   "jukebox.bpm": "{bpm} bpm",
@@ -1103,7 +1104,6 @@ export default {
   "paperDoll.rune": "الرون",
   "paperDoll.statusDuration": "{statuses} −{percent}% من المدة",
 
-  "partyWindow.dead": "ميت",
   "partyWindow.fight": "قتال",
   "partyWindow.guard": "حراسة",
   "partyWindow.heel": "اتبعني",

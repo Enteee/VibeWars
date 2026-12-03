@@ -624,7 +624,6 @@ export default {
   "hud.moraleBoostTheirs": "Düşmana Moral Artışı",
   "hud.music": "Müzik",
   "hud.muteSounds": "Sesleri kapat",
-  "hud.noTarget": "hedef yok",
   "hud.options": "Ayarlar",
   "hud.outcomeAggression": "saldırganlık {ours} - {theirs}",
   "hud.outcomeDefeat": "Yenilgi",
@@ -722,8 +721,10 @@ export default {
   "hud.breakableTarget": "Hedef tahtası",
   "hud.breakableStatue": "Heykel",
   "hud.breakableWall": "Çatlak duvar",
-  "hud.targetDead": "ölü",
-  "hud.targetEffects": "hedefinin etkileri",
+  "hud.markEnchanted": "büyülü",
+  "hud.markHexed": "lanetli",
+  "hud.markConditioned": "durum altında",
+  "hud.markWeaponSpell": "silah büyüsü",
   "hud.yourEffects": "etkilerin",
 
   "jukebox.bpm": "{bpm} bpm",
@@ -971,7 +972,6 @@ export default {
   "paperDoll.rune": "Rün",
   "paperDoll.statusDuration": "{statuses} süresi −%{percent}",
 
-  "partyWindow.dead": "ölü",
   "partyWindow.fight": "Saldır",
   "partyWindow.guard": "Koru",
   "partyWindow.heel": "Yanıma",

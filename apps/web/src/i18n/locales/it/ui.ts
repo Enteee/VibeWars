@@ -662,7 +662,6 @@ export default {
   "hud.moraleBoostTheirs": "Bonus morale nemico",
   "hud.music": "Musica",
   "hud.muteSounds": "Silenzia suoni",
-  "hud.noTarget": "nessun bersaglio",
   "hud.options": "Opzioni",
   "hud.outcomeAggression": "aggressività {ours} v {theirs}",
   "hud.outcomeDefeat": "Sconfitta",
@@ -760,8 +759,10 @@ export default {
   "hud.breakableTarget": "Bersaglio",
   "hud.breakableStatue": "Statua",
   "hud.breakableWall": "Muro crepato",
-  "hud.targetDead": "morto",
-  "hud.targetEffects": "effetti del bersaglio",
+  "hud.markEnchanted": "incantato",
+  "hud.markHexed": "maledetto",
+  "hud.markConditioned": "con condizione",
+  "hud.markWeaponSpell": "incantesimo d'arma",
   "hud.yourEffects": "i tuoi effetti",
 
   "jukebox.bpm": "{bpm} bpm",
@@ -1024,7 +1025,6 @@ export default {
   "paperDoll.rune": "Runa",
   "paperDoll.statusDuration": "{statuses} −{percent}% durata",
 
-  "partyWindow.dead": "morto",
   "partyWindow.fight": "Combatti",
   "partyWindow.guard": "Difendi",
   "partyWindow.heel": "Al piede",

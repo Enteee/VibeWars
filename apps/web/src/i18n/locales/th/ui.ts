@@ -576,7 +576,6 @@ export default {
   "hud.moraleBoostTheirs": "ศัตรูได้บูสต์ขวัญกำลังใจ",
   "hud.music": "เพลง",
   "hud.muteSounds": "ปิดเสียง",
-  "hud.noTarget": "ไม่มีเป้าหมาย",
   "hud.options": "ตั้งค่า",
   "hud.outcomeAggression": "ความดุดัน {ours} : {theirs}",
   "hud.outcomeDefeat": "แพ้",
@@ -673,8 +672,10 @@ export default {
   "hud.breakableTarget": "เป้า",
   "hud.breakableStatue": "รูปปั้น",
   "hud.breakableWall": "กำแพงร้าว",
-  "hud.targetDead": "ตาย",
-  "hud.targetEffects": "เอฟเฟกต์ของเป้าหมาย",
+  "hud.markEnchanted": "ติดมนตร์",
+  "hud.markHexed": "ถูกสาป",
+  "hud.markConditioned": "ติดสถานะ",
+  "hud.markWeaponSpell": "เวทอาวุธ",
   "hud.yourEffects": "เอฟเฟกต์ของคุณ",
 
   "jukebox.bpm": "{bpm} bpm",
@@ -918,7 +919,6 @@ export default {
   "paperDoll.rune": "รูน",
   "paperDoll.statusDuration": "{statuses} −{percent}% ระยะเวลา",
 
-  "partyWindow.dead": "ตาย",
   "partyWindow.fight": "สู้",
   "partyWindow.guard": "คุ้มกัน",
   "partyWindow.heel": "ตามมา",

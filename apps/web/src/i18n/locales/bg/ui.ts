@@ -628,7 +628,6 @@ export default {
   "hud.moraleBoostTheirs": "Прилив на морал при врага",
   "hud.music": "Музика",
   "hud.muteSounds": "Без звуци",
-  "hud.noTarget": "няма цел",
   "hud.options": "Настройки",
   "hud.outcomeAggression": "агресия {ours} с/у {theirs}",
   "hud.outcomeDefeat": "Загуба",
@@ -726,8 +725,10 @@ export default {
   "hud.breakableTarget": "Мишена",
   "hud.breakableStatue": "Статуя",
   "hud.breakableWall": "Напукана стена",
-  "hud.targetDead": "мъртъв",
-  "hud.targetEffects": "ефекти на целта ти",
+  "hud.markEnchanted": "омагьосан",
+  "hud.markHexed": "прокълнат",
+  "hud.markConditioned": "със състояние",
+  "hud.markWeaponSpell": "заклинание за оръжие",
   "hud.yourEffects": "твоите ефекти",
 
   "jukebox.bpm": "{bpm} bpm",
@@ -974,7 +975,6 @@ export default {
   "paperDoll.rune": "Руна",
   "paperDoll.statusDuration": "{statuses} −{percent}% времетраене",
 
-  "partyWindow.dead": "мъртъв",
   "partyWindow.fight": "Бий се",
   "partyWindow.guard": "Пази",
   "partyWindow.heel": "При мен",

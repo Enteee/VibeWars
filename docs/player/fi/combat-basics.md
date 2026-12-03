@@ -15,6 +15,8 @@ energiaa, joka palautuu tai valuu pois vähän joka sekunti. ![Bleeding](../../.
 lisäävät sitä. Kun olet ollut 5 sekuntia poissa taistelusta, terveytesi
 alkaa palautua itsestään, sitä nopeammin, mitä kauemmin pysyt poissa.
 
+Terveyspalkkisi on Energiapalkin vasemmalla puolella, ja vain sinun palkkisi näyttävät numerot. Kaikki muut palkit, ryhmäikkunassa ja kohdekehyksessä, näyttävät vain täytön, ammatin ja nimen sisällään sekä merkit oikeassa päässä: keltainen kolmio ylöspäin lumouksesta, violetti kolmio alaspäin kirouksesta, ruskea kolmio alaspäin tilasta ja kultainen miekka aseloitsusta.
+
 ## Adrenaliini
 
 ![Warrior](../../../apps/web/public/icons/profession/warrior.svg) **Warrioreilla**, ![Paragon](../../../apps/web/public/icons/profession/paragon.svg) **Paragoneilla** ja muilla on taitoja, jotka maksavat

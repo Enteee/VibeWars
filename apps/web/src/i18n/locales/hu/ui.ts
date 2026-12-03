@@ -628,7 +628,6 @@ export default {
   "hud.moraleBoostTheirs": "Ellenséges morálnövelés",
   "hud.music": "Zene",
   "hud.muteSounds": "Hangok némítása",
-  "hud.noTarget": "nincs célpont",
   "hud.options": "Opciók",
   "hud.outcomeAggression": "agresszió {ours} vs {theirs}",
   "hud.outcomeDefeat": "Vereség",
@@ -726,8 +725,10 @@ export default {
   "hud.breakableTarget": "Céltábla",
   "hud.breakableStatue": "Szobor",
   "hud.breakableWall": "Repedezett fal",
-  "hud.targetDead": "halott",
-  "hud.targetEffects": "a célpontod hatásai",
+  "hud.markEnchanted": "elvarázsolt",
+  "hud.markHexed": "megátkozott",
+  "hud.markConditioned": "állapot alatt",
+  "hud.markWeaponSpell": "fegyvervarázslat",
   "hud.yourEffects": "a hatásaid",
 
   "jukebox.bpm": "{bpm} bpm",
@@ -976,7 +977,6 @@ export default {
   "paperDoll.rune": "Rúna",
   "paperDoll.statusDuration": "{statuses} −{percent}% időtartam",
 
-  "partyWindow.dead": "halott",
   "partyWindow.fight": "Harc",
   "partyWindow.guard": "Őrzés",
   "partyWindow.heel": "Hozzám",

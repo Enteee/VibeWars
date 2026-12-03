@@ -623,7 +623,6 @@ export default {
   "hud.moraleBoostTheirs": "Fjendens moralløft",
   "hud.music": "Musik",
   "hud.muteSounds": "Lyd fra",
-  "hud.noTarget": "intet mål",
   "hud.options": "Valg",
   "hud.outcomeAggression": "aggression {ours} v {theirs}",
   "hud.outcomeDefeat": "Nederlag",
@@ -721,8 +720,10 @@ export default {
   "hud.breakableTarget": "Skydeskive",
   "hud.breakableStatue": "Statue",
   "hud.breakableWall": "Revnet mur",
-  "hud.targetDead": "død",
-  "hud.targetEffects": "dit måls effekter",
+  "hud.markEnchanted": "fortryllet",
+  "hud.markHexed": "forhekset",
+  "hud.markConditioned": "ramt af tilstand",
+  "hud.markWeaponSpell": "våbenbesværgelse",
   "hud.yourEffects": "dine effekter",
 
   "jukebox.bpm": "{bpm} bpm",
@@ -970,7 +971,6 @@ export default {
   "paperDoll.rune": "Rune",
   "paperDoll.statusDuration": "{statuses} −{percent}% varighed",
 
-  "partyWindow.dead": "død",
   "partyWindow.fight": "Kæmp",
   "partyWindow.guard": "Vogt",
   "partyWindow.heel": "Følg",

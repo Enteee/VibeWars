@@ -678,7 +678,6 @@ export default {
   "hud.moraleBoostTheirs": "Premia morale wroga",
   "hud.music": "Muzyka",
   "hud.muteSounds": "Wycisz dźwięki",
-  "hud.noTarget": "brak celu",
   "hud.options": "Opcje",
   "hud.outcomeAggression": "agresja {ours} v {theirs}",
   "hud.outcomeDefeat": "Porażka",
@@ -776,8 +775,10 @@ export default {
   "hud.breakableTarget": "Tarcza strzelnicza",
   "hud.breakableStatue": "Posąg",
   "hud.breakableWall": "Popękany mur",
-  "hud.targetDead": "martwy",
-  "hud.targetEffects": "efekty twojego celu",
+  "hud.markEnchanted": "zaczarowany",
+  "hud.markHexed": "przeklęty",
+  "hud.markConditioned": "pod wpływem stanu",
+  "hud.markWeaponSpell": "czar broni",
   "hud.yourEffects": "twoje efekty",
 
   "jukebox.bpm": "{bpm} bpm",
@@ -1059,7 +1060,6 @@ export default {
   "paperDoll.rune": "Runa",
   "paperDoll.statusDuration": "{statuses}: −{percent}% czasu trwania",
 
-  "partyWindow.dead": "martwy",
   "partyWindow.fight": "Walcz",
   "partyWindow.guard": "Pilnuj",
   "partyWindow.heel": "Do nogi",

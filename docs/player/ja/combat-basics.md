@@ -6,6 +6,8 @@
 
 バーの矢印は**ピップ**です。1つ1つが、毎秒少しずつ回復していく、または減っていくヘルスやエナジーを表します。![Bleeding](../../../apps/web/public/icons/status/bleeding.svg) **Bleeding**、![Burning](../../../apps/web/public/icons/status/burning.svg) **Burning**、![Poison](../../../apps/web/public/icons/status/poison.svg) **Poison**はヘルスを減らし、Regenerationや回復スペルはヘルスを増やします。5秒間戦闘から離れていると、ヘルスは自然に回復し始め、離れている時間が長いほど速くなります。
 
+体力バーはエネルギーバーの左にあり、数値が出るのは自分のバーだけです。パーティウィンドウとターゲット枠のほかのバーは、残量と、中に職業と名前、右端にマークだけを表示します。エンチャント中は上向きの黄色い三角、呪い中は下向きの紫の三角、状態異常中は下向きの茶色の三角、武器呪文中は金色の剣です。
+
 ## アドレナリン
 
 ![Warrior](../../../apps/web/public/icons/profession/warrior.svg) **Warrior**、![Paragon](../../../apps/web/public/icons/profession/paragon.svg) **Paragon**などは、エナジーの代わりに**アドレナリン**を消費するスキルを持っています。そのようなスキルはそれぞれ個別にチャージされます。武器による攻撃を当てるたびに、そのすべてに1ストライクずつ加わり、大きな一撃を受けたときも同様です。1つを使うと、それは空になり、ほかのスキルから1ストライクずつ減ります。25秒間戦闘から離れていると、すべて空になります。

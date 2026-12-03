@@ -576,7 +576,6 @@ export default {
   "hud.moraleBoostTheirs": "Địch tăng sĩ khí",
   "hud.music": "Nhạc",
   "hud.muteSounds": "Tắt âm thanh",
-  "hud.noTarget": "không có mục tiêu",
   "hud.options": "Tùy chọn",
   "hud.outcomeAggression": "hung hăng {ours} vs {theirs}",
   "hud.outcomeDefeat": "Thất bại",
@@ -674,8 +673,10 @@ export default {
   "hud.breakableTarget": "Bia",
   "hud.breakableStatue": "Tượng",
   "hud.breakableWall": "Bức tường nứt",
-  "hud.targetDead": "đã chết",
-  "hud.targetEffects": "hiệu ứng của mục tiêu",
+  "hud.markEnchanted": "được yểm",
+  "hud.markHexed": "bị nguyền",
+  "hud.markConditioned": "bị trạng thái",
+  "hud.markWeaponSpell": "phép vũ khí",
   "hud.yourEffects": "hiệu ứng của bạn",
 
   "jukebox.bpm": "{bpm} bpm",
@@ -920,7 +921,6 @@ export default {
   "paperDoll.rune": "Rune",
   "paperDoll.statusDuration": "{statuses} −{percent}% thời lượng",
 
-  "partyWindow.dead": "đã chết",
   "partyWindow.fight": "Đánh",
   "partyWindow.guard": "Canh",
   "partyWindow.heel": "Theo",

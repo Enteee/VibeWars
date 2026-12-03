@@ -635,7 +635,6 @@ export default {
   "hud.moraleBoostTheirs": "Vihollisen moraalinnousu",
   "hud.music": "Musiikki",
   "hud.muteSounds": "Mykistä äänet",
-  "hud.noTarget": "ei kohdetta",
   "hud.options": "Asetukset",
   "hud.outcomeAggression": "aggressio {ours} – {theirs}",
   "hud.outcomeDefeat": "Tappio",
@@ -733,8 +732,10 @@ export default {
   "hud.breakableTarget": "Maalitaulu",
   "hud.breakableStatue": "Patsas",
   "hud.breakableWall": "Halkeillut muuri",
-  "hud.targetDead": "kuollut",
-  "hud.targetEffects": "kohteesi vaikutukset",
+  "hud.markEnchanted": "lumottu",
+  "hud.markHexed": "kirottu",
+  "hud.markConditioned": "tilan vaivaama",
+  "hud.markWeaponSpell": "aseloitsu",
   "hud.yourEffects": "vaikutuksesi",
 
   "jukebox.bpm": "{bpm} bpm",
@@ -984,7 +985,6 @@ export default {
   "paperDoll.rune": "Riimu",
   "paperDoll.statusDuration": "{statuses}: kesto −{percent}%",
 
-  "partyWindow.dead": "kuollut",
   "partyWindow.fight": "Hyökkää",
   "partyWindow.guard": "Vartioi",
   "partyWindow.heel": "Seuraa",
