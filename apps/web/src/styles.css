@@ -8874,9 +8874,11 @@ button.skill-group-header > .skill-group-rank {
    above the HUD's bars, as the chat does, and centres between; a long
    party scrolls. Without a target frame (the tutorial's) it
    starts under the compass. Where anchors are missing, the frame's top
-   plus its usual height. */
+   plus its usual height. Narrower than half the screen less 3rem, so an
+   open window never covers your own character at its centre (#4645). */
 @media (width <= 30rem) {
   .party-dock {
+    width: min(200px, calc(50vw - 3rem));
     top: calc(3.2rem + var(--build-banner-space, 0px) + 8rem);
     top: max(
       calc(var(--hud-row-top) + var(--compass-size) + 8px),
