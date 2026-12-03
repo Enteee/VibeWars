@@ -8974,6 +8974,25 @@ button.skill-group-header > .skill-group-rank {
   .party-dock::before {
     min-height: 0;
   }
+
+  /* That narrow window still names everyone (#4649): a name keeps four
+     characters, the bot chip shrinks, and arrows clip before the name. */
+  .party-window .bar-who > .party-row-name {
+    min-width: 4ch;
+  }
+
+  .party-window .party-row-bot.bot-tag {
+    margin-inline-start: 0.15rem;
+    padding: 0 0.2rem;
+    font-size: 0.6rem;
+    letter-spacing: 0;
+  }
+
+  .party-window .bar-who > .effect-marks {
+    flex-shrink: 1;
+    min-width: 0;
+    overflow: hidden;
+  }
 }
 
 .party-window {

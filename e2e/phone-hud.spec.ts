@@ -835,5 +835,29 @@ for (const phone of [
         );
       });
     }
+
+    // That narrow window still names everyone, bots included: four
+    // characters of each name before the ellipsis (#4649).
+    test("shows four characters of every name", async ({ page }) => {
+      await phoneMatch(page, phone, { size: 8, map: "ember-pits" }, true);
+      await page.locator(".party-toggle").click();
+      const names = page.locator(".party-window .party-row-name");
+      await expect(names).toHaveCount(8);
+      const widths = await names.evaluateAll((elements) =>
+        elements.map((name) => {
+          const probe = document.body.appendChild(document.createElement("span"));
+          probe.style.cssText = "position:absolute;visibility:hidden;width:4ch";
+          probe.style.font = getComputedStyle(name).font;
+          const fourCh = probe.getBoundingClientRect().width;
+          probe.remove();
+          return { name: name.textContent, width: name.clientWidth, fourCh };
+        }),
+      );
+      for (const { name, width, fourCh } of widths) {
+        expect(width, `${name} is ${String(width)} px wide`).toBeGreaterThanOrEqual(
+          Math.floor(fourCh),
+        );
+      }
+    });
   });
 }
