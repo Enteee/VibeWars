@@ -1,47 +1,65 @@
-# Trailer storyboard (#3982)
+# Trailer storyboard (#4627)
 
-One row per shot, in cut order. Every map shot starts already in the action:
-the scene fast-forwards past the countdown and the walk, and marks its start
-only when its event happens (`window.__capture`), never after a fixed sleep.
-Bots are random, so each scene retries (as `fight` does) on its event and
-fails loudly after its tries. Today's three map shots are 2.7 s of a lone
-walk; they become the four action shots below, 2.0 s each, so the maps
-go from 8.1 s to 8.0 s and the trailer keeps its length (the earlier draft
-said 12 s of maps; that was wrong). Three shots at 2.7 s would be 8.1 s.
+One row per shot, in cut order (`timeline()` in `assemble.mjs`). Every
+shot starts in the action: a builder shot at its first move, a map shot
+at its event (`window.__capture`), never after a fixed sleep. Bots are
+random, so each map scene retries on its event and fails loudly after its
+tries.
 
-All cuts: 16x9 and the 9x16 centre crop. The action is always at the screen
-centre, so the crop loses nothing: the camera follows the player, and each
-script keeps its target within 400 px of the player.
+All cuts: 16x9 and the 9x16 centre crop. On a map the camera follows the
+player, so the action is at the centre. The editor's attributes and skill
+bar sit in the middle of its page; the team and Matches shots move the
+9x16 crop onto their slots and list (`focus` in `timeline()`).
 
-| #   | Map             | The viewer sees                                                                                                                    | Input script                                                                                                                 | Camera                                   | Length                       | Caption                             |
-| --- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- | ---------------------------- | ----------------------------------- |
-| 1   | wardens-gallery | Cold open: the Gallery's raise, heroes charge. Unchanged.                                                                          | none (held for the raise)                                                                                                    | follow, default zoom                     | 4 s                          | none                                |
-| 2   | (editor)        | The build editor. Unchanged.                                                                                                       | paste the build code                                                                                                         | n/a                                      | 6.4 s                        | Your build is the game.             |
-| 3   | wardens-gallery | The fight: a cast is interrupted. Unchanged, the centrepiece.                                                                      | Space on the nearest foe, until `interrupted`                                                                                | follow, slow-mo at the hit               | 10 s                         | Read the cast. Break it.            |
-| 4   | arena-canyon    | **Casting.** The player casts an AoE on the foe pack: cast bar fills, the projectile flies, the hit lands and the numbers pop.     | target nearest foe, cast the build's AoE slot when foes are within range, wait for a `damage` event from that skill          | follow, zoom 1.15                        | 2.0 s (from the cast start)  | none                                |
-| 5   | broken-tower    | **A gate opening.** The player steps on a pressure plate and the doors open for the allies pouring through.                        | walk onto the plate and stand on it, wait for the gate to open (door look swaps), allies follow                              | follow, zoom 1.0, then the door in frame | 2.0 s (from the plate press) | none                                |
-| 6   | ember-pits      | **Teamwork.** An ally under pressure at the pit's edge gets a heal or a protection from the player; both fight on beside the lava. | stay within 300 u of an ally, cast the support slot on the ally once its health is below 60 %, wait for a `heal` event on it | follow, zoom 1.1                         | 2.0 s (from the heal)        | none                                |
-| 7   | broken-tower    | **Landmark while fighting.** A skirmish on the bridge/ramp: the layered terrain is in frame while bodies trade hits.               | hold the ramp foot, Space on the nearest foe, wait for a `damage` event while the player is on layer 2                       | follow, zoom 0.9 so the layers show      | 2.0 s                        | none                                |
-| 8   | (friends)       | Play with friends. Unchanged.                                                                                                      | n/a                                                                                                                          | n/a                                      | 6.2 s                        | Play with friends.                  |
-| 9   | (ranked)        | Earn the look. Unchanged.                                                                                                          | n/a                                                                                                                          | n/a                                      | 5.9 s                        | Earn the look. Never the advantage. |
-| 10  | end card        | Unchanged.                                                                                                                         | n/a                                                                                                                          | n/a                                      | 4 s                          | VibeWars                            |
+The builder, team and Matches scenes are frame-stepped from their first
+recorded frame (#4006), like the map scenes: a busy host cannot stretch
+their moves past the shot.
 
-## Scene scripts
+| #   | Shot    | The viewer sees                                                                                         | Source                                                                           | Length        | Caption                             |
+| --- | ------- | ------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ------------- | ----------------------------------- |
+| 0   | cold    | Black only. "You have been summoned" fades in and out, then "Pick up your weapons", then fade to shot 1 | rendered by `assemble`                                                           | 5 s           | the two lines                       |
+| 1   | build   | The Character Builder in action: skills dragged into the bar, Strength raised, a Monk secondary         | `editor`: Playwright drives the builder, one move per 600 ms                     | 5 s           | Build your character                |
+| 2   | team    | The Team Builder: four saved characters dropped into a new 4v4 team's slots, one by one                 | `team`                                                                           | 4 s           | Build your Team                     |
+| 3   | rush    | Back on a map: one character runs from the spawn toward the fight, the camera on them. Calm music       | `fight`, from the player's first move to the first `damage` within 400 u of them | up to 4.5 s   | none                                |
+| 4   | legacy  | The battle: the cut lands on the first clash, and the music picks up on that frame                      | `fight`, from that `damage`                                                      | 3 s           | and your legacy                     |
+| 5   | montage | The interrupt, slow-mo at the hit, then the four action shots (`cast`, `gate`, `heal`, `ramp`)          | `fight`, `act-*`                                                                 | 6 s + 4 x 2 s | none                                |
+| 6   | friends | More battle, no lobby                                                                                   | `fight`, after the interrupt                                                     | 4 s           | Play with friends.                  |
+| 7   | climb   | The Matches page scrolling slowly down a long list of the player's matches                              | `matches`: 50 seeded records of the current type (`climb.mjs`)                   | 5 s           | … and raise together to the top     |
+| 8   | end     | End card                                                                                                | rendered by `assemble`                                                           | 4 s           | VibeWars, enteee.github.io/VibeWars |
 
-Shared helpers (new `scripts/promo/actions.mjs`):
+## Music
 
-- `castAt(page, slot, stepper)`: select the nearest foe (Tab), press the slot.
-- `holdNear(page, point, stepper)`: walk to a world point and stop.
-- `followAlly(page, stepper)`: walk toward the nearest ally.
-- `waitEvent(page, stepper, predicate, ms)`: step the clock until a
-  `__capture` event matches, or give up after `ms`.
+The calm part (shots 0-3) is the menu's song, a take of the menu left
+idle (`menu-music`). The battle part is the fight's music (`fightMusic`).
+They crossfade over 0.3 s centred on the `legacy` cut, and the battle
+take is offset so one of its beats falls on that frame (`musicPlan` in
+`plan.mjs`).
 
-Each scene is `tries x (start the match, run its script, wait for its event)`,
-`SCENE_TRIES = 5`, keyed on its own event (`damage` from the AoE for 4, the
-gate opening for 5, `heal` on an ally for 6, `damage` on layer 2 for 7).
-A scene that never sees its event throws, as `fight` does.
+Each take's length is measured by decoding it, never from the container's
+`format=duration`, which a `MediaRecorder` webm leaves `N/A`. A take
+shorter than its part plus one beat throws. That check passing on `NaN`
+is what left the v0.14.0 cut's last 14.6 s silent: its audio ran 29.7 s
+of a 44.3 s video.
 
-## Decisions (operator, Q192)
+## Decisions
 
-1. Pressure plates, not levers. Broken Tower has them (#4079); shot 5 uses the west plate.
-2. Four 2.0 s shots (8.0 s of maps, the trailer keeps its length).
+Operator, Q192 (#3982):
+
+1. Pressure plates, not levers. Broken Tower has them (#4079); the `gate` shot uses the west plate.
+2. Four 2.0 s action shots.
+
+Operator, Q267-Q274 and the 20:21 addendum (#4627):
+
+1. The cut tells build, team, legacy, raise together: the cold open's raise, "Your build is the game.",
+   "Read the cast. Break it.", the lobby (`friends` scene), the `ranked` scene and "Earn the look. Never
+   the advantage." are gone, and so is "Free. Open. Fun." on the end card.
+2. Before shot 1, black only: "You have been summoned" (fades), then "Pick up your weapons", then the
+   transition into the Character Builder.
+3. The builders are shown in action, things moving, no paste-and-wait.
+4. Shot 2's caption is "Build your Team".
+5. One hero runs to the fight in calm music; the music picks up with "and your legacy" at the first clash.
+6. "Play with friends." runs over battle footage, not a lobby.
+7. The Matches list scrolls under "… and raise together to the top".
+8. The music is whole: no silent tail.
+9. No toast, tooltip or countdown in a kept shot (Q274); which other on-screen text the operator meant is
+   still open, and the PR lists what each shot shows.

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { getSkill } from "../../packages/game-core/src/index.ts";
-import { healHurt, healTarget, waitEvent, walkTo } from "./actions.mjs";
+import { healHurt, healTarget, scrollSteps, waitEvent, walkTo } from "./actions.mjs";
 
 const FPS = 20;
 /** The player's speed, units per second: about what the game gives a walking character. */
@@ -183,5 +183,18 @@ describe("healTarget", () => {
   it("does not count a skill that heals nobody", () => {
     expect(rule("monk.smite")).toBeUndefined();
     expect(healTarget(undefined)).toBeUndefined();
+  });
+});
+
+describe("scrollSteps (#4627)", () => {
+  it("covers the distance in one step a tick, for the whole time", () => {
+    const steps = scrollSteps(1020, 6000, 50);
+    expect(steps).toHaveLength(120);
+    expect(steps.reduce((sum, step) => sum + step, 0)).toBe(1020);
+  });
+
+  it("is steady: no step differs from another by more than a pixel", () => {
+    const steps = scrollSteps(1000, 6000, 50);
+    expect(Math.max(...steps) - Math.min(...steps)).toBeLessThanOrEqual(1);
   });
 });

@@ -1,23 +1,35 @@
 #!/usr/bin/env node
 /**
  * `pnpm run promo:assemble` — cut the captures of `promo:capture` into the
- * trailer (#3811): 45 s, one file per aspect ratio, in `out/promo/`:
+ * trailer (#3811, #4627): about 48 s, one file per aspect ratio, in `out/promo/`:
  *
  *   vibewars-trailer-16x9.mp4   1920x1080
  *   vibewars-trailer-9x16.mp4   1080x1920, the middle of each frame
  *
  * Not part of CI. Needs ffmpeg and ffprobe (the devenv has them). Captions
- * are `captions.json`. The music is the one take of the fight scene, from
- * after its last track switch, so one song plays under the whole cut and
- * changes only through its fades in and out (#3983). It is laid so a beat
- * falls on the frame of the interrupt (`plan.mjs`).
+ * are `captions.json`, the shots `storyboard.md`. The music is two takes,
+ * each from after its last track switch (#3983): the menu's, calm, until
+ * the `legacy` cut, then the fight's, crossfaded there with a beat on that
+ * frame (`plan.mjs`), so the music picks up with the battle.
  */
 import { execFileSync, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-import { beatGrid, captionBox, cutSeconds, fightCuts, musicOffset, wrap } from "./plan.mjs";
+import {
+  CAPTIONED,
+  MUSIC_FADE,
+  beatGrid,
+  captionBox,
+  checkTake,
+  cutSeconds,
+  decodedSeconds,
+  fightPlan,
+  musicPlan,
+  portraitX,
+  wrap,
+} from "./plan.mjs";
 
 const ROOT = path.join(import.meta.dirname, "..", "..");
 const CAPTURE = path.join(ROOT, "out", "promo", "capture");
@@ -29,32 +41,52 @@ const ACTIONS = ["cast", "gate", "heal", "ramp"];
 const raw = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, "captions.json"), "utf8"));
 const {
   captions: CAPTIONS,
-  title: TITLE,
+  cold: COLD,
   end: END,
-} = /** @type {{ captions: { scene: string, text: string }[], title: string, end: string[] }} */ (
+} = /** @type {{ captions: { scene: string, text: string }[], cold: string[], end: string[] }} */ (
   raw
 );
 
 /**
  * @param {string} name
- * @returns {{ events: { t: number, kind: string, skillId: string }[], marks: Record<string, number> }}
+ * @returns {{ events: { t: number, kind: string, skillId: string, range?: number | null }[], marks: Record<string, number> }}
  */
 function scene(name) {
   /** @type {unknown} */
   const read = JSON.parse(fs.readFileSync(path.join(CAPTURE, `${name}.json`), "utf8"));
-  return /** @type {{ events: { t: number, kind: string, skillId: string }[], marks: Record<string, number> }} */ (
+  return /** @type {{ events: { t: number, kind: string, skillId: string, range?: number | null }[], marks: Record<string, number> }} */ (
     read
   );
 }
 
-/** @param {string} file */
+/**
+ * Seconds of a recording, by decoding it: a MediaRecorder or Playwright
+ * webm has no duration in its header (#4627).
+ *
+ * @param {string} file
+ */
 function seconds(file) {
+  const run = spawnSync("ffmpeg", ["-stats", "-i", file, "-f", "null", "-"], {
+    maxBuffer: 1 << 26,
+  });
+  return decodedSeconds(run.stderr.toString());
+}
+
+/**
+ * Seconds of each stream of a finished cut, from its header (an mp4 has one).
+ *
+ * @param {string} file
+ * @param {"v" | "a"} stream
+ */
+function streamSeconds(file, stream) {
   return Number(
     execFileSync("ffprobe", [
       "-v",
       "error",
+      "-select_streams",
+      `${stream}:0`,
       "-show_entries",
-      "format=duration",
+      "stream=duration",
       "-of",
       "csv=p=0",
       file,
@@ -86,13 +118,15 @@ function fontFile() {
  * "Vibe" in the friend's blue over the same glyphs (monospace, so "Vibe" is
  * half the width and ends at the middle).
  *
- * @param {{ file: string, text: string, size: number, y: number, color: string, border?: number, enable?: string }} line
+ * @param {{ file: string, text: string, size: number, y: number, color: string, border?: number, enable?: string, alpha?: string }} line
  */
-function drawLine({ file, text, size, y, color, border = 0, enable }) {
+function drawLine({ file, text, size, y, color, border = 0, enable, alpha }) {
   fs.writeFileSync(file, text);
   const base = `fontfile=${fontFile()}:fontsize=${String(size)}:y=${String(y)}`;
   const outline = border > 0 ? `:borderw=${String(border)}:bordercolor=0x0b0f14` : "";
-  const when = enable === undefined ? "" : `:enable='${enable}'`;
+  const when =
+    (enable === undefined ? "" : `:enable='${enable}'`) +
+    (alpha === undefined ? "" : `:alpha='${alpha}'`);
   if (text !== "VibeWars") {
     return [`drawtext=${base}:textfile=${file}:fontcolor=${color}${outline}:x=(w-text_w)/2${when}`];
   }
@@ -145,15 +179,16 @@ function onsets(file) {
 /**
  * One piece of the timeline, rendered to its own file at `width`x`height`.
  *
- * @param {{ src: string, from: number, to: number, speed: number, zoom?: number }} cut
+ * @param {{ src: string, from: number, to: number, speed: number, zoom?: number, fadeIn?: number, focus?: number }} cut  `fadeIn`: seconds up from black; `focus`: where across the frame (0-1) a 9:16 crop is centred, the middle if absent
  * @param {number} width
  * @param {number} height
  * @param {string} file
  */
 function renderCut(cut, width, height, file) {
   const portrait = height > width;
-  // 9:16 takes the middle of the 16:9 frame, where the camera keeps the action.
-  const crop = portrait ? "crop=ih*9/16:ih," : "";
+  // 9:16 takes the middle of the 16:9 frame, where the camera keeps the action,
+  // or a menu's moving part off-centre (`focus`).
+  const crop = portrait ? `crop=ih*9/16:ih:x=${portraitX(cut.focus ?? 0.5)},` : "";
   // A zoom is a centre crop of the frame (the camera keeps the hero there).
   const zoom = cut.zoom === undefined ? "" : `crop=iw/${String(cut.zoom)}:ih/${String(cut.zoom)},`;
   execFileSync("ffmpeg", [
@@ -167,7 +202,7 @@ function renderCut(cut, width, height, file) {
     "-i",
     cut.src,
     "-vf",
-    `${crop}${zoom}scale=${String(width)}:${String(height)},setpts=${String(1 / cut.speed)}*PTS,framerate=fps=${String(FPS)}`,
+    `${crop}${zoom}scale=${String(width)}:${String(height)},setpts=${String(1 / cut.speed)}*PTS,framerate=fps=${String(FPS)}${cut.fadeIn === undefined ? "" : `,fade=t=in:d=${String(cut.fadeIn)}`}`,
     "-an",
     "-c:v",
     "libx264",
@@ -225,92 +260,132 @@ function renderCard(lines, length, width, height, file, dir) {
 }
 
 /**
- * The timeline: its pieces in order, each `{ scene, src, from, to, speed }`
- * or a card, with the length each takes, and where the interrupt falls.
+ * The black cold open (#4627): each line of `COLD` fades in and out in
+ * turn on black, and the cut fades up from black into the first shot.
+ *
+ * @param {number} length
+ * @param {number} width
+ * @param {number} height
+ * @param {string} file
+ * @param {string} dir
+ */
+function renderCold(length, width, height, file, dir) {
+  const box = captionBox(width, height);
+  const each = length / COLD.length;
+  const fade = 0.5;
+  const filters = COLD.flatMap((line, i) => {
+    const textfile = path.join(dir, `cold-${path.basename(file)}-${String(i)}.txt`);
+    const size = Math.min(
+      Math.round(box.fontSize * 1.3),
+      Math.floor((width * 0.9) / (0.6 * line.length)),
+    );
+    // On a quarter second into its turn, off a quarter second before its end.
+    const on = i * each + 0.25;
+    const off = (i + 1) * each - 0.25;
+    return drawLine({
+      file: textfile,
+      text: line,
+      size,
+      y: Math.round(height * 0.46),
+      color: "white",
+      enable: `between(t,${String(on)},${String(off)})`,
+      alpha: `min(1,min(t-${String(on)},${String(off)}-t)/${String(fade)})`,
+    });
+  });
+  execFileSync("ffmpeg", [
+    "-v",
+    "error",
+    "-y",
+    "-f",
+    "lavfi",
+    "-i",
+    `color=c=black:s=${String(width)}x${String(height)}:r=${String(FPS)}:d=${String(length)}`,
+    "-vf",
+    filters.join(","),
+    "-c:v",
+    "libx264",
+    "-preset",
+    "veryfast",
+    "-crf",
+    "20",
+    "-pix_fmt",
+    "yuv420p",
+    file,
+  ]);
+}
+
+/**
+ * The timeline (#4627, `storyboard.md`): its pieces in order, each a
+ * slice of a scene's video or a card, with the length the cut runs and
+ * where the `legacy` cut falls, which the music picks up on.
  */
 function timeline() {
-  /** @type {({ scene: string, src: string, from: number, to: number, speed: number, zoom?: number } | { scene: string, card: string[], length: number })[]} */
-  const pieces = [];
+  /** @type {({ scene: string, src: string, from: number, to: number, speed: number, zoom?: number, fadeIn?: number, focus?: number } | { scene: string, card: string[], length: number })[]} */
+  const pieces = [{ scene: "cold", card: COLD, length: 5 }];
+
+  // The builders in action, from their first move; the build fades up from black.
+  const build = scene("editor").marks.build ?? 0;
+  pieces.push({
+    scene: "build",
+    src: path.join(CAPTURE, "editor.webm"),
+    from: build - 0.3,
+    to: build + 4.7,
+    speed: 1,
+    fadeIn: 0.6,
+  });
+  const team = scene("team").marks.team ?? 0;
+  pieces.push({
+    scene: "team",
+    src: path.join(CAPTURE, "team.webm"),
+    from: team - 0.3,
+    to: team + 3.7,
+    speed: 1,
+    // The slots are on the left of the page, the roster on the right.
+    focus: 0.33,
+  });
+
+  // The lone run, the clash, and the interrupt, from one fight.
   const fight = scene("fight");
   const fightFile = path.join(CAPTURE, "fight.webm");
-  const fightLength = seconds(fightFile);
-  // The cold open is the first seconds after the countdown, with no banner over it.
-  const start = fight.marks.fightStart ?? fight.marks.matchStart ?? 0;
-  pieces.push({ scene: "cold", src: fightFile, from: start + 0.3, to: start + 4.3, speed: 1 });
-
-  const editorFile = path.join(CAPTURE, "editor.webm");
-  const editor = scene("editor");
-  const paste = editor.marks.paste ?? 0;
-  pieces.push({ scene: "editor", src: editorFile, from: paste - 1, to: paste + 5.4, speed: 1.1 });
-
-  const plan = fightCuts(fight.events, fightLength);
+  const plan = fightPlan(fight.events, fight.marks.fightStart ?? 0, seconds(fightFile));
   if (plan === undefined) {
-    throw new Error("the fight capture has no interrupt; shoot it again");
+    throw new Error(
+      "the fight capture has no clash near the player or no interrupt after it; shoot it again",
+    );
   }
-  let total = plan.cuts.reduce((sum, cut) => sum + cutSeconds(cut), 0);
-  // Fit the fight to its ten seconds: more run-up, or less aftermath.
-  const first = plan.cuts[0];
-  if (first !== undefined && total < 10) {
-    const extra = Math.min(10 - total, first.from);
-    first.from -= extra;
-    total += extra;
+  pieces.push({ ...plan.rush, src: fightFile });
+  const legacy = pieces.reduce((sum, piece) => sum + pieceSeconds(piece), 0);
+  pieces.push({ ...plan.legacy, src: fightFile });
+  for (const cut of plan.fight) {
+    pieces.push({ ...cut, src: fightFile });
   }
-  while (total > 10 && plan.cuts.length > 2) {
-    const dropped = plan.cuts.pop();
-    total -= dropped === undefined ? 0 : cutSeconds(dropped);
-  }
-  // Everything before the run-up: the cold open and the editor, as cut.
-  const lead = pieces.reduce((sum, piece) => sum + pieceSeconds(piece), 0);
-  for (const cut of plan.cuts) {
-    pieces.push({ scene: "fight", src: fightFile, from: cut.from, to: cut.to, speed: cut.speed });
-  }
-  // The interrupt's frame, on the timeline: the lead, the run-up, then 0.4 s of the slow cut at 0.5x.
-  const before = plan.cuts.slice(0, plan.hit).reduce((sum, cut) => sum + cutSeconds(cut), 0);
-  const hitAt = lead + before + 0.8;
-
   for (const id of ACTIONS) {
     const shot = scene(`act-${id}`);
     const from = Math.max(0, (shot.marks.action ?? 0) - 0.3);
     pieces.push({
-      scene: "maps",
+      scene: "montage",
       src: path.join(CAPTURE, `act-${id}.webm`),
       from,
       to: from + 2,
       speed: 1,
     });
   }
-  const friends = scene("friends");
-  const friendsFile = path.join(CAPTURE, "friends.webm");
-  const joined = friends.marks.joined ?? 0;
-  const ready = friends.marks.ready ?? joined;
-  const countdown = friends.marks.countdown ?? ready;
+  pieces.push({ ...plan.friends, src: fightFile });
+
+  // The Matches list, scrolling.
+  const climb = scene("matches").marks.scroll ?? 0;
   pieces.push({
-    scene: "friends",
-    src: friendsFile,
-    from: joined - 0.3,
-    to: joined + 2.2,
+    scene: "climb",
+    src: path.join(CAPTURE, "matches.webm"),
+    from: climb,
+    to: climb + 5,
     speed: 1,
+    // The list runs down the left of the page, beside the rail.
+    focus: 0.18,
   });
-  pieces.push({ scene: "friends", src: friendsFile, from: ready - 0.8, to: ready + 0.7, speed: 1 });
-  pieces.push({
-    scene: "friends",
-    src: friendsFile,
-    from: countdown,
-    to: countdown + 2.5,
-    speed: 1,
-  });
-  if (fs.existsSync(path.join(CAPTURE, "ranked.webm"))) {
-    const ranked = scene("ranked");
-    const src = path.join(CAPTURE, "ranked.webm");
-    const panel = ranked.marks.panel ?? 0;
-    const cape = ranked.marks.cape ?? 0;
-    // The end panel, then the look it earned.
-    pieces.push({ scene: "ranked", src, from: panel + 1, to: panel + 3.5, speed: 1 });
-    pieces.push({ scene: "ranked", src, from: cape + 0.3, to: cape + 3.8, speed: 1, zoom: 2.5 });
-  }
   pieces.push({ scene: "end", card: END, length: 4 });
   const length = pieces.reduce((sum, piece) => sum + pieceSeconds(piece), 0);
-  return { pieces, hitAt, length };
+  return { pieces, legacy, length };
 }
 
 /**
@@ -329,9 +404,9 @@ function pieceSeconds(piece) {
  * @param {number} width
  * @param {number} height
  * @param {string} name
- * @param {number} musicStart where to start the music take
+ * @param {ReturnType<typeof musicPlan>} music the part of each take the cut plays
  */
-function assemble(plan, width, height, name, musicStart) {
+function assemble(plan, width, height, name, music) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "promo-assemble-"));
   try {
     /** @type {string[]} */
@@ -341,11 +416,13 @@ function assemble(plan, width, height, name, musicStart) {
     let at = 0;
     plan.pieces.forEach((piece, i) => {
       const file = path.join(dir, `${String(i).padStart(2, "0")}.mp4`);
-      const length = "card" in piece ? piece.length : cutSeconds(piece);
-      if ("card" in piece) {
-        renderCard(piece.card, piece.length, width, height, file, dir);
-      } else {
+      const length = pieceSeconds(piece);
+      if (!("card" in piece)) {
         renderCut(piece, width, height, file);
+      } else if (piece.scene === "cold") {
+        renderCold(piece.length, width, height, file, dir);
+      } else {
+        renderCard(piece.card, piece.length, width, height, file, dir);
       }
       parts.push(file);
       spans.push({ scene: piece.scene, at, length });
@@ -354,37 +431,40 @@ function assemble(plan, width, height, name, musicStart) {
     fs.writeFileSync(path.join(dir, "list.txt"), parts.map((f) => `file '${f}'`).join("\n"));
     const box = captionBox(width, height);
     const draws = [];
-    // The title over the cold open; then a caption over each scene that has one.
-    const wanted = [{ scene: "cold", text: TITLE }, ...CAPTIONS];
-    for (const caption of wanted) {
+    for (const caption of CAPTIONS) {
       // Every piece of the scene: its first start to its last end.
       const of = spans.filter((s) => s.scene === caption.scene);
       const first = of[0];
       const last = of.at(-1);
       if (first === undefined || last === undefined) {
-        continue;
+        throw new Error(`no shot "${caption.scene}" in the cut for its caption`);
       }
       const span = { at: first.at, length: last.at + last.length - first.at };
-      const lines = wrap(caption.text, box.maxChars);
-      const title = caption.scene === "cold";
-      lines.forEach((line, i) => {
+      wrap(caption.text, box.maxChars).forEach((line, i) => {
         const textfile = path.join(dir, `cap-${String(draws.length)}.txt`);
-        const size = title ? box.fontSize * 2 : box.fontSize;
-        const y = title ? Math.round(height * 0.42) : box.y + i * Math.round(size * 1.2);
         draws.push(
           ...drawLine({
             file: textfile,
             text: line,
-            size,
-            y,
+            size: box.fontSize,
+            y: box.y + i * Math.round(box.fontSize * 1.2),
             color: FRIEND,
-            border: Math.round(size / 12),
+            border: Math.round(box.fontSize / 12),
             enable: `between(t,${String(span.at + 0.3)},${String(span.at + span.length - 0.3)})`,
           }),
         );
       });
     }
-    const music = path.join(CAPTURE, "music.webm");
+    // The calm take, then the battle's, crossfaded on the legacy cut.
+    const part = (/** @type {{ from: number, length: number }} */ p) =>
+      `atrim=start=${String(p.from)}:duration=${String(p.length)},asetpts=PTS-STARTPTS`;
+    const audio = [
+      `[1:a]${part(music.calm)}[calm]`,
+      `[2:a]${part(music.battle)}[battle]`,
+      `[calm][battle]acrossfade=d=${String(MUSIC_FADE)}[music]`,
+      `[music]loudnorm=I=-14:TP=-1,afade=t=in:d=0.5,afade=t=out:st=${String(at - 1.5)}:d=1.5[a]`,
+    ];
+    const out = path.join(OUT, name);
     execFileSync("ffmpeg", [
       "-v",
       "error",
@@ -395,14 +475,16 @@ function assemble(plan, width, height, name, musicStart) {
       "0",
       "-i",
       path.join(dir, "list.txt"),
-      "-ss",
-      String(musicStart),
       "-i",
-      music,
-      "-vf",
-      draws.join(","),
-      "-af",
-      `loudnorm=I=-14:TP=-1,afade=t=in:d=0.5,afade=t=out:st=${String(at - 1.5)}:d=1.5`,
+      path.join(CAPTURE, "menu-music.webm"),
+      "-i",
+      path.join(CAPTURE, "music.webm"),
+      "-filter_complex",
+      [`[0:v]${draws.join(",")}[v]`, ...audio].join(";"),
+      "-map",
+      "[v]",
+      "-map",
+      "[a]",
       "-t",
       String(at),
       "-c:v",
@@ -419,9 +501,17 @@ function assemble(plan, width, height, name, musicStart) {
       "160k",
       "-movflags",
       "+faststart",
-      path.join(OUT, name),
+      out,
     ]);
-    const size = fs.statSync(path.join(OUT, name)).size;
+    // The music must run under the whole cut: v0.14.0's stopped 14.6 s early.
+    const video = streamSeconds(out, "v");
+    const sound = streamSeconds(out, "a");
+    if (!(sound >= video - 0.2)) {
+      throw new Error(
+        `${name}: the music ends at ${String(sound)} s, the picture at ${String(video)} s`,
+      );
+    }
+    const size = fs.statSync(out).size;
     console.log(`${name}: ${at.toFixed(1)} s, ${(size / 1048576).toFixed(1)} MB`);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
@@ -430,24 +520,31 @@ function assemble(plan, width, height, name, musicStart) {
 
 fs.mkdirSync(OUT, { recursive: true });
 const plan = timeline();
-// One song under the cut: the take from after its last switch (#3983).
-const settled = scene("fight").marks.musicSettled;
-if (settled === undefined) {
-  throw new Error("the fight capture has no musicSettled mark; shoot it again");
+for (const id of CAPTIONED) {
+  if (!plan.pieces.some((piece) => piece.scene === id)) {
+    throw new Error(`the timeline has no "${id}" shot`);
+  }
 }
-const grid = beatGrid(onsets(path.join(CAPTURE, "music.webm")).filter((t) => t >= settled));
+// Each take from after its last switch (#3983): the menu's calm, then the fight's.
+const calmSettled = scene("menu-music").marks.musicSettled;
+const battleSettled = scene("fight").marks.musicSettled;
+if (calmSettled === undefined || battleSettled === undefined) {
+  throw new Error("a music take has no musicSettled mark; shoot the fight again");
+}
+const battleFile = path.join(CAPTURE, "music.webm");
+const grid = beatGrid(onsets(battleFile).filter((t) => t >= battleSettled));
 if (grid === undefined) {
-  throw new Error("no beat found in the music take after its last switch");
+  throw new Error("no beat found in the fight's music take after its last switch");
 }
-const start = musicOffset(grid, plan.hitAt, settled);
-const musicLength = seconds(path.join(CAPTURE, "music.webm"));
-if (musicLength < start + plan.length) {
-  throw new Error(
-    `the music take is ${musicLength.toFixed(1)} s, the cut needs ${(start + plan.length).toFixed(1)} s from it; shoot the fight again, longer`,
-  );
-}
-console.log(
-  `music: beat ${grid.period.toFixed(3)} s, starts at ${start.toFixed(2)} s, interrupt at ${plan.hitAt.toFixed(1)} s`,
+const music = musicPlan(
+  { length: plan.length, legacy: plan.legacy },
+  { settled: calmSettled },
+  { settled: battleSettled, grid },
 );
-assemble(plan, 1920, 1080, "vibewars-trailer-16x9.mp4", start);
-assemble(plan, 1080, 1920, "vibewars-trailer-9x16.mp4", start);
+checkTake("menu music", seconds(path.join(CAPTURE, "menu-music.webm")), music.calm, grid.period);
+checkTake("fight music", seconds(battleFile), music.battle, grid.period);
+console.log(
+  `music: beat ${grid.period.toFixed(3)} s, calm from ${music.calm.from.toFixed(2)} s, battle from ${music.battle.from.toFixed(2)} s, picks up at ${plan.legacy.toFixed(1)} s`,
+);
+assemble(plan, 1920, 1080, "vibewars-trailer-16x9.mp4", music);
+assemble(plan, 1080, 1920, "vibewars-trailer-9x16.mp4", music);

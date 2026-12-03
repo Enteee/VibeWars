@@ -1,10 +1,11 @@
 {
-  "title": "VibeWars",
-  "end": ["VibeWars", "enteee.github.io/VibeWars", "Free. Open. Fun."],
+  "cold": ["You have been summoned", "Pick up your weapons"],
+  "end": ["VibeWars", "enteee.github.io/VibeWars"],
   "captions": [
-    { "scene": "editor", "text": "Your build is the game." },
-    { "scene": "fight", "text": "Read the cast. Break it." },
+    { "scene": "build", "text": "Build your character" },
+    { "scene": "team", "text": "Build your Team" },
+    { "scene": "legacy", "text": "and your legacy" },
     { "scene": "friends", "text": "Play with friends." },
-    { "scene": "ranked", "text": "Earn the look. Never the advantage." }
+    { "scene": "climb", "text": "… and raise together to the top" }
   ]
 }
