@@ -104,7 +104,7 @@ describe("conditionMarks", () => {
               } else if (mark.kind === "bubble") {
                 expect(Math.hypot(mark.x, mark.y) + mark.radius).toBeLessThanOrEqual(cap);
               } else {
-                // A drop stops at the status row's top edge, r + 6 below the centre.
+                // A drop stops at the bodies' outer limit, r + 6 below the centre.
                 expect(mark.y + mark.radius).toBeLessThanOrEqual(cap);
               }
             }

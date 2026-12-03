@@ -6,7 +6,7 @@ import { findStatusDefinition } from "@vibewars/game-core";
  * a flat steel `stance` band hugging its feet, a solid brass `enchantment`
  * ring outside that with slow motes rising off it, and a broken violet
  * hexagon, the `hex` halo, floating over its health bar. One mark per
- * category however many statuses of it, the icon row says which. Under
+ * category however many statuses of it, the effects monitors say which. Under
  * reduced motion the motes, the streaks and the halo's turn stop; the
  * band, the ring and the halo stay: a mark is a state, not an event.
  *
@@ -59,7 +59,7 @@ export interface BodyRing {
 export const STANCE_BAND_OFFSET = 1.25;
 /** The enchantment ring's: its stroke spans r + 2.5 … r + 4, outside the band. */
 export const ENCHANT_RING_OFFSET = 3.25;
-/** The invulnerable shimmer's: its stroke spans r + 4.25 … r + 5.75, inside r + 6 (the status row, the epic's cap). */
+/** The invulnerable shimmer's: its stroke spans r + 4.25 … r + 5.75, inside r + 6 (the bodies' outer limit, the epic's cap). */
 export const INVULNERABLE_RING_OFFSET = 5;
 export const BODY_RING_WIDTH = 1.5;
 /** The `enchantment` brass and the `stance` steel of the skill visuals (#3191). */

@@ -86,7 +86,7 @@ async function framesIn2s(page: Page): Promise<number> {
 /**
  * A 4 unit strip just past your body's right edge, from r + 1 to r + 5:
  * where the enchantment ring runs, clear of the weapon you face away from
- * it with, and of the status row under you.
+ * it with.
  */
 async function rightEdge(page: Page): Promise<Buffer> {
   return aroundYou(page, RADIUS + 1, -2, RADIUS + 5, 2);
