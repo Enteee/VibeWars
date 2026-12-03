@@ -579,7 +579,6 @@ export default {
   "help.trailerVertical": "Telefoonversie (staand)",
   "help.version": "VibeWars {release} · build {build}",
 
-  "hud.aggression": "agr {ours} v {theirs}",
   "hud.altarPointOurs": "Altaarpunt!",
   "hud.altarPointTheirs": "Altaarpunt vijand",
   "hud.armor": "pantser {armor}",
@@ -637,15 +636,11 @@ export default {
   "hud.outcomeTime": "tijd",
   "hud.outcomeVictory": "Overwinning",
   "hud.outcomeWithReason": "{result} ({reason})",
-  "hud.pipDead": "{name} (dood)",
   "hud.preMatchHeld": "Je blijft bij je startpunt tot de wedstrijd begint.",
   "hud.preMatchStartingAnyway":
     "Wachten op spelers: {joined}/{expected}, start toch over {seconds} s",
   "hud.preMatchStartsIn": "Wedstrijd begint over {seconds}",
   "hud.preMatchWaiting": "Wachten op spelers: {joined}/{expected}",
-  "hud.priest": "priester",
-  "hud.priestDead": "priester (dood)",
-  "hud.raise": "opwekking {clock}",
   "hud.refusalAlreadyCasting": "Je gebruikt al een skill.",
   "hud.refusalCannotAttack": "Je kunt niet aanvallen.",
   "hud.refusalCannotCastSpells": "Je kunt geen spreuken uitspreken.",
@@ -730,8 +725,6 @@ export default {
   "hud.markHexed": "behekst",
   "hud.markConditioned": "met conditie",
   "hud.markWeaponSpell": "wapenspreuk",
-  "hud.versus": "{ours} v {theirs}",
-  "hud.versusThree": "{ours} v {first} v {second}",
   "hud.yourEffects": "je effecten",
 
   "jukebox.bpm": "{bpm} bpm",

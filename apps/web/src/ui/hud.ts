@@ -7,13 +7,10 @@ import {
   breakableIdOf,
   isCallable,
   getSkill,
-  POINT_TICK_SECONDS,
   maxHealthLossOfStatusIds,
   neededWeaponText,
   type ActivationRejection,
   type ChainRole,
-  PRIEST_WAVE_SECONDS,
-  CAPTURE_WAVE_SECONDS,
   STAND_HOLD_SECONDS,
   STATUS_DEFINITIONS,
   type MatchMode,
@@ -35,7 +32,7 @@ import { itemName, skillName } from "../i18n/game-names.js";
 import { formatNumber, t, type MessageKey } from "../i18n/index.js";
 import type { KeyLabeller } from "../input/key-labels.js";
 import { SKILL_ACTIONS, actionLabel, codeLabel, type Keymap } from "../input/keymap.js";
-import { THIRD_TEAM_MARK, markedForTeam, teamColour, teamSide } from "../render/arena-snapshot.js";
+import { markedForTeam, teamColour, teamSide } from "../render/arena-snapshot.js";
 import type { RenderableBreakable } from "../render/breakable-objects.js";
 import type { LinkedTarget, RenderableSwitch } from "../render/flag-objects.js";
 import type { SwitchTargetKind } from "../render/switch-link.js";
@@ -72,7 +69,6 @@ import {
   SIGNET_ROW_PX,
   bodyName,
   setSignet,
-  signedNameElement,
   signetElement,
   type SignedLine,
 } from "./player-label.js";
@@ -184,10 +180,9 @@ export interface HudElements {
   readonly attacking: HTMLElement;
   /** "Invulnerable 0:04" while a shrine raise protects the target (#1233). */
   readonly targetInvulnerable: HTMLElement;
-  /** The count and clock, and beside them the foes' pips (#881). */
+  /** The clock, after the score in a score mode (#881, #4630). */
   readonly scoreboard: HTMLElement;
   readonly scoreboardText: HTMLElement;
-  readonly enemies: HTMLElement;
   /** Before the match starts, who it waits for or when it starts, under the scoreboard (#3818). */
   readonly preMatch: HTMLElement;
   /** While you are dead, when you are back, under the scoreboard (#3367). */
@@ -267,7 +262,6 @@ export function createHud(
   const scoreboard = element("div", "hud-scoreboard", top);
   scoreboard.hidden = !inMatch;
   const scoreboardText = element("span", "hud-scoreboard-text", scoreboard);
-  const enemies = element("span", "hud-enemies", scoreboard);
   const preMatch = element("div", "hud-pre-match", top);
   preMatch.setAttribute("role", "status");
   preMatch.hidden = true;
@@ -467,7 +461,6 @@ export function createHud(
     targetInvulnerable,
     scoreboard,
     scoreboardText,
-    enemies,
     preMatch,
     respawn,
     carriers,
@@ -1130,73 +1123,21 @@ export function formatClock(totalSeconds: number): string {
   return `${String(minutes)}:${String(seconds).padStart(2, "0")}`;
 }
 
-/** One foe on the HUD's pip row (#881): filled while alive, hollow and grey dead. */
-export interface EnemyPip {
-  readonly name: string;
-  readonly team: number;
-  readonly dead: boolean;
-  /** Their key's (#3232), beside the name on hover; none for a bot. */
-  readonly signet: number | undefined;
-}
-
 /**
- * The pips for `players` as `selfTeam` sees them: every player not on it,
- * grouped by team, each in snapshot order. A spectator, with no team,
- * gets every player. Only players in the snapshot get one, so an empty seat has none,
- * and a creature (#1052) never counts.
- */
-export function enemyPips(
-  players: readonly PlayerSnapshot[],
-  selfTeam: number | undefined,
-): EnemyPip[] {
-  const pips = players
-    .filter((player) => player.team !== selfTeam && player.creature === undefined)
-    .map(({ name, team, dead, signet }) => ({ name, team, dead, signet }));
-  // Stable, so each team keeps its snapshot order.
-  return pips.sort((a, b) => a.team - b.team);
-}
-
-/** How many of `team`'s players are alive: its creatures never count (#1052). */
-export function livingCount(players: readonly PlayerSnapshot[], team: number): number {
-  return players.filter(
-    (player) => player.team === team && !player.dead && player.creature === undefined,
-  ).length;
-}
-/** Seconds before a priest's wave its countdown pulses (#1199). */
-export const RAISE_SOON_SECONDS = 5;
-
-/**
- * One piece of the scoreboard (#1199): text, a side's priest `✚`, alive
- * or struck out, or the countdown to the next priest wave. A Guild Battle
- * (#1226) adds text in a side's colour, struck out `dead`, or grey for
- * no side: a lord's health, the stand's holder.
+ * One piece of the scoreboard (#1199): text, or a Guild Battle's (#1226)
+ * lord's health in its side's colour, struck out `dead`.
  */
 export type ScoreboardPart =
   | { readonly kind: "text"; readonly text: string }
-  | { readonly kind: "priest"; readonly team: number; readonly alive: boolean }
-  | { readonly kind: "raise"; readonly text: string; readonly soon: boolean }
   | {
       readonly kind: "side";
-      readonly team: number | undefined;
+      readonly team: number;
       readonly text: string;
       readonly dead: boolean;
     };
 
 /** What the scoreboard reads of the match besides its bodies and clock. */
-export type ScoreboardMatch = Pick<
-  MatchSnapshot,
-  "phase" | "score" | "stand" | "aggression" | "altarHolder" | "altarHeldSeconds"
->;
-
-/** The clock left at which a Guild Battle shows its aggression (#1226): the last 3 minutes. */
-export const AGGRESSION_SHOWN_SECONDS = 180;
-
-/** Whether `team`'s priest stands (#1199): a living priest body of that team. */
-export function priestLives(players: readonly PlayerSnapshot[], team: number): boolean {
-  return players.some(
-    (player) => player.team === team && !player.dead && player.creature?.kind === "priest",
-  );
-}
+export type ScoreboardMatch = Pick<MatchSnapshot, "phase" | "score">;
 
 /**
  * `team`'s Guild Lord's health in whole percent (#1226), rounded down
@@ -1216,24 +1157,14 @@ function thousands(value: number): string {
 }
 
 /**
- * Your side against theirs, your own first, and the clock (#881): the time
- * left, counting down from the match's limit (#476), or the time played
- * where there is none. A spectator reads team 1 first.
- *
- * What a side is depends on the map's `mode`: Annihilation counts the
- * living, "4 v 3 · 7:12"; Kill Count the team's kills, "4 – 0 · 2:25"
- * (#1200), as the snapshot's `score` carries them, team 1's first, and
- * a Relic Run its relic points the same way, "2 – 1 · 6:40" (#1374).
- * King of the Hill (#1377) reads its points so too, then the altar in
- * the stand's slot: its holder's `▲` and the time to the next point, or
- * "▲ —" held by nobody, "2 – 1 · ▲ 0:18 · 6:40".
- * Priest Annihilation counts the living, then each side's priest and the
- * next wave, "4 v 3 · ✚ ✚ · raise 0:47 · 7:12" (#1199): `raise —` once
- * both priests are dead, and no countdown once time is out. A Guild
- * Battle reads "Lord 82% · 64% · ⚑ 1:12 · raise 0:47 · 21:40" (#1226):
- * each lord's health, the stand's holder and the time to its boost, or
- * "⚑ —" held by nobody, and the shrines' wave; in the last 3 minutes
- * each side's aggression too, "agg 1,240 v 980", before the clock.
+ * The match's clock (#881, #4630): the time left, counting down from the
+ * match's limit (#476), or the time played where there is none. A score
+ * mode puts the score before it, your own first, as the snapshot's
+ * `score` carries them: Kill Count's kills, "4 – 0 · 2:25" (#1200), a
+ * Relic Run's relic points (#1374), King of the Hill's (#1377) or
+ * Capture Points' points; a spectator reads team 1 first. A Guild
+ * Battle reads each lord's health instead, "Lord 82% · 64% · 21:40"
+ * (#1226). Annihilation, plain or with priests, shows the clock alone.
  */
 export function scoreboardParts(
   players: readonly PlayerSnapshot[],
@@ -1267,34 +1198,19 @@ export function scoreboardParts(
         : formatClock(left),
   };
   const { score } = match;
-  const living: ScoreboardPart = {
-    kind: "text",
-    text:
-      foes.length === 1
-        ? t("hud.versus", {
-            ours: livingCount(players, ours),
-            theirs: livingCount(players, theirs),
-          })
-        : t("hud.versusThree", {
-            ours: livingCount(players, ours),
-            first: livingCount(players, theirs),
-            second: livingCount(players, foes[1] ?? theirs),
-          }),
-  };
   const points: ScoreboardPart = {
     kind: "text",
     text: [ours, ...foes].map((team) => String(score[team] ?? 0)).join(" – "),
   };
   switch (mode) {
     case "annihilation":
-      return [living, clock];
+    case "priest-annihilation":
+      return [clock];
     case "kill-count":
     case "relic-run":
-      return [points, clock];
     case "capture-points":
-      return [points, waveCountdown(elapsedSeconds, CAPTURE_WAVE_SECONDS), clock];
     case "king-of-the-hill":
-      return [points, altarPart(match.altarHolder, match.altarHeldSeconds), clock];
+      return [points, clock];
     case "guild-battle": {
       const lords = [ours, theirs].map((team, index): ScoreboardPart => {
         const percent = lordPercent(players, team);
@@ -1306,115 +1222,21 @@ export function scoreboardParts(
           dead: percent === 0,
         };
       });
-      const stand = standPart(match.stand);
-      const aggression: ScoreboardPart[] =
-        left !== null && left <= AGGRESSION_SHOWN_SECONDS
-          ? [
-              {
-                kind: "text",
-                text: t("hud.aggression", {
-                  ours: thousands(match.aggression[ours] ?? 0),
-                  theirs: thousands(match.aggression[theirs] ?? 0),
-                }),
-              },
-            ]
-          : [];
-      return [
-        ...lords,
-        ...(stand === undefined ? [] : [stand]),
-        waveCountdown(elapsedSeconds, PRIEST_WAVE_SECONDS),
-        ...aggression,
-        clock,
-      ];
-    }
-    case "priest-annihilation": {
-      const priests = [ours, ...foes].map((team): ScoreboardPart => ({
-        kind: "priest",
-        team,
-        alive: priestLives(players, team),
-      }));
-      const timeUp = timeLimitSeconds !== null && elapsedSeconds >= timeLimitSeconds;
-      if (timeUp) {
-        return [living, ...priests, clock];
-      }
-      return [living, ...priests, raisePart(players, [ours, ...foes], elapsedSeconds), clock];
+      return [...lords, clock];
     }
   }
-}
-
-/** The next priest wave's countdown (#1199), rounded up as the clock is. */
-function raisePart(
-  players: readonly PlayerSnapshot[],
-  teams: readonly number[],
-  elapsedSeconds: number,
-): ScoreboardPart {
-  if (!teams.some((team) => priestLives(players, team))) {
-    return { kind: "raise", text: t("hud.raise", { clock: "—" }), soon: false };
-  }
-  return waveCountdown(elapsedSeconds, PRIEST_WAVE_SECONDS);
-}
-
-/** The countdown to the next wave: a priests' (#1199), or the shrines' of a Guild Battle (#1226) or Capture Points (#2845). */
-function waveCountdown(elapsedSeconds: number, intervalSeconds: number): ScoreboardPart {
-  const left = Math.ceil(intervalSeconds - (elapsedSeconds % intervalSeconds));
-  return {
-    kind: "raise",
-    text: t("hud.raise", { clock: formatClock(left) }),
-    soon: left <= RAISE_SOON_SECONDS,
-  };
-}
-
-/**
- * The stand on the scoreboard (#1226): its holder's `⚑` and the time to
- * the boost, rounded up as the clock is; a grey `⚑ —` held by nobody;
- * nothing on a map without a stand.
- */
-function standPart(stand: StandState | undefined): ScoreboardPart | undefined {
-  if (stand === undefined) {
-    return undefined;
-  }
-  if (stand.holder === undefined) {
-    return { kind: "side", team: undefined, text: "⚑ —", dead: false };
-  }
-  const left = Math.max(0, Math.ceil(STAND_HOLD_SECONDS - stand.heldSeconds));
-  return { kind: "side", team: stand.holder, text: `⚑ ${formatClock(left)}`, dead: false };
-}
-
-/**
- * King of the Hill's altar on the scoreboard (#1377), in the stand's
- * slot: its holder's `▲` and the time to its next point, rounded up as
- * the clock is; a grey `▲ —` held by nobody.
- */
-function altarPart(holder: number | undefined, heldSeconds: number): ScoreboardPart {
-  if (holder === undefined) {
-    return { kind: "side", team: undefined, text: "▲ —", dead: false };
-  }
-  const left = Math.max(0, Math.ceil(POINT_TICK_SECONDS - heldSeconds));
-  return { kind: "side", team: holder, text: `▲ ${formatClock(left)}`, dead: false };
-}
-
-/** What goes before `parts[index]`: nothing first, a space between two priests, else ` · `. */
-function separatorBefore(parts: readonly ScoreboardPart[], index: number): string {
-  if (index === 0) {
-    return "";
-  }
-  return parts[index - 1]?.kind === "priest" && parts[index]?.kind === "priest" ? " " : " · ";
 }
 
 /** The scoreboard as one line of text, as `renderScoreboard` paints it. */
 export function scoreboardText(...args: Parameters<typeof scoreboardParts>): string {
   return scoreboardParts(...args)
-    .map(
-      (part, index, parts) =>
-        separatorBefore(parts, index) + (part.kind === "priest" ? "✚" : part.text),
-    )
-    .join("");
+    .map((part) => part.text)
+    .join(" · ");
 }
 
 /**
  * Paint the scoreboard's `parts` into `row` (#1199), rebuilt only when one
- * changes. A priest is drawn in its side's colour, as the foes' pips, and
- * struck out dead; the wave countdown pulses for its last seconds.
+ * changes. A lord's health is drawn in its side's colour, struck out dead.
  */
 function renderScoreboard(
   row: HTMLElement,
@@ -1428,75 +1250,22 @@ function renderScoreboard(
   row.dataset.parts = key;
   row.replaceChildren();
   parts.forEach((part, index) => {
-    row.append(separatorBefore(parts, index));
+    if (index > 0) {
+      row.append(" · ");
+    }
     switch (part.kind) {
       case "text":
         element("span", "hud-score-part", row).textContent = part.text;
         return;
-      case "priest": {
-        const node = element("span", part.alive ? "hud-priest" : "hud-priest is-dead", row);
-        node.textContent = "✚";
-        node.style.setProperty(
-          "--pip-colour",
-          cssColour(teamColour(teamSide(part.team, selfTeam ?? 0))),
-        );
-        node.setAttribute("aria-label", part.alive ? t("hud.priest") : t("hud.priestDead"));
-        return;
-      }
-      case "raise": {
-        const node = element("span", part.soon ? "hud-raise hud-raise-soon" : "hud-raise", row);
-        node.textContent = part.text;
-        return;
-      }
       case "side": {
         const node = element("span", part.dead ? "hud-side is-dead" : "hud-side", row);
-        node.textContent = part.text;
-        if (part.team !== undefined) {
-          const side = teamSide(part.team, selfTeam ?? 0);
-          node.textContent = markedForTeam(side, part.text);
-          node.style.setProperty("--pip-colour", cssColour(teamColour(side)));
-        }
+        const side = teamSide(part.team, selfTeam ?? 0);
+        node.textContent = markedForTeam(side, part.text);
+        node.style.setProperty("--pip-colour", cssColour(teamColour(side)));
         return;
       }
     }
   });
-}
-
-/**
- * Paint `pips` into `row`, one line a team, rebuilt only when one changes.
- * Each team in the colour `teamSide` gives it: a spectator sees team 1
- * in the ally's, as the splash shows a side.
- */
-function renderEnemyPips(
-  row: HTMLElement,
-  pips: readonly EnemyPip[],
-  selfTeam: number | undefined,
-): void {
-  const key = JSON.stringify(pips);
-  if (row.dataset.pips === key) {
-    return;
-  }
-  row.dataset.pips = key;
-  const lines = new Map<number, HTMLElement>();
-  const ours = selfTeam ?? 0;
-  row.replaceChildren();
-  for (const pip of pips) {
-    let line = lines.get(pip.team);
-    if (line === undefined) {
-      line = element("span", "hud-enemy-row", row);
-      if (teamSide(pip.team, ours) === "third") {
-        element("span", "hud-team-mark", line).textContent = THIRD_TEAM_MARK;
-      }
-      line.style.setProperty("--pip-colour", cssColour(teamColour(teamSide(pip.team, ours))));
-      lines.set(pip.team, line);
-    }
-    const node = element("span", pip.dead ? "hud-enemy-pip is-dead" : "hud-enemy-pip", line);
-    // A hover label, not a `title`, as a `title` holds no signet (#3232).
-    const label = element("span", "hud-enemy-label", node);
-    label.setAttribute("aria-hidden", "true");
-    label.append(signedNameElement({ name: pip.name, signet: pip.signet }));
-    node.setAttribute("aria-label", pip.dead ? t("hud.pipDead", { name: pip.name }) : pip.name);
-  }
 }
 
 /** What the end-of-match line adds for a reason; nothing for a score or a wipe. */
@@ -2377,7 +2146,6 @@ export function updateHud(
       ),
       self?.team,
     );
-    renderEnemyPips(hud.enemies, enemyPips(match.players, self?.team), self?.team);
     renderCarriers(hud.carriers, carrierLines(match, self?.team), self?.team);
     // Held in the spawn until the start (#3818).
     const waiting = preMatchLine(match);

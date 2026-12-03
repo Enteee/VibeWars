@@ -630,7 +630,6 @@ export default {
   "help.trailerVertical": "Версия для телефона (вертикальная)",
   "help.version": "VibeWars {release} · сборка {build}",
 
-  "hud.aggression": "агр {ours} – {theirs}",
   "hud.altarPointOurs": "Очко алтаря!",
   "hud.altarPointTheirs": "Очко алтаря у врага",
   "hud.armor": "броня {armor}",
@@ -688,15 +687,11 @@ export default {
   "hud.outcomeTime": "время",
   "hud.outcomeVictory": "Победа",
   "hud.outcomeWithReason": "{result} ({reason})",
-  "hud.pipDead": "{name} (мёртв)",
   "hud.preMatchHeld": "До начала матча вы остаётесь рядом с точкой появления.",
   "hud.preMatchStartingAnyway":
     "Ожидание игроков: {joined}/{expected}, начнётся в любом случае через {seconds} с",
   "hud.preMatchStartsIn": "Матч начнётся через {seconds}",
   "hud.preMatchWaiting": "Ожидание игроков: {joined}/{expected}",
-  "hud.priest": "жрец",
-  "hud.priestDead": "жрец (мёртв)",
-  "hud.raise": "подъём {clock}",
   "hud.refusalAlreadyCasting": "Ты уже используешь навык.",
   "hud.refusalCannotAttack": "Ты не можешь атаковать.",
   "hud.refusalCannotCastSpells": "Ты не можешь читать заклинания.",
@@ -781,8 +776,6 @@ export default {
   "hud.markHexed": "проклят",
   "hud.markConditioned": "под состоянием",
   "hud.markWeaponSpell": "заклинание оружия",
-  "hud.versus": "{ours} – {theirs}",
-  "hud.versusThree": "{ours} – {first} – {second}",
   "hud.yourEffects": "твои эффекты",
 
   "jukebox.bpm": "{bpm} уд/мин",

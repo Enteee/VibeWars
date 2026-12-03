@@ -583,7 +583,6 @@ export default {
   "help.trailerVertical": "Версия за телефон (вертикална)",
   "help.version": "VibeWars {release} · билд {build}",
 
-  "hud.aggression": "агр {ours} с/у {theirs}",
   "hud.altarPointOurs": "Точка от олтара!",
   "hud.altarPointTheirs": "Вражеска точка от олтара",
   "hud.armor": "броня {armor}",
@@ -641,15 +640,11 @@ export default {
   "hud.outcomeTime": "време",
   "hud.outcomeVictory": "Победа",
   "hud.outcomeWithReason": "{result} ({reason})",
-  "hud.pipDead": "{name} (мъртъв)",
   "hud.preMatchHeld": "Задържан си близо до началната си точка, докато мачът започне.",
   "hud.preMatchStartingAnyway":
     "Изчакване на играчи: {joined}/{expected}, започва все пак след {seconds} с",
   "hud.preMatchStartsIn": "Мачът започва след {seconds}",
   "hud.preMatchWaiting": "Изчакване на играчи: {joined}/{expected}",
-  "hud.priest": "жрец",
-  "hud.priestDead": "жрец (мъртъв)",
-  "hud.raise": "възкр. {clock}",
   "hud.refusalAlreadyCasting": "Вече използваш умение.",
   "hud.refusalCannotAttack": "Не можеш да атакуваш.",
   "hud.refusalCannotCastSpells": "Не можеш да правиш заклинания.",
@@ -734,8 +729,6 @@ export default {
   "hud.markHexed": "прокълнат",
   "hud.markConditioned": "със състояние",
   "hud.markWeaponSpell": "заклинание за оръжие",
-  "hud.versus": "{ours} с/у {theirs}",
-  "hud.versusThree": "{ours} с/у {first} с/у {second}",
   "hud.yourEffects": "твоите ефекти",
 
   "jukebox.bpm": "{bpm} bpm",

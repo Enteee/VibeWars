@@ -140,10 +140,8 @@ cuyos jugadores están todos muertos con la moral mínima. Tras 28 minutos, gana
 el equipo que hizo más daño al Señor del Gremio enemigo; un empate ahí es una
 derrota para ambos, porque no hay empates.
 
-El marcador muestra la salud de cada Señor del Gremio, primero el tuyo, quién
-controla la base de bandera y cuánto falta para su bonus, cuándo devolverán los
-santuarios a los muertos y, en los últimos 3 minutos, el daño de cada equipo al
-señor enemigo. Debajo, una línea nombra a quien lleva una bandera. Un bonus
+El marcador muestra la salud de cada Señor del Gremio, primero el tuyo, y
+el reloj. Debajo, una línea nombra a quien lleva una bandera. Un bonus
 aparece como "¡Bonus de moral! +10%" o "Bonus de moral enemigo". En la brújula,
 ♛ marca a cada Señor del Gremio, ⚑ cada bandera y ◎ la base de bandera.
 
@@ -239,9 +237,7 @@ Los muertos siguen caídos hasta que un aliado los resucita, y cada muerte cuest
 moral. Elimina al otro equipo para ganar al instante. Tras 8 minutos gana el
 equipo con más puntos; con los mismos puntos es un empate. Las bajas no puntúan.
 
-El marcador muestra los puntos, primero los tuyos, y luego el altar: `▲` y el
-tiempo hasta el próximo punto de quien lo controla, en su color, o un `▲ —` gris
-mientras nadie lo controla.
+El marcador muestra los puntos, primero los tuyos, y el reloj.
 
 Los bots también van a por el altar: mientras tu equipo no lo controla, el más
 cercano a tu Héroe Fantasmal se encarga de él, salvo que tú estés a punto de
@@ -278,7 +274,7 @@ Cada 30 segundos, cada santuario de tu equipo anota un punto, y un aviso y un
 sonido anuncian lo que anotó cada bando. Cada 60 segundos del reloj de la partida,
 los muertos de tu equipo se levantan en el santuario de tu base con salud y
 energía completas, aunque haya un enemigo ahí, salvo que su moral esté en el
-mínimo. El marcador cuenta atrás hasta la próxima oleada. Cada muerte cuesta
+mínimo. Cada muerte cuesta
 moral, y un fantasma se levanta en la misma oleada, en su propio sitio. Saca **20
 puntos de ventaja** a todos los demás equipos para ganar al instante. Eliminar a un equipo no termina la partida, pero un equipo cuyos jugadores se han ido todos queda fuera. Tras 8 minutos gana el equipo con más puntos; con los mismos
 puntos, el que controle más santuarios, luego el equipo que estuvo el último por

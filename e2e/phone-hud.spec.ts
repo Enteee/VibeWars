@@ -379,14 +379,14 @@ for (const phone of PHONES) {
     });
   }
 
-  test(`on a ${size} phone a Guild Battle's long scoreboard wraps clear of them too (#1226)`, async ({
+  test(`on a ${size} phone a Guild Battle's scoreboard stays clear of them too (#1226, #4630)`, async ({
     page,
   }) => {
     // A Guild Hall is played eight a side (#2104).
     await phoneMatch(page, phone, { size: 8, map: "guild-hall-isle" });
     await expect(page.locator(".hud-scoreboard")).toContainText("Lord");
     // A mouse keeps the party window open, under the compass, where the
-    // long scoreboard and target frame may reach: a phone collapses it.
+    // scoreboard and target frame may reach: a phone collapses it.
     await expectApart(page, { absent: [".party-toggle"], ignored: [".party-window"] });
   });
 }

@@ -607,7 +607,6 @@ export default {
   "help.trailerVertical": "גרסה לטלפון (אנכית)",
   "help.version": "VibeWars {release} · בנייה {build}",
 
-  "hud.aggression": "תוק׳ {ours} מול {theirs}",
   "hud.altarPointOurs": "נקודת מזבח!",
   "hud.altarPointTheirs": "נקודת מזבח לאויב",
   "hud.armor": "שריון {armor}",
@@ -665,15 +664,11 @@ export default {
   "hud.outcomeTime": "זמן",
   "hud.outcomeVictory": "ניצחון",
   "hud.outcomeWithReason": "{result} ({reason})",
-  "hud.pipDead": "{name} (מת)",
   "hud.preMatchHeld": "אתה מוחזק ליד נקודת ההופעה שלך עד שהמשחק מתחיל.",
   "hud.preMatchStartingAnyway":
     "ממתינים לשחקנים: {joined}/{expected}, מתחילים בכל זאת בעוד {seconds} ש׳",
   "hud.preMatchStartsIn": "המשחק מתחיל בעוד {seconds}",
   "hud.preMatchWaiting": "ממתינים לשחקנים: {joined}/{expected}",
-  "hud.priest": "כוהן",
-  "hud.priestDead": "כוהן (מת)",
-  "hud.raise": "החייאה {clock}",
   "hud.refusalAlreadyCasting": "אתה כבר משתמש במיומנות.",
   "hud.refusalCannotAttack": "אינך יכול לתקוף.",
   "hud.refusalCannotCastSpells": "אינך יכול להטיל לחשים.",
@@ -758,8 +753,6 @@ export default {
   "hud.markHexed": "מקולל",
   "hud.markConditioned": "תחת מצב",
   "hud.markWeaponSpell": "כישוף נשק",
-  "hud.versus": "{ours} מול {theirs}",
-  "hud.versusThree": "{ours} מול {first} מול {second}",
   "hud.yourEffects": "ההשפעות עליך",
 
   "jukebox.bpm": "{bpm} bpm",

@@ -5642,9 +5642,8 @@ body:has(> .splash) #menu-background::after {
   font-size: 1.05rem;
 }
 
-/* Count and clock: top-centre, away from the skill bar, so checking the
-   score never competes with checking what you can cast. The foes' pips
-   sit beside them (#881). */
+/* Score and clock: top-centre, away from the skill bar, so checking the
+   score never competes with checking what you can cast. */
 .hud-scoreboard[hidden] {
   display: none;
 }
@@ -5666,20 +5665,9 @@ body:has(> .splash) #menu-background::after {
   white-space: nowrap;
 }
 
-/* A side's priest on a Priest Annihilation map (#1199): its side's
-   colour while it stands, dim and struck out once dead. */
-.hud-priest {
-  color: var(--pip-colour);
-}
-
-.hud-priest.is-dead {
-  opacity: 0.4;
-  text-decoration: line-through;
-}
-
-/* A Guild Battle's lords and stand (#1226): a side's colour, grey for none. */
+/* A Guild Battle's lords (#1226): a side's colour. */
 .hud-side {
-  color: var(--pip-colour, var(--ink-dim));
+  color: var(--pip-colour);
 }
 
 .hud-side.is-dead {
@@ -5736,82 +5724,6 @@ body:has(> .splash) #menu-background::after {
   border: 1px solid var(--line);
   color: var(--pip-colour);
   white-space: nowrap;
-}
-
-/* The next priest wave close (#1199): the countdown pulses for its last
-   5 s. A warning, so it pulses under reduced motion too, as a blink. */
-.hud-raise-soon {
-  animation: raise-soon 1s step-end infinite;
-}
-
-@keyframes raise-soon {
-  50% {
-    opacity: 0.35;
-  }
-}
-
-.hud-enemies {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-}
-
-.hud-enemies:empty {
-  display: none;
-}
-
-.hud-enemy-row {
-  display: flex;
-  gap: 0.3rem;
-  align-items: center;
-}
-
-/* The third team's ◆ (#2755), in its colour, ahead of its pips. */
-.hud-team-mark {
-  color: var(--pip-colour);
-  font-size: 0.7rem;
-  line-height: 1;
-}
-
-/* Filled in the team's colour while alive; hollow and grey dead. Hover
-   names it, so the pips take the pointer the scoreboard does not. */
-.hud-enemy-pip {
-  width: 0.65rem;
-  height: 0.65rem;
-  border: 2px solid var(--pip-colour);
-  border-radius: 50%;
-  background: var(--pip-colour);
-  pointer-events: auto;
-}
-
-.hud-enemy-pip.is-dead {
-  border-color: #6e7681;
-  background: transparent;
-}
-
-/* A foe's name on hover (#3232), their signet before it: a `title` holds no image. */
-.hud-enemy-pip {
-  position: relative;
-}
-
-.hud-enemy-label {
-  display: none;
-  position: absolute;
-  inset-block-start: calc(100% + 0.3rem);
-  left: 50%;
-  translate: -50% 0;
-  padding: 0.15rem 0.4rem;
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  background: var(--panel);
-  color: var(--ink);
-  font-size: 0.75rem;
-  white-space: nowrap;
-  z-index: 1;
-}
-
-.hud-enemy-pip:hover > .hud-enemy-label {
-  display: block;
 }
 
 /*

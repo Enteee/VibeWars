@@ -536,7 +536,6 @@ export default {
   "help.trailerVertical": "Versi ponsel (vertikal)",
   "help.version": "VibeWars {release} · build {build}",
 
-  "hud.aggression": "agr {ours} vs {theirs}",
   "hud.altarPointOurs": "Poin altar!",
   "hud.altarPointTheirs": "Poin altar musuh",
   "hud.armor": "armor {armor}",
@@ -594,15 +593,11 @@ export default {
   "hud.outcomeTime": "waktu",
   "hud.outcomeVictory": "Menang",
   "hud.outcomeWithReason": "{result} ({reason})",
-  "hud.pipDead": "{name} (tewas)",
   "hud.preMatchHeld": "Kamu tertahan di dekat titik munculmu sampai pertandingan dimulai.",
   "hud.preMatchStartingAnyway":
     "Menunggu pemain: {joined}/{expected}, tetap dimulai dalam {seconds} dtk",
   "hud.preMatchStartsIn": "Pertandingan dimulai dalam {seconds}",
   "hud.preMatchWaiting": "Menunggu pemain: {joined}/{expected}",
-  "hud.priest": "pendeta",
-  "hud.priestDead": "pendeta (tewas)",
-  "hud.raise": "bangkit {clock}",
   "hud.refusalAlreadyCasting": "Kamu sedang memakai skill.",
   "hud.refusalCannotAttack": "Kamu tidak bisa menyerang.",
   "hud.refusalCannotCastSpells": "Kamu tidak bisa merapal mantra.",
@@ -688,8 +683,6 @@ export default {
   "hud.markHexed": "terkutuk",
   "hud.markConditioned": "terkena kondisi",
   "hud.markWeaponSpell": "mantra senjata",
-  "hud.versus": "{ours} vs {theirs}",
-  "hud.versusThree": "{ours} vs {first} vs {second}",
   "hud.yourEffects": "efekmu",
 
   "jukebox.bpm": "{bpm} bpm",

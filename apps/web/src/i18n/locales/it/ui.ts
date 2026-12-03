@@ -617,7 +617,6 @@ export default {
   "help.trailerVertical": "Versione per telefono (verticale)",
   "help.version": "VibeWars {release} · build {build}",
 
-  "hud.aggression": "agg {ours} v {theirs}",
   "hud.altarPointOurs": "Punto altare!",
   "hud.altarPointTheirs": "Punto altare nemico",
   "hud.armor": "armatura {armor}",
@@ -675,15 +674,11 @@ export default {
   "hud.outcomeTime": "tempo",
   "hud.outcomeVictory": "Vittoria",
   "hud.outcomeWithReason": "{result} ({reason})",
-  "hud.pipDead": "{name} (morto)",
   "hud.preMatchHeld": "Resti vicino al tuo punto di partenza finché la partita non inizia.",
   "hud.preMatchStartingAnyway":
     "In attesa dei giocatori: {joined}/{expected}, inizia comunque tra {seconds} s",
   "hud.preMatchStartsIn": "La partita inizia tra {seconds}",
   "hud.preMatchWaiting": "In attesa dei giocatori: {joined}/{expected}",
-  "hud.priest": "sacerdote",
-  "hud.priestDead": "sacerdote (morto)",
-  "hud.raise": "risorge {clock}",
   "hud.refusalAlreadyCasting": "Stai già usando un'abilità.",
   "hud.refusalCannotAttack": "Non puoi attaccare.",
   "hud.refusalCannotCastSpells": "Non puoi lanciare incantesimi.",
@@ -768,8 +763,6 @@ export default {
   "hud.markHexed": "maledetto",
   "hud.markConditioned": "con condizione",
   "hud.markWeaponSpell": "incantesimo d'arma",
-  "hud.versus": "{ours} v {theirs}",
-  "hud.versusThree": "{ours} v {first} v {second}",
   "hud.yourEffects": "i tuoi effetti",
 
   "jukebox.bpm": "{bpm} bpm",

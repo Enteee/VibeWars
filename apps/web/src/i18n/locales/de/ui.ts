@@ -582,7 +582,6 @@ export default {
   "help.trailerVertical": "Handyversion (hochkant)",
   "help.version": "VibeWars {release} · Build {build}",
 
-  "hud.aggression": "Agg {ours} : {theirs}",
   "hud.altarPointOurs": "Altarpunkt!",
   "hud.altarPointTheirs": "Altarpunkt für Gegner",
   "hud.armor": "Rüstung {armor}",
@@ -640,15 +639,11 @@ export default {
   "hud.outcomeTime": "Zeit",
   "hud.outcomeVictory": "Sieg",
   "hud.outcomeWithReason": "{result} ({reason})",
-  "hud.pipDead": "{name} (tot)",
   "hud.preMatchHeld": "Du bleibst bis zum Matchbeginn bei deinem Startpunkt.",
   "hud.preMatchStartingAnyway":
     "Warte auf Spieler: {joined}/{expected}, Start trotzdem in {seconds} s",
   "hud.preMatchStartsIn": "Match startet in {seconds}",
   "hud.preMatchWaiting": "Warte auf Spieler: {joined}/{expected}",
-  "hud.priest": "Priester",
-  "hud.priestDead": "Priester (tot)",
-  "hud.raise": "Auferstehung {clock}",
   "hud.refusalAlreadyCasting": "Du nutzt bereits einen Skill.",
   "hud.refusalCannotAttack": "Du kannst nicht angreifen.",
   "hud.refusalCannotCastSpells": "Du kannst keine Zauber wirken.",
@@ -735,8 +730,6 @@ export default {
   "hud.markHexed": "verhext",
   "hud.markConditioned": "mit Zustand",
   "hud.markWeaponSpell": "Waffenzauber",
-  "hud.versus": "{ours} : {theirs}",
-  "hud.versusThree": "{ours} : {first} : {second}",
   "hud.yourEffects": "deine Effekte",
 
   "jukebox.bpm": "{bpm} BPM",

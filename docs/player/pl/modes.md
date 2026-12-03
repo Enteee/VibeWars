@@ -128,9 +128,7 @@ wszyscy gracze nie żyją przy najniższym morale. Po 28 minutach wygrywa druży
 zadała najwięcej obrażeń wrogiemu Lordowi Gildii; remis to przegrana obu drużyn, bo
 remisów nie ma.
 
-Tablica wyników pokazuje zdrowie każdego Lorda Gildii, najpierw twojego, kto trzyma
-stojak i ile czasu do jego premii, kiedy kapliczki następnym razem przywrócą poległych
-oraz, w ostatnich 3 minutach, obrażenia zadane wrogiemu lordowi przez każdą drużynę.
+Tablica wyników pokazuje zdrowie każdego Lorda Gildii, najpierw twojego, oraz zegar.
 Pod nią wiersz wymienia, kto niesie flagę. Premia wyskakuje jako „Premia morale! +10%”
 albo „Premia morale wroga”. Na kompasie ♛ oznacza każdego Lorda Gildii, ⚑ każdą flagę,
 a ◎ stojak.
@@ -224,8 +222,7 @@ Polegli leżą, dopóki sojusznik ich nie wskrzesi, a każda śmierć kosztuje m
 drugą drużynę, aby wygrać od razu. Po 8 minutach wygrywa drużyna z większą liczbą
 punktów; równa liczba to remis. Zabójstwa nie dają punktów.
 
-Tablica wyników pokazuje punkty, najpierw wasze, potem ołtarz: `▲` i czas do następnego
-punktu utrzymującego w jego kolorze, albo szare `▲ —`, gdy nikt go nie utrzymuje.
+Tablica wyników pokazuje punkty, najpierw wasze, oraz zegar.
 
 Boty też idą na ołtarz: gdy twoja drużyna go nie utrzymuje, bot najbliższy twojemu
 Upiornemu Bohaterowi prowadzi go, chyba że sam właśnie masz to zrobić; uzdrowiciel lub
@@ -257,7 +254,7 @@ Kapliczki pokazują się na kompasie jako □ w kolorze właściciela, migając 
 przejmującego, gdy któraś jest przejmowana. Poza ekranem strzałka na krawędzi wskazuje
 każdą, ze znakiem właściciela i tym, jak daleko zaszło przejmowanie.
 
-Co 30 sekund każda kapliczka twojej drużyny zdobywa punkt, a komunikat i dźwięk ogłaszają, ile zdobyła każda strona. Co 60 sekund zegara meczu polegli twojej drużyny powstają na kapliczce twojej bazy z pełnym Zdrowiem i Energią, nawet jeśli stoi tam wróg, chyba że ich morale jest na najniższym poziomie. Tablica wyników odlicza do następnej fali. Każda śmierć kosztuje morale, a duch powstaje z tą samą falą, w swoim miejscu.
+Co 30 sekund każda kapliczka twojej drużyny zdobywa punkt, a komunikat i dźwięk ogłaszają, ile zdobyła każda strona. Co 60 sekund zegara meczu polegli twojej drużyny powstają na kapliczce twojej bazy z pełnym Zdrowiem i Energią, nawet jeśli stoi tam wróg, chyba że ich morale jest na najniższym poziomie. Każda śmierć kosztuje morale, a duch powstaje z tą samą falą, w swoim miejscu.
 Zdobądź **20 punktów przewagi** nad każdą inną drużyną, aby wygrać od razu. Wybicie nie
 kończy meczu, ale drużyna, której wszyscy gracze wyszli, odpada. Po 8 minutach wygrywa
 drużyna z większą liczbą punktów; przy równej liczbie ta, która trzyma więcej kapliczek,

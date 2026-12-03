@@ -614,7 +614,6 @@ export default {
   "help.trailerVertical": "Versión para móvil (vertical)",
   "help.version": "VibeWars {release} · versión {build}",
 
-  "hud.aggression": "agr {ours} v {theirs}",
   "hud.altarPointOurs": "¡Punto de altar!",
   "hud.altarPointTheirs": "Punto de altar enemigo",
   "hud.armor": "armadura {armor}",
@@ -672,15 +671,11 @@ export default {
   "hud.outcomeTime": "tiempo",
   "hud.outcomeVictory": "Victoria",
   "hud.outcomeWithReason": "{result} ({reason})",
-  "hud.pipDead": "{name} (muerto)",
   "hud.preMatchHeld": "Permaneces cerca de tu punto de aparición hasta que empiece la partida.",
   "hud.preMatchStartingAnyway":
     "Esperando jugadores: {joined}/{expected}, empieza de todos modos en {seconds} s",
   "hud.preMatchStartsIn": "La partida empieza en {seconds}",
   "hud.preMatchWaiting": "Esperando jugadores: {joined}/{expected}",
-  "hud.priest": "sacerdote",
-  "hud.priestDead": "sacerdote (muerto)",
-  "hud.raise": "revive {clock}",
   "hud.refusalAlreadyCasting": "Ya estás usando una habilidad.",
   "hud.refusalCannotAttack": "No puedes atacar.",
   "hud.refusalCannotCastSpells": "No puedes lanzar hechizos.",
@@ -765,8 +760,6 @@ export default {
   "hud.markHexed": "maldito",
   "hud.markConditioned": "con estado",
   "hud.markWeaponSpell": "hechizo de arma",
-  "hud.versus": "{ours} v {theirs}",
-  "hud.versusThree": "{ours} v {first} v {second}",
   "hud.yourEffects": "tus efectos",
 
   "jukebox.bpm": "{bpm} bpm",

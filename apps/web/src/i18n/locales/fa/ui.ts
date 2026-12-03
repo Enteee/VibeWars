@@ -576,7 +576,6 @@ export default {
   "help.trailerVertical": "نسخهٔ گوشی (عمودی)",
   "help.version": "VibeWars {release} · بیلد {build}",
 
-  "hud.aggression": "تهاجم {ours} مقابل {theirs}",
   "hud.altarPointOurs": "امتیاز محراب!",
   "hud.altarPointTheirs": "امتیاز محراب دشمن",
   "hud.armor": "زره {armor}",
@@ -634,15 +633,11 @@ export default {
   "hud.outcomeTime": "زمان",
   "hud.outcomeVictory": "پیروزی",
   "hud.outcomeWithReason": "{result} ({reason})",
-  "hud.pipDead": "{name} (مرده)",
   "hud.preMatchHeld": "تا شروع مسابقه نزدیک نقطهٔ شروع خود نگه داشته می‌شوید.",
   "hud.preMatchStartingAnyway":
     "در انتظار بازیکنان: {joined}/{expected}، در هر صورت تا {seconds} ثانیه دیگر شروع می‌شود",
   "hud.preMatchStartsIn": "مسابقه تا {seconds} دیگر شروع می‌شود",
   "hud.preMatchWaiting": "در انتظار بازیکنان: {joined}/{expected}",
-  "hud.priest": "کشیش",
-  "hud.priestDead": "کشیش (مرده)",
-  "hud.raise": "زنده‌شدن {clock}",
   "hud.refusalAlreadyCasting": "در حال استفاده از یک مهارت هستی.",
   "hud.refusalCannotAttack": "نمی‌توانی حمله کنی.",
   "hud.refusalCannotCastSpells": "نمی‌توانی طلسم اجرا کنی.",
@@ -727,8 +722,6 @@ export default {
   "hud.markHexed": "نفرین‌شده",
   "hud.markConditioned": "دچار حالت",
   "hud.markWeaponSpell": "افسون سلاح",
-  "hud.versus": "{ours} مقابل {theirs}",
-  "hud.versusThree": "{ours} مقابل {first} مقابل {second}",
   "hud.yourEffects": "اثرهای تو",
 
   "jukebox.bpm": "{bpm} bpm",

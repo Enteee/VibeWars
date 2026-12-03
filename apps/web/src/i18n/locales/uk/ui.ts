@@ -633,7 +633,6 @@ export default {
   "help.trailerVertical": "Версія для телефона (вертикальна)",
   "help.version": "VibeWars {release} · збірка {build}",
 
-  "hud.aggression": "агр {ours} : {theirs}",
   "hud.altarPointOurs": "Очко вівтаря!",
   "hud.altarPointTheirs": "Очко вівтаря ворога",
   "hud.armor": "броня {armor}",
@@ -691,15 +690,11 @@ export default {
   "hud.outcomeTime": "час",
   "hud.outcomeVictory": "Перемога",
   "hud.outcomeWithReason": "{result} ({reason})",
-  "hud.pipDead": "{name} (мертвий)",
   "hud.preMatchHeld": "До початку матчу ви залишаєтеся біля точки появи.",
   "hud.preMatchStartingAnyway":
     "Очікування гравців: {joined}/{expected}, почнеться все одно за {seconds} с",
   "hud.preMatchStartsIn": "Матч почнеться за {seconds}",
   "hud.preMatchWaiting": "Очікування гравців: {joined}/{expected}",
-  "hud.priest": "жрець",
-  "hud.priestDead": "жрець (мертвий)",
-  "hud.raise": "воскресіння {clock}",
   "hud.refusalAlreadyCasting": "Ти вже застосовуєш вміння.",
   "hud.refusalCannotAttack": "Ти не можеш атакувати.",
   "hud.refusalCannotCastSpells": "Ти не можеш творити закляття.",
@@ -785,8 +780,6 @@ export default {
   "hud.markHexed": "проклятий",
   "hud.markConditioned": "під станом",
   "hud.markWeaponSpell": "закляття зброї",
-  "hud.versus": "{ours} проти {theirs}",
-  "hud.versusThree": "{ours} проти {first} проти {second}",
   "hud.yourEffects": "твої ефекти",
 
   "jukebox.bpm": "{bpm} уд/хв",
