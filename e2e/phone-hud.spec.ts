@@ -836,8 +836,8 @@ for (const phone of [
       });
     }
 
-    // That narrow window still names everyone, bots included: four
-    // characters of each name and its ellipsis, even beside ten arrows
+    // That narrow window still names everyone, bots included and told
+    // apart: four characters of each name and its ellipsis, even beside ten arrows
     // and a row of effect marks, which never cover it (#4649).
     test("shows four characters of every name", async ({ page }) => {
       await phoneMatch(page, phone, { size: 8, map: "ember-pits" }, true);
@@ -864,7 +864,7 @@ for (const phone of [
           const probe = document.body.appendChild(document.createElement("span"));
           probe.style.cssText = "position:absolute;visibility:hidden;white-space:pre";
           probe.style.font = getComputedStyle(name).font;
-          probe.textContent = `${name.textContent.slice(0, 4)}…`;
+          probe.textContent = `${name.innerText.slice(0, 4)}…`;
           const fourAndEllipsis = probe.getBoundingClientRect().width;
           probe.remove();
           const box = name.getBoundingClientRect();
@@ -878,7 +878,8 @@ for (const phone of [
           const chip = row.querySelector<HTMLElement>(".party-row-bot");
           const chipShown = chip !== null && chip.getBoundingClientRect().width > 0;
           return {
-            name: name.textContent,
+            name: name.innerText,
+            bot: chip?.hidden === false,
             width: box.width,
             fourAndEllipsis,
             clear,
@@ -897,6 +898,11 @@ for (const phone of [
         expect(clear, `arrows or marks cover ${name} (name, arrows, marks: ${spans})`).toBe(true);
         expect(chipShown, `${name} shows the bot chip`).toBe(false);
       }
+      // The start every bot shares is left out, so those four characters
+      // tell each bot apart.
+      const bots = measured.filter((row) => row?.bot === true).map((row) => row?.name.slice(0, 4));
+      expect(bots.length, "the party has bots").toBeGreaterThan(1);
+      expect(new Set(bots).size, `the bots read ${bots.join(", ")}`).toBe(bots.length);
     });
   });
 }

@@ -1,7 +1,13 @@
 import type { MatchSnapshot, PlayerSnapshot } from "@vibewars/game-session";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { armedSweep, createPartyWindow, partyRows, type PartyWindow } from "./party-window.js";
+import {
+  armedSweep,
+  createPartyWindow,
+  partyRows,
+  sharedLead,
+  type PartyWindow,
+} from "./party-window.js";
 
 /**
  * The party window (#1055): who it lists, in what order, and the rows it
@@ -160,6 +166,28 @@ describe("partyRows (#1055)", () => {
     const [me, bot] = partyRows(match([ME, player("bot-1", { name: "Monk Bot", bot: true })]));
     expect(me?.bot).toBe(false);
     expect(bot?.bot).toBe(true);
+  });
+
+  it("gives the bots the start of the name they share, and no human (#4649)", () => {
+    const [me, first, second] = partyRows(
+      match([
+        { ...ME, name: "HA Balanced Fan" },
+        player("bot-1", { name: "HA Balanced 1 (W/Mo)", bot: true }),
+        player("bot-2", { name: "HA Balanced 2 (Mo/E)", bot: true }),
+      ]),
+    );
+    expect(me?.shared).toBe("");
+    expect(first?.shared).toBe("HA Balanced ");
+    expect(second?.shared).toBe("HA Balanced ");
+  });
+
+  it("shares whole words only, and always leaves a name a word of its own (#4649)", () => {
+    expect(sharedLead(["HA Balanced 1 (W/Mo)", "HA Balanced 2 (Mo/E)"])).toBe("HA Balanced ");
+    expect(sharedLead(["HA Spike 1", "HA Split 2"])).toBe("HA ");
+    expect(sharedLead(["Monk Bot", "Monk Bot"])).toBe("Monk ");
+    expect(sharedLead(["Monk Bot", "Warrior Bot"])).toBe("");
+    expect(sharedLead(["HA Balanced 1"])).toBe("");
+    expect(sharedLead([])).toBe("");
   });
 
   it("is empty when you are alone on your team, or spectating", () => {
@@ -384,7 +412,11 @@ describe("createPartyWindow (#1055)", () => {
     expect(odo?.children).toHaveLength(1);
     expect(bar(odo)?.hidden).toBe(false);
     expect(bar(odo)?.children[0]?.style.width).toBe("0%");
-    expect(who(odo)[2]?.textContent).toBe("odo");
+    expect(
+      who(odo)[2]
+        ?.children.map((node) => node.textContent)
+        .join(""),
+    ).toBe("odo");
   });
 
   it("puts the glyph and name inside the bar, the pips and marks at its end, and no numbers (#4629)", () => {
