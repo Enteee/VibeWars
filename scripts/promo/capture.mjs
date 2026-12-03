@@ -150,14 +150,18 @@ const CASTER_SEAT = (labels) => labels.findIndex((label) => /Elementalist|\(E\/|
  * @param {string[]} labels
  */
 const HEALER_SEAT = (labels) => labels.findLastIndex((label) => /Monk|\(Mo\/|\/Mo\)/.test(label));
-/** The wall time one try of a scene may take: 35 s of match time is about 7 min at 12x on a slow runner. */
+/**
+ * The wall time one try of a scene may take once its match is live: 35 s of
+ * match time is about 7 min at 12x on a slow runner. Setup before that (a
+ * draw, the lobby, loading) does not count against it (#4646).
+ */
 const TRY_WALL_MS = 8 * 60_000;
-/** The wall time all tries of one scene may take together. */
+/** The wall time all tries of one scene may take together, setup included. */
 const SCENE_WALL_MS = 35 * 60_000;
 /**
- * The wall deadlines of a scene's tries: `next(tries)` is the deadline of the
- * coming try, and throws once the scene's budget is spent; `next.end` is
- * that budget's end.
+ * A scene's wall budget: `next(tries)` throws once it is spent, before a try
+ * starts; `next.deadline()` is the deadline of a try whose match just went
+ * live; `next.end` is the budget's end.
  *
  * @param {string} id
  */
@@ -167,9 +171,9 @@ function sceneBudget(id) {
     if (Date.now() >= end) {
       throw new Error(`${id}: out of time after ${String(tries)} tries`);
     }
-    return Math.min(Date.now() + TRY_WALL_MS, end);
   };
-  return Object.assign(next, { end });
+  const deadline = () => Math.min(Date.now() + TRY_WALL_MS, end);
+  return Object.assign(next, { deadline, end });
 }
 /** The longest an action shot waits for its event, ms. */
 const ACTION_MS = 35_000;
@@ -1057,7 +1061,7 @@ async function actionScene(browser, url, name, shot) {
   const budget = sceneBudget(id);
   let draws = 0;
   for (let attempt = 1; attempt <= SCENE_TRIES; attempt += 1) {
-    const deadline = budget(attempt - 1);
+    budget(attempt - 1);
     // A seat or a bar that cannot make the shot is a redraw, not a try.
     const redraw = async (/** @type {string} */ why) => {
       draws += 1;
@@ -1084,6 +1088,7 @@ async function actionScene(browser, url, name, shot) {
     scene.marks.matchStart = scene.now();
     step = id;
     await waitLiveStepped(scene.page, frame);
+    const deadline = budget.deadline();
     await scene.page.mouse.move(960, 540);
     // Closer, so the bodies are more than a smudge.
     await scene.page.mouse.wheel(0, -500);
@@ -1168,7 +1173,7 @@ async function gateScene(browser, url) {
   const id = "act-gate";
   const budget = sceneBudget(id);
   for (let attempt = 1; attempt <= SCENE_TRIES; attempt += 1) {
-    const deadline = budget(attempt - 1);
+    budget(attempt - 1);
     const scene = await openScene(browser, id, url, "stepped");
     const frame = stepper(scene.page);
     scene.stepper = frame;
@@ -1176,6 +1181,7 @@ async function gateScene(browser, url) {
     scene.marks.matchStart = scene.now();
     step = id;
     await waitLiveStepped(scene.page, frame);
+    const deadline = budget.deadline();
     const start = (await captureState(scene.page)).position;
     const plates = TOWER_GATES.flatMap((gate, index) =>
       gate.opener.kind === "plate" && gate.opener.plate !== undefined
