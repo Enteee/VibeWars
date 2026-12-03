@@ -9,6 +9,7 @@
 
 /** @typedef {{ steps(count: number): Promise<void>, seconds(): number }} Steps */
 /** @typedef {{ t: number, kind: string, skillId: string, own: boolean, layer: number | null }} Seen */
+/** @typedef {{ id: string, ready: boolean, far: boolean, casting: boolean }} SlotState */
 
 const FPS = 20;
 const frames = (/** @type {number} */ ms) => Math.round((ms * FPS) / 1000);
@@ -83,20 +84,66 @@ export async function castAt(page, slot) {
   await page.keyboard.press(`Digit${String(slot)}`);
 }
 
+/** How long a pressed skill may take to start, ms: the player walks into its range first. */
+const APPROACH_MS = 6000;
+/** Past a cast's activation, the aftercast before the next press, ms (#4646). */
+const AFTERCAST_MS = 750;
+
 /**
- * Press every skill slot once, left to right, then attack: the build's
- * own mix goes off, and whichever slot is the AoE or the heal is among them.
+ * Wait out a cast just pressed in `slot` (1 to 8) (#4646): until the HUD
+ * shows it casting, at most `APPROACH_MS` while the player walks into
+ * range, then its activation and the aftercast. Another key pressed
+ * sooner cuts the cast off. Says whether it started.
  *
  * @param {import("@playwright/test").Page} page
  * @param {Steps} stepper
+ * @param {number} slot
+ * @param {number} castSeconds  the skill's activation; 0 for an instant one
  */
-export async function cycleSkills(page, stepper) {
-  await page.keyboard.press("Tab");
-  for (let slot = 1; slot <= 8; slot += 1) {
-    await page.keyboard.press(`Digit${String(slot)}`);
+async function castOut(page, stepper, slot, castSeconds) {
+  let started = castSeconds === 0;
+  for (let waited = 0; !started && waited < APPROACH_MS; waited += 250) {
     await stepper.steps(frames(250));
+    started = (await readHud(page)).states[slot - 1]?.casting === true;
   }
-  await page.keyboard.press("Space");
+  if (started) {
+    await stepper.steps(frames(castSeconds * 1000 + AFTERCAST_MS));
+  }
+  return started;
+}
+
+/**
+ * Cast one damage skill at the nearest foe (#4646): Tab takes it, one
+ * ready slot whose skill damages it is pressed, and the cast is waited
+ * out (`castOut`), so no key cuts it off. With `approach` the player
+ * walks into range of a far foe; without it (a terrace to keep) a far
+ * foe is waited for instead.
+ *
+ * @param {import("@playwright/test").Page} page
+ * @param {Steps} stepper
+ * @param {(skillId: string) => boolean} damages  whether a skill damages its target on every use
+ * @param {(skillId: string) => number} castSeconds  a skill's activation
+ * @param {boolean} approach
+ * @returns {Promise<string>}  what it did, for the try's log
+ */
+export async function castOne(page, stepper, damages, castSeconds, approach) {
+  await page.keyboard.press("Tab");
+  // A frame, so the HUD measures the range to the foe just taken.
+  await stepper.steps(1);
+  const hud = await readHud(page);
+  const ready = hud.slots.flatMap((id, i) => {
+    const state = hud.states[i];
+    return damages(id) && state?.ready === true ? [{ id, slot: i + 1, state }] : [];
+  });
+  const pick = ready.find(({ state }) => approach || !state.far);
+  if (pick === undefined) {
+    await stepper.steps(frames(500));
+    return ready.length === 0 ? "no damage skill ready" : "foe out of range";
+  }
+  await page.keyboard.press(`Digit${String(pick.slot)}`);
+  return (await castOut(page, stepper, pick.slot, castSeconds(pick.id)))
+    ? `cast ${pick.id}`
+    : "no cast started";
 }
 
 /** The target rules a heal may be cast with on yourself, and on another ally. */
@@ -110,16 +157,28 @@ const ON_OTHER = new Set([
 
 /**
  * What the HUD shows a player: the skill bar's skill ids by slot, slot 1
- * first and "" for an empty slot, and the party window's living members
- * with their health in percent.
+ * first and "" for an empty slot, each slot's state (`ready`: neither
+ * recharging, short of energy nor casting; `far`: the target is out of
+ * its range; `casting`), and the party window's living members with
+ * their health in percent.
  *
  * @param {import("@playwright/test").Page} page
- * @returns {Promise<{ slots: string[], members: { id: string, self: boolean, health: number }[] }>}
+ * @returns {Promise<{ slots: string[], states: SlotState[], members: { id: string, self: boolean, health: number }[] }>}
  */
 export async function readHud(page) {
-  const slots = await page
-    .locator(".hud-skills .hud-skill")
-    .evaluateAll((all) => all.map((slot) => slot.getAttribute("data-skill-id") ?? ""));
+  const states = await page.locator(".hud-skills .hud-skill").evaluateAll((all) =>
+    all.map((slot) => {
+      const is = (/** @type {string} */ name) => slot.classList.contains(name);
+      const casting = is("is-casting");
+      return {
+        id: slot.getAttribute("data-skill-id") ?? "",
+        ready: !is("is-empty") && !is("is-recharging") && !is("is-unaffordable") && !casting,
+        far: is("is-out-of-range"),
+        casting,
+      };
+    }),
+  );
+  const slots = states.map((state) => state.id);
   const members = await page.locator(".party-row:not(.is-dead)").evaluateAll((all) =>
     all.map((row) => ({
       id: row.getAttribute("data-member") ?? "",
@@ -131,7 +190,7 @@ export async function readHud(page) {
       ),
     })),
   );
-  return { slots, members };
+  return { slots, states, members };
 }
 
 /**
@@ -176,39 +235,109 @@ export function healTarget(skill) {
 }
 
 /**
- * Heal whoever in the party is hurt (#4373): the member with the least
- * health is targeted by a click on their party row, as a player would,
- * and every heal on the bar that can land on them goes off. Never Tab,
- * which takes a foe.
+ * What a damage effect may say and still land on any foe it targets: its
+ * amount, type, armour penetration and a bonus on top. A `per` count
+ * (per condition, per energy lost) is a precondition.
+ */
+const PLAIN_DAMAGE = new Set(["kind", "amount", "type", "armorPenetration", "conditionalBonus"]);
+
+/**
+ * Whether a skill damages the foe it targets on every use (#4646): a
+ * damage of its own, not under an `if` or a trigger, asking nothing of
+ * the foe, the caster or a corpse.
+ *
+ * @param {{ target: string, corpse: unknown, effects: readonly object[] } | undefined} skill
+ */
+export function damageSkill(skill) {
+  return (
+    skill?.target === "single-enemy" &&
+    skill.corpse === undefined &&
+    skill.effects.some((effect) => {
+      const fields = /** @type {Record<string, unknown>} */ (effect);
+      return fields.kind === "damage" && Object.keys(fields).every((key) => PLAIN_DAMAGE.has(key));
+    })
+  );
+}
+
+/**
+ * Heal whoever in the party is hurt (#4373): yourself first, else the
+ * ally with the least health, targeted by a click on their party row, as
+ * a player would. One ready heal that can land on them goes off and is
+ * waited out (#4646); an ally out of its range is left alone, since
+ * walking over to them takes longer than the next look at the party.
+ * Never Tab, which takes a foe.
  *
  * @param {import("@playwright/test").Page} page
  * @param {Steps} stepper
  * @param {(skillId: string) => string | undefined} healRule  a heal's target rule; undefined for any other skill
+ * @param {(skillId: string) => number} castSeconds  a skill's activation
  * @returns {Promise<string>}  what it did, for the try's log
  */
-export async function healHurt(page, stepper, healRule) {
+export async function healHurt(page, stepper, healRule, castSeconds) {
   const hud = await readHud(page);
   const heals = hud.slots.flatMap((id, i) => {
     const rule = healRule(id);
-    return rule === undefined ? [] : [{ slot: i + 1, rule }];
+    return rule === undefined ? [] : [{ id, slot: i + 1, rule }];
   });
   if (heals.length === 0) {
     return "no heal on the bar";
   }
-  const hurt = hud.members
-    .filter((member) => member.health < 100)
-    .sort((a, b) => a.health - b.health)[0];
+  const self = hud.members.find((member) => member.self && member.health < 100);
+  const hurt =
+    self ??
+    hud.members.filter((member) => member.health < 100).sort((a, b) => a.health - b.health)[0];
   if (hurt === undefined) {
     return "nobody hurt";
   }
   // Dispatched: the stepped clock holds the frames Playwright's actionability check waits for.
   await page.locator(`.party-row[data-member="${hurt.id}"]`).dispatchEvent("click");
+  // A frame, so the HUD measures the range to them.
+  await stepper.steps(1);
+  const states = (await readHud(page)).states;
   const fits = hurt.self ? ON_SELF : ON_OTHER;
-  for (const heal of heals.filter((h) => fits.has(h.rule))) {
-    await page.keyboard.press(`Digit${String(heal.slot)}`);
-    await stepper.steps(frames(250));
+  const ready = heals.filter((h) => fits.has(h.rule) && states[h.slot - 1]?.ready === true);
+  const heal = ready.find((h) => states[h.slot - 1]?.far !== true);
+  if (heal === undefined) {
+    return ready.length === 0 ? "no heal ready" : "hurt ally out of range";
+  }
+  await page.keyboard.press(`Digit${String(heal.slot)}`);
+  if (!(await castOut(page, stepper, heal.slot, castSeconds(heal.id)))) {
+    return "no cast started";
   }
   return hurt.self ? "healed self" : "healed an ally";
+}
+
+/**
+ * Get hurt on purpose (#4646), so a heal has someone in range: walk
+ * `into` a harmful zone, stand there until your own health is at most
+ * `below` percent, then walk `back` out. Says how it went, for the log.
+ *
+ * @param {import("@playwright/test").Page} page
+ * @param {Steps} stepper
+ * @param {{ into: { x: number, y: number }, back: { x: number, y: number } }} way
+ * @param {number} below  percent
+ * @param {number} limitMs  for each of the three legs
+ * @param {number} [deadline]  `Date.now()` value after which it gives up
+ */
+export async function hurtSelf(page, stepper, way, below, limitMs, deadline) {
+  /** @param {{ x: number, y: number }} to */
+  const at = (to) => (/** @type {Awaited<ReturnType<typeof captureState>>} */ state) =>
+    state.position !== null && Math.hypot(state.position.x - to.x, state.position.y - to.y) < 30;
+  const health = async () =>
+    (await readHud(page)).members.find((member) => member.self)?.health ?? 100;
+  const hurt = async () => (await health()) <= below;
+  if (
+    !(await walkTo(page, stepper, way.into, at(way.into), limitMs, deadline)) &&
+    !(await hurt())
+  ) {
+    return "never reached the zone";
+  }
+  const from = stepper.seconds();
+  while (!(await hurt()) && (stepper.seconds() - from) * 1000 < limitMs && !passed(deadline)) {
+    await stepper.steps(frames(250));
+  }
+  await walkTo(page, stepper, way.back, at(way.back), limitMs, deadline);
+  return `hurt to ${String(await health())} %`;
 }
 
 /**
@@ -319,4 +448,36 @@ export function scrollSteps(distance, ms, stepMs) {
     { length: count },
     (_, i) => Math.floor((total * (i + 1)) / count) - Math.floor((total * i) / count),
   );
+}
+
+/**
+ * Whether a body `radius` wide walks straight from `from` to `to` without
+ * touching a `blocked` spot (#4646): `walkTo` walks straight, so a wall
+ * on the line stops it for good. Tests the line and its two edges every
+ * `radius / 2`.
+ *
+ * @param {{ x: number, y: number }} from
+ * @param {{ x: number, y: number }} to
+ * @param {(point: { x: number, y: number }) => boolean} blocked
+ * @param {number} radius
+ */
+export function clearWay(from, to, blocked, radius) {
+  const length = Math.hypot(to.x - from.x, to.y - from.y);
+  if (length === 0) {
+    return !blocked(from);
+  }
+  const side = { x: (-(to.y - from.y) / length) * radius, y: ((to.x - from.x) / length) * radius };
+  const count = Math.ceil(length / (radius / 2));
+  for (let i = 0; i <= count; i++) {
+    const at = {
+      x: from.x + ((to.x - from.x) * i) / count,
+      y: from.y + ((to.y - from.y) * i) / count,
+    };
+    for (const offset of [0, 1, -1]) {
+      if (blocked({ x: at.x + side.x * offset, y: at.y + side.y * offset })) {
+        return false;
+      }
+    }
+  }
+  return true;
 }

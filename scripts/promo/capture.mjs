@@ -32,14 +32,18 @@ import {
   STARTER_BUILDS,
   encodeTemplateCode,
   getSkill,
+  pointInPolygon,
 } from "../../packages/game-core/dist/index.js";
 import {
   advance,
   captureState,
-  cycleSkills,
+  castOne,
+  clearWay,
+  damageSkill,
   describeTry,
   healHurt,
   healTarget,
+  hurtSelf,
   readHud,
   scrollSteps,
   waitEvent,
@@ -84,6 +88,12 @@ const CLIMB_SPEED = 170;
 const CLIMB_MS = 6000;
 /** A shot is tried this often before the run fails (#3982). */
 const SCENE_TRIES = 5;
+/**
+ * A drawn bar that cannot make an action shot is redrawn without costing
+ * one of its tries, this often before the run fails (#4646): drawing a
+ * build is cheap next to a try.
+ */
+const BAR_DRAWS = 12;
 /** @typedef {{ id: string, opener: { kind: string, plate?: { x: number, y: number } } }} GateDef */
 /** @type {unknown} */
 const towerMap = JSON.parse(
@@ -140,14 +150,18 @@ const CASTER_SEAT = (labels) => labels.findIndex((label) => /Elementalist|\(E\/|
  * @param {string[]} labels
  */
 const HEALER_SEAT = (labels) => labels.findLastIndex((label) => /Monk|\(Mo\/|\/Mo\)/.test(label));
-/** The wall time one try of a scene may take: 35 s of match time is about 7 min at 12x on a slow runner. */
+/**
+ * The wall time one try of a scene may take once its match is live: 35 s of
+ * match time is about 7 min at 12x on a slow runner. Setup before that (a
+ * draw, the lobby, loading) does not count against it (#4646).
+ */
 const TRY_WALL_MS = 8 * 60_000;
-/** The wall time all tries of one scene may take together. */
+/** The wall time all tries of one scene may take together, setup included. */
 const SCENE_WALL_MS = 35 * 60_000;
 /**
- * The wall deadlines of a scene's tries: `next(tries)` is the deadline of the
- * coming try, and throws once the scene's budget is spent; `next.end` is
- * that budget's end.
+ * A scene's wall budget: `next(tries)` throws once it is spent, before a try
+ * starts; `next.deadline()` is the deadline of a try whose match just went
+ * live; `next.end` is the budget's end.
  *
  * @param {string} id
  */
@@ -157,9 +171,9 @@ function sceneBudget(id) {
     if (Date.now() >= end) {
       throw new Error(`${id}: out of time after ${String(tries)} tries`);
     }
-    return Math.min(Date.now() + TRY_WALL_MS, end);
   };
-  return Object.assign(next, { end });
+  const deadline = () => Math.min(Date.now() + TRY_WALL_MS, end);
+  return Object.assign(next, { deadline, end });
 }
 /** The longest an action shot waits for its event, ms. */
 const ACTION_MS = 35_000;
@@ -173,30 +187,137 @@ const ACTION_MS = 35_000;
 function healRule(skillId) {
   return healTarget(getSkill(skillId));
 }
+/**
+ * Whether a skill damages its target on every use (#4646).
+ *
+ * @param {string} skillId
+ */
+const damages = (skillId) => damageSkill(getSkill(skillId));
+/** @param {string} skillId */
+const castSeconds = (skillId) => getSkill(skillId)?.activationSeconds ?? 0;
 /** @typedef {import("./actions.mjs").Steps} Steps */
 /** @type {(page: import("@playwright/test").Page, stepper: Steps) => Promise<string>} */
-const castAll = async (page, stepper) => {
-  await cycleSkills(page, stepper);
-  return "cast all";
+const castAhead = async (page, stepper) => {
+  await advance(page, stepper, 1500);
+  return castOne(page, stepper, damages, castSeconds, true);
 };
+/** @type {unknown} */
+const pitsMap = JSON.parse(
+  fs.readFileSync(
+    path.join(
+      import.meta.dirname,
+      "..",
+      "..",
+      "packages",
+      "game-maps",
+      "maps",
+      "ember-pits",
+      "map.json",
+    ),
+    "utf8",
+  ),
+);
+/** Ember Pits' lava (#4646): the heal shot's healer burns in it, so they have themselves to heal. */
+const MOLTEN =
+  /** @type {{ zones: { kind: string, area: { points?: { x: number, y: number }[] } }[] }} */ (
+    pitsMap
+  ).zones.flatMap((zone) => (zone.kind === "molten" && zone.area.points ? [zone.area.points] : []));
+/** Ember Pits' ground-level walls, as polygons: `walkTo` walks straight, and one on the way stops it. */
+const PIT_WALLS =
+  /** @type {{ walls: ({ kind: "rect", x: number, y: number, width: number, height: number, layer: number } | { kind: "polygon", points: { x: number, y: number }[], layer: number })[] }} */ (
+    pitsMap
+  ).walls.flatMap((wall) =>
+    wall.layer !== 1
+      ? []
+      : wall.kind === "polygon"
+        ? [wall.points]
+        : [
+            [
+              { x: wall.x, y: wall.y },
+              { x: wall.x + wall.width, y: wall.y },
+              { x: wall.x + wall.width, y: wall.y + wall.height },
+              { x: wall.x, y: wall.y + wall.height },
+            ],
+          ],
+  );
+/** Half a body's width and some, world units: how far a walk keeps off a wall. */
+const BODY_CLEARANCE = 30;
+/** How far inside the lava's edge the healer stands, world units. */
+const MOLTEN_DEPTH = 50;
 /**
- * The action shots: the map, the seat taken, what the player presses
- * between waits (it says what it did, for the try's log), the event
- * that starts each, and whether the seat's bar can make it at all.
- * @type {Record<string, { map: string, stair?: string, seat: typeof CASTER_SEAT, play: typeof castAll, wanted: (event: Combat) => boolean, can: (bar: string[]) => boolean }>}
+ * Into the lava nearest `from` that a straight walk reaches with no wall in
+ * the way, a little past its edge, and back out just past that edge: a
+ * walk back to `from` would spend the try's wall time on nothing.
+ *
+ * @param {{ x: number, y: number }} from
+ */
+function lavaWay(from) {
+  let best = { into: from, back: from, distance: Number.POSITIVE_INFINITY };
+  for (const points of MOLTEN) {
+    const centre = {
+      x: points.reduce((sum, q) => sum + q.x, 0) / points.length,
+      y: points.reduce((sum, q) => sum + q.y, 0) / points.length,
+    };
+    for (const edge of points) {
+      const length = Math.hypot(centre.x - edge.x, centre.y - edge.y);
+      const into = {
+        x: edge.x + ((centre.x - edge.x) * MOLTEN_DEPTH) / length,
+        y: edge.y + ((centre.y - edge.y) * MOLTEN_DEPTH) / length,
+      };
+      const back = {
+        x: edge.x - ((centre.x - edge.x) * MOLTEN_DEPTH) / length,
+        y: edge.y - ((centre.y - edge.y) * MOLTEN_DEPTH) / length,
+      };
+      const distance = Math.hypot(into.x - from.x, into.y - from.y);
+      if (
+        distance < best.distance &&
+        pointInPolygon(into, points) &&
+        !MOLTEN.some((lava) => pointInPolygon(back, lava)) &&
+        clearWay(
+          from,
+          into,
+          (point) => PIT_WALLS.some((wall) => pointInPolygon(point, wall)),
+          BODY_CLEARANCE,
+        )
+      ) {
+        best = { into, back, distance };
+      }
+    }
+  }
+  return { into: best.into, back: best.back };
+}
+/**
+ * The healer's health in the lava before they step out, percent: any hurt
+ * is a heal to show, and a slow runner's try has no wall time to burn more.
+ */
+const HURT_BELOW = 95;
+/**
+ * The action shots: the map, the seat taken, what the player does before
+ * the waits (`prepare`) and presses between them (each says what it did,
+ * for the try's log), the event that starts each, and whether the seat's
+ * bar can make it at all.
+ * @type {Record<string, { map: string, stair?: string, seat: typeof CASTER_SEAT, prepare?: (page: import("@playwright/test").Page, stepper: Steps, deadline: number) => Promise<string>, play: typeof castAhead, wanted: (event: Combat) => boolean, can: (bar: string[]) => boolean }>}
  */
 const ACTIONS = {
   cast: {
     map: "arena-canyon",
     seat: CASTER_SEAT,
-    play: castAll,
+    play: castAhead,
     wanted: (e) => e.own && e.kind === "damage" && e.skillId !== "",
-    can: () => true,
+    can: (bar) => bar.some(damages),
   },
   heal: {
     map: "ember-pits",
     seat: HEALER_SEAT,
-    play: (page, stepper) => healHurt(page, stepper, healRule),
+    // Early on nobody is hurt: the healer burns in the lava first, so they
+    // have themselves to heal, always in range.
+    prepare: async (page, stepper, deadline) => {
+      const from = (await captureState(page)).position;
+      return from === null
+        ? "no position"
+        : hurtSelf(page, stepper, lavaWay(from), HURT_BELOW, ACTION_MS, deadline);
+    },
+    play: (page, stepper) => healHurt(page, stepper, healRule, castSeconds),
     wanted: (e) => e.own && e.kind === "heal" && e.skillId !== "",
     // A drawn bar may hold no heal that lands: no wait would show one.
     can: (bar) => bar.some((skillId) => healRule(skillId) !== undefined),
@@ -204,10 +325,11 @@ const ACTIONS = {
   ramp: {
     map: "broken-tower",
     seat: CASTER_SEAT,
-    play: castAll,
+    // From the terrace only: a far foe is waited for, never walked down to.
+    play: (page, stepper) => castOne(page, stepper, damages, castSeconds, false),
     // The point of the shot is the layers: only a hit from layer 2 counts.
     wanted: (e) => e.own && e.kind === "damage" && e.layer === 2,
-    can: () => true,
+    can: (bar) => bar.some(damages),
     // Up this stair onto the hill terrace; the human is team 0, who spawns at its west end.
     stair: "hill-south-west-stair",
   },
@@ -937,8 +1059,20 @@ async function waitLiveStepped(page, stepper) {
 async function actionScene(browser, url, name, shot) {
   const id = `act-${name}`;
   const budget = sceneBudget(id);
+  let draws = 0;
   for (let attempt = 1; attempt <= SCENE_TRIES; attempt += 1) {
-    const deadline = budget(attempt - 1);
+    budget(attempt - 1);
+    // A seat or a bar that cannot make the shot is a redraw, not a try.
+    const redraw = async (/** @type {string} */ why) => {
+      draws += 1;
+      console.error(`${id} draw ${String(draws)}: ${why}`);
+      await scene.context.close();
+      fs.rmSync(scene.dir, { recursive: true, force: true });
+      if (draws >= BAR_DRAWS) {
+        throw new Error(`${id}: no seat with a bar for it in ${String(BAR_DRAWS)} draws`);
+      }
+      attempt -= 1;
+    };
     const scene = await openScene(browser, id, url, "stepped");
     const frame = stepper(scene.page);
     scene.stepper = frame;
@@ -948,14 +1082,13 @@ async function actionScene(browser, url, name, shot) {
       if (!(error instanceof NoSeatError)) {
         throw error;
       }
-      console.error(`${id} try ${String(attempt)}: ${error.message}`);
-      await scene.context.close();
-      fs.rmSync(scene.dir, { recursive: true, force: true });
+      await redraw(error.message);
       continue;
     }
     scene.marks.matchStart = scene.now();
     step = id;
     await waitLiveStepped(scene.page, frame);
+    const deadline = budget.deadline();
     await scene.page.mouse.move(960, 540);
     // Closer, so the bodies are more than a smudge.
     await scene.page.mouse.wheel(0, -500);
@@ -965,9 +1098,7 @@ async function actionScene(browser, url, name, shot) {
       `${id} try ${String(attempt)}: bar ${JSON.stringify(bar)}, heals ${JSON.stringify(heals)}`,
     );
     if (!shot.can(bar)) {
-      console.error(`${id} try ${String(attempt)}: the bar cannot make the shot`);
-      await scene.context.close();
-      fs.rmSync(scene.dir, { recursive: true, force: true });
+      await redraw("the bar cannot make the shot");
       continue;
     }
     if (shot.stair !== undefined) {
@@ -991,6 +1122,11 @@ async function actionScene(browser, url, name, shot) {
         continue;
       }
     }
+    if (shot.prepare !== undefined) {
+      console.log(
+        `${id} try ${String(attempt)}: ${await shot.prepare(scene.page, frame, deadline)}`,
+      );
+    }
     /** @type {Record<string, number>} */
     const played = {};
     const hit = await waitEvent(
@@ -999,7 +1135,6 @@ async function actionScene(browser, url, name, shot) {
       shot.wanted,
       ACTION_MS,
       async () => {
-        await advance(scene.page, frame, 1500);
         const did = await shot.play(scene.page, frame);
         played[did] = (played[did] ?? 0) + 1;
       },
@@ -1038,7 +1173,7 @@ async function gateScene(browser, url) {
   const id = "act-gate";
   const budget = sceneBudget(id);
   for (let attempt = 1; attempt <= SCENE_TRIES; attempt += 1) {
-    const deadline = budget(attempt - 1);
+    budget(attempt - 1);
     const scene = await openScene(browser, id, url, "stepped");
     const frame = stepper(scene.page);
     scene.stepper = frame;
@@ -1046,6 +1181,7 @@ async function gateScene(browser, url) {
     scene.marks.matchStart = scene.now();
     step = id;
     await waitLiveStepped(scene.page, frame);
+    const deadline = budget.deadline();
     const start = (await captureState(scene.page)).position;
     const plates = TOWER_GATES.flatMap((gate, index) =>
       gate.opener.kind === "plate" && gate.opener.plate !== undefined
