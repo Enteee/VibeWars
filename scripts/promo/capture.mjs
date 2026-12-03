@@ -242,12 +242,13 @@ const BODY_CLEARANCE = 30;
 const MOLTEN_DEPTH = 50;
 /**
  * Into the lava nearest `from` that a straight walk reaches with no wall in
- * the way, a little past its edge, and back to `from`.
+ * the way, a little past its edge, and back out just past that edge: a
+ * walk back to `from` would spend the try's wall time on nothing.
  *
  * @param {{ x: number, y: number }} from
  */
 function lavaWay(from) {
-  let best = { into: from, distance: Number.POSITIVE_INFINITY };
+  let best = { into: from, back: from, distance: Number.POSITIVE_INFINITY };
   for (const points of MOLTEN) {
     const centre = {
       x: points.reduce((sum, q) => sum + q.x, 0) / points.length,
@@ -259,10 +260,15 @@ function lavaWay(from) {
         x: edge.x + ((centre.x - edge.x) * MOLTEN_DEPTH) / length,
         y: edge.y + ((centre.y - edge.y) * MOLTEN_DEPTH) / length,
       };
+      const back = {
+        x: edge.x - ((centre.x - edge.x) * MOLTEN_DEPTH) / length,
+        y: edge.y - ((centre.y - edge.y) * MOLTEN_DEPTH) / length,
+      };
       const distance = Math.hypot(into.x - from.x, into.y - from.y);
       if (
         distance < best.distance &&
         pointInPolygon(into, points) &&
+        !MOLTEN.some((lava) => pointInPolygon(back, lava)) &&
         clearWay(
           from,
           into,
@@ -270,14 +276,17 @@ function lavaWay(from) {
           BODY_CLEARANCE,
         )
       ) {
-        best = { into, distance };
+        best = { into, back, distance };
       }
     }
   }
-  return { into: best.into, back: from };
+  return { into: best.into, back: best.back };
 }
-/** The healer's health in the lava before they step out, percent. */
-const HURT_BELOW = 85;
+/**
+ * The healer's health in the lava before they step out, percent: any hurt
+ * is a heal to show, and a slow runner's try has no wall time to burn more.
+ */
+const HURT_BELOW = 95;
 /**
  * The action shots: the map, the seat taken, what the player does before
  * the waits (`prepare`) and presses between them (each says what it did,
