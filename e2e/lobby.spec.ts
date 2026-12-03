@@ -470,7 +470,7 @@ test("the host starts a match and both players enter the arena", async ({ browse
   }
 });
 
-test("a lobby match shows the score, the clock and both fighters", async ({ browser }) => {
+test("a lobby match shows the clock and both fighters", async ({ browser }) => {
   // The scoreboard was blank for a long time: the host tracked score and
   // clock, the HUD could draw them, and the two were never connected.
   const { context, pages } = await openPeers(browser, 2);
@@ -481,11 +481,8 @@ test("a lobby match shows the score, the clock and both fighters", async ({ brow
     await expect(host.locator("#viewport canvas:not(.compass)")).toBeVisible();
 
     const scoreboard = host.locator(".hud-scoreboard");
-    // The living on each side (#881).
-    await expect(scoreboard).toContainText("1 v 1");
-
-    // The clock advances.
-    await expect(scoreboard).toContainText(/\d+:\d\d/);
+    // An Annihilation bar is the clock alone (#4630), and it advances.
+    await expect(scoreboard).toHaveText(/^\d+:\d\d$/);
     const firstReading = (await scoreboard.textContent()) ?? "";
     await expect(scoreboard).not.toHaveText(firstReading, { timeout: 5000 });
 
