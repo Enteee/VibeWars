@@ -868,23 +868,33 @@ for (const phone of [
           const fourAndEllipsis = probe.getBoundingClientRect().width;
           probe.remove();
           const box = name.getBoundingClientRect();
-          const clear = [pips, marks].every((other) => {
-            const { left, right } = other.getBoundingClientRect();
-            return right <= box.left + 0.5 || left >= box.right - 0.5;
-          });
+          const others = [pips, marks].map((other) => other.getBoundingClientRect());
+          const clear = others.every(
+            ({ left, right }) => right <= box.left + 0.5 || left >= box.right - 0.5,
+          );
+          const spans = [box, ...others]
+            .map(({ left, right }) => `${left.toFixed(1)}..${right.toFixed(1)}`)
+            .join(", ");
           const chip = row.querySelector<HTMLElement>(".party-row-bot");
           const chipShown = chip !== null && chip.getBoundingClientRect().width > 0;
-          return { name: name.textContent, width: box.width, fourAndEllipsis, clear, chipShown };
+          return {
+            name: name.textContent,
+            width: box.width,
+            fourAndEllipsis,
+            clear,
+            spans,
+            chipShown,
+          };
         }),
       );
       for (const row of measured) {
         expect(row, "a party row has a name, arrows and marks").toBeDefined();
         if (row === undefined) continue;
-        const { name, width, fourAndEllipsis, clear, chipShown } = row;
+        const { name, width, fourAndEllipsis, clear, spans, chipShown } = row;
         expect(width, `${name} is ${String(width)} px wide`).toBeGreaterThanOrEqual(
           Math.floor(fourAndEllipsis),
         );
-        expect(clear, `arrows or marks cover ${name}`).toBe(true);
+        expect(clear, `arrows or marks cover ${name} (name, arrows, marks: ${spans})`).toBe(true);
         expect(chipShown, `${name} shows the bot chip`).toBe(false);
       }
     });
