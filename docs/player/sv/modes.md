@@ -366,8 +366,8 @@ till lobbyn, och sparar du din föreslagna build föreslås den igen som den är
 lådan. Bara dina lagbuilds av den
 storleken och utan problem listas; lådan säger hur många av andra
 storlekar den utelämnar. Vem som helst får rösta på ett av sin
-sidas förslag, sitt eget inräknat, eller på **Slumpat förvalt lag**, alltid
-det sista kortet, även när ingen har föreslagit något. Varje förslag är ett kort
+sidas förslag, sitt eget inräknat, eller på kortet **Slump**, alltid
+det sista, även när ingen har föreslagit något. Varje förslag är ett kort
 som visar varje medlem med sina vapen, med sina förmågor, och initialerna
 för dem som röstat på det: klicka på ett kort för att rösta, eller på ett
 annat för att ändra din röst; en röst kan inte tas tillbaka. Inget föreslås åt dig: menyn bara
@@ -375,7 +375,7 @@ skapar och ändrar lagbuilds. Ett nytt förslag ersätter ditt gamla, och
 rösterna på det går tillbaka till noll. Flest röster vinner. Vid lika
 avgör kaptenens röst: värden på värdens sida, den som gick med
 först på den andra. Annars väljs ett av de lika slumpmässigt. Vinner
-Slumpat förvalt lag, eller har sidan ingen spelare, spelar sidan ett slumpat förvalt lag av sin storlek, den
+kortet Slump, eller har sidan ingen spelare, spelar sidan ett slumpat förvalt lag av sin storlek, den
 sort Lagbyggare ger dig från början; en sida på en spelar en slumpad
 startbuild. En köad grupp vars lagplan inte godtas (en plats saknas, en
 otillåten build) spelar också ett slumpat förvalt lag, och får veta det

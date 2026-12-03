@@ -346,8 +346,8 @@ sementara kursimu tetap kamu pegang: Simpan atau Kembali membawamu kembali ke lo
 build yang kamu usulkan akan mengusulkannya lagi seperti sekarang. Esc menutup laci itu. Hanya Build Tim-mu dengan ukuran itu dan
 tanpa masalah yang ditampilkan; laci itu menyebutkan berapa banyak build ukuran lain yang
 tidak ditampilkan. Siapa pun boleh memberi suara untuk salah satu usulan
-sisinya, termasuk usulannya sendiri, atau untuk **Tim preset acak**,
-selalu kartu terakhir, bahkan saat tak ada yang mengusulkan. Setiap usulan adalah kartu
+sisinya, termasuk usulannya sendiri, atau untuk kartu **Acak**,
+selalu yang terakhir, bahkan saat tak ada yang mengusulkan. Setiap usulan adalah kartu
 yang menampilkan setiap anggota memegang senjatanya, dengan skill-skillnya, dan
 inisial siapa saja yang memilihnya: klik kartu untuk memberi suara, atau kartu lain untuk
 mengubah suaramu; suara tidak bisa ditarik kembali. Tak ada yang diusulkan untukmu: menu hanya
@@ -355,7 +355,7 @@ membuat dan mengedit Build Tim. Usulan baru menggantikan usulan lamamu, dan
 suara untuknya kembali nol. Suara terbanyak menang. Kalau seri, suara
 kapten yang menentukan: host di sisi host, yang paling awal
 bergabung di sisi lain. Selain itu, satu dari yang seri dipilih secara acak.
-Kalau Tim preset acak menang, atau sisi itu tak punya pemain, sisi itu memainkan tim preset acak seukurannya, jenis
+Kalau kartu Acak menang, atau sisi itu tak punya pemain, sisi itu memainkan tim preset acak seukurannya, jenis
 yang diberikan Pembuat Tim di awal; sisi berisi satu orang memainkan build awal
 acak. Party yang mengantre dan rencana timnya tidak diterima (kursi kosong, build
 ilegal) juga memainkan tim preset acak, dan diberi tahu soal itu saat

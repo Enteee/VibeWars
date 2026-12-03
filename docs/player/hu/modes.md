@@ -398,8 +398,8 @@ visszavisz a lobbiba, és a javasolt buildod mentése újra javasolja
 olyannak, amilyen most. Az Esc bezárja a fiókot. Csak
 az ilyen méretű, probléma nélküli Csapatbuildjeid szerepelnek; a fiók
 kiírja, hány más méretűt hagy ki. Bárki szavazhat az oldala
-javaslatainak egyikére, a sajátját is beleértve, vagy a **Véletlen előre
-megadott csapat** lehetőségre, amely mindig az utolsó kártya, akkor is,
+javaslatainak egyikére, a sajátját is beleértve, vagy a **Véletlen**
+kártyára, amely mindig az utolsó, akkor is,
 ha senki sem javasolt semmit. Minden javaslat egy
 kártya, amely minden tagot a fegyvereivel a kezében mutat, a
 készségeivel, és azok monogramjával, akik rá szavaztak: kattints egy
@@ -410,7 +410,7 @@ javaslat lecseréli a régit, és a rá leadott szavazatok nullára állnak.
 A legtöbb szavazat nyer. Döntetlennél a kapitány szavazata dönt: a
 házigazda oldalán a házigazda, a másikon az, aki a legkorábban
 csatlakozott. Különben a játék véletlenszerűen választ egyet az
-egyenlők közül. Ha a Véletlen előre megadott csapat nyer, vagy az
+egyenlők közül. Ha a Véletlen kártya nyer, vagy az
 oldalnak nincs játékosa, az oldal egy véletlen előre
 beállított, a méretének megfelelő csapattal játszik, olyannal, amilyennel
 a Csapatszerkesztő is indít; az egyfős oldal egy véletlen kezdőbuilddel

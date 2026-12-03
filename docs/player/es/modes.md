@@ -354,7 +354,7 @@ Creador de equipos sin que pierdas tu sitio: Guardar o Atrás te devuelve a la s
 que propusiste la vuelve a proponer tal como está ahora. Esc cierra el panel. Solo aparecen tus builds de equipo de ese tamaño y sin
 problemas; el panel indica cuántas de otros tamaños deja fuera. Cualquiera puede
 votar una de las propuestas de su bando, incluida la suya, o
-**Equipo predefinido al azar**, siempre la última carta, aunque nadie haya
+la carta **Aleatorio**, siempre la última, aunque nadie haya
 propuesto nada. Cada propuesta es una
 carta que muestra a cada miembro con sus armas, con sus habilidades, y las iniciales
 de quien la votó: haz clic en una carta para votar, o en otra para cambiar tu voto; no puedes retirarlo.
@@ -362,7 +362,7 @@ Nada se propone por ti: el menú solo crea y edita builds de equipo. Una propues
 nueva sustituye a la anterior, y sus votos vuelven a cero. Gana la más votada. En
 caso de empate decide el voto del capitán: el anfitrión en su bando, y el primero
 en entrar en el otro. Si no, se elige al azar una de las empatadas. Si gana
-Equipo predefinido al azar, o el bando no tiene jugadores, el bando juega un equipo predefinido al azar de su tamaño, del tipo con
+la carta Aleatorio, o el bando no tiene jugadores, el bando juega un equipo predefinido al azar de su tamaño, del tipo con
 el que te hace empezar Creador de equipos; un bando de uno juega una build inicial
 aleatoria. Un grupo en cola cuyo plan de equipo no se acepta (falta un asiento, una
 build ilegal) también juega un equipo predefinido al azar, y se le avisa al abrirse

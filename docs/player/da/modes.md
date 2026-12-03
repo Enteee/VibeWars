@@ -375,7 +375,7 @@ dit foreslåede build, foreslås det igen, som det er nu. Esc lukker
 skuffen. Kun dine Holdbuilds af den størrelse og uden
 problemer vises; skuffen siger, hvor mange af andre størrelser den
 udelader. Alle kan stemme på et af deres sides forslag, også deres eget,
-eller på **Tilfældigt forvalgt hold**, altid det sidste kort, også når ingen
+eller på kortet **Tilfældig**, altid det sidste, også når ingen
 har foreslået noget.
 Hvert forslag er et kort, der viser hvert medlem med sine våben, med sine
 evner, og initialerne på dem, der stemte på det: klik på et kort for at
@@ -384,8 +384,8 @@ trækkes tilbage. Intet foreslås for dig: menuen laver og retter kun
 Holdbuilds. Et nyt forslag erstatter dit gamle, og stemmerne på det går
 tilbage til ingen. Flest stemmer vinder. Ved stemmelighed afgør
 kaptajnens stemme: værten på værtens side, den første, der deltog, på den
-anden. Ellers vælges et tilfældigt blandt de lige. Vinder Tilfældigt
-forvalgt hold, eller har siden ingen spiller, spiller siden et tilfældigt forudindstillet hold af sin størrelse, af den
+anden. Ellers vælges et tilfældigt blandt de lige. Vinder kortet
+Tilfældig, eller har siden ingen spiller, spiller siden et tilfældigt forudindstillet hold af sin størrelse, af den
 slags, Holdeditoren giver dig at starte med; en side på én spiller et
 tilfældigt startbuild. En gruppe i kø, hvis holdplan ikke accepteres (en
 manglende plads, et ulovligt build), spiller også et tilfældigt

@@ -363,15 +363,15 @@ Equipes enquanto você mantém seu lugar: Salvar ou Voltar leva você de volta �
 você propôs a propõe de novo como está agora. Esc fecha a gaveta. Só aparecem suas Builds de Equipe
 desse tamanho e sem problemas; a gaveta diz quantas de outros tamanhos
 ficaram de fora. Qualquer pessoa pode votar em uma das propostas do seu
-lado, inclusive a própria, ou em **Equipe predefinida aleatória**, sempre o
-último cartão, mesmo quando ninguém propôs nada. Cada proposta é um cartão que mostra cada
+lado, inclusive a própria, ou no cartão **Aleatória**, sempre o
+último, mesmo quando ninguém propôs nada. Cada proposta é um cartão que mostra cada
 membro segurando as armas, com as habilidades e as iniciais de quem votou
 nela: clique em um cartão para votar, ou em outro para mudar seu
 voto; não é possível retirá-lo. Ninguém propõe nada em seu lugar: o menu só cria e edita Builds de Equipe.
 Uma proposta nova substitui a anterior, e os votos nela voltam a zero.
 Vence quem tiver mais votos. Em um empate, decide o voto do capitão: o
 host no lado do host, o primeiro a entrar no outro. Fora isso, uma das
-empatadas é sorteada. Se Equipe predefinida aleatória vencer, ou se o lado
+empatadas é sorteada. Se o cartão Aleatória vencer, ou se o lado
 não tiver jogador, o lado joga uma equipe predefinida
 aleatória do seu tamanho, do tipo que o Criador de Equipes dá no início;
 um lado de um só joga uma build inicial aleatória. Um grupo na fila cujo

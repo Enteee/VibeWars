@@ -349,8 +349,8 @@ zadržavaš svoje mjesto: Spremi ili Natrag vraća te u sobu, a spremanje tvog p
 sastava ponovno ga predlaže onakvog kakav je sada. Esc zatvara ladicu. Navedeni su samo tvoji timski sastavi te veličine i
 bez problema; ladica kaže koliko ih je drugih veličina
 izostavila. Svatko može glasati za jedan od prijedloga
-svoje strane, uključujući vlastiti, ili za **Nasumični unaprijed složeni tim**,
-uvijek zadnju karticu, čak i kad nitko ništa nije predložio. Svaki je prijedlog kartica
+svoje strane, uključujući vlastiti, ili za karticu **Nasumično**,
+uvijek zadnju, čak i kad nitko ništa nije predložio. Svaki je prijedlog kartica
 koja prikazuje svakog člana s njegovim oružjem, s njegovim vještinama, i
 inicijale onih koji su glasali za njega: klikni karticu da glasaš ili drugu da
 promijeniš glas; glas se ne može povući. Ništa se ne predlaže umjesto tebe: izbornik samo
@@ -358,7 +358,7 @@ stvara i uređuje timske sastave. Novi prijedlog zamjenjuje tvoj stari, a
 glasovi za njega vraćaju se na nulu. Pobjeđuje najviše glasova. Pri izjednačenju odlučuje
 glas kapetana: domaćin na domaćinovoj strani, a na drugoj onaj koji je
 najranije ušao. Inače se jedan od izjednačenih bira nasumično.
-Ako pobijedi Nasumični unaprijed složeni tim ili strana nema nijednog igrača, strana igra nasumični unaprijed zadani tim svoje veličine,
+Ako pobijedi kartica Nasumično ili strana nema nijednog igrača, strana igra nasumični unaprijed zadani tim svoje veličine,
 one vrste s kojom te počinje Uređivač timova; strana od jednog igra nasumični početni
 sastav. Grupa u redu čiji timski plan nije prihvaćen (nedostaje mjesto,
 nedopušten sastav) također igra nasumični unaprijed zadani tim i o tome dobiva obavijest pri

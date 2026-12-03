@@ -371,8 +371,8 @@ Kaydet veya Geri seni lobiye döndürür, önerdiğin dizilimi kaydetmek de
 onu şimdiki hâliyle yeniden önerir. Esc çekmeceyi kapatır. Yalnızca o boyuttaki ve sorunsuz
 Takım Dizilimlerin listelenir; çekmece diğer boyutlardan kaçını dışarıda
 bıraktığını söyler. Herkes kendi tarafının önerilerinden birine, kendi
-önerisi dahil, ya da kimse önermemiş olsa bile hep son kart olan
-**Rastgele hazır takım**'a oy verebilir. Her öneri, her üyeyi silahlarını tutarken,
+önerisi dahil, ya da kimse önermemiş olsa bile hep sonda olan
+**Rastgele** kartına oy verebilir. Her öneri, her üyeyi silahlarını tutarken,
 becerileriyle birlikte ve ona oy verenlerin baş harfleriyle gösteren bir
 karttır: oy vermek için bir karta, oyunu değiştirmek için başka birine
 tıkla; oy geri alınamaz. Senin için hiçbir şey önerilmez: menü yalnızca
@@ -380,7 +380,7 @@ Takım Dizilimleri yapar ve düzenler. Yeni bir öneri eskisinin yerini
 alır ve ona verilen oylar sıfırlanır. En çok oy kazanır. Eşitlikte
 kaptanın oyu belirler: kurucunun tarafında kurucu, diğer tarafta en
 erken katılan. Aksi hâlde eşit olanlardan biri rastgele seçilir.
-Rastgele hazır takım kazanırsa ya da tarafta hiç oyuncu yoksa taraf, Takım Oluşturucu'nun seni başlattığı türden, kendi
+Rastgele kartı kazanırsa ya da tarafta hiç oyuncu yoksa taraf, Takım Oluşturucu'nun seni başlattığı türden, kendi
 boyutunda rastgele hazır bir takım oynar; tek kişilik bir taraf rastgele
 bir başlangıç dizilimi oynar. Takım planı kabul edilmeyen (bir yer eksik,
 geçersiz bir dizilim) sıradaki bir grup da rastgele hazır bir takım

@@ -294,13 +294,13 @@ Speichern oder Zurück bringt dich in die Lobby zurück, und speicherst du deine
 vorgeschlagen. Esc schließt das Fenster.
 Nur deine Team-Builds dieser Größe und ohne Probleme werden gezeigt; das Fenster sagt, wie viele anderer Größen es
 weglässt. Jeder darf für einen der Vorschläge seiner Seite stimmen, auch den eigenen, oder für
-**Zufälliges vorgefertigtes Team**, immer die letzte Karte, auch wenn niemand etwas vorgeschlagen hat. Jeder Vorschlag ist eine Karte,
+die Karte **Zufall**, immer die letzte, auch wenn niemand etwas vorgeschlagen hat. Jeder Vorschlag ist eine Karte,
 die jedes Mitglied mit seinen Waffen zeigt, mit seinen Skills und den Initialen derer, die dafür gestimmt haben: Klick
 auf eine Karte, um zu stimmen, oder auf eine andere, um deine Stimme zu ändern; zurücknehmen kannst du sie nicht. Nichts wird für dich vorgeschlagen: Das
 Menü erstellt und bearbeitet nur Team-Builds. Ein neuer Vorschlag ersetzt deinen alten, und seine Stimmen gehen auf null
 zurück. Die meisten Stimmen gewinnen. Bei einem Gleichstand entscheidet die Stimme des Kapitäns: der Host auf der Seite des
 Hosts, auf der anderen der, der zuerst beigetreten ist. Sonst wird einer der Gleichstehenden zufällig gewählt.
-Gewinnt Zufälliges vorgefertigtes Team oder hat die Seite keinen Spieler, spielt die Seite ein zufälliges vorgefertigtes Team ihrer Größe, wie der Team-Editor dir eines zum Start gibt;
+Gewinnt die Karte Zufall oder hat die Seite keinen Spieler, spielt die Seite ein zufälliges vorgefertigtes Team ihrer Größe, wie der Team-Editor dir eines zum Start gibt;
 eine Ein-Spieler-Seite spielt einen zufälligen Start-Build. Eine wartende Gruppe, deren Teamplan nicht angenommen wird
 (ein fehlender Platz, ein ungültiger Build), spielt ebenfalls ein zufälliges vorgefertigtes Team und erfährt das beim
 Start des Matches. Jede Seite würfelt ihr eigenes, also können beide dasselbe spielen. Keine Seite sieht die Vorschläge,

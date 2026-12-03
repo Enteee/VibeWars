@@ -347,8 +347,8 @@ trong Tạo Đội trong khi bạn vẫn giữ chỗ của mình: Lưu hoặc Qu
 về sảnh, và lưu build bạn đã đề xuất sẽ đề xuất lại nó như hiện tại. Esc đóng
 ngăn kéo. Chỉ Build đội của bạn có cỡ đó và không có vấn đề mới được liệt kê; ngăn
 kéo cho biết nó bỏ qua bao nhiêu build cỡ khác. Ai cũng có thể bầu cho một
-trong các đề xuất của bên mình, kể cả đề xuất của chính mình, hoặc cho **Đội có sẵn ngẫu nhiên**, luôn là
-thẻ cuối cùng, kể cả khi không ai đề xuất. Mỗi đề xuất là
+trong các đề xuất của bên mình, kể cả đề xuất của chính mình, hoặc cho thẻ **Random**, luôn nằm
+cuối cùng, kể cả khi không ai đề xuất. Mỗi đề xuất là
 một thẻ hiển thị từng thành viên cầm vũ khí của mình, cùng kỹ năng, và chữ
 cái đầu tên của những người đã bầu cho nó: nhấn vào một thẻ để bầu, hoặc thẻ
 khác để đổi phiếu; phiếu không thể rút lại. Không có gì được đề xuất thay
@@ -356,7 +356,7 @@ bạn: menu chỉ tạo và sửa Build đội. Đề xuất mới thay thế đ
 và số phiếu của nó trở về không. Nhiều phiếu nhất sẽ thắng. Nếu hòa, phiếu
 của đội trưởng quyết định: chủ phòng ở bên của chủ phòng, người vào sớm nhất
 ở bên kia. Nếu không, một trong các đề xuất hòa được chọn ngẫu nhiên.
-Nếu Đội có sẵn ngẫu nhiên thắng, hoặc bên đó không có người chơi, bên đó chơi một đội có sẵn ngẫu nhiên đúng cỡ, loại đội mà
+Nếu thẻ Random thắng, hoặc bên đó không có người chơi, bên đó chơi một đội có sẵn ngẫu nhiên đúng cỡ, loại đội mà
 Tạo Đội cho bạn lúc đầu; bên chỉ có một người chơi một build khởi đầu ngẫu
 nhiên. Tổ đội xếp hàng có kế hoạch đội không được chấp nhận (thiếu một chỗ,
 một build không hợp lệ) cũng chơi một đội có sẵn ngẫu nhiên, và được báo khi
