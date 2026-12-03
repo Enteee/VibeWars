@@ -29,6 +29,7 @@ import "./ts-resolve.mjs";
 const { STACK_OUTLINE, stackLayers, stackSlices, stackTones } =
   await import("../../apps/web/src/render/sprite-stack.ts");
 const { WARRIOR_OUTFIT } = await import("../../apps/web/src/render/profession-outfits.ts");
+const { AVERAGE_BODY } = await import("../../apps/web/src/render/figure-body.ts");
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const outFile = join(root, "docs", "art", "profession-outfit-study.svg");
@@ -481,6 +482,7 @@ function figureSvg(x, y, r, facing, body, name, accentName) {
       facing,
       DEF_R,
       tonesFor(body, outfit, accent),
+      AVERAGE_BODY.height,
     );
     const f1 = (/** @type {number} */ n) => String(Math.round(n * 10) / 10);
     const d = (/** @type {{ points: Point[] }} */ l) =>
@@ -640,7 +642,7 @@ function gameShape(slices) {
 }
 const same =
   JSON.stringify(gameShape(outfitSlices(OUTFITS.warrior))) ===
-  JSON.stringify(stackSlices("stand", WARRIOR_OUTFIT, undefined));
+  JSON.stringify(stackSlices("stand", WARRIOR_OUTFIT, undefined, AVERAGE_BODY));
 console.log(`builder warrior equals stackSlices("stand"): ${String(same)}`);
 if (!same) {
   throw new Error("the study's warrior is no longer the game's stackSlices(\"stand\")");
