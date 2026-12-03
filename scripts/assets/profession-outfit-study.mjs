@@ -482,6 +482,7 @@ function figureSvg(x, y, r, facing, body, name, accentName) {
       facing,
       DEF_R,
       tonesFor(body, outfit, accent),
+      AVERAGE_BODY.height,
     );
     const f1 = (/** @type {number} */ n) => String(Math.round(n * 10) / 10);
     const d = (/** @type {{ points: Point[] }} */ l) =>
