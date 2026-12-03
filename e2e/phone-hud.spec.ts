@@ -837,26 +837,55 @@ for (const phone of [
     }
 
     // That narrow window still names everyone, bots included: four
-    // characters of each name before the ellipsis (#4649).
+    // characters of each name and its ellipsis, even beside ten arrows
+    // and a row of effect marks, which never cover it (#4649).
     test("shows four characters of every name", async ({ page }) => {
       await phoneMatch(page, phone, { size: 8, map: "ember-pits" }, true);
       await page.locator(".party-toggle").click();
-      const names = page.locator(".party-window .party-row-name");
-      await expect(names).toHaveCount(8);
-      const widths = await names.evaluateAll((elements) =>
-        elements.map((name) => {
+      const rows = page.locator(".party-window .party-row");
+      await expect(rows).toHaveCount(8);
+      // The worst a row shows in a match, set and measured in one task, so
+      // no frame repaints it in between.
+      const measured = await rows.evaluateAll((elements) =>
+        elements.map((row) => {
+          const name = row.querySelector<HTMLElement>(".party-row-name");
+          const pips = row.querySelector<HTMLElement>(".vital-pips");
+          const marks = row.querySelector<HTMLElement>(".effect-marks");
+          if (name === null || pips === null || marks === null) return undefined;
+          pips.hidden = false;
+          pips.textContent = "‹".repeat(10);
+          marks.replaceChildren(
+            ...["enchantment", "hex", "condition", "hex"].map((mark) => {
+              const node = document.createElement("span");
+              node.className = `effect-mark is-${mark}`;
+              return node;
+            }),
+          );
           const probe = document.body.appendChild(document.createElement("span"));
-          probe.style.cssText = "position:absolute;visibility:hidden;width:4ch";
+          probe.style.cssText = "position:absolute;visibility:hidden;white-space:pre";
           probe.style.font = getComputedStyle(name).font;
-          const fourCh = probe.getBoundingClientRect().width;
+          probe.textContent = `${name.textContent.slice(0, 4)}…`;
+          const fourAndEllipsis = probe.getBoundingClientRect().width;
           probe.remove();
-          return { name: name.textContent, width: name.clientWidth, fourCh };
+          const box = name.getBoundingClientRect();
+          const clear = [pips, marks].every((other) => {
+            const { left, right } = other.getBoundingClientRect();
+            return right <= box.left + 0.5 || left >= box.right - 0.5;
+          });
+          const chip = row.querySelector<HTMLElement>(".party-row-bot");
+          const chipShown = chip !== null && chip.getBoundingClientRect().width > 0;
+          return { name: name.textContent, width: box.width, fourAndEllipsis, clear, chipShown };
         }),
       );
-      for (const { name, width, fourCh } of widths) {
+      for (const row of measured) {
+        expect(row, "a party row has a name, arrows and marks").toBeDefined();
+        if (row === undefined) continue;
+        const { name, width, fourAndEllipsis, clear, chipShown } = row;
         expect(width, `${name} is ${String(width)} px wide`).toBeGreaterThanOrEqual(
-          Math.floor(fourCh),
+          Math.floor(fourAndEllipsis),
         );
+        expect(clear, `arrows or marks cover ${name}`).toBe(true);
+        expect(chipShown, `${name} shows the bot chip`).toBe(false);
       }
     });
   });

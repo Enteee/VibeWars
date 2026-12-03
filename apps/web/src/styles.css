@@ -8976,19 +8976,22 @@ button.skill-group-header > .skill-group-rank {
   }
 
   /* That narrow window still names everyone (#4649): a name keeps four
-     characters, the bot chip shrinks, and arrows clip before the name. */
+     characters and its ellipsis, and the arrows and effect marks clip
+     before it does. The bot chip goes: a bot's build name says it. */
+  .party-window .bar-overlay > .bar-who {
+    min-width: calc(1.2em + 5.5ch);
+  }
+
   .party-window .bar-who > .party-row-name {
-    min-width: 4ch;
+    min-width: 5.5ch;
   }
 
   .party-window .party-row-bot.bot-tag {
-    margin-inline-start: 0.15rem;
-    padding: 0 0.2rem;
-    font-size: 0.6rem;
-    letter-spacing: 0;
+    display: none;
   }
 
-  .party-window .bar-who > .effect-marks {
+  .party-window .bar-overlay > .vital-pips,
+  .party-window .bar-overlay > .effect-marks {
     flex-shrink: 1;
     min-width: 0;
     overflow: hidden;
