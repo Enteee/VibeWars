@@ -19,14 +19,13 @@ import type { Vec2 } from "@vibewars/game-core";
 
 /** World-unit height of the 16:9 view box per step (Q56): the same for every window. */
 export const VIEW_STEPS = [
-  { name: "Close", height: 640 },
-  { name: "Near", height: 860 },
-  { name: "Default", height: 1100 },
-  { name: "Wide", height: 1400 },
+  { name: "Close", height: 460 },
+  { name: "Near", height: 640 },
+  { name: "Wide", height: 860 },
 ] as const;
 export const VIEW_ASPECT = 16 / 9;
-/** Where every match and Training Ground session starts. */
-export const DEFAULT_STEP = 2;
+/** Where every match, Training Ground session and the tutorial starts. */
+export const DEFAULT_STEP = 1;
 
 /** Per second, toward the step's view box. */
 export const ZOOM_RATE = 11;

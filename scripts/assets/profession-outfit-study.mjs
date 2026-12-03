@@ -16,8 +16,8 @@
 // fantasy in our gothic style, not any GW1 armour set.
 //
 // Layout: the ten primary outfits as ally and foe at menu-figure size (a
-// body radius of 40 px), the same from the side, the four camera zooms at
-// true size (view height 640 / 860 / 1100 / 1400 world units on a 1080 px
+// body radius of 40 px), the same from the side, the three camera zooms at
+// true size (view height 460 / 640 / 860 world units on a 1080 px
 // canvas, body radius 14), and four secondary accents on the warrior.
 
 import { writeFileSync } from "node:fs";
@@ -580,12 +580,11 @@ outfitRow(
   y,
 );
 
-// True size at the four camera zooms.
+// True size at the three camera zooms.
 const ZOOMS = [
-  ["Close", 640],
-  ["Near", 860],
-  ["Default", 1100],
-  ["Wide", 1400],
+  ["Close", 460],
+  ["Near", 640],
+  ["Wide", 860],
 ];
 y += 160;
 ZOOMS.forEach(([zoomName, height]) => {
