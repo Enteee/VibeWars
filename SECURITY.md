@@ -830,6 +830,7 @@ Three checks in CI (#133, #175):
   - `js/weak-cryptographic-algorithm` in `scripts/turn/users.mjs`: the TURN REST credential is `HMAC-SHA1(secret, username)`, which is what TURN servers verify. HMAC-SHA1 is not broken as a MAC.
   - `js/clear-text-logging` in `scripts/bots/hub.mjs` (`whoami`, refusals): it prints the employee and role names, which are not secrets.
   - `js/clear-text-storage-of-sensitive-data` in `apps/web/src/net/transport/turn-config.ts` (`saveRelay`): keeping the relay credential in `localStorage` is on purpose, and accepted under "Saves on Pages are not isolated" above.
+  - `js/clear-text-storage-of-sensitive-data` in `scripts/promo/capture.mjs` (`matches`, #4627, alert 24): it seeds `CLIMB_SECRET`, a fixed dummy player key (`0f` × 32), into a throwaway Playwright profile for the trailer's Matches shot. It is no real player's key, and the script is not in the player bundle.
 
 ## The agent company
 
