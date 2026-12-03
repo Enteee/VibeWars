@@ -22,7 +22,6 @@ import {
   type HudElements,
   describeOutcome,
   describeRefusal,
-  enemyPips,
   formatClock,
   ghostLeaderLabel,
   ghostLeaderToast,
@@ -1014,83 +1013,12 @@ describe("formatClock", () => {
   });
 });
 
-describe("enemyPips (#881)", () => {
-  const players = [
-    player({ sessionId: "a", name: "Ally", team: 0 }),
-    player({ sessionId: "f1", name: "Foe", team: 1 }),
-    player({ sessionId: "f2", name: "Fallen", team: 1, dead: true }),
-    player({ sessionId: "b", name: "Buddy", team: 0, dead: true }),
-  ];
-
-  it("holds every foe in snapshot order, the dead hollow", () => {
-    expect(enemyPips(players, 0)).toEqual([
-      { name: "Foe", team: 1, dead: false },
-      { name: "Fallen", team: 1, dead: true },
-    ]);
-    expect(enemyPips(players, 1)).toEqual([
-      { name: "Ally", team: 0, dead: false },
-      { name: "Buddy", team: 0, dead: true },
-    ]);
-  });
-
-  it("carries a foe's signet, for the name on hover (#3232)", () => {
-    const keyed = player({ sessionId: "k", name: "Keyed", team: 1, signet: 7 });
-    expect(enemyPips([keyed], 0)).toEqual([{ name: "Keyed", team: 1, dead: false, signet: 7 }]);
-  });
-
-  it("groups two foe teams, each in snapshot order (#2684)", () => {
-    const yellow = player({ sessionId: "y", name: "Yellow", team: 2 });
-    expect(enemyPips([yellow, ...players], 0).map((pip) => pip.name)).toEqual([
-      "Foe",
-      "Fallen",
-      "Yellow",
-    ]);
-  });
-
-  it("gives a spectator every player, grouped by team", () => {
-    expect(enemyPips(players, undefined).map((pip) => pip.name)).toEqual([
-      "Ally",
-      "Buddy",
-      "Foe",
-      "Fallen",
-    ]);
-  });
-
-  it("has no pip for a creature (#1052)", () => {
-    const minion = player({
-      sessionId: "f1/c1",
-      team: 1,
-      creature: {
-        ownerId: "f1",
-        kind: "minion",
-        look: "bone-minion",
-        mode: null,
-        armedAttack: null,
-        leaderId: null,
-        auraRadius: null,
-      },
-    });
-    expect(enemyPips([...players, minion], 0)).toEqual(enemyPips(players, 0));
-  });
-
-  it("has no pip for a seat nobody is in", () => {
-    expect(enemyPips([player({ sessionId: "a", team: 0 })], 0)).toEqual([]);
-  });
-});
-
-/** The scoreboard's match with these kills, no stand and no aggression. */
+/** The scoreboard's match with these scores. */
 function board(team0: number, team1: number): ScoreboardMatch {
-  return {
-    phase: "active",
-    score: [team0, team1],
-    stand: undefined,
-    aggression: [],
-    altarHolder: undefined,
-    altarHeldSeconds: 0,
-  };
+  return { phase: "active", score: [team0, team1] };
 }
 
-describe("scoreboardText (#881)", () => {
+describe("scoreboardText (#881, #4630)", () => {
   const players = [
     player({ sessionId: "a", team: 0 }),
     player({ sessionId: "b", team: 0 }),
@@ -1098,189 +1026,30 @@ describe("scoreboardText (#881)", () => {
     player({ sessionId: "d", team: 1, dead: true }),
   ];
 
-  it("counts the living per side, your own first, beside the clock", () => {
-    expect(scoreboardText(players, 0, 42, null, "annihilation", board(0, 0))).toBe(
-      `${t("hud.versus", { ours: 2, theirs: 1 })} · 0:42`,
-    );
-    expect(scoreboardText(players, 1, 42, null, "annihilation", board(0, 0))).toBe(
-      `${t("hud.versus", { ours: 1, theirs: 2 })} · 0:42`,
-    );
+  it("shows only the clock in Annihilation and Priest Annihilation", () => {
+    expect(scoreboardParts(players, 0, 42, null, "annihilation", board(4, 0))).toEqual([
+      { kind: "text", text: "0:42" },
+    ]);
+    expect(scoreboardParts(players, 1, 73, 720, "priest-annihilation", board(0, 0))).toEqual([
+      { kind: "text", text: "10:47" },
+    ]);
+    expect(scoreboardText(players, undefined, 432, null, "annihilation", board(0, 0))).toBe("7:12");
   });
 
-  it("shows each of three teams, your own first, the others in order (#2684)", () => {
+  it("counts down from the match's limit, reading 0:00 only once time is out (#476)", () => {
+    expect(scoreboardText(players, 0, 0, 180, "annihilation", board(0, 0))).toBe("3:00");
+    expect(scoreboardText(players, 0, 42.5, 180, "annihilation", board(0, 0))).toBe("2:18");
+    expect(scoreboardText(players, 0, 179.5, 180, "annihilation", board(0, 0))).toBe("0:01");
+    expect(scoreboardText(players, 0, 181, 180, "annihilation", board(0, 0))).toBe("0:00");
+  });
+
+  it("shows each of three teams' scores, your own first, the others in order (#2684)", () => {
     const three = [...players, player({ sessionId: "e", team: 2 })];
     const scores = { ...board(0, 0), score: [3, 5, 7] };
-    expect(scoreboardText(three, 1, 42, null, "annihilation", scores)).toBe(
-      `${t("hud.versusThree", { ours: 1, first: 2, second: 1 })} · 0:42`,
-    );
     expect(scoreboardText(three, 2, 42, null, "kill-count", scores)).toBe("7 – 3 – 5 · 0:42");
     expect(scoreboardText(three, undefined, 42, null, "kill-count", scores)).toBe(
       "3 – 5 – 7 · 0:42",
     );
-  });
-
-  it("counts no creature, alive or not (#1052)", () => {
-    const minion = (sessionId: string, team: number) =>
-      player({
-        sessionId,
-        team,
-        creature: {
-          ownerId: "a",
-          kind: "minion",
-          look: "bone-minion",
-          mode: null,
-          armedAttack: null,
-          leaderId: null,
-          auraRadius: null,
-        },
-      });
-    expect(
-      scoreboardText(
-        [...players, minion("a/c1", 0), minion("c/c1", 1)],
-        0,
-        42,
-        null,
-        "annihilation",
-        board(0, 0),
-      ),
-    ).toBe(`${t("hud.versus", { ours: 2, theirs: 1 })} · 0:42`);
-  });
-
-  it("reads team 1 first for a spectator", () => {
-    expect(scoreboardText(players, undefined, 432, null, "annihilation", board(0, 0))).toBe(
-      `${t("hud.versus", { ours: 2, theirs: 1 })} · 7:12`,
-    );
-  });
-
-  it("counts down from the match's limit, reading 0:00 only once time is out (#476)", () => {
-    expect(scoreboardText(players, 0, 0, 180, "annihilation", board(0, 0))).toBe(
-      `${t("hud.versus", { ours: 2, theirs: 1 })} · 3:00`,
-    );
-    expect(scoreboardText(players, 0, 42.5, 180, "annihilation", board(0, 0))).toBe(
-      `${t("hud.versus", { ours: 2, theirs: 1 })} · 2:18`,
-    );
-    expect(scoreboardText(players, 0, 179.5, 180, "annihilation", board(0, 0))).toBe(
-      `${t("hud.versus", { ours: 2, theirs: 1 })} · 0:01`,
-    );
-    expect(scoreboardText(players, 0, 181, 180, "annihilation", board(0, 0))).toBe(
-      `${t("hud.versus", { ours: 2, theirs: 1 })} · 0:00`,
-    );
-  });
-
-  it("counts the living, not the score, in Annihilation", () => {
-    expect(scoreboardText(players, 0, 42, null, "annihilation", board(4, 0))).toBe(
-      `${t("hud.versus", { ours: 2, theirs: 1 })} · 0:42`,
-    );
-  });
-
-  describe("on a Priest Annihilation map (#1199)", () => {
-    const priest = (team: number, dead = false) =>
-      player({
-        sessionId: `priest-${String(team)}`,
-        team,
-        dead,
-        creature: {
-          ownerId: null,
-          kind: "priest",
-          look: "priest",
-          mode: null,
-          armedAttack: null,
-          leaderId: null,
-          auraRadius: null,
-        },
-      });
-    const priests = (dead0: boolean, dead1: boolean) => [
-      ...players,
-      priest(0, dead0),
-      priest(1, dead1),
-    ];
-
-    it("counts the living, not the priests, then each priest and the next raise", () => {
-      expect(
-        scoreboardText(priests(false, false), 0, 73, 720, "priest-annihilation", board(0, 0)),
-      ).toBe(
-        `${t("hud.versus", { ours: 2, theirs: 1 })} · ✚ ✚ · ${t("hud.raise", { clock: "0:47" })} · 10:47`,
-      );
-    });
-
-    it("strikes out a dead priest, your own side's first", () => {
-      expect(
-        scoreboardParts(priests(false, true), 0, 73, 720, "priest-annihilation", board(0, 0)),
-      ).toContainEqual({ kind: "priest", team: 1, alive: false });
-      expect(
-        scoreboardParts(
-          priests(false, true),
-          1,
-          73,
-          720,
-          "priest-annihilation",
-          board(0, 0),
-        ).filter((part) => part.kind === "priest"),
-      ).toEqual([
-        { kind: "priest", team: 1, alive: false },
-        { kind: "priest", team: 0, alive: true },
-      ]);
-    });
-
-    it("reads raise — once both priests are dead", () => {
-      expect(
-        scoreboardText(priests(true, true), 0, 73, 720, "priest-annihilation", board(0, 0)),
-      ).toBe(`${t("hud.versus", { ours: 2, theirs: 1 })} · ✚ ✚ · raise — · 10:47`);
-    });
-
-    it("counts down to the next wave, every 2 minutes of match clock", () => {
-      const raise = (elapsed: number) =>
-        scoreboardParts(
-          priests(false, false),
-          0,
-          elapsed,
-          720,
-          "priest-annihilation",
-          board(0, 0),
-        ).find((part) => part.kind === "raise");
-      expect(raise(0)).toEqual({
-        kind: "raise",
-        text: t("hud.raise", { clock: "2:00" }),
-        soon: false,
-      });
-      expect(raise(119)).toEqual({
-        kind: "raise",
-        text: t("hud.raise", { clock: "0:01" }),
-        soon: true,
-      });
-      expect(raise(120)).toEqual({
-        kind: "raise",
-        text: t("hud.raise", { clock: "2:00" }),
-        soon: false,
-      });
-      expect(raise(121)).toEqual({
-        kind: "raise",
-        text: t("hud.raise", { clock: "1:59" }),
-        soon: false,
-      });
-      expect(raise(114.5)).toEqual({
-        kind: "raise",
-        text: t("hud.raise", { clock: "0:06" }),
-        soon: false,
-      });
-      expect(raise(115)).toEqual({
-        kind: "raise",
-        text: t("hud.raise", { clock: "0:05" }),
-        soon: true,
-      });
-    });
-
-    it("drops the raise once time is out", () => {
-      expect(
-        scoreboardText(priests(false, false), 0, 720, 720, "priest-annihilation", board(0, 0)),
-      ).toBe(`${t("hud.versus", { ours: 2, theirs: 1 })} · ✚ ✚ · 0:00`);
-    });
-
-    it("leaves the other modes' scoreboards without priests", () => {
-      expect(scoreboardText(priests(false, false), 0, 42, null, "annihilation", board(0, 0))).toBe(
-        `${t("hud.versus", { ours: 2, theirs: 1 })} · 0:42`,
-      );
-    });
   });
 
   it("counts each team's kills in Kill Count, your own first (#1200)", () => {
@@ -1291,6 +1060,16 @@ describe("scoreboardText (#881)", () => {
   it("counts each team's relic points in a Relic Run, your own first (#1374)", () => {
     expect(scoreboardText(players, 0, 80, 480, "relic-run", board(2, 1))).toBe("2 – 1 · 6:40");
     expect(scoreboardText(players, 1, 80, 480, "relic-run", board(2, 1))).toBe("1 – 2 · 6:40");
+  });
+
+  it("shows only the points and the clock in Capture Points and King of the Hill", () => {
+    expect(scoreboardParts(players, 0, 80, 480, "capture-points", board(2, 1))).toEqual([
+      { kind: "text", text: "2 – 1" },
+      { kind: "text", text: "6:40" },
+    ]);
+    expect(scoreboardText(players, 1, 80, 480, "king-of-the-hill", board(2, 1))).toBe(
+      "1 – 2 · 6:40",
+    );
   });
 
   it("reads team 1's kills first for a spectator, and 0 – 0 before any (#1200)", () => {
@@ -1335,39 +1114,19 @@ describe("the Guild Battle scoreboard (#1226)", () => {
     lord(0, 829),
     lord(1, 640),
   ];
-  const held = (
-    holder: number | undefined,
-    heldSeconds: number,
-    aggression: number[] = [],
-  ): ScoreboardMatch => ({
-    ...board(0, 0),
-    stand: { holder, heldSeconds },
-    aggression,
-  });
   const LIMIT = 28 * 60;
 
-  it("reads both lords, the stand held to its boost, the wave and the clock, yours first", () => {
-    expect(scoreboardText(players, 0, 73, LIMIT, "guild-battle", held(0, 48))).toBe(
-      `${t("hud.lordPercent", { percent: 82 })} · 64% · ⚑ 1:12 · ${t("hud.raise", { clock: "0:47" })} · 26:47`,
+  it("reads only both lords and the clock, yours first (#4630)", () => {
+    expect(scoreboardText(players, 0, 73, LIMIT, "guild-battle", board(0, 0))).toBe(
+      `${t("hud.lordPercent", { percent: 82 })} · 64% · 26:47`,
     );
-    expect(scoreboardText(players, 1, 73, LIMIT, "guild-battle", held(0, 48))).toBe(
-      `${t("hud.lordPercent", { percent: 64 })} · 82% · ⚑ 1:12 · ${t("hud.raise", { clock: "0:47" })} · 26:47`,
+    expect(scoreboardText(players, 1, 73, LIMIT, "guild-battle", board(0, 0))).toBe(
+      `${t("hud.lordPercent", { percent: 64 })} · 82% · 26:47`,
     );
-    // A spectator reads team 0 first.
-    expect(scoreboardText(players, undefined, 73, LIMIT, "guild-battle", held(0, 48))).toBe(
-      `${t("hud.lordPercent", { percent: 82 })} · 64% · ⚑ 1:12 · ${t("hud.raise", { clock: "0:47" })} · 26:47`,
+    // A spectator reads team 0 first; no aggression in the last minutes either.
+    expect(scoreboardText(players, undefined, LIMIT - 60, LIMIT, "guild-battle", board(0, 0))).toBe(
+      `${t("hud.lordPercent", { percent: 82 })} · 64% · 1:00`,
     );
-  });
-
-  it("reads a stand held by nobody as a grey ⚑ —, and the holder's in its side's colour", () => {
-    const parts = scoreboardParts(players, 0, 73, LIMIT, "guild-battle", held(undefined, 0));
-    expect(parts).toContainEqual({ kind: "side", team: undefined, text: "⚑ —", dead: false });
-    expect(scoreboardParts(players, 0, 73, LIMIT, "guild-battle", held(1, 0))).toContainEqual({
-      kind: "side",
-      team: 1,
-      text: "⚑ 2:00",
-      dead: false,
-    });
   });
 
   it("reads a lord at 0.4% as 1%, and a dead one as 0%, struck out", () => {
@@ -1377,90 +1136,13 @@ describe("the Guild Battle scoreboard (#1226)", () => {
       73,
       LIMIT,
       "guild-battle",
-      held(undefined, 0),
+      board(0, 0),
     );
-    expect(parts.slice(0, 2)).toEqual([
+    expect(parts).toEqual([
       { kind: "side", team: 0, text: t("hud.lordPercent", { percent: 1 }), dead: false },
       { kind: "side", team: 1, text: "0%", dead: true },
+      { kind: "text", text: "26:47" },
     ]);
-  });
-
-  it("counts Capture Points' base wave down from a minute (#2845)", () => {
-    const wave = (elapsed: number) =>
-      scoreboardParts(players, 0, elapsed, 480, "capture-points", board(0, 0)).find(
-        (part) => part.kind === "raise",
-      );
-    expect(wave(0)).toEqual({
-      kind: "raise",
-      text: t("hud.raise", { clock: "1:00" }),
-      soon: false,
-    });
-    expect(wave(117)).toEqual({
-      kind: "raise",
-      text: t("hud.raise", { clock: "0:03" }),
-      soon: true,
-    });
-  });
-
-  it("ticks the shrines' wave with no priest, pulsing its last seconds", () => {
-    const parts = scoreboardParts(players, 0, 117, LIMIT, "guild-battle", held(undefined, 0));
-    expect(parts).toContainEqual({
-      kind: "raise",
-      text: t("hud.raise", { clock: "0:03" }),
-      soon: true,
-    });
-  });
-
-  it("adds each side's aggression, yours first, only in the last 3 minutes", () => {
-    const aggression = [1240, 980];
-    expect(
-      scoreboardText(
-        players,
-        0,
-        LIMIT - 181,
-        LIMIT,
-        "guild-battle",
-        held(undefined, 0, aggression),
-      ),
-    ).not.toContain("agg");
-    expect(
-      scoreboardText(
-        players,
-        0,
-        LIMIT - 180,
-        LIMIT,
-        "guild-battle",
-        held(undefined, 0, aggression),
-      ),
-    ).toBe(
-      `${t("hud.lordPercent", { percent: 82 })} · 64% · ⚑ — · ${t("hud.raise", { clock: "1:00" })} · ${t("hud.aggression", { ours: "1,240", theirs: "980" })} · 3:00`,
-    );
-    expect(
-      scoreboardText(players, 1, LIMIT + 1, LIMIT, "guild-battle", held(undefined, 0, aggression)),
-    ).toContain(`${t("hud.aggression", { ours: "980", theirs: "1,240" })} · 0:00`);
-  });
-});
-
-describe("King of the Hill's scoreboard (#1377)", () => {
-  const players = [player({ sessionId: "a", team: 0 }), player({ sessionId: "c", team: 1 })];
-
-  it("reads the points, then the altar's holder and the time to its next point in the stand's slot", () => {
-    const held = { ...board(2, 1), altarHolder: 1, altarHeldSeconds: 12.5 };
-    expect(scoreboardText(players, 0, 80, 480, "king-of-the-hill", held)).toBe(
-      "2 – 1 · ▲ 0:18 · 6:40",
-    );
-    expect(scoreboardParts(players, 1, 80, 480, "king-of-the-hill", held)).toContainEqual({
-      kind: "side",
-      team: 1,
-      text: "▲ 0:18",
-      dead: false,
-    });
-    expect(scoreboardParts(players, 0, 80, 480, "king-of-the-hill", board(0, 0))).toContainEqual({
-      kind: "side",
-      team: undefined,
-      text: "▲ —",
-      dead: false,
-    });
   });
 });
 

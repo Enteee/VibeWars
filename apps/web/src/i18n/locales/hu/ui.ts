@@ -583,7 +583,6 @@ export default {
   "help.trailerVertical": "Telefonos változat (álló)",
   "help.version": "VibeWars {release} · build {build}",
 
-  "hud.aggression": "agr {ours} vs {theirs}",
   "hud.altarPointOurs": "Oltárpont!",
   "hud.altarPointTheirs": "Ellenséges oltárpont",
   "hud.armor": "páncél {armor}",
@@ -642,15 +641,11 @@ export default {
   "hud.outcomeTime": "idő",
   "hud.outcomeVictory": "Győzelem",
   "hud.outcomeWithReason": "{result} ({reason})",
-  "hud.pipDead": "{name} (halott)",
   "hud.preMatchHeld": "A meccs kezdetéig a kezdőpontod közelében maradsz.",
   "hud.preMatchStartingAnyway":
     "Várakozás a játékosokra: {joined}/{expected}, {seconds} mp múlva mindenképp indul",
   "hud.preMatchStartsIn": "A meccs {seconds} múlva kezdődik",
   "hud.preMatchWaiting": "Várakozás a játékosokra: {joined}/{expected}",
-  "hud.priest": "pap",
-  "hud.priestDead": "pap (halott)",
-  "hud.raise": "feltámasztás {clock}",
   "hud.refusalAlreadyCasting": "Már használsz egy készséget.",
   "hud.refusalCannotAttack": "Nem támadhatsz.",
   "hud.refusalCannotCastSpells": "Nem használhatsz varázslatot.",
@@ -733,8 +728,6 @@ export default {
   "hud.breakableWall": "Repedezett fal",
   "hud.targetDead": "halott",
   "hud.targetEffects": "a célpontod hatásai",
-  "hud.versus": "{ours} vs {theirs}",
-  "hud.versusThree": "{ours} vs {first} vs {second}",
   "hud.yourEffects": "a hatásaid",
 
   "jukebox.bpm": "{bpm} bpm",

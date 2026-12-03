@@ -612,7 +612,6 @@ export default {
   "help.trailerVertical": "Verzija za mobitel (okomita)",
   "help.version": "VibeWars {release} · verzija {build}",
 
-  "hud.aggression": "agr {ours} : {theirs}",
   "hud.altarPointOurs": "Bod na oltaru!",
   "hud.altarPointTheirs": "Neprijateljski bod na oltaru",
   "hud.armor": "oklop {armor}",
@@ -671,15 +670,11 @@ export default {
   "hud.outcomeTime": "vrijeme",
   "hud.outcomeVictory": "Pobjeda",
   "hud.outcomeWithReason": "{result} ({reason})",
-  "hud.pipDead": "{name} (mrtav)",
   "hud.preMatchHeld": "Držiš se blizu svoje početne točke dok meč ne počne.",
   "hud.preMatchStartingAnyway":
     "Čeka se igrače: {joined}/{expected}, počinje svejedno za {seconds} s",
   "hud.preMatchStartsIn": "Meč počinje za {seconds}",
   "hud.preMatchWaiting": "Čeka se igrače: {joined}/{expected}",
-  "hud.priest": "svećenik",
-  "hud.priestDead": "svećenik (mrtav)",
-  "hud.raise": "uskrsnuće {clock}",
   "hud.refusalAlreadyCasting": "Već koristiš vještinu.",
   "hud.refusalCannotAttack": "Ne možeš napadati.",
   "hud.refusalCannotCastSpells": "Ne možeš bacati čarolije.",
@@ -762,8 +757,6 @@ export default {
   "hud.breakableWall": "Napukli zid",
   "hud.targetDead": "mrtav",
   "hud.targetEffects": "učinci tvoje mete",
-  "hud.versus": "{ours} : {theirs}",
-  "hud.versusThree": "{ours} : {first} : {second}",
   "hud.yourEffects": "tvoji učinci",
 
   "jukebox.bpm": "{bpm} bpm",

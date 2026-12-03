@@ -144,10 +144,8 @@ com todos os jogadores mortos na moral mínima. Depois de 28 minutos,
 vence a equipe que causou mais dano ao Lorde da Guilda inimigo; um empate
 aí é derrota para as duas, pois não há empates.
 
-O placar mostra a vida de cada Lorde da Guilda, o seu primeiro, quem
-controla o suporte e quanto falta para o bônus, quando os santuários
-trazem os mortos de volta e, nos últimos 3 minutos, o dano de cada equipe
-ao lorde inimigo. Embaixo, uma linha diz quem está carregando uma
+O placar mostra a vida de cada Lorde da Guilda, o seu primeiro, e o
+relógio. Embaixo, uma linha diz quem está carregando uma
 bandeira. Um bônus aparece como "Bônus de moral! +10%" ou "Bônus de moral
 inimigo". Na bússola, ♛ marca cada Lorde da Guilda, ⚑ cada bandeira e ◎ o
 suporte.
@@ -248,9 +246,7 @@ moral. Elimine a outra equipe para vencer na hora. Depois de 8 minutos,
 vence a equipe com mais pontos; pontos iguais é empate. Abates não marcam
 nada.
 
-O placar mostra os pontos, os seus primeiro, depois o altar: `▲` e o tempo
-até o próximo ponto de quem controla, na cor dele, ou um `▲ —` cinza
-enquanto ninguém controla.
+O placar mostra os pontos, os seus primeiro, e o relógio.
 
 Os bots também vão atrás do altar: enquanto sua equipe não o controla, o
 mais próximo do seu Herói Fantasmagórico vai buscá-lo, a menos que você esteja
@@ -286,7 +282,7 @@ um está sendo capturado. Fora da tela, uma seta na borda aponta para cada
 um, com a marca do dono e o quanto já foi tomado.
 
 A cada 30 segundos, cada santuário da sua equipe marca um ponto, e um
-aviso e um som anunciam quanto cada lado marcou. A cada 60 segundos do relógio da partida, os mortos da sua equipe levantam no santuário da sua base com vida e energia cheias, mesmo com um inimigo ali, a menos que a moral deles esteja no piso. O placar faz a contagem até a próxima onda. Cada morte custa moral, e um fantasma levanta na mesma onda, no seu próprio lugar.
+aviso e um som anunciam quanto cada lado marcou. A cada 60 segundos do relógio da partida, os mortos da sua equipe levantam no santuário da sua base com vida e energia cheias, mesmo com um inimigo ali, a menos que a moral deles esteja no piso. Cada morte custa moral, e um fantasma levanta na mesma onda, no seu próprio lugar.
 Fique **20 pontos à frente** de todas as outras equipes para vencer na hora. Eliminar uma equipe não encerra a partida, mas uma equipe cujos jogadores saíram todos está fora. Depois de 8 minutos, vence a equipe com
 mais pontos; em pontos iguais, a que controla mais santuários, depois a
 equipe que ficou por último à frente sozinha e, se nenhuma ficou, é

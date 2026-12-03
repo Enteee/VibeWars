@@ -590,7 +590,6 @@ export default {
   "help.trailerVertical": "Puhelinversio (pystysuora)",
   "help.version": "VibeWars {release} · koontiversio {build}",
 
-  "hud.aggression": "agg {ours} – {theirs}",
   "hud.altarPointOurs": "Alttaripiste!",
   "hud.altarPointTheirs": "Vihollisen alttaripiste",
   "hud.armor": "panssari {armor}",
@@ -649,15 +648,11 @@ export default {
   "hud.outcomeTime": "aika",
   "hud.outcomeVictory": "Voitto",
   "hud.outcomeWithReason": "{result} ({reason})",
-  "hud.pipDead": "{name} (kuollut)",
   "hud.preMatchHeld": "Pysyt aloituspisteesi lähellä, kunnes ottelu alkaa.",
   "hud.preMatchStartingAnyway":
     "Odotetaan pelaajia: {joined}/{expected}, alkaa silti {seconds} s kuluttua",
   "hud.preMatchStartsIn": "Ottelu alkaa {seconds} kuluttua",
   "hud.preMatchWaiting": "Odotetaan pelaajia: {joined}/{expected}",
-  "hud.priest": "pappi",
-  "hud.priestDead": "pappi (kuollut)",
-  "hud.raise": "herätys {clock}",
   "hud.refusalAlreadyCasting": "Käytät jo taitoa.",
   "hud.refusalCannotAttack": "Et voi hyökätä.",
   "hud.refusalCannotCastSpells": "Et voi käyttää loitsuja.",
@@ -740,8 +735,6 @@ export default {
   "hud.breakableWall": "Halkeillut muuri",
   "hud.targetDead": "kuollut",
   "hud.targetEffects": "kohteesi vaikutukset",
-  "hud.versus": "{ours} – {theirs}",
-  "hud.versusThree": "{ours} – {first} – {second}",
   "hud.yourEffects": "vaikutuksesi",
 
   "jukebox.bpm": "{bpm} bpm",

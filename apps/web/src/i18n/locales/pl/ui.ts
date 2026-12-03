@@ -633,7 +633,6 @@ export default {
   "help.trailerVertical": "Wersja na telefon (pionowa)",
   "help.version": "VibeWars {release} · kompilacja {build}",
 
-  "hud.aggression": "agr {ours} v {theirs}",
   "hud.altarPointOurs": "Punkt z ołtarza!",
   "hud.altarPointTheirs": "Punkt wroga z ołtarza",
   "hud.armor": "pancerz {armor}",
@@ -692,15 +691,11 @@ export default {
   "hud.outcomeTime": "czas",
   "hud.outcomeVictory": "Zwycięstwo",
   "hud.outcomeWithReason": "{result} ({reason})",
-  "hud.pipDead": "{name} (nie żyje)",
   "hud.preMatchHeld": "Do początku meczu pozostajesz przy swoim punkcie startowym.",
   "hud.preMatchStartingAnyway":
     "Oczekiwanie na graczy: {joined}/{expected}, start mimo to za {seconds} s",
   "hud.preMatchStartsIn": "Mecz zaczyna się za {seconds}",
   "hud.preMatchWaiting": "Oczekiwanie na graczy: {joined}/{expected}",
-  "hud.priest": "kapłan",
-  "hud.priestDead": "kapłan (nie żyje)",
-  "hud.raise": "wskrzeszenie {clock}",
   "hud.refusalAlreadyCasting": "Już używasz umiejętności.",
   "hud.refusalCannotAttack": "Nie możesz atakować.",
   "hud.refusalCannotCastSpells": "Nie możesz rzucać czarów.",
@@ -783,8 +778,6 @@ export default {
   "hud.breakableWall": "Popękany mur",
   "hud.targetDead": "martwy",
   "hud.targetEffects": "efekty twojego celu",
-  "hud.versus": "{ours} v {theirs}",
-  "hud.versusThree": "{ours} v {first} v {second}",
   "hud.yourEffects": "twoje efekty",
 
   "jukebox.bpm": "{bpm} bpm",

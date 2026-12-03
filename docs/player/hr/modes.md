@@ -131,10 +131,8 @@ igrači svi mrtvi na najnižem moralu. Nakon 28 minuta pobjeđuje tim
 koji je nanio najviše štete neprijateljskom Gospodaru ceha; izjednačenje je
 poraz za oba, jer neriješenih nema.
 
-Semafor prikazuje zdravlje svakog Gospodara ceha, tvog prvog, tko drži
-stalak i koliko do njegova pojačanja, kada svetišta sljedeći put vraćaju
-mrtve i, u zadnje 3 minute, štetu svakog tima neprijateljskom
-gospodaru. Ispod njega redak navodi tko nosi zastavu. Pojačanje iskače kao
+Semafor prikazuje zdravlje svakog Gospodara ceha, tvog prvog, i
+sat. Ispod njega redak navodi tko nosi zastavu. Pojačanje iskače kao
 "Podizanje morala! +10%" ili "Neprijateljsko podizanje morala". Na kompasu ♛ označava
 svakog Gospodara ceha, ⚑ svaku zastavu, a ◎ stalak.
 
@@ -238,9 +236,7 @@ Mrtvi ostaju ležati dok ih saveznik ne uskrsne, a svaka smrt stoji
 morala. Zbriši drugi tim da odmah pobijediš. Nakon 8 minuta pobjeđuje tim
 s više bodova; jednak broj bodova je neriješeno. Ubojstva ne donose bodove.
 
-Semafor prikazuje bodove, tvoje prve, zatim oltar: `▲` i
-vrijeme do sljedećeg boda onoga tko ga drži, u njegovoj boji, ili sivi
-`▲ —` dok ga nitko ne drži.
+Semafor prikazuje bodove, tvoje prve, i sat.
 
 I botovi idu za oltarom: dok ga tvoj tim ne drži, onaj
 najbliži tvom Sablasnom heroju preuzima ga, osim ako ga sam ne kaniš
@@ -274,7 +270,7 @@ trepću u boji osvajača dok se neko zauzima. Izvan zaslona strelica na rubu pok
 svako, s oznakom vlasnika i koliko je zauzeto.
 
 Svakih 30 sekundi svako svetište koje tvoj tim posjeduje osvaja bod, a obavijest
-i zvuk najavljuju koliko je koja strana osvojila. Svakih 60 sekundi sata meča mrtvi tvog tima ustaju na svetištu tvoje baze s punim zdravljem i energijom, čak i ako tamo stoji neprijatelj, osim ako im je moral na dnu. Semafor odbrojava do sljedećeg vala. Svaka smrt stoji morala, a sablast ustaje s istim valom, na svom mjestu.
+i zvuk najavljuju koliko je koja strana osvojila. Svakih 60 sekundi sata meča mrtvi tvog tima ustaju na svetištu tvoje baze s punim zdravljem i energijom, čak i ako tamo stoji neprijatelj, osim ako im je moral na dnu. Svaka smrt stoji morala, a sablast ustaje s istim valom, na svom mjestu.
 Stekni **20 bodova prednosti** pred svakim drugim timom da
 odmah pobijediš. Zbrisani tim ne završava meč, ali tim čiji su svi igrači otišli ispada. Nakon 8 minuta pobjeđuje tim s više bodova; pri jednakim
 bodovima onaj koji drži više svetišta, zatim tim koji je zadnji sam vodio,

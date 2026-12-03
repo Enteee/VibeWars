@@ -666,7 +666,6 @@ export default {
   "help.trailerVertical": "نسخة الهاتف (عمودية)",
   "help.version": "VibeWars {release} · بناء {build}",
 
-  "hud.aggression": "عدوان {ours} ضد {theirs}",
   "hud.altarPointOurs": "نقطة مذبح!",
   "hud.altarPointTheirs": "نقطة مذبح للعدو",
   "hud.armor": "درع {armor}",
@@ -725,15 +724,11 @@ export default {
   "hud.outcomeTime": "الوقت",
   "hud.outcomeVictory": "نصر",
   "hud.outcomeWithReason": "{result} ({reason})",
-  "hud.pipDead": "{name} (ميت)",
   "hud.preMatchHeld": "تبقى قرب نقطة ظهورك حتى تبدأ المباراة.",
   "hud.preMatchStartingAnyway":
     "بانتظار اللاعبين: {joined}/{expected}، تبدأ على أي حال خلال {seconds} ث",
   "hud.preMatchStartsIn": "تبدأ المباراة خلال {seconds}",
   "hud.preMatchWaiting": "بانتظار اللاعبين: {joined}/{expected}",
-  "hud.priest": "كاهن",
-  "hud.priestDead": "كاهن (ميت)",
-  "hud.raise": "إحياء {clock}",
   "hud.refusalAlreadyCasting": "أنت تستخدم مهارة بالفعل.",
   "hud.refusalCannotAttack": "لا يمكنك الهجوم.",
   "hud.refusalCannotCastSpells": "لا يمكنك إلقاء التعويذات.",
@@ -816,8 +811,6 @@ export default {
   "hud.breakableWall": "جدار متصدّع",
   "hud.targetDead": "ميت",
   "hud.targetEffects": "تأثيرات هدفك",
-  "hud.versus": "{ours} ضد {theirs}",
-  "hud.versusThree": "{ours} ضد {first} ضد {second}",
   "hud.yourEffects": "تأثيراتك",
 
   "jukebox.bpm": "{bpm} bpm",

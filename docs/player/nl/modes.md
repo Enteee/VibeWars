@@ -133,10 +133,8 @@ spelers dood zijn op de laagste moraal. Na 28 minuten wint het team dat de meest
 schade aan de vijandelijke Gildeheer heeft gedaan; bij gelijke stand verliezen
 beide, want gelijkspel bestaat niet.
 
-Het scorebord toont de gezondheid van elke Gildeheer, de jouwe eerst, wie de
-standaard houdt en hoe lang tot hun boost, wanneer de schrijnen de doden weer
-terugbrengen, en, in de laatste 3 minuten, de schade van elk team aan de
-vijandelijke heer. Daaronder noemt een regel wie een vlag draagt. Een boost
+Het scorebord toont de gezondheid van elke Gildeheer, de jouwe eerst, en de
+klok. Daaronder noemt een regel wie een vlag draagt. Een boost
 verschijnt als "Moraalboost! +10%", of "Moraalboost vijand". Op het kompas markeert
 ♛ elke Gildeheer, ⚑ elke vlag en ◎ de standaard.
 
@@ -239,9 +237,7 @@ De doden blijven liggen tot een bondgenoot ze reanimeert, en elke dood kost mora
 Veeg het andere team weg om meteen te winnen. Na 8 minuten wint het team met meer
 punten; gelijke punten is gelijkspel. Kills leveren niets op.
 
-Het scorebord toont de punten, de jouwe eerst, dan het altaar: `▲` en de tijd tot
-het volgende punt van de houder, in de kleur van de houder, of een grijze `▲ —`
-zolang niemand het houdt.
+Het scorebord toont de punten, de jouwe eerst, en de klok.
 
 Bots gaan ook voor het altaar: zolang je team het niet houdt, pakt degene die het
 dichtst bij je Spookheld is hem op, tenzij je het zelf bijna doet; een healer of een
@@ -275,7 +271,7 @@ beeld wijst een pijl aan de rand naar elk, met het teken van de eigenaar en hoe 
 het is ingenomen.
 
 Elke 30 seconden scoort elk schrijn van je team een punt, en een melding en een geluid
-kondigen aan wat elke kant scoorde. Elke 60 seconden matchklok herrijzen de doden van je team bij het schrijn van je basis met volle Gezondheid en Energie, ook als er een vijand staat, tenzij hun moraal op de bodem zit. Het scorebord telt af naar de volgende golf. Elke dood kost moraal, en een geest herrijst op dezelfde golf, op zijn eigen plek.
+kondigen aan wat elke kant scoorde. Elke 60 seconden matchklok herrijzen de doden van je team bij het schrijn van je basis met volle Gezondheid en Energie, ook als er een vijand staat, tenzij hun moraal op de bodem zit. Elke dood kost moraal, en een geest herrijst op dezelfde golf, op zijn eigen plek.
 Haal **20 punten voorsprong** op elk ander team om meteen te winnen. Een wipe beëindigt de match niet, maar een team waarvan alle spelers vertrokken zijn, ligt eruit. Na 8 minuten wint het team met meer punten; bij gelijke punten het team met meer schrijnen, dan het team dat het laatst alleen voorstond, en als dat nooit is gebeurd, is het gelijkspel. Kills leveren niets op.
 
 Elk schrijn is een stenen sokkel met een kristallen vat, in een ring op de grond die

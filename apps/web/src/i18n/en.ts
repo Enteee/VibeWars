@@ -579,7 +579,6 @@ export const en = {
   "help.trailerVertical": "Phone version (vertical)",
   "help.version": "VibeWars {release} · build {build}",
 
-  "hud.aggression": "agg {ours} v {theirs}",
   "hud.altarPointOurs": "Altar point!",
   "hud.altarPointTheirs": "Enemy altar point",
   "hud.armor": "armor {armor}",
@@ -638,15 +637,11 @@ export const en = {
   "hud.outcomeTime": "time",
   "hud.outcomeVictory": "Victory",
   "hud.outcomeWithReason": "{result} ({reason})",
-  "hud.pipDead": "{name} (dead)",
   "hud.preMatchHeld": "You are held near your spawn until the match starts.",
   "hud.preMatchStartingAnyway":
     "Waiting for players: {joined}/{expected}, starting anyway in {seconds} s",
   "hud.preMatchStartsIn": "Match starts in {seconds}",
   "hud.preMatchWaiting": "Waiting for players: {joined}/{expected}",
-  "hud.priest": "priest",
-  "hud.priestDead": "priest (dead)",
-  "hud.raise": "raise {clock}",
   "hud.refusalAlreadyCasting": "You are already using a skill.",
   "hud.refusalCannotAttack": "You cannot attack.",
   "hud.refusalCannotCastSpells": "You cannot cast spells.",
@@ -729,8 +724,6 @@ export const en = {
   "hud.breakableWall": "Cracked wall",
   "hud.targetDead": "dead",
   "hud.targetEffects": "your target's effects",
-  "hud.versus": "{ours} v {theirs}",
-  "hud.versusThree": "{ours} v {first} v {second}",
   "hud.yourEffects": "your effects",
 
   "jukebox.bpm": "{bpm} bpm",

@@ -130,9 +130,7 @@ jucători sunt toți morți la moralul minim. După 28 de minute câștigă echi
 făcut cele mai multe daune Lordului breslei inamice; o egalitate este înfrângere
 pentru ambele, fiindcă nu există remize.
 
-Tabela de scor arată viața fiecărui Lord al breslei, a ta prima, cine ține suportul și
-cât mai e până la impulsul lui, când vor readuce următoarea dată sanctuarele morții și,
-în ultimele 3 minute, daunele fiecărei echipe la lordul inamic. Sub ea, un rând numește
+Tabela de scor arată viața fiecărui Lord al breslei, a ta prima, și ceasul. Sub ea, un rând numește
 pe oricine poartă un steag. Un impuls apare ca „Impuls de moral! +10%” sau „Impuls de
 moral inamic”. Pe busolă, ♛ marchează fiecare Lord al breslei, ⚑ fiecare steag și ◎
 suportul.
@@ -231,9 +229,7 @@ Morții rămân la pământ până când un aliat îi învie, iar fiecare moarte
 Elimină toată cealaltă echipă ca să câștigi imediat. După 8 minute câștigă echipa cu
 mai multe puncte; la egalitate de puncte e remiză. Uciderile nu aduc puncte.
 
-Tabela de scor arată punctele, ale tale primele, apoi altarul: `▲` și timpul până la
-următorul punct al deținătorului, în culoarea lui, sau un `▲ —` gri cât timp nu îl
-deține nimeni.
+Tabela de scor arată punctele, ale tale primele, și ceasul.
 
 Și boții merg după altar: cât timp echipa ta nu îl deține, cel mai apropiat de Eroul
 tău Fantomatic îl ia, dacă nu ești tu pe punctul de a-l lua; un vindecător sau un bot
@@ -269,7 +265,7 @@ La fiecare 30 de secunde, fiecare sanctuar deținut de echipa ta marchează un p
 un mesaj și un sunet anunță ce a marcat fiecare parte. La fiecare 60 de secunde de pe
 ceasul meciului, morții echipei tale se ridică la sanctuarul bazei tale cu Viața și
 Energia pline, chiar dacă stă un inamic acolo, cu excepția cazului în care moralul lor
-e la minim. Tabela de scor numără până la următorul val. Fiecare moarte costă moral, iar
+e la minim. Fiecare moarte costă moral, iar
 o fantomă se ridică la același val, în locul ei. Ajungi la **20 de puncte avans** față
 de orice altă echipă ca să câștigi imediat. O eliminare nu încheie meciul, dar o echipă
 ai cărei jucători au plecat toți iese din joc. După 8 minute câștigă echipa cu mai multe

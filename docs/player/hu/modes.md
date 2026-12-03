@@ -144,10 +144,8 @@ után az a csapat nyer, amelyik a legtöbb sebzést okozta az ellenséges
 Céhúrnak; ha ez egyenlő, az mindkettőnek vereség, mert döntetlen
 nincs.
 
-Az eredményjelző mutatja minden Céhúr életerejét, a tiédet elöl, hogy
-ki tartja a zászlótartót, és mennyi idő van hátra a növelésükig, mikor
-hozzák vissza legközelebb a szentélyek a halottakat, és az utolsó 3
-percben mindkét csapat sebzését az ellenséges nagyúrnak. Alatta egy sor
+Az eredményjelző mutatja minden Céhúr életerejét, a tiédet elöl, és az
+órát. Alatta egy sor
 megnevezi, ki visz zászlót. A növelés „Morálnövelés! +10%” vagy
 „Ellenséges morálnövelés” felirattal ugrik fel. Az iránytűn ♛ jelöl
 minden Céhurat, ⚑ minden zászlót és ◎ a tartót.
@@ -265,9 +263,7 @@ A halottak addig fekve maradnak, amíg egy szövetséges fel nem támasztja
 azonnal nyerj. 8 perc után a több ponttal rendelkező csapat nyer;
 egyenlő pontszám döntetlen. Az ölés nem ér pontot.
 
-Az eredményjelző mutatja a pontokat, a tiédet elöl, aztán az oltárt: `▲`
-és a tartó következő pontjáig hátralévő idő, a tartó színében, vagy egy
-szürke `▲ —`, amíg senki sem tartja.
+Az eredményjelző mutatja a pontokat, a tiédet elöl, és az órát.
 
 A botok is mennek az oltárért: amíg a csapatod nem tartja, a
 Kísértethősödhöz legközelebbi veszi át, hacsak nem éppen te készülsz
@@ -310,8 +306,7 @@ mennyire jár a foglalás.
 és egy felugró üzenet meg egy hang bejelenti, mit szerzett az egyes
 oldal. A meccsóra minden 60 másodpercében a csapatod halottai
 feltámadnak a bázisod szentélyén, teljes Életerővel és Energiával, akkor
-is, ha ellenség áll ott, hacsak a moráljuk nincs a mélyponton. Az
-eredményjelző visszaszámol a következő hullámig. Minden halál morálba
+is, ha ellenség áll ott, hacsak a moráljuk nincs a mélyponton. Minden halál morálba
 kerül, és a kísértet ugyanabban a hullámban támad fel, a saját
 helyén.
 Kerülj **20 ponttal** minden más csapat elé, hogy

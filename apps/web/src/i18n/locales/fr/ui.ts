@@ -616,7 +616,6 @@ export default {
   "help.trailerVertical": "Version téléphone (verticale)",
   "help.version": "VibeWars {release} · build {build}",
 
-  "hud.aggression": "agr {ours} vs {theirs}",
   "hud.altarPointOurs": "Point d'autel !",
   "hud.altarPointTheirs": "Point d'autel ennemi",
   "hud.armor": "armure {armor}",
@@ -675,15 +674,11 @@ export default {
   "hud.outcomeTime": "temps",
   "hud.outcomeVictory": "Victoire",
   "hud.outcomeWithReason": "{result} ({reason})",
-  "hud.pipDead": "{name} (mort)",
   "hud.preMatchHeld": "Vous restez près de votre point d'apparition jusqu'au début du match.",
   "hud.preMatchStartingAnyway":
     "En attente des joueurs : {joined}/{expected}, début quand même dans {seconds} s",
   "hud.preMatchStartsIn": "Le match commence dans {seconds}",
   "hud.preMatchWaiting": "En attente des joueurs : {joined}/{expected}",
-  "hud.priest": "prêtre",
-  "hud.priestDead": "prêtre (mort)",
-  "hud.raise": "réa {clock}",
   "hud.refusalAlreadyCasting": "Tu utilises déjà une compétence.",
   "hud.refusalCannotAttack": "Tu ne peux pas attaquer.",
   "hud.refusalCannotCastSpells": "Tu ne peux pas lancer de sorts.",
@@ -767,8 +762,6 @@ export default {
   "hud.breakableWall": "Mur fissuré",
   "hud.targetDead": "mort",
   "hud.targetEffects": "effets de ta cible",
-  "hud.versus": "{ours} vs {theirs}",
-  "hud.versusThree": "{ours} vs {first} vs {second}",
   "hud.yourEffects": "tes effets",
 
   "jukebox.bpm": "{bpm} bpm",

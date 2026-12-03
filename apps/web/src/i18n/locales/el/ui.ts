@@ -588,7 +588,6 @@ export default {
   "help.trailerVertical": "Έκδοση για κινητό (κάθετη)",
   "help.version": "VibeWars {release} · build {build}",
 
-  "hud.aggression": "επιθ. {ours} κατά {theirs}",
   "hud.altarPointOurs": "Πόντος βωμού!",
   "hud.altarPointTheirs": "Εχθρικός πόντος βωμού",
   "hud.armor": "πανοπλία {armor}",
@@ -647,15 +646,11 @@ export default {
   "hud.outcomeTime": "χρόνος",
   "hud.outcomeVictory": "Νίκη",
   "hud.outcomeWithReason": "{result} ({reason})",
-  "hud.pipDead": "{name} (νεκρός)",
   "hud.preMatchHeld": "Μένεις κοντά στο σημείο εμφάνισής σου μέχρι να αρχίσει ο αγώνας.",
   "hud.preMatchStartingAnyway":
     "Αναμονή παικτών: {joined}/{expected}, ξεκινά ούτως ή άλλως σε {seconds} δ",
   "hud.preMatchStartsIn": "Ο αγώνας ξεκινά σε {seconds}",
   "hud.preMatchWaiting": "Αναμονή παικτών: {joined}/{expected}",
-  "hud.priest": "ιερέας",
-  "hud.priestDead": "ιερέας (νεκρός)",
-  "hud.raise": "ανάσταση {clock}",
   "hud.refusalAlreadyCasting": "Χρησιμοποιείς ήδη ικανότητα.",
   "hud.refusalCannotAttack": "Δεν μπορείς να επιτεθείς.",
   "hud.refusalCannotCastSpells": "Δεν μπορείς να ρίξεις ξόρκια.",
@@ -739,8 +734,6 @@ export default {
   "hud.breakableWall": "Ραγισμένος τοίχος",
   "hud.targetDead": "νεκρός",
   "hud.targetEffects": "επιδράσεις στόχου",
-  "hud.versus": "{ours} κατά {theirs}",
-  "hud.versusThree": "{ours} κατά {first} κατά {second}",
   "hud.yourEffects": "οι επιδράσεις σου",
 
   "jukebox.bpm": "{bpm} bpm",

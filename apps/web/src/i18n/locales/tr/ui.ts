@@ -579,7 +579,6 @@ export default {
   "help.trailerVertical": "Telefon sürümü (dikey)",
   "help.version": "VibeWars {release} · yapı {build}",
 
-  "hud.aggression": "sald {ours} - {theirs}",
   "hud.altarPointOurs": "Sunak puanı!",
   "hud.altarPointTheirs": "Düşman sunak puanı",
   "hud.armor": "zırh {armor}",
@@ -638,15 +637,11 @@ export default {
   "hud.outcomeTime": "süre",
   "hud.outcomeVictory": "Zafer",
   "hud.outcomeWithReason": "{result} ({reason})",
-  "hud.pipDead": "{name} (ölü)",
   "hud.preMatchHeld": "Maç başlayana kadar doğma noktanın yakınında tutulursun.",
   "hud.preMatchStartingAnyway":
     "Oyuncular bekleniyor: {joined}/{expected}, {seconds} sn içinde yine de başlıyor",
   "hud.preMatchStartsIn": "Maç {seconds} içinde başlıyor",
   "hud.preMatchWaiting": "Oyuncular bekleniyor: {joined}/{expected}",
-  "hud.priest": "rahip",
-  "hud.priestDead": "rahip (ölü)",
-  "hud.raise": "diriliş {clock}",
   "hud.refusalAlreadyCasting": "Zaten bir beceri kullanıyorsun.",
   "hud.refusalCannotAttack": "Saldıramazsın.",
   "hud.refusalCannotCastSpells": "Büyü yapamazsın.",
@@ -729,8 +724,6 @@ export default {
   "hud.breakableWall": "Çatlak duvar",
   "hud.targetDead": "ölü",
   "hud.targetEffects": "hedefinin etkileri",
-  "hud.versus": "{ours} - {theirs}",
-  "hud.versusThree": "{ours} - {first} - {second}",
   "hud.yourEffects": "etkilerin",
 
   "jukebox.bpm": "{bpm} bpm",

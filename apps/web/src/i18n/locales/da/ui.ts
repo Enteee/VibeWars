@@ -578,7 +578,6 @@ export default {
   "help.trailerVertical": "Telefonversion (lodret)",
   "help.version": "VibeWars {release} · build {build}",
 
-  "hud.aggression": "agg {ours} v {theirs}",
   "hud.altarPointOurs": "Alterpoint!",
   "hud.altarPointTheirs": "Fjendens alterpoint",
   "hud.armor": "rustning {armor}",
@@ -637,15 +636,11 @@ export default {
   "hud.outcomeTime": "tid",
   "hud.outcomeVictory": "Sejr",
   "hud.outcomeWithReason": "{result} ({reason})",
-  "hud.pipDead": "{name} (død)",
   "hud.preMatchHeld": "Du holdes nær dit startpunkt, indtil kampen begynder.",
   "hud.preMatchStartingAnyway":
     "Venter på spillere: {joined}/{expected}, starter alligevel om {seconds} s",
   "hud.preMatchStartsIn": "Kampen starter om {seconds}",
   "hud.preMatchWaiting": "Venter på spillere: {joined}/{expected}",
-  "hud.priest": "præst",
-  "hud.priestDead": "præst (død)",
-  "hud.raise": "genoplivning {clock}",
   "hud.refusalAlreadyCasting": "Du bruger allerede en evne.",
   "hud.refusalCannotAttack": "Du kan ikke angribe.",
   "hud.refusalCannotCastSpells": "Du kan ikke bruge besværgelser.",
@@ -728,8 +723,6 @@ export default {
   "hud.breakableWall": "Revnet mur",
   "hud.targetDead": "død",
   "hud.targetEffects": "dit måls effekter",
-  "hud.versus": "{ours} v {theirs}",
-  "hud.versusThree": "{ours} v {first} v {second}",
   "hud.yourEffects": "dine effekter",
 
   "jukebox.bpm": "{bpm} bpm",

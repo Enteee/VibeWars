@@ -132,9 +132,8 @@ hráči sú všetci mŕtvi pri najnižšej morálke. Po 28 minútach vyhráva t�
 ktorý spôsobil nepriateľskému Pánovi cechu najviac poškodenia; pri rovnosti
 prehrávajú oba, lebo remízy neexistujú.
 
-Výsledková tabuľa ukazuje zdravie každého Pána cechu, tvojho ako prvého, kto drží
-stojan a ako dlho do jeho posily, kedy svätyne najbližšie vrátia mŕtvych a v
-posledných 3 minútach poškodenie každého tímu voči nepriateľskému pánovi. Pod
+Výsledková tabuľa ukazuje zdravie každého Pána cechu, tvojho ako prvého, a
+čas. Pod
 ňou riadok menuje každého, kto nesie vlajku. Posila sa zobrazí ako
 „Posila morálky! +10 %“ alebo „Nepriateľská posila morálky“. Na kompase ♛
 označuje každého Pána cechu, ⚑ každú vlajku a ◎ stojan.
@@ -241,9 +240,7 @@ Mŕtvi zostávajú ležať, kým ich spojenec neoživí, a každá smrť stojí
 morálku. Vyhladením druhého tímu vyhráš okamžite. Po 8 minútach vyhráva tím
 s viac bodmi; rovnaký počet je remíza. Zabitia nedávajú body.
 
-Výsledková tabuľa ukazuje body, tvoje ako prvé, a potom oltár: `▲` a
-čas do ďalšieho bodu držiteľa, vo farbe držiteľa, alebo sivé
-`▲ —`, kým ho nikto nedrží.
+Výsledková tabuľa ukazuje body, tvoje ako prvé, a čas.
 
 Boti idú tiež po oltár: kým ho tvoj tím nedrží, ten najbližší k tvojmu
 Prízračnému hrdinovi ho vezme, pokiaľ si ho nechystáš vziať sám;
@@ -279,7 +276,7 @@ obrazovky na každú ukazuje šípka na okraji so značkou vlastníka a tým, ak
 ďaleko je obsadená.
 
 Každých 30 sekúnd získa každá svätyňa, ktorú tvoj tím vlastní, bod a oznámenie
-so zvukom ohlási, čo každá strana získala. Každých 60 sekúnd času zápasu vstanú mŕtvi tvojho tímu pri svätyni tvojej základne s plným zdravím a energiou, aj keď tam stojí nepriateľ, pokiaľ ich morálka nie je na minime. Výsledková tabuľa odpočítava čas do ďalšej vlny. Každá smrť stojí morálku a prízrak vstáva v tej istej vlne na svojom mieste.
+so zvukom ohlási, čo každá strana získala. Každých 60 sekúnd času zápasu vstanú mŕtvi tvojho tímu pri svätyni tvojej základne s plným zdravím a energiou, aj keď tam stojí nepriateľ, pokiaľ ich morálka nie je na minime. Každá smrť stojí morálku a prízrak vstáva v tej istej vlne na svojom mieste.
 Získaj **náskok 20 bodov** pred každým iným tímom a
 vyhráš okamžite. Vyhladenie zápas neukončí, ale tím, ktorého hráči všetci odišli, vypadáva. Po 8 minútach vyhráva tím s viac bodmi; pri rovnakých
 bodoch ten, ktorý drží viac svätýň, potom tím, ktorý bol naposledy v
