@@ -34,8 +34,6 @@ export interface AtlasMap {
   readonly frames: Readonly<Record<string, AtlasFrame>>;
 }
 
-/** Drawn size of one status icon, in world pixels. */
-export const STATUS_ICON_SIZE = 16;
 /** The profession glyph before a name, screen px: the name's own 11 px (#281, #456). */
 export const PROFESSION_GLYPH_SIZE = 11;
 /**
@@ -91,10 +89,6 @@ export function leavesGroundEffect(skill: Skill): boolean {
 export const GROUND_EFFECT_SKILLS: readonly string[] = IMPLEMENTED_SKILLS.filter(
   leavesGroundEffect,
 ).map((skill) => skill.id);
-
-export function statusFrame(id: string): string {
-  return `status/${id}`;
-}
 
 /** The glyph before a name. */
 export function professionFrame(profession: ProfessionId): string {

@@ -15,6 +15,8 @@ voltando, ou sendo drenada, um pouco a cada segundo. ![Sangramento](../../../app
 luta por 5 segundos, sua vida começa a voltar sozinha, mais rápido
 quanto mais tempo você ficar fora.
 
+A tua barra de Vida fica à esquerda da barra de Energia, e só as tuas mostram números. Qualquer outra barra, na janela do grupo e no quadro do alvo, mostra só o preenchimento, a profissão e o nome lá dentro e marcas na ponta direita: um triângulo amarelo para cima quando encantado, um roxo para baixo quando amaldiçoado, um castanho para baixo sob uma condição e uma espada dourada sob um feitiço de arma.
+
 ## Adrenalina
 
 ![Guerreiro](../../../apps/web/public/icons/profession/warrior.svg) **Guerreiros**, ![Paragon](../../../apps/web/public/icons/profession/paragon.svg) **Paragons** e outros têm habilidades que custam **adrenalina** em

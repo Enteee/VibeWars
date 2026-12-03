@@ -14,6 +14,8 @@ co sekundę trochę wracają albo ubywają. ![Krwawienie](../../../apps/web/publ
 Zdrowie; Regeneracja i czary leczące je dodają. Po 5 sekundach poza walką Zdrowie
 zaczyna wracać samo, tym szybciej, im dłużej pozostajesz poza walką.
 
+Twój pasek Zdrowia jest na lewo od paska Energii i tylko twoje pokazują liczby. Każdy inny pasek, w oknie drużyny i ramce celu, pokazuje tylko wypełnienie, profesję i imię w środku oraz znaki na prawym końcu: żółty trójkąt w górę przy zaklęciu, fioletowy trójkąt w dół przy klątwie, brązowy trójkąt w dół przy stanie i złoty miecz przy czarze broni.
+
 ## Adrenalina
 
 ![Wojownik](../../../apps/web/public/icons/profession/warrior.svg) **Wojownik**, ![Paragon](../../../apps/web/public/icons/profession/paragon.svg) **Paragon** i inne profesje mają umiejętności, które zamiast Energii

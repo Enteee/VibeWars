@@ -18,7 +18,6 @@ import {
   PROJECTILE_WIDTH,
   SHOT_GLOW_FRAME,
   SHOT_GLOW_TEXTURE_SIZE,
-  STATUS_ICON_SIZE,
   bodyProfessionFrame,
   creatureFrame,
   groundFrame,
@@ -26,7 +25,6 @@ import {
   projectileFrame,
   projectileTeamFrame,
   skillTypeFrame,
-  statusFrame,
   type AtlasFrame,
   type AtlasMap,
 } from "../src/render/arena-atlas.js";
@@ -104,12 +102,6 @@ export function arenaAtlasIcons(publicDir: string): AtlasIcon[] {
       .sort();
   const skills = new Set(names("skill"));
   return [
-    ...names("status").map((id) => ({
-      frame: statusFrame(id),
-      svg: read("status", id),
-      w: STATUS_ICON_SIZE,
-      h: STATUS_ICON_SIZE,
-    })),
     ...(Object.keys(PROFESSIONS) as ProfessionId[]).flatMap((id) => [
       {
         frame: professionFrame(id),

@@ -945,8 +945,8 @@ body {
   font-size: 0.78rem;
 }
 
-/* The target frame (#484): header, health bar, cast row, effects. Only
-   the effects row grows it, downwards, so the rows above it never jump. */
+/* The target frame (#484): header, health bar, cast row. Its effects
+   are marks on the bar (#4629); with no target it is gone. */
 .hud-target {
   display: flex;
   flex-direction: column;
@@ -959,7 +959,7 @@ body {
   letter-spacing: 0.04em;
 }
 
-/* The tutorial shows no empty frame (#3222). */
+/* No empty frame (#3222, #4629). */
 .hud-target[hidden] {
   display: none;
 }
@@ -993,8 +993,8 @@ body {
   min-height: 1.1em;
 }
 
-.hud-target-text {
-  color: var(--ink);
+.hud-target-header[hidden] {
+  display: none;
 }
 
 .hud-target-bot,
@@ -1019,19 +1019,19 @@ body {
 }
 
 /* A set width, no skill bar up here to match, but never wider than the
-   window less the frame (#3778). */
+   window less the frame (#3778). Tall enough for the name inside (#4629). */
 .hud-target-health {
   width: min(260px, calc(100vw - 4rem));
-}
-
-/* Hidden with no target, but its space kept. */
-.hud-target-health[hidden] {
-  display: block;
-  visibility: hidden;
+  height: 18px;
 }
 
 .hud-target-health .hud-bar-fill {
   background: #3a6a3e;
+}
+
+/* A switch or a stand: its name on the bare track. */
+.hud-target-health.is-object {
+  border-color: #4a5464;
 }
 
 /* A wall (#3317) is nobody's: stone, not a body's green. */
@@ -1039,15 +1039,108 @@ body {
   background: var(--ink-dim);
 }
 
-/* A corpse: an empty track in the corpse colour. */
+/* A corpse: an empty track in the corpse colour, its name greyed. */
 .hud-target-health.is-dead {
   border-color: #4a5464;
 }
 
-/* The target's effects (#835) wrap inside the health bar's width, down. */
-.hud-target .effects-monitor {
-  justify-content: center;
-  max-width: min(260px, calc(100vw - 4rem));
+.hud-target-health.is-dead .hud-target-text,
+.party-row.is-dead .party-row-name {
+  color: #7d8796;
+}
+
+/*
+ * Another unit's bar (#4629): its glyph and name at the left, white over a
+ * dark shadow so they read over any tint; the pips and GW1's effect marks
+ * at the right, never cut. A long name ends in an ellipsis.
+ */
+.bar-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding-inline: 3px 4px;
+  color: #fff;
+  font-size: 0.75rem;
+  line-height: 1;
+  letter-spacing: 0;
+  text-shadow:
+    0 1px 2px rgb(0 0 0 / 90%),
+    0 0 2px rgb(0 0 0 / 90%);
+  white-space: nowrap;
+}
+
+.bar-who {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.bar-who > * {
+  flex-shrink: 0;
+}
+
+.bar-who > .hud-target-text,
+.bar-who > .party-row-name {
+  flex-shrink: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  unicode-bidi: isolate;
+}
+
+.bar-overlay > .vital-pips {
+  position: static;
+  flex-shrink: 0;
+  line-height: 1;
+}
+
+.effect-marks {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 2px;
+}
+
+.effect-marks:empty {
+  display: none;
+}
+
+/* GW1's triangles: up for an enchantment, down for a hex or a condition. */
+.effect-mark {
+  width: 9px;
+  height: 8px;
+}
+
+.effect-mark.is-enchantment {
+  background: #f2c94c;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+
+.effect-mark.is-hex {
+  background: #9b59b6;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+
+.effect-mark.is-condition {
+  background: #8b5a2b;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+
+/* A weapon spell: the attacking swords, gold. */
+.effect-mark.is-weapon-spell {
+  width: 11px;
+  height: 11px;
+}
+
+.effect-mark.is-weapon-spell img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: sepia(1) saturate(4) brightness(1.15) drop-shadow(0 0 1px #000);
 }
 
 /* Maximum health a deep wound took (#764): the bar's far end, greyed, as GW1. */
@@ -1156,17 +1249,31 @@ body {
   contain: inline-size;
 }
 
-/* Morale and gear, then health over energy, as GW1. */
+/* Health left and energy right (#4629), each half the width: morale and
+   gear over health, your effects over energy. */
 .hud-bars {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-areas:
+    "status effects"
+    "health energy";
+  align-items: end;
   gap: 0.3rem;
 }
 
 .hud-status {
+  grid-area: status;
   display: flex;
   justify-content: center;
   gap: 0.5rem;
+}
+
+.hud-bar-health {
+  grid-area: health;
+}
+
+.hud-bar-energy {
+  grid-area: energy;
 }
 
 .hud-bar {
@@ -1270,8 +1377,9 @@ body {
   gap: 4px;
 }
 
-/* Yours (#1042) wrap upward, away from the bars, centred over them. */
-.hud-column > .effects-monitor {
+/* Yours (#1042) wrap upward, away from the bars, centred over energy (#4629). */
+.hud-bars > .effects-monitor {
+  grid-area: effects;
   flex-wrap: wrap-reverse;
   justify-content: center;
 }
@@ -8758,32 +8866,8 @@ button.skill-group-header > .skill-group-rank {
     width: min(170px, calc(var(--hud-top-width) - 2.6rem - 2px));
   }
 
-  .hud-target .effects-monitor,
   .hud-target-cast {
     max-width: min(170px, calc(var(--hud-top-width) - 1.2rem - 2px));
-  }
-
-  /* Two rows of smaller effects, their room kept with none, so the
-     frame's bottom, and the party window under it, stays put in a fight
-     (#4523). They still wrap, never cut (#834): a third row moves it.
-     Rows and parts sit closer, so the frame clears the arena's middle. */
-
-  .hud-target .effects-monitor,
-  .hud-target .effects-monitor[hidden] {
-    --hud-target-effect: 12px;
-
-    display: flex;
-    row-gap: 2px;
-    min-height: calc(2 * (var(--hud-target-effect) + 5px) + 2px);
-    align-content: flex-start;
-  }
-
-  .hud-target .effects-monitor > .effect {
-    --effect-size: var(--hud-target-effect);
-  }
-
-  .hud-target .effects-monitor[hidden] {
-    visibility: hidden;
   }
 }
 
@@ -8989,34 +9073,13 @@ button.skill-group-header > .skill-group-rank {
   color: var(--bg);
 }
 
-.party-row-header {
-  display: flex;
-  align-items: center;
-  min-width: 0;
-}
-
-.party-row-name {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
 /* A long name is cut, never its guild tag (#1406). */
 .party-row-header .guild-tag {
   flex-shrink: 0;
   margin-inline-start: 0.3em;
 }
 
-.party-row.is-dead .party-row-name,
-.party-row-dead {
-  color: #4a5464;
-}
-
-.party-row-dead[hidden] {
-  display: none;
-}
-
-/* When a dead member is back (#3367): a small number after "dead". */
+/* When a dead member is back (#3367): a small number after the name (#4629). */
 .party-row-respawn {
   margin-inline-start: 0.4em;
   color: var(--ink-dim);
@@ -9078,55 +9141,33 @@ button.skill-group-header > .skill-group-rank {
 
 .party-window .party-health {
   width: 100%;
-  height: 12px;
+  height: 16px;
   box-sizing: border-box;
-}
-
-.party-health[hidden] {
-  display: none;
 }
 
 .party-health .hud-bar-fill {
   background: #3a6a3e;
 }
 
-.party-health .hud-bar-label,
 .party-health .vital-pips {
   font-size: 0.7rem;
-  line-height: 10px;
 }
 
-/* More than 8 members, or the small Training stage: name and a 10 px bar
-   on one line. */
+/* More than 8 members, or the small Training stage: a lower bar, the
+   name smaller in it. */
 .party-window.is-compact .party-row,
 .training-stage .party-window .party-row {
-  flex-direction: row;
-  align-items: center;
-  gap: 0.3rem;
   padding-block: 0.05rem;
-}
-
-.party-window.is-compact .party-row-header,
-.training-stage .party-window .party-row-header {
-  flex: 0 0 45%;
 }
 
 .party-window.is-compact .party-health,
 .training-stage .party-window .party-health {
-  flex: 1;
-  height: 10px;
+  height: 13px;
 }
 
-.party-window.is-compact .party-health .hud-bar-label,
-.party-window.is-compact .party-health .vital-pips,
-.training-stage .party-window .party-health .hud-bar-label,
-.training-stage .party-window .party-health .vital-pips {
-  line-height: 8px;
-}
-
-.party-window.is-compact .party-health-points,
-.training-stage .party-window .party-health-points {
-  display: none;
+.party-window.is-compact .party-health .bar-overlay,
+.training-stage .party-window .party-health .bar-overlay {
+  font-size: 0.68rem;
 }
 
 /*
@@ -10298,7 +10339,7 @@ body:has(> .splash) #app {
     flex-wrap: nowrap;
   }
 
-  /* The weapon sets are as tall as health over energy and their gap
+  /* The weapon sets are as tall as two bars and their gap
      (#4487), square: a row of four left of the bar, where two by two
      would hang below the screen. */
   .hud {
@@ -10423,21 +10464,15 @@ body:has(> .splash) #app {
 /* A phone on its side (#4484): the arena's middle starts just under the
    target frame, so nothing grows the top column downwards. The line before
    the start sits left of the column, out of its flow, so no wording of it
-   moves the frame (#4502); the
-   target's effects sit beside its bars, as tall as they are, and scroll
-   there. The bars take what is left of the top column's room (.hud-top),
-   less the effects, the frame's padding, border and chain mark. */
+   moves the frame (#4502). The bars take what is left of the top column's
+   room (.hud-top), less the frame's padding, border and chain mark. */
 @media (pointer: coarse) and (width > 30rem) and (height <= 30rem) {
   :root {
     --hud-top-room: min(
       max(calc(100vw - 30rem), 18rem),
       calc(100vw - 2 * (var(--compass-right) + var(--compass-size) + 0.5rem))
     );
-    --hud-target-effects: calc(4 * 16px + 3 * 4px);
-    --hud-target-bars: min(
-      260px,
-      calc(var(--hud-top-room) - var(--hud-target-effects) - 1.9rem - 18px)
-    );
+    --hud-target-bars: min(260px, calc(var(--hud-top-room) - 1.9rem - 18px));
   }
 
   /* Left of the column on the same side in every language, as the compass
@@ -10453,36 +10488,12 @@ body:has(> .splash) #app {
     text-align: end;
   }
 
-  .hud-target {
-    display: grid;
-    grid-template-columns: auto auto;
-    column-gap: 0.4rem;
-    justify-items: center;
-  }
-
-  .hud-target > :not(.effects-monitor) {
-    grid-column: 1;
-  }
-
   .hud-target-health {
     width: var(--hud-target-bars);
   }
 
   .hud-target-cast {
     width: min(220px, var(--hud-target-bars));
-  }
-
-  /* Sized as if empty, so only the bars beside it give the frame its height. */
-  .hud-target > .effects-monitor {
-    grid-row: 1 / span 3;
-    grid-column: 2;
-    align-self: stretch;
-    align-content: flex-start;
-    justify-content: flex-start;
-    width: var(--hud-target-effects);
-    contain: size;
-    overflow-y: auto;
-    scrollbar-width: none;
   }
 }
 
@@ -10749,7 +10760,10 @@ body:has(> .splash) #app {
     grid-template-columns: repeat(2, var(--weapon-set-size));
   }
 
+  /* At least as tall as the sets (#4629): side by side, the bars alone are
+     lower, and the sets would rise over the HUD's top into the chat. */
   .hud-bars {
+    min-height: calc(2 * var(--weapon-set-size) + 4px);
     margin-inline-start: calc(2 * var(--weapon-set-size) + 4px + 8px);
   }
 

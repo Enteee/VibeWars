@@ -6,6 +6,8 @@ Inizi con 480 di **Salute** e 20 di **Energia**, e l'armatura aggiunge Energia: 
 
 Le frecce sulle barre sono i **pip**: ognuno è Salute o Energia che torna, o che cala, un po' ogni secondo. ![Sanguinamento](../../../apps/web/public/icons/status/bleeding.svg) **Sanguinamento**, ![Bruciatura](../../../apps/web/public/icons/status/burning.svg) **Bruciatura** e ![Veleno](../../../apps/web/public/icons/status/poison.svg) **Veleno** tolgono Salute; Regeneration e gli incantesimi di cura la aggiungono. Fuori dallo scontro per 5 secondi, la tua Salute inizia a tornare da sola, tanto più in fretta quanto più resti fuori.
 
+La tua barra della Salute sta a sinistra della barra dell'Energia, e solo le tue mostrano i numeri. Ogni altra barra, nella finestra del gruppo e nel riquadro del bersaglio, mostra solo il riempimento, la professione e il nome all'interno e dei segni all'estremità destra: un triangolo giallo verso l'alto se incantato, uno viola verso il basso se maledetto, uno marrone verso il basso sotto una condizione e una spada dorata sotto un incantesimo d'arma.
+
 ## Adrenalina
 
 I ![Guerriero](../../../apps/web/public/icons/profession/warrior.svg) **Guerrieri**, i ![Campione](../../../apps/web/public/icons/profession/paragon.svg) **Campioni** e altri hanno abilità che costano **adrenalina** invece di Energia. Ognuna si carica per conto suo: ogni colpo d'arma che metti a segno dà a ciascuna un colpo di carica, e lo stesso vale se subisci un colpo forte. Usarne una la svuota e toglie un colpo di carica alle altre. Fuori dallo scontro per 25 secondi, si svuotano tutte.
