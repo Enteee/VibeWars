@@ -12,6 +12,7 @@ import {
   LEGACY_SECONDS,
   RUSH_MIN_SECONDS,
   RUSH_SECONDS,
+  fightClash,
   fightPlan,
   musicOffset,
   musicPlan,
@@ -49,6 +50,11 @@ describe("fightPlan (#4627)", () => {
     const plan = fightPlan([hit(10.5, 100), ...events], 10, 40);
     expect(plan?.rush).toMatchObject({ from: 10, to: 13.5 });
     expect(RUSH_MIN_SECONDS).toBeGreaterThan(0.5);
+  });
+
+  it("finds the clash before its interrupt has come", () => {
+    expect(fightClash(events.slice(0, 2), 10)).toMatchObject({ t: 13.5 });
+    expect(fightPlan(events.slice(0, 2), 10, 40)).toBeUndefined();
   });
 
   it("slows the interrupt after the clash, then goes on with the battle", () => {

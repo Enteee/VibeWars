@@ -46,7 +46,7 @@ import {
   walkTo,
 } from "./actions.mjs";
 import { CLIMB_MATCHES, CLIMB_SECRET, climbPubkey, climbRecords } from "./climb.mjs";
-import { CLASH_RANGE, fightPlan, musicSettled } from "./plan.mjs";
+import { CLASH_RANGE, fightClash, fightPlan, musicSettled } from "./plan.mjs";
 
 const PORT = 4322;
 const ROOT = path.join(import.meta.dirname, "..", "..");
@@ -144,18 +144,20 @@ const TRY_WALL_MS = 8 * 60_000;
 const SCENE_WALL_MS = 35 * 60_000;
 /**
  * The wall deadlines of a scene's tries: `next(tries)` is the deadline of the
- * coming try, and throws once the scene's budget is spent.
+ * coming try, and throws once the scene's budget is spent; `next.end` is
+ * that budget's end.
  *
  * @param {string} id
  */
 function sceneBudget(id) {
   const end = Date.now() + SCENE_WALL_MS;
-  return (/** @type {number} */ tries) => {
+  const next = (/** @type {number} */ tries) => {
     if (Date.now() >= end) {
       throw new Error(`${id}: out of time after ${String(tries)} tries`);
     }
     return Math.min(Date.now() + TRY_WALL_MS, end);
   };
+  return Object.assign(next, { end });
 }
 /** The longest an action shot waits for its event, ms. */
 const ACTION_MS = 35_000;
@@ -676,7 +678,7 @@ async function pageEvents(page) {
 async function fight(browser, url) {
   const budget = sceneBudget("fight");
   for (let attempt = 1; attempt <= FIGHT_TRIES; attempt += 1) {
-    const deadline = budget(attempt - 1);
+    let deadline = budget(attempt - 1);
     const scene = await openScene(browser, "fight", url, "stepped");
     const frame = stepper(scene.page);
     scene.stepper = frame;
@@ -697,9 +699,14 @@ async function fight(browser, url) {
     await walk(scene.page, "KeyD", 3000, frame);
     await scene.page.keyboard.up("KeyW");
     // Event times as `closeScene` writes them: seconds of the video.
+    // A take with its clash may use the scene's whole budget: on a slow host
+    // (a frame a second) the try's own deadline ends before the interrupt.
     const planned = async () => {
       const { events } = await pageEvents(scene.page);
       const timed = events.map((e) => ({ ...e, t: (e.t - frame.origin()) / 1000 }));
+      if (fightClash(timed, moved) !== undefined) {
+        deadline = budget.end;
+      }
       return fightPlan(timed, moved, Number.POSITIVE_INFINITY) !== undefined;
     };
     let watched = 0;

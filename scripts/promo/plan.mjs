@@ -28,6 +28,23 @@ export function firstOf(events, kind, after = 0) {
 }
 
 /**
+ * The fight's clash (#4627): the first `damage` within `CLASH_RANGE` of the
+ * player, at least `RUSH_MIN_SECONDS` after their first move.
+ *
+ * @param {readonly CaptureEvent[]} events
+ * @param {number} moved seconds of the video the player first moved
+ */
+export function fightClash(events, moved) {
+  return events.find(
+    (event) =>
+      event.kind === "damage" &&
+      event.t >= moved + RUSH_MIN_SECONDS &&
+      typeof event.range === "number" &&
+      event.range <= CLASH_RANGE,
+  );
+}
+
+/**
  * The fight video's shots (#4627), in cut order:
  *
  * - `rush`: the player's lone run, from their first move to the first
@@ -47,13 +64,7 @@ export function firstOf(events, kind, after = 0) {
  * @returns {{ rush: Cut, legacy: Cut, fight: Cut[], friends: Cut } | undefined}
  */
 export function fightPlan(events, moved, sceneSeconds) {
-  const clash = events.find(
-    (event) =>
-      event.kind === "damage" &&
-      event.t >= moved + RUSH_MIN_SECONDS &&
-      typeof event.range === "number" &&
-      event.range <= CLASH_RANGE,
-  );
+  const clash = fightClash(events, moved);
   if (clash === undefined) {
     return undefined;
   }
