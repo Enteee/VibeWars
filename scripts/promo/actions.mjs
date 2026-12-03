@@ -445,3 +445,35 @@ export function scrollSteps(distance, ms, stepMs) {
     (_, i) => Math.floor((total * (i + 1)) / count) - Math.floor((total * i) / count),
   );
 }
+
+/**
+ * Whether a body `radius` wide walks straight from `from` to `to` without
+ * touching a `blocked` spot (#4646): `walkTo` walks straight, so a wall
+ * on the line stops it for good. Tests the line and its two edges every
+ * `radius / 2`.
+ *
+ * @param {{ x: number, y: number }} from
+ * @param {{ x: number, y: number }} to
+ * @param {(point: { x: number, y: number }) => boolean} blocked
+ * @param {number} radius
+ */
+export function clearWay(from, to, blocked, radius) {
+  const length = Math.hypot(to.x - from.x, to.y - from.y);
+  if (length === 0) {
+    return !blocked(from);
+  }
+  const side = { x: (-(to.y - from.y) / length) * radius, y: ((to.x - from.x) / length) * radius };
+  const count = Math.ceil(length / (radius / 2));
+  for (let i = 0; i <= count; i++) {
+    const at = {
+      x: from.x + ((to.x - from.x) * i) / count,
+      y: from.y + ((to.y - from.y) * i) / count,
+    };
+    for (const offset of [0, 1, -1]) {
+      if (blocked({ x: at.x + side.x * offset, y: at.y + side.y * offset })) {
+        return false;
+      }
+    }
+  }
+  return true;
+}

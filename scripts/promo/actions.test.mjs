@@ -6,6 +6,7 @@ import {
   damageSkill,
   healHurt,
   healTarget,
+  clearWay,
   scrollSteps,
   waitEvent,
   walkTo,
@@ -297,5 +298,20 @@ describe("scrollSteps (#4627)", () => {
   it("is steady: no step differs from another by more than a pixel", () => {
     const steps = scrollSteps(1000, 6000, 50);
     expect(Math.max(...steps) - Math.min(...steps)).toBeLessThanOrEqual(1);
+  });
+});
+
+describe("clearWay (#4646)", () => {
+  /** A 100x100 wall at (500, 500). */
+  const wall = (/** @type {{ x: number, y: number }} */ p) =>
+    p.x >= 500 && p.x <= 600 && p.y >= 500 && p.y <= 600;
+  it("is clear when the line misses the wall by more than the body", () => {
+    expect(clearWay({ x: 0, y: 400 }, { x: 1000, y: 400 }, wall, 25)).toBe(true);
+  });
+  it("is blocked when the line crosses the wall", () => {
+    expect(clearWay({ x: 0, y: 550 }, { x: 1000, y: 550 }, wall, 25)).toBe(false);
+  });
+  it("is blocked when only the body's edge grazes the wall", () => {
+    expect(clearWay({ x: 0, y: 480 }, { x: 1000, y: 480 }, wall, 25)).toBe(false);
   });
 });

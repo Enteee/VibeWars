@@ -38,6 +38,7 @@ import {
   advance,
   captureState,
   castOne,
+  clearWay,
   damageSkill,
   describeTry,
   healHurt,
@@ -217,10 +218,31 @@ const MOLTEN =
   /** @type {{ zones: { kind: string, area: { points?: { x: number, y: number }[] } }[] }} */ (
     pitsMap
   ).zones.flatMap((zone) => (zone.kind === "molten" && zone.area.points ? [zone.area.points] : []));
+/** Ember Pits' ground-level walls, as polygons: `walkTo` walks straight, and one on the way stops it. */
+const PIT_WALLS =
+  /** @type {{ walls: ({ kind: "rect", x: number, y: number, width: number, height: number, layer: number } | { kind: "polygon", points: { x: number, y: number }[], layer: number })[] }} */ (
+    pitsMap
+  ).walls.flatMap((wall) =>
+    wall.layer !== 1
+      ? []
+      : wall.kind === "polygon"
+        ? [wall.points]
+        : [
+            [
+              { x: wall.x, y: wall.y },
+              { x: wall.x + wall.width, y: wall.y },
+              { x: wall.x + wall.width, y: wall.y + wall.height },
+              { x: wall.x, y: wall.y + wall.height },
+            ],
+          ],
+  );
+/** Half a body's width and some, world units: how far a walk keeps off a wall. */
+const BODY_CLEARANCE = 30;
 /** How far inside the lava's edge the healer stands, world units. */
 const MOLTEN_DEPTH = 50;
 /**
- * Into the lava nearest `from`, a little past its edge, and back to `from`.
+ * Into the lava nearest `from` that a straight walk reaches with no wall in
+ * the way, a little past its edge, and back to `from`.
  *
  * @param {{ x: number, y: number }} from
  */
@@ -238,7 +260,16 @@ function lavaWay(from) {
         y: edge.y + ((centre.y - edge.y) * MOLTEN_DEPTH) / length,
       };
       const distance = Math.hypot(into.x - from.x, into.y - from.y);
-      if (distance < best.distance && pointInPolygon(into, points)) {
+      if (
+        distance < best.distance &&
+        pointInPolygon(into, points) &&
+        clearWay(
+          from,
+          into,
+          (point) => PIT_WALLS.some((wall) => pointInPolygon(point, wall)),
+          BODY_CLEARANCE,
+        )
+      ) {
         best = { into, distance };
       }
     }
