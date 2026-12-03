@@ -531,7 +531,6 @@ export default {
   "help.trailerVertical": "Bản cho điện thoại (dọc)",
   "help.version": "VibeWars {release} · build {build}",
 
-  "hud.aggression": "hung hăng {ours} vs {theirs}",
   "hud.altarPointOurs": "Điểm tế đàn!",
   "hud.altarPointTheirs": "Địch ghi điểm tế đàn",
   "hud.armor": "giáp {armor}",
@@ -589,15 +588,11 @@ export default {
   "hud.outcomeTime": "hết giờ",
   "hud.outcomeVictory": "Chiến thắng",
   "hud.outcomeWithReason": "{result} ({reason})",
-  "hud.pipDead": "{name} (đã chết)",
   "hud.preMatchHeld": "Bạn bị giữ gần điểm xuất phát cho đến khi trận đấu bắt đầu.",
   "hud.preMatchStartingAnyway":
     "Đang chờ người chơi: {joined}/{expected}, vẫn bắt đầu sau {seconds} giây",
   "hud.preMatchStartsIn": "Trận đấu bắt đầu sau {seconds}",
   "hud.preMatchWaiting": "Đang chờ người chơi: {joined}/{expected}",
-  "hud.priest": "tư tế",
-  "hud.priestDead": "tư tế (đã chết)",
-  "hud.raise": "hồi sinh {clock}",
   "hud.refusalAlreadyCasting": "Bạn đang dùng một kỹ năng.",
   "hud.refusalCannotAttack": "Bạn không thể tấn công.",
   "hud.refusalCannotCastSpells": "Bạn không thể dùng phép.",
@@ -682,8 +677,6 @@ export default {
   "hud.markHexed": "bị nguyền",
   "hud.markConditioned": "bị trạng thái",
   "hud.markWeaponSpell": "phép vũ khí",
-  "hud.versus": "{ours} vs {theirs}",
-  "hud.versusThree": "{ours} vs {first} vs {second}",
   "hud.yourEffects": "hiệu ứng của bạn",
 
   "jukebox.bpm": "{bpm} bpm",

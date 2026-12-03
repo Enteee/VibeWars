@@ -130,9 +130,7 @@ chết khi sĩ khí ở mức thấp nhất cũng vậy. Sau 28 phút, đội g�
 thương nhất lên Lãnh chúa Bang của địch sẽ thắng; hòa ở đó là thua cho cả
 hai, vì không có hòa.
 
-Bảng điểm hiển thị máu của mỗi Lãnh chúa Bang, của bạn trước, ai giữ bệ và
-còn bao lâu tới lần tăng sĩ khí của họ, khi nào đền đưa người chết trở lại
-lần tới, và, trong 3 phút cuối, sát thương của mỗi đội lên lãnh chúa địch.
+Bảng điểm hiển thị máu của mỗi Lãnh chúa Bang, của bạn trước, và đồng hồ.
 Bên dưới, một dòng ghi tên ai đang mang cờ. Lần tăng sĩ khí hiện lên thành
 "Tăng sĩ khí! +10%", hoặc "Địch tăng sĩ khí". Trên la bàn, ♛ đánh dấu mỗi
 Lãnh chúa Bang, ⚑ mỗi lá cờ và ◎ bệ cờ.
@@ -234,9 +232,7 @@ Người chết nằm yên cho đến khi một đồng minh hồi sinh họ, v�
 sĩ khí. Quét sạch đội kia để thắng ngay lập tức. Sau 8 phút, đội nhiều điểm
 hơn thắng; bằng điểm là hòa. Hạ gục không ghi điểm nào.
 
-Bảng điểm hiển thị điểm số, của bạn trước, rồi tế đàn: `▲` và thời gian tới
-điểm kế tiếp của đội giữ, theo màu của đội giữ, hoặc `▲ —` màu xám khi không
-ai giữ.
+Bảng điểm hiển thị điểm số, của bạn trước, và đồng hồ.
 
 Bot cũng nhắm tới tế đàn: khi đội bạn không giữ nó, bot gần Anh hùng Ma của
 bạn nhất sẽ dẫn nó đi, trừ khi bạn sắp tự làm việc đó; bot hồi máu hoặc bot
@@ -272,8 +268,8 @@ chiếm được.
 Mỗi 30 giây, mỗi đền đội bạn sở hữu ghi một điểm, và một thông báo cùng âm
 thanh cho biết mỗi bên ghi được bao nhiêu. Mỗi 60 giây theo đồng hồ trận,
 người chết của đội bạn sống lại ở đền căn cứ của bạn với đầy Máu và Năng
-lượng, kể cả khi có địch đứng đó, trừ khi sĩ khí của họ ở mức đáy. Bảng điểm
-đếm ngược tới đợt kế tiếp. Mỗi lần chết tốn sĩ khí, và con ma sống lại cùng
+lượng, kể cả khi có địch đứng đó, trừ khi sĩ khí của họ ở mức đáy.
+Mỗi lần chết tốn sĩ khí, và con ma sống lại cùng
 đợt đó, ở chỗ riêng của nó. **Dẫn trước mọi đội khác 20 điểm** để thắng ngay
 lập tức. Bị quét sạch không kết thúc trận, nhưng đội có mọi người chơi đều đã
 rời đi sẽ bị loại. Sau 8 phút, đội nhiều điểm hơn thắng; nếu bằng điểm, đội

@@ -121,9 +121,8 @@ das die niedrigste Moral hat. Nach 28 Minuten gewinnt das Team, das dem gegneris
 meisten Schaden gemacht hat; ein Gleichstand ist eine Niederlage für beide, denn Unentschieden gibt es
 nicht.
 
-Die Anzeigetafel zeigt das Leben jedes Gildenlords, deinen zuerst, wer den Stand hält und wie lange
-bis zu seinem Schub, wann die Schreine die Toten als Nächstes zurückholen und in den letzten 3 Minuten
-den Schaden jedes Teams am gegnerischen Lord. Darunter nennt eine Zeile, wer eine Flagge trägt. Ein
+Die Anzeigetafel zeigt das Leben jedes Gildenlords, deinen zuerst, und die Uhr.
+Darunter nennt eine Zeile, wer eine Flagge trägt. Ein
 Schub erscheint als „Moralschub! +10%“ oder „Moralschub beim Gegner“. Auf dem Kompass markiert ♛ jeden
 Gildenlord, ⚑ jede Flagge und ◎ den Stand.
 
@@ -204,8 +203,7 @@ Die Toten bleiben liegen, bis ein Verbündeter sie wiederbelebt, und jeder Tod k
 aus, um sofort zu gewinnen. Nach 8 Minuten gewinnt das Team mit mehr Punkten; bei Gleichstand ist es ein
 Unentschieden. Kills zählen nichts.
 
-Die Anzeigetafel zeigt die Punkte, deine zuerst, dann den Altar: `▲` und die Zeit bis zum nächsten Punkt des
-Halters, in dessen Farbe, oder ein graues `▲ —`, solange ihn niemand hält.
+Die Anzeigetafel zeigt die Punkte, deine zuerst, und die Uhr.
 
 Auch Bots gehen zum Altar: Solange dein Team ihn nicht hält, übernimmt der nächste zu deinem Geisterhelden ihn,
 außer du nimmst ihn gleich selbst; ein Heiler oder ein schwer verletzter Bot geht nur, wenn kein anderer kann. Er
@@ -233,7 +231,7 @@ Besitzers, blinkend in der des Eroberers, während einer eingenommen wird. Auße
 Rand auf jeden, mit dem Zeichen seines Besitzers und wie weit er eingenommen ist.
 
 Alle 30 Sekunden bringt jeder Schrein deines Teams einen Punkt, und eine Einblendung und ein Ton sagen an, was jede
-Seite gepunktet hat. Alle 60 Sekunden Match-Zeit erstehen die Toten deines Teams am Schrein deiner Basis mit vollem Leben und voller Energie auf, auch wenn dort ein Gegner steht, außer ihre Moral ist am Tiefpunkt. Die Anzeigetafel zählt bis zur nächsten Welle herunter. Jeder Tod kostet Moral, und ein Geist ersteht mit derselben Welle auf, an seinem eigenen Platz.
+Seite gepunktet hat. Alle 60 Sekunden Match-Zeit erstehen die Toten deines Teams am Schrein deiner Basis mit vollem Leben und voller Energie auf, auch wenn dort ein Gegner steht, außer ihre Moral ist am Tiefpunkt. Jeder Tod kostet Moral, und ein Geist ersteht mit derselben Welle auf, an seinem eigenen Platz.
 Liege **20 Punkte vor** jedem anderen Team, um sofort zu gewinnen. Eine Auslöschung beendet das Spiel nicht, aber ein Team, dessen Spieler alle gegangen sind, scheidet aus. Nach 8 Minuten gewinnt
 das Team mit mehr Punkten; bei Gleichstand das, das mehr Schreine hält, dann das Team, das zuletzt allein vorn lag, und
 wenn das nie eines war, ist es ein Unentschieden. Kills zählen nichts.

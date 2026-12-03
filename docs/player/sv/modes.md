@@ -136,10 +136,8 @@ spelare alla är döda med lägsta moral. Efter 28 minuter vinner laget som
 gjort mest skada på fiendens gillesherre; oavgjort där är en förlust för
 båda, eftersom det inte finns några oavgjorda matcher.
 
-Resultattavlan visar varje gillesherres hälsa, din först, vem som håller
-stället och hur länge det är kvar till deras höjning, när helgedomarna
-nästa gång tar tillbaka de döda, och, under de sista 3 minuterna, varje
-lags skada på fiendens herre. Under den namnger en rad den som bär en
+Resultattavlan visar varje gillesherres hälsa, din först, och klockan.
+Under den namnger en rad den som bär en
 flagga. En höjning visas som "Moralhöjning! +10 %", eller "Fiendens
 moralhöjning". På kompassen markerar ♛ varje gillesherre, ⚑ varje
 flagga och ◎ stället.
@@ -251,9 +249,7 @@ kostar moral. Utplåna det andra laget för att vinna direkt. Efter 8
 minuter vinner laget med flest poäng; lika många poäng är oavgjort.
 Dödanden ger inga poäng.
 
-Resultattavlan visar poängen, era först, sedan altaret: `▲` och tiden
-till innehavarens nästa poäng, i innehavarens färg, eller ett grått
-`▲ —` medan ingen håller det.
+Resultattavlan visar poängen, era först, och klockan.
 
 Bottar går också på altaret: medan ditt lag inte håller det hämtar den
 som är närmast er spökhjälte den, om du inte själv är på väg att göra
@@ -289,7 +285,7 @@ Utanför skärmen pekar en pil vid kanten på var och en, med ägarens märke
 och hur långt den är tagen.
 
 Var 30:e sekund ger varje helgedom ditt lag äger en poäng, och ett
-meddelande och ett ljud tillkännager vad varje sida fick. Var 60:e sekund på matchklockan reser sig ditt lags döda vid din bas helgedom med full hälsa och energi, även om en fiende står där, om inte deras moral är på botten. Resultattavlan räknar ned till nästa våg. Varje död kostar moral, och ett spöke reser sig med samma våg, på sin egen plats.
+meddelande och ett ljud tillkännager vad varje sida fick. Var 60:e sekund på matchklockan reser sig ditt lags döda vid din bas helgedom med full hälsa och energi, även om en fiende står där, om inte deras moral är på botten. Varje död kostar moral, och ett spöke reser sig med samma våg, på sin egen plats.
 Kom **20 poäng före** varje annat lag för att
 vinna direkt. En utplåning avslutar inte matchen, men ett lag vars spelare alla har lämnat är ute. Efter 8 minuter vinner laget med flest poäng; vid lika
 poäng det som håller flest helgedomar, sedan laget som senast ledde

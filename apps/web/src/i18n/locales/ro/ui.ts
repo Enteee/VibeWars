@@ -615,7 +615,6 @@ export default {
   "help.trailerVertical": "Versiune pentru telefon (verticală)",
   "help.version": "VibeWars {release} · versiunea {build}",
 
-  "hud.aggression": "agr {ours} v {theirs}",
   "hud.altarPointOurs": "Punct la altar!",
   "hud.altarPointTheirs": "Punct la altar pentru inamic",
   "hud.armor": "armură {armor}",
@@ -673,15 +672,11 @@ export default {
   "hud.outcomeTime": "timp",
   "hud.outcomeVictory": "Victorie",
   "hud.outcomeWithReason": "{result} ({reason})",
-  "hud.pipDead": "{name} (mort)",
   "hud.preMatchHeld": "Rămâi lângă punctul tău de start până începe meciul.",
   "hud.preMatchStartingAnyway":
     "Se așteaptă jucătorii: {joined}/{expected}, începe oricum în {seconds} s",
   "hud.preMatchStartsIn": "Meciul începe în {seconds}",
   "hud.preMatchWaiting": "Se așteaptă jucătorii: {joined}/{expected}",
-  "hud.priest": "preot",
-  "hud.priestDead": "preot (mort)",
-  "hud.raise": "reînviere {clock}",
   "hud.refusalAlreadyCasting": "Folosești deja o abilitate.",
   "hud.refusalCannotAttack": "Nu poți ataca.",
   "hud.refusalCannotCastSpells": "Nu poți lansa vrăji.",
@@ -766,8 +761,6 @@ export default {
   "hud.markHexed": "blestemat",
   "hud.markConditioned": "afectat de o stare",
   "hud.markWeaponSpell": "vrajă de armă",
-  "hud.versus": "{ours} v {theirs}",
-  "hud.versusThree": "{ours} v {first} v {second}",
   "hud.yourEffects": "efectele tale",
 
   "jukebox.bpm": "{bpm} bpm",

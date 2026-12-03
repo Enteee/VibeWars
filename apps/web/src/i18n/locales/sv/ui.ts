@@ -578,7 +578,6 @@ export default {
   "help.trailerVertical": "Mobilversion (stående)",
   "help.version": "VibeWars {release} · build {build}",
 
-  "hud.aggression": "agg {ours} mot {theirs}",
   "hud.altarPointOurs": "Altarpoäng!",
   "hud.altarPointTheirs": "Fiendens altarpoäng",
   "hud.armor": "rustning {armor}",
@@ -636,15 +635,11 @@ export default {
   "hud.outcomeTime": "tid",
   "hud.outcomeVictory": "Seger",
   "hud.outcomeWithReason": "{result} ({reason})",
-  "hud.pipDead": "{name} (död)",
   "hud.preMatchHeld": "Du hålls nära din startpunkt tills matchen börjar.",
   "hud.preMatchStartingAnyway":
     "Väntar på spelare: {joined}/{expected}, startar ändå om {seconds} s",
   "hud.preMatchStartsIn": "Matchen börjar om {seconds}",
   "hud.preMatchWaiting": "Väntar på spelare: {joined}/{expected}",
-  "hud.priest": "präst",
-  "hud.priestDead": "präst (död)",
-  "hud.raise": "återupplivning {clock}",
   "hud.refusalAlreadyCasting": "Du använder redan en förmåga.",
   "hud.refusalCannotAttack": "Du kan inte attackera.",
   "hud.refusalCannotCastSpells": "Du kan inte kasta besvärjelser.",
@@ -729,8 +724,6 @@ export default {
   "hud.markHexed": "förhäxad",
   "hud.markConditioned": "drabbad av tillstånd",
   "hud.markWeaponSpell": "vapenbesvärjelse",
-  "hud.versus": "{ours} mot {theirs}",
-  "hud.versusThree": "{ours} mot {first} mot {second}",
   "hud.yourEffects": "dina effekter",
 
   "jukebox.bpm": "{bpm} bpm",

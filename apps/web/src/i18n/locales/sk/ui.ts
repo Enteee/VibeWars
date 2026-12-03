@@ -630,7 +630,6 @@ export default {
   "help.trailerVertical": "Verzia pre telefón (na výšku)",
   "help.version": "VibeWars {release} · zostava {build}",
 
-  "hud.aggression": "agr {ours} : {theirs}",
   "hud.altarPointOurs": "Bod na oltári!",
   "hud.altarPointTheirs": "Nepriateľský bod na oltári",
   "hud.armor": "brnenie {armor}",
@@ -688,15 +687,11 @@ export default {
   "hud.outcomeTime": "čas",
   "hud.outcomeVictory": "Víťazstvo",
   "hud.outcomeWithReason": "{result} ({reason})",
-  "hud.pipDead": "{name} (mŕtvy)",
   "hud.preMatchHeld": "Do začiatku zápasu zostávaš pri svojom štartovom bode.",
   "hud.preMatchStartingAnyway":
     "Čaká sa na hráčov: {joined}/{expected}, začne aj tak o {seconds} s",
   "hud.preMatchStartsIn": "Zápas začne o {seconds}",
   "hud.preMatchWaiting": "Čaká sa na hráčov: {joined}/{expected}",
-  "hud.priest": "kňaz",
-  "hud.priestDead": "kňaz (mŕtvy)",
-  "hud.raise": "vzkriesenie {clock}",
   "hud.refusalAlreadyCasting": "Už používaš schopnosť.",
   "hud.refusalCannotAttack": "Nemôžeš útočiť.",
   "hud.refusalCannotCastSpells": "Nemôžeš zosielať kúzla.",
@@ -781,8 +776,6 @@ export default {
   "hud.markHexed": "prekliaty",
   "hud.markConditioned": "postihnutý stavom",
   "hud.markWeaponSpell": "kúzlo zbrane",
-  "hud.versus": "{ours} vs {theirs}",
-  "hud.versusThree": "{ours} vs {first} vs {second}",
   "hud.yourEffects": "tvoje efekty",
 
   "jukebox.bpm": "{bpm} bpm",

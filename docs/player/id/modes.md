@@ -129,10 +129,8 @@ semua pemainnya mati pada moral terendah. Setelah 28 menit, tim
 yang memberikan damage terbanyak ke Penguasa Guild musuh menang; seri di situ berarti
 kekalahan untuk keduanya, karena tidak ada hasil seri.
 
-Papan skor menampilkan Darah setiap Penguasa Guild, milikmu lebih dulu, siapa yang menguasai
-tiang dan berapa lama lagi sampai dorongan mereka, kapan kuil berikutnya menghidupkan kembali
-yang mati, dan, dalam 3 menit terakhir, damage setiap tim ke penguasa
-musuh. Di bawahnya, sebaris teks menyebut siapa pun yang membawa bendera. Dorongan muncul sebagai
+Papan skor menampilkan Darah setiap Penguasa Guild, milikmu lebih dulu, dan
+waktu. Di bawahnya, sebaris teks menyebut siapa pun yang membawa bendera. Dorongan muncul sebagai
 "Dorongan Moral! +10%", atau "Dorongan Moral musuh". Di kompas, ♛ menandai
 setiap Penguasa Guild, ⚑ setiap bendera dan ◎ tiangnya.
 
@@ -237,9 +235,7 @@ Yang mati tetap tergeletak sampai sekutu membangkitkan mereka, dan setiap kemati
 moral. Habisi tim lawan untuk langsung menang. Setelah 8 menit tim
 dengan poin lebih banyak menang; poin sama berarti seri. Kill tidak memberi poin.
 
-Papan skor menampilkan poin, milikmu lebih dulu, lalu altar: `▲` dan
-waktu sampai poin berikutnya bagi penguasanya, dalam warna penguasa itu, atau `▲ —`
-abu-abu selama tak ada yang menguasainya.
+Papan skor menampilkan poin, milikmu lebih dulu, dan waktu.
 
 Bot juga mengincar altar: selama timmu tidak menguasainya, yang
 paling dekat dengan Pahlawan Hantu-mu mengambilnya, kecuali kamu sendiri sudah hampir
@@ -273,7 +269,7 @@ warna perebutnya selama sedang direbut. Di luar layar, panah di tepi menunjuk ke
 dengan tanda pemiliknya dan seberapa jauh ia direbut.
 
 Setiap 30 detik, setiap kuil yang dimiliki timmu mencetak satu poin, dan sebuah notifikasi
-dan suara mengumumkan poin yang dicetak setiap pihak. Setiap 60 detik waktu laga, anggota timmu yang mati bangkit di kuil markasmu dengan Darah dan Energi penuh, bahkan kalau ada musuh berdiri di sana, kecuali moral mereka sudah di titik terendah. Papan skor menghitung mundur ke gelombang berikutnya. Setiap kematian mengurangi moral, dan hantu bangkit pada gelombang yang sama, di tempatnya sendiri.
+dan suara mengumumkan poin yang dicetak setiap pihak. Setiap 60 detik waktu laga, anggota timmu yang mati bangkit di kuil markasmu dengan Darah dan Energi penuh, bahkan kalau ada musuh berdiri di sana, kecuali moral mereka sudah di titik terendah. Setiap kematian mengurangi moral, dan hantu bangkit pada gelombang yang sama, di tempatnya sendiri.
 Unggul **20 poin** dari setiap tim lain untuk
 langsung menang. Pemusnahan tim tidak mengakhiri laga, tapi tim yang semua pemainnya sudah keluar tersingkir. Setelah 8 menit tim dengan poin lebih banyak menang; kalau poin
 sama, tim yang menguasai lebih banyak kuil, lalu tim yang terakhir unggul
