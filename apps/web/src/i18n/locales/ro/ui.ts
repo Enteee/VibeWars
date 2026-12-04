@@ -1610,7 +1610,7 @@ export default {
   "training.scenario": "scenariu",
   "training.scenario.physical-vs-elemental.label": "Fizic vs elemental",
   "training.scenario.physical-vs-elemental.teaches":
-    "Că armura răspunde unui tip de daune: un Războinic cu Stalwart atenuează o sabie, nu un Fireball; un Ranger atenuează un Fireball, nu o sabie.",
+    "Că armura răspunde unui tip de daune: un Războinic cu Însemn neclintit atenuează o sabie, nu o Minge de foc; un Ranger atenuează o Minge de foc, nu o sabie.",
   "training.scenario.condition-pressure.label": "Presiunea afecțiunilor",
   "training.scenario.condition-pressure.teaches":
     "Că afecțiunile sunt un ceas al morții: Sângerarea, Otrăvirea și Arsura scurg 20 viață pe secundă, maximul posibil, iar aplicarea altora le reîmprospătează, nu le cumulează.",
@@ -1622,7 +1622,7 @@ export default {
     "Curba de atenuare: aceeași lovitură contra 40 până la 104 armură, una lângă alta.",
   "training.scenario.healing-throughput.label": "Randamentul vindecării",
   "training.scenario.healing-throughput.teaches":
-    "Cât valorează vindecările tale sub presiune reală și că armura e prietena vindecătorului: același Fireball ia 91 unui Călugăr și 64 unui Războinic.",
+    "Cât valorează vindecările tale sub presiune reală și că armura e prietena vindecătorului: aceeași Minge de foc ia 91 unui Călugăr și 64 unui Războinic.",
   "training.scenario.interrupt-timing.label": "Momentul întreruperii",
   "training.scenario.interrupt-timing.teaches":
     "Că întreruperea ține de sincronizare: prinde o lansare de 3 secunde înainte să se încheie. Unui vrăjitor cu Amețeală vrăjile îi durează de două ori mai mult, iar orice lovitură le oprește.",
@@ -1634,13 +1634,13 @@ export default {
     "Că a vedea un inamic nu înseamnă a-l ajunge: o abilitate pe unul din spatele stâlpului te duce în jurul lui, iar pe unul în afara razei te apropie.",
   "training.scenario.block.label": "Blocare",
   "training.scenario.block.teaches":
-    "Că Guardian abate jumătate din loviturile tale, iar o vrajă trece prin el (#534).",
+    "Că Gardian abate jumătate din loviturile tale, iar o vrajă trece prin el (#534).",
   "training.scenario.survivability.label": "Supraviețuire",
   "training.scenario.survivability.teaches":
-    "Cât reziști contra a trei vrăjitori și că armura e cea mai mare pârghie a ta: la 80, un Fireball ia cu 30% mai puțin decât la 60.",
+    "Cât reziști contra a trei vrăjitori și că armura e cea mai mare pârghie a ta: la 80, o Minge de foc ia cu 30% mai puțin decât la 60.",
   "training.scenario.aoe-cluster.label": "Zonă: grupul",
   "training.scenario.aoe-cluster.teaches":
-    "Că daunele în zonă se centrează pe țintă: un Fireball în centru îi arde pe toți cinci și pe niciunul dintre rătăciți.",
+    "Că daunele în zonă se centrează pe țintă: o Minge de foc în centru îi arde pe toți cinci și pe niciunul dintre rătăciți.",
   "training.scenario.moving-targets.label": "Ținte în mișcare",
   "training.scenario.moving-targets.teaches":
     "Să lovești ce se mișcă: ochește înaintea celui care aleargă, prinde-l pe cel care fuge și întoarce-te spre cel care te urmărește.",
