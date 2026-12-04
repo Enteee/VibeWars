@@ -34,7 +34,7 @@ pentru cea mai ieftină vindecare sau protecție a sa și cheltuie sub acest pra
 doar pentru un aliat aflat în pericol real. Un bot cu două blesteme își pune
 blestemul ieftin peste cel important, astfel încât îndepărtarea blestemelor de
 către un inamic îl ia mai întâi pe cel ieftin. Un bot cu abilități de negare a
-Energiei arde Energia vindecătorului inamic, nu pe cea a Warrior-ului. Orice alt
+Energiei arde Energia vindecătorului inamic, nu pe cea a Războinicului. Orice alt
 bot este **la
 distanță**: stă
 acolo unde ajunge fiecare dintre atacurile lui și se oprește să lupte cu un

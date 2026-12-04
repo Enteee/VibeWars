@@ -3,15 +3,15 @@
 ## Здоров'я та енергія
 
 Ти починаєш із 480 **здоров'я** і 20 **енергії**, а броня додає енергію:
-нічого для Warrior, 5 для Ranger, Assassin чи Dervish, 10 для всіх інших.
-Посох додає ще 10, поки ти його тримаєш. Броня Dervish додає ще й 25 здоров'я. Руни й бойовий дух змінюють обидва
+нічого для Воїна, 5 для Рейнджера, Убивці чи Дервіша, 10 для всіх інших.
+Посох додає ще 10, поки ти його тримаєш. Броня Дервіша додає ще й 25 здоров'я. Руни й бойовий дух змінюють обидва
 показники. Вміння коштують енергії, а вона повільно
-відновлюється сама. ![Warrior](../../../apps/web/public/icons/profession/warrior.svg) **Warrior** і ![Paragon](../../../apps/web/public/icons/profession/paragon.svg) **Paragon** відновлюють її найповільніше, ![Ranger](../../../apps/web/public/icons/profession/ranger.svg) **Ranger**
+відновлюється сама. ![Воїн](../../../apps/web/public/icons/profession/warrior.svg) **Воїн** і ![Парагон](../../../apps/web/public/icons/profession/paragon.svg) **Парагон** відновлюють її найповільніше, ![Рейнджер](../../../apps/web/public/icons/profession/ranger.svg) **Рейнджер**
 трохи швидше, усі інші найшвидше.
 
 Стрілки на твоїх смугах — це **поділки**: кожна означає здоров'я чи енергію,
-що потроху відновлюються або витікають щосекунди. ![Bleeding](../../../apps/web/public/icons/status/bleeding.svg) **Bleeding**, ![Burning](../../../apps/web/public/icons/status/burning.svg) **Burning** і
-![Poison](../../../apps/web/public/icons/status/poison.svg) **Poison** забирають здоров'я; Regeneration і лікувальні закляття додають його.
+що потроху відновлюються або витікають щосекунди. ![Кровотеча](../../../apps/web/public/icons/status/bleeding.svg) **Кровотеча**, ![Горіння](../../../apps/web/public/icons/status/burning.svg) **Горіння** й
+![Отрута](../../../apps/web/public/icons/status/poison.svg) **Отрута** забирають здоров'я; Regeneration і лікувальні закляття додають його.
 Якщо ти 5 секунд поза боєм, твоє здоров'я починає відновлюватися
 саме, тим швидше, чим довше ти поза боєм.
 
@@ -19,7 +19,7 @@
 
 ## Адреналін
 
-![Warrior](../../../apps/web/public/icons/profession/warrior.svg) **Warrior**, ![Paragon](../../../apps/web/public/icons/profession/paragon.svg) **Paragon** та інші мають уміння, що коштують **адреналіну** замість
+![Воїни](../../../apps/web/public/icons/profession/warrior.svg) **Воїни**, ![Парагони](../../../apps/web/public/icons/profession/paragon.svg) **Парагони** та інші мають уміння, що коштують **адреналіну** замість
 енергії. Кожне таке вміння заряджається окремо: кожен влучний удар зброєю
 додає кожному з них по заряду, так само як і сильний удар по тобі.
 Застосування одного спорожнює його й забирає заряд в інших. Після 25 секунд
@@ -66,20 +66,20 @@
 
 **Стани** шкодять тобі, доки не минуть або їх не знімуть:
 
-| Стан                                                                                        | Що робить                                                       |
-| ------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| ![Bleeding](../../../apps/web/public/icons/status/bleeding.svg) **Bleeding**                | забирає здоров'я                                                |
-| ![Burning](../../../apps/web/public/icons/status/burning.svg) **Burning**                   | швидко забирає здоров'я                                         |
-| ![Poison](../../../apps/web/public/icons/status/poison.svg) **Poison**                      | забирає здоров'я                                                |
-| ![Disease](../../../apps/web/public/icons/status/disease.svg) **Disease**                   | забирає здоров'я і передається тілам того ж роду поруч із тобою |
-| ![Crippled](../../../apps/web/public/icons/status/crippled.svg) **Crippled**                | ти рухаєшся вдвічі повільніше                                   |
-| ![Blind](../../../apps/web/public/icons/status/blind.svg) **Blind**                         | більшість твоїх атак не влучає                                  |
-| ![Weakness](../../../apps/web/public/icons/status/weakness.svg) **Weakness**                | удари твоєю зброєю значно слабші                                |
-| ![Cracked Armor](../../../apps/web/public/icons/status/cracked-armor.svg) **Cracked Armor** | менше броні                                                     |
-| ![Deep Wound](../../../apps/web/public/icons/status/deep-wound.svg) **Deep Wound**          | менший максимум здоров'я, і лікування діє слабше                |
-| ![Dazed](../../../apps/web/public/icons/status/dazed.svg) **Dazed**                         | закляття кастуються повільно; будь-яка атака їх перериває       |
+| Стан                                                                                          | Що робить                                                       |
+| --------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| ![Кровотеча](../../../apps/web/public/icons/status/bleeding.svg) **Кровотеча**                | забирає здоров'я                                                |
+| ![Горіння](../../../apps/web/public/icons/status/burning.svg) **Горіння**                     | швидко забирає здоров'я                                         |
+| ![Отрута](../../../apps/web/public/icons/status/poison.svg) **Отрута**                        | забирає здоров'я                                                |
+| ![Хвороба](../../../apps/web/public/icons/status/disease.svg) **Хвороба**                     | забирає здоров'я і передається тілам того ж роду поруч із тобою |
+| ![Каліцтво](../../../apps/web/public/icons/status/crippled.svg) **Каліцтво**                  | ти рухаєшся вдвічі повільніше                                   |
+| ![Сліпота](../../../apps/web/public/icons/status/blind.svg) **Сліпота**                       | більшість твоїх атак не влучає                                  |
+| ![Слабкість](../../../apps/web/public/icons/status/weakness.svg) **Слабкість**                | удари твоєю зброєю значно слабші                                |
+| ![Тріснута броня](../../../apps/web/public/icons/status/cracked-armor.svg) **Тріснута броня** | менше броні                                                     |
+| ![Глибока рана](../../../apps/web/public/icons/status/deep-wound.svg) **Глибока рана**        | менший максимум здоров'я, і лікування діє слабше                |
+| ![Запаморочення](../../../apps/web/public/icons/status/dazed.svg) **Запаморочення**           | закляття кастуються повільно; будь-яка атака їх перериває       |
 
-Посіпаки (крім М'ясного голема), привиди й духи не кровоточать, не отруюються і не хворіють, а духи не отримують жодного прокляття й жодного стану, крім **Burning**.
+Посіпаки (крім М'ясного голема), привиди й духи не кровоточать, не отруюються і не хворіють, а духи не отримують жодного прокляття й жодного стану, крім **Горіння**.
 
 ![Прокляття](../../../apps/web/public/icons/skill-type/hex.svg) **Прокляття** накладають на тебе вороги, а ![Зачарування](../../../apps/web/public/icons/skill-type/enchantment.svg) **зачарування** — ти сам або
 союзники. Кожне знімається своїм типом уміння. Деякі зачарування
@@ -93,7 +93,7 @@
 
 ## Броня та шкода
 
-![Warrior](../../../apps/web/public/icons/profession/warrior.svg) **Warrior** і ![Paragon](../../../apps/web/public/icons/profession/paragon.svg) **Paragon** носять найбільше броні; ![Ranger](../../../apps/web/public/icons/profession/ranger.svg) **Ranger**, ![Assassin](../../../apps/web/public/icons/profession/assassin.svg) **Assassin** і ![Dervish](../../../apps/web/public/icons/profession/dervish.svg) **Dervish** менше;
+![Воїн](../../../apps/web/public/icons/profession/warrior.svg) **Воїни** і ![Парагон](../../../apps/web/public/icons/profession/paragon.svg) **Парагони** носять найбільше броні; ![Рейнджер](../../../apps/web/public/icons/profession/ranger.svg) **Рейнджери**, ![Убивця](../../../apps/web/public/icons/profession/assassin.svg) **Убивці** й ![Дервіш](../../../apps/web/public/icons/profession/dervish.svg) **Дервіші** менше;
 заклиначі найменше. Броня зменшує шкоду від зброї, стихій, chaos і dark.
 Шкода holy, shadow та без типу, а також витікання здоров'я й крадіжка життя
 ігнорують її. Критичними можуть бути лише удари зброєю. Деякі зачарування

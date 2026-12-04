@@ -34,47 +34,47 @@ setului schimbă și modificatorii: Viața și Energia maximă urmează setul di
 mână. La schimbarea unei arme se păstrează modificatorii care încă i se
 potrivesc, și ți se spune care au fost scoși.
 
-| Modificator               | Loc        | Se potrivește pe                                                    | Efect                                                                                                             |
-| ------------------------- | ---------- | ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Defensive                 | Prefix     | ![Staff](../../../apps/web/public/icons/weapon/staff.svg) **Staff** | Armură +5                                                                                                         |
-| Hale                      | Prefix     | Staff                                                               | +30 Viață                                                                                                         |
-| Insightful                | Prefix     | Staff                                                               | Energie +5                                                                                                        |
-| of Defense                | Sufix      | orice armă de luptă, Staff                                          | Armură +5                                                                                                         |
-| of Fortitude              | Sufix      | orice armă de luptă, Staff, Shield, Focus                           | +30 Viață                                                                                                         |
-| of Shelter                | Sufix      | orice armă de luptă, Staff                                          | Armură +7 (contra daunelor fizice)                                                                                |
-| of Warding                | Sufix      | orice armă de luptă, Staff                                          | Armură +7 (contra daunelor elementale)                                                                            |
-| "Cast Out the Unclean"    | Inscripție | Shield, Focus                                                       | Reduce cu 20% durata ![Disease](../../../apps/web/public/icons/status/disease.svg) **Disease** asupra ta          |
-| "Fear Cuts Deeper"        | Inscripție | Shield, Focus                                                       | Reduce cu 20% durata ![Bleeding](../../../apps/web/public/icons/status/bleeding.svg) **Bleeding** asupra ta       |
-| "I Can See Clearly Now"   | Inscripție | Shield, Focus                                                       | Reduce cu 20% durata ![Blinded](../../../apps/web/public/icons/status/blind.svg) **Blinded** asupra ta            |
-| "I have the power!"       | Inscripție | orice armă de luptă                                                 | Energie +5                                                                                                        |
-| "Leaf on the Wind"        | Inscripție | Shield, Focus                                                       | Armură +10 (contra daunelor de frig)                                                                              |
-| "Like a Rolling Stone"    | Inscripție | Shield, Focus                                                       | Armură +10 (contra daunelor de pământ)                                                                            |
-| "Live for Today"          | Inscripție | Focus                                                               | Energie +15, regenerare de Energie -1                                                                             |
-| "Not the face!"           | Inscripție | Shield, Focus                                                       | Armură +10 (contra daunelor contondente)                                                                          |
-| "Only the Strong Survive" | Inscripție | Shield, Focus                                                       | Reduce cu 20% durata ![Weakness](../../../apps/web/public/icons/status/weakness.svg) **Weakness** asupra ta       |
-| "Pure of Heart"           | Inscripție | Shield, Focus                                                       | Reduce cu 20% durata ![Poison](../../../apps/web/public/icons/status/poison.svg) **Poison** asupra ta             |
-| "Riders on the Storm"     | Inscripție | Shield, Focus                                                       | Armură +10 (contra daunelor de fulger)                                                                            |
-| "Seize the Day"           | Inscripție | Staff, Wand                                                         | Energie +15, regenerare de Energie -1                                                                             |
-| "Sleep Now in the Fire"   | Inscripție | Shield, Focus                                                       | Armură +10 (contra daunelor de foc)                                                                               |
-| "Soundness of Mind"       | Inscripție | Shield, Focus                                                       | Reduce cu 20% durata ![Dazed](../../../apps/web/public/icons/status/dazed.svg) **Dazed** asupra ta                |
-| "Strength of Body"        | Inscripție | Shield, Focus                                                       | Reduce cu 20% durata ![Deep Wound](../../../apps/web/public/icons/status/deep-wound.svg) **Deep Wound** asupra ta |
-| "Swift as the Wind"       | Inscripție | Shield, Focus                                                       | Reduce cu 20% durata ![Crippled](../../../apps/web/public/icons/status/crippled.svg) **Crippled** asupra ta       |
-| "The Riddle of Steel"     | Inscripție | Shield, Focus                                                       | Armură +10 (contra daunelor tăioase)                                                                              |
-| "Through Thick and Thin"  | Inscripție | Shield, Focus                                                       | Armură +10 (contra daunelor perforante)                                                                           |
+| Modificator               | Loc        | Se potrivește pe                                                    | Efect                                                                                                                |
+| ------------------------- | ---------- | ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Defensive                 | Prefix     | ![Staff](../../../apps/web/public/icons/weapon/staff.svg) **Staff** | Armură +5                                                                                                            |
+| Hale                      | Prefix     | Staff                                                               | +30 Viață                                                                                                            |
+| Insightful                | Prefix     | Staff                                                               | Energie +5                                                                                                           |
+| of Defense                | Sufix      | orice armă de luptă, Staff                                          | Armură +5                                                                                                            |
+| of Fortitude              | Sufix      | orice armă de luptă, Staff, Shield, Focus                           | +30 Viață                                                                                                            |
+| of Shelter                | Sufix      | orice armă de luptă, Staff                                          | Armură +7 (contra daunelor fizice)                                                                                   |
+| of Warding                | Sufix      | orice armă de luptă, Staff                                          | Armură +7 (contra daunelor elementale)                                                                               |
+| "Cast Out the Unclean"    | Inscripție | Shield, Focus                                                       | Reduce cu 20% durata ![Boală](../../../apps/web/public/icons/status/disease.svg) **Bolii** asupra ta                 |
+| "Fear Cuts Deeper"        | Inscripție | Shield, Focus                                                       | Reduce cu 20% durata ![Sângerare](../../../apps/web/public/icons/status/bleeding.svg) **Sângerării** asupra ta       |
+| "I Can See Clearly Now"   | Inscripție | Shield, Focus                                                       | Reduce cu 20% durata ![Orbire](../../../apps/web/public/icons/status/blind.svg) **Orbirii** asupra ta                |
+| "I have the power!"       | Inscripție | orice armă de luptă                                                 | Energie +5                                                                                                           |
+| "Leaf on the Wind"        | Inscripție | Shield, Focus                                                       | Armură +10 (contra daunelor de frig)                                                                                 |
+| "Like a Rolling Stone"    | Inscripție | Shield, Focus                                                       | Armură +10 (contra daunelor de pământ)                                                                               |
+| "Live for Today"          | Inscripție | Focus                                                               | Energie +15, regenerare de Energie -1                                                                                |
+| "Not the face!"           | Inscripție | Shield, Focus                                                       | Armură +10 (contra daunelor contondente)                                                                             |
+| "Only the Strong Survive" | Inscripție | Shield, Focus                                                       | Reduce cu 20% durata ![Slăbiciune](../../../apps/web/public/icons/status/weakness.svg) **Slăbiciunii** asupra ta     |
+| "Pure of Heart"           | Inscripție | Shield, Focus                                                       | Reduce cu 20% durata ![Otrăvire](../../../apps/web/public/icons/status/poison.svg) **Otrăvirii** asupra ta           |
+| "Riders on the Storm"     | Inscripție | Shield, Focus                                                       | Armură +10 (contra daunelor de fulger)                                                                               |
+| "Seize the Day"           | Inscripție | Staff, Wand                                                         | Energie +15, regenerare de Energie -1                                                                                |
+| "Sleep Now in the Fire"   | Inscripție | Shield, Focus                                                       | Armură +10 (contra daunelor de foc)                                                                                  |
+| "Soundness of Mind"       | Inscripție | Shield, Focus                                                       | Reduce cu 20% durata ![Amețeală](../../../apps/web/public/icons/status/dazed.svg) **Amețelii** asupra ta             |
+| "Strength of Body"        | Inscripție | Shield, Focus                                                       | Reduce cu 20% durata ![Rană adâncă](../../../apps/web/public/icons/status/deep-wound.svg) **Rănii adânci** asupra ta |
+| "Swift as the Wind"       | Inscripție | Shield, Focus                                                       | Reduce cu 20% durata ![Schilodire](../../../apps/web/public/icons/status/crippled.svg) **Schilodirii** asupra ta     |
+| "The Riddle of Steel"     | Inscripție | Shield, Focus                                                       | Armură +10 (contra daunelor tăioase)                                                                                 |
+| "Through Thick and Thin"  | Inscripție | Shield, Focus                                                       | Armură +10 (contra daunelor perforante)                                                                              |
 
 ### Prefixe de luptă la lovire
 
-| Prefix                       | Se potrivește pe           | Ce face la lovire                                                    |
-| ---------------------------- | -------------------------- | -------------------------------------------------------------------- |
-| Vampiric                     | orice armă de luptă        | fură 3 Viață (5 pe Hammer, Scythe, Bows); regenerare de Viață -1     |
-| Zealous                      | orice armă de luptă        | câștigă 1 Energie; regenerare de Energie -1                          |
-| Sundering                    | orice armă de luptă        | 20% șansă de +20% penetrare a armurii                                |
-| Furious                      | de luptă, nu Bows          | 10% șansă de adrenalină dublă                                        |
-| Barbed, Crippling, Poisonous | de luptă, nu Hammer        | Bleeding, Crippled, Poison provocate de tine durează cu 33% mai mult |
-| Cruel                        | de luptă, nu Bows          | Deep Wound provocat de tine durează cu 33% mai mult                  |
-| Heavy                        | Axe, Hammer, Scythe, Spear | Weakness provocat de tine durează cu 33% mai mult                    |
-| Silencing                    | Daggers, Spear, Bows       | Dazed provocat de tine durează cu 33% mai mult                       |
-| Ebon, Fiery, Icy, Shocking   | orice armă de luptă        | daunele ei devin de pământ, foc, frig sau fulger                     |
+| Prefix                       | Se potrivește pe           | Ce face la lovire                                                              |
+| ---------------------------- | -------------------------- | ------------------------------------------------------------------------------ |
+| Vampiric                     | orice armă de luptă        | fură 3 Viață (5 pe Hammer, Scythe, Bows); regenerare de Viață -1               |
+| Zealous                      | orice armă de luptă        | câștigă 1 Energie; regenerare de Energie -1                                    |
+| Sundering                    | orice armă de luptă        | 20% șansă de +20% penetrare a armurii                                          |
+| Furious                      | de luptă, nu Bows          | 10% șansă de adrenalină dublă                                                  |
+| Barbed, Crippling, Poisonous | de luptă, nu Hammer        | Sângerarea, Schilodirea și Otrăvirea provocate de tine durează cu 33% mai mult |
+| Cruel                        | de luptă, nu Bows          | Rana adâncă provocată de tine durează cu 33% mai mult                          |
+| Heavy                        | Axe, Hammer, Scythe, Spear | Slăbiciunea provocată de tine durează cu 33% mai mult                          |
+| Silencing                    | Daggers, Spear, Bows       | Amețeala provocată de tine durează cu 33% mai mult                             |
+| Ebon, Fiery, Icy, Shocking   | orice armă de luptă        | daunele ei devin de pământ, foc, frig sau fulger                               |
 
 „La lovire” înseamnă o lovitură reușită a unui atac sau a unei abilități de atac:
 una parată sau ratată nu face nimic. O afecțiune mai lungă este una provocată de
@@ -164,13 +164,13 @@ care te uiți, cu modificatorii lor.
 | ![Vitae](../../../apps/web/public/icons/rune/vitae.svg) **Vitae**                                                                                                                                                                                                                                              | +10 Viață                                     |
 | ![Attunement](../../../apps/web/public/icons/rune/attunement.svg) **Attunement**                                                                                                                                                                                                                               | mai multă Energie (+2)                        |
 | ![Clarity](../../../apps/web/public/icons/rune/clarity.svg) **Clarity**, ![Purity](../../../apps/web/public/icons/rune/purity.svg) **Purity**, ![Recovery](../../../apps/web/public/icons/rune/recovery.svg) **Recovery**, ![Restoration](../../../apps/web/public/icons/rune/restoration.svg) **Restoration** | câte două afecțiuni expiră cu 20% mai devreme |
-| ![Absorption](../../../apps/web/public/icons/rune/absorption.svg) **Absorption** (![Warrior](../../../apps/web/public/icons/profession/warrior.svg) **Warrior**)                                                                                                                                               | mai puține daune fizice la fiecare lovitură   |
+| ![Absorption](../../../apps/web/public/icons/rune/absorption.svg) **Absorption** (![Războinic](../../../apps/web/public/icons/profession/warrior.svg) **Războinic**)                                                                                                                                           | mai puține daune fizice la fiecare lovitură   |
 
 Vitae și Attunement se adună: cinci rune Attunement dau +10 Energie. Orice
 altă rună contează o singură dată, oricâte ai purta. Scurtările afecțiunilor
 din surse diferite se adună și ele, fiecare calculată din durata întreagă și
-rotunjită la o secundă întreagă: Restoration și "Fear Cuts Deeper" reduc un
-Bleeding de 8 secunde la 4.
+rotunjită la o secundă întreagă: Restoration și "Fear Cuts Deeper" reduc o
+Sângerare de 8 secunde la 4.
 
 Editorul nu salvează două piese cu aceeași rună sau cu rune ale aceluiași atribut: ar conta doar bonusul cel mai puternic, dar fiecare penalizare de viață ar conta. Arată spre viață în editor ca să vezi de unde vine: bază, rune, însemne și modificări.
 

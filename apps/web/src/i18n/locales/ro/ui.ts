@@ -68,7 +68,7 @@ export default {
   "buildEditor.armor": "Armură",
   "buildEditor.attributeEffect.critical-strikes":
     "+{percent}% șansă de lovitură critică, +{energy} Energie per lovitură critică",
-  "buildEditor.attributeEffect.divine-favor": "vrăjile de Monk asupra aliaților vindecă +{heal}",
+  "buildEditor.attributeEffect.divine-favor": "vrăjile de Călugăr asupra aliaților vindecă +{heal}",
   "buildEditor.attributeEffect.energy-storage": "+{energy} Energie maximă",
   "buildEditor.attributeEffect.expertise":
     "abilitățile de atac, ritualurile, abilitățile de atingere și abilitățile de Ranger costă cu {percent}% mai puțină Energie",
@@ -1610,25 +1610,25 @@ export default {
   "training.scenario": "scenariu",
   "training.scenario.physical-vs-elemental.label": "Fizic vs elemental",
   "training.scenario.physical-vs-elemental.teaches":
-    "Că armura răspunde unui tip de daune: un Warrior cu Stalwart atenuează o sabie, nu un Fireball; un Ranger atenuează un Fireball, nu o sabie.",
+    "Că armura răspunde unui tip de daune: un Războinic cu Stalwart atenuează o sabie, nu un Fireball; un Ranger atenuează un Fireball, nu o sabie.",
   "training.scenario.condition-pressure.label": "Presiunea afecțiunilor",
   "training.scenario.condition-pressure.teaches":
-    "Că afecțiunile sunt un ceas al morții: Bleeding, Poison și Burning scurg 20 viață pe secundă, maximul posibil, iar aplicarea altora le reîmprospătează, nu le cumulează.",
+    "Că afecțiunile sunt un ceas al morții: Sângerarea, Otrăvirea și Arsura scurg 20 viață pe secundă, maximul posibil, iar aplicarea altora le reîmprospătează, nu le cumulează.",
   "training.scenario.condition-removal.label": "Eliminarea afecțiunilor",
   "training.scenario.condition-removal.teaches":
-    "Că o eliminare de afecțiune scoate doar ce spune: un aliat la 192 din 480 poartă cinci afecțiuni, iar Deep Wound printre ele ia 96 când se aplică și îți limitează vindecările la 384.",
+    "Că o eliminare de afecțiune scoate doar ce spune: un aliat la 192 din 480 poartă cinci afecțiuni, iar Rana adâncă printre ele ia 96 când se aplică și îți limitează vindecările la 384.",
   "training.scenario.armor-ladder.label": "Scara armurii",
   "training.scenario.armor-ladder.teaches":
     "Curba de atenuare: aceeași lovitură contra 40 până la 104 armură, una lângă alta.",
   "training.scenario.healing-throughput.label": "Randamentul vindecării",
   "training.scenario.healing-throughput.teaches":
-    "Cât valorează vindecările tale sub presiune reală și că armura e prietena vindecătorului: același Fireball ia 91 unui Monk și 64 unui Warrior.",
+    "Cât valorează vindecările tale sub presiune reală și că armura e prietena vindecătorului: același Fireball ia 91 unui Călugăr și 64 unui Războinic.",
   "training.scenario.interrupt-timing.label": "Momentul întreruperii",
   "training.scenario.interrupt-timing.teaches":
-    "Că întreruperea ține de sincronizare: prinde o lansare de 3 secunde înainte să se încheie. Unui vrăjitor Dazed vrăjile îi durează de două ori mai mult, iar orice lovitură le oprește.",
-  "training.scenario.blind-denial.label": "Blind",
+    "Că întreruperea ține de sincronizare: prinde o lansare de 3 secunde înainte să se încheie. Unui vrăjitor cu Amețeală vrăjile îi durează de două ori mai mult, iar orice lovitură le oprește.",
+  "training.scenario.blind-denial.label": "Orbire",
   "training.scenario.blind-denial.teaches":
-    "Că un atacator Blind ratează nouă lovituri din zece: doi arcași, unul dintre ei Blind.",
+    "Că un atacator cu Orbire ratează nouă lovituri din zece: doi arcași, unul dintre ei cu Orbire.",
   "training.scenario.obstacles-and-los.label": "Vedere și rază",
   "training.scenario.obstacles-and-los.teaches":
     "Că a vedea un inamic nu înseamnă a-l ajunge: o abilitate pe unul din spatele stâlpului te duce în jurul lui, iar pe unul în afara razei te apropie.",
@@ -1656,7 +1656,7 @@ export default {
 
   "tutorial.blind.cry": "AAAH! Nu văd nimic!",
   "tutorial.blind.intro":
-    "Praful m-a orbit. Blind este o afecțiune, un efect rău precum Bleeding sau Crippled: atacurile mele ratează aproape mereu. Afecțiunile trec de la sine sau ceva le înlătură.",
+    "Praful m-a orbit. Orbirea este o afecțiune, un efect rău precum Sângerarea sau Schilodirea: atacurile mele ratează aproape mereu. Afecțiunile trec de la sine sau ceva le înlătură.",
   "tutorial.bridge.down": "Iată că se lasă! Acum treci dincolo.",
   "tutorial.bridge.ground": "De aici, de jos, nu se vede. Urcă pe pervaz.",
   "tutorial.bridge.hint": "De pe pervaz, trage în ținta din spatele zidului.",
