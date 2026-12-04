@@ -3,20 +3,20 @@
 ## Máu và năng lượng
 
 Bạn bắt đầu với 480 **Máu** và 20 **Năng lượng**, và giáp cộng thêm Năng lượng:
-không có gì cho Warrior, 5 cho Ranger, Assassin hoặc Dervish, 10 cho mọi lớp
-khác. Staff cộng thêm 10 khi bạn cầm nó. Giáp của Dervish cũng cộng thêm 25 Máu. Rune và sĩ khí thay đổi cả hai. Kỹ năng tốn Năng lượng, và nó tự hồi lại, chậm rãi. ![Warrior](../../../apps/web/public/icons/profession/warrior.svg) **Warrior** và
-![Paragon](../../../apps/web/public/icons/profession/paragon.svg) **Paragon** hồi chậm nhất, ![Ranger](../../../apps/web/public/icons/profession/ranger.svg) **Ranger** nhanh hơn một chút, mọi lớp khác nhanh nhất.
+không có gì cho Chiến Binh, 5 cho Thợ Săn, Sát Thủ hoặc Khổ Tu Sĩ, 10 cho mọi lớp
+khác. Staff cộng thêm 10 khi bạn cầm nó. Giáp của Khổ Tu Sĩ cũng cộng thêm 25 Máu. Rune và sĩ khí thay đổi cả hai. Kỹ năng tốn Năng lượng, và nó tự hồi lại, chậm rãi. ![Chiến Binh](../../../apps/web/public/icons/profession/warrior.svg) **Chiến Binh** và
+![Thánh Binh](../../../apps/web/public/icons/profession/paragon.svg) **Thánh Binh** hồi chậm nhất, ![Thợ Săn](../../../apps/web/public/icons/profession/ranger.svg) **Thợ Săn** nhanh hơn một chút, mọi lớp khác nhanh nhất.
 
 Các mũi tên trên thanh của bạn là **vạch**: mỗi vạch là Máu hoặc Năng lượng
-đang hồi lại, hoặc đang mất đi, một chút mỗi giây. ![Bleeding](../../../apps/web/public/icons/status/bleeding.svg) **Bleeding**, ![Burning](../../../apps/web/public/icons/status/burning.svg) **Burning** và
-![Poison](../../../apps/web/public/icons/status/poison.svg) **Poison** rút Máu; Regeneration và Phép hồi máu thêm Máu. Ra khỏi giao tranh 5
+đang hồi lại, hoặc đang mất đi, một chút mỗi giây. ![Chảy Máu](../../../apps/web/public/icons/status/bleeding.svg) **Chảy Máu**, ![Thiêu Đốt](../../../apps/web/public/icons/status/burning.svg) **Thiêu Đốt** và
+![Trúng Độc](../../../apps/web/public/icons/status/poison.svg) **Trúng Độc** rút Máu; Regeneration và Phép hồi máu thêm Máu. Ra khỏi giao tranh 5
 giây, Máu của bạn bắt đầu tự hồi, càng nhanh khi bạn ở ngoài càng lâu.
 
 Thanh Máu của bạn nằm bên trái thanh Năng lượng, và chỉ thanh của bạn hiện số. Mọi thanh khác, trong cửa sổ nhóm và khung mục tiêu, chỉ hiện phần đầy, nghề và tên bên trong cùng các dấu ở đầu bên phải: tam giác vàng hướng lên khi được yểm bùa, tam giác tím hướng xuống khi bị nguyền, tam giác nâu hướng xuống khi chịu trạng thái, và thanh kiếm vàng khi có phép vũ khí.
 
 ## Adrenaline
 
-![Warrior](../../../apps/web/public/icons/profession/warrior.svg) **Warrior**, ![Paragon](../../../apps/web/public/icons/profession/paragon.svg) **Paragon** và một số lớp khác có kỹ năng tốn **adrenaline** thay cho
+![Chiến Binh](../../../apps/web/public/icons/profession/warrior.svg) **Chiến Binh**, ![Thánh Binh](../../../apps/web/public/icons/profession/paragon.svg) **Thánh Binh** và một số lớp khác có kỹ năng tốn **adrenaline** thay cho
 Năng lượng. Mỗi kỹ năng như vậy tự tích riêng: mỗi đòn vũ khí bạn đánh trúng
 cho mỗi kỹ năng đó một nấc, và bị trúng một đòn lớn cũng vậy. Dùng một kỹ
 năng sẽ làm nó cạn và lấy đi một nấc từ các kỹ năng khác. Ra khỏi giao tranh
@@ -63,20 +63,20 @@ chốc lát, trừ ![Tiếng hô](../../../apps/web/public/icons/skill-type/shou
 
 **Dị trạng** gây hại cho bạn cho đến khi hết hoặc bị gỡ bỏ:
 
-| Dị trạng                                                                                    | Tác dụng                                              |
-| ------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
-| ![Bleeding](../../../apps/web/public/icons/status/bleeding.svg) **Bleeding**                | rút Máu                                               |
-| ![Burning](../../../apps/web/public/icons/status/burning.svg) **Burning**                   | rút Máu nhanh                                         |
-| ![Poison](../../../apps/web/public/icons/status/poison.svg) **Poison**                      | rút Máu                                               |
-| ![Disease](../../../apps/web/public/icons/status/disease.svg) **Disease**                   | rút Máu, và lây sang thân thể cùng loại đứng cạnh bạn |
-| ![Crippled](../../../apps/web/public/icons/status/crippled.svg) **Crippled**                | bạn di chuyển với nửa tốc độ                          |
-| ![Blind](../../../apps/web/public/icons/status/blind.svg) **Blind**                         | hầu hết đòn tấn công của bạn đánh trượt               |
-| ![Weakness](../../../apps/web/public/icons/status/weakness.svg) **Weakness**                | đòn vũ khí của bạn yếu đi nhiều                       |
-| ![Cracked Armor](../../../apps/web/public/icons/status/cracked-armor.svg) **Cracked Armor** | giảm giáp                                             |
-| ![Deep Wound](../../../apps/web/public/icons/status/deep-wound.svg) **Deep Wound**          | giảm Máu tối đa, và hồi máu kém hiệu quả hơn          |
-| ![Dazed](../../../apps/web/public/icons/status/dazed.svg) **Dazed**                         | Phép thi triển chậm; mọi đòn tấn công đều ngắt chúng  |
+| Dị trạng                                                                                   | Tác dụng                                              |
+| ------------------------------------------------------------------------------------------ | ----------------------------------------------------- |
+| ![Chảy Máu](../../../apps/web/public/icons/status/bleeding.svg) **Chảy Máu**               | rút Máu                                               |
+| ![Thiêu Đốt](../../../apps/web/public/icons/status/burning.svg) **Thiêu Đốt**              | rút Máu nhanh                                         |
+| ![Trúng Độc](../../../apps/web/public/icons/status/poison.svg) **Trúng Độc**               | rút Máu                                               |
+| ![Dịch Bệnh](../../../apps/web/public/icons/status/disease.svg) **Dịch Bệnh**              | rút Máu, và lây sang thân thể cùng loại đứng cạnh bạn |
+| ![Què Quặt](../../../apps/web/public/icons/status/crippled.svg) **Què Quặt**               | bạn di chuyển với nửa tốc độ                          |
+| ![Mù Lòa](../../../apps/web/public/icons/status/blind.svg) **Mù Lòa**                      | hầu hết đòn tấn công của bạn đánh trượt               |
+| ![Suy Yếu](../../../apps/web/public/icons/status/weakness.svg) **Suy Yếu**                 | đòn vũ khí của bạn yếu đi nhiều                       |
+| ![Giáp Nứt](../../../apps/web/public/icons/status/cracked-armor.svg) **Giáp Nứt**          | giảm giáp                                             |
+| ![Vết Thương Sâu](../../../apps/web/public/icons/status/deep-wound.svg) **Vết Thương Sâu** | giảm Máu tối đa, và hồi máu kém hiệu quả hơn          |
+| ![Choáng Váng](../../../apps/web/public/icons/status/dazed.svg) **Choáng Váng**            | Phép thi triển chậm; mọi đòn tấn công đều ngắt chúng  |
 
-Tay sai (trừ Golem Thịt), hồn ma và linh hồn không chảy máu, không trúng độc và không mắc bệnh, còn linh hồn không nhận lời nguyền nào và không trạng thái nào ngoài **Burning**.
+Tay sai (trừ Golem Thịt), hồn ma và linh hồn không chảy máu, không trúng độc và không mắc bệnh, còn linh hồn không nhận lời nguyền nào và không trạng thái nào ngoài **Thiêu Đốt**.
 
 ![Nguyền](../../../apps/web/public/icons/skill-type/hex.svg) **Nguyền** do địch thi triển lên bạn; ![Phù phép](../../../apps/web/public/icons/skill-type/enchantment.svg) **Phù phép** do chính bạn hoặc đồng
 minh. Mỗi loại bị gỡ bỏ bằng loại kỹ năng riêng của nó. Một số Phù phép được
@@ -91,7 +91,7 @@ mọi đòn tấn công, nên một đòn trượt hay bị đỡ cũng tiêu m�
 
 ## Giáp và sát thương
 
-![Warrior](../../../apps/web/public/icons/profession/warrior.svg) **Warrior** và ![Paragon](../../../apps/web/public/icons/profession/paragon.svg) **Paragon** mặc nhiều giáp nhất; ![Ranger](../../../apps/web/public/icons/profession/ranger.svg) **Ranger**, ![Assassin](../../../apps/web/public/icons/profession/assassin.svg) **Assassin** và ![Dervish](../../../apps/web/public/icons/profession/dervish.svg) **Dervish** ít hơn;
+![Chiến Binh](../../../apps/web/public/icons/profession/warrior.svg) **Chiến Binh** và ![Thánh Binh](../../../apps/web/public/icons/profession/paragon.svg) **Thánh Binh** mặc nhiều giáp nhất; ![Thợ Săn](../../../apps/web/public/icons/profession/ranger.svg) **Thợ Săn**, ![Sát Thủ](../../../apps/web/public/icons/profession/assassin.svg) **Sát Thủ** và ![Khổ Tu Sĩ](../../../apps/web/public/icons/profession/dervish.svg) **Khổ Tu Sĩ** ít hơn;
 các lớp pháp sư ít nhất. Giáp làm giảm sát thương vũ khí, nguyên tố, hỗn mang
 và hắc ám. Sát thương thánh, bóng tối và không thuộc loại nào, việc rút Máu
 và hút sinh lực bỏ qua giáp. Chỉ đòn vũ khí mới có thể chí mạng. Một số Phù

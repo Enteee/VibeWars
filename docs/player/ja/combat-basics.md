@@ -2,15 +2,15 @@
 
 ## ヘルスとエナジー
 
-あなたは480の**ヘルス**と20の**エナジー**で始まり、防具がエナジーを加えます。Warriorは0、Ranger、Assassin、Dervishは5、それ以外の全員は10です。杖は手に持っている間、さらに10を加えます。Dervishの防具はヘルスも25加えます。ルーンとモラルは両方を変化させます。スキルはエナジーを消費し、エナジーはゆっくりと自然に回復します。![Warrior](../../../apps/web/public/icons/profession/warrior.svg) **Warrior**と![Paragon](../../../apps/web/public/icons/profession/paragon.svg) **Paragon**は回復が最も遅く、![Ranger](../../../apps/web/public/icons/profession/ranger.svg) **Ranger**は少し速く、それ以外の全員が最も速く回復します。
+あなたは480の**ヘルス**と20の**エナジー**で始まり、防具がエナジーを加えます。ウォーリアは0、レンジャー、アサシン、ダルウィッシュは5、それ以外の全員は10です。杖は手に持っている間、さらに10を加えます。ダルウィッシュの防具はヘルスも25加えます。ルーンとモラルは両方を変化させます。スキルはエナジーを消費し、エナジーはゆっくりと自然に回復します。![ウォーリア](../../../apps/web/public/icons/profession/warrior.svg) **ウォーリア**と![パラゴン](../../../apps/web/public/icons/profession/paragon.svg) **パラゴン**は回復が最も遅く、![レンジャー](../../../apps/web/public/icons/profession/ranger.svg) **レンジャー**は少し速く、それ以外の全員が最も速く回復します。
 
-バーの矢印は**ピップ**です。1つ1つが、毎秒少しずつ回復していく、または減っていくヘルスやエナジーを表します。![Bleeding](../../../apps/web/public/icons/status/bleeding.svg) **Bleeding**、![Burning](../../../apps/web/public/icons/status/burning.svg) **Burning**、![Poison](../../../apps/web/public/icons/status/poison.svg) **Poison**はヘルスを減らし、Regenerationや回復スペルはヘルスを増やします。5秒間戦闘から離れていると、ヘルスは自然に回復し始め、離れている時間が長いほど速くなります。
+バーの矢印は**ピップ**です。1つ1つが、毎秒少しずつ回復していく、または減っていくヘルスやエナジーを表します。![出血](../../../apps/web/public/icons/status/bleeding.svg) **出血**、![炎上](../../../apps/web/public/icons/status/burning.svg) **炎上**、![毒](../../../apps/web/public/icons/status/poison.svg) **毒**はヘルスを減らし、リジェネレーションや回復スペルはヘルスを増やします。5秒間戦闘から離れていると、ヘルスは自然に回復し始め、離れている時間が長いほど速くなります。
 
 体力バーはエネルギーバーの左にあり、数値が出るのは自分のバーだけです。パーティウィンドウとターゲット枠のほかのバーは、残量と、中に職業と名前、右端にマークだけを表示します。エンチャント中は上向きの黄色い三角、呪い中は下向きの紫の三角、状態異常中は下向きの茶色の三角、武器呪文中は金色の剣です。
 
 ## アドレナリン
 
-![Warrior](../../../apps/web/public/icons/profession/warrior.svg) **Warrior**、![Paragon](../../../apps/web/public/icons/profession/paragon.svg) **Paragon**などは、エナジーの代わりに**アドレナリン**を消費するスキルを持っています。そのようなスキルはそれぞれ個別にチャージされます。武器による攻撃を当てるたびに、そのすべてに1ストライクずつ加わり、大きな一撃を受けたときも同様です。1つを使うと、それは空になり、ほかのスキルから1ストライクずつ減ります。25秒間戦闘から離れていると、すべて空になります。
+![ウォーリア](../../../apps/web/public/icons/profession/warrior.svg) **ウォーリア**、![パラゴン](../../../apps/web/public/icons/profession/paragon.svg) **パラゴン**などは、エナジーの代わりに**アドレナリン**を消費するスキルを持っています。そのようなスキルはそれぞれ個別にチャージされます。武器による攻撃を当てるたびに、そのすべてに1ストライクずつ加わり、大きな一撃を受けたときも同様です。1つを使うと、それは空になり、ほかのスキルから1ストライクずつ減ります。25秒間戦闘から離れていると、すべて空になります。
 
 ## スキルを使う
 
@@ -36,20 +36,20 @@ Mantra of Concentrationなど一部の![スタンス](../../../apps/web/public/i
 
 **状態異常**は、時間切れになるか除去されるまであなたを苦しめます。
 
-| 状態異常                                                                                    | 効果                                             |
-| ------------------------------------------------------------------------------------------- | ------------------------------------------------ |
-| ![Bleeding](../../../apps/web/public/icons/status/bleeding.svg) **Bleeding**                | ヘルスが減る                                     |
-| ![Burning](../../../apps/web/public/icons/status/burning.svg) **Burning**                   | ヘルスが速く減る                                 |
-| ![Poison](../../../apps/web/public/icons/status/poison.svg) **Poison**                      | ヘルスが減る                                     |
-| ![Disease](../../../apps/web/public/icons/status/disease.svg) **Disease**                   | ヘルスが減り、隣にいる同じ種類の体にうつる       |
-| ![Crippled](../../../apps/web/public/icons/status/crippled.svg) **Crippled**                | 移動速度が半分になる                             |
-| ![Blind](../../../apps/web/public/icons/status/blind.svg) **Blind**                         | 攻撃のほとんどが外れる                           |
-| ![Weakness](../../../apps/web/public/icons/status/weakness.svg) **Weakness**                | 武器の攻撃がかなり弱くなる                       |
-| ![Cracked Armor](../../../apps/web/public/icons/status/cracked-armor.svg) **Cracked Armor** | 防御力が下がる                                   |
-| ![Deep Wound](../../../apps/web/public/icons/status/deep-wound.svg) **Deep Wound**          | 最大ヘルスが下がり、回復の効果も下がる           |
-| ![Dazed](../../../apps/web/public/icons/status/dazed.svg) **Dazed**                         | スペルの詠唱が遅くなり、どんな攻撃でも中断される |
+| 状態異常                                                                          | 効果                                             |
+| --------------------------------------------------------------------------------- | ------------------------------------------------ |
+| ![出血](../../../apps/web/public/icons/status/bleeding.svg) **出血**              | ヘルスが減る                                     |
+| ![炎上](../../../apps/web/public/icons/status/burning.svg) **炎上**               | ヘルスが速く減る                                 |
+| ![毒](../../../apps/web/public/icons/status/poison.svg) **毒**                    | ヘルスが減る                                     |
+| ![疫病](../../../apps/web/public/icons/status/disease.svg) **疫病**               | ヘルスが減り、隣にいる同じ種類の体にうつる       |
+| ![歩行困難](../../../apps/web/public/icons/status/crippled.svg) **歩行困難**      | 移動速度が半分になる                             |
+| ![盲目](../../../apps/web/public/icons/status/blind.svg) **盲目**                 | 攻撃のほとんどが外れる                           |
+| ![衰弱](../../../apps/web/public/icons/status/weakness.svg) **衰弱**              | 武器の攻撃がかなり弱くなる                       |
+| ![防具破損](../../../apps/web/public/icons/status/cracked-armor.svg) **防具破損** | 防御力が下がる                                   |
+| ![深手](../../../apps/web/public/icons/status/deep-wound.svg) **深手**            | 最大ヘルスが下がり、回復の効果も下がる           |
+| ![朦朧](../../../apps/web/public/icons/status/dazed.svg) **朦朧**                 | スペルの詠唱が遅くなり、どんな攻撃でも中断される |
 
-ミニオン（フレッシュゴーレムを除く）、ゴースト、スピリットは出血せず、毒にも病気にもかからない。スピリットは呪いを受けず、**Burning** 以外の状態異常も受けない。
+ミニオン（フレッシュゴーレムを除く）、ゴースト、スピリットは出血せず、毒にも病気にもかからない。スピリットは呪いを受けず、**炎上** 以外の状態異常も受けない。
 
 ![呪い](../../../apps/web/public/icons/skill-type/hex.svg) **呪い**は敵があなたにかけるもの、![エンチャント](../../../apps/web/public/icons/skill-type/enchantment.svg) **エンチャント**はあなた自身や味方がかけるものです。それぞれ専用の種類のスキルで除去されます。一部のエンチャントは**維持**されます。自分で終わらせるまで続き、続く間はエナジーのピップを1つ消費します。終わらせるには、そのアイコンをダブルクリックするか、アイコンにフォーカスしてEnterまたはDeleteを押します。
 
@@ -57,7 +57,7 @@ Mantra of Concentrationなど一部の![スタンス](../../../apps/web/public/i
 
 ## 防御力とダメージ
 
-![Warrior](../../../apps/web/public/icons/profession/warrior.svg) **Warrior**と![Paragon](../../../apps/web/public/icons/profession/paragon.svg) **Paragon**は最も多くの防具を身に着け、![Ranger](../../../apps/web/public/icons/profession/ranger.svg) **Ranger**、![Assassin](../../../apps/web/public/icons/profession/assassin.svg) **Assassin**、![Dervish](../../../apps/web/public/icons/profession/dervish.svg) **Dervish**はそれより少なく、術者は最も少なく身に着けます。防御力は、武器、元素、混沌、闇のダメージを小さくします。神聖、影、種類なしのダメージ、ヘルスの減少、生命力の吸収は防御力を無視します。クリティカルになるのは武器による攻撃だけです。一部のエンチャントは、それを受けた者をクリティカルヒットに対して無敵にします。
+![ウォーリア](../../../apps/web/public/icons/profession/warrior.svg) **ウォーリア**と![パラゴン](../../../apps/web/public/icons/profession/paragon.svg) **パラゴン**は最も多くの防具を身に着け、![レンジャー](../../../apps/web/public/icons/profession/ranger.svg) **レンジャー**、![アサシン](../../../apps/web/public/icons/profession/assassin.svg) **アサシン**、![ダルウィッシュ](../../../apps/web/public/icons/profession/dervish.svg) **ダルウィッシュ**はそれより少なく、術者は最も少なく身に着けます。防御力は、武器、元素、混沌、闇のダメージを小さくします。神聖、影、種類なしのダメージ、ヘルスの減少、生命力の吸収は防御力を無視します。クリティカルになるのは武器による攻撃だけです。一部のエンチャントは、それを受けた者をクリティカルヒットに対して無敵にします。
 
 ## 死亡、蘇生、モラル
 

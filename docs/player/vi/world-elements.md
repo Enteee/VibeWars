@@ -11,11 +11,11 @@ mỗi thứ làm gì với bạn và cách nhận ra nó trên mặt đất.
 kéo dài thêm một lúc sau khi bạn bước ra. Địch và đồng minh cũng bị ảnh
 hưởng giống như bạn.
 
-- **Đất cháy sém** gây Burning cho bạn. Đất cháy đen với than hồng rực
+- **Đất cháy sém** gây Thiêu Đốt cho bạn. Đất cháy đen với than hồng rực
   và viền màu cam.
-- **Dung nham** gây Burning và Crippled cho bạn. Một lớp vỏ tối bị chẻ
+- **Dung nham** gây Thiêu Đốt và Què Quặt cho bạn. Một lớp vỏ tối bị chẻ
   bởi những vết nứt rực sáng đang chảy và chập chờn.
-- **Sương độc** gây Poison cho bạn. Những làn khói xanh axit trôi lững lờ
+- **Sương độc** gây Trúng Độc cho bạn. Những làn khói xanh axit trôi lững lờ
   mà bạn nhìn xuyên qua được. Màu xanh lá trên mặt đất luôn có nghĩa là độc.
 - **Đầm lầy** làm bạn chậm lại, và mỗi đòn tấn công hay kỹ năng bạn dùng ở
   đó đều tốn Năng lượng. Bùn nâu có vũng nước và bong bóng nổi chậm.
@@ -35,10 +35,10 @@ hưởng giống như bạn.
 Những thứ này đánh đi đánh lại tại chỗ của chúng, và trúng bất kỳ ai
 đang đứng đó lúc chúng đánh.
 
-- **Miệng phun lửa** phun lên một cột lửa gây Burning cho bạn. Giữa các
+- **Miệng phun lửa** phun lên một cột lửa gây Thiêu Đốt cho bạn. Giữa các
   lần phun, nó là một vành đá âm ỉ khói.
-- **Miệng phun khí** phả ra khí xanh gây Poison cho bạn.
-- **Đá lở** thả đá xuống gây Crippled cho bạn. Có chỗ đá rơi vào một
+- **Miệng phun khí** phả ra khí xanh gây Trúng Độc cho bạn.
+- **Đá lở** thả đá xuống gây Què Quặt cho bạn. Có chỗ đá rơi vào một
   điểm, có chỗ đá lăn dọc một đường rồi quay lại.
 
 Mỗi thứ đều cảnh báo bạn ngay trước khi đánh: vòng viền của nó phồng lên

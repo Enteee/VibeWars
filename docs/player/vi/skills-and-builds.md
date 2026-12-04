@@ -6,8 +6,8 @@
 
 ## Lớp
 
-Có mười lớp: ![Warrior](../../../apps/web/public/icons/profession/warrior.svg) **Warrior**, ![Ranger](../../../apps/web/public/icons/profession/ranger.svg) **Ranger**, ![Monk](../../../apps/web/public/icons/profession/monk.svg) **Monk**, ![Necromancer](../../../apps/web/public/icons/profession/necromancer.svg) **Necromancer**, ![Mesmer](../../../apps/web/public/icons/profession/mesmer.svg) **Mesmer**, ![Elementalist](../../../apps/web/public/icons/profession/elementalist.svg) **Elementalist**,
-![Assassin](../../../apps/web/public/icons/profession/assassin.svg) **Assassin**, ![Ritualist](../../../apps/web/public/icons/profession/ritualist.svg) **Ritualist**, ![Paragon](../../../apps/web/public/icons/profession/paragon.svg) **Paragon** và ![Dervish](../../../apps/web/public/icons/profession/dervish.svg) **Dervish**. Lớp **chính** là lớp bạn thuộc về:
+Có mười lớp: ![Chiến Binh](../../../apps/web/public/icons/profession/warrior.svg) **Chiến Binh**, ![Thợ Săn](../../../apps/web/public/icons/profession/ranger.svg) **Thợ Săn**, ![Tu Sĩ](../../../apps/web/public/icons/profession/monk.svg) **Tu Sĩ**, ![Tử Linh Sư](../../../apps/web/public/icons/profession/necromancer.svg) **Tử Linh Sư**, ![Huyễn Sư](../../../apps/web/public/icons/profession/mesmer.svg) **Huyễn Sư**, ![Nguyên Tố Sư](../../../apps/web/public/icons/profession/elementalist.svg) **Nguyên Tố Sư**,
+![Sát Thủ](../../../apps/web/public/icons/profession/assassin.svg) **Sát Thủ**, ![Tế Sư](../../../apps/web/public/icons/profession/ritualist.svg) **Tế Sư**, ![Thánh Binh](../../../apps/web/public/icons/profession/paragon.svg) **Thánh Binh** và ![Khổ Tu Sĩ](../../../apps/web/public/icons/profession/dervish.svg) **Khổ Tu Sĩ**. Lớp **chính** là lớp bạn thuộc về:
 kỹ năng của nó, và **thuộc tính chính** của nó (đánh dấu ★), thứ chỉ lớp
 chính mới có. Lớp **phụ** cho bạn mượn kỹ năng của nó, nhưng không cho thuộc
 tính chính của nó.
@@ -18,12 +18,12 @@ Thanh có **tám ô**. Mỗi thanh chỉ chứa được một kỹ năng **Tinh
 vàng): trang bị kỹ năng thứ hai thì nó sẽ thay kỹ năng thứ nhất. Nhấn **×**
 trên một ô để làm trống ô đó.
 
-![Phù phép chớp nhoáng](../../../apps/web/public/icons/skill-type/enchantment.svg) **Phù phép chớp nhoáng** (flash enchantment, ![Dervish](../../../apps/web/public/icons/profession/dervish.svg) **Dervish**) có hiệu lực tức thì:
+![Phù phép chớp nhoáng](../../../apps/web/public/icons/skill-type/enchantment.svg) **Phù phép chớp nhoáng** (flash enchantment, ![Khổ Tu Sĩ](../../../apps/web/public/icons/profession/dervish.svg) **Khổ Tu Sĩ**) có hiệu lực tức thì:
 dùng một cái vẫn giữ nguyên cú vung và bước chân của bạn, nên bạn có thể đan
 chúng xen giữa các đòn đánh. Mỗi cái tắt các Phù phép chớp nhoáng khác của
 bạn trong 1 giây.
 
-![Hình thái](../../../apps/web/public/icons/skill-type/form.svg) **Hình thái** (form, năm Avatar của Dervish: Balthazar, Dwayna, Grenth, Lyssa
+![Hình thái](../../../apps/web/public/icons/skill-type/form.svg) **Hình thái** (form, năm Avatar của Khổ Tu Sĩ: Balthazar, Dwayna, Grenth, Lyssa
 và Melandru) biến đổi bạn trong hơn một phút. Hình thái không phải Phù phép,
 nên không ai gỡ được, và mỗi lúc bạn chỉ ở trong một hình thái. Dùng một hình
 thái sẽ vô hiệu hóa nó trong 45 giây. Khi hình thái kết thúc, bạn dừng việc
@@ -44,10 +44,10 @@ xem [Trang bị](equipment.md). Nâng thuộc tính mà một kỹ năng dùng s
 năng đó mạnh hơn: các con số tăng theo thuộc tính được hiển thị màu xanh lá
 và in đậm, theo cấp hiện tại của bạn tính cả rune và mũ.
 
-Trong trận, cấp của bạn có thể thay đổi một lúc. ![Weakness](../../../apps/web/public/icons/status/weakness.svg) **Weakness** trừ một cấp ở mỗi
+Trong trận, cấp của bạn có thể thay đổi một lúc. ![Suy Yếu](../../../apps/web/public/icons/status/weakness.svg) **Suy Yếu** trừ một cấp ở mỗi
 thuộc tính. Một số ![Nguyền](../../../apps/web/public/icons/skill-type/hex.svg) **Nguyền** đặt thuộc tính của địch về 0, và Master of Magic
 đặt các thuộc tính nguyên tố của bạn thành 13: cấp được đặt theo cách này ghi
-đè cả rune lẫn Weakness. Signet of Illusions cho các ![Phép](../../../apps/web/public/icons/skill-type/spell.svg) **Phép** kế tiếp thuộc thuộc
+đè cả rune lẫn Suy Yếu. Signet of Illusions cho các ![Phép](../../../apps/web/public/icons/skill-type/spell.svg) **Phép** kế tiếp thuộc thuộc
 tính khác dùng cấp Illusion Magic của bạn. Một số kỹ năng nâng thuộc tính của
 bạn trong một thời gian hoặc cho các Phép kế tiếp, như Glyph of Elemental
 Power và Ritual Lord, kể cả thuộc tính bạn để ở 0; cấp được đặt cố định, như
@@ -55,7 +55,7 @@ của Master of Magic, thắng kiểu tăng cường đó.
 
 ## Tiếng vọng
 
-![Tiếng vọng](../../../apps/web/public/icons/skill-type/echo.svg) **Tiếng vọng** (echo) của ![Paragon](../../../apps/web/public/icons/profession/paragon.svg) **Paragon** là các hiệu ứng tăng cường dài trên một
+![Tiếng vọng](../../../apps/web/public/icons/skill-type/echo.svg) **Tiếng vọng** (echo) của ![Thánh Binh](../../../apps/web/public/icons/profession/paragon.svg) **Thánh Binh** là các hiệu ứng tăng cường dài trên một
 đồng minh. **Điệp khúc** (refrain) làm mới lại toàn bộ thời lượng, và **khúc
 kết** (finale) phát huy tác dụng, mỗi khi một ![Khúc ca](../../../apps/web/public/icons/skill-type/chant.svg) **khúc ca** hoặc ![Tiếng hô](../../../apps/web/public/icons/skill-type/shout.svg) **tiếng hô** kết thúc
 trên đồng minh đó. Khúc ca hoặc tiếng hô được dùng lại trước khi kết thúc thì
@@ -64,7 +64,7 @@ hoặc khi người mang nó chết. Hầu hết không thể nhắm vào Linh t
 
 ## Kỹ năng biến thành kỹ năng khác
 
-Một số kỹ năng ![Mesmer](../../../apps/web/public/icons/profession/mesmer.svg) **Mesmer** đặt một kỹ năng khác vào chính ô của chúng một lúc.
+Một số kỹ năng ![Huyễn Sư](../../../apps/web/public/icons/profession/mesmer.svg) **Huyễn Sư** đặt một kỹ năng khác vào chính ô của chúng một lúc.
 ![Arcane Echo](../../../apps/web/public/icons/status/arcane-echo.svg) **Arcane Echo** và ![Echo](../../../apps/web/public/icons/status/echo.svg) **Echo** sao chép kỹ năng tiếp theo bạn dùng. **Inspired
 Enchantment** và **Inspired Hex** trở thành kỹ năng đã thi triển ![Phù phép](../../../apps/web/public/icons/skill-type/enchantment.svg) **Phù phép** hoặc
 ![Nguyền](../../../apps/web/public/icons/skill-type/hex.svg) **Nguyền** mà chúng gỡ bỏ, trong 20 giây. **Arcane Thievery** trở thành ![Phép](../../../apps/web/public/icons/skill-type/spell.svg) **Phép** mà
@@ -76,11 +76,11 @@ bạn Năng lượng.
 
 ## Giếng và ký tự
 
-![Giếng](../../../apps/web/public/icons/skill-type/well.svg) **Giếng** (well) của ![Necromancer](../../../apps/web/public/icons/profession/necromancer.svg) **Necromancer** khai thác xác chết gần nhất. Nếu không có xác
+![Giếng](../../../apps/web/public/icons/skill-type/well.svg) **Giếng** (well) của ![Tử Linh Sư](../../../apps/web/public/icons/profession/necromancer.svg) **Tử Linh Sư** khai thác xác chết gần nhất. Nếu không có xác
 nào gần, giếng sẽ hy sinh 66% Máu của bạn thay thế và xuất hiện nơi bạn
 đứng.
 
-![Ký tự](../../../apps/web/public/icons/skill-type/glyph.svg) **Ký tự** (glyph) của ![Elementalist](../../../apps/web/public/icons/profession/elementalist.svg) **Elementalist** thay đổi ![Phép](../../../apps/web/public/icons/skill-type/spell.svg) **Phép** tiếp theo của bạn: nó không
+![Ký tự](../../../apps/web/public/icons/skill-type/glyph.svg) **Ký tự** (glyph) của ![Nguyên Tố Sư](../../../apps/web/public/icons/profession/elementalist.svg) **Nguyên Tố Sư** thay đổi ![Phép](../../../apps/web/public/icons/skill-type/spell.svg) **Phép** tiếp theo của bạn: nó không
 thể bị ngắt, thi triển tức thì, hồi chiêu ngay, hoặc tốn ít hơn. Ký tự mới
 thay thế ký tự bạn đang có.
 
@@ -91,7 +91,7 @@ với bất kỳ đòn đánh hay hút sinh lực nào để bạn còn sống v
 kể cả khi bạn đã ở dưới ngưỡng trước đòn đánh, và không bao giờ với lượng máu
 bạn hy sinh hoặc mất do suy giảm. Bảo vệ khỏi sát thương chí tử, như
 ![Judge's Intervention](../../../apps/web/public/icons/status/judges-intervention.svg) **Judge's Intervention**, bỏ qua toàn bộ đòn kết liễu: không sát thương, không chết.
-![Faithful Intervention](../../../apps/web/public/icons/status/faithful-intervention.svg) **Faithful Intervention** và ![Illusion of Weakness](../../../apps/web/public/icons/status/illusion-of-weakness.svg) **Illusion of Weakness** không có thời lượng: chúng kéo
+![Can Thiệp Trung Tín](../../../apps/web/public/icons/status/faithful-intervention.svg) **Can Thiệp Trung Tín** và ![Ảo Ảnh Yếu Đuối](../../../apps/web/public/icons/status/illusion-of-weakness.svg) **Ảo Ảnh Yếu Đuối** không có thời lượng: chúng kéo
 dài đến khi sát thương, việc gỡ bỏ hoặc cái chết kết thúc chúng, và hồi máu
 cho bạn khi chúng hết.
 
@@ -118,7 +118,7 @@ là của bạn.
 
 ## Phép vật phẩm
 
-![Phép vật phẩm](../../../apps/web/public/icons/skill-type/item-spell.svg) **Phép vật phẩm** (item spell) của ![Ritualist](../../../apps/web/public/icons/profession/ritualist.svg) **Ritualist** đặt **tro** của một Linh thể vào
+![Phép vật phẩm](../../../apps/web/public/icons/skill-type/item-spell.svg) **Phép vật phẩm** (item spell) của ![Tế Sư](../../../apps/web/public/icons/profession/ritualist.svg) **Tế Sư** đặt **tro** của một Linh thể vào
 tay bạn: một hiệu ứng có lợi khi bạn cầm, và một **hiệu ứng khi thả** khi tro
 rơi xuống. Tro rơi khi hết giờ, khi bạn chết, khi bạn nhấn **Thả tro** phía
 trên thanh Máu, thi triển một Phép vật phẩm khác, dịch chuyển bóng tối, đổi

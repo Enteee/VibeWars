@@ -2,15 +2,15 @@
 
 ## 生命和能量
 
-你一开始有 480 **生命** 和 20 **能量**，护甲会增加能量：Warrior 不加，Ranger、Assassin 或 Dervish 加 5，其他所有人加 10。手持法杖时再加 10。Dervish 的护甲还会增加 25 生命。符文和士气会改变这两者。技能消耗能量，而能量会自行缓慢恢复。![Warrior](../../../apps/web/public/icons/profession/warrior.svg) **Warrior** 和 ![Paragon](../../../apps/web/public/icons/profession/paragon.svg) **Paragon** 恢复得最慢，![Ranger](../../../apps/web/public/icons/profession/ranger.svg) **Ranger** 稍快，其他所有人最快。
+你一开始有 480 **生命** 和 20 **能量**，护甲会增加能量：战士不加，游侠、刺客或神唤使加 5，其他所有人加 10。手持法杖时再加 10。神唤使的护甲还会增加 25 生命。符文和士气会改变这两者。技能消耗能量，而能量会自行缓慢恢复。![战士](../../../apps/web/public/icons/profession/warrior.svg) **战士** 和 ![圣言者](../../../apps/web/public/icons/profession/paragon.svg) **圣言者** 恢复得最慢，![游侠](../../../apps/web/public/icons/profession/ranger.svg) **游侠** 稍快，其他所有人最快。
 
-你的条上的箭头是 **pip**：每一个都代表生命或能量每秒一点一点地恢复或流失。![Bleeding](../../../apps/web/public/icons/status/bleeding.svg) **Bleeding**、![Burning](../../../apps/web/public/icons/status/burning.svg) **Burning** 和 ![Poison](../../../apps/web/public/icons/status/poison.svg) **Poison** 会使生命流失；Regeneration 和治疗法术会增加生命。脱离战斗 5 秒后，你的生命会开始自行恢复，脱离战斗越久恢复越快。
+你的条上的箭头是 **pip**：每一个都代表生命或能量每秒一点一点地恢复或流失。![流血](../../../apps/web/public/icons/status/bleeding.svg) **流血**、![燃烧](../../../apps/web/public/icons/status/burning.svg) **燃烧** 和 ![中毒](../../../apps/web/public/icons/status/poison.svg) **中毒** 会使生命流失；Regeneration 和治疗法术会增加生命。脱离战斗 5 秒后，你的生命会开始自行恢复，脱离战斗越久恢复越快。
 
 你的生命条在能量条左边，只有你的条显示数字。队伍窗口和目标框里的其他条只显示填充、条内的职业和名字，以及右端的标记：受附魔时是向上的黄色三角，受诅咒时是向下的紫色三角，受状态影响时是向下的棕色三角，受武器法术时是金色的剑。
 
 ## 肾上腺素
 
-![Warrior](../../../apps/web/public/icons/profession/warrior.svg) **Warrior**、![Paragon](../../../apps/web/public/icons/profession/paragon.svg) **Paragon** 和其他职业有一些消耗 **肾上腺素** 而非能量的技能。每个这样的技能都独立充能：你每命中一次武器攻击，就会给它们每一个增加一格，受到一次重击也是如此。使用其中一个会将其清空，并从其他技能各扣除一格。脱离战斗 25 秒后，它们都会清空。
+![战士](../../../apps/web/public/icons/profession/warrior.svg) **战士**、![圣言者](../../../apps/web/public/icons/profession/paragon.svg) **圣言者** 和其他职业有一些消耗 **肾上腺素** 而非能量的技能。每个这样的技能都独立充能：你每命中一次武器攻击，就会给它们每一个增加一格，受到一次重击也是如此。使用其中一个会将其清空，并从其他技能各扣除一格。脱离战斗 25 秒后，它们都会清空。
 
 ## 使用技能
 
@@ -36,20 +36,20 @@
 
 **异常状态** 会伤害你，直到它们结束或被移除：
 
-| 异常状态                                                                                    | 效果                                 |
-| ------------------------------------------------------------------------------------------- | ------------------------------------ |
-| ![Bleeding](../../../apps/web/public/icons/status/bleeding.svg) **Bleeding**                | 使生命流失                           |
-| ![Burning](../../../apps/web/public/icons/status/burning.svg) **Burning**                   | 使生命快速流失                       |
-| ![Poison](../../../apps/web/public/icons/status/poison.svg) **Poison**                      | 使生命流失                           |
-| ![Disease](../../../apps/web/public/icons/status/disease.svg) **Disease**                   | 使生命流失，并传染给你身边同类的身体 |
-| ![Crippled](../../../apps/web/public/icons/status/crippled.svg) **Crippled**                | 你以一半速度移动                     |
-| ![Blind](../../../apps/web/public/icons/status/blind.svg) **Blind**                         | 你的大多数攻击会落空                 |
-| ![Weakness](../../../apps/web/public/icons/status/weakness.svg) **Weakness**                | 你的武器攻击弱得多                   |
-| ![Cracked Armor](../../../apps/web/public/icons/status/cracked-armor.svg) **Cracked Armor** | 护甲降低                             |
-| ![Deep Wound](../../../apps/web/public/icons/status/deep-wound.svg) **Deep Wound**          | 最大生命降低，治疗效果减弱           |
-| ![Dazed](../../../apps/web/public/icons/status/dazed.svg) **Dazed**                         | 法术施放缓慢；任何攻击都会打断它们   |
+| 异常状态                                                                  | 效果                                 |
+| ------------------------------------------------------------------------- | ------------------------------------ |
+| ![流血](../../../apps/web/public/icons/status/bleeding.svg) **流血**      | 使生命流失                           |
+| ![燃烧](../../../apps/web/public/icons/status/burning.svg) **燃烧**       | 使生命快速流失                       |
+| ![中毒](../../../apps/web/public/icons/status/poison.svg) **中毒**        | 使生命流失                           |
+| ![疾病](../../../apps/web/public/icons/status/disease.svg) **疾病**       | 使生命流失，并传染给你身边同类的身体 |
+| ![残废](../../../apps/web/public/icons/status/crippled.svg) **残废**      | 你以一半速度移动                     |
+| ![失明](../../../apps/web/public/icons/status/blind.svg) **失明**         | 你的大多数攻击会落空                 |
+| ![虚弱](../../../apps/web/public/icons/status/weakness.svg) **虚弱**      | 你的武器攻击弱得多                   |
+| ![裂甲](../../../apps/web/public/icons/status/cracked-armor.svg) **裂甲** | 护甲降低                             |
+| ![重伤](../../../apps/web/public/icons/status/deep-wound.svg) **重伤**    | 最大生命降低，治疗效果减弱           |
+| ![恍惚](../../../apps/web/public/icons/status/dazed.svg) **恍惚**         | 法术施放缓慢；任何攻击都会打断它们   |
 
-仆从（血肉魔像除外）、幽灵和灵魂不会流血、中毒或染病，灵魂也不受任何咒术，除 **Burning** 外不受任何状态。
+仆从（血肉魔像除外）、幽灵和灵魂不会流血、中毒或染病，灵魂也不受任何咒术，除 **燃烧** 外不受任何状态。
 
 ![咒术](../../../apps/web/public/icons/skill-type/hex.svg) **咒术** 由敌人施加在你身上；![附魔](../../../apps/web/public/icons/skill-type/enchantment.svg) **附魔** 由你自己或你的队友施加。每一种都由其对应类型的技能移除。有些附魔是 **维持** 的：它们会一直持续到你结束它们，持续期间消耗一个能量 pip。双击其图标，或将焦点移到图标上并按 Enter 或 Delete，即可结束。
 
@@ -57,7 +57,7 @@
 
 ## 护甲和伤害
 
-![Warrior](../../../apps/web/public/icons/profession/warrior.svg) **Warrior** 和 ![Paragon](../../../apps/web/public/icons/profession/paragon.svg) **Paragon** 穿着最多的护甲；![Ranger](../../../apps/web/public/icons/profession/ranger.svg) **Ranger**、![Assassin](../../../apps/web/public/icons/profession/assassin.svg) **Assassin** 和 ![Dervish](../../../apps/web/public/icons/profession/dervish.svg) **Dervish** 较少；施法者最少。护甲会减少武器、元素、混沌和黑暗伤害。神圣、暗影和无类型伤害、生命流失以及生命窃取会无视护甲。只有武器攻击可以暴击。有些附魔会使其持有者免疫暴击。
+![战士](../../../apps/web/public/icons/profession/warrior.svg) **战士** 和 ![圣言者](../../../apps/web/public/icons/profession/paragon.svg) **圣言者** 穿着最多的护甲；![游侠](../../../apps/web/public/icons/profession/ranger.svg) **游侠**、![刺客](../../../apps/web/public/icons/profession/assassin.svg) **刺客** 和 ![神唤使](../../../apps/web/public/icons/profession/dervish.svg) **神唤使** 较少；施法者最少。护甲会减少武器、元素、混沌和黑暗伤害。神圣、暗影和无类型伤害、生命流失以及生命窃取会无视护甲。只有武器攻击可以暴击。有些附魔会使其持有者免疫暴击。
 
 ## 死亡、复活和士气
 

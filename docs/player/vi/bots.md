@@ -32,7 +32,7 @@ năng hồi máu hoặc bảo vệ rẻ nhất của nó, và chỉ tiêu xuốn
 đồng minh đang thật sự gặp nguy. Bot có hai lời nguyền sẽ đặt lời nguyền rẻ đè
 lên lời nguyền quan trọng, để kỹ năng gỡ nguyền của địch gỡ cái rẻ trước. Bot có
 kỹ năng triệt Năng lượng đốt Năng lượng của bot hồi máu bên địch, không phải của
-Warrior. Mọi
+Chiến Binh. Mọi
 bot khác là **tầm xa**: nó giữ vị trí mà
 mọi đòn tấn công của nó đều với tới, và đứng lại đánh địch nào tiến quá gần.
 Bot tầm xa và bot hồi máu bước tới chỗ ít địch với tới được hơn, và dùng cột
