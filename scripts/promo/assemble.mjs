@@ -491,7 +491,7 @@ function songBed(plan) {
   // The song's first bar is its switch's fade-in (#3983): the cut starts a bar in.
   const parts = musicParts(switches, song.takes, { length: plan.length, beat, lead: bar });
   for (const part of parts) {
-    const file = path.join(CAPTURE, `music-${String(part.level)}.webm`);
+    const file = path.join(CAPTURE, `music-${String(part.level)}.flac`);
     checkTake(`level ${String(part.level)}`, seconds(file), part, bar);
   }
   console.log(
@@ -514,7 +514,7 @@ function songBed(plan) {
     "-v",
     "error",
     "-y",
-    ...parts.flatMap((part) => ["-i", path.join(CAPTURE, `music-${String(part.level)}.webm`)]),
+    ...parts.flatMap((part) => ["-i", path.join(CAPTURE, `music-${String(part.level)}.flac`)]),
     "-filter_complex",
     graph.join(";"),
     "-map",

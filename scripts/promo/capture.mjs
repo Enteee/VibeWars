@@ -8,7 +8,7 @@
  *   <scene>.webm   what the screen showed
  *   <scene>.json   `{ events, marks }`: the combat events (`?capture`, seconds
  *                  of the video) and named moments, for `assemble.mjs`
- *   music-<level>.webm  the trailer's song, `last-stand`, pinned at one intensity
+ *   music-<level>.flac  the trailer's song, `last-stand`, pinned at one intensity
  *                  level 0-3, one continuous real-time take each, tapped inside
  *                  the music host (see `AUDIO_TAP`); `song.json` has where the
  *                  song starts in each take (#4699)
@@ -19,7 +19,7 @@
  *
  * Browser: VIBEWARS_CHROMIUM (as for e2e), else Playwright's own.
  */
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -51,16 +51,16 @@ import {
   walkTo,
 } from "./actions.mjs";
 import { CLIMB_MATCHES, CLIMB_SECRET, climbPubkey, climbRecords } from "./climb.mjs";
-import { onsets } from "./onsets.mjs";
+import { HEARTBEAT_STEP, heartbeat } from "./heartbeat.mjs";
 import {
   CLASH_RANGE,
   LEVELS,
+  ALIGN_SECONDS,
   SONG,
-  beatOffset,
+  alignTakes,
   fightClash,
   fightPlan,
   songStart,
-  takesAligned,
 } from "./plan.mjs";
 
 const PORT = 4322;
@@ -95,6 +95,8 @@ const CLASH_MS = 40_000;
 const SONG_MS = 72_000;
 /** The map whose song the takes are of: its fixed track is `last-stand` (`fixed-tracks.ts`). */
 const SONG_MAP = "wardens-gallery";
+/** How much of each take after its song starts the takes are aligned on, seconds. */
+const ALIGN_TAKE_SECONDS = 40;
 /** The Matches list's scroll, px a second, and how long it runs, ms. */
 const CLIMB_SPEED = 170;
 const CLIMB_MS = 6000;
@@ -890,20 +892,20 @@ async function fight(browser, url) {
  * in real time in a match of its own (audio cannot be stepped) on a map
  * that plays it, the level pinned by `window.__musicPin` so no fight moves
  * it. A strudel track plays the same every time from its first cycle, so
- * the takes line up from where the song starts in each, which is put on
- * the take's own beat. When the takes' beats disagree the set is shot
- * again. Writes `music-<level>.webm` and `song.json`: the song's cycles a
- * second, and where it starts in each level's take, seconds.
+ * the takes line up once each is put on its song's first downbeat: the
+ * host's report of where the song starts is only near it, so the takes
+ * are aligned on the heartbeat they all play (`alignTakes`). When they
+ * still disagree the set is shot again. Writes `music-<level>.flac` and
+ * `song.json`: the song's cycles a second, and where it starts in each
+ * level's take, seconds.
  *
  * @param {import("@playwright/test").Browser} browser
  * @param {string} url
  */
 async function song(browser, url) {
   for (let attempt = 1; attempt <= FIGHT_TRIES; attempt += 1) {
-    /** @type {Record<number, { origin: number }>} */
-    const takes = {};
-    /** @type {number[]} */
-    const offsets = [];
+    /** @type {{ level: number, origin: number, file: string }[]} */
+    const taken = [];
     /** @type {Set<number>} */
     const tempos = new Set();
     for (const level of LEVELS) {
@@ -911,24 +913,35 @@ async function song(browser, url) {
       if (take === undefined) {
         break;
       }
-      takes[level] = { origin: take.origin };
-      offsets.push(take.offset);
+      taken.push({ level, origin: take.origin, file: take.file });
       tempos.add(take.cps);
     }
     const [cps] = tempos;
-    if (offsets.length < LEVELS.length || cps === undefined || tempos.size > 1) {
+    if (taken.length < LEVELS.length || cps === undefined || tempos.size > 1) {
       console.error(`song try ${String(attempt)}: not every level taken at one tempo`);
       continue;
     }
-    if (!takesAligned(offsets, 1 / cps / 4)) {
+    const bar = 1 / cps;
+    const { shifts, worst } = alignTakes(
+      taken.map((take) => heartbeat(take.file, take.origin, ALIGN_TAKE_SECONDS)),
+      HEARTBEAT_STEP,
+      bar,
+    );
+    const said = shifts.map((shift) => shift.toFixed(3)).join(" ");
+    if (worst > ALIGN_SECONDS) {
       console.error(
-        `song try ${String(attempt)}: the takes' beats disagree (${offsets.map((o) => o.toFixed(3)).join(" ")} s)`,
+        `song try ${String(attempt)}: the takes disagree by ${worst.toFixed(3)} s once aligned (moved ${said} s)`,
       );
       continue;
     }
+    /** @type {Record<number, { origin: number }>} */
+    const takes = {};
+    taken.forEach((take, i) => {
+      takes[take.level] = { origin: take.origin + (shifts[i] ?? 0) };
+    });
     fs.writeFileSync(path.join(OUT, "song.json"), JSON.stringify({ cps, takes }, null, 1));
     console.log(
-      `song: ${String(cps)} cycles/s, beat offsets ${offsets.map((o) => o.toFixed(3)).join(" ")} s`,
+      `song: ${String(cps)} cycles/s, takes moved ${said} s, within ${worst.toFixed(3)} s`,
     );
     return;
   }
@@ -936,14 +949,14 @@ async function song(browser, url) {
 }
 
 /**
- * One take of the song at `level`, into `music-<level>.webm`: where the
- * song starts in it, on its beat, and its tempo; `undefined` when the take
- * has no music, ends on another track, or has no beat to find.
+ * One take of the song at `level`, into `music-<level>.flac`: where the
+ * host says the song starts in it, and its tempo; `undefined` when the
+ * take has no music or ends on another track.
  *
  * @param {import("@playwright/test").Browser} browser
  * @param {string} url
  * @param {number} level
- * @returns {Promise<{ origin: number, offset: number, cps: number } | undefined>}
+ * @returns {Promise<{ origin: number, cps: number, file: string } | undefined>}
  */
 async function songTake(browser, url, level) {
   const scene = await openScene(browser, `song-${String(level)}`, url, "none");
@@ -964,18 +977,16 @@ async function songTake(browser, url, level) {
     console.error(`song ${String(level)}: the take does not end on ${SONG}`);
     return undefined;
   }
-  const file = path.join(OUT, `music-${String(level)}.webm`);
   fs.mkdirSync(OUT, { recursive: true });
-  fs.writeFileSync(file, Buffer.from(music.base64, "base64"));
-  const offset = beatOffset(onsets(file), start.origin, 1 / start.cps / 4);
-  if (offset === undefined) {
-    console.error(`song ${String(level)}: no beat after the song starts`);
-    return undefined;
-  }
-  console.log(
-    `song ${String(level)}: starts at ${start.origin.toFixed(2)} s, ${offset.toFixed(3)} s off the beat`,
-  );
-  return { origin: start.origin + offset, offset, cps: start.cps };
+  const webm = path.join(OUT, `music-${String(level)}.webm`);
+  fs.writeFileSync(webm, Buffer.from(music.base64, "base64"));
+  // The recorder's timestamps jitter by a tenth of a second and more, and
+  // seeking goes by them: decoded once, a take is its samples, in order.
+  const file = path.join(OUT, `music-${String(level)}.flac`);
+  execFileSync("ffmpeg", ["-v", "error", "-y", "-i", webm, "-ar", "48000", file]);
+  fs.rmSync(webm);
+  console.log(`song ${String(level)}: starts near ${start.origin.toFixed(2)} s`);
+  return { ...start, file };
 }
 
 /**

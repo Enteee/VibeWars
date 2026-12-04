@@ -4,22 +4,24 @@ import { describe, expect, it } from "vitest";
 import {
   ALIGN_SECONDS,
   CAPTIONED,
+  HEARTBEAT,
   SONG,
-  beatOffset,
+  alignTakes,
   captionBox,
   checkTake,
   cutSeconds,
   decodedSeconds,
+  downbeatOf,
   LEGACY_SECONDS,
   RUSH_MIN_SECONDS,
   RUSH_SECONDS,
   fightClash,
   fightPlan,
+  lagOf,
   musicParts,
   musicPlan,
   portraitX,
   songStart,
-  takesAligned,
   wrap,
 } from "./plan.mjs";
 
@@ -187,29 +189,57 @@ describe("the song's start in a take (#4699)", () => {
 });
 
 describe("aligning the takes (#4699)", () => {
-  const beat = 0.4;
-  /** @param {number} origin @param {number} off */
-  const onBeats = (origin, off) => Array.from({ length: 40 }, (_, k) => origin + off + k * 0.2);
+  const bar = 1.6;
+  const step = 0.002;
+  /**
+   * A heartbeat envelope: a decaying pulse on each `HEARTBEAT` hit, the
+   * first bar's downbeat at `downbeat` seconds, and fainter ones on
+   * `leaks` (fractions of a bar), as a higher level's drums leak into
+   * the band.
+   *
+   * @param {number} downbeat
+   * @param {readonly number[]} leaks
+   */
+  const pulses = (downbeat, leaks = []) =>
+    Array.from({ length: Math.round(20 / step) }, (_, i) => {
+      const t = i * step - downbeat;
+      /** @param {number} hit */
+      const pulse = (hit) => Math.exp(-(((((t / bar - hit) % 1) + 1) % 1) * bar) / 0.08);
+      return (
+        HEARTBEAT.reduce((sum, hit) => sum + pulse(hit), 0) +
+        leaks.reduce((sum, hit) => sum + 0.3 * pulse(hit), 0)
+      );
+    });
 
-  it("measures how far the onsets sit off the grid from the song's start", () => {
-    expect(beatOffset(onBeats(12.5, 0.012), 12.5, beat)).toBeCloseTo(0.012, 6);
-    expect(beatOffset(onBeats(12.5, -0.03), 12.5, beat)).toBeCloseTo(-0.03, 6);
+  it("finds how late one envelope is behind another, within half a bar", () => {
+    expect(lagOf(pulses(0.3), pulses(0.42), step, bar)).toBeCloseTo(0.12, 3);
+    expect(lagOf(pulses(0.3), pulses(0.2), step, bar)).toBeCloseTo(-0.1, 3);
   });
 
-  it("averages onsets quantised to the analysis hop to a finer offset", () => {
-    const onsets = [0.0, 0.02, 0.0, 0.02].map((off, k) => 3 + off + k * 0.4);
-    expect(beatOffset(onsets, 3, beat)).toBeCloseTo(0.01, 3);
+  it("finds the downbeat from the heartbeat's shape, not its nearest hit", () => {
+    expect(downbeatOf(pulses(0.25), step, bar)).toBeCloseTo(0.25, 3);
+    expect(downbeatOf(pulses(-0.7), step, bar)).toBeCloseTo(-0.7, 3);
   });
 
-  it("ignores onsets before the song and needs a few after it", () => {
-    expect(beatOffset([1.03, 1.47, 3, 3.4, 3.8, 4.2], 3, beat)).toBeCloseTo(0, 6);
-    expect(beatOffset([3, 3.4, 3.8], 3, beat)).toBeUndefined();
+  it("puts every take on the first one's downbeat, whatever its levels add", () => {
+    const drums = [0.125, 0.375, 0.875];
+    const { shifts, worst } = alignTakes(
+      [pulses(0.1), pulses(-0.05, drums), pulses(0.3, drums)],
+      step,
+      bar,
+    );
+    expect(shifts[0]).toBeCloseTo(0.1, 3);
+    expect(shifts[1]).toBeCloseTo(-0.05, 3);
+    expect(shifts[2]).toBeCloseTo(0.3, 3);
+    expect(worst).toBeLessThanOrEqual(ALIGN_SECONDS);
   });
 
-  it("accepts takes within ALIGN_SECONDS of each other, across the grid's wrap", () => {
-    expect(takesAligned([0.01, -0.005, 0.012], beat)).toBe(true);
-    expect(takesAligned([0.048, -0.048], beat)).toBe(true);
-    expect(takesAligned([0, ALIGN_SECONDS + 0.005], beat)).toBe(false);
+  it("says how far a take that dropped audio disagrees with itself", () => {
+    const whole = pulses(0.2);
+    // 60 ms lost halfway: the second half is that much early.
+    const dropped = [...whole.slice(0, 5000), ...whole.slice(5030), ...whole.slice(0, 30)];
+    expect(alignTakes([pulses(0), whole], step, bar).worst).toBeLessThanOrEqual(ALIGN_SECONDS);
+    expect(alignTakes([pulses(0), dropped], step, bar).worst).toBeCloseTo(0.06, 2);
   });
 });
 

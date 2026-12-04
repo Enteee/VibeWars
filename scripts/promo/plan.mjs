@@ -204,12 +204,18 @@ export const SHOT_LEVELS = /** @type {Readonly<Record<string, number>>} */ ({
 });
 /** The longest the takes' beats may disagree once aligned, seconds; past it they are shot again. */
 export const ALIGN_SECONDS = 0.02;
+/**
+ * Where the song's heartbeat hits in a bar (`last-stand.strudel.js`,
+ * `b1 ~ ~ ~ b1 ~ [b1 ~] ~`), as fractions of it. It plays at every level,
+ * so it is what the takes are aligned on.
+ */
+export const HEARTBEAT = [0, 0.5, 0.75];
 
 /**
  * Where the song starts in a take (#4699), seconds, and its tempo: the
- * last switch the host reported, which must be to `trackId`. The song's
- * cycle 0, so its first bar's downbeat, is heard there. `undefined` when
- * the take ends on another track.
+ * last switch the host reported, which must be to `trackId`. Its time is
+ * an estimate, off by up to a beat in a take (`alignTakes` finds the
+ * rest). `undefined` when the take ends on another track.
  *
  * @param {readonly { trackId: string, heardAtEpochMs: number, cps: number }[]} switches what the host reported playing
  * @param {number} takeStartedAt epoch ms the take started
@@ -225,46 +231,93 @@ export function songStart(switches, takeStartedAt, trackId) {
 }
 
 /**
- * How far a take's onsets sit off its sixteenth-note grid from `origin`,
- * seconds, between minus and plus half a sixteenth: their circular mean,
- * so onsets quantised to the analysis hop still give a finer answer.
- * `undefined` with too few onsets to tell.
+ * The lag within half a bar either way at which `b` best matches `a`,
+ * seconds: positive when `b` is late. Normalised cross-correlation of two
+ * envelopes sampled every `step` seconds.
  *
- * @param {readonly number[]} onsets seconds of the take, ascending
- * @param {number} origin seconds of the take the song starts
- * @param {number} beat seconds
+ * @param {readonly number[]} a
+ * @param {readonly number[]} b
+ * @param {number} step seconds
+ * @param {number} bar seconds
  */
-export function beatOffset(onsets, origin, beat) {
-  const sixteenth = beat / 4;
-  const after = onsets.filter((t) => t >= origin);
-  if (after.length < 4) {
-    return undefined;
+export function lagOf(a, b, step, bar) {
+  const most = Math.floor(bar / 2 / step);
+  const span = Math.min(a.length, b.length) - 2 * most;
+  if (span <= 0) {
+    throw new Error("the envelopes are shorter than a bar");
   }
-  let cos = 0;
-  let sin = 0;
-  for (const t of after) {
-    const angle = (2 * Math.PI * (t - origin)) / sixteenth;
-    cos += Math.cos(angle);
-    sin += Math.sin(angle);
+  const meanA = a.reduce((sum, v) => sum + v, 0) / a.length;
+  const meanB = b.reduce((sum, v) => sum + v, 0) / b.length;
+  let best = -Infinity;
+  let bestLag = 0;
+  for (let lag = -most; lag < most; lag += 1) {
+    let dot = 0;
+    let normA = 0;
+    let normB = 0;
+    for (let i = most; i < most + span; i += 1) {
+      const x = (a[i] ?? 0) - meanA;
+      const y = (b[i + lag] ?? 0) - meanB;
+      dot += x * y;
+      normA += x * x;
+      normB += y * y;
+    }
+    const r = dot / Math.sqrt(normA * normB || 1);
+    if (r > best) {
+      best = r;
+      bestLag = lag;
+    }
   }
-  return (Math.atan2(sin, cos) / (2 * Math.PI)) * sixteenth;
+  return bestLag * step;
 }
 
 /**
- * Whether the takes' beat offsets (`beatOffset`) agree within
- * `ALIGN_SECONDS`, on the sixteenth-note circle.
+ * The first bar's downbeat in a heartbeat envelope, seconds, within half
+ * a bar either way of its start: where a comb of `HEARTBEAT` hits fits it
+ * best.
  *
- * @param {readonly number[]} offsets seconds
- * @param {number} beat seconds
+ * @param {readonly number[]} envelope sampled every `step` seconds
+ * @param {number} step seconds
+ * @param {number} bar seconds
  */
-export function takesAligned(offsets, beat) {
-  const sixteenth = beat / 4;
-  return offsets.every((a) =>
-    offsets.every((b) => {
-      const apart = Math.abs(a - b) % sixteenth;
-      return Math.min(apart, sixteenth - apart) <= ALIGN_SECONDS;
-    }),
-  );
+export function downbeatOf(envelope, step, bar) {
+  const hit = 0.1;
+  const comb = envelope.map((_, i) => {
+    const at = ((i * step) / bar) % 1;
+    return HEARTBEAT.some((h) => at >= h && at < h + hit / bar) ? 1 : 0;
+  });
+  return lagOf(comb, envelope, step, bar);
+}
+
+/**
+ * How to move each take's reported start onto its song's first downbeat
+ * (#4699), seconds, from heartbeat envelopes that each begin at its take's
+ * reported start. Every take is put on the first one's lag, and that one
+ * on the heartbeat's comb; a whole bar either way is the same song for
+ * the cut. `worst` is how far the takes disagree once aligned: how much a
+ * take's lag moves between the first and the second half, as a recorder
+ * that drops audio or drifts makes it.
+ *
+ * @param {readonly (readonly number[])[]} envelopes
+ * @param {number} step seconds
+ * @param {number} bar seconds
+ * @returns {{ shifts: number[], worst: number }}
+ */
+export function alignTakes(envelopes, step, bar) {
+  const [first] = envelopes;
+  if (first === undefined) {
+    throw new Error("no takes to align");
+  }
+  const half = Math.floor(Math.min(...envelopes.map((e) => e.length)) / 2);
+  const downbeat = downbeatOf(first, step, bar);
+  let worst = 0;
+  const shifts = envelopes.map((envelope) => {
+    const early = lagOf(first.slice(0, half), envelope.slice(0, half), step, bar);
+    const late = lagOf(first.slice(half), envelope.slice(half), step, bar);
+    const apart = Math.abs(early - late) % bar;
+    worst = Math.max(worst, Math.min(apart, bar - apart));
+    return downbeat + lagOf(first, envelope, step, bar);
+  });
+  return { shifts, worst };
 }
 
 /**

@@ -40,14 +40,18 @@ workspace packages built (`pnpm -r --filter "./packages/**" run build`).
   `last-stand` four times in real time (audio cannot be stepped), each in
   a match of its own on The Warden's Gallery with the intensity pinned at
   one level by `window.__musicPin`, which exists only under `?capture`
-  (`music-<level>.webm`). A second init script notes each track the host
-  reports playing: the last must be `last-stand`, and where it is first
-  heard, put on the take's beat, is where the song starts in that take
-  (`song.json`). Takes whose beats disagree by more than 20 ms are shot
-  again. `assemble` cuts between the takes on bar downbeats at the same
+  (`music-<level>.flac`, decoded from the recorder's webm, whose
+  timestamps jitter too much to seek by). A second init script notes each
+  track the host reports playing: the last must be `last-stand`, and
+  where it is first heard is near where the song starts in that take. The
+  takes are put on one downbeat by the sine heartbeat every level plays,
+  correlated in its narrow band (`heartbeat.mjs`, `alignTakes`), and that
+  is where the song starts (`song.json`). A take whose lag moves by more
+  than 20 ms between the halves of the window (a recorder that dropped
+  audio) has the set shot again. `assemble` cuts between the takes on bar downbeats at the same
   song time, crossfading over a beat, and normalises the whole bed once
   (see `storyboard.md`). A take's length is decoded, never read from the
-  webm's header (`N/A` there); one too short for its part plus a bar
+  recorder's webm header (`N/A` there); one too short for its part plus a bar
   fails the cut.
 - **Captions** are `captions.json`, English only, drawn by ffmpeg in the
   system's bold monospace, the wordmark's face, in its blue (#59c2ff); the name

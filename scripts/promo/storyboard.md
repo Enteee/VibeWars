@@ -39,9 +39,11 @@ shot's wins.
 The `song` scene records the song four times, each take pinned at one
 level by `window.__musicPin` (`?capture` only), in a match on a map that
 plays it. A strudel track plays the same from its first cycle every time,
-so the takes line up from where the song starts in each: where the host
-reports its first beat heard, put on the take's own beat. Takes whose
-beats disagree by more than 20 ms are shot again. The cut starts a bar
+so the takes line up from where the song starts in each. The host's
+report of its first beat is only near it (a tenth of a second off and
+more), so each take is put on the first one by the sine heartbeat every
+level plays, and that one on the heartbeat's bar. A take that drifts by
+more than 20 ms within itself has the set shot again. The cut starts a bar
 into the song, after its switch's fade-in, and takes each part from its
 level's take at the same song time, crossfading into it over the beat
 before the downbeat (equal power), so the song never jumps and the new
