@@ -251,7 +251,12 @@ async function hostedMap(page, mapId) {
   const option = select.locator(`option[value="${mapId}"]`);
   const offered = async () => (await option.count()) > 0;
   const arrows = page.locator('.mode-rail [data-entry="team-size"] .mode-rail-step');
-  for (const arrow of [arrows.first(), arrows.last()]) {
+  // The lobby draws its map list a moment after the rail click: reading an
+  // empty list at once would end the sweep at the wrong size (#4709).
+  await select.waitFor({ state: "visible", timeout: 30_000 });
+  // Down, up, down again: a redraw that lands late can step the sweep past
+  // the size that offers the map, and the last pass comes back to it.
+  for (const arrow of [arrows.first(), arrows.last(), arrows.first()]) {
     while (!(await offered()) && (await arrow.isEnabled())) {
       await arrow.click();
       // The lobby takes the new size, and redraws its maps, a moment later.
