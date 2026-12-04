@@ -87,6 +87,20 @@ describe("skill catalog integrity", () => {
     }
   });
 
+  it("names a spirit after the skill that summons it, Fury aside (#4712)", () => {
+    // GW1's Gaze of Fury makes a spirit called Fury.
+    const namedOtherwise = new Map([["ritualist.gaze-of-fury", "Fury"]]);
+    const spirits = IMPLEMENTED_SKILLS.flatMap((skill) =>
+      skill.effects.flatMap((effect) =>
+        effect.kind === "summon" && effect.creature.kind === "spirit" ? [{ skill, effect }] : [],
+      ),
+    );
+    expect(spirits.length).toBeGreaterThan(0);
+    for (const { skill, effect } of spirits) {
+      expect(effect.creature.name, skill.id).toBe(namedOtherwise.get(skill.id) ?? skill.name);
+    }
+  });
+
   it("leaves a ground effect from a ward, a well, a trap or a symbol, and only from those (#1087, #1104, #1105, #1113)", () => {
     for (const type of ["ward", "well", "trap"]) {
       expect(

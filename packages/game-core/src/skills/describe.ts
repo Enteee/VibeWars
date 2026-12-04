@@ -69,6 +69,8 @@ import type {
 interface Say {
   readonly words: DescribeWords;
   readonly names: DescribeNames;
+  /** The skill being described, whose name its spirit may bear (#4712); `undefined` outside a skill. */
+  readonly skill: Skill | undefined;
 }
 
 export interface MagnitudeDescription {
@@ -450,7 +452,7 @@ export function describeStatus(
   words: DescribeWords,
   names: DescribeNames,
 ): string {
-  const say: Say = { words, names };
+  const say: Say = { words, names, skill: undefined };
   return plain(statusText(say, id, ranks));
 }
 
@@ -3800,7 +3802,12 @@ function describeCreature(
   return {
     text: say.words.composedCountNameLevelTextHealthTextLasts({
       count: String(count),
-      name: creature.name,
+      // A spirit named after the skill that makes it says that name in
+      // the player's language; one named otherwise, as Fury, stays as is.
+      name:
+        creature.kind === "spirit" && say.skill?.name === creature.name
+          ? say.names.skill(say.skill.id)
+          : creature.name,
       levelText,
       healthText,
       lasts,
@@ -5215,7 +5222,7 @@ export function conditionRequirementText(
   words: DescribeWords,
   names: DescribeNames,
 ): string {
-  const say: Say = { words, names };
+  const say: Say = { words, names, skill: undefined };
   return say.words.requirementWording(plain(conditionText(say, condition, ranks)));
 }
 
@@ -5229,7 +5236,7 @@ export function chainRequirementText(
   words: DescribeWords,
   names: DescribeNames,
 ): string | undefined {
-  const say: Say = { words, names };
+  const say: Say = { words, names, skill: undefined };
   const chain = skill.attack?.chain;
   const parts = [
     ...(chain?.follows === undefined ? [] : [say.words.followsText[chain.follows]]),
@@ -5461,7 +5468,7 @@ export function describeSkill(
   words: DescribeWords,
   names: DescribeNames,
 ): SkillDescription {
-  const say: Say = { words, names };
+  const say: Say = { words, names, skill };
   const ranks = ranksOrNone ?? new Map<string, number>();
   // "Lose all adrenaline" (#1097), before anything, as GW1 prints it.
   const lossLine =
