@@ -1226,15 +1226,11 @@ describe("Broken Tower playthrough (#4668)", () => {
     }
   });
 
-  it("lays a fallen beam, its walls and all, by each team's relic", () => {
+  // Turned about the altar, but drawn the same way up: a 2.5D beam stood on
+  // its head would lean over open ground and hide whoever is behind it.
+  it("lays a fallen beam, its walls and all, by each team's relic, the same way up", () => {
     const altar = tower.objectives.find((objective) => objective.kind === "altar");
     if (altar === undefined) throw new Error("broken-tower has no altar");
-    const turn = (rect: { x: number; y: number; width: number; height: number }) => ({
-      x: 2 * altar.position.x - rect.x - rect.width,
-      y: 2 * altar.position.y - rect.y - rect.height,
-      width: rect.width,
-      height: rect.height,
-    });
     const rects = tower.walls.flatMap((wall) => (wall.kind === "rect" ? [wall] : []));
     expect(tower.overhangs.length).toBe(2);
     for (const beam of tower.overhangs) {
@@ -1242,8 +1238,14 @@ describe("Broken Tower playthrough (#4668)", () => {
       const { x, y, width, height } = beam.footprint;
       const twin = tower.overhangs.find(
         (other) => other.footprint.kind === "rect" && other.footprint.x !== x,
-      );
-      expect(twin?.footprint, beam.id).toMatchObject(turn(beam.footprint));
+      )?.footprint;
+      expect(twin, beam.id).toMatchObject({
+        x: 2 * altar.position.x - x - width,
+        y: 2 * altar.position.y - y - height,
+        width,
+        height,
+      });
+      if (twin?.kind !== "rect") throw new Error(`${beam.id} has no twin`);
       const under = rects.filter(
         (wall) =>
           wall.x < x + width + 60 &&
@@ -1253,9 +1255,11 @@ describe("Broken Tower playthrough (#4668)", () => {
       );
       expect(under.length, beam.id).toBe(3);
       for (const wall of under) {
-        expect(rects, JSON.stringify(wall)).toContainEqual(
-          expect.objectContaining({ ...turn(wall), layer: wall.layer }),
-        );
+        expect(rects, JSON.stringify(wall)).toContainEqual({
+          ...wall,
+          x: twin.x + x + width - wall.x - wall.width,
+          y: twin.y + wall.y - y,
+        });
       }
     }
   });
