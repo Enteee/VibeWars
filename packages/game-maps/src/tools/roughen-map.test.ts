@@ -171,3 +171,29 @@ describe("fitRoughened (#4411)", () => {
     });
   });
 });
+
+describe("roughening pits (#4703)", () => {
+  const heights = mapDataSchema.parse(heightsData);
+  const xs = (points: readonly Vec2[]): readonly number[] => [
+    Math.min(...points.map(({ x }) => x)),
+    Math.max(...points.map(({ x }) => x)),
+  ];
+
+  it("leaves a pit a tunnel runs into as its rect", () => {
+    expect(roughenMap(heights, { only: "pit" }).map.pits).toEqual(heights.pits);
+  });
+
+  it("gives a ragged rim, east and west ends put, every ramp's foot still on it", () => {
+    const open: MapData = { ...heights, tunnels: [] };
+    const { pits } = roughenMap(open, { only: "pit" }).map;
+    for (const [index, pit] of pits.entries()) {
+      const before = heights.pits[index];
+      if (before === undefined) throw new Error("no pit");
+      expect(pit.footprint.kind).toBe("polygon");
+      expect(shapeVertices(pit.footprint).length).toBeGreaterThan(4);
+      expect(xs(shapeVertices(pit.footprint))).toEqual(xs(shapeVertices(before.footprint)));
+    }
+    // The schema holds every ramp into a pit up to its rim, and the rim simple.
+    expect(() => mapDataSchema.parse({ ...open, pits })).not.toThrow();
+  }, 60_000);
+});

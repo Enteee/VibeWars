@@ -32,6 +32,7 @@ import {
   WALL_HEIGHT,
   pickSurface,
   pitDrawing,
+  pitLipTop,
   TUNNEL_GRATING_STEP,
   tunnelCover,
   tunnelOpenings,
@@ -940,6 +941,81 @@ describe("a level under the ground (#2973)", () => {
     expect(drawn.mouths[0]?.[1]).toEqual({ x: 700, y: 550 + STEP });
     expect(drawn.mouths[0]?.[2]).toEqual({ x: 700, y: 620 + STEP });
     expect(drawn.passages).toEqual([]);
+  });
+
+  it("draws a rect pit exactly as before polygon pits (#4703)", () => {
+    const [pit] = SUNK.pits;
+    if (pit === undefined) throw new Error("no pit");
+    const drawn = pitDrawing(SUNK, pit);
+    expect(drawn.floor).toEqual([
+      { x: 500, y: 520 + STEP },
+      { x: 700, y: 520 + STEP },
+      { x: 700, y: 650 + STEP },
+      { x: 500, y: 650 + STEP },
+    ]);
+    expect(drawn.farWall).toEqual([
+      { x: 500, y: 520 },
+      { x: 700, y: 520 },
+      { x: 700, y: 520 + STEP },
+      { x: 500, y: 520 + STEP },
+    ]);
+    expect(drawn.lip).toEqual([
+      { x: 500, y: 650 },
+      { x: 700, y: 650 },
+      { x: 700, y: 650 + STEP },
+      { x: 500, y: 650 + STEP },
+    ]);
+    expect(pitLipTop(SUNK, pit, 600)).toBe(650 - STEP);
+  });
+
+  describe("a polygon pit (#4703)", () => {
+    // An L: deeper in the east than in the west, its south rim stepping.
+    const corners = [
+      { x: 500, y: 500 },
+      { x: 700, y: 500 },
+      { x: 700, y: 700 },
+      { x: 600, y: 700 },
+      { x: 600, y: 600 },
+      { x: 500, y: 600 },
+    ];
+    const gorge = (points: readonly Vec2[]): MapStructure => ({
+      ...SUNK,
+      pits: [{ footprint: { kind: "polygon", points } }],
+      tunnels: [],
+    });
+
+    it.each([
+      ["clockwise", corners],
+      ["counter-clockwise", [...corners].reverse()],
+    ])("sinks its north rim a step and keeps its south rim, %s", (_, points) => {
+      const structure = gorge(points);
+      const [pit] = structure.pits;
+      if (pit === undefined) throw new Error("no pit");
+      const drawn = pitDrawing(structure, pit);
+      const sunk = (point: Vec2): Vec2 =>
+        point.y === 500 ? { x: point.x, y: point.y + STEP } : point;
+      expect(drawn.floor).toEqual(points.map(sunk));
+      expect(drawn.farWall).toEqual(points);
+      expect(drawn.lip).toBeUndefined();
+      expect(drawn.mouths).toEqual([]);
+      expect(drawn.passages).toEqual([]);
+      expect(pitLipTop(structure, pit, 550)).toBe(600 - STEP);
+      expect(pitLipTop(structure, pit, 650)).toBe(700 - STEP);
+    });
+
+    it("never sinks a north corner past the south rim under it", () => {
+      const shallow = [
+        { x: 500, y: 500 },
+        { x: 700, y: 500 },
+        { x: 700, y: 500 + STEP / 2 },
+        { x: 500, y: 500 + STEP / 2 },
+      ];
+      const structure = gorge(shallow);
+      const [pit] = structure.pits;
+      if (pit === undefined) throw new Error("no pit");
+      const { floor } = pitDrawing(structure, pit);
+      expect(floor.every(({ y }) => y <= 500 + STEP / 2)).toBe(true);
+    });
   });
 
   it("shows a tunnel running on north of a pit as its floor, not a dark mouth (#3329)", () => {

@@ -121,14 +121,19 @@ function elementsOf(map: MapData): Element[] {
       authored: shapeVertices(zone.area),
       basin: false,
     })),
-    // Before the edge, which holds every pit's new rim (#4703).
-    ...map.pits.map((pit): Element => ({
-      id: pit.id,
-      kind: "pit",
-      layer: map.groundLayer,
-      authored: shapeVertices(pit.footprint),
-      basin: false,
-    })),
+    // Before the edge, which holds every pit's new rim (#4703). A pit a
+    // tunnel runs into keeps its rect: the mouth is cut in its wall.
+    ...map.pits
+      .filter(
+        (pit) => !map.tunnels.some(({ footprint }) => shapesOverlap(footprint, pit.footprint)),
+      )
+      .map((pit): Element => ({
+        id: pit.id,
+        kind: "pit",
+        layer: map.groundLayer,
+        authored: shapeVertices(pit.footprint),
+        basin: false,
+      })),
     {
       id: "outline",
       kind: "map-edge",
@@ -616,6 +621,8 @@ function roughenWith(
           ),
         }),
     pits: map.pits.map((each) =>
+      // A pit a tunnel runs into was never one to roughen.
+      !elements.some(({ id, kind }) => id === each.id && kind === "pit") ||
       authored(each.id, (kind) => kind === "pit")
         ? each
         : { ...each, footprint: integerPolygon(shapeOf(each.id, (kind) => kind === "pit")) },
