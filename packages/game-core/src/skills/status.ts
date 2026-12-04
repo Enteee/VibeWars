@@ -2580,6 +2580,12 @@ export type TriggerEffect =
   | CancelAttackEffect
   | PayEnergyOrEndEffect;
 
+/** Where a returning status takes its source back to (#1826): the spot, and its layer (#4736). */
+export interface ReturnPoint {
+  readonly position: Vec2;
+  readonly layer: number;
+}
+
 /**
  * What happened to a `StatusSet` that a trigger may answer (#887), in the
  * order it happened, until the simulation drains it: a condition newly on
@@ -2627,7 +2633,7 @@ export type StatusChange =
       /** Whole seconds it was on (#2321), `heldSecondsOf`: Rising Bile's count. */
       readonly heldSeconds: number;
       /** Where its source returns to (`returnsSource`, #1826); `null` for no return. */
-      readonly returnPoint: Vec2 | null;
+      readonly returnPoint: ReturnPoint | null;
       /** Whom its source steps to (`stepsToTarget`, #1930); `null` for no step. */
       readonly stepTargetId: string | null;
     }
@@ -3080,7 +3086,7 @@ export interface ActiveStatus {
    * Where its source stood as it put it up, for a `returnsSource` status
    * (#1826), as `apply` or `maintain` put it up; `null` for every other, and for one replaced.
    */
-  returnPoint: Vec2 | null;
+  returnPoint: ReturnPoint | null;
   /**
    * The ally its source steps to as it ends, for a `stepsToTarget` status
    * (#1930), as `maintain` put it up; `null` for every other.
@@ -3764,7 +3770,7 @@ export class StatusSet {
     appliedSeconds: number,
     sourceId: string,
     ranks: ReadonlyMap<string, number>,
-    returnPoint: Vec2 | null = null,
+    returnPoint: ReturnPoint | null = null,
     sourceSkillId?: string,
   ): boolean {
     if (appliedSeconds <= 0 || this.isImmuneTo(id) || this.#breaksHex(id, sourceId)) {
@@ -3966,7 +3972,7 @@ export class StatusSet {
     sourceId: string,
     seq: number,
     ranks: ReadonlyMap<string, number>,
-    returnPoint: Vec2 | null = null,
+    returnPoint: ReturnPoint | null = null,
     stepTargetId: string | null = null,
     sourceSkillId?: string,
   ): boolean {

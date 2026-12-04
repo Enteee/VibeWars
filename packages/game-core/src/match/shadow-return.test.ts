@@ -7,7 +7,8 @@ import { describeSkill } from "../skills/describe.js";
 import { makeCombatant } from "../skills/testing.js";
 import { distance, vec2, type Vec2 } from "../vec2.js";
 import type { CombatLogEntry } from "./combat-log.js";
-import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
+import { UPHILL } from "./layer-rules.js";
+import { MatchSimulation, type MatchLayers, type ParticipantSpec } from "./simulation.js";
 import { NO_RANKS } from "../skills/status.js";
 import { EN_NAMES, EN_WORDS } from "../skills/describe-words.js";
 
@@ -77,6 +78,33 @@ function arena(): MatchSimulation {
   });
 }
 
+/**
+ * A 1600×800 field with a deck (#4736): layer 1 over x 500..1100, y 300..500, a ramp up to it
+ * from the west.
+ */
+const DECK_LAYERS: MatchLayers = {
+  count: 2,
+  ground: 0,
+  pits: [],
+  walls: [[], []],
+  decks: [
+    { layer: 1, footprint: [vec2(500, 300), vec2(1100, 300), vec2(1100, 500), vec2(500, 500)] },
+  ],
+  transitions: [
+    {
+      from: 0,
+      to: 1,
+      area: [vec2(350, 300), vec2(520, 300), vec2(520, 500), vec2(350, 500)],
+      uphill: UPHILL.e,
+      pace: 1,
+    },
+  ],
+  outline: undefined,
+  deepWater: [[], []],
+  shallowWater: [[], []],
+  dropOffs: [],
+};
+
 function get(match: MatchSimulation, id: string) {
   const found = match.get(id);
   if (found === undefined) {
@@ -128,6 +156,28 @@ describe("Shadow Fang (#1826)", () => {
     expect(stepsBack(log)).toEqual([["sin", "assassin.shadow-fang"]]);
     expect(fromHome(match)).toBeCloseTo(0, 6);
     expect(get(match, "foe").combatant.statuses.has("deep-wound")).toBe(true);
+  });
+
+  it("steps down off a deck to the foe, and returns up onto the deck where it was cast (#4736)", () => {
+    const deck = vec2(600, 400);
+    const match = new MatchSimulation({
+      seed: "return",
+      bounds: { width: 1600, height: 800 },
+      layers: DECK_LAYERS,
+      participants: [
+        { ...assassin("sin", deck), layer: 1 },
+        body("foe", vec2(600, 650), { layer: 0 }),
+      ],
+    });
+    use(match, SHADOW_FANG, "foe");
+    expect(get(match, "sin").layer).toBe(0);
+    expect(distance(get(match, "sin").position, get(match, "foe").position)).toBeCloseTo(
+      2 * RADIUS,
+      6,
+    );
+    expect(stepsBack(stepFor(match, 10.5))).toEqual([["sin", "assassin.shadow-fang"]]);
+    expect(get(match, "sin").layer).toBe(1);
+    expect(distance(get(match, "sin").position, deck)).toBeCloseTo(0, 6);
   });
 
   it("returns at once, and still deep-wounds, when the hex is removed early", () => {
@@ -244,38 +294,50 @@ describe("Return (#1826)", () => {
 describe("a returning status's end (#1826)", () => {
   it("carries where its source cast it; a recast replaces it, and the replaced one has none", () => {
     const sin = makeCombatant({ id: "sin" });
-    sin.statuses.apply("shadow-of-haste", 34, "sin", NO_RANKS, vec2(1, 2));
+    sin.statuses.apply("shadow-of-haste", 34, "sin", NO_RANKS, { position: vec2(1, 2), layer: 0 });
     sin.statuses.drainChanges();
-    sin.statuses.apply("shadow-of-haste", 34, "sin", NO_RANKS, vec2(5, 6));
+    sin.statuses.apply("shadow-of-haste", 34, "sin", NO_RANKS, { position: vec2(5, 6), layer: 0 });
     const replaced = sin.statuses.drainChanges().filter((change) => change.kind === "ended");
     expect(replaced).toEqual([
       expect.objectContaining({ id: "shadow-of-haste", returnPoint: null }),
     ]);
     sin.statuses.remove("shadow-of-haste");
     expect(sin.statuses.drainChanges()).toContainEqual(
-      expect.objectContaining({ kind: "ended", returnPoint: vec2(5, 6) }),
+      expect.objectContaining({ kind: "ended", returnPoint: { position: vec2(5, 6), layer: 0 } }),
     );
   });
 
   it("keeps its own point when a lower recast leaves it on; one at its rank replaces it unended", () => {
     const foe = makeCombatant({ id: "foe" });
-    foe.statuses.apply("shadow-fang", 10, "sin", new Map([["shadow-arts", 12]]), vec2(1, 2));
-    foe.statuses.apply("shadow-fang", 15, "other", new Map([["shadow-arts", 8]]), vec2(5, 6));
+    foe.statuses.apply("shadow-fang", 10, "sin", new Map([["shadow-arts", 12]]), {
+      position: vec2(1, 2),
+      layer: 0,
+    });
+    foe.statuses.apply("shadow-fang", 15, "other", new Map([["shadow-arts", 8]]), {
+      position: vec2(5, 6),
+      layer: 0,
+    });
     expect(foe.statuses.get("shadow-fang")).toEqual(
-      expect.objectContaining({ sourceId: "sin", returnPoint: vec2(1, 2) }),
+      expect.objectContaining({ sourceId: "sin", returnPoint: { position: vec2(1, 2), layer: 0 } }),
     );
     foe.statuses.drainChanges();
     // Shorter, but at its rank: newly cast (#3981).
-    foe.statuses.apply("shadow-fang", 5, "other", new Map([["shadow-arts", 12]]), vec2(5, 6));
+    foe.statuses.apply("shadow-fang", 5, "other", new Map([["shadow-arts", 12]]), {
+      position: vec2(5, 6),
+      layer: 0,
+    });
     expect(foe.statuses.drainChanges().filter((change) => change.kind === "ended")).toEqual([]);
     expect(foe.statuses.get("shadow-fang")).toEqual(
-      expect.objectContaining({ sourceId: "other", returnPoint: vec2(5, 6) }),
+      expect.objectContaining({
+        sourceId: "other",
+        returnPoint: { position: vec2(5, 6), layer: 0 },
+      }),
     );
   });
 
   it("carries no point for a status that does not return", () => {
     const sin = makeCombatant({ id: "sin" });
-    sin.statuses.apply("dash", 3, "sin", NO_RANKS, vec2(1, 2));
+    sin.statuses.apply("dash", 3, "sin", NO_RANKS, { position: vec2(1, 2), layer: 0 });
     sin.statuses.remove("dash");
     expect(sin.statuses.drainChanges()).toContainEqual(
       expect.objectContaining({ kind: "ended", id: "dash", returnPoint: null }),

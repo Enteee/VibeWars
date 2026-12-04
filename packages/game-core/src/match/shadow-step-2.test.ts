@@ -6,7 +6,13 @@ import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { moveSpeedMultiplier } from "../skills/tick.js";
 import { distance, vec2, type Vec2 } from "../vec2.js";
 import type { CombatLogEntry } from "./combat-log.js";
-import { MatchSimulation, type CreatureKind, type ParticipantSpec } from "./simulation.js";
+import { UPHILL } from "./layer-rules.js";
+import {
+  MatchSimulation,
+  type CreatureKind,
+  type MatchLayers,
+  type ParticipantSpec,
+} from "./simulation.js";
 import { NO_RANKS } from "../skills/status.js";
 
 /**
@@ -113,6 +119,33 @@ function arena(): MatchSimulation {
     ],
   });
 }
+
+/**
+ * A 1600×800 field with a deck (#4736): layer 1 over x 500..1100, y 300..500, a ramp up to it
+ * from the west.
+ */
+const DECK_LAYERS: MatchLayers = {
+  count: 2,
+  ground: 0,
+  pits: [],
+  walls: [[], []],
+  decks: [
+    { layer: 1, footprint: [vec2(500, 300), vec2(1100, 300), vec2(1100, 500), vec2(500, 500)] },
+  ],
+  transitions: [
+    {
+      from: 0,
+      to: 1,
+      area: [vec2(350, 300), vec2(520, 300), vec2(520, 500), vec2(350, 500)],
+      uphill: UPHILL.e,
+      pace: 1,
+    },
+  ],
+  outline: undefined,
+  deepWater: [[], []],
+  shallowWater: [[], []],
+  dropOffs: [],
+};
 
 function get(match: MatchSimulation, id: string) {
   const found = match.get(id);
@@ -252,6 +285,25 @@ describe("Swap (#1930)", () => {
     // South of it now, the assassin faces north; the minion faces south.
     expect(Math.sin(get(match, "sin").facing)).toBeCloseTo(1);
     expect(Math.sin(get(match, "minion").facing)).toBeCloseTo(-1);
+  });
+
+  it("trades layers too: from the ground with a minion on a deck (#4736)", () => {
+    const ground = vec2(600, 650);
+    const deck = vec2(600, 400);
+    const match = new MatchSimulation({
+      seed: "shadow-step-2",
+      bounds: { width: 1600, height: 800 },
+      layers: DECK_LAYERS,
+      participants: [
+        { ...assassin(), spawn: ground, layer: 0 },
+        { ...creature("minion", "minion", deck), layer: 1 },
+      ],
+    });
+    use(match, SWAP, "minion");
+    expect(get(match, "sin").position).toEqual(deck);
+    expect(get(match, "sin").layer).toBe(1);
+    expect(get(match, "minion").position).toEqual(ground);
+    expect(get(match, "minion").layer).toBe(0);
   });
 
   it("refuses a pet and a player ally", () => {
