@@ -1188,6 +1188,7 @@ describe("Warden's Gallery playthrough (#4669)", () => {
 describe("Jungle Ruins playthrough (#4672)", () => {
   const ruins = loadMap("jungle-ruins");
   const centre = { x: ruins.width / 2, y: ruins.height / 2 };
+  const zones = ruins.zones ?? [];
 
   /** The mean of `shape`'s corners. */
   const middle = (shape: Parameters<typeof shapeVertices>[0]): { x: number; y: number } => {
@@ -1197,10 +1198,11 @@ describe("Jungle Ruins playthrough (#4672)", () => {
   };
 
   it("gives each zone a twin of its own kind half a turn away, so neither team's corner is worse", () => {
-    for (const zone of ruins.zones) {
+    expect(zones).toHaveLength(2);
+    for (const zone of zones) {
       const at = middle(zone.area);
       const twin = { x: 2 * centre.x - at.x, y: 2 * centre.y - at.y };
-      const match = ruins.zones.find(
+      const match = zones.find(
         (other) =>
           other.kind === zone.kind &&
           Math.hypot(middle(other.area).x - twin.x, middle(other.area).y - twin.y) < 60,
