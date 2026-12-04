@@ -118,39 +118,63 @@ const CUES = {
     ],
   },
   "cracked armor": {
-    note: "a white crack line flashes across the chest and shoulder plates, once every ~1.5 s, then is gone",
+    note: "a jagged black crack runs down the breast plate from collar to belt, always there; every ~1.5 s it flares white and two plate chips fall",
     cue: (p) => {
-      const o = p < 0.25 ? p / 0.25 : p < 0.55 ? 1 - (p - 0.25) / 0.3 : 0;
-      const n = p < 0.25 ? 3 : 6;
-      const z = [
-        { x: 0.3, y: -0.3 },
-        { x: 0.12, y: -0.12 },
-        { x: 0.25, y: 0.02 },
-        { x: 0.05, y: 0.18 },
-        { x: 0.15, y: 0.3 },
-        { x: -0.05, y: 0.45 },
+      const flare = p < 0.3 ? 1 - p / 0.3 : 0;
+      /** @type {object[]} */
+      const out = [];
+      for (let k = 0; k < 11; k++) {
+        const y = (k % 2 ? 1 : -1) * 0.13 + (k > 6 ? 0.1 : 0);
+        const lift = CHEST - 5 + k;
+        if (flare > 0) {
+          out.push(sl("glint", lift, [ell(0.62, y, 0.26, 0.22, 8)], flare));
+        }
+        out.push(sl("smoke", lift, [ell(0.62, y, 0.17, 0.12, 8)], 1));
+      }
+      return [
+        ...out,
+        ...[0, 1].map((i) => {
+          const u = (p + i / 2) % 1;
+          return sl(
+            "flake",
+            Math.max(0, Math.round(CHEST - u * CHEST)),
+            [ell(0.7 + u * 0.15, i ? 0.3 : -0.3, 0.14, 0.14, 6)],
+            1 - u * 0.8,
+          );
+        }),
       ];
-      const pts = z.slice(0, n);
-      /** @type {{x: number, y: number}[]} */
-      const poly = [
-        ...pts.map((q) => ({ x: q.x, y: q.y - 0.06 })),
-        ...pts.reverse().map((q) => ({ x: q.x, y: q.y + 0.06 })),
-      ];
-      return o <= 0
-        ? []
-        : [
-            sl("smoke", CHEST + 3, [poly], o),
-            sl("glint", CHEST + 4, [poly.map((q) => ({ x: q.x + 0.05, y: q.y }))], o),
-          ];
     },
   },
   "deep wound": {
-    note: "a dark-red pulse beats on the torso, twice a second: a ring swells round the chest and a dark core sits on the breast plate",
+    note: "a bright red gash down the chest with a dark stain around it, pulsing twice a second; blood drops fall from it to the ground",
     cue: (p) => {
-      const k = tri(p);
+      const k = tri(p * 2);
+      /** @type {object[]} */
+      const out = [];
+      for (let j = 0; j < 8; j++) {
+        out.push(sl("wound", CHEST - 5 + j, [ell(0.6, 0.02 * (j % 3), 0.34, 0.26, 8)], 0.9));
+      }
+      for (let j = 0; j < 6; j++) {
+        out.push(
+          sl(
+            "woundCore",
+            CHEST - 2 + j,
+            [ell(0.66, j % 2 ? 0.07 : -0.07, 0.14, 0.12, 8)],
+            0.6 + k * 0.4,
+          ),
+        );
+      }
       return [
-        sl("wound", CHEST - 4, [ell(0, 0, 0.55 + k * 0.2, 0.55 + k * 0.2, 14)], 0.35 + k * 0.4),
-        sl("woundCore", CHEST + 3, [ell(0.18, 0, 0.1 + k * 0.1, 0.1 + k * 0.1)], 0.6 + k * 0.4),
+        ...out,
+        ...[0, 1].map((i) => {
+          const u = (p * 1.5 + i / 2) % 1;
+          return sl(
+            "woundCore",
+            Math.max(0, Math.round(CHEST - 6 - u * (CHEST - 6))),
+            [ell(0.75 + i * 0.1, i ? 0.15 : -0.12, 0.13, 0.13, 6)],
+            1 - u * 0.5,
+          );
+        }),
       ];
     },
   },
@@ -220,7 +244,7 @@ function figure(
   const base = stackSlices("stand", outfit, undefined, AVERAGE_BODY);
   const skin = Math.max(...base.filter((q) => q.tone === "skin").map((q) => q.lift));
   HEAD = skin + 2;
-  CHEST = HEAD - 7;
+  CHEST = HEAD - 9;
   const tones = { ...stackTones(TEAMS[team], CAPE, outfit, undefined), ...CUE };
   const layers = stackLayers([...base, ...cue(p, facing)], facing, r, tones, AVERAGE_BODY.height);
   const d = (/** @type {{ points: {x: number, y: number}[] }} */ l) =>
@@ -280,3 +304,70 @@ const base = join(out, "4661-condition-cues-stack");
 writeFileSync(`${base}.svg`, doc);
 execFileSync("inkscape", [`${base}.svg`, "-o", `${base}.png`], { stdio: "ignore" });
 rmSync(`${base}.svg`);
+
+// Crippled's movement change: a limp. The walk cycle is the game's own four
+// frames; the limp keeps the same frames but (1) holds the bad leg's contact
+// frame (contact-a) for half the cycle, (2) shortens the good leg's stride to a
+// quick step, (3) sinks the body one STACK_STEP on the bad foot (every slice
+// above the boots drops a lift), (4) runs the whole cycle at about 0.6 of the
+// distance rate, and (5) leans the torso toward the bad leg. Side view, 3x.
+/** Per frame: [pose, seconds held at a normal walk, seconds held limping, sink in steps]. */
+const WALK_SEC = 0.09;
+const LIMP = [
+  ["contact-a", WALK_SEC, 0.3, 1],
+  ["pass-a", WALK_SEC, 0.1, 0],
+  ["contact-b", WALK_SEC, 0.1, 0],
+  ["pass-b", WALK_SEC, 0.1, 0],
+];
+const FW = 120,
+  FH = 150,
+  GAP = 4;
+const LW = 8 + 2 * (4 * (FW + GAP)) + 40;
+let ls = `<rect width="${LW}" height="${FH + 70}" fill="#161b22"/>`;
+const txt = (/** @type {string} */ t, /** @type {number} */ x, /** @type {number} */ y) =>
+  `<text x="${x}" y="${y}" fill="#e6edf3" font-family="sans-serif" font-size="13">${t}</text>`;
+ls += txt(
+  "walk: four frames, 0.09 s each (0.36 s cycle). limp: same frames, bad foot held 0.3 s, others 0.1 s (0.6 s cycle); the body sinks on the bad foot.",
+  8,
+  18,
+);
+[0, 1].forEach((limping) => {
+  LIMP.forEach(([pose, , hold, sink], i) => {
+    const x0 = 8 + i * (FW + GAP) + limping * (4 * (FW + GAP) + 40);
+    ls += `<rect x="${x0}" y="30" width="${FW}" height="${FH}" fill="${FLOOR}"/>`;
+    const outfit = WARRIOR_OUTFIT;
+    let base = stackSlices(/** @type {any} */ (pose), outfit, undefined, AVERAGE_BODY);
+    if (limping && sink) {
+      base = base.map((q) => (q.lift >= 6 ? { ...q, lift: q.lift - 1 } : q));
+    }
+    if (limping) {
+      // lean toward the bad leg: torso slices slide sideways with height
+      base = base.map((q) =>
+        q.lift >= 6
+          ? {
+              ...q,
+              parts: q.parts.map((pt) =>
+                pt.map((c) => ({ x: c.x, y: c.y - (q.lift - 6) * 0.012 })),
+              ),
+            }
+          : q,
+      );
+    }
+    const tones = stackTones(TEAMS.dark, CAPE, outfit, undefined);
+    const layers = stackLayers(base, 0, 42, tones, AVERAGE_BODY.height);
+    const d = (/** @type {{ points: {x: number, y: number}[] }} */ l) =>
+      `M${l.points.map((q) => `${f(q.x)} ${f(q.y)}`).join("L")}Z`;
+    const g = `<ellipse rx="31" ry="21" fill="#000" opacity="0.35"/><path d="${layers.map(d).join("")}" fill="${hex(STACK_OUTLINE)}" stroke="${hex(STACK_OUTLINE)}" stroke-width="1.6" stroke-linejoin="round"/>${layers.map((l) => `<path d="${d(l)}" fill="${hex(l.colour)}" opacity="${f(l.alpha)}"/>`).join("")}`;
+    ls += `<g transform="translate(${x0 + FW / 2} ${30 + FH - 30})">${g}</g>`;
+    ls += txt(`${pose}${limping ? ` ${hold}s` : " 0.09s"}`, x0 + 4, 30 + FH + 16);
+  });
+});
+ls += txt("walk", 8, 30 + FH + 36);
+ls += txt("limp", 8 + 4 * (FW + GAP) + 40, 30 + FH + 36);
+const lbase = join(out, "4661-limp-walk");
+writeFileSync(
+  `${lbase}.svg`,
+  `<svg xmlns="http://www.w3.org/2000/svg" width="${LW}" height="${FH + 70}">${ls}</svg>`,
+);
+execFileSync("inkscape", [`${lbase}.svg`, "-o", `${lbase}.png`], { stdio: "ignore" });
+rmSync(`${lbase}.svg`);
