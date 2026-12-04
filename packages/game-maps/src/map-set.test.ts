@@ -1319,6 +1319,36 @@ describe("Jungle Ruins playthrough (#4672)", () => {
   });
 });
 
+describe("Ember Pits playthrough (#4670)", () => {
+  const pits = loadMap("ember-pits");
+  /** How far north of its footprint a tall piece's art stands over the floor behind it. */
+  const TALL_ART = 80;
+  const tall = [
+    ...pits.decks
+      .filter(({ look }) => look === "tower")
+      .map(({ footprint, layer }) => ({ shape: footprint, layer: layer - 1 })),
+    ...pits.transitions
+      .filter(({ look }) => look === "lift")
+      .map(({ area, from }) => ({ shape: area, layer: from })),
+  ];
+
+  it("stands no decor where the basalt column or its lift cage draws over it", () => {
+    expect(tall).toHaveLength(2);
+    for (const { shape, layer } of tall) {
+      const xs = shapeVertices(shape).map(({ x }) => x);
+      const ys = shapeVertices(shape).map(({ y }) => y);
+      for (const prop of pits.decor.filter((d) => d.layer === layer)) {
+        const under =
+          prop.at.x >= Math.min(...xs) &&
+          prop.at.x <= Math.max(...xs) &&
+          prop.at.y >= Math.min(...ys) - TALL_ART &&
+          prop.at.y <= Math.max(...ys);
+        expect(under, prop.id).toBe(false);
+      }
+    }
+  });
+});
+
 describe("a ground outline's nav nodes (#3066)", () => {
   it("keeps the L-shaped test map's ground graph small", () => {
     const nodes = layeredFinder(mapDataSchema.parse(outlineTest), RADIUS).nodeCount;

@@ -3567,7 +3567,7 @@
     {
       "id": "broken-sword-1",
       "kind": "broken-sword",
-      "at": { "x": 1918, "y": 667 },
+      "at": { "x": 2100, "y": 850 },
       "layer": 2,
       "rotation": 201,
       "scale": 0.97,
@@ -3576,7 +3576,7 @@
     {
       "id": "broken-sword-2",
       "kind": "broken-sword",
-      "at": { "x": 1817, "y": 641 },
+      "at": { "x": 1400, "y": 1480 },
       "layer": 2,
       "rotation": 249,
       "scale": 1.23,
