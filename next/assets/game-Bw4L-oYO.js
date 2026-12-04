@@ -1,2 +1,0 @@
-import{Lt as e}from"./main-DeygYov5.js";var t=e;export{t as default};
-//# sourceMappingURL=game-Bw4L-oYO.js.map
