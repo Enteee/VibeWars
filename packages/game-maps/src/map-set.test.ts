@@ -36,6 +36,7 @@ import layerTest from "../test-maps/layer-test/map.json" with { type: "json" };
 import outlineTest from "../test-maps/outline-test/map.json" with { type: "json" };
 import structuresData from "../test-maps/structures/map.json" with { type: "json" };
 import heightsData from "../training/training-heights/map.json" with { type: "json" };
+import canyonData from "../tutorial/tutorial-canyon/map.json" with { type: "json" };
 import {
   MAX_OUTLINE_NAV_POINTS,
   MAX_OUTLINE_POINTS,
@@ -1103,6 +1104,75 @@ describe("Training Heights' layers by route (#2973)", () => {
     const route = finder.find(spawn, heights.groundLayer, to, layer);
     expect(route).toBeDefined();
     expect(route?.at(-1)).toMatchObject({ ...to, layer });
+  });
+});
+
+describe("Tutorial Canyon playthrough (#4665)", () => {
+  const canyon = mapDataSchema.parse(canyonData);
+  const streams = (canyon.paving ?? []).filter(({ look }) => look === "lava");
+
+  /** Whether `shape` ends east and west in one point, a tip, not an upright ruled edge. */
+  const tapers = (shape: Parameters<typeof shapeVertices>[0]): boolean => {
+    const xs = shapeVertices(shape).map(({ x }) => x);
+    const ends = [Math.min(...xs), Math.max(...xs)];
+    return ends.every((end) => xs.filter((x) => x === end).length === 1);
+  };
+
+  it("runs every lava stream out to a tip at each end, never a ruled square end", () => {
+    expect(streams).toHaveLength(3);
+    for (const { id, area } of streams) expect(tapers(area), id).toBe(true);
+  });
+
+  it("keeps each gorge's stream inside it, to its tips", () => {
+    for (const [stream, gorge] of [
+      ["lower-stream", "lower-gorge"],
+      ["south-stream", "south-gorge"],
+    ] as const) {
+      const lava = streams.find(({ id }) => id === stream)?.area;
+      const pit = canyon.pits.find(({ id }) => id === gorge)?.footprint;
+      if (lava === undefined || pit === undefined) throw new Error(`no ${stream} or ${gorge}`);
+      for (const point of shapeVertices(lava)) {
+        expect(pointInShape(point, pit), `${stream} ${JSON.stringify(point)}`).toBe(true);
+      }
+    }
+  });
+});
+
+describe("Crossroads playthrough (#4666)", () => {
+  const crossroads = loadMap("arena-crossroads");
+  const shut = {
+    ...crossroads,
+    walls: [...crossroads.walls, ...crossroads.gates.map(({ wall }) => wall)],
+  };
+  const finders = [crossroads, shut].map((map) => layeredFinder(map, RADIUS));
+  const firstSpawns = [0, 1].map((team) => {
+    const spawn = crossroads.spawnPoints.find((point) => point.team === team);
+    if (spawn === undefined) throw new Error(`no spawn for team ${String(team)}`);
+    return spawn;
+  });
+
+  /** A point on every deck and down in the cellar, each a place a player walks to. */
+  const places = [
+    ["the west row's roofs", { x: 1100, y: 1150 }, 2],
+    ["the tannery roof", { x: 1100, y: 1900 }, 2],
+    ["the inn roof", { x: 3060, y: 1100 }, 2],
+    ["the warehouse roof", { x: 3300, y: 1900 }, 2],
+    ["the plank bridge", { x: 1285, y: 1510 }, 2],
+    ["the stone bridge", { x: 3095, y: 1510 }, 2],
+    ["the belfry", { x: 3275, y: 1015 }, 3],
+    ["the gatehouse roof", { x: 2200, y: 420 }, 2],
+    ["the cellar's west tunnel", { x: 1815, y: 1550 }, 0],
+    ["the cellar's south tunnel", { x: 2150, y: 1855 }, 0],
+  ] as const;
+
+  it.each(places)("lets both teams walk onto %s, the portcullis open or shut", (_, to, layer) => {
+    for (const finder of finders) {
+      for (const spawn of firstSpawns) {
+        const route = finder.find(spawn.position, spawn.layer, to, layer);
+        expect(route, `team ${String(spawn.team)}`).toBeDefined();
+        expect(route?.at(-1)).toMatchObject({ ...to, layer });
+      }
+    }
   });
 });
 

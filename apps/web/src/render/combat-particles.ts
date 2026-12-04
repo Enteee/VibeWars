@@ -12,6 +12,8 @@
 
 import type { Vec2 } from "@vibewars/game-core";
 
+import { mix } from "./arena-palette.js";
+
 /** What threw a particle; each kind flies as its `PARTICLE_LOOK` says. */
 const KINDS = ["spark"] as const;
 export type ParticleKind = (typeof KINDS)[number];
@@ -26,12 +28,17 @@ interface ParticleLook {
   readonly fall: number;
   /** How long it lives, ms: a range, drawn per particle. */
   readonly lifeMs: readonly [number, number];
-  /** Its size at birth, px: a range; it shrinks to a third of that. */
+  /** Its size at birth, px: a range; it shrinks to half that. */
   readonly size: readonly [number, number];
+  /**
+   * How far its core, a square half its size, is lightened toward white,
+   * so it reads over a body's own colours (#4659).
+   */
+  readonly core: number;
 }
 
 export const PARTICLE_LOOK: Readonly<Record<ParticleKind, ParticleLook>> = {
-  spark: { reach: [20, 40], fall: 8, lifeMs: [300, 400], size: [2, 3] },
+  spark: { reach: [20, 40], fall: 8, lifeMs: [300, 400], size: [4, 6], core: 0.7 },
 };
 
 export interface Emission {
@@ -54,6 +61,8 @@ export interface ParticleView {
   readonly y: number;
   readonly layer: number;
   readonly colour: number;
+  /** Its core's colour: `colour` lightened by its look's `core`. */
+  readonly core: number;
   /** 1 at birth, 0 as it dies. */
   readonly alpha: number;
   readonly size: number;
@@ -89,6 +98,7 @@ interface Slot {
   lifeMs: number;
   layer: number;
   colour: number;
+  core: number;
 }
 
 export class CombatParticles {
@@ -105,6 +115,7 @@ export class CombatParticles {
     y: 0,
     layer: 0,
     colour: 0,
+    core: 0,
     alpha: 0,
     size: 0,
   };
@@ -124,6 +135,7 @@ export class CombatParticles {
       lifeMs: 0,
       layer: 0,
       colour: 0,
+      core: 0,
     }));
   }
 
@@ -162,6 +174,7 @@ export class CombatParticles {
       slot.lifeMs = between(look.lifeMs, random);
       slot.layer = layer;
       slot.colour = colour;
+      slot.core = mix(colour, 0xffffff, look.core);
     }
   }
 
@@ -184,7 +197,7 @@ export class CombatParticles {
 
   /**
    * Shows `visit` each live particle where it is now: it flies out fast
-   * and slows (ease-out), drops a little, shrinks and fades.
+   * and slows (ease-out), drops a little, shrinks to half and fades, slowly at first.
    */
   public forEachLive(visit: (particle: ParticleView) => void): void {
     if (this.live === 0) {
@@ -202,8 +215,9 @@ export class CombatParticles {
       view.y = slot.originY + slot.dirY * out + PARTICLE_LOOK[slot.kind].fall * t * t;
       view.layer = slot.layer;
       view.colour = slot.colour;
-      view.alpha = 1 - t;
-      view.size = slot.size * (1 - (2 / 3) * t);
+      view.core = slot.core;
+      view.alpha = 1 - t * t;
+      view.size = slot.size * (1 - t / 2);
       visit(view);
     }
   }

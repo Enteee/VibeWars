@@ -1497,6 +1497,8 @@ export class ArenaScene extends Phaser.Scene {
   /** The light maps (ADR-0052); `undefined` until `create`. */
   private lightingPass: LightingPass | undefined;
   private vignette: Vignette | undefined;
+  /** Whether the map asks for the screen vignette, and whether it may draw (#4664). */
+  private screenVignette = { asked: false, allowed: true };
   /** Whether Alt is held, for the hover ring (#3020); a key does not wait for the mouse to move. */
   private alt: AltTracker | undefined;
   /** Whether a finger has been held still long enough to pick the ground below (#3878). */
@@ -1545,6 +1547,16 @@ export class ArenaScene extends Phaser.Scene {
     const snapped = snapView(view, camera);
     camera.centerOn(snapped.x, snapped.y);
     this.vignette?.place(snapped, view.zoom, camera);
+  }
+
+  /**
+   * Let the screen vignette draw, or keep it off whatever the map asks
+   * (#4664): the map-shot tool's overview stitches cells shot without it.
+   * The deck vignette, anchored to the world, stays.
+   */
+  public setScreenVignette(allowed: boolean): void {
+    this.screenVignette.allowed = allowed;
+    this.vignette?.setShown(this.screenVignette.asked && allowed);
   }
 
   /** The arena's bounds, which the grid covers and the edge line traces. */
@@ -3833,6 +3845,8 @@ export class ArenaScene extends Phaser.Scene {
       const half = particle.size / 2;
       g.fillStyle(particle.colour, particle.alpha);
       g.fillRect(particle.x - half, particle.y - half, particle.size, particle.size);
+      g.fillStyle(particle.core, particle.alpha);
+      g.fillRect(particle.x - half / 2, particle.y - half / 2, half, half);
     });
   }
 
@@ -5870,7 +5884,8 @@ export class ArenaScene extends Phaser.Scene {
       );
     }
     const passes = wholeScreenPasses(next.structure);
-    this.vignette?.setShown(passes.includes("vignette"));
+    this.screenVignette.asked = passes.includes("vignette");
+    this.vignette?.setShown(this.screenVignette.asked && this.screenVignette.allowed);
     this.vignette?.setDecks(
       passes.includes("deck-vignette") ? deckVignetteTops(next.structure) : new Map(),
     );

@@ -40,6 +40,23 @@ describe("combat particles (#4659)", () => {
     expect(colours.filter((colour) => colour === 2)).toHaveLength(1);
   });
 
+  it("is big enough to see at game size, its core near white, and shrinks only to half", () => {
+    const pool = new CombatParticles();
+    pool.emit(HIT);
+    const [smallest, biggest] = PARTICLE_LOOK.spark.size;
+    expect(smallest).toBeGreaterThanOrEqual(4);
+    for (const particle of live(pool)) {
+      expect(particle.size).toBeGreaterThanOrEqual(smallest);
+      expect(particle.size).toBeLessThanOrEqual(biggest);
+      // Each channel of 0xff7b72 moved 70% of the way to white.
+      expect(particle.core).toBe(0xffd7d5);
+    }
+    pool.step(PARTICLE_LOOK.spark.lifeMs[0] - 1);
+    for (const particle of live(pool)) {
+      expect(particle.size).toBeGreaterThan(smallest / 2);
+    }
+  });
+
   it("starts at the body's edge, flies out and falls, fades, and dies at its lifetime", () => {
     const pool = new CombatParticles();
     pool.emit(HIT);

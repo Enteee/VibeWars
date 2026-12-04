@@ -27,7 +27,7 @@
  *
  * Browser: VIBEWARS_CHROMIUM (as for e2e), else Playwright's own.
  */
-import { spawn, spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -36,6 +36,8 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { parseArgs } from "node:util";
 
 import { chromium } from "@playwright/test";
+
+import { serveClient } from "./lib/serve-client.mjs";
 
 const PORT = 4321;
 const MEDIA = path.join(import.meta.dirname, "..", "docs", "media");
@@ -59,39 +61,14 @@ let step = "start";
  *
  * @returns {Promise<{ url: string, stop: () => void }>}
  */
-async function serve() {
-  const url = `http://127.0.0.1:${String(PORT)}/`;
-  // Outside the checkout, so the build leaves nothing behind to ignore.
-  const out = fs.mkdtempSync(path.join(os.tmpdir(), "readme-shots-"));
-  const command =
-    `pnpm --filter @vibewars/web exec vite build --outDir ${out} --emptyOutDir && ` +
-    `pnpm --filter @vibewars/web exec vite preview --outDir ${out} ` +
-    `--host 127.0.0.1 --port ${String(PORT)} --strictPort`;
-  const child = spawn("sh", ["-c", command], {
-    stdio: ["ignore", "ignore", "inherit"],
+function serve() {
+  return serveClient({
+    port: PORT,
+    name: "readme-shots",
     // Lobbies in one browser, with no relay, as e2e plays them.
-    env: { ...process.env, VITE_VIBEWARS_TRANSPORT: "broadcast", VITE_VIBEWARS_SPLASH: "off" },
-    detached: true,
+    env: { VITE_VIBEWARS_TRANSPORT: "broadcast", VITE_VIBEWARS_SPLASH: "off" },
+    waitSeconds: 180,
   });
-  // `exitCode` stays null while it runs, as a server should.
-  const stop = () => {
-    if (child.exitCode === null && child.pid !== undefined) {
-      process.kill(-child.pid);
-    }
-    fs.rmSync(out, { recursive: true, force: true });
-  };
-  for (let waited = 0; waited < 180 && child.exitCode === null; waited += 1) {
-    try {
-      if ((await fetch(url)).ok) {
-        return { url, stop };
-      }
-    } catch {
-      // Not up yet.
-    }
-    await sleep(1000);
-  }
-  stop();
-  throw new Error(`the client did not come up at ${url}; is the port taken?`);
 }
 
 /**

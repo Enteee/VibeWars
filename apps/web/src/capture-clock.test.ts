@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { createCaptureClock, steppedCapture } from "./capture-clock.js";
+import { captureStart, createCaptureClock, steppedCapture } from "./capture-clock.js";
 
 const noWait = { settle: () => Promise.resolve(), presented: () => Promise.resolve() };
 
@@ -24,6 +24,18 @@ describe("createCaptureClock", () => {
     const clock = createCaptureClock("?capture=step", () => 1000, noWait);
     await clock.step(3);
     expect(clock.now()).toBeCloseTo(1150, 9);
+  });
+
+  it("starts the virtual time at ?capture-at, whatever the real clock reads (#4664)", async () => {
+    const clock = createCaptureClock("?capture=step&capture-at=0", () => 1000, noWait);
+    expect(clock.now()).toBe(0);
+    await clock.step(2);
+    expect(clock.now()).toBeCloseTo(100, 9);
+  });
+
+  it("ignores a ?capture-at that is not a number", () => {
+    expect(captureStart("?capture-at=soon")).toBeUndefined();
+    expect(captureStart("?capture-at=")).toBeUndefined();
   });
 
   it("ticks the host 1/20 s per frame, then draws the frame", async () => {
