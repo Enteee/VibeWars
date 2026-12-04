@@ -292,7 +292,13 @@ export {
   MatchSimulation,
   walkableAreas,
 } from "./match/simulation.js";
-export { deckBlocksSight, rampRims, UPHILL, type Uphill } from "./match/layer-rules.js";
+export {
+  deckBlocksSight,
+  navRampRims,
+  rampRims,
+  UPHILL,
+  type Uphill,
+} from "./match/layer-rules.js";
 export { sharedLayeredNavGraph } from "./match/nav-cache.js";
 export type { CorpseCandidate } from "./match/corpses.js";
 export { isFreshCorpse, nearestFreshCorpse } from "./match/corpses.js";

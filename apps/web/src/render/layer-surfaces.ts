@@ -667,7 +667,7 @@ export interface PitDrawing {
   readonly lip: readonly Vec2[] | undefined;
 }
 
-/** `edge` and its copy `step` further south, as a quad. */
+/** `edge` and its copy `step` further south (north, if `step` is negative), as a quad. */
 function sweptDown({ from, to }: Segment, step: number): readonly Vec2[] {
   return [from, to, { x: to.x, y: to.y + step }, { x: from.x, y: from.y + step }];
 }

@@ -22,7 +22,6 @@ import {
   type Polygon,
 } from "../geometry.js";
 import type { Segment } from "../geometry.js";
-import { NAV_COPY_TOLERANCE, navCopy } from "../nav-copy.js";
 import { indexSegments, segmentsInBox } from "../segment-grid.js";
 import {
   AREA_ADJACENT,
@@ -72,6 +71,7 @@ import {
   heightDamageMultiplier,
   heightRange,
   heightStep,
+  navRampRims,
   rampRims,
   sharesFloor,
   type FloorTransition,
@@ -2047,17 +2047,7 @@ export class MatchSimulation {
     this.#outlineEdge = polygonSides(this.#layers?.outline?.polygon ?? []);
     this.#mapWalls = options.walls ?? [];
     this.#rampRims = this.#layers === undefined ? [] : rampRims(this.#layers);
-    // A roughened pit's rim has hundreds of corners (#4703): the bots
-    // walk round its `navCopy`, grown out, as round a deep water's.
-    const navRims =
-      this.#layers === undefined
-        ? []
-        : rampRims({
-            ...this.#layers,
-            pits: this.#layers.pits.map((pit) =>
-              navCopy(pit, { tolerance: NAV_COPY_TOLERANCE, grow: "out" }),
-            ),
-          });
+    const navRims = this.#layers === undefined ? [] : navRampRims(this.#layers);
     this.#gatedGraphs = sharedLayeredNavGraph(
       this.#layers,
       this.#layers === undefined

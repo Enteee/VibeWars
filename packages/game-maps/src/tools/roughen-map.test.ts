@@ -1,7 +1,8 @@
-import type { Vec2 } from "@vibewars/game-core";
+import { NAV_COPY_TOLERANCE, navCopy, type Vec2 } from "@vibewars/game-core";
 import { describe, expect, it } from "vitest";
 
 import { shapesOverlap, shapeVertices } from "../geometry.js";
+import { layeredFinder } from "../layered-finder.test-support.js";
 import { loadAllMaps } from "../loader.js";
 import { mapDataSchema, type MapData } from "../schema.js";
 import heightsData from "../../training/training-heights/map.json" with { type: "json" };
@@ -196,4 +197,35 @@ describe("roughening pits (#4703)", () => {
     // The schema holds every ramp into a pit up to its rim, and the rim simple.
     expect(() => mapDataSchema.parse({ ...open, pits })).not.toThrow();
   }, 60_000);
+
+  it("keeps the ramp out of a roughened pit open on the bots' graph", () => {
+    // West pit with a jagged rim, the ramp's high end on a straight stretch
+    // of its west side, x = 500, y 545 to 625: the bots' copy of the rim
+    // lies a few units west of it.
+    const jagged = (from: number, to: number, y: number, dy: number): Vec2[] =>
+      Array.from({ length: Math.abs(to - from) / 10 }, (_, k) => ({
+        x: from + Math.sign(to - from) * 10 * k,
+        y: k % 2 === 0 ? y : y + dy,
+      }));
+    const rim: Vec2[] = [
+      ...jagged(500, 700, 520, 6),
+      ...jagged(700, 500, 650, -6),
+      { x: 500, y: 650 },
+      { x: 496, y: 640 },
+      { x: 500, y: 625 },
+      { x: 500, y: 545 },
+      { x: 496, y: 532 },
+    ];
+    const copy = navCopy(rim, { tolerance: NAV_COPY_TOLERANCE, grow: "out" });
+    expect(Math.min(...copy.map(({ x }) => x))).toBeLessThan(500);
+    const map: MapData = {
+      ...heights,
+      tunnels: [],
+      pits: heights.pits.map((pit, index) =>
+        index === 0 ? { ...pit, footprint: { kind: "polygon", points: rim } } : pit,
+      ),
+    };
+    // From the pit's floor, up the ramp, onto the ground beyond its high end.
+    expect(layeredFinder(map, 20).find({ x: 650, y: 585 }, 0, { x: 440, y: 585 }, 1)).toBeDefined();
+  });
 });
