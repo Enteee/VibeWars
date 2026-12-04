@@ -1,16 +1,16 @@
 #!/usr/bin/env node
 /**
  * `pnpm run promo:assemble` — cut the captures of `promo:capture` into the
- * trailer (#3811, #4627): about 48 s, one file per aspect ratio, in `out/promo/`:
+ * trailer (#3811, #4627): about 54 s, one file per aspect ratio, in `out/promo/`:
  *
  *   vibewars-trailer-16x9.mp4   1920x1080
  *   vibewars-trailer-9x16.mp4   1080x1920, the middle of each frame
  *
  * Not part of CI. Needs ffmpeg and ffprobe (the devenv has them). Captions
- * are `captions.json`, the shots `storyboard.md`. The music is two takes,
- * each from after its last track switch (#3983): the menu's, calm, until
- * the `legacy` cut, then the fight's, crossfaded there with a beat on that
- * frame (`plan.mjs`), so the music picks up with the battle.
+ * are `captions.json`, the shots `storyboard.md`. The music is one song,
+ * `last-stand`, from the first frame to the last (#4699): each shot plays
+ * it at its own level, cut from that level's take at the same point of the
+ * song on the first downbeat after the shot starts (`plan.mjs`).
  */
 import { execFileSync, spawnSync } from "node:child_process";
 import fs from "node:fs";
@@ -19,13 +19,12 @@ import path from "node:path";
 
 import {
   CAPTIONED,
-  MUSIC_FADE,
-  beatGrid,
   captionBox,
   checkTake,
   cutSeconds,
   decodedSeconds,
   fightPlan,
+  musicParts,
   musicPlan,
   portraitX,
   wrap,
@@ -136,44 +135,6 @@ function drawLine({ file, text, size, y, color, border = 0, enable, alpha }) {
     `drawtext=${base}:textfile=${file}:fontcolor=${FOE}${outline}:x=(w-text_w)/2${when}`,
     `drawtext=${base}:textfile=${vibe}:fontcolor=${FRIEND}:x=w/2-text_w${when}`,
   ];
-}
-
-/**
- * Onsets of the music, seconds: peaks of the rise in its loudness.
- *
- * @param {string} file
- */
-function onsets(file) {
-  const rate = 8000;
-  const pcm = execFileSync(
-    "ffmpeg",
-    ["-v", "error", "-i", file, "-ac", "1", "-ar", String(rate), "-f", "s16le", "-"],
-    { maxBuffer: 1 << 28 },
-  );
-  const hop = 160;
-  const energy = [];
-  for (let at = 0; at + hop <= pcm.length / 2; at += hop) {
-    let sum = 0;
-    for (let k = 0; k < hop; k += 1) {
-      const sample = pcm.readInt16LE((at + k) * 2);
-      sum += sample * sample;
-    }
-    energy.push(Math.sqrt(sum / hop));
-  }
-  const flux = energy.map((value, i) => Math.max(0, value - (energy[i - 1] ?? value)));
-  const mean = flux.reduce((a, b) => a + b, 0) / flux.length;
-  const found = [];
-  for (let i = 2; i < flux.length - 2; i += 1) {
-    const f = flux[i] ?? 0;
-    const window = flux.slice(i - 2, i + 3);
-    if (f > mean * 3 && f === Math.max(...window)) {
-      const t = (i * hop) / rate;
-      if (found.length === 0 || t - (found.at(-1) ?? 0) > 0.2) {
-        found.push(t);
-      }
-    }
-  }
-  return found;
 }
 
 /**
@@ -316,8 +277,8 @@ function renderCold(length, width, height, file, dir) {
 
 /**
  * The timeline (#4627, `storyboard.md`): its pieces in order, each a
- * slice of a scene's video or a card, with the length the cut runs and
- * where the `legacy` cut falls, which the music picks up on.
+ * slice of a scene's video or a card, with where each starts on the
+ * timeline, which sets the music's level, and the length the cut runs.
  */
 function timeline() {
   /** @type {({ scene: string, src: string, from: number, to: number, speed: number, zoom?: number, fadeIn?: number, focus?: number } | { scene: string, card: string[], length: number })[]} */
@@ -354,7 +315,6 @@ function timeline() {
     );
   }
   pieces.push({ ...plan.rush, src: fightFile });
-  const legacy = pieces.reduce((sum, piece) => sum + pieceSeconds(piece), 0);
   pieces.push({ ...plan.legacy, src: fightFile });
   for (const cut of plan.fight) {
     pieces.push({ ...cut, src: fightFile });
@@ -383,9 +343,14 @@ function timeline() {
     // The list runs down the left of the page, beside the rail.
     focus: 0.18,
   });
-  pieces.push({ scene: "end", card: END, length: 4 });
-  const length = pieces.reduce((sum, piece) => sum + pieceSeconds(piece), 0);
-  return { pieces, legacy, length };
+  pieces.push({ scene: "end", card: END, length: 10 });
+  let length = 0;
+  const shots = pieces.map((piece) => {
+    const shot = { scene: piece.scene, at: length };
+    length += pieceSeconds(piece);
+    return shot;
+  });
+  return { pieces, shots, length };
 }
 
 /**
@@ -404,9 +369,9 @@ function pieceSeconds(piece) {
  * @param {number} width
  * @param {number} height
  * @param {string} name
- * @param {ReturnType<typeof musicPlan>} music the part of each take the cut plays
+ * @param {string} bed the music under the whole cut, mixed (`songBed`)
  */
-function assemble(plan, width, height, name, music) {
+function assemble(plan, width, height, name, bed) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "promo-assemble-"));
   try {
     /** @type {string[]} */
@@ -455,15 +420,6 @@ function assemble(plan, width, height, name, music) {
         );
       });
     }
-    // The calm take, then the battle's, crossfaded on the legacy cut.
-    const part = (/** @type {{ from: number, length: number }} */ p) =>
-      `atrim=start=${String(p.from)}:duration=${String(p.length)},asetpts=PTS-STARTPTS`;
-    const audio = [
-      `[1:a]${part(music.calm)}[calm]`,
-      `[2:a]${part(music.battle)}[battle]`,
-      `[calm][battle]acrossfade=d=${String(MUSIC_FADE)}[music]`,
-      `[music]loudnorm=I=-14:TP=-1,afade=t=in:d=0.5,afade=t=out:st=${String(at - 1.5)}:d=1.5[a]`,
-    ];
     const out = path.join(OUT, name);
     execFileSync("ffmpeg", [
       "-v",
@@ -476,15 +432,13 @@ function assemble(plan, width, height, name, music) {
       "-i",
       path.join(dir, "list.txt"),
       "-i",
-      path.join(CAPTURE, "menu-music.webm"),
-      "-i",
-      path.join(CAPTURE, "music.webm"),
+      bed,
       "-filter_complex",
-      [`[0:v]${draws.join(",")}[v]`, ...audio].join(";"),
+      `[0:v]${draws.join(",")}[v]`,
       "-map",
       "[v]",
       "-map",
-      "[a]",
+      "1:a",
       "-t",
       String(at),
       "-c:v",
@@ -518,6 +472,97 @@ function assemble(plan, width, height, name, music) {
   }
 }
 
+/**
+ * The music under the whole cut (#4699), a wav in a temporary directory:
+ * `last-stand` from its second bar, each level's part cut from that
+ * level's take and crossfaded into the next over a beat (equal power),
+ * then normalised once over the whole, so level 0 stays quieter than 3,
+ * and faded out over the end card's last 2 s.
+ *
+ * @param {ReturnType<typeof timeline>} plan
+ */
+function songBed(plan) {
+  /** @type {unknown} */
+  const raw = JSON.parse(fs.readFileSync(path.join(CAPTURE, "song.json"), "utf8"));
+  const song = /** @type {{ cps: number, takes: Record<number, { origin: number }> }} */ (raw);
+  const bar = 1 / song.cps;
+  const beat = bar / 4;
+  const switches = musicPlan(plan.shots, bar, plan.length);
+  // The song's first bar is its switch's fade-in (#3983): the cut starts a bar in.
+  const parts = musicParts(switches, song.takes, { length: plan.length, beat, lead: bar });
+  for (const part of parts) {
+    const file = path.join(CAPTURE, `music-${String(part.level)}.webm`);
+    checkTake(`level ${String(part.level)}`, seconds(file), part, bar);
+  }
+  console.log(
+    `music: bar ${bar.toFixed(3)} s, level ${switches.map((s) => `${String(s.level)} at ${s.atS.toFixed(1)} s`).join(", ")}`,
+  );
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "promo-song-"));
+  const mixed = path.join(dir, "mixed.wav");
+  const graph = parts.map(
+    (part, i) =>
+      `[${String(i)}:a]atrim=start=${String(part.from)}:duration=${String(part.length)},asetpts=PTS-STARTPTS[p${String(i)}]`,
+  );
+  let last = "p0";
+  for (let i = 1; i < parts.length; i += 1) {
+    graph.push(
+      `[${last}][p${String(i)}]acrossfade=d=${String(beat)}:c1=qsin:c2=qsin[x${String(i)}]`,
+    );
+    last = `x${String(i)}`;
+  }
+  execFileSync("ffmpeg", [
+    "-v",
+    "error",
+    "-y",
+    ...parts.flatMap((part) => ["-i", path.join(CAPTURE, `music-${String(part.level)}.webm`)]),
+    "-filter_complex",
+    graph.join(";"),
+    "-map",
+    `[${last}]`,
+    "-ar",
+    "48000",
+    mixed,
+  ]);
+  // Two passes, the second linear: one gain for the whole bed, never per level.
+  const measured = spawnSync("ffmpeg", [
+    "-hide_banner",
+    "-i",
+    mixed,
+    "-af",
+    "loudnorm=I=-14:TP=-1:print_format=json",
+    "-f",
+    "null",
+    "-",
+  ]);
+  const json = /\{[^{}]*"input_i"[^{}]*\}/.exec(measured.stderr.toString())?.[0];
+  if (json === undefined) {
+    throw new Error("loudnorm measured nothing in the song bed");
+  }
+  /** @type {unknown} */
+  const read = JSON.parse(json);
+  const m = /** @type {Record<string, string>} */ (read);
+  const bed = path.join(dir, "bed.wav");
+  execFileSync("ffmpeg", [
+    "-v",
+    "error",
+    "-y",
+    "-i",
+    mixed,
+    "-af",
+    [
+      `loudnorm=I=-14:TP=-1:linear=true:measured_I=${String(m.input_i)}:measured_TP=${String(m.input_tp)}:measured_LRA=${String(m.input_lra)}:measured_thresh=${String(m.input_thresh)}:offset=${String(m.target_offset)}`,
+      "afade=t=in:d=0.5",
+      `afade=t=out:st=${String(plan.length - 2)}:d=2`,
+    ].join(","),
+    "-ar",
+    "48000",
+    "-t",
+    String(plan.length),
+    bed,
+  ]);
+  return bed;
+}
+
 fs.mkdirSync(OUT, { recursive: true });
 const plan = timeline();
 for (const id of CAPTIONED) {
@@ -525,26 +570,10 @@ for (const id of CAPTIONED) {
     throw new Error(`the timeline has no "${id}" shot`);
   }
 }
-// Each take from after its last switch (#3983): the menu's calm, then the fight's.
-const calmSettled = scene("menu-music").marks.musicSettled;
-const battleSettled = scene("fight").marks.musicSettled;
-if (calmSettled === undefined || battleSettled === undefined) {
-  throw new Error("a music take has no musicSettled mark; shoot the fight again");
+const bed = songBed(plan);
+try {
+  assemble(plan, 1920, 1080, "vibewars-trailer-16x9.mp4", bed);
+  assemble(plan, 1080, 1920, "vibewars-trailer-9x16.mp4", bed);
+} finally {
+  fs.rmSync(path.dirname(bed), { recursive: true, force: true });
 }
-const battleFile = path.join(CAPTURE, "music.webm");
-const grid = beatGrid(onsets(battleFile).filter((t) => t >= battleSettled));
-if (grid === undefined) {
-  throw new Error("no beat found in the fight's music take after its last switch");
-}
-const music = musicPlan(
-  { length: plan.length, legacy: plan.legacy },
-  { settled: calmSettled },
-  { settled: battleSettled, grid },
-);
-checkTake("menu music", seconds(path.join(CAPTURE, "menu-music.webm")), music.calm, grid.period);
-checkTake("fight music", seconds(battleFile), music.battle, grid.period);
-console.log(
-  `music: beat ${grid.period.toFixed(3)} s, calm from ${music.calm.from.toFixed(2)} s, battle from ${music.battle.from.toFixed(2)} s, picks up at ${plan.legacy.toFixed(1)} s`,
-);
-assemble(plan, 1920, 1080, "vibewars-trailer-16x9.mp4", music);
-assemble(plan, 1080, 1920, "vibewars-trailer-9x16.mp4", music);

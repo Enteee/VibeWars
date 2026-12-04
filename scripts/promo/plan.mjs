@@ -1,6 +1,6 @@
 /**
  * The pure parts of the promo cut (#3811): which moments of a capture to
- * use, where the music's beat falls, and where a caption sits. No I/O, so
+ * use, where the music changes level, and where a caption sits. No I/O, so
  * `plan.test.mjs` can check them; `assemble.mjs` does the ffmpeg.
  */
 
@@ -96,66 +96,6 @@ export function cutSeconds(cut) {
 }
 
 /**
- * The beat grid of a track from its onsets: the period is the median gap
- * between onsets folded into 0.3-1.0 s, the phase the first onset.
- *
- * @param {readonly number[]} onsets seconds, ascending
- * @returns {{ period: number, phase: number } | undefined}
- */
-export function beatGrid(onsets) {
-  if (onsets.length < 4) {
-    return undefined;
-  }
-  const gaps = [];
-  for (let at = 1; at < onsets.length; at += 1) {
-    let gap = (onsets[at] ?? 0) - (onsets[at - 1] ?? 0);
-    while (gap > 0 && gap < 0.3) {
-      gap *= 2;
-    }
-    while (gap > 1) {
-      gap /= 2;
-    }
-    if (gap >= 0.3) {
-      gaps.push(gap);
-    }
-  }
-  gaps.sort((a, b) => a - b);
-  const period = gaps[Math.floor(gaps.length / 2)];
-  const phase = onsets[0];
-  return period === undefined || phase === undefined ? undefined : { period, phase };
-}
-
-/**
- * Where in the music take the last switch has faded in (#3983), seconds:
- * a cycle of its track after it is first heard. The cut's music starts
- * after it, so the trailer has one song and no switch inside it.
- *
- * @param {readonly { heardAtEpochMs: number, cps: number }[]} switches what the host reported playing
- * @param {number} takeStartedAt epoch ms the take started
- */
-export function musicSettled(switches, takeStartedAt) {
-  let settled = 0;
-  for (const { heardAtEpochMs, cps } of switches) {
-    settled = Math.max(settled, (heardAtEpochMs - takeStartedAt) / 1000 + 1 / cps);
-  }
-  return settled;
-}
-
-/**
- * Where to start the music so a beat falls at `at` on the timeline: the
- * first offset at or after `earliest` that puts a beat there.
- *
- * @param {{ period: number, phase: number }} grid
- * @param {number} at timeline seconds of the frame the beat must hit
- * @param {number} earliest take seconds the music may start from: after its last switch
- */
-export function musicOffset(grid, at, earliest) {
-  // A beat sits at phase + k * period in the music; it must sit at `at`.
-  const past = (grid.phase - at - earliest) % grid.period;
-  return earliest + (past < 0 ? past + grid.period : past);
-}
-
-/**
  * ffmpeg's `crop` x for a 9:16 slice of a wider frame centred at `focus`
  * (0-1 across it), kept inside the frame.
  *
@@ -227,15 +167,15 @@ export function decodedSeconds(log) {
 
 /**
  * Throws unless a take of `length` seconds holds `needed` seconds from
- * `from`, and one beat more.
+ * `from`, and one bar more.
  *
  * @param {string} name
  * @param {number} length decoded seconds of the take
  * @param {{ from: number, length: number }} needed the part of the take the cut plays
- * @param {number} beat seconds
+ * @param {number} bar seconds
  */
-export function checkTake(name, length, needed, beat) {
-  const wanted = needed.from + needed.length + beat;
+export function checkTake(name, length, needed, bar) {
+  const wanted = needed.from + needed.length + bar;
   if (!Number.isFinite(length) || !Number.isFinite(wanted)) {
     throw new Error(`the ${name} take's length is not known`);
   }
@@ -246,27 +186,143 @@ export function checkTake(name, length, needed, beat) {
   }
 }
 
-/** Seconds the calm music crossfades into the battle's, centred on the `legacy` cut. */
-export const MUSIC_FADE = 0.3;
+/** The one song under the whole trailer (Q279), a take of it per level. */
+export const SONG = "last-stand";
+/** The levels a take is pinned at, quietest first. */
+export const LEVELS = [0, 1, 2, 3];
+/** The level each shot plays the song at (Q279, Q282). */
+export const SHOT_LEVELS = /** @type {Readonly<Record<string, number>>} */ ({
+  cold: 0,
+  build: 1,
+  team: 1,
+  rush: 2,
+  legacy: 3,
+  montage: 3,
+  friends: 3,
+  climb: 3,
+  end: 0,
+});
+/** The longest the takes' beats may disagree once aligned, seconds; past it they are shot again. */
+export const ALIGN_SECONDS = 0.02;
 
 /**
- * The music under the cut (#4627): the menu take, calm, until the
- * `legacy` cut, then the fight's, crossfaded over `MUSIC_FADE` centred on
- * that cut, so the music picks up there with a beat on its frame. Each
- * part starts after its take's last switch.
+ * Where the song starts in a take (#4699), seconds, and its tempo: the
+ * last switch the host reported, which must be to `trackId`. The song's
+ * cycle 0, so its first bar's downbeat, is heard there. `undefined` when
+ * the take ends on another track.
  *
- * @param {{ length: number, legacy: number }} cut timeline seconds: the whole, and the `legacy` cut
- * @param {{ settled: number }} calm the menu take
- * @param {{ settled: number, grid: { period: number, phase: number } }} battle the fight's take
- * @returns {{ calm: { from: number, length: number }, battle: { from: number, length: number } }} parts of each take
+ * @param {readonly { trackId: string, heardAtEpochMs: number, cps: number }[]} switches what the host reported playing
+ * @param {number} takeStartedAt epoch ms the take started
+ * @param {string} trackId
+ * @returns {{ origin: number, cps: number } | undefined}
  */
-export function musicPlan(cut, calm, battle) {
-  const half = MUSIC_FADE / 2;
-  // The battle part starts at `legacy - half` on the timeline; its take is
-  // `offset + t` there, with a beat at `offset + legacy`.
-  const offset = musicOffset(battle.grid, cut.legacy, battle.settled - (cut.legacy - half));
-  return {
-    calm: { from: calm.settled, length: cut.legacy + half },
-    battle: { from: offset + cut.legacy - half, length: cut.length - cut.legacy + half },
-  };
+export function songStart(switches, takeStartedAt, trackId) {
+  const last = switches.at(-1);
+  if (last?.trackId !== trackId) {
+    return undefined;
+  }
+  return { origin: (last.heardAtEpochMs - takeStartedAt) / 1000, cps: last.cps };
+}
+
+/**
+ * How far a take's onsets sit off its sixteenth-note grid from `origin`,
+ * seconds, between minus and plus half a sixteenth: their circular mean,
+ * so onsets quantised to the analysis hop still give a finer answer.
+ * `undefined` with too few onsets to tell.
+ *
+ * @param {readonly number[]} onsets seconds of the take, ascending
+ * @param {number} origin seconds of the take the song starts
+ * @param {number} beat seconds
+ */
+export function beatOffset(onsets, origin, beat) {
+  const sixteenth = beat / 4;
+  const after = onsets.filter((t) => t >= origin);
+  if (after.length < 4) {
+    return undefined;
+  }
+  let cos = 0;
+  let sin = 0;
+  for (const t of after) {
+    const angle = (2 * Math.PI * (t - origin)) / sixteenth;
+    cos += Math.cos(angle);
+    sin += Math.sin(angle);
+  }
+  return (Math.atan2(sin, cos) / (2 * Math.PI)) * sixteenth;
+}
+
+/**
+ * Whether the takes' beat offsets (`beatOffset`) agree within
+ * `ALIGN_SECONDS`, on the sixteenth-note circle.
+ *
+ * @param {readonly number[]} offsets seconds
+ * @param {number} beat seconds
+ */
+export function takesAligned(offsets, beat) {
+  const sixteenth = beat / 4;
+  return offsets.every((a) =>
+    offsets.every((b) => {
+      const apart = Math.abs(a - b) % sixteenth;
+      return Math.min(apart, sixteenth - apart) <= ALIGN_SECONDS;
+    }),
+  );
+}
+
+/**
+ * The song's level over the cut (#4699): each shot's level from the first
+ * bar's downbeat at or after its cut. Bars run from the timeline's start,
+ * which is a downbeat. When two shots' switches land on one bar the later
+ * shot's wins, equal neighbours merge, and none falls at or after `length`.
+ *
+ * @param {readonly { scene: string, at: number }[]} shots in cut order, `at` timeline seconds
+ * @param {number} bar seconds
+ * @param {number} length timeline seconds
+ * @returns {{ atS: number, level: number }[]}
+ */
+export function musicPlan(shots, bar, length) {
+  /** @type {{ atS: number, level: number }[]} */
+  const switches = [];
+  for (const shot of shots) {
+    const level = SHOT_LEVELS[shot.scene];
+    if (level === undefined) {
+      throw new Error(`no music level for the shot "${shot.scene}"`);
+    }
+    // A cut a hair past a downbeat is still on it.
+    const atS = Math.max(0, Math.ceil(shot.at / bar - 1e-6)) * bar;
+    if (atS >= length) {
+      continue;
+    }
+    if (switches.at(-1)?.atS === atS) {
+      switches.pop();
+    }
+    if (switches.at(-1)?.level !== level) {
+      switches.push({ atS, level });
+    }
+  }
+  if (switches[0]?.atS !== 0) {
+    throw new Error("the cut's first shot does not start on its first bar");
+  }
+  return switches;
+}
+
+/**
+ * The part of each level's take the cut plays (#4699), in order. A part
+ * comes in a beat before its switch's downbeat, crossfading over that beat
+ * so it is full on the downbeat, and runs to the next switch. The song's
+ * position never jumps: timeline `t` is song time `lead + t` in every take.
+ *
+ * @param {readonly { atS: number, level: number }[]} switches from `musicPlan`
+ * @param {Readonly<Record<number, { origin: number }>>} takes each level's take, by level
+ * @param {{ length: number, beat: number, lead: number }} cut timeline seconds; `lead`, the song time at its start
+ * @returns {{ level: number, from: number, length: number }[]} `from` in seconds of the level's take
+ */
+export function musicParts(switches, takes, cut) {
+  return switches.map(({ atS, level }, i) => {
+    const take = takes[level];
+    if (take === undefined) {
+      throw new Error(`no take of the song at level ${String(level)}`);
+    }
+    const start = i === 0 ? 0 : atS - cut.beat;
+    const end = switches[i + 1]?.atS ?? cut.length;
+    return { level, from: take.origin + cut.lead + start, length: end - start };
+  });
 }

@@ -1,4 +1,5 @@
 import type { Intensity } from "./director.js";
+import { capturing } from "../capture-events.js";
 
 /**
  * The player's intensity override (#425): `auto` lets the director decide,
@@ -48,4 +49,14 @@ export const intensityOverride: IntensityOverrideStore = createIntensityOverride
 /** The level the music plays at: the override's, or on `auto` the director's. */
 export function playedIntensity(override: IntensityOverride, directed: Intensity): Intensity {
   return override === "auto" ? directed : override;
+}
+
+// The trailer's song takes (#4699) pin the level, one take per level, so
+// the director's combat cues never move it: `?capture` only, never in a game.
+if (typeof location !== "undefined" && capturing(location.search)) {
+  Object.assign(window, {
+    __musicPin: (level: Intensity) => {
+      intensityOverride.set(level);
+    },
+  });
 }

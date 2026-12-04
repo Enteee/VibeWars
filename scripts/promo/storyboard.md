@@ -20,24 +20,38 @@ their moves past the shot.
 | 0   | cold    | Black only. "You have been summoned" fades in and out, then "Pick up your weapons", then fade to shot 1 | rendered by `assemble`                                                           | 5 s           | the two lines                       |
 | 1   | build   | The Character Builder in action: skills dragged into the bar, Strength raised, a Monk secondary         | `editor`: Playwright drives the builder, one move per 600 ms                     | 5 s           | Build your character                |
 | 2   | team    | The Team Builder: four saved characters dropped into a new 4v4 team's slots, one by one                 | `team`                                                                           | 4 s           | Build your Team                     |
-| 3   | rush    | Back on a map: one character runs from the spawn toward the fight, the camera on them. Calm music       | `fight`, from the player's first move to the first `damage` within 400 u of them | up to 4.5 s   | none                                |
-| 4   | legacy  | The battle: the cut lands on the first clash, and the music picks up on that frame                      | `fight`, from that `damage`                                                      | 3 s           | and your legacy                     |
+| 3   | rush    | Back on a map: one character runs from the spawn toward the fight, the camera on them. On Ember Pits    | `fight`, from the player's first move to the first `damage` within 400 u of them | up to 4.5 s   | none                                |
+| 4   | legacy  | The battle: the cut lands on the first clash, and the music goes full on its next bar                   | `fight`, from that `damage`                                                      | 3 s           | and your legacy                     |
 | 5   | montage | The interrupt, slow-mo at the hit, then the four action shots (`cast`, `gate`, `heal`, `ramp`)          | `fight`, `act-*`                                                                 | 6 s + 4 x 2 s | none                                |
 | 6   | friends | More battle, no lobby                                                                                   | `fight`, after the interrupt                                                     | 4 s           | Play with friends.                  |
 | 7   | climb   | The Matches page scrolling slowly down a long list of the player's matches                              | `matches`: 50 seeded records of the current type (`climb.mjs`)                   | 5 s           | … and raise together to the top     |
-| 8   | end     | End card                                                                                                | rendered by `assemble`                                                           | 4 s           | VibeWars, enteee.github.io/VibeWars |
+| 8   | end     | End card                                                                                                | rendered by `assemble`                                                           | 10 s          | VibeWars, enteee.github.io/VibeWars |
 
 ## Music
 
-The calm part (shots 0-3) is the menu's song, a take of the menu left
-idle (`menu-music`). The battle part is the fight's music (`fightMusic`).
-They crossfade over 0.3 s centred on the `legacy` cut, and the battle
-take is offset so one of its beats falls on that frame (`musicPlan` in
-`plan.mjs`).
+One song, `last-stand`, from the first black frame to the last (#4699,
+Q279). Its intensity follows the story: 0 on the cold open, 1 on `build`
+and `team`, 2 on `rush`, 3 from `legacy` through `climb` (Q282), 0 on the
+end card. A level changes on the first bar's downbeat at or after its
+shot's cut (`musicPlan` in `plan.mjs`); when two land on one bar, the later
+shot's wins.
+
+The `song` scene records the song four times, each take pinned at one
+level by `window.__musicPin` (`?capture` only), in a match on a map that
+plays it. A strudel track plays the same from its first cycle every time,
+so the takes line up from where the song starts in each: where the host
+reports its first beat heard, put on the take's own beat. Takes whose
+beats disagree by more than 20 ms are shot again. The cut starts a bar
+into the song, after its switch's fade-in, and takes each part from its
+level's take at the same song time, crossfading into it over the beat
+before the downbeat (equal power), so the song never jumps and the new
+level is full on the bar (`musicParts`). The whole bed is normalised once,
+two-pass linear, so level 0 stays quieter than 3, and fades out over the
+end card's last 2 s.
 
 Each take's length is measured by decoding it, never from the container's
 `format=duration`, which a `MediaRecorder` webm leaves `N/A`. A take
-shorter than its part plus one beat throws. That check passing on `NaN`
+shorter than its part plus one bar throws. That check passing on `NaN`
 is what left the v0.14.0 cut's last 14.6 s silent: its audio ran 29.7 s
 of a 44.3 s video.
 
@@ -57,9 +71,17 @@ Operator, Q267-Q274 and the 20:21 addendum (#4627):
    transition into the Character Builder.
 3. The builders are shown in action, things moving, no paste-and-wait.
 4. Shot 2's caption is "Build your Team".
-5. One hero runs to the fight in calm music; the music picks up with "and your legacy" at the first clash.
+5. One hero runs to the fight in calm music; the music picks up with "and your legacy" at the first clash
+   (one song since #4699: it goes to level 3 on the first bar of that shot).
 6. "Play with friends." runs over battle footage, not a lobby.
 7. The Matches list scrolls under "… and raise together to the top".
 8. The music is whole: no silent tail.
 9. No toast, tooltip or countdown in a kept shot (Q274); which other on-screen text the operator meant is
    still open, and the PR lists what each shot shows.
+
+Operator, Q279 and Q282 (#4699):
+
+1. One song, `last-stand`, for the whole trailer, its intensity following the story (the table under Music).
+2. `climb` plays at 3, not 0 (Q282).
+3. The end card is held 10 s; the music stays at 0 under it and fades out over its last 2 s.
+4. The fight is shot on Ember Pits, where the two teams face each other directly; the `act-*` shots keep their maps.
