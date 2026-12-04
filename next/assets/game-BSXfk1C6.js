@@ -1,0 +1,2 @@
+import{Lt as e}from"./main-FbbMiiz0.js";var t=e;export{t as default};
+//# sourceMappingURL=game-BSXfk1C6.js.map
