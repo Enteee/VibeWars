@@ -11113,7 +11113,7 @@ export class MatchSimulation {
    * Put `record` beside `target`, facing it, as `#recordSteps` describes,
    * on the target's layer (#4736): a step from the ground to a body on a
    * deck lands on the deck. The spot beside must be clear of the target
-   * and standable there, else it lands on the target.
+   * and on the target's floor there, else it lands on the target.
    */
   #stepBeside(record: ParticipantRecord, target: ParticipantRecord): void {
     const radius = this.#ruleset.collision.playerRadius;
@@ -11127,7 +11127,7 @@ export class MatchSimulation {
     this.#placeAt(
       record,
       hasLineOfSight(target.position, beside, this.#blockersOn(target.layer)) &&
-        this.standable(beside, target.layer)
+        this.#isOnLayer(beside, target.layer)
         ? beside
         : target.position,
     );
