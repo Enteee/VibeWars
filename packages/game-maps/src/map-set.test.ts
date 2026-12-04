@@ -1261,6 +1261,15 @@ describe("Broken Tower playthrough (#4668)", () => {
   });
 });
 
+describe("Warden's Gallery playthrough (#4669)", () => {
+  const gallery = loadMap("wardens-gallery");
+
+  it("hangs its banner as cloth, not a canopy of leaves indoors", () => {
+    const banner = gallery.overhangs.find(({ id }) => id === "hanging-banner");
+    expect(banner?.look).toBe("awning");
+  });
+});
+
 describe("a ground outline's nav nodes (#3066)", () => {
   it("keeps the L-shaped test map's ground graph small", () => {
     const nodes = layeredFinder(mapDataSchema.parse(outlineTest), RADIUS).nodeCount;

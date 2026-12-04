@@ -71,6 +71,7 @@ import {
   heightDamageMultiplier,
   heightRange,
   heightStep,
+  navRampRims,
   rampRims,
   sharesFloor,
   type FloorTransition,
@@ -2046,6 +2047,7 @@ export class MatchSimulation {
     this.#outlineEdge = polygonSides(this.#layers?.outline?.polygon ?? []);
     this.#mapWalls = options.walls ?? [];
     this.#rampRims = this.#layers === undefined ? [] : rampRims(this.#layers);
+    const navRims = this.#layers === undefined ? [] : navRampRims(this.#layers);
     this.#gatedGraphs = sharedLayeredNavGraph(
       this.#layers,
       this.#layers === undefined
@@ -2054,7 +2056,7 @@ export class MatchSimulation {
             walls,
             water: this.#layers?.deepWater[layer] ?? [],
             walkable: this.#walkable[layer] ?? [],
-            open: this.#rampRims[layer] ?? [],
+            open: navRims[layer] ?? [],
           })),
       [
         ...this.#gates.map((gate) => ({

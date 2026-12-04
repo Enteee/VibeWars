@@ -312,7 +312,10 @@ describe("a ramp from the ground has a solid rim (#2975)", () => {
 describe("the pits and the tunnel under Training Heights (#2973)", () => {
   const ground = map.groundLayer;
   const below = ground - 1;
-  const [westPit, eastPit] = map.pits.map(({ footprint }) => footprint);
+  const [westPit, eastPit] = map.pits.map(({ footprint }) => {
+    if (footprint.kind !== "rect") throw new Error("Heights' pits are rects");
+    return footprint;
+  });
   const [tunnel] = map.tunnels.map(({ footprint }) => footprint);
   const pitRamps = map.transitions
     .filter(({ to }) => to === ground)

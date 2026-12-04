@@ -23,13 +23,12 @@ function underTheLip(
   const { structure } = structureOf(map);
   return structure.pits.flatMap((pit) => {
     const footprint = shapeOutline(pit.footprint);
-    const lip = pitLipTop(structure, pit) - MARGIN;
     return things
       .filter(
         ({ layer, points }) =>
           layer < structure.ground && points.some((point) => pointInPolygon(point, footprint)),
       )
-      .filter(({ points }) => Math.max(...points.map(({ y }) => y)) > lip)
+      .filter(({ points }) => points.some(({ x, y }) => y > pitLipTop(structure, pit, x) - MARGIN))
       .map(({ name }) => `${map.id}: ${name}`);
   });
 }
