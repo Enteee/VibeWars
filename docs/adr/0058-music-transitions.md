@@ -84,8 +84,8 @@ Hidden-tab suspend and the 0.2 s mute and volume ramps are unchanged.
   in stays out. A note is not faded while it sounds.
 - The duck reaches into superdough's orbits, a surface `strudel.d.ts`
   now declares. An orbit a track first uses during a duck is not ducked.
-- A trailer capture without the `musicSettled` mark is refused; it is
-  shot again.
+- A trailer song take that does not end on its song is refused; it is
+  shot again (#4699: the trailer takes `last-stand` once per level).
 
 ## Alternatives Considered
 

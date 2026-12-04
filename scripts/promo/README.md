@@ -1,6 +1,6 @@
 # The promo video (#3811)
 
-A 45 s trailer, 16:9 and 9:16, cut from captures of the game itself. CI
+A trailer of some 50 s, 16:9 and 9:16, cut from captures of the game itself. CI
 builds them (`trailer.yml`). The cuts are **release assets**, never committed (`out/promo/` is
 ignored): `vibewars-trailer-16x9.mp4` and `vibewars-trailer-9x16.mp4`.
 
@@ -14,7 +14,7 @@ company heavy pnpm run promo:assemble    # cuts   -> out/promo/
 ```
 
 `promo:capture --scene fight` shoots one scene (`fight`, `editor`,
-`team`, `matches`, `menu-music`, `act-<name>`). The cut is
+`song`, `team`, `matches`, `act-<name>`). The cut is
 [`storyboard.md`](storyboard.md). It builds the client with the broadcast
 transport and the splash off, as `readme:shots` does, and needs the
 workspace packages built (`pnpm -r --filter "./packages/**" run build`).
@@ -36,15 +36,23 @@ workspace packages built (`pnpm -r --filter "./packages/**" run build`).
   nothing else. The fight is retried up to five times until it has an interrupt.
 - **Music.** Playwright records no sound. An init script, in every frame
   including the sandboxed music host, tees the music bus into a
-  `MediaRecorder`; the take is one continuous recording of a real-time run of the fight
-  (`fightMusic`, its own match: audio cannot be stepped; `music.webm`), no game code involved. A second init script notes each
-  track the host reports playing, and the fight's `musicSettled` mark is
-  where the last switch (menu to match) has faded in. `menu-music` takes
-  the menu's song the same way, left idle. `assemble` plays the menu
-  song up to the `legacy` cut and the fight's from there, crossfaded over
-  0.3 s, with a beat of the fight's music on that frame. A take's length is
-  decoded, never read from the webm's header (`N/A` there); one too short
-  for its part plus a beat fails the cut.
+  `MediaRecorder`, no game code involved. The `song` scene takes
+  `last-stand` four times in real time (audio cannot be stepped), each in
+  a match of its own on The Warden's Gallery with the intensity pinned at
+  one level by `window.__musicPin`, which exists only under `?capture`
+  (`music-<level>.flac`, decoded from the recorder's webm, whose
+  timestamps jitter too much to seek by). A second init script notes each
+  track the host reports playing: the last must be `last-stand`, and
+  where it is first heard is near where the song starts in that take. The
+  takes are put on one downbeat by the sine heartbeat every level plays,
+  correlated in its narrow band (`heartbeat.mjs`, `alignTakes`), and that
+  is where the song starts (`song.json`). A take whose lag moves by more
+  than 20 ms between the halves of the window (a recorder that dropped
+  audio) has the set shot again. `assemble` cuts between the takes on bar downbeats at the same
+  song time, crossfading over a beat, and normalises the whole bed once
+  (see `storyboard.md`). A take's length is decoded, never read from the
+  recorder's webm header (`N/A` there); one too short for its part plus a bar
+  fails the cut.
 - **Captions** are `captions.json`, English only, drawn by ffmpeg in the
   system's bold monospace, the wordmark's face, in its blue (#59c2ff); the name
   is blue "Vibe" and red "Wars". They are not `t()` strings.

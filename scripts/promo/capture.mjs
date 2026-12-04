@@ -8,17 +8,18 @@
  *   <scene>.webm   what the screen showed
  *   <scene>.json   `{ events, marks }`: the combat events (`?capture`, seconds
  *                  of the video) and named moments, for `assemble.mjs`
- *   music.webm     the music of a real-time run of the fight, one continuous take, tapped
- *                  inside the music host (see `AUDIO_TAP`); the battle's music
- *   menu-music.webm  the same of the menu, idle: the calm music before it (#4627)
+ *   music-<level>.flac  the trailer's song, `last-stand`, pinned at one intensity
+ *                  level 0-3, one continuous real-time take each, tapped inside
+ *                  the music host (see `AUDIO_TAP`); `song.json` has where the
+ *                  song starts in each take (#4699)
  *
- *   --scene <name>  shoot one scene: fight, editor, team, matches, menu-music, act-<name>
+ *   --scene <name>  shoot one scene: fight, song, editor, team, matches, act-<name>
  *   --url <url>     use a client served there, built with
  *                   VITE_VIBEWARS_TRANSPORT=broadcast and VITE_VIBEWARS_SPLASH=off
  *
  * Browser: VIBEWARS_CHROMIUM (as for e2e), else Playwright's own.
  */
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -50,7 +51,17 @@ import {
   walkTo,
 } from "./actions.mjs";
 import { CLIMB_MATCHES, CLIMB_SECRET, climbPubkey, climbRecords } from "./climb.mjs";
-import { CLASH_RANGE, fightClash, fightPlan, musicSettled } from "./plan.mjs";
+import { HEARTBEAT_STEP, heartbeat } from "./heartbeat.mjs";
+import {
+  CLASH_RANGE,
+  LEVELS,
+  ALIGN_SECONDS,
+  SONG,
+  alignTakes,
+  fightClash,
+  fightPlan,
+  songStart,
+} from "./plan.mjs";
 
 const PORT = 4322;
 const ROOT = path.join(import.meta.dirname, "..", "..");
@@ -77,12 +88,15 @@ const FIGHT_MS = 150_000;
 /** The longest a fight is watched for its clash, ms: past it the take is given up. */
 const CLASH_MS = 40_000;
 /**
- * The fight's music take after the raise, ms: the cut plays some 30 s of
- * it from the `legacy` cut on, and the take's switch settles near 20 s in.
+ * A song take after its match starts, ms: the song starts there, a bar of
+ * it fades in, and the cut plays some 55 s of it after that, and a bar more,
+ * with time to spare for the menu track's phrase to end.
  */
-const FIGHT_MUSIC_MS = 44_000;
-/** The menu's take, ms: the cut plays some 19 s of it, after its switch has settled. */
-const MENU_MUSIC_MS = 40_000;
+const SONG_MS = 72_000;
+/** The map whose song the takes are of: its fixed track is `last-stand` (`fixed-tracks.ts`). */
+const SONG_MAP = "wardens-gallery";
+/** How much of each take after its song starts the takes are aligned on, seconds. */
+const ALIGN_TAKE_SECONDS = 40;
 /** The Matches list's scroll, px a second, and how long it runs, ms. */
 const CLIMB_SPEED = 170;
 const CLIMB_MS = 6000;
@@ -378,8 +392,8 @@ const AUDIO_TAP = `(() => {
 
 /**
  * Runs in the game's page: every track the music host reports playing
- * (#3983), with when it is heard and its tempo. A switch's fade-in ends a
- * cycle after that; the cut's music starts after the last one.
+ * (#3983), with when its first beat is heard and its tempo: a song take
+ * finds where its song starts from the last (#4699).
  */
 const SWITCH_TAP = `(() => {
   if (window !== window.top) {
@@ -390,7 +404,7 @@ const SWITCH_TAP = `(() => {
   addEventListener("message", (event) => {
     const data = event.data;
     if (data && data.type === "playing" && typeof data.heardAtEpochMs === "number") {
-      switches.push({ heardAtEpochMs: data.heardAtEpochMs, cps: data.cps });
+      switches.push({ trackId: data.trackId, heardAtEpochMs: data.heardAtEpochMs, cps: data.cps });
     }
   });
 })();`;
@@ -789,12 +803,12 @@ async function pageEvents(page) {
 }
 
 /**
- * The fight (#4627, shots 3-6): after the Gallery's raise the player runs
+ * The fight (#4627, shots 3-6), on Ember Pits (#4699), where the sides
+ * face each other across the floor: after the countdown the player runs
  * alone into the first clash near them, and the fight is watched on until
  * an interrupt after it, and a little more (`fightPlan`). Frame-stepped
- * (#4006), so the video is smooth; the music is another, real-time run
- * (`fightMusic`). Retried: a take with no clash or no interrupt is no use
- * to the cut.
+ * (#4006), so the video is smooth; the music is the `song` scene's.
+ * Retried: a take with no clash or no interrupt is no use to the cut.
  *
  * @param {import("@playwright/test").Browser} browser
  * @param {string} url
@@ -806,22 +820,21 @@ async function fight(browser, url) {
     const scene = await openScene(browser, "fight", url, "stepped");
     const frame = stepper(scene.page);
     scene.stepper = frame;
-    await startMatch(scene.page, "wardens-gallery", {
+    await startMatch(scene.page, "ember-pits", {
       stepper: frame,
       name: "fight",
       unrecorded: true,
     });
     step = "fight";
-    // Heroes are held for the raise, stepped but not recorded: no shot uses it,
-    // and a slow host spends a try's wall time on the fight instead.
-    await frame.steps(frames(20_000));
+    // Heroes are held for the countdown, stepped but not recorded: no shot uses
+    // it, and a slow host spends a try's wall time on the fight instead.
+    await frame.steps(frames(12_000));
     await frame.start(path.join(OUT, "fight.webm"));
+    // Due east, at the foes: no lava on that line from any west spawn.
     // Space takes the nearest foe on and keeps at it.
     const moved = scene.now();
     scene.marks.fightStart = moved;
-    await scene.page.keyboard.down("KeyW");
     await walk(scene.page, "KeyD", 3000, frame);
-    await scene.page.keyboard.up("KeyW");
     // Event times as `closeScene` writes them: seconds of the video.
     // A take is given up in match time, never wall time: a slow host (half a
     // frame a second) spends a try's wall budget before the clash comes.
@@ -852,7 +865,6 @@ async function fight(browser, url) {
     const seen = await pageEvents(scene.page);
     await closeScene(scene, "fight", seen.events, seen.timeOrigin);
     if (found) {
-      await fightMusic(browser, url);
       return;
     }
     // Which half failed: no damage with a range, none near, or no interrupt after.
@@ -876,50 +888,115 @@ async function fight(browser, url) {
 }
 
 /**
- * The music of the fight, taken in real time in a run of its own: audio
- * cannot be stepped. Its `musicSettled` mark goes into `fight.json`; the
- * assembly aligns the take's beat to the plan, not to this run's video.
+ * The trailer's song (#4699): `last-stand` taken once at each level, each
+ * in real time in a match of its own (audio cannot be stepped) on a map
+ * that plays it, the level pinned by `window.__musicPin` so no fight moves
+ * it. A strudel track plays the same every time from its first cycle, so
+ * the takes line up once each is put on its song's first downbeat: the
+ * host's report of where the song starts is only near it, so the takes
+ * are aligned on the heartbeat they all play (`alignTakes`). When they
+ * still disagree the set is shot again. Writes `music-<level>.flac` and
+ * `song.json`: the song's cycles a second, and where it starts in each
+ * level's take, seconds.
  *
  * @param {import("@playwright/test").Browser} browser
  * @param {string} url
  */
-async function fightMusic(browser, url) {
+async function song(browser, url) {
   for (let attempt = 1; attempt <= FIGHT_TRIES; attempt += 1) {
-    const scene = await openScene(browser, "fight-music", url, "none");
-    await startMatch(scene.page, "wardens-gallery");
-    step = "fight music";
-    await sleep(20_000);
-    for (let played = 0; played < FIGHT_MUSIC_MS; played += 2000) {
-      await scene.page.keyboard.press("Space");
-      await sleep(2000);
+    /** @type {{ level: number, origin: number, file: string }[]} */
+    const taken = [];
+    /** @type {Set<number>} */
+    const tempos = new Set();
+    for (const level of LEVELS) {
+      const take = await songTake(browser, url, level);
+      if (take === undefined) {
+        break;
+      }
+      taken.push({ level, origin: take.origin, file: take.file });
+      tempos.add(take.cps);
     }
-    const music = await musicTake(scene.page);
-    const switches = await musicSwitches(scene.page);
-    await scene.context.close();
-    if (music !== undefined) {
-      fs.writeFileSync(path.join(OUT, "music.webm"), Buffer.from(music.base64, "base64"));
-      const file = path.join(OUT, "fight.json");
-      /** @type {unknown} */
-      const raw = JSON.parse(fs.readFileSync(file, "utf8"));
-      const shot = /** @type {{ marks: Record<string, number> }} */ (raw);
-      shot.marks.musicSettled = musicSettled(switches, music.startedAt);
-      fs.writeFileSync(file, JSON.stringify(shot, null, 1));
-      console.log(`fight music: settled at ${String(shot.marks.musicSettled)} s`);
-      return;
+    const [cps] = tempos;
+    if (taken.length < LEVELS.length || cps === undefined || tempos.size > 1) {
+      console.error(`song try ${String(attempt)}: not every level taken at one tempo`);
+      continue;
     }
-    console.error(`fight music try ${String(attempt)}: no music`);
+    const bar = 1 / cps;
+    const { shifts, worst } = alignTakes(
+      taken.map((take) => heartbeat(take.file, take.origin, ALIGN_TAKE_SECONDS)),
+      HEARTBEAT_STEP,
+      bar,
+    );
+    const said = shifts.map((shift) => shift.toFixed(3)).join(" ");
+    if (worst > ALIGN_SECONDS) {
+      console.error(
+        `song try ${String(attempt)}: the takes disagree by ${worst.toFixed(3)} s once aligned (moved ${said} s)`,
+      );
+      continue;
+    }
+    /** @type {Record<number, { origin: number }>} */
+    const takes = {};
+    taken.forEach((take, i) => {
+      takes[take.level] = { origin: take.origin + (shifts[i] ?? 0) };
+    });
+    fs.writeFileSync(path.join(OUT, "song.json"), JSON.stringify({ cps, takes }, null, 1));
+    console.log(
+      `song: ${String(cps)} cycles/s, takes moved ${said} s, within ${worst.toFixed(3)} s`,
+    );
+    return;
   }
-  throw new Error(`no music take in ${String(FIGHT_TRIES)} tries`);
+  throw new Error(`no aligned song takes in ${String(FIGHT_TRIES)} tries`);
+}
+
+/**
+ * One take of the song at `level`, into `music-<level>.flac`: where the
+ * host says the song starts in it, and its tempo; `undefined` when the
+ * take has no music or ends on another track.
+ *
+ * @param {import("@playwright/test").Browser} browser
+ * @param {string} url
+ * @param {number} level
+ * @returns {Promise<{ origin: number, cps: number, file: string } | undefined>}
+ */
+async function songTake(browser, url, level) {
+  const scene = await openScene(browser, `song-${String(level)}`, url, "none");
+  step = `song ${String(level)}`;
+  await scene.page.waitForFunction("typeof globalThis.__musicPin === 'function'");
+  await scene.page.evaluate(`globalThis.__musicPin(${String(level)})`);
+  await startMatch(scene.page, SONG_MAP);
+  await sleep(SONG_MS);
+  const music = await musicTake(scene.page);
+  const switches = await musicSwitches(scene.page);
+  await scene.context.close();
+  if (music === undefined) {
+    console.error(`song ${String(level)}: no music`);
+    return undefined;
+  }
+  const start = songStart(switches, music.startedAt, SONG);
+  if (start === undefined) {
+    console.error(`song ${String(level)}: the take does not end on ${SONG}`);
+    return undefined;
+  }
+  fs.mkdirSync(OUT, { recursive: true });
+  const webm = path.join(OUT, `music-${String(level)}.webm`);
+  fs.writeFileSync(webm, Buffer.from(music.base64, "base64"));
+  // The recorder's timestamps jitter by a tenth of a second and more, and
+  // seeking goes by them: decoded once, a take is its samples, in order.
+  const file = path.join(OUT, `music-${String(level)}.flac`);
+  execFileSync("ffmpeg", ["-v", "error", "-y", "-i", webm, "-ar", "48000", file]);
+  fs.rmSync(webm);
+  console.log(`song ${String(level)}: starts near ${start.origin.toFixed(2)} s`);
+  return { ...start, file };
 }
 
 /**
  * The switches the music host reported in `page`, from `SWITCH_TAP`.
  *
  * @param {import("@playwright/test").Page} page
- * @returns {Promise<{ heardAtEpochMs: number, cps: number }[]>}
+ * @returns {Promise<{ trackId: string, heardAtEpochMs: number, cps: number }[]>}
  */
 async function musicSwitches(page) {
-  return /** @type {{ heardAtEpochMs: number, cps: number }[]} */ (
+  return /** @type {{ trackId: string, heardAtEpochMs: number, cps: number }[]} */ (
     await page.evaluate("globalThis.__musicSwitches ?? []")
   );
 }
@@ -1386,45 +1463,11 @@ async function matches(browser, url) {
   await closeScene(scene, "matches", events, timeOrigin);
 }
 
-/**
- * The menu's music (#4627): the calm before the battle, one take of the
- * menu left idle, in real time. Its `musicSettled` mark goes into
- * `menu-music.json`.
- *
- * @param {import("@playwright/test").Browser} browser
- * @param {string} url
- */
-async function menuMusic(browser, url) {
-  for (let attempt = 1; attempt <= FIGHT_TRIES; attempt += 1) {
-    const scene = await openScene(browser, "menu-music", url, "none");
-    step = "menu music";
-    // Sound opens on the first gesture: a click where the menu has nothing.
-    await scene.page.mouse.click(SIZE.width / 2, SIZE.height - 2);
-    await sleep(MENU_MUSIC_MS);
-    const music = await musicTake(scene.page);
-    const switches = await musicSwitches(scene.page);
-    await scene.context.close();
-    if (music !== undefined) {
-      fs.mkdirSync(OUT, { recursive: true });
-      fs.writeFileSync(path.join(OUT, "menu-music.webm"), Buffer.from(music.base64, "base64"));
-      const marks = { musicSettled: musicSettled(switches, music.startedAt) };
-      fs.writeFileSync(
-        path.join(OUT, "menu-music.json"),
-        JSON.stringify({ events: [], marks }, null, 1),
-      );
-      console.log(`menu music: settled at ${String(marks.musicSettled)} s`);
-      return;
-    }
-    console.error(`menu music try ${String(attempt)}: no music`);
-  }
-  throw new Error(`no menu music take in ${String(FIGHT_TRIES)} tries`);
-}
-
 /** The scenes by name; an `act-<name>` is made from `ACTIONS`. */
 /** @type {Record<string, (browser: import("@playwright/test").Browser, url: string) => Promise<void>>} */
 const SCENES = {
   fight,
-  "menu-music": menuMusic,
+  song,
   editor,
   team,
   matches,
