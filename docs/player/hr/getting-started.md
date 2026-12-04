@@ -166,7 +166,7 @@ kartu, a njezin domaćin bira jednu iznad timova. Tvoji **Timski sastavi** nalaz
 ne biraš nijedan. U **Igri s domaćinom**, kad domaćin pokrene, soba
 otvara [Timsku sobu](modes.md#timska-soba): tamo predloži timski sastav,
 klikni karticu, koja prikazuje oružja i vještine svakog člana, da glasaš
-za jedan, ili glasaj za **Nasumični unaprijed složeni tim**, a zatim klikni mjesto
+za jedan, ili glasaj za karticu **Nasumično**, a zatim klikni mjesto
 da uzmeš jednog od njegovih likova. Svaki korak čeka dok ga ne obave svi igrači.
 Mjesta navode
 igrače i njihove profesije; ime lika prikazuje se u meču.

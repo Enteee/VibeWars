@@ -136,10 +136,8 @@ hold, hvis spillere alle er døde på laveste moral. Efter 28 minutter
 vinder det hold, der gjorde mest skade på fjendens Laugsherre; står det
 lige dér, er det et nederlag for begge, for der findes ingen uafgjorte.
 
-Resultattavlen viser hver Laugsherres liv, din først, hvem der holder
-standen og hvor længe til deres løft, hvornår helligdommene næste gang
-bringer de døde tilbage, og, i de sidste 3 minutter, hvert holds skade
-på fjendens herre. Under den nævner en linje den, der bærer et flag. Et
+Resultattavlen viser hver Laugsherres liv, din først, og
+uret. Under den nævner en linje den, der bærer et flag. Et
 løft dukker op som "Moralløft! +10%" eller "Fjendens moralløft". På
 kompasset markerer ♛ hver Laugsherre, ⚑ hvert flag og ◎ standen.
 
@@ -251,9 +249,7 @@ koster moral. Udslet det andet hold for at vinde med det samme. Efter 8
 minutter vinder holdet med flest point; lige mange point er uafgjort.
 Drab giver ingen point.
 
-Resultattavlen viser pointene, jeres først, og derefter alteret: `▲` og
-tiden til holderens næste point i holderens farve, eller en grå `▲ —`,
-mens ingen holder det.
+Resultattavlen viser pointene, jeres først, og uret.
 
 Bots går også efter alteret: mens dit hold ikke holder det, tager den,
 der er nærmest din Spøgelseshelt, sig af det, medmindre du selv er ved at
@@ -292,7 +288,7 @@ Hvert 30. sekund scorer hver helligdom, dit hold ejer, et point, og en
 besked og en lyd annoncerer, hvad hver side scorede. For hvert 60.
 sekund på kampuret genopstår dit holds døde ved din bases helligdom med
 fuldt liv og fuld energi, også hvis en fjende står der, medmindre deres
-moral er på bunden. Resultattavlen tæller ned til næste bølge. Hver død
+moral er på bunden. Hver død
 koster moral, og et spøgelse genopstår med samme bølge, på sin egen plads.
 Kom **20 point foran** alle andre hold for at vinde med det samme. En
 udslettelse afslutter ikke kampen, men et hold, hvis spillere alle er
@@ -375,7 +371,7 @@ dit foreslåede build, foreslås det igen, som det er nu. Esc lukker
 skuffen. Kun dine Holdbuilds af den størrelse og uden
 problemer vises; skuffen siger, hvor mange af andre størrelser den
 udelader. Alle kan stemme på et af deres sides forslag, også deres eget,
-eller på **Tilfældigt forvalgt hold**, altid det sidste kort, også når ingen
+eller på kortet **Tilfældig**, altid det sidste, også når ingen
 har foreslået noget.
 Hvert forslag er et kort, der viser hvert medlem med sine våben, med sine
 evner, og initialerne på dem, der stemte på det: klik på et kort for at
@@ -384,8 +380,8 @@ trækkes tilbage. Intet foreslås for dig: menuen laver og retter kun
 Holdbuilds. Et nyt forslag erstatter dit gamle, og stemmerne på det går
 tilbage til ingen. Flest stemmer vinder. Ved stemmelighed afgør
 kaptajnens stemme: værten på værtens side, den første, der deltog, på den
-anden. Ellers vælges et tilfældigt blandt de lige. Vinder Tilfældigt
-forvalgt hold, eller har siden ingen spiller, spiller siden et tilfældigt forudindstillet hold af sin størrelse, af den
+anden. Ellers vælges et tilfældigt blandt de lige. Vinder kortet
+Tilfældig, eller har siden ingen spiller, spiller siden et tilfældigt forudindstillet hold af sin størrelse, af den
 slags, Holdeditoren giver dig at starte med; en side på én spiller et
 tilfældigt startbuild. En gruppe i kø, hvis holdplan ikke accepteres (en
 manglende plads, et ulovligt build), spiller også et tilfældigt

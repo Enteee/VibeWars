@@ -168,7 +168,7 @@ peta, dan host-nya memilih satu di atas tim. **Build Tim**-mu hanya ada di **Pem
 satu pun sebelum lobi. Di **Game Host**, saat host memulai, lobi
 membuka [Lobi Tim](modes.md#lobi-tim): usulkan Build Tim di sana,
 klik sebuah kartu, yang menampilkan senjata dan skill setiap anggota, untuk memilih
-salah satunya, atau pilih **Tim preset acak**, lalu klik sebuah kursi untuk mengambil salah satu
+salah satunya, atau pilih kartu **Acak**, lalu klik sebuah kursi untuk mengambil salah satu
 karakternya. Setiap langkah menunggu sampai semua pemain melakukannya. Kursi menampilkan
 pemain dan profesi mereka; nama karakter tampil di dalam laga.
 

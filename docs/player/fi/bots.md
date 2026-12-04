@@ -15,7 +15,9 @@ tiimiaulan aikana, jättää hahmonsa botille.
 
 Aulassa ja tiimiaulassa botti näyttää samalta kuin kuka tahansa muu.
 Ottelussa se on merkitty **BOT** nimikyltissään, kohdekehyksessä,
-ryhmäikkunassa ja ottelun yhteenvedossa.
+ryhmäikkunassa ja ottelun yhteenvedossa. Puhelimella ryhmäikkuna jättää
+merkinnän ja bottien yhteisen nimen alun pois, joten jokainen botti näkyy
+numeronaan ja buildinaan.
 
 Botit tehdään yhtä ottelua varten: kun se on ohi, aula luettelee taas
 ihmisensä, ja seuraavan ottelun botit tehdään uudelleen.

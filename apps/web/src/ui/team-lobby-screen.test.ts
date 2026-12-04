@@ -567,7 +567,9 @@ describe("the Team Lobby's body (#1460)", () => {
     // The proposals, then the random preset team's card (#4447).
     const cards = shown.all("play-card");
     const preset = cards.pop();
-    expect(preset?.text()).toContain(t("teamLobby.presetVote"));
+    expect(preset?.all("roster-random-tag").map((tag) => tag.textContent)).toEqual([
+      t("teamPlay.random"),
+    ]);
     expect(cards.map((card) => card.all("team-lobby-name-text")[0]?.textContent)).toEqual([
       "Aria",
       "Brann",
@@ -620,9 +622,7 @@ describe("the Team Lobby's body (#1460)", () => {
     expect(drawer?.hidden).toBe(true);
     expect(tab?.attributes.get("aria-expanded")).toBe("false");
     // No card of your own in the page: only the proposals' row, the random preset team's card (#4447).
-    expect(shown.all("play-card").map((card) => card.text())).toEqual([
-      expect.stringContaining(t("teamLobby.presetVote")),
-    ]);
+    expect(shown.all("play-card").map((card) => card.all("roster-random-tag").length)).toEqual([1]);
     tab?.click();
     expect(drawer?.hidden).toBe(false);
     expect(tab?.attributes.get("aria-expanded")).toBe("true");
@@ -933,9 +933,7 @@ describe("the Team Lobby's body (#1460)", () => {
 
   it("always lists the random preset team last, which a click votes for (#4447)", () => {
     const none = body(lobby("aria", "vote", voteSide([]))).all("play-card");
-    expect(none.map((card) => card.text())).toEqual([
-      expect.stringContaining(t("teamLobby.presetVote")),
-    ]);
+    expect(none.map((card) => card.all("roster-random-tag").length)).toEqual([1]);
     press(none[0])?.click();
     expect(sent).toEqual([{ kind: "vote", value: null }]);
 
@@ -946,6 +944,11 @@ describe("the Team Lobby's body (#1460)", () => {
     expect(cards).toHaveLength(2);
     const preset = cards[1];
     expect(press(preset)?.attributes.get("aria-label")).toBe(t("teamLobby.presetVote"));
+    // Just the Random tag shows (#4633); the name is only the press's.
+    expect(preset?.all("roster-random-tag").map((tag) => tag.textContent)).toEqual([
+      t("teamPlay.random"),
+    ]);
+    expect(preset?.text()).not.toContain(t("teamLobby.presetVote"));
     expect(preset?.all("team-lobby-token").map((token) => token.textContent)).toEqual(["B", "C"]);
     expect(preset?.all("team-lobby-count")[0]?.textContent).toBe("2");
     // The menu quest lets it through, as well as the builds drawer.

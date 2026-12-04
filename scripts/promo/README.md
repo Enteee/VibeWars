@@ -14,7 +14,8 @@ company heavy pnpm run promo:assemble    # cuts   -> out/promo/
 ```
 
 `promo:capture --scene fight` shoots one scene (`fight`, `editor`,
-`act-<name>`, `friends`, `ranked`). It builds the client with the broadcast
+`team`, `matches`, `menu-music`, `act-<name>`). The cut is
+[`storyboard.md`](storyboard.md). It builds the client with the broadcast
 transport and the splash off, as `readme:shots` does, and needs the
 workspace packages built (`pnpm -r --filter "./packages/**" run build`).
 
@@ -26,8 +27,9 @@ workspace packages built (`pnpm -r --filter "./packages/**" run build`).
   the host renders (software GL: 3 to 8 fps). `walk` and the waits count
   frames; event times are virtual. The lobby runs in real time with the
   clock pumped, and the video starts at the match canvas. The editor,
-  friends and ranked scenes have no playfield movement and stay on
-  `recordVideo`.
+  team and matches scenes set their menus up in real time and are stepped
+  from their first recorded frame, so their moves keep the shot's pace on
+  any host.
 - **Events.** `?capture` makes the match view list its combat events on
   `window.__capture` (`apps/web/src/capture-events.ts`); the cut slows and
   centres on the interrupt, the rez and the ward from it. The flag does
@@ -37,11 +39,12 @@ workspace packages built (`pnpm -r --filter "./packages/**" run build`).
   `MediaRecorder`; the take is one continuous recording of a real-time run of the fight
   (`fightMusic`, its own match: audio cannot be stepped; `music.webm`), no game code involved. A second init script notes each
   track the host reports playing, and the fight's `musicSettled` mark is
-  where the last switch (menu to match) has faded in. `assemble` uses the
-  take only from there: one song under the whole cut, which changes only
-  through the fades at its ends (ADR-0058). It finds the beat from the
-  onsets after that mark and starts the music so a beat lands on the
-  interrupt's frame.
+  where the last switch (menu to match) has faded in. `menu-music` takes
+  the menu's song the same way, left idle. `assemble` plays the menu
+  song up to the `legacy` cut and the fight's from there, crossfaded over
+  0.3 s, with a beat of the fight's music on that frame. A take's length is
+  decoded, never read from the webm's header (`N/A` there); one too short
+  for its part plus a beat fails the cut.
 - **Captions** are `captions.json`, English only, drawn by ffmpeg in the
   system's bold monospace, the wordmark's face, in its blue (#59c2ff); the name
   is blue "Vibe" and red "Wars". They are not `t()` strings.
@@ -53,7 +56,7 @@ workspace packages built (`pnpm -r --filter "./packages/**" run build`).
 Every published `v0.N.0` release carries the cuts, starting with `v0.12.0`.
 `.github/workflows/trailer.yml` builds and uploads them when the release is
 published, replacing same-named assets; it never creates or edits a release.
-It builds the commit it runs from (a release event: the tag; a hand run: the branch you pick, normally main), and `tag` only names the release the cuts go to. Re-run it by hand with the `tag` input, which is also how a release older than `scripts/promo` gets its cuts. The files appear some minutes after
+It builds the commit it runs from (a release event: the tag; a hand run: the branch you pick, normally main), and `tag` only names the release the cuts go to. Re-run it by hand with the `tag` input, which is also how a release older than `scripts/promo` gets its cuts. To prove a capture fix on a branch without touching any release, tick `dry_run`: it builds, keeps the artifact 3 days and attaches nothing. The files appear some minutes after
 the release, so the URL 404s until then:
 
 `https://github.com/Enteee/VibeWars/releases/download/<tag>/vibewars-trailer-16x9.mp4`

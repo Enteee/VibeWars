@@ -131,10 +131,8 @@ igrači svi mrtvi na najnižem moralu. Nakon 28 minuta pobjeđuje tim
 koji je nanio najviše štete neprijateljskom Gospodaru ceha; izjednačenje je
 poraz za oba, jer neriješenih nema.
 
-Semafor prikazuje zdravlje svakog Gospodara ceha, tvog prvog, tko drži
-stalak i koliko do njegova pojačanja, kada svetišta sljedeći put vraćaju
-mrtve i, u zadnje 3 minute, štetu svakog tima neprijateljskom
-gospodaru. Ispod njega redak navodi tko nosi zastavu. Pojačanje iskače kao
+Semafor prikazuje zdravlje svakog Gospodara ceha, tvog prvog, i
+sat. Ispod njega redak navodi tko nosi zastavu. Pojačanje iskače kao
 "Podizanje morala! +10%" ili "Neprijateljsko podizanje morala". Na kompasu ♛ označava
 svakog Gospodara ceha, ⚑ svaku zastavu, a ◎ stalak.
 
@@ -238,9 +236,7 @@ Mrtvi ostaju ležati dok ih saveznik ne uskrsne, a svaka smrt stoji
 morala. Zbriši drugi tim da odmah pobijediš. Nakon 8 minuta pobjeđuje tim
 s više bodova; jednak broj bodova je neriješeno. Ubojstva ne donose bodove.
 
-Semafor prikazuje bodove, tvoje prve, zatim oltar: `▲` i
-vrijeme do sljedećeg boda onoga tko ga drži, u njegovoj boji, ili sivi
-`▲ —` dok ga nitko ne drži.
+Semafor prikazuje bodove, tvoje prve, i sat.
 
 I botovi idu za oltarom: dok ga tvoj tim ne drži, onaj
 najbliži tvom Sablasnom heroju preuzima ga, osim ako ga sam ne kaniš
@@ -274,7 +270,7 @@ trepću u boji osvajača dok se neko zauzima. Izvan zaslona strelica na rubu pok
 svako, s oznakom vlasnika i koliko je zauzeto.
 
 Svakih 30 sekundi svako svetište koje tvoj tim posjeduje osvaja bod, a obavijest
-i zvuk najavljuju koliko je koja strana osvojila. Svakih 60 sekundi sata meča mrtvi tvog tima ustaju na svetištu tvoje baze s punim zdravljem i energijom, čak i ako tamo stoji neprijatelj, osim ako im je moral na dnu. Semafor odbrojava do sljedećeg vala. Svaka smrt stoji morala, a sablast ustaje s istim valom, na svom mjestu.
+i zvuk najavljuju koliko je koja strana osvojila. Svakih 60 sekundi sata meča mrtvi tvog tima ustaju na svetištu tvoje baze s punim zdravljem i energijom, čak i ako tamo stoji neprijatelj, osim ako im je moral na dnu. Svaka smrt stoji morala, a sablast ustaje s istim valom, na svom mjestu.
 Stekni **20 bodova prednosti** pred svakim drugim timom da
 odmah pobijediš. Zbrisani tim ne završava meč, ali tim čiji su svi igrači otišli ispada. Nakon 8 minuta pobjeđuje tim s više bodova; pri jednakim
 bodovima onaj koji drži više svetišta, zatim tim koji je zadnji sam vodio,
@@ -349,8 +345,8 @@ zadržavaš svoje mjesto: Spremi ili Natrag vraća te u sobu, a spremanje tvog p
 sastava ponovno ga predlaže onakvog kakav je sada. Esc zatvara ladicu. Navedeni su samo tvoji timski sastavi te veličine i
 bez problema; ladica kaže koliko ih je drugih veličina
 izostavila. Svatko može glasati za jedan od prijedloga
-svoje strane, uključujući vlastiti, ili za **Nasumični unaprijed složeni tim**,
-uvijek zadnju karticu, čak i kad nitko ništa nije predložio. Svaki je prijedlog kartica
+svoje strane, uključujući vlastiti, ili za karticu **Nasumično**,
+uvijek zadnju, čak i kad nitko ništa nije predložio. Svaki je prijedlog kartica
 koja prikazuje svakog člana s njegovim oružjem, s njegovim vještinama, i
 inicijale onih koji su glasali za njega: klikni karticu da glasaš ili drugu da
 promijeniš glas; glas se ne može povući. Ništa se ne predlaže umjesto tebe: izbornik samo
@@ -358,7 +354,7 @@ stvara i uređuje timske sastave. Novi prijedlog zamjenjuje tvoj stari, a
 glasovi za njega vraćaju se na nulu. Pobjeđuje najviše glasova. Pri izjednačenju odlučuje
 glas kapetana: domaćin na domaćinovoj strani, a na drugoj onaj koji je
 najranije ušao. Inače se jedan od izjednačenih bira nasumično.
-Ako pobijedi Nasumični unaprijed složeni tim ili strana nema nijednog igrača, strana igra nasumični unaprijed zadani tim svoje veličine,
+Ako pobijedi kartica Nasumično ili strana nema nijednog igrača, strana igra nasumični unaprijed zadani tim svoje veličine,
 one vrste s kojom te počinje Uređivač timova; strana od jednog igra nasumični početni
 sastav. Grupa u redu čiji timski plan nije prihvaćen (nedostaje mjesto,
 nedopušten sastav) također igra nasumični unaprijed zadani tim i o tome dobiva obavijest pri

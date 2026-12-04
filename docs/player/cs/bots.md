@@ -6,7 +6,7 @@
 
 Boty nikdo nepřidává: lobby uvádí jen své lidi. Když [Týmové lobby](modes.md#týmové-lobby) skončí, každá strana hraje Týmový build, který si vybrala, a každou jeho postavu, kterou si nikdo nezabral, hraje bot pod jménem té postavy. Strana, na které nikdo není, hraje náhodný přednastavený tým samých botů. Kdo během Týmového lobby odejde, přenechá svou postavu botovi.
 
-V lobby a Týmovém lobby vypadá bot jako kdokoli jiný. V zápase má na jmenovce, v rámečku cíle, v okně skupiny a v souhrnu zápasu značku **BOT**.
+V lobby a Týmovém lobby vypadá bot jako kdokoli jiný. V zápase má na jmenovce, v rámečku cíle, v okně skupiny a v souhrnu zápasu značku **BOT**. Na telefonu okno skupiny vynechá značku i začátek jména, který mají boti společný, takže každý bot se čte jako své číslo a build.
 
 Boti jsou vytvoření na jeden zápas: jakmile skončí, lobby zase uvádí své lidi a boti dalšího zápasu se vytvoří znovu.
 

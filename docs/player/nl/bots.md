@@ -15,7 +15,9 @@ vertrekt, laat zijn personage aan een bot over.
 
 In de lobby en de Teamlobby ziet een bot er net zo uit als iedereen. In de
 match staat er **BOT** bij op zijn naamplaatje, het doelwitvenster, het
-groepsvenster en de matchsamenvatting.
+groepsvenster en de matchsamenvatting. Op een telefoon laat het groepsvenster
+de tag en het begin van de naam dat alle bots delen weg, zodat je van elke bot
+alleen zijn nummer en build leest.
 
 Bots worden voor één match gemaakt: zodra die voorbij is, toont de lobby weer
 zijn mensen, en de bots van de volgende match worden opnieuw gemaakt.

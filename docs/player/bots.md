@@ -15,7 +15,9 @@ character to a bot.
 
 In the lobby and the Team Lobby a bot looks like anyone else. In the
 match it is tagged **BOT** on its nameplate, the target frame, the party
-window and the match summary.
+window and the match summary. On a phone the party window drops the tag
+and the start of the name the bots share, so each bot reads as its number
+and build.
 
 Bots are made for one match: once it is over, the lobby lists its people
 again, and the next match's bots are made afresh.

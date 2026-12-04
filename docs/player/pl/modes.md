@@ -128,9 +128,7 @@ wszyscy gracze nie żyją przy najniższym morale. Po 28 minutach wygrywa druży
 zadała najwięcej obrażeń wrogiemu Lordowi Gildii; remis to przegrana obu drużyn, bo
 remisów nie ma.
 
-Tablica wyników pokazuje zdrowie każdego Lorda Gildii, najpierw twojego, kto trzyma
-stojak i ile czasu do jego premii, kiedy kapliczki następnym razem przywrócą poległych
-oraz, w ostatnich 3 minutach, obrażenia zadane wrogiemu lordowi przez każdą drużynę.
+Tablica wyników pokazuje zdrowie każdego Lorda Gildii, najpierw twojego, oraz zegar.
 Pod nią wiersz wymienia, kto niesie flagę. Premia wyskakuje jako „Premia morale! +10%”
 albo „Premia morale wroga”. Na kompasie ♛ oznacza każdego Lorda Gildii, ⚑ każdą flagę,
 a ◎ stojak.
@@ -224,8 +222,7 @@ Polegli leżą, dopóki sojusznik ich nie wskrzesi, a każda śmierć kosztuje m
 drugą drużynę, aby wygrać od razu. Po 8 minutach wygrywa drużyna z większą liczbą
 punktów; równa liczba to remis. Zabójstwa nie dają punktów.
 
-Tablica wyników pokazuje punkty, najpierw wasze, potem ołtarz: `▲` i czas do następnego
-punktu utrzymującego w jego kolorze, albo szare `▲ —`, gdy nikt go nie utrzymuje.
+Tablica wyników pokazuje punkty, najpierw wasze, oraz zegar.
 
 Boty też idą na ołtarz: gdy twoja drużyna go nie utrzymuje, bot najbliższy twojemu
 Upiornemu Bohaterowi prowadzi go, chyba że sam właśnie masz to zrobić; uzdrowiciel lub
@@ -257,7 +254,7 @@ Kapliczki pokazują się na kompasie jako □ w kolorze właściciela, migając 
 przejmującego, gdy któraś jest przejmowana. Poza ekranem strzałka na krawędzi wskazuje
 każdą, ze znakiem właściciela i tym, jak daleko zaszło przejmowanie.
 
-Co 30 sekund każda kapliczka twojej drużyny zdobywa punkt, a komunikat i dźwięk ogłaszają, ile zdobyła każda strona. Co 60 sekund zegara meczu polegli twojej drużyny powstają na kapliczce twojej bazy z pełnym Zdrowiem i Energią, nawet jeśli stoi tam wróg, chyba że ich morale jest na najniższym poziomie. Tablica wyników odlicza do następnej fali. Każda śmierć kosztuje morale, a duch powstaje z tą samą falą, w swoim miejscu.
+Co 30 sekund każda kapliczka twojej drużyny zdobywa punkt, a komunikat i dźwięk ogłaszają, ile zdobyła każda strona. Co 60 sekund zegara meczu polegli twojej drużyny powstają na kapliczce twojej bazy z pełnym Zdrowiem i Energią, nawet jeśli stoi tam wróg, chyba że ich morale jest na najniższym poziomie. Każda śmierć kosztuje morale, a duch powstaje z tą samą falą, w swoim miejscu.
 Zdobądź **20 punktów przewagi** nad każdą inną drużyną, aby wygrać od razu. Wybicie nie
 kończy meczu, ale drużyna, której wszyscy gracze wyszli, odpada. Po 8 minutach wygrywa
 drużyna z większą liczbą punktów; przy równej liczbie ta, która trzyma więcej kapliczek,
@@ -299,7 +296,7 @@ Każdy etap kończy się, gdy wszyscy w Lobby drużyny są gotowi, bez względu 
 
 ![Po dołączeniu: jesteś w swojej drużynie jako gospodarz, jeszcze niegotowy](../img/team-arena-2.png)
 
-**Głosowanie.** Każdy po danej stronie może zaproponować build drużyny dokładnie rozmiaru tej strony, po jednej propozycji. Twoje buildy drużyn otwierasz z karty **Twoje buildy drużyn** po prawej: szukaj po nazwie i kliknij jeden, aby go zaproponować, albo ponownie swój zaproponowany, aby go wycofać. **Edytuj** obok każdego otwiera go w Kreatorze drużyn, a ty zachowujesz swoje miejsce: Zapisz lub Wstecz wraca do lobby, a zapisanie zaproponowanego buildu proponuje go ponownie w obecnej postaci. Esc zamyka szufladę. Na liście są tylko twoje buildy drużyn tego rozmiaru i bez problemów; szuflada mówi, ile innych rozmiarów pomija. Każdy może zagłosować na propozycję swojej strony, także własną, albo na **Losowa gotowa drużyna**, zawsze ostatnią kartę, nawet gdy nikt nic nie zaproponował. Każda propozycja to karta pokazująca każdego członka trzymającego broń, z jego umiejętnościami, oraz inicjały głosujących: kliknij kartę, aby zagłosować, albo inną, aby zmienić głos; głosu nie można cofnąć. Nic nie jest proponowane za ciebie: menu służy tylko do tworzenia i edycji buildów drużyn. Nowa propozycja zastępuje twoją poprzednią, a głosy na nią wracają do zera. Wygrywa najwięcej głosów. Przy remisie decyduje głos kapitana: hosta po stronie hosta, a po drugiej tego, kto dołączył najwcześniej. W przeciwnym razie jedna z remisujących jest wybierana losowo. Jeśli wygra Losowa gotowa drużyna albo strona nie ma gracza, strona gra losową gotową drużyną swojego rozmiaru, taką jaką zaczynasz w Kreatorze drużyn; strona jednoosobowa gra losowym buildem startowym. Grupa w kolejce, której plan drużyny nie zostanie przyjęty (brakujące miejsce, niedozwolony build), również gra losową gotową drużyną i dowiaduje się o tym na początku meczu. Każda strona losuje własną, więc obie mogą grać tą samą. Żadna strona nie widzi propozycji, głosów ani wyboru drugiej.
+**Głosowanie.** Każdy po danej stronie może zaproponować build drużyny dokładnie rozmiaru tej strony, po jednej propozycji. Twoje buildy drużyn otwierasz z karty **Twoje buildy drużyn** po prawej: szukaj po nazwie i kliknij jeden, aby go zaproponować, albo ponownie swój zaproponowany, aby go wycofać. **Edytuj** obok każdego otwiera go w Kreatorze drużyn, a ty zachowujesz swoje miejsce: Zapisz lub Wstecz wraca do lobby, a zapisanie zaproponowanego buildu proponuje go ponownie w obecnej postaci. Esc zamyka szufladę. Na liście są tylko twoje buildy drużyn tego rozmiaru i bez problemów; szuflada mówi, ile innych rozmiarów pomija. Każdy może zagłosować na propozycję swojej strony, także własną, albo na kartę **Losowo**, zawsze ostatnią, nawet gdy nikt nic nie zaproponował. Każda propozycja to karta pokazująca każdego członka trzymającego broń, z jego umiejętnościami, oraz inicjały głosujących: kliknij kartę, aby zagłosować, albo inną, aby zmienić głos; głosu nie można cofnąć. Nic nie jest proponowane za ciebie: menu służy tylko do tworzenia i edycji buildów drużyn. Nowa propozycja zastępuje twoją poprzednią, a głosy na nią wracają do zera. Wygrywa najwięcej głosów. Przy remisie decyduje głos kapitana: hosta po stronie hosta, a po drugiej tego, kto dołączył najwcześniej. W przeciwnym razie jedna z remisujących jest wybierana losowo. Jeśli wygra karta Losowo albo strona nie ma gracza, strona gra losową gotową drużyną swojego rozmiaru, taką jaką zaczynasz w Kreatorze drużyn; strona jednoosobowa gra losowym buildem startowym. Grupa w kolejce, której plan drużyny nie zostanie przyjęty (brakujące miejsce, niedozwolony build), również gra losową gotową drużyną i dowiaduje się o tym na początku meczu. Każda strona losuje własną, więc obie mogą grać tą samą. Żadna strona nie widzi propozycji, głosów ani wyboru drugiej.
 
 **Zajmowanie.** Postacie wybranego buildu to miejsca, każde to postać trzymająca broń nad swoimi umiejętnościami: kliknij wolne miejsce, aby je zająć, albo inne wolne, aby się przesiąść, kto pierwszy, ten lepszy, po jednym. Zajmowanie czeka, aż każdy gracz będzie miał miejsce, a resztą grają boty, pod nazwą swojej postaci. Potem zaczyna się mecz, albo grupa staje w kolejce.
 

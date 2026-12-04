@@ -15,6 +15,8 @@ Can akıtır; Regeneration ve iyileştirme büyüleri Can ekler. 5 saniye
 dövüşün dışında kalırsan Can'ın kendiliğinden geri gelmeye başlar,
 dışarıda ne kadar uzun kalırsan o kadar hızlı.
 
+Sağlık çubuğun Enerji çubuğunun solunda durur ve yalnızca seninkiler sayı gösterir. Grup penceresinde ve hedef çerçevesinde diğer her çubuk yalnızca dolgusunu, içinde meslek ve adı, sağ ucunda da işaretleri gösterir: büyülendiğinde yukarı bakan sarı üçgen, lanetlendiğinde aşağı bakan mor üçgen, bir durum altında aşağı bakan kahverengi üçgen ve silah büyüsü altında altın kılıç.
+
 ## Adrenalin
 
 ![Warrior](../../../apps/web/public/icons/profession/warrior.svg) **Warrior'ların**, ![Paragon](../../../apps/web/public/icons/profession/paragon.svg) **Paragon'ların** ve başkalarının Enerji yerine

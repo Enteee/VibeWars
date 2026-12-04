@@ -235,16 +235,24 @@ export function proposalCard(
   );
 }
 
-/** The random preset team's card (#4447), last in every vote, so a side always has one to vote for. */
+/**
+ * The random preset team's card (#4447), last in every vote, so a side
+ * always has one to vote for. Its title is the Random tag Team Builder's
+ * random team wears (#4633); its press still says what it is.
+ */
 export function presetCard(
   side: WireTeamSide,
   snapshot: LobbySnapshot,
   onVote: (proposerId: null) => void,
   locked = false,
 ): HTMLElement {
-  const name = t("teamLobby.presetVote");
   const card = voteCard(
-    { title: name, members: [], label: name, disabled: locked },
+    {
+      title: h("span", "roster-random-tag", t("teamPlay.random")),
+      members: [],
+      label: t("teamLobby.presetVote"),
+      disabled: locked,
+    },
     side.presetVoterIds,
     snapshot,
     () => {

@@ -141,10 +141,8 @@ pelaajat ovat kaikki kuolleet alimmalla moraalilla. 28 minuutin jälkeen
 voittaa tiimi, joka teki eniten vahinkoa vihollisen killanherraan; tasan
 siinä on tappio molemmille, koska tasapelejä ei ole.
 
-Tulostaulu näyttää kunkin killanherran terveyden, omasi ensin, kuka pitää
-telinettä ja kauanko on heidän moraalinnousuunsa, milloin pyhäköt
-seuraavan kerran tuovat kuolleet takaisin, ja viimeisten 3 minuutin
-aikana kummankin tiimin vahingon vihollisherraan. Sen alla oleva rivi
+Tulostaulu näyttää kunkin killanherran terveyden, omasi ensin, ja
+kellon. Sen alla oleva rivi
 nimeää jokaisen lipun kantajan. Moraalinnousu ponnahtaa esiin tekstinä
 "Moraalinnousu! +10%" tai "Vihollisen moraalinnousu". Kompassissa ♛
 merkitsee kumpaakin killanherraa, ⚑ kumpaakin lippua ja ◎ telinettä.
@@ -262,9 +260,7 @@ ja jokainen kuolema vie moraalia. Pyyhi toinen tiimi pois voittaaksesi
 heti. 8 minuutin jälkeen voittaa tiimi, jolla on enemmän pisteitä; yhtä
 monta pistettä on tasapeli. Tapoista ei saa pisteitä.
 
-Tulostaulu näyttää pisteet, omasi ensin, ja sitten alttarin: `▲` ja aika
-pitäjän seuraavaan pisteeseen pitäjän värissä, tai harmaa `▲ —`, kun
-kukaan ei pidä sitä.
+Tulostaulu näyttää pisteet, omasi ensin, ja kellon.
 
 Myös botit tavoittelevat alttaria: kun tiimisi ei pidä sitä,
 aavesankariasi lähimpänä oleva ottaa sen mukaansa, ellet ole juuri
@@ -302,7 +298,7 @@ ulkopuolella reunan nuoli osoittaa kuhunkin, ja siinä on omistajan merkki
 ja se, kuinka pitkälle valtaus on edennyt.
 
 Joka 30. sekunti jokainen tiimisi omistama pyhäkkö tuo pisteen, ja ilmoitus
-ja ääni kertovat, mitä kumpikin puoli sai. Ottelukellon joka 60. sekunti tiimisi kuolleet nousevat tukikohtasi pyhäköllä täydellä terveydellä ja energialla, vaikka vihollinen seisoisi siellä, ellei heidän moraalinsa ole pohjalla. Tulostaulu laskee aikaa seuraavaan aaltoon. Jokainen kuolema vie moraalia, ja aave nousee samassa aallossa omalla paikallaan.
+ja ääni kertovat, mitä kumpikin puoli sai. Ottelukellon joka 60. sekunti tiimisi kuolleet nousevat tukikohtasi pyhäköllä täydellä terveydellä ja energialla, vaikka vihollinen seisoisi siellä, ellei heidän moraalinsa ole pohjalla. Jokainen kuolema vie moraalia, ja aave nousee samassa aallossa omalla paikallaan.
 Pääse **20 pistettä edelle** kaikista muista tiimeistä voittaaksesi
 heti. Tiimin pyyhkiminen ei päätä ottelua, mutta tiimi, jonka kaikki pelaajat ovat poistuneet, on ulkona. 8 minuutin jälkeen voittaa tiimi, jolla on enemmän pisteitä; tasapisteissä
 se, jolla on enemmän pyhäkköjä, sitten tiimi, joka oli viimeksi yksin
@@ -384,7 +380,7 @@ aulaan, ja ehdottamasi buildin tallentaminen ehdottaa sitä uudelleen
 sellaisena kuin se nyt on. Esc sulkee laatikon. Vain sen kokoiset ja
 ongelmattomat tiimibuildisi luetellaan; laatikko kertoo, montako muun
 kokoista se jättää pois. Kuka tahansa voi äänestää yhtä oman puolensa
-ehdotuksista, omansa mukaan lukien, tai **Arvottu valmis tiimi** -korttia,
+ehdotuksista, omansa mukaan lukien, tai **Arvottu**-korttia,
 joka on aina viimeinen, vaikka kukaan ei olisi ehdottanut mitään.
 Jokainen ehdotus on kortti, joka
 näyttää jokaisen jäsenen aseineen ja taitoineen sekä sitä äänestäneiden
@@ -394,7 +390,7 @@ vain luo ja muokkaa tiimibuildeja. Uusi ehdotus korvaa vanhan, ja sen
 äänet palaavat nollaan. Eniten ääniä voittaa. Tasatilanteessa kapteenin
 ääni ratkaisee: isännän puolella isäntä, toisella puolella ensimmäisenä
 liittynyt. Muuten yksi tasatilanteen ehdotuksista valitaan
-satunnaisesti. Jos Arvottu valmis tiimi voittaa tai puolella ei ole
+satunnaisesti. Jos Arvottu-kortti voittaa tai puolella ei ole
 pelaajaa, puoli pelaa satunnaisella oman
 kokoisellaan valmiilla tiimillä, sellaisella, jolla Tiimieditori
 aloittaa; yhden hengen puoli pelaa satunnaisella aloitusbuildilla.

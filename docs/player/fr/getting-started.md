@@ -178,7 +178,7 @@ d'équipe** ne sont que dans l'**Atelier d'équipes**, et tu n'en choisis aucun
 avant le salon. Sur **Partie hébergée**, quand l'hôte lance, le salon ouvre le
 [Salon d'équipe](modes.md#salon-déquipe) : propose-y un Build d'équipe, clique
 sur une carte, qui montre les armes et compétences de chaque membre, pour voter
-pour elle, ou vote pour **Équipe préréglée au hasard**, puis clique sur une place
+pour elle, ou vote pour la carte **Aléatoire**, puis clique sur une place
 pour prendre un de ses personnages. Chaque étape attend que tous les joueurs
 l'aient faite. Les
 places listent les joueurs et leurs professions ; le nom d'un personnage

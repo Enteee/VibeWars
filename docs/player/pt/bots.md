@@ -15,7 +15,9 @@ seu personagem para um bot.
 
 Na sala e na Sala de Equipe, um bot parece um jogador qualquer. Na
 partida, ele leva a marca **BOT** na placa de nome, no quadro do alvo, na
-janela do grupo e no resumo da partida.
+janela do grupo e no resumo da partida. No celular, a janela do grupo tira
+a marca e o começo do nome que os bots compartilham, então cada bot aparece
+como seu número e sua build.
 
 Os bots são feitos para uma partida: quando ela acaba, a sala volta a
 listar só as pessoas, e os bots da próxima partida são criados do zero.

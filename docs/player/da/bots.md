@@ -14,7 +14,9 @@ et tilfældigt forudindstillet hold, kun bots. Den, der forlader
 Holdlobbyen undervejs, overlader sin figur til en bot.
 
 I lobbyen og Holdlobbyen ligner en bot alle andre. I kampen er den mærket
-**BOT** på sit navneskilt, målrammen, gruppevinduet og kampoversigten.
+**BOT** på sit navneskilt, målrammen, gruppevinduet og kampoversigten. På
+en telefon udelader gruppevinduet mærket og den del af navnet, som alle bots
+begynder med, så hver bot læses som sit nummer og sit build.
 
 Bots laves til én kamp: når den er slut, viser lobbyen sine mennesker
 igen, og den næste kamps bots laves på ny.

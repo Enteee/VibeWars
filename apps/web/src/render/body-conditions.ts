@@ -5,11 +5,11 @@ import type { Vec2 } from "@vibewars/game-core";
  * docs/art/art-direction.md "Player mark"): flames flickering on its top
  * edge, drops falling from its bottom edge, bubbles rising from its upper
  * flanks. Shape tells them apart without the colour. At most two per
- * body; the status row still lists every condition.
+ * body; the effects monitors list every condition.
  *
  * Offsets from the body's centre, world units, y down. Everything stays
- * inside r + 6: clear of the target ring, under the health bar and the
- * status row. Under reduced motion each cue is the same marks, frozen.
+ * inside r + 6, the bodies' outer limit: clear of the target ring and
+ * under the health bar. Under reduced motion each cue is the same marks, frozen.
  *
  * No Phaser here, so the geometry can be tested in Node.
  */

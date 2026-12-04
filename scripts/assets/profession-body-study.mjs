@@ -10,8 +10,8 @@
 // the very shapes the arena draws. Body, edge, rim and weapon drawing mirror
 // scripts/assets/player-mark.mjs.
 //
-// Three options, each at the four camera zooms (view height 640 / 860 / 1100
-// / 1400 world units on a 1080 px canvas), at true size and at 4x:
+// Three options, each at the three camera zooms (view height 460 / 640 / 860
+// world units on a 1080 px canvas), at true size and at 4x:
 //   A: 9 world units, upright, `edge`, under the weapon mark.
 //   B: 13 world units, upright, `edge` at 60 %, under the weapon mark.
 //   C: a fixed 11 screen px at every zoom, upright, `edge`, under the mark.
@@ -43,12 +43,11 @@ const R = 14;
 
 /** The camera steps of apps/web/src/render/camera-rig.ts, on a 1080 px tall canvas. */
 const ZOOMS = /** @type {const} */ ([
-  ["Close", 640],
-  ["Near", 860],
-  ["Default", 1100],
-  ["Wide", 1400],
+  ["Close", 460],
+  ["Near", 640],
+  ["Wide", 860],
 ]).map(([name, height]) => ({ name, zoom: 1080 / height }));
-const DEFAULT_ZOOM = 1080 / 1100;
+const DEFAULT_ZOOM = 1080 / 640;
 
 /** @typedef {keyof typeof WEAPON_MARK_GEOMETRY} Family */
 /** @typedef {"A" | "B" | "C"} Option */
@@ -439,8 +438,8 @@ OPTIONS.forEach(([option, title, note1, note2], col) => {
     gx += pitch * 3 + 34;
   }
 
-  // Band 2: all ten, Default zoom, true size.
-  parts.push(text(x0, Y_ROW - 46, "Default, true size, friend", { colour: C.inkDim }));
+  // Band 2: all ten, Near (default) zoom, true size.
+  parts.push(text(x0, Y_ROW - 46, "Near, true size, friend", { colour: C.inkDim }));
   LINEUP.forEach((s, i) => {
     const x = x0 + 30 + i * 60;
     parts.push(at(x, Y_ROW, DEFAULT_ZOOM, option, DEFAULT_ZOOM, { team: C.friend, ...s }));
@@ -463,8 +462,8 @@ OPTIONS.forEach(([option, title, note1, note2], col) => {
   );
   parts.push(text(cx, Y_ROW + 36, "dead Mo", { anchor: "middle", size: 9 }));
 
-  // Band 3: the same at 4x of Default.
-  parts.push(text(x0, Y_BIG - 100, "Default, 4×", { colour: C.inkDim }));
+  // Band 3: the same at 4x of Near.
+  parts.push(text(x0, Y_BIG - 100, "Near, 4×", { colour: C.inkDim }));
   LINEUP.forEach((s, i) => {
     const x = x0 + BIG_COL / 2 + (i % 5) * BIG_COL;
     const y = Y_BIG + Math.floor(i / 5) * BIG_ROW;
@@ -472,10 +471,8 @@ OPTIONS.forEach(([option, title, note1, note2], col) => {
     parts.push(text(x, y + 98, `${s.prof} / ${s.family}`, { anchor: "middle", size: 10 }));
   });
 
-  // Band 4: a 4v4 clump at Default, true size, then a corpse at 4x.
-  parts.push(
-    text(x0, Y_CLUMP - 14, "4v4 clump, Default, true size (you: rim)", { colour: C.inkDim }),
-  );
+  // Band 4: a 4v4 clump at Near, true size, then a corpse at 4x.
+  parts.push(text(x0, Y_CLUMP - 14, "4v4 clump, Near, true size (you: rim)", { colour: C.inkDim }));
   const clx = x0 + 120;
   const cly = Y_CLUMP + 75;
   for (const b of CLUMP)

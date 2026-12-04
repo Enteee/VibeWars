@@ -144,9 +144,7 @@ l'équipe qui a infligé le plus de dégâts au Seigneur de guilde ennemi gagne 
 une égalité y est une défaite pour les deux, car il n'y a pas de match nul.
 
 Le tableau des scores montre la santé de chaque Seigneur de guilde, le tien
-d'abord, qui tient le socle et dans combien de temps vient son bonus, quand les
-sanctuaires ramènent les morts, et, dans les 3 dernières minutes, les dégâts de
-chaque équipe au seigneur ennemi. En dessous, une ligne nomme celui qui porte un
+d'abord, et le temps. En dessous, une ligne nomme celui qui porte un
 drapeau. Un bonus s'affiche « Bonus de moral ! +10% », ou « Bonus de moral
 ennemi ». Sur la boussole, ♛ marque chaque Seigneur de guilde, ⚑ chaque drapeau
 et ◎ le socle.
@@ -247,9 +245,7 @@ coûte du moral. Élimine toute l'autre équipe pour gagner aussitôt. Après 8
 minutes, l'équipe avec le plus de points gagne ; à égalité de points, c'est un
 match nul. Les éliminations ne marquent rien.
 
-Le tableau des scores montre les points, les tiens d'abord, puis l'autel : `▲`
-et le temps avant le prochain point du détenteur, à sa couleur, ou un `▲ —` gris
-tant que personne ne le tient.
+Le tableau des scores montre les points, les tiens d'abord, et le temps.
 
 Les bots visent aussi l'autel : tant que ton équipe ne le tient pas, le plus
 proche de ton Héros fantomatique s'en charge, sauf si tu es sur le point de le
@@ -288,9 +284,8 @@ Toutes les 30 secondes, chaque sanctuaire de ton équipe marque un point, et une
 notification et un son annoncent ce que chaque camp a marqué. Toutes les 60
 secondes de temps de match, les morts de ton équipe se relèvent au sanctuaire de
 ta base avec toute leur santé et leur énergie, même si un ennemi s'y tient, sauf
-si leur moral est au plancher. Le tableau des scores décompte jusqu'à la
-prochaine vague. Chaque mort coûte du moral, et un fantôme se relève à la même
-vague, à sa propre place. Prends **20 points d'avance** sur toutes les autres
+si leur moral est au plancher. Chaque mort coûte du moral, et un fantôme se
+relève à la même vague, à sa propre place. Prends **20 points d'avance** sur toutes les autres
 équipes pour gagner aussitôt. Éliminer toute une équipe ne termine pas la partie, mais une équipe dont tous les joueurs sont partis est éliminée. Après 8 minutes,
 l'équipe avec le plus de points gagne ; à égalité, celle qui tient le plus de
 sanctuaires, puis l'équipe qui a été seule en tête en dernier, et si aucune ne
@@ -370,7 +365,7 @@ l'Atelier d'équipes sans que tu perdes ta place : Sauver ou Retour te ramène a
 build que tu proposes le propose de nouveau tel qu'il est maintenant. Esc ferme le panneau. Seuls tes Builds d'équipe de cette taille et sans
 problème sont listés ; le panneau indique combien il en masque d'autres tailles.
 Chacun peut voter pour l'une des propositions de son camp, la sienne comprise,
-ou pour **Équipe préréglée au hasard**, toujours la dernière carte, même quand
+ou pour la carte **Aléatoire**, toujours la dernière, même quand
 personne n'a rien proposé.
 Chaque proposition est une carte montrant chaque membre tenant ses armes, avec
 ses compétences, et les initiales de ceux qui ont voté pour elle : clique sur une
@@ -379,7 +374,7 @@ carte pour voter, ou sur une autre pour changer ton vote ; tu ne peux pas le ret
 nouvelle proposition remplace ton ancienne, et ses votes retombent à zéro. Le plus
 de votes l'emporte. En cas d'égalité, le vote du capitaine décide : l'hôte du côté
 de l'hôte, le premier arrivé de l'autre côté. Sinon, l'une des ex æquo est tirée
-au hasard. Si Équipe préréglée au hasard l'emporte, ou si le camp n'a aucun
+au hasard. Si la carte Aléatoire l'emporte, ou si le camp n'a aucun
 joueur, le camp joue une équipe préréglée au
 hasard de sa taille, du genre de celle avec laquelle l'Atelier d'équipes te fait
 démarrer ; un camp d'un seul joueur joue un build de départ aléatoire. Un groupe

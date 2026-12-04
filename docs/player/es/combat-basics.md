@@ -15,6 +15,8 @@ quitan salud; Regeneration y los hechizos de curación la dan. Tras 5
 segundos fuera de combate, tu salud empieza a volver sola, y más rápido
 cuanto más tiempo sigas fuera.
 
+Tu barra de Salud está a la izquierda de tu barra de Energía, y solo las tuyas muestran números. Cualquier otra barra, en la ventana del grupo y en el marco del objetivo, muestra solo el relleno, la profesión y el nombre dentro y marcas en su extremo derecho: un triángulo amarillo hacia arriba si está encantado, uno morado hacia abajo si está maldito, uno marrón hacia abajo bajo una condición y una espada dorada bajo un hechizo de arma.
+
 ## Adrenalina
 
 Los ![Guerrero](../../../apps/web/public/icons/profession/warrior.svg) **Guerreros**, los ![Paragón](../../../apps/web/public/icons/profession/paragon.svg) **Paragones** y otros tienen habilidades que cuestan
