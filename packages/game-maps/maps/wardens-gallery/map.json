@@ -277,7 +277,7 @@
         "width": 900,
         "height": 60
       },
-      "look": "canopy"
+      "look": "awning"
     }
   ],
   "transitions": [
@@ -1808,7 +1808,7 @@
       "kind": "brazier",
       "at": {
         "x": 2020,
-        "y": 1461
+        "y": 1420
       },
       "layer": 1,
       "rotation": 193,
@@ -1820,7 +1820,7 @@
       "kind": "brazier",
       "at": {
         "x": 3180,
-        "y": 1461
+        "y": 1420
       },
       "layer": 1,
       "rotation": 193,
@@ -2918,7 +2918,7 @@
         "id": "brazier-decor-3",
         "position": {
           "x": 2020,
-          "y": 1445
+          "y": 1404
         },
         "layer": 1,
         "radius": 170,
@@ -2930,7 +2930,7 @@
         "id": "brazier-decor-4",
         "position": {
           "x": 3180,
-          "y": 1445
+          "y": 1404
         },
         "layer": 1,
         "radius": 170,
