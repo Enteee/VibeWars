@@ -1,4 +1,5 @@
 import {
+  BUNDLE_REACH_UNITS,
   LONG_BOW_RANGE,
   NAV_COPY_TOLERANCE,
   navCopy,
@@ -15,6 +16,10 @@ import {
   type Segment,
   type Vec2,
 } from "@vibewars/game-core";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+
 import { describe, expect, it } from "vitest";
 
 import {
@@ -38,6 +43,7 @@ import {
   OUTSIDE_KINDS,
   mapDataSchema,
   type MapData,
+  validateMapData,
 } from "./schema.js";
 
 /**
@@ -270,6 +276,78 @@ describe.each(MAPS.map((map) => [map.id, map] as const))("%s (#444)", (_, map) =
       }
     },
   );
+});
+
+/** Every bundled map: the arenas, the training grounds and the tutorial (#4663). */
+const EVERY_MAP = ["../maps/", "../training/", "../tutorial/"].flatMap((dir) => {
+  const root = fileURLToPath(new URL(dir, import.meta.url));
+  return readdirSync(root, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) =>
+      validateMapData(JSON.parse(readFileSync(join(root, entry.name, "map.json"), "utf8"))),
+    );
+});
+/** The objectives a body must walk to; a ghost, a guard and a start line it need not (#4663). */
+const WALKED_TO = new Set([
+  "relic-spawn",
+  "altar",
+  "capture-point",
+  "flag-stand",
+  "flag-spawn",
+  "storm-beacon",
+  "guild-lord",
+  "resurrection-shrine",
+]);
+/** Where round an objective a body stands near enough: its centre, and two rings out to its reach. */
+const REACH_SPOTS = [
+  { x: 0, y: 0 },
+  ...[BUNDLE_REACH_UNITS / 2, BUNDLE_REACH_UNITS - 1].flatMap((distance) =>
+    Array.from({ length: 16 }, (_, index) => ({
+      x: distance * Math.cos((index * Math.PI) / 8),
+      y: distance * Math.sin((index * Math.PI) / 8),
+    })),
+  ),
+];
+
+describe.each(EVERY_MAP.map((map) => [map.id, map] as const))("%s (#4663)", (_, map) => {
+  it("lets every spawn walk to every objective it needs, every gate shut and every breakable standing", () => {
+    const shut: MapData = {
+      ...map,
+      walls: [
+        ...map.walls,
+        ...map.gates.map(({ wall }) => wall),
+        ...(map.breakables ?? []).map(({ wall }) => wall),
+      ],
+    };
+    const finder = layeredFinder(shut, RADIUS);
+    for (const spawn of map.spawnPoints) {
+      const reachable = finder.reachableFrom(spawn.position, spawn.layer);
+      for (const objective of map.objectives) {
+        if (objective.kind === "start-line" || !WALKED_TO.has(objective.kind)) continue;
+        // Only its own team rises at a shrine.
+        if (objective.kind === "resurrection-shrine" && objective.team !== spawn.team) continue;
+        const { position, layer } = objective;
+        expect(
+          REACH_SPOTS.some((spot) => reachable.has(Vec.add(position, spot), layer)),
+          `${JSON.stringify(spawn)} to ${JSON.stringify(objective)}`,
+        ).toBe(true);
+      }
+    }
+  });
+
+  // An arena's spawns are walked to one another in its own block above.
+  it.skipIf(MAPS.some(({ id }) => id === map.id))("lets every spawn walk to every other", () => {
+    const finder = layeredFinder(map, RADIUS);
+    for (const from of map.spawnPoints) {
+      const reachable = finder.reachableFrom(from.position, from.layer);
+      for (const to of map.spawnPoints) {
+        expect(
+          reachable.has(to.position, to.layer),
+          `${JSON.stringify(from.position)} to ${JSON.stringify(to.position)}`,
+        ).toBe(true);
+      }
+    }
+  });
 });
 
 describe("the arena set (#444)", () => {
