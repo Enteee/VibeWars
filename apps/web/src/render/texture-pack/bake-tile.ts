@@ -2,11 +2,14 @@ import type { Biome } from "@vibewars/game-maps/schema";
 
 import { grade } from "../arena-palette.js";
 import {
+  BOARDS,
   COVER,
   TILE,
   mix,
   mul,
   rgb,
+  type BoardMaterial,
+  type BoardShape,
   type Material,
   type NaturalShape,
   type Octave,
@@ -381,6 +384,178 @@ export function bakeTile(m: Material): TilePixels {
 /** One seamless TILE x TILE tile of natural ground `d`, varied by `seed`. */
 export function bakeNatural(d: NaturalShape, seed: number): TilePixels {
   return toRgba(bakeNaturalRgb(d, seed));
+}
+
+/** White and black as channels, what a board is lightened and shaded toward. */
+const WHITE: Rgb = [255, 255, 255];
+const BLACK: Rgb = [0, 0, 0];
+const lighter = (c: Rgb, t: number): Rgb => mix(c, WHITE, t);
+const darker = (c: Rgb, t: number): Rgb => mul(c, 1 - t);
+/** Of `a` and `b` on a ring `TILE` round, how far apart. */
+const ringGap = (a: number, b: number): number => {
+  const d = Math.abs(a - b) % TILE;
+  return Math.min(d, TILE - d);
+};
+
+/**
+ * A streak along a row: noise slow across the tile and quick down it, so a
+ * board or a log shows grain. Wraps, as all of a tile does.
+ */
+function streak(seed: number, u: number, v: number): number {
+  return noiseP(seed, u, (v * 8) % 1, 4);
+}
+
+/**
+ * Planks (#4713, study 4713-deck-stairs): boards across, alternate boards
+ * a shade apart, a dark seam with a lit under-edge, and one butt joint
+ * with two nails each.
+ */
+function plankRgb(shape: BoardShape, body: Rgb, seed: number): Float32Array {
+  const out = new Float32Array(TILE * TILE * 3);
+  const board = TILE / shape.rows;
+  const k = TILE / shape.scale;
+  for (let py = 0; py < TILE; py++) {
+    const row = Math.floor(py / board);
+    const y = py + 0.5 - row * board;
+    const tone = mix(body, row % 2 ? WHITE : BLACK, 0.06 + lattice(seed, row, 0) * 0.05);
+    const joint = lattice(seed + 3, row, 0) * TILE;
+    const mid = row * board + board / 2;
+    for (let px = 0; px < TILE; px++) {
+      const u = (px + 0.5) / TILE;
+      const v = (py + 0.5) / TILE;
+      let col = mul(tone, 1 + 0.1 * (streak(seed + 50 + row, u, v) - 0.5));
+      col = mul(col, 1 - 0.12 * (fbm(seed + 31, u, v, NATURAL_OCTAVES) - 0.4));
+      const across = ringGap(px + 0.5, joint);
+      if (y < k) {
+        col = darker(tone, 0.45);
+      } else if (y < 1.8 * k) {
+        col = mix(col, lighter(tone, 0.3), 0.7);
+      } else if (across < 0.8 * k) {
+        col = darker(tone, 0.4);
+      } else if (
+        Math.min(
+          Math.hypot(ringGap(px + 0.5, joint - 3 * k), py + 0.5 - mid),
+          Math.hypot(ringGap(px + 0.5, joint + 3 * k), py + 0.5 - mid),
+        ) <
+        0.85 * k
+      ) {
+        col = darker(tone, 0.55);
+      }
+      out.set(col, (py * TILE + px) * 3);
+    }
+  }
+  return out;
+}
+
+/** Logs side by side (#4713): each round, a lit stripe along its top, a dark groove between. */
+function logRgb(shape: BoardShape, body: Rgb, seed: number): Float32Array {
+  const out = new Float32Array(TILE * TILE * 3);
+  const log = TILE / shape.rows;
+  for (let py = 0; py < TILE; py++) {
+    const row = Math.floor(py / log);
+    const tone = lighter(body, (row % 3) * 0.04 + lattice(seed, row, 1) * 0.03);
+    // Across the log, -1 at its top to 1 at its foot; the groove beyond.
+    const s = (py + 0.5 - row * log - log * 0.45) / (log * 0.4);
+    for (let px = 0; px < TILE; px++) {
+      const u = (px + 0.5) / TILE;
+      const v = (py + 0.5) / TILE;
+      let col: Rgb;
+      if (Math.abs(s) < 1) {
+        const round = Math.sqrt(1 - s * s);
+        col = mul(tone, 0.72 + 0.28 * round - 0.18 * s);
+        col = mul(col, 1 + 0.16 * (streak(seed + 60 + row, u, v) - 0.5));
+        const stripe = 1 - Math.min(1, Math.abs(s + 0.48) / 0.2);
+        if (stripe > 0) {
+          col = mix(col, lighter(tone, 0.35), 0.75 * stripe);
+        }
+      } else {
+        col = darker(tone, s > 0 ? 0.45 : 0.3);
+      }
+      out.set(col, (py * TILE + px) * 3);
+    }
+  }
+  return out;
+}
+
+/**
+ * Roof tiles (#4713): rows of scalloped tiles, every other row half a tile
+ * on, each row's tongues lying over the top of the row below; a lit lip
+ * along each tongue, a dark edge under it and its shadow on the next row.
+ */
+function roofTileRgb(shape: BoardShape, body: Rgb, seed: number): Float32Array {
+  const out = new Float32Array(TILE * TILE * 3);
+  const rh = TILE / shape.rows;
+  const tw = TILE / shape.cols;
+  const k = TILE / shape.scale;
+  const bulge = (fx: number): number => rh * 0.38 * 4 * fx * (1 - fx);
+  const across = (row: number, px: number): { readonly col: number; readonly fx: number } => {
+    const x = px + 0.5 + (((row % 2) + 2) % 2 ? tw / 2 : 0);
+    const col = Math.floor(x / tw);
+    return { col: ((col % shape.cols) + shape.cols) % shape.cols, fx: x / tw - col };
+  };
+  for (let py = 0; py < TILE; py++) {
+    const row = Math.floor(py / rh);
+    const ly = py + 0.5 - row * rh;
+    const above = (row - 1 + shape.rows) % shape.rows;
+    for (let px = 0; px < TILE; px++) {
+      const up = across(above, px);
+      const own = across(row, px);
+      const over = ly < bulge(up.fx);
+      const tile = over ? { row: above, ...up } : { row, ...own };
+      // How far above its tongue's edge, and from its sides.
+      const edge = over ? bulge(up.fx) - ly : rh + bulge(own.fx) - ly;
+      const side = Math.min(tile.fx, 1 - tile.fx) * tw;
+      const id = lattice(seed, tile.col, tile.row);
+      const tone = mix(
+        body,
+        id > 0.5 ? WHITE : BLACK,
+        0.06 + lattice(seed + 1, tile.col, tile.row) * 0.06,
+      );
+      let col = mul(
+        tone,
+        1 - 0.1 * (fbm(seed + 31, (px + 0.5) / TILE, (py + 0.5) / TILE, NATURAL_OCTAVES) - 0.4),
+      );
+      // Darker up where it slides under the row above.
+      col = mul(col, 0.88 + 0.12 * Math.min(1, (rh - edge + rh * 0.5) / rh));
+      if (edge < 0.9 * k || side < 0.7 * k) {
+        col = darker(body, 0.45);
+      } else if (edge < 2.4 * k) {
+        col = mix(col, lighter(tone, 0.3), 0.6);
+      } else if (!over) {
+        const under = ly - bulge(up.fx);
+        if (under < 2.5 * k) {
+          col = darker(col, 0.25 * (1 - under / (2.5 * k)));
+        }
+      }
+      out.set(col, (py * TILE + px) * 3);
+    }
+  }
+  return out;
+}
+
+/** One seamless tile of `material`'s rows in `body`, an ungraded colour, varied by `seed`. */
+export function bakeBoards(material: BoardMaterial, body: number, seed: number): TilePixels {
+  const tone = rgb(grade(body));
+  const shape = BOARDS[material];
+  switch (material) {
+    case "plank":
+      return toRgba(plankRgb(shape, tone, seed));
+    case "log":
+      return toRgba(logRgb(shape, tone, seed));
+    case "roof-tile":
+      return toRgba(roofTileRgb(shape, tone, seed));
+  }
+}
+
+/** `pixels` turned a quarter: its rows its columns, as a deck's long side turns its boards. */
+export function turned(pixels: TilePixels): TilePixels {
+  const out = new Uint8ClampedArray(TILE * TILE * 4);
+  for (let y = 0; y < TILE; y++) {
+    for (let x = 0; x < TILE; x++) {
+      out.set(pixels.subarray((x * TILE + y) * 4, (x * TILE + y) * 4 + 4), (y * TILE + x) * 4);
+    }
+  }
+  return out;
 }
 
 export const smoothstep = (a: number, b: number, x: number): number => {

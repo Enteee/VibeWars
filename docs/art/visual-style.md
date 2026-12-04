@@ -321,6 +321,22 @@ paving, pits and bodies; the outline's edge draws over them; the floor has no gr
 patch of ground redrawn over a tunnel or in front of a pit gets the same
 ground at the same place.
 
+Deck tops and stairs (#4713, study [`4713-deck-stairs.md`](4713-deck-stairs.md)):
+every deck look's top is baked of its material in the map's tones, never
+filled flat (`DECK_TOP` in `structure-art.ts`, tiles in `texture-pack/`):
+**stone** (the biome's deck stone, #4310) for the built looks, **planks** for
+a pier, a plank bridge and a gallery, laid across the deck's long side,
+**logs** for a log bridge, along it, the darkest and warmest deck, **roof
+tiles** for a rooftop, **packed earth** for a terrace, **snow** for a drift.
+Every top is lighter than the ground beside it. A stair's treads are the
+stone or wood of the deck it leads to, each lit along its top with a darker
+riser, the flight darkening toward its lower end. A stair down out of the
+ground is a hole, not a mat: a near-black opening (`#07080b`) with a black
+edge, its north and west lips lit in the ground's own tone as a pit's are
+(#2973), a cast shadow along its east side, and its treads fading into the
+dark toward the layer under it. A deck is always lighter than the ground; a
+hole is always darker.
+
 ## 5. Animation timing
 
 | Thing            | Timing                                                                                 |

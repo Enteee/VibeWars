@@ -1137,6 +1137,13 @@ export interface MapLook {
 
 const ACT_MATERIALS = new Map<string, BiomeMaterials>();
 
+/** A map's tones (#3618): its biome's, on the Heroes' Ascent with its act's ground and rock over them. */
+export function tonesOf(biome: Biome, ascentAct: AscentAct | null): BiomeTones {
+  return ascentAct === null
+    ? BIOME_TONES[biome]
+    : { ...BIOME_TONES[biome], ...ACT_TONES[ascentAct] };
+}
+
 /**
  * A map's materials (#3618): its biome's, or on the Heroes' Ascent its
  * biome's tones with its act's ground and rock laid over them, so each
@@ -1152,7 +1159,7 @@ export function materialsOf(map: MapLook): BiomeMaterials {
   if (known !== undefined) {
     return known;
   }
-  const materials = biomeMaterials(biome, { ...BIOME_TONES[biome], ...ACT_TONES[ascentAct] });
+  const materials = biomeMaterials(biome, tonesOf(biome, ascentAct));
   ACT_MATERIALS.set(key, materials);
   return materials;
 }

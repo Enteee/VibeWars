@@ -1,6 +1,6 @@
 import type { AscentAct, Biome } from "@vibewars/game-maps/schema";
 
-import { ACT_TONES, BIOME_TONES, grade } from "../arena-palette.js";
+import { grade, mix as mixColour, shade, tonesOf, type BiomeTones } from "../arena-palette.js";
 
 /**
  * The gothic texture pack's materials (#4309, study #4291,
@@ -494,8 +494,7 @@ export function material(
   ascentAct: AscentAct | null,
 ): Material {
   const d = MATERIALS[biome][slot];
-  const t =
-    ascentAct === null ? BIOME_TONES[biome] : { ...BIOME_TONES[biome], ...ACT_TONES[ascentAct] };
+  const t = tonesOf(biome, ascentAct);
   const tone = slot === "floor" ? t.ground : t.rock;
   const lift = (slot === "face" ? 0.52 : 1) * (d.lift ?? 1);
   return {
@@ -675,3 +674,105 @@ export const COVER: Record<
   coast: { a: "sand", b: "grass", amount: 0.8 },
   cavern: { a: "gravel", b: "dirt", amount: 0.6 },
 };
+
+/**
+ * What a deck's top is made of (#4713, docs/art/4713-deck-stairs.md): the
+ * biome's built stone (#4310), boards, logs, roof tiles, packed earth or
+ * snow. Each look's is `DECK_TOP` in `structure-art.ts`.
+ */
+export const DECK_MATERIALS = ["stone", "plank", "log", "roof-tile", "earth", "snow"] as const;
+export type DeckMaterial = (typeof DECK_MATERIALS)[number];
+
+/** The materials laid in rows, baked here as their own pattern. */
+export type BoardMaterial = "plank" | "log" | "roof-tile";
+/** The materials whose rows run one way, so a deck turns them to its long side. */
+export type GrainedMaterial = "plank" | "log";
+
+/** A deck top's baked tile: its material, and a grained one turned a quarter. */
+export type DeckTile = DeckMaterial | `${GrainedMaterial}-turned`;
+export const DECK_TILES: readonly DeckTile[] = [...DECK_MATERIALS, "plank-turned", "log-turned"];
+
+/** A roof tile's clay, a quarter of its colour: warm, and nowhere near the foe red. */
+const CLAY = 0x8a5a3a;
+/** What snow on a deck is whitened toward, and the cool of its shade. */
+const SNOW_WHITE = 0xeaf0f4;
+const SNOW_SHADE = 0xa9bccb;
+
+const lighter = (colour: number, share: number): number => mixColour(colour, 0xffffff, share);
+
+/**
+ * The body colour of a deck top of `material` in a map of `tones`,
+ * ungraded (the study's): lighter than the ground beside it, so what is
+ * walkable reads at a glance. Logs are the darkest and warmest, so a log
+ * bridge never reads as stone.
+ */
+export function deckBody(material: DeckMaterial, tones: BiomeTones): number {
+  switch (material) {
+    case "stone":
+      return lighter(tones.stone, 0.05);
+    case "plank":
+      return lighter(mixColour(tones.wood, tones.stone, 0.35), 0.18);
+    case "log":
+      return mixColour(tones.wood, tones.earth, 0.3);
+    case "roof-tile":
+      return mixColour(mixColour(tones.earth, tones.stone, 0.45), CLAY, 0.25);
+    case "earth":
+      return lighter(mixColour(tones.earth, tones.stone, 0.3), 0.12);
+    case "snow":
+      return mixColour(mixColour(tones.ground, SNOW_WHITE, 0.88), tones.stone, 0.04);
+  }
+}
+
+/** What a stair's treads are made of: the stone or the wood of the deck it leads to. */
+export type TreadMaterial = "stone" | "wood";
+
+/** A stair tread's body colour in a map of `tones`, ungraded. */
+export function treadBody(tread: TreadMaterial, tones: BiomeTones): number {
+  return tread === "wood"
+    ? lighter(mixColour(tones.wood, tones.stone, 0.35), 0.15)
+    : deckBody("stone", tones);
+}
+
+/** Rows of boards, logs or tiles: how many down one tile, and tiles across a row. */
+export interface BoardShape {
+  readonly label: string;
+  readonly rows: number;
+  readonly cols: number;
+  /** World units one tile covers: a board 10 units wide, a log 12, a tile 14 by 8. */
+  readonly scale: number;
+}
+
+export const BOARDS: Record<BoardMaterial, BoardShape> = {
+  plank: { label: "planks", rows: 12, cols: 1, scale: 120 },
+  log: { label: "logs", rows: 10, cols: 1, scale: 120 },
+  "roof-tile": { label: "roof tiles", rows: 14, cols: 8, scale: 112 },
+};
+
+/**
+ * Packed earth and deck snow: the natural set's dirt and snow tinted to
+ * the deck's body, so they lie lighter than the ground they stand over.
+ */
+export function deckNatural(material: "earth" | "snow", tones: BiomeTones): NaturalShape {
+  const body = deckBody(material, tones);
+  return material === "earth"
+    ? {
+        ...NATURAL.dirt,
+        label: "packed earth",
+        base: shade(body, 0.08),
+        alt: lighter(body, 0.1),
+        dark: shade(body, 0.4),
+        hi: lighter(body, 0.3),
+        drift: 0.6,
+        stones: { n: 40, size: 2 },
+        scale: 192,
+      }
+    : {
+        ...NATURAL.snow,
+        label: "deck snow",
+        base: mixColour(body, SNOW_SHADE, 0.5),
+        alt: lighter(body, 0.4),
+        dark: SNOW_SHADE,
+        hi: 0xffffff,
+        scale: 192,
+      };
+}

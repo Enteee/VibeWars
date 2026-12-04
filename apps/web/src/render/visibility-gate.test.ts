@@ -19,6 +19,7 @@ import { standingDraw, type Occluder } from "./layer-surfaces.js";
 import { OVERHANG_FADED_ALPHA, type OverhangBody, type OverhangCover } from "./overhang-art.js";
 import { recordingGraphics, type RecordingGraphics } from "./recording-graphics.js";
 import { characterBand, renderOrder, type RenderItem } from "./render-order.js";
+import { DECK_TILES } from "./texture-pack/materials.js";
 import { coversOutline, hiddenSpots, type GateBody, type PaintedFill } from "./visibility-gate.js";
 
 // Phaser probes for a browser when it loads: the scene needs a base class,
@@ -141,8 +142,8 @@ function paint(
     maskSpan: [1, 1],
     top: { key: "", scale: 1 },
     face: { key: "", scale: 1 },
-    deck: { key: "", scale: 1 },
     paving: { key: "", scale: 1 },
+    decks: Object.fromEntries(DECK_TILES.map((tile) => [tile, { key: "", scale: 1 }])),
   };
   scene.mapGraphics = graphics().setDepth(renderOrder({ kind: "terrain" }));
   const structureAt = scene.structureAt.bind(scene);

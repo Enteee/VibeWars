@@ -2,6 +2,7 @@ import Phaser from "phaser";
 
 import { COVER_CELL } from "./bake-tile.js";
 import type { GroundBake } from "./ground-bake.js";
+import { DECK_TILES, type DeckTile } from "./materials.js";
 
 /**
  * The ground drawn from its bake (#4309): one quad, one draw, sampling the
@@ -27,11 +28,12 @@ export interface GroundTextures {
   readonly scales: readonly [number, number, number];
   /** World units the mask spans, across and down. */
   readonly maskSpan: readonly [number, number];
-  /** The built stone (#4310): wall tops and faces, deck tops, paving stones. */
+  /** The built stone (#4310): wall tops and faces, paving stones. */
   readonly top: SurfaceTile;
   readonly face: SurfaceTile;
-  readonly deck: SurfaceTile;
   readonly paving: SurfaceTile;
+  /** Each deck top's tile (#4713). */
+  readonly decks: Record<DeckTile, SurfaceTile>;
 }
 
 /** Where cover b is sampled from, off cover a, so the two never line up (the study's). */
@@ -147,7 +149,12 @@ export function groundTextures(
     maskSpan: [bake.mask.w * COVER_CELL, bake.mask.h * COVER_CELL],
     top: { key: tile("top", bake.top.pixels), scale: bake.top.scale },
     face: { key: tile("face", bake.face.pixels), scale: bake.face.scale },
-    deck: { key: tile("deck", bake.deck.pixels), scale: bake.deck.scale },
     paving: { key: tile("paving", bake.paving.pixels), scale: bake.paving.scale },
+    decks: Object.fromEntries(
+      DECK_TILES.map((kind) => [
+        kind,
+        { key: tile(`deck-${kind}`, bake.decks[kind].pixels), scale: bake.decks[kind].scale },
+      ]),
+    ) as Record<DeckTile, SurfaceTile>,
   };
 }

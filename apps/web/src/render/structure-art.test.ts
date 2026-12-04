@@ -10,6 +10,7 @@ import { FLAT_STRUCTURE, type MapStructure } from "./arena-snapshot.js";
 import {
   DECK_SLAB,
   deckSideLow,
+  descendsFromGround,
   openEdges,
   rampDrawing,
   rampFrame,
@@ -17,14 +18,18 @@ import {
   type Segment,
 } from "./layer-surfaces.js";
 import { bodyUnder } from "./overhang-art.js";
+import { DECK_MATERIALS } from "./texture-pack/materials.js";
 import { elevationOf } from "./render-order.js";
 import {
   DECK_ART,
+  DECK_TOP,
   FADING_TOP_LOOKS,
   SWITCHED_DECK_ART,
   archPassage,
   TRANSITION_ART,
   deckPalette,
+  deckTile,
+  stairLook,
   transitionPalette,
   type DeckFrame,
   type StructurePainter,
@@ -224,6 +229,7 @@ describe("TRANSITION_ART (#3067)", () => {
           arenaPalette({ layerCount: 4, biome: "hall", ascentAct: null }),
           BIOME.hall.transition[look],
         ),
+        stair: stairLook(STRUCTURE, ramp),
       });
       expect(painter.calls.length).toBeGreaterThan(0);
     },
@@ -241,6 +247,7 @@ describe("TRANSITION_ART (#3067)", () => {
         arenaPalette({ layerCount: 4, biome: "hall", ascentAct: null }),
         BIOME.hall.transition.ladder,
       ),
+      stair: stairLook(STRUCTURE, ladderUp),
     });
     const rungs = painter.calls.filter(
       ({ colour }) => colour === BIOME.hall.transition.ladder.step,
@@ -357,5 +364,74 @@ describe("the way under an arch (#3312)", () => {
     // Its south face, where the walk is seen to pass, opens all of x 960–1040.
     const [face] = archPassage(arch.footprint).openings;
     expect(face).toEqual({ from: { x: 1040, y: 1180 }, to: { x: 960, y: 1180 } });
+  });
+});
+
+describe("deck tops and stairs (#4713)", () => {
+  it.each(DECK_LOOKS.map((look) => [look] as const))(
+    "bakes a %s deck's top of a material",
+    (look) => {
+      expect(DECK_MATERIALS).toContain(DECK_TOP[look]);
+    },
+  );
+
+  it("lays planks across a deck's long side and logs along it", () => {
+    expect(deckTile("pier", rect(0, 0, 200, 40))).toBe("plank-turned");
+    expect(deckTile("pier", rect(0, 0, 40, 200))).toBe("plank");
+    expect(deckTile("bridge-log", rect(0, 0, 200, 40))).toBe("log");
+    expect(deckTile("bridge-log", rect(0, 0, 40, 200))).toBe("log-turned");
+    expect(deckTile("rooftop", rect(0, 0, 40, 200))).toBe("roof-tile");
+  });
+
+  const cellar = {
+    from: 0,
+    to: 1,
+    area: rect(100, 100, 40, 60),
+    uphill: "n",
+    look: "stairs",
+    lift: null,
+  } as const;
+
+  it("finds a stair from the ground down to the layer under it descending, and no other", () => {
+    expect(descendsFromGround(STRUCTURE, cellar)).toBe(true);
+    expect(descendsFromGround(STRUCTURE, { ...cellar, from: 1, to: 0 })).toBe(true);
+    expect(descendsFromGround(STRUCTURE, { ...cellar, from: 1, to: 2 })).toBe(false);
+    expect(descendsFromGround(STRUCTURE, { ...cellar, from: 2, to: 3 })).toBe(false);
+  });
+
+  it("draws a stair down as a dark opening, and one up with none", () => {
+    const drawn = (ramp: MapStructure["transitions"][number]): number[] => {
+      const painter = recorder();
+      TRANSITION_ART.stairs(painter, {
+        drawing: rampDrawing(STRUCTURE, ramp),
+        frame: rampFrame(STRUCTURE, ramp),
+        line: 1,
+        palette: transitionPalette(
+          arenaPalette({ layerCount: 4, biome: "hall", ascentAct: null }),
+          BIOME.hall.transition.stairs,
+        ),
+        stair: stairLook(STRUCTURE, ramp),
+      });
+      return painter.calls.map(({ colour }) => colour);
+    };
+    expect(stairLook(STRUCTURE, cellar).mouth).toEqual({
+      left: 100,
+      top: 100,
+      right: 140,
+      bottom: 160,
+    });
+    expect(drawn(cellar)).toContain(0x07080b);
+    if (rampUp === undefined) throw new Error("no ramp");
+    const up = { ...rampUp, look: "stairs" } as const;
+    expect(stairLook(STRUCTURE, up).mouth).toBeNull();
+    expect(drawn(up)).not.toContain(0x07080b);
+  });
+
+  it("makes a stair onto a deck of planks wooden, and one onto stone stone", () => {
+    if (rampUp === undefined || platformDeck === undefined) throw new Error("no ramp");
+    const onto = (look: "pier" | "platform") =>
+      stairLook({ ...STRUCTURE, decks: [{ ...platformDeck, look }] }, rampUp).wood;
+    expect(onto("pier")).toBe(true);
+    expect(onto("platform")).toBe(false);
   });
 });

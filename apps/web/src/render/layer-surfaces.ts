@@ -270,6 +270,54 @@ function deckBeyondSouthSide(structure: MapStructure, box: Box, ramp: Transition
   );
 }
 
+/**
+ * Whether `ramp` goes down out of the ground into the layer under it
+ * (#4713): its head on the ground, its foot below. Such a stair is a hole
+ * in the ground, as its opening over a tunnel is (`openingBoxes`).
+ */
+export function descendsFromGround(
+  structure: Pick<MapStructure, "ground">,
+  ramp: Pick<Transition, "from" | "to">,
+): boolean {
+  const { ground } = structure;
+  return Math.min(ramp.from, ramp.to) === ground - 1 && Math.max(ramp.from, ramp.to) === ground;
+}
+
+/** The deck `ramp` climbs onto at its head (#4713), if it climbs onto one. */
+export function deckAtHead(structure: MapStructure, ramp: Transition): MapDeck | undefined {
+  const uphill = UPHILL[ramp.uphill];
+  const box = boxOf(ramp.area);
+  const head = {
+    x: (box.left + box.right) / 2 + uphill.x * ((box.right - box.left) / 2 + 1),
+    y: (box.top + box.bottom) / 2 + uphill.y * ((box.bottom - box.top) / 2 + 1),
+  };
+  const upper = Math.max(ramp.from, ramp.to);
+  return structure.decks.find(
+    (deck) => deck.layer === upper && pointInPolygon(head, shapeOutline(deck.footprint)),
+  );
+}
+
+/**
+ * The ground's opening a stair down out of it draws in (#4713): its
+ * area's box, grown to each pit it comes down in, as `openingBoxes`
+ * opens the pit with the stair in it.
+ */
+export function stairMouthBox(structure: MapStructure, ramp: Transition): Box {
+  const area = boxOf(ramp.area);
+  return structure.pits
+    .map(({ footprint }) => boxOf(footprint))
+    .filter((pit) => !boxEmpty(boxAnd(pit, area)))
+    .reduce(
+      (mouth, pit) => ({
+        left: Math.min(mouth.left, pit.left),
+        top: Math.min(mouth.top, pit.top),
+        right: Math.max(mouth.right, pit.right),
+        bottom: Math.max(mouth.bottom, pit.bottom),
+      }),
+      area,
+    );
+}
+
 /** The slope, south side face and uphill chevrons of `ramp`. */
 export function rampDrawing(structure: MapStructure, ramp: Transition): RampDrawing {
   const uphill = UPHILL[ramp.uphill];
@@ -751,12 +799,9 @@ function boxEmpty(box: Box): boolean {
  * opens none, and a stair in a pit is already open with it.
  */
 function openingBoxes(structure: MapStructure, tunnel: MapStructure["tunnels"][number]): Box[] {
-  const { ground } = structure;
   const box = boxOf(tunnel.footprint);
   const cover = tunnelCoverBox(structure, tunnel);
-  const stairs = structure.transitions.filter(
-    ({ from, to }) => Math.min(from, to) === ground - 1 && Math.max(from, to) === ground,
-  );
+  const stairs = structure.transitions.filter((ramp) => descendsFromGround(structure, ramp));
   const cuts = [...structure.pits, ...stairs.map(({ area }) => ({ footprint: area }))].flatMap(
     ({ footprint }) => {
       const open = boxOf(footprint);
