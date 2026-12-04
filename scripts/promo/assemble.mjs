@@ -1,10 +1,9 @@
 #!/usr/bin/env node
 /**
  * `pnpm run promo:assemble` — cut the captures of `promo:capture` into the
- * trailer (#3811, #4627): about 54 s, one file per aspect ratio, in `out/promo/`:
+ * trailer (#3811, #4742): about 44 s, 16:9, in `out/promo/`:
  *
  *   vibewars-trailer-16x9.mp4   1920x1080
- *   vibewars-trailer-9x16.mp4   1080x1920, the middle of each frame
  *
  * Not part of CI. Needs ffmpeg and ffprobe (the devenv has them). Captions
  * are `captions.json`, the shots `storyboard.md`. The music is one song,
@@ -26,7 +25,6 @@ import {
   fightPlan,
   musicParts,
   musicPlan,
-  portraitX,
   wrap,
 } from "./plan.mjs";
 
@@ -140,16 +138,12 @@ function drawLine({ file, text, size, y, color, border = 0, enable, alpha }) {
 /**
  * One piece of the timeline, rendered to its own file at `width`x`height`.
  *
- * @param {{ src: string, from: number, to: number, speed: number, zoom?: number, fadeIn?: number, focus?: number }} cut  `fadeIn`: seconds up from black; `focus`: where across the frame (0-1) a 9:16 crop is centred, the middle if absent
+ * @param {{ src: string, from: number, to: number, speed: number, zoom?: number, fadeIn?: number }} cut  `fadeIn`: seconds up from black
  * @param {number} width
  * @param {number} height
  * @param {string} file
  */
 function renderCut(cut, width, height, file) {
-  const portrait = height > width;
-  // 9:16 takes the middle of the 16:9 frame, where the camera keeps the action,
-  // or a menu's moving part off-centre (`focus`).
-  const crop = portrait ? `crop=ih*9/16:ih:x=${portraitX(cut.focus ?? 0.5)},` : "";
   // A zoom is a centre crop of the frame (the camera keeps the hero there).
   const zoom = cut.zoom === undefined ? "" : `crop=iw/${String(cut.zoom)}:ih/${String(cut.zoom)},`;
   execFileSync("ffmpeg", [
@@ -163,7 +157,7 @@ function renderCut(cut, width, height, file) {
     "-i",
     cut.src,
     "-vf",
-    `${crop}${zoom}scale=${String(width)}:${String(height)},setpts=${String(1 / cut.speed)}*PTS,framerate=fps=${String(FPS)}${cut.fadeIn === undefined ? "" : `,fade=t=in:d=${String(cut.fadeIn)}`}`,
+    `${zoom}scale=${String(width)}:${String(height)},setpts=${String(1 / cut.speed)}*PTS,framerate=fps=${String(FPS)}${cut.fadeIn === undefined ? "" : `,fade=t=in:d=${String(cut.fadeIn)}`}`,
     "-an",
     "-c:v",
     "libx264",
@@ -281,7 +275,7 @@ function renderCold(length, width, height, file, dir) {
  * timeline, which sets the music's level, and the length the cut runs.
  */
 function timeline() {
-  /** @type {({ scene: string, src: string, from: number, to: number, speed: number, zoom?: number, fadeIn?: number, focus?: number } | { scene: string, card: string[], length: number })[]} */
+  /** @type {({ scene: string, src: string, from: number, to: number, speed: number, zoom?: number, fadeIn?: number } | { scene: string, card: string[], length: number })[]} */
   const pieces = [{ scene: "cold", card: COLD, length: 5 }];
 
   // The builders in action, from their first move; the build fades up from black.
@@ -301,8 +295,6 @@ function timeline() {
     from: team - 0.3,
     to: team + 3.7,
     speed: 1,
-    // The slots are on the left of the page, the roster on the right.
-    focus: 0.33,
   });
 
   // The lone run, the clash, and the interrupt, from one fight.
@@ -340,8 +332,6 @@ function timeline() {
     from: climb,
     to: climb + 5,
     speed: 1,
-    // The list runs down the left of the page, beside the rail.
-    focus: 0.18,
   });
   pieces.push({ scene: "end", card: END, length: 10 });
   let length = 0;
@@ -573,7 +563,6 @@ for (const id of CAPTIONED) {
 const bed = songBed(plan);
 try {
   assemble(plan, 1920, 1080, "vibewars-trailer-16x9.mp4", bed);
-  assemble(plan, 1080, 1920, "vibewars-trailer-9x16.mp4", bed);
 } finally {
   fs.rmSync(path.dirname(bed), { recursive: true, force: true });
 }

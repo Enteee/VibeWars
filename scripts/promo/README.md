@@ -1,8 +1,8 @@
 # The promo video (#3811)
 
-A trailer of some 50 s, 16:9 and 9:16, cut from captures of the game itself. CI
-builds them (`trailer.yml`). The cuts are **release assets**, never committed (`out/promo/` is
-ignored): `vibewars-trailer-16x9.mp4` and `vibewars-trailer-9x16.mp4`.
+A trailer of some 50 s, 16:9, cut from captures of the game itself. CI
+builds it (`trailer.yml`). The cut is a **release asset**, never committed (`out/promo/` is
+ignored): `vibewars-trailer-16x9.mp4`.
 
 ## Re-shoot
 

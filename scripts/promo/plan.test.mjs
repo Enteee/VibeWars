@@ -20,7 +20,6 @@ import {
   lagOf,
   musicParts,
   musicPlan,
-  portraitX,
   songStart,
   wrap,
 } from "./plan.mjs";
@@ -84,12 +83,6 @@ describe("fightPlan (#4627)", () => {
 
   it("counts a slow cut at its slowed length", () => {
     expect(cutSeconds({ scene: "fight", from: 0, to: 1, speed: 0.5 })).toBe(2);
-  });
-});
-
-describe("portrait crop (#4627)", () => {
-  it("centres on the focus and clamps to the frame", () => {
-    expect(portraitX(0.33)).toBe("'max(0,min(iw-ow,iw*0.33-ow/2))'");
   });
 });
 

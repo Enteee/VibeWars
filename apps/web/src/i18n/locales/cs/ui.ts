@@ -626,7 +626,6 @@ export default {
   "help.trailerDownload": "Stáhnout",
   "help.trailerInfo": "{seconds} s, asi {mb} MB",
   "help.trailerOffline": "Trailer potřebuje připojení k internetu.",
-  "help.trailerVertical": "Verze pro telefon (na výšku)",
   "help.version": "VibeWars {release} · build {build}",
 
   "hud.altarPointOurs": "Bod z oltáře!",

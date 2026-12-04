@@ -6,10 +6,8 @@ at its event (`window.__capture`), never after a fixed sleep. Bots are
 random, so each map scene retries on its event and fails loudly after its
 tries.
 
-All cuts: 16x9 and the 9x16 centre crop. On a map the camera follows the
-player, so the action is at the centre. The editor's attributes and skill
-bar sit in the middle of its page; the team and Matches shots move the
-9x16 crop onto their slots and list (`focus` in `timeline()`).
+All cuts: 16x9. On a map the camera follows the player, so the action is at
+the centre.
 
 The builder, team and Matches scenes are frame-stepped from their first
 recorded frame (#4006), like the map scenes: a busy host cannot stretch

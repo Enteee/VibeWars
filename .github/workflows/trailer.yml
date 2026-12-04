@@ -81,22 +81,24 @@ jobs:
       - name: Assemble the cuts
         run: devenv shell -- pnpm run promo:assemble
 
-      - name: Check both cuts exist
+      - name: Check the cut exists
         run: |
-          for f in out/promo/vibewars-trailer-16x9.mp4 out/promo/vibewars-trailer-9x16.mp4; do
-            if [ ! -s "$f" ]; then
-              echo "::error::$f is missing or empty"
-              exit 1
-            fi
-            ls -l "$f"
-          done
+          f=out/promo/vibewars-trailer-16x9.mp4
+          if [ ! -s "$f" ]; then
+            echo "::error::$f is missing or empty"
+            exit 1
+          fi
+          ls -l "$f"
+
+      - name: Log the cut's loudness
+        run: |
+          devenv shell -- ffmpeg -hide_banner -nostats -i out/promo/vibewars-trailer-16x9.mp4 \
+            -af ebur128=peak=true -f null - 2>&1 | sed -n '/Summary:/,$p'
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: trailer
-          path: |
-            out/promo/vibewars-trailer-16x9.mp4
-            out/promo/vibewars-trailer-9x16.mp4
+          path: out/promo/vibewars-trailer-16x9.mp4
           if-no-files-found: error
           retention-days: ${{ inputs.dry_run && 3 || 1 }}
 
@@ -125,10 +127,8 @@ jobs:
             exit 1
           fi
           gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber \
-            "$DIR/vibewars-trailer-16x9.mp4" "$DIR/vibewars-trailer-9x16.mp4"
+            "$DIR/vibewars-trailer-16x9.mp4"
           {
-            echo "### Trailer cuts attached to $TAG"
-            for cut in 16x9 9x16; do
-              echo "- https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/vibewars-trailer-$cut.mp4"
-            done
+            echo "### Trailer attached to $TAG"
+            echo "- https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/vibewars-trailer-16x9.mp4"
           } >> "$GITHUB_STEP_SUMMARY"

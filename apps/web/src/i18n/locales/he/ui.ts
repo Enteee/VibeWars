@@ -604,7 +604,6 @@ export default {
   "help.trailerDownload": "הורדה",
   "help.trailerInfo": "{seconds} שנ׳, כ-{mb} MB",
   "help.trailerOffline": "הטריילר דורש חיבור לאינטרנט.",
-  "help.trailerVertical": "גרסה לטלפון (אנכית)",
   "help.version": "VibeWars {release} · בנייה {build}",
 
   "hud.altarPointOurs": "נקודת מזבח!",

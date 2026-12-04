@@ -576,7 +576,6 @@ export default {
   "help.trailerDownload": "İndir",
   "help.trailerInfo": "{seconds} sn, yaklaşık {mb} MB",
   "help.trailerOffline": "Fragman için internet bağlantısı gerekir.",
-  "help.trailerVertical": "Telefon sürümü (dikey)",
   "help.version": "VibeWars {release} · yapı {build}",
 
   "hud.altarPointOurs": "Sunak puanı!",

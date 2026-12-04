@@ -576,7 +576,6 @@ export default {
   "help.trailerDownload": "Downloaden",
   "help.trailerInfo": "{seconds} s, ongeveer {mb} MB",
   "help.trailerOffline": "De trailer heeft een internetverbinding nodig.",
-  "help.trailerVertical": "Telefoonversie (staand)",
   "help.version": "VibeWars {release} · build {build}",
 
   "hud.altarPointOurs": "Altaarpunt!",

@@ -609,7 +609,6 @@ export default {
   "help.trailerDownload": "Preuzmi",
   "help.trailerInfo": "{seconds} s, oko {mb} MB",
   "help.trailerOffline": "Traileru je potrebna internetska veza.",
-  "help.trailerVertical": "Verzija za mobitel (okomita)",
   "help.version": "VibeWars {release} · verzija {build}",
 
   "hud.altarPointOurs": "Bod na oltaru!",

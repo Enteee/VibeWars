@@ -529,7 +529,6 @@ export default {
   "help.trailerDownload": "Tải xuống",
   "help.trailerInfo": "{seconds} giây, khoảng {mb} MB",
   "help.trailerOffline": "Trailer cần kết nối internet.",
-  "help.trailerVertical": "Bản cho điện thoại (dọc)",
   "help.version": "VibeWars {release} · build {build}",
 
   "hud.altarPointOurs": "Điểm tế đàn!",
