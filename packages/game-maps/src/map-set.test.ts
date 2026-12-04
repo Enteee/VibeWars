@@ -41,6 +41,7 @@ import {
   MAX_OUTLINE_NAV_POINTS,
   MAX_OUTLINE_POINTS,
   OUTSIDE_KINDS,
+  WALL_DECOR_KINDS,
   mapDataSchema,
   validateMapData,
   type MapData,
@@ -1164,6 +1165,104 @@ describe("Tutorial Canyon playthrough (#4665)", () => {
   });
 });
 
+describe("Scarred Earth playthrough (#4673)", () => {
+  const scarred = loadMap("scarred-earth");
+  const shut = { ...scarred, walls: [...scarred.walls, ...scarred.gates.map(({ wall }) => wall)] };
+  const firstSpawns = [0, 1].map((team) => {
+    const spawn = scarred.spawnPoints.find((point) => point.team === team);
+    if (spawn === undefined) throw new Error(`no spawn for team ${String(team)}`);
+    return spawn;
+  });
+  const mirrored = ({ x, y }: Vec2): Vec2 => ({ x: scarred.width - x, y });
+
+  /** How far `point` stands outside `shape`: 0 inside it. */
+  const clearance = (point: Vec2, shape: Parameters<typeof wallToSegments>[0]): number =>
+    pointInShape(point, shape)
+      ? 0
+      : Math.min(...wallToSegments(shape).map((edge) => distancePointToSegment(point, edge)));
+
+  /** Every capture point and lever, each a place a player walks to, gates open or shut. */
+  const places = [
+    ...scarred.objectives.flatMap((objective) =>
+      objective.kind === "capture-point"
+        ? [
+            [
+              `the capture point at ${JSON.stringify(objective.position)}`,
+              objective.position,
+              objective.layer,
+            ] as const,
+          ]
+        : [],
+    ),
+    ...(scarred.switches ?? []).map(({ id, position, layer }) => [id, position, layer] as const),
+  ];
+
+  it.each(places)("lets both teams walk onto %s, the gates open or shut", (_, to, layer) => {
+    for (const finder of [layeredFinder(scarred, RADIUS), layeredFinder(shut, RADIUS)]) {
+      for (const spawn of firstSpawns) {
+        const route = finder.find(spawn.position, spawn.layer, to, layer);
+        expect(route, `team ${String(spawn.team)}`).toBeDefined();
+        expect(route?.at(-1)).toMatchObject({ ...to, layer });
+      }
+    }
+  });
+
+  // Cinders lay half in the sunken trenches, half on a stair's treads and half
+  // out on the rock rim; each now lies wholly on the ground around it.
+  it("lays every floor prop clear of the trenches, the stairs and the rock rim", () => {
+    if (scarred.bounds.kind !== "outline") throw new Error("scarred-earth has no outline");
+    const ground = { kind: "polygon", points: scarred.bounds.outline } as const;
+    const sunk = [
+      ...scarred.tunnels.map(({ footprint }) => footprint),
+      ...scarred.transitions.map(({ area }) => area),
+    ];
+    const floor = scarred.decor.filter(
+      (prop) => prop.layer === scarred.groundLayer && !WALL_DECOR_KINDS.includes(prop.kind),
+    );
+    expect(floor.length).toBeGreaterThan(0);
+    for (const prop of floor) {
+      for (const shape of sunk)
+        expect(clearance(prop.at, shape), prop.id).toBeGreaterThanOrEqual(30);
+      expect(pointInShape(prop.at, ground), prop.id).toBe(true);
+      expect(
+        Math.min(...wallToSegments(ground).map((edge) => distancePointToSegment(prop.at, edge))),
+        prop.id,
+      ).toBeGreaterThanOrEqual(60);
+    }
+  });
+
+  // brazier-4 lit the east side of the north trench and left the west dark;
+  // the map is mirrored east to west, so its fires are too.
+  it("burns each fire across the map from a twin, so neither side is darker", () => {
+    const fires = (scarred.lighting?.lights ?? []).filter(({ id }) =>
+      ["torch-", "fire-", "brazier-"].some((prefix) => id.startsWith(prefix)),
+    );
+    for (const fire of fires) {
+      const twin = mirrored(fire.position);
+      const match = fires.find(
+        (other) => other.layer === fire.layer && Vec.distance(other.position, twin) <= 1,
+      );
+      expect(match, fire.id).toBeDefined();
+    }
+  });
+
+  it("lights each team's camp with a fire, not only the shrine's", () => {
+    const fires = (scarred.lighting?.lights ?? []).filter(({ id }) => id.startsWith("brazier-"));
+    for (const team of [0, 1]) {
+      const lit = scarred.spawnPoints.some(
+        (spawn) =>
+          spawn.team === team &&
+          fires.some(
+            (fire) =>
+              fire.layer === spawn.layer &&
+              Vec.distance(fire.position, spawn.position) <= fire.radius,
+          ),
+      );
+      expect(lit, `team ${String(team)}`).toBe(true);
+    }
+  });
+});
+
 describe("Crossroads playthrough (#4666)", () => {
   const crossroads = loadMap("arena-crossroads");
   const shut = {
@@ -1297,6 +1396,74 @@ describe("Warden's Gallery playthrough (#4669)", () => {
   it("hangs its banner as cloth, not a canopy of leaves indoors", () => {
     const banner = gallery.overhangs.find(({ id }) => id === "hanging-banner");
     expect(banner?.look).toBe("awning");
+  });
+});
+
+describe("Threefold Keep playthrough (#4671)", () => {
+  const keep = loadMap("threefold-keep");
+  const shut = { ...keep, walls: [...keep.walls, ...keep.gates.map(({ wall }) => wall)] };
+  const open = layeredFinder(keep, RADIUS);
+  const firstSpawns = [0, 1, 2].map((team) => {
+    const spawn = keep.spawnPoints.find((point) => point.team === team);
+    if (spawn === undefined) throw new Error(`no spawn for team ${String(team)}`);
+    return spawn;
+  });
+
+  /** A point on every deck and lever, each a place a player walks to, gates open or shut. */
+  const places = [
+    ["the north wall walk", { x: 2500, y: 1050 }, 2],
+    ["the south-east wall walk", { x: 3496, y: 2775 }, 2],
+    ["the south-west wall walk", { x: 1504, y: 2775 }, 2],
+    ["the hill", { x: 2400, y: 1640 }, 2],
+    ["the tower's top, the altar", { x: 2500, y: 2200 }, 3],
+    ...(keep.switches ?? []).map(({ id, position, layer }) => [id, position, layer] as const),
+  ] as const;
+
+  it.each(places)("lets every team walk onto %s, the gates open or shut", (_, to, layer) => {
+    for (const finder of [open, layeredFinder(shut, RADIUS)]) {
+      for (const spawn of firstSpawns) {
+        const route = finder.find(spawn.position, spawn.layer, to, layer);
+        expect(route, `team ${String(spawn.team)}`).toBeDefined();
+        expect(route?.at(-1)).toMatchObject({ ...to, layer });
+      }
+    }
+  });
+
+  it.each(keep.tunnels.map(({ id, footprint }) => [id, footprint] as const))(
+    "lets every team walk through %s with the gates open",
+    (_, footprint) => {
+      const middle = {
+        x: footprint.x + footprint.width / 2,
+        y: footprint.y + footprint.height / 2,
+      };
+      for (const spawn of firstSpawns) {
+        const route = open.find(spawn.position, spawn.layer, middle, 0);
+        expect(route, `team ${String(spawn.team)}`).toBeDefined();
+        expect(route?.at(-1)).toMatchObject({ ...middle, layer: 0 });
+      }
+    },
+  );
+
+  // The hill's three plank arms bridge the court to the wall walks; a prop
+  // on the court beneath one was drawn under the planks, clipped at their edge.
+  it("hides no prop under the hill's bridge arms", () => {
+    const hill = keep.decks.find(({ id }) => id === "hill");
+    if (hill === undefined) throw new Error("threefold-keep has no hill");
+    const under = keep.decor.filter(
+      (prop) => prop.layer < hill.layer && pointInShape(prop.at, hill.footprint),
+    );
+    expect(under.map(({ id }) => id)).toEqual([]);
+  });
+
+  it("hangs no wall piece but on its own deck's wall, none under another deck", () => {
+    const hung = keep.decor.filter(({ kind }) => WALL_DECOR_KINDS.includes(kind));
+    expect(hung.length).toBeGreaterThan(0);
+    for (const prop of hung) {
+      const over = keep.decks.filter(
+        (deck) => deck.layer > prop.layer && pointInShape(prop.at, deck.footprint),
+      );
+      expect(over.length, prop.id).toBeLessThanOrEqual(1);
+    }
   });
 });
 

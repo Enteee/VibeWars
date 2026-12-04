@@ -4415,7 +4415,7 @@
       "kind": "fallen-masonry",
       "at": {
         "x": 1728,
-        "y": 1886
+        "y": 1990
       },
       "layer": 1,
       "rotation": 343,
@@ -4642,8 +4642,8 @@
       "id": "rubble-heap-3",
       "kind": "rubble-heap",
       "at": {
-        "x": 3176,
-        "y": 1932
+        "x": 3240,
+        "y": 2010
       },
       "layer": 1,
       "rotation": 297,
@@ -4738,8 +4738,8 @@
       "id": "torch-bracket-unlit-1",
       "kind": "torch-bracket-unlit",
       "at": {
-        "x": 3396,
-        "y": 1683
+        "x": 3169,
+        "y": 1511
       },
       "layer": 1,
       "rotation": 0,
