@@ -414,15 +414,22 @@ function reach(self: Participant, bar: RuleContext["bar"]): number {
  * chose from this one, so a hit traded or a foe's step does not turn it
  * round: see `keptWard` and `committed`.
  */
-function coverSpot({ self, allies, foes, foeCentroid, cursor }: RuleContext): Spot | undefined {
+function coverSpot({
+  self,
+  allies,
+  foes,
+  foeCentroid,
+  cursor,
+  roleOf,
+}: RuleContext): Spot | undefined {
   if (foeCentroid === undefined || foes.length === 0) {
     return undefined;
   }
-  const ward = keptWard(
-    cursor.wardId,
-    allies.filter((ally) => ally.id !== self.id),
-    foeCentroid,
-  );
+  const others = allies.filter((ally) => ally.id !== self.id);
+  // Among healers alone, none covers another: `close-in` takes them in (#4700).
+  const ward = others.some((ally) => roleOf(ally) !== "healer")
+    ? keptWard(cursor.wardId, others, foeCentroid)
+    : undefined;
   if (ward?.id !== cursor.wardId) {
     cursor.wardId = ward?.id;
     cursor.coverSpot = undefined;

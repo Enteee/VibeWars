@@ -94,6 +94,7 @@ const fight: BotRule = {
     foes,
     allies,
     role,
+    roleOf,
     spikeHold,
     targetId,
     targetFixed,
@@ -136,7 +137,10 @@ const fight: BotRule = {
     const holding = holdsGround(self.combatant);
     // A healer with an ally to cover fights from the post `position` keeps
     // it on, never walking in: a step in, a step back is the dance of #2615.
-    const covering = role === "healer" && allies.some((ally) => ally.id !== self.id);
+    // Fellow healers alone are no one to cover: a side of healers would
+    // stand off its foes till the clock ran out (#4700).
+    const covering =
+      role === "healer" && allies.some((ally) => ally.id !== self.id && roleOf(ally) !== "healer");
     const surroundings: Surroundings = new Map(context.participants.map((body) => [body.id, body]));
     const worthUsing = (held: Skill): boolean => {
       const on = held.target === "self" ? self.combatant : foe;
