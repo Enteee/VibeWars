@@ -11127,7 +11127,7 @@ export class MatchSimulation {
     this.#placeAt(
       record,
       hasLineOfSight(target.position, beside, this.#blockersOn(target.layer)) &&
-        isStandable(this.#graphOn(target.layer), beside)
+        this.#isOnLayer(beside, target.layer)
         ? beside
         : target.position,
     );
