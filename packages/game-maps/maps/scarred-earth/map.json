@@ -3143,7 +3143,7 @@
       "id": "brazier-2",
       "kind": "brazier",
       "at": {
-        "x": 2656,
+        "x": 2700,
         "y": 439
       },
       "layer": 1,
@@ -3167,8 +3167,8 @@
       "id": "brazier-4",
       "kind": "brazier",
       "at": {
-        "x": 3318,
-        "y": 1083
+        "x": 3300,
+        "y": 910
       },
       "layer": 1,
       "rotation": 0,
@@ -3192,7 +3192,7 @@
       "kind": "cinders",
       "at": {
         "x": 2001,
-        "y": 1005
+        "y": 905
       },
       "layer": 1,
       "rotation": 213,
@@ -3203,8 +3203,8 @@
       "id": "cinders-3",
       "kind": "cinders",
       "at": {
-        "x": 4364,
-        "y": 300
+        "x": 4303,
+        "y": 341
       },
       "layer": 1,
       "rotation": 139,
@@ -3228,7 +3228,7 @@
       "kind": "cinders",
       "at": {
         "x": 3222,
-        "y": 1110
+        "y": 1135
       },
       "layer": 1,
       "rotation": 286,
@@ -3239,8 +3239,8 @@
       "id": "cinders-6",
       "kind": "cinders",
       "at": {
-        "x": 4643,
-        "y": 2388
+        "x": 4552,
+        "y": 2341
       },
       "layer": 1,
       "rotation": 23,
@@ -3252,7 +3252,7 @@
       "kind": "cinders",
       "at": {
         "x": 3482,
-        "y": 1760
+        "y": 1890
       },
       "layer": 1,
       "rotation": 14,
@@ -3264,7 +3264,7 @@
       "kind": "cinders",
       "at": {
         "x": 3834,
-        "y": 1031
+        "y": 905
       },
       "layer": 1,
       "rotation": 92,
@@ -3336,7 +3336,7 @@
       "kind": "cinders",
       "at": {
         "x": 2227,
-        "y": 1100
+        "y": 1135
       },
       "layer": 1,
       "rotation": 217,
@@ -3360,7 +3360,7 @@
       "kind": "cinders",
       "at": {
         "x": 2970,
-        "y": 2427
+        "y": 2480
       },
       "layer": 1,
       "rotation": 316,
@@ -3372,7 +3372,7 @@
       "kind": "cinders",
       "at": {
         "x": 2623,
-        "y": 1711
+        "y": 1660
       },
       "layer": 1,
       "rotation": 234,
@@ -3407,8 +3407,8 @@
       "id": "cinders-20",
       "kind": "cinders",
       "at": {
-        "x": 3717,
-        "y": 2385
+        "x": 3770,
+        "y": 2400
       },
       "layer": 1,
       "rotation": 321,
@@ -3551,8 +3551,8 @@
       "id": "cinders-32",
       "kind": "cinders",
       "at": {
-        "x": 2398,
-        "y": 211
+        "x": 2407,
+        "y": 245
       },
       "layer": 1,
       "rotation": 219,
@@ -3611,8 +3611,8 @@
       "id": "cinders-37",
       "kind": "cinders",
       "at": {
-        "x": 3491,
-        "y": 2608
+        "x": 3456,
+        "y": 2555
       },
       "layer": 1,
       "rotation": 306,
@@ -3623,8 +3623,8 @@
       "id": "cinders-38",
       "kind": "cinders",
       "at": {
-        "x": 2898,
-        "y": 2636
+        "x": 2889,
+        "y": 2578
       },
       "layer": 1,
       "rotation": 272,
@@ -3648,7 +3648,7 @@
       "kind": "cinders",
       "at": {
         "x": 3017,
-        "y": 957
+        "y": 900
       },
       "layer": 1,
       "rotation": 306,
@@ -4050,6 +4050,66 @@
       "rotation": 0,
       "scale": 1.24,
       "variant": 1
+    },
+    {
+      "id": "brazier-5",
+      "kind": "brazier",
+      "at": {
+        "x": 2928,
+        "y": 2586
+      },
+      "layer": 1,
+      "rotation": 0,
+      "scale": 1,
+      "variant": 1
+    },
+    {
+      "id": "brazier-6",
+      "kind": "brazier",
+      "at": {
+        "x": 2433,
+        "y": 1982
+      },
+      "layer": 1,
+      "rotation": 0,
+      "scale": 1,
+      "variant": 1
+    },
+    {
+      "id": "brazier-7",
+      "kind": "brazier",
+      "at": {
+        "x": 2100,
+        "y": 910
+      },
+      "layer": 1,
+      "rotation": 0,
+      "scale": 1,
+      "variant": 1
+    },
+    {
+      "id": "brazier-8",
+      "kind": "brazier",
+      "at": {
+        "x": 905,
+        "y": 1405
+      },
+      "layer": 1,
+      "rotation": 0,
+      "scale": 1,
+      "variant": 1
+    },
+    {
+      "id": "brazier-9",
+      "kind": "brazier",
+      "at": {
+        "x": 4495,
+        "y": 1405
+      },
+      "layer": 1,
+      "rotation": 0,
+      "scale": 1,
+      "variant": 1
     }
   ],
   "gates": [
@@ -4241,7 +4301,7 @@
       {
         "id": "brazier-great-deck",
         "position": {
-          "x": 2600,
+          "x": 2700,
           "y": 1338
         },
         "layer": 3,
@@ -4409,7 +4469,7 @@
       {
         "id": "brazier-decor-2",
         "position": {
-          "x": 2656,
+          "x": 2700,
           "y": 423
         },
         "layer": 1,
@@ -4433,11 +4493,71 @@
       {
         "id": "brazier-decor-4",
         "position": {
-          "x": 3318,
-          "y": 1067
+          "x": 3300,
+          "y": 894
         },
         "layer": 1,
         "radius": 140,
+        "colour": 16752704,
+        "intensity": 0.85,
+        "flicker": 0.3
+      },
+      {
+        "id": "brazier-decor-5",
+        "position": {
+          "x": 2928,
+          "y": 2570
+        },
+        "layer": 1,
+        "radius": 140,
+        "colour": 16752704,
+        "intensity": 0.85,
+        "flicker": 0.3
+      },
+      {
+        "id": "brazier-decor-6",
+        "position": {
+          "x": 2433,
+          "y": 1966
+        },
+        "layer": 1,
+        "radius": 140,
+        "colour": 16752704,
+        "intensity": 0.85,
+        "flicker": 0.3
+      },
+      {
+        "id": "brazier-decor-7",
+        "position": {
+          "x": 2100,
+          "y": 894
+        },
+        "layer": 1,
+        "radius": 140,
+        "colour": 16752704,
+        "intensity": 0.85,
+        "flicker": 0.3
+      },
+      {
+        "id": "brazier-decor-8",
+        "position": {
+          "x": 905,
+          "y": 1389
+        },
+        "layer": 1,
+        "radius": 320,
+        "colour": 16752704,
+        "intensity": 0.85,
+        "flicker": 0.3
+      },
+      {
+        "id": "brazier-decor-9",
+        "position": {
+          "x": 4495,
+          "y": 1389
+        },
+        "layer": 1,
+        "radius": 320,
         "colour": 16752704,
         "intensity": 0.85,
         "flicker": 0.3
