@@ -1,4 +1,5 @@
 import {
+  BUNDLE_REACH_UNITS,
   LONG_BOW_RANGE,
   NAV_COPY_TOLERANCE,
   navCopy,
@@ -15,6 +16,9 @@ import {
   type Segment,
   type Vec2,
 } from "@vibewars/game-core";
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -38,6 +42,7 @@ import {
   MAX_OUTLINE_POINTS,
   OUTSIDE_KINDS,
   mapDataSchema,
+  validateMapData,
   type MapData,
 } from "./schema.js";
 
@@ -99,6 +104,76 @@ const turned = (map: MapData, point: Vec2): Vec2 => ({
 /** Whether an objective stands in a three-team map's third base (#2700). */
 const ofThirdBase = (objective: MapData["objectives"][number]): boolean =>
   ("team" in objective && objective.team === 2) || ("base" in objective && objective.base === 2);
+
+/** Every map in `dir` beside `maps/`, the tutorial's or training's, which `loadAllMaps` leaves out. */
+const mapsIn = (dir: string): MapData[] => {
+  const root = fileURLToPath(new URL(`../${dir}/`, import.meta.url));
+  return readdirSync(root, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) =>
+      validateMapData(JSON.parse(readFileSync(join(root, entry.name, "map.json"), "utf8"))),
+    );
+};
+
+/** `map` as loaded: every gate shut, every breakable standing. */
+const asLoaded = (map: MapData): MapData => ({
+  ...map,
+  walls: [
+    ...map.walls,
+    ...map.gates.map(({ wall }) => wall),
+    ...(map.breakables ?? []).map(({ wall }) => wall),
+  ],
+});
+
+/**
+ * Whether a body of `team` must reach `objective` for its match (#4663): its
+ * own shrine, the foe's Guild Lord, where its own flag starts, and every
+ * shared objective and relic. A ghost's start and a guard it need not.
+ */
+const mustReach = (objective: MapData["objectives"][number], team: number): boolean => {
+  switch (objective.kind) {
+    case "resurrection-shrine":
+    case "flag-spawn":
+      return objective.team === team;
+    case "guild-lord":
+      return objective.team !== team;
+    case "ghost-spawn":
+    case "guard":
+    case "start-line":
+      return false;
+    default:
+      return true;
+  }
+};
+
+/** Where round an objective a body may stand to reach it: its centre, then two rings inside reach. */
+const REACH_SPOTS: readonly Vec2[] = [
+  { x: 0, y: 0 },
+  ...[0.5, 0.9].flatMap((fraction) =>
+    Array.from({ length: 16 }, (_, index) => ({
+      x: Math.cos((index * Math.PI) / 8) * fraction * BUNDLE_REACH_UNITS,
+      y: Math.sin((index * Math.PI) / 8) * fraction * BUNDLE_REACH_UNITS,
+    })),
+  ),
+];
+
+/**
+ * Every objective of `map` some spawn of its cannot walk into reach of, on
+ * the objective's layer, with `walled`'s walls (#4663).
+ */
+const unreached = (map: MapData, walled: MapData): string[] => {
+  const finder = layeredFinder(walled, RADIUS);
+  return map.spawnPoints.flatMap((spawn) => {
+    const reachable = finder.reachableFrom(spawn.position, spawn.layer);
+    return map.objectives.flatMap((objective) =>
+      objective.kind === "start-line" ||
+      !mustReach(objective, spawn.team) ||
+      REACH_SPOTS.some((spot) => reachable.has(Vec.add(objective.position, spot), objective.layer))
+        ? []
+        : [`${JSON.stringify(spawn.position)} to ${JSON.stringify(objective)}`],
+    );
+  });
+};
 
 const near = (a: Vec2, b: Vec2): boolean => Vec.distance(a, b) <= TOLERANCE;
 
@@ -177,6 +252,10 @@ describe.each(MAPS.map((map) => [map.id, map] as const))("%s (#444)", (_, map) =
         }
       }
     }
+  });
+
+  it("lets every spawn walk into reach of every objective it needs, every gate shut (#4663)", () => {
+    expect(unreached(map, asLoaded(map))).toEqual([]);
   });
 
   it("lands a body off every drop-off clear of every wall below but the cliff it drops down (#3688)", () => {
@@ -272,6 +351,27 @@ describe.each(MAPS.map((map) => [map.id, map] as const))("%s (#444)", (_, map) =
     },
   );
 });
+
+describe.each([...mapsIn("tutorial"), ...mapsIn("training")].map((map) => [map.id, map] as const))(
+  "%s, outside the arena set (#4663)",
+  (_, map) => {
+    it("lets every spawn walk to every other", () => {
+      const finder = layeredFinder(map, RADIUS);
+      for (const from of map.spawnPoints) {
+        for (const to of map.spawnPoints) {
+          expect(
+            finder.find(from.position, from.layer, to.position, to.layer),
+            `${JSON.stringify(from.position)} to ${JSON.stringify(to.position)}`,
+          ).toBeDefined();
+        }
+      }
+    });
+
+    it("lets every spawn walk into reach of every objective it needs, every gate shut", () => {
+      expect(unreached(map, asLoaded(map))).toEqual([]);
+    });
+  },
+);
 
 describe("the arena set (#444)", () => {
   it("is the two mode arenas of #2550, three of #444 (#2547 took the rest), the guild hall (#1222), Broken Tower (#2551), The Courtyard (#2552), Scarred Earth (#2551), the medium arenas Sandstone Steps and Frozen Crossing (#2604), Ashen Courtyard and Moss Vale (#2605) and the large Canthan Terraces and Sunken Bastion (#2607), Shiverpeak Pass and Elonian Plateau (#2609)", () => {
