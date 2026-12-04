@@ -7487,8 +7487,18 @@ button.skill-group-header > .skill-group-rank {
   font-size: 0.75rem;
 }
 
+/* The label never wraps (#4735): zh 目标 broke between its characters.
+   A long value wraps instead, under itself, at the end side. */
 .tip-stat-label {
+  flex: none;
+  white-space: nowrap;
   color: var(--ink-dim);
+}
+
+.tip-stat-value {
+  min-width: 0;
+  text-align: end;
+  overflow-wrap: anywhere;
 }
 
 /* A character's professions (#4520): the primary's SVG masks the
