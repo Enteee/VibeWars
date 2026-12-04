@@ -432,10 +432,11 @@ import { DECOR_TEXTURE_SCALE, DecorTextureKeys, decorBounds, packDecor } from ".
 import {
   DECK_ART,
   FADING_TOP_LOOKS,
-  STONE_TOP_LOOKS,
   SWITCHED_DECK_ART,
   TRANSITION_ART,
   deckPalette,
+  deckTile,
+  stairLook,
   transitionPalette,
   type DeckFrame,
 } from "./structure-art.js";
@@ -6418,6 +6419,7 @@ export class ArenaScene extends Phaser.Scene {
       frame: rampFrame(structure, ramp),
       line,
       palette,
+      stair: stairLook(structure, ramp),
     });
   }
 
@@ -6488,10 +6490,7 @@ export class ArenaScene extends Phaser.Scene {
     const face = this.deckTop(deck, frame.top);
     face.save();
     face.translateCanvas(0, -frame.top);
-    if (!this.deckTexture(deck, frame.top, shapeTriangles(deck.footprint), undefined)) {
-      face.fillStyle(palette.deckTop, 1);
-      this.fillShape(face, deck.footprint);
-    }
+    this.deckTexture(deck, frame.top, shapeTriangles(deck.footprint), undefined);
     face.lineStyle(line, palette.wallStroke, 1);
     this.strokeShape(face, deck.footprint);
     face.lineStyle(line * DECK_LIP_WIDTH, DECK_LIP, 1);
@@ -6552,12 +6551,8 @@ export class ArenaScene extends Phaser.Scene {
         continue;
       }
       const area: RenderableShape = { kind: "polygon", points: piece.outline };
-      if (
-        outlineArea(piece.outline) > 0 &&
-        !this.deckTexture(deck, frame.top, shapeTriangles(area), piece.tunnel)
-      ) {
-        face.fillStyle(palette.deckTop, 1);
-        this.fillShape(face, area);
+      if (outlineArea(piece.outline) > 0) {
+        this.deckTexture(deck, frame.top, shapeTriangles(area), piece.tunnel);
       }
       painter.lineStyle(line, palette.wallStroke, 1);
       for (const [from, to] of piece.shore) {
@@ -7173,22 +7168,22 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   /**
-   * The baked deck stone on the top of `deck` where `triangles` cover it
-   * (#4310), if its look is stone: a tiled sprite through a stencil of
-   * them, under the deck's outline and art. It fades with `tunnel`'s
-   * cover, and as an overhang for a top walked under, as its art does.
-   * Whether it was drawn: a top it is not is filled flat.
+   * The baked top of `deck` where `triangles` cover it: the deck stone
+   * (#4310), or its look's boards, logs, tiles, earth or snow (#4713). A
+   * tiled sprite through a stencil of them, under the deck's outline and
+   * art. It fades with `tunnel`'s cover, and as an overhang for a top
+   * walked under, as its art does.
    */
   private deckTexture(
     deck: MapStructure["decks"][number],
     top: number,
     triangles: readonly (readonly Vec2[])[],
     tunnel: number | undefined,
-  ): boolean {
+  ): void {
     const lifted = triangles.map((corners) => corners.map(({ x, y }) => ({ x, y: y - top })));
     const box = boxOfPoints(...lifted);
-    if (!STONE_TOP_LOOKS.has(deck.look) || box === undefined) {
-      return false;
+    if (box === undefined) {
+      return;
     }
     const depth = renderOrder({ kind: "deck-texture", deckLayer: deck.layer });
     const [x, y] = [Math.floor(box.left) - 1, Math.floor(box.top) - 1];
@@ -7199,7 +7194,11 @@ export class ArenaScene extends Phaser.Scene {
         fillConvex(g, corners);
       }
     });
-    const sprite = this.tiledSprite({ x, y, w, h }, this.surface().deck, depth);
+    const sprite = this.tiledSprite(
+      { x, y, w, h },
+      this.surface().decks[deckTile(deck.look, deck.footprint)],
+      depth,
+    );
     this.stencilRegion(depth, 0, (g) => g.fillRect(x, y, w, h));
     if (FADING_TOP_LOOKS.has(deck.look)) {
       this.coversDrawn.push({
@@ -7216,7 +7215,6 @@ export class ArenaScene extends Phaser.Scene {
     } else {
       this.wallTextures.push(sprite);
     }
-    return true;
   }
 
   /** Drops the walls' and decks' textures drawn last, if any. */

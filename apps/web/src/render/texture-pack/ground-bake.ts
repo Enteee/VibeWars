@@ -1,15 +1,29 @@
 import { ASCENT_ACTS, BIOMES, type AscentAct, type Biome } from "@vibewars/game-maps/schema";
 
 import {
+  bakeBoards,
   bakeCoverMask,
   bakeNatural,
   bakeTile,
+  turned,
   type CoverMask,
   type TilePixels,
 } from "./bake-tile.js";
 import { bakeZoneMaterial, type ZoneBake, type ZoneMaterialArt } from "../zone-material.js";
 import { mapVariant } from "./map-variant.js";
-import { COVER, NATURAL, dimmed, material, type Material } from "./materials.js";
+import { tonesOf } from "../arena-palette.js";
+import {
+  BOARDS,
+  COVER,
+  NATURAL,
+  deckBody,
+  deckNatural,
+  dimmed,
+  material,
+  type BoardMaterial,
+  type DeckTile,
+  type Material,
+} from "./materials.js";
 
 /**
  * A map's ground, baked (#4309): its biome's floor tile varied as the map,
@@ -45,11 +59,12 @@ export interface GroundBake {
   readonly coverA: GroundTile;
   readonly coverB: GroundTile;
   readonly mask: CoverMask;
-  /** The biome's built stone (#4310): a wall's top and face, a deck's top, a paving's stones. */
+  /** The biome's built stone (#4310): a wall's top and face, a paving's stones. */
   readonly top: GroundTile;
   readonly face: GroundTile;
-  readonly deck: GroundTile;
   readonly paving: GroundTile;
+  /** Each deck top's (#4713): the built stone's, and boards, logs, tiles, earth and snow in the map's tones. */
+  readonly decks: Record<DeckTile, GroundTile>;
   /** How long the bake took in the worker, ms. */
   readonly ms: number;
 }
@@ -116,6 +131,9 @@ const PAVING_LIFT = 0.62;
 /** How far a deck's seed is moved off the top's, so the two do not line up. */
 const DECK_SEED = 3;
 
+/** How far each deck material's seed is moved off the map's, so no two line up. */
+const BOARD_SEED: Record<BoardMaterial, number> = { plank: 11, log: 13, "roof-tile": 17 };
+
 /** `request`'s floor. Pure but for the tile cache, so the worker and a test run it alike. */
 export function bakeGround(request: GroundRequest): GroundBake {
   const started = performance.now();
@@ -131,6 +149,26 @@ export function bakeGround(request: GroundRequest): GroundBake {
   const coverA = natural(cover.a, variant.seed);
   const coverB = natural(cover.b, variant.seed + 1);
   const mask = bakeCoverMask(biome, variant.seed, request.width, request.height);
+  const tones = tonesOf(biome, ascentAct);
+  const boards = (kind: BoardMaterial): GroundTile => {
+    const body = deckBody(kind, tones);
+    const seed = variant.seed + BOARD_SEED[kind];
+    return {
+      pixels: cached(`${kind}:${String(body)}:${String(seed)}`, () => bakeBoards(kind, body, seed)),
+      scale: BOARDS[kind].scale,
+    };
+  };
+  const deckGround = (kind: "earth" | "snow", seed: number): GroundTile => {
+    const shape = deckNatural(kind, tones);
+    return {
+      pixels: cached(`deck-${JSON.stringify(shape)}:${String(seed)}`, () =>
+        bakeNatural(shape, seed),
+      ),
+      scale: shape.scale,
+    };
+  };
+  const plank = boards("plank");
+  const log = boards("log");
   return {
     kind: "floor",
     mapId,
@@ -140,8 +178,17 @@ export function bakeGround(request: GroundRequest): GroundBake {
     mask,
     top: tileOf(topM),
     face: tileOf(material(biome, "face", variant, ascentAct)),
-    deck: tileOf(dimmed(topM, DECK_LIFT, DECK_SEED)),
     paving: tileOf(dimmed(topM, PAVING_LIFT, 0)),
+    decks: {
+      stone: tileOf(dimmed(topM, DECK_LIFT, DECK_SEED)),
+      plank,
+      "plank-turned": { pixels: turned(plank.pixels), scale: plank.scale },
+      log,
+      "log-turned": { pixels: turned(log.pixels), scale: log.scale },
+      "roof-tile": boards("roof-tile"),
+      earth: deckGround("earth", variant.seed + 19),
+      snow: deckGround("snow", variant.seed + 23),
+    },
     ms: performance.now() - started,
   };
 }

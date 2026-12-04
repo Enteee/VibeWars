@@ -4,13 +4,25 @@ import type { DeckLook, TransitionLook } from "@vibewars/game-maps/schema";
 
 import {
   GATE_DOOR_LOOK,
+  grade,
+  mix,
+  shade,
   SWITCHED_DECK_LOOK,
+  tonesOf,
   type ArenaPalette,
   type DeckLookColours,
   type TransitionLookColours,
 } from "./arena-palette.js";
-import type { RenderableShape } from "./arena-snapshot.js";
+import type { MapStructure, RenderableShape } from "./arena-snapshot.js";
 import {
+  treadBody,
+  type DeckMaterial,
+  type DeckTile,
+  type TreadMaterial,
+} from "./texture-pack/materials.js";
+import {
+  deckAtHead,
+  descendsFromGround,
   edgesFacing,
   MERLON_HEIGHT,
   PARAPET_HEIGHT,
@@ -20,6 +32,8 @@ import {
   southFacingEdges,
   STATUE_HEAD,
   STATUE_HEIGHT,
+  stairMouthBox,
+  type Box,
   type RampDrawing,
   type RampFrame,
   type Segment,
@@ -74,6 +88,22 @@ export interface TransitionFrame {
   readonly frame: RampFrame;
   readonly line: number;
   readonly palette: ArenaPalette;
+  readonly stair: StairLook;
+}
+
+/** How a stair's treads draw (#4713): what they are made of, and whether it is a hole. */
+export interface StairLook {
+  /** Its treads' colour, graded: the stone or wood of the deck it leads to. */
+  readonly tread: number;
+  /** Wood: each tread shows two plank seams. */
+  readonly wood: boolean;
+  /**
+   * Down out of the ground (`descendsFromGround`): its opening in the
+   * ground, the treads in it fading into the dark. None for a stair up.
+   */
+  readonly mouth: Box | null;
+  /** The ground's tone, lit: a mouth's north and west lips. */
+  readonly rim: number;
 }
 
 /** How one transition look draws over its slope's fill, once per map. */
@@ -124,6 +154,24 @@ const PIER_WIDTH = 14;
 const COURSE_EVERY = 10;
 /** A stair's tread, a ladder's rung, in world units along the climb. */
 const STAIR_TREAD = 10;
+/** A riser is this share of a tread, its downhill end (the study's 3 of 9). */
+const RISER_SHARE = 3;
+/** How much darker a flight's lowest tread is than its highest. */
+const FLIGHT_DARKENS = 0.24;
+/** Where a wooden tread's two plank seams run, as shares of its width off its middle. */
+const WOOD_SEAMS = [-0.15, 0.2] as const;
+/** A stair mouth's opening (#4713): near black, as a pit's depths. */
+const STAIR_MOUTH = 0x07080b;
+/** How a mouth's treads fade: its lowest at most this far toward dark, none below this alpha. */
+const MOUTH_FADE_TAIL = 1.2;
+const MOUTH_FADE_FLOOR = 0.1;
+/** A mouth's highest tread: already in the opening's shade, darker than the ground round it. */
+const MOUTH_TOP = 0.7;
+/** The shadow a mouth's east side casts: its width, and how dark. */
+const MOUTH_SHADOW = 4;
+const MOUTH_SHADOW_ALPHA = 0.3;
+/** How much lighter than the ground a mouth's lit lips are. */
+const STAIR_RIM_LIFT = 0.45;
 const LADDER_RUNG = 8;
 /** Where a ladder's rails stand, as shares of its width off its middle. */
 const LADDER_RAIL = 0.4;
@@ -760,20 +808,69 @@ const nothing = (): void => undefined;
 export const FADING_TOP_LOOKS: ReadonlySet<DeckLook> = new Set<DeckLook>(["arch"]);
 
 /**
- * The looks built of stone, whose top is the biome's baked deck stone
- * (#4310): not wood, earth, plaster or snow, which keep their own top.
+ * What each look's top is baked of (#4713): the biome's deck stone
+ * (#4310), or boards, logs, roof tiles, packed earth or snow in the map's
+ * tones. Every look has one, so none is filled flat.
  */
-export const STONE_TOP_LOOKS: ReadonlySet<DeckLook> = new Set<DeckLook>([
-  "platform",
-  "tower",
-  "wall-walk",
-  "bridge-stone",
-  "ledge",
-  "ruin",
-  "arch",
-  "gatehouse-roof",
-  "plinth",
-]);
+export const DECK_TOP: Record<DeckLook, DeckMaterial> = {
+  platform: "stone",
+  tower: "stone",
+  "wall-walk": "stone",
+  terrace: "earth",
+  "bridge-stone": "stone",
+  "bridge-plank": "plank",
+  "bridge-log": "log",
+  ledge: "stone",
+  drift: "snow",
+  ruin: "stone",
+  arch: "stone",
+  "gatehouse-roof": "stone",
+  rooftop: "roof-tile",
+  pier: "plank",
+  plinth: "stone",
+  gallery: "plank",
+};
+
+/**
+ * The tile a deck of `look` over `footprint` is topped with: planks lie
+ * across its long side and logs along it, as its lines always did.
+ */
+export function deckTile(look: DeckLook, footprint: RenderableShape): DeckTile {
+  const material = DECK_TOP[look];
+  const long = longAxis(footprint);
+  if (material === "plank") {
+    return long === "x" ? "plank-turned" : "plank";
+  }
+  if (material === "log") {
+    return long === "x" ? "log" : "log-turned";
+  }
+  return material;
+}
+
+/** What a stair's treads are made of: wood up to a deck of boards or logs, else stone. */
+export function treadOf(look: DeckLook | undefined): TreadMaterial {
+  const material = look === undefined ? "stone" : DECK_TOP[look];
+  return material === "plank" || material === "log" ? "wood" : "stone";
+}
+
+/**
+ * How `ramp`'s treads draw in `structure` (#4713): the material of the
+ * deck it climbs onto, in the map's tones, and the opening it is if it
+ * goes down out of the ground.
+ */
+export function stairLook(
+  structure: MapStructure,
+  ramp: MapStructure["transitions"][number],
+): StairLook {
+  const tones = tonesOf(structure.biome, structure.ascentAct);
+  const tread = treadOf(deckAtHead(structure, ramp)?.look);
+  return {
+    tread: grade(treadBody(tread, tones)),
+    wood: tread === "wood",
+    mouth: descendsFromGround(structure, ramp) ? stairMouthBox(structure, ramp) : null,
+    rim: grade(mix(tones.ground, 0xffffff, STAIR_RIM_LIFT)),
+  };
+}
 
 export const DECK_ART: Record<DeckLook, DeckArt> = {
   /**
@@ -815,14 +912,12 @@ export const DECK_ART: Record<DeckLook, DeckArt> = {
       parapet(painter, deck, true);
     },
   },
-  /** Stepped hillside: furrows along it, a grass lip on its brow, strata in its face. */
+  /** Stepped hillside: packed earth on top (#4713), a grass lip on its brow, strata in its face. */
   terrace: {
     side: (painter, deck) => {
       courses(painter, deck, false);
     },
     top: (painter, deck) => {
-      painter.lineStyle(deck.line * 1.5, deck.palette.plank, 1);
-      strokeSegments(painter, alongLong(deck.footprint, PAVING * 1.5));
       painter.lineStyle(deck.line * 3, deck.palette.wallLit, 1);
       strokeSegments(painter, southFacingEdges(deck.footprint));
     },
@@ -838,27 +933,19 @@ export const DECK_ART: Record<DeckLook, DeckArt> = {
       parapet(painter, deck, false);
     },
   },
-  /** Planks across, rope railings on posts: one lane, no piers. */
+  /** Planks across (its baked top, #4713), rope railings on posts: one lane, no piers. */
   "bridge-plank": {
     side: nothing,
     top: (painter, deck) => {
-      painter.lineStyle(deck.line * 1.5, deck.palette.plank, 1);
-      strokeSegments(painter, acrossLong(deck.footprint, PAVING / 2));
       railing(painter, deck);
     },
   },
-  /** A fallen trunk: grain along it, a lit crown down its middle, no railing. */
+  /** Logs side by side along it (its baked top, #4713), a lit brink, no railing. */
   "bridge-log": {
     side: nothing,
     top: (painter, deck) => {
-      painter.lineStyle(deck.line, deck.palette.plank, 1);
-      strokeSegments(painter, alongLong(deck.footprint, PAVING / 3));
-      const grain = alongLong(deck.footprint, PAVING / 3);
-      const crown = grain[Math.floor(grain.length / 2)];
-      if (crown !== undefined) {
-        painter.lineStyle(deck.line * 3, deck.palette.wallLit, 1);
-        strokeSegments(painter, [crown]);
-      }
+      painter.lineStyle(deck.line * 2, deck.palette.wallLit, 1);
+      strokeSegments(painter, southFacingEdges(deck.footprint));
     },
   },
   /** A shelf of bare rock (#3286): cracks wandering over it, a bright lip, strata down its face. */
@@ -925,27 +1012,23 @@ export const DECK_ART: Record<DeckLook, DeckArt> = {
       parapet(painter, deck, true);
     },
   },
-  /** A flat plaster roof over a coursed house wall with a door in it. */
+  /** A roof of clay tiles (its baked top, #4713) over a coursed house wall with a door in it. */
   rooftop: {
     side: (painter, deck) => {
       courses(painter, deck, true);
       doors(painter, deck);
     },
     top: (painter, deck) => {
-      painter.lineStyle(deck.line, deck.palette.plank, 1);
-      strokeSegments(painter, alongLong(deck.footprint, PAVING));
       painter.lineStyle(deck.line * 2, deck.palette.wallLit, 1);
       strokeSegments(painter, southFacingEdges(deck.footprint));
     },
   },
-  /** Planks across, on thin posts down into the water. */
+  /** Planks across (its baked top, #4713), on thin posts down into the water. */
   pier: {
     side: (painter, deck) => {
       posts(painter, deck);
     },
     top: (painter, deck) => {
-      painter.lineStyle(deck.line * 1.5, deck.palette.plank, 1);
-      strokeSegments(painter, acrossLong(deck.footprint, PAVING / 2));
       painter.lineStyle(deck.line * 2, deck.palette.wallLit, 1);
       strokeSegments(painter, southFacingEdges(deck.footprint));
     },
@@ -963,18 +1046,16 @@ export const DECK_ART: Record<DeckLook, DeckArt> = {
     },
   },
   /**
-   * High ground walked under (#4591): planks across its pale top, a lit
+   * High ground walked under (#4591): planks across its top (baked, #4713), a lit
    * lip on its open south edges, coursed masonry down its face,
    * and a pale-gold lintel over its open east edge, the way in under it.
-   * Neither baked stone nor fading: it stays the lightest thing about.
+   * Not fading: its planks stay lighter than the ground about it.
    */
   gallery: {
     side: (painter, deck) => {
       courses(painter, deck, true);
     },
     top: (painter, { footprint, open, line, palette }) => {
-      painter.lineStyle(line, palette.plank, 1);
-      strokeSegments(painter, acrossLong(footprint, DECK_PLANK));
       painter.lineStyle(line * 2, palette.wallLit, 1);
       strokeSegments(painter, edgesFacing(footprint, open, "south"));
       painter.lineStyle(GALLERY_LINTEL, palette.wallFace, 1);
@@ -994,20 +1075,80 @@ function every(frame: RampFrame, step: number): number[] {
   return Array.from({ length: count - 1 }, (_, k) => (k + 1) / count);
 }
 
-/** Treads at `at`: each a dark riser a little downhill of its lit nosing. */
+/** Treads between nosings `at`, a flight lit and shaded (#4713, study 4713-deck-stairs). */
 function treads(painter: StructurePainter, ramp: TransitionFrame, at: readonly number[]): void {
-  const { frame, line, palette } = ramp;
-  const riser = STAIR_TREAD / frame.length / 3;
-  painter.lineStyle(line * 2, palette.rampChevron, 1);
-  strokeSegments(
-    painter,
-    rungs(
-      frame,
-      at.map((t) => t - riser),
-    ),
-  );
-  painter.lineStyle(line * 1.5, palette.rampPanel, 1);
-  strokeSegments(painter, rungs(frame, at));
+  const { frame, line, stair } = ramp;
+  const edges = [0, ...at, 1];
+  const count = edges.length - 1;
+  const quad = (from: number, to: number, low = -0.5, high = 0.5): void => {
+    fillQuad(
+      painter,
+      frame.onRamp(from, low),
+      frame.onRamp(to, low),
+      frame.onRamp(to, high),
+      frame.onRamp(from, high),
+    );
+  };
+  if (stair.mouth !== null) {
+    painter.fillStyle(STAIR_MOUTH, 1);
+    quad(0, 1);
+  }
+  for (let k = 0; k < count; k += 1) {
+    const [from, to] = [edges[k] ?? 0, edges[k + 1] ?? 1];
+    // Counted from its head: the lowest tread is the darkest.
+    const down = count - 1 - k;
+    const fade = 1 - (down + 1) / (count + MOUTH_FADE_TAIL);
+    const top =
+      stair.mouth === null
+        ? shade(stair.tread, (FLIGHT_DARKENS * down) / Math.max(1, count - 1))
+        : shade(stair.tread, 1 - fade * MOUTH_TOP);
+    const alpha = stair.mouth === null ? 1 : Math.max(MOUTH_FADE_FLOOR, fade);
+    const riser = Math.min((to - from) / 2, STAIR_TREAD / RISER_SHARE / frame.length);
+    painter.fillStyle(shade(top, 0.45), alpha);
+    quad(from, from + riser);
+    painter.fillStyle(top, alpha);
+    quad(from + riser, to);
+    painter.lineStyle(line, mix(top, 0xffffff, 0.5), alpha);
+    strokeSegments(painter, rungs(frame, [to - line / frame.length / 2]));
+    if (stair.wood) {
+      painter.lineStyle(line * 0.7, shade(top, 0.4), alpha);
+      strokeSegments(
+        painter,
+        WOOD_SEAMS.map((across) => ({
+          from: frame.onRamp(from + riser, across),
+          to: frame.onRamp(to, across),
+        })),
+      );
+    }
+  }
+  if (stair.mouth !== null) {
+    stairMouth(painter, stair.mouth, line, stair.rim);
+  }
+}
+
+/**
+ * The rim of a stair down out of the ground (#4713): a black edge round
+ * the opening, the ground's own tone lit along its north and west lips,
+ * as a pit's (#2973), and a cast shadow along its east side.
+ */
+function stairMouth(painter: StructurePainter, mouth: Box, line: number, rim: number): void {
+  const { left, top, right, bottom } = mouth;
+  painter.fillStyle(0x000000, MOUTH_SHADOW_ALPHA);
+  painter.fillRect(right, top + MOUTH_SHADOW, MOUTH_SHADOW, bottom - top);
+  painter.lineStyle(line * 1.2, 0x000000, 1);
+  strokeSegments(painter, [
+    { from: { x: left, y: top }, to: { x: right, y: top } },
+    { from: { x: right, y: top }, to: { x: right, y: bottom } },
+    { from: { x: right, y: bottom }, to: { x: left, y: bottom } },
+    { from: { x: left, y: bottom }, to: { x: left, y: top } },
+  ]);
+  // Just inside the edge, so the pit's outline drawn over it leaves it showing.
+  const inset = line * 1.8;
+  painter.lineStyle(line * 1.6, rim, 1);
+  strokeSegments(painter, [
+    { from: { x: left + inset, y: bottom }, to: { x: left + inset, y: top + inset } },
+    { from: { x: left + inset, y: top + inset }, to: { x: right, y: top + inset } },
+  ]);
 }
 
 export const TRANSITION_ART: Record<TransitionLook, TransitionArt> = {
