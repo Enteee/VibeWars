@@ -2447,7 +2447,7 @@ function describeCreation(
         const what = effect.effects.map((inner) =>
           inner.kind === "heal" ? say.words.gain({ answer: answer(inner) }) : answer(inner),
         );
-        return `${who} ${where} ${what.join(say.words.and())}`;
+        return `${who}${say.words.listSpace()}${where}${say.words.listSpace()}${what.join(say.words.and())}`;
       }
       // None answers a creation.
       case "spread-gained-condition":
@@ -2875,7 +2875,10 @@ function describeTrigger(
             ? suffered(say, inner, ranks)
             : say.words.lowerFirst(describeEffect(say, inner, ranks).text),
         );
-        const joint = effect.effects[0]?.kind === "apply-status" ? " " : ": ";
+        const joint =
+          effect.effects[0]?.kind === "apply-status"
+            ? say.words.listSpace()
+            : say.words.listColon();
         return [answered(`${allies}${joint}${what.join(say.words.listComma())}`)];
       }
       // Sliver Armor's (#2095): "the nearest of nearby foes takes 29 earth damage".
@@ -2889,7 +2892,7 @@ function describeTrigger(
         inner.kind === "damage"
           ? clause(`${struck} ${dealt(inner)} ${when}`)
           : inner.kind === "apply-status"
-            ? answered(`${allies} ${suffered(say, inner, ranks)}`)
+            ? answered(`${allies}${say.words.listSpace()}${suffered(say, inner, ranks)}`)
             : answered(
                 say.words.composedAlliesText({
                   allies,
@@ -3135,7 +3138,7 @@ function describeOwnSkillModifier(
   const holding = say.words.whileHoldingAnItem2({ whileHoldingItem });
   const which =
     uses === undefined ? whose : say.words.nextNext({ one, whose, uses: at(uses, whole) });
-  return `${holding}${which} ${ranged.join(say.words.listSpace())}${flash} ${changes.join(say.words.and())}`;
+  return `${holding}${which}${say.words.listSpace()}${ranged.join(say.words.listSpace())}${flash}${say.words.listSpace()}${changes.join(say.words.and())}`;
 }
 
 /**
@@ -3585,7 +3588,9 @@ function upTo(
   const using = say.words.usingSkills({ onlyUsing: splash.onlyUsing });
   // Gust's "while attacking or moving" (#2288).
   const onlyIf =
-    splash.onlyIf === undefined || !withOnlyIf ? "" : ` ${onlyIfText(say, splash.onlyIf, ranks)}`;
+    splash.onlyIf === undefined || !withOnlyIf
+      ? ""
+      : `${say.words.listSpace()}${onlyIfText(say, splash.onlyIf, ranks)}`;
   // Light of Dwayna's "all dead party members in the area" (#2446).
   const living = foesWithin(say, splash.radius, splash.hits);
   const reached = say.words.dead({ dead: splash.dead, living });
@@ -4167,7 +4172,7 @@ function rechargingSkillsNoun(
 function countAll(say: Say, count: CountRule): string {
   if (count.kind === "statuses") {
     const whose = say.words.casterYourTargetS({ on: count.on });
-    return `${whose} ${count.categories.map((category) => say.words.categoryNoun("all", category)).join(say.words.and())}`;
+    return `${whose}${say.words.listSpace()}${count.categories.map((category) => say.words.categoryNoun("all", category)).join(say.words.and())}`;
   }
   return say.words.s3({ perCountNoun: perCountNoun(say, count) });
 }
@@ -4378,11 +4383,18 @@ function describeEffect(
           ? say.words.youGain2()
           : say.words.targetTargetGainsGain({ recipient: effect.recipient });
       // "Make Your Time!"'s (#2222): "Gain 2 strikes of adrenaline for each ally in earshot".
-      const counted = withPerText(say, `${gain} ${strikes}`, amount, effect.per, ranks, {
-        alone: gain,
-        unit: say.words.strikesOfAdrenaline(),
-        onTarget: say.words.onThem(),
-      });
+      const counted = withPerText(
+        say,
+        `${gain}${say.words.listSpace()}${strikes}`,
+        amount,
+        effect.per,
+        ranks,
+        {
+          alone: gain,
+          unit: say.words.strikesOfAdrenaline(),
+          onTarget: say.words.onThem(),
+        },
+      );
       return {
         text: `${counted}${perFoeHit(say, effect)}${perOwnMeleeAttackSkill(say, effect)}`,
         magnitude,
@@ -4626,12 +4638,17 @@ function describeEffect(
       if (effect.statusId !== undefined) {
         // "Charge!"'s "lose the Crippled condition" (#1549).
         const verb = say.words.casterLoseRemoves({ from: effect.from });
-        return { text: `${verb} ${say.names.status(effect.statusId)}`, magnitude: undefined };
+        return {
+          text: `${verb}${say.words.listSpace()}${say.names.status(effect.statusId)}`,
+          magnitude: undefined,
+        };
       }
       if (effect.from === "caster") {
         // "Lose 1 Dervish enchantment" (#845), or all of them (#1205).
         const whose =
-          effect.profession === undefined ? "" : `${say.names.profession(effect.profession)} `;
+          effect.profession === undefined
+            ? ""
+            : `${say.names.profession(effect.profession)}${say.words.listSpace()}`;
         const count = effect.count === "all" ? "all" : countAt(effect.count, ranks);
         return {
           text: say.words.lose2({
@@ -4655,7 +4672,9 @@ function describeEffect(
       const upTo = say.words.numberUpTo({ count });
       // Shatter Delusions' "remove one Mesmer hex" (#1765).
       const whose =
-        effect.profession === undefined ? "" : `${say.names.profession(effect.profession)} `;
+        effect.profession === undefined
+          ? ""
+          : `${say.names.profession(effect.profession)}${say.words.listSpace()}`;
       // Peace and Harmony's "loses 0...4 conditions and hexes" (#2291).
       const and = say.words.and4({ orCategory: effect.orCategory, count });
       return {
@@ -4997,7 +5016,10 @@ function describeEffect(
         };
       }
       const { what, paid, magnitude } = splashWhat(say, effect, ranks);
-      return { text: `${upTo(say, effect, ranks)} ${what}${paid}`, magnitude };
+      return {
+        text: `${upTo(say, effect, ranks)}${say.words.listSpace()}${what}${paid}`,
+        magnitude,
+      };
     }
   }
 }
@@ -5207,7 +5229,9 @@ function chainText(say: Say, chain: ChainStep): string {
   return [
     say.words.chainRoleText[chain.role],
     ...(chain.follows === undefined ? [] : [say.words.followsText[chain.follows]]),
-    ...(chain.requires === undefined ? [] : [`${requiresText(say, chain.requires)}.`]),
+    ...(chain.requires === undefined
+      ? []
+      : [`${requiresText(say, chain.requires)}${say.words.fullStop()}`]),
   ].join(say.words.listSpace());
 }
 

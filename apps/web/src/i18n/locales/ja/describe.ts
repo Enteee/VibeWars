@@ -660,13 +660,13 @@ export default {
   youTheBearer: (p) => (p.selfOnly ? "あなた" : "受け手"),
   endsIfYouEndsIfTheBearer: (p) =>
     p.selfOnly ? `あなたが${secondPerson(p.phrase)}と終了` : `受け手が${p.phrase}と終了`,
-  healthDegeneration: (p) => `ヘルス減少 −${p.healthPips}`,
-  healthRegeneration: (p) => `ヘルス再生 +${p.healthPips}`,
+  healthDegeneration: (p) => `ヘルス減少−${p.healthPips}`,
+  healthRegeneration: (p) => `ヘルス再生+${p.healthPips}`,
   healthRegenerationForEachEnchantmentOnYou: (p) =>
-    `自分にかかったエンチャント1つにつきヘルス再生 +${p.pips}（最大${p.max}）`,
-  energyDegeneration: (p) => `エナジー減少 −${p.energyPips}`,
-  energyRegeneration: (p) => `エナジー再生 +${p.energyPips}`,
-  healthLostPerSkill: (p) => `スキルを使うたびにヘルス −${p.amount}`,
+    `自分にかかったエンチャント1つにつきヘルス再生+${p.pips}（最大${p.max}）`,
+  energyDegeneration: (p) => `エナジー減少−${p.energyPips}`,
+  energyRegeneration: (p) => `エナジー再生+${p.energyPips}`,
+  healthLostPerSkill: (p) => `スキルを使うたびにヘルス−${p.amount}`,
   healthRegenerationForEachConditionOnYou: (p) =>
     `自分にかかった状態異常1つにつきヘルス再生${p.healthPipsPerCondition}`,
   health: () => "ヘルス",
@@ -677,13 +677,13 @@ export default {
   armorWhileWielding: (p) => `${wielding(p.weapon)}防御力${p.sign}${p.armorModifier}`,
   armorWhileNotMoving: (p) => `移動していない間、防御力${p.armorWhileStill}`,
   healthPerSecondWhileMoving: (p) => `移動中、毎秒ヘルス${p.healthPerSecondWhileMoving}`,
-  healthPerSecond: (p) => `毎秒ヘルス +${p.healthPerSecond}`,
+  healthPerSecond: (p) => `毎秒ヘルス+${p.healthPerSecond}`,
   healthPerSecondMoreInEarshotOf: (p) =>
-    `スピリットの声の届く範囲では毎秒ヘルスがさらに +${p.healthPerSecondNearSpirit}`,
+    `スピリットの声の届く範囲では毎秒ヘルスがさらに+${p.healthPerSecondNearSpirit}`,
   spellsCastInEarshotOfASpirit: (p) =>
     `スピリットの声の届く範囲で詠唱したスペルのリチャージが${p.faster}%速くなる`,
-  chanceToDoubleStrikeWhileWielding: (p) => `${wielding(p.weapon)}2回攻撃の確率 +${p.chance}%`,
-  armorNotBelow: (p) => `防御力 −${p.amount}（${p.floor}未満にはならない）`,
+  chanceToDoubleStrikeWhileWielding: (p) => `${wielding(p.weapon)}2回攻撃の確率+${p.chance}%`,
+  armorNotBelow: (p) => `防御力−${p.amount}（${p.floor}未満にはならない）`,
   movesAtSpeed: (p) => `移動速度${p.speed}%`,
   movesAtSpeedWhileEnchanted: (p) => `エンチャントを受けている間、移動速度${p.speed}%`,
   speedBoostsHaveNoEffect: () => "移動速度上昇が効かない",
@@ -692,12 +692,12 @@ export default {
   whenThisEndsYouShadowStepTo: (p) =>
     `これが終わると、詠唱した対象の味方へシャドウステップし、すべてのスキルが${sec(p.seconds)}間使用不能になる`,
   ofAttacksMiss: (p) => `攻撃の${p.attackMissChance}%が外れる`,
-  maximumHealthAtMost: (p) => `最大ヘルス −${p.fraction}%（最大${p.cap}）`,
-  maximumHealth: (p) => `最大ヘルス +${p.maxHealthBonus}`,
+  maximumHealthAtMost: (p) => `最大ヘルス−${p.fraction}%（最大${p.cap}）`,
+  maximumHealth: (p) => `最大ヘルス+${p.maxHealthBonus}`,
   maximumHealthPerEnchantment: (p) =>
-    `エンチャント1つにつき最大ヘルス +${p.maxHealthBonusPerEnchantment}`,
-  maximumEnergy: (p) => `最大エナジー +${p.maxEnergyBonus}`,
-  maximumHealthPerPointOfMaximumEnergy: (p) => `最大エナジー1につき最大ヘルス +${p.per}`,
+    `エンチャント1つにつき最大ヘルス+${p.maxHealthBonusPerEnchantment}`,
+  maximumEnergy: (p) => `最大エナジー+${p.maxEnergyBonus}`,
+  maximumHealthPerPointOfMaximumEnergy: (p) => `最大エナジー1につき最大ヘルス+${p.per}`,
   yourMinionsDealDamage: (p) => `自分のミニオンの与えるダメージ${p.minionDamageBonus}`,
   loseMaximumHealthEachTimeAMinion: (p) =>
     `自分のミニオンが攻撃を当てるたびに最大ヘルスの${p.minionHitHealthLossPercent}%を失う`,
@@ -709,7 +709,7 @@ export default {
   noDeathPenalty: () => "デスペナルティなし",
   whenTheBearerDiesSoDoesIts: () => "受け手が死ぬと、その術者も死ぬ",
   alliesYouResurrectReturnWithHealthAnd: (p) =>
-    `自分が蘇生させた味方はヘルス +${p.health}、エナジー +${p.energy}で復活する`,
+    `自分が蘇生させた味方はヘルス+${p.health}、エナジー+${p.energy}で復活する`,
   youDieTheBearerDiesWhenIt: (p) => `これが終わると${p.selfOnly ? "あなた" : "受け手"}は死ぬ`,
   leavesAnExploitedCorpse: () => "利用済みの死体を残す",
   takeFromPhysicalDamage: (p) => `物理ダメージから受けるダメージ${p.sign}${p.amount}`,
@@ -826,19 +826,19 @@ export default {
   theirProjectilesMoveAsFast: (p) => `その飛び道具の速度が${p.projectileSpeedMultiplier}倍になる`,
   noOvercast: () => "オーバーキャストなし",
   spreadsToAdjacentCombatants: () => "隣接する戦闘者にうつる",
-  nextAttackSkillDamage: (p) => `次の攻撃スキル：${p.condition}：ダメージ +${p.more}`,
+  nextAttackSkillDamage: (p) => `次の攻撃スキル：${p.condition}：ダメージ+${p.more}`,
   attacks: () => "攻撃する",
   makesAMeleeAttack: () => "近接攻撃をする",
   moves: () => "移動する",
   takesDamage: (p) => `受けるダメージが${p.damageTakenMultiplier}になる`,
   takesDamageFromTheNextAttack: (p) =>
     `次の攻撃から受けるダメージが${damageTaken(p.attackDamageTakenMultiplier)}になる`,
-  damageTaken2: (p) => `受けるダメージ −${p.damageReduction}`,
+  damageTaken2: (p) => `受けるダメージ−${p.damageReduction}`,
   damageTakenPerRankOfAtMost: (p) =>
-    `受けるダメージ −${p.now}（${p.attribute}のランク1につき${p.perRank}、最大${p.max}）`,
-  damageTakenMoreEachHit: (p) => `受けるダメージ −${p.step}、攻撃を受けるたびにさらに${p.step}`,
+    `受けるダメージ−${p.now}（${p.attribute}のランク1につき${p.perRank}、最大${p.max}）`,
+  damageTakenMoreEachHit: (p) => `受けるダメージ−${p.step}、攻撃を受けるたびにさらに${p.step}`,
   theNextHitDealsLessDamage: (p) => `次の攻撃のダメージが${p.nextDamageReduction}減る`,
-  damageTakenWhileCastingS: (p) => `${spaced(p.skillType)}の詠唱中、受けるダメージ −${p.amount}`,
+  damageTakenWhileCastingS: (p) => `${spaced(p.skillType)}の詠唱中、受けるダメージ−${p.amount}`,
   lessDamage: (p) =>
     `受ける${p.type === "typeless" ? "" : damageName(p.type)}ダメージが${p.value}%減る`,
   lessDamageFromFoesWithAHex: (p) =>
@@ -846,9 +846,9 @@ export default {
   lessDamageFromFoesSufferingFrom: (p) =>
     `${p.name}を受けている敵からのダメージが${p.fraction}%減る`,
   damageTakenFromFoesWithLessHealth: (p) =>
-    `自分よりヘルスが少ない敵から受けるダメージ −${p.damageReductionFromWeakerFoe}`,
+    `自分よりヘルスが少ない敵から受けるダメージ−${p.damageReductionFromWeakerFoe}`,
   damageTakenFromFoesWithACondition: (p) =>
-    `状態異常を受けている敵から受けるダメージ −${p.damageReductionFromConditionedFoe}`,
+    `状態異常を受けている敵から受けるダメージ−${p.damageReductionFromConditionedFoe}`,
   lessDamageFromSpells: (p) => `スペルから受けるダメージが${p.less}%減る`,
   damageOverInASecondIsHealed: (p) => `1秒間に${p.cap}を超えるダメージは回復する`,
   physicalItsPhysicalDamageTheDamageIt: (p) =>
@@ -863,7 +863,7 @@ export default {
     `ダメージを抑えるたびに術者はエナジーを${p.casterEnergyPerReduction}失い、払えなくなると終了`,
   damageFromASingleAttackIsCapped: (p) =>
     `1回の攻撃によるダメージは最大ヘルスの${p.attackDamageCapFraction}%までに抑えられる`,
-  lifeStolen: (p) => `奪われる生命力 −${p.lifeStealReduction}`,
+  lifeStolen: (p) => `奪われる生命力−${p.lifeStealReduction}`,
   yourHealthSacrificesAreLarger: (p) => `ヘルスの犠牲が${p.sacrificeMultiplier}%大きくなる`,
   knockdownsLastAtLeastS: (p) => `ダウンが最低${sec(p.knockdownMinSeconds)}続く`,
   itsSpiritLosesHealthEachTime: (p) =>
@@ -1015,6 +1015,8 @@ export default {
   elemental: () => "元素",
   armor2: () => "防御力",
   listSpace: () => "",
+  listColon: () => "：",
+  fullStop: () => "。",
   againstProjectileAttacks: (p) => {
     const [, amount = "", against = ""] = /^(\S+) ?(.*?)の?防御力$/su.exec(p.text) ?? [];
     const armor =
@@ -1313,7 +1315,7 @@ export default {
   ifTargetIsWithinOfACorpse: (p) =>
     `対象から${p.radius}以内に死体がある、または対象のペットが死んでいる場合`,
   composedType: (p) => (p.type === undefined ? "" : typeWord(p.type)),
-  healthForEachAllyMax: (p) => `、${p.area}味方1人につきヘルス +${p.amount}（最大${p.max}）`,
+  healthForEachAllyMax: (p) => `、${p.area}味方1人につきヘルス+${p.amount}（最大${p.max}）`,
   allPartyMembers: () => "パーティーメンバー全員",
   allItsPartyMembers: () => "それのパーティーメンバー全員",
   allAlliedMinions: () => "味方のミニオン全員",
@@ -1525,7 +1527,7 @@ export default {
   composedStatusNameDurationSeconds: (p) => `${p.statusName}（${p.durationSeconds}）`,
   appliesOneOfAtRandom: (p) => `次のいずれかをランダムにかける：${p.choices}`,
   maintainedCasterOnYouEnergyRegenerationWhile: (p) =>
-    `維持${p.on === "caster" ? "（自分に）" : ""}：続いている間エナジー再生 −1。${p.what}。`,
+    `維持${p.on === "caster" ? "（自分に）" : ""}：続いている間エナジー再生−1。${p.what}。`,
   losesThatSame: (p) => `同じ${ids(p.category)}を失う`,
   casterLoseRemoves: (p) => (p.from === "caster" ? "自分から除去：" : "除去："),
   oneForEachRemovedMax: (p) =>
@@ -1666,7 +1668,7 @@ export default {
   per: (p) => `（${perOne(p.perCountNoun)}）`,
   damage3: (p) => `${p.amount}${typeWord(p.type)}ダメージ${p.each}`,
   healHealsEnergy: (p) =>
-    p.kind === "heal" ? `回復${p.amount}${p.each}` : `エナジー +${p.amount}${p.each}`,
+    p.kind === "heal" ? `回復${p.amount}${p.each}` : `エナジー+${p.amount}${p.each}`,
   drainsEnergy: (p) => `エナジー${p.magnitude}を吸収`,
   stealsEnergy: (p) => `エナジー${p.magnitude}を奪う`,
   stealsHealth: (p) => `ヘルス${p.magnitude}を奪う`,
@@ -1722,11 +1724,11 @@ export default {
   dealsOnlyDamageDamage: (p) =>
     p.weaponless
       ? `${p.bonus}${kindWord(p.damageType)}ダメージのみを与える`
-      : `${kindWord(p.damageType).replace(/^の/, "")}ダメージ +${p.bonus}`,
-  damage4: (p) => `${p.condition}：ダメージ +${p.more}`,
+      : `${kindWord(p.damageType).replace(/^の/, "")}ダメージ+${p.bonus}`,
+  damage4: (p) => `${p.condition}：ダメージ+${p.more}`,
   damageOnThem: (p) => {
     const [per, max] = splitMax(p.perCount);
-    return `${per}ダメージ +${p.amount}${max}`;
+    return `${per}ダメージ+${p.amount}${max}`;
   },
   cannotBeBlocked2: () => "ブロックされない",
   cannotBeBlocked3: (p) => `${p.condition}：ブロックされない`,

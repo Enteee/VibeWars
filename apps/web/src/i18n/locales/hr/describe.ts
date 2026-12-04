@@ -1295,6 +1295,8 @@ export default {
   elemental: () => "elementarni",
   armor2: () => "oklopa",
   listSpace: () => " ",
+  listColon: () => ": ",
+  fullStop: () => ".",
   againstProjectileAttacks: (p) =>
     p.projectile ? `${armorAgainst(p.text)} protiv projektila` : armorAgainst(p.text),
   thatAllyIsHealedFor: (p) => `taj saveznik liječi se za ${p.amount}`,

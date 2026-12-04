@@ -1175,6 +1175,10 @@ export interface DescribeWords {
   readonly elemental: () => string;
   readonly armor2: () => string;
   readonly listSpace: () => string;
+  /** The ": " between a group and what befalls it: "foes in the area: deals 63 damage" (#4722). */
+  readonly listColon: () => string;
+  /** The stop that ends a sentence, as a chain requirement's (#4722). */
+  readonly fullStop: () => string;
   readonly againstProjectileAttacks: (p: {
     readonly projectile: boolean;
     readonly text: string;
@@ -2816,6 +2820,8 @@ export const EN_WORDS: DescribeWords = {
   elemental: () => "elemental",
   armor2: () => "armor",
   listSpace: () => " ",
+  listColon: () => ": ",
+  fullStop: () => ".",
   againstProjectileAttacks: (p) => (p.projectile ? `${p.text} against projectile attacks` : p.text),
   thatAllyIsHealedFor: (p) => `that ally is healed for ${p.amount}`,
   youLoseItsCasterLoses: (p) => (p.bearerIsCaster ? "you lose" : "its caster loses"),
