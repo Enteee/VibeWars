@@ -4541,8 +4541,8 @@
       "id": "grave-slab-1",
       "kind": "grave-slab",
       "at": {
-        "x": 3815,
-        "y": 1416
+        "x": 3990,
+        "y": 1560
       },
       "layer": 1,
       "rotation": 143,
@@ -4553,8 +4553,8 @@
       "id": "rune-circle-1",
       "kind": "rune-circle",
       "at": {
-        "x": 3793,
-        "y": 1205
+        "x": 3905,
+        "y": 1240
       },
       "layer": 1,
       "rotation": 20,
@@ -4577,8 +4577,8 @@
       "id": "skull-2",
       "kind": "skull",
       "at": {
-        "x": 3739,
-        "y": 1276
+        "x": 3860,
+        "y": 1150
       },
       "layer": 1,
       "rotation": 145,
