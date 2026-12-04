@@ -1176,6 +1176,57 @@ describe("Crossroads playthrough (#4666)", () => {
   });
 });
 
+describe("Broken Tower playthrough (#4668)", () => {
+  const tower = loadMap("broken-tower");
+  const shut = {
+    ...tower,
+    walls: [...tower.walls, ...tower.gates.map(({ wall }) => wall)],
+  };
+  const finders = [tower, shut].map((map) => layeredFinder(map, RADIUS));
+  const firstSpawns = [0, 1].map((team) => {
+    const spawn = tower.spawnPoints.find((point) => point.team === team);
+    if (spawn === undefined) throw new Error(`no spawn for team ${String(team)}`);
+    return spawn;
+  });
+
+  /** A point on every deck and down in the cellar, each a place a player walks to. */
+  const places = [
+    ["the hill's terrace", { x: 2712, y: 1100 }, 2],
+    ["the stump's top, the altar", { x: 2712, y: 1392 }, 3],
+    ["the west rubble terrace", { x: 1828, y: 1062 }, 2],
+    ["the east rubble terrace", { x: 3577, y: 1722 }, 2],
+    ["the north spill", { x: 2656, y: 440 }, 2],
+    ["the south spill", { x: 2768, y: 2344 }, 2],
+    ["the south ledge", { x: 1844, y: 2080 }, 2],
+    ["the north ledge", { x: 3580, y: 704 }, 2],
+    ["the cellar's west shaft", { x: 1585, y: 1766 }, 0],
+    ["the cellar's gallery", { x: 2712, y: 2139 }, 0],
+    ["the cellar's east shaft", { x: 3839, y: 1766 }, 0],
+  ] as const;
+
+  it.each(places)("lets both teams walk onto %s, the gates open or shut", (_, to, layer) => {
+    for (const finder of finders) {
+      for (const spawn of firstSpawns) {
+        const route = finder.find(spawn.position, spawn.layer, to, layer);
+        expect(route, `team ${String(spawn.team)}`).toBeDefined();
+        expect(route?.at(-1)).toMatchObject({ ...to, layer });
+      }
+    }
+  });
+
+  it("stands every brazier, torch and fire on the ground, none out on the rock", () => {
+    if (tower.bounds.kind !== "outline") throw new Error("broken-tower has no outline");
+    const ground = { kind: "polygon", points: tower.bounds.outline } as const;
+    const marked = (tower.lighting?.lights ?? []).filter(({ id }) =>
+      ["torch-", "fire-", "brazier-"].some((prefix) => id.startsWith(prefix)),
+    );
+    expect(marked.length).toBeGreaterThan(0);
+    for (const light of marked) {
+      expect(pointInShape(light.position, ground), light.id).toBe(true);
+    }
+  });
+});
+
 describe("a ground outline's nav nodes (#3066)", () => {
   it("keeps the L-shaped test map's ground graph small", () => {
     const nodes = layeredFinder(mapDataSchema.parse(outlineTest), RADIUS).nodeCount;
