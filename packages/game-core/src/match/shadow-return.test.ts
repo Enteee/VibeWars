@@ -244,38 +244,50 @@ describe("Return (#1826)", () => {
 describe("a returning status's end (#1826)", () => {
   it("carries where its source cast it; a recast replaces it, and the replaced one has none", () => {
     const sin = makeCombatant({ id: "sin" });
-    sin.statuses.apply("shadow-of-haste", 34, "sin", NO_RANKS, vec2(1, 2));
+    sin.statuses.apply("shadow-of-haste", 34, "sin", NO_RANKS, { position: vec2(1, 2), layer: 0 });
     sin.statuses.drainChanges();
-    sin.statuses.apply("shadow-of-haste", 34, "sin", NO_RANKS, vec2(5, 6));
+    sin.statuses.apply("shadow-of-haste", 34, "sin", NO_RANKS, { position: vec2(5, 6), layer: 0 });
     const replaced = sin.statuses.drainChanges().filter((change) => change.kind === "ended");
     expect(replaced).toEqual([
       expect.objectContaining({ id: "shadow-of-haste", returnPoint: null }),
     ]);
     sin.statuses.remove("shadow-of-haste");
     expect(sin.statuses.drainChanges()).toContainEqual(
-      expect.objectContaining({ kind: "ended", returnPoint: vec2(5, 6) }),
+      expect.objectContaining({ kind: "ended", returnPoint: { position: vec2(5, 6), layer: 0 } }),
     );
   });
 
   it("keeps its own point when a lower recast leaves it on; one at its rank replaces it unended", () => {
     const foe = makeCombatant({ id: "foe" });
-    foe.statuses.apply("shadow-fang", 10, "sin", new Map([["shadow-arts", 12]]), vec2(1, 2));
-    foe.statuses.apply("shadow-fang", 15, "other", new Map([["shadow-arts", 8]]), vec2(5, 6));
+    foe.statuses.apply("shadow-fang", 10, "sin", new Map([["shadow-arts", 12]]), {
+      position: vec2(1, 2),
+      layer: 0,
+    });
+    foe.statuses.apply("shadow-fang", 15, "other", new Map([["shadow-arts", 8]]), {
+      position: vec2(5, 6),
+      layer: 0,
+    });
     expect(foe.statuses.get("shadow-fang")).toEqual(
-      expect.objectContaining({ sourceId: "sin", returnPoint: vec2(1, 2) }),
+      expect.objectContaining({ sourceId: "sin", returnPoint: { position: vec2(1, 2), layer: 0 } }),
     );
     foe.statuses.drainChanges();
     // Shorter, but at its rank: newly cast (#3981).
-    foe.statuses.apply("shadow-fang", 5, "other", new Map([["shadow-arts", 12]]), vec2(5, 6));
+    foe.statuses.apply("shadow-fang", 5, "other", new Map([["shadow-arts", 12]]), {
+      position: vec2(5, 6),
+      layer: 0,
+    });
     expect(foe.statuses.drainChanges().filter((change) => change.kind === "ended")).toEqual([]);
     expect(foe.statuses.get("shadow-fang")).toEqual(
-      expect.objectContaining({ sourceId: "other", returnPoint: vec2(5, 6) }),
+      expect.objectContaining({
+        sourceId: "other",
+        returnPoint: { position: vec2(5, 6), layer: 0 },
+      }),
     );
   });
 
   it("carries no point for a status that does not return", () => {
     const sin = makeCombatant({ id: "sin" });
-    sin.statuses.apply("dash", 3, "sin", NO_RANKS, vec2(1, 2));
+    sin.statuses.apply("dash", 3, "sin", NO_RANKS, { position: vec2(1, 2), layer: 0 });
     sin.statuses.remove("dash");
     expect(sin.statuses.drainChanges()).toContainEqual(
       expect.objectContaining({ kind: "ended", id: "dash", returnPoint: null }),

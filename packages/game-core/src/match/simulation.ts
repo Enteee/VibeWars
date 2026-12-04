@@ -11109,7 +11109,12 @@ export class MatchSimulation {
     }
   }
 
-  /** Put `record` beside `target`, facing it, as `#recordSteps` describes. */
+  /**
+   * Put `record` beside `target`, facing it, as `#recordSteps` describes,
+   * on the target's layer (#4736): a step up onto a deck or down off it
+   * lands on the target's floor. A spot beside it walled off or off its
+   * floor: the target's own, and the push-out clears the two.
+   */
   #stepBeside(record: ParticipantRecord, target: ParticipantRecord): void {
     const radius = this.#ruleset.collision.playerRadius;
     const away =
@@ -11117,9 +11122,12 @@ export class MatchSimulation {
         ? normalize(sub(record.position, target.position))
         : vec2(-Math.cos(target.facing), -Math.sin(target.facing));
     const beside = add(target.position, scale(away, 2 * radius));
+    record.layer = target.layer;
+    record.walkLayer = undefined;
     this.#placeAt(
       record,
-      hasLineOfSight(target.position, beside, this.#blockersOn(record.layer))
+      hasLineOfSight(target.position, beside, this.#blockersOn(target.layer)) &&
+        isStandable(this.#graphOn(target.layer), beside)
         ? beside
         : target.position,
     );
@@ -11130,11 +11138,16 @@ export class MatchSimulation {
    * Swap (#1930): `record` and `other` trade places exactly, each facing
    * the other after. The one moved first stands on the other's old spot
    * only for the push-outs of the second, which see the two as far apart
-   * as they were.
+   * as they were. They trade layers too (#4736).
    */
   #swap(record: ParticipantRecord, other: ParticipantRecord): void {
     const from = record.position;
     const to = other.position;
+    const fromLayer = record.layer;
+    record.layer = other.layer;
+    record.walkLayer = undefined;
+    other.layer = fromLayer;
+    other.walkLayer = undefined;
     other.position = from;
     this.#refreshFloors(other);
     this.#placeAt(record, to);
@@ -11260,7 +11273,9 @@ export class MatchSimulation {
       return;
     }
     this.#dropAshes(source);
-    this.#placeAt(source, change.returnPoint);
+    source.layer = change.returnPoint.layer;
+    source.walkLayer = undefined;
+    this.#placeAt(source, change.returnPoint.position);
     this.#log.push({
       tick: this.#tick,
       atSeconds: this.#elapsedSeconds,

@@ -6,7 +6,7 @@ import type { Polygon, Segment } from "../geometry.js";
 import { createRng } from "../rng.js";
 import { NO_RANKS } from "../skills/status.js";
 import { PLAIN_BLOW, landBlow, weaponSnapshotOf } from "../skills/weapon-attack.js";
-import { vec2, type Vec2 } from "../vec2.js";
+import { distance, vec2, type Vec2 } from "../vec2.js";
 import {
   BOUNDS,
   DT,
@@ -646,5 +646,125 @@ describe("a pit and a tunnel below the ground (#2973)", () => {
     expect(health(sim, "foe")).toBeLessThan(get(sim, "foe").combatant.maxHealth);
     expect(health(sim, "beside")).toBeLessThan(get(sim, "beside").combatant.maxHealth);
     expect(health(sim, "above")).toBe(get(sim, "above").combatant.maxHealth);
+  });
+});
+
+describe("steps across layers (#4736)", () => {
+  const RADIUS = RULESET.collision.playerRadius;
+  const DARK_PRISON = 0;
+  const SWAP = 1;
+  const SHADOW_WALK = 2;
+
+  /** An assassin with Dark Prison, Swap and Shadow Walk, and a sword. */
+  const assassin = (spawn: Vec2, layer: number): ParticipantSpec =>
+    spec("sin", 0, spawn, layer, {
+      ...swordOf(),
+      skillBar: [
+        "assassin.dark-prison",
+        "assassin.swap",
+        "assassin.shadow-walk",
+        null,
+        null,
+        null,
+        null,
+        null,
+      ],
+      attributeRanks: new Map([
+        ["assassin.shadow-arts", 12],
+        ["warrior.swordsmanship", 12],
+      ]),
+      maxEnergy: 60,
+    });
+
+  /** The assassin's own bone minion, standing still. */
+  const minion = (spawn: Vec2, layer: number): ParticipantSpec =>
+    spec("minion", 0, spawn, layer, {
+      creature: {
+        ownerId: "sin",
+        kind: "minion",
+        look: "bone-minion",
+        name: "minion",
+        expiresInSeconds: Number.POSITIVE_INFINITY,
+        ageSeconds: 0,
+        summonedAtTick: 0,
+        skillId: undefined,
+        aura: undefined,
+        onDeath: "vanish",
+        ownerDisableSeconds: 0,
+        deathBurst: undefined,
+        onDeathInRange: undefined,
+        pulse: undefined,
+        replacedBy: undefined,
+        corpsesLeft: 0,
+        companionSkillId: undefined,
+        leaderId: undefined,
+        bondStatusId: undefined,
+        mode: "guard",
+      },
+    });
+
+  /** The assassin's `slot` used on `targetId`, stepped until it resolves. */
+  function use(sim: MatchSimulation, slot: number, targetId: string): void {
+    const skillId = get(sim, "sin").skillBar[slot] ?? "";
+    sim.setTarget("sin", targetId);
+    expect(sim.requestSkill("sin", slot)?.check).toEqual({ ok: true });
+    for (let i = 0; i < 100; i += 1) {
+      if (sim.step(DT).log.some((logged) => logged.skillId === skillId)) {
+        return;
+      }
+    }
+    throw new Error(`${skillId} never resolved`);
+  }
+
+  const between = (sim: MatchSimulation, a: string, b: string): number =>
+    distance(get(sim, a).position, get(sim, b).position);
+
+  it("steps up from the ground onto the deck beside its target, and strikes it there", () => {
+    const sim = arena([assassin(vec2(1250, 400), 0), spec("foe", 1, vec2(1000, 400), 1)]);
+    use(sim, DARK_PRISON, "foe");
+    expect(get(sim, "sin").layer).toBe(1);
+    expect(between(sim, "sin", "foe")).toBeCloseTo(2 * RADIUS, 0);
+    sim.requestAttack("sin", "foe");
+    expect(hurt(sim, "foe", 2.5)).toBe(true);
+  });
+
+  it("steps down off the deck onto the ground beside its target", () => {
+    const sim = arena([assassin(vec2(1000, 400), 1), spec("foe", 1, vec2(1250, 400), 0)]);
+    use(sim, DARK_PRISON, "foe");
+    expect(get(sim, "sin").layer).toBe(0);
+    expect(between(sim, "sin", "foe")).toBeCloseTo(2 * RADIUS, 0);
+    sim.requestAttack("sin", "foe");
+    expect(hurt(sim, "foe", 2.5)).toBe(true);
+  });
+
+  it("lands on the target's spot on the deck when the spot beside it is off the deck", () => {
+    const sim = arena([assassin(vec2(1300, 400), 0), spec("foe", 1, vec2(1090, 400), 1)]);
+    use(sim, DARK_PRISON, "foe");
+    const sin = get(sim, "sin");
+    expect(sin.layer).toBe(1);
+    expect(sin.position.x).toBeLessThanOrEqual(1100);
+    expect(between(sim, "sin", "foe")).toBeLessThanOrEqual(2 * RADIUS + 1e-6);
+  });
+
+  it("swaps layers with its creature as it swaps places", () => {
+    const sim = arena([assassin(vec2(1250, 400), 0), minion(vec2(1000, 400), 1)]);
+    use(sim, SWAP, "minion");
+    expect(get(sim, "sin")).toEqual(
+      expect.objectContaining({ position: vec2(1000, 400), layer: 1 }),
+    );
+    expect(get(sim, "minion")).toEqual(
+      expect.objectContaining({ position: vec2(1250, 400), layer: 0 }),
+    );
+  });
+
+  it("returns to the layer and spot it stepped from", () => {
+    const sim = arena([assassin(vec2(1250, 400), 0), spec("foe", 1, vec2(1000, 400), 1)]);
+    use(sim, SHADOW_WALK, "foe");
+    expect(get(sim, "sin").layer).toBe(1);
+    run(sim, 16);
+    expect(get(sim, "sin").combatant.statuses.has("shadow-walk")).toBe(false);
+    expect(get(sim, "sin")).toEqual(
+      expect.objectContaining({ position: vec2(1250, 400), layer: 0 }),
+    );
   });
 });

@@ -34,6 +34,7 @@ import {
   wholeSeconds,
   type ActiveStatus,
   type OwnSkillBoost,
+  type ReturnPoint,
   type StatusCategory,
   type StatusId,
 } from "./status.js";
@@ -61,7 +62,7 @@ import { distanceWithinRange } from "../geometry.js";
 import { isFreshCorpse } from "../match/corpses.js";
 import { floorOf, sharesFloor } from "../match/layer-rules.js";
 import { MASTERLESS_TEAM } from "../match/minions.js";
-import { distance, type Vec2 } from "../vec2.js";
+import { distance } from "../vec2.js";
 import type { Creature } from "../match/simulation.js";
 import type { ProfessionId } from "../professions.js";
 import type { SimulationRng } from "../rng.js";
@@ -1407,7 +1408,7 @@ export function applyStatus(
   durationSeconds: number,
   sourceId: string,
   ranks: ReadonlyMap<string, number>,
-  returnPoint: Vec2 | null = null,
+  returnPoint: ReturnPoint | null = null,
   sourceSkillId?: string,
 ): number | undefined {
   const { category } = getStatusDefinition(statusId);
@@ -1488,8 +1489,9 @@ function skillAttributeOf(context: SkillContext): string | undefined {
  * back to when it ends (#1826). The simulation moves a shadow step's caster
  * after its effects, so this is where it stood as it cast.
  */
-function castSpot(context: SkillContext, caster: Combatant): Vec2 | null {
-  return context.surroundings.get(caster.id)?.position ?? null;
+function castSpot(context: SkillContext, caster: Combatant): ReturnPoint | null {
+  const at = context.surroundings.get(caster.id);
+  return at === undefined ? null : { position: at.position, layer: at.layer };
 }
 
 /**
@@ -1576,7 +1578,7 @@ function landOnTaker(
   ranks: ReadonlyMap<string, number>,
   events: CombatEvent[],
   surroundings: Surroundings,
-  returnPoint: Vec2 | null,
+  returnPoint: ReturnPoint | null,
   sourceSkillId?: string,
 ): void {
   const taker = conditionTaker(target, statusId, surroundings);
@@ -1607,7 +1609,7 @@ function landStatus(
   sourceId: string,
   ranks: ReadonlyMap<string, number>,
   events: CombatEvent[],
-  returnPoint: Vec2 | null,
+  returnPoint: ReturnPoint | null,
   sourceSkillId?: string,
 ): void {
   // Immune (#1455): it does not land, and there is nothing to say.

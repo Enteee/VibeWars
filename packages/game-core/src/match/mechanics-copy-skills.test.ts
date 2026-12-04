@@ -179,7 +179,10 @@ describe("Mirrored Stance (#1965)", () => {
     const mAt = get(sim, "m").position;
     use(sim, "f", SHADOW_OF_HASTE, "f");
     const fAt = get(sim, "f").position;
-    expect(get(sim, "m").combatant.statuses.get("shadow-of-haste")?.returnPoint).toEqual(mAt);
+    expect(get(sim, "m").combatant.statuses.get("shadow-of-haste")?.returnPoint).toEqual({
+      position: mAt,
+      layer: 0,
+    });
 
     sim.setInputDirection("m", vec2(0, -1));
     sim.setInputDirection("f", vec2(0, 1));
