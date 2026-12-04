@@ -1,7 +1,7 @@
 /**
  * Build the static client and serve it with `vite preview`, for the tools
  * that drive it in Chromium (#4664): the README shots, the render bench
- * and the map shots. Not part of CI.
+ * and the map shots.
  */
 import { spawn } from "node:child_process";
 import fs from "node:fs";

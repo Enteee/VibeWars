@@ -13,8 +13,9 @@
  *
  *   <map-id>-grid-<r>-<c>.png  the camera's view, tiled over the whole map
  *                              in camera-sized cells overlapping by 10%
- *   <map-id>-overview.png      those tiles stitched, at most 1600 px wide
- *                              or tall
+ *   <map-id>-overview.png      the same cells, shot again without the screen
+ *                              vignette so no seam shows, stitched, at most
+ *                              1600 px wide or tall
  *
  *   --at <x>,<y>  instead, one shot centred on that world point:
  *                 <map-id>-at-<x>-<y>.png
@@ -38,7 +39,7 @@ import { serveClient } from "../lib/serve-client.mjs";
  * What the client's `?map-shot=` puts on `window.__mapShot`
  * (`apps/web/src/dev/scene.ts`), and `?capture=step`'s frame step.
  *
- * @typedef {{ width: number, height: number, zoom: number, lookAt: (x: number, y: number) => void }} MapShotHook
+ * @typedef {{ width: number, height: number, zoom: number, lookAt: (x: number, y: number) => void, setScreenVignette: (shown: boolean) => void }} MapShotHook
  * @typedef {(frames: number) => Promise<void>} CaptureStep
  */
 
@@ -103,26 +104,29 @@ function centres(length, view) {
 }
 
 /**
- * Point the camera at `x`, `y`, draw, and shoot the canvas to `file`.
+ * Point the camera at `x`, `y`, draw, and shoot the canvas, to `file` if
+ * given. `vignette` false leaves the screen vignette off: an overview's
+ * cell, which would otherwise darken along every seam.
  *
  * @param {import("@playwright/test").Page} page
- * @param {number} x
- * @param {number} y
- * @param {string} file
+ * @param {{ x: number, y: number, vignette: boolean }} view
+ * @param {string} [file]
+ * @returns {Promise<Buffer>}
  */
-async function shoot(page, x, y, file) {
+async function shoot(page, view, file) {
   await page.evaluate(
-    async ([cx, cy, frames]) => {
+    async ({ x, y, vignette, frames }) => {
       /** @type {unknown} */
       const hook = Reflect.get(window, "__mapShot");
       /** @type {unknown} */
       const step = Reflect.get(window, "__captureStep");
-      /** @type {MapShotHook} */ (hook).lookAt(cx, cy);
+      /** @type {MapShotHook} */ (hook).setScreenVignette(vignette);
+      /** @type {MapShotHook} */ (hook).lookAt(x, y);
       await /** @type {CaptureStep} */ (step)(frames);
     },
-    [x, y, SETTLE_FRAMES],
+    { ...view, frames: SETTLE_FRAMES },
   );
-  await page.screenshot({ path: file });
+  return page.screenshot(file === undefined ? {} : { path: file });
 }
 
 /**
@@ -130,14 +134,14 @@ async function shoot(page, x, y, file) {
  * `scale`; returns the PNG. Drawn in a blank page: Chromium has the decoder.
  *
  * @param {import("@playwright/test").BrowserContext} context
- * @param {{ file: string, left: number, top: number }[]} tiles  `left`, `top` in px at zoom
+ * @param {{ png: Buffer, left: number, top: number }[]} tiles  `left`, `top` in px on the canvas
  * @param {{ width: number, height: number, scale: number }} size  the stitched canvas, px, and its scale
  * @returns {Promise<Buffer>}
  */
 async function stitch(context, tiles, size) {
   const page = await context.newPage();
   const sources = tiles.map((tile) => ({
-    url: `data:image/png;base64,${fs.readFileSync(tile.file).toString("base64")}`,
+    url: `data:image/png;base64,${tile.png.toString("base64")}`,
     left: tile.left,
     top: tile.top,
   }));
@@ -225,7 +229,7 @@ try {
   });
   if (at !== undefined) {
     const file = path.join(outDir, `${mapId}-at-${String(at.x)}-${String(at.y)}.png`);
-    await shoot(page, at.x, at.y, file);
+    await shoot(page, { ...at, vignette: true }, file);
     console.log(file);
   } else {
     const view = { width: VIEWPORT.width / map.zoom, height: VIEWPORT.height / map.zoom };
@@ -236,8 +240,9 @@ try {
     for (const [r, y] of rows.entries()) {
       for (const [c, x] of columns.entries()) {
         const file = path.join(outDir, `${mapId}-grid-${String(r)}-${String(c)}.png`);
-        await shoot(page, x, y, file);
-        tiles.push({ file, x: x - view.width / 2, y: y - view.height / 2 });
+        await shoot(page, { x, y, vignette: true }, file);
+        const png = await shoot(page, { x, y, vignette: false });
+        tiles.push({ png, x: x - view.width / 2, y: y - view.height / 2 });
         console.log(file);
       }
     }
@@ -255,7 +260,7 @@ try {
       scale,
     };
     const placed = tiles.map((tile) => ({
-      file: tile.file,
+      png: tile.png,
       left: (tile.x - left) * px,
       top: (tile.y - top) * px,
     }));

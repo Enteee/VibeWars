@@ -267,6 +267,8 @@ export interface MapShotHook {
   readonly zoom: number;
   /** Centres the camera on `x`, `y`; the next frame draws through it. */
   lookAt(x: number, y: number): void;
+  /** Draws the screen vignette, as in game, or leaves it off for a stitched overview. */
+  setScreenVignette(shown: boolean): void;
 }
 
 /**
@@ -287,6 +289,9 @@ export async function showMapShot(parent: HTMLElement, mapId: string): Promise<v
     zoom,
     lookAt(x, y) {
       viewport.setCamera({ x, y, zoom }, NO_COVER);
+    },
+    setScreenVignette(shown) {
+      viewport.scene.setScreenVignette(shown);
     },
   };
 }
