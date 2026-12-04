@@ -20,18 +20,18 @@ import "./ts-resolve.mjs";
 
 const { STACK_OUTLINE, stackLayers, stackSlices, stackTones } =
   await import("../../apps/web/src/render/sprite-stack.ts");
-const { WARRIOR_OUTFIT } = await import("../../apps/web/src/render/profession-outfits.ts");
+const { WARRIOR_OUTFIT, PROFESSION_OUTFITS } =
+  await import("../../apps/web/src/render/profession-outfits.ts");
 const { AVERAGE_BODY } = await import("../../apps/web/src/render/figure-body.ts");
 
 const out = process.argv[2] ?? "docs/art";
 mkdirSync(out, { recursive: true });
 
-const FRIEND = 0x59c2ff,
-  FLOOR = "#2c3442",
+const FLOOR = "#2c3442",
   CAPE = { main: 0x4a3f66, trim: 0xc9a24a, emblem: "", palette: [] };
-const HEAD = 22,
-  CHEST = 15,
-  HAND = 9,
+let HEAD = 22,
+  CHEST = 15;
+const HAND = 9,
   TAU = Math.PI * 2;
 
 /** Cue tones, added to the figure's tone table. */
@@ -138,7 +138,10 @@ const CUES = {
       ];
       return o <= 0
         ? []
-        : [sl("glint", CHEST + 3, [poly], o), sl("glint", CHEST + 4, [poly], o * 0.5)];
+        : [
+            sl("smoke", CHEST + 3, [poly], o),
+            sl("glint", CHEST + 4, [poly.map((q) => ({ x: q.x + 0.05, y: q.y }))], o),
+          ];
     },
   },
   "deep wound": {
@@ -196,6 +199,12 @@ const CUES = {
 const hex = (/** @type {number} */ n) => `#${n.toString(16).padStart(6, "0")}`;
 const f = (/** @type {number} */ n) => (Math.round(n * 10) / 10).toString();
 
+/** A team colour, pale or dark: the cues must read on both. */
+const TEAMS = { pale: 0xe6ecf5, dark: 0x2a3f7a };
+const OUTFIT = { warrior: WARRIOR_OUTFIT, monk: PROFESSION_OUTFITS.monk };
+const FRONT = Math.PI / 2,
+  BACK = -Math.PI / 2;
+
 /** The figure and cue at (x, y) (its feet), body radius r px, as one SVG group. */
 function figure(
   /** @type {number} */ x,
@@ -204,9 +213,15 @@ function figure(
   /** @type {number} */ facing,
   /** @type {(p: number, f: number) => object[]} */ cue,
   /** @type {number} */ p,
+  /** @type {"warrior" | "monk"} */ who,
+  /** @type {"pale" | "dark"} */ team,
 ) {
-  const base = stackSlices("stand", WARRIOR_OUTFIT, undefined, AVERAGE_BODY);
-  const tones = { ...stackTones(FRIEND, CAPE, WARRIOR_OUTFIT, undefined), ...CUE };
+  const outfit = OUTFIT[who];
+  const base = stackSlices("stand", outfit, undefined, AVERAGE_BODY);
+  const skin = Math.max(...base.filter((q) => q.tone === "skin").map((q) => q.lift));
+  HEAD = skin + 2;
+  CHEST = HEAD - 7;
+  const tones = { ...stackTones(TEAMS[team], CAPE, outfit, undefined), ...CUE };
   const layers = stackLayers([...base, ...cue(p, facing)], facing, r, tones, AVERAGE_BODY.height);
   const d = (/** @type {{ points: {x: number, y: number}[] }} */ l) =>
     `M${l.points.map((q) => `${f(q.x)} ${f(q.y)}`).join("L")}Z`;
@@ -220,12 +235,11 @@ function figure(
 
 const names = Object.keys(CUES);
 const PH = [0.05, 0.38, 0.7];
-const HEADINGS = [0.6, 2.2, -0.9];
 const SMALL = 64,
   BIG = 150,
   LAB = 130;
 const ROW = BIG + 6;
-const W = LAB + 3 * SMALL + 10 + 3 * BIG;
+const W = LAB + 3 * SMALL + 10 + 4 * BIG;
 const H = names.length * ROW + 6;
 let svg = `<rect width="${W}" height="${H}" fill="#161b22"/>`;
 names.forEach((n, row) => {
@@ -233,11 +247,32 @@ names.forEach((n, row) => {
   svg += `<text x="8" y="${y0 + 24}" fill="#e6edf3" font-family="sans-serif" font-size="14" font-weight="bold">${n}</text>`;
   PH.forEach((p, i) => {
     const x1 = LAB + i * SMALL;
+    const small = [
+      ["warrior", "pale", FRONT],
+      ["monk", "dark", BACK],
+      ["warrior", "dark", FRONT],
+    ][i];
     svg += `<rect x="${x1}" y="${y0 + BIG / 2 - SMALL / 2}" width="${SMALL}" height="${SMALL}" fill="${FLOOR}"/>`;
-    svg += figure(x1 + SMALL / 2, y0 + BIG / 2 + 18, 14, HEADINGS[0], CUES[n].cue, p);
+    svg += figure(
+      x1 + SMALL / 2,
+      y0 + BIG / 2 + 18,
+      14,
+      small[2],
+      CUES[n].cue,
+      p,
+      small[0],
+      small[1],
+    );
+  });
+  [
+    ["warrior", "pale", FRONT, PH[0]],
+    ["warrior", "dark", BACK, PH[1]],
+    ["monk", "pale", BACK, PH[2]],
+    ["monk", "dark", FRONT, PH[1]],
+  ].forEach(([who, team, heading, p], i) => {
     const x3 = LAB + 3 * SMALL + 10 + i * BIG;
     svg += `<rect x="${x3}" y="${y0}" width="${BIG}" height="${BIG}" fill="${FLOOR}"/>`;
-    svg += figure(x3 + BIG / 2, y0 + BIG / 2 + 55, 42, HEADINGS[i], CUES[n].cue, p);
+    svg += figure(x3 + BIG / 2, y0 + BIG / 2 + 55, 42, heading, CUES[n].cue, p, who, team);
   });
 });
 const doc = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${svg}</svg>`;
