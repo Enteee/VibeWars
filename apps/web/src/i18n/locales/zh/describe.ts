@@ -1004,6 +1004,8 @@ const words = {
   elemental: () => "元素",
   armor2: () => "护甲",
   listSpace: () => "",
+  listColon: () => "：",
+  fullStop: () => "。",
   againstProjectileAttacks: (p) => {
     // "+24 元素护甲", "+20 fire护甲" or "+60 护甲", as the shared code builds it.
     const match = /^(\S+)\s+(.*?)护甲$/u.exec(p.text);
@@ -1364,7 +1366,7 @@ const words = {
   skillDisabledInThisWay: () => "以此方式禁用的技能",
   orCasterOnYou: (p) =>
     `${p.on === "caster" ? "你身上" : p.onTarget}的${categoryIds(p.categories)}`,
-  ofYourRecharging: (p) => `你正在冷却的${p.rechargingSkillsNoun}`,
+  ofYourRecharging: (p) => `你正在冷却的${p.rechargingSkillsNoun.replace(" ", "")}`,
   pointOfEnergyCasterYouHaveThey: (p) => `${p.on === "caster" ? "你" : "其"}拥有的每一点能量`,
   orRemoved: (p) => `被移除的${categoryIds(p.categories)}`,
   orLost: (p) => `失去的${p.name}${categoryIds(p.categories)}`,

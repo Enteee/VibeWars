@@ -1314,6 +1314,8 @@ export default {
   elemental: () => "od żywiołów",
   armor2: () => "pancerza",
   listSpace: () => " ",
+  listColon: () => ": ",
+  fullStop: () => ".",
   againstProjectileAttacks: (p) =>
     p.projectile ? `${kindedArmor(p.text)} przeciw atakom dystansowym` : kindedArmor(p.text),
   thatAllyIsHealedFor: (p) => `ten sojusznik zostaje uleczony o ${p.amount}`,

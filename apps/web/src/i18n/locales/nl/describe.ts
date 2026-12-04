@@ -1101,6 +1101,8 @@ export default {
   elemental: () => "elementaire",
   armor2: () => "pantser",
   listSpace: () => " ",
+  listColon: () => ": ",
+  fullStop: () => ".",
   againstProjectileAttacks: (p) =>
     p.projectile ? `${kindedArmor(p.text)} tegen afstandsaanvallen` : kindedArmor(p.text),
   thatAllyIsHealedFor: (p) => `die bondgenoot geneest ${p.amount}`,

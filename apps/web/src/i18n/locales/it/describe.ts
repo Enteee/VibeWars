@@ -1167,6 +1167,8 @@ export default {
   elemental: () => "elementali",
   armor2: () => "armatura",
   listSpace: () => " ",
+  listColon: () => ": ",
+  fullStop: () => ".",
   againstProjectileAttacks: (p) => {
     const text = armorAgainst(p.text);
     return p.projectile ? `${text} contro gli attacchi a distanza` : text;
