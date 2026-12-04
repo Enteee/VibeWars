@@ -1149,6 +1149,8 @@ export default {
   elemental: () => "elementar",
   armor2: () => "rustning",
   listSpace: () => " ",
+  listColon: () => ": ",
+  fullStop: () => ".",
   againstProjectileAttacks: (p) =>
     p.projectile ? `${kindedArmor(p.text)} mod projektilangreb` : kindedArmor(p.text),
   thatAllyIsHealedFor: (p) => `den allierede heles med ${p.amount}`,

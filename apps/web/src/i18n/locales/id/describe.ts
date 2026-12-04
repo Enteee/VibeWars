@@ -1149,6 +1149,8 @@ export default {
   elemental: () => "elemen",
   armor2: () => "zirah",
   listSpace: () => " ",
+  listColon: () => ": ",
+  fullStop: () => ".",
   againstProjectileAttacks: (p) =>
     p.projectile ? `${kindedArmor(p.text)} terhadap proyektil` : kindedArmor(p.text),
   thatAllyIsHealedFor: (p) => `sekutu itu dipulihkan sebanyak ${p.amount} Darah`,

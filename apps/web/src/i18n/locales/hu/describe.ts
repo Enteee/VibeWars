@@ -1548,6 +1548,8 @@ export default {
   elemental: () => "elemi",
   armor2: () => "páncél",
   listSpace: () => " ",
+  listColon: () => ": ",
+  fullStop: () => ".",
   againstProjectileAttacks: (p) =>
     p.projectile ? `${p.text} a távolsági támadások ellen` : p.text,
   thatAllyIsHealedFor: (p) => `az a szövetséges ${p.amount} életerőnyit gyógyul`,
@@ -2332,4 +2334,4 @@ export default {
   moraleBoost: (p) =>
     p.rechargesOnMoraleBoost === true ? "Morálnövelés" : seconds(p.rechargeSeconds),
   hexHexesS2: (p) => plural(p.kind),
-} satisfies DescribeWords;
+} satisfies DescribeWords as DescribeWords;

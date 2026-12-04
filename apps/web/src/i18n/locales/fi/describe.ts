@@ -1435,6 +1435,8 @@ export default {
   elemental: () => "elementti",
   armor2: () => "panssaria",
   listSpace: () => " ",
+  listColon: () => ": ",
+  fullStop: () => ".",
   againstProjectileAttacks: (p) =>
     p.projectile
       ? `${kindedArmor(p.text)} ammushyökkäyksiä vastaan`.replace(

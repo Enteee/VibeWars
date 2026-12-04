@@ -1128,6 +1128,8 @@ export default {
   elemental: () => "elementär",
   armor2: () => "rustning",
   listSpace: () => " ",
+  listColon: () => ": ",
+  fullStop: () => ".",
   againstProjectileAttacks: (p) => (p.projectile ? `${p.text} mot distansattacker` : p.text),
   thatAllyIsHealedFor: (p) => `den allierade helas med ${p.amount}`,
   youLoseItsCasterLoses: (p) => (p.bearerIsCaster ? "du förlorar" : "dess kastare förlorar"),

@@ -1305,6 +1305,8 @@ export default {
   elemental: () => "element",
   armor2: () => "zırh",
   listSpace: () => " ",
+  listColon: () => ": ",
+  fullStop: () => ".",
   againstProjectileAttacks: (p) =>
     p.projectile ? `${p.text} (mermi saldırılarına karşı)` : p.text,
   thatAllyIsHealedFor: (p) => `o müttefik ${p.amount} iyileşir`,
