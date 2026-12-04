@@ -950,9 +950,10 @@ export default {
   foesWithinFoes: (p) => (p.area === undefined ? `${p.radius} 이내의 적` : `${p.area} 적`),
   moreEachSecond: (p) => `, 매초 ${p.growth}씩 증가`,
   eachSecondItAndTakeDamage: (p) =>
-    `매초 ${p.hitsBearer ? "대상과 " : ""}${p.foes}이 ${damageOf(p.damage, p.kind)}을 받음${p.more}`
-      .replace(/적이 /u, "적이 ")
-      .replace(/피해 (\S+)을 받음/u, (_, amount: string) => `피해 ${eulReul(amount)} 받음`),
+    `매초 ${p.hitsBearer ? "대상과 " : ""}${p.foes}이 ${damageOf(p.damage, p.kind)}을 받음${p.more}`.replace(
+      /피해 (\S+)을 받음/u,
+      (_, amount: string) => `피해 ${eulReul(amount)} 받음`,
+    ),
   second: () => "1초",
   seconds2: (p) => `${p.every}초`,
   everySecondSeconds: (p) => `${p.value}마다: ${p.what}`,

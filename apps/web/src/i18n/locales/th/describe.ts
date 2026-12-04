@@ -480,7 +480,7 @@ export default {
     return amount.includes("พลังชีวิต") ? amount : `พลังชีวิต ${amount}`;
   },
   loseTargetWording: (text) => text.replace(/^เป้าหมายเสีย/, "เสีย"),
-  stealsWording: (text) => text.replace(/^ขโมย/, "ขโมย"),
+  stealsWording: (text) => text,
   returnedWording: (text) => text.replace(/^ชุบชีวิตเป้าหมาย/, "ถูกชุบชีวิต"),
   yourMinionsWording: (text) => text.replace(/^มินเนียนอื่นของคุณ/, "มินเนียนของคุณ"),
   onlyIfWording: (text) => text.replace(/^ถ้าเป้าหมาย/, "").replaceAll(" หรือเป้าหมาย", " หรือ"),
