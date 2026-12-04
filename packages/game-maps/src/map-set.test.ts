@@ -32,6 +32,7 @@ import layerTest from "../test-maps/layer-test/map.json" with { type: "json" };
 import outlineTest from "../test-maps/outline-test/map.json" with { type: "json" };
 import structuresData from "../test-maps/structures/map.json" with { type: "json" };
 import heightsData from "../training/training-heights/map.json" with { type: "json" };
+import canyonData from "../tutorial/tutorial-canyon/map.json" with { type: "json" };
 import {
   MAX_OUTLINE_NAV_POINTS,
   MAX_OUTLINE_POINTS,
@@ -1003,6 +1004,37 @@ describe("Training Heights' layers by route (#2973)", () => {
     const route = finder.find(spawn, heights.groundLayer, to, layer);
     expect(route).toBeDefined();
     expect(route?.at(-1)).toMatchObject({ ...to, layer });
+  });
+});
+
+describe("Tutorial Canyon playthrough (#4665)", () => {
+  const canyon = mapDataSchema.parse(canyonData);
+  const streams = (canyon.paving ?? []).filter(({ look }) => look === "lava");
+
+  /** Whether `shape` ends east and west in one point, a tip, not an upright ruled edge. */
+  const tapers = (shape: Parameters<typeof shapeVertices>[0]): boolean => {
+    const xs = shapeVertices(shape).map(({ x }) => x);
+    const ends = [Math.min(...xs), Math.max(...xs)];
+    return ends.every((end) => xs.filter((x) => x === end).length === 1);
+  };
+
+  it("runs every lava stream out to a tip at each end, never a ruled square end", () => {
+    expect(streams).toHaveLength(3);
+    for (const { id, area } of streams) expect(tapers(area), id).toBe(true);
+  });
+
+  it("keeps each gorge's stream inside it, to its tips", () => {
+    for (const [stream, gorge] of [
+      ["lower-stream", "lower-gorge"],
+      ["south-stream", "south-gorge"],
+    ] as const) {
+      const lava = streams.find(({ id }) => id === stream)?.area;
+      const pit = canyon.pits.find(({ id }) => id === gorge)?.footprint;
+      if (lava === undefined || pit === undefined) throw new Error(`no ${stream} or ${gorge}`);
+      for (const point of shapeVertices(lava)) {
+        expect(pointInShape(point, pit), `${stream} ${JSON.stringify(point)}`).toBe(true);
+      }
+    }
   });
 });
 
