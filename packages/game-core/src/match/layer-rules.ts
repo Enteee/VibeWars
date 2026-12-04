@@ -1,5 +1,6 @@
 import { pointInPolygon, segment, type Polygon, type Segment } from "../geometry.js";
 import { wieldsFor, type WeaponId } from "../equipment/weapons.js";
+import { NAV_COPY_TOLERANCE, navCopy } from "../nav-copy.js";
 import { HEIGHT_DAMAGE_PERCENT, HEIGHT_RANGE_PERCENT } from "../match-rules.js";
 import { add, distance, dot, scale, sub, type Vec2 } from "../vec2.js";
 
@@ -161,8 +162,11 @@ function along(edge: Segment, way: Vec2): number {
   return dot(scale(add(edge.a, edge.b), 0.5), way);
 }
 
-/** What is left of `edge` once each of `gaps` lying along it is cut out (#2973). */
-function cutOut(edge: Segment, gaps: readonly Segment[]): Segment[] {
+/**
+ * What is left of `edge` once each of `gaps` lying along it, both ends
+ * within `reach` of its line, is cut out (#2973).
+ */
+function cutOut(edge: Segment, gaps: readonly Segment[], reach = 1e-6): Segment[] {
   const span = sub(edge.b, edge.a);
   const length = Math.hypot(span.x, span.y);
   if (length === 0) {
@@ -170,7 +174,7 @@ function cutOut(edge: Segment, gaps: readonly Segment[]): Segment[] {
   }
   const t = (point: Vec2): number => dot(sub(point, edge.a), span) / (length * length);
   const onLine = (point: Vec2): boolean =>
-    Math.abs(span.x * (point.y - edge.a.y) - span.y * (point.x - edge.a.x)) / length < 1e-6;
+    Math.abs(span.x * (point.y - edge.a.y) - span.y * (point.x - edge.a.x)) / length <= reach;
   const cuts = gaps
     .filter((gap) => onLine(gap.a) && onLine(gap.b))
     .map((gap) => [Math.min(t(gap.a), t(gap.b)), Math.max(t(gap.a), t(gap.b))] as const)
@@ -200,6 +204,29 @@ function cutOut(edge: Segment, gaps: readonly Segment[]): Segment[] {
  * decks needs none: its layer already holds a body to its decks and ramps.
  */
 export function rampRims(layers: RimLayers): readonly (readonly Segment[])[] {
+  return rimsOf(layers, layers.pits, 1e-6);
+}
+
+/**
+ * `rampRims` as the bots path on them (#4703): each pit's rim is its
+ * `navCopy`, grown out, as round deep water. The copy's side may lie up
+ * to `NAV_COPY_TOLERANCE` off a ramp's high end, which is cut out of it
+ * all the same, so the way up stays open. The match and every walk test
+ * build their graphs from this one.
+ */
+export function navRampRims(layers: RimLayers): readonly (readonly Segment[])[] {
+  return rimsOf(
+    layers,
+    layers.pits.map((pit) => navCopy(pit, { tolerance: NAV_COPY_TOLERANCE, grow: "out" })),
+    NAV_COPY_TOLERANCE,
+  );
+}
+
+function rimsOf(
+  layers: RimLayers,
+  pits: readonly Polygon[],
+  reach: number,
+): readonly (readonly Segment[])[] {
   const rims: Segment[][] = Array.from({ length: layers.count }, () => []);
   const ground = rims[layers.ground];
   if (ground === undefined) {
@@ -221,8 +248,8 @@ export function rampRims(layers: RimLayers): readonly (readonly Segment[])[] {
     }
     ground.push(...edges.filter((edge) => edge !== end));
   }
-  for (const pit of layers.pits) {
-    ground.push(...edgesOf(pit).flatMap((edge) => cutOut(edge, highEnds)));
+  for (const pit of pits) {
+    ground.push(...edgesOf(pit).flatMap((edge) => cutOut(edge, highEnds, reach)));
   }
   return rims;
 }

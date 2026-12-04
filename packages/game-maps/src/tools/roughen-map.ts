@@ -32,6 +32,7 @@ import {
 } from "../roughen.js";
 import {
   decorRefusal,
+  ELEVATION_STEP,
   mapDataSchema,
   MAX_OUTLINE_POINTS,
   MAX_WATER_POINTS,
@@ -76,6 +77,12 @@ const polygon = (points: readonly Vec2[]): Shape => ({
   points: points.map(({ x, y }) => ({ x, y })),
 });
 
+/** A pit's rim has whole-unit corners (#4703), as a ground outline's. */
+const integerPolygon = (points: readonly Vec2[]): Shape => ({
+  kind: "polygon",
+  points: points.map(({ x, y }) => ({ x: Math.round(x), y: Math.round(y) })),
+});
+
 /** The map's whole rectangle as a ground outline, for a map whose bounds are `rect`. */
 const rectOutline = (map: MapData): Vec2[] => [
   { x: 0, y: 0 },
@@ -88,8 +95,10 @@ const rectOutline = (map: MapData): Vec2[] => [
  * Whether `map` already looks roughened: any water, zone or edge with
  * the point density only the tool gives.
  */
-export function alreadyRoughened(map: MapData): boolean {
-  return elementsOf(map).some(({ authored, kind }) => looksRoughened(authored, kind));
+export function alreadyRoughened(map: MapData, only?: RoughenKind): boolean {
+  return elementsOf(map).some(
+    ({ authored, kind }) => (only === undefined || kind === only) && looksRoughened(authored, kind),
+  );
 }
 
 /** The shapes the tool roughens, deep water before shallow, then zones, then the edge. */
@@ -112,6 +121,19 @@ function elementsOf(map: MapData): Element[] {
       authored: shapeVertices(zone.area),
       basin: false,
     })),
+    // Before the edge, which holds every pit's new rim (#4703). A pit a
+    // tunnel runs into keeps its rect: the mouth is cut in its wall.
+    ...map.pits
+      .filter(
+        (pit) => !map.tunnels.some(({ footprint }) => shapesOverlap(footprint, pit.footprint)),
+      )
+      .map((pit): Element => ({
+        id: pit.id,
+        kind: "pit",
+        layer: map.groundLayer,
+        authored: shapeVertices(pit.footprint),
+        basin: false,
+      })),
     {
       id: "outline",
       kind: "map-edge",
@@ -214,8 +236,12 @@ export function roughenMap(map: MapData, options: RoughenMapOptions = {}): Rough
   // In mirror mode an image is kept as authored with the shape it is the image of.
   const ids = all
     .filter((_, index) => symmetry === undefined || symmetry.orbits[index]?.of === index)
+    .filter(({ kind }) => options.only === undefined || kind === options.only)
     .map(({ id, kind }) => key(id, kind));
-  const kept = new Set<string>();
+  const others = all
+    .filter(({ kind }) => options.only !== undefined && kind !== options.only)
+    .map(({ id, kind }) => key(id, kind));
+  const kept = new Set<string>(others);
   const roughenOnce = (keep: ReadonlySet<string>): RoughenReport =>
     roughenSeamed(map, keep, symmetry, options.scale ?? 1);
   let report = roughenOnce(kept);
@@ -235,7 +261,15 @@ export function roughenMap(map: MapData, options: RoughenMapOptions = {}): Rough
     report = roughenOnce(kept);
     cost = best.cost;
   }
-  return report;
+  // What it was told to leave is no news.
+  const untouched = new Set(others);
+  return {
+    ...report,
+    notes: report.notes.filter(
+      (note) =>
+        !all.some(({ id, kind }) => untouched.has(key(id, kind)) && note.startsWith(`${id}: `)),
+    ),
+  };
 }
 
 /** How `roughenMap` goes about a map. */
@@ -249,6 +283,11 @@ export interface RoughenMapOptions {
   readonly mirror?: boolean;
   /** What every amplitude is multiplied by, 1 if absent (#4411). */
   readonly scale?: number;
+  /**
+   * Roughen only the shapes of this kind, every other staying as it is
+   * (#4703): a kind new to the tool, on a map already roughened.
+   */
+  readonly only?: RoughenKind;
 }
 
 /** A map's symmetries, and for each element the one it is an image of. */
@@ -444,6 +483,7 @@ function roughenWith(
         : undefined;
     const water = family(element.kind) === "water";
     const edge = element.kind === "map-edge";
+    const pit = element.kind === "pit";
     // Water whose shore runs beside this one's (#4381): one seam, the later of the two following the earlier.
     const beside = elements.filter(
       (other, at) =>
@@ -460,7 +500,25 @@ function roughenWith(
     );
     const leads = beside.flatMap((other) => (other.lead === undefined ? [] : [other.lead]));
     const followers = beside.filter((other) => other.shape === undefined);
-    const apart = water ? dry(element.layer) : [];
+    // A pit never swallows a ramp, a deck's foot, a gate or the start line
+    // either, nor the ground's water and zones (#4703).
+    const apart = water
+      ? dry(element.layer)
+      : pit
+        ? [
+            ...dry(element.layer),
+            ...elements
+              .filter((other) => other.layer === element.layer && family(other.kind) !== "pit")
+              .filter((other) => other.kind !== "map-edge")
+              .map((other) => other.shape ?? other.authored),
+          ]
+        : [];
+    // And one on the ground stays on it; one past its edge, in the cliffs, may stay there.
+    const edgeOf = elements.find((other) => other.kind === "map-edge");
+    const ground =
+      pit && edgeOf !== undefined && allInside(element.authored, edgeOf.shape ?? edgeOf.authored)
+        ? edgeOf
+        : undefined;
     // Every zone and water on the ground stays on it, as does every ramp.
     const contains = edge
       ? [
@@ -493,9 +551,11 @@ function roughenWith(
       apart,
       contains,
       ...(container?.shape === undefined ? {} : { inside: container.shape }),
-      ...(edge ? { segment: edgeSegment(element.authored) } : {}),
+      ...(ground === undefined ? {} : { inside: ground.shape ?? ground.authored }),
+      ...(edge || pit ? { segment: edgeSegment(element.authored) } : {}),
       ...(mirror === undefined ? {} : { symmetry: mirror.symmetry }),
-      within: map,
+      // A pit's floor draws a step south of its rim, and must stay on the map (#3997).
+      within: pit ? { width: map.width, height: map.height - ELEVATION_STEP } : map,
       scale: scale * (damp.get(key(element.id, element.kind)) ?? 1),
     });
     if (out === undefined && leads.length > 0) {
@@ -560,6 +620,13 @@ function roughenWith(
               : { ...zone, area: polygon(shapeOf(zone.id, (kind) => kind === "zone")) },
           ),
         }),
+    pits: map.pits.map((each) =>
+      // A pit a tunnel runs into was never one to roughen.
+      !elements.some(({ id, kind }) => id === each.id && kind === "pit") ||
+      authored(each.id, (kind) => kind === "pit")
+        ? each
+        : { ...each, footprint: integerPolygon(shapeOf(each.id, (kind) => kind === "pit")) },
+    ),
     ...(map.paving === undefined
       ? {}
       : {
@@ -717,17 +784,19 @@ function mapFile(mapId: string): string {
 
 function main(args: string[]): void {
   const mirror = args.includes("--mirror");
-  const [mapId] = args.filter((arg) => arg !== "--mirror");
+  // A map roughened before pits were (#4703): its pits alone.
+  const pits = args.includes("--pits");
+  const [mapId] = args.filter((arg) => arg !== "--mirror" && arg !== "--pits");
   if (mapId === undefined) {
-    throw new Error("usage: maps:roughen <map> [--mirror]");
+    throw new Error("usage: maps:roughen <map> [--mirror] [--pits]");
   }
   const file = mapFile(mapId);
   const raw: unknown = JSON.parse(readFileSync(file, "utf8"));
   const map = mapDataSchema.parse(raw);
-  if (alreadyRoughened(map)) {
+  if (alreadyRoughened(map, pits ? "pit" : undefined)) {
     throw new Error(`${mapId} is already roughened: edit its polygons by hand`);
   }
-  const fit = fitRoughened(map, { mirror });
+  const fit = fitRoughened(map, { mirror, ...(pits ? { only: "pit" as const } : {}) });
   if (!fit.fits) {
     for (const { check, measured } of fit.failures) {
       console.error(`${mapId}: ${check}: ${measured}`);
@@ -740,14 +809,16 @@ function main(args: string[]): void {
   // Only these fields change: the rest of the file keeps its own shape and order.
   const json =
     typeof raw === "object" && raw !== null
-      ? {
-          ...raw,
-          bounds: out.bounds,
-          ...(out.water === undefined ? {} : { water: out.water }),
-          ...(out.zones === undefined ? {} : { zones: out.zones }),
-          ...(out.paving === undefined ? {} : { paving: out.paving }),
-          decor: out.decor,
-        }
+      ? pits
+        ? { ...raw, pits: out.pits, decor: out.decor }
+        : {
+            ...raw,
+            bounds: out.bounds,
+            ...(out.water === undefined ? {} : { water: out.water }),
+            ...(out.zones === undefined ? {} : { zones: out.zones }),
+            ...(out.paving === undefined ? {} : { paving: out.paving }),
+            decor: out.decor,
+          }
       : out;
   writeFileSync(file, `${JSON.stringify(json, null, 2)}\n`);
   for (const note of notes) {

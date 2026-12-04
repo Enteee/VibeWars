@@ -647,7 +647,11 @@ export function sweptEdges(
 export interface PitDrawing {
   /** Its floor, a step down; the ground's near lip covers its south strip. */
   readonly floor: readonly Vec2[];
-  /** Its far (north) wall, from the rim down to the floor. */
+  /**
+   * Its far wall, from the rim down to the floor, drawn before the floor:
+   * a polygon pit's is its whole footprint, the floor covering all but
+   * the wall (#4703).
+   */
   readonly farWall: readonly Vec2[];
   /** Where each tunnel leaves it east or west: a dark opening at the foot of its wall. */
   readonly mouths: readonly (readonly Vec2[])[];
@@ -656,8 +660,16 @@ export interface PitDrawing {
    * tunnel's floor going on under the ground, as the pit's is a step down.
    */
   readonly passages: readonly (readonly Vec2[])[];
-  /** The ground's near lip: the strip south of it that hides its floor's south edge. */
-  readonly lip: readonly Vec2[];
+  /**
+   * The ground's near lip: the strip south of it that hides its floor's
+   * south edge. None on a polygon pit, whose floor stops at its rim (#4703).
+   */
+  readonly lip: readonly Vec2[] | undefined;
+}
+
+/** `edge` and its copy `step` further south (north, if `step` is negative), as a quad. */
+function sweptDown({ from, to }: Segment, step: number): readonly Vec2[] {
+  return [from, to, { x: to.x, y: to.y + step }, { x: from.x, y: from.y + step }];
 }
 
 /** How far a tunnel's mouth reaches into a pit's floor, in world units. */
@@ -666,6 +678,26 @@ const MOUTH_DEPTH = 14;
 /** The floor, far wall, tunnel mouths and near lip of `pit`. */
 export function pitDrawing(structure: MapStructure, pit: MapStructure["pits"][number]): PitDrawing {
   const step = -liftOf(structure, structure.ground - 1);
+  if (pit.footprint.kind === "polygon") {
+    // A polygon pit has no tunnels, and is x-monotone (#4703): each north
+    // rim corner sinks a step, never past the south rim under it, which
+    // stays. What the floor leaves of the footprint is far wall.
+    const { points } = pit.footprint;
+    const south = southFacingEdges(pit.footprint);
+    const onSouthRim = (point: Vec2): boolean =>
+      south.some(({ from, to }) => point === from || point === to);
+    return {
+      floor: points.map((point) =>
+        onSouthRim(point)
+          ? point
+          : { x: point.x, y: Math.min(point.y + step, southRimAt(south, point.x) ?? point.y) },
+      ),
+      farWall: points,
+      mouths: [],
+      passages: [],
+      lip: undefined,
+    };
+  }
   const box = boxOf(pit.footprint);
   const ways = structure.tunnels.map(
     ({ footprint }): { readonly mouth?: readonly Vec2[]; readonly passage?: readonly Vec2[] } => {
@@ -1461,10 +1493,28 @@ function deckOccluder(
 
 /**
  * The north edge of the strip along `pit`'s south edge that the ground's
- * near lip hides: nothing on the pit's floor may reach further south (#3081).
+ * near lip hides, at `x`: nothing on the pit's floor may reach further
+ * south (#3081). A polygon pit's south rim is where its south-most edge
+ * crosses `x` (#4703); beyond its ends, its box's bottom.
  */
-export function pitLipTop(structure: MapStructure, pit: MapStructure["pits"][number]): number {
-  return boxOf(pit.footprint).bottom + liftOf(structure, structure.ground - 1);
+export function pitLipTop(
+  structure: MapStructure,
+  pit: MapStructure["pits"][number],
+  x: number,
+): number {
+  const rim = southRimAt(southFacingEdges(pit.footprint), x) ?? boxOf(pit.footprint).bottom;
+  return rim + liftOf(structure, structure.ground - 1);
+}
+
+/** Where the south-most of `south`, a pit's south rim edges, crosses `x`; `undefined` if none does. */
+function southRimAt(south: readonly Segment[], x: number): number | undefined {
+  const crossings = south.flatMap(({ from, to }) => {
+    const [left, right] = from.x < to.x ? [from, to] : [to, from];
+    return x < left.x || x > right.x
+      ? []
+      : [left.y + ((right.y - left.y) * (x - left.x)) / (right.x - left.x)];
+  });
+  return crossings.length === 0 ? undefined : Math.max(...crossings);
 }
 
 /** What can hide a body on this map; nothing on a map of one layer, where bodies draw in front. */
@@ -1541,15 +1591,21 @@ export function occludersOf(
     }),
     // A pit draws a step down: the strip along its south edge then falls
     // behind the ground's near lip (#2973).
-    ...structure.pits.map((pit) => {
+    ...structure.pits.flatMap((pit) => {
+      if (pit.footprint.kind === "polygon") {
+        // Each south rim edge hides the strip a step north of it (#4703).
+        return southFacingEdges(pit.footprint).map((edge) =>
+          occluder(sweptDown(edge, sunk), sunk, sunk, ground - 1, null),
+        );
+      }
       const box = boxOf(pit.footprint);
       const strip = boxOutline(
         box.left,
-        Math.max(box.top, pitLipTop(structure, pit)),
+        Math.max(box.top, box.bottom + sunk),
         box.right,
         box.bottom,
       );
-      return occluder(strip, sunk, sunk, ground - 1, null);
+      return [occluder(strip, sunk, sunk, ground - 1, null)];
     }),
   ];
 }

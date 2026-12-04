@@ -242,20 +242,36 @@ const dropOffSchema = z.object({
 });
 
 /**
- * A hole in the ground down to the layer under it (#2973): open to the sky,
- * entered only by a ramp. A tunnel is a floor of that layer under the ground.
- */
-const belowGroundSchema = z.object({
-  id: z.string().min(1),
-  footprint: rectWallSchema,
-});
-
-/**
- * The most corners of a ground outline (#3066): a roughened edge (#4303)
+ * The most corners of a ground outline (#3066), or of a pit's (#4703): a roughened edge (#4303)
  * has one every 30 units or so. The bots path on its `navCopy`, which
  * has far fewer, against their node budget, `MAX_NAV_NODES`.
  */
 export const MAX_OUTLINE_POINTS = 512;
+
+/**
+ * A hole in the ground down to the layer under it (#2973): open to the sky,
+ * entered only by a ramp. A rect, or a simple polygon of whole-unit corners
+ * whose rim can be roughened (#4703).
+ */
+const pitSchema = z.object({
+  id: z.string().min(1),
+  footprint: z.discriminatedUnion("kind", [
+    rectWallSchema,
+    z.object({
+      kind: z.literal("polygon"),
+      points: z
+        .array(z.object({ x: z.number().int(), y: z.number().int() }))
+        .min(3)
+        .max(MAX_OUTLINE_POINTS),
+    }),
+  ]),
+});
+
+/** A floor of the layer under the ground, under the ground (#2973): always a rect. */
+const tunnelSchema = z.object({
+  id: z.string().min(1),
+  footprint: rectWallSchema,
+});
 
 /**
  * The most corners of a ground outline's `navCopy` (#4303): each is a
@@ -986,16 +1002,26 @@ function overWalls(footprint: Shape, walls: readonly Wall[]): boolean {
   );
 }
 
-/** Whether a ramp lies in one of `pits`, its high edge on that pit's edge (#2973). */
-function inPitUpToItsEdge(transition: Transition, pits: readonly BelowGround[]): boolean {
+/**
+ * Whether a ramp lies in one of `pits`, its high edge on that pit's edge
+ * (#2973): a rect pit's side, or a polygon pit's rim (#4703).
+ */
+function inPitUpToItsEdge(transition: Transition, pits: readonly Pit[]): boolean {
   const corners = shapeVertices(transition.area);
   const uphill = UPHILL[transition.uphill];
   const along = (point: Vec2Data): number => point.x * uphill.x + point.y * uphill.y;
   const high = Math.max(...corners.map(along));
+  const highEnd = corners.filter((corner) => along(corner) === high);
   return pits.some(
     (pit) =>
       corners.every((corner) => pointInShape(corner, pit.footprint)) &&
-      Math.max(...shapeVertices(pit.footprint).map(along)) === high,
+      (pit.footprint.kind === "rect"
+        ? Math.max(...shapeVertices(pit.footprint).map(along)) === high
+        : highEnd.every((corner) =>
+            wallToSegments(pit.footprint).some(
+              (side) => distancePointToSegment(corner, side) < 0.5,
+            ),
+          )),
   );
 }
 
@@ -1011,8 +1037,8 @@ export interface LayeredMap {
   readonly groundLayer: number;
   readonly decks: readonly Deck[];
   readonly transitions: readonly Transition[];
-  readonly pits: readonly BelowGround[];
-  readonly tunnels: readonly BelowGround[];
+  readonly pits: readonly Pit[];
+  readonly tunnels: readonly Tunnel[];
 }
 
 /** Whether a body's whole circle at `position` is on `layer`'s walkable area (ADR-0051). */
@@ -1064,6 +1090,21 @@ function shapeOnGround(bounds: MapBounds, shape: Shape): boolean {
     shapeVertices(shape).every((point) => onGround(bounds, point)) &&
     !wallToSegments(shape).some((side) => edge.some((other) => segmentsCross(side, other)))
   );
+}
+
+/**
+ * Whether every north-south line crosses `outline` at most twice (#4703):
+ * walking round it, x turns back once at its west end and once at its
+ * east. A pit's far wall and floor are drawn down from its north rim to
+ * the south rim under it, so there must be one of each.
+ */
+function xMonotone(outline: readonly Vec2Data[]): boolean {
+  const turns = outline.map((point, k) => {
+    const next = outline[(k + 1) % outline.length] ?? point;
+    return Math.sign(next.x - point.x);
+  });
+  const moving = turns.filter((turn) => turn !== 0);
+  return moving.filter((turn, k) => turn !== moving[(k + 1) % moving.length]).length <= 2;
 }
 
 /** Whether an outline is simple (#3066): no side crosses or touches another but its neighbours at a corner. */
@@ -1287,9 +1328,9 @@ export const mapDataSchema = z
     /** Which layer is the ground (#2973): 1 only on a map with a pit, the layer under it. */
     groundLayer: z.union([z.literal(0), z.literal(1)]),
     /** Required, may be empty, as `gates`: holes in the ground, on `groundLayer - 1` (#2973). */
-    pits: z.array(belowGroundSchema),
+    pits: z.array(pitSchema),
     /** Required, may be empty: floors under the ground, on `groundLayer - 1` (#2973). */
-    tunnels: z.array(belowGroundSchema),
+    tunnels: z.array(tunnelSchema),
     /** Required, may be empty, as `gates`. */
     decks: z.array(deckSchema),
     /** Required, may be empty, as `gates` (#3293). */
@@ -1855,7 +1896,7 @@ export const mapDataSchema = z
       });
     }
     const belowIds = new Set<string>();
-    const belowGround = (kind: "pits" | "tunnels", below: BelowGround, index: number): void => {
+    const belowGround = (kind: "pits" | "tunnels", below: Pit | Tunnel, index: number): void => {
       if (belowIds.has(below.id)) {
         context.addIssue({
           code: "custom",
@@ -1875,12 +1916,40 @@ export const mapDataSchema = z
     map.pits.forEach((pit, index) => {
       belowGround("pits", pit, index);
       // The floor and its lip draw one step south of the footprint (#3997).
-      if (pit.footprint.y + pit.footprint.height + ELEVATION_STEP > map.height) {
+      const south = Math.max(...shapeVertices(pit.footprint).map(({ y }) => y));
+      if (south + ELEVATION_STEP > map.height) {
         context.addIssue({
           code: "custom",
           path: ["pits", index, "footprint"],
           message: `${map.id}: pit ${pit.id} ends less than ${String(ELEVATION_STEP)} above the south edge, so its floor draws past the map`,
         });
+      }
+      if (pit.footprint.kind === "polygon") {
+        if (!outlineSimple(pit.footprint.points)) {
+          context.addIssue({
+            code: "custom",
+            path: ["pits", index, "footprint"],
+            message: `pit ${pit.id}'s rim crosses itself`,
+          });
+        }
+        if (!xMonotone(pit.footprint.points)) {
+          context.addIssue({
+            code: "custom",
+            path: ["pits", index, "footprint"],
+            message: `pit ${pit.id}'s rim turns back on itself east or west: a north-south line must cross it at most twice`,
+          });
+        }
+        // A tunnel's mouth and passage are cut into a rect pit's walls (#3329).
+        const crossed = map.tunnels.find((tunnel) =>
+          shapesOverlap(tunnel.footprint, pit.footprint),
+        );
+        if (crossed !== undefined) {
+          context.addIssue({
+            code: "custom",
+            path: ["pits", index, "footprint"],
+            message: `pit ${pit.id} is a polygon, and tunnel ${crossed.id} runs into it: only a rect pit has tunnels`,
+          });
+        }
       }
     });
     map.tunnels.forEach((tunnel, index) => {
@@ -2465,7 +2534,8 @@ export type Overhang = z.infer<typeof overhangSchema>;
 export type OverhangLook = Overhang["look"];
 export type TransitionLook = Transition["look"];
 export type Transition = z.infer<typeof transitionSchema>;
-export type BelowGround = z.infer<typeof belowGroundSchema>;
+export type Pit = z.infer<typeof pitSchema>;
+export type Tunnel = z.infer<typeof tunnelSchema>;
 export type DropOff = z.infer<typeof dropOffSchema>;
 export type SpawnPoint = z.infer<typeof spawnPointSchema>;
 export type Objective = z.infer<typeof objectiveSchema>;

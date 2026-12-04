@@ -2,7 +2,7 @@ import {
   HARMFUL_ZONE_COST,
   navGraphFor,
   rampIsLinked,
-  rampRims,
+  navRampRims,
   shallowWaterZones,
   sharedLayeredNavGraph,
   type NavGraph,
@@ -27,7 +27,7 @@ export function mapNavGraphs(
   { harmful = false }: { readonly harmful?: boolean } = {},
 ): readonly NavGraph[] {
   const match = matchLayers(map);
-  const rims = rampRims(match);
+  const rims = navRampRims(match);
   const walkable = walkableAreas(match);
   const layers: NavLayer[] = match.walls.map((walls, layer) => ({
     walls,

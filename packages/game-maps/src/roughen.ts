@@ -14,7 +14,7 @@ import { shapesOverlap } from "./geometry.js";
  */
 
 /** What is roughened, each with its own feel. */
-export type RoughenKind = "deep-water" | "shallow-water" | "zone" | "map-edge" | "paving";
+export type RoughenKind = "deep-water" | "shallow-water" | "zone" | "map-edge" | "paving" | "pit";
 
 /**
  * Each kind's numbers (the study's table): segments of at most `L`
@@ -38,6 +38,8 @@ export const ROUGHEN: Readonly<
   zone: { L: 40, A: 24, F: 200, group: "zone" },
   "map-edge": { L: 30, A: 40, F: 260, group: "edge" },
   paving: { L: 20, A: 9, F: 100, group: "paving" },
+  // A gorge's rim (#4703): coves and points, never so deep a thin gorge closes.
+  pit: { L: 36, A: 28, F: 220, group: "pit" },
 };
 
 /** Nothing moves this near a keep-out point; the displacement is full at twice it. */
@@ -413,7 +415,12 @@ export function roughenPolygon(
     const dx = q.x - p.x;
     const dy = q.y - p.y;
     const length = Math.hypot(dx, dy) || 1;
-    return { x: (dy / length) * sign, y: (-dx / length) * sign };
+    // A pit's rim moves only north or south (#4703): each north-south line
+    // still crosses it twice, and its east and west ends stay put.
+    return {
+      x: options.kind === "pit" ? 0 : (dy / length) * sign,
+      y: (-dx / length) * sign,
+    };
   };
   // Where a held shape meets this one, its corners are kept out of: the border between stays.
   const keepOut = [

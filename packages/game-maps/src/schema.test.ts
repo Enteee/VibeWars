@@ -2434,6 +2434,67 @@ describe("below the ground: pits and tunnels (#2973)", () => {
     refuses(pitRamp(500, "e"), /transitions\.3\.area: transition 3 goes up to the ground/);
   });
 
+  describe("a polygon pit (#4703)", () => {
+    // West pit's rect, with a point jutting out of its north rim.
+    const rim = [
+      { x: 500, y: 520 },
+      { x: 560, y: 520 },
+      { x: 580, y: 500 },
+      { x: 600, y: 520 },
+      { x: 700, y: 520 },
+      { x: 700, y: 650 },
+      { x: 500, y: 650 },
+    ];
+    const withWestRim = (points: readonly object[], tunnels: readonly object[] = []) => ({
+      pits: heights.pits.map((pit, index) =>
+        index === 0 ? { ...pit, footprint: { kind: "polygon", points } } : pit,
+      ),
+      tunnels,
+    });
+
+    it("accepts a ragged rim, either way round", () => {
+      accepts(withWestRim(rim));
+      accepts(withWestRim([...rim].reverse()));
+    });
+
+    it("refuses a rim that crosses itself", () => {
+      // Its south corners swapped: a bow tie.
+      refuses(
+        withWestRim([...rim.slice(0, 5), ...rim.slice(5).reverse()]),
+        /pits\.0\.footprint: .*pit west-pit's rim crosses itself/,
+      );
+    });
+
+    it("refuses a rim a north-south line crosses more than twice", () => {
+      const hooked = [
+        ...rim.slice(0, 5),
+        { x: 700, y: 600 },
+        { x: 650, y: 600 },
+        { x: 650, y: 620 },
+        { x: 700, y: 620 },
+        ...rim.slice(5),
+      ];
+      refuses(withWestRim(hooked), /pits\.0\.footprint: .*pit west-pit's rim turns back on itself/);
+    });
+
+    it("refuses a tunnel running into it: only a rect pit has tunnels", () => {
+      refuses(
+        withWestRim(rim, [tunnel]),
+        /pits\.0\.footprint: .*pit west-pit is a polygon, and tunnel tunnel runs into it/,
+      );
+    });
+
+    it("refuses one whose floor, a step below its south-most corner, draws past the south edge", () => {
+      const deep = rim.map((point) =>
+        point.y === 650 && point.x === 500 ? { x: 500, y: heights.height - 20 } : point,
+      );
+      refuses(
+        withWestRim(deep),
+        /pits\.0\.footprint: training-heights: pit west-pit ends less than 56 above the south edge/,
+      );
+    });
+  });
+
   it("refuses a ramp too narrow for a body", () => {
     refuses(
       {
