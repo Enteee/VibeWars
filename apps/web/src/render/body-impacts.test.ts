@@ -6,14 +6,17 @@ import {
   FLYING_SPELL_BURST_COLOUR,
   IMPACT_REACH,
   IMPACT_SECONDS,
+  IMPACT_SPARKS,
   MAX_IMPACTS,
   SPIKE_LOOK,
+  emitImpactSparks,
   impactMarks,
   impactsFor,
   mergeImpacts,
   type Impact,
 } from "./body-impacts.js";
 import { ACTOR_RADIUS, FLOATING_TEXT_OFFSET_X, FLOATING_TEXT_OFFSET_Y } from "./arena-snapshot.js";
+import { CombatParticles } from "./combat-particles.js";
 
 const DAMAGE = 0xff7b72;
 const CONDITION = 0xffa657;
@@ -207,8 +210,57 @@ describe("impactsFor, flight and hit (#3292)", () => {
 });
 
 function impact(anchorId: string, remainingSeconds = IMPACT_SECONDS): Impact {
-  return { anchorId, shape: "burst", colour: DAMAGE, remainingSeconds };
+  return { anchorId, shape: "burst", colour: DAMAGE, remainingSeconds, sparks: "hit" };
 }
+
+describe("impact sparks (#4659)", () => {
+  const sparksOf = (m: CombatMessage): readonly string[] =>
+    impactsFor(m).map((each) => each.sparks);
+
+  it("throws sparks only off a body the skill hurt, twice as many on a critical hit", () => {
+    const hit = {
+      kind: "damage",
+      targetId: "foe",
+      amount: 40,
+      unreduced: 40,
+      critical: false,
+    } as const;
+    const crit = { ...hit, critical: true };
+    expect(sparksOf(message("elementalist.immolate", [hit]))).toEqual(["hit"]);
+    expect(sparksOf(message("warrior.mighty-blow", [crit]))).toEqual(["critical"]);
+    expect(
+      sparksOf(
+        message("necromancer.enfeeble", [
+          { kind: "status-applied", targetId: "foe", statusId: "weakness", durationSeconds: 10 },
+        ]),
+      ),
+    ).toEqual(["none"]);
+    expect(
+      sparksOf(message("monk.orison-of-healing", [{ kind: "heal", targetId: "ally", amount: 60 }])),
+    ).toEqual(["none"]);
+  });
+
+  it("throws 6 to 10 sparks in the impact's colour, doubled on a critical hit, none for none", () => {
+    const body = { at: { x: 0, y: 0 }, radius: ACTOR_RADIUS, layer: 0 };
+    const [fewest, most] = IMPACT_SPARKS;
+    for (let seed = 0; seed < 12; seed += 1) {
+      const pool = new CombatParticles();
+      emitImpactSparks(pool, impact("a"), body, seed);
+      expect(pool.count).toBeGreaterThanOrEqual(fewest);
+      expect(pool.count).toBeLessThanOrEqual(most);
+      const thrown = pool.count;
+      pool.forEachLive((particle) => {
+        expect(particle.colour).toBe(DAMAGE);
+      });
+      const doubled = new CombatParticles();
+      emitImpactSparks(doubled, { ...impact("a"), sparks: "critical" }, body, seed);
+      expect(doubled.count).toBe(thrown * 2);
+    }
+    const none = new CombatParticles();
+    emitImpactSparks(none, { ...impact("a"), sparks: "none" }, body, 3);
+    expect(none.count).toBe(0);
+  });
+});
 
 describe("mergeImpacts (#1139)", () => {
   it("replaces an older impact on the same body with the newer", () => {
