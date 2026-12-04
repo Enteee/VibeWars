@@ -1176,6 +1176,95 @@ describe("Crossroads playthrough (#4666)", () => {
   });
 });
 
+describe("Broken Tower playthrough (#4668)", () => {
+  const tower = loadMap("broken-tower");
+  const shut = {
+    ...tower,
+    walls: [...tower.walls, ...tower.gates.map(({ wall }) => wall)],
+  };
+  const finders = [tower, shut].map((map) => layeredFinder(map, RADIUS));
+  const firstSpawns = [0, 1].map((team) => {
+    const spawn = tower.spawnPoints.find((point) => point.team === team);
+    if (spawn === undefined) throw new Error(`no spawn for team ${String(team)}`);
+    return spawn;
+  });
+
+  /** A point on every deck and down in the cellar, each a place a player walks to. */
+  const places = [
+    ["the hill's terrace", { x: 2712, y: 1100 }, 2],
+    ["the stump's top, the altar", { x: 2712, y: 1392 }, 3],
+    ["the west rubble terrace", { x: 1828, y: 1062 }, 2],
+    ["the east rubble terrace", { x: 3577, y: 1722 }, 2],
+    ["the north spill", { x: 2656, y: 440 }, 2],
+    ["the south spill", { x: 2768, y: 2344 }, 2],
+    ["the south ledge", { x: 1844, y: 2080 }, 2],
+    ["the north ledge", { x: 3580, y: 704 }, 2],
+    ["the cellar's west shaft", { x: 1585, y: 1766 }, 0],
+    ["the cellar's gallery", { x: 2712, y: 2139 }, 0],
+    ["the cellar's east shaft", { x: 3839, y: 1766 }, 0],
+  ] as const;
+
+  it.each(places)("lets both teams walk onto %s, the gates open or shut", (_, to, layer) => {
+    for (const finder of finders) {
+      for (const spawn of firstSpawns) {
+        const route = finder.find(spawn.position, spawn.layer, to, layer);
+        expect(route, `team ${String(spawn.team)}`).toBeDefined();
+        expect(route?.at(-1)).toMatchObject({ ...to, layer });
+      }
+    }
+  });
+
+  it("stands every brazier, torch and fire on the ground, none out on the rock", () => {
+    if (tower.bounds.kind !== "outline") throw new Error("broken-tower has no outline");
+    const ground = { kind: "polygon", points: tower.bounds.outline } as const;
+    const marked = (tower.lighting?.lights ?? []).filter(({ id }) =>
+      ["torch-", "fire-", "brazier-"].some((prefix) => id.startsWith(prefix)),
+    );
+    expect(marked.length).toBeGreaterThan(0);
+    for (const light of marked) {
+      expect(pointInShape(light.position, ground), light.id).toBe(true);
+    }
+  });
+
+  // Turned about the altar, but drawn the same way up: a 2.5D beam stood on
+  // its head would lean over open ground and hide whoever is behind it.
+  it("lays a fallen beam, its walls and all, by each team's relic, the same way up", () => {
+    const altar = tower.objectives.find((objective) => objective.kind === "altar");
+    if (altar === undefined) throw new Error("broken-tower has no altar");
+    const rects = tower.walls.flatMap((wall) => (wall.kind === "rect" ? [wall] : []));
+    expect(tower.overhangs.length).toBe(2);
+    for (const beam of tower.overhangs) {
+      if (beam.footprint.kind !== "rect") throw new Error(`${beam.id} is not a rect`);
+      const { x, y, width, height } = beam.footprint;
+      const twin = tower.overhangs.find(
+        (other) => other.footprint.kind === "rect" && other.footprint.x !== x,
+      )?.footprint;
+      expect(twin, beam.id).toMatchObject({
+        x: 2 * altar.position.x - x - width,
+        y: 2 * altar.position.y - y - height,
+        width,
+        height,
+      });
+      if (twin?.kind !== "rect") throw new Error(`${beam.id} has no twin`);
+      const under = rects.filter(
+        (wall) =>
+          wall.x < x + width + 60 &&
+          wall.x + wall.width > x - 60 &&
+          wall.y < y + height + 60 &&
+          wall.y + wall.height > y - 60,
+      );
+      expect(under.length, beam.id).toBe(3);
+      for (const wall of under) {
+        expect(rects, JSON.stringify(wall)).toContainEqual({
+          ...wall,
+          x: twin.x + x + width - wall.x - wall.width,
+          y: twin.y + wall.y - y,
+        });
+      }
+    }
+  });
+});
+
 describe("Warden's Gallery playthrough (#4669)", () => {
   const gallery = loadMap("wardens-gallery");
 
