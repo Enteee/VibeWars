@@ -380,6 +380,23 @@ describe("damage dealers spike the team's target together (#2631)", () => {
     expect(cursor.spikeTargetId).toBeUndefined();
   });
 
+  it("holding out of its spike's range, walks into it rather than swing at a nearer foe (#4656)", () => {
+    const sim = match([
+      body("a", 0, vec2(100, 400), { behaviour: BOT, skillBar: [FLARE] }),
+      body("b", 0, vec2(600, 460), { behaviour: BOT, skillBar: [FLARE] }),
+      body("near", 1, vec2(100, 300)),
+      body("foe", 1, vec2(700, 400)),
+    ]);
+    const cursor = createCursor();
+    expect(decideFor(sim, cursor)).toMatchObject({
+      useSkillId: undefined,
+      attackTargetId: undefined,
+      targetId: "foe",
+      moveTo: vec2(700, 400),
+    });
+    expect(cursor.spikeTargetId).toBe("foe");
+  });
+
   it("fires at once, with nobody ready, when it doesn't hold its spike skills", () => {
     const sim = spike();
     recharge(sim, "b");

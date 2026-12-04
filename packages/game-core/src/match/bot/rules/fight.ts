@@ -241,8 +241,13 @@ const fight: BotRule = {
     ) {
       return use(strip, targetId);
     }
-    // Read once a think, when it first weighs a spike skill.
-    const spike: { read: boolean; lands: number | undefined } = { read: false, lands: undefined };
+    // Read once a think, when it first weighs a spike skill; `reach`, the
+    // longest range of those it holds.
+    const spike: { read: boolean; lands: number | undefined; reach: number | undefined } = {
+      read: false,
+      lands: undefined,
+      reach: undefined,
+    };
     const holdsSpike = (held: Skill): boolean => {
       if (!spikeHold || isGhostId(targetId) || target === undefined) {
         return false;
@@ -266,6 +271,7 @@ const fight: BotRule = {
         spike.lands > spikeSeconds(held, self, target) + SPIKE_TOLERANCE;
       if (holds) {
         cursor.spikeTargetId = targetId;
+        spike.reach = Math.max(spike.reach ?? 0, held.range);
       }
       return holds;
     };
@@ -326,6 +332,17 @@ const fight: BotRule = {
     }
     if (skill !== undefined) {
       return use(skill, castOn(skill));
+    }
+    // Holding its spike out of that skill's range of the team's target, it
+    // walks into range rather than swing at another foe: the spike waits on
+    // it, and #4592's walk round a clump would make it later still (#4656).
+    if (
+      !(holding || covering) &&
+      spike.reach !== undefined &&
+      target !== undefined &&
+      distance(self.position, target.position) > spike.reach
+    ) {
+      return { ...NOTHING, targetId, moveTo: target.position, moveToLayer: target.layer };
     }
     // The weapon, at a foe that does not block it (#4204), from where it
     // stands while a step would end what it holds or take a healer off its
