@@ -1516,6 +1516,45 @@ describe("Ember Pits playthrough (#4670)", () => {
   });
 });
 
+describe("Ashen Courtyard playthrough (#4677)", () => {
+  const courtyard = loadMap("ashen-courtyard");
+
+  it("lays the spawn yards' dirt with ragged edges, not ruled ones", () => {
+    for (const id of ["west-yard-dirt", "east-yard-dirt"]) {
+      const dirt = courtyard.paving?.find((paving) => paving.id === id);
+      if (dirt === undefined) throw new Error(`no ${id}`);
+      const points = shapeVertices(dirt.area);
+      const sides = points.map((a, i) => {
+        const b = points[(i + 1) % points.length] ?? a;
+        return Math.hypot(b.x - a.x, b.y - a.y);
+      });
+      expect(Math.max(...sides), id).toBeLessThanOrEqual(120);
+    }
+  });
+
+  it("leaves rubble at both stumps of the fallen south-east corner", () => {
+    const walk = (id: string) => {
+      const deck = courtyard.decks.find((each) => each.id === id);
+      if (deck === undefined) throw new Error(`no ${id}`);
+      return shapeVertices(deck.footprint);
+    };
+    const east = walk("east-walk");
+    const south = walk("south-walk-east");
+    const stumps = [
+      { x: Math.max(...east.map(({ x }) => x)) - 168, y: Math.max(...east.map(({ y }) => y)) },
+      { x: Math.max(...south.map(({ x }) => x)), y: Math.max(...south.map(({ y }) => y)) - 168 },
+    ];
+    const rubble = courtyard.decor.filter(
+      ({ kind, layer }) =>
+        layer === courtyard.groundLayer && ["rubble-heap", "fallen-masonry", "rock"].includes(kind),
+    );
+    for (const stump of stumps) {
+      const near = rubble.filter(({ at }) => Math.hypot(at.x - stump.x, at.y - stump.y) <= 260);
+      expect(near.length, `${String(stump.x)},${String(stump.y)}`).toBeGreaterThanOrEqual(3);
+    }
+  });
+});
+
 describe("a ground outline's nav nodes (#3066)", () => {
   it("keeps the L-shaped test map's ground graph small", () => {
     const nodes = layeredFinder(mapDataSchema.parse(outlineTest), RADIUS).nodeCount;
