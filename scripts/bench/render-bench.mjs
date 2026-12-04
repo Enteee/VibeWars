@@ -56,6 +56,10 @@
  * `BENCH_SECONDS`, its creatures as baked figures and then, with
  * `?discs`, as the flat discs they replace. A row each and the figures'
  * p50 over the discs': stacked creatures must not draw slower than discs.
+ * A third row throws a hit's sparks off one of its bodies every frame
+ * (`?sparks`, #4659): the combat particles at a team fight's busiest.
+ * Each row also gives the update and render JS of a frame (`?frametiming`),
+ * where a cost in JS shows on a runner whose frames are bound by fill.
  *
  * The menu background never draws faster than 30 fps (#3119): a map
  * under that cap measures as the cap. Software GL is far over it.
@@ -657,20 +661,36 @@ const CROWD_SCENE = "creature-crowd";
 const CROWD_DRAWS = [
   { label: "figures", query: "" },
   { label: "discs", query: "&discs" },
+  { label: "figures, sparks", query: "&sparks" },
 ];
 
 /**
- * The crowd scene's frames over `BENCH_SECONDS`, drawn as `query` says.
+ * The crowd scene's frames over `BENCH_SECONDS`, drawn as `query` says,
+ * and the update and render JS of each, which `?frametiming` measures: on
+ * a runner whose frames are bound by fill, a cost in JS shows only there.
  *
  * @param {import("@playwright/test").Page} page
  * @param {string} query
- * @returns {Promise<number[]>}
+ * @returns {Promise<{ frames: number[], update: number[], render: number[] }>}
  */
 async function crowd(page, query) {
-  await page.goto(`${url}${FULL_LIGHTING}&scene=${CROWD_SCENE}${query}`);
+  await page.goto(`${url}${FULL_LIGHTING}&frametiming&scene=${CROWD_SCENE}${query}`);
   await page.waitForFunction(() => window.__sceneReady === true, null, { timeout: 120_000 });
   await sleep(SETTLE_MS);
-  return frameTimes(page);
+  await page.evaluate(() => {
+    /** @type {unknown} */
+    const shown = Reflect.get(window, "__frameTiming");
+    const stats = /** @type {FrameTiming} */ (shown);
+    stats.update.length = 0;
+    stats.render.length = 0;
+  });
+  const frames = await frameTimes(page);
+  const { update, render } = await page.evaluate(() => {
+    /** @type {unknown} */
+    const shown = Reflect.get(window, "__frameTiming");
+    return /** @type {FrameTiming} */ (shown);
+  });
+  return { frames, update, render };
 }
 
 /**
@@ -716,13 +736,15 @@ try {
   /** One calibration window: the reference map, drawn as a map is, alone (#3255). */
   const calibrationWindow = async () => percentile(await mapWindow(REFERENCE_MAP, SECONDS), 50);
   if (options.crowd === true) {
-    console.log("| crowd | frames | p50 ms | p95 ms | p50 / discs |");
-    console.log("|---|---|---|---|---|");
+    console.log(
+      "| crowd | frames | p50 ms | p95 ms | p50 / discs | update p50 ms | render p50 ms |",
+    );
+    console.log("|---|---|---|---|---|---|---|");
     const runs = [];
     for (const draw of CROWD_DRAWS) {
       const page = await browser.newPage({ viewport });
       try {
-        runs.push({ ...draw, frames: await crowd(page, draw.query) });
+        runs.push({ ...draw, ...(await crowd(page, draw.query)) });
       } finally {
         await page.close();
       }
@@ -732,7 +754,7 @@ try {
       const p50 = percentile(run.frames, 50);
       const ratio = discs === undefined ? Number.NaN : p50 / percentile(discs.frames, 50);
       console.log(
-        `| ${CROWD_SCENE} (${run.label}) | ${String(run.frames.length)} | ${p50.toFixed(1)} | ${percentile(run.frames, 95).toFixed(1)} | ${ratio.toFixed(2)}${CAPS_MS.some((cap) => Math.abs(p50 - cap) < CAP_TOLERANCE_MS) ? " (cap-bound)" : ""} |`,
+        `| ${CROWD_SCENE} (${run.label}) | ${String(run.frames.length)} | ${p50.toFixed(1)} | ${percentile(run.frames, 95).toFixed(1)} | ${ratio.toFixed(2)}${CAPS_MS.some((cap) => Math.abs(p50 - cap) < CAP_TOLERANCE_MS) ? " (cap-bound)" : ""} | ${median(run.update).toFixed(2)} | ${median(run.render).toFixed(2)} |`,
       );
     }
   } else {

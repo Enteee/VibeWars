@@ -68,3 +68,4 @@ rewriting history.
 | [0060](0060-map-decor.md)                     | Map decor is renderer-only data; cover is a wall, never decor          |
 | [0061](0061-characters-over-the-map.md)       | Characters draw over the map; a covered one is a silhouette, never cut |
 | [0062](0062-organic-map-shapes.md)            | Organic map shapes are map data; the bots path on a nav copy           |
+| [0063](0063-combat-particles.md)              | Combat particles are one client pool, drawn in the bands' graphics     |
