@@ -5424,18 +5424,24 @@
     },
     "indoor": [
       {
-        "kind": "rect",
-        "x": 1695,
-        "y": 1290,
-        "width": 110,
-        "height": 240
+        "layer": 0,
+        "footprint": {
+          "kind": "rect",
+          "x": 1695,
+          "y": 1290,
+          "width": 110,
+          "height": 240
+        }
       },
       {
-        "kind": "rect",
-        "x": 3395,
-        "y": 1290,
-        "width": 110,
-        "height": 270
+        "layer": 0,
+        "footprint": {
+          "kind": "rect",
+          "x": 3395,
+          "y": 1290,
+          "width": 110,
+          "height": 270
+        }
       }
     ],
     "sun": {

@@ -918,6 +918,32 @@ describe("the ramps of every layered map (ADR-0051)", () => {
   );
 });
 
+describe("the indoor shapes of every map (#4721)", () => {
+  const lit = [...loadAllMaps(), ...mapsIn("tutorial"), ...mapsIn("training")];
+
+  it.each(lit.map((map) => [map.id, map] as const))(
+    "%s darkens no deck of an indoor shape's own layer: a deck there stands in the sun",
+    (_, map) => {
+      for (const { layer, footprint } of map.lighting?.indoor ?? []) {
+        const decks = map.decks.filter((deck) => deck.layer === layer);
+        const xs = shapeVertices(footprint).map(({ x }) => x);
+        const ys = shapeVertices(footprint).map(({ y }) => y);
+        for (let x = Math.min(...xs) + 5; x < Math.max(...xs); x += 10) {
+          for (let y = Math.min(...ys) + 5; y < Math.max(...ys); y += 10) {
+            if (!pointInShape({ x, y }, footprint)) continue;
+            for (const deck of decks) {
+              expect(
+                pointInShape({ x, y }, deck.footprint),
+                `${deck.id} at ${String(x)},${String(y)}`,
+              ).toBe(false);
+            }
+          }
+        }
+      }
+    },
+  );
+});
+
 describe("The Warden's Gallery (#3441)", () => {
   const gallery = loadMap("wardens-gallery");
   const middle = gallery.width / 2;
@@ -1297,24 +1323,6 @@ describe("Jungle Ruins playthrough (#4672)", () => {
           Math.hypot(middle(other.area).x - twin.x, middle(other.area).y - twin.y) < 60,
       );
       expect(match, zone.id).toBeDefined();
-    }
-  });
-
-  it("darkens no deck with the tunnel's indoor light: the pyramid's tops stand in the sun", () => {
-    for (const shape of ruins.lighting?.indoor ?? []) {
-      const xs = shapeVertices(shape).map(({ x }) => x);
-      const ys = shapeVertices(shape).map(({ y }) => y);
-      for (let x = Math.min(...xs) + 5; x < Math.max(...xs); x += 10) {
-        for (let y = Math.min(...ys) + 5; y < Math.max(...ys); y += 10) {
-          if (!pointInShape({ x, y }, shape)) continue;
-          for (const deck of ruins.decks) {
-            expect(
-              pointInShape({ x, y }, deck.footprint),
-              `${deck.id} at ${String(x)},${String(y)}`,
-            ).toBe(false);
-          }
-        }
-      }
     }
   });
 });

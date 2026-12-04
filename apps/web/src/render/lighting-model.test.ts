@@ -9,6 +9,7 @@ import {
   bodyTintOf,
   shadedBodyTint,
   flickerAt,
+  isIndoors,
   lightAt,
   multiplyColour,
   steadyLighting,
@@ -27,7 +28,7 @@ const TORCH = {
   flicker: 0,
 };
 const BASE: MapLighting = { ambient: DARK, indoorAmbient: DARK, indoor: [], lights: [] };
-const ROOM = { kind: "rect", x: 0, y: 0, width: 50, height: 50 } as const;
+const ROOM = { layer: 0, footprint: { kind: "rect", x: 0, y: 0, width: 50, height: 50 } } as const;
 const SUN = { directionDeg: 0, elevationDeg: 90, colour: 0xffffff, intensity: 0.9 };
 const at = (x: number, y: number): { x: number; y: number } => ({ x, y });
 
@@ -68,6 +69,14 @@ describe("lightAt", () => {
     expect(lightAt(lit, at(60, 60), 0, 0, 0).intensity).toBeCloseTo(0.9, 5);
     const low = { ...lit, sun: { ...SUN, elevationDeg: 30 } };
     expect(lightAt(low, at(60, 60), 0, 0, 0).intensity).toBeCloseTo(0.45, 5);
+  });
+
+  it("is indoor only on the indoor shape's own layer: a deck above it stands in the sun (#4721)", () => {
+    const lit = { ...BASE, indoor: [ROOM], sun: SUN };
+    expect(isIndoors(lit, at(10, 10), 0)).toBe(true);
+    expect(isIndoors(lit, at(10, 10), 1)).toBe(false);
+    expect(lightAt(lit, at(10, 10), 0, 0, 0).intensity).toBe(0);
+    expect(lightAt(lit, at(10, 10), 1, 0, 0).intensity).toBeCloseTo(0.9, 5);
   });
 
   it("clamps to the floor asked for, a body's by default, and to 1", () => {

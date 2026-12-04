@@ -728,7 +728,7 @@ describe("LightingPass", () => {
     ...BASE,
     ambient: { colour: 0xffffff, intensity: 0.6 },
     indoorAmbient: { colour: 0xffffff, intensity: 0.1 },
-    indoor: [{ kind: "rect", x: 0, y: 0, width: 50, height: 50 }],
+    indoor: [{ layer: 0, footprint: { kind: "rect", x: 0, y: 0, width: 50, height: 50 } }],
     sun: { directionDeg: 90, elevationDeg: 30, colour: 0xffffff, intensity: 0.4 },
   };
 
@@ -739,6 +739,16 @@ describe("LightingPass", () => {
       { colour: sunShadowTint(SUNLIT), alive: true },
       { colour: baseTint(SUNLIT, true), alive: true },
     ]);
+  });
+
+  it("paints an indoor shape on its own layer only (#4721)", () => {
+    const { scene, drawn } = fakeScene();
+    const above: MapLighting = {
+      ...SUNLIT,
+      indoor: SUNLIT.indoor.map((shape) => ({ ...shape, layer: 1 })),
+    };
+    new LightingPass(scene).show(above, STRUCTURE, [{ ...WALL, layer: 0 }], 400, 400, false);
+    expect(drawn).toEqual([{ colour: sunShadowTint(above), alive: true }]);
   });
 
   it("fills the plain outdoor tint flat, multiplied, and textures the rest (#3524)", () => {
@@ -1004,15 +1014,18 @@ describe("lightMapCells (#3524)", () => {
       lights: [],
       indoor: [
         {
-          kind: "polygon",
-          points: [
-            { x: 0, y: 0 },
-            { x: 60, y: 0 },
-            { x: 1000, y: 940 },
-            { x: 1000, y: 1000 },
-            { x: 940, y: 1000 },
-            { x: 0, y: 60 },
-          ],
+          layer: 1,
+          footprint: {
+            kind: "polygon",
+            points: [
+              { x: 0, y: 0 },
+              { x: 60, y: 0 },
+              { x: 1000, y: 940 },
+              { x: 1000, y: 1000 },
+              { x: 940, y: 1000 },
+              { x: 0, y: 60 },
+            ],
+          },
         },
       ],
     };
@@ -1030,11 +1043,23 @@ describe("lightMapCells (#3524)", () => {
     const indoor: MapLighting = {
       ...LIT,
       lights: [],
-      indoor: [{ kind: "rect", x: 400, y: 800, width: 100, height: 100 }],
+      indoor: [{ layer: 1, footprint: { kind: "rect", x: 400, y: 800, width: 100, height: 100 } }],
     };
     const cells = lightMapCells(indoor, TUNNELLED, [], 1, extent, "full");
     const box = { x: 200 - extent.x, y: 400 - extent.y, width: 50, height: 50 };
     expect(cells.flat.some((cell) => meets(cell, box))).toBe(false);
     expect(cells.textured.some((cell) => meets(cell, box))).toBe(true);
+  });
+
+  it("leaves a floor flat over an indoor shape of the layer below (#4721)", () => {
+    const extent = lightMapExtent(TUNNELLED, 1, ARENA, ARENA);
+    const below: MapLighting = {
+      ...LIT,
+      lights: [],
+      indoor: [{ layer: 0, footprint: { kind: "rect", x: 400, y: 800, width: 100, height: 100 } }],
+    };
+    const cells = lightMapCells(below, TUNNELLED, [], 1, extent, "full");
+    const box = { x: 200 - extent.x, y: 400 - extent.y, width: 50, height: 50 };
+    expect(cells.textured.some((cell) => meets(cell, box))).toBe(false);
   });
 });

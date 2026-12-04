@@ -121,13 +121,14 @@ export function shadowCasters(
 export function layerSunShadows(
   lighting: MapLighting,
   casters: readonly Outline[],
+  layer: number,
 ): readonly Outline[] {
   if (lighting.sun === undefined) {
     return [];
   }
   const offset = sunShadowOffset(lighting.sun, CASTER_HEIGHT);
   return casters
-    .filter((caster) => !caster.every((point) => isIndoors(lighting, point)))
+    .filter((caster) => !caster.every((point) => isIndoors(lighting, point, layer)))
     .flatMap((caster) => sunShadow(caster, offset));
 }
 

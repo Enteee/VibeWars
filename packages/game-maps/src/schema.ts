@@ -479,8 +479,11 @@ const lightSchema = z.object({
 const lightingSchema = z.object({
   ambient: ambientSchema,
   indoorAmbient: ambientSchema,
-  /** Where the sun does not reach, and `indoorAmbient` replaces `ambient`. */
-  indoor: z.array(shapeSchema),
+  /**
+   * Where the sun does not reach, and `indoorAmbient` replaces `ambient`:
+   * each on its own layer, as a light (#4721).
+   */
+  indoor: z.array(z.object({ layer: layerSchema, footprint: shapeSchema })),
   sun: z
     .object({
       /** Where the light comes from, clockwise from the top of the map. */
@@ -2425,6 +2428,21 @@ export const mapDataSchema = z
           });
         }
         lightIds.add(light.id);
+      });
+      // An indoor shape darkens its own layer (#4721): a deck of that layer is open sky.
+      lighting.indoor.forEach((shape, index) => {
+        layerInRange(shape.layer, ["lighting", "indoor", index, "layer"]);
+        const deck = map.decks.find(
+          (deck) =>
+            deck.layer === shape.layer && shapesOverlapInterior(shape.footprint, deck.footprint),
+        );
+        if (deck !== undefined) {
+          context.addIssue({
+            code: "custom",
+            path: ["lighting", "indoor", index, "footprint"],
+            message: `indoor shape ${String(index)} lies over deck ${deck.id} of its own layer`,
+          });
+        }
       });
     }
 
