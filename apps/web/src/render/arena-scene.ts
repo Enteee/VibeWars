@@ -6700,10 +6700,21 @@ export class ArenaScene extends Phaser.Scene {
     const floor = pitFloor(palette);
     for (const each of structure.pits) {
       const drawing = pitDrawing(structure, each);
-      pit.fillStyle(floor, 1);
-      this.fillFan(pit, drawing.floor);
+      // A polygon pit's rim has coves: its floor and wall are not convex (#4703).
+      const fill = (points: readonly Vec2[]): void => {
+        if (each.footprint.kind === "polygon") {
+          pit.fillPoints(
+            points.map(({ x, y }) => new Phaser.Math.Vector2(x, y)),
+            true,
+          );
+        } else {
+          this.fillFan(pit, points);
+        }
+      };
       pit.fillStyle(pitWall(palette), 1);
-      this.fillFan(pit, drawing.farWall);
+      fill(drawing.farWall);
+      pit.fillStyle(floor, 1);
+      fill(drawing.floor);
       pit.fillStyle(tunnelMouth(palette), 1);
       for (const mouth of drawing.mouths) {
         this.fillFan(pit, mouth);
@@ -6713,8 +6724,10 @@ export class ArenaScene extends Phaser.Scene {
       for (const passage of drawing.passages) {
         this.fillFan(pit, passage);
       }
-      this.drawGroundPatch(cover, drawing.lip, palette);
-      this.lipGrain.push(...this.groundPatchGrain(drawing.lip, structure, palette, "lip-grain"));
+      if (drawing.lip !== undefined) {
+        this.drawGroundPatch(cover, drawing.lip, palette);
+        this.lipGrain.push(...this.groundPatchGrain(drawing.lip, structure, palette, "lip-grain"));
+      }
       lipLines.lineStyle(line, palette.wallStroke, 1);
       this.strokeShape(lipLines, each.footprint);
     }
