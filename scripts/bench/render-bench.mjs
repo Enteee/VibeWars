@@ -62,9 +62,7 @@
  *
  * Browser: VIBEWARS_CHROMIUM (as for e2e), else Playwright's own.
  */
-import { spawn } from "node:child_process";
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import process from "node:process";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -73,6 +71,7 @@ import { parseArgs } from "node:util";
 import { chromium } from "@playwright/test";
 
 import { UNHOSTED_MAPS } from "../ci/perf-plan.mjs";
+import { serveClient } from "../lib/serve-client.mjs";
 
 import { BENCH_CEILINGS } from "./ceilings.mjs";
 import { exitCode, settled, shardOf, verdict } from "./verdict.mjs";
@@ -197,45 +196,22 @@ function mapsToMeasure() {
  *
  * @returns {Promise<{ url: string, stop: () => void }>}
  */
-async function serve() {
-  const url = `http://127.0.0.1:${String(PORT)}/`;
-  const out = fs.mkdtempSync(path.join(os.tmpdir(), "render-bench-"));
-  const command =
-    // A profile names its functions: unminified (#3499).
-    `pnpm --filter @vibewars/web exec vite build --outDir ${out} --emptyOutDir${PROFILE === undefined ? "" : " --minify false"} && ` +
-    `pnpm --filter @vibewars/web exec vite preview --outDir ${out} ` +
-    `--host 127.0.0.1 --port ${String(PORT)} --strictPort`;
-  const child = spawn("sh", ["-c", command], {
-    stdio: ["ignore", "ignore", "inherit"],
+function serve() {
+  return serveClient({
+    port: PORT,
+    name: "render-bench",
     // No splash: the menu, and its background, from load; the reference map
     // in the lobby (#3255), drawn with no whole-screen pass (#4129).
     env: {
-      ...process.env,
       VITE_VIBEWARS_TRANSPORT: "broadcast",
       VITE_VIBEWARS_SPLASH: "off",
       VIBEWARS_BENCH_REFERENCE: "1",
       VIBEWARS_BENCH_BARE_REFERENCE: "1",
     },
-    detached: true,
+    waitSeconds: 300,
+    // A profile names its functions: unminified (#3499).
+    minify: PROFILE === undefined,
   });
-  const stop = () => {
-    if (child.exitCode === null && child.pid !== undefined) {
-      process.kill(-child.pid);
-    }
-    fs.rmSync(out, { recursive: true, force: true });
-  };
-  for (let waited = 0; waited < 300 && child.exitCode === null; waited += 1) {
-    try {
-      if ((await fetch(url)).ok) {
-        return { url, stop };
-      }
-    } catch {
-      // Not up yet.
-    }
-    await sleep(1000);
-  }
-  stop();
-  throw new Error(`the client did not come up at ${url}; is the port taken?`);
 }
 
 /**

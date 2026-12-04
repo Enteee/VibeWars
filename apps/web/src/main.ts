@@ -433,7 +433,8 @@ async function main(): Promise<void> {
     import.meta.env.DEV ||
     (typeof __VIBEWARS_BENCH_REFERENCE__ !== "undefined" && __VIBEWARS_BENCH_REFERENCE__)
   ) {
-    const wanted = new URLSearchParams(window.location.search).get("scene");
+    const search = new URLSearchParams(window.location.search);
+    const wanted = search.get("scene");
     if (wanted !== null) {
       const { sceneNamed, showScene } = await import("./dev/scene.js");
       const scene = sceneNamed(wanted);
@@ -441,6 +442,13 @@ async function main(): Promise<void> {
         await showScene(requireElement("#viewport"), scene);
         return;
       }
+    }
+    // The map-shot tool's whole map, nobody on it (#4664).
+    const shotMap = search.get("map-shot");
+    if (shotMap !== null) {
+      const { showMapShot } = await import("./dev/scene.js");
+      await showMapShot(requireElement("#viewport"), shotMap);
+      return;
     }
   }
   // Before anything mounts or waits.
