@@ -328,7 +328,10 @@ import {
   type GuildLord,
 } from "./guild-lord.js";
 import {
+  BUNDLE_CARRIER_SPEED,
+  BUNDLE_REACH_UNITS,
   FLAG_STAND_ID,
+  dropCarried,
   fallenDrops,
   isCarriedObjectId,
   type CarriedArrival,
@@ -336,11 +339,8 @@ import {
   type CarriedPoint,
 } from "./carried.js";
 import {
-  FLAG_CARRIER_SPEED_MULTIPLIER,
   FLAG_MORALE_BOOST,
-  FLAG_REACH_UNITS,
   carriedFlag,
-  dropFlag,
   flagRefusal,
   flagTargetPoint,
   flagTeamOf,
@@ -420,13 +420,13 @@ import {
 import {
   carriedRelic,
   initialRelics,
-  ALTAR_REACH_UNITS,
   onAltar,
   relicRefusal,
   relicTargetPoint,
   relicTeamOf,
   stepRelics,
   type RelicField,
+  type RelicPlace,
   type RelicState,
   type RelicsState,
 } from "./relics.js";
@@ -3837,15 +3837,20 @@ export class MatchSimulation {
 
   /** `record`'s flag or relic, if it carries one, lies where it is (#1225, #1374). */
   #dropBundle(record: ParticipantRecord): void {
+    if (!this.#carriesFlagOrRelic(record.id)) {
+      return;
+    }
+    const { id, position, layer } = record;
     if (this.#flagsState !== undefined) {
-      this.#flagsState = dropFlag(this.#flagsState, record.id, record.position, record.layer);
+      this.#flagsState = {
+        ...this.#flagsState,
+        flags: dropCarried(this.#flagsState.flags, id, position, layer),
+      };
     }
-    if (this.#relicsState !== undefined && this.#relicField !== undefined) {
-      this.#relicsState = stepRelics(this.#relicField, this.#relicsState, [
-        { kind: "drop", carrierId: record.id, position: record.position, layer: record.layer },
-      ]).state;
-      this.#refreshBotObjectives();
+    if (this.#relicsState !== undefined) {
+      this.#relicsState = { relics: dropCarried(this.#relicsState.relics, id, position, layer) };
     }
+    this.#refreshBotObjectives();
   }
 
   /** Put a participant back as they started, exactly as a respawn does. */
@@ -7734,9 +7739,9 @@ export class MatchSimulation {
    */
   #speedOf(record: ParticipantRecord): number {
     const modifiers = aggregateModifiers(record.combatant.statuses.active);
-    const burden = this.#carriesFlagOrRelic(record.id) ? FLAG_CARRIER_SPEED_MULTIPLIER : 1;
+    const burden = this.#carriesFlagOrRelic(record.id) ? BUNDLE_CARRIER_SPEED : 1;
     return clampMoveSpeed(
-      (statusMoveSpeed(modifiers) / burden) * this.#paceAt(record) * this.#waterPaceAt(record),
+      statusMoveSpeed(modifiers) * burden * this.#paceAt(record) * this.#waterPaceAt(record),
       modifiers.speedCapBreaker,
     );
   }
@@ -8034,7 +8039,7 @@ export class MatchSimulation {
     const approach = this.#approach(
       record,
       { id: ghost, ...point },
-      FLAG_REACH_UNITS,
+      BUNDLE_REACH_UNITS,
       true,
       interact,
       dt,
@@ -8051,6 +8056,8 @@ export class MatchSimulation {
         playerId: record.id,
         team: record.combatant.team,
         targetId: interact.targetId,
+        position: record.position,
+        layer: record.layer,
       });
     } else if (approach === "arrived") {
       // One bundle at a time: the ashes fall before a flag or relic is taken (#1434).
@@ -8062,6 +8069,8 @@ export class MatchSimulation {
         playerId: record.id,
         team: record.combatant.team,
         targetId: interact.targetId,
+        position: record.position,
+        layer: record.layer,
       });
     }
   }
@@ -8083,7 +8092,7 @@ export class MatchSimulation {
     if (relicTeamOf(targetId) !== undefined) {
       return this.#relicField === undefined || this.#relicsState === undefined
         ? "no-target"
-        : relicRefusal(this.#relicField, this.#relicsState, id, combatant.team, targetId);
+        : relicRefusal(this.#relicField, this.#relicsState, combatant.team, targetId);
     }
     return this.#flagField === undefined || this.#flagsState === undefined
       ? "no-target"
@@ -8148,6 +8157,28 @@ export class MatchSimulation {
     }
     this.#switches[at] = { ...lever, shown: true };
     this.#botWaysChanged();
+    return true;
+  }
+
+  /**
+   * `team`'s relic rests on its altar (#4631), as if carried there: a
+   * tutorial seeded past its relic. False on a field whose relics go
+   * home when scored, or for a team without a relic.
+   */
+  public restRelic(team: number): boolean {
+    const state = this.#relicsState;
+    if (this.#relicField?.onScore !== "rest" || state === undefined) {
+      return false;
+    }
+    if (!state.relics.some((relic) => relic.team === team)) {
+      return false;
+    }
+    this.#relicsState = {
+      relics: state.relics.map((relic) =>
+        relic.team === team ? { team, place: { kind: "altar" } } : relic,
+      ),
+    };
+    this.#refreshBotObjectives();
     return true;
   }
 
@@ -8261,7 +8292,7 @@ export class MatchSimulation {
       ghost !== undefined &&
       !ghost.combatant.dead &&
       sharesFloor(ghost.floors, carrier.floors) &&
-      distance(ghost.position, carrier.position) <= ALTAR_REACH_UNITS
+      distance(ghost.position, carrier.position) <= BUNDLE_REACH_UNITS
     );
   }
 
@@ -9378,6 +9409,9 @@ export class MatchSimulation {
       dt,
     );
     this.#flagsState = next;
+    if (next.flags !== state.flags) {
+      this.#refreshBotObjectives();
+    }
     if (boostTeam !== undefined) {
       this.moraleBoost(boostTeam, FLAG_MORALE_BOOST);
     }
@@ -11825,7 +11859,7 @@ export class MatchSimulation {
    * is progress, whatever the mode scores.
    */
   #progressMarkNow(): string {
-    const where = (place: FlagPlace): string =>
+    const where = (place: FlagPlace | RelicPlace): string =>
       place.kind === "carried" ? place.carrierId : place.kind;
     return JSON.stringify([
       [...this.#score.byTeam],
@@ -12240,14 +12274,14 @@ export class MatchSimulation {
   /**
    * Whether `mover` walks through `other` rather than round it: its own
    * team's spirit, or any of its own team while it carries a relic
-   * (#2581), so an escort on its route never holds the run up. An owner
+   * (#2581) or a flag (#4631), so an escort on its route never holds the
+   * run up. An owner
    * and its pet block each other, as in GW1 PvP (#3666).
    */
   #walksThrough(mover: ParticipantRecord, other: ParticipantRecord): boolean {
     return (
       this.#ownSpirit(mover, other) ||
-      (other.combatant.team === mover.combatant.team &&
-        carriedRelic(this.relics, mover.id) !== undefined)
+      (other.combatant.team === mover.combatant.team && this.#carriesFlagOrRelic(mover.id))
     );
   }
 

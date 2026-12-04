@@ -22,7 +22,6 @@ import { startMatchView, type MatchView } from "../match-view.js";
 import { mountChat } from "../ui/chat.js";
 import type { OptionsOwner } from "../ui/options-sections.js";
 import type { GoalMark } from "../render/goal-mark.js";
-import type { ChamberRelic } from "../render/chamber-art.js";
 import type { TutorialProp } from "../render/tutorial-props.js";
 import {
   NO_PROFESSIONS,
@@ -52,7 +51,8 @@ import {
   statueDoorOpen,
   statuesStart,
   statueTutor,
-  relicStep,
+  chamberRelic,
+  CHAMBER_RELIC,
   CRACKED_WALL,
   LEDGE,
   RAT_POCKET,
@@ -331,9 +331,8 @@ export async function startTutorialSession(
   let atWash: WashTutor | undefined;
   // The statue door's (#4585): the tutor, striking the called statue.
   let atStatues: StatueTutor | undefined;
-  // The holy hall's (#4553, #4586): the tutor sent in, and where the relic is.
+  // The holy hall's (#4553, #4586): the tutor sent in.
   let chamberSent = false;
-  let relic: ChamberRelic = "floor";
   // The Blessing of the shrine's draws, from the session's seed: one seed draws the same.
   const blessings = createRng(seedFromString(`${seed}-blessing`));
   // The lever's (#4586): the ghost, the tutor and the band there, and
@@ -397,14 +396,13 @@ export async function startTutorialSession(
       chat.repeatNotice(t(touchLine(line.how, touch), { keys: line.keys.join(" ") }));
     }
   };
-  /** The holy hall (#4553, #4586): its shrine, and the relic where it is. */
+  /** The holy hall (#4553, #4586): its shrine, with the relic on it once it rests there (#4631). */
   const chamberProp = (): TutorialProp => ({
     id: "tutorial-chamber",
     kind: "chamber",
     position: CHAMBER.shrineAt,
     layer: CHAMBER.layer,
-    relicAt: CHAMBER.relic,
-    relic,
+    home: chamberRelic(stage.simulation)?.kind === "altar",
   });
   /** The blessing's gold ring (#4553) under each living body that holds it, in this stage. */
   const blessingRings = (): readonly TutorialProp[] =>
@@ -414,22 +412,6 @@ export async function startTutorialSession(
       position,
       layer,
     }));
-  /** The relic on the player's back while they carry it (#4553), and the rings. */
-  const relicProps = (): readonly TutorialProp[] => {
-    const self = stage.simulation.get(SELF_ID);
-    const carried: readonly TutorialProp[] =
-      relic === "carried" && self !== undefined
-        ? [
-            {
-              id: "tutorial-relic",
-              kind: "carried-relic",
-              position: self.position,
-              layer: self.layer,
-            },
-          ]
-        : [];
-    return [...carried, ...blessingRings()];
-  };
   const open = (): Promise<MatchView> => {
     const { connection } = stage;
     if (stage.name === "front") {
@@ -473,10 +455,11 @@ export async function startTutorialSession(
         connect: () => Promise.resolve(connection),
         ranked: false,
         // The holy hall (#4553, #4586) wherever the canyon is.
-        props: () => [...(stage.name === "canyon" ? [chamberProp()] : []), ...relicProps()],
+        props: () => [...(stage.name === "canyon" ? [chamberProp()] : []), ...blessingRings()],
         tutorial: {
           party: [SELF_ID, TUTOR_ID],
           goals,
+          relicField: stage.name === "canyon" ? CHAMBER_RELIC : undefined,
           onCalledTargeted: () => {
             calledTargeted ||= running === "statues";
           },
@@ -512,10 +495,9 @@ export async function startTutorialSession(
   const lock = createMovementLock(
     firstStation <= stations.findIndex(({ id }) => id === LOOK_STATION),
   );
-  // A seeded start past the hall's chamber station (#4553) finds the relic already on the shrine.
-  if (firstStation > stations.findIndex(({ id }) => id === "chamber")) {
-    relic = "shrine";
-  }
+  /** Where the station `id` is in the run; -1 for none. */
+  const stationIndex = (id: string | undefined): number =>
+    stations.findIndex((station) => station.id === id);
   // One past the high ground (#4591) starts with the bow it hands over.
   bowHanded = firstStation > stations.findIndex(({ id }) => id === "high");
   /** The player's build as it stands: with the bow once it is handed over. */
@@ -568,6 +550,10 @@ export async function startTutorialSession(
     // Only a seeded start enters it at a later station (#3383).
     const start = running === undefined ? undefined : SEEDED_STARTS.get(running)?.();
     const canyon = canyonWorld(`${seed}-canyon`, armed(), tutorBuild, start);
+    // Entered past the hall's chamber station (#4553), the relic already rests on the shrine.
+    if (stationIndex(running) > stationIndex("chamber")) {
+      canyon.simulation.restRelic(0);
+    }
     const heals = createHealWatch(SELF_ID, TUTOR_ID, TUTORIAL_HEAL);
     const rats = createRatWatch(
       SELF_ID,
@@ -692,8 +678,7 @@ export async function startTutorialSession(
     if (stage.name === "canyon") {
       // Latched only while the lever station runs (#4586): its exit is ground walked earlier.
       throughTeleporter ||= running === "lever" && throughTheTeleporter(world);
-      relic = relicStep(world, relic);
-      if (relic === "shrine") {
+      if (chamberRelic(world)?.kind === "altar") {
         blessTeam(world, 0, blessings);
       }
     }
@@ -752,7 +737,7 @@ export async function startTutorialSession(
           bridgeTargetHealth,
           tutorBlind: stage.name === "canyon" && tutorBlind(world),
           tutorInWater: stage.name === "canyon" && tutorInWater(world),
-          relic: stage.name === "canyon" ? relic : undefined,
+          relic: stage.name === "canyon" ? chamberRelic(world) : undefined,
           statueDoorOpen: stage.name === "canyon" && statueDoorOpen(world),
           leverShown: stage.name === "canyon" && leverShown(world),
           teleporterOn: stage.name === "canyon" && teleporterOn(world),

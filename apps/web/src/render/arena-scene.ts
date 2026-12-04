@@ -388,7 +388,7 @@ import {
 } from "./body-reactions.js";
 import { lyingPose } from "./lying-pose.js";
 import type { TutorialProp } from "./tutorial-props.js";
-import { blessingRingCommands, carriedRelicCommands, chamberCommands } from "./chamber-art.js";
+import { blessingRingCommands, chamberCommands } from "./chamber-art.js";
 import { cullToView, StaticGraphicsCull, type Box } from "./graphics-cull.js";
 import { layerZoom, mapLayerChanged, type MapLayer } from "./map-layer.js";
 import { matchCreatureLooks } from "./match-creature-looks.js";
@@ -3729,9 +3729,7 @@ export class ArenaScene extends Phaser.Scene {
       const depth = renderOrder(
         prop.kind === "blessing-ring"
           ? { kind: "goal-mark", layer: prop.layer }
-          : prop.kind === "carried-relic"
-            ? { kind: "character", part: "badge", band: prop.layer }
-            : { kind: "wall-top", layer: prop.layer },
+          : { kind: "wall-top", layer: prop.layer },
       );
       let g = this.propGraphics.get(depth);
       if (g === undefined) {
@@ -3749,11 +3747,7 @@ export class ArenaScene extends Phaser.Scene {
         continue;
       }
       const tint = this.tintAt(prop.position, prop.layer);
-      const art =
-        prop.kind === "chamber"
-          ? chamberCommands(prop, stone, this.now, this.reducedMotion)
-          : carriedRelicCommands(prop.position, stone);
-      paintDecor(g, art, tint, lift);
+      paintDecor(g, chamberCommands(prop, stone, this.now, this.reducedMotion), tint, lift);
     }
   }
 

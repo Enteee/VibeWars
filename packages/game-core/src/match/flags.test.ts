@@ -39,6 +39,8 @@ const take = (playerId: string, team: number, target: string): FlagAction => ({
   playerId,
   team,
   targetId: target,
+  position: vec2(0, 0),
+  layer: 0,
 });
 
 /** `actions` in one tick from `state`. */
@@ -104,8 +106,29 @@ describe("taking up a flag", () => {
   });
 });
 
+describe("a foe reaching a flag (#4631, GW1)", () => {
+  it("sends a dropped one home to its spawn", () => {
+    const carried = step(START, take("a", 0, flagId(0)));
+    const lying = step(carried, {
+      kind: "drop",
+      carrierId: "a",
+      position: vec2(800, 900),
+      layer: 0,
+    });
+    expect(flagRefusal(FIELD, lying, "y", 1, flagId(0))).toBeUndefined();
+    const after = step(lying, take("y", 1, flagId(0)));
+    expect(after.flags[0]).toEqual({ team: 0, place: { kind: "spawn" } });
+    expect(carriedFlag(after.flags, "y")).toBeUndefined();
+  });
+
+  it("leaves one at its spawn alone", () => {
+    expect(flagRefusal(FIELD, START, "y", 1, flagId(0))).toBe("not-your-flag");
+    expect(step(START, take("y", 1, flagId(0))).flags).toEqual(START.flags);
+  });
+});
+
 describe("dropping a flag", () => {
-  it("leaves it on the ground where the carrier was, until its team takes it up", () => {
+  it("leaves it on the ground where the carrier was, until someone reaches it", () => {
     const after = step(BOTH_CARRIED, {
       kind: "drop",
       carrierId: "a",
@@ -116,7 +139,8 @@ describe("dropping a flag", () => {
       team: 0,
       place: { kind: "ground", position: vec2(800, 900), layer: 0 },
     });
-    expect(flagRefusal(FIELD, after, "x", 1, flagId(0))).toBe("not-your-flag");
+    // A foe with a flag in hand returns it all the same (#4631).
+    expect(flagRefusal(FIELD, after, "x", 1, flagId(0))).toBeUndefined();
   });
 
   it("does nothing for a player who carries none", () => {

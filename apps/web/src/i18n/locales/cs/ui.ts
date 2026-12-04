@@ -1697,7 +1697,8 @@ export default {
   "tutorial.chamber.blessed":
     "Ty i já máme Požehnání svatyně: každý čtyři očarování a nové pokaždé, když nějaké skončí.",
   "tutorial.chamber.hint": "Seber relikvii u ducha a odnes ji ke svatyni na druhém konci síně.",
-  "tutorial.chamber.how": "Přejdi přes relikvii, abys ji sebral, a pak s ní vstup na svatyni.",
+  "tutorial.chamber.how":
+    "Klikni na relikvii pravým tlačítkem, pak stiskni {keys}, nebo na ni klikni pravým dvakrát. Odnes ji na svatyni.",
   "tutorial.chamber.intro":
     "Duch promlouvá: „Přines relikvii ke svatyni, poutníku, a přijmi Požehnání svatyně.“",
   "tutorial.chamber.praise": "Očarování tě drží v boji. Hlídej je i u svých spojenců.",
@@ -1826,6 +1827,7 @@ export default {
   "tutorial.stepIn.intro": "Pojď, do teleportu se mnou!",
   "tutorial.stepIn.praise": "Spolu. Zadrž dech.",
   "tutorial.touch.leverHow": "Klepni na páku, pak na ni klepni znovu a zatáhni.",
+  "tutorial.touch.chamberHow": "Ťukni na relikvii a pak znovu, abys ji zvedl. Odnes ji na svatyni.",
   "tutorial.touch.bridgeHow": "Klepni na sadu zbraní 2 vlevo od dovedností a pak dvakrát na terč.",
   "tutorial.touch.bridgeIntro": "Nahoru po rampě, pak klepni na sadu zbraní 2 pro luk.",
   "tutorial.touch.callT": "Přesně tak. Teď míříš na označený cíl.",

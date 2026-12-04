@@ -132,11 +132,14 @@ sanctuaire de chaque équipe ramène ses morts.
 Chaque équipe a un **drapeau** dans sa base, et le **Socle du drapeau** est au
 centre. Cible ton drapeau et appuie sur **Space** pour le prendre ; porte-le
 jusqu'au socle, cible le socle et appuie sur **Space** pour le planter. Un
-porteur marche plus lentement et ne peut ni attaquer ni utiliser de compétences
-d'attaque ; il lâche le drapeau quand il meurt, change d'armes ou appuie sur
-**Lâcher drapeau** au-dessus de sa barre de santé. Planter le tien sur le socle
-renvoie chez lui un drapeau ennemi qui s'y trouve. Toutes les 2 minutes où ton
-drapeau tient le socle, ton équipe gagne 10% de moral.
+porteur marche un quart plus lentement et ne peut ni attaquer ni utiliser de
+compétences d'attaque. Il traverse sa propre équipe, mais un ennemi le bloque
+toujours. Il lâche le drapeau quand il meurt, change d'armes ou appuie sur
+**Lâcher drapeau** au-dessus de sa barre de santé, et le drapeau reste où il
+est tombé jusqu'à ce que quelqu'un l'atteigne. Ton équipe le reprend là. Un
+ennemi qui l'atteint le renvoie chez lui. Planter le tien sur
+le socle renvoie chez lui un drapeau ennemi qui s'y trouve. Toutes les 2
+minutes où ton drapeau tient le socle, ton équipe gagne 10% de moral.
 
 L'équipe dont le Seigneur de guilde meurt perd aussitôt, tout comme une équipe
 dont tous les joueurs sont morts au moral le plus bas. Après 28 minutes,
@@ -158,13 +161,13 @@ l'**autel** est au centre, à la même distance des deux bases, par une route no
 ou sud ; l'autel s'affiche sur la boussole en ◆. Cible ta relique et appuie sur
 **Space** pour la prendre. Porte-la sur l'autel et tu marques un point aussitôt,
 et la relique retourne à ta base. Chaque point est annoncé, avec une fanfare qui
-monte pour les tiens et descend pour les leurs. Un porteur marche plus lentement
-et ne peut ni attaquer ni utiliser de compétences d'attaque. Il traverse sa
-propre équipe, mais un ennemi le bloque toujours. Il lâche la relique quand il
-meurt ou appuie sur **Lâcher relique** au-dessus de sa barre de santé, et la
-relique reste où elle est tombée jusqu'à ce que quelqu'un l'atteigne. Ton équipe
-la reprend là. Un ennemi qui l'atteint, les mains vides, la renvoie chez elle.
-Tu ne peux pas toucher à une relique ennemie dans sa base.
+monte pour les tiens et descend pour les leurs. Un porteur marche un quart plus
+lentement et ne peut ni attaquer ni utiliser de compétences d'attaque. Il
+traverse sa propre équipe, mais un ennemi le bloque toujours. Il lâche la
+relique quand il meurt ou appuie sur **Lâcher relique** au-dessus de sa barre de
+santé, et la relique reste où elle est tombée jusqu'à ce que quelqu'un
+l'atteigne. Ton équipe la reprend là. Un ennemi qui l'atteint
+la renvoie chez elle. Tu ne peux pas toucher à une relique ennemie dans sa base.
 
 Les morts restent à terre jusqu'à ce qu'un allié les ressuscite, et chaque mort
 coûte du moral. Élimine toute l'autre équipe pour gagner aussitôt. Après 8

@@ -130,11 +130,14 @@ percenként minden csapat szentélye visszahozza a halottait.
 Minden csapatnak van egy **zászlója** a bázisán, a **zászlótartó**
 pedig középen van. Vedd célba a zászlódat, és nyomd meg a **Space**
 billentyűt, hogy felvedd; vidd el a tartóhoz, vedd célba a tartót, és
-nyomd meg a **Space** billentyűt, hogy leszúrd. A zászlóvivő lassabban
-sétál, és nem támadhat, és nem használhat támadókészséget; elejti a
-zászlót, amikor meghal, fegyvert vált, vagy megnyomja az Életerő-sávja
-fölötti **Zászló le** gombot. Ha a sajátodat leszúrod a tartóra, az
-ott lévő ellenséges zászló hazamegy.
+nyomd meg a **Space** billentyűt, hogy leszúrd. A zászlóvivő
+negyedével lassabban sétál, és nem támadhat, és nem használhat
+támadókészséget. Átsétál a saját csapatán, de az ellenség továbbra is
+elállja az útját. Elejti a zászlót, amikor meghal, fegyvert vált, vagy
+megnyomja az Életerő-sávja fölötti **Zászló le** gombot, és a zászló
+ott marad, ahová esett, amíg valaki el nem éri. A csapatod onnan veszi
+fel. Az az ellenség, amely eléri, hazaküldi. Ha a
+sajátodat leszúrod a tartóra, az ott lévő ellenséges zászló hazamegy.
 Minden 2 percért, amíg a zászlód a tartón van, a csapatod 10% morált
 nyer.
 
@@ -161,14 +164,14 @@ az iránytűn ◆ jellel látszik. Vedd célba az ereklyédet, és nyomd meg a
 **Space** billentyűt, hogy felvedd. Vidd fel az oltárra, és azonnal
 szerzel egy pontot, az ereklye pedig visszakerül a bázisodra. Minden
 pontot bejelentenek, egy fanfárral, amely a tiédnél emelkedik, az
-övéknél ereszkedik. Az ereklyevivő lassabban sétál, és nem támadhat,
-és nem használhat támadókészséget. Átsétál a saját csapatán, de az
-ellenség továbbra is elállja az útját. Elejti az ereklyét, amikor
+övéknél ereszkedik. Az ereklyevivő negyedével lassabban sétál, és nem
+támadhat, és nem használhat támadókészséget. Átsétál a saját csapatán,
+de az ellenség továbbra is elállja az útját. Elejti az ereklyét, amikor
 meghal, vagy megnyomja az Életerő-sávja fölötti **Ereklye le** gombot,
 és az ereklye ott marad, ahová esett, amíg valaki el nem éri. A
-csapatod onnan veszi fel. Az az ellenség, amely üres kézzel éri el,
-hazaküldi. Az ellenség bázisán lévő ereklyéje nem a tiéd, nem
-nyúlhatsz hozzá.
+csapatod onnan veszi fel. Az az ellenség, amely eléri,
+hazaküldi. Az ellenség bázisán lévő ereklyéje nem a tiéd, nem nyúlhatsz
+hozzá.
 
 A halottak addig fekve maradnak, amíg egy szövetséges fel nem támasztja
 őket, és minden halál morálba kerül. Söpörd el a másik csapatot, hogy

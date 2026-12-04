@@ -1776,7 +1776,8 @@ export default {
   "tutorial.chamber.blessed":
     "أنا وأنت لدينا بركة المزار: أربعة سحور لكل منا، وسحر جديد كلما انتهى أحدها.",
   "tutorial.chamber.hint": "التقط الأثر عند الشبح، واحمله إلى المزار في آخر القاعة.",
-  "tutorial.chamber.how": "امشِ فوق الأثر لتلتقطه، ثم امشِ به إلى المزار.",
+  "tutorial.chamber.how":
+    "انقر على الأثر بالزر الأيمن، ثم اضغط {keys}، أو انقر عليه بالزر الأيمن مرتين. احمله إلى المزار.",
   "tutorial.chamber.intro": "يقول شبح: «أحضر الأثر إلى المزار أيها المسافر، ونل بركة المزار.»",
   "tutorial.chamber.praise": "السحور تبقيك في القتال. راقبها على حلفائك أيضًا.",
   "tutorial.chamber.source": "بركة المزار",
@@ -1895,6 +1896,7 @@ export default {
   "tutorial.stepIn.intro": "هيا، ادخل البوابة معي!",
   "tutorial.stepIn.praise": "معًا. احبس أنفاسك.",
   "tutorial.touch.leverHow": "المس الرافعة، ثم المسها مجددًا لتسحبها.",
+  "tutorial.touch.chamberHow": "انقر على الأثر، ثم انقر عليه مجددًا لتحمله. احمله إلى المزار.",
   "tutorial.touch.bridgeHow": "انقر مجموعة الأسلحة 2، يسار مهاراتك، ثم انقر الهدف مرتين.",
   "tutorial.touch.bridgeIntro": "اصعد المنحدر، ثم المس مجموعة الأسلحة 2 لقوسك.",
   "tutorial.touch.callT": "هكذا تمامًا. أنت الآن على الهدف المنادى عليه.",

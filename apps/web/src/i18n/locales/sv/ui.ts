@@ -1580,7 +1580,7 @@ export default {
   "tutorial.chamber.hint":
     "Plocka upp reliken vid spöket och bär den till helgedomen längst bort i salen.",
   "tutorial.chamber.how":
-    "Gå över reliken för att plocka upp den, och gå sedan upp på helgedomen med den.",
+    "Högerklicka på reliken och tryck sedan {keys}, eller högerklicka på den två gånger. Bär upp den på helgedomen.",
   "tutorial.chamber.intro":
     "Ett spöke talar: ”För reliken till helgedomen, vandrare, och ta emot Helgedomens välsignelse.”",
   "tutorial.chamber.praise":
@@ -1711,6 +1711,8 @@ export default {
   "tutorial.stepIn.intro": "Kom, in i teleportern med mig!",
   "tutorial.stepIn.praise": "Tillsammans. Håll andan.",
   "tutorial.touch.leverHow": "Tryck på spaken och tryck igen för att dra i den.",
+  "tutorial.touch.chamberHow":
+    "Tryck på reliken och tryck igen för att plocka upp den. Bär den till helgedomen.",
   "tutorial.touch.bridgeHow":
     "Tryck på vapenset 2 till vänster om dina färdigheter och tryck sedan två gånger på måltavlan.",
   "tutorial.touch.bridgeIntro": "Uppför rampen, och tryck sedan på vapenuppsättning 2 för bågen.",

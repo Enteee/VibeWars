@@ -1592,7 +1592,7 @@ export default {
   "tutorial.chamber.hint":
     "Raap het relikwie bij de geest op en draag het naar het heiligdom aan het eind van de hal.",
   "tutorial.chamber.how":
-    "Loop over het relikwie om het op te pakken en loop er dan mee het heiligdom op.",
+    "Rechtsklik op het relikwie en druk dan op {keys}, of rechtsklik er twee keer op. Draag het naar het heiligdom.",
   "tutorial.chamber.intro":
     "Een geest spreekt: “Breng het relikwie naar het heiligdom, reiziger, en ontvang de Zegen van het heiligdom.”",
   "tutorial.chamber.praise":
@@ -1727,6 +1727,8 @@ export default {
   "tutorial.stepIn.intro": "Kom, de teleporter in met mij!",
   "tutorial.stepIn.praise": "Samen. Houd je adem in.",
   "tutorial.touch.leverHow": "Tik op de hendel en tik nog eens om eraan te trekken.",
+  "tutorial.touch.chamberHow":
+    "Tik op het relikwie en tik nog eens om het op te pakken. Draag het naar het heiligdom.",
   "tutorial.touch.bridgeHow":
     "Tik op wapenset 2, links van je vaardigheden, en tik dan twee keer op het doel.",
   "tutorial.touch.bridgeIntro": "De helling op, en tik dan op wapenset 2 voor je boog.",

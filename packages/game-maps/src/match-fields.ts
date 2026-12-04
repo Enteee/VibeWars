@@ -156,6 +156,7 @@ export function relicFieldOf(
     altarLayer: altar?.layer ?? map.groundLayer,
     relicTarget: map.relicTarget,
     relicCarry: map.relicCarry,
+    onScore: "home",
     spawns,
   };
 }

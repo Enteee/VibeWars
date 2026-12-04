@@ -435,38 +435,45 @@ describe("chamberStation (#4553, #4586)", () => {
     ghost: vec2(2600, 2550),
   } as const;
   const BY_THE_GHOST = vec2(SITE.ghost.x, SITE.ghost.y - GHOST_SPEAKS);
+  const ON_THE_FLOOR = { kind: "spawn" } as const;
+  const CARRIED = { kind: "carried", carrierId: "self" } as const;
+  const RESTING = { kind: "altar" } as const;
 
-  it("is done only once the relic is on the shrine", () => {
+  it("is done only once the relic rests on the shrine (#4631)", () => {
     const station = chamberStation(SITE);
-    expect(station.done(view({ relic: "floor" }))).toBe(false);
-    expect(station.done(view({ relic: "carried", self: SITE.shrineAt }))).toBe(false);
-    expect(station.done(view({ relic: "shrine" }))).toBe(true);
+    expect(station.done(view({ relic: ON_THE_FLOOR }))).toBe(false);
+    expect(station.done(view({ relic: CARRIED, self: SITE.shrineAt }))).toBe(false);
+    expect(station.done(view({ relic: RESTING }))).toBe(true);
   });
 
-  it("marks the relic, then the shrine once it is carried", () => {
+  it("marks the relic, the shrine once it is carried, and the relic again where it was dropped", () => {
     const station = chamberStation(SITE);
     if (typeof station.highlight !== "function") {
       throw new Error("a chamber station's mark moves");
     }
-    expect(station.highlight(view({ relic: "floor" }))).toEqual({
+    expect(station.highlight(view({ relic: ON_THE_FLOOR }))).toEqual({
       kind: "ground",
       at: SITE.relic,
       layer: SITE.layer,
     });
-    expect(station.highlight(view({ relic: "carried" }))).toEqual({
+    expect(station.highlight(view({ relic: CARRIED }))).toEqual({
       kind: "ground",
       at: SITE.shrineAt,
       layer: SITE.layer,
     });
+    const dropped = vec2(2480, 2500);
+    expect(
+      station.highlight(view({ relic: { kind: "ground", position: dropped, layer: SITE.layer } })),
+    ).toEqual({ kind: "ground", at: dropped, layer: SITE.layer });
   });
 
   it("holds the ghost's line until the player is near him, on his layer", () => {
     const runner = createTutorialRunner([chamberStation(SITE)], () => KEYMAP_PRESETS.classic);
     const far = vec2(SITE.ghost.x, SITE.ghost.y - GHOST_SPEAKS - 1);
     const looks = [
-      { self: far, relic: "floor" },
-      { self: BY_THE_GHOST, selfLayer: SITE.layer + 1, relic: "floor" },
-      { self: BY_THE_GHOST, selfLayer: SITE.layer, relic: "floor" },
+      { self: far, relic: ON_THE_FLOOR },
+      { self: BY_THE_GHOST, selfLayer: SITE.layer + 1, relic: ON_THE_FLOOR },
+      { self: BY_THE_GHOST, selfLayer: SITE.layer, relic: ON_THE_FLOOR },
     ] as const;
     const said = looks.map((over, at) => runner.tick(view(over), at * ASIDE_MS));
     expect(said.map((beat) => beat.say?.key)).toEqual([
@@ -482,9 +489,9 @@ describe("chamberStation (#4553, #4586)", () => {
     const runner = createTutorialRunner([chamberStation(SITE)], () => KEYMAP_PRESETS.classic);
     const near = { self: BY_THE_GHOST, selfLayer: SITE.layer };
     const looks = [
-      { ...near, relic: "floor" },
-      { ...near, relic: "shrine" },
-      { ...near, relic: "shrine" },
+      { ...near, relic: ON_THE_FLOOR },
+      { ...near, relic: RESTING },
+      { ...near, relic: RESTING },
     ] as const;
     expect(looks.map((over, at) => runner.tick(view(over), at * ASIDE_MS).say?.key)).toEqual([
       "tutorial.chamber.intro",

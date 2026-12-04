@@ -15,7 +15,7 @@ import { chargeAdrenaline } from "../skills/testing.js";
 import { distance, vec2, type Vec2 } from "../vec2.js";
 import { applyIntent } from "./apply-intent.js";
 import { CLAIM_SKILL_ID, GHOST_HEALTH, ghostId, type GhostField } from "./ghost.js";
-import { ALTAR_REACH_UNITS } from "./relics.js";
+import { BUNDLE_REACH_UNITS } from "./carried.js";
 import { priestId, type Shrine } from "./priest.js";
 import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
 import { NO_RANKS } from "../skills/status.js";
@@ -230,7 +230,7 @@ describe("a Ghostly Hero (#1377)", () => {
       const ghost = get(sim, id);
       expect(ghost.combatant.attack?.targetId).toBe(id === GHOST_0 ? GHOST_1 : GHOST_0);
       expect(ghost.combatant.health).toBeLessThan(GHOST_HEALTH);
-      expect(distance(ghost.position, ALTAR)).toBeLessThanOrEqual(ALTAR_REACH_UNITS);
+      expect(distance(ghost.position, ALTAR)).toBeLessThanOrEqual(BUNDLE_REACH_UNITS);
     }
   });
 

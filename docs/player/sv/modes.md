@@ -125,11 +125,14 @@ dess döda.
 Varje lag har en **flagga** i sin bas, och **flaggstället** står i
 mitten. Välj din flagga som mål och tryck på **Space** för att ta upp
 den; bär den till stället, välj stället som mål och tryck på **Space**
-för att sätta ned den. En bärare går långsammare och kan inte attackera
-eller använda attackförmågor; den tappar flaggan när den dör, byter vapen
-eller trycker på **Släpp flagga** ovanför sin hälsomätare.
-Sätter du din på stället skickas en fiendes flagga där hem.
-Var 2:a minut som din flagga håller stället får ditt lag 10 % moral.
+för att sätta ned den. En bärare går en fjärdedel långsammare och kan
+inte attackera eller använda attackförmågor. Den går igenom sitt eget
+lag, men en fiende blockerar den fortfarande. Den tappar flaggan när den
+dör, byter vapen eller trycker på **Släpp flagga** ovanför sin
+hälsomätare, och flaggan ligger kvar där den föll tills någon når den.
+Ditt lag tar upp den därifrån. En fiende som når den
+skickar den hem. Sätter du din på stället skickas en fiendes flagga där
+hem. Var 2:a minut som din flagga håller stället får ditt lag 10 % moral.
 
 Laget vars gillesherre dör förlorar direkt, och det gör även ett lag vars
 spelare alla är döda med lägsta moral. Efter 28 minuter vinner laget som
@@ -152,13 +155,13 @@ eller en södra väg; altaret syns på kompassen som ◆.
 Välj din relik som mål och tryck på **Space** för att ta upp den. Bär upp
 den på altaret så får du en poäng direkt, och reliken går tillbaka till
 din bas. Varje poäng tillkännages, med en fanfar som stiger för era och
-faller för deras. En bärare går långsammare och kan inte
-attackera eller använda attackförmågor. Den går igenom sitt eget lag,
-men en fiende blockerar den fortfarande. Den tappar reliken när den dör
-eller trycker på **Släpp relik** ovanför sin hälsomätare, och reliken
-ligger kvar där den föll tills någon når den. Ditt lag tar upp den
-därifrån. En fiende som når den, med tomma händer, skickar den hem. En
-fiendes relik i dess bas är inte din att röra.
+faller för deras. En bärare går en fjärdedel långsammare och kan inte
+attackera eller använda attackförmågor. Den går igenom sitt eget lag, men
+en fiende blockerar den fortfarande. Den tappar reliken när den dör eller
+trycker på **Släpp relik** ovanför sin hälsomätare, och reliken ligger
+kvar där den föll tills någon når den. Ditt lag tar upp den därifrån. En
+fiende som når den skickar den hem. En fiendes relik i
+dess bas är inte din att röra.
 
 De döda ligger kvar tills en allierad återupplivar dem, och varje död
 kostar moral. Utplåna det andra laget för att vinna direkt. Efter 8

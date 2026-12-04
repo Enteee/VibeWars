@@ -1679,7 +1679,7 @@ export default {
   "tutorial.chamber.hint":
     "Recoge la reliquia junto al fantasma y llévala al santuario al fondo de la sala.",
   "tutorial.chamber.how":
-    "Pasa por encima de la reliquia para recogerla y luego súbete al santuario con ella.",
+    "Haz clic derecho en la reliquia, luego pulsa {keys}, o haz clic derecho en ella dos veces. Llévala al santuario.",
   "tutorial.chamber.intro":
     "Un fantasma habla: «Lleva la reliquia al santuario, viajero, y recibe la Bendición del santuario».",
   "tutorial.chamber.praise":
@@ -1817,6 +1817,8 @@ export default {
   "tutorial.stepIn.intro": "¡Vamos, al teletransportador conmigo!",
   "tutorial.stepIn.praise": "Juntos. Contén la respiración.",
   "tutorial.touch.leverHow": "Toca la palanca y vuelve a tocarla para tirar de ella.",
+  "tutorial.touch.chamberHow":
+    "Toca la reliquia y vuelve a tocarla para recogerla. Llévala al santuario.",
   "tutorial.touch.bridgeHow":
     "Toca el set de armas 2, a la izquierda de tus habilidades, y luego toca la diana dos veces.",
   "tutorial.touch.bridgeIntro": "Sube por la rampa y toca el juego de armas 2 para tu arco.",

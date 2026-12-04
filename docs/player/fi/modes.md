@@ -129,9 +129,12 @@ ensin. Joka 2. minuutti kunkin tiimin pyhäkkö tuo sen kuolleet takaisin.
 Jokaisella tiimillä on **lippu** tukikohdassaan, ja **lipputeline** on
 keskellä. Kohdista lippuusi ja paina **Space** nostaaksesi sen; kanna se
 telineelle, kohdista telineeseen ja paina **Space** pystyttääksesi sen.
-Kantaja kävelee hitaammin eikä voi hyökätä tai käyttää hyökkäystaitoja;
-se pudottaa lipun, kun se kuolee, vaihtaa asetta tai painaa
-terveyspalkkinsa yläpuolella olevaa **Pudota lippu**.
+Kantaja kävelee neljänneksen hitaammin eikä voi hyökätä tai käyttää
+hyökkäystaitoja. Se kävelee oman tiiminsä läpi, mutta vihollinen estää
+sen yhä. Se pudottaa lipun, kun se kuolee, vaihtaa asetta tai painaa
+terveyspalkkinsa yläpuolella olevaa **Pudota lippu**, ja lippu pysyy
+siellä, minne se putosi, kunnes joku saavuttaa sen. Tiimisi nostaa sen
+sieltä. Vihollinen, joka saavuttaa sen, lähettää sen kotiin.
 Oman lippusi pystyttäminen telineelle lähettää siellä olevan vihollisen
 lipun kotiin. Jokaista 2 minuuttia kohden, jonka lippusi pitää telinettä,
 tiimisi saa 10 % moraalia.
@@ -157,14 +160,14 @@ kummastakin tukikohdasta, pohjoista tai eteläistä reittiä; alttari näkyy
 kompassissa merkillä ◆. Kohdista reliikkiisi ja paina **Space**
 nostaaksesi sen. Kanna se alttarille, niin saat heti pisteen, ja
 reliikki palaa tukikohtaasi. Jokainen piste ilmoitetaan fanfaarilla, joka
-nousee omillesi ja laskee heidän pisteilleen. Kantaja kävelee hitaammin
-eikä voi hyökätä tai käyttää hyökkäystaitoja. Se kävelee oman tiiminsä
-läpi, mutta vihollinen estää sen yhä. Se pudottaa reliikin, kun se kuolee
-tai painaa terveyspalkkinsa yläpuolella olevaa **Pudota reliikki**, ja
-reliikki pysyy siellä, minne se putosi, kunnes joku saavuttaa sen.
-Tiimisi nostaa sen sieltä. Vihollinen, joka saavuttaa sen tyhjin käsin,
-lähettää sen kotiin. Vihollisen reliikkiin sen tukikohdassa et saa
-koskea.
+nousee omillesi ja laskee heidän pisteilleen. Kantaja kävelee
+neljänneksen hitaammin eikä voi hyökätä tai käyttää hyökkäystaitoja. Se
+kävelee oman tiiminsä läpi, mutta vihollinen estää sen yhä. Se pudottaa
+reliikin, kun se kuolee tai painaa terveyspalkkinsa yläpuolella olevaa
+**Pudota reliikki**, ja reliikki pysyy siellä, minne se putosi, kunnes
+joku saavuttaa sen. Tiimisi nostaa sen sieltä. Vihollinen, joka saavuttaa
+sen, lähettää sen kotiin. Vihollisen reliikkiin sen
+tukikohdassa et saa koskea.
 
 Kuolleet pysyvät maassa, kunnes liittolainen herättää heidät henkiin,
 ja jokainen kuolema vie moraalia. Pyyhi toinen tiimi pois voittaaksesi

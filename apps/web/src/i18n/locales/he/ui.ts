@@ -1645,7 +1645,8 @@ export default {
   "tutorial.chamber.blessed":
     "לך ולי יש את ברכת המקדש: ארבעה כישופים לכל אחד, וכישוף חדש בכל פעם שאחד נגמר.",
   "tutorial.chamber.hint": "הרם את השריד ליד הרוח, ושא אותו אל המקדש בקצה האולם.",
-  "tutorial.chamber.how": "עבור מעל השריד כדי להרים אותו, ואז עלה איתו על המקדש.",
+  "tutorial.chamber.how":
+    "לחיצה ימנית על השריד, ואז לחץ {keys}, או לחץ עליו בימני פעמיים. שא אותו אל המקדש.",
   "tutorial.chamber.intro": "רוח רפאים אומרת: „הבא את השריד אל המקדש, נוסע, וקבל את ברכת המקדש.”",
   "tutorial.chamber.praise": "כישופים משאירים אותך בקרב. שים לב אליהם גם אצל בני הברית שלך.",
   "tutorial.chamber.source": "ברכת המקדש",
@@ -1766,6 +1767,7 @@ export default {
   "tutorial.stepIn.intro": "בוא, לתוך השוגר איתי!",
   "tutorial.stepIn.praise": "ביחד. עצור את הנשימה.",
   "tutorial.touch.leverHow": "גע בידית, ואז גע בה שוב כדי למשוך אותה.",
+  "tutorial.touch.chamberHow": "הקש על השריד, ואז שוב כדי להרים אותו. שא אותו אל המקדש.",
   "tutorial.touch.bridgeHow": "הקש על ערכת נשק 2, משמאל לכישורים, ואז הקש פעמיים על המטרה.",
   "tutorial.touch.bridgeIntro": "עלה ברמפה, ואז הקש על ערכת נשק 2 בשביל הקשת.",
   "tutorial.touch.callT": "בדיוק. עכשיו אתה על המטרה המסומנת.",

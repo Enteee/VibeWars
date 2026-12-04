@@ -1662,7 +1662,7 @@ export default {
   "tutorial.chamber.hint":
     "Apanha a relíquia junto ao fantasma e leva-a até ao santuário ao fundo do salão.",
   "tutorial.chamber.how":
-    "Passa por cima da relíquia para a apanhar e depois sobe ao santuário com ela.",
+    "Clique com o botão direito na relíquia, depois pressione {keys}, ou clique nela com o direito duas vezes. Leve-a para o santuário.",
   "tutorial.chamber.intro":
     "Um fantasma fala: «Traz a relíquia ao santuário, viajante, e recebe a Bênção do santuário.»",
   "tutorial.chamber.praise":
@@ -1797,6 +1797,8 @@ export default {
   "tutorial.stepIn.intro": "Anda, para o teletransportador comigo!",
   "tutorial.stepIn.praise": "Juntos. Sustém a respiração.",
   "tutorial.touch.leverHow": "Toca na alavanca e toca de novo para a puxar.",
+  "tutorial.touch.chamberHow":
+    "Toca na relíquia e toca outra vez para a apanhar. Leva-a até ao santuário.",
   "tutorial.touch.bridgeHow":
     "Toca no conjunto de armas 2, à esquerda das tuas perícias, e depois toca duas vezes no alvo.",
   "tutorial.touch.bridgeIntro": "Sobe a rampa e toca no conjunto de armas 2 para o arco.",

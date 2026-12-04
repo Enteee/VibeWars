@@ -1514,7 +1514,8 @@ export default {
   "tutorial.chamber.blessed":
     "君と私には祠の加護がある。それぞれエンチャントが四つ、一つ切れるたびに新しいのが一つ。",
   "tutorial.chamber.hint": "幽霊のそばの聖遺物を拾って、広間の奥の祠まで運ぼう。",
-  "tutorial.chamber.how": "聖遺物の上を歩いて拾い、そのまま祠の上へ歩こう。",
+  "tutorial.chamber.how":
+    "聖遺物を右クリックして {keys} を押すか、もう一度右クリック。そのまま祠の上へ運ぼう。",
   "tutorial.chamber.intro": "幽霊が語る。「旅の者よ、聖遺物を祠へ運び、祠の加護を受けよ。」",
   "tutorial.chamber.praise": "エンチャントは戦い続ける力になる。仲間のエンチャントにも気を配ろう。",
   "tutorial.chamber.source": "祠の加護",
@@ -1637,6 +1638,8 @@ export default {
   "tutorial.stepIn.intro": "さあ、一緒にテレポーターへ!",
   "tutorial.stepIn.praise": "一緒に。息を止めろ。",
   "tutorial.touch.leverHow": "レバーをタップし、もう一度タップして引こう。",
+  "tutorial.touch.chamberHow":
+    "聖遺物をタップし、もう一度タップして拾おう。そのまま祠の上へ運ぼう。",
   "tutorial.touch.bridgeHow": "スキルの左の武器セット2をタップして、的を二回タップ。",
   "tutorial.touch.bridgeIntro": "スロープを上って、武器セット2をタップして弓を構えて。",
   "tutorial.touch.callT": "その通り。これでコール先を狙えている。",

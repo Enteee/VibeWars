@@ -1713,7 +1713,7 @@ export default {
     "Ty i ja mamy Błogosławieństwo kapliczki: po cztery zaklęcia, i nowe za każdym razem, gdy któreś się skończy.",
   "tutorial.chamber.hint": "Podnieś relikwię przy duchu i zanieś ją do kapliczki na końcu sali.",
   "tutorial.chamber.how":
-    "Przejdź po relikwii, żeby ją podnieść, a potem wejdź z nią na kapliczkę.",
+    "Kliknij relikwię prawym przyciskiem, potem naciśnij {keys} albo kliknij ją prawym dwa razy. Zanieś ją na kapliczkę.",
   "tutorial.chamber.intro":
     "Duch przemawia: „Przynieś relikwię do kapliczki, wędrowcze, i przyjmij Błogosławieństwo kapliczki.”",
   "tutorial.chamber.praise": "Zaklęcia trzymają cię w walce. Pilnuj ich też u swoich sojuszników.",
@@ -1842,6 +1842,8 @@ export default {
   "tutorial.stepIn.intro": "Chodź, do teleportera ze mną!",
   "tutorial.stepIn.praise": "Razem. Wstrzymaj oddech.",
   "tutorial.touch.leverHow": "Dotknij dźwigni, potem dotknij jej znowu, by ją pociągnąć.",
+  "tutorial.touch.chamberHow":
+    "Dotknij relikwii, a potem jeszcze raz, by ją podnieść. Zanieś ją na kapliczkę.",
   "tutorial.touch.bridgeHow":
     "Stuknij zestaw broni 2, na lewo od umiejętności, a potem dwa razy tarczę.",
   "tutorial.touch.bridgeIntro": "W górę po rampie, potem dotknij zestawu broni 2, by wziąć łuk.",

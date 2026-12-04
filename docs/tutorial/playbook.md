@@ -205,9 +205,10 @@ fails the tutorial: it hurts, the tutor jokes, the player walks on.
   neither the player nor anyone else fights him. The shrine stands at the hall's far west end.
   Once the player is within 180 of him, he says: "Bring the relic to the shrine, traveller, and
   receive the Blessing of the shrine."
-- **Do.** Walk over the relic to pick it up; it rides on the player's back. Only the player
-  can carry it, and it cannot be dropped. Carry it the hall's length and walk onto the shrine
-  with it; it sits on the shrine.
+- **Do.** Take the relic up as in a match (#4631): right click it, then Space, or right click
+  it twice. It is a match's relic: held in hand, the player cannot attack and walks a quarter
+  slower, and **Drop relic** shows; dropped, it lies on the floor until taken again. Carry it
+  the hall's length onto the shrine; it rests there for good.
 - **Check.** The relic is on the shrine. The tutor says first: "You and I have the Blessing of
   the shrine: four enchantments each, and a new one whenever one ends."
 - **The Blessing of the shrine.** The player and the tutor each hold 4 different enchantments

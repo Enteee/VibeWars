@@ -9,6 +9,7 @@ const TOUCH_LINES: Partial<Readonly<Record<MessageKey, MessageKey>>> = {
   "tutorial.bridge.how": "tutorial.touch.bridgeHow",
   "tutorial.bridge.intro": "tutorial.touch.bridgeIntro",
   "tutorial.call.t": "tutorial.touch.callT",
+  "tutorial.chamber.how": "tutorial.touch.chamberHow",
   "tutorial.dodge.how": "tutorial.touch.walk",
   "tutorial.ground.how": "tutorial.touch.walk",
   "tutorial.heal.hint": "tutorial.touch.healHint",

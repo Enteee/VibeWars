@@ -1576,7 +1576,8 @@ export default {
   "tutorial.chamber.blessed":
     "من و تو برکت زیارتگاه را داریم: هر کدام چهار افسون، و هر بار که یکی تمام شود، یکی تازه.",
   "tutorial.chamber.hint": "یادگار را کنار شبح بردار و به زیارتگاه در انتهای تالار ببر.",
-  "tutorial.chamber.how": "از روی یادگار رد شو تا برش داری، بعد با آن روی زیارتگاه برو.",
+  "tutorial.chamber.how":
+    "روی یادگار کلیک راست کن، بعد {keys} را بزن، یا دوبار رویش کلیک راست کن. آن را روی زیارتگاه ببر.",
   "tutorial.chamber.intro":
     "شبحی می‌گوید: «ای مسافر، یادگار را به زیارتگاه بیاور و برکت زیارتگاه را بگیر.»",
   "tutorial.chamber.praise":
@@ -1706,6 +1707,8 @@ export default {
   "tutorial.stepIn.intro": "بیا، با من به تله‌پورت!",
   "tutorial.stepIn.praise": "با هم. نفست را نگه دار.",
   "tutorial.touch.leverHow": "اهرم را لمس کن، بعد دوباره لمسش کن تا بکشی‌اش.",
+  "tutorial.touch.chamberHow":
+    "روی یادگار بزن، سپس دوباره بزن تا برش داری. آن را روی زیارتگاه ببر.",
   "tutorial.touch.bridgeHow":
     "دسته سلاح ۲ را، سمت چپ مهارت‌هایت، لمس کن و بعد دو بار هدف را لمس کن.",
   "tutorial.touch.bridgeIntro":

@@ -532,6 +532,7 @@ describe("hostMap (#476)", () => {
       altarLayer: 3,
       relicTarget: "altar",
       relicCarry: "own",
+      onScore: "home",
       spawns: [
         { team: 0, position: { x: 1000, y: 1850 }, layer: 1 },
         { team: 1, position: { x: 4424, y: 934 }, layer: 1 },

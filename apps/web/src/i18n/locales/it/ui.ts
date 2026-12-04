@@ -1668,7 +1668,7 @@ export default {
   "tutorial.chamber.hint":
     "Raccogli la reliquia vicino al fantasma e portala al santuario in fondo alla sala.",
   "tutorial.chamber.how":
-    "Passa sopra la reliquia per raccoglierla, poi sali sul santuario con lei.",
+    "Clic destro sulla reliquia, poi premi {keys}, o fai due clic destri su di essa. Portala sul santuario.",
   "tutorial.chamber.intro":
     "Un fantasma parla: «Porta la reliquia al santuario, viandante, e ricevi la Benedizione del santuario.»",
   "tutorial.chamber.praise":
@@ -1802,6 +1802,8 @@ export default {
   "tutorial.stepIn.intro": "Dai, nel teletrasporto con me!",
   "tutorial.stepIn.praise": "Insieme. Trattieni il respiro.",
   "tutorial.touch.leverHow": "Tocca la leva, poi toccala di nuovo per tirarla.",
+  "tutorial.touch.chamberHow":
+    "Tocca la reliquia, poi toccala di nuovo per raccoglierla. Portala sul santuario.",
   "tutorial.touch.bridgeHow":
     "Tocca il set di armi 2, a sinistra delle abilità, poi tocca due volte il bersaglio.",
   "tutorial.touch.bridgeIntro": "Su per la rampa, poi tocca il set di armi 2 per l'arco.",

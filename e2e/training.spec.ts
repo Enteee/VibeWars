@@ -392,7 +392,7 @@ test("Wilds: a double right click on the lever opens the side room's door, and y
   const pull = async (shut: boolean): Promise<void> => {
     const at = (await trainingView(page, canvas)).onPage(lever);
     await page.mouse.dblclick(at.x, at.y, { button: "right" });
-    // FLAG_REACH_UNITS: a switch is reached as a flag is.
+    // BUNDLE_REACH_UNITS: a switch is reached as a flag is.
     await expect.poll(() => near(lever, 60), { timeout: 20_000 }).toBe(true);
     await expect.poll(amber, { timeout: 15_000 }).toBe(shut);
   };

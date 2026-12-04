@@ -5714,7 +5714,8 @@ body:has(> .splash) #menu-background::after {
   gap: 0.1rem;
 }
 
-.hud-carriers:empty {
+.hud-carriers:empty,
+.hud-carriers[hidden] {
   display: none;
 }
 

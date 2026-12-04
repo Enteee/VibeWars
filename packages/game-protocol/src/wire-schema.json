@@ -9380,7 +9380,12 @@
           "name": "place",
           "optional": false,
           "type": {
-            "union": [{ "literal": "carried" }, { "literal": "ground" }, { "literal": "spawn" }]
+            "union": [
+              { "literal": "altar" },
+              { "literal": "carried" },
+              { "literal": "ground" },
+              { "literal": "spawn" }
+            ]
           }
         },
         {
@@ -9978,6 +9983,7 @@
                   "optional": false,
                   "type": {
                     "union": [
+                      { "literal": "altar" },
                       { "literal": "carried" },
                       { "literal": "ground" },
                       { "literal": "spawn" }
@@ -10486,6 +10492,7 @@
                   "optional": false,
                   "type": {
                     "union": [
+                      { "literal": "altar" },
                       { "literal": "carried" },
                       { "literal": "ground" },
                       { "literal": "spawn" }

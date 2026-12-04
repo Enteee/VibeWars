@@ -4,7 +4,9 @@ import {
   vec2,
   type CapturePoint,
   type FlagField,
+  type FlagState,
   type RelicField,
+  type RelicState,
 } from "@vibewars/game-core";
 import type { PlayerSnapshot } from "@vibewars/game-session";
 import type { Vec2 } from "@vibewars/game-core";
@@ -18,8 +20,7 @@ import {
   renderableSwitches,
   renderableTeleports,
   SWITCH_PICK_RADIUS,
-  renderableFlags,
-  renderableRelics,
+  renderableBundles,
   renderableStand,
   renderableAltar,
   renderableShrines,
@@ -70,7 +71,35 @@ const FIELD: FlagField = {
 
 const carrier = { sessionId: "x", x: 1200, y: 900, layer: 1 } as PlayerSnapshot;
 
-describe("renderableFlags", () => {
+/** The flags alone, as `renderableBundles` draws them on a map without relics. */
+function renderableFlags(
+  flags: readonly FlagState[],
+  flagField: FlagField | undefined,
+  players: readonly PlayerSnapshot[],
+  selfTeam: number,
+): RenderableFlag[] {
+  return renderableBundles(
+    { flags, flagField, relics: [], relicField: undefined },
+    players,
+    selfTeam,
+  );
+}
+
+/** The relics alone, as `renderableBundles` draws them on a map without flags. */
+function renderableRelics(
+  relics: readonly RelicState[],
+  relicField: RelicField | undefined,
+  players: readonly PlayerSnapshot[],
+  selfTeam: number,
+): RenderableFlag[] {
+  return renderableBundles(
+    { flags: [], flagField: undefined, relics, relicField },
+    players,
+    selfTeam,
+  );
+}
+
+describe("renderableBundles: flags", () => {
   it("draws each flag where it is, in its side's colour from your team", () => {
     const flags = renderableFlags(
       [
@@ -190,12 +219,13 @@ describe("renderableAltar and renderableShrines (#4387)", () => {
   });
 });
 
-describe("renderableRelics (#1374)", () => {
+describe("renderableBundles: relics (#1374)", () => {
   const RELICS: RelicField = {
     altar: vec2(1100, 700),
     altarLayer: 0,
     relicTarget: "altar",
     relicCarry: "own",
+    onScore: "home",
     spawns: [
       { team: 0, position: vec2(110, 700), layer: 0 },
       { team: 1, position: vec2(2090, 700), layer: 0 },
@@ -232,6 +262,31 @@ describe("renderableRelics (#1374)", () => {
     ]);
     expect(flagObjectAtPoint(relics, undefined, vec2(605, 400))).toBe("relic/0");
     expect(renderableRelics([{ team: 0, place: { kind: "spawn" } }], undefined, [], 0)).toEqual([]);
+  });
+
+  it("leaves a relic resting on its altar to the altar's art (#4631)", () => {
+    expect(
+      renderableRelics(
+        [{ team: 0, place: { kind: "altar" } }],
+        { ...RELICS, onScore: "rest" },
+        [],
+        0,
+      ),
+    ).toEqual([]);
+  });
+
+  it("draws a map's flags and relics together, flags first (#4631)", () => {
+    const drawn = renderableBundles(
+      {
+        flags: [{ team: 0, place: { kind: "spawn" } }],
+        flagField: FIELD,
+        relics: [{ team: 0, place: { kind: "spawn" } }],
+        relicField: RELICS,
+      },
+      [],
+      0,
+    );
+    expect(drawn.map(({ id }) => id)).toEqual(["flag/0", "relic/0"]);
   });
 });
 

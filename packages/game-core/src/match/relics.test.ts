@@ -1,11 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import { vec2 } from "../vec2.js";
-import { isCarriedObjectId } from "./carried.js";
+import { BUNDLE_REACH_UNITS, isCarriedObjectId } from "./carried.js";
 import { flagId } from "./flags.js";
 import { floorOf } from "./layer-rules.js";
 import {
-  ALTAR_REACH_UNITS,
   carriedRelic,
   initialRelics,
   onAltar,
@@ -29,6 +28,7 @@ const FIELD: RelicField = {
   altarLayer: 0,
   relicTarget: "altar",
   relicCarry: "own",
+  onScore: "home",
   spawns: [
     { team: 0, position: vec2(100, 700), layer: 0 },
     { team: 1, position: vec2(2100, 700), layer: 0 },
@@ -41,6 +41,8 @@ const reach = (playerId: string, team: number, target: string): RelicAction => (
   playerId,
   team,
   targetId: target,
+  position: vec2(0, 0),
+  layer: 0,
 });
 
 /** `actions` in one tick from `state`. */
@@ -83,15 +85,22 @@ describe("taking, carrying and scoring", () => {
 
   it("scores on the altar: a point for the team, and the relic goes home", () => {
     expect(
-      onAltar(FIELD, { position: vec2(1100 - ALTAR_REACH_UNITS, 700), floors: floorOf(0) }),
+      onAltar(FIELD, { position: vec2(1100 - BUNDLE_REACH_UNITS, 700), floors: floorOf(0) }),
     ).toBe(true);
     expect(
-      onAltar(FIELD, { position: vec2(1100 - ALTAR_REACH_UNITS - 1, 700), floors: floorOf(0) }),
+      onAltar(FIELD, { position: vec2(1100 - BUNDLE_REACH_UNITS - 1, 700), floors: floorOf(0) }),
     ).toBe(false);
     const after = step(BOTH_CARRIED, { kind: "score", carrierId: "a", team: 0 });
     expect(after.scored).toEqual([0]);
     expect(after.state.relics[0]).toEqual({ team: 0, place: { kind: "spawn" } });
     expect(after.state.relics[1]).toEqual(BOTH_CARRIED.relics[1]);
+  });
+
+  it("rests on the altar for good on a field that keeps it there (#4631)", () => {
+    const resting = { ...FIELD, onScore: "rest" } as const;
+    const after = stepRelics(resting, BOTH_CARRIED, [{ kind: "score", carrierId: "a", team: 0 }]);
+    expect(after.state.relics[0]).toEqual({ team: 0, place: { kind: "altar" } });
+    expect(relicRefusal(resting, after.state, 0, relicId(0))).toBe("no-target");
   });
 
   it("scores nothing for a player with no relic", () => {
@@ -132,14 +141,14 @@ describe("dropping a relic", () => {
 describe("a foe's relic", () => {
   it("lying on the ground, goes home when a foe reaches it, and is never carried", () => {
     const empty = step(FOE_LYING, { kind: "score", carrierId: "a", team: 0 }).state;
-    expect(relicRefusal(FIELD, empty, "a", 0, relicId(1))).toBeUndefined();
+    expect(relicRefusal(FIELD, empty, 0, relicId(1))).toBeUndefined();
     const after = step(empty, reach("a", 0, relicId(1)));
     expect(after.state.relics[1]).toEqual({ team: 1, place: { kind: "spawn" } });
     expect(carriedRelic(after.state.relics, "a")).toBeUndefined();
   });
 
   it("at its spawn, is refused", () => {
-    expect(relicRefusal(FIELD, START, "a", 0, relicId(1))).toBe("not-your-relic");
+    expect(relicRefusal(FIELD, START, 0, relicId(1))).toBe("not-your-relic");
     expect(step(START, reach("a", 0, relicId(1))).state).toEqual(START);
   });
 
@@ -150,10 +159,13 @@ describe("a foe's relic", () => {
     expect(after.scored).toEqual([]);
   });
 
-  it("needs empty hands: a carrier of their own cannot return it", () => {
-    expect(relicRefusal(FIELD, FOE_LYING, "a", 0, relicId(1))).toBe("hands-full");
+  it("is returned by a carrier of their own, who keeps theirs (#4631)", () => {
+    expect(relicRefusal(FIELD, FOE_LYING, 0, relicId(1))).toBeUndefined();
     const after = step(FOE_LYING, reach("a", 0, relicId(1)));
-    expect(after.state).toEqual(FOE_LYING);
+    expect(after.state.relics).toEqual([
+      { team: 0, place: { kind: "carried", carrierId: "a" } },
+      { team: 1, place: { kind: "spawn" } },
+    ]);
   });
 });
 
@@ -163,17 +175,25 @@ describe("the foe's relic to your Ghostly Hero (#2695)", () => {
     altarLayer: 0,
     relicTarget: "own-ghost",
     relicCarry: "foe",
+    onScore: "home",
     spawns: FIELD.spawns,
   };
   const HOME = initialRelics(GHOST_FIELD);
   const take = (state: RelicsState, playerId: string, team: number, target: number): RelicsState =>
     stepRelics(GHOST_FIELD, state, [
-      { kind: "interact", playerId, team, targetId: relicId(target) },
+      {
+        kind: "interact",
+        playerId,
+        team,
+        targetId: relicId(target),
+        position: vec2(0, 0),
+        layer: 0,
+      },
     ]).state;
 
   it("takes up the foe's relic at its base, never your own there", () => {
-    expect(relicRefusal(GHOST_FIELD, HOME, "a", 0, relicId(0))).toBe("not-your-relic");
-    expect(relicRefusal(GHOST_FIELD, HOME, "a", 0, relicId(1))).toBeUndefined();
+    expect(relicRefusal(GHOST_FIELD, HOME, 0, relicId(0))).toBe("not-your-relic");
+    expect(relicRefusal(GHOST_FIELD, HOME, 0, relicId(1))).toBeUndefined();
     expect(take(HOME, "a", 0, 1).relics[1]).toEqual({
       team: 1,
       place: { kind: "carried", carrierId: "a" },

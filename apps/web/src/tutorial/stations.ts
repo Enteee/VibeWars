@@ -1,4 +1,4 @@
-import type { Vec2 } from "@vibewars/game-core";
+import type { RelicPlace, Vec2 } from "@vibewars/game-core";
 import { pointInShape, shapeVertices } from "@vibewars/game-maps/geometry";
 import type { Shape } from "@vibewars/game-maps/schema";
 
@@ -27,7 +27,7 @@ export interface TutorialView {
   readonly wallHealth: number | undefined;
   /** The health of station 10's target (#4527), or none outside the canyon. */
   readonly bridgeTargetHealth: number | undefined;
-  /** Where the holy chamber's relic is (#4553), or none outside the canyon. */
+  /** Where the holy chamber's relic is (#4553, #4631), as the simulation has it, or none outside the canyon. */
   readonly relic: RelicPlace | undefined;
   /** The tutor is blind (#4584). */
   readonly tutorBlind: boolean;
@@ -630,9 +630,6 @@ export function statuesStation(site: StatuesStationSite): Station {
   };
 }
 
-/** Where the holy hall's relic is (#4553, #4586): on the floor, carried by the player, or on the shrine. */
-export type RelicPlace = "floor" | "carried" | "shrine";
-
 /** What the chamber station needs of the canyon (#4553, #4586): `CHAMBER` in `canyon-world.ts`. */
 export interface ChamberStationSite {
   readonly layer: number;
@@ -648,12 +645,13 @@ export const GHOST_SPEAKS = 180;
  * The holy hall (playbook, "The holy hall", #4553, #4586), past the
  * statue door: its ghostly hero, once the player comes near, bids them
  * bring the relic on the floor beside it to the shrine at the hall's far
- * end. The player walks over the relic, which they then carry, and onto
- * the shrine's mark with it. Done once the relic is on the shrine,
- * with the blessing it gives said first.
+ * end. The player takes the relic up as in a match (#4631), and carries
+ * it onto the shrine's mark; dropped, it lies where it fell until taken
+ * again. Done once the relic rests on the shrine, with the blessing it
+ * gives said first.
  */
 export function chamberStation(site: ChamberStationSite): Station {
-  const placed = (view: TutorialView): boolean => view.relic === "shrine";
+  const placed = (view: TutorialView): boolean => view.relic?.kind === "altar";
   return {
     id: "chamber",
     world: "canyon",
@@ -663,10 +661,17 @@ export function chamberStation(site: ChamberStationSite): Station {
       praise: "tutorial.chamber.praise",
       how: "tutorial.chamber.how",
     },
-    highlight: (view) =>
-      view.relic === "floor"
-        ? { kind: "ground", at: site.relic, layer: site.layer }
-        : { kind: "ground", at: site.shrineAt, layer: site.layer },
+    keys: ["attack"],
+    highlight: (view) => {
+      switch (view.relic?.kind) {
+        case "spawn":
+          return { kind: "ground", at: site.relic, layer: site.layer };
+        case "ground":
+          return { kind: "ground", at: view.relic.position, layer: view.relic.layer };
+        default:
+          return { kind: "ground", at: site.shrineAt, layer: site.layer };
+      }
+    },
     // Said as the relic lands, before the praise: the pair are blessed (#4553).
     asides: [{ line: "tutorial.chamber.blessed", when: placed }],
     heard: (view) =>

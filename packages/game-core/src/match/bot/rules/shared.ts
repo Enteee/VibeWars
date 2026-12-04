@@ -11,7 +11,7 @@ import { isSpell, type Skill } from "../../../skills/types.js";
 import { distance, ZERO, type Vec2 } from "../../../vec2.js";
 import type { BehaviourIntent, Reaction } from "../../behaviour.js";
 import type { BehaviourContext } from "../../behaviour.js";
-import { FLAG_REACH_UNITS } from "../../flags.js";
+import { BUNDLE_REACH_UNITS } from "../../carried.js";
 import { ghostId, isGhostId, onHill } from "../../ghost.js";
 import { atObjective } from "../../layer-rules.js";
 import { carriedRelic } from "../../relics.js";
@@ -236,7 +236,7 @@ export function relicGoal(
  * Whether `self` is the one of its team to go to `point` for an
  * objective (#2581), by Interact with `targetId`: the living teammate
  * with empty hands nearest to it, ties to simulation order, a bot or,
- * when `humans`, a human within `FLAG_REACH_UNITS` of it, about to take
+ * when `humans`, a human within `BUNDLE_REACH_UNITS` of it, about to take
  * it up, and then no bot goes. A bot free to go comes first. Then, when
  * `fromFight`, one with a foe in spell range, which `run-relic` sends
  * from its fight; else that one is passed over. Last, one an earlier
@@ -263,7 +263,7 @@ export function sentTo(
       mate.combatant.team !== team ||
       mate.combatant.dead ||
       mate.creature !== undefined ||
-      (!bot && (!humans || distance(mate.position, point) > FLAG_REACH_UNITS)) ||
+      (!bot && (!humans || distance(mate.position, point) > BUNDLE_REACH_UNITS)) ||
       carriedRelic(context.objectives.relics, mate.id) !== undefined
     ) {
       continue;
@@ -395,7 +395,7 @@ export function onErrand(
     (foe.combatant.attack?.targetId === undefined || !ours.has(foe.combatant.attack.targetId)) &&
     carriedRelic(relics, foe.id) === undefined &&
     !(isGhostId(foe.id) && altar !== undefined && onHill(altar, altarLayer, foe)) &&
-    !atObjective(goal.position, goal.layer, foe, FLAG_REACH_UNITS);
+    !atObjective(goal.position, goal.layer, foe, BUNDLE_REACH_UNITS);
   return { ...rule, foes: rule.foes.filter((foe) => !behind(foe)) };
 }
 

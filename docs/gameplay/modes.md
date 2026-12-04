@@ -78,10 +78,11 @@ lord whose cap is spent.
 Each team also has a **flag** (#1225), at a `"flag-spawn"` objective
 near its shrine, and the map has one **flag stand**, a `"flag-stand"`
 objective in its centre. Target your own flag (right click) and press
-Space: you walk to it and take it up within 60 units. A foe's flag does
-nothing. While you carry it your hands are full, no weapon attacks and
-no attack skills, though spells work, and you walk at 1/1.2 of your
-speed. Target the stand and press Space to plant it. The flag drops
+Space: you walk to it and take it up within 60 units. A foe's flag at
+its spawn does nothing; one on the ground goes home when you reach it. While you carry it your hands are full, no weapon attacks and
+no attack skills, though spells work, and you walk 25% slower (GW1).
+Taking up a second flag or relic drops the one you hold where you
+stand. Target the stand and press Space to plant it. The flag drops
 where you are when you die, leave, press **Drop flag** above your
 health bar (or the Drop key, unbound by default), or swap weapon sets;
 your team takes it up from there. Planting over a foe's flag sends that
@@ -106,12 +107,11 @@ base, and the map has one **altar**, an `"altar"` objective in its
 centre; a Relic Run map without exactly one altar and one relic spawn
 per spawning team is refused. Target your relic and press Space to take
 it up within 60 units, as a flag; you carry it as a flag is carried,
-hands full and at 1/1.2 speed, and it drops the same ways, staying
+hands full and 25% slower, and it drops the same ways, staying
 where it fell. A carrier walks through its own team (#2581), never a foe. A carrier who comes within 60 units of the altar scores
 at once, no Space press: a point for the team, and the relic goes home.
-A foe's relic on the ground goes home when you reach it with empty
-hands (a relic in hand refuses it, "hands full"); one at its spawn is
-refused. Scores are settled before the tick's deaths drop anything, so a
+A foe's relic on the ground goes home when you reach it, your own
+relic in hand or not; one at its spawn is refused. Scores are settled before the tick's deaths drop anything, so a
 carrier who reaches the altar and dies in the same tick still scores.
 The dead stay down and pay the death penalty; a wipe loses at once. At
 **8 minutes** the team with more points wins, equal points is a draw,

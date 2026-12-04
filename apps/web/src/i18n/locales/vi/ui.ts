@@ -1494,7 +1494,8 @@ export default {
   "tutorial.chamber.blessed":
     "Bạn và tôi có Phước lành của điện thờ: mỗi người bốn phép yểm, và một phép mới mỗi khi một phép hết.",
   "tutorial.chamber.hint": "Nhặt thánh tích cạnh hồn ma, rồi mang nó tới điện thờ ở cuối sảnh.",
-  "tutorial.chamber.how": "Đi qua thánh tích để nhặt nó, rồi mang nó bước lên điện thờ.",
+  "tutorial.chamber.how":
+    "Nhấp chuột phải vào thánh tích, rồi nhấn {keys}, hoặc nhấp chuột phải hai lần. Mang nó lên điện thờ.",
   "tutorial.chamber.intro":
     "Một hồn ma cất lời: “Hãy mang thánh tích tới điện thờ, hỡi lữ khách, và nhận Phước lành của điện thờ.”",
   "tutorial.chamber.praise":
@@ -1625,6 +1626,8 @@ export default {
   "tutorial.stepIn.intro": "Nào, vào cổng dịch chuyển cùng ta!",
   "tutorial.stepIn.praise": "Cùng nhau. Nín thở nào.",
   "tutorial.touch.leverHow": "Chạm vào cần gạt, rồi chạm lần nữa để kéo nó.",
+  "tutorial.touch.chamberHow":
+    "Chạm vào thánh vật, rồi chạm lần nữa để nhặt lên. Mang nó lên đền thờ.",
   "tutorial.touch.bridgeHow": "Chạm bộ vũ khí 2, bên trái kỹ năng, rồi chạm mục tiêu hai lần.",
   "tutorial.touch.bridgeIntro": "Lên dốc, rồi chạm bộ vũ khí 2 để lấy cung.",
   "tutorial.touch.callT": "Đúng rồi. Giờ bạn đang nhắm mục tiêu đã gọi.",

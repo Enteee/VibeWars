@@ -3,7 +3,7 @@ import { baseEnergyPipsFor } from "../equipment/armor.js";
 import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import { WEAPONS, weaponDamageType } from "../equipment/weapons.js";
 import type { Vec2 } from "../vec2.js";
-import { ALTAR_REACH_UNITS } from "./relics.js";
+import { BUNDLE_REACH_UNITS } from "./carried.js";
 import { atObjective, type BodyOnFloors } from "./layer-rules.js";
 import type { Behaviour } from "./behaviour.js";
 import type { ParticipantSpec } from "./simulation.js";
@@ -82,7 +82,7 @@ export function isGhostId(id: string): boolean {
 
 /** Whether `body` stands near enough `altar`, on `layer`, to claim it. */
 export function onHill(altar: Vec2, layer: number, body: BodyOnFloors): boolean {
-  return atObjective(altar, layer, body, ALTAR_REACH_UNITS);
+  return atObjective(altar, layer, body, BUNDLE_REACH_UNITS);
 }
 
 /**
@@ -103,8 +103,8 @@ export function followBehaviour(altar: Vec2 | undefined, altarLayer: number): Be
         : {
             point: altar,
             layer: altarLayer,
-            withinUnits: ALTAR_REACH_UNITS + AREA_IN_THE_AREA,
-            holdUnits: ALTAR_REACH_UNITS,
+            withinUnits: BUNDLE_REACH_UNITS + AREA_IN_THE_AREA,
+            holdUnits: BUNDLE_REACH_UNITS,
           },
     engage: "owner-target-then-nearest",
     skillIds: GHOST_AXE_SKILLS,

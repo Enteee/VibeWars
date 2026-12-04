@@ -1601,7 +1601,7 @@ export default {
   "tutorial.chamber.hint":
     "Poimi pyhäinjäännös aaveen vierestä ja kanna se pyhäkölle salin perälle.",
   "tutorial.chamber.how":
-    "Kävele pyhäinjäännöksen yli poimiaksesi sen, ja kävele sitten sen kanssa pyhäkön päälle.",
+    "Napsauta pyhäinjäännöstä oikealla painikkeella, paina sitten {keys} tai napsauta sitä oikealla kahdesti. Kanna se pyhäkön päälle.",
   "tutorial.chamber.intro":
     "Aave puhuu: ”Tuo pyhäinjäännös pyhäkölle, matkalainen, ja ota vastaan Pyhäkön siunaus.”",
   "tutorial.chamber.praise":
@@ -1732,6 +1732,8 @@ export default {
   "tutorial.stepIn.intro": "Tule, teleporttiin kanssani!",
   "tutorial.stepIn.praise": "Yhdessä. Pidätä hengitystä.",
   "tutorial.touch.leverHow": "Napauta vipua ja napauta uudelleen vetääksesi sitä.",
+  "tutorial.touch.chamberHow":
+    "Napauta jäännettä ja napauta uudelleen nostaaksesi sen. Kanna se pyhäkölle.",
   "tutorial.touch.bridgeHow":
     "Napauta asesarjaa 2 taitojesi vasemmalla puolella ja sitten maalitaulua kahdesti.",
   "tutorial.touch.bridgeIntro": "Ylös luiskaa, ja napauta sitten asesarjaa 2 saadaksesi jousen.",

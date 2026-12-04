@@ -129,10 +129,13 @@ equipo devuelve a sus muertos.
 Cada equipo tiene una **bandera** en su base, y la **base de bandera** está en
 el centro. Selecciona tu bandera y pulsa **Space** para cogerla; llévala a la
 base de bandera, selecciónala y pulsa **Space** para plantarla. Quien la lleva
-camina más despacio y no puede atacar ni usar habilidades de ataque; la suelta
-si muere, cambia de armas o pulsa **Soltar bandera** sobre su barra de salud.
-Plantar la tuya en la base de bandera manda a casa la bandera enemiga que
-hubiera allí. Cada 2 minutos que tu bandera esté en la base de bandera, tu
+camina un cuarto más despacio y no puede atacar ni usar habilidades de ataque.
+Atraviesa a su propio equipo, pero un enemigo lo sigue bloqueando. La suelta
+si muere, cambia de armas o pulsa **Soltar bandera** sobre su barra de salud,
+y la bandera se queda donde cayó hasta que alguien llegue. Tu equipo la coge
+desde ahí. Un enemigo que llegue a ella la manda a
+casa. Plantar la tuya en la base de bandera manda a casa la bandera enemiga
+que hubiera allí. Cada 2 minutos que tu bandera esté en la base de bandera, tu
 equipo gana un 10% de moral.
 
 El equipo cuyo Señor del Gremio muere pierde al instante, y también el equipo
@@ -154,13 +157,13 @@ el **altar** está en el centro, a la misma distancia de ambas bases, por una
 ruta norte o sur; el altar aparece en la brújula como ◆. Selecciona tu reliquia
 y pulsa **Space** para cogerla. Llévala al altar y anotas un punto al instante,
 y la reliquia vuelve a tu base. Cada punto se anuncia, con una fanfarria que
-sube para los tuyos y baja para los suyos. Quien la lleva camina más despacio y
-no puede atacar ni usar habilidades de ataque. Atraviesa a su propio equipo, pero
-un enemigo lo sigue bloqueando. Suelta la reliquia si muere o pulsa **Soltar
-reliquia** sobre su barra de salud, y la reliquia se queda donde cayó hasta que
-alguien llegue. Tu equipo la coge desde ahí. Un enemigo que llegue a ella, con
-las manos vacías, la manda a casa. La reliquia de un enemigo en su base no se
-puede tocar.
+sube para los tuyos y baja para los suyos. Quien la lleva camina un cuarto más
+despacio y no puede atacar ni usar habilidades de ataque. Atraviesa a su propio
+equipo, pero un enemigo lo sigue bloqueando. Suelta la reliquia si muere o pulsa
+**Soltar reliquia** sobre su barra de salud, y la reliquia se queda donde cayó
+hasta que alguien llegue. Tu equipo la coge desde ahí. Un enemigo que llegue a
+ella la manda a casa. La reliquia de un enemigo en su base
+no se puede tocar.
 
 Los muertos siguen caídos hasta que un aliado los resucita, y cada muerte cuesta
 moral. Elimina al otro equipo para ganar al instante. Tras 8 minutos gana el

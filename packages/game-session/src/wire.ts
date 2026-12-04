@@ -15,8 +15,10 @@ import {
   type CombatEvent,
   type CombatLogEntry,
   type CarriedObject,
+  type CarriedPlace,
   type FlagPlace,
   type FlagState,
+  type RelicPlace,
   type RelicState,
   type GroundAct,
   type GroundEffect,
@@ -611,14 +613,14 @@ function absent<T>(value: T | null): T | undefined {
  * A flag (#1225) or a relic (#1374) as the wire carries it: a team it
  * has no colour for is not sent.
  */
-export function wireCarried<Place extends FlagPlace>({
+export function wireCarried<Place extends FlagPlace | RelicPlace>({
   team,
   place,
 }: CarriedObject<Place>): WireCarried<Place["kind"]> | undefined {
   if (team !== 0 && team !== 1) {
     return undefined;
   }
-  const where: FlagPlace = place;
+  const where: FlagPlace | RelicPlace = place;
   return {
     team,
     place: place.kind,
@@ -629,25 +631,34 @@ export function wireCarried<Place extends FlagPlace>({
   };
 }
 
-/** A validated wire relic as game-core's (#1374): a bundle's three places. */
-function relicState({ team, place, carrierId, x, y, layer }: WireRelic): RelicState {
+/** A validated wire bundle's place as game-core's (#1225, #1374): one of a bundle's three. */
+function bundlePlace({
+  place,
+  carrierId,
+  x,
+  y,
+  layer,
+}: WireCarried<CarriedPlace["kind"]>): CarriedPlace {
   switch (place) {
     case "carried":
-      return { team, place: { kind: "carried", carrierId: carrierId ?? "" } };
+      return { kind: "carried", carrierId: carrierId ?? "" };
     case "ground":
-      return {
-        team,
-        place: { kind: "ground", position: { x: x ?? 0, y: y ?? 0 }, layer: layer ?? 0 },
-      };
+      return { kind: "ground", position: { x: x ?? 0, y: y ?? 0 }, layer: layer ?? 0 };
     case "spawn":
-      return { team, place: { kind: "spawn" } };
+      return { kind: "spawn" };
   }
 }
 
-/** A validated wire flag as game-core's (#1225): a relic's places, and the stand. */
+/** A validated wire relic as game-core's (#1374): a bundle's places, and the altar (#4631). */
+function relicState(relic: WireRelic): RelicState {
+  const { team, place } = relic;
+  return { team, place: place === "altar" ? { kind: "altar" } : bundlePlace({ ...relic, place }) };
+}
+
+/** A validated wire flag as game-core's (#1225): a bundle's places, and the stand. */
 function flagState(flag: WireFlag): FlagState {
   const { team, place } = flag;
-  return place === "stand" ? { team, place: { kind: "stand" } } : relicState({ ...flag, place });
+  return { team, place: place === "stand" ? { kind: "stand" } : bundlePlace({ ...flag, place }) };
 }
 
 /** The fields of a body's `WirePlayer` that say who it is, not how it stands. */

@@ -13,6 +13,8 @@ import {
   type MatchZone,
   type ParticipantSpec,
   type PlayerBuild,
+  type RelicField,
+  type RelicPlace,
   type Vec2,
 } from "@vibewars/game-core";
 import { allWallSegments, pointInShape, shapeVertices } from "@vibewars/game-maps/geometry";
@@ -43,7 +45,7 @@ import {
 } from "./canyon-map.js";
 import { minionBand } from "./minion-band.js";
 import type { RatTally, RatWatch } from "./rat-watch.js";
-import { SKILLS_ON_RATS, shapeCentre, type RelicPlace } from "./stations.js";
+import { SKILLS_ON_RATS, shapeCentre } from "./stations.js";
 import { SELF_ID, TUTOR_ID, body } from "./tutorial-world.js";
 
 /** Where the tutor stands as the pair arrives: beside the player, to the north. */
@@ -220,6 +222,7 @@ export function canyonWorld(
     breakables: matchBreakables(data),
     switchedDecks: matchSwitchedDecks(data),
     lifts: matchLifts(data),
+    relicField: CHAMBER_RELIC,
     participants: [
       { ...body(SELF_ID, playerBuild, arrival, undefined), layer },
       {
@@ -1014,8 +1017,6 @@ export function statueTutor(simulation: MatchSimulation): StatueTutor {
   };
 }
 
-/** How near the relic the player takes it off the floor (#4553, #4586). */
-const RELIC_REACH = 28;
 /** Where the tutor waits in the hall, from the relic (#4586): in from the door, clear of the relic and the ghost. */
 const TUTOR_IN_THE_HALL = vec2(-120, -70);
 
@@ -1092,21 +1093,22 @@ function hallGhost(): ParticipantSpec {
 }
 
 /**
- * Where the relic is once the player has moved from where it was at
- * `place`: taken off the floor by walking over it, put on the shrine by
- * walking onto its mark with it. Only the player's body counts: the
- * tutor never takes it, and once on the shrine it stays there.
+ * The holy hall's relic (#4553, #4631), a match's relic of the
+ * player's team: taken up by Space or a click as any relic is, and
+ * carried onto the shrine, where it rests for good.
  */
-export function relicStep(simulation: MatchSimulation, place: RelicPlace): RelicPlace {
-  const self = simulation.get(SELF_ID);
-  if (place === "shrine" || self?.layer !== CHAMBER.layer) {
-    return place;
-  }
-  const { x, y } = self.position;
-  if (place === "floor") {
-    return Math.hypot(x - CHAMBER.relic.x, y - CHAMBER.relic.y) <= RELIC_REACH ? "carried" : place;
-  }
-  return pointInShape(self.position, CHAMBER.shrine) ? "shrine" : place;
+export const CHAMBER_RELIC: RelicField = {
+  altar: CHAMBER.shrineAt,
+  altarLayer: CHAMBER.layer,
+  relicTarget: "altar",
+  relicCarry: "own",
+  onScore: "rest",
+  spawns: [{ team: 0, position: CHAMBER.relic, layer: CHAMBER.layer }],
+};
+
+/** Where the holy hall's relic is (#4631), as the simulation has it. */
+export function chamberRelic(simulation: MatchSimulation): RelicPlace | undefined {
+  return simulation.relics.find(({ team }) => team === 0)?.place;
 }
 
 /** The tutor in the holy hall (#4553, #4586): in through the door, to wait near the relic. */

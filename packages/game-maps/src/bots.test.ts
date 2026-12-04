@@ -180,6 +180,7 @@ describe("Relic Run bots (#2581)", () => {
         altarLayer: altar.layer,
         relicTarget: "altar",
         relicCarry: "own",
+        onScore: "home",
         spawns: map.objectives.flatMap((objective) =>
           objective.kind === "relic-spawn"
             ? [{ team: objective.team, position: objective.position, layer: objective.layer }]

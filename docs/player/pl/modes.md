@@ -117,11 +117,14 @@ każdej drużyny przywraca jej poległych.
 
 Każda drużyna ma w bazie **flagę**, a **stojak flagi** jest pośrodku. Obierz swoją
 flagę na cel i naciśnij **Space**, aby ją podnieść; zanieś ją do stojaka, obierz
-stojak na cel i naciśnij **Space**, aby ją postawić. Niosący porusza się wolniej i
-nie może atakować ani używać umiejętności ataku; upuszcza flagę, gdy zginie, zmieni
-broń lub naciśnie **Upuść flagę** nad paskiem Zdrowia.
-Postawienie swojej flagi na stojaku odsyła stojącą tam flagę wroga do domu.
-Co 2 minuty, przez które twoja flaga utrzymuje stojak, twoja drużyna zyskuje 10% morale.
+stojak na cel i naciśnij **Space**, aby ją postawić. Niosący porusza się o ćwierć
+wolniej i nie może atakować ani używać umiejętności ataku. Przechodzi przez własną
+drużynę, ale wróg wciąż go blokuje. Upuszcza flagę, gdy zginie, zmieni broń lub naciśnie
+**Upuść flagę** nad paskiem Zdrowia, a flaga zostaje tam, gdzie spadła, dopóki ktoś do
+niej nie dotrze. Twoja drużyna podnosi ją stamtąd. Wróg, który do niej dotrze,
+odsyła ją do domu. Postawienie swojej flagi na stojaku odsyła stojącą tam flagę
+wroga do domu. Co 2 minuty, przez które twoja flaga utrzymuje stojak, twoja drużyna
+zyskuje 10% morale.
 
 Drużyna, której Lord Gildii zginie, przegrywa od razu, tak samo jak drużyna, której
 wszyscy gracze nie żyją przy najniższym morale. Po 28 minutach wygrywa drużyna, która
@@ -141,12 +144,11 @@ Gra w nią Guild Hall Isle (8v8, 6000x2600): wyspa na morzu. Każdy Guild Lord s
 **ołtarz** jest pośrodku, tak samo daleko od obu baz, trasą północną lub południową;
 na kompasie ołtarz to ◆. Obierz swoją relikwię na cel i naciśnij **Space**, aby ją
 podnieść. Zanieś ją na ołtarz, a od razu zdobędziesz punkt, a relikwia wróci do twojej
-bazy. Każdy punkt jest ogłaszany fanfarą, która wznosi się przy waszych i opada przy ich punktach. Niosący porusza się
-wolniej i nie może atakować ani używać umiejętności ataku. Przechodzi przez własną
+bazy. Każdy punkt jest ogłaszany fanfarą, która wznosi się przy waszych i opada przy ich punktach. Niosący porusza się o ćwierć wolniej i nie może atakować ani używać umiejętności ataku. Przechodzi przez własną
 drużynę, ale wróg wciąż go blokuje. Upuszcza relikwię, gdy zginie lub naciśnie
 **Upuść relikwię** nad paskiem Zdrowia, a relikwia zostaje tam, gdzie spadła, dopóki
 ktoś do niej nie dotrze. Twoja drużyna podnosi ją stamtąd. Wróg, który do niej dotrze,
-z pustymi rękami, odsyła ją do domu. Relikwii wroga w jego bazie nie wolno ci dotykać.
+odsyła ją do domu. Relikwii wroga w jego bazie nie wolno ci dotykać.
 
 Polegli leżą, dopóki sojusznik ich nie wskrzesi, a każda śmierć kosztuje morale. Wybij
 drugą drużynę, aby wygrać od razu. Po 8 minutach wygrywa drużyna z większą liczbą

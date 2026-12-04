@@ -1579,7 +1579,7 @@ export default {
   "tutorial.chamber.hint":
     "Saml relikvien op ved spøgelset, og bær den hen til helligdommen i den fjerne ende af hallen.",
   "tutorial.chamber.how":
-    "Gå hen over relikvien for at samle den op, og gå så ind på helligdommen med den.",
+    "Højreklik på relikvien, og tryk så {keys}, eller højreklik på den to gange. Bær den ind på helligdommen.",
   "tutorial.chamber.intro":
     "Et spøgelse taler: »Bring relikvien til helligdommen, vandrer, og modtag Helligdommens velsignelse.«",
   "tutorial.chamber.praise":
@@ -1710,6 +1710,8 @@ export default {
   "tutorial.stepIn.intro": "Kom, ind i teleporten med mig!",
   "tutorial.stepIn.praise": "Sammen. Hold vejret.",
   "tutorial.touch.leverHow": "Tryk på håndtaget, og tryk igen for at trække i det.",
+  "tutorial.touch.chamberHow":
+    "Tryk på relikvien, og tryk igen for at samle den op. Bær den hen på helligdommen.",
   "tutorial.touch.bridgeHow":
     "Tryk på våbensæt 2 til venstre for dine evner, og tryk så to gange på målet.",
   "tutorial.touch.bridgeIntro": "Op ad rampen, og tryk så på våbensæt 2 for din bue.",

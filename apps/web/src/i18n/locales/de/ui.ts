@@ -1605,7 +1605,8 @@ export default {
     "Du und ich haben den Segen des Schreins: je vier Verzauberungen, und eine neue, sobald eine endet.",
   "tutorial.chamber.hint":
     "Heb das Relikt beim Geist auf und trag es zum Schrein am anderen Ende der Halle.",
-  "tutorial.chamber.how": "Lauf über das Relikt, um es aufzuheben, und dann damit auf den Schrein.",
+  "tutorial.chamber.how":
+    "Rechtsklick auf das Relikt, dann {keys} drücken oder zweimal rechts darauf klicken. Trag es auf den Schrein.",
   "tutorial.chamber.intro":
     "Ein Geist spricht: „Bring das Relikt zum Schrein, Reisender, und empfange den Segen des Schreins.“",
   "tutorial.chamber.praise":
@@ -1744,6 +1745,8 @@ export default {
   "tutorial.stepIn.intro": "Komm, mit mir in den Teleporter!",
   "tutorial.stepIn.praise": "Zusammen. Halt die Luft an.",
   "tutorial.touch.leverHow": "Tipp auf den Hebel, dann noch mal, um ihn zu ziehen.",
+  "tutorial.touch.chamberHow":
+    "Tipp auf das Relikt, dann noch mal, um es aufzuheben. Trag es auf den Schrein.",
   "tutorial.touch.bridgeHow":
     "Tipp auf Waffenset 2 links neben deinen Fertigkeiten, dann zweimal auf die Zielscheibe.",
   "tutorial.touch.bridgeIntro": "Die Rampe hoch, dann tipp auf Waffenset 2 für deinen Bogen.",

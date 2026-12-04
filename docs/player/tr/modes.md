@@ -125,11 +125,15 @@ tapınağı ölülerini geri getirir.
 Her takımın üssünde bir **bayrak** vardır ve **Bayrak Direği**
 merkezdedir. Bayrağını hedef al ve almak için **Space**'e bas; onu
 direğe taşı, direği hedef al ve dikmek için **Space**'e bas. Bayrak
-taşıyan daha yavaş yürür ve saldıramaz ya da saldırı becerisi
-kullanamaz; öldüğünde, silah değiştirdiğinde ya da Can çubuğunun
-üstündeki **Bayrağı bırak**'a bastığında bayrağı düşürür. Seninkini
-direğe dikmek, oradaki düşman bayrağını üssüne geri gönderir. Bayrağın
-direği tuttuğu her 2 dakikada takımın %10 moral kazanır.
+taşıyan dörtte bir daha yavaş yürür ve saldıramaz ya da saldırı
+becerisi kullanamaz. Kendi takımının içinden geçer, ama bir düşman
+yine de onu durdurur. Öldüğünde, silah değiştirdiğinde ya da Can
+çubuğunun üstündeki **Bayrağı bırak**'a bastığında bayrağı düşürür ve
+bayrak biri ona ulaşana kadar düştüğü yerde kalır. Takımın onu oradan
+alır. Ona ulaşan bir düşman onu üssüne geri gönderir.
+Seninkini direğe dikmek, oradaki düşman bayrağını üssüne geri
+gönderir. Bayrağın direği tuttuğu her 2 dakikada takımın %10 moral
+kazanır.
 
 Lonca Lordu ölen takım hemen kaybeder; tüm oyuncuları en düşük moralde
 ölü olan takım da öyle. 28 dakika sonra düşman Lonca Lordu'na en çok
@@ -151,12 +155,12 @@ ve **sunak** merkezdedir; iki üsten de, kuzey ya da güney yolundan, aynı
 uzaklıkta; sunak pusulada ◆ olarak görünür. Kalıntını hedef al ve almak
 için **Space**'e bas. Onu sunağa taşı, hemen bir puan alırsın ve kalıntı
 üssüne geri döner. Her puan, seninki için yükselen, onlarınki için
-alçalan bir fanfarla duyurulur. Kalıntı taşıyan daha yavaş yürür ve
-saldıramaz ya da saldırı becerisi kullanamaz. Kendi takımının içinden
-geçer, ama bir düşman yine de onu durdurur. Öldüğünde ya da Can
+alçalan bir fanfarla duyurulur. Kalıntı taşıyan dörtte bir daha yavaş
+yürür ve saldıramaz ya da saldırı becerisi kullanamaz. Kendi takımının
+içinden geçer, ama bir düşman yine de onu durdurur. Öldüğünde ya da Can
 çubuğunun üstündeki **Kalıntıyı bırak**'a bastığında kalıntıyı düşürür
 ve kalıntı biri ona ulaşana kadar düştüğü yerde kalır. Takımın onu
-oradan alır. Ona eli boş ulaşan bir düşman onu üssüne geri gönderir.
+oradan alır. Ona ulaşan bir düşman onu üssüne geri gönderir.
 Düşmanın üssündeki kalıntısına dokunmak sana düşmez.
 
 Ölüler bir müttefik onları diriltene kadar yerde kalır ve her ölüm

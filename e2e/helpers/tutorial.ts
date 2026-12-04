@@ -239,6 +239,8 @@ export function learnTests(mapId: string): void {
     // Only the pair in the party window, and no scoreline (#3221).
     await expect(page.locator(".party-window .party-row")).toHaveCount(2);
     await expect(page.locator(".hud-scoreboard")).toBeHidden();
+    // No relic carrier row, though the canyon's relic exists from the start (#4631).
+    await expect(page.locator(".hud-carriers")).toBeHidden();
     // No empty target frame over the teleporter's pad (#3222).
     await expect(page.locator(".hud-target")).toBeHidden();
     // Nothing glows on the ground (#4588).
@@ -758,13 +760,23 @@ export function learnTests(mapId: string): void {
         ).toBeLessThan(20);
       }).toPass({ timeout: 90_000 });
     };
-    await onTo(HALL_RELIC, "onto the relic");
+    // Taken as a match's relic is (#4631): targeted, then Space walks to it and takes it up.
+    const target = page.locator(".hud-target");
+    await expect(async () => {
+      const view = await projection(stage, page.locator("#viewport canvas:not(.compass)"));
+      const at = view.onPage(HALL_RELIC);
+      await page.mouse.click(at.x, at.y, { button: "right" });
+      await expect(target).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 30_000 });
+    await page.keyboard.press("Space");
     // Taken: the mark moves to the shrine at the hall's far end.
     await expect(frame).toHaveAttribute(
       "data-mark",
       `${String(HALL_SHRINE.x)},${String(HALL_SHRINE.y)}`,
       { timeout: 5_000 },
     );
+    // Carried, and still no carrier row in the HUD (#4631).
+    await expect(page.locator(".hud-carriers")).toBeHidden();
     await onTo(HALL_SHRINE, "onto the shrine");
     await expect.poll(() => hasSaid(CHAMBER_BLESSED), { timeout: 10_000 }).toBe(true);
     await expect

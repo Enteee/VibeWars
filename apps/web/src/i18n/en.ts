@@ -1580,7 +1580,8 @@ export const en = {
     "You and I have the Blessing of the shrine: four enchantments each, and a new one whenever one ends.",
   "tutorial.chamber.hint":
     "Pick up the relic by the ghost, and carry it to the shrine at the far end of the hall.",
-  "tutorial.chamber.how": "Walk over the relic to pick it up, then walk onto the shrine with it.",
+  "tutorial.chamber.how":
+    "Right click the relic, then press {keys}, or right click it twice. Carry it onto the shrine.",
   "tutorial.chamber.intro":
     'A ghost speaks: "Bring the relic to the shrine, traveller, and receive the Blessing of the shrine."',
   "tutorial.chamber.praise":
@@ -1709,6 +1710,8 @@ export const en = {
   "tutorial.stepIn.intro": "Come on, into the teleporter with me!",
   "tutorial.stepIn.praise": "Together. Hold your breath.",
   "tutorial.touch.leverHow": "Tap the lever, then tap it again to pull it.",
+  "tutorial.touch.chamberHow":
+    "Tap the relic, then tap it again to pick it up. Carry it onto the shrine.",
   "tutorial.touch.bridgeHow": "Tap weapon set 2, left of your skills, then tap the target twice.",
   "tutorial.touch.bridgeIntro": "Up the ramp, then tap weapon set 2 for your bow.",
   "tutorial.touch.callT": "That's it. Now you're on the called one.",

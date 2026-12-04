@@ -132,12 +132,14 @@ santuário de cada equipe traz seus mortos de volta.
 Cada equipe tem uma **bandeira** na base, e o **Suporte da Bandeira** fica
 no centro. Mire na sua bandeira e pressione **Space** para pegá-la; leve
 até o suporte, mire no suporte e pressione **Space** para fincá-la. Quem
-carrega anda mais devagar e não pode atacar nem usar habilidades de
-ataque; larga a bandeira ao morrer, trocar de armas ou pressionar
-**Largar bandeira** acima da barra de vida.
-Fincar a sua no suporte manda para casa a bandeira inimiga que estiver lá.
-A cada 2 minutos em que sua bandeira fica no suporte, sua equipe ganha 10%
-de moral.
+carrega anda um quarto mais devagar e não pode atacar nem usar habilidades
+de ataque. Atravessa a própria equipe, mas um inimigo ainda o bloqueia.
+Larga a bandeira ao morrer, trocar de armas ou pressionar **Largar
+bandeira** acima da barra de vida, e ela fica onde caiu até alguém chegar.
+Sua equipe a pega dali. Um inimigo que chegar nela a
+manda para casa. Fincar a sua no suporte manda para casa a bandeira
+inimiga que estiver lá. A cada 2 minutos em que sua bandeira fica no
+suporte, sua equipe ganha 10% de moral.
 
 A equipe cujo Lorde da Guilda morre perde na hora, e também uma equipe
 com todos os jogadores mortos na moral mínima. Depois de 28 minutos,
@@ -160,12 +162,12 @@ rota ao norte ou ao sul; o altar aparece na bússola como ◆.
 Mire na sua relíquia e pressione **Space** para pegá-la. Leve até o altar
 e você marca um ponto na hora, e a relíquia volta à sua base. Todo ponto é
 anunciado, com uma fanfarra que sobe para os seus e desce para os deles.
-Quem carrega anda mais devagar e não pode atacar nem usar habilidades de
-ataque. Atravessa a própria equipe, mas um inimigo ainda o bloqueia. Larga
-a relíquia ao morrer ou ao pressionar **Largar relíquia** acima da barra
-de vida, e ela fica onde caiu até alguém chegar. Sua equipe a pega dali.
-Um inimigo que chegar nela, de mãos vazias, a manda para casa. A relíquia
-de um inimigo na base dele não é sua para tocar.
+Quem carrega anda um quarto mais devagar e não pode atacar nem usar
+habilidades de ataque. Atravessa a própria equipe, mas um inimigo ainda o
+bloqueia. Larga a relíquia ao morrer ou ao pressionar **Largar relíquia**
+acima da barra de vida, e ela fica onde caiu até alguém chegar. Sua equipe
+a pega dali. Um inimigo que chegar nela a manda para
+casa. A relíquia de um inimigo na base dele não é sua para tocar.
 
 Os mortos ficam caídos até um aliado os ressuscitar, e cada morte custa
 moral. Elimine a outra equipe para vencer na hora. Depois de 8 minutos,

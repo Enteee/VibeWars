@@ -5,14 +5,8 @@ import { WEAPONS } from "../equipment/weapons.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { distance, vec2, type Vec2 } from "../vec2.js";
 import { applyIntent } from "./apply-intent.js";
-import { FLAG_STAND_ID } from "./carried.js";
-import {
-  FLAG_CARRIER_SPEED_MULTIPLIER,
-  FLAG_REACH_UNITS,
-  STAND_HOLD_SECONDS,
-  flagId,
-  type FlagField,
-} from "./flags.js";
+import { BUNDLE_CARRIER_SPEED, BUNDLE_REACH_UNITS, FLAG_STAND_ID } from "./carried.js";
+import { STAND_HOLD_SECONDS, flagId, type FlagField } from "./flags.js";
 import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
 import { NO_RANKS } from "../skills/status.js";
 
@@ -121,7 +115,7 @@ describe("Space on a flag", () => {
     pickUp(sim, "a");
     expect(get(sim, "a").targetId).toBe(flagId(0));
     expect(distance(get(sim, "a").position, FIELD.spawns[0]?.position ?? vec2(0, 0))).toBeLessThan(
-      FLAG_REACH_UNITS + 0.001,
+      BUNDLE_REACH_UNITS + 0.001,
     );
     expect(sim.flags[0]).toEqual({ team: 0, place: { kind: "carried", carrierId: "a" } });
     expect(get(sim, "a").interact).toBeUndefined();
@@ -238,14 +232,29 @@ describe("a carrier", () => {
     expect(get(sim, "a").combatant.cast.activeCast?.skillId).toBe(FIREBALL);
   });
 
-  it("walks at 1/1.2 of its speed", () => {
+  it("walks at 3/4 of its speed (GW1)", () => {
     const sim = match();
     pickUp(sim, "a");
     const before = get(sim, "a").position;
     applyIntent(sim, "a", { kind: "move", dirX: 1, dirY: 0 });
     stepFor(sim, 1);
     const walked = get(sim, "a").position.x - before.x;
-    expect(walked).toBeCloseTo(SPEED / FLAG_CARRIER_SPEED_MULTIPLIER, 3);
+    expect(walked).toBeCloseTo(SPEED * BUNDLE_CARRIER_SPEED, 3);
+  });
+});
+
+describe("a foe reaching a dropped flag (#4631, GW1)", () => {
+  it("sends it home to its spawn, and carries nothing", () => {
+    const sim = match();
+    pickUp(sim, "a");
+    applyIntent(sim, "a", { kind: "drop-bundle" });
+    expect(sim.flags[0]?.place.kind).toBe("ground");
+    expect(applyIntent(sim, "x", { kind: "attack", targetId: flagId(0) })).toBeNull();
+    for (let tick = 0; tick < 400 && sim.flags[0]?.place.kind === "ground"; tick += 1) {
+      sim.step(DT);
+    }
+    expect(sim.flags[0]).toEqual({ team: 0, place: { kind: "spawn" } });
+    expect(sim.carriesBundle("x")).toBe(false);
   });
 });
 

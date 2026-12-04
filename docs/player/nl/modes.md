@@ -122,9 +122,12 @@ minuten brengt het schrijn van elk team zijn doden terug.
 Elk team heeft een **vlag** in zijn basis, en de **vlaggenstandaard** staat in het
 midden. Kies je vlag en druk op **Space** om hem op te nemen; draag hem naar de
 standaard, kies de standaard en druk op **Space** om hem te planten. Een drager
-loopt trager en kan niet aanvallen of aanvalsskills gebruiken; hij laat de vlag
-vallen als hij sterft, van wapen wisselt of op **Vlag neerleggen** boven zijn
-Gezondheid-balk drukt. Als je de jouwe op de standaard plant, gaat een vijandelijke
+loopt een kwart trager en kan niet aanvallen of aanvalsskills gebruiken. Hij loopt
+door zijn eigen team heen, maar een vijand blokkeert hem nog steeds. Hij laat de
+vlag vallen als hij sterft, van wapen wisselt of op **Vlag neerleggen** boven zijn
+Gezondheid-balk drukt, en de vlag blijft liggen waar hij viel tot iemand hem
+bereikt. Je team neemt hem daar op. Een vijand die hem bereikt,
+stuurt hem naar huis. Als je de jouwe op de standaard plant, gaat een vijandelijke
 vlag daar terug naar huis. Elke 2 minuten dat je vlag de standaard houdt, krijgt je
 team 10% moraal.
 
@@ -148,11 +151,11 @@ noordelijke of zuidelijke route; het altaar staat op het kompas als ◆. Kies je
 relikwie en druk op **Space** om het op te nemen. Draag het op het altaar en je
 scoort meteen een punt, en het relikwie gaat terug naar je basis. Elk punt wordt
 aangekondigd, met een fanfare die stijgt voor het jouwe en daalt voor dat van hen.
-Een drager loopt trager en kan niet aanvallen of aanvalsskills gebruiken. Hij loopt
-door zijn eigen team heen, maar een vijand blokkeert hem nog steeds. Hij laat het
-relikwie vallen als hij sterft of op **Relikwie neerleggen** boven zijn
+Een drager loopt een kwart trager en kan niet aanvallen of aanvalsskills gebruiken.
+Hij loopt door zijn eigen team heen, maar een vijand blokkeert hem nog steeds. Hij
+laat het relikwie vallen als hij sterft of op **Relikwie neerleggen** boven zijn
 Gezondheid-balk drukt, en het relikwie blijft liggen waar het viel tot iemand het
-bereikt. Je team neemt het daar op. Een vijand die het met lege handen bereikt,
+bereikt. Je team neemt het daar op. Een vijand die het bereikt,
 stuurt het naar huis. Een vijandelijk relikwie in zijn basis mag jij niet aanraken.
 
 De doden blijven liggen tot een bondgenoot ze reanimeert, en elke dood kost moraal.

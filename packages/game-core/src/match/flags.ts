@@ -2,11 +2,13 @@ import type { Vec2 } from "../vec2.js";
 import {
   AT_SPAWN,
   FLAG_STAND_ID,
+  bundlePoint,
+  bundleRefusal,
   carriedBy,
   carriedObjectId,
   carriedObjectTeam,
   dropCarried,
-  lyingPoint,
+  takeBundle,
   type CarriedArrival,
   type CarriedDrop,
   type CarriedPlace,
@@ -24,14 +26,10 @@ import {
  * or died; this decides where every flag is and who holds the stand.
  */
 
-/** How near a player walks before taking up or planting a flag. */
-export const FLAG_REACH_UNITS = 60;
 /** How long the stand is held, without a break, for one morale boost (GW1: 2 minutes). */
 export const STAND_HOLD_SECONDS = 120;
 /** The boost a held stand gives its team (GW1: +10%). */
 export const FLAG_MORALE_BOOST = 10;
-/** A carrier's speed is divided by this (GW1 estimate): hands full of flag. */
-export const FLAG_CARRIER_SPEED_MULTIPLIER = 1.2;
 
 /** A Guild Battle map's flag objectives: one stand, one `flag-spawn` per team. */
 export interface FlagField {
@@ -115,8 +113,7 @@ export function flagTargetPoint(
   if (targetId === FLAG_STAND_ID) {
     return { position: field.stand, layer: field.standLayer };
   }
-  const flag = flags.find(({ team }) => flagId(team) === targetId);
-  return flag === undefined ? undefined : lyingPoint(field.spawns, flag);
+  return bundlePoint("flag", field.spawns, flags, targetId);
 }
 
 /** `flagTargetPoint`, without its layer. */
@@ -128,10 +125,16 @@ export function flagTargetPosition(
   return flagTargetPoint(field, flags, targetId)?.position;
 }
 
+/** A team carries only its own flag (GW1); a foe's it sends home. */
+function carriesFlag(flagTeam: number, team: number): boolean {
+  return flagTeam === team;
+}
+
 /**
  * Why a member of `team`, `playerId`, may not walk to `targetId` and
- * take or plant a flag there now, or `undefined` if they may: only their
- * own team's flag is theirs to take, and only a carrier plants one.
+ * take, return or plant a flag there now, or `undefined` if they may:
+ * their own team's flag is theirs to take, a foe's lying one theirs
+ * to send home, and only a carrier plants one.
  */
 export function flagRefusal(
   field: FlagField,
@@ -144,7 +147,8 @@ export function flagRefusal(
     return "no-target";
   }
   if (targetId !== FLAG_STAND_ID) {
-    return flagTeamOf(targetId) === team ? undefined : "not-your-flag";
+    const refusal = bundleRefusal("flag", field.spawns, state.flags, carriesFlag, team, targetId);
+    return refusal === "not-yours" ? "not-your-flag" : refusal;
   }
   if (carriedFlag(state.flags, playerId) !== undefined) {
     return undefined;
@@ -165,16 +169,11 @@ export function dropFlag(
 /** One interaction, as `stepFlags` takes it: refused ones change nothing. */
 function interact(field: FlagField, state: FlagsState, action: CarriedArrival): FlagsState {
   const { playerId, team, targetId } = action;
+  if (targetId !== FLAG_STAND_ID) {
+    return { ...state, flags: takeBundle("flag", field.spawns, state.flags, carriesFlag, action) };
+  }
   if (flagRefusal(field, state, playerId, team, targetId) !== undefined) {
     return state;
-  }
-  if (targetId !== FLAG_STAND_ID) {
-    return {
-      ...state,
-      flags: state.flags.map((flag) =>
-        flag.team === team ? { team, place: { kind: "carried", carrierId: playerId } } : flag,
-      ),
-    };
   }
   // Planted: a foe's flag on the stand goes home, and the countdown is
   // the new holder's, from 0.

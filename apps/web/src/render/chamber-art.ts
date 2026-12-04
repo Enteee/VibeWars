@@ -6,34 +6,22 @@ import { SQUASH, ellipse, line, outline, poly, stoneDrum, type Stone } from "./o
 
 /**
  * The tutorial's holy hall (#4553, #4586, docs/art/4579-canyon-hall-study.md
- * §3): the shrine at the far end with its gold vessel, the relic where it
- * is, on the floor by the door to begin with, and the gold ring under each
- * body the shrine has blessed. The ghostly hero is a body in the match
- * (#4586), drawn as any creature is. Scenery only: the simulation knows
- * none of it. No Phaser here, so it is tested in Node.
+ * §3): the shrine at the far end with its gold vessel, the relic in it
+ * once it rests there, and the gold ring under each body the shrine has
+ * blessed. The relic is a match's relic (#4631), drawn as any is until it
+ * rests here; the ghostly hero is a body in the match (#4586), drawn as
+ * any creature is. No Phaser here, so it is tested in Node.
  */
 
-/** Where the relic is: on the floor, on the player's back, or on the shrine. */
-export type ChamberRelic = "floor" | "carried" | "shrine";
-
-/** The hall's shrine and its relic, on the ground of `layer`. */
+/** The hall's shrine, on the ground of `layer`. */
 export interface ChamberProp {
   readonly id: string;
   readonly kind: "chamber";
   /** The shrine's foot: where the scene lights the prop from. */
   readonly position: Vec2;
   readonly layer: number;
-  /** Where the relic lies on the floor until it is taken. */
-  readonly relicAt: Vec2;
-  readonly relic: ChamberRelic;
-}
-
-/** The relic on its carrier's back: `position` is the carrier's foot. */
-export interface CarriedRelicProp {
-  readonly id: string;
-  readonly kind: "carried-relic";
-  readonly position: Vec2;
-  readonly layer: number;
+  /** The relic rests on the shrine (#4631). */
+  readonly home: boolean;
 }
 
 /** The Blessing of the shrine's ring (§5) under a body: `position` is its foot. */
@@ -64,9 +52,8 @@ const SHRINE_PLINTH = { radius: 13, height: 20, shadow: 17 } as const;
 const VESSEL_HALF = 9;
 const VESSEL_HEIGHT = 10;
 const VESSEL_SHADE = 0xb8862c;
-/** The relic on the floor and on the shrine, at its size; on a back, smaller. */
+/** The relic on the shrine, at its size. */
 const RELIC_SCALE = 0.8;
-export const CARRIED_RELIC_SCALE = 0.6;
 
 /** Points round an ellipse at `at`, `rx` across, squashed as the ground is. */
 function round(at: Vec2, rx: number, from = 0, to = 2 * Math.PI, steps = ROUND): Vec2[] {
@@ -148,9 +135,8 @@ function shrine(
 }
 
 /**
- * The hall's strokes at `clock` seconds: the relic on the floor until it
- * is taken, and the shrine, the relic on it once it is put there.
- * `still` is reduced motion.
+ * The hall's strokes at `clock` seconds: the shrine, the relic on it
+ * once it rests there. `still` is reduced motion.
  */
 export function chamberCommands(
   prop: ChamberProp,
@@ -158,22 +144,5 @@ export function chamberCommands(
   clock: number,
   still: boolean,
 ): DecorCommand[] {
-  const { relicAt } = prop;
-  return [
-    ...(prop.relic === "floor" ? reliquary(relicAt, undefined, stone, RELIC_SCALE) : []),
-    ...shrine(prop.position, stone, prop.relic === "shrine", clock, still),
-  ];
-}
-
-/** How far over its carrier's foot the relic rides, at its carried size. */
-export const CARRIED_RELIC_LIFT = 30;
-
-/** The relic on the back of the body whose foot is at `foot`. */
-export function carriedRelicCommands(foot: Vec2, stone: Stone): DecorCommand[] {
-  return reliquary(
-    { x: foot.x + 8, y: foot.y - CARRIED_RELIC_LIFT },
-    undefined,
-    stone,
-    CARRIED_RELIC_SCALE,
-  );
+  return shrine(prop.position, stone, prop.home, clock, still);
 }
