@@ -1138,6 +1138,44 @@ describe("Tutorial Canyon playthrough (#4665)", () => {
   });
 });
 
+describe("Crossroads playthrough (#4666)", () => {
+  const crossroads = loadMap("arena-crossroads");
+  const shut = {
+    ...crossroads,
+    walls: [...crossroads.walls, ...crossroads.gates.map(({ wall }) => wall)],
+  };
+  const finders = [crossroads, shut].map((map) => layeredFinder(map, RADIUS));
+  const firstSpawns = [0, 1].map((team) => {
+    const spawn = crossroads.spawnPoints.find((point) => point.team === team);
+    if (spawn === undefined) throw new Error(`no spawn for team ${String(team)}`);
+    return spawn;
+  });
+
+  /** A point on every deck and down in the cellar, each a place a player walks to. */
+  const places = [
+    ["the west row's roofs", { x: 1100, y: 1150 }, 2],
+    ["the tannery roof", { x: 1100, y: 1900 }, 2],
+    ["the inn roof", { x: 3060, y: 1100 }, 2],
+    ["the warehouse roof", { x: 3300, y: 1900 }, 2],
+    ["the plank bridge", { x: 1285, y: 1510 }, 2],
+    ["the stone bridge", { x: 3095, y: 1510 }, 2],
+    ["the belfry", { x: 3275, y: 1015 }, 3],
+    ["the gatehouse roof", { x: 2200, y: 420 }, 2],
+    ["the cellar's west tunnel", { x: 1815, y: 1550 }, 0],
+    ["the cellar's south tunnel", { x: 2150, y: 1855 }, 0],
+  ] as const;
+
+  it.each(places)("lets both teams walk onto %s, the portcullis open or shut", (_, to, layer) => {
+    for (const finder of finders) {
+      for (const spawn of firstSpawns) {
+        const route = finder.find(spawn.position, spawn.layer, to, layer);
+        expect(route, `team ${String(spawn.team)}`).toBeDefined();
+        expect(route?.at(-1)).toMatchObject({ ...to, layer });
+      }
+    }
+  });
+});
+
 describe("a ground outline's nav nodes (#3066)", () => {
   it("keeps the L-shaped test map's ground graph small", () => {
     const nodes = layeredFinder(mapDataSchema.parse(outlineTest), RADIUS).nodeCount;
