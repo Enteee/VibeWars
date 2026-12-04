@@ -1139,6 +1139,104 @@ describe("Tutorial Canyon playthrough (#4665)", () => {
   });
 });
 
+describe("Scarred Earth playthrough (#4673)", () => {
+  const scarred = loadMap("scarred-earth");
+  const shut = { ...scarred, walls: [...scarred.walls, ...scarred.gates.map(({ wall }) => wall)] };
+  const firstSpawns = [0, 1].map((team) => {
+    const spawn = scarred.spawnPoints.find((point) => point.team === team);
+    if (spawn === undefined) throw new Error(`no spawn for team ${String(team)}`);
+    return spawn;
+  });
+  const mirrored = ({ x, y }: Vec2): Vec2 => ({ x: scarred.width - x, y });
+
+  /** How far `point` stands outside `shape`: 0 inside it. */
+  const clearance = (point: Vec2, shape: Parameters<typeof wallToSegments>[0]): number =>
+    pointInShape(point, shape)
+      ? 0
+      : Math.min(...wallToSegments(shape).map((edge) => distancePointToSegment(point, edge)));
+
+  /** Every capture point and lever, each a place a player walks to, gates open or shut. */
+  const places = [
+    ...scarred.objectives.flatMap((objective) =>
+      objective.kind === "capture-point"
+        ? [
+            [
+              `the capture point at ${JSON.stringify(objective.position)}`,
+              objective.position,
+              objective.layer,
+            ] as const,
+          ]
+        : [],
+    ),
+    ...(scarred.switches ?? []).map(({ id, position, layer }) => [id, position, layer] as const),
+  ];
+
+  it.each(places)("lets both teams walk onto %s, the gates open or shut", (_, to, layer) => {
+    for (const finder of [layeredFinder(scarred, RADIUS), layeredFinder(shut, RADIUS)]) {
+      for (const spawn of firstSpawns) {
+        const route = finder.find(spawn.position, spawn.layer, to, layer);
+        expect(route, `team ${String(spawn.team)}`).toBeDefined();
+        expect(route?.at(-1)).toMatchObject({ ...to, layer });
+      }
+    }
+  });
+
+  // Cinders lay half in the sunken trenches, half on a stair's treads and half
+  // out on the rock rim; each now lies wholly on the ground around it.
+  it("lays every floor prop clear of the trenches, the stairs and the rock rim", () => {
+    if (scarred.bounds.kind !== "outline") throw new Error("scarred-earth has no outline");
+    const ground = { kind: "polygon", points: scarred.bounds.outline } as const;
+    const sunk = [
+      ...scarred.tunnels.map(({ footprint }) => footprint),
+      ...scarred.transitions.map(({ area }) => area),
+    ];
+    const floor = scarred.decor.filter(
+      (prop) => prop.layer === scarred.groundLayer && !WALL_DECOR_KINDS.includes(prop.kind),
+    );
+    expect(floor.length).toBeGreaterThan(0);
+    for (const prop of floor) {
+      for (const shape of sunk)
+        expect(clearance(prop.at, shape), prop.id).toBeGreaterThanOrEqual(30);
+      expect(pointInShape(prop.at, ground), prop.id).toBe(true);
+      expect(
+        Math.min(...wallToSegments(ground).map((edge) => distancePointToSegment(prop.at, edge))),
+        prop.id,
+      ).toBeGreaterThanOrEqual(60);
+    }
+  });
+
+  // brazier-4 lit the east side of the north trench and left the west dark;
+  // the map is mirrored east to west, so its fires are too.
+  it("burns each fire across the map from a twin, so neither side is darker", () => {
+    const fires = (scarred.lighting?.lights ?? []).filter(({ id }) =>
+      ["torch-", "fire-", "brazier-"].some((prefix) => id.startsWith(prefix)),
+    );
+    for (const fire of fires) {
+      const twin = mirrored(fire.position);
+      const match = fires.find(
+        (other) => other.layer === fire.layer && Vec.distance(other.position, twin) <= 1,
+      );
+      expect(match, fire.id).toBeDefined();
+    }
+  });
+
+  it("lights each team's camp with a fire, not only the shrine's", () => {
+    const fires = (scarred.lighting?.lights ?? []).filter(({ id }) => id.startsWith("brazier-"));
+    for (const team of [0, 1]) {
+      const lit = scarred.spawnPoints.some(
+        (spawn) =>
+          spawn.team === team &&
+          fires.some(
+            (fire) =>
+              fire.layer === spawn.layer &&
+              Vec.distance(fire.position, spawn.position) <= fire.radius,
+          ),
+      );
+      expect(lit, `team ${String(team)}`).toBe(true);
+    }
+  });
+});
+
 describe("Crossroads playthrough (#4666)", () => {
   const crossroads = loadMap("arena-crossroads");
   const shut = {
