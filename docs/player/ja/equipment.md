@@ -14,33 +14,33 @@
 
 すべての武器とオフハンドには、強化用のスロットがあります: **プレフィックス**、**サフィックス**、**銘刻**。フィギュアの手か、その横の行をクリックして選びます。それぞれ効果が表示されます。![ワンド](../../../apps/web/public/icons/weapon/wand.svg) **ワンド**、![盾](../../../apps/web/public/icons/offhand/shield.svg) **盾**、![フォーカス](../../../apps/web/public/icons/offhand/focus.svg) **フォーカス**にはプレフィックスが付けられず、素手には何も付けられません。強化は常に最良の値で、武器セットごとに別々に付くので、セットを切り替えると強化も切り替わります。最大ヘルスと最大エナジーは、手に持っているセットに合わせて変わります。武器を変えると、まだ合う強化は残り、外れたものが知らされます。
 
-| 強化                      | スロット       | 対象                                                          | 効果                                                                                                          |
-| ------------------------- | -------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| Defensive                 | プレフィックス | ![杖](../../../apps/web/public/icons/weapon/staff.svg) **杖** | 防御力 +5                                                                                                     |
-| Hale                      | プレフィックス | 杖                                                            | ヘルス +30                                                                                                    |
-| Insightful                | プレフィックス | 杖                                                            | エナジー +5                                                                                                   |
-| of Defense                | サフィックス   | すべての近接・射撃武器、杖                                    | 防御力 +5                                                                                                     |
-| of Fortitude              | サフィックス   | すべての近接・射撃武器、杖、盾、フォーカス                    | ヘルス +30                                                                                                    |
-| of Shelter                | サフィックス   | すべての近接・射撃武器、杖                                    | 防御力 +7（物理ダメージに対して）                                                                             |
-| of Warding                | サフィックス   | すべての近接・射撃武器、杖                                    | 防御力 +7（元素ダメージに対して）                                                                             |
-| "Cast Out the Unclean"    | 銘刻           | 盾、フォーカス                                                | 自分への![Disease](../../../apps/web/public/icons/status/disease.svg) **Disease**の持続時間を20%短縮          |
-| "Fear Cuts Deeper"        | 銘刻           | 盾、フォーカス                                                | 自分への![Bleeding](../../../apps/web/public/icons/status/bleeding.svg) **Bleeding**の持続時間を20%短縮       |
-| "I Can See Clearly Now"   | 銘刻           | 盾、フォーカス                                                | 自分への![Blinded](../../../apps/web/public/icons/status/blind.svg) **Blinded**の持続時間を20%短縮            |
-| "I have the power!"       | 銘刻           | すべての近接・射撃武器                                        | エナジー +5                                                                                                   |
-| "Leaf on the Wind"        | 銘刻           | 盾、フォーカス                                                | 防御力 +10（冷気ダメージに対して）                                                                            |
-| "Like a Rolling Stone"    | 銘刻           | 盾、フォーカス                                                | 防御力 +10（地ダメージに対して）                                                                              |
-| "Live for Today"          | 銘刻           | フォーカス                                                    | エナジー +15、エナジー回復 -1                                                                                 |
-| "Not the face!"           | 銘刻           | 盾、フォーカス                                                | 防御力 +10（打撃ダメージに対して）                                                                            |
-| "Only the Strong Survive" | 銘刻           | 盾、フォーカス                                                | 自分への![Weakness](../../../apps/web/public/icons/status/weakness.svg) **Weakness**の持続時間を20%短縮       |
-| "Pure of Heart"           | 銘刻           | 盾、フォーカス                                                | 自分への![Poison](../../../apps/web/public/icons/status/poison.svg) **Poison**の持続時間を20%短縮             |
-| "Riders on the Storm"     | 銘刻           | 盾、フォーカス                                                | 防御力 +10（雷ダメージに対して）                                                                              |
-| "Seize the Day"           | 銘刻           | 杖、ワンド                                                    | エナジー +15、エナジー回復 -1                                                                                 |
-| "Sleep Now in the Fire"   | 銘刻           | 盾、フォーカス                                                | 防御力 +10（火ダメージに対して）                                                                              |
-| "Soundness of Mind"       | 銘刻           | 盾、フォーカス                                                | 自分への![Dazed](../../../apps/web/public/icons/status/dazed.svg) **Dazed**の持続時間を20%短縮                |
-| "Strength of Body"        | 銘刻           | 盾、フォーカス                                                | 自分への![Deep Wound](../../../apps/web/public/icons/status/deep-wound.svg) **Deep Wound**の持続時間を20%短縮 |
-| "Swift as the Wind"       | 銘刻           | 盾、フォーカス                                                | 自分への![Crippled](../../../apps/web/public/icons/status/crippled.svg) **Crippled**の持続時間を20%短縮       |
-| "The Riddle of Steel"     | 銘刻           | 盾、フォーカス                                                | 防御力 +10（斬撃ダメージに対して）                                                                            |
-| "Through Thick and Thin"  | 銘刻           | 盾、フォーカス                                                | 防御力 +10（刺突ダメージに対して）                                                                            |
+| 強化                      | スロット       | 対象                                                          | 効果                                                                                                    |
+| ------------------------- | -------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Defensive                 | プレフィックス | ![杖](../../../apps/web/public/icons/weapon/staff.svg) **杖** | 防御力 +5                                                                                               |
+| Hale                      | プレフィックス | 杖                                                            | ヘルス +30                                                                                              |
+| Insightful                | プレフィックス | 杖                                                            | エナジー +5                                                                                             |
+| of Defense                | サフィックス   | すべての近接・射撃武器、杖                                    | 防御力 +5                                                                                               |
+| of Fortitude              | サフィックス   | すべての近接・射撃武器、杖、盾、フォーカス                    | ヘルス +30                                                                                              |
+| of Shelter                | サフィックス   | すべての近接・射撃武器、杖                                    | 防御力 +7（物理ダメージに対して）                                                                       |
+| of Warding                | サフィックス   | すべての近接・射撃武器、杖                                    | 防御力 +7（元素ダメージに対して）                                                                       |
+| "Cast Out the Unclean"    | 銘刻           | 盾、フォーカス                                                | 自分への![疫病](../../../apps/web/public/icons/status/disease.svg) **疫病**の持続時間を20%短縮          |
+| "Fear Cuts Deeper"        | 銘刻           | 盾、フォーカス                                                | 自分への![出血](../../../apps/web/public/icons/status/bleeding.svg) **出血**の持続時間を20%短縮         |
+| "I Can See Clearly Now"   | 銘刻           | 盾、フォーカス                                                | 自分への![盲目](../../../apps/web/public/icons/status/blind.svg) **盲目**の持続時間を20%短縮            |
+| "I have the power!"       | 銘刻           | すべての近接・射撃武器                                        | エナジー +5                                                                                             |
+| "Leaf on the Wind"        | 銘刻           | 盾、フォーカス                                                | 防御力 +10（冷気ダメージに対して）                                                                      |
+| "Like a Rolling Stone"    | 銘刻           | 盾、フォーカス                                                | 防御力 +10（地ダメージに対して）                                                                        |
+| "Live for Today"          | 銘刻           | フォーカス                                                    | エナジー +15、エナジー回復 -1                                                                           |
+| "Not the face!"           | 銘刻           | 盾、フォーカス                                                | 防御力 +10（打撃ダメージに対して）                                                                      |
+| "Only the Strong Survive" | 銘刻           | 盾、フォーカス                                                | 自分への![衰弱](../../../apps/web/public/icons/status/weakness.svg) **衰弱**の持続時間を20%短縮         |
+| "Pure of Heart"           | 銘刻           | 盾、フォーカス                                                | 自分への![毒](../../../apps/web/public/icons/status/poison.svg) **毒**の持続時間を20%短縮               |
+| "Riders on the Storm"     | 銘刻           | 盾、フォーカス                                                | 防御力 +10（雷ダメージに対して）                                                                        |
+| "Seize the Day"           | 銘刻           | 杖、ワンド                                                    | エナジー +15、エナジー回復 -1                                                                           |
+| "Sleep Now in the Fire"   | 銘刻           | 盾、フォーカス                                                | 防御力 +10（火ダメージに対して）                                                                        |
+| "Soundness of Mind"       | 銘刻           | 盾、フォーカス                                                | 自分への![朦朧](../../../apps/web/public/icons/status/dazed.svg) **朦朧**の持続時間を20%短縮            |
+| "Strength of Body"        | 銘刻           | 盾、フォーカス                                                | 自分への![深手](../../../apps/web/public/icons/status/deep-wound.svg) **深手**の持続時間を20%短縮       |
+| "Swift as the Wind"       | 銘刻           | 盾、フォーカス                                                | 自分への![歩行困難](../../../apps/web/public/icons/status/crippled.svg) **歩行困難**の持続時間を20%短縮 |
+| "The Riddle of Steel"     | 銘刻           | 盾、フォーカス                                                | 防御力 +10（斬撃ダメージに対して）                                                                      |
+| "Through Thick and Thin"  | 銘刻           | 盾、フォーカス                                                | 防御力 +10（刺突ダメージに対して）                                                                      |
 
 ### 命中時に効く近接・射撃武器のプレフィックス
 
@@ -50,10 +50,10 @@
 | Zealous                      | すべての近接・射撃武器         | エナジーを1獲得。エナジー回復 -1                        |
 | Sundering                    | すべての近接・射撃武器         | 20%の確率で防御貫通 +20%                                |
 | Furious                      | 近接・射撃武器、弓を除く       | 10%の確率でアドレナリン2倍                              |
-| Barbed, Crippling, Poisonous | 近接・射撃武器、ハンマーを除く | 与えるBleeding、Crippled、Poisonが33%長く続く           |
-| Cruel                        | 近接・射撃武器、弓を除く       | 与えるDeep Woundが33%長く続く                           |
-| Heavy                        | 斧、ハンマー、サイズ、槍       | 与えるWeaknessが33%長く続く                             |
-| Silencing                    | ダガー、槍、弓                 | 与えるDazedが33%長く続く                                |
+| Barbed, Crippling, Poisonous | 近接・射撃武器、ハンマーを除く | 与える出血、歩行困難、毒が33%長く続く                   |
+| Cruel                        | 近接・射撃武器、弓を除く       | 与える深手が33%長く続く                                 |
+| Heavy                        | 斧、ハンマー、サイズ、槍       | 与える衰弱が33%長く続く                                 |
+| Silencing                    | ダガー、槍、弓                 | 与える朦朧が33%長く続く                                 |
 | Ebon, Fiery, Icy, Shocking   | すべての近接・射撃武器         | ダメージが地、火、冷気、雷のいずれかになる              |
 
 「命中時」とは、攻撃または攻撃スキルが当たったときのことです。防がれたり外れたりした攻撃では何も起きません。長く続くのは、攻撃スキルが与える状態異常です。
@@ -129,9 +129,9 @@
 | ![Vitae](../../../apps/web/public/icons/rune/vitae.svg) **Vitae**                                                                                                                                                                                                                                              | ヘルス +10                           |
 | ![Attunement](../../../apps/web/public/icons/rune/attunement.svg) **Attunement**                                                                                                                                                                                                                               | エナジー上昇（+2）                   |
 | ![Clarity](../../../apps/web/public/icons/rune/clarity.svg) **Clarity**, ![Purity](../../../apps/web/public/icons/rune/purity.svg) **Purity**, ![Recovery](../../../apps/web/public/icons/rune/recovery.svg) **Recovery**, ![Restoration](../../../apps/web/public/icons/rune/restoration.svg) **Restoration** | それぞれ2つの状態異常が20%早く消える |
-| ![Absorption](../../../apps/web/public/icons/rune/absorption.svg) **Absorption** (![Warrior](../../../apps/web/public/icons/profession/warrior.svg) **Warrior**)                                                                                                                                               | 攻撃ごとに受ける物理ダメージが減る   |
+| ![Absorption](../../../apps/web/public/icons/rune/absorption.svg) **Absorption** (![ウォーリア](../../../apps/web/public/icons/profession/warrior.svg) **ウォーリア**)                                                                                                                                         | 攻撃ごとに受ける物理ダメージが減る   |
 
-VitaeとAttunementは重複します。Attunementのルーン5つでエナジー+10です。それ以外のルーンは、いくつ装備しても1回分しか数えません。異なる効果源による状態異常の短縮も重複し、それぞれ元の持続時間から計算して秒単位に丸めます。Restorationと"Fear Cuts Deeper"で、8秒のBleedingは4秒になります。
+VitaeとAttunementは重複します。Attunementのルーン5つでエナジー+10です。それ以外のルーンは、いくつ装備しても1回分しか数えません。異なる効果源による状態異常の短縮も重複し、それぞれ元の持続時間から計算して秒単位に丸めます。Restorationと"Fear Cuts Deeper"で、8秒の出血は4秒になります。
 
 エディターは、同じルーンを付けた部位や同じ属性のルーンを付けた部位を2つ保存しません。有効なのは最も強いボーナスだけで、ヘルスのペナルティはすべて適用されるためです。エディターでヘルスを指すと、その内訳（基本、ルーン、記章、改造）が見られます。
 

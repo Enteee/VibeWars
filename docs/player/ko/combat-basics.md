@@ -2,14 +2,14 @@
 
 ## 체력과 에너지
 
-**체력** 480, **에너지** 20으로 시작하고, 방어구가 에너지를 더해 줘요. Warrior는
-0, Ranger, Assassin, Dervish는 5, 나머지는 모두 10이에요. Staff는 들고 있는 동안
-10을 더 줘요. Dervish의 방어구는 체력도 25 더해 줘요. 룬과 사기가 둘 다 바꿔요. 스킬은
-에너지를 소모하고, 에너지는 저절로 천천히 차올라요. ![Warrior](../../../apps/web/public/icons/profession/warrior.svg) **Warrior**와 ![Paragon](../../../apps/web/public/icons/profession/paragon.svg) **Paragon**이 가장
-느리게, ![Ranger](../../../apps/web/public/icons/profession/ranger.svg) **Ranger**가 조금 더 빠르게, 나머지는 모두 가장 빠르게 회복해요.
+**체력** 480, **에너지** 20으로 시작하고, 방어구가 에너지를 더해 줘요. 워리어는
+0, 레인저, 어새신, 더비시는 5, 나머지는 모두 10이에요. Staff는 들고 있는 동안
+10을 더 줘요. 더비시의 방어구는 체력도 25 더해 줘요. 룬과 사기가 둘 다 바꿔요. 스킬은
+에너지를 소모하고, 에너지는 저절로 천천히 차올라요. ![워리어](../../../apps/web/public/icons/profession/warrior.svg) **워리어**와 ![파라곤](../../../apps/web/public/icons/profession/paragon.svg) **파라곤**이 가장
+느리게, ![레인저](../../../apps/web/public/icons/profession/ranger.svg) **레인저**가 조금 더 빠르게, 나머지는 모두 가장 빠르게 회복해요.
 
 바 위의 화살표는 **핍**이에요. 핍 하나하나가 매초 조금씩 차오르거나 빠져나가는
-체력이나 에너지예요. ![Bleeding](../../../apps/web/public/icons/status/bleeding.svg) **Bleeding**, ![Burning](../../../apps/web/public/icons/status/burning.svg) **Burning**, ![Poison](../../../apps/web/public/icons/status/poison.svg) **Poison**은 체력을 빼앗고, Regeneration과
+체력이나 에너지예요. ![출혈](../../../apps/web/public/icons/status/bleeding.svg) **출혈**, ![화상](../../../apps/web/public/icons/status/burning.svg) **화상**, ![중독](../../../apps/web/public/icons/status/poison.svg) **중독**은 체력을 빼앗고, Regeneration과
 치유 주문은 체력을 더해요. 5초 동안 전투에서 벗어나 있으면 체력이 저절로
 차오르기 시작하고, 오래 벗어나 있을수록 빨라져요.
 
@@ -17,7 +17,7 @@
 
 ## 아드레날린
 
-![Warrior](../../../apps/web/public/icons/profession/warrior.svg) **Warrior**, ![Paragon](../../../apps/web/public/icons/profession/paragon.svg) **Paragon** 등은 에너지 대신 **아드레날린**을 소모하는 스킬을 가지고
+![워리어](../../../apps/web/public/icons/profession/warrior.svg) **워리어**, ![파라곤](../../../apps/web/public/icons/profession/paragon.svg) **파라곤** 등은 에너지 대신 **아드레날린**을 소모하는 스킬을 가지고
 있어요. 그런 스킬은 각자 따로 충전돼요. 무기 공격을 적중시킬 때마다 각 스킬이
 한 칸씩 충전되고, 큰 타격을 받아도 마찬가지예요. 하나를 쓰면 그 스킬은 비고
 다른 스킬에서도 한 칸씩 빠져요. 25초 동안 전투에서 벗어나 있으면 모두 비워져요.
@@ -59,20 +59,20 @@ Mantra of Concentration 같은 일부 ![태세](../../../apps/web/public/icons/s
 
 **상태이상**은 시간이 다 되거나 제거될 때까지 피해를 줘요.
 
-| 상태이상                                                                                    | 효과                                             |
-| ------------------------------------------------------------------------------------------- | ------------------------------------------------ |
-| ![Bleeding](../../../apps/web/public/icons/status/bleeding.svg) **Bleeding**                | 체력을 빼앗아요                                  |
-| ![Burning](../../../apps/web/public/icons/status/burning.svg) **Burning**                   | 체력을 빠르게 빼앗아요                           |
-| ![Poison](../../../apps/web/public/icons/status/poison.svg) **Poison**                      | 체력을 빼앗아요                                  |
-| ![Disease](../../../apps/web/public/icons/status/disease.svg) **Disease**                   | 체력을 빼앗고, 옆에 있는 같은 종류의 몸에 퍼져요 |
-| ![Crippled](../../../apps/web/public/icons/status/crippled.svg) **Crippled**                | 이동 속도가 절반이 돼요                          |
-| ![Blind](../../../apps/web/public/icons/status/blind.svg) **Blind**                         | 공격이 대부분 빗나가요                           |
-| ![Weakness](../../../apps/web/public/icons/status/weakness.svg) **Weakness**                | 무기 공격이 훨씬 약해져요                        |
-| ![Cracked Armor](../../../apps/web/public/icons/status/cracked-armor.svg) **Cracked Armor** | 방어력이 줄어요                                  |
-| ![Deep Wound](../../../apps/web/public/icons/status/deep-wound.svg) **Deep Wound**          | 최대 체력이 줄고, 치유 효과가 줄어요             |
-| ![Dazed](../../../apps/web/public/icons/status/dazed.svg) **Dazed**                         | 주문 시전이 느려지고, 어떤 공격에도 차단돼요     |
+| 상태이상                                                                            | 효과                                             |
+| ----------------------------------------------------------------------------------- | ------------------------------------------------ |
+| ![출혈](../../../apps/web/public/icons/status/bleeding.svg) **출혈**                | 체력을 빼앗아요                                  |
+| ![화상](../../../apps/web/public/icons/status/burning.svg) **화상**                 | 체력을 빠르게 빼앗아요                           |
+| ![중독](../../../apps/web/public/icons/status/poison.svg) **중독**                  | 체력을 빼앗아요                                  |
+| ![질병](../../../apps/web/public/icons/status/disease.svg) **질병**                 | 체력을 빼앗고, 옆에 있는 같은 종류의 몸에 퍼져요 |
+| ![불구](../../../apps/web/public/icons/status/crippled.svg) **불구**                | 이동 속도가 절반이 돼요                          |
+| ![실명](../../../apps/web/public/icons/status/blind.svg) **실명**                   | 공격이 대부분 빗나가요                           |
+| ![쇠약](../../../apps/web/public/icons/status/weakness.svg) **쇠약**                | 무기 공격이 훨씬 약해져요                        |
+| ![갑옷 균열](../../../apps/web/public/icons/status/cracked-armor.svg) **갑옷 균열** | 방어력이 줄어요                                  |
+| ![깊은 상처](../../../apps/web/public/icons/status/deep-wound.svg) **깊은 상처**    | 최대 체력이 줄고, 치유 효과가 줄어요             |
+| ![현기증](../../../apps/web/public/icons/status/dazed.svg) **현기증**               | 주문 시전이 느려지고, 어떤 공격에도 차단돼요     |
 
-하수인(살점 골렘 제외), 유령, 정령은 출혈, 중독, 질병에 걸리지 않고, 정령은 저주도 받지 않으며 **Burning** 외의 상태 이상도 받지 않아요.
+하수인(살점 골렘 제외), 유령, 정령은 출혈, 중독, 질병에 걸리지 않고, 정령은 저주도 받지 않으며 **화상** 외의 상태 이상도 받지 않아요.
 
 ![저주](../../../apps/web/public/icons/skill-type/hex.svg) **저주**는 적이 나에게 걸고, ![인챈트](../../../apps/web/public/icons/skill-type/enchantment.svg) **인챈트**는 나 자신이나 아군이 걸어요. 각각 그에
 맞는 종류의 스킬로 제거돼요. 일부 인챈트는 **유지형**이에요. 직접 끝낼 때까지
@@ -85,7 +85,7 @@ Mantra of Concentration 같은 일부 ![태세](../../../apps/web/public/icons/s
 
 ## 방어력과 피해
 
-![Warrior](../../../apps/web/public/icons/profession/warrior.svg) **Warrior**와 ![Paragon](../../../apps/web/public/icons/profession/paragon.svg) **Paragon**이 방어력이 가장 높고, ![Ranger](../../../apps/web/public/icons/profession/ranger.svg) **Ranger**, ![Assassin](../../../apps/web/public/icons/profession/assassin.svg) **Assassin**, ![Dervish](../../../apps/web/public/icons/profession/dervish.svg) **Dervish**가 그보다
+![워리어](../../../apps/web/public/icons/profession/warrior.svg) **워리어**와 ![파라곤](../../../apps/web/public/icons/profession/paragon.svg) **파라곤**이 방어력이 가장 높고, ![레인저](../../../apps/web/public/icons/profession/ranger.svg) **레인저**, ![어새신](../../../apps/web/public/icons/profession/assassin.svg) **어새신**, ![더비시](../../../apps/web/public/icons/profession/dervish.svg) **더비시**가 그보다
 낮고, 주문 시전자가 가장 낮아요. 방어력은 무기, 원소, 혼돈, 암흑 피해를
 줄여요. 신성, 그림자, 무속성 피해와 체력 흡수, 생명력 강탈은 방어력을
 무시해요. 무기 공격만 치명타가 될 수 있어요. 일부 인챈트는 지닌 사람을 치명타에

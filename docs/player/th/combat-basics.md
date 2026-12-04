@@ -2,23 +2,23 @@
 
 ## พลังชีวิตและพลังงาน
 
-คุณเริ่มด้วย **พลังชีวิต** 480 และ **พลังงาน** 20 และชุดเกราะเพิ่มพลังงานให้: Warrior ไม่ได้เพิ่ม
-Ranger, Assassin หรือ Dervish ได้ 5 คนอื่นๆ ได้ 10 ไม้เท้าเพิ่มให้อีก 10 ขณะที่ถืออยู่
-ชุดเกราะของ Dervish ยังเพิ่มพลังชีวิตอีก 25
+คุณเริ่มด้วย **พลังชีวิต** 480 และ **พลังงาน** 20 และชุดเกราะเพิ่มพลังงานให้: นักรบ ไม่ได้เพิ่ม
+พราน, นักฆ่า หรือ เดอร์วิช ได้ 5 คนอื่นๆ ได้ 10 ไม้เท้าเพิ่มให้อีก 10 ขณะที่ถืออยู่
+ชุดเกราะของเดอร์วิช ยังเพิ่มพลังชีวิตอีก 25
 รูนและขวัญกำลังใจเปลี่ยนค่าทั้งสองได้
-สกิลใช้พลังงาน และพลังงานจะฟื้นขึ้นเองอย่างช้าๆ ![Warrior](../../../apps/web/public/icons/profession/warrior.svg) **Warrior**
-และ ![Paragon](../../../apps/web/public/icons/profession/paragon.svg) **Paragon** ฟื้นช้าที่สุด ![Ranger](../../../apps/web/public/icons/profession/ranger.svg) **Ranger** เร็วขึ้นหน่อย ส่วนคนอื่นๆ ฟื้นเร็วที่สุด
+สกิลใช้พลังงาน และพลังงานจะฟื้นขึ้นเองอย่างช้าๆ ![นักรบ](../../../apps/web/public/icons/profession/warrior.svg) **นักรบ**
+และ ![พารากอน](../../../apps/web/public/icons/profession/paragon.svg) **พารากอน** ฟื้นช้าที่สุด ![พราน](../../../apps/web/public/icons/profession/ranger.svg) **พราน** เร็วขึ้นหน่อย ส่วนคนอื่นๆ ฟื้นเร็วที่สุด
 
 ลูกศรบนแถบของคุณคือ **pip**: แต่ละอันคือพลังชีวิตหรือพลังงานที่กำลังฟื้นกลับ
-หรือกำลังลดลง ทีละนิดทุกวินาที ![Bleeding](../../../apps/web/public/icons/status/bleeding.svg) **Bleeding**, ![Burning](../../../apps/web/public/icons/status/burning.svg) **Burning** และ
-![Poison](../../../apps/web/public/icons/status/poison.svg) **Poison** ทำให้พลังชีวิตลดลง Regeneration และเวทรักษาเพิ่มพลังชีวิต
+หรือกำลังลดลง ทีละนิดทุกวินาที ![เลือดออก](../../../apps/web/public/icons/status/bleeding.svg) **เลือดออก**, ![ไฟลุกไหม้](../../../apps/web/public/icons/status/burning.svg) **ไฟลุกไหม้** และ
+![พิษ](../../../apps/web/public/icons/status/poison.svg) **พิษ** ทำให้พลังชีวิตลดลง Regeneration และเวทรักษาเพิ่มพลังชีวิต
 เมื่อออกจากการต่อสู้ครบ 5 วินาที พลังชีวิตของคุณจะเริ่มฟื้นเอง และยิ่งอยู่นอกการต่อสู้นานก็ยิ่งฟื้นเร็วขึ้น
 
 แถบพลังชีวิตของคุณอยู่ทางซ้ายของแถบพลังงาน และมีเพียงแถบของคุณที่แสดงตัวเลข แถบอื่นทุกแถบ ทั้งในหน้าต่างปาร์ตี้และกรอบเป้าหมาย แสดงเพียงปริมาณ อาชีพและชื่อภายใน และเครื่องหมายที่ปลายขวา: สามเหลี่ยมสีเหลืองชี้ขึ้นเมื่อติดมนตร์เสริม สามเหลี่ยมสีม่วงชี้ลงเมื่อติดคำสาป สามเหลี่ยมสีน้ำตาลชี้ลงเมื่อติดสภาวะ และดาบสีทองเมื่อติดเวทอาวุธ
 
 ## อะดรีนาลีน
 
-![Warrior](../../../apps/web/public/icons/profession/warrior.svg) **Warrior**, ![Paragon](../../../apps/web/public/icons/profession/paragon.svg) **Paragon** และอาชีพอื่นๆ มีสกิลที่ใช้ **อะดรีนาลีน**
+![นักรบ](../../../apps/web/public/icons/profession/warrior.svg) **นักรบ**, ![พารากอน](../../../apps/web/public/icons/profession/paragon.svg) **พารากอน** และอาชีพอื่นๆ มีสกิลที่ใช้ **อะดรีนาลีน**
 แทนพลังงาน แต่ละสกิลแบบนี้ชาร์จแยกกัน: การโจมตีด้วยอาวุธที่โดนแต่ละครั้ง
 ให้หนึ่งขีดแก่ทุกสกิลเหล่านั้น และการโดนตีแรงๆ ก็เช่นกัน
 การใช้สกิลหนึ่งจะทำให้สกิลนั้นว่างเปล่า และลดหนึ่งขีดจากสกิลอื่นๆ
@@ -66,18 +66,18 @@ spell" จะไม่ยุ่งกับการโจมตีธรรม�
 <!-- prettier-ignore -->
 | สภาวะผิดปกติ | ผลของมัน |
 | --- | --- |
-| ![Bleeding](../../../apps/web/public/icons/status/bleeding.svg) **Bleeding** | ลดพลังชีวิต |
-| ![Burning](../../../apps/web/public/icons/status/burning.svg) **Burning** | ลดพลังชีวิตอย่างรวดเร็ว |
-| ![Poison](../../../apps/web/public/icons/status/poison.svg) **Poison** | ลดพลังชีวิต |
-| ![Disease](../../../apps/web/public/icons/status/disease.svg) **Disease** | ลดพลังชีวิต และแพร่ไปยังร่างชนิดเดียวกันที่อยู่ข้างคุณ |
-| ![Crippled](../../../apps/web/public/icons/status/crippled.svg) **Crippled** | คุณเคลื่อนที่ด้วยความเร็วครึ่งเดียว |
-| ![Blind](../../../apps/web/public/icons/status/blind.svg) **Blind** | การโจมตีส่วนใหญ่ของคุณพลาด |
-| ![Weakness](../../../apps/web/public/icons/status/weakness.svg) **Weakness** | อาวุธของคุณตีเบาลงมาก |
-| ![Cracked Armor](../../../apps/web/public/icons/status/cracked-armor.svg) **Cracked Armor** | เกราะลดลง |
-| ![Deep Wound](../../../apps/web/public/icons/status/deep-wound.svg) **Deep Wound** | พลังชีวิตสูงสุดลดลง และการรักษาได้ผลน้อยลง |
-| ![Dazed](../../../apps/web/public/icons/status/dazed.svg) **Dazed** | ร่ายเวทช้าลง การโจมตีใดๆ ก็ขัดจังหวะได้ |
+| ![เลือดออก](../../../apps/web/public/icons/status/bleeding.svg) **เลือดออก** | ลดพลังชีวิต |
+| ![ไฟลุกไหม้](../../../apps/web/public/icons/status/burning.svg) **ไฟลุกไหม้** | ลดพลังชีวิตอย่างรวดเร็ว |
+| ![พิษ](../../../apps/web/public/icons/status/poison.svg) **พิษ** | ลดพลังชีวิต |
+| ![โรคติดต่อ](../../../apps/web/public/icons/status/disease.svg) **โรคติดต่อ** | ลดพลังชีวิต และแพร่ไปยังร่างชนิดเดียวกันที่อยู่ข้างคุณ |
+| ![ขาพิการ](../../../apps/web/public/icons/status/crippled.svg) **ขาพิการ** | คุณเคลื่อนที่ด้วยความเร็วครึ่งเดียว |
+| ![ตาบอด](../../../apps/web/public/icons/status/blind.svg) **ตาบอด** | การโจมตีส่วนใหญ่ของคุณพลาด |
+| ![อ่อนแรง](../../../apps/web/public/icons/status/weakness.svg) **อ่อนแรง** | อาวุธของคุณตีเบาลงมาก |
+| ![เกราะร้าว](../../../apps/web/public/icons/status/cracked-armor.svg) **เกราะร้าว** | เกราะลดลง |
+| ![แผลลึก](../../../apps/web/public/icons/status/deep-wound.svg) **แผลลึก** | พลังชีวิตสูงสุดลดลง และการรักษาได้ผลน้อยลง |
+| ![มึนงง](../../../apps/web/public/icons/status/dazed.svg) **มึนงง** | ร่ายเวทช้าลง การโจมตีใดๆ ก็ขัดจังหวะได้ |
 
-มินเนียน (ยกเว้นโกเลมเนื้อ) ผี และวิญญาณ ไม่เลือดออก ไม่ติดพิษ และไม่ติดโรค และวิญญาณไม่โดนคำสาปใด ๆ และไม่โดนสภาวะใดนอกจาก **Burning**
+มินเนียน (ยกเว้นโกเลมเนื้อ) ผี และวิญญาณ ไม่เลือดออก ไม่ติดพิษ และไม่ติดโรค และวิญญาณไม่โดนคำสาปใด ๆ และไม่โดนสภาวะใดนอกจาก **ไฟลุกไหม้**
 
 ![คำสาป](../../../apps/web/public/icons/skill-type/hex.svg) **คำสาป** ถูกร่ายใส่คุณโดยศัตรู ![มนตร์เสริม](../../../apps/web/public/icons/skill-type/enchantment.svg) **มนตร์เสริม** ถูกร่ายโดยตัวคุณเองหรือพันธมิตร
 แต่ละอย่างถูกลบออกได้ด้วยสกิลประเภทของมันเอง มนตร์เสริมบางอย่าง
@@ -91,8 +91,8 @@ spell" จะไม่ยุ่งกับการโจมตีธรรม�
 
 ## เกราะและความเสียหาย
 
-![Warrior](../../../apps/web/public/icons/profession/warrior.svg) **Warrior** และ ![Paragon](../../../apps/web/public/icons/profession/paragon.svg) **Paragon** สวมเกราะมากที่สุด ![Ranger](../../../apps/web/public/icons/profession/ranger.svg) **Ranger**, ![Assassin](../../../apps/web/public/icons/profession/assassin.svg) **Assassin** และ
-![Dervish](../../../apps/web/public/icons/profession/dervish.svg) **Dervish** น้อยกว่า ส่วนสายร่ายเวทน้อยที่สุด เกราะลดความเสียหายจากอาวุธ ธาตุ chaos
+![นักรบ](../../../apps/web/public/icons/profession/warrior.svg) **นักรบ** และ ![พารากอน](../../../apps/web/public/icons/profession/paragon.svg) **พารากอน** สวมเกราะมากที่สุด ![พราน](../../../apps/web/public/icons/profession/ranger.svg) **พราน**, ![นักฆ่า](../../../apps/web/public/icons/profession/assassin.svg) **นักฆ่า** และ
+![เดอร์วิช](../../../apps/web/public/icons/profession/dervish.svg) **เดอร์วิช** น้อยกว่า ส่วนสายร่ายเวทน้อยที่สุด เกราะลดความเสียหายจากอาวุธ ธาตุ chaos
 และ dark ความเสียหาย holy, shadow และไม่มีประเภท การดูดพลังชีวิต และการขโมย
 พลังชีวิต ไม่สนเกราะ เฉพาะการโจมตีด้วยอาวุธเท่านั้นที่ติดคริติคอลได้
 มนตร์เสริมบางอย่างทำให้ผู้ที่มีมันไม่โดนคริติคอล

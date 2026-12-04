@@ -66,14 +66,14 @@ export default {
   "buildEditor.armor": "방어구",
   "buildEditor.attributeEffect.critical-strikes":
     "치명타 확률 +{percent}%, 치명타마다 에너지 +{energy}",
-  "buildEditor.attributeEffect.divine-favor": "아군에게 쓰는 Monk 주문의 치유량 +{heal}",
+  "buildEditor.attributeEffect.divine-favor": "아군에게 쓰는 몽크 주문의 치유량 +{heal}",
   "buildEditor.attributeEffect.energy-storage": "최대 에너지 +{energy}",
   "buildEditor.attributeEffect.expertise":
-    "공격 스킬, 의식, 접촉 스킬, Ranger 스킬의 에너지 소모 {percent}% 감소",
+    "공격 스킬, 의식, 접촉 스킬, 레인저 스킬의 에너지 소모 {percent}% 감소",
   "buildEditor.attributeEffect.fast-casting": "주문과 인장 시전 속도 {percent}% 증가",
   "buildEditor.attributeEffect.leadership":
     "외침 하나당 최대 에너지 {max}, 영향받은 아군 한 명당 {perAlly}",
-  "buildEditor.attributeEffect.mysticism": "Dervish 인챈트의 에너지 소모 {percent}% 감소",
+  "buildEditor.attributeEffect.mysticism": "더비시 인챈트의 에너지 소모 {percent}% 감소",
   "buildEditor.attributeEffect.soul-reaping":
     "근처에서 누군가 죽으면 에너지 +{energy} ({seconds}초마다 {triggers}회)",
   "buildEditor.attributeEffect.spawning-power":
@@ -1442,37 +1442,37 @@ export default {
   "training.scenario": "시나리오",
   "training.scenario.physical-vs-elemental.label": "물리 대 원소",
   "training.scenario.physical-vs-elemental.teaches":
-    "방어력은 피해 유형에 따라 작용해요: Warrior와 Stalwart Insignia는 검을 막지만 Fireball은 못 막고, Ranger는 Fireball을 막지만 검은 못 막아요.",
+    "방어력은 피해 유형에 따라 작용해요: 워리어와 불굴의 휘장은 검을 막지만 화염구는 못 막고, 레인저는 화염구를 막지만 검은 못 막아요.",
   "training.scenario.condition-pressure.label": "상태이상 압박",
   "training.scenario.condition-pressure.teaches":
-    "상태이상은 죽음의 시계예요: Bleeding, Poison, Burning이 초당 체력 20을 깎는데 이게 최대치이고, 더 걸어도 쌓이지 않고 갱신돼요.",
+    "상태이상은 죽음의 시계예요: 출혈, 중독, 화상이 초당 체력 20을 깎는데 이게 최대치이고, 더 걸어도 쌓이지 않고 갱신돼요.",
   "training.scenario.condition-removal.label": "상태이상 제거",
   "training.scenario.condition-removal.teaches":
-    "상태이상 제거는 적힌 것만 없애요: 480 중 192인 아군이 상태이상 다섯 개를 지니고 있고, 그중 Deep Wound는 걸릴 때 96을 깎고 치유를 384로 제한해요.",
+    "상태이상 제거는 적힌 것만 없애요: 480 중 192인 아군이 상태이상 다섯 개를 지니고 있고, 그중 깊은 상처는 걸릴 때 96을 깎고 치유를 384로 제한해요.",
   "training.scenario.armor-ladder.label": "방어력 단계",
   "training.scenario.armor-ladder.teaches":
     "경감 곡선: 같은 공격을 방어력 40부터 104까지 나란히 비교해요.",
   "training.scenario.healing-throughput.label": "치유량",
   "training.scenario.healing-throughput.teaches":
-    "실제 압박 속에서 치유가 얼마나 가치 있는지, 그리고 방어력이 힐러의 친구라는 것: 같은 Fireball이 Monk에게는 91, Warrior에게는 64를 입혀요.",
+    "실제 압박 속에서 치유가 얼마나 가치 있는지, 그리고 방어력이 힐러의 친구라는 것: 같은 화염구가 몽크에게는 91, 워리어에게는 64를 입혀요.",
   "training.scenario.interrupt-timing.label": "차단 타이밍",
   "training.scenario.interrupt-timing.teaches":
-    "차단은 타이밍 기술이에요: 3초 시전을 완료 전에 끊으세요. Dazed 상태의 캐스터는 주문 시전이 두 배로 걸리고, 어떤 공격에도 끊겨요.",
-  "training.scenario.blind-denial.label": "Blind",
+    "차단은 타이밍 기술이에요: 3초 시전을 완료 전에 끊으세요. 현기증 상태의 캐스터는 주문 시전이 두 배로 걸리고, 어떤 공격에도 끊겨요.",
+  "training.scenario.blind-denial.label": "실명",
   "training.scenario.blind-denial.teaches":
-    "Blind 상태의 공격자는 열 번 중 아홉 번 빗나가요: 궁수 둘, 그중 하나가 Blind.",
+    "실명 상태의 공격자는 열 번 중 아홉 번 빗나가요: 궁수 둘, 그중 하나가 실명.",
   "training.scenario.obstacles-and-los.label": "시야와 사거리",
   "training.scenario.obstacles-and-los.teaches":
     "적이 보인다고 닿는 건 아니에요: 기둥 뒤의 적에게 쓴 스킬은 돌아서 걸어가고, 사거리 밖의 적에게는 다가가요.",
   "training.scenario.block.label": "방어",
   "training.scenario.block.teaches":
-    "Guardian은 공격의 절반을 막아내지만, 주문은 그대로 통과해요 (#534).",
+    "수호의 기도는 공격의 절반을 막아내지만, 주문은 그대로 통과해요 (#534).",
   "training.scenario.survivability.label": "생존력",
   "training.scenario.survivability.teaches":
-    "캐스터 셋을 상대로 얼마나 버티는지, 그리고 방어력이 가장 큰 지렛대라는 것: 80이면 Fireball 피해가 60일 때보다 30% 적어요.",
+    "캐스터 셋을 상대로 얼마나 버티는지, 그리고 방어력이 가장 큰 지렛대라는 것: 80이면 화염구 피해가 60일 때보다 30% 적어요.",
   "training.scenario.aoe-cluster.label": "범위: 밀집",
   "training.scenario.aoe-cluster.teaches":
-    "범위 공격은 대상을 중심으로 터져요: 중앙에 쏜 Fireball은 다섯 모두를 태우고, 떨어진 둘은 맞지 않아요.",
+    "범위 공격은 대상을 중심으로 터져요: 중앙에 쏜 화염구는 다섯 모두를 태우고, 떨어진 둘은 맞지 않아요.",
   "training.scenario.moving-targets.label": "움직이는 대상",
   "training.scenario.moving-targets.teaches":
     "움직이는 것 맞히기: 달리는 대상은 앞서 노리고, 도망치는 대상은 따라잡고, 쫓아오는 대상에게는 돌아서세요.",
@@ -1488,7 +1488,7 @@ export default {
 
   "tutorial.blind.cry": "으아악! 앞이 안 보여!",
   "tutorial.blind.intro":
-    "먼지 때문에 눈이 멀었어. Blind는 상태이상이야. Bleeding이나 Crippled 같은 나쁜 효과지. 내 공격이 대부분 빗나가. 상태이상은 시간이 지나면 풀리거나, 뭔가가 없애 줘.",
+    "먼지 때문에 눈이 멀었어. 실명은 상태이상이야. 출혈이나 불구 같은 나쁜 효과지. 내 공격이 대부분 빗나가. 상태이상은 시간이 지나면 풀리거나, 뭔가가 없애 줘.",
   "tutorial.bridge.down": "내려온다! 이제 건너가.",
   "tutorial.bridge.ground": "여기 아래에서는 안 보여. 바위턱으로 올라가.",
   "tutorial.bridge.hint": "바위턱에서 벽 너머의 과녁을 쏴.",

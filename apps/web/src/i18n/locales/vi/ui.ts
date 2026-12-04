@@ -66,14 +66,15 @@ export default {
   "buildEditor.armor": "Giáp",
   "buildEditor.attributeEffect.critical-strikes":
     "+{percent}% tỉ lệ chí mạng, +{energy} Năng lượng mỗi đòn chí mạng",
-  "buildEditor.attributeEffect.divine-favor": "Phép của Monk lên đồng minh hồi thêm +{heal}",
+  "buildEditor.attributeEffect.divine-favor": "Phép của Tu Sĩ lên đồng minh hồi thêm +{heal}",
   "buildEditor.attributeEffect.energy-storage": "+{energy} Năng lượng tối đa",
   "buildEditor.attributeEffect.expertise":
-    "kỹ năng tấn công, nghi thức, kỹ năng chạm và kỹ năng Ranger tốn ít hơn {percent}% Năng lượng",
+    "kỹ năng tấn công, nghi thức, kỹ năng chạm và kỹ năng Thợ Săn tốn ít hơn {percent}% Năng lượng",
   "buildEditor.attributeEffect.fast-casting": "Phép và ấn ký thi triển nhanh hơn {percent}%",
   "buildEditor.attributeEffect.leadership":
     "tối đa {max} Năng lượng mỗi hiệu lệnh, {perAlly} mỗi đồng minh chịu ảnh hưởng",
-  "buildEditor.attributeEffect.mysticism": "Phù phép của Dervish tốn ít hơn {percent}% Năng lượng",
+  "buildEditor.attributeEffect.mysticism":
+    "Phù phép của Khổ Tu Sĩ tốn ít hơn {percent}% Năng lượng",
   "buildEditor.attributeEffect.soul-reaping":
     "+{energy} Năng lượng khi có ai đó gần bên chết ({triggers} mỗi {seconds} giây)",
   "buildEditor.attributeEffect.spawning-power":
@@ -1438,37 +1439,37 @@ export default {
   "training.scenario": "kịch bản",
   "training.scenario.physical-vs-elemental.label": "Vật lý và nguyên tố",
   "training.scenario.physical-vs-elemental.teaches":
-    "Giáp ứng với từng loại sát thương: Warrior và Stalwart giảm đòn kiếm chứ không giảm Fireball, Ranger giảm Fireball chứ không giảm đòn kiếm.",
+    "Giáp ứng với từng loại sát thương: Chiến Binh mang Huy Hiệu Kiên Định giảm đòn kiếm chứ không giảm Hỏa Cầu, Thợ Săn giảm Hỏa Cầu chứ không giảm đòn kiếm.",
   "training.scenario.condition-pressure.label": "Áp lực dị trạng",
   "training.scenario.condition-pressure.teaches":
-    "Dị trạng là đồng hồ đếm ngược tới cái chết: Bleeding, Poison và Burning rút 20 máu mỗi giây, mức cao nhất có thể, và thêm nữa chỉ làm mới thời gian chứ không cộng dồn.",
+    "Dị trạng là đồng hồ đếm ngược tới cái chết: Chảy Máu, Trúng Độc và Thiêu Đốt rút 20 máu mỗi giây, mức cao nhất có thể, và thêm nữa chỉ làm mới thời gian chứ không cộng dồn.",
   "training.scenario.condition-removal.label": "Gỡ dị trạng",
   "training.scenario.condition-removal.teaches":
-    "Gỡ dị trạng chỉ gỡ đúng thứ nó ghi: một đồng minh còn 192 trên 480 máu mang năm dị trạng, trong đó Deep Wound lấy 96 máu ngay khi dính và giới hạn lượng hồi máu của bạn ở 384.",
+    "Gỡ dị trạng chỉ gỡ đúng thứ nó ghi: một đồng minh còn 192 trên 480 máu mang năm dị trạng, trong đó Vết Thương Sâu lấy 96 máu ngay khi dính và giới hạn lượng hồi máu của bạn ở 384.",
   "training.scenario.armor-ladder.label": "Thang giáp",
   "training.scenario.armor-ladder.teaches":
     "Đường cong giảm sát thương: cùng một đòn đánh vào 40 đến 104 giáp, đặt cạnh nhau.",
   "training.scenario.healing-throughput.label": "Hiệu suất hồi máu",
   "training.scenario.healing-throughput.teaches":
-    "Lượng hồi máu của bạn đáng giá bao nhiêu trước áp lực thật, và giáp là bạn của người hồi máu: cùng một Fireball lấy 91 máu của Monk và 64 máu của Warrior.",
+    "Lượng hồi máu của bạn đáng giá bao nhiêu trước áp lực thật, và giáp là bạn của người hồi máu: cùng một Hỏa Cầu lấy 91 máu của Tu Sĩ và 64 máu của Chiến Binh.",
   "training.scenario.interrupt-timing.label": "Canh thời điểm ngắt",
   "training.scenario.interrupt-timing.teaches":
-    "Ngắt là kỹ năng canh thời điểm: chặn một phép 3 giây trước khi nó hoàn tất. Phép của pháp sư bị Dazed lâu gấp đôi, và đòn đánh nào cũng làm gián đoạn.",
-  "training.scenario.blind-denial.label": "Blind",
+    "Ngắt là kỹ năng canh thời điểm: chặn một phép 3 giây trước khi nó hoàn tất. Phép của pháp sư bị Choáng Váng lâu gấp đôi, và đòn đánh nào cũng làm gián đoạn.",
+  "training.scenario.blind-denial.label": "Mù Lòa",
   "training.scenario.blind-denial.teaches":
-    "Kẻ tấn công bị Blind trượt chín đòn trên mười: hai cung thủ, một người bị Blind.",
+    "Kẻ tấn công bị Mù Lòa trượt chín đòn trên mười: hai cung thủ, một người bị Mù Lòa.",
   "training.scenario.obstacles-and-los.label": "Tầm nhìn và tầm đánh",
   "training.scenario.obstacles-and-los.teaches":
     "Thấy kẻ địch chưa phải là với tới: kỹ năng nhắm kẻ sau cột sẽ đi vòng qua cột, nhắm kẻ ngoài tầm sẽ đi lại gần.",
   "training.scenario.block.label": "Đỡ",
   "training.scenario.block.teaches":
-    "Guardian gạt đi một nửa đòn đánh của bạn, còn phép thì xuyên qua (#534).",
+    "Hộ Vệ gạt đi một nửa đòn đánh của bạn, còn phép thì xuyên qua (#534).",
   "training.scenario.survivability.label": "Khả năng sống sót",
   "training.scenario.survivability.teaches":
-    "Bạn trụ được bao lâu trước ba pháp sư, và giáp là đòn bẩy lớn nhất: ở 80 giáp, Fireball gây ít hơn 30% so với ở 60.",
+    "Bạn trụ được bao lâu trước ba pháp sư, và giáp là đòn bẩy lớn nhất: ở 80 giáp, Hỏa Cầu gây ít hơn 30% so với ở 60.",
   "training.scenario.aoe-cluster.label": "Diện rộng: cụm",
   "training.scenario.aoe-cluster.teaches":
-    "Sát thương lan lấy mục tiêu làm tâm: Fireball vào kẻ ở giữa đốt cả năm, nhưng không trúng hai kẻ lạc đàn.",
+    "Sát thương lan lấy mục tiêu làm tâm: Hỏa Cầu vào kẻ ở giữa đốt cả năm, nhưng không trúng hai kẻ lạc đàn.",
   "training.scenario.moving-targets.label": "Mục tiêu di động",
   "training.scenario.moving-targets.teaches":
     "Đánh trúng thứ đang di chuyển: bắn đón đầu kẻ chạy, đuổi kịp kẻ bỏ trốn, và quay lại đánh kẻ đang đuổi bạn.",
@@ -1484,7 +1485,7 @@ export default {
 
   "tutorial.blind.cry": "AAAH! Tôi không thấy gì cả!",
   "tutorial.blind.intro":
-    "Bụi làm tôi mù rồi. Blind là một dị trạng, hiệu ứng xấu giống Bleeding hay Crippled: đòn đánh của tôi hầu như trượt hết. Dị trạng sẽ tự hết, hoặc có thứ gì đó gỡ bỏ chúng.",
+    "Bụi làm tôi mù rồi. Mù Lòa là một dị trạng, hiệu ứng xấu giống Chảy Máu hay Què Quặt: đòn đánh của tôi hầu như trượt hết. Dị trạng sẽ tự hết, hoặc có thứ gì đó gỡ bỏ chúng.",
   "tutorial.bridge.down": "Nó hạ xuống rồi! Giờ thì đi qua đi.",
   "tutorial.bridge.ground": "Từ dưới này không thấy được. Leo lên gờ đá đi.",
   "tutorial.bridge.hint": "Từ gờ đá, bắn mục tiêu sau bức tường.",

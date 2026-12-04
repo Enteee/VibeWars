@@ -14,47 +14,47 @@
 
 每件武器和副手都有改造栏位：一个 **前缀**、一个 **后缀** 和一个 **铭文**。点击人形图上的手或旁边的对应行来选择它们；每个都会说明其效果。![魔杖](../../../apps/web/public/icons/weapon/wand.svg) **魔杖**、![盾牌](../../../apps/web/public/icons/offhand/shield.svg) **盾牌** 和 ![聚能器](../../../apps/web/public/icons/offhand/focus.svg) **聚能器** 不能装前缀；徒手则什么都不能装。改造始终处于其最佳数值，并且每个武器组都有自己的改造，所以切换武器组也会切换它们的改造：最大生命和能量会随手中的武器组变化。更换武器会保留仍然适用的改造，并告诉你丢弃了哪些。
 
-| 改造                      | 栏位 | 适用                                                              | 效果                                                                                                         |
-| ------------------------- | ---- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| Defensive                 | 前缀 | ![法杖](../../../apps/web/public/icons/weapon/staff.svg) **法杖** | 护甲 +5                                                                                                      |
-| Hale                      | 前缀 | 法杖                                                              | +30 生命                                                                                                     |
-| Insightful                | 前缀 | 法杖                                                              | 能量 +5                                                                                                      |
-| of Defense                | 后缀 | 任何近战武器、法杖                                                | 护甲 +5                                                                                                      |
-| of Fortitude              | 后缀 | 任何近战武器、法杖、盾牌、聚能器                                  | +30 生命                                                                                                     |
-| of Shelter                | 后缀 | 任何近战武器、法杖                                                | 护甲 +7（对物理伤害）                                                                                        |
-| of Warding                | 后缀 | 任何近战武器、法杖                                                | 护甲 +7（对元素伤害）                                                                                        |
-| "Cast Out the Unclean"    | 铭文 | 盾牌、聚能器                                                      | 你身上的 ![Disease](../../../apps/web/public/icons/status/disease.svg) **Disease** 持续时间减少 20%          |
-| "Fear Cuts Deeper"        | 铭文 | 盾牌、聚能器                                                      | 你身上的 ![Bleeding](../../../apps/web/public/icons/status/bleeding.svg) **Bleeding** 持续时间减少 20%       |
-| "I Can See Clearly Now"   | 铭文 | 盾牌、聚能器                                                      | 你身上的 ![Blinded](../../../apps/web/public/icons/status/blind.svg) **Blinded** 持续时间减少 20%            |
-| "I have the power!"       | 铭文 | 任何近战武器                                                      | 能量 +5                                                                                                      |
-| "Leaf on the Wind"        | 铭文 | 盾牌、聚能器                                                      | 护甲 +10（对冰冷伤害）                                                                                       |
-| "Like a Rolling Stone"    | 铭文 | 盾牌、聚能器                                                      | 护甲 +10（对大地伤害）                                                                                       |
-| "Live for Today"          | 铭文 | 聚能器                                                            | 能量 +15，能量恢复 -1                                                                                        |
-| "Not the face!"           | 铭文 | 盾牌、聚能器                                                      | 护甲 +10（对钝击伤害）                                                                                       |
-| "Only the Strong Survive" | 铭文 | 盾牌、聚能器                                                      | 你身上的 ![Weakness](../../../apps/web/public/icons/status/weakness.svg) **Weakness** 持续时间减少 20%       |
-| "Pure of Heart"           | 铭文 | 盾牌、聚能器                                                      | 你身上的 ![Poison](../../../apps/web/public/icons/status/poison.svg) **Poison** 持续时间减少 20%             |
-| "Riders on the Storm"     | 铭文 | 盾牌、聚能器                                                      | 护甲 +10（对闪电伤害）                                                                                       |
-| "Seize the Day"           | 铭文 | 法杖、魔杖                                                        | 能量 +15，能量恢复 -1                                                                                        |
-| "Sleep Now in the Fire"   | 铭文 | 盾牌、聚能器                                                      | 护甲 +10（对火焰伤害）                                                                                       |
-| "Soundness of Mind"       | 铭文 | 盾牌、聚能器                                                      | 你身上的 ![Dazed](../../../apps/web/public/icons/status/dazed.svg) **Dazed** 持续时间减少 20%                |
-| "Strength of Body"        | 铭文 | 盾牌、聚能器                                                      | 你身上的 ![Deep Wound](../../../apps/web/public/icons/status/deep-wound.svg) **Deep Wound** 持续时间减少 20% |
-| "Swift as the Wind"       | 铭文 | 盾牌、聚能器                                                      | 你身上的 ![Crippled](../../../apps/web/public/icons/status/crippled.svg) **Crippled** 持续时间减少 20%       |
-| "The Riddle of Steel"     | 铭文 | 盾牌、聚能器                                                      | 护甲 +10（对劈砍伤害）                                                                                       |
-| "Through Thick and Thin"  | 铭文 | 盾牌、聚能器                                                      | 护甲 +10（对穿刺伤害）                                                                                       |
+| 改造                      | 栏位 | 适用                                                              | 效果                                                                                             |
+| ------------------------- | ---- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Defensive                 | 前缀 | ![法杖](../../../apps/web/public/icons/weapon/staff.svg) **法杖** | 护甲 +5                                                                                          |
+| Hale                      | 前缀 | 法杖                                                              | +30 生命                                                                                         |
+| Insightful                | 前缀 | 法杖                                                              | 能量 +5                                                                                          |
+| of Defense                | 后缀 | 任何近战武器、法杖                                                | 护甲 +5                                                                                          |
+| of Fortitude              | 后缀 | 任何近战武器、法杖、盾牌、聚能器                                  | +30 生命                                                                                         |
+| of Shelter                | 后缀 | 任何近战武器、法杖                                                | 护甲 +7（对物理伤害）                                                                            |
+| of Warding                | 后缀 | 任何近战武器、法杖                                                | 护甲 +7（对元素伤害）                                                                            |
+| "Cast Out the Unclean"    | 铭文 | 盾牌、聚能器                                                      | 你身上的 ![疾病](../../../apps/web/public/icons/status/disease.svg) **疾病** 持续时间减少 20%    |
+| "Fear Cuts Deeper"        | 铭文 | 盾牌、聚能器                                                      | 你身上的 ![流血](../../../apps/web/public/icons/status/bleeding.svg) **流血** 持续时间减少 20%   |
+| "I Can See Clearly Now"   | 铭文 | 盾牌、聚能器                                                      | 你身上的 ![失明](../../../apps/web/public/icons/status/blind.svg) **失明** 持续时间减少 20%      |
+| "I have the power!"       | 铭文 | 任何近战武器                                                      | 能量 +5                                                                                          |
+| "Leaf on the Wind"        | 铭文 | 盾牌、聚能器                                                      | 护甲 +10（对冰冷伤害）                                                                           |
+| "Like a Rolling Stone"    | 铭文 | 盾牌、聚能器                                                      | 护甲 +10（对大地伤害）                                                                           |
+| "Live for Today"          | 铭文 | 聚能器                                                            | 能量 +15，能量恢复 -1                                                                            |
+| "Not the face!"           | 铭文 | 盾牌、聚能器                                                      | 护甲 +10（对钝击伤害）                                                                           |
+| "Only the Strong Survive" | 铭文 | 盾牌、聚能器                                                      | 你身上的 ![虚弱](../../../apps/web/public/icons/status/weakness.svg) **虚弱** 持续时间减少 20%   |
+| "Pure of Heart"           | 铭文 | 盾牌、聚能器                                                      | 你身上的 ![中毒](../../../apps/web/public/icons/status/poison.svg) **中毒** 持续时间减少 20%     |
+| "Riders on the Storm"     | 铭文 | 盾牌、聚能器                                                      | 护甲 +10（对闪电伤害）                                                                           |
+| "Seize the Day"           | 铭文 | 法杖、魔杖                                                        | 能量 +15，能量恢复 -1                                                                            |
+| "Sleep Now in the Fire"   | 铭文 | 盾牌、聚能器                                                      | 护甲 +10（对火焰伤害）                                                                           |
+| "Soundness of Mind"       | 铭文 | 盾牌、聚能器                                                      | 你身上的 ![恍惚](../../../apps/web/public/icons/status/dazed.svg) **恍惚** 持续时间减少 20%      |
+| "Strength of Body"        | 铭文 | 盾牌、聚能器                                                      | 你身上的 ![重伤](../../../apps/web/public/icons/status/deep-wound.svg) **重伤** 持续时间减少 20% |
+| "Swift as the Wind"       | 铭文 | 盾牌、聚能器                                                      | 你身上的 ![残废](../../../apps/web/public/icons/status/crippled.svg) **残废** 持续时间减少 20%   |
+| "The Riddle of Steel"     | 铭文 | 盾牌、聚能器                                                      | 护甲 +10（对劈砍伤害）                                                                           |
+| "Through Thick and Thin"  | 铭文 | 盾牌、聚能器                                                      | 护甲 +10（对穿刺伤害）                                                                           |
 
 ### 命中时生效的近战前缀
 
-| 前缀                         | 适用             | 命中时的效果                                         |
-| ---------------------------- | ---------------- | ---------------------------------------------------- |
-| Vampiric                     | 任何近战武器     | 窃取 3 点生命（锤、镰刀、弓为 5 点）；生命恢复 -1    |
-| Zealous                      | 任何近战武器     | 获得 1 点能量；能量恢复 -1                           |
-| Sundering                    | 任何近战武器     | 20% 几率获得 +20% 护甲穿透                           |
-| Furious                      | 近战，弓除外     | 10% 几率获得双倍肾上腺素                             |
-| Barbed, Crippling, Poisonous | 近战，锤除外     | 你造成的 Bleeding、Crippled、Poison 持续时间延长 33% |
-| Cruel                        | 近战，弓除外     | 你造成的 Deep Wound 持续时间延长 33%                 |
-| Heavy                        | 斧、锤、镰刀、矛 | 你造成的 Weakness 持续时间延长 33%                   |
-| Silencing                    | 匕首、矛、弓     | 你造成的 Dazed 持续时间延长 33%                      |
-| Ebon, Fiery, Icy, Shocking   | 任何近战武器     | 其伤害变为大地、火焰、冰冷或闪电伤害                 |
+| 前缀                         | 适用             | 命中时的效果                                      |
+| ---------------------------- | ---------------- | ------------------------------------------------- |
+| Vampiric                     | 任何近战武器     | 窃取 3 点生命（锤、镰刀、弓为 5 点）；生命恢复 -1 |
+| Zealous                      | 任何近战武器     | 获得 1 点能量；能量恢复 -1                        |
+| Sundering                    | 任何近战武器     | 20% 几率获得 +20% 护甲穿透                        |
+| Furious                      | 近战，弓除外     | 10% 几率获得双倍肾上腺素                          |
+| Barbed, Crippling, Poisonous | 近战，锤除外     | 你造成的流血、残废、中毒持续时间延长 33%          |
+| Cruel                        | 近战，弓除外     | 你造成的重伤持续时间延长 33%                      |
+| Heavy                        | 斧、锤、镰刀、矛 | 你造成的虚弱持续时间延长 33%                      |
+| Silencing                    | 匕首、矛、弓     | 你造成的恍惚持续时间延长 33%                      |
+| Ebon, Fiery, Icy, Shocking   | 任何近战武器     | 其伤害变为大地、火焰、冰冷或闪电伤害              |
 
 "命中时"指攻击或攻击技能实际命中：被格挡或未命中的攻击不会产生任何效果。延长的异常状态是指由你的攻击技能造成的异常状态。
 
@@ -129,9 +129,9 @@
 | ![Vitae](../../../apps/web/public/icons/rune/vitae.svg) **Vitae**                                                                                                                                                                                                                                              | +10 生命                    |
 | ![Attunement](../../../apps/web/public/icons/rune/attunement.svg) **Attunement**                                                                                                                                                                                                                               | 更多能量（+2）              |
 | ![Clarity](../../../apps/web/public/icons/rune/clarity.svg) **Clarity**, ![Purity](../../../apps/web/public/icons/rune/purity.svg) **Purity**, ![Recovery](../../../apps/web/public/icons/rune/recovery.svg) **Recovery**, ![Restoration](../../../apps/web/public/icons/rune/restoration.svg) **Restoration** | 两种异常状态各提前 20% 消退 |
-| ![Absorption](../../../apps/web/public/icons/rune/absorption.svg) **Absorption**（![Warrior](../../../apps/web/public/icons/profession/warrior.svg) **Warrior**）                                                                                                                                              | 每次受击的物理伤害降低      |
+| ![Absorption](../../../apps/web/public/icons/rune/absorption.svg) **Absorption**（![战士](../../../apps/web/public/icons/profession/warrior.svg) **战士**）                                                                                                                                                    | 每次受击的物理伤害降低      |
 
-Vitae 和 Attunement 会叠加：五个 Attunement 符文提供 +10 能量。其他符文无论穿戴多少，都只计算一次。来自不同来源的异常状态缩短也会叠加，每一项都按完整持续时间计算并取整到整秒：Restoration 和 "Fear Cuts Deeper" 会把 8 秒的 Bleeding 缩短到 4 秒。
+Vitae 和 Attunement 会叠加：五个 Attunement 符文提供 +10 能量。其他符文无论穿戴多少，都只计算一次。来自不同来源的异常状态缩短也会叠加，每一项都按完整持续时间计算并取整到整秒：Restoration 和 "Fear Cuts Deeper" 会把 8 秒的流血缩短到 4 秒。
 
 编辑器不会保存两件镶有相同符文、或镶有同一属性符文的装备：只有最强的加成生效，而每个生命惩罚都会生效。在编辑器中指向生命，可以看到它的来源：基础、符文、徽记和改造。
 

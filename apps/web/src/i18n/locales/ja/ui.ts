@@ -70,14 +70,15 @@ export default {
   "buildEditor.armor": "防具",
   "buildEditor.attributeEffect.critical-strikes":
     "クリティカル率 +{percent}%、クリティカルごとにエナジー +{energy}",
-  "buildEditor.attributeEffect.divine-favor": "味方へのMonkのスペルの回復量 +{heal}",
+  "buildEditor.attributeEffect.divine-favor": "味方へのモンクのスペルの回復量 +{heal}",
   "buildEditor.attributeEffect.energy-storage": "最大エナジー +{energy}",
   "buildEditor.attributeEffect.expertise":
-    "攻撃スキル、儀式、タッチスキル、Rangerスキルのエナジーコスト −{percent}%",
+    "攻撃スキル、儀式、タッチスキル、レンジャースキルのエナジーコスト −{percent}%",
   "buildEditor.attributeEffect.fast-casting": "スペルとシグネットの詠唱が{percent}%速くなる",
   "buildEditor.attributeEffect.leadership":
     "シャウト1回につき最大{max}エナジー、影響を受けた味方1人につき{perAlly}",
-  "buildEditor.attributeEffect.mysticism": "Dervishのエンチャントのエナジーコスト −{percent}%",
+  "buildEditor.attributeEffect.mysticism":
+    "ダルウィッシュのエンチャントのエナジーコスト −{percent}%",
   "buildEditor.attributeEffect.soul-reaping":
     "近くで誰かが死ぬとエナジー +{energy} ({seconds}秒に{triggers}回まで)",
   "buildEditor.attributeEffect.spawning-power":
@@ -1459,36 +1460,37 @@ export default {
   "training.scenario": "シナリオ",
   "training.scenario.physical-vs-elemental.label": "物理 対 属性",
   "training.scenario.physical-vs-elemental.teaches":
-    "防御力はダメージの種類ごとに効く: WarriorとStalwart Insigniaは剣を軽減してもFireballは軽減せず、RangerはFireballを軽減しても剣は軽減しない。",
+    "防御力はダメージの種類ごとに効く: ウォーリアと不動の記章は剣を軽減してもファイアボールは軽減せず、レンジャーはファイアボールを軽減しても剣は軽減しない。",
   "training.scenario.condition-pressure.label": "状態異常の圧力",
   "training.scenario.condition-pressure.teaches":
-    "状態異常は死へのカウントダウン: Bleeding、Poison、Burningで毎秒20ヘルスが削れ、これが上限。重ねても累積せず、効果時間が更新されるだけ。",
+    "状態異常は死へのカウントダウン: 出血、毒、炎上で毎秒20ヘルスが削れ、これが上限。重ねても累積せず、効果時間が更新されるだけ。",
   "training.scenario.condition-removal.label": "状態異常の解除",
   "training.scenario.condition-removal.teaches":
-    "状態異常の解除は書かれたものしか取り除かない: 480中192の味方が状態異常を5つ抱え、その中のDeep Woundはかかった瞬間に96を奪い、回復の上限を384にする。",
+    "状態異常の解除は書かれたものしか取り除かない: 480中192の味方が状態異常を5つ抱え、その中の深手はかかった瞬間に96を奪い、回復の上限を384にする。",
   "training.scenario.armor-ladder.label": "防御力の段階",
   "training.scenario.armor-ladder.teaches":
     "軽減カーブ: 同じ一撃を防御力40から104まで並べて比べる。",
   "training.scenario.healing-throughput.label": "回復量",
   "training.scenario.healing-throughput.teaches":
-    "本物の圧力に対して回復がどれだけ効くか、そして防御力はヒーラーの味方であること: 同じFireballでもMonkには91、Warriorには64。",
+    "本物の圧力に対して回復がどれだけ効くか、そして防御力はヒーラーの味方であること: 同じファイアボールでもモンクには91、ウォーリアには64。",
   "training.scenario.interrupt-timing.label": "中断のタイミング",
   "training.scenario.interrupt-timing.teaches":
-    "中断はタイミングの技: 3秒の詠唱を完了前に止める。Dazed状態のキャスターはスペルに2倍の時間がかかり、どんな一撃でも止まる。",
-  "training.scenario.blind-denial.label": "Blind",
+    "中断はタイミングの技: 3秒の詠唱を完了前に止める。朦朧状態のキャスターはスペルに2倍の時間がかかり、どんな一撃でも止まる。",
+  "training.scenario.blind-denial.label": "盲目",
   "training.scenario.blind-denial.teaches":
-    "Blind状態の攻撃者は10回中9回外す: 2人の弓兵、そのうち1人がBlind。",
+    "盲目状態の攻撃者は10回中9回外す: 2人の弓兵、そのうち1人が盲目。",
   "training.scenario.obstacles-and-los.label": "視界と射程",
   "training.scenario.obstacles-and-los.teaches":
     "敵が見えても届くとは限らない: 柱の向こうの敵へのスキルは回り込んで歩き、射程外の敵へは近づいて歩く。",
   "training.scenario.block.label": "ブロック",
-  "training.scenario.block.teaches": "Guardianは攻撃の半分をそらすが、スペルは素通りする (#534)。",
+  "training.scenario.block.teaches":
+    "ガーディアンは攻撃の半分をそらすが、スペルは素通りする (#534)。",
   "training.scenario.survivability.label": "生存力",
   "training.scenario.survivability.teaches":
-    "3人のキャスター相手にどれだけ耐えられるか、そして防御力が最大の手段であること: 80ならFireballのダメージは60のときより30%少ない。",
+    "3人のキャスター相手にどれだけ耐えられるか、そして防御力が最大の手段であること: 80ならファイアボールのダメージは60のときより30%少ない。",
   "training.scenario.aoe-cluster.label": "範囲: 密集",
   "training.scenario.aoe-cluster.teaches":
-    "範囲攻撃は標的を中心にする: 中心へのFireballは5人全員を焼き、はぐれた2人には当たらない。",
+    "範囲攻撃は標的を中心にする: 中心へのファイアボールは5人全員を焼き、はぐれた2人には当たらない。",
   "training.scenario.moving-targets.label": "動く標的",
   "training.scenario.moving-targets.teaches":
     "動くものを当てる: 走る者には偏差を取り、逃げる者は追いつき、追ってくる者には向き直る。",
@@ -1504,7 +1506,7 @@ export default {
 
   "tutorial.blind.cry": "うわあああ！何も見えない！",
   "tutorial.blind.intro":
-    "砂ぼこりで目がやられた。Blindは状態異常、BleedingやCrippledみたいな悪い効果だ。攻撃がほとんど外れる。状態異常は時間で消えるか、何かで取り除ける。",
+    "砂ぼこりで目がやられた。盲目は状態異常、出血や歩行困難みたいな悪い効果だ。攻撃がほとんど外れる。状態異常は時間で消えるか、何かで取り除ける。",
   "tutorial.bridge.down": "下りてきた！さあ、渡ろう。",
   "tutorial.bridge.ground": "ここからでは見えない。岩棚に上がろう。",
   "tutorial.bridge.hint": "岩棚から、壁の向こうの的を射よう。",

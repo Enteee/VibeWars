@@ -34,47 +34,47 @@ mỗi bộ vũ khí mang mod riêng, nên đổi bộ cũng đổi mod của ch�
 lượng tối đa thay đổi theo bộ đang cầm. Đổi vũ khí sẽ giữ những mod vẫn còn
 hợp với nó và báo cho bạn mod nào đã bị bỏ.
 
-| Mod                       | Ô        | Hợp với                                                             | Tác dụng                                                                                                        |
-| ------------------------- | -------- | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| Defensive                 | Tiền tố  | ![Staff](../../../apps/web/public/icons/weapon/staff.svg) **Staff** | Giáp +5                                                                                                         |
-| Hale                      | Tiền tố  | Staff                                                               | +30 Máu                                                                                                         |
-| Insightful                | Tiền tố  | Staff                                                               | Năng lượng +5                                                                                                   |
-| of Defense                | Hậu tố   | mọi vũ khí võ, Staff                                                | Giáp +5                                                                                                         |
-| of Fortitude              | Hậu tố   | mọi vũ khí võ, Staff, Shield, Focus                                 | +30 Máu                                                                                                         |
-| of Shelter                | Hậu tố   | mọi vũ khí võ, Staff                                                | Giáp +7 (chống sát thương vật lý)                                                                               |
-| of Warding                | Hậu tố   | mọi vũ khí võ, Staff                                                | Giáp +7 (chống sát thương nguyên tố)                                                                            |
-| "Cast Out the Unclean"    | Khắc chữ | Shield, Focus                                                       | Giảm 20% thời lượng ![Disease](../../../apps/web/public/icons/status/disease.svg) **Disease** trên bạn          |
-| "Fear Cuts Deeper"        | Khắc chữ | Shield, Focus                                                       | Giảm 20% thời lượng ![Bleeding](../../../apps/web/public/icons/status/bleeding.svg) **Bleeding** trên bạn       |
-| "I Can See Clearly Now"   | Khắc chữ | Shield, Focus                                                       | Giảm 20% thời lượng ![Blinded](../../../apps/web/public/icons/status/blind.svg) **Blinded** trên bạn            |
-| "I have the power!"       | Khắc chữ | mọi vũ khí võ                                                       | Năng lượng +5                                                                                                   |
-| "Leaf on the Wind"        | Khắc chữ | Shield, Focus                                                       | Giáp +10 (chống sát thương băng)                                                                                |
-| "Like a Rolling Stone"    | Khắc chữ | Shield, Focus                                                       | Giáp +10 (chống sát thương đất)                                                                                 |
-| "Live for Today"          | Khắc chữ | Focus                                                               | Năng lượng +15, hồi Năng lượng -1                                                                               |
-| "Not the face!"           | Khắc chữ | Shield, Focus                                                       | Giáp +10 (chống sát thương va đập)                                                                              |
-| "Only the Strong Survive" | Khắc chữ | Shield, Focus                                                       | Giảm 20% thời lượng ![Weakness](../../../apps/web/public/icons/status/weakness.svg) **Weakness** trên bạn       |
-| "Pure of Heart"           | Khắc chữ | Shield, Focus                                                       | Giảm 20% thời lượng ![Poison](../../../apps/web/public/icons/status/poison.svg) **Poison** trên bạn             |
-| "Riders on the Storm"     | Khắc chữ | Shield, Focus                                                       | Giáp +10 (chống sát thương sét)                                                                                 |
-| "Seize the Day"           | Khắc chữ | Staff, Wand                                                         | Năng lượng +15, hồi Năng lượng -1                                                                               |
-| "Sleep Now in the Fire"   | Khắc chữ | Shield, Focus                                                       | Giáp +10 (chống sát thương lửa)                                                                                 |
-| "Soundness of Mind"       | Khắc chữ | Shield, Focus                                                       | Giảm 20% thời lượng ![Dazed](../../../apps/web/public/icons/status/dazed.svg) **Dazed** trên bạn                |
-| "Strength of Body"        | Khắc chữ | Shield, Focus                                                       | Giảm 20% thời lượng ![Deep Wound](../../../apps/web/public/icons/status/deep-wound.svg) **Deep Wound** trên bạn |
-| "Swift as the Wind"       | Khắc chữ | Shield, Focus                                                       | Giảm 20% thời lượng ![Crippled](../../../apps/web/public/icons/status/crippled.svg) **Crippled** trên bạn       |
-| "The Riddle of Steel"     | Khắc chữ | Shield, Focus                                                       | Giáp +10 (chống sát thương chém)                                                                                |
-| "Through Thick and Thin"  | Khắc chữ | Shield, Focus                                                       | Giáp +10 (chống sát thương xuyên)                                                                               |
+| Mod                       | Ô        | Hợp với                                                             | Tác dụng                                                                                                                |
+| ------------------------- | -------- | ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Defensive                 | Tiền tố  | ![Staff](../../../apps/web/public/icons/weapon/staff.svg) **Staff** | Giáp +5                                                                                                                 |
+| Hale                      | Tiền tố  | Staff                                                               | +30 Máu                                                                                                                 |
+| Insightful                | Tiền tố  | Staff                                                               | Năng lượng +5                                                                                                           |
+| of Defense                | Hậu tố   | mọi vũ khí võ, Staff                                                | Giáp +5                                                                                                                 |
+| of Fortitude              | Hậu tố   | mọi vũ khí võ, Staff, Shield, Focus                                 | +30 Máu                                                                                                                 |
+| of Shelter                | Hậu tố   | mọi vũ khí võ, Staff                                                | Giáp +7 (chống sát thương vật lý)                                                                                       |
+| of Warding                | Hậu tố   | mọi vũ khí võ, Staff                                                | Giáp +7 (chống sát thương nguyên tố)                                                                                    |
+| "Cast Out the Unclean"    | Khắc chữ | Shield, Focus                                                       | Giảm 20% thời lượng ![Dịch Bệnh](../../../apps/web/public/icons/status/disease.svg) **Dịch Bệnh** trên bạn              |
+| "Fear Cuts Deeper"        | Khắc chữ | Shield, Focus                                                       | Giảm 20% thời lượng ![Chảy Máu](../../../apps/web/public/icons/status/bleeding.svg) **Chảy Máu** trên bạn               |
+| "I Can See Clearly Now"   | Khắc chữ | Shield, Focus                                                       | Giảm 20% thời lượng ![Blinded](../../../apps/web/public/icons/status/blind.svg) **Blinded** trên bạn                    |
+| "I have the power!"       | Khắc chữ | mọi vũ khí võ                                                       | Năng lượng +5                                                                                                           |
+| "Leaf on the Wind"        | Khắc chữ | Shield, Focus                                                       | Giáp +10 (chống sát thương băng)                                                                                        |
+| "Like a Rolling Stone"    | Khắc chữ | Shield, Focus                                                       | Giáp +10 (chống sát thương đất)                                                                                         |
+| "Live for Today"          | Khắc chữ | Focus                                                               | Năng lượng +15, hồi Năng lượng -1                                                                                       |
+| "Not the face!"           | Khắc chữ | Shield, Focus                                                       | Giáp +10 (chống sát thương va đập)                                                                                      |
+| "Only the Strong Survive" | Khắc chữ | Shield, Focus                                                       | Giảm 20% thời lượng ![Suy Yếu](../../../apps/web/public/icons/status/weakness.svg) **Suy Yếu** trên bạn                 |
+| "Pure of Heart"           | Khắc chữ | Shield, Focus                                                       | Giảm 20% thời lượng ![Trúng Độc](../../../apps/web/public/icons/status/poison.svg) **Trúng Độc** trên bạn               |
+| "Riders on the Storm"     | Khắc chữ | Shield, Focus                                                       | Giáp +10 (chống sát thương sét)                                                                                         |
+| "Seize the Day"           | Khắc chữ | Staff, Wand                                                         | Năng lượng +15, hồi Năng lượng -1                                                                                       |
+| "Sleep Now in the Fire"   | Khắc chữ | Shield, Focus                                                       | Giáp +10 (chống sát thương lửa)                                                                                         |
+| "Soundness of Mind"       | Khắc chữ | Shield, Focus                                                       | Giảm 20% thời lượng ![Choáng Váng](../../../apps/web/public/icons/status/dazed.svg) **Choáng Váng** trên bạn            |
+| "Strength of Body"        | Khắc chữ | Shield, Focus                                                       | Giảm 20% thời lượng ![Vết Thương Sâu](../../../apps/web/public/icons/status/deep-wound.svg) **Vết Thương Sâu** trên bạn |
+| "Swift as the Wind"       | Khắc chữ | Shield, Focus                                                       | Giảm 20% thời lượng ![Què Quặt](../../../apps/web/public/icons/status/crippled.svg) **Què Quặt** trên bạn               |
+| "The Riddle of Steel"     | Khắc chữ | Shield, Focus                                                       | Giáp +10 (chống sát thương chém)                                                                                        |
+| "Through Thick and Thin"  | Khắc chữ | Shield, Focus                                                       | Giáp +10 (chống sát thương xuyên)                                                                                       |
 
 ### Tiền tố vũ khí võ khi đánh trúng
 
-| Tiền tố                      | Hợp với                    | Tác dụng khi đánh trúng                                |
-| ---------------------------- | -------------------------- | ------------------------------------------------------ |
-| Vampiric                     | mọi vũ khí võ              | hút 3 Máu (5 với Hammer, Scythe, Bow); hồi Máu -1      |
-| Zealous                      | mọi vũ khí võ              | nhận 1 Năng lượng; hồi Năng lượng -1                   |
-| Sundering                    | mọi vũ khí võ              | 20% cơ hội +20% xuyên giáp                             |
-| Furious                      | vũ khí võ, trừ Bow         | 10% cơ hội nhân đôi adrenaline                         |
-| Barbed, Crippling, Poisonous | vũ khí võ, trừ Hammer      | Bleeding, Crippled, Poison do bạn gây kéo dài thêm 33% |
-| Cruel                        | vũ khí võ, trừ Bow         | Deep Wound do bạn gây kéo dài thêm 33%                 |
-| Heavy                        | Axe, Hammer, Scythe, Spear | Weakness do bạn gây kéo dài thêm 33%                   |
-| Silencing                    | Daggers, Spear, Bow        | Dazed do bạn gây kéo dài thêm 33%                      |
-| Ebon, Fiery, Icy, Shocking   | mọi vũ khí võ              | sát thương của nó thành đất, lửa, băng hoặc sét        |
+| Tiền tố                      | Hợp với                    | Tác dụng khi đánh trúng                                   |
+| ---------------------------- | -------------------------- | --------------------------------------------------------- |
+| Vampiric                     | mọi vũ khí võ              | hút 3 Máu (5 với Hammer, Scythe, Bow); hồi Máu -1         |
+| Zealous                      | mọi vũ khí võ              | nhận 1 Năng lượng; hồi Năng lượng -1                      |
+| Sundering                    | mọi vũ khí võ              | 20% cơ hội +20% xuyên giáp                                |
+| Furious                      | vũ khí võ, trừ Bow         | 10% cơ hội nhân đôi adrenaline                            |
+| Barbed, Crippling, Poisonous | vũ khí võ, trừ Hammer      | Chảy Máu, Què Quặt, Trúng Độc do bạn gây kéo dài thêm 33% |
+| Cruel                        | vũ khí võ, trừ Bow         | Vết Thương Sâu do bạn gây kéo dài thêm 33%                |
+| Heavy                        | Axe, Hammer, Scythe, Spear | Suy Yếu do bạn gây kéo dài thêm 33%                       |
+| Silencing                    | Daggers, Spear, Bow        | Choáng Váng do bạn gây kéo dài thêm 33%                   |
+| Ebon, Fiery, Icy, Shocking   | mọi vũ khí võ              | sát thương của nó thành đất, lửa, băng hoặc sét           |
 
 "Khi đánh trúng" nghĩa là một đòn trúng của đòn tấn công hoặc kỹ năng Tấn
 công: đòn bị đỡ hoặc trượt thì không có tác dụng gì. Dị trạng kéo dài hơn là
@@ -164,12 +164,12 @@ của bộ bạn đang xem, cùng các mod của chúng.
 | ![Vitae](../../../apps/web/public/icons/rune/vitae.svg) **Vitae**                                                                                                                                                                                                                                              | +10 Máu                                   |
 | ![Attunement](../../../apps/web/public/icons/rune/attunement.svg) **Attunement**                                                                                                                                                                                                                               | thêm Năng lượng (+2)                      |
 | ![Clarity](../../../apps/web/public/icons/rune/clarity.svg) **Clarity**, ![Purity](../../../apps/web/public/icons/rune/purity.svg) **Purity**, ![Recovery](../../../apps/web/public/icons/rune/recovery.svg) **Recovery**, ![Restoration](../../../apps/web/public/icons/rune/restoration.svg) **Restoration** | mỗi rune làm hai Dị trạng hết sớm hơn 20% |
-| ![Absorption](../../../apps/web/public/icons/rune/absorption.svg) **Absorption** (![Warrior](../../../apps/web/public/icons/profession/warrior.svg) **Warrior**)                                                                                                                                               | giảm sát thương vật lý từ mỗi đòn         |
+| ![Absorption](../../../apps/web/public/icons/rune/absorption.svg) **Absorption** (![Chiến Binh](../../../apps/web/public/icons/profession/warrior.svg) **Chiến Binh**)                                                                                                                                         | giảm sát thương vật lý từ mỗi đòn         |
 
 Vitae và Attunement cộng dồn: năm rune Attunement cho +10 Năng lượng. Mọi
 rune khác chỉ tính một lần, dù bạn đeo bao nhiêu. Việc rút ngắn Dị trạng từ
 các nguồn khác nhau cũng cộng dồn, mỗi nguồn tính trên toàn bộ thời lượng và
-làm tròn đến giây: Restoration và "Fear Cuts Deeper" giảm một Bleeding 8
+làm tròn đến giây: Restoration và "Fear Cuts Deeper" giảm một Chảy Máu 8
 giây xuống còn 4.
 
 Trình chỉnh sửa không lưu hai món có cùng một rune, hoặc có rune của cùng một thuộc tính: chỉ phần thưởng mạnh nhất được tính, còn mọi hình phạt máu đều được tính. Trỏ vào máu trong trình chỉnh sửa để xem nó đến từ đâu: cơ bản, rune, phù hiệu và nâng cấp.

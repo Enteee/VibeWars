@@ -43,22 +43,22 @@ Swordsmanship เสมอ แต่ ![ไม้เท้า](../../../apps/web/
 | of Fortitude | คำต่อท้าย | อาวุธประชิดหรือยิงทุกชนิด, ไม้เท้า, โล่, โฟกัส | พลังชีวิต +30 |
 | of Shelter | คำต่อท้าย | อาวุธประชิดหรือยิงทุกชนิด, ไม้เท้า | เกราะ +7 (ต่อความเสียหายกายภาพ) |
 | of Warding | คำต่อท้าย | อาวุธประชิดหรือยิงทุกชนิด, ไม้เท้า | เกราะ +7 (ต่อความเสียหายธาตุ) |
-| "Cast Out the Unclean" | จารึก | โล่, โฟกัส | ลดระยะเวลา ![Disease](../../../apps/web/public/icons/status/disease.svg) **Disease** บนตัวคุณ 20% |
-| "Fear Cuts Deeper" | จารึก | โล่, โฟกัส | ลดระยะเวลา ![Bleeding](../../../apps/web/public/icons/status/bleeding.svg) **Bleeding** บนตัวคุณ 20% |
+| "Cast Out the Unclean" | จารึก | โล่, โฟกัส | ลดระยะเวลา ![โรคติดต่อ](../../../apps/web/public/icons/status/disease.svg) **โรคติดต่อ** บนตัวคุณ 20% |
+| "Fear Cuts Deeper" | จารึก | โล่, โฟกัส | ลดระยะเวลา ![เลือดออก](../../../apps/web/public/icons/status/bleeding.svg) **เลือดออก** บนตัวคุณ 20% |
 | "I Can See Clearly Now" | จารึก | โล่, โฟกัส | ลดระยะเวลา ![Blinded](../../../apps/web/public/icons/status/blind.svg) **Blinded** บนตัวคุณ 20% |
 | "I have the power!" | จารึก | อาวุธประชิดหรือยิงทุกชนิด | พลังงาน +5 |
 | "Leaf on the Wind" | จารึก | โล่, โฟกัส | เกราะ +10 (ต่อความเสียหายความเย็น) |
 | "Like a Rolling Stone" | จารึก | โล่, โฟกัส | เกราะ +10 (ต่อความเสียหายดิน) |
 | "Live for Today" | จารึก | โฟกัส | พลังงาน +15, การฟื้นพลังงาน -1 |
 | "Not the face!" | จารึก | โล่, โฟกัส | เกราะ +10 (ต่อความเสียหายทุบ) |
-| "Only the Strong Survive" | จารึก | โล่, โฟกัส | ลดระยะเวลา ![Weakness](../../../apps/web/public/icons/status/weakness.svg) **Weakness** บนตัวคุณ 20% |
-| "Pure of Heart" | จารึก | โล่, โฟกัส | ลดระยะเวลา ![Poison](../../../apps/web/public/icons/status/poison.svg) **Poison** บนตัวคุณ 20% |
+| "Only the Strong Survive" | จารึก | โล่, โฟกัส | ลดระยะเวลา ![อ่อนแรง](../../../apps/web/public/icons/status/weakness.svg) **อ่อนแรง** บนตัวคุณ 20% |
+| "Pure of Heart" | จารึก | โล่, โฟกัส | ลดระยะเวลา ![พิษ](../../../apps/web/public/icons/status/poison.svg) **พิษ** บนตัวคุณ 20% |
 | "Riders on the Storm" | จารึก | โล่, โฟกัส | เกราะ +10 (ต่อความเสียหายสายฟ้า) |
 | "Seize the Day" | จารึก | ไม้เท้า, คทา | พลังงาน +15, การฟื้นพลังงาน -1 |
 | "Sleep Now in the Fire" | จารึก | โล่, โฟกัส | เกราะ +10 (ต่อความเสียหายไฟ) |
-| "Soundness of Mind" | จารึก | โล่, โฟกัส | ลดระยะเวลา ![Dazed](../../../apps/web/public/icons/status/dazed.svg) **Dazed** บนตัวคุณ 20% |
-| "Strength of Body" | จารึก | โล่, โฟกัส | ลดระยะเวลา ![Deep Wound](../../../apps/web/public/icons/status/deep-wound.svg) **Deep Wound** บนตัวคุณ 20% |
-| "Swift as the Wind" | จารึก | โล่, โฟกัส | ลดระยะเวลา ![Crippled](../../../apps/web/public/icons/status/crippled.svg) **Crippled** บนตัวคุณ 20% |
+| "Soundness of Mind" | จารึก | โล่, โฟกัส | ลดระยะเวลา ![มึนงง](../../../apps/web/public/icons/status/dazed.svg) **มึนงง** บนตัวคุณ 20% |
+| "Strength of Body" | จารึก | โล่, โฟกัส | ลดระยะเวลา ![แผลลึก](../../../apps/web/public/icons/status/deep-wound.svg) **แผลลึก** บนตัวคุณ 20% |
+| "Swift as the Wind" | จารึก | โล่, โฟกัส | ลดระยะเวลา ![ขาพิการ](../../../apps/web/public/icons/status/crippled.svg) **ขาพิการ** บนตัวคุณ 20% |
 | "The Riddle of Steel" | จารึก | โล่, โฟกัส | เกราะ +10 (ต่อความเสียหายฟัน) |
 | "Through Thick and Thin" | จารึก | โล่, โฟกัส | เกราะ +10 (ต่อความเสียหายแทง) |
 
@@ -71,10 +71,10 @@ Swordsmanship เสมอ แต่ ![ไม้เท้า](../../../apps/web/
 | Zealous | อาวุธประชิดหรือยิงทุกชนิด | ได้พลังงาน 1; การฟื้นพลังงาน -1 |
 | Sundering | อาวุธประชิดหรือยิงทุกชนิด | โอกาส 20% ที่จะได้การเจาะเกราะ +20% |
 | Furious | ประชิดหรือยิง ยกเว้นธนู | โอกาส 10% ที่จะได้อะดรีนาลีนสองเท่า |
-| Barbed, Crippling, Poisonous | ประชิดหรือยิง ยกเว้นค้อน | Bleeding, Crippled, Poison ที่คุณทำให้เกิดอยู่นานขึ้น 33% |
-| Cruel | ประชิดหรือยิง ยกเว้นธนู | Deep Wound ที่คุณทำให้เกิดอยู่นานขึ้น 33% |
-| Heavy | ขวาน ค้อน เคียว หอก | Weakness ที่คุณทำให้เกิดอยู่นานขึ้น 33% |
-| Silencing | มีดสั้น หอก ธนู | Dazed ที่คุณทำให้เกิดอยู่นานขึ้น 33% |
+| Barbed, Crippling, Poisonous | ประชิดหรือยิง ยกเว้นค้อน | เลือดออก, ขาพิการ, พิษ ที่คุณทำให้เกิดอยู่นานขึ้น 33% |
+| Cruel | ประชิดหรือยิง ยกเว้นธนู | แผลลึก ที่คุณทำให้เกิดอยู่นานขึ้น 33% |
+| Heavy | ขวาน ค้อน เคียว หอก | อ่อนแรง ที่คุณทำให้เกิดอยู่นานขึ้น 33% |
+| Silencing | มีดสั้น หอก ธนู | มึนงง ที่คุณทำให้เกิดอยู่นานขึ้น 33% |
 | Ebon, Fiery, Icy, Shocking | อาวุธประชิดหรือยิงทุกชนิด | ความเสียหายของมันกลายเป็นดิน ไฟ ความเย็น หรือสายฟ้า |
 
 "เมื่อโจมตีโดน" หมายถึงการโจมตีหรือสกิลโจมตีที่โดนเป้า: การโจมตีที่ถูกบล็อก
@@ -166,12 +166,12 @@ Swordsmanship เสมอ แต่ ![ไม้เท้า](../../../apps/web/
 | ![Vitae](../../../apps/web/public/icons/rune/vitae.svg) **Vitae** | พลังชีวิต +10 |
 | ![Attunement](../../../apps/web/public/icons/rune/attunement.svg) **Attunement** | พลังงานเพิ่มขึ้น (+2) |
 | ![Clarity](../../../apps/web/public/icons/rune/clarity.svg) **Clarity**, ![Purity](../../../apps/web/public/icons/rune/purity.svg) **Purity**, ![Recovery](../../../apps/web/public/icons/rune/recovery.svg) **Recovery**, ![Restoration](../../../apps/web/public/icons/rune/restoration.svg) **Restoration** | สภาวะผิดปกติสองอย่างหมดผลเร็วขึ้นอย่างละ 20% |
-| ![Absorption](../../../apps/web/public/icons/rune/absorption.svg) **Absorption** (![Warrior](../../../apps/web/public/icons/profession/warrior.svg) **Warrior**) | ความเสียหายกายภาพจากการโจมตีแต่ละครั้งลดลง |
+| ![Absorption](../../../apps/web/public/icons/rune/absorption.svg) **Absorption** (![นักรบ](../../../apps/web/public/icons/profession/warrior.svg) **นักรบ**) | ความเสียหายกายภาพจากการโจมตีแต่ละครั้งลดลง |
 
 Vitae และ Attunement ซ้อนกันได้: รูน Attunement ห้าชิ้นให้พลังงาน +10
 รูนอื่นนับครั้งเดียว ไม่ว่าคุณจะสวมกี่ชิ้น การลดระยะเวลาสภาวะผิดปกติ
 จากแหล่งต่างกันก็ซ้อนกันได้ แต่ละแหล่งคิดจากระยะเวลาเต็มและปัดเป็นวินาทีเต็ม:
-Restoration และ "Fear Cuts Deeper" ลด Bleeding 8 วินาทีเหลือ 4 วินาที
+Restoration และ "Fear Cuts Deeper" ลดเลือดออก 8 วินาทีเหลือ 4 วินาที
 
 ตัวแก้ไขจะไม่บันทึกสองชิ้นที่มีรูนเดียวกัน หรือมีรูนของคุณสมบัติเดียวกัน เพราะจะนับเฉพาะโบนัสที่แรงที่สุด แต่บทลงโทษพลังชีวิตทุกอันยังมีผล ชี้ที่พลังชีวิตในตัวแก้ไขเพื่อดูว่ามาจากไหน: พื้นฐาน รูน เครื่องหมาย และม็อด
 
