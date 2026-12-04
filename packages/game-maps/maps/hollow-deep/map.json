@@ -4823,18 +4823,24 @@
     },
     "indoor": [
       {
-        "kind": "rect",
-        "x": 1900,
-        "y": 1140,
-        "width": 680,
-        "height": 120
+        "layer": 0,
+        "footprint": {
+          "kind": "rect",
+          "x": 1900,
+          "y": 1140,
+          "width": 680,
+          "height": 120
+        }
       },
       {
-        "kind": "rect",
-        "x": 3620,
-        "y": 1140,
-        "width": 680,
-        "height": 120
+        "layer": 0,
+        "footprint": {
+          "kind": "rect",
+          "x": 3620,
+          "y": 1140,
+          "width": 680,
+          "height": 120
+        }
       }
     ],
     "lights": [

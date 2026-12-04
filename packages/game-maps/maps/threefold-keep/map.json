@@ -5001,25 +5001,34 @@
     },
     "indoor": [
       {
-        "kind": "rect",
-        "x": 2400,
-        "y": 1020,
-        "width": 200,
-        "height": 164.91
+        "layer": 0,
+        "footprint": {
+          "kind": "rect",
+          "x": 2400,
+          "y": 1020,
+          "width": 200,
+          "height": 164.91
+        }
       },
       {
-        "kind": "rect",
-        "x": 3368.05,
-        "y": 2648.77,
-        "width": 164.91,
-        "height": 200
+        "layer": 0,
+        "footprint": {
+          "kind": "rect",
+          "x": 3368.05,
+          "y": 2648.77,
+          "width": 164.91,
+          "height": 200
+        }
       },
       {
-        "kind": "rect",
-        "x": 1467.04,
-        "y": 2648.77,
-        "width": 164.91,
-        "height": 200
+        "layer": 0,
+        "footprint": {
+          "kind": "rect",
+          "x": 1467.04,
+          "y": 2648.77,
+          "width": 164.91,
+          "height": 200
+        }
       }
     ],
     "sun": {

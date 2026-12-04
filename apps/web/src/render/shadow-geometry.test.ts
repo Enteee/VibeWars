@@ -73,13 +73,15 @@ describe("the sun's shadow (#2988)", () => {
     const roofed = (x: number) => ({
       ambient: dark,
       indoorAmbient: dark,
-      indoor: [{ kind: "rect" as const, x, y: 80, width: 40, height: 40 }],
+      indoor: [{ layer: 0, footprint: { kind: "rect" as const, x, y: 80, width: 40, height: 40 } }],
       sun: sun(0, 45),
       lights: [],
     });
-    expect(layerSunShadows(roofed(90), [SQUARE])).toEqual([]);
+    expect(layerSunShadows(roofed(90), [SQUARE], 0)).toEqual([]);
     // Half under the roof, it still stands in the sun.
-    expect(layerSunShadows(roofed(110), [SQUARE])).not.toEqual([]);
+    expect(layerSunShadows(roofed(110), [SQUARE], 0)).not.toEqual([]);
+    // On another layer, the roof is not over it (#4721).
+    expect(layerSunShadows(roofed(90), [SQUARE], 1)).not.toEqual([]);
   });
 });
 

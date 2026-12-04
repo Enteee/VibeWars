@@ -1783,7 +1783,7 @@ describe("lighting (#2986, ADR-0052)", () => {
   const lighting = {
     ambient,
     indoorAmbient: ambient,
-    indoor: [{ kind: "rect", x: 0, y: 0, width: 20, height: 20 }],
+    indoor: [{ layer: 0, footprint: { kind: "rect", x: 0, y: 0, width: 20, height: 20 } }],
     sun: { directionDeg: 135, elevationDeg: 45, colour: 0xfff0d0, intensity: 0.5 },
     lights: [light],
   };
@@ -1814,6 +1814,25 @@ describe("lighting (#2986, ADR-0052)", () => {
 
   it("refuses two lights with one id", () => {
     expect(withLights([light, light])).toBe(false);
+  });
+
+  it("refuses an indoor shape with no layer, or on a layer the map does not have (#4721)", () => {
+    const [room] = lighting.indoor;
+    expect(accepts({ ...lighting, indoor: [room?.footprint] })).toBe(false);
+    expect(accepts({ ...lighting, indoor: [{ ...room, layer: 1 }] })).toBe(false);
+  });
+
+  it("refuses an indoor shape over a deck of its own layer, not of another (#4721)", () => {
+    const over = (layer: number): boolean =>
+      mapDataSchema.safeParse({
+        ...layerTest,
+        lighting: {
+          ...lighting,
+          indoor: [{ layer, footprint: { kind: "rect", x: 600, y: 350, width: 100, height: 100 } }],
+        },
+      }).success;
+    expect(over(0)).toBe(true);
+    expect(over(1)).toBe(false);
   });
 
   it("holds at most MAX_MAP_LIGHTS, and names the limit when over (#4374)", () => {

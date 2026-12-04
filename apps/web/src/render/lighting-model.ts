@@ -59,9 +59,15 @@ function add(colour: number, amount: number): void {
   blue += (colour & 0xff) * amount;
 }
 
-/** Whether `point` is in an indoor shape; allocates nothing, polygons included. */
-export function isIndoors(lighting: MapLighting, point: Vec2): boolean {
-  for (const shape of lighting.indoor) {
+/**
+ * Whether `point` on `layer` is in an indoor shape of that layer (#4721);
+ * allocates nothing, polygons included.
+ */
+export function isIndoors(lighting: MapLighting, point: Vec2, layer: number): boolean {
+  for (const { layer: shapeLayer, footprint: shape } of lighting.indoor) {
+    if (shapeLayer !== layer) {
+      continue;
+    }
     const inside =
       shape.kind === "rect"
         ? point.x >= shape.x &&
@@ -100,7 +106,7 @@ export function lightAt(
   red = 0;
   green = 0;
   blue = 0;
-  const indoors = isIndoors(lighting, point);
+  const indoors = isIndoors(lighting, point, layer);
   const ambient = indoors ? lighting.indoorAmbient : lighting.ambient;
   add(ambient.colour, ambient.intensity);
   if (!indoors && lighting.sun !== undefined) {
