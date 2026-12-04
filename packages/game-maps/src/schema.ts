@@ -579,6 +579,9 @@ export const MAX_ANIMATED_DECOR = 16;
 /** How far from every spawn point a decor prop stands (#4013), clear of the spawn bubble. */
 export const DECOR_SPAWN_CLEARANCE = 300;
 
+/** How far a floor prop stands from a stair, ramp or lift (#4733), so no tread hides it. */
+export const DECOR_STAIR_CLEARANCE = 30;
+
 /** How near a lit piece its light stands (#4013), so art and light cannot drift. */
 export const BRAZIER_LIGHT_REACH = 40;
 
@@ -1153,10 +1156,28 @@ function onFloor(map: LayeredMap, point: Vec2Data, layer: number): boolean {
 /** A decor prop (#4013). */
 export type Decor = z.infer<typeof decorSchema>;
 
+/** Whether `point` lies in `area` grown by `DECOR_STAIR_CLEARANCE` on every side (#4733). */
+function nearArea(point: Vec2Data, area: Shape): boolean {
+  const by = DECOR_STAIR_CLEARANCE;
+  if (area.kind === "rect") {
+    return (
+      point.x >= area.x - by &&
+      point.x <= area.x + area.width + by &&
+      point.y >= area.y - by &&
+      point.y <= area.y + area.height + by
+    );
+  }
+  return (
+    pointInShape(point, area) ||
+    wallToSegments(area).some((edge) => distancePointToSegment(point, edge) <= by)
+  );
+}
+
 /**
  * Why a decor prop may not stand where it is (#4013), or undefined: off
  * its layer's floor (outside the bounds, in a pit, off every deck), in a
- * wall or deep water of its layer, within a spawn bubble, a lit kind in
+ * wall or deep water of its layer, within a spawn bubble or beside a stair
+ * of its layer (#4733), a lit kind in
  * any water of its layer (#4669: a fire never stands in a pool), or a lit
  * kind without its light beside it. A wall kind (#4297) hangs on a wall instead:
  * its `at` lies on a camera-facing edge of a wall of its layer, and it
@@ -1200,6 +1221,13 @@ export function decorRefusal(
     );
     if (near) {
       return `is within ${String(DECOR_SPAWN_CLEARANCE)} of a spawn point`;
+    }
+    const stair = map.transitions.find(
+      (transition) =>
+        (transition.from === layer || transition.to === layer) && nearArea(at, transition.area),
+    );
+    if (stair !== undefined) {
+      return `is within ${String(DECOR_STAIR_CLEARANCE)} of transition ${stair.id}`;
     }
   }
   const prefix = LIT_DECOR[prop.kind];

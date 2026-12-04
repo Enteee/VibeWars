@@ -5504,7 +5504,7 @@
       "id": "grave-slab-1",
       "kind": "grave-slab",
       "at": {
-        "x": 3952,
+        "x": 3955,
         "y": 1655
       },
       "layer": 1,
@@ -5588,7 +5588,7 @@
       "id": "chain-pile-1",
       "kind": "chain-pile",
       "at": {
-        "x": 1259,
+        "x": 1281,
         "y": 1907
       },
       "layer": 1,
@@ -5612,7 +5612,7 @@
       "id": "ash-drift-2",
       "kind": "ash-drift",
       "at": {
-        "x": 1216,
+        "x": 1281,
         "y": 1937
       },
       "layer": 1,

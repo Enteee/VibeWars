@@ -2608,7 +2608,7 @@
       "id": "bone-scatter-1",
       "kind": "bone-scatter",
       "at": {
-        "x": 4378,
+        "x": 4381,
         "y": 2291
       },
       "layer": 1,
@@ -2657,7 +2657,7 @@
       "kind": "grave-slab",
       "at": {
         "x": 4239,
-        "y": 761
+        "y": 861
       },
       "layer": 1,
       "rotation": 161,
@@ -2693,7 +2693,7 @@
       "kind": "roots",
       "at": {
         "x": 4245,
-        "y": 685
+        "y": 659
       },
       "layer": 1,
       "rotation": 131,
@@ -2704,7 +2704,7 @@
       "id": "moss-patch-2",
       "kind": "moss-patch",
       "at": {
-        "x": 1065,
+        "x": 1019,
         "y": 2289
       },
       "layer": 1,
@@ -2717,7 +2717,7 @@
       "kind": "bone-scatter",
       "at": {
         "x": 1124,
-        "y": 2225
+        "y": 2139
       },
       "layer": 1,
       "rotation": 117,
@@ -2753,7 +2753,7 @@
       "kind": "broken-sword",
       "at": {
         "x": 1167,
-        "y": 667
+        "y": 659
       },
       "layer": 1,
       "rotation": 356,
@@ -2764,7 +2764,7 @@
       "id": "ash-drift-2",
       "kind": "ash-drift",
       "at": {
-        "x": 1069,
+        "x": 1059,
         "y": 700
       },
       "layer": 1,
@@ -2776,7 +2776,7 @@
       "id": "grave-slab-2",
       "kind": "grave-slab",
       "at": {
-        "x": 1083,
+        "x": 1059,
         "y": 784
       },
       "layer": 1,
@@ -2788,7 +2788,7 @@
       "id": "moss-patch-3",
       "kind": "moss-patch",
       "at": {
-        "x": 3359,
+        "x": 3361,
         "y": 1553
       },
       "layer": 1,
@@ -2849,7 +2849,7 @@
       "kind": "roots",
       "at": {
         "x": 3806,
-        "y": 898
+        "y": 869
       },
       "layer": 2,
       "rotation": 289,
@@ -2860,7 +2860,7 @@
       "id": "moss-patch-5",
       "kind": "moss-patch",
       "at": {
-        "x": 3489,
+        "x": 3469,
         "y": 2273
       },
       "layer": 2,

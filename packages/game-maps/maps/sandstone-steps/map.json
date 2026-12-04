@@ -1948,7 +1948,7 @@
       "id": "floor-crack-2",
       "kind": "floor-crack",
       "at": {
-        "x": 1716,
+        "x": 1714,
         "y": 1383
       },
       "layer": 1,
@@ -1972,7 +1972,7 @@
       "id": "bone-scatter-3",
       "kind": "bone-scatter",
       "at": {
-        "x": 1289,
+        "x": 1291,
         "y": 907
       },
       "layer": 1,

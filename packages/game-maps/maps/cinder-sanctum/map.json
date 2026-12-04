@@ -3916,7 +3916,7 @@
       "kind": "cinders",
       "at": {
         "x": 1326,
-        "y": 1966
+        "y": 1976
       },
       "layer": 1,
       "rotation": 126,
@@ -4095,7 +4095,7 @@
       "id": "cinders-16",
       "kind": "cinders",
       "at": {
-        "x": 2533,
+        "x": 2551,
         "y": 1866
       },
       "layer": 1,
@@ -4108,7 +4108,7 @@
       "kind": "cinders",
       "at": {
         "x": 4271,
-        "y": 1468
+        "y": 1491
       },
       "layer": 1,
       "rotation": 4,
@@ -4324,7 +4324,7 @@
       "kind": "cinders",
       "at": {
         "x": 2638,
-        "y": 615
+        "y": 661
       },
       "layer": 1,
       "rotation": 254,

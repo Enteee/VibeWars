@@ -4280,7 +4280,7 @@
       "kind": "fallen-masonry",
       "at": {
         "x": 1827,
-        "y": 965
+        "y": 929
       },
       "layer": 1,
       "rotation": 191,
@@ -4303,7 +4303,7 @@
       "id": "broken-urn-1",
       "kind": "broken-urn",
       "at": {
-        "x": 1781,
+        "x": 1729,
         "y": 1025
       },
       "layer": 1,

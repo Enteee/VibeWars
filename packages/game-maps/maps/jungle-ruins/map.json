@@ -4839,7 +4839,7 @@
       "kind": "grave-slab",
       "at": {
         "x": 2188,
-        "y": 484
+        "y": 511
       },
       "layer": 1,
       "rotation": 176,
@@ -4863,7 +4863,7 @@
       "kind": "ash-drift",
       "at": {
         "x": 2073,
-        "y": 469
+        "y": 511
       },
       "layer": 1,
       "rotation": 163,
@@ -4982,7 +4982,7 @@
       "id": "roots-3",
       "kind": "roots",
       "at": {
-        "x": 2749,
+        "x": 2801,
         "y": 855
       },
       "layer": 1,

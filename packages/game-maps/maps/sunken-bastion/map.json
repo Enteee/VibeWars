@@ -2669,7 +2669,7 @@
       "kind": "fern",
       "at": {
         "x": 1037,
-        "y": 854
+        "y": 829
       },
       "layer": 1,
       "rotation": 246,
@@ -2777,7 +2777,7 @@
       "kind": "fallen-masonry",
       "at": {
         "x": 1846,
-        "y": 539
+        "y": 561
       },
       "layer": 1,
       "rotation": 278,
@@ -2921,7 +2921,7 @@
       "kind": "ash-drift",
       "at": {
         "x": 1034,
-        "y": 939
+        "y": 981
       },
       "layer": 1,
       "rotation": 85,
@@ -3040,7 +3040,7 @@
       "id": "rune-circle-1",
       "kind": "rune-circle",
       "at": {
-        "x": 830,
+        "x": 789,
         "y": 411
       },
       "layer": 1,
@@ -3088,7 +3088,7 @@
       "id": "rubble-heap-4",
       "kind": "rubble-heap",
       "at": {
-        "x": 756,
+        "x": 729,
         "y": 374
       },
       "layer": 3,
