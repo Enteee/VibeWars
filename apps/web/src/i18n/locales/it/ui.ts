@@ -614,7 +614,6 @@ export default {
   "help.trailerDownload": "Scarica",
   "help.trailerInfo": "{seconds} s, circa {mb} MB",
   "help.trailerOffline": "Il trailer richiede una connessione a Internet.",
-  "help.trailerVertical": "Versione per telefono (verticale)",
   "help.version": "VibeWars {release} · build {build}",
 
   "hud.altarPointOurs": "Punto altare!",

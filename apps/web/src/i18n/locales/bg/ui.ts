@@ -581,7 +581,6 @@ export default {
   "help.trailerDownload": "Изтегляне",
   "help.trailerInfo": "{seconds} с, около {mb} MB",
   "help.trailerOffline": "Трейлърът изисква интернет връзка.",
-  "help.trailerVertical": "Версия за телефон (вертикална)",
   "help.version": "VibeWars {release} · билд {build}",
 
   "hud.altarPointOurs": "Точка от олтара!",

@@ -10,10 +10,6 @@ import { h } from "./kit.js";
 export const TRAILER_URL =
   "https://github.com/Enteee/VibeWars/releases/download/v0.12.0/vibewars-trailer-16x9.mp4";
 
-/** The 9:16 cut, for a phone held upright: linked, not embedded. */
-export const TRAILER_VERTICAL_URL =
-  "https://github.com/Enteee/VibeWars/releases/download/v0.12.0/vibewars-trailer-9x16.mp4";
-
 /** The 16:9 cut's length, `ffprobe`'s duration rounded to whole seconds. */
 export const TRAILER_SECONDS = 44;
 
@@ -43,8 +39,6 @@ export function mountTrailer(container: HTMLElement): void {
 
   const download = h("a", "trailer-download", t("help.trailerDownload"));
   download.setAttribute("href", TRAILER_URL);
-  const vertical = h("a", "trailer-vertical", t("help.trailerVertical"));
-  vertical.setAttribute("href", TRAILER_VERTICAL_URL);
 
   panel.append(
     video,
@@ -54,7 +48,6 @@ export function mountTrailer(container: HTMLElement): void {
       t("help.trailerInfo", { seconds: TRAILER_SECONDS, mb: formatNumber(TRAILER_MB) }),
     ),
     download,
-    vertical,
   );
   container.appendChild(panel);
 }
