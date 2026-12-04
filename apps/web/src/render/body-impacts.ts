@@ -1,6 +1,7 @@
 import { findStatusDefinition, getSkill, vec2, type Vec2 } from "@vibewars/game-core";
 import type { CombatMessage } from "@vibewars/game-session";
 
+import type { CombatParticles } from "./combat-particles.js";
 import { SKILL_SPRITE } from "./projectiles.js";
 import { impactTypeColour } from "./skill-colours.js";
 
@@ -12,7 +13,8 @@ import { impactTypeColour } from "./skill-colours.js";
  * has one, else what it did. A flying spell lands in a bigger warm
  * burst, and an attack skill strikes a gold star across the body's edge,
  * both thick, outlined and reaching past the target ring so they read
- * over it (#3292).
+ * over it (#3292). A flash on a body it hurt also throws sparks (#4659),
+ * twice as many for a critical hit.
  *
  * No Phaser here, so it can be tested in Node.
  */
@@ -26,7 +28,11 @@ export interface Impact {
   readonly shape: ImpactShape;
   readonly colour: number;
   readonly remainingSeconds: number;
+  /** The sparks it throws (#4659): none unless it hurt the body, more on a critical hit. */
+  readonly sparks: ImpactSparks;
 }
+
+export type ImpactSparks = "none" | "hit" | "critical";
 
 export const IMPACT_SECONDS = 0.3;
 /** Past this many at once, the oldest go. */
@@ -81,7 +87,11 @@ export function impactsFor(message: CombatMessage): readonly Impact[] {
     return [];
   }
   const effects = new Map<string, Set<"harm" | "condition" | "help">>();
+  const critical = new Set<string>();
   for (const event of message.events) {
+    if (event.kind === "damage" && event.critical) {
+      critical.add(event.targetId);
+    }
     const effect = effectOf(event);
     if (effect === undefined) {
       continue;
@@ -101,14 +111,21 @@ export function impactsFor(message: CombatMessage): readonly Impact[] {
         shape: "glow",
         colour: typeColour ?? HEAL_COLOUR,
         remainingSeconds: IMPACT_SECONDS,
+        sparks: "none",
       };
     }
+    const sparks: ImpactSparks = !seen.has("harm")
+      ? "none"
+      : critical.has(anchorId)
+        ? "critical"
+        : "hit";
     if (attack) {
       return {
         anchorId,
         shape: "star",
         colour: ATTACK_STAR_COLOUR,
         remainingSeconds: IMPACT_SECONDS,
+        sparks,
       };
     }
     if (flying) {
@@ -117,6 +134,7 @@ export function impactsFor(message: CombatMessage): readonly Impact[] {
         shape: "landing",
         colour: FLYING_SPELL_BURST_COLOUR,
         remainingSeconds: IMPACT_SECONDS,
+        sparks,
       };
     }
     const byEffect = seen.has("harm") ? DAMAGE_COLOUR : CONDITION_COLOUR;
@@ -125,6 +143,7 @@ export function impactsFor(message: CombatMessage): readonly Impact[] {
       shape: "burst",
       colour: typeColour ?? byEffect,
       remainingSeconds: IMPACT_SECONDS,
+      sparks,
     };
   });
 }
@@ -260,4 +279,34 @@ export function impactMarks(
     { kind: "tint", radius, alpha: GLOW_TINT_ALPHA * alpha },
     { kind: "ring", radius: ringRadius, alpha },
   ];
+}
+
+/** How many sparks a hit throws (#4659), drawn from this range; a critical hit throws twice as many. */
+export const IMPACT_SPARKS: readonly [number, number] = [6, 10];
+
+/**
+ * Throws `impact`'s sparks into `particles` off the edge of its body, of
+ * radius `radius` at `at` on `layer`, in its colour: how many is drawn
+ * from `seed`, so a seed throws the same sparks.
+ */
+export function emitImpactSparks(
+  particles: CombatParticles,
+  impact: Impact,
+  body: { readonly at: Vec2; readonly radius: number; readonly layer: number },
+  seed: number,
+): void {
+  if (impact.sparks === "none") {
+    return;
+  }
+  const [fewest, most] = IMPACT_SPARKS;
+  const count = fewest + (Math.abs(seed) % (most - fewest + 1));
+  particles.emit({
+    kind: "spark",
+    at: body.at,
+    radius: body.radius,
+    layer: body.layer,
+    colour: impact.colour,
+    count: impact.sparks === "critical" ? count * 2 : count,
+    seed,
+  });
 }

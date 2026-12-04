@@ -23,6 +23,7 @@ import {
 import { SPLASH_RULES } from "../ui/splash-fight.js";
 import { CREATURE_DRAWN_RADIUS } from "../render/creature-shape.js";
 import type { ArenaSnapshot } from "../render/arena-snapshot.js";
+import { IMPACT_SECONDS } from "../render/body-impacts.js";
 import { BENCH_SCENES, DIAGRAM_SCENES, type DiagramScene } from "./diagram-scenes.js";
 
 /** The scene `?scene=<id>` names, or undefined for none: an unknown id does nothing. */
@@ -225,20 +226,22 @@ async function mountMap(
  * `window.__sceneReady` when the frame is on screen. Local, no network;
  * the sim never steps. A bench scene draws on, and with `?discs` its
  * creatures stay discs, the bench's yardstick for their figures (#4171).
+ * With `?sparks`, a skill hurts one of its bodies every frame, every
+ * fourth a critical hit, in turn: a team fight's sparks at their busiest
+ * (#4659).
  */
 export async function showScene(parent: HTMLElement, scene: DiagramScene): Promise<void> {
-  const { viewport, snapshot } = await mountMap(
-    parent,
-    scene.map,
-    `scene-${scene.id}`,
-    sceneSetup(scene),
-  );
+  const setup = sceneSetup(scene);
+  const { viewport, snapshot } = await mountMap(parent, scene.map, `scene-${scene.id}`, setup);
   viewport.scene.setFixedMarkers(scene.markers);
   if (scene.altHeld === true) {
     viewport.scene.setHeldBelow(() => true);
   }
   const live = BENCH_SCENES.includes(scene);
-  viewport.scene.setCreatureFigures(!new URLSearchParams(window.location.search).has("discs"));
+  const query = new URLSearchParams(window.location.search);
+  viewport.scene.setCreatureFigures(!query.has("discs"));
+  const sparks = live && query.has("sparks");
+  let hits = 0;
   let framesSince = -1;
   viewport.onFrame(() => {
     if (framesSince >= 0) {
@@ -250,6 +253,18 @@ export async function showScene(parent: HTMLElement, scene: DiagramScene): Promi
       window.__sceneReady = true;
       if (!live) {
         viewport.hold();
+      }
+      if (sparks) {
+        hits += 1;
+        viewport.scene.addImpacts([
+          {
+            anchorId: `scene-${String(hits % setup.participants.length)}`,
+            shape: "burst",
+            colour: 0xff7b72,
+            remainingSeconds: IMPACT_SECONDS,
+            sparks: hits % 4 === 0 ? "critical" : "hit",
+          },
+        ]);
       }
       return;
     }
