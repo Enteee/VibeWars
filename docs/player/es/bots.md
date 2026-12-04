@@ -15,7 +15,9 @@ personaje a un bot.
 
 En la sala y en la Sala de equipo, un bot parece uno más. En la partida
 lleva la etiqueta **BOT** en su placa de nombre, el marco de objetivo, la
-ventana de grupo y el resumen de la partida.
+ventana de grupo y el resumen de la partida. En un móvil, la ventana de
+grupo quita la etiqueta y el comienzo del nombre que comparten los bots, así
+que cada bot se lee como su número y su build.
 
 Los bots duran una partida: al terminar, la sala vuelve a mostrar a sus
 personas, y los bots de la siguiente partida se crean de nuevo.

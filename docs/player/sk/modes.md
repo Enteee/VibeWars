@@ -135,9 +135,8 @@ hráči sú všetci mŕtvi pri najnižšej morálke. Po 28 minútach vyhráva t�
 ktorý spôsobil nepriateľskému Pánovi cechu najviac poškodenia; pri rovnosti
 prehrávajú oba, lebo remízy neexistujú.
 
-Výsledková tabuľa ukazuje zdravie každého Pána cechu, tvojho ako prvého, kto drží
-stojan a ako dlho do jeho posily, kedy svätyne najbližšie vrátia mŕtvych a v
-posledných 3 minútach poškodenie každého tímu voči nepriateľskému pánovi. Pod
+Výsledková tabuľa ukazuje zdravie každého Pána cechu, tvojho ako prvého, a
+čas. Pod
 ňou riadok menuje každého, kto nesie vlajku. Posila sa zobrazí ako
 „Posila morálky! +10 %“ alebo „Nepriateľská posila morálky“. Na kompase ♛
 označuje každého Pána cechu, ⚑ každú vlajku a ◎ stojan.
@@ -243,9 +242,7 @@ Mŕtvi zostávajú ležať, kým ich spojenec neoživí, a každá smrť stojí
 morálku. Vyhladením druhého tímu vyhráš okamžite. Po 8 minútach vyhráva tím
 s viac bodmi; rovnaký počet je remíza. Zabitia nedávajú body.
 
-Výsledková tabuľa ukazuje body, tvoje ako prvé, a potom oltár: `▲` a
-čas do ďalšieho bodu držiteľa, vo farbe držiteľa, alebo sivé
-`▲ —`, kým ho nikto nedrží.
+Výsledková tabuľa ukazuje body, tvoje ako prvé, a čas.
 
 Boti idú tiež po oltár: kým ho tvoj tím nedrží, ten najbližší k tvojmu
 Prízračnému hrdinovi ho vezme, pokiaľ si ho nechystáš vziať sám;
@@ -281,7 +278,7 @@ obrazovky na každú ukazuje šípka na okraji so značkou vlastníka a tým, ak
 ďaleko je obsadená.
 
 Každých 30 sekúnd získa každá svätyňa, ktorú tvoj tím vlastní, bod a oznámenie
-so zvukom ohlási, čo každá strana získala. Každých 60 sekúnd času zápasu vstanú mŕtvi tvojho tímu pri svätyni tvojej základne s plným zdravím a energiou, aj keď tam stojí nepriateľ, pokiaľ ich morálka nie je na minime. Výsledková tabuľa odpočítava čas do ďalšej vlny. Každá smrť stojí morálku a prízrak vstáva v tej istej vlne na svojom mieste.
+so zvukom ohlási, čo každá strana získala. Každých 60 sekúnd času zápasu vstanú mŕtvi tvojho tímu pri svätyni tvojej základne s plným zdravím a energiou, aj keď tam stojí nepriateľ, pokiaľ ich morálka nie je na minime. Každá smrť stojí morálku a prízrak vstáva v tej istej vlne na svojom mieste.
 Získaj **náskok 20 bodov** pred každým iným tímom a
 vyhráš okamžite. Vyhladenie zápas neukončí, ale tím, ktorého hráči všetci odišli, vypadáva. Po 8 minútach vyhráva tím s viac bodmi; pri rovnakých
 bodoch ten, ktorý drží viac svätýň, potom tím, ktorý bol naposledy v
@@ -356,16 +353,16 @@ Uložiť alebo Späť ťa vráti do lobby a uložením tvojho navrhnutého build
 navrhneš taký, aký je teraz. Esc zatvorí panel. Uvedené sú len tvoje tímové buildy tejto veľkosti a
 bez problémov; panel povie, koľko buildov iných veľkostí vynecháva. Každý môže
 hlasovať za jeden z návrhov svojej
-strany, aj za vlastný, alebo za **Náhodný prednastavený tím**, vždy poslednú
-kartu, aj keď nikto nič nenavrhol. Každý návrh je karta
+strany, aj za vlastný, alebo za kartu **Náhodný**, vždy poslednú,
+aj keď nikto nič nenavrhol. Každý návrh je karta
 ukazujúca každého člena s jeho zbraňami a schopnosťami a
 iniciály toho, kto zaň hlasoval: kliknutím na kartu hlasuješ, kliknutím na inú
 zmeníš hlas; hlas sa nedá vziať späť. Nič sa nenavrhuje za teba: menu len
 vytvára a upravuje tímové buildy. Nový návrh nahradí tvoj starý a
 hlasy zaň sa vynulujú. Vyhráva najviac hlasov. Pri rovnosti rozhoduje hlas
 kapitána: hostiteľ na strane hostiteľa, na druhej ten, kto sa pripojil
-najskôr. Inak sa jeden z rovnocenných vyberie náhodne. Ak vyhrá Náhodný
-prednastavený tím alebo strana nemá žiadneho hráča, hrá strana náhodný prednastavený tím svojej veľkosti, taký,
+najskôr. Inak sa jeden z rovnocenných vyberie náhodne. Ak vyhrá karta
+Náhodný alebo strana nemá žiadneho hráča, hrá strana náhodný prednastavený tím svojej veľkosti, taký,
 s akým ťa začína Tvorba tímov; strana s jedným hráčom hrá náhodný štartovací
 build. Družina vo fronte, ktorej tímový plán nie je prijatý (chýbajúce miesto,
 nepovolený build), tiež hrá náhodný prednastavený tím a dozvie sa to pri

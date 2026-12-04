@@ -275,12 +275,12 @@ async function matchShots(page, dir) {
   // Space: the nearest foe is targeted and attacked.
   await page.keyboard.press("Space");
   await sleep(1500);
-  await zoomTo(page, "Default", -120);
+  await zoomTo(page, "Near", -120);
   await page.screenshot({ path: path.join(dir, "readme-match.png") });
   await zoomTo(page, "Wide", 120);
-  // Wide is only a quarter wider than Default: drag the view (right
-  // button held) north-west of the fight, so the plinths and the walkway
-  // over the lower floor are in frame, and shoot it held.
+  // Wide is only a third wider than Near: drag the view (right button
+  // held) north-west of the fight, so the plinths and the walkway over
+  // the lower floor are in frame, and shoot it held.
   step = "map shot";
   await page.mouse.move(640, 360);
   await page.mouse.down({ button: "right" });
@@ -373,7 +373,7 @@ function assertNotVoid(png) {
  * the camera, which eases there, holds still.
  *
  * @param {import("@playwright/test").Page} page
- * @param {string} name a `data-zoom-step`: Close, Near, Default or Wide
+ * @param {string} name a `data-zoom-step`: Close, Near or Wide
  * @param {number} deltaY per notch: negative in, positive out
  */
 async function zoomTo(page, name, deltaY) {

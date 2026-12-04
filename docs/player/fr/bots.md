@@ -15,7 +15,9 @@ le Salon d'équipe laisse son personnage à un bot.
 
 Dans le salon et le Salon d'équipe, un bot ressemble à n'importe qui. En
 match, il porte l'étiquette **BOT** sur sa plaque de nom, le cadre de cible,
-la fenêtre de groupe et le résumé du match.
+la fenêtre de groupe et le résumé du match. Sur un téléphone, la fenêtre de
+groupe retire l'étiquette et le début de nom que partagent les bots, si bien
+que chaque bot se lit comme son numéro et son build.
 
 Les bots sont créés pour un seul match : une fois celui-ci fini, le salon
 liste de nouveau ses joueurs, et les bots du match suivant sont créés à neuf.

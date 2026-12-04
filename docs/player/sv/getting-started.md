@@ -170,7 +170,7 @@ erbjuder alla kartor, och dess värd väljer en ovanför lagen. Dina **lagbuilds
 du väljer ingen före lobbyn. I **Eget spel** öppnar lobbyn, när värden
 startar, [laglobbyn](modes.md#laglobby): föreslå en lagbuild där, klicka
 på ett kort, som visar varje medlems vapen och förmågor, för att rösta
-på en, eller rösta på **Slumpat förvalt lag**, och klicka sedan på en plats
+på en, eller rösta på kortet **Slump**, och klicka sedan på en plats
 för att ta en av dess karaktärer. Varje steg väntar tills alla spelare har
 gjort det.
 Platserna listar spelarna och deras yrken; en karaktärs namn syns i matchen.

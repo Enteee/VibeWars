@@ -14,7 +14,8 @@ rời đi trong lúc Sảnh Đội diễn ra sẽ để lại nhân vật của 
 
 Trong sảnh và Sảnh Đội, bot trông như bất kỳ ai khác. Trong trận, nó được gắn
 nhãn **BOT** trên bảng tên, khung mục tiêu, cửa sổ tổ đội và bảng tổng kết
-trận.
+trận. Trên điện thoại, cửa sổ tổ đội bỏ nhãn và phần đầu tên mà các bot dùng
+chung, nên mỗi bot chỉ hiện số và build của nó.
 
 Bot được tạo cho một trận: khi trận kết thúc, sảnh lại liệt kê người thật,
 và bot của trận kế tiếp được tạo mới.

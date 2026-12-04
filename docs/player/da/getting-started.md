@@ -171,7 +171,7 @@ tilbyder alle baner, og dets vært vælger en over holdene. Dine **Holdbuilds** 
 du vælger intet før lobbyen. På **Værtsspil** åbner lobbyen, når værten
 starter, [Holdlobbyen](modes.md#holdlobby): foreslå et Holdbuild der,
 klik på et kort, som viser hvert medlems våben og evner, for at stemme på
-et, eller stem på **Tilfældigt forvalgt hold**, og klik derefter på en plads
+et, eller stem på kortet **Tilfældig**, og klik derefter på en plads
 for at tage en af dets figurer. Hvert trin venter, til alle spillere har
 gjort det. Pladserne viser spillerne og deres klasser; en figurs navn vises
 i kampen.

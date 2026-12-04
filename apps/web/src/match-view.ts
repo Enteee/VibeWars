@@ -1317,14 +1317,27 @@ export async function startMatchView(
     if (latestMatch === undefined) {
       return;
     }
-    for (const event of message.events) {
-      captured?.push({
-        t: now(),
-        kind: event.kind,
-        skillId: message.skillId,
-        own: message.casterSessionId === viewed.selfSessionId,
-        layer: latestMatch.players.find((p) => p.sessionId === viewed.selfSessionId)?.layer ?? null,
-      });
+    if (captured !== undefined) {
+      const players = latestMatch.players;
+      const self = players.find((p) => p.sessionId === viewed.selfSessionId);
+      const caster = players.find((p) => p.sessionId === message.casterSessionId);
+      /** How far `other` stood from the local seat; `Infinity` when either is unknown. */
+      const from = (other: (typeof players)[number] | undefined): number =>
+        self === undefined || other === undefined
+          ? Number.POSITIVE_INFINITY
+          : Math.hypot(other.x - self.x, other.y - self.y);
+      for (const event of message.events) {
+        const target = players.find((p) => p.sessionId === event.targetId);
+        const range = Math.min(from(caster), from(target));
+        captured.push({
+          t: now(),
+          kind: event.kind,
+          skillId: message.skillId,
+          own: message.casterSessionId === viewed.selfSessionId,
+          layer: self?.layer ?? null,
+          range: Number.isFinite(range) ? range : null,
+        });
+      }
     }
     if (viewport !== undefined) {
       showCombatFeedback(viewport.scene, message, latestMatch, structure.ground);
@@ -1584,7 +1597,7 @@ export async function startMatchView(
         latestArena.breakables,
         match,
       );
-      updateFollowed(hud, viewed.selfSessionId, followed, match);
+      updateFollowed(hud, followed, match);
       return;
     }
     const target = match.players.find((p) => p.sessionId === self?.targetSessionId);
@@ -1776,7 +1789,6 @@ export async function startMatchView(
       hud.root.remove();
       hud.slotTips.dispose();
       hud.effects.dispose();
-      hud.targetEffects.dispose();
       setToastHost(null);
       hud.top.remove();
       hud.end.remove();

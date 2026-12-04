@@ -11,7 +11,6 @@ import type {
 import {
   GATE_PLATE_REACH_UNITS,
   getSkill,
-  isStatusId,
   isWeaponId,
   zoneOffsetAt,
   zonePhaseAt,
@@ -19,7 +18,6 @@ import {
   pointInPolygon,
   TELEPORT_COOLDOWN_SECONDS,
   type CreatureLook,
-  type StatusId,
   type Vec2,
 } from "@vibewars/game-core";
 
@@ -179,7 +177,6 @@ import {
   projectileTeamFrame,
   SHOT_GLOW_FRAME,
   skillTypeFrame,
-  statusFrame,
   type AtlasMap,
 } from "./arena-atlas.js";
 import {
@@ -203,7 +200,6 @@ import {
 } from "./projectiles.js";
 import { NO_COVER, frameClock, snapView, type CameraView, type Cover } from "./camera-rig.js";
 import { edgeMarkers, type EdgeMarker, type EdgeShrine, type EdgeThing } from "./edge-markers.js";
-import { shownStatuses, statusRowLayout } from "./status-icons.js";
 import {
   decayWalkMarker,
   walkMarkerAlpha,
@@ -1407,13 +1403,7 @@ export class ArenaScene extends Phaser.Scene {
    */
   private readonly endedShots = new Set<number>();
   private floatingTextObjects = new Map<number, Phaser.GameObjects.Text>();
-  /**
-   * Status icons per actor id, reused frame to frame: hidden when not
-   * needed, created only when an actor shows more than it ever has.
-   */
-  private statusIcons = new Map<string, Phaser.GameObjects.Image[]>();
-  private statusOverflow = new Map<string, Phaser.GameObjects.Text>();
-  /** One name label per actor id, reused frame to frame like the icons. */
+  /** One name label per actor id, reused frame to frame. */
   private nameLabels = new Map<string, Phaser.GameObjects.Text>();
   /** Each shown name tag's box, from the last frame (#2738). */
   private readonly nameBoxes = new Map<string, Rect>();
@@ -1495,8 +1485,6 @@ export class ArenaScene extends Phaser.Scene {
   private heldDraws: HeldDraw[] = [];
   /** The casting skill's type badge by each cast bar, one pooled image per actor (#1125). */
   private castBadges = new Map<string, Phaser.GameObjects.Image>();
-  /** Status ids the server sent that this client has no icon for. */
-  private readonly unknownStatuses = new Set<string>();
   /** Each attacker's swing, which its weapon mark plays (#558), by actor id. */
   private readonly attackClocks = new Map<string, AttackClock>();
   /** The scene clock at the last frame, seconds, which the match clock runs on from. */
@@ -2109,7 +2097,6 @@ export class ArenaScene extends Phaser.Scene {
     this.updateBodyGlyphs();
     this.updateCastBadges();
     this.updateProjectiles(time / 1000);
-    this.updateStatusIcons();
     this.updateNameLabels();
     this.updateFloatingTexts(dt);
     this.updateEdgeMarkers();
@@ -4584,68 +4571,6 @@ export class ArenaScene extends Phaser.Scene {
     }
   }
 
-  /** One icon per status under every living actor; none under the dead. */
-  private updateStatusIcons(): void {
-    const seen = new Set<string>();
-    for (const actor of this.drawnActors) {
-      seen.add(actor.id);
-      const statuses = actor.dead
-        ? []
-        : shownStatuses(this.knownStatuses(actor.statuses), actor.creatureLook !== undefined);
-      const row = statusRowLayout(
-        statuses.length,
-        actor.position.x,
-        actor.position.y,
-        actor.radius,
-      );
-
-      const pool = this.statusIcons.get(actor.id) ?? [];
-      this.statusIcons.set(actor.id, pool);
-      row.icons.forEach((position, index) => {
-        const frame = statusFrame(statuses[index] ?? "");
-        let image = pool[index];
-        if (image === undefined) {
-          image = this.add.image(position.x, position.y, ATLAS, frame).setDepth(OVERLAY_DEPTH);
-          pool.push(image);
-        }
-        image.setFrame(frame).setPosition(position.x, position.y).setVisible(true);
-      });
-      for (const unused of pool.slice(row.icons.length)) {
-        unused.setVisible(false);
-      }
-
-      let more = this.statusOverflow.get(actor.id);
-      if (row.overflow === undefined) {
-        more?.setVisible(false);
-        continue;
-      }
-      if (more === undefined) {
-        more = this.add
-          .text(0, 0, "", { fontSize: "11px", fontFamily: "ui-monospace, monospace", color: INK })
-          .setOrigin(0.5, 0.5)
-          .setDepth(OVERLAY_DEPTH);
-        this.statusOverflow.set(actor.id, more);
-      }
-      screenSized(more, this.cameras.main.zoom);
-      more
-        .setText(`+${String(row.overflow.count)}`)
-        .setPosition(row.overflow.position.x, row.overflow.position.y)
-        .setVisible(true);
-    }
-
-    // An actor that left takes its icons with it.
-    for (const [id, pool] of this.statusIcons) {
-      if (!seen.has(id)) {
-        for (const image of pool) {
-          image.destroy();
-        }
-        this.statusIcons.delete(id);
-        this.statusOverflow.get(id)?.destroy();
-        this.statusOverflow.delete(id);
-      }
-    }
-  }
-
   /**
    * Names above the bars (#53), shown only where `nameShown` says (#253):
    * your target, the body under the cursor, everyone while the names key is held.
@@ -5477,24 +5402,6 @@ export class ArenaScene extends Phaser.Scene {
         this.castBadges.delete(id);
       }
     }
-  }
-
-  /**
-   * The statuses there is an icon for. A wire string this client does not
-   * know (a newer server, say) is skipped and reported once, never thrown
-   * on: the render loop must keep running.
-   */
-  private knownStatuses(ids: readonly string[]): StatusId[] {
-    const known: StatusId[] = [];
-    for (const id of ids) {
-      if (isStatusId(id)) {
-        known.push(id);
-      } else if (!this.unknownStatuses.has(id)) {
-        this.unknownStatuses.add(id);
-        console.warn(`[arena] no icon for status "${id}"; not drawing it`);
-      }
-    }
-    return known;
   }
 
   private drawHealthBar(g: Phaser.GameObjects.Graphics, actor: RenderableActor): void {

@@ -67,6 +67,7 @@ describe("teleporterSpot (#3222)", () => {
   it.each([
     { width: 1280, height: 720 },
     { width: 412, height: 915 },
+    { width: 390, height: 844 },
   ])("leaves room between near and far at the default zoom on $width×$height", (viewport) => {
     const { near, far } = teleporterReach(viewport);
     expect(near).toBeLessThan(far);

@@ -133,9 +133,7 @@ chết khi sĩ khí ở mức thấp nhất cũng vậy. Sau 28 phút, đội g�
 thương nhất lên Lãnh chúa Bang của địch sẽ thắng; hòa ở đó là thua cho cả
 hai, vì không có hòa.
 
-Bảng điểm hiển thị máu của mỗi Lãnh chúa Bang, của bạn trước, ai giữ bệ và
-còn bao lâu tới lần tăng sĩ khí của họ, khi nào đền đưa người chết trở lại
-lần tới, và, trong 3 phút cuối, sát thương của mỗi đội lên lãnh chúa địch.
+Bảng điểm hiển thị máu của mỗi Lãnh chúa Bang, của bạn trước, và đồng hồ.
 Bên dưới, một dòng ghi tên ai đang mang cờ. Lần tăng sĩ khí hiện lên thành
 "Tăng sĩ khí! +10%", hoặc "Địch tăng sĩ khí". Trên la bàn, ♛ đánh dấu mỗi
 Lãnh chúa Bang, ⚑ mỗi lá cờ và ◎ bệ cờ.
@@ -237,9 +235,7 @@ Người chết nằm yên cho đến khi một đồng minh hồi sinh họ, v�
 sĩ khí. Quét sạch đội kia để thắng ngay lập tức. Sau 8 phút, đội nhiều điểm
 hơn thắng; bằng điểm là hòa. Hạ gục không ghi điểm nào.
 
-Bảng điểm hiển thị điểm số, của bạn trước, rồi tế đàn: `▲` và thời gian tới
-điểm kế tiếp của đội giữ, theo màu của đội giữ, hoặc `▲ —` màu xám khi không
-ai giữ.
+Bảng điểm hiển thị điểm số, của bạn trước, và đồng hồ.
 
 Bot cũng nhắm tới tế đàn: khi đội bạn không giữ nó, bot gần Anh hùng Ma của
 bạn nhất sẽ dẫn nó đi, trừ khi bạn sắp tự làm việc đó; bot hồi máu hoặc bot
@@ -275,8 +271,8 @@ chiếm được.
 Mỗi 30 giây, mỗi đền đội bạn sở hữu ghi một điểm, và một thông báo cùng âm
 thanh cho biết mỗi bên ghi được bao nhiêu. Mỗi 60 giây theo đồng hồ trận,
 người chết của đội bạn sống lại ở đền căn cứ của bạn với đầy Máu và Năng
-lượng, kể cả khi có địch đứng đó, trừ khi sĩ khí của họ ở mức đáy. Bảng điểm
-đếm ngược tới đợt kế tiếp. Mỗi lần chết tốn sĩ khí, và con ma sống lại cùng
+lượng, kể cả khi có địch đứng đó, trừ khi sĩ khí của họ ở mức đáy.
+Mỗi lần chết tốn sĩ khí, và con ma sống lại cùng
 đợt đó, ở chỗ riêng của nó. **Dẫn trước mọi đội khác 20 điểm** để thắng ngay
 lập tức. Bị quét sạch không kết thúc trận, nhưng đội có mọi người chơi đều đã
 rời đi sẽ bị loại. Sau 8 phút, đội nhiều điểm hơn thắng; nếu bằng điểm, đội
@@ -350,8 +346,8 @@ trong Tạo Đội trong khi bạn vẫn giữ chỗ của mình: Lưu hoặc Qu
 về sảnh, và lưu build bạn đã đề xuất sẽ đề xuất lại nó như hiện tại. Esc đóng
 ngăn kéo. Chỉ Build đội của bạn có cỡ đó và không có vấn đề mới được liệt kê; ngăn
 kéo cho biết nó bỏ qua bao nhiêu build cỡ khác. Ai cũng có thể bầu cho một
-trong các đề xuất của bên mình, kể cả đề xuất của chính mình, hoặc cho **Đội có sẵn ngẫu nhiên**, luôn là
-thẻ cuối cùng, kể cả khi không ai đề xuất. Mỗi đề xuất là
+trong các đề xuất của bên mình, kể cả đề xuất của chính mình, hoặc cho thẻ **Random**, luôn nằm
+cuối cùng, kể cả khi không ai đề xuất. Mỗi đề xuất là
 một thẻ hiển thị từng thành viên cầm vũ khí của mình, cùng kỹ năng, và chữ
 cái đầu tên của những người đã bầu cho nó: nhấn vào một thẻ để bầu, hoặc thẻ
 khác để đổi phiếu; phiếu không thể rút lại. Không có gì được đề xuất thay
@@ -359,7 +355,7 @@ bạn: menu chỉ tạo và sửa Build đội. Đề xuất mới thay thế đ
 và số phiếu của nó trở về không. Nhiều phiếu nhất sẽ thắng. Nếu hòa, phiếu
 của đội trưởng quyết định: chủ phòng ở bên của chủ phòng, người vào sớm nhất
 ở bên kia. Nếu không, một trong các đề xuất hòa được chọn ngẫu nhiên.
-Nếu Đội có sẵn ngẫu nhiên thắng, hoặc bên đó không có người chơi, bên đó chơi một đội có sẵn ngẫu nhiên đúng cỡ, loại đội mà
+Nếu thẻ Random thắng, hoặc bên đó không có người chơi, bên đó chơi một đội có sẵn ngẫu nhiên đúng cỡ, loại đội mà
 Tạo Đội cho bạn lúc đầu; bên chỉ có một người chơi một build khởi đầu ngẫu
 nhiên. Tổ đội xếp hàng có kế hoạch đội không được chấp nhận (thiếu một chỗ,
 một build không hợp lệ) cũng chơi một đội có sẵn ngẫu nhiên, và được báo khi

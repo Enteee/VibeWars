@@ -136,10 +136,8 @@ spelers dood zijn op de laagste moraal. Na 28 minuten wint het team dat de meest
 schade aan de vijandelijke Gildeheer heeft gedaan; bij gelijke stand verliezen
 beide, want gelijkspel bestaat niet.
 
-Het scorebord toont de gezondheid van elke Gildeheer, de jouwe eerst, wie de
-standaard houdt en hoe lang tot hun boost, wanneer de schrijnen de doden weer
-terugbrengen, en, in de laatste 3 minuten, de schade van elk team aan de
-vijandelijke heer. Daaronder noemt een regel wie een vlag draagt. Een boost
+Het scorebord toont de gezondheid van elke Gildeheer, de jouwe eerst, en de
+klok. Daaronder noemt een regel wie een vlag draagt. Een boost
 verschijnt als "Moraalboost! +10%", of "Moraalboost vijand". Op het kompas markeert
 ♛ elke Gildeheer, ⚑ elke vlag en ◎ de standaard.
 
@@ -242,9 +240,7 @@ De doden blijven liggen tot een bondgenoot ze reanimeert, en elke dood kost mora
 Veeg het andere team weg om meteen te winnen. Na 8 minuten wint het team met meer
 punten; gelijke punten is gelijkspel. Kills leveren niets op.
 
-Het scorebord toont de punten, de jouwe eerst, dan het altaar: `▲` en de tijd tot
-het volgende punt van de houder, in de kleur van de houder, of een grijze `▲ —`
-zolang niemand het houdt.
+Het scorebord toont de punten, de jouwe eerst, en de klok.
 
 Bots gaan ook voor het altaar: zolang je team het niet houdt, pakt degene die het
 dichtst bij je Spookheld is hem op, tenzij je het zelf bijna doet; een healer of een
@@ -278,7 +274,7 @@ beeld wijst een pijl aan de rand naar elk, met het teken van de eigenaar en hoe 
 het is ingenomen.
 
 Elke 30 seconden scoort elk schrijn van je team een punt, en een melding en een geluid
-kondigen aan wat elke kant scoorde. Elke 60 seconden matchklok herrijzen de doden van je team bij het schrijn van je basis met volle Gezondheid en Energie, ook als er een vijand staat, tenzij hun moraal op de bodem zit. Het scorebord telt af naar de volgende golf. Elke dood kost moraal, en een geest herrijst op dezelfde golf, op zijn eigen plek.
+kondigen aan wat elke kant scoorde. Elke 60 seconden matchklok herrijzen de doden van je team bij het schrijn van je basis met volle Gezondheid en Energie, ook als er een vijand staat, tenzij hun moraal op de bodem zit. Elke dood kost moraal, en een geest herrijst op dezelfde golf, op zijn eigen plek.
 Haal **20 punten voorsprong** op elk ander team om meteen te winnen. Een wipe beëindigt de match niet, maar een team waarvan alle spelers vertrokken zijn, ligt eruit. Na 8 minuten wint het team met meer punten; bij gelijke punten het team met meer schrijnen, dan het team dat het laatst alleen voorstond, en als dat nooit is gebeurd, is het gelijkspel. Kills leveren niets op.
 
 Elk schrijn is een stenen sokkel met een kristallen vat, in een ring op de grond die
@@ -315,7 +311,7 @@ Elke fase eindigt zodra iedereen in de Teamlobby klaar is, hoe lang dat ook duur
 
 ![Na Deelnemen: je zit als host in je team, nog niet klaar](../img/team-arena-2.png)
 
-**Stemmen.** Iedereen aan een kant mag een Teambuild van precies de grootte van die kant voorstellen, één voorstel per persoon. Je Teambuilds openen via de tab **Jouw Teambuilds** rechts: zoek ze op naam, en klik er een aan om hem voor te stellen, of nog eens op je voorgestelde om hem in te trekken. **Bewerken**, naast elk, opent hem in Teambouwer terwijl je je stoel houdt: Opslaan of Terug brengt je terug naar de lobby, en je voorgestelde build opslaan stelt hem opnieuw voor zoals hij nu is. Esc sluit de lade. Alleen je Teambuilds van die grootte en zonder problemen worden getoond; de lade zegt hoeveel van andere groottes hij weglaat. Iedereen mag stemmen op een van de voorstellen van zijn kant, ook op zijn eigen, of op **Willekeurig presetteam**, altijd de laatste kaart, ook als niemand iets voorstelde. Elk voorstel is een kaart die elk lid toont met zijn wapens, met zijn skills, en de initialen van wie erop stemde: klik op een kaart om te stemmen, of op een andere om je stem te wijzigen; een stem kan niet teruggenomen worden. Er wordt niets voor je voorgesteld: het menu maakt en bewerkt alleen Teambuilds. Een nieuw voorstel vervangt je oude, en de stemmen daarop gaan terug naar nul. De meeste stemmen wint. Bij gelijke stand beslist de stem van de aanvoerder: de host aan de kant van de host, de eerste die binnenkwam aan de andere. Anders wordt een van de gelijken willekeurig gekozen. Wint Willekeurig presetteam, of heeft de kant geen speler, dan speelt de kant een willekeurig kant-en-klaar team van zijn grootte, het soort waarmee Teambouwer je laat beginnen; een kant van één speelt een willekeurige startbuild. Een groep in de wachtrij waarvan het teamplan niet geaccepteerd wordt (een ontbrekende stoel, een illegale build) speelt ook een willekeurig kant-en-klaar team, en hoort dat als de match begint. Elke kant rolt zijn eigen, dus beide kunnen hetzelfde spelen. Geen van beide kanten ziet de voorstellen, stemmen of keuze van de ander.
+**Stemmen.** Iedereen aan een kant mag een Teambuild van precies de grootte van die kant voorstellen, één voorstel per persoon. Je Teambuilds openen via de tab **Jouw Teambuilds** rechts: zoek ze op naam, en klik er een aan om hem voor te stellen, of nog eens op je voorgestelde om hem in te trekken. **Bewerken**, naast elk, opent hem in Teambouwer terwijl je je stoel houdt: Opslaan of Terug brengt je terug naar de lobby, en je voorgestelde build opslaan stelt hem opnieuw voor zoals hij nu is. Esc sluit de lade. Alleen je Teambuilds van die grootte en zonder problemen worden getoond; de lade zegt hoeveel van andere groottes hij weglaat. Iedereen mag stemmen op een van de voorstellen van zijn kant, ook op zijn eigen, of op de kaart **Random**, altijd de laatste, ook als niemand iets voorstelde. Elk voorstel is een kaart die elk lid toont met zijn wapens, met zijn skills, en de initialen van wie erop stemde: klik op een kaart om te stemmen, of op een andere om je stem te wijzigen; een stem kan niet teruggenomen worden. Er wordt niets voor je voorgesteld: het menu maakt en bewerkt alleen Teambuilds. Een nieuw voorstel vervangt je oude, en de stemmen daarop gaan terug naar nul. De meeste stemmen wint. Bij gelijke stand beslist de stem van de aanvoerder: de host aan de kant van de host, de eerste die binnenkwam aan de andere. Anders wordt een van de gelijken willekeurig gekozen. Wint de kaart Random, of heeft de kant geen speler, dan speelt de kant een willekeurig kant-en-klaar team van zijn grootte, het soort waarmee Teambouwer je laat beginnen; een kant van één speelt een willekeurige startbuild. Een groep in de wachtrij waarvan het teamplan niet geaccepteerd wordt (een ontbrekende stoel, een illegale build) speelt ook een willekeurig kant-en-klaar team, en hoort dat als de match begint. Elke kant rolt zijn eigen, dus beide kunnen hetzelfde spelen. Geen van beide kanten ziet de voorstellen, stemmen of keuze van de ander.
 
 **Claimen.** De personages van de gekozen build zijn stoelen, elk het personage met zijn wapens boven zijn skills: klik op een vrije stoel om hem te nemen, of op een andere vrije om te verhuizen, wie het eerst komt, het eerst maalt, één per persoon. Het claimen wacht tot elke speler een stoel heeft, en bots spelen de rest, onder de naam van hun personage. Dan begint de match, of gaat een groep in de wachtrij.
 

@@ -164,7 +164,7 @@ Gildenschlacht. **Gehostetes Spiel** bietet jede Karte, und sein Host wählt ein
 im **Team-Editor**, und du wählst keinen vor der Lobby. Bei **Gehostetes Spiel** öffnet die
 Lobby beim Start des Hosts die [Team-Lobby](modes.md#team-lobby): Schlage dort einen
 Team-Build vor, klick auf eine Karte, die die Waffen und Skills jedes Mitglieds zeigt, um
-für einen zu stimmen, oder stimm für **Zufälliges vorgefertigtes Team**, und klick dann auf
+für einen zu stimmen, oder stimm für die Karte **Zufall**, und klick dann auf
 einen Platz, um einen seiner Charaktere zu nehmen. Jeder Schritt wartet, bis alle Spieler
 ihn erledigt haben.
 Die Plätze zeigen die Spieler und ihre Klassen; der Name eines Charakters erscheint im Match.

@@ -175,7 +175,7 @@ Oluşturucu**'dadır ve lobiden önce hiçbirini seçmezsin. **Özel Oyun**'da
 kurucu başlatınca lobi [Takım Lobisi](modes.md#takım-lobisi)'ni açar:
 orada bir Takım Dizilimi öner, birine oy vermek için her üyenin
 silahlarını ve becerilerini gösteren bir karta tıkla ya da
-**Rastgele hazır takım**'a oy ver, sonra karakterlerinden birini almak
+**Rastgele** kartına oy ver, sonra karakterlerinden birini almak
 için bir yere tıkla. Her adım, her oyuncu onu yapana kadar bekler. Yerler oyuncuları ve
 mesleklerini listeler; maçta karakterin adı görünür.
 

@@ -132,9 +132,7 @@ jucători sunt toți morți la moralul minim. După 28 de minute câștigă echi
 făcut cele mai multe daune Lordului breslei inamice; o egalitate este înfrângere
 pentru ambele, fiindcă nu există remize.
 
-Tabela de scor arată viața fiecărui Lord al breslei, a ta prima, cine ține suportul și
-cât mai e până la impulsul lui, când vor readuce următoarea dată sanctuarele morții și,
-în ultimele 3 minute, daunele fiecărei echipe la lordul inamic. Sub ea, un rând numește
+Tabela de scor arată viața fiecărui Lord al breslei, a ta prima, și ceasul. Sub ea, un rând numește
 pe oricine poartă un steag. Un impuls apare ca „Impuls de moral! +10%” sau „Impuls de
 moral inamic”. Pe busolă, ♛ marchează fiecare Lord al breslei, ⚑ fiecare steag și ◎
 suportul.
@@ -233,9 +231,7 @@ Morții rămân la pământ până când un aliat îi învie, iar fiecare moarte
 Elimină toată cealaltă echipă ca să câștigi imediat. După 8 minute câștigă echipa cu
 mai multe puncte; la egalitate de puncte e remiză. Uciderile nu aduc puncte.
 
-Tabela de scor arată punctele, ale tale primele, apoi altarul: `▲` și timpul până la
-următorul punct al deținătorului, în culoarea lui, sau un `▲ —` gri cât timp nu îl
-deține nimeni.
+Tabela de scor arată punctele, ale tale primele, și ceasul.
 
 Și boții merg după altar: cât timp echipa ta nu îl deține, cel mai apropiat de Eroul
 tău Fantomatic îl ia, dacă nu ești tu pe punctul de a-l lua; un vindecător sau un bot
@@ -271,7 +267,7 @@ La fiecare 30 de secunde, fiecare sanctuar deținut de echipa ta marchează un p
 un mesaj și un sunet anunță ce a marcat fiecare parte. La fiecare 60 de secunde de pe
 ceasul meciului, morții echipei tale se ridică la sanctuarul bazei tale cu Viața și
 Energia pline, chiar dacă stă un inamic acolo, cu excepția cazului în care moralul lor
-e la minim. Tabela de scor numără până la următorul val. Fiecare moarte costă moral, iar
+e la minim. Fiecare moarte costă moral, iar
 o fantomă se ridică la același val, în locul ei. Ajungi la **20 de puncte avans** față
 de orice altă echipă ca să câștigi imediat. O eliminare nu încheie meciul, dar o echipă
 ai cărei jucători au plecat toți iese din joc. După 8 minute câștigă echipa cu mai multe
@@ -347,7 +343,7 @@ din nou pe cel propus de tine ca să-l retragi. **Editează**, lângă fiecare, 
 închide sertarul. Sunt
 listate doar Buildurile tale de echipă de acea mărime și fără probleme; sertarul spune
 câte de alte mărimi lasă deoparte. Oricine poate vota una dintre propunerile părții lui,
-inclusiv pe a sa, sau **Echipă presetată aleatorie**, mereu ultima carte, chiar și când
+inclusiv pe a sa, sau cartea **Aleator**, mereu ultima, chiar și când
 nu a propus nimeni nimic. Fiecare propunere este o carte care arată fiecare membru cu armele în
 mâini, cu abilitățile lui, și inițialele celor care au votat-o: dă clic pe o carte ca să
 votezi sau pe alta ca să-ți schimbi votul; un vot nu poate fi retras. Nu se propune nimic
@@ -355,7 +351,7 @@ votezi sau pe alta ca să-ți schimbi votul; un vot nu poate fi retras. Nu se pr
 înlocuiește pe cea veche, iar voturile pentru ea revin la zero. Câștigă cele mai multe
 voturi. La egalitate decide votul căpitanului: gazda în partea gazdei, primul intrat în
 cealaltă. Altfel, se alege la întâmplare una dintre cele la egalitate. Dacă câștigă
-Echipă presetată aleatorie sau partea nu are niciun jucător, partea joacă o echipă presetată aleatorie de mărimea ei, de felul celei cu care te face
+cartea Aleator sau partea nu are niciun jucător, partea joacă o echipă presetată aleatorie de mărimea ei, de felul celei cu care te face
 să începi Constructor de echipe; o parte de una singură joacă un build de început
 aleatoriu. Un grup de la coadă al cărui plan de echipă nu e acceptat (un loc lipsă, un
 build ilegal) joacă și el o echipă presetată aleatorie, iar i se spune asta când începe

@@ -6,6 +6,8 @@
 
 你的条上的箭头是 **pip**：每一个都代表生命或能量每秒一点一点地恢复或流失。![Bleeding](../../../apps/web/public/icons/status/bleeding.svg) **Bleeding**、![Burning](../../../apps/web/public/icons/status/burning.svg) **Burning** 和 ![Poison](../../../apps/web/public/icons/status/poison.svg) **Poison** 会使生命流失；Regeneration 和治疗法术会增加生命。脱离战斗 5 秒后，你的生命会开始自行恢复，脱离战斗越久恢复越快。
 
+你的生命条在能量条左边，只有你的条显示数字。队伍窗口和目标框里的其他条只显示填充、条内的职业和名字，以及右端的标记：受附魔时是向上的黄色三角，受诅咒时是向下的紫色三角，受状态影响时是向下的棕色三角，受武器法术时是金色的剑。
+
 ## 肾上腺素
 
 ![Warrior](../../../apps/web/public/icons/profession/warrior.svg) **Warrior**、![Paragon](../../../apps/web/public/icons/profession/paragon.svg) **Paragon** 和其他职业有一些消耗 **肾上腺素** 而非能量的技能。每个这样的技能都独立充能：你每命中一次武器攻击，就会给它们每一个增加一格，受到一次重击也是如此。使用其中一个会将其清空，并从其他技能各扣除一格。脱离战斗 25 秒后，它们都会清空。

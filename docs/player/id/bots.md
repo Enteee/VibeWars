@@ -15,7 +15,9 @@ karakternya kepada bot.
 
 Di lobi dan di Lobi Tim, bot terlihat seperti pemain lain. Di dalam
 laga, bot diberi tag **BOT** di papan namanya, bingkai target, jendela
-party dan ringkasan laga.
+party dan ringkasan laga. Di ponsel, jendela party membuang tag dan awal
+nama yang sama pada semua bot, jadi setiap bot terbaca sebagai nomor dan
+build-nya.
 
 Bot dibuat untuk satu laga: begitu laga selesai, lobi kembali menampilkan
 orang-orangnya, dan bot untuk laga berikutnya dibuat dari awal.

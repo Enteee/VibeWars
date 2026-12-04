@@ -140,10 +140,8 @@ Lonca Lordu ölen takım hemen kaybeder; tüm oyuncuları en düşük moralde
 hasarı veren takım kazanır; orada eşitlik iki taraf için de yenilgidir,
 çünkü beraberlik yoktur.
 
-Skor tablosu her Lonca Lordu'nun canını, seninki önce, direği kimin
-tuttuğunu ve artışlarına ne kadar kaldığını, tapınakların ölüleri bir
-dahaki sefere ne zaman geri getireceğini ve son 3 dakikada her takımın
-düşman lorda verdiği hasarı gösterir. Altında bir satır bayrak taşıyan
+Skor tablosu her Lonca Lordu'nun canını, seninki önce, ve saati
+gösterir. Altında bir satır bayrak taşıyan
 kişinin adını verir. Bir artış "Moral Artışı! +%10" ya da "Düşmana Moral
 Artışı" olarak belirir. Pusulada ♛ her Lonca Lordu'nu, ⚑ her bayrağı, ◎
 da direği işaretler.
@@ -251,9 +249,7 @@ moral kaybettirir. Hemen kazanmak için diğer takımı sil süpür. 8 dakika
 sonra daha çok puanı olan takım kazanır; eşit puan beraberliktir.
 Leşler puan getirmez.
 
-Skor tablosu puanları, seninki önce, sonra sunağı gösterir: tutanın
-renginde `▲` ve tutanın bir sonraki puanına kalan süre, ya da kimse
-tutmuyorken gri bir `▲ —`.
+Skor tablosu puanları, seninki önce, ve saati gösterir.
 
 Botlar da sunağa gider: takımın onu tutmuyorken, sen almak üzere
 değilsen Hayalet Kahramanına en yakın olan onu alır; bir şifacı ya da
@@ -293,7 +289,7 @@ Her 30 saniyede takımının sahip olduğu her tapınak bir puan getirir ve
 bir bildirim ile bir ses her tarafın ne kadar puan aldığını duyurur.
 Maç saatinin her 60 saniyesinde takımının ölüleri, moralleri en dipte
 değilse, orada bir düşman dursa bile, üssünün tapınağında tam Can ve
-Enerjiyle dirilir. Skor tablosu bir sonraki dalgaya geri sayar. Her ölüm
+Enerjiyle dirilir. Her ölüm
 moral kaybettirir ve bir hayalet de aynı dalgada, kendi yerinde dirilir.
 Hemen kazanmak için diğer her takımın **20 puan önüne** geç. Bir silinme
 maçı bitirmez, ama tüm oyuncuları ayrılmış bir takım oyun dışı kalır.
@@ -375,8 +371,8 @@ Kaydet veya Geri seni lobiye döndürür, önerdiğin dizilimi kaydetmek de
 onu şimdiki hâliyle yeniden önerir. Esc çekmeceyi kapatır. Yalnızca o boyuttaki ve sorunsuz
 Takım Dizilimlerin listelenir; çekmece diğer boyutlardan kaçını dışarıda
 bıraktığını söyler. Herkes kendi tarafının önerilerinden birine, kendi
-önerisi dahil, ya da kimse önermemiş olsa bile hep son kart olan
-**Rastgele hazır takım**'a oy verebilir. Her öneri, her üyeyi silahlarını tutarken,
+önerisi dahil, ya da kimse önermemiş olsa bile hep sonda olan
+**Rastgele** kartına oy verebilir. Her öneri, her üyeyi silahlarını tutarken,
 becerileriyle birlikte ve ona oy verenlerin baş harfleriyle gösteren bir
 karttır: oy vermek için bir karta, oyunu değiştirmek için başka birine
 tıkla; oy geri alınamaz. Senin için hiçbir şey önerilmez: menü yalnızca
@@ -384,7 +380,7 @@ Takım Dizilimleri yapar ve düzenler. Yeni bir öneri eskisinin yerini
 alır ve ona verilen oylar sıfırlanır. En çok oy kazanır. Eşitlikte
 kaptanın oyu belirler: kurucunun tarafında kurucu, diğer tarafta en
 erken katılan. Aksi hâlde eşit olanlardan biri rastgele seçilir.
-Rastgele hazır takım kazanırsa ya da tarafta hiç oyuncu yoksa taraf, Takım Oluşturucu'nun seni başlattığı türden, kendi
+Rastgele kartı kazanırsa ya da tarafta hiç oyuncu yoksa taraf, Takım Oluşturucu'nun seni başlattığı türden, kendi
 boyutunda rastgele hazır bir takım oynar; tek kişilik bir taraf rastgele
 bir başlangıç dizilimi oynar. Takım planı kabul edilmeyen (bir yer eksik,
 geçersiz bir dizilim) sıradaki bir grup da rastgele hazır bir takım

@@ -170,7 +170,7 @@ Capture Points-maps, en **GvG** die van de Guild Battle. **Gehost spel** biedt
 elke map, en de host ervan kiest er een boven de teams. Je **Teambuilds** staan alleen op **Teambouwer**, en je kiest er geen
 voor de lobby. Als de host bij **Gehost spel** start, opent de lobby de
 [Teamlobby](modes.md#teamlobby): stel daar een Teambuild voor, klik op een
-kaart, die de wapens en skills van elk lid toont, om erop te stemmen, of stem op **Willekeurig presetteam**, en klik
+kaart, die de wapens en skills van elk lid toont, om erop te stemmen, of stem op de kaart **Random**, en klik
 dan op een stoel om een van de personages te nemen. Elke stap wacht tot
 elke speler hem gedaan heeft. Stoelen tonen de spelers en
 hun klassen; de naam van een personage staat in de match.

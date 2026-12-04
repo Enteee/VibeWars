@@ -15,6 +15,8 @@ pulih, atau terkuras, sedikit setiap detik. ![Bleeding](../../../apps/web/public
 di luar pertarungan, Darah-mu mulai pulih sendiri, makin cepat
 makin lama kamu berada di luar pertarungan.
 
+Bilah Kesehatanmu ada di kiri bilah Energimu, dan hanya milikmu yang menampilkan angka. Setiap bilah lain, di jendela party dan bingkai target, hanya menampilkan isinya, profesi dan nama di dalamnya, serta tanda di ujung kanan: segitiga kuning ke atas saat terpesona, segitiga ungu ke bawah saat terkutuk, segitiga cokelat ke bawah di bawah kondisi, dan pedang emas di bawah mantra senjata.
+
 ## Adrenalin
 
 ![Warrior](../../../apps/web/public/icons/profession/warrior.svg) **Warrior**, ![Paragon](../../../apps/web/public/icons/profession/paragon.svg) **Paragon** dan profesi lain punya skill yang memakan **adrenalin**

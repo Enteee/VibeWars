@@ -15,7 +15,9 @@ en bot.
 
 I lobbyn och laglobbyn ser en bot ut som vem som helst. I matchen är den
 märkt **BOT** på sin namnskylt, målramen, gruppfönstret och
-matchsammanfattningen.
+matchsammanfattningen. På en telefon utelämnar gruppfönstret märkningen och
+början av namnet som alla bottar delar, så att varje bot läses som sitt nummer
+och sin build.
 
 Bottar skapas för en match: när den är slut listar lobbyn sina människor
 igen, och nästa matchs bottar skapas på nytt.

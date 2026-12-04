@@ -7,13 +7,10 @@ import {
   breakableIdOf,
   isCallable,
   getSkill,
-  POINT_TICK_SECONDS,
   maxHealthLossOfStatusIds,
   neededWeaponText,
   type ActivationRejection,
   type ChainRole,
-  PRIEST_WAVE_SECONDS,
-  CAPTURE_WAVE_SECONDS,
   STAND_HOLD_SECONDS,
   STATUS_DEFINITIONS,
   type MatchMode,
@@ -35,7 +32,7 @@ import { itemName, skillName } from "../i18n/game-names.js";
 import { formatNumber, t, type MessageKey } from "../i18n/index.js";
 import type { KeyLabeller } from "../input/key-labels.js";
 import { SKILL_ACTIONS, actionLabel, codeLabel, type Keymap } from "../input/keymap.js";
-import { THIRD_TEAM_MARK, markedForTeam, teamColour, teamSide } from "../render/arena-snapshot.js";
+import { markedForTeam, teamColour, teamSide } from "../render/arena-snapshot.js";
 import type { RenderableBreakable } from "../render/breakable-objects.js";
 import type { LinkedTarget, RenderableSwitch } from "../render/flag-objects.js";
 import type { SwitchTargetKind } from "../render/switch-link.js";
@@ -57,23 +54,21 @@ import {
 } from "./icons.js";
 import {
   createEffectsMonitor,
-  type EffectCaster,
   effectRows,
   maintainedRows,
-  type EffectRow,
   type EffectsMonitor,
 } from "./effects-monitor.js";
 import { percent, setHidden, setStyle, setText } from "./dom-write.js";
 import { iconButton, TOPBAR_FOLD_GLYPH } from "./kit.js";
 import { energyLabel, overcastBandElement, renderOvercastBand } from "./overcast-band.js";
 import { pipsElement, renderPips } from "./pips.js";
+import { effectMarks, effectMarksElement, renderEffectMarks } from "./effect-marks.js";
 import { preMatchLine } from "./pre-match-line.js";
 import { closeTopbarPopover, refocusVia } from "./topbar-popover.js";
 import {
   SIGNET_ROW_PX,
   bodyName,
   setSignet,
-  signedNameElement,
   signetElement,
   type SignedLine,
 } from "./player-label.js";
@@ -152,28 +147,27 @@ export interface HudElements {
   /** One line above your bars, for why a key did nothing. */
   readonly message: HTMLElement;
   readonly targetPanel: HTMLElement;
-  /** Whether the target frame shows with nothing targeted: "no target". */
-  readonly showsNoTarget: boolean;
-  /** The target's statuses, as your own monitor shows them (#835). */
-  readonly targetEffects: EffectsMonitor;
-  /** The target's primary and secondary profession icons, before its name (#281). */
+  /** The row over the bar (#4629): signet, BOT, attacking, invulnerable, leader; gone when all are. */
+  readonly targetHeader: HTMLElement;
+  /** The target's profession glyph and weapon, inside its bar before its name (#281, #4629). */
   readonly targetProfessions: HTMLElement;
   /** The target's signet (#2819), hidden for a bot, creature or nothing. */
   readonly targetSignet: HTMLImageElement;
   /** The bits it shows, so an unchanged one touches nothing. */
   targetSignetShown: number | undefined;
-  /** The target's name, or "no target", in the panel's header. */
+  /** The target's name, inside its health bar (#4629). */
   readonly targetText: HTMLElement;
   /** Whom your team's Ghostly Hero follows, or that it stays (#1377). */
   readonly targetLeader: HTMLElement;
   /** The BOT tag after a lobby bot's name (#1194); hidden for anyone else. */
   readonly targetBot: HTMLElement;
-  /** The target's health bar (#484), labelled with its percentage. */
+  /** The target's health bar (#484): fill only, its name inside, no numbers (#4629). */
   readonly targetHealth: HTMLElement;
   readonly targetHealthFill: HTMLElement;
   readonly targetHealthLost: HTMLElement;
-  readonly targetHealthText: HTMLElement;
   readonly targetHealthPips: HTMLElement;
+  /** GW1's effect marks at the bar's right end (#4629). */
+  readonly targetMarks: HTMLElement;
   /** Your dagger chain mark on the target, right of its health (#916). */
   readonly targetChain: HTMLImageElement;
   /** What the target is casting (#484): icon (#727), badge, name and a filling bar. */
@@ -186,10 +180,9 @@ export interface HudElements {
   readonly attacking: HTMLElement;
   /** "Invulnerable 0:04" while a shrine raise protects the target (#1233). */
   readonly targetInvulnerable: HTMLElement;
-  /** The count and clock, and beside them the foes' pips (#881). */
+  /** The clock, after the score in a score mode (#881, #4630). */
   readonly scoreboard: HTMLElement;
   readonly scoreboardText: HTMLElement;
-  readonly enemies: HTMLElement;
   /** Before the match starts, who it waits for or when it starts, under the scoreboard (#3818). */
   readonly preMatch: HTMLElement;
   /** While you are dead, when you are back, under the scoreboard (#3367). */
@@ -251,9 +244,8 @@ export function renderKeyLabels(
  * double-clicked in your effects monitor (#838); `onCall` calls your
  * target for your team, clicked on the target frame (#2737). Without
  * `inMatch`, as in the tutorial (#3221), the scoreboard and the carrier
- * lines never show (#4631: its relic is no Relic Run), and
- * the target frame only while there is a target (#3222): an empty one
- * covered the teleporter's pad.
+ * lines never show (#4631: its relic is no Relic Run). The target frame
+ * shows only while there is a target (#3222, #4629).
  */
 export function createHud(
   parent: HTMLElement,
@@ -271,7 +263,6 @@ export function createHud(
   const scoreboard = element("div", "hud-scoreboard", top);
   scoreboard.hidden = !inMatch;
   const scoreboardText = element("span", "hud-scoreboard-text", scoreboard);
-  const enemies = element("span", "hud-enemies", scoreboard);
   const preMatch = element("div", "hud-pre-match", top);
   preMatch.setAttribute("role", "status");
   preMatch.hidden = true;
@@ -321,10 +312,11 @@ export function createHud(
   const music = row("hud-music", t("hud.music"));
   music.setAttribute("aria-haspopup", "dialog");
 
-  // Three rows (#484): who, how hurt, and what they are casting. The cast
-  // row keeps its space when empty, so the HUD never jumps; the effects
-  // under it grow downward (#1042), so the health bar never moves.
+  // Rows (#484, #4629): what is on them, then who and how hurt in one
+  // bar, then what they are casting. The cast row keeps its space when
+  // empty, so the HUD never jumps; with no target the frame is gone.
   const targetPanel = element("div", "hud-target", top);
+  targetPanel.hidden = true;
   // A click calls the target (#2737); a press keeps the keyboard with the
   // arena, as a party row does. An effect's icon or a button is its own.
   targetPanel.addEventListener("mousedown", (event) => {
@@ -346,9 +338,7 @@ export function createHud(
     }
   });
   const targetHeader = element("div", "hud-target-header", targetPanel);
-  const targetProfessions = element("span", "hud-target-professions", targetHeader);
   const targetSignet = targetHeader.appendChild(signetElement(undefined, SIGNET_TARGET_PX));
-  const targetText = element("span", "hud-target-text", targetHeader);
   const targetBot = targetHeader.appendChild(botTagElement("hud-target-bot"));
   const attacking = element("span", "hud-attacking", targetHeader);
   const swords = attacking.appendChild(document.createElement("img"));
@@ -364,13 +354,16 @@ export function createHud(
   const targetHealth = element("div", "hud-bar hud-target-health", targetHealthRow);
   const targetHealthFill = element("div", "hud-bar-fill", targetHealth);
   const targetHealthLost = element("div", "hud-bar-lost", targetHealth);
-  const targetHealthText = element("span", "hud-bar-label", targetHealth);
-  const targetHealthPips = targetHealth.appendChild(pipsElement());
+  const targetOverlay = element("span", "bar-overlay", targetHealth);
+  const targetWho = element("span", "bar-who", targetOverlay);
+  const targetProfessions = element("span", "hud-target-professions", targetWho);
+  const targetText = element("span", "hud-target-text", targetWho);
+  const targetHealthPips = targetOverlay.appendChild(pipsElement());
+  const targetMarks = targetOverlay.appendChild(effectMarksElement());
   const targetChain = targetHealthRow.appendChild(document.createElement("img"));
   targetChain.className = "hud-target-chain";
   targetChain.alt = "";
   targetChain.hidden = true;
-  targetHealth.hidden = true;
   const targetCast = element("div", "hud-target-cast", targetPanel);
   const targetCastIcon = targetCast.appendChild(document.createElement("img"));
   targetCastIcon.className = "skill-icon hud-target-cast-icon";
@@ -381,26 +374,14 @@ export function createHud(
   const targetCastName = element("span", "hud-target-cast-name", targetCast);
   const targetCastBar = element("span", "hud-target-cast-bar", targetCast);
   const targetCastFill = element("span", "hud-target-cast-fill", targetCastBar);
-  const targetEffects = createEffectsMonitor(
-    targetPanel,
-    TARGET_EFFECT_ICON_PX,
-    t("hud.targetEffects"),
-    "below",
-  );
 
-  // Bottom centre, as GW1 (#1042), bottom up: the skill bar, energy,
-  // health, morale and gear, your effects growing upward, and a message.
+  // Bottom centre, as GW1 (#1042), bottom up: the skill bar, then health
+  // and energy side by side (#4629), morale and gear over health, your
+  // effects over energy growing upward, and a message.
   const message = element("div", "hud-message", root);
   message.setAttribute("role", "status");
   // As wide as the skill bar: everything else in it takes its width.
   const column = element("div", "hud-column", root);
-  const effects = createEffectsMonitor(
-    column,
-    EFFECT_ICON_PX,
-    t("hud.yourEffects"),
-    "above",
-    onEndUpkeep,
-  );
   const bars = element("div", "hud-bars", column);
 
   const status = element("div", "hud-status", bars);
@@ -414,6 +395,13 @@ export function createHud(
   dropBundle.hidden = true;
   dropBundle.addEventListener("click", onDropBundle);
   status.append(dropBundle);
+  const effects = createEffectsMonitor(
+    bars,
+    EFFECT_ICON_PX,
+    t("hud.yourEffects"),
+    "above",
+    onEndUpkeep,
+  );
 
   const healthRow = element("div", "hud-bar hud-bar-health", bars);
   const healthFill = element("div", "hud-bar-fill", healthRow);
@@ -453,8 +441,7 @@ export function createHud(
     slotTips: createSlotTooltips(),
     message,
     targetPanel,
-    showsNoTarget: inMatch,
-    targetEffects,
+    targetHeader,
     targetProfessions,
     targetSignet,
     targetSignetShown: undefined,
@@ -464,7 +451,7 @@ export function createHud(
     targetHealth,
     targetHealthFill,
     targetHealthLost,
-    targetHealthText,
+    targetMarks,
     targetHealthPips,
     targetChain,
     targetCast,
@@ -476,7 +463,6 @@ export function createHud(
     targetInvulnerable,
     scoreboard,
     scoreboardText,
-    enemies,
     preMatch,
     respawn,
     carriers,
@@ -1141,73 +1127,21 @@ export function formatClock(totalSeconds: number): string {
   return `${String(minutes)}:${String(seconds).padStart(2, "0")}`;
 }
 
-/** One foe on the HUD's pip row (#881): filled while alive, hollow and grey dead. */
-export interface EnemyPip {
-  readonly name: string;
-  readonly team: number;
-  readonly dead: boolean;
-  /** Their key's (#3232), beside the name on hover; none for a bot. */
-  readonly signet: number | undefined;
-}
-
 /**
- * The pips for `players` as `selfTeam` sees them: every player not on it,
- * grouped by team, each in snapshot order. A spectator, with no team,
- * gets every player. Only players in the snapshot get one, so an empty seat has none,
- * and a creature (#1052) never counts.
- */
-export function enemyPips(
-  players: readonly PlayerSnapshot[],
-  selfTeam: number | undefined,
-): EnemyPip[] {
-  const pips = players
-    .filter((player) => player.team !== selfTeam && player.creature === undefined)
-    .map(({ name, team, dead, signet }) => ({ name, team, dead, signet }));
-  // Stable, so each team keeps its snapshot order.
-  return pips.sort((a, b) => a.team - b.team);
-}
-
-/** How many of `team`'s players are alive: its creatures never count (#1052). */
-export function livingCount(players: readonly PlayerSnapshot[], team: number): number {
-  return players.filter(
-    (player) => player.team === team && !player.dead && player.creature === undefined,
-  ).length;
-}
-/** Seconds before a priest's wave its countdown pulses (#1199). */
-export const RAISE_SOON_SECONDS = 5;
-
-/**
- * One piece of the scoreboard (#1199): text, a side's priest `✚`, alive
- * or struck out, or the countdown to the next priest wave. A Guild Battle
- * (#1226) adds text in a side's colour, struck out `dead`, or grey for
- * no side: a lord's health, the stand's holder.
+ * One piece of the scoreboard (#1199): text, or a Guild Battle's (#1226)
+ * lord's health in its side's colour, struck out `dead`.
  */
 export type ScoreboardPart =
   | { readonly kind: "text"; readonly text: string }
-  | { readonly kind: "priest"; readonly team: number; readonly alive: boolean }
-  | { readonly kind: "raise"; readonly text: string; readonly soon: boolean }
   | {
       readonly kind: "side";
-      readonly team: number | undefined;
+      readonly team: number;
       readonly text: string;
       readonly dead: boolean;
     };
 
 /** What the scoreboard reads of the match besides its bodies and clock. */
-export type ScoreboardMatch = Pick<
-  MatchSnapshot,
-  "phase" | "score" | "stand" | "aggression" | "altarHolder" | "altarHeldSeconds"
->;
-
-/** The clock left at which a Guild Battle shows its aggression (#1226): the last 3 minutes. */
-export const AGGRESSION_SHOWN_SECONDS = 180;
-
-/** Whether `team`'s priest stands (#1199): a living priest body of that team. */
-export function priestLives(players: readonly PlayerSnapshot[], team: number): boolean {
-  return players.some(
-    (player) => player.team === team && !player.dead && player.creature?.kind === "priest",
-  );
-}
+export type ScoreboardMatch = Pick<MatchSnapshot, "phase" | "score">;
 
 /**
  * `team`'s Guild Lord's health in whole percent (#1226), rounded down
@@ -1227,24 +1161,14 @@ function thousands(value: number): string {
 }
 
 /**
- * Your side against theirs, your own first, and the clock (#881): the time
- * left, counting down from the match's limit (#476), or the time played
- * where there is none. A spectator reads team 1 first.
- *
- * What a side is depends on the map's `mode`: Annihilation counts the
- * living, "4 v 3 · 7:12"; Kill Count the team's kills, "4 – 0 · 2:25"
- * (#1200), as the snapshot's `score` carries them, team 1's first, and
- * a Relic Run its relic points the same way, "2 – 1 · 6:40" (#1374).
- * King of the Hill (#1377) reads its points so too, then the altar in
- * the stand's slot: its holder's `▲` and the time to the next point, or
- * "▲ —" held by nobody, "2 – 1 · ▲ 0:18 · 6:40".
- * Priest Annihilation counts the living, then each side's priest and the
- * next wave, "4 v 3 · ✚ ✚ · raise 0:47 · 7:12" (#1199): `raise —` once
- * both priests are dead, and no countdown once time is out. A Guild
- * Battle reads "Lord 82% · 64% · ⚑ 1:12 · raise 0:47 · 21:40" (#1226):
- * each lord's health, the stand's holder and the time to its boost, or
- * "⚑ —" held by nobody, and the shrines' wave; in the last 3 minutes
- * each side's aggression too, "agg 1,240 v 980", before the clock.
+ * The match's clock (#881, #4630): the time left, counting down from the
+ * match's limit (#476), or the time played where there is none. A score
+ * mode puts the score before it, your own first, as the snapshot's
+ * `score` carries them: Kill Count's kills, "4 – 0 · 2:25" (#1200), a
+ * Relic Run's relic points (#1374), King of the Hill's (#1377) or
+ * Capture Points' points; a spectator reads team 1 first. A Guild
+ * Battle reads each lord's health instead, "Lord 82% · 64% · 21:40"
+ * (#1226). Annihilation, plain or with priests, shows the clock alone.
  */
 export function scoreboardParts(
   players: readonly PlayerSnapshot[],
@@ -1278,34 +1202,19 @@ export function scoreboardParts(
         : formatClock(left),
   };
   const { score } = match;
-  const living: ScoreboardPart = {
-    kind: "text",
-    text:
-      foes.length === 1
-        ? t("hud.versus", {
-            ours: livingCount(players, ours),
-            theirs: livingCount(players, theirs),
-          })
-        : t("hud.versusThree", {
-            ours: livingCount(players, ours),
-            first: livingCount(players, theirs),
-            second: livingCount(players, foes[1] ?? theirs),
-          }),
-  };
   const points: ScoreboardPart = {
     kind: "text",
     text: [ours, ...foes].map((team) => String(score[team] ?? 0)).join(" – "),
   };
   switch (mode) {
     case "annihilation":
-      return [living, clock];
+    case "priest-annihilation":
+      return [clock];
     case "kill-count":
     case "relic-run":
-      return [points, clock];
     case "capture-points":
-      return [points, waveCountdown(elapsedSeconds, CAPTURE_WAVE_SECONDS), clock];
     case "king-of-the-hill":
-      return [points, altarPart(match.altarHolder, match.altarHeldSeconds), clock];
+      return [points, clock];
     case "guild-battle": {
       const lords = [ours, theirs].map((team, index): ScoreboardPart => {
         const percent = lordPercent(players, team);
@@ -1317,115 +1226,21 @@ export function scoreboardParts(
           dead: percent === 0,
         };
       });
-      const stand = standPart(match.stand);
-      const aggression: ScoreboardPart[] =
-        left !== null && left <= AGGRESSION_SHOWN_SECONDS
-          ? [
-              {
-                kind: "text",
-                text: t("hud.aggression", {
-                  ours: thousands(match.aggression[ours] ?? 0),
-                  theirs: thousands(match.aggression[theirs] ?? 0),
-                }),
-              },
-            ]
-          : [];
-      return [
-        ...lords,
-        ...(stand === undefined ? [] : [stand]),
-        waveCountdown(elapsedSeconds, PRIEST_WAVE_SECONDS),
-        ...aggression,
-        clock,
-      ];
-    }
-    case "priest-annihilation": {
-      const priests = [ours, ...foes].map((team): ScoreboardPart => ({
-        kind: "priest",
-        team,
-        alive: priestLives(players, team),
-      }));
-      const timeUp = timeLimitSeconds !== null && elapsedSeconds >= timeLimitSeconds;
-      if (timeUp) {
-        return [living, ...priests, clock];
-      }
-      return [living, ...priests, raisePart(players, [ours, ...foes], elapsedSeconds), clock];
+      return [...lords, clock];
     }
   }
-}
-
-/** The next priest wave's countdown (#1199), rounded up as the clock is. */
-function raisePart(
-  players: readonly PlayerSnapshot[],
-  teams: readonly number[],
-  elapsedSeconds: number,
-): ScoreboardPart {
-  if (!teams.some((team) => priestLives(players, team))) {
-    return { kind: "raise", text: t("hud.raise", { clock: "—" }), soon: false };
-  }
-  return waveCountdown(elapsedSeconds, PRIEST_WAVE_SECONDS);
-}
-
-/** The countdown to the next wave: a priests' (#1199), or the shrines' of a Guild Battle (#1226) or Capture Points (#2845). */
-function waveCountdown(elapsedSeconds: number, intervalSeconds: number): ScoreboardPart {
-  const left = Math.ceil(intervalSeconds - (elapsedSeconds % intervalSeconds));
-  return {
-    kind: "raise",
-    text: t("hud.raise", { clock: formatClock(left) }),
-    soon: left <= RAISE_SOON_SECONDS,
-  };
-}
-
-/**
- * The stand on the scoreboard (#1226): its holder's `⚑` and the time to
- * the boost, rounded up as the clock is; a grey `⚑ —` held by nobody;
- * nothing on a map without a stand.
- */
-function standPart(stand: StandState | undefined): ScoreboardPart | undefined {
-  if (stand === undefined) {
-    return undefined;
-  }
-  if (stand.holder === undefined) {
-    return { kind: "side", team: undefined, text: "⚑ —", dead: false };
-  }
-  const left = Math.max(0, Math.ceil(STAND_HOLD_SECONDS - stand.heldSeconds));
-  return { kind: "side", team: stand.holder, text: `⚑ ${formatClock(left)}`, dead: false };
-}
-
-/**
- * King of the Hill's altar on the scoreboard (#1377), in the stand's
- * slot: its holder's `▲` and the time to its next point, rounded up as
- * the clock is; a grey `▲ —` held by nobody.
- */
-function altarPart(holder: number | undefined, heldSeconds: number): ScoreboardPart {
-  if (holder === undefined) {
-    return { kind: "side", team: undefined, text: "▲ —", dead: false };
-  }
-  const left = Math.max(0, Math.ceil(POINT_TICK_SECONDS - heldSeconds));
-  return { kind: "side", team: holder, text: `▲ ${formatClock(left)}`, dead: false };
-}
-
-/** What goes before `parts[index]`: nothing first, a space between two priests, else ` · `. */
-function separatorBefore(parts: readonly ScoreboardPart[], index: number): string {
-  if (index === 0) {
-    return "";
-  }
-  return parts[index - 1]?.kind === "priest" && parts[index]?.kind === "priest" ? " " : " · ";
 }
 
 /** The scoreboard as one line of text, as `renderScoreboard` paints it. */
 export function scoreboardText(...args: Parameters<typeof scoreboardParts>): string {
   return scoreboardParts(...args)
-    .map(
-      (part, index, parts) =>
-        separatorBefore(parts, index) + (part.kind === "priest" ? "✚" : part.text),
-    )
-    .join("");
+    .map((part) => part.text)
+    .join(" · ");
 }
 
 /**
  * Paint the scoreboard's `parts` into `row` (#1199), rebuilt only when one
- * changes. A priest is drawn in its side's colour, as the foes' pips, and
- * struck out dead; the wave countdown pulses for its last seconds.
+ * changes. A lord's health is drawn in its side's colour, struck out dead.
  */
 function renderScoreboard(
   row: HTMLElement,
@@ -1439,75 +1254,22 @@ function renderScoreboard(
   row.dataset.parts = key;
   row.replaceChildren();
   parts.forEach((part, index) => {
-    row.append(separatorBefore(parts, index));
+    if (index > 0) {
+      row.append(" · ");
+    }
     switch (part.kind) {
       case "text":
         element("span", "hud-score-part", row).textContent = part.text;
         return;
-      case "priest": {
-        const node = element("span", part.alive ? "hud-priest" : "hud-priest is-dead", row);
-        node.textContent = "✚";
-        node.style.setProperty(
-          "--pip-colour",
-          cssColour(teamColour(teamSide(part.team, selfTeam ?? 0))),
-        );
-        node.setAttribute("aria-label", part.alive ? t("hud.priest") : t("hud.priestDead"));
-        return;
-      }
-      case "raise": {
-        const node = element("span", part.soon ? "hud-raise hud-raise-soon" : "hud-raise", row);
-        node.textContent = part.text;
-        return;
-      }
       case "side": {
         const node = element("span", part.dead ? "hud-side is-dead" : "hud-side", row);
-        node.textContent = part.text;
-        if (part.team !== undefined) {
-          const side = teamSide(part.team, selfTeam ?? 0);
-          node.textContent = markedForTeam(side, part.text);
-          node.style.setProperty("--pip-colour", cssColour(teamColour(side)));
-        }
+        const side = teamSide(part.team, selfTeam ?? 0);
+        node.textContent = markedForTeam(side, part.text);
+        node.style.setProperty("--pip-colour", cssColour(teamColour(side)));
         return;
       }
     }
   });
-}
-
-/**
- * Paint `pips` into `row`, one line a team, rebuilt only when one changes.
- * Each team in the colour `teamSide` gives it: a spectator sees team 1
- * in the ally's, as the splash shows a side.
- */
-function renderEnemyPips(
-  row: HTMLElement,
-  pips: readonly EnemyPip[],
-  selfTeam: number | undefined,
-): void {
-  const key = JSON.stringify(pips);
-  if (row.dataset.pips === key) {
-    return;
-  }
-  row.dataset.pips = key;
-  const lines = new Map<number, HTMLElement>();
-  const ours = selfTeam ?? 0;
-  row.replaceChildren();
-  for (const pip of pips) {
-    let line = lines.get(pip.team);
-    if (line === undefined) {
-      line = element("span", "hud-enemy-row", row);
-      if (teamSide(pip.team, ours) === "third") {
-        element("span", "hud-team-mark", line).textContent = THIRD_TEAM_MARK;
-      }
-      line.style.setProperty("--pip-colour", cssColour(teamColour(teamSide(pip.team, ours))));
-      lines.set(pip.team, line);
-    }
-    const node = element("span", pip.dead ? "hud-enemy-pip is-dead" : "hud-enemy-pip", line);
-    // A hover label, not a `title`, as a `title` holds no signet (#3232).
-    const label = element("span", "hud-enemy-label", node);
-    label.setAttribute("aria-hidden", "true");
-    label.append(signedNameElement({ name: pip.name, signet: pip.signet }));
-    node.setAttribute("aria-label", pip.dead ? t("hud.pipDead", { name: pip.name }) : pip.name);
-  }
 }
 
 /** What the end-of-match line adds for a reason; nothing for a score or a wipe. */
@@ -1620,13 +1382,13 @@ export function wallHealthPercent(wall: Pick<RenderableBreakable, "health" | "ma
 /** The target frame's health bar. */
 export type TargetHealthBar = Pick<
   HudElements,
-  "targetHealth" | "targetHealthFill" | "targetHealthLost" | "targetHealthText" | "targetHealthPips"
+  "targetHealth" | "targetHealthFill" | "targetHealthLost" | "targetHealthPips" | "targetMarks"
 >;
 
 /**
  * A wall's health on the target frame's bar (#3317): neutral, as a wall is
- * nobody's, the percentage alone, no pips, as walls do not regenerate, and
- * an empty track once it has crumbled.
+ * nobody's, the fill alone (#4629), no pips or marks, as walls neither
+ * regenerate nor carry effects, and an empty track once it has crumbled.
  */
 export function renderWallHealth(hud: TargetHealthBar, wall: RenderableBreakable): void {
   hud.targetHealth.classList.toggle("is-dead", wall.health <= 0);
@@ -1635,24 +1397,8 @@ export function renderWallHealth(hud: TargetHealthBar, wall: RenderableBreakable
   const health = wallHealthPercent(wall);
   setStyle(hud.targetHealthFill.style, "width", percent(health / 100));
   setStyle(hud.targetHealthLost.style, "width", percent(0));
-  setText(hud.targetHealthText, `${String(health)}%`);
   renderPips(hud.targetHealthPips, 0);
-}
-
-/**
- * The label on the target's health bar (#484): the percentage, which is
- * what players call, and for yourself and allies the hit points as well.
- * A foe, or anyone to a spectator, shows the percentage alone, as GW1
- * shows a foe's bar alone.
- */
-export function targetHealthLabel(target: PlayerSnapshot, selfTeam: number | undefined): string {
-  const percent = `${String(targetHealthPercent(target))}%`;
-  if (target.dead) {
-    return `${percent} · ${t("hud.targetDead")}`;
-  }
-  return target.team === selfTeam
-    ? `${percent} · ${String(Math.round(target.health))} / ${String(Math.round(target.maxHealth))}`
-    : percent;
+  renderEffectMarks(hud.targetMarks, []);
 }
 
 /** The target frame's cast row icon, px (#727). */
@@ -2259,10 +2005,11 @@ function renderTarget(
     (self === undefined
       ? undefined
       : objectTargetName(self.targetSessionId, self.team, stand, beacon, switches, breakables));
-  setHidden(hud.targetPanel, name === undefined && !hud.showsNoTarget);
-  setText(hud.targetText, name ?? t("hud.noTarget"));
+  setHidden(hud.targetPanel, name === undefined);
+  setText(hud.targetText, name ?? "");
   setHidden(hud.targetBot, target?.bot !== true);
-  setHidden(hud.attacking, self === undefined || !isAttackingTarget(self, target));
+  const attacking = self !== undefined && isAttackingTarget(self, target);
+  setHidden(hud.attacking, !attacking);
   const invulnerable = target === undefined || target.dead ? 0 : target.invulnerableSeconds;
   setHidden(hud.targetInvulnerable, invulnerable <= 0);
   setText(hud.targetInvulnerable, invulnerable > 0 ? invulnerableLabel(invulnerable) : "");
@@ -2280,9 +2027,19 @@ function renderTarget(
     hud.targetPanel.title = title;
   }
   hud.targetPanel.classList.toggle("is-callable", callable);
-  setHidden(hud.targetHealth, target === undefined && wall === undefined);
+  // The bar carries the name (#4629), so it is there for anything
+  // targeted: a switch or a stand, which have no health, get the bare track.
+  hud.targetHealth.classList.toggle("is-object", target === undefined && wall === undefined);
   if (wall !== undefined) {
     renderWallHealth(hud, wall);
+  } else if (target === undefined) {
+    hud.targetHealth.classList.toggle("is-dead", false);
+    hud.targetHealth.classList.toggle("is-wall", false);
+    paintHealthTint(hud.targetHealth, { dead: true, statuses: [] });
+    setStyle(hud.targetHealthFill.style, "width", percent(0));
+    setStyle(hud.targetHealthLost.style, "width", percent(0));
+    renderPips(hud.targetHealthPips, 0);
+    renderEffectMarks(hud.targetMarks, []);
   }
   if (target !== undefined) {
     hud.targetHealth.classList.toggle("is-dead", target.dead);
@@ -2290,33 +2047,22 @@ function renderTarget(
     paintHealthTint(hud.targetHealth, target);
     setStyle(hud.targetHealthFill.style, "width", percent(targetHealthPercent(target) / 100));
     setStyle(hud.targetHealthLost.style, "width", percent(lostHealthPercent(target) / 100));
-    setText(hud.targetHealthText, targetHealthLabel(target, self?.team));
     renderPips(hud.targetHealthPips, target.healthPips);
+    renderEffectMarks(hud.targetMarks, target.dead ? [] : effectMarks(target.statuses));
   }
+  setHidden(
+    hud.targetHeader,
+    target?.signet === undefined &&
+      target?.bot !== true &&
+      !attacking &&
+      invulnerable <= 0 &&
+      leader === undefined,
+  );
   renderTargetCast(hud, target);
 }
 
 /** The effects monitor's icons in the HUD, px (#834). */
 const EFFECT_ICON_PX = 24;
-
-/** The target frame's effect icons, px (#835). */
-const TARGET_EFFECT_ICON_PX = 16;
-
-/**
- * The target frame's effects (#835): the target's statuses as your own
- * monitor would show them, the tick on an enchantment you put on it.
- * None with no target, a dead one, or no match clock.
- */
-export function targetEffectRows(
-  selfId: string,
-  target: PlayerSnapshot | undefined,
-  casters: ReadonlyMap<string, EffectCaster>,
-  now: number | undefined,
-): EffectRow[] {
-  return target === undefined || target.dead || now === undefined
-    ? []
-    : effectRows(target, selfId, casters, now);
-}
 
 /** How far past the latest snapshot the effects count down, s: ten snapshots. */
 const MAX_CLOCK_LEAD_SECONDS = 0.5;
@@ -2336,22 +2082,17 @@ function matchNow(hud: HudElements, matchSeconds: number): number {
 
 /**
  * A watcher's target frame (#480): the player it follows, as a player's
- * frame shows its target. `viewerId` is the watcher's, which no body has.
+ * frame shows its target.
  * `updateHud` draws the rest, with no self.
  */
 export function updateFollowed(
   hud: HudElements,
-  viewerId: string,
   followed: PlayerSnapshot | undefined,
   match: MatchSnapshot,
 ): void {
   const names = new Map(match.players.map((player) => [player.sessionId, player.name]));
-  const casters = new Map(match.players.map((player) => [player.sessionId, player]));
   renderTarget(hud, undefined, followed, match.stand, false, names, [], []);
   renderTargetChain(hud.targetChain, undefined);
-  hud.targetEffects.update(
-    targetEffectRows(viewerId, followed, casters, matchNow(hud, match.elapsedSeconds)),
-  );
 }
 
 /**
@@ -2409,7 +2150,6 @@ export function updateHud(
       ),
       self?.team,
     );
-    renderEnemyPips(hud.enemies, enemyPips(match.players, self?.team), self?.team);
     renderCarriers(hud.carriers, carrierLines(match, self?.team), self?.team);
     // Held in the spawn until the start (#3818).
     const waiting = preMatchLine(match);
@@ -2485,7 +2225,6 @@ export function updateHud(
 
   renderTarget(hud, self, target, match?.stand, beacon, names, switches, breakables);
   renderTargetChain(hud.targetChain, targetChainIcon(target, chainMark));
-  hud.targetEffects.update(targetEffectRows(self.sessionId, target, casters, now));
 
   // Grey out skills the player cannot currently afford or the weapon in
   // hand cannot use (#417), and mark those that cannot reach the target. The server is still the authority on

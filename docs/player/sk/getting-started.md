@@ -167,7 +167,7 @@ a **GvG** mapy Cechovej bitky. **Vlastná hra** ponúka každú mapu a jej hosti
 nevyberáš. Vo **Vlastnej hre** sa po spustení hostiteľom otvorí
 [tímové lobby](modes.md#tímové-lobby): tam navrhni tímový build, klikni na
 kartu, ktorá ukazuje zbrane a schopnosti každého člena, aby si zaň
-hlasoval, alebo hlasuj za **Náhodný prednastavený tím**, a potom klikni na
+hlasoval, alebo hlasuj za kartu **Náhodný**, a potom klikni na
 miesto, aby si si zabral jednu z jeho postáv. Každý krok čaká, kým ho
 neurobia všetci hráči.
 Miesta uvádzajú hráčov a ich povolania; meno postavy sa zobrazí v zápase.

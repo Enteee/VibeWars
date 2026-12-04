@@ -1,7 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { LONG_BOW_RANGE } from "@vibewars/game-core";
-
 import {
   DEFAULT_STEP,
   FRAME_GAP_MAX,
@@ -47,17 +45,23 @@ function run(rig: CameraRig, at: CameraInput, frames: number) {
 }
 
 describe("the view steps", () => {
-  it("walks the four steps with the wheel and clamps at both ends", () => {
+  it("walks the three steps with the wheel and clamps at both ends", () => {
     let rig = createCameraRig();
-    expect(stepName(rig)).toBe("Default");
+    expect(stepName(rig)).toBe("Near");
     rig = wheelNotch(rig, 1);
     expect(stepName(rig)).toBe("Wide");
     expect(wheelNotch(rig, 1)).toBe(rig);
-    for (const name of ["Default", "Near", "Close"]) {
+    for (const name of ["Near", "Close"]) {
       rig = wheelNotch(rig, -1);
       expect(stepName(rig)).toBe(name);
     }
     expect(wheelNotch(rig, -1)).toBe(rig);
+  });
+
+  it("starts at the 640 step, and the widest is the last (#4625)", () => {
+    expect(VIEW_STEPS.map((step) => step.height)).toEqual([460, 640, 860]);
+    expect(VIEW_STEPS[DEFAULT_STEP].height).toBe(640);
+    expect(VIEW_STEPS.at(-1)?.name).toBe("Wide");
   });
 
   it("shows the same box height on every 16:9 window, and the full box width on 21:9", () => {
@@ -65,16 +69,12 @@ describe("the view steps", () => {
       { width: 1920, height: 1080 },
       { width: 1280, height: 720 },
     ]) {
-      expect(viewport.height / zoomFor(DEFAULT_STEP, viewport)).toBeCloseTo(1100);
-      expect(viewport.width / zoomFor(DEFAULT_STEP, viewport)).toBeCloseTo(1100 * VIEW_ASPECT);
+      expect(viewport.height / zoomFor(DEFAULT_STEP, viewport)).toBeCloseTo(640);
+      expect(viewport.width / zoomFor(DEFAULT_STEP, viewport)).toBeCloseTo(640 * VIEW_ASPECT);
     }
     const wide = { width: 3440, height: 1440 };
-    expect(wide.width / zoomFor(DEFAULT_STEP, wide)).toBeCloseTo(1100 * VIEW_ASPECT);
-    expect(wide.height / zoomFor(DEFAULT_STEP, wide)).toBeLessThan(1100);
-  });
-
-  it("keeps anything a longbow reaches on screen at Default", () => {
-    expect(VIEW_STEPS[DEFAULT_STEP].height).toBeGreaterThanOrEqual(2 * LONG_BOW_RANGE);
+    expect(wide.width / zoomFor(DEFAULT_STEP, wide)).toBeCloseTo(640 * VIEW_ASPECT);
+    expect(wide.height / zoomFor(DEFAULT_STEP, wide)).toBeLessThan(640);
   });
 });
 
@@ -82,7 +82,7 @@ describe("stepCamera", () => {
   it("follows you, centred", () => {
     const { view } = run(createCameraRig(), input(), 1);
     expect(view).toMatchObject({ x: 5_000, y: 5_000 });
-    expect(view.zoom).toBeCloseTo(720 / 1100);
+    expect(view.zoom).toBeCloseTo(720 / 640);
   });
 
   it("the pointer never moves the view: it stays on you as you walk (#1019)", () => {
@@ -98,7 +98,7 @@ describe("stepCamera", () => {
   it("lands the zoom in one step with reduced motion", () => {
     const first = run(createCameraRig(), input(), 1).rig;
     const snapped = stepCamera(wheelNotch(first, 1), input({ reducedMotion: true }), FRAME);
-    expect(snapped.view.zoom).toBeCloseTo(zoomFor(3, input().viewport));
+    expect(snapped.view.zoom).toBeCloseTo(zoomFor(DEFAULT_STEP + 1, input().viewport));
     expect(snapped.view).toMatchObject({ x: 5_000, y: 5_000 });
   });
 
@@ -106,8 +106,10 @@ describe("stepCamera", () => {
     const rig = wheelNotch(run(createCameraRig(), input(), 1).rig, -1);
     const next = stepCamera(rig, input(), FRAME).view.zoom;
     expect(next).toBeGreaterThan(zoomFor(DEFAULT_STEP, input().viewport));
-    expect(next).toBeLessThan(zoomFor(1, input().viewport));
-    expect(run(rig, input(), 120).view.zoom).toBeCloseTo(zoomFor(1, input().viewport));
+    expect(next).toBeLessThan(zoomFor(DEFAULT_STEP - 1, input().viewport));
+    expect(run(rig, input(), 120).view.zoom).toBeCloseTo(
+      zoomFor(DEFAULT_STEP - 1, input().viewport),
+    );
   });
 
   it("looks past the map's edge as anywhere else: no clamp (#721)", () => {

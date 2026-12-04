@@ -647,10 +647,6 @@ describe("frontWorld (#3334)", () => {
         scoreboardParts([], 0, simulation.elapsedSeconds, timeLimitSeconds, map.mode, {
           phase: simulation.phase,
           score: [0, 0],
-          stand: undefined,
-          aggression: [],
-          altarHolder: undefined,
-          altarHeldSeconds: 0,
         }).at(-1);
       expect(clock()).toEqual({ kind: "text", text: "2:00" });
       while (

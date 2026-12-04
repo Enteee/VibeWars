@@ -16,8 +16,8 @@
 // fantasy in our gothic style, not any GW1 armour set.
 //
 // Layout: the ten primary outfits as ally and foe at menu-figure size (a
-// body radius of 40 px), the same from the side, the four camera zooms at
-// true size (view height 640 / 860 / 1100 / 1400 world units on a 1080 px
+// body radius of 40 px), the same from the side, the three camera zooms at
+// true size (view height 460 / 640 / 860 world units on a 1080 px
 // canvas, body radius 14), and four secondary accents on the warrior.
 
 import { writeFileSync } from "node:fs";
@@ -29,6 +29,7 @@ import "./ts-resolve.mjs";
 const { STACK_OUTLINE, stackLayers, stackSlices, stackTones } =
   await import("../../apps/web/src/render/sprite-stack.ts");
 const { WARRIOR_OUTFIT } = await import("../../apps/web/src/render/profession-outfits.ts");
+const { AVERAGE_BODY } = await import("../../apps/web/src/render/figure-body.ts");
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const outFile = join(root, "docs", "art", "profession-outfit-study.svg");
@@ -481,6 +482,7 @@ function figureSvg(x, y, r, facing, body, name, accentName) {
       facing,
       DEF_R,
       tonesFor(body, outfit, accent),
+      AVERAGE_BODY.height,
     );
     const f1 = (/** @type {number} */ n) => String(Math.round(n * 10) / 10);
     const d = (/** @type {{ points: Point[] }} */ l) =>
@@ -580,12 +582,11 @@ outfitRow(
   y,
 );
 
-// True size at the four camera zooms.
+// True size at the three camera zooms.
 const ZOOMS = [
-  ["Close", 640],
-  ["Near", 860],
-  ["Default", 1100],
-  ["Wide", 1400],
+  ["Close", 460],
+  ["Near", 640],
+  ["Wide", 860],
 ];
 y += 160;
 ZOOMS.forEach(([zoomName, height]) => {
@@ -641,7 +642,7 @@ function gameShape(slices) {
 }
 const same =
   JSON.stringify(gameShape(outfitSlices(OUTFITS.warrior))) ===
-  JSON.stringify(stackSlices("stand", WARRIOR_OUTFIT, undefined));
+  JSON.stringify(stackSlices("stand", WARRIOR_OUTFIT, undefined, AVERAGE_BODY));
 console.log(`builder warrior equals stackSlices("stand"): ${String(same)}`);
 if (!same) {
   throw new Error("the study's warrior is no longer the game's stackSlices(\"stand\")");

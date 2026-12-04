@@ -24,6 +24,12 @@ import {
 } from "./hud.js";
 import { skillIcon } from "./icons.js";
 import { pipsElement, renderPips } from "./pips.js";
+import {
+  effectMarks,
+  effectMarksElement,
+  renderEffectMarks,
+  type EffectMark,
+} from "./effect-marks.js";
 
 /**
  * The party window (#1055, docs/art/art-direction.md "Party window"): your
@@ -40,6 +46,12 @@ export const FULL_ROWS = 8;
 export interface PartyRow {
   readonly id: string;
   readonly name: string;
+  /**
+   * The words at the start of the name that every bot in the party shares
+   * (#4649), as a lobby names its bots after one team's builds; a phone
+   * leaves them out, so the bots stay told apart. Empty for none.
+   */
+  readonly shared: string;
   /** Just before the name, kept whole when the name is cut short (#2805); undefined for none. */
   readonly signet: number | undefined;
   /** After the name, kept whole when the name is cut short (#1406). */
@@ -52,25 +64,45 @@ export interface PartyRow {
   readonly bot: boolean;
   readonly self: boolean;
   readonly dead: boolean;
-  /** Whole seconds until it is back (#3367), beside "dead"; undefined alive, or never back. */
+  /** Whole seconds until it is back (#3367), after the name; undefined alive, or never back. */
   readonly respawnIn: number | undefined;
   readonly targeted: boolean;
-  /** 0 … 100; undefined when dead. */
-  readonly healthPercent: number | undefined;
-  /** "120 / 480", beside the percentage while there is room; undefined when dead. */
-  readonly healthPoints: string | undefined;
+  /** How full the bar is, 0 … 100; 0 when dead. Never shown as a number (#4629). */
+  readonly fill: number;
   readonly tint: HealthTint | null;
   readonly pips: number;
+  /** GW1's effect marks at the bar's right end (#4629); none when dead. */
+  readonly marks: readonly EffectMark[];
   /** Your companion's mode, lit on its row (#1110); undefined on a person's row. */
   readonly companionMode: CompanionMode | undefined;
   /** The pet attack your companion's next blow carries (#1167); undefined when none. */
   readonly armedAttack: ArmedAttackSnapshot | undefined;
 }
 
-function partyRow(player: PlayerSnapshot, self: PlayerSnapshot): PartyRow {
+/**
+ * The whole words, and the space after them, that every one of `names`
+ * starts with, leaving each at least one word of its own; empty for fewer
+ * than two names.
+ */
+export function sharedLead(names: readonly string[]): string {
+  const [first, ...rest] = names.map((name) => name.split(" "));
+  if (first === undefined || rest.length === 0) {
+    return "";
+  }
+  let count = 0;
+  while (
+    [first, ...rest].every((words) => count < words.length - 1 && words[count] === first[count])
+  ) {
+    count++;
+  }
+  return count === 0 ? "" : `${first.slice(0, count).join(" ")} `;
+}
+
+function partyRow(player: PlayerSnapshot, self: PlayerSnapshot, lead: string): PartyRow {
   return {
     id: player.sessionId,
     name: player.name,
+    shared: player.bot ? lead : "",
     signet: player.signet,
     guildTag: player.guildTag,
     heroRank: player.heroRank,
@@ -80,12 +112,10 @@ function partyRow(player: PlayerSnapshot, self: PlayerSnapshot): PartyRow {
     dead: player.dead,
     respawnIn: player.respawnIn ?? undefined,
     targeted: player.sessionId === self.targetSessionId,
-    healthPercent: player.dead ? undefined : targetHealthPercent(player),
-    healthPoints: player.dead
-      ? undefined
-      : `${String(Math.round(player.health))} / ${String(Math.round(player.maxHealth))}`,
+    fill: player.dead ? 0 : targetHealthPercent(player),
     tint: player.dead ? null : healthTint(player.statuses.map((status) => status.id)),
     pips: player.healthPips,
+    marks: player.dead ? [] : effectMarks(player.statuses),
     companionMode: player.creature?.mode ?? undefined,
     armedAttack: player.creature?.armedAttack ?? undefined,
   };
@@ -127,7 +157,8 @@ export function partyRows(
   if (members.length === 1) {
     return [];
   }
-  return members.map((player) => partyRow(player, self));
+  const lead = sharedLead(members.filter((player) => player.bot).map((player) => player.name));
+  return members.map((player) => partyRow(player, self, lead));
 }
 
 export interface PartyWindow {
@@ -145,18 +176,18 @@ interface RowElements {
   readonly row: HTMLButtonElement;
   readonly professions: HTMLElement;
   readonly signet: HTMLImageElement;
-  readonly name: HTMLElement;
+  /** The name's shared start (#4649), and the rest of it. */
+  readonly lead: HTMLElement;
+  readonly own: HTMLElement;
   readonly guildTag: HTMLElement;
   readonly heroRank: HTMLElement;
   readonly botTag: HTMLElement;
   readonly bar: HTMLElement;
   readonly fill: HTMLElement;
   readonly lost: HTMLElement;
-  readonly percent: HTMLElement;
-  readonly points: HTMLElement;
   readonly pips: HTMLElement;
-  readonly deadText: HTMLElement;
-  /** When a dead member is back (#3367), after "dead". */
+  readonly marks: HTMLElement;
+  /** When a dead member is back (#3367), inside the bar after the name (#4629). */
   readonly respawn: HTMLElement;
   /** A companion's Guard, Fight and Heel buttons (#1110), by mode; empty on a person's row. */
   readonly commands: ReadonlyMap<CompanionMode, HTMLButtonElement>;
@@ -203,24 +234,24 @@ function createRow(
   row.addEventListener("click", () => {
     onTarget(id);
   });
-  const header = span("party-row-header", row);
-  const professions = span("party-row-professions", header);
-  const signet = header.appendChild(signetElement(undefined, SIGNET_ROW_PX));
-  const name = span("party-row-name", header);
-  const guildTag = header.appendChild(guildTagElement());
-  const heroRank = header.appendChild(heroRankElement());
-  const botTag = header.appendChild(botTagElement("party-row-bot"));
+  // Who, inside the bar (#4629): glyph and name at its left, the pips
+  // and effect marks at its right, and no numbers.
   const bar = span("hud-bar party-health", row);
   const fill = span("hud-bar-fill", bar);
   const lost = span("hud-bar-lost", bar);
-  const label = span("hud-bar-label", bar);
-  const percent = span("party-health-percent", label);
-  // Gone in a compact row, where only the percentage fits.
-  const points = span("party-health-points", label);
-  const pips = bar.appendChild(pipsElement());
-  const deadText = span("party-row-dead", row);
-  deadText.textContent = t("partyWindow.dead");
-  const respawn = span("party-row-respawn", deadText);
+  const overlay = span("bar-overlay", bar);
+  const header = span("bar-who party-row-header", overlay);
+  const professions = span("party-row-professions", header);
+  const signet = header.appendChild(signetElement(undefined, SIGNET_ROW_PX));
+  const name = span("party-row-name", header);
+  const lead = span("party-row-lead", name);
+  const own = span("party-row-own", name);
+  const guildTag = header.appendChild(guildTagElement());
+  const heroRank = header.appendChild(heroRankElement());
+  const botTag = header.appendChild(botTagElement("party-row-bot"));
+  const respawn = span("party-row-respawn", header);
+  const pips = overlay.appendChild(pipsElement());
+  const marks = overlay.appendChild(effectMarksElement());
   const commands = new Map<CompanionMode, HTMLButtonElement>();
   let element: HTMLElement = row;
   let armed: RowElements["armed"];
@@ -258,17 +289,16 @@ function createRow(
     row,
     professions,
     signet,
-    name,
+    lead,
+    own,
     guildTag,
     heroRank,
     botTag,
     bar,
     fill,
     lost,
-    percent,
-    points,
     pips,
-    deadText,
+    marks,
     respawn,
     commands,
     armed,
@@ -303,7 +333,8 @@ function paintRow(elements: RowElements, row: PartyRow, player: PlayerSnapshot, 
     );
   }
   setSignet(elements.signet, row.signet, SIGNET_ROW_PX);
-  elements.name.textContent = row.name;
+  elements.lead.textContent = row.shared;
+  elements.own.textContent = row.name.slice(row.shared.length);
   setGuildTag(elements.guildTag, row.guildTag);
   setHeroRank(elements.heroRank, row.heroRank);
   elements.botTag.hidden = !row.bot;
@@ -313,15 +344,12 @@ function paintRow(elements: RowElements, row: PartyRow, player: PlayerSnapshot, 
   elements.row.classList.toggle("is-self", row.self);
   elements.row.classList.toggle("is-dead", row.dead);
   elements.row.classList.toggle("is-targeted", row.targeted);
-  elements.bar.hidden = row.dead;
-  elements.deadText.hidden = !row.dead;
   elements.respawn.textContent =
     row.respawnIn === undefined ? "" : String(Math.max(1, row.respawnIn));
   paintHealthTint(elements.bar, player);
-  elements.fill.style.width = `${String(row.healthPercent ?? 0)}%`;
+  elements.fill.style.width = `${String(row.fill)}%`;
   elements.lost.style.width = `${String(lost)}%`;
-  elements.percent.textContent = `${String(row.healthPercent ?? 0)}%`;
-  elements.points.textContent = row.healthPoints === undefined ? "" : ` · ${row.healthPoints}`;
+  renderEffectMarks(elements.marks, row.marks);
   for (const [mode, button] of elements.commands) {
     const lit = mode === row.companionMode;
     button.classList.toggle("is-lit", lit);

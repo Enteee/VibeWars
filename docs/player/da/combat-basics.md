@@ -15,6 +15,8 @@ kommer tilbage eller drænes væk, lidt hvert sekund. ![Bleeding](../../../apps/
 Er du ude af kampen i 5 sekunder, begynder dit liv at komme tilbage af
 sig selv, hurtigere jo længere du bliver ude.
 
+Din Helbredsbjælke sidder til venstre for din Energibjælke, og kun dine viser tal. Alle andre bjælker, i gruppevinduet og målrammen, viser kun fyldet, profession og navn indeni og mærker i højre ende: en gul trekant opad ved fortryllelse, en lilla trekant nedad ved forbandelse, en brun trekant nedad ved en tilstand og et guldsværd ved en våbenbesværgelse.
+
 ## Adrenalin
 
 ![Warrior](../../../apps/web/public/icons/profession/warrior.svg) **Warriors**, ![Paragon](../../../apps/web/public/icons/profession/paragon.svg) **Paragons** og andre har evner, der koster **adrenalin** i stedet

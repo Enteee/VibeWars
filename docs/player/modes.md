@@ -134,10 +134,8 @@ players are all dead at the lowest morale. After 28 minutes, the team
 that did the most damage to the enemy Guild Lord wins; a tie there is a
 loss for both, as there are no draws.
 
-The scoreboard shows each Guild Lord's health, yours first, who holds the
-stand and how long until their boost, when the shrines next bring the
-dead back, and, in the last 3 minutes, each team's damage to the enemy
-lord. Under it, a line names whoever carries a flag. A boost pops up as
+The scoreboard shows each Guild Lord's health, yours first, and the
+clock. Under it, a line names whoever carries a flag. A boost pops up as
 "Morale boost! +10%", or "Enemy morale boost". On the compass, ♛ marks
 each Guild Lord, ⚑ each flag and ◎ the stand.
 
@@ -247,9 +245,7 @@ The dead stay down until an ally resurrects them, and each death costs
 morale. Wipe the other team to win at once. After 8 minutes the team
 with more points wins; equal points is a draw. Kills score nothing.
 
-The scoreboard shows the points, yours first, then the altar: `▲` and
-the time to the holder's next point, in the holder's colour, or a grey
-`▲ —` while nobody holds it.
+The scoreboard shows the points, yours first, and the clock.
 
 Bots go for the altar too: while your team does not hold it, the one
 nearest to your Ghostly Hero picks it up, unless you are about to pick it
@@ -284,7 +280,7 @@ screen, an arrow at the edge points to each, with its owner's mark and
 how far it is taken.
 
 Every 30 seconds, each shrine your team owns scores a point, and a toast
-and a sound announce what each side scored. Every 60 seconds of match clock, your team's dead rise at your base's shrine with full Health and Energy, even if a foe stands there, unless their morale is at the floor. The scoreboard counts down to the next wave. Each death costs morale, and a ghost rises on the same wave, at its own spot.
+and a sound announce what each side scored. Every 60 seconds of match clock, your team's dead rise at your base's shrine with full Health and Energy, even if a foe stands there, unless their morale is at the floor. Each death costs morale, and a ghost rises on the same wave, at its own spot.
 Get **20 points ahead** of every other team to
 win at once. A wipe does not end the match, but a team whose players have all left is out. After 8 minutes the team with more points wins; on equal
 points, the one holding more shrines, then the team that was last ahead
@@ -358,8 +354,8 @@ returns you to the lobby, and saving your proposed build proposes it
 again as it is now. Esc closes the drawer. Only your Team Builds of that size and with
 no problems are listed; the drawer says how many of other sizes it
 leaves out. Anyone may vote for one of their
-side's proposals, their own included, or for **Random preset team**,
-always the last card, even when nobody proposed. Each proposal is a card
+side's proposals, their own included, or for the **Random** card,
+always the last, even when nobody proposed. Each proposal is a card
 showing each member holding its weapons, with its skills, and the
 initials of who voted for it: click a card to vote, or another to
 change your vote; a vote cannot be taken back. Nothing is proposed for you: the menu only
@@ -367,7 +363,7 @@ makes and edits Team Builds. A new proposal replaces your old one, and
 the votes for it go back to none. The most votes wins. On a tie the captain's
 vote decides: the host on the host's side, the earliest to
 join on the other. Otherwise one of the tied is picked at random.
-If Random preset team wins, or the side has no player, the side plays a
+If the Random card wins, or the side has no player, the side plays a
 random preset team of its size, the kind Team Builder starts you with; a
 side of one plays a random starter build. A queued party whose team plan is not accepted (a seat missing, an
 illegal build) also plays a random preset team, and is told so as the
