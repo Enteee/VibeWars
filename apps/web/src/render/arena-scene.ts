@@ -230,7 +230,7 @@ import {
   type HeldBody,
 } from "./held-pose.js";
 import { CAST_GLOW_CORE, CAST_GLOW_CORE_LIFT, castGlow } from "./cast-beats.js";
-import { impactMarks, mergeImpacts, type Impact } from "./body-impacts.js";
+import { emitImpactSparks, impactMarks, mergeImpacts, type Impact } from "./body-impacts.js";
 import { conditionMarks, cuePhase } from "./body-conditions.js";
 import {
   addShoutMarks,
@@ -567,6 +567,7 @@ import {
 } from "./texture-pack/ground-quad.js";
 import { TILE } from "./texture-pack/materials.js";
 import { rockWallArt, type RockTones } from "./rock-wall.js";
+import { CombatParticles } from "./combat-particles.js";
 import { boxOfPoints, faceShades, stencilSteps, type DrawnWall } from "./wall-tops.js";
 import {
   isStonePaving,
@@ -1337,6 +1338,10 @@ export class ArenaScene extends Phaser.Scene {
   /** Whether each body was dead in the last frame: a change is a death or a return. */
   private wasDead = new Map<string, boolean>();
   private addedImpacts: Impact[] = [];
+  /** Sparks and the like thrown by combat effects (#4659, ADR-0063), one pool for all. */
+  private readonly combatParticles = new CombatParticles();
+  /** Each throw's seed, counted up. */
+  private particleSeed = 0;
   /** Shout and chant rings and chevrons (#3301), aged in place. */
   private readonly shoutMarks: ShoutMark[] = [];
   private walkMarker: WalkMarker | undefined;
@@ -2099,11 +2104,17 @@ export class ArenaScene extends Phaser.Scene {
     for (const bolt of this.beaconBolts) {
       this.drawBeaconBolt(effects, bolt);
     }
+    this.combatParticles.reducedMotion = this.reducedMotion;
+    this.combatParticles.step(dt * 1000);
+    for (const impact of this.addedImpacts) {
+      this.throwImpactSparks(impact);
+    }
     this.impacts = mergeImpacts(this.impacts, this.addedImpacts, dt);
     this.addedImpacts = [];
     for (const impact of this.impacts) {
       this.drawImpact(impact);
     }
+    this.drawCombatParticles();
     this.drawShoutChevrons();
     this.updateBodyFigures();
     this.updateHeldImages();
@@ -3800,6 +3811,44 @@ export class ArenaScene extends Phaser.Scene {
         g.strokeCircle(x, y, mark.radius);
       }
     }
+  }
+
+  /** A hit's sparks (#4659), off its body where it is now; none off a body off screen. */
+  private throwImpactSparks(impact: Impact): void {
+    const actor = this.drawnActors.find((a) => a.id === impact.anchorId);
+    if (actor === undefined) {
+      return;
+    }
+    const { x, y } = actor.position;
+    if (!this.cameras.main.worldView.contains(x, y)) {
+      return;
+    }
+    this.particleSeed += 1;
+    emitImpactSparks(
+      this.combatParticles,
+      impact,
+      { at: actor.position, radius: actor.radius, layer: actor.layer },
+      this.particleSeed,
+    );
+  }
+
+  /**
+   * Every live combat particle, the one place they are drawn (ADR-0063):
+   * each on the band of the body it came off, over the bodies and their
+   * impacts, under their health bars and floating text.
+   */
+  private drawCombatParticles(): void {
+    this.combatParticles.forEachLive((particle) => {
+      const g = this.bandOf(particle.layer)?.marks;
+      if (g === undefined) {
+        return;
+      }
+      const half = particle.size / 2;
+      g.fillStyle(particle.colour, particle.alpha);
+      g.fillRect(particle.x - half, particle.y - half, particle.size, particle.size);
+      g.fillStyle(particle.core, particle.alpha);
+      g.fillRect(particle.x - half / 2, particle.y - half / 2, half, half);
+    });
   }
 
   /**

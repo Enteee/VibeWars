@@ -4052,8 +4052,8 @@
       }
     },
     {
-      "id": "north-east-mire",
-      "kind": "mire",
+      "id": "north-east-spring",
+      "kind": "spring",
       "layer": 1,
       "area": {
         "kind": "polygon",
@@ -5277,7 +5277,14 @@
         "kind": "rect",
         "x": 1840,
         "y": 1345,
-        "width": 1720,
+        "width": 380,
+        "height": 110
+      },
+      {
+        "kind": "rect",
+        "x": 3180,
+        "y": 1345,
+        "width": 380,
         "height": 110
       }
     ],

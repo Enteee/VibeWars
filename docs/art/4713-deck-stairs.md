@@ -9,7 +9,7 @@ stone stair, a wood stair, a descending stair mouth and a pit for comparison.
 ## Deck materials
 
 Tones come from the map's biome (`BIOME_TONES`, #3618); every top is lighter
-than the ground beside it, so walkable reads at a glance. A lit NW rim, a dark
+than the ground beside it, so walkable reads at a glance: a luma floor of ground + 40 (of 255) is enforced per biome, the body lifted toward white until it clears it. On snow this makes log and roof tile pale and warm-grey, told apart from stone by their pattern, rim and front face, never by being darker. A lit NW rim, a dark
 front face and a cast shadow SE, as the stone deck has.
 
 - **Plank** (pier, bridge-plank, gallery): horizontal boards, alternate boards

@@ -38,12 +38,27 @@ const W = 88,
   H = 60; // a deck patch, world units (1 unit = 1 px at play zoom)
 
 /** The deck body fill for a material: always lighter than the ground (walkable reads at a glance). */
+const luma = (/** @type {number} */ c) =>
+  0.299 * ((c >> 16) & 255) + 0.587 * ((c >> 8) & 255) + 0.114 * (c & 255);
+/** Lift `c` toward white until it is at least `delta` lighter than `ground`. */
+function floorOver(/** @type {number} */ c, /** @type {number} */ ground, delta = 40) {
+  let out = c;
+  for (let t = 0.05; luma(out) < luma(ground) + delta && t <= 1; t += 0.05) {
+    out = mix(c, 0xffffff, t);
+  }
+  return out;
+}
+
 function body(/** @type {string} */ mat, /** @type {typeof BIOMES.coast} */ b) {
+  return floorOver(rawBody(mat, b), b.ground);
+}
+
+function rawBody(/** @type {string} */ mat, /** @type {typeof BIOMES.coast} */ b) {
   switch (mat) {
     case "stone":
       return lit(b.stone, 0.05);
     case "plank":
-      return lit(mix(b.wood, b.stone, 0.35), 0.18);
+      return lit(mix(b.wood, b.stone, 0.2), 0.18);
     case "log":
       return mix(b.wood, b.earth, 0.3);
     case "roof tile":
