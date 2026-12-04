@@ -18,10 +18,10 @@ import { t } from "../i18n/index.js";
 
 import { exportBuild } from "../storage/build-transfer.js";
 import { SKILL_BAR_SLOTS, validateBuild } from "../storage/build-validation.js";
+import { canRaise, remainingPoints } from "../build-points.js";
 import type { StoredCharacter } from "../storage/schema.js";
 import {
   budgetSegments,
-  canRaise,
   describeEffect,
   describeProfessionChange,
   editorProblems,
@@ -32,7 +32,6 @@ import {
   nextRankCost,
   pipTarget,
   rankChange,
-  remainingPoints,
   professionOptions,
   setProfessions,
   setRank,

@@ -2,24 +2,24 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { openLibraryGroup } from "./helpers/library.js";
 import { openRail } from "./helpers/menu.js";
-import { PIXEL_8A_PORTRAIT } from "./helpers/phone.js";
 import { professionField } from "./helpers/professions.js";
 import { FLAT_MAP, duoCode, pastTheSplash } from "./helpers/tutorial.js";
 
 test.describe("the menu quest (#3540)", () => {
-  test("dims the menu but the beat's target, and walks the main menu", async ({ page }) => {
-    await page.goto(`./?menu-background=${FLAT_MAP}&tutorial-menu=menu`);
+  test("dims the menu but the beat's target, and opens on the main menu said (#4632)", async ({
+    page,
+  }) => {
+    await page.goto(`./?menu-background=${FLAT_MAP}&tutorial-menu=spec`);
     const panel = page.locator(".coach-panel");
-    await expect(panel).toContainText("To go on, you must change your spec.");
-    const rail = page.locator('[data-tutorial="rail"]');
-    await expect(rail).toHaveClass(/tutorial-pulse/);
-    await expect(page.locator(".coach-hole")).toBeVisible();
-
+    await expect(panel).toContainText("Change your spec.");
     const bubble = page.locator(".coach-bubble");
-    await bubble.getByRole("button", { name: "Got it" }).click();
+    await expect(bubble.locator(".coach-bubble-lead")).toHaveText(
+      "This is the main menu. Down the side are the ways to play and build your team.",
+    );
+    await expect(bubble.locator(".coach-bubble-line")).toHaveText("Open Character Builder.");
     const characters = page.locator('[data-tutorial="rail-characters"]');
     await expect(characters).toHaveClass(/tutorial-pulse/);
-    await expect(rail).not.toHaveClass(/tutorial-pulse/);
+    await expect(page.locator(".coach-hole")).toBeVisible();
 
     // Teams is dimmed: a click on it never reaches the menu.
     const teams = page.locator('[data-tutorial="rail-teams"]');
@@ -27,55 +27,32 @@ test.describe("the menu quest (#3540)", () => {
     await teams.click({ force: true });
     await expect(page.locator(".screen-teams")).toHaveCount(0);
 
-    await bubble.getByRole("button", { name: "Got it" }).click();
-    await expect(teams).toHaveClass(/tutorial-pulse/);
-    await bubble.getByRole("button", { name: "Got it" }).click();
-    // On to the spec step (#3541): a thing to do, with no Got it.
-    await expect(panel).toContainText("Change your spec.");
-    await expect(teams).not.toHaveClass(/tutorial-pulse/);
-    await expect(characters).toHaveClass(/tutorial-pulse/);
-    await expect(bubble.getByRole("button", { name: "Got it" })).toBeHidden();
+    // The rail entry itself moves it on: there is nothing else to press.
+    await characters.click();
+    await expect(page.locator('[data-tutorial~="character-new"]')).toHaveClass(/tutorial-pulse/);
+    await expect(bubble.locator(".coach-bubble-lead")).toBeHidden();
   });
 
   test("at 800x600 the docked panel never covers the bubble or the cut-out", async ({ page }) => {
     await page.setViewportSize({ width: 800, height: 600 });
-    await page.goto(`./?menu-background=${FLAT_MAP}&tutorial-menu=menu`);
+    await page.goto(`./?menu-background=${FLAT_MAP}&tutorial-menu=spec`);
     const panel = page.locator(".coach-panel");
     const bubble = page.locator(".coach-bubble");
-    for (const target of ["rail", "rail-characters", "rail-teams"]) {
-      await expect(page.locator(`[data-tutorial="${target}"]`)).toHaveClass(/tutorial-pulse/);
-      const panelBox = await panel.boundingBox();
-      // The whole rail is as tall as the window: no edge clears it, so
-      // that beat keeps only its bubble clear.
-      const clear = target === "rail" ? [bubble] : [bubble, page.locator(".coach-hole")];
-      for (const other of clear) {
-        const box = await other.boundingBox();
-        const apart =
-          panelBox === null ||
-          box === null ||
-          panelBox.y >= box.y + box.height ||
-          box.y >= panelBox.y + panelBox.height;
-        expect(
-          apart,
-          `the panel clears ${target}'s ${String(await other.getAttribute("class"))}`,
-        ).toBe(true);
-      }
-      // A real click, not forced: nothing may sit on top of Got it.
-      await bubble.getByRole("button", { name: "Got it" }).click();
+    const characters = page.locator('[data-tutorial="rail-characters"]');
+    await expect(characters).toHaveClass(/tutorial-pulse/);
+    const panelBox = await panel.boundingBox();
+    for (const other of [bubble, page.locator(".coach-hole")]) {
+      const box = await other.boundingBox();
+      const apart =
+        panelBox === null ||
+        box === null ||
+        panelBox.y >= box.y + box.height ||
+        box.y >= panelBox.y + panelBox.height;
+      expect(apart, `the panel clears ${String(await other.getAttribute("class"))}`).toBe(true);
     }
-    await expect(panel).toContainText("Change your spec.");
-  });
-
-  test("Clone on the Random character counts as New character (#3786)", async ({ page }) => {
-    await page.goto(`./?menu-background=${FLAT_MAP}&tutorial-menu=spec`);
-    const target = (id: string): Locator => page.locator(`[data-tutorial~="${id}"]`);
-    await target("rail-characters").click();
-    const random = target("character-random");
-    await expect(random).toHaveClass(/tutorial-pulse/);
-    // The Random beat's line offers Clone, and it sits in the beat's hole.
-    await random.locator(".roster-clone").click();
-    await expect(target("professions")).toHaveClass(/tutorial-pulse/);
-    await expect(page.locator(".coach-panel")).toContainText("Switch a profession");
+    // A real click, not forced: nothing may sit on top of the target.
+    await characters.click();
+    await expect(page.locator('[data-tutorial~="character-new"]')).toHaveClass(/tutorial-pulse/);
   });
 
   test("changes the spec in the builder, one locked target at a time (#3541)", async ({ page }) => {
@@ -91,13 +68,10 @@ test.describe("the menu quest (#3540)", () => {
     await page.goto(`./?menu-background=${FLAT_MAP}&tutorial-menu=spec`);
     await walkSpec(page);
     const target = (id: string): Locator => page.locator(`[data-tutorial~="${id}"]`);
-    const bubble = page.locator(".coach-bubble");
     await target("rail-teams").click();
     const stepper = page.locator('.mode-rail-stepper[data-tutorial~="team-build-size"]');
     await stepper.getByRole("button", { name: "Smaller team" }).click();
     await target("team-new").click();
-    await bubble.getByRole("button", { name: "Got it" }).click();
-    await bubble.getByRole("button", { name: "Got it" }).click();
 
     const panel = page.locator(".coach-panel");
     await expect(panel).toContainText("Put your character in the team");
@@ -139,11 +113,6 @@ test.describe("the menu quest (#3540)", () => {
     await target("team-new").click();
     await expect(page.locator(".team-grid .team-row")).toHaveCount(2);
 
-    await expect(target("team-members")).toHaveClass(/tutorial-pulse/);
-    await bubble.getByRole("button", { name: "Got it" }).click();
-    await expect(target("team-member-build").first()).toHaveClass(/tutorial-pulse/);
-    await bubble.getByRole("button", { name: "Got it" }).click();
-
     // Save is dimmed until its beat: a click on it stores nothing.
     const save = page.locator('#topbar [data-tutorial~="team-save"]');
     await save.click({ force: true });
@@ -157,10 +126,14 @@ test.describe("the menu quest (#3540)", () => {
     await pick.dragTo(rows.nth(1));
 
     await expect(save).toHaveClass(/tutorial-pulse/);
+    await expect(bubble).toHaveText("Save your team.");
     await save.click();
-    // The editor is left, and on to the modes step (#3543).
+    // The editor is left, and straight on to the arena (#4632).
     await expect(page.locator(".team-grid")).toHaveCount(0);
-    await expect(panel).toContainText("Know where to fight.");
+    await expect(panel).toContainText("Prove your team in a 2v2 Team Arena match.");
+    await expect(bubble).toContainText(
+      "Open Team Arena, and take your just built team to a fight.",
+    );
   });
 
   test("a member's name opens its build, and Back carries on in the team (#3785)", async ({
@@ -179,20 +152,17 @@ test.describe("the menu quest (#3540)", () => {
       await smaller.click();
     }
     await page.locator(".play-card-new").click();
-    await expect(target("team-members")).toHaveClass(/tutorial-pulse/);
-    await bubble.getByRole("button", { name: "Got it" }).click();
+    await expect(panel).toContainText("Put your character in the team");
 
-    // The name, as the line invites: its build, with Back pointed at and nothing locked.
-    const name = target("team-member-build").first();
-    await expect(name).toHaveClass(/tutorial-pulse/);
-    await name.click();
+    // A name, in the lit grid: its build, with Back pointed at and nothing locked.
+    await page.locator(".team-grid .team-row-name").first().click();
     await expect(bubble).toContainText("This is that member's build.");
     const back = page.locator('#topbar [data-tutorial~="screen-back"]');
     await expect(back).toHaveClass(/tutorial-pulse/);
     await expect(page.locator(".coach-dim")).toBeHidden();
     await back.click();
 
-    // The team editor again, the name's beat done: on to the character, then Save.
+    // The team editor again, on the beat it was on: the character, then Save.
     await expect(page.locator(".team-grid")).toBeVisible();
     const rows = page.locator(".team-grid .team-row");
     const pick = page.locator(".team-pick").first();
@@ -203,21 +173,7 @@ test.describe("the menu quest (#3540)", () => {
     const save = page.locator('#topbar [data-tutorial~="team-save"]');
     await expect(save).toHaveClass(/tutorial-pulse/);
     await save.click();
-    await expect(panel).toContainText("Know where to fight.");
-  });
-
-  test("lights the five modes on the rail in turn, Got it alone, the screen kept (#3990)", async ({
-    page,
-  }) => {
-    await page.goto(`./?menu-background=${FLAT_MAP}&tutorial-menu=modes`);
-    const panel = page.locator(".coach-panel");
-    await expect(panel).toContainText("Know where to fight.");
-    const screen = await page.locator(".screen").getAttribute("class");
-    await walkModes(page);
-    // On to the arena step (#3544), on the screen the step began on.
     await expect(panel).toContainText("Prove your team in a 2v2 Team Arena match.");
-    await expect(page.locator('[data-tutorial~="rail-team-arena"]')).toHaveClass(/tutorial-pulse/);
-    expect(await page.locator(".screen").getAttribute("class")).toBe(screen);
   });
 
   test("queues a team of two for Team Arena, then lifts and is done (#3544)", async ({ page }) => {
@@ -269,6 +225,12 @@ test.describe("the menu quest (#3540)", () => {
     // The only vote ends the stage, the only seat taken the next.
     await page.locator(".team-lobby-proposals .play-card-open").first().click();
     await expect(page.locator(".team-lobby-stage")).toHaveText("Take a character");
+    await expect(bubble.locator(".coach-bubble-line")).toHaveText(
+      "Pick the character you want to play. The game starts as soon as everybody has picked; free seats are filled with bots.",
+    );
+    // The Team Lobby says it no more (#4632): the coach does.
+    await expect(page.locator(".team-lobby-seats-line")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Got it" })).toHaveCount(0);
     await page.locator(".team-lobby-seat").first().click();
 
     // Queued: the closing line shows. It dismisses itself after 5 s, so the click
@@ -320,7 +282,7 @@ test.describe("the menu quest (#3540)", () => {
   });
 
   test("Skip tutorial, confirmed, ends it for good", async ({ page }) => {
-    await page.goto(`./?menu-background=${FLAT_MAP}&tutorial-menu=menu`);
+    await page.goto(`./?menu-background=${FLAT_MAP}&tutorial-menu=spec`);
     const panel = page.locator(".coach-panel");
     await panel.getByRole("button", { name: "Skip tutorial" }).click();
     await panel.getByRole("button", { name: "Skip", exact: true }).click();
@@ -342,23 +304,17 @@ async function walkSpec(page: Page): Promise<void> {
 
   await expect(target("rail-characters")).toHaveClass(/tutorial-pulse/);
   await target("rail-characters").click();
-  // A fresh player's one character is the rolled Random one: said, not opened (#3786).
-  const random = target("character-random");
-  await expect(random).toHaveClass(/tutorial-pulse/);
-  await expect(random).toContainText("Random");
   const bubble = page.locator(".coach-bubble");
-  await expect(bubble).toContainText("This is your Random character");
+  await expect(target("character-new")).toHaveClass(/tutorial-pulse/);
   // Teams is dimmed: a click on it never reaches the menu.
   await target("rail-teams").click({ force: true });
   await expect(page.locator(".screen-teams")).toHaveCount(0);
-  await bubble.getByRole("button", { name: "Got it" }).click();
-  await expect(target("character-new")).toHaveClass(/tutorial-pulse/);
   await expect(bubble).toContainText("Make your own: press New character.");
   await target("character-new").click();
 
   await expect(target("professions")).toHaveClass(/tutorial-pulse/);
   await expect(panel).toContainText("Switch a profession");
-  await expect(bubble).toContainText("a Warrior's Strength, a Monk's Divine Favor");
+  await expect(bubble).toContainText("Change your first or second profession.");
   // Save is dimmed until its beat: a click on it saves nothing.
   await target("save").click({ force: true });
   await expect(page.locator(".editor-professions")).toBeVisible();
@@ -368,15 +324,30 @@ async function walkSpec(page: Page): Promise<void> {
   await cells.and(page.locator(':not([data-profession="none"])')).first().click();
 
   await expect(target("attributes").first()).toHaveClass(/tutorial-pulse/);
-  // No point is spent yet: a first rank always goes through.
-  await page.locator('.editor-attribute .attribute-pip[data-pip="1"]').first().click();
+  await expect(panel).toContainText("Spend all attribute points");
+  // The switch reset every rank: 12 and 12 cost 97 each, and 3 the last 6 of 200.
+  const pip = (row: number, rank: number): Locator =>
+    page
+      .locator(".editor-attribute")
+      .nth(row)
+      .locator(`.attribute-pip[data-pip="${String(rank)}"]`);
+  await pip(0, 12).click();
+  await pip(1, 12).click();
+  // Points are left: the beat holds (#4632).
+  await expect(target("attributes").first()).toHaveClass(/tutorial-pulse/);
+  await pip(2, 3).click();
 
   await expect(target("skills").first()).toHaveClass(/tutorial-pulse/);
+  await expect(panel).toContainText("Fill all 8 slots");
   await openLibraryGroup(page);
-  const slot = page.locator(".skill-slot").last();
   const fresh = page.locator(".skill-library .skill-box:not(.is-equipped):not(.is-elite)");
-  expect(await fresh.count()).toBeGreaterThan(0);
-  await fresh.first().dragTo(slot);
+  const filled = page.locator(".skill-slot img.skill-icon");
+  // Each Equip takes the first empty slot; the beat holds until the eighth (#4632).
+  for (let slot = 0; slot < 8; slot += 1) {
+    await expect(target("skills").first()).toHaveClass(/tutorial-pulse/);
+    await fresh.first().locator(".skill-box-equip").click();
+    await expect(filled).toHaveCount(slot + 1);
+  }
 
   await expect(target("weapons").first()).toHaveClass(/tutorial-pulse/);
   const weapon = page.locator(".gear-slot").first();
@@ -400,42 +371,5 @@ async function walkSpec(page: Page): Promise<void> {
   await expect(page.locator(".editor-professions")).toHaveCount(0);
   await expect(panel).toContainText("Build a team to be successful.");
   await expect(target("rail-teams")).toHaveClass(/tutorial-pulse/);
+  await expect(page.getByRole("button", { name: "Got it" })).toHaveCount(0);
 }
-
-/** The modes step (#3990): each mode lit on the rail with its line, and passed with Got it alone. */
-async function walkModes(page: Page): Promise<void> {
-  const panel = page.locator(".coach-panel");
-  const bubble = page.locator(".coach-bubble");
-  const ticked = panel.locator(`li[aria-checked="true"]`);
-  const modes = [
-    ["random-arena", "Random Arena is the quickest fight"],
-    ["team-arena", "Team Arena is your party"],
-    ["heroes-ascent", "Heroes' Ascent is a run of maps"],
-    ["gvg", "GvG is guild against guild"],
-    ["hosted-game", "A Hosted Game is your own lobby"],
-  ] as const;
-  for (const [at, [mode, line]] of modes.entries()) {
-    await expect(page.locator(`[data-tutorial~="rail-${mode}"]`)).toHaveClass(/tutorial-pulse/);
-    await expect(bubble).toContainText(line);
-    await expect(ticked).toHaveCount(at);
-    await bubble.getByRole("button", { name: "Got it" }).click();
-  }
-}
-
-test.describe("the menu quest on a phone (#3990)", () => {
-  test.use(PIXEL_8A_PORTRAIT);
-
-  test("opens the rail's drawer for the modes step, and Got it leaves it open", async ({
-    page,
-  }) => {
-    await page.goto(`./?menu-background=${FLAT_MAP}&tutorial-menu=modes`);
-    await expect(page.locator(".coach-panel")).toContainText("Know where to fight.");
-    const toggle = page.locator(".rail-drawer-toggle");
-    await expect(toggle).toHaveAttribute("aria-expanded", "true");
-    await walkModes(page);
-    await expect(page.locator(".coach-panel")).toContainText(
-      "Prove your team in a 2v2 Team Arena match.",
-    );
-    await expect(toggle).toHaveAttribute("aria-expanded", "true");
-  });
-});

@@ -1374,12 +1374,12 @@ export default {
   "teamLobby.presetVote": "ランダムなプリセットチーム",
   "teamLobby.proposals": "提案",
   "teamLobby.proposeBuild": "{name}を提案",
+  "teamLobby.proposeForced": "組んだばかりのチームを提案",
   "teamLobby.proposed": "提案済み",
   "teamLobby.proposerBuild": "{name}のチームビルド",
   "teamLobby.search": "チームビルドを検索…",
   "teamLobby.searchLabel": "チームビルドを検索",
   "teamLobby.seatLabel": "{professions}: {holder}",
-  "teamLobby.seatsLine": "全プレイヤーが席に着くと、空席はボットで埋まります。",
   "teamLobby.sitHere": "ここに座る",
   "teamLobby.soloStarting": "開始中…",
   "teamLobby.soloTitle": "キャラクターを選択",
@@ -1550,10 +1550,10 @@ export default {
   "tutorial.menu.arena.find":
     "マッチを探すを押してエントリーしよう。パーティーが片方の陣営になる。招待リンクで参加した仲間が席に着き、残りはボットが戦う。",
   "tutorial.menu.arena.findDone": "マッチを探す",
-  "tutorial.menu.arena.open": "レールからチームアリーナを開こう。",
+  "tutorial.menu.arena.open": "チームアリーナを開いて、組んだばかりのチームで戦いに出よう。",
   "tutorial.menu.arena.openDone": "チームアリーナを開く",
   "tutorial.menu.arena.queue":
-    "自分のチームに投票し、キャラクターを選ぼう。両方終わると、パーティーがキューに入る。",
+    "プレイしたいキャラクターを選ぼう。全員が選ぶとすぐにゲームが始まる。空席はボットで埋まる。",
   "tutorial.menu.arena.queueDone": "キューに入る",
   "tutorial.menu.arena.signup": "チームビルドを開き、作ったチームを選んで提案しよう。",
   "tutorial.menu.arena.signupDone": "チームを提案する",
@@ -1561,50 +1561,29 @@ export default {
   "tutorial.menu.arena.size": "チーム人数を2v2にしよう。同じ人数のチーム同士だけが対戦する。",
   "tutorial.menu.arena.sizeDone": "2v2を選ぶ",
   "tutorial.menu.arena.title": "チームアリーナの2v2マッチでチームの力を示そう。",
-  "tutorial.menu.gotIt": "わかった",
-  "tutorial.menu.menu.characters":
-    "「キャラクター」では、使うキャラクターを作ったり変えたりできる。職業、スキル、装備だ。",
-  "tutorial.menu.menu.rail":
-    "これがメインメニュー。横に並んでいるのが遊び方だ。ひとつ選んで開こう。",
-  "tutorial.menu.menu.teams": "「チーム」では、キャラクターを集めてチーム戦用のチームを組む。",
-  "tutorial.menu.menu.title": "先へ進むには、スペックを変えなければならない。",
+  "tutorial.menu.arena.voteFirst": "まずは自分のチームに投票しよう。",
   "tutorial.menu.skipAsk": "チュートリアルの残りをスキップしますか？",
-  "tutorial.menu.modes.gvg":
-    "GvGはギルド対ギルドの8対8、舞台はGuild Hall Isle。敵のギルドロードを倒せば勝ち。味方のギルドロードは守り抜こう。",
-  "tutorial.menu.modes.heroesAscent":
-    "ヒーローズアセントは8対8で、同じラウンドのチームと戦いながらマップを勝ち進む。勝てば次のマップへ進み、英雄の間を目指す。負ければ最初からやり直しだ。",
-  "tutorial.menu.modes.hostedGame":
-    "ホストゲームは自分だけのロビーだ。フレンドに招待リンクを送り、マップとチーム人数を選ぼう。誰も入らない枠はボットがプレイする。",
-  "tutorial.menu.modes.randomArena":
-    "ランダムアリーナはいちばん手軽な戦いだ。自分のキャラクターで、知らない人とチームを組む。1v1、2v2、4v4のどれか。マップは抽選で、全枠が本物のプレイヤーだ。",
-  "tutorial.menu.modes.teamArena":
-    "チームアリーナは、パーティとチームビルドで別のチームと戦う。人数は2v2、4v4、8v8から選べる。空いた枠はボットが埋め、マップは試合ごとに抽選だ。",
-  "tutorial.menu.modes.title": "戦う場所を知ろう。",
   "tutorial.menu.spec.attributes":
-    "属性ポイントを振ろう。ランクが上がるほど、その属性のスキルが強くなる。",
-  "tutorial.menu.spec.attributesDone": "属性を変える",
+    "属性ポイントをすべて振ろう。ランクが上がるほど、その属性のスキルが強くなる。",
+  "tutorial.menu.spec.attributesDone": "属性ポイントをすべて振る",
   "tutorial.menu.spec.gear":
     "防具、ルーン、インシグニア：フィギュアの部位を選び、次にそこへ付けるものを選ぶ。",
   "tutorial.menu.spec.gearDone": "装備を1つ変える",
+  "tutorial.menu.spec.lead": "これがメインメニュー。横には、遊び方とチームの組み方が並んでいる。",
   "tutorial.menu.spec.new": "自分のキャラを作ろう:「{newCharacter}」を押す。",
   "tutorial.menu.spec.newDone": "「{newCharacter}」を押す",
   "tutorial.menu.spec.open": "{characters}を開こう。",
   "tutorial.menu.spec.openDone": "{characters}を開く",
-  "tutorial.menu.spec.professions":
-    "メイン職業はキャラそのもの。そのスキルと全属性を持ち、その職業だけの属性も含む({warrior}なら{strength}、{monk}なら{divineFavor})。サブ職業はスキルと他の属性を足すが、その特別な属性は決して足さない。{warrior}/{monk}は{healingPrayers}で回復できるが、{divineFavor}は持たない。",
+  "tutorial.menu.spec.professions": "職業がスキルを決める。メイン職業かサブ職業を変えよう。",
   "tutorial.menu.spec.professionsDone": "職業を切り替える",
-  "tutorial.menu.spec.random":
-    "これは「{random}」のキャラ。ゲームがランダムに作った、すぐ遊べるキャラだ。変更はできないが、「{reroll}」で新しく作り直せて、「{clone}」で編集できるコピーがもらえる。",
   "tutorial.menu.spec.save": "キャラクターを保存して、新しいビルドを残そう。",
   "tutorial.menu.spec.saveDone": "保存",
   "tutorial.menu.spec.skills":
-    "リストのグループを開き、スキルをバーの枠へドラッグして入れ替えよう。",
-  "tutorial.menu.spec.skillsDone": "スキルをバーに置く",
+    "この8つのスロットがスキルバー。戦いに持っていくスキルだ。すべてのスロットにスキルを選ぼう。",
+  "tutorial.menu.spec.skillsDone": "8つのスロットをすべて埋める",
   "tutorial.menu.spec.title": "スペックを変えよう。",
   "tutorial.menu.spec.weapons": "リストから武器セット用の武器を選ぼう。",
   "tutorial.menu.spec.weaponsDone": "武器を変える",
-  "tutorial.menu.team.build":
-    "メンバーの名前を押すと、そのビルドがビルドエディタで開く。戻っても変更は未保存のまま残る。",
   "tutorial.menu.team.character":
     "「マイキャラクター」から自分のキャラクターをメンバーへドラッグしよう。メンバーはそのコピーになる。",
   "tutorial.menu.team.characterDone": "キャラクターをチームに入れる",
@@ -1612,8 +1591,6 @@ export default {
     "自分のキャラクターをタップして、メンバーの「ここに置く」を押そう。",
   "tutorial.menu.team.fill": "チームの問題がなくなるまで、全メンバーにビルドを与えよう。",
   "tutorial.menu.team.fillDone": "チームを埋める",
-  "tutorial.menu.team.members":
-    "チームのメンバー数は常にチーム人数と同じ。メンバーは追加せず、入れ替える。",
   "tutorial.menu.team.memberBack": "これはそのメンバーのビルド。戻るでチームに戻ろう。",
   "tutorial.menu.team.new": "次に、新規チームビルドを作ろう。",
   "tutorial.menu.team.newDone": "2人のチームを始める",
@@ -1621,8 +1598,7 @@ export default {
   "tutorial.menu.team.sizeDone": "チーム人数は2v2",
   "tutorial.menu.team.open": "チームビルドがある「チーム」を開こう。",
   "tutorial.menu.team.openDone": "「チーム」を開く",
-  "tutorial.menu.team.save":
-    "チームを保存しよう。保存は必ずチームを保存し、そのヒントはまだプレイを妨げているものを示す。",
+  "tutorial.menu.team.save": "チームを保存しよう。",
   "tutorial.menu.team.saveDone": "保存",
   "tutorial.menu.team.title": "チームを組んで勝利をつかもう。",
   "tutorial.heal.energy": "あの青いバーがエネルギー。スキルで消費する。",

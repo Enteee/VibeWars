@@ -202,7 +202,6 @@ import {
   loadTeamSize,
   saveTeamSize,
   onTeamSizeChange,
-  openRailDrawer,
   railParty,
   redrawModeRail,
   redrawsOnLobbyChange,
@@ -1314,8 +1313,6 @@ async function main(): Promise<void> {
       );
     } else {
       renderCharacterBuilder(screenRoot, callbacks, list, problems, menuNotice);
-      const starter = loadStarterCharacterId();
-      menuQuest?.event({ kind: "roster-shown", random: list.some(({ id }) => id === starter) });
     }
   };
 
@@ -2978,6 +2975,7 @@ async function main(): Promise<void> {
       snapshot,
       teams: teamPicks.teams,
       proposedTeamId: teamPicks.proposed,
+      forcedTeamId: menuQuest?.forcedTeamId(),
       solo: { entries: teamPicks.solo, picked: teamPicks.soloKey },
       notice: lobbyNotice,
     });
@@ -3904,7 +3902,6 @@ async function main(): Promise<void> {
       from,
       touch: isTouchOnly((query) => matchMedia(query).matches),
       coach: (callbacks) => mountCoachOverlay(document.body, callbacks),
-      openRail: openRailDrawer,
       onEnd: () => {
         if (menuQuest === quest) {
           menuQuest = undefined;

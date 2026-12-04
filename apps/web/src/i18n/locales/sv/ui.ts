@@ -1431,12 +1431,12 @@ export default {
   "teamLobby.presetVote": "Slumpat förvalt lag",
   "teamLobby.proposals": "Förslag",
   "teamLobby.proposeBuild": "Föreslå {name}",
+  "teamLobby.proposeForced": "Föreslå laget du just byggde",
   "teamLobby.proposed": "föreslagen",
   "teamLobby.proposerBuild": "Lagbuild från {name}",
   "teamLobby.search": "Sök bland dina lagbuilds…",
   "teamLobby.searchLabel": "Sök bland dina lagbuilds",
   "teamLobby.seatLabel": "{professions}: {holder}",
-  "teamLobby.seatsLine": "Lediga platser fylls med bottar när varje spelare har en plats.",
   "teamLobby.sitHere": "Sitt här",
   "teamLobby.soloStarting": "Startar…",
   "teamLobby.soloTitle": "Välj din karaktär",
@@ -1621,10 +1621,10 @@ export default {
   "tutorial.menu.arena.find":
     "Tryck på Hitta match för att anmäla dig. Din grupp är ena sidan: en lagkamrat som går med via din inbjudningslänk tar en plats, och bottar spelar resten.",
   "tutorial.menu.arena.findDone": "Hitta match",
-  "tutorial.menu.arena.open": "Öppna Lagarena i listen.",
+  "tutorial.menu.arena.open": "Öppna Lagarena och ta ditt nybyggda lag till strid.",
   "tutorial.menu.arena.openDone": "Öppna Lagarena",
   "tutorial.menu.arena.queue":
-    "Rösta på ditt lag och ta sedan en karaktär. När båda är gjorda står din grupp i kön.",
+    "Välj den karaktär du vill spela. Spelet startar så fort alla har valt; lediga platser fylls med bottar.",
   "tutorial.menu.arena.queueDone": "Ställ dig i kön",
   "tutorial.menu.arena.signup":
     "Öppna Dina lagbuilds och välj laget du gjorde för att föreslå det.",
@@ -1633,58 +1633,37 @@ export default {
   "tutorial.menu.arena.size": "Sätt lagstorleken till 2v2. Bara lag av samma storlek möts.",
   "tutorial.menu.arena.sizeDone": "Välj 2v2",
   "tutorial.menu.arena.title": "Visa vad ditt lag går för i en 2v2-match på Lagarena.",
-  "tutorial.menu.gotIt": "Uppfattat",
-  "tutorial.menu.menu.characters":
-    "I Karaktärer skapar och ändrar du vem du spelar: yrke, färdigheter och utrustning.",
-  "tutorial.menu.menu.rail":
-    "Det här är huvudmenyn. Längs sidan finns sätten att spela: välj ett för att öppna det.",
-  "tutorial.menu.menu.teams": "I Lag sätter du ihop karaktärer till ett lag för lagstriderna.",
-  "tutorial.menu.menu.title": "För att gå vidare måste du byta din spec.",
+  "tutorial.menu.arena.voteFirst": "Rösta på ditt lag först.",
   "tutorial.menu.skipAsk": "Hoppa över resten av guiden?",
-  "tutorial.menu.modes.gvg":
-    "GvG är gille mot gille, 8 mot 8, på Guild Hall Isle. Dräp fiendens gillesherre för att vinna, och håll din egen vid liv.",
-  "tutorial.menu.modes.heroesAscent":
-    "Heroes' Ascent är en rad kartor, 8 mot 8, mot lag i din omgång. Vinner du går du vidare till nästa karta, ända upp till Hjältarnas sal; förlorar du börjar du om.",
-  "tutorial.menu.modes.hostedGame":
-    "Ett eget spel är din egen lobby: skicka inbjudningslänken till vänner och välj karta och lagstorlek. Bottar spelar varje plats som ingen tar.",
-  "tutorial.menu.modes.randomArena":
-    "Slumparena är den snabbaste striden: din egen karaktär, i ett lag av främlingar, 1v1, 2v2 eller 4v4. Kartan lottas åt dig, och varje plats är en riktig spelare.",
-  "tutorial.menu.modes.teamArena":
-    "Lagarena är din grupp och en lagbuild mot ett annat lag, 2v2, 4v4 eller 8v8, i den storlek du väljer. Bottar tar varje ledig plats, och varje match lottar sin karta.",
-  "tutorial.menu.modes.title": "Vet var du ska slåss.",
   "tutorial.menu.spec.attributes":
-    "Fördela dina attributpoäng. Varje rang gör attributets färdigheter starkare.",
-  "tutorial.menu.spec.attributesDone": "Ändra ett attribut",
+    "Fördela alla dina attributpoäng: varje rang gör attributets färdigheter starkare.",
+  "tutorial.menu.spec.attributesDone": "Fördela alla attributpoäng",
   "tutorial.menu.spec.gear":
     "Rustning, runor och insignier: välj en del på figuren, sedan vad som ska sitta på den.",
   "tutorial.menu.spec.gearDone": "Byt en del av utrustningen",
+  "tutorial.menu.spec.lead":
+    "Det här är huvudmenyn. Längs sidan finns sätten att spela och bygga ditt lag.",
   "tutorial.menu.spec.new": "Gör en egen: tryck på {newCharacter}.",
   "tutorial.menu.spec.newDone": "Tryck på {newCharacter}",
   "tutorial.menu.spec.open": "Öppna {characters}.",
   "tutorial.menu.spec.openDone": "Öppna {characters}",
   "tutorial.menu.spec.professions":
-    "Ditt primära yrke är det du är: dess färdigheter och alla dess attribut, även det som bara det har ({warrior}: {strength}; {monk}: {divineFavor}). Ditt sekundära lägger till sina färdigheter och sina andra attribut, aldrig det speciella: en {warrior}/{monk} kan hela med {healingPrayers}, men har ingen {divineFavor}.",
+    "Dina yrken avgör dina färdigheter. Byt ditt första eller andra yrke.",
   "tutorial.menu.spec.professionsDone": "Byt ett yrke",
-  "tutorial.menu.spec.random":
-    "Det här är din karaktär märkt {random}: spelet slumpade fram den åt dig, redo att spela. Du kan inte ändra den, men {reroll} slumpar en ny och {clone} ger dig en kopia att redigera.",
   "tutorial.menu.spec.save": "Spara din karaktär för att behålla det nya buildet.",
   "tutorial.menu.spec.saveDone": "Spara",
   "tutorial.menu.spec.skills":
-    "Öppna en grupp i listan och dra sedan en färdighet till en plats i din rad för att byta in den.",
-  "tutorial.menu.spec.skillsDone": "Lägg en färdighet på din rad",
+    "De här 8 platserna är din färdighetsrad: färdigheterna du tar med dig i strid. Välj en färdighet för varje plats.",
+  "tutorial.menu.spec.skillsDone": "Fyll alla 8 platser",
   "tutorial.menu.spec.title": "Byt din spec.",
   "tutorial.menu.spec.weapons": "Välj ett vapen till ditt vapenset från listan.",
   "tutorial.menu.spec.weaponsDone": "Byt ett vapen",
-  "tutorial.menu.team.build":
-    "En medlems namn öppnar dess build i buildredigeraren. När du kommer tillbaka finns ändringarna kvar, osparade.",
   "tutorial.menu.team.character":
     "Dra din karaktär från Mina karaktärer till en medlem. Medlemmen blir en kopia av den.",
   "tutorial.menu.team.characterDone": "Sätt din karaktär i laget",
   "tutorial.menu.team.characterTouch": "Tryck på din karaktär och sedan på Sätt här vid en medlem.",
   "tutorial.menu.team.fill": "Ge varje medlem ett build, tills laget inte har några problem kvar.",
   "tutorial.menu.team.fillDone": "Fyll laget",
-  "tutorial.menu.team.members":
-    "Ett lag har alltid lika många medlemmar som sin storlek. Du lägger aldrig till en medlem: du byter ut en.",
   "tutorial.menu.team.memberBack":
     "Det här är den medlemmens build. Tryck Tillbaka för att återvända till ditt lag.",
   "tutorial.menu.team.new": "Skapa nu en ny lagbuild.",
@@ -1693,8 +1672,7 @@ export default {
   "tutorial.menu.team.sizeDone": "Lagstorleken är 2v2",
   "tutorial.menu.team.open": "Öppna Lag, där dina lagbuilds finns.",
   "tutorial.menu.team.openDone": "Öppna Lag",
-  "tutorial.menu.team.save":
-    "Spara ditt lag. Spara lagrar det alltid, och tipset nämner allt som fortfarande hindrar laget från att spelas.",
+  "tutorial.menu.team.save": "Spara ditt lag.",
   "tutorial.menu.team.saveDone": "Spara",
   "tutorial.menu.team.title": "Bygg ett lag för att lyckas.",
   "tutorial.heal.energy": "Den blå mätaren är energi. Färdigheter förbrukar den.",

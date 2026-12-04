@@ -1432,12 +1432,12 @@ export const en = {
   "teamLobby.presetVote": "Random preset team",
   "teamLobby.proposals": "Proposals",
   "teamLobby.proposeBuild": "Propose {name}",
+  "teamLobby.proposeForced": "Propose the team you just built",
   "teamLobby.proposed": "proposed",
   "teamLobby.proposerBuild": "{name}'s team build",
   "teamLobby.search": "Search your Team Builds…",
   "teamLobby.searchLabel": "Search your Team Builds",
   "teamLobby.seatLabel": "{professions}: {holder}",
-  "teamLobby.seatsLine": "Free seats are filled with bots once every player has a seat.",
   "teamLobby.sitHere": "Sit here",
   "teamLobby.soloStarting": "Starting…",
   "teamLobby.soloTitle": "Choose your character",
@@ -1619,10 +1619,10 @@ export const en = {
   "tutorial.menu.arena.find":
     "Press Find a match to sign up. Your party is one side: a teammate who joins by your invite link takes a seat, and bots play the rest.",
   "tutorial.menu.arena.findDone": "Find a match",
-  "tutorial.menu.arena.open": "Open Team Arena on the rail.",
+  "tutorial.menu.arena.open": "Open Team Arena, and take your just built team to a fight.",
   "tutorial.menu.arena.openDone": "Open Team Arena",
   "tutorial.menu.arena.queue":
-    "Vote for your team, then take a character. Once both are done, your party is queued.",
+    "Pick the character you want to play. The game starts as soon as everybody has picked; free seats are filled with bots.",
   "tutorial.menu.arena.queueDone": "Join the queue",
   "tutorial.menu.arena.signup": "Open Your Team Builds and choose the team you made to propose it.",
   "tutorial.menu.arena.signupDone": "Propose your team",
@@ -1631,59 +1631,37 @@ export const en = {
     "Set the team size to 2v2. Only teams of the same size are matched against each other.",
   "tutorial.menu.arena.sizeDone": "Pick 2v2",
   "tutorial.menu.arena.title": "Prove your team in a 2v2 Team Arena match.",
-  "tutorial.menu.gotIt": "Got it",
-  "tutorial.menu.menu.characters":
-    "Characters is where you make and change who you play: profession, skills and gear.",
-  "tutorial.menu.menu.rail":
-    "This is the main menu. Down the side are the ways to play: pick one to open it.",
-  "tutorial.menu.menu.teams":
-    "Teams is where you put characters together into a team for the team fights.",
-  "tutorial.menu.menu.title": "To go on, you must change your spec.",
+  "tutorial.menu.arena.voteFirst": "Vote for your team first.",
   "tutorial.menu.skipAsk": "Skip the rest of the tutorial?",
-  "tutorial.menu.modes.gvg":
-    "GvG is guild against guild, 8 a side, on Guild Hall Isle. Kill the enemy Guild Lord to win, and keep yours alive.",
-  "tutorial.menu.modes.heroesAscent":
-    "Heroes' Ascent is a run of maps, 8 a side, against teams at your round. Win and you move on to the next map, up to the Hall of Heroes; lose and you start again.",
-  "tutorial.menu.modes.hostedGame":
-    "A Hosted Game is your own lobby: send friends the invite link, and pick the map and the team size. Bots play every place nobody takes.",
-  "tutorial.menu.modes.randomArena":
-    "Random Arena is the quickest fight: your own character, in a team of strangers, 1v1, 2v2 or 4v4. The map is drawn for you, and every place is a real player.",
-  "tutorial.menu.modes.teamArena":
-    "Team Arena is your party and a team build against another team, 2v2, 4v4 or 8v8, the size you choose. Bots take every seat nobody claims, and each match draws its map.",
-  "tutorial.menu.modes.title": "Know where to fight.",
   "tutorial.menu.spec.attributes":
-    "Spend your attribute points. Each rank makes that attribute's skills stronger.",
-  "tutorial.menu.spec.attributesDone": "Change an attribute",
+    "Spend all your attribute points: each rank makes that attribute's skills stronger.",
+  "tutorial.menu.spec.attributesDone": "Spend all attribute points",
   "tutorial.menu.spec.gear":
     "Armor, runes and insignias: pick a piece on the figure, then what goes on it.",
   "tutorial.menu.spec.gearDone": "Change a piece of gear",
+  "tutorial.menu.spec.lead":
+    "This is the main menu. Down the side are the ways to play and build your team.",
   "tutorial.menu.spec.new": "Make your own: press {newCharacter}.",
   "tutorial.menu.spec.newDone": "Press {newCharacter}",
   "tutorial.menu.spec.open": "Open {characters}.",
   "tutorial.menu.spec.openDone": "Open {characters}",
   "tutorial.menu.spec.professions":
-    "Your primary profession is what you are: its skills, and all its attributes, including the one only it has (a {warrior}'s {strength}, a {monk}'s {divineFavor}). Your secondary adds its skills and its other attributes, never that special one: a {warrior}/{monk} can heal with {healingPrayers}, but has no {divineFavor}.",
+    "Your professions decide your skills. Change your first or second profession.",
   "tutorial.menu.spec.professionsDone": "Switch a profession",
-  "tutorial.menu.spec.random":
-    "This is your {random} character: the game rolled it for you, ready to play. You can't change it, but {reroll} rolls a new one and {clone} gives you a copy to edit.",
   "tutorial.menu.spec.save": "Save your character to keep the new build.",
   "tutorial.menu.spec.saveDone": "Save",
   "tutorial.menu.spec.skills":
-    "Open a group in the list, then drag a skill onto a slot of your bar to swap it in.",
-  "tutorial.menu.spec.skillsDone": "Put a skill on your bar",
+    "These 8 slots are your skill bar: the skills you take into a fight. Pick a skill for every slot.",
+  "tutorial.menu.spec.skillsDone": "Fill all 8 slots",
   "tutorial.menu.spec.title": "Change your spec.",
   "tutorial.menu.spec.weapons": "Pick a weapon for your weapon set from the list.",
   "tutorial.menu.spec.weaponsDone": "Change a weapon",
-  "tutorial.menu.team.build":
-    "A member's name opens its build in the build editor. Coming back keeps what you changed, unsaved.",
   "tutorial.menu.team.character":
     "Drag your character from My characters onto a member. The member becomes a copy of it.",
   "tutorial.menu.team.characterDone": "Put your character in the team",
   "tutorial.menu.team.characterTouch": "Tap your character, then Put here on a member.",
   "tutorial.menu.team.fill": "Give every member a build, until the team has no problems left.",
   "tutorial.menu.team.fillDone": "Fill the team",
-  "tutorial.menu.team.members":
-    "A team always has as many members as its size. You never add a member: you replace one.",
   "tutorial.menu.team.memberBack": "This is that member's build. Go Back to return to your team.",
   "tutorial.menu.team.new": "Now make a new team build.",
   "tutorial.menu.team.newDone": "Start a team of 2",
@@ -1691,8 +1669,7 @@ export const en = {
   "tutorial.menu.team.sizeDone": "Team size is 2v2",
   "tutorial.menu.team.open": "Open Teams, where your team builds are.",
   "tutorial.menu.team.openDone": "Open Teams",
-  "tutorial.menu.team.save":
-    "Save your team. Save always stores it, and its hint names anything that still keeps it from being played.",
+  "tutorial.menu.team.save": "Save your team.",
   "tutorial.menu.team.saveDone": "Save",
   "tutorial.menu.team.title": "Build a team to be successful.",
   "tutorial.heal.energy": "That blue bar is energy. Skills spend it.",

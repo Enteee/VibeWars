@@ -1353,12 +1353,12 @@ export default {
   "teamLobby.presetVote": "Đội có sẵn ngẫu nhiên",
   "teamLobby.proposals": "Đề xuất",
   "teamLobby.proposeBuild": "Đề xuất {name}",
+  "teamLobby.proposeForced": "Đề xuất đội bạn vừa xây",
   "teamLobby.proposed": "đã đề xuất",
   "teamLobby.proposerBuild": "Build đội của {name}",
   "teamLobby.search": "Tìm Build đội của bạn…",
   "teamLobby.searchLabel": "Tìm Build đội của bạn",
   "teamLobby.seatLabel": "{professions}: {holder}",
-  "teamLobby.seatsLine": "Ghế trống được lấp bằng bot khi mọi người chơi đã có ghế.",
   "teamLobby.sitHere": "Ngồi đây",
   "teamLobby.soloStarting": "Đang bắt đầu…",
   "teamLobby.soloTitle": "Chọn nhân vật",
@@ -1535,10 +1535,10 @@ export default {
   "tutorial.menu.arena.find":
     "Bấm Tìm trận để đăng ký. Nhóm của bạn là một phe: đồng đội vào qua liên kết mời của bạn sẽ nhận một chỗ, còn lại do bot chơi.",
   "tutorial.menu.arena.findDone": "Tìm trận",
-  "tutorial.menu.arena.open": "Mở Đấu trường đội trên thanh bên.",
+  "tutorial.menu.arena.open": "Mở Đấu trường đội và đưa đội bạn vừa xây vào trận.",
   "tutorial.menu.arena.openDone": "Mở Đấu trường đội",
   "tutorial.menu.arena.queue":
-    "Bỏ phiếu cho đội của bạn, rồi nhận một nhân vật. Khi xong cả hai, nhóm của bạn vào hàng chờ.",
+    "Chọn nhân vật bạn muốn chơi. Trận đấu bắt đầu ngay khi mọi người đã chọn; ghế trống được lấp bằng bot.",
   "tutorial.menu.arena.queueDone": "Vào hàng chờ",
   "tutorial.menu.arena.signup": "Mở Build đội của bạn và chọn đội bạn đã tạo để đề xuất nó.",
   "tutorial.menu.arena.signupDone": "Đề xuất đội của bạn",
@@ -1546,49 +1546,30 @@ export default {
   "tutorial.menu.arena.size": "Đặt cỡ đội là 2v2. Chỉ những đội cùng cỡ mới gặp nhau.",
   "tutorial.menu.arena.sizeDone": "Chọn 2v2",
   "tutorial.menu.arena.title": "Chứng tỏ đội của bạn trong một trận 2v2 ở Đấu trường đội.",
-  "tutorial.menu.gotIt": "Đã hiểu",
-  "tutorial.menu.menu.characters":
-    "Ở Nhân vật, bạn tạo và thay đổi nhân vật mình chơi: nghề, kỹ năng và trang bị.",
-  "tutorial.menu.menu.rail": "Đây là menu chính. Bên cạnh là các cách chơi: chọn một để mở.",
-  "tutorial.menu.menu.teams": "Ở Đội, bạn ghép các nhân vật thành một đội cho các trận đấu đội.",
-  "tutorial.menu.menu.title": "Để đi tiếp, bạn phải đổi chuyên môn của mình.",
+  "tutorial.menu.arena.voteFirst": "Bỏ phiếu cho đội của bạn trước.",
   "tutorial.menu.skipAsk": "Bỏ qua phần còn lại của hướng dẫn?",
-  "tutorial.menu.modes.gvg":
-    "GvG là bang đấu bang, 8 đấu 8, trên Guild Hall Isle. Hạ Lãnh chúa Bang của địch để thắng, và giữ cho Lãnh chúa của bạn sống sót.",
-  "tutorial.menu.modes.heroesAscent":
-    "Đỉnh Anh Hùng là chuỗi bản đồ, 8 đấu 8, gặp các đội cùng vòng với bạn. Thắng thì bạn sang bản đồ kế tiếp, lên tới Đại sảnh Anh hùng; thua thì bạn bắt đầu lại.",
-  "tutorial.menu.modes.hostedGame":
-    "Trận tự tạo là sảnh riêng của bạn: gửi link mời cho bạn bè, rồi chọn bản đồ và cỡ đội. Bot sẽ chơi mọi chỗ không ai nhận.",
-  "tutorial.menu.modes.randomArena":
-    "Đấu trường ngẫu nhiên là trận nhanh nhất: nhân vật của chính bạn, trong một đội toàn người lạ, 1v1, 2v2 hoặc 4v4. Bản đồ được bốc thăm cho bạn, và mọi chỗ đều là người chơi thật.",
-  "tutorial.menu.modes.teamArena":
-    "Đấu trường đội là nhóm của bạn cùng một build đội đấu với đội khác, 2v2, 4v4 hoặc 8v8, cỡ do bạn chọn. Bot lấp mọi chỗ trống, và mỗi trận tự bốc thăm bản đồ.",
-  "tutorial.menu.modes.title": "Biết nơi mình chiến đấu.",
   "tutorial.menu.spec.attributes":
-    "Phân điểm thuộc tính của bạn. Mỗi bậc làm kỹ năng của thuộc tính đó mạnh hơn.",
-  "tutorial.menu.spec.attributesDone": "Đổi một thuộc tính",
+    "Phân hết điểm thuộc tính của bạn: mỗi bậc làm kỹ năng của thuộc tính đó mạnh hơn.",
+  "tutorial.menu.spec.attributesDone": "Phân hết điểm thuộc tính",
   "tutorial.menu.spec.gear":
     "Giáp, rune và huy hiệu: chọn một món trên hình nhân, rồi chọn thứ gắn lên nó.",
   "tutorial.menu.spec.gearDone": "Đổi một món trang bị",
+  "tutorial.menu.spec.lead": "Đây là menu chính. Bên cạnh là các cách chơi và xây đội của bạn.",
   "tutorial.menu.spec.new": "Tự tạo nhân vật: bấm {newCharacter}.",
   "tutorial.menu.spec.newDone": "Bấm {newCharacter}",
   "tutorial.menu.spec.open": "Mở {characters}.",
   "tutorial.menu.spec.openDone": "Mở {characters}",
   "tutorial.menu.spec.professions":
-    "Lớp chính là con người bạn: kỹ năng của nó và mọi thuộc tính của nó, kể cả thuộc tính chỉ nó có ({warrior}: {strength}; {monk}: {divineFavor}). Lớp phụ thêm kỹ năng và các thuộc tính khác của nó, không bao giờ thêm thuộc tính đặc biệt đó: một {warrior}/{monk} có thể hồi máu bằng {healingPrayers}, nhưng không có {divineFavor}.",
+    "Các lớp của bạn quyết định kỹ năng của bạn. Đổi lớp thứ nhất hoặc thứ hai.",
   "tutorial.menu.spec.professionsDone": "Đổi một lớp",
-  "tutorial.menu.spec.random":
-    "Đây là nhân vật gắn nhãn {random} của bạn: trò chơi tạo ngẫu nhiên cho bạn, sẵn sàng để chơi. Bạn không thể thay đổi nó, nhưng {reroll} tạo một nhân vật mới và {clone} cho bạn một bản sao để chỉnh sửa.",
   "tutorial.menu.spec.save": "Lưu nhân vật để giữ build mới.",
   "tutorial.menu.spec.saveDone": "Lưu",
   "tutorial.menu.spec.skills":
-    "Mở một nhóm trong danh sách, rồi kéo kỹ năng vào một ô trên thanh để đổi vào.",
-  "tutorial.menu.spec.skillsDone": "Đặt một kỹ năng lên thanh",
+    "8 ô này là thanh kỹ năng của bạn: những kỹ năng bạn mang vào trận. Chọn một kỹ năng cho mỗi ô.",
+  "tutorial.menu.spec.skillsDone": "Lấp đủ 8 ô",
   "tutorial.menu.spec.title": "Đổi chuyên môn của bạn.",
   "tutorial.menu.spec.weapons": "Chọn từ danh sách một vũ khí cho bộ vũ khí của bạn.",
   "tutorial.menu.spec.weaponsDone": "Đổi một vũ khí",
-  "tutorial.menu.team.build":
-    "Tên của một thành viên mở build của họ trong trình sửa build. Khi quay lại, thay đổi vẫn còn, chưa lưu.",
   "tutorial.menu.team.character":
     "Kéo nhân vật của bạn từ Nhân vật của tôi vào một thành viên. Thành viên đó trở thành bản sao của nó.",
   "tutorial.menu.team.characterDone": "Đưa nhân vật vào đội",
@@ -1596,8 +1577,6 @@ export default {
     "Chạm vào nhân vật của bạn, rồi chạm Đặt vào đây ở một thành viên.",
   "tutorial.menu.team.fill": "Cho mỗi thành viên một build, đến khi đội không còn vấn đề nào.",
   "tutorial.menu.team.fillDone": "Lấp đầy đội",
-  "tutorial.menu.team.members":
-    "Một đội luôn có số thành viên bằng cỡ đội. Bạn không bao giờ thêm thành viên: bạn thay một người.",
   "tutorial.menu.team.memberBack":
     "Đây là bản dựng của thành viên đó. Nhấn Quay lại để trở về đội của bạn.",
   "tutorial.menu.team.new": "Giờ hãy tạo build đội mới.",
@@ -1606,8 +1585,7 @@ export default {
   "tutorial.menu.team.sizeDone": "Cỡ đội là 2v2",
   "tutorial.menu.team.open": "Mở Đội, nơi có các build đội của bạn.",
   "tutorial.menu.team.openDone": "Mở Đội",
-  "tutorial.menu.team.save":
-    "Lưu đội của bạn. Lưu luôn lưu đội, và gợi ý của nó nêu mọi thứ vẫn khiến đội chưa thể chơi.",
+  "tutorial.menu.team.save": "Lưu đội của bạn.",
   "tutorial.menu.team.saveDone": "Lưu",
   "tutorial.menu.team.title": "Xây một đội để thành công.",
   "tutorial.heal.energy": "Thanh màu xanh đó là năng lượng. Kỹ năng tiêu tốn nó.",

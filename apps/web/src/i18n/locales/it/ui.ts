@@ -1516,13 +1516,12 @@ export default {
   "teamLobby.presetVote": "Squadra predefinita casuale",
   "teamLobby.proposals": "Proposte",
   "teamLobby.proposeBuild": "Proponi {name}",
+  "teamLobby.proposeForced": "Proponi la squadra che hai appena creato",
   "teamLobby.proposed": "proposta",
   "teamLobby.proposerBuild": "Build di squadra di {name}",
   "teamLobby.search": "Cerca tra le tue Build di squadra…",
   "teamLobby.searchLabel": "Cerca tra le tue Build di squadra",
   "teamLobby.seatLabel": "{professions}: {holder}",
-  "teamLobby.seatsLine":
-    "I posti liberi vengono occupati da bot appena ogni giocatore ha un posto.",
   "teamLobby.sitHere": "Siediti",
   "teamLobby.soloStarting": "Avvio…",
   "teamLobby.soloTitle": "Scegli il personaggio",
@@ -1708,10 +1707,11 @@ export default {
   "tutorial.menu.arena.find":
     "Premi Trova partita per iscriverti. Il tuo gruppo è uno schieramento: un compagno che entra con il tuo link d'invito prende un posto, e i bot giocano il resto.",
   "tutorial.menu.arena.findDone": "Trova partita",
-  "tutorial.menu.arena.open": "Apri l'Arena a squadre nella barra.",
+  "tutorial.menu.arena.open":
+    "Apri l'Arena a squadre e porta in combattimento la squadra che hai appena creato.",
   "tutorial.menu.arena.openDone": "Apri l'Arena a squadre",
   "tutorial.menu.arena.queue":
-    "Vota la tua squadra, poi prendi un personaggio. Fatte entrambe le cose, il tuo gruppo è in coda.",
+    "Scegli il personaggio che vuoi giocare. La partita inizia appena tutti hanno scelto; i posti liberi vengono occupati da bot.",
   "tutorial.menu.arena.queueDone": "Entra in coda",
   "tutorial.menu.arena.signup":
     "Apri Le tue Build di squadra e scegli la squadra che hai creato per proporla.",
@@ -1722,59 +1722,37 @@ export default {
   "tutorial.menu.arena.sizeDone": "Scegli 2v2",
   "tutorial.menu.arena.title":
     "Metti alla prova la tua squadra in una partita 2v2 dell'Arena a squadre.",
-  "tutorial.menu.gotIt": "Capito",
-  "tutorial.menu.menu.characters":
-    "In Personaggi crei e modifichi chi giochi: professione, abilità ed equipaggiamento.",
-  "tutorial.menu.menu.rail":
-    "Questo è il menu principale. Di lato ci sono i modi di giocare: scegline uno per aprirlo.",
-  "tutorial.menu.menu.teams":
-    "In Squadre metti insieme personaggi in una squadra per i combattimenti a squadre.",
-  "tutorial.menu.menu.title": "Per andare avanti, devi cambiare la tua specializzazione.",
+  "tutorial.menu.arena.voteFirst": "Prima vota la tua squadra.",
   "tutorial.menu.skipAsk": "Saltare il resto del tutorial?",
-  "tutorial.menu.modes.gvg":
-    "Il GvG è gilda contro gilda, 8 contro 8, sull'Isola della sala di gilda. Uccidi il Signore della gilda nemico per vincere, e tieni in vita il tuo.",
-  "tutorial.menu.modes.heroesAscent":
-    "L'Ascesa degli Eroi è una serie di mappe, 8 contro 8, contro squadre del tuo turno. Vinci e passi alla mappa successiva, fino alla Sala degli eroi; perdi e ricominci da capo.",
-  "tutorial.menu.modes.hostedGame":
-    "Una Partita ospitata è la tua lobby: manda agli amici il link d'invito, e scegli la mappa e la dimensione della squadra. I bot giocano ogni posto che nessuno prende.",
-  "tutorial.menu.modes.randomArena":
-    "L'Arena casuale è lo scontro più rapido: il tuo personaggio, in una squadra di sconosciuti, 1v1, 2v2 o 4v4. La mappa viene sorteggiata per te, e ogni posto è un giocatore vero.",
-  "tutorial.menu.modes.teamArena":
-    "L'Arena a squadre è il tuo gruppo con una build contro un'altra squadra, 2v2, 4v4 o 8v8, della dimensione che scegli. I bot occupano ogni posto libero, e ogni partita sorteggia la sua mappa.",
-  "tutorial.menu.modes.title": "Sappi dove combattere.",
   "tutorial.menu.spec.attributes":
-    "Spendi i punti attributo. Ogni grado rende più forti le abilità di quell'attributo.",
-  "tutorial.menu.spec.attributesDone": "Cambia un attributo",
+    "Spendi tutti i punti attributo: ogni grado rende più forti le abilità di quell'attributo.",
+  "tutorial.menu.spec.attributesDone": "Spendi tutti i punti attributo",
   "tutorial.menu.spec.gear":
     "Armatura, rune e insegne: scegli un pezzo sulla figura, poi cosa metterci.",
   "tutorial.menu.spec.gearDone": "Cambia un pezzo di equipaggiamento",
+  "tutorial.menu.spec.lead":
+    "Questo è il menu principale. Di lato ci sono i modi per giocare e costruire la tua squadra.",
   "tutorial.menu.spec.new": "Crea il tuo: premi {newCharacter}.",
   "tutorial.menu.spec.newDone": "Premi {newCharacter}",
   "tutorial.menu.spec.open": "Apri {characters}.",
   "tutorial.menu.spec.openDone": "Apri {characters}",
   "tutorial.menu.spec.professions":
-    "La professione primaria è ciò che sei: le sue abilità e tutti i suoi attributi, compreso quello che ha solo lei ({warrior}: {strength}; {monk}: {divineFavor}). La secondaria aggiunge le sue abilità e i suoi altri attributi, mai quello speciale: un {warrior}/{monk} può curare con {healingPrayers}, ma non ha {divineFavor}.",
+    "Le tue professioni decidono le tue abilità. Cambia la tua prima o seconda professione.",
   "tutorial.menu.spec.professionsDone": "Cambia una professione",
-  "tutorial.menu.spec.random":
-    "Questo è il tuo personaggio con l'etichetta {random}: il gioco l'ha estratto per te, pronto da giocare. Non puoi cambiarlo, ma {reroll} ne estrae uno nuovo e {clone} ti dà una copia da modificare.",
   "tutorial.menu.spec.save": "Salva il personaggio per tenere la nuova build.",
   "tutorial.menu.spec.saveDone": "Salva",
   "tutorial.menu.spec.skills":
-    "Apri un gruppo nella lista, poi trascina un'abilità su uno slot della barra per scambiarla.",
-  "tutorial.menu.spec.skillsDone": "Metti un'abilità nella barra",
+    "Questi 8 spazi sono la tua barra delle abilità: le abilità che porti in combattimento. Scegli un'abilità per ogni spazio.",
+  "tutorial.menu.spec.skillsDone": "Riempi tutti gli 8 spazi",
   "tutorial.menu.spec.title": "Cambia la tua specializzazione.",
   "tutorial.menu.spec.weapons": "Scegli dalla lista un'arma per il tuo set di armi.",
   "tutorial.menu.spec.weaponsDone": "Cambia un'arma",
-  "tutorial.menu.team.build":
-    "Il nome di un membro apre la sua build nell'editor di build. Tornando, le modifiche restano, non salvate.",
   "tutorial.menu.team.character":
     "Trascina il tuo personaggio da I miei personaggi su un membro. Il membro ne diventa una copia.",
   "tutorial.menu.team.characterDone": "Metti il tuo personaggio nella squadra",
   "tutorial.menu.team.characterTouch": "Tocca il tuo personaggio, poi Metti qui su un membro.",
   "tutorial.menu.team.fill": "Dai una build a ogni membro, finché la squadra non ha più problemi.",
   "tutorial.menu.team.fillDone": "Completa la squadra",
-  "tutorial.menu.team.members":
-    "Una squadra ha sempre tanti membri quanto la sua dimensione. Non aggiungi mai un membro: ne sostituisci uno.",
   "tutorial.menu.team.memberBack":
     "Questa è la build di quel membro. Premi Indietro per tornare alla tua squadra.",
   "tutorial.menu.team.new": "Ora crea una nuova build.",
@@ -1783,8 +1761,7 @@ export default {
   "tutorial.menu.team.sizeDone": "La dimensione della squadra è 2v2",
   "tutorial.menu.team.open": "Apri Squadre, dove sono le build delle tue squadre.",
   "tutorial.menu.team.openDone": "Apri Squadre",
-  "tutorial.menu.team.save":
-    "Salva la tua squadra. Salva la memorizza sempre, e il suo suggerimento indica tutto ciò che ancora le impedisce di giocare.",
+  "tutorial.menu.team.save": "Salva la tua squadra.",
   "tutorial.menu.team.saveDone": "Salva",
   "tutorial.menu.team.title": "Costruisci una squadra per avere successo.",
   "tutorial.heal.energy": "Quella barra blu è l'energia. Le abilità la consumano.",

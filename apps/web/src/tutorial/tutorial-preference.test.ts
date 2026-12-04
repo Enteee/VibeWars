@@ -53,10 +53,10 @@ describe("the tutorial record", () => {
   it("keeps a menu quest step, and discards one the quest no longer has", () => {
     const storage = memoryStorage();
     vi.stubGlobal("localStorage", storage);
-    saveTutorialRecord("menu:menu");
-    expect(loadTutorialRecord()).toBe("menu:menu");
-    expect(menuQuestStepOf(loadTutorialRecord())).toBe("menu");
-    storage.setItem(`${STORAGE_NAMESPACE}.tutorial`, "menu:x");
+    saveTutorialRecord("menu:spec");
+    expect(loadTutorialRecord()).toBe("menu:spec");
+    expect(menuQuestStepOf(loadTutorialRecord())).toBe("spec");
+    storage.setItem(`${STORAGE_NAMESPACE}.tutorial`, "menu:menu");
     expect(loadTutorialRecord()).toBeUndefined();
     expect(storage.getItem(`${STORAGE_NAMESPACE}.tutorial`)).toBeNull();
   });

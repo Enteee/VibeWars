@@ -1503,12 +1503,12 @@ export default {
   "teamLobby.presetVote": "Nasumični unaprijed složeni tim",
   "teamLobby.proposals": "Prijedlozi",
   "teamLobby.proposeBuild": "Predloži {name}",
+  "teamLobby.proposeForced": "Predloži tim koji si upravo složio",
   "teamLobby.proposed": "predloženo",
   "teamLobby.proposerBuild": "Timski sastav: {name}",
   "teamLobby.search": "Traži timske sastave…",
   "teamLobby.searchLabel": "Traži timske sastave",
   "teamLobby.seatLabel": "{professions}: {holder}",
-  "teamLobby.seatsLine": "Slobodna mjesta popunjavaju botovi čim svaki igrač ima mjesto.",
   "teamLobby.sitHere": "Sjedni",
   "teamLobby.soloStarting": "Počinje…",
   "teamLobby.soloTitle": "Odaberi lika",
@@ -1692,10 +1692,10 @@ export default {
   "tutorial.menu.arena.find":
     "Pritisni Pronađi meč za prijavu. Tvoja družina je jedna strana: suigrač koji se pridruži preko tvoje poveznice za poziv zauzima mjesto, a botovi igraju ostalo.",
   "tutorial.menu.arena.findDone": "Pronađi meč",
-  "tutorial.menu.arena.open": "Otvori Timsku arenu na traci.",
+  "tutorial.menu.arena.open": "Otvori Timsku arenu i povedi u borbu tim koji si upravo složio.",
   "tutorial.menu.arena.openDone": "Otvori Timsku arenu",
   "tutorial.menu.arena.queue":
-    "Glasaj za svoj tim, zatim uzmi lik. Kad obaviš oboje, tvoja družina je u redu čekanja.",
+    "Odaberi lik kojim želiš igrati. Igra počinje čim svi odaberu; slobodna mjesta popunjavaju botovi.",
   "tutorial.menu.arena.queueDone": "Uđi u red čekanja",
   "tutorial.menu.arena.signup":
     "Otvori Tvoji timski sastavi i odaberi tim koji si napravio da ga predložiš.",
@@ -1704,58 +1704,37 @@ export default {
   "tutorial.menu.arena.size": "Postavi veličinu tima na 2v2. Sastaju se samo timovi iste veličine.",
   "tutorial.menu.arena.sizeDone": "Odaberi 2v2",
   "tutorial.menu.arena.title": "Dokaži svoj tim u meču 2v2 u Timskoj areni.",
-  "tutorial.menu.gotIt": "Razumijem",
-  "tutorial.menu.menu.characters":
-    "U Likovima stvaraš i mijenjaš s kim igraš: zanimanje, vještine i opremu.",
-  "tutorial.menu.menu.rail":
-    "Ovo je glavni izbornik. Sa strane su načini igre: odaberi jedan da ga otvoriš.",
-  "tutorial.menu.menu.teams": "U Timovima slažeš likove u tim za timske borbe.",
-  "tutorial.menu.menu.title": "Da bi nastavio, moraš promijeniti svoju specijalizaciju.",
+  "tutorial.menu.arena.voteFirst": "Prvo glasaj za svoj tim.",
   "tutorial.menu.skipAsk": "Preskočiti ostatak vodiča?",
-  "tutorial.menu.modes.gvg":
-    "GvG je ceh protiv ceha, 8 na 8, na Otoku ceha. Ubij neprijateljskog Gospodara ceha za pobjedu, a svojega čuvaj na životu.",
-  "tutorial.menu.modes.heroesAscent":
-    "Uspon heroja je niz karata, 8 na 8, protiv timova u tvom krugu. Pobijediš li, ideš na sljedeću kartu, sve do Dvorane junaka; izgubiš li, počinješ ispočetka.",
-  "tutorial.menu.modes.hostedGame":
-    "Igra s domaćinom tvoja je vlastita soba: pošalji prijateljima pozivnicu i odaberi kartu i veličinu tima. Botovi igraju svako mjesto koje nitko ne zauzme.",
-  "tutorial.menu.modes.randomArena":
-    "Nasumična arena najbrža je borba: tvoj vlastiti lik u timu nepoznatih, 1v1, 2v2 ili 4v4. Karta se izvlači za tebe, a svako mjesto pravi je igrač.",
-  "tutorial.menu.modes.teamArena":
-    "Timska arena tvoja je družina i timski sastav protiv drugog tima, 2v2, 4v4 ili 8v8, veličine po tvom izboru. Botovi zauzimaju svako slobodno mjesto, a svaki meč izvlači svoju kartu.",
-  "tutorial.menu.modes.title": "Znaj gdje se boriti.",
   "tutorial.menu.spec.attributes":
-    "Rasporedi bodove atributa. Svaki rang jača vještine tog atributa.",
-  "tutorial.menu.spec.attributesDone": "Promijeni atribut",
+    "Rasporedi sve bodove atributa: svaki rang jača vještine tog atributa.",
+  "tutorial.menu.spec.attributesDone": "Rasporedi sve bodove atributa",
   "tutorial.menu.spec.gear":
     "Oklop, rune i insignije: odaberi dio na liku, a zatim što ide na njega.",
   "tutorial.menu.spec.gearDone": "Promijeni dio opreme",
+  "tutorial.menu.spec.lead":
+    "Ovo je glavni izbornik. Sa strane su načini igre i slaganja tvog tima.",
   "tutorial.menu.spec.new": "Napravi svoj lik: pritisni „{newCharacter}”.",
   "tutorial.menu.spec.newDone": "Pritisni „{newCharacter}”",
   "tutorial.menu.spec.open": "Otvori {characters}.",
   "tutorial.menu.spec.openDone": "Otvori {characters}",
   "tutorial.menu.spec.professions":
-    "Primarna profesija je ono što jesi: njezine vještine i svi njezini atributi, uključujući onaj koji ima samo ona ({warrior}: {strength}; {monk}: {divineFavor}). Sekundarna dodaje svoje vještine i ostale atribute, nikad taj posebni: {warrior}/{monk} može liječiti pomoću „{healingPrayers}”, ali nema „{divineFavor}”.",
+    "Tvoje profesije određuju tvoje vještine. Promijeni svoju prvu ili drugu profesiju.",
   "tutorial.menu.spec.professionsDone": "Promijeni profesiju",
-  "tutorial.menu.spec.random":
-    "Ovo je tvoj lik s oznakom „{random}”: igra ga je nasumično složila za tebe, spremnog za igru. Ne možeš ga mijenjati, ali „{reroll}” složi novi, a „{clone}” ti daje kopiju za uređivanje.",
   "tutorial.menu.spec.save": "Spremi lik da zadržiš novi build.",
   "tutorial.menu.spec.saveDone": "Spremi",
   "tutorial.menu.spec.skills":
-    "Otvori skupinu na popisu, pa povuci vještinu na mjesto u svojoj traci da je zamijeniš.",
-  "tutorial.menu.spec.skillsDone": "Stavi vještinu na traku",
+    "Ovih 8 mjesta tvoja je traka vještina: vještine koje nosiš u borbu. Odaberi vještinu za svako mjesto.",
+  "tutorial.menu.spec.skillsDone": "Popuni svih 8 mjesta",
   "tutorial.menu.spec.title": "Promijeni svoju specijalizaciju.",
   "tutorial.menu.spec.weapons": "S popisa odaberi oružje za svoj komplet oružja.",
   "tutorial.menu.spec.weaponsDone": "Promijeni oružje",
-  "tutorial.menu.team.build":
-    "Ime člana otvara njegov build u uređivaču buildova. Kad se vratiš, promjene ostaju, nespremljene.",
   "tutorial.menu.team.character":
     "Povuci svoj lik iz Moji likovi na člana. Član postaje njegova kopija.",
   "tutorial.menu.team.characterDone": "Stavi svoj lik u tim",
   "tutorial.menu.team.characterTouch": "Dodirni svog lika, zatim Stavi ovdje kod člana.",
   "tutorial.menu.team.fill": "Daj svakom članu build, dok tim ne ostane bez problema.",
   "tutorial.menu.team.fillDone": "Popuni tim",
-  "tutorial.menu.team.members":
-    "Tim uvijek ima onoliko članova kolika mu je veličina. Nikad ne dodaješ člana: zamjenjuješ jednog.",
   "tutorial.menu.team.memberBack": "Ovo je build tog člana. Pritisni Natrag za povratak svom timu.",
   "tutorial.menu.team.new": "Sada napravi novi timski sastav.",
   "tutorial.menu.team.newDone": "Započni tim od 2",
@@ -1763,8 +1742,7 @@ export default {
   "tutorial.menu.team.sizeDone": "Veličina tima je 2v2",
   "tutorial.menu.team.open": "Otvori Timove, gdje su tvoji timski sastavi.",
   "tutorial.menu.team.openDone": "Otvori Timove",
-  "tutorial.menu.team.save":
-    "Spremi svoj tim. Spremanje ga uvijek sprema, a njegov savjet navodi sve što još sprječava igranje s timom.",
+  "tutorial.menu.team.save": "Spremi svoj tim.",
   "tutorial.menu.team.saveDone": "Spremi",
   "tutorial.menu.team.title": "Složi tim da uspiješ.",
   "tutorial.heal.energy": "Ta plava traka je energija. Vještine je troše.",

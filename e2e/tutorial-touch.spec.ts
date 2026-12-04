@@ -62,6 +62,22 @@ test("a phone is told to drag to look, and a tap walks nowhere while frozen (#37
   expect(await camera()).toBe(settled);
 });
 
+test("a phone opens Character Builder from the first bubble by tap alone (#4632)", async ({
+  page,
+}) => {
+  await page.goto("./?menu-background=bench-flat&tutorial-menu=spec");
+  const bubble = page.locator(".coach-bubble");
+  await expect(bubble.locator(".coach-bubble-lead")).toContainText("This is the main menu.");
+  const toggle = page.locator(".rail-drawer-toggle");
+  await expect(toggle).toHaveClass(/tutorial-pulse/);
+  await toggle.tap();
+  const characters = page.locator('[data-tutorial~="rail-characters"]');
+  await expect(characters).toHaveClass(/tutorial-pulse/);
+  await characters.tap();
+  await expect(page.locator('[data-tutorial~="character-new"]')).toHaveClass(/tutorial-pulse/);
+  await expect(page.getByRole("button", { name: "Got it" })).toHaveCount(0);
+});
+
 test("a phone puts its character in the team by tap and Put here (#3876)", async ({ page }) => {
   // A walk through the team editor on a loaded runner, as tutorial.spec's.
   test.setTimeout(180_000);
@@ -86,9 +102,8 @@ test("a phone puts its character in the team by tap and Put here (#3876)", async
   await expect(page.locator(".mode-rail")).toBeHidden();
   await target("team-new").tap();
   await expect(page.locator(".team-grid .team-row")).toHaveCount(2);
-  for (let read = 0; read < 2; read += 1) {
-    await bubble.getByRole("button", { name: "Got it" }).tap();
-  }
+  // Nothing to read and dismiss (#4632): the team editor asks for the character at once.
+  await expect(page.getByRole("button", { name: "Got it" })).toHaveCount(0);
 
   // The touch line, not the drag one, and the step waits for it done.
   await expect(panel).toContainText("Put your character in the team");

@@ -9983,9 +9983,15 @@ button.skill-group-header > .skill-group-rank {
   pointer-events: auto;
 }
 
+.coach-bubble-lead,
 .coach-bubble-line,
 .coach-panel-line {
   margin: 0;
+}
+
+/* What the player is looking at, said above the thing to do (#4632). */
+.coach-bubble-lead {
+  color: var(--ink-dim);
 }
 
 .coach-panel {

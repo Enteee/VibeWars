@@ -1357,12 +1357,12 @@ export default {
   "teamLobby.presetVote": "무작위 프리셋 팀",
   "teamLobby.proposals": "제안",
   "teamLobby.proposeBuild": "{name} 제안",
+  "teamLobby.proposeForced": "방금 만든 팀 제안",
   "teamLobby.proposed": "제안됨",
   "teamLobby.proposerBuild": "{name}의 팀 빌드",
   "teamLobby.search": "내 팀 빌드 검색…",
   "teamLobby.searchLabel": "내 팀 빌드 검색",
   "teamLobby.seatLabel": "{professions}: {holder}",
-  "teamLobby.seatsLine": "모든 플레이어가 자리를 잡으면 빈자리는 봇으로 채워져요.",
   "teamLobby.sitHere": "여기 앉기",
   "teamLobby.soloStarting": "시작 중…",
   "teamLobby.soloTitle": "캐릭터를 선택하세요",
@@ -1534,10 +1534,10 @@ export default {
   "tutorial.menu.arena.find":
     "매치 찾기를 눌러 참가 신청하세요. 파티가 한쪽 편입니다. 초대 링크로 들어온 팀원이 자리를 맡고, 나머지는 봇이 합니다.",
   "tutorial.menu.arena.findDone": "매치 찾기",
-  "tutorial.menu.arena.open": "레일에서 팀 아레나를 여세요.",
+  "tutorial.menu.arena.open": "팀 아레나를 열고, 방금 만든 팀을 전투에 데려가세요.",
   "tutorial.menu.arena.openDone": "팀 아레나 열기",
   "tutorial.menu.arena.queue":
-    "팀에 투표한 뒤 캐릭터를 고르세요. 둘 다 마치면 파티가 대기열에 들어갑니다.",
+    "플레이할 캐릭터를 고르세요. 모두가 고르면 바로 게임이 시작되고, 빈자리는 봇으로 채워져요.",
   "tutorial.menu.arena.queueDone": "대기열 참가",
   "tutorial.menu.arena.signup": "내 팀 빌드를 열고, 만든 팀을 골라 제안하세요.",
   "tutorial.menu.arena.signupDone": "팀 제안하기",
@@ -1545,56 +1545,34 @@ export default {
   "tutorial.menu.arena.size": "팀 규모를 2v2로 정하세요. 같은 규모의 팀끼리만 만납니다.",
   "tutorial.menu.arena.sizeDone": "2v2 선택",
   "tutorial.menu.arena.title": "팀 아레나 2v2 매치에서 팀의 실력을 증명하세요.",
-  "tutorial.menu.gotIt": "알겠어요",
-  "tutorial.menu.menu.characters":
-    "캐릭터에서는 플레이할 캐릭터를 만들고 바꿉니다: 직업, 스킬, 장비.",
-  "tutorial.menu.menu.rail":
-    "여기가 메인 메뉴입니다. 옆에 플레이 방식이 있어요: 하나를 골라 여세요.",
-  "tutorial.menu.menu.teams": "팀에서는 캐릭터를 모아 팀 전투용 팀을 꾸립니다.",
-  "tutorial.menu.menu.title": "계속하려면 스펙을 바꿔야 합니다.",
+  "tutorial.menu.arena.voteFirst": "먼저 팀에 투표하세요.",
   "tutorial.menu.skipAsk": "튜토리얼의 나머지를 건너뛸까요?",
-  "tutorial.menu.modes.gvg":
-    "GvG는 길드 대 길드, 8대8로 Guild Hall Isle에서 싸웁니다. 적 길드 로드를 처치하면 이기고, 우리 길드 로드는 지켜야 합니다.",
-  "tutorial.menu.modes.heroesAscent":
-    "영웅의 승천은 8대8로 같은 라운드의 팀과 맵을 이어 가며 싸웁니다. 이기면 다음 맵으로 나아가 영웅의 전당까지 오르고, 지면 처음부터 다시 시작합니다.",
-  "tutorial.menu.modes.hostedGame":
-    "호스트 게임은 나만의 로비입니다: 친구에게 초대 링크를 보내고 맵과 팀 규모를 고르세요. 아무도 들어오지 않은 자리는 봇이 플레이합니다.",
-  "tutorial.menu.modes.randomArena":
-    "랜덤 아레나는 가장 빠른 전투입니다: 내 캐릭터로 낯선 사람들과 팀을 이뤄 1v1, 2v2 또는 4v4로 싸웁니다. 맵은 무작위로 정해지고, 모든 자리가 실제 플레이어입니다.",
-  "tutorial.menu.modes.teamArena":
-    "팀 아레나는 내 파티와 팀 빌드로 다른 팀과 싸웁니다. 규모는 2v2, 4v4, 8v8 중에서 고릅니다. 빈자리는 봇이 채우고, 맵은 매치마다 무작위로 정해집니다.",
-  "tutorial.menu.modes.title": "어디서 싸울지 알아 두세요.",
   "tutorial.menu.spec.attributes":
-    "속성 포인트를 쓰세요. 랭크가 오를수록 그 속성의 스킬이 강해집니다.",
-  "tutorial.menu.spec.attributesDone": "속성 바꾸기",
+    "속성 포인트를 모두 쓰세요. 랭크가 오를수록 그 속성의 스킬이 강해집니다.",
+  "tutorial.menu.spec.attributesDone": "속성 포인트 모두 쓰기",
   "tutorial.menu.spec.gear": "방어구, 룬, 휘장: 인형에서 부위를 고르고, 거기에 넣을 것을 고르세요.",
   "tutorial.menu.spec.gearDone": "장비 하나 바꾸기",
+  "tutorial.menu.spec.lead": "여기가 메인 메뉴입니다. 옆에서 플레이하고 팀을 꾸릴 수 있어요.",
   "tutorial.menu.spec.new": "나만의 캐릭터를 만드세요: '{newCharacter}'를 누르세요.",
   "tutorial.menu.spec.newDone": "'{newCharacter}' 누르기",
   "tutorial.menu.spec.open": "{characters} 화면을 여세요.",
   "tutorial.menu.spec.openDone": "{characters} 화면 열기",
-  "tutorial.menu.spec.professions":
-    "주 직업은 당신 그 자체입니다: 그 스킬과 모든 속성, 그 직업만 가진 속성까지 포함합니다({warrior}: {strength}, {monk}: {divineFavor}). 보조 직업은 자기 스킬과 다른 속성을 더하지만, 그 특별한 속성은 절대 더하지 않습니다: {warrior}/{monk}는 {healingPrayers}로 치유할 수 있지만 {divineFavor}는 없습니다.",
+  "tutorial.menu.spec.professions": "직업이 스킬을 정합니다. 첫 번째 또는 두 번째 직업을 바꾸세요.",
   "tutorial.menu.spec.professionsDone": "직업 바꾸기",
-  "tutorial.menu.spec.random":
-    "이것은 '{random}' 캐릭터입니다. 게임이 무작위로 만들어 준, 바로 플레이할 수 있는 캐릭터죠. 바꿀 수는 없지만 '{reroll}'로 새로 뽑고 '{clone}'으로 편집할 사본을 받을 수 있습니다.",
   "tutorial.menu.spec.save": "새 빌드를 유지하려면 캐릭터를 저장하세요.",
   "tutorial.menu.spec.saveDone": "저장",
-  "tutorial.menu.spec.skills": "목록에서 그룹을 연 뒤, 스킬을 바의 칸으로 끌어다 놓아 바꾸세요.",
-  "tutorial.menu.spec.skillsDone": "바에 스킬 넣기",
+  "tutorial.menu.spec.skills":
+    "이 8칸이 스킬 바입니다. 전투에 가져갈 스킬이죠. 칸마다 스킬을 고르세요.",
+  "tutorial.menu.spec.skillsDone": "8칸 모두 채우기",
   "tutorial.menu.spec.title": "스펙을 바꾸세요.",
   "tutorial.menu.spec.weapons": "목록에서 무기 세트에 쓸 무기를 고르세요.",
   "tutorial.menu.spec.weaponsDone": "무기 바꾸기",
-  "tutorial.menu.team.build":
-    "멤버 이름을 누르면 빌드 편집기에서 그 빌드가 열립니다. 돌아와도 바꾼 내용은 저장되지 않은 채 남습니다.",
   "tutorial.menu.team.character":
     "내 캐릭터에서 캐릭터를 멤버 위로 끌어다 놓으세요. 그 멤버가 캐릭터의 복사본이 됩니다.",
   "tutorial.menu.team.characterDone": "캐릭터를 팀에 넣기",
   "tutorial.menu.team.characterTouch": "내 캐릭터를 탭한 다음, 멤버의 '여기에 넣기'를 누르세요.",
   "tutorial.menu.team.fill": "팀에 문제가 남지 않을 때까지 모든 멤버에게 빌드를 주세요.",
   "tutorial.menu.team.fillDone": "팀 채우기",
-  "tutorial.menu.team.members":
-    "팀은 항상 규모만큼 멤버가 있습니다. 멤버를 추가하지 않고, 교체합니다.",
   "tutorial.menu.team.memberBack": "그 멤버의 빌드입니다. 뒤로를 눌러 팀으로 돌아가세요.",
   "tutorial.menu.team.new": "이제 새 팀 빌드를 만드세요.",
   "tutorial.menu.team.newDone": "2인 팀 시작하기",
@@ -1602,8 +1580,7 @@ export default {
   "tutorial.menu.team.sizeDone": "팀 규모는 2v2",
   "tutorial.menu.team.open": "팀 빌드가 있는 팀을 여세요.",
   "tutorial.menu.team.openDone": "팀 열기",
-  "tutorial.menu.team.save":
-    "팀을 저장하세요. 저장은 항상 팀을 저장하며, 힌트는 아직 플레이를 막는 문제를 알려 줍니다.",
+  "tutorial.menu.team.save": "팀을 저장하세요.",
   "tutorial.menu.team.saveDone": "저장",
   "tutorial.menu.team.title": "성공하려면 팀을 꾸리세요.",
   "tutorial.heal.energy": "저 파란 막대가 에너지야. 스킬이 그걸 써.",

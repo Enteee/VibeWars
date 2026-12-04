@@ -640,7 +640,7 @@ export function mountTeamEditor(
     tooltip.hide();
   });
   const list = h("div", "team-grid team-members");
-  list.setAttribute("data-tutorial", "team-members team-character");
+  list.setAttribute("data-tutorial", "team-character");
   list.setAttribute("role", "list");
   gridScroll.appendChild(list);
   body.appendChild(gridScroll);
@@ -945,7 +945,6 @@ export function mountTeamEditor(
       asking?.dismiss();
       callbacks.onOpenMember(characterId, { opened, team, stored: isStored });
     });
-    name.setAttribute("data-tutorial", "team-member-build");
     who.append(
       h("span", "team-row-dot"),
       name,

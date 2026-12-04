@@ -1551,12 +1551,12 @@ export default {
   "teamLobby.presetVote": "Náhodný prednastavený tím",
   "teamLobby.proposals": "Návrhy",
   "teamLobby.proposeBuild": "Navrhnúť {name}",
+  "teamLobby.proposeForced": "Navrhnúť tím, ktorý si práve postavil",
   "teamLobby.proposed": "navrhnuté",
   "teamLobby.proposerBuild": "Tímový build: {name}",
   "teamLobby.search": "Hľadať v tímových buildoch…",
   "teamLobby.searchLabel": "Hľadať v tímových buildoch",
   "teamLobby.seatLabel": "{professions}: {holder}",
-  "teamLobby.seatsLine": "Voľné miesta obsadia boti, keď má každý hráč svoje miesto.",
   "teamLobby.sitHere": "Sadnúť si",
   "teamLobby.soloStarting": "Spúšťa sa…",
   "teamLobby.soloTitle": "Vyber si postavu",
@@ -1742,10 +1742,10 @@ export default {
   "tutorial.menu.arena.find":
     "Stlač Nájsť zápas a prihlás sa. Tvoja partia je jedna strana: spoluhráč, ktorý sa pripojí cez tvoj pozývací odkaz, obsadí miesto a zvyšok hrajú boti.",
   "tutorial.menu.arena.findDone": "Nájsť zápas",
-  "tutorial.menu.arena.open": "Otvor Tímovú arénu na lište.",
+  "tutorial.menu.arena.open": "Otvor Tímovú arénu a vezmi svoj práve postavený tím do boja.",
   "tutorial.menu.arena.openDone": "Otvor Tímovú arénu",
   "tutorial.menu.arena.queue":
-    "Hlasuj za svoj tím a potom si vezmi postavu. Keď urobíš oboje, tvoja partia je v rade.",
+    "Vyber postavu, za ktorú chceš hrať. Hra začne, len čo si všetci vyberú; voľné miesta obsadia boti.",
   "tutorial.menu.arena.queueDone": "Postav sa do radu",
   "tutorial.menu.arena.signup":
     "Otvor Tvoje tímové buildy a vyber tím, ktorý si vytvoril, aby si ho navrhol.",
@@ -1755,57 +1755,36 @@ export default {
     "Nastav veľkosť tímu na 2v2. Proti sebe sa stretávajú len tímy rovnakej veľkosti.",
   "tutorial.menu.arena.sizeDone": "Vyber 2v2",
   "tutorial.menu.arena.title": "Preukáž svoj tím v zápase 2v2 v Tímovej aréne.",
-  "tutorial.menu.gotIt": "Rozumiem",
-  "tutorial.menu.menu.characters":
-    "V Postavách vytváraš a meníš, za koho hráš: profesiu, schopnosti a výstroj.",
-  "tutorial.menu.menu.rail":
-    "Toto je hlavná ponuka. Na boku sú spôsoby hry: vyber jeden a otvor ho.",
-  "tutorial.menu.menu.teams": "V Tímoch skladáš postavy do tímu na tímové boje.",
-  "tutorial.menu.menu.title": "Aby si mohol pokračovať, musíš zmeniť svoju špecializáciu.",
+  "tutorial.menu.arena.voteFirst": "Najprv hlasuj za svoj tím.",
   "tutorial.menu.skipAsk": "Preskočiť zvyšok návodu?",
-  "tutorial.menu.modes.gvg":
-    "GvG je cech proti cechu, 8 na 8, na Ostrove cechovej siene. Zabi nepriateľského Pána cechu a vyhráš; svojho udrž nažive.",
-  "tutorial.menu.modes.heroesAscent":
-    "Výstup hrdinov je séria máp, 8 na 8, proti tímom v tvojom kole. Vyhráš a postupuješ na ďalšiu mapu, až do Siene hrdinov; prehráš a začínaš odznova.",
-  "tutorial.menu.modes.hostedGame":
-    "Vlastná hra je tvoja vlastná lobby: pošli priateľom pozývací odkaz a vyber mapu a veľkosť tímu. Boti hrajú každé miesto, ktoré nikto nezaberie.",
-  "tutorial.menu.modes.randomArena":
-    "Náhodná aréna je najrýchlejší boj: tvoja vlastná postava v tíme s cudzími hráčmi, 1v1, 2v2 alebo 4v4. Mapa sa ti vylosuje a každé miesto je skutočný hráč.",
-  "tutorial.menu.modes.teamArena":
-    "Tímová aréna je tvoja skupina a tímový build proti inému tímu, 2v2, 4v4 alebo 8v8, podľa tvojej voľby. Boti obsadia každé voľné miesto a každý zápas si losuje mapu.",
-  "tutorial.menu.modes.title": "Vedz, kde bojovať.",
   "tutorial.menu.spec.attributes":
-    "Rozdeľ body atribútov. Každý stupeň posilní schopnosti daného atribútu.",
-  "tutorial.menu.spec.attributesDone": "Zmeň atribút",
+    "Rozdeľ všetky body atribútov: každý stupeň posilní schopnosti daného atribútu.",
+  "tutorial.menu.spec.attributesDone": "Rozdeľ všetky body atribútov",
   "tutorial.menu.spec.gear": "Brnenie, runy a insígnie: vyber kus na postave, potom čo naň patrí.",
   "tutorial.menu.spec.gearDone": "Zmeň kus výstroja",
+  "tutorial.menu.spec.lead":
+    "Toto je hlavná ponuka. Na boku sú spôsoby, ako hrať a zostaviť svoj tím.",
   "tutorial.menu.spec.new": "Vytvor si vlastnú: stlač „{newCharacter}“.",
   "tutorial.menu.spec.newDone": "Stlač „{newCharacter}“",
   "tutorial.menu.spec.open": "Otvor {characters}.",
   "tutorial.menu.spec.openDone": "Otvor {characters}",
   "tutorial.menu.spec.professions":
-    "Hlavné povolanie je to, čím si: jeho schopnosti a všetky jeho atribúty, vrátane toho, ktorý má len ono ({warrior}: {strength}; {monk}: {divineFavor}). Vedľajšie pridá svoje schopnosti a ostatné atribúty, nikdy ten zvláštny: {warrior}/{monk} vie liečiť pomocou „{healingPrayers}“, ale nemá „{divineFavor}“.",
+    "Tvoje povolania určujú tvoje schopnosti. Zmeň svoje prvé alebo druhé povolanie.",
   "tutorial.menu.spec.professionsDone": "Prepni povolanie",
-  "tutorial.menu.spec.random":
-    "Toto je tvoja postava so štítkom „{random}“: hra ti ju vylosovala, pripravenú na hru. Meniť ju nemôžeš, ale „{reroll}“ vylosuje novú a „{clone}“ ti dá kópiu na úpravu.",
   "tutorial.menu.spec.save": "Ulož postavu, aby ti nový build zostal.",
   "tutorial.menu.spec.saveDone": "Uložiť",
   "tutorial.menu.spec.skills":
-    "Otvor skupinu v zozname a potiahni schopnosť na slot svojej lišty, aby si ju vymenil.",
-  "tutorial.menu.spec.skillsDone": "Daj schopnosť na lištu",
+    "Týchto 8 miest je tvoja lišta schopností: schopnosti, ktoré si berieš do boja. Vyber schopnosť pre každé miesto.",
+  "tutorial.menu.spec.skillsDone": "Zaplň všetkých 8 miest",
   "tutorial.menu.spec.title": "Zmeň svoju špecializáciu.",
   "tutorial.menu.spec.weapons": "Vyber zo zoznamu zbraň pre svoju sadu zbraní.",
   "tutorial.menu.spec.weaponsDone": "Zmeň zbraň",
-  "tutorial.menu.team.build":
-    "Meno člena otvorí jeho build v editore buildov. Po návrate ti zmeny zostanú, neuložené.",
   "tutorial.menu.team.character":
     "Pretiahni svoju postavu z Moje postavy na člena. Člen sa stane jej kópiou.",
   "tutorial.menu.team.characterDone": "Daj svoju postavu do tímu",
   "tutorial.menu.team.characterTouch": "Ťukni na svoju postavu a potom na „Dať sem“ pri členovi.",
   "tutorial.menu.team.fill": "Daj každému členovi build, kým v tíme nezostanú žiadne problémy.",
   "tutorial.menu.team.fillDone": "Doplň tím",
-  "tutorial.menu.team.members":
-    "Tím má vždy toľko členov, koľko je jeho veľkosť. Člena nikdy nepridávaš: nahrádzaš ho.",
   "tutorial.menu.team.memberBack":
     "Toto je build toho člena. Stlač Späť a vrátiš sa k svojmu tímu.",
   "tutorial.menu.team.new": "Teraz vytvor nový tímový build.",
@@ -1814,8 +1793,7 @@ export default {
   "tutorial.menu.team.sizeDone": "Veľkosť tímu je 2v2",
   "tutorial.menu.team.open": "Otvor Tímy, kde sú tvoje tímové buildy.",
   "tutorial.menu.team.openDone": "Otvor Tímy",
-  "tutorial.menu.team.save":
-    "Ulož svoj tím. Uloženie ho vždy uloží a jeho nápoveda pomenuje všetko, čo ešte bráni hrať s tímom.",
+  "tutorial.menu.team.save": "Ulož svoj tím.",
   "tutorial.menu.team.saveDone": "Uložiť",
   "tutorial.menu.team.title": "Postav tím, aby si uspel.",
   "tutorial.heal.energy": "Ten modrý pás je energia. Zručnosti ju míňajú.",

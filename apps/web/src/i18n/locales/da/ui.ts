@@ -1430,12 +1430,12 @@ export default {
   "teamLobby.presetVote": "Tilfældigt forvalgt hold",
   "teamLobby.proposals": "Forslag",
   "teamLobby.proposeBuild": "Foreslå {name}",
+  "teamLobby.proposeForced": "Foreslå holdet, du lige har bygget",
   "teamLobby.proposed": "foreslået",
   "teamLobby.proposerBuild": "Holdbuild fra {name}",
   "teamLobby.search": "Søg i dine Holdbuilds…",
   "teamLobby.searchLabel": "Søg i dine Holdbuilds",
   "teamLobby.seatLabel": "{professions}: {holder}",
-  "teamLobby.seatsLine": "Ledige pladser fyldes med bots, når alle spillere har en plads.",
   "teamLobby.sitHere": "Sid her",
   "teamLobby.soloStarting": "Starter…",
   "teamLobby.soloTitle": "Vælg din figur",
@@ -1619,10 +1619,10 @@ export default {
   "tutorial.menu.arena.find":
     "Tryk Find kamp for at tilmelde dig. Din gruppe er den ene side: en holdkammerat, der kommer ind via dit invitationslink, tager en plads, og bots spiller resten.",
   "tutorial.menu.arena.findDone": "Find kamp",
-  "tutorial.menu.arena.open": "Åbn Holdarena i menulinjen.",
+  "tutorial.menu.arena.open": "Åbn Holdarena, og tag dit nybyggede hold med i kamp.",
   "tutorial.menu.arena.openDone": "Åbn Holdarena",
   "tutorial.menu.arena.queue":
-    "Stem på dit hold, og tag så en karakter. Når begge dele er gjort, står din gruppe i køen.",
+    "Vælg den karakter, du vil spille. Spillet starter, så snart alle har valgt; ledige pladser fyldes med bots.",
   "tutorial.menu.arena.queueDone": "Gå i køen",
   "tutorial.menu.arena.signup":
     "Åbn Dine Holdbuilds, og vælg det hold, du lavede, for at foreslå det.",
@@ -1632,58 +1632,37 @@ export default {
     "Sæt holdstørrelsen til 2v2. Kun hold af samme størrelse møder hinanden.",
   "tutorial.menu.arena.sizeDone": "Vælg 2v2",
   "tutorial.menu.arena.title": "Bevis dit hold i en 2v2-kamp i Holdarena.",
-  "tutorial.menu.gotIt": "Forstået",
-  "tutorial.menu.menu.characters":
-    "I Figurer laver og ændrer du, hvem du spiller: profession, færdigheder og udstyr.",
-  "tutorial.menu.menu.rail":
-    "Dette er hovedmenuen. I siden er måderne at spille på: vælg en for at åbne den.",
-  "tutorial.menu.menu.teams": "I Hold sætter du figurer sammen til et hold til holdkampene.",
-  "tutorial.menu.menu.title": "For at komme videre skal du ændre din spec.",
+  "tutorial.menu.arena.voteFirst": "Stem på dit hold først.",
   "tutorial.menu.skipAsk": "Spring resten af vejledningen over?",
-  "tutorial.menu.modes.gvg":
-    "GvG er laug mod laug, 8 mod 8, på Guild Hall Isle. Dræb fjendens laugsherre for at vinde, og hold din egen i live.",
-  "tutorial.menu.modes.heroesAscent":
-    "Heltenes opstigning er en række baner, 8 mod 8, mod hold i din runde. Vinder du, går du videre til næste bane, helt op til Heltenes Hal; taber du, starter du forfra.",
-  "tutorial.menu.modes.hostedGame":
-    "Et værtsspil er din egen lobby: send venner invitationslinket, og vælg bane og holdstørrelse. Bots spiller hver plads, ingen tager.",
-  "tutorial.menu.modes.randomArena":
-    "Tilfældig arena er den hurtigste kamp: din egen figur på et hold af fremmede, 1v1, 2v2 eller 4v4. Banen trækkes for dig, og hver plads er en rigtig spiller.",
-  "tutorial.menu.modes.teamArena":
-    "Holdarena er din gruppe og et holdbuild mod et andet hold, 2v2, 4v4 eller 8v8, i den størrelse du vælger. Bots tager hver plads, ingen gør krav på, og hver kamp trækker sin bane.",
-  "tutorial.menu.modes.title": "Vid, hvor du skal kæmpe.",
   "tutorial.menu.spec.attributes":
-    "Brug dine attributpoint. Hvert trin gør attributtens færdigheder stærkere.",
-  "tutorial.menu.spec.attributesDone": "Ændr en attribut",
+    "Brug alle dine attributpoint: hvert trin gør attributtens færdigheder stærkere.",
+  "tutorial.menu.spec.attributesDone": "Brug alle attributpoint",
   "tutorial.menu.spec.gear":
     "Rustning, runer og insignier: vælg en del på figuren og så hvad der skal på den.",
   "tutorial.menu.spec.gearDone": "Skift en del af udstyret",
+  "tutorial.menu.spec.lead":
+    "Dette er hovedmenuen. I siden er måderne at spille og bygge dit hold på.",
   "tutorial.menu.spec.new": "Lav din egen: tryk på {newCharacter}.",
   "tutorial.menu.spec.newDone": "Tryk på {newCharacter}",
   "tutorial.menu.spec.open": "Åbn {characters}.",
   "tutorial.menu.spec.openDone": "Åbn {characters}",
   "tutorial.menu.spec.professions":
-    "Din primære klasse er det, du er: dens færdigheder og alle dens attributter, også den, kun den har ({warrior}: {strength}; {monk}: {divineFavor}). Din sekundære tilføjer sine færdigheder og sine andre attributter, aldrig den særlige: en {warrior}/{monk} kan hele med {healingPrayers}, men har ingen {divineFavor}.",
+    "Dine klasser bestemmer dine færdigheder. Skift din første eller anden klasse.",
   "tutorial.menu.spec.professionsDone": "Skift en klasse",
-  "tutorial.menu.spec.random":
-    "Det her er din figur mærket {random}: spillet har slået den op til dig, klar til at spille. Du kan ikke ændre den, men {reroll} slår en ny op, og {clone} giver dig en kopi, du kan redigere.",
   "tutorial.menu.spec.save": "Gem din figur for at beholde det nye build.",
   "tutorial.menu.spec.saveDone": "Gem",
   "tutorial.menu.spec.skills":
-    "Åbn en gruppe i listen, og træk så en færdighed hen på en plads i din bjælke for at bytte den ind.",
-  "tutorial.menu.spec.skillsDone": "Sæt en færdighed på din bjælke",
+    "Disse 8 pladser er din færdighedsbjælke: de færdigheder, du tager med i kamp. Vælg en færdighed til hver plads.",
+  "tutorial.menu.spec.skillsDone": "Fyld alle 8 pladser",
   "tutorial.menu.spec.title": "Skift din spec.",
   "tutorial.menu.spec.weapons": "Vælg et våben til dit våbensæt fra listen.",
   "tutorial.menu.spec.weaponsDone": "Skift et våben",
-  "tutorial.menu.team.build":
-    "Et medlems navn åbner dets build i build-editoren. Når du kommer tilbage, er dine ændringer der stadig, ikke gemt.",
   "tutorial.menu.team.character":
     "Træk din figur fra Mine figurer over på et medlem. Medlemmet bliver en kopi af den.",
   "tutorial.menu.team.characterDone": "Sæt din figur på holdet",
   "tutorial.menu.team.characterTouch": "Tryk på din karakter, og så på Sæt her ved et medlem.",
   "tutorial.menu.team.fill": "Giv hvert medlem et build, indtil holdet ikke har flere problemer.",
   "tutorial.menu.team.fillDone": "Fyld holdet",
-  "tutorial.menu.team.members":
-    "Et hold har altid lige så mange medlemmer som sin størrelse. Du tilføjer aldrig et medlem: du erstatter et.",
   "tutorial.menu.team.memberBack":
     "Dette er det medlems build. Tryk Tilbage for at vende tilbage til dit hold.",
   "tutorial.menu.team.new": "Lav nu et nyt holdbuild.",
@@ -1692,8 +1671,7 @@ export default {
   "tutorial.menu.team.sizeDone": "Holdstørrelsen er 2v2",
   "tutorial.menu.team.open": "Åbn Hold, hvor dine holdbuilds er.",
   "tutorial.menu.team.openDone": "Åbn Hold",
-  "tutorial.menu.team.save":
-    "Gem dit hold. Gem gemmer det altid, og tippet nævner alt, der stadig forhindrer, at holdet kan spilles.",
+  "tutorial.menu.team.save": "Gem dit hold.",
   "tutorial.menu.team.saveDone": "Gem",
   "tutorial.menu.team.title": "Byg et hold for at få succes.",
   "tutorial.heal.energy": "Den blå bjælke er energi. Evner bruger den.",

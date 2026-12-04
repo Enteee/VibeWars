@@ -1368,12 +1368,12 @@ export default {
   "teamLobby.presetVote": "Tim preset acak",
   "teamLobby.proposals": "Usulan",
   "teamLobby.proposeBuild": "Usulkan {name}",
+  "teamLobby.proposeForced": "Usulkan tim yang baru kamu bangun",
   "teamLobby.proposed": "diusulkan",
   "teamLobby.proposerBuild": "Build tim {name}",
   "teamLobby.search": "Cari Build Timmu…",
   "teamLobby.searchLabel": "Cari Build Timmu",
   "teamLobby.seatLabel": "{professions}: {holder}",
-  "teamLobby.seatsLine": "Kursi kosong diisi bot setelah setiap pemain punya kursi.",
   "teamLobby.sitHere": "Duduk",
   "teamLobby.soloStarting": "Memulai…",
   "teamLobby.soloTitle": "Pilih karaktermu",
@@ -1552,10 +1552,10 @@ export default {
   "tutorial.menu.arena.find":
     "Tekan Cari lawan untuk mendaftar. Rombonganmu adalah satu sisi: rekan yang bergabung lewat tautan undanganmu mengambil satu kursi, dan bot memainkan sisanya.",
   "tutorial.menu.arena.findDone": "Cari lawan",
-  "tutorial.menu.arena.open": "Buka Arena Tim di bilah.",
+  "tutorial.menu.arena.open": "Buka Arena Tim, dan bawa tim yang baru kamu bangun ke pertarungan.",
   "tutorial.menu.arena.openDone": "Buka Arena Tim",
   "tutorial.menu.arena.queue":
-    "Pilih timmu, lalu ambil satu karakter. Setelah keduanya selesai, rombonganmu masuk antrean.",
+    "Pilih karakter yang ingin kamu mainkan. Permainan dimulai begitu semua sudah memilih; kursi kosong diisi bot.",
   "tutorial.menu.arena.queueDone": "Masuk antrean",
   "tutorial.menu.arena.signup":
     "Buka Build Timmu dan pilih tim yang kamu buat untuk mengusulkannya.",
@@ -1565,59 +1565,37 @@ export default {
     "Atur ukuran tim ke 2v2. Hanya tim dengan ukuran sama yang dipertemukan.",
   "tutorial.menu.arena.sizeDone": "Pilih 2v2",
   "tutorial.menu.arena.title": "Buktikan timmu dalam pertandingan 2v2 di Arena Tim.",
-  "tutorial.menu.gotIt": "Mengerti",
-  "tutorial.menu.menu.characters":
-    "Di Karakter kamu membuat dan mengubah siapa yang kamu mainkan: profesi, skill, dan perlengkapan.",
-  "tutorial.menu.menu.rail":
-    "Ini menu utama. Di samping ada cara-cara bermain: pilih satu untuk membukanya.",
-  "tutorial.menu.menu.teams":
-    "Di Tim kamu menggabungkan karakter menjadi satu tim untuk pertarungan tim.",
-  "tutorial.menu.menu.title": "Untuk lanjut, kamu harus mengganti spesialisasimu.",
+  "tutorial.menu.arena.voteFirst": "Beri suara untuk timmu dulu.",
   "tutorial.menu.skipAsk": "Lewati sisa tutorial?",
-  "tutorial.menu.modes.gvg":
-    "GvG adalah guild lawan guild, 8 lawan 8, di Guild Hall Isle. Bunuh Penguasa Guild musuh untuk menang, dan jaga milikmu tetap hidup.",
-  "tutorial.menu.modes.heroesAscent":
-    "Pendakian Pahlawan adalah rangkaian peta, 8 lawan 8, melawan tim di babakmu. Menang, dan kamu lanjut ke peta berikutnya, sampai Aula Pahlawan; kalah, dan kamu mulai lagi.",
-  "tutorial.menu.modes.hostedGame":
-    "Game Host adalah lobimu sendiri: kirim link undangan ke teman, lalu pilih peta dan ukuran tim. Bot mengisi setiap tempat yang tidak diambil siapa pun.",
-  "tutorial.menu.modes.randomArena":
-    "Arena Acak adalah pertarungan tercepat: karaktermu sendiri, dalam tim orang asing, 1v1, 2v2, atau 4v4. Peta diundi untukmu, dan setiap tempat adalah pemain sungguhan.",
-  "tutorial.menu.modes.teamArena":
-    "Arena Tim adalah rombonganmu dan build tim melawan tim lain, 2v2, 4v4, atau 8v8, ukuran pilihanmu. Bot mengisi setiap kursi kosong, dan setiap laga mengundi petanya.",
-  "tutorial.menu.modes.title": "Ketahui di mana bertarung.",
   "tutorial.menu.spec.attributes":
-    "Bagikan poin atributmu. Tiap rank membuat skill atribut itu lebih kuat.",
-  "tutorial.menu.spec.attributesDone": "Ubah sebuah atribut",
+    "Bagikan semua poin atributmu: tiap rank membuat skill atribut itu lebih kuat.",
+  "tutorial.menu.spec.attributesDone": "Bagikan semua poin atribut",
   "tutorial.menu.spec.gear":
     "Armor, rune, dan insignia: pilih bagian pada figur, lalu apa yang dipasang di sana.",
   "tutorial.menu.spec.gearDone": "Ganti satu perlengkapan",
+  "tutorial.menu.spec.lead":
+    "Ini menu utama. Di samping ada cara-cara bermain dan membangun timmu.",
   "tutorial.menu.spec.new": "Buat karaktermu sendiri: tekan {newCharacter}.",
   "tutorial.menu.spec.newDone": "Tekan {newCharacter}",
   "tutorial.menu.spec.open": "Buka {characters}.",
   "tutorial.menu.spec.openDone": "Buka {characters}",
   "tutorial.menu.spec.professions":
-    "Profesi utamamu adalah dirimu: skill-nya dan semua atributnya, termasuk satu yang hanya dimilikinya ({warrior}: {strength}; {monk}: {divineFavor}). Profesi keduamu menambahkan skill-nya dan atribut lainnya, tidak pernah yang khusus itu: {warrior}/{monk} bisa menyembuhkan dengan {healingPrayers}, tapi tidak punya {divineFavor}.",
+    "Profesimu menentukan skill-mu. Ganti profesi pertama atau keduamu.",
   "tutorial.menu.spec.professionsDone": "Ganti profesi",
-  "tutorial.menu.spec.random":
-    "Ini karaktermu bertanda {random}: game mengacaknya untukmu, siap dimainkan. Kamu tidak bisa mengubahnya, tapi {reroll} mengacak yang baru dan {clone} memberimu salinan untuk diedit.",
   "tutorial.menu.spec.save": "Simpan karaktermu agar build baru tetap ada.",
   "tutorial.menu.spec.saveDone": "Simpan",
   "tutorial.menu.spec.skills":
-    "Buka satu grup di daftar, lalu seret skill ke slot di bar-mu untuk menukarnya.",
-  "tutorial.menu.spec.skillsDone": "Pasang skill di bar-mu",
+    "8 slot ini adalah bar skill-mu: skill yang kamu bawa ke pertarungan. Pilih skill untuk setiap slot.",
+  "tutorial.menu.spec.skillsDone": "Isi semua 8 slot",
   "tutorial.menu.spec.title": "Ganti spesialisasimu.",
   "tutorial.menu.spec.weapons": "Pilih senjata dari daftar untuk set senjatamu.",
   "tutorial.menu.spec.weaponsDone": "Ganti senjata",
-  "tutorial.menu.team.build":
-    "Nama anggota membuka build-nya di editor build. Saat kembali, perubahanmu tetap ada, belum disimpan.",
   "tutorial.menu.team.character":
     "Seret karaktermu dari Karakterku ke seorang anggota. Anggota itu menjadi salinannya.",
   "tutorial.menu.team.characterDone": "Masukkan karaktermu ke tim",
   "tutorial.menu.team.characterTouch": "Ketuk karaktermu, lalu Taruh di sini pada seorang anggota.",
   "tutorial.menu.team.fill": "Beri setiap anggota build, sampai tim tidak punya masalah lagi.",
   "tutorial.menu.team.fillDone": "Lengkapi tim",
-  "tutorial.menu.team.members":
-    "Tim selalu punya anggota sebanyak ukurannya. Kamu tidak pernah menambah anggota: kamu menggantinya.",
   "tutorial.menu.team.memberBack": "Ini build anggota itu. Tekan Kembali untuk kembali ke timmu.",
   "tutorial.menu.team.new": "Sekarang buat build tim baru.",
   "tutorial.menu.team.newDone": "Mulai tim berisi 2",
@@ -1625,8 +1603,7 @@ export default {
   "tutorial.menu.team.sizeDone": "Ukuran tim 2v2",
   "tutorial.menu.team.open": "Buka Tim, tempat build timmu berada.",
   "tutorial.menu.team.openDone": "Buka Tim",
-  "tutorial.menu.team.save":
-    "Simpan timmu. Simpan selalu menyimpannya, dan petunjuknya menyebut apa pun yang masih membuat tim tidak bisa dimainkan.",
+  "tutorial.menu.team.save": "Simpan timmu.",
   "tutorial.menu.team.saveDone": "Simpan",
   "tutorial.menu.team.title": "Bangun tim untuk sukses.",
   "tutorial.heal.energy": "Bilah biru itu energi. Keterampilan memakainya.",

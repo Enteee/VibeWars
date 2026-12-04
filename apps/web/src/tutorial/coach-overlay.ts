@@ -57,14 +57,15 @@ const POINTER_EVENTS = [
 
 export interface CoachView {
   readonly title: string;
+  /** What the player is looking at (#4632), said above the line, if anything. */
+  readonly lead: string | undefined;
+  /** The thing to do. */
   readonly line: string;
   /** The `data-tutorial` id of the control, or region, the beat points at: every element with it. */
   readonly target: string;
   readonly objectives: readonly { readonly label: string; readonly done: boolean }[];
   /** `false` points at the target with no dim and no lock (#3785): the rest of the screen is the player's. */
   readonly locked: boolean;
-  /** Got it, on a pure explanation; a thing to do has no button. */
-  readonly gotIt: (() => void) | undefined;
 }
 
 export interface CoachOverlay {
@@ -249,13 +250,9 @@ export function mountCoachOverlay(
   const bubble = coach.appendChild(h("div", "coach-bubble"));
   bubble.setAttribute("role", "note");
   bubble.hidden = true;
+  const bubbleLead = bubble.appendChild(h("p", "coach-bubble-lead"));
+  bubbleLead.hidden = true;
   const bubbleLine = bubble.appendChild(h("p", "coach-bubble-line"));
-  let onGotIt: (() => void) | undefined;
-  const gotIt = bubble.appendChild(
-    button(t("tutorial.menu.gotIt"), "primary", () => {
-      onGotIt?.();
-    }),
-  );
   const panel = coach.appendChild(h("aside", "coach-panel"));
   const panelTitle = panel.appendChild(h("h2", "coach-panel-title"));
   panelTitle.id = "coach-panel-title";
@@ -442,6 +439,8 @@ export function mountCoachOverlay(
     show: (next) => {
       view = next;
       panelTitle.textContent = next.title;
+      bubbleLead.textContent = next.lead ?? "";
+      bubbleLead.hidden = next.lead === undefined;
       bubbleLine.textContent = next.line;
       checklist.replaceChildren(
         ...next.objectives.map(({ label, done }) => {
@@ -450,8 +449,6 @@ export function mountCoachOverlay(
           return item;
         }),
       );
-      gotIt.hidden = next.gotIt === undefined;
-      onGotIt = next.gotIt;
       stale = true;
       // A new target has its own LOST_TARGET_MS to be drawn in.
       missingSince = undefined;
@@ -459,7 +456,7 @@ export function mountCoachOverlay(
       // A new beat may point elsewhere: look it up now, not a frame late.
       cancelAnimationFrame(frame);
       follow();
-      (next.gotIt === undefined ? open().flatMap(focusables)[0] : gotIt)?.focus();
+      open().flatMap(focusables)[0]?.focus();
     },
     farewell: (line, ms, onGone) => {
       unlock();

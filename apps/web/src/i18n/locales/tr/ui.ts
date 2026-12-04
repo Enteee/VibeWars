@@ -1435,12 +1435,12 @@ export default {
   "teamLobby.presetVote": "Rastgele hazır takım",
   "teamLobby.proposals": "Öneriler",
   "teamLobby.proposeBuild": "{name} öner",
+  "teamLobby.proposeForced": "Az önce kurduğun takımı öner",
   "teamLobby.proposed": "önerildi",
   "teamLobby.proposerBuild": "{name}: takım dizilimi",
   "teamLobby.search": "Takım Dizilimlerinde ara…",
   "teamLobby.searchLabel": "Takım Dizilimlerinde ara",
   "teamLobby.seatLabel": "{professions}: {holder}",
-  "teamLobby.seatsLine": "Her oyuncu bir yer aldığında boş yerler botlarla doldurulur.",
   "teamLobby.sitHere": "Otur",
   "teamLobby.soloStarting": "Başlıyor…",
   "teamLobby.soloTitle": "Karakterini seç",
@@ -1622,10 +1622,10 @@ export default {
   "tutorial.menu.arena.find":
     "Kaydolmak için Maç bul'a bas. Grubun bir taraftır: davet bağlantınla katılan bir takım arkadaşı bir koltuk alır, gerisini botlar oynar.",
   "tutorial.menu.arena.findDone": "Maç bul",
-  "tutorial.menu.arena.open": "Çubuktan Takım Arenası'nı aç.",
+  "tutorial.menu.arena.open": "Takım Arenası'nı aç ve az önce kurduğun takımı savaşa götür.",
   "tutorial.menu.arena.openDone": "Takım Arenası'nı aç",
   "tutorial.menu.arena.queue":
-    "Takımına oy ver, sonra bir karakter al. İkisi de bitince grubun sıraya girer.",
+    "Oynamak istediğin karakteri seç. Herkes seçer seçmez oyun başlar; boş yerler botlarla doldurulur.",
   "tutorial.menu.arena.queueDone": "Sıraya gir",
   "tutorial.menu.arena.signup": "Takım Dizilimlerin'i aç ve önermek için yaptığın takımı seç.",
   "tutorial.menu.arena.signupDone": "Takımını öner",
@@ -1634,58 +1634,36 @@ export default {
     "Takım boyutunu 2v2 yap. Yalnızca aynı boyuttaki takımlar karşılaşır.",
   "tutorial.menu.arena.sizeDone": "2v2 seç",
   "tutorial.menu.arena.title": "Takımını Takım Arenası'nda bir 2v2 maçında kanıtla.",
-  "tutorial.menu.gotIt": "Anladım",
-  "tutorial.menu.menu.characters":
-    "Karakterler'de kiminle oynadığını oluşturur ve değiştirirsin: meslek, beceriler ve teçhizat.",
-  "tutorial.menu.menu.rail": "Bu ana menü. Yanda oynama yolları var: açmak için birini seç.",
-  "tutorial.menu.menu.teams":
-    "Takımlar'da karakterleri takım dövüşleri için bir takımda toplarsın.",
-  "tutorial.menu.menu.title": "Devam etmek için uzmanlığını değiştirmelisin.",
+  "tutorial.menu.arena.voteFirst": "Önce takımına oy ver.",
   "tutorial.menu.skipAsk": "Eğitimin geri kalanı atlansın mı?",
-  "tutorial.menu.modes.gvg":
-    "GvG, 8'e 8 lonca loncaya karşı oynanır ve Guild Hall Isle'da geçer. Kazanmak için düşman Lonca Lordu'nu öldür, kendininkini hayatta tut.",
-  "tutorial.menu.modes.heroesAscent":
-    "Kahramanların Yükselişi, kendi turundaki takımlara karşı 8'e 8 oynanan bir harita dizisidir. Kazanırsan sıradaki haritaya, ta Kahramanlar Salonu'na kadar ilerlersin; kaybedersen baştan başlarsın.",
-  "tutorial.menu.modes.hostedGame":
-    "Özel Oyun kendi lobindir: arkadaşlarına davet bağlantısını gönder, haritayı ve takım boyutunu seç. Kimsenin almadığı her yerde botlar oynar.",
-  "tutorial.menu.modes.randomArena":
-    "Rastgele Arena en hızlı dövüştür: kendi karakterinle, yabancılardan oluşan bir takımda, 1v1, 2v2 ya da 4v4. Harita senin için çekilir ve her yerde gerçek bir oyuncu vardır.",
-  "tutorial.menu.modes.teamArena":
-    "Takım Arenası, grubunla ve bir takım dizilimiyle başka bir takıma karşı oynanır; 2v2, 4v4 ya da 8v8, boyutu sen seçersin. Boş her yeri botlar alır ve her maç kendi haritasını çeker.",
-  "tutorial.menu.modes.title": "Nerede savaşacağını bil.",
   "tutorial.menu.spec.attributes":
-    "Nitelik puanlarını harca. Her kademe o niteliğin becerilerini güçlendirir.",
-  "tutorial.menu.spec.attributesDone": "Bir niteliği değiştir",
+    "Tüm nitelik puanlarını harca: her kademe o niteliğin becerilerini güçlendirir.",
+  "tutorial.menu.spec.attributesDone": "Tüm nitelik puanlarını harca",
   "tutorial.menu.spec.gear":
     "Zırh, rünler ve nişanlar: figürde bir parça seç, sonra üstüne ne geleceğini.",
   "tutorial.menu.spec.gearDone": "Bir teçhizat parçasını değiştir",
+  "tutorial.menu.spec.lead": "Bu ana menü. Yanda oynamanın ve takımını kurmanın yolları var.",
   "tutorial.menu.spec.new": 'Kendi karakterini yap: "{newCharacter}" düğmesine bas.',
   "tutorial.menu.spec.newDone": '"{newCharacter}" düğmesine bas',
   "tutorial.menu.spec.open": "{characters} ekranını aç.",
   "tutorial.menu.spec.openDone": "{characters} ekranını aç",
   "tutorial.menu.spec.professions":
-    'Ana mesleğin sensin: becerileri ve tüm nitelikleri, yalnızca onda olan nitelik de dahil ({warrior}: {strength}; {monk}: {divineFavor}). İkincil meslek becerilerini ve diğer niteliklerini ekler, o özel niteliği asla: bir {warrior}/{monk}, "{healingPrayers}" ile iyileştirebilir ama "{divineFavor}" niteliği yoktur.',
+    "Mesleklerin becerilerini belirler. Birinci ya da ikinci mesleğini değiştir.",
   "tutorial.menu.spec.professionsDone": "Bir meslek değiştir",
-  "tutorial.menu.spec.random":
-    'Bu, "{random}" etiketli karakterin: oyun onu senin için rastgele çıkardı, oynamaya hazır. Onu değiştiremezsin, ama "{reroll}" yenisini çıkarır, "{clone}" de sana düzenlemek için bir kopya verir.',
   "tutorial.menu.spec.save": "Yeni yapıyı korumak için karakterini kaydet.",
   "tutorial.menu.spec.saveDone": "Kaydet",
   "tutorial.menu.spec.skills":
-    "Listede bir grubu aç, sonra bir beceriyi değiştirmek için çubuğundaki bir yuvaya sürükle.",
-  "tutorial.menu.spec.skillsDone": "Çubuğuna bir beceri koy",
+    "Bu 8 yuva beceri çubuğun: savaşa götürdüğün beceriler. Her yuva için bir beceri seç.",
+  "tutorial.menu.spec.skillsDone": "8 yuvanın hepsini doldur",
   "tutorial.menu.spec.title": "Uzmanlığını değiştir.",
   "tutorial.menu.spec.weapons": "Listeden silah setin için bir silah seç.",
   "tutorial.menu.spec.weaponsDone": "Bir silahı değiştir",
-  "tutorial.menu.team.build":
-    "Bir üyenin adı, yapısını yapı düzenleyicide açar. Geri döndüğünde değişikliklerin kaydedilmemiş olarak kalır.",
   "tutorial.menu.team.character":
     "Karakterini Karakterlerim'den bir üyenin üzerine sürükle. Üye onun bir kopyası olur.",
   "tutorial.menu.team.characterDone": "Karakterini takıma koy",
   "tutorial.menu.team.characterTouch": "Karakterine dokun, sonra bir üyede Buraya koy'a dokun.",
   "tutorial.menu.team.fill": "Takımda hiç sorun kalmayana kadar her üyeye bir yapı ver.",
   "tutorial.menu.team.fillDone": "Takımı doldur",
-  "tutorial.menu.team.members":
-    "Bir takımın her zaman boyutu kadar üyesi olur. Asla üye eklemezsin: birini değiştirirsin.",
   "tutorial.menu.team.memberBack": "Bu, o üyenin buildi. Takımına dönmek için Geri'ye bas.",
   "tutorial.menu.team.new": "Şimdi yeni bir takım dizilimi oluştur.",
   "tutorial.menu.team.newDone": "2 kişilik bir takım başlat",
@@ -1693,8 +1671,7 @@ export default {
   "tutorial.menu.team.sizeDone": "Takım boyutu 2v2",
   "tutorial.menu.team.open": "Takım dizilimlerinin bulunduğu Takımlar'ı aç.",
   "tutorial.menu.team.openDone": "Takımlar'ı aç",
-  "tutorial.menu.team.save":
-    "Takımını kaydet. Kaydet onu her zaman saklar ve ipucu takımın oynanmasını hâlâ engelleyen her şeyi söyler.",
+  "tutorial.menu.team.save": "Takımını kaydet.",
   "tutorial.menu.team.saveDone": "Kaydet",
   "tutorial.menu.team.title": "Başarılı olmak için bir takım kur.",
   "tutorial.heal.energy": "O mavi çubuk enerjidir. Yetenekler onu harcar.",

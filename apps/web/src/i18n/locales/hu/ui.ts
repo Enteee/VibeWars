@@ -1441,12 +1441,12 @@ export default {
   "teamLobby.presetVote": "Véletlen előre megadott csapat",
   "teamLobby.proposals": "Javaslatok",
   "teamLobby.proposeBuild": "{name} javaslata",
+  "teamLobby.proposeForced": "Az imént épített csapat javaslata",
   "teamLobby.proposed": "javasolva",
   "teamLobby.proposerBuild": "Csapatbuild: {name}",
   "teamLobby.search": "Csapatbuildek keresése…",
   "teamLobby.searchLabel": "Csapatbuildek keresése",
   "teamLobby.seatLabel": "{professions}: {holder}",
-  "teamLobby.seatsLine": "A szabad helyeket botok töltik ki, amint minden játékosnak van helye.",
   "teamLobby.sitHere": "Ide ülök",
   "teamLobby.soloStarting": "Indítás…",
   "teamLobby.soloTitle": "Válaszd ki a karaktered",
@@ -1632,10 +1632,11 @@ export default {
   "tutorial.menu.arena.find":
     "Nyomd meg a Meccskeresés gombot a jelentkezéshez. A csapatod az egyik oldal: a meghívólinkeden csatlakozó társ elfoglal egy helyet, a többit botok játsszák.",
   "tutorial.menu.arena.findDone": "Meccskeresés",
-  "tutorial.menu.arena.open": "Nyisd meg a Csapatarénát a sávon.",
+  "tutorial.menu.arena.open":
+    "Nyisd meg a Csapatarénát, és vidd harcba az imént épített csapatodat.",
   "tutorial.menu.arena.openDone": "Nyisd meg a Csapatarénát",
   "tutorial.menu.arena.queue":
-    "Szavazz a csapatodra, majd válassz egy karaktert. Ha mindkettő megvan, a csapatod sorba áll.",
+    "Válaszd ki a karaktert, akivel játszani szeretnél. A játék indul, amint mindenki választott; a szabad helyeket botok töltik ki.",
   "tutorial.menu.arena.queueDone": "Állj sorba",
   "tutorial.menu.arena.signup":
     "Nyisd meg a Csapatbuildjeid fület, és válaszd ki az általad készített csapatot, hogy javasold.",
@@ -1645,59 +1646,36 @@ export default {
     "Állítsd a csapatméretet 2v2-re. Csak azonos méretű csapatok kerülnek össze.",
   "tutorial.menu.arena.sizeDone": "Válaszd a 2v2-t",
   "tutorial.menu.arena.title": "Bizonyítsd a csapatod egy 2v2-es Csapataréna-meccsen.",
-  "tutorial.menu.gotIt": "Értem",
-  "tutorial.menu.menu.characters":
-    "A Karakterekben hozod létre és módosítod, kivel játszol: szakma, képességek és felszerelés.",
-  "tutorial.menu.menu.rail":
-    "Ez a főmenü. Oldalt a játékmódok vannak: válassz egyet a megnyitásához.",
-  "tutorial.menu.menu.teams":
-    "A Csapatokban karaktereket raksz össze egy csapatba a csapatharcokhoz.",
-  "tutorial.menu.menu.title": "A továbblépéshez meg kell változtatnod a specializációdat.",
+  "tutorial.menu.arena.voteFirst": "Előbb szavazz a csapatodra.",
   "tutorial.menu.skipAsk": "Kihagyod az oktatóanyag hátralévő részét?",
-  "tutorial.menu.modes.gvg":
-    "A GvG céh céh ellen, 8 a 8 ellen, a Guild Hall Isle pályán. Öld meg az ellenséges Céhurat a győzelemhez, és tartsd életben a sajátodat.",
-  "tutorial.menu.modes.heroesAscent":
-    "A Hősök Útja pályák sorozata, 8 a 8 ellen, a te körödben lévő csapatok ellen. Ha nyersz, a következő pályára lépsz, egészen a Hősök Csarnokáig; ha veszítesz, elölről kezded.",
-  "tutorial.menu.modes.hostedGame":
-    "A Saját játék a saját lobbid: küldd el a barátaidnak a meghívó linket, és válaszd ki a pályát és a csapatméretet. Minden helyen, amit senki sem foglal el, botok játszanak.",
-  "tutorial.menu.modes.randomArena":
-    "A Véletlen Aréna a leggyorsabb harc: a saját karaktered idegenekből álló csapatban, 1v1, 2v2 vagy 4v4. A pályát kisorsolják neked, és minden helyen valódi játékos áll.",
-  "tutorial.menu.modes.teamArena":
-    "A Csapataréna a csapatod egy csapatbuilddel egy másik csapat ellen, 2v2, 4v4 vagy 8v8, általad választott méretben. Botok töltenek be minden szabad helyet, és minden meccs kisorsolja a pályáját.",
-  "tutorial.menu.modes.title": "Tudd, hol harcolj.",
   "tutorial.menu.spec.attributes":
-    "Oszd el a tulajdonságpontjaidat. Minden szint erősebbé teszi az adott tulajdonság képességeit.",
-  "tutorial.menu.spec.attributesDone": "Változtass egy tulajdonságot",
+    "Oszd el az összes tulajdonságpontodat: minden szint erősebbé teszi az adott tulajdonság képességeit.",
+  "tutorial.menu.spec.attributesDone": "Oszd el az összes tulajdonságpontot",
   "tutorial.menu.spec.gear":
     "Páncél, rúnák és jelvények: válassz egy darabot a figurán, aztán hogy mi kerüljön rá.",
   "tutorial.menu.spec.gearDone": "Cserélj egy felszerelésdarabot",
+  "tutorial.menu.spec.lead": "Ez a főmenü. Oldalt vannak a játék és a csapatépítés lehetőségei.",
   "tutorial.menu.spec.new": "Készíts sajátot: nyomd meg: „{newCharacter}”.",
   "tutorial.menu.spec.newDone": "Nyomd meg: „{newCharacter}”",
   "tutorial.menu.spec.open": "Nyisd meg: {characters}.",
   "tutorial.menu.spec.openDone": "Nyisd meg: {characters}",
   "tutorial.menu.spec.professions":
-    "Az elsődleges kasztod az, ami vagy: a képességei és az összes tulajdonsága, azzal együtt, ami csak neki van ({warrior}: {strength}; {monk}: {divineFavor}). A másodlagos hozzáadja a képességeit és a többi tulajdonságát, azt a különlegeset soha: egy {warrior}/{monk} tud gyógyítani „{healingPrayers}” segítségével, de „{divineFavor}” nincs neki.",
+    "A kasztjaid döntik el a képességeidet. Változtasd meg az első vagy a második kasztodat.",
   "tutorial.menu.spec.professionsDone": "Válts kasztot",
-  "tutorial.menu.spec.random":
-    "Ez a „{random}” címkéjű karaktered: a játék sorsolta neked, játékra készen. Nem változtathatsz rajta, de a „{reroll}” újat sorsol, a „{clone}” pedig szerkeszthető másolatot ad.",
   "tutorial.menu.spec.save": "Mentsd el a karaktered, hogy megmaradjon az új build.",
   "tutorial.menu.spec.saveDone": "Mentés",
   "tutorial.menu.spec.skills":
-    "Nyiss meg egy csoportot a listában, majd húzz egy képességet a sávod egy helyére, hogy becseréld.",
-  "tutorial.menu.spec.skillsDone": "Tegyél egy képességet a sávodra",
+    "Ez a 8 hely a képességsávod: a képességek, amelyeket harcba viszel. Válassz képességet minden helyre.",
+  "tutorial.menu.spec.skillsDone": "Töltsd ki mind a 8 helyet",
   "tutorial.menu.spec.title": "Változtasd meg a specializációdat.",
   "tutorial.menu.spec.weapons": "Válassz a listából fegyvert a fegyverkészletedhez.",
   "tutorial.menu.spec.weaponsDone": "Cserélj fegyvert",
-  "tutorial.menu.team.build":
-    "Egy tag neve megnyitja a buildjét a buildszerkesztőben. Visszatérve megmarad, amit módosítottál, mentetlenül.",
   "tutorial.menu.team.character":
     "Húzd a karakteredet a Karaktereim közül egy tagra. A tag a másolata lesz.",
   "tutorial.menu.team.characterDone": "Tedd a karakteredet a csapatba",
   "tutorial.menu.team.characterTouch": "Koppints a karakteredre, majd egy tagnál az Ide gombra.",
   "tutorial.menu.team.fill": "Adj buildet minden tagnak, amíg a csapatnak nem marad problémája.",
   "tutorial.menu.team.fillDone": "Töltsd fel a csapatot",
-  "tutorial.menu.team.members":
-    "Egy csapatnak mindig annyi tagja van, amekkora a mérete. Tagot sosem adsz hozzá: lecserélsz egyet.",
   "tutorial.menu.team.memberBack":
     "Ez annak a tagnak a buildje. A Vissza gombbal visszatérsz a csapatodhoz.",
   "tutorial.menu.team.new": "Most készíts új csapatbuildet.",
@@ -1706,8 +1684,7 @@ export default {
   "tutorial.menu.team.sizeDone": "A csapatméret 2v2",
   "tutorial.menu.team.open": "Nyisd meg a Csapatokat, ahol a csapatbuildjeid vannak.",
   "tutorial.menu.team.openDone": "Nyisd meg a Csapatokat",
-  "tutorial.menu.team.save":
-    "Mentsd el a csapatod. A Mentés mindig eltárolja, és a tippje megnevez mindent, ami még akadályozza, hogy játszani lehessen vele.",
+  "tutorial.menu.team.save": "Mentsd el a csapatodat.",
   "tutorial.menu.team.saveDone": "Mentés",
   "tutorial.menu.team.title": "Építs csapatot a sikerhez.",
   "tutorial.heal.energy": "Az a kék sáv az energia. A képességek azt fogyasztják.",

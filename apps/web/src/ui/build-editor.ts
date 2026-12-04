@@ -18,7 +18,6 @@ import {
   looksLikeTemplate,
   neededWeaponText,
   reconcileEquipment,
-  totalCost,
   weaponReachable,
   wieldsFor,
   type BuildEquipment,
@@ -44,6 +43,7 @@ import { SKILL_BAR_SLOTS, equippableSkills, validateBuild } from "../storage/bui
 import { CHARACTER_SCHEMA_VERSION, type StoredCharacter } from "../storage/schema.js";
 import { decodeTemplate, missingSkillsNote } from "../storage/gw1-template.js";
 import { looksLikeTeam } from "../storage/team-transfer.js";
+import { remainingPoints } from "../build-points.js";
 import { noWebGlNotice } from "./arena-notice.js";
 import { eliteNotice, equipOnBar } from "./build-drop.js";
 import { blockingProblems, type EditorProblem, type ProblemCause } from "./editor-problems.js";
@@ -133,30 +133,6 @@ export function newCharacter(id: string): StoredCharacter {
     equipment: defaultBuildEquipment("warrior"),
     updatedAt: Date.now(),
   };
-}
-
-/** Attribute points left to spend, given the ruleset's budget. */
-export function remainingPoints(character: StoredCharacter): number {
-  const spent = totalCost(
-    character.attributes.map((a) => ({ attributeId: a.attributeId, rank: a.rank })),
-  );
-  return MINIMAL_GW_INSPIRED_PVP_V1.attributes.attributePointBudget - spent;
-}
-
-/**
- * Whether one more rank in `attributeId` is affordable.
- *
- * Exposed (and tested) separately from the DOM so the "can I raise this?"
- * rule is verifiable without a browser — the same reason the renderer's
- * pure helpers live apart from the Phaser scene.
- */
-export function canRaise(character: StoredCharacter, attributeId: string): boolean {
-  const current = character.attributes.find((a) => a.attributeId === attributeId)?.rank ?? 0;
-  if (current >= MAX_ATTRIBUTE_RANK) {
-    return false;
-  }
-  const delta = cumulativeCostForRank(current + 1) - cumulativeCostForRank(current);
-  return remainingPoints(character) >= delta;
 }
 
 export function setRank(

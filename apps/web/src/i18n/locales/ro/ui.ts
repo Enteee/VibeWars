@@ -1516,12 +1516,12 @@ export default {
   "teamLobby.presetVote": "Echipă presetată aleatorie",
   "teamLobby.proposals": "Propuneri",
   "teamLobby.proposeBuild": "Propune {name}",
+  "teamLobby.proposeForced": "Propune echipa pe care tocmai ai construit-o",
   "teamLobby.proposed": "propus",
   "teamLobby.proposerBuild": "Buildul de echipă al lui {name}",
   "teamLobby.search": "Caută în buildurile tale de echipă…",
   "teamLobby.searchLabel": "Caută în buildurile tale de echipă",
   "teamLobby.seatLabel": "{professions}: {holder}",
-  "teamLobby.seatsLine": "Locurile libere sunt ocupate de boți după ce fiecare jucător are un loc.",
   "teamLobby.sitHere": "Stai aici",
   "teamLobby.soloStarting": "Începe…",
   "teamLobby.soloTitle": "Alege-ți personajul",
@@ -1705,10 +1705,11 @@ export default {
   "tutorial.menu.arena.find":
     "Apasă Caută meci ca să te înscrii. Grupul tău e o tabără: un coechipier care intră prin linkul tău de invitație ia un loc, iar boții joacă restul.",
   "tutorial.menu.arena.findDone": "Caută meci",
-  "tutorial.menu.arena.open": "Deschide Arena de echipe din bară.",
+  "tutorial.menu.arena.open":
+    "Deschide Arena de echipe și du în luptă echipa pe care tocmai ai construit-o.",
   "tutorial.menu.arena.openDone": "Deschide Arena de echipe",
   "tutorial.menu.arena.queue":
-    "Votează-ți echipa, apoi ia un personaj. După ce le faci pe amândouă, grupul tău intră în coadă.",
+    "Alege personajul cu care vrei să joci. Jocul începe imediat ce toți au ales; locurile libere sunt ocupate de boți.",
   "tutorial.menu.arena.queueDone": "Intră în coadă",
   "tutorial.menu.arena.signup":
     "Deschide Buildurile tale de echipă și alege echipa pe care ai făcut-o ca s-o propui.",
@@ -1718,59 +1719,37 @@ export default {
     "Setează mărimea echipei la 2v2. Se întâlnesc doar echipe de aceeași mărime.",
   "tutorial.menu.arena.sizeDone": "Alege 2v2",
   "tutorial.menu.arena.title": "Pune-ți echipa la încercare într-un meci 2v2 în Arenă de echipe.",
-  "tutorial.menu.gotIt": "Am înțeles",
-  "tutorial.menu.menu.characters":
-    "La Personaje creezi și schimbi cu cine joci: profesie, abilități și echipament.",
-  "tutorial.menu.menu.rail":
-    "Acesta este meniul principal. Pe margine sunt felurile de a juca: alege unul ca să-l deschizi.",
-  "tutorial.menu.menu.teams":
-    "La Echipe pui personaje laolaltă într-o echipă pentru luptele pe echipe.",
-  "tutorial.menu.menu.title": "Ca să mergi mai departe, trebuie să-ți schimbi specializarea.",
+  "tutorial.menu.arena.voteFirst": "Votează-ți întâi echipa.",
   "tutorial.menu.skipAsk": "Sari peste restul tutorialului?",
-  "tutorial.menu.modes.gvg":
-    "GvG înseamnă breaslă contra breaslă, 8 contra 8, pe Guild Hall Isle. Ucide Lordul breslei inamice ca să câștigi și ține-l pe al tău în viață.",
-  "tutorial.menu.modes.heroesAscent":
-    "Ascensiunea Eroilor e un șir de hărți, 8 contra 8, contra echipelor din runda ta. Dacă câștigi, treci la harta următoare, până la Sala Eroilor; dacă pierzi, o iei de la capăt.",
-  "tutorial.menu.modes.hostedGame":
-    "Un Joc găzduit e propriul tău lobby: trimite prietenilor linkul de invitație și alege harta și mărimea echipei. Boții joacă fiecare loc pe care nu-l ia nimeni.",
-  "tutorial.menu.modes.randomArena":
-    "Arena aleatorie e cea mai rapidă luptă: propriul tău personaj, într-o echipă de străini, 1v1, 2v2 sau 4v4. Harta se trage la sorți pentru tine, și fiecare loc e un jucător real.",
-  "tutorial.menu.modes.teamArena":
-    "Arena de echipe înseamnă grupul tău și un build de echipă contra altei echipe, 2v2, 4v4 sau 8v8, la mărimea aleasă de tine. Boții ocupă fiecare loc liber, iar fiecare meci își trage harta la sorți.",
-  "tutorial.menu.modes.title": "Află unde să lupți.",
   "tutorial.menu.spec.attributes":
-    "Împarte punctele de atribut. Fiecare rang face mai puternice abilitățile acelui atribut.",
-  "tutorial.menu.spec.attributesDone": "Schimbă un atribut",
+    "Împarte toate punctele de atribut: fiecare rang face mai puternice abilitățile acelui atribut.",
+  "tutorial.menu.spec.attributesDone": "Împarte toate punctele de atribut",
   "tutorial.menu.spec.gear":
     "Armură, rune și însemne: alege o piesă pe figurină, apoi ce pui pe ea.",
   "tutorial.menu.spec.gearDone": "Schimbă o piesă de echipament",
+  "tutorial.menu.spec.lead":
+    "Acesta este meniul principal. Pe margine sunt felurile de a juca și de a-ți construi echipa.",
   "tutorial.menu.spec.new": "Fă-ți propriul personaj: apasă „{newCharacter}”.",
   "tutorial.menu.spec.newDone": "Apasă „{newCharacter}”",
   "tutorial.menu.spec.open": "Deschide {characters}.",
   "tutorial.menu.spec.openDone": "Deschide {characters}",
   "tutorial.menu.spec.professions":
-    "Clasa principală este ceea ce ești: abilitățile ei și toate atributele ei, inclusiv cel pe care îl are doar ea ({warrior}: {strength}; {monk}: {divineFavor}). Cea secundară adaugă abilitățile ei și celelalte atribute ale ei, niciodată pe cel special: un {warrior}/{monk} poate vindeca prin „{healingPrayers}”, dar nu are „{divineFavor}”.",
+    "Clasele tale îți decid abilitățile. Schimbă-ți prima sau a doua clasă.",
   "tutorial.menu.spec.professionsDone": "Schimbă o clasă",
-  "tutorial.menu.spec.random":
-    "Acesta este personajul tău marcat „{random}”: jocul l-a tras la sorți pentru tine, gata de joc. Nu-l poți schimba, dar „{reroll}” trage unul nou, iar „{clone}” îți dă o copie de editat.",
   "tutorial.menu.spec.save": "Salvează personajul ca să păstrezi noul build.",
   "tutorial.menu.spec.saveDone": "Salvează",
   "tutorial.menu.spec.skills":
-    "Deschide un grup din listă, apoi trage o abilitate pe un loc din bara ta ca să o schimbi.",
-  "tutorial.menu.spec.skillsDone": "Pune o abilitate pe bară",
+    "Aceste 8 locuri sunt bara ta de abilități: abilitățile pe care le iei în luptă. Alege o abilitate pentru fiecare loc.",
+  "tutorial.menu.spec.skillsDone": "Umple toate cele 8 locuri",
   "tutorial.menu.spec.title": "Schimbă-ți specializarea.",
   "tutorial.menu.spec.weapons": "Alege din listă o armă pentru setul tău de arme.",
   "tutorial.menu.spec.weaponsDone": "Schimbă o armă",
-  "tutorial.menu.team.build":
-    "Numele unui membru îi deschide build-ul în editorul de build-uri. Când revii, schimbările rămân, nesalvate.",
   "tutorial.menu.team.character":
     "Trage personajul tău din Personajele mele pe un membru. Membrul devine o copie a lui.",
   "tutorial.menu.team.characterDone": "Pune-ți personajul în echipă",
   "tutorial.menu.team.characterTouch": "Atinge personajul tău, apoi Pune aici la un membru.",
   "tutorial.menu.team.fill": "Dă fiecărui membru un build, până când echipa nu mai are probleme.",
   "tutorial.menu.team.fillDone": "Completează echipa",
-  "tutorial.menu.team.members":
-    "O echipă are mereu atâția membri cât îi e mărimea. Nu adaugi niciodată un membru: înlocuiești unul.",
   "tutorial.menu.team.memberBack":
     "Acesta e build-ul acelui membru. Apasă Înapoi ca să revii la echipa ta.",
   "tutorial.menu.team.new": "Acum creează un build de echipă nou.",
@@ -1779,8 +1758,7 @@ export default {
   "tutorial.menu.team.sizeDone": "Mărimea echipei e 2v2",
   "tutorial.menu.team.open": "Deschide Echipe, unde sunt build-urile tale de echipă.",
   "tutorial.menu.team.openDone": "Deschide Echipe",
-  "tutorial.menu.team.save":
-    "Salvează-ți echipa. Salvarea o păstrează mereu, iar indiciul ei numește tot ce încă o împiedică să fie jucată.",
+  "tutorial.menu.team.save": "Salvează-ți echipa.",
   "tutorial.menu.team.saveDone": "Salvează",
   "tutorial.menu.team.title": "Construiește o echipă ca să reușești.",
   "tutorial.heal.energy": "Bara aceea albastră e energia. Abilitățile o consumă.",
