@@ -1185,6 +1185,49 @@ describe("Warden's Gallery playthrough (#4669)", () => {
   });
 });
 
+describe("Jungle Ruins playthrough (#4672)", () => {
+  const ruins = loadMap("jungle-ruins");
+  const centre = { x: ruins.width / 2, y: ruins.height / 2 };
+
+  /** The mean of `shape`'s corners. */
+  const middle = (shape: Parameters<typeof shapeVertices>[0]): { x: number; y: number } => {
+    const points = shapeVertices(shape);
+    const sum = points.reduce((acc, { x, y }) => ({ x: acc.x + x, y: acc.y + y }), { x: 0, y: 0 });
+    return { x: sum.x / points.length, y: sum.y / points.length };
+  };
+
+  it("gives each zone a twin of its own kind half a turn away, so neither team's corner is worse", () => {
+    for (const zone of ruins.zones) {
+      const at = middle(zone.area);
+      const twin = { x: 2 * centre.x - at.x, y: 2 * centre.y - at.y };
+      const match = ruins.zones.find(
+        (other) =>
+          other.kind === zone.kind &&
+          Math.hypot(middle(other.area).x - twin.x, middle(other.area).y - twin.y) < 60,
+      );
+      expect(match, zone.id).toBeDefined();
+    }
+  });
+
+  it("darkens no deck with the tunnel's indoor light: the pyramid's tops stand in the sun", () => {
+    for (const shape of ruins.lighting?.indoor ?? []) {
+      const xs = shapeVertices(shape).map(({ x }) => x);
+      const ys = shapeVertices(shape).map(({ y }) => y);
+      for (let x = Math.min(...xs) + 5; x < Math.max(...xs); x += 10) {
+        for (let y = Math.min(...ys) + 5; y < Math.max(...ys); y += 10) {
+          if (!pointInShape({ x, y }, shape)) continue;
+          for (const deck of ruins.decks) {
+            expect(
+              pointInShape({ x, y }, deck.footprint),
+              `${deck.id} at ${String(x)},${String(y)}`,
+            ).toBe(false);
+          }
+        }
+      }
+    }
+  });
+});
+
 describe("a ground outline's nav nodes (#3066)", () => {
   it("keeps the L-shaped test map's ground graph small", () => {
     const nodes = layeredFinder(mapDataSchema.parse(outlineTest), RADIUS).nodeCount;
