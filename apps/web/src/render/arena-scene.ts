@@ -89,7 +89,9 @@ import {
   stackBadge,
   headingBucket,
   stackOverheadRise,
+  limpDip,
   stackPose,
+  type StackPoseState,
   stepTurn,
   type StackPose,
   type StackTurn,
@@ -3347,7 +3349,12 @@ export class ArenaScene extends Phaser.Scene {
    * off-hand at their hand anchors, queued to be drawn with its figure.
    * An item not baked yet is none: never a flat mark.
    */
-  private queueHeld(actor: RenderableActor, heading: number, pose: StackPose): HeldBody {
+  private queueHeld(
+    actor: RenderableActor,
+    heading: number,
+    pose: StackPose,
+    dip: number,
+  ): HeldBody {
     const body: HeldBody = {
       weaponId: actor.weaponId,
       offhandId: actor.offhandId,
@@ -3380,7 +3387,7 @@ export class ArenaScene extends Phaser.Scene {
           actor,
           frame,
           x: x + sprite.dx * actor.radius,
-          y: y + sprite.dy * actor.radius,
+          y: y + sprite.dy * actor.radius + dip,
           depthY: y,
           band,
           front: sprite.front,
@@ -3398,7 +3405,7 @@ export class ArenaScene extends Phaser.Scene {
           actor,
           frame,
           x: x + sprite.dx * actor.radius,
-          y: y + sprite.dy * actor.radius,
+          y: y + sprite.dy * actor.radius + dip,
           depthY: y,
           band,
           front: sprite.front,
@@ -4258,7 +4265,11 @@ export class ArenaScene extends Phaser.Scene {
         swingTrail: this.swingTrail(actor, frame),
       };
       const heading = this.figureHeading(actor);
-      const pose = this.figurePose(actor);
+      const poseState = this.figurePoseState(actor, true);
+      const pose = stackPose(poseState);
+      // Sinking onto its bad leg (#4728): the figure, its cape and what it
+      // holds; not its ground, nor its badge and glyph, bar and name over it.
+      const dip = limpDip(poseState, actor.radius);
       const figure = this.stackAtlas?.frame(this.stackLook(actor), heading, pose);
       if (figure === undefined) {
         // Its look is still baking: the flat disc until it is (ADR-0057).
@@ -4270,11 +4281,11 @@ export class ArenaScene extends Phaser.Scene {
           actor,
           frame: figure,
           band: characterBand(actor.layer, this.snapshot.structure.layerCount),
-          rise: 0,
+          rise: -dip,
           alpha: 1,
           cape: this.figureCape(actor, heading),
         });
-        held = this.queueHeld(actor, heading, pose);
+        held = this.queueHeld(actor, heading, pose, dip);
       }
       this.drawCastGlow(marks, actor, frame, held);
     }
@@ -4350,7 +4361,7 @@ export class ArenaScene extends Phaser.Scene {
         : this.stackAtlas?.frame(
             { kind: "creature", look },
             this.figureHeading(actor),
-            this.figurePose(actor),
+            stackPose(this.figurePoseState(actor, false)),
           );
     if (figure !== undefined) {
       tracePath(g, creatureOutline(x, y, actor.radius));
@@ -4517,21 +4528,22 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   /**
-   * The pose `actor`'s figure stands in (#4060): its stride follows how far
-   * it has walked, its cape settles once it stops, and it breathes on its
-   * own beat.
+   * What picks the pose `actor`'s figure stands in (#4060): its stride
+   * follows how far it has walked, its cape settles once it stops, and it
+   * breathes on its own beat. A crippled body limps (#4728) if `limps`.
    */
-  private figurePose(actor: RenderableActor): StackPose {
+  private figurePoseState(actor: RenderableActor, limps: boolean): StackPoseState {
     this.trackMotion(actor);
     const motion = this.bodyMotion.get(actor.id);
-    return stackPose({
+    return {
       casting: actor.castProgress !== undefined,
       walked: motion?.walked ?? 0,
       stoppedFor: this.now - (motion?.movedAt ?? -Infinity) - MOVING_SECONDS,
       now: this.now,
       phase: cuePhase(actor.id),
       reducedMotion: this.reducedMotion,
-    });
+      limping: limps && actor.statuses.includes("crippled"),
+    };
   }
 
   /** The heading bucket `actor`'s figure is drawn at this frame, easing into its facing (#4060). */

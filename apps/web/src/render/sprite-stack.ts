@@ -1170,6 +1170,15 @@ export const STACK_STRIDE_UNITS = 64;
 /** The walk frames, in the order a stride goes through them. */
 const WALK: readonly StackPose[] = ["contact-a", "pass-a", "contact-b", "pass-b"];
 
+/**
+ * How much of a stride each walk frame holds under a limp (#4728): planted
+ * long on the bad leg (contact-a), a short quick step on the good one.
+ */
+const LIMP_SHARES: readonly number[] = [0.45, 0.2, 0.15, 0.2];
+
+/** How far a limping figure sinks onto its bad leg, px at a radius of 12 (#4728). */
+export const LIMP_DIP = 1.5;
+
 /** Seconds a cape takes to settle once its body stops (#4060). */
 export const STACK_CAPE_SETTLE_SECONDS = 0.4;
 
@@ -1187,12 +1196,44 @@ export interface StackPoseState {
   /** Its own offset into a breath, 0 to 1, so a crowd does not breathe in step. */
   readonly phase: number;
   readonly reducedMotion: boolean;
+  /** Crippled (#4728): it limps, its stride uneven. */
+  readonly limping: boolean;
 }
 
-/** The walk frame `walked` units into a stride. */
-function walkFrame(walked: number): number {
-  const frame = Math.floor((walked / STACK_STRIDE_UNITS) * WALK.length);
-  return ((frame % WALK.length) + WALK.length) % WALK.length;
+/** How far into its stride `walked` units are, 0 to 1. */
+function strideAt(walked: number): number {
+  const at = walked / STACK_STRIDE_UNITS;
+  return at - Math.floor(at);
+}
+
+/** The walk frame `walked` units into a stride, unevenly under a limp (#4728). */
+function walkFrame(walked: number, limping: boolean): number {
+  const at = strideAt(walked);
+  if (!limping) {
+    return Math.min(Math.floor(at * WALK.length), WALK.length - 1);
+  }
+  let end = 0;
+  for (const [frame, share] of LIMP_SHARES.entries()) {
+    end += share;
+    if (at < end) {
+      return frame;
+    }
+  }
+  return WALK.length - 1;
+}
+
+/**
+ * How many px lower a limping figure of radius `r` is drawn (#4728): 0
+ * off its bad leg, sinking to `LIMP_DIP` at the middle of contact-a and
+ * rising again. None unless it walks in that frame, so never under
+ * reduced motion, casting or standing.
+ */
+export function limpDip(state: StackPoseState, r: number): number {
+  if (!state.limping || stackPose(state) !== "contact-a" || state.stoppedFor > 0) {
+    return 0;
+  }
+  const share = LIMP_SHARES[0] ?? 1;
+  return LIMP_DIP * (r / 12) * Math.sin((Math.PI * strideAt(state.walked)) / share);
 }
 
 /**
@@ -1210,7 +1251,7 @@ export function stackPose(state: StackPoseState): StackPose {
   if (state.casting) {
     return "cast";
   }
-  const frame = walkFrame(state.walked);
+  const frame = walkFrame(state.walked, state.limping);
   if (state.stoppedFor <= 0) {
     return WALK[frame] ?? "stand";
   }
