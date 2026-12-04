@@ -66,16 +66,17 @@ export default {
   "buildEditor.armor": "Броня",
   "buildEditor.attributeEffect.critical-strikes":
     "+{percent}% шанс за критичен удар, +{energy} енергия за критичен удар",
-  "buildEditor.attributeEffect.divine-favor": "заклинанията на Monk върху съюзници лекуват +{heal}",
+  "buildEditor.attributeEffect.divine-favor":
+    "заклинанията на Монах върху съюзници лекуват +{heal}",
   "buildEditor.attributeEffect.energy-storage": "+{energy} максимална енергия",
   "buildEditor.attributeEffect.expertise":
-    "атакуващите умения, ритуалите, уменията с докосване и уменията на Ranger струват с {percent}% по-малко енергия",
+    "атакуващите умения, ритуалите, уменията с докосване и уменията на Рейнджър струват с {percent}% по-малко енергия",
   "buildEditor.attributeEffect.fast-casting":
     "заклинанията и печатите се правят с {percent}% по-бързо",
   "buildEditor.attributeEffect.leadership":
     "до {max} енергия на вик, {perAlly} за всеки засегнат съюзник",
   "buildEditor.attributeEffect.mysticism":
-    "омагьосванията на Dervish струват с {percent}% по-малко енергия",
+    "омагьосванията на Дервиш струват с {percent}% по-малко енергия",
   "buildEditor.attributeEffect.soul-reaping":
     "+{energy} енергия, когато някой наблизо умре ({triggers} на {seconds} s)",
   "buildEditor.attributeEffect.spawning-power":
@@ -1528,23 +1529,23 @@ export default {
   "training.scenario": "сценарий",
   "training.scenario.physical-vs-elemental.label": "Физически срещу стихийни",
   "training.scenario.physical-vs-elemental.teaches":
-    "Че бронята отговаря на вид щети: Warrior и Stalwart Insignia омекотяват меч, но не Fireball, а Ranger омекотява Fireball, но не меч.",
+    "Че бронята отговаря на вид щети: бронята на Воин и Знак на непоколебимия омекотяват меч, но не Огнено кълбо, а бронята на Рейнджър омекотява Огнено кълбо, но не меч.",
   "training.scenario.condition-pressure.label": "Натиск със състояния",
   "training.scenario.condition-pressure.teaches":
-    "Че състоянията са часовник към смъртта: Bleeding, Poison и Burning отнемат по 20 здраве в секунда, повече не може, а нови само ги подновяват, без да се натрупват.",
+    "Че състоянията са часовник към смъртта: Кървене, Отрова и Горене отнемат по 20 здраве в секунда, повече не може, а нови само ги подновяват, без да се натрупват.",
   "training.scenario.condition-removal.label": "Премахване на състояния",
   "training.scenario.condition-removal.teaches":
-    "Че премахването на състояние маха само каквото пише: съюзник на 192 от 480 носи пет състояния, а Deep Wound сред тях отнема 96 при поставянето си и ограничава лекуването ти до 384.",
+    "Че премахването на състояние маха само каквото пише: съюзник на 192 от 480 носи пет състояния, а Дълбока рана сред тях отнема 96 при поставянето си и ограничава лекуването ти до 384.",
   "training.scenario.armor-ladder.label": "Стълба на бронята",
   "training.scenario.armor-ladder.teaches":
     "Кривата на смекчаване: един и същ удар срещу броня от 40 до 104, един до друг.",
   "training.scenario.healing-throughput.label": "Лекуване под натиск",
   "training.scenario.healing-throughput.teaches":
-    "Колко струва лекуването ти срещу истински натиск и че бронята е приятел на лечителя: същият Fireball отнема 91 от Monk и 64 от Warrior.",
+    "Колко струва лекуването ти срещу истински натиск и че бронята е приятел на лечителя: същото Огнено кълбо отнема 91 от Монаха и 64 от Воина.",
   "training.scenario.interrupt-timing.label": "Момент за прекъсване",
   "training.scenario.interrupt-timing.teaches":
-    "Че прекъсването е въпрос на момент: хвани 3-секундно изричане, преди да е завършило. Заклинанията на заклинател с Dazed траят двойно, а всеки удар ги спира.",
-  "training.scenario.blind-denial.label": "Blind",
+    "Че прекъсването е въпрос на момент: хвани 3-секундно изричане, преди да е завършило. Заклинанията на заклинател със Зашеметяване траят двойно, а всеки удар ги спира.",
+  "training.scenario.blind-denial.label": "Слепота",
   "training.scenario.blind-denial.teaches":
     "Че ослепен нападател пропуска девет удара от десет: двама стрелци, единият сляп.",
   "training.scenario.obstacles-and-los.label": "Видимост и обхват",
@@ -1552,13 +1553,13 @@ export default {
     "Че да видиш враг не значи да го достигнеш: умение срещу някой зад колоната я заобикаля, а срещу някой извън обхват се приближава.",
   "training.scenario.block.label": "Блокиране",
   "training.scenario.block.teaches":
-    "Че Guardian отклонява половината ти удари, а заклинание минава през него (#534).",
+    "Че Пазител отклонява половината ти удари, а заклинание минава през него (#534).",
   "training.scenario.survivability.label": "Издръжливост",
   "training.scenario.survivability.teaches":
-    "Колко издържаш срещу трима заклинатели и че бронята е най-големият ти лост: при 80 Fireball отнема с 30% по-малко, отколкото при 60.",
+    "Колко издържаш срещу трима заклинатели и че бронята е най-големият ти лост: при 80 Огнено кълбо отнема с 30% по-малко, отколкото при 60.",
   "training.scenario.aoe-cluster.label": "Област: групата",
   "training.scenario.aoe-cluster.teaches":
-    "Че ударът по площ е центриран в целта си: Fireball в центъра изгаря всичките петима и нито един от двамата изостанали.",
+    "Че ударът по площ е центриран в целта си: Огнено кълбо в центъра изгаря всичките петима и нито един от двамата изостанали.",
   "training.scenario.moving-targets.label": "Движещи се цели",
   "training.scenario.moving-targets.teaches":
     "Да уцелиш движещото се: изпревари бегач, догони бягащ и се обърни към преследвача си.",
@@ -1574,7 +1575,7 @@ export default {
 
   "tutorial.blind.cry": "ААААХ! Не виждам!",
   "tutorial.blind.intro":
-    "Прахът ме ослепи. Blind е състояние, лош ефект като Bleeding или Crippled: атаките ми почти винаги пропускат. Състоянията отминават сами или нещо ги премахва.",
+    "Прахът ме ослепи. Слепотата е състояние, лош ефект като Кървене или Осакатяване: атаките ми почти винаги пропускат. Състоянията отминават сами или нещо ги премахва.",
   "tutorial.bridge.down": "Ето го, пада! Сега мини по него.",
   "tutorial.bridge.ground": "Оттук долу не се вижда. Качи се на перваза.",
   "tutorial.bridge.hint": "От перваза стреляй по мишената зад стената.",

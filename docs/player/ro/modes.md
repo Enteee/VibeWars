@@ -419,7 +419,7 @@ așteaptă și el. Când un grup câștigă Sala, fiecare joc deschis spune cine
 liderul lui sau tagul de breaslă, când îl au mai mult de jumătate din grup.
 
 Fiecare cursă începe cu **Elite Zaishen Battle**, fără coadă: grupul tău contra a șase
-Zaishen jucați de boți (2 Monk, un Elementalist și alți 3). Se dă într-o arenă
+Zaishen jucați de boți (2 Călugări, un Elementalist și alți 3). Se dă într-o arenă
 ceremonială (8v8, 5400x2400): tribune în trepte la nord și la sud, statui pe socluri pe
 podeaua coborâtă și o criptă sub fiecare tribună, al cărei grilaj se deschide cu o
 manetă din tribuna opusă. Ceasul pornește când unul dintre voi trece linia de start din
@@ -445,7 +445,7 @@ Echipa alege o singură dată, în Lobby-ul de echipă al primei hărți, și î
 Buildul de echipă și locurile pentru restul cursei: după o victorie reintră la coadă fără
 vot și fără revendicare. Cine pleacă în timpul cursei își eliberează locul, dar nu și
 buildul. Un nou venit în grup între hărți primește o revendicare doar a locurilor libere
-(**Liber: build Monk**) și joacă buildul acelui loc; un loc liber pe care nu îl revendică
+(**Liber: build Călugăr**) și joacă buildul acelui loc; un loc liber pe care nu îl revendică
 nimeni îi revine unui bot. O înfrângere o ia de la capăt: cursa următoare votează din nou.
 La fel și când îți urmezi gazda în alt grup, a cărui gazdă nu poate garanta pentru cursa
 veche. Runda este ținută minte de gazda grupului tău și doar până închizi fila. Un lobby

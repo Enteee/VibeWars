@@ -6,7 +6,7 @@ principal sau cu **Personaj nou**.
 
 ## Clase
 
-Sunt zece: ![Warrior](../../../apps/web/public/icons/profession/warrior.svg) **Warrior**, ![Ranger](../../../apps/web/public/icons/profession/ranger.svg) **Ranger**, ![Monk](../../../apps/web/public/icons/profession/monk.svg) **Monk**, ![Necromancer](../../../apps/web/public/icons/profession/necromancer.svg) **Necromancer**, ![Mesmer](../../../apps/web/public/icons/profession/mesmer.svg) **Mesmer**, ![Elementalist](../../../apps/web/public/icons/profession/elementalist.svg) **Elementalist**, ![Assassin](../../../apps/web/public/icons/profession/assassin.svg) **Assassin**,
+Sunt zece: ![Războinic](../../../apps/web/public/icons/profession/warrior.svg) **Războinic**, ![Ranger](../../../apps/web/public/icons/profession/ranger.svg) **Ranger**, ![Călugăr](../../../apps/web/public/icons/profession/monk.svg) **Călugăr**, ![Necromant](../../../apps/web/public/icons/profession/necromancer.svg) **Necromant**, ![Mesmer](../../../apps/web/public/icons/profession/mesmer.svg) **Mesmer**, ![Elementalist](../../../apps/web/public/icons/profession/elementalist.svg) **Elementalist**, ![Asasin](../../../apps/web/public/icons/profession/assassin.svg) **Asasin**,
 ![Ritualist](../../../apps/web/public/icons/profession/ritualist.svg) **Ritualist**, ![Paragon](../../../apps/web/public/icons/profession/paragon.svg) **Paragon** și ![Dervish](../../../apps/web/public/icons/profession/dervish.svg) **Dervish**. Clasa ta **principală** este ceea ce ești:
 abilitățile ei și **atributul ei principal** (marcat cu ★), pe care îl primește
 doar o clasă principală. Clasa **secundară** îți împrumută abilitățile ei, dar nu
@@ -44,10 +44,10 @@ Creșterea atributului folosit de o abilitate o face mai puternică: numerele ca
 cresc odată cu atributul apar cu verde și îngroșat, la rangurile tale actuale,
 inclusiv rune și coif.
 
-Într-o luptă, rangurile tale se pot schimba o vreme. ![Weakness](../../../apps/web/public/icons/status/weakness.svg) **Weakness** scade câte unul din
+Într-o luptă, rangurile tale se pot schimba o vreme. ![Slăbiciune](../../../apps/web/public/icons/status/weakness.svg) **Slăbiciune** scade câte unul din
 fiecare. Unele ![Blestem](../../../apps/web/public/icons/skill-type/hex.svg) **blesteme** setează atributele unui inamic la 0, iar Master of Magic
 le setează pe ale tale elementale la 13: un rang setat astfel are prioritate și
-față de rune, și față de Weakness. Signet of Illusions permite următoarelor tale
+față de rune, și față de Slăbiciune. Signet of Illusions permite următoarelor tale
 ![Vrajă](../../../apps/web/public/icons/skill-type/spell.svg) **vrăji** de alte atribute să-ți folosească rangul de Illusion Magic. Unele abilități
 îți cresc atributele pentru un timp sau pentru următoarele vrăji, cum fac Glyph
 of Elemental Power și Ritual Lord, chiar și pe unul lăsat la 0; un rang setat,
@@ -75,7 +75,7 @@ efect nu poate fi copiat, deși eliminarea lui îți dă în continuare Energia.
 
 ## Fântâni și glife
 
-![Fântână](../../../apps/web/public/icons/skill-type/well.svg) **Fântânile** unui ![Necromancer](../../../apps/web/public/icons/profession/necromancer.svg) **Necromancer** exploatează cel mai apropiat cadavru. Dacă nu e
+![Fântână](../../../apps/web/public/icons/skill-type/well.svg) **Fântânile** unui ![Necromant](../../../apps/web/public/icons/profession/necromancer.svg) **Necromant** exploatează cel mai apropiat cadavru. Dacă nu e
 niciunul aproape, o fântână sacrifică în schimb 66% din Viața ta și apare unde
 stai.
 
@@ -90,7 +90,7 @@ răspunde la orice lovitură sau furt de viață care te lasă în viață și s
 chiar dacă erai deja sub ea înainte de lovitură, și niciodată la viața pe care o
 sacrifici sau o pierzi prin degenerare. Protecția contra daunelor fatale, ca
 ![Judge's Intervention](../../../apps/web/public/icons/status/judges-intervention.svg) **Judge's Intervention**, anulează toată lovitura mortală: nicio daună, nicio moarte.
-![Faithful Intervention](../../../apps/web/public/icons/status/faithful-intervention.svg) **Faithful Intervention** și ![Illusion of Weakness](../../../apps/web/public/icons/status/illusion-of-weakness.svg) **Illusion of Weakness** nu au durată: țin până când daunele,
+![Intervenție credincioasă](../../../apps/web/public/icons/status/faithful-intervention.svg) **Intervenție credincioasă** și ![Iluzia slăbiciunii](../../../apps/web/public/icons/status/illusion-of-weakness.svg) **Iluzia slăbiciunii** nu au durată: țin până când daunele,
 o eliminare sau moartea le pun capăt și te vindecă pe parcurs.
 
 ## Biblioteca

@@ -66,15 +66,15 @@ export default {
   "buildEditor.armor": "Броня",
   "buildEditor.attributeEffect.critical-strikes":
     "+{percent}% шанс критического удара, +{energy} энергии за критический удар",
-  "buildEditor.attributeEffect.divine-favor": "заклинания Monk на союзников лечат +{heal}",
+  "buildEditor.attributeEffect.divine-favor": "заклинания Монаха на союзников лечат +{heal}",
   "buildEditor.attributeEffect.energy-storage": "+{energy} к максимальной энергии",
   "buildEditor.attributeEffect.expertise":
-    "атакующие навыки, ритуалы, навыки касания и навыки Ranger стоят на {percent}% меньше энергии",
+    "атакующие навыки, ритуалы, навыки касания и навыки Рейнджера стоят на {percent}% меньше энергии",
   "buildEditor.attributeEffect.fast-casting":
     "заклинания и печати применяются на {percent}% быстрее",
   "buildEditor.attributeEffect.leadership":
     "до {max} энергии за клич, {perAlly} за каждого затронутого союзника",
-  "buildEditor.attributeEffect.mysticism": "зачарования Dervish стоят на {percent}% меньше энергии",
+  "buildEditor.attributeEffect.mysticism": "зачарования Дервиша стоят на {percent}% меньше энергии",
   "buildEditor.attributeEffect.soul-reaping":
     "+{energy} энергии, когда кто-то рядом умирает ({triggers} за {seconds} с)",
   "buildEditor.attributeEffect.spawning-power":
@@ -1647,37 +1647,37 @@ export default {
   "training.scenario": "сценарий",
   "training.scenario.physical-vs-elemental.label": "Физический и стихийный",
   "training.scenario.physical-vs-elemental.teaches":
-    "Что броня отвечает типу урона: Warrior со Stalwart гасит меч, но не Fireball, а Ranger гасит Fireball, но не меч.",
+    "Что броня отвечает типу урона: Воин со Знаком непоколебимости гасит меч, но не Огненный шар, а Рейнджер гасит Огненный шар, но не меч.",
   "training.scenario.condition-pressure.label": "Давление состояний",
   "training.scenario.condition-pressure.teaches":
-    "Что состояния — это таймер смерти: Bleeding, Poison и Burning отнимают 20 здоровья в секунду, больше не бывает, а новые обновляют длительность, а не складываются.",
+    "Что состояния — это таймер смерти: Кровотечение, Отравление и Горение отнимают 20 здоровья в секунду, больше не бывает, а новые обновляют длительность, а не складываются.",
   "training.scenario.condition-removal.label": "Снятие состояний",
   "training.scenario.condition-removal.teaches":
-    "Что снятие состояния убирает только то, что написано: у союзника 192 из 480 и пять состояний, а Deep Wound среди них отнимает 96 при наложении и ограничивает твоё лечение до 384.",
+    "Что снятие состояния убирает только то, что написано: у союзника 192 из 480 и пять состояний, а Глубокая рана среди них отнимает 96 при наложении и ограничивает твоё лечение до 384.",
   "training.scenario.armor-ladder.label": "Лестница брони",
   "training.scenario.armor-ladder.teaches":
     "Кривая смягчения: один и тот же удар по броне от 40 до 104, бок о бок.",
   "training.scenario.healing-throughput.label": "Эффективность лечения",
   "training.scenario.healing-throughput.teaches":
-    "Чего стоит твоё лечение под настоящим давлением и что броня — друг лекаря: один и тот же Fireball снимает 91 с Monk и 64 с Warrior.",
+    "Чего стоит твоё лечение под настоящим давлением и что броня — друг лекаря: один и тот же Огненный шар снимает 91 с Монаха и 64 с Воина.",
   "training.scenario.interrupt-timing.label": "Тайминг прерывания",
   "training.scenario.interrupt-timing.teaches":
-    "Что прерывание — это навык тайминга: поймай 3-секундное применение, пока оно не сработало. У заклинателя с Dazed заклинания идут вдвое дольше, и любой удар их сбивает.",
-  "training.scenario.blind-denial.label": "Blind",
+    "Что прерывание — это навык тайминга: поймай 3-секундное применение, пока оно не сработало. У заклинателя с Оглушением заклинания идут вдвое дольше, и любой удар их сбивает.",
+  "training.scenario.blind-denial.label": "Слепота",
   "training.scenario.blind-denial.teaches":
-    "Что атакующий с Blind промахивается девять раз из десяти: два лучника, один из них с Blind.",
+    "Что атакующий со Слепотой промахивается девять раз из десяти: два лучника, один из них со Слепотой.",
   "training.scenario.obstacles-and-los.label": "Видимость и дальность",
   "training.scenario.obstacles-and-los.teaches":
     "Что видеть врага — не значит достать его: навык по цели за колонной ведёт тебя в обход, а по цели вне дальности — ближе.",
   "training.scenario.block.label": "Блок",
   "training.scenario.block.teaches":
-    "Что Guardian отводит половину твоих ударов, а заклинание проходит сквозь него (#534).",
+    "Что Страж отводит половину твоих ударов, а заклинание проходит сквозь него (#534).",
   "training.scenario.survivability.label": "Живучесть",
   "training.scenario.survivability.teaches":
-    "Сколько ты продержишься против трёх заклинателей и что броня — твой главный рычаг: при 80 Fireball снимает на 30% меньше, чем при 60.",
+    "Сколько ты продержишься против трёх заклинателей и что броня — твой главный рычаг: при 80 Огненный шар снимает на 30% меньше, чем при 60.",
   "training.scenario.aoe-cluster.label": "Область: группа",
   "training.scenario.aoe-cluster.teaches":
-    "Что удар по области центрируется на цели: Fireball в центр жжёт всех пятерых и ни одного из отставших.",
+    "Что удар по области центрируется на цели: Огненный шар в центр жжёт всех пятерых и ни одного из отставших.",
   "training.scenario.moving-targets.label": "Движущиеся цели",
   "training.scenario.moving-targets.teaches":
     "Попадать по тому, что движется: бери упреждение на бегущего, догоняй убегающего и разворачивайся к преследователю.",
@@ -1693,7 +1693,7 @@ export default {
 
   "tutorial.blind.cry": "А-А-А! Я ничего не вижу!",
   "tutorial.blind.intro":
-    "Пыль меня ослепила. Blind — это состояние, плохой эффект вроде Bleeding или Crippled: мои атаки почти всегда мимо. Состояния проходят сами или что-то их снимает.",
+    "Пыль меня ослепила. Слепота — это состояние, плохой эффект вроде Кровотечения или Хромоты: мои атаки почти всегда мимо. Состояния проходят сами или что-то их снимает.",
   "tutorial.bridge.down": "Опускается! Теперь перейди по нему.",
   "tutorial.bridge.ground": "Отсюда снизу её не видно. Поднимись на уступ.",
   "tutorial.bridge.hint": "С уступа подстрели мишень за стеной.",

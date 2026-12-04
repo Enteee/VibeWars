@@ -6,8 +6,8 @@
 
 ## Профессии
 
-Их десять: ![Warrior](../../../apps/web/public/icons/profession/warrior.svg) **Warrior**, ![Ranger](../../../apps/web/public/icons/profession/ranger.svg) **Ranger**, ![Monk](../../../apps/web/public/icons/profession/monk.svg) **Monk**, ![Necromancer](../../../apps/web/public/icons/profession/necromancer.svg) **Necromancer**, ![Mesmer](../../../apps/web/public/icons/profession/mesmer.svg) **Mesmer**, ![Elementalist](../../../apps/web/public/icons/profession/elementalist.svg) **Elementalist**, ![Assassin](../../../apps/web/public/icons/profession/assassin.svg) **Assassin**,
-![Ritualist](../../../apps/web/public/icons/profession/ritualist.svg) **Ritualist**, ![Paragon](../../../apps/web/public/icons/profession/paragon.svg) **Paragon** и ![Dervish](../../../apps/web/public/icons/profession/dervish.svg) **Dervish**. Твоя **основная** профессия — это то, кто ты: её
+Их десять: ![Воин](../../../apps/web/public/icons/profession/warrior.svg) **Воин**, ![Рейнджер](../../../apps/web/public/icons/profession/ranger.svg) **Рейнджер**, ![Монах](../../../apps/web/public/icons/profession/monk.svg) **Монах**, ![Некромант](../../../apps/web/public/icons/profession/necromancer.svg) **Некромант**, ![Месмер](../../../apps/web/public/icons/profession/mesmer.svg) **Месмер**, ![Элементалист](../../../apps/web/public/icons/profession/elementalist.svg) **Элементалист**, ![Ассасин](../../../apps/web/public/icons/profession/assassin.svg) **Ассасин**,
+![Ритуалист](../../../apps/web/public/icons/profession/ritualist.svg) **Ритуалист**, ![Парагон](../../../apps/web/public/icons/profession/paragon.svg) **Парагон** и ![Дервиш](../../../apps/web/public/icons/profession/dervish.svg) **Дервиш**. Твоя **основная** профессия — это то, кто ты: её
 навыки и её **основная характеристика** (отмечена ★), которая достаётся только
 основной профессии. **Вторая** даёт тебе свои навыки, но не свою основную
 характеристику.
@@ -18,11 +18,11 @@
 (золотая рамка): если поставить второй, он заменит первый. Нажми **×** на ячейке,
 чтобы её очистить.
 
-![Зачарование](../../../apps/web/public/icons/skill-type/enchantment.svg) **Мгновенные зачарования** (![Dervish](../../../apps/web/public/icons/profession/dervish.svg) **Dervish**) срабатывают сразу: применение не прерывает
+![Зачарование](../../../apps/web/public/icons/skill-type/enchantment.svg) **Мгновенные зачарования** (![Дервиш](../../../apps/web/public/icons/profession/dervish.svg) **Дервиш**) срабатывают сразу: применение не прерывает
 твой замах и шаг, так что их можно вплетать между ударами. Каждое из них на 1
 секунду отключает твои остальные мгновенные зачарования.
 
-![Облик](../../../apps/web/public/icons/skill-type/form.svg) **Облики** (пять аватаров Dervish: Balthazar, Dwayna, Grenth, Lyssa и Melandru)
+![Облик](../../../apps/web/public/icons/skill-type/form.svg) **Облики** (пять аватаров Дервиша: Balthazar, Dwayna, Grenth, Lyssa и Melandru)
 меняют тебя больше чем на минуту. Облик — не зачарование, поэтому его никто не
 может снять, и одновременно можно быть только в одном облике. Применение отключает
 его на 45 секунд. Когда облик заканчивается, ты прекращаешь то, что делал: атаку,
@@ -42,9 +42,9 @@
 навык, усиливает его: числа, растущие вместе с характеристикой, показаны зелёным и
 жирным, на твоих текущих рангах с учётом рун и шлема.
 
-В бою твои ранги могут на время меняться. ![Weakness](../../../apps/web/public/icons/status/weakness.svg) **Weakness** отнимает по одному от каждой.
+В бою твои ранги могут на время меняться. ![Слабость](../../../apps/web/public/icons/status/weakness.svg) **Слабость** отнимает по одному от каждой.
 Некоторые ![Порча](../../../apps/web/public/icons/skill-type/hex.svg) **порчи** ставят характеристики врага на 0, а Master of Magic ставит твои
-стихийные на 13: ранг, заданный таким образом, важнее и рун, и Weakness. Signet of
+стихийные на 13: ранг, заданный таким образом, важнее и рун, и Слабости. Signet of
 Illusions позволяет следующим ![Заклинание](../../../apps/web/public/icons/skill-type/spell.svg) **заклинаниям** других характеристик использовать твой
 ранг Illusion Magic. Некоторые навыки повышают характеристики на время или для
 следующих заклинаний, как Glyph of Elemental Power и Ritual Lord, даже те, что ты
@@ -52,7 +52,7 @@ Illusions позволяет следующим ![Заклинание](../../..
 
 ## Эхо
 
-![Эхо](../../../apps/web/public/icons/skill-type/echo.svg) **Эхо** у ![Paragon](../../../apps/web/public/icons/profession/paragon.svg) **Paragon** — это длинные усиления на одного союзника. **Рефрен** обновляется
+![Эхо](../../../apps/web/public/icons/skill-type/echo.svg) **Эхо** у ![Парагон](../../../apps/web/public/icons/profession/paragon.svg) **Парагона** — это длинные усиления на одного союзника. **Рефрен** обновляется
 до полной длительности, а **финал** срабатывает, когда на этом союзнике
 заканчивается ![Напев](../../../apps/web/public/icons/skill-type/chant.svg) **напев** или ![Клич](../../../apps/web/public/icons/skill-type/shout.svg) **клич**. Напев или клич, наложенный снова до окончания, не
 считается закончившимся. Эхо ничем нельзя снять: оно кончается, когда истекает его
@@ -60,7 +60,7 @@ Illusions позволяет следующим ![Заклинание](../../..
 
 ## Навыки, которые становятся другим навыком
 
-Некоторые навыки ![Mesmer](../../../apps/web/public/icons/profession/mesmer.svg) **Mesmer** на время ставят в свою ячейку другой навык. ![Arcane Echo](../../../apps/web/public/icons/status/arcane-echo.svg) **Arcane Echo** и
+Некоторые навыки ![Месмер](../../../apps/web/public/icons/profession/mesmer.svg) **Месмера** на время ставят в свою ячейку другой навык. ![Arcane Echo](../../../apps/web/public/icons/status/arcane-echo.svg) **Arcane Echo** и
 ![Echo](../../../apps/web/public/icons/status/echo.svg) **Echo** копируют следующий применённый тобой навык. **Inspired Enchantment** и
 **Inspired Hex** на 20 секунд становятся навыком, который наложил снятое ими
 ![Зачарование](../../../apps/web/public/icons/skill-type/enchantment.svg) **зачарование** или ![Порча](../../../apps/web/public/icons/skill-type/hex.svg) **порчу**. **Arcane Thievery** становится ![Заклинание](../../../apps/web/public/icons/skill-type/spell.svg) **заклинанием**, которое он
@@ -71,10 +71,10 @@ Illusions позволяет следующим ![Заклинание](../../..
 
 ## Колодцы и глифы
 
-![Колодец](../../../apps/web/public/icons/skill-type/well.svg) **Колодцы** ![Necromancer](../../../apps/web/public/icons/profession/necromancer.svg) **Necromancer** используют ближайший труп. Если трупа рядом нет, колодец
+![Колодец](../../../apps/web/public/icons/skill-type/well.svg) **Колодцы** ![Некромант](../../../apps/web/public/icons/profession/necromancer.svg) **Некроманта** используют ближайший труп. Если трупа рядом нет, колодец
 вместо этого жертвует 66% твоего здоровья и появляется там, где ты стоишь.
 
-![Глиф](../../../apps/web/public/icons/skill-type/glyph.svg) **Глифы** ![Elementalist](../../../apps/web/public/icons/profession/elementalist.svg) **Elementalist** меняют твоё следующее ![Заклинание](../../../apps/web/public/icons/skill-type/spell.svg) **заклинание**: его нельзя прервать, оно
+![Глиф](../../../apps/web/public/icons/skill-type/glyph.svg) **Глифы** ![Элементалист](../../../apps/web/public/icons/profession/elementalist.svg) **Элементалиста** меняют твоё следующее ![Заклинание](../../../apps/web/public/icons/skill-type/spell.svg) **заклинание**: его нельзя прервать, оно
 кастуется мгновенно, сразу перезаряжается или стоит меньше. Новый глиф заменяет
 прежний.
 
@@ -85,7 +85,7 @@ Illusions позволяет следующим ![Заклинание](../../..
 даже если ты был ниже неё уже до удара, и никогда на здоровье, которое ты пожертвовал
 или потерял от дегенерации. Защита от смертельного урона, как ![Judge's Intervention](../../../apps/web/public/icons/status/judges-intervention.svg) **Judge's Intervention**,
 отменяет весь смертельный удар: ни урона, ни смерти. У ![Faithful Intervention](../../../apps/web/public/icons/status/faithful-intervention.svg) **Faithful Intervention** и
-![Illusion of Weakness](../../../apps/web/public/icons/status/illusion-of-weakness.svg) **Illusion of Weakness** нет длительности: они действуют, пока их не прекратят урон,
+![Иллюзия слабости](../../../apps/web/public/icons/status/illusion-of-weakness.svg) **Иллюзии слабости** нет длительности: они действуют, пока их не прекратят урон,
 снятие или смерть, и по ходу дела лечат тебя.
 
 ## Библиотека
@@ -111,7 +111,7 @@ Illusions позволяет следующим ![Заклинание](../../..
 
 ## Заклинания предметов
 
-![Заклинание предмета](../../../apps/web/public/icons/skill-type/item-spell.svg) **Заклинания предметов** у ![Ritualist](../../../apps/web/public/icons/profession/ritualist.svg) **Ritualist** кладут тебе в руки **прах** духа: бонус, пока
+![Заклинание предмета](../../../apps/web/public/icons/skill-type/item-spell.svg) **Заклинания предметов** у ![Ритуалист](../../../apps/web/public/icons/profession/ritualist.svg) **Ритуалиста** кладут тебе в руки **прах** духа: бонус, пока
 ты его держишь, и **эффект при падении**, когда он падает. Он падает, когда
 заканчивается, когда ты умираешь, когда ты нажимаешь **Бросить прах** над полосой
 здоровья, применяешь другое заклинание предмета, делаешь теневой шаг, меняешь

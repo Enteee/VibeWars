@@ -3,15 +3,15 @@
 ## Viață și Energie
 
 Începi cu 480 de **Viață** și 20 de **Energie**, iar armura îți adaugă Energie:
-nimic pentru un Warrior, 5 pentru un Ranger, un Assassin sau un Dervish, 10 pentru
+nimic pentru un Războinic, 5 pentru un Ranger, un Asasin sau un Dervish, 10 pentru
 toți ceilalți. Un Staff mai adaugă 10 cât timp îl ții. Armura unui Dervish adaugă și 25 de Viață. Runele și moralul le schimbă pe
-amândouă. Abilitățile costă Energie, iar ea revine de la sine, încet. ![Warrior](../../../apps/web/public/icons/profession/warrior.svg) **Warrior**
+amândouă. Abilitățile costă Energie, iar ea revine de la sine, încet. ![Războinic](../../../apps/web/public/icons/profession/warrior.svg) **Războinic**
 și ![Paragon](../../../apps/web/public/icons/profession/paragon.svg) **Paragon** o recuperează cel mai încet, ![Ranger](../../../apps/web/public/icons/profession/ranger.svg) **Ranger** puțin mai repede, toți ceilalți
 cel mai repede.
 
 Săgețile de pe bare sunt **pipuri**: fiecare înseamnă Viață sau Energie care
-revine ori se scurge, câte puțin în fiecare secundă. ![Bleeding](../../../apps/web/public/icons/status/bleeding.svg) **Bleeding**, ![Burning](../../../apps/web/public/icons/status/burning.svg) **Burning** și
-![Poison](../../../apps/web/public/icons/status/poison.svg) **Poison** scurg Viață; Regeneration și vrăjile de vindecare adaugă. Dacă stai în
+revine ori se scurge, câte puțin în fiecare secundă. ![Sângerare](../../../apps/web/public/icons/status/bleeding.svg) **Sângerare**, ![Arsură](../../../apps/web/public/icons/status/burning.svg) **Arsură** și
+![Otrăvire](../../../apps/web/public/icons/status/poison.svg) **Otrăvire** scurg Viață; Regeneration și vrăjile de vindecare adaugă. Dacă stai în
 afara luptei 5 secunde, Viața începe să revină singură, cu atât mai repede cu
 cât stai mai mult afară.
 
@@ -19,7 +19,7 @@ Bara ta de Viață stă la stânga barei de Energie și doar ale tale arată num
 
 ## Adrenalină
 
-![Warrior](../../../apps/web/public/icons/profession/warrior.svg) **Warrior**, ![Paragon](../../../apps/web/public/icons/profession/paragon.svg) **Paragon** și alții au abilități care costă **adrenalină** în loc de
+![Războinic](../../../apps/web/public/icons/profession/warrior.svg) **Războinic**, ![Paragon](../../../apps/web/public/icons/profession/paragon.svg) **Paragon** și alții au abilități care costă **adrenalină** în loc de
 Energie. Fiecare astfel de abilitate se încarcă separat: fiecare lovitură cu
 arma pe care o reușești îi dă fiecăreia o treaptă, la fel și o lovitură mare
 încasată. Folosirea uneia o golește și ia câte o treaptă de la celelalte. După
@@ -69,20 +69,20 @@ eșuează.
 
 **Afecțiunile** îți fac rău până expiră sau sunt eliminate:
 
-| Afecțiune                                                                                   | Ce face                                                                  |
-| ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| ![Bleeding](../../../apps/web/public/icons/status/bleeding.svg) **Bleeding**                | scurge Viață                                                             |
-| ![Burning](../../../apps/web/public/icons/status/burning.svg) **Burning**                   | scurge Viață repede                                                      |
-| ![Poison](../../../apps/web/public/icons/status/poison.svg) **Poison**                      | scurge Viață                                                             |
-| ![Disease](../../../apps/web/public/icons/status/disease.svg) **Disease**                   | scurge Viață și se răspândește la corpurile de același fel de lângă tine |
-| ![Crippled](../../../apps/web/public/icons/status/crippled.svg) **Crippled**                | te miști cu jumătate din viteză                                          |
-| ![Blind](../../../apps/web/public/icons/status/blind.svg) **Blind**                         | majoritatea atacurilor tale ratează                                      |
-| ![Weakness](../../../apps/web/public/icons/status/weakness.svg) **Weakness**                | arma ta lovește mult mai slab                                            |
-| ![Cracked Armor](../../../apps/web/public/icons/status/cracked-armor.svg) **Cracked Armor** | mai puțină armură                                                        |
-| ![Deep Wound](../../../apps/web/public/icons/status/deep-wound.svg) **Deep Wound**          | mai puțină Viață maximă, iar vindecarea funcționează mai slab            |
-| ![Dazed](../../../apps/web/public/icons/status/dazed.svg) **Dazed**                         | vrăjile se lansează încet; orice atac le întrerupe                       |
+| Afecțiune                                                                                     | Ce face                                                                  |
+| --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| ![Sângerare](../../../apps/web/public/icons/status/bleeding.svg) **Sângerare**                | scurge Viață                                                             |
+| ![Arsură](../../../apps/web/public/icons/status/burning.svg) **Arsură**                       | scurge Viață repede                                                      |
+| ![Otrăvire](../../../apps/web/public/icons/status/poison.svg) **Otrăvire**                    | scurge Viață                                                             |
+| ![Boală](../../../apps/web/public/icons/status/disease.svg) **Boală**                         | scurge Viață și se răspândește la corpurile de același fel de lângă tine |
+| ![Schilodire](../../../apps/web/public/icons/status/crippled.svg) **Schilodire**              | te miști cu jumătate din viteză                                          |
+| ![Orbire](../../../apps/web/public/icons/status/blind.svg) **Orbire**                         | majoritatea atacurilor tale ratează                                      |
+| ![Slăbiciune](../../../apps/web/public/icons/status/weakness.svg) **Slăbiciune**              | arma ta lovește mult mai slab                                            |
+| ![Armură crăpată](../../../apps/web/public/icons/status/cracked-armor.svg) **Armură crăpată** | mai puțină armură                                                        |
+| ![Rană adâncă](../../../apps/web/public/icons/status/deep-wound.svg) **Rană adâncă**          | mai puțină Viață maximă, iar vindecarea funcționează mai slab            |
+| ![Amețeală](../../../apps/web/public/icons/status/dazed.svg) **Amețeală**                     | vrăjile se lansează încet; orice atac le întrerupe                       |
 
-Slujitorii (în afară de Golemul de carne), fantomele și spiritele nu sângerează, nu se otrăvesc și nu se îmbolnăvesc, iar spiritele nu primesc niciun blestem și nicio stare în afară de **Burning**.
+Slujitorii (în afară de Golemul de carne), fantomele și spiritele nu sângerează, nu se otrăvesc și nu se îmbolnăvesc, iar spiritele nu primesc niciun blestem și nicio stare în afară de **Arsură**.
 
 ![Blestem](../../../apps/web/public/icons/skill-type/hex.svg) **Blestemele** sunt lansate asupra ta de inamici; ![Farmec](../../../apps/web/public/icons/skill-type/enchantment.svg) **farmecele**, de tine sau de
 aliații tăi. Fiecare este eliminat de un tip propriu de abilitate. Unele farmece
@@ -97,7 +97,7 @@ ca o lovitură.
 
 ## Armură și daune
 
-![Warrior](../../../apps/web/public/icons/profession/warrior.svg) **Warrior** și ![Paragon](../../../apps/web/public/icons/profession/paragon.svg) **Paragon** poartă cea mai multă armură; ![Ranger](../../../apps/web/public/icons/profession/ranger.svg) **Ranger**, ![Assassin](../../../apps/web/public/icons/profession/assassin.svg) **Assassin** și ![Dervish](../../../apps/web/public/icons/profession/dervish.svg) **Dervish** mai
+![Războinic](../../../apps/web/public/icons/profession/warrior.svg) **Războinic** și ![Paragon](../../../apps/web/public/icons/profession/paragon.svg) **Paragon** poartă cea mai multă armură; ![Ranger](../../../apps/web/public/icons/profession/ranger.svg) **Ranger**, ![Asasin](../../../apps/web/public/icons/profession/assassin.svg) **Asasin** și ![Dervish](../../../apps/web/public/icons/profession/dervish.svg) **Dervish** mai
 puțină; lansatorii de vrăji cea mai puțină. Armura micșorează daunele de armă,
 elementale, de haos și întunecate. Daunele sfinte, de umbră și fără tip,
 scurgerile de Viață și furtul de viață o ignoră. Doar loviturile cu arma pot fi

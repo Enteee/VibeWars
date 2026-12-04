@@ -68,16 +68,16 @@ export default {
   "buildEditor.armor": "Броня",
   "buildEditor.attributeEffect.critical-strikes":
     "+{percent}% шанс критичного удару, +{energy} енергії за критичний удар",
-  "buildEditor.attributeEffect.divine-favor": "закляття Monk на союзників лікують +{heal}",
+  "buildEditor.attributeEffect.divine-favor": "закляття Ченця на союзників лікують +{heal}",
   "buildEditor.attributeEffect.energy-storage": "+{energy} до максимальної енергії",
   "buildEditor.attributeEffect.expertise":
-    "атакувальні вміння, ритуали, вміння дотику та вміння Ranger коштують на {percent}% менше енергії",
+    "атакувальні вміння, ритуали, вміння дотику та вміння Рейнджера коштують на {percent}% менше енергії",
   "buildEditor.attributeEffect.fast-casting":
     "закляття та печатки застосовуються на {percent}% швидше",
   "buildEditor.attributeEffect.leadership":
     "до {max} енергії за вигук, {perAlly} за кожного зачепленого союзника",
   "buildEditor.attributeEffect.mysticism":
-    "зачарування Dervish коштують на {percent}% менше енергії",
+    "зачарування Дервіша коштують на {percent}% менше енергії",
   "buildEditor.attributeEffect.soul-reaping":
     "+{energy} енергії, коли хтось поруч гине ({triggers} за {seconds} с)",
   "buildEditor.attributeEffect.spawning-power":
@@ -1653,37 +1653,37 @@ export default {
   "training.scenario": "сценарій",
   "training.scenario.physical-vs-elemental.label": "Фізична проти стихійної",
   "training.scenario.physical-vs-elemental.teaches":
-    "Що броня діє проти типу шкоди: Warrior і Stalwart пом'якшують меч, але не Fireball, а Ranger пом'якшує Fireball, але не меч.",
+    "Що броня діє проти типу шкоди: Воїн і Непохитна інсигнія пом'якшують меч, але не Вогняну кулю, а Рейнджер пом'якшує Вогняну кулю, але не меч.",
   "training.scenario.condition-pressure.label": "Тиск станів",
   "training.scenario.condition-pressure.teaches":
-    "Що стани — це годинник смерті: Bleeding, Poison і Burning забирають 20 здоров'я на секунду, це максимум, а новий стан оновлює тривалість, а не складається.",
+    "Що стани — це годинник смерті: Кровотеча, Отрута й Горіння забирають 20 здоров'я на секунду, це максимум, а новий стан оновлює тривалість, а не складається.",
   "training.scenario.condition-removal.label": "Зняття станів",
   "training.scenario.condition-removal.teaches":
-    "Що зняття стану знімає лише те, що вказано: союзник із 192 з 480 здоров'я має п'ять станів, і Deep Wound серед них одразу забирає 96 і обмежує ваше лікування до 384.",
+    "Що зняття стану знімає лише те, що вказано: союзник із 192 з 480 здоров'я має п'ять станів, і Глибока рана серед них одразу забирає 96 і обмежує ваше лікування до 384.",
   "training.scenario.armor-ladder.label": "Драбина броні",
   "training.scenario.armor-ladder.teaches":
     "Крива зниження шкоди: той самий удар по броні від 40 до 104, поруч.",
   "training.scenario.healing-throughput.label": "Сила лікування",
   "training.scenario.healing-throughput.teaches":
-    "Чого варте ваше лікування під справжнім тиском, і що броня — друг цілителя: той самий Fireball забирає 91 у Monk і 64 у Warrior.",
+    "Чого варте ваше лікування під справжнім тиском, і що броня — друг цілителя: та сама Вогняна куля забирає 91 у Ченця і 64 у Воїна.",
   "training.scenario.interrupt-timing.label": "Час переривання",
   "training.scenario.interrupt-timing.teaches":
-    "Що переривання — це вміння влучити в момент: зловіть 3-секундне закляття до того, як воно спрацює. Закляття заклинача під Dazed тривають удвічі довше, і будь-який удар їх зупиняє.",
-  "training.scenario.blind-denial.label": "Blind",
+    "Що переривання — це вміння влучити в момент: зловіть 3-секундне закляття до того, як воно спрацює. Закляття заклинача у стані Запаморочення тривають удвічі довше, і будь-який удар їх зупиняє.",
+  "training.scenario.blind-denial.label": "Сліпота",
   "training.scenario.blind-denial.teaches":
-    "Що нападник під Blind промахується дев'ять разів із десяти: двоє лучників, один із них під Blind.",
+    "Що нападник у стані Сліпоти промахується дев'ять разів із десяти: двоє лучників, один із них у стані Сліпоти.",
   "training.scenario.obstacles-and-los.label": "Видимість і дальність",
   "training.scenario.obstacles-and-los.teaches":
     "Що бачити ворога — ще не дістати його: вміння на ціль за колоною обходить її, а на ціль поза досяжністю підходить ближче.",
   "training.scenario.block.label": "Блок",
   "training.scenario.block.teaches":
-    "Що Guardian відбиває половину ваших ударів, а закляття проходить крізь нього (#534).",
+    "Що Охоронець відбиває половину ваших ударів, а закляття проходить крізь нього (#534).",
   "training.scenario.survivability.label": "Живучість",
   "training.scenario.survivability.teaches":
-    "Скільки ви протримаєтеся проти трьох заклиначів, і що броня — ваш найбільший важіль: при 80 Fireball забирає на 30% менше, ніж при 60.",
+    "Скільки ви протримаєтеся проти трьох заклиначів, і що броня — ваш найбільший важіль: при 80 Вогняна куля забирає на 30% менше, ніж при 60.",
   "training.scenario.aoe-cluster.label": "Область: скупчення",
   "training.scenario.aoe-cluster.teaches":
-    "Що шкода по області має центр у цілі: Fireball у центральну ціль спалює всіх п'ятьох і жодного з двох відсталих.",
+    "Що шкода по області має центр у цілі: Вогняна куля в центральну ціль спалює всіх п'ятьох і жодного з двох відсталих.",
   "training.scenario.moving-targets.label": "Рухомі цілі",
   "training.scenario.moving-targets.teaches":
     "Влучати в те, що рухається: стріляйте на випередження в того, хто біжить, наздоженіть того, хто тікає, і поверніться до того, хто женеться за вами.",
@@ -1699,7 +1699,7 @@ export default {
 
   "tutorial.blind.cry": "А-А-А! Я нічого не бачу!",
   "tutorial.blind.intro":
-    "Пил мене засліпив. Blind — це стан, поганий ефект на кшталт Bleeding чи Crippled: мої атаки майже завжди мимо. Стани минають самі або щось їх знімає.",
+    "Пил мене засліпив. Сліпота — це стан, поганий ефект на кшталт Кровотечі чи Каліцтва: мої атаки майже завжди мимо. Стани минають самі або щось їх знімає.",
   "tutorial.bridge.down": "Опускається! Тепер перейди по ньому.",
   "tutorial.bridge.ground": "Звідси, знизу, її не видно. Піднімися на виступ.",
   "tutorial.bridge.hint": "З виступу влуч у мішень за стіною.",

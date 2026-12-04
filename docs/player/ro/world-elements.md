@@ -10,12 +10,12 @@ fiecare cu tine și cum îl recunoști pe teren.
 Stai pe una dintre aceste zone și acționează asupra ta; efectul mai ține puțin
 după ce ieși. Inamicii și aliații sunt afectați la fel ca tine.
 
-- **Pământul pârjolit** îți aplică Burning. Pământ carbonizat cu jar
+- **Pământul pârjolit** îți aplică Arsură. Pământ carbonizat cu jar
   strălucitor și o margine portocalie.
-- **Lava** îți aplică Burning și Crippled. O crustă întunecată brăzdată de
+- **Lava** îți aplică Arsură și Schilodire. O crustă întunecată brăzdată de
   crăpături incandescente care curg și pâlpâie.
-- **Ceața toxică** îți aplică Poison. Rotocoale verde-acid care plutesc și
-  prin care poți vedea. Verdele pe sol înseamnă mereu Poison.
+- **Ceața toxică** îți aplică Otrăvire. Rotocoale verde-acid care plutesc și
+  prin care poți vedea. Verdele pe sol înseamnă mereu Otrăvire.
 - **Mlaștina** te încetinește, iar fiecare atac sau abilitate pe care o
   folosești acolo te costă Energie. Noroi maro cu bălți și bule leneșe.
 - **Apa stătută** îți scade regenerarea de Viață. Apă tulbure, verde-albastru
@@ -34,10 +34,10 @@ după ce ieși. Inamicii și aliații sunt afectați la fel ca tine.
 Acestea lovesc iar și iar în locul lor și îi ating pe toți cei care stau acolo
 în acel moment.
 
-- **O gură de foc** aruncă o coloană de flăcări care îți aplică Burning. Între
+- **O gură de foc** aruncă o coloană de flăcări care îți aplică Arsură. Între
   izbucniri e un guler de piatră care mocnește.
-- **O gură de gaz** pufăie gaz verde care îți aplică Poison.
-- **Căderea de pietre** aruncă pietre care îți aplică Crippled. Unele cad într-un
+- **O gură de gaz** pufăie gaz verde care îți aplică Otrăvire.
+- **Căderea de pietre** aruncă pietre care îți aplică Schilodire. Unele cad într-un
   singur loc, altele se rostogolesc pe o cale, dus și întors.
 
 Fiecare te avertizează chiar înainte să lovească: inelul de pe margine se umflă
