@@ -239,6 +239,8 @@ export function learnTests(mapId: string): void {
     // Only the pair in the party window, and no scoreline (#3221).
     await expect(page.locator(".party-window .party-row")).toHaveCount(2);
     await expect(page.locator(".hud-scoreboard")).toBeHidden();
+    // No relic carrier row, though the canyon's relic exists from the start (#4631).
+    await expect(page.locator(".hud-carriers")).toBeHidden();
     // No empty target frame over the teleporter's pad (#3222).
     await expect(page.locator(".hud-target")).toBeHidden();
     // Nothing glows on the ground (#4588).
@@ -773,6 +775,8 @@ export function learnTests(mapId: string): void {
       `${String(HALL_SHRINE.x)},${String(HALL_SHRINE.y)}`,
       { timeout: 5_000 },
     );
+    // Carried, and still no carrier row in the HUD (#4631).
+    await expect(page.locator(".hud-carriers")).toBeHidden();
     await onTo(HALL_SHRINE, "onto the shrine");
     await expect.poll(() => hasSaid(CHAMBER_BLESSED), { timeout: 10_000 }).toBe(true);
     await expect
