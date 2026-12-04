@@ -1115,8 +1115,9 @@ export type Decor = z.infer<typeof decorSchema>;
 /**
  * Why a decor prop may not stand where it is (#4013), or undefined: off
  * its layer's floor (outside the bounds, in a pit, off every deck), in a
- * wall or deep water of its layer, within a spawn bubble, or a lit kind
- * without its light beside it. A wall kind (#4297) hangs on a wall instead:
+ * wall or deep water of its layer, within a spawn bubble, a lit kind in
+ * any water of its layer (#4669: a fire never stands in a pool), or a lit
+ * kind without its light beside it. A wall kind (#4297) hangs on a wall instead:
  * its `at` lies on a camera-facing edge of a wall of its layer, and it
  * never turns. The schema and the scatter tool ask the same question.
  */
@@ -1163,6 +1164,10 @@ export function decorRefusal(
   const prefix = LIT_DECOR[prop.kind];
   if (prefix === undefined) {
     return undefined;
+  }
+  const wet = (map.water ?? []).some((body) => body.layer === layer && pointInShape(at, body.area));
+  if (wet) {
+    return "is a fire, in water";
   }
   const lit = (map.lighting?.lights ?? []).some(
     (light) =>

@@ -2155,6 +2155,22 @@ describe("decor (#4013)", () => {
       lighting: lit([{ ...brazierLight, position: { x: 1041, y: 1000 } }]),
     });
   });
+
+  it("refuses a fire in water, even shallow, where a reed may stand (#4669)", () => {
+    const pool = {
+      id: "pool",
+      layer: 0,
+      depth: "shallow",
+      area: { kind: "rect", x: 950, y: 950, width: 100, height: 100 },
+    };
+    const wet = { lighting: lit([brazierLight]), water: [...room.water, pool] };
+    refuses(
+      [prop({ id: "fire", kind: "brazier" })],
+      /decor\.0\.at: decor fire is a fire, in water/,
+      wet,
+    );
+    accepts([prop({ id: "reed", kind: "reed" })], wet);
+  });
 });
 
 describe("wall decor (#4297)", () => {
