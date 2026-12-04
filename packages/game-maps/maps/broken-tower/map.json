@@ -2096,6 +2096,18 @@
         "height": 70
       },
       "look": "canopy"
+    },
+    {
+      "id": "fallen-beam-north",
+      "layer": 2,
+      "footprint": {
+        "kind": "rect",
+        "x": 4564,
+        "y": 734,
+        "width": 240,
+        "height": 70
+      },
+      "look": "canopy"
     }
   ],
   "transitions": [
@@ -2723,6 +2735,30 @@
       "kind": "rect",
       "x": 830,
       "y": 1990,
+      "width": 30,
+      "height": 50,
+      "layer": 1
+    },
+    {
+      "kind": "rect",
+      "x": 4534,
+      "y": 804,
+      "width": 300,
+      "height": 50,
+      "layer": 1
+    },
+    {
+      "kind": "rect",
+      "x": 4774,
+      "y": 744,
+      "width": 30,
+      "height": 50,
+      "layer": 1
+    },
+    {
+      "kind": "rect",
+      "x": 4564,
+      "y": 744,
       "width": 30,
       "height": 50,
       "layer": 1
