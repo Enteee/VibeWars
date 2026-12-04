@@ -12,9 +12,9 @@ import { NO_GUILD } from "@vibewars/game-session";
 
 import { KnockdownLengths, gateWalls, toArenaSnapshot, toRenderableWall } from "../match-view.js";
 import { hostMap, mapStructure } from "../net/maps.js";
-import { createArenaViewport } from "../render/arena-viewport.js";
+import { createArenaViewport, type ArenaViewport } from "../render/arena-viewport.js";
 import { groundRequest } from "../render/texture-pack/ground-request.js";
-import { NO_COVER } from "../render/camera-rig.js";
+import { DEFAULT_STEP, NO_COVER, zoomFor } from "../render/camera-rig.js";
 import {
   NO_PROFESSIONS,
   createLocalConnection,
@@ -110,23 +110,35 @@ export function withCreatures(snapshot: ArenaSnapshot, scene: DiagramScene): Are
 declare global {
   interface Window {
     __sceneReady?: boolean;
+    __mapShot?: MapShotHook;
   }
 }
 
+/** A map drawn by the game's own renderer, its sim never stepping. */
+interface MountedMap {
+  readonly viewport: ArenaViewport;
+  readonly width: number;
+  readonly height: number;
+  /** The sim's one frame, as the renderer draws it. */
+  readonly snapshot: () => ArenaSnapshot;
+}
+
 /**
- * Draws `scene` into `parent` once, from the game's own renderer, and sets
- * `window.__sceneReady` when the frame is on screen. Local, no network;
- * the sim never steps. A bench scene draws on, and with `?discs` its
- * creatures stay discs, the bench's yardstick for their figures (#4171).
+ * Mounts map `mapId` into `parent` with `setup`'s bodies standing on it,
+ * its ground and zones loaded. Local, no network; the menus are hidden.
  */
-export async function showScene(parent: HTMLElement, scene: DiagramScene): Promise<void> {
-  const map = hostMap(scene.map);
+async function mountMap(
+  parent: HTMLElement,
+  mapId: string,
+  seed: string,
+  { participants, professions }: SceneSetup,
+): Promise<MountedMap> {
+  const map = hostMap(mapId);
   if (map === undefined) {
-    throw new Error(`scene ${scene.id}: no map ${scene.map}`);
+    throw new Error(`${seed}: no map ${mapId}`);
   }
-  const { participants, professions } = sceneSetup(scene);
   const simulation = new MatchSimulation({
-    seed: `scene-${scene.id}`,
+    seed,
     ruleset: RULESET,
     matchRules: SPLASH_RULES,
     teamCount: map.descriptor.teamCount,
@@ -184,8 +196,43 @@ export async function showScene(parent: HTMLElement, scene: DiagramScene): Promi
   };
   viewport.setArenaBounds(map.descriptor.width, map.descriptor.height);
   await viewport.scene.loadGround(groundRequest(map.descriptor.id, structure, map.descriptor));
-  // A still scene is shot with its zones' materials (#4311), which come after the floor.
+  // A still shot is taken with its zones' materials (#4311), which come after the floor.
   await viewport.scene.zonesLoaded();
+  const knockdowns = new KnockdownLengths();
+  return {
+    viewport,
+    width: map.descriptor.width,
+    height: map.descriptor.height,
+    snapshot: () => {
+      const match = connection.getSnapshot();
+      return toArenaSnapshot(
+        match,
+        knockdowns,
+        blocking(match.gates, match.breakables).walls,
+        [],
+        undefined,
+        undefined,
+        undefined,
+        gated,
+        structure,
+      );
+    },
+  };
+}
+
+/**
+ * Draws `scene` into `parent` once, from the game's own renderer, and sets
+ * `window.__sceneReady` when the frame is on screen. Local, no network;
+ * the sim never steps. A bench scene draws on, and with `?discs` its
+ * creatures stay discs, the bench's yardstick for their figures (#4171).
+ */
+export async function showScene(parent: HTMLElement, scene: DiagramScene): Promise<void> {
+  const { viewport, snapshot } = await mountMap(
+    parent,
+    scene.map,
+    `scene-${scene.id}`,
+    sceneSetup(scene),
+  );
   viewport.scene.setFixedMarkers(scene.markers);
   if (scene.altHeld === true) {
     viewport.scene.setHeldBelow(() => true);
@@ -193,7 +240,6 @@ export async function showScene(parent: HTMLElement, scene: DiagramScene): Promi
   const live = BENCH_SCENES.includes(scene);
   viewport.scene.setCreatureFigures(!new URLSearchParams(window.location.search).has("discs"));
   let framesSince = -1;
-  const knockdowns = new KnockdownLengths();
   viewport.onFrame(() => {
     if (framesSince >= 0) {
       framesSince += 1;
@@ -208,23 +254,39 @@ export async function showScene(parent: HTMLElement, scene: DiagramScene): Promi
       return;
     }
     viewport.setCamera(scene.camera, NO_COVER);
-    const match = connection.getSnapshot();
-    viewport.scene.setSnapshot(
-      withCreatures(
-        toArenaSnapshot(
-          match,
-          knockdowns,
-          blocking(match.gates, match.breakables).walls,
-          [],
-          undefined,
-          undefined,
-          undefined,
-          gated,
-          structure,
-        ),
-        scene,
-      ),
-    );
+    viewport.scene.setSnapshot(withCreatures(snapshot(), scene));
     framesSince = 0;
   });
+}
+
+/** What `?map-shot=<mapId>` puts on `window.__mapShot` for `scripts/assets/map-shot.mjs` (#4664). */
+export interface MapShotHook {
+  readonly width: number;
+  readonly height: number;
+  /** CSS px per world unit: the default camera's, as a match starts. */
+  readonly zoom: number;
+  /** Centres the camera on `x`, `y`; the next frame draws through it. */
+  lookAt(x: number, y: number): void;
+}
+
+/**
+ * Draws map `mapId` with nobody on it and hands its camera to the map-shot
+ * tool through `window.__mapShot` (#4664). The tool loads it with
+ * `?capture=step`, so it decides when frames, and the map's time, move.
+ */
+export async function showMapShot(parent: HTMLElement, mapId: string): Promise<void> {
+  const { viewport, width, height, snapshot } = await mountMap(parent, mapId, `map-shot-${mapId}`, {
+    participants: [],
+    professions: new Map(),
+  });
+  const zoom = zoomFor(DEFAULT_STEP, viewport.size());
+  viewport.scene.setSnapshot(snapshot());
+  window.__mapShot = {
+    width,
+    height,
+    zoom,
+    lookAt(x, y) {
+      viewport.setCamera({ x, y, zoom }, NO_COVER);
+    },
+  };
 }

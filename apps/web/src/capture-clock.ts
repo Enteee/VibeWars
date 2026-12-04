@@ -3,7 +3,9 @@
  * time moves only when the capture script calls `window.__captureStep(n)`,
  * one video frame at a time, so the recording is smooth however long a
  * frame takes to draw. Without the flag `now()` is `performance.now()` and
- * nothing here runs.
+ * nothing here runs. `?capture-at=<ms>` starts the virtual time there
+ * rather than at the page's own clock, so two runs draw the same moment
+ * (#4664).
  *
  * Two things step: the host's clock (`startHostClock` hands its ticks here)
  * and the page's frames (the arena's Phaser loop, or the match view's own
@@ -35,6 +37,13 @@ export function steppedCapture(search: string): boolean {
   return new URLSearchParams(search).get("capture") === "step";
 }
 
+/** The virtual time `?capture-at=<ms>` starts at, or undefined for the page's own clock. */
+export function captureStart(search: string): number | undefined {
+  const at = new URLSearchParams(search).get("capture-at");
+  const ms = at === null || at === "" ? Number.NaN : Number(at);
+  return Number.isFinite(ms) ? ms : undefined;
+}
+
 /** Lets what the host just published reach the page before it draws. */
 function settle(): Promise<void> {
   return new Promise((resolve) => {
@@ -59,7 +68,7 @@ export function createCaptureClock(
   const stepping = steppedCapture(search);
   const ticks = new Set<Tick>();
   const frames = new Set<Frame>();
-  let virtual = realNow();
+  let virtual = captureStart(search) ?? realNow();
   return {
     stepping,
     now: () => (stepping ? virtual : realNow()),
