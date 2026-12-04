@@ -958,6 +958,8 @@ export default {
   elemental: () => "ธาตุ",
   armor2: () => "เกราะ",
   listSpace: () => " ",
+  listColon: () => ": ",
+  fullStop: () => ".",
   againstProjectileAttacks: (p) => {
     // "+10 ไฟ เกราะ" from the joined words: put "เกราะ" first, "ต่อความเสียหายไฟ" after.
     const text = p.text.replace(

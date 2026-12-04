@@ -1307,6 +1307,8 @@ export default {
   elemental: () => "elementárne",
   armor2: () => "brnenie",
   listSpace: () => " ",
+  listColon: () => ": ",
+  fullStop: () => ".",
   againstProjectileAttacks: (p) =>
     p.projectile ? `${kindedArmor(p.text)} proti strelám` : kindedArmor(p.text),
   thatAllyIsHealedFor: (p) => `ten spojenec je liečený o ${p.amount}`,

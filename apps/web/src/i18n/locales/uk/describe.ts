@@ -1429,6 +1429,8 @@ export default {
   elemental: () => "стихійної",
   armor2: () => "броні",
   listSpace: () => " ",
+  listColon: () => ": ",
+  fullStop: () => ".",
   againstProjectileAttacks: (p) =>
     p.projectile ? `${kindedArmor(p.text)} проти дальніх атак` : kindedArmor(p.text),
   thatAllyIsHealedFor: (p) => `цей союзник зцілюється на ${p.amount}`,
