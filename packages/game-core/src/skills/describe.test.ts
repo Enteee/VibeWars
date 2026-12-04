@@ -791,6 +791,42 @@ describe("describeSkill", () => {
   });
 });
 
+describe("a spirit's summon line (#4712)", () => {
+  const names = { ...EN_NAMES, skill: (id: string) => `«${id}»` };
+
+  it("names every spirit named after its skill by that skill's name, in the player's language", () => {
+    const spirits = IMPLEMENTED_SKILLS.flatMap((summoner) =>
+      summoner.effects.flatMap((effect) =>
+        effect.kind === "summon" &&
+        effect.creature.kind === "spirit" &&
+        effect.creature.name === summoner.name
+          ? [{ summoner, creature: effect.creature }]
+          : [],
+      ),
+    );
+    expect(spirits.length).toBeGreaterThan(0);
+    for (const { summoner, creature } of spirits) {
+      const texts = describeSkill(summoner, undefined, EN_WORDS, names).effects.map(
+        (line) => line.text,
+      );
+      const summonLine = texts.find((text) => text.includes(`«${summoner.id}»`));
+      expect(summonLine, summoner.id).toBeDefined();
+      expect(summonLine, summoner.id).not.toContain(creature.name);
+    }
+  });
+
+  it("keeps the name of a spirit named otherwise, as Gaze of Fury's Fury", () => {
+    const texts = describeSkill(
+      skill("ritualist.gaze-of-fury"),
+      undefined,
+      EN_WORDS,
+      names,
+    ).effects;
+    expect(texts.some((line) => line.text.includes(" Fury"))).toBe(true);
+    expect(texts.some((line) => line.text.includes("«ritualist.gaze-of-fury»"))).toBe(false);
+  });
+});
+
 describe("attack skills (#417)", () => {
   it("names the weapon each attack skill needs", () => {
     const lines = Object.fromEntries(
