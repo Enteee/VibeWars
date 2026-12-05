@@ -40,10 +40,14 @@ mode, map, team size, open or closed, each human member's player key
 and team, and the keys it removed. `code: null` once there is nothing
 to hand over. On leaving, it tells each member once more, then
 `host-left`. A member acts on the last `lobby-heir` on that `host-left`,
-or at once when it loses the host from the room; with `code: null` it
-waits out the reconnect window as before. A host whose connection blips
-in its waiting lobby loses its party to the successor: the cost of a
-closed page handing over at all.
+or when it has lost the host from the room for `HEIR_GRACE_MS` (#4803,
+5 s); with `code: null` it waits out the reconnect window as before.
+The grace is the operator's choice (Q291): a host whose connection blips
+in its waiting lobby and is back within 5 s keeps its party, and nobody
+moves. Its cost is that a closed page hands over 5 s late. Each member
+measures the grace by `Date.now` on its own: one whose own link to the
+host dropped longer follows the heir alone, a split this does not
+solve. An explicit `host-left` or `lobby-handover` is not delayed.
 
 **A follower joins only the successor.** Every member knows the key
 ahead, so any one of them could host it first. A follower's join
