@@ -762,7 +762,7 @@ export const ACT_TONES: Record<
   volcanic: { ground: 0x2b2320, rock: 0x4a4340, stone: 0x807b79 },
   /** Slate; its decks and stairs of it, 30 % toward white (#4799). */
   underworld: { ground: 0x1f2428, rock: 0x38424a, stone: 0x747b80 },
-  /** Pale stone: the one pale floor. */
+  /** Pale stone: the one pale floor; its decks keep the biome's stone until #4801. */
   heavenly: { ground: 0xe8dfc8, rock: 0xb9ad92 },
 };
 

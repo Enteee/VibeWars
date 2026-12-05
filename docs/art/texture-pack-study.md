@@ -122,7 +122,7 @@ The whole script (142 tiles, 9 sheets, 28 map cuts, quantising) ran in 44.0 s.
 
 - `paving-painter.ts` (flagstones, cobbles): **layer over** the new floor. The vignettes show paving as the wall-top material at 62 % brightness. The paving look keeps its shape; its texture becomes the biome's.
 - `wall-tops.ts`, `structure-art.ts` (wall top, wall face): **replace** the flat band with the `top` and `face` textures. The face is darkened by depth (50 % at its foot) and the 1 px `WALL_STROKE` outline stays.
-- Decks (`layer-surfaces.ts`): a `deck` variant of the top material at 50 % brightness with its own seed, so a deck top and the floor under it tell apart (shown on every map that has one).
+- Decks (`layer-surfaces.ts`): a stone deck is the top material's pattern in the deck's own stone tone with its own seed (#4799), lighter than the floor under it so the two tell apart (shown on every map that has one). Heroes' Ascent heavenly decks are the biome's stone until #4801.
 - `outside-land.ts`: **leave**. The vignettes show the outside as the top texture at 40 %, a stand-in; the organic-edges study (#4251) owns that edge.
 - `arena-palette.ts` biome colours: **stay the source of the palette**. The textures are tinted from them, so a retinted biome retints its textures. They no longer fill a flat floor.
 - Water and zones: **redrawn** (see Natural grounds and zone materials above): no outline, organic edge. Decor: unchanged.
@@ -216,7 +216,7 @@ Copy-pasteable, one map:
 
 ## In the game: walls, decks and paving (#4310)
 
-The real renderer, wheeled in as close as it goes (zoom 0.78; a match starts at 0.45). Wall tops wear the biome's `top` stone, faces the `face` stone darkened to 50 % at their foot, stone decks the top at 50 % (seed + 3), and a paving's stones the top at 62 %. Wooden walks keep their planks. Snow holds its contrast: the dark stone top reads well against the pale floor, so its `lift` is unchanged. The worker bakes all seven tiles of a map in 162 to 328 ms in Chrome.
+The real renderer, wheeled in as close as it goes (zoom 0.78; a match starts at 0.45). Wall tops wear the biome's `top` stone, faces the `face` stone darkened to 50 % at their foot, stone decks the top's pattern in the deck's stone tone (seed + 3, #4799), and a paving's stones the top at 62 %. Wooden walks keep their planks. Snow holds its contrast: the dark stone top reads well against the pale floor, so its `lift` is unchanged. The worker bakes all seven tiles of a map in 162 to 328 ms in Chrome.
 
 ![frozen-crossing](texture-pack-2-frozen-crossing.webp)
 ![jungle-ruins](texture-pack-2-jungle-ruins.webp)
