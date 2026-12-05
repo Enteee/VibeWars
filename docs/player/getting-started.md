@@ -130,6 +130,7 @@ Leave, and a list of who is in it; its badge counts them.
 - **Remove someone:** as the host, press the **×** next to a player's
   name in the Lobby window, outside a match. They are told the host removed
   them, get a fresh lobby of their own, and cannot rejoin yours while it lasts.
+- **When the host leaves:** if the host presses **Leave** while the party is in the lobby, not searching and not in a match, the next player in the list becomes the host and the rest of you stay together, with the same mode, map, teams and Open/Closed setting. Bots are not kept, and players the old host removed stay out. Everyone who stays is told who left and who hosts now. A host alone in the lobby just leaves it.
 - **Share your relay:** some friends can only reach you through a TURN
   relay. When a friend who runs one sends you its relay link, open it and
   press **Use**: it becomes your relay, and it is offered in any lobby you
@@ -256,7 +257,7 @@ IP address.
 
 - Click the ground to walk there, or move with **W A S D** or the arrow keys.
 - Right click a foe to target it, or press **Tab** for the next one.
-  Press **Space**, or right click the foe again, to attack it.
+  Press **Space**, or double-click the foe, to attack it.
 - Your eight skills are on **1** to **8**, slot 1 first.
   Click a skill on the bar to use it too.
 - **Esc** cancels what you are doing. Every key can be changed in

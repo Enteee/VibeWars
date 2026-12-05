@@ -750,6 +750,7 @@ export default {
   "lobby.empty": "Trống",
   "lobby.findMatch": "Tìm trận",
   "lobby.host": "(chủ phòng)",
+  "lobby.hostHandedOver": "{name} đã rời đi. {successor} giờ là chủ phòng.",
   "lobby.hostStartsMatchmaking": "Chủ phòng bắt đầu tìm trận",
   "lobby.joinTeam": "Vào",
   "lobby.joinTeamLabel": "Vào đội {team}",
@@ -1422,7 +1423,7 @@ export default {
   "training.collapseLabel": "thu gọn sân tập",
   "training.expand": "Mở rộng",
   "training.expandLabel": "mở rộng sân tập",
-  "training.hintAttack": "{key}/nhấn đúp chuột phải để tấn công",
+  "training.hintAttack": "{key}/nhấn đúp để tấn công",
   "training.hintCast": "{first}–{last} dùng kỹ năng",
   "training.hintMove": "{keys} di chuyển",
   "training.hintMoveArrows": "mũi tên để di chuyển",
@@ -1490,22 +1491,21 @@ export default {
   "tutorial.bridge.down": "Nó hạ xuống rồi! Giờ thì đi qua đi.",
   "tutorial.bridge.ground": "Từ dưới này không thấy được. Leo lên gờ đá đi.",
   "tutorial.bridge.hint": "Từ gờ đá, bắn mục tiêu sau bức tường.",
-  "tutorial.bridge.how": "Nhấn {keys} để cầm cung, rồi nhấp chuột phải vào mục tiêu hai lần.",
+  "tutorial.bridge.how": "Nhấn {keys} để cầm cung, rồi nhấn đúp vào mục tiêu.",
   "tutorial.bridge.intro": "Lên dốc, rồi rút cung ra bằng {keys}.",
   "tutorial.bridge.praise": "Đứng trên cao thì nhìn được xa hơn.",
   "tutorial.chamber.blessed":
     "Bạn và tôi có Phước lành của điện thờ: mỗi người bốn phép yểm, và một phép mới mỗi khi một phép hết.",
   "tutorial.chamber.hint": "Nhặt thánh tích cạnh hồn ma, rồi mang nó tới điện thờ ở cuối sảnh.",
   "tutorial.chamber.how":
-    "Nhấp chuột phải vào thánh tích, rồi nhấn {keys}, hoặc nhấp chuột phải hai lần. Mang nó lên điện thờ.",
+    "Nhấp chuột phải vào thánh tích, rồi nhấn {keys}, hoặc nhấn đúp vào nó. Mang nó lên điện thờ.",
   "tutorial.chamber.intro":
     "Một hồn ma cất lời: “Hãy mang thánh tích tới điện thờ, hỡi lữ khách, và nhận Phước lành của điện thờ.”",
   "tutorial.chamber.praise":
     "Phép yểm giữ bạn trụ lại trong trận. Để ý cả phép yểm trên đồng đội nữa.",
   "tutorial.chamber.source": "Phước lành của điện thờ",
   "tutorial.lever.hint": "Kéo cần gạt cạnh bức tường phía bắc, rồi bước vào cổng dịch chuyển.",
-  "tutorial.lever.how":
-    "Nhấp chuột phải vào cần gạt, rồi nhấn {keys}, hoặc nhấp chuột phải hai lần.",
+  "tutorial.lever.how": "Nhấp chuột phải vào cần gạt, rồi nhấn {keys}, hoặc nhấn đúp vào nó.",
   "tutorial.lever.intro": "Hồn ma cất lời: “Hãy kéo cần gạt để trở lại trận chiến.”",
   "tutorial.lever.dead":
     "Người chết trỗi dậy chiến đấu cùng chúng ta! Chúng sẽ theo ta tới tận tiền tuyến.",
@@ -1650,8 +1650,7 @@ export default {
   "tutorial.tutor": "Người hướng dẫn",
   "tutorial.wall.firstHit": "Đó! Nó nứt rồi. Tiếp tục.",
   "tutorial.wall.hint": "Nhấp chuột phải vào bức tường trước, rồi đánh nó.",
-  "tutorial.wall.how":
-    "Nhấp chuột phải vào bức tường, rồi nhấn {keys}, hoặc nhấp chuột phải hai lần.",
+  "tutorial.wall.how": "Nhấp chuột phải vào bức tường, rồi nhấn {keys}, hoặc nhấn đúp vào nó.",
   "tutorial.wall.intro": "Một bức tường chắn lối. Nhấp chuột phải vào nó, rồi đánh.",
   "tutorial.wall.praise": "Đổ rồi! Lối đi đã mở.",
   "tutorial.wash.hint": "Ping chỗ nước, tôi sẽ đi tới đó.",

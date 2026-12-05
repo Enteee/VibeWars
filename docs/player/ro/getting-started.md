@@ -129,6 +129,7 @@ cu cine e în el; insigna îi numără.
 - **Elimină pe cineva:** ca gazdă, apasă **×** de lângă numele unui jucător în
   fereastra Lobby, în afara unui meci. I se spune că gazda l-a eliminat, primește un
   lobby nou al lui și nu poate reveni în al tău cât timp acesta există.
+- **Când gazda pleacă:** dacă gazda apasă **Ieși** cât timp grupul e în lobby, nu caută meci și nu joacă, următorul jucător din listă devine gazda, iar voi ceilalți rămâneți împreună, cu același mod, aceeași hartă, aceleași echipe și aceeași setare Deschis/Închis. Boții nu rămân, iar jucătorii eliminați de vechea gazdă rămân afară. Toți cei care rămân află cine a plecat și cine e acum gazda. O gazdă singură în lobby doar îl părăsește.
 - **Partajează-ți releul:** unii prieteni pot ajunge la tine doar printr-un releu
   TURN. Când un prieten care are unul îți trimite linkul lui de releu, deschide-l și
   apasă **Folosește**: devine releul tău și este oferit în orice lobby în care ești,
@@ -242,7 +243,7 @@ Jocul online este peer-to-peer: ceilalți jucători din meciul tău îți văd a
 
 - Dă clic pe sol ca să mergi acolo sau mișcă-te cu **W A S D** sau cu săgețile.
 - Clic dreapta pe un inamic ca să-l țintești sau apasă **Tab** pentru următorul.
-  Apasă **Space** sau dă din nou clic dreapta pe inamic ca să-l ataci.
+  Apasă **Space** sau dă dublu clic pe inamic ca să-l ataci.
 - Cele opt abilități ale tale sunt pe **1** la **8**, începând cu locul 1. Poți
   și să dai clic pe o abilitate de pe bară ca s-o folosești.
 - **Esc** anulează ce faci. Orice tastă poate fi schimbată în **Opțiuni**, la

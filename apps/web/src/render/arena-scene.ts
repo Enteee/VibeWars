@@ -7393,18 +7393,21 @@ export class ArenaScene extends Phaser.Scene {
   /**
    * `tile` over the box at (x, y) at `depth`, in world units and laid from
    * the world's origin, so the stones of two walls or decks meet (#4310).
+   * A box drawn `lift` above where it stands is laid from where it stands,
+   * so a top over the same stone a layer down does not read as glass (#4680).
    */
   private tiledSprite(
     box: { readonly x: number; readonly y: number; readonly w: number; readonly h: number },
     tile: SurfaceTile,
     depth: number,
+    lift = 0,
   ): Phaser.GameObjects.TileSprite {
     const k = tile.scale / TILE;
     return this.add
       .tileSprite(box.x, box.y, box.w, box.h, tile.key)
       .setOrigin(0, 0)
       .setTileScale(k, k)
-      .setTilePosition(box.x / k, box.y / k)
+      .setTilePosition(box.x / k, (box.y + lift) / k)
       .setDepth(depth);
   }
 
@@ -7439,6 +7442,7 @@ export class ArenaScene extends Phaser.Scene {
       { x, y, w, h },
       this.surface().decks[deckTile(deck.look, deck.footprint)],
       depth,
+      top,
     );
     this.stencilRegion(depth, 0, (g) => g.fillRect(x, y, w, h));
     if (FADING_TOP_LOOKS.has(deck.look)) {

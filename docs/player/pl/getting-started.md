@@ -124,6 +124,7 @@ ich liczy.
 - **Usuń kogoś:** jako host naciśnij **×** obok imienia gracza w oknie Lobby, poza
   meczem. Gracz dowie się, że usunął go host, dostanie nowe własne lobby i nie będzie
   mógł wrócić do twojego, dopóki ono trwa.
+- **Gdy host wychodzi:** jeśli host naciśnie **Opuść**, gdy drużyna jest w lobby, nie szuka meczu i nie gra, następny gracz na liście zostaje hostem, a reszta zostaje razem, z tym samym trybem, mapą, drużynami i ustawieniem Otwarte/Zamknięte. Boty nie zostają, a gracze usunięci przez dawnego hosta zostają poza nim. Wszyscy, którzy zostają, dowiadują się, kto wyszedł i kto jest teraz hostem. Host sam w lobby po prostu je opuszcza.
 - **Udostępnij swój przekaźnik:** niektórzy znajomi mogą połączyć się z tobą tylko
   przez przekaźnik TURN. Gdy znajomy, który go prowadzi, wyśle ci link do swojego
   przekaźnika, otwórz go i naciśnij **Użyj**: stanie się twoim przekaźnikiem i będzie
@@ -235,8 +236,8 @@ Gra online jest peer-to-peer: inni gracze w twoim meczu widzą twój adres IP.
 
 - Kliknij ziemię, aby tam pójść, albo poruszaj się **W A S D** lub strzałkami.
 - Kliknij wroga prawym przyciskiem, aby obrać go na cel, albo naciśnij **Tab**, aby
-  przejść do następnego. Naciśnij **Space** albo kliknij wroga prawym przyciskiem
-  jeszcze raz, aby go zaatakować.
+  przejść do następnego. Naciśnij **Space** albo kliknij wroga dwukrotnie,
+  aby go zaatakować.
 - Twoje osiem umiejętności jest na **1** do **8**, od miejsca 1. Możesz też
   kliknąć umiejętność na pasku, aby jej użyć.
 - **Esc** anuluje to, co robisz. Każdy klawisz można zmienić w **Opcjach**, w

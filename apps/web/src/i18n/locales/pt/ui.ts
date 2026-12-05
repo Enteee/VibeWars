@@ -837,6 +837,7 @@ export default {
   "lobby.empty": "Vazia",
   "lobby.findMatch": "Buscar partida",
   "lobby.host": "(host)",
+  "lobby.hostHandedOver": "{name} saiu. {successor} agora é o host.",
   "lobby.hostStartsMatchmaking": "O host inicia a busca de partida",
   "lobby.joinTeam": "Entrar",
   "lobby.joinTeamLabel": "Entrar na equipe {team}",
@@ -1587,7 +1588,7 @@ export default {
   "training.collapseLabel": "recolher campo de treino",
   "training.expand": "Expandir",
   "training.expandLabel": "expandir campo de treino",
-  "training.hintAttack": "{key}/duplo clique direito ataca",
+  "training.hintAttack": "{key}/clique duplo ataca",
   "training.hintCast": "{first}–{last} lançam",
   "training.hintMove": "{keys} movem",
   "training.hintMoveArrows": "setas movem",
@@ -1655,8 +1656,7 @@ export default {
   "tutorial.bridge.down": "Lá vem ela! Agora atravessa-a.",
   "tutorial.bridge.ground": "Daqui de baixo não dá para ver. Sobe à saliência.",
   "tutorial.bridge.hint": "Da saliência, acerta no alvo atrás do muro.",
-  "tutorial.bridge.how":
-    "Prime {keys} para o arco e depois clica duas vezes com o botão direito no alvo.",
+  "tutorial.bridge.how": "Prime {keys} para o arco e depois clica duas vezes no alvo.",
   "tutorial.bridge.intro": "Sobe a rampa e tira o arco com {keys}.",
   "tutorial.bridge.praise": "Do alto vê-se mais longe.",
   "tutorial.chamber.blessed":
@@ -1664,7 +1664,7 @@ export default {
   "tutorial.chamber.hint":
     "Apanha a relíquia junto ao fantasma e leva-a até ao santuário ao fundo do salão.",
   "tutorial.chamber.how":
-    "Clique com o botão direito na relíquia, depois pressione {keys}, ou clique nela com o direito duas vezes. Leve-a para o santuário.",
+    "Clique com o botão direito na relíquia, depois pressione {keys}, ou clique duas vezes nela. Leve-a para o santuário.",
   "tutorial.chamber.intro":
     "Um fantasma fala: «Traz a relíquia ao santuário, viajante, e recebe a Bênção do santuário.»",
   "tutorial.chamber.praise":
@@ -1673,7 +1673,7 @@ export default {
   "tutorial.lever.hint":
     "Puxa a alavanca junto à parede norte e depois entra no teletransportador.",
   "tutorial.lever.how":
-    "Clique com o botão direito na alavanca, depois pressione {keys}, ou clique nela com o direito duas vezes.",
+    "Clique com o botão direito na alavanca, depois pressione {keys}, ou clique duas vezes nela.",
   "tutorial.lever.intro": "O fantasma fala: «Puxa a alavanca para voltares à batalha.»",
   "tutorial.lever.dead": "Os mortos se erguem para lutar conosco! Eles me seguirão até o front.",
   "tutorial.lever.praise":
@@ -1823,7 +1823,7 @@ export default {
   "tutorial.wall.firstHit": "Isso! Está rachando. Continue.",
   "tutorial.wall.hint": "Primeiro clique com o botão direito no muro, depois golpeie.",
   "tutorial.wall.how":
-    "Clique com o botão direito no muro, depois pressione {keys}, ou clique nele com o direito duas vezes.",
+    "Clique com o botão direito no muro, depois pressione {keys}, ou clique duas vezes nele.",
   "tutorial.wall.intro": "Um muro bloqueia a trilha. Clique com o botão direito nele e golpeie.",
   "tutorial.wall.praise": "Caiu! A trilha está aberta.",
   "tutorial.wash.hint": "Assinala a água, e eu vou a pé até lá.",

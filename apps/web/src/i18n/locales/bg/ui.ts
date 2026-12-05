@@ -802,6 +802,7 @@ export default {
   "lobby.empty": "Празно",
   "lobby.findMatch": "Намери мач",
   "lobby.host": "(домакин)",
+  "lobby.hostHandedOver": "{name} излезе. {successor} вече е домакин.",
   "lobby.hostStartsMatchmaking": "Домакинът пуска търсенето",
   "lobby.joinTeam": "Влез",
   "lobby.joinTeamLabel": "Влез в отбор {team}",
@@ -1513,7 +1514,7 @@ export default {
   "training.collapseLabel": "сгъни тренировъчното поле",
   "training.expand": "Разгъни",
   "training.expandLabel": "разгъни тренировъчното поле",
-  "training.hintAttack": "{key}/двоен десен клик: атака",
+  "training.hintAttack": "{key}/двоен клик: атака",
   "training.hintCast": "{first}–{last}: умения",
   "training.hintMove": "{keys}: движение",
   "training.hintMoveArrows": "стрелки: движение",
@@ -1581,8 +1582,7 @@ export default {
   "tutorial.bridge.down": "Ето го, пада! Сега мини по него.",
   "tutorial.bridge.ground": "Оттук долу не се вижда. Качи се на перваза.",
   "tutorial.bridge.hint": "От перваза стреляй по мишената зад стената.",
-  "tutorial.bridge.how":
-    "Натисни {keys} за лъка, после щракни два пъти с десния бутон върху мишената.",
+  "tutorial.bridge.how": "Натисни {keys} за лъка, после щракни два пъти върху мишената.",
   "tutorial.bridge.intro": "Нагоре по рампата, после извади лъка с {keys}.",
   "tutorial.bridge.praise": "От високо се вижда по-далеч.",
   "tutorial.chamber.blessed":
@@ -1590,15 +1590,14 @@ export default {
   "tutorial.chamber.hint":
     "Вземи реликвата до призрака и я занеси до светилището в дъното на залата.",
   "tutorial.chamber.how":
-    "Десен клик върху реликвата, после натисни {keys} или щракни я двукратно с десния бутон. Занеси я на светилището.",
+    "Десен клик върху реликвата, после натисни {keys} или щракни я двукратно. Занеси я на светилището.",
   "tutorial.chamber.intro":
     "Призрак казва: „Донеси реликвата до светилището, пътнико, и приеми Благословията на светилището.“",
   "tutorial.chamber.praise":
     "Омагьосванията те държат в битката. Следи за тях и при съюзниците си.",
   "tutorial.chamber.source": "Благословия на светилището",
   "tutorial.lever.hint": "Дръпни лоста до северната стена, после влез в телепорта.",
-  "tutorial.lever.how":
-    "Десен клик върху лоста, после натисни {keys} или щракни го двукратно с десния бутон.",
+  "tutorial.lever.how": "Десен клик върху лоста, после натисни {keys} или щракни го двукратно.",
   "tutorial.lever.intro": "Призракът казва: „Дръпни лоста, за да се върнеш в битката.“",
   "tutorial.lever.dead": "Мъртвите стават да се бият с нас! Ще ме следват чак до фронта.",
   "tutorial.lever.praise": "Скрит лост и път обратно. Гледай какво задвижва лостът.",
@@ -1744,8 +1743,7 @@ export default {
   "tutorial.tutor": "Учител",
   "tutorial.wall.firstHit": "Ето! Пука се. Продължавай.",
   "tutorial.wall.hint": "Първо десен клик върху стената, после я удари.",
-  "tutorial.wall.how":
-    "Десен клик върху стената, после натисни {keys} или щракни я двукратно с десния бутон.",
+  "tutorial.wall.how": "Десен клик върху стената, после натисни {keys} или щракни я двукратно.",
   "tutorial.wall.intro": "Стена препречва пътеката. Десен клик върху нея, после я удари.",
   "tutorial.wall.praise": "Падна! Пътеката е отворена.",
   "tutorial.wash.hint": "Посочи водата и ще отида до нея.",

@@ -128,6 +128,7 @@ những ai đang ở trong; huy hiệu số của nó đếm số người.
   cửa sổ Sảnh, khi không trong trận. Họ được báo rằng chủ phòng đã mời họ ra,
   nhận một sảnh mới của riêng họ, và không thể vào lại sảnh của bạn chừng nào
   nó còn tồn tại.
+- **Khi chủ phòng rời đi:** nếu chủ phòng nhấn **Rời** khi nhóm đang ở sảnh, không tìm trận và không trong trận, người chơi kế tiếp trong danh sách trở thành chủ phòng và những người còn lại ở cùng nhau, giữ nguyên chế độ, bản đồ, đội và thiết lập Mở/Đóng. Bot không được giữ lại, và người chủ phòng cũ đã mời ra vẫn ở ngoài. Mọi người ở lại đều được báo ai đã rời và ai giờ là chủ phòng. Chủ phòng ở một mình trong sảnh thì chỉ rời đi.
 - **Chia sẻ relay của bạn:** một số bạn bè chỉ kết nối được với bạn qua một
   relay TURN. Khi một người bạn đang chạy relay gửi cho bạn link relay của
   họ, hãy mở nó và nhấn **Dùng**: nó trở thành relay của bạn, và được cung
@@ -248,7 +249,7 @@ trận của bạn thấy địa chỉ IP của bạn.
 - Nhấn xuống đất để đi tới đó, hoặc di chuyển bằng **W A S D** hoặc các phím mũi
   tên.
 - Nhấn chuột phải vào một địch để nhắm nó, hoặc nhấn **Tab** để chọn địch
-  kế tiếp. Nhấn **Space**, hoặc nhấn chuột phải vào địch đó lần nữa, để tấn
+  kế tiếp. Nhấn **Space**, hoặc nhấp đúp vào địch đó, để tấn
   công nó.
 - Tám kỹ năng của bạn nằm trên **1** đến **8**, ô 1 trước tiên. Bạn cũng có thể
   nhấn vào một kỹ năng trên thanh để dùng nó.

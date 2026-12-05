@@ -839,6 +839,7 @@ export default {
   "lobby.empty": "Vide",
   "lobby.findMatch": "Trouver un match",
   "lobby.host": "(hôte)",
+  "lobby.hostHandedOver": "{name} est parti. {successor} est maintenant l'hôte.",
   "lobby.hostStartsMatchmaking": "L'hôte lance la recherche",
   "lobby.joinTeam": "Entrer",
   "lobby.joinTeamLabel": "Rejoindre l'équipe {team}",
@@ -1605,7 +1606,7 @@ export default {
   "training.collapseLabel": "réduire le terrain d'entraînement",
   "training.expand": "Agrandir",
   "training.expandLabel": "agrandir le terrain d'entraînement",
-  "training.hintAttack": "{key}/double clic droit : attaquer",
+  "training.hintAttack": "{key}/double-clic : attaquer",
   "training.hintCast": "{first}–{last} : lancer",
   "training.hintMove": "{keys} : bouger",
   "training.hintMoveArrows": "flèches : bouger",
@@ -1673,8 +1674,7 @@ export default {
   "tutorial.bridge.down": "Le voilà qui descend ! Maintenant, traverse.",
   "tutorial.bridge.ground": "D'ici en bas, tu ne la vois pas. Monte sur la corniche.",
   "tutorial.bridge.hint": "Depuis la corniche, tire sur la cible derrière le mur.",
-  "tutorial.bridge.how":
-    "Appuie sur {keys} pour ton arc, puis fais deux clics droits sur la cible.",
+  "tutorial.bridge.how": "Appuie sur {keys} pour ton arc, puis double-clique sur la cible.",
   "tutorial.bridge.intro": "Monte la rampe, puis sors ton arc avec {keys}.",
   "tutorial.bridge.praise": "De haut, on voit plus loin.",
   "tutorial.chamber.blessed":
@@ -1682,7 +1682,7 @@ export default {
   "tutorial.chamber.hint":
     "Ramasse la relique près du fantôme, et porte-la jusqu'au sanctuaire au fond de la salle.",
   "tutorial.chamber.how":
-    "Clic droit sur la relique, puis appuie sur {keys}, ou fais deux clics droits dessus. Porte-la sur le sanctuaire.",
+    "Clic droit sur la relique, puis appuie sur {keys}, ou double-clique dessus. Porte-la sur le sanctuaire.",
   "tutorial.chamber.intro":
     "Un fantôme parle : « Apporte la relique au sanctuaire, voyageur, et reçois la Bénédiction du sanctuaire. »",
   "tutorial.chamber.praise":
@@ -1690,7 +1690,7 @@ export default {
   "tutorial.chamber.source": "Bénédiction du sanctuaire",
   "tutorial.lever.hint": "Tire le levier près du mur nord, puis entre dans le téléporteur.",
   "tutorial.lever.how":
-    "Clic droit sur le levier, puis appuie sur {keys}, ou fais deux clics droits dessus.",
+    "Clic droit sur le levier, puis appuie sur {keys}, ou double-clique dessus.",
   "tutorial.lever.intro": "Le fantôme parle : « Tire le levier pour retourner à la bataille. »",
   "tutorial.lever.dead":
     "Les morts se lèvent pour combattre à nos côtés ! Ils me suivront jusqu'au front.",
@@ -1844,8 +1844,7 @@ export default {
   "tutorial.tutor": "Tuteur",
   "tutorial.wall.firstHit": "Là ! Il se fissure. Continue.",
   "tutorial.wall.hint": "D'abord un clic droit sur le mur, puis frappe-le.",
-  "tutorial.wall.how":
-    "Clic droit sur le mur, puis appuie sur {keys}, ou fais deux clics droits dessus.",
+  "tutorial.wall.how": "Clic droit sur le mur, puis appuie sur {keys}, ou double-clique dessus.",
   "tutorial.wall.intro": "Un mur bloque le sentier. Clic droit dessus, puis frappe.",
   "tutorial.wall.praise": "Il tombe ! Le sentier est ouvert.",
   "tutorial.wash.hint": "Signale l'eau, et j'y marcherai.",

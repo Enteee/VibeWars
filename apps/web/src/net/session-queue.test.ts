@@ -37,6 +37,9 @@ const PLAYER_KEY: PlayerKey = {
   signLobbyProof: () => {
     throw new Error("no lobby is met");
   },
+  signHostProof: () => {
+    throw new Error("no lobby is met");
+  },
   signRankedStart: () => {
     throw new Error("no match is played");
   },

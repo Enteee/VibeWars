@@ -142,6 +142,7 @@ ki van benne; a jelvénye megszámolja őket.
   játékos neve melletti **×** gombot, meccsen kívül. Közlik vele, hogy a
   házigazda eltávolította, kap egy friss saját lobbit, és amíg a tiéd
   fennáll, nem léphet vissza.
+- **Ha a házigazda kilép:** ha a házigazda a **Kilép** gombot nyomja, amíg a csapat a lobbiban van, nem keres meccset és nem játszik, a lista következő játékosa lesz a házigazda, ti pedig együtt maradtok ugyanazzal a móddal, pályával, csapatokkal és Nyitva/Zárva beállítással. A botok nem maradnak, és akiket a régi házigazda eltávolított, kint maradnak. Mindenki, aki marad, megtudja, ki ment el és ki most a házigazda. Az egyedül lévő házigazda egyszerűen kilép.
 - **Oszd meg a relayedet:** egyes barátok csak egy TURN relayen keresztül
   érnek el. Amikor egy barátod, aki futtat ilyet, elküldi neked a relay
   linkjét, nyisd meg, és nyomd meg az **Igen** gombot: ez lesz a relayed,
@@ -275,7 +276,7 @@ Az online játék peer to peer: a meccsed többi játékosa látja az IP-címede
   vagy a nyílbillentyűkkel.
 - Kattints jobb gombbal egy ellenségre, hogy célba vedd, vagy nyomd meg
   a **Tab** billentyűt a következőért. Nyomd meg a **Space** billentyűt,
-  vagy kattints újra jobb gombbal az ellenségre, hogy megtámadd.
+  vagy kattints duplán az ellenségre, hogy megtámadd.
 - A nyolc készséged az **1**–**8** billentyűkön van, az első hellyel kezdve. A
   sávon lévő készségre kattintva is használhatod.
 - Az **Esc** megszakítja, amit éppen csinálsz. Minden billentyű átállítható az

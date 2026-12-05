@@ -9,7 +9,9 @@ supersedes [ADR-0002](0002-networking.md) and
 [ADR-0001](0001-architecture.md). Amended by
 [ADR-0032](0032-random-arena-queue.md), which lets strangers meet in
 unranked play. Amended (2026-10-27) by #972: a player may bring their own
-TURN relay, shared by invite link.
+TURN relay, shared by invite link. Amended by
+[ADR-0064](0064-host-handover.md): a party host leaving its waiting
+lobby hands it to the next member; a match still ends with its host.
 
 ## Context
 

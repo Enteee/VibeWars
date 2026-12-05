@@ -42,14 +42,15 @@ Ove su tipke fiksne:
 
 ## Miš
 
-- **Lijevi klik** na tlo za hodanje onamo. Bez Shifta, lijeva tipka samo hoda.
+- **Lijevi klik** na tlo ili na tijelo za hodanje onamo: jedan klik samo hoda.
+- **Dvoklik** na neprijatelja da ga ciljaš i napadneš. Dvoklik na zastavu, stalak za zastavu ili polugu da ih ciljaš i odeš onamo podići ili postaviti zastavu ili povući polugu, kao što to radi **Space**; dvoklik na napukli zid da ga napadneš.
 - Na kartama s povišenim platformama lijevi klik ide na površinu koju vidiš, a **Alt + lijevi klik** na tlo ispod nje. Prsten pod pokazivačem označava platformu, a isprekidani prsten tlo. Iznad tunela lijevi klik vodi na razinu na kojoj si. **Alt + lijevi klik** nikad ne vodi iznad razine na kojoj stojiš: sa tla vodi u tunel, a u tunelu ostaje u njemu.
 - Drži **Alt** da vidiš tunele ispod tla.
 
 ![Puni krug označava klik na platformu, isprekidani klik na tlo ispod nje](../img/alt-click.png)
 
-- **Desni klik** na neprijatelja ili saveznika da ga ciljaš. Brzi ponovni
-  desni klik na istog neprijatelja da ga napadneš.
+- **Desni klik** na neprijatelja ili saveznika da ga ciljaš. Desni klik samo
+  cilja, čak i dvaput.
 - **Desni klik** na zastavu ili stalak za zastavu, u Bitki cehova ili na Barrow Fieldu, da
   ih ciljaš; **Space** te odvede onamo i podigne ili postavi zastavu.
 - **Desni klik** na polugu odabire je kao metu; **Space** hoda do nje i povlači je, otvarajući ili zatvarajući vrata kojima upravlja.

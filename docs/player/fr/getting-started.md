@@ -138,6 +138,7 @@ Quitter, et la liste de qui s'y trouve ; sa pastille les compte.
   d'un joueur dans la fenêtre Salon, hors match. On lui dit que l'hôte l'a
   retiré, il reçoit un nouveau salon à lui, et ne peut pas revenir dans le tien
   tant qu'il existe.
+- **Quand l'hôte s'en va :** si l'hôte appuie sur **Quitter** pendant que le groupe est dans le salon, sans chercher de partie ni en jouer une, le joueur suivant de la liste devient l'hôte et vous restez ensemble, avec le même mode, la même carte, les mêmes équipes et le même réglage Ouvert/Fermé. Les bots ne restent pas, et les joueurs retirés par l'ancien hôte restent dehors. Tous ceux qui restent apprennent qui est parti et qui est l'hôte désormais. Un hôte seul dans le salon le quitte simplement.
 - **Partager ton relais :** certains amis ne peuvent te joindre que par un
   relais TURN. Quand un ami qui en gère un t'envoie son lien de relais, ouvre-le
   et appuie sur **Utiliser** : il devient ton relais, proposé dans tout salon
@@ -265,7 +266,7 @@ adresse IP.
 
 - Clique au sol pour y marcher, ou bouge avec **W A S D** ou les flèches.
 - Clic droit sur un ennemi pour le cibler, ou appuie sur **Tab** pour le
-  suivant. Appuie sur **Space**, ou clic droit à nouveau sur l'ennemi, pour
+  suivant. Appuie sur **Space**, ou double-clic sur l'ennemi, pour
   l'attaquer.
 - Tes huit compétences sont sur **1** à **8**, emplacement 1 en premier. Tu peux
   aussi cliquer sur une compétence de la barre pour l'utiliser.

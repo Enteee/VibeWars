@@ -646,7 +646,7 @@ export const BIOME_TONES: Record<Biome, BiomeTones> = {
   },
   /** Warm sandstone, desaturated so danger orange and yellow stay the loudest warm things. */
   desert: {
-    ground: 0x3b3226,
+    ground: 0x574632,
     rock: 0x6e6252,
     stone: 0xc2b296,
     wood: 0x8a6a46,

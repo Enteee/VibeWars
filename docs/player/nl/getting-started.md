@@ -133,6 +133,7 @@ Verlaten, en een lijst van wie erin zit; de badge telt ze.
   speler in het Lobby-venster, buiten een match. Die krijgt te horen dat de
   host hem verwijderd heeft, krijgt een nieuwe lobby van zichzelf, en kan niet
   terug in de jouwe zolang die bestaat.
+- **Als de host vertrekt:** drukt de host op **Verlaten** terwijl de groep in de lobby is, niet zoekt en geen match speelt, dan wordt de volgende speler in de lijst host en blijven jullie samen, met dezelfde modus, kaart, teams en instelling Open/Gesloten. Bots blijven niet, en spelers die de oude host verwijderde blijven buiten. Iedereen die blijft hoort wie er vertrok en wie nu host is. Een host alleen in de lobby verlaat hem gewoon.
 - **Deel je relay:** sommige vrienden kunnen je alleen bereiken via een
   TURN-relay. Als een vriend die er een draait je zijn relaylink stuurt, open
   je die en druk je op **Gebruik**: het wordt jouw relay, en hij wordt
@@ -252,7 +253,7 @@ Online spelen is peer-to-peer: de andere spelers in je match zien je IP-adres.
 - Klik op de grond om erheen te lopen, of beweeg met **W A S D** of de
   pijltjestoetsen.
 - Rechtsklik op een vijand om hem te kiezen, of druk op **Tab** voor de
-  volgende. Druk op **Space**, of rechtsklik nog eens op de vijand, om aan te
+  volgende. Druk op **Space**, of dubbelklik op de vijand, om aan te
   vallen.
 - Je acht skills staan op **1** tot **8**, vak 1 eerst. Je kunt ook op een skill
   op de balk klikken om hem te gebruiken.

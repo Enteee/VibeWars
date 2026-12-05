@@ -132,6 +132,7 @@ och en lista över vilka som är med; dess märke räknar dem.
   namn i lobbyfönstret, utanför en match. Spelaren får veta att värden tog
   bort hen, får en ny egen lobby och kan inte gå med i din igen så länge
   den finns.
+- **När värden går:** trycker värden på **Lämna** medan gruppen är i lobbyn, inte söker och inte spelar en match, blir nästa spelare i listan värd och ni andra stannar tillsammans, med samma läge, karta, lag och inställning Öppen/Stängd. Bottar stannar inte, och spelare som den gamla värden tog bort hålls utanför. Alla som stannar får veta vem som gick och vem som nu är värd. En värd ensam i lobbyn lämnar den bara.
 - **Dela ditt relä:** vissa vänner kan bara nå dig via ett TURN-relä. När
   en vän som driver ett skickar dig sin relälänk, öppna den och tryck på
   **Välj**: det blir ditt relä, och det erbjuds i alla lobbyer du är med
@@ -254,8 +255,8 @@ IP-adress.
 - Klicka på marken för att gå dit, eller rör dig med **W A S D** eller
   piltangenterna.
 - Högerklicka på en fiende för att välja den som mål, eller tryck på
-  **Tab** för nästa. Tryck på **Space**, eller högerklicka på fienden
-  igen, för att attackera den.
+  **Tab** för nästa. Tryck på **Space**, eller dubbelklicka på fienden,
+  för att attackera den.
 - Dina åtta förmågor ligger på **1** till **8**, plats 1 först. Du kan också
   klicka på en förmåga på raden för att använda den.
 - **Esc** avbryter det du gör. Varje tangent kan ändras under **Alternativ**,

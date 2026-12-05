@@ -797,6 +797,7 @@ export const en = {
   "lobby.empty": "Empty",
   "lobby.findMatch": "Find a match",
   "lobby.host": "(host)",
+  "lobby.hostHandedOver": "{name} left. {successor} is now the host.",
   "lobby.hostStartsMatchmaking": "The host starts matchmaking",
   "lobby.joinTeam": "Join",
   "lobby.joinTeamLabel": "Join team {team}",
@@ -1507,7 +1508,7 @@ export const en = {
   "training.collapseLabel": "collapse training ground",
   "training.expand": "Expand",
   "training.expandLabel": "expand training ground",
-  "training.hintAttack": "{key}/double right-click attack",
+  "training.hintAttack": "{key}/double-click attack",
   "training.hintCast": "{first}–{last} cast",
   "training.hintMove": "{keys} move",
   "training.hintMoveArrows": "arrows move",
@@ -1575,7 +1576,7 @@ export const en = {
   "tutorial.bridge.down": "Down it comes! Now walk across.",
   "tutorial.bridge.ground": "You can't see it from down here. Get up on the ledge.",
   "tutorial.bridge.hint": "From the ledge, shoot the target behind the wall.",
-  "tutorial.bridge.how": "Press {keys} for your bow, then right click the target twice.",
+  "tutorial.bridge.how": "Press {keys} for your bow, then double-click the target.",
   "tutorial.bridge.intro": "Up the ramp, then take out your bow with {keys}.",
   "tutorial.bridge.praise": "High ground sees further.",
   "tutorial.chamber.blessed":
@@ -1583,14 +1584,14 @@ export const en = {
   "tutorial.chamber.hint":
     "Pick up the relic by the ghost, and carry it to the shrine at the far end of the hall.",
   "tutorial.chamber.how":
-    "Right click the relic, then press {keys}, or right click it twice. Carry it onto the shrine.",
+    "Right click the relic, then press {keys}, or double-click it. Carry it onto the shrine.",
   "tutorial.chamber.intro":
     'A ghost speaks: "Bring the relic to the shrine, traveller, and receive the Blessing of the shrine."',
   "tutorial.chamber.praise":
     "Enchantments keep you in the fight. Watch for them on your allies too.",
   "tutorial.chamber.source": "Blessing of the shrine",
   "tutorial.lever.hint": "Pull the lever by the north wall, then step into the teleporter.",
-  "tutorial.lever.how": "Right click the lever, then press {keys}, or right click it twice.",
+  "tutorial.lever.how": "Right click the lever, then press {keys}, or double-click it.",
   "tutorial.lever.intro": 'The ghost speaks: "Pull the lever to return to the battle."',
   "tutorial.lever.dead":
     "The dead rise to fight with us! They follow me, all the way to the front.",
@@ -1734,7 +1735,7 @@ export const en = {
   "tutorial.tutor": "Tutor",
   "tutorial.wall.firstHit": "There! It cracks. Keep going.",
   "tutorial.wall.hint": "Right click the wall first, then strike it.",
-  "tutorial.wall.how": "Right click the wall, then press {keys}, or right click it twice.",
+  "tutorial.wall.how": "Right click the wall, then press {keys}, or double-click it.",
   "tutorial.wall.intro": "A wall blocks the trail. Right click it, then hit it.",
   "tutorial.wall.praise": "Down it goes! The trail is open.",
   "tutorial.wash.hint": "Ping the water, and I'll walk to it.",

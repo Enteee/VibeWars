@@ -808,6 +808,7 @@ export default {
   "lobby.empty": "Άδειο",
   "lobby.findMatch": "Βρες αγώνα",
   "lobby.host": "(οικοδεσπότης)",
+  "lobby.hostHandedOver": "Ο/Η {name} έφυγε. Οικοδεσπότης είναι πλέον ο/η {successor}.",
   "lobby.hostStartsMatchmaking": "Ο οικοδεσπότης ξεκινά την αναζήτηση",
   "lobby.joinTeam": "Είσοδος",
   "lobby.joinTeamLabel": "Είσοδος στην ομάδα {team}",
@@ -1534,7 +1535,7 @@ export default {
   "training.collapseLabel": "σύμπτυξη πεδίου εξάσκησης",
   "training.expand": "Ανάπτυξη",
   "training.expandLabel": "ανάπτυξη πεδίου εξάσκησης",
-  "training.hintAttack": "{key}/διπλό δεξί κλικ για επίθεση",
+  "training.hintAttack": "{key}/διπλό κλικ για επίθεση",
   "training.hintCast": "{first}–{last} ρίψη",
   "training.hintMove": "{keys} κίνηση",
   "training.hintMoveArrows": "βέλη για κίνηση",
@@ -1602,7 +1603,7 @@ export default {
   "tutorial.bridge.down": "Να τη, κατεβαίνει! Τώρα πέρνα απέναντι.",
   "tutorial.bridge.ground": "Από εδώ κάτω δεν φαίνεται. Ανέβα στο πεζούλι.",
   "tutorial.bridge.hint": "Από το πεζούλι, χτύπα τον στόχο πίσω από τον τοίχο.",
-  "tutorial.bridge.how": "Πάτα {keys} για το τόξο σου, μετά κάνε δύο φορές δεξί κλικ στον στόχο.",
+  "tutorial.bridge.how": "Πάτα {keys} για το τόξο σου, μετά κάνε διπλό κλικ στον στόχο.",
   "tutorial.bridge.intro": "Ανέβα τη ράμπα, μετά βγάλε το τόξο σου με {keys}.",
   "tutorial.bridge.praise": "Από ψηλά βλέπεις πιο μακριά.",
   "tutorial.chamber.blessed":
@@ -1610,14 +1611,13 @@ export default {
   "tutorial.chamber.hint":
     "Σήκωσε το κειμήλιο δίπλα στο φάντασμα και πήγαινέ το στο ιερό στην άλλη άκρη της αίθουσας.",
   "tutorial.chamber.how":
-    "Δεξί κλικ στο κειμήλιο, μετά πάτα {keys} ή κάνε δύο φορές δεξί κλικ πάνω του. Μετάφερέ το στο ιερό.",
+    "Δεξί κλικ στο κειμήλιο, μετά πάτα {keys} ή κάνε διπλό κλικ πάνω του. Μετάφερέ το στο ιερό.",
   "tutorial.chamber.intro":
     "Ένα φάντασμα μιλά: «Φέρε το κειμήλιο στο ιερό, ταξιδιώτη, και λάβε την Ευλογία του ιερού.»",
   "tutorial.chamber.praise": "Οι γητειές σε κρατούν στη μάχη. Πρόσεχέ τες και στους συμμάχους σου.",
   "tutorial.chamber.source": "Ευλογία του ιερού",
   "tutorial.lever.hint": "Τράβα τον μοχλό στον βόρειο τοίχο και μετά μπες στον τηλεμεταφορέα.",
-  "tutorial.lever.how":
-    "Δεξί κλικ στον μοχλό, μετά πάτα {keys} ή κάνε δύο φορές δεξί κλικ πάνω του.",
+  "tutorial.lever.how": "Δεξί κλικ στον μοχλό, μετά πάτα {keys} ή κάνε διπλό κλικ πάνω του.",
   "tutorial.lever.intro": "Το φάντασμα μιλά: «Τράβα τον μοχλό για να γυρίσεις στη μάχη.»",
   "tutorial.lever.dead":
     "Οι νεκροί σηκώνονται να πολεμήσουν μαζί μας! Θα με ακολουθήσουν ως το μέτωπο.",
@@ -1770,8 +1770,7 @@ export default {
   "tutorial.tutor": "Δάσκαλος",
   "tutorial.wall.firstHit": "Εκεί! Ραγίζει. Συνέχισε.",
   "tutorial.wall.hint": "Κάνε πρώτα δεξί κλικ στον τοίχο, μετά χτύπα τον.",
-  "tutorial.wall.how":
-    "Δεξί κλικ στον τοίχο, μετά πάτα {keys} ή κάνε δύο φορές δεξί κλικ πάνω του.",
+  "tutorial.wall.how": "Δεξί κλικ στον τοίχο, μετά πάτα {keys} ή κάνε διπλό κλικ πάνω του.",
   "tutorial.wall.intro": "Ένας τοίχος κλείνει το μονοπάτι. Δεξί κλικ πάνω του και χτύπα τον.",
   "tutorial.wall.praise": "Πέφτει! Το μονοπάτι άνοιξε.",
   "tutorial.wash.hint": "Σημάδεψε το νερό και θα περπατήσω ως εκεί.",

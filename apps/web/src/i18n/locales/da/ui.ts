@@ -796,6 +796,7 @@ export default {
   "lobby.empty": "Tom",
   "lobby.findMatch": "Find kamp",
   "lobby.host": "(vært)",
+  "lobby.hostHandedOver": "{name} gik. {successor} er nu vært.",
   "lobby.hostStartsMatchmaking": "Værten starter matchmaking",
   "lobby.joinTeam": "Deltag",
   "lobby.joinTeamLabel": "Deltag på hold {team}",
@@ -1505,7 +1506,7 @@ export default {
   "training.collapseLabel": "fold træningsbanen sammen",
   "training.expand": "Udvid",
   "training.expandLabel": "udvid træningsbanen",
-  "training.hintAttack": "{key}/dobbelt højreklik angriber",
+  "training.hintAttack": "{key}/dobbeltklik angriber",
   "training.hintCast": "{first}–{last} bruger evne",
   "training.hintMove": "{keys} flytter",
   "training.hintMoveArrows": "piletaster flytter",
@@ -1573,7 +1574,7 @@ export default {
   "tutorial.bridge.down": "Der kommer den ned! Gå nu over.",
   "tutorial.bridge.ground": "Du kan ikke se den herfra. Kom op på afsatsen.",
   "tutorial.bridge.hint": "Skyd målet bag muren fra afsatsen.",
-  "tutorial.bridge.how": "Tryk {keys} for din bue, og højreklik så to gange på målet.",
+  "tutorial.bridge.how": "Tryk {keys} for din bue, og dobbeltklik så på målet.",
   "tutorial.bridge.intro": "Op ad rampen, og tag så din bue frem med {keys}.",
   "tutorial.bridge.praise": "Fra højt oppe ser man længere.",
   "tutorial.chamber.blessed":
@@ -1581,15 +1582,14 @@ export default {
   "tutorial.chamber.hint":
     "Saml relikvien op ved spøgelset, og bær den hen til helligdommen i den fjerne ende af hallen.",
   "tutorial.chamber.how":
-    "Højreklik på relikvien, og tryk så {keys}, eller højreklik på den to gange. Bær den ind på helligdommen.",
+    "Højreklik på relikvien, og tryk så {keys}, eller dobbeltklik på den. Bær den ind på helligdommen.",
   "tutorial.chamber.intro":
     "Et spøgelse taler: »Bring relikvien til helligdommen, vandrer, og modtag Helligdommens velsignelse.«",
   "tutorial.chamber.praise":
     "Fortryllelser holder dig i kampen. Hold også øje med dem på dine allierede.",
   "tutorial.chamber.source": "Helligdommens velsignelse",
   "tutorial.lever.hint": "Træk i håndtaget ved nordvæggen, og træd så ind i teleporten.",
-  "tutorial.lever.how":
-    "Højreklik på håndtaget, og tryk så {keys}, eller højreklik på det to gange.",
+  "tutorial.lever.how": "Højreklik på håndtaget, og tryk så {keys}, eller dobbeltklik på det.",
   "tutorial.lever.intro": "Spøgelset taler: »Træk i håndtaget for at vende tilbage til slaget.«",
   "tutorial.lever.dead": "De døde rejser sig for at kæmpe med os! De følger mig helt til fronten.",
   "tutorial.lever.praise": "Et skjult håndtag og en vej tilbage. Se efter, hvad et håndtag styrer.",
@@ -1735,7 +1735,7 @@ export default {
   "tutorial.tutor": "Læremester",
   "tutorial.wall.firstHit": "Der! Den revner. Bliv ved.",
   "tutorial.wall.hint": "Højreklik først på muren, og slå den så.",
-  "tutorial.wall.how": "Højreklik på muren, og tryk så {keys}, eller højreklik på den to gange.",
+  "tutorial.wall.how": "Højreklik på muren, og tryk så {keys}, eller dobbeltklik på den.",
   "tutorial.wall.intro": "En mur spærrer stien. Højreklik på den, og slå så.",
   "tutorial.wall.praise": "Den falder! Stien er åben.",
   "tutorial.wash.hint": "Ping vandet, så går jeg derhen.",

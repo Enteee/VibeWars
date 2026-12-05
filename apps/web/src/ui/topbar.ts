@@ -320,7 +320,8 @@ export function joinControls(
       if (party <= 1) {
         dismiss();
       }
-      leave.hidden = shown?.isHost !== false || joining;
+      // A host leaves only a party, which it hands to the next member (#4753).
+      leave.hidden = shown === undefined || joining || (shown.isHost && party <= 1);
       toggle.hidden = shown?.isHost !== true;
       const open = shown?.open === true;
       toggleGlyph.src = open ? LOBBY_ICON.open : LOBBY_ICON.closed;

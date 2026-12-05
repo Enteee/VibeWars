@@ -44,14 +44,15 @@ Dessa tangenter är fasta:
 
 ## Mus
 
-- **Vänsterklicka** på marken för att gå dit. Utan Shift går vänsterknappen bara.
+- **Vänsterklicka** på marken eller på en kropp för att gå dit: ett enkelklick går bara.
+- **Dubbelklicka** på en fiende för att välja den som mål och attackera den. Dubbelklicka på en flagga, flaggstället eller en spak för att välja den som mål och gå dit och ta upp eller plantera flaggan eller dra i spaken, som **Space** gör; dubbelklicka på en sprucken mur för att attackera den.
 - På kartor med upphöjda plattformar går ett vänsterklick till ytan du ser, och **Alt + vänsterklick** till marken under den. En ring under markören markerar en plattform, en streckad ring marken. Över en tunnel går ett vänsterklick till den nivå du är på. **Alt + vänsterklick** går aldrig ovanför den nivå du står på: från marken går det ner i tunneln, och i en tunnel stannar det där.
 - Håll in **Alt** för att se tunnlarna under marken.
 
 ![En hel ring markerar ett klick på däcket, en streckad ring ett klick på marken under det](../img/alt-click.png)
 
 - **Högerklicka** på en fiende eller en allierad för att välja den som mål.
-  Högerklicka på samma fiende igen, snabbt, för att attackera den.
+  Ett högerklick väljer bara mål, även två gånger.
 - **Högerklicka** på en flagga eller flaggstället, i en gillestrid eller på Barrow Field, för att
   välja det som mål; **Space** går dit och tar upp flaggan eller sätter ned den.
 - **Högerklicka** på en spak för att välja den som mål; **Space** går dit och drar i den, så att portarna den styr öppnas eller stängs.

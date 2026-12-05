@@ -50,6 +50,7 @@ import {
   stayTogetherEndsAt,
   TEAM_RESULT_SECONDS,
   watchHostMove,
+  handoverNotice,
   type HostMove,
   type HostedLobby,
   type PartyPlace,
@@ -263,6 +264,7 @@ import {
   type LobbyMode,
   type MatchRecordTeam,
   type QueueMode,
+  type WireLobbyHandover,
   type WireMatchChart,
 } from "@vibewars/game-protocol";
 import { type PlayerBuild, zaishenMoraleBoost } from "@vibewars/game-core";
@@ -631,8 +633,9 @@ async function main(): Promise<void> {
   /** While this tab's own lobby is being opened. */
   let opening = false;
   /**
-   * The key this tab is following its host to (#1553), between lobbies:
-   * no own lobby opens until the join ends.
+   * The key this tab is following its host to (#1553), or hosting as
+   * the lobby it was handed (#4753), between lobbies: no own lobby opens
+   * until the join ends.
    */
   let following: string | undefined;
   /**
@@ -1577,7 +1580,16 @@ async function main(): Promise<void> {
       {
         join: async (code) => {
           const entrant = await readEntrant();
-          const joined = await joinLobbyByCode(code, name, entrant.guild, playerKey);
+          const joined = await joinLobbyByCode(
+            code,
+            name,
+            entrant.guild,
+            playerKey,
+            undefined,
+            undefined,
+            undefined,
+            move.successor ?? undefined,
+          );
           return { joined, entrant };
         },
         movedOn: () => movedOnSince(turn),
@@ -1585,6 +1597,11 @@ async function main(): Promise<void> {
           following = undefined;
           setStatus("", "online");
           seatLobby(name, joined, entrant, false);
+          // Its host one of the old lobby's own: the lobby was handed over (#4753).
+          const notice = handoverNotice(move, joined.getSnapshot().players);
+          if (notice !== undefined) {
+            showLobbyNotice(notice);
+          }
         },
         drop: async ({ joined }) => {
           following = undefined;
@@ -1607,6 +1624,80 @@ async function main(): Promise<void> {
       location,
       loadRelay() !== undefined,
     );
+  };
+
+  /** `notice` on the lobby in sight, and as a toast over an editor. */
+  const showLobbyNotice = (notice: string): void => {
+    lobbyNotice = notice;
+    lobbyChanged();
+    if (!followsLobby) {
+      toast(notice);
+    }
+  };
+
+  /**
+   * Host the lobby this tab's host handed it as it left (#4753, ADR-0064):
+   * its key and settings, where the rest follow. Like `followTo`, it
+   * takes a newer turn than any join still in flight; a failure opens a
+   * fresh own lobby and says so, and the rest time out as on any host gone.
+   */
+  const takeOver = (move: HostMove, handover: WireLobbyHandover, name: string): void => {
+    const turn = joinTurns.take();
+    following = handover.code;
+    // A new host cannot vouch for the old one's Heroes' Ascent run (#2539).
+    ascentRound = 0;
+    ascentWins = 0;
+    holdsHallSince = null;
+    ascentMorale = 0;
+    // The mode on screen was its host's: now its own lobby's, not the one it last picked.
+    if (isModeEntry(shownEntry)) {
+      shownEntry = handover.mode;
+    }
+    setRailParty(undefined);
+    topbarView.setParty(undefined);
+    topbarView.setLobby({
+      code: handover.code,
+      isHost: true,
+      open: handover.open,
+      party: 0,
+      joining: true,
+    });
+    setStatus("connecting…", "offline");
+    menuNotice = undefined;
+    void (async () => {
+      const entrant = await readEntrant();
+      let own: HostedLobby;
+      try {
+        own = await hostLobby(
+          name,
+          entrant.guild,
+          playerKey,
+          true,
+          loadTeamSize("hosted-game"),
+          undefined,
+          undefined,
+          handover,
+        );
+      } catch (error) {
+        following = undefined;
+        console.warn("[web] could not take the lobby over", error);
+        menuNotice = joinFailureNotice(error, location, loadRelay() !== undefined);
+        setStatus("could not join", "error");
+        redrawRail();
+        openOwnLobby();
+        return;
+      }
+      following = undefined;
+      if (movedOnSince(turn)) {
+        await own.lobby.disconnect();
+        await own.close();
+        return;
+      }
+      setStatus("", "online");
+      hosted = own;
+      seatLobby(name, own.lobby, entrant, false);
+      showLobbyNotice(t("lobby.hostHandedOver", { name: move.host, successor: name }));
+    })();
   };
 
   /**
@@ -3040,8 +3131,9 @@ async function main(): Promise<void> {
   };
 
   /**
-   * Leave the lobby; a host's leaving ends it for everyone. The menu
-   * opens a fresh one of this tab's own (#1526).
+   * Leave the lobby; a host's leaving hands a waiting party to its next
+   * member (#4753), else ends it for everyone. The menu opens a fresh one
+   * of this tab's own (#1526).
    */
   const leaveLobby = async (notice?: string): Promise<void> => {
     await closeLobby();
@@ -3267,6 +3359,11 @@ async function main(): Promise<void> {
         return;
       }
       const move = hostMove();
+      if (move?.handover !== undefined) {
+        // Its host left and handed this player the lobby (#4753): host it.
+        takeOver(move, move.handover, name);
+        return;
+      }
       if (move !== undefined) {
         // Its host went on to another lobby (#1553): after it, quietly.
         followTo(move, name);

@@ -132,6 +132,7 @@ og en liste over, hvem der er i den; mærket tæller dem.
   Lobby-vinduet, uden for en kamp. De får at vide, at værten fjernede
   dem, får en frisk lobby af deres egen og kan ikke komme ind i din igen,
   så længe den består.
+- **Når værten går:** trykker værten på **Forlad**, mens gruppen er i lobbyen, ikke søger og ikke er i en kamp, bliver den næste spiller på listen vært, og resten af jer bliver sammen, med samme tilstand, bane, hold og Åben/Lukket. Bots bliver ikke, og spillere, den gamle vært fjernede, forbliver ude. Alle, der bliver, får at vide, hvem der gik, og hvem der nu er vært. En vært alene i lobbyen forlader den bare.
 - **Del dit relay:** nogle venner kan kun nå dig gennem et TURN-relay.
   Når en ven, der driver et, sender dig sit relay-link, så åbn det og tryk
   på **Brug**: det bliver dit relay, og det tilbydes i enhver lobby, du
@@ -255,7 +256,7 @@ IP-adresse.
 - Klik på jorden for at gå derhen, eller bevæg dig med **W A S D** eller
   piletasterne.
 - Højreklik på en fjende for at vælge den som mål, eller tryk på **Tab**
-  for den næste. Tryk på **Mellemrum**, eller højreklik på fjenden igen,
+  for den næste. Tryk på **Mellemrum**, eller dobbeltklik på fjenden,
   for at angribe den.
 - Dine otte evner ligger på **1** til **8**, plads 1 først. Du kan også klikke
   på en evne på bjælken for at bruge den.

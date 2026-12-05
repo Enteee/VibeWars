@@ -862,6 +862,7 @@ export default {
   "lobby.empty": "Порожньо",
   "lobby.findMatch": "Знайти матч",
   "lobby.host": "(хост)",
+  "lobby.hostHandedOver": "{name} вийшов. Тепер хост — {successor}.",
   "lobby.hostStartsMatchmaking": "Пошук матчу запускає хост",
   "lobby.joinTeam": "Увійти",
   "lobby.joinTeamLabel": "Приєднатися до команди {team}",
@@ -1636,7 +1637,7 @@ export default {
   "training.collapseLabel": "згорнути полігон",
   "training.expand": "Розгорнути",
   "training.expandLabel": "розгорнути полігон",
-  "training.hintAttack": "{key}/подвійний правий клік — атака",
+  "training.hintAttack": "{key}/подвійний клік — атака",
   "training.hintCast": "{first}–{last} — вміння",
   "training.hintMove": "{keys} — рух",
   "training.hintMoveArrows": "стрілки — рух",
@@ -1704,22 +1705,20 @@ export default {
   "tutorial.bridge.down": "Опускається! Тепер перейди по ньому.",
   "tutorial.bridge.ground": "Звідси, знизу, її не видно. Піднімися на виступ.",
   "tutorial.bridge.hint": "З виступу влуч у мішень за стіною.",
-  "tutorial.bridge.how":
-    "Натисни {keys}, щоб узяти лук, а тоді двічі клацни правою кнопкою по мішені.",
+  "tutorial.bridge.how": "Натисни {keys}, щоб узяти лук, а тоді двічі клацни по мішені.",
   "tutorial.bridge.intro": "Угору пандусом, потім дістань лук клавішею {keys}.",
   "tutorial.bridge.praise": "Згори видно далі.",
   "tutorial.chamber.blessed":
     "У нас із тобою Благословення святилища: по чотири чари кожному, і нові щоразу, як одні скінчаться.",
   "tutorial.chamber.hint": "Підніми реліквію біля привида й віднеси її до святилища в кінці зали.",
   "tutorial.chamber.how":
-    "Правий клік по реліквії, потім натисни {keys} або двічі клацни по ній правою кнопкою. Віднеси її на святилище.",
+    "Правий клік по реліквії, потім натисни {keys} або двічі клацни по ній. Віднеси її на святилище.",
   "tutorial.chamber.intro":
     "Привид каже: «Принеси реліквію до святилища, мандрівнику, і прийми Благословення святилища».",
   "tutorial.chamber.praise": "Чари тримають тебе в бою. Стеж за ними й у союзників.",
   "tutorial.chamber.source": "Благословення святилища",
   "tutorial.lever.hint": "Потягни важіль біля північної стіни, потім увійди в телепорт.",
-  "tutorial.lever.how":
-    "Правий клік по важелю, потім натисни {keys} або двічі клацни по ньому правою кнопкою.",
+  "tutorial.lever.how": "Правий клік по важелю, потім натисни {keys} або двічі клацни по ньому.",
   "tutorial.lever.intro": "Привид каже: «Потягни важіль, щоб повернутися до битви».",
   "tutorial.lever.dead":
     "Мертві встають, щоб битися разом із нами! Вони йтимуть за мною аж до фронту.",
@@ -1867,8 +1866,7 @@ export default {
   "tutorial.tutor": "Наставник",
   "tutorial.wall.firstHit": "Ось! Тріскає. Давай далі.",
   "tutorial.wall.hint": "Спершу правий клік по стіні, тоді бий.",
-  "tutorial.wall.how":
-    "Правий клік по стіні, потім натисни {keys} або двічі клацни по ній правою кнопкою.",
+  "tutorial.wall.how": "Правий клік по стіні, потім натисни {keys} або двічі клацни по ній.",
   "tutorial.wall.intro": "Стіна перегородила стежку. Правий клік по ній, тоді бий.",
   "tutorial.wall.praise": "Впала! Стежка відкрита.",
   "tutorial.wash.hint": "Познач воду, і я до неї піду.",
