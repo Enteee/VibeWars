@@ -1743,6 +1743,25 @@ describe("Canthan Terraces playthrough (#4681)", () => {
   });
 });
 
+describe("The Elite Zaishen Battle playthrough (#4683)", () => {
+  const zaishen = loadMap("elite-zaishen-battle");
+
+  // The four terraces were bare 3800-wide slabs: one prop each, or none.
+  it("dresses every terrace with floor props of its own", () => {
+    for (const deck of zaishen.decks.filter(({ look }) => look === "terrace")) {
+      const above = zaishen.decks.filter(({ layer }) => layer > deck.layer);
+      const own = zaishen.decor.filter(
+        ({ at, layer, kind }) =>
+          layer === deck.layer &&
+          !WALL_DECOR_KINDS.includes(kind) &&
+          pointInShape(at, deck.footprint) &&
+          !above.some(({ footprint }) => pointInShape(at, footprint)),
+      );
+      expect(own.length, deck.id).toBeGreaterThanOrEqual(5);
+    }
+  });
+});
+
 describe("a ground outline's nav nodes (#3066)", () => {
   it("keeps the L-shaped test map's ground graph small", () => {
     const nodes = layeredFinder(mapDataSchema.parse(outlineTest), RADIUS).nodeCount;
