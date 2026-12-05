@@ -160,7 +160,7 @@ function fadedFor(fill: PaintedFill, body: GateBody): boolean {
     fill.fadesOver !== null &&
     bodyUnder(
       fill.fadesOver,
-      [{ id: "", position: { x: body.x, y: body.y }, layer: body.layer }],
+      [{ id: "", position: { x: body.x, y: body.y }, layer: body.layer, radius: body.r }],
       () => body.stands.y - body.y,
     )
   );
