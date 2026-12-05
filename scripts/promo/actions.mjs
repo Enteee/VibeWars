@@ -100,9 +100,12 @@ const CAST_MARK_MS = 1000;
 async function markAction(page) {
   await page.evaluate(() => {
     const log = /** @type {unknown} */ (Reflect.get(globalThis, "__capture"));
-    if (Array.isArray(log)) {
+    const clock = /** @type {unknown} */ (Reflect.get(globalThis, "__captureNow"));
+    const virtual = typeof clock === "function" ? /** @type {() => number} */ (clock) : undefined;
+    if (Array.isArray(log) && virtual !== undefined) {
       log.push({
-        t: performance.now(),
+        // The game's clock, virtual when frame-stepped: what the page's own events carry.
+        t: virtual(),
         kind: "act",
         skillId: "",
         own: true,

@@ -881,7 +881,15 @@ async function fight(browser, url) {
     }
     const { found } = state;
     // The interrupt's aftermath and the battle after it: `friends` ends 7 s past it.
-    await frame.steps(frames(10_000));
+    // The player keeps acting through it: `friends` shows them (#4791).
+    const aftermathEnd = scene.now() + 10;
+    while (scene.now() < aftermathEnd) {
+      const did = await actInFight(scene.page, frame, healRule, damages, castSeconds);
+      beats.push(`${scene.now().toFixed(1)} ${did}`);
+      if (did === "dead") {
+        await frame.steps(frames(Math.max(0, (aftermathEnd - scene.now()) * 1000)));
+      }
+    }
     const seen = await pageEvents(scene.page);
     await closeScene(scene, "fight", seen.events, seen.timeOrigin);
     if (found) {
