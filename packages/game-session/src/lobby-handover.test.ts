@@ -12,7 +12,7 @@ import {
   type TestLobby,
 } from "./lobby-harness.test-support.js";
 import { HANDOVER_WAIT_MS, handoverSuccessor } from "./lobby-host.js";
-import { settle, until } from "./match-harness.test-support.js";
+import { settle, starterBuild, until } from "./match-harness.test-support.js";
 import { testPlayerKey, verifyTestHostProof } from "./player-key.test-support.js";
 import type { VerifyTicketSig } from "./queue-admission.js";
 
@@ -40,6 +40,27 @@ function handoversTo(who: Member): WireLobbyHandover[] {
   const got: WireLobbyHandover[] = [];
   who.connection.onHandover((handover) => got.push(handover));
   return got;
+}
+
+/** A Team Arena party that may queue, with `guests` in it, in its Team Lobby's vote (#4812). */
+async function voting(guests: readonly string[]): Promise<{ lobby: TestLobby; members: Member[] }> {
+  const hex = (bytes: Uint8Array): string =>
+    Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+  const verifyTicketSig: VerifyTicketSig = (ticketId, digest, sig) =>
+    sig === `${hex(digest)}${ticketId}`;
+  const run = await party(guests, {
+    teamLobby: true,
+    matchmaking: { roomId: "c".repeat(64), verifyTicketSig, newNonce: () => "d".repeat(64) },
+  });
+  run.lobby.host.connection.selectMode("team-arena");
+  run.lobby.host.connection.chooseTeam(0);
+  run.members.forEach((who, i) => {
+    who.connection.chooseTeam(i % 2 === 0 ? 1 : 0);
+  });
+  await settle();
+  run.lobby.host.connection.findMatch(null, false);
+  await settle();
+  return run;
 }
 
 /** A party lobby that hands over on `NEW_CODE`, with `guests` in it. */
@@ -132,7 +153,7 @@ describe("the party host leaving (#4753)", () => {
     expect(annHeard).toEqual([]);
   });
 
-  it("hands nothing over in the Team Lobby", async () => {
+  it("hands nothing over in a Hosted Game's Team Lobby", async () => {
     const { lobby, members } = await party(["Ann"], { teamLobby: true });
     const [ann] = members as [Member];
     lobby.host.connection.selectMode("hosted-game");
@@ -146,22 +167,49 @@ describe("the party host leaving (#4753)", () => {
     expect(annHeard).toEqual([]);
   });
 
-  it("hands nothing over while the party searches", async () => {
-    const hex = (bytes: Uint8Array): string =>
-      Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
-    const verifyTicketSig: VerifyTicketSig = (ticketId, digest, sig) =>
-      sig === `${hex(digest)}${ticketId}`;
-    const { lobby, members } = await party(["Ann"], {
-      teamLobby: true,
-      matchmaking: { roomId: "c".repeat(64), verifyTicketSig, newNonce: () => "d".repeat(64) },
-    });
+  it("hands a team mode's party over in its vote, its picks dropped, after the grace (#4812)", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+    const { lobby, members } = await voting(["Ann", "Bo"]);
+    const [ann, bo] = members as [Member, Member];
+    const build = starterBuild("Warrior/Monk");
+    ann.connection.propose([build, build, build, build]);
+    await settle();
+    const handed = handoversTo(ann);
+    const boHeard = heardBy(bo);
+
+    // Its connection gone with nothing said.
+    await lobby.room.leave();
+    await settle();
+    vi.advanceTimersByTime(HEIR_GRACE_MS);
+    await settle();
+
+    expect(boHeard).toEqual([`move ${NEW_CODE}`]);
+    expect(handed.map(({ mode, teamSize }) => [mode, teamSize])).toEqual([["team-arena", 4]]);
+    // The successor's lobby waits, as any handed over: its client opens a fresh vote.
+    vi.useRealTimers();
+    const [handover] = handed as [WireLobbyHandover];
+    const next = await openLobby({ handover: { ...handover, code: CODE } });
+    const shown = next.host.connection.getSnapshot();
+    expect([shown.phase, shown.mode, shown.teamLobby]).toEqual(["waiting", "team-arena", null]);
+  });
+
+  it("hands nothing over once a team mode's party claims seats (#4812)", async () => {
+    const { lobby, members } = await voting(["Ann"]);
     const [ann] = members as [Member];
-    lobby.host.connection.selectMode("team-arena");
-    lobby.host.connection.chooseTeam(0);
-    ann.connection.chooseTeam(1);
+    for (const who of [lobby.host, ann]) {
+      who.connection.vote(null);
+      await settle();
+    }
+    expect(ann.connection.getSnapshot().teamLobby?.stage).toBe("claim");
+    const annHeard = heardBy(ann);
+    await lobby.lobby.close();
     await settle();
-    lobby.host.connection.findMatch(null, false);
-    await settle();
+    expect(annHeard).toEqual([]);
+  });
+
+  it("hands nothing over while the party searches", async () => {
+    const { lobby, members } = await voting(["Ann"]);
+    const [ann] = members as [Member];
     for (const who of [lobby.host, ann]) {
       who.connection.vote(null);
       await settle();
