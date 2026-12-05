@@ -155,15 +155,15 @@ describe("DECK_ART (#3067)", () => {
     },
   );
 
-  it("draws no joints across a stone bridge's baked top, only its parapet (#4680)", () => {
-    if (towerDeck === undefined) throw new Error("no tower");
-    const painter = recorder();
-    DECK_ART["bridge-stone"].top(
-      painter,
-      frameOf({ ...towerDeck, look: "bridge-stone", switched: null }, []),
-    );
-    expect(painter.calls).toEqual([]);
-  });
+  it.each(["bridge-stone", "gatehouse-roof"] as const)(
+    "draws no joints over a %s's baked stone top, only its parapet (#4680)",
+    (look) => {
+      if (towerDeck === undefined) throw new Error("no tower");
+      const painter = recorder();
+      DECK_ART[look].top(painter, frameOf({ ...towerDeck, look, switched: null }, []));
+      expect(painter.calls).toEqual([]);
+    },
+  );
 
   it.each(["platform", "terrace", "bridge-log"] as const)("stands no parapet on a %s", (look) => {
     if (towerDeck === undefined) throw new Error("no tower");

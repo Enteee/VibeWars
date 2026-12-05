@@ -997,16 +997,16 @@ export const DECK_ART: Record<DeckLook, DeckArt> = {
       strokeSegments(painter, southFacingEdges(deck.footprint));
     },
   },
-  /** A gatehouse: merlons round its roof, a dark passage under it, an iron grid in it. */
+  /**
+   * A gatehouse: its baked stone roof (#4680) with merlons round it, a
+   * dark passage under it, an iron grid in it.
+   */
   "gatehouse-roof": {
     side: (painter, deck) => {
       courses(painter, deck, true);
       passage(painter, deck);
     },
     top: (painter, deck) => {
-      painter.lineStyle(deck.line, deck.palette.plank, 1);
-      strokeSegments(painter, plankLines(deck.footprint, PAVING));
-      strokeSegments(painter, plankLines(deck.footprint, PAVING, "y"));
       parapet(painter, deck, true);
     },
   },
