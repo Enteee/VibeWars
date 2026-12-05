@@ -13,6 +13,7 @@ import {
   PIXEL_8A_LANDSCAPE,
   PIXEL_8A_PORTRAIT,
   TOUCH_TARGET,
+  expectChatOneBox,
   expectFitsPhone,
 } from "./helpers/phone.js";
 
@@ -718,6 +719,47 @@ for (const [held, device] of [
       await expectInset(leave.locator(":scope > img"), leave.locator(":scope > span"));
       await leave.getByRole("button", { name: "no" }).click();
       await expect(leave.locator("button img")).toHaveCount(1);
+    });
+  });
+}
+
+// A phone upright and on its side, small and large, its pet's party
+// window open on the right (#4523): the open chat keeps left of it and
+// above or beside the HUD, never on either.
+for (const viewport of [
+  { width: 390, height: 844 },
+  { width: 360, height: 640 },
+  { width: 844, height: 390 },
+  { width: 667, height: 375 },
+  { width: 740, height: 360 },
+] as const) {
+  test.describe(`a touch phone at ${String(viewport.width)}x${String(viewport.height)} in a match with a pet (#4754)`, () => {
+    test.use({ ...PIXEL_8A_PORTRAIT, viewport });
+
+    test("the open chat is one box: its lines and its bar as wide as it, clear of the HUD and the party window", async ({
+      page,
+    }) => {
+      await phoneMatch(page, viewport, undefined, false, true);
+      // Its party window open, where a toggle keeps it.
+      const party = page.locator(".party-window");
+      if (!(await party.isVisible())) {
+        await page.locator(".party-toggle").click();
+      }
+      await expect(party).toBeVisible();
+      const chat = page.locator("#viewport > .chat");
+      await chat.locator(".chat-toggle").click();
+      await page.locator(".chat-input").fill("gg, well played, see you all in the next match");
+      await page.keyboard.press("Enter");
+      await expect(chat.locator(".chat-line")).toHaveCount(1);
+      // Sent, it closes: open again, its line and its bar on show.
+      await chat.locator(".chat-toggle").click();
+      await expect(chat).toHaveClass(/is-open/);
+      await expectChatOneBox(page, "#viewport > .chat", [
+        ".party-window",
+        ".hud-bars",
+        ".hud-skills",
+        ".weapon-sets",
+      ]);
     });
   });
 }

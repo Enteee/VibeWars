@@ -10381,6 +10381,28 @@ body:has(> .splash) #app {
     display: none;
   }
 
+  /* Open, it is one box (#4754): its usual width where that holds its
+     bar, else as wide as the bar needs, never past the screen's edge.
+     Beside the HUD, match-view only places it where that room is
+     already as wide; above the HUD, never onto a party window on the
+     right (#4523). Its bar never sticks out of it. */
+  .chat.is-open {
+    width: min(100vw - 2 * var(--chat-inset), max(18rem, 40vw));
+  }
+
+  #viewport.is-chat-above-hud > .chat.is-open {
+    width: min(
+      100vw - 2 * var(--chat-inset),
+      var(--chat-left-of-party-width, 100vw),
+      max(18rem, min(24rem, 40vw))
+    );
+  }
+
+  .chat-bar,
+  .chat-form {
+    min-width: 0;
+  }
+
   /* The tutorial's chat is its tutor speaking (#4486): closed, its fresh
      lines show over the icon all the same, and fade. */
   #viewport > .chat.tutorial-chat:not(.is-open) {
