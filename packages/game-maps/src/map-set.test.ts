@@ -1978,6 +1978,64 @@ describe("The Elite Zaishen Battle playthrough (#4683)", () => {
   });
 });
 
+describe("The Hollow Deep playthrough (#4686)", () => {
+  const deep = loadMap("hollow-deep");
+  /** `point` turned half a turn about the map's middle, its symmetry. */
+  const turned = (point: Vec2): Vec2 => ({ x: deep.width - point.x, y: deep.height - point.y });
+
+  it("gives each team the same shelf mire and glow pool: roughening had made the south-east mire 1.2 times and the east pool 1.25 times their twins", () => {
+    const areas = [...(deep.zones ?? []), ...(deep.water ?? [])];
+    const outline = (id: string): readonly Vec2[] => {
+      const found = areas.find((area) => area.id === id);
+      if (found === undefined) throw new Error(`no ${id}`);
+      return shapeVertices(found.area);
+    };
+    for (const [first, second] of [
+      ["north-west-shelf-mire", "south-east-shelf-mire"],
+      ["west-glow-pool", "east-glow-pool"],
+    ] as const) {
+      const twin = outline(second);
+      expect(outline(first), first).toHaveLength(twin.length);
+      for (const point of outline(first).map(turned)) {
+        expect(
+          twin.some((other) => near(point, other)),
+          `${first} ${String(point.x)},${String(point.y)}`,
+        ).toBe(true);
+      }
+    }
+  });
+
+  // The walk (#4686 step 2): each team, from its first spawn, onto every deck,
+  // switch and objective, with the gates open or shut.
+  const shut = { ...deep, walls: [...deep.walls, ...deep.gates.map(({ wall }) => wall)] };
+  const finders = [deep, shut].map((map) => layeredFinder(map, RADIUS));
+  const firstSpawns = [0, 1].map((team) => {
+    const spawn = deep.spawnPoints.find((point) => point.team === team);
+    if (spawn === undefined) throw new Error(`no spawn for team ${String(team)}`);
+    return spawn;
+  });
+  const places = [
+    ...deep.decks.map((deck) => {
+      const corners = shapeVertices(deck.footprint);
+      const middle = Vec.scale(corners.reduce(Vec.add), 1 / corners.length);
+      return [deck.id, middle, deck.layer] as const;
+    }),
+    ...(deep.switches ?? []).map(({ id, position, layer }) => [id, position, layer] as const),
+    ...deep.objectives.flatMap((objective) =>
+      objective.kind === "ghost-spawn"
+        ? [[`ghost spawn ${String(objective.team)}`, objective.position, objective.layer] as const]
+        : [],
+    ),
+  ];
+  it.each(places)("walks from each spawn to %s", (_, to, layer) => {
+    for (const finder of finders) {
+      for (const spawn of firstSpawns) {
+        expect(finder.find(spawn.position, spawn.layer, to, layer)).not.toBeNull();
+      }
+    }
+  });
+});
+
 describe("a ground outline's nav nodes (#3066)", () => {
   it("keeps the L-shaped test map's ground graph small", () => {
     const nodes = layeredFinder(mapDataSchema.parse(outlineTest), RADIUS).nodeCount;
