@@ -35,6 +35,8 @@ const OUT = path.join(ROOT, "out", "promo");
 // the -14.7 before it); this lands the cut half way, at -14.25. The Trailer
 // workflow measures the mp4 against that, so change both together.
 const BED_LUFS = -14.45;
+// -1.5, not -1: the AAC encode adds ~0.1 dB, and the cut must stay under -1 dBTP.
+const BED_TP = -1.5;
 const FPS = 30;
 /** The action shots in cut order (#3982). */
 const ACTIONS = ["cast", "gate", "heal", "ramp"];
@@ -523,7 +525,7 @@ function songBed(plan) {
     "-i",
     mixed,
     "-af",
-    `loudnorm=I=${String(BED_LUFS)}:TP=-1:print_format=json`,
+    `loudnorm=I=${String(BED_LUFS)}:TP=${String(BED_TP)}:print_format=json`,
     "-f",
     "null",
     "-",
@@ -544,7 +546,7 @@ function songBed(plan) {
     mixed,
     "-af",
     [
-      `loudnorm=I=${String(BED_LUFS)}:TP=-1:linear=true:measured_I=${String(m.input_i)}:measured_TP=${String(m.input_tp)}:measured_LRA=${String(m.input_lra)}:measured_thresh=${String(m.input_thresh)}:offset=${String(m.target_offset)}`,
+      `loudnorm=I=${String(BED_LUFS)}:TP=${String(BED_TP)}:linear=true:measured_I=${String(m.input_i)}:measured_TP=${String(m.input_tp)}:measured_LRA=${String(m.input_lra)}:measured_thresh=${String(m.input_thresh)}:offset=${String(m.target_offset)}`,
       "afade=t=in:d=0.5",
       `afade=t=out:st=${String(plan.length - 2)}:d=2`,
     ].join(","),
