@@ -491,8 +491,8 @@ megnyeri a Csarnokot, minden nyitott játék kiírja, ki tartja most: a
 vezetője, vagy a céhjele, ha az osztag több mint felének ugyanaz.
 
 Minden út az **Elite Zaishen Battle**-lel kezdődik, sor nélkül: az
-osztagod hat, botok által játszott Zaishen ellen (2 Monk, egy
-Elementalist és 3 másik). Egy ünnepélyes arénában zajlik (8v8,
+osztagod hat, botok által játszott Zaishen ellen (2 Szerzetes, egy
+Elementalista és 3 másik). Egy ünnepélyes arénában zajlik (8v8,
 5400x2400): lépcsőzetes lelátók északon és délen, szobrok talapzaton a
 süllyesztett küzdőtéren, és minden lelátó alatt egy pince, amelynek
 csapórácsát a túlsó lelátón lévő kar nyitja ki. Az óra akkor indul,
@@ -521,7 +521,7 @@ hátralévő részére megtartja a Csapatbuildjét és a helyeit: győzelem
 után szavazás és foglalás nélkül áll újra sorba. Aki az út közben
 kilép, felszabadítja a helyét, de a buildjét nem. A pályák között az
 osztagba érkező újonc csak a megüresedett helyeket foglalhatja el
-(**Szabad: Monk build**), és annak a helynek a buildjével játszik; a
+(**Szabad: Szerzetes build**), és annak a helynek a buildjével játszik; a
 megüresedett helyet, amelyet senki sem foglal el, bot kapja. A
 vereség újrakezdést jelent: a következő út újra szavaz. Ugyanígy, ha
 a házigazdádat egy másik osztagba követed, amelynek házigazdája nem

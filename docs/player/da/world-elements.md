@@ -11,11 +11,11 @@ Står du på et af disse områder, virker det på dig; virkningen bliver en kort
 stund efter, at du er gået ud. Fjender og allierede påvirkes på samme måde som
 dig.
 
-- **Svedet jord** sætter ild til dig (Burning). Forkullet jord med glødende
+- **Svedet jord** sætter ild til dig (Brændende). Forkullet jord med glødende
   gløder og en orange kant.
-- **Lava** brænder dig og gør dig Crippled. En mørk skorpe flækket af
+- **Lava** brænder dig og gør dig Lammet. En mørk skorpe flækket af
   flydende, glødende revner, der flakker.
-- **Giftig tåge** forgifter dig (Poison). Drivende syregrønne skyer, du kan se
+- **Giftig tåge** forgifter dig (Gift). Drivende syregrønne skyer, du kan se
   igennem. Grønt på jorden betyder altid gift.
 - **Mose** sinker dig, og hvert angreb eller hver evne, du bruger der, koster
   dig energi. Brunt mudder med vandpytter og langsomme bobler.
@@ -38,7 +38,7 @@ gør det.
 - **En spalte** sender en flammesøjle op, der brænder dig. Mellem udbruddene er
   den en ulmende stenkrave.
 - **En gaskilde** puster grøn gas ud, der forgifter dig.
-- **Stenskred** kaster sten ned, der gør dig Crippled. Nogle falder ét sted,
+- **Stenskred** kaster sten ned, der gør dig Lammet. Nogle falder ét sted,
   andre ruller langs en vej og tilbage.
 
 Hver af dem advarer dig lige før, den slår til: dens kantring svulmer op i dens

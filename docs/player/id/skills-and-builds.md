@@ -43,10 +43,10 @@ atribut yang dipakai sebuah skill membuatnya lebih kuat: angka yang tumbuh bersa
 atribut ditampilkan hijau dan tebal, pada peringkatmu saat ini termasuk
 rune dan pelindung kepala.
 
-Dalam pertarungan, peringkatmu bisa berubah untuk sementara. ![Weakness](../../../apps/web/public/icons/status/weakness.svg) **Weakness** mengurangi satu dari
+Dalam pertarungan, peringkatmu bisa berubah untuk sementara. ![Lemah](../../../apps/web/public/icons/status/weakness.svg) **Lemah** mengurangi satu dari
 masing-masing. Sebagian ![Kutukan](../../../apps/web/public/icons/skill-type/hex.svg) **kutukan** membuat atribut musuh menjadi 0, dan Master of Magic membuat
 atribut elemenmu menjadi 13: peringkat yang ditetapkan dengan cara ini mengalahkan rune maupun
-Weakness. Signet of Illusions membuat ![Mantra](../../../apps/web/public/icons/skill-type/spell.svg) **mantra-mantramu** berikutnya dari atribut lain
+Lemah. Signet of Illusions membuat ![Mantra](../../../apps/web/public/icons/skill-type/spell.svg) **mantra-mantramu** berikutnya dari atribut lain
 memakai peringkat Illusion Magic-mu. Sebagian skill menaikkan
 atributmu untuk sementara atau untuk mantra-mantramu berikutnya, seperti Glyph of Elemental
 Power dan Ritual Lord, bahkan atribut yang kamu biarkan di 0; peringkat yang ditetapkan, seperti milik Master
@@ -87,8 +87,8 @@ Skill yang bereaksi pada "the next time damage drops Health below N%"
 bereaksi pada pukulan atau pencurian nyawa apa pun yang membuatmu tetap hidup dan di bawah
 batas itu, bahkan kalau kamu sudah di bawahnya sebelum pukulan itu, dan tidak pernah pada
 Darah yang kamu korbankan atau yang hilang karena degenerasi. Perlindungan dari damage mematikan, seperti ![Judge's Intervention](../../../apps/web/public/icons/status/judges-intervention.svg) **Judge's Intervention**,
-membuang seluruh pukulan pembunuh: tanpa damage, tanpa kematian. ![Faithful Intervention](../../../apps/web/public/icons/status/faithful-intervention.svg) **Faithful Intervention**
-dan ![Illusion of Weakness](../../../apps/web/public/icons/status/illusion-of-weakness.svg) **Illusion of Weakness** tidak punya durasi: keduanya bertahan sampai damage, pelucutan
+membuang seluruh pukulan pembunuh: tanpa damage, tanpa kematian. ![Campur Tangan Setia](../../../apps/web/public/icons/status/faithful-intervention.svg) **Campur Tangan Setia**
+dan ![Ilusi Kelemahan](../../../apps/web/public/icons/status/illusion-of-weakness.svg) **Ilusi Kelemahan** tidak punya durasi: keduanya bertahan sampai damage, pelucutan
 atau kematian mengakhirinya, dan menyembuhkanmu selama berjalan.
 
 ## Perpustakaan

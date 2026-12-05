@@ -3,15 +3,15 @@
 ## Liv og energi
 
 Du starter med 480 **Liv** og 20 **Energi**, og din rustning lægger energi
-oveni: intet for en Warrior, 5 for en Ranger, en Assassin eller en Dervish,
+oveni: intet for en Kriger, 5 for en Ranger, en Snigmorder eller en Dervish,
 10 for alle andre. En stav giver 10 mere, mens du holder den. En Dervish' rustning giver også 25 Liv. Runer og moral
 ændrer begge. Evner koster energi, og den kommer langsomt tilbage af sig selv.
-![Warrior](../../../apps/web/public/icons/profession/warrior.svg) **Warriors** og ![Paragon](../../../apps/web/public/icons/profession/paragon.svg) **Paragons** får den langsomst tilbage, ![Ranger](../../../apps/web/public/icons/profession/ranger.svg) **Rangers** lidt hurtigere,
+![Kriger](../../../apps/web/public/icons/profession/warrior.svg) **Warriors** og ![Paragon](../../../apps/web/public/icons/profession/paragon.svg) **Paragons** får den langsomst tilbage, ![Ranger](../../../apps/web/public/icons/profession/ranger.svg) **Rangers** lidt hurtigere,
 alle andre hurtigst.
 
 Pilene på dine bjælker er **pips**: hver af dem er liv eller energi, der
-kommer tilbage eller drænes væk, lidt hvert sekund. ![Bleeding](../../../apps/web/public/icons/status/bleeding.svg) **Bleeding**, ![Burning](../../../apps/web/public/icons/status/burning.svg) **Burning** og
-![Poison](../../../apps/web/public/icons/status/poison.svg) **Poison** dræner liv; Regeneration og helbredende besværgelser giver liv.
+kommer tilbage eller drænes væk, lidt hvert sekund. ![Blødning](../../../apps/web/public/icons/status/bleeding.svg) **Blødning**, ![Brændende](../../../apps/web/public/icons/status/burning.svg) **Brændende** og
+![Gift](../../../apps/web/public/icons/status/poison.svg) **Gift** dræner liv; Regeneration og helbredende besværgelser giver liv.
 Er du ude af kampen i 5 sekunder, begynder dit liv at komme tilbage af
 sig selv, hurtigere jo længere du bliver ude.
 
@@ -19,7 +19,7 @@ Din Helbredsbjælke sidder til venstre for din Energibjælke, og kun dine viser 
 
 ## Adrenalin
 
-![Warrior](../../../apps/web/public/icons/profession/warrior.svg) **Warriors**, ![Paragon](../../../apps/web/public/icons/profession/paragon.svg) **Paragons** og andre har evner, der koster **adrenalin** i stedet
+![Kriger](../../../apps/web/public/icons/profession/warrior.svg) **Warriors**, ![Paragon](../../../apps/web/public/icons/profession/paragon.svg) **Paragons** og andre har evner, der koster **adrenalin** i stedet
 for energi. Hver af disse evner lades op for sig: hvert våbenslag, du
 lander, giver hver af dem et hak, og det samme gør det at tage et hårdt
 slag. Bruger du én, tømmes den, og de andre mister et hak. Er du ude af
@@ -69,20 +69,20 @@ mislykkes.
 
 **Tilstande** skader dig, indtil de løber ud eller fjernes:
 
-| Tilstand                                                                                    | Hvad den gør                                                         |
-| ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| ![Bleeding](../../../apps/web/public/icons/status/bleeding.svg) **Bleeding**                | dræner liv                                                           |
-| ![Burning](../../../apps/web/public/icons/status/burning.svg) **Burning**                   | dræner liv hurtigt                                                   |
-| ![Poison](../../../apps/web/public/icons/status/poison.svg) **Poison**                      | dræner liv                                                           |
-| ![Disease](../../../apps/web/public/icons/status/disease.svg) **Disease**                   | dræner liv og spreder sig til samme slags krop lige ved siden af dig |
-| ![Crippled](../../../apps/web/public/icons/status/crippled.svg) **Crippled**                | du bevæger dig med halv fart                                         |
-| ![Blind](../../../apps/web/public/icons/status/blind.svg) **Blind**                         | de fleste af dine angreb rammer ved siden af                         |
-| ![Weakness](../../../apps/web/public/icons/status/weakness.svg) **Weakness**                | dit våben rammer meget svagere                                       |
-| ![Cracked Armor](../../../apps/web/public/icons/status/cracked-armor.svg) **Cracked Armor** | mindre rustning                                                      |
-| ![Deep Wound](../../../apps/web/public/icons/status/deep-wound.svg) **Deep Wound**          | mindre maksimalt liv, og helbredelse virker dårligere                |
-| ![Dazed](../../../apps/web/public/icons/status/dazed.svg) **Dazed**                         | besværgelser kastes langsomt; ethvert angreb afbryder dem            |
+| Tilstand                                                                                        | Hvad den gør                                                         |
+| ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| ![Blødning](../../../apps/web/public/icons/status/bleeding.svg) **Blødning**                    | dræner liv                                                           |
+| ![Brændende](../../../apps/web/public/icons/status/burning.svg) **Brændende**                   | dræner liv hurtigt                                                   |
+| ![Gift](../../../apps/web/public/icons/status/poison.svg) **Gift**                              | dræner liv                                                           |
+| ![Sygdom](../../../apps/web/public/icons/status/disease.svg) **Sygdom**                         | dræner liv og spreder sig til samme slags krop lige ved siden af dig |
+| ![Lammet](../../../apps/web/public/icons/status/crippled.svg) **Lammet**                        | du bevæger dig med halv fart                                         |
+| ![Blind](../../../apps/web/public/icons/status/blind.svg) **Blind**                             | de fleste af dine angreb rammer ved siden af                         |
+| ![Svaghed](../../../apps/web/public/icons/status/weakness.svg) **Svaghed**                      | dit våben rammer meget svagere                                       |
+| ![Revnet rustning](../../../apps/web/public/icons/status/cracked-armor.svg) **Revnet rustning** | mindre rustning                                                      |
+| ![Dybt sår](../../../apps/web/public/icons/status/deep-wound.svg) **Dybt sår**                  | mindre maksimalt liv, og helbredelse virker dårligere                |
+| ![Omtåget](../../../apps/web/public/icons/status/dazed.svg) **Omtåget**                         | besværgelser kastes langsomt; ethvert angreb afbryder dem            |
 
-Tjenere (undtagen Kødgolemen), genfærd og ånder bløder ikke, bliver ikke forgiftet og får ikke sygdom, og ånder får ingen forbandelse og ingen tilstand undtagen **Burning**.
+Tjenere (undtagen Kødgolemen), genfærd og ånder bløder ikke, bliver ikke forgiftet og får ikke sygdom, og ånder får ingen forbandelse og ingen tilstand undtagen **Brændende**.
 
 ![Forbandelse](../../../apps/web/public/icons/skill-type/hex.svg) **Forbandelser** kastes på dig af fjender; ![Fortryllelse](../../../apps/web/public/icons/skill-type/enchantment.svg) **fortryllelser** af dig selv
 eller dine allierede. Hver fjernes af sin egen slags evne. Nogle
@@ -97,7 +97,7 @@ lige så sikkert som et træf.
 
 ## Rustning og skade
 
-![Warrior](../../../apps/web/public/icons/profession/warrior.svg) **Warriors** og ![Paragon](../../../apps/web/public/icons/profession/paragon.svg) **Paragons** bærer mest rustning; ![Ranger](../../../apps/web/public/icons/profession/ranger.svg) **Rangers**, ![Assassin](../../../apps/web/public/icons/profession/assassin.svg) **Assassins** og
+![Kriger](../../../apps/web/public/icons/profession/warrior.svg) **Warriors** og ![Paragon](../../../apps/web/public/icons/profession/paragon.svg) **Paragons** bærer mest rustning; ![Ranger](../../../apps/web/public/icons/profession/ranger.svg) **Rangers**, ![Snigmorder](../../../apps/web/public/icons/profession/assassin.svg) **Assassins** og
 ![Dervish](../../../apps/web/public/icons/profession/dervish.svg) **Dervishes** mindre; besværgere mindst. Rustning gør våben-, elementar-,
 kaos- og mørkeskade mindre. Hellig skade, skyggeskade og typeløs skade,
 livdræn og livstjæling ignorerer den. Kun våbenslag kan være kritiske.

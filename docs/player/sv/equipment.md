@@ -35,33 +35,33 @@ egna, så att byta set byter också deras moddar: maximal hälsa och energi
 följer setet i händerna. Att byta ett vapen behåller moddarna som
 fortfarande passar och säger vilka det tog bort.
 
-| Modd                      | Plats       | Passar                                                              | Effekt                                                                                                                      |
-| ------------------------- | ----------- | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| Defensive                 | Prefix      | ![Staff](../../../apps/web/public/icons/weapon/staff.svg) **Staff** | Rustning +5                                                                                                                 |
-| Hale                      | Prefix      | Staff                                                               | +30 hälsa                                                                                                                   |
-| Insightful                | Prefix      | Staff                                                               | Energi +5                                                                                                                   |
-| of Defense                | Suffix      | alla stridsvapen, Staff                                             | Rustning +5                                                                                                                 |
-| of Fortitude              | Suffix      | alla stridsvapen, Staff, Shield, Focus                              | +30 hälsa                                                                                                                   |
-| of Shelter                | Suffix      | alla stridsvapen, Staff                                             | Rustning +7 (mot fysisk skada)                                                                                              |
-| of Warding                | Suffix      | alla stridsvapen, Staff                                             | Rustning +7 (mot elementarskada)                                                                                            |
-| "Cast Out the Unclean"    | Inskription | Shield, Focus                                                       | Minskar varaktigheten av ![Disease](../../../apps/web/public/icons/status/disease.svg) **Disease** på dig med 20 %          |
-| "Fear Cuts Deeper"        | Inskription | Shield, Focus                                                       | Minskar varaktigheten av ![Bleeding](../../../apps/web/public/icons/status/bleeding.svg) **Bleeding** på dig med 20 %       |
-| "I Can See Clearly Now"   | Inskription | Shield, Focus                                                       | Minskar varaktigheten av ![Blinded](../../../apps/web/public/icons/status/blind.svg) **Blinded** på dig med 20 %            |
-| "I have the power!"       | Inskription | alla stridsvapen                                                    | Energi +5                                                                                                                   |
-| "Leaf on the Wind"        | Inskription | Shield, Focus                                                       | Rustning +10 (mot köldskada)                                                                                                |
-| "Like a Rolling Stone"    | Inskription | Shield, Focus                                                       | Rustning +10 (mot jordskada)                                                                                                |
-| "Live for Today"          | Inskription | Focus                                                               | Energi +15, energiregenerering -1                                                                                           |
-| "Not the face!"           | Inskription | Shield, Focus                                                       | Rustning +10 (mot trubbig skada)                                                                                            |
-| "Only the Strong Survive" | Inskription | Shield, Focus                                                       | Minskar varaktigheten av ![Weakness](../../../apps/web/public/icons/status/weakness.svg) **Weakness** på dig med 20 %       |
-| "Pure of Heart"           | Inskription | Shield, Focus                                                       | Minskar varaktigheten av ![Poison](../../../apps/web/public/icons/status/poison.svg) **Poison** på dig med 20 %             |
-| "Riders on the Storm"     | Inskription | Shield, Focus                                                       | Rustning +10 (mot blixtskada)                                                                                               |
-| "Seize the Day"           | Inskription | Staff, Wand                                                         | Energi +15, energiregenerering -1                                                                                           |
-| "Sleep Now in the Fire"   | Inskription | Shield, Focus                                                       | Rustning +10 (mot eldskada)                                                                                                 |
-| "Soundness of Mind"       | Inskription | Shield, Focus                                                       | Minskar varaktigheten av ![Dazed](../../../apps/web/public/icons/status/dazed.svg) **Dazed** på dig med 20 %                |
-| "Strength of Body"        | Inskription | Shield, Focus                                                       | Minskar varaktigheten av ![Deep Wound](../../../apps/web/public/icons/status/deep-wound.svg) **Deep Wound** på dig med 20 % |
-| "Swift as the Wind"       | Inskription | Shield, Focus                                                       | Minskar varaktigheten av ![Crippled](../../../apps/web/public/icons/status/crippled.svg) **Crippled** på dig med 20 %       |
-| "The Riddle of Steel"     | Inskription | Shield, Focus                                                       | Rustning +10 (mot huggskada)                                                                                                |
-| "Through Thick and Thin"  | Inskription | Shield, Focus                                                       | Rustning +10 (mot stickskada)                                                                                               |
+| Modd                      | Plats       | Passar                                                              | Effekt                                                                                                                    |
+| ------------------------- | ----------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Defensive                 | Prefix      | ![Staff](../../../apps/web/public/icons/weapon/staff.svg) **Staff** | Rustning +5                                                                                                               |
+| Hale                      | Prefix      | Staff                                                               | +30 hälsa                                                                                                                 |
+| Insightful                | Prefix      | Staff                                                               | Energi +5                                                                                                                 |
+| of Defense                | Suffix      | alla stridsvapen, Staff                                             | Rustning +5                                                                                                               |
+| of Fortitude              | Suffix      | alla stridsvapen, Staff, Shield, Focus                              | +30 hälsa                                                                                                                 |
+| of Shelter                | Suffix      | alla stridsvapen, Staff                                             | Rustning +7 (mot fysisk skada)                                                                                            |
+| of Warding                | Suffix      | alla stridsvapen, Staff                                             | Rustning +7 (mot elementarskada)                                                                                          |
+| "Cast Out the Unclean"    | Inskription | Shield, Focus                                                       | Minskar varaktigheten av ![Sjukdom](../../../apps/web/public/icons/status/disease.svg) **Sjukdom** på dig med 20 %        |
+| "Fear Cuts Deeper"        | Inskription | Shield, Focus                                                       | Minskar varaktigheten av ![Blödning](../../../apps/web/public/icons/status/bleeding.svg) **Blödning** på dig med 20 %     |
+| "I Can See Clearly Now"   | Inskription | Shield, Focus                                                       | Minskar varaktigheten av ![Blinded](../../../apps/web/public/icons/status/blind.svg) **Blinded** på dig med 20 %          |
+| "I have the power!"       | Inskription | alla stridsvapen                                                    | Energi +5                                                                                                                 |
+| "Leaf on the Wind"        | Inskription | Shield, Focus                                                       | Rustning +10 (mot köldskada)                                                                                              |
+| "Like a Rolling Stone"    | Inskription | Shield, Focus                                                       | Rustning +10 (mot jordskada)                                                                                              |
+| "Live for Today"          | Inskription | Focus                                                               | Energi +15, energiregenerering -1                                                                                         |
+| "Not the face!"           | Inskription | Shield, Focus                                                       | Rustning +10 (mot trubbig skada)                                                                                          |
+| "Only the Strong Survive" | Inskription | Shield, Focus                                                       | Minskar varaktigheten av ![Svaghet](../../../apps/web/public/icons/status/weakness.svg) **Svaghet** på dig med 20 %       |
+| "Pure of Heart"           | Inskription | Shield, Focus                                                       | Minskar varaktigheten av ![Gift](../../../apps/web/public/icons/status/poison.svg) **Gift** på dig med 20 %               |
+| "Riders on the Storm"     | Inskription | Shield, Focus                                                       | Rustning +10 (mot blixtskada)                                                                                             |
+| "Seize the Day"           | Inskription | Staff, Wand                                                         | Energi +15, energiregenerering -1                                                                                         |
+| "Sleep Now in the Fire"   | Inskription | Shield, Focus                                                       | Rustning +10 (mot eldskada)                                                                                               |
+| "Soundness of Mind"       | Inskription | Shield, Focus                                                       | Minskar varaktigheten av ![Omtöcknad](../../../apps/web/public/icons/status/dazed.svg) **Omtöcknad** på dig med 20 %      |
+| "Strength of Body"        | Inskription | Shield, Focus                                                       | Minskar varaktigheten av ![Djupt sår](../../../apps/web/public/icons/status/deep-wound.svg) **Djupt sår** på dig med 20 % |
+| "Swift as the Wind"       | Inskription | Shield, Focus                                                       | Minskar varaktigheten av ![Lamslagen](../../../apps/web/public/icons/status/crippled.svg) **Lamslagen** på dig med 20 %   |
+| "The Riddle of Steel"     | Inskription | Shield, Focus                                                       | Rustning +10 (mot huggskada)                                                                                              |
+| "Through Thick and Thin"  | Inskription | Shield, Focus                                                       | Rustning +10 (mot stickskada)                                                                                             |
 
 ### Stridsprefix vid träff
 
@@ -71,10 +71,10 @@ fortfarande passar och säger vilka det tog bort.
 | Zealous                      | alla stridsvapen         | ger 1 energi; -1 energiregenerering                             |
 | Sundering                    | alla stridsvapen         | 20 % chans till +20 % rustningsgenomträngning                   |
 | Furious                      | strid, inte bågar        | 10 % chans till dubbelt adrenalin                               |
-| Barbed, Crippling, Poisonous | strid, inte hammare      | Bleeding, Crippled, Poison som du orsakar varar 33 % längre     |
-| Cruel                        | strid, inte bågar        | Deep Wound som du orsakar varar 33 % längre                     |
-| Heavy                        | yxa, hammare, lie, spjut | Weakness som du orsakar varar 33 % längre                       |
-| Silencing                    | dolkar, spjut, bågar     | Dazed som du orsakar varar 33 % längre                          |
+| Barbed, Crippling, Poisonous | strid, inte hammare      | Blödning, Lamslagen, Gift som du orsakar varar 33 % längre      |
+| Cruel                        | strid, inte bågar        | Djupt sår som du orsakar varar 33 % längre                      |
+| Heavy                        | yxa, hammare, lie, spjut | Svaghet som du orsakar varar 33 % längre                        |
+| Silencing                    | dolkar, spjut, bågar     | Omtöcknad som du orsakar varar 33 % längre                      |
 | Ebon, Fiery, Icy, Shocking   | alla stridsvapen         | dess skada blir jord, eld, köld eller blixt                     |
 
 "Vid en träff" betyder en landad träff från en attack eller en
@@ -164,13 +164,13 @@ håller vapnen i setet du tittar på, med deras moddar.
 | ![Vitae](../../../apps/web/public/icons/rune/vitae.svg) **Vitae**                                                                                                                                                                                                                                              | +10 hälsa                                  |
 | ![Attunement](../../../apps/web/public/icons/rune/attunement.svg) **Attunement**                                                                                                                                                                                                                               | mer energi (+2)                            |
 | ![Clarity](../../../apps/web/public/icons/rune/clarity.svg) **Clarity**, ![Purity](../../../apps/web/public/icons/rune/purity.svg) **Purity**, ![Recovery](../../../apps/web/public/icons/rune/recovery.svg) **Recovery**, ![Restoration](../../../apps/web/public/icons/rune/restoration.svg) **Restoration** | två åkommor var som går över 20 % snabbare |
-| ![Absorption](../../../apps/web/public/icons/rune/absorption.svg) **Absorption** (![Warrior](../../../apps/web/public/icons/profession/warrior.svg) **Warrior**)                                                                                                                                               | mindre fysisk skada från varje träff       |
+| ![Absorption](../../../apps/web/public/icons/rune/absorption.svg) **Absorption** (![Krigare](../../../apps/web/public/icons/profession/warrior.svg) **Krigare**)                                                                                                                                               | mindre fysisk skada från varje träff       |
 
 Vitae och Attunement läggs ihop: fem Attunement-runor ger +10 energi.
 Alla andra runor räknas en gång, hur många du än bär. Förkortade åkommor
 från olika källor läggs också ihop, var och en räknad på hela
 varaktigheten och avrundad till en hel sekund: Restoration och "Fear
-Cuts Deeper" tar ner en Bleeding på 8 sekunder till 4.
+Cuts Deeper" tar ner en Blödning på 8 sekunder till 4.
 
 Editorn sparar inte två delar med samma runa, eller med runor för samma egenskap: bara den starkaste bonusen skulle räknas, medan varje hälsostraff skulle det. Peka på hälsa i editorn för att se var din kommer ifrån: bas, runor, insignier och moddar.
 

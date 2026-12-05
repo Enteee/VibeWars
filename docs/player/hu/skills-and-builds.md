@@ -6,8 +6,8 @@ főmenüben a **Szerk.** gombbal, vagy az **Új karakter** gombbal.
 
 ## Kasztok
 
-Tíz van: ![Warrior](../../../apps/web/public/icons/profession/warrior.svg) **Warrior**, ![Ranger](../../../apps/web/public/icons/profession/ranger.svg) **Ranger**, ![Monk](../../../apps/web/public/icons/profession/monk.svg) **Monk**, ![Necromancer](../../../apps/web/public/icons/profession/necromancer.svg) **Necromancer**, ![Mesmer](../../../apps/web/public/icons/profession/mesmer.svg) **Mesmer**, ![Elementalist](../../../apps/web/public/icons/profession/elementalist.svg) **Elementalist**,
-![Assassin](../../../apps/web/public/icons/profession/assassin.svg) **Assassin**, ![Ritualist](../../../apps/web/public/icons/profession/ritualist.svg) **Ritualist**, ![Paragon](../../../apps/web/public/icons/profession/paragon.svg) **Paragon** és ![Dervish](../../../apps/web/public/icons/profession/dervish.svg) **Dervish**. Az **elsődleges** kasztod az,
+Tíz van: ![Harcos](../../../apps/web/public/icons/profession/warrior.svg) **Harcos**, ![Vadőr](../../../apps/web/public/icons/profession/ranger.svg) **Vadőr**, ![Szerzetes](../../../apps/web/public/icons/profession/monk.svg) **Szerzetes**, ![Nekromanta](../../../apps/web/public/icons/profession/necromancer.svg) **Nekromanta**, ![Mesmer](../../../apps/web/public/icons/profession/mesmer.svg) **Mesmer**, ![Elementalista](../../../apps/web/public/icons/profession/elementalist.svg) **Elementalista**,
+![Orgyilkos](../../../apps/web/public/icons/profession/assassin.svg) **Orgyilkos**, ![Rituálista](../../../apps/web/public/icons/profession/ritualist.svg) **Rituálista**, ![Paragon](../../../apps/web/public/icons/profession/paragon.svg) **Paragon** és ![Dervis](../../../apps/web/public/icons/profession/dervish.svg) **Dervis**. Az **elsődleges** kasztod az,
 ami vagy: annak készségei, és annak **elsődleges tulajdonsága** (★
 jelöli), amelyet csak az elsődleges kaszt kap. A **másodlagos** kasztod
 kölcsönadja a készségeit, de az elsődleges tulajdonságát nem.
@@ -18,11 +18,11 @@ A sávon **nyolc hely** van. Egy sávra csak egy **elit** készség (arany
 keret) fér: ha felveszel egy másodikat, az lecseréli az elsőt. Nyomd meg
 egy helyen a **×** gombot, hogy kiürítsd.
 
-A ![Bűbáj](../../../apps/web/public/icons/skill-type/enchantment.svg) **villám-bűbájok** (![Dervish](../../../apps/web/public/icons/profession/dervish.svg) **Dervish**) azonnaliak: használatuk megtartja a
+A ![Bűbáj](../../../apps/web/public/icons/skill-type/enchantment.svg) **villám-bűbájok** (![Dervis](../../../apps/web/public/icons/profession/dervish.svg) **Dervis**) azonnaliak: használatuk megtartja a
 suhintásodat és a lépteidet, így az ütések közé szőheted őket. Mindegyik
 1 másodpercre kikapcsolja a többi villám-bűbájodat.
 
-Az ![Alak](../../../apps/web/public/icons/skill-type/form.svg) **alakok** (az öt Dervish Avatar: Balthazar, Dwayna, Grenth, Lyssa
+Az ![Alak](../../../apps/web/public/icons/skill-type/form.svg) **alakok** (az öt Dervis Avatar: Balthazar, Dwayna, Grenth, Lyssa
 és Melandru) több mint egy percre átváltoztatnak. Az alak nem bűbáj,
 így senki sem tudja eltávolítani, és egyszerre egy alakban lehetsz.
 Használata 45 másodpercre letiltja. Amikor egy alak véget ér, abbahagyod,
@@ -46,7 +46,7 @@ egy készség használ, erősebbé teszi a készséget: a tulajdonsággal
 növekvő számok zöld, félkövér betűvel látszanak, a jelenlegi
 szintjeiden, a rúnákat és a fejfedőt is beleértve.
 
-Harcban a szintjeid egy időre megváltozhatnak. A ![Weakness](../../../apps/web/public/icons/status/weakness.svg) **Weakness** mindegyikből
+Harcban a szintjeid egy időre megváltozhatnak. A ![Gyengeség](../../../apps/web/public/icons/status/weakness.svg) **Gyengeség** mindegyikből
 levesz egyet. Egyes ![Átok](../../../apps/web/public/icons/skill-type/hex.svg) **átkok** egy ellenség tulajdonságait 0-ra állítják, a
 Master of Magic pedig az elemi tulajdonságaidat 13-ra: az így beállított
 szint felülírja a rúnákat és a Weaknesst is. A Signet of Illusions
@@ -82,11 +82,11 @@ eltávolítása így is megadja az Energiát.
 
 ## Kutak és glifák
 
-A ![Necromancer](../../../apps/web/public/icons/profession/necromancer.svg) **Necromancer** ![Kút](../../../apps/web/public/icons/skill-type/well.svg) **kútjai** a legközelebbi holttestet használják ki. Ha
+A ![Nekromanta](../../../apps/web/public/icons/profession/necromancer.svg) **Nekromanta** ![Kút](../../../apps/web/public/icons/skill-type/well.svg) **kútjai** a legközelebbi holttestet használják ki. Ha
 nincs a közelben, a kút helyette az Életerőd 66%-át áldozza fel, és ott
 jelenik meg, ahol állsz.
 
-Az ![Elementalist](../../../apps/web/public/icons/profession/elementalist.svg) **Elementalist** ![Glifa](../../../apps/web/public/icons/skill-type/glyph.svg) **glifái** megváltoztatják a következő ![Varázslat](../../../apps/web/public/icons/skill-type/spell.svg) **varázslatodat**:
+Az ![Elementalista](../../../apps/web/public/icons/profession/elementalist.svg) **Elementalista** ![Glifa](../../../apps/web/public/icons/skill-type/glyph.svg) **glifái** megváltoztatják a következő ![Varázslat](../../../apps/web/public/icons/skill-type/spell.svg) **varázslatodat**:
 nem lehet megszakítani, azonnal megy, azonnal újratöltődik, vagy
 kevesebbe kerül. Egy új glifa lecseréli azt, amelyik nálad volt.
 
@@ -98,7 +98,7 @@ hagy, és a vonal alatt, akkor is, ha már a találat előtt is alatta
 voltál, és soha nem arra az életerőre, amelyet feláldozol, vagy amelyet
 degeneráció miatt veszítesz el. A halálos sebzés elleni védelem, mint a
 ![Judge's Intervention](../../../apps/web/public/icons/status/judges-intervention.svg) **Judge's Intervention**, az egész halálos ütést elnyeli: nincs sebzés,
-nincs halál. A ![Faithful Intervention](../../../apps/web/public/icons/status/faithful-intervention.svg) **Faithful Intervention** és az ![Illusion of Weakness](../../../apps/web/public/icons/status/illusion-of-weakness.svg) **Illusion of Weakness** nem
+nincs halál. A ![Hűséges közbelépés](../../../apps/web/public/icons/status/faithful-intervention.svg) **Hűséges közbelépés** és az ![A gyengeség illúziója](../../../apps/web/public/icons/status/illusion-of-weakness.svg) **A gyengeség illúziója** nem
 rendelkezik időtartammal: addig tartanak, amíg sebzés, eltávolítás vagy
 halál véget nem vet nekik, és közben gyógyítanak.
 
@@ -130,7 +130,7 @@ tiédnek számolja.
 
 ## Tárgyvarázslatok
 
-A ![Ritualist](../../../apps/web/public/icons/profession/ritualist.svg) **Ritualist** ![Tárgyvarázslat](../../../apps/web/public/icons/skill-type/item-spell.svg) **tárgyvarázslatai** egy szellem **hamvait** adják a
+A ![Rituálista](../../../apps/web/public/icons/profession/ritualist.svg) **Rituálista** ![Tárgyvarázslat](../../../apps/web/public/icons/skill-type/item-spell.svg) **tárgyvarázslatai** egy szellem **hamvait** adják a
 kezedbe: bónusz, amíg tartod őket, és egy **ejtési hatás**, amikor
 leesnek. Akkor esnek le, amikor lejárnak, amikor meghalsz, amikor
 megnyomod az Életerő-sávod fölötti **Hamvak le** gombot, egy másik
