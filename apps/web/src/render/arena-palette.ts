@@ -763,6 +763,20 @@ export const ACT_TONES: Record<AscentAct, Pick<BiomeTones, "ground" | "rock">> =
   heavenly: { ground: 0xe8dfc8, rock: 0xb9ad92 },
 };
 
+/**
+ * The stone of an act's decks (#4799): its rock 30 %
+ * toward white, so they are of the act and lighter than its floor. Only
+ * decks take it; the act's other stone, treads too, stays the biome's.
+ * Heavenly's is its rock 5 % darker (#4801): a pale stone that in game
+ * reads lighter than what it stands on; its bake differs from heavenly's
+ * pale floor bake by at least 0.07, the lip carrying the height.
+ */
+export const ACT_DECK_STONE: Record<AscentAct, number> = {
+  volcanic: 0x807b79,
+  underworld: 0x747b80,
+  heavenly: 0xb0a58a,
+};
+
 /** What each colour of the arena is made of. */
 const PALETTE_MATERIAL: Record<keyof ArenaPalette, Material> = {
   floor: "ground",
