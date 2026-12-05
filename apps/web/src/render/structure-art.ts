@@ -922,14 +922,12 @@ export const DECK_ART: Record<DeckLook, DeckArt> = {
       strokeSegments(painter, southFacingEdges(deck.footprint));
     },
   },
-  /** Paved stone on piers, with a low parapet. */
+  /** Paved stone on piers (its baked top, #4680), with a low parapet. */
   "bridge-stone": {
     side: (painter, deck) => {
       piers(painter, deck);
     },
     top: (painter, deck) => {
-      painter.lineStyle(deck.line, deck.palette.plank, 1);
-      strokeSegments(painter, acrossLong(deck.footprint, PAVING));
       parapet(painter, deck, false);
     },
   },
