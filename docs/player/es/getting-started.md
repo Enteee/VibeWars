@@ -177,10 +177,14 @@ Los asientos muestran a los jugadores y sus profesiones; el nombre de un
 personaje se ve en la partida.
 
 En **Arena por equipos** (2, 4 u 8 por bando, según el **Tamaño del equipo**
-del anfitrión), **Ascenso de los Héroes** y **GvG** (8 por bando), tu sala es
-un bando, tu grupo, y no hay Empezar ni número de bots: el anfitrión pulsa
-**Buscar partida**. Primero viene la Sala de equipo, solo con builds de equipo
-de ese tamaño exacto; cada asiento que nadie reclama es un bot. Luego el grupo
+del anfitrión, también en la barra de título de la Sala de equipo mientras el
+grupo vota), **Ascenso de los Héroes** y **GvG** (8 por bando), tu sala es
+un bando, tu grupo, y no hay Empezar, número de bots ni **Buscar partida**: la
+Sala de equipo se abre en cuanto el anfitrión abre el modo, para cada jugador
+del grupo, solo con builds de equipo de ese tamaño exacto; cada asiento que
+nadie reclama es un bot. **Atrás** mientras se vota sale de la sala hacia el
+**Creador de personajes**. La búsqueda empieza sola en cuanto se elige la build
+y cada jugador ha tomado un asiento: el grupo
 entra en la cola, y el mismo anillo que gira a la izquierda de **Ayuda** lo
 indica: su ventana nombra la cola (**Arena por equipos 2v2**, **Ascenso de los
 Héroes · ronda 3**, **Gremio contra gremio**) con el tiempo esperado, y en
@@ -188,7 +192,8 @@ Arena por equipos cuántos equipos buscan, incluido el tuyo: `2 equipos
 buscando`. Ahí solo el anfitrión tiene **Salir de la cola**. Si se cierra la
 pestaña del anfitrión, el grupo sale de la cola al instante. Cuando aparece
 otro equipo en cola del mismo modo, jugáis contra él en uno de los mapas del
-modo, cada bando con sus builds, y luego volvéis a tu sala. El anfitrión puede salir desde la ventana del anillo en cualquier momento; un invitado que se va saca
+modo, cada bando con sus builds, y luego volvéis a tu sala. El anfitrión puede salir desde la ventana del anillo en cualquier momento, y
+el grupo vuelve a la votación de su Sala de equipo; un invitado que se va saca
 de la cola a todo el grupo. Mientras no llega otro equipo, la ventana del anillo
 cuenta 30 s hasta un **calentamiento**, en su botón **Empezar calentamiento ya**: una partida en tu propia sala
 contra un equipo predefinido de bots al azar. No cuenta para nada, ni puntuación

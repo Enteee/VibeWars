@@ -1617,9 +1617,6 @@ export default {
   "tutorial.front.end": "Nu kender du det grundlæggende. Vi ses derude!",
   "tutorial.front.menu": "Til menuen",
   "tutorial.menu.arena.farewell": "Du står i køen. Held og lykke.",
-  "tutorial.menu.arena.find":
-    "Tryk Find kamp for at tilmelde dig. Din gruppe er den ene side: en holdkammerat, der kommer ind via dit invitationslink, tager en plads, og bots spiller resten.",
-  "tutorial.menu.arena.findDone": "Find kamp",
   "tutorial.menu.arena.open": "Åbn Holdarena, og tag dit nybyggede hold med i kamp.",
   "tutorial.menu.arena.openDone": "Åbn Holdarena",
   "tutorial.menu.arena.queue":

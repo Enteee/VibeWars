@@ -353,11 +353,12 @@ koko, ota ketään lisää. 1v1 luettelee kaikki hahmosi, tiimien jäsenet
 tiiminsä nimellä merkittyinä ja aktiivisen hahmosi merkittynä: napsauta
 yhtä pelataksesi sillä.
 Tiimisi **Poistu** vie sinut pois tiimistä poistumatta aulasta.
-Jonossa oleva ryhmä ([Etsi ottelu](getting-started.md#isännöi-ottelu-tai-liity-siihen)
-Tiimiareenassa, Sankarien nousussa tai GvG:ssä) saa tiimiaulan vain
-omalle puolelleen, pelitilan tiimin kokoisena (Tiimiareenan valittu koko,
-muissa 8) riippumatta siitä, montako ryhmässä on; botit pelaavat paikat,
-joita kukaan ei lunasta.
+Ryhmä Tiimiareenassa, Sankarien nousussa tai GvG:ssä ([Isännöi ottelu tai
+liity siihen](getting-started.md#isännöi-ottelu-tai-liity-siihen)) saa
+tiimiaulan vain omalle puolelleen, pelitilan tiimin kokoisena (Tiimiareenan
+valittu koko, muissa 8) riippumatta siitä, montako ryhmässä on, heti kun sen
+isäntä avaa pelitilan; botit pelaavat paikat, joita kukaan ei lunasta, ja
+ryhmä laitetaan jonoon, kun aula päättyy.
 Kun ryhmä on jonossa, voit selata muita pelitiloja: ryhmä säilyttää
 pelitilansa ja kokonsa, kunnes se poistuu jonosta.
 Tiimiareenassa ja GvG:ssä ryhmä, joka on odottanut 30 s, pelaa lämmittelyjä

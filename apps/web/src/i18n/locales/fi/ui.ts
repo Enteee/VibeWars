@@ -1639,9 +1639,6 @@ export default {
   "tutorial.front.end": "Nyt osaat perusteet. Nähdään siellä!",
   "tutorial.front.menu": "Takaisin valikkoon",
   "tutorial.menu.arena.farewell": "Olet jonossa. Onnea matkaan.",
-  "tutorial.menu.arena.find":
-    "Ilmoittaudu painamalla Etsi ottelu. Porukkasi on yksi puoli: kutsulinkilläsi liittyvä tiimikaveri ottaa paikan, ja botit pelaavat loput.",
-  "tutorial.menu.arena.findDone": "Etsi ottelu",
   "tutorial.menu.arena.open": "Avaa Tiimiareena ja vie juuri rakentamasi tiimi taisteluun.",
   "tutorial.menu.arena.openDone": "Avaa Tiimiareena",
   "tutorial.menu.arena.queue":

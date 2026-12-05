@@ -169,17 +169,21 @@ einen Platz, um einen seiner Charaktere zu nehmen. Jeder Schritt wartet, bis all
 ihn erledigt haben.
 Die Plätze zeigen die Spieler und ihre Klassen; der Name eines Charakters erscheint im Match.
 
-In der **Teamarena** (2, 4 oder 8 pro Seite, die **Teamgröße** des Hosts), im **Aufstieg
+In der **Teamarena** (2, 4 oder 8 pro Seite, die **Teamgröße** des Hosts, während die Gruppe
+abstimmt auch in der Titelleiste der Team-Lobby), im **Aufstieg
 der Helden** und in **GvG** (8 pro Seite) ist deine Lobby eine Seite, deine Gruppe, und es
-gibt keinen Start und keine Bot-Anzahl: Der Host drückt **Match suchen**. Zuerst kommt die
-Team-Lobby, nur mit Team-Builds genau dieser Größe; jeder Platz, den niemand nimmt, ist ein
-Bot. Dann kommt die Gruppe in die Warteschlange, und derselbe Ring links von **Hilfe** zeigt
+gibt keinen Start, keine Bot-Anzahl und kein **Match suchen**: Die Team-Lobby öffnet sich in
+dem Moment, in dem der Host den Modus öffnet, für jeden Spieler der Gruppe, nur mit Team-Builds
+genau dieser Größe; jeder Platz, den niemand nimmt, ist ein Bot. **Zurück** während der
+Abstimmung verlässt die Lobby zum **Charakter-Editor**. Die Suche startet von selbst, sobald
+der Build gewählt ist und jeder Spieler einen Platz genommen hat: Die Gruppe kommt in die Warteschlange, und derselbe Ring links von **Hilfe** zeigt
 sie an: Sein Fenster nennt die Warteschlange (**Teamarena 2v2**, **Aufstieg der Helden ·
 Runde 3**, **Gilde gegen Gilde**) mit der Wartezeit und in der Teamarena, wie viele Teams
 suchen, deines eingeschlossen: `2 Teams suchen`. Nur der Host hat dort **Abmelden**. Schließt
 der Host den Tab, ist die Gruppe sofort aus der Warteschlange. Taucht ein anderes wartendes
 Team desselben Modus auf, spielt ihr auf einer der Karten des Modus gegeneinander, jede Seite
-mit ihren eigenen Builds, und kommt danach in eure Lobby zurück. Der Host kann die Warteschlange jederzeit im Fenster des Rings verlassen; ein Gast, der geht, nimmt die ganze Gruppe aus der
+mit ihren eigenen Builds, und kommt danach in eure Lobby zurück. Der Host kann die Warteschlange jederzeit im Fenster des Rings verlassen,
+und die Gruppe ist zurück in der Abstimmung ihrer Team-Lobby; ein Gast, der geht, nimmt die ganze Gruppe aus der
 Warteschlange. Solange kein anderes Team kommt, zählt das Fenster des Rings 30 s
 bis zum **Aufwärmen** herunter, angezeigt auf seinem Knopf **Aufwärmen jetzt starten**:
 ein Match in deiner eigenen Lobby gegen ein zufälliges

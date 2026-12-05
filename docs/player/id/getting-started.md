@@ -172,12 +172,16 @@ salah satunya, atau pilih kartu **Acak**, lalu klik sebuah kursi untuk mengambil
 karakternya. Setiap langkah menunggu sampai semua pemain melakukannya. Kursi menampilkan
 pemain dan profesi mereka; nama karakter tampil di dalam laga.
 
-Di **Arena Tim** (2, 4 atau 8 per sisi, sesuai **Ukuran tim** host),
+Di **Arena Tim** (2, 4 atau 8 per sisi, sesuai **Ukuran tim** host, juga di
+bilah judul Lobi Tim selama party memilih),
 **Pendakian Pahlawan** dan **GvG** (8 per sisi)
-lobimu adalah satu sisi, party-mu, dan tidak ada tombol Mulai atau jumlah bot:
-host menekan **Cari lawan**. Lobi Tim datang lebih dulu, hanya dengan
-Build Tim yang ukurannya persis itu; setiap kursi yang tidak diklaim siapa pun menjadi bot.
-Lalu party dimasukkan ke antrean, dan cincin berputar yang sama di kiri **Info**
+lobimu adalah satu sisi, party-mu, dan tidak ada tombol Mulai, jumlah bot atau
+**Cari lawan**: Lobi Tim terbuka begitu host membuka mode itu, untuk setiap
+pemain di party, hanya dengan Build Tim yang ukurannya persis itu; setiap kursi
+yang tidak diklaim siapa pun menjadi bot. **Kembali** selama pemilihan meninggalkan
+lobi menuju **Pembuat Karakter**. Pencarian mulai dengan sendirinya begitu build
+dipilih dan setiap pemain sudah mengambil kursi:
+party dimasukkan ke antrean, dan cincin berputar yang sama di kiri **Info**
 menunjukkannya: jendelanya menyebut nama antrean (**Arena Tim 2v2**, **Pendakian
 Pahlawan · ronde 3**, **Guild vs Guild**) beserta waktu tunggu, dan di
 Arena Tim berapa tim yang sedang mencari, termasuk timmu: `2 tim
@@ -185,7 +189,8 @@ mencari`. Hanya host yang punya **Keluar Antrean** di sana. Menutup tab
 host langsung mengeluarkan party dari antrean. Saat ada tim lain
 dari mode yang sama di antrean, kalian melawan mereka di salah satu peta
 mode itu, masing-masing sisi dengan build-nya sendiri, lalu kembali ke lobi
-sesudahnya. Host bisa keluar dari jendela cincin kapan saja; tamu yang keluar membawa seluruh
+sesudahnya. Host bisa keluar dari jendela cincin kapan saja, dan
+party kembali ke pemilihan di Lobi Tim-nya; tamu yang keluar membawa seluruh
 party keluar dari antrean. Selama belum ada tim lain yang datang, jendela
 cincin menghitung mundur 30 detik menuju **pemanasan** di tombolnya, **Mulai pemanasan sekarang**: laga di
 lobimu sendiri melawan tim bot preset acak. Pemanasan tidak dihitung sama

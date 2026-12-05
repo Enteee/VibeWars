@@ -56,8 +56,29 @@ export async function openRail(page: Page, label: RailLabel): Promise<void> {
     .locator(".mode-rail")
     .getByRole("button", { name: label, exact: true, includeHidden: true });
   await entry.click();
-  await expect(entry).toHaveAttribute("aria-pressed", "true");
+  // A team mode's host is in its party's vote at once (#4812): the Team
+  // Lobby takes the screen, rail and all.
+  await expect
+    .poll(() =>
+      page.evaluate(
+        (name) =>
+          document.querySelector(".team-lobby-stage") !== null ||
+          document
+            .querySelector(`.mode-rail .mode-rail-entry[aria-label="${name}"]`)
+            ?.getAttribute("aria-pressed") === "true",
+        label,
+      ),
+    )
+    .toBe(true);
   await railSettled(page);
+}
+
+/** Back out of a team mode's vote (#4812): on Character Builder, rail and all. */
+export async function leaveVote(page: Page): Promise<void> {
+  const stage = page.locator(".team-lobby-stage");
+  await expect(stage).toHaveText("Choose a team build");
+  await page.locator(".topbar-back-button").click();
+  await expect(stage).toHaveCount(0);
 }
 
 /** The card of the character `name`, newest first should two share it. */

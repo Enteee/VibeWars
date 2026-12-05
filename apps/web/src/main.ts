@@ -3154,8 +3154,8 @@ async function main(): Promise<void> {
         },
         onLeaveQueue: leaveAnyQueue,
         onTeamSize: (size) => {
-          saveTeamSize("team-arena", size);
           lobby?.selectTeamSize(size);
+          menuQuest?.event({ kind: "team-size", size });
         },
       });
     }

@@ -1629,9 +1629,6 @@ export default {
   "tutorial.front.end": "Most már tudod az alapokat. Odakint találkozunk!",
   "tutorial.front.menu": "Vissza a menübe",
   "tutorial.menu.arena.farewell": "Sorban állsz. Sok sikert!",
-  "tutorial.menu.arena.find":
-    "Nyomd meg a Meccskeresés gombot a jelentkezéshez. A csapatod az egyik oldal: a meghívólinkeden csatlakozó társ elfoglal egy helyet, a többit botok játsszák.",
-  "tutorial.menu.arena.findDone": "Meccskeresés",
   "tutorial.menu.arena.open":
     "Nyisd meg a Csapatarénát, és vidd harcba az imént épített csapatodat.",
   "tutorial.menu.arena.openDone": "Nyisd meg a Csapatarénát",

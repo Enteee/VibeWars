@@ -175,11 +175,15 @@ dan op een stoel om een van de personages te nemen. Elke stap wacht tot
 elke speler hem gedaan heeft. Stoelen tonen de spelers en
 hun klassen; de naam van een personage staat in de match.
 
-Op **Team Arena** (2, 4 of 8 per kant, de **Teamgrootte** van de host),
+Op **Team Arena** (2, 4 of 8 per kant, de **Teamgrootte** van de host, ook in
+de titelbalk van de Teamlobby zolang de groep stemt),
 **Heroes' Ascent** en **GvG** (8 per kant) is je lobby één kant, je groep, en
-is er geen start- of botaantal: de host drukt op **Match zoeken**. De Teamlobby
-komt eerst, met alleen Teambuilds van precies die grootte; elke stoel die
-niemand claimt, is een bot. Dan staat de groep in de wachtrij, en dezelfde
+is er geen start, botaantal of **Match zoeken**: de Teamlobby opent zodra de
+host de modus opent, voor elke speler in de groep, met alleen Teambuilds van
+precies die grootte; elke stoel die niemand claimt, is een bot. **Terug**
+tijdens de stemming verlaat de lobby naar de **Personagebouwer**. Het zoeken
+begint vanzelf zodra de build gekozen is en elke speler een stoel heeft
+genomen: de groep staat in de wachtrij, en dezelfde
 draaiende ring links van **Help** toont dat: het venster noemt de wachtrij
 (**Team Arena 2v2**, **Heroes' Ascent · ronde 3**, **Guild vs Guild**) met de
 gewachte tijd, en in Team Arena hoeveel teams er zoeken, het jouwe meegeteld:
@@ -187,7 +191,8 @@ gewachte tijd, en in Team Arena hoeveel teams er zoeken, het jouwe meegeteld:
 tabblad, dan gaat de groep meteen uit de wachtrij. Als er een ander team van
 dezelfde modus in de wachtrij opduikt, speel je tegen hen op een van de maps
 van de modus, elke kant met zijn eigen builds, en kom je daarna terug in je
-lobby. De host kan op elk moment de wachtrij verlaten via het venster van de ring; een gast die
+lobby. De host kan op elk moment de wachtrij verlaten via het venster van de ring,
+en de groep is terug bij de stemming in zijn Teamlobby; een gast die
 vertrekt, haalt de hele groep eruit. Zolang er geen ander team komt, telt
 het venster van de ring 30 s af naar een **opwarmpotje**, op zijn knop **Nu opwarmen**: een match in
 je eigen lobby tegen een willekeurig kant-en-klaar team van bots. Het telt

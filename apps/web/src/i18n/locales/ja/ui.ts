@@ -1552,9 +1552,6 @@ export default {
   "tutorial.front.end": "これで基本は身についた。戦場で会おう!",
   "tutorial.front.menu": "メニューへ戻る",
   "tutorial.menu.arena.farewell": "キューに入った。健闘を祈る。",
-  "tutorial.menu.arena.find":
-    "マッチを探すを押してエントリーしよう。パーティーが片方の陣営になる。招待リンクで参加した仲間が席に着き、残りはボットが戦う。",
-  "tutorial.menu.arena.findDone": "マッチを探す",
   "tutorial.menu.arena.open": "チームアリーナを開いて、組んだばかりのチームで戦いに出よう。",
   "tutorial.menu.arena.openDone": "チームアリーナを開く",
   "tutorial.menu.arena.queue":

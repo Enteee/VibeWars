@@ -1534,9 +1534,6 @@ export default {
   "tutorial.front.end": "Giờ bạn đã nắm được cơ bản. Hẹn gặp ngoài kia!",
   "tutorial.front.menu": "Về menu",
   "tutorial.menu.arena.farewell": "Bạn đã vào hàng chờ. Chúc may mắn.",
-  "tutorial.menu.arena.find":
-    "Bấm Tìm trận để đăng ký. Nhóm của bạn là một phe: đồng đội vào qua liên kết mời của bạn sẽ nhận một chỗ, còn lại do bot chơi.",
-  "tutorial.menu.arena.findDone": "Tìm trận",
   "tutorial.menu.arena.open": "Mở Đấu trường đội và đưa đội bạn vừa xây vào trận.",
   "tutorial.menu.arena.openDone": "Mở Đấu trường đội",
   "tutorial.menu.arena.queue":

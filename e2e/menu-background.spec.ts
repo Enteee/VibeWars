@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { openRail } from "./helpers/menu.js";
+import { leaveVote, openRail } from "./helpers/menu.js";
 import { hostLobby, setTeamSize, startSoloMatch } from "./helpers/peers.js";
 
 test.describe("the live menu background (#3119)", () => {
@@ -47,6 +47,9 @@ test.describe("the live menu background (#3119)", () => {
       await openRail(page, screen);
       await expect(background).toHaveAttribute("data-fight", fight ?? "");
       await expect(background).toHaveAttribute("data-map", "ember-pits");
+      if (screen === "Team Arena") {
+        await leaveVote(page);
+      }
     }
 
     await openRail(page, "Hosted Game");

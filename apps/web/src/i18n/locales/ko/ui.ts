@@ -1534,9 +1534,6 @@ export default {
   "tutorial.front.end": "이제 기본은 다 알았어. 전장에서 만나요!",
   "tutorial.front.menu": "메뉴로",
   "tutorial.menu.arena.farewell": "대기열에 들어갔습니다. 행운을 빌어요.",
-  "tutorial.menu.arena.find":
-    "매치 찾기를 눌러 참가 신청하세요. 파티가 한쪽 편입니다. 초대 링크로 들어온 팀원이 자리를 맡고, 나머지는 봇이 합니다.",
-  "tutorial.menu.arena.findDone": "매치 찾기",
   "tutorial.menu.arena.open": "팀 아레나를 열고, 방금 만든 팀을 전투에 데려가세요.",
   "tutorial.menu.arena.openDone": "팀 아레나 열기",
   "tutorial.menu.arena.queue":

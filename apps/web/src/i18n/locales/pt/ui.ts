@@ -1703,9 +1703,6 @@ export default {
   "tutorial.front.end": "Já sabes o básico. Até lá fora!",
   "tutorial.front.menu": "Voltar ao menu",
   "tutorial.menu.arena.farewell": "Você está na fila. Boa sorte.",
-  "tutorial.menu.arena.find":
-    "Aperte Buscar partida para se inscrever. Seu grupo é um lado: um colega que entrar pelo seu link de convite ocupa um lugar, e bots jogam o resto.",
-  "tutorial.menu.arena.findDone": "Buscar partida",
   "tutorial.menu.arena.open":
     "Abra a Arena de Equipes e leve para a luta a equipe que você acabou de montar.",
   "tutorial.menu.arena.openDone": "Abra a Arena de Equipes",

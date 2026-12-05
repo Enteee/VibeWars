@@ -9,11 +9,10 @@ import { hudCorner, hudMenuRow } from "./helpers/hud-menu.js";
 import { joinFriend, lobbyWindow, openRail, shutLobbyWindow } from "./helpers/menu.js";
 import {
   copyInvite,
-  expectTeamSize,
   openPeers,
   openToFriends,
   proposeTeam,
-  setTeamSize,
+  setVoteTeamSize,
 } from "./helpers/peers.js";
 import { namePlayer, ownPlayerKey } from "./helpers/player.js";
 
@@ -89,10 +88,13 @@ async function formParty(
   await guest.goto(url);
   await namePlayer(guest, guestName);
   await joinFriend(guest, invite);
-  // One side only: no second team, no bots to add, no Start.
-  await expect(guest.locator(".lobby-panel")).toContainText(hostName);
-  await expect(host.getByRole("button", { name: "start match" })).toHaveCount(0);
-  await expect(guest.locator(".lobby-panel")).toContainText("The host starts matchmaking");
+  // The party is the side from the start (#4812): both are in its vote,
+  // with no Find a match, no second team and no Start.
+  for (const page of [host, guest]) {
+    await expect(page.locator(".team-lobby-stage")).toHaveText("Choose a team build");
+    await expect(page.getByRole("button", { name: "Find a match", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "start match" })).toHaveCount(0);
+  }
 }
 
 /** `leader` proposes the saved `team`, and both vote for it, which readies them (#2872). */
@@ -140,7 +142,6 @@ async function runTeamLobby(
   vote: () => Promise<void> = () => votePreset(host, guest),
   seats = 4,
 ): Promise<void> {
-  await press(host, host.getByRole("button", { name: "Find a match" }));
   for (const page of [host, guest]) {
     await expect(page.locator(".team-lobby-stage")).toHaveText("Choose a team build");
   }
@@ -364,8 +365,8 @@ async function warmUp(ann: Page, bea: Page): Promise<void> {
   await expect(ann.locator(".toast")).toHaveText("Saved");
   await formParty([ann, bea], ["Ann", "Bea"]);
   await ann.bringToFront();
-  await setTeamSize(ann, 2);
-  await expectTeamSize(bea, 2, { locked: true });
+  await setVoteTeamSize(ann, 2);
+  await expect(bea.locator(".team-lobby-size")).toBeHidden();
   await runTeamLobby([ann, bea], () => voteTeam(ann, bea, "Duo"), 2);
   await press(ann, ann.locator("#topbar .topbar-queue"));
   await press(
@@ -423,6 +424,8 @@ test("#3899: over a warmup, ☰'s Leave Queue leaves the queue, and the party is
         "error",
       );
       await expectLanded(page);
+      // Out of the queue, the party is back in its vote (#4812).
+      await expect(page.locator(".team-lobby-stage")).toHaveText("Choose a team build");
     }
   } finally {
     await context.close();
@@ -498,10 +501,10 @@ test("#2107: a Team Arena leader picks 2v2, and the party queues for Team Arena 
 
   try {
     await formParty([ann, bea], ["Ann", "Bea"]);
-    // The leader's size is the party's; a member's is locked to it.
+    // The leader sets the size in the vote (#4812); a member has no stepper.
     await ann.bringToFront();
-    await setTeamSize(ann, 2);
-    await expectTeamSize(bea, 2, { locked: true });
+    await setVoteTeamSize(ann, 2);
+    await expect(bea.locator(".team-lobby-size")).toBeHidden();
     await runTeamLobby([ann, bea], undefined, 2);
     await ann.locator("#topbar .topbar-queue").click();
     await expect(ann.locator("#topbar .queue-window")).toContainText("Team Arena 2v2");
@@ -626,7 +629,7 @@ test("#3815: a Team Arena party that wins queues again with the same team, with 
     ] as const) {
       await formParty(party, names);
       await party[0].bringToFront();
-      await setTeamSize(party[0], 2);
+      await setVoteTeamSize(party[0], 2);
       await runTeamLobby(party, undefined, 2);
     }
     // Ann's party warms up while Cid's votes: its bar is the warmup's
@@ -648,9 +651,8 @@ test("#3815: a Team Arena party that wins queues again with the same team, with 
       );
     }
 
-    // Cid's party picks its team again; Ann's queues on its own, past
-    // the result's 20 s, with no Team Lobby, and meets it.
-    await press(cid, cid.getByRole("button", { name: "Find a match" }));
+    // Cid's party is back in its vote by itself (#4812); Ann's queues on
+    // its own, past the result's 20 s, with no Team Lobby, and meets it.
     for (const page of [cid, dot]) {
       await expect(page.locator(".team-lobby-stage")).toHaveText("Choose a team build");
     }
@@ -671,4 +673,26 @@ test("#3815: a Team Arena party that wins queues again with the same team, with 
   } finally {
     await context.close();
   }
+});
+
+test("#4812: Back in the vote leaves for Character Builder, where nothing queues; Team Arena opens a fresh vote", async ({
+  page,
+}) => {
+  await page.goto("./");
+  await namePlayer(page, "Ann");
+  await openRail(page, "Team Arena");
+  const stage = page.locator(".team-lobby-stage");
+  await expect(stage).toHaveText("Choose a team build");
+  await expect(page.locator(".topbar-back-button")).toHaveAccessibleName("Leave");
+  await page.locator(".topbar-back-button").click();
+  const characters = page
+    .locator(".mode-rail")
+    .getByRole("button", { name: "Character Builder", exact: true, includeHidden: true });
+  await expect(characters).toHaveAttribute("aria-pressed", "true");
+  // No find-match was sent there: no vote, and no queue, comes after.
+  await page.waitForTimeout(2_000);
+  await expect(stage).toHaveCount(0);
+  await expect(page.locator("#topbar .topbar-queue")).toBeHidden();
+  await openRail(page, "Team Arena");
+  await expect(stage).toHaveText("Choose a team build");
 });

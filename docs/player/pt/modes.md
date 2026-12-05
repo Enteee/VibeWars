@@ -335,11 +335,13 @@ aceita mais ninguém. Um 1v1 lista todos os seus personagens, com os
 membros de equipe marcados com sua equipe e o seu ativo destacado: clique
 em um para jogar com ele.
 **Sair** da sua equipe tira você dela sem sair da sala.
-Um grupo na fila ([Buscar partida](getting-started.md#hospedar-ou-entrar-em-uma-partida)
-em Arena de Equipes, Ascensão dos Heróis ou GvG) recebe uma Sala de Equipe
-só do próprio lado, do tamanho da equipe do modo (o tamanho escolhido na
-Arena de Equipes, 8 nos outros), não importa quantos estejam no grupo; os
-bots jogam nos assentos que ninguém pegar.
+Um grupo em Arena de Equipes, Ascensão dos Heróis ou GvG ([Hospedar ou
+entrar em uma partida](getting-started.md#hospedar-ou-entrar-em-uma-partida))
+recebe uma Sala de Equipe só do próprio lado, do tamanho da equipe do modo
+(o tamanho escolhido na Arena de Equipes, 8 nos outros), não importa
+quantos estejam no grupo, no momento em que o host dele abre o modo; os
+bots jogam nos assentos que ninguém pegar, e o grupo entra na fila quando
+ela termina.
 Enquanto está na fila, você pode ver os outros modos: o grupo mantém o
 modo e o tamanho até sair da fila. Em Arena de Equipes e GvG, um grupo
 que esperou 30 s joga aquecimentos contra bots, ainda na fila, até uma

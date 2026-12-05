@@ -465,20 +465,20 @@ describe("the arena step (#3544)", () => {
     expect(MENU_QUEST_STEPS.map(({ id }) => id).slice(-2)).toEqual(["team", "arena"]);
     expect(
       menuQuestStep("arena").beats.map((beat) => beatTarget(beat, NO_MENU_QUEST_EVENTS)),
-    ).toEqual(["rail-team-arena", "team-size", "find-match", "team-builds", "team-lobby"]);
+    ).toEqual(["rail-team-arena", "team-size", "team-builds", "team-lobby"]);
   });
 
-  it("moves on one beat per event: Team Arena, 2v2, the Team Lobby, the team, the queue", () => {
-    const events = [shown("team-arena"), { kind: "team-size", size: 2 } as const];
+  it("moves on one beat per event: Team Arena, 2v2 in its vote, the team, the queue (#4812)", () => {
+    const events = [
+      shown("team-arena"),
+      shown("team-lobby"),
+      { kind: "team-size", size: 2 } as const,
+    ];
     expect(at([])).toEqual({ step: "arena", beat: 0 });
-    expect(at(events.slice(0, 1))).toEqual({ step: "arena", beat: 1 });
+    expect(at(events.slice(0, 2))).toEqual({ step: "arena", beat: 1 });
     expect(at(events)).toEqual({ step: "arena", beat: 2 });
-    expect(at([...events, shown("team-lobby")])).toEqual({ step: "arena", beat: 3 });
-    expect(at([...events, shown("team-lobby"), picked("duo", ["duo"])])).toEqual({
-      step: "arena",
-      beat: 4,
-    });
-    expect(at([...events, shown("team-lobby"), picked("duo", ["duo"]), queued(2)])).toBe("done");
+    expect(at([...events, picked("duo", ["duo"])])).toEqual({ step: "arena", beat: 3 });
+    expect(at([...events, picked("duo", ["duo"]), queued(2)])).toBe("done");
   });
 
   it("waits at the size until it is 2v2, stepped past and back or not", () => {
@@ -499,16 +499,16 @@ describe("the arena step (#3544)", () => {
       shown("team-lobby"),
     ];
     const step = (events: readonly MenuQuestEvent[]): MenuQuestCursor | "done" =>
-      advanceMenuQuest({ step: "arena", beat: 3 }, fold([...start, ...events]));
-    expect(step([picked("other", ["other", filled.id])])).toEqual({ step: "arena", beat: 3 });
-    expect(step([picked(filled.id, ["other", filled.id])])).toEqual({ step: "arena", beat: 4 });
+      advanceMenuQuest({ step: "arena", beat: 2 }, fold([...start, ...events]));
+    expect(step([picked("other", ["other", filled.id])])).toEqual({ step: "arena", beat: 2 });
+    expect(step([picked(filled.id, ["other", filled.id])])).toEqual({ step: "arena", beat: 3 });
     // Deleted since: any team of two it offered counts.
-    expect(step([picked("other", ["other"])])).toEqual({ step: "arena", beat: 4 });
+    expect(step([picked("other", ["other"])])).toEqual({ step: "arena", beat: 3 });
   });
 
   it("takes the vote's end as the team picked, by our team or not, once (#3785)", () => {
-    const signup = { step: "arena", beat: 3 } as const;
-    const queue = { step: "arena", beat: 4 } as const;
+    const signup = { step: "arena", beat: 2 } as const;
+    const queue = { step: "arena", beat: 3 } as const;
     const ended: MenuQuestEvent = { kind: "vote-ended" };
     const lead = (state: MenuQuestState): string | undefined => currentBeat(queue).lead?.(state);
     // The vote picked another team: on to the queue, saying so.
@@ -530,7 +530,7 @@ describe("the arena step (#3544)", () => {
   });
 
   it("asks for the vote first while it is still open (#4632)", () => {
-    const queue = { step: "arena", beat: 4 } as const;
+    const queue = { step: "arena", beat: 3 } as const;
     const open = fold([shown("team-lobby"), picked("duo", ["duo"])]);
     expect(currentBeat(queue).lead?.(open)).toBe("tutorial.menu.arena.voteFirst");
   });
@@ -538,14 +538,14 @@ describe("the arena step (#3544)", () => {
   it("forces the quest's team on the signup beat alone (#4632)", () => {
     const filled = teamOf("t1", 2, [teamCharacter(START, "m1"), teamCharacter(START, "m2")]);
     const saved = fold([{ kind: "team-saved", team: filled, isNew: true }]);
-    expect(forcedTeamId({ step: "arena", beat: 3 }, saved)).toBe("t1");
-    expect(forcedTeamId({ step: "arena", beat: 2 }, saved)).toBeUndefined();
-    expect(forcedTeamId({ step: "arena", beat: 4 }, saved)).toBeUndefined();
-    expect(forcedTeamId({ step: "arena", beat: 3 }, NO_MENU_QUEST_EVENTS)).toBeUndefined();
+    expect(forcedTeamId({ step: "arena", beat: 2 }, saved)).toBe("t1");
+    expect(forcedTeamId({ step: "arena", beat: 1 }, saved)).toBeUndefined();
+    expect(forcedTeamId({ step: "arena", beat: 3 }, saved)).toBeUndefined();
+    expect(forcedTeamId({ step: "arena", beat: 2 }, NO_MENU_QUEST_EVENTS)).toBeUndefined();
   });
 
   it("never takes a queue of another size or mode", () => {
-    const cursor = { step: "arena", beat: 4 } as const;
+    const cursor = { step: "arena", beat: 3 } as const;
     expect(advanceMenuQuest(cursor, fold([queued(3)]))).toEqual(cursor);
     expect(advanceMenuQuest(cursor, fold([queued(4)]))).toEqual(cursor);
     expect(

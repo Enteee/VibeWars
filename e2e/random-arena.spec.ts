@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { STORAGE_NAMESPACE } from "./helpers/base.js";
 import { hudCorner, hudMenuRow } from "./helpers/hud-menu.js";
-import { openRail } from "./helpers/menu.js";
+import { leaveVote, openRail } from "./helpers/menu.js";
 import {
   expectTeamSize,
   expectTeamSizeAtMost,
@@ -443,10 +443,11 @@ test("Find a match stands left of the icons, and the spinner takes its place onc
       expect(group.x - (button.x + button.width)).toBeLessThan(8);
     }
   };
+  // Team Arena has none: its party votes at once (#4812).
   await openRail(page, "Team Arena");
-  await expect(page.locator(".screen-team-arena")).toBeVisible();
-  await expectBesideIcons();
+  await expect(find).toHaveCount(0);
   await expect(page.locator(".lobby-leave-queue")).toHaveCount(0);
+  await leaveVote(page);
   await openRail(page, "Random Arena");
   await setTeamSize(page, 1);
   await expectBesideIcons();
@@ -464,7 +465,7 @@ test("Find a match stands left of the icons, and the spinner takes its place onc
   await expect(page.locator("#topbar .topbar-help")).toBeHidden();
 });
 
-test("queued, Team Arena stays browsable with no Find a match, and the flyout's Leave Queue brings it back (#2781, #2980)", async ({
+test("queued, Team Arena stays browsable with no Find a match, and out of the queue its vote opens (#2781, #2980, #4812)", async ({
   page,
 }) => {
   await makeCharacter(page);
@@ -485,10 +486,13 @@ test("queued, Team Arena stays browsable with no Find a match, and the flyout's 
   const flyout = await queueWindow(page);
   await flyout.getByRole("button", { name: "Leave Queue", exact: true }).click();
   await expect(page.locator("#topbar .topbar-queue")).toBeHidden();
-  // Out of it, the player's own lobby opens here, and finds a match.
-  await expect(find).toBeEnabled();
-  await expect(size).not.toHaveAttribute("title", "Leave the queue to change the team size");
-  await expect(size).not.toContainText("1v1");
+  // Out of it, the player's own lobby opens here, and its party votes at
+  // once, at a Team Arena size of its own (#4812).
+  await expect(page.locator(".team-lobby-stage")).toHaveText("Choose a team build");
+  await expect(find).toHaveCount(0);
+  const voteSize = page.locator(".team-lobby-size");
+  await expect(voteSize).toBeVisible();
+  await expect(voteSize).not.toContainText("1v1");
 });
 
 test("deleting the queued character leaves the queue and says why (#2743)", async ({ page }) => {

@@ -184,19 +184,23 @@ l'aient faite. Les
 places listent les joueurs et leurs professions ; le nom d'un personnage
 s'affiche en match.
 
-Sur **Arène d'équipe** (2, 4 ou 8 par camp, la **Taille d'équipe** de l'hôte),
+Sur **Arène d'équipe** (2, 4 ou 8 par camp, la **Taille d'équipe** de l'hôte,
+aussi dans la barre de titre du Salon d'équipe pendant que le groupe vote),
 **Ascension des héros** et **GvG** (8 par camp), ton salon est un camp, ton
-groupe, et il n'y a ni Lancer ni nombre de bots : l'hôte appuie sur **Trouver
-un match**. Le Salon d'équipe vient d'abord, avec seulement des Builds d'équipe
-d'exactement cette taille ; chaque place que personne ne prend est un bot.
-Ensuite le groupe entre dans la file, et le même anneau à gauche d'**Aide**
+groupe, et il n'y a ni Lancer, ni nombre de bots, ni **Trouver un match** : le
+Salon d'équipe s'ouvre dès que l'hôte ouvre le mode, pour chaque joueur du
+groupe, avec seulement des Builds d'équipe d'exactement cette taille ; chaque
+place que personne ne prend est un bot. **Retour** pendant le vote quitte le
+salon pour l'**Atelier de personnages**. La recherche démarre d'elle-même une
+fois le build choisi et chaque joueur assis à une place : le groupe entre dans la file, et le même anneau à gauche d'**Aide**
 l'indique : sa fenêtre nomme la file (**Arène d'équipe 2v2**, **Ascension des
 héros · manche 3**, **Guilde contre guilde**) avec le temps d'attente, et en
 Arène d'équipe combien d'équipes cherchent, la tienne comprise :
 `2 équipes en recherche`. Seul l'hôte y a **Quitter la file**. Fermer l'onglet
 de l'hôte retire aussitôt le groupe de la file. Quand une autre équipe en file
 du même mode arrive, vous jouez sur l'une des cartes du mode, chaque camp avec
-ses propres builds, puis vous revenez à votre salon. L'hôte peut quitter la file depuis la fenêtre de l'anneau à tout moment ; un invité qui part retire tout le groupe de
+ses propres builds, puis vous revenez à votre salon. L'hôte peut quitter la file depuis la fenêtre de l'anneau à tout moment, et le
+groupe revient au vote de son Salon d'équipe ; un invité qui part retire tout le groupe de
 la file. Tant qu'aucune autre équipe n'arrive, la fenêtre de l'anneau
 décompte 30 s jusqu'à un **échauffement**, sur son bouton **Lancer l'échauffement** : un match dans ton propre
 salon contre une équipe préréglée de bots au hasard. Il ne compte pour rien,

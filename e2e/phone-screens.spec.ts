@@ -245,11 +245,12 @@ test("a party's Team Lobby and its Team Arena queue fit the phone (#3776)", asyn
   await expect(member.locator(".rail-drawer-toggle")).toBeVisible();
   await namePlayer(member, "Member");
   await joinFriend(member, invite);
-  await expect(member.locator(".lobby-panel")).toContainText("Leader");
-  // The ranking rules are Help's Ranking page (#3787), not a note here.
-  await expect(leader.locator(".lobby-panel")).not.toContainText(/ranked/i);
-
-  await press(leader, leader.getByRole("button", { name: "Find a match" }));
+  // The vote opens on arrival (#4812); the ranking rules are Help's
+  // Ranking page (#3787), not a note here.
+  for (const page of [leader, member]) {
+    await expect(page.locator(".team-lobby-stage")).toHaveText("Choose a team build");
+    await expect(page.locator(".screen")).not.toContainText(/ranked/i);
+  }
   for (const page of [leader, member]) {
     await expect(page.locator(".team-lobby-stage")).toHaveText("Choose a team build");
     await page.bringToFront();

@@ -1741,9 +1741,6 @@ export default {
   "tutorial.front.end": "Теперь ты знаешь основы. Увидимся на поле боя!",
   "tutorial.front.menu": "В меню",
   "tutorial.menu.arena.farewell": "Ты в очереди. Удачи!",
-  "tutorial.menu.arena.find":
-    "Нажми Найти матч, чтобы записаться. Твоя группа — одна сторона: товарищ, зашедший по твоей ссылке-приглашению, займёт место, а остальных сыграют боты.",
-  "tutorial.menu.arena.findDone": "Найти матч",
   "tutorial.menu.arena.open": "Открой Командную арену и поведи в бой только что собранную команду.",
   "tutorial.menu.arena.openDone": "Открой Командную арену",
   "tutorial.menu.arena.queue":

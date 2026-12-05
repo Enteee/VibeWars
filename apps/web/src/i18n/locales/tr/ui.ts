@@ -1622,9 +1622,6 @@ export default {
   "tutorial.front.end": "Artık temelleri biliyorsun. Orada görüşürüz!",
   "tutorial.front.menu": "Menüye dön",
   "tutorial.menu.arena.farewell": "Sıradasın. Bol şans.",
-  "tutorial.menu.arena.find":
-    "Kaydolmak için Maç bul'a bas. Grubun bir taraftır: davet bağlantınla katılan bir takım arkadaşı bir koltuk alır, gerisini botlar oynar.",
-  "tutorial.menu.arena.findDone": "Maç bul",
   "tutorial.menu.arena.open": "Takım Arenası'nı aç ve az önce kurduğun takımı savaşa götür.",
   "tutorial.menu.arena.openDone": "Takım Arenası'nı aç",
   "tutorial.menu.arena.queue":

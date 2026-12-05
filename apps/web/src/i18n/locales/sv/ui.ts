@@ -1618,9 +1618,6 @@ export default {
   "tutorial.front.end": "Nu kan du grunderna. Vi ses där ute!",
   "tutorial.front.menu": "Till menyn",
   "tutorial.menu.arena.farewell": "Du står i kön. Lycka till.",
-  "tutorial.menu.arena.find":
-    "Tryck på Hitta match för att anmäla dig. Din grupp är ena sidan: en lagkamrat som går med via din inbjudningslänk tar en plats, och bottar spelar resten.",
-  "tutorial.menu.arena.findDone": "Hitta match",
   "tutorial.menu.arena.open": "Öppna Lagarena och ta ditt nybyggda lag till strid.",
   "tutorial.menu.arena.openDone": "Öppna Lagarena",
   "tutorial.menu.arena.queue":

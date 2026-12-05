@@ -1720,9 +1720,6 @@ export default {
   "tutorial.front.end": "Ya sabes lo básico. ¡Nos vemos ahí fuera!",
   "tutorial.front.menu": "Volver al menú",
   "tutorial.menu.arena.farewell": "Estás en la cola. Buena suerte.",
-  "tutorial.menu.arena.find":
-    "Pulsa Buscar partida para apuntarte. Tu grupo es un bando: un compañero que entre con tu enlace de invitación ocupa un puesto, y los bots juegan el resto.",
-  "tutorial.menu.arena.findDone": "Buscar partida",
   "tutorial.menu.arena.open":
     "Abre Arena por equipos y lleva al combate el equipo que acabas de crear.",
   "tutorial.menu.arena.openDone": "Abre Arena por equipos",

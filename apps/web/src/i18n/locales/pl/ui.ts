@@ -1751,9 +1751,6 @@ export default {
   "tutorial.front.end": "Znasz już podstawy. Do zobaczenia na polu bitwy!",
   "tutorial.front.menu": "Wróć do menu",
   "tutorial.menu.arena.farewell": "Jesteś w kolejce. Powodzenia.",
-  "tutorial.menu.arena.find":
-    "Naciśnij Znajdź mecz, aby się zapisać. Twoja grupa to jedna strona: kompan, który dołączy przez twój link z zaproszeniem, zajmie miejsce, a resztę zagrają boty.",
-  "tutorial.menu.arena.findDone": "Znajdź mecz",
   "tutorial.menu.arena.open":
     "Otwórz Arenę drużynową i zabierz do walki drużynę, którą właśnie zbudowałeś.",
   "tutorial.menu.arena.openDone": "Otwórz Arenę drużynową",

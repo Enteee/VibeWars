@@ -1625,9 +1625,6 @@ export default {
   "tutorial.front.end": "Вече знаеш основното. До скоро на бойното поле!",
   "tutorial.front.menu": "Към менюто",
   "tutorial.menu.arena.farewell": "В опашката си. Успех!",
-  "tutorial.menu.arena.find":
-    "Натисни Намери мач, за да се запишеш. Групата ти е едната страна: съотборник, влязъл чрез твоя линк за покана, заема място, а ботове играят останалите.",
-  "tutorial.menu.arena.findDone": "Намери мач",
   "tutorial.menu.arena.open": "Отвори Отборна арена и заведи току-що изградения си отбор в битка.",
   "tutorial.menu.arena.openDone": "Отвори Отборна арена",
   "tutorial.menu.arena.queue":

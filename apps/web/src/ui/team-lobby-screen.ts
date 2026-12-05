@@ -542,8 +542,9 @@ export function mountTeamLobbyScreen(
   // The host's party claims or searches (#4751): Back leaves the search, not
   // the lobby. In the vote it leaves the lobby (#4812).
   let searching = false;
-  // A Team Arena host's size in the vote (#4812), as the sidebar's; redrawn
-  // when the lobby's size changes, so it never shows a refused step.
+  // A Team Arena host's size in the vote (#4812): the sidebar's, stored and
+  // pointed at by the menu quest as that is; redrawn when the lobby's size
+  // changes, so it never shows a refused step.
   const size = h("div", "team-lobby-size");
   size.hidden = true;
   let sizeShown: number | undefined;
@@ -617,7 +618,7 @@ export function mountTeamLobbyScreen(
       sizeShown = snapshot.teamSize;
       size.replaceChildren(
         h("span", "field-label", t("rail.teamSize")),
-        teamSizeStepper("team-arena", snapshot.teamSize, false, false, callbacks.onTeamSize),
+        teamSizeStepper("team-arena", snapshot.teamSize, false, true, callbacks.onTeamSize),
       );
     }
     stage.textContent = stageTitle(lobby.stage, side?.size);

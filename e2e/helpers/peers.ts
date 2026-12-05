@@ -70,10 +70,22 @@ export async function copyInvite(page: Page): Promise<string> {
 export async function setTeamSize(page: Page, size: 1 | 2 | 4 | 8): Promise<void> {
   // The stepper leaves an upright phone's drawer open (#3924): a tap on its dim puts it away.
   const drawer = await showRail(page);
-  const stepper = teamSizeStepper(page.locator(".mode-rail"));
+  await stepTo(teamSizeStepper(page.locator(".mode-rail")), size);
+  if (drawer) {
+    await page.locator(".rail-drawer-scrim").click();
+    await expect(page.locator(".mode-rail")).toBeHidden();
+  }
+}
+
+/** A Team Arena host's size in its party's vote (#4812): the Team Lobby bar's stepper. */
+export async function setVoteTeamSize(page: Page, size: 2 | 4 | 8): Promise<void> {
+  await stepTo(teamSizeStepper(page.locator(".team-lobby-size")), size);
+}
+
+/** Step `stepper` towards `size`, one size at a time, until it shows (#2141). */
+async function stepTo(stepper: Locator, size: 1 | 2 | 4 | 8): Promise<void> {
   const shown = stepper.locator(".mode-rail-size-value");
   const label = `${String(size)}v${String(size)}`;
-  // Step towards `size`, one size at a time, until it shows (#2141).
   for (let steps = 0; steps < 3; steps += 1) {
     const before = (await shown.textContent()) ?? "";
     if (before === label) {
@@ -84,10 +96,6 @@ export async function setTeamSize(page: Page, size: 1 | 2 | 4 | 8): Promise<void
     await expect(shown).not.toHaveText(before);
   }
   await expect(shown).toHaveText(label);
-  if (drawer) {
-    await page.locator(".rail-drawer-scrim").click();
-    await expect(page.locator(".mode-rail")).toBeHidden();
-  }
 }
 
 /** The team size stepper (#2141) in `scope`: ‹ 4v4 ›. */

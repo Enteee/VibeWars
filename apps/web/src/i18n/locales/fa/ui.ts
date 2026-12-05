@@ -1616,9 +1616,6 @@ export default {
   "tutorial.front.end": "حالا اصول کار را بلدی. آن بیرون می‌بینمت!",
   "tutorial.front.menu": "بازگشت به منو",
   "tutorial.menu.arena.farewell": "در صف هستی. موفق باشی.",
-  "tutorial.menu.arena.find":
-    "برای ثبت‌نام، یافتن مسابقه را بزن. گروه تو یک طرف است: هم‌تیمی‌ای که با لینک دعوت تو بیاید یک جایگاه می‌گیرد و بات‌ها بقیه را بازی می‌کنند.",
-  "tutorial.menu.arena.findDone": "یافتن مسابقه",
   "tutorial.menu.arena.open": "آرنای تیمی را باز کن و تیمی را که تازه ساختی به نبرد ببر.",
   "tutorial.menu.arena.openDone": "آرنای تیمی را باز کن",
   "tutorial.menu.arena.queue":

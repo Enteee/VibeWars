@@ -349,8 +349,8 @@ export const MENU_QUEST_STEPS = [
     ],
   },
   {
-    // Team Arena's team is picked in the Team Lobby Find a match opens,
-    // and the party queues once that ends (#3544).
+    // Team Arena's team is picked in the Team Lobby it opens at once
+    // (#4812), and the party queues once that ends (#3544).
     id: "arena",
     title: "tutorial.menu.arena.title",
     beats: [
@@ -373,17 +373,6 @@ export const MENU_QUEST_STEPS = [
             id: "size",
             label: "tutorial.menu.arena.sizeDone",
             done: (state) => state.teamSize === 2,
-          },
-        ],
-      },
-      {
-        target: "find-match",
-        line: "tutorial.menu.arena.find",
-        objectives: [
-          {
-            id: "find",
-            label: "tutorial.menu.arena.findDone",
-            done: (state) => state.screensShown.includes("team-lobby"),
           },
         ],
       },
