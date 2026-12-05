@@ -275,7 +275,7 @@ Az online játék peer to peer: a meccsed többi játékosa látja az IP-címede
   vagy a nyílbillentyűkkel.
 - Kattints jobb gombbal egy ellenségre, hogy célba vedd, vagy nyomd meg
   a **Tab** billentyűt a következőért. Nyomd meg a **Space** billentyűt,
-  vagy kattints újra jobb gombbal az ellenségre, hogy megtámadd.
+  vagy kattints duplán az ellenségre, hogy megtámadd.
 - A nyolc készséged az **1**–**8** billentyűkön van, az első hellyel kezdve. A
   sávon lévő készségre kattintva is használhatod.
 - Az **Esc** megszakítja, amit éppen csinálsz. Minden billentyű átállítható az

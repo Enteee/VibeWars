@@ -44,14 +44,15 @@ Estas teclas são fixas:
 
 ## Mouse
 
-- **Clique esquerdo** no chão para andar até lá. Sem Shift, o botão esquerdo só anda.
+- **Clique esquerdo** no chão ou num corpo para andar até lá: um clique simples só anda.
+- **Clique duplo** em um inimigo para mirar nele e atacá-lo. Clique duplo em uma bandeira, no suporte da bandeira ou em uma alavanca para mirar nela e andar até lá para pegar ou plantar a bandeira ou acionar a alavanca, como faz **Space**; clique duplo em uma parede rachada para atacá-la.
 - Nos mapas com plataformas elevadas, o clique esquerdo vai para a superfície que vês e **Alt + clique esquerdo** para o chão por baixo. Um anel sob o cursor indica uma plataforma; um tracejado, o chão. Sobre um túnel, um clique esquerdo vai para o nível em que estás. **Alt + clique esquerdo** nunca vai acima do nível em que estás: a partir do chão vai para o túnel, e num túnel fica lá.
 - Segure **Alt** para ver os túneis sob o chão.
 
 ![Um anel contínuo marca um clique na plataforma, um tracejado um clique no chão por baixo](../img/alt-click.png)
 
-- **Clique direito** em um inimigo ou aliado para mirar nele. Clique
-  direito de novo no mesmo inimigo, rápido, para atacá-lo.
+- **Clique direito** em um inimigo ou aliado para mirar nele. O clique
+  direito só mira, mesmo duas vezes.
 - **Clique direito** em uma bandeira ou no suporte da bandeira, em uma
   Batalha de Guildas ou em Barrow Field, para mirar nela; **Space** anda até lá e pega ou
   finca a bandeira.

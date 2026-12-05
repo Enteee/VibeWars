@@ -43,14 +43,15 @@ Tieto klávesy sú pevné:
 
 ## Myš
 
-- **Ľavým kliknutím** na zem tam dôjdeš. Bez Shiftu ľavé tlačidlo len chodí.
+- **Ľavým kliknutím** na zem alebo na telo tam dôjdeš: jedno kliknutie len chodí.
+- **Dvojklikom** na nepriateľa ho zameriaš a zaútočíš naňho. Dvojklikom na vlajku, stojan na vlajku alebo páku ich zameriaš a dôjdeš k nim, aby si vlajku vzal alebo zapichol, či páku prepol, ako to robí **Space**; dvojklikom na popraskaný múr naňho zaútočíš.
 - Na mapách s vyvýšenými plošinami ide ľavé kliknutie na povrch, ktorý vidíš, a **Alt + ľavé kliknutie** na zem pod ním. Krúžok pod kurzorom označuje plošinu, čiarkovaný krúžok zem. Nad tunelom ide ľavé kliknutie na úroveň, na ktorej si. **Alt + ľavé kliknutie** nikdy nejde nad úroveň, na ktorej stojíš: zo zeme ide do tunela a v tuneli v ňom zostane.
 - Podrž **Alt** a uvidíš tunely pod zemou.
 
 ![Plný krúžok značí kliknutie na plošinu, prerušovaný kliknutie na zem pod ňou](../img/alt-click.png)
 
-- **Pravým kliknutím** na nepriateľa alebo spojenca ho zameriaš. Ďalším
-  rýchlym pravým kliknutím na toho istého nepriateľa naňho zaútočíš.
+- **Pravým kliknutím** na nepriateľa alebo spojenca ho zameriaš. Pravé kliknutie
+  len zameriava, aj dvakrát.
 - **Pravým kliknutím** na vlajku alebo na stojan na vlajku, v Cechovej bitke
   alebo na Barrow Field, ich zameriaš; **Space** tam dôjde a vlajku zdvihne
   alebo zapichne.

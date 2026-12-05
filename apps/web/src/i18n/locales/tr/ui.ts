@@ -1510,7 +1510,7 @@ export default {
   "training.collapseLabel": "eğitim alanını daralt",
   "training.expand": "Genişlet",
   "training.expandLabel": "eğitim alanını genişlet",
-  "training.hintAttack": "{key}/çift sağ tık: saldırı",
+  "training.hintAttack": "{key}/çift tık: saldırı",
   "training.hintCast": "{first}–{last}: büyü",
   "training.hintMove": "{keys}: hareket",
   "training.hintMoveArrows": "oklar: hareket",
@@ -1578,7 +1578,7 @@ export default {
   "tutorial.bridge.down": "İşte iniyor! Şimdi karşıya geç.",
   "tutorial.bridge.ground": "Buradan aşağıdan görünmüyor. Çıkıntıya çık.",
   "tutorial.bridge.hint": "Çıkıntıdan duvarın ardındaki hedefi vur.",
-  "tutorial.bridge.how": "Yayın için {keys} tuşuna bas, sonra hedefe iki kez sağ tıkla.",
+  "tutorial.bridge.how": "Yayın için {keys} tuşuna bas, sonra hedefe çift tıkla.",
   "tutorial.bridge.intro": "Rampadan yukarı çık, sonra {keys} ile yayını çıkar.",
   "tutorial.bridge.praise": "Yüksekten daha uzağı görürsün.",
   "tutorial.chamber.blessed":
@@ -1586,14 +1586,14 @@ export default {
   "tutorial.chamber.hint":
     "Hayaletin yanındaki kalıntıyı al ve salonun öbür ucundaki tapınağa taşı.",
   "tutorial.chamber.how":
-    "Kalıntıya sağ tıkla, sonra {keys} tuşuna bas ya da iki kez sağ tıkla. Onu tapınağın üstüne taşı.",
+    "Kalıntıya sağ tıkla, sonra {keys} tuşuna bas ya da çift tıkla. Onu tapınağın üstüne taşı.",
   "tutorial.chamber.intro":
     "Bir hayalet konuşuyor: “Kalıntıyı tapınağa getir, yolcu, ve Tapınağın Kutsamasını al.”",
   "tutorial.chamber.praise":
     "Büyüler seni savaşta tutar. Müttefiklerinin üzerindekilere de göz kulak ol.",
   "tutorial.chamber.source": "Tapınağın Kutsaması",
   "tutorial.lever.hint": "Kuzey duvarındaki kolu çek, sonra ışınlayıcıya gir.",
-  "tutorial.lever.how": "Kola sağ tıkla, sonra {keys} tuşuna bas ya da iki kez sağ tıkla.",
+  "tutorial.lever.how": "Kola sağ tıkla, sonra {keys} tuşuna bas ya da çift tıkla.",
   "tutorial.lever.intro": "Hayalet konuşuyor: “Savaşa dönmek için kolu çek.”",
   "tutorial.lever.dead":
     "Ölüler bizimle savaşmak için kalkıyor! Cepheye kadar beni takip edecekler.",
@@ -1734,7 +1734,7 @@ export default {
   "tutorial.tutor": "Öğretmen",
   "tutorial.wall.firstHit": "İşte! Çatlıyor. Devam et.",
   "tutorial.wall.hint": "Önce duvara sağ tıkla, sonra vur.",
-  "tutorial.wall.how": "Duvara sağ tıkla, sonra {keys} tuşuna bas ya da iki kez sağ tıkla.",
+  "tutorial.wall.how": "Duvara sağ tıkla, sonra {keys} tuşuna bas ya da çift tıkla.",
   "tutorial.wall.intro": "Bir duvar patikayı kapatıyor. Ona sağ tıkla, sonra vur.",
   "tutorial.wall.praise": "Yıkıldı! Patika açık.",
   "tutorial.wash.hint": "Suyu işaretle, oraya yürürüm.",

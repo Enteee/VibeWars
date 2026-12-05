@@ -1593,7 +1593,7 @@ export default {
   "training.collapseLabel": "comprimi campo di allenamento",
   "training.expand": "Espandi",
   "training.expandLabel": "espandi campo di allenamento",
-  "training.hintAttack": "{key}/doppio clic destro attacca",
+  "training.hintAttack": "{key}/doppio clic attacca",
   "training.hintCast": "{first}–{last} lancia",
   "training.hintMove": "{keys} muovi",
   "training.hintMoveArrows": "frecce muovi",
@@ -1661,7 +1661,7 @@ export default {
   "tutorial.bridge.down": "Eccolo che scende! Ora attraversalo.",
   "tutorial.bridge.ground": "Da quaggiù non si vede. Sali sulla sporgenza.",
   "tutorial.bridge.hint": "Dalla sporgenza, colpisci il bersaglio dietro il muro.",
-  "tutorial.bridge.how": "Premi {keys} per l'arco, poi fai due volte clic destro sul bersaglio.",
+  "tutorial.bridge.how": "Premi {keys} per l'arco, poi fai doppio clic sul bersaglio.",
   "tutorial.bridge.intro": "Su per la rampa, poi estrai l'arco con {keys}.",
   "tutorial.bridge.praise": "Dall'alto si vede più lontano.",
   "tutorial.chamber.blessed":
@@ -1669,15 +1669,14 @@ export default {
   "tutorial.chamber.hint":
     "Raccogli la reliquia vicino al fantasma e portala al santuario in fondo alla sala.",
   "tutorial.chamber.how":
-    "Clic destro sulla reliquia, poi premi {keys}, o fai due clic destri su di essa. Portala sul santuario.",
+    "Clic destro sulla reliquia, poi premi {keys}, o fai doppio clic su di essa. Portala sul santuario.",
   "tutorial.chamber.intro":
     "Un fantasma parla: «Porta la reliquia al santuario, viandante, e ricevi la Benedizione del santuario.»",
   "tutorial.chamber.praise":
     "Gli incantesimi ti tengono in combattimento. Tienili d'occhio anche sui tuoi alleati.",
   "tutorial.chamber.source": "Benedizione del santuario",
   "tutorial.lever.hint": "Tira la leva vicino al muro nord, poi entra nel teletrasporto.",
-  "tutorial.lever.how":
-    "Clic destro sulla leva, poi premi {keys}, o fai due clic destri su di essa.",
+  "tutorial.lever.how": "Clic destro sulla leva, poi premi {keys}, o fai doppio clic su di essa.",
   "tutorial.lever.intro": "Il fantasma parla: «Tira la leva per tornare alla battaglia.»",
   "tutorial.lever.dead": "I morti si alzano per combattere con noi! Mi seguiranno fino al fronte.",
   "tutorial.lever.praise": "Una leva nascosta e una via del ritorno. Guarda cosa muove una leva.",
@@ -1826,7 +1825,7 @@ export default {
   "tutorial.tutor": "Tutor",
   "tutorial.wall.firstHit": "Ecco! Si crepa. Continua.",
   "tutorial.wall.hint": "Prima clic destro sul muro, poi colpiscilo.",
-  "tutorial.wall.how": "Clic destro sul muro, poi premi {keys}, o fai due clic destri su di esso.",
+  "tutorial.wall.how": "Clic destro sul muro, poi premi {keys}, o fai doppio clic su di esso.",
   "tutorial.wall.intro": "Un muro blocca il sentiero. Clic destro sopra, poi colpiscilo.",
   "tutorial.wall.praise": "Crolla! Il sentiero è aperto.",
   "tutorial.wash.hint": "Segnala l'acqua e ci andrò a piedi.",

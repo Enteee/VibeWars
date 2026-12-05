@@ -235,8 +235,8 @@ Gra online jest peer-to-peer: inni gracze w twoim meczu widzą twój adres IP.
 
 - Kliknij ziemię, aby tam pójść, albo poruszaj się **W A S D** lub strzałkami.
 - Kliknij wroga prawym przyciskiem, aby obrać go na cel, albo naciśnij **Tab**, aby
-  przejść do następnego. Naciśnij **Space** albo kliknij wroga prawym przyciskiem
-  jeszcze raz, aby go zaatakować.
+  przejść do następnego. Naciśnij **Space** albo kliknij wroga dwukrotnie,
+  aby go zaatakować.
 - Twoje osiem umiejętności jest na **1** do **8**, od miejsca 1. Możesz też
   kliknąć umiejętność na pasku, aby jej użyć.
 - **Esc** anuluje to, co robisz. Każdy klawisz można zmienić w **Opcjach**, w

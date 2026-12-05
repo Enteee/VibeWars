@@ -242,7 +242,7 @@ Jocul online este peer-to-peer: ceilalți jucători din meciul tău îți văd a
 
 - Dă clic pe sol ca să mergi acolo sau mișcă-te cu **W A S D** sau cu săgețile.
 - Clic dreapta pe un inamic ca să-l țintești sau apasă **Tab** pentru următorul.
-  Apasă **Space** sau dă din nou clic dreapta pe inamic ca să-l ataci.
+  Apasă **Space** sau dă dublu clic pe inamic ca să-l ataci.
 - Cele opt abilități ale tale sunt pe **1** la **8**, începând cu locul 1. Poți
   și să dai clic pe o abilitate de pe bară ca s-o folosești.
 - **Esc** anulează ce faci. Orice tastă poate fi schimbată în **Opțiuni**, la

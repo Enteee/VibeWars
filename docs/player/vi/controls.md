@@ -43,8 +43,9 @@ Các phím sau là cố định:
 
 ## Chuột
 
-- **Chuột trái** xuống đất để đi tới đó. Không có Shift, nút trái chỉ dùng
-  để đi.
+- **Chuột trái** xuống đất hoặc vào một cơ thể để đi tới đó: một cú nhấp
+  đơn chỉ dùng để đi.
+- **Nhấp đúp** vào một địch để nhắm và tấn công nó. Nhấp đúp vào lá cờ, bệ cờ hoặc cần gạt để nhắm nó và đi tới đó để lấy hoặc cắm cờ, hay gạt cần, như **Space** làm; nhấp đúp vào tường nứt để tấn công nó.
 - Trên bản đồ có bệ nâng cao, chuột trái đưa bạn tới bề mặt bạn nhìn thấy,
   còn **Alt + chuột trái** tới mặt đất bên dưới. Một vòng tròn dưới con trỏ
   đánh dấu bệ, vòng tròn nét đứt đánh dấu mặt đất. Phía trên một đường hầm,
@@ -55,8 +56,8 @@ Các phím sau là cố định:
 
 ![Vòng liền đánh dấu cú nhấp lên sàn, vòng nét đứt đánh dấu cú nhấp xuống mặt đất bên dưới](../img/alt-click.png)
 
-- **Chuột phải** vào một địch hoặc đồng minh để nhắm nó. Nhấn chuột phải vào
-  cùng địch đó lần nữa, thật nhanh, để tấn công nó.
+- **Chuột phải** vào một địch hoặc đồng minh để nhắm nó. Chuột phải chỉ
+  nhắm, dù nhấn hai lần.
 - **Chuột phải** vào một lá cờ hoặc bệ cờ, trong Chiến Bang hoặc trên Barrow
   Field, để nhắm nó; **Space** đi tới đó và nhặt cờ lên hoặc cắm cờ.
 - **Nhấp chuột phải** vào cần gạt để chọn nó làm mục tiêu; **Space** đi tới đó và gạt nó, mở hoặc đóng các cổng mà nó điều khiển.

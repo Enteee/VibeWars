@@ -1580,7 +1580,7 @@ export default {
   "training.collapseLabel": "sažmi poligon za vježbu",
   "training.expand": "Proširi",
   "training.expandLabel": "proširi poligon za vježbu",
-  "training.hintAttack": "{key}/dvostruki desni klik za napad",
+  "training.hintAttack": "{key}/dvostruki klik za napad",
   "training.hintCast": "{first}–{last} bacanje",
   "training.hintMove": "{keys} kretanje",
   "training.hintMoveArrows": "strelice za kretanje",
@@ -1648,7 +1648,7 @@ export default {
   "tutorial.bridge.down": "Evo ga, spušta se! Sad prijeđi preko.",
   "tutorial.bridge.ground": "Odavde dolje se ne vidi. Popni se na izbočinu.",
   "tutorial.bridge.hint": "S izbočine gađaj metu iza zida.",
-  "tutorial.bridge.how": "Pritisni {keys} za luk, a zatim dvaput desnom tipkom klikni metu.",
+  "tutorial.bridge.how": "Pritisni {keys} za luk, a zatim dvaput klikni metu.",
   "tutorial.bridge.intro": "Uz rampu, pa izvadi luk tipkom {keys}.",
   "tutorial.bridge.praise": "S visine se vidi dalje.",
   "tutorial.chamber.blessed":
@@ -1656,14 +1656,13 @@ export default {
   "tutorial.chamber.hint":
     "Podigni relikviju kraj duha i odnesi je do svetišta na drugom kraju dvorane.",
   "tutorial.chamber.how":
-    "Desni klik na relikviju, zatim pritisni {keys} ili dvaput desno klikni na nju. Odnesi je na svetište.",
+    "Desni klik na relikviju, zatim pritisni {keys} ili dvaput klikni na nju. Odnesi je na svetište.",
   "tutorial.chamber.intro":
     "Duh govori: „Donesi relikviju do svetišta, putniče, i primi Blagoslov svetišta.”",
   "tutorial.chamber.praise": "Začaranja te drže u borbi. Pazi na njih i kod svojih saveznika.",
   "tutorial.chamber.source": "Blagoslov svetišta",
   "tutorial.lever.hint": "Povuci polugu kraj sjevernog zida, a zatim uđi u teleporter.",
-  "tutorial.lever.how":
-    "Desni klik na polugu, zatim pritisni {keys} ili dvaput desno klikni na nju.",
+  "tutorial.lever.how": "Desni klik na polugu, zatim pritisni {keys} ili dvaput klikni na nju.",
   "tutorial.lever.intro": "Duh govori: „Povuci polugu da se vratiš u bitku.”",
   "tutorial.lever.dead": "Mrtvi ustaju da se bore s nama! Slijedit će me sve do bojišnice.",
   "tutorial.lever.praise": "Skrivena poluga i put natrag. Pazi što poluga pokreće.",
@@ -1806,7 +1805,7 @@ export default {
   "tutorial.tutor": "Učitelj",
   "tutorial.wall.firstHit": "Eto! Puca. Samo naprijed.",
   "tutorial.wall.hint": "Prvo desni klik na zid, pa ga udari.",
-  "tutorial.wall.how": "Desni klik na zid, zatim pritisni {keys} ili dvaput desno klikni na njega.",
+  "tutorial.wall.how": "Desni klik na zid, zatim pritisni {keys} ili dvaput klikni na njega.",
   "tutorial.wall.intro": "Zid zatvara stazu. Desni klik na njega, pa ga udari.",
   "tutorial.wall.praise": "Pada! Staza je otvorena.",
   "tutorial.wash.hint": "Označi vodu i doći ću do nje.",

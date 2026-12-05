@@ -1530,7 +1530,7 @@ export default {
   "training.collapseLabel": "Trainingsplatz einklappen",
   "training.expand": "Ausklappen",
   "training.expandLabel": "Trainingsplatz ausklappen",
-  "training.hintAttack": "{key}/Doppel-Rechtsklick: Angriff",
+  "training.hintAttack": "{key}/Doppelklick: Angriff",
   "training.hintCast": "{first}–{last}: Wirken",
   "training.hintMove": "{keys}: Laufen",
   "training.hintMoveArrows": "Pfeiltasten: Laufen",
@@ -1598,8 +1598,7 @@ export default {
   "tutorial.bridge.down": "Da kommt sie runter! Jetzt geh hinüber.",
   "tutorial.bridge.ground": "Von hier unten siehst du sie nicht. Rauf auf den Vorsprung.",
   "tutorial.bridge.hint": "Schieß vom Vorsprung aus auf die Zielscheibe hinter der Mauer.",
-  "tutorial.bridge.how":
-    "Drück {keys} für deinen Bogen, dann zweimal Rechtsklick auf die Zielscheibe.",
+  "tutorial.bridge.how": "Drück {keys} für deinen Bogen, dann Doppelklick auf die Zielscheibe.",
   "tutorial.bridge.intro": "Die Rampe hoch, dann zieh deinen Bogen mit {keys}.",
   "tutorial.bridge.praise": "Von oben sieht man weiter.",
   "tutorial.chamber.blessed":
@@ -1607,7 +1606,7 @@ export default {
   "tutorial.chamber.hint":
     "Heb das Relikt beim Geist auf und trag es zum Schrein am anderen Ende der Halle.",
   "tutorial.chamber.how":
-    "Rechtsklick auf das Relikt, dann {keys} drücken oder zweimal rechts darauf klicken. Trag es auf den Schrein.",
+    "Rechtsklick auf das Relikt, dann {keys} drücken oder darauf doppelklicken. Trag es auf den Schrein.",
   "tutorial.chamber.intro":
     "Ein Geist spricht: „Bring das Relikt zum Schrein, Reisender, und empfange den Segen des Schreins.“",
   "tutorial.chamber.praise":
@@ -1615,7 +1614,7 @@ export default {
   "tutorial.chamber.source": "Segen des Schreins",
   "tutorial.lever.hint": "Zieh den Hebel an der Nordwand und tritt dann in den Teleporter.",
   "tutorial.lever.how":
-    "Rechtsklick auf den Hebel, dann {keys} drücken oder zweimal rechts auf ihn klicken.",
+    "Rechtsklick auf den Hebel, dann {keys} drücken oder auf ihn doppelklicken.",
   "tutorial.lever.intro": "Der Geist spricht: „Zieh den Hebel, um in die Schlacht zurückzukehren.“",
   "tutorial.lever.dead":
     "Die Toten erheben sich, um mit uns zu kämpfen! Sie folgen mir bis an die Front.",
@@ -1769,8 +1768,7 @@ export default {
   "tutorial.tutor": "Lehrer",
   "tutorial.wall.firstHit": "Da! Sie bekommt Risse. Weiter so.",
   "tutorial.wall.hint": "Erst ein Rechtsklick auf die Mauer, dann schlag zu.",
-  "tutorial.wall.how":
-    "Rechtsklick auf die Mauer, dann {keys} drücken oder zweimal rechts auf sie klicken.",
+  "tutorial.wall.how": "Rechtsklick auf die Mauer, dann {keys} drücken oder auf sie doppelklicken.",
   "tutorial.wall.intro": "Eine Mauer versperrt den Pfad. Rechtsklick drauf, dann schlag zu.",
   "tutorial.wall.praise": "Sie fällt! Der Pfad ist frei.",
   "tutorial.wash.hint": "Pinge das Wasser, dann gehe ich hin.",

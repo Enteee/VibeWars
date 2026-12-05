@@ -248,7 +248,7 @@ IP adresu.
 
 - Klikni tlo da hodaš onamo ili se kreći s **W A S D** ili strelicama.
 - Desni klik na neprijatelja da ga ciljaš ili pritisni **Tab** za sljedećeg.
-  Pritisni **Space** ili ponovno desni klik na neprijatelja da ga napadneš.
+  Pritisni **Space** ili dvoklik na neprijatelja da ga napadneš.
 - Tvojih osam vještina nalazi se na **1** do **8**, prvo mjesto 1. Klikni i
   vještinu na traci da je upotrijebiš.
 - **Esc** prekida ono što radiš. Svaka se tipka može promijeniti u **Opcijama**,

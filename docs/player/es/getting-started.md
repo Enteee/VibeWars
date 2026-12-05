@@ -255,7 +255,7 @@ tu dirección IP.
 - Haz clic en el suelo para caminar hasta allí, o muévete con **W A S D** o las
   flechas.
 - Clic derecho en un enemigo para seleccionarlo, o pulsa **Tab** para el
-  siguiente. Pulsa **Space**, o clic derecho otra vez en el enemigo, para
+  siguiente. Pulsa **Space**, o doble clic en el enemigo, para
   atacarlo.
 - Tus ocho habilidades están en **1** a **8**, primero el hueco 1. También
   puedes hacer clic en una habilidad de la barra para usarla.

@@ -42,14 +42,15 @@ Deze toetsen liggen vast:
 
 ## Muis
 
-- **Linksklik** op de grond om erheen te lopen. Zonder Shift loopt de linkerknop alleen.
+- **Linksklik** op de grond of op een lichaam om erheen te lopen: één klik loopt alleen.
+- **Dubbelklik** op een vijand om hem te kiezen en aan te vallen. Dubbelklik op een vlag, de vlaggenstandaard of een hendel om hem te kiezen en erheen te lopen om de vlag op te pakken of te planten of de hendel over te halen, zoals **Space** doet; dubbelklik op een gebarsten muur om hem aan te vallen.
 - Op maps met verhoogde platforms gaat een linksklik naar het oppervlak dat je ziet, en **Alt + linksklik** naar de grond eronder. Een ring onder de cursor markeert een platform, een gestippelde ring de grond. Boven een tunnel gaat een linkerklik naar het niveau waarop je staat. **Alt + linkerklik** gaat nooit boven het niveau waarop je staat: vanaf de grond gaat hij de tunnel in, en in een tunnel blijft hij daar.
 - Houd **Alt** ingedrukt om de tunnels onder de grond te zien.
 
 ![Een volle ring markeert een klik op het platform, een gestippelde ring een klik op de grond eronder](../img/alt-click.png)
 
-- **Rechtsklik** op een vijand of bondgenoot om die te kiezen. Rechtsklik snel
-  nog eens op dezelfde vijand om hem aan te vallen.
+- **Rechtsklik** op een vijand of bondgenoot om die te kiezen. Een rechtsklik kiest
+  alleen, ook twee keer.
 - **Rechtsklik** op een vlag of de vlaggenstandaard, in een Guild Battle of op Barrow Field, om
   die te kiezen; **Space** loopt erheen en pakt de vlag op of plant hem.
 - **Rechtsklik** op een hendel om hem als doel te kiezen; **Space** loopt erheen en haalt hem over, zodat de poorten die hij bedient open- of dichtgaan.
