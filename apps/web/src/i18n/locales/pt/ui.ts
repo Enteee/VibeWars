@@ -837,6 +837,7 @@ export default {
   "lobby.empty": "Vazia",
   "lobby.findMatch": "Buscar partida",
   "lobby.host": "(host)",
+  "lobby.hostHandedOver": "{name} saiu. {successor} agora é o host.",
   "lobby.hostStartsMatchmaking": "O host inicia a busca de partida",
   "lobby.joinTeam": "Entrar",
   "lobby.joinTeamLabel": "Entrar na equipe {team}",

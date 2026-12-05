@@ -10,7 +10,12 @@ import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex, concatBytes, hexToBytes, utf8ToBytes } from "@noble/hashes/utils.js";
 import { hashes, schnorr, utils } from "@noble/secp256k1";
 import { BUILDS, HEIGHTS, MAX_COSMETIC_IDS, MAX_COSMETIC_ID_LENGTH } from "@vibewars/game-protocol";
-import type { CosmeticSelection, LobbyProofFields, PlayerKey } from "@vibewars/game-session";
+import type {
+  CosmeticSelection,
+  HostProofFields,
+  LobbyProofFields,
+  PlayerKey,
+} from "@vibewars/game-session";
 import { resultDigest, startDigest, type ReceiptCrypto } from "@vibewars/ranking";
 
 import { STORAGE_NAMESPACE } from "../../storage/namespace.js";
@@ -24,6 +29,7 @@ hashes.sha256 = sha256;
 const PLAYER_KEY = `${STORAGE_NAMESPACE}.playerKey`;
 const LOBBY_PROOF_TAG = "vibewars/lobby-proof";
 const COSMETICS_TAG = "vibewars/cosmetics";
+const HOST_PROOF_TAG = "vibewars/host-proof";
 const HEX_32 = /^[0-9a-f]{64}$/;
 const HEX_64 = /^[0-9a-f]{128}$/;
 
@@ -54,6 +60,26 @@ function lobbyProofDigest(pubkey: string, fields: LobbyProofFields): Uint8Array 
     LOBBY_PROOF_TAG,
     concatBytes(...parts, hexToBytes(pubkey), hexToBytes(fields.nonce)),
   );
+}
+
+/**
+ * The host proof's digest (#4753): each field after its one-byte length,
+ * then the key, under its own tag, so no lobby proof reads as one;
+ * `undefined` for a field over 255 bytes or a key not 32.
+ */
+function hostProofDigest(pubkey: string, fields: HostProofFields): Uint8Array | undefined {
+  if (!HEX_32.test(pubkey)) {
+    return undefined;
+  }
+  const parts: Uint8Array[] = [];
+  for (const field of [fields.hostPeerId, fields.joinerPeerId, fields.roomId]) {
+    const bytes = utf8ToBytes(field);
+    if (bytes.length > 255) {
+      return undefined;
+    }
+    parts.push(Uint8Array.of(bytes.length), bytes);
+  }
+  return taggedHash(HOST_PROOF_TAG, concatBytes(...parts, hexToBytes(pubkey)));
 }
 
 /**
@@ -102,6 +128,13 @@ function keyOf(secretKey: Uint8Array): PlayerKey {
       const digest = lobbyProofDigest(pubkey, fields);
       if (digest === undefined) {
         throw new Error("a lobby proof of fields no proof can name");
+      }
+      return bytesToHex(schnorr.sign(digest, secretKey));
+    },
+    signHostProof: (fields) => {
+      const digest = hostProofDigest(pubkey, fields);
+      if (digest === undefined) {
+        throw new Error("a host proof of fields no proof can name");
       }
       return bytesToHex(schnorr.sign(digest, secretKey));
     },
@@ -170,6 +203,22 @@ export const receiptCrypto: ReceiptCrypto = {
  */
 export function verifyPlayerProof(pubkey: string, fields: LobbyProofFields, sig: string): boolean {
   const digest = lobbyProofDigest(pubkey, fields);
+  if (digest === undefined || !HEX_64.test(sig)) {
+    return false;
+  }
+  try {
+    return schnorr.verify(hexToBytes(sig), digest, hexToBytes(pubkey));
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Whether `sig` is `pubkey`'s host proof of `fields` (#4753). Total, as
+ * `verifyPlayerProof` is.
+ */
+export function verifyHostProof(pubkey: string, fields: HostProofFields, sig: string): boolean {
+  const digest = hostProofDigest(pubkey, fields);
   if (digest === undefined || !HEX_64.test(sig)) {
     return false;
   }

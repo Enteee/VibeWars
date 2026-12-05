@@ -134,6 +134,7 @@ içindekilerin listesini gösteren bir pencere açar; rozeti onları sayar.
   oyuncunun adının yanındaki **×**'e bas. Kurucunun onu çıkardığı
   kendisine söylenir, kendine ait yeni bir lobi alır ve senin lobin
   sürdükçe ona geri katılamaz.
+- **Kurucu ayrılınca:** grup lobideyken, maç aramıyor ve maçta değilken kurucu **Ayrıl**'a basarsa listedeki sıradaki oyuncu kurucu olur ve geri kalanınız aynı mod, harita, takımlar ve Açık/Kapalı ayarıyla birlikte kalırsınız. Botlar kalmaz, eski kurucunun çıkardığı oyuncular da dışarıda kalır. Kalan herkese kimin ayrıldığı ve artık kimin kurucu olduğu söylenir. Lobide yalnız olan kurucu sadece ayrılır.
 - **Relay'ini paylaş:** bazı arkadaşlar sana yalnızca bir TURN relay'i
   üzerinden ulaşabilir. Relay işleten bir arkadaşın sana relay
   bağlantısını gönderdiğinde onu aç ve **Kullan**'a bas: senin relay'in

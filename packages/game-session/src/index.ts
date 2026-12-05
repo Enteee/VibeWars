@@ -90,6 +90,7 @@ export type {
   PartyPlanSeat,
 } from "./lobby-connection.js";
 export {
+  HANDOVER_WAIT_MS,
   LOBBY_PROOF_MS,
   PARTY_CONSENT_MS,
   PROFILE_INTERVAL_MS,
@@ -100,6 +101,7 @@ export {
   WARMUP_GAP_MS,
   canStart,
   createLobbyHost,
+  handoverSuccessor,
 } from "./lobby-host.js";
 export type {
   LobbyHost,
@@ -149,8 +151,10 @@ export type {
 } from "./queue-client.js";
 export type {
   CosmeticSelection,
+  HostProofFields,
   LobbyProofFields,
   PlayerKey,
+  VerifyHostProof,
   VerifyPlayerProof,
 } from "./player-key.js";
 export { decideStayTogether } from "./stay-together.js";

@@ -132,6 +132,7 @@ de quién está dentro; su insignia los cuenta.
   jugador en la ventana de Sala, fuera de una partida. Se le dice que el
   anfitrión lo expulsó, recibe una sala propia nueva y no puede volver a la
   tuya mientras dure.
+- **Cuando el anfitrión se va:** si el anfitrión pulsa **Salir** mientras el grupo está en la sala, sin buscar partida ni jugarla, el siguiente jugador de la lista pasa a ser el anfitrión y los demás seguís juntos, con el mismo modo, mapa, equipos y ajuste Abierta/Cerrada. Los bots no se quedan, y quienes expulsó el anfitrión anterior siguen fuera. Todos los que se quedan saben quién se fue y quién es ahora el anfitrión. Un anfitrión solo en la sala simplemente sale.
 - **Comparte tu relay:** algunos amigos solo pueden llegar a ti a través de un
   relay TURN. Cuando un amigo que tiene uno te envía su enlace de relay, ábrelo
   y pulsa **Usar**: se convierte en tu relay, y se ofrece en cualquier sala en

@@ -3,6 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { STARTER_BUILDS } from "../packages/game-core/src/starter-builds.js";
 import { STARTER_TEAMS } from "../packages/game-core/src/starter-teams.js";
 import { sanitizeCharacterName } from "../packages/game-session/src/names.js";
+import { STORAGE_NAMESPACE } from "./helpers/base.js";
 import { hudCorner, hudMenuRow } from "./helpers/hud-menu.js";
 import { openLibraryGroup } from "./helpers/library.js";
 import {
@@ -25,7 +26,7 @@ import {
   setTeamSize,
 } from "./helpers/peers.js";
 import { PIXEL_8A_PORTRAIT } from "./helpers/phone.js";
-import { namePlayer } from "./helpers/player.js";
+import { namePlayer, ownPlayerKey } from "./helpers/player.js";
 import { expectTopbarFits } from "./helpers/topbar.js";
 import { key } from "./keys.js";
 
@@ -419,7 +420,9 @@ test("#3926: on a phone held upright, the host's map picker sits above the first
   }
 });
 
-test("the host closing its page takes the guest to the menu, and says why", async ({ browser }) => {
+test("the host closing its page hands its guest the lobby, and says so (#4753)", async ({
+  browser,
+}) => {
   const { context, pages } = await openPeers(browser, 2);
   const [host, guest] = pages as [Page, Page];
 
@@ -432,10 +435,56 @@ test("the host closing its page takes the guest to the menu, and says why", asyn
     // not run unload handlers (#1085).
     await host.goto("about:blank");
 
-    await expect(guest.locator(".screen-connection-problem")).toHaveText(
-      "The host closed the lobby.",
-    );
-    await expect(guest.getByRole("heading", { name: "VibeWars" })).toBeVisible();
+    await expect(guest.locator(".screen-problem")).toHaveText("Host left. Guest is now the host.");
+    await expect((await lobbyWindow(guest)).locator(".lobby-code-label")).toHaveText("Your lobby");
+    await expect(guest.locator(".screen-connection-problem")).toHaveCount(0);
+  } finally {
+    await context.close();
+  }
+});
+
+test("a host pressing Leave hands its party to the next member; the rest follow it (#4753)", async ({
+  browser,
+}) => {
+  const { context, pages } = await openPeers(browser, 3);
+  const [alpha, bravo, charlie] = pages as [Page, Page, Page];
+  // A handover carries each member by its key: one each, as on their own devices.
+  for (const page of pages) {
+    await ownPlayerKey(page);
+  }
+
+  try {
+    const invite = await hostLobby(alpha, "Alpha");
+    // Bravo last picked Random Arena itself, as on its own device: the
+    // pages share storage, where Alpha has just stored Hosted Game.
+    await alpha.evaluate((rail) => {
+      localStorage.setItem(rail, "random-arena");
+    }, `${STORAGE_NAMESPACE}.rail`);
+    await joinLobby(bravo, "Bravo", invite);
+    await joinLobby(charlie, "Charlie", invite);
+    await bravo.getByRole("button", { name: "join team 1" }).click();
+    await charlie.getByRole("button", { name: "join team 2" }).click();
+    await expect(alpha.locator(".lobby-panel")).toContainText("Spectating: Alpha");
+
+    await (await lobbyWindow(alpha)).locator(".topbar-leave").click();
+
+    for (const page of [bravo, charlie]) {
+      await expect(page.locator(".screen-problem")).toHaveText(
+        "Alpha left. Bravo is now the host.",
+      );
+    }
+    await expect((await lobbyWindow(bravo)).locator(".lobby-code-label")).toHaveText("Your lobby");
+    await shutLobbyWindow(bravo);
+    // Alpha is gone from it: Bravo and Charlie alone, each on the team it was on.
+    for (const page of [bravo, charlie]) {
+      await expect(page.locator(".lobby-team").nth(0)).toContainText("Bravo (host)");
+      await expect(page.locator(".lobby-team").nth(1)).toContainText("Charlie");
+      await expect(page.locator(".lobby-panel")).not.toContainText("Spectating");
+    }
+    // Alpha is in a fresh lobby of its own, alone.
+    await expect((await lobbyWindow(alpha)).locator(".lobby-code-label")).toHaveText("Your lobby");
+    await shutLobbyWindow(alpha);
+    await expect(alpha.locator(".lobby-panel")).not.toContainText("Bravo");
   } finally {
     await context.close();
   }
