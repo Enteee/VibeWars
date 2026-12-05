@@ -92,18 +92,18 @@ const AFTERCAST_MS = 750;
 const CAST_MARK_MS = 1000;
 
 /**
- * Record the player casting now as an event of their own, so the cut sees a
- * cast as acting (#4791): the page records no event for a cast under way.
+ * Record the player acting now (casting, or attacking on order) as an event of their own, so the cut sees it (#4791):
+ * the page records no event for a cast under way, nor for a swing that has not landed.
  *
  * @param {import("@playwright/test").Page} page
  */
-async function markCast(page) {
+async function markAction(page) {
   await page.evaluate(() => {
     const log = /** @type {unknown} */ (Reflect.get(globalThis, "__capture"));
     if (Array.isArray(log)) {
       log.push({
         t: performance.now(),
-        kind: "cast",
+        kind: "act",
         skillId: "",
         own: true,
         layer: null,
@@ -134,10 +134,10 @@ async function castOut(page, stepper, slot, castSeconds) {
     // The cast is on the film for its whole length: it counts as the player acting (#4791).
     const total = castSeconds * 1000 + AFTERCAST_MS;
     for (let spent = 0; spent < total; spent += CAST_MARK_MS) {
-      await markCast(page);
+      await markAction(page);
       await stepper.steps(frames(Math.min(CAST_MARK_MS, total - spent)));
     }
-    await markCast(page);
+    await markAction(page);
   }
   return started;
 }
@@ -371,8 +371,11 @@ export async function actInFight(page, stepper, healRule, damages, castSeconds) 
   if (cast.startsWith("cast ")) {
     return cast;
   }
+  // An attack ordered on a foe is the player acting however the weapon times its swings (#4791).
+  await markAction(page);
   await page.keyboard.press("Space");
   await stepper.steps(frames(600));
+  await markAction(page);
   return "attacked";
 }
 
