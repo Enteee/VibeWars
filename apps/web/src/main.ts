@@ -1161,6 +1161,23 @@ async function main(): Promise<void> {
     void menuBackground.resume("training");
   };
 
+  /**
+   * Whatever the last match left goes (#4755): its end's countdowns once
+   * its view is gone, the *Stay together* offer, and the queue screen with
+   * its ended view. Any way off the queue screen leaves the queue (#880);
+   * one waiting in the background goes on (#2743).
+   */
+  const leaveLastMatch = (): void => {
+    if (match === undefined) {
+      clearQueuedEnd();
+      clearTeamEnd();
+    }
+    closeStay();
+    if (queue?.screen !== undefined) {
+      dropQueue();
+    }
+  };
+
   const showMenu = (): void => {
     const turn = leaveScreen();
     menuCape = JSON.stringify(playerGuild().guildCape);
@@ -1168,11 +1185,7 @@ async function main(): Promise<void> {
     // never keeps saying where the player was: idle, it says nothing (#454).
     // Error paths set theirs after.
     setStatus("", "offline");
-    // Any way off the queue screen leaves the queue (#880); one waiting
-    // in the background goes on (#2743).
-    if (queue?.screen !== undefined) {
-      dropQueue();
-    }
+    leaveLastMatch();
     closeEditor();
     teamEditor?.dispose();
     teamEditor = undefined;
@@ -3997,6 +4010,9 @@ async function main(): Promise<void> {
   const startTutorial = async (mapId: string, teamSize: number): Promise<void> => {
     const run = {};
     tutorialRun = run;
+    // Clean, with no last match's result under it or back after it (#4755).
+    leaveLastMatch();
+    screenRoot.replaceChildren();
     // The match view's, so the menu background stops: one fight at a time.
     showViewport(true);
     // The tutorial has a chat of its own (#4486): a lobby's waits off the

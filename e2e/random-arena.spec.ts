@@ -3,6 +3,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { STORAGE_NAMESPACE } from "./helpers/base.js";
 import { hudCorner, hudMenuRow } from "./helpers/hud-menu.js";
 import { openRail } from "./helpers/menu.js";
+import { clickTopbarIcon } from "./helpers/overlay.js";
 import {
   expectTeamSize,
   expectTeamSizeAtMost,
@@ -12,6 +13,7 @@ import {
 } from "./helpers/peers.js";
 import { namePlayer, ownPlayerKey } from "./helpers/player.js";
 import { bringStarter, starterKey } from "./helpers/starter.js";
+import { FLAT_MAP } from "./helpers/tutorial.js";
 import {
   parseReceipt,
   validateReceipt,
@@ -190,6 +192,50 @@ test("two players queue for a 1v1, are matched, see the versus splash, play it o
     await expect(alice.locator("#topbar .topbar-queue")).toBeVisible();
     await expect(alice.locator(".screen-random-arena")).toBeVisible();
     await expect(alice.locator(".screen-queue")).toHaveCount(0);
+  } finally {
+    await context.close();
+  }
+});
+
+test("after a lost match, Help's Restart tutorial starts it clean, and its end is the menu (#4755)", async ({
+  browser,
+}) => {
+  test.setTimeout(180_000);
+  const { context, pages } = await openPeers(browser, 2);
+  const [alice, bob] = pages as [Page, Page];
+  await ownRankedSelf(alice);
+  await ownRankedSelf(bob);
+  await seedTicketKeys(alice, 1);
+  await seedTicketKeys(bob, 2);
+
+  try {
+    await makeCharacter(alice);
+    // A menu fight, which the tutorial plays on.
+    await bob.goto(`./?menu-background=${FLAT_MAP}`);
+    await queue1v1(alice, "Alice");
+    await queue1v1(bob, "Bob");
+    await aliceBeatsBob(alice, bob);
+    await expect(bob.locator(".queue-status")).toHaveText("Defeat", { timeout: 10_000 });
+    await bob.getByRole("button", { name: "Back to menu", exact: true }).click();
+    await expect(bob.locator(".screen-rail")).toBeVisible();
+
+    await clickTopbarIcon(bob, ".topbar-help");
+    const restart = bob.locator(".help-window").getByRole("button", { name: "Restart tutorial" });
+    await expect(restart).not.toHaveAttribute("aria-disabled", "true");
+    await restart.click();
+    const frame = bob.locator(".tutorial-frame");
+    await expect(frame).toHaveCount(1, { timeout: 30_000 });
+    // Only the tutorial's own view: no last match's result, scores or charts.
+    await expect(bob.locator(".screen-queue")).toHaveCount(0);
+    await expect(bob.locator(".queue-results")).toHaveCount(0);
+    await expect(bob.locator(".hud-summary")).toHaveCount(0);
+    await expect(bob.locator(".hud-result")).toBeHidden();
+
+    await frame.getByRole("button", { name: "Skip tutorial" }).click();
+    await expect(frame).toHaveCount(0);
+    await expect(bob.locator(".screen-rail")).toBeVisible();
+    await expect(bob.locator(".screen-queue")).toHaveCount(0);
+    await expect(bob.locator(".hud-summary")).toHaveCount(0);
   } finally {
     await context.close();
   }
