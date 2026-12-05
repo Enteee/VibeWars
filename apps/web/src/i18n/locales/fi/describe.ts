@@ -1590,7 +1590,7 @@ export default {
   ofThatTarget: (p) => {
     const who = lowerFirst(p.upTo);
     const near = who.replace(
-      /\b(vieressä|lähellä|alueella|kuuloetäisyydellä)\b/,
+      /(?<!\p{L})(vieressä|lähellä|alueella|kuuloetäisyydellä)(?!\p{L})/u,
       "tuon kohteen $1",
     );
     return `${near === who ? `${who} tuon kohteen ympärillä` : near} ${p.what}${p.paid}`;
@@ -1785,7 +1785,10 @@ export default {
   dead: (p) => (p.dead === true ? `Kuolleet ${lowerFirst(p.living)}` : p.living),
   targetAndCasterAroundYouCasterAround: (p) => {
     const reached = p.includesCentre === true ? `Kohde ja ${lowerFirst(p.reached)}` : p.reached;
-    const aroundYou = reached.replace(/\b(vieressä|lähellä|alueella|kuuloetäisyydellä)\b/, "$1si");
+    const aroundYou = reached.replace(
+      /(?<!\p{L})(vieressä|lähellä|alueella|kuuloetäisyydellä)(?!\p{L})/u,
+      "$1si",
+    );
     const around =
       p.around === "caster"
         ? aroundYou === reached

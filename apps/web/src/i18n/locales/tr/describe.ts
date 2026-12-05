@@ -111,7 +111,7 @@ function lowerAll(text: string): string {
 
 /** Words that keep their capital mid-sentence: the glossary's stats, and names. */
 const KEEP_CAPITAL =
-  /^(Can|Canı|Canın|Canını|Canından|Enerji|Enerjisi|Enerjini|Enerjiyi|Adrenalin|Aşırı Yük|Gölge Adımı|İlahi Lütuf)\b/;
+  /^(Can|Canı|Canın|Canını|Canından|Enerji|Enerjisi|Enerjini|Enerjiyi|Adrenalin|Aşırı Yük|Gölge Adımı|İlahi Lütuf)(?!\p{L})/u;
 
 function lowerFirst(text: string): string {
   if (KEEP_CAPITAL.test(text) || /^\S[A-ZÇĞİÖŞÜ]/.test(text)) {
@@ -516,10 +516,9 @@ const TRIGGER_WHEN: Words["triggerWhen"] = {
  */
 function secondPerson(phrase: string): string {
   return phrase
-    .replace(/\bCanı\b/g, "Canın")
+    .replace(/(?<!\p{L})Canı(?!\p{L})/gu, "Canın")
     .replace(/\bEnerjisi\b/g, "Enerjin")
     .replace(/\byere serilmesi\b/g, "yere serilmen")
-    .replace(/\büzerindeki\b/g, "üzerindeki")
     .replace(/^senin becerinin hedefi olduğunda$/, "becerinin hedefi olduğunda")
     .replace(/^senden uzaklaştığında$/, "uzaklaştığında");
 }
