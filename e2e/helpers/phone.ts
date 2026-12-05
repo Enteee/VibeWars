@@ -189,3 +189,54 @@ export async function expectFitsPhone(
   );
   await page.setViewportSize(PIXEL_8A_PORTRAIT.viewport);
 }
+
+/**
+ * Check the open chat in `chat` is one box on the phone (#4754): its
+ * bar, and its lines when it has any, exactly as wide as the inside of
+ * its border, and the box inside the window.
+ */
+export async function expectChatOneBox(page: Page, chat: string): Promise<void> {
+  const { inner, outer, lines, bar, width } = await page.evaluate((chat) => {
+    const edges = (node: Element | null): [number, number] | null => {
+      if (node === null) {
+        return null;
+      }
+      const { left, right, width } = node.getBoundingClientRect();
+      return width > 0 ? [left, right] : null;
+    };
+    const root = document.querySelector(chat);
+    const outer = edges(root);
+    if (root === null || outer === null) {
+      throw new Error(`no ${chat} on show`);
+    }
+    const style = getComputedStyle(root);
+    // Inside its border and padding, where the lines and the bar belong.
+    const inset = (side: "left" | "right"): number =>
+      parseFloat(style.getPropertyValue(`border-${side}-width`)) +
+      parseFloat(style.getPropertyValue(`padding-${side}`));
+    return {
+      inner: [outer[0] + inset("left"), outer[1] - inset("right")],
+      outer,
+      lines: edges(root.querySelector(".chat-lines")),
+      bar: edges(root.querySelector(".chat-bar")),
+      width: document.documentElement.clientWidth,
+    };
+  }, chat);
+  expect(bar, "the bar is on show").not.toBeNull();
+  for (const [part, at] of [
+    ["bar", bar],
+    ["lines", lines],
+  ] as const) {
+    if (at === null) continue;
+    expect(
+      Math.abs(at[0] - (inner[0] ?? 0)),
+      `the ${part} start where the box does`,
+    ).toBeLessThanOrEqual(1);
+    expect(
+      Math.abs(at[1] - (inner[1] ?? 0)),
+      `the ${part} end where the box does`,
+    ).toBeLessThanOrEqual(1);
+  }
+  expect(outer[0], "the box starts on screen").toBeGreaterThanOrEqual(0);
+  expect(outer[1], "the box ends on screen").toBeLessThanOrEqual(width);
+}
