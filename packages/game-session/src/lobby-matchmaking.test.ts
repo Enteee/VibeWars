@@ -333,6 +333,41 @@ describe("a party lobby's matchmaking (#1766)", () => {
     expect(phaseOf(host)).toBe("waiting");
   });
 
+  it("takes the party out of its Team Lobby on the host's Leave Queue, every member kept (#4751)", async () => {
+    const { lobby, party } = await partyLobby(["Ann", "Bob"]);
+    const [host, ann] = party as [Member, Member, Member];
+    const refused: string[] = [];
+    for (const who of party) {
+      who.connection.onRefused((reason) => refused.push(reason));
+    }
+    host.connection.findMatch(null, false);
+    await settle();
+    expect(host.connection.getSnapshot().teamLobby?.forQueue).toBe(true);
+
+    // A guest's is not the party's to undo.
+    ann.connection.leaveQueue();
+    await settle();
+    expect(party.map(phaseOf)).toEqual(["team-lobby", "team-lobby", "team-lobby"]);
+
+    host.connection.leaveQueue();
+    await settle();
+    for (const who of party) {
+      const shown = who.connection.getSnapshot();
+      expect(shown.phase).toBe("waiting");
+      expect(shown.teamLobby).toBeNull();
+      expect(shown.players.map((player) => [player.name, player.team])).toEqual([
+        ["Host", 0],
+        ["Ann", 0],
+        ["Bob", 0],
+      ]);
+    }
+    expect(refused).toEqual([]);
+
+    // And it may search again.
+    await queue(lobby, party);
+    expect(phaseOf(host)).toBe("queued");
+  });
+
   it("takes the party out of the queue when a member's peer drops, its seat held (#1764)", async () => {
     const { lobby, party } = await partyLobby(["Ann"]);
     const [host, ann] = party as [Member, Member];

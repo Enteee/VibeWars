@@ -1144,7 +1144,7 @@ describe("a Team Lobby (#1458)", () => {
     if (host === undefined || ann === undefined || bob === undefined) {
       throw new Error("three members");
     }
-    expect(teamOf(host)).toMatchObject({ stage: "vote" });
+    expect(teamOf(host)).toMatchObject({ stage: "vote", forQueue: false });
     // A Hosted Game's sides are its team size, 4 until the host picks (#2104).
     expect(host.connection.getSnapshot().teamSize).toBe(4);
     expect(sideOf(host)?.size).toBe(4);

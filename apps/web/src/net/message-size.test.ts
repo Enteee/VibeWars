@@ -675,11 +675,13 @@ describe("every message fits in one Trystero chunk (#403)", () => {
     // The vote has proposals and no choice yet; the claim the choice and its claims.
     const vote = {
       stage: "vote",
+      forQueue: false,
       secondsLeft: 60,
       sides: [{ ...side, chosen: null, claims: [] }, null],
     } as const;
     const claim = {
       stage: "claim",
+      forQueue: false,
       secondsLeft: 60,
       sides: [{ ...side, proposals: [] }, null],
     } as const;

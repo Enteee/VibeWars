@@ -951,7 +951,11 @@ async function main(): Promise<void> {
     topbarView.setQueue(queueInput());
   };
 
-  /** The queue flyout's Leave Queue (#2743): out of the Random Arena queue, or the host's team out of its. */
+  /**
+   * The queue flyout's Leave Queue (#2743): out of the Random Arena queue,
+   * or the host's team out of its, or out of the Team Lobby on its way
+   * there (#4751).
+   */
   const leaveAnyQueue = (): void => {
     if (queue !== undefined) {
       dropQueue();
@@ -959,7 +963,12 @@ async function main(): Promise<void> {
       redrawRail();
       return;
     }
-    if (teamQueue !== undefined && lobby?.getSnapshot().isHost === true) {
+    const snapshot = lobby?.getSnapshot();
+    if (
+      lobby !== undefined &&
+      snapshot?.isHost === true &&
+      (teamQueue !== undefined || snapshot.teamLobby?.forQueue === true)
+    ) {
       // Out of the queue, its Heroes' Ascent run is over (#1996).
       ascentRound = 0;
       ascentWins = 0;
@@ -2991,6 +3000,7 @@ async function main(): Promise<void> {
         onLeave: () => {
           void leaveLobby();
         },
+        onLeaveQueue: leaveAnyQueue,
       });
     }
     teamLobbyScreen.update({
