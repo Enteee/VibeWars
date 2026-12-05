@@ -177,6 +177,43 @@ describe("the party host leaving (#4753)", () => {
     expect(annHeard).toEqual([]);
   });
 
+  it("sends its members where to go before it leaves, for a page closed without a word", async () => {
+    const { lobby, members } = await party(["Ann", "Bo"]);
+    const [ann, bo] = members as [Member, Member];
+    await seat([lobby.host, ann, bo], [0, 1, null]);
+    const handed = handoversTo(ann);
+    const annHeard = heardBy(ann);
+    const boHeard = heardBy(bo);
+    const closed: string[] = [];
+    for (const { connection } of [ann, bo]) {
+      connection.onClosed((reason) => closed.push(reason));
+    }
+
+    // Its room gone with nothing said, as a closed page's last frames
+    // over a relay are lost.
+    await lobby.room.leave();
+    await settle();
+
+    expect(annHeard).toEqual([`handover ${NEW_CODE}`]);
+    expect(boHeard).toEqual([`move ${NEW_CODE}`]);
+    expect(handed.map(({ teams }) => teams.map(({ team }) => team))).toEqual([[1, null]]);
+    expect(closed).toEqual(["host-left", "host-left"]);
+  });
+
+  it("tells its members of no handover once its match is on, so they wait for it", async () => {
+    const { lobby, members } = await party(["Ann"]);
+    const [ann] = members as [Member];
+    await seat([lobby.host, ann], [0, 1]);
+    await start(lobby);
+    const annHeard = heardBy(ann);
+    const closed: string[] = [];
+    ann.connection.onClosed((reason) => closed.push(reason));
+    await lobby.room.leave();
+    await settle();
+    expect(annHeard).toEqual([]);
+    expect(closed).toEqual([]);
+  });
+
   it("goes to the first member not away, or the first if every one is", () => {
     const player = (name: string, isHost: boolean, bot: boolean, away: boolean) => ({
       name,

@@ -60,6 +60,7 @@ import {
   type WirePartyFormed,
   type WirePartyProposal,
   type WireLobbyHandover,
+  type WireLobbyHeir,
   type WireLobbyMove,
   type WirePartySplit,
   type WireTeamChoice,
@@ -1146,6 +1147,80 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
     }
   };
 
+  /** The key `handoverOf` hands the lobby over on (#4753): one for the lobby's life. */
+  let heirCode: string | undefined;
+  /**
+   * What the host leaving hands over (#4753, ADR-0064): a coded lobby's
+   * waiting party, not queueing, to `handoverSuccessor` of its humans,
+   * on a fresh key, the same one each time; `undefined` with nothing to hand or nobody to take it.
+   */
+  const handoverOf = ():
+    { readonly successor: string; readonly message: WireLobbyHandover } | undefined => {
+    if (
+      options.newCode === undefined ||
+      queued !== undefined ||
+      phase !== "waiting" ||
+      match !== undefined ||
+      teamLobby !== undefined ||
+      queueing !== undefined
+    ) {
+      return undefined;
+    }
+    const { players } = state(undefined);
+    const successor = handoverSuccessor(players);
+    if (successor === undefined) {
+      return undefined;
+    }
+    return {
+      successor: successor.id,
+      message: {
+        code: (heirCode ??= options.newCode()),
+        mode,
+        mapId,
+        teamSize: mode === "team-arena" ? arenaSize : hostedSize,
+        open,
+        teams: players.flatMap(({ bot, isHost, playerPubkey, team }) =>
+          bot || isHost || playerPubkey === null ? [] : [{ playerPubkey, team }],
+        ),
+        removedKeys: [...removedKeys].slice(-MAX_HANDOVER_REMOVED),
+      },
+    };
+  };
+
+  /** The `lobby-heir` each member was last told (#4753), as sent. */
+  const toldHeir = new Map<string, string>();
+
+  /**
+   * Tell each member where it goes if the host is lost without a word
+   * (#4753, ADR-0064), when that changed: a closed page's last frames
+   * may never reach it.
+   */
+  const tellHeir = (): void => {
+    const plan = handoverOf();
+    for (const member of members.values()) {
+      if (member.bot !== null || member.id === local.selfId) {
+        continue;
+      }
+      const heir: WireLobbyHeir =
+        plan === undefined
+          ? { code: null, handover: null }
+          : {
+              code: plan.message.code,
+              handover: member.id === plan.successor ? plan.message : null,
+            };
+      const told = JSON.stringify(heir);
+      if (told !== (toldHeir.get(member.id) ?? JSON.stringify({ code: null, handover: null }))) {
+        toldHeir.set(member.id, told);
+        transport.send("lobby-heir", heir, member.id);
+      }
+    }
+    for (const id of toldHeir.keys()) {
+      if (!members.has(id)) {
+        toldHeir.delete(id);
+      }
+    }
+  };
+
   const broadcast = (): void => {
     tellReach();
     if (teamLobby === undefined) {
@@ -1159,6 +1234,7 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
       }
     }
     tellCosmetics();
+    tellHeir();
   };
 
   const note = (kind: WireLobbyNote["kind"], reason: string, to?: string): void => {
@@ -3596,45 +3672,6 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
       }
     });
   });
-
-  /**
-   * What the host leaving hands over (#4753, ADR-0064): a coded lobby's
-   * waiting party, not queueing, to `handoverSuccessor` of its humans,
-   * on a fresh key; `undefined` with nothing to hand or nobody to take it.
-   */
-  const handoverOf = ():
-    { readonly successor: string; readonly message: WireLobbyHandover } | undefined => {
-    const { newCode } = options;
-    if (
-      newCode === undefined ||
-      queued !== undefined ||
-      phase !== "waiting" ||
-      match !== undefined ||
-      teamLobby !== undefined ||
-      queueing !== undefined
-    ) {
-      return undefined;
-    }
-    const { players } = state(undefined);
-    const successor = handoverSuccessor(players);
-    if (successor === undefined) {
-      return undefined;
-    }
-    return {
-      successor: successor.id,
-      message: {
-        code: newCode(),
-        mode,
-        mapId,
-        teamSize: mode === "team-arena" ? arenaSize : hostedSize,
-        open,
-        teams: players.flatMap(({ bot, isHost, playerPubkey, team }) =>
-          bot || isHost || playerPubkey === null ? [] : [{ playerPubkey, team }],
-        ),
-        removedKeys: [...removedKeys].slice(-MAX_HANDOVER_REMOVED),
-      },
-    };
-  };
 
   const host: LobbyHost = {
     local,

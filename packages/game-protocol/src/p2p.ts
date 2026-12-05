@@ -106,6 +106,7 @@ export const CHANNELS = [
   "party-split",
   "lobby-move",
   "lobby-handover",
+  "lobby-heir",
   "match-start",
   "rejoin-challenge",
   "rejoin-proof",
@@ -1681,6 +1682,18 @@ export interface WireLobbyHandover {
  * latest are carried.
  */
 export const MAX_HANDOVER_REMOVED = 64;
+
+/**
+ * The party host to each member, while its lobby waits (#4753,
+ * ADR-0064): where it goes if the host is lost without a word, as a
+ * closed page over a relay is. `code` is the fresh key `handoverSuccessor`
+ * would host, and `handover` is that lobby, sent to the successor alone;
+ * `code: null` is no handover, as in a match or queueing.
+ */
+export interface WireLobbyHeir {
+  readonly code: string | null;
+  readonly handover: WireLobbyHandover | null;
+}
 
 /** A member a handover carries (#4753): its player key, and its team, `null` spectating. */
 export interface WireHandoverSeat {
@@ -4070,6 +4083,28 @@ export function parseWireLobbyHandover(value: unknown): WireLobbyHandover | unde
         teams,
         removedKeys,
       };
+}
+
+/**
+ * The `"lobby-heir"` channel (#4753): no handover, a key, or a key and
+ * the lobby handed over on it, or nothing.
+ */
+export function parseWireLobbyHeir(value: unknown): WireLobbyHeir | undefined {
+  const raw = fields(value);
+  if (raw === undefined || Object.keys(raw).length !== 2) {
+    return undefined;
+  }
+  if (raw.code === null) {
+    return raw.handover === null ? { code: null, handover: null } : undefined;
+  }
+  if (!isString(raw.code) || !isLobbyCode(raw.code)) {
+    return undefined;
+  }
+  if (raw.handover === null) {
+    return { code: raw.code, handover: null };
+  }
+  const handover = parseWireLobbyHandover(raw.handover);
+  return handover?.code === raw.code ? { code: raw.code, handover } : undefined;
 }
 
 function parseNullableTeam(value: unknown): WireTeam | null | undefined {

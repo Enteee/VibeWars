@@ -36,6 +36,18 @@ human member's player key and team, and the keys it removed. Every other
 human is sent the existing `lobby-move` to the same key. Then the lobby
 closes as before, and its listing goes with it.
 
+**The host says it in advance, too.** A closed page's last frames are
+often lost over a relay: Trystero closes the connection about 100 ms
+after its leave, before they drain. So while the lobby could be handed
+over, the host keeps each human member told `lobby-heir` on every
+change: the same fresh key for the lobby's life, with the handover
+itself to the successor alone; `code: null` once there is nothing to
+hand over. A member who loses the host from the room acts on the last
+one at once, as if it had been sent on close, and closes `host-left`.
+With `code: null` it waits out the reconnect window as before. A host
+whose connection blips in its waiting lobby loses its party to the
+successor: the cost of a closed page handing over at all.
+
 **The successor hosts the new key, seeded** (`LobbyHostOptions.handover`):
 the settings, where they hold; each carried member let in while closed,
 onto its team, and waited for in the room for `HANDOVER_WAIT_MS`; each
@@ -60,7 +72,7 @@ host who moved on does.
 - **B**, the guests elect a new host among themselves when the host
   drops without a word: rejected. There is no authority for them to
   agree under, and two halves of a split network each crown their own.
-  A sudden drop still closes the lobby after the host's reconnect window.
+  The host's own `lobby-heir` is that authority, decided before it went.
 - **C**, the lobby closes for everyone: what it did, and what the
   operator asked to change.
 
@@ -68,7 +80,7 @@ host who moved on does.
 
 - A host's **Leave** no longer breaks up the party; the leaver lands in
   a fresh lobby of its own, as before.
-- A new wire channel, `lobby-handover`, and `PROTOCOL_VERSION` moves
+- New wire channels, `lobby-handover` and `lobby-heir`, and `PROTOCOL_VERSION` moves
   with the wire schema.
 - A closed handed-over lobby sits in its room for up to
   `HANDOVER_WAIT_MS` with nobody in it yet, waiting for its members.

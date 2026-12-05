@@ -18,6 +18,7 @@ import {
   parseWirePartySplit,
   parseWireLobbyMove,
   parseWireLobbyHandover,
+  parseWireLobbyHeir,
   parsePeerLobbySeat,
   parsePeerRelayAdmit,
   parsePeerRelayCredIn,
@@ -40,6 +41,7 @@ import {
   type PeerLobbyJoin,
   type WireCape,
   type WireLobbyHandover,
+  type WireLobbyHeir,
   type WireCosmetics,
   type WireSeatCosmetics,
   type WireLobbyCommand,
@@ -411,6 +413,8 @@ export function joinLobby(options: JoinLobbyOptions): Promise<LobbyConnection> {
   const closedHandlers: ((reason: LobbyClosedReason) => void)[] = [];
   const moveHandlers: ((code: string) => void)[] = [];
   const handoverHandlers: ((handover: WireLobbyHandover) => void)[] = [];
+  /** The host's last `lobby-heir` (#4753): where this player goes if the host is lost. */
+  let heir: WireLobbyHeir | undefined;
   const offersHandlers = new Set<(offers: PeerRelayOffers) => void>();
   /** The host's last `relay-offers`, for a handler added after it came. */
   let relayOffers: PeerRelayOffers | undefined;
@@ -1346,6 +1350,13 @@ export function joinLobby(options: JoinLobbyOptions): Promise<LobbyConnection> {
       }),
       // The host leaving hands this player its lobby (#4753): from anyone
       // else in the room, it is nothing.
+      // Where this player goes if the host is lost without a word (#4753).
+      transport.on("lobby-heir", (data, from) => {
+        const told = parseWireLobbyHeir(data);
+        if (from === hostId && told !== undefined) {
+          heir = told;
+        }
+      }),
       transport.on("lobby-handover", (data, from) => {
         const handover = parseWireLobbyHandover(data);
         if (from === hostId && handover !== undefined && !closed) {
@@ -1539,7 +1550,24 @@ export function joinLobby(options: JoinLobbyOptions): Promise<LobbyConnection> {
         }
         // A blip, in the lobby or a match (#1764): a host that goes on
         // purpose says `host-left` first, and that closes at once.
-        if (peerId !== hostId || droppedAt !== undefined) {
+        if (peerId !== hostId || droppedAt !== undefined || closed) {
+          return;
+        }
+        // A waiting party's host gone (#4753, ADR-0064): a closed page's
+        // `host-left` and handover may never arrive, so go where it said.
+        const code = heir?.code ?? null;
+        if (code !== null) {
+          const handover = heir?.handover ?? null;
+          if (handover === null) {
+            for (const handler of [...moveHandlers]) {
+              handler(code);
+            }
+          } else {
+            for (const handler of [...handoverHandlers]) {
+              handler(handover);
+            }
+          }
+          close("host-left");
           return;
         }
         droppedAt = Date.now();

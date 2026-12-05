@@ -111,6 +111,7 @@ import {
   parseWirePartySplit,
   parseWireLobbyMove,
   parseWireLobbyHandover,
+  parseWireLobbyHeir,
   parseWireLobbyState,
   parseWireMatchStart,
 } from "./p2p.js";
@@ -1289,6 +1290,9 @@ const VALID: readonly [string, (value: unknown) => unknown, unknown][] = [
     parseWireLobbyHandover,
     { ...handover, open: false, teams: [], removedKeys: [] },
   ],
+  ["lobby-heir to the successor (#4753)", parseWireLobbyHeir, { code: handover.code, handover }],
+  ["lobby-heir to a follower (#4753)", parseWireLobbyHeir, { code: handover.code, handover: null }],
+  ["lobby-heir of no handover (#4753)", parseWireLobbyHeir, { code: null, handover: null }],
   [
     "counting-down lobby-state (#871)",
     parseWireLobbyState,
@@ -3077,6 +3081,18 @@ const MALFORMED: readonly [string, (value: unknown) => unknown, unknown][] = [
     parseWireLobbyHandover,
     { ...handover, teams: [{ playerPubkey: "ab".repeat(32), team: 0, ready: true }] },
   ],
+  ["lobby-heir of no key but a handover (#4753)", parseWireLobbyHeir, { code: null, handover }],
+  [
+    "lobby-heir whose handover is to another key (#4753)",
+    parseWireLobbyHeir,
+    { code: "ACDEFGHJKMNPQRSTUVWXYZacdefghjkmnpqrstuvwxw", handover }, // pragma: allowlist secret
+  ],
+  [
+    "lobby-heir with a short key (#4753)",
+    parseWireLobbyHeir,
+    { code: "ACDEFGHJKMN", handover: null },
+  ],
+  ["lobby-heir without its handover (#4753)", parseWireLobbyHeir, { code: handover.code }],
   [
     "lobby-handover of more members than a lobby seats (#4753)",
     parseWireLobbyHandover,

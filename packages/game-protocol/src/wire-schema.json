@@ -40,6 +40,7 @@
     "party-split",
     "lobby-move",
     "lobby-handover",
+    "lobby-heir",
     "match-start",
     "rejoin-challenge",
     "rejoin-proof",
@@ -928,6 +929,7 @@
         { "literal": "lobby-challenge" },
         { "literal": "lobby-cmd" },
         { "literal": "lobby-handover" },
+        { "literal": "lobby-heir" },
         { "literal": "lobby-hello" },
         { "literal": "lobby-join" },
         { "literal": "lobby-leave" },
@@ -8369,6 +8371,76 @@
                 }
               ]
             }
+          }
+        }
+      ]
+    },
+    "WireLobbyHeir": {
+      "properties": [
+        { "name": "code", "optional": false, "type": { "union": ["null", "string"] } },
+        {
+          "name": "handover",
+          "optional": false,
+          "type": {
+            "union": [
+              "null",
+              {
+                "properties": [
+                  { "name": "code", "optional": false, "type": "string" },
+                  { "name": "mapId", "optional": false, "type": "string" },
+                  {
+                    "name": "mode",
+                    "optional": false,
+                    "type": {
+                      "union": [
+                        { "literal": "gvg" },
+                        { "literal": "heroes-ascent" },
+                        { "literal": "hosted-game" },
+                        { "literal": "random-arena" },
+                        { "literal": "team-arena" }
+                      ]
+                    }
+                  },
+                  { "name": "open", "optional": false, "type": "boolean" },
+                  { "name": "removedKeys", "optional": false, "type": { "array": "string" } },
+                  {
+                    "name": "teamSize",
+                    "optional": false,
+                    "type": {
+                      "union": [
+                        { "literal": 1 },
+                        { "literal": 2 },
+                        { "literal": 4 },
+                        { "literal": 8 }
+                      ]
+                    }
+                  },
+                  {
+                    "name": "teams",
+                    "optional": false,
+                    "type": {
+                      "array": {
+                        "properties": [
+                          { "name": "playerPubkey", "optional": false, "type": "string" },
+                          {
+                            "name": "team",
+                            "optional": false,
+                            "type": {
+                              "union": [
+                                "null",
+                                { "literal": 0 },
+                                { "literal": 1 },
+                                { "literal": 2 }
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
           }
         }
       ]

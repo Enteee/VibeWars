@@ -132,7 +132,9 @@ channels, as often as they like.
   same way (#4753, ADR-0064): one member is sent `lobby-handover`, a
   fresh key it then hosts, with the old lobby's settings, its members'
   player keys and the keys it removed, all of which the member already
-  saw; the rest are sent `lobby-move` to it. A hostile host can at most
+  saw; the rest are sent `lobby-move` to it. While its lobby waits, it
+  tells each member the same in advance, `lobby-heir`, acted on if the
+  host drops from the room; only the host's is heard. A hostile host can at most
   pick its successor's settings; a closed handed-over lobby lets in only
   the carried keys, each with its proof, for `HANDOVER_WAIT_MS`.
 - **An invite link opens a join, framed or not (#2100).** Unlike a relay
