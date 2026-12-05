@@ -26,7 +26,7 @@ import {
   setTeamSize,
 } from "./helpers/peers.js";
 import { PIXEL_8A_PORTRAIT } from "./helpers/phone.js";
-import { namePlayer } from "./helpers/player.js";
+import { namePlayer, ownPlayerKey } from "./helpers/player.js";
 import { expectTopbarFits } from "./helpers/topbar.js";
 import { key } from "./keys.js";
 
@@ -448,6 +448,10 @@ test("a host pressing Leave hands its party to the next member; the rest follow 
 }) => {
   const { context, pages } = await openPeers(browser, 3);
   const [alpha, bravo, charlie] = pages as [Page, Page, Page];
+  // A handover carries each member by its key: one each, as on their own devices.
+  for (const page of pages) {
+    await ownPlayerKey(page);
+  }
 
   try {
     const invite = await hostLobby(alpha, "Alpha");
@@ -458,7 +462,9 @@ test("a host pressing Leave hands its party to the next member; the rest follow 
     }, `${STORAGE_NAMESPACE}.rail`);
     await joinLobby(bravo, "Bravo", invite);
     await joinLobby(charlie, "Charlie", invite);
-    await expect(alpha.locator(".lobby-panel")).toContainText("Charlie");
+    await bravo.getByRole("button", { name: "join team 1" }).click();
+    await charlie.getByRole("button", { name: "join team 2" }).click();
+    await expect(alpha.locator(".lobby-panel")).toContainText("Spectating: Alpha");
 
     await (await lobbyWindow(alpha)).locator(".topbar-leave").click();
 
@@ -469,8 +475,12 @@ test("a host pressing Leave hands its party to the next member; the rest follow 
     }
     await expect((await lobbyWindow(bravo)).locator(".lobby-code-label")).toHaveText("Your lobby");
     await shutLobbyWindow(bravo);
-    // Alpha is gone from it: Bravo and Charlie alone, as they were, spectating.
-    await expect(bravo.locator(".lobby-panel")).toContainText("Spectating: Bravo, Charlie");
+    // Alpha is gone from it: Bravo and Charlie alone, each on the team it was on.
+    for (const page of [bravo, charlie]) {
+      await expect(page.locator(".lobby-team").nth(0)).toContainText("Bravo (host)");
+      await expect(page.locator(".lobby-team").nth(1)).toContainText("Charlie");
+      await expect(page.locator(".lobby-panel")).not.toContainText("Spectating");
+    }
     // Alpha is in a fresh lobby of its own, alone.
     await expect((await lobbyWindow(alpha)).locator(".lobby-code-label")).toHaveText("Your lobby");
     await shutLobbyWindow(alpha);
