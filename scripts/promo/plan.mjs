@@ -86,6 +86,31 @@ export function fightPlan(events, moved, sceneSeconds) {
   };
 }
 
+/** The capture's frame rate: the sim's tick rate, one new image a tick (#4743). */
+export const CAPTURE_FPS = 20;
+/** The trailer's frame rate. */
+export const OUTPUT_FPS = 30;
+
+/**
+ * The video filter that puts one cut on the timeline. A cut at normal speed
+ * has `CAPTURE_FPS` distinct images a second and `framerate` blends them up to
+ * `OUTPUT_FPS`. Slowed, it has fewer than `CAPTURE_FPS` and stutters, so the in-between frames are synthesised with motion
+ * interpolation instead (#4743).
+ *
+ * @param {{ speed: number, zoom?: number, fadeIn?: number }} cut
+ * @param {number} width
+ * @param {number} height
+ */
+export function cutVideoFilter(cut, width, height) {
+  const zoom = cut.zoom === undefined ? "" : `crop=iw/${String(cut.zoom)}:ih/${String(cut.zoom)},`;
+  const rate =
+    cut.speed < 1
+      ? `minterpolate=fps=${String(OUTPUT_FPS)}:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1`
+      : `framerate=fps=${String(OUTPUT_FPS)}`;
+  const fade = cut.fadeIn === undefined ? "" : `,fade=t=in:d=${String(cut.fadeIn)}`;
+  return `${zoom}scale=${String(width)}:${String(height)},setpts=${String(1 / cut.speed)}*PTS,${rate}${fade}`;
+}
+
 /**
  * Seconds a cut takes on the timeline.
  *

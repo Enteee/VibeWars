@@ -10,6 +10,7 @@ import {
   captionBox,
   checkTake,
   cutSeconds,
+  cutVideoFilter,
   decodedSeconds,
   downbeatOf,
   LEGACY_SECONDS,
@@ -35,6 +36,22 @@ const event = (t, kind) => ({ t, kind, skillId: "" });
  * @param {number | null} range
  */
 const hit = (t, range) => ({ t, kind: "damage", skillId: "", range });
+
+describe("cutVideoFilter (#4743)", () => {
+  it("blends a normal-speed cut and interpolates a slowed one", () => {
+    expect(cutVideoFilter({ speed: 1 }, 1920, 1080)).toContain("framerate=fps=30");
+    const slow = cutVideoFilter({ speed: 0.5 }, 1920, 1080);
+    expect(slow).toContain("minterpolate=fps=30");
+    expect(slow).not.toContain("framerate");
+  });
+
+  it("interpolates every slowed cut of the fight", () => {
+    const plan = fightPlan([hit(13.5, 380), event(19, "interrupted")], 10, 40);
+    for (const cut of plan?.fight ?? []) {
+      expect(cutVideoFilter(cut, 1920, 1080).includes("minterpolate")).toBe(cut.speed < 1);
+    }
+  });
+});
 
 describe("fightPlan (#4627)", () => {
   const events = [hit(12, 900), hit(13.5, 380), event(19, "interrupted")];

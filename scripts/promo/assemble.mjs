@@ -21,6 +21,7 @@ import {
   captionBox,
   checkTake,
   cutSeconds,
+  cutVideoFilter,
   decodedSeconds,
   fightPlan,
   musicParts,
@@ -144,8 +145,6 @@ function drawLine({ file, text, size, y, color, border = 0, enable, alpha }) {
  * @param {string} file
  */
 function renderCut(cut, width, height, file) {
-  // A zoom is a centre crop of the frame (the camera keeps the hero there).
-  const zoom = cut.zoom === undefined ? "" : `crop=iw/${String(cut.zoom)}:ih/${String(cut.zoom)},`;
   execFileSync("ffmpeg", [
     "-v",
     "error",
@@ -157,7 +156,7 @@ function renderCut(cut, width, height, file) {
     "-i",
     cut.src,
     "-vf",
-    `${zoom}scale=${String(width)}:${String(height)},setpts=${String(1 / cut.speed)}*PTS,framerate=fps=${String(FPS)}${cut.fadeIn === undefined ? "" : `,fade=t=in:d=${String(cut.fadeIn)}`}`,
+    cutVideoFilter(cut, width, height),
     "-an",
     "-c:v",
     "libx264",
