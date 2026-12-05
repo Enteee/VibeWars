@@ -88,8 +88,7 @@ söker och **Lämna kön**. När en match hittas tas du till dess
 mot-skärm var du än är. Stänger du fliken medan du väntar lämnar du kön
 direkt.
 
-När matchen är slut kan du **Köa igen**, eller **Håll ihop** med laget
-du just spelade med.
+När du vinner kommer nästa match av sig själv. Ett vinnande lag håller ihop och köar igen som ett, om du inte trycker på **Lämna laget**; en vinnare utan helt lag köar igen ensam efter 10 sekunder, om du inte trycker på **Stoppa**. Efter förlust eller oavgjort kan du **Köa igen**.
 
 Varje match slutar på sina poäng, från kön, med värd eller i en lobby, och
 bredvid dem berättar två diagram matchen över tid; köskärmen visar dem igen

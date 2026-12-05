@@ -1061,8 +1061,10 @@ export const en = {
   "queue.rankedPublished": "Ranked result published.",
   "queue.searchingCount": "{searching} searching · {needed} needed",
   "queue.startingIn": "Starting in {seconds}",
-  "queue.stayTogether": "Stay together",
-  "queue.stayTogetherCountdown": "Stay together ({seconds})",
+  "queue.stayingTogether": "Staying together — next match in {seconds} s",
+  "queue.requeueIn": "Queueing again in {seconds} s",
+  "queue.leaveTeam": "Leave team",
+  "queue.stopRequeue": "Stop",
   "queue.streak": {
     one: "{count} win in a row this visit (not a rating)",
     other: "{count} wins in a row this visit (not a rating)",
@@ -1077,7 +1079,6 @@ export const en = {
   "queue.vaultOpensIn": "The Hall opens in {time}",
   "queue.versus": "vs",
   "queue.waitingForEveryone": "Waiting for everyone to arrive",
-  "queue.waitingForTeam": "Waiting for your team ({seconds})",
   "queue.yourTeam": "Your team",
 
   "rail.characters": "Character Builder",

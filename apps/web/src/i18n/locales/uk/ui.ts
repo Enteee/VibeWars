@@ -1155,8 +1155,10 @@ export default {
   "queue.rankedPublished": "Рейтинговий результат опубліковано.",
   "queue.searchingCount": "шукають: {searching} · потрібно: {needed}",
   "queue.startingIn": "Старт за {seconds}",
-  "queue.stayTogether": "Лишитися разом",
-  "queue.stayTogetherCountdown": "Лишитися разом ({seconds})",
+  "queue.stayingTogether": "Лишаєтеся разом — наступний матч за {seconds} с",
+  "queue.requeueIn": "Знову в черзі за {seconds} с",
+  "queue.leaveTeam": "Покинути команду",
+  "queue.stopRequeue": "Зупинити",
   "queue.streak": {
     one: "{count} перемога поспіль за цей візит (не рейтинг)",
     few: "{count} перемоги поспіль за цей візит (не рейтинг)",
@@ -1178,7 +1180,6 @@ export default {
   "queue.vaultOpensIn": "Зал відкриється через {time}",
   "queue.versus": "проти",
   "queue.waitingForEveryone": "Чекаємо на всіх",
-  "queue.waitingForTeam": "Чекаємо на команду ({seconds})",
   "queue.yourTeam": "Твоя команда",
 
   "rail.characters": "Редактор персонажів",

@@ -1067,8 +1067,10 @@ export default {
   "queue.rankedPublished": "Rangsorolt eredmény közzétéve.",
   "queue.searchingCount": "{searching} keres · {needed} kell",
   "queue.startingIn": "Kezdés: {seconds}",
-  "queue.stayTogether": "Együtt maradunk",
-  "queue.stayTogetherCountdown": "Együtt maradunk ({seconds})",
+  "queue.stayingTogether": "Együtt maradtok — következő meccs {seconds} mp múlva",
+  "queue.requeueIn": "Újra sorban {seconds} mp múlva",
+  "queue.leaveTeam": "Kilépés a csapatból",
+  "queue.stopRequeue": "Leállítás",
   "queue.streak": {
     one: "{count} győzelem zsinórban (nem értékelés)",
     other: "{count} győzelem zsinórban (nem értékelés)",
@@ -1083,7 +1085,6 @@ export default {
   "queue.vaultOpensIn": "A Csarnok ennyi idő múlva nyílik: {time}",
   "queue.versus": "vs",
   "queue.waitingForEveryone": "Várakozás mindenkire",
-  "queue.waitingForTeam": "Várakozás a csapatodra ({seconds})",
   "queue.yourTeam": "A csapatod",
 
   "rail.characters": "Karakterszerkesztő",

@@ -1065,8 +1065,10 @@ export default {
   "queue.rankedPublished": "Gerankte uitslag gepubliceerd.",
   "queue.searchingCount": "{searching} zoeken · {needed} nodig",
   "queue.startingIn": "Start over {seconds}",
-  "queue.stayTogether": "Bij elkaar",
-  "queue.stayTogetherCountdown": "Bij elkaar ({seconds})",
+  "queue.stayingTogether": "Jullie blijven bij elkaar — volgende match over {seconds} s",
+  "queue.requeueIn": "Opnieuw in de wachtrij over {seconds} s",
+  "queue.leaveTeam": "Team verlaten",
+  "queue.stopRequeue": "Stoppen",
   "queue.streak": {
     one: "{count} zege op rij dit bezoek (geen rating)",
     other: "{count} zeges op rij dit bezoek (geen rating)",
@@ -1081,7 +1083,6 @@ export default {
   "queue.vaultOpensIn": "De Hal opent over {time}",
   "queue.versus": "vs",
   "queue.waitingForEveryone": "Wachten tot iedereen er is",
-  "queue.waitingForTeam": "Wachten op je team ({seconds})",
   "queue.yourTeam": "Jouw team",
 
   "rail.characters": "Personagebouwer",

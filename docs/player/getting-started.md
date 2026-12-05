@@ -88,8 +88,7 @@ are searching and **Leave Queue**. When a match is found you are taken
 to its versus screen from wherever you are. Closing the tab while you
 wait takes you out of the queue at once.
 
-When the match ends you can **Queue again**, or **Stay together** with
-the team you just played with.
+When you win, the next match comes by itself. A winning team stays together and queues again as one, unless you press **Leave team**; a winner without a whole team queues again alone after 10 seconds, unless you press **Stop**. After a loss or a draw you can **Queue again**.
 
 Every match ends on its scores, queued, hosted or in a lobby, and beside
 them two charts tell the match over time; the queue screen shows them again

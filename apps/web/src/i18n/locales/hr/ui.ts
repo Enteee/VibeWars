@@ -1116,8 +1116,10 @@ export default {
   "queue.rankedPublished": "Rangirani rezultat objavljen.",
   "queue.searchingCount": "traži: {searching} · treba: {needed}",
   "queue.startingIn": "Počinje za {seconds}",
-  "queue.stayTogether": "Ostanite zajedno",
-  "queue.stayTogetherCountdown": "Ostanite zajedno ({seconds})",
+  "queue.stayingTogether": "Ostajete zajedno — sljedeći meč za {seconds} s",
+  "queue.requeueIn": "Ponovno u red za {seconds} s",
+  "queue.leaveTeam": "Napusti tim",
+  "queue.stopRequeue": "Zaustavi",
   "queue.streak": {
     one: "{count} pobjeda zaredom u ovom posjetu (nije rejting)",
     few: "{count} pobjede zaredom u ovom posjetu (nije rejting)",
@@ -1137,7 +1139,6 @@ export default {
   "queue.vaultOpensIn": "Dvorana se otvara za {time}",
   "queue.versus": "vs",
   "queue.waitingForEveryone": "Čeka se da svi stignu",
-  "queue.waitingForTeam": "Čeka se tvoj tim ({seconds})",
   "queue.yourTeam": "Tvoj tim",
 
   "rail.characters": "Uređivač likova",

@@ -157,14 +157,13 @@ export function streakLine(streak: number): string | undefined {
 }
 
 /**
- * *Stay together* on the ended view of a won 2v2 or 4v4 (#882): offered
- * for `secondsLeft`, pressed and waiting on the rest of the team, or off
- * because the match's host left.
+ * The next match a won queued match goes on to by itself (#4752), in
+ * `secondsLeft`: with the whole team, *Stay together* pressed for this
+ * player (#882), or alone.
  */
-export type StayOffer =
-  | { readonly kind: "offer"; readonly secondsLeft: number }
-  | { readonly kind: "waiting"; readonly secondsLeft: number }
-  | { readonly kind: "host-left" };
+export type NextMatch =
+  | { readonly kind: "together"; readonly secondsLeft: number }
+  | { readonly kind: "alone"; readonly secondsLeft: number };
 
 /** What the screen shows: the queue, the lobby's splash, why the queue ended, or how the match did. */
 export type QueueView =
@@ -178,7 +177,7 @@ export type QueueView =
       readonly summary: readonly SummaryTable[] | undefined;
       /** The match's charts (#3564); `undefined` if the host never sent them all. */
       readonly chart: WireMatchChart | undefined;
-      readonly stay?: StayOffer;
+      readonly next?: NextMatch;
     };
 
 export interface QueueScreenCallbacks {
@@ -186,8 +185,8 @@ export interface QueueScreenCallbacks {
   readonly onBack: () => void;
   /** *Queue again*, after a match (#881): same mode, the active character. */
   readonly onQueueAgain: () => void;
-  /** *Stay together*, after a won 2v2 or 4v4 (#882). */
-  readonly onStayTogether: () => void;
+  /** *Leave team* or *Stop* (#4752): no next match by itself after a win. */
+  readonly onStop: () => void;
 }
 
 export interface QueueScreen {
@@ -216,8 +215,11 @@ export interface QueueLines {
   readonly status: string;
   readonly problem?: string;
   readonly streak?: string;
-  /** *Stay together*'s label, and whether it can be pressed; no button without. */
-  readonly stay?: { readonly label: string; readonly enabled: boolean };
+  /**
+   * While a win goes on to the next match by itself (#4752): its line, and
+   * the one button that stops it, in place of *Queue again* and *Back to menu*.
+   */
+  readonly next?: { readonly text: string; readonly button: string };
   /**
    * *Back to menu* once it is over, both that and *Queue again* after a
    * match, nothing on the splash.
@@ -225,33 +227,27 @@ export interface QueueLines {
   readonly action: "back" | "ended" | "none";
 }
 
-/** *Stay together*'s button for `offer`. */
-export function stayButton(offer: StayOffer): { label: string; enabled: boolean } {
-  switch (offer.kind) {
-    case "offer":
-      return {
-        label: t("queue.stayTogetherCountdown", { seconds: offer.secondsLeft }),
-        enabled: true,
-      };
-    case "waiting":
-      return {
-        label: t("queue.waitingForTeam", { seconds: offer.secondsLeft }),
-        enabled: false,
-      };
-    case "host-left":
-      // Disabled, once the match's host is gone (#882).
-      return { label: t("queue.hostLeft"), enabled: false };
-  }
+/** The line for `next` (#4752), and its button: *Leave team* with the team, else *Stop*. */
+export function nextMatchLine(next: NextMatch): { text: string; button: string } {
+  return next.kind === "together"
+    ? {
+        text: t("queue.stayingTogether", { seconds: next.secondsLeft }),
+        button: t("queue.leaveTeam"),
+      }
+    : { text: t("queue.requeueIn", { seconds: next.secondsLeft }), button: t("queue.stopRequeue") };
 }
 
-/** The screen after a queued match (#881): how it ended, the streak, *Queue again* and *Back to menu*. */
-export function endedLines(outcome: string, streak: number, stay?: StayOffer): QueueLines {
+/**
+ * The screen after a queued match (#881): how it ended, the streak, and
+ * *Queue again* and *Back to menu*, or the next match a win goes on to.
+ */
+export function endedLines(outcome: string, streak: number, next?: NextMatch): QueueLines {
   const line = streakLine(streak);
   return {
     status: outcome,
     action: "ended",
     ...(line === undefined ? {} : { streak: line }),
-    ...(stay === undefined ? {} : { stay: stayButton(stay) }),
+    ...(next === undefined ? {} : { next: nextMatchLine(next) }),
   };
 }
 
@@ -498,13 +494,14 @@ export function mountQueueScreen(
   ranked.hidden = true;
   const summaryHost = h("div", "queue-results");
   const body = h("div", "queue-body");
-  body.append(status, problem, streak, ranked, summaryHost);
+  const next = h("div", "queue-next");
+  body.append(status, problem, streak, next, ranked, summaryHost);
   const splashHost = h("div", "queue-splash");
-  const stay = button(t("queue.stayTogether"), "primary", callbacks.onStayTogether);
+  const stop = button("", "primary", callbacks.onStop);
   const again = button(t("queue.queueAgain"), "primary", callbacks.onQueueAgain);
   const back = button(t("queue.backToMenu"), "primary", callbacks.onBack);
   const actions = h("div", "menu-row queue-actions");
-  actions.append(stay, again, back);
+  actions.append(stop, again, back);
   panel.append(body, splashHost, actions);
   const confirm = h("div", "ranked-confirm");
   confirm.setAttribute("role", "status");
@@ -526,7 +523,7 @@ export function mountQueueScreen(
   let stopFlash: (() => void) | undefined;
   let found = false;
   // What the results show: kept across repaints, so the tabs, toggles, *Show all*
-  // and focus survive the stay countdown's ticks (#3565).
+  // and focus survive the next match's countdown ticks (#3565).
   let results: { summary: readonly SummaryTable[]; chart: WireMatchChart | undefined } | undefined;
 
   /** The scores and charts of `summary`, built again only when they change; none for `undefined`. */
@@ -557,15 +554,15 @@ export function mountQueueScreen(
     } else {
       splashHost.replaceChildren(splash);
     }
-    again.hidden = lines.action !== "ended";
-    back.hidden = lines.action !== "back" && lines.action !== "ended";
+    next.textContent = lines.next?.text ?? "";
+    next.hidden = lines.next === undefined;
+    stop.textContent = lines.next?.button ?? "";
+    stop.hidden = lines.next === undefined;
+    // While a win counts down to its next match, its button is the only one (#4752).
+    again.hidden = lines.action !== "ended" || lines.next !== undefined;
+    back.hidden = (lines.action !== "back" && lines.action !== "ended") || lines.next !== undefined;
     // After a match, *Queue again* is the default; *Back to menu* is not.
     back.classList.toggle("primary", lines.action !== "ended");
-    stay.hidden = lines.stay === undefined;
-    stay.textContent = lines.stay?.label ?? "";
-    stay.disabled = lines.stay?.enabled !== true;
-    // *Stay together* leads while it is offered; *Queue again* is the next.
-    again.classList.toggle("primary", lines.stay === undefined);
   };
 
   /** Flash the title once per match found, not on every repaint of it. */
@@ -599,7 +596,7 @@ export function mountQueueScreen(
           set({ status: t("queue.couldNotJoin"), problem: view.notice, action: "back" });
           return;
         case "ended":
-          set(endedLines(view.outcome, view.streak, view.stay));
+          set(endedLines(view.outcome, view.streak, view.next));
           // Under the outcome line: the scores, and the charts beside them (#3565).
           showResults(view.summary, view.chart);
           return;

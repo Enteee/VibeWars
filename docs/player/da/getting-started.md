@@ -87,8 +87,7 @@ for køen, ventetiden, hvor mange der søger, og **Forlad kø**. Når der er
 fundet en kamp, føres du til dens versus-skærm, uanset hvor du er.
 Lukker du fanen, mens du venter, forlader du køen med det samme.
 
-Når kampen slutter, kan du vælge **I kø igen** eller **Bliv sammen** med
-det hold, du lige har spillet med.
+Når du vinder, kommer næste kamp af sig selv. Et vindende hold bliver sammen og stiller sig i kø igen som ét, medmindre du trykker **Forlad holdet**; en vinder uden et helt hold stiller sig i kø igen alene efter 10 sekunder, medmindre du trykker **Stop**. Efter et nederlag eller uafgjort kan du vælge **I kø igen**.
 
 Hver kamp slutter på sine resultater, fra køen, med vært eller i en lobby, og
 ved siden af dem fortæller to diagrammer kampen over tid; køskærmen viser dem

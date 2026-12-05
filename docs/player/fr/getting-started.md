@@ -92,8 +92,7 @@ cherchent et **Quitter la file**. Quand un match est trouvé, tu es amené à so
 écran de versus d'où que tu sois. Fermer l'onglet pendant l'attente te retire
 aussitôt de la file.
 
-Quand le match se termine, tu peux **Relancer la file**, ou **Rester ensemble**
-avec l'équipe avec laquelle tu viens de jouer.
+Quand tu gagnes, le match suivant vient tout seul. Une équipe gagnante reste ensemble et retourne dans la file d'un bloc, sauf si tu appuies sur **Quitter l'équipe** ; un gagnant sans équipe complète retourne seul dans la file au bout de 10 secondes, sauf si tu appuies sur **Arrêter**. Après une défaite ou un match nul, tu peux **Relancer la file**.
 
 Chaque match se termine sur ses scores, en file, hébergé ou dans un salon, et
 à côté d'eux deux graphiques racontent le match dans le temps ; l'écran de la

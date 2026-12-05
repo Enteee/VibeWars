@@ -22,13 +22,25 @@ describe("decideStayTogether", () => {
     expect(decide({ votes: new Map([["p1", KEY_A]]) })).toEqual({ kind: "waiting" });
   });
 
-  it("forms the party from every winner's key, sorted, told to each", () => {
+  it("waits out the window with every winner's key in, so a winner may still leave (#4752)", () => {
     expect(
       decide({
         votes: new Map([
           ["p1", KEY_A],
           ["p2", KEY_B],
         ]),
+      }),
+    ).toEqual({ kind: "waiting" });
+  });
+
+  it("forms the party from every winner's key, sorted, told to each, when the window runs out", () => {
+    expect(
+      decide({
+        votes: new Map([
+          ["p1", KEY_A],
+          ["p2", KEY_B],
+        ]),
+        timedOut: true,
       }),
     ).toEqual({ kind: "formed", members: [KEY_B, KEY_A], to: ["p1", "p2"] });
   });

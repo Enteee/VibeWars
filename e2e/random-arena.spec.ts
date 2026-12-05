@@ -185,9 +185,12 @@ test("two players queue for a 1v1, are matched, see the versus splash, play it o
     await expect(bob.locator(".queue-streak")).toBeHidden();
     await expect(bob.getByRole("button", { name: "Back to menu", exact: true })).toBeVisible();
 
-    await alice.getByRole("button", { name: "Queue again", exact: true }).click();
-    // Back to the background queue, on Random Arena (#2743).
-    await expect(alice.locator("#topbar .topbar-queue")).toBeVisible();
+    // A win queues again by itself (#4752): a countdown, and Stop its only button.
+    await expect(alice.locator(".queue-next")).toContainText("Queueing again in");
+    await expect(alice.getByRole("button", { name: "Stop", exact: true })).toBeVisible();
+    await expect(alice.getByRole("button", { name: "Queue again", exact: true })).toBeHidden();
+    // Back to the background queue, on Random Arena (#2743), with no click.
+    await expect(alice.locator("#topbar .topbar-queue")).toBeVisible({ timeout: 15_000 });
     await expect(alice.locator(".screen-random-arena")).toBeVisible();
     await expect(alice.locator(".screen-queue")).toHaveCount(0);
   } finally {

@@ -87,8 +87,7 @@ yang sedang mencari dan **Keluar Antrean**. Begitu lawan ditemukan, kamu dibawa
 ke layar versus dari mana pun kamu berada. Menutup tab selagi
 menunggu langsung mengeluarkanmu dari antrean.
 
-Saat laga berakhir kamu bisa **Antre lagi**, atau **Tetap bersama** dengan
-tim yang baru saja bermain bersamamu.
+Saat kamu menang, pertandingan berikutnya datang sendiri. Tim yang menang tetap bersama dan mengantre lagi sebagai satu tim, kecuali kamu menekan **Keluar dari tim**; pemenang tanpa tim utuh mengantre lagi sendirian setelah 10 detik, kecuali kamu menekan **Hentikan**. Setelah kalah atau seri kamu bisa **Antre lagi**.
 
 Setiap laga berakhir pada skornya, dari antrean, di-host, atau di lobi, dan di
 sampingnya dua grafik menceritakan laga dari waktu ke waktu; layar antrean

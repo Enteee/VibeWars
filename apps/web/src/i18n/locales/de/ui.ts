@@ -1073,8 +1073,10 @@ export default {
   "queue.rankedPublished": "Gewertetes Ergebnis veröffentlicht.",
   "queue.searchingCount": "{searching} suchen · {needed} benötigt",
   "queue.startingIn": "Start in {seconds}",
-  "queue.stayTogether": "Zusammenbleiben",
-  "queue.stayTogetherCountdown": "Zusammenbleiben ({seconds})",
+  "queue.stayingTogether": "Ihr bleibt zusammen — nächstes Match in {seconds} s",
+  "queue.requeueIn": "Erneut in der Warteschlange in {seconds} s",
+  "queue.leaveTeam": "Team verlassen",
+  "queue.stopRequeue": "Anhalten",
   "queue.streak": {
     one: "{count} Sieg in Folge bei diesem Besuch (keine Wertung)",
     other: "{count} Siege in Folge bei diesem Besuch (keine Wertung)",
@@ -1089,7 +1091,6 @@ export default {
   "queue.vaultOpensIn": "Die Halle öffnet in {time}",
   "queue.versus": "vs",
   "queue.waitingForEveryone": "Warte, bis alle da sind",
-  "queue.waitingForTeam": "Warte auf dein Team ({seconds})",
   "queue.yourTeam": "Dein Team",
 
   "rail.characters": "Charakter-Editor",

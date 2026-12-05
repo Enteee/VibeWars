@@ -67,7 +67,7 @@ export function mountQueueFixture(parent: HTMLElement): void {
   const screen = mountQueueScreen(
     parent,
     { mode: "team-arena-8v8", characterName: seat(0, 0).name, mapName: (id) => id },
-    { onBack: noop, onQueueAgain: noop, onStayTogether: noop },
+    { onBack: noop, onQueueAgain: noop, onStop: noop },
   );
   screen.show({
     kind: "ended",

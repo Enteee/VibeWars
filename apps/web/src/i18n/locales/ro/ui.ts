@@ -1120,8 +1120,10 @@ export default {
   "queue.rankedPublished": "Rezultatul clasat a fost publicat.",
   "queue.searchingCount": "{searching} caută · {needed} necesari",
   "queue.startingIn": "Începe în {seconds}",
-  "queue.stayTogether": "Rămâneți împreună",
-  "queue.stayTogetherCountdown": "Rămâneți împreună ({seconds})",
+  "queue.stayingTogether": "Rămâneți împreună — următorul meci în {seconds} s",
+  "queue.requeueIn": "Din nou la coadă în {seconds} s",
+  "queue.leaveTeam": "Părăsește echipa",
+  "queue.stopRequeue": "Oprește",
   "queue.streak": {
     one: "{count} victorie la rând în această vizită (nu e un rating)",
     few: "{count} victorii la rând în această vizită (nu e un rating)",
@@ -1141,7 +1143,6 @@ export default {
   "queue.vaultOpensIn": "Sala se deschide în {time}",
   "queue.versus": "vs",
   "queue.waitingForEveryone": "Se așteaptă să ajungă toți",
-  "queue.waitingForTeam": "Se așteaptă echipa ta ({seconds})",
   "queue.yourTeam": "Echipa ta",
 
   "rail.characters": "Constructor de personaje",

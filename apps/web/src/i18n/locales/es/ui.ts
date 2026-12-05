@@ -1128,8 +1128,10 @@ export default {
   "queue.rankedPublished": "Resultado clasificatorio publicado.",
   "queue.searchingCount": "{searching} buscando · faltan {needed}",
   "queue.startingIn": "Empieza en {seconds}",
-  "queue.stayTogether": "Seguir juntos",
-  "queue.stayTogetherCountdown": "Seguir juntos ({seconds})",
+  "queue.stayingTogether": "Seguís juntos — siguiente partida en {seconds} s",
+  "queue.requeueIn": "De nuevo en cola en {seconds} s",
+  "queue.leaveTeam": "Dejar el equipo",
+  "queue.stopRequeue": "Detener",
   "queue.streak": {
     one: "{count} victoria seguida en esta visita (no es una clasificación)",
     many: "{count} victorias seguidas en esta visita (no es una clasificación)",
@@ -1149,7 +1151,6 @@ export default {
   "queue.vaultOpensIn": "El Salón abre en {time}",
   "queue.versus": "vs",
   "queue.waitingForEveryone": "Esperando a que lleguen todos",
-  "queue.waitingForTeam": "Esperando a tu equipo ({seconds})",
   "queue.yourTeam": "Tu equipo",
 
   "rail.characters": "Creador de personajes",

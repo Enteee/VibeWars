@@ -1075,8 +1075,10 @@ export default {
   "queue.rankedPublished": "Rankattu tulos julkaistu.",
   "queue.searchingCount": "{searching} etsii · {needed} tarvitaan",
   "queue.startingIn": "Alkaa: {seconds}",
-  "queue.stayTogether": "Pysykää yhdessä",
-  "queue.stayTogetherCountdown": "Pysykää yhdessä ({seconds})",
+  "queue.stayingTogether": "Pysytte yhdessä — seuraava ottelu: {seconds} s",
+  "queue.requeueIn": "Jonoon uudelleen: {seconds} s",
+  "queue.leaveTeam": "Poistu joukkueesta",
+  "queue.stopRequeue": "Pysäytä",
   "queue.streak": {
     one: "{count} voitto putkeen tällä käynnillä (ei rankingia)",
     other: "{count} voittoa putkeen tällä käynnillä (ei rankingia)",
@@ -1091,7 +1093,6 @@ export default {
   "queue.vaultOpensIn": "Sali aukeaa ajassa {time}",
   "queue.versus": "vs",
   "queue.waitingForEveryone": "Odotetaan kaikkien saapumista",
-  "queue.waitingForTeam": "Odotetaan tiimiäsi ({seconds})",
   "queue.yourTeam": "Tiimisi",
 
   "rail.characters": "Hahmoeditori",

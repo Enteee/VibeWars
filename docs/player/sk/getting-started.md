@@ -87,8 +87,7 @@ naň uvidíš frontu, čas čakania, koľko hráčov hľadá a **Opustiť frontu
 Keď sa zápas nájde, odkiaľkoľvek ťa prenesie na jeho úvodnú obrazovku.
 Zatvorením karty počas čakania okamžite opustíš frontu.
 
-Keď sa zápas skončí, môžeš zvoliť **Znova do fronty** alebo **Zostať spolu**
-s tímom, s ktorým si práve hral.
+Keď vyhráš, ďalší zápas príde sám. Víťazný tím zostane spolu a znova sa zaradí do fronty ako jeden, ak nestlačíš **Opustiť tím**; víťaz bez celého tímu sa po 10 sekundách zaradí znova sám, ak nestlačíš **Zastaviť**. Po prehre alebo remíze môžeš zvoliť **Znova do fronty**.
 
 Každý zápas končí svojím skóre, či už z frontu, hostený, alebo v lobby, a
 vedľa neho rozprávajú dva grafy priebeh zápasu v čase; obrazovka frontu ich

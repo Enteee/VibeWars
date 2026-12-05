@@ -1062,8 +1062,10 @@ export default {
   "queue.rankedPublished": "Dereceli sonuç yayımlandı.",
   "queue.searchingCount": "{searching} arıyor · {needed} gerekli",
   "queue.startingIn": "{seconds} içinde başlıyor",
-  "queue.stayTogether": "Birlikte kal",
-  "queue.stayTogetherCountdown": "Birlikte kal ({seconds})",
+  "queue.stayingTogether": "Birlikte kalıyorsunuz — {seconds} sn sonra sonraki maç",
+  "queue.requeueIn": "{seconds} sn sonra yeniden sıraya",
+  "queue.leaveTeam": "Takımdan ayrıl",
+  "queue.stopRequeue": "Durdur",
   "queue.streak": {
     one: "Bu ziyarette üst üste {count} galibiyet (derece değil)",
     other: "Bu ziyarette üst üste {count} galibiyet (derece değil)",
@@ -1078,7 +1080,6 @@ export default {
   "queue.vaultOpensIn": "Salon {time} sonra açılıyor",
   "queue.versus": "vs",
   "queue.waitingForEveryone": "Herkesin gelmesi bekleniyor",
-  "queue.waitingForTeam": "Takımın bekleniyor ({seconds})",
   "queue.yourTeam": "Takımın",
 
   "rail.characters": "Karakter Oluşturucu",

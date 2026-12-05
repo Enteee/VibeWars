@@ -81,8 +81,7 @@ liczbę szukających i **Opuść kolejkę**. Gdy mecz zostanie znaleziony, trafi
 ekran starcia, gdziekolwiek jesteś. Zamknięcie karty podczas czekania natychmiast
 usuwa cię z kolejki.
 
-Po zakończeniu meczu możesz wybrać **Szukaj ponownie** albo **Zostańmy razem**
-z drużyną, z którą właśnie grałeś.
+Gdy wygrasz, następny mecz przychodzi sam. Zwycięska drużyna zostaje razem i ponownie staje w kolejce jako jedna, chyba że naciśniesz **Opuść drużynę**; zwycięzca bez całej drużyny po 10 sekundach staje w kolejce sam, chyba że naciśniesz **Zatrzymaj**. Po przegranej lub remisie możesz wybrać **Szukaj ponownie**.
 
 Każdy mecz kończy się na swoich wynikach, z kolejki, hostowany czy w lobby, a
 obok nich dwa wykresy opowiadają przebieg meczu w czasie; ekran kolejki

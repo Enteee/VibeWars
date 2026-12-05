@@ -88,8 +88,7 @@ süreyi, kaç kişinin aradığını ve **Sıradan çık**'ı görmek için ona
 tıkla. Bir maç bulunduğunda nerede olursan ol onun karşılaşma ekranına
 götürülürsün. Beklerken sekmeyi kapatmak seni hemen sıradan çıkarır.
 
-Maç bitince **Yeniden sıraya gir** diyebilir ya da az önce oynadığın
-takımla **Birlikte kal** diyebilirsin.
+Kazandığında sonraki maç kendiliğinden gelir. Kazanan takım birlikte kalır ve tek takım olarak yeniden sıraya girer, **Takımdan ayrıl** demediğin sürece; tam takımı olmayan bir kazanan 10 saniye sonra tek başına yeniden sıraya girer, **Durdur** demediğin sürece. Kayıp ya da beraberlikten sonra **Yeniden sıraya gir** diyebilirsin.
 
 Her maç, sıradan, kurulmuş ya da bir lobide, skorlarıyla biter ve onların
 yanında iki grafik maçı zaman içinde anlatır; sıra ekranı sıradan gelen bir
