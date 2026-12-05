@@ -47,15 +47,15 @@ Ezek a billentyűk rögzítettek:
 
 ## Egér
 
-- **Bal kattintás** a talajra: odasétálsz. Shift nélkül a bal gomb csak sétál.
+- **Bal kattintás** a talajra vagy egy testre: odasétálsz. Egyetlen kattintás csak sétál.
+- **Dupla kattintás** egy ellenségen: célba veszed és megtámadod. Dupla kattintás egy zászlón, a zászlótartón vagy egy karon: célba veszed, odasétálsz, és felveszed vagy leszúrod a zászlót, vagy átbillented a kart, ahogy a **Space** is; dupla kattintás egy repedt falon: megtámadod.
 - Megemelt platformokkal rendelkező pályákon a bal kattintás a látott felületre visz, az **Alt + bal kattintás** pedig az alatta lévő talajra. A kurzor alatti gyűrű platformot jelöl, a szaggatott gyűrű a talajt. Alagút fölött a bal kattintás arra a szintre visz, ahol vagy. Az **Alt + bal kattintás** sosem visz annál a szintnél feljebb, amelyen állsz: a talajról az alagútba visz, alagútban pedig ott marad.
 - Tartsd lenyomva az **Alt**-ot, hogy lásd a föld alatti alagutakat.
 
 ![A teli kör a teraszra, a szaggatott kör az alatta lévő talajra kattintást jelzi](../img/alt-click.png)
 
 - **Jobb kattintás** egy ellenségen vagy szövetségesen: célba veszed.
-  Kattints jobb gombbal ugyanarra az ellenségre újra, gyorsan, hogy
-  megtámadd.
+  A jobb kattintás csak célba vesz, kétszer is.
 - **Jobb kattintás** egy zászlón vagy a zászlótartón, Céhcsatában vagy a Barrow Fielden:
   célba veszed; a **Space** odasétál, és felveszi vagy leszúrja a zászlót.
 - **Jobb kattintással** egy karon célba veszed; a **Space** odamegy és átbillenti, így kinyílnak vagy bezárulnak a kapuk, amelyeket működtet.

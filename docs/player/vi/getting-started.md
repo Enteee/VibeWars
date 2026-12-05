@@ -248,7 +248,7 @@ trận của bạn thấy địa chỉ IP của bạn.
 - Nhấn xuống đất để đi tới đó, hoặc di chuyển bằng **W A S D** hoặc các phím mũi
   tên.
 - Nhấn chuột phải vào một địch để nhắm nó, hoặc nhấn **Tab** để chọn địch
-  kế tiếp. Nhấn **Space**, hoặc nhấn chuột phải vào địch đó lần nữa, để tấn
+  kế tiếp. Nhấn **Space**, hoặc nhấp đúp vào địch đó, để tấn
   công nó.
 - Tám kỹ năng của bạn nằm trên **1** đến **8**, ô 1 trước tiên. Bạn cũng có thể
   nhấn vào một kỹ năng trên thanh để dùng nó.

@@ -256,8 +256,8 @@ görür.
 
 - Oraya yürümek için yere tıkla ya da **W A S D** veya ok tuşlarıyla hareket et.
 - Bir düşmanı hedef almak için ona sağ tıkla ya da bir sonraki için
-  **Tab**'a bas. Ona saldırmak için **Space**'e bas ya da düşmana tekrar
-  sağ tıkla.
+  **Tab**'a bas. Ona saldırmak için **Space**'e bas ya da düşmana çift
+  tıkla.
 - Sekiz becerin **1** ile **8** arasındaki tuşlardadır, 1. yuva ilk. Bir
   beceriyi kullanmak için çubuktaki beceriye tıklayabilirsin de.
 - **Esc** yaptığın şeyi iptal eder. Her tuş **Ayarlar**'da, kontroller altında

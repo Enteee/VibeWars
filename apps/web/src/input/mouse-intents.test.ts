@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { vec2 } from "@vibewars/game-core";
+import { vec2, type Vec2 } from "@vibewars/game-core";
 import { ELEVATION_STEP } from "@vibewars/game-maps/schema";
 import type { MatchSnapshot, PlayerSnapshot } from "@vibewars/game-session";
 
@@ -152,56 +152,49 @@ const ARENA: ArenaSnapshot = atRest({
   actors: [body("me", 0, "self"), body("ally", 100, "ally"), body("foe", 200, "enemy")],
 });
 
+/** A flag at (0, 300) and the flag stand at (500, 300). */
+const FLAGGED: ArenaSnapshot = atRest({
+  ...ARENA,
+  flags: [
+    {
+      id: "flag/0",
+      kind: "flag",
+      team: "ally",
+      position: vec2(0, 300),
+      layer: 0,
+      spot: { place: "home" },
+    },
+  ],
+  stand: { id: "flag-stand", position: vec2(500, 300), layer: 0, holder: undefined, held: 0 },
+});
+
+/** You stand on the flag stand. */
+const ON_STAND: ArenaSnapshot = atRest({
+  ...ARENA,
+  stand: { id: "flag-stand", position: vec2(0, 0), layer: 0, holder: undefined, held: 0 },
+});
+
 describe("secondaryClickIntents", () => {
   it("targets the enemy under the pointer", () => {
-    expect(
-      secondaryClickIntents(MATCH, ARENA, vec2(202, 3), createDoubleClick(), 0, false),
-    ).toEqual([{ kind: "target", targetSessionId: "foe" }]);
-  });
-
-  it("targets and attacks on a double right click on an enemy", () => {
-    const double = createDoubleClick();
-    secondaryClickIntents(MATCH, ARENA, vec2(200, 0), double, 0, false);
-    expect(secondaryClickIntents(MATCH, ARENA, vec2(200, 0), double, 200, false)).toEqual([
+    expect(secondaryClickIntents(MATCH, ARENA, vec2(202, 3), false)).toEqual([
       { kind: "target", targetSessionId: "foe" },
-      { kind: "attack", targetId: "foe" },
     ]);
   });
 
-  it("only targets an ally, however often it is clicked", () => {
-    const double = createDoubleClick();
-    secondaryClickIntents(MATCH, ARENA, vec2(100, 0), double, 0, false);
-    expect(secondaryClickIntents(MATCH, ARENA, vec2(100, 0), double, 200, false)).toEqual([
-      { kind: "target", targetSessionId: "ally" },
+  it("only targets an enemy on a double right click, and never attacks (#4745)", () => {
+    secondaryClickIntents(MATCH, ARENA, vec2(200, 0), false);
+    expect(secondaryClickIntents(MATCH, ARENA, vec2(200, 0), false)).toEqual([
+      { kind: "target", targetSessionId: "foe" },
     ]);
   });
 
-  it("targets a flag lying on the ground, and walks to it on a double (#1225)", () => {
-    const arena: ArenaSnapshot = atRest({
-      ...ARENA,
-      flags: [
-        {
-          id: "flag/0",
-          kind: "flag",
-          team: "ally",
-          position: vec2(0, 300),
-          layer: 0,
-          spot: { place: "home" },
-        },
-      ],
-      stand: { id: "flag-stand", position: vec2(500, 300), layer: 0, holder: undefined, held: 0 },
-    });
-    const double = createDoubleClick();
-    expect(secondaryClickIntents(MATCH, arena, vec2(5, 290), double, 0, false)).toEqual([
+  it("targets a flag lying on the ground, and the flag stand (#1225)", () => {
+    expect(secondaryClickIntents(MATCH, FLAGGED, vec2(5, 290), false)).toEqual([
       { kind: "target", targetSessionId: "flag/0" },
     ]);
-    expect(secondaryClickIntents(MATCH, arena, vec2(5, 290), double, 200, false)).toEqual([
-      { kind: "target", targetSessionId: "flag/0" },
-      { kind: "attack", targetId: "flag/0" },
+    expect(secondaryClickIntents(MATCH, FLAGGED, vec2(520, 310), false)).toEqual([
+      { kind: "target", targetSessionId: "flag-stand" },
     ]);
-    expect(
-      secondaryClickIntents(MATCH, arena, vec2(520, 310), createDoubleClick(), 0, false),
-    ).toEqual([{ kind: "target", targetSessionId: "flag-stand" }]);
   });
 
   it("targets the stand or a flag under your own body, not yourself (#1299)", () => {
@@ -219,21 +212,11 @@ describe("secondaryClickIntents", () => {
       ],
       stand: { id: "flag-stand", position: vec2(200, 0), layer: 0, holder: undefined, held: 0 },
     });
-    expect(secondaryClickIntents(MATCH, arena, vec2(0, 0), createDoubleClick(), 0, false)).toEqual([
+    expect(secondaryClickIntents(MATCH, arena, vec2(0, 0), false)).toEqual([
       { kind: "target", targetSessionId: "flag/0" },
     ]);
-    const onStand: ArenaSnapshot = atRest({
-      ...arena,
-      flags: [],
-      stand: { id: "flag-stand", position: vec2(0, 0), layer: 0, holder: undefined, held: 0 },
-    });
-    const double = createDoubleClick();
-    expect(secondaryClickIntents(MATCH, onStand, vec2(0, 0), double, 0, false)).toEqual([
+    expect(secondaryClickIntents(MATCH, ON_STAND, vec2(0, 0), false)).toEqual([
       { kind: "target", targetSessionId: "flag-stand" },
-    ]);
-    expect(secondaryClickIntents(MATCH, onStand, vec2(0, 0), double, 200, false)).toEqual([
-      { kind: "target", targetSessionId: "flag-stand" },
-      { kind: "attack", targetId: "flag-stand" },
     ]);
   });
 
@@ -242,23 +225,123 @@ describe("secondaryClickIntents", () => {
       ...ARENA,
       stand: { id: "flag-stand", position: vec2(200, 0), layer: 0, holder: undefined, held: 0 },
     });
-    expect(
-      secondaryClickIntents(MATCH, arena, vec2(200, 0), createDoubleClick(), 0, false),
-    ).toEqual([{ kind: "target", targetSessionId: "foe" }]);
+    expect(secondaryClickIntents(MATCH, arena, vec2(200, 0), false)).toEqual([
+      { kind: "target", targetSessionId: "foe" },
+    ]);
   });
 
   it("targets yourself with no flag object under you", () => {
-    expect(secondaryClickIntents(MATCH, ARENA, vec2(0, 0), createDoubleClick(), 0, false)).toEqual([
+    expect(secondaryClickIntents(MATCH, ARENA, vec2(0, 0), false)).toEqual([
       { kind: "target", targetSessionId: "me" },
     ]);
   });
 
-  it("sends nothing for the ground, and a click there breaks a double", () => {
+  it("sends nothing for the ground", () => {
+    expect(secondaryClickIntents(MATCH, ARENA, vec2(150, 80), false)).toEqual([]);
+  });
+});
+
+describe("a double left click (#4745)", () => {
+  /** Two left clicks at `world`, 200 ms apart: what the second sends. */
+  const twice = (arena: ArenaSnapshot, world: Vec2, match: MatchSnapshot = MATCH) => {
     const double = createDoubleClick();
-    secondaryClickIntents(MATCH, ARENA, vec2(200, 0), double, 0, false);
-    expect(secondaryClickIntents(MATCH, ARENA, vec2(150, 80), double, 100, false)).toEqual([]);
-    expect(secondaryClickIntents(MATCH, ARENA, vec2(200, 0), double, 200, false)).toEqual([
+    primaryClickIntents(match, arena, world, false, false, double, 0);
+    return primaryClickIntents(match, arena, world, false, false, double, 200);
+  };
+
+  it("only walks on one left click on a foe", () => {
+    expect(
+      primaryClickIntents(MATCH, ARENA, vec2(200, 0), false, false, createDoubleClick(), 0),
+    ).toEqual([{ kind: "walk-to", layer: 0, x: 200, y: 0 }]);
+  });
+
+  it("targets and attacks a foe", () => {
+    expect(twice(ARENA, vec2(200, 0))).toEqual([
       { kind: "target", targetSessionId: "foe" },
+      { kind: "attack", targetId: "foe" },
+    ]);
+  });
+
+  it("only targets an ally", () => {
+    expect(twice(ARENA, vec2(100, 0))).toEqual([{ kind: "target", targetSessionId: "ally" }]);
+  });
+
+  it("targets a flag and walks to it, as Space does (#1225)", () => {
+    expect(twice(FLAGGED, vec2(5, 290))).toEqual([
+      { kind: "target", targetSessionId: "flag/0" },
+      { kind: "attack", targetId: "flag/0" },
+    ]);
+  });
+
+  it("targets the stand under your own body and walks to it (#1299)", () => {
+    expect(twice(ON_STAND, vec2(0, 0))).toEqual([
+      { kind: "target", targetSessionId: "flag-stand" },
+      { kind: "attack", targetId: "flag-stand" },
+    ]);
+  });
+
+  it("targets a switch and walks to it to throw it (#3025)", () => {
+    const arena = atRest({
+      ...ARENA,
+      switches: [
+        {
+          id: "switch-west",
+          mark: "west",
+          position: vec2(150, 300),
+          layer: 0,
+          up: true,
+          targets: [],
+        },
+      ],
+    });
+    expect(twice(arena, vec2(150, 300))).toEqual([
+      { kind: "target", targetSessionId: "switch-west" },
+      { kind: "attack", targetId: "switch-west" },
+    ]);
+  });
+
+  it("tells your Ghostly Hero to follow or stay (#1377)", () => {
+    const match: MatchSnapshot = {
+      ...MATCH,
+      players: [...MATCH.players, player("ghost/0", 0, 300)],
+    };
+    const arena = atRest({ ...ARENA, actors: [...ARENA.actors, body("ghost/0", 300, "ally")] });
+    expect(twice(arena, vec2(300, 0), match)).toEqual([
+      { kind: "target", targetSessionId: "ghost/0" },
+      { kind: "attack", targetId: "ghost/0" },
+    ]);
+  });
+
+  it("walks when the clicks fall on a foe and then the ground, and a click there breaks a double", () => {
+    const double = createDoubleClick();
+    primaryClickIntents(MATCH, ARENA, vec2(200, 0), false, false, double, 0);
+    expect(primaryClickIntents(MATCH, ARENA, vec2(150, 80), false, false, double, 100)).toEqual([
+      { kind: "walk-to", layer: 0, x: 150, y: 80 },
+    ]);
+    expect(primaryClickIntents(MATCH, ARENA, vec2(200, 0), false, false, double, 200)).toEqual([
+      { kind: "walk-to", layer: 0, x: 200, y: 0 },
+    ]);
+  });
+
+  it("attacks the foe when the camera moved it from under the cursor between the clicks", () => {
+    // The first click's walk scrolls the follow camera: the second press,
+    // on the same screen spot, lands on the ground.
+    const double = createDoubleClick();
+    const spot = vec2(400, 300);
+    primaryClickIntents(MATCH, ARENA, vec2(200, 0), false, false, double, 0, spot);
+    expect(
+      primaryClickIntents(MATCH, ARENA, vec2(150, 80), false, false, double, 200, vec2(402, 301)),
+    ).toEqual([
+      { kind: "target", targetSessionId: "foe" },
+      { kind: "attack", targetId: "foe" },
+    ]);
+  });
+
+  it("only walks with Alt held (#2831)", () => {
+    const double = createDoubleClick();
+    primaryClickIntents(MATCH, ARENA, vec2(200, 0), false, true, double, 0);
+    expect(primaryClickIntents(MATCH, ARENA, vec2(200, 0), false, true, double, 200)).toEqual([
+      { kind: "walk-to", layer: 0, x: 200, y: 0 },
     ]);
   });
 });
@@ -299,7 +382,7 @@ describe("the one drawn on top wins a right click (#3634)", () => {
       actors: [foe(0, 120)],
       switches: [lever(1, 120 + ELEVATION_STEP)],
     });
-    expect(secondaryClickIntents(MATCH, arena, drawnAt, createDoubleClick(), 0, false)).toEqual([
+    expect(secondaryClickIntents(MATCH, arena, drawnAt, false)).toEqual([
       { kind: "target", targetSessionId: "switch-west" },
     ]);
   });
@@ -311,7 +394,7 @@ describe("the one drawn on top wins a right click (#3634)", () => {
       actors: [foe(1, 120 + ELEVATION_STEP)],
       switches: [lever(0, 120)],
     });
-    expect(secondaryClickIntents(MATCH, arena, drawnAt, createDoubleClick(), 0, false)).toEqual([
+    expect(secondaryClickIntents(MATCH, arena, drawnAt, false)).toEqual([
       { kind: "target", targetSessionId: "foe" },
     ]);
   });
@@ -353,46 +436,54 @@ describe("clicks with Show names held (#2738)", () => {
   });
   const onFoeName = vec2(215, -30);
 
-  it("targets on a double right click, and never attacks", () => {
+  it("targets a name on a right click", () => {
+    expect(secondaryClickIntents(MATCH, NAMED, onFoeName, true)).toEqual([
+      { kind: "target", targetSessionId: "foe" },
+    ]);
+  });
+
+  it("attacks on each click of a double left click, as on one (#4745)", () => {
     const double = createDoubleClick();
-    expect(secondaryClickIntents(MATCH, NAMED, onFoeName, double, 0, true)).toEqual([
-      { kind: "target", targetSessionId: "foe" },
-    ]);
-    expect(secondaryClickIntents(MATCH, NAMED, vec2(200, 0), double, 200, true)).toEqual([
-      { kind: "target", targetSessionId: "foe" },
-    ]);
+    for (const nowMs of [0, 200]) {
+      expect(primaryClickIntents(MATCH, NAMED, onFoeName, true, false, double, nowMs)).toEqual([
+        { kind: "target", targetSessionId: "foe" },
+        { kind: "attack", targetId: "foe" },
+      ]);
+    }
   });
 
   it("reaches a name only while held", () => {
-    expect(secondaryClickIntents(MATCH, NAMED, onFoeName, createDoubleClick(), 0, false)).toEqual(
-      [],
-    );
+    expect(secondaryClickIntents(MATCH, NAMED, onFoeName, false)).toEqual([]);
   });
 
   it("targets and attacks a foe on one left click on its body or name, and does not walk", () => {
-    expect(primaryClickIntents(MATCH, NAMED, onFoeName, true, false)).toEqual([
+    expect(
+      primaryClickIntents(MATCH, NAMED, onFoeName, true, false, createDoubleClick(), 0),
+    ).toEqual([
       { kind: "target", targetSessionId: "foe" },
       { kind: "attack", targetId: "foe" },
     ]);
-    expect(primaryClickIntents(MATCH, NAMED, vec2(201, 2), true, false)).toEqual([
+    expect(
+      primaryClickIntents(MATCH, NAMED, vec2(201, 2), true, false, createDoubleClick(), 0),
+    ).toEqual([
       { kind: "target", targetSessionId: "foe" },
       { kind: "attack", targetId: "foe" },
     ]);
   });
 
   it("only targets an ally on a left click", () => {
-    expect(primaryClickIntents(MATCH, NAMED, vec2(101, 2), true, false)).toEqual([
-      { kind: "target", targetSessionId: "ally" },
-    ]);
+    expect(
+      primaryClickIntents(MATCH, NAMED, vec2(101, 2), true, false, createDoubleClick(), 0),
+    ).toEqual([{ kind: "target", targetSessionId: "ally" }]);
   });
 
   it("walks on a left click on the ground, or on a name when not held", () => {
-    expect(primaryClickIntents(MATCH, NAMED, vec2(150, 60), true, false)).toEqual([
-      { kind: "walk-to", layer: 0, x: 150, y: 60 },
-    ]);
-    expect(primaryClickIntents(MATCH, NAMED, onFoeName, false, false)).toEqual([
-      { kind: "walk-to", layer: 0, x: 215, y: -30 },
-    ]);
+    expect(
+      primaryClickIntents(MATCH, NAMED, vec2(150, 60), true, false, createDoubleClick(), 0),
+    ).toEqual([{ kind: "walk-to", layer: 0, x: 150, y: 60 }]);
+    expect(
+      primaryClickIntents(MATCH, NAMED, onFoeName, false, false, createDoubleClick(), 0),
+    ).toEqual([{ kind: "walk-to", layer: 0, x: 215, y: -30 }]);
   });
 
   it("walks to the deck drawn at the click, and under it with Alt (#2831)", () => {
@@ -416,14 +507,38 @@ describe("clicks with Show names held (#2738)", () => {
     };
     const layered = { ...NAMED, actors: [], structure };
     expect(
-      primaryClickIntents(MATCH, layered, vec2(150, 150 - ELEVATION_STEP), false, false),
+      primaryClickIntents(
+        MATCH,
+        layered,
+        vec2(150, 150 - ELEVATION_STEP),
+        false,
+        false,
+        createDoubleClick(),
+        0,
+      ),
     ).toEqual([{ kind: "walk-to", layer: 1, x: 150, y: 150 }]);
     expect(
-      primaryClickIntents(MATCH, layered, vec2(150, 150 - ELEVATION_STEP), false, true),
+      primaryClickIntents(
+        MATCH,
+        layered,
+        vec2(150, 150 - ELEVATION_STEP),
+        false,
+        true,
+        createDoubleClick(),
+        0,
+      ),
     ).toEqual([{ kind: "walk-to", layer: 0, x: 150, y: 150 - ELEVATION_STEP }]);
     // A long-press is the touch Alt+click (#3878).
-    expect(longPressIntents(MATCH, layered, vec2(150, 150 - ELEVATION_STEP))).toEqual(
-      primaryClickIntents(MATCH, layered, vec2(150, 150 - ELEVATION_STEP), false, true),
+    expect(longPressIntents(layered, vec2(150, 150 - ELEVATION_STEP))).toEqual(
+      primaryClickIntents(
+        MATCH,
+        layered,
+        vec2(150, 150 - ELEVATION_STEP),
+        false,
+        true,
+        createDoubleClick(),
+        0,
+      ),
     );
   });
 
@@ -457,7 +572,15 @@ describe("clicks with Show names held (#2738)", () => {
     const walls = [{ kind: "rect" as const, x: 0, y: 50, width: 300, height: 150, layer: 1 }];
     const layered = { ...NAMED, actors: [], structure, walls };
     expect(
-      primaryClickIntents(MATCH, layered, vec2(150, 150 - ELEVATION_STEP), false, true),
+      primaryClickIntents(
+        MATCH,
+        layered,
+        vec2(150, 150 - ELEVATION_STEP),
+        false,
+        true,
+        createDoubleClick(),
+        0,
+      ),
     ).toEqual([{ kind: "walk-to", layer: 0, x: 150, y: 150 - 2 * ELEVATION_STEP }]);
   });
 
@@ -466,8 +589,12 @@ describe("clicks with Show names held (#2738)", () => {
     const layered = { ...NAMED, actors: [me], structure: CULVERT };
     const world = vec2(150, 300 + ELEVATION_STEP);
     const inTunnel = [{ kind: "walk-to", layer: 0, x: 150, y: 300 }];
-    expect(primaryClickIntents(MATCH, layered, world, false, false)).toEqual(inTunnel);
-    expect(primaryClickIntents(MATCH, layered, world, false, true)).toEqual(inTunnel);
+    expect(
+      primaryClickIntents(MATCH, layered, world, false, false, createDoubleClick(), 0),
+    ).toEqual(inTunnel);
+    expect(primaryClickIntents(MATCH, layered, world, false, true, createDoubleClick(), 0)).toEqual(
+      inTunnel,
+    );
   });
 
   it("calls a foe on a wheel click on its name", () => {
@@ -614,7 +741,7 @@ describe("tapIntents (#3781)", () => {
 
 describe("longPressIntents (#3878)", () => {
   it("walks over a foe's body, and never targets it", () => {
-    expect(longPressIntents(MATCH, ARENA, vec2(200, 0))).toEqual([
+    expect(longPressIntents(ARENA, vec2(200, 0))).toEqual([
       { kind: "walk-to", layer: 0, x: 200, y: 0 },
     ]);
   });

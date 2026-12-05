@@ -255,7 +255,7 @@ IP-adresse.
 - Klik på jorden for at gå derhen, eller bevæg dig med **W A S D** eller
   piletasterne.
 - Højreklik på en fjende for at vælge den som mål, eller tryk på **Tab**
-  for den næste. Tryk på **Mellemrum**, eller højreklik på fjenden igen,
+  for den næste. Tryk på **Mellemrum**, eller dobbeltklik på fjenden,
   for at angribe den.
 - Dine otte evner ligger på **1** til **8**, plads 1 først. Du kan også klikke
   på en evne på bjælken for at bruge den.

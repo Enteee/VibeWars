@@ -43,14 +43,15 @@ Tombol-tombol ini tetap:
 
 ## Mouse
 
-- **Klik kiri** tanah untuk berjalan ke sana. Tanpa Shift, tombol kiri hanya untuk berjalan.
+- **Klik kiri** tanah atau tubuh untuk berjalan ke sana: satu klik saja hanya untuk berjalan.
+- **Klik dua kali** musuh untuk menjadikannya target dan menyerangnya. Klik dua kali bendera, tiang bendera, atau tuas untuk menjadikannya target dan berjalan ke sana untuk mengangkat atau menancapkan bendera atau menarik tuas, seperti **Space**; klik dua kali tembok retak untuk menyerangnya.
 - Di peta dengan panggung yang ditinggikan, klik kiri menuju permukaan yang kamu lihat, dan **Alt + klik kiri** ke tanah di bawahnya. Cincin di bawah kursor menandai panggung, cincin putus-putus menandai tanah. Di atas terowongan, klik kiri menuju tingkat tempatmu berada. **Alt + klik kiri** tidak pernah menuju ke atas tingkat tempatmu berdiri: dari tanah ia menuju ke dalam terowongan, dan di dalam terowongan ia tetap di sana.
 - Tahan **Alt** untuk melihat terowongan di bawah tanah.
 
 ![Cincin penuh menandai klik di dek, cincin putus-putus klik di tanah di bawahnya](../img/alt-click.png)
 
-- **Klik kanan** musuh atau sekutu untuk menjadikannya target. Klik kanan musuh yang sama
-  lagi, dengan cepat, untuk menyerangnya.
+- **Klik kanan** musuh atau sekutu untuk menjadikannya target. Klik kanan hanya
+  menargetkan, meski dua kali.
 - **Klik kanan** bendera atau tiang bendera, di Perang Guild atau di Barrow Field, untuk menjadikannya
   target; **Space** berjalan ke sana lalu mengangkat bendera atau menancapkannya.
 - **Klik kanan** pada tuas untuk menargetkannya; **Space** berjalan ke sana dan menariknya, membuka atau menutup gerbang yang dikendalikannya.

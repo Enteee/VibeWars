@@ -357,7 +357,7 @@ test("Wilds' gas spout strikes the dummy in it, logged by its kind (#3029)", asy
   expect(errors).toEqual([]);
 });
 
-test("Wilds: a double right click on the lever opens the side room's door, and you walk in (#3025, #3061)", async ({
+test("Wilds: a double click on the lever opens the side room's door, and you walk in (#3025, #3061, #4745)", async ({
   page,
 }) => {
   // Four walks, in game time, which runs slower than wall time under load (#327).
@@ -391,7 +391,7 @@ test("Wilds: a double right click on the lever opens the side room's door, and y
   // (#3496): wait on the door's own look instead.
   const pull = async (shut: boolean): Promise<void> => {
     const at = (await trainingView(page, canvas)).onPage(lever);
-    await page.mouse.dblclick(at.x, at.y, { button: "right" });
+    await page.mouse.dblclick(at.x, at.y);
     // BUNDLE_REACH_UNITS: a switch is reached as a flag is.
     await expect.poll(() => near(lever, 60), { timeout: 20_000 }).toBe(true);
     await expect.poll(amber, { timeout: 15_000 }).toBe(shut);
@@ -916,7 +916,7 @@ test("(19) a move mid-cast cancels it: logged, and the cast never lands (#279)",
   await expect(meter(page, "damage")).toHaveText("0");
 });
 
-test("(20) a double right click on a far enemy attacks it: you walk there and swing (#298, #438)", async ({
+test("(20) a double click on a far enemy attacks it: you walk there and swing (#298, #438, #4745)", async ({
   page,
 }) => {
   // A new character is a warrior with a Sword: the walk has to happen. An
@@ -934,8 +934,30 @@ test("(20) a double right click on a far enemy attacks it: you walk there and sw
   await nearWardedCaster(page, canvas);
 
   // The warded caster, at (460, 210): far out of a sword's reach.
+  // Two clicks at a human's speed, not `dblclick`'s 2 ms: the first one's
+  // walk scrolls the follow camera, so by the second the caster is no
+  // longer under the cursor. It still counts (#4745). The clicks are
+  // timed in the page: a round trip per press runs past the window under
+  // load.
   const dummy = (await trainingView(page, canvas)).onPage({ x: 460, y: 210 });
-  await page.mouse.dblclick(dummy.x, dummy.y, { button: "right" });
+  const cameras = await canvas.evaluate(
+    async (target, at) => {
+      const stage = target.closest(".training-stage");
+      const click = (): void => {
+        const init = { ...at, bubbles: true, pointerId: 1, pointerType: "mouse", button: 0 };
+        target.dispatchEvent(new PointerEvent("pointerdown", { ...init, buttons: 1 }));
+        target.dispatchEvent(new PointerEvent("pointerup", { ...init, buttons: 0 }));
+      };
+      const before = stage?.getAttribute("data-camera");
+      click();
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      const after = stage?.getAttribute("data-camera");
+      click();
+      return { before, after };
+    },
+    { clientX: dummy.x, clientY: dummy.y },
+  );
+  expect(cameras.after).not.toBe(cameras.before);
 
   await expect(page.locator(".training-attacking")).toBeVisible();
   // Only a body that walked the whole way there can land this. The walk
@@ -1003,7 +1025,7 @@ test("(22) a stored VibeWars keymap casts on Q to F, whatever the default (#302,
   await expect(page.locator(".training-skill-key").first()).toHaveText("Q");
   await takeControl(page);
   await expect(page.locator(".training-hint")).toHaveText(
-    "arrows move · Q–F cast · tab/right-click to target · space/double right-click attack · esc to release",
+    "arrows move · Q–F cast · tab/right-click to target · space/double-click attack · esc to release",
   );
 
   await page.keyboard.press(skillKey(0, KEYMAP_PRESETS.vibewars));
@@ -1462,7 +1484,7 @@ test("(34) Backbreaker lays the melee dummy flat until it rises (#545)", async (
 
   // The caster, at (360, 210): the double click walks in and swings.
   const dummy = (await trainingView(page, canvas)).onPage({ x: 360, y: 210 });
-  await page.mouse.dblclick(dummy.x, dummy.y, { button: "right" });
+  await page.mouse.dblclick(dummy.x, dummy.y);
   // Backbreaker costs 9 strikes, one a landed blow (#463): about 16 s of
   // swinging, in game time, which runs slower than wall time under load
   // (#327). Its slot stops greying once it is charged.
@@ -1727,7 +1749,7 @@ test("(40) an adrenaline skill's slot fills from dark to lit as it charges (#826
   // landed blow is a strike (#463), in game time, which runs slower than
   // wall time under load (#327).
   const dummy = (await trainingView(page, canvas)).onPage({ x: 360, y: 210 });
-  await page.mouse.dblclick(dummy.x, dummy.y, { button: "right" });
+  await page.mouse.dblclick(dummy.x, dummy.y);
   await expect.poll(fill, { timeout: 20_000 }).toBeGreaterThan(0);
   expect(await fill()).toBeLessThan(1);
   await expect(gauge).toBeVisible();

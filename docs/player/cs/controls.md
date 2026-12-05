@@ -30,13 +30,14 @@ Tyto klávesy jsou pevné:
 
 ## Myš
 
-- **Kliknutím levým** na zem tam dojdeš. Bez Shiftu levé tlačítko jen chodí.
+- **Kliknutím levým** na zem nebo na tělo tam dojdeš: jedno kliknutí jen chodí.
+- **Dvojklikem** na nepřítele ho zaměříš a zaútočíš na něj. Dvojklikem na vlajku, stojan vlajky nebo páku je zaměříš a dojdeš k nim, abys vlajku vzal nebo zasadil či páku přepnul, stejně jako **Space**; dvojklikem na popraskanou zeď na ni zaútočíš.
 - Na mapách s vyvýšenými plošinami levé kliknutí míří na povrch, který vidíš, a **Alt + kliknutí levým** na zem pod ním. Kroužek pod kurzorem značí plošinu, čárkovaný kroužek zem. Nad tunelem jde levé kliknutí do úrovně, na které jsi. **Alt + levé kliknutí** nikdy nejde nad úroveň, na které stojíš: ze země jde do tunelu a v tunelu v něm zůstane.
 - Podrž **Alt** a uvidíš tunely pod zemí.
 
 ![Plný kroužek značí kliknutí na plošinu, přerušovaný kliknutí na zem pod ní](../img/alt-click.png)
 
-- **Kliknutím pravým** na nepřítele nebo spojence ho zaměříš. Dalším rychlým kliknutím pravým na stejného nepřítele na něj zaútočíš.
+- **Kliknutím pravým** na nepřítele nebo spojence ho zaměříš. Pravé kliknutí jen zaměřuje, i dvakrát.
 - **Kliknutím pravým** na vlajku nebo stojan vlajky, v Bitvě cechů nebo na Barrow Field, je zaměříš; **Space** tě tam dovede a vlajku vezme nebo zasadí.
 - **Pravým kliknutím** na páku ji zaměříš; **Space** k ní dojde a přepne ji, čímž otevře nebo zavře brány, které ovládá.
 - Vejdeš-li do **portálu**, přenese tě k jeho výstupu. Páka ho může zapínat a vypínat; po přenosu 5 s odpočívá, než tě vezme znovu.

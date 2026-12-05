@@ -43,14 +43,15 @@ Aceste taste sunt fixe:
 
 ## Mouse
 
-- **Clic stânga** pe sol ca să mergi acolo. Fără Shift, butonul stâng doar te face să mergi.
+- **Clic stânga** pe sol sau pe un trup ca să mergi acolo: un singur clic doar te face să mergi.
+- **Dublu clic** pe un inamic ca să-l țintești și să-l ataci. Dublu clic pe un steag, pe suportul de steag sau pe o manetă ca să-l țintești și să mergi acolo să iei sau să înfigi steagul ori să tragi maneta, cum face **Space**; dublu clic pe un zid crăpat ca să-l ataci.
 - Pe hărțile cu platforme înălțate, un clic stânga te duce pe suprafața pe care o vezi, iar **Alt + clic stânga** pe solul de dedesubt. Un cerc sub cursor marchează o platformă, un cerc punctat marchează solul. Deasupra unui tunel, un clic stânga duce la nivelul pe care ești. **Alt + clic stânga** nu duce niciodată deasupra nivelului pe care stai: de pe sol duce în tunel, iar într-un tunel rămâne acolo.
 - Ține apăsat **Alt** ca să vezi tunelurile de sub pământ.
 
 ![Un inel plin marchează un clic pe platformă, unul punctat un clic pe solul de dedesubt](../img/alt-click.png)
 
-- **Clic dreapta** pe un inamic sau pe un aliat ca să-l țintești. Clic dreapta din
-  nou, rapid, pe același inamic ca să-l ataci.
+- **Clic dreapta** pe un inamic sau pe un aliat ca să-l țintești. Un clic dreapta doar
+  țintește, chiar și de două ori.
 - **Clic dreapta** pe un steag sau pe suportul de steag, într-o Bătălie de bresle sau pe Barrow Field, ca să-l
   țintești; **Space** te duce acolo și ridică sau plantează steagul.
 - **Click dreapta** pe o manetă o ia ca țintă; **Space** merge până la ea și o trage, deschizând sau închizând porțile pe care le acționează.

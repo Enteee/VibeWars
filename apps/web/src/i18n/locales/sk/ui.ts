@@ -1630,7 +1630,7 @@ export default {
   "training.collapseLabel": "zbaliť cvičisko",
   "training.expand": "Rozbaliť",
   "training.expandLabel": "rozbaliť cvičisko",
-  "training.hintAttack": "{key}/dvojitý pravý klik: útok",
+  "training.hintAttack": "{key}/dvojklik: útok",
   "training.hintCast": "{first}–{last}: zoslanie",
   "training.hintMove": "{keys}: pohyb",
   "training.hintMoveArrows": "šípky: pohyb",
@@ -1698,7 +1698,7 @@ export default {
   "tutorial.bridge.down": "A padá! Teraz prejdi na druhú stranu.",
   "tutorial.bridge.ground": "Odtiaľto zdola to nevidíš. Vylez na rímsu.",
   "tutorial.bridge.hint": "Z rímsy zostreľ terč za múrom.",
-  "tutorial.bridge.how": "Stlač {keys} pre luk a potom dvakrát klikni pravým na terč.",
+  "tutorial.bridge.how": "Stlač {keys} pre luk a potom dvakrát klikni na terč.",
   "tutorial.bridge.intro": "Hore po rampe, potom vytiahni luk pomocou {keys}.",
   "tutorial.bridge.praise": "Z výšky vidieť ďalej.",
   "tutorial.chamber.blessed":
@@ -1706,14 +1706,14 @@ export default {
   "tutorial.chamber.hint":
     "Zdvihni relikviu pri duchovi a odnes ju k svätyni na druhom konci siene.",
   "tutorial.chamber.how":
-    "Klikni na relikviu pravým tlačidlom, potom stlač {keys}, alebo na ňu klikni pravým dvakrát. Odnes ju na svätyňu.",
+    "Klikni na relikviu pravým tlačidlom, potom stlač {keys}, alebo na ňu dvakrát klikni. Odnes ju na svätyňu.",
   "tutorial.chamber.intro":
     "Duch prehovorí: „Prines relikviu k svätyni, pútnik, a prijmi Požehnanie svätyne.“",
   "tutorial.chamber.praise": "Očarovania ťa držia v boji. Sleduj ich aj u svojich spojencov.",
   "tutorial.chamber.source": "Požehnanie svätyne",
   "tutorial.lever.hint": "Potiahni páku pri severnej stene a potom vstúp do teleportu.",
   "tutorial.lever.how":
-    "Klikni na páku pravým tlačidlom, potom stlač {keys}, alebo na ňu klikni pravým dvakrát.",
+    "Klikni na páku pravým tlačidlom, potom stlač {keys}, alebo na ňu dvakrát klikni.",
   "tutorial.lever.intro": "Duch prehovorí: „Potiahni páku a vráť sa do bitky.“",
   "tutorial.lever.dead": "Mŕtvi vstávajú, aby bojovali s nami! Pôjdu za mnou až na front.",
   "tutorial.lever.praise": "Skrytá páka a cesta späť. Všímaj si, čo páka ovláda.",
@@ -1858,7 +1858,7 @@ export default {
   "tutorial.wall.firstHit": "Tak! Praská. Pokračuj.",
   "tutorial.wall.hint": "Najprv klikni na múr pravým tlačidlom, potom doň udri.",
   "tutorial.wall.how":
-    "Klikni na múr pravým tlačidlom, potom stlač {keys}, alebo naň klikni pravým dvakrát.",
+    "Klikni na múr pravým tlačidlom, potom stlač {keys}, alebo naň dvakrát klikni.",
   "tutorial.wall.intro": "Chodník blokuje múr. Klikni naň pravým tlačidlom a potom doň udri.",
   "tutorial.wall.praise": "Padá! Chodník je voľný.",
   "tutorial.wash.hint": "Označ vodu a ja k nej dôjdem.",

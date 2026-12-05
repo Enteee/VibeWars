@@ -44,14 +44,15 @@ Estas teclas son fijas:
 
 ## Ratón
 
-- **Clic izquierdo** en el suelo para caminar hasta allí. Sin Shift, el botón izquierdo solo camina.
+- **Clic izquierdo** en el suelo o en un cuerpo para caminar hasta allí: un solo clic solo camina.
+- **Doble clic** en un enemigo para seleccionarlo y atacarlo. Doble clic en una bandera, la base de bandera o una palanca para seleccionarla y caminar hasta allí a coger o plantar la bandera o accionar la palanca, como hace **Space**; doble clic en un muro agrietado para atacarlo.
 - En los mapas con plataformas elevadas, el clic izquierdo va a la superficie que ves, y **Alt + clic izquierdo** al suelo que hay debajo. Un anillo bajo el cursor indica una plataforma; uno discontinuo, el suelo. Sobre un túnel, un clic izquierdo va al nivel en el que estás. **Alt + clic izquierdo** nunca va por encima del nivel en el que estás: desde el suelo va al túnel, y dentro de un túnel se queda en él.
 - Mantén **Alt** para ver los túneles bajo el suelo.
 
 ![Un anillo continuo marca un clic en la plataforma; uno discontinuo, un clic en el suelo de debajo](../img/alt-click.png)
 
-- **Clic derecho** en un enemigo o un aliado para seleccionarlo. Otro clic
-  derecho rápido en el mismo enemigo lo ataca.
+- **Clic derecho** en un enemigo o un aliado para seleccionarlo. Un clic
+  derecho solo selecciona, aunque sean dos.
 - **Clic derecho** en una bandera o en la base de bandera, en una Batalla
   de gremios o en Barrow Field, para seleccionarla; **Space** camina hasta allí y coge la
   bandera o la planta.

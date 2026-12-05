@@ -1525,7 +1525,7 @@ export default {
   "training.collapseLabel": "supista harjoituskenttä",
   "training.expand": "Laajenna",
   "training.expandLabel": "laajenna harjoituskenttä",
-  "training.hintAttack": "{key}/kaksoisklikkaus oikealla: hyökkää",
+  "training.hintAttack": "{key}/kaksoisklikkaus: hyökkää",
   "training.hintCast": "{first}–{last}: käytä taitoa",
   "training.hintMove": "{keys}: liiku",
   "training.hintMoveArrows": "nuolet: liiku",
@@ -1593,8 +1593,7 @@ export default {
   "tutorial.bridge.down": "Sieltä se laskeutuu! Kävele nyt yli.",
   "tutorial.bridge.ground": "Täältä alhaalta sitä ei näe. Kiipeä ulokkeelle.",
   "tutorial.bridge.hint": "Ammu ulokkeelta muurin takana olevaa maalitaulua.",
-  "tutorial.bridge.how":
-    "Paina {keys} ottaaksesi jousen, ja napsauta sitten maalitaulua kahdesti oikealla.",
+  "tutorial.bridge.how": "Paina {keys} ottaaksesi jousen, ja kaksoisklikkaa sitten maalitaulua.",
   "tutorial.bridge.intro": "Ylös luiskaa, ja ota sitten jousi esiin näppäimellä {keys}.",
   "tutorial.bridge.praise": "Ylhäältä näkee kauemmas.",
   "tutorial.chamber.blessed":
@@ -1602,7 +1601,7 @@ export default {
   "tutorial.chamber.hint":
     "Poimi pyhäinjäännös aaveen vierestä ja kanna se pyhäkölle salin perälle.",
   "tutorial.chamber.how":
-    "Napsauta pyhäinjäännöstä oikealla painikkeella, paina sitten {keys} tai napsauta sitä oikealla kahdesti. Kanna se pyhäkön päälle.",
+    "Napsauta pyhäinjäännöstä oikealla painikkeella, paina sitten {keys} tai kaksoisklikkaa sitä. Kanna se pyhäkön päälle.",
   "tutorial.chamber.intro":
     "Aave puhuu: ”Tuo pyhäinjäännös pyhäkölle, matkalainen, ja ota vastaan Pyhäkön siunaus.”",
   "tutorial.chamber.praise":
@@ -1610,7 +1609,7 @@ export default {
   "tutorial.chamber.source": "Pyhäkön siunaus",
   "tutorial.lever.hint": "Vedä vivusta pohjoisseinän vierellä ja astu sitten teleporttiin.",
   "tutorial.lever.how":
-    "Napsauta vipua oikealla painikkeella, paina sitten {keys} tai napsauta sitä oikealla kahdesti.",
+    "Napsauta vipua oikealla painikkeella, paina sitten {keys} tai kaksoisklikkaa sitä.",
   "tutorial.lever.intro": "Aave puhuu: ”Vedä vivusta palataksesi taisteluun.”",
   "tutorial.lever.dead":
     "Kuolleet nousevat taistelemaan kanssamme! Ne seuraavat minua rintamalle asti.",
@@ -1757,7 +1756,7 @@ export default {
   "tutorial.wall.firstHit": "Siinä! Se halkeilee. Jatka.",
   "tutorial.wall.hint": "Napsauta ensin muuria oikealla, sitten lyö sitä.",
   "tutorial.wall.how":
-    "Napsauta muuria oikealla painikkeella, paina sitten {keys} tai napsauta sitä oikealla kahdesti.",
+    "Napsauta muuria oikealla painikkeella, paina sitten {keys} tai kaksoisklikkaa sitä.",
   "tutorial.wall.intro": "Muuri tukkii polun. Napsauta sitä oikealla ja lyö.",
   "tutorial.wall.praise": "Se kaatuu! Polku on auki.",
   "tutorial.wash.hint": "Merkitse vesi, niin kävelen sen luo.",

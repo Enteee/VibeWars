@@ -261,8 +261,8 @@ seu endereço IP.
 
 - Clique no chão para andar até lá, ou ande com **W A S D** ou as setas.
 - Clique com o botão direito em um inimigo para mirar nele, ou pressione
-  **Tab** para o próximo. Pressione **Space**, ou clique com o botão
-  direito nele de novo, para atacar.
+  **Tab** para o próximo. Pressione **Space**, ou clique duas vezes
+  nele, para atacar.
 - Suas oito habilidades ficam em **1** a **8**, com o espaço 1 primeiro. Você
   também pode clicar em uma habilidade na barra para usá-la.
 - **Esc** cancela o que você está fazendo. Toda tecla pode ser trocada em

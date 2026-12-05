@@ -1517,7 +1517,7 @@ export default {
   "training.collapseLabel": "trainingsveld inklappen",
   "training.expand": "Uitklappen",
   "training.expandLabel": "trainingsveld uitklappen",
-  "training.hintAttack": "{key}/dubbel rechtsklikken: aanvallen",
+  "training.hintAttack": "{key}/dubbelklikken: aanvallen",
   "training.hintCast": "{first}–{last}: casten",
   "training.hintMove": "{keys}: bewegen",
   "training.hintMoveArrows": "pijltjes: bewegen",
@@ -1585,7 +1585,7 @@ export default {
   "tutorial.bridge.down": "Daar komt hij omlaag! Loop nu naar de overkant.",
   "tutorial.bridge.ground": "Van hier beneden zie je hem niet. Ga de richel op.",
   "tutorial.bridge.hint": "Schiet vanaf de richel op het doel achter de muur.",
-  "tutorial.bridge.how": "Druk op {keys} voor je boog en klik dan twee keer rechts op het doel.",
+  "tutorial.bridge.how": "Druk op {keys} voor je boog en dubbelklik dan op het doel.",
   "tutorial.bridge.intro": "De helling op, en pak dan je boog met {keys}.",
   "tutorial.bridge.praise": "Van boven zie je verder.",
   "tutorial.chamber.blessed":
@@ -1593,15 +1593,14 @@ export default {
   "tutorial.chamber.hint":
     "Raap het relikwie bij de geest op en draag het naar het heiligdom aan het eind van de hal.",
   "tutorial.chamber.how":
-    "Rechtsklik op het relikwie en druk dan op {keys}, of rechtsklik er twee keer op. Draag het naar het heiligdom.",
+    "Rechtsklik op het relikwie en druk dan op {keys}, of dubbelklik erop. Draag het naar het heiligdom.",
   "tutorial.chamber.intro":
     "Een geest spreekt: “Breng het relikwie naar het heiligdom, reiziger, en ontvang de Zegen van het heiligdom.”",
   "tutorial.chamber.praise":
     "Betoveringen houden je in het gevecht. Let er ook op bij je bondgenoten.",
   "tutorial.chamber.source": "Zegen van het heiligdom",
   "tutorial.lever.hint": "Trek aan de hendel bij de noordmuur en stap dan in de teleporter.",
-  "tutorial.lever.how":
-    "Rechtsklik op de hendel en druk dan op {keys}, of rechtsklik er twee keer op.",
+  "tutorial.lever.how": "Rechtsklik op de hendel en druk dan op {keys}, of dubbelklik erop.",
   "tutorial.lever.intro":
     "De geest spreekt: “Trek aan de hendel om terug te keren naar de strijd.”",
   "tutorial.lever.dead":
@@ -1751,8 +1750,7 @@ export default {
   "tutorial.tutor": "Leraar",
   "tutorial.wall.firstHit": "Daar! Hij barst. Ga door.",
   "tutorial.wall.hint": "Rechtsklik eerst op de muur, sla er dan op.",
-  "tutorial.wall.how":
-    "Rechtsklik op de muur en druk dan op {keys}, of rechtsklik er twee keer op.",
+  "tutorial.wall.how": "Rechtsklik op de muur en druk dan op {keys}, of dubbelklik erop.",
   "tutorial.wall.intro": "Een muur verspert het pad. Rechtsklik erop en sla erop.",
   "tutorial.wall.praise": "Hij valt! Het pad is vrij.",
   "tutorial.wash.hint": "Ping het water, dan loop ik erheen.",

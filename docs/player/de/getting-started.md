@@ -241,7 +241,7 @@ Online spielst du Peer-to-Peer: Die anderen Spieler in deinem Match sehen deine 
 - Klick auf den Boden, um dorthin zu laufen, oder lauf mit **W A S D** oder den
   Pfeiltasten.
 - Klick einen Gegner rechts an, um ihn anzuvisieren, oder drück **Tab** für den nächsten.
-  Drück **Space** oder klick den Gegner noch einmal rechts an, um ihn anzugreifen.
+  Drück **Space** oder doppelklick den Gegner, um ihn anzugreifen.
 - Deine acht Skills liegen auf **1** bis **8**, Feld 1 zuerst. Du kannst auch
   auf einen Skill auf der Leiste klicken.
 - **Esc** bricht ab, was du gerade tust. Jede Taste kannst du in den
