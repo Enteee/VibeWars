@@ -91,6 +91,11 @@ jobs:
             ls -l "$f"
           done
 
+      - name: Log the cut's loudness
+        run: |
+          devenv shell -- ffmpeg -hide_banner -nostats -i out/promo/vibewars-trailer-16x9.mp4 \
+            -af ebur128=peak=true -f null - 2>&1 | sed -n '/Summary:/,$p'
+
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: trailer
