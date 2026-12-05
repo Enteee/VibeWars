@@ -1,7 +1,7 @@
 import type { WireLobbyHandover } from "@vibewars/game-protocol";
 import { describe, expect, it } from "vitest";
 
-import { LobbyRefusedError } from "./lobby-client.js";
+import { LobbyNoAnswerError, LobbyRefusedError } from "./lobby-client.js";
 import {
   CODE,
   openLobby,
@@ -13,13 +13,15 @@ import {
 } from "./lobby-harness.test-support.js";
 import { HANDOVER_WAIT_MS, handoverSuccessor } from "./lobby-host.js";
 import { settle } from "./match-harness.test-support.js";
-import { testPlayerKey } from "./player-key.test-support.js";
+import { testPlayerKey, verifyTestHostProof } from "./player-key.test-support.js";
 import type { VerifyTicketSig } from "./queue-admission.js";
 
 /**
- * A party host leaving hands its lobby over (#4753, ADR-0064): the next
- * human is sent `lobby-handover` to a fresh key, the rest `lobby-move`
- * to it; a lobby searching, in a match or in its Team Lobby just closes.
+ * A party host leaving hands its lobby over (#4753, ADR-0064): each
+ * member is told `lobby-heir` ahead, the next human the lobby on a
+ * fresh key, the rest that key and its host's player key; on the host's
+ * `host-left`, or its leaving the room without a word, they go. A lobby
+ * searching, in a match or in its Team Lobby just closes.
  */
 
 const NEW_CODE = "hAnDeDoVeRr0123456789_-AbCdEfGhIjKlMnOpQrSw"; // pragma: allowlist secret
@@ -200,6 +202,17 @@ describe("the party host leaving (#4753)", () => {
     expect(closed).toEqual(["host-left", "host-left"]);
   });
 
+  it("names its successor's player key to the rest, to join under alone", async () => {
+    const { lobby, members } = await party(["Ann", "Bo"]);
+    const [ann, bo] = members as [Member, Member];
+    const successors: (string | null)[] = [];
+    bo.connection.onMove((_, successor) => successors.push(successor));
+    await lobby.lobby.close();
+    await settle();
+    const annKey = ann.connection.getSnapshot().players.find(({ name }) => name === "Ann");
+    expect(successors).toEqual([annKey?.playerPubkey]);
+  });
+
   it("tells its members of no handover once its match is on, so they wait for it", async () => {
     const { lobby, members } = await party(["Ann"]);
     const [ann] = members as [Member];
@@ -279,6 +292,21 @@ describe("a handed-over lobby (#4753)", () => {
     const lobby = await openLobby({ handover: seed([], [key.pubkey], true) });
     const again = await lobby.join("Ann", null, null, null, key).catch((error: unknown) => error);
     expect(again).toEqual(new LobbyRefusedError("removed"));
+  });
+
+  it("proves its host's key to a follower, who joins under no other (#4753)", async () => {
+    const hostKey = testPlayerKey();
+    const lobby = await openLobby({ handover: seed([], [], true), hostKey });
+    const under = (pubkey: string) => ({ pubkey, verify: verifyTestHostProof });
+    const join = (name: string, pubkey: string) =>
+      lobby.join(name, null, null, null, undefined, undefined, undefined, under(pubkey));
+    await join("Ann", hostKey.pubkey);
+    await settle();
+    expect(playersOf(lobby.host).map(({ name }) => name)).toEqual(["Host", "Ann"]);
+    // Another member hosting the key first: no proof of the successor's, no join.
+    const taken = await join("Bo", testPlayerKey().pubkey).catch((error: unknown) => error);
+    expect(taken).toBeInstanceOf(LobbyNoAnswerError);
+    expect(playersOf(lobby.host).map(({ name }) => name)).toEqual(["Host", "Ann"]);
   });
 
   it("stops waiting for its carried members after a while", async () => {

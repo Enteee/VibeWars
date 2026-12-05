@@ -1556,7 +1556,16 @@ async function main(): Promise<void> {
       {
         join: async (code) => {
           const entrant = await readEntrant();
-          const joined = await joinLobbyByCode(code, name, entrant.guild, playerKey);
+          const joined = await joinLobbyByCode(
+            code,
+            name,
+            entrant.guild,
+            playerKey,
+            undefined,
+            undefined,
+            undefined,
+            move.successor ?? undefined,
+          );
           return { joined, entrant };
         },
         movedOn: () => movedOnSince(turn),

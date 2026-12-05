@@ -224,9 +224,11 @@ export interface LobbyConnection {
   onClosed(handler: (reason: LobbyClosedReason) => void): void;
   /**
    * The host left for the lobby `code` (#1553): follow it there. Its
-   * `onClosed` comes next, as for any host leaving.
+   * `onClosed` comes next, as for any host leaving. With `successor`,
+   * a player key, the host handed its lobby over (#4753, ADR-0064): join
+   * `code` only under a host that proves that key (`JoinLobbyOptions.heir`).
    */
-  onMove(handler: (code: string) => void): void;
+  onMove(handler: (code: string, successor: string | null) => void): void;
   /**
    * The host left and handed this player its lobby (#4753, ADR-0064):
    * host `handover.code` on its settings, where the rest follow. Its

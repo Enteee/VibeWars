@@ -97,7 +97,7 @@ import { MESSAGE_BURST, MESSAGES_PER_SECOND, MessageBudget } from "./intent-budg
 import type { LobbyCharacter, PartyPlanSeat } from "./lobby-connection.js";
 import { keyGated } from "./key-gate.js";
 import { createLocalPeer } from "./local-peer.js";
-import type { VerifyPlayerProof } from "./player-key.js";
+import type { PlayerKey, VerifyPlayerProof } from "./player-key.js";
 import {
   RECONNECT_WINDOW_SECONDS,
   type MatchHost,
@@ -190,6 +190,9 @@ export const RANKED_RESULT_TIMEOUT_MS = 30_000;
  * them (#4753): well past a follower's join timeout.
  */
 export const HANDOVER_WAIT_MS = 60_000;
+
+/** `lobby-heir` of no handover (#4753). */
+const NO_HEIR: WireLobbyHeir = { code: null, successor: null, handover: null };
 
 /**
  * Whom a party host leaving hands its lobby to (#4753, ADR-0064): the
@@ -480,6 +483,11 @@ export interface LobbyHostOptions {
    * closed for `HANDOVER_WAIT_MS`, each on its team; and its removed keys.
    */
   readonly handover?: WireLobbyHandover;
+  /**
+   * With `handover`, this host's player key (#4753): the members
+   * following it are told its key, and join only once it proves it.
+   */
+  readonly hostKey?: PlayerKey;
 }
 
 /**
@@ -530,8 +538,8 @@ export interface LobbyHost {
    * With `moveTo`, the key of the lobby its host has just joined
    * (#1553), each guest is told to follow it there first; bots belong to
    * this lobby and go with it. Without, a waiting party with another
-   * human is handed over (#4753): `handoverSuccessor` is sent
-   * `lobby-handover` to a fresh key, and the rest `lobby-move` to it.
+   * human is handed over (#4753): each member was told `lobby-heir`, and
+   * is told it once more before `host-left`.
    */
   close(moveTo?: string): Promise<void>;
 }
@@ -1155,7 +1163,11 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
    * on a fresh key, the same one each time; `undefined` with nothing to hand or nobody to take it.
    */
   const handoverOf = ():
-    { readonly successor: string; readonly message: WireLobbyHandover } | undefined => {
+    | {
+        readonly successor: { readonly id: string; readonly playerPubkey: string };
+        readonly message: WireLobbyHandover;
+      }
+    | undefined => {
     if (
       options.newCode === undefined ||
       queued !== undefined ||
@@ -1168,11 +1180,11 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
     }
     const { players } = state(undefined);
     const successor = handoverSuccessor(players);
-    if (successor === undefined) {
+    if (successor === undefined || successor.playerPubkey === null) {
       return undefined;
     }
     return {
-      successor: successor.id,
+      successor: { id: successor.id, playerPubkey: successor.playerPubkey },
       message: {
         code: (heirCode ??= options.newCode()),
         mode,
@@ -1187,7 +1199,7 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
     };
   };
 
-  /** The `lobby-heir` each member was last told (#4753), as sent. */
+  /** The `lobby-heir` each member was last told (#4753), as sent; none is `NO_HEIR`. */
   const toldHeir = new Map<string, string>();
 
   /**
@@ -1203,13 +1215,14 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
       }
       const heir: WireLobbyHeir =
         plan === undefined
-          ? { code: null, handover: null }
+          ? NO_HEIR
           : {
               code: plan.message.code,
-              handover: member.id === plan.successor ? plan.message : null,
+              successor: plan.successor.playerPubkey,
+              handover: member.id === plan.successor.id ? plan.message : null,
             };
       const told = JSON.stringify(heir);
-      if (told !== (toldHeir.get(member.id) ?? JSON.stringify({ code: null, handover: null }))) {
+      if (told !== (toldHeir.get(member.id) ?? JSON.stringify(NO_HEIR))) {
         toldHeir.set(member.id, told);
         transport.send("lobby-heir", heir, member.id);
       }
@@ -2625,12 +2638,23 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
   // whose welcome proved it this lobby's host.
   transport.on("lobby-hello", (data, from) => {
     if (
-      queued === undefined ||
       closed ||
       members.has(from) ||
       !budget.take(from, nowMs()) ||
       parsePeerLobbyHello(data) === undefined
     ) {
+      return;
+    }
+    const { handover, hostKey } = options;
+    if (queued === undefined) {
+      // A member following its old host's handover (#4753): this host
+      // proves the key it was told, to it and in this room alone.
+      if (handover !== undefined && hostKey !== undefined && !welcomed.has(from)) {
+        welcomed.add(from);
+        const proof = { hostPeerId: transport.selfId, joinerPeerId: from, roomId: options.code };
+        const welcome: WireLobbyWelcome = { hostSig: hostKey.signHostProof(proof) };
+        transport.send("lobby-welcome", welcome, from);
+      }
       return;
     }
     const plan = queued;
@@ -3841,20 +3865,17 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
       if (closed) {
         return;
       }
-      const handover = moveTo === undefined ? handoverOf() : undefined;
+      // The handover each member holds, current, should the leave come through.
+      if (moveTo === undefined) {
+        tellHeir();
+      }
       closed = true;
       pendingProofs.clear();
       tellRelayRooms();
-      const to = moveTo ?? handover?.message.code;
-      if (to !== undefined) {
-        const move: WireLobbyMove = { code: to };
+      if (moveTo !== undefined) {
+        const move: WireLobbyMove = { code: moveTo };
         for (const member of members.values()) {
-          if (member.bot !== null || member.id === local.selfId) {
-            continue;
-          }
-          if (member.id === handover?.successor) {
-            transport.send("lobby-handover", handover.message, member.id);
-          } else {
+          if (member.bot === null && member.id !== local.selfId) {
             transport.send("lobby-move", move, member.id);
           }
         }

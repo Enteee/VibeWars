@@ -95,6 +95,8 @@ export interface TestLobby {
     cosmetics?: WireCosmetics,
     /** A page back from a reload (#4110): its host and seat token. */
     rejoin?: JoinLobbyOptions["rejoin"],
+    /** A handover's follower (#4753): the host key it joins only under. */
+    heir?: JoinLobbyOptions["heir"],
   ): Promise<Member>;
   /** Run `seconds` of the lobby's match, a tick at a time, letting messages land between. */
   step(seconds: number): Promise<void>;
@@ -130,6 +132,8 @@ export async function openLobby(
     newCode?: () => string;
     /** The lobby a leaving host handed this one (#4753). */
     handover?: WireLobbyHandover;
+    /** The host's own player key (#4753): a fresh one by default. */
+    hostKey?: PlayerKey;
   } = {},
 ): Promise<TestLobby> {
   const network = createMemoryNetwork();
@@ -151,6 +155,7 @@ export async function openLobby(
     verifyPlayerProof: options.verifyPlayerProof ?? verifyTestProof,
     ...(options.newCode === undefined ? {} : { newCode: options.newCode }),
     ...(options.handover === undefined ? {} : { handover: options.handover }),
+    ...(options.hostKey === undefined ? {} : { hostKey: options.hostKey }),
     startMatch(plan) {
       const host =
         options.startMatch?.(plan) ??
@@ -190,10 +195,12 @@ export async function openLobby(
     playerKey: PlayerKey,
     cosmetics: WireCosmetics,
     rejoin?: JoinLobbyOptions["rejoin"],
+    heir?: JoinLobbyOptions["heir"],
   ): Promise<Member> =>
     member(
       await joinLobby({
         ...(rejoin === undefined ? {} : { rejoin }),
+        ...(heir === undefined ? {} : { heir }),
         transport,
         code: CODE,
         proofKey,
@@ -217,7 +224,7 @@ export async function openLobby(
     null,
     null,
     null,
-    testPlayerKey(),
+    options.hostKey ?? testPlayerKey(),
     testCosmetics,
   );
   lobby.setOpen(options.open ?? true);
@@ -235,6 +242,7 @@ export async function openLobby(
       playerKey = testPlayerKey(),
       cosmetics = testCosmetics,
       rejoin?: JoinLobbyOptions["rejoin"],
+      heir?: JoinLobbyOptions["heir"],
     ) =>
       join(
         network.join(),
@@ -246,6 +254,7 @@ export async function openLobby(
         playerKey,
         cosmetics,
         rejoin,
+        heir,
       ),
     async step(seconds) {
       const ticks = Math.round(seconds / TICK_SECONDS);

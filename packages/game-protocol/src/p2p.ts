@@ -105,7 +105,6 @@ export const CHANNELS = [
   "party-formed",
   "party-split",
   "lobby-move",
-  "lobby-handover",
   "lobby-heir",
   "match-start",
   "rejoin-challenge",
@@ -1660,9 +1659,9 @@ export interface WireLobbyMove {
 }
 
 /**
- * The party host to the member it hands its lobby to, as it leaves
- * (#4753, ADR-0064): host the lobby `code`, a fresh key, on these
- * settings; every other member is sent `lobby-move` to it. Carried
+ * The lobby a party host hands its successor (#4753, ADR-0064), in
+ * `lobby-heir`: host the lobby `code`, a fresh key, on these settings,
+ * where every other member follows. Carried
  * `teams` are the members it lets in while closed, each on its side;
  * `removedKeys` stay out, as they were.
  */
@@ -1685,13 +1684,16 @@ export const MAX_HANDOVER_REMOVED = 64;
 
 /**
  * The party host to each member, while its lobby waits (#4753,
- * ADR-0064): where it goes if the host is lost without a word, as a
- * closed page over a relay is. `code` is the fresh key `handoverSuccessor`
- * would host, and `handover` is that lobby, sent to the successor alone;
- * `code: null` is no handover, as in a match or queueing.
+ * ADR-0064): where it goes when the host leaves, said ahead, since a
+ * closed page's last frames over a relay may never arrive. `code` is
+ * the fresh key `successor`, a player key, would host; a follower takes
+ * only a host that proves that key there. `handover` is that lobby, sent
+ * to the successor alone. `code: null` is no handover, as in a match or
+ * queueing, and then so are the rest.
  */
 export interface WireLobbyHeir {
   readonly code: string | null;
+  readonly successor: string | null;
   readonly handover: WireLobbyHandover | null;
 }
 
@@ -4053,7 +4055,7 @@ function parseHandoverSeat(value: unknown): WireHandoverSeat | undefined {
     : undefined;
 }
 
-/** The `"lobby-handover"` channel (#4753): a well-formed key and settings, or nothing. */
+/** A lobby handed over in `lobby-heir` (#4753): a well-formed key and settings, or nothing. */
 export function parseWireLobbyHandover(value: unknown): WireLobbyHandover | undefined {
   const raw = fields(value);
   if (
@@ -4086,25 +4088,30 @@ export function parseWireLobbyHandover(value: unknown): WireLobbyHandover | unde
 }
 
 /**
- * The `"lobby-heir"` channel (#4753): no handover, a key, or a key and
- * the lobby handed over on it, or nothing.
+ * The `"lobby-heir"` channel (#4753): no handover; or a key, its
+ * successor's player key and, for the successor, the lobby handed over
+ * on that key; or nothing.
  */
 export function parseWireLobbyHeir(value: unknown): WireLobbyHeir | undefined {
   const raw = fields(value);
-  if (raw === undefined || Object.keys(raw).length !== 2) {
+  if (raw === undefined || Object.keys(raw).length !== 3) {
     return undefined;
   }
   if (raw.code === null) {
-    return raw.handover === null ? { code: null, handover: null } : undefined;
+    return raw.successor === null && raw.handover === null
+      ? { code: null, successor: null, handover: null }
+      : undefined;
   }
-  if (!isString(raw.code) || !isLobbyCode(raw.code)) {
+  if (!isString(raw.code) || !isLobbyCode(raw.code) || !isTicketId(raw.successor)) {
     return undefined;
   }
   if (raw.handover === null) {
-    return { code: raw.code, handover: null };
+    return { code: raw.code, successor: raw.successor, handover: null };
   }
   const handover = parseWireLobbyHandover(raw.handover);
-  return handover?.code === raw.code ? { code: raw.code, handover } : undefined;
+  return handover?.code === raw.code
+    ? { code: raw.code, successor: raw.successor, handover }
+    : undefined;
 }
 
 function parseNullableTeam(value: unknown): WireTeam | null | undefined {

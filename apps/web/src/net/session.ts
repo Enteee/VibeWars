@@ -94,7 +94,7 @@ import type { NostrQueue } from "./transport/nostr-queue.js";
 import { relayRoomsSwitch } from "./relay-room.js";
 import { clearRejoinRecord, type RejoinRecord, writeRejoinRecord } from "./rejoin-record.js";
 import type { RelayHold } from "./transport/relay-offer.js";
-import { receiptCrypto, verifyPlayerProof } from "./transport/player-key.js";
+import { receiptCrypto, verifyHostProof, verifyPlayerProof } from "./transport/player-key.js";
 import { rankedWork } from "./transport/ranked-work.js";
 import { loadRankedPrev, saveRankedPrev } from "./transport/ranked-prev.js";
 import { hostLeftAddress, partialAddress, receiptAddress } from "./transport/ranked-receipts.js";
@@ -385,7 +385,7 @@ export async function hostLobby(
     random: lobbyRandom(import.meta.env.VITE_VIBEWARS_LOBBY_SEED),
     verifyPlayerProof,
     ...(ranked === undefined ? {} : { ranked: rankedHost(ranked) }),
-    ...(handover === undefined ? {} : { handover }),
+    ...(handover === undefined ? {} : { handover, hostKey: playerKey }),
     ...(queued === undefined
       ? // Its party queues for a team mode under a group its room id names
         // (#1766), and its host leaving hands it over on a fresh key (#4753).
@@ -528,7 +528,9 @@ export function forgetRejoin(lobby: LobbyConnection | undefined): void {
  * Join the lobby `code` names, hosted on another peer's browser; with
  * `queued`, a Random Arena group's lobby in the group's room, `code` the
  * group's id. With `rejoin`, a page back from a reload takes its seat
- * back (#4110), and gives up when the host's hold does.
+ * back (#4110), and gives up when the host's hold does. With `heir`, a
+ * player key, it follows a handover (#4753): only a host proving that
+ * key is joined.
  */
 export async function joinLobbyByCode(
   code: string,
@@ -538,6 +540,7 @@ export async function joinLobbyByCode(
   queued?: QueuedSeat,
   ranked?: RankedPlay,
   rejoin?: RejoinRecord,
+  heir?: string,
 ): Promise<LobbyConnection> {
   // Refused before any derivation or relay traffic.
   if (queued === undefined && !isLobbyCode(code)) {
@@ -588,6 +591,7 @@ export async function joinLobbyByCode(
         rejoin === undefined ? JOIN_TIMEOUT_MS : Math.max(0, rejoin.expiresAt - Date.now()),
       ...(queued === undefined ? { roomId: lobbyRoom.roomId } : { queued }),
       ...(ranked === undefined ? {} : { ranked }),
+      ...(heir === undefined ? {} : { heir: { pubkey: heir, verify: verifyHostProof } }),
       ...(rejoin === undefined
         ? {}
         : { rejoin: { hostId: rejoin.hostId, token: rejoin.lobbyToken } }),
@@ -1112,6 +1116,8 @@ export interface HostMove {
    * lobby whose host is one of them was handed over, not moved to.
    */
   readonly fellows: readonly string[];
+  /** The player key a handover names its host (#4753): `code` is joined only under it. */
+  readonly successor: string | null;
   /** The lobby handed to this player (#4753): it hosts `code` on these. */
   readonly handover: WireLobbyHandover | undefined;
 }
@@ -1131,12 +1137,16 @@ interface MovePlayer {
  * their way.
  */
 export function watchHostMove(lobby: {
-  onMove(handler: (code: string) => void): void;
+  onMove(handler: (code: string, successor: string | null) => void): void;
   onHandover(handler: (handover: WireLobbyHandover) => void): void;
   getSnapshot(): { readonly players: readonly MovePlayer[] };
 }): () => HostMove | undefined {
   let moved: HostMove | undefined;
-  const note = (code: string, handover: WireLobbyHandover | undefined): void => {
+  const note = (
+    code: string,
+    successor: string | null,
+    handover: WireLobbyHandover | undefined,
+  ): void => {
     const { players } = lobby.getSnapshot();
     moved = {
       code,
@@ -1144,14 +1154,15 @@ export function watchHostMove(lobby: {
       fellows: players.flatMap(({ isHost, playerPubkey }) =>
         isHost || playerPubkey === null ? [] : [playerPubkey],
       ),
+      successor,
       handover,
     };
   };
-  lobby.onMove((code) => {
-    note(code, undefined);
+  lobby.onMove((code, successor) => {
+    note(code, successor, undefined);
   });
   lobby.onHandover((handover) => {
-    note(handover.code, handover);
+    note(handover.code, null, handover);
   });
   return () => {
     const taken = moved;

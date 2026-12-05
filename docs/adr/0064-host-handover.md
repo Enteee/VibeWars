@@ -29,24 +29,28 @@ host leaving closes the lobby as before.
 the host and not away; if every one is away, the first. The rule is
 `handoverSuccessor` in `lobby-host.ts`.
 
-**The departing host mints the new key** (`LobbyHostOptions.newCode`,
-the web's `generateLobbyCode` over `crypto`) and tells the successor
-`lobby-handover`: the key, mode, map, team size, open or closed, each
-human member's player key and team, and the keys it removed. Every other
-human is sent the existing `lobby-move` to the same key. Then the lobby
-closes as before, and its listing goes with it.
+**The host mints the new key** (`LobbyHostOptions.newCode`, the web's
+`generateLobbyCode` over `crypto`), one for the lobby's life, and says
+it in advance. A closed page's last frames are often lost over a relay:
+Trystero closes the connection about 100 ms after its leave, before
+they drain. So while the lobby could be handed over, the host keeps each
+human member told `lobby-heir` on every change: the key, and the
+successor's player key; to the successor alone, the handover itself:
+mode, map, team size, open or closed, each human member's player key
+and team, and the keys it removed. `code: null` once there is nothing
+to hand over. On leaving, it tells each member once more, then
+`host-left`. A member acts on the last `lobby-heir` on that `host-left`,
+or at once when it loses the host from the room; with `code: null` it
+waits out the reconnect window as before. A host whose connection blips
+in its waiting lobby loses its party to the successor: the cost of a
+closed page handing over at all.
 
-**The host says it in advance, too.** A closed page's last frames are
-often lost over a relay: Trystero closes the connection about 100 ms
-after its leave, before they drain. So while the lobby could be handed
-over, the host keeps each human member told `lobby-heir` on every
-change: the same fresh key for the lobby's life, with the handover
-itself to the successor alone; `code: null` once there is nothing to
-hand over. A member who loses the host from the room acts on the last
-one at once, as if it had been sent on close, and closes `host-left`.
-With `code: null` it waits out the reconnect window as before. A host
-whose connection blips in its waiting lobby loses its party to the
-successor: the cost of a closed page handing over at all.
+**A follower joins only the successor.** Every member knows the key
+ahead, so any one of them could host it first. A follower's join
+(`JoinLobbyOptions.heir`) says `lobby-hello` and waits, as a queued
+lobby's does, for a `lobby-welcome` signed by the successor's player key
+(`PlayerKey.signHostProof`, under its own `vibewars/host-proof` tag)
+over this host's peer id, its own and the key; no other peer is heard.
 
 **The successor hosts the new key, seeded** (`LobbyHostOptions.handover`):
 the settings, where they hold; each carried member let in while closed,
@@ -80,7 +84,7 @@ host who moved on does.
 
 - A host's **Leave** no longer breaks up the party; the leaver lands in
   a fresh lobby of its own, as before.
-- New wire channels, `lobby-handover` and `lobby-heir`, and `PROTOCOL_VERSION` moves
+- A new wire channel, `lobby-heir`, and `PROTOCOL_VERSION` moves
   with the wire schema.
 - A closed handed-over lobby sits in its room for up to
   `HANDOVER_WAIT_MS` with nobody in it yet, waiting for its members.

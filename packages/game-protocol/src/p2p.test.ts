@@ -1284,15 +1284,27 @@ const VALID: readonly [string, (value: unknown) => unknown, unknown][] = [
     parseWireLobbyMove,
     { code: "aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789-_aBcDE" }, // pragma: allowlist secret
   ],
-  ["lobby-handover (#4753)", parseWireLobbyHandover, handover],
+  ["a lobby handed over (#4753)", parseWireLobbyHandover, handover],
   [
-    "lobby-handover with nobody carried (#4753)",
+    "a lobby handed over with nobody carried (#4753)",
     parseWireLobbyHandover,
     { ...handover, open: false, teams: [], removedKeys: [] },
   ],
-  ["lobby-heir to the successor (#4753)", parseWireLobbyHeir, { code: handover.code, handover }],
-  ["lobby-heir to a follower (#4753)", parseWireLobbyHeir, { code: handover.code, handover: null }],
-  ["lobby-heir of no handover (#4753)", parseWireLobbyHeir, { code: null, handover: null }],
+  [
+    "lobby-heir to the successor (#4753)",
+    parseWireLobbyHeir,
+    { code: handover.code, successor: "ab".repeat(32), handover },
+  ],
+  [
+    "lobby-heir to a follower (#4753)",
+    parseWireLobbyHeir,
+    { code: handover.code, successor: "ab".repeat(32), handover: null },
+  ],
+  [
+    "lobby-heir of no handover (#4753)",
+    parseWireLobbyHeir,
+    { code: null, successor: null, handover: null },
+  ],
   [
     "counting-down lobby-state (#871)",
     parseWireLobbyState,
@@ -3041,60 +3053,91 @@ const MALFORMED: readonly [string, (value: unknown) => unknown, unknown][] = [
     { code: "aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789-_aBcDE", to: "x" }, // pragma: allowlist secret
   ],
   [
-    "lobby-handover with a short key (#4753)",
+    "a lobby handed over with a short key (#4753)",
     parseWireLobbyHandover,
     { ...handover, code: "ACDEFGHJKMN" },
   ],
   [
-    "lobby-handover of an unknown mode (#4753)",
+    "a lobby handed over of an unknown mode (#4753)",
     parseWireLobbyHandover,
     { ...handover, mode: "duel" },
   ],
   [
-    "lobby-handover of a team size of 5 (#4753)",
+    "a lobby handed over of a team size of 5 (#4753)",
     parseWireLobbyHandover,
     { ...handover, teamSize: 5 },
   ],
   [
-    "lobby-handover with open a string (#4753)",
+    "a lobby handed over with open a string (#4753)",
     parseWireLobbyHandover,
     { ...handover, open: "yes" },
   ],
   [
-    "lobby-handover without removed keys (#4753)",
+    "a lobby handed over without removed keys (#4753)",
     parseWireLobbyHandover,
     { ...handover, removedKeys: undefined },
   ],
-  ["lobby-handover with a field more (#4753)", parseWireLobbyHandover, { ...handover, to: "x" }],
   [
-    "lobby-handover of a member on team 3 (#4753)",
+    "a lobby handed over with a field more (#4753)",
+    parseWireLobbyHandover,
+    { ...handover, to: "x" },
+  ],
+  [
+    "a lobby handed over of a member on team 3 (#4753)",
     parseWireLobbyHandover,
     { ...handover, teams: [{ playerPubkey: "ab".repeat(32), team: 3 }] },
   ],
   [
-    "lobby-handover of a member with a short key (#4753)",
+    "a lobby handed over of a member with a short key (#4753)",
     parseWireLobbyHandover,
     { ...handover, teams: [{ playerPubkey: "ab", team: 0 }] },
   ],
   [
-    "lobby-handover of a member with a field more (#4753)",
+    "a lobby handed over of a member with a field more (#4753)",
     parseWireLobbyHandover,
     { ...handover, teams: [{ playerPubkey: "ab".repeat(32), team: 0, ready: true }] },
   ],
-  ["lobby-heir of no key but a handover (#4753)", parseWireLobbyHeir, { code: null, handover }],
+  [
+    "lobby-heir of no key but a handover (#4753)",
+    parseWireLobbyHeir,
+    { code: null, successor: null, handover },
+  ],
+  [
+    "lobby-heir of no key but a successor (#4753)",
+    parseWireLobbyHeir,
+    { code: null, successor: "ab".repeat(32), handover: null },
+  ],
   [
     "lobby-heir whose handover is to another key (#4753)",
     parseWireLobbyHeir,
-    { code: "ACDEFGHJKMNPQRSTUVWXYZacdefghjkmnpqrstuvwxw", handover }, // pragma: allowlist secret
+    {
+      code: "ACDEFGHJKMNPQRSTUVWXYZacdefghjkmnpqrstuvwxw", // pragma: allowlist secret
+      successor: "ab".repeat(32),
+      handover,
+    },
   ],
   [
     "lobby-heir with a short key (#4753)",
     parseWireLobbyHeir,
-    { code: "ACDEFGHJKMN", handover: null },
+    { code: "ACDEFGHJKMN", successor: "ab".repeat(32), handover: null },
   ],
-  ["lobby-heir without its handover (#4753)", parseWireLobbyHeir, { code: handover.code }],
   [
-    "lobby-handover of more members than a lobby seats (#4753)",
+    "lobby-heir with no successor (#4753)",
+    parseWireLobbyHeir,
+    { code: handover.code, successor: null, handover: null },
+  ],
+  [
+    "lobby-heir with a short successor key (#4753)",
+    parseWireLobbyHeir,
+    { code: handover.code, successor: "ab", handover: null },
+  ],
+  [
+    "lobby-heir without its handover (#4753)",
+    parseWireLobbyHeir,
+    { code: handover.code, successor: "ab".repeat(32) },
+  ],
+  [
+    "a lobby handed over of more members than a lobby seats (#4753)",
     parseWireLobbyHandover,
     {
       ...handover,
@@ -3105,7 +3148,7 @@ const MALFORMED: readonly [string, (value: unknown) => unknown, unknown][] = [
     },
   ],
   [
-    "lobby-handover of too many removed keys (#4753)",
+    "a lobby handed over of too many removed keys (#4753)",
     parseWireLobbyHandover,
     {
       ...handover,
@@ -3113,7 +3156,7 @@ const MALFORMED: readonly [string, (value: unknown) => unknown, unknown][] = [
     },
   ],
   [
-    "lobby-handover of a removed key not hex (#4753)",
+    "a lobby handed over of a removed key not hex (#4753)",
     parseWireLobbyHandover,
     { ...handover, removedKeys: ["zz".repeat(32)] },
   ],

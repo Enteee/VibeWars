@@ -148,7 +148,13 @@ describe("the notice for a join nobody answered (#707)", () => {
 describe("following the host to its next lobby (#1553)", () => {
   const where = { hostname: "example.org", port: "" };
   const ARENS = "a".repeat(64);
-  const move = { code: "ABCD-EFGH", host: "Mira", fellows: [ARENS], handover: undefined };
+  const move = {
+    code: "ABCD-EFGH",
+    host: "Mira",
+    fellows: [ARENS],
+    successor: null,
+    handover: undefined,
+  };
 
   /** The steps `followHost` takes, recording which ran. */
   const steps = (
@@ -218,9 +224,9 @@ describe("following the host to its next lobby (#1553)", () => {
   });
 
   it("knows where the host went once its lobby closes, so that close is no host-left", () => {
-    let onMove: ((code: string) => void) | undefined;
+    let onMove: ((code: string, successor: string | null) => void) | undefined;
     const lobby = {
-      onMove: (handler: (code: string) => void): void => {
+      onMove: (handler: (code: string, successor: string | null) => void): void => {
         onMove = handler;
       },
       onHandover: (): void => undefined,
@@ -234,10 +240,13 @@ describe("following the host to its next lobby (#1553)", () => {
     };
     const hostMove = watchHostMove(lobby);
     expect(hostMove()).toBeUndefined();
-    onMove?.("ABCD-EFGH");
+    onMove?.("ABCD-EFGH", null);
     expect(hostMove()).toEqual(move);
     // Taken once: a later close of the same lobby is an ordinary one.
     expect(hostMove()).toBeUndefined();
+    // A handover's follower joins only under the key it names (#4753).
+    onMove?.("ABCD-EFGH", ARENS);
+    expect(hostMove()).toEqual({ ...move, successor: ARENS });
   });
 
   it("says the lobby was handed over when its new host was one of the old one's (#4753)", () => {

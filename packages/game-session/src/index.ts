@@ -151,8 +151,10 @@ export type {
 } from "./queue-client.js";
 export type {
   CosmeticSelection,
+  HostProofFields,
   LobbyProofFields,
   PlayerKey,
+  VerifyHostProof,
   VerifyPlayerProof,
 } from "./player-key.js";
 export { decideStayTogether } from "./stay-together.js";

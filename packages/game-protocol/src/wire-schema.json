@@ -39,7 +39,6 @@
     "party-formed",
     "party-split",
     "lobby-move",
-    "lobby-handover",
     "lobby-heir",
     "match-start",
     "rejoin-challenge",
@@ -928,7 +927,6 @@
         { "literal": "key-proven" },
         { "literal": "lobby-challenge" },
         { "literal": "lobby-cmd" },
-        { "literal": "lobby-handover" },
         { "literal": "lobby-heir" },
         { "literal": "lobby-hello" },
         { "literal": "lobby-join" },
@@ -8442,7 +8440,8 @@
               }
             ]
           }
-        }
+        },
+        { "name": "successor", "optional": false, "type": { "union": ["null", "string"] } }
       ]
     },
     "WireLobbyMove": { "properties": [{ "name": "code", "optional": false, "type": "string" }] },

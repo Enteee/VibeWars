@@ -17,7 +17,6 @@ import {
   parseWirePartyProposal,
   parseWirePartySplit,
   parseWireLobbyMove,
-  parseWireLobbyHandover,
   parseWireLobbyHeir,
   parsePeerLobbySeat,
   parsePeerRelayAdmit,
@@ -79,7 +78,7 @@ import type {
 } from "./lobby-connection.js";
 import { wear } from "./wire.js";
 import { RECONNECT_WINDOW_SECONDS } from "./match-host.js";
-import type { PlayerKey } from "./player-key.js";
+import type { PlayerKey, VerifyHostProof } from "./player-key.js";
 import { claimsHold, type LeaderboardSource } from "./ranked-claims.js";
 import { sanitizeChatText, sanitizeName } from "./names.js";
 import { admissionDigest, partyGroupId, type QueuedSeat } from "./queue-admission.js";
@@ -163,6 +162,12 @@ export interface JoinLobbyOptions {
   readonly timeoutMs: number;
   /** The queue's lobby, joined with this seat's ticket; not a coded one. */
   readonly queued?: QueuedSeat;
+  /**
+   * The host a handover names (#4753, ADR-0064): a coded lobby whose
+   * host is heard only once its welcome proves `pubkey` here, as a
+   * queued lobby's proves its ticket.
+   */
+  readonly heir?: { readonly pubkey: string; readonly verify: VerifyHostProof };
   /**
    * A coded lobby's derived room id (`deriveLobbyRoom`, #1766): its party
    * group is worked out from it, so this player consents to no other.
@@ -325,7 +330,7 @@ function isRefusal(reason: string): reason is LobbyRefusal {
 }
 
 export function joinLobby(options: JoinLobbyOptions): Promise<LobbyConnection> {
-  const { timeoutMs, queued } = options;
+  const { timeoutMs, queued, heir: pinned } = options;
   let hostId: string | undefined;
   /**
    * The host's token for this player's seat (#2157), sent back only to the
@@ -411,7 +416,7 @@ export function joinLobby(options: JoinLobbyOptions): Promise<LobbyConnection> {
   const noticeHandlers: ((text: string) => void)[] = [];
   const refusedHandlers: ((reason: LobbyRefusal) => void)[] = [];
   const closedHandlers: ((reason: LobbyClosedReason) => void)[] = [];
-  const moveHandlers: ((code: string) => void)[] = [];
+  const moveHandlers: ((code: string, successor: string | null) => void)[] = [];
   const handoverHandlers: ((handover: WireLobbyHandover) => void)[] = [];
   /** The host's last `lobby-heir` (#4753): where this player goes if the host is lost. */
   let heir: WireLobbyHeir | undefined;
@@ -675,6 +680,28 @@ export function joinLobby(options: JoinLobbyOptions): Promise<LobbyConnection> {
     }
   };
 
+  /**
+   * Go where the host said, if it said (#4753, ADR-0064): its successor
+   * hosts the lobby handed over, and the rest follow it. Before a close.
+   */
+  const followHeir = (): void => {
+    const told = heir;
+    heir = undefined;
+    if (told === undefined || told.code === null || told.successor === null) {
+      return;
+    }
+    const { code: to, successor, handover } = told;
+    if (handover === null) {
+      for (const handler of [...moveHandlers]) {
+        handler(to, successor);
+      }
+    } else {
+      for (const handler of [...handoverHandlers]) {
+        handler(handover);
+      }
+    }
+  };
+
   const close = (reason: LobbyClosedReason): void => {
     if (closed) {
       return;
@@ -730,7 +757,7 @@ export function joinLobby(options: JoinLobbyOptions): Promise<LobbyConnection> {
       }
       return;
     }
-    if (queued === undefined) {
+    if (queued === undefined && pinned === undefined) {
       sendJoin(to);
     } else {
       transport.send("lobby-hello", {} satisfies PeerLobbyHello, to);
@@ -738,7 +765,8 @@ export function joinLobby(options: JoinLobbyOptions): Promise<LobbyConnection> {
   };
 
   /** Whether lobby messages from `from` count before the host is known. */
-  const mayHost = (from: string): boolean => queued === undefined || provenHosts.has(from);
+  const mayHost = (from: string): boolean =>
+    (queued === undefined && pinned === undefined) || provenHosts.has(from);
 
   /** What `id` wears, if the host's roster says so for the key it seated it with. */
   const wornBy = (id: string, playerPubkey: string | null): WireCosmetics | null => {
@@ -1085,6 +1113,21 @@ export function joinLobby(options: JoinLobbyOptions): Promise<LobbyConnection> {
         // A signature check costs milliseconds and an honest host welcomes
         // once, so one welcome per peer is checked; the rest are ignored.
         if (
+          pinned !== undefined &&
+          welcome !== undefined &&
+          hostId === undefined &&
+          !checkedWelcomes.has(from)
+        ) {
+          checkedWelcomes.add(from);
+          const fields = { hostPeerId: from, joinerPeerId: selfId, roomId: code };
+          if (pinned.verify(pinned.pubkey, fields, welcome.hostSig)) {
+            // Proven the host it was handed to: the join goes to it alone.
+            provenHosts.add(from);
+            sendJoin(from);
+          }
+          return;
+        }
+        if (
           queued === undefined ||
           proof === undefined ||
           welcome === undefined ||
@@ -1207,6 +1250,9 @@ export function joinLobby(options: JoinLobbyOptions): Promise<LobbyConnection> {
             note.reason === "fell-through" ||
             note.reason === "removed"
           ) {
+            if (note.reason === "host-left") {
+              followHeir();
+            }
             close(note.reason);
           } else {
             for (const handler of [...refusedHandlers]) {
@@ -1343,26 +1389,19 @@ export function joinLobby(options: JoinLobbyOptions): Promise<LobbyConnection> {
       transport.on("lobby-move", (data, from) => {
         const move = parseWireLobbyMove(data);
         if (from === hostId && move !== undefined && !closed) {
+          // Its host goes on with its guests: no handover.
+          heir = undefined;
           for (const handler of [...moveHandlers]) {
-            handler(move.code);
+            handler(move.code, null);
           }
         }
       }),
-      // The host leaving hands this player its lobby (#4753): from anyone
+      // Where this player goes when the host leaves (#4753): from anyone
       // else in the room, it is nothing.
-      // Where this player goes if the host is lost without a word (#4753).
       transport.on("lobby-heir", (data, from) => {
         const told = parseWireLobbyHeir(data);
-        if (from === hostId && told !== undefined) {
+        if (from === hostId && told !== undefined && !closed) {
           heir = told;
-        }
-      }),
-      transport.on("lobby-handover", (data, from) => {
-        const handover = parseWireLobbyHandover(data);
-        if (from === hostId && handover !== undefined && !closed) {
-          for (const handler of [...handoverHandlers]) {
-            handler(handover);
-          }
         }
       }),
       // A ranked start (#3573): signed only once checked against this
@@ -1554,19 +1593,9 @@ export function joinLobby(options: JoinLobbyOptions): Promise<LobbyConnection> {
           return;
         }
         // A waiting party's host gone (#4753, ADR-0064): a closed page's
-        // `host-left` and handover may never arrive, so go where it said.
-        const code = heir?.code ?? null;
-        if (code !== null) {
-          const handover = heir?.handover ?? null;
-          if (handover === null) {
-            for (const handler of [...moveHandlers]) {
-              handler(code);
-            }
-          } else {
-            for (const handler of [...handoverHandlers]) {
-              handler(handover);
-            }
-          }
+        // `host-left` may never arrive, so go where it said.
+        if (heir?.code !== undefined && heir.code !== null) {
+          followHeir();
           close("host-left");
           return;
         }
