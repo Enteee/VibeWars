@@ -6234,9 +6234,11 @@ body:has(> .splash) #menu-background::after {
 }
 
 /* --- the Training Ground (#2 §6.1) --------------------------------------
-   A third, left-hand column, opted into by .has-training so that without
-   WebGL the editor is exactly the two columns above. Stacking order comes
-   from the template areas alone, never from source order. */
+   A third, left-hand column on a wide screen, opted into by .has-training
+   so that without WebGL the editor is exactly the two columns above. On a
+   narrower one it moves to the bottom, never into a drawer (Q283, #4737).
+   Stacking order comes from the template areas alone, never from source
+   order. */
 
 .editor-layout.has-training {
   grid-template-columns: minmax(20rem, 26rem) minmax(0, 1fr) minmax(16rem, 22rem);
@@ -6290,14 +6292,20 @@ body:has(> .splash) #menu-background::after {
   .editor-layout.has-training {
     grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem);
     grid-template-areas:
-      "training training"
-      "editor library";
+      "editor library"
+      "training training";
   }
 
   /* Stacked, sticky would cover what it should sit above. */
   .editor-layout.has-training > .training {
     position: static;
     max-height: none;
+  }
+
+  /* Nor may the library ride down over the Training Ground under it
+     (#4737): sticky holds to the whole layout, not its own row. */
+  .editor-layout.has-training > .skill-library {
+    position: static;
   }
 
   /* One height, so a hit's row never pushes the editor below down (#3907). */
@@ -6311,9 +6319,9 @@ body:has(> .splash) #menu-background::after {
   .editor-layout.has-training {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
-      "training"
       "editor"
-      "library";
+      "library"
+      "training";
   }
 }
 
@@ -6357,6 +6365,11 @@ body:has(> .splash) #menu-background::after {
 
   .editor-layout > .editor > .editor-gear {
     order: 3;
+  }
+
+  /* The test play comes last, after the gear (#4737). */
+  .editor-layout.has-training > .training {
+    order: 4;
   }
 }
 
@@ -10676,9 +10689,8 @@ body:has(> .splash) #app {
   }
 
   /* The bar right under your bars, as the HUD's, the character's stats
-     after the log; and never under the chat's icon, whatever the top bar
-     and the phone's height leave it: low on the first screen, it rises
-     to stand just clear of the icon. */
+     after the log; and never under the chat's icon: while the panel, last
+     on the page (#4737), is in view, the bar stands just clear of it. */
   .editor-layout.has-training > .training:not(.is-expanded) > .training-stats-slot {
     order: 1;
   }

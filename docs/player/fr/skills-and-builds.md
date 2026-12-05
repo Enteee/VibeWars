@@ -112,13 +112,13 @@ Les groupes d'attributs sont repliés au départ : clique sur le nom d'un groupe
 pour l'ouvrir. Une recherche ou un filtre ouvre chaque groupe où il trouve
 quelque chose.
 
-À côté de l'éditeur, le **terrain d'entraînement** te permet d'essayer ta
-barre sur des cibles d'entraînement avant un match. Son journal montre chaque
-compétence que toi ou un bot utilisez, l'adrénaline gagnée, et une compétence
-restée sans effet, avec ce qu'elle attendait. Certaines cibles bougent : dans
-**Moving targets**, l'une marche en boucle, une te fuit et une te poursuit. Son
-compteur compte les dégâts et les soins de tes esprits, serviteurs et familier
-comme les tiens.
+À côté de l'éditeur (en dessous sur un écran étroit), le
+**terrain d'entraînement** te permet d'essayer ta barre sur des cibles
+d'entraînement avant un match. Son journal montre chaque compétence que toi ou
+un bot utilisez, l'adrénaline gagnée, et une compétence restée sans effet, avec
+ce qu'elle attendait. Certaines cibles bougent : dans **Moving targets**, l'une
+marche en boucle, une te fuit et une te poursuit. Son compteur compte les
+dégâts et les soins de tes esprits, serviteurs et familier comme les tiens.
 
 ## Sorts d'objet
 

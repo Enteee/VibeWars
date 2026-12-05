@@ -105,12 +105,13 @@ Die Attributgruppen starten eingeklappt: Klick auf den Namen einer Gruppe, um si
 zu öffnen. Eine Suche oder ein Filter öffnet jede Gruppe, in der etwas gefunden
 wurde.
 
-Neben dem Editor kannst du auf dem **Trainingsplatz** deine Leiste vor einem Match
-an Übungszielen testen. Das Log zeigt jeden Skill, den du oder ein Bot nutzt, das
-Adrenalin, das du bekommst, und einen Skill ohne Wirkung, mit dem, worauf er
-gewartet hat. Manche Ziele bewegen sich: Bei **Moving targets** läuft eines eine
-Runde, eines flieht vor dir und eines jagt dich. Die Anzeige zählt Schaden und
-Heilung deiner Geister, Diener und Tiergefährten als deine.
+Neben dem Editor (auf schmalen Bildschirmen darunter) kannst du auf dem
+**Trainingsplatz** deine Leiste vor einem Match an Übungszielen testen. Das Log
+zeigt jeden Skill, den du oder ein Bot nutzt, das Adrenalin, das du bekommst, und
+einen Skill ohne Wirkung, mit dem, worauf er gewartet hat. Manche Ziele bewegen
+sich: Bei **Moving targets** läuft eines eine Runde, eines flieht vor dir und
+eines jagt dich. Die Anzeige zählt Schaden und Heilung deiner Geister, Diener und
+Tiergefährten als deine.
 
 ## Gegenstandszauber
 

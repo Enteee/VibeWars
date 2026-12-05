@@ -105,11 +105,11 @@ isključiš sve. Vještine drugih profesija čekaju, sklopljene, pod
 Grupe atributa počinju sklopljene: klikni ime grupe da je otvoriš.
 Pretraga ili filtar otvaraju svaku grupu u kojoj nešto pronađu.
 
-Pokraj uređivača, **Poligon za vježbu** omogućuje ti da isprobaš svoju traku na
-metama za vježbu prije meča. Njegov dnevnik prikazuje svaku vještinu koju ti ili bot
-koristite, adrenalin koji stječeš i vještinu koja nije imala učinka, s onim što
-je čekala. Neke se mete kreću: u **Moving targets** jedna hoda u
-krug, jedna bježi od tebe, a jedna te lovi. Njegov mjerač računa štetu
+Pokraj uređivača (ispod njega na uskom zaslonu), **Poligon za vježbu** omogućuje ti
+da isprobaš svoju traku na metama za vježbu prije meča. Njegov dnevnik prikazuje
+svaku vještinu koju ti ili bot koristite, adrenalin koji stječeš i vještinu koja
+nije imala učinka, s onim što je čekala. Neke se mete kreću: u **Moving targets**
+jedna hoda u krug, jedna bježi od tebe, a jedna te lovi. Njegov mjerač računa štetu
 i liječenje tvojih duhova, sluga i ljubimca kao tvoje.
 
 ## Čarolije predmeta

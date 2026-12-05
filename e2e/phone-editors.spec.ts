@@ -95,7 +95,7 @@ test("upright, the bar scrolls with the page and covers nothing (#3952)", async 
   await newCharacter(page);
   await page.locator(".skill-library button.skill-group-header").first().tap();
   const bar = page.locator(".editor-skills");
-  // The training panel above it has drawn, so nothing moves the bar after.
+  // The training panel, last on the page (#4737), has drawn, so nothing moves the bar after.
   await expect(page.locator(".editor-attributes")).toBeVisible();
   await expect(page.locator(".training canvas")).toBeVisible();
   // Not pinned, the bar has room for each slot's cost (Q175).

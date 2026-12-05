@@ -602,17 +602,18 @@ test("(9) a match is unaffected", async ({ page }) => {
   await expect(page.locator("canvas:not(.compass):not(.character-figure)")).toHaveCount(1);
 });
 
-test("(10) on a narrow screen the columns stack: training, the bar, library, gear", async ({
+test("(10) on a narrow screen the columns stack: the bar, library, gear, training", async ({
   page,
 }) => {
   await openTraining(page);
   await page.setViewportSize({ width: 700, height: 900 });
 
-  // The bar sits right above the library it fills, the gear after (#3777).
+  // The bar sits right above the library it fills, the gear after (#3777),
+  // the arena last (#4737).
   await expect
     .poll(async () => {
       const boxes = await Promise.all(
-        [".training", ".editor-skills", ".skill-library", ".editor-gear"].map((selector) =>
+        [".editor-skills", ".skill-library", ".editor-gear", ".training"].map((selector) =>
           page.locator(selector).boundingBox(),
         ),
       );

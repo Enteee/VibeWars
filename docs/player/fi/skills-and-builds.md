@@ -114,13 +114,14 @@ Ominaisuusryhmät ovat aluksi taitettuina: napsauta ryhmän nimeä
 avataksesi sen. Haku tai suodin avaa jokaisen ryhmän, josta se löytää
 jotain.
 
-Editorin vieressä oleva **Harjoituskenttä** antaa sinun kokeilla
-palkkiasi harjoituskohteisiin ennen ottelua. Sen loki näyttää jokaisen
-taidon, jota sinä tai botti käytätte, saamasi adrenaliinin ja taidon,
-jolla ei ollut vaikutusta, sekä sen, mitä se odotti. Jotkin kohteet
-liikkuvat: skenaariossa **Moving targets** yksi kävelee lenkkiä, yksi
-pakenee sinua ja yksi jahtaa sinua. Sen mittari laskee henkiesi,
-kätyriesi ja lemmikkisi vahingon ja parannuksen sinun omaksesi.
+Editorin vieressä (kapealla näytöllä sen alla) oleva
+**Harjoituskenttä** antaa sinun kokeilla palkkiasi harjoituskohteisiin
+ennen ottelua. Sen loki näyttää jokaisen taidon, jota sinä tai botti
+käytätte, saamasi adrenaliinin ja taidon, jolla ei ollut vaikutusta,
+sekä sen, mitä se odotti. Jotkin kohteet liikkuvat: skenaariossa
+**Moving targets** yksi kävelee lenkkiä, yksi pakenee sinua ja yksi
+jahtaa sinua. Sen mittari laskee henkiesi, kätyriesi ja lemmikkisi
+vahingon ja parannuksen sinun omaksesi.
 
 ## Esineloitsut
 

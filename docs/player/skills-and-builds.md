@@ -105,12 +105,13 @@ turn them all off. Skills of other professions wait, folded, under
 The attribute groups start folded: click a group's name to open it. A
 search or a filter opens every group it finds something in.
 
-Beside the editor, the **Training Ground** lets you try your bar on
-practice targets before a match. Its log shows every skill you or a bot
-use, the adrenaline you gain, and a skill that had no effect, with what
-it was waiting for. Some targets move: in **Moving targets** one walks a
-loop, one flees from you and one chases you. Its meter counts the damage
-and healing of your spirits, minions and pet as yours.
+Beside the editor (below it on a narrow screen), the **Training Ground**
+lets you try your bar on practice targets before a match. Its log shows
+every skill you or a bot use, the adrenaline you gain, and a skill that
+had no effect, with what it was waiting for. Some targets move: in
+**Moving targets** one walks a loop, one flees from you and one chases
+you. Its meter counts the damage and healing of your spirits, minions
+and pet as yours.
 
 ## Item spells
 
