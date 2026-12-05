@@ -754,11 +754,14 @@ export const BIOME_TONES: Record<Biome, BiomeTones> = {
  * Each act's ground and wall rock (#3618, §1b), laid over the biome's own
  * tones: the rest of a map's materials are tinted from them as from a biome's.
  */
-export const ACT_TONES: Record<AscentAct, Pick<BiomeTones, "ground" | "rock">> = {
-  /** Basalt crust. */
-  volcanic: { ground: 0x2b2320, rock: 0x4a4340 },
-  /** Slate. */
-  underworld: { ground: 0x1f2428, rock: 0x38424a },
+export const ACT_TONES: Record<
+  AscentAct,
+  Pick<BiomeTones, "ground" | "rock"> & Partial<Pick<BiomeTones, "stone">>
+> = {
+  /** Basalt crust; its decks and stairs of it, 30 % toward white (#4799). */
+  volcanic: { ground: 0x2b2320, rock: 0x4a4340, stone: 0x807b79 },
+  /** Slate; its decks and stairs of it, 30 % toward white (#4799). */
+  underworld: { ground: 0x1f2428, rock: 0x38424a, stone: 0x747b80 },
   /** Pale stone: the one pale floor. */
   heavenly: { ground: 0xe8dfc8, rock: 0xb9ad92 },
 };
@@ -1143,11 +1146,12 @@ export interface MapLook {
 
 const ACT_MATERIALS = new Map<string, BiomeMaterials>();
 
-/** A map's tones (#3618): its biome's, on the Heroes' Ascent with its act's ground and rock over them. */
+/** A map's tones (#3618): its biome's, on the Heroes' Ascent with its act's over them. */
 export function tonesOf(biome: Biome, ascentAct: AscentAct | null): BiomeTones {
-  return ascentAct === null
-    ? BIOME_TONES[biome]
-    : { ...BIOME_TONES[biome], ...ACT_TONES[ascentAct] };
+  if (ascentAct === null) {
+    return BIOME_TONES[biome];
+  }
+  return { ...BIOME_TONES[biome], ...ACT_TONES[ascentAct] };
 }
 
 /**

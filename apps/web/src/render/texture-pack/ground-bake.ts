@@ -20,6 +20,7 @@ import {
   deckNatural,
   dimmed,
   material,
+  retoned,
   type BoardMaterial,
   type DeckTile,
   type Material,
@@ -125,8 +126,7 @@ const tileOf = (m: Material): GroundTile => ({
   scale: m.scale,
 });
 
-/** A deck's top and a paving's stones: the wall top at this brightness (study #4291). */
-const DECK_LIFT = 0.5;
+/** A paving's stones: the wall top at this brightness (study #4291). */
 const PAVING_LIFT = 0.62;
 /** How far a deck's seed is moved off the top's, so the two do not line up. */
 const DECK_SEED = 3;
@@ -180,7 +180,7 @@ export function bakeGround(request: GroundRequest): GroundBake {
     face: tileOf(material(biome, "face", variant, ascentAct)),
     paving: tileOf(dimmed(topM, PAVING_LIFT, 0)),
     decks: {
-      stone: tileOf(dimmed(topM, DECK_LIFT, DECK_SEED)),
+      stone: tileOf(retoned(topM, deckBody("stone", tones), DECK_SEED)),
       plank,
       "plank-turned": { pixels: turned(plank.pixels), scale: plank.scale },
       log,
