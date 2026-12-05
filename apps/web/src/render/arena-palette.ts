@@ -923,7 +923,7 @@ function overhangColours(tones: BiomeTones): Record<OverhangLook, OverhangLookCo
     stone: {
       roof: tones.stone,
       detail: mix(tones.stone, 0xffffff, 0.35),
-      eave: shade(tones.stone, 0.4),
+      eave: shade(tones.stone, 0.65),
     },
   };
 }
