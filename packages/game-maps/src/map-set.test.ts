@@ -2014,12 +2014,36 @@ describe("The Hollow Deep playthrough (#4686)", () => {
     if (spawn === undefined) throw new Error(`no spawn for team ${String(team)}`);
     return spawn;
   });
+  /** The point of `deck` nearest its middle that no deck above covers or crowds: the crown sits on the dais. */
+  const onDeck = (deck: MapData["decks"][number]): Vec2 => {
+    const corners = shapeVertices(deck.footprint);
+    const middle = Vec.scale(corners.reduce(Vec.add), 1 / corners.length);
+    const xs = corners.map(({ x }) => x);
+    const ys = corners.map(({ y }) => y);
+    const above = deep.decks.filter(({ layer }) => layer > deck.layer);
+    // Clear of the walls round a deck above, by more than a player.
+    const margin = RADIUS + 20;
+    const clear = [-margin, 0, margin].flatMap((x) => [-margin, 0, margin].map((y) => ({ x, y })));
+    const candidates = [];
+    for (let x = Math.min(...xs); x <= Math.max(...xs); x += 20) {
+      for (let y = Math.min(...ys); y <= Math.max(...ys); y += 20) {
+        const point = { x, y };
+        if (
+          pointInShape(point, deck.footprint) &&
+          !above.some(({ footprint }) =>
+            clear.some((offset) => pointInShape(Vec.add(point, offset), footprint)),
+          )
+        ) {
+          candidates.push(point);
+        }
+      }
+    }
+    const best = candidates.sort((c, d) => Vec.distance(c, middle) - Vec.distance(d, middle))[0];
+    if (best === undefined) throw new Error(`${deck.id} is covered`);
+    return best;
+  };
   const places = [
-    ...deep.decks.map((deck) => {
-      const corners = shapeVertices(deck.footprint);
-      const middle = Vec.scale(corners.reduce(Vec.add), 1 / corners.length);
-      return [deck.id, middle, deck.layer] as const;
-    }),
+    ...deep.decks.map((deck) => [deck.id, onDeck(deck), deck.layer] as const),
     ...(deep.switches ?? []).map(({ id, position, layer }) => [id, position, layer] as const),
     ...deep.objectives.flatMap((objective) =>
       objective.kind === "ghost-spawn"
@@ -2030,7 +2054,10 @@ describe("The Hollow Deep playthrough (#4686)", () => {
   it.each(places)("walks from each spawn to %s", (_, to, layer) => {
     for (const finder of finders) {
       for (const spawn of firstSpawns) {
-        expect(finder.find(spawn.position, spawn.layer, to, layer)).not.toBeNull();
+        expect(
+          finder.find(spawn.position, spawn.layer, to, layer),
+          `team ${String(spawn.team)}`,
+        ).toBeDefined();
       }
     }
   });
