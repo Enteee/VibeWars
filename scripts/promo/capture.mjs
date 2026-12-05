@@ -849,6 +849,8 @@ async function fight(browser, url) {
       };
     };
     let watched = 0;
+    /** What each beat did and when, seconds of the video, for a failed try's log. */
+    const beats = [];
     let state = await watch();
     while (
       watched < FIGHT_MS &&
@@ -857,7 +859,9 @@ async function fight(browser, url) {
       !state.found
     ) {
       // A heal, a cast or an attack about every second of stepped time (#4791).
-      await actInFight(scene.page, frame, healRule, damages, castSeconds);
+      beats.push(
+        `${scene.now().toFixed(1)} ${await actInFight(scene.page, frame, healRule, damages, castSeconds)}`,
+      );
       watched = (scene.now() - moved) * 1000;
       state = await watch();
     }
@@ -882,6 +886,7 @@ async function fight(browser, url) {
             .join(" ") || "none"
         } s)`,
     );
+    console.error(`fight try ${String(attempt)} beats: ${beats.join("; ")}`);
   }
   throw new Error(`no fight with a clash and an interrupt in ${String(FIGHT_TRIES)} tries`);
 }
