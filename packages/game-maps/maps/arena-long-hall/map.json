@@ -3107,7 +3107,7 @@
       "kind": "broken-urn",
       "at": {
         "x": 3129,
-        "y": 1005
+        "y": 1031
       },
       "layer": 1,
       "rotation": 95,
@@ -3143,7 +3143,7 @@
       "kind": "ash-drift",
       "at": {
         "x": 3944,
-        "y": 2058
+        "y": 2049
       },
       "layer": 1,
       "rotation": 109,
@@ -3155,7 +3155,7 @@
       "kind": "roots",
       "at": {
         "x": 3969,
-        "y": 2149
+        "y": 2211
       },
       "layer": 1,
       "rotation": 321,
@@ -3334,7 +3334,7 @@
       "id": "chain-pile-1",
       "kind": "chain-pile",
       "at": {
-        "x": 776,
+        "x": 759,
         "y": 529
       },
       "layer": 1,

@@ -3006,7 +3006,7 @@
       "kind": "skull",
       "at": {
         "x": 1231,
-        "y": 714
+        "y": 704
       },
       "layer": 1,
       "rotation": 8,
@@ -3101,7 +3101,7 @@
       "id": "chain-pile-2",
       "kind": "chain-pile",
       "at": {
-        "x": 650,
+        "x": 649,
         "y": 1396
       },
       "layer": 1,
@@ -3149,7 +3149,7 @@
       "id": "floor-crack-2",
       "kind": "floor-crack",
       "at": {
-        "x": 816,
+        "x": 809,
         "y": 741
       },
       "layer": 1,
@@ -3161,7 +3161,7 @@
       "id": "floor-crack-3",
       "kind": "floor-crack",
       "at": {
-        "x": 919,
+        "x": 991,
         "y": 706
       },
       "layer": 1,
