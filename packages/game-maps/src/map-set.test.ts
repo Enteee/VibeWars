@@ -1524,6 +1524,42 @@ describe("Ember Pits playthrough (#4670)", () => {
   });
 });
 
+describe("Hall of Heroes (all three: capture, king, relic) playthrough (#4674)", () => {
+  const halls = ["hall-of-heroes-capture", "hall-of-heroes-king", "hall-of-heroes-relic"].map(
+    (id) => loadMap(id),
+  );
+
+  it.each(halls.map((map) => [map.id, map] as const))(
+    "lets every team in %s walk to every lever, doors open or shut, and through every crypt with them open",
+    (_, map) => {
+      const shut = { ...map, walls: [...map.walls, ...map.gates.map(({ wall }) => wall)] };
+      const open = layeredFinder(map, RADIUS);
+      const spawns = [0, 1, 2].map((team) => {
+        const spawn = map.spawnPoints.find((point) => point.team === team);
+        if (spawn === undefined) throw new Error(`no spawn for team ${String(team)}`);
+        return spawn;
+      });
+      const levers = (map.switches ?? []).map(({ position, layer }) => ({ to: position, layer }));
+      const crypts = map.tunnels.map(({ footprint }) => ({
+        to: { x: footprint.x + footprint.width / 2, y: footprint.y + footprint.height / 2 },
+        layer: 0,
+      }));
+      expect(levers).toHaveLength(3);
+      for (const [finder, places] of [
+        [open, [...levers, ...crypts]],
+        [layeredFinder(shut, RADIUS), levers],
+      ] as const) {
+        for (const { to, layer } of places) {
+          for (const spawn of spawns) {
+            const route = finder.find(spawn.position, spawn.layer, to, layer);
+            expect(route?.at(-1), `team ${String(spawn.team)}`).toMatchObject({ ...to, layer });
+          }
+        }
+      }
+    },
+  );
+});
+
 describe("Ashen Courtyard playthrough (#4677)", () => {
   const courtyard = loadMap("ashen-courtyard");
 
