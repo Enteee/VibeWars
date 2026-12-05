@@ -2855,7 +2855,7 @@
       "kind": "rock",
       "at": {
         "x": 2149,
-        "y": 1015
+        "y": 975
       },
       "layer": 1,
       "rotation": 258,
@@ -2987,7 +2987,7 @@
       "kind": "cairn",
       "at": {
         "x": 2726,
-        "y": 319
+        "y": 290
       },
       "layer": 1,
       "rotation": 295,
@@ -3226,8 +3226,8 @@
       "id": "ash-drift-2",
       "kind": "ash-drift",
       "at": {
-        "x": 4283,
-        "y": 864
+        "x": 4230,
+        "y": 810
       },
       "layer": 1,
       "rotation": 141,
@@ -3238,8 +3238,8 @@
       "id": "grave-slab-2",
       "kind": "grave-slab",
       "at": {
-        "x": 4368,
-        "y": 912
+        "x": 4260,
+        "y": 1770
       },
       "layer": 1,
       "rotation": 0,
@@ -3310,8 +3310,8 @@
       "id": "skull-2",
       "kind": "skull",
       "at": {
-        "x": 1033,
-        "y": 366
+        "x": 1120,
+        "y": 300
       },
       "layer": 1,
       "rotation": 152,
@@ -3322,8 +3322,8 @@
       "id": "broken-sword-2",
       "kind": "broken-sword",
       "at": {
-        "x": 978,
-        "y": 390
+        "x": 960,
+        "y": 300
       },
       "layer": 1,
       "rotation": 116,
