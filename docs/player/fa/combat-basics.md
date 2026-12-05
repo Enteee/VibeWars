@@ -3,13 +3,13 @@
 ## سلامتی و انرژی
 
 با 480 **سلامتی** و 20 **انرژی** شروع می‌کنی، و زره‌ات به انرژی اضافه می‌کند:
-هیچ برای Warrior، 5 برای Ranger، Assassin یا Dervish، و 10 برای بقیه. عصا تا وقتی
-آن را در دست داری 10 دیگر اضافه می‌کند. زره Dervish همچنین 25 سلامتی اضافه می‌کند. رون‌ها و روحیه هر دو را تغییر می‌دهند. مهارت‌ها انرژی مصرف می‌کنند، و انرژی خودش، آهسته، برمی‌گردد. ![Warrior](../../../apps/web/public/icons/profession/warrior.svg) **Warriorها**
-و ![Paragon](../../../apps/web/public/icons/profession/paragon.svg) **Paragonها** از همه کندتر آن را بازمی‌یابند، ![Ranger](../../../apps/web/public/icons/profession/ranger.svg) **Rangerها** کمی سریع‌تر، و بقیه از همه
+هیچ برای جنگجو، 5 برای تکاور، آدمکش یا درویش، و 10 برای بقیه. عصا تا وقتی
+آن را در دست داری 10 دیگر اضافه می‌کند. زره درویش همچنین 25 سلامتی اضافه می‌کند. رون‌ها و روحیه هر دو را تغییر می‌دهند. مهارت‌ها انرژی مصرف می‌کنند، و انرژی خودش، آهسته، برمی‌گردد. ![جنگجو](../../../apps/web/public/icons/profession/warrior.svg) **جنگجوها**
+و ![پاراگون](../../../apps/web/public/icons/profession/paragon.svg) **پاراگون‌ها** از همه کندتر آن را بازمی‌یابند، ![تکاور](../../../apps/web/public/icons/profession/ranger.svg) **تکاورها** کمی سریع‌تر، و بقیه از همه
 سریع‌تر.
 
 پیکان‌های روی نوارهایت **نقطه** هستند: هر کدام سلامتی یا انرژی‌ای است که هر
-ثانیه کمی برمی‌گردد یا تحلیل می‌رود. ![Bleeding](../../../apps/web/public/icons/status/bleeding.svg) **Bleeding**، ![Burning](../../../apps/web/public/icons/status/burning.svg) **Burning** و ![Poison](../../../apps/web/public/icons/status/poison.svg) **Poison** سلامتی را
+ثانیه کمی برمی‌گردد یا تحلیل می‌رود. ![خونریزی](../../../apps/web/public/icons/status/bleeding.svg) **خونریزی**، ![سوختن](../../../apps/web/public/icons/status/burning.svg) **سوختن** و ![مسمومیت](../../../apps/web/public/icons/status/poison.svg) **مسمومیت** سلامتی را
 تحلیل می‌برند؛ Regeneration و طلسم‌های شفا آن را می‌افزایند. اگر 5 ثانیه بیرون
 از نبرد بمانی، سلامتی‌ات خودبه‌خود شروع به برگشتن می‌کند، و هر چه بیشتر بیرون
 بمانی سریع‌تر.
@@ -18,7 +18,7 @@
 
 ## آدرنالین
 
-![Warrior](../../../apps/web/public/icons/profession/warrior.svg) **Warriorها**، ![Paragon](../../../apps/web/public/icons/profession/paragon.svg) **Paragonها** و دیگران مهارت‌هایی دارند که به جای انرژی **آدرنالین**
+![جنگجو](../../../apps/web/public/icons/profession/warrior.svg) **جنگجوها**، ![پاراگون](../../../apps/web/public/icons/profession/paragon.svg) **پاراگون‌ها** و دیگران مهارت‌هایی دارند که به جای انرژی **آدرنالین**
 مصرف می‌کنند. هر کدام از این مهارت‌ها جداگانه شارژ می‌شود: هر ضربهٔ سلاحی که
 می‌زنی به هر کدامشان یک واحد می‌دهد، و خوردن یک ضربهٔ سنگین هم همین‌طور.
 استفاده از یکی آن را خالی می‌کند و یک واحد از بقیه کم می‌کند. اگر 25 ثانیه
@@ -65,20 +65,21 @@
 
 **عارضه‌ها** تا وقتی تمام نشده‌اند یا برداشته نشده‌اند به تو آسیب می‌زنند:
 
-| عارضه                                                                                       | چه می کند                                                               |
-| ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| ![Bleeding](../../../apps/web/public/icons/status/bleeding.svg) **Bleeding**                | سلامتی را تحلیل می برد                                                  |
-| ![Burning](../../../apps/web/public/icons/status/burning.svg) **Burning**                   | سلامتی را سریع تحلیل می برد                                             |
-| ![Poison](../../../apps/web/public/icons/status/poison.svg) **Poison**                      | سلامتی را تحلیل می برد                                                  |
-| ![Disease](../../../apps/web/public/icons/status/disease.svg) **Disease**                   | سلامتی را تحلیل می برد، و به بدن های هم نوع که کنارت باشند سرایت می کند |
-| ![Crippled](../../../apps/web/public/icons/status/crippled.svg) **Crippled**                | با نصف سرعت حرکت می کنی                                                 |
-| ![Blind](../../../apps/web/public/icons/status/blind.svg) **Blind**                         | بیشتر حمله هایت خطا می روند                                             |
-| ![Weakness](../../../apps/web/public/icons/status/weakness.svg) **Weakness**                | سلاحت خیلی ضعیف تر ضربه می زند                                          |
-| ![Cracked Armor](../../../apps/web/public/icons/status/cracked-armor.svg) **Cracked Armor** | زره کمتر                                                                |
-| ![Deep Wound](../../../apps/web/public/icons/status/deep-wound.svg) **Deep Wound**          | سلامتی بیشینه کمتر، و شفا کمتر اثر می کند                               |
-| ![Dazed](../../../apps/web/public/icons/status/dazed.svg) **Dazed**                         | طلسم ها کند اجرا می شوند؛ هر حمله ای قطعشان می کند                      |
+<!-- prettier-ignore -->
+| عارضه | چه می کند |
+| --- | --- |
+| ![خونریزی](../../../apps/web/public/icons/status/bleeding.svg) **خونریزی** | سلامتی را تحلیل می برد |
+| ![سوختن](../../../apps/web/public/icons/status/burning.svg) **سوختن** | سلامتی را سریع تحلیل می برد |
+| ![مسمومیت](../../../apps/web/public/icons/status/poison.svg) **مسمومیت** | سلامتی را تحلیل می برد |
+| ![بیماری](../../../apps/web/public/icons/status/disease.svg) **بیماری** | سلامتی را تحلیل می برد، و به بدن های هم نوع که کنارت باشند سرایت می کند |
+| ![لنگی](../../../apps/web/public/icons/status/crippled.svg) **لنگی** | با نصف سرعت حرکت می کنی |
+| ![کوری](../../../apps/web/public/icons/status/blind.svg) **کوری** | بیشتر حمله هایت خطا می روند |
+| ![ضعف](../../../apps/web/public/icons/status/weakness.svg) **ضعف** | سلاحت خیلی ضعیف تر ضربه می زند |
+| ![زره ترک‌خورده](../../../apps/web/public/icons/status/cracked-armor.svg) **زره ترک‌خورده** | زره کمتر |
+| ![زخم عمیق](../../../apps/web/public/icons/status/deep-wound.svg) **زخم عمیق** | سلامتی بیشینه کمتر، و شفا کمتر اثر می کند |
+| ![گیجی](../../../apps/web/public/icons/status/dazed.svg) **گیجی** | طلسم ها کند اجرا می شوند؛ هر حمله ای قطعشان می کند |
 
-خادمان (به جز گولم گوشتی)، شبح ها و ارواح خونریزی نمی کنند، مسموم و بیمار نمی شوند، و ارواح هیچ نفرینی و هیچ وضعیتی جز **Burning** نمی گیرند.
+خادمان (به جز گولم گوشتی)، شبح ها و ارواح خونریزی نمی کنند، مسموم و بیمار نمی شوند، و ارواح هیچ نفرینی و هیچ وضعیتی جز **سوختن** نمی گیرند.
 
 ![نفرین](../../../apps/web/public/icons/skill-type/hex.svg) **نفرین‌ها** را دشمنان روی تو اجرا می‌کنند؛ ![افسون](../../../apps/web/public/icons/skill-type/enchantment.svg) **افسون‌ها** را خودت یا
 هم‌تیمی‌هایت. هر کدام با نوع خاص خودش از مهارت‌ها برداشته می‌شود. برخی افسون‌ها
@@ -92,8 +93,8 @@
 
 ## زره و آسیب
 
-![Warrior](../../../apps/web/public/icons/profession/warrior.svg) **Warriorها** و ![Paragon](../../../apps/web/public/icons/profession/paragon.svg) **Paragonها** بیشترین زره را می‌پوشند؛ ![Ranger](../../../apps/web/public/icons/profession/ranger.svg) **Rangerها**، ![Assassin](../../../apps/web/public/icons/profession/assassin.svg) **Assassinها** و
-![Dervish](../../../apps/web/public/icons/profession/dervish.svg) **Dervishها** کمتر؛ طلسم‌گرها از همه کمتر. زره آسیب سلاح، عنصری، آشوب و تاریکی را
+![جنگجو](../../../apps/web/public/icons/profession/warrior.svg) **جنگجوها** و ![پاراگون](../../../apps/web/public/icons/profession/paragon.svg) **پاراگون‌ها** بیشترین زره را می‌پوشند؛ ![تکاور](../../../apps/web/public/icons/profession/ranger.svg) **تکاورها**، ![آدمکش](../../../apps/web/public/icons/profession/assassin.svg) **آدمکش‌ها** و
+![درویش](../../../apps/web/public/icons/profession/dervish.svg) **درویش‌ها** کمتر؛ طلسم‌گرها از همه کمتر. زره آسیب سلاح، عنصری، آشوب و تاریکی را
 کمتر می‌کند. آسیب مقدس، سایه و بی‌نوع، تحلیل سلامتی و دزدیدن جان آن را نادیده
 می‌گیرند. فقط ضربه‌های سلاح می‌توانند بحرانی باشند.
 برخی افسون‌ها دارنده‌شان را در برابر ضربه‌های بحرانی مصون می‌کنند.

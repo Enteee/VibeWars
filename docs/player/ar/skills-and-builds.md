@@ -6,8 +6,8 @@
 
 ## المهن
 
-هناك عشر: ![Warrior](../../../apps/web/public/icons/profession/warrior.svg) **Warrior** و![Ranger](../../../apps/web/public/icons/profession/ranger.svg) **Ranger** و![Monk](../../../apps/web/public/icons/profession/monk.svg) **Monk** و![Necromancer](../../../apps/web/public/icons/profession/necromancer.svg) **Necromancer** و![Mesmer](../../../apps/web/public/icons/profession/mesmer.svg) **Mesmer**
-و![Elementalist](../../../apps/web/public/icons/profession/elementalist.svg) **Elementalist** و![Assassin](../../../apps/web/public/icons/profession/assassin.svg) **Assassin** و![Ritualist](../../../apps/web/public/icons/profession/ritualist.svg) **Ritualist** و![Paragon](../../../apps/web/public/icons/profession/paragon.svg) **Paragon** و![Dervish](../../../apps/web/public/icons/profession/dervish.svg) **Dervish**. مهنتك **الأساسية**
+هناك عشر: ![محارب](../../../apps/web/public/icons/profession/warrior.svg) **محارب** و![حارس البرية](../../../apps/web/public/icons/profession/ranger.svg) **حارس البرية** و![راهب](../../../apps/web/public/icons/profession/monk.svg) **راهب** و![مستحضر الأرواح](../../../apps/web/public/icons/profession/necromancer.svg) **مستحضر الأرواح** و![ساحر الأوهام](../../../apps/web/public/icons/profession/mesmer.svg) **ساحر الأوهام**
+و![ساحر العناصر](../../../apps/web/public/icons/profession/elementalist.svg) **ساحر العناصر** و![قاتل](../../../apps/web/public/icons/profession/assassin.svg) **قاتل** و![كاهن الطقوس](../../../apps/web/public/icons/profession/ritualist.svg) **كاهن الطقوس** و![بطل مثالي](../../../apps/web/public/icons/profession/paragon.svg) **بطل مثالي** و![درويش](../../../apps/web/public/icons/profession/dervish.svg) **درويش**. مهنتك **الأساسية**
 هي ما أنت عليه: مهاراتها، و**سمتها الأساسية**
 (المعلّمة بـ ★)، التي لا تنالها إلا المهنة الأساسية. ومهنتك **الثانوية** تعيرك
 مهاراتها، لكن لا تعيرك سمتها الأساسية.
@@ -18,11 +18,11 @@
 جهّز ثانية فتحل محل الأولى. اضغط **×** على خانة
 لتفرغها.
 
-![طلسم خاطف](../../../apps/web/public/icons/skill-type/enchantment.svg) **الطلاسم الخاطفة** (![Dervish](../../../apps/web/public/icons/profession/dervish.svg) **Dervish**) فورية: استخدام أحدها يُبقي
+![طلسم خاطف](../../../apps/web/public/icons/skill-type/enchantment.svg) **الطلاسم الخاطفة** (![درويش](../../../apps/web/public/icons/profession/dervish.svg) **درويش**) فورية: استخدام أحدها يُبقي
 ضربتك وخطوتك، فتستطيع حياكتها بين الضربات. وكل واحد منها
 يوقف طلاسمك الخاطفة الأخرى لثانية واحدة.
 
-![هيئة](../../../apps/web/public/icons/skill-type/form.svg) **الهيئات** (تجسّدات Dervish الخمسة: Balthazar وDwayna وGrenth وLyssa
+![هيئة](../../../apps/web/public/icons/skill-type/form.svg) **الهيئات** (تجسّدات الدرويش الخمسة: Balthazar وDwayna وGrenth وLyssa
 وMelandru) تغيّرك لأكثر من دقيقة. الهيئة
 ليست طلسمًا، فلا يستطيع أحد نزعها، ولا يمكنك أن تكون إلا في هيئة واحدة
 في كل مرة. استخدام إحداها يعطّلها 45 ثانية. وحين تنتهي الهيئة،
@@ -43,10 +43,10 @@ Shot تطيران أسرع مما ينبغي لسهم، لكن كل واحدة �
 السمة تظهر بالأخضر والخط العريض، برتبك الحالية بما فيها
 الرونات وغطاء الرأس.
 
-في القتال قد تتغير رتبك لبعض الوقت. ![Weakness](../../../apps/web/public/icons/status/weakness.svg) **Weakness** تُنقص واحدة من
+في القتال قد تتغير رتبك لبعض الوقت. ![ضعف](../../../apps/web/public/icons/status/weakness.svg) **ضعف** تُنقص واحدة من
 كل منها. بعض ![لعنة](../../../apps/web/public/icons/skill-type/hex.svg) **اللعنات** تجعل سمات العدو 0، وMaster of Magic يجعل
 سماتك العنصرية 13: الرتبة المعيّنة بهذه الطريقة تتغلب على الرونات
-وعلى Weakness معًا. وSignet of Illusions يتيح ل![تعويذة](../../../apps/web/public/icons/skill-type/spell.svg) **تعاويذك** التالية من سمات
+وعلى الضعف معًا. وSignet of Illusions يتيح ل![تعويذة](../../../apps/web/public/icons/skill-type/spell.svg) **تعاويذك** التالية من سمات
 أخرى أن تستخدم رتبة Illusion Magic لديك. وبعض المهارات ترفع
 سماتك لفترة أو لتعاويذك التالية، كما يفعل Glyph of Elemental
 Power وRitual Lord، حتى السمة التي تركتها على 0؛ والرتبة المعيّنة، كرتبة Master
@@ -54,7 +54,7 @@ of Magic، تتغلب على مثل هذا التعزيز.
 
 ## الأصداء
 
-![صدى](../../../apps/web/public/icons/skill-type/echo.svg) **أصداء** ![Paragon](../../../apps/web/public/icons/profession/paragon.svg) **Paragon** تعزيزات طويلة على حليف واحد. **اللازمة** تتجدد
+![صدى](../../../apps/web/public/icons/skill-type/echo.svg) **أصداء** ![بطل مثالي](../../../apps/web/public/icons/profession/paragon.svg) **بطل مثالي** تعزيزات طويلة على حليف واحد. **اللازمة** تتجدد
 إلى مدتها الكاملة، و**الخاتمة** تُحدث أثرها، كلما انتهت ![ترتيلة](../../../apps/web/public/icons/skill-type/chant.svg) **ترتيلة** أو
 ![صيحة](../../../apps/web/public/icons/skill-type/shout.svg) **صيحة** على ذلك الحليف. والترتيلة أو الصيحة التي يُعاد إلقاؤها قبل انتهائها لم
 تنتهِ. لا شيء يزيل الصدى: ينتهي حين ينفد أمده أو يموت
@@ -62,7 +62,7 @@ of Magic، تتغلب على مثل هذا التعزيز.
 
 ## مهارات تتحول إلى مهارة أخرى
 
-بعض مهارات ![Mesmer](../../../apps/web/public/icons/profession/mesmer.svg) **Mesmer** تضع مهارة أخرى في خانتها لبعض الوقت.
+بعض مهارات ![ساحر الأوهام](../../../apps/web/public/icons/profession/mesmer.svg) **ساحر الأوهام** تضع مهارة أخرى في خانتها لبعض الوقت.
 ![Arcane Echo](../../../apps/web/public/icons/status/arcane-echo.svg) **Arcane Echo** و![Echo](../../../apps/web/public/icons/status/echo.svg) **Echo** تنسخان المهارة التالية التي تستخدمها. **Inspired
 Enchantment** و**Inspired Hex** تصيران المهارة التي ألقت
 ![طلسم](../../../apps/web/public/icons/skill-type/enchantment.svg) **الطلسم** أو ![لعنة](../../../apps/web/public/icons/skill-type/hex.svg) **اللعنة** التي أزالتاها، لمدة 20 ثانية. **Arcane Thievery**
@@ -74,10 +74,10 @@ Enchantment** و**Inspired Hex** تصيران المهارة التي ألقت
 
 ## الآبار والنقوش
 
-![بئر](../../../apps/web/public/icons/skill-type/well.svg) **آبار** ![Necromancer](../../../apps/web/public/icons/profession/necromancer.svg) **Necromancer** تستغل أقرب جثة. وإن لم تكن هناك جثة قريبة،
+![بئر](../../../apps/web/public/icons/skill-type/well.svg) **آبار** ![مستحضر الأرواح](../../../apps/web/public/icons/profession/necromancer.svg) **مستحضر الأرواح** تستغل أقرب جثة. وإن لم تكن هناك جثة قريبة،
 يضحّي البئر بـ 66% من صحتك بدلًا منها ويظهر حيث تقف.
 
-![نقش](../../../apps/web/public/icons/skill-type/glyph.svg) **نقوش** ![Elementalist](../../../apps/web/public/icons/profession/elementalist.svg) **Elementalist** تغيّر ![تعويذة](../../../apps/web/public/icons/skill-type/spell.svg) **تعويذتك** التالية: لا يمكن
+![نقش](../../../apps/web/public/icons/skill-type/glyph.svg) **نقوش** ![ساحر العناصر](../../../apps/web/public/icons/profession/elementalist.svg) **ساحر العناصر** تغيّر ![تعويذة](../../../apps/web/public/icons/skill-type/spell.svg) **تعويذتك** التالية: لا يمكن
 مقاطعتها، أو تُلقى فورًا، أو تُعاد شحنها في الحال، أو تكلّف أقل. والنقش
 الجديد يحل محل الذي كان لديك.
 
@@ -87,8 +87,8 @@ Enchantment** و**Inspired Hex** تصيران المهارة التي ألقت
 تستجيب لأي ضربة أو سرقة حياة تتركك حيًّا وتحت
 الخط، حتى لو كنت تحته أصلًا قبل الضربة، ولا تستجيب أبدًا لصحة
 تضحّي بها أو تفقدها بالتدهور. والحماية من الضرر القاتل، مثل ![Judge's Intervention](../../../apps/web/public/icons/status/judges-intervention.svg) **Judge's Intervention**،
-تُسقط الضربة القاتلة كلها: لا ضرر ولا موت. و![Faithful Intervention](../../../apps/web/public/icons/status/faithful-intervention.svg) **Faithful Intervention**
-و![Illusion of Weakness](../../../apps/web/public/icons/status/illusion-of-weakness.svg) **Illusion of Weakness** لا مدة لهما: تدومان حتى ينهيهما ضرر أو
+تُسقط الضربة القاتلة كلها: لا ضرر ولا موت. و![التدخّل الوفي](../../../apps/web/public/icons/status/faithful-intervention.svg) **التدخّل الوفي**
+و![وهم الضعف](../../../apps/web/public/icons/status/illusion-of-weakness.svg) **وهم الضعف** لا مدة لهما: تدومان حتى ينهيهما ضرر أو
 نزع أو موت، وتعالجانك وهما تمضيان.
 
 ## المكتبة
@@ -114,7 +114,7 @@ Enchantment** و**Inspired Hex** تصيران المهارة التي ألقت
 
 ## تعاويذ الأغراض
 
-![تعويذة غرض](../../../apps/web/public/icons/skill-type/item-spell.svg) **تعاويذ الأغراض** لدى ![Ritualist](../../../apps/web/public/icons/profession/ritualist.svg) **Ritualist** تضع **رماد** روح في يديك: مكافأة
+![تعويذة غرض](../../../apps/web/public/icons/skill-type/item-spell.svg) **تعاويذ الأغراض** لدى ![كاهن الطقوس](../../../apps/web/public/icons/profession/ritualist.svg) **كاهن الطقوس** تضع **رماد** روح في يديك: مكافأة
 ما دمت تحمله، و**أثر سقوط** حين يسقط. يسقط
 حين ينفد، أو حين تموت، أو حين تضغط **إسقاط الرماد** فوق
 شريط صحتك، أو تلقي تعويذة غرض أخرى، أو تخطو خطوة ظل، أو تبدّل الأسلحة، أو
