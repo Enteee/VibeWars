@@ -748,6 +748,7 @@ export default {
   "lobby.empty": "ว่าง",
   "lobby.findMatch": "หาแมตช์",
   "lobby.host": "(โฮสต์)",
+  "lobby.hostHandedOver": "{name} ออกไปแล้ว ตอนนี้ {successor} เป็นโฮสต์",
   "lobby.hostStartsMatchmaking": "โฮสต์เป็นคนเริ่มจับคู่",
   "lobby.joinTeam": "เข้าร่วม",
   "lobby.joinTeamLabel": "เข้าร่วมทีม {team}",

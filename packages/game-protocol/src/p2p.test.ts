@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   CHANNELS,
   MAX_RELAY_SEAL_CHARS,
+  MAX_HANDOVER_REMOVED,
   MAX_WIRE_CHAT_TEXT,
   MAX_SHARED_SOURCE_BYTES,
   sharedSourceBytes,
@@ -109,6 +110,8 @@ import {
   parseWirePartyFormed,
   parseWirePartySplit,
   parseWireLobbyMove,
+  parseWireLobbyHandover,
+  parseWireLobbyHeir,
   parseWireLobbyState,
   parseWireMatchStart,
 } from "./p2p.js";
@@ -131,6 +134,7 @@ import type {
   WireSnapshotPart,
   PeerLobbyJoin,
   WireLobbyState,
+  WireLobbyHandover,
   WireCape,
 } from "./p2p.js";
 import { MAX_LOBBY_PLAYERS, MAX_TEAM_LOBBY_SIDE } from "./protocol.js";
@@ -748,6 +752,20 @@ const proposalBuild = {
   offHand: null,
 };
 
+/** A handover (#4753): a key, settings, one member on a team, one spectating, one removed. */
+const handover: WireLobbyHandover = {
+  code: "aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789-_aBcDE", // pragma: allowlist secret
+  mode: "hosted-game",
+  mapId: "test-arena",
+  teamSize: 4,
+  open: true,
+  teams: [
+    { playerPubkey: "ab".repeat(32), team: 1 },
+    { playerPubkey: "cd".repeat(32), team: null },
+  ],
+  removedKeys: ["ef".repeat(32)],
+};
+
 const VALID: readonly [string, (value: unknown) => unknown, unknown][] = [
   ["hello", parsePeerHello, hello],
   ["rejoining hello", parsePeerHello, { ...hello, rejoin: { playerId: "peer-2" } }],
@@ -1265,6 +1283,27 @@ const VALID: readonly [string, (value: unknown) => unknown, unknown][] = [
     "lobby-move (#1553)",
     parseWireLobbyMove,
     { code: "aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789-_aBcDE" }, // pragma: allowlist secret
+  ],
+  ["a lobby handed over (#4753)", parseWireLobbyHandover, handover],
+  [
+    "a lobby handed over with nobody carried (#4753)",
+    parseWireLobbyHandover,
+    { ...handover, open: false, teams: [], removedKeys: [] },
+  ],
+  [
+    "lobby-heir to the successor (#4753)",
+    parseWireLobbyHeir,
+    { code: handover.code, successor: "ab".repeat(32), handover },
+  ],
+  [
+    "lobby-heir to a follower (#4753)",
+    parseWireLobbyHeir,
+    { code: handover.code, successor: "ab".repeat(32), handover: null },
+  ],
+  [
+    "lobby-heir of no handover (#4753)",
+    parseWireLobbyHeir,
+    { code: null, successor: null, handover: null },
   ],
   [
     "counting-down lobby-state (#871)",
@@ -3014,6 +3053,114 @@ const MALFORMED: readonly [string, (value: unknown) => unknown, unknown][] = [
     "lobby-move with a field more (#1553)",
     parseWireLobbyMove,
     { code: "aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789-_aBcDE", to: "x" }, // pragma: allowlist secret
+  ],
+  [
+    "a lobby handed over with a short key (#4753)",
+    parseWireLobbyHandover,
+    { ...handover, code: "ACDEFGHJKMN" },
+  ],
+  [
+    "a lobby handed over of an unknown mode (#4753)",
+    parseWireLobbyHandover,
+    { ...handover, mode: "duel" },
+  ],
+  [
+    "a lobby handed over of a team size of 5 (#4753)",
+    parseWireLobbyHandover,
+    { ...handover, teamSize: 5 },
+  ],
+  [
+    "a lobby handed over with open a string (#4753)",
+    parseWireLobbyHandover,
+    { ...handover, open: "yes" },
+  ],
+  [
+    "a lobby handed over without removed keys (#4753)",
+    parseWireLobbyHandover,
+    { ...handover, removedKeys: undefined },
+  ],
+  [
+    "a lobby handed over with a field more (#4753)",
+    parseWireLobbyHandover,
+    { ...handover, to: "x" },
+  ],
+  [
+    "a lobby handed over of a member on team 3 (#4753)",
+    parseWireLobbyHandover,
+    { ...handover, teams: [{ playerPubkey: "ab".repeat(32), team: 3 }] },
+  ],
+  [
+    "a lobby handed over of a member with a short key (#4753)",
+    parseWireLobbyHandover,
+    { ...handover, teams: [{ playerPubkey: "ab", team: 0 }] },
+  ],
+  [
+    "a lobby handed over of a member with a field more (#4753)",
+    parseWireLobbyHandover,
+    { ...handover, teams: [{ playerPubkey: "ab".repeat(32), team: 0, ready: true }] },
+  ],
+  [
+    "lobby-heir of no key but a handover (#4753)",
+    parseWireLobbyHeir,
+    { code: null, successor: null, handover },
+  ],
+  [
+    "lobby-heir of no key but a successor (#4753)",
+    parseWireLobbyHeir,
+    { code: null, successor: "ab".repeat(32), handover: null },
+  ],
+  [
+    "lobby-heir whose handover is to another key (#4753)",
+    parseWireLobbyHeir,
+    {
+      code: "ACDEFGHJKMNPQRSTUVWXYZacdefghjkmnpqrstuvwxw", // pragma: allowlist secret
+      successor: "ab".repeat(32),
+      handover,
+    },
+  ],
+  [
+    "lobby-heir with a short key (#4753)",
+    parseWireLobbyHeir,
+    { code: "ACDEFGHJKMN", successor: "ab".repeat(32), handover: null },
+  ],
+  [
+    "lobby-heir with no successor (#4753)",
+    parseWireLobbyHeir,
+    { code: handover.code, successor: null, handover: null },
+  ],
+  [
+    "lobby-heir with a short successor key (#4753)",
+    parseWireLobbyHeir,
+    { code: handover.code, successor: "ab", handover: null },
+  ],
+  [
+    "lobby-heir without its handover (#4753)",
+    parseWireLobbyHeir,
+    { code: handover.code, successor: "ab".repeat(32) },
+  ],
+  [
+    "a lobby handed over of more members than a lobby seats (#4753)",
+    parseWireLobbyHandover,
+    {
+      ...handover,
+      teams: Array.from({ length: MAX_LOBBY_PLAYERS + 1 }, () => ({
+        playerPubkey: "ab".repeat(32),
+        team: 0,
+      })),
+    },
+  ],
+  [
+    "a lobby handed over of too many removed keys (#4753)",
+    parseWireLobbyHandover,
+    {
+      ...handover,
+      removedKeys: Array.from({ length: MAX_HANDOVER_REMOVED + 1 }, () => "ef".repeat(32)),
+    },
+  ],
+  [
+    "a lobby handed over of a removed key not hex (#4753)",
+    parseWireLobbyHandover,
+    { ...handover, removedKeys: ["zz".repeat(32)] },
   ],
   [
     "lobby-welcome of a non-hex signature (#871)",

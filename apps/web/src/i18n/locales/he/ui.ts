@@ -833,6 +833,7 @@ export default {
   "lobby.empty": "ריק",
   "lobby.findMatch": "מצא משחק",
   "lobby.host": "(מארח)",
+  "lobby.hostHandedOver": "{name} עזב. {successor} הוא עכשיו המארח.",
   "lobby.hostStartsMatchmaking": "המארח מתחיל את החיפוש",
   "lobby.joinTeam": "הצטרף",
   "lobby.joinTeamLabel": "הצטרף לקבוצה {team}",

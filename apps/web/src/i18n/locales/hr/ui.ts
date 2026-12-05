@@ -830,6 +830,7 @@ export default {
   "lobby.empty": "Prazno",
   "lobby.findMatch": "Pronađi meč",
   "lobby.host": "(domaćin)",
+  "lobby.hostHandedOver": "{name} je otišao. {successor} je sada domaćin.",
   "lobby.hostStartsMatchmaking": "Domaćin pokreće traženje meča",
   "lobby.joinTeam": "Uđi",
   "lobby.joinTeamLabel": "Uđi u tim {team}",

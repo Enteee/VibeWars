@@ -841,6 +841,7 @@ export default {
   "lobby.empty": "Gol",
   "lobby.findMatch": "Caută meci",
   "lobby.host": "(gazdă)",
+  "lobby.hostHandedOver": "{name} a plecat. {successor} este acum gazda.",
   "lobby.hostStartsMatchmaking": "Gazda pornește căutarea de meci",
   "lobby.joinTeam": "Intră",
   "lobby.joinTeamLabel": "Intră în echipa {team}",
