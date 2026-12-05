@@ -10,7 +10,7 @@ import {
   type WeaponSetIndex,
 } from "@vibewars/game-core";
 
-import { attributeName, itemName } from "../i18n/game-names.js";
+import { attributeName, itemName, statusName } from "../i18n/game-names.js";
 import { t, type MessageKey } from "../i18n/index.js";
 import type { StoredCharacter } from "../storage/schema.js";
 import {
@@ -631,7 +631,7 @@ function runeEffectNote(effect: RuneEffect): string {
       return t("gearEditor.physicalDamageTaken", { amount: effect.amount });
     case "status-duration":
       return t("paperDoll.statusDuration", {
-        statuses: effect.statusIds.map((id) => id.replace("-", " ")).join(", "),
+        statuses: effect.statusIds.map(statusName).join(", "),
         percent: Math.round(effect.reduction * 100),
       });
   }
