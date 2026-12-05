@@ -11369,8 +11369,8 @@ export class MatchSimulation {
   /**
    * `to`, or where the line from `from` to it first leaves `layer`
    * (#4738), checked every half a body's radius and then narrowed to a
-   * hundredth of a unit: a step that runs off its deck stops at that
-   * deck's edge, never across a gap on another area of its layer, wherever
+   * hundredth of a unit, where the nearest point on the layer is the edge
+   * itself: a step that runs off its deck stops at that deck's edge, never across a gap on another area of its layer, wherever
    * the line ends. `to` when `from` is off the layer itself.
    */
   #lastOnLayer(from: Vec2, to: Vec2, layer: number): Vec2 {
@@ -11393,7 +11393,7 @@ export class MatchSimulation {
           off = mid;
         }
       }
-      return along(on);
+      return this.#clampToLayer(along(off), layer);
     }
     return to;
   }

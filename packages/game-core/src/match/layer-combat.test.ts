@@ -746,6 +746,6 @@ describe("a step away at a deck's edge (#4738)", () => {
     const a = stepAway(vec2(1000, 470), vec2(1000, 400), LAYERS);
     expect(a.layer).toBe(1);
     expect(a.position.x).toBeCloseTo(1000, 5);
-    expect(a.position.y).toBeCloseTo(500, 1);
+    expect(a.position.y).toBeCloseTo(500, 5);
   });
 });
