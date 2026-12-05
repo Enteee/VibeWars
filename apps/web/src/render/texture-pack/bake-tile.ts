@@ -653,7 +653,7 @@ export function bakeCoverMask(
   const data = new Uint8ClampedArray(w * h * 4);
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
-      const k = smoothstep(0.52 - amount * 0.3, 0.62 - amount * 0.3, at(take, x, y));
+      const k = smoothstep(0.47 - amount * 0.3, 0.67 - amount * 0.3, at(take, x, y));
       const kb = k <= 0 ? 0 : smoothstep(0.46, 0.58, at(pick, x, y));
       const o = (y * w + x) * 4;
       data[o] = Math.round(255 * k);
