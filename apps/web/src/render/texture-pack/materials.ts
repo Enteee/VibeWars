@@ -696,7 +696,7 @@ export const COVER: Record<
 > = {
   hall: { a: "moss", b: "dirt", amount: 0.22 },
   heights: { a: "grass", b: "gravel", amount: 0.5 },
-  wilds: { a: "grass", b: "dirt", amount: 0.7 },
+  wilds: { a: "grass", b: "dirt", amount: 0.8 },
   desert: { a: "sand", b: "gravel", amount: 0.95 },
   volcanic: { a: "ash", b: "gravel", amount: 0.75 },
   snow: { a: "snow", b: "dirt", amount: 0.85 },

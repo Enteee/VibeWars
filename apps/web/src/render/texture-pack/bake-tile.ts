@@ -588,6 +588,16 @@ export const COVER_CELL = 8;
 /** Cover-mask texels between two samples of its fields. */
 const FIELD_STEP = 2;
 
+/**
+ * How much of `take` is a fine field, of this feature size in world
+ * units, beside the slow one: so the ground a cover leaves bare opens in
+ * small scattered gaps, not one dark blob hundreds of units across (#4806).
+ */
+const TAKE_FINE_SHARE = 0.75;
+const TAKE_FINE_FEATURE = 96;
+/** Spreads the mixed field back to one field's spread, so each biome's cover share stays. */
+const TAKE_SPREAD = 1 / Math.hypot(1 - TAKE_FINE_SHARE, TAKE_FINE_SHARE);
+
 /** A map's cover mask: `w` x `h` RGBA texels, one per COVER_CELL world units. */
 export interface CoverMask {
   readonly data: Uint8ClampedArray<ArrayBuffer>;
@@ -611,9 +621,10 @@ export function bakeCoverMask(
   const amount = COVER[biome].amount;
   const w = Math.ceil(width / COVER_CELL);
   const h = Math.ceil(height / COVER_CELL);
-  // The fields are slow (their finest cell is 95 units), so they are
-  // sampled every FIELD_STEP texels and interpolated between: a quarter of
-  // the noise for the same edge, which the smoothstep after draws.
+  // The fields are smooth (only the finest octave of `take`'s fine field,
+  // 24 units, is finer than two samples, and that one only softens), so they
+  // are sampled every FIELD_STEP texels and interpolated between: a quarter
+  // of the noise for the same edge, which the smoothstep after draws.
   const gw = Math.ceil(w / FIELD_STEP) + 1;
   const gh = Math.ceil(h / FIELD_STEP) + 1;
   const take = new Float32Array(gw * gh);
@@ -622,7 +633,10 @@ export function bakeCoverMask(
     for (let i = 0; i < gw; i++) {
       const wx = (i * FIELD_STEP + 0.5) * COVER_CELL;
       const wy = (j * FIELD_STEP + 0.5) * COVER_CELL;
-      take[j * gw + i] = wfbm(seed + 1, wx, wy, 520);
+      const mixed =
+        wfbm(seed + 1, wx, wy, 520) * (1 - TAKE_FINE_SHARE) +
+        wfbm(seed + 3, wx, wy, TAKE_FINE_FEATURE) * TAKE_FINE_SHARE;
+      take[j * gw + i] = 0.5 + (mixed - 0.5) * TAKE_SPREAD;
       pick[j * gw + i] = wfbm(seed + 2, wx, wy, 380);
     }
   }
