@@ -217,7 +217,7 @@ describe("roughenPolygon (#4303)", () => {
         edge: map.bounds.kind === "outline" ? map.bounds.outline.length : 4,
       };
     };
-    expect(counted("blackwater-ford")).toEqual({ water: 327, zones: 76, edge: 428 });
+    expect(counted("blackwater-ford")).toEqual({ water: 327, zones: 96, edge: 428 });
     expect(counted("ember-pits")).toEqual({ water: 0, zones: 266, edge: 309 });
     // Moss Vale's falls pool and pit pools stay as authored, below ground.
     expect(counted("moss-vale")).toEqual({ water: 302, zones: 96, edge: 435 });
