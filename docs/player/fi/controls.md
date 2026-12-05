@@ -46,15 +46,15 @@ Nämä näppäimet ovat kiinteitä:
 
 ## Hiiri
 
-- **Vasen napsautus** maahan kävelee sinne. Ilman Shiftiä vasen painike vain kävelee.
+- **Vasen napsautus** maahan tai ruumiiseen kävelee sinne: yksi napsautus vain kävelee.
+- **Kaksoisnapsautus** viholliseen kohdistaa siihen ja hyökkää sen kimppuun. Kaksoisnapsautus lippuun, lipputelineeseen tai vipuun kohdistaa siihen ja kävelee sinne nostamaan tai pystyttämään lipun tai kääntämään vivun, kuten **Space**; kaksoisnapsautus halkeilleeseen muuriin hyökkää sen kimppuun.
 - Kartoilla, joilla on korotettuja tasanteita, vasen napsautus vie näkemällesi pinnalle ja **Alt + vasen napsautus** sen alla olevaan maahan. Kursorin alla oleva rengas merkitsee tasannetta, katkoviivarengas maata. Tunnelin päällä vasen napsautus vie sille tasolle, jolla olet. **Alt + vasen napsautus** ei koskaan vie sen tason yläpuolelle, jolla seisot: maasta se vie tunneliin, ja tunnelissa se pysyy siellä.
 - Pidä **Alt** pohjassa nähdäksesi maan alla kulkevat tunnelit.
 
 ![Yhtenäinen rengas merkitsee napsautusta tasolle, katkoviivarengas napsautusta sen alla olevaan maahan](../img/alt-click.png)
 
 - **Oikea napsautus** viholliseen tai liittolaiseen kohdistaa siihen.
-  Napsauta samaa vihollista uudelleen oikealla, nopeasti, hyökätäksesi sen
-  kimppuun.
+  Oikea napsautus vain kohdistaa, kahdestikin.
 - **Oikea napsautus** lippuun tai lipputelineeseen kiltataistelussa tai
   Barrow Fieldillä kohdistaa siihen; **Space** kävelee sinne ja nostaa
   lipun tai pystyttää sen.

@@ -252,7 +252,7 @@ Online spelen is peer-to-peer: de andere spelers in je match zien je IP-adres.
 - Klik op de grond om erheen te lopen, of beweeg met **W A S D** of de
   pijltjestoetsen.
 - Rechtsklik op een vijand om hem te kiezen, of druk op **Tab** voor de
-  volgende. Druk op **Space**, of rechtsklik nog eens op de vijand, om aan te
+  volgende. Druk op **Space**, of dubbelklik op de vijand, om aan te
   vallen.
 - Je acht skills staan op **1** tot **8**, vak 1 eerst. Je kunt ook op een skill
   op de balk klikken om hem te gebruiken.

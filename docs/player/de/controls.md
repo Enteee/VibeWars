@@ -42,14 +42,15 @@ Diese Tasten sind fest:
 
 ## Maus
 
-- **Linksklick** auf den Boden: Du läufst dorthin. Ohne Shift läuft die linke Taste nur.
+- **Linksklick** auf den Boden oder einen Körper: Du läufst dorthin. Ein einfacher Klick läuft nur.
+- **Doppelklick** auf einen Gegner visiert ihn an und greift ihn an. Ein Doppelklick auf eine Flagge, den Flaggenstand oder einen Hebel visiert sie an und läuft hin, um die Flagge aufzunehmen oder zu setzen oder den Hebel umzulegen, wie **Space**; ein Doppelklick auf eine rissige Mauer greift sie an.
 - Auf Karten mit erhöhten Plattformen führt ein Linksklick auf die sichtbare Fläche, **Alt + Linksklick** auf den Boden darunter. Ein Ring am Mauszeiger zeigt eine Plattform an, ein gestrichelter Ring den Boden. Über einem Tunnel führt ein Linksklick auf die Ebene, auf der du bist. **Alt + Linksklick** führt nie über die Ebene, auf der du stehst: vom Boden geht es in den Tunnel, und im Tunnel bleibt es dort.
 - Halte **Alt**, um die Tunnel unter dem Boden zu sehen.
 
 ![Ein durchgezogener Ring markiert einen Klick auf die Plattform, ein gestrichelter einen Klick auf den Boden darunter](../img/alt-click.png)
 
-- **Rechtsklick** auf einen Gegner oder Verbündeten visiert ihn an. Klicke denselben
-  Gegner kurz danach noch einmal rechts, um ihn anzugreifen.
+- **Rechtsklick** auf einen Gegner oder Verbündeten visiert ihn an. Ein Rechtsklick
+  visiert nur an, auch zweimal.
 - **Rechtsklick** auf eine Flagge oder den Flaggenstand in einer Gildenschlacht oder auf dem Barrow Field
   visiert sie an; **Space** läuft hin und nimmt die Flagge auf oder setzt sie.
 - **Rechtsklick** auf einen Hebel visiert ihn an; **Space** läuft hin und legt ihn um, sodass sich die Tore, die er steuert, öffnen oder schließen.

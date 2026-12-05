@@ -1504,7 +1504,7 @@ export default {
   "training.collapseLabel": "جمع کردن زمین تمرین",
   "training.expand": "باز کردن",
   "training.expandLabel": "باز کردن زمین تمرین",
-  "training.hintAttack": "{key}/دو بار کلیک راست: حمله",
+  "training.hintAttack": "{key}/دو بار کلیک: حمله",
   "training.hintCast": "{first}–{last} اجرا",
   "training.hintMove": "{keys} حرکت",
   "training.hintMoveArrows": "پیکان‌ها حرکت",
@@ -1572,21 +1572,21 @@ export default {
   "tutorial.bridge.down": "دارد پایین می‌آید! حالا از رویش رد شو.",
   "tutorial.bridge.ground": "از این پایین دیده نمی‌شود. برو بالای لبه.",
   "tutorial.bridge.hint": "از روی لبه، به هدف پشت دیوار شلیک کن.",
-  "tutorial.bridge.how": "{keys} را برای کمانت بزن، بعد دو بار روی هدف راست‌کلیک کن.",
+  "tutorial.bridge.how": "{keys} را برای کمانت بزن، بعد دو بار روی هدف کلیک کن.",
   "tutorial.bridge.intro": "از سطح شیبدار بالا برو، بعد کمانت را با {keys} دربیاور.",
   "tutorial.bridge.praise": "از بلندی دورتر را می‌بینی.",
   "tutorial.chamber.blessed":
     "من و تو برکت زیارتگاه را داریم: هر کدام چهار افسون، و هر بار که یکی تمام شود، یکی تازه.",
   "tutorial.chamber.hint": "یادگار را کنار شبح بردار و به زیارتگاه در انتهای تالار ببر.",
   "tutorial.chamber.how":
-    "روی یادگار کلیک راست کن، بعد {keys} را بزن، یا دوبار رویش کلیک راست کن. آن را روی زیارتگاه ببر.",
+    "روی یادگار کلیک راست کن، بعد {keys} را بزن، یا دوبار رویش کلیک کن. آن را روی زیارتگاه ببر.",
   "tutorial.chamber.intro":
     "شبحی می‌گوید: «ای مسافر، یادگار را به زیارتگاه بیاور و برکت زیارتگاه را بگیر.»",
   "tutorial.chamber.praise":
     "افسون‌ها تو را در نبرد نگه می‌دارند. روی هم‌پیمانانت هم حواست به آن‌ها باشد.",
   "tutorial.chamber.source": "برکت زیارتگاه",
   "tutorial.lever.hint": "اهرم کنار دیوار شمالی را بکش، بعد وارد تله‌پورت شو.",
-  "tutorial.lever.how": "روی اهرم کلیک راست کن، بعد {keys} را بزن، یا دوبار رویش کلیک راست کن.",
+  "tutorial.lever.how": "روی اهرم کلیک راست کن، بعد {keys} را بزن، یا دوبار رویش کلیک کن.",
   "tutorial.lever.intro": "شبح می‌گوید: «اهرم را بکش تا به نبرد برگردی.»",
   "tutorial.lever.dead": "مردگان برمی‌خیزند تا همراه ما بجنگند! تا خط مقدم دنبالم می‌آیند.",
   "tutorial.lever.praise":
@@ -1733,7 +1733,7 @@ export default {
   "tutorial.tutor": "معلم",
   "tutorial.wall.firstHit": "آنجا! ترک برداشت. ادامه بده.",
   "tutorial.wall.hint": "اول روی دیوار کلیک راست کن، بعد بزنش.",
-  "tutorial.wall.how": "روی دیوار کلیک راست کن، بعد {keys} را بزن، یا دوبار رویش کلیک راست کن.",
+  "tutorial.wall.how": "روی دیوار کلیک راست کن، بعد {keys} را بزن، یا دوبار رویش کلیک کن.",
   "tutorial.wall.intro": "دیواری راه را بسته است. رویش کلیک راست کن، بعد بزنش.",
   "tutorial.wall.praise": "فرو ریخت! راه باز است.",
   "tutorial.wash.hint": "آب را پینگ کن، تا خودم تا آنجا بروم.",

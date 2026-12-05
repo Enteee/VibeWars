@@ -1,11 +1,14 @@
+import type { Vec2 } from "@vibewars/game-core";
+
 /** Two presses on one body, close enough together to mean "attack it" (#298). */
 export interface DoubleClick {
   /**
-   * A pointer-down on `hitId` (`undefined` for empty ground) at `nowMs`.
+   * A pointer-down on `hitId` (`undefined` for empty ground) at `nowMs`,
+   * at `screen` CSS pixels when the pointer has one.
    *
-   * @returns whether this press completes a double-click
+   * @returns the body this press double-clicks, if it completes one
    */
-  press(hitId: string | undefined, nowMs: number): boolean;
+  press(hitId: string | undefined, nowMs: number, screen?: Vec2): string | undefined;
 }
 
 /**
@@ -13,18 +16,30 @@ export interface DoubleClick {
  * `dblclick`, which fires on the second release: by then the second
  * press has already sent its target. Phaser has none.
  *
- * Both presses must hit the same body within `windowMs`, so a body that
- * walks out from under the cursor between them does not count. A press
- * that completes one resets the tracker: a triple-click is one
- * double-click and a single click. The caller passes the clock in, so
- * this stays pure.
+ * The second press must come within `windowMs` and either hit the same
+ * body, or land within `slopPx` on screen of the first, as an OS decides
+ * a double-click (#4745). The first left click walks and the camera
+ * follows, so by the second the body may no longer be under the cursor:
+ * the double is on what the first press hit. A press that completes one
+ * resets the tracker: a triple-click is one double-click and a single
+ * click. The caller passes the clock in, so this stays pure.
  */
-export function createDoubleClick(windowMs = 350): DoubleClick {
-  let last: { readonly hitId: string; readonly atMs: number } | undefined;
+export function createDoubleClick(windowMs = 350, slopPx = 6): DoubleClick {
+  let last:
+    | { readonly hitId: string; readonly atMs: number; readonly screen: Vec2 | undefined }
+    | undefined;
   return {
-    press(hitId, nowMs) {
-      const fired = hitId !== undefined && last?.hitId === hitId && nowMs - last.atMs <= windowMs;
-      last = fired || hitId === undefined ? undefined : { hitId, atMs: nowMs };
+    press(hitId, nowMs, screen) {
+      const sameSpot =
+        screen !== undefined &&
+        last?.screen !== undefined &&
+        Math.hypot(screen.x - last.screen.x, screen.y - last.screen.y) <= slopPx;
+      const fired =
+        last !== undefined && nowMs - last.atMs <= windowMs && (last.hitId === hitId || sameSpot)
+          ? last.hitId
+          : undefined;
+      last =
+        fired !== undefined || hitId === undefined ? undefined : { hitId, atMs: nowMs, screen };
       return fired;
     },
   };

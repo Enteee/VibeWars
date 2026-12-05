@@ -1505,7 +1505,7 @@ export default {
   "training.collapseLabel": "fäll in träningsplatsen",
   "training.expand": "Fäll ut",
   "training.expandLabel": "fäll ut träningsplatsen",
-  "training.hintAttack": "{key}/dubbelt högerklick attackerar",
+  "training.hintAttack": "{key}/dubbelklick attackerar",
   "training.hintCast": "{first}–{last} kastar",
   "training.hintMove": "{keys} rör dig",
   "training.hintMoveArrows": "piltangenter rör dig",
@@ -1573,7 +1573,7 @@ export default {
   "tutorial.bridge.down": "Där kommer den ner! Gå över nu.",
   "tutorial.bridge.ground": "Härifrån nere syns den inte. Upp på avsatsen.",
   "tutorial.bridge.hint": "Skjut måltavlan bakom muren från avsatsen.",
-  "tutorial.bridge.how": "Tryck {keys} för din båge och högerklicka sedan två gånger på måltavlan.",
+  "tutorial.bridge.how": "Tryck {keys} för din båge och dubbelklicka sedan på måltavlan.",
   "tutorial.bridge.intro": "Uppför rampen, och ta sedan fram bågen med {keys}.",
   "tutorial.bridge.praise": "Högt upp ser man längre.",
   "tutorial.chamber.blessed":
@@ -1581,15 +1581,14 @@ export default {
   "tutorial.chamber.hint":
     "Plocka upp reliken vid spöket och bär den till helgedomen längst bort i salen.",
   "tutorial.chamber.how":
-    "Högerklicka på reliken och tryck sedan {keys}, eller högerklicka på den två gånger. Bär upp den på helgedomen.",
+    "Högerklicka på reliken och tryck sedan {keys}, eller dubbelklicka på den. Bär upp den på helgedomen.",
   "tutorial.chamber.intro":
     "Ett spöke talar: ”För reliken till helgedomen, vandrare, och ta emot Helgedomens välsignelse.”",
   "tutorial.chamber.praise":
     "Förtrollningar håller dig kvar i striden. Håll koll på dem hos dina allierade också.",
   "tutorial.chamber.source": "Helgedomens välsignelse",
   "tutorial.lever.hint": "Dra i spaken vid norra väggen och kliv sedan in i teleportern.",
-  "tutorial.lever.how":
-    "Högerklicka på spaken och tryck sedan {keys}, eller högerklicka på den två gånger.",
+  "tutorial.lever.how": "Högerklicka på spaken och tryck sedan {keys}, eller dubbelklicka på den.",
   "tutorial.lever.intro": "Spöket talar: ”Dra i spaken för att återvända till striden.”",
   "tutorial.lever.dead":
     "De döda reser sig för att strida med oss! De följer mig ända till fronten.",
@@ -1735,8 +1734,7 @@ export default {
   "tutorial.tutor": "Lärare",
   "tutorial.wall.firstHit": "Där! Den spricker. Fortsätt.",
   "tutorial.wall.hint": "Högerklicka först på muren, slå den sedan.",
-  "tutorial.wall.how":
-    "Högerklicka på muren och tryck sedan {keys}, eller högerklicka på den två gånger.",
+  "tutorial.wall.how": "Högerklicka på muren och tryck sedan {keys}, eller dubbelklicka på den.",
   "tutorial.wall.intro": "En mur spärrar stigen. Högerklicka på den och slå sedan.",
   "tutorial.wall.praise": "Den faller! Stigen är öppen.",
   "tutorial.wash.hint": "Pinga vattnet, så går jag dit.",
