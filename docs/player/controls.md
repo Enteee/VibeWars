@@ -43,14 +43,15 @@ These keys are fixed:
 
 ## Mouse
 
-- **Left click** the ground to walk there. Without Shift, the left button only walks.
+- **Left click** the ground to walk there, or a body: a single click only walks.
+- **Double-click** a foe to target and attack it. Double-click a flag, the flag stand or a lever to target it and walk there to take, plant or flip it, as **Space** does; double-click a cracked wall to attack it.
 - On maps with raised platforms, a left click goes to the surface you see, and **Alt + left click** to the ground below it. A ring under the cursor marks a platform, a dashed ring the ground. Over a tunnel, a left click goes to the level you are on. **Alt + left click** never goes above the level you stand on: from the ground it goes into the tunnel, and in a tunnel it stays there.
 - Hold **Alt** to see the tunnels under the ground.
 
 ![A solid ring marks a click on the deck, a dashed ring a click on the ground below it](img/alt-click.png)
 
-- **Right click** a foe or an ally to target it. Right click the same foe
-  again, quickly, to attack it.
+- **Right click** a foe or an ally to target it. A right click only
+  targets, even twice.
 - **Right click** a flag or the flag stand, in a Guild Battle or on Barrow Field, to target
   it; **Space** walks there and takes the flag up or plants it.
 - **Right click** a lever to target it; **Space** walks there and flips it, opening or closing the gates it works.
