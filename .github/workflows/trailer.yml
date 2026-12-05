@@ -90,6 +90,16 @@ jobs:
           fi
           ls -l "$f"
 
+      # #4747: the cut's loudness is half way between before and after #4724
+      # (-14.7, -13.8). Keep it within 0.5 LU of -14.25 (BED_LUFS in assemble.mjs).
+      - name: Check the cut's loudness
+        run: |
+          i=$(devenv shell -- ffmpeg -hide_banner -nostats -i out/promo/vibewars-trailer-16x9.mp4 \
+            -af ebur128 -f null - 2>&1 | awk '/Integrated loudness:/{f=1} f&&$1=="I:"{print $2; exit}')
+          echo "integrated loudness: $i LUFS"
+          awk -v i="$i" 'BEGIN{d=i+14.25; if(d<0)d=-d; exit !(i!="" && d<=0.5)}' \
+            || { echo "::error::loudness $i LUFS is not within 0.5 LU of -14.25"; exit 1; }
+
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: trailer
