@@ -1567,8 +1567,10 @@ describe("Canyon playthrough (#4675)", () => {
   const canyon = loadMap("arena-canyon");
   const rim = canyon.decks.find((deck) => deck.id === "south-rim");
 
-  it("leaves the seep alcove and the canyon floor's props open to the sky, not under the south rim", () => {
+  it("leaves the seep alcove and the canyon floor's props open to the sky: not under the south rim, not lit as indoors", () => {
     if (!rim) throw new Error("no south-rim deck");
+    const indoor = canyon.lighting?.indoor.filter((shape) => shape.layer === 1);
+    if (!indoor) throw new Error("no lighting");
     const seep = canyon.water?.find((water) => water.id === "seep");
     const mire = canyon.zones?.find((zone) => zone.id === "river-mire");
     if (!seep || !mire) throw new Error("no seep or river-mire");
@@ -1582,6 +1584,8 @@ describe("Canyon playthrough (#4675)", () => {
       expect(pointInShape(point, rim.footprint), `${String(point.x)},${String(point.y)}`).toBe(
         false,
       );
+      const dark = indoor.filter(({ footprint }) => pointInShape(point, footprint));
+      expect(dark, `${String(point.x)},${String(point.y)}`).toEqual([]);
     }
   });
 });
