@@ -307,6 +307,40 @@ export async function healHurt(page, stepper, healRule, castSeconds) {
   return hurt.self ? "healed self" : "healed an ally";
 }
 
+/** Below this percent of health, self or an ally is healed before anything else (#4791). */
+const HEAL_BELOW = 60;
+
+/**
+ * One beat of a fight the player takes part in (#4791), real inputs only:
+ * a heal on self or an ally below `HEAL_BELOW` percent when one is ready,
+ * else a damage skill on the nearest foe, else a plain attack (Space), which
+ * also covers a spent bar. Lasts about a second of stepped time, a cast
+ * waited out.
+ *
+ * @param {import("@playwright/test").Page} page
+ * @param {Steps} stepper
+ * @param {(skillId: string) => string | undefined} healRule  a heal's target rule; undefined for any other skill
+ * @param {(skillId: string) => boolean} damages  whether a skill damages its target on every use
+ * @param {(skillId: string) => number} castSeconds  a skill's activation
+ * @returns {Promise<string>}  what it did, for the try's log
+ */
+export async function actInFight(page, stepper, healRule, damages, castSeconds) {
+  const hud = await readHud(page);
+  if (hud.members.some((member) => member.health < HEAL_BELOW)) {
+    const healed = await healHurt(page, stepper, healRule, castSeconds);
+    if (healed.startsWith("healed")) {
+      return healed;
+    }
+  }
+  const cast = await castOne(page, stepper, damages, castSeconds, true);
+  if (cast.startsWith("cast ")) {
+    return cast;
+  }
+  await page.keyboard.press("Space");
+  await stepper.steps(frames(600));
+  return "attacked";
+}
+
 /**
  * Get hurt on purpose (#4646), so a heal has someone in range: walk
  * `into` a harmful zone, stand there until your own health is at most

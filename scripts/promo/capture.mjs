@@ -38,6 +38,7 @@ import {
 import {
   advance,
   captureState,
+  actInFight,
   castOne,
   clearWay,
   damageSkill,
@@ -53,12 +54,12 @@ import {
 import { CLIMB_MATCHES, CLIMB_SECRET, climbPubkey, climbRecords } from "./climb.mjs";
 import { HEARTBEAT_STEP, heartbeat } from "./heartbeat.mjs";
 import {
-  CLASH_RANGE,
   LEVELS,
   ALIGN_SECONDS,
   SONG,
   alignTakes,
   fightClash,
+  fightOutcome,
   fightPlan,
   songStart,
 } from "./plan.mjs";
@@ -796,17 +797,18 @@ async function walk(page, key, ms, stepper) {
 async function pageEvents(page) {
   return page.evaluate(() => ({
     timeOrigin: performance.timeOrigin,
-    events: /** @type {{ t: number, kind: string, skillId: string, range?: number | null }[]} */ (
-      /** @type {unknown} */ (Reflect.get(globalThis, "__capture")) ?? []
-    ),
+    events:
+      /** @type {{ t: number, kind: string, skillId: string, own: boolean, range?: number | null }[]} */ (
+        /** @type {unknown} */ (Reflect.get(globalThis, "__capture")) ?? []
+      ),
   }));
 }
 
 /**
  * The fight (#4627, shots 3-6), on Ember Pits (#4699), where the sides
  * face each other across the floor: after the countdown the player runs
- * alone into the first clash near them, and the fight is watched on until
- * an interrupt after it, and a little more (`fightPlan`). Frame-stepped
+ * alone into the first clash, and acts from then on (#4791): heals, casts
+ * and attacks through to an interrupt after it, and a little more (`fightPlan`). Frame-stepped
  * (#4006), so the video is smooth; the music is the `song` scene's.
  * Retried: a take with no clash or no interrupt is no use to the cut.
  *
@@ -831,7 +833,7 @@ async function fight(browser, url) {
     await frame.steps(frames(12_000));
     await frame.start(path.join(OUT, "fight.webm"));
     // Due east, at the foes: no lava on that line from any west spawn.
-    // Space takes the nearest foe on and keeps at it.
+    // The player then acts all the way (#4791): see the loop below.
     const moved = scene.now();
     scene.marks.fightStart = moved;
     await walk(scene.page, "KeyD", 3000, frame);
@@ -854,9 +856,9 @@ async function fight(browser, url) {
       Date.now() < budget.end &&
       !state.found
     ) {
-      await scene.page.keyboard.press("Space");
-      await frame.steps(frames(2000));
-      watched += 2000;
+      // A heal, a cast or an attack about every second of stepped time (#4791).
+      await actInFight(scene.page, frame, healRule, damages, castSeconds);
+      watched = (scene.now() - moved) * 1000;
       state = await watch();
     }
     const { found } = state;
@@ -867,15 +869,12 @@ async function fight(browser, url) {
     if (found) {
       return;
     }
-    // Which half failed: no damage with a range, none near, or no interrupt after.
+    // Which part failed: no own hit, no interrupt after it, or a shot the player idles in.
     const timed = seen.events.map((e) => ({ ...e, t: (e.t - frame.origin()) / 1000 }));
-    const ranged = timed.filter((e) => e.kind === "damage" && typeof e.range === "number");
-    const near = ranged.find((e) => e.t >= moved && Number(e.range) <= CLASH_RANGE);
+    const outcome = fightOutcome(timed, moved, Number.POSITIVE_INFINITY);
     console.error(
-      `fight try ${String(attempt)}: no clash near the player with an interrupt after it` +
-        ` (damage with a range: ${String(ranged.length)},` +
-        ` nearest ${String(Math.min(...ranged.map((e) => Number(e.range))))},` +
-        ` first clash at ${String(near?.t)} s,` +
+      `fight try ${String(attempt)}: ${"problem" in outcome ? outcome.problem : "no plan"}` +
+        ` (own hits: ${String(timed.filter((e) => e.own && e.kind === "damage").length)},` +
         ` interrupts at ${
           timed
             .filter((e) => e.kind === "interrupted")
