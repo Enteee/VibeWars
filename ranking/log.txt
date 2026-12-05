@@ -8,7 +8,7 @@ relays reached: 4 of 8
   down wss://relay.hackshed.dev
   down wss://nostr.chaima.info
 events: 16
-receipts: 0 archived, 1 new, 1 kept
+receipts: 1 archived, 0 new, 1 kept
 over-cap: 0
 rejected:
 identities: 2, ranked: 0
