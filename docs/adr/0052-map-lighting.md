@@ -20,7 +20,7 @@ The 2.5D arenas are flat-lit. The operator wants sun, torches, fire, shadows and
 
 **Nothing that matters to the fight is darkened.** A body's tint comes from `lightAt` at its feet and is clamped to at least 0.7 (`BODY_LIGHT_FLOOR`). A surface never falls below 0.45 (`SURFACE_LIGHT_FLOOR`). UI, ground effects, telegraphs and hidden outlines are drawn after lighting, unlit. Shadows darken surfaces only, so `lightAt` ignores them, and a body behind a wall keeps its colour.
 
-**A light lights its own layer.** Under a deck, layer 0 gets the deck's sun shadow. The sun reaches every layer; `indoor` shapes apply on every layer too.
+**A light lights its own layer.** Under a deck, layer 0 gets the deck's sun shadow. The sun reaches every layer. An `indoor` shape names its layer and darkens that layer only, so a deck above a tunnel stays in the open; the schema refuses an `indoor` shape over a deck of its own layer (#4721).
 
 **Flicker is a pure function of a light's `id` and the time**, so it has no state, needs no random stream and repeats exactly.
 

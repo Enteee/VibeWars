@@ -4915,11 +4915,14 @@
     },
     "indoor": [
       {
-        "kind": "rect",
-        "x": 2757,
-        "y": 860,
-        "width": 110,
-        "height": 1080
+        "layer": 0,
+        "footprint": {
+          "kind": "rect",
+          "x": 2757,
+          "y": 860,
+          "width": 110,
+          "height": 1080
+        }
       }
     ],
     "sun": {

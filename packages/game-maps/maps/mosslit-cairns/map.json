@@ -3104,11 +3104,14 @@
     },
     "indoor": [
       {
-        "kind": "rect",
-        "x": 2360,
-        "y": 2095,
-        "width": 680,
-        "height": 110
+        "layer": 0,
+        "footprint": {
+          "kind": "rect",
+          "x": 2360,
+          "y": 2095,
+          "width": 680,
+          "height": 110
+        }
       }
     ],
     "sun": {

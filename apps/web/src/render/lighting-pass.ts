@@ -175,6 +175,13 @@ export function sunShadowTint(lighting: MapLighting): number {
   return baseTint({ ...lighting, sun: undefined }, false);
 }
 
+type IndoorShape = MapLighting["indoor"][number]["footprint"];
+
+/** The indoor shapes of `layer` (#4721): one darkens its own layer only, as a light lights its own. */
+export function indoorOn(lighting: MapLighting, layer: number): readonly IndoorShape[] {
+  return lighting.indoor.filter((shape) => shape.layer === layer).map(({ footprint }) => footprint);
+}
+
 /** What the ambient and the sun leave on a surface, indoors or out, as a colour to multiply by. */
 export function baseTint(lighting: MapLighting, indoors: boolean): number {
   const open: MapLighting = indoors
@@ -585,8 +592,8 @@ export function lightMapCells(
   const casters = stageShadows(stage) ? shadowCasters(walls, structure, layer) : [];
   const ground = layer === structure.ground;
   const shapes = [
-    ...layerSunShadows(lighting, casters),
-    ...lighting.indoor.map(shapeOutline),
+    ...layerSunShadows(lighting, casters, layer),
+    ...indoorOn(lighting, layer).map(shapeOutline),
     ...roofedOver(structure, layer),
     // The ground's pits are erased; the rest is erased off any other layer.
     ...(ground ? groundHoles(structure) : []),
@@ -980,7 +987,7 @@ export class LightingPass {
     // A draw is queued until `base.render()`, so its painters live until then.
     const painters: Phaser.GameObjects.Graphics[] = [];
     // The sun's shadows, then the indoors over them: indoors has no sun to lose.
-    const sunShadows = layerSunShadows(lighting, casters);
+    const sunShadows = layerSunShadows(lighting, casters, layer);
     if (sunShadows.length > 0) {
       const painter = this.scene.make.graphics({}, false);
       painter.fillStyle(sunShadowTint(lighting), 1);
@@ -992,10 +999,11 @@ export class LightingPass {
       painters.push(painter);
     }
     const roofed = roofedOver(structure, layer);
-    if (lighting.indoor.length > 0 || roofed.length > 0) {
+    const indoor = indoorOn(lighting, layer);
+    if (indoor.length > 0 || roofed.length > 0) {
       const painter = this.scene.make.graphics({}, false);
       painter.fillStyle(baseTint(lighting, true), 1);
-      for (const shape of lighting.indoor) {
+      for (const shape of indoor) {
         fillShape(painter, shape);
       }
       for (const outline of roofed) {

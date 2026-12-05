@@ -919,6 +919,32 @@ describe("the ramps of every layered map (ADR-0051)", () => {
   );
 });
 
+describe("the indoor shapes of every map (#4721)", () => {
+  const lit = [...loadAllMaps(), ...mapsIn("tutorial"), ...mapsIn("training")];
+
+  it.each(lit.map((map) => [map.id, map] as const))(
+    "%s darkens no deck of an indoor shape's own layer: a deck there stands in the sun",
+    (_, map) => {
+      for (const { layer, footprint } of map.lighting?.indoor ?? []) {
+        const decks = map.decks.filter((deck) => deck.layer === layer);
+        const xs = shapeVertices(footprint).map(({ x }) => x);
+        const ys = shapeVertices(footprint).map(({ y }) => y);
+        for (let x = Math.min(...xs) + 5; x < Math.max(...xs); x += 10) {
+          for (let y = Math.min(...ys) + 5; y < Math.max(...ys); y += 10) {
+            if (!pointInShape({ x, y }, footprint)) continue;
+            for (const deck of decks) {
+              expect(
+                pointInShape({ x, y }, deck.footprint),
+                `${deck.id} at ${String(x)},${String(y)}`,
+              ).toBe(false);
+            }
+          }
+        }
+      }
+    },
+  );
+});
+
 describe("The Warden's Gallery (#3441)", () => {
   const gallery = loadMap("wardens-gallery");
   const middle = gallery.width / 2;
@@ -1466,24 +1492,6 @@ describe("Jungle Ruins playthrough (#4672)", () => {
       expect(match, zone.id).toBeDefined();
     }
   });
-
-  it("darkens no deck with the tunnel's indoor light: the pyramid's tops stand in the sun", () => {
-    for (const shape of ruins.lighting?.indoor ?? []) {
-      const xs = shapeVertices(shape).map(({ x }) => x);
-      const ys = shapeVertices(shape).map(({ y }) => y);
-      for (let x = Math.min(...xs) + 5; x < Math.max(...xs); x += 10) {
-        for (let y = Math.min(...ys) + 5; y < Math.max(...ys); y += 10) {
-          if (!pointInShape({ x, y }, shape)) continue;
-          for (const deck of ruins.decks) {
-            expect(
-              pointInShape({ x, y }, deck.footprint),
-              `${deck.id} at ${String(x)},${String(y)}`,
-            ).toBe(false);
-          }
-        }
-      }
-    }
-  });
 });
 
 describe("Ember Pits playthrough (#4670)", () => {
@@ -1512,6 +1520,45 @@ describe("Ember Pits playthrough (#4670)", () => {
           prop.at.y <= Math.max(...ys);
         expect(under, prop.id).toBe(false);
       }
+    }
+  });
+});
+
+describe("Ashen Courtyard playthrough (#4677)", () => {
+  const courtyard = loadMap("ashen-courtyard");
+
+  it("lays the spawn yards' dirt with ragged edges, not ruled ones", () => {
+    for (const id of ["west-yard-dirt", "east-yard-dirt"]) {
+      const dirt = courtyard.paving?.find((paving) => paving.id === id);
+      if (dirt === undefined) throw new Error(`no ${id}`);
+      const points = shapeVertices(dirt.area);
+      const sides = points.map((a, i) => {
+        const b = points[(i + 1) % points.length] ?? a;
+        return Math.hypot(b.x - a.x, b.y - a.y);
+      });
+      expect(Math.max(...sides), id).toBeLessThanOrEqual(120);
+    }
+  });
+
+  it("leaves rubble at both stumps of the fallen south-east corner", () => {
+    const walk = (id: string) => {
+      const deck = courtyard.decks.find((each) => each.id === id);
+      if (deck === undefined) throw new Error(`no ${id}`);
+      return shapeVertices(deck.footprint);
+    };
+    const east = walk("east-walk");
+    const south = walk("south-walk-east");
+    const stumps = [
+      { x: Math.max(...east.map(({ x }) => x)) - 168, y: Math.max(...east.map(({ y }) => y)) },
+      { x: Math.max(...south.map(({ x }) => x)), y: Math.max(...south.map(({ y }) => y)) - 168 },
+    ];
+    const rubble = courtyard.decor.filter(
+      ({ kind, layer }) =>
+        layer === courtyard.groundLayer && ["rubble-heap", "fallen-masonry", "rock"].includes(kind),
+    );
+    for (const stump of stumps) {
+      const near = rubble.filter(({ at }) => Math.hypot(at.x - stump.x, at.y - stump.y) <= 260);
+      expect(near.length, `${String(stump.x)},${String(stump.y)}`).toBeGreaterThanOrEqual(3);
     }
   });
 });
