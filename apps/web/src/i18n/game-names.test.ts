@@ -13,6 +13,9 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { ARENA_MAPS } from "../net/maps.js";
 import { TRAINING_MAPS } from "../training/maps.js";
+import ar from "./locales/ar/ui.js";
+import fa from "./locales/fa/ui.js";
+import he from "./locales/he/ui.js";
 import {
   ENGLISH_NAMES,
   attributeName,
@@ -107,5 +110,26 @@ describe("game-data names (#2663)", () => {
         `Major Rune of ${getAttribute(attribute.id)?.name ?? ""}`,
       );
     }
+  });
+});
+
+describe("ar, fa and he UI lines (#4767)", () => {
+  it("name professions, skills and insignias as their game data does, never in English", () => {
+    const names = [
+      ...Object.values(PROFESSIONS).map((profession) => profession.name),
+      ...[...SKILLS_BY_ID.values()].map((skill) => skill.name),
+      ...Object.values(INSIGNIAS).map((insignia) => insignia.name),
+    ].map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+    const english = new RegExp(`\\b(?:${names.join("|")})\\b`);
+    const found: string[] = [];
+    for (const [code, catalog] of Object.entries({ ar, fa, he })) {
+      for (const [key, value] of Object.entries(catalog)) {
+        // `keys.*` name keyboard keys, and Escape is a key as well as a skill.
+        const text = typeof value === "string" ? value : Object.values(value).join("\n");
+        const match = key.startsWith("keys.") ? null : english.exec(text);
+        if (match !== null) found.push(`${code} ${key}: ${match[0]}`);
+      }
+    }
+    expect(found).toEqual([]);
   });
 });
