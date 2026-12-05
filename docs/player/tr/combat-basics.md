@@ -11,7 +11,7 @@ daha hızlı, diğer herkes en hızlı geri kazanır.
 
 Çubuklarındaki oklar **pip**'lerdir: her biri, her saniye biraz geri
 gelen ya da akıp giden Can veya Enerjidir. ![Kanama](../../../apps/web/public/icons/status/bleeding.svg) **Kanama**, ![Yanma](../../../apps/web/public/icons/status/burning.svg) **Yanma** ve ![Zehir](../../../apps/web/public/icons/status/poison.svg) **Zehir**
-Can akıtır; Regeneration ve iyileştirme büyüleri Can ekler. 5 saniye
+Can akıtır; Yenilenme ve iyileştirme büyüleri Can ekler. 5 saniye
 dövüşün dışında kalırsan Can'ın kendiliğinden geri gelmeye başlar,
 dışarıda ne kadar uzun kalırsan o kadar hızlı.
 

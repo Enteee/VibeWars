@@ -11,7 +11,7 @@ leglassabban, a ![Vadőr](../../../apps/web/public/icons/profession/ranger.svg) 
 
 A sávjaidon lévő nyilak a **csíkok**: mindegyik másodpercenként egy kis
 visszatérő vagy elfolyó Életerőt vagy Energiát jelent. A ![Vérzés](../../../apps/web/public/icons/status/bleeding.svg) **Vérzés**, a
-![Égés](../../../apps/web/public/icons/status/burning.svg) **Égés** és a ![Mérgezés](../../../apps/web/public/icons/status/poison.svg) **Mérgezés** Életerőt szív el; a Regeneration és a gyógyító
+![Égés](../../../apps/web/public/icons/status/burning.svg) **Égés** és a ![Mérgezés](../../../apps/web/public/icons/status/poison.svg) **Mérgezés** Életerőt szív el; a Regeneráció és a gyógyító
 varázslatok hozzáadnak. Ha 5 másodpercig kimaradsz a harcból, az
 Életerőd magától kezd visszatérni, annál gyorsabban, minél tovább
 maradsz kint.

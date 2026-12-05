@@ -11,7 +11,7 @@ paling cepat.
 
 Panah-panah di bar-mu adalah **pip**: masing-masing berarti Darah atau Energi yang
 pulih, atau terkuras, sedikit setiap detik. ![Pendarahan](../../../apps/web/public/icons/status/bleeding.svg) **Pendarahan**, ![Terbakar](../../../apps/web/public/icons/status/burning.svg) **Terbakar** dan
-![Racun](../../../apps/web/public/icons/status/poison.svg) **Racun** menguras Darah; Regeneration dan mantra penyembuhan menambahnya. Setelah 5 detik
+![Racun](../../../apps/web/public/icons/status/poison.svg) **Racun** menguras Darah; Regenerasi dan mantra penyembuhan menambahnya. Setelah 5 detik
 di luar pertarungan, Darah-mu mulai pulih sendiri, makin cepat
 makin lama kamu berada di luar pertarungan.
 

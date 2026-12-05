@@ -11,7 +11,7 @@ snabbare, alla andra snabbast.
 
 Pilarna på dina mätare är **pips**: varje pip är hälsa eller energi som
 kommer tillbaka, eller rinner bort, lite varje sekund. ![Blödning](../../../apps/web/public/icons/status/bleeding.svg) **Blödning**, ![Brännskada](../../../apps/web/public/icons/status/burning.svg) **Brännskada**
-och ![Gift](../../../apps/web/public/icons/status/poison.svg) **Gift** tömmer hälsa; Regeneration och helande besvärjelser fyller på
+och ![Gift](../../../apps/web/public/icons/status/poison.svg) **Gift** tömmer hälsa; Återväxt och helande besvärjelser fyller på
 den. Är du utanför striden i 5 sekunder börjar din hälsa komma tillbaka
 av sig själv, snabbare ju längre du håller dig utanför.
 

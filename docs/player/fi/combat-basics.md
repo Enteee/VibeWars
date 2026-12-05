@@ -11,7 +11,7 @@ hieman nopeammin, kaikki muut nopeimmin.
 
 Palkkiesi nuolet ovat **pippejä**: jokainen niistä on terveyttä tai
 energiaa, joka palautuu tai valuu pois vähän joka sekunti. ![Verenvuoto](../../../apps/web/public/icons/status/bleeding.svg) **Verenvuoto**,
-![Palaminen](../../../apps/web/public/icons/status/burning.svg) **Palaminen** ja ![Myrkytys](../../../apps/web/public/icons/status/poison.svg) **Myrkytys** valuttavat terveyttä; Regeneration ja parannusloitsut
+![Palaminen](../../../apps/web/public/icons/status/burning.svg) **Palaminen** ja ![Myrkytys](../../../apps/web/public/icons/status/poison.svg) **Myrkytys** valuttavat terveyttä; Uusiutuminen ja parannusloitsut
 lisäävät sitä. Kun olet ollut 5 sekuntia poissa taistelusta, terveytesi
 alkaa palautua itsestään, sitä nopeammin, mitä kauemmin pysyt poissa.
 
