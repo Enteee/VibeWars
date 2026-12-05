@@ -181,6 +181,8 @@ drużynie botów. Nie liczy się do niczego, nie daje rankingu ani wpisu w Histo
 meczów, a ty przez cały czas zostajesz w kolejce: ☰ meczu zmienia się
 w obracający się pierścień, który o tym mówi, a host znajduje **Opuść kolejkę** na
 pierwszym miejscu jego listy.
+Gdy rozgrzewka się kończy, zostajesz na jej wyniku, a następna zaczyna się 10 s
+później; **Wróć do lobby** zabiera cię w tym czasie do lobby grupy, nadal w kolejce.
 Jedna rozgrzewka następuje po drugiej, dopóki nie znajdzie się drużyna; wtedy
 rozgrzewka od razu się kończy i przechodzisz do swojego meczu. Zamiast czekać,
 host może nacisnąć **Zacznij rozgrzewkę teraz**; gość widzi ten przycisk wyszarzony. Na

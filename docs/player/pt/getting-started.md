@@ -200,7 +200,9 @@ regressiva de 30 s até um **aquecimento**, no seu botão **Começar aquecimento
 contra uma equipe predefinida aleatória de bots. Ele não conta para nada, nem
 classificação nem Histórico de partidas, e você continua na fila o tempo todo: o ☰
 da partida vira um anel giratório que avisa isso, e o host encontra **Sair da
-fila** em primeiro lugar na lista dele. Um aquecimento segue o outro até uma equipe ser
+fila** em primeiro lugar na lista dele. Quando um
+aquecimento termina, você fica no resultado dele, e o próximo começa 10 s depois;
+**Voltar ao lobby** leva você à sala do grupo enquanto isso, ainda na fila. Um aquecimento segue o outro até uma equipe ser
 encontrada; então o aquecimento termina na hora e você vai para a sua partida.
 Em vez de esperar, o host pode pressionar **Começar aquecimento agora**;
 um convidado vê o botão acinzentado. Não há aquecimentos em

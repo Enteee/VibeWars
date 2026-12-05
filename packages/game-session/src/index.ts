@@ -97,6 +97,7 @@ export {
   RANKED_START_TIMEOUT_MS,
   SHARE_INTERVAL_MS,
   WARMUP_AFTER_MS,
+  WARMUP_GAP_MS,
   canStart,
   createLobbyHost,
 } from "./lobby-host.js";

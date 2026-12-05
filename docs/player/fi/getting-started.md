@@ -196,7 +196,9 @@ laskee 30 s **lämmittelyyn** **Aloita lämmittely nyt** -painikkeessaan: ottelu
 satunnaista valmista bottitiimiä vastaan. Se ei vaikuta mihinkään, ei
 luokitukseen eikä Otteluhistoriaan, ja pysytte jonossa koko ajan: ottelun
 ☰ muuttuu pyöriväksi renkaaksi, joka kertoo sen, ja isäntä löytää
-**Poistu jonosta** sen luettelon ensimmäisenä. Lämmittelyt seuraavat toisiaan, kunnes tiimi löytyy;
+**Poistu jonosta** sen luettelon ensimmäisenä. Kun lämmittely
+päättyy, jäätte sen tulokseen, ja seuraava alkaa 10 s myöhemmin; **Takaisin aulaan**
+vie teidät sillä välin ryhmän aulaan, yhä jonossa. Lämmittelyt seuraavat toisiaan, kunnes tiimi löytyy;
 silloin lämmittely päättyy heti ja siirrytte otteluunne. Isäntä voi painaa
 **Aloita lämmittely nyt** odottamisen sijaan; vieras näkee painikkeen harmaana.
 [Sankarien nousussa](modes.md#sankarien-nousu) ei ole lämmittelyjä, koska

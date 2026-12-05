@@ -1110,8 +1110,8 @@ export default {
   "queue.warmupNow": "Inizia il riscaldamento ora",
   "queue.warmupRunning": "Riscaldamento — ancora in coda per {queue} ({waited} di attesa)",
   "queue.warmupOver": "Partita trovata — riscaldamento finito",
-  "queue.warmupNext":
-    "Riscaldamento finito: {outcome}. Prossimo riscaldamento tra 3 s, ancora in coda.",
+  "queue.warmupNextIn": "Prossimo riscaldamento tra {seconds} s, ancora in coda.",
+  "queue.warmupStarting": "Inizia il prossimo riscaldamento…",
   "queue.queueAgain": "Di nuovo in coda",
   "queue.randomArena": "Arena casuale {size}",
   "queue.rankedCancelled": "Partita classificata annullata: un giocatore non ha confermato.",

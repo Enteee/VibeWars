@@ -2687,7 +2687,7 @@
       "kind": "moss-patch",
       "at": {
         "x": 1159,
-        "y": 1045
+        "y": 1101
       },
       "layer": 1,
       "rotation": 173,
@@ -2699,7 +2699,7 @@
       "kind": "roots",
       "at": {
         "x": 1406,
-        "y": 1053
+        "y": 1101
       },
       "layer": 1,
       "rotation": 86,
@@ -2723,7 +2723,7 @@
       "kind": "broken-urn",
       "at": {
         "x": 1420,
-        "y": 991
+        "y": 1126
       },
       "layer": 1,
       "rotation": 98,
@@ -2819,7 +2819,7 @@
       "kind": "bone-scatter",
       "at": {
         "x": 1698,
-        "y": 1406
+        "y": 1389
       },
       "layer": 1,
       "rotation": 328,
@@ -2830,7 +2830,7 @@
       "id": "skull-2",
       "kind": "skull",
       "at": {
-        "x": 1774,
+        "x": 1719,
         "y": 1336
       },
       "layer": 1,
@@ -2842,7 +2842,7 @@
       "id": "broken-sword-3",
       "kind": "broken-sword",
       "at": {
-        "x": 1820,
+        "x": 1901,
         "y": 1307
       },
       "layer": 1,
@@ -2854,7 +2854,7 @@
       "id": "chain-pile-3",
       "kind": "chain-pile",
       "at": {
-        "x": 1875,
+        "x": 1901,
         "y": 1337
       },
       "layer": 1,
@@ -2866,7 +2866,7 @@
       "id": "grave-slab-2",
       "kind": "grave-slab",
       "at": {
-        "x": 502,
+        "x": 397,
         "y": 1333
       },
       "layer": 1,
@@ -2902,7 +2902,7 @@
       "id": "roots-2",
       "kind": "roots",
       "at": {
-        "x": 607,
+        "x": 621,
         "y": 1302
       },
       "layer": 1,
@@ -2938,7 +2938,7 @@
       "id": "ash-drift-3",
       "kind": "ash-drift",
       "at": {
-        "x": 1164,
+        "x": 1129,
         "y": 1345
       },
       "layer": 1,
@@ -2962,7 +2962,7 @@
       "id": "grave-slab-4",
       "kind": "grave-slab",
       "at": {
-        "x": 1347,
+        "x": 1431,
         "y": 1333
       },
       "layer": 1,
@@ -2999,7 +2999,7 @@
       "kind": "roots",
       "at": {
         "x": 1329,
-        "y": 1402
+        "y": 1471
       },
       "layer": 1,
       "rotation": 144,
@@ -3011,7 +3011,7 @@
       "kind": "skull",
       "at": {
         "x": 1358,
-        "y": 1030
+        "y": 1132
       },
       "layer": 1,
       "rotation": 235,
@@ -3023,7 +3023,7 @@
       "kind": "broken-sword",
       "at": {
         "x": 1211,
-        "y": 1063
+        "y": 1171
       },
       "layer": 1,
       "rotation": 73,

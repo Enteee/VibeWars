@@ -15,6 +15,7 @@ import { allWallSegments } from "./geometry.js";
 import {
   DECK_LOOKS,
   DECOR_KINDS,
+  DECOR_STAIR_CLEARANCE,
   ELEVATION_STEP,
   LIT_DECOR,
   MAX_ANIMATED_DECOR,
@@ -36,6 +37,7 @@ import {
   TRANSITION_LOOKS,
   WALL_DECOR_KINDS,
   WALL_DECOR_SNAP,
+  decorRefusal,
   mapDataSchema,
   validateMapData,
   type Wall,
@@ -2189,6 +2191,46 @@ describe("decor (#4013)", () => {
       wet,
     );
     accepts([prop({ id: "reed", kind: "reed" })], wet);
+  });
+});
+
+describe("decor beside a stair (#4733)", () => {
+  // layer-test's ramp-1 climbs from the ground to the bridge deck over
+  // x 350 to 520, y 300 to 500; the deck starts at x 500. No spawn here, so
+  // no spawn bubble hides the rule.
+  const map = { ...validateMapData(layerTest), spawnPoints: [] };
+  const floor = (x: number, y: number, layer: number) => ({
+    kind: "skull" as const,
+    at: { x, y },
+    layer,
+    rotation: 0,
+  });
+  const by = DECOR_STAIR_CLEARANCE;
+
+  it("refuses a floor prop on the stair, or within 30 of it on either layer it joins", () => {
+    expect(decorRefusal(map, floor(435, 400, 0))).toBe("is within 30 of transition ramp-1");
+    expect(decorRefusal(map, floor(435, 500 + by - 1, 0))).toMatch(/ramp-1/);
+    expect(decorRefusal(map, floor(520 + by - 1, 400, 1))).toMatch(/ramp-1/);
+  });
+
+  it("takes a floor prop 31 from the stair, on either layer", () => {
+    expect(decorRefusal(map, floor(435, 500 + by + 1, 0))).toBeUndefined();
+    expect(decorRefusal(map, floor(520 + by + 1, 400, 1))).toBeUndefined();
+  });
+
+  it("takes a wall piece on the wall beside a stair", () => {
+    const wall = { kind: "rect" as const, layer: 0, x: 380, y: 200, width: 100, height: 80 };
+    const walled = { ...map, walls: [...map.walls, wall] };
+    expect(
+      decorRefusal(walled, { kind: "banner-torn", at: { x: 430, y: 280 }, layer: 0, rotation: 0 }),
+    ).toBeUndefined();
+  });
+
+  it("takes a floor prop under a stair that does not join its layer", () => {
+    const [ramp] = map.transitions;
+    if (ramp === undefined) throw new Error("layer-test has no ramp");
+    const above = { ...map, transitions: [{ ...ramp, from: 1, to: 2 }] };
+    expect(decorRefusal(above, floor(435, 400, 0))).toBeUndefined();
   });
 });
 

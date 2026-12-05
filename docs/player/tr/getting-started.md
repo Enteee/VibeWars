@@ -198,7 +198,9 @@ grubu sıradan çıkarır. Başka bir takım gelmediği sürece halkanın pencer
 bir bot takımına karşı bir maç. Hiçbir şeye sayılmaz, ne puan ne Maç
 geçmişi, ve bu sürenin tamamında sırada kalırsın: maçın ☰ simgesi bunu
 söyleyen dönen bir halkaya dönüşür ve kurucu listesinde ilk olarak **Sıradan
-çık** seçeneğini bulur. Bir takım bulunana kadar ısınmalar birbirini izler; sonra
+çık** seçeneğini bulur. Bir ısınma
+bittiğinde sonucunda kalırsın ve sonraki 10 sn sonra başlar; **Lobiye dön** bu arada
+seni grubun lobisine götürür ve sırada kalmaya devam edersin. Bir takım bulunana kadar ısınmalar birbirini izler; sonra
 ısınma hemen biter ve maçına geçersin. Kurucu beklemek yerine
 **Isınmayı şimdi başlat**'a basabilir; misafir düğmeyi gri görür. Senin turundaki bir
 takımı bekleyen [Kahramanların Yükselişi](modes.md#kahramanların-yükselişi)

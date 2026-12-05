@@ -1110,8 +1110,8 @@ export default {
   "queue.warmupNow": "Începe încălzirea acum",
   "queue.warmupRunning": "Încălzire — încă în coadă pentru {queue} ({waited} de așteptare)",
   "queue.warmupOver": "Meci găsit — încălzirea s-a terminat",
-  "queue.warmupNext":
-    "Încălzirea s-a terminat: {outcome}. Următoarea încălzire în 3 s, încă în coadă.",
+  "queue.warmupNextIn": "Următoarea încălzire în {seconds} s, încă în coadă.",
+  "queue.warmupStarting": "Începe următoarea încălzire…",
   "queue.queueAgain": "Din nou în coadă",
   "queue.randomArena": "Arenă aleatorie {size}",
   "queue.rankedCancelled": "Meci clasat anulat: un jucător nu a confirmat.",

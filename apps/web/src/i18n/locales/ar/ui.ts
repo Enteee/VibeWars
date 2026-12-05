@@ -1191,8 +1191,8 @@ export default {
   "queue.warmupNow": "ابدأ الإحماء الآن",
   "queue.warmupRunning": "إحماء — ما زلت في قائمة انتظار {queue} (انتظرت {waited})",
   "queue.warmupOver": "تم العثور على مباراة — انتهى الإحماء",
-  "queue.warmupNext":
-    "انتهى الإحماء: {outcome}. الإحماء التالي بعد 3 ث، وما زلت في قائمة الانتظار.",
+  "queue.warmupNextIn": "الإحماء التالي بعد {seconds} ث، وما زلت في قائمة الانتظار.",
+  "queue.warmupStarting": "يبدأ الإحماء التالي…",
   "queue.queueAgain": "طابور مجددًا",
   "queue.randomArena": "الساحة العشوائية {size}",
   "queue.rankedCancelled": "أُلغيت المباراة المصنّفة: لاعب لم يؤكد.",

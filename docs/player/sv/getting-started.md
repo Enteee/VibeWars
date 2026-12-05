@@ -193,7 +193,10 @@ upp räknar ringens fönster ner 30 s till en **uppvärmning**, på sin knapp **
 en match i er egen lobby mot ett slumpat förvalt lag av bottar. Den räknas
 inte, ingen rating och ingen Matchhistorik, och ni står kvar i kön hela
 tiden: matchens ☰ blir en snurrande ring som säger det, och värden hittar
-**Lämna kön** först i dess lista. Den ena uppvärmningen följer på den
+**Lämna kön** först i dess lista. När en
+uppvärmning tar slut stannar ni på dess resultat, och nästa startar 10 s senare;
+**Tillbaka till lobbyn** tar er under tiden till gruppens lobby, fortfarande i kö.
+Den ena uppvärmningen följer på den
 andra tills ett lag hittas; då slutar uppvärmningen direkt och ni går till
 er match. Värden kan trycka på **Starta uppvärmning nu** i stället för att
 vänta; en gäst ser knappen gråtonad. Det finns inga uppvärmningar i

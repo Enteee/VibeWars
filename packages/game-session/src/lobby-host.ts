@@ -151,8 +151,8 @@ export const PARTY_CONSENT_MS = 5000;
  */
 export const WARMUP_AFTER_MS = 30_000;
 
-/** From a warmup's end until the next, the party still queued (#3899). */
-export const WARMUP_GAP_MS = 3000;
+/** From a warmup's end until the next, the party still queued (#3899), over its result (#4749). */
+export const WARMUP_GAP_MS = 10_000;
 
 /**
  * From a `lobby-join`, on the lobby's clock, until its `lobby-proof`
