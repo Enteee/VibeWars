@@ -4041,30 +4041,6 @@
       "rotation": 45,
       "scale": 1,
       "variant": 2
-    },
-    {
-      "id": "carved-relief-2",
-      "kind": "carved-relief",
-      "at": {
-        "x": 1900,
-        "y": 460
-      },
-      "layer": 2,
-      "rotation": 0,
-      "scale": 1.05,
-      "variant": 1
-    },
-    {
-      "id": "carved-relief-3",
-      "kind": "carved-relief",
-      "at": {
-        "x": 3500,
-        "y": 2250
-      },
-      "layer": 2,
-      "rotation": 0,
-      "scale": 1.05,
-      "variant": 1
     }
   ],
   "gates": [
