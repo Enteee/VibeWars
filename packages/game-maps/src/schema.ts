@@ -1199,10 +1199,12 @@ export function decorRefusal(
     const hung = map.walls.some(
       (wall) =>
         wall.layer === layer &&
-        cameraFacingEdges(wall).some((edge) => distancePointToSegment(at, edge) <= WALL_DECOR_SNAP),
+        cameraFacingEdges(wall).some(
+          (edge) => !onMapFrame(map, edge) && distancePointToSegment(at, edge) <= WALL_DECOR_SNAP,
+        ),
     );
     if (!hung) {
-      return `is not within ${String(WALL_DECOR_SNAP)} of a camera-facing wall edge on its layer`;
+      return `is not within ${String(WALL_DECOR_SNAP)} of a camera-facing wall edge on its layer, off the map's frame`;
     }
     if (prop.rotation !== 0) {
       return "is a wall piece and does not turn";
@@ -1250,6 +1252,17 @@ export function decorRefusal(
   return lit
     ? undefined
     : `needs a ${prefix} light within ${String(BRAZIER_LIGHT_REACH)} on its layer`;
+}
+
+/**
+ * Whether `edge` runs along the map's frame (#4675): a wall's side on the
+ * map's own edge faces nothing a player sees, so nothing hangs on it.
+ */
+function onMapFrame(map: Pick<MapData, "width" | "height">, { a, b }: Segment): boolean {
+  return (
+    (a.y === b.y && (a.y === 0 || a.y === map.height)) ||
+    (a.x === b.x && (a.x === 0 || a.x === map.width))
+  );
 }
 
 /** Points along a drop-off, `DROP_OFF_SAMPLE` apart, ends included. */
