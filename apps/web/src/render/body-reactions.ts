@@ -54,6 +54,8 @@ export interface BodyDeath {
 export interface BodyRespawn {
   readonly id: string;
   ageSeconds: number;
+  /** How many of its column's motes it has thrown (#4662). */
+  motes: number;
 }
 
 const clamp01 = (value: number): number => Math.min(1, Math.max(0, value));
@@ -142,6 +144,20 @@ export function respawnRing(
 
 export function respawnColumnAlpha(ageSeconds: number): number {
   return RESPAWN_COLUMN_ALPHA * (1 - clamp01(ageSeconds / RESPAWN_COLUMN_SECONDS));
+}
+
+/** How many motes climb a respawn's light column over its life (#4662). */
+export const RESPAWN_MOTES = 12;
+
+/**
+ * How many motes a respawn has thrown by `ageSeconds` (#4662), over its
+ * column's life, or a return of `seconds` if that is shorter: evenly,
+ * so what a frame throws is this less what the last had thrown, the same
+ * in all however the frames fall.
+ */
+export function respawnMotesBy(ageSeconds: number, seconds: number): number {
+  const life = Math.min(RESPAWN_COLUMN_SECONDS, seconds);
+  return Math.floor(RESPAWN_MOTES * clamp01(ageSeconds / life));
 }
 
 /** Age the list by `dt`, dropping what has run its `lifetime`; the oldest go past the cap. */

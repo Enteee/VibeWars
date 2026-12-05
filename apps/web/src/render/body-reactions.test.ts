@@ -11,7 +11,10 @@ import {
   dustSpeck,
   flashAmount,
   mixColour,
+  RESPAWN_COLUMN_SECONDS,
+  RESPAWN_MOTES,
   respawnColumnAlpha,
+  respawnMotesBy,
   respawnRing,
   respawnScale,
   slideAway,
@@ -71,6 +74,27 @@ describe("death", () => {
 });
 
 describe("respawn", () => {
+  /** The motes a respawn throws in all over `frames` even frames of a second. */
+  const thrownOver = (frames: number, seconds: number): number => {
+    let thrown = 0;
+    for (let k = 1; k <= frames; k += 1) {
+      thrown += respawnMotesBy(k / frames, seconds) - respawnMotesBy((k - 1) / frames, seconds);
+    }
+    return thrown;
+  };
+
+  it("throws its column's motes the same over 10 frames or 100, and stops at its end (#4662)", () => {
+    expect(
+      Math.abs(thrownOver(10, RESPAWN_SECONDS) - thrownOver(100, RESPAWN_SECONDS)),
+    ).toBeLessThanOrEqual(1);
+    expect(thrownOver(100, RESPAWN_SECONDS)).toBe(RESPAWN_MOTES);
+    expect(respawnMotesBy(0, RESPAWN_SECONDS)).toBe(0);
+    expect(respawnMotesBy(RESPAWN_COLUMN_SECONDS, RESPAWN_SECONDS)).toBe(RESPAWN_MOTES);
+    expect(respawnMotesBy(RESPAWN_COLUMN_SECONDS * 3, RESPAWN_SECONDS)).toBe(RESPAWN_MOTES);
+    // A cosmetic return shorter than the column throws them all by its end.
+    expect(respawnMotesBy(0.2, 0.2)).toBe(RESPAWN_MOTES);
+  });
+
   it("rises from a small body to its own size", () => {
     expect(respawnScale(0, RESPAWN_SECONDS)).toBeLessThan(1);
     expect(respawnScale(RESPAWN_SECONDS, RESPAWN_SECONDS)).toBe(1);

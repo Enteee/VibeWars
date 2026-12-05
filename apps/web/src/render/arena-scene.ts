@@ -48,6 +48,7 @@ import {
   nameplateLayout,
   isStackedFigure,
   wearsFigureBadge,
+  bodyTall,
   figureTall,
   overheadRise,
   placeFloatingText,
@@ -239,7 +240,13 @@ import {
   castGlow,
   castMotes,
 } from "./cast-beats.js";
-import { emitImpactSparks, impactMarks, mergeImpacts, type Impact } from "./body-impacts.js";
+import {
+  emitImpactSparks,
+  impactMarks,
+  mergeImpacts,
+  type Impact,
+  type ParticleBurst,
+} from "./body-impacts.js";
 import { conditionMarks, cuePhase } from "./body-conditions.js";
 import {
   addShoutMarks,
@@ -387,6 +394,7 @@ import {
   flashAmount,
   mixColour,
   respawnColumnAlpha,
+  respawnMotesBy,
   respawnRing,
   respawnScale,
   slideOffset,
@@ -663,6 +671,15 @@ import type {
 
 const BEACON_BOLT_GLOW = 0x79c0ff;
 const BEACON_BOLT_CORE = 0xf0f6ff;
+/** A heal's motes start this far out from the feet, in radii (#4662). */
+const HEAL_MOTE_SPREAD = 0.6;
+/** A hex's shards fall in on the torso, this far up the figure (#4662). */
+const HEX_SHARD_HEIGHT = 0.55;
+/** A hex's shards start this far past the body's edge, px (#4662). */
+const HEX_SHARD_RING = 8;
+/** A respawn's motes climb this close round its light column, px (#4662). */
+const RESPAWN_MOTE_SPREAD = 3;
+
 /** How far apart the side face's stacked outlines lay, in world units: where its top still ends. */
 const SIDE_FACE_SLICE = 2;
 /** How far outside the view a moving decor prop is still redrawn (#4013): a crown reaches this far. */
@@ -1354,6 +1371,8 @@ export class ArenaScene extends Phaser.Scene {
   /** Whether each body was dead in the last frame: a change is a death or a return. */
   private wasDead = new Map<string, boolean>();
   private addedImpacts: Impact[] = [];
+  /** A skill's heal, enchantment and hex particles (#4662), thrown on the next frame. */
+  private addedBursts: ParticleBurst[] = [];
   /** Sparks and the like thrown by combat effects (#4659, ADR-0063), one pool for all. */
   private readonly combatParticles = new CombatParticles();
   /** Each throw's seed, counted up. */
@@ -1888,6 +1907,10 @@ export class ArenaScene extends Phaser.Scene {
     this.addedImpacts.push(...impacts);
   }
 
+  public addParticleBursts(bursts: readonly ParticleBurst[]): void {
+    this.addedBursts.push(...bursts);
+  }
+
   public addBodyFlash(flash: BodyFlash): void {
     startReaction(this.bodyFlashes, flash);
   }
@@ -2127,6 +2150,10 @@ export class ArenaScene extends Phaser.Scene {
     for (const impact of this.addedImpacts) {
       this.throwImpactSparks(impact);
     }
+    for (const burst of this.addedBursts) {
+      this.throwBurst(burst);
+    }
+    this.addedBursts = [];
     this.impacts = mergeImpacts(this.impacts, this.addedImpacts, dt);
     this.addedImpacts = [];
     for (const impact of this.impacts) {
@@ -3561,6 +3588,7 @@ export class ArenaScene extends Phaser.Scene {
         ...motes,
         at: tip,
         radius: motes.kind === "gather" ? CAST_MOTE_RING : glow.radius * CAST_GLOW_CORE,
+        lift: 0,
         layer: actor.layer,
         seed: this.particleSeed,
       });
@@ -3875,6 +3903,41 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   /**
+   * A skill's heal, enchantment or hex particles (#4662), on the figure
+   * where it stands now: heal motes and sparkles rise from its feet to
+   * its height, hex shards fall in on its torso. None off a living body
+   * on screen.
+   */
+  private throwBurst(burst: ParticleBurst): void {
+    const actor = this.drawnActors.find((a) => a.id === burst.anchorId);
+    if (actor === undefined || actor.dead) {
+      return;
+    }
+    const { x, y } = actor.position;
+    if (!this.cameras.main.worldView.contains(x, y)) {
+      return;
+    }
+    this.particleSeed += 1;
+    const tall = bodyTall(actor);
+    const shard = burst.kind === "shard";
+    this.combatParticles.emit({
+      kind: burst.kind,
+      at: shard ? { x, y: y - tall * HEX_SHARD_HEIGHT } : actor.position,
+      radius:
+        burst.kind === "heal-rise"
+          ? actor.radius * HEAL_MOTE_SPREAD
+          : shard
+            ? actor.radius + HEX_SHARD_RING
+            : actor.radius,
+      lift: shard ? 0 : tall,
+      layer: actor.layer,
+      colour: burst.colour,
+      count: burst.count,
+      seed: this.particleSeed,
+    });
+  }
+
+  /**
    * Every live combat particle, the one place they are drawn (ADR-0063):
    * each on the band of the body it came off, over the bodies and their
    * impacts, under their health bars and floating text.
@@ -4146,10 +4209,11 @@ export class ArenaScene extends Phaser.Scene {
     for (const actor of actors) {
       const before = this.wasDead.get(actor.id);
       if (before !== undefined && before !== actor.dead) {
-        startReaction(actor.dead ? this.bodyDeaths : this.bodyRespawns, {
-          id: actor.id,
-          ageSeconds: 0,
-        });
+        if (actor.dead) {
+          startReaction(this.bodyDeaths, { id: actor.id, ageSeconds: 0 });
+        } else {
+          startReaction(this.bodyRespawns, { id: actor.id, ageSeconds: 0, motes: 0 });
+        }
       }
       this.wasDead.set(actor.id, actor.dead);
     }
@@ -4206,9 +4270,36 @@ export class ArenaScene extends Phaser.Scene {
         ) {
           band.marks.lineStyle(3, colour, respawnColumnAlpha(back.ageSeconds));
           band.marks.lineBetween(x, y, x, y - RESPAWN_COLUMN_HEIGHT);
+          this.throwRespawnMotes(actor, back, colour);
         }
       }
     }
+  }
+
+  /**
+   * The motes that climb `back`'s light column (#4662), as many as its
+   * age has crossed since the last frame, up the column as the figure
+   * rises. None off screen; those it would have thrown are let go.
+   */
+  private throwRespawnMotes(actor: RenderableActor, back: BodyRespawn, colour: number): void {
+    const due = respawnMotesBy(back.ageSeconds, returnSeconds(actor));
+    const count = due - back.motes;
+    back.motes = due;
+    const { x, y } = actor.position;
+    if (count <= 0 || !this.cameras.main.worldView.contains(x, y)) {
+      return;
+    }
+    this.particleSeed += 1;
+    this.combatParticles.emit({
+      kind: "rise",
+      at: actor.position,
+      radius: RESPAWN_MOTE_SPREAD,
+      lift: RESPAWN_COLUMN_HEIGHT,
+      layer: actor.layer,
+      colour,
+      count,
+      seed: this.particleSeed,
+    });
   }
 
   /**

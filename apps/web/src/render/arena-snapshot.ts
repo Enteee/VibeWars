@@ -1153,6 +1153,14 @@ function standsAsFigure(actor: RenderableActor): boolean {
   );
 }
 
+/**
+ * How tall `actor` stands, px, for what rises up it (#4662): its figure,
+ * or a flat body's disc.
+ */
+export function bodyTall(actor: RenderableActor): number {
+  return isStackedFigure(actor) ? figureTall(actor) * actor.radius : actor.radius;
+}
+
 /** Each creature look's standing figure height, radii, once worked out. */
 const creatureTalls = new Map<CreatureLook, number>();
 
