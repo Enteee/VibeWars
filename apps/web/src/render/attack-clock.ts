@@ -59,12 +59,18 @@ export interface SpellCast extends AttackCast {
 export const RAISE_SECONDS = 0.15;
 
 /**
- * Where a spell cast is (#3320): under way, `progress` 0 … 1 through it;
+ * Where a spell cast is (#3320): under way, `progress` 0 … 1 through it
+ * of `seconds` in all;
  * or ended `since` seconds ago, run out (`released`) or stopped short
  * at `progress`.
  */
 export type CastBeat =
-  | { readonly phase: "casting"; readonly skillId: string; readonly progress: number }
+  | {
+      readonly phase: "casting";
+      readonly skillId: string;
+      readonly progress: number;
+      readonly seconds: number;
+    }
   | { readonly phase: "released"; readonly skillId: string; readonly since: number }
   | {
       readonly phase: "stopped";
@@ -234,7 +240,12 @@ export class AttackClock {
   public castBeat(at: number): CastBeat | undefined {
     const cast = this.#cast;
     if (cast?.spell !== undefined) {
-      return { phase: "casting", skillId: cast.spell, progress: this.#castProgress(at) };
+      return {
+        phase: "casting",
+        skillId: cast.spell,
+        progress: this.#castProgress(at),
+        seconds: cast.total,
+      };
     }
     const end = this.#spellEnd;
     if (end === undefined) {

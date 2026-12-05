@@ -13,9 +13,10 @@
 import type { Vec2 } from "@vibewars/game-core";
 
 import { mix } from "./arena-palette.js";
+import { STACK_SQUASH } from "./sprite-stack.js";
 
 /** What threw a particle; each kind flies as its `PARTICLE_LOOK` says. */
-const KINDS = ["spark"] as const;
+const KINDS = ["spark", "gather", "release"] as const;
 export type ParticleKind = (typeof KINDS)[number];
 
 /** How many particles live at once, across every effect, before the oldest is reused. */
@@ -35,10 +36,33 @@ interface ParticleLook {
    * so it reads over a body's own colours (#4659).
    */
   readonly core: number;
+  /**
+   * How much its ring is squashed top to bottom: 1 flat round a body on
+   * the ground, `STACK_SQUASH` lying round a standing figure (#4660).
+   */
+  readonly squash: number;
 }
 
 export const PARTICLE_LOOK: Readonly<Record<ParticleKind, ParticleLook>> = {
-  spark: { reach: [20, 40], fall: 8, lifeMs: [300, 400], size: [4, 6], core: 0.7 },
+  spark: { reach: [20, 40], fall: 8, lifeMs: [300, 400], size: [4, 6], core: 0.7, squash: 1 },
+  // Drawn in from a ring round a cast's glow (#4660): a negative reach ends it near the middle.
+  gather: {
+    reach: [-38, -32],
+    fall: 0,
+    lifeMs: [380, 480],
+    size: [3, 4],
+    core: 0.7,
+    squash: STACK_SQUASH,
+  },
+  // Thrown out of the glow as the cast goes off, or greyed as it fizzles (#4660).
+  release: {
+    reach: [18, 34],
+    fall: 0,
+    lifeMs: [260, 360],
+    size: [3, 5],
+    core: 0.7,
+    squash: STACK_SQUASH,
+  },
 };
 
 export interface Emission {
@@ -110,7 +134,7 @@ export class CombatParticles {
   private next = 0;
   private live = 0;
   private readonly view = {
-    kind: KINDS[0],
+    kind: KINDS[0] as ParticleKind,
     x: 0,
     y: 0,
     layer: 0,
@@ -166,7 +190,7 @@ export class CombatParticles {
       slot.originX = at.x;
       slot.originY = at.y;
       slot.dirX = Math.cos(angle);
-      slot.dirY = Math.sin(angle);
+      slot.dirY = Math.sin(angle) * look.squash;
       slot.start = radius;
       slot.reach = between(look.reach, random);
       slot.size = between(look.size, random);

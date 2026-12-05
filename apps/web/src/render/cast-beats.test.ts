@@ -3,18 +3,51 @@ import { describe, expect, it } from "vitest";
 import { getSkill } from "@vibewars/game-core";
 
 import type { CastBeat } from "./attack-clock.js";
-import { FIZZLE_SECONDS, FLASH_SECONDS, castGlow } from "./cast-beats.js";
+import {
+  FIZZLE_MOTES,
+  FIZZLE_SECONDS,
+  FLASH_SECONDS,
+  RELEASE_MOTES,
+  castGlow,
+  castMotes,
+} from "./cast-beats.js";
 import { skillColour } from "./skill-colours.js";
 
 const FIREBALL = "elementalist.fireball";
 const WARM_GOLD = 0xffd23d;
 const WHITE = 0xffffff;
 
-const casting = (progress: number, skillId = FIREBALL): CastBeat => ({
+const casting = (progress: number, skillId = FIREBALL, seconds = 2): CastBeat => ({
   phase: "casting",
   skillId,
   progress,
+  seconds,
 });
+const released = (since: number): CastBeat => ({ phase: "released", skillId: FIREBALL, since });
+const stopped = (since: number): CastBeat => ({
+  phase: "stopped",
+  skillId: FIREBALL,
+  since,
+  progress: 0.5,
+});
+
+/** The gather motes a cast of `seconds` throws, run in `frames` steps. */
+function gatherIn(frames: number, seconds = 2): number[] {
+  const counts: number[] = [];
+  let previous: CastBeat | undefined;
+  for (let k = 0; k <= frames; k += 1) {
+    const beat = casting(k / frames, FIREBALL, seconds);
+    const motes = castMotes(beat, previous, k);
+    counts.push(motes === undefined ? 0 : motes.count);
+    if (motes !== undefined) {
+      expect(motes.kind).toBe("gather");
+    }
+    previous = beat;
+  }
+  return counts;
+}
+
+const sum = (counts: readonly number[]): number => counts.reduce((a, b) => a + b, 0);
 
 describe("castGlow (#3320)", () => {
   it("grows with the cast: small at its start, full at its end", () => {
@@ -92,5 +125,56 @@ describe("skillColour (#3320)", () => {
     const fireball = getSkill(FIREBALL);
     expect(fireball?.type).toBe("spell");
     expect(fireball && skillColour(fireball)).toBe(WARM_GOLD);
+  });
+});
+
+describe("castMotes (#4660)", () => {
+  it("gathers more motes as the cast nears its end", () => {
+    const counts = gatherIn(10);
+    expect(sum(counts.slice(8))).toBeGreaterThan(sum(counts.slice(1, 3)));
+    // 6 a second rising to 30 over two seconds, and the first.
+    expect(sum(counts)).toBe(37);
+  });
+
+  it("throws as many whether the cast runs in 10 frames or 100", () => {
+    expect(Math.abs(sum(gatherIn(10)) - sum(gatherIn(100)))).toBeLessThanOrEqual(1);
+  });
+
+  it("throws at least one mote on the shortest cast", () => {
+    expect(sum(gatherIn(3, 0.25))).toBeGreaterThanOrEqual(1);
+    expect(castMotes(casting(0, FIREBALL, 0.25), undefined, 1)?.count).toBe(1);
+  });
+
+  it("starts a new cast from nothing, carrying no count over", () => {
+    expect(castMotes(casting(0.1), casting(0.9), 1)?.count).toBe(
+      castMotes(casting(0.1), undefined, 1)?.count,
+    );
+    expect(castMotes(casting(0.1), released(0.05), 1)?.count).toBe(
+      castMotes(casting(0.1), undefined, 1)?.count,
+    );
+  });
+
+  it("bursts once in the skill's colour on the frame the cast goes off", () => {
+    const burst = castMotes(released(0), casting(1), 3);
+    expect(burst?.kind).toBe("release");
+    expect(burst?.colour).toBe(WARM_GOLD);
+    expect(burst?.count).toBeGreaterThanOrEqual(RELEASE_MOTES[0]);
+    expect(burst?.count).toBeLessThanOrEqual(RELEASE_MOTES[1]);
+    expect(castMotes(released(0.05), released(0), 4)).toBeUndefined();
+  });
+
+  it("scatters grey once on the frame the cast is stopped short", () => {
+    const scatter = castMotes(stopped(0), casting(0.5), 3);
+    expect(scatter?.kind).toBe("release");
+    expect(scatter?.colour).not.toBe(WARM_GOLD);
+    expect(scatter?.count).toBeGreaterThanOrEqual(FIZZLE_MOTES[0]);
+    expect(scatter?.count).toBeLessThanOrEqual(FIZZLE_MOTES[1]);
+    expect(castMotes(stopped(0.05), stopped(0), 4)).toBeUndefined();
+  });
+
+  it("throws nothing with no cast, for an attack skill, or once the glow is gone", () => {
+    expect(castMotes(undefined, casting(0.5), 1)).toBeUndefined();
+    expect(castMotes(casting(0.5, "warrior.swift-chop"), undefined, 1)).toBeUndefined();
+    expect(castMotes(released(FLASH_SECONDS), casting(1), 1)).toBeUndefined();
   });
 });

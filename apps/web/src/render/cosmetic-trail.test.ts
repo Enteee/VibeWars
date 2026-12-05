@@ -115,7 +115,7 @@ describe("swingRibbon (#3579)", () => {
   });
 
   it("is never drawn for a spell's release, which strikes too (#3320)", () => {
-    const casting: CastBeat = { phase: "casting", skillId: "s", progress: 0.5 };
+    const casting: CastBeat = { phase: "casting", skillId: "s", progress: 0.5, seconds: 1 };
     const released: CastBeat = { phase: "released", skillId: "s", since: 0.05 };
     const long: CastBeat = { phase: "released", skillId: "s", since: SWING_TRAIL_SECONDS };
     expect(swingRibbon(AT, "sword", strike(0.5), casting, false)).toBe(undefined);
