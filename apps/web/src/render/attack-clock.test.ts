@@ -353,6 +353,7 @@ describe("AttackClock, a spell cast's raise (#3320)", () => {
       phase: "casting",
       skillId: SPELL,
       progress: expect.closeTo(0.5, 6) as number,
+      seconds: CAST,
     });
   });
 
