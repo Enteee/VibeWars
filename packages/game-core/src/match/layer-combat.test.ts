@@ -705,3 +705,47 @@ describe("a pit and a tunnel below the ground (#2973)", () => {
     expect(health(sim, "above")).toBe(get(sim, "above").combatant.maxHealth);
   });
 });
+
+describe("a step away at a deck's edge (#4738)", () => {
+  const HEART_OF_SHADOW = "assassin.heart-of-shadow";
+  /** A second deck on layer 1, `top` down, across a gap narrower than the step. */
+  const twoDecks = (top: number): MatchLayers => ({
+    ...LAYERS,
+    decks: [...LAYERS.decks, { layer: 1, footprint: rect(500, top, 600, 200) }],
+  });
+
+  /** `a`, on the deck at `from`, Hearts of Shadow away from `foe` at `selection`. */
+  function stepAway(from: Vec2, selection: Vec2, layers: MatchLayers): Participant {
+    const sim = arena(
+      [
+        spec("a", 0, from, 1, {
+          skillBar: [HEART_OF_SHADOW, null, null, null, null, null, null, null],
+        }),
+        spec("foe", 1, selection, 1),
+      ],
+      { layers },
+    );
+    sim.setTarget("a", "foe");
+    expect(sim.requestSkill("a", 0)?.check.ok).toBe(true);
+    run(sim, 1);
+    return get(sim, "a");
+  }
+
+  it.each([
+    ["ends on the other deck", 560],
+    ["ends in the gap, nearer the other deck", 670],
+  ])("stops at its own deck's edge when the step %s", (_, top) => {
+    const a = stepAway(vec2(600, 490), vec2(600, 400), twoDecks(top));
+    expect(a.layer).toBe(1);
+    expect(a.position.x).toBeCloseTo(600, 5);
+    expect(a.position.y).toBeGreaterThan(490);
+    expect(a.position.y).toBeLessThanOrEqual(500);
+  });
+
+  it("stops at the edge of a lone deck", () => {
+    const a = stepAway(vec2(1000, 470), vec2(1000, 400), LAYERS);
+    expect(a.layer).toBe(1);
+    expect(a.position.x).toBeCloseTo(1000, 5);
+    expect(a.position.y).toBeCloseTo(500, 1);
+  });
+});
