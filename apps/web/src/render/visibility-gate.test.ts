@@ -292,6 +292,17 @@ describe("overhangs (#3293)", () => {
     expect(hiddenSpots({ fills: [solid], occluders: [], bodies: [bodyOn(0)] })).toHaveLength(1);
   });
 
+  it("counts the roof as faded over a body north of it whose ring runs under it (#4772)", () => {
+    // The roof drawn a layer up; the body's centre 10 north of it, its ring under it.
+    const drawn = DECK_OUTLINE.map(({ x, y }) => ({ x, y: y - ELEVATION_STEP }));
+    const roof = { ...AWNING_FILL, polygon: drawn };
+    const y = 100 - ELEVATION_STEP - 10;
+    const north = { ...bodyOn(0), stands: { x: 150, y, layer: 0 }, y };
+    expect(hiddenSpots({ fills: [roof], occluders: [], bodies: [north] })).toEqual([]);
+    const solid = { ...roof, fadesOver: null };
+    expect(hiddenSpots({ fills: [solid], occluders: [], bodies: [north] })).toHaveLength(1);
+  });
+
   it("draws an awning the scene fades to at most 0.35 over a body under it", () => {
     const structure: MapStructure = {
       ...FLAT_STRUCTURE,
@@ -316,7 +327,7 @@ describe("overhangs (#3293)", () => {
     scene.drawnActors = [];
     scene.fadeOverhangs(1 / 60);
     expect(drawn?.graphics.alpha).toBe(1);
-    scene.drawnActors = [{ id: "under", position: { x: 150, y: 150 }, layer: 0 }];
+    scene.drawnActors = [{ id: "under", position: { x: 150, y: 150 }, layer: 0, radius: 14 }];
     scene.fadeOverhangs(1 / 60);
     expect(drawn?.graphics.alpha).toBeLessThanOrEqual(OVERHANG_FADED_ALPHA);
   });

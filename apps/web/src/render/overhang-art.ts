@@ -154,18 +154,32 @@ export interface OverhangCover {
   readonly top: number;
 }
 
-/** A body as its overhang reads it: where it draws, lifted by its layer, and on which. */
+/** A body as its overhang reads it: where it draws, lifted by its layer, on which, and its ring's radius. */
 export interface OverhangBody {
   readonly id: string;
   readonly position: Vec2;
   readonly layer: number;
+  readonly radius: number;
 }
+
+/** The points of a body's ring an overhang tests besides its centre (#4772): the eight compass points. */
+const RING: readonly (readonly [number, number])[] = [
+  [1, 0],
+  [Math.SQRT1_2, Math.SQRT1_2],
+  [0, 1],
+  [-Math.SQRT1_2, Math.SQRT1_2],
+  [-1, 0],
+  [-Math.SQRT1_2, -Math.SQRT1_2],
+  [0, -1],
+  [Math.SQRT1_2, -Math.SQRT1_2],
+];
 
 /**
  * Whether any body is under `cover`: below its layer and standing inside
  * its footprint, its drawn position lowered by `liftOf` it, or drawn
- * where its roof is drawn, as a body just north of it is. Allocates
- * nothing: it runs every frame for every overhang.
+ * where its roof is drawn, as a body just north of it is. Its centre or
+ * any point of its ring counts (#4772), so a roof never covers a body's
+ * feet. Allocates nothing: it runs every frame for every overhang.
  */
 export function bodyUnder(
   cover: OverhangCover,
@@ -177,8 +191,15 @@ export function bodyUnder(
       continue;
     }
     const { x, y } = body.position;
-    if (inside(cover.outline, x, y + liftOf(body.id)) || inside(cover.outline, x, y + cover.top)) {
+    const [footprint, drawn] = [y + liftOf(body.id), y + cover.top];
+    if (inside(cover.outline, x, footprint) || inside(cover.outline, x, drawn)) {
       return true;
+    }
+    for (const [dx, dy] of RING) {
+      const [rx, ry] = [x + dx * body.radius, dy * body.radius];
+      if (inside(cover.outline, rx, footprint + ry) || inside(cover.outline, rx, drawn + ry)) {
+        return true;
+      }
     }
   }
   return false;

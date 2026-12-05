@@ -355,7 +355,9 @@ describe("the way under an arch (#3312)", () => {
           continue;
         }
         walkable += 1;
-        expect(bodyUnder(cover, [{ id: "b", position, layer: floor }], () => 0)).toBe(true);
+        expect(bodyUnder(cover, [{ id: "b", position, layer: floor, radius: 0 }], () => 0)).toBe(
+          true,
+        );
       }
     }
     // The bed runs under the whole arch: no wall cuts into its walk.

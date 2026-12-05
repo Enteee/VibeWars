@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { ELEVATION_STEP } from "@vibewars/game-maps/schema";
 
 import { BIOME } from "./arena-palette.js";
+import { ACTOR_RADIUS } from "./arena-snapshot.js";
 import {
   OVERHANG_FADED_ALPHA,
   OVERHANG_FADE_SECONDS,
@@ -30,8 +31,8 @@ const AWNING: OverhangCover = {
 const FRAME = 1 / 60;
 const onGround = (): number => 0;
 
-function body(x: number, y: number, layer = 0): OverhangBody {
-  return { id: "body", position: { x, y }, layer };
+function body(x: number, y: number, layer = 0, radius = 0): OverhangBody {
+  return { id: "body", position: { x, y }, layer, radius };
 }
 
 describe("bodyUnder (#3293)", () => {
@@ -53,8 +54,23 @@ describe("bodyUnder (#3293)", () => {
   it("reads where a lifted body stands, not where it draws", () => {
     // Drawn 56 up on layer 1 of a map whose ground is 0, standing under a layer 2 roof.
     const high = { ...AWNING, layer: 2, top: 2 * ELEVATION_STEP };
-    const lifted = { id: "lifted", position: { x: 150, y: 150 - ELEVATION_STEP }, layer: 1 };
+    const lifted = {
+      id: "lifted",
+      position: { x: 150, y: 150 - ELEVATION_STEP },
+      layer: 1,
+      radius: 0,
+    };
     expect(bodyUnder(high, [lifted], () => ELEVATION_STEP)).toBe(true);
+  });
+
+  it("finds a body whose ring runs under its drawn roof, though its centre is north of it (#4772)", () => {
+    // The roof draws from 100 - ELEVATION_STEP; the centre stands 10 north of that.
+    const north = 100 - ELEVATION_STEP - 10;
+    expect(bodyUnder(AWNING, [body(150, north, 0, ACTOR_RADIUS)], onGround)).toBe(true);
+    expect(
+      bodyUnder(AWNING, [body(150, north - ACTOR_RADIUS - 1, 0, ACTOR_RADIUS)], onGround),
+    ).toBe(false);
+    expect(bodyUnder(AWNING, [body(150, north)], onGround)).toBe(false);
   });
 });
 
