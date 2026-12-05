@@ -863,7 +863,6 @@ export default {
   "lobby.findMatch": "Знайти матч",
   "lobby.host": "(хост)",
   "lobby.hostHandedOver": "{name} вийшов. Тепер хост — {successor}.",
-  "lobby.hostStartsMatchmaking": "Пошук матчу запускає хост",
   "lobby.joinTeam": "Увійти",
   "lobby.joinTeamLabel": "Приєднатися до команди {team}",
   "lobby.leaveTeam": "Вийти",

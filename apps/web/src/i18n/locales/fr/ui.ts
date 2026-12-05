@@ -840,7 +840,6 @@ export default {
   "lobby.findMatch": "Trouver un match",
   "lobby.host": "(hôte)",
   "lobby.hostHandedOver": "{name} est parti. {successor} est maintenant l'hôte.",
-  "lobby.hostStartsMatchmaking": "L'hôte lance la recherche",
   "lobby.joinTeam": "Entrer",
   "lobby.joinTeamLabel": "Rejoindre l'équipe {team}",
   "lobby.leaveTeam": "Quitter",

@@ -795,7 +795,6 @@ export default {
   "lobby.findMatch": "یافتن مسابقه",
   "lobby.host": "(میزبان)",
   "lobby.hostHandedOver": "{name} رفت. اکنون {successor} میزبان است.",
-  "lobby.hostStartsMatchmaking": "میزبان جستجوی مسابقه را آغاز می‌کند",
   "lobby.joinTeam": "پیوستن",
   "lobby.joinTeamLabel": "پیوستن به تیم {team}",
   "lobby.leaveTeam": "خروج",

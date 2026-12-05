@@ -744,7 +744,6 @@ export default {
   "lobby.findMatch": "寻找对局",
   "lobby.host": "（房主）",
   "lobby.hostHandedOver": "{name} 已离开。{successor} 现在是房主。",
-  "lobby.hostStartsMatchmaking": "由房主开始匹配",
   "lobby.joinTeam": "加入",
   "lobby.joinTeamLabel": "加入 {team} 队",
   "lobby.leaveTeam": "离开",

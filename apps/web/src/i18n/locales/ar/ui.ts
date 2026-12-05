@@ -899,7 +899,6 @@ export default {
   "lobby.findMatch": "ابحث عن مباراة",
   "lobby.host": "(المضيف)",
   "lobby.hostHandedOver": "غادر {name}. {successor} هو المضيف الآن.",
-  "lobby.hostStartsMatchmaking": "يبدأ المضيف البحث عن مباراة",
   "lobby.joinTeam": "انضمام",
   "lobby.joinTeamLabel": "الانضمام إلى الفريق {team}",
   "lobby.leaveTeam": "مغادرة",

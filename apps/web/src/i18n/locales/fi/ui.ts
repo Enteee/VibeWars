@@ -809,7 +809,6 @@ export default {
   "lobby.findMatch": "Etsi ottelu",
   "lobby.host": "(isäntä)",
   "lobby.hostHandedOver": "{name} lähti. {successor} on nyt isäntä.",
-  "lobby.hostStartsMatchmaking": "Isäntä aloittaa ottelunhaun",
   "lobby.joinTeam": "Liity",
   "lobby.joinTeamLabel": "Liity tiimiin {team}",
   "lobby.leaveTeam": "Poistu",

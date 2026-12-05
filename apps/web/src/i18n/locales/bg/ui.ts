@@ -803,7 +803,6 @@ export default {
   "lobby.findMatch": "Намери мач",
   "lobby.host": "(домакин)",
   "lobby.hostHandedOver": "{name} излезе. {successor} вече е домакин.",
-  "lobby.hostStartsMatchmaking": "Домакинът пуска търсенето",
   "lobby.joinTeam": "Влез",
   "lobby.joinTeamLabel": "Влез в отбор {team}",
   "lobby.leaveTeam": "Напусни",

@@ -262,7 +262,6 @@ function teamScreen(
   screenBar({
     crumbs: [wordmark("topbar-wordmark")],
     actions: panel?.actions ?? [],
-    ...(panel?.queueAction === undefined ? {} : { queueAction: panel.queueAction }),
     join: true,
   });
   const body = railScreen(root, entry, callbacks.onSwitch);

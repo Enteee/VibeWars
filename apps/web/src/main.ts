@@ -159,13 +159,7 @@ import {
   type NextMatch,
   type TeamEndAction,
 } from "./ui/queue-screen.js";
-import {
-  hostMaps,
-  lobbyPanel,
-  type LobbyMap,
-  type LobbyMatchmaking,
-  type LobbyPanel,
-} from "./ui/lobby-screen.js";
+import { hostMaps, lobbyPanel, type LobbyMap, type LobbyPanel } from "./ui/lobby-screen.js";
 import { setRelayStatus } from "./ui/relay-status.js";
 import {
   mountTeamLobbyScreen,
@@ -677,6 +671,12 @@ async function main(): Promise<void> {
    */
   let enteringMatch = false;
   /**
+   * The lobby and mode whose host has sent its one `find-match` since the
+   * party last queued or played (#4812): never a second for the same
+   * arrival, so a refusal or a problem is not retried in a loop.
+   */
+  let foundOnArrival: { readonly lobby: LobbyConnection; readonly mode: LobbyMode } | undefined;
+  /**
    * A page back from a reload taking its seat back (#4110), from startup
    * until its match's first snapshot is drawn (#4329) or it gives up; no
    * own lobby meanwhile. One overlay, one deadline: the record's.
@@ -992,6 +992,8 @@ async function main(): Promise<void> {
       ascentWins = 0;
       holdsHallSince = null;
       ascentMorale = 0;
+      // Back to the vote (#4812), not to an empty screen.
+      foundOnArrival = undefined;
       lobby.leaveQueue();
     }
   };
@@ -1927,23 +1929,49 @@ async function main(): Promise<void> {
     );
   };
 
+  /**
+   * A team mode's party is the side from the start (#4812): its host,
+   * waiting on the mode's screen, opens the Team Lobby's vote at once,
+   * as Find a match did. Guests follow the lobby.
+   */
+  const findOnArrival = (): void => {
+    if (
+      lobby === undefined ||
+      match !== undefined ||
+      enteringMatch ||
+      queue !== undefined ||
+      teamQueue !== undefined
+    ) {
+      return;
+    }
+    const snapshot = lobby.getSnapshot();
+    const entry = railEntry();
+    if (
+      !snapshot.isHost ||
+      snapshot.phase !== "waiting" ||
+      snapshot.mode !== entry ||
+      !isHostEntry(entry) ||
+      entry === "hosted-game" ||
+      (foundOnArrival?.lobby === lobby && foundOnArrival.mode === entry)
+    ) {
+      return;
+    }
+    foundOnArrival = { lobby, mode: entry };
+    lobby.findMatch(roundFor(entry), false);
+  };
+
   /** The round a lobby of `mode` queues at (#1996): this tab's run in Heroes' Ascent, none in others. */
   const roundFor = (mode: LobbyMode): number | null =>
     mode === "heroes-ascent" ? ascentRound : null;
 
-  /** A team mode's Find a match, Leave the queue and Play against bots (#1766). */
-  const matchmakingFor = (entry: HostEntry): LobbyMatchmaking | undefined => {
+  /** Whether `entry`'s lobby is a team mode's (#1766), its party one side that queues. */
+  const matchmakingFor = (entry: HostEntry): boolean => {
     if (lobby === undefined || entry === "hosted-game") {
-      return undefined;
+      return false;
     }
-    // A lobby that may queue checks its NAT now, not on Find a match (#2090).
+    // A lobby that may queue checks its NAT now, before it queues (#2090).
     startNatCheck();
-    return {
-      queuedMs: queuedMsOf(lobby.getSnapshot()),
-      onFindMatch: () => {
-        lobby?.findMatch(roundFor(entry), false);
-      },
-    };
+    return true;
   };
 
   /**
@@ -2029,6 +2057,7 @@ async function main(): Promise<void> {
         panelFor(entry),
         queue !== undefined,
       );
+      findOnArrival();
       // A Hosted Game's host, or a Team Arena's leader, sets its lobby's
       // size with the sidebar's (#2104, #2107).
       if (entry === "hosted-game" || entry === "team-arena") {
@@ -2935,6 +2964,7 @@ async function main(): Promise<void> {
       drawnParty = party;
       redrawModeRail(screenRoot, drawnEntry, switchTo);
     }
+    findOnArrival();
   };
 
   /**
@@ -3272,7 +3302,12 @@ async function main(): Promise<void> {
     // A lobby this tab has left says nothing more to it; a party lobby
     // out of sight while its match is up still queues (#1766).
     joined.onChange(() => {
-      const inMatch = joined.getSnapshot().phase === "in-match";
+      const { phase } = joined.getSnapshot();
+      // Queued or playing: the next arrival in `waiting` opens the vote again (#4812).
+      if ((phase === "queued" || phase === "in-match") && foundOnArrival?.lobby === joined) {
+        foundOnArrival = undefined;
+      }
+      const inMatch = phase === "in-match";
       if (joinedInMatch && !inMatch) {
         matchOverAt = { lobby: joined, at: Date.now() };
       }
@@ -3690,9 +3725,13 @@ async function main(): Promise<void> {
 
   /** `ending`'s countdown is over (#1997): out of the match, and a winning host queues again. */
   const endTeamMatch = async (ending: NonNullable<typeof teamEnd>): Promise<void> => {
+    const { party } = ending;
+    // Its own `find-match` below, not the vote's on arrival (#4812).
+    if (ending.action === "requeue" && party?.getSnapshot().isHost === true) {
+      foundOnArrival = { lobby: party, mode: party.getSnapshot().mode };
+    }
     await exitMatch();
     // As its host pressing Find a match: its members follow the lobby.
-    const { party } = ending;
     if (
       ending.action === "requeue" &&
       party !== undefined &&

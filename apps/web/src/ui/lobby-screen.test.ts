@@ -1,8 +1,4 @@
-import {
-  WARMUP_AFTER_MS,
-  type LobbyPlayerSnapshot,
-  type LobbySnapshot,
-} from "@vibewars/game-session";
+import { type LobbyPlayerSnapshot, type LobbySnapshot } from "@vibewars/game-session";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { t } from "../i18n/index.js";
@@ -12,7 +8,6 @@ import {
   lobbyControls,
   lobbyPanel,
   mapLabel,
-  matchmakingButtons,
   teamColumn,
   waitingFor,
   waitingLine,
@@ -513,42 +508,6 @@ describe("teamColumn: names only (#2029)", () => {
   });
 });
 
-describe("matchmakingButtons (#1766)", () => {
-  const pressed: string[] = [];
-  const matchmaking = (queuedMs: number | null) => ({
-    queuedMs,
-    onFindMatch: () => pressed.push("find"),
-  });
-  const buttons = (queuedMs: number | null, phase: LobbySnapshot["phase"] = "waiting") => {
-    const shown = matchmakingButtons(matchmaking(queuedMs), lobbyControls(snapshot(phase)));
-    return { queueAction: shown.queueAction as unknown as FakeElement | undefined };
-  };
-
-  beforeEach(() => {
-    pressed.length = 0;
-    vi.stubGlobal("document", { createElement: () => new FakeElement() });
-  });
-
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
-
-  it("offers Find a match as the queue action until queued, and only while the lobby waits (#2980)", () => {
-    const waiting = buttons(null);
-    expect(waiting.queueAction?.textContent).toBe("Find a match");
-    expect(waiting.queueAction?.disabled).toBe(false);
-    expect(buttons(null, "team-lobby").queueAction?.disabled).toBe(true);
-    waiting.queueAction?.click();
-    expect(pressed).toEqual(["find"]);
-  });
-
-  it("offers nothing once queued: the queue's flyout holds Leave and Play against bots (#2980, #3547)", () => {
-    for (const queuedMs of [0, 10_000, 3_600_000]) {
-      expect(buttons(queuedMs)).toEqual({ queueAction: undefined });
-    }
-  });
-});
-
 describe("lobbyPanel: the map (#1994)", () => {
   const callbacks = {
     onSelectMap: () => undefined,
@@ -625,6 +584,23 @@ describe("lobbyPanel: the map (#1994)", () => {
       "primary",
     ]);
     expect(actions[1]?.textContent).toBe(t("lobby.startMatch"));
+  });
+
+  it("gives a team mode's host and guest no Find a match, Ready or Start: the party queues by itself (#4812)", () => {
+    for (const mode of ["team-arena", "heroes-ascent", "gvg"] as const) {
+      for (const selfSessionId of ["host", "guest"]) {
+        const shown = {
+          ...snapshot("waiting"),
+          mode,
+          selfSessionId,
+          isHost: selfSessionId === "host",
+        };
+        const panel = lobbyPanel(shown, callbacks, undefined, maps, true);
+        expect(panel.actions).toEqual([]);
+        expect(Object.keys(panel)).toEqual(["actions", "body"]);
+        expect((panel.body as unknown as FakeElement).all("lobby-waiting")).toEqual([]);
+      }
+    }
   });
 
   it("lists only the maps made for a Hosted Game's team size (#2104)", () => {
@@ -748,10 +724,7 @@ describe("lobbyPanel: no warmup countdown under the title (#4425)", () => {
   it("shows a queued team lobby no countdown before the warmup: the top bar's spinner says it", () => {
     for (const mode of ["team-arena", "gvg"] as const) {
       const shown = { ...snapshot("waiting"), mode, selfSessionId: "guest" };
-      const { body } = lobbyPanel(shown, callbacks, undefined, [], {
-        queuedMs: WARMUP_AFTER_MS - 9_000,
-        onFindMatch: () => undefined,
-      });
+      const { body } = lobbyPanel(shown, callbacks, undefined, [], true);
       const panel = body as unknown as FakeElement;
       expect(panel.all("lobby-warmup")).toEqual([]);
       expect(panel.all("lobby-warmup-count")).toEqual([]);

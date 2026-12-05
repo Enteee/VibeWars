@@ -841,7 +841,6 @@ export default {
   "lobby.findMatch": "Buscar partida",
   "lobby.host": "(anfitrión)",
   "lobby.hostHandedOver": "{name} se ha ido. {successor} es ahora el anfitrión.",
-  "lobby.hostStartsMatchmaking": "El anfitrión inicia la búsqueda",
   "lobby.joinTeam": "Unirse",
   "lobby.joinTeamLabel": "Unirse al equipo {team}",
   "lobby.leaveTeam": "Salir",

@@ -757,7 +757,6 @@ export default {
   "lobby.findMatch": "マッチを探す",
   "lobby.host": "(ホスト)",
   "lobby.hostHandedOver": "{name}が退出しました。{successor}が新しいホストです。",
-  "lobby.hostStartsMatchmaking": "ホストがマッチングを開始します",
   "lobby.joinTeam": "参加",
   "lobby.joinTeamLabel": "チーム{team}に参加",
   "lobby.leaveTeam": "離脱",

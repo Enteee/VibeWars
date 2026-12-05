@@ -802,7 +802,6 @@ export default {
   "lobby.findMatch": "Meccskeresés",
   "lobby.host": "(házigazda)",
   "lobby.hostHandedOver": "{name} kilépett. Mostantól {successor} a házigazda.",
-  "lobby.hostStartsMatchmaking": "A házigazda indítja a meccskeresést",
   "lobby.joinTeam": "Belép",
   "lobby.joinTeamLabel": "Belépés a csapatba: {team}",
   "lobby.leaveTeam": "Kilép",

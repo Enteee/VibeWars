@@ -752,7 +752,6 @@ export default {
   "lobby.findMatch": "매치 찾기",
   "lobby.host": "(호스트)",
   "lobby.hostHandedOver": "{name} 님이 나갔어요. 이제 {successor} 님이 호스트예요.",
-  "lobby.hostStartsMatchmaking": "호스트가 매치메이킹을 시작해요",
   "lobby.joinTeam": "참가",
   "lobby.joinTeamLabel": "{team} 팀 참가",
   "lobby.leaveTeam": "나가기",

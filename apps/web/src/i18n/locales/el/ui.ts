@@ -809,7 +809,6 @@ export default {
   "lobby.findMatch": "Βρες αγώνα",
   "lobby.host": "(οικοδεσπότης)",
   "lobby.hostHandedOver": "Ο/Η {name} έφυγε. Οικοδεσπότης είναι πλέον ο/η {successor}.",
-  "lobby.hostStartsMatchmaking": "Ο οικοδεσπότης ξεκινά την αναζήτηση",
   "lobby.joinTeam": "Είσοδος",
   "lobby.joinTeamLabel": "Είσοδος στην ομάδα {team}",
   "lobby.leaveTeam": "Έξοδος",

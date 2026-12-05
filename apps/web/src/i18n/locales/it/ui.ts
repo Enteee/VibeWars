@@ -844,7 +844,6 @@ export default {
   "lobby.findMatch": "Trova partita",
   "lobby.host": "(host)",
   "lobby.hostHandedOver": "{name} è uscito. Ora l'host è {successor}.",
-  "lobby.hostStartsMatchmaking": "L'host avvia il matchmaking",
   "lobby.joinTeam": "Entra",
   "lobby.joinTeamLabel": "Entra nella squadra {team}",
   "lobby.leaveTeam": "Esci",
