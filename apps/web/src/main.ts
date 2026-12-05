@@ -46,6 +46,7 @@ import {
   PARTY_ANSWER_MS,
   QUEUED_RESULT_SECONDS,
   STAY_TOGETHER_GRACE_SECONDS,
+  AUTO_REQUEUE_SECONDS,
   STAY_TOGETHER_SECONDS,
   TEAM_RESULT_SECONDS,
   watchHostMove,
@@ -154,7 +155,7 @@ import {
   teamEndLine,
   warmupEndLine,
   type QueueScreen,
-  type StayOffer,
+  type NextMatch,
   type TeamEndAction,
 } from "./ui/queue-screen.js";
 import {
@@ -816,9 +817,10 @@ async function main(): Promise<void> {
   /** The ended view's charts (#3564), while it is up. */
   let endedChart: WireMatchChart | undefined;
   /**
-   * *Stay together* after a queued win (#882), while it is offered: the
-   * lobby the vote goes through, the hosted lobby when this tab hosts it,
-   * and the member key once pressed, on the board it was made on.
+   * *Stay together* after a queued win (#882), pressed for this player the
+   * moment the ended view shows (#4752): the lobby the vote goes through,
+   * the hosted lobby when this tab hosts it, and the member key, on the
+   * board it was made on.
    */
   let stay:
     | {
@@ -827,16 +829,16 @@ async function main(): Promise<void> {
         /** By `Date.now`. */
         readonly endsAt: number;
         /**
-         * Pressed, when to give up on the host's answer, by `Date.now`:
-         * the host's vote window, or later once this player signed a
-         * proposal (#1078).
+         * When to give up on the host's answer, by `Date.now`: the host's
+         * vote window, or later once this player signed a proposal (#1078).
          */
         answerBy: number;
         readonly timer: number;
-        pressed: ReturnType<typeof openPartyBoard> | undefined;
-        hostLeft: boolean;
+        readonly pressed: ReturnType<typeof openPartyBoard>;
       }
     | undefined;
+  /** A win with no whole team to stay with (#4752), counting down to queueing again alone. */
+  let requeueAlone: { readonly endsAt: number; readonly timer: number } | undefined;
 
   const clearQueuedEnd = (): void => {
     if (queuedEnd !== undefined) {
@@ -860,11 +862,11 @@ async function main(): Promise<void> {
   };
 
   /**
-   * Stop offering *Stay together*. `keep` is the board a party formed on,
-   * which goes on to its queue; otherwise a pressed key's board closes.
-   * Not pressed, this player says no first. A remote lobby is left; this
-   * tab's own stays up until its vote is over, unless this player's yes
-   * is in it, which must not form a party without them.
+   * Stop staying together. `keep` is the board a party formed on, which
+   * goes on to its queue; otherwise the key's board closes. A remote lobby
+   * is left; this tab's own stays up for a party formed on it, else it
+   * closes too, as this player's yes is in its vote, which must not form a
+   * party without them.
    */
   const closeStay = (keep?: NostrQueue): void => {
     const ending = stay;
@@ -873,17 +875,21 @@ async function main(): Promise<void> {
     }
     stay = undefined;
     clearInterval(ending.timer);
-    if (ending.pressed === undefined && !ending.hostLeft) {
-      ending.lobby.stayTogether(null);
-    }
-    if (ending.pressed !== undefined && ending.pressed.board !== keep) {
+    if (ending.pressed.board !== keep) {
       ending.pressed.board.close();
     }
     if (ending.hosted === undefined) {
       void ending.lobby.disconnect();
-    } else if (ending.pressed !== undefined && keep === undefined) {
+    } else if (keep === undefined) {
       void ending.lobby.disconnect();
       void ending.hosted.close();
+    }
+  };
+
+  const clearRequeueAlone = (): void => {
+    if (requeueAlone !== undefined) {
+      clearInterval(requeueAlone.timer);
+      requeueAlone = undefined;
     }
   };
 
@@ -891,6 +897,7 @@ async function main(): Promise<void> {
   const dropQueue = (): void => {
     clearQueuedEnd();
     closeStay();
+    clearRequeueAlone();
     endedOutcome = undefined;
     endedSummary = undefined;
     endedChart = undefined;
@@ -2286,8 +2293,8 @@ async function main(): Promise<void> {
         onQueueAgain: () => {
           requeue(mode, name);
         },
-        onStayTogether: () => {
-          pressStay();
+        onStop: () => {
+          stopNextMatch();
         },
       },
     );
@@ -2321,32 +2328,28 @@ async function main(): Promise<void> {
     });
   };
 
-  /** *Stay together*'s state for the ended view, if it is offered. */
-  const stayOffer = (): StayOffer | undefined => {
-    if (stay === undefined) {
+  /** The next match a win goes on to by itself, for the ended view (#4752), if any. */
+  const nextMatch = (): NextMatch | undefined => {
+    const counting = stay ?? requeueAlone;
+    if (counting === undefined) {
       return undefined;
     }
-    if (stay.hostLeft) {
-      return { kind: "host-left" };
-    }
-    const secondsLeft = Math.max(0, Math.ceil((stay.endsAt - Date.now()) / 1000));
-    return stay.pressed === undefined
-      ? { kind: "offer", secondsLeft }
-      : { kind: "waiting", secondsLeft };
+    const secondsLeft = Math.max(0, Math.ceil((counting.endsAt - Date.now()) / 1000));
+    return { kind: stay === undefined ? "alone" : "together", secondsLeft };
   };
 
   const showEnded = (): void => {
     if (queue === undefined || endedOutcome === undefined) {
       return;
     }
-    const offer = stayOffer();
+    const next = nextMatch();
     queue.screen?.show({
       kind: "ended",
       outcome: endedOutcome,
       streak: queueStreak,
       summary: endedSummary,
       chart: endedChart,
-      ...(offer === undefined ? {} : { stay: offer }),
+      ...(next === undefined ? {} : { next }),
     });
   };
 
@@ -2359,45 +2362,58 @@ async function main(): Promise<void> {
     requeue(mode, name, { note: t("session.teamSplit") });
   };
 
-  const pressStay = (): void => {
-    if (stay === undefined || stay.pressed !== undefined || stay.hostLeft) {
-      return;
-    }
-    stay.pressed = openPartyBoard();
-    stay.lobby.stayTogether(stay.pressed.key);
+  /**
+   * *Leave team* or *Stop* (#4752): this player goes on to no next match by
+   * itself, and has the ended view's buttons back. Leaving, it leaves the
+   * vote's lobby, so the rest of the team queues alone.
+   */
+  const stopNextMatch = (): void => {
+    closeStay();
+    clearRequeueAlone();
     showEnded();
   };
 
-  /**
-   * Offer *Stay together* through `through`, the finished match's lobby,
-   * to this winner of a whole team (#882); `hosted` when this tab hosts it.
-   */
-  const offerStay = (through: LobbyConnection, hosted: HostedLobby | undefined): void => {
+  /** A win with no whole team (#4752): queue again alone in `AUTO_REQUEUE_SECONDS`, unless stopped. */
+  const startRequeueAlone = (): void => {
+    const endsAt = Date.now() + AUTO_REQUEUE_SECONDS * 1000;
     const timer = window.setInterval(() => {
-      if (
-        stay === undefined ||
-        Date.now() < (stay.pressed === undefined ? stay.endsAt : stay.answerBy)
-      ) {
+      if (Date.now() < endsAt) {
         showEnded();
         return;
       }
-      if (stay.pressed !== undefined) {
-        // No answer in time: the host's vote window, and its consent window
-        // after a proposal, both end before this, so it is gone.
-        splitUp();
+      clearRequeueAlone();
+      if (queue !== undefined) {
+        const { mode, name } = queue;
+        requeue(mode, name);
+      }
+    }, 250);
+    requeueAlone = { endsAt, timer };
+  };
+
+  /**
+   * Stay together through `through`, the finished match's lobby, as this
+   * winner of a whole team (#882), pressed at once (#4752); `hosted` when
+   * this tab hosts it.
+   */
+  const offerStay = (through: LobbyConnection, hosted: HostedLobby | undefined): void => {
+    const timer = window.setInterval(() => {
+      if (stay === undefined || Date.now() < stay.answerBy) {
+        showEnded();
         return;
       }
-      closeStay();
-      showEnded();
+      // No answer in time: the host's vote window, and its consent window
+      // after a proposal, both end before this, so it is gone.
+      splitUp();
     }, 250);
+    const pressed = openPartyBoard();
+    through.stayTogether(pressed.key);
     stay = {
       lobby: through,
       hosted,
       endsAt: Date.now() + STAY_TOGETHER_SECONDS * 1000,
       answerBy: Date.now() + (STAY_TOGETHER_SECONDS + STAY_TOGETHER_GRACE_SECONDS) * 1000,
       timer,
-      pressed: undefined,
-      hostLeft: false,
+      pressed,
     };
     const offered = stay;
     through.onPartyProposal(() => {
@@ -2406,7 +2422,7 @@ async function main(): Promise<void> {
       }
     });
     through.onParty((formed) => {
-      if (stay !== offered || offered.pressed === undefined || queue === undefined) {
+      if (stay !== offered || queue === undefined) {
         return;
       }
       if (formed === null) {
@@ -2420,16 +2436,10 @@ async function main(): Promise<void> {
       requeue(mode, name, { party: { party: { members, key, groupId, consents, claims }, board } });
     });
     through.onClosed(() => {
-      if (stay !== offered) {
-        return;
-      }
-      if (offered.pressed !== undefined) {
+      // The host went: no party to form, so this winner queues alone.
+      if (stay === offered) {
         splitUp();
-        return;
       }
-      offered.hostLeft = true;
-      clearInterval(offered.timer);
-      showEnded();
     });
   };
 
@@ -3346,6 +3356,8 @@ async function main(): Promise<void> {
     idleScreen = true;
     if (offered && leavingLobby !== undefined) {
       offerStay(leavingLobby, ending);
+    } else if (won) {
+      startRequeueAlone();
     }
     showEnded();
   };

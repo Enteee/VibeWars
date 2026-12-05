@@ -86,8 +86,7 @@ traže i **Napusti red**. Kad se meč pronađe, odvede te na njegov
 zaslon sučeljavanja s bilo kojeg mjesta. Zatvaranje kartice dok
 čekaš odmah te izbacuje iz reda.
 
-Kad meč završi, možeš **Opet u red** ili **Ostanite zajedno** s
-timom s kojim si upravo igrao.
+Kad pobijediš, sljedeći meč dolazi sam. Pobjednički tim ostaje zajedno i ponovno ide u red kao jedan, osim ako pritisneš **Napusti tim**; pobjednik bez cijelog tima nakon 10 sekundi ponovno ide u red sam, osim ako pritisneš **Zaustavi**. Nakon poraza ili neriješenog možeš **Opet u red**.
 
 Svaki meč završava svojim rezultatima, iz reda, s domaćinom ili u sobi,
 a uz njih dva grafikona pričaju tijek meča kroz vrijeme; zaslon reda ih

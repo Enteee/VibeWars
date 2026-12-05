@@ -84,8 +84,7 @@ bên trái **Hỗ trợ** trên thanh trên cùng cho biết bạn đang xếp h
 Khi tìm thấy trận, bạn được đưa tới màn hình đối đầu của trận đó từ bất cứ
 đâu. Đóng tab trong lúc chờ sẽ đưa bạn ra khỏi hàng chờ ngay lập tức.
 
-Khi trận kết thúc, bạn có thể **Xếp lại**, hoặc **Ở cùng nhau** với đội bạn
-vừa chơi cùng.
+Khi bạn thắng, trận tiếp theo tự đến. Đội thắng ở cùng nhau và xếp hàng lại như một đội, trừ khi bạn nhấn **Rời đội**; người thắng không có đủ đội sẽ tự xếp hàng lại một mình sau 10 giây, trừ khi bạn nhấn **Dừng**. Sau khi thua hoặc hòa, bạn có thể **Xếp lại**.
 
 Mọi trận đấu đều kết thúc ở điểm số, dù từ hàng chờ, tự tạo hay trong sảnh,
 và bên cạnh đó hai biểu đồ kể lại trận đấu theo thời gian; màn hình hàng chờ

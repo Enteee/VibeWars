@@ -1200,8 +1200,10 @@ export default {
   "queue.rankedPublished": "نُشرت النتيجة المصنّفة.",
   "queue.searchingCount": "{searching} يبحثون · المطلوب {needed}",
   "queue.startingIn": "تبدأ بعد {seconds}",
-  "queue.stayTogether": "ابقوا معًا",
-  "queue.stayTogetherCountdown": "ابقوا معًا ({seconds})",
+  "queue.stayingTogether": "البقاء معًا — المباراة التالية بعد {seconds} ث",
+  "queue.requeueIn": "الانضمام إلى الطابور مجددًا بعد {seconds} ث",
+  "queue.leaveTeam": "مغادرة الفريق",
+  "queue.stopRequeue": "إيقاف",
   "queue.streak": {
     zero: "{count} فوز متتالٍ في هذه الزيارة (ليس تصنيفًا)",
     one: "{count} فوز متتالٍ في هذه الزيارة (ليس تصنيفًا)",
@@ -1227,7 +1229,6 @@ export default {
   "queue.vaultOpensIn": "تُفتح القاعة بعد {time}",
   "queue.versus": "ضد",
   "queue.waitingForEveryone": "بانتظار وصول الجميع",
-  "queue.waitingForTeam": "بانتظار فريقك ({seconds})",
   "queue.yourTeam": "فريقك",
 
   "rail.characters": "منشئ الشخصيات",

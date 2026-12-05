@@ -1147,8 +1147,10 @@ export default {
   "queue.rankedPublished": "Hodnocený výsledek zveřejněn.",
   "queue.searchingCount": "hledá: {searching} · potřeba: {needed}",
   "queue.startingIn": "Začíná za {seconds}",
-  "queue.stayTogether": "Zůstat spolu",
-  "queue.stayTogetherCountdown": "Zůstat spolu ({seconds})",
+  "queue.stayingTogether": "Zůstáváte spolu — další zápas za {seconds} s",
+  "queue.requeueIn": "Znovu do fronty za {seconds} s",
+  "queue.leaveTeam": "Opustit tým",
+  "queue.stopRequeue": "Zastavit",
   "queue.streak": {
     one: "{count} výhra v řadě při této návštěvě (není to hodnocení)",
     few: "{count} výhry v řadě při této návštěvě (není to hodnocení)",
@@ -1170,7 +1172,6 @@ export default {
   "queue.vaultOpensIn": "Síň se otevře za {time}",
   "queue.versus": "vs",
   "queue.waitingForEveryone": "Čeká se, až dorazí všichni",
-  "queue.waitingForTeam": "Čeká se na tvůj tým ({seconds})",
   "queue.yourTeam": "Tvůj tým",
 
   "rail.characters": "Tvůrce postav",

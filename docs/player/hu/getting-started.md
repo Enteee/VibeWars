@@ -93,9 +93,7 @@ gombért. Amikor meccs akad, bárhol is vagy, a versus képernyőjére
 kerülsz. Ha várakozás közben bezárod a lapot, azonnal kikerülsz a
 sorból.
 
-Amikor a meccs véget ér, választhatod az **Újra sorba** lehetőséget,
-vagy azt, hogy **Együtt maradunk** azzal a csapattal, amellyel épp
-játszottál.
+Ha nyersz, a következő meccs magától jön. A győztes csapat együtt marad, és egyként áll újra sorba, hacsak nem nyomod meg a **Kilépés a csapatból** gombot; a teljes csapat nélküli győztes 10 másodperc múlva egyedül áll újra sorba, hacsak nem nyomod meg a **Leállítás** gombot. Vereség vagy döntetlen után választhatod az **Újra sorba** lehetőséget.
 
 Minden meccs az eredményeivel ér véget, legyen sorból, indított vagy
 lobbiban, és mellettük két diagram meséli el a meccs menetét; a sor képernyője

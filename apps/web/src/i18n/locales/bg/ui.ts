@@ -1065,8 +1065,10 @@ export default {
   "queue.rankedPublished": "Класираният резултат е публикуван.",
   "queue.searchingCount": "{searching} търсят · нужни {needed}",
   "queue.startingIn": "Започва след {seconds}",
-  "queue.stayTogether": "Останете заедно",
-  "queue.stayTogetherCountdown": "Останете заедно ({seconds})",
+  "queue.stayingTogether": "Оставате заедно — следващ мач след {seconds} с",
+  "queue.requeueIn": "Отново на опашка след {seconds} с",
+  "queue.leaveTeam": "Напусни отбора",
+  "queue.stopRequeue": "Спри",
   "queue.streak": {
     one: "{count} поредна победа при това посещение (не е рейтинг)",
     other: "{count} поредни победи при това посещение (не е рейтинг)",
@@ -1081,7 +1083,6 @@ export default {
   "queue.vaultOpensIn": "Залата отваря след {time}",
   "queue.versus": "срещу",
   "queue.waitingForEveryone": "Чакаме всички да пристигнат",
-  "queue.waitingForTeam": "Чакаме отбора ти ({seconds})",
   "queue.yourTeam": "Твоят отбор",
 
   "rail.characters": "Редактор на герои",

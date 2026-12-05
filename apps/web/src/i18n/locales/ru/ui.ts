@@ -1149,8 +1149,10 @@ export default {
   "queue.rankedPublished": "Рейтинговый результат опубликован.",
   "queue.searchingCount": "В поиске: {searching} · нужно: {needed}",
   "queue.startingIn": "Старт через {seconds}",
-  "queue.stayTogether": "Остаться вместе",
-  "queue.stayTogetherCountdown": "Остаться вместе ({seconds})",
+  "queue.stayingTogether": "Остаётесь вместе — следующий матч через {seconds} с",
+  "queue.requeueIn": "Снова в очередь через {seconds} с",
+  "queue.leaveTeam": "Покинуть команду",
+  "queue.stopRequeue": "Остановить",
   "queue.streak": {
     one: "{count} победа подряд за этот визит (не рейтинг)",
     few: "{count} победы подряд за этот визит (не рейтинг)",
@@ -1172,7 +1174,6 @@ export default {
   "queue.vaultOpensIn": "Зал откроется через {time}",
   "queue.versus": "vs",
   "queue.waitingForEveryone": "Ждём, пока все подключатся",
-  "queue.waitingForTeam": "Ждём команду ({seconds})",
   "queue.yourTeam": "Твоя команда",
 
   "rail.characters": "Конструктор персонажа",

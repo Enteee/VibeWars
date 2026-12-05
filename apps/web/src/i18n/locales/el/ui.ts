@@ -1075,8 +1075,10 @@ export default {
   "queue.rankedPublished": "Το βαθμολογημένο αποτέλεσμα δημοσιεύτηκε.",
   "queue.searchingCount": "{searching} ψάχνουν · χρειάζονται {needed}",
   "queue.startingIn": "Έναρξη σε {seconds}",
-  "queue.stayTogether": "Μείνετε μαζί",
-  "queue.stayTogetherCountdown": "Μείνετε μαζί ({seconds})",
+  "queue.stayingTogether": "Μένετε μαζί — επόμενος αγώνας σε {seconds} δ",
+  "queue.requeueIn": "Ξανά στην ουρά σε {seconds} δ",
+  "queue.leaveTeam": "Αποχώρηση από την ομάδα",
+  "queue.stopRequeue": "Διακοπή",
   "queue.streak": {
     one: "{count} νίκη στη σειρά σε αυτή την επίσκεψη (δεν είναι βαθμολογία)",
     other: "{count} νίκες στη σειρά σε αυτή την επίσκεψη (δεν είναι βαθμολογία)",
@@ -1091,7 +1093,6 @@ export default {
   "queue.vaultOpensIn": "Η Αίθουσα ανοίγει σε {time}",
   "queue.versus": "κατά",
   "queue.waitingForEveryone": "Αναμονή για όλους",
-  "queue.waitingForTeam": "Αναμονή για την ομάδα σου ({seconds})",
   "queue.yourTeam": "Η ομάδα σου",
 
   "rail.characters": "Δημιουργία χαρακτήρα",

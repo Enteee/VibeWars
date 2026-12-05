@@ -89,8 +89,7 @@ jonon, odotusajan, montako hakee ja **Poistu jonosta**. Kun ottelu
 löytyy, sinut viedään sen vastakkainasettelunäkymään, missä ikinä
 oletkin. Välilehden sulkeminen odottaessa poistaa sinut jonosta heti.
 
-Kun ottelu päättyy, voit valita **Jonota uudelleen** tai **Pysykää yhdessä**
-juuri kanssasi pelanneen tiimin kanssa.
+Kun voitat, seuraava ottelu tulee itsestään. Voittanut joukkue pysyy yhdessä ja jonottaa uudelleen yhtenä, ellet paina **Poistu joukkueesta**; voittaja ilman koko joukkuetta jonottaa uudelleen yksin 10 sekunnin päästä, ellet paina **Pysäytä**. Häviön tai tasapelin jälkeen voit valita **Jonota uudelleen**.
 
 Jokainen ottelu päättyy pisteisiinsä, jonosta, isännöitynä tai aulassa, ja
 niiden vieressä kaksi kaaviota kertoo ottelun kulun ajan mittaan; jononäkymä

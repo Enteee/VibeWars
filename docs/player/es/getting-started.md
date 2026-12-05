@@ -89,8 +89,7 @@ se encuentra una partida, se te lleva a su pantalla de enfrentamiento estés
 donde estés. Si cierras la pestaña mientras esperas, sales de la cola al
 instante.
 
-Cuando termina la partida puedes pulsar **Otra vez** o **Seguir juntos** con
-el equipo con el que acabas de jugar.
+Cuando ganas, la siguiente partida llega sola. Un equipo ganador sigue junto y vuelve a la cola como uno, salvo que pulses **Dejar el equipo**; un ganador sin el equipo completo vuelve a la cola solo a los 10 segundos, salvo que pulses **Detener**. Tras una derrota o un empate puedes pulsar **Otra vez**.
 
 Toda partida termina en sus puntuaciones, en cola, alojada o en una sala, y
 junto a ellas dos gráficos cuentan la partida a lo largo del tiempo; la

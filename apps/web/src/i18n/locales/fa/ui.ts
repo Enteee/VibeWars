@@ -1062,8 +1062,10 @@ export default {
   "queue.rankedPublished": "نتیجه رتبه‌بندی منتشر شد.",
   "queue.searchingCount": "{searching} در جستجو · {needed} لازم",
   "queue.startingIn": "شروع تا {seconds}",
-  "queue.stayTogether": "باهم بمانید",
-  "queue.stayTogetherCountdown": "باهم بمانید ({seconds})",
+  "queue.stayingTogether": "باهم می‌مانید — مسابقهٔ بعد تا {seconds} ثانیه دیگر",
+  "queue.requeueIn": "دوباره در صف تا {seconds} ثانیه دیگر",
+  "queue.leaveTeam": "ترک تیم",
+  "queue.stopRequeue": "توقف",
   "queue.streak": {
     one: "{count} برد پیاپی در این حضور (رتبه‌بندی نیست)",
     other: "{count} برد پیاپی در این حضور (رتبه‌بندی نیست)",
@@ -1078,7 +1080,6 @@ export default {
   "queue.vaultOpensIn": "تالار تا {time} دیگر باز می‌شود",
   "queue.versus": "مقابل",
   "queue.waitingForEveryone": "در انتظار رسیدن همه",
-  "queue.waitingForTeam": "در انتظار تیمت ({seconds})",
   "queue.yourTeam": "تیم تو",
 
   "rail.characters": "شخصیت‌ساز",

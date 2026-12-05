@@ -1060,8 +1060,10 @@ export default {
   "queue.rankedPublished": "Rangeret resultat offentliggjort.",
   "queue.searchingCount": "{searching} søger · {needed} mangler",
   "queue.startingIn": "Starter om {seconds}",
-  "queue.stayTogether": "Bliv sammen",
-  "queue.stayTogetherCountdown": "Bliv sammen ({seconds})",
+  "queue.stayingTogether": "I bliver sammen — næste kamp om {seconds} s",
+  "queue.requeueIn": "I kø igen om {seconds} s",
+  "queue.leaveTeam": "Forlad holdet",
+  "queue.stopRequeue": "Stop",
   "queue.streak": {
     one: "{count} sejr i træk dette besøg (ikke en rating)",
     other: "{count} sejre i træk dette besøg (ikke en rating)",
@@ -1076,7 +1078,6 @@ export default {
   "queue.vaultOpensIn": "Hallen åbner om {time}",
   "queue.versus": "vs",
   "queue.waitingForEveryone": "Venter på, at alle ankommer",
-  "queue.waitingForTeam": "Venter på dit hold ({seconds})",
   "queue.yourTeam": "Dit hold",
 
   "rail.characters": "Figureditor",

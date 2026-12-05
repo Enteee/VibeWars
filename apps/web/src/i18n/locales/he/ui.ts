@@ -1117,8 +1117,10 @@ export default {
   "queue.rankedPublished": "התוצאה המדורגת פורסמה.",
   "queue.searchingCount": "{searching} מחפשים · חסרים {needed}",
   "queue.startingIn": "מתחיל בעוד {seconds}",
-  "queue.stayTogether": "הישארו יחד",
-  "queue.stayTogetherCountdown": "הישארו יחד ({seconds})",
+  "queue.stayingTogether": "נשארים יחד — המשחק הבא בעוד {seconds} שנ׳",
+  "queue.requeueIn": "חזרה לתור בעוד {seconds} שנ׳",
+  "queue.leaveTeam": "עזוב את הקבוצה",
+  "queue.stopRequeue": "עצור",
   "queue.streak": {
     one: "ניצחון {count} ברצף בביקור הזה (לא דירוג)",
     two: "{count} ניצחונות ברצף בביקור הזה (לא דירוג)",
@@ -1138,7 +1140,6 @@ export default {
   "queue.vaultOpensIn": "ההיכל נפתח בעוד {time}",
   "queue.versus": "מול",
   "queue.waitingForEveryone": "ממתין שכולם יגיעו",
-  "queue.waitingForTeam": "ממתין לקבוצה שלך ({seconds})",
   "queue.yourTeam": "הקבוצה שלך",
 
   "rail.characters": "בונה הדמויות",

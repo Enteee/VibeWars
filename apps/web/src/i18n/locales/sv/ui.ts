@@ -1060,8 +1060,10 @@ export default {
   "queue.rankedPublished": "Rankat resultat publicerat.",
   "queue.searchingCount": "{searching} söker · {needed} behövs",
   "queue.startingIn": "Startar om {seconds}",
-  "queue.stayTogether": "Håll ihop",
-  "queue.stayTogetherCountdown": "Håll ihop ({seconds})",
+  "queue.stayingTogether": "Ni håller ihop — nästa match om {seconds} s",
+  "queue.requeueIn": "I kö igen om {seconds} s",
+  "queue.leaveTeam": "Lämna laget",
+  "queue.stopRequeue": "Stoppa",
   "queue.streak": {
     one: "{count} vinst i rad det här besöket (ingen ranking)",
     other: "{count} vinster i rad det här besöket (ingen ranking)",
@@ -1076,7 +1078,6 @@ export default {
   "queue.vaultOpensIn": "Salen öppnar om {time}",
   "queue.versus": "mot",
   "queue.waitingForEveryone": "Väntar på att alla ska komma",
-  "queue.waitingForTeam": "Väntar på ditt lag ({seconds})",
   "queue.yourTeam": "Ditt lag",
 
   "rail.characters": "Karaktärsbyggare",

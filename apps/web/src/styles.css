@@ -9394,6 +9394,15 @@ button.skill-group-header > .skill-group-rank {
   color: var(--accent);
 }
 
+/* Under a win's outcome (#4752): the next match it goes on to by itself, and when. */
+.queue-next {
+  font-size: 1.05rem;
+}
+
+.queue-next[hidden] {
+  display: none;
+}
+
 /* Under the outcome of a ranked match (#3680): its result is out, the rating to follow. */
 .queue-ranked {
   color: var(--ink-dim);

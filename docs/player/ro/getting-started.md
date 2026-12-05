@@ -86,8 +86,7 @@ caută și **Ieși din coadă**. Când se găsește un meci, ești dus la ecranu
 confruntare de oriunde te-ai afla. Dacă închizi fila cât aștepți, ieși imediat
 din coadă.
 
-Când se termină meciul, poți alege **Din nou în coadă** sau **Rămâneți împreună**
-cu echipa cu care tocmai ai jucat.
+Când câștigi, următorul meci vine singur. O echipă câștigătoare rămâne împreună și intră din nou la coadă ca una, dacă nu apeși **Părăsește echipa**; un câștigător fără echipa întreagă intră din nou la coadă singur după 10 secunde, dacă nu apeși **Oprește**. După o înfrângere sau o remiză poți alege **Din nou în coadă**.
 
 Fiecare meci se încheie pe scorurile lui, de la coadă, găzduit sau într-un
 lobby, iar lângă ele două grafice spun povestea meciului în timp; ecranul

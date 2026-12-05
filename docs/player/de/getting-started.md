@@ -86,8 +86,7 @@ Wartezeit, wie viele suchen und **Abmelden**. Wird ein Match gefunden, kommst du
 überall auf seinen Versus-Bildschirm. Schließt du den Tab, während du wartest, bist du
 sofort aus der Warteschlange.
 
-Wenn das Match endet, kannst du **Nochmal** wählen oder mit dem Team von eben
-**Zusammenbleiben**.
+Wenn du gewinnst, kommt das nächste Match von selbst. Ein siegreiches Team bleibt zusammen und reiht sich gemeinsam wieder ein, außer du drückst **Team verlassen**; ein Sieger ohne ganzes Team reiht sich nach 10 Sekunden allein wieder ein, außer du drückst **Anhalten**. Nach einer Niederlage oder einem Unentschieden kannst du **Nochmal** wählen.
 
 Jedes Match endet auf seinen Punkten, ob aus der Warteschlange, gehostet oder
 in einer Lobby, und neben ihnen erzählen zwei Diagramme das Match im

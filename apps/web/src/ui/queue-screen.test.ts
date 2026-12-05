@@ -13,9 +13,9 @@ import {
   nextHallHold,
   nextAscentRound,
   nextAscentWins,
+  nextMatchLine,
   nextStreak,
   queueTitle,
-  stayButton,
   streakLine,
   requeuedSince,
   teamEndAction,
@@ -23,6 +23,7 @@ import {
   warmupEndLine,
   stoppedEndLine,
   mountQueueScreen,
+  type NextMatch,
   type QueueView,
   renderVersusSplash,
   versusTeams,
@@ -109,20 +110,23 @@ describe("the queue screen's words (#880)", () => {
   });
 });
 
-describe("stayButton (#882)", () => {
-  it("offers Stay together with its countdown, waits once pressed, and is off when the host left", () => {
-    expect(stayButton({ kind: "offer", secondsLeft: 12 })).toEqual({
-      label: "Stay together (12)",
-      enabled: true,
-    });
-    expect(stayButton({ kind: "waiting", secondsLeft: 9 })).toEqual({
-      label: "Waiting for your team (9)",
-      enabled: false,
-    });
-    expect(stayButton({ kind: "host-left" })).toEqual({
-      label: t("queue.hostLeft"),
-      enabled: false,
-    });
+describe("nextMatchLine (#4752)", () => {
+  it("counts down staying together, with Leave team", () => {
+    for (const seconds of [10, 1, 0]) {
+      expect(nextMatchLine({ kind: "together", secondsLeft: seconds })).toEqual({
+        text: `Staying together — next match in ${String(seconds)} s`,
+        button: "Leave team",
+      });
+    }
+  });
+
+  it("counts down queueing again alone, with Stop", () => {
+    for (const seconds of [10, 1, 0]) {
+      expect(nextMatchLine({ kind: "alone", secondsLeft: seconds })).toEqual({
+        text: `Queueing again in ${String(seconds)} s`,
+        button: "Stop",
+      });
+    }
   });
 });
 
@@ -208,10 +212,10 @@ describe("endedLines (#881)", () => {
     });
   });
 
-  it("adds Stay together beside both buttons when a winning team may stay (#882)", () => {
-    expect(endedLines("Victory", 1, { kind: "offer", secondsLeft: 15 })).toMatchObject({
+  it("adds the next match a win goes on to by itself (#4752)", () => {
+    expect(endedLines("Victory", 1, { kind: "together", secondsLeft: 15 })).toMatchObject({
       action: "ended",
-      stay: { label: "Stay together (15)", enabled: true },
+      next: { text: "Staying together — next match in 15 s", button: "Leave team" },
     });
   });
 
@@ -392,7 +396,7 @@ describe("nextHallHold (#2701)", () => {
 });
 
 describe("the queue screen's results (#3565)", () => {
-  it("keeps its scores and charts across the stay countdown's repaints", () => {
+  it("keeps its scores and charts across the next match's countdown repaints", () => {
     vi.stubGlobal("HTMLElement", FakeElement);
     vi.stubGlobal("document", {
       createElement: () => new FakeElement(),
@@ -406,7 +410,7 @@ describe("the queue screen's results (#3565)", () => {
       const screen = mountQueueScreen(
         root as unknown as HTMLElement,
         { mode: "team-arena-8v8", characterName: "Me", mapName: (id) => id },
-        { onBack: noop, onQueueAgain: noop, onStayTogether: noop },
+        { onBack: noop, onQueueAgain: noop, onStop: noop },
       );
       const row = (id: string, team: number): MatchSummaryRow => ({
         id,
@@ -429,7 +433,7 @@ describe("the queue screen's results (#3565)", () => {
         streak: 1,
         summary,
         chart: undefined,
-        stay: { kind: "offer", secondsLeft },
+        next: { kind: "together", secondsLeft },
       });
       screen.show(ended(9));
       const scores = root.querySelector(".queue-scores");
@@ -443,5 +447,80 @@ describe("the queue screen's results (#3565)", () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+});
+
+describe("the queue screen's ended view (#4752)", () => {
+  /** What the ended view of `next` says under its outcome, and the buttons it shows. */
+  const endedView = (
+    next: NextMatch | undefined,
+  ): { line: string | undefined; buttons: string[]; stops: number } => {
+    vi.stubGlobal("HTMLElement", FakeElement);
+    vi.stubGlobal("document", {
+      createElement: () => new FakeElement(),
+      createElementNS: () => new FakeElement(),
+      createTextNode: (text: string) => Object.assign(new FakeElement(), { textContent: text }),
+    });
+    vi.stubGlobal("window", { addEventListener: () => undefined });
+    try {
+      const root = new FakeElement();
+      let stops = 0;
+      const noop = (): void => undefined;
+      const screen = mountQueueScreen(
+        root as unknown as HTMLElement,
+        { mode: "random-arena-2v2", characterName: "Me", mapName: (id) => id },
+        {
+          onBack: noop,
+          onQueueAgain: noop,
+          onStop: () => {
+            stops += 1;
+          },
+        },
+      );
+      screen.show({
+        kind: "ended",
+        outcome: "Victory",
+        streak: 1,
+        summary: undefined,
+        chart: undefined,
+        ...(next === undefined ? {} : { next }),
+      });
+      const shown = (root.querySelector(".queue-actions")?.children ?? []).filter((b) => !b.hidden);
+      for (const each of shown) {
+        each.click();
+      }
+      const line = root.querySelector(".queue-next");
+      return {
+        line: line === null || line.hidden ? undefined : line.textContent,
+        buttons: shown.map((b) => b.textContent),
+        stops,
+      };
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  };
+
+  it("shows a team staying together counting down, with Leave team alone", () => {
+    expect(endedView({ kind: "together", secondsLeft: 12 })).toEqual({
+      line: "Staying together — next match in 12 s",
+      buttons: ["Leave team"],
+      stops: 1,
+    });
+  });
+
+  it("shows a lone winner queueing again counting down, with Stop alone", () => {
+    expect(endedView({ kind: "alone", secondsLeft: 10 })).toEqual({
+      line: "Queueing again in 10 s",
+      buttons: ["Stop"],
+      stops: 1,
+    });
+  });
+
+  it("shows a loss Queue again and Back to menu, and no countdown", () => {
+    expect(endedView(undefined)).toEqual({
+      line: undefined,
+      buttons: [t("queue.queueAgain"), t("queue.backToMenu")],
+      stops: 0,
+    });
   });
 });

@@ -617,8 +617,10 @@ export const QUEUED_COUNTDOWN_SECONDS = 5;
 export const QUEUED_RESULT_SECONDS = 4;
 /** How long a team match's result stays, counting down to its next match or the menu (#1997). */
 export const TEAM_RESULT_SECONDS = 20;
-/** How long the ended view offers *Stay together* to a winning team (#882). */
+/** How long the ended view counts down a winning team staying together (#882, #4752). */
 export const STAY_TOGETHER_SECONDS = 15;
+/** How long the ended view counts down a win with no whole team to queueing again alone (#4752). */
+export const AUTO_REQUEUE_SECONDS = 10;
 /**
  * The host's window for Stay together runs from the result: the HUD's
  * seconds, the offer's, and this much for the last vote to arrive.

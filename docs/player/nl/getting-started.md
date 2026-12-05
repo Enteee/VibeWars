@@ -87,8 +87,7 @@ een match gevonden is, word je vanaf waar je ook bent naar het versus-scherm
 gebracht. Sluit je het tabblad terwijl je wacht, dan ga je meteen uit de
 wachtrij.
 
-Als de match afloopt, kun je **Opnieuw zoeken**, of **Bij elkaar** blijven met
-het team waarmee je net speelde.
+Als je wint, komt de volgende match vanzelf. Een winnend team blijft bij elkaar en zoekt samen opnieuw, tenzij je op **Team verlaten** drukt; een winnaar zonder heel team zoekt na 10 seconden alleen opnieuw, tenzij je op **Stoppen** drukt. Na een nederlaag of gelijkspel kun je **Opnieuw zoeken**.
 
 Elke match eindigt op zijn scores, uit de wachtrij, gehost of in een lobby, en
 daarnaast vertellen twee grafieken het verloop van de match; het

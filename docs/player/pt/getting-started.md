@@ -90,8 +90,7 @@ estão buscando e **Sair da fila**. Quando uma partida é encontrada, você
 é levado à tela de confronto de onde estiver. Fechar a aba enquanto
 espera tira você da fila na hora.
 
-Quando a partida acaba, você pode usar **Entrar de novo** ou **Ficar
-juntos** com a equipe com que acabou de jogar.
+Quando você vence, a próxima partida vem sozinha. Uma equipe vencedora fica junta e volta à fila como uma só, a menos que você aperte **Sair da equipe**; um vencedor sem a equipe completa volta à fila sozinho após 10 segundos, a menos que você aperte **Parar**. Depois de uma derrota ou empate, você pode usar **Entrar de novo**.
 
 Toda partida termina em suas pontuações, na fila, hospedada ou num lobby, e ao
 lado delas dois gráficos contam a partida ao longo do tempo; a tela da fila
