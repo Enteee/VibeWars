@@ -194,7 +194,10 @@ cuenta 30 s hasta un **calentamiento**, en su botón **Empezar calentamiento ya*
 contra un equipo predefinido de bots al azar. No cuenta para nada, ni puntuación
 ni Historial de partidas, y sigues en la cola todo el tiempo: el ☰ de la
 partida se convierte en un anillo giratorio que lo indica, y el anfitrión
-encuentra **Salir de la cola** primero en su lista. Un calentamiento sigue a otro hasta que se encuentra un
+encuentra **Salir de la cola** primero en su lista. Cuando termina un
+calentamiento te quedas en su resultado, y el siguiente empieza 10 s después;
+**Volver a la sala** te lleva mientras tanto a la sala del grupo, aún en la cola.
+Un calentamiento sigue a otro hasta que se encuentra un
 equipo; entonces el calentamiento termina al instante y vas a tu partida. El
 anfitrión puede pulsar **Empezar calentamiento ya** en vez de esperar; un
 invitado ve el botón en gris. No hay calentamientos en

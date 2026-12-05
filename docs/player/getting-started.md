@@ -192,7 +192,9 @@ match in your own lobby against
 a random preset team of bots. It counts for nothing, no rating and no
 Match history, and you stay in the queue the whole time: the match's ☰
 turns into a spinning ring that says so, and the host finds **Leave
-Queue** first in its list. One warmup follows another until a team is found; then
+Queue** first in its list. When a warmup ends you stay on its result, and the next
+starts 10 s later; **Back to lobby** takes you to the party lobby meanwhile, still
+queued. One warmup follows another until a team is found; then
 the warmup ends at once and you go to your match. The host can press
 **Start warmup now** rather than wait; a guest sees it greyed out. There are no
 warmups in [Heroes' Ascent](modes.md#heroes-ascent), which waits for a

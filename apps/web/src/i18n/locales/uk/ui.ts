@@ -1145,8 +1145,8 @@ export default {
   "queue.warmupNow": "Почати розминку зараз",
   "queue.warmupRunning": "Розминка — досі в черзі на {queue} (очікування {waited})",
   "queue.warmupOver": "Матч знайдено — розминку завершено",
-  "queue.warmupNext":
-    "Розминку завершено: {outcome}. Наступна розминка через 3 с, ви досі в черзі.",
+  "queue.warmupNextIn": "Наступна розминка через {seconds} с, ви досі в черзі.",
+  "queue.warmupStarting": "Починається наступна розминка…",
   "queue.queueAgain": "Знову в чергу",
   "queue.randomArena": "Випадкова арена {size}",
   "queue.rankedCancelled": "Рейтинговий матч скасовано: гравець не підтвердив.",

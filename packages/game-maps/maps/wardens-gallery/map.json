@@ -2132,7 +2132,7 @@
       "kind": "fallen-masonry",
       "at": {
         "x": 1397,
-        "y": 517
+        "y": 521
       },
       "layer": 1,
       "rotation": 237,
@@ -2155,7 +2155,7 @@
       "id": "broken-urn-1",
       "kind": "broken-urn",
       "at": {
-        "x": 1241,
+        "x": 1239,
         "y": 418
       },
       "layer": 1,
@@ -2384,7 +2384,7 @@
       "kind": "rubble-heap",
       "at": {
         "x": 2037,
-        "y": 366
+        "y": 349
       },
       "layer": 2,
       "rotation": 62,

@@ -1065,8 +1065,8 @@ export default {
   "queue.warmupNow": "Aloita lämmittely nyt",
   "queue.warmupRunning": "Lämmittely — yhä jonossa: {queue} ({waited} odotettu)",
   "queue.warmupOver": "Ottelu löytyi — lämmittely päättyi",
-  "queue.warmupNext":
-    "Lämmittely päättyi: {outcome}. Seuraava lämmittely 3 s kuluttua, yhä jonossa.",
+  "queue.warmupNextIn": "Seuraava lämmittely {seconds} s kuluttua, yhä jonossa.",
+  "queue.warmupStarting": "Seuraava lämmittely alkaa…",
   "queue.queueAgain": "Jonota uudelleen",
   "queue.randomArena": "Satunnaisareena {size}",
   "queue.rankedCancelled": "Rankattu ottelu peruttu: pelaaja ei vahvistanut.",

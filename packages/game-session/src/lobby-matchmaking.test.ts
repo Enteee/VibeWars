@@ -426,7 +426,7 @@ describe("a party lobby's matchmaking (#1766)", () => {
     expect(lobby.matches).toHaveLength(1);
   });
 
-  it("plays the next warmup a moment after one ends, with no vote and the same queueing (#3899)", async () => {
+  it("plays the next warmup 10 s after one ends, with no vote and the same queueing (#3899, #4749)", async () => {
     const matches: FakeMatch[] = [];
     const { lobby, party } = await keyedPair(() => {
       const match = fakeMatch();
@@ -441,7 +441,12 @@ describe("a party lobby's matchmaking (#1766)", () => {
 
     expect(party.map(phaseOf)).toEqual(["queued", "queued"]);
     expect(host.connection.getSnapshot()).toMatchObject({ warmup: false, queueNonce: NONCE });
-    lobby.lobby.advance(WARMUP_GAP_MS / 1000);
+    expect(WARMUP_GAP_MS).toBe(10_000);
+    lobby.lobby.advance(WARMUP_GAP_MS / 1000 - 1);
+    await settle();
+    expect(party.map(phaseOf)).toEqual(["queued", "queued"]);
+    expect(matches).toHaveLength(1);
+    lobby.lobby.advance(1);
     await settle();
     expect(party.map(phaseOf)).toEqual(["in-match", "in-match"]);
     expect(matches).toHaveLength(2);

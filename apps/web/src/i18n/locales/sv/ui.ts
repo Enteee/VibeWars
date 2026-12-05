@@ -1051,8 +1051,8 @@ export default {
   "queue.warmupNow": "Starta uppvärmning nu",
   "queue.warmupRunning": "Uppvärmning — fortfarande i kön för {queue} ({waited} väntat)",
   "queue.warmupOver": "Match hittad — uppvärmningen är slut",
-  "queue.warmupNext":
-    "Uppvärmningen är slut: {outcome}. Nästa uppvärmning om 3 s, fortfarande i kön.",
+  "queue.warmupNextIn": "Nästa uppvärmning om {seconds} s, fortfarande i kön.",
+  "queue.warmupStarting": "Nästa uppvärmning börjar…",
   "queue.queueAgain": "Köa igen",
   "queue.randomArena": "Slumparena {size}",
   "queue.rankedCancelled": "Rankad match avbruten: en spelare bekräftade inte.",

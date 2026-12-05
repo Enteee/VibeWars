@@ -191,6 +191,8 @@ tímu botov. Nič sa za ňu nezapočítava, žiadne hodnotenie ani História
 zápasov, a celý čas zostávate vo fronte: ☰ zápasu sa zmení na točiaci sa
 krúžok, ktorý to hovorí, a hostiteľ nájde **Opustiť frontu** v jeho zozname
 ako prvé.
+Keď rozcvička skončí, zostávate na jej výsledku a ďalšia začne o 10 s neskôr;
+**Späť do lobby** vás medzitým vráti do lobby družiny, stále vo fronte.
 Rozcvičky idú jedna za druhou, kým sa nenájde tím; potom sa rozcvička
 okamžite skončí a idete do svojho zápasu. Hostiteľ môže
 stlačiť **Začať rozcvičku hneď** a nečakať; hosť vidí tlačidlo sivé. Vo
