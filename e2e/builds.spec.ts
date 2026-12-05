@@ -2794,7 +2794,7 @@ test("the Training Ground is left of the editor on a wide screen and at the bott
     .toBe(true);
 
   // Medium: under the editor and the library, full width.
-  await page.setViewportSize({ width: 1000, height: 900 });
+  await page.setViewportSize({ width: 1000, height: 700 });
   await expect
     .poll(async () => {
       const [arena, editor, library] = [
@@ -2807,6 +2807,13 @@ test("the Training Ground is left of the editor on a wide screen and at the bott
     .toBe(true);
   await training.scrollIntoViewIfNeeded();
   await expect(training).toBeInViewport();
+  // Scrolled to it, the library stays in its row, never over it.
+  await expect
+    .poll(async () => {
+      const [arena, library] = [await box(".training"), await box(".skill-library")];
+      return library.y + library.height <= arena.y;
+    })
+    .toBe(true);
 
   // Narrow: last, after the gear.
   await page.setViewportSize({ width: 380, height: 800 });

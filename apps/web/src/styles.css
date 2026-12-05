@@ -6302,6 +6302,12 @@ body:has(> .splash) #menu-background::after {
     max-height: none;
   }
 
+  /* Nor may the library ride down over the Training Ground under it
+     (#4737): sticky holds to the whole layout, not its own row. */
+  .editor-layout.has-training > .skill-library {
+    position: static;
+  }
+
   /* One height, so a hit's row never pushes the editor below down (#3907). */
   .editor-layout.has-training > .training:not(.is-expanded) .training-log-rows {
     flex: none;
