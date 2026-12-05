@@ -52,6 +52,7 @@ function strays(path: readonly Vec2[], other: readonly Vec2[]): number {
   );
 }
 
+/** Each map takes about 8 s: every stop is routed to every other, twice. */
 describe("a mirrored map's routes mirror (#4810)", () => {
   it.each(MIRRORED)(
     "$id: every route and its mirror are the same walk",
@@ -66,7 +67,9 @@ describe("a mirrored map's routes mirror (#4810)", () => {
         ...cells,
         ...cells.map(mirror),
       ];
+      const spawns = map.spawnPoints.length;
       const differing: string[] = [];
+      let compared = 0;
       for (const from of stops) {
         for (const to of stops) {
           if (from === to) continue;
@@ -75,8 +78,12 @@ describe("a mirrored map's routes mirror (#4810)", () => {
           const label = `${String(from.x)},${String(from.y)}@${String(from.layer)} -> ${String(to.x)},${String(to.y)}@${String(to.layer)}`;
           if (path === undefined || twin === undefined) {
             if (path !== twin) differing.push(`${label}: only one side has a route`);
+            else if (stops.indexOf(from) < spawns && stops.indexOf(to) < spawns) {
+              differing.push(`${label}: a spawn does not reach a spawn`);
+            }
             continue;
           }
+          compared += 1;
           const walk = [from, ...path];
           const back = [from, ...twin.map(({ x, y }) => ({ x: map.width - x, y }))];
           const ours = length(from, path);
@@ -89,6 +96,7 @@ describe("a mirrored map's routes mirror (#4810)", () => {
         }
       }
       expect(differing).toEqual([]);
+      expect(compared).toBeGreaterThanOrEqual(spawns * (spawns - 1));
     },
   );
 });
