@@ -3,6 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { STARTER_BUILDS } from "../packages/game-core/src/starter-builds.js";
 import { STARTER_TEAMS } from "../packages/game-core/src/starter-teams.js";
 import { sanitizeCharacterName } from "../packages/game-session/src/names.js";
+import { STORAGE_NAMESPACE } from "./helpers/base.js";
 import { hudCorner, hudMenuRow } from "./helpers/hud-menu.js";
 import { openLibraryGroup } from "./helpers/library.js";
 import {
@@ -450,6 +451,11 @@ test("a host pressing Leave hands its party to the next member; the rest follow 
 
   try {
     const invite = await hostLobby(alpha, "Alpha");
+    // Bravo last picked Random Arena itself, as on its own device: the
+    // pages share storage, where Alpha has just stored Hosted Game.
+    await alpha.evaluate((rail) => {
+      localStorage.setItem(rail, "random-arena");
+    }, `${STORAGE_NAMESPACE}.rail`);
     await joinLobby(bravo, "Bravo", invite);
     await joinLobby(charlie, "Charlie", invite);
     await expect(alpha.locator(".lobby-panel")).toContainText("Charlie");

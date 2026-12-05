@@ -1616,6 +1616,10 @@ async function main(): Promise<void> {
     ascentWins = 0;
     holdsHallSince = null;
     ascentMorale = 0;
+    // The mode on screen was its host's: now its own lobby's, not the one it last picked.
+    if (isModeEntry(shownEntry)) {
+      shownEntry = handover.mode;
+    }
     setRailParty(undefined);
     topbarView.setParty(undefined);
     topbarView.setLobby({
