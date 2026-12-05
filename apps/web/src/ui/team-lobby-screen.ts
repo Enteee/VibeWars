@@ -537,7 +537,8 @@ export function mountTeamLobbyScreen(
     none: [],
   };
   let region: Region | undefined;
-  let barShown = false;
+  // Whether the shown bar has Join; undefined before the first.
+  let barJoin: boolean | undefined;
   let back: HTMLButtonElement | undefined;
   // The host's party claims or searches (#4751): Back leaves the search, not
   // the lobby. In the vote it leaves the lobby (#4812).
@@ -579,9 +580,14 @@ export function mountTeamLobbyScreen(
     const side = team === null || team === 2 ? null : lobby.sides[team];
     searching = snapshot.isHost && lobby.forQueue && lobby.stage !== "vote";
     const backLabel = t(searching ? "queue.leaveQueue" : "teamLobby.leave");
-    // One title for both sides and a spectator (#4446), so the bar is shown once.
-    if (!barShown) {
-      barShown = true;
+    // A team mode's vote is its mode screen (#4812): a friend's invite is
+    // joined from it, as from the menu. Past it the party is on its way
+    // to a queue, which nobody joins from (#2743).
+    const join = lobby.forQueue && lobby.stage === "vote";
+    // One title for both sides and a spectator (#4446), so the bar is shown
+    // once, and again only for Join.
+    if (barJoin !== join) {
+      barJoin = join;
       back = screenBar({
         crumbs: [wordmark("topbar-wordmark"), t("teamLobby.crumb")],
         back: {
@@ -598,6 +604,7 @@ export function mountTeamLobbyScreen(
         putAway: drawer.putAway,
         status: [status],
         actions: [size],
+        join,
       }).back;
     } else if (back !== undefined && back.getAttribute("aria-label") !== backLabel) {
       back.setAttribute("aria-label", backLabel);

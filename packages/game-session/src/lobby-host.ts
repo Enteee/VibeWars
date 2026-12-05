@@ -2446,13 +2446,20 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
       refuse(from, "party-full");
       return;
     }
+    // A team mode's party votes from its arrival (#4812): a newcomer is on
+    // its side, which the vote then waits for, while the side has room.
+    const party = inQueueVote() ? teamLobby?.sides[0] : undefined;
+    if (party !== undefined && team === null && humansOn(0).length >= party.size) {
+      refuse(from, "party-full");
+      return;
+    }
     joined += 1;
     const rejoinToken = from === local.selfId ? null : newRejoinToken();
     members.set(from, {
       id: from,
       name: sanitizeName(join.name, `player-${String(joined)}`),
       ...sanitizeGuild(join),
-      team,
+      team: team ?? (party === undefined ? null : 0),
       ready: false,
       seatKey,
       rejoinToken,

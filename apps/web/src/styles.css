@@ -5307,6 +5307,11 @@ body:has(> .splash) #menu-background::after {
   white-space: nowrap;
 }
 
+/* A member's, and a host's past the vote: its flex would show it. */
+.team-lobby-size[hidden] {
+  display: none;
+}
+
 /* The bar's button padding is wider than the rail's, so the stepper takes
    its content's width rather than the rail's 56 px, and its › never runs
    under the problems chip (#3794). */

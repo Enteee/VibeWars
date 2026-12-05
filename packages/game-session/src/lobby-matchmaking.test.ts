@@ -213,6 +213,26 @@ describe("a party lobby's matchmaking (#1766)", () => {
     }
   });
 
+  it("seats a newcomer to its vote on its side, and the vote waits for it (#4812)", async () => {
+    const { lobby } = await partyLobby([]);
+    lobby.host.connection.findMatch(null, false);
+    await settle();
+    const late = await lobby.join("Late");
+
+    const shown = late.connection.getSnapshot();
+    expect(shown.teamLobby?.stage).toBe("vote");
+    expect(shown.players.map((player) => [player.name, player.team])).toEqual([
+      ["Host", 0],
+      ["Late", 0],
+    ]);
+    lobby.host.connection.vote(null);
+    await settle();
+    expect(late.connection.getSnapshot().teamLobby?.stage).toBe("vote");
+    late.connection.vote(null);
+    await settle();
+    expect(late.connection.getSnapshot().teamLobby?.stage).toBe("claim");
+  });
+
   it("is the host's alone, and Start is not how a team mode plays", async () => {
     const { lobby, party } = await partyLobby(["Ann"]);
     const [, ann] = party as [Member, Member];

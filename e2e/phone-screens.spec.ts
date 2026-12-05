@@ -241,8 +241,10 @@ test("a party's Team Lobby and its Team Arena queue fit the phone (#3776)", asyn
   await openRail(leader, "Team Arena");
   await openToFriends(leader);
   const invite = await copyInvite(leader);
+  // The tabs share the leader's Team Arena, so the member's opens on its
+  // own vote (#4812), whose bar joins the invite.
   await member.goto("./");
-  await expect(member.locator(".rail-drawer-toggle")).toBeVisible();
+  await expect(member.locator(".team-lobby-stage")).toHaveText("Choose a team build");
   await namePlayer(member, "Member");
   await joinFriend(member, invite);
   // The vote opens on arrival (#4812); the ranking rules are Help's
@@ -369,7 +371,10 @@ for (const viewport of [PIXEL_8A_PORTRAIT.viewport, { width: 360, height: 800 }]
       await expect(page.locator(".team-editor")).toBeVisible();
       await expectTwoRowTopbar(page, `Team Builder, ${size}`, true);
       await openPhone(page);
-      await openEntry(page, "team-arena");
+      await showRail(page);
+      await page.locator('.mode-rail [data-entry="team-arena"]').click();
+      // A team mode opens on its vote (#4812), the rail and all.
+      await expect(page.locator(".team-lobby-stage")).toBeVisible();
       await expectTwoRowTopbar(page, `Team Arena, ${size}`, false);
       await context.close();
     });
