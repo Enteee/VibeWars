@@ -6,12 +6,13 @@
 //
 //   node scripts/assets/condition-cues-stack-study.mjs <out-dir>   (needs inkscape)
 //
-// The figure is the warrior (ally), drawn by the arena's `stackSlices`,
+// The figures are the warrior and the monk, pale and dark team, drawn by the arena's `stackSlices`,
 // `stackTones` and `stackLayers` (apps/web/src/render/sprite-stack.ts). A cue
 // is more `StackSlice`s: a point is in body radii (x forward, y right), its
 // `lift` counts STACK_STEPs from the ground (torso 6-17, head 18-27).
 // Rows: one per cue, three moments of its loop at game size (body radius 14,
-// 1 unit = 1 px) and three at 3x on different headings.
+// 1 unit = 1 px) and four at 3x (two outfits, two teams, front and back), plus
+// a strip of cracked armor and deep wound at the 640 camera step (radius 11).
 import { execFileSync } from "node:child_process";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -123,13 +124,15 @@ const CUES = {
       const flare = p < 0.3 ? 1 - p / 0.3 : 0;
       /** @type {object[]} */
       const out = [];
-      for (let k = 0; k < 11; k++) {
-        const y = (k % 2 ? 1 : -1) * 0.13 + (k > 6 ? 0.1 : 0);
-        const lift = CHEST - 5 + k;
-        if (flare > 0) {
-          out.push(sl("glint", lift, [ell(0.62, y, 0.26, 0.22, 8)], flare));
+      for (const side of [1, -1]) {
+        for (let k = 0; k < 11; k++) {
+          const y = (k % 2 ? 1 : -1) * 0.13 + (k > 6 ? 0.1 : 0);
+          const lift = CHEST - 5 + k;
+          if (flare > 0) {
+            out.push(sl("glint", lift, [ell(0.62 * side, y, 0.3, 0.26, 8)], flare));
+          }
+          out.push(sl("smoke", lift, [ell(0.62 * side, y, 0.2, 0.15, 8)], 1));
         }
-        out.push(sl("smoke", lift, [ell(0.62, y, 0.17, 0.12, 8)], 1));
       }
       return [
         ...out,
@@ -151,18 +154,22 @@ const CUES = {
       const k = tri(p * 2);
       /** @type {object[]} */
       const out = [];
-      for (let j = 0; j < 8; j++) {
-        out.push(sl("wound", CHEST - 5 + j, [ell(0.6, 0.02 * (j % 3), 0.34, 0.26, 8)], 0.9));
-      }
-      for (let j = 0; j < 6; j++) {
-        out.push(
-          sl(
-            "woundCore",
-            CHEST - 2 + j,
-            [ell(0.66, j % 2 ? 0.07 : -0.07, 0.14, 0.12, 8)],
-            0.6 + k * 0.4,
-          ),
-        );
+      for (const side of [1, -1]) {
+        for (let j = 0; j < 8; j++) {
+          out.push(
+            sl("wound", CHEST - 5 + j, [ell(0.6 * side, 0.02 * (j % 3), 0.4, 0.32, 8)], 0.95),
+          );
+        }
+        for (let j = 0; j < 6; j++) {
+          out.push(
+            sl(
+              "woundCore",
+              CHEST - 2 + j,
+              [ell(0.66 * side, j % 2 ? 0.07 : -0.07, 0.18, 0.15, 8)],
+              0.7 + k * 0.3,
+            ),
+          );
+        }
       }
       return [
         ...out,
@@ -264,7 +271,8 @@ const SMALL = 64,
   LAB = 130;
 const ROW = BIG + 6;
 const W = LAB + 3 * SMALL + 10 + 4 * BIG;
-const H = names.length * ROW + 6;
+const STRIP = 80;
+const H = names.length * ROW + 6 + STRIP;
 let svg = `<rect width="${W}" height="${H}" fill="#161b22"/>`;
 names.forEach((n, row) => {
   const y0 = 6 + row * ROW;
@@ -299,6 +307,24 @@ names.forEach((n, row) => {
     svg += figure(x3 + BIG / 2, y0 + BIG / 2 + 55, 42, heading, CUES[n].cue, p, who, team);
   });
 });
+// The Near camera step (640 world units tall) on a small window: body radius 11 px.
+{
+  const y0 = names.length * ROW + 6;
+  const R = 11;
+  svg += `<text x="8" y="${y0 + 36}" fill="#e6edf3" font-family="sans-serif" font-size="12">at 640, r=${R}px:</text>`;
+  ["cracked armor", "deep wound"].forEach((n, c) => {
+    [
+      ["warrior", "pale", FRONT],
+      ["warrior", "pale", BACK],
+      ["monk", "dark", FRONT],
+      ["monk", "dark", BACK],
+    ].forEach(([who, team, heading], i) => {
+      const x = LAB + (c * 4 + i) * 52 + 26;
+      svg += `<rect x="${x - 26}" y="${y0}" width="50" height="${STRIP - 8}" fill="${FLOOR}"/>`;
+      svg += figure(x, y0 + 58, R, heading, CUES[n].cue, c ? 0.3 : 0.05, who, team);
+    });
+  });
+}
 const doc = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${svg}</svg>`;
 const base = join(out, "4661-condition-cues-stack");
 writeFileSync(`${base}.svg`, doc);
