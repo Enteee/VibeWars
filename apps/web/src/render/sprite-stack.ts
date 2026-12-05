@@ -1176,8 +1176,8 @@ const WALK: readonly StackPose[] = ["contact-a", "pass-a", "contact-b", "pass-b"
  */
 const LIMP_SHARES: readonly number[] = [0.45, 0.2, 0.15, 0.2];
 
-/** How far a limping figure sinks onto its bad leg, px at a radius of 12 (#4728). */
-export const LIMP_DIP = 1.5;
+/** How far a limping figure sinks onto its bad leg, world units at a radius of 12 (#4728). */
+export const LIMP_DIP = 3;
 
 /** Seconds a cape takes to settle once its body stops (#4060). */
 export const STACK_CAPE_SETTLE_SECONDS = 0.4;
@@ -1223,7 +1223,7 @@ function walkFrame(walked: number, limping: boolean): number {
 }
 
 /**
- * How many px lower a limping figure of radius `r` is drawn (#4728): 0
+ * How many world units lower a limping figure of radius `r` is drawn (#4728): 0
  * off its bad leg, sinking to `LIMP_DIP` at the middle of contact-a and
  * rising again. None unless it walks in that frame, so never under
  * reduced motion, casting or standing.
