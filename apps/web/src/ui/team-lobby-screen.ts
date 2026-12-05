@@ -10,7 +10,7 @@ import type { LobbyPlayerSnapshot, LobbySnapshot } from "@vibewars/game-session"
 import { ownBody } from "../cosmetics/view.js";
 import { formatList, locale, t } from "../i18n/index.js";
 import { validateBuild } from "../storage/build-validation.js";
-import type { StoredCharacter, StoredTeam, TeamCharacter } from "../storage/schema.js";
+import type { StoredCharacter, StoredTeam, TeamCharacter, TeamSize } from "../storage/schema.js";
 import {
   characterFigureCard,
   lookOfCharacter,
@@ -22,6 +22,7 @@ import {
 import { professionLabel } from "./character-preview.js";
 import { button, h, playCard, screenBar, syncList, wordmark } from "./kit.js";
 import { SIGNET_ROW_PX, signetElement, signetOf } from "./player-label.js";
+import { teamSizeStepper } from "./rail.js";
 import { memberCount, validateTeam } from "./team-builder.js";
 
 /**
@@ -43,9 +44,12 @@ export interface TeamLobbyCallbacks {
   readonly onClaim: (slot: number) => void;
   /** At 1v1 (#2387), play the character of the chooser's entry `key`. */
   readonly onPickSolo: (key: string) => void;
+  /** Back in the vote, or a guest's (#4812): out of the lobby. */
   readonly onLeave: () => void;
-  /** The host's Back while its party searches (#4751): out of the search, the party kept. */
+  /** The host's Back while its party claims or searches (#4751): out of the search, the party kept. */
   readonly onLeaveQueue: () => void;
+  /** A Team Arena host's size step in the vote (#4812). */
+  readonly onTeamSize: (size: TeamSize) => void;
 }
 
 /** One character a 1v1 can play (#2387): a saved one, or a Team Build's member. */
@@ -534,8 +538,15 @@ export function mountTeamLobbyScreen(
   };
   let region: Region | undefined;
   let barShown = false;
-  // The host's party is searching (#4751): Back leaves the search, not the lobby.
+  let back: HTMLButtonElement | undefined;
+  // The host's party claims or searches (#4751): Back leaves the search, not
+  // the lobby. In the vote it leaves the lobby (#4812).
   let searching = false;
+  // A Team Arena host's size in the vote (#4812), as the sidebar's; redrawn
+  // when the lobby's size changes, so it never shows a refused step.
+  const size = h("div", "team-lobby-size");
+  size.hidden = true;
+  let sizeShown: number | undefined;
   panel.appendChild(notice);
   root.appendChild(panel);
 
@@ -565,14 +576,15 @@ export function mountTeamLobbyScreen(
     }
     const team = snapshot.players.find((p) => p.sessionId === snapshot.selfSessionId)?.team ?? null;
     const side = team === null || team === 2 ? null : lobby.sides[team];
-    searching = snapshot.isHost && lobby.forQueue;
+    searching = snapshot.isHost && lobby.forQueue && lobby.stage !== "vote";
+    const backLabel = t(searching ? "queue.leaveQueue" : "teamLobby.leave");
     // One title for both sides and a spectator (#4446), so the bar is shown once.
     if (!barShown) {
       barShown = true;
-      screenBar({
+      back = screenBar({
         crumbs: [wordmark("topbar-wordmark"), t("teamLobby.crumb")],
         back: {
-          label: t(searching ? "queue.leaveQueue" : "teamLobby.leave"),
+          label: backLabel,
           onBack: () => {
             if (searching) {
               callbacks.onLeaveQueue();
@@ -584,8 +596,29 @@ export function mountTeamLobbyScreen(
         // Esc puts the builds drawer away before it leaves (#2116).
         putAway: drawer.putAway,
         status: [status],
-        actions: [],
-      });
+        actions: [size],
+      }).back;
+    } else if (back !== undefined && back.getAttribute("aria-label") !== backLabel) {
+      back.setAttribute("aria-label", backLabel);
+      const label = back.querySelector(".topbar-back-label");
+      if (label !== null) {
+        label.textContent = backLabel;
+      }
+    }
+    size.hidden = !(
+      snapshot.isHost &&
+      lobby.forQueue &&
+      lobby.stage === "vote" &&
+      snapshot.mode === "team-arena"
+    );
+    if (size.hidden) {
+      sizeShown = undefined;
+    } else if (sizeShown !== snapshot.teamSize) {
+      sizeShown = snapshot.teamSize;
+      size.replaceChildren(
+        h("span", "field-label", t("rail.teamSize")),
+        teamSizeStepper("team-arena", snapshot.teamSize, false, false, callbacks.onTeamSize),
+      );
     }
     stage.textContent = stageTitle(lobby.stage, side?.size);
     // Your side's humans the lobby still waits for (#4529); a 1v1 waits for you alone.

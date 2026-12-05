@@ -39,6 +39,7 @@ const bar = vi.hoisted(() => ({
   status: [] as readonly unknown[],
   actions: [] as readonly unknown[],
   back: undefined as { readonly label: string; readonly onBack: () => void } | undefined,
+  button: undefined as HTMLButtonElement | undefined,
 }));
 
 vi.mock("./kit.js", async (original) => ({
@@ -54,7 +55,10 @@ vi.mock("./kit.js", async (original) => ({
     bar.shown += 1;
     bar.status = options.status ?? [];
     bar.actions = options.actions ?? [];
-    return { back: undefined, release: () => undefined };
+    // The Back button, its label kept on it, for a screen that relabels it.
+    bar.button = new FakeElement() as unknown as HTMLButtonElement;
+    bar.button.setAttribute("aria-label", options.back?.label ?? "");
+    return { back: bar.button, release: () => undefined };
   },
 }));
 
@@ -108,6 +112,8 @@ class FakeElement {
   readonly setAttribute = (name: string, value: string): void => {
     this.attributes.set(name, value);
   };
+
+  readonly getAttribute = (name: string): string | null => this.attributes.get(name) ?? null;
 
   readonly addEventListener = (type: string, listener: () => void): void => {
     this.listeners.set(type, listener);
@@ -425,6 +431,7 @@ describe("the Team Lobby's body (#1460)", () => {
     onPickSolo: (key) => sent.push({ kind: "pick", value: key }),
     onLeave: () => sent.push({ kind: "leave", value: undefined }),
     onLeaveQueue: () => sent.push({ kind: "leave-queue", value: undefined }),
+    onTeamSize: (size) => sent.push({ kind: "size", value: size }),
   };
   /** The screen last mounted, which `refresh` updates as the next snapshot would. */
   let screen: TeamLobbyScreen | undefined;
@@ -548,19 +555,54 @@ describe("the Team Lobby's body (#1460)", () => {
     });
   });
 
-  it("has the searching host's Back leave the queue, everyone else's the lobby (#4751)", () => {
-    const backOf = (self: string, forQueue: boolean): string | undefined => {
-      body(lobby(self, "vote", voteSide([]), PLAYERS, new Map(), forQueue));
+  it("has the claiming or searching host's Back leave the queue, everyone else's the lobby (#4751, #4812)", () => {
+    const backOf = (
+      self: string,
+      stage: WireTeamLobby["stage"],
+      forQueue: boolean,
+    ): string | undefined => {
+      body(lobby(self, stage, voteSide([]), PLAYERS, new Map(), forQueue));
       bar.back?.onBack();
       return bar.back?.label;
     };
-    expect(backOf("aria", true)).toBe("Leave Queue");
-    expect(backOf("brann", true)).toBe("Leave");
-    expect(backOf("aria", false)).toBe("Leave");
-    expect(sent.map(({ kind }) => kind)).toEqual(["leave-queue", "leave", "leave"]);
+    expect(backOf("aria", "claim", true)).toBe("Leave Queue");
+    expect(backOf("aria", "vote", true)).toBe("Leave");
+    expect(backOf("brann", "claim", true)).toBe("Leave");
+    expect(backOf("aria", "vote", false)).toBe("Leave");
+    expect(sent.map(({ kind }) => kind)).toEqual(["leave-queue", "leave", "leave", "leave"]);
   });
 
-  it("puts no Team size in the bar, at any stage, host or guest (#2141)", () => {
+  it("relabels Back as the party's vote turns to its claim, and Back follows (#4812)", () => {
+    body(lobby("aria", "vote", voteSide([]), PLAYERS, new Map(), true));
+    expect(bar.button?.getAttribute("aria-label")).toBe("Leave");
+    const shown = bar.shown;
+    refresh(lobby("aria", "claim", voteSide([]), PLAYERS, new Map(), true));
+    expect(bar.shown).toBe(shown);
+    expect(bar.button?.getAttribute("aria-label")).toBe("Leave Queue");
+    bar.back?.onBack();
+    expect(sent.map(({ kind }) => kind)).toEqual(["leave-queue"]);
+  });
+
+  it("puts a Team Arena host's size stepper in the bar in its vote, hidden after and for guests (#4812)", () => {
+    const arena = (self: string, stage: WireTeamLobby["stage"]): LobbySnapshot => ({
+      ...lobby(self, stage, voteSide([]), PLAYERS, new Map(), true),
+      mode: "team-arena",
+    });
+    const size = (): FakeElement | undefined => bar.actions[0] as FakeElement | undefined;
+    body(arena("aria", "vote"));
+    expect(size()?.hidden).toBe(false);
+    expect(size()?.text()).toContain("4v4");
+    size()?.all("mode-rail-step")[1]?.click();
+    expect(sent).toEqual([{ kind: "size", value: 8 }]);
+    refresh(arena("aria", "claim"));
+    expect(size()?.hidden).toBe(true);
+    body(arena("brann", "vote"));
+    expect(size()?.hidden).toBe(true);
+    body({ ...arena("aria", "vote"), mode: "gvg" });
+    expect(size()?.hidden).toBe(true);
+  });
+
+  it("puts no Team size in the bar's status, at any stage, host or guest (#2141)", () => {
     const screens = [
       lobby("aria", "vote", voteSide([])),
       lobby("aria", "claim", voteSide([])),
@@ -1098,7 +1140,11 @@ describe("the Team Lobby's body (#1460)", () => {
     expect(shown.all("play-card")).toEqual([]);
     expect(shown.all("team-lobby-seat")).toHaveLength(4);
     expect(shown.text()).not.toContain(t("session.ascentLocked"));
-    expect((bar.actions as readonly FakeElement[]).map((action) => action.text())).toEqual([]);
+    expect(
+      (bar.actions as readonly FakeElement[])
+        .filter((action) => !action.hidden)
+        .map((action) => action.text()),
+    ).toEqual([]);
   });
 
   it("sends nothing for a click on your own seat or your own vote (#2872)", () => {

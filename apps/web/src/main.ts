@@ -3145,9 +3145,18 @@ async function main(): Promise<void> {
           lobby?.claim(slot);
         },
         onLeave: () => {
+          // Out of a team mode's vote (#4812): on Characters, where nothing
+          // opens another, so the player is out.
+          if (lobby?.getSnapshot().teamLobby?.forQueue === true) {
+            shownEntry = "characters";
+          }
           void leaveLobby();
         },
         onLeaveQueue: leaveAnyQueue,
+        onTeamSize: (size) => {
+          saveTeamSize("team-arena", size);
+          lobby?.selectTeamSize(size);
+        },
       });
     }
     teamLobbyScreen.update({
