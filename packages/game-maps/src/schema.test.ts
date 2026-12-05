@@ -2250,6 +2250,15 @@ describe("wall decor (#4297)", () => {
     expect(check([hung({ at: { x: 1000, y: 1000 } })])).toThrow(/camera-facing wall edge/);
   });
 
+  it("refuses a wall piece on a wall's side along the map's frame (#4675)", () => {
+    const framed = {
+      walls: [...room.walls, { kind: "rect", layer: 0, x: 100, y: 1800, width: 200, height: 200 }],
+    };
+    expect(check([hung({ at: { x: 200, y: 2000 } })], framed)).toThrow(
+      /decor banner is not within 2 of a camera-facing wall edge on its layer, off the map's frame/,
+    );
+  });
+
   it("refuses a turned wall piece: it mirrors through its variant only", () => {
     expect(check([hung({ rotation: 90 })])).toThrow(
       /decor banner is a wall piece and does not turn/,
