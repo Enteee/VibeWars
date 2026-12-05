@@ -263,6 +263,7 @@ export const MATERIALS: Record<Biome, { readonly label: string } & Record<Slot, 
       bevel: 0,
       grime: OCT(0.9, [2, 4, 8, 16]),
       ripple: { waves: 5, amp: 0.05 },
+      cracks: 0.35,
       scale: 448,
     },
     top: {
