@@ -32,6 +32,9 @@ const ROOT = path.join(import.meta.dirname, "..", "..");
 const CAPTURE = path.join(ROOT, "out", "promo", "capture");
 const OUT = path.join(ROOT, "out", "promo");
 const FPS = 30;
+/** The song bed's loudness target, LUFS, and where the finished cut must land (#4747). */
+const BED_LUFS = -14;
+const CUT_LUFS = -14;
 /** The action shots in cut order (#3982). */
 const ACTIONS = ["cast", "gate", "heal", "ramp"];
 /** @type {unknown} */
@@ -519,7 +522,7 @@ function songBed(plan) {
     "-i",
     mixed,
     "-af",
-    "loudnorm=I=-14:TP=-1:print_format=json",
+    `loudnorm=I=${String(BED_LUFS)}:TP=-1:print_format=json`,
     "-f",
     "null",
     "-",
@@ -540,7 +543,7 @@ function songBed(plan) {
     mixed,
     "-af",
     [
-      `loudnorm=I=-14:TP=-1:linear=true:measured_I=${String(m.input_i)}:measured_TP=${String(m.input_tp)}:measured_LRA=${String(m.input_lra)}:measured_thresh=${String(m.input_thresh)}:offset=${String(m.target_offset)}`,
+      `loudnorm=I=${String(BED_LUFS)}:TP=-1:linear=true:measured_I=${String(m.input_i)}:measured_TP=${String(m.input_tp)}:measured_LRA=${String(m.input_lra)}:measured_thresh=${String(m.input_thresh)}:offset=${String(m.target_offset)}`,
       "afade=t=in:d=0.5",
       `afade=t=out:st=${String(plan.length - 2)}:d=2`,
     ].join(","),
@@ -566,3 +569,4 @@ try {
 } finally {
   fs.rmSync(path.dirname(bed), { recursive: true, force: true });
 }
+console.log(`the cut should measure ${String(CUT_LUFS)} LUFS (the trailer workflow checks it)`);

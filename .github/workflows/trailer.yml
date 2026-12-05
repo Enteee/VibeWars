@@ -97,6 +97,21 @@ jobs:
           if-no-files-found: error
           retention-days: ${{ inputs.dry_run && 3 || 1 }}
 
+      - name: Measure the cut's loudness (#4747)
+        run: |
+          f=out/promo/vibewars-trailer-16x9.mp4
+          ffmpeg -hide_banner -nostats -i "$f" -af ebur128=peak=true -f null - 2> "$RUNNER_TEMP/ebur128.txt"
+          summary=$(sed -n '/Summary:/,$p' "$RUNNER_TEMP/ebur128.txt")
+          { echo "### Loudness of the cut"; echo '```'; echo "$summary"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          echo "$summary"
+          # CUT_LUFS in scripts/promo/assemble.mjs is where the cut's integrated
+          # loudness must land, within 0.5 LU; the true peak stays under -1 dBTP.
+          want=$(sed -n 's/^const CUT_LUFS = \(.*\);.*/\1/p' scripts/promo/assemble.mjs)
+          got=$(echo "$summary" | sed -n 's/^ *I: *\(-\?[0-9.]*\) LUFS/\1/p')
+          tp=$(echo "$summary" | sed -n 's/^ *Peak: *\(-\?[0-9.]*\) dBFS/\1/p')
+          echo "integrated $got LUFS, wanted $want, true peak $tp dBTP"
+          awk -v g="$got" -v w="$want" -v t="$tp" 'BEGIN { d = g - w; if (d < 0) d = -d; exit !(d <= 0.5 && t <= -1) }'
+
   publish:
     name: publish
     needs: build
