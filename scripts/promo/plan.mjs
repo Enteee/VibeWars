@@ -147,6 +147,28 @@ export function fightOutcome(events, moved, sceneSeconds) {
 }
 
 /**
+ * Whether a take in progress can no longer become a plan (#4791): a shot
+ * that has already played out has a gap in the player's actions, which more
+ * film cannot fill. The take is then given up at once, not run to its end.
+ *
+ * @param {readonly CaptureEvent[]} events
+ * @param {number} moved
+ * @param {number} now seconds of the video recorded so far
+ */
+export function fightDoomed(events, moved, now) {
+  const clash = fightClash(events, moved);
+  if (clash === undefined || now < clash.t + LEGACY_SECONDS) {
+    return false;
+  }
+  const legacy = { scene: "legacy", from: clash.t, to: clash.t + LEGACY_SECONDS, speed: 1 };
+  if (actionGap(events, [legacy]).gap > ACTION_GAP_SECONDS) {
+    return true;
+  }
+  const outcome = fightOutcome(events, moved, now);
+  return "problem" in outcome && outcome.problem.startsWith("the player does nothing");
+}
+
+/**
  * `fightOutcome`'s plan, or `undefined` for a failed take.
  *
  * @param {readonly CaptureEvent[]} events

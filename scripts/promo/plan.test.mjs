@@ -19,6 +19,7 @@ import {
   RUSH_MIN_SECONDS,
   RUSH_SECONDS,
   fightClash,
+  fightDoomed,
   fightOutcome,
   fightPlan,
   lagOf,
@@ -131,6 +132,15 @@ describe("fightPlan (#4627)", () => {
     // 17..20 empty: 1 s of slow motion in the middle of it is 2 s of film.
     const slow = [...acting(13.5, 18.5, 1), ...acting(20.5, 26.5, 1), event(19, "interrupted")];
     expect(problemOf(slow)).toContain("of fight");
+  });
+
+  it("gives a take up as soon as a shot that has played out has a gap", () => {
+    const idle = [hit(13.5), hit(16.5), ...acting(17, 26.5, 0.5), event(19, "interrupted")];
+    // Legacy runs 13.5 to 16.5: not over at 15, a gap once it is.
+    expect(fightDoomed(idle, 10, 15)).toBe(false);
+    expect(fightDoomed(idle, 10, 16.6)).toBe(true);
+    expect(fightDoomed(idle, 10, 30)).toBe(true);
+    expect(fightDoomed(events, 10, 30)).toBe(false);
   });
 
   it("counts a heal as an action, an enemy's hit as none", () => {
