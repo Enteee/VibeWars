@@ -45,22 +45,22 @@ düşürdüğünü söyler.
 | of Fortitude              | Sonek | her dövüş silahı, Asa, Kalkan, Odak                             | +30 Can                                                                                                            |
 | of Shelter                | Sonek | her dövüş silahı, Asa                                           | Zırh +7 (fiziksel hasara karşı)                                                                                    |
 | of Warding                | Sonek | her dövüş silahı, Asa                                           | Zırh +7 (elementel hasara karşı)                                                                                   |
-| "Cast Out the Unclean"    | Yazıt | Kalkan, Odak                                                    | Üzerindeki ![Disease](../../../apps/web/public/icons/status/disease.svg) **Disease** süresini %20 azaltır          |
-| "Fear Cuts Deeper"        | Yazıt | Kalkan, Odak                                                    | Üzerindeki ![Bleeding](../../../apps/web/public/icons/status/bleeding.svg) **Bleeding** süresini %20 azaltır       |
+| "Cast Out the Unclean"    | Yazıt | Kalkan, Odak                                                    | Üzerindeki ![Hastalık](../../../apps/web/public/icons/status/disease.svg) **Hastalık** süresini %20 azaltır        |
+| "Fear Cuts Deeper"        | Yazıt | Kalkan, Odak                                                    | Üzerindeki ![Kanama](../../../apps/web/public/icons/status/bleeding.svg) **Kanama** süresini %20 azaltır           |
 | "I Can See Clearly Now"   | Yazıt | Kalkan, Odak                                                    | Üzerindeki ![Blinded](../../../apps/web/public/icons/status/blind.svg) **Blinded** süresini %20 azaltır            |
 | "I have the power!"       | Yazıt | her dövüş silahı                                                | Enerji +5                                                                                                          |
 | "Leaf on the Wind"        | Yazıt | Kalkan, Odak                                                    | Zırh +10 (soğuk hasara karşı)                                                                                      |
 | "Like a Rolling Stone"    | Yazıt | Kalkan, Odak                                                    | Zırh +10 (toprak hasarına karşı)                                                                                   |
 | "Live for Today"          | Yazıt | Odak                                                            | Enerji +15, Enerji yenilenmesi -1                                                                                  |
 | "Not the face!"           | Yazıt | Kalkan, Odak                                                    | Zırh +10 (künt hasara karşı)                                                                                       |
-| "Only the Strong Survive" | Yazıt | Kalkan, Odak                                                    | Üzerindeki ![Weakness](../../../apps/web/public/icons/status/weakness.svg) **Weakness** süresini %20 azaltır       |
-| "Pure of Heart"           | Yazıt | Kalkan, Odak                                                    | Üzerindeki ![Poison](../../../apps/web/public/icons/status/poison.svg) **Poison** süresini %20 azaltır             |
+| "Only the Strong Survive" | Yazıt | Kalkan, Odak                                                    | Üzerindeki ![Zayıflık](../../../apps/web/public/icons/status/weakness.svg) **Zayıflık** süresini %20 azaltır       |
+| "Pure of Heart"           | Yazıt | Kalkan, Odak                                                    | Üzerindeki ![Zehir](../../../apps/web/public/icons/status/poison.svg) **Zehir** süresini %20 azaltır               |
 | "Riders on the Storm"     | Yazıt | Kalkan, Odak                                                    | Zırh +10 (yıldırım hasarına karşı)                                                                                 |
 | "Seize the Day"           | Yazıt | Asa, Değnek                                                     | Enerji +15, Enerji yenilenmesi -1                                                                                  |
 | "Sleep Now in the Fire"   | Yazıt | Kalkan, Odak                                                    | Zırh +10 (ateş hasarına karşı)                                                                                     |
-| "Soundness of Mind"       | Yazıt | Kalkan, Odak                                                    | Üzerindeki ![Dazed](../../../apps/web/public/icons/status/dazed.svg) **Dazed** süresini %20 azaltır                |
-| "Strength of Body"        | Yazıt | Kalkan, Odak                                                    | Üzerindeki ![Deep Wound](../../../apps/web/public/icons/status/deep-wound.svg) **Deep Wound** süresini %20 azaltır |
-| "Swift as the Wind"       | Yazıt | Kalkan, Odak                                                    | Üzerindeki ![Crippled](../../../apps/web/public/icons/status/crippled.svg) **Crippled** süresini %20 azaltır       |
+| "Soundness of Mind"       | Yazıt | Kalkan, Odak                                                    | Üzerindeki ![Sersem](../../../apps/web/public/icons/status/dazed.svg) **Sersem** süresini %20 azaltır              |
+| "Strength of Body"        | Yazıt | Kalkan, Odak                                                    | Üzerindeki ![Derin Yara](../../../apps/web/public/icons/status/deep-wound.svg) **Derin Yara** süresini %20 azaltır |
+| "Swift as the Wind"       | Yazıt | Kalkan, Odak                                                    | Üzerindeki ![Sakat](../../../apps/web/public/icons/status/crippled.svg) **Sakat** süresini %20 azaltır             |
 | "The Riddle of Steel"     | Yazıt | Kalkan, Odak                                                    | Zırh +10 (kesici hasara karşı)                                                                                     |
 | "Through Thick and Thin"  | Yazıt | Kalkan, Odak                                                    | Zırh +10 (delici hasara karşı)                                                                                     |
 
@@ -72,10 +72,10 @@ düşürdüğünü söyler.
 | Zealous                      | her dövüş silahı             | 1 Enerji kazandırır; -1 Enerji yenilenmesi                  |
 | Sundering                    | her dövüş silahı             | %20 ihtimalle +%20 zırh delme                               |
 | Furious                      | dövüş, yaylar hariç          | %10 ihtimalle iki kat adrenalin                             |
-| Barbed, Crippling, Poisonous | dövüş, çekiç hariç           | yol açtığın Bleeding, Crippled, Poison %33 daha uzun sürer  |
-| Cruel                        | dövüş, yaylar hariç          | yol açtığın Deep Wound %33 daha uzun sürer                  |
-| Heavy                        | balta, çekiç, tırpan, mızrak | yol açtığın Weakness %33 daha uzun sürer                    |
-| Silencing                    | hançerler, mızrak, yaylar    | yol açtığın Dazed %33 daha uzun sürer                       |
+| Barbed, Crippling, Poisonous | dövüş, çekiç hariç           | yol açtığın Kanama, Sakat, Zehir %33 daha uzun sürer        |
+| Cruel                        | dövüş, yaylar hariç          | yol açtığın Derin Yara %33 daha uzun sürer                  |
+| Heavy                        | balta, çekiç, tırpan, mızrak | yol açtığın Zayıflık %33 daha uzun sürer                    |
+| Silencing                    | hançerler, mızrak, yaylar    | yol açtığın Sersem %33 daha uzun sürer                      |
 | Ebon, Fiery, Icy, Shocking   | her dövüş silahı             | hasarı toprak, ateş, soğuk ya da yıldırım olur              |
 
 "İsabette", bir saldırının ya da saldırı becerisinin isabet eden
@@ -172,7 +172,7 @@ Vitae ve Attunement toplanır: beş Attunement rünü +10 Enerji verir.
 Başka her rün, kaç tane taksan da bir kez sayılır. Farklı kaynaklardan
 gelen rahatsızlık kısaltmaları da toplanır, her biri tam süreden
 hesaplanır ve tam saniyeye yuvarlanır: Restoration ve "Fear Cuts Deeper"
-8 saniyelik bir Bleeding'i 4'e indirir.
+8 saniyelik bir Kanama'yı 4'e indirir.
 
 Düzenleyici aynı rünü taşıyan ya da aynı özelliğin rünlerini taşıyan iki parçayı kaydetmez: yalnızca en güçlü bonus sayılırdı, ama her can cezası sayılırdı. Canının nereden geldiğini görmek için düzenleyicide cana işaret et: temel, rünler, nişanlar ve modlar.
 

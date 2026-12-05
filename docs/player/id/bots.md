@@ -53,7 +53,7 @@ Bot dengan skill yang melumpuhkan atau memperlambat memakainya pada lawan di sam
 
 Melawan tim dengan skill area, bot jarak jauh dan healer saling menjaga jarak, agar satu ledakan tidak mengenai dua dari mereka. Mereka tidak pernah melepas perlindungan untuk itu.
 
-Bot jarak jauh atau penyembuh yang didekati musuh terlalu dekat lebih dulu mundur ke rekan garis depan terdekatnya, jika ada yang cukup dekat, lalu bertarung di sana. Penyerang jarak dekat yang diperlambat, misalnya Crippled, tidak bisa mengejar, jadi terhadapnya bot justru mundur di sela tembakan.
+Bot jarak jauh atau penyembuh yang didekati musuh terlalu dekat lebih dulu mundur ke rekan garis depan terdekatnya, jika ada yang cukup dekat, lalu bertarung di sana. Penyerang jarak dekat yang diperlambat, misalnya Pincang, tidak bisa mengejar, jadi terhadapnya bot justru mundur di sela tembakan.
 
 Bot yang terkena kutukan yang menghukum serangan atau perapalan mantra, seperti Empathy atau Backfire, berhenti melakukannya sampai kutukan itu berakhir.
 

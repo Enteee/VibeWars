@@ -41,33 +41,33 @@ készlettel együtt mozog. Fegyvercserénél megmaradnak azok a
 módosítók, amelyek továbbra is illenek rá, és a játék kiírja, melyeket
 dobta el.
 
-| Módosító                  | Hely    | Illik                                                               | Hatás                                                                                                                     |
-| ------------------------- | ------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| Defensive                 | Előtag  | ![Staff](../../../apps/web/public/icons/weapon/staff.svg) **Staff** | Páncél +5                                                                                                                 |
-| Hale                      | Előtag  | Staff                                                               | +30 Életerő                                                                                                               |
-| Insightful                | Előtag  | Staff                                                               | Energia +5                                                                                                                |
-| of Defense                | Utótag  | bármely harci fegyver, Staff                                        | Páncél +5                                                                                                                 |
-| of Fortitude              | Utótag  | bármely harci fegyver, Staff, Shield, Focus                         | +30 Életerő                                                                                                               |
-| of Shelter                | Utótag  | bármely harci fegyver, Staff                                        | Páncél +7 (fizikai sebzés ellen)                                                                                          |
-| of Warding                | Utótag  | bármely harci fegyver, Staff                                        | Páncél +7 (elemi sebzés ellen)                                                                                            |
-| "Cast Out the Unclean"    | Felirat | Shield, Focus                                                       | 20%-kal csökkenti rajtad a ![Disease](../../../apps/web/public/icons/status/disease.svg) **Disease** időtartamát          |
-| "Fear Cuts Deeper"        | Felirat | Shield, Focus                                                       | 20%-kal csökkenti rajtad a ![Bleeding](../../../apps/web/public/icons/status/bleeding.svg) **Bleeding** időtartamát       |
-| "I Can See Clearly Now"   | Felirat | Shield, Focus                                                       | 20%-kal csökkenti rajtad a ![Blinded](../../../apps/web/public/icons/status/blind.svg) **Blinded** időtartamát            |
-| "I have the power!"       | Felirat | bármely harci fegyver                                               | Energia +5                                                                                                                |
-| "Leaf on the Wind"        | Felirat | Shield, Focus                                                       | Páncél +10 (hidegsebzés ellen)                                                                                            |
-| "Like a Rolling Stone"    | Felirat | Shield, Focus                                                       | Páncél +10 (földsebzés ellen)                                                                                             |
-| "Live for Today"          | Felirat | Focus                                                               | Energia +15, Energia-regeneráció -1                                                                                       |
-| "Not the face!"           | Felirat | Shield, Focus                                                       | Páncél +10 (zúzó sebzés ellen)                                                                                            |
-| "Only the Strong Survive" | Felirat | Shield, Focus                                                       | 20%-kal csökkenti rajtad a ![Weakness](../../../apps/web/public/icons/status/weakness.svg) **Weakness** időtartamát       |
-| "Pure of Heart"           | Felirat | Shield, Focus                                                       | 20%-kal csökkenti rajtad a ![Poison](../../../apps/web/public/icons/status/poison.svg) **Poison** időtartamát             |
-| "Riders on the Storm"     | Felirat | Shield, Focus                                                       | Páncél +10 (villámsebzés ellen)                                                                                           |
-| "Seize the Day"           | Felirat | Staff, Wand                                                         | Energia +15, Energia-regeneráció -1                                                                                       |
-| "Sleep Now in the Fire"   | Felirat | Shield, Focus                                                       | Páncél +10 (tűzsebzés ellen)                                                                                              |
-| "Soundness of Mind"       | Felirat | Shield, Focus                                                       | 20%-kal csökkenti rajtad a ![Dazed](../../../apps/web/public/icons/status/dazed.svg) **Dazed** időtartamát                |
-| "Strength of Body"        | Felirat | Shield, Focus                                                       | 20%-kal csökkenti rajtad a ![Deep Wound](../../../apps/web/public/icons/status/deep-wound.svg) **Deep Wound** időtartamát |
-| "Swift as the Wind"       | Felirat | Shield, Focus                                                       | 20%-kal csökkenti rajtad a ![Crippled](../../../apps/web/public/icons/status/crippled.svg) **Crippled** időtartamát       |
-| "The Riddle of Steel"     | Felirat | Shield, Focus                                                       | Páncél +10 (vágó sebzés ellen)                                                                                            |
-| "Through Thick and Thin"  | Felirat | Shield, Focus                                                       | Páncél +10 (szúró sebzés ellen)                                                                                           |
+| Módosító                  | Hely    | Illik                                                               | Hatás                                                                                                                 |
+| ------------------------- | ------- | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Defensive                 | Előtag  | ![Staff](../../../apps/web/public/icons/weapon/staff.svg) **Staff** | Páncél +5                                                                                                             |
+| Hale                      | Előtag  | Staff                                                               | +30 Életerő                                                                                                           |
+| Insightful                | Előtag  | Staff                                                               | Energia +5                                                                                                            |
+| of Defense                | Utótag  | bármely harci fegyver, Staff                                        | Páncél +5                                                                                                             |
+| of Fortitude              | Utótag  | bármely harci fegyver, Staff, Shield, Focus                         | +30 Életerő                                                                                                           |
+| of Shelter                | Utótag  | bármely harci fegyver, Staff                                        | Páncél +7 (fizikai sebzés ellen)                                                                                      |
+| of Warding                | Utótag  | bármely harci fegyver, Staff                                        | Páncél +7 (elemi sebzés ellen)                                                                                        |
+| "Cast Out the Unclean"    | Felirat | Shield, Focus                                                       | 20%-kal csökkenti rajtad a ![Betegség](../../../apps/web/public/icons/status/disease.svg) **Betegség** időtartamát    |
+| "Fear Cuts Deeper"        | Felirat | Shield, Focus                                                       | 20%-kal csökkenti rajtad a ![Vérzés](../../../apps/web/public/icons/status/bleeding.svg) **Vérzés** időtartamát       |
+| "I Can See Clearly Now"   | Felirat | Shield, Focus                                                       | 20%-kal csökkenti rajtad a ![Blinded](../../../apps/web/public/icons/status/blind.svg) **Blinded** időtartamát        |
+| "I have the power!"       | Felirat | bármely harci fegyver                                               | Energia +5                                                                                                            |
+| "Leaf on the Wind"        | Felirat | Shield, Focus                                                       | Páncél +10 (hidegsebzés ellen)                                                                                        |
+| "Like a Rolling Stone"    | Felirat | Shield, Focus                                                       | Páncél +10 (földsebzés ellen)                                                                                         |
+| "Live for Today"          | Felirat | Focus                                                               | Energia +15, Energia-regeneráció -1                                                                                   |
+| "Not the face!"           | Felirat | Shield, Focus                                                       | Páncél +10 (zúzó sebzés ellen)                                                                                        |
+| "Only the Strong Survive" | Felirat | Shield, Focus                                                       | 20%-kal csökkenti rajtad a ![Gyengeség](../../../apps/web/public/icons/status/weakness.svg) **Gyengeség** időtartamát |
+| "Pure of Heart"           | Felirat | Shield, Focus                                                       | 20%-kal csökkenti rajtad a ![Mérgezés](../../../apps/web/public/icons/status/poison.svg) **Mérgezés** időtartamát     |
+| "Riders on the Storm"     | Felirat | Shield, Focus                                                       | Páncél +10 (villámsebzés ellen)                                                                                       |
+| "Seize the Day"           | Felirat | Staff, Wand                                                         | Energia +15, Energia-regeneráció -1                                                                                   |
+| "Sleep Now in the Fire"   | Felirat | Shield, Focus                                                       | Páncél +10 (tűzsebzés ellen)                                                                                          |
+| "Soundness of Mind"       | Felirat | Shield, Focus                                                       | 20%-kal csökkenti rajtad a ![Kábultság](../../../apps/web/public/icons/status/dazed.svg) **Kábultság** időtartamát    |
+| "Strength of Body"        | Felirat | Shield, Focus                                                       | 20%-kal csökkenti rajtad a ![Mély seb](../../../apps/web/public/icons/status/deep-wound.svg) **Mély seb** időtartamát |
+| "Swift as the Wind"       | Felirat | Shield, Focus                                                       | 20%-kal csökkenti rajtad a ![Bénultság](../../../apps/web/public/icons/status/crippled.svg) **Bénultság** időtartamát |
+| "The Riddle of Steel"     | Felirat | Shield, Focus                                                       | Páncél +10 (vágó sebzés ellen)                                                                                        |
+| "Through Thick and Thin"  | Felirat | Shield, Focus                                                       | Páncél +10 (szúró sebzés ellen)                                                                                       |
 
 ### Harci előtagok találatkor
 
@@ -77,10 +77,10 @@ dobta el.
 | Zealous                      | bármely harci fegyver           | 1 Energiát nyer; -1 Energia-regen                                      |
 | Sundering                    | bármely harci fegyver           | 20% esély +20% páncélátütésre                                          |
 | Furious                      | harci, íjak kivételével         | 10% esély dupla adrenalinra                                            |
-| Barbed, Crippling, Poisonous | harci, kalapács kivételével     | az általad okozott Bleeding, Crippled, Poison 33%-kal tovább tart      |
-| Cruel                        | harci, íjak kivételével         | az általad okozott Deep Wound 33%-kal tovább tart                      |
-| Heavy                        | balta, kalapács, kasza, lándzsa | az általad okozott Weakness 33%-kal tovább tart                        |
-| Silencing                    | tőrök, lándzsa, íjak            | az általad okozott Dazed 33%-kal tovább tart                           |
+| Barbed, Crippling, Poisonous | harci, kalapács kivételével     | az általad okozott Vérzés, Bénultság, Mérgezés 33%-kal tovább tart     |
+| Cruel                        | harci, íjak kivételével         | az általad okozott Mély seb 33%-kal tovább tart                        |
+| Heavy                        | balta, kalapács, kasza, lándzsa | az általad okozott Gyengeség 33%-kal tovább tart                       |
+| Silencing                    | tőrök, lándzsa, íjak            | az általad okozott Kábultság 33%-kal tovább tart                       |
 | Ebon, Fiery, Icy, Shocking   | bármely harci fegyver           | a sebzése föld-, tűz-, hideg- vagy villámsebzés lesz                   |
 
 A „találatkor” egy támadás vagy támadókészség becsapódó találatát
@@ -172,7 +172,7 @@ tartja a nézett készlet fegyvereit, a módosítóikkal együtt.
 | ![Vitae](../../../apps/web/public/icons/rune/vitae.svg) **Vitae**                                                                                                                                                                                                                                              | +10 Életerő                               |
 | ![Attunement](../../../apps/web/public/icons/rune/attunement.svg) **Attunement**                                                                                                                                                                                                                               | több Energia (+2)                         |
 | ![Clarity](../../../apps/web/public/icons/rune/clarity.svg) **Clarity**, ![Purity](../../../apps/web/public/icons/rune/purity.svg) **Purity**, ![Recovery](../../../apps/web/public/icons/rune/recovery.svg) **Recovery**, ![Restoration](../../../apps/web/public/icons/rune/restoration.svg) **Restoration** | két-két kór 20%-kal hamarabb jár le       |
-| ![Absorption](../../../apps/web/public/icons/rune/absorption.svg) **Absorption** (![Warrior](../../../apps/web/public/icons/profession/warrior.svg) **Warrior**)                                                                                                                                               | kevesebb fizikai sebzés minden találattól |
+| ![Absorption](../../../apps/web/public/icons/rune/absorption.svg) **Absorption** (![Harcos](../../../apps/web/public/icons/profession/warrior.svg) **Harcos**)                                                                                                                                                 | kevesebb fizikai sebzés minden találattól |
 
 A Vitae és az Attunement összeadódik: öt Attunement-rúna +10 Energiát
 ad. Bármely más rúna egyszer számít, akárhányat viselsz is belőle. A

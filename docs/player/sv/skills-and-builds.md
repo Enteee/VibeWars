@@ -6,8 +6,8 @@ huvudmenyn, eller **Ny karaktär**.
 
 ## Yrken
 
-Det finns tio: ![Warrior](../../../apps/web/public/icons/profession/warrior.svg) **Warrior**, ![Ranger](../../../apps/web/public/icons/profession/ranger.svg) **Ranger**, ![Monk](../../../apps/web/public/icons/profession/monk.svg) **Monk**, ![Necromancer](../../../apps/web/public/icons/profession/necromancer.svg) **Necromancer**, ![Mesmer](../../../apps/web/public/icons/profession/mesmer.svg) **Mesmer**,
-![Elementalist](../../../apps/web/public/icons/profession/elementalist.svg) **Elementalist**, ![Assassin](../../../apps/web/public/icons/profession/assassin.svg) **Assassin**, ![Ritualist](../../../apps/web/public/icons/profession/ritualist.svg) **Ritualist**, ![Paragon](../../../apps/web/public/icons/profession/paragon.svg) **Paragon** och ![Dervish](../../../apps/web/public/icons/profession/dervish.svg) **Dervish**. Ditt **primära**
+Det finns tio: ![Krigare](../../../apps/web/public/icons/profession/warrior.svg) **Krigare**, ![Jägare](../../../apps/web/public/icons/profession/ranger.svg) **Jägare**, ![Munk](../../../apps/web/public/icons/profession/monk.svg) **Munk**, ![Nekromantiker](../../../apps/web/public/icons/profession/necromancer.svg) **Nekromantiker**, ![Mesmer](../../../apps/web/public/icons/profession/mesmer.svg) **Mesmer**,
+![Elementarmagiker](../../../apps/web/public/icons/profession/elementalist.svg) **Elementarmagiker**, ![Lönnmördare](../../../apps/web/public/icons/profession/assassin.svg) **Lönnmördare**, ![Ritualist](../../../apps/web/public/icons/profession/ritualist.svg) **Ritualist**, ![Paragon](../../../apps/web/public/icons/profession/paragon.svg) **Paragon** och ![Dervisch](../../../apps/web/public/icons/profession/dervish.svg) **Dervisch**. Ditt **primära**
 yrke är det du är: dess förmågor, och dess **primära attribut**
 (märkt ★), som bara ett primärt yrke får. Ditt **sekundära** lånar ut
 sina förmågor till dig, men inte sitt primära attribut.
@@ -18,7 +18,7 @@ Raden har **åtta platser**. Bara en **elitförmåga** (guldram) får plats
 på en rad: utrustar du en andra ersätter den den första. Tryck på **×**
 på en plats för att tömma den.
 
-![Förtrollning](../../../apps/web/public/icons/skill-type/enchantment.svg) **Blixtförtrollningar** (![Dervish](../../../apps/web/public/icons/profession/dervish.svg) **Dervish**) är omedelbara: att använda en behåller
+![Förtrollning](../../../apps/web/public/icons/skill-type/enchantment.svg) **Blixtförtrollningar** (![Dervisch](../../../apps/web/public/icons/profession/dervish.svg) **Dervisch**) är omedelbara: att använda en behåller
 din sving och ditt steg, så du kan väva in dem mellan slagen. Var och en
 stänger av dina andra blixtförtrollningar i 1 sekund.
 
@@ -44,10 +44,10 @@ Att höja attributet en förmåga använder gör den starkare: siffror som
 växer med attributet visas i grönt och fetstil, vid dina nuvarande
 ranger inklusive runor och huvudbonad.
 
-I en strid kan dina ranger ändras en stund. ![Weakness](../../../apps/web/public/icons/status/weakness.svg) **Weakness** tar bort en från
+I en strid kan dina ranger ändras en stund. ![Svaghet](../../../apps/web/public/icons/status/weakness.svg) **Svaghet** tar bort en från
 varje. Vissa ![Förbannelse](../../../apps/web/public/icons/skill-type/hex.svg) **förbannelser** sätter en fiendes attribut till 0, och Master
 of Magic sätter dina elementattribut till 13: en rang som sätts så går
-före både runor och Weakness. Signet of Illusions låter dina nästa
+före både runor och Svaghet. Signet of Illusions låter dina nästa
 ![Besvärjelse](../../../apps/web/public/icons/skill-type/spell.svg) **besvärjelser** av andra attribut använda din rang i Illusion Magic. Vissa
 förmågor höjer dina attribut en tid eller för dina nästa besvärjelser,
 som Glyph of Elemental Power och Ritual Lord gör, även ett du lämnade på
@@ -77,11 +77,11 @@ bort den ger dig ändå energin.
 
 ## Brunnar och glyfer
 
-En ![Necromancer](../../../apps/web/public/icons/profession/necromancer.svg) **Necromancers** ![Brunn](../../../apps/web/public/icons/skill-type/well.svg) **brunnar** utnyttjar närmaste lik. Finns inget i
+En ![Nekromantiker](../../../apps/web/public/icons/profession/necromancer.svg) **Necromancers** ![Brunn](../../../apps/web/public/icons/skill-type/well.svg) **brunnar** utnyttjar närmaste lik. Finns inget i
 närheten offrar en brunn i stället 66 % av din hälsa och dyker upp där du
 står.
 
-En ![Elementalist](../../../apps/web/public/icons/profession/elementalist.svg) **Elementalists** ![Glyf](../../../apps/web/public/icons/skill-type/glyph.svg) **glyfer** ändrar din nästa ![Besvärjelse](../../../apps/web/public/icons/skill-type/spell.svg) **besvärjelse**: den kan inte
+En ![Elementarmagiker](../../../apps/web/public/icons/profession/elementalist.svg) **Elementalists** ![Glyf](../../../apps/web/public/icons/skill-type/glyph.svg) **glyfer** ändrar din nästa ![Besvärjelse](../../../apps/web/public/icons/skill-type/spell.svg) **besvärjelse**: den kan inte
 avbrytas, kastas direkt, återladdas på en gång eller kostar mindre. En ny
 glyf ersätter den du hade.
 
@@ -92,7 +92,7 @@ svarar på varje slag eller livsstöld som lämnar dig vid liv och under
 gränsen, även när du redan var under den före träffen, och aldrig på
 hälsa du offrar eller förlorar genom degeneration. Skydd mot dödlig skada,
 som ![Judge's Intervention](../../../apps/web/public/icons/status/judges-intervention.svg) **Judge's Intervention**, stoppar hela det dödande slaget: ingen skada,
-ingen död. ![Faithful Intervention](../../../apps/web/public/icons/status/faithful-intervention.svg) **Faithful Intervention** och ![Illusion of Weakness](../../../apps/web/public/icons/status/illusion-of-weakness.svg) **Illusion of Weakness** har ingen
+ingen död. ![Troget ingripande](../../../apps/web/public/icons/status/faithful-intervention.svg) **Troget ingripande** och ![Svaghetens illusion](../../../apps/web/public/icons/status/illusion-of-weakness.svg) **Svaghetens illusion** har ingen
 varaktighet: de varar tills skada, en borttagning eller döden avslutar
 dem, och helar dig på vägen.
 

@@ -452,7 +452,7 @@ Holdet vælger én gang, i Holdlobbyen på sin første bane, og beholder sit
 Holdbuild og sine pladser resten af løbet: efter en sejr stiller det sig
 i kø igen uden afstemning og uden at tage pladser. Den, der går midt i
 løbet, frigør sin plads, men ikke dens build. En nykommer i gruppen
-mellem baner kan kun tage de ledige pladser (**Åben: Monk-build**) og
+mellem baner kan kun tage de ledige pladser (**Åben: Munk-build**) og
 spiller den plads' build; en ledig plads, som ingen tager, er en bots. Et
 nederlag starter forfra: det næste løb stemmer igen. Det samme gør det at
 følge din vært til en anden gruppe, hvis vært ikke kan stå inde for det

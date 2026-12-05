@@ -45,10 +45,10 @@ gösterir. On iki, on iki ve üç, hepsini harcar. Rünler ve başlık bunun
 onu güçlendirir: nitelikle büyüyen sayılar, rünler ve başlık dahil
 mevcut seviyelerinle, yeşil ve kalın gösterilir.
 
-Dövüşte seviyelerin bir süre değişebilir. ![Weakness](../../../apps/web/public/icons/status/weakness.svg) **Weakness** her birinden bir
+Dövüşte seviyelerin bir süre değişebilir. ![Zayıflık](../../../apps/web/public/icons/status/weakness.svg) **Zayıflık** her birinden bir
 seviye düşer. Bazı ![Lanet](../../../apps/web/public/icons/skill-type/hex.svg) **lanetler** bir düşmanın niteliklerini 0'a ayarlar,
 Master of Magic ise senin elementel niteliklerini 13'e: bu şekilde
-ayarlanan bir seviye rünleri de Weakness'ı da geçersiz kılar. Signet of
+ayarlanan bir seviye rünleri de Zayıflık'ı da geçersiz kılar. Signet of
 Illusions, sonraki başka nitelikli ![Büyü](../../../apps/web/public/icons/skill-type/spell.svg) **büyülerinin** senin Illusion Magic
 seviyeni kullanmasını sağlar. Bazı beceriler, Glyph of Elemental Power
 ve Ritual Lord gibi, niteliklerini bir süreliğine ya da sonraki
@@ -94,8 +94,8 @@ bir beceri, seni hayatta ve çizginin altında bırakan her darbeye ya da
 can çalmaya yanıt verir, darbeden önce zaten altında olsan bile; feda
 ettiğin ya da can kaybına kaptırdığın Can'a ise asla. ![Judge's Intervention](../../../apps/web/public/icons/status/judges-intervention.svg) **Judge's Intervention**
 gibi ölümcül hasar koruması öldürücü darbenin tamamını
-düşürür: hasar yok, ölüm yok. ![Faithful Intervention](../../../apps/web/public/icons/status/faithful-intervention.svg) **Faithful Intervention** ve
-![Illusion of Weakness](../../../apps/web/public/icons/status/illusion-of-weakness.svg) **Illusion of Weakness'ın** süresi yoktur: hasar, bir sökme ya da ölüm onları bitirene
+düşürür: hasar yok, ölüm yok. ![Sadık Müdahale](../../../apps/web/public/icons/status/faithful-intervention.svg) **Sadık Müdahale** ve
+![Zayıflık Yanılsaması](../../../apps/web/public/icons/status/illusion-of-weakness.svg) **Zayıflık Yanılsaması'nın** süresi yoktur: hasar, bir sökme ya da ölüm onları bitirene
 kadar sürer ve giderken seni iyileştirir.
 
 ## Kütüphane

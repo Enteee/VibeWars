@@ -43,22 +43,22 @@ dibuang.
 | of Fortitude              | Sufiks    | senjata martial apa pun, Staff, Shield, Focus                       | +30 Darah                                                                                                      |
 | of Shelter                | Sufiks    | senjata martial apa pun, Staff                                      | Armor +7 (vs. damage fisik)                                                                                    |
 | of Warding                | Sufiks    | senjata martial apa pun, Staff                                      | Armor +7 (vs. damage elemen)                                                                                   |
-| "Cast Out the Unclean"    | Inskripsi | Shield, Focus                                                       | Durasi ![Disease](../../../apps/web/public/icons/status/disease.svg) **Disease** padamu berkurang 20%          |
-| "Fear Cuts Deeper"        | Inskripsi | Shield, Focus                                                       | Durasi ![Bleeding](../../../apps/web/public/icons/status/bleeding.svg) **Bleeding** padamu berkurang 20%       |
+| "Cast Out the Unclean"    | Inskripsi | Shield, Focus                                                       | Durasi ![Penyakit](../../../apps/web/public/icons/status/disease.svg) **Penyakit** padamu berkurang 20%        |
+| "Fear Cuts Deeper"        | Inskripsi | Shield, Focus                                                       | Durasi ![Pendarahan](../../../apps/web/public/icons/status/bleeding.svg) **Pendarahan** padamu berkurang 20%   |
 | "I Can See Clearly Now"   | Inskripsi | Shield, Focus                                                       | Durasi ![Blinded](../../../apps/web/public/icons/status/blind.svg) **Blinded** padamu berkurang 20%            |
 | "I have the power!"       | Inskripsi | senjata martial apa pun                                             | Energi +5                                                                                                      |
 | "Leaf on the Wind"        | Inskripsi | Shield, Focus                                                       | Armor +10 (vs. damage cold)                                                                                    |
 | "Like a Rolling Stone"    | Inskripsi | Shield, Focus                                                       | Armor +10 (vs. damage earth)                                                                                   |
 | "Live for Today"          | Inskripsi | Focus                                                               | Energi +15, regenerasi Energi -1                                                                               |
 | "Not the face!"           | Inskripsi | Shield, Focus                                                       | Armor +10 (vs. damage blunt)                                                                                   |
-| "Only the Strong Survive" | Inskripsi | Shield, Focus                                                       | Durasi ![Weakness](../../../apps/web/public/icons/status/weakness.svg) **Weakness** padamu berkurang 20%       |
-| "Pure of Heart"           | Inskripsi | Shield, Focus                                                       | Durasi ![Poison](../../../apps/web/public/icons/status/poison.svg) **Poison** padamu berkurang 20%             |
+| "Only the Strong Survive" | Inskripsi | Shield, Focus                                                       | Durasi ![Lemah](../../../apps/web/public/icons/status/weakness.svg) **Lemah** padamu berkurang 20%             |
+| "Pure of Heart"           | Inskripsi | Shield, Focus                                                       | Durasi ![Racun](../../../apps/web/public/icons/status/poison.svg) **Racun** padamu berkurang 20%               |
 | "Riders on the Storm"     | Inskripsi | Shield, Focus                                                       | Armor +10 (vs. damage lightning)                                                                               |
 | "Seize the Day"           | Inskripsi | Staff, Wand                                                         | Energi +15, regenerasi Energi -1                                                                               |
 | "Sleep Now in the Fire"   | Inskripsi | Shield, Focus                                                       | Armor +10 (vs. damage fire)                                                                                    |
-| "Soundness of Mind"       | Inskripsi | Shield, Focus                                                       | Durasi ![Dazed](../../../apps/web/public/icons/status/dazed.svg) **Dazed** padamu berkurang 20%                |
-| "Strength of Body"        | Inskripsi | Shield, Focus                                                       | Durasi ![Deep Wound](../../../apps/web/public/icons/status/deep-wound.svg) **Deep Wound** padamu berkurang 20% |
-| "Swift as the Wind"       | Inskripsi | Shield, Focus                                                       | Durasi ![Crippled](../../../apps/web/public/icons/status/crippled.svg) **Crippled** padamu berkurang 20%       |
+| "Soundness of Mind"       | Inskripsi | Shield, Focus                                                       | Durasi ![Linglung](../../../apps/web/public/icons/status/dazed.svg) **Linglung** padamu berkurang 20%          |
+| "Strength of Body"        | Inskripsi | Shield, Focus                                                       | Durasi ![Luka Dalam](../../../apps/web/public/icons/status/deep-wound.svg) **Luka Dalam** padamu berkurang 20% |
+| "Swift as the Wind"       | Inskripsi | Shield, Focus                                                       | Durasi ![Pincang](../../../apps/web/public/icons/status/crippled.svg) **Pincang** padamu berkurang 20%         |
 | "The Riddle of Steel"     | Inskripsi | Shield, Focus                                                       | Armor +10 (vs. damage slashing)                                                                                |
 | "Through Thick and Thin"  | Inskripsi | Shield, Focus                                                       | Armor +10 (vs. damage piercing)                                                                                |
 
@@ -70,10 +70,10 @@ dibuang.
 | Zealous                      | senjata martial apa pun    | mendapat 1 Energi; regen Energi -1                                    |
 | Sundering                    | senjata martial apa pun    | peluang 20% untuk +20% penetrasi armor                                |
 | Furious                      | martial, bukan bow         | peluang 10% untuk adrenalin ganda                                     |
-| Barbed, Crippling, Poisonous | martial, bukan hammer      | Bleeding, Crippled, Poison yang kamu sebabkan bertahan 33% lebih lama |
-| Cruel                        | martial, bukan bow         | Deep Wound yang kamu sebabkan bertahan 33% lebih lama                 |
-| Heavy                        | axe, hammer, scythe, spear | Weakness yang kamu sebabkan bertahan 33% lebih lama                   |
-| Silencing                    | dagger, spear, bow         | Dazed yang kamu sebabkan bertahan 33% lebih lama                      |
+| Barbed, Crippling, Poisonous | martial, bukan hammer      | Pendarahan, Pincang, Racun yang kamu sebabkan bertahan 33% lebih lama |
+| Cruel                        | martial, bukan bow         | Luka Dalam yang kamu sebabkan bertahan 33% lebih lama                 |
+| Heavy                        | axe, hammer, scythe, spear | Lemah yang kamu sebabkan bertahan 33% lebih lama                      |
+| Silencing                    | dagger, spear, bow         | Linglung yang kamu sebabkan bertahan 33% lebih lama                   |
 | Ebon, Fiery, Icy, Shocking   | senjata martial apa pun    | damage-nya menjadi earth, fire, cold atau lightning                   |
 
 "Saat kena" berarti pukulan serangan atau skill serangan yang mendarat: yang ditangkis
@@ -168,7 +168,7 @@ Vitae dan Attunement bertumpuk: lima rune Attunement memberi +10 Energi.
 Rune lain mana pun dihitung sekali, berapa pun yang kamu pakai. Pemendekan
 kondisi dari sumber yang berbeda juga bertumpuk, masing-masing dihitung dari
 durasi penuh dan dibulatkan ke detik utuh: Restoration dan "Fear Cuts
-Deeper" memangkas Bleeding 8 detik menjadi 4.
+Deeper" memangkas Pendarahan 8 detik menjadi 4.
 
 Editor tidak menyimpan dua bagian dengan rune yang sama, atau dengan rune atribut yang sama: hanya bonus terkuat yang dihitung, sedangkan setiap penalti darah tetap berlaku. Arahkan ke darah di editor untuk melihat asalnya: dasar, rune, insignia, dan mod.
 

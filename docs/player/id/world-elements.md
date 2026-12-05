@@ -12,11 +12,11 @@ Berdirilah di salah satu area ini dan ia bekerja padamu; efeknya bertahan
 sebentar setelah kamu keluar. Musuh dan sekutu terkena dengan cara yang
 sama sepertimu.
 
-- **Tanah hangus** memberimu Burning. Tanah gosong dengan bara yang
+- **Tanah hangus** memberimu Terbakar. Tanah gosong dengan bara yang
   menyala dan tepi oranye.
-- **Lava** memberimu Burning dan Crippled. Kerak gelap yang terbelah oleh
+- **Lava** memberimu Terbakar dan Pincang. Kerak gelap yang terbelah oleh
   retakan mengalir dan menyala yang berkedip.
-- **Kabut beracun** memberimu Poison. Kepulan hijau asam yang melayang dan
+- **Kabut beracun** memberimu Racun. Kepulan hijau asam yang melayang dan
   bisa kamu lihat tembus. Hijau di tanah selalu berarti racun.
 - **Rawa** memperlambatmu, dan setiap serangan atau skill yang kamu pakai
   di sana menghabiskan Energi. Lumpur cokelat dengan genangan dan gelembung
@@ -38,10 +38,10 @@ sama sepertimu.
 Bahaya ini menyerang berulang kali di tempatnya, dan mengenai siapa pun
 yang berdiri di sana saat itu.
 
-- **Lubang api** menyemburkan pilar api yang memberimu Burning. Di antara
+- **Lubang api** menyemburkan pilar api yang memberimu Terbakar. Di antara
   semburan, ia berupa cincin batu yang membara.
-- **Semburan gas** mengepulkan gas hijau yang memberimu Poison.
-- **Longsoran batu** menjatuhkan batu yang memberimu Crippled. Ada yang
+- **Semburan gas** mengepulkan gas hijau yang memberimu Racun.
+- **Longsoran batu** menjatuhkan batu yang memberimu Pincang. Ada yang
   jatuh di satu tempat, ada yang menggelinding di sepanjang jalur bolak-balik.
 
 Masing-masing memperingatkanmu tepat sebelum menyerang: cincin di tepinya

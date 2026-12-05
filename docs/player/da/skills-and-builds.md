@@ -6,8 +6,8 @@ og attributpointene bag dem. Åbn et med **Ret** i hovedmenuen, eller
 
 ## Klasser
 
-Der er ti: ![Warrior](../../../apps/web/public/icons/profession/warrior.svg) **Warrior**, ![Ranger](../../../apps/web/public/icons/profession/ranger.svg) **Ranger**, ![Monk](../../../apps/web/public/icons/profession/monk.svg) **Monk**, ![Necromancer](../../../apps/web/public/icons/profession/necromancer.svg) **Necromancer**, ![Mesmer](../../../apps/web/public/icons/profession/mesmer.svg) **Mesmer**, ![Elementalist](../../../apps/web/public/icons/profession/elementalist.svg) **Elementalist**,
-![Assassin](../../../apps/web/public/icons/profession/assassin.svg) **Assassin**, ![Ritualist](../../../apps/web/public/icons/profession/ritualist.svg) **Ritualist**, ![Paragon](../../../apps/web/public/icons/profession/paragon.svg) **Paragon** og ![Dervish](../../../apps/web/public/icons/profession/dervish.svg) **Dervish**. Din **primære** klasse er det, du
+Der er ti: ![Kriger](../../../apps/web/public/icons/profession/warrior.svg) **Kriger**, ![Ranger](../../../apps/web/public/icons/profession/ranger.svg) **Ranger**, ![Munk](../../../apps/web/public/icons/profession/monk.svg) **Munk**, ![Nekromantiker](../../../apps/web/public/icons/profession/necromancer.svg) **Nekromantiker**, ![Mesmer](../../../apps/web/public/icons/profession/mesmer.svg) **Mesmer**, ![Elementalist](../../../apps/web/public/icons/profession/elementalist.svg) **Elementalist**,
+![Snigmorder](../../../apps/web/public/icons/profession/assassin.svg) **Snigmorder**, ![Ritualist](../../../apps/web/public/icons/profession/ritualist.svg) **Ritualist**, ![Paragon](../../../apps/web/public/icons/profession/paragon.svg) **Paragon** og ![Dervish](../../../apps/web/public/icons/profession/dervish.svg) **Dervish**. Din **primære** klasse er det, du
 er: dens evner og dens **primære attribut** (markeret ★), som kun en
 primær får. Din **sekundære** låner dig sine evner, men ikke sin primære
 attribut.
@@ -42,10 +42,10 @@ rang mere oveni; se [Udstyr](equipment.md). At hæve den attribut, en evne
 bruger, gør den stærkere: tal, der vokser med attributten, vises i grønt
 og fed, ved dine nuværende rang inklusive runer og hovedbeklædning.
 
-I en kamp kan dine rang ændre sig et stykke tid. ![Weakness](../../../apps/web/public/icons/status/weakness.svg) **Weakness** trækker én fra
+I en kamp kan dine rang ændre sig et stykke tid. ![Svaghed](../../../apps/web/public/icons/status/weakness.svg) **Svaghed** trækker én fra
 hver. Nogle ![Forbandelse](../../../apps/web/public/icons/skill-type/hex.svg) **forbandelser** sætter en fjendes attributter til 0, og Master of
 Magic sætter dine elementære til 13: en rang, der sættes sådan, går forud
-for både runer og Weakness. Signet of Illusions lader dine næste
+for både runer og Svaghed. Signet of Illusions lader dine næste
 ![Besværgelse](../../../apps/web/public/icons/skill-type/spell.svg) **besværgelser** fra andre attributter bruge din rang i Illusion Magic. Nogle
 evner hæver dine attributter et stykke tid eller for dine næste
 besværgelser, som Glyph of Elemental Power og Ritual Lord gør, også en,
@@ -75,7 +75,7 @@ at fjerne den giver dig stadig energien.
 
 ## Brønde og glyffer
 
-En ![Necromancer](../../../apps/web/public/icons/profession/necromancer.svg) **Necromancers** ![Brønd](../../../apps/web/public/icons/skill-type/well.svg) **brønde** udnytter det nærmeste lig. Er der intet i
+En ![Nekromantiker](../../../apps/web/public/icons/profession/necromancer.svg) **Necromancers** ![Brønd](../../../apps/web/public/icons/skill-type/well.svg) **brønde** udnytter det nærmeste lig. Er der intet i
 nærheden, ofrer en brønd i stedet 66 % af dit liv og dukker op, hvor du
 står.
 
@@ -90,7 +90,7 @@ ethvert slag eller enhver livstjæling, der efterlader dig i live og under
 grænsen, også når du allerede var under den før slaget, og aldrig på liv,
 du ofrer eller mister til degeneration. Beskyttelse mod dødelig skade,
 som ![Judge's Intervention](../../../apps/web/public/icons/status/judges-intervention.svg) **Judge's Intervention**, fjerner hele det dræbende slag: ingen skade,
-ingen død. ![Faithful Intervention](../../../apps/web/public/icons/status/faithful-intervention.svg) **Faithful Intervention** og ![Illusion of Weakness](../../../apps/web/public/icons/status/illusion-of-weakness.svg) **Illusion of Weakness** har ingen
+ingen død. ![Trofast indgriben](../../../apps/web/public/icons/status/faithful-intervention.svg) **Trofast indgriben** og ![Svaghedens illusion](../../../apps/web/public/icons/status/illusion-of-weakness.svg) **Svaghedens illusion** har ingen
 varighed: de varer, indtil skade, en fjernelse eller død afslutter dem,
 og helbreder dig undervejs.
 

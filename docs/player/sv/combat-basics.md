@@ -3,15 +3,15 @@
 ## Hälsa och energi
 
 Du börjar med 480 **Hälsa** och 20 **Energi**, och din rustning lägger till
-energi: inget för en Warrior, 5 för en Ranger, en Assassin eller en Dervish,
+energi: inget för en Krigare, 5 för en Jägare, en Lönnmördare eller en Dervisch,
 10 för alla andra. En stav ger 10 till medan du håller den. En Dervishs rustning ger också 25 Hälsa. Runor och moral
 ändrar båda. Förmågor kostar energi, och den kommer tillbaka av sig själv,
-långsamt. ![Warrior](../../../apps/web/public/icons/profession/warrior.svg) **Warrior** och ![Paragon](../../../apps/web/public/icons/profession/paragon.svg) **Paragon** återfår den långsammast, ![Ranger](../../../apps/web/public/icons/profession/ranger.svg) **Ranger** lite
+långsamt. ![Krigare](../../../apps/web/public/icons/profession/warrior.svg) **Krigare** och ![Paragon](../../../apps/web/public/icons/profession/paragon.svg) **Paragon** återfår den långsammast, ![Jägare](../../../apps/web/public/icons/profession/ranger.svg) **Jägare** lite
 snabbare, alla andra snabbast.
 
 Pilarna på dina mätare är **pips**: varje pip är hälsa eller energi som
-kommer tillbaka, eller rinner bort, lite varje sekund. ![Bleeding](../../../apps/web/public/icons/status/bleeding.svg) **Bleeding**, ![Burning](../../../apps/web/public/icons/status/burning.svg) **Burning**
-och ![Poison](../../../apps/web/public/icons/status/poison.svg) **Poison** tömmer hälsa; Regeneration och helande besvärjelser fyller på
+kommer tillbaka, eller rinner bort, lite varje sekund. ![Blödning](../../../apps/web/public/icons/status/bleeding.svg) **Blödning**, ![Brännskada](../../../apps/web/public/icons/status/burning.svg) **Brännskada**
+och ![Gift](../../../apps/web/public/icons/status/poison.svg) **Gift** tömmer hälsa; Regeneration och helande besvärjelser fyller på
 den. Är du utanför striden i 5 sekunder börjar din hälsa komma tillbaka
 av sig själv, snabbare ju längre du håller dig utanför.
 
@@ -19,7 +19,7 @@ Din Hälsomätare sitter till vänster om din Energimätare, och bara dina visar
 
 ## Adrenalin
 
-![Warrior](../../../apps/web/public/icons/profession/warrior.svg) **Warrior**, ![Paragon](../../../apps/web/public/icons/profession/paragon.svg) **Paragon** och andra har förmågor som kostar **adrenalin** i
+![Krigare](../../../apps/web/public/icons/profession/warrior.svg) **Krigare**, ![Paragon](../../../apps/web/public/icons/profession/paragon.svg) **Paragon** och andra har förmågor som kostar **adrenalin** i
 stället för energi. Varje sådan förmåga laddas för sig: varje vapenträff
 du landar ger var och en av dem ett slag, och det gör också en stor träff
 du tar. Att använda en tömmer den och tar ett slag från de andra. Är du
@@ -67,20 +67,20 @@ stund, utom ett ![Rop](../../../apps/web/public/icons/skill-type/shout.svg) **ro
 
 **Åkommor** skadar dig tills de tar slut eller tas bort:
 
-| Åkomma                                                                                      | Vad den gör                                                 |
-| ------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| ![Bleeding](../../../apps/web/public/icons/status/bleeding.svg) **Bleeding**                | tömmer hälsa                                                |
-| ![Burning](../../../apps/web/public/icons/status/burning.svg) **Burning**                   | tömmer hälsa snabbt                                         |
-| ![Poison](../../../apps/web/public/icons/status/poison.svg) **Poison**                      | tömmer hälsa                                                |
-| ![Disease](../../../apps/web/public/icons/status/disease.svg) **Disease**                   | tömmer hälsa, och sprids till samma sorts kropp bredvid dig |
-| ![Crippled](../../../apps/web/public/icons/status/crippled.svg) **Crippled**                | du rör dig med halv fart                                    |
-| ![Blind](../../../apps/web/public/icons/status/blind.svg) **Blind**                         | de flesta av dina attacker missar                           |
-| ![Weakness](../../../apps/web/public/icons/status/weakness.svg) **Weakness**                | ditt vapen slår mycket svagare                              |
-| ![Cracked Armor](../../../apps/web/public/icons/status/cracked-armor.svg) **Cracked Armor** | mindre rustning                                             |
-| ![Deep Wound](../../../apps/web/public/icons/status/deep-wound.svg) **Deep Wound**          | lägre maximal hälsa, och helande fungerar sämre             |
-| ![Dazed](../../../apps/web/public/icons/status/dazed.svg) **Dazed**                         | besvärjelser kastas långsamt; varje attack avbryter dem     |
+| Åkomma                                                                                              | Vad den gör                                                 |
+| --------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| ![Blödning](../../../apps/web/public/icons/status/bleeding.svg) **Blödning**                        | tömmer hälsa                                                |
+| ![Brännskada](../../../apps/web/public/icons/status/burning.svg) **Brännskada**                     | tömmer hälsa snabbt                                         |
+| ![Gift](../../../apps/web/public/icons/status/poison.svg) **Gift**                                  | tömmer hälsa                                                |
+| ![Sjukdom](../../../apps/web/public/icons/status/disease.svg) **Sjukdom**                           | tömmer hälsa, och sprids till samma sorts kropp bredvid dig |
+| ![Lamslagen](../../../apps/web/public/icons/status/crippled.svg) **Lamslagen**                      | du rör dig med halv fart                                    |
+| ![Blind](../../../apps/web/public/icons/status/blind.svg) **Blind**                                 | de flesta av dina attacker missar                           |
+| ![Svaghet](../../../apps/web/public/icons/status/weakness.svg) **Svaghet**                          | ditt vapen slår mycket svagare                              |
+| ![Sprucken rustning](../../../apps/web/public/icons/status/cracked-armor.svg) **Sprucken rustning** | mindre rustning                                             |
+| ![Djupt sår](../../../apps/web/public/icons/status/deep-wound.svg) **Djupt sår**                    | lägre maximal hälsa, och helande fungerar sämre             |
+| ![Omtöcknad](../../../apps/web/public/icons/status/dazed.svg) **Omtöcknad**                         | besvärjelser kastas långsamt; varje attack avbryter dem     |
 
-Tjänare (utom Köttgolemen), gastar och andar blöder inte, blir inte förgiftade eller sjuka, och andar tar ingen förbannelse och inget tillstånd utom **Burning**.
+Tjänare (utom Köttgolemen), gastar och andar blöder inte, blir inte förgiftade eller sjuka, och andar tar ingen förbannelse och inget tillstånd utom **Brännskada**.
 
 ![Förbannelse](../../../apps/web/public/icons/skill-type/hex.svg) **Förbannelser** kastas på dig av fiender; ![Förtrollning](../../../apps/web/public/icons/skill-type/enchantment.svg) **förtrollningar** av dig själv
 eller dina allierade. Var och en tas bort av sin egen sorts förmåga. Vissa
@@ -95,7 +95,7 @@ säkert som en träff.
 
 ## Rustning och skada
 
-![Warrior](../../../apps/web/public/icons/profession/warrior.svg) **Warrior** och ![Paragon](../../../apps/web/public/icons/profession/paragon.svg) **Paragon** bär mest rustning; ![Ranger](../../../apps/web/public/icons/profession/ranger.svg) **Ranger**, ![Assassin](../../../apps/web/public/icons/profession/assassin.svg) **Assassin** och ![Dervish](../../../apps/web/public/icons/profession/dervish.svg) **Dervish**
+![Krigare](../../../apps/web/public/icons/profession/warrior.svg) **Krigare** och ![Paragon](../../../apps/web/public/icons/profession/paragon.svg) **Paragon** bär mest rustning; ![Jägare](../../../apps/web/public/icons/profession/ranger.svg) **Jägare**, ![Lönnmördare](../../../apps/web/public/icons/profession/assassin.svg) **Lönnmördare** och ![Dervisch](../../../apps/web/public/icons/profession/dervish.svg) **Dervisch**
 mindre; besvärjare minst. Rustning minskar vapen-, element-, kaos- och
 mörkerskada. Helig skada, skuggskada och typlös skada, hälsotömning och
 livsstöld bryr sig inte om den. Bara vapenträffar kan vara kritiska.

@@ -11,11 +11,11 @@ Kun seisot jollakin näistä alueista, se vaikuttaa sinuun; vaikutus kestää
 hetken senkin jälkeen, kun astut pois. Viholliset ja liittolaiset saavat saman
 vaikutuksen kuin sinä.
 
-- **Kärventynyt maa** sytyttää sinut palamaan (Burning). Hiiltynyttä maata,
+- **Kärventynyt maa** sytyttää sinut palamaan (Palaminen). Hiiltynyttä maata,
   jossa on hehkuvia hiiliä ja oranssi reuna.
-- **Laava** polttaa sinua ja tekee sinusta Crippled. Tumma kuori, jota halkovat
+- **Laava** polttaa sinua ja aiheuttaa sinulle Rampautumisen. Tumma kuori, jota halkovat
   virtaavat, hehkuvat ja välkkyvät halkeamat.
-- **Myrkkysumu** myrkyttää sinut (Poison). Ajelehtivia happamanvihreitä
+- **Myrkkysumu** myrkyttää sinut (Myrkytys). Ajelehtivia happamanvihreitä
   hattaroita, joiden läpi näet. Vihreä maassa tarkoittaa aina myrkkyä.
 - **Suo** hidastaa sinua, ja jokainen hyökkäys tai taito, jota käytät siellä,
   maksaa sinulle energiaa. Ruskeaa mutaa, lätäköitä ja hitaita kuplia.
@@ -38,7 +38,7 @@ iskun hetkellä.
 - **Purkausaukko** syöksee ylös liekkipatsaan, joka polttaa sinua. Iskujen
   välillä se on kytevä kivikaulus.
 - **Kaasusuihku** puhaltaa vihreää kaasua, joka myrkyttää sinut.
-- **Kivivyöry** pudottaa kiviä, jotka tekevät sinusta Crippled. Jotkin putoavat
+- **Kivivyöry** pudottaa kiviä, jotka aiheuttavat sinulle Rampautumisen. Jotkin putoavat
   yhteen paikkaan, toiset vierivät reittiä pitkin edestakaisin.
 
 Jokainen varoittaa juuri ennen iskuaan: sen reunarengas paisuu sen värissä, ja
