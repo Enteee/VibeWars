@@ -9761,21 +9761,13 @@ button.skill-group-header > .skill-group-rank {
   color: var(--ink-dim);
 }
 
-.trailer-download,
-.trailer-vertical {
+.trailer-download {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-}
-
-.trailer-download {
   padding: 0 1rem;
   border: 1px solid var(--accent);
   border-radius: 4px;
-}
-
-.trailer-vertical {
-  font-size: 0.85em;
 }
 
 /* Collapsed to its name (#1242): seventy texts in full would bury the page. */

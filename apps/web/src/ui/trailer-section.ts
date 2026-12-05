@@ -10,7 +10,11 @@ import { h } from "./kit.js";
 export const TRAILER_URL =
   "https://github.com/Enteee/VibeWars/releases/download/v0.12.0/vibewars-trailer-16x9.mp4";
 
-/** The 16:9 cut's length, `ffprobe`'s duration rounded to whole seconds. */
+/**
+ * The length of the file at `TRAILER_URL`, `ffprobe`'s duration rounded to whole
+ * seconds. That is the v0.12.0 release asset (44 s), not what a build makes today
+ * (54.5 s, #4742); move this with the URL.
+ */
 export const TRAILER_SECONDS = 44;
 
 /** The 16:9 cut's size: 7,475,807 bytes, in MB to one decimal place. */
