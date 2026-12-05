@@ -100,13 +100,15 @@ Measured on the lit floor at the torch's brightest (the worst case for a mark). 
 | hall     | 0.022        | 0.048       | 4.1                    | 3.3                | 1.89                   |
 | heights  | 0.019        | 0.032       | 4.9                    | 4.0                | 1.94                   |
 | wilds    | 0.015        | 0.031       | 5.0                    | 4.0                | 2.13                   |
-| desert   | 0.032        | 0.065       | 3.5                    | 2.8                | 1.84                   |
+| desert   | 0.032        | 0.12 \*     | 3.5                    | 2.8                | 1.84                   |
 | volcanic | 0.013        | 0.027       | 5.2                    | 4.2                | 1.51                   |
 | snow     | 0.041        | 0.068       | 3.4                    | 2.7                | 1.15                   |
 | marsh    | 0.013        | 0.023       | 5.5                    | 4.4                | 2.01                   |
 | jungle   | 0.022        | 0.049       | 4.1                    | 3.3                | 1.84                   |
 | coast    | 0.040        | 0.074       | 3.2                    | 2.6                | 1.76                   |
 | cavern   | 0.012        | 0.026       | 5.3                    | 4.3                | 1.93                   |
+
+\* Desert's floor p95 cap was raised from 0.065 to 0.12 for #4806. The desert floor shows only where its sand cover thins, and at 0.065 that bare ground sat at a quarter of the sand's luminance, so every gap read as a dark stain. Its ground tone is now a hardpan a step darker than sand (lit p95 0.113). The other columns are this study's measurements at 0.065. A mark on a desert map already stands on the sand cover, which is brighter than either floor.
 
 Rules the set keeps: floor stays darker and lower in contrast than any zone edge, body or pickup; no texture glows (volcanic cracks are dark joints, never ember); marks, hazards, water and bodies are drawn after the grade and the light, as today. Snow and coast have bright biome ground tones (0x7d8a8e, 0x7d7358), which would put the marks near 1.2 to 1.6 contrast on a lit floor; their floor materials carry `lift` 0.42 and 0.62 so the textured floor sits near the other biomes. That is a proposed change to those two biomes, flagged for the operator.
 
