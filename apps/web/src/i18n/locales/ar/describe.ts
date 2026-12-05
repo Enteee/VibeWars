@@ -864,6 +864,23 @@ function ordered(text: string): string {
     .replace(/ {2,}/g, " ");
 }
 
+/** A creature a skill makes that is not named after it: a minion, a pet. */
+const CREATURE: Readonly<Record<string, string>> = {
+  Wolf: "ذئب",
+  "Bone Horror": "رعب العظام",
+  "Bone Fiend": "شيطان العظام",
+  "Bone Minion": "تابع العظام",
+  "Vampiric Horror": "الرعب مصاص الدماء",
+  "Flesh Golem": "غولم اللحم",
+  "Shambling Horror": "الرعب المترنّح",
+  "Jagged Horror": "الرعب المسنّن",
+  Fury: "روح السُّعار",
+};
+
+function creature(name: string): string {
+  return CREATURE[name] ?? name;
+}
+
 export default {
   capitalize: same,
   lowerAll: same,
@@ -1711,7 +1728,7 @@ export default {
   level: (p) => `المستوى ${p.marked}، `,
   lastsSeconds: (p) => `، يدوم ${inSeconds(p.durationSeconds)}`,
   composedCountNameLevelTextHealthTextLasts: (p) =>
-    `${p.count} × ${p.name} (${p.levelText}${p.healthText}${p.lasts})`,
+    `${p.count} × ${creature(p.name)} (${p.levelText}${p.healthText}${p.lasts})`,
   itsAttacksDealDamage2: (p) => `تُلحق هجماته ${p.value} ضرر`,
   onlyOneAtATimeANew: () => "واحد فقط في كل مرة: الجديد يقتل القديم",
   leavesCorpseCorpsesWhenItDies: (p) => `يترك ${counted(p.corpses, CORPSES)} عند موته`,
@@ -2107,7 +2124,7 @@ export default {
           ? "يستغل جثة عشوائية"
           : "يستغل أقرب جثة") + p.value,
   whileOnYourBarAHealthFights: (p) =>
-    `ما دامت في شريطك، يقاتل ${p.name} (${p.companionHealth} صحة) إلى جانبك`,
+    `ما دامت في شريطك، يقاتل ${creature(p.name)} (${p.companionHealth} صحة) إلى جانبك`,
   disabledForAfterUse: (p) => `معطّلة لمدة ${seconds(p.disabledAfterUseSeconds)} بعد الاستخدام`,
   takeAllConditionsFromYourAlliesWith: () => "تأخذ كل العلل من حلفائك، كلٌّ بما تبقى له من وقت",
   hitOrMiss: (p) => `${p.text}، سواء أصاب أم أخطأ`,

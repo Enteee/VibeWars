@@ -964,6 +964,51 @@ function whoseLast(text: string): string {
   return `${definite(match[2] ?? "")} ${match[1] ?? ""}`;
 }
 
+/** Marks an own-skill modifier line carries until `settled` puts it in Hebrew order. */
+const WHOSE_END = "\u0013";
+const KIND_OPEN = "\u0014";
+const KIND_CLOSE = "\u0015";
+const HALF_RANGED = "קצרי טווח";
+
+/**
+ * A status line with its own-skill modifiers put in Hebrew order, the
+ * noun before whose it is: "אצלך\u0013 נזיר \u0014לחשים\u0015" ->
+ * "אצלך לחשים של נזיר". Any mark left goes.
+ */
+function settled(text: string): string {
+  return text
+    .replace(
+      new RegExp(
+        `${WHOSE_END} ?([^${WHOSE_END}${KIND_OPEN}]*?) ?${KIND_OPEN}([^${KIND_CLOSE}]*)${KIND_CLOSE}`,
+        "g",
+      ),
+      (_, mods: string, kind: string) => {
+        const half = mods.includes(HALF_RANGED);
+        const owners = mods.replace(HALF_RANGED, "").trim();
+        return ` ${kind}${half ? ` ${HALF_RANGED}` : ""}${owners === "" ? "" : ` של ${owners}`}`;
+      },
+    )
+    .replace(new RegExp(`[${WHOSE_END}${KIND_OPEN}${KIND_CLOSE}]`, "g"), "")
+    .replace(/ {2,}/g, " ");
+}
+
+/** A creature a skill makes that is not named after it: a minion, a pet. */
+const CREATURE: Readonly<Record<string, string>> = {
+  Wolf: "זאב",
+  "Bone Horror": "זוועת עצמות",
+  "Bone Fiend": "שד עצמות",
+  "Bone Minion": "משרת עצמות",
+  "Vampiric Horror": "זוועה ערפדית",
+  "Flesh Golem": "גולם בשר",
+  "Shambling Horror": "זוועה מדדה",
+  "Jagged Horror": "זוועה משוננת",
+  Fury: "רוח הזעם",
+};
+
+function creature(name: string): string {
+  return CREATURE[name] ?? name;
+}
+
 export default {
   capitalize: same,
   lowerAll: same,
@@ -1381,7 +1426,7 @@ export default {
   spellsRechargeFaster: (p) => `לחשים נטענים מהר יותר ב-${p.spellRechargeFaster}%`,
   bindingRitualsRechargeFaster: (p) => `טקסי כבילה נטענים מהר יותר ב-${p.faster}%`,
   enchantmentsRechargeFaster: (p) => `הקסמים של ${p.name} נטענים מהר יותר ב-${p.faster}%`,
-  hexTheTargetSYour: (p) => (p.category === "hex" ? "אצל היעד" : "אצלך"),
+  hexTheTargetSYour: (p) => `${p.category === "hex" ? "אצל היעד" : "אצלך"}${WHOSE_END}`,
   skillsHaveArmorPenetration: (p) => `למיומנויות של ${p.name} יש ${p.pierce}% חדירת שריון`,
   yourTheBearerSSkillsCannotBe: (p) =>
     `לא ניתן לקטוע את ${p.selfOnly ? "המיומנויות שלך" : "המיומנויות של הנושא"}`,
@@ -1428,7 +1473,7 @@ export default {
   all: (p) => (p.once && p.against === "all" ? blockAnswer(p.text) : p.text),
   whileHoldingAnItem: (p) =>
     p.onlyWhileHoldingItem && !p.holdingSaid ? `${p.stats}, כל עוד מחזיקים פריט` : p.stats,
-  composedIndexText: (p) => p.text,
+  composedIndexText: (p) => settled(p.text),
   listSentence: () => ". ",
   physicalAttacks: (p) =>
     p.weapon !== undefined ? weaponAttacks(p.weapon) : p.physicalOnly ? "התקפות פיזיות" : "התקפות",
@@ -1651,13 +1696,16 @@ export default {
       : p.type === undefined
         ? "מיומנות"
         : spaced(p.type),
-  hexHexesS: (p) => (p.one ? p.kind : pluralNoun(p.kind)),
+  hexHexesS: (p) => `${KIND_OPEN}${p.one ? p.kind : pluralNoun(p.kind)}${KIND_CLOSE}`,
   thatTargetsAFoeThatTargetA: (p) => (p.one ? "שמכוון לאויב" : "שמכוונים לאויב"),
   thatTargetsYouThatTargetYou: (p) => (p.one ? "שמכוון אליך" : "שמכוונים אליך"),
   halfRanged: () => "קצרי טווח",
   notFlashEnchantments: (p) => (p.notFlash ? " (לא הקסמי בזק)" : ""),
   whileHoldingAnItem2: (p) => (p.whileHoldingItem ? "כשאתה מחזיק פריט, " : ""),
-  nextNext: (p) => (p.one ? `${p.whose}, בשימוש הבא,` : `${p.whose}, ב-${p.uses} השימושים הבאים,`),
+  nextNext: (p) => {
+    const whose = p.whose.replace(WHOSE_END, "");
+    return `${whose}, ${p.one ? "בשימוש הבא" : `ב-${p.uses} השימושים הבאים`},${WHOSE_END}`;
+  },
   // Said after "your next spell:", so a noun phrase, not a verb.
   cannotBeInterrupted: () => "חסינות מפני קטיעה",
   cannotBeBlocked: () => "חסינות מפני חסימה",
@@ -1796,7 +1844,7 @@ export default {
   level: (p) => `דרגה ${p.marked}, `,
   lastsSeconds: (p) => `, נמשך ${secondsOf(p.durationSeconds)}`,
   composedCountNameLevelTextHealthTextLasts: (p) =>
-    `${p.count} ${p.name} (${p.levelText}${p.healthText}${p.lasts})`,
+    `${p.count} ${creature(p.name)} (${p.levelText}${p.healthText}${p.lasts})`,
   itsAttacksDealDamage2: (p) => `ההתקפות שלה מסבות ${p.value} נזק`,
   onlyOneAtATimeANew: () => "רק אחד בכל פעם: חדש הורג את הישן",
   leavesCorpseCorpsesWhenItDies: (p) =>
@@ -2190,7 +2238,7 @@ export default {
           ? "מנצל גופה אקראית"
           : "מנצל את הגופה הקרובה ביותר") + p.value,
   whileOnYourBarAHealthFights: (p) =>
-    `כל עוד היא בסרגל שלך, ${p.name} (${p.companionHealth} חיים) נלחם לצידך`,
+    `כל עוד היא בסרגל שלך, ${creature(p.name)} (${p.companionHealth} חיים) נלחם לצידך`,
   disabledForAfterUse: (p) => `מושבתת למשך ${seconds(p.disabledAfterUseSeconds)} אחרי השימוש`,
   takeAllConditionsFromYourAlliesWith: () =>
     "אתה לוקח את כל הפגעים מבני הברית שלך, כל אחד עם הזמן שנותר לו",

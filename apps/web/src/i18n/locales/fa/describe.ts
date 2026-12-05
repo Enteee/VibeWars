@@ -714,6 +714,23 @@ function countedSide(count: string, side: string): string {
   return one === undefined ? `${count} مورد از ${side}` : [`${count} ${one}`, ...rest].join(" ");
 }
 
+/** A creature a skill makes that is not named after it: a minion, a pet. */
+const CREATURE: Readonly<Record<string, string>> = {
+  Wolf: "گرگ",
+  "Bone Horror": "وحشت استخوانی",
+  "Bone Fiend": "دیو استخوانی",
+  "Bone Minion": "نوکر استخوانی",
+  "Vampiric Horror": "وحشت خون‌آشام",
+  "Flesh Golem": "گولم گوشتی",
+  "Shambling Horror": "وحشت لنگان",
+  "Jagged Horror": "وحشت دندانه‌دار",
+  Fury: "روح خشم",
+};
+
+function creature(name: string): string {
+  return CREATURE[name] ?? name;
+}
+
 export default {
   capitalize,
   lowerAll: lowerFirst,
@@ -1636,7 +1653,7 @@ export default {
   level: (p) => `سطح ${p.marked}، `,
   lastsSeconds: (p) => `، ${p.durationSeconds} ثانیه دوام می${Z}آورد`,
   composedCountNameLevelTextHealthTextLasts: (p) =>
-    `${p.count} ${p.name} (${p.levelText}${p.healthText}${p.lasts})`,
+    `${p.count} ${creature(p.name)} (${p.levelText}${p.healthText}${p.lasts})`,
   itsAttacksDealDamage2: (p) => `حمله${Z}هایش ${p.value} آسیب وارد می${Z}کنند`,
   onlyOneAtATimeANew: () => `هر بار فقط یکی: تازه${Z}وارد قبلی را می${Z}کشد`,
   leavesCorpseCorpsesWhenItDies: (p) => `وقتی می${Z}میرد، ${p.corpses} جسد به جا می${Z}گذارد`,
@@ -2069,7 +2086,7 @@ export default {
           ? "از جسدی تصادفی بهره می‌گیرد"
           : "از نزدیک‌ترین جسد بهره می‌گیرد") + p.value,
   whileOnYourBarAHealthFights: (p) =>
-    `تا وقتی روی نوارت است، ${an(p.name)} (${p.companionHealth} سلامتی) در کنارت می${Z}جنگد`,
+    `تا وقتی روی نوارت است، ${an(creature(p.name))} (${p.companionHealth} سلامتی) در کنارت می${Z}جنگد`,
   disabledForAfterUse: (p) =>
     `پس از استفاده به مدت ${seconds(p.disabledAfterUseSeconds)} غیرفعال است`,
   takeAllConditionsFromYourAlliesWith: () =>
