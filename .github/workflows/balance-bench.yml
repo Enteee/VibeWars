@@ -70,15 +70,20 @@ jobs:
           EVENT: ${{ github.event_name }}
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
-          MAP: ${{ github.event_name == 'schedule' && 'all' || inputs.map }}
+          MAP: ${{ inputs.map }}
           SIZE: ${{ inputs.size }}
-          SEEDS_INPUT: ${{ github.event_name == 'schedule' && '48' || inputs.seeds }}
+          SEEDS_INPUT: ${{ inputs.seeds }}
         run: |
           if [ "$EVENT" = pull_request ]; then
             plan=$(node scripts/ci/balance-plan.mjs "$BASE" "$HEAD")
             seeds=$(jq -r .seeds <<<"$plan")
           else
-            seeds=$SEEDS_INPUT
+            if [ "$EVENT" = schedule ]; then
+              MAP=all
+              seeds=$(node --input-type=module -e 'import { SEEDS } from "./scripts/ci/balance-plan.mjs"; console.log(SEEDS);')
+            else
+              seeds=$SEEDS_INPUT
+            fi
             case "$seeds" in '' | *[!0-9]*) echo "seeds must be a number" >&2; exit 1 ;; esac
             if [ "$MAP" = all ]; then
               ids=$(ls packages/game-maps/maps)
