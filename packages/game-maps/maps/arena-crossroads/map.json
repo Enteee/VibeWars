@@ -3157,7 +3157,7 @@
       "kind": "fern",
       "at": {
         "x": 2387,
-        "y": 329
+        "y": 293
       },
       "layer": 1,
       "rotation": 121,
@@ -3577,7 +3577,7 @@
       "kind": "cairn",
       "at": {
         "x": 899,
-        "y": 944
+        "y": 926
       },
       "layer": 1,
       "rotation": 191,
@@ -3661,7 +3661,7 @@
       "kind": "cairn",
       "at": {
         "x": 3140,
-        "y": 816
+        "y": 800
       },
       "layer": 1,
       "rotation": 183,
@@ -3817,7 +3817,7 @@
       "kind": "moss-patch",
       "at": {
         "x": 1962,
-        "y": 371
+        "y": 293
       },
       "layer": 1,
       "rotation": 172,
@@ -3829,7 +3829,7 @@
       "kind": "bone-scatter",
       "at": {
         "x": 2165,
-        "y": 368
+        "y": 292
       },
       "layer": 1,
       "rotation": 273,
@@ -3853,7 +3853,7 @@
       "kind": "broken-urn",
       "at": {
         "x": 2209,
-        "y": 318
+        "y": 292
       },
       "layer": 1,
       "rotation": 161,

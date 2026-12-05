@@ -1901,7 +1901,7 @@
       "kind": "ash-drift",
       "at": {
         "x": 1396,
-        "y": 545
+        "y": 513
       },
       "layer": 2,
       "rotation": 163,
@@ -1912,7 +1912,7 @@
       "id": "broken-sword-1",
       "kind": "broken-sword",
       "at": {
-        "x": 393,
+        "x": 385,
         "y": 647
       },
       "layer": 1,
@@ -1984,8 +1984,8 @@
       "id": "skull-2",
       "kind": "skull",
       "at": {
-        "x": 2255,
-        "y": 618
+        "x": 2271,
+        "y": 612
       },
       "layer": 1,
       "rotation": 290,

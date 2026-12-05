@@ -15,6 +15,7 @@ import { allWallSegments } from "./geometry.js";
 import {
   DECK_LOOKS,
   DECOR_KINDS,
+  DECOR_LIP_CLEARANCE,
   DECOR_STAIR_CLEARANCE,
   ELEVATION_STEP,
   LIT_DECOR,
@@ -2231,6 +2232,63 @@ describe("decor beside a stair (#4733)", () => {
     if (ramp === undefined) throw new Error("layer-test has no ramp");
     const above = { ...map, transitions: [{ ...ramp, from: 1, to: 2 }] };
     expect(decorRefusal(above, floor(435, 400, 0))).toBeUndefined();
+  });
+});
+
+describe("decor behind a deck's lip (#4766)", () => {
+  // layer-test's bridge deck, layer 1 over the ground, spans x 500 to 1100,
+  // y 300 to 500. No stair or spawn here, so neither hides the rule.
+  const map = { ...validateMapData(layerTest), spawnPoints: [], transitions: [] };
+  const [bridge] = map.decks;
+  if (bridge === undefined) throw new Error("layer-test has no deck");
+  const floor = (x: number, y: number) => ({
+    kind: "skull" as const,
+    at: { x, y },
+    layer: 0,
+    rotation: 0,
+  });
+
+  it("refuses a ground prop 40 north of a one-step deck, inside its x-span", () => {
+    expect(decorRefusal(map, floor(800, 260))).toBe("is hidden behind deck bridge's lip");
+    expect(decorRefusal(map, floor(800, 300 - ELEVATION_STEP - DECOR_LIP_CLEARANCE + 1))).toMatch(
+      /lip/,
+    );
+  });
+
+  it("takes a ground prop 100 north, 10 south, or past the deck's x-span", () => {
+    expect(decorRefusal(map, floor(800, 200))).toBeUndefined();
+    expect(decorRefusal(map, floor(800, 510))).toBeUndefined();
+    expect(decorRefusal(map, floor(1150, 260))).toBeUndefined();
+  });
+
+  it("refuses 130 north of a two-step deck, which stands twice as tall", () => {
+    const tall = { ...map, decks: [{ ...bridge, layer: 2 }] };
+    expect(decorRefusal(tall, floor(800, 170))).toMatch(/lip/);
+    expect(decorRefusal(map, floor(800, 170))).toBeUndefined();
+  });
+
+  it("follows a polygon deck's slanted north edge", () => {
+    const footprint = {
+      kind: "polygon" as const,
+      points: [
+        { x: 500, y: 500 },
+        { x: 800, y: 300 },
+        { x: 1100, y: 500 },
+      ],
+    };
+    const slanted = { ...map, decks: [{ ...bridge, footprint }] };
+    // The edge passes y 400 at x 650.
+    expect(decorRefusal(slanted, floor(650, 340))).toMatch(/lip/);
+    expect(decorRefusal(slanted, floor(650, 300))).toBeUndefined();
+  });
+
+  it("leaves a prop on the deck's own layer, and a wall piece, to their own rules", () => {
+    expect(decorRefusal(map, { ...floor(800, 320), layer: 1 })).toBeUndefined();
+    const wall = { kind: "rect" as const, layer: 0, x: 700, y: 180, width: 200, height: 80 };
+    const walled = { ...map, walls: [...map.walls, wall] };
+    expect(
+      decorRefusal(walled, { kind: "banner-torn", at: { x: 800, y: 260 }, layer: 0, rotation: 0 }),
+    ).toBeUndefined();
   });
 });
 
