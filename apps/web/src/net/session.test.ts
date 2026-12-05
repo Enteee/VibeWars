@@ -11,6 +11,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   followHost,
+  handoverNotice,
   joinFailureNotice,
   leaveOnPageHide,
   lobbyClosedNotice,
@@ -151,7 +152,14 @@ describe("the notice for a join nobody answered (#707)", () => {
 
 describe("following the host to its next lobby (#1553)", () => {
   const where = { hostname: "example.org", port: "" };
-  const move = { code: "ABCD-EFGH", host: "Mira" };
+  const ARENS = "a".repeat(64);
+  const move = {
+    code: "ABCD-EFGH",
+    host: "Mira",
+    fellows: [ARENS],
+    successor: null,
+    handover: undefined,
+  };
 
   /** The steps `followHost` takes, recording which ran. */
   const steps = (
@@ -221,24 +229,39 @@ describe("following the host to its next lobby (#1553)", () => {
   });
 
   it("knows where the host went once its lobby closes, so that close is no host-left", () => {
-    let onMove: ((code: string) => void) | undefined;
+    let onMove: ((code: string, successor: string | null) => void) | undefined;
     const lobby = {
-      onMove: (handler: (code: string) => void): void => {
+      onMove: (handler: (code: string, successor: string | null) => void): void => {
         onMove = handler;
       },
+      onHandover: (): void => undefined,
       getSnapshot: () => ({
         players: [
-          { name: "Aren", isHost: false },
-          { name: "Mira", isHost: true },
+          { name: "Aren", isHost: false, playerPubkey: ARENS },
+          { name: "Bot", isHost: false, playerPubkey: null },
+          { name: "Mira", isHost: true, playerPubkey: "m".repeat(64) },
         ],
       }),
     };
     const hostMove = watchHostMove(lobby);
     expect(hostMove()).toBeUndefined();
-    onMove?.("ABCD-EFGH");
+    onMove?.("ABCD-EFGH", null);
     expect(hostMove()).toEqual(move);
     // Taken once: a later close of the same lobby is an ordinary one.
     expect(hostMove()).toBeUndefined();
+    // A handover's follower joins only under the key it names (#4753).
+    onMove?.("ABCD-EFGH", ARENS);
+    expect(hostMove()).toEqual({ ...move, successor: ARENS });
+  });
+
+  it("says the lobby was handed over when its new host was one of the old one's (#4753)", () => {
+    const aren = { name: "Aren", isHost: true, playerPubkey: ARENS };
+    const stranger = { name: "Zed", isHost: true, playerPubkey: "z".repeat(64) };
+    expect(handoverNotice(move, [aren])).toBe(
+      t("lobby.hostHandedOver", { name: "Mira", successor: "Aren" }),
+    );
+    // A host followed to someone else's lobby (#1553): nothing to say.
+    expect(handoverNotice(move, [stranger])).toBeUndefined();
   });
 });
 

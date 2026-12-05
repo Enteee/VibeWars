@@ -130,6 +130,7 @@ spočíta.
 - **Odstránenie hráča:** ako hostiteľ stlač **×** vedľa mena hráča v okne
   Lobby, mimo zápasu. Hráč sa dozvie, že ho hostiteľ odstránil, dostane nové
   vlastné lobby a do tvojho sa už nemôže vrátiť, kým trvá.
+- **Keď hostiteľ odíde:** ak hostiteľ stlačí **Odísť**, kým je partia v lobby, nehľadá zápas a nehrá ho, hostiteľom sa stane ďalší hráč v zozname a ostatní zostanete spolu, s rovnakým režimom, mapou, tímami aj nastavením Otvorené/Zatvorené. Boti nezostanú a hráči, ktorých starý hostiteľ odstránil, zostanú vonku. Všetci, čo zostanú, sa dozvedia, kto odišiel a kto je teraz hostiteľ. Hostiteľ sám v lobby ho jednoducho opustí.
 - **Zdieľaj svoje relé:** niektorí priatelia sa k tebe dostanú len cez relé
   TURN. Keď ti priateľ, ktorý nejaké prevádzkuje, pošle odkaz na svoje relé,
   otvor ho a stlač **Použiť**: stane sa tvojím relé a ponúka sa v každom

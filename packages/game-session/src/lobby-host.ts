@@ -14,6 +14,7 @@ import {
   drawZaishen,
 } from "@vibewars/game-core";
 import {
+  MAX_HANDOVER_REMOVED,
   MAX_LOBBY_PLAYERS,
   PROTOCOL_VERSION,
   TEAM_ARENA_SIZES,
@@ -58,6 +59,8 @@ import {
   type TicketClaim,
   type WirePartyFormed,
   type WirePartyProposal,
+  type WireLobbyHandover,
+  type WireLobbyHeir,
   type WireLobbyMove,
   type WirePartySplit,
   type WireTeamChoice,
@@ -94,7 +97,7 @@ import { MESSAGE_BURST, MESSAGES_PER_SECOND, MessageBudget } from "./intent-budg
 import type { LobbyCharacter, PartyPlanSeat } from "./lobby-connection.js";
 import { keyGated } from "./key-gate.js";
 import { createLocalPeer } from "./local-peer.js";
-import type { VerifyPlayerProof } from "./player-key.js";
+import type { PlayerKey, VerifyPlayerProof } from "./player-key.js";
 import {
   RECONNECT_WINDOW_SECONDS,
   type MatchHost,
@@ -180,6 +183,28 @@ export const RANKED_START_TIMEOUT_MS = 15_000;
  * still being computed (#3746).
  */
 export const RANKED_RESULT_TIMEOUT_MS = 30_000;
+
+/**
+ * From a handed-over lobby's start, on its clock, how long it lets in
+ * the members its handover carries while closed, and keeps its room for
+ * them (#4753): well past a follower's join timeout.
+ */
+export const HANDOVER_WAIT_MS = 60_000;
+
+/** `lobby-heir` of no handover (#4753). */
+const NO_HEIR: WireLobbyHeir = { code: null, successor: null, handover: null };
+
+/**
+ * Whom a party host leaving hands its lobby to (#4753, ADR-0064): the
+ * first human in `players`, lobby order, who is not the host and not
+ * away; if every one is away, the first.
+ */
+export function handoverSuccessor<
+  T extends { readonly isHost: boolean; readonly bot: boolean; readonly away: boolean },
+>(players: readonly T[]): T | undefined {
+  const humans = players.filter((player) => !player.bot && !player.isHost);
+  return humans.find((player) => !player.away) ?? humans[0];
+}
 
 /** A party every winner said yes to, waiting for each one's consent (#1078). */
 interface PartyProposal {
@@ -447,6 +472,22 @@ export interface LobbyHostOptions {
    * Without it, every group plays unranked.
    */
   readonly ranked?: RankedHostOptions;
+  /**
+   * A fresh lobby key (#4753): a coded lobby's host leaving its waiting
+   * party hands it over on one. A queued lobby has none.
+   */
+  readonly newCode?: () => string;
+  /**
+   * The lobby a leaving host handed this one (#4753, ADR-0064): its
+   * settings, as far as they hold here; its members, let in while
+   * closed for `HANDOVER_WAIT_MS`, each on its team; and its removed keys.
+   */
+  readonly handover?: WireLobbyHandover;
+  /**
+   * With `handover`, this host's player key (#4753): the members
+   * following it are told its key, and join only once it proves it.
+   */
+  readonly hostKey?: PlayerKey;
 }
 
 /**
@@ -496,7 +537,9 @@ export interface LobbyHost {
    * Send everyone off, end the match if one is on, and leave the room.
    * With `moveTo`, the key of the lobby its host has just joined
    * (#1553), each guest is told to follow it there first; bots belong to
-   * this lobby and go with it.
+   * this lobby and go with it. Without, a waiting party with another
+   * human is handed over (#4753): each member was told `lobby-heir`, and
+   * is told it once more before `host-left`.
    */
   close(moveTo?: string): Promise<void>;
 }
@@ -765,7 +808,7 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
   >();
   let phase: LobbyPhase = "waiting";
   /** The player keys of members the host removed (#2746): refused for the lobby's life. */
-  const removedKeys = new Set<string>();
+  const removedKeys = new Set<string>(options.handover?.removedKeys);
   let mapId = queued?.group.mapId ?? defaultMap;
   /** The match on is a run's Elite Zaishen Battle (#2692). */
   let zaishenFight = false;
@@ -895,6 +938,30 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
     return of === "team-arena" ? ids.filter((id) => suits(id, arenaSize)) : ids;
   };
 
+  /**
+   * The members a handover carries (#4753), by player key, each to its
+   * team, until it is in or `HANDOVER_WAIT_MS` is up.
+   */
+  const carried = new Map<string, WireTeam | null>(
+    options.handover?.teams.map(({ playerPubkey, team }) => [playerPubkey, team]),
+  );
+  // A handed-over lobby's settings (#4753): a size or map that does not
+  // hold here is the mode's own.
+  if (options.handover !== undefined && queued === undefined) {
+    const seed = options.handover;
+    mode = seed.mode;
+    open = seed.open;
+    toldReach = { open, guests: 0 };
+    if (mode === "hosted-game") {
+      hostedSize = seed.teamSize;
+    }
+    if (mode === "team-arena" && isTeamArenaSize(seed.teamSize)) {
+      arenaSize = seed.teamSize;
+    }
+    const maps = mapsOf(mode);
+    mapId = maps.includes(seed.mapId) ? seed.mapId : (maps[0] ?? mapId);
+  }
+
   /** The humans here: a Team Arena's party (#2107). */
   const humans = (): number => [...members.values()].filter((member) => member.bot === null).length;
   /** Seats a new joiner could take now (#2527): a Team Arena's party plays no more humans than its size. */
@@ -1016,11 +1083,12 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
       teamLobby === undefined ? null : wireTeamLobby(teamLobby, lobbySideOf(to?.team ?? null)),
   });
 
+  // A handover's members still on their way count (#4753): the host waits in its room for them.
   const reach = (): LobbyReach => ({
     open,
-    guests: [...members.values()].filter(
-      (member) => member.bot === null && member.id !== local.selfId,
-    ).length,
+    guests:
+      [...members.values()].filter((member) => member.bot === null && member.id !== local.selfId)
+        .length + carried.size,
   });
 
   /** Tell the reach handlers, if it changed. */
@@ -1088,6 +1156,85 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
     }
   };
 
+  /** The key `handoverOf` hands the lobby over on (#4753): one for the lobby's life. */
+  let heirCode: string | undefined;
+  /**
+   * What the host leaving hands over (#4753, ADR-0064): a coded lobby's
+   * waiting party, not queueing, to `handoverSuccessor` of its humans,
+   * on a fresh key, the same one each time; `undefined` with nothing to hand or nobody to take it.
+   */
+  const handoverOf = ():
+    | {
+        readonly successor: { readonly id: string; readonly playerPubkey: string };
+        readonly message: WireLobbyHandover;
+      }
+    | undefined => {
+    if (
+      options.newCode === undefined ||
+      queued !== undefined ||
+      phase !== "waiting" ||
+      match !== undefined ||
+      teamLobby !== undefined ||
+      queueing !== undefined
+    ) {
+      return undefined;
+    }
+    const { players } = state(undefined);
+    const successor = handoverSuccessor(players);
+    if (successor === undefined || successor.playerPubkey === null) {
+      return undefined;
+    }
+    return {
+      successor: { id: successor.id, playerPubkey: successor.playerPubkey },
+      message: {
+        code: (heirCode ??= options.newCode()),
+        mode,
+        mapId,
+        teamSize: mode === "team-arena" ? arenaSize : hostedSize,
+        open,
+        teams: players.flatMap(({ bot, isHost, playerPubkey, team }) =>
+          bot || isHost || playerPubkey === null ? [] : [{ playerPubkey, team }],
+        ),
+        removedKeys: [...removedKeys].slice(-MAX_HANDOVER_REMOVED),
+      },
+    };
+  };
+
+  /** The `lobby-heir` each member was last told (#4753), as sent; none is `NO_HEIR`. */
+  const toldHeir = new Map<string, string>();
+
+  /**
+   * Tell each member where it goes if the host is lost without a word
+   * (#4753, ADR-0064), when that changed: a closed page's last frames
+   * may never reach it.
+   */
+  const tellHeir = (): void => {
+    const plan = handoverOf();
+    for (const member of members.values()) {
+      if (member.bot !== null || member.id === local.selfId) {
+        continue;
+      }
+      const heir: WireLobbyHeir =
+        plan === undefined
+          ? NO_HEIR
+          : {
+              code: plan.message.code,
+              successor: plan.successor.playerPubkey,
+              handover: member.id === plan.successor.id ? plan.message : null,
+            };
+      const told = JSON.stringify(heir);
+      if (told !== (toldHeir.get(member.id) ?? JSON.stringify(NO_HEIR))) {
+        toldHeir.set(member.id, told);
+        transport.send("lobby-heir", heir, member.id);
+      }
+    }
+    for (const id of toldHeir.keys()) {
+      if (!members.has(id)) {
+        toldHeir.delete(id);
+      }
+    }
+  };
+
   const broadcast = (): void => {
     tellReach();
     if (teamLobby === undefined) {
@@ -1101,6 +1248,7 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
       }
     }
     tellCosmetics();
+    tellHeir();
   };
 
   const note = (kind: WireLobbyNote["kind"], reason: string, to?: string): void => {
@@ -2497,12 +2645,23 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
   // whose welcome proved it this lobby's host.
   transport.on("lobby-hello", (data, from) => {
     if (
-      queued === undefined ||
       closed ||
       members.has(from) ||
       !budget.take(from, nowMs()) ||
       parsePeerLobbyHello(data) === undefined
     ) {
+      return;
+    }
+    const { handover, hostKey } = options;
+    if (queued === undefined) {
+      // A member following its old host's handover (#4753): this host
+      // proves the key it was told, to it and in this room alone.
+      if (handover !== undefined && hostKey !== undefined && !welcomed.has(from)) {
+        welcomed.add(from);
+        const proof = { hostPeerId: transport.selfId, joinerPeerId: from, roomId: options.code };
+        const welcome: WireLobbyWelcome = { hostSig: hostKey.signHostProof(proof) };
+        transport.send("lobby-welcome", welcome, from);
+      }
       return;
     }
     const plan = queued;
@@ -2669,12 +2828,15 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
       return;
     }
     // Past the key gate: only a peer with the key learns it is closed
-    // (#1682). The host's own player is no guest: it is always let in.
-    if (!open && from !== local.selfId) {
+    // (#1682). The host's own player is no guest: it is always let in,
+    // as is a member a handover carries, on its team (#4753).
+    const team = carried.get(join.playerPubkey);
+    if (!open && from !== local.selfId && !carried.has(join.playerPubkey)) {
       refuse(from, "closed");
       return;
     }
-    admit(from, join, null, null);
+    carried.delete(join.playerPubkey);
+    admit(from, join, team ?? null, null);
   };
 
   /**
@@ -2695,7 +2857,7 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
       refuse(from, "not-admitted");
       return true;
     }
-    if (!open && from !== local.selfId) {
+    if (!open && from !== local.selfId && !carried.has(join.playerPubkey)) {
       refuse(from, "closed");
       return true;
     }
@@ -3615,6 +3777,11 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
       }
       const shown = countdownEndsAt === undefined ? null : countdownLeft(countdownEndsAt);
       elapsed += seconds;
+      // A handover's members not in by now are not coming (#4753).
+      if (carried.size > 0 && nowMs() >= HANDOVER_WAIT_MS) {
+        carried.clear();
+        tellReach();
+      }
       for (const [peerId, pending] of pendingProofs) {
         if (nowMs() - pending.since >= LOBBY_PROOF_MS) {
           pendingProofs.delete(peerId);
@@ -3711,6 +3878,10 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
     async close(moveTo) {
       if (closed) {
         return;
+      }
+      // The handover each member holds, current, should the leave come through.
+      if (moveTo === undefined) {
+        tellHeir();
       }
       closed = true;
       pendingProofs.clear();

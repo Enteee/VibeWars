@@ -2,7 +2,13 @@ import { sha256 } from "@noble/hashes/sha2.js";
 import type { WireCosmetics } from "@vibewars/game-protocol";
 import { findWork, resultDigest, startDigest, type ReceiptCrypto } from "@vibewars/ranking";
 
-import type { LobbyProofFields, PlayerKey, VerifyPlayerProof } from "./player-key.js";
+import type {
+  HostProofFields,
+  LobbyProofFields,
+  PlayerKey,
+  VerifyHostProof,
+  VerifyPlayerProof,
+} from "./player-key.js";
 
 /**
  * Player keys for tests (#2706), with no curve code: a key's "signature"
@@ -18,6 +24,9 @@ const randomHex = (bytes: number): string =>
 
 const hex = (bytes: Uint8Array): string =>
   Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+
+const hostProofOf = (pubkey: string, fields: HostProofFields): string =>
+  JSON.stringify(["host", pubkey, fields.hostPeerId, fields.joinerPeerId, fields.roomId]);
 
 const proofOf = (pubkey: string, fields: LobbyProofFields): string =>
   JSON.stringify([pubkey, fields.hostPeerId, fields.joinerPeerId, fields.roomId, fields.nonce]);
@@ -40,6 +49,11 @@ export function testPlayerKey(pubkey: string = randomHex(32)): PlayerKey {
     signLobbyProof(fields) {
       const sig = randomHex(64);
       made.set(sig, proofOf(pubkey, fields));
+      return sig;
+    },
+    signHostProof(fields) {
+      const sig = randomHex(64);
+      made.set(sig, hostProofOf(pubkey, fields));
       return sig;
     },
     signRankedStart: (start) => signDigest(pubkey, startDigest(start, sha256)),
@@ -68,6 +82,9 @@ export function testWork(startHash: string, pubkey: string): string {
 
 export const verifyTestProof: VerifyPlayerProof = (pubkey, fields, sig) =>
   made.get(sig) === proofOf(pubkey, fields);
+
+export const verifyTestHostProof: VerifyHostProof = (pubkey, fields, sig) =>
+  made.get(sig) === hostProofOf(pubkey, fields);
 
 /**
  * What ranked receipts are checked with in tests (#3573): the real sha256,

@@ -129,6 +129,7 @@ cu cine e în el; insigna îi numără.
 - **Elimină pe cineva:** ca gazdă, apasă **×** de lângă numele unui jucător în
   fereastra Lobby, în afara unui meci. I se spune că gazda l-a eliminat, primește un
   lobby nou al lui și nu poate reveni în al tău cât timp acesta există.
+- **Când gazda pleacă:** dacă gazda apasă **Ieși** cât timp grupul e în lobby, nu caută meci și nu joacă, următorul jucător din listă devine gazda, iar voi ceilalți rămâneți împreună, cu același mod, aceeași hartă, aceleași echipe și aceeași setare Deschis/Închis. Boții nu rămân, iar jucătorii eliminați de vechea gazdă rămân afară. Toți cei care rămân află cine a plecat și cine e acum gazda. O gazdă singură în lobby doar îl părăsește.
 - **Partajează-ți releul:** unii prieteni pot ajunge la tine doar printr-un releu
   TURN. Când un prieten care are unul îți trimite linkul lui de releu, deschide-l și
   apasă **Folosește**: devine releul tău și este oferit în orice lobby în care ești,

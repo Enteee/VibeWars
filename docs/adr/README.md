@@ -27,7 +27,7 @@ rewriting history.
 | [0019](0019-status-modifiers.md)              | Crippled, dazed and blind reach the match                              |
 | [0020](0020-training-playground.md)           | The Training Ground runs the simulation in the browser                 |
 | [0021](0021-ci-in-devenv.md)                  | CI in the devenv shell, every git hook                                 |
-| [0022](0022-peer-to-peer-networking.md)       | Peer-to-peer networking, host as authority; amended by 0032            |
+| [0022](0022-peer-to-peer-networking.md)       | Peer-to-peer networking, host as authority; amended by 0032, 0064      |
 | [0023](0023-one-telegram-bot.md)              | One Telegram bot for the whole company                                 |
 | [0024](0024-telegram-topics.md)               | Four Telegram topics: General, Bots, Manager, Operator                 |
 | [0025](0025-support-jail.md)                  | Support's jail holds no secret and can write nothing shared            |
@@ -46,7 +46,7 @@ rewriting history.
 | [0038](0038-skill-corpus.md)                  | gw-skilldata is the skill corpus, vendored at a pinned commit          |
 | [0039](0039-third-party-licences-page.md)     | Third-party credits and licences live on one Help page                 |
 | [0040](0040-team-lobby.md)                    | Team Lobby: the host runs a vote and claims before the match           |
-| [0041](0041-always-in-a-lobby.md)             | Every player is always in a lobby, and the lobby is the party          |
+| [0041](0041-always-in-a-lobby.md)             | Every player is always in a lobby, the party; amended by 0064          |
 | [0042](0042-team-matchmaking.md)              | Team modes queue whole teams; each side's host plans its seats         |
 | [0043](0043-secret-lobby-key.md)              | The lobby key is a secret; relays see only a slow derivation           |
 | [0044](0044-lock-decides-what-runs.md)        | The lock decides what runs; the checkout is the operator's             |
@@ -69,3 +69,4 @@ rewriting history.
 | [0061](0061-characters-over-the-map.md)       | Characters draw over the map; a covered one is a silhouette, never cut |
 | [0062](0062-organic-map-shapes.md)            | Organic map shapes are map data; the bots path on a nav copy           |
 | [0063](0063-combat-particles.md)              | Combat particles are one client pool, drawn in the bands' graphics     |
+| [0064](0064-host-handover.md)                 | A party host leaving hands its lobby to the next member                |
