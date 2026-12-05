@@ -122,7 +122,7 @@ The whole script (142 tiles, 9 sheets, 28 map cuts, quantising) ran in 44.0 s.
 
 - `paving-painter.ts` (flagstones, cobbles): **layer over** the new floor. The vignettes show paving as the wall-top material at 62 % brightness. The paving look keeps its shape; its texture becomes the biome's.
 - `wall-tops.ts`, `structure-art.ts` (wall top, wall face): **replace** the flat band with the `top` and `face` textures. The face is darkened by depth (50 % at its foot) and the 1 px `WALL_STROKE` outline stays.
-- Decks (`layer-surfaces.ts`): a stone deck is the top material's pattern in the deck's own stone tone with its own seed (#4799), lighter than the floor under it so the two tell apart (shown on every map that has one). Heroes' Ascent heavenly decks are the biome's stone until #4801.
+- Decks (`layer-surfaces.ts`): a stone deck is the top material's pattern in the deck's own stone tone with its own seed (#4799), lighter than the floor under it so the two tell apart (shown on every map that has one). On the Heroes' Ascent, decks and stone treads are the act's deck stone (`ACT_DECK_STONE`); heavenly's are darker than its pale floor.
 - `outside-land.ts`: **leave**. The vignettes show the outside as the top texture at 40 %, a stand-in; the organic-edges study (#4251) owns that edge.
 - `arena-palette.ts` biome colours: **stay the source of the palette**. The textures are tinted from them, so a retinted biome retints its textures. They no longer fill a flat floor.
 - Water and zones: **redrawn** (see Natural grounds and zone materials above): no outline, organic edge. Decor: unchanged.

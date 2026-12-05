@@ -17,6 +17,7 @@ import {
   COVER,
   NATURAL,
   deckBody,
+  stoneDeckBody,
   deckNatural,
   dimmed,
   material,
@@ -180,7 +181,7 @@ export function bakeGround(request: GroundRequest): GroundBake {
     face: tileOf(material(biome, "face", variant, ascentAct)),
     paving: tileOf(dimmed(topM, PAVING_LIFT, 0)),
     decks: {
-      stone: tileOf(retoned(topM, deckBody("stone", tones), DECK_SEED)),
+      stone: tileOf(retoned(topM, stoneDeckBody(biome, ascentAct), DECK_SEED)),
       plank,
       "plank-turned": { pixels: turned(plank.pixels), scale: plank.scale },
       log,

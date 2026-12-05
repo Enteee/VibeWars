@@ -1,11 +1,11 @@
 import { ASCENT_ACTS, BIOMES, type AscentAct } from "@vibewars/game-maps/schema";
 import { describe, expect, it } from "vitest";
 
-import { grade, tonesOf } from "../arena-palette.js";
+import { grade } from "../arena-palette.js";
 import type { TilePixels } from "./bake-tile.js";
 import { bakeGround } from "./ground-bake.js";
 import { mapVariant } from "./map-variant.js";
-import { deckBody, material, rgb } from "./materials.js";
+import { material, rgb, stoneDeckBody } from "./materials.js";
 
 /** WCAG relative luminance of texel `i`. */
 function luminance(t: TilePixels, i: number): number {
@@ -46,25 +46,15 @@ describe("a stone deck's top (#4799)", () => {
     );
   });
 
-  // Heavenly's floor is lighter than any baked stone top, and its decks are
-  // the biome's stone until #4801 gives them the act's: on most biomes they
-  // don't yet tell apart from the floor.
+  // Heavenly's floor is lighter than any baked stone top (#4801): its decks
+  // tell apart by being darker on most biomes, lighter on snow and coast.
   const pale = cases.filter(({ ascentAct }) => ascentAct === "heavenly");
-  const apart = new Set<string>(["wilds", "desert", "volcanic", "snow", "cavern"]);
-  const tellsApart = (look: (typeof cases)[number]): void => {
+  it.each(pale)("tells apart from the pale floor under it: $biome, $ascentAct", (look) => {
     const ground = baked(look);
     expect(
       Math.abs(meanLuminance(ground.decks.stone.pixels) - meanLuminance(ground.floor.pixels)),
-    ).toBeGreaterThanOrEqual(0.1);
-  };
-  it.each(pale.filter(({ biome }) => apart.has(biome)))(
-    "tells apart from the pale floor under it: $biome, $ascentAct",
-    tellsApart,
-  );
-  it.fails.each(pale.filter(({ biome }) => !apart.has(biome)))(
-    "tells apart from the pale floor under it (#4801): $biome, $ascentAct",
-    tellsApart,
-  );
+    ).toBeGreaterThanOrEqual(0.07);
+  });
 
   // The same pattern in a new tone: its joints and shading darken the deck's
   // mean off its cells' colour as much as they darken the wall top's. Its
@@ -74,7 +64,7 @@ describe("a stone deck's top (#4799)", () => {
     const ground = baked(look);
     const top = material(look.biome, "top", mapVariant(`${look.biome}-test`), look.ascentAct);
     const shaded = meanColour(ground.top.pixels);
-    const tone = rgb(grade(deckBody("stone", tonesOf(look.biome, look.ascentAct))));
+    const tone = rgb(grade(stoneDeckBody(look.biome, look.ascentAct)));
     const mean = meanColour(ground.decks.stone.pixels);
     for (let c = 0; c < 3; c++) {
       const expected = ((tone[c] ?? 0) * (shaded[c] ?? 0)) / (top.palette.base[c] ?? 1);

@@ -865,7 +865,7 @@ export function stairLook(
   const tones = tonesOf(structure.biome, structure.ascentAct);
   const tread = treadOf(deckAtHead(structure, ramp)?.look);
   return {
-    tread: grade(treadBody(tread, tones)),
+    tread: grade(treadBody(tread, structure.biome, structure.ascentAct)),
     wood: tread === "wood",
     mouth: descendsFromGround(structure, ramp) ? stairMouthBox(structure, ramp) : null,
     rim: grade(mix(tones.ground, 0xffffff, STAIR_RIM_LIFT)),

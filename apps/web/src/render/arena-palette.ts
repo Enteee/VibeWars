@@ -754,16 +754,27 @@ export const BIOME_TONES: Record<Biome, BiomeTones> = {
  * Each act's ground and wall rock (#3618, §1b), laid over the biome's own
  * tones: the rest of a map's materials are tinted from them as from a biome's.
  */
-export const ACT_TONES: Record<
-  AscentAct,
-  Pick<BiomeTones, "ground" | "rock"> & Partial<Pick<BiomeTones, "stone">>
-> = {
-  /** Basalt crust; its decks and stairs of it, 30 % toward white (#4799). */
-  volcanic: { ground: 0x2b2320, rock: 0x4a4340, stone: 0x807b79 },
-  /** Slate; its decks and stairs of it, 30 % toward white (#4799). */
-  underworld: { ground: 0x1f2428, rock: 0x38424a, stone: 0x747b80 },
-  /** Pale stone: the one pale floor; its decks keep the biome's stone until #4801. */
+export const ACT_TONES: Record<AscentAct, Pick<BiomeTones, "ground" | "rock">> = {
+  /** Basalt crust. */
+  volcanic: { ground: 0x2b2320, rock: 0x4a4340 },
+  /** Slate. */
+  underworld: { ground: 0x1f2428, rock: 0x38424a },
+  /** Pale stone: the one pale floor. */
   heavenly: { ground: 0xe8dfc8, rock: 0xb9ad92 },
+};
+
+/**
+ * The stone of an act's decks and stone stairs (#4799): its rock 30 %
+ * toward white, so they are of the act and lighter than its floor. Only
+ * decks and treads take it; the act's other stone stays the biome's.
+ * Heavenly's is its rock 5 % darker: its floor is lighter than any baked
+ * stone top, so its decks tell apart by being darker, the lip carrying the
+ * height (#4801).
+ */
+export const ACT_DECK_STONE: Record<AscentAct, number> = {
+  volcanic: 0x807b79,
+  underworld: 0x747b80,
+  heavenly: 0xb0a58a,
 };
 
 /** What each colour of the arena is made of. */
@@ -1146,12 +1157,11 @@ export interface MapLook {
 
 const ACT_MATERIALS = new Map<string, BiomeMaterials>();
 
-/** A map's tones (#3618): its biome's, on the Heroes' Ascent with its act's over them. */
+/** A map's tones (#3618): its biome's, on the Heroes' Ascent with its act's ground and rock over them. */
 export function tonesOf(biome: Biome, ascentAct: AscentAct | null): BiomeTones {
-  if (ascentAct === null) {
-    return BIOME_TONES[biome];
-  }
-  return { ...BIOME_TONES[biome], ...ACT_TONES[ascentAct] };
+  return ascentAct === null
+    ? BIOME_TONES[biome]
+    : { ...BIOME_TONES[biome], ...ACT_TONES[ascentAct] };
 }
 
 /**
