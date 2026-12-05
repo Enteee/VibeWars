@@ -977,6 +977,7 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
   /** The Team Lobby as `team` sees it: the other side's choices are hidden from it. */
   const wireTeamLobby = (lobby: TeamLobby, team: 0 | 1 | null): WireTeamLobby => ({
     stage: lobby.stage,
+    forQueue: lobby.forQueue,
     sides: [team === 0 ? wireSide(lobby, 0) : null, team === 1 ? wireSide(lobby, 1) : null],
   });
 
@@ -1671,16 +1672,22 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
     }
   };
 
-  /** Out of the queue (#1766): the party is back in its lobby, and no party to any of it. */
+  /**
+   * Out of the queue (#1766), or out of the Team Lobby that leads to it
+   * (#4751): the party is back in its lobby, every member still in it, and
+   * no party to any of it.
+   */
   const leaveQueue = (): void => {
     const current = queueing;
-    if (current === undefined) {
+    if (current === undefined && teamLobby?.forQueue !== true) {
       return;
     }
     dropWarmup();
     queueing = undefined;
+    teamLobby = undefined;
+    clearReady();
     phase = "waiting";
-    for (const to of current.keys.keys()) {
+    for (const to of current?.keys.keys() ?? []) {
       if (members.has(to)) {
         transport.send("party-split", {} satisfies WirePartySplit, to);
       }
@@ -2865,6 +2872,13 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
     }
     // In a queued lobby nothing else is chosen.
     if (queued !== undefined) {
+      return;
+    }
+    // Searching from a Team Lobby, the host may take its party back out (#4751).
+    if (teamLobby?.forQueue === true && command.kind === "leave-queue") {
+      if (member.id === local.selfId) {
+        leaveQueue();
+      }
       return;
     }
     if (teamLobby === undefined ? apply(member, command) : applyTeam(teamLobby, member, command)) {
