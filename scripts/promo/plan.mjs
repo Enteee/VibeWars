@@ -32,14 +32,18 @@ export function firstOf(events, kind, after = 0) {
   return events.find((event) => event.kind === kind && event.t >= after);
 }
 
+/** The events that show the filmed player acting (#4791). */
+const ACTION_KINDS = new Set(["damage", "heal", "attack-blocked", "attack-missed"]);
+
 /**
  * Whether an event is the filmed player acting (#4791): a hit or a heal of
- * theirs landing, by a skill or a weapon.
+ * theirs landing, by a skill or a weapon, or a weapon swing of theirs that was
+ * blocked or missed: it is on the film all the same.
  *
  * @param {CaptureEvent} event
  */
 export function isOwnAction(event) {
-  return event.own === true && (event.kind === "damage" || event.kind === "heal");
+  return event.own === true && ACTION_KINDS.has(event.kind);
 }
 
 /**

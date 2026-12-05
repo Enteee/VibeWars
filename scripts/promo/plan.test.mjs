@@ -22,6 +22,7 @@ import {
   fightDoomed,
   fightOutcome,
   fightPlan,
+  isOwnAction,
   lagOf,
   musicParts,
   musicPlan,
@@ -445,5 +446,15 @@ describe("slow motion is interpolated (#4743)", () => {
       }
     }
     expect(cuts.some((cut) => cut.speed < 1)).toBe(true);
+  });
+});
+
+describe("isOwnAction (#4791)", () => {
+  it("counts a swing of the player's own that was blocked or missed, not a foe's, not a cast's end", () => {
+    const own = (/** @type {string} */ kind) => ({ ...hit(1), kind });
+    expect(isOwnAction(own("attack-missed"))).toBe(true);
+    expect(isOwnAction(own("attack-blocked"))).toBe(true);
+    expect(isOwnAction({ ...own("attack-missed"), own: false })).toBe(false);
+    expect(isOwnAction(own("interrupted"))).toBe(false);
   });
 });
