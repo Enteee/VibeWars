@@ -87,3 +87,63 @@ describe.each(LOCALES)("descriptions in $code (#2669)", ({ code, path }) => {
     }
   });
 });
+
+/**
+ * A space, or an English stop, semicolon or colon, that a join put
+ * next to Japanese or Chinese text (#4722). A decimal point before a
+ * digit is a number's, not a join's.
+ */
+const ASCII_JOIN =
+  /[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}][ .;:](?!\d)|[ ;:][\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}]/u;
+
+/** The names in `table` that have a space in them, longest first. */
+function spacedNames(table: GameNames): string[] {
+  return strings(table)
+    .filter((name) => name.includes(" "))
+    .sort((a, b) => b.length - a.length);
+}
+
+/** Whether `line` has an ASCII join once every name is one word: a name is content, not a join. */
+function joinedInEnglish(line: string, names: readonly string[]): boolean {
+  if (!ASCII_JOIN.test(line) && !line.endsWith(".")) {
+    return false;
+  }
+  const bare = names.reduce((text, name) => text.split(name).join("名"), line);
+  return ASCII_JOIN.test(bare) || bare.endsWith(".");
+}
+
+describe.each(["ja", "zh"])("descriptions in %s (#4722)", (code) => {
+  it("join with the language's own punctuation, never an English space or stop", () => {
+    const words = WORDS[`./locales/${code}/describe.ts`];
+    const table = GAME_TABLES[`./locales/${code}/game.ts`];
+    expect(words, code).toBeDefined();
+    expect(table, code).toBeDefined();
+    if (words === undefined || table === undefined) {
+      return;
+    }
+    setGameNames(table);
+    const names = describeNames();
+    const spaced = spacedNames(table);
+    const joined: string[] = [];
+    for (const ranks of RANKS) {
+      const said = [
+        ...IMPLEMENTED_SKILLS.map((skill) => ({
+          id: skill.id,
+          text: strings(describeSkill(skill, ranks, words, names)),
+        })),
+        ...Object.keys(STATUS_DEFINITIONS).map((id) => ({
+          id,
+          text: [describeStatus(id, ranks, words, names)],
+        })),
+      ];
+      for (const { id, text } of said) {
+        for (const line of text.flatMap((part) => part.split("\n"))) {
+          if (joinedInEnglish(line, spaced)) {
+            joined.push(`${id}: ${line}`);
+          }
+        }
+      }
+    }
+    expect(joined).toEqual([]);
+  });
+});

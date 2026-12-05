@@ -1173,6 +1173,8 @@ export default {
   elemental: () => "elemental",
   armor2: () => "armadura",
   listSpace: () => " ",
+  listColon: () => ": ",
+  fullStop: () => ".",
   againstProjectileAttacks: (p) => {
     const said = armorPhrase(p.text).replace(/(\S+) armadura$/, "$1 de armadura");
     return p.projectile ? `${said} contra ataques de proyectil` : said;

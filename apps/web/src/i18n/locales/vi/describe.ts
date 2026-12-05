@@ -1096,6 +1096,8 @@ export default {
   elemental: () => "nguyên tố",
   armor2: () => "giáp",
   listSpace: () => " ",
+  listColon: () => ": ",
+  fullStop: () => ".",
   againstProjectileAttacks: (p) =>
     p.projectile ? `${kindedArmor(p.text)} trước đòn bắn` : kindedArmor(p.text),
   thatAllyIsHealedFor: (p) => `đồng minh đó được hồi ${p.amount} Máu`,

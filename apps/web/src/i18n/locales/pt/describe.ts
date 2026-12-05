@@ -1219,6 +1219,8 @@ export default {
   elemental: () => "elemental",
   armor2: () => "armadura",
   listSpace: () => " ",
+  listColon: () => ": ",
+  fullStop: () => ".",
   againstProjectileAttacks: (p) => {
     const typed = /^(\S+) (.+) armadura$/.exec(p.text);
     const armor =

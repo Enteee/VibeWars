@@ -1111,6 +1111,8 @@ export default {
   elemental: () => "élémentaire",
   armor2: () => "armure",
   listSpace: () => " ",
+  listColon: () => ": ",
+  fullStop: () => ".",
   againstProjectileAttacks: (p) =>
     p.projectile ? `${kindedArmor(p.text)} contre les projectiles` : kindedArmor(p.text),
   thatAllyIsHealedFor: (p) => `cet allié est soigné de ${p.amount}`,

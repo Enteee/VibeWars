@@ -1096,6 +1096,8 @@ export default {
   elemental: () => "elemental",
   armor2: () => "방어력",
   listSpace: () => " ",
+  listColon: () => ": ",
+  fullStop: () => ".",
   againstProjectileAttacks: (p) => {
     const typed = /^(\S+) (.*?)\s*방어력$/u.exec(p.text);
     if (typed === null) {

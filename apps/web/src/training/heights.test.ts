@@ -386,8 +386,8 @@ describe("the pits and the tunnel under Training Heights (#2973)", () => {
 
 describe("the hearth rooms on Training Heights (#3021)", () => {
   const ground = map.groundLayer;
-  const rooms = (map.lighting?.indoor ?? []).flatMap((shape) =>
-    shape.kind === "rect" ? [shape] : [],
+  const rooms = (map.lighting?.indoor ?? []).flatMap(({ layer, footprint }) =>
+    layer === ground && footprint.kind === "rect" ? [footprint] : [],
   );
   const groundWalls = map.walls.flatMap((wall) =>
     wall.kind === "rect" && wall.layer === ground ? [wall] : [],

@@ -1105,6 +1105,8 @@ export default {
   elemental: () => "elementare",
   armor2: () => "Rüstung",
   listSpace: () => " ",
+  listColon: () => ": ",
+  fullStop: () => ".",
   againstProjectileAttacks: (p) =>
     p.projectile ? `${kindedArmor(p.text)} gegen Fernkampfangriffe` : kindedArmor(p.text),
   thatAllyIsHealedFor: (p) => `dieser Verbündete wird um ${p.amount} geheilt`,
