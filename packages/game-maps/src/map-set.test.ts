@@ -1612,6 +1612,101 @@ describe("Moss Vale playthrough (#4687)", () => {
       ).toBe(true);
     }
   });
+
+  // The walk (#4687 step 2): each team, from its first spawn, onto every deck
+  // and lever and through the under-pass, with the field walls broken or
+  // standing and the drawbridge down or raised.
+  const standing = {
+    ...vale,
+    walls: [...vale.walls, ...(vale.breakables ?? []).map(({ wall }) => wall)],
+  };
+  const raised = { ...standing, decks: vale.decks.filter(({ switched }) => switched === null) };
+  const finders = [standing, raised].map((map) => layeredFinder(map, RADIUS));
+  const open = layeredFinder(vale, RADIUS);
+  const firstSpawns = [0, 1].map((team) => {
+    const spawn = vale.spawnPoints.find((point) => point.team === team);
+    if (spawn === undefined) throw new Error(`no spawn for team ${String(team)}`);
+    return spawn;
+  });
+  /** The point of `footprint` nearest its middle that no deck above covers. */
+  const onDeck = (deck: MapData["decks"][number]): Vec2 => {
+    const corners = shapeVertices(deck.footprint);
+    const xs = corners.map(({ x }) => x);
+    const ys = corners.map(({ y }) => y);
+    const middle = {
+      x: (Math.min(...xs) + Math.max(...xs)) / 2,
+      y: (Math.min(...ys) + Math.max(...ys)) / 2,
+    };
+    const above = vale.decks.filter(({ layer }) => layer > deck.layer);
+    const candidates = [];
+    for (let x = Math.min(...xs); x <= Math.max(...xs); x += 20) {
+      for (let y = Math.min(...ys); y <= Math.max(...ys); y += 20) {
+        const point = { x, y };
+        if (
+          pointInShape(point, deck.footprint) &&
+          !above.some(({ footprint }) => pointInShape(point, footprint))
+        ) {
+          candidates.push(point);
+        }
+      }
+    }
+    const best = candidates.sort((a, b) => Vec.distance(a, middle) - Vec.distance(b, middle))[0];
+    if (best === undefined) throw new Error(`${deck.id} is covered`);
+    return best;
+  };
+  const places = [
+    ...vale.decks.map((deck) => [deck.id, onDeck(deck), deck.layer, deck.switched] as const),
+    ...(vale.switches ?? []).map(({ id, position, layer }) => [id, position, layer, null] as const),
+  ];
+
+  it.each(places)("lets every team walk onto %s", (_, to, layer, switched) => {
+    for (const finder of switched === null ? finders : [open]) {
+      for (const spawn of firstSpawns) {
+        const route = finder.find(spawn.position, spawn.layer, to, layer);
+        expect(route, `team ${String(spawn.team)}`).toBeDefined();
+        expect(route?.at(-1)).toMatchObject({ ...to, layer });
+      }
+    }
+  });
+
+  it.each(vale.tunnels.map(({ id, footprint }) => [id, footprint] as const))(
+    "lets every team walk through %s",
+    (_, footprint) => {
+      const middle = {
+        x: footprint.x + footprint.width / 2,
+        y: footprint.y + footprint.height / 2,
+      };
+      for (const finder of finders) {
+        for (const spawn of firstSpawns) {
+          const route = finder.find(spawn.position, spawn.layer, middle, 0);
+          expect(route, `team ${String(spawn.team)}`).toBeDefined();
+          expect(route?.at(-1)).toMatchObject({ ...middle, layer: 0 });
+        }
+      }
+    },
+  );
+
+  // Every stair climbs straight from its foot to its head: no detour round
+  // a wall or prop, so its art and its collision agree.
+  const STEP = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0] } as const;
+  it.each(vale.transitions.map((t) => [t.id, t] as const))("climbs %s straight", (_, t) => {
+    if (t.area.kind !== "rect") throw new Error(`${t.id} is not a rect`);
+    const [dx, dy] = STEP[t.uphill];
+    const { x, y, width, height } = t.area;
+    const centre = { x: x + width / 2, y: y + height / 2 };
+    const half = (dx === 0 ? height : width) / 2 + RADIUS + 10;
+    const foot = { x: centre.x - dx * half, y: centre.y - dy * half };
+    const head = { x: centre.x + dx * half, y: centre.y + dy * half };
+    const route = open.find(foot, t.from, head, t.to) ?? [];
+    let length = 0;
+    let from = foot;
+    for (const point of route) {
+      length += Math.hypot(point.x - from.x, point.y - from.y);
+      from = point;
+    }
+    expect(route.at(-1)).toMatchObject({ ...head, layer: t.to });
+    expect(length).toBeLessThanOrEqual(2 * half + 20);
+  });
 });
 
 describe("Hall of Heroes (all three: capture, king, relic) playthrough (#4674)", () => {
