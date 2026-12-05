@@ -46,7 +46,7 @@ La libreria elenca tutte le abilità che le tue due professioni possono usare, r
 
 I gruppi di attributi partono chiusi: clicca sul nome di un gruppo per aprirlo. Una ricerca o un filtro apre ogni gruppo in cui trova qualcosa.
 
-Accanto all'editor, il **campo di allenamento** ti fa provare la barra su bersagli di allenamento prima di una partita. Il suo registro mostra ogni abilità usata da te o da un bot, l'adrenalina guadagnata e un'abilità che non ha avuto effetto, con ciò che stava aspettando. Alcuni bersagli si muovono: in **Moving targets** uno cammina in cerchio, uno fugge da te e uno ti insegue. Il suo contatore considera tuoi i danni e le cure di spiriti, servitori e animale.
+Accanto all'editor (sotto, su uno schermo stretto), il **campo di allenamento** ti fa provare la barra su bersagli di allenamento prima di una partita. Il suo registro mostra ogni abilità usata da te o da un bot, l'adrenalina guadagnata e un'abilità che non ha avuto effetto, con ciò che stava aspettando. Alcuni bersagli si muovono: in **Moving targets** uno cammina in cerchio, uno fugge da te e uno ti insegue. Il suo contatore considera tuoi i danni e le cure di spiriti, servitori e animale.
 
 ## Incantesimi oggetto
 

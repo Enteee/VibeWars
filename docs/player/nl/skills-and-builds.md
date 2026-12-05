@@ -106,12 +106,13 @@ zetten. Skills van andere klassen wachten, ingeklapt, onder **Andere klassen**.
 De attribuutgroepen beginnen ingeklapt: klik op de naam van een groep om hem te
 openen. Een zoekopdracht of filter opent elke groep waarin iets gevonden wordt.
 
-Naast de editor kun je op het **trainingsveld** je balk uitproberen op
-oefendoelen voor een match. Het logboek toont elke skill die jij of een bot
-gebruikt, de adrenaline die je krijgt, en een skill zonder effect, met waarop
-die wachtte. Sommige doelen bewegen: in **Moving targets** loopt er een rondje,
-vlucht er een van je weg en achtervolgt er een je. De meter telt de schade en
-genezing van je geesten, dienaren en pet als die van jou.
+Naast de editor (op een smal scherm eronder) kun je op het **trainingsveld** je
+balk uitproberen op oefendoelen voor een match. Het logboek toont elke skill
+die jij of een bot gebruikt, de adrenaline die je krijgt, en een skill zonder
+effect, met waarop die wachtte. Sommige doelen bewegen: in **Moving targets**
+loopt er een rondje, vlucht er een van je weg en achtervolgt er een je. De
+meter telt de schade en genezing van je geesten, dienaren en pet als die van
+jou.
 
 ## Itemspreuken
 

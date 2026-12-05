@@ -119,14 +119,14 @@ A tulajdonságcsoportok összecsukva indulnak: kattints egy csoport
 nevére, hogy kinyisd. Egy keresés vagy szűrő minden olyan csoportot
 kinyit, amelyben talál valamit.
 
-A szerkesztő mellett a **gyakorlótér** lehetővé teszi, hogy meccs előtt
-gyakorlócélpontokon kipróbáld a sávodat. A naplója mutat minden
-készséget, amelyet te vagy egy bot használ, a nyert adrenalint, és azt a
-készséget, amelynek nem volt hatása, azzal együtt, hogy mire várt.
-Egyes célpontok mozognak: a **Moving targets** helyzetben az egyik
-körbe jár, egy elmenekül előled, egy pedig üldöz. A mérője a
-szellemeid, szolgáid és társállatod sebzését és gyógyítását is a
-tiédnek számolja.
+A szerkesztő mellett (keskeny képernyőn alatta) a **gyakorlótér**
+lehetővé teszi, hogy meccs előtt gyakorlócélpontokon kipróbáld a
+sávodat. A naplója mutat minden készséget, amelyet te vagy egy bot
+használ, a nyert adrenalint, és azt a készséget, amelynek nem volt
+hatása, azzal együtt, hogy mire várt. Egyes célpontok mozognak: a
+**Moving targets** helyzetben az egyik körbe jár, egy elmenekül előled,
+egy pedig üldöz. A mérője a szellemeid, szolgáid és társállatod sebzését
+és gyógyítását is a tiédnek számolja.
 
 ## Tárgyvarázslatok
 

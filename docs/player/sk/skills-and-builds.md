@@ -107,12 +107,12 @@ neho zobrazí ako štítok: kliknutím na štítok ten filter vypneš alebo cez
 Skupiny atribútov začínajú zbalené: skupinu otvoríš kliknutím na jej názov.
 Vyhľadávanie alebo filter otvorí každú skupinu, v ktorej niečo nájde.
 
-Vedľa editora ti **cvičisko** umožní vyskúšať lištu na cvičných cieľoch
-pred zápasom. Jeho záznam ukazuje každú schopnosť, ktorú ty alebo bot
-použijete, získaný adrenalín a schopnosť, ktorá nemala účinok, s tým, na
-čo čakala. Niektoré ciele sa pohybujú: v **Moving targets** jeden kráča
-dokola, jeden pred tebou uteká a jeden ťa prenasleduje. Jeho počítadlo
-počíta poškodenie a liečenie tvojich duchov, prisluhovačov a zvieraťa ako tvoje.
+Vedľa editora (na úzkej obrazovke pod ním) ti **cvičisko** umožní vyskúšať lištu
+na cvičných cieľoch pred zápasom. Jeho záznam ukazuje každú schopnosť, ktorú ty
+alebo bot použijete, získaný adrenalín a schopnosť, ktorá nemala účinok, s tým,
+na čo čakala. Niektoré ciele sa pohybujú: v **Moving targets** jeden kráča
+dokola, jeden pred tebou uteká a jeden ťa prenasleduje. Jeho počítadlo počíta
+poškodenie a liečenie tvojich duchov, prisluhovačov a zvieraťa ako tvoje.
 
 ## Kúzla predmetov
 

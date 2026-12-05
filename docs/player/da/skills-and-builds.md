@@ -109,12 +109,13 @@ Attributgrupperne starter foldet sammen: klik på en gruppes navn for at
 åbne den. En søgning eller et filter åbner hver gruppe, det finder noget
 i.
 
-Ved siden af editoren lader **træningsbanen** dig prøve din bjælke på
-øvelsesmål før en kamp. Dens log viser hver evne, du eller en bot bruger,
-den adrenalin, du får, og en evne, der ikke havde nogen effekt, med hvad
-den ventede på. Nogle mål bevæger sig: i **Moving targets** går ét i ring,
-ét flygter fra dig, og ét jagter dig. Dens måler tæller skaden og
-helbredelsen fra dine ånder, undersåtter og dit kæledyr som din.
+Ved siden af editoren (under den på en smal skærm) lader **træningsbanen**
+dig prøve din bjælke på øvelsesmål før en kamp. Dens log viser hver evne,
+du eller en bot bruger, den adrenalin, du får, og en evne, der ikke havde
+nogen effekt, med hvad den ventede på. Nogle mål bevæger sig: i
+**Moving targets** går ét i ring, ét flygter fra dig, og ét jagter dig.
+Dens måler tæller skaden og helbredelsen fra dine ånder, undersåtter og
+dit kæledyr som din.
 
 ## Genstandsbesværgelser
 

@@ -113,13 +113,13 @@ olarak bekler.
 Nitelik grupları katlanmış başlar: açmak için bir grubun adına tıkla.
 Bir arama ya da filtre, içinde bir şey bulduğu her grubu açar.
 
-Editörün yanındaki **eğitim alanı**, bir maçtan önce çubuğunu alıştırma
-hedefleri üzerinde denemeni sağlar. Günlüğü senin ya da bir botun
-kullandığı her beceriyi, kazandığın adrenalini ve etkisi olmayan bir
-beceriyi, neyi beklediğiyle birlikte gösterir. Bazı hedefler hareket
-eder: **Moving targets**'ta biri bir tur atar, biri senden kaçar, biri
-de seni kovalar. Sayacı ruhlarının, uşaklarının ve yoldaşının hasarını
-ve iyileştirmesini senin olarak sayar.
+Editörün yanındaki (dar ekranda altındaki) **eğitim alanı**, bir maçtan
+önce çubuğunu alıştırma hedefleri üzerinde denemeni sağlar. Günlüğü
+senin ya da bir botun kullandığı her beceriyi, kazandığın adrenalini ve
+etkisi olmayan bir beceriyi, neyi beklediğiyle birlikte gösterir. Bazı
+hedefler hareket eder: **Moving targets**'ta biri bir tur atar, biri
+senden kaçar, biri de seni kovalar. Sayacı ruhlarının, uşaklarının ve
+yoldaşının hasarını ve iyileştirmesini senin olarak sayar.
 
 ## Eşya büyüleri
 
