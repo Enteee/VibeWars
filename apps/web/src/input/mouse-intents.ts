@@ -13,35 +13,26 @@ import { pickSurface } from "../render/layer-surfaces.js";
 import { attackClickIntents } from "./attack-key.js";
 import type { DoubleClick } from "./double-click.js";
 
-/** What a right click or a tap picks besides a body. */
+/** What a click or a tap picks besides a body. */
 const PICKED_OBJECTS = ["flag", "stand", "switch", "breakable"] as const;
 
 /**
  * What a right click sends (#438), shared by the match and the Training
- * Ground so it means the same in both. The left button walks (unless
- * Show names is held, `primaryClickIntents`); the right one picks.
+ * Ground so it means the same in both: it only ever targets. A double
+ * right click targets twice (#4745: the left button attacks).
  *
- * What is drawn on top at `world` is targeted (#3634): a body, and a
- * second right click on the same enemy within the double-click window
- * attacks it, as Space would (#298); a flag or the flag stand (#1225), or
- * a switch (#3025), and a double click walks to it as Space does; or a
- * standing breakable wall (#3031), and a double click attacks it. Your
- * own body never hides what you stand on (#1299: you stand on the stand
- * to plant).
- * The ground sends nothing: a missed right click costs nothing, and keeps
- * the target. `doubleClick` is pressed either way, so a click on the
- * ground breaks a double.
+ * What is drawn on top at `world` is targeted (#3634): a body, a flag or
+ * the flag stand (#1225), a switch (#3025) or a standing breakable wall
+ * (#3031). Your own body never hides what you stand on (#1299: you stand
+ * on the stand to plant). The ground sends nothing: a missed right click
+ * costs nothing, and keeps the target.
  *
- * With `shift` (Show names held, #2738) a name is part of its body's hit,
- * and the click only ever targets: a double never attacks (a Shift+left
- * click does).
+ * With `shift` (Show names held, #2738) a name is part of its body's hit.
  */
 export function secondaryClickIntents(
   snapshot: MatchSnapshot,
   arena: ArenaSnapshot,
   world: Vec2,
-  doubleClick: DoubleClick,
-  nowMs: number,
   shift: boolean,
 ): ClientIntent[] {
   const hit = clickableAt(arena, world, {
@@ -49,21 +40,14 @@ export function secondaryClickIntents(
     under: snapshot.selfSessionId,
     tagBoxes: shift ? arena.nameBoxes : undefined,
   })?.id;
-  const double = doubleClick.press(hit, nowMs);
-  if (hit === undefined) {
-    return [];
-  }
-  return [
-    { kind: "target", targetSessionId: hit },
-    ...(double && !shift ? attackClickIntents(snapshot, hit) : []),
-  ];
+  return hit === undefined ? [] : [{ kind: "target", targetSessionId: hit }];
 }
 
 /**
  * What a tap on a touch screen sends (#3781), shared by the match and the
  * Training Ground: on a body, flag, stand, switch or breakable wall, what
- * a right click there sends, a double tap included; anywhere else, a walk
- * there, as a left click. A fingertip is wider than a cursor: a tap that
+ * a double left click there sends on a double tap, and a target on a
+ * single one; anywhere else, a walk there, as a left click. A fingertip is wider than a cursor: a tap that
  * hits nothing takes what is drawn within `slop` world units of it. Your
  * own body is never what a tap hits (#1299): it falls through to what you
  * stand on, else the ground.
@@ -84,7 +68,7 @@ export function tapIntents(
   const hit = picked === snapshot.selfSessionId ? undefined : picked;
   const double = doubleClick.press(hit, nowMs);
   if (hit === undefined) {
-    return primaryClickIntents(snapshot, arena, world, false, false);
+    return walkIntents(arena, world, false);
   }
   return [
     { kind: "target", targetSessionId: hit },
@@ -97,21 +81,26 @@ export function tapIntents(
  * a walk to the surface under the one drawn at `world`. It never targets,
  * over a body too.
  */
-export function longPressIntents(
-  snapshot: MatchSnapshot,
-  arena: ArenaSnapshot,
-  world: Vec2,
-): ClientIntent[] {
-  return primaryClickIntents(snapshot, arena, world, false, true);
+export function longPressIntents(arena: ArenaSnapshot, world: Vec2): ClientIntent[] {
+  return walkIntents(arena, world, true);
 }
 
 /**
- * What a left click sends (#438): a walk to the surface drawn at `world`,
- * or with `below` (Alt, #2831) the one under it; over a tunnel, the
- * level your body is on first (#3234). With `shift` (Show
- * names held, #2738), a click on a body or its name targets it instead,
- * and at once attacks it, as a double right click would on a foe; on the
- * ground it still walks.
+ * What a left click sends (#438), shared by the match and the Training
+ * Ground: a walk to the surface drawn at `world`, on a body too.
+ *
+ * A second left click on the same thing within the double-click window
+ * (#4745) targets it and does what Space would (#298): attacks a foe or
+ * a standing breakable wall (#3031), walks to a flag, the flag stand
+ * (#1225) or a switch (#3025) to take or throw it, and so on. The first
+ * click's walk is replaced. Your own body never hides what you stand on
+ * (#1299). `doubleClick` is pressed on every plain click, so a click on
+ * the ground breaks a double.
+ *
+ * With `below` (Alt, #2831) it walks to the surface under the one drawn,
+ * and never targets, doubled or not. With `shift` (Show names held, #2738), a click on a body
+ * or its name targets it and at once attacks it; on the ground it still
+ * walks.
  */
 export function primaryClickIntents(
   snapshot: MatchSnapshot,
@@ -119,11 +108,34 @@ export function primaryClickIntents(
   world: Vec2,
   shift: boolean,
   below: boolean,
+  doubleClick: DoubleClick,
+  nowMs: number,
 ): ClientIntent[] {
-  const hit = shift ? actorAtPoint(arena, world, arena.nameBoxes) : undefined;
-  if (hit !== undefined) {
-    return [{ kind: "target", targetSessionId: hit.id }, ...attackClickIntents(snapshot, hit.id)];
+  const named = shift ? actorAtPoint(arena, world, arena.nameBoxes) : undefined;
+  if (named !== undefined) {
+    return [
+      { kind: "target", targetSessionId: named.id },
+      ...attackClickIntents(snapshot, named.id),
+    ];
   }
+  if (!shift && !below) {
+    const hit = clickableAt(arena, world, {
+      objects: PICKED_OBJECTS,
+      under: snapshot.selfSessionId,
+    })?.id;
+    if (doubleClick.press(hit, nowMs) && hit !== undefined) {
+      return [{ kind: "target", targetSessionId: hit }, ...attackClickIntents(snapshot, hit)];
+    }
+  }
+  return walkIntents(arena, world, below);
+}
+
+/**
+ * A walk to the surface drawn at `world`, or with `below` (Alt, #2831)
+ * the one under it; over a tunnel, the level your body is on first
+ * (#3234).
+ */
+function walkIntents(arena: ArenaSnapshot, world: Vec2, below: boolean): ClientIntent[] {
   const { layer, point } = pickSurface(
     arena.structure,
     arena.walls,

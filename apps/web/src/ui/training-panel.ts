@@ -1083,8 +1083,10 @@ export function createTrainingPanel(): TrainingPanel {
       hint.textContent = armedHint(keymap, keyLabel, touchOnly());
     }
   });
-  // A double right click on an enemy attacks it, as Space would (#298, #438).
-  const doubleClick = createDoubleClick();
+  // A double left click on an enemy attacks it, as Space would (#298, #4745);
+  // a finger has its own double tap.
+  const clickDouble = createDoubleClick();
+  const tapDouble = createDoubleClick();
 
   void createArenaViewport(stage).then((created) => {
     if (disposed) {
@@ -1184,8 +1186,8 @@ export function createTrainingPanel(): TrainingPanel {
         paintMeter();
       }
     });
-    // As in a match (#438, #442): the left button walks, a right click
-    // picks, a right drag pans.
+    // As in a match (#438, #442): the left button walks, a double left click
+    // attacks, a right click picks, a right drag pans.
     follow.onSecondaryClick((world) => {
       if (session === undefined) {
         return;
@@ -1194,8 +1196,6 @@ export function createTrainingPanel(): TrainingPanel {
         session.connection.getSnapshot(),
         latestArena,
         world,
-        doubleClick,
-        performance.now(),
         nameReveal.held(),
       );
       for (const intent of intents) {
@@ -1211,7 +1211,7 @@ export function createTrainingPanel(): TrainingPanel {
         session.connection.getSnapshot(),
         latestArena,
         world,
-        doubleClick,
+        tapDouble,
         performance.now(),
         slop,
       );
@@ -1227,7 +1227,7 @@ export function createTrainingPanel(): TrainingPanel {
       if (session === undefined || !armedBeforeClick) {
         return;
       }
-      const intents = longPressIntents(session.connection.getSnapshot(), latestArena, world);
+      const intents = longPressIntents(latestArena, world);
       for (const intent of intents) {
         session.connection.sendIntent(intent);
         if (intent.kind === "walk-to") {
@@ -1257,13 +1257,16 @@ export function createTrainingPanel(): TrainingPanel {
       if (button !== "left" || phase !== "down" || !armedBeforeClick) {
         return;
       }
-      // With Show names held (#2738), a click on a body or name attacks it.
+      // A double click attacks (#4745); with Show names held (#2738), a
+      // single click on a body or name does.
       const intents = primaryClickIntents(
         session.connection.getSnapshot(),
         latestArena,
         world,
         nameReveal.held(),
         altKey,
+        clickDouble,
+        performance.now(),
       );
       for (const intent of intents) {
         session.connection.sendIntent(intent);
