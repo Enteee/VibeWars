@@ -1,6 +1,7 @@
 import { findStatusDefinition, getSkill, vec2, type Vec2 } from "@vibewars/game-core";
 import type { CombatMessage } from "@vibewars/game-session";
 
+import { ENCHANTMENT_COLOUR, HEX_COLOUR } from "./body-rings.js";
 import type { CombatParticles } from "./combat-particles.js";
 import { SKILL_SPRITE } from "./projectiles.js";
 import { impactTypeColour } from "./skill-colours.js";
@@ -304,9 +305,77 @@ export function emitImpactSparks(
     kind: "spark",
     at: body.at,
     radius: body.radius,
+    lift: 0,
     layer: body.layer,
     colour: impact.colour,
     count: impact.sparks === "critical" ? count * 2 : count,
     seed,
   });
+}
+
+/** What a skill's help or hex throws off a body (#4662), anchored on its figure. */
+export interface ParticleBurst {
+  readonly kind: "heal-rise" | "sparkle" | "shard";
+  readonly anchorId: string;
+  readonly count: number;
+  readonly colour: number;
+}
+
+/** A heal's motes (#4662): this few up to 30 hp, one more each 10 hp past it, at most `HEAL_MOTES_MOST`. */
+export const HEAL_MOTES_FEWEST = 3;
+export const HEAL_MOTES_MOST = 10;
+const HEAL_MOTES_FROM = 30;
+const HEAL_MOTES_STEP = 10;
+/** An enchantment's ring of sparkles (#4662). */
+export const ENCHANTMENT_SPARKLES = 9;
+/** A hex's shards (#4662). */
+export const HEX_SHARDS = 6;
+
+/** How many motes a heal of `amount` hp throws (#4662). */
+export function healMotes(amount: number): number {
+  const more = Math.round((amount - HEAL_MOTES_FROM) / HEAL_MOTES_STEP);
+  return Math.min(HEAL_MOTES_MOST, Math.max(HEAL_MOTES_FEWEST, HEAL_MOTES_FEWEST + more));
+}
+
+/**
+ * The particles `message` throws (#4662), as `impactsFor` gates it: a
+ * skill's heal throws motes by what it healed on that body in all, an
+ * enchantment (anything not a hex or condition) a ring of sparkles, a
+ * hex its shards. Regen and a zone's heal throw nothing.
+ */
+export function particlesFor(message: CombatMessage): readonly ParticleBurst[] {
+  if (message.cause !== "skill" || getSkill(message.skillId) === undefined) {
+    return [];
+  }
+  const healed = new Map<string, number>();
+  const statuses = new Map<string, Set<"sparkle" | "shard">>();
+  for (const event of message.events) {
+    if (event.kind === "heal") {
+      healed.set(event.targetId, (healed.get(event.targetId) ?? 0) + event.amount);
+    } else if (event.kind === "status-applied") {
+      const category = findStatusDefinition(event.statusId)?.category;
+      if (category === undefined || category === "condition") {
+        continue;
+      }
+      const seen = statuses.get(event.targetId) ?? new Set();
+      seen.add(category === "hex" ? "shard" : "sparkle");
+      statuses.set(event.targetId, seen);
+    }
+  }
+  const bursts: ParticleBurst[] = [...healed].map(([anchorId, amount]) => ({
+    kind: "heal-rise",
+    anchorId,
+    count: healMotes(amount),
+    colour: HEAL_COLOUR,
+  }));
+  for (const [anchorId, seen] of statuses) {
+    for (const kind of seen) {
+      bursts.push(
+        kind === "shard"
+          ? { kind, anchorId, count: HEX_SHARDS, colour: HEX_COLOUR }
+          : { kind, anchorId, count: ENCHANTMENT_SPARKLES, colour: ENCHANTMENT_COLOUR },
+      );
+    }
+  }
+  return bursts;
 }

@@ -19,7 +19,7 @@ import {
   type FloatingText,
   type SwingFlash,
 } from "./arena-snapshot.js";
-import { impactsFor, type Impact } from "./body-impacts.js";
+import { impactsFor, particlesFor, type Impact, type ParticleBurst } from "./body-impacts.js";
 import {
   FLASH_SLIDE,
   FLASH_SLIDE_CRITICAL,
@@ -48,6 +48,8 @@ export interface FloatingTextSink {
   struckTwice(actorId: string): void;
   /** A skill landed on these bodies (#1139). */
   addImpacts(impacts: readonly Impact[]): void;
+  /** A skill healed, enchanted or hexed these bodies (#4662): their particles. */
+  addParticleBursts(bursts: readonly ParticleBurst[]): void;
   /** A shout or chant went out (#3301). */
   addShoutMarks(marks: readonly ShoutMark[]): void;
   /** A body was struck (#3365): it flashes white and gives way a little. */
@@ -153,6 +155,10 @@ export function showCombatFeedback(
   const impacts = impactsFor(message);
   if (impacts.length > 0) {
     scene.addImpacts(impacts);
+  }
+  const bursts = particlesFor(message);
+  if (bursts.length > 0) {
+    scene.addParticleBursts(bursts);
   }
   const shout = shoutMarksFor(message, (id) => {
     const player = snapshot.players.find((p) => p.sessionId === id);
