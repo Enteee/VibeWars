@@ -295,7 +295,6 @@ function timeline() {
     from: team - 0.3,
     to: team + 3.7,
     speed: 1,
-    // The slots are on the left of the page, the roster on the right.
   });
 
   // The lone run, the clash, and the interrupt, from one fight.
@@ -333,7 +332,6 @@ function timeline() {
     from: climb,
     to: climb + 5,
     speed: 1,
-    // The list runs down the left of the page, beside the rail.
   });
   pieces.push({ scene: "end", card: END, length: 10 });
   let length = 0;
