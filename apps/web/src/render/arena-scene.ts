@@ -671,7 +671,6 @@ import type {
 
 const BEACON_BOLT_GLOW = 0x79c0ff;
 const BEACON_BOLT_CORE = 0xf0f6ff;
-/** How far apart the side face's stacked outlines lay, in world units: where its top still ends. */
 /** A heal's motes start this far out from the feet, in radii (#4662). */
 const HEAL_MOTE_SPREAD = 0.6;
 /** A hex's shards fall in on the torso, this far up the figure (#4662). */
@@ -681,6 +680,7 @@ const HEX_SHARD_RING = 8;
 /** A respawn's motes climb this close round its light column, px (#4662). */
 const RESPAWN_MOTE_SPREAD = 3;
 
+/** How far apart the side face's stacked outlines lay, in world units: where its top still ends. */
 const SIDE_FACE_SLICE = 2;
 /** How far outside the view a moving decor prop is still redrawn (#4013): a crown reaches this far. */
 const DECOR_VIEW_MARGIN = 80;
