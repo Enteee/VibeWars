@@ -766,13 +766,11 @@ export function stoneDeckBody(biome: Biome, ascentAct: AscentAct | null): number
 /** What a stair's treads are made of: the stone or the wood of the deck it leads to. */
 export type TreadMaterial = "stone" | "wood";
 
-/** A stair tread's body colour in map `biome`, `ascentAct`, ungraded: a stone tread is its deck's stone. */
-export function treadBody(tread: TreadMaterial, biome: Biome, ascentAct: AscentAct | null): number {
-  if (tread === "stone") {
-    return stoneDeckBody(biome, ascentAct);
-  }
-  const tones = tonesOf(biome, ascentAct);
-  return lighter(mixColour(tones.wood, tones.stone, 0.35), 0.15);
+/** A stair tread's body colour in a map of `tones`, ungraded. */
+export function treadBody(tread: TreadMaterial, tones: BiomeTones): number {
+  return tread === "wood"
+    ? lighter(mixColour(tones.wood, tones.stone, 0.35), 0.15)
+    : deckBody("stone", tones);
 }
 
 /** Rows of boards, logs or tiles: how many down one tile, and tiles across a row. */
