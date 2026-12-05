@@ -239,6 +239,63 @@ describe("melee across layers (ADR-0051)", () => {
   });
 });
 
+describe("shadow steps across layers (#4736)", () => {
+  const RADIUS = RULESET.collision.playerRadius;
+  /** An assassin with Dark Prison, a shadow step to the target foe, and a sword. */
+  const stepper = (spawn: Vec2, layer: number): ParticipantSpec =>
+    spec("sin", 0, spawn, layer, {
+      ...swordOf(),
+      skillBar: ["assassin.dark-prison", null, null, null, null, null, null, null],
+      attributeRanks: new Map([
+        ["assassin.shadow-arts", 12],
+        ["warrior.swordsmanship", 12],
+      ]),
+    });
+
+  /** `sin` Dark Prisons `foe`, and the step lands. */
+  function step(sim: MatchSimulation): void {
+    sim.setTarget("sin", "foe");
+    expect(sim.requestSkill("sin", 0)?.check).toEqual({ ok: true });
+    for (let i = 0; i < 100; i += 1) {
+      if (
+        sim.step(DT).log.some(({ events }) => events.some(({ kind }) => kind === "shadow-stepped"))
+      ) {
+        return;
+      }
+    }
+    throw new Error("the step never landed");
+  }
+
+  it("lands a step from the ground on the deck, beside the foe, and its next blow lands", () => {
+    const sim = arena([stepper(vec2(600, 650), 0), spec("foe", 1, vec2(600, 400), 1)]);
+    step(sim);
+    expect(get(sim, "sin").layer).toBe(1);
+    expect(get(sim, "sin").position.x).toBeCloseTo(600, 0);
+    expect(get(sim, "sin").position.y).toBeCloseTo(400 + 2 * RADIUS, 0);
+    sim.requestAttack("sin", "foe");
+    expect(hurt(sim, "foe", 2.5)).toBe(true);
+  });
+
+  it("lands a step from the deck on the ground, beside the foe", () => {
+    const sim = arena([stepper(vec2(600, 400), 1), spec("foe", 1, vec2(600, 650), 0)]);
+    step(sim);
+    expect(get(sim, "sin").layer).toBe(0);
+    expect(get(sim, "sin").position.x).toBeCloseTo(600, 0);
+    expect(get(sim, "sin").position.y).toBeCloseTo(650 - 2 * RADIUS, 0);
+  });
+
+  it("lands on the foe's spot, on the deck, when the spot beside it is off the deck", () => {
+    const sim = arena([stepper(vec2(600, 700), 0), spec("foe", 1, vec2(600, 490), 1)]);
+    step(sim);
+    const sin = get(sim, "sin");
+    expect(sin.layer).toBe(1);
+    expect(sin.position.y).toBeLessThanOrEqual(500);
+    expect(Math.hypot(sin.position.x - 600, sin.position.y - 490)).toBeLessThanOrEqual(
+      2 * RADIUS + 1,
+    );
+  });
+});
+
 describe("sight across layers (ADR-0051)", () => {
   /** Whether a Fireball goes off at once, in range and in sight. */
   const casts = (from: Vec2, fromLayer: number, to: Vec2, toLayer: number): boolean => {
