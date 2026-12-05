@@ -23,6 +23,7 @@ import {
   STACK_SLICES,
   STACK_SQUASH,
   STACK_STEP,
+  LIMP_DIP,
   STACK_STRIDE_UNITS,
   STACK_TURN_SECONDS,
   bakedCape,
@@ -43,7 +44,9 @@ import {
   stackBounds,
   stackLayers,
   stackLifts,
+  limpDip,
   stackPose,
+  type StackPoseState,
   stackSlices,
   stackShade,
   stackTones,
@@ -336,7 +339,7 @@ describe("sprite-stack (ADR-0057, #4031)", () => {
 
   /** `stackPose` of a body that has walked `walked` units, stopped `stoppedFor` seconds ago. */
   const pose = (walked: number, stoppedFor: number, now = 0, reducedMotion = false) =>
-    stackPose({ casting: false, walked, stoppedFor, now, phase: 0, reducedMotion });
+    stackPose({ casting: false, walked, stoppedFor, now, phase: 0, reducedMotion, limping: false });
 
   it("walks its four frames by the distance walked, however fast (#4060)", () => {
     const quarter = STACK_STRIDE_UNITS / 4;
@@ -365,6 +368,7 @@ describe("sprite-stack (ADR-0057, #4031)", () => {
         now: 0,
         phase: 0.5,
         reducedMotion: false,
+        limping: false,
       }),
     ).toBe("breath-b");
   });
@@ -378,14 +382,93 @@ describe("sprite-stack (ADR-0057, #4031)", () => {
         now: 0,
         phase: 0,
         reducedMotion: false,
+        limping: true,
       }),
     ).toBe("cast");
     expect(
-      stackPose({ casting: true, walked: 0, stoppedFor: 0, now: 0, phase: 0, reducedMotion: true }),
+      stackPose({
+        casting: true,
+        walked: 0,
+        stoppedFor: 0,
+        now: 0,
+        phase: 0,
+        reducedMotion: true,
+        limping: false,
+      }),
     ).toBe("stand");
     expect(pose(20, 0, 0, true)).toBe("stand");
     expect(pose(1, 0.1, 0, true)).toBe("stand");
     expect(pose(0, 10, 1.5, true)).toBe("stand");
+  });
+
+  /** A crippled body (#4728) that has walked `walked` units, walking still unless `stoppedFor`. */
+  const limp = (walked: number, overrides: Partial<StackPoseState> = {}): StackPoseState => ({
+    casting: false,
+    walked,
+    stoppedFor: 0,
+    now: 0,
+    phase: 0,
+    reducedMotion: false,
+    limping: true,
+    ...overrides,
+  });
+  /** How much of one stride, sampled every unit, each walk frame holds. */
+  const shares = (limping: boolean): Record<string, number> => {
+    const held: Record<string, number> = {};
+    for (let walked = 0.5; walked < STACK_STRIDE_UNITS; walked += 1) {
+      const frame = stackPose(limp(walked, { limping }));
+      held[frame] = (held[frame] ?? 0) + 1 / STACK_STRIDE_UNITS;
+    }
+    return held;
+  };
+
+  it("strides evenly without a limp (#4728)", () => {
+    for (const share of Object.values(shares(false))) {
+      expect(share).toBeCloseTo(0.25, 2);
+    }
+  });
+
+  it("limps: long on the bad leg, contact-a, short on contact-b (#4728)", () => {
+    const held = shares(true);
+    expect(held["contact-a"]).toBeCloseTo(0.45, 1);
+    expect(held["pass-a"]).toBeCloseTo(0.2, 1);
+    expect(held["contact-b"]).toBeCloseTo(0.15, 1);
+    expect(held["pass-b"]).toBeCloseTo(0.2, 1);
+    // Every stride the same: the bad leg never changes.
+    expect(stackPose(limp(STACK_STRIDE_UNITS * 3 + 1))).toBe("contact-a");
+  });
+
+  it("sinks onto the bad leg, mid contact-a, and nowhere else (#4728)", () => {
+    const r = 12;
+    const dips = Array.from({ length: STACK_STRIDE_UNITS }, (_, walked) =>
+      limpDip(limp(walked + 0.5), r),
+    );
+    const deepest = Math.max(...dips);
+    expect(deepest).toBeGreaterThan(LIMP_DIP * 0.95);
+    expect(deepest).toBeLessThanOrEqual(LIMP_DIP);
+    // Deepest in the middle of contact-a, its first 45 %.
+    expect(dips.indexOf(deepest) / STACK_STRIDE_UNITS).toBeCloseTo(0.225, 1);
+    dips.forEach((dip, walked) => {
+      const frame = stackPose(limp(walked + 0.5));
+      if (frame === "contact-a") {
+        expect(dip).toBeGreaterThan(0);
+      } else {
+        expect(dip).toBe(0);
+      }
+    });
+    // A bigger body sinks further.
+    expect(limpDip(limp(STACK_STRIDE_UNITS * 0.225), 24)).toBeCloseTo(
+      2 * limpDip(limp(STACK_STRIDE_UNITS * 0.225), 12),
+    );
+  });
+
+  it("does not sink standing, casting, unhurt or under reduced motion (#4728)", () => {
+    const middle = STACK_STRIDE_UNITS * 0.225;
+    expect(limpDip(limp(middle), 12)).toBeGreaterThan(0);
+    expect(limpDip(limp(middle, { reducedMotion: true }), 12)).toBe(0);
+    expect(limpDip(limp(middle, { casting: true }), 12)).toBe(0);
+    expect(limpDip(limp(middle, { limping: false }), 12)).toBe(0);
+    expect(limpDip(limp(middle, { stoppedFor: 1 }), 12)).toBe(0);
   });
 
   it("faces its visor the way it faces, and rises a full stack", () => {
