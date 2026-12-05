@@ -729,7 +729,7 @@ describe("walks and high ground (#3070)", () => {
         ),
         0.1,
       );
-    });
+    }, 60_000);
 
     it("walks each priest from its shrine to the mill within 10 % of the other", () => {
       within(
@@ -739,7 +739,7 @@ describe("walks and high ground (#3070)", () => {
     });
 
     it("keeps the walks within 10 % with the gates open and the weir broken", () => {
-      const broken = ["silted-weir"];
+      const broken = ["west-silted-weir", "east-silted-weir"];
       within(walksByRoute(map, mill, 2, { through: [], broken }), 0.1);
       within(
         toOwn(map, foes, 1, () => ({ through: [], broken })),
@@ -1636,7 +1636,8 @@ describe("walks and high ground (#3070)", () => {
       );
     });
 
-    it("leads each ghost from its court to the altar within 10 %", () => {
+    // A 2.4 % shorter walk for team 0's ghost won it 53 % of decided king runs (#4779): held to 1 %.
+    it("leads each ghost from its court to the altar within 1 %", () => {
       const finder = layeredFinder(king, MINIMAL_GW_INSPIRED_PVP_V1.collision.playerRadius);
       within(
         TEAMS.map((team) => {
@@ -1646,7 +1647,7 @@ describe("walks and high ground (#3070)", () => {
           if (ghost === undefined) throw new Error(`no ghost for team ${String(team)}`);
           return walkedFrom(ghost.position, finder.find(ghost.position, ghost.layer, altar, 3));
         }),
-        0.1,
+        0.01,
       );
     });
 

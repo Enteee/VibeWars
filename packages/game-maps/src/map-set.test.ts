@@ -45,6 +45,7 @@ import {
   mapDataSchema,
   validateMapData,
   type MapData,
+  type Shape,
 } from "./schema.js";
 
 /**
@@ -1263,6 +1264,53 @@ describe("Scarred Earth playthrough (#4673)", () => {
   });
 });
 
+describe("Blackwater Ford playthrough (#4679)", () => {
+  const ford = loadMap("blackwater-ford");
+  const twinned = (shape: Shape, others: readonly Shape[]): boolean => {
+    const corners = shapeVertices(shape).map((corner) => turned(ford, corner));
+    return others.some((other) =>
+      corners.every((corner) => shapeVertices(other).some((at) => near(at, corner))),
+    );
+  };
+
+  it("lays each mire on both banks, its rough half-turn twin, not on one team's alone", () => {
+    // The reed mires are hand-drawn twins, not exact ones; a mire by one ford alone is 1385 off.
+    const middle = (shape: Shape): Vec2 =>
+      Vec.scale(shapeVertices(shape).reduce(Vec.add), 1 / shapeVertices(shape).length);
+    for (const zone of ford.zones ?? []) {
+      const to = turned(ford, middle(zone.area));
+      const twin = (ford.zones ?? []).some(
+        (other) => other.kind === zone.kind && Vec.distance(middle(other.area), to) <= 120,
+      );
+      expect(twin, zone.id).toBe(true);
+    }
+  });
+
+  it("silts a weir on each team's side of the river, each the other's half-turn twin", () => {
+    for (const weir of ford.breakables ?? []) {
+      expect(
+        twinned(
+          weir.wall,
+          (ford.breakables ?? []).map(({ wall }) => wall),
+        ),
+        weir.id,
+      ).toBe(true);
+    }
+  });
+
+  it("gives every bank wall and rock out on open ground its half-turn twin", () => {
+    const open = ford.walls.filter(
+      (wall) =>
+        wall.layer === ford.groundLayer &&
+        !ford.decks.some((deck) => shapesOverlap(wall, deck.footprint)),
+    );
+    expect(open.length).toBeGreaterThan(0);
+    for (const wall of open) {
+      expect(twinned(wall, open), JSON.stringify(shapeVertices(wall)[0])).toBe(true);
+    }
+  });
+});
+
 describe("Crossroads playthrough (#4666)", () => {
   const crossroads = loadMap("arena-crossroads");
   const shut = {
@@ -1623,6 +1671,35 @@ describe("Canyon playthrough (#4675)", () => {
       const dark = indoor.filter(({ footprint }) => pointInShape(point, footprint));
       expect(dark, `${String(point.x)},${String(point.y)}`).toEqual([]);
     }
+  });
+});
+
+describe("Barrow Field playthrough (#4678)", () => {
+  const barrow = loadMap("barrow-field");
+  const turn = ({ x, y }: Vec2): Vec2 => ({ x: barrow.width - x, y: barrow.height - y });
+
+  it("roofs a lean-to beside each team's barrow, its half-turn twin, not one team's alone", () => {
+    for (const roof of barrow.overhangs) {
+      const corners = shapeVertices(roof.footprint).map(turn);
+      const twinned = barrow.overhangs.some(
+        (other) =>
+          other.layer === roof.layer &&
+          other.look === roof.look &&
+          corners.every((corner) => shapeVertices(other.footprint).some((at) => near(at, corner))),
+      );
+      expect(twinned, roof.id).toBe(true);
+    }
+  });
+
+  it("lays no ground prop under a barrow's deck", () => {
+    const hidden = barrow.decor.filter(
+      (prop) =>
+        !WALL_DECOR_KINDS.includes(prop.kind) &&
+        barrow.decks.some(
+          (deck) => deck.layer > prop.layer && pointInShape(prop.at, deck.footprint),
+        ),
+    );
+    expect(hidden.map(({ id }) => id)).toEqual([]);
   });
 });
 

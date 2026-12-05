@@ -16,7 +16,7 @@ import { mix } from "./arena-palette.js";
 import { STACK_SQUASH } from "./sprite-stack.js";
 
 /** What threw a particle; each kind flies as its `PARTICLE_LOOK` says. */
-const KINDS = ["spark", "gather", "release"] as const;
+const KINDS = ["spark", "gather", "release", "heal-rise", "sparkle", "shard", "rise"] as const;
 export type ParticleKind = (typeof KINDS)[number];
 
 /** How many particles live at once, across every effect, before the oldest is reused. */
@@ -63,6 +63,42 @@ export const PARTICLE_LOOK: Readonly<Record<ParticleKind, ParticleLook>> = {
     core: 0.7,
     squash: STACK_SQUASH,
   },
+  // A heal's motes (#4662): from the feet, drifting a little apart as they rise.
+  "heal-rise": {
+    reach: [2, 8],
+    fall: 0,
+    lifeMs: [450, 600],
+    size: [3, 5],
+    core: 0.6,
+    squash: STACK_SQUASH,
+  },
+  // An enchantment's ring of sparkles (#4662), rising round the figure as one.
+  sparkle: {
+    reach: [0, 3],
+    fall: 0,
+    lifeMs: [450, 600],
+    size: [3, 4],
+    core: 0.8,
+    squash: STACK_SQUASH,
+  },
+  // A hex's shards (#4662), falling in onto the torso.
+  shard: {
+    reach: [-22, -18],
+    fall: 0,
+    lifeMs: [320, 420],
+    size: [4, 6],
+    core: 0.5,
+    squash: STACK_SQUASH,
+  },
+  // A respawn's motes (#4662), climbing its light column close in.
+  rise: {
+    reach: [0, 4],
+    fall: 0,
+    lifeMs: [300, 400],
+    size: [3, 4],
+    core: 0.7,
+    squash: STACK_SQUASH,
+  },
 };
 
 export interface Emission {
@@ -71,6 +107,11 @@ export interface Emission {
   readonly at: Vec2;
   /** They start this far out from `at`, px: the edge of the body hit. */
   readonly radius: number;
+  /**
+   * How far they rise over their life, px, y up, easing out as they fly:
+   * a figure's height for motes that climb it (#4662), 0 for none.
+   */
+  readonly lift: number;
   /** The band of the body they came off (ADR-0051), drawn with it. */
   readonly layer: number;
   readonly colour: number;
@@ -117,6 +158,7 @@ interface Slot {
   /** How far out from the origin it starts, px. */
   start: number;
   reach: number;
+  lift: number;
   size: number;
   ageMs: number;
   lifeMs: number;
@@ -154,6 +196,7 @@ export class CombatParticles {
       dirY: 0,
       start: 0,
       reach: 0,
+      lift: 0,
       size: 0,
       ageMs: 0,
       lifeMs: 0,
@@ -169,7 +212,7 @@ export class CombatParticles {
   }
 
   /** Throws `count` particles of `kind`, evenly round with a seeded jitter, each taking the oldest slot. */
-  public emit({ kind, at, radius, layer, colour, count, seed }: Emission): void {
+  public emit({ kind, at, radius, lift, layer, colour, count, seed }: Emission): void {
     if (this.reducedMotion) {
       return;
     }
@@ -193,6 +236,7 @@ export class CombatParticles {
       slot.dirY = Math.sin(angle) * look.squash;
       slot.start = radius;
       slot.reach = between(look.reach, random);
+      slot.lift = lift;
       slot.size = between(look.size, random);
       slot.ageMs = 0;
       slot.lifeMs = between(look.lifeMs, random);
@@ -221,7 +265,8 @@ export class CombatParticles {
 
   /**
    * Shows `visit` each live particle where it is now: it flies out fast
-   * and slows (ease-out), drops a little, shrinks to half and fades, slowly at first.
+   * and slows (ease-out), drops a little or rises by its lift, shrinks to
+   * half and fades, slowly at first.
    */
   public forEachLive(visit: (particle: ParticleView) => void): void {
     if (this.live === 0) {
@@ -233,10 +278,12 @@ export class CombatParticles {
         continue;
       }
       const t = slot.ageMs / slot.lifeMs;
-      const out = slot.start + slot.reach * (1 - (1 - t) * (1 - t));
+      const eased = 1 - (1 - t) * (1 - t);
+      const out = slot.start + slot.reach * eased;
       view.kind = slot.kind;
       view.x = slot.originX + slot.dirX * out;
-      view.y = slot.originY + slot.dirY * out + PARTICLE_LOOK[slot.kind].fall * t * t;
+      view.y =
+        slot.originY + slot.dirY * out + PARTICLE_LOOK[slot.kind].fall * t * t - slot.lift * eased;
       view.layer = slot.layer;
       view.colour = slot.colour;
       view.core = slot.core;

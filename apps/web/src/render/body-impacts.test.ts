@@ -1,3 +1,4 @@
+import type { StatusId } from "@vibewars/game-core";
 import type { CombatMessage } from "@vibewars/game-session";
 import { describe, expect, it } from "vitest";
 
@@ -9,10 +10,16 @@ import {
   IMPACT_SPARKS,
   MAX_IMPACTS,
   SPIKE_LOOK,
+  ENCHANTMENT_SPARKLES,
+  HEAL_MOTES_FEWEST,
+  HEAL_MOTES_MOST,
+  HEX_SHARDS,
   emitImpactSparks,
+  healMotes,
   impactMarks,
   impactsFor,
   mergeImpacts,
+  particlesFor,
   type Impact,
 } from "./body-impacts.js";
 import { ACTOR_RADIUS, FLOATING_TEXT_OFFSET_X, FLOATING_TEXT_OFFSET_Y } from "./arena-snapshot.js";
@@ -394,5 +401,54 @@ describe("impactMarks (#1139)", () => {
     const burst = impactMarks(impact("a"), 14, true);
     expect(burst.every((mark) => mark.alpha === 1)).toBe(true);
     expect(reach(burst)).toBeCloseTo(18.5, 9);
+  });
+});
+
+describe("a skill's particles (#4662)", () => {
+  const healOf = (amount: number) =>
+    particlesFor(message("monk.orison-of-healing", [{ kind: "heal", targetId: "ally", amount }]));
+  const status = (skillId: string, statusId: StatusId) =>
+    particlesFor(
+      message(skillId, [{ kind: "status-applied", targetId: "x", statusId, durationSeconds: 5 }]),
+    );
+
+  it("throws heal motes by the amount healed", () => {
+    expect([29, 30, 65, 100, 250].map((amount) => healOf(amount)[0]?.count)).toEqual([
+      3, 3, 7, 10, 10,
+    ]);
+    expect(healOf(65)).toEqual([{ kind: "heal-rise", anchorId: "ally", count: 7, colour: HEAL }]);
+    expect([0, 29, 30, 200].map(healMotes)).toEqual([HEAL_MOTES_FEWEST, 3, 3, HEAL_MOTES_MOST]);
+  });
+
+  it("sums one body's heals in one message first", () => {
+    expect(
+      particlesFor(
+        message("monk.heal-party", [
+          { kind: "heal", targetId: "ally", amount: 40 },
+          { kind: "heal", targetId: "ally", amount: 40 },
+          { kind: "heal", targetId: "me", amount: 40 },
+        ]),
+      ).map((burst) => [burst.anchorId, burst.count]),
+    ).toEqual([
+      ["ally", 8],
+      ["me", 4],
+    ]);
+  });
+
+  it("throws nothing for regen, a zone's heal or an unknown skill", () => {
+    const heal = { kind: "heal", targetId: "ally", amount: 60 } as const;
+    expect(particlesFor(message("", [heal], "degeneration"))).toEqual([]);
+    expect(particlesFor(message("", [heal], "zone"))).toEqual([]);
+    expect(particlesFor(message("nobody.no-such-skill", [heal]))).toEqual([]);
+  });
+
+  it("sparkles once for an enchantment, shards once for a hex, nothing for a condition", () => {
+    expect(status("monk.guardian", "guardian")).toEqual([
+      { kind: "sparkle", anchorId: "x", count: ENCHANTMENT_SPARKLES, colour: ENCHANTMENT },
+    ]);
+    expect(status("necromancer.faintheartedness", "faintheartedness")).toEqual([
+      { kind: "shard", anchorId: "x", count: HEX_SHARDS, colour: HEX },
+    ]);
+    expect(status("necromancer.enfeeble", "weakness")).toEqual([]);
   });
 });

@@ -13,6 +13,7 @@ const HIT: Emission = {
   kind: "spark",
   at: vec2(100, 200),
   radius: 16,
+  lift: 0,
   layer: 0,
   colour: 0xff7b72,
   count: 8,
@@ -102,6 +103,24 @@ describe("combat particles (#4659)", () => {
     expect(end).toHaveLength(6);
     end.forEach((distance, k) => {
       expect(distance).toBeLessThan((start[k] ?? 0) / 2);
+    });
+  });
+
+  it("lifts a mote by its emission's lift, easing out, and no further (#4662)", () => {
+    const pool = new CombatParticles();
+    pool.emit({ ...HIT, kind: "heal-rise", radius: 0, lift: 50, count: 4 });
+    const born = live(pool).map((p) => p.y);
+    pool.step(PARTICLE_LOOK["heal-rise"].lifeMs[0] / 2);
+    const halfway = live(pool).map((p) => p.y);
+    pool.step(PARTICLE_LOOK["heal-rise"].lifeMs[0] / 2 - 1);
+    const late = live(pool).map((p) => p.y);
+    halfway.forEach((y, k) => {
+      // Past half its rise by half its life: it slows as it climbs.
+      expect((born[k] ?? 0) - y).toBeGreaterThan(25);
+    });
+    late.forEach((y, k) => {
+      expect(y).toBeLessThan(halfway[k] ?? 0);
+      expect((born[k] ?? 0) - y).toBeLessThanOrEqual(50 + 8);
     });
   });
 

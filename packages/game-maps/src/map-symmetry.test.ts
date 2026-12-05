@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { shapeVertices } from "./geometry.js";
 import { loadMap } from "./loader.js";
 import type { MapData } from "./schema.js";
 
@@ -153,5 +154,57 @@ describe.each(RELIT)("%s lit for its act (#3590)", (id) => {
     for (const [colour, imbalance] of half) {
       expect(Math.abs(imbalance), colour.toString(16)).toBeLessThan(1e-6);
     }
+  });
+});
+
+/**
+ * The maps whose effect zones are laid out point-symmetric (#4678). The
+ * rest are mirrored or three-team, so a zone's half-turn says nothing there.
+ */
+const HALF_TURN_ZONES = [
+  "arena-long-hall",
+  "barrow-field",
+  "brazen-causeway",
+  "broken-tower",
+  "cinder-sanctum",
+  "elite-zaishen-battle",
+  "guild-hall-isle",
+  "hollow-deep",
+  "jungle-ruins",
+  "wardens-gallery",
+];
+
+/**
+ * How near a zone's middle may lie to the half-turn of another's and still
+ * count as its twin: a twin's corners are roughened on their own.
+ */
+const ZONE_TWIN_REACH = 60;
+
+/** The mean of `points`. */
+function middleOf(points: readonly Point[]): Point {
+  const sum = points.reduce((total, { x, y }) => ({ x: total.x + x, y: total.y + y }), {
+    x: 0,
+    y: 0,
+  });
+  return { x: sum.x / points.length, y: sum.y / points.length };
+}
+
+describe.each(HALF_TURN_ZONES)("%s zones (#4678)", (id) => {
+  const map: MapData = loadMap(id);
+  const zones = map.zones ?? [];
+  const middles = zones.map(({ area }) => middleOf(shapeVertices(area)));
+
+  it("has every zone's half-turn twin, of the same kind, so neither side gets the boon", () => {
+    zones.forEach((zone, index) => {
+      const middle = middles[index] ?? { x: 0, y: 0 };
+      const turned = { x: map.width - middle.x, y: map.height - middle.y };
+      const twin = zones.find(
+        (other, at) =>
+          other.layer === zone.layer &&
+          Math.hypot((middles[at]?.x ?? 0) - turned.x, (middles[at]?.y ?? 0) - turned.y) <=
+            ZONE_TWIN_REACH,
+      );
+      expect(twin?.kind, zone.id).toBe(zone.kind);
+    });
   });
 });
