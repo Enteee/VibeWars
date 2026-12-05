@@ -579,7 +579,6 @@ export default {
   "help.trailerDownload": "Herunterladen",
   "help.trailerInfo": "{seconds} s, etwa {mb} MB",
   "help.trailerOffline": "Der Trailer braucht eine Internetverbindung.",
-  "help.trailerVertical": "Handyversion (hochkant)",
   "help.version": "VibeWars {release} · Build {build}",
 
   "hud.altarPointOurs": "Altarpunkt!",

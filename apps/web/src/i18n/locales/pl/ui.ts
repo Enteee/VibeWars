@@ -630,7 +630,6 @@ export default {
   "help.trailerDownload": "Pobierz",
   "help.trailerInfo": "{seconds} s, około {mb} MB",
   "help.trailerOffline": "Zwiastun wymaga połączenia z internetem.",
-  "help.trailerVertical": "Wersja na telefon (pionowa)",
   "help.version": "VibeWars {release} · kompilacja {build}",
 
   "hud.altarPointOurs": "Punkt z ołtarza!",

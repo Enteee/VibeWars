@@ -1,6 +1,6 @@
 name: Trailer
 
-# Builds the promo cuts (#3811) and attaches them to an existing v0.N.0
+# Builds the promo trailer (#3811) and attaches it to an existing v0.N.0
 # release (#3922). Never on push or pull request, never a required check.
 #
 # Two jobs, so the write token never meets repository code: `build` runs the
@@ -14,7 +14,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Release tag to attach the cuts to, for example v0.12.0. It must already be published.
+        description: Release tag to attach the trailer to, for example v0.12.0. It must already be published.
         type: string
         required: true
       dry_run:
@@ -78,25 +78,22 @@ jobs:
           if-no-files-found: ignore
           retention-days: 3
 
-      - name: Assemble the cuts
+      - name: Assemble the cut
         run: devenv shell -- pnpm run promo:assemble
 
-      - name: Check both cuts exist
+      - name: Check the cut exists
         run: |
-          for f in out/promo/vibewars-trailer-16x9.mp4 out/promo/vibewars-trailer-9x16.mp4; do
-            if [ ! -s "$f" ]; then
-              echo "::error::$f is missing or empty"
-              exit 1
-            fi
-            ls -l "$f"
-          done
+          f=out/promo/vibewars-trailer-16x9.mp4
+          if [ ! -s "$f" ]; then
+            echo "::error::$f is missing or empty"
+            exit 1
+          fi
+          ls -l "$f"
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: trailer
-          path: |
-            out/promo/vibewars-trailer-16x9.mp4
-            out/promo/vibewars-trailer-9x16.mp4
+          path: out/promo/vibewars-trailer-16x9.mp4
           if-no-files-found: error
           retention-days: ${{ inputs.dry_run && 3 || 1 }}
 
@@ -115,7 +112,7 @@ jobs:
           name: trailer
           path: ${{ runner.temp }}/trailer
 
-      - name: Attach the cuts to the release
+      - name: Attach the cut to the release
         env:
           GH_TOKEN: ${{ github.token }}
           DIR: ${{ runner.temp }}/trailer
@@ -125,10 +122,8 @@ jobs:
             exit 1
           fi
           gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber \
-            "$DIR/vibewars-trailer-16x9.mp4" "$DIR/vibewars-trailer-9x16.mp4"
+            "$DIR/vibewars-trailer-16x9.mp4"
           {
-            echo "### Trailer cuts attached to $TAG"
-            for cut in 16x9 9x16; do
-              echo "- https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/vibewars-trailer-$cut.mp4"
-            done
+            echo "### Trailer attached to $TAG"
+            echo "- https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/vibewars-trailer-16x9.mp4"
           } >> "$GITHUB_STEP_SUMMARY"

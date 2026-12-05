@@ -1771,6 +1771,8 @@ export interface WireAscentLock {
  */
 export interface WireTeamLobby {
   readonly stage: "vote" | "claim";
+  /** Whether it leads to a queue (#4751): the host's Find a match, which its Leave Queue undoes. */
+  readonly forQueue: boolean;
   /** By team; `null` for a side the recipient is not on, which is hidden from it. */
   readonly sides: readonly [WireTeamSide | null, WireTeamSide | null];
 }
@@ -4134,9 +4136,10 @@ function parseTeamLobby(value: unknown): WireTeamLobby | null | undefined {
   const theirs = parseTeamSide(sides?.[1]);
   return raw !== undefined &&
     isOneOf(raw.stage, ["vote", "claim"] as const) &&
+    typeof raw.forQueue === "boolean" &&
     ours !== undefined &&
     theirs !== undefined
-    ? { stage: raw.stage, sides: [ours, theirs] }
+    ? { stage: raw.stage, forQueue: raw.forQueue, sides: [ours, theirs] }
     : undefined;
 }
 

@@ -159,6 +159,11 @@ import { signedText } from "./ui/player-label.js";
 import { watchVisualViewport } from "./ui/visual-viewport.js";
 import type { MatchRecordFields } from "./storage/match-history.js";
 
+/** A phone, as styles.css's phone blocks tell it (#4754). */
+const PHONE_CHAT_QUERY = "(pointer: coarse) and ((width <= 30rem) or (height <= 30rem))";
+/** A phone's open chat box at its narrowest, rem, as styles.css sets it (#4754). */
+const PHONE_CHAT_REM = 18;
+
 /**
  * The in-match view: a Phaser viewport for the arena plus the DOM HUD,
  * wired to a live match connection.
@@ -910,11 +915,12 @@ export async function startMatchView(
     // The chat panel (#479) sits just above the HUD, wherever its top is.
     parent.style.setProperty("--hud-height", `${String(hud.root.offsetHeight)}px`);
     // The chat (#2390) sits at the bottom-left beside the HUD's centred
-    // column when the room left of it is 14rem or more, above the HUD when
-    // not: the column holds the bars and the skill bar rows, and is watched
-    // through the bars, with the weapon sets hanging off the skill bar's
-    // left end. Not the message above it: that keeps the width of whatever
-    // it last said while it fades.
+    // column when the room left of it holds its open box, above the HUD
+    // when not: the column holds the bars and the skill bar rows, and is
+    // watched through the bars, with the weapon sets hanging off the skill
+    // bar's left end. Not the message above it: that keeps the width of
+    // whatever it last said while it fades. A phone's open box is wider,
+    // its bar's channel and input finger-sized (#4754).
     const column = hud.bars.parentElement;
     const lefts = [column, column?.querySelector(".weapon-sets")]
       .map((part) => part?.getBoundingClientRect())
@@ -927,7 +933,8 @@ export async function startMatchView(
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
     const chatWidth = Math.max(0, room - 1.8 * rem);
     parent.style.setProperty("--chat-beside-hud-width", `${String(chatWidth)}px`);
-    parent.classList.toggle("is-chat-above-hud", chatWidth < 14 * rem);
+    const fits = window.matchMedia(PHONE_CHAT_QUERY).matches ? PHONE_CHAT_REM : 14;
+    parent.classList.toggle("is-chat-above-hud", chatWidth < fits * rem);
     // The compass and the party window, from the parent the canvas fills
     // (#1424). A hidden party window has no size and keeps nothing out; a
     // hidden compass keeps its box, so it keeps markers out either way and

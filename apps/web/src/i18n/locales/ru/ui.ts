@@ -627,7 +627,6 @@ export default {
   "help.trailerDownload": "Скачать",
   "help.trailerInfo": "{seconds} с, около {mb} МБ",
   "help.trailerOffline": "Для трейлера нужно подключение к интернету.",
-  "help.trailerVertical": "Версия для телефона (вертикальная)",
   "help.version": "VibeWars {release} · сборка {build}",
 
   "hud.altarPointOurs": "Очко алтаря!",

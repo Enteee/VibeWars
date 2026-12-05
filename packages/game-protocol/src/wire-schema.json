@@ -8459,6 +8459,7 @@
               "null",
               {
                 "properties": [
+                  { "name": "forQueue", "optional": false, "type": "boolean" },
                   {
                     "name": "sides",
                     "optional": false,
@@ -10654,6 +10655,7 @@
     "WireTeamCount": { "union": [{ "literal": 2 }, { "literal": 3 }] },
     "WireTeamLobby": {
       "properties": [
+        { "name": "forQueue", "optional": false, "type": "boolean" },
         {
           "name": "sides",
           "optional": false,

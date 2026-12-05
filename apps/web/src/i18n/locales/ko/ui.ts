@@ -531,7 +531,6 @@ export default {
   "help.trailerDownload": "다운로드",
   "help.trailerInfo": "{seconds}초, 약 {mb}MB",
   "help.trailerOffline": "트레일러를 보려면 인터넷 연결이 필요합니다.",
-  "help.trailerVertical": "휴대폰용 (세로)",
   "help.version": "VibeWars {release} · 빌드 {build}",
 
   "hud.altarPointOurs": "제단 점수!",
