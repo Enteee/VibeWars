@@ -7,6 +7,11 @@ name: balance bench
 # every row passed. A dispatched run stays a survey and never fails on a
 # verdict. The table, summary and artifacts are produced red or green. Not
 # (yet) a required check in branch protection; that is the operator's call.
+# Every Sunday 03:00 UTC it runs on main for every map at every size, with the
+# gate on (#4780): a game-core or skill change can shift a map no pull request
+# touched. A red scheduled run is on main's head, so the cicd-engineer finds it
+# in the main-CI check (`hub run list --branch main`), triages it (rerun the one
+# row with workflow_dispatch) and files the issue. Nothing else is notified.
 # Read the table: the run's job summary, or `hub run view <id> --log`
 # between the lines `--- balance table ---` and `--- end ---`.
 
@@ -18,6 +23,8 @@ on:
       - packages/game-maps/src/tools/map-balance.ts
       - packages/game-core/src/match/bot/**
       - .github/workflows/balance-bench.yml
+  schedule:
+    - cron: "0 3 * * 0"
   workflow_dispatch:
     inputs:
       map:
@@ -69,7 +76,14 @@ jobs:
             plan=$(node scripts/ci/balance-plan.mjs "$BASE" "$HEAD")
             seeds=$(jq -r .seeds <<<"$plan")
           else
-            seeds=$SEEDS_INPUT
+            if [ "$EVENT" = schedule ]; then
+              # The weekly run is the full set at the pull requests' seed count.
+              MAP=all
+              SIZE=
+              seeds=$(node --input-type=module -e 'import { SEEDS } from "./scripts/ci/balance-plan.mjs"; console.log(SEEDS)')
+            else
+              seeds=$SEEDS_INPUT
+            fi
             case "$seeds" in '' | *[!0-9]*) echo "seeds must be a number" >&2; exit 1 ;; esac
             if [ "$MAP" = all ]; then
               ids=$(ls packages/game-maps/maps)
@@ -124,8 +138,8 @@ jobs:
           STUCK: ${{ inputs.stuck }}
         run: |
           set -o pipefail
-          # Only a pull request gates on the verdicts (#3711).
-          if [ "$EVENT" = pull_request ]; then export BENCH_GATE=1; fi
+          # A pull request and the weekly main run gate on the verdicts (#3711, #4780).
+          if [ "$EVENT" = pull_request ] || [ "$EVENT" = schedule ]; then export BENCH_GATE=1; fi
           # The bench tests for the variable being set, so it is set only to ask.
           if [ "$EVENT" = pull_request ] || [ "$STUCK" = true ]; then export BENCH_STUCK=1; fi
           status=0
@@ -169,6 +183,15 @@ jobs:
           echo "--- balance table ---"
           cat balance-table.md
           echo "--- end ---"
+          # The failing rows alone, with their shares, for the triager (#4780).
+          if grep -q 'FAIL' <(tail -n +3 balance-table.md); then
+            {
+              echo "## Failing rows"
+              echo
+              head -n 2 balance-table.md
+              tail -n +3 balance-table.md | grep 'FAIL' || true
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
