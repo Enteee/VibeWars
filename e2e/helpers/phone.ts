@@ -193,35 +193,57 @@ export async function expectFitsPhone(
 /**
  * Check the open chat in `chat` is one box on the phone (#4754): its
  * bar, and its lines when it has any, exactly as wide as the inside of
- * its border, and the box inside the window.
+ * its border, and the box inside the window, missing every part in
+ * `clearOf` that is on show.
  */
-export async function expectChatOneBox(page: Page, chat: string): Promise<void> {
-  const { inner, outer, lines, bar, width } = await page.evaluate((chat) => {
-    const edges = (node: Element | null): [number, number] | null => {
-      if (node === null) {
-        return null;
+export async function expectChatOneBox(
+  page: Page,
+  chat: string,
+  clearOf: readonly string[] = [],
+): Promise<void> {
+  const { inner, outer, lines, bar, width, covered } = await page.evaluate(
+    ({ chat, clearOf }) => {
+      const edges = (node: Element | null): [number, number] | null => {
+        if (node === null) {
+          return null;
+        }
+        const { left, right, width } = node.getBoundingClientRect();
+        return width > 0 ? [left, right] : null;
+      };
+      const root = document.querySelector(chat);
+      const outer = edges(root);
+      if (root === null || outer === null) {
+        throw new Error(`no ${chat} on show`);
       }
-      const { left, right, width } = node.getBoundingClientRect();
-      return width > 0 ? [left, right] : null;
-    };
-    const root = document.querySelector(chat);
-    const outer = edges(root);
-    if (root === null || outer === null) {
-      throw new Error(`no ${chat} on show`);
-    }
-    const style = getComputedStyle(root);
-    // Inside its border and padding, where the lines and the bar belong.
-    const inset = (side: "left" | "right"): number =>
-      parseFloat(style.getPropertyValue(`border-${side}-width`)) +
-      parseFloat(style.getPropertyValue(`padding-${side}`));
-    return {
-      inner: [outer[0] + inset("left"), outer[1] - inset("right")],
-      outer,
-      lines: edges(root.querySelector(".chat-lines")),
-      bar: edges(root.querySelector(".chat-bar")),
-      width: document.documentElement.clientWidth,
-    };
-  }, chat);
+      const style = getComputedStyle(root);
+      // Inside its border and padding, where the lines and the bar belong.
+      const inset = (side: "left" | "right"): number =>
+        parseFloat(style.getPropertyValue(`border-${side}-width`)) +
+        parseFloat(style.getPropertyValue(`padding-${side}`));
+      return {
+        inner: [outer[0] + inset("left"), outer[1] - inset("right")],
+        outer,
+        lines: edges(root.querySelector(".chat-lines")),
+        bar: edges(root.querySelector(".chat-bar")),
+        width: document.documentElement.clientWidth,
+        covered: clearOf.filter((part) => {
+          const own = root.getBoundingClientRect();
+          return [...document.querySelectorAll(part)].some((node) => {
+            const box = node.getBoundingClientRect();
+            return (
+              box.width > 0 &&
+              box.height > 0 &&
+              own.left < box.right &&
+              box.left < own.right &&
+              own.top < box.bottom &&
+              box.top < own.bottom
+            );
+          });
+        }),
+      };
+    },
+    { chat, clearOf },
+  );
   expect(bar, "the bar is on show").not.toBeNull();
   for (const [part, at] of [
     ["bar", bar],
@@ -239,4 +261,5 @@ export async function expectChatOneBox(page: Page, chat: string): Promise<void> 
   }
   expect(outer[0], "the box starts on screen").toBeGreaterThanOrEqual(0);
   expect(outer[1], "the box ends on screen").toBeLessThanOrEqual(width);
+  expect(covered, "what the open chat covers").toEqual([]);
 }

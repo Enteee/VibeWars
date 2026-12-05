@@ -10391,22 +10391,18 @@ body:has(> .splash) #app {
 
   /* Open, it is one box (#4754): its usual width where that holds its
      bar, else as wide as the bar needs, never past the screen's edge.
-     Its bar never sticks out of it. */
+     Beside the HUD, match-view only places it where that room is
+     already as wide; above the HUD, never onto a party window on the
+     right (#4523). Its bar never sticks out of it. */
   .chat.is-open {
     width: min(100vw - 2 * var(--chat-inset), max(18rem, 40vw));
-  }
-
-  #viewport > .chat.is-open {
-    width: min(
-      100vw - 2 * var(--chat-inset),
-      max(18rem, min(24rem, var(--chat-beside-hud-width, 0px)))
-    );
   }
 
   #viewport.is-chat-above-hud > .chat.is-open {
     width: min(
       100vw - 2 * var(--chat-inset),
-      max(18rem, min(24rem, 40vw, var(--chat-left-of-party-width, 40vw)))
+      var(--chat-left-of-party-width, 100vw),
+      max(18rem, min(24rem, 40vw))
     );
   }
 
