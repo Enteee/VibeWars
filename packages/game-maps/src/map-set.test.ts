@@ -1743,6 +1743,104 @@ describe("Canthan Terraces playthrough (#4681)", () => {
   });
 });
 
+describe("The Elite Zaishen Battle playthrough (#4683)", () => {
+  const zaishen = loadMap("elite-zaishen-battle");
+
+  // The four terraces were bare 3800-wide slabs: one prop each, or none.
+  it("dresses every terrace with floor props of its own", () => {
+    for (const deck of zaishen.decks.filter(({ look }) => look === "terrace")) {
+      const above = zaishen.decks.filter(({ layer }) => layer > deck.layer);
+      const own = zaishen.decor.filter(
+        ({ at, layer, kind }) =>
+          layer === deck.layer &&
+          !WALL_DECOR_KINDS.includes(kind) &&
+          pointInShape(at, deck.footprint) &&
+          !above.some(({ footprint }) => pointInShape(at, footprint)),
+      );
+      expect(own.length, deck.id).toBeGreaterThanOrEqual(5);
+    }
+  });
+
+  // The walk (#4683 step 2): each team, from its first spawn, onto every
+  // deck and lever, the portcullises open or shut, and into both undercrofts.
+  const shut = {
+    ...zaishen,
+    walls: [...zaishen.walls, ...zaishen.gates.map(({ wall }) => wall)],
+  };
+  const open = layeredFinder(zaishen, RADIUS);
+  const firstSpawns = [0, 1].map((team) => {
+    const spawn = zaishen.spawnPoints.find((point) => point.team === team);
+    if (spawn === undefined) throw new Error(`no spawn for team ${String(team)}`);
+    return spawn;
+  });
+  /** Inside `deck`, clear of every deck above it. */
+  const onDeck = (id: string): { x: number; y: number } => {
+    const deck = zaishen.decks.find((d) => d.id === id);
+    if (deck?.footprint.kind !== "rect") throw new Error(`no rect deck ${id}`);
+    const { x, y, width, height } = deck.footprint;
+    const above = zaishen.decks.filter(
+      ({ layer, footprint }) => layer > deck.layer && footprint.kind === "rect",
+    );
+    const ys = [0.5, 0.15, 0.85].map((share) => y + height * share);
+    const point = ys
+      .map((at) => ({ x: x + width / 2 + 60, y: at }))
+      .find((p) => !above.some(({ footprint }) => pointInShape(p, footprint)));
+    if (point === undefined) throw new Error(`${id} is covered`);
+    return point;
+  };
+  const places = [
+    ...zaishen.decks.map(({ id, layer }) => [id, onDeck(id), layer] as const),
+    ...(zaishen.switches ?? []).map(({ id, position, layer }) => [id, position, layer] as const),
+  ];
+
+  it.each(places)("lets every team walk onto %s, the portcullises open or shut", (_, to, layer) => {
+    for (const finder of [open, layeredFinder(shut, RADIUS)]) {
+      for (const spawn of firstSpawns) {
+        const route = finder.find(spawn.position, spawn.layer, to, layer);
+        expect(route, `team ${String(spawn.team)}`).toBeDefined();
+        expect(route?.at(-1)).toMatchObject({ ...to, layer });
+      }
+    }
+  });
+
+  it.each(zaishen.tunnels.map(({ id, footprint }) => [id, footprint] as const))(
+    "lets every team walk through %s",
+    (_, footprint) => {
+      const middle = {
+        x: footprint.x + footprint.width / 2,
+        y: footprint.y + footprint.height / 2,
+      };
+      for (const spawn of firstSpawns) {
+        const route = open.find(spawn.position, spawn.layer, middle, 0);
+        expect(route, `team ${String(spawn.team)}`).toBeDefined();
+        expect(route?.at(-1)).toMatchObject({ ...middle, layer: 0 });
+      }
+    },
+  );
+
+  // Every stair climbs straight from its foot to its head: no detour round
+  // a wall or prop, so its art and its collision agree.
+  const STEP = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0] } as const;
+  it.each(zaishen.transitions.map((t) => [t.id, t] as const))("climbs %s straight", (_, t) => {
+    if (t.area.kind !== "rect") throw new Error(`${t.id} is not a rect`);
+    const [dx, dy] = STEP[t.uphill];
+    const { x, y, width, height } = t.area;
+    const centre = { x: x + width / 2, y: y + height / 2 };
+    const half = (dx === 0 ? height : width) / 2 + RADIUS + 10;
+    const foot = { x: centre.x - dx * half, y: centre.y - dy * half };
+    const head = { x: centre.x + dx * half, y: centre.y + dy * half };
+    const route = open.find(foot, t.from, head, t.to) ?? [];
+    let length = 0;
+    let from = foot;
+    for (const point of route) {
+      length += Math.hypot(point.x - from.x, point.y - from.y);
+      from = point;
+    }
+    expect(route.at(-1)).toMatchObject({ ...head, layer: t.to });
+    expect(length).toBeLessThanOrEqual(2 * half + 20);
+  });
+});
+
 describe("a ground outline's nav nodes (#3066)", () => {
   it("keeps the L-shaped test map's ground graph small", () => {
     const nodes = layeredFinder(mapDataSchema.parse(outlineTest), RADIUS).nodeCount;
