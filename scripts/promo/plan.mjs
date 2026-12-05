@@ -104,7 +104,7 @@ export const OUTPUT_FPS = 30;
 export function cutVideoFilter(cut, width, height) {
   const zoom = cut.zoom === undefined ? "" : `crop=iw/${String(cut.zoom)}:ih/${String(cut.zoom)},`;
   const rate =
-    cut.speed < 1
+    cut.speed < 0
       ? `minterpolate=fps=${String(OUTPUT_FPS)}:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1`
       : `framerate=fps=${String(OUTPUT_FPS)}`;
   const fade = cut.fadeIn === undefined ? "" : `,fade=t=in:d=${String(cut.fadeIn)}`;
