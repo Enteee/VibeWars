@@ -2,13 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { formatNumber, t } from "../i18n/index.js";
 import { FakeElement } from "./fake-dom.test-support.js";
-import {
-  TRAILER_MB,
-  TRAILER_SECONDS,
-  TRAILER_URL,
-  TRAILER_VERTICAL_URL,
-  mountTrailer,
-} from "./trailer-section.js";
+import { TRAILER_MB, TRAILER_SECONDS, TRAILER_URL, mountTrailer } from "./trailer-section.js";
 
 /** The trailer page, freshly drawn into a fake page. */
 function trailer(): FakeElement {
@@ -34,15 +28,13 @@ describe("mountTrailer (#3835)", () => {
     expect(video?.getAttribute("src")).toBe(TRAILER_URL);
   });
 
-  it("downloads the same file, says its length and size, and links the phone cut", () => {
+  it("downloads the same file, says its length and size, and offers no phone cut", () => {
     const page = trailer();
     expect(page.querySelector(".trailer-download")?.getAttribute("href")).toBe(TRAILER_URL);
     expect(page.querySelector(".trailer-info")?.textContent).toBe(
       t("help.trailerInfo", { seconds: TRAILER_SECONDS, mb: formatNumber(TRAILER_MB) }),
     );
-    expect(page.querySelector(".trailer-vertical")?.getAttribute("href")).toBe(
-      TRAILER_VERTICAL_URL,
-    );
+    expect(page.querySelector(".trailer-vertical")).toBeNull();
   });
 
   it("gives way to the offline line when the video cannot load; Download stays", () => {

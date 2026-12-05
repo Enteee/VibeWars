@@ -576,7 +576,6 @@ export const en = {
   "help.trailerDownload": "Download",
   "help.trailerInfo": "{seconds} s, about {mb} MB",
   "help.trailerOffline": "The trailer needs an internet connection.",
-  "help.trailerVertical": "Phone version (vertical)",
   "help.version": "VibeWars {release} · build {build}",
 
   "hud.altarPointOurs": "Altar point!",

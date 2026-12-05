@@ -523,7 +523,6 @@ export default {
   "help.trailerDownload": "下载",
   "help.trailerInfo": "{seconds} 秒，约 {mb} MB",
   "help.trailerOffline": "观看预告片需要联网。",
-  "help.trailerVertical": "手机版（竖屏）",
   "help.version": "VibeWars {release} · 构建 {build}",
 
   "hud.altarPointOurs": "祭坛得分！",

@@ -7,6 +7,7 @@ import {
   PIXEL_8A_LANDSCAPE,
   PIXEL_8A_PORTRAIT,
   TOUCH_TARGET,
+  expectChatOneBox,
   expectFitsPhone,
 } from "./helpers/phone.js";
 import { namePlayer } from "./helpers/player.js";
@@ -193,6 +194,29 @@ test("a hosted lobby fits the phone, for its host and its guest (#3776)", async 
   await expectFitsPhone(guest, "lobby, guest");
   await context.close();
 });
+
+for (const viewport of [
+  { width: 390, height: 844 },
+  { width: 844, height: 390 },
+] as const) {
+  test(`a hosted lobby's open chat is one box at ${String(viewport.width)}x${String(viewport.height)} (#4754)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await openPhone(page);
+    await namePlayer(page, "Host");
+    await hostLobby(page);
+    const chat = page.locator("#app > .chat");
+    await chat.locator(".chat-toggle").click();
+    await page.locator(".chat-input").fill("gg, well played, see you all in the next match");
+    await page.keyboard.press("Enter");
+    await expect(chat.locator(".chat-line")).toHaveCount(1);
+    // Sent, it closes: open again, its line and its bar on show.
+    await chat.locator(".chat-toggle").click();
+    await expect(chat).toHaveClass(/is-open/);
+    await expectChatOneBox(page, "#app > .chat");
+  });
+}
 
 /**
  * Tap on `page` brought to the front: two pages share one window, and the

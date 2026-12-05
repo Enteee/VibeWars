@@ -20,7 +20,6 @@ import {
   lagOf,
   musicParts,
   musicPlan,
-  portraitX,
   songStart,
   wrap,
 } from "./plan.mjs";
@@ -87,18 +86,9 @@ describe("fightPlan (#4627)", () => {
   });
 });
 
-describe("portrait crop (#4627)", () => {
-  it("centres on the focus and clamps to the frame", () => {
-    expect(portraitX(0.33)).toBe("'max(0,min(iw-ow,iw*0.33-ow/2))'");
-  });
-});
-
 describe("captions (#3811)", () => {
-  it("sits lower and wider on 16:9 than on 9:16", () => {
-    const wide = captionBox(1920, 1080);
-    const tall = captionBox(1080, 1920);
-    expect(wide.y / 1080).toBeGreaterThan(tall.y / 1920);
-    expect(wide.maxChars).toBeGreaterThan(tall.maxChars);
+  it("sits in the lower third of the frame", () => {
+    expect(captionBox(1080).y / 1080).toBeGreaterThan(0.8);
   });
 
   it("wraps at the limit and never splits a word", () => {
@@ -108,14 +98,14 @@ describe("captions (#3811)", () => {
     ]);
   });
 
-  it("fits the longest caption in a 9:16 frame at 0.6 em a glyph", () => {
-    const box = captionBox(1080, 1920);
+  it("fits the longest caption in a 16:9 frame at 0.6 em a glyph", () => {
+    const box = captionBox(1080);
     /** @type {unknown} */
     const raw = JSON.parse(fs.readFileSync(new URL("captions.json", import.meta.url), "utf8"));
     const longest = /** @type {{ captions: { text: string }[] }} */ (raw);
     for (const { text } of longest.captions) {
       for (const line of wrap(text, box.maxChars)) {
-        expect(line.length * 0.6 * box.fontSize).toBeLessThanOrEqual(1080);
+        expect(line.length * 0.6 * box.fontSize).toBeLessThanOrEqual(1920);
       }
     }
   });

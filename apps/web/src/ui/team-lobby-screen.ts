@@ -44,6 +44,8 @@ export interface TeamLobbyCallbacks {
   /** At 1v1 (#2387), play the character of the chooser's entry `key`. */
   readonly onPickSolo: (key: string) => void;
   readonly onLeave: () => void;
+  /** The host's Back while its party searches (#4751): out of the search, the party kept. */
+  readonly onLeaveQueue: () => void;
 }
 
 /** One character a 1v1 can play (#2387): a saved one, or a Team Build's member. */
@@ -532,6 +534,8 @@ export function mountTeamLobbyScreen(
   };
   let region: Region | undefined;
   let barShown = false;
+  // The host's party is searching (#4751): Back leaves the search, not the lobby.
+  let searching = false;
   panel.appendChild(notice);
   root.appendChild(panel);
 
@@ -561,12 +565,22 @@ export function mountTeamLobbyScreen(
     }
     const team = snapshot.players.find((p) => p.sessionId === snapshot.selfSessionId)?.team ?? null;
     const side = team === null || team === 2 ? null : lobby.sides[team];
+    searching = snapshot.isHost && lobby.forQueue;
     // One title for both sides and a spectator (#4446), so the bar is shown once.
     if (!barShown) {
       barShown = true;
       screenBar({
         crumbs: [wordmark("topbar-wordmark"), t("teamLobby.crumb")],
-        back: { label: t("teamLobby.leave"), onBack: callbacks.onLeave },
+        back: {
+          label: t(searching ? "queue.leaveQueue" : "teamLobby.leave"),
+          onBack: () => {
+            if (searching) {
+              callbacks.onLeaveQueue();
+            } else {
+              callbacks.onLeave();
+            }
+          },
+        },
         // Esc puts the builds drawer away before it leaves (#2116).
         putAway: drawer.putAway,
         status: [status],

@@ -663,7 +663,6 @@ export default {
   "help.trailerDownload": "تنزيل",
   "help.trailerInfo": "{seconds} ث، نحو {mb} ميغابايت",
   "help.trailerOffline": "يحتاج العرض الترويجي إلى اتصال بالإنترنت.",
-  "help.trailerVertical": "نسخة الهاتف (عمودية)",
   "help.version": "VibeWars {release} · بناء {build}",
 
   "hud.altarPointOurs": "نقطة مذبح!",

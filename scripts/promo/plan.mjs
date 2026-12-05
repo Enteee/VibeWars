@@ -96,30 +96,16 @@ export function cutSeconds(cut) {
 }
 
 /**
- * ffmpeg's `crop` x for a 9:16 slice of a wider frame centred at `focus`
- * (0-1 across it), kept inside the frame.
+ * A caption's box on a 16:9 frame `height` tall: a lower third.
  *
- * @param {number} focus
- */
-export function portraitX(focus) {
-  return `'max(0,min(iw-ow,iw*${String(focus)}-ow/2))'`;
-}
-
-/**
- * A caption's box on a frame: a lower third on 16:9, higher and
- * narrower on 9:16, where phones' own controls cover the bottom.
- *
- * @param {number} width
  * @param {number} height
  */
-export function captionBox(width, height) {
-  const portrait = height > width;
+export function captionBox(height) {
   return {
-    fontSize: Math.round((portrait ? width : height) * (portrait ? 0.065 : 0.07)),
-    // Centre line of the text, as a fraction of the frame's height.
-    y: Math.round(height * (portrait ? 0.74 : 0.86)),
-    // A monospace glyph is 0.6 em: 16 of them fill 0.9 of a portrait frame.
-    maxChars: portrait ? 16 : 36,
+    fontSize: Math.round(height * 0.07),
+    // Centre line of the text.
+    y: Math.round(height * 0.86),
+    maxChars: 36,
   };
 }
 

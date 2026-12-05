@@ -38,6 +38,7 @@ const bar = vi.hoisted(() => ({
   shown: 0,
   status: [] as readonly unknown[],
   actions: [] as readonly unknown[],
+  back: undefined as { readonly label: string; readonly onBack: () => void } | undefined,
 }));
 
 vi.mock("./kit.js", async (original) => ({
@@ -46,8 +47,10 @@ vi.mock("./kit.js", async (original) => ({
     readonly crumbs?: readonly unknown[];
     readonly status?: readonly unknown[];
     readonly actions?: readonly unknown[];
+    readonly back?: { readonly label: string; readonly onBack: () => void };
   }) => {
     bar.crumbs = options.crumbs ?? [];
+    bar.back = options.back;
     bar.shown += 1;
     bar.status = options.status ?? [];
     bar.actions = options.actions ?? [];
@@ -265,6 +268,7 @@ function lobby(
   side: WireTeamSide,
   players: readonly LobbyPlayerSnapshot[] = PLAYERS,
   proposalBuilds: LobbySnapshot["proposalBuilds"] = new Map(),
+  forQueue = false,
 ): LobbySnapshot {
   const team = players.find((p) => p.sessionId === self)?.team ?? null;
   return {
@@ -287,6 +291,7 @@ function lobby(
     proposalBuilds,
     teamLobby: {
       stage,
+      forQueue,
       sides: team === 0 ? [side, null] : team === 1 ? [null, side] : [null, null],
     },
   };
@@ -418,7 +423,8 @@ describe("the Team Lobby's body (#1460)", () => {
     onEdit: (teamId) => sent.push({ kind: "edit", value: teamId }),
     onClaim: (slot) => sent.push({ kind: "claim", value: slot }),
     onPickSolo: (key) => sent.push({ kind: "pick", value: key }),
-    onLeave: () => undefined,
+    onLeave: () => sent.push({ kind: "leave", value: undefined }),
+    onLeaveQueue: () => sent.push({ kind: "leave-queue", value: undefined }),
   };
   /** The screen last mounted, which `refresh` updates as the next snapshot would. */
   let screen: TeamLobbyScreen | undefined;
@@ -540,6 +546,18 @@ describe("the Team Lobby's body (#1460)", () => {
       screen = undefined;
       expect(observers.map(({ connected }) => connected)).toEqual([false, false]);
     });
+  });
+
+  it("has the searching host's Back leave the queue, everyone else's the lobby (#4751)", () => {
+    const backOf = (self: string, forQueue: boolean): string | undefined => {
+      body(lobby(self, "vote", voteSide([]), PLAYERS, new Map(), forQueue));
+      bar.back?.onBack();
+      return bar.back?.label;
+    };
+    expect(backOf("aria", true)).toBe("Leave Queue");
+    expect(backOf("brann", true)).toBe("Leave");
+    expect(backOf("aria", false)).toBe("Leave");
+    expect(sent.map(({ kind }) => kind)).toEqual(["leave-queue", "leave", "leave"]);
   });
 
   it("puts no Team size in the bar, at any stage, host or guest (#2141)", () => {

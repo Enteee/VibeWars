@@ -535,7 +535,6 @@ export default {
   "help.trailerDownload": "ダウンロード",
   "help.trailerInfo": "{seconds}秒、約{mb} MB",
   "help.trailerOffline": "トレーラーの再生にはインターネット接続が必要です。",
-  "help.trailerVertical": "スマホ版（縦）",
   "help.version": "VibeWars {release} · ビルド {build}",
 
   "hud.altarPointOurs": "祭壇ポイント!",

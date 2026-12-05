@@ -573,7 +573,6 @@ export default {
   "help.trailerDownload": "دانلود",
   "help.trailerInfo": "{seconds} ثانیه، حدود {mb} مگابایت",
   "help.trailerOffline": "تریلر به اتصال اینترنت نیاز دارد.",
-  "help.trailerVertical": "نسخهٔ گوشی (عمودی)",
   "help.version": "VibeWars {release} · بیلد {build}",
 
   "hud.altarPointOurs": "امتیاز محراب!",

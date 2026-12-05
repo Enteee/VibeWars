@@ -700,7 +700,7 @@ const teamLobbyState: WireLobbyState = {
   ...lobbyState,
   phase: "team-lobby",
   matchId: null,
-  teamLobby: { stage: "claim", sides: [teamSide, null] },
+  teamLobby: { stage: "claim", forQueue: false, sides: [teamSide, null] },
 };
 
 const ping = { id: 3, x: 200, y: 150.5, byId: "peer-1", remaining: 2.6 };
@@ -1343,6 +1343,7 @@ const VALID: readonly [string, (value: unknown) => unknown, unknown][] = [
       teamSize: 1,
       teamLobby: {
         stage: "claim",
+        forQueue: false,
         sides: [{ ...teamSide, size: 1, claims: [null] }, null],
       },
     },
@@ -1354,6 +1355,7 @@ const VALID: readonly [string, (value: unknown) => unknown, unknown][] = [
       ...teamLobbyState,
       teamLobby: {
         stage: "vote",
+        forQueue: false,
         sides: [
           { ...teamSide, proposals: [], presetVoterIds: ["peer-2"], chosen: null, claims: [] },
           {
@@ -3141,12 +3143,17 @@ const MALFORMED: readonly [string, (value: unknown) => unknown, unknown][] = [
   [
     "Team Lobby of an unknown stage (#1458)",
     parseWireLobbyState,
-    { ...teamLobbyState, teamLobby: { stage: "pick", sides: [null, null] } },
+    { ...teamLobbyState, teamLobby: { stage: "pick", forQueue: false, sides: [null, null] } },
+  ],
+  [
+    "Team Lobby that does not say whether it queues (#4751)",
+    parseWireLobbyState,
+    { ...teamLobbyState, teamLobby: { stage: "vote", sides: [null, null] } },
   ],
   [
     "Team Lobby of one side (#1458)",
     parseWireLobbyState,
-    { ...teamLobbyState, teamLobby: { stage: "vote", sides: [null] } },
+    { ...teamLobbyState, teamLobby: { stage: "vote", forQueue: false, sides: [null] } },
   ],
   [
     "Team Lobby side past MAX_TEAM_LOBBY_SIDE (#1458)",
@@ -3155,6 +3162,7 @@ const MALFORMED: readonly [string, (value: unknown) => unknown, unknown][] = [
       ...teamLobbyState,
       teamLobby: {
         stage: "vote",
+        forQueue: false,
         sides: [{ ...teamSide, size: MAX_TEAM_LOBBY_SIDE + 1 }, null],
       },
     },
@@ -3166,6 +3174,7 @@ const MALFORMED: readonly [string, (value: unknown) => unknown, unknown][] = [
       ...teamLobbyState,
       teamLobby: {
         stage: "claim",
+        forQueue: false,
         sides: [{ ...teamSide, claims: [null, null, null] }, null],
       },
     },
@@ -3177,6 +3186,7 @@ const MALFORMED: readonly [string, (value: unknown) => unknown, unknown][] = [
       ...teamLobbyState,
       teamLobby: {
         stage: "vote",
+        forQueue: false,
         sides: [
           {
             ...teamSide,
@@ -3194,6 +3204,7 @@ const MALFORMED: readonly [string, (value: unknown) => unknown, unknown][] = [
       ...teamLobbyState,
       teamLobby: {
         stage: "claim",
+        forQueue: false,
         sides: [
           {
             ...teamSide,
@@ -3215,7 +3226,11 @@ const MALFORMED: readonly [string, (value: unknown) => unknown, unknown][] = [
     parseWireLobbyState,
     {
       ...teamLobbyState,
-      teamLobby: { stage: "vote", sides: [{ ...teamSide, presetVoterIds: [7] }, null] },
+      teamLobby: {
+        stage: "vote",
+        forQueue: false,
+        sides: [{ ...teamSide, presetVoterIds: [7] }, null],
+      },
     },
   ],
   [
@@ -3225,6 +3240,7 @@ const MALFORMED: readonly [string, (value: unknown) => unknown, unknown][] = [
       ...teamLobbyState,
       teamLobby: {
         stage: "claim",
+        forQueue: false,
         sides: [{ ...teamSide, chosen: { ...teamSide.chosen, reason: "coin" } }, null],
       },
     },
@@ -3236,6 +3252,7 @@ const MALFORMED: readonly [string, (value: unknown) => unknown, unknown][] = [
       ...teamLobbyState,
       teamLobby: {
         stage: "claim",
+        forQueue: false,
         sides: [{ ...teamSide, chosen: { ...teamSide.chosen, presetName: "Spike 8v8" } }, null],
       },
     },
@@ -3247,6 +3264,7 @@ const MALFORMED: readonly [string, (value: unknown) => unknown, unknown][] = [
       ...teamLobbyState,
       teamLobby: {
         stage: "claim",
+        forQueue: false,
         sides: [{ ...teamSide, chosen: { ...teamSide.chosen, presetName: undefined } }, null],
       },
     },

@@ -612,7 +612,6 @@ export default {
   "help.trailerDownload": "Descarcă",
   "help.trailerInfo": "{seconds} s, circa {mb} MB",
   "help.trailerOffline": "Trailerul necesită o conexiune la internet.",
-  "help.trailerVertical": "Versiune pentru telefon (verticală)",
   "help.version": "VibeWars {release} · versiunea {build}",
 
   "hud.altarPointOurs": "Punct la altar!",
