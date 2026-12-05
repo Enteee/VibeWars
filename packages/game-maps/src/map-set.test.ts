@@ -1563,6 +1563,29 @@ describe("Ashen Courtyard playthrough (#4677)", () => {
   });
 });
 
+describe("Canyon playthrough (#4675)", () => {
+  const canyon = loadMap("arena-canyon");
+  const rim = canyon.decks.find((deck) => deck.id === "south-rim");
+
+  it("leaves the seep alcove and the canyon floor's props open to the sky, not under the south rim", () => {
+    if (!rim) throw new Error("no south-rim deck");
+    const seep = canyon.water?.find((water) => water.id === "seep");
+    const mire = canyon.zones?.find((zone) => zone.id === "river-mire");
+    if (!seep || !mire) throw new Error("no seep or river-mire");
+    const below = [
+      ...shapeVertices(seep.area),
+      ...shapeVertices(mire.area),
+      ...canyon.decor.filter((prop) => prop.layer === 1).map((prop) => prop.at),
+    ];
+    const cliff = canyon.walls.filter((wall) => wall.layer === 1);
+    for (const point of below.filter((at) => !cliff.some((wall) => pointInShape(at, wall)))) {
+      expect(pointInShape(point, rim.footprint), `${String(point.x)},${String(point.y)}`).toBe(
+        false,
+      );
+    }
+  });
+});
+
 describe("a ground outline's nav nodes (#3066)", () => {
   it("keeps the L-shaped test map's ground graph small", () => {
     const nodes = layeredFinder(mapDataSchema.parse(outlineTest), RADIUS).nodeCount;
