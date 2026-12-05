@@ -1726,6 +1726,23 @@ describe("Long Hall playthrough (#4676)", () => {
   });
 });
 
+describe("Canthan Terraces playthrough (#4681)", () => {
+  const terraces = loadMap("canthan-terraces");
+
+  it("dresses every raised terrace with props of its own, not only the valley floor", () => {
+    for (const deck of terraces.decks.filter(({ look }) => look === "terrace")) {
+      const above = terraces.decks.filter(({ layer }) => layer > deck.layer);
+      const own = terraces.decor.filter(
+        ({ at, layer }) =>
+          layer === deck.layer &&
+          pointInShape(at, deck.footprint) &&
+          !above.some(({ footprint }) => pointInShape(at, footprint)),
+      );
+      expect(own.length, deck.id).toBeGreaterThanOrEqual(4);
+    }
+  });
+});
+
 describe("a ground outline's nav nodes (#3066)", () => {
   it("keeps the L-shaped test map's ground graph small", () => {
     const nodes = layeredFinder(mapDataSchema.parse(outlineTest), RADIUS).nodeCount;
