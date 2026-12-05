@@ -225,6 +225,12 @@ export const SHOT_LEVELS = /** @type {Readonly<Record<string, number>>} */ ({
   climb: 3,
   end: 0,
 });
+/**
+ * How many bars the song fades in over when a shot's level switch comes in (#4790);
+ * a shot not listed crossfades over one beat. The cold open to "Build your
+ * character" is a jump in level, so it takes two bars.
+ */
+export const FADE_BARS = /** @type {Readonly<Record<string, number>>} */ ({ build: 2 });
 /** The longest the takes' beats may disagree once aligned, seconds; past it they are shot again. */
 export const ALIGN_SECONDS = 0.02;
 /**
@@ -352,10 +358,10 @@ export function alignTakes(envelopes, step, bar) {
  * @param {readonly { scene: string, at: number }[]} shots in cut order, `at` timeline seconds
  * @param {number} bar seconds
  * @param {number} length timeline seconds
- * @returns {{ atS: number, level: number }[]}
+ * @returns {{ atS: number, level: number, scene: string }[]}
  */
 export function musicPlan(shots, bar, length) {
-  /** @type {{ atS: number, level: number }[]} */
+  /** @type {{ atS: number, level: number, scene: string }[]} */
   const switches = [];
   for (const shot of shots) {
     const level = SHOT_LEVELS[shot.scene];
@@ -371,7 +377,7 @@ export function musicPlan(shots, bar, length) {
       switches.pop();
     }
     if (switches.at(-1)?.level !== level) {
-      switches.push({ atS, level });
+      switches.push({ atS, level, scene: shot.scene });
     }
   }
   if (switches[0]?.atS !== 0) {
@@ -382,23 +388,26 @@ export function musicPlan(shots, bar, length) {
 
 /**
  * The part of each level's take the cut plays (#4699), in order. A part
- * comes in a beat before its switch's downbeat, crossfading over that beat
- * so it is full on the downbeat, and runs to the next switch. The song's
+ * comes in `fade` seconds before its switch's downbeat, crossfading over
+ * them so it is full on the downbeat (a beat, or `FADE_BARS` bars, #4790; cut
+ * short to what fits after the previous switch), and runs to the next switch. The song's
  * position never jumps: timeline `t` is song time `lead + t` in every take.
  *
- * @param {readonly { atS: number, level: number }[]} switches from `musicPlan`
+ * @param {readonly { atS: number, level: number, scene: string }[]} switches from `musicPlan`
  * @param {Readonly<Record<number, { origin: number }>>} takes each level's take, by level
  * @param {{ length: number, beat: number, lead: number }} cut timeline seconds; `lead`, the song time at its start
- * @returns {{ level: number, from: number, length: number }[]} `from` in seconds of the level's take
+ * @returns {{ level: number, from: number, length: number, fade: number }[]} `from` in seconds of the level's take; `fade`, the overlap into the previous part (0 for the first)
  */
 export function musicParts(switches, takes, cut) {
-  return switches.map(({ atS, level }, i) => {
+  return switches.map(({ atS, level, scene }, i) => {
     const take = takes[level];
     if (take === undefined) {
       throw new Error(`no take of the song at level ${String(level)}`);
     }
-    const start = i === 0 ? 0 : atS - cut.beat;
+    const wanted = (FADE_BARS[scene] ?? 0.25) * cut.beat * 4;
+    const fade = i === 0 ? 0 : Math.min(wanted, atS - (switches[i - 1]?.atS ?? 0));
+    const start = atS - fade;
     const end = switches[i + 1]?.atS ?? cut.length;
-    return { level, from: take.origin + cut.lead + start, length: end - start };
+    return { level, from: take.origin + cut.lead + start, length: end - start, fade };
   });
 }
