@@ -60,6 +60,7 @@ import {
   alignTakes,
   fightClash,
   fightOutcome,
+  isOwnAction,
   fightPlan,
   songStart,
 } from "./plan.mjs";
@@ -165,6 +166,8 @@ const CASTER_SEAT = (labels) => labels.findIndex((label) => /Elementalist|\(E\/|
  * @param {string[]} labels
  */
 const HEALER_SEAT = (labels) => labels.findLastIndex((label) => /Monk|\(Mo\/|\/Mo\)/.test(label));
+/** A fight take is given up when the player has done nothing of their own for this long, seconds (#4791). */
+const IDLE_GIVE_UP_SECONDS = 8;
 /**
  * The wall time one try of a scene may take once its match is live: 35 s of
  * match time is about 7 min at 12x on a slow runner. Setup before that (a
@@ -822,13 +825,11 @@ async function fight(browser, url) {
     const scene = await openScene(browser, "fight", url, "stepped");
     const frame = stepper(scene.page);
     scene.stepper = frame;
-    // An Elementalist: a weapon alone lands too seldom to act every 1.5 s (#4791).
-    await startMatch(
-      scene.page,
-      "ember-pits",
-      { stepper: frame, name: "fight", unrecorded: true },
-      CASTER_SEAT,
-    );
+    await startMatch(scene.page, "ember-pits", {
+      stepper: frame,
+      name: "fight",
+      unrecorded: true,
+    });
     step = "fight";
     // Heroes are held for the countdown, stepped but not recorded: no shot uses
     // it, and a slow host spends a try's wall time on the fight instead.
@@ -845,8 +846,12 @@ async function fight(browser, url) {
     const watch = async () => {
       const { events } = await pageEvents(scene.page);
       const timed = events.map((e) => ({ ...e, t: (e.t - frame.origin()) / 1000 }));
+      const lastOwn = timed.filter(isOwnAction).at(-1)?.t ?? moved;
       return {
         clashed: fightClash(timed, moved) !== undefined,
+        // Dead or stuck: no action of their own for this long, so the take is no use (#4791).
+        stalled:
+          fightClash(timed, moved) !== undefined && scene.now() - lastOwn > IDLE_GIVE_UP_SECONDS,
         found: fightPlan(timed, moved, Number.POSITIVE_INFINITY) !== undefined,
       };
     };
@@ -857,6 +862,7 @@ async function fight(browser, url) {
     while (
       watched < FIGHT_MS &&
       (state.clashed || watched < CLASH_MS) &&
+      !state.stalled &&
       Date.now() < budget.end &&
       !state.found
     ) {
