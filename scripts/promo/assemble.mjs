@@ -37,10 +37,12 @@ const OUT = path.join(ROOT, "out", "promo");
  * The song bed's loudness target, LUFS, and where the finished cut must land (#4747).
  * Operator (Q288): quieter than #4724 left it. Measured on the final mp4: before #4724
  * -14.0 (LRA 5.9, TP -0.8); the bed at -14 gives -13.8 (LRA 6.1, TP -0.9). The cut lands
- * 0.2 LU above the bed, so the bed at -14.7 puts the cut at -14.5, true peak near -1.6.
+ * 0.2 LU above the bed, so the bed at -14.7 puts the cut at -14.5, true peak under -1.
  */
 const BED_LUFS = -14.7;
 const CUT_LUFS = -14.5;
+/** Peak ceiling of the bed, dBTP: the cut's AAC encode adds ~0.1 over it, and the cut must stay under -1 (#4747). */
+const BED_TP = -1.5;
 /** The action shots in cut order (#3982). */
 const ACTIONS = ["cast", "gate", "heal", "ramp"];
 /** @type {unknown} */
@@ -526,7 +528,7 @@ function songBed(plan) {
     "-i",
     mixed,
     "-af",
-    `loudnorm=I=${String(BED_LUFS)}:TP=-1:print_format=json`,
+    `loudnorm=I=${String(BED_LUFS)}:TP=${String(BED_TP)}:print_format=json`,
     "-f",
     "null",
     "-",
@@ -547,7 +549,7 @@ function songBed(plan) {
     mixed,
     "-af",
     [
-      `loudnorm=I=${String(BED_LUFS)}:TP=-1:linear=true:measured_I=${String(m.input_i)}:measured_TP=${String(m.input_tp)}:measured_LRA=${String(m.input_lra)}:measured_thresh=${String(m.input_thresh)}:offset=${String(m.target_offset)}`,
+      `loudnorm=I=${String(BED_LUFS)}:TP=${String(BED_TP)}:linear=true:measured_I=${String(m.input_i)}:measured_TP=${String(m.input_tp)}:measured_LRA=${String(m.input_lra)}:measured_thresh=${String(m.input_thresh)}:offset=${String(m.target_offset)}`,
       "afade=t=in:d=0.5",
       `afade=t=out:st=${String(plan.length - 2)}:d=2`,
     ].join(","),
