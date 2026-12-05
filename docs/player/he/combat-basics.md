@@ -3,13 +3,13 @@
 ## חיים ואנרגיה
 
 אתה מתחיל עם 480 **חיים** ו-20 **אנרגיה**, והשריון שלך מוסיף אנרגיה: כלום
-ל-Warrior, 5 ל-Ranger, ל-Assassin או ל-Dervish, ו-10 לכל השאר. Staff מוסיף
-עוד 10 כל עוד אתה מחזיק בו. השריון של Dervish מוסיף גם 25 חיים. רונות ומורל משנים את שניהם. מיומנויות עולות אנרגיה, והיא חוזרת מעצמה, לאט. ![Warrior](../../../apps/web/public/icons/profession/warrior.svg) **Warriors**
-ו-![Paragon](../../../apps/web/public/icons/profession/paragon.svg) **Paragons** מחדשים אותה הכי לאט, ![Ranger](../../../apps/web/public/icons/profession/ranger.svg) **Rangers** קצת יותר מהר, וכל השאר הכי
+ללוחם, 5 לסייר, למתנקש או לדרוויש, ו-10 לכל השאר. Staff מוסיף
+עוד 10 כל עוד אתה מחזיק בו. השריון של דרוויש מוסיף גם 25 חיים. רונות ומורל משנים את שניהם. מיומנויות עולות אנרגיה, והיא חוזרת מעצמה, לאט. ![לוחם](../../../apps/web/public/icons/profession/warrior.svg) **לוחמים**
+ו-![מופת](../../../apps/web/public/icons/profession/paragon.svg) **מופתים** מחדשים אותה הכי לאט, ![סייר](../../../apps/web/public/icons/profession/ranger.svg) **סיירים** קצת יותר מהר, וכל השאר הכי
 מהר.
 
 החצים על הפסים שלך הם **פיפים**: כל אחד מהם הוא חיים או אנרגיה שחוזרים,
-או מתרוקנים, קצת בכל שנייה. ![Bleeding](../../../apps/web/public/icons/status/bleeding.svg) **Bleeding**, ![Burning](../../../apps/web/public/icons/status/burning.svg) **Burning** ו-![Poison](../../../apps/web/public/icons/status/poison.svg) **Poison** מרוקנים חיים;
+או מתרוקנים, קצת בכל שנייה. ![דימום](../../../apps/web/public/icons/status/bleeding.svg) **דימום**, ![בעירה](../../../apps/web/public/icons/status/burning.svg) **בעירה** ו-![רעל](../../../apps/web/public/icons/status/poison.svg) **רעל** מרוקנים חיים;
 Regeneration ולחשי ריפוי מוסיפים. אחרי 5 שניות מחוץ לקרב, החיים שלך
 מתחילים לחזור מעצמם, מהר יותר ככל שאתה נשאר בחוץ זמן רב יותר.
 
@@ -17,7 +17,7 @@ Regeneration ולחשי ריפוי מוסיפים. אחרי 5 שניות מחו�
 
 ## אדרנלין
 
-ל-![Warrior](../../../apps/web/public/icons/profession/warrior.svg) **Warriors**, ל-![Paragon](../../../apps/web/public/icons/profession/paragon.svg) **Paragons** ולאחרים יש מיומנויות שעולות **אדרנלין** במקום
+ל-![לוחם](../../../apps/web/public/icons/profession/warrior.svg) **לוחמים**, ל-![מופת](../../../apps/web/public/icons/profession/paragon.svg) **מופתים** ולאחרים יש מיומנויות שעולות **אדרנלין** במקום
 אנרגיה. כל מיומנות כזו נטענת בנפרד: כל פגיעת נשק שאתה מנחית נותנת לכל
 אחת מהן מכה, וכך גם ספיגת מכה גדולה. שימוש באחת מרוקן אותה ולוקח מכה
 מהאחרות. אחרי 25 שניות מחוץ לקרב, כולן מתרוקנות.
@@ -61,20 +61,20 @@ Regeneration ולחשי ריפוי מוסיפים. אחרי 5 שניות מחו�
 
 **פגעים** פוגעים בך עד שהם נגמרים או מוסרים:
 
-| פגע                                                                                         | מה הוא עושה                             |
-| ------------------------------------------------------------------------------------------- | --------------------------------------- |
-| ![Bleeding](../../../apps/web/public/icons/status/bleeding.svg) **Bleeding**                | מרוקן חיים                              |
-| ![Burning](../../../apps/web/public/icons/status/burning.svg) **Burning**                   | מרוקן חיים מהר                          |
-| ![Poison](../../../apps/web/public/icons/status/poison.svg) **Poison**                      | מרוקן חיים                              |
-| ![Disease](../../../apps/web/public/icons/status/disease.svg) **Disease**                   | מרוקן חיים, ומתפשט לגוף מאותו סוג שלידך |
-| ![Crippled](../../../apps/web/public/icons/status/crippled.svg) **Crippled**                | אתה זז בחצי מהירות                      |
-| ![Blind](../../../apps/web/public/icons/status/blind.svg) **Blind**                         | רוב ההתקפות שלך מחטיאות                 |
-| ![Weakness](../../../apps/web/public/icons/status/weakness.svg) **Weakness**                | הנשק שלך פוגע הרבה יותר חלש             |
-| ![Cracked Armor](../../../apps/web/public/icons/status/cracked-armor.svg) **Cracked Armor** | פחות שריון                              |
-| ![Deep Wound](../../../apps/web/public/icons/status/deep-wound.svg) **Deep Wound**          | פחות חיים מרביים, והריפוי עובד פחות     |
-| ![Dazed](../../../apps/web/public/icons/status/dazed.svg) **Dazed**                         | לחשים מוטלים לאט; כל התקפה קוטעת אותם   |
+| פגע                                                                                   | מה הוא עושה                             |
+| ------------------------------------------------------------------------------------- | --------------------------------------- |
+| ![דימום](../../../apps/web/public/icons/status/bleeding.svg) **דימום**                | מרוקן חיים                              |
+| ![בעירה](../../../apps/web/public/icons/status/burning.svg) **בעירה**                 | מרוקן חיים מהר                          |
+| ![רעל](../../../apps/web/public/icons/status/poison.svg) **רעל**                      | מרוקן חיים                              |
+| ![מחלה](../../../apps/web/public/icons/status/disease.svg) **מחלה**                   | מרוקן חיים, ומתפשט לגוף מאותו סוג שלידך |
+| ![צליעה](../../../apps/web/public/icons/status/crippled.svg) **צליעה**                | אתה זז בחצי מהירות                      |
+| ![עיוורון](../../../apps/web/public/icons/status/blind.svg) **עיוורון**               | רוב ההתקפות שלך מחטיאות                 |
+| ![חולשה](../../../apps/web/public/icons/status/weakness.svg) **חולשה**                | הנשק שלך פוגע הרבה יותר חלש             |
+| ![שריון סדוק](../../../apps/web/public/icons/status/cracked-armor.svg) **שריון סדוק** | פחות שריון                              |
+| ![פצע עמוק](../../../apps/web/public/icons/status/deep-wound.svg) **פצע עמוק**        | פחות חיים מרביים, והריפוי עובד פחות     |
+| ![סחרחורת](../../../apps/web/public/icons/status/dazed.svg) **סחרחורת**               | לחשים מוטלים לאט; כל התקפה קוטעת אותם   |
 
-משרתים (חוץ מגולם הבשר), רוחות רפאים ורוחות לא מדממים, לא מורעלים ולא חולים, ורוחות לא מקבלות שום קללה ושום מצב חוץ מ־**Burning**.
+משרתים (חוץ מגולם הבשר), רוחות רפאים ורוחות לא מדממים, לא מורעלים ולא חולים, ורוחות לא מקבלות שום קללה ושום מצב חוץ מ**בעירה**.
 
 ![קללה](../../../apps/web/public/icons/skill-type/hex.svg) **קללות** מוטלות עליך על ידי אויבים; ![הקסם](../../../apps/web/public/icons/skill-type/enchantment.svg) **הקסמים** על ידך או על ידי בני
 הברית שלך. כל אחד מהם מוסר בסוג משלו של מיומנות. חלק מההקסמים
@@ -88,8 +88,8 @@ Regeneration ולחשי ריפוי מוסיפים. אחרי 5 שניות מחו�
 
 ## שריון ונזק
 
-![Warrior](../../../apps/web/public/icons/profession/warrior.svg) **Warriors** ו-![Paragon](../../../apps/web/public/icons/profession/paragon.svg) **Paragons** לובשים הכי הרבה שריון; ![Ranger](../../../apps/web/public/icons/profession/ranger.svg) **Rangers**, ![Assassin](../../../apps/web/public/icons/profession/assassin.svg) **Assassins**
-ו-![Dervish](../../../apps/web/public/icons/profession/dervish.svg) **Dervishes** פחות; מטילי לחשים הכי מעט. שריון מקטין נזק נשק, נזק יסודי,
+![לוחם](../../../apps/web/public/icons/profession/warrior.svg) **לוחמים** ו-![מופת](../../../apps/web/public/icons/profession/paragon.svg) **מופתים** לובשים הכי הרבה שריון; ![סייר](../../../apps/web/public/icons/profession/ranger.svg) **סיירים**, ![מתנקש](../../../apps/web/public/icons/profession/assassin.svg) **מתנקשים**
+ו-![דרוויש](../../../apps/web/public/icons/profession/dervish.svg) **דרווישים** פחות; מטילי לחשים הכי מעט. שריון מקטין נזק נשק, נזק יסודי,
 נזק כאוס ונזק אפל. נזק קדוש, נזק צל ונזק ללא סוג, ריקון חיים וגניבת
 חיים מתעלמים ממנו. רק פגיעות נשק יכולות להיות קריטיות.
 חלק מההקסמים הופכים את נושאם לחסין מפני פגיעות קריטיות.
