@@ -797,6 +797,7 @@ export default {
   "lobby.empty": "Leeg",
   "lobby.findMatch": "Match zoeken",
   "lobby.host": "(host)",
+  "lobby.hostHandedOver": "{name} is vertrokken. {successor} is nu de host.",
   "lobby.hostStartsMatchmaking": "De host start het matchmaken",
   "lobby.joinTeam": "Meedoen",
   "lobby.joinTeamLabel": "Team {team} joinen",

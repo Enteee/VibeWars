@@ -803,6 +803,7 @@ export default {
   "lobby.empty": "Leer",
   "lobby.findMatch": "Match suchen",
   "lobby.host": "(Host)",
+  "lobby.hostHandedOver": "{name} ist gegangen. {successor} ist jetzt der Host.",
   "lobby.hostStartsMatchmaking": "Der Host startet das Matchmaking",
   "lobby.joinTeam": "Beitreten",
   "lobby.joinTeamLabel": "Team {team} beitreten",

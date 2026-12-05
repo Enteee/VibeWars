@@ -796,6 +796,7 @@ export default {
   "lobby.empty": "Tom",
   "lobby.findMatch": "Find kamp",
   "lobby.host": "(vært)",
+  "lobby.hostHandedOver": "{name} gik. {successor} er nu vært.",
   "lobby.hostStartsMatchmaking": "Værten starter matchmaking",
   "lobby.joinTeam": "Deltag",
   "lobby.joinTeamLabel": "Deltag på hold {team}",

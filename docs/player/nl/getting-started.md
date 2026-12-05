@@ -134,6 +134,7 @@ Verlaten, en een lijst van wie erin zit; de badge telt ze.
   speler in het Lobby-venster, buiten een match. Die krijgt te horen dat de
   host hem verwijderd heeft, krijgt een nieuwe lobby van zichzelf, en kan niet
   terug in de jouwe zolang die bestaat.
+- **Als de host vertrekt:** drukt de host op **Verlaten** terwijl de groep in de lobby is, niet zoekt en geen match speelt, dan wordt de volgende speler in de lijst host en blijven jullie samen, met dezelfde modus, kaart, teams en instelling Open/Gesloten. Bots blijven niet, en spelers die de oude host verwijderde blijven buiten. Iedereen die blijft hoort wie er vertrok en wie nu host is. Een host alleen in de lobby verlaat hem gewoon.
 - **Deel je relay:** sommige vrienden kunnen je alleen bereiken via een
   TURN-relay. Als een vriend die er een draait je zijn relaylink stuurt, open
   je die en druk je op **Gebruik**: het wordt jouw relay, en hij wordt

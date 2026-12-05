@@ -39,6 +39,7 @@
     "party-formed",
     "party-split",
     "lobby-move",
+    "lobby-handover",
     "match-start",
     "rejoin-challenge",
     "rejoin-proof",
@@ -758,6 +759,7 @@
     "MAX_COSMETIC_IDS": { "literal": 12 },
     "MAX_COSMETIC_ID_LENGTH": { "literal": 32 },
     "MAX_EMBLEM_COLOURS": { "literal": 15 },
+    "MAX_HANDOVER_REMOVED": { "literal": 64 },
     "MAX_HERO_RANK": { "literal": 15 },
     "MAX_LOBBY_PLAYERS": { "literal": 24 },
     "MAX_RELAY_PEER_ID": { "literal": 64 },
@@ -925,6 +927,7 @@
         { "literal": "key-proven" },
         { "literal": "lobby-challenge" },
         { "literal": "lobby-cmd" },
+        { "literal": "lobby-handover" },
         { "literal": "lobby-hello" },
         { "literal": "lobby-join" },
         { "literal": "lobby-leave" },
@@ -8055,6 +8058,16 @@
         { "name": "y", "optional": false, "type": "number" }
       ]
     },
+    "WireHandoverSeat": {
+      "properties": [
+        { "name": "playerPubkey", "optional": false, "type": "string" },
+        {
+          "name": "team",
+          "optional": false,
+          "type": { "union": ["null", { "literal": 0 }, { "literal": 1 }, { "literal": 2 }] }
+        }
+      ]
+    },
     "WireKeyAsk": { "properties": [], "index": [{ "key": "string", "value": "never" }] },
     "WireKeyChallenge": {
       "properties": [{ "name": "nonce", "optional": false, "type": "string" }]
@@ -8311,6 +8324,52 @@
             { "name": "kind", "optional": false, "type": { "literal": "vote" } },
             { "name": "proposerId", "optional": false, "type": { "union": ["null", "string"] } }
           ]
+        }
+      ]
+    },
+    "WireLobbyHandover": {
+      "properties": [
+        { "name": "code", "optional": false, "type": "string" },
+        { "name": "mapId", "optional": false, "type": "string" },
+        {
+          "name": "mode",
+          "optional": false,
+          "type": {
+            "union": [
+              { "literal": "gvg" },
+              { "literal": "heroes-ascent" },
+              { "literal": "hosted-game" },
+              { "literal": "random-arena" },
+              { "literal": "team-arena" }
+            ]
+          }
+        },
+        { "name": "open", "optional": false, "type": "boolean" },
+        { "name": "removedKeys", "optional": false, "type": { "array": "string" } },
+        {
+          "name": "teamSize",
+          "optional": false,
+          "type": {
+            "union": [{ "literal": 1 }, { "literal": 2 }, { "literal": 4 }, { "literal": 8 }]
+          }
+        },
+        {
+          "name": "teams",
+          "optional": false,
+          "type": {
+            "array": {
+              "properties": [
+                { "name": "playerPubkey", "optional": false, "type": "string" },
+                {
+                  "name": "team",
+                  "optional": false,
+                  "type": {
+                    "union": ["null", { "literal": 0 }, { "literal": 1 }, { "literal": 2 }]
+                  }
+                }
+              ]
+            }
+          }
         }
       ]
     },

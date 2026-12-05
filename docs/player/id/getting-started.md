@@ -131,6 +131,7 @@ Keluar, serta daftar siapa saja yang ada di dalamnya; lencananya menghitung juml
 - **Mengeluarkan seseorang:** sebagai host, tekan **×** di samping nama
   pemain di jendela Lobi, di luar laga. Mereka diberi tahu bahwa host mengeluarkan
   mereka, mendapat lobi baru milik sendiri, dan tidak bisa kembali ke lobimu selama lobi itu masih ada.
+- **Saat host pergi:** jika host menekan **Keluar** saat party ada di lobi, tidak sedang mencari match dan tidak sedang bertanding, pemain berikutnya di daftar menjadi host dan sisanya tetap bersama, dengan mode, peta, tim, dan setelan Buka/Tertutup yang sama. Bot tidak ikut, dan pemain yang dikeluarkan host lama tetap di luar. Semua yang tetap tinggal diberi tahu siapa yang pergi dan siapa host sekarang. Host yang sendirian di lobi hanya meninggalkannya.
 - **Bagikan relay-mu:** sebagian teman hanya bisa menjangkaumu lewat relay
   TURN. Saat teman yang menjalankan relay mengirimimu link relay-nya, buka link itu lalu
   tekan **Pakai**: relay itu menjadi relay-mu, dan ditawarkan di lobi mana pun tempat kamu

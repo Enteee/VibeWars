@@ -128,7 +128,13 @@ channels, as often as they like.
   who are already trusted with a key (ADR-0043). A hostile host can
   send its guests to any open lobby whose key it holds. That is
   accepted: the follow is an ordinary keyed join, and the guest sees
-  the lobby it lands in.
+  the lobby it lands in. A party host leaving hands its lobby over the
+  same way (#4753, ADR-0064): one member is sent `lobby-handover`, a
+  fresh key it then hosts, with the old lobby's settings, its members'
+  player keys and the keys it removed, all of which the member already
+  saw; the rest are sent `lobby-move` to it. A hostile host can at most
+  pick its successor's settings; a closed handed-over lobby lets in only
+  the carried keys, each with its proof, for `HANDOVER_WAIT_MS`.
 - **An invite link opens a join, framed or not (#2100).** Unlike a relay
   link, which a framed page never acts on, an invite link joins whatever
   frame it opens in, so any site can put a hidden frame in a lobby it

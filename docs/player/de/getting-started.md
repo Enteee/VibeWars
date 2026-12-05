@@ -131,6 +131,7 @@ Liste, wer drin ist; das Abzeichen zählt sie.
 - **Jemanden entfernen:** Drück als Host außerhalb eines Matches das **×** neben dem Namen
   eines Spielers im Lobby-Fenster. Er erfährt, dass der Host ihn entfernt hat, bekommt
   eine neue eigene Lobby und kann deiner nicht wieder beitreten, solange sie besteht.
+- **Wenn der Host geht:** Drückt der Host **Verlassen**, während die Gruppe in der Lobby ist, nicht sucht und kein Match spielt, wird der nächste Spieler in der Liste Host, und ihr anderen bleibt zusammen, mit demselben Modus, derselben Karte, denselben Teams und derselben Einstellung Offen/Zu. Bots bleiben nicht, und wen der alte Host entfernt hat, bleibt draußen. Alle, die bleiben, erfahren, wer gegangen ist und wer jetzt Host ist. Ein Host allein in der Lobby verlässt sie einfach.
 - **Teile dein Relay:** Manche Freunde erreichen dich nur über ein TURN-Relay. Schickt dir
   ein Freund, der eines betreibt, seinen Relay-Link, öffne ihn und drück **Nutzen**: Es wird
   zu deinem Relay und wird in jeder Lobby angeboten, in der du bist, nicht nur in denen, die

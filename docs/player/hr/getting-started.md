@@ -130,6 +130,7 @@ Izađi te popisom tko je u njoj; značka ih broji.
 - **Ukloni nekoga:** kao domaćin, pritisni **×** pokraj imena igrača
   u prozoru Sobe, izvan meča. Dobit će poruku da ih je domaćin uklonio,
   novu vlastitu sobu, a u tvoju se ne mogu vratiti dok ona traje.
+- **Kad domaćin ode:** ako domaćin pritisne **Izađi** dok je ekipa u predvorju, ne traži meč i nije u meču, sljedeći igrač na popisu postaje domaćin, a vi ostali ostajete zajedno, s istim načinom, mapom, timovima i postavkom Otvoreno/Zatvoreno. Botovi ne ostaju, a igrači koje je stari domaćin uklonio ostaju vani. Svi koji ostanu saznaju tko je otišao i tko je sad domaćin. Domaćin sam u predvorju jednostavno ga napušta.
 - **Podijeli svoj relej:** neki te prijatelji mogu dosegnuti samo preko TURN
   releja. Kad ti prijatelj koji ga vodi pošalje poveznicu releja, otvori je i
   pritisni **Koristi**: postaje tvoj relej i nudi se u svakoj sobi u kojoj

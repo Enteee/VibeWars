@@ -15,6 +15,7 @@ import {
   type LobbyTeamSize,
   type WireCape,
   type WireCosmetics,
+  type WireLobbyHandover,
 } from "@vibewars/game-protocol";
 
 import { keyGated } from "./key-gate.js";
@@ -125,6 +126,10 @@ export async function openLobby(
     verifyPlayerProof?: VerifyPlayerProof;
     /** Its matches record a replay (#3572): none by default. */
     recordReplay?: false | ReplayRecording;
+    /** A fresh key for a handover (#4753): none by default, so its host leaving closes it. */
+    newCode?: () => string;
+    /** The lobby a leaving host handed this one (#4753). */
+    handover?: WireLobbyHandover;
   } = {},
 ): Promise<TestLobby> {
   const network = createMemoryNetwork();
@@ -144,6 +149,8 @@ export async function openLobby(
     ...(options.matchmaking === undefined ? {} : { matchmaking: options.matchmaking }),
     random: options.random ?? (() => 0.5),
     verifyPlayerProof: options.verifyPlayerProof ?? verifyTestProof,
+    ...(options.newCode === undefined ? {} : { newCode: options.newCode }),
+    ...(options.handover === undefined ? {} : { handover: options.handover }),
     startMatch(plan) {
       const host =
         options.startMatch?.(plan) ??

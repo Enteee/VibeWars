@@ -134,6 +134,7 @@ sekä luettelo aulassa olevista; sen merkki laskee heidät.
   Aula-ikkunassa ottelun ulkopuolella. Hänelle kerrotaan, että isäntä
   poisti hänet, hän saa uuden oman aulan eikä voi liittyä takaisin
   aulaasi niin kauan kuin se on olemassa.
+- **Kun isäntä lähtee:** jos isäntä painaa **Poistu**, kun porukka on aulassa eikä hae ottelua tai pelaa sitä, listan seuraavasta pelaajasta tulee isäntä ja te muut pysytte yhdessä, samalla pelitilalla, kartalla, joukkueilla ja Avoin/Suljettu-asetuksella. Botit eivät jää, ja vanhan isännän poistamat pysyvät ulkona. Kaikille jääville kerrotaan, kuka lähti ja kuka on nyt isäntä. Yksin aulassa oleva isäntä vain poistuu.
 - **Jaa relay-palvelimesi:** jotkut ystävät tavoittavat sinut vain
   TURN-relay-palvelimen kautta. Kun relay-palvelinta ylläpitävä ystävä
   lähettää sinulle sen relay-linkin, avaa se ja paina **Käytä**: siitä tulee

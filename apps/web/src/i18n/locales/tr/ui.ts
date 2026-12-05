@@ -797,6 +797,7 @@ export default {
   "lobby.empty": "Boş",
   "lobby.findMatch": "Maç bul",
   "lobby.host": "(kurucu)",
+  "lobby.hostHandedOver": "{name} ayrıldı. Artık kurucu {successor}.",
   "lobby.hostStartsMatchmaking": "Eşleştirmeyi kurucu başlatır",
   "lobby.joinTeam": "Katıl",
   "lobby.joinTeamLabel": "{team} takımına katıl",

@@ -15,6 +15,7 @@ import type {
   WireCape,
   WireTeamLobby,
   WireCosmetics,
+  WireLobbyHandover,
 } from "@vibewars/game-protocol";
 
 import type { TicketKey } from "./queue-client.js";
@@ -226,6 +227,12 @@ export interface LobbyConnection {
    * `onClosed` comes next, as for any host leaving.
    */
   onMove(handler: (code: string) => void): void;
+  /**
+   * The host left and handed this player its lobby (#4753, ADR-0064):
+   * host `handover.code` on its settings, where the rest follow. Its
+   * `onClosed` comes next, as for any host leaving.
+   */
+  onHandover(handler: (handover: WireLobbyHandover) => void): void;
   /**
    * The lobby's relay holders and the members they mint for (#2529):
    * on admission and on each change, from the host alone. A handler

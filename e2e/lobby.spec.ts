@@ -419,7 +419,9 @@ test("#3926: on a phone held upright, the host's map picker sits above the first
   }
 });
 
-test("the host closing its page takes the guest to the menu, and says why", async ({ browser }) => {
+test("the host closing its page hands its guest the lobby, and says so (#4753)", async ({
+  browser,
+}) => {
   const { context, pages } = await openPeers(browser, 2);
   const [host, guest] = pages as [Page, Page];
 
@@ -432,10 +434,41 @@ test("the host closing its page takes the guest to the menu, and says why", asyn
     // not run unload handlers (#1085).
     await host.goto("about:blank");
 
-    await expect(guest.locator(".screen-connection-problem")).toHaveText(
-      "The host closed the lobby.",
-    );
-    await expect(guest.getByRole("heading", { name: "VibeWars" })).toBeVisible();
+    await expect(guest.locator(".screen-problem")).toHaveText("Host left. Guest is now the host.");
+    await expect((await lobbyWindow(guest)).locator(".lobby-code-label")).toHaveText("Your lobby");
+    await expect(guest.locator(".screen-connection-problem")).toHaveCount(0);
+  } finally {
+    await context.close();
+  }
+});
+
+test("a host pressing Leave hands its party to the next member; the rest follow it (#4753)", async ({
+  browser,
+}) => {
+  const { context, pages } = await openPeers(browser, 3);
+  const [alpha, bravo, charlie] = pages as [Page, Page, Page];
+
+  try {
+    const invite = await hostLobby(alpha, "Alpha");
+    await joinLobby(bravo, "Bravo", invite);
+    await joinLobby(charlie, "Charlie", invite);
+    await expect(alpha.locator(".lobby-panel")).toContainText("Charlie");
+
+    await (await lobbyWindow(alpha)).locator(".topbar-leave").click();
+
+    for (const page of [bravo, charlie]) {
+      await expect(page.locator(".screen-problem")).toHaveText(
+        "Alpha left. Bravo is now the host.",
+      );
+    }
+    await expect((await lobbyWindow(bravo)).locator(".lobby-code-label")).toHaveText("Your lobby");
+    await shutLobbyWindow(bravo);
+    // Alpha is gone from it: Bravo and Charlie alone, as they were, spectating.
+    await expect(bravo.locator(".lobby-panel")).toContainText("Spectating: Bravo, Charlie");
+    // Alpha is in a fresh lobby of its own, alone.
+    await expect((await lobbyWindow(alpha)).locator(".lobby-code-label")).toHaveText("Your lobby");
+    await shutLobbyWindow(alpha);
+    await expect(alpha.locator(".lobby-panel")).not.toContainText("Bravo");
   } finally {
     await context.close();
   }

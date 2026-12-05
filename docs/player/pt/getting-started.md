@@ -136,6 +136,7 @@ uma lista de quem está nela; o selo conta as pessoas.
   jogador na janela da Sala, fora de uma partida. Ele é avisado de que o
   host o removeu, recebe uma sala nova só dele e não pode voltar à sua
   enquanto ela durar.
+- **Quando o host sai:** se o host pressionar **Sair** enquanto o grupo está no lobby, sem procurar partida nem jogar, o próximo jogador da lista vira o host e o resto de vocês continua junto, com o mesmo modo, mapa, times e ajuste Aberto/Fechado. Os bots não ficam, e quem o host antigo removeu continua de fora. Todos que ficam são avisados de quem saiu e de quem é o host agora. Um host sozinho no lobby simplesmente sai.
 - **Compartilhar seu relay:** alguns amigos só conseguem chegar até você
   por um relay TURN. Quando um amigo que tem um mandar o link do relay,
   abra e pressione **Usar**: ele vira o seu relay e é oferecido em

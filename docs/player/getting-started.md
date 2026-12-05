@@ -131,6 +131,7 @@ Leave, and a list of who is in it; its badge counts them.
 - **Remove someone:** as the host, press the **×** next to a player's
   name in the Lobby window, outside a match. They are told the host removed
   them, get a fresh lobby of their own, and cannot rejoin yours while it lasts.
+- **When the host leaves:** if the host presses **Leave** while the party is in the lobby, not searching and not in a match, the next player in the list becomes the host and the rest of you stay together, with the same mode, map, teams and Open/Closed setting. Bots are not kept, and players the old host removed stay out. Everyone who stays is told who left and who hosts now. A host alone in the lobby just leaves it.
 - **Share your relay:** some friends can only reach you through a TURN
   relay. When a friend who runs one sends you its relay link, open it and
   press **Use**: it becomes your relay, and it is offered in any lobby you

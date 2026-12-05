@@ -105,6 +105,7 @@ export const CHANNELS = [
   "party-formed",
   "party-split",
   "lobby-move",
+  "lobby-handover",
   "match-start",
   "rejoin-challenge",
   "rejoin-proof",
@@ -1655,6 +1656,36 @@ export type WirePartySplit = Readonly<Record<string, never>>;
  */
 export interface WireLobbyMove {
   readonly code: string;
+}
+
+/**
+ * The party host to the member it hands its lobby to, as it leaves
+ * (#4753, ADR-0064): host the lobby `code`, a fresh key, on these
+ * settings; every other member is sent `lobby-move` to it. Carried
+ * `teams` are the members it lets in while closed, each on its side;
+ * `removedKeys` stay out, as they were.
+ */
+export interface WireLobbyHandover {
+  readonly code: string;
+  readonly mode: LobbyMode;
+  readonly mapId: string;
+  readonly teamSize: LobbyTeamSize;
+  readonly open: boolean;
+  readonly teams: readonly WireHandoverSeat[];
+  readonly removedKeys: readonly string[];
+}
+
+/**
+ * The removed keys a handover carries at most (#4753): a host removes
+ * one at a time, so a lobby's life seldom holds more; past it, the
+ * latest are carried.
+ */
+export const MAX_HANDOVER_REMOVED = 64;
+
+/** A member a handover carries (#4753): its player key, and its team, `null` spectating. */
+export interface WireHandoverSeat {
+  readonly playerPubkey: string;
+  readonly team: WireTeam | null;
 }
 
 /**
@@ -3995,6 +4026,50 @@ export function parseWireLobbyMove(value: unknown): WireLobbyMove | undefined {
     isLobbyCode(raw.code)
     ? { code: raw.code }
     : undefined;
+}
+
+/** A handover's carried member (#4753): a player key and its team, nothing more. */
+function parseHandoverSeat(value: unknown): WireHandoverSeat | undefined {
+  const raw = fields(value);
+  const team = parseNullableTeam(raw?.team);
+  return raw !== undefined &&
+    Object.keys(raw).length === 2 &&
+    isTicketId(raw.playerPubkey) &&
+    team !== undefined
+    ? { playerPubkey: raw.playerPubkey, team }
+    : undefined;
+}
+
+/** The `"lobby-handover"` channel (#4753): a well-formed key and settings, or nothing. */
+export function parseWireLobbyHandover(value: unknown): WireLobbyHandover | undefined {
+  const raw = fields(value);
+  if (
+    raw === undefined ||
+    Object.keys(raw).length !== 7 ||
+    !isString(raw.code) ||
+    !isLobbyCode(raw.code) ||
+    !isOneOf(raw.mode, LOBBY_MODES) ||
+    !isString(raw.mapId) ||
+    !isTeamSize(raw.teamSize) ||
+    typeof raw.open !== "boolean"
+  ) {
+    return undefined;
+  }
+  const teams = parseArray(raw.teams, MAX_LOBBY_PLAYERS, parseHandoverSeat);
+  const removedKeys = parseArray(raw.removedKeys, MAX_HANDOVER_REMOVED, (item) =>
+    isTicketId(item) ? item : undefined,
+  );
+  return teams === undefined || removedKeys === undefined
+    ? undefined
+    : {
+        code: raw.code,
+        mode: raw.mode,
+        mapId: raw.mapId,
+        teamSize: raw.teamSize,
+        open: raw.open,
+        teams,
+        removedKeys,
+      };
 }
 
 function parseNullableTeam(value: unknown): WireTeam | null | undefined {

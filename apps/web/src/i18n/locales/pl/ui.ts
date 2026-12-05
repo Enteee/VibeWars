@@ -862,6 +862,7 @@ export default {
   "lobby.empty": "Puste",
   "lobby.findMatch": "Znajdź mecz",
   "lobby.host": "(host)",
+  "lobby.hostHandedOver": "{name} wyszedł. Hostem jest teraz {successor}.",
   "lobby.hostStartsMatchmaking": "Host rozpoczyna szukanie meczu",
   "lobby.joinTeam": "Dołącz",
   "lobby.joinTeamLabel": "Dołącz do drużyny {team}",

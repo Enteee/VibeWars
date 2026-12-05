@@ -17,6 +17,7 @@ import {
   parseWirePartyProposal,
   parseWirePartySplit,
   parseWireLobbyMove,
+  parseWireLobbyHandover,
   parsePeerLobbySeat,
   parsePeerRelayAdmit,
   parsePeerRelayCredIn,
@@ -38,6 +39,7 @@ import {
   type PeerLobbyLeave,
   type PeerLobbyJoin,
   type WireCape,
+  type WireLobbyHandover,
   type WireCosmetics,
   type WireSeatCosmetics,
   type WireLobbyCommand,
@@ -408,6 +410,7 @@ export function joinLobby(options: JoinLobbyOptions): Promise<LobbyConnection> {
   const refusedHandlers: ((reason: LobbyRefusal) => void)[] = [];
   const closedHandlers: ((reason: LobbyClosedReason) => void)[] = [];
   const moveHandlers: ((code: string) => void)[] = [];
+  const handoverHandlers: ((handover: WireLobbyHandover) => void)[] = [];
   const offersHandlers = new Set<(offers: PeerRelayOffers) => void>();
   /** The host's last `relay-offers`, for a handler added after it came. */
   let relayOffers: PeerRelayOffers | undefined;
@@ -646,6 +649,7 @@ export function joinLobby(options: JoinLobbyOptions): Promise<LobbyConnection> {
     refusedHandlers.length = 0;
     closedHandlers.length = 0;
     moveHandlers.length = 0;
+    handoverHandlers.length = 0;
     offersHandlers.clear();
     credHandlers.clear();
     chatHandlers.length = 0;
@@ -957,6 +961,9 @@ export function joinLobby(options: JoinLobbyOptions): Promise<LobbyConnection> {
       },
       onMove(handler) {
         moveHandlers.push(handler);
+      },
+      onHandover(handler) {
+        handoverHandlers.push(handler);
       },
       onRelayOffers(handler) {
         offersHandlers.add(handler);
@@ -1334,6 +1341,16 @@ export function joinLobby(options: JoinLobbyOptions): Promise<LobbyConnection> {
         if (from === hostId && move !== undefined && !closed) {
           for (const handler of [...moveHandlers]) {
             handler(move.code);
+          }
+        }
+      }),
+      // The host leaving hands this player its lobby (#4753): from anyone
+      // else in the room, it is nothing.
+      transport.on("lobby-handover", (data, from) => {
+        const handover = parseWireLobbyHandover(data);
+        if (from === hostId && handover !== undefined && !closed) {
+          for (const handler of [...handoverHandlers]) {
+            handler(handover);
           }
         }
       }),

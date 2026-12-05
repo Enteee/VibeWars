@@ -858,6 +858,7 @@ export default {
   "lobby.empty": "Prázdne",
   "lobby.findMatch": "Nájsť zápas",
   "lobby.host": "(hostiteľ)",
+  "lobby.hostHandedOver": "{name} odišiel. Hostiteľom je teraz {successor}.",
   "lobby.hostStartsMatchmaking": "Hľadanie zápasu spúšťa hostiteľ",
   "lobby.joinTeam": "Pridať sa",
   "lobby.joinTeamLabel": "Pridať sa k tímu {team}",

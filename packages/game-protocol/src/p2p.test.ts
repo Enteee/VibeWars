@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   CHANNELS,
   MAX_RELAY_SEAL_CHARS,
+  MAX_HANDOVER_REMOVED,
   MAX_WIRE_CHAT_TEXT,
   MAX_SHARED_SOURCE_BYTES,
   sharedSourceBytes,
@@ -109,6 +110,7 @@ import {
   parseWirePartyFormed,
   parseWirePartySplit,
   parseWireLobbyMove,
+  parseWireLobbyHandover,
   parseWireLobbyState,
   parseWireMatchStart,
 } from "./p2p.js";
@@ -131,6 +133,7 @@ import type {
   WireSnapshotPart,
   PeerLobbyJoin,
   WireLobbyState,
+  WireLobbyHandover,
   WireCape,
 } from "./p2p.js";
 import { MAX_LOBBY_PLAYERS, MAX_TEAM_LOBBY_SIDE } from "./protocol.js";
@@ -748,6 +751,20 @@ const proposalBuild = {
   offHand: null,
 };
 
+/** A handover (#4753): a key, settings, one member on a team, one spectating, one removed. */
+const handover: WireLobbyHandover = {
+  code: "aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789-_aBcDE", // pragma: allowlist secret
+  mode: "hosted-game",
+  mapId: "test-arena",
+  teamSize: 4,
+  open: true,
+  teams: [
+    { playerPubkey: "ab".repeat(32), team: 1 },
+    { playerPubkey: "cd".repeat(32), team: null },
+  ],
+  removedKeys: ["ef".repeat(32)],
+};
+
 const VALID: readonly [string, (value: unknown) => unknown, unknown][] = [
   ["hello", parsePeerHello, hello],
   ["rejoining hello", parsePeerHello, { ...hello, rejoin: { playerId: "peer-2" } }],
@@ -1265,6 +1282,12 @@ const VALID: readonly [string, (value: unknown) => unknown, unknown][] = [
     "lobby-move (#1553)",
     parseWireLobbyMove,
     { code: "aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789-_aBcDE" }, // pragma: allowlist secret
+  ],
+  ["lobby-handover (#4753)", parseWireLobbyHandover, handover],
+  [
+    "lobby-handover with nobody carried (#4753)",
+    parseWireLobbyHandover,
+    { ...handover, open: false, teams: [], removedKeys: [] },
   ],
   [
     "counting-down lobby-state (#871)",
@@ -3012,6 +3035,71 @@ const MALFORMED: readonly [string, (value: unknown) => unknown, unknown][] = [
     "lobby-move with a field more (#1553)",
     parseWireLobbyMove,
     { code: "aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789-_aBcDE", to: "x" }, // pragma: allowlist secret
+  ],
+  [
+    "lobby-handover with a short key (#4753)",
+    parseWireLobbyHandover,
+    { ...handover, code: "ACDEFGHJKMN" },
+  ],
+  [
+    "lobby-handover of an unknown mode (#4753)",
+    parseWireLobbyHandover,
+    { ...handover, mode: "duel" },
+  ],
+  [
+    "lobby-handover of a team size of 5 (#4753)",
+    parseWireLobbyHandover,
+    { ...handover, teamSize: 5 },
+  ],
+  [
+    "lobby-handover with open a string (#4753)",
+    parseWireLobbyHandover,
+    { ...handover, open: "yes" },
+  ],
+  [
+    "lobby-handover without removed keys (#4753)",
+    parseWireLobbyHandover,
+    { ...handover, removedKeys: undefined },
+  ],
+  ["lobby-handover with a field more (#4753)", parseWireLobbyHandover, { ...handover, to: "x" }],
+  [
+    "lobby-handover of a member on team 3 (#4753)",
+    parseWireLobbyHandover,
+    { ...handover, teams: [{ playerPubkey: "ab".repeat(32), team: 3 }] },
+  ],
+  [
+    "lobby-handover of a member with a short key (#4753)",
+    parseWireLobbyHandover,
+    { ...handover, teams: [{ playerPubkey: "ab", team: 0 }] },
+  ],
+  [
+    "lobby-handover of a member with a field more (#4753)",
+    parseWireLobbyHandover,
+    { ...handover, teams: [{ playerPubkey: "ab".repeat(32), team: 0, ready: true }] },
+  ],
+  [
+    "lobby-handover of more members than a lobby seats (#4753)",
+    parseWireLobbyHandover,
+    {
+      ...handover,
+      teams: Array.from({ length: MAX_LOBBY_PLAYERS + 1 }, () => ({
+        playerPubkey: "ab".repeat(32),
+        team: 0,
+      })),
+    },
+  ],
+  [
+    "lobby-handover of too many removed keys (#4753)",
+    parseWireLobbyHandover,
+    {
+      ...handover,
+      removedKeys: Array.from({ length: MAX_HANDOVER_REMOVED + 1 }, () => "ef".repeat(32)),
+    },
+  ],
+  [
+    "lobby-handover of a removed key not hex (#4753)",
+    parseWireLobbyHandover,
+    { ...handover, removedKeys: ["zz".repeat(32)] },
   ],
   [
     "lobby-welcome of a non-hex signature (#871)",
