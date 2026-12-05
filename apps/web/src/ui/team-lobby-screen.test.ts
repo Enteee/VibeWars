@@ -575,12 +575,16 @@ describe("the Team Lobby's body (#1460)", () => {
   it("relabels Back as the party's vote turns to its claim, and Back follows (#4812)", () => {
     body(lobby("aria", "vote", voteSide([]), PLAYERS, new Map(), true));
     expect(bar.button?.getAttribute("aria-label")).toBe("Leave");
-    const shown = bar.shown;
     refresh(lobby("aria", "claim", voteSide([]), PLAYERS, new Map(), true));
-    expect(bar.shown).toBe(shown);
     expect(bar.button?.getAttribute("aria-label")).toBe("Leave Queue");
     bar.back?.onBack();
-    expect(sent.map(({ kind }) => kind)).toEqual(["leave-queue"]);
+    // Handed the host, the bar keeps its place and only Back's label turns.
+    const shown = bar.shown;
+    refresh({ ...lobby("aria", "claim", voteSide([]), PLAYERS, new Map(), true), isHost: false });
+    expect(bar.shown).toBe(shown);
+    expect(bar.button?.getAttribute("aria-label")).toBe("Leave");
+    bar.back?.onBack();
+    expect(sent.map(({ kind }) => kind)).toEqual(["leave-queue", "leave"]);
   });
 
   it("puts a Team Arena host's size stepper in the bar in its vote, hidden after and for guests (#4812)", () => {
