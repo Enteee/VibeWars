@@ -45,14 +45,15 @@ Bu tuşlar sabittir:
 
 ## Fare
 
-- Oraya yürümek için yere **sol tıkla**. Shift olmadan sol düğme yalnızca yürütür.
+- Oraya yürümek için yere ya da bir bedene **sol tıkla**: tek tık yalnızca yürütür.
+- Bir düşmanı hedef alıp ona saldırmak için ona **çift tıkla**. Bir bayrağı, bayrak direğini ya da bir kolu hedef alıp oraya yürümek ve bayrağı almak, dikmek ya da kolu çevirmek için ona çift tıkla, tıpkı **Space** gibi; çatlak bir duvara saldırmak için ona çift tıkla.
 - Yükseltilmiş platformları olan haritalarda sol tık gördüğün yüzeye, **Alt + sol tık** ise onun altındaki zemine gider. İmlecin altındaki bir halka platformu, kesikli bir halka zemini gösterir. Bir tünelin üzerinde sol tık bulunduğun seviyeye gider. **Alt + sol tık** asla durduğun seviyenin üstüne gitmez: zemindeyken tünele iner, tüneldeyken orada kalır.
 - Yerin altındaki tünelleri görmek için **Alt** tuşunu basılı tut.
 
 ![Düz halka güverteye, kesikli halka altındaki zemine yapılan tıklamayı gösterir](../img/alt-click.png)
 
-- Hedef almak için bir düşmana ya da müttefike **sağ tıkla**. Saldırmak
-  için aynı düşmana hızlıca tekrar sağ tıkla.
+- Hedef almak için bir düşmana ya da müttefike **sağ tıkla**. Sağ tık, iki
+  kez de olsa yalnızca hedef alır.
 - Lonca Savaşı'nda ya da Barrow Field'da bir bayrağı ya da bayrak
   direğini hedef almak için ona **sağ tıkla**; **Space** oraya yürür ve
   bayrağı alır ya da diker.

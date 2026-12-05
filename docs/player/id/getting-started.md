@@ -254,7 +254,7 @@ alamat IP-mu.
 - Klik tanah untuk berjalan ke sana, atau bergerak dengan **W A S D** atau
   tombol panah.
 - Klik kanan musuh untuk menjadikannya target, atau tekan **Tab** untuk musuh berikutnya.
-  Tekan **Space**, atau klik kanan musuh itu lagi, untuk menyerangnya.
+  Tekan **Space**, atau klik dua kali musuh itu, untuk menyerangnya.
 - Delapan skill-mu ada di **1** sampai **8**, slot 1 lebih dulu. Klik skill di
   bar untuk memakainya juga.
 - **Esc** membatalkan apa yang sedang kamu lakukan. Setiap tombol bisa diubah di

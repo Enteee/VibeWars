@@ -1436,7 +1436,7 @@ export default {
   "training.collapseLabel": "tutup area latihan",
   "training.expand": "Buka",
   "training.expandLabel": "buka area latihan",
-  "training.hintAttack": "{key}/klik kanan ganda untuk menyerang",
+  "training.hintAttack": "{key}/klik dua kali untuk menyerang",
   "training.hintCast": "{first}–{last} rapal",
   "training.hintMove": "{keys} gerak",
   "training.hintMoveArrows": "panah untuk gerak",
@@ -1504,21 +1504,21 @@ export default {
   "tutorial.bridge.down": "Itu dia turun! Sekarang seberangi.",
   "tutorial.bridge.ground": "Dari bawah sini tidak terlihat. Naik ke langkan.",
   "tutorial.bridge.hint": "Dari langkan, tembak sasaran di balik tembok.",
-  "tutorial.bridge.how": "Tekan {keys} untuk busurmu, lalu klik kanan sasaran dua kali.",
+  "tutorial.bridge.how": "Tekan {keys} untuk busurmu, lalu klik sasaran dua kali.",
   "tutorial.bridge.intro": "Naiki tanjakan, lalu keluarkan busurmu dengan {keys}.",
   "tutorial.bridge.praise": "Dari tempat tinggi, pandangan lebih jauh.",
   "tutorial.chamber.blessed":
     "Kau dan aku punya Berkah kuil: masing-masing empat pesona, dan yang baru setiap kali satu berakhir.",
   "tutorial.chamber.hint": "Ambil relik di dekat hantu, lalu bawa ke kuil di ujung aula.",
   "tutorial.chamber.how":
-    "Klik kanan reliknya, lalu tekan {keys}, atau klik kanan dua kali. Bawa ke atas kuil.",
+    "Klik kanan reliknya, lalu tekan {keys}, atau klik dua kali. Bawa ke atas kuil.",
   "tutorial.chamber.intro":
     "Sesosok hantu berkata: “Bawa relik ini ke kuil, pengembara, dan terimalah Berkah kuil.”",
   "tutorial.chamber.praise":
     "Pesona menjagamu tetap bertarung. Perhatikan juga pesona pada sekutumu.",
   "tutorial.chamber.source": "Berkah kuil",
   "tutorial.lever.hint": "Tarik tuas di dekat dinding utara, lalu masuk ke teleporter.",
-  "tutorial.lever.how": "Klik kanan tuasnya, lalu tekan {keys}, atau klik kanan dua kali.",
+  "tutorial.lever.how": "Klik kanan tuasnya, lalu tekan {keys}, atau klik dua kali.",
   "tutorial.lever.intro": "Hantu itu berkata: “Tarik tuas untuk kembali ke pertempuran.”",
   "tutorial.lever.dead":
     "Orang mati bangkit untuk bertarung bersama kita! Mereka mengikutiku sampai ke garis depan.",
@@ -1664,7 +1664,7 @@ export default {
   "tutorial.tutor": "Guru",
   "tutorial.wall.firstHit": "Nah! Mulai retak. Terus.",
   "tutorial.wall.hint": "Klik kanan temboknya dulu, lalu pukul.",
-  "tutorial.wall.how": "Klik kanan temboknya, lalu tekan {keys}, atau klik kanan dua kali.",
+  "tutorial.wall.how": "Klik kanan temboknya, lalu tekan {keys}, atau klik dua kali.",
   "tutorial.wall.intro": "Sebuah tembok menghalangi jalan. Klik kanan, lalu pukul.",
   "tutorial.wall.praise": "Runtuh! Jalannya terbuka.",
   "tutorial.wash.hint": "Ping airnya, nanti aku berjalan ke sana.",

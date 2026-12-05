@@ -1634,15 +1634,18 @@ export async function startMatchView(
   };
   const offFrame = viewport?.onFrame(onFrame) ?? animationFrames(onFrame);
 
-  // A misclick must never move you (#438): the left button only walks,
-  // bodies included, and keeps the target; the right one picks, on its
-  // release, so a later drag can pan instead. A watcher's drag still pans.
-  // With Show names held (#2738), a left click on a body or name attacks it.
-  const doubleClick = createDoubleClick();
+  // A misclick must never move you (#438): a left click walks, bodies
+  // included, and keeps the target; a double one attacks (#4745). The right
+  // button only picks, on its release, so a later drag can pan instead. A
+  // watcher's drag still pans. With Show names held (#2738), a left click
+  // on a body or name attacks it. The mouse and a finger each have their
+  // own double.
+  const clickDouble = createDoubleClick();
+  const tapDouble = createDoubleClick();
   const offPointer =
     seat === undefined
       ? undefined
-      : viewport?.onButton(({ button, phase, world, altKey }) => {
+      : viewport?.onButton(({ button, phase, world, altKey, screen }) => {
           if (button === "left" && phase === "down") {
             const intents = primaryClickIntents(
               seat.getSnapshot(),
@@ -1650,6 +1653,9 @@ export async function startMatchView(
               world,
               nameReveal.held(),
               altKey,
+              clickDouble,
+              now(),
+              screen,
             );
             for (const intent of intents) {
               seat.sendIntent(intent);
@@ -1679,8 +1685,6 @@ export async function startMatchView(
       seat.getSnapshot(),
       latestArena,
       world,
-      doubleClick,
-      now(),
       nameReveal.held(),
     );
     for (const intent of intents) {
@@ -1693,7 +1697,7 @@ export async function startMatchView(
     if (seat === undefined || latestArena === undefined) {
       return;
     }
-    const intents = tapIntents(seat.getSnapshot(), latestArena, world, doubleClick, now(), slop);
+    const intents = tapIntents(seat.getSnapshot(), latestArena, world, tapDouble, now(), slop);
     for (const intent of intents) {
       seat.sendIntent(intent);
       if (intent.kind === "walk-to") {
@@ -1706,7 +1710,7 @@ export async function startMatchView(
     if (seat === undefined || latestArena === undefined) {
       return;
     }
-    for (const intent of longPressIntents(seat.getSnapshot(), latestArena, world)) {
+    for (const intent of longPressIntents(latestArena, world)) {
       seat.sendIntent(intent);
       if (intent.kind === "walk-to") {
         viewport?.scene.showWalkMarker(world);

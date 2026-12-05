@@ -256,8 +256,8 @@ IP-osoitteesi.
 - Napsauta maata kävelläksesi sinne, tai liiku näppäimillä **W A S D** tai
   nuolinäppäimillä.
 - Napsauta vihollista hiiren oikealla kohdistaaksesi siihen, tai paina
-  **Tab** seuraavaa varten. Paina **Space** tai napsauta vihollista
-  uudelleen oikealla hyökätäksesi sen kimppuun.
+  **Tab** seuraavaa varten. Paina **Space** tai kaksoisnapsauta vihollista
+  hyökätäksesi sen kimppuun.
 - Kahdeksan taitoasi ovat näppäimissä **1**–**8**, paikka 1 ensin. Voit myös
   napsauttaa taitoa palkissa käyttääksesi sitä.
 - **Esc** peruu sen, mitä olet tekemässä. Jokaisen näppäimen voi vaihtaa

@@ -87,7 +87,7 @@ fails the tutorial: it hurts, the tutor jokes, the player walks on.
 
 ![Station 5: a cracked wall with its target frame](img/5-wall.png)
 
-- **Teach.** Right click targets, right click again to attack, **Space** attacks. A wall is a
+- **Teach.** Right click targets, a double click attacks, **Space** attacks. A wall is a
   target with a health bar and falls when emptied.
 - **Do.** Target the wall and attack it until it falls.
 - **Check.** The wall is destroyed and the way opens.
@@ -205,8 +205,8 @@ fails the tutorial: it hurts, the tutor jokes, the player walks on.
   neither the player nor anyone else fights him. The shrine stands at the hall's far west end.
   Once the player is within 180 of him, he says: "Bring the relic to the shrine, traveller, and
   receive the Blessing of the shrine."
-- **Do.** Take the relic up as in a match (#4631): right click it, then Space, or right click
-  it twice. It is a match's relic: held in hand, the player cannot attack and walks a quarter
+- **Do.** Take the relic up as in a match (#4631): right click it, then Space, or double-click
+  it. It is a match's relic: held in hand, the player cannot attack and walks a quarter
   slower, and **Drop relic** shows; dropped, it lies on the floor until taken again. Carry it
   the hall's length onto the shrine; it rests there for good.
 - **Check.** The relic is on the shrine. The tutor says first: "You and I have the Blessing of
@@ -225,7 +225,7 @@ fails the tutorial: it hurts, the tutor jokes, the player walks on.
   lever by the hall's north wall near the shrine, hidden until he stands beside it; it shows,
   and he says: "Pull the lever to return to the battle." A teleporter stands dark in the hall's
   far south-west corner from the start, and takes nobody until the lever is pulled.
-- **Do.** Right click the lever and press Space (or right click it twice). The teleporter
+- **Do.** Right click the lever and press Space (or double-click it). The teleporter
   lights up. Step into it.
 - **The dead rise.** As the teleporter comes on, a band of necromancer minions rises from the
   fallen on the hall's floor, once: a Flesh Golem, a Bone Fiend, a Bone Horror, a Vampiric

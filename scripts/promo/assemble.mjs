@@ -34,13 +34,13 @@ const ROOT = path.join(import.meta.dirname, "..", "..");
 const CAPTURE = path.join(ROOT, "out", "promo", "capture");
 const OUT = path.join(ROOT, "out", "promo");
 /**
- * The song bed's loudness target, LUFS, and where the finished cut must land (#4747).
- * Operator (Q288): quieter than #4724 left it. Measured on the final mp4: before #4724
- * -14.0 (LRA 5.9, TP -0.8); the bed at -14 gives -13.8 (LRA 6.1, TP -0.9). The cut lands
- * 0.2 LU above the bed, so the bed at -14.7 puts the cut at -14.5, true peak under -1.
+ * The song bed's loudness target, LUFS, and where the finished cut must land (#4789).
+ * Operator (Q289): half as loud as #4747 left it, so 10 LU down from -14.5 to -24.5.
+ * The cut is the bed, gained linearly and AAC-encoded, and #4747 measured it 0.2 LU above
+ * the bed (-14.7 -> -14.5); a linear gain keeps that offset, so the bed sits at -24.7.
  */
-const BED_LUFS = -14.7;
-const CUT_LUFS = -14.5;
+const BED_LUFS = -24.7;
+const CUT_LUFS = -24.5;
 /** Peak ceiling of the bed, dBTP: the cut's AAC encode adds ~0.1 over it, and the cut must stay under -1 (#4747). */
 const BED_TP = -1.5;
 /** The action shots in cut order (#3982). */

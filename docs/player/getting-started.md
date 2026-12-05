@@ -256,7 +256,7 @@ IP address.
 
 - Click the ground to walk there, or move with **W A S D** or the arrow keys.
 - Right click a foe to target it, or press **Tab** for the next one.
-  Press **Space**, or right click the foe again, to attack it.
+  Press **Space**, or double-click the foe, to attack it.
 - Your eight skills are on **1** to **8**, slot 1 first.
   Click a skill on the bar to use it too.
 - **Esc** cancels what you are doing. Every key can be changed in

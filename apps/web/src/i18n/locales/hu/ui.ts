@@ -1517,7 +1517,7 @@ export default {
   "training.collapseLabel": "gyakorlótér becsukása",
   "training.expand": "Kinyit",
   "training.expandLabel": "gyakorlótér kinyitása",
-  "training.hintAttack": "{key}/dupla jobb kattintás: támadás",
+  "training.hintAttack": "{key}/dupla kattintás: támadás",
   "training.hintCast": "{first}–{last}: használat",
   "training.hintMove": "{keys}: mozgás",
   "training.hintMoveArrows": "nyilak: mozgás",
@@ -1585,8 +1585,7 @@ export default {
   "tutorial.bridge.down": "Már ereszkedik is! Most menj át rajta.",
   "tutorial.bridge.ground": "Innen lentről nem látod. Mássz fel a párkányra.",
   "tutorial.bridge.hint": "A párkányról lődd le a fal mögötti céltáblát.",
-  "tutorial.bridge.how":
-    "Nyomd meg: {keys} az íjhoz, majd kattints kétszer jobb gombbal a céltáblára.",
+  "tutorial.bridge.how": "Nyomd meg: {keys} az íjhoz, majd kattints duplán a céltáblára.",
   "tutorial.bridge.intro": "Fel a rámpán, aztán vedd elő az íjad ezzel: {keys}.",
   "tutorial.bridge.praise": "Fentről messzebbre látni.",
   "tutorial.chamber.blessed":
@@ -1594,14 +1593,13 @@ export default {
   "tutorial.chamber.hint":
     "Vedd fel az ereklyét a szellem mellől, és vidd el a szentélyhez a csarnok túlsó végébe.",
   "tutorial.chamber.how":
-    "Jobb klikk az ereklyére, aztán nyomd meg: {keys}, vagy kattints rá kétszer jobb gombbal. Vidd fel a szentélyre.",
+    "Jobb klikk az ereklyére, aztán nyomd meg: {keys}, vagy kattints rá duplán. Vidd fel a szentélyre.",
   "tutorial.chamber.intro":
     "Egy szellem szól: „Hozd el az ereklyét a szentélyhez, vándor, és fogadd a Szentély áldását.”",
   "tutorial.chamber.praise": "A bűbájok harcban tartanak. Figyeld őket a szövetségeseiden is.",
   "tutorial.chamber.source": "Szentély áldása",
   "tutorial.lever.hint": "Húzd meg a kart az északi falnál, aztán lépj a teleportba.",
-  "tutorial.lever.how":
-    "Jobb klikk a karra, aztán nyomd meg: {keys}, vagy kattints rá kétszer jobb gombbal.",
+  "tutorial.lever.how": "Jobb klikk a karra, aztán nyomd meg: {keys}, vagy kattints rá duplán.",
   "tutorial.lever.intro": "A szellem szól: „Húzd meg a kart, hogy visszatérj a csatába.”",
   "tutorial.lever.dead":
     "A holtak felkelnek, hogy velünk harcoljanak! Követnek engem egészen a frontig.",
@@ -1749,8 +1747,7 @@ export default {
   "tutorial.tutor": "Tanító",
   "tutorial.wall.firstHit": "Ez az! Reped. Csak így tovább.",
   "tutorial.wall.hint": "Előbb jobb klikk a falra, aztán üsd.",
-  "tutorial.wall.how":
-    "Jobb klikk a falra, aztán nyomd meg: {keys}, vagy kattints rá kétszer jobb gombbal.",
+  "tutorial.wall.how": "Jobb klikk a falra, aztán nyomd meg: {keys}, vagy kattints rá duplán.",
   "tutorial.wall.intro": "Egy fal zárja el az ösvényt. Jobb klikk rá, aztán üsd.",
   "tutorial.wall.praise": "Leomlik! Az ösvény szabad.",
   "tutorial.wash.hint": "Jelöld meg a vizet, és odasétálok.",

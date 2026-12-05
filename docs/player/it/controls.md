@@ -30,13 +30,14 @@ Questi tasti sono fissi:
 
 ## Mouse
 
-- **Clic sinistro** sul terreno per camminare fin lì. Senza Shift, il tasto sinistro serve solo a camminare.
+- **Clic sinistro** sul terreno o su un corpo per camminare fin lì: un clic singolo serve solo a camminare.
+- **Doppio clic** su un nemico per bersagliarlo e attaccarlo. Doppio clic su una bandiera, sulla Base bandiera o su una leva per bersagliarla e andarci a prendere o piantare la bandiera o ad azionare la leva, come fa **Space**; doppio clic su un muro crepato per attaccarlo.
 - Nelle mappe con piattaforme rialzate, il clic sinistro porta alla superficie che vedi e **Alt + clic sinistro** al terreno sottostante. Un anello sotto il cursore indica una piattaforma, uno tratteggiato il terreno. Sopra un tunnel, un clic sinistro va al livello in cui sei. **Alt + clic sinistro** non va mai sopra il livello su cui ti trovi: dal terreno va nel tunnel, e in un tunnel resta lì.
 - Tieni premuto **Alt** per vedere i tunnel sotto il terreno.
 
 ![Un anello pieno segna un clic sulla piattaforma, uno tratteggiato un clic sul suolo sottostante](../img/alt-click.png)
 
-- **Clic destro** su un nemico o un alleato per bersagliarlo. Clicca di nuovo col destro sullo stesso nemico, rapidamente, per attaccarlo.
+- **Clic destro** su un nemico o un alleato per bersagliarlo. Il clic destro bersaglia soltanto, anche due volte.
 - **Clic destro** su una bandiera o sulla Base bandiera, in una Battaglia di gilda o su Barrow Field, per bersagliarla; **Space** ti ci porta e prende o pianta la bandiera.
 - **Clic destro** su una leva per selezionarla; **Space** ti porta lì e la aziona, aprendo o chiudendo i cancelli che comanda.
 - Entra in un **portale** e ti porta alla sua uscita. Una leva può accenderlo o spegnerlo; dopo un viaggio riposa 5 s prima di portarti di nuovo.

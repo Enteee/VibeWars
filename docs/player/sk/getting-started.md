@@ -248,7 +248,7 @@ IP adresu.
 
 - Klikni na zem, aby si tam došiel, alebo sa pohybuj **W A S D** alebo šípkami.
 - Pravým kliknutím na nepriateľa ho zameriaš alebo stlač **Tab** pre
-  ďalšieho. Stlačením **Space** alebo ďalším pravým kliknutím naňho zaútočíš.
+  ďalšieho. Stlačením **Space** alebo dvojklikom naňho zaútočíš.
 - Tvojich osem schopností je na **1** až **8**, od pozície 1. Schopnosť použiješ
   aj kliknutím na ňu na lište.
 - **Esc** zruší to, čo práve robíš. Každý kláves sa dá zmeniť v **Nastaveniach**
