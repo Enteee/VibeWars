@@ -686,13 +686,13 @@ export function joinLobby(options: JoinLobbyOptions): Promise<LobbyConnection> {
     }
   };
 
+  /** The host said where to go if it is lost. */
+  const heirTold = (): boolean => heir?.code !== undefined && heir.code !== null;
+
   /**
    * Go where the host said, if it said (#4753, ADR-0064): its successor
    * hosts the lobby handed over, and the rest follow it. Before a close.
    */
-  /** The host said where to go if it is lost. */
-  const heirTold = (): boolean => heir?.code !== undefined && heir.code !== null;
-
   const followHeir = (): void => {
     const told = heir;
     heir = undefined;
