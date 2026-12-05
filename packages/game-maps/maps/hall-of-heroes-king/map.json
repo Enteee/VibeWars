@@ -4072,8 +4072,8 @@
       "layer": 1,
       "team": 0,
       "position": {
-        "x": 2160,
-        "y": 420
+        "x": 2192,
+        "y": 392
       }
     },
     {
@@ -4081,8 +4081,8 @@
       "layer": 1,
       "team": 1,
       "position": {
-        "x": 4211.5,
-        "y": 2795.6
+        "x": 4205.5,
+        "y": 2770
       }
     },
     {
@@ -5221,8 +5221,8 @@
       {
         "id": "north-ghost-spawn-ring",
         "position": {
-          "x": 2160,
-          "y": 420
+          "x": 2192,
+          "y": 392
         },
         "layer": 1,
         "radius": 220,
@@ -5233,8 +5233,8 @@
       {
         "id": "south-east-ghost-spawn-ring",
         "position": {
-          "x": 4211.5,
-          "y": 2795.6
+          "x": 4205.5,
+          "y": 2770
         },
         "layer": 1,
         "radius": 220,
