@@ -1066,8 +1066,8 @@ export default {
   "queue.warmupNow": "Ξεκίνα προθέρμανση τώρα",
   "queue.warmupRunning": "Προθέρμανση — ακόμα στην ουρά για {queue} ({waited} αναμονή)",
   "queue.warmupOver": "Βρέθηκε αγώνας — η προθέρμανση τελείωσε",
-  "queue.warmupNext":
-    "Η προθέρμανση τελείωσε: {outcome}. Επόμενη προθέρμανση σε 3 δ, ακόμα στην ουρά.",
+  "queue.warmupNextIn": "Επόμενη προθέρμανση σε {seconds} δ, ακόμα στην ουρά.",
+  "queue.warmupStarting": "Η επόμενη προθέρμανση ξεκινά…",
   "queue.queueAgain": "Ξανά στην ουρά",
   "queue.randomArena": "Τυχαία Αρένα {size}",
   "queue.rankedCancelled": "Ο βαθμολογημένος αγώνας ακυρώθηκε: ένας παίκτης δεν επιβεβαίωσε.",

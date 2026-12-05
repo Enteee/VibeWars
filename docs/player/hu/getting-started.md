@@ -212,7 +212,10 @@ számol vissza egy **bemelegítésig** a **Bemelegítés indítása most** gombj
 véletlen előre beállított botcsapat ellen. Semmibe nem számít, sem a
 pontszámba, sem a Meccselőzményekbe, és végig sorban maradtok: a
 meccs ☰ jele forgó gyűrűvé válik, amely ezt jelzi, a házigazda pedig a
-listájában elsőként találja a **Sor elhagyása** gombot. Egyik bemelegítés követi a másikat, amíg
+listájában elsőként találja a **Sor elhagyása** gombot. Amikor egy
+bemelegítés véget ér, az eredményén maradtok, és a következő 10 mp múlva
+indul; a **Vissza az előtérbe** gomb addig is az osztag lobbijába visz,
+továbbra is sorban. Egyik bemelegítés követi a másikat, amíg
 csapat nem akad; akkor a bemelegítés azonnal véget ér, és mentek a
 meccsetekre. A házigazda várakozás helyett megnyomhatja
 a **Bemelegítés indítása most** gombot; a vendég szürkén látja. A

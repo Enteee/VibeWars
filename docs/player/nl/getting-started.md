@@ -193,7 +193,10 @@ het venster van de ring 30 s af naar een **opwarmpotje**, op zijn knop **Nu opwa
 je eigen lobby tegen een willekeurig kant-en-klaar team van bots. Het telt
 nergens voor, geen rating en geen Wedstrijdgeschiedenis, en je blijft de hele
 tijd in de wachtrij: de ☰ van de match wordt een draaiende ring die dat zegt,
-en de host vindt **Uit wachtrij** als eerste in de lijst. Het ene opwarmpotje volgt op
+en de host vindt **Uit wachtrij** als eerste in de lijst. Als een
+opwarmpotje afloopt, blijf je op de uitslag staan en begint het volgende 10 s later;
+**Terug naar de lobby** brengt je intussen naar de lobby van je groep, nog steeds in
+de wachtrij. Het ene opwarmpotje volgt op
 het andere tot er een team is gevonden; dan stopt het opwarmpotje meteen en ga je
 naar je match. De host kan op **Nu opwarmen** drukken in plaats van te
 wachten; een gast ziet die knop grijs. Er zijn geen opwarmpotjes in

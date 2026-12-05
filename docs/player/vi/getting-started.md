@@ -188,7 +188,10 @@ trận trong chính sảnh của bạn với một đội bot có sẵn ngẫu n
 không tính gì cả, không có điểm xếp hạng và không vào Lịch sử trận đấu, và
 bạn vẫn ở trong hàng chờ suốt thời gian đó: nút ☰ của trận biến thành một
 vòng xoay cho biết điều này, và chủ phòng thấy **Rời hàng chờ** đứng đầu danh
-sách của nó. Các trận khởi động nối tiếp nhau cho đến khi tìm thấy một đội;
+sách của nó. Khi một trận
+khởi động kết thúc, bạn ở lại màn hình kết quả của nó, và trận tiếp theo bắt đầu
+sau 10 giây; trong lúc đó **Về phòng chờ** đưa bạn về sảnh của tổ đội, vẫn trong
+hàng chờ. Các trận khởi động nối tiếp nhau cho đến khi tìm thấy một đội;
 khi đó trận khởi động kết thúc ngay và bạn vào trận của mình. Chủ phòng có
 thể nhấn **Khởi động ngay** thay vì chờ; khách thấy nút này bị làm mờ. Không
 có trận khởi động ở [Đỉnh Anh Hùng](modes.md#đỉnh-anh-hùng), nơi bạn chờ

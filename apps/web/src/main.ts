@@ -1,6 +1,7 @@
 import { sizeClass } from "@vibewars/game-maps/size-class";
 import {
   WARMUP_AFTER_MS,
+  WARMUP_GAP_MS,
   type Guild,
   type LobbyConnection,
   type LobbySnapshot,
@@ -151,6 +152,7 @@ import {
   stoppedEndLine,
   teamEndAction,
   teamEndLine,
+  warmupEndLine,
   type QueueScreen,
   type StayOffer,
   type TeamEndAction,
@@ -787,6 +789,11 @@ async function main(): Promise<void> {
   /** This player signed the start of the match about to begin, so it is ranked (#3680). */
   let rankedSigned = false;
   /**
+   * A finished warmup's countdown to the next (#4749), over its result:
+   * when by `Date.now` the host starts it, and the countdown's tick.
+   */
+  let warmupEnd: { readonly endsAt: number; readonly timer: number } | undefined;
+  /**
    * A team match's end (#1997), once it finished: what comes next, when
    * by `Date.now`, the party a win queues again, and the countdown's tick.
    */
@@ -842,6 +849,13 @@ async function main(): Promise<void> {
     if (teamEnd !== undefined) {
       clearInterval(teamEnd.timer);
       teamEnd = undefined;
+    }
+  };
+
+  const clearWarmupEnd = (): void => {
+    if (warmupEnd !== undefined) {
+      clearInterval(warmupEnd.timer);
+      warmupEnd = undefined;
     }
   };
 
@@ -3416,6 +3430,41 @@ async function main(): Promise<void> {
   };
 
   /**
+   * A finished warmup stays over its result (#4749) and counts down to the
+   * next, which the host starts as it did this one: its start drops this
+   * view as it enters. Its button goes back to the party lobby, queued.
+   */
+  const startWarmupEnd = (): void => {
+    clearWarmupEnd();
+    warmupEnd = {
+      endsAt: Date.now() + WARMUP_GAP_MS,
+      timer: window.setInterval(tickWarmupEnd, 250),
+    };
+    tickWarmupEnd();
+  };
+
+  const tickWarmupEnd = (): void => {
+    const current = warmupEnd;
+    if (current === undefined) {
+      return;
+    }
+    // Out of the queue meanwhile: no next warmup comes, so nothing to wait for.
+    if (queueInput() === undefined) {
+      void exitMatch();
+      return;
+    }
+    const line = warmupEndLine(Math.max(0, Math.ceil((current.endsAt - Date.now()) / 1000)));
+    match?.setEndLine({
+      text: line.text,
+      button: line.button,
+      onPress: () => {
+        void exitMatch();
+      },
+      stop: undefined,
+    });
+  };
+
+  /**
    * A finished team match counts down to `action` (#1997) over its
    * result: its winners' party queues again, its losers go back to the
    * menu, a coded lobby's players back to it. Its button goes now; a
@@ -3576,6 +3625,7 @@ async function main(): Promise<void> {
     if (leaving === undefined) {
       return;
     }
+    clearWarmupEnd();
     match = undefined;
     matchWarmup = false;
     hallWatch.resume();
@@ -3599,6 +3649,20 @@ async function main(): Promise<void> {
       return;
     }
     enteringMatch = true;
+    // The next warmup (#4749): the finished one's view, still over its
+    // result, goes first. Entering all along, so nothing lands meanwhile.
+    const finishedWarmup = matchWarmup ? match : undefined;
+    if (finishedWarmup !== undefined) {
+      clearWarmupEnd();
+      match = undefined;
+      await finishedWarmup.dispose();
+      // Its match found meanwhile: that lobby has the screen, not this warmup.
+      if (lobby !== from) {
+        enteringMatch = false;
+        showMenu();
+        return;
+      }
+    }
     matchFinished = false;
     matchMode = from.getSnapshot().mode;
     matchWarmup = from.getSnapshot().warmup;
@@ -3654,20 +3718,8 @@ async function main(): Promise<void> {
           onFinished: (finished) => {
             matchFinished = true;
             if (matchWarmup) {
-              // Said once, and the next warmup comes on its own (#3899).
-              const { winningTeam, endReason, selfTeam, aggression } = finished;
-              // After the screen change, whose leaveScreen dismisses any toast;
-              // not over the found match's own, should it have come meanwhile.
-              void exitMatch().then(() => {
-                if (teamQueue?.parked !== undefined) {
-                  return;
-                }
-                toast(
-                  t("queue.warmupNext", {
-                    outcome: describeOutcome(winningTeam, endReason, selfTeam, aggression),
-                  }),
-                );
-              });
+              // Its result stays up, and the next warmup comes on its own (#4749).
+              startWarmupEnd();
               return;
             }
             const team = teamQueue?.parked === undefined ? undefined : teamQueue;

@@ -1140,8 +1140,8 @@ export default {
   "queue.warmupNow": "Начать разминку сейчас",
   "queue.warmupRunning": "Разминка — всё ещё в очереди на {queue} (ожидание {waited})",
   "queue.warmupOver": "Матч найден — разминка окончена",
-  "queue.warmupNext":
-    "Разминка окончена: {outcome}. Следующая разминка через 3 с, вы всё ещё в очереди.",
+  "queue.warmupNextIn": "Следующая разминка через {seconds} с, вы всё ещё в очереди.",
+  "queue.warmupStarting": "Начинается следующая разминка…",
   "queue.queueAgain": "Ещё раз",
   "queue.randomArena": "Случайная арена {size}",
   "queue.rankedCancelled": "Рейтинговый матч отменён: игрок не подтвердил.",

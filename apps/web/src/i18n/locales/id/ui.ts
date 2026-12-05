@@ -1009,8 +1009,8 @@ export default {
   "queue.warmupNow": "Mulai pemanasan sekarang",
   "queue.warmupRunning": "Pemanasan — masih dalam antrean {queue} ({waited} menunggu)",
   "queue.warmupOver": "Pertandingan ditemukan — pemanasan selesai",
-  "queue.warmupNext":
-    "Pemanasan selesai: {outcome}. Pemanasan berikutnya dalam 3 dtk, masih dalam antrean.",
+  "queue.warmupNextIn": "Pemanasan berikutnya dalam {seconds} dtk, masih dalam antrean.",
+  "queue.warmupStarting": "Pemanasan berikutnya dimulai…",
   "queue.queueAgain": "Antre lagi",
   "queue.randomArena": "Arena Acak {size}",
   "queue.rankedCancelled": "Pertandingan peringkat dibatalkan: seorang pemain tidak mengonfirmasi.",
