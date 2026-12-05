@@ -1,4 +1,4 @@
-import { ASCENT_ACTS, BIOMES, type AscentAct } from "@vibewars/game-maps/schema";
+import { ASCENT_ACTS, BIOMES, type AscentAct, type Biome } from "@vibewars/game-maps/schema";
 import { describe, expect, it } from "vitest";
 
 import { grade } from "../arena-palette.js";
@@ -70,5 +70,47 @@ describe("a stone deck's top (#4799)", () => {
       const expected = ((tone[c] ?? 0) * (shaded[c] ?? 0)) / (top.palette.base[c] ?? 1);
       expect(Math.abs((mean[c] ?? 0) - expected), `channel ${String(c)}`).toBeLessThanOrEqual(32);
     }
+  });
+});
+
+/** A packed-earth deck top's mean luminance and its spread before #4809 dressed it. */
+const FLAT_EARTH: Record<Biome, { readonly mean: number; readonly spread: number }> = {
+  hall: { mean: 0.1726, spread: 0.0259 },
+  heights: { mean: 0.1684, spread: 0.0249 },
+  wilds: { mean: 0.1573, spread: 0.0247 },
+  desert: { mean: 0.1965, spread: 0.0288 },
+  volcanic: { mean: 0.1096, spread: 0.019 },
+  snow: { mean: 0.1941, spread: 0.0275 },
+  marsh: { mean: 0.1503, spread: 0.0247 },
+  jungle: { mean: 0.1737, spread: 0.0263 },
+  coast: { mean: 0.1674, spread: 0.0254 },
+  cavern: { mean: 0.1131, spread: 0.0197 },
+};
+
+const spreadLuminance = (t: TilePixels): number => {
+  const mean = meanLuminance(t);
+  let sum = 0;
+  for (let i = 0; i < t.length; i += 4) sum += (luminance(t, i) - mean) ** 2;
+  return Math.sqrt(sum / (t.length / 4));
+};
+
+describe("a packed-earth deck top (#4809)", () => {
+  const cases = BIOMES.flatMap((biome) => ACTS.map((ascentAct) => ({ biome, ascentAct })));
+
+  // Grain, pebbles and a slow drift, so a terrace reads dressed at walk
+  // level; its mean stays where it was, so it stays the lightest plane.
+  it.each(cases)("varies at least half again as much, same mean: $biome, $ascentAct", (look) => {
+    const ground = bakeGround({
+      mapId: `${look.biome}-test`,
+      ...look,
+      width: 256,
+      height: 256,
+      zones: [],
+    });
+    const flat = FLAT_EARTH[look.biome];
+    expect(spreadLuminance(ground.decks.earth.pixels)).toBeGreaterThanOrEqual(1.5 * flat.spread);
+    expect(Math.abs(meanLuminance(ground.decks.earth.pixels) - flat.mean)).toBeLessThanOrEqual(
+      0.02,
+    );
   });
 });
