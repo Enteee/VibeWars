@@ -800,12 +800,14 @@ export function deckNatural(material: "earth" | "snow", tones: BiomeTones): Natu
     ? {
         ...NATURAL.dirt,
         label: "packed earth",
-        base: shade(body, 0.08),
-        alt: lighter(body, 0.1),
-        dark: shade(body, 0.4),
-        hi: lighter(body, 0.3),
-        drift: 0.6,
-        stones: { n: 40, size: 2 },
+        base: shade(body, 0.12),
+        alt: lighter(body, 0.14),
+        dark: shade(body, 0.5),
+        hi: lighter(body, 0.35),
+        drift: 1,
+        sheen: 0.6,
+        stones: { n: 110, size: 3 },
+        grains: 0.09,
         scale: 192,
       }
     : {
