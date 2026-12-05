@@ -46,7 +46,7 @@ Knihovna dovedností uvádí všechny dovednosti, které tvoje dvě povolání m
 
 Skupiny atributů začínají sbalené: skupinu otevřeš kliknutím na její název. Hledání nebo filtr otevře každou skupinu, ve které něco najde.
 
-Vedle editoru ti **cvičiště** umožní vyzkoušet lištu na cvičných cílech před zápasem. Jeho záznam ukazuje každou dovednost, kterou použiješ ty nebo bot, adrenalin, který získáš, a dovednost, která neměla žádný účinek, s tím, na co čekala. Některé cíle se pohybují: v **Moving targets** jeden obchází smyčku, jeden před tebou utíká a jeden tě honí. Jeho počítadlo počítá poškození a léčení tvých duchů, přisluhovačů a zvířete jako tvoje.
+Vedle editoru (na úzké obrazovce pod ním) ti **cvičiště** umožní vyzkoušet lištu na cvičných cílech před zápasem. Jeho záznam ukazuje každou dovednost, kterou použiješ ty nebo bot, adrenalin, který získáš, a dovednost, která neměla žádný účinek, s tím, na co čekala. Některé cíle se pohybují: v **Moving targets** jeden obchází smyčku, jeden před tebou utíká a jeden tě honí. Jeho počítadlo počítá poškození a léčení tvých duchů, přisluhovačů a zvířete jako tvoje.
 
 ## Předmětová kouzla
 

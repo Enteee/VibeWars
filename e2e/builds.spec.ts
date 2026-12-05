@@ -2772,6 +2772,55 @@ test("the arena survives the editor collapsing to one column", async ({ page }) 
   await expect(arena).toBeVisible();
 });
 
+test("the Training Ground is left of the editor on a wide screen and at the bottom on a narrow one, never in a drawer (#4737)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await newCharacter(page);
+  const training = page.locator(".editor-layout.has-training > .training");
+  await expect(training.locator("canvas")).toBeVisible();
+  const box = async (selector: string) => {
+    const found = await page.locator(selector).boundingBox();
+    if (found === null) throw new Error(`no box for ${selector}`);
+    return found;
+  };
+
+  // Wide: the left column.
+  await expect
+    .poll(async () => {
+      const [arena, editor] = [await box(".training"), await box(".editor")];
+      return arena.x + arena.width <= editor.x;
+    })
+    .toBe(true);
+
+  // Medium: under the editor and the library, full width.
+  await page.setViewportSize({ width: 1000, height: 900 });
+  await expect
+    .poll(async () => {
+      const [arena, editor, library] = [
+        await box(".training"),
+        await box(".editor"),
+        await box(".skill-library"),
+      ];
+      return arena.y >= editor.y + editor.height && arena.y >= library.y + library.height;
+    })
+    .toBe(true);
+  await training.scrollIntoViewIfNeeded();
+  await expect(training).toBeInViewport();
+
+  // Narrow: last, after the gear.
+  await page.setViewportSize({ width: 380, height: 800 });
+  await expect
+    .poll(async () => {
+      const [arena, gear] = [await box(".training"), await box(".editor-gear")];
+      return arena.y >= gear.y + gear.height;
+    })
+    .toBe(true);
+  await training.scrollIntoViewIfNeeded();
+  await expect(training).toBeInViewport();
+  await expect(training.locator("canvas")).toBeVisible();
+});
+
 /** Slot `slot`'s key, as the editor's bar and its Equip label it (#564). */
 const slotLabel = (slot: number): string => codeLabel(skillKey(slot));
 

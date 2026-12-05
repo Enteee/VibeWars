@@ -112,13 +112,13 @@ profissões**.
 Os grupos de atributo começam recolhidos: clique no nome de um grupo para
 abrir. Uma busca ou um filtro abre todo grupo em que encontrar algo.
 
-Ao lado do editor, o **campo de treino** permite testar sua barra em
-alvos de treino antes de uma partida. O registro mostra cada habilidade
-que você ou um bot usa, a adrenalina que você ganha e uma habilidade que
-não teve efeito, com o que ela esperava. Alguns alvos se mexem: em
-**Moving targets**, um anda em círculos, um foge de você e um persegue
-você. O medidor conta o dano e a cura dos seus espíritos, lacaios e
-mascote como seus.
+Ao lado do editor (abaixo dele em uma tela estreita), o
+**campo de treino** permite testar sua barra em alvos de treino antes de
+uma partida. O registro mostra cada habilidade que você ou um bot usa, a
+adrenalina que você ganha e uma habilidade que não teve efeito, com o
+que ela esperava. Alguns alvos se mexem: em **Moving targets**, um anda
+em círculos, um foge de você e um persegue você. O medidor conta o dano
+e a cura dos seus espíritos, lacaios e mascote como seus.
 
 ## Feitiços de item
 

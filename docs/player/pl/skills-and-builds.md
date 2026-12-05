@@ -101,12 +101,12 @@ Umiejętności innych profesji czekają, zwinięte, pod **Inne profesje**.
 Grupy atrybutów są na początku zwinięte: kliknij nazwę grupy, aby ją otworzyć.
 Wyszukiwanie lub filtr otwiera każdą grupę, w której coś znajdzie.
 
-Obok edytora **poligon** pozwala wypróbować pasek na celach ćwiczebnych przed meczem.
-Jego dziennik pokazuje każdą umiejętność użytą przez ciebie lub bota, zdobytą
-adrenalinę oraz umiejętność, która nie zadziałała, wraz z tym, na co czekała.
-Niektóre cele się ruszają: w **Moving targets** jeden chodzi w kółko, jeden przed
-tobą ucieka, a jeden cię goni. Jego licznik zalicza obrażenia i leczenie twoich
-duchów, sług i zwierzaka jako twoje.
+Obok edytora (na wąskim ekranie pod nim) **poligon** pozwala wypróbować pasek na
+celach ćwiczebnych przed meczem. Jego dziennik pokazuje każdą umiejętność użytą przez
+ciebie lub bota, zdobytą adrenalinę oraz umiejętność, która nie zadziałała, wraz z
+tym, na co czekała. Niektóre cele się ruszają: w **Moving targets** jeden chodzi w
+kółko, jeden przed tobą ucieka, a jeden cię goni. Jego licznik zalicza obrażenia i
+leczenie twoich duchów, sług i zwierzaka jako twoje.
 
 ## Czary przedmiotowe
 

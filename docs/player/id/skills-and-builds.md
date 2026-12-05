@@ -105,11 +105,11 @@ mematikan semuanya. Skill dari profesi lain menunggu, terlipat, di bawah
 Kelompok atribut dimulai dalam keadaan terlipat: klik nama kelompok untuk membukanya.
 Pencarian atau filter membuka setiap kelompok yang di dalamnya ditemukan sesuatu.
 
-Di samping editor, **area latihan** memungkinkanmu mencoba bar-mu pada
-target latihan sebelum laga. Log-nya menampilkan setiap skill yang kamu atau bot
-pakai, adrenalin yang kamu dapat, dan skill yang tidak berefek, beserta apa yang
-ditunggunya. Sebagian target bergerak: di **Moving targets** satu berjalan memutar,
-satu kabur darimu dan satu mengejarmu. Meternya menghitung damage
+Di samping editor (di bawahnya pada layar sempit), **area latihan** memungkinkanmu
+mencoba bar-mu pada target latihan sebelum laga. Log-nya menampilkan setiap skill
+yang kamu atau bot pakai, adrenalin yang kamu dapat, dan skill yang tidak berefek,
+beserta apa yang ditunggunya. Sebagian target bergerak: di **Moving targets** satu
+berjalan memutar, satu kabur darimu dan satu mengejarmu. Meternya menghitung damage
 dan penyembuhan dari roh, minion dan pet-mu sebagai milikmu.
 
 ## Mantra item

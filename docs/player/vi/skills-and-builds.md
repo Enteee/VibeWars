@@ -108,13 +108,13 @@ nằm chờ, thu gọn, dưới **Lớp khác**.
 Các nhóm thuộc tính ban đầu được thu gọn: nhấn vào tên nhóm để mở. Tìm kiếm
 hoặc bộ lọc sẽ mở mọi nhóm mà nó tìm thấy gì đó.
 
-Bên cạnh trình sửa, **Sân tập** cho bạn thử thanh kỹ năng trên các mục tiêu
-luyện tập trước khi vào trận. Nhật ký của nó hiển thị mọi kỹ năng bạn hoặc
-bot dùng, adrenaline bạn nhận được, và kỹ năng không có tác dụng, kèm điều
-nó đang chờ. Một số mục tiêu di chuyển: trong **Moving targets**, một mục tiêu
-đi vòng, một mục tiêu chạy trốn bạn và một mục tiêu đuổi theo bạn. Đồng hồ đo
-của nó tính sát thương và hồi máu của Linh thể, Thuộc hạ và Thú cưng của bạn
-là của bạn.
+Bên cạnh trình sửa (bên dưới trên màn hình hẹp), **Sân tập** cho bạn thử thanh
+kỹ năng trên các mục tiêu luyện tập trước khi vào trận. Nhật ký của nó hiển
+thị mọi kỹ năng bạn hoặc bot dùng, adrenaline bạn nhận được, và kỹ năng không
+có tác dụng, kèm điều nó đang chờ. Một số mục tiêu di chuyển: trong
+**Moving targets**, một mục tiêu đi vòng, một mục tiêu chạy trốn bạn và một
+mục tiêu đuổi theo bạn. Đồng hồ đo của nó tính sát thương và hồi máu của Linh
+thể, Thuộc hạ và Thú cưng của bạn là của bạn.
 
 ## Phép vật phẩm
 

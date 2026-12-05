@@ -106,12 +106,13 @@ le oprești pe toate. Abilitățile altor clase așteaptă, strânse, la **Alte 
 Grupurile de atribute pornesc strânse: dă clic pe numele unui grup ca să-l
 deschizi. O căutare sau un filtru deschide fiecare grup în care găsește ceva.
 
-Lângă editor, **Teren de antrenament** te lasă să-ți încerci bara pe ținte de
-exercițiu înainte de un meci. Jurnalul lui arată fiecare abilitate folosită de
-tine sau de un bot, adrenalina pe care o câștigi și o abilitate care nu a avut
-efect, cu ceea ce aștepta. Unele ținte se mișcă: în **Moving targets** una merge
-în buclă, una fuge de tine și una te urmărește. Contorul lui numără daunele și
-vindecările spiritelor, slujitorilor și animalului tău ca fiind ale tale.
+Lângă editor (sub el, pe un ecran îngust), **Teren de antrenament** te lasă
+să-ți încerci bara pe ținte de exercițiu înainte de un meci. Jurnalul lui arată
+fiecare abilitate folosită de tine sau de un bot, adrenalina pe care o câștigi
+și o abilitate care nu a avut efect, cu ceea ce aștepta. Unele ținte se mișcă:
+în **Moving targets** una merge în buclă, una fuge de tine și una te urmărește.
+Contorul lui numără daunele și vindecările spiritelor, slujitorilor și
+animalului tău ca fiind ale tale.
 
 ## Vrăji de obiect
 

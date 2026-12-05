@@ -111,12 +111,13 @@ Attributgrupperna börjar hopfällda: klicka på en grupps namn för att
 öppna den. En sökning eller ett filter öppnar varje grupp där den hittar
 något.
 
-Bredvid redigeraren låter **träningsplatsen** dig prova din rad på
-träningsmål före en match. Dess logg visar varje förmåga du eller en bot
-använder, adrenalinet du får, och en förmåga som inte hade någon effekt,
-med vad den väntade på. Vissa mål rör sig: i **Moving targets** går ett
-ett varv, ett flyr från dig och ett jagar dig. Dess mätare räknar skadan
-och helandet från dina andar, hantlangare och ditt husdjur som ditt.
+Bredvid redigeraren (under den på en smal skärm) låter
+**träningsplatsen** dig prova din rad på träningsmål före en match. Dess
+logg visar varje förmåga du eller en bot använder, adrenalinet du får,
+och en förmåga som inte hade någon effekt, med vad den väntade på. Vissa
+mål rör sig: i **Moving targets** går ett ett varv, ett flyr från dig
+och ett jagar dig. Dess mätare räknar skadan och helandet från dina
+andar, hantlangare och ditt husdjur som ditt.
 
 ## Föremålsbesvärjelser
 

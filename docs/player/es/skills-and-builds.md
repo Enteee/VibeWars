@@ -109,13 +109,13 @@ en **Otras profesiones**.
 Los grupos de atributos empiezan plegados: haz clic en el nombre de un grupo
 para abrirlo. Una búsqueda o un filtro abre cada grupo en el que encuentra algo.
 
-Junto al editor, el **campo de entrenamiento** te deja probar tu barra con
-objetivos de práctica antes de una partida. Su registro muestra cada habilidad
-que usáis tú o un bot, la adrenalina que ganas y las habilidades que no
-tuvieron efecto, con lo que estaban esperando. Algunos objetivos se mueven: en
-**Moving targets** uno da vueltas, otro huye de ti y otro te persigue. Su
-medidor cuenta como tuyos el daño y la curación de tus espíritus, esbirros y
-mascota.
+Junto al editor (debajo, en una pantalla estrecha), el
+**campo de entrenamiento** te deja probar tu barra con objetivos de práctica
+antes de una partida. Su registro muestra cada habilidad que usáis tú o un
+bot, la adrenalina que ganas y las habilidades que no tuvieron efecto, con lo
+que estaban esperando. Algunos objetivos se mueven: en **Moving targets** uno
+da vueltas, otro huye de ti y otro te persigue. Su medidor cuenta como tuyos
+el daño y la curación de tus espíritus, esbirros y mascota.
 
 ## Hechizos de objeto
 
