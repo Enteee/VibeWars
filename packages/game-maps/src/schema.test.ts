@@ -2618,26 +2618,6 @@ describe("effect zones (ADR-0053, #3024)", () => {
     refuses([strip(), strip()], /zones\.1\.id: zone id strip is used twice/);
   });
 
-  it("refuses a half-turn twin of another kind, so neither side gets the boon (#4678)", () => {
-    const twin = (kind: string) =>
-      strip({
-        id: "twin",
-        kind,
-        area: {
-          kind: "rect",
-          x: layerTest.width - 260,
-          y: layerTest.height - 700,
-          width: 60,
-          height: 100,
-        },
-      });
-    accepts([strip(), twin("scorched")]);
-    refuses(
-      [strip(), twin("spring")],
-      /zones\.0\.kind: zone strip is a scorched, but its half-turn twin twin is a spring/,
-    );
-  });
-
   it("refuses a kind game-core has no rule for, and an area off the map", () => {
     refuses([strip({ kind: "lava" })], /zones\.0\.kind/);
     refuses(

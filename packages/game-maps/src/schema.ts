@@ -333,12 +333,6 @@ const waterSchema = z.object({
 export const MAX_ZONES = 32;
 
 /**
- * How near a zone's middle may lie to the half-turn of another's and still
- * count as its twin (#4678): a twin's corners are rounded on their own.
- */
-const ZONE_TWIN_REACH = 60;
-
-/**
  * The most corners all of a map's harmful zones and teleport entries
  * have together as stored (#4303): a roughened zone has one every 40
  * units or so, and the bots read far fewer (`MAX_HARMFUL_ZONE_POINTS`).
@@ -1269,15 +1263,6 @@ function onMapFrame(map: Pick<MapData, "width" | "height">, { a, b }: Segment): 
     (a.y === b.y && (a.y === 0 || a.y === map.height)) ||
     (a.x === b.x && (a.x === 0 || a.x === map.width))
   );
-}
-
-/** The mean of `points`. */
-function middleOf(points: readonly Vec2Data[]): Vec2Data {
-  const sum = points.reduce((total, { x, y }) => ({ x: total.x + x, y: total.y + y }), {
-    x: 0,
-    y: 0,
-  });
-  return { x: sum.x / points.length, y: sum.y / points.length };
 }
 
 /** Points along a drop-off, `DROP_OFF_SAMPLE` apart, ends included. */
@@ -2278,29 +2263,6 @@ export const mapDataSchema = z
           code: "custom",
           path: ["zones", index, "path"],
           message: `zone ${zone.id} moves outside the map`,
-        });
-      }
-    });
-
-    // A zone's half-turn twin is the same kind (#4678): neither team's side
-    // gets the spring while the other gets the mire.
-    const zones = map.zones ?? [];
-    const middles = zones.map(({ area }) => middleOf(shapeVertices(area)));
-    zones.forEach((zone, index) => {
-      const middle = middles[index];
-      if (middle === undefined) return;
-      const turned = { x: map.width - middle.x, y: map.height - middle.y };
-      const twin = zones.find(
-        (other, at) =>
-          other.layer === zone.layer &&
-          middles[at] !== undefined &&
-          Math.hypot(middles[at].x - turned.x, middles[at].y - turned.y) <= ZONE_TWIN_REACH,
-      );
-      if (twin !== undefined && twin.kind !== zone.kind) {
-        context.addIssue({
-          code: "custom",
-          path: ["zones", index, "kind"],
-          message: `zone ${zone.id} is a ${zone.kind}, but its half-turn twin ${twin.id} is a ${twin.kind}`,
         });
       }
     });
