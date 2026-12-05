@@ -7,7 +7,10 @@ import {
   HEARTBEAT,
   SONG,
   alignTakes,
+  CAPTURE_FPS,
+  FPS,
   captionBox,
+  cutVideoFilter,
   checkTake,
   cutSeconds,
   decodedSeconds,
@@ -340,5 +343,37 @@ describe("musicParts (#4699)", () => {
 
   it("refuses a level with no take", () => {
     expect(() => musicParts(switches, { 0: { origin: 0 } }, cut)).toThrow(/level 1/);
+  });
+});
+
+describe("slow motion is interpolated (#4743)", () => {
+  it("interpolates a slowed cut and blends a normal one", () => {
+    const slow = cutVideoFilter({ scene: "montage", from: 0, to: 1, speed: 0.5 }, 1920, 1080);
+    const normal = cutVideoFilter({ scene: "montage", from: 0, to: 1, speed: 1 }, 1920, 1080);
+    expect(slow).toContain("minterpolate=fps=30");
+    expect(slow).not.toContain("framerate=");
+    expect(normal).toContain("framerate=fps=30");
+    expect(normal).not.toContain("minterpolate");
+  });
+
+  it("keeps zoom, scale, re-time and fade in front of the rate", () => {
+    expect(
+      cutVideoFilter({ scene: "x", from: 0, to: 1, speed: 1, zoom: 2, fadeIn: 0.5 }, 1920, 1080),
+    ).toBe("crop=iw/2:ih/2,scale=1920:1080,setpts=1*PTS,framerate=fps=30,fade=t=in:d=0.5");
+  });
+
+  it("interpolates exactly the slowed cuts of the fight", () => {
+    const plan = fightPlan([hit(13.5, 380), event(19, "interrupted")], 10, 40);
+    const cuts = plan === undefined ? [] : [plan.rush, plan.legacy, ...plan.fight, plan.friends];
+    expect(cuts.length).toBeGreaterThan(0);
+    for (const cut of cuts) {
+      const filter = cutVideoFilter(cut, 1920, 1080);
+      expect(filter.includes("minterpolate")).toBe(cut.speed < 1);
+      // Fewer captured images a second than frames: the case it exists for.
+      if (cut.speed < 1) {
+        expect(CAPTURE_FPS * cut.speed).toBeLessThan(FPS);
+      }
+    }
+    expect(cuts.some((cut) => cut.speed < 1)).toBe(true);
   });
 });
