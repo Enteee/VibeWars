@@ -130,7 +130,7 @@ copy of any GW1 level, and it is render-only: play stays symmetric.
 | Underworld | `#1f2428` | `#38424a`   | `#4fd1b5` | `#2a3a44`, 0.25 to 0.4      | none, or weak moonlike  | `#3d5560` banks | none or rain  |
 | Heavenly   | `#e8dfc8` | `#b9ad92`   | `#ffcc4d` | `#fff1cc`, 0.7 to 0.9       | strong, high, `#fff4d6` | thin gold haze  | motes, shafts |
 
-The act's ground and wall / rock override the biome's; every other material of the map, its decks, stairs, paving, dressing and breakable walls, is tinted from them (#3618). A stone deck takes the act's own deck stone instead (#4799); its stair treads stay in the act's stone, so a stair stands out from the deck: volcanic and underworld their rock 30 % toward white, lighter than their floor; heavenly its rock 5 % darker, `#b0a58a`. Heavenly's floor is lighter than any baked stone top, so its decks tell apart by being darker, and the lip carries the height.
+The act's ground and wall / rock override the biome's; every other material of the map, its decks, stairs, paving, dressing and breakable walls, is tinted from them (#3618). A stone deck takes the act's own deck stone instead (#4799): volcanic and underworld their rock 30 % toward white, lighter than their floor; heavenly its rock 5 % darker, `#b0a58a`, a pale stone that in game reads lighter than what it stands on (the Hall of Heroes' dais on its terrace), the lip carrying the height. Its stair treads stay in the act's stone, so a stair stands out from the deck.
 
 - **Volcanic.** Basalt crust lit from below. Lava is the warm rim light; embers
   rise over the view as small, slow, flickering points, never larger than a
