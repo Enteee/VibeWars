@@ -124,10 +124,11 @@ async function castOut(page, stepper, slot, castSeconds) {
  * @param {(skillId: string) => boolean} damages  whether a skill damages its target on every use
  * @param {(skillId: string) => number} castSeconds  a skill's activation
  * @param {boolean} approach
+ * @param {string} [targetKey]  the key that takes the foe: Tab cycles to the next one each time, KeyC always the closest
  * @returns {Promise<string>}  what it did, for the try's log
  */
-export async function castOne(page, stepper, damages, castSeconds, approach) {
-  await page.keyboard.press("Tab");
+export async function castOne(page, stepper, damages, castSeconds, approach, targetKey = "Tab") {
+  await page.keyboard.press(targetKey);
   // A frame, so the HUD measures the range to the foe just taken.
   await stepper.steps(1);
   const hud = await readHud(page);
@@ -336,7 +337,7 @@ export async function actInFight(page, stepper, healRule, damages, castSeconds) 
       return healed;
     }
   }
-  const cast = await castOne(page, stepper, damages, castSeconds, true);
+  const cast = await castOne(page, stepper, damages, castSeconds, true, "KeyC");
   if (cast.startsWith("cast ")) {
     return cast;
   }
