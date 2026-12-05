@@ -11109,7 +11109,12 @@ export class MatchSimulation {
     }
   }
 
-  /** Put `record` beside `target`, facing it, as `#recordSteps` describes. */
+  /**
+   * Put `record` beside `target`, facing it, as `#recordSteps` describes,
+   * on the target's layer (#4736): a step from the ground to a body on a
+   * deck lands on the deck. The spot beside must be clear of the target
+   * and on the target's floor there, else it lands on the target.
+   */
   #stepBeside(record: ParticipantRecord, target: ParticipantRecord): void {
     const radius = this.#ruleset.collision.playerRadius;
     const away =
@@ -11117,9 +11122,12 @@ export class MatchSimulation {
         ? normalize(sub(record.position, target.position))
         : vec2(-Math.cos(target.facing), -Math.sin(target.facing));
     const beside = add(target.position, scale(away, 2 * radius));
+    record.layer = target.layer;
+    record.walkLayer = undefined;
     this.#placeAt(
       record,
-      hasLineOfSight(target.position, beside, this.#blockersOn(record.layer))
+      hasLineOfSight(target.position, beside, this.#blockersOn(target.layer)) &&
+        this.#isOnLayer(beside, target.layer)
         ? beside
         : target.position,
     );
@@ -11130,11 +11138,16 @@ export class MatchSimulation {
    * Swap (#1930): `record` and `other` trade places exactly, each facing
    * the other after. The one moved first stands on the other's old spot
    * only for the push-outs of the second, which see the two as far apart
-   * as they were.
+   * as they were. Each takes the other's layer too (#4736).
    */
   #swap(record: ParticipantRecord, other: ParticipantRecord): void {
     const from = record.position;
     const to = other.position;
+    const fromLayer = record.layer;
+    record.layer = other.layer;
+    record.walkLayer = undefined;
+    other.layer = fromLayer;
+    other.walkLayer = undefined;
     other.position = from;
     this.#refreshFloors(other);
     this.#placeAt(record, to);
@@ -11247,8 +11260,8 @@ export class MatchSimulation {
 
   /**
    * A returning status ended (#1826): its source, alive, Shadow Steps back
-   * to where it put it up, ashes dropped first, facing kept, and the step
-   * logged as that status's skill.
+   * to where it put it up, on that layer (#4736), ashes dropped first,
+   * facing kept, and the step logged as that status's skill.
    */
   #returnSource(change: StatusChange): void {
     if (change.kind !== "ended" || change.returnPoint === null) {
@@ -11260,7 +11273,9 @@ export class MatchSimulation {
       return;
     }
     this.#dropAshes(source);
-    this.#placeAt(source, change.returnPoint);
+    source.layer = change.returnPoint.layer;
+    source.walkLayer = undefined;
+    this.#placeAt(source, change.returnPoint.position);
     this.#log.push({
       tick: this.#tick,
       atSeconds: this.#elapsedSeconds,

@@ -1524,6 +1524,42 @@ describe("Ember Pits playthrough (#4670)", () => {
   });
 });
 
+describe("Hall of Heroes (all three: capture, king, relic) playthrough (#4674)", () => {
+  const halls = ["hall-of-heroes-capture", "hall-of-heroes-king", "hall-of-heroes-relic"].map(
+    (id) => loadMap(id),
+  );
+
+  it.each(halls.map((map) => [map.id, map] as const))(
+    "lets every team in %s walk to every lever, doors open or shut, and through every crypt with them open",
+    (_, map) => {
+      const shut = { ...map, walls: [...map.walls, ...map.gates.map(({ wall }) => wall)] };
+      const open = layeredFinder(map, RADIUS);
+      const spawns = [0, 1, 2].map((team) => {
+        const spawn = map.spawnPoints.find((point) => point.team === team);
+        if (spawn === undefined) throw new Error(`no spawn for team ${String(team)}`);
+        return spawn;
+      });
+      const levers = (map.switches ?? []).map(({ position, layer }) => ({ to: position, layer }));
+      const crypts = map.tunnels.map(({ footprint }) => ({
+        to: { x: footprint.x + footprint.width / 2, y: footprint.y + footprint.height / 2 },
+        layer: 0,
+      }));
+      expect(levers).toHaveLength(3);
+      for (const [finder, places] of [
+        [open, [...levers, ...crypts]],
+        [layeredFinder(shut, RADIUS), levers],
+      ] as const) {
+        for (const { to, layer } of places) {
+          for (const spawn of spawns) {
+            const route = finder.find(spawn.position, spawn.layer, to, layer);
+            expect(route?.at(-1), `team ${String(spawn.team)}`).toMatchObject({ ...to, layer });
+          }
+        }
+      }
+    },
+  );
+});
+
 describe("Ashen Courtyard playthrough (#4677)", () => {
   const courtyard = loadMap("ashen-courtyard");
 
@@ -1559,6 +1595,33 @@ describe("Ashen Courtyard playthrough (#4677)", () => {
     for (const stump of stumps) {
       const near = rubble.filter(({ at }) => Math.hypot(at.x - stump.x, at.y - stump.y) <= 260);
       expect(near.length, `${String(stump.x)},${String(stump.y)}`).toBeGreaterThanOrEqual(3);
+    }
+  });
+});
+
+describe("Canyon playthrough (#4675)", () => {
+  const canyon = loadMap("arena-canyon");
+  const rim = canyon.decks.find((deck) => deck.id === "south-rim");
+
+  it("leaves the seep alcove and the canyon floor's props open to the sky: not under the south rim, not lit as indoors", () => {
+    if (!rim) throw new Error("no south-rim deck");
+    const indoor = canyon.lighting?.indoor.filter((shape) => shape.layer === 1);
+    if (!indoor) throw new Error("no lighting");
+    const seep = canyon.water?.find((water) => water.id === "seep");
+    const mire = canyon.zones?.find((zone) => zone.id === "river-mire");
+    if (!seep || !mire) throw new Error("no seep or river-mire");
+    const below = [
+      ...shapeVertices(seep.area),
+      ...shapeVertices(mire.area),
+      ...canyon.decor.filter((prop) => prop.layer === 1).map((prop) => prop.at),
+    ];
+    const cliff = canyon.walls.filter((wall) => wall.layer === 1);
+    for (const point of below.filter((at) => !cliff.some((wall) => pointInShape(at, wall)))) {
+      expect(pointInShape(point, rim.footprint), `${String(point.x)},${String(point.y)}`).toBe(
+        false,
+      );
+      const dark = indoor.filter(({ footprint }) => pointInShape(point, footprint));
+      expect(dark, `${String(point.x)},${String(point.y)}`).toEqual([]);
     }
   });
 });

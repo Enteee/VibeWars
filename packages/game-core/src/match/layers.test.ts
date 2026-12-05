@@ -236,16 +236,16 @@ describe("a body's layer (ADR-0051)", () => {
     expect(get(sim, "a").position.y).toBeCloseTo(500, 5);
   });
 
-  it("steps beside a target on another layer on the stepper's own", () => {
+  it("steps beside a target on another layer on the target's (#4736)", () => {
     const sim = arena([spec("a", 0, vec2(600, 440), 1, [WIRE]), spec("foe", 1, vec2(600, 640), 0)]);
     sim.setTarget("a", "foe");
     expect(sim.requestSkill("a", 0)?.check.ok).toBe(true);
     run(sim, 2);
     get(sim, "foe").position = vec2(600, 760);
     run(sim, 1);
-    expect(get(sim, "a").layer).toBe(1);
-    expect(get(sim, "a").position.y).toBeLessThanOrEqual(500);
-    expect(get(sim, "a").position.y).toBeCloseTo(500, 5);
+    expect(get(sim, "a").layer).toBe(0);
+    expect(get(sim, "a").position.x).toBeCloseTo(600, 5);
+    expect(get(sim, "a").position.y).toBeCloseTo(760 - 2 * RULESET.collision.playerRadius, 5);
   });
 
   it("respawns on its spawn's layer", () => {
