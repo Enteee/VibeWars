@@ -113,8 +113,11 @@ export function needsInterpolation(speed) {
  */
 export function cutVideoFilter(cut, width, height) {
   const zoom = cut.zoom === undefined ? "" : `crop=iw/${String(cut.zoom)}:ih/${String(cut.zoom)},`;
+  // minterpolate ends at the last input frame, one capture image short of the
+  // cut: hold that frame for the slowed length of one image, and cut to the
+  // exact length so the captions and the music stay on their frames.
   const rate = needsInterpolation(cut.speed)
-    ? `minterpolate=fps=${String(FPS)}:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1`
+    ? `tpad=stop_mode=clone:stop_duration=${String(1 / CAPTURE_FPS / cut.speed)},minterpolate=fps=${String(FPS)}:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1,trim=duration=${String(cutSeconds(cut))}`
     : `framerate=fps=${String(FPS)}`;
   const fade = cut.fadeIn === undefined ? "" : `,fade=t=in:d=${String(cut.fadeIn)}`;
   return `${zoom}scale=${String(width)}:${String(height)},setpts=${String(1 / cut.speed)}*PTS,${rate}${fade}`;

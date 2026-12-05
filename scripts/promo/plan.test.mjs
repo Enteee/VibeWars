@@ -352,6 +352,9 @@ describe("slow motion is interpolated (#4743)", () => {
     const normal = cutVideoFilter({ scene: "montage", from: 0, to: 1, speed: 1 }, 1920, 1080);
     expect(slow).toContain("minterpolate=fps=30");
     expect(slow).not.toContain("framerate=");
+    // Padded before and cut after, so the slowed cut is exactly its 2 s on the timeline.
+    expect(slow).toContain("tpad=stop_mode=clone:stop_duration=0.1,minterpolate");
+    expect(slow).toMatch(/,trim=duration=2$/);
     expect(normal).toContain("framerate=fps=30");
     expect(normal).not.toContain("minterpolate");
   });
