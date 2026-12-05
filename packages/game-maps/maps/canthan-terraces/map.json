@@ -3161,6 +3161,414 @@
       "rotation": 0,
       "scale": 0.91,
       "variant": 1
+    },
+    {
+      "id": "reed-1",
+      "kind": "reed",
+      "at": {
+        "x": 600,
+        "y": 1000
+      },
+      "layer": 2,
+      "rotation": 143,
+      "scale": 1.01,
+      "variant": 0
+    },
+    {
+      "id": "reed-2",
+      "kind": "reed",
+      "at": {
+        "x": 950,
+        "y": 860
+      },
+      "layer": 2,
+      "rotation": 94,
+      "scale": 1.07,
+      "variant": 0
+    },
+    {
+      "id": "reed-3",
+      "kind": "reed",
+      "at": {
+        "x": 580,
+        "y": 800
+      },
+      "layer": 2,
+      "rotation": 331,
+      "scale": 0.87,
+      "variant": 3
+    },
+    {
+      "id": "fern-3",
+      "kind": "fern",
+      "at": {
+        "x": 300,
+        "y": 800
+      },
+      "layer": 2,
+      "rotation": 258,
+      "scale": 0.98,
+      "variant": 2
+    },
+    {
+      "id": "rock-3",
+      "kind": "rock",
+      "at": {
+        "x": 220,
+        "y": 1050
+      },
+      "layer": 2,
+      "rotation": 286,
+      "scale": 0.97,
+      "variant": 0
+    },
+    {
+      "id": "rock-4",
+      "kind": "rock",
+      "at": {
+        "x": 420,
+        "y": 700
+      },
+      "layer": 2,
+      "rotation": 335,
+      "scale": 1.02,
+      "variant": 0
+    },
+    {
+      "id": "moss-patch-2",
+      "kind": "moss-patch",
+      "at": {
+        "x": 700,
+        "y": 700
+      },
+      "layer": 2,
+      "rotation": 59,
+      "scale": 0.98,
+      "variant": 0
+    },
+    {
+      "id": "cairn-2",
+      "kind": "cairn",
+      "at": {
+        "x": 1150,
+        "y": 800
+      },
+      "layer": 2,
+      "rotation": 121,
+      "scale": 1.14,
+      "variant": 1
+    },
+    {
+      "id": "roots-4",
+      "kind": "roots",
+      "at": {
+        "x": 1180,
+        "y": 620
+      },
+      "layer": 2,
+      "rotation": 317,
+      "scale": 1.2,
+      "variant": 1
+    },
+    {
+      "id": "rock-5",
+      "kind": "rock",
+      "at": {
+        "x": 1100,
+        "y": 280
+      },
+      "layer": 2,
+      "rotation": 273,
+      "scale": 1.01,
+      "variant": 0
+    },
+    {
+      "id": "moss-patch-3",
+      "kind": "moss-patch",
+      "at": {
+        "x": 350,
+        "y": 1200
+      },
+      "layer": 2,
+      "rotation": 237,
+      "scale": 1.19,
+      "variant": 2
+    },
+    {
+      "id": "puddle-2",
+      "kind": "puddle",
+      "at": {
+        "x": 900,
+        "y": 1250
+      },
+      "layer": 2,
+      "rotation": 241,
+      "scale": 1,
+      "variant": 0
+    },
+    {
+      "id": "roots-5",
+      "kind": "roots",
+      "at": {
+        "x": 560,
+        "y": 1130
+      },
+      "layer": 2,
+      "rotation": 197,
+      "scale": 0.82,
+      "variant": 1
+    },
+    {
+      "id": "reed-4",
+      "kind": "reed",
+      "at": {
+        "x": 1960,
+        "y": 1020
+      },
+      "layer": 2,
+      "rotation": 217,
+      "scale": 0.98,
+      "variant": 3
+    },
+    {
+      "id": "reed-5",
+      "kind": "reed",
+      "at": {
+        "x": 1610,
+        "y": 860
+      },
+      "layer": 2,
+      "rotation": 196,
+      "scale": 0.99,
+      "variant": 1
+    },
+    {
+      "id": "reed-6",
+      "kind": "reed",
+      "at": {
+        "x": 1980,
+        "y": 820
+      },
+      "layer": 2,
+      "rotation": 253,
+      "scale": 0.94,
+      "variant": 1
+    },
+    {
+      "id": "fern-4",
+      "kind": "fern",
+      "at": {
+        "x": 2260,
+        "y": 800
+      },
+      "layer": 2,
+      "rotation": 358,
+      "scale": 0.97,
+      "variant": 1
+    },
+    {
+      "id": "rock-6",
+      "kind": "rock",
+      "at": {
+        "x": 2280,
+        "y": 1050
+      },
+      "layer": 2,
+      "rotation": 37,
+      "scale": 0.95,
+      "variant": 1
+    },
+    {
+      "id": "rock-7",
+      "kind": "rock",
+      "at": {
+        "x": 2140,
+        "y": 740
+      },
+      "layer": 2,
+      "rotation": 147,
+      "scale": 1.08,
+      "variant": 3
+    },
+    {
+      "id": "moss-patch-4",
+      "kind": "moss-patch",
+      "at": {
+        "x": 1880,
+        "y": 760
+      },
+      "layer": 2,
+      "rotation": 75,
+      "scale": 1.1,
+      "variant": 2
+    },
+    {
+      "id": "cairn-3",
+      "kind": "cairn",
+      "at": {
+        "x": 1410,
+        "y": 800
+      },
+      "layer": 2,
+      "rotation": 292,
+      "scale": 1.2,
+      "variant": 1
+    },
+    {
+      "id": "roots-6",
+      "kind": "roots",
+      "at": {
+        "x": 1400,
+        "y": 620
+      },
+      "layer": 2,
+      "rotation": 60,
+      "scale": 1.06,
+      "variant": 2
+    },
+    {
+      "id": "rock-8",
+      "kind": "rock",
+      "at": {
+        "x": 1460,
+        "y": 280
+      },
+      "layer": 2,
+      "rotation": 99,
+      "scale": 0.9,
+      "variant": 0
+    },
+    {
+      "id": "moss-patch-5",
+      "kind": "moss-patch",
+      "at": {
+        "x": 2150,
+        "y": 1170
+      },
+      "layer": 2,
+      "rotation": 40,
+      "scale": 0.92,
+      "variant": 1
+    },
+    {
+      "id": "puddle-3",
+      "kind": "puddle",
+      "at": {
+        "x": 1600,
+        "y": 1230
+      },
+      "layer": 2,
+      "rotation": 221,
+      "scale": 1.07,
+      "variant": 3
+    },
+    {
+      "id": "roots-7",
+      "kind": "roots",
+      "at": {
+        "x": 2000,
+        "y": 1130
+      },
+      "layer": 2,
+      "rotation": 282,
+      "scale": 0.99,
+      "variant": 0
+    },
+    {
+      "id": "reed-7",
+      "kind": "reed",
+      "at": {
+        "x": 470,
+        "y": 420
+      },
+      "layer": 3,
+      "rotation": 319,
+      "scale": 0.96,
+      "variant": 3
+    },
+    {
+      "id": "fern-5",
+      "kind": "fern",
+      "at": {
+        "x": 900,
+        "y": 300
+      },
+      "layer": 3,
+      "rotation": 159,
+      "scale": 1,
+      "variant": 0
+    },
+    {
+      "id": "rock-9",
+      "kind": "rock",
+      "at": {
+        "x": 420,
+        "y": 520
+      },
+      "layer": 3,
+      "rotation": 174,
+      "scale": 0.9,
+      "variant": 1
+    },
+    {
+      "id": "moss-patch-6",
+      "kind": "moss-patch",
+      "at": {
+        "x": 720,
+        "y": 300
+      },
+      "layer": 3,
+      "rotation": 352,
+      "scale": 0.86,
+      "variant": 3
+    },
+    {
+      "id": "reed-8",
+      "kind": "reed",
+      "at": {
+        "x": 2020,
+        "y": 570
+      },
+      "layer": 3,
+      "rotation": 344,
+      "scale": 1.11,
+      "variant": 3
+    },
+    {
+      "id": "fern-6",
+      "kind": "fern",
+      "at": {
+        "x": 1750,
+        "y": 300
+      },
+      "layer": 3,
+      "rotation": 27,
+      "scale": 0.96,
+      "variant": 3
+    },
+    {
+      "id": "rock-10",
+      "kind": "rock",
+      "at": {
+        "x": 1760,
+        "y": 600
+      },
+      "layer": 3,
+      "rotation": 203,
+      "scale": 1.05,
+      "variant": 2
+    },
+    {
+      "id": "moss-patch-7",
+      "kind": "moss-patch",
+      "at": {
+        "x": 2230,
+        "y": 600
+      },
+      "layer": 3,
+      "rotation": 100,
+      "scale": 0.88,
+      "variant": 0
     }
   ],
   "gates": [
