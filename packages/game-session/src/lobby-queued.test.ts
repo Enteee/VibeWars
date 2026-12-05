@@ -1194,7 +1194,7 @@ describe("Stay together, on a queued lobby's host (#882, #1078)", () => {
     await settle();
   };
 
-  it("proposes the party once every winner sends a key, forms it once each consents, and tells only them", async () => {
+  it("proposes the party once the window runs out with every winner's key in, forms it once each consents, and tells only them", async () => {
     const { queued, ally, answers, parties } = await afterMatch();
     // What the shell extends its own deadline on (PR 1092).
     let signed = 0;
@@ -1205,6 +1205,11 @@ describe("Stay together, on a queued lobby's host (#882, #1078)", () => {
     await settle();
     expect(answers.get("host")).toEqual([]);
     ally.stayTogether(KEY_A);
+    await settle();
+    // Every key in, but a winner may still leave the team until the window runs out (#4752).
+    expect(signed).toBe(0);
+    expect(answers.get("host")).toEqual([]);
+    await queued.step(STAY_TOGETHER_SECONDS);
     await answered(answers);
     expect(signed).toBe(1);
     expect(answers.get("host")).toEqual([PARTY]);
@@ -1229,17 +1234,27 @@ describe("Stay together, on a queued lobby's host (#882, #1078)", () => {
         channel,
       ).toEqual([ally.selfSessionId]);
     }
-    // Done once the remote winner has its answer and has gone.
-    expect(queued.done()).toBe(0);
+    // Done with the window, once the party has its answer.
+    expect(queued.done()).toBe(1);
+  });
+
+  it("splits when a winner leaves the team after every key is in (#4752)", async () => {
+    const { queued, ally, answers } = await afterMatch();
+    queued.host.stayTogether(KEY_H);
+    ally.stayTogether(KEY_A);
+    await settle();
     await ally.disconnect();
     await settle();
-    expect(queued.done()).toBe(1);
+    expect(answers.get("host")).toEqual([null]);
+    expect(queued.sent.filter((message) => message.channel === "party-proposal")).toEqual([]);
   });
 
   it("end to end: both stay, the party meets two fresh solos, and each member seats on its own key", async () => {
     const { queued, ally, answers, parties } = await afterMatch();
     queued.host.stayTogether(KEY_H);
     ally.stayTogether(KEY_A);
+    await settle();
+    await queued.step(STAY_TOGETHER_SECONDS);
     await answered(answers);
     const [formed] = parties;
     if (formed === undefined || formed === null) {
@@ -1345,6 +1360,8 @@ describe("Stay together, on a queued lobby's host (#882, #1078)", () => {
     const raw = rawPeer(queued.network);
     raw.transport.send("stay-together", { memberKey: "nope" }, "host");
     ally.stayTogether(KEY_A);
+    await settle();
+    await queued.step(STAY_TOGETHER_SECONDS);
     await answered(answers);
     expect(answers.get("host")).toEqual([PARTY]);
   });
@@ -1356,6 +1373,7 @@ describe("Stay together, on a queued lobby's host (#882, #1078)", () => {
     // By hand, so the ally's connection holds no key to consent with.
     allyRoom.send("stay-together", { memberKey: KEY_A.ticketId }, "host");
     await settle();
+    await queued.step(STAY_TOGETHER_SECONDS);
     // The ally's consent to another set (the PR 1092 attack), then one by another key.
     const elsewhere = [KEY_A.ticketId, "f".repeat(64)];
     for (const consent of [await consentOf(KEY_A, elsewhere), await consentOf(KEY_H)]) {
@@ -1384,6 +1402,8 @@ describe("Stay together, on a queued lobby's host (#882, #1078)", () => {
     queued.host.stayTogether(KEY_H);
     // By hand, so the ally's connection holds no key to consent with.
     allyRoom.send("stay-together", { memberKey: KEY_A.ticketId }, "host");
+    await settle();
+    await queued.step(STAY_TOGETHER_SECONDS);
     // The host's own consent is in: the ally's is all that is missing.
     await until(() => verifications > before);
     await settle();
@@ -1411,6 +1431,8 @@ describe("Stay together, on a queued lobby's host (#882, #1078)", () => {
       const before = verifications;
       queued.host.stayTogether(KEY_H);
       ally.stayTogether(KEY_A);
+      await settle();
+      await queued.step(STAY_TOGETHER_SECONDS);
       await until(() => verifications > before);
       await queued.step(PARTY_CONSENT_MS / 1000);
       expect(allySent.filter((message) => message.channel === "party-consent")).toEqual([]);

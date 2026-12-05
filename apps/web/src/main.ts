@@ -826,7 +826,7 @@ async function main(): Promise<void> {
     | {
         readonly lobby: LobbyConnection;
         readonly hosted: HostedLobby | undefined;
-        /** By `Date.now`. */
+        /** When the host forms the party, its window out, by `Date.now`. */
         readonly endsAt: number;
         /**
          * When to give up on the host's answer, by `Date.now`: the host's
@@ -2407,11 +2407,15 @@ async function main(): Promise<void> {
     }, 250);
     const pressed = openPartyBoard();
     through.stayTogether(pressed.key);
+    // The host forms the party when its window runs out, not before, so that
+    // Leave team still splits it (#4752): from here, after the result's
+    // seconds, that is its own seconds and the grace.
+    const endsAt = Date.now() + (STAY_TOGETHER_SECONDS + STAY_TOGETHER_GRACE_SECONDS) * 1000;
     stay = {
       lobby: through,
       hosted,
-      endsAt: Date.now() + STAY_TOGETHER_SECONDS * 1000,
-      answerBy: Date.now() + (STAY_TOGETHER_SECONDS + STAY_TOGETHER_GRACE_SECONDS) * 1000,
+      endsAt,
+      answerBy: endsAt + STAY_TOGETHER_GRACE_SECONDS * 1000,
       timer,
       pressed,
     };
