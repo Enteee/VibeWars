@@ -20,6 +20,11 @@ import {
   loopbackHint,
   matchFailureNotice,
   secureRandom,
+  stayTogetherEndsAt,
+  QUEUED_RESULT_SECONDS,
+  STAY_TOGETHER_GRACE_SECONDS,
+  STAY_TOGETHER_SECONDS,
+  STAY_TOGETHER_WINDOW_SECONDS,
   watchHostMove,
   type FollowSteps,
 } from "./session.js";
@@ -291,5 +296,20 @@ describe("a Team Lobby's RNG (#2213)", () => {
     for (const seed of ["", "1.5", "-3", "eleven"]) {
       expect(() => lobbyRandom(seed)).toThrow(/decimal integer/);
     }
+  });
+});
+
+describe("a winning team's countdown to its next match (#4781)", () => {
+  const matchOverAt = 1_000_000;
+
+  it("reaches 0 as the host's window, from its lobby back from the match, runs out", () => {
+    expect(stayTogetherEndsAt(matchOverAt) - matchOverAt).toBe(STAY_TOGETHER_WINDOW_SECONDS * 1000);
+  });
+
+  it("reads its own seconds and the vote's grace once the ended view is up", () => {
+    const shownAt = matchOverAt + QUEUED_RESULT_SECONDS * 1000;
+    expect((stayTogetherEndsAt(matchOverAt) - shownAt) / 1000).toBe(
+      STAY_TOGETHER_SECONDS + STAY_TOGETHER_GRACE_SECONDS,
+    );
   });
 });

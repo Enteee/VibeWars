@@ -617,17 +617,30 @@ export const QUEUED_COUNTDOWN_SECONDS = 5;
 export const QUEUED_RESULT_SECONDS = 4;
 /** How long a team match's result stays, counting down to its next match or the menu (#1997). */
 export const TEAM_RESULT_SECONDS = 20;
-/** How long the ended view counts down a winning team staying together (#882, #4752). */
+/**
+ * How long a winning team's ended view, once up, counts down to its next
+ * match together (#882, #4752): it comes up `QUEUED_RESULT_SECONDS` after
+ * the result.
+ */
 export const STAY_TOGETHER_SECONDS = 15;
-/** How long the ended view counts down a win with no whole team to queueing again alone (#4752). */
+/** How long the ended view, from when it is up, counts down a win with no whole team to queueing again alone (#4752). */
 export const AUTO_REQUEUE_SECONDS = 10;
 /**
- * The host's window for Stay together runs from the result: the HUD's
- * seconds, the offer's, and this much for the last vote to arrive.
+ * The host's window for Stay together runs from the moment its lobby is
+ * back from the match, which is the result: the HUD's seconds, the ended
+ * view's, and this much for the last vote to arrive.
  */
 export const STAY_TOGETHER_GRACE_SECONDS = 2;
 export const STAY_TOGETHER_WINDOW_SECONDS =
   QUEUED_RESULT_SECONDS + STAY_TOGETHER_SECONDS + STAY_TOGETHER_GRACE_SECONDS;
+/**
+ * When a winning team's countdown reaches 0, by `Date.now`, its lobby
+ * back from the match at `matchOverAt` (#4781): when the host's window
+ * runs out and it forms the party, so the team queues on the 0.
+ */
+export function stayTogetherEndsAt(matchOverAt: number): number {
+  return matchOverAt + STAY_TOGETHER_WINDOW_SECONDS * 1000;
+}
 /**
  * From signing the host's party proposal (#1078), how long a member waits
  * for its answer: the host's consent window, and the same grace.

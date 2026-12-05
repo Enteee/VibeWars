@@ -47,7 +47,7 @@ import {
   QUEUED_RESULT_SECONDS,
   STAY_TOGETHER_GRACE_SECONDS,
   AUTO_REQUEUE_SECONDS,
-  STAY_TOGETHER_SECONDS,
+  stayTogetherEndsAt,
   TEAM_RESULT_SECONDS,
   watchHostMove,
   type HostMove,
@@ -826,8 +826,11 @@ async function main(): Promise<void> {
     | {
         readonly lobby: LobbyConnection;
         readonly hosted: HostedLobby | undefined;
-        /** When the host forms the party, its window out, by `Date.now`. */
-        readonly endsAt: number;
+        /**
+         * When the host forms the party, its window out, by `Date.now`; now,
+         * once its proposal is here, as the team is about to queue (#4781).
+         */
+        endsAt: number;
         /**
          * When to give up on the host's answer, by `Date.now`: the host's
          * vote window, or later once this player signed a proposal (#1078).
@@ -837,6 +840,11 @@ async function main(): Promise<void> {
         readonly pressed: ReturnType<typeof openPartyBoard>;
       }
     | undefined;
+  /**
+   * When this tab's lobby last came back from a match, by `Date.now`: the
+   * moment its host opened the winners' vote, give or take the trip (#4781).
+   */
+  let matchOverAt: { readonly lobby: LobbyConnection; readonly at: number } | undefined;
   /** A win with no whole team to stay with (#4752), counting down to queueing again alone. */
   let requeueAlone: { readonly endsAt: number; readonly timer: number } | undefined;
 
@@ -2408,9 +2416,12 @@ async function main(): Promise<void> {
     const pressed = openPartyBoard();
     through.stayTogether(pressed.key);
     // The host forms the party when its window runs out, not before, so that
-    // Leave team still splits it (#4752): from here, after the result's
-    // seconds, that is its own seconds and the grace.
-    const endsAt = Date.now() + (STAY_TOGETHER_SECONDS + STAY_TOGETHER_GRACE_SECONDS) * 1000;
+    // Leave team still splits it (#4752). Its window runs from the moment the
+    // lobby came back from the match, which this tab saw a trip later (#4781);
+    // unseen, from the result, the ended view's seconds ago.
+    const endsAt = stayTogetherEndsAt(
+      matchOverAt?.lobby === through ? matchOverAt.at : Date.now() - QUEUED_RESULT_SECONDS * 1000,
+    );
     stay = {
       lobby: through,
       hosted,
@@ -2422,6 +2433,7 @@ async function main(): Promise<void> {
     const offered = stay;
     through.onPartyProposal(() => {
       if (stay === offered) {
+        offered.endsAt = Math.min(offered.endsAt, Date.now());
         offered.answerBy = Math.max(offered.answerBy, Date.now() + PARTY_ANSWER_MS);
       }
     });
@@ -3164,9 +3176,15 @@ async function main(): Promise<void> {
         publishRelayStatus();
       }
     });
+    let joinedInMatch = false;
     // A lobby this tab has left says nothing more to it; a party lobby
     // out of sight while its match is up still queues (#1766).
     joined.onChange(() => {
+      const inMatch = joined.getSnapshot().phase === "in-match";
+      if (joinedInMatch && !inMatch) {
+        matchOverAt = { lobby: joined, at: Date.now() };
+      }
+      joinedInMatch = inMatch;
       if (lobby === joined) {
         syncShares();
         publishRelayStatus();
