@@ -21,6 +21,7 @@ import {
   weaponReachable,
   wieldsFor,
   type BuildEquipment,
+  type OffhandKind,
   type ProfessionId,
   type Skill,
   type PrimaryAttributeEffect,
@@ -1609,6 +1610,16 @@ interface GearSlotState {
   readonly onClear?: (() => void) | undefined;
 }
 
+/** An off-hand slot's line, one key per kind so each language words it whole (#4764). */
+export function offhandDetail(kind: OffhandKind, bonus: number): string {
+  switch (kind) {
+    case "armor":
+      return t("buildEditor.offhandArmor", { bonus });
+    case "energy":
+      return t("buildEditor.offhandEnergy", { bonus });
+  }
+}
+
 /** Put `node` in or take it out, never moving it when it is already where it should be. */
 function present(node: HTMLElement, shown: boolean, place: (node: HTMLElement) => void): void {
   if (!shown) {
@@ -1912,10 +1923,10 @@ export function mountGear(panel: HTMLElement, context: GearHost, doll: PaperDoll
         detail:
           offhandDefinition === undefined
             ? undefined
-            : t("buildEditor.offhandDetail", {
-                bonus: offhandDefinition.baseBonus + offhandDefinition.metRequirementBonus,
-                kind: offhandDefinition.kind,
-              }),
+            : offhandDetail(
+                offhandDefinition.kind,
+                offhandDefinition.baseBonus + offhandDefinition.metRequirementBonus,
+              ),
         // Said in the slot itself rather than left for the player to
         // discover by dragging a shield onto it and seeing nothing happen.
         disabledNote:
