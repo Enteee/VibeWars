@@ -94,11 +94,19 @@ jobs:
       # (-14.7, -13.8). Keep it within 0.5 LU of -14.25 (BED_LUFS in assemble.mjs).
       - name: Check the cut's loudness
         run: |
-          i=$(devenv shell -- ffmpeg -hide_banner -nostats -i out/promo/vibewars-trailer-16x9.mp4 \
-            -af ebur128 -f null - 2>&1 | awk '/Integrated loudness:/{f=1} f&&$1=="I:"{print $2; exit}')
-          echo "integrated loudness: $i LUFS"
+          devenv shell -- ffmpeg -hide_banner -nostats -i out/promo/vibewars-trailer-16x9.mp4 \
+            -af ebur128=peak=true -f null - 2> /tmp/ebur128.log
+          sum=$(awk '/Summary:/{f=1} f' /tmp/ebur128.log)
+          i=$(printf '%s\n' "$sum" | awk '$1=="I:"{print $2}')
+          lra=$(printf '%s\n' "$sum" | awk '$1=="LRA:"{print $2}')
+          tp=$(printf '%s\n' "$sum" | awk '$1=="Peak:"{print $2}')
+          echo "I $i LUFS, LRA $lra LU, true peak $tp dBTP"
+          printf '| I (LUFS) | LRA (LU) | true peak (dBTP) |\n|---|---|---|\n| %s | %s | %s |\n' \
+            "$i" "$lra" "$tp" >> "$GITHUB_STEP_SUMMARY"
           awk -v i="$i" 'BEGIN{d=i+14.25; if(d<0)d=-d; exit !(i!="" && d<=0.5)}' \
             || { echo "::error::loudness $i LUFS is not within 0.5 LU of -14.25"; exit 1; }
+          awk -v p="$tp" 'BEGIN{exit !(p!="" && p<=-1.0)}' \
+            || { echo "::error::true peak $tp dBTP is above -1"; exit 1; }
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
