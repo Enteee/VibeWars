@@ -148,6 +148,7 @@ import {
   pickSurface,
   pitDrawing,
   openEdges,
+  sharedDeckEdge,
   besideDropOff,
   brokenLip,
   rampDrawing,
@@ -6695,7 +6696,7 @@ export class ArenaScene extends Phaser.Scene {
         ? coverPieces(shapeOutline(deck.footprint), EVERYWHERE, liftedCovers(covers, frame.top))
         : [];
     if (pieces.some(({ tunnel, outline }) => tunnel !== undefined && outlineArea(outline) > 0)) {
-      this.drawDeckOverTunnels(deck, frame, pieces);
+      this.drawDeckOverTunnels(structure, deck, frame, pieces);
       return;
     }
     const switched = deck.switched;
@@ -6722,7 +6723,13 @@ export class ArenaScene extends Phaser.Scene {
     face.translateCanvas(0, -frame.top);
     this.deckTexture(deck, frame.top, shapeTriangles(deck.footprint), undefined);
     face.lineStyle(line, palette.wallStroke, 1);
-    this.strokeShape(face, deck.footprint);
+    const outline = shapeOutline(deck.footprint);
+    outline.forEach((from, k) => {
+      const to = outline[(k + 1) % outline.length] ?? from;
+      if (!sharedDeckEdge(structure, deck, from, to)) {
+        face.lineBetween(from.x, from.y, to.x, to.y);
+      }
+    });
     face.lineStyle(line * DECK_LIP_WIDTH, DECK_LIP, 1);
     for (const { from, to } of southFacingEdges(deck.footprint)) {
       face.lineBetween(from.x, from.y, to.x, to.y);
@@ -6742,6 +6749,7 @@ export class ArenaScene extends Phaser.Scene {
    * is the whole deck's art clipped to its box, so they meet with no seam.
    */
   private drawDeckOverTunnels(
+    structure: MapStructure,
     deck: MapStructure["decks"][number],
     frame: DeckFrame,
     pieces: readonly CoverPiece[],
@@ -6786,6 +6794,9 @@ export class ArenaScene extends Phaser.Scene {
       }
       painter.lineStyle(line, palette.wallStroke, 1);
       for (const [from, to] of piece.shore) {
+        if (sharedDeckEdge(structure, deck, from, to)) {
+          continue;
+        }
         painter.lineBetween(from.x, from.y, to.x, to.y);
       }
       painter.lineStyle(line * DECK_LIP_WIDTH, DECK_LIP, 1);

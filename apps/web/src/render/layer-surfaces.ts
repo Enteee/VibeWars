@@ -597,6 +597,35 @@ export function openEdges(
   });
 }
 
+/** How far a stretch of a deck's edge may sit off a neighbour's edge and still be shared, in world units. */
+const SHARED_EDGE_REACH = 0.5;
+
+/**
+ * Whether `from`-`to`, a stretch of `deck`'s edge, lies along an edge of
+ * another deck on its layer (#4681): two decks that meet there are one
+ * top, so no outline is drawn between them.
+ */
+export function sharedDeckEdge(
+  structure: MapStructure,
+  deck: MapStructure["decks"][number],
+  from: Vec2,
+  to: Vec2,
+): boolean {
+  return structure.decks.some((other) => {
+    if (other === deck || other.layer !== deck.layer) {
+      return false;
+    }
+    const outline = shapeOutline(other.footprint);
+    return outline.some((a, k) => {
+      const edge = { a, b: outline[(k + 1) % outline.length] ?? a };
+      return (
+        distancePointToSegment(from, edge) <= SHARED_EDGE_REACH &&
+        distancePointToSegment(to, edge) <= SHARED_EDGE_REACH
+      );
+    });
+  });
+}
+
 /** Whether `wall`'s middle lies inside `shape`: a wall under a deck is a support. */
 export function shapeHoldsCentre(shape: RenderableShape, wall: RenderableShape): boolean {
   const corners = shapeOutline(wall);

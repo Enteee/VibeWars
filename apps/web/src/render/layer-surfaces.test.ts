@@ -26,6 +26,7 @@ import {
   occludersOf,
   overhangAt,
   plankLines,
+  sharedDeckEdge,
   southFacingEdges,
   surfacesAt,
   sweptEdges,
@@ -1570,5 +1571,34 @@ describe("a click over a tunnel (#3234)", () => {
 
   it("still hides a body in another tunnel from a viewer in one", () => {
     expect(hidden(inWest, TUNNEL, inSouth)).toBeGreaterThan(0);
+  });
+});
+
+describe("two decks that meet on one layer (#4681)", () => {
+  const west = { kind: "rect", x: 100, y: 100, width: 200, height: 100 } as const;
+  const east = { kind: "rect", x: 300, y: 100, width: 200, height: 100 } as const;
+  const TWO: MapStructure = {
+    ...BRIDGE,
+    decks: [
+      { layer: 1, footprint: west, look: "platform", switched: null },
+      { layer: 1, footprint: east, look: "platform", switched: null },
+    ],
+  };
+  const [westDeck] = TWO.decks;
+  if (westDeck === undefined) throw new Error("no deck");
+
+  it("shares the edge, or a stretch of it, where they meet", () => {
+    expect(sharedDeckEdge(TWO, westDeck, { x: 300, y: 100 }, { x: 300, y: 200 })).toBe(true);
+    expect(sharedDeckEdge(TWO, westDeck, { x: 300, y: 120 }, { x: 300, y: 160 })).toBe(true);
+  });
+
+  it("keeps every other edge, and one met by a deck on another layer", () => {
+    expect(sharedDeckEdge(TWO, westDeck, { x: 100, y: 100 }, { x: 300, y: 100 })).toBe(false);
+    expect(sharedDeckEdge(TWO, westDeck, { x: 100, y: 100 }, { x: 100, y: 200 })).toBe(false);
+    const higher: MapStructure = {
+      ...TWO,
+      decks: [westDeck, { layer: 2, footprint: east, look: "platform", switched: null }],
+    };
+    expect(sharedDeckEdge(higher, westDeck, { x: 300, y: 100 }, { x: 300, y: 200 })).toBe(false);
   });
 });
