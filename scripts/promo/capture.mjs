@@ -822,11 +822,13 @@ async function fight(browser, url) {
     const scene = await openScene(browser, "fight", url, "stepped");
     const frame = stepper(scene.page);
     scene.stepper = frame;
-    await startMatch(scene.page, "ember-pits", {
-      stepper: frame,
-      name: "fight",
-      unrecorded: true,
-    });
+    // An Elementalist: a weapon alone lands too seldom to act every 1.5 s (#4791).
+    await startMatch(
+      scene.page,
+      "ember-pits",
+      { stepper: frame, name: "fight", unrecorded: true },
+      CASTER_SEAT,
+    );
     step = "fight";
     // Heroes are held for the countdown, stepped but not recorded: no shot uses
     // it, and a slow host spends a try's wall time on the fight instead.
