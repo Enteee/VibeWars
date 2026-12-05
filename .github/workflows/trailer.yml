@@ -90,6 +90,13 @@ jobs:
           fi
           ls -l "$f"
 
+      - name: Count the distinct frames of the slow motion (#4743)
+        run: |
+          n=$(devenv shell -- ffmpeg -hide_banner -nostats -ss 22 -t 4 \
+            -i out/promo/vibewars-trailer-16x9.mp4 -vf mpdecimate,showinfo -f null - 2>&1 \
+            | grep -c 'pts_time' || true)
+          echo "distinct frames in 22-26 s: $n (of 120)" | tee -a "$GITHUB_STEP_SUMMARY"
+
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: trailer
