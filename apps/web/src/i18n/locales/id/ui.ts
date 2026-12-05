@@ -533,7 +533,6 @@ export default {
   "help.trailerDownload": "Unduh",
   "help.trailerInfo": "{seconds} dtk, sekitar {mb} MB",
   "help.trailerOffline": "Trailer memerlukan koneksi internet.",
-  "help.trailerVertical": "Versi ponsel (vertikal)",
   "help.version": "VibeWars {release} · build {build}",
 
   "hud.altarPointOurs": "Poin altar!",

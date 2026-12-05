@@ -613,7 +613,6 @@ export default {
   "help.trailerDownload": "Télécharger",
   "help.trailerInfo": "{seconds} s, environ {mb} Mo",
   "help.trailerOffline": "La bande-annonce nécessite une connexion Internet.",
-  "help.trailerVertical": "Version téléphone (verticale)",
   "help.version": "VibeWars {release} · build {build}",
 
   "hud.altarPointOurs": "Point d'autel !",
