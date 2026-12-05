@@ -1626,6 +1626,35 @@ describe("Canyon playthrough (#4675)", () => {
   });
 });
 
+describe("Barrow Field playthrough (#4678)", () => {
+  const barrow = loadMap("barrow-field");
+  const turn = ({ x, y }: Vec2): Vec2 => ({ x: barrow.width - x, y: barrow.height - y });
+
+  it("roofs a lean-to beside each team's barrow, its half-turn twin, not one team's alone", () => {
+    for (const roof of barrow.overhangs) {
+      const corners = shapeVertices(roof.footprint).map(turn);
+      const twinned = barrow.overhangs.some(
+        (other) =>
+          other.layer === roof.layer &&
+          other.look === roof.look &&
+          corners.every((corner) => shapeVertices(other.footprint).some((at) => near(at, corner))),
+      );
+      expect(twinned, roof.id).toBe(true);
+    }
+  });
+
+  it("lays no ground prop under a barrow's deck", () => {
+    const hidden = barrow.decor.filter(
+      (prop) =>
+        !WALL_DECOR_KINDS.includes(prop.kind) &&
+        barrow.decks.some(
+          (deck) => deck.layer > prop.layer && pointInShape(prop.at, deck.footprint),
+        ),
+    );
+    expect(hidden.map(({ id }) => id)).toEqual([]);
+  });
+});
+
 describe("a ground outline's nav nodes (#3066)", () => {
   it("keeps the L-shaped test map's ground graph small", () => {
     const nodes = layeredFinder(mapDataSchema.parse(outlineTest), RADIUS).nodeCount;
