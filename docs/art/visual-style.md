@@ -32,9 +32,9 @@ layer draws flat whatever its biome, until its family card rebuilds it.
 | Biome    | Ground    | Rock      | Plant / earth                            |
 | -------- | --------- | --------- | ---------------------------------------- |
 | Hall     | `#26303f` | `#4b5a70` | none (stone and steel)                   |
-| Wilds    | `#2a3328` | `#5b5f58` | moss `#4f5e3c`, earth `#5a4630`          |
+| Wilds    | `#3e3d2d` | `#5b5f58` | moss `#4f5e3c`, earth `#5a4630`          |
 | Heights  | `#26303f` | `#4b5a70` | none, decks `#a0b2c7`                    |
-| Desert   | `#574632` | `#6e6252` | earth `#6e5a40`, scrub `#6a6448`         |
+| Desert   | `#726753` | `#6e6252` | earth `#6e5a40`, scrub `#6a6448`         |
 | Volcanic | `#2b2421` | `#4a4340` | earth `#4a3426`, ash scrub `#5a5444`     |
 | Snow     | `#7d8a8e` | `#4d4a4a` | slush earth `#6a6050`, plant `#6a6a58`   |
 | Marsh    | `#2a3430` | `#54594f` | reed `#5c5a3a`, silt `#4a4034`           |

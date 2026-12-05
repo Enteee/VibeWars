@@ -17,8 +17,8 @@ import { NATURAL, TILE, material } from "./materials.js";
 const STUDY_P95: Record<Biome, number> = {
   hall: 0.048,
   heights: 0.032,
-  wilds: 0.031,
-  desert: 0.12,
+  wilds: 0.04,
+  desert: 0.15,
   volcanic: 0.027,
   snow: 0.068,
   marsh: 0.023,

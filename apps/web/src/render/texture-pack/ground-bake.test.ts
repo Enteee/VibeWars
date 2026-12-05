@@ -72,3 +72,20 @@ describe("a stone deck's top (#4799)", () => {
     }
   });
 });
+
+describe("a wilds or desert map's bare floor (#4806)", () => {
+  // Where the cover thins, the floor shows: at no less than 60 % of the
+  // covers' luminance, so a gap reads as earth or hardpan, not a hole.
+  it.each(["wilds", "desert"] as const)("is at least 0.6 of its covers' luminance: %s", (biome) => {
+    const ground = bakeGround({
+      mapId: `${biome}-test`,
+      biome,
+      ascentAct: null,
+      width: 256,
+      height: 256,
+      zones: [],
+    });
+    const cover = (meanLuminance(ground.coverA.pixels) + meanLuminance(ground.coverB.pixels)) / 2;
+    expect(meanLuminance(ground.floor.pixels)).toBeGreaterThanOrEqual(0.6 * cover);
+  });
+});
