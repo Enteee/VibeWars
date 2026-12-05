@@ -1572,6 +1572,48 @@ describe("Ember Pits playthrough (#4670)", () => {
   });
 });
 
+describe("Moss Vale playthrough (#4687)", () => {
+  const vale = loadMap("moss-vale");
+  /** `point` reflected across the river, the map's west-east mirror line. */
+  const mirrored = (point: Vec2): Vec2 => ({ x: vale.width - point.x, y: point.y });
+  const twins = [
+    ["spring-west", "spring-east"],
+    ["bog-west", "bog-east"],
+    ["rill-west", "rill-east"],
+  ] as const;
+
+  it("gives each team the same spring, bog and rill: roughening had made the west spring 1.8 times the east one", () => {
+    const areas = [...(vale.zones ?? []), ...(vale.water ?? [])];
+    const outline = (id: string): readonly Vec2[] => {
+      const found = areas.find((area) => area.id === id);
+      if (found === undefined) throw new Error(`no ${id}`);
+      return shapeVertices(found.area);
+    };
+    for (const [west, east] of twins) {
+      const reflected = outline(west).map(mirrored);
+      const twin = outline(east);
+      expect(reflected, west).toHaveLength(twin.length);
+      for (const point of reflected) {
+        expect(
+          twin.some((other) => near(point, other)),
+          `${west} ${String(point.x)},${String(point.y)}`,
+        ).toBe(true);
+      }
+    }
+  });
+
+  it("lights each torch's twin across the river: the east arch had none", () => {
+    const lights = vale.lighting?.lights ?? [];
+    for (const light of lights) {
+      const at = mirrored(light.position);
+      expect(
+        lights.some((other) => other.layer === light.layer && near(other.position, at)),
+        light.id,
+      ).toBe(true);
+    }
+  });
+});
+
 describe("Hall of Heroes (all three: capture, king, relic) playthrough (#4674)", () => {
   const halls = ["hall-of-heroes-capture", "hall-of-heroes-king", "hall-of-heroes-relic"].map(
     (id) => loadMap(id),
