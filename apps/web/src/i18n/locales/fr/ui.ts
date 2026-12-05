@@ -1117,8 +1117,8 @@ export default {
   "queue.warmupNow": "Lancer l'échauffement",
   "queue.warmupRunning": "Échauffement — toujours dans la file pour {queue} ({waited} d'attente)",
   "queue.warmupOver": "Match trouvé — échauffement terminé",
-  "queue.warmupNext":
-    "Échauffement terminé : {outcome}. Prochain échauffement dans 3 s, toujours dans la file.",
+  "queue.warmupNextIn": "Prochain échauffement dans {seconds} s, toujours dans la file.",
+  "queue.warmupStarting": "Le prochain échauffement commence…",
   "queue.queueAgain": "Relancer la file",
   "queue.randomArena": "Arène aléatoire {size}",
   "queue.rankedCancelled": "Match classé annulé : un joueur n’a pas confirmé.",

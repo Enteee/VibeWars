@@ -329,6 +329,19 @@ export function teamEndLine(
   }
 }
 
+/**
+ * The line under a finished warmup's result (#4749), `seconds` before
+ * the host starts the next, and its button back to the party lobby,
+ * still queued. At 0 the next is the host's to start: it says so until
+ * it comes.
+ */
+export function warmupEndLine(seconds: number): { text: string; button: string } {
+  return {
+    text: seconds > 0 ? t("queue.warmupNextIn", { seconds }) : t("queue.warmupStarting"),
+    button: t("queue.backToLobby"),
+  };
+}
+
 /** The end line once its countdown was stopped (#3847): it stays, and its button goes. */
 export function stoppedEndLine(action: "menu" | "lobby"): { text: string; button: string } {
   return {

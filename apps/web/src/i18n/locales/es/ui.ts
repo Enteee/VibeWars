@@ -1118,8 +1118,8 @@ export default {
   "queue.warmupNow": "Empezar calentamiento ya",
   "queue.warmupRunning": "Calentamiento — sigues en la cola de {queue} ({waited} de espera)",
   "queue.warmupOver": "Partida encontrada — fin del calentamiento",
-  "queue.warmupNext":
-    "Fin del calentamiento: {outcome}. Siguiente calentamiento en 3 s, sigues en la cola.",
+  "queue.warmupNextIn": "Siguiente calentamiento en {seconds} s, sigues en la cola.",
+  "queue.warmupStarting": "Empieza el siguiente calentamiento…",
   "queue.queueAgain": "Otra vez",
   "queue.randomArena": "Arena aleatoria {size}",
   "queue.rankedCancelled": "Partida clasificatoria cancelada: un jugador no confirmó.",

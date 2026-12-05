@@ -202,7 +202,10 @@ décompte 30 s jusqu'à un **échauffement**, sur son bouton **Lancer l'échauff
 salon contre une équipe préréglée de bots au hasard. Il ne compte pour rien,
 ni classement ni Historique des parties, et vous restez dans la file tout du
 long : le ☰ du match devient un anneau qui tourne et le rappelle, et l'hôte
-trouve **Quitter la file** en premier dans sa liste. Les échauffements
+trouve **Quitter la file** en premier dans sa liste. Quand un
+échauffement se termine, vous restez sur son résultat, et le suivant démarre
+10 s plus tard ; **Retour au salon** vous ramène entre-temps au salon du groupe,
+toujours dans la file. Les échauffements
 s'enchaînent jusqu'à ce qu'une équipe soit trouvée ; l'échauffement s'arrête
 alors aussitôt et vous partez à votre match. L'hôte peut appuyer sur
 **Lancer l'échauffement** plutôt que d'attendre ; un invité voit le bouton grisé.

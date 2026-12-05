@@ -1063,8 +1063,8 @@ export default {
   "queue.warmupNow": "Aufwärmen jetzt starten",
   "queue.warmupRunning": "Aufwärmen — noch in der Warteschlange für {queue} ({waited} gewartet)",
   "queue.warmupOver": "Match gefunden — Aufwärmen vorbei",
-  "queue.warmupNext":
-    "Aufwärmen vorbei: {outcome}. Nächstes Aufwärmen in 3 s, noch in der Warteschlange.",
+  "queue.warmupNextIn": "Nächstes Aufwärmen in {seconds} s, noch in der Warteschlange.",
+  "queue.warmupStarting": "Nächstes Aufwärmen startet…",
   "queue.queueAgain": "Nochmal",
   "queue.randomArena": "Zufallsarena {size}",
   "queue.rankedCancelled": "Gewertetes Match abgebrochen: ein Spieler hat nicht bestätigt.",

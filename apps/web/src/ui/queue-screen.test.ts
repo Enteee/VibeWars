@@ -20,6 +20,7 @@ import {
   requeuedSince,
   teamEndAction,
   teamEndLine,
+  warmupEndLine,
   stoppedEndLine,
   mountQueueScreen,
   type QueueView,
@@ -218,6 +219,20 @@ describe("endedLines (#881)", () => {
     expect(endedLines("Defeat (morale)", 0)).toEqual({
       status: "Defeat (morale)",
       action: "ended",
+    });
+  });
+});
+
+describe("warmupEndLine (#4749)", () => {
+  it("counts down to the next warmup, then says it is starting, with its way back", () => {
+    expect(warmupEndLine(10)).toEqual({
+      text: "Next warmup in 10 s, still in the queue.",
+      button: "Back to lobby",
+    });
+    expect(warmupEndLine(1).text).toBe("Next warmup in 1 s, still in the queue.");
+    expect(warmupEndLine(0)).toEqual({
+      text: "Starting the next warmup…",
+      button: "Back to lobby",
     });
   });
 });

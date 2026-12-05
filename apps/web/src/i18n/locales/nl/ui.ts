@@ -1055,8 +1055,8 @@ export default {
   "queue.warmupNow": "Nu opwarmen",
   "queue.warmupRunning": "Opwarmen — nog in de wachtrij voor {queue} ({waited} gewacht)",
   "queue.warmupOver": "Wedstrijd gevonden — opwarmen voorbij",
-  "queue.warmupNext":
-    "Opwarmen voorbij: {outcome}. Volgende opwarmronde over 3 s, nog in de wachtrij.",
+  "queue.warmupNextIn": "Volgende opwarmronde over {seconds} s, nog in de wachtrij.",
+  "queue.warmupStarting": "Volgende opwarmronde begint…",
   "queue.queueAgain": "Opnieuw zoeken",
   "queue.randomArena": "Random Arena {size}",
   "queue.rankedCancelled": "Gerankte wedstrijd geannuleerd: een speler bevestigde niet.",

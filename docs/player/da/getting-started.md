@@ -195,7 +195,9 @@ gruppen ud af den. Så længe intet andet hold kommer, tæller ringens vindue
 mod et tilfældigt forudindstillet hold af bots. Den tæller ikke for noget,
 ingen rating og ingen Kamphistorik, og du bliver i køen hele tiden: kampens
 ☰ bliver til en snurrende ring, der siger det, og værten finder **Forlad
-kø** først i dens liste. Den ene opvarmning følger den anden, indtil et
+kø** først i dens liste. Når en opvarmning slutter, bliver du på dens
+resultat, og den næste starter 10 s senere; **Til lobbyen** fører dig
+imens til gruppens lobby, stadig i kø. Den ene opvarmning følger den anden, indtil et
 hold er fundet; så slutter opvarmningen med det samme, og du går til din
 kamp. Værten kan trykke på **Start opvarmning nu** i stedet for at
 vente; en gæst ser knappen gråtonet. Der er ingen opvarmninger i

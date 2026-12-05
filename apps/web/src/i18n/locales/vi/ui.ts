@@ -1002,8 +1002,8 @@ export default {
   "queue.warmupNow": "Khởi động ngay",
   "queue.warmupRunning": "Khởi động — vẫn trong hàng chờ {queue} (đã chờ {waited})",
   "queue.warmupOver": "Đã tìm thấy trận — hết khởi động",
-  "queue.warmupNext":
-    "Hết khởi động: {outcome}. Trận khởi động tiếp theo sau 3 giây, vẫn trong hàng chờ.",
+  "queue.warmupNextIn": "Trận khởi động tiếp theo sau {seconds} giây, vẫn trong hàng chờ.",
+  "queue.warmupStarting": "Đang bắt đầu trận khởi động tiếp theo…",
   "queue.queueAgain": "Xếp lại",
   "queue.randomArena": "Đấu trường ngẫu nhiên {size}",
   "queue.rankedCancelled": "Trận xếp hạng bị hủy: một người chơi không xác nhận.",

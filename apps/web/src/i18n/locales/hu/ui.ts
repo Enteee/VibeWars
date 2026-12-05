@@ -1057,8 +1057,8 @@ export default {
   "queue.warmupNow": "Bemelegítés indítása most",
   "queue.warmupRunning": "Bemelegítés — még sorban: {queue} ({waited} várakozás)",
   "queue.warmupOver": "Meccs megvan — vége a bemelegítésnek",
-  "queue.warmupNext":
-    "Vége a bemelegítésnek: {outcome}. Következő bemelegítés 3 mp múlva, még sorban vagy.",
+  "queue.warmupNextIn": "Következő bemelegítés {seconds} mp múlva, még sorban vagy.",
+  "queue.warmupStarting": "Indul a következő bemelegítés…",
   "queue.queueAgain": "Újra sorba",
   "queue.randomArena": "Véletlen Aréna {size}",
   "queue.rankedCancelled": "Rangsorolt meccs törölve: egy játékos nem erősített meg.",

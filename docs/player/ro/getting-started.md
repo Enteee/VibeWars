@@ -186,7 +186,9 @@ numără invers 30 s până la o **încălzire**, pe butonul ei **Începe încă
 contra unei echipe presetate aleatorii de boți. Nu contează pentru nimic, nici rating,
 nici Istoricul meciurilor, iar tu rămâi tot timpul în coadă: ☰ din meci
 devine un inel care se rotește și îți spune asta, iar gazda găsește **Ieși din
-coadă** primul în lista lui. O încălzire urmează după alta până se găsește o echipă; atunci încălzirea
+coadă** primul în lista lui. Când se termină o
+încălzire, rămâi pe rezultatul ei, iar următoarea începe după 10 s; **Înapoi în lobby**
+te duce între timp în lobby-ul grupului, tot la coadă. O încălzire urmează după alta până se găsește o echipă; atunci încălzirea
 se termină imediat și treci la meciul tău. În loc să aștepte, gazda poate apăsa
 **Începe încălzirea acum**; un invitat vede butonul estompat. Nu există încălziri la
 [Ascensiunea Eroilor](modes.md#ascensiunea-eroilor), care așteaptă o echipă de la
