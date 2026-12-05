@@ -934,8 +934,16 @@ test("(20) a double click on a far enemy attacks it: you walk there and swing (#
   await nearWardedCaster(page, canvas);
 
   // The warded caster, at (460, 210): far out of a sword's reach.
+  // Two clicks at a human's speed, not `dblclick`'s 2 ms: the first one's
+  // walk scrolls the follow camera, so by the second the caster is no
+  // longer under the cursor. It still counts (#4745).
   const dummy = (await trainingView(page, canvas)).onPage({ x: 460, y: 210 });
-  await page.mouse.dblclick(dummy.x, dummy.y);
+  const stage = page.locator(".training-stage");
+  const settled = await stage.getAttribute("data-camera");
+  await page.mouse.click(dummy.x, dummy.y);
+  await page.waitForTimeout(150);
+  await expect(stage).not.toHaveAttribute("data-camera", String(settled), { timeout: 150 });
+  await page.mouse.click(dummy.x, dummy.y);
 
   await expect(page.locator(".training-attacking")).toBeVisible();
   // Only a body that walked the whole way there can land this. The walk

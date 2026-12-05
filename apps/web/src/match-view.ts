@@ -1645,7 +1645,7 @@ export async function startMatchView(
   const offPointer =
     seat === undefined
       ? undefined
-      : viewport?.onButton(({ button, phase, world, altKey }) => {
+      : viewport?.onButton(({ button, phase, world, altKey, screen }) => {
           if (button === "left" && phase === "down") {
             const intents = primaryClickIntents(
               seat.getSnapshot(),
@@ -1655,6 +1655,7 @@ export async function startMatchView(
               altKey,
               clickDouble,
               now(),
+              screen,
             );
             for (const intent of intents) {
               seat.sendIntent(intent);

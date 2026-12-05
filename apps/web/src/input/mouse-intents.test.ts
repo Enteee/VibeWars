@@ -323,6 +323,20 @@ describe("a double left click (#4745)", () => {
     ]);
   });
 
+  it("attacks the foe when the camera moved it from under the cursor between the clicks", () => {
+    // The first click's walk scrolls the follow camera: the second press,
+    // on the same screen spot, lands on the ground.
+    const double = createDoubleClick();
+    const spot = vec2(400, 300);
+    primaryClickIntents(MATCH, ARENA, vec2(200, 0), false, false, double, 0, spot);
+    expect(
+      primaryClickIntents(MATCH, ARENA, vec2(150, 80), false, false, double, 200, vec2(402, 301)),
+    ).toEqual([
+      { kind: "target", targetSessionId: "foe" },
+      { kind: "attack", targetId: "foe" },
+    ]);
+  });
+
   it("only walks with Alt held (#2831)", () => {
     const double = createDoubleClick();
     primaryClickIntents(MATCH, ARENA, vec2(200, 0), false, true, double, 0);

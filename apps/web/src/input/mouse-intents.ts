@@ -66,7 +66,7 @@ export function tapIntents(
     slop,
   })?.id;
   const hit = picked === snapshot.selfSessionId ? undefined : picked;
-  const double = doubleClick.press(hit, nowMs);
+  const double = doubleClick.press(hit, nowMs) !== undefined;
   if (hit === undefined) {
     return walkIntents(arena, world, false);
   }
@@ -95,7 +95,9 @@ export function longPressIntents(arena: ArenaSnapshot, world: Vec2): ClientInten
  * (#1225) or a switch (#3025) to take or throw it, and so on. The first
  * click's walk is replaced. Your own body never hides what you stand on
  * (#1299). `doubleClick` is pressed on every plain click, so a click on
- * the ground breaks a double.
+ * the ground breaks a double, unless it lands on the first click's
+ * `screen` spot: the first click's walk moves the camera, and the foe
+ * with it, out from under the cursor.
  *
  * With `below` (Alt, #2831) it walks to the surface under the one drawn,
  * and never targets, doubled or not. With `shift` (Show names held, #2738), a click on a body
@@ -110,6 +112,7 @@ export function primaryClickIntents(
   below: boolean,
   doubleClick: DoubleClick,
   nowMs: number,
+  screen?: Vec2,
 ): ClientIntent[] {
   const named = shift ? actorAtPoint(arena, world, arena.nameBoxes) : undefined;
   if (named !== undefined) {
@@ -123,8 +126,12 @@ export function primaryClickIntents(
       objects: PICKED_OBJECTS,
       under: snapshot.selfSessionId,
     })?.id;
-    if (doubleClick.press(hit, nowMs) && hit !== undefined) {
-      return [{ kind: "target", targetSessionId: hit }, ...attackClickIntents(snapshot, hit)];
+    const doubled = doubleClick.press(hit, nowMs, screen);
+    if (doubled !== undefined) {
+      return [
+        { kind: "target", targetSessionId: doubled },
+        ...attackClickIntents(snapshot, doubled),
+      ];
     }
   }
   return walkIntents(arena, world, below);

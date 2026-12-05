@@ -1235,7 +1235,7 @@ export function createTrainingPanel(): TrainingPanel {
         }
       }
     });
-    offPointer = created.onButton(({ button, phase, world, altKey }) => {
+    offPointer = created.onButton(({ button, phase, world, altKey, screen }) => {
       if (session === undefined) {
         return;
       }
@@ -1267,6 +1267,7 @@ export function createTrainingPanel(): TrainingPanel {
         altKey,
         clickDouble,
         performance.now(),
+        screen,
       );
       for (const intent of intents) {
         session.connection.sendIntent(intent);
