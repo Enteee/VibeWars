@@ -28,6 +28,7 @@ function row(parent: HTMLElement, label: string, value: string): void {
   name.className = "tip-stat-label";
   name.textContent = label;
   const amount = document.createElement("span");
+  amount.className = "tip-stat-value";
   amount.textContent = value;
   line.append(name, amount);
   parent.appendChild(line);

@@ -1,9 +1,11 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { codeLabel } from "../apps/web/src/input/keymap.js";
+import arUi from "../apps/web/src/i18n/locales/ar/ui.js";
 import deUi from "../apps/web/src/i18n/locales/de/ui.js";
 import huUi from "../apps/web/src/i18n/locales/hu/ui.js";
 import idUi from "../apps/web/src/i18n/locales/id/ui.js";
+import zhUi from "../apps/web/src/i18n/locales/zh/ui.js";
 import { exportBuild } from "../apps/web/src/storage/build-transfer.js";
 import { CHARACTER_SCHEMA_VERSION } from "../apps/web/src/storage/schema.js";
 import { decodeTeamCode } from "../apps/web/src/storage/team-code.js";
@@ -476,6 +478,43 @@ for (const { locale, ui } of [
           await chooseProfession(page, "secondary", "ritualist");
         }
         await expectAttributeListHolds(page, ui);
+      });
+    });
+  }
+}
+
+for (const { locale, ui } of [
+  { locale: "zh-CN", ui: zhUi },
+  { locale: "de-DE", ui: deUi },
+  { locale: "ar", ui: arUi },
+]) {
+  for (const width of [380, 1280]) {
+    test.describe(`a skill tooltip's stats in ${locale} at ${String(width)} px (#4735)`, () => {
+      test.use({ locale, viewport: { width, height: 720 } });
+
+      test("keeps every label on one line, the long value wrapping instead", async ({ page }) => {
+        await page.goto("./");
+        await page
+          .locator(".mode-rail")
+          .getByRole("button", { name: ui["rail.characters"], exact: true })
+          .click();
+        await page.getByRole("button", { name: ui["menu.newCharacter"], exact: true }).click();
+        await chooseProfession(page, "primary", "elementalist");
+        await openLibraryGroup(page);
+        // Fireball's target, "foe, nearby…", is the long value (#4735).
+        await page.locator('.skill-box[data-skill-id="elementalist.fireball"]').hover();
+        const labels = page.locator(".skill-tip .tip-stat-label");
+        await expect(labels.filter({ hasText: ui["skillTooltip.target"] })).toBeVisible();
+        // A Range measures the text's own lines; a span's box would not.
+        const lines = await labels.evaluateAll((all) =>
+          all.map((label) => {
+            const range = document.createRange();
+            range.selectNodeContents(label);
+            return range.getClientRects().length;
+          }),
+        );
+        expect(lines.length).toBe(4);
+        expect(lines).toEqual([1, 1, 1, 1]);
       });
     });
   }
