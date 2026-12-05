@@ -890,7 +890,7 @@ function pavingColours(tones: BiomeTones): Record<StonePavingLook, PavingLookCol
     },
   };
 }
-/** An overhang look's colours (#3293): its roof, the stripes or slats or leaves on it, and its eave. */
+/** An overhang look's colours (#3293): its roof, the stripes or slats or leaves on it (a stone's lit rim), and its eave. */
 export interface OverhangLookColours {
   readonly roof: number;
   readonly detail: number;
@@ -900,7 +900,8 @@ export interface OverhangLookColours {
 /**
  * Each overhang look in `tones` (#3293): a cloth awning dyed from the
  * biome's earth and stone, a timber lean-to of its wood, a leafy canopy
- * of its plants.
+ * of its plants, a fallen beam of its stone (#4717): its lit rim, its
+ * shaded south face.
  */
 function overhangColours(tones: BiomeTones): Record<OverhangLook, OverhangLookColours> {
   return {
@@ -918,6 +919,11 @@ function overhangColours(tones: BiomeTones): Record<OverhangLook, OverhangLookCo
       roof: tones.plant,
       detail: mix(tones.plant, tones.stone, 0.25),
       eave: shade(tones.plant, 0.5),
+    },
+    stone: {
+      roof: tones.stone,
+      detail: mix(tones.stone, 0xffffff, 0.35),
+      eave: shade(tones.stone, 0.65),
     },
   };
 }

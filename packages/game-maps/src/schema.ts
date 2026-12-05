@@ -166,8 +166,8 @@ const SWITCHED_DECK_LOOKS: Readonly<
   fall: ["bridge-plank", "ruin"],
 };
 
-/** What an overhang is drawn as (#3293): cloth, timber or leaves. */
-export const OVERHANG_LOOKS = ["awning", "lean-to", "canopy"] as const;
+/** What an overhang is drawn as (#3293, #4717): cloth, timber, leaves or stone. */
+export const OVERHANG_LOOKS = ["awning", "lean-to", "canopy", "stone"] as const;
 
 /** The most overhangs a map may hang (#3293). */
 const MAX_OVERHANGS = 12;

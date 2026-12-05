@@ -9,7 +9,9 @@ import {
   bodyUnder,
   overhangAlpha,
   paintOverhang,
+  paintStoneRim,
   type OverhangBody,
+  type OverhangPainter,
   type OverhangCover,
 } from "./overhang-art.js";
 import { recordingGraphics } from "./recording-graphics.js";
@@ -113,4 +115,77 @@ describe("paintOverhang (#3293)", () => {
       expect(g.fills.every(({ alpha }) => alpha === 1)).toBe(true);
     });
   }
+});
+
+describe("a fallen stone beam (#4717)", () => {
+  const BEAM = { kind: "rect", x: 100, y: 100, width: 240, height: 70 } as const;
+  const colours = BIOME.hall.overhang.stone;
+
+  /** What a painter is asked to draw: each fill's colour, alpha and lowest edge, each line's colour and ends. */
+  function recording(): {
+    painter: OverhangPainter;
+    fills: { colour: number; alpha: number; bottom: number }[];
+    lines: { colour: number; from: { x: number; y: number }; to: { x: number; y: number } }[];
+  } {
+    const fills: { colour: number; alpha: number; bottom: number }[] = [];
+    const lines: {
+      colour: number;
+      from: { x: number; y: number };
+      to: { x: number; y: number };
+    }[] = [];
+    let fill = { colour: 0, alpha: 0 };
+    let stroke = 0;
+    return {
+      fills,
+      lines,
+      painter: {
+        fillStyle: (colour, alpha) => {
+          fill = { colour, alpha };
+        },
+        lineStyle: (_width, colour) => {
+          stroke = colour;
+        },
+        fillShape: (shape) => {
+          const bottom =
+            shape.kind === "rect"
+              ? shape.y + shape.height
+              : Math.max(...shape.points.map(({ y }) => y));
+          fills.push({ ...fill, bottom });
+        },
+        fillCircle: () => undefined,
+        lineBetween: (ax, ay, bx, by) => {
+          lines.push({ colour: stroke, from: { x: ax, y: ay }, to: { x: bx, y: by } });
+        },
+      },
+    };
+  }
+
+  it("shows its thickness: a darker underside under its south face, then its roof", () => {
+    const { painter, fills } = recording();
+    paintOverhang(painter, "stone", BEAM, colours, 1);
+    const roof = fills.at(-1);
+    const face = fills.at(-2);
+    const underside = fills.slice(0, -2);
+    expect(roof).toEqual({ colour: colours.roof, alpha: 1, bottom: 170 });
+    expect(face?.colour).toBe(colours.eave);
+    expect(face?.bottom).toBeGreaterThan(170);
+    // The underside hangs below the face, darkened over the face's own stone.
+    expect(Math.min(...underside.map(({ bottom }) => bottom))).toBeGreaterThan(face?.bottom ?? 0);
+    expect(underside.map(({ colour, alpha }) => [colour, alpha])).toEqual([
+      [colours.eave, 1],
+      [0x000000, expect.any(Number)],
+    ]);
+  });
+
+  it("lights its rim on the edges facing north and west only", () => {
+    const { painter, lines } = recording();
+    paintStoneRim(painter, BEAM, colours, 1);
+    const lit = lines.filter(({ colour }) => colour === colours.detail);
+    const edges = lit.map(({ from, to }) =>
+      from.y === to.y ? (from.y === 100 ? "north" : "south") : from.x === 100 ? "west" : "east",
+    );
+    expect(edges.sort()).toEqual(["north", "west"]);
+    // Its outline, all four sides, in its face's shade.
+    expect(lines.filter(({ colour }) => colour === colours.eave)).toHaveLength(4);
+  });
 });

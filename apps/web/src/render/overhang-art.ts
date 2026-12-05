@@ -6,7 +6,7 @@ import type { RenderableShape } from "./arena-snapshot.js";
 import { plankLines, shapeOutline, southFacingEdges } from "./layer-surfaces.js";
 
 /**
- * Awnings, lean-tos and canopies (#3293, docs/art/visual-style.md): roofs
+ * Awnings, lean-tos, canopies and fallen stone beams (#3293, #4717, docs/art/visual-style.md): roofs
  * nobody stands on, drawn at their layer's height over whoever is under
  * them, and faded so they never hide a body. Phaser-free, so the looks and
  * the fade are tested without a scene.
@@ -19,6 +19,11 @@ export const OVERHANG_FADE_SECONDS = 0.2;
 
 /** How deep its front edge hangs below its roof, in world units: the eave that shows it is thin. */
 const EAVE_DEPTH = 6;
+/** How thick a fallen stone beam is (#4717): its south face, then the darker strip of its underside. */
+const STONE_FACE = 10;
+const STONE_UNDERSIDE = 4;
+/** How much darker its underside is than its face. */
+const UNDERSIDE_SHADE = 0.4;
 /** An awning's stripes and a lean-to's slats, every so many world units. */
 const STRIPE_EVERY = 16;
 const SLAT_EVERY = 10;
@@ -37,7 +42,8 @@ export interface OverhangPainter {
 /**
  * `footprint` drawn as `look`, in world units at its own height: the
  * caller lifts it. Its eave first, hanging below its south-facing edges,
- * then its roof, then what tells the looks apart.
+ * then its roof, then what tells the looks apart. A stone's top is the
+ * biome's baked stone, laid over it by the scene, then `paintStoneRim`.
  */
 export function paintOverhang(
   painter: OverhangPainter,
@@ -47,8 +53,17 @@ export function paintOverhang(
   line: number,
 ): void {
   const outline = shapeOutline(footprint);
+  const depth = look === "stone" ? STONE_FACE : EAVE_DEPTH;
+  if (look === "stone") {
+    // A slab held above the ground: its underside, darker still, under its face.
+    const underside = lowered(footprint, depth + STONE_UNDERSIDE);
+    painter.fillStyle(colours.eave, 1);
+    painter.fillShape(underside);
+    painter.fillStyle(0x000000, UNDERSIDE_SHADE);
+    painter.fillShape(underside);
+  }
   painter.fillStyle(colours.eave, 1);
-  painter.fillShape(lowered(footprint, EAVE_DEPTH));
+  painter.fillShape(lowered(footprint, depth));
   painter.fillStyle(colours.roof, 1);
   painter.fillShape(footprint);
   switch (look) {
@@ -83,11 +98,45 @@ export function paintOverhang(
       }
       break;
     }
+    case "stone":
+      // Dressed stone: the scene lays the baked stone over the roof.
+      break;
   }
   painter.lineStyle(line, colours.eave, 1);
   for (const { from, to } of southFacingEdges(footprint)) {
-    painter.lineBetween(from.x, from.y + EAVE_DEPTH, to.x, to.y + EAVE_DEPTH);
+    painter.lineBetween(from.x, from.y + depth, to.x, to.y + depth);
   }
+}
+
+/**
+ * A fallen stone beam's edges over its baked top (#4717), lit as a
+ * deck's are: its outline in the shade of its face, and a lit rim along
+ * the edges that face north or west, toward the light.
+ */
+export function paintStoneRim(
+  painter: OverhangPainter,
+  footprint: RenderableShape,
+  colours: OverhangLookColours,
+  line: number,
+): void {
+  const outline = shapeOutline(footprint);
+  const winding = outline.reduce((sum, from, k) => {
+    const to = outline[(k + 1) % outline.length] ?? from;
+    return sum + from.x * to.y - to.x * from.y;
+  }, 0);
+  const sign = Math.sign(winding);
+  painter.lineStyle(line, colours.eave, 1);
+  outline.forEach((from, k) => {
+    const to = outline[(k + 1) % outline.length] ?? from;
+    painter.lineBetween(from.x, from.y, to.x, to.y);
+  });
+  painter.lineStyle(line * 1.5, colours.detail, 1);
+  outline.forEach((from, k) => {
+    const to = outline[(k + 1) % outline.length] ?? from;
+    if (sign * (from.x - to.x) < 0 || sign * (to.y - from.y) < 0) {
+      painter.lineBetween(from.x, from.y, to.x, to.y);
+    }
+  });
 }
 
 /** `shape` moved `by` south. */
