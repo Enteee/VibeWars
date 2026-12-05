@@ -1166,6 +1166,37 @@ describe("Tutorial Canyon playthrough (#4665)", () => {
   });
 });
 
+describe("Guild Hall Isle playthrough (#4667)", () => {
+  const isle = MAPS.find((map) => map.id === "guild-hall-isle");
+  if (isle === undefined) throw new Error("no guild-hall-isle");
+  const finder = layeredFinder(isle, RADIUS);
+  const { creatureRadius } = MINIMAL_GW_INSPIRED_PVP_V1.collision;
+  const npcs = isle.objectives.flatMap((objective) =>
+    objective.kind === "guard" || objective.kind === "guild-lord" ? [objective] : [],
+  );
+
+  it("stands every guard and both Lords a body clear of every wall on their layer", () => {
+    for (const npc of npcs) {
+      for (const wall of allWallSegments(isle.walls.filter((each) => each.layer === npc.layer))) {
+        expect(distancePointToSegment(npc.position, wall), JSON.stringify(npc)).toBeGreaterThan(
+          creatureRadius,
+        );
+      }
+    }
+  });
+
+  it("lets every guard and both Lords walk to the flag stand, none stranded off the fight", () => {
+    const stand = isle.objectives.find((objective) => objective.kind === "flag-stand");
+    if (stand === undefined) throw new Error("no flag stand");
+    for (const npc of npcs) {
+      expect(
+        finder.find(npc.position, npc.layer, stand.position, stand.layer),
+        JSON.stringify(npc),
+      ).toBeDefined();
+    }
+  });
+});
+
 describe("Scarred Earth playthrough (#4673)", () => {
   const scarred = loadMap("scarred-earth");
   const shut = { ...scarred, walls: [...scarred.walls, ...scarred.gates.map(({ wall }) => wall)] };
