@@ -33,7 +33,7 @@ export function firstOf(events, kind, after = 0) {
 }
 
 /** The events that show the filmed player acting (#4791). */
-const ACTION_KINDS = new Set(["damage", "heal", "attack-blocked", "attack-missed"]);
+const ACTION_KINDS = new Set(["damage", "heal", "cast", "attack-blocked", "attack-missed"]);
 
 /**
  * Whether an event is the filmed player acting (#4791): a hit or a heal of

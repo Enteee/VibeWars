@@ -126,6 +126,7 @@ function hud(slots, members, far = []) {
         ),
       dispatchEvent: () => Promise.resolve(void done.push(`click ${selector}`)),
     }),
+    evaluate: () => Promise.resolve(undefined),
     keyboard: {
       /** @param {string} key */
       press: (key) => {

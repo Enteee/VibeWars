@@ -88,6 +88,30 @@ export async function castAt(page, slot) {
 const APPROACH_MS = 6000;
 /** Past a cast's activation, the aftercast before the next press, ms (#4646). */
 const AFTERCAST_MS = 750;
+/** How often a cast shows the player acting, ms (#4791). */
+const CAST_MARK_MS = 1000;
+
+/**
+ * Record the player casting now as an event of their own, so the cut sees a
+ * cast as acting (#4791): the page records no event for a cast under way.
+ *
+ * @param {import("@playwright/test").Page} page
+ */
+async function markCast(page) {
+  await page.evaluate(() => {
+    const log = /** @type {unknown} */ (Reflect.get(globalThis, "__capture"));
+    if (Array.isArray(log)) {
+      log.push({
+        t: performance.now(),
+        kind: "cast",
+        skillId: "",
+        own: true,
+        layer: null,
+        range: null,
+      });
+    }
+  });
+}
 
 /**
  * Wait out a cast just pressed in `slot` (1 to 8) (#4646): until the HUD
@@ -107,7 +131,13 @@ async function castOut(page, stepper, slot, castSeconds) {
     started = (await readHud(page)).states[slot - 1]?.casting === true;
   }
   if (started) {
-    await stepper.steps(frames(castSeconds * 1000 + AFTERCAST_MS));
+    // The cast is on the film for its whole length: it counts as the player acting (#4791).
+    const total = castSeconds * 1000 + AFTERCAST_MS;
+    for (let spent = 0; spent < total; spent += CAST_MARK_MS) {
+      await markCast(page);
+      await stepper.steps(frames(Math.min(CAST_MARK_MS, total - spent)));
+    }
+    await markCast(page);
   }
   return started;
 }
