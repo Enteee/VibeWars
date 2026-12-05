@@ -215,8 +215,11 @@ describe("bakeCoverMask (#4309)", () => {
   });
 
   it("leaves a wilds or desert map's floor bare only in gaps, never a wide dark blob (#4806)", () => {
-    const blobs = Object.values(MAPS)
-      .filter((map) => map.biome === "wilds" || map.biome === "desert")
+    const floors = Object.values(MAPS).filter(
+      (map) => map.biome === "wilds" || map.biome === "desert",
+    );
+    expect(floors.length).toBeGreaterThan(0);
+    const blobs = floors
       .map((map) => ({
         id: map.id,
         widest: widestBare(
