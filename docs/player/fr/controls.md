@@ -46,15 +46,16 @@ Ces touches sont fixes :
 
 ## Souris
 
-- **Clic gauche** au sol pour y marcher. Sans Shift, le bouton gauche ne fait
+- **Clic gauche** au sol ou sur un corps pour y marcher : un simple clic ne fait
   que marcher.
+- **Double-clic** sur un ennemi pour le cibler et l'attaquer. Double-clic sur un drapeau, le Socle du drapeau ou un levier pour le cibler et y marcher afin de prendre ou planter le drapeau ou d'actionner le levier, comme le fait **Space** ; double-clic sur un mur fissuré pour l'attaquer.
 - Sur les cartes à plateformes surélevées, un clic gauche mène à la surface visible, et **Alt + clic gauche** au sol en dessous. Un anneau sous le curseur indique une plateforme, un anneau en pointillés le sol. Au-dessus d'un tunnel, un clic gauche mène au niveau où vous êtes. **Alt + clic gauche** ne mène jamais au-dessus du niveau où vous vous tenez : depuis le sol, il mène dans le tunnel, et dans un tunnel, il y reste.
 - Maintiens **Alt** pour voir les tunnels sous le sol.
 
 ![Un anneau plein marque un clic sur la plateforme, un anneau en pointillés un clic sur le sol en dessous](../img/alt-click.png)
 
-- **Clic droit** sur un ennemi ou un allié pour le cibler. Clic droit sur le
-  même ennemi à nouveau, rapidement, pour l'attaquer.
+- **Clic droit** sur un ennemi ou un allié pour le cibler. Un clic droit ne
+  fait que cibler, même deux fois.
 - **Clic droit** sur un drapeau ou le Socle du drapeau, en Bataille de guilde ou sur Barrow Field,
   pour le cibler ; **Space** y marche et prend le drapeau ou le plante.
 - **Clic droit** sur un levier pour le cibler ; **Space** s'y rend et l'actionne, ce qui ouvre ou ferme les portes qu'il commande.

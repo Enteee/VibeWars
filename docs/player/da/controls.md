@@ -43,14 +43,15 @@ Disse taster er faste:
 
 ## Mus
 
-- **Venstreklik** på jorden for at gå derhen. Uden Shift går du kun med venstre knap.
+- **Venstreklik** på jorden eller på en krop for at gå derhen: et enkelt klik går kun.
+- **Dobbeltklik** på en fjende for at vælge den som mål og angribe den. Dobbeltklik på et flag, flagstanden eller et håndtag for at vælge det som mål og gå derhen for at tage flaget op, plante det eller slå håndtaget om, som **Mellemrum** gør; dobbeltklik på en revnet mur for at angribe den.
 - På baner med hævede platforme går et venstreklik til den overflade, du ser, og **Alt + venstreklik** til jorden under den. En ring under markøren markerer en platform, en stiplet ring jorden. Over en tunnel går et venstreklik til det niveau, du er på. **Alt + venstreklik** går aldrig over det niveau, du står på: fra jorden går det ned i tunnelen, og i en tunnel bliver det der.
 - Hold **Alt** nede for at se tunnelerne under jorden.
 
 ![En fuld ring markerer et klik på dækket, en stiplet ring et klik på jorden under det](../img/alt-click.png)
 
 - **Højreklik** på en fjende eller en allieret for at vælge den som mål.
-  Højreklik hurtigt på den samme fjende igen for at angribe den.
+  Et højreklik vælger kun som mål, også to gange.
 - **Højreklik** på et flag eller flagstanden, i en Laugskamp eller på Barrow Field, for at
   vælge det som mål; **Mellemrum** går derhen og tager flaget op eller planter det.
 - **Højreklik** på et håndtag for at vælge det som mål; **Mellemrum** går derhen og slår det om, så de porte, det styrer, åbner eller lukker.

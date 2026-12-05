@@ -43,14 +43,15 @@ Te klawisze są stałe:
 
 ## Mysz
 
-- **Kliknięcie lewym przyciskiem** na ziemi to marsz w to miejsce. Bez Shift lewy przycisk służy tylko do chodzenia.
+- **Kliknięcie lewym przyciskiem** na ziemi lub na ciele to marsz w to miejsce: pojedyncze kliknięcie służy tylko do chodzenia.
+- **Dwuklik** na wrogu obiera go na cel i go atakuje. Dwuklik na fladze, stojaku flagi lub dźwigni obiera ją na cel i prowadzi tam, by podnieść lub zatknąć flagę albo przestawić dźwignię, tak jak **Space**; dwuklik na popękanym murze go atakuje.
 - Na mapach z podwyższonymi platformami kliknięcie lewym przyciskiem prowadzi na widoczną powierzchnię, a **Alt + kliknięcie lewym przyciskiem** na ziemię pod nią. Pierścień pod kursorem oznacza platformę, a przerywany pierścień ziemię. Nad tunelem lewe kliknięcie prowadzi na poziom, na którym jesteś. **Alt + lewe kliknięcie** nigdy nie prowadzi wyżej niż poziom, na którym stoisz: z ziemi prowadzi do tunelu, a w tunelu w nim zostaje.
 - Przytrzymaj **Alt**, by zobaczyć tunele pod ziemią.
 
 ![Pełny pierścień oznacza kliknięcie na pomost, przerywany kliknięcie na ziemię pod nim](../img/alt-click.png)
 
-- **Kliknięcie prawym przyciskiem** wroga lub sojusznika obiera go na cel. Szybkie
-  ponowne kliknięcie prawym przyciskiem tego samego wroga go atakuje.
+- **Kliknięcie prawym przyciskiem** wroga lub sojusznika obiera go na cel. Kliknięcie prawym
+  przyciskiem tylko obiera cel, nawet dwukrotne.
 - **Kliknięcie prawym przyciskiem** flagi lub stojaka flagi, w Bitwie gildii albo
   na Barrow Field, obiera je na cel; **Space** podchodzi tam i podnosi lub
   stawia flagę.
