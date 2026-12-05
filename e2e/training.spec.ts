@@ -936,14 +936,28 @@ test("(20) a double click on a far enemy attacks it: you walk there and swing (#
   // The warded caster, at (460, 210): far out of a sword's reach.
   // Two clicks at a human's speed, not `dblclick`'s 2 ms: the first one's
   // walk scrolls the follow camera, so by the second the caster is no
-  // longer under the cursor. It still counts (#4745).
+  // longer under the cursor. It still counts (#4745). The clicks are
+  // timed in the page: a round trip per press runs past the window under
+  // load.
   const dummy = (await trainingView(page, canvas)).onPage({ x: 460, y: 210 });
-  const stage = page.locator(".training-stage");
-  const settled = await stage.getAttribute("data-camera");
-  await page.mouse.click(dummy.x, dummy.y);
-  await page.waitForTimeout(150);
-  await expect(stage).not.toHaveAttribute("data-camera", String(settled), { timeout: 150 });
-  await page.mouse.click(dummy.x, dummy.y);
+  const cameras = await canvas.evaluate(
+    async (target, at) => {
+      const stage = target.closest(".training-stage");
+      const click = (): void => {
+        const init = { ...at, bubbles: true, pointerId: 1, pointerType: "mouse", button: 0 };
+        target.dispatchEvent(new PointerEvent("pointerdown", { ...init, buttons: 1 }));
+        target.dispatchEvent(new PointerEvent("pointerup", { ...init, buttons: 0 }));
+      };
+      const before = stage?.getAttribute("data-camera");
+      click();
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      const after = stage?.getAttribute("data-camera");
+      click();
+      return { before, after };
+    },
+    { clientX: dummy.x, clientY: dummy.y },
+  );
+  expect(cameras.after).not.toBe(cameras.before);
 
   await expect(page.locator(".training-attacking")).toBeVisible();
   // Only a body that walked the whole way there can land this. The walk
