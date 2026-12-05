@@ -6,8 +6,8 @@
 
 ## מקצועות
 
-יש עשרה: ![Warrior](../../../apps/web/public/icons/profession/warrior.svg) **Warrior**, ![Ranger](../../../apps/web/public/icons/profession/ranger.svg) **Ranger**, ![Monk](../../../apps/web/public/icons/profession/monk.svg) **Monk**, ![Necromancer](../../../apps/web/public/icons/profession/necromancer.svg) **Necromancer**, ![Mesmer](../../../apps/web/public/icons/profession/mesmer.svg) **Mesmer**,
-![Elementalist](../../../apps/web/public/icons/profession/elementalist.svg) **Elementalist**, ![Assassin](../../../apps/web/public/icons/profession/assassin.svg) **Assassin**, ![Ritualist](../../../apps/web/public/icons/profession/ritualist.svg) **Ritualist**, ![Paragon](../../../apps/web/public/icons/profession/paragon.svg) **Paragon** ו-![Dervish](../../../apps/web/public/icons/profession/dervish.svg) **Dervish**. המקצוע **הראשי**
+יש עשרה: ![לוחם](../../../apps/web/public/icons/profession/warrior.svg) **לוחם**, ![סייר](../../../apps/web/public/icons/profession/ranger.svg) **סייר**, ![נזיר](../../../apps/web/public/icons/profession/monk.svg) **נזיר**, ![נקרומנסר](../../../apps/web/public/icons/profession/necromancer.svg) **נקרומנסר**, ![מהפנט](../../../apps/web/public/icons/profession/mesmer.svg) **מהפנט**,
+![מכשף יסודות](../../../apps/web/public/icons/profession/elementalist.svg) **מכשף יסודות**, ![מתנקש](../../../apps/web/public/icons/profession/assassin.svg) **מתנקש**, ![טקסן](../../../apps/web/public/icons/profession/ritualist.svg) **טקסן**, ![מופת](../../../apps/web/public/icons/profession/paragon.svg) **מופת** ו-![דרוויש](../../../apps/web/public/icons/profession/dervish.svg) **דרוויש**. המקצוע **הראשי**
 שלך הוא מה שאתה: המיומנויות שלו, וה**תכונה הראשית** שלו (מסומנת ★),
 שרק מקצוע ראשי מקבל. המקצוע **המשני** שלך משאיל לך את המיומנויות שלו,
 אבל לא את התכונה הראשית שלו.
@@ -18,11 +18,11 @@
 לסרגל: צייד שנייה והיא מחליפה את הראשונה. לחץ על **×** במשבצת כדי
 לרוקן אותה.
 
-![הקסם הבזק](../../../apps/web/public/icons/skill-type/enchantment.svg) **הקסמי הבזק** (![Dervish](../../../apps/web/public/icons/profession/dervish.svg) **Dervish**) הם מיידיים: שימוש באחד שומר על התנופה ועל
+![הקסם הבזק](../../../apps/web/public/icons/skill-type/enchantment.svg) **הקסמי הבזק** (![דרוויש](../../../apps/web/public/icons/profession/dervish.svg) **דרוויש**) הם מיידיים: שימוש באחד שומר על התנופה ועל
 הצעד שלך, כך שאפשר לשלב אותם בין המכות. כל אחד מהם מכבה את שאר הקסמי
 ההבזק שלך לשנייה אחת.
 
-![צורה](../../../apps/web/public/icons/skill-type/form.svg) **צורות** (חמשת ה-Avatars של ה-Dervish: Balthazar, Dwayna, Grenth, Lyssa
+![צורה](../../../apps/web/public/icons/skill-type/form.svg) **צורות** (חמשת ה-Avatars של הדרוויש: Balthazar, Dwayna, Grenth, Lyssa
 ו-Melandru) משנות אותך ליותר מדקה. צורה אינה הקסם, כך שאף אחד לא יכול
 להסיר אותה, ואתה יכול להיות בצורה אחת בכל פעם. שימוש באחת משבית אותה
 ל-45 שניות. כשצורה נגמרת, אתה מפסיק את מה שעשית: את ההתקפה, את ההליכה
@@ -41,10 +41,10 @@ Shot עפות מהר יותר ממה שחץ אמור, אבל כל אחת שפו�
 מספרים שגדלים עם התכונה מוצגים בירוק ומודגשים, לפי הדרגות הנוכחיות שלך
 כולל רונות וכיסוי ראש.
 
-בקרב הדרגות שלך יכולות להשתנות לזמן מה. ![Weakness](../../../apps/web/public/icons/status/weakness.svg) **Weakness** מוריד אחת מכל אחת.
+בקרב הדרגות שלך יכולות להשתנות לזמן מה. ![חולשה](../../../apps/web/public/icons/status/weakness.svg) **חולשה** מוריד אחת מכל אחת.
 חלק מה![קללה](../../../apps/web/public/icons/skill-type/hex.svg) **קללות** מאפסות את התכונות של אויב ל-0, ו-Master of Magic מעמיד את
 התכונות היסודיות שלך על 13: דרגה שנקבעה כך גוברת גם על רונות וגם על
-Weakness. Signet of Illusions נותן ל![לחש](../../../apps/web/public/icons/skill-type/spell.svg) **לחשים** הבאים שלך מתכונות אחרות
+חולשה. Signet of Illusions נותן ל![לחש](../../../apps/web/public/icons/skill-type/spell.svg) **לחשים** הבאים שלך מתכונות אחרות
 להשתמש בדרגת ה-Illusion Magic שלך. חלק מהמיומנויות מעלות את התכונות שלך
 לזמן מה או ללחשים הבאים שלך, כמו Glyph of Elemental Power ו-Ritual Lord,
 אפילו תכונה שהשארת על 0; דרגה קבועה, כמו של Master of Magic, גוברת על
@@ -52,7 +52,7 @@ Weakness. Signet of Illusions נותן ל![לחש](../../../apps/web/public/icon
 
 ## הדים
 
-![הד](../../../apps/web/public/icons/skill-type/echo.svg) **הדים** של ![Paragon](../../../apps/web/public/icons/profession/paragon.svg) **Paragon** הם חיזוקים ארוכים על בן ברית אחד. **פזמון** מתחדש
+![הד](../../../apps/web/public/icons/skill-type/echo.svg) **הדים** של ![מופת](../../../apps/web/public/icons/profession/paragon.svg) **מופת** הם חיזוקים ארוכים על בן ברית אחד. **פזמון** מתחדש
 לאורכו המלא, ו**סיום** נכנס לתוקף, בכל פעם ש![מזמור](../../../apps/web/public/icons/skill-type/chant.svg) **מזמור** או ![קריאה](../../../apps/web/public/icons/skill-type/shout.svg) **קריאה** מסתיימים על
 בן הברית הזה. מזמור או קריאה שהוחלו מחדש לפני שהסתיימו לא הסתיימו. שום
 דבר לא מסיר הד: הוא נגמר כשהוא פג או כשנושאו מת. רובם לא יכולים לכוון
@@ -60,7 +60,7 @@ Weakness. Signet of Illusions נותן ל![לחש](../../../apps/web/public/icon
 
 ## מיומנויות שהופכות למיומנות אחרת
 
-חלק ממיומנויות ה-![Mesmer](../../../apps/web/public/icons/profession/mesmer.svg) **Mesmer** שמות מיומנות אחרת במשבצת שלהן לזמן מה.
+חלק ממיומנויות ה-![מהפנט](../../../apps/web/public/icons/profession/mesmer.svg) **מהפנט** שמות מיומנות אחרת במשבצת שלהן לזמן מה.
 ![Arcane Echo](../../../apps/web/public/icons/status/arcane-echo.svg) **Arcane Echo** ו-![Echo](../../../apps/web/public/icons/status/echo.svg) **Echo** מעתיקות את המיומנות הבאה שאתה משתמש בה. **Inspired
 Enchantment** ו-**Inspired Hex** הופכות למיומנות שהטילה את ה![הקסם](../../../apps/web/public/icons/skill-type/enchantment.svg) **הקסם** או
 ה![קללה](../../../apps/web/public/icons/skill-type/hex.svg) **קללה** שהן הסירו, ל-20 שניות. **Arcane Thievery** הופכת ל![לחש](../../../apps/web/public/icons/skill-type/spell.svg) **לחש** שהיא השביתה
@@ -71,10 +71,10 @@ Enchantment** ו-**Inspired Hex** הופכות למיומנות שהטילה א�
 
 ## בארות וגליפים
 
-![באר](../../../apps/web/public/icons/skill-type/well.svg) **הבארות** של ![Necromancer](../../../apps/web/public/icons/profession/necromancer.svg) **Necromancer** מנצלות את הגופה הקרובה ביותר. כשאין אחת
+![באר](../../../apps/web/public/icons/skill-type/well.svg) **הבארות** של ![נקרומנסר](../../../apps/web/public/icons/profession/necromancer.svg) **נקרומנסר** מנצלות את הגופה הקרובה ביותר. כשאין אחת
 בקרבת מקום, באר מקריבה במקום זאת 66% מהחיים שלך ומופיעה איפה שאתה עומד.
 
-![גליף](../../../apps/web/public/icons/skill-type/glyph.svg) **הגליפים** של ![Elementalist](../../../apps/web/public/icons/profession/elementalist.svg) **Elementalist** משנים את ה![לחש](../../../apps/web/public/icons/skill-type/spell.svg) **לחש** הבא שלך: אי אפשר לקטוע אותו,
+![גליף](../../../apps/web/public/icons/skill-type/glyph.svg) **הגליפים** של ![מכשף יסודות](../../../apps/web/public/icons/profession/elementalist.svg) **מכשף יסודות** משנים את ה![לחש](../../../apps/web/public/icons/skill-type/spell.svg) **לחש** הבא שלך: אי אפשר לקטוע אותו,
 הוא מוטל מיד, נטען מיד, או עולה פחות. גליף חדש מחליף את זה שהיה לך.
 
 ## התערבויות
@@ -83,7 +83,7 @@ Enchantment** ו-**Inspired Hex** הופכות למיומנות שהטילה א�
 או גניבת חיים שמשאירות אותך בחיים ומתחת לקו, גם כשכבר היית מתחתיו לפני
 הפגיעה, ואף פעם לא לחיים שאתה מקריב או מאבד להתנוונות. הגנה מנזק קטלני,
 כמו ![Judge's Intervention](../../../apps/web/public/icons/status/judges-intervention.svg) **Judge's Intervention**, מבטלת את כל המכה ההורגת: אין נזק, אין מוות.
-![Faithful Intervention](../../../apps/web/public/icons/status/faithful-intervention.svg) **Faithful Intervention** ו-![Illusion of Weakness](../../../apps/web/public/icons/status/illusion-of-weakness.svg) **Illusion of Weakness** הן ללא משך: הן נמשכות עד
+![התערבות נאמנה](../../../apps/web/public/icons/status/faithful-intervention.svg) **התערבות נאמנה** ו-![אשליית חולשה](../../../apps/web/public/icons/status/illusion-of-weakness.svg) **אשליית חולשה** הן ללא משך: הן נמשכות עד
 שנזק, הסרה או מוות מסיימים אותן, ומרפאות אותך תוך כדי.
 
 ## הספרייה
@@ -108,7 +108,7 @@ Enchantment** ו-**Inspired Hex** הופכות למיומנות שהטילה א�
 
 ## לחשי פריט
 
-![לחש פריט](../../../apps/web/public/icons/skill-type/item-spell.svg) **לחשי הפריט** של ![Ritualist](../../../apps/web/public/icons/profession/ritualist.svg) **Ritualist** שמים את **האפר** של רוח בידיים שלך: בונוס כל
+![לחש פריט](../../../apps/web/public/icons/skill-type/item-spell.svg) **לחשי הפריט** של ![טקסן](../../../apps/web/public/icons/profession/ritualist.svg) **טקסן** שמים את **האפר** של רוח בידיים שלך: בונוס כל
 עוד אתה מחזיק בו, ו**השפעת הפלה** כשהוא נופל. הוא נופל כשהוא נגמר, כשאתה
 מת, כשאתה לוחץ על **הפל אפר** מעל פס החיים שלך, מטיל לחש פריט אחר, עושה
 צעד צל, מחליף נשקים או מרים דגל או שריד. הידיים שלך מלאות כל עוד אתה

@@ -12,11 +12,11 @@ Bu alanlardan birinin üstünde durursan sana etki eder; etkisi dışarı
 çıktıktan sonra da kısa bir süre devam eder. Düşmanlar ve müttefikler de
 senin gibi etkilenir.
 
-- **Kavrulmuş zemin** sana Burning verir. Parlayan közleri ve turuncu bir
+- **Kavrulmuş zemin** sana Yanma verir. Parlayan közleri ve turuncu bir
   kenarı olan kömürleşmiş toprak.
-- **Lav** sana Burning ve Crippled verir. Akan, parlayan, titreşen
+- **Lav** sana Yanma ve Sakat verir. Akan, parlayan, titreşen
   çatlaklarla yarılmış koyu bir kabuk.
-- **Zehirli sis** sana Poison verir. İçini görebildiğin, sürüklenen asit
+- **Zehirli sis** sana Zehir verir. İçini görebildiğin, sürüklenen asit
   yeşili bulutçuklar. Zemindeki yeşil her zaman zehir demektir.
 - **Bataklık** seni yavaşlatır ve orada kullandığın her saldırı ya da
   beceri sana Enerji harcatır. Su birikintileri ve yavaş kabarcıkları olan
@@ -38,10 +38,10 @@ senin gibi etkilenir.
 Bunlar bulundukları yerde tekrar tekrar vurur ve o anda orada duran
 herkese isabet eder.
 
-- **Bir baca** sana Burning veren bir alev sütunu fışkırtır. Vuruşlar
+- **Bir baca** sana Yanma veren bir alev sütunu fışkırtır. Vuruşlar
   arasında için için yanan taş bir halkadır.
-- **Bir gaz çıkışı** sana Poison veren yeşil gaz püskürtür.
-- **Kaya düşmesi** sana Crippled veren kayalar düşürür. Bazıları tek bir
+- **Bir gaz çıkışı** sana Zehir veren yeşil gaz püskürtür.
+- **Kaya düşmesi** sana Sakat veren kayalar düşürür. Bazıları tek bir
   yere düşer, bazıları bir yol boyunca yuvarlanıp geri gelir.
 
 Her biri vurmadan hemen önce seni uyarır: kenar halkası kendi renginde

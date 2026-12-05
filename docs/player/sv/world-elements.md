@@ -11,11 +11,11 @@ Stå på en av de här fläckarna så verkar den på dig; effekten sitter kvar
 en kort stund efter att du klivit av. Fiender och allierade påverkas på
 samma sätt som du.
 
-- **Bränd mark** ger dig Burning. Förkolnad jord med glödande kol och
+- **Bränd mark** ger dig Brännskada. Förkolnad jord med glödande kol och
   en orange kant.
-- **Lava** ger dig Burning och Crippled. En mörk skorpa som spricker upp
+- **Lava** ger dig Brännskada och Lamslagen. En mörk skorpa som spricker upp
   i flytande, glödande sprickor som fladdrar.
-- **Giftig dimma** ger dig Poison. Drivande syragröna moln som du ser
+- **Giftig dimma** ger dig Gift. Drivande syragröna moln som du ser
   igenom. Grönt på marken betyder alltid gift.
 - **Myr** saktar ned dig, och varje attack eller förmåga du använder där
   kostar dig energi. Brun lera med pölar och långsamma bubblor.
@@ -36,10 +36,10 @@ samma sätt som du.
 De här slår till om och om igen på sin plats och träffar den som står
 där när det händer.
 
-- **En ventil** sprutar upp en eldpelare som ger dig Burning. Mellan
+- **En ventil** sprutar upp en eldpelare som ger dig Brännskada. Mellan
   utbrotten är den en pyrande stenkrage.
-- **En gaskälla** pyser ut grön gas som ger dig Poison.
-- **Stenras** släpper stenar som ger dig Crippled. Vissa faller på ett
+- **En gaskälla** pyser ut grön gas som ger dig Gift.
+- **Stenras** släpper stenar som ger dig Lamslagen. Vissa faller på ett
   ställe, andra rullar längs en bana och tillbaka.
 
 Var och en varnar dig strax innan den slår till: ringen runt kanten

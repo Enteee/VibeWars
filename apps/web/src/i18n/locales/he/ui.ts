@@ -65,14 +65,14 @@ export default {
   "buildEditor.armor": "שריון",
   "buildEditor.attributeEffect.critical-strikes":
     "+{percent}% סיכוי למכה קריטית, +{energy} אנרגיה לכל מכה קריטית",
-  "buildEditor.attributeEffect.divine-favor": "לחשי Monk על בני ברית מרפאים +{heal}",
+  "buildEditor.attributeEffect.divine-favor": "לחשי נזיר על בני ברית מרפאים +{heal}",
   "buildEditor.attributeEffect.energy-storage": "+{energy} אנרגיה מרבית",
   "buildEditor.attributeEffect.expertise":
-    "מיומנויות התקפה, טקסים, מיומנויות מגע ומיומנויות Ranger עולות {percent}% פחות אנרגיה",
+    "מיומנויות התקפה, טקסים, מיומנויות מגע ומיומנויות סייר עולות {percent}% פחות אנרגיה",
   "buildEditor.attributeEffect.fast-casting": "לחשים וחותמות מוטלים מהר יותר ב-{percent}%",
   "buildEditor.attributeEffect.leadership":
     "עד {max} אנרגיה לכל קריאה, {perAlly} לכל בן ברית מושפע",
-  "buildEditor.attributeEffect.mysticism": "הקסמים של Dervish עולים {percent}% פחות אנרגיה",
+  "buildEditor.attributeEffect.mysticism": "הקסמים של דרוויש עולים {percent}% פחות אנרגיה",
   "buildEditor.attributeEffect.soul-reaping":
     "+{energy} אנרגיה כשמישהו בקרבת מקום מת ({triggers} לכל {seconds} שנ׳)",
   "buildEditor.attributeEffect.spawning-power":
@@ -143,7 +143,8 @@ export default {
   "buildEditor.noWeaponInSet": "אין נשק בסט הזה",
   "buildEditor.notACode": "זה לא קוד תבנית GW1.",
   "buildEditor.notSaved": "לא נשמר: {error}",
-  "buildEditor.offhandDetail": "+{bonus} {kind}",
+  "buildEditor.offhandArmor": "+{bonus} שריון",
+  "buildEditor.offhandEnergy": "+{bonus} אנרגיה",
   "buildEditor.offhandSlot": "יד משנית",
   "buildEditor.pasteFirst": "הדבק קוד קודם.",
   "buildEditor.physicalReduction": "−{amount} נזק פיזי לכל פגיעה",
@@ -1590,7 +1591,7 @@ export default {
   "training.scenario": "תרחיש",
   "training.scenario.physical-vs-elemental.label": "פיזי מול יסודי",
   "training.scenario.physical-vs-elemental.teaches":
-    "ששריון עונה לסוג נזק: Warrior ו-Stalwart מקהים חרב ולא Fireball, Ranger מקהה Fireball ולא חרב.",
+    "ששריון עונה לסוג נזק: לוחם ותג האיתן מקהים חרב ולא כדור אש, סייר מקהה כדור אש ולא חרב.",
   "training.scenario.condition-pressure.label": "לחץ פגעים",
   "training.scenario.condition-pressure.teaches":
     "שפגעים הם שעון מוות: דימום, רעל ובעירה מנקזים יחד 20 חיים בשנייה, המקסימום שיש, והוספת עוד מרעננת אותם ולא נערמת.",
@@ -1602,7 +1603,7 @@ export default {
     "עקומת ההפחתה: אותה מכה מול שריון 40 עד 104, זו לצד זו.",
   "training.scenario.healing-throughput.label": "תפוקת ריפוי",
   "training.scenario.healing-throughput.teaches":
-    "כמה שווים הריפויים שלך מול לחץ אמיתי, ושהשריון הוא חבר של המרפא: אותו Fireball מוריד 91 מנזיר ו-64 מלוחם.",
+    "כמה שווים הריפויים שלך מול לחץ אמיתי, ושהשריון הוא חבר של המרפא: אותו כדור אש מוריד 91 מנזיר ו-64 מלוחם.",
   "training.scenario.interrupt-timing.label": "תזמון קטיעה",
   "training.scenario.interrupt-timing.teaches":
     "שקטיעה היא מיומנות של תזמון: תפוס הטלה של 3 שניות לפני שהיא נוחתת. לחשים של מטיל המום לוקחים פי שניים זמן, וכל פגיעה עוצרת אותם.",
@@ -1613,13 +1614,13 @@ export default {
   "training.scenario.obstacles-and-los.teaches":
     "שלראות אויב זה לא להגיע אליו: מיומנות על מי שמאחורי העמוד מקיפה אותו, ועל מי שמחוץ לטווח נכנסת פנימה.",
   "training.scenario.block.label": "חסימה",
-  "training.scenario.block.teaches": "ש-Guardian מסיט חצי מהמכות שלך, ולחש עובר דרכו (#534).",
+  "training.scenario.block.teaches": "ששומר מסיט חצי מהמכות שלך, ולחש עובר דרכו (#534).",
   "training.scenario.survivability.label": "שרידות",
   "training.scenario.survivability.teaches":
-    "כמה זמן אתה שורד מול שלושה מטילים, ושהשריון הוא המנוף הגדול ביותר שלך: ב-80 Fireball מוריד 30% פחות מאשר ב-60.",
+    "כמה זמן אתה שורד מול שלושה מטילים, ושהשריון הוא המנוף הגדול ביותר שלך: ב-80 כדור אש מוריד 30% פחות מאשר ב-60.",
   "training.scenario.aoe-cluster.label": "שטח: הגוש",
   "training.scenario.aoe-cluster.teaches":
-    "שהתזה מתמקדת במטרה שלה: Fireball במרכז שורף את כל החמישה, ואף לא אחד משני המאחרים.",
+    "שהתזה מתמקדת במטרה שלה: כדור אש במרכז שורף את כל החמישה, ואף לא אחד משני המאחרים.",
   "training.scenario.moving-targets.label": "מטרות נעות",
   "training.scenario.moving-targets.teaches":
     "לפגוע במה שזז: כוון לפני רץ, תפוס את מי שבורח, והסתובב אל מי שרודף אחריך.",

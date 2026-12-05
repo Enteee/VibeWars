@@ -9,6 +9,11 @@
  * @typedef {{ scene: string, from: number, to: number, speed: number }} Cut  a slice of a scene video, played at `speed`
  */
 
+/** The trailer's frame rate. */
+export const FPS = 30;
+/** The capture's distinct images a second: `CAPTURE_FPS` in `apps/web/src/capture-clock.ts`, the sim's tick rate. */
+export const CAPTURE_FPS = 20;
+
 /** How near the player the first clash is, world units (#4627). */
 export const CLASH_RANGE = 400;
 /** The shortest and longest lone run before the clash, and the clash's own shot, seconds. */
@@ -84,6 +89,38 @@ export function fightPlan(events, moved, sceneSeconds) {
     ],
     friends: { scene: "friends", from: hit.t + 3, to: hit.t + 7, speed: 1 },
   };
+}
+
+/**
+ * Whether a cut at `speed` is slowed. The capture has `CAPTURE_FPS` distinct
+ * images a second, so a slowed cut has fewer than the trailer's `FPS` and plain
+ * frame blending would stutter (#4743); a normal-speed one is left as it was.
+ *
+ * @param {number} speed
+ */
+export function needsInterpolation(speed) {
+  return speed < 1;
+}
+
+/**
+ * ffmpeg's `-vf` for one cut: optional centre zoom, scale, re-time, then
+ * frames at `FPS`. A slowed cut gets in-between frames by motion
+ * interpolation; a normal-speed one is blended, as before.
+ *
+ * @param {Cut & { zoom?: number, fadeIn?: number }} cut
+ * @param {number} width
+ * @param {number} height
+ */
+export function cutVideoFilter(cut, width, height) {
+  const zoom = cut.zoom === undefined ? "" : `crop=iw/${String(cut.zoom)}:ih/${String(cut.zoom)},`;
+  // minterpolate ends at the last input frame, one capture image short of the
+  // cut: hold that frame for the slowed length of one image, and cut to the
+  // exact length so the captions and the music stay on their frames.
+  const rate = needsInterpolation(cut.speed)
+    ? `tpad=stop_mode=clone:stop_duration=${String(1 / CAPTURE_FPS / cut.speed)},minterpolate=fps=${String(FPS)}:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1,trim=duration=${String(cutSeconds(cut))}`
+    : `framerate=fps=${String(FPS)}`;
+  const fade = cut.fadeIn === undefined ? "" : `,fade=t=in:d=${String(cut.fadeIn)}`;
+  return `${zoom}scale=${String(width)}:${String(height)},setpts=${String(1 / cut.speed)}*PTS,${rate}${fade}`;
 }
 
 /**

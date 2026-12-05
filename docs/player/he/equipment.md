@@ -32,33 +32,33 @@
 והאנרגיה המרביים זזים עם הסט שביד. החלפת נשק שומרת את השדרוגים שעדיין
 מתאימים לו ואומרת לך אילו הוסרו.
 
-| שדרוג                     | משבצת  | מתאים ל                                                             | השפעה                                                                                                     |
-| ------------------------- | ------ | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| Defensive                 | קידומת | ![Staff](../../../apps/web/public/icons/weapon/staff.svg) **Staff** | שריון +5                                                                                                  |
-| Hale                      | קידומת | Staff                                                               | +30 חיים                                                                                                  |
-| Insightful                | קידומת | Staff                                                               | אנרגיה +5                                                                                                 |
-| of Defense                | סיומת  | כל נשק לחימה, Staff                                                 | שריון +5                                                                                                  |
-| of Fortitude              | סיומת  | כל נשק לחימה, Staff, Shield, Focus                                  | +30 חיים                                                                                                  |
-| of Shelter                | סיומת  | כל נשק לחימה, Staff                                                 | שריון +7 (מול נזק פיזי)                                                                                   |
-| of Warding                | סיומת  | כל נשק לחימה, Staff                                                 | שריון +7 (מול נזק יסודי)                                                                                  |
-| "Cast Out the Unclean"    | כתובת  | Shield, Focus                                                       | מקצר ב-20% את משך ![Disease](../../../apps/web/public/icons/status/disease.svg) **Disease** עליך          |
-| "Fear Cuts Deeper"        | כתובת  | Shield, Focus                                                       | מקצר ב-20% את משך ![Bleeding](../../../apps/web/public/icons/status/bleeding.svg) **Bleeding** עליך       |
-| "I Can See Clearly Now"   | כתובת  | Shield, Focus                                                       | מקצר ב-20% את משך ![Blinded](../../../apps/web/public/icons/status/blind.svg) **Blinded** עליך            |
-| "I have the power!"       | כתובת  | כל נשק לחימה                                                        | אנרגיה +5                                                                                                 |
-| "Leaf on the Wind"        | כתובת  | Shield, Focus                                                       | שריון +10 (מול נזק קור)                                                                                   |
-| "Like a Rolling Stone"    | כתובת  | Shield, Focus                                                       | שריון +10 (מול נזק אדמה)                                                                                  |
-| "Live for Today"          | כתובת  | Focus                                                               | אנרגיה +15, התחדשות אנרגיה -1                                                                             |
-| "Not the face!"           | כתובת  | Shield, Focus                                                       | שריון +10 (מול נזק הלם)                                                                                   |
-| "Only the Strong Survive" | כתובת  | Shield, Focus                                                       | מקצר ב-20% את משך ![Weakness](../../../apps/web/public/icons/status/weakness.svg) **Weakness** עליך       |
-| "Pure of Heart"           | כתובת  | Shield, Focus                                                       | מקצר ב-20% את משך ![Poison](../../../apps/web/public/icons/status/poison.svg) **Poison** עליך             |
-| "Riders on the Storm"     | כתובת  | Shield, Focus                                                       | שריון +10 (מול נזק ברק)                                                                                   |
-| "Seize the Day"           | כתובת  | Staff, Wand                                                         | אנרגיה +15, התחדשות אנרגיה -1                                                                             |
-| "Sleep Now in the Fire"   | כתובת  | Shield, Focus                                                       | שריון +10 (מול נזק אש)                                                                                    |
-| "Soundness of Mind"       | כתובת  | Shield, Focus                                                       | מקצר ב-20% את משך ![Dazed](../../../apps/web/public/icons/status/dazed.svg) **Dazed** עליך                |
-| "Strength of Body"        | כתובת  | Shield, Focus                                                       | מקצר ב-20% את משך ![Deep Wound](../../../apps/web/public/icons/status/deep-wound.svg) **Deep Wound** עליך |
-| "Swift as the Wind"       | כתובת  | Shield, Focus                                                       | מקצר ב-20% את משך ![Crippled](../../../apps/web/public/icons/status/crippled.svg) **Crippled** עליך       |
-| "The Riddle of Steel"     | כתובת  | Shield, Focus                                                       | שריון +10 (מול נזק חיתוך)                                                                                 |
-| "Through Thick and Thin"  | כתובת  | Shield, Focus                                                       | שריון +10 (מול נזק דקירה)                                                                                 |
+| שדרוג                     | משבצת  | מתאים ל                                                             | השפעה                                                                                                 |
+| ------------------------- | ------ | ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Defensive                 | קידומת | ![Staff](../../../apps/web/public/icons/weapon/staff.svg) **Staff** | שריון +5                                                                                              |
+| Hale                      | קידומת | Staff                                                               | +30 חיים                                                                                              |
+| Insightful                | קידומת | Staff                                                               | אנרגיה +5                                                                                             |
+| of Defense                | סיומת  | כל נשק לחימה, Staff                                                 | שריון +5                                                                                              |
+| of Fortitude              | סיומת  | כל נשק לחימה, Staff, Shield, Focus                                  | +30 חיים                                                                                              |
+| of Shelter                | סיומת  | כל נשק לחימה, Staff                                                 | שריון +7 (מול נזק פיזי)                                                                               |
+| of Warding                | סיומת  | כל נשק לחימה, Staff                                                 | שריון +7 (מול נזק יסודי)                                                                              |
+| "Cast Out the Unclean"    | כתובת  | Shield, Focus                                                       | מקצר ב-20% את משך ![מחלה](../../../apps/web/public/icons/status/disease.svg) **מחלה** עליך            |
+| "Fear Cuts Deeper"        | כתובת  | Shield, Focus                                                       | מקצר ב-20% את משך ![דימום](../../../apps/web/public/icons/status/bleeding.svg) **דימום** עליך         |
+| "I Can See Clearly Now"   | כתובת  | Shield, Focus                                                       | מקצר ב-20% את משך ![Blinded](../../../apps/web/public/icons/status/blind.svg) **Blinded** עליך        |
+| "I have the power!"       | כתובת  | כל נשק לחימה                                                        | אנרגיה +5                                                                                             |
+| "Leaf on the Wind"        | כתובת  | Shield, Focus                                                       | שריון +10 (מול נזק קור)                                                                               |
+| "Like a Rolling Stone"    | כתובת  | Shield, Focus                                                       | שריון +10 (מול נזק אדמה)                                                                              |
+| "Live for Today"          | כתובת  | Focus                                                               | אנרגיה +15, התחדשות אנרגיה -1                                                                         |
+| "Not the face!"           | כתובת  | Shield, Focus                                                       | שריון +10 (מול נזק הלם)                                                                               |
+| "Only the Strong Survive" | כתובת  | Shield, Focus                                                       | מקצר ב-20% את משך ![חולשה](../../../apps/web/public/icons/status/weakness.svg) **חולשה** עליך         |
+| "Pure of Heart"           | כתובת  | Shield, Focus                                                       | מקצר ב-20% את משך ![רעל](../../../apps/web/public/icons/status/poison.svg) **רעל** עליך               |
+| "Riders on the Storm"     | כתובת  | Shield, Focus                                                       | שריון +10 (מול נזק ברק)                                                                               |
+| "Seize the Day"           | כתובת  | Staff, Wand                                                         | אנרגיה +15, התחדשות אנרגיה -1                                                                         |
+| "Sleep Now in the Fire"   | כתובת  | Shield, Focus                                                       | שריון +10 (מול נזק אש)                                                                                |
+| "Soundness of Mind"       | כתובת  | Shield, Focus                                                       | מקצר ב-20% את משך ![סחרחורת](../../../apps/web/public/icons/status/dazed.svg) **סחרחורת** עליך        |
+| "Strength of Body"        | כתובת  | Shield, Focus                                                       | מקצר ב-20% את משך ![פצע עמוק](../../../apps/web/public/icons/status/deep-wound.svg) **פצע עמוק** עליך |
+| "Swift as the Wind"       | כתובת  | Shield, Focus                                                       | מקצר ב-20% את משך ![צליעה](../../../apps/web/public/icons/status/crippled.svg) **צליעה** עליך         |
+| "The Riddle of Steel"     | כתובת  | Shield, Focus                                                       | שריון +10 (מול נזק חיתוך)                                                                             |
+| "Through Thick and Thin"  | כתובת  | Shield, Focus                                                       | שריון +10 (מול נזק דקירה)                                                                             |
 
 ### קידומות לחימה בפגיעה
 
@@ -68,10 +68,10 @@
 | Zealous                      | כל נשק לחימה               | מקבלת אנרגיה 1; התחדשות אנרגיה -1                         |
 | Sundering                    | כל נשק לחימה               | סיכוי של 20% לחדירת שריון של +20%                         |
 | Furious                      | לחימה, לא קשתות            | סיכוי של 10% לאדרנלין כפול                                |
-| Barbed, Crippling, Poisonous | לחימה, לא Hammer           | Bleeding, Crippled ו-Poison שאתה גורם נמשכים 33% יותר     |
-| Cruel                        | לחימה, לא קשתות            | Deep Wound שאתה גורם נמשך 33% יותר                        |
-| Heavy                        | Axe, Hammer, Scythe, Spear | Weakness שאתה גורם נמשך 33% יותר                          |
-| Silencing                    | Daggers, Spear, קשתות      | Dazed שאתה גורם נמשך 33% יותר                             |
+| Barbed, Crippling, Poisonous | לחימה, לא Hammer           | דימום, צליעה ורעל שאתה גורם נמשכים 33% יותר               |
+| Cruel                        | לחימה, לא קשתות            | פצע עמוק שאתה גורם נמשך 33% יותר                          |
+| Heavy                        | Axe, Hammer, Scythe, Spear | חולשה שאתה גורם נמשך 33% יותר                             |
+| Silencing                    | Daggers, Spear, קשתות      | סחרחורת שאתה גורם נמשך 33% יותר                           |
 | Ebon, Fiery, Icy, Shocking   | כל נשק לחימה               | הנזק שלו הופך לנזק אדמה, אש, קור או ברק                   |
 
 "בפגיעה" פירושו פגיעה שנחתה של התקפה או של מיומנות התקפה: פגיעה שנחסמה
@@ -158,12 +158,12 @@
 | ![Vitae](../../../apps/web/public/icons/rune/vitae.svg) **Vitae**                                                                                                                                                                                                                                              | +10 חיים                               |
 | ![Attunement](../../../apps/web/public/icons/rune/attunement.svg) **Attunement**                                                                                                                                                                                                                               | יותר אנרגיה (+2)                       |
 | ![Clarity](../../../apps/web/public/icons/rune/clarity.svg) **Clarity**, ![Purity](../../../apps/web/public/icons/rune/purity.svg) **Purity**, ![Recovery](../../../apps/web/public/icons/rune/recovery.svg) **Recovery**, ![Restoration](../../../apps/web/public/icons/rune/restoration.svg) **Restoration** | שני פגעים כל אחת חולפים מהר יותר ב-20% |
-| ![Absorption](../../../apps/web/public/icons/rune/absorption.svg) **Absorption** (![Warrior](../../../apps/web/public/icons/profession/warrior.svg) **Warrior**)                                                                                                                                               | פחות נזק פיזי מכל פגיעה                |
+| ![Absorption](../../../apps/web/public/icons/rune/absorption.svg) **Absorption** (![לוחם](../../../apps/web/public/icons/profession/warrior.svg) **לוחם**)                                                                                                                                                     | פחות נזק פיזי מכל פגיעה                |
 
 Vitae ו-Attunement מצטברות: חמש רונות Attunement נותנות +10 אנרגיה.
 כל רונה אחרת נספרת פעם אחת, לא משנה כמה אתה לובש. גם קיצורי פגעים
 ממקורות שונים מצטברים, כל אחד מחושב מהמשך המלא ומעוגל לשנייה שלמה:
-Restoration ו-"Fear Cuts Deeper" מקצרות Bleeding של 8 שניות ל-4.
+Restoration ו-"Fear Cuts Deeper" מקצרות דימום של 8 שניות ל-4.
 
 העורך לא שומר שני חלקים עם אותה רונה, או עם רונות של אותה תכונה: רק הבונוס החזק ביותר היה נספר, בעוד שכל קנס חיים היה נספר. הצבע על החיים בעורך כדי לראות מאין הם באים: בסיס, רונות, סמלים ושדרוגים.
 

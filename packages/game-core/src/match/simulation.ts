@@ -11337,8 +11337,9 @@ export class MatchSimulation {
    * A shadow step directly away from what `record` has selected (#1326),
    * as Heart of Shadow's: `SHADOW_STEP_AWAY_DISTANCE` along the line from
    * the selection, alive or dead, ally or foe, where it stands now. A wall
-   * on the way stops it a unit short, on the near side, and the push-outs
-   * settle it as they do any step. It keeps its facing, and its track
+   * on the way stops it a unit short, on the near side, and so does the
+   * edge of its own area (#4738); the push-outs settle it as they do any
+   * step. It keeps its facing, and its track
    * starts over. Nothing selected, itself selected, or the two on one spot:
    * no step.
    */
@@ -11362,7 +11363,39 @@ export class MatchSimulation {
         : distance(from, impact) <= 1
           ? from
           : add(impact, scale(normalize(sub(from, impact)), 1));
-    this.#placeAt(record, position);
+    this.#placeAt(record, this.#lastOnLayer(from, position, record.layer));
+  }
+
+  /**
+   * `to`, or where the line from `from` to it first leaves `layer`
+   * (#4738), checked every half a body's radius and then narrowed to a
+   * hundredth of a unit, where the nearest point on the layer is the edge
+   * itself: a step that runs off its deck stops at that deck's edge, never across a gap on another area of its layer, wherever
+   * the line ends. `to` when `from` is off the layer itself.
+   */
+  #lastOnLayer(from: Vec2, to: Vec2, layer: number): Vec2 {
+    if (!this.#isOnLayer(from, layer)) {
+      return to;
+    }
+    const along = (share: number): Vec2 => add(from, scale(sub(to, from), share));
+    const steps = Math.ceil(distance(from, to) / (this.#ruleset.collision.playerRadius / 2));
+    for (let step = 1; step <= steps; step += 1) {
+      if (this.#isOnLayer(along(step / steps), layer)) {
+        continue;
+      }
+      let on = (step - 1) / steps;
+      let off = step / steps;
+      while (distance(along(on), along(off)) > 0.01) {
+        const mid = (on + off) / 2;
+        if (this.#isOnLayer(along(mid), layer)) {
+          on = mid;
+        } else {
+          off = mid;
+        }
+      }
+      return this.#clampToLayer(along(off), layer);
+    }
+    return to;
   }
 
   /**

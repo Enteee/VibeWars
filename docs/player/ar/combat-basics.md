@@ -2,14 +2,14 @@
 
 ## الصحة والطاقة
 
-تبدأ بـ 480 **صحة** و20 **طاقة**، ودرعك يضيف إلى الطاقة: لا شيء للـ Warrior،
-و5 للـ Ranger أو Assassin أو Dervish، و10 لكل من سواهم. ويضيف الـ Staff
-10 أخرى ما دمت تحمله. ودرع الـ Dervish يضيف أيضًا 25 صحة. والرونات والمعنويات تغيّر كلتيهما.
-تكلّف المهارات طاقة، وهي تعود من تلقاء نفسها ببطء. يستعيدها ![Warrior](../../../apps/web/public/icons/profession/warrior.svg) **Warrior**
-و![Paragon](../../../apps/web/public/icons/profession/paragon.svg) **Paragon** أبطأ من غيرهما، و![Ranger](../../../apps/web/public/icons/profession/ranger.svg) **Ranger** أسرع قليلًا، والجميع غيرهم أسرع.
+تبدأ بـ 480 **صحة** و20 **طاقة**، ودرعك يضيف إلى الطاقة: لا شيء للمحارب،
+و5 لحارس البرية أو قاتل أو درويش، و10 لكل من سواهم. ويضيف الـ Staff
+10 أخرى ما دمت تحمله. ودرع الدرويش يضيف أيضًا 25 صحة. والرونات والمعنويات تغيّر كلتيهما.
+تكلّف المهارات طاقة، وهي تعود من تلقاء نفسها ببطء. يستعيدها ![محارب](../../../apps/web/public/icons/profession/warrior.svg) **محارب**
+و![بطل مثالي](../../../apps/web/public/icons/profession/paragon.svg) **بطل مثالي** أبطأ من غيرهما، و![حارس البرية](../../../apps/web/public/icons/profession/ranger.svg) **حارس البرية** أسرع قليلًا، والجميع غيرهم أسرع.
 
 الأسهم على أشرطتك هي **النبضات**: كل واحدة منها صحة أو طاقة تعود، أو
-تُستنزف، قليلًا كل ثانية. ![Bleeding](../../../apps/web/public/icons/status/bleeding.svg) **Bleeding** و![Burning](../../../apps/web/public/icons/status/burning.svg) **Burning** و![Poison](../../../apps/web/public/icons/status/poison.svg) **Poison** تستنزف الصحة؛
+تُستنزف، قليلًا كل ثانية. ![نزيف](../../../apps/web/public/icons/status/bleeding.svg) **نزيف** و![حرق](../../../apps/web/public/icons/status/burning.svg) **حرق** و![سمّ](../../../apps/web/public/icons/status/poison.svg) **سمّ** تستنزف الصحة؛
 وRegeneration وتعاويذ العلاج تضيفها. وإذا بقيت خارج القتال 5 ثوانٍ، تبدأ
 صحتك بالعودة من تلقاء نفسها، وأسرع كلما طال بقاؤك خارجه.
 
@@ -17,7 +17,7 @@
 
 ## الأدرينالين
 
-لدى ![Warrior](../../../apps/web/public/icons/profession/warrior.svg) **Warrior** و![Paragon](../../../apps/web/public/icons/profession/paragon.svg) **Paragon** وغيرهما مهارات تكلّف **أدرينالين** بدل الطاقة. كل
+لدى ![محارب](../../../apps/web/public/icons/profession/warrior.svg) **محارب** و![بطل مثالي](../../../apps/web/public/icons/profession/paragon.svg) **بطل مثالي** وغيرهما مهارات تكلّف **أدرينالين** بدل الطاقة. كل
 مهارة من هذا النوع تُشحن وحدها: كل ضربة سلاح تصيب بها تمنح كلًّا منها
 ضربة شحن، وكذلك تلقّي ضربة كبيرة. واستخدام إحداها يفرغها ويأخذ ضربة شحن
 من الأخريات. وإذا بقيت خارج القتال 25 ثانية، تفرغ كلها.
@@ -61,20 +61,21 @@
 
 **العلل** تؤذيك حتى ينتهي أمدها أو تُزال:
 
-| العلة                                                                                       | ماذا تفعل                                        |
-| ------------------------------------------------------------------------------------------- | ------------------------------------------------ |
-| ![Bleeding](../../../apps/web/public/icons/status/bleeding.svg) **Bleeding**                | تستنزف الصحة                                     |
-| ![Burning](../../../apps/web/public/icons/status/burning.svg) **Burning**                   | تستنزف الصحة بسرعة                               |
-| ![Poison](../../../apps/web/public/icons/status/poison.svg) **Poison**                      | تستنزف الصحة                                     |
-| ![Disease](../../../apps/web/public/icons/status/disease.svg) **Disease**                   | تستنزف الصحة، وتنتقل إلى من بجانبك من النوع نفسه |
-| ![Crippled](../../../apps/web/public/icons/status/crippled.svg) **Crippled**                | تتحرك بنصف السرعة                                |
-| ![Blind](../../../apps/web/public/icons/status/blind.svg) **Blind**                         | تخطئ معظم هجماتك                                 |
-| ![Weakness](../../../apps/web/public/icons/status/weakness.svg) **Weakness**                | تصبح ضربات سلاحك أضعف بكثير                      |
-| ![Cracked Armor](../../../apps/web/public/icons/status/cracked-armor.svg) **Cracked Armor** | درع أقل                                          |
-| ![Deep Wound](../../../apps/web/public/icons/status/deep-wound.svg) **Deep Wound**          | صحة قصوى أقل، ويعمل العلاج بقدر أقل              |
-| ![Dazed](../../../apps/web/public/icons/status/dazed.svg) **Dazed**                         | تلقى التعاويذ ببطء؛ وأي هجوم يقاطعها             |
+<!-- prettier-ignore -->
+| العلة | ماذا تفعل |
+| --- | --- |
+| ![نزيف](../../../apps/web/public/icons/status/bleeding.svg) **نزيف** | تستنزف الصحة |
+| ![حرق](../../../apps/web/public/icons/status/burning.svg) **حرق** | تستنزف الصحة بسرعة |
+| ![سمّ](../../../apps/web/public/icons/status/poison.svg) **سمّ** | تستنزف الصحة |
+| ![مرض](../../../apps/web/public/icons/status/disease.svg) **مرض** | تستنزف الصحة، وتنتقل إلى من بجانبك من النوع نفسه |
+| ![عرج](../../../apps/web/public/icons/status/crippled.svg) **عرج** | تتحرك بنصف السرعة |
+| ![عمى](../../../apps/web/public/icons/status/blind.svg) **عمى** | تخطئ معظم هجماتك |
+| ![ضعف](../../../apps/web/public/icons/status/weakness.svg) **ضعف** | تصبح ضربات سلاحك أضعف بكثير |
+| ![درع متصدّع](../../../apps/web/public/icons/status/cracked-armor.svg) **درع متصدّع** | درع أقل |
+| ![جرح عميق](../../../apps/web/public/icons/status/deep-wound.svg) **جرح عميق** | صحة قصوى أقل، ويعمل العلاج بقدر أقل |
+| ![دوار](../../../apps/web/public/icons/status/dazed.svg) **دوار** | تلقى التعاويذ ببطء؛ وأي هجوم يقاطعها |
 
-التوابع (عدا غولم اللحم) والأشباح والأرواح لا تنزف ولا تتسمم ولا تمرض، والأرواح لا تأخذ أي لعنة ولا أي حالة سوى **Burning**.
+التوابع (عدا غولم اللحم) والأشباح والأرواح لا تنزف ولا تتسمم ولا تمرض، والأرواح لا تأخذ أي لعنة ولا أي حالة سوى **حرق**.
 
 ![لعنة](../../../apps/web/public/icons/skill-type/hex.svg) **اللعنات** يلقيها عليك الأعداء؛ و![طلسم](../../../apps/web/public/icons/skill-type/enchantment.svg) **الطلاسم** تلقيها أنت أو حلفاؤك. وكل
 منها يُزال بنوعه الخاص من المهارات. بعض الطلاسم **مُدامة**: تدوم حتى تنهيها،
@@ -87,7 +88,7 @@
 
 ## الدرع والضرر
 
-يرتدي ![Warrior](../../../apps/web/public/icons/profession/warrior.svg) **Warrior** و![Paragon](../../../apps/web/public/icons/profession/paragon.svg) **Paragon** أكثر الدروع؛ و![Ranger](../../../apps/web/public/icons/profession/ranger.svg) **Ranger** و![Assassin](../../../apps/web/public/icons/profession/assassin.svg) **Assassin** و![Dervish](../../../apps/web/public/icons/profession/dervish.svg) **Dervish** أقل؛
+يرتدي ![محارب](../../../apps/web/public/icons/profession/warrior.svg) **محارب** و![بطل مثالي](../../../apps/web/public/icons/profession/paragon.svg) **بطل مثالي** أكثر الدروع؛ و![حارس البرية](../../../apps/web/public/icons/profession/ranger.svg) **حارس البرية** و![قاتل](../../../apps/web/public/icons/profession/assassin.svg) **قاتل** و![درويش](../../../apps/web/public/icons/profession/dervish.svg) **درويش** أقل؛
 والملقون أقلها. الدرع يقلل ضرر السلاح والضرر العنصري وضرر الفوضى والضرر
 المظلم. أما الضرر المقدس وضرر الظل والضرر بلا نوع، واستنزاف الصحة، وسرقة
 الحياة فتتجاهله. ضربات السلاح وحدها يمكن أن تكون حرجة. وبعض الطلاسم تجعل

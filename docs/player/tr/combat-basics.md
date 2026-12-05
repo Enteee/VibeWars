@@ -10,8 +10,8 @@ geri gelir. ![Warrior](../../../apps/web/public/icons/profession/warrior.svg) **
 daha hızlı, diğer herkes en hızlı geri kazanır.
 
 Çubuklarındaki oklar **pip**'lerdir: her biri, her saniye biraz geri
-gelen ya da akıp giden Can veya Enerjidir. ![Bleeding](../../../apps/web/public/icons/status/bleeding.svg) **Bleeding**, ![Burning](../../../apps/web/public/icons/status/burning.svg) **Burning** ve ![Poison](../../../apps/web/public/icons/status/poison.svg) **Poison**
-Can akıtır; Regeneration ve iyileştirme büyüleri Can ekler. 5 saniye
+gelen ya da akıp giden Can veya Enerjidir. ![Kanama](../../../apps/web/public/icons/status/bleeding.svg) **Kanama**, ![Yanma](../../../apps/web/public/icons/status/burning.svg) **Yanma** ve ![Zehir](../../../apps/web/public/icons/status/poison.svg) **Zehir**
+Can akıtır; Yenilenme ve iyileştirme büyüleri Can ekler. 5 saniye
 dövüşün dışında kalırsan Can'ın kendiliğinden geri gelmeye başlar,
 dışarıda ne kadar uzun kalırsan o kadar hızlı.
 
@@ -70,20 +70,20 @@ olur.
 **Rahatsızlıklar** süreleri dolana ya da kaldırılana kadar sana zarar
 verir:
 
-| Rahatsızlık                                                                                 | Ne yapar                                               |
-| ------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| ![Bleeding](../../../apps/web/public/icons/status/bleeding.svg) **Bleeding**                | Can akıtır                                             |
-| ![Burning](../../../apps/web/public/icons/status/burning.svg) **Burning**                   | Can'ı hızlı akıtır                                     |
-| ![Poison](../../../apps/web/public/icons/status/poison.svg) **Poison**                      | Can akıtır                                             |
-| ![Disease](../../../apps/web/public/icons/status/disease.svg) **Disease**                   | Can akıtır ve yanındaki aynı türden bedenlere yayılır  |
-| ![Crippled](../../../apps/web/public/icons/status/crippled.svg) **Crippled**                | yarı hızda hareket edersin                             |
-| ![Blind](../../../apps/web/public/icons/status/blind.svg) **Blind**                         | saldırılarının çoğu ıskalar                            |
-| ![Weakness](../../../apps/web/public/icons/status/weakness.svg) **Weakness**                | silahın çok daha zayıf vurur                           |
-| ![Cracked Armor](../../../apps/web/public/icons/status/cracked-armor.svg) **Cracked Armor** | daha az zırh                                           |
-| ![Deep Wound](../../../apps/web/public/icons/status/deep-wound.svg) **Deep Wound**          | daha az en yüksek Can ve iyileştirme daha az işe yarar |
-| ![Dazed](../../../apps/web/public/icons/status/dazed.svg) **Dazed**                         | büyüler yavaş yapılır; her saldırı onları keser        |
+| Rahatsızlık                                                                             | Ne yapar                                               |
+| --------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| ![Kanama](../../../apps/web/public/icons/status/bleeding.svg) **Kanama**                | Can akıtır                                             |
+| ![Yanma](../../../apps/web/public/icons/status/burning.svg) **Yanma**                   | Can'ı hızlı akıtır                                     |
+| ![Zehir](../../../apps/web/public/icons/status/poison.svg) **Zehir**                    | Can akıtır                                             |
+| ![Hastalık](../../../apps/web/public/icons/status/disease.svg) **Hastalık**             | Can akıtır ve yanındaki aynı türden bedenlere yayılır  |
+| ![Sakat](../../../apps/web/public/icons/status/crippled.svg) **Sakat**                  | yarı hızda hareket edersin                             |
+| ![Kör](../../../apps/web/public/icons/status/blind.svg) **Kör**                         | saldırılarının çoğu ıskalar                            |
+| ![Zayıflık](../../../apps/web/public/icons/status/weakness.svg) **Zayıflık**            | silahın çok daha zayıf vurur                           |
+| ![Çatlak Zırh](../../../apps/web/public/icons/status/cracked-armor.svg) **Çatlak Zırh** | daha az zırh                                           |
+| ![Derin Yara](../../../apps/web/public/icons/status/deep-wound.svg) **Derin Yara**      | daha az en yüksek Can ve iyileştirme daha az işe yarar |
+| ![Sersem](../../../apps/web/public/icons/status/dazed.svg) **Sersem**                   | büyüler yavaş yapılır; her saldırı onları keser        |
 
-Köleler (Et Golemi hariç), hayaletler ve ruhlar kanamaz, zehirlenmez ve hastalanmaz; ruhlar hiçbir lanet ve **Burning** dışında hiçbir durum almaz.
+Köleler (Et Golemi hariç), hayaletler ve ruhlar kanamaz, zehirlenmez ve hastalanmaz; ruhlar hiçbir lanet ve **Yanma** dışında hiçbir durum almaz.
 
 ![Lanet](../../../apps/web/public/icons/skill-type/hex.svg) **Lanetler** sana düşmanlar tarafından yapılır; ![Tılsım](../../../apps/web/public/icons/skill-type/enchantment.svg) **tılsımlar** ise
 kendin ya da müttefiklerin tarafından. Her biri kendi türünden bir

@@ -6,8 +6,8 @@
 
 ## حرفه‌ها
 
-ده حرفه هست: ![Warrior](../../../apps/web/public/icons/profession/warrior.svg) **Warrior**، ![Ranger](../../../apps/web/public/icons/profession/ranger.svg) **Ranger**، ![Monk](../../../apps/web/public/icons/profession/monk.svg) **Monk**، ![Necromancer](../../../apps/web/public/icons/profession/necromancer.svg) **Necromancer**، ![Mesmer](../../../apps/web/public/icons/profession/mesmer.svg) **Mesmer**، ![Elementalist](../../../apps/web/public/icons/profession/elementalist.svg) **Elementalist**،
-![Assassin](../../../apps/web/public/icons/profession/assassin.svg) **Assassin**، ![Ritualist](../../../apps/web/public/icons/profession/ritualist.svg) **Ritualist**، ![Paragon](../../../apps/web/public/icons/profession/paragon.svg) **Paragon** و ![Dervish](../../../apps/web/public/icons/profession/dervish.svg) **Dervish**. حرفهٔ **اصلی**‌ات همان چیزی است که
+ده حرفه هست: ![جنگجو](../../../apps/web/public/icons/profession/warrior.svg) **جنگجو**، ![تکاور](../../../apps/web/public/icons/profession/ranger.svg) **تکاور**، ![راهب](../../../apps/web/public/icons/profession/monk.svg) **راهب**، ![نکرومنسر](../../../apps/web/public/icons/profession/necromancer.svg) **نکرومنسر**، ![مسمر](../../../apps/web/public/icons/profession/mesmer.svg) **مسمر**، ![عنصرگر](../../../apps/web/public/icons/profession/elementalist.svg) **عنصرگر**،
+![آدمکش](../../../apps/web/public/icons/profession/assassin.svg) **آدمکش**، ![آیین‌گر](../../../apps/web/public/icons/profession/ritualist.svg) **آیین‌گر**، ![پاراگون](../../../apps/web/public/icons/profession/paragon.svg) **پاراگون** و ![درویش](../../../apps/web/public/icons/profession/dervish.svg) **درویش**. حرفهٔ **اصلی**‌ات همان چیزی است که
 هستی: مهارت‌هایش، و **ویژگی اصلی**‌اش (با علامت ★)، که فقط حرفهٔ اصلی آن را
 می‌گیرد. حرفهٔ **دوم**‌ات مهارت‌هایش را به تو قرض می‌دهد، اما ویژگی اصلی‌اش
 را نه.
@@ -18,11 +18,11 @@
 می‌شود: اگر دومی را تجهیز کنی جای اولی را می‌گیرد. برای خالی کردن یک خانه،
 **×** روی آن را بزن.
 
-![افسون آنی](../../../apps/web/public/icons/skill-type/enchantment.svg) **افسون‌های آنی** (![Dervish](../../../apps/web/public/icons/profession/dervish.svg) **Dervish**) فوری‌اند: استفاده از یکی ضربه و گامت را قطع
+![افسون آنی](../../../apps/web/public/icons/skill-type/enchantment.svg) **افسون‌های آنی** (![درویش](../../../apps/web/public/icons/profession/dervish.svg) **درویش**) فوری‌اند: استفاده از یکی ضربه و گامت را قطع
 نمی‌کند، پس می‌توانی آن‌ها را لابه‌لای ضربه‌ها ببافی. هر کدام افسون‌های آنی
 دیگرت را 1 ثانیه خاموش می‌کند.
 
-![کالبد](../../../apps/web/public/icons/skill-type/form.svg) **کالبدها** (پنج Avatar حرفهٔ Dervish: Balthazar، Dwayna، Grenth، Lyssa و
+![کالبد](../../../apps/web/public/icons/skill-type/form.svg) **کالبدها** (پنج Avatar حرفهٔ درویش: Balthazar، Dwayna، Grenth، Lyssa و
 Melandru) تو را برای بیش از یک دقیقه دگرگون می‌کنند. کالبد افسون نیست، پس هیچ
 کس نمی‌تواند آن را بردارد، و در هر لحظه فقط در یک کالبد می‌توانی باشی. استفاده
 از یکی آن را 45 ثانیه از کار می‌اندازد. وقتی کالبدی تمام شود، کاری را که
@@ -43,10 +43,10 @@ Shot سریع‌تر از آنچه از یک تیر انتظار می‌رود �
 استفاده می‌کند آن را قوی‌تر می‌کند: عددهایی که با ویژگی رشد می‌کنند سبز و
 پررنگ نشان داده می‌شوند، با رتبه‌های فعلی‌ات از جمله رون‌ها و کلاهخود.
 
-در نبرد، رتبه‌هایت ممکن است مدتی تغییر کنند. ![Weakness](../../../apps/web/public/icons/status/weakness.svg) **Weakness** از هر کدام یکی کم
+در نبرد، رتبه‌هایت ممکن است مدتی تغییر کنند. ![ضعف](../../../apps/web/public/icons/status/weakness.svg) **ضعف** از هر کدام یکی کم
 می‌کند. برخی ![نفرین](../../../apps/web/public/icons/skill-type/hex.svg) **نفرین‌ها** ویژگی‌های دشمن را روی 0 می‌گذارند، و Master of Magic
 ویژگی‌های عنصری تو را روی 13: رتبه‌ای که این‌طور تعیین شود هم بر رون‌ها و هم بر
-Weakness غلبه می‌کند. Signet of Illusions اجازه می‌دهد ![طلسم](../../../apps/web/public/icons/skill-type/spell.svg) **طلسم‌های** بعدی‌ات از
+ضعف غلبه می‌کند. Signet of Illusions اجازه می‌دهد ![طلسم](../../../apps/web/public/icons/skill-type/spell.svg) **طلسم‌های** بعدی‌ات از
 ویژگی‌های دیگر از رتبهٔ Illusion Magic تو استفاده کنند. برخی مهارت‌ها ویژگی‌هایت
 را برای مدتی یا برای طلسم‌های بعدی‌ات بالا می‌برند، مثل Glyph of Elemental
 Power و Ritual Lord، حتی ویژگی‌ای که روی 0 گذاشته بودی؛ رتبهٔ تعیین‌شده، مثل
@@ -54,7 +54,7 @@ Power و Ritual Lord، حتی ویژگی‌ای که روی 0 گذاشته بو�
 
 ## پژواک‌ها
 
-![پژواک](../../../apps/web/public/icons/skill-type/echo.svg) **پژواک‌های** ![Paragon](../../../apps/web/public/icons/profession/paragon.svg) **Paragon** تقویت‌هایی طولانی روی یک هم‌تیمی‌اند. یک **ترجیع** به
+![پژواک](../../../apps/web/public/icons/skill-type/echo.svg) **پژواک‌های** ![پاراگون](../../../apps/web/public/icons/profession/paragon.svg) **پاراگون** تقویت‌هایی طولانی روی یک هم‌تیمی‌اند. یک **ترجیع** به
 طول کامل خودش تمدید می‌شود، و یک **پایانی** اثر می‌کند، هر وقت که یک ![سرود](../../../apps/web/public/icons/skill-type/chant.svg) **سرود** یا
 ![فریاد](../../../apps/web/public/icons/skill-type/shout.svg) **فریاد** روی آن هم‌تیمی تمام شود. سرود یا فریادی که پیش از تمام شدن دوباره اعمال
 شود تمام نشده است. هیچ چیز پژواک را برنمی‌دارد: وقتی زمانش تمام شود یا دارنده‌اش
@@ -62,7 +62,7 @@ Power و Ritual Lord، حتی ویژگی‌ای که روی 0 گذاشته بو�
 
 ## مهارت‌هایی که به مهارت دیگری تبدیل می‌شوند
 
-برخی مهارت‌های ![Mesmer](../../../apps/web/public/icons/profession/mesmer.svg) **Mesmer** برای مدتی مهارت دیگری را در خانهٔ خودشان می‌گذارند.
+برخی مهارت‌های ![مسمر](../../../apps/web/public/icons/profession/mesmer.svg) **مسمر** برای مدتی مهارت دیگری را در خانهٔ خودشان می‌گذارند.
 ![Arcane Echo](../../../apps/web/public/icons/status/arcane-echo.svg) **Arcane Echo** و ![Echo](../../../apps/web/public/icons/status/echo.svg) **Echo** مهارت بعدی‌ای را که استفاده می‌کنی کپی می‌کنند. **Inspired
 Enchantment** و **Inspired Hex** به مهارتی تبدیل می‌شوند که ![افسون](../../../apps/web/public/icons/skill-type/enchantment.svg) **افسون** یا ![نفرین](../../../apps/web/public/icons/skill-type/hex.svg) **نفرینِ**
 برداشته‌شده توسط آن‌ها را اجرا کرده بود، برای 20 ثانیه. **Arcane Thievery** به
@@ -74,11 +74,11 @@ Enchantment** و **Inspired Hex** به مهارتی تبدیل می‌شوند �
 
 ## چاه‌ها و نگاره‌ها
 
-![چاه](../../../apps/web/public/icons/skill-type/well.svg) **چاه‌های** ![Necromancer](../../../apps/web/public/icons/profession/necromancer.svg) **Necromancer** از نزدیک‌ترین جسد بهره می‌گیرند. اگر جسدی نزدیک نباشد،
+![چاه](../../../apps/web/public/icons/skill-type/well.svg) **چاه‌های** ![نکرومنسر](../../../apps/web/public/icons/profession/necromancer.svg) **نکرومنسر** از نزدیک‌ترین جسد بهره می‌گیرند. اگر جسدی نزدیک نباشد،
 چاه به جایش 66% از سلامتی‌ات را قربانی می‌کند و همان جایی که ایستاده‌ای ظاهر
 می‌شود.
 
-![نگاره](../../../apps/web/public/icons/skill-type/glyph.svg) **نگاره‌های** ![Elementalist](../../../apps/web/public/icons/profession/elementalist.svg) **Elementalist** ![طلسم](../../../apps/web/public/icons/skill-type/spell.svg) **طلسم** بعدی‌ات را تغییر می‌دهند: قطع‌نشدنی می‌شود،
+![نگاره](../../../apps/web/public/icons/skill-type/glyph.svg) **نگاره‌های** ![عنصرگر](../../../apps/web/public/icons/profession/elementalist.svg) **عنصرگر** ![طلسم](../../../apps/web/public/icons/skill-type/spell.svg) **طلسم** بعدی‌ات را تغییر می‌دهند: قطع‌نشدنی می‌شود،
 فوری اجرا می‌شود، بی‌درنگ شارژ می‌شود، یا هزینهٔ کمتری دارد. نگارهٔ جدید جای
 نگاره‌ای را که داشتی می‌گیرد.
 
@@ -88,8 +88,8 @@ Enchantment** و **Inspired Hex** به مهارتی تبدیل می‌شوند �
 یا دزدیدن جانی پاسخ می‌دهد که تو را زنده و زیر آن خط بگذارد، حتی اگر پیش از
 ضربه هم زیرش بوده باشی، و هرگز به سلامتی‌ای که قربانی می‌کنی یا بر اثر تحلیل از
 دست می‌دهی پاسخ نمی‌دهد. محافظت در برابر آسیب کشنده، مثل ![Judge's Intervention](../../../apps/web/public/icons/status/judges-intervention.svg) **Judge's Intervention**،
-کل ضربهٔ کشنده را حذف می‌کند: نه آسیبی، نه مرگی. ![Faithful Intervention](../../../apps/web/public/icons/status/faithful-intervention.svg) **Faithful Intervention** و
-![Illusion of Weakness](../../../apps/web/public/icons/status/illusion-of-weakness.svg) **Illusion of Weakness** مدت زمانی ندارند: تا وقتی آسیب، برداشتن یا مرگ تمامشان
+کل ضربهٔ کشنده را حذف می‌کند: نه آسیبی، نه مرگی. ![مداخلهٔ وفادار](../../../apps/web/public/icons/status/faithful-intervention.svg) **مداخلهٔ وفادار** و
+![توهم ضعف](../../../apps/web/public/icons/status/illusion-of-weakness.svg) **توهم ضعف** مدت زمانی ندارند: تا وقتی آسیب، برداشتن یا مرگ تمامشان
 نکند می‌مانند، و در این میان تو را شفا می‌دهند.
 
 ## کتابخانه
@@ -115,7 +115,7 @@ Enchantment** و **Inspired Hex** به مهارتی تبدیل می‌شوند �
 
 ## طلسم‌های آیتم
 
-![طلسم آیتم](../../../apps/web/public/icons/skill-type/item-spell.svg) **طلسم‌های آیتم** ![Ritualist](../../../apps/web/public/icons/profession/ritualist.svg) **Ritualist** **خاکستر** یک روح را در دستانت می‌گذارند: تا وقتی
+![طلسم آیتم](../../../apps/web/public/icons/skill-type/item-spell.svg) **طلسم‌های آیتم** ![آیین‌گر](../../../apps/web/public/icons/profession/ritualist.svg) **آیین‌گر** **خاکستر** یک روح را در دستانت می‌گذارند: تا وقتی
 نگهش داری یک امتیاز اضافه، و وقتی بیفتد یک **اثر افتادن**. وقتی زمانشان تمام
 شود می‌افتند، وقتی بمیری، وقتی **انداختن خاکستر** را بالای نوار سلامتی‌ات بزنی،
 طلسم آیتم دیگری اجرا کنی، گام سایه برداری، سلاح عوض کنی یا پرچم یا یادگاری

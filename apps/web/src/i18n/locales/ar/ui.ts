@@ -65,13 +65,13 @@ export default {
   "buildEditor.armor": "الدرع",
   "buildEditor.attributeEffect.critical-strikes":
     "+{percent}% فرصة ضربة حرجة، +{energy} طاقة لكل ضربة حرجة",
-  "buildEditor.attributeEffect.divine-favor": "تعاويذ Monk على الحلفاء تشفي +{heal}",
+  "buildEditor.attributeEffect.divine-favor": "تعاويذ الراهب على الحلفاء تشفي +{heal}",
   "buildEditor.attributeEffect.energy-storage": "+{energy} للطاقة القصوى",
   "buildEditor.attributeEffect.expertise":
-    "مهارات الهجوم والطقوس ومهارات اللمس ومهارات Ranger تكلف طاقة أقل بنسبة {percent}%",
+    "مهارات الهجوم والطقوس ومهارات اللمس ومهارات حارس البرية تكلف طاقة أقل بنسبة {percent}%",
   "buildEditor.attributeEffect.fast-casting": "التعاويذ والأختام تُلقى أسرع بنسبة {percent}%",
   "buildEditor.attributeEffect.leadership": "حتى {max} طاقة لكل صيحة، {perAlly} لكل حليف متأثر",
-  "buildEditor.attributeEffect.mysticism": "طلاسم Dervish تكلف طاقة أقل بنسبة {percent}%",
+  "buildEditor.attributeEffect.mysticism": "طلاسم الدرويش تكلف طاقة أقل بنسبة {percent}%",
   "buildEditor.attributeEffect.soul-reaping":
     "+{energy} طاقة عندما يموت أحد قريب ({triggers} كل {seconds} ث)",
   "buildEditor.attributeEffect.spawning-power":
@@ -157,7 +157,8 @@ export default {
   "buildEditor.noWeaponInSet": "لا سلاح في هذه المجموعة",
   "buildEditor.notACode": "هذا ليس كود قالب GW1.",
   "buildEditor.notSaved": "لم يُحفظ: {error}",
-  "buildEditor.offhandDetail": "+{bonus} {kind}",
+  "buildEditor.offhandArmor": "+{bonus} درع",
+  "buildEditor.offhandEnergy": "+{bonus} طاقة",
   "buildEditor.offhandSlot": "اليد الثانية",
   "buildEditor.pasteFirst": "الصق كودًا أولًا.",
   "buildEditor.physicalReduction": "−{amount} ضرر مادي لكل ضربة",
@@ -1719,7 +1720,7 @@ export default {
   "training.scenario": "السيناريو",
   "training.scenario.physical-vs-elemental.label": "مادي مقابل عنصري",
   "training.scenario.physical-vs-elemental.teaches":
-    "أن الدرع يستجيب لنوع الضرر: Warrior و Stalwart يخففان السيف لا Fireball، و Ranger يخفف Fireball لا السيف.",
+    "أن الدرع يستجيب لنوع الضرر: المحارب وشارة الصامد يخففان السيف لا كرة النار، وحارس البرية يخفف كرة النار لا السيف.",
   "training.scenario.condition-pressure.label": "ضغط العلل",
   "training.scenario.condition-pressure.teaches":
     "أن العلل ساعة قتل: النزيف والسم والحرق تستنزف معًا 20 صحة في الثانية، وهو الحد الأقصى، وإضافة المزيد تجدّدها ولا تراكمها.",
@@ -1731,7 +1732,7 @@ export default {
     "منحنى التخفيف: الضربة نفسها على درع من 40 إلى 104، جنبًا إلى جنب.",
   "training.scenario.healing-throughput.label": "معدل العلاج",
   "training.scenario.healing-throughput.teaches":
-    "قيمة علاجك أمام ضغط حقيقي، وأن الدرع صديق المعالج: Fireball نفسها تنزع 91 من راهب و64 من محارب.",
+    "قيمة علاجك أمام ضغط حقيقي، وأن الدرع صديق المعالج: كرة النار نفسها تنزع 91 من راهب و64 من محارب.",
   "training.scenario.interrupt-timing.label": "توقيت المقاطعة",
   "training.scenario.interrupt-timing.teaches":
     "أن المقاطعة مهارة توقيت: التقط إلقاءً مدته 3 ثوانٍ قبل أن يقع. تعاويذ الساحر المترنّح تستغرق ضعف الوقت، وأي ضربة توقفها.",
@@ -1743,13 +1744,13 @@ export default {
     "أن رؤية العدو ليست بلوغه: مهارة على من خلف العمود تدور حوله، وعلى من هو خارج المدى تتقدم إليه.",
   "training.scenario.block.label": "الصد",
   "training.scenario.block.teaches":
-    "أن Guardian يصدّ نصف ضرباتك، وأن التعويذة تنفذ من خلاله (#534).",
+    "أن الحارس يصدّ نصف ضرباتك، وأن التعويذة تنفذ من خلاله (#534).",
   "training.scenario.survivability.label": "الصمود",
   "training.scenario.survivability.teaches":
-    "كم تصمد أمام ثلاثة سحرة، وأن الدرع أكبر روافعك: عند 80 تنزع Fireball أقل بـ30% مما عند 60.",
+    "كم تصمد أمام ثلاثة سحرة، وأن الدرع أكبر روافعك: عند 80 تنزع كرة النار أقل بـ30% مما عند 60.",
   "training.scenario.aoe-cluster.label": "المنطقة: التجمّع",
   "training.scenario.aoe-cluster.teaches":
-    "أن الرشقة تتمركز على هدفها: Fireball على الوسط تحرق الخمسة كلهم، ولا أحد من المتخلفَين.",
+    "أن الرشقة تتمركز على هدفها: كرة النار على الوسط تحرق الخمسة كلهم، ولا أحد من المتخلفَين.",
   "training.scenario.moving-targets.label": "أهداف متحركة",
   "training.scenario.moving-targets.teaches":
     "إصابة ما يتحرك: صوّب أمام العدّاء، والحق بمن يهرب، واستدر على من يطاردك.",

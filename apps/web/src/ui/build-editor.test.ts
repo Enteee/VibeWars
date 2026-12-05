@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
 import {
   MAX_ATTRIBUTE_RANK,
@@ -14,7 +14,9 @@ import {
   type EquippedRune,
 } from "@vibewars/game-core";
 import { runeName } from "../i18n/game-names.js";
-import { t } from "../i18n/index.js";
+import { en } from "../i18n/en.js";
+import { setLocale, t } from "../i18n/index.js";
+import de from "../i18n/locales/de/ui.js";
 
 import { exportBuild } from "../storage/build-transfer.js";
 import { SKILL_BAR_SLOTS, validateBuild } from "../storage/build-validation.js";
@@ -28,6 +30,7 @@ import {
   followTip,
   isUnsaved,
   loadCode,
+  offhandDetail,
   newCharacter,
   nextRankCost,
   pipTarget,
@@ -734,5 +737,17 @@ describe("describeEffect (#3893)", () => {
     expect(effect && describeEffect(effect)).toBe(
       "+12 energy when someone nearby dies (3 per 15 s)",
     );
+  });
+});
+
+describe("offhandDetail (#4764)", () => {
+  afterEach(() => {
+    setLocale("en", en);
+  });
+
+  it("words a focus and a shield whole in the player's language", () => {
+    setLocale("de", de);
+    expect(offhandDetail("energy", 12)).toBe("+12 Energie");
+    expect(offhandDetail("armor", 16)).toBe("+16 Rüstung");
   });
 });

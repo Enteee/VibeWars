@@ -45,22 +45,22 @@ kertoo, mitkä se pudotti.
 | of Fortitude              | Jälkiliite | mikä tahansa taisteluase, sauva, kilpi, fokus                       | +30 terveyttä                                                                                                     |
 | of Shelter                | Jälkiliite | mikä tahansa taisteluase, sauva                                     | Panssari +7 (fyysistä vahinkoa vastaan)                                                                           |
 | of Warding                | Jälkiliite | mikä tahansa taisteluase, sauva                                     | Panssari +7 (elementtivahinkoa vastaan)                                                                           |
-| "Cast Out the Unclean"    | Kaiverrus  | Kilpi, fokus                                                        | Lyhentää ![Disease](../../../apps/web/public/icons/status/disease.svg) **Diseasen** kestoa sinussa 20 %           |
-| "Fear Cuts Deeper"        | Kaiverrus  | Kilpi, fokus                                                        | Lyhentää ![Bleeding](../../../apps/web/public/icons/status/bleeding.svg) **Bleedingin** kestoa sinussa 20 %       |
+| "Cast Out the Unclean"    | Kaiverrus  | Kilpi, fokus                                                        | Lyhentää ![Tauti](../../../apps/web/public/icons/status/disease.svg) **Diseasen** kestoa sinussa 20 %             |
+| "Fear Cuts Deeper"        | Kaiverrus  | Kilpi, fokus                                                        | Lyhentää ![Verenvuoto](../../../apps/web/public/icons/status/bleeding.svg) **Bleedingin** kestoa sinussa 20 %     |
 | "I Can See Clearly Now"   | Kaiverrus  | Kilpi, fokus                                                        | Lyhentää ![Blinded](../../../apps/web/public/icons/status/blind.svg) **Blindedin** kestoa sinussa 20 %            |
 | "I have the power!"       | Kaiverrus  | mikä tahansa taisteluase                                            | Energia +5                                                                                                        |
 | "Leaf on the Wind"        | Kaiverrus  | Kilpi, fokus                                                        | Panssari +10 (kylmävahinkoa vastaan)                                                                              |
 | "Like a Rolling Stone"    | Kaiverrus  | Kilpi, fokus                                                        | Panssari +10 (maavahinkoa vastaan)                                                                                |
 | "Live for Today"          | Kaiverrus  | Fokus                                                               | Energia +15, energian palautuminen -1                                                                             |
 | "Not the face!"           | Kaiverrus  | Kilpi, fokus                                                        | Panssari +10 (murskaavaa vahinkoa vastaan)                                                                        |
-| "Only the Strong Survive" | Kaiverrus  | Kilpi, fokus                                                        | Lyhentää ![Weakness](../../../apps/web/public/icons/status/weakness.svg) **Weaknessin** kestoa sinussa 20 %       |
-| "Pure of Heart"           | Kaiverrus  | Kilpi, fokus                                                        | Lyhentää ![Poison](../../../apps/web/public/icons/status/poison.svg) **Poisonin** kestoa sinussa 20 %             |
+| "Only the Strong Survive" | Kaiverrus  | Kilpi, fokus                                                        | Lyhentää ![Heikkous](../../../apps/web/public/icons/status/weakness.svg) **Weaknessin** kestoa sinussa 20 %       |
+| "Pure of Heart"           | Kaiverrus  | Kilpi, fokus                                                        | Lyhentää ![Myrkytys](../../../apps/web/public/icons/status/poison.svg) **Poisonin** kestoa sinussa 20 %           |
 | "Riders on the Storm"     | Kaiverrus  | Kilpi, fokus                                                        | Panssari +10 (salamavahinkoa vastaan)                                                                             |
 | "Seize the Day"           | Kaiverrus  | Sauva, taikasauva                                                   | Energia +15, energian palautuminen -1                                                                             |
 | "Sleep Now in the Fire"   | Kaiverrus  | Kilpi, fokus                                                        | Panssari +10 (tulivahinkoa vastaan)                                                                               |
-| "Soundness of Mind"       | Kaiverrus  | Kilpi, fokus                                                        | Lyhentää ![Dazed](../../../apps/web/public/icons/status/dazed.svg) **Dazedin** kestoa sinussa 20 %                |
-| "Strength of Body"        | Kaiverrus  | Kilpi, fokus                                                        | Lyhentää ![Deep Wound](../../../apps/web/public/icons/status/deep-wound.svg) **Deep Woundin** kestoa sinussa 20 % |
-| "Swift as the Wind"       | Kaiverrus  | Kilpi, fokus                                                        | Lyhentää ![Crippled](../../../apps/web/public/icons/status/crippled.svg) **Crippledin** kestoa sinussa 20 %       |
+| "Soundness of Mind"       | Kaiverrus  | Kilpi, fokus                                                        | Lyhentää ![Pökertyminen](../../../apps/web/public/icons/status/dazed.svg) **Dazedin** kestoa sinussa 20 %         |
+| "Strength of Body"        | Kaiverrus  | Kilpi, fokus                                                        | Lyhentää ![Syvä haava](../../../apps/web/public/icons/status/deep-wound.svg) **Deep Woundin** kestoa sinussa 20 % |
+| "Swift as the Wind"       | Kaiverrus  | Kilpi, fokus                                                        | Lyhentää ![Rampautuminen](../../../apps/web/public/icons/status/crippled.svg) **Crippledin** kestoa sinussa 20 %  |
 | "The Riddle of Steel"     | Kaiverrus  | Kilpi, fokus                                                        | Panssari +10 (viiltävää vahinkoa vastaan)                                                                         |
 | "Through Thick and Thin"  | Kaiverrus  | Kilpi, fokus                                                        | Panssari +10 (lävistävää vahinkoa vastaan)                                                                        |
 
@@ -72,10 +72,10 @@ kertoo, mitkä se pudotti.
 | Zealous                      | mikä tahansa taisteluase        | saa 1 energian; -1 energian palautuminen                                              |
 | Sundering                    | mikä tahansa taisteluase        | 20 % mahdollisuus +20 % panssarin läpäisyyn                                           |
 | Furious                      | taisteluase, ei jouset          | 10 % mahdollisuus kaksinkertaiseen adrenaliiniin                                      |
-| Barbed, Crippling, Poisonous | taisteluase, ei vasara          | aiheuttamasi Bleeding, Crippled ja Poison kestävät 33 % pidempään                     |
-| Cruel                        | taisteluase, ei jouset          | aiheuttamasi Deep Wound kestää 33 % pidempään                                         |
-| Heavy                        | kirves, vasara, viikate, keihäs | aiheuttamasi Weakness kestää 33 % pidempään                                           |
-| Silencing                    | tikarit, keihäs, jouset         | aiheuttamasi Dazed kestää 33 % pidempään                                              |
+| Barbed, Crippling, Poisonous | taisteluase, ei vasara          | aiheuttamasi Verenvuoto, Rampautuminen ja Myrkytys kestävät 33 % pidempään            |
+| Cruel                        | taisteluase, ei jouset          | aiheuttamasi Syvä haava kestää 33 % pidempään                                         |
+| Heavy                        | kirves, vasara, viikate, keihäs | aiheuttamasi Heikkous kestää 33 % pidempään                                           |
+| Silencing                    | tikarit, keihäs, jouset         | aiheuttamasi Pökertyminen kestää 33 % pidempään                                       |
 | Ebon, Fiery, Icy, Shocking   | mikä tahansa taisteluase        | sen vahingosta tulee maa-, tuli-, kylmä- tai salamavahinkoa                           |
 
 "Osuessa" tarkoittaa hyökkäyksen tai hyökkäystaidon osunutta iskua:

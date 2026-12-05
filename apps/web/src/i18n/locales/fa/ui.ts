@@ -65,14 +65,14 @@ export default {
   "buildEditor.armor": "زره",
   "buildEditor.attributeEffect.critical-strikes":
     "+{percent}% شانس ضربهٔ بحرانی، +{energy} انرژی به ازای هر ضربهٔ بحرانی",
-  "buildEditor.attributeEffect.divine-favor": "طلسم‌های Monk روی متحدان +{heal} درمان می‌کنند",
+  "buildEditor.attributeEffect.divine-favor": "طلسم‌های راهب روی متحدان +{heal} درمان می‌کنند",
   "buildEditor.attributeEffect.energy-storage": "+{energy} حداکثر انرژی",
   "buildEditor.attributeEffect.expertise":
-    "مهارت‌های حمله، آیین‌ها، مهارت‌های لمسی و مهارت‌های Ranger {percent}% انرژی کمتری می‌گیرند",
+    "مهارت‌های حمله، آیین‌ها، مهارت‌های لمسی و مهارت‌های تکاور {percent}% انرژی کمتری می‌گیرند",
   "buildEditor.attributeEffect.fast-casting": "طلسم‌ها و مهرها {percent}% سریع‌تر اجرا می‌شوند",
   "buildEditor.attributeEffect.leadership":
     "تا {max} انرژی به ازای هر فریاد، {perAlly} به ازای هر متحد تحت تأثیر",
-  "buildEditor.attributeEffect.mysticism": "افسون‌های Dervish {percent}% انرژی کمتری می‌گیرند",
+  "buildEditor.attributeEffect.mysticism": "افسون‌های درویش {percent}% انرژی کمتری می‌گیرند",
   "buildEditor.attributeEffect.soul-reaping":
     "+{energy} انرژی وقتی کسی در نزدیکی می‌میرد ({triggers} در هر {seconds} ثانیه)",
   "buildEditor.attributeEffect.spawning-power":
@@ -135,7 +135,8 @@ export default {
   "buildEditor.noWeaponInSet": "این ست سلاح ندارد",
   "buildEditor.notACode": "این کد قالب GW1 نیست.",
   "buildEditor.notSaved": "ذخیره نشد: {error}",
-  "buildEditor.offhandDetail": "+{bonus} {kind}",
+  "buildEditor.offhandArmor": "+{bonus} زره",
+  "buildEditor.offhandEnergy": "+{bonus} انرژی",
   "buildEditor.offhandSlot": "دست دوم",
   "buildEditor.pasteFirst": "اول یک کد بچسبان.",
   "buildEditor.physicalReduction": "−{amount} آسیب فیزیکی در هر ضربه",
@@ -1520,7 +1521,7 @@ export default {
   "training.scenario": "سناریو",
   "training.scenario.physical-vs-elemental.label": "فیزیکی در برابر عنصری",
   "training.scenario.physical-vs-elemental.teaches":
-    "اینکه زره به نوع آسیب پاسخ می‌دهد: Warrior و Stalwart شمشیر را کند می‌کنند نه Fireball را، Ranger Fireball را کند می‌کند نه شمشیر را.",
+    "اینکه زره به نوع آسیب پاسخ می‌دهد: جنگجو و نشان استوار شمشیر را کند می‌کنند نه گلوله آتش را، تکاور گلوله آتش را کند می‌کند نه شمشیر را.",
   "training.scenario.condition-pressure.label": "فشار عارضه‌ها",
   "training.scenario.condition-pressure.teaches":
     "اینکه عارضه‌ها ساعت مرگ‌اند: خونریزی، مسمومیت و سوختن با هم 20 سلامتی در ثانیه می‌کاهند، بیشترین مقدار ممکن، و افزودن بیشتر تازه‌شان می‌کند نه انباشته.",
@@ -1532,7 +1533,7 @@ export default {
     "منحنی کاهش آسیب: همان ضربه در برابر زره 40 تا 104، کنار هم.",
   "training.scenario.healing-throughput.label": "بازده درمان",
   "training.scenario.healing-throughput.teaches":
-    "درمان‌هایت در برابر فشار واقعی چه ارزشی دارند، و اینکه زره دوست درمانگر است: همان Fireball از یک راهب 91 و از یک جنگجو 64 کم می‌کند.",
+    "درمان‌هایت در برابر فشار واقعی چه ارزشی دارند، و اینکه زره دوست درمانگر است: همان گلوله آتش از یک راهب 91 و از یک جنگجو 64 کم می‌کند.",
   "training.scenario.interrupt-timing.label": "زمان‌بندی قطع",
   "training.scenario.interrupt-timing.teaches":
     "اینکه قطع کردن مهارتِ زمان‌بندی است: یک اجرای 3 ثانیه‌ای را پیش از نشستن بگیر. طلسم‌های جادوگرِ گیج دو برابر طول می‌کشند، و هر ضربه‌ای متوقفشان می‌کند.",
@@ -1544,13 +1545,13 @@ export default {
     "اینکه دیدن دشمن رسیدن به او نیست: مهارتی روی کسی پشت ستون، دور ستون راه می‌رود، و روی کسی بیرون از برد، جلو می‌رود.",
   "training.scenario.block.label": "دفع",
   "training.scenario.block.teaches":
-    "اینکه Guardian نیمی از ضربه‌هایت را دفع می‌کند، و طلسم از آن می‌گذرد (#534).",
+    "اینکه نگهبان نیمی از ضربه‌هایت را دفع می‌کند، و طلسم از آن می‌گذرد (#534).",
   "training.scenario.survivability.label": "دوام",
   "training.scenario.survivability.teaches":
-    "در برابر سه جادوگر چقدر دوام می‌آوری، و اینکه زره بزرگ‌ترین اهرم توست: در 80 یک Fireball 30% کمتر از 60 کم می‌کند.",
+    "در برابر سه جادوگر چقدر دوام می‌آوری، و اینکه زره بزرگ‌ترین اهرم توست: در 80 یک گلوله آتش 30% کمتر از 60 کم می‌کند.",
   "training.scenario.aoe-cluster.label": "ناحیه: خوشه",
   "training.scenario.aoe-cluster.teaches":
-    "اینکه پاشش روی هدفش متمرکز است: یک Fireball روی مرکز هر پنج نفر را می‌سوزاند، و هیچ‌یک از دو جامانده را نه.",
+    "اینکه پاشش روی هدفش متمرکز است: یک گلوله آتش روی مرکز هر پنج نفر را می‌سوزاند، و هیچ‌یک از دو جامانده را نه.",
   "training.scenario.moving-targets.label": "هدف‌های متحرک",
   "training.scenario.moving-targets.teaches":
     "زدن چیزی که حرکت می‌کند: جلوتر از دونده نشانه بگیر، فراری را بگیر، و به سوی کسی که دنبالت می‌کند برگرد.",

@@ -46,7 +46,7 @@ nostaminen vahvistaa taitoa: ominaisuuden mukana kasvavat luvut näytetään
 vihreinä ja lihavoituina nykyisillä tasoillasi riimut ja päähine mukaan
 lukien.
 
-Taistelussa tasosi voivat muuttua hetkeksi. ![Weakness](../../../apps/web/public/icons/status/weakness.svg) **Weakness** vie kustakin yhden.
+Taistelussa tasosi voivat muuttua hetkeksi. ![Heikkous](../../../apps/web/public/icons/status/weakness.svg) **Heikkous** vie kustakin yhden.
 Jotkin ![Kirous](../../../apps/web/public/icons/skill-type/hex.svg) **kiroukset** asettavat vihollisen ominaisuudet 0:aan, ja Master of
 Magic asettaa elementtiominaisuutesi 13:een: näin asetettu taso ohittaa
 sekä riimut että Weaknessin. Signet of Illusions antaa seuraavien muiden
@@ -94,8 +94,8 @@ N %:n", reagoi mihin tahansa iskuun tai elämän varastamiseen, joka jättää
 sinut eloon ja rajan alle, vaikka olisit ollut sen alla jo ennen osumaa,
 eikä koskaan terveyteen, jonka uhraat tai menetät rappeutumiseen.
 Suojaus kuolettavalta vahingolta, kuten ![Judge's Intervention](../../../apps/web/public/icons/status/judges-intervention.svg) **Judge's Intervention**, pudottaa
-koko tappavan iskun: ei vahinkoa, ei kuolemaa. ![Faithful Intervention](../../../apps/web/public/icons/status/faithful-intervention.svg) **Faithful Intervention**
-ja ![Illusion of Weakness](../../../apps/web/public/icons/status/illusion-of-weakness.svg) **Illusion of Weakness** eivät kestä tiettyä aikaa: ne kestävät, kunnes
+koko tappavan iskun: ei vahinkoa, ei kuolemaa. ![Uskollinen väliintulo](../../../apps/web/public/icons/status/faithful-intervention.svg) **Uskollinen väliintulo**
+ja ![Heikkouden illuusio](../../../apps/web/public/icons/status/illusion-of-weakness.svg) **Heikkouden illuusio** eivät kestä tiettyä aikaa: ne kestävät, kunnes
 vahinko, riisuminen tai kuolema päättää ne, ja parantavat sinua samalla.
 
 ## Kirjasto

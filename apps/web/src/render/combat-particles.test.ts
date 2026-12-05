@@ -93,6 +93,18 @@ describe("combat particles (#4659)", () => {
     expect(live(other)).not.toEqual(live(one));
   });
 
+  it("draws a gather mote in from its ring toward the middle (#4660)", () => {
+    const pool = new CombatParticles();
+    pool.emit({ ...HIT, kind: "gather", radius: 40, count: 6 });
+    const start = live(pool).map((p) => Math.hypot(p.x - 100, p.y - 200));
+    pool.step(PARTICLE_LOOK.gather.lifeMs[0] - 1);
+    const end = live(pool).map((p) => Math.hypot(p.x - 100, p.y - 200));
+    expect(end).toHaveLength(6);
+    end.forEach((distance, k) => {
+      expect(distance).toBeLessThan((start[k] ?? 0) / 2);
+    });
+  });
+
   it("throws nothing under reduced motion", () => {
     const pool = new CombatParticles();
     pool.reducedMotion = true;

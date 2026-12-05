@@ -1655,6 +1655,29 @@ describe("Barrow Field playthrough (#4678)", () => {
   });
 });
 
+describe("Long Hall playthrough (#4676)", () => {
+  const hall = loadMap("arena-long-hall");
+  /** How far north of a raised deck its lip and top are drawn over the ground behind it. */
+  const LIP_SHADOW = 90;
+
+  it("leaves no ground prop behind a raised deck's lip, where the deck is drawn over it", () => {
+    const props = hall.decor.filter(({ layer }) => layer === hall.groundLayer);
+    for (const deck of hall.decks.filter(({ layer }) => layer > hall.groundLayer)) {
+      const corners = shapeVertices(deck.footprint);
+      const west = Math.min(...corners.map(({ x }) => x));
+      const east = Math.max(...corners.map(({ x }) => x));
+      const north = Math.min(...corners.map(({ y }) => y));
+      const behind = props.filter(
+        ({ at }) => at.x >= west && at.x <= east && at.y >= north - LIP_SHADOW && at.y < north,
+      );
+      expect(
+        behind.map(({ id }) => id),
+        deck.id,
+      ).toEqual([]);
+    }
+  });
+});
+
 describe("a ground outline's nav nodes (#3066)", () => {
   it("keeps the L-shaped test map's ground graph small", () => {
     const nodes = layeredFinder(mapDataSchema.parse(outlineTest), RADIUS).nodeCount;

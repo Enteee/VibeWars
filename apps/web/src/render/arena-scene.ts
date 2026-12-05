@@ -219,6 +219,7 @@ import {
   heldFrame,
   shownFrame,
   type AttackFrame,
+  type CastBeat,
 } from "./attack-clock.js";
 import { armLookOf, armMotionOf, shaftKeysOf } from "./arm-geometry.js";
 import { HeldAtlas, type HeldFrame } from "./held-atlas.js";
@@ -231,7 +232,13 @@ import {
   heldTip,
   type HeldBody,
 } from "./held-pose.js";
-import { CAST_GLOW_CORE, CAST_GLOW_CORE_LIFT, castGlow } from "./cast-beats.js";
+import {
+  CAST_GLOW_CORE,
+  CAST_GLOW_CORE_LIFT,
+  CAST_MOTE_RING,
+  castGlow,
+  castMotes,
+} from "./cast-beats.js";
 import { emitImpactSparks, impactMarks, mergeImpacts, type Impact } from "./body-impacts.js";
 import { conditionMarks, cuePhase } from "./body-conditions.js";
 import {
@@ -1495,6 +1502,8 @@ export class ArenaScene extends Phaser.Scene {
   private castBadges = new Map<string, Phaser.GameObjects.Image>();
   /** Each attacker's swing, which its weapon mark plays (#558), by actor id. */
   private readonly attackClocks = new Map<string, AttackClock>();
+  /** Each caster's cast beat last frame, to tell how far its cast ran since (#4660). */
+  private readonly lastCastBeats = new Map<string, CastBeat | undefined>();
   /** The scene clock at the last frame, seconds, which the match clock runs on from. */
   private now = 0;
   /** The light maps (ADR-0052); `undefined` until `create`. */
@@ -3096,6 +3105,7 @@ export class ArenaScene extends Phaser.Scene {
     for (const id of this.attackClocks.keys()) {
       if (!present.has(id)) {
         this.attackClocks.delete(id);
+        this.lastCastBeats.delete(id);
       }
     }
   }
@@ -3504,7 +3514,7 @@ export class ArenaScene extends Phaser.Scene {
   /**
    * The glow at a standing caster's weapon (#3320), at its far end, over
    * the weapon mark and under the bars: it grows with a spell cast, flashes
-   * on release and fizzles when stopped short.
+   * on release and fizzles when stopped short, and throws its motes (#4660).
    */
   private drawCastGlow(
     g: Phaser.GameObjects.Graphics,
@@ -3512,8 +3522,10 @@ export class ArenaScene extends Phaser.Scene {
     frame: AttackFrame,
     held: HeldBody | undefined,
   ): void {
-    const clock = this.attackClocks.get(actor.id);
-    const glow = castGlow(clock?.castBeat(this.clock.read(this.now)), this.reducedMotion);
+    const beat = this.attackClocks.get(actor.id)?.castBeat(this.clock.read(this.now));
+    const previous = this.lastCastBeats.get(actor.id);
+    this.lastCastBeats.set(actor.id, beat);
+    const glow = castGlow(beat, this.reducedMotion);
     if (glow === undefined) {
       return;
     }
@@ -3530,6 +3542,22 @@ export class ArenaScene extends Phaser.Scene {
     g.fillCircle(tip.x, tip.y, glow.radius);
     g.fillStyle(glow.colour, Math.min(1, glow.alpha + CAST_GLOW_CORE_LIFT));
     g.fillCircle(tip.x, tip.y, glow.radius * CAST_GLOW_CORE);
+    // Its motes (#4660): drawn in from a ring round the glow while it
+    // grows, thrown out of it as the cast ends. None off screen.
+    if (!this.cameras.main.worldView.contains(tip.x, tip.y)) {
+      return;
+    }
+    this.particleSeed += 1;
+    const motes = castMotes(beat, previous, this.particleSeed);
+    if (motes !== undefined) {
+      this.combatParticles.emit({
+        ...motes,
+        at: tip,
+        radius: motes.kind === "gather" ? CAST_MOTE_RING : glow.radius * CAST_GLOW_CORE,
+        layer: actor.layer,
+        seed: this.particleSeed,
+      });
+    }
   }
 
   /** Where `actor`'s weapon is in its swing, `REST_FRAME` for none. */
