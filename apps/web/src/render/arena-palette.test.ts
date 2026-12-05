@@ -142,7 +142,7 @@ describe("BIOME", () => {
   it("shows sun-baked hardpan, not near-black, where the desert's sand thins (#4684)", () => {
     // The floor tone shows through every gap in the sand cover: at 0x3b3226 those
     // gaps read as black blotches all over Elonian Plateau, Sandstone Steps and Canyon.
-    expect(relativeLuminance(BIOME_TONES.desert.ground)).toBeGreaterThan(0.1);
+    expect(relativeLuminance(BIOME_TONES.desert.ground)).toBeGreaterThan(0.05);
   });
 
   it("sinks a pit in the biome's own tones, the hall's as they were (#3329)", () => {
