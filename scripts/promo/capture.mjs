@@ -870,9 +870,12 @@ async function fight(browser, url) {
       !state.found
     ) {
       // A heal, a cast or an attack about every second of stepped time (#4791).
-      beats.push(
-        `${scene.now().toFixed(1)} ${await actInFight(scene.page, frame, healRule, damages, castSeconds)}`,
-      );
+      const did = await actInFight(scene.page, frame, healRule, damages, castSeconds);
+      beats.push(`${scene.now().toFixed(1)} ${did}`);
+      if (did === "dead") {
+        // Out for the rest of the match: no more film can make a take.
+        break;
+      }
       watched = (scene.now() - moved) * 1000;
       state = await watch();
     }

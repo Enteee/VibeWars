@@ -314,7 +314,8 @@ const HEAL_BELOW = 60;
  * One beat of a fight the player takes part in (#4791), real inputs only:
  * a heal on self or an ally below `HEAL_BELOW` percent when one is ready,
  * else a damage skill on the nearest foe, else a plain attack (Space), which
- * also covers a spent bar. Lasts about a second of stepped time, a cast
+ * also covers a spent bar. Says "dead" at once when the player has no row
+ * left in the party window. Lasts about a second of stepped time, a cast
  * waited out.
  *
  * @param {import("@playwright/test").Page} page
@@ -326,6 +327,9 @@ const HEAL_BELOW = 60;
  */
 export async function actInFight(page, stepper, healRule, damages, castSeconds) {
   const hud = await readHud(page);
+  if (!hud.members.some((member) => member.self)) {
+    return "dead";
+  }
   if (hud.members.some((member) => member.health < HEAL_BELOW)) {
     const healed = await healHurt(page, stepper, healRule, castSeconds);
     if (healed.startsWith("healed")) {
