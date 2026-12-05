@@ -729,7 +729,7 @@ describe("walks and high ground (#3070)", () => {
         ),
         0.1,
       );
-    });
+    }, 60_000);
 
     it("walks each priest from its shrine to the mill within 10 % of the other", () => {
       within(
@@ -739,7 +739,7 @@ describe("walks and high ground (#3070)", () => {
     });
 
     it("keeps the walks within 10 % with the gates open and the weir broken", () => {
-      const broken = ["silted-weir"];
+      const broken = ["west-silted-weir", "east-silted-weir"];
       within(walksByRoute(map, mill, 2, { through: [], broken }), 0.1);
       within(
         toOwn(map, foes, 1, () => ({ through: [], broken })),

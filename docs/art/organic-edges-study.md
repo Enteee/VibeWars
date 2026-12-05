@@ -27,7 +27,7 @@ Points per map, authored → organic (all elements of the kind):
 
 | Map             | Water    | Harmful zones | All zones | Map edge | Paving     | Largest water body |
 | --------------- | -------- | ------------- | --------- | -------- | ---------- | ------------------ |
-| blackwater-ford | 32 → 327 | 0 → 0         | 36 → 76   | 20 → 428 | 24 → 414   | 95                 |
+| blackwater-ford | 32 → 327 | 0 → 0         | 40 → 96   | 20 → 428 | 24 → 414   | 95                 |
 | ember-pits      | 0 → 0    | 60 → 266      | 60 → 266  | 21 → 309 | 13 → 114   | 0                  |
 | moss-vale       | 48 → 400 | 0 → 0         | 40 → 96   | 22 → 435 | 130 → 2281 | 66                 |
 
