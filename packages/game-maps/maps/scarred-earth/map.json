@@ -2039,7 +2039,7 @@
         "width": 220,
         "height": 75
       },
-      "look": "canopy"
+      "look": "stone"
     },
     {
       "id": "toppled-beam-east",
@@ -2051,7 +2051,7 @@
         "width": 220,
         "height": 75
       },
-      "look": "canopy"
+      "look": "stone"
     }
   ],
   "transitions": [

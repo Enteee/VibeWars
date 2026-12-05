@@ -3022,6 +3022,26 @@ describe("overhangs (#3293)", () => {
     expect(() => validateMapData(none)).toThrow(/overhangs/);
   });
 
+  it("accepts a fallen stone beam (#4717)", () => {
+    const overhangs = [{ ...awning("fallen-beam"), look: "stone" }];
+    expect(validateMapData({ ...layerTest, overhangs }).overhangs[0]?.look).toBe("stone");
+  });
+
+  it("draws no shipped beam or lintel as leaves (#4717)", () => {
+    const root = fileURLToPath(new URL("../maps/", import.meta.url));
+    const maps = readdirSync(root, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map((entry) =>
+        validateMapData(JSON.parse(readFileSync(join(root, entry.name, "map.json"), "utf8"))),
+      );
+    const leafy = maps.flatMap((map) =>
+      map.overhangs
+        .filter(({ id, look }) => /beam|lintel/.test(id) && look === "canopy")
+        .map(({ id }) => `${map.id}/${id}`),
+    );
+    expect(leafy).toEqual([]);
+  });
+
   it("refuses an id used twice", () => {
     refuses({ overhangs: [awning("a"), awning("a", 1, 900)] }, /overhang id a is used twice/);
   });

@@ -408,7 +408,14 @@ import {
   baseTint,
   structureTint,
 } from "./lighting-pass.js";
-import { bodyUnder, overhangAlpha, paintOverhang, type OverhangCover } from "./overhang-art.js";
+import {
+  bodyUnder,
+  overhangAlpha,
+  paintOverhang,
+  paintStoneRim,
+  type OverhangCover,
+  type OverhangPainter,
+} from "./overhang-art.js";
 import {
   animatedDecor,
   decorCommands,
@@ -6333,9 +6340,10 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   /**
-   * The map's awnings, lean-tos and canopies (#3293): each its own
-   * graphics, so each fades alone, at its layer's height and lit as a deck
-   * of that layer.
+   * The map's awnings, lean-tos, canopies and fallen stone beams (#3293):
+   * each its own graphics, so each fades alone, at its layer's height and
+   * lit as a deck of that layer. A stone one (#4717) has the biome's baked
+   * stone for a top, as a stone deck has, its rim drawn over it.
    */
   private drawOverhangs(
     structure: MapStructure,
@@ -6344,39 +6352,81 @@ export class ArenaScene extends Phaser.Scene {
   ): void {
     for (const overhang of structure.overhangs) {
       const top = elevationOf(overhang.layer, structure.ground);
-      const graphics = this.add
-        .graphics()
-        .setDepth(renderOrder({ kind: "overhang", layer: overhang.layer }));
-      graphics.save();
-      graphics.translateCanvas(0, -top);
-      paintOverhang(
-        {
-          fillStyle: (colour, alpha) => graphics.fillStyle(colour, alpha),
-          lineStyle: (width, colour, alpha) => graphics.lineStyle(width, colour, alpha),
-          fillShape: (shape) => {
-            this.fillShape(graphics, shape);
-          },
-          fillCircle: (x, y, radius) => graphics.fillCircle(x, y, radius),
-          lineBetween: (ax, ay, bx, by) => graphics.lineBetween(ax, ay, bx, by),
-        },
-        overhang.look,
+      const depth = renderOrder({ kind: "overhang", layer: overhang.layer });
+      const colours = litOverhangColours(
+        materialsOf(structure).overhang[overhang.look],
+        lighting,
         overhang.footprint,
-        litOverhangColours(
-          materialsOf(structure).overhang[overhang.look],
-          lighting,
-          overhang.footprint,
-          overhang.layer,
-        ),
-        line,
+        overhang.layer,
       );
-      graphics.restore();
-      this.coversDrawn.push({
-        cover: { layer: overhang.layer, outline: shapeOutline(overhang.footprint), top },
-        graphics,
-        tunnel: undefined,
-        overhang: 1,
+      const cover = { layer: overhang.layer, outline: shapeOutline(overhang.footprint), top };
+      const graphics = this.overhangGraphics(depth, top, (painter) => {
+        paintOverhang(painter, overhang.look, overhang.footprint, colours, line);
       });
+      this.coversDrawn.push({ cover, graphics, tunnel: undefined, overhang: 1 });
+      if (overhang.look === "stone") {
+        const stone = this.overhangStone(overhang.footprint, top, depth);
+        if (stone !== undefined) {
+          this.coversDrawn.push({ cover, graphics: stone, tunnel: undefined, overhang: 1 });
+        }
+        const rim = this.overhangGraphics(depth, top, (painter) => {
+          paintStoneRim(painter, overhang.footprint, colours, line);
+        });
+        this.coversDrawn.push({ cover, graphics: rim, tunnel: undefined, overhang: 1 });
+      }
     }
+  }
+
+  /** A graphics at `depth`, lifted by `top`, that `paint` draws an overhang's art on. */
+  private overhangGraphics(
+    depth: number,
+    top: number,
+    paint: (painter: OverhangPainter) => void,
+  ): Phaser.GameObjects.Graphics {
+    const graphics = this.add.graphics().setDepth(depth);
+    graphics.save();
+    graphics.translateCanvas(0, -top);
+    paint({
+      fillStyle: (colour, alpha) => graphics.fillStyle(colour, alpha),
+      lineStyle: (width, colour, alpha) => graphics.lineStyle(width, colour, alpha),
+      fillShape: (shape) => {
+        this.fillShape(graphics, shape);
+      },
+      fillCircle: (x, y, radius) => graphics.fillCircle(x, y, radius),
+      lineBetween: (ax, ay, bx, by) => graphics.lineBetween(ax, ay, bx, by),
+    });
+    graphics.restore();
+    return graphics;
+  }
+
+  /**
+   * The baked stone over a fallen stone beam's `footprint` (#4717), lifted
+   * by `top`: a stone deck's tile through a stencil of it, at `depth`, so
+   * it draws over the beam's roof and under its rim.
+   */
+  private overhangStone(
+    footprint: RenderableShape,
+    top: number,
+    depth: number,
+  ): Phaser.GameObjects.TileSprite | undefined {
+    const lifted = shapeTriangles(footprint).map((corners) =>
+      corners.map(({ x, y }) => ({ x, y: y - top })),
+    );
+    const box = boxOfPoints(...lifted);
+    if (box === undefined) {
+      return undefined;
+    }
+    const [x, y] = [Math.floor(box.left) - 1, Math.floor(box.top) - 1];
+    const [w, h] = [Math.ceil(box.right) + 1 - x, Math.ceil(box.bottom) + 1 - y];
+    this.stencilRegion(depth, 1, (g) => g.fillRect(x, y, w, h));
+    this.stencilRegion(depth, 0, (g) => {
+      for (const corners of lifted) {
+        fillConvex(g, corners);
+      }
+    });
+    const sprite = this.tiledSprite({ x, y, w, h }, this.surface().decks.stone, depth);
+    this.stencilRegion(depth, 0, (g) => g.fillRect(x, y, w, h));
+    return sprite;
   }
 
   /** Rings fixed on the map, for the docs' diagrams (#3557); unset in a match, and set, it is the only ring. */
