@@ -628,12 +628,30 @@ export function sharedDeckEdge(
 
 /** Whether `wall`'s middle lies inside `shape`: a wall under a deck is a support. */
 export function shapeHoldsCentre(shape: RenderableShape, wall: RenderableShape): boolean {
-  const corners = shapeOutline(wall);
+  return pointInPolygon(middleOf(shapeOutline(wall)), shapeOutline(shape));
+}
+
+/**
+ * A point inside `corners`: their mean, or, where a concave outline's mean
+ * falls outside it (Threefold Keep's chevron ramparts, #4878), the middle
+ * of the first span a level line through the mean cuts.
+ */
+function middleOf(corners: readonly Vec2[]): Vec2 {
   const sum = corners.reduce((at, c) => ({ x: at.x + c.x, y: at.y + c.y }), { x: 0, y: 0 });
-  return pointInPolygon(
-    { x: sum.x / corners.length, y: sum.y / corners.length },
-    shapeOutline(shape),
-  );
+  const mean = { x: sum.x / corners.length, y: sum.y / corners.length };
+  if (pointInPolygon(mean, corners)) {
+    return mean;
+  }
+  const cuts = corners
+    .flatMap((a, k) => {
+      const b = corners[(k + 1) % corners.length] ?? a;
+      return a.y > mean.y !== b.y > mean.y
+        ? [a.x + ((mean.y - a.y) * (b.x - a.x)) / (b.y - a.y)]
+        : [];
+    })
+    .sort((p, q) => p - q);
+  const [left, right] = cuts;
+  return left === undefined || right === undefined ? mean : { x: (left + right) / 2, y: mean.y };
 }
 
 /** The deck `wall` holds up, if it stands under one. */

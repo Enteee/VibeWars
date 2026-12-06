@@ -4571,8 +4571,8 @@
       "id": "moss-run-1",
       "kind": "moss-run",
       "at": {
-        "x": 2314,
-        "y": 1784
+        "x": 2227,
+        "y": 1745
       },
       "layer": 1,
       "rotation": 0,
@@ -4595,8 +4595,8 @@
       "id": "banner-torn-1",
       "kind": "banner-torn",
       "at": {
-        "x": 2190,
-        "y": 1100
+        "x": 1961,
+        "y": 1294
       },
       "layer": 1,
       "rotation": 0,

@@ -50,6 +50,26 @@ describe("wall-mounted decor (#4297)", () => {
     );
   });
 
+  it("hangs on the column of a concave wall whose corners' mean falls outside it (#4878)", () => {
+    // A chevron rampart, as Threefold Keep's: its corners' mean lies in the courtyard it rings.
+    const chevron: RenderableWall = {
+      kind: "polygon",
+      points: [
+        { x: 0, y: 200 },
+        { x: 200, y: 0 },
+        { x: 400, y: 200 },
+        { x: 360, y: 230 },
+        { x: 200, y: 70 },
+        { x: 40, y: 230 },
+      ],
+      layer: 2,
+    };
+    const walk: MapDeck = { layer: 3, footprint: chevron, look: "wall-walk", switched: null };
+    const face = wallDecorFace(hung(120, 151), [chevron], { ...ROOM, decks: [walk] });
+    expect(face?.held).toBe(walk);
+    expect(face?.lift).toBe(deckSideLow(walk, [chevron], 1) - WALL_DECOR_TOP_INSET);
+  });
+
   it("finds no face on an edge facing away, or on another layer", () => {
     expect(wallDecorFace(hung(180, 100), [WALL], ROOM)).toBeUndefined();
     expect(wallDecorFace(hung(100, 120), [WALL], ROOM)).toBeUndefined();
