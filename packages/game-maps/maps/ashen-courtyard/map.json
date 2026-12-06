@@ -2144,11 +2144,33 @@
       "id": "south-walk-west",
       "layer": 2,
       "footprint": {
-        "kind": "rect",
-        "x": 672,
-        "y": 3184,
-        "width": 1536,
-        "height": 316
+        "kind": "polygon",
+        "points": [
+          {
+            "x": 672,
+            "y": 3184
+          },
+          {
+            "x": 2208,
+            "y": 3184
+          },
+          {
+            "x": 2208,
+            "y": 3520
+          },
+          {
+            "x": 2000,
+            "y": 3520
+          },
+          {
+            "x": 2000,
+            "y": 3500
+          },
+          {
+            "x": 672,
+            "y": 3500
+          }
+        ]
       },
       "look": "wall-walk",
       "switched": null
@@ -2157,11 +2179,33 @@
       "id": "south-walk-east",
       "layer": 2,
       "footprint": {
-        "kind": "rect",
-        "x": 2912,
-        "y": 3184,
-        "width": 1536,
-        "height": 304
+        "kind": "polygon",
+        "points": [
+          {
+            "x": 2912,
+            "y": 3184
+          },
+          {
+            "x": 4448,
+            "y": 3184
+          },
+          {
+            "x": 4448,
+            "y": 3488
+          },
+          {
+            "x": 3200,
+            "y": 3488
+          },
+          {
+            "x": 3200,
+            "y": 3520
+          },
+          {
+            "x": 2912,
+            "y": 3520
+          }
+        ]
       },
       "look": "wall-walk",
       "switched": null
