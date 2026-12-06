@@ -2431,7 +2431,7 @@
       "id": "shield-plaque-1",
       "kind": "shield-plaque",
       "at": {
-        "x": 2076,
+        "x": 1990,
         "y": 380
       },
       "layer": 1,
@@ -2443,7 +2443,7 @@
       "id": "hanging-chain-1",
       "kind": "hanging-chain",
       "at": {
-        "x": 3885,
+        "x": 3790,
         "y": 380
       },
       "layer": 1,
@@ -2491,7 +2491,7 @@
       "id": "creeping-vines-1",
       "kind": "creeping-vines",
       "at": {
-        "x": 3121,
+        "x": 3205,
         "y": 380
       },
       "layer": 1,
@@ -2515,7 +2515,7 @@
       "id": "iron-grating-1",
       "kind": "iron-grating",
       "at": {
-        "x": 3484,
+        "x": 3410,
         "y": 1390
       },
       "layer": 1,

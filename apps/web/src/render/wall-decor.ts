@@ -6,7 +6,7 @@ import type { MapStructure, RenderableWall } from "./arena-snapshot.js";
 import { clipToBox } from "./cover-pieces.js";
 import type { DecorCommand, MapDecor } from "./decor-art.js";
 import type { Box } from "./layer-surfaces.js";
-import { deckHeldBy, deckSideLow, WALL_HEIGHT } from "./layer-surfaces.js";
+import { deckHeldBy, deckOverWall, deckSideLow, WALL_HEIGHT } from "./layer-surfaces.js";
 import { elevationOf } from "./render-order.js";
 
 /**
@@ -19,13 +19,16 @@ import { elevationOf } from "./render-order.js";
 export const WALL_DECOR_TOP_INSET = 4;
 
 /**
- * Where a wall piece hangs: its wall, the deck that wall holds up if any,
+ * Where a wall piece hangs: its wall, the deck that wall holds up or whose
+ * side covers it, if any,
  * how far its art is lifted, and the face it is clipped to.
  */
 export interface WallDecorFace {
   readonly wall: RenderableWall;
   /** The deck `wall` is a column of: its face is the column's, up to the deck's side. */
   readonly held: MapStructure["decks"][number] | undefined;
+  /** The deck whose side draws over `wall`'s face: the piece hangs on that side. */
+  readonly side: MapStructure["decks"][number] | undefined;
   /** What its commands are lifted by: its top `WALL_DECOR_TOP_INSET` under the face's top. */
   readonly lift: number;
   /** Its wall's face, in the commands' own coordinates, before the lift. */
@@ -62,7 +65,13 @@ export function wallDecorFace(
   const { wall, a, b } = best;
   const base = elevationOf(wall.layer, ground);
   const held = deckHeldBy(wall, structure);
-  const top = held === undefined ? base + WALL_HEIGHT : deckSideLow(held, walls, ground);
+  const side = held === undefined ? deckOverWall(wall, structure) : undefined;
+  const top =
+    held !== undefined
+      ? deckSideLow(held, walls, ground)
+      : side !== undefined
+        ? elevationOf(side.layer, ground)
+        : base + WALL_HEIGHT;
   const lift = top - WALL_DECOR_TOP_INSET;
   // The edge's own y under the piece: the face runs from there up to the wall's top.
   const t = b.x === a.x ? 0 : Math.min(1, Math.max(0, (prop.at.x - a.x) / (b.x - a.x)));
@@ -70,6 +79,7 @@ export function wallDecorFace(
   return {
     wall,
     held,
+    side,
     lift,
     clip: {
       left: Math.min(a.x, b.x),

@@ -1967,9 +1967,9 @@
       "footprint": {
         "kind": "rect",
         "x": 800,
-        "y": 150,
+        "y": 191,
         "width": 3800,
-        "height": 550
+        "height": 509
       },
       "look": "terrace",
       "switched": null
@@ -1980,9 +1980,9 @@
       "footprint": {
         "kind": "rect",
         "x": 1100,
-        "y": 150,
+        "y": 191,
         "width": 3200,
-        "height": 310
+        "height": 269
       },
       "look": "terrace",
       "switched": null
@@ -2021,7 +2021,7 @@
         "x": 800,
         "y": 1700,
         "width": 3800,
-        "height": 550
+        "height": 509
       },
       "look": "terrace",
       "switched": null
@@ -2034,7 +2034,7 @@
         "x": 1100,
         "y": 1940,
         "width": 3200,
-        "height": 310
+        "height": 269
       },
       "look": "terrace",
       "switched": null
@@ -2397,9 +2397,9 @@
     {
       "kind": "rect",
       "x": 1100,
-      "y": 150,
+      "y": 191,
       "width": 3200,
-      "height": 310,
+      "height": 269,
       "layer": 2
     },
     {
@@ -2471,7 +2471,7 @@
       "x": 1100,
       "y": 1940,
       "width": 3200,
-      "height": 310,
+      "height": 269,
       "layer": 2
     },
     {
@@ -3591,7 +3591,7 @@
       "kind": "rubble-heap",
       "at": {
         "x": 3672,
-        "y": 175
+        "y": 210
       },
       "layer": 3,
       "rotation": 161,
@@ -3627,7 +3627,7 @@
       "kind": "bone-scatter",
       "at": {
         "x": 1186,
-        "y": 2228
+        "y": 2190
       },
       "layer": 3,
       "rotation": 101,
