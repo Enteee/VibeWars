@@ -3020,6 +3020,38 @@
   "walls": [
     {
       "kind": "rect",
+      "x": 901,
+      "y": 1601,
+      "width": 1498,
+      "height": 24,
+      "layer": 1
+    },
+    {
+      "kind": "rect",
+      "x": 901,
+      "y": 1625,
+      "width": 24,
+      "height": 750,
+      "layer": 1
+    },
+    {
+      "kind": "rect",
+      "x": 901,
+      "y": 2375,
+      "width": 1498,
+      "height": 24,
+      "layer": 1
+    },
+    {
+      "kind": "rect",
+      "x": 2375,
+      "y": 1625,
+      "width": 24,
+      "height": 175,
+      "layer": 1
+    },
+    {
+      "kind": "rect",
       "x": 2400,
       "y": 1800,
       "width": 24,
