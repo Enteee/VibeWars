@@ -595,6 +595,19 @@ export function figureCueMarks(
   }
 }
 
+/**
+ * A weapon mark for a body with no weapon tip (a creature, a knocked-down
+ * or unarmed body): hung from the body instead, the tip at its torso and
+ * the ground at its feet, so weakness still shows.
+ */
+export function hangFromBody(mark: FigureMark): FigureMark {
+  if (mark.anchor === "body") {
+    return mark;
+  }
+  const points = mark.points.map((p) => ({ ...p, lift: p.lift * TORSO_LIFT }));
+  return { ...mark, points, anchor: "body" };
+}
+
 function moteRises(t: number, phase: number): number[] {
   return Array.from({ length: MOTES }, (_, i) => fraction(t / MOTE_PERIOD + phase + i / MOTES));
 }

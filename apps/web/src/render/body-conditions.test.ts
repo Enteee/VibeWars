@@ -13,6 +13,7 @@ import {
   conditionMarks,
   cuePhase,
   figureCueMarks,
+  hangFromBody,
   isDiscCue,
   placeFigureMark,
   type CueMark,
@@ -324,5 +325,25 @@ describe("placeFigureMark (#4661)", () => {
         expect(shown.length * 2).toBe(all.length);
       }
     }
+  });
+
+  it("hangs weakness from the torso of a body with no weapon tip", () => {
+    for (const reduced of [false, true]) {
+      const hung = figureCueMarks("weakened", 0.3, 0, reduced, true).map(hangFromBody);
+      expect(hung.length).toBeGreaterThan(0);
+      for (const mark of hung) {
+        expect(mark.anchor).toBe("body");
+        for (const p of mark.points) {
+          expect(p.lift).toBeGreaterThanOrEqual(0);
+          expect(p.lift).toBeLessThanOrEqual(TORSO_LIFT);
+        }
+        expect(placeFigureMark(mark, FRONT, R, TALL, 0)).toBeDefined();
+      }
+      // The dull patch sits on the torso.
+      expect(hung[0]?.points[0]?.lift).toBeCloseTo(TORSO_LIFT);
+    }
+    // Body marks are left as they are.
+    const wound = figureCueMarks("deep-wound", 0, 0, false, true);
+    expect(wound.map(hangFromBody)).toEqual(wound);
   });
 });

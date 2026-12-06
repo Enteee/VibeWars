@@ -252,6 +252,7 @@ import {
   conditionMarks,
   cuePhase,
   figureCueMarks,
+  hangFromBody,
   isDiscCue,
   placeFigureMark,
   type FigureCue,
@@ -4767,7 +4768,7 @@ export class ArenaScene extends Phaser.Scene {
    * Flames, drops or bubbles on a burning, bleeding or poisoned body
    * (#1138), over its rings, round its centre even lying down; the other
    * conditions' cues on its figure (#4661), turned to `facing`, a
-   * weakened one's at its weapon's `tip`.
+   * weakened one's at its weapon's `tip`, or its torso with none.
    */
   private drawConditionCues(
     band: (typeof this.bands)[number],
@@ -4827,7 +4828,9 @@ export class ArenaScene extends Phaser.Scene {
     const moving = motion !== undefined && this.now - motion.movedAt <= MOVING_SECONDS;
     const tall = bodyTall(actor);
     const marks = figureCueMarks(cue, this.now, phase, this.reducedMotion, moving);
-    for (const mark of marks) {
+    for (const held of marks) {
+      // No tip (a creature, a knocked-down or unarmed body): weakness hangs from the body.
+      const mark = tip === undefined ? hangFromBody(held) : held;
       const anchor = mark.anchor === "body" ? actor.position : tip;
       if (anchor === undefined) {
         continue;
