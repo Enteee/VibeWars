@@ -10,7 +10,7 @@ import { elevationOf, renderOrder } from "./render-order.js";
 import { WALL_DECOR_TOP_INSET, clipDecor, wallDecorFace } from "./wall-decor.js";
 
 const WALL: RenderableWall = { kind: "rect", x: 100, y: 100, width: 200, height: 40, layer: 2 };
-const ROOM = { decks: [], ground: 1, layerCount: 3 };
+const ROOM = { decks: [], ground: 1 };
 
 const hung = (x: number, y: number, layer = 2): MapDecor => ({
   kind: "banner-torn",
@@ -50,11 +50,15 @@ describe("wall-mounted decor (#4297)", () => {
     );
   });
 
-  it("finds no face on an edge facing away, on another layer, or on a map of one layer", () => {
+  it("finds no face on an edge facing away, or on another layer", () => {
     expect(wallDecorFace(hung(180, 100), [WALL], ROOM)).toBeUndefined();
     expect(wallDecorFace(hung(100, 120), [WALL], ROOM)).toBeUndefined();
     expect(wallDecorFace(hung(180, 140, 1), [WALL], ROOM)).toBeUndefined();
-    expect(wallDecorFace(hung(180, 140), [WALL], { ...ROOM, layerCount: 1 })).toBeUndefined();
+  });
+
+  it("finds a face on a map of one layer (#4824)", () => {
+    const flat = { decks: [], ground: 0 };
+    expect(wallDecorFace(hung(180, 141, 0), [{ ...WALL, layer: 0 }], flat)).toBeDefined();
   });
 
   it("clips a piece to its face, so nothing draws past the wall's top or foot", () => {

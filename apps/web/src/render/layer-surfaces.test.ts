@@ -351,8 +351,9 @@ describe("the hidden part of a body (#2831)", () => {
     expect(hiddenSegments(150, 1)).toEqual([]);
   });
 
-  it("is nothing on a map of one layer", () => {
-    expect(occludersOf([], FLAT_STRUCTURE)).toEqual([]);
+  it("hides a body behind a wall on a map of one layer too (#4824)", () => {
+    const wall: RenderableWall = { kind: "rect", x: 100, y: 100, width: 200, height: 40, layer: 0 };
+    expect(occludersOf([wall], FLAT_STRUCTURE)).not.toEqual([]);
   });
 });
 

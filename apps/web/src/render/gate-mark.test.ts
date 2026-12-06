@@ -82,7 +82,7 @@ const DOOR: RenderableShape = { kind: "rect", x: 244, y: 680, width: 16, height:
 const FRAME: GateFrame = {
   height: 28,
   line: 1,
-  palette: doorPalette(arenaPalette({ layerCount: 3, biome: "hall", ascentAct: null })),
+  palette: doorPalette(arenaPalette({ biome: "hall", ascentAct: null })),
   fold: 1,
 };
 
@@ -144,7 +144,7 @@ describe("portcullis and secret passage (#3068)", () => {
   const STONE: GateFrame = {
     height: 28,
     line: 1,
-    palette: arenaPalette({ layerCount: 3, biome: "hall", ascentAct: null }),
+    palette: arenaPalette({ biome: "hall", ascentAct: null }),
     fold: 1,
   };
 
@@ -180,7 +180,7 @@ describe("a drawbridge (#4527)", () => {
   const STONE: GateFrame = {
     height: 28,
     line: 1,
-    palette: arenaPalette({ layerCount: 3, biome: "volcanic", ascentAct: null }),
+    palette: arenaPalette({ biome: "volcanic", ascentAct: null }),
     fold: 1,
   };
   // The canyon's: a 48 u wall across a north-south trail, its ditch 32 u each side.
@@ -223,10 +223,7 @@ describe("the holy chamber's back door (#4554)", () => {
   const STONE: GateFrame = {
     height: 28,
     line: 1,
-    palette: gatePalette(
-      "shrine-door",
-      arenaPalette({ layerCount: 3, biome: "volcanic", ascentAct: null }),
-    ),
+    palette: gatePalette("shrine-door", arenaPalette({ biome: "volcanic", ascentAct: null })),
     fold: 1,
   };
   // The canyon's: 80 u across the chamber's back wall.
@@ -261,7 +258,7 @@ describe("a portcullis reads up or down from its footprint, also under a cover (
   const STONE: GateFrame = {
     height: 28,
     line: 1,
-    palette: arenaPalette({ layerCount: 3, biome: "hall", ascentAct: null }),
+    palette: arenaPalette({ biome: "hall", ascentAct: null }),
     fold: 1,
   };
   // A 14 u strip across an east-west tunnel, one longer than the open grid's
