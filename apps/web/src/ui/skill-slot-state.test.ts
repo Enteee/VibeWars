@@ -194,12 +194,12 @@ describe("outOfRange", () => {
 
   it("marks a targeted skill one unit past its range, not one unit inside it", () => {
     expect(RANGE).toBeGreaterThan(0);
-    expect(outOfRange(RANGED_BAR, self({}), foe(RANGE - 1), undefined, [])).toEqual([
+    expect(outOfRange(RANGED_BAR, self({}), foe(RANGE - 1), undefined, [], [])).toEqual([
       false,
       false,
       false,
     ]);
-    expect(outOfRange(RANGED_BAR, self({}), foe(RANGE + 1), undefined, [])).toEqual([
+    expect(outOfRange(RANGED_BAR, self({}), foe(RANGE + 1), undefined, [], [])).toEqual([
       true,
       false,
       false,
@@ -208,7 +208,7 @@ describe("outOfRange", () => {
 
   it("marks a targeted skill with a wall between caster and target", () => {
     const wall = segment(vec2(50, -100), vec2(50, 100));
-    expect(outOfRange(RANGED_BAR, self({}), foe(100), undefined, [wall])).toEqual([
+    expect(outOfRange(RANGED_BAR, self({}), foe(100), undefined, [wall], [])).toEqual([
       true,
       false,
       false,
@@ -219,19 +219,25 @@ describe("outOfRange", () => {
     const ORISON = "monk.orison-of-healing";
     const range = getSkill(ORISON)?.range ?? 0;
     const bar = [slot(ORISON)];
-    expect(outOfRange(bar, self({}), foe(range + 1), undefined, [])).toEqual([false]);
-    expect(outOfRange(bar, self({}), foe(range + 1, { team: 0 }), undefined, [])).toEqual([true]);
+    expect(outOfRange(bar, self({}), foe(range + 1), undefined, [], [])).toEqual([false]);
+    expect(outOfRange(bar, self({}), foe(range + 1, { team: 0 }), undefined, [], [])).toEqual([
+      true,
+    ]);
     // An echo that may not land on a spirit goes on its caster the same way (#1423).
     const echo = [slot("paragon.finale-of-restoration")];
-    expect(outOfRange(echo, self({}), foe(range + 1), undefined, [])).toEqual([false]);
+    expect(outOfRange(echo, self({}), foe(range + 1), undefined, [], [])).toEqual([false]);
   });
 
   it("marks no skill the target is wrong for: walking closer would not help (#599)", () => {
     const BLOOD_RITUAL = "necromancer.blood-ritual";
     const ally = (x: number) => self({ sessionId: "ally", x, team: 0 });
-    expect(outOfRange([slot(BLOOD_RITUAL)], self({}), foe(1000), undefined, [])).toEqual([false]);
-    expect(outOfRange([slot(BLOOD_RITUAL)], self({}), ally(1000), undefined, [])).toEqual([true]);
-    expect(outOfRange([slot(FIREBALL)], self({}), ally(1000), undefined, [])).toEqual([false]);
+    expect(outOfRange([slot(BLOOD_RITUAL)], self({}), foe(1000), undefined, [], [])).toEqual([
+      false,
+    ]);
+    expect(outOfRange([slot(BLOOD_RITUAL)], self({}), ally(1000), undefined, [], [])).toEqual([
+      true,
+    ]);
+    expect(outOfRange([slot(FIREBALL)], self({}), ally(1000), undefined, [], [])).toEqual([false]);
   });
 
   it("marks a resurrection against a corpse only, and nothing else against it (#812)", () => {
@@ -240,9 +246,15 @@ describe("outOfRange", () => {
     const bar = [slot(RESTORE_LIFE), slot(FIREBALL)];
     const ally = (x: number, dead: boolean) => self({ sessionId: "ally", x, team: 0, dead });
     expect(range).toBeGreaterThan(0);
-    expect(outOfRange(bar, self({}), ally(range + 1, true), undefined, [])).toEqual([true, false]);
-    expect(outOfRange(bar, self({}), ally(range - 1, true), undefined, [])).toEqual([false, false]);
-    expect(outOfRange(bar, self({}), ally(range + 1, false), undefined, [])).toEqual([
+    expect(outOfRange(bar, self({}), ally(range + 1, true), undefined, [], [])).toEqual([
+      true,
+      false,
+    ]);
+    expect(outOfRange(bar, self({}), ally(range - 1, true), undefined, [], [])).toEqual([
+      false,
+      false,
+    ]);
+    expect(outOfRange(bar, self({}), ally(range + 1, false), undefined, [], [])).toEqual([
       false,
       false,
     ]);
@@ -264,15 +276,15 @@ describe("outOfRange", () => {
           auraRadius: null,
         },
       });
-    expect(outOfRange([slot(COMFORT)], self({}), foe(5000), pet(500), [])).toEqual([true]);
-    expect(outOfRange([slot(COMFORT)], self({}), foe(5000), pet(300), [])).toEqual([false]);
-    expect(outOfRange([slot(COMFORT)], self({}), undefined, pet(500), [])).toEqual([true]);
+    expect(outOfRange([slot(COMFORT)], self({}), foe(5000), pet(500), [], [])).toEqual([true]);
+    expect(outOfRange([slot(COMFORT)], self({}), foe(5000), pet(300), [], [])).toEqual([false]);
+    expect(outOfRange([slot(COMFORT)], self({}), undefined, pet(500), [], [])).toEqual([true]);
     const wall = segment(vec2(150, -50), vec2(150, 50));
-    expect(outOfRange([slot(COMFORT)], self({}), undefined, pet(300), [wall])).toEqual([true]);
+    expect(outOfRange([slot(COMFORT)], self({}), undefined, pet(300), [wall], [])).toEqual([true]);
     // A call on your living pet is measured the same way.
     const HASTE = "ranger.call-of-haste";
-    expect(outOfRange([slot(HASTE)], self({}), foe(5000), pet(800), [])).toEqual([true]);
-    expect(outOfRange([slot(HASTE)], self({}), foe(5000), pet(300), [])).toEqual([false]);
+    expect(outOfRange([slot(HASTE)], self({}), foe(5000), pet(800), [], [])).toEqual([true]);
+    expect(outOfRange([slot(HASTE)], self({}), foe(5000), pet(300), [], [])).toEqual([false]);
   });
 
   it("marks no pet skill with no pet, and no resurrection against a dead creature (#1046)", () => {
@@ -294,22 +306,52 @@ describe("outOfRange", () => {
         auraRadius: null,
       },
     });
-    expect(outOfRange([slot(COMFORT), slot(RESTORE_LIFE)], self({}), pet, undefined, [])).toEqual([
-      false,
-      false,
-    ]);
-    expect(outOfRange([slot(COMFORT)], self({}), foe(5000), undefined, [])).toEqual([false]);
+    expect(
+      outOfRange([slot(COMFORT), slot(RESTORE_LIFE)], self({}), pet, undefined, [], []),
+    ).toEqual([false, false]);
+    expect(outOfRange([slot(COMFORT)], self({}), foe(5000), undefined, [], [])).toEqual([false]);
   });
 
   it("marks nothing with no target, or a dead one", () => {
-    expect(outOfRange(RANGED_BAR, self({}), undefined, undefined, [])).toEqual([
+    expect(outOfRange(RANGED_BAR, self({}), undefined, undefined, [], [])).toEqual([
       false,
       false,
       false,
     ]);
-    expect(outOfRange(RANGED_BAR, self({}), foe(RANGE + 1, { dead: true }), undefined, [])).toEqual(
-      [false, false, false],
-    );
+    expect(
+      outOfRange(RANGED_BAR, self({}), foe(RANGE + 1, { dead: true }), undefined, [], []),
+    ).toEqual([false, false, false]);
+  });
+
+  // You on a bridge, your target in the tunnel under it: the host refuses the shot (#4834).
+  it("marks a targeted skill with a deck between your layer and your target's (#4836)", () => {
+    const bridge = {
+      layer: 1,
+      footprint: [vec2(50, -100), vec2(150, -100), vec2(150, 100), vec2(50, 100)],
+    };
+    const above = self({ layer: 1 });
+    const under = foe(100, { layer: 0 });
+    expect(outOfRange(RANGED_BAR, above, under, undefined, [], [bridge])).toEqual([
+      true,
+      false,
+      false,
+    ]);
+    // The reverse, you in the tunnel: the same deck between you.
+    expect(
+      outOfRange(
+        RANGED_BAR,
+        self({ x: 100, layer: 0 }),
+        foe(0, { layer: 1 }),
+        undefined,
+        [],
+        [bridge],
+      ),
+    ).toEqual([true, false, false]);
+    // Only a body under its footprint is hidden: beside the bridge, you see up onto it.
+    expect(
+      outOfRange(RANGED_BAR, self({ layer: 0 }), foe(100, { layer: 1 }), undefined, [], [bridge]),
+    ).toEqual([false, false, false]);
+    expect(outOfRange(RANGED_BAR, above, under, undefined, [], [])).toEqual([false, false, false]);
   });
 });
 
