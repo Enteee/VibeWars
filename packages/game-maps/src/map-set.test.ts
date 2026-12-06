@@ -2361,3 +2361,9 @@ function pastEdge(wall: Segment, edge: Segment, outward: Vec2): Segment[] {
   };
   return [a >= 0 ? { a: wall.a, b: cut } : { a: cut, b: wall.b }];
 }
+
+describe("Mosslit Cairns playthrough (#4688)", () => {
+  const cairns = loadMap("mosslit-cairns");
+
+  itWalks(cairns);
+});
