@@ -120,7 +120,8 @@ let
     first time:
       claude-llc auth         sign the company's accounts in: Claude, GitHub,
                               push key, Telegram
-      claude-llc-init         create the board, protect main, write company.json
+      claude-llc-init         create the board, protect main, write company.json,
+                              ask for the MCP keys (--mcp-key <server>: again)
       claude-llc doctor       the company's credentials: whose they are, expiry
                               (also: claude-llc-doctor). Writes nothing.
       CLAUDE_LLC_ROLES="..."  employ only these roles (default: all of them);
