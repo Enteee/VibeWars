@@ -10,6 +10,12 @@
  * Two things step: the host's clock (`startHostClock` hands its ticks here)
  * and the page's frames (the arena's Phaser loop, or the match view's own
  * loop when there is no arena).
+ *
+ * A key pressed between two steps reaches the host through the local peer's
+ * microtask and applies on the next host tick (#4866): every step drains
+ * microtasks before the page draws, so an input never lands a tick late.
+ * `window.__captureMatchTick()` says which sim tick the hosted match is on,
+ * so a script can record from a tick rather than from wall time.
  */
 
 /** Frames per second of the recording: the sim's tick rate, so every frame moves. */
@@ -44,9 +50,14 @@ export function captureStart(search: string): number | undefined {
   return Number.isFinite(ms) ? ms : undefined;
 }
 
-/** Lets what the host just published reach the page before it draws. */
-function settle(): Promise<void> {
-  return new Promise((resolve) => {
+/**
+ * Lets what the host just published reach the page before it draws: a
+ * microtask turn first, so what is queued on one (the local peer's
+ * messages) is handled, then a task.
+ */
+export async function settle(): Promise<void> {
+  await Promise.resolve();
+  await new Promise((resolve) => {
     setTimeout(resolve, 0);
   });
 }
@@ -100,6 +111,24 @@ export function createCaptureClock(
   };
 }
 
+/** Where the hosted match is (#4866): its sim tick, and whether it has started. */
+export interface CaptureMatchTick {
+  readonly tick: number;
+  readonly phase: "waiting" | "countdown" | "match";
+}
+
+let matchTick: CaptureMatchTick | null = null;
+
+/** The hosted match's tick after a host step, or `null` when this page hosts none. */
+export function publishMatchTick(at: CaptureMatchTick | null): void {
+  matchTick = at;
+}
+
+/** What `window.__captureMatchTick()` answers. */
+export function captureMatchTick(): CaptureMatchTick | null {
+  return matchTick;
+}
+
 /** The page's clock. */
 export const captureClock: CaptureClock = createCaptureClock(
   typeof location === "undefined" ? "" : location.search,
@@ -110,6 +139,7 @@ if (captureClock.stepping && typeof window !== "undefined") {
   Object.assign(window, {
     __captureStep: (count: number) => captureClock.step(count),
     __captureNow: () => captureClock.now(),
+    __captureMatchTick: captureMatchTick,
   });
 }
 

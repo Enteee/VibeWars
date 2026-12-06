@@ -33,6 +33,7 @@ import {
   type Guild,
   type LobbyClosedReason,
   type LobbyConnection,
+  type MatchHost,
   type MatchPlan,
   type MatchStarting,
   type MatchToWatch,
@@ -56,6 +57,7 @@ import type { RankedReceipt } from "@vibewars/ranking";
 import { signSelection } from "../cosmetics/selection.js";
 import { cosmeticsStore } from "../cosmetics/store.js";
 import { isStaleChunkError } from "../build-check.js";
+import { publishMatchTick, type CaptureMatchTick } from "../capture-clock.js";
 import { keySignet } from "../identity/key-signet.js";
 import { TRACKS } from "../music/tracks/index.js";
 import { frameTiming } from "../render/frame-timing.js";
@@ -173,10 +175,11 @@ export function secureRandom(): number {
 /**
  * What a Team Lobby picks at random from (#2148: preset foes, ties, maps):
  * `secureRandom`, or, with `seed` (`VITE_VIBEWARS_LOBBY_SEED`, set only by
- * the e2e build), a fresh seeded RNG per lobby, so every solo match meets
- * the same foe (#2213). Only the lobby's: matches, keys and tokens stay on
- * `crypto` whatever the seed. Throws for a seed that is not a decimal
- * integer.
+ * the e2e and trailer builds), a fresh seeded RNG per lobby, so every solo
+ * match meets the same foe (#2213). A hosted match's host draws from one
+ * too (#4866), a joiner's build and its rejoin token. Lobby codes, keys and
+ * queue nonces stay on `crypto` whatever the seed. Throws for a seed that
+ * is not a decimal integer.
  */
 export function lobbyRandom(seed: string | undefined): () => number {
   if (seed === undefined) {
@@ -189,6 +192,25 @@ export function lobbyRandom(seed: string | undefined): () => number {
   }
   const rng = createRng(Number(seed));
   return () => rng.nextFloat();
+}
+
+/**
+ * What a hosted match's sim is seeded from. A match is reproducible from
+ * its seed; the lobby's match id is unique only within the lobby, so the
+ * host's id goes in too. With a lobby seed (#4866) the lobby seed goes in
+ * instead: the host's id is a random UUID, and the trailer's match must be
+ * the same every run.
+ */
+export function matchSeed(lobbySeed: string | undefined, selfId: string, matchId: string): string {
+  return `${lobbySeed ?? selfId}:${matchId}`;
+}
+
+/** Where `match` is for a capture script (#4866): `null` before one starts and once it is over. */
+function matchTickOf(match: MatchHost | undefined): CaptureMatchTick | null {
+  if (match === undefined || match.phase === "finished") {
+    return null;
+  }
+  return { tick: match.tick, phase: match.phase === "active" ? "match" : match.phase };
 }
 
 /** SHA-256 by the page's Web Crypto: a replay's hash (#3572). */
@@ -210,11 +232,10 @@ function startMatch(plan: MatchPlan) {
     transport: plan.transport,
     // A two-team match on a three-team map (#2683) plays, and says, two.
     map,
-    // A match is reproducible from its seed; the lobby's match id is
-    // unique only within the lobby, so the code goes in too.
-    seed: `${plan.transport.selfId}:${plan.matchId}`,
+    seed: matchSeed(import.meta.env.VITE_VIBEWARS_LOBBY_SEED, plan.transport.selfId, plan.matchId),
     matchRules: mapMatchRules(arenaMap(plan.mapId), map.mode),
-    random: secureRandom,
+    // Seeded too with a lobby seed (#4866): it draws a joiner's build.
+    random: lobbyRandom(import.meta.env.VITE_VIBEWARS_LOBBY_SEED),
     maxPlayers: MAX_LOBBY_PLAYERS,
     seats: plan.seats,
     matchId: plan.matchId,
@@ -348,6 +369,8 @@ export async function hostLobby(
   const code = queued?.group.groupId ?? handover?.code ?? generateLobbyCode(secureBytes);
   const lobbyRoom =
     queued === undefined ? await deriveLobbyRoom(code) : publicRoom(queued.group.room);
+  /** The match this lobby last started: `__captureMatchTick` reads its tick (#4866). */
+  let playing: MatchHost | undefined;
   let settle: () => void = () => undefined;
   const done = new Promise<void>((resolve) => {
     settle = resolve;
@@ -380,7 +403,7 @@ export async function hostLobby(
     modeMaps: modeMapIds(),
     mapTeamSizes: mapTeamSizes(),
     hostedTeamSize,
-    startMatch,
+    startMatch: (plan) => (playing = startMatch(plan)),
     teamLobby,
     random: lobbyRandom(import.meta.env.VITE_VIBEWARS_LOBBY_SEED),
     verifyPlayerProof,
@@ -426,6 +449,7 @@ export async function hostLobby(
     const start = timing === undefined ? 0 : performance.now();
     host.advance(seconds);
     timing?.host.push(performance.now() - start);
+    publishMatchTick(matchTickOf(playing));
   });
   let closed = false;
   const close = async (moveTo?: string): Promise<void> => {
@@ -436,6 +460,7 @@ export async function hostLobby(
     window.removeEventListener("pagehide", onPageHide);
     stopFollowing();
     stopClock();
+    publishMatchTick(null);
     stopRelayRooms();
     stopRelayMembers();
     asks?.close();

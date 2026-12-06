@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { captureStart, createCaptureClock, steppedCapture } from "./capture-clock.js";
+import {
+  captureMatchTick,
+  captureStart,
+  createCaptureClock,
+  publishMatchTick,
+  settle,
+  steppedCapture,
+} from "./capture-clock.js";
 
 const noWait = { settle: () => Promise.resolve(), presented: () => Promise.resolve() };
 
@@ -60,5 +67,28 @@ describe("createCaptureClock", () => {
     stop();
     await clock.step(1);
     expect(ticks).toBe(1);
+  });
+});
+
+describe("a step's settle (#4866)", () => {
+  it("runs what the host queued on a microtask before it resolves", async () => {
+    let delivered = false;
+    queueMicrotask(() => {
+      queueMicrotask(() => {
+        delivered = true;
+      });
+    });
+    await settle();
+    expect(delivered).toBe(true);
+  });
+});
+
+describe("captureMatchTick (#4866)", () => {
+  it("is null while no match is hosted, then the tick the host last published", () => {
+    expect(captureMatchTick()).toBeNull();
+    publishMatchTick({ tick: 42, phase: "countdown" });
+    expect(captureMatchTick()).toEqual({ tick: 42, phase: "countdown" });
+    publishMatchTick(null);
+    expect(captureMatchTick()).toBeNull();
   });
 });

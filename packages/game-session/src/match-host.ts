@@ -193,12 +193,20 @@ export const STARTING_ANYWAY_SECONDS = 10;
 export interface PreMatchTimes {
   readonly countdownSeconds: number;
   readonly joinTimeoutSeconds: number;
+  /**
+   * Whether the wait also holds for every seated human's first drawn frame
+   * (#3852). `false` under `?capture=step` (#4866): a frame lands on a tick
+   * the page's load decides, so the countdown would not start on the same
+   * tick every run.
+   */
+  readonly waitForScenes: boolean;
 }
 
 /** The wait every lobby match has (#3818). */
 export const PRE_MATCH: PreMatchTimes = {
   countdownSeconds: PRE_MATCH_COUNTDOWN_SECONDS,
   joinTimeoutSeconds: JOIN_TIMEOUT_SECONDS,
+  waitForScenes: true,
 };
 
 /**
@@ -208,6 +216,7 @@ export const PRE_MATCH: PreMatchTimes = {
 export const PRE_MATCH_E2E: PreMatchTimes = {
   countdownSeconds: 1,
   joinTimeoutSeconds: JOIN_TIMEOUT_SECONDS,
+  waitForScenes: true,
 };
 
 /** The arena, already built from game-maps by the caller: game-session does not depend on it. */
@@ -336,6 +345,8 @@ export interface MatchEnding {
 export interface MatchHost {
   /** Run as many whole ticks as `seconds` holds, carrying the rest. */
   advance(seconds: number): void;
+  /** The sim's tick: held ones before the start count too. */
+  readonly tick: number;
   readonly phase: WireMatchPhase;
   /** The team that won, once it is `finished` with a winner; `null` until then, or for none. */
   readonly winningTeam: WireTeam | null;
@@ -567,7 +578,7 @@ export function createMatchHost(options: MatchHostOptions): MatchHost {
   const stepOrHold = (): ReturnType<typeof sim.step> => {
     const times = options.preMatch;
     if (pre?.phase === "waiting" && times !== null) {
-      const loaded = awaited.size === 0 && unready() === 0;
+      const loaded = awaited.size === 0 && (!times.waitForScenes || unready() === 0);
       if (loaded || pre.ticks >= ticksOf(times.joinTimeoutSeconds)) {
         pre = { phase: "countdown", ticks: 0 };
         logInput([sim.tick, "countdown", ticksOf(times.countdownSeconds)]);
@@ -1899,6 +1910,9 @@ export function createMatchHost(options: MatchHostOptions): MatchHost {
           tick();
         }
       }
+    },
+    get tick() {
+      return sim.tick;
     },
     get phase() {
       return finished ? "finished" : (pre?.phase ?? "active");
