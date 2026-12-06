@@ -27,7 +27,7 @@ tones for ground, rock, stone, wood, earth and plants. Its floor, walls, decks,
 ramps and stairs draw in them, tinted from the hall's materials
 (`BIOME` in `apps/web/src/render/arena-palette.ts`). Biomes may vary the
 ground, never the signals, and brass and iron stay as they are. A map of one
-layer draws flat whatever its biome, until its family card rebuilds it.
+layer draws in its biome too, its walls standing with lit faces (#4824).
 
 | Biome    | Ground    | Rock      | Plant / earth                            |
 | -------- | --------- | --------- | ---------------------------------------- |

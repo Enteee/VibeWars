@@ -1591,14 +1591,11 @@ function southRimAt(south: readonly Segment[], x: number): number | undefined {
   return crossings.length === 0 ? undefined : Math.max(...crossings);
 }
 
-/** What can hide a body on this map; nothing on a map of one layer, where bodies draw in front. */
+/** What can hide a body on this map, of one layer or many (#4824). */
 export function occludersOf(
   walls: readonly RenderableWall[],
   structure: MapStructure,
 ): readonly Occluder[] {
-  if (structure.layerCount === 1) {
-    return [];
-  }
   const { ground } = structure;
   const sunk = liftOf(structure, ground - 1);
   return [

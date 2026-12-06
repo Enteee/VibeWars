@@ -2435,6 +2435,47 @@ function pastEdge(wall: Segment, edge: Segment, outward: Vec2): Segment[] {
   return [a >= 0 ? { a: wall.a, b: cut } : { a: cut, b: wall.b }];
 }
 
+describe("Mosslit Cairns playthrough (#4688)", () => {
+  const cairns = loadMap("mosslit-cairns");
+  /** `point` reflected west to east, the map's mirror line. */
+  const mirrored = (point: Vec2): Vec2 => ({ x: cairns.width - point.x, y: point.y });
+
+  it("gives each team the same spring and mire: roughening had made the east spring 1.6 times the west one, the west mire 1.5 times the east one", () => {
+    const outline = (id: string): readonly Vec2[] => {
+      const found = (cairns.zones ?? []).find((zone) => zone.id === id);
+      if (found === undefined) throw new Error(`no ${id}`);
+      return shapeVertices(found.area);
+    };
+    for (const [west, east] of [
+      ["west-spring", "east-spring"],
+      ["west-mire", "east-mire"],
+    ] as const) {
+      const reflected = outline(west).map(mirrored);
+      const twin = outline(east);
+      expect(reflected, west).toHaveLength(twin.length);
+      for (const point of reflected) {
+        expect(
+          twin.some((other) => near(point, other)),
+          `${west} ${String(point.x)},${String(point.y)}`,
+        ).toBe(true);
+      }
+    }
+  });
+
+  it("dresses each moss bank with floor props of its own: they were bare slabs, one prop each", () => {
+    for (const id of ["west-moss-bank", "east-moss-bank"]) {
+      const bank = cairns.decks.find((deck) => deck.id === id);
+      if (bank === undefined) throw new Error(`no ${id}`);
+      const own = cairns.decor.filter(
+        ({ at, layer }) => layer === bank.layer && pointInShape(at, bank.footprint),
+      );
+      expect(own.length, id).toBeGreaterThanOrEqual(4);
+    }
+  });
+
+  itWalks(cairns);
+});
+
 describe("Training Wilds playthrough (#4696)", () => {
   const wilds = mapsIn("training").find((map) => map.id === "training-wilds");
   if (wilds === undefined) throw new Error("no training-wilds");
