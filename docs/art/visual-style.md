@@ -27,14 +27,14 @@ tones for ground, rock, stone, wood, earth and plants. Its floor, walls, decks,
 ramps and stairs draw in them, tinted from the hall's materials
 (`BIOME` in `apps/web/src/render/arena-palette.ts`). Biomes may vary the
 ground, never the signals, and brass and iron stay as they are. A map of one
-layer draws flat whatever its biome, until its family card rebuilds it.
+layer draws in its biome too, its walls standing with lit faces (#4824).
 
 | Biome    | Ground    | Rock      | Plant / earth                            |
 | -------- | --------- | --------- | ---------------------------------------- |
 | Hall     | `#26303f` | `#4b5a70` | none (stone and steel)                   |
-| Wilds    | `#2a3328` | `#5b5f58` | moss `#4f5e3c`, earth `#5a4630`          |
+| Wilds    | `#3b3f2a` | `#5b5f58` | moss `#4f5e3c`, earth `#5a4630`          |
 | Heights  | `#26303f` | `#4b5a70` | none, decks `#a0b2c7`                    |
-| Desert   | `#574632` | `#6e6252` | earth `#6e5a40`, scrub `#6a6448`         |
+| Desert   | `#5e5441` | `#6e6252` | earth `#6e5a40`, scrub `#6a6448`         |
 | Volcanic | `#2b2421` | `#4a4340` | earth `#4a3426`, ash scrub `#5a5444`     |
 | Snow     | `#7d8a8e` | `#4d4a4a` | slush earth `#6a6050`, plant `#6a6a58`   |
 | Marsh    | `#2a3430` | `#54594f` | reed `#5c5a3a`, silt `#4a4034`           |
@@ -132,7 +132,7 @@ copy of any GW1 level, and it is render-only: play stays symmetric.
 | Underworld | `#1f2428` | `#38424a`   | `#4fd1b5` | `#2a3a44`, 0.25 to 0.4      | none, or weak moonlike  | `#3d5560` banks | none or rain  |
 | Heavenly   | `#e8dfc8` | `#b9ad92`   | `#ffcc4d` | `#fff1cc`, 0.7 to 0.9       | strong, high, `#fff4d6` | thin gold haze  | motes, shafts |
 
-The act's ground and wall / rock override the biome's; every other material of the map, its decks, stairs, paving, dressing and breakable walls, is tinted from them (#3618).
+The act's ground and wall / rock override the biome's; every other material of the map, its decks, stairs, paving, dressing and breakable walls, is tinted from them (#3618). A stone deck takes the act's own deck stone instead (#4799): volcanic and underworld their rock 30 % toward white, lighter than their floor; heavenly its rock 5 % darker, `#b0a58a`, a pale stone that in game reads lighter than what it stands on (the Hall of Heroes' dais on its terrace), the lip carrying the height. Its stair treads stay in the act's stone, so a stair stands out from the deck.
 
 - **Volcanic.** Basalt crust lit from below. Lava is the warm rim light; embers
   rise over the view as small, slow, flickering points, never larger than a
@@ -239,7 +239,11 @@ a lit top edge, a darker front face, a shadow thrown south-east.
 Recipe (now): every wall top is its biome's baked `top` stone and every face
 the `face` stone, darkened to 50 % at its foot (`wall-tops.ts`,
 `texture-pack/`, #4310); a deck top is the top stone at 50 %, seed + 3, and
-a paving's stones the top stone at 62 %. Lit edge and stroke stay as drawn.
+a paving's stones the top stone at 62 %. Paving on a deck is mixed from the
+deck's surface, not the ground (#4827): its stones are the paving grain
+washed 75 % in the deck's stone tone, never the deck's own tile (whose seams
+would run through every stone), its bed and rim that deck's top at 50 % and
+40 %, so it reads as paved on the deck, never as a hole in it or a film on it. Lit edge and stroke stay as drawn.
 A wall marked `rock` is one rock, never a tiled texture: the boulder's faceted
 stone fitted to its outline, faces in upright facets (`rock-wall.ts`, #4379).
 **Target**: irregular outlines.

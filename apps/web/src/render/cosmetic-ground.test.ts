@@ -80,7 +80,7 @@ describe("ground cosmetics' place in the order (ADR-0056 §4, #3578)", () => {
     for (const layerCount of [1, 2, 3, CHARACTER_BANDS]) {
       for (let layer = 0; layer < layerCount; layer += 1) {
         const under = renderOrder({ kind: "cosmetic-ground", layer });
-        const band = characterBand(layer, layerCount);
+        const band = characterBand(layer);
         for (const part of ["body", "glyph", "marks", "bar"] as const) {
           expect(under).toBeLessThan(renderOrder({ kind: "character", band, part }));
         }

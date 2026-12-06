@@ -134,6 +134,8 @@ Vissa passager går under marken. Håll ned **Alt**, eller tryck och håll
 på en pekskärm, för att se var de går. Ljusen i en tunnels två ändar hör
 ihop: går du ner vid ett varmt ljus kommer du upp vid ett varmt ljus.
 
+En spelare i en tunnel eller under en bro kan inte träffas eller väljas som mål ovanifrån och kan inte heller träffa någon däruppe; vid tunnelns mynning kan båda.
+
 ## Vindbryggor, repbroar och dolda gångar
 
 Vissa vägar över ändras under en match, för alla på en gång. En

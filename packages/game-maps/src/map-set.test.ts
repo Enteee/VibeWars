@@ -12,6 +12,7 @@ import {
   loadoutOf,
   nearestStandable,
   STARTER_BUILDS,
+  TRAINING_SCENARIOS,
   resolveLoadout,
   type Segment,
   type Vec2,
@@ -38,6 +39,7 @@ import structuresData from "../test-maps/structures/map.json" with { type: "json
 import heightsData from "../training/training-heights/map.json" with { type: "json" };
 import canyonData from "../tutorial/tutorial-canyon/map.json" with { type: "json" };
 import {
+  ELEVATION_STEP,
   MAX_OUTLINE_NAV_POINTS,
   MAX_OUTLINE_POINTS,
   OUTSIDE_KINDS,
@@ -918,6 +920,28 @@ describe("the ramps of every layered map (ADR-0051)", () => {
       expect(withRamps - without).toBeGreaterThanOrEqual(2 * map.transitions.length);
     },
   );
+
+  // Pulling a deck in from the outline once left Ashen Courtyard's barbican
+  // stairs topping out into a gap (#4815).
+  const STEP = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0] } as const;
+  it.each(layered.map((map) => [map.id, map] as const))(
+    "%s tops every stair above the ground out onto a deck",
+    (_, map) => {
+      for (const { id, area, to, uphill } of map.transitions) {
+        if (area.kind !== "rect" || to <= map.groundLayer) continue;
+        const [dx, dy] = STEP[uphill];
+        const half = (dx === 0 ? area.height : area.width) / 2 + 4;
+        const head = {
+          x: area.x + area.width / 2 + dx * half,
+          y: area.y + area.height / 2 + dy * half,
+        };
+        const decked = map.decks.some(
+          (deck) => deck.layer === to && pointInShape(head, deck.footprint),
+        );
+        expect(decked, `${id} ${String(head.x)},${String(head.y)}`).toBe(true);
+      }
+    },
+  );
 });
 
 describe("the indoor shapes of every map (#4721)", () => {
@@ -1162,6 +1186,37 @@ describe("Tutorial Canyon playthrough (#4665)", () => {
       for (const point of shapeVertices(lava)) {
         expect(pointInShape(point, pit), `${stream} ${JSON.stringify(point)}`).toBe(true);
       }
+    }
+  });
+});
+
+describe("Guild Hall Isle playthrough (#4667)", () => {
+  const isle = MAPS.find((map) => map.id === "guild-hall-isle");
+  if (isle === undefined) throw new Error("no guild-hall-isle");
+  const finder = layeredFinder(isle, RADIUS);
+  const { creatureRadius } = MINIMAL_GW_INSPIRED_PVP_V1.collision;
+  const npcs = isle.objectives.flatMap((objective) =>
+    objective.kind === "guard" || objective.kind === "guild-lord" ? [objective] : [],
+  );
+
+  it("stands every guard and both Lords a body clear of every wall on their layer", () => {
+    for (const npc of npcs) {
+      for (const wall of allWallSegments(isle.walls.filter((each) => each.layer === npc.layer))) {
+        expect(distancePointToSegment(npc.position, wall), JSON.stringify(npc)).toBeGreaterThan(
+          creatureRadius,
+        );
+      }
+    }
+  });
+
+  it("lets every guard and both Lords walk to the flag stand, none stranded off the fight", () => {
+    const stand = isle.objectives.find((objective) => objective.kind === "flag-stand");
+    if (stand === undefined) throw new Error("no flag stand");
+    for (const npc of npcs) {
+      expect(
+        finder.find(npc.position, npc.layer, stand.position, stand.layer),
+        JSON.stringify(npc),
+      ).toBeDefined();
     }
   });
 });
@@ -1572,6 +1627,194 @@ describe("Ember Pits playthrough (#4670)", () => {
   });
 });
 
+/**
+ * The walk of a map playthrough (#4687 step 2): each team, from its first
+ * spawn, onto every deck and lever and through every tunnel, with the
+ * breakable walls broken or standing and the switched decks down or raised;
+ * and up every stair in a straight line.
+ */
+function itWalks(map: MapData): void {
+  const standing = {
+    ...map,
+    walls: [...map.walls, ...(map.breakables ?? []).map(({ wall }) => wall)],
+  };
+  const raised = { ...standing, decks: map.decks.filter(({ switched }) => switched === null) };
+  const finders = [standing, raised].map((map) => layeredFinder(map, RADIUS));
+  const open = layeredFinder(map, RADIUS);
+  const firstSpawns = [0, 1].map((team) => {
+    const spawn = map.spawnPoints.find((point) => point.team === team);
+    if (spawn === undefined) throw new Error(`no spawn for team ${String(team)}`);
+    return spawn;
+  });
+  /**
+   * The point of `footprint` nearest its middle that no deck above covers,
+   * a body clear of its layer's walls.
+   */
+  const onDeck = (deck: MapData["decks"][number]): Vec2 => {
+    const corners = shapeVertices(deck.footprint);
+    const xs = corners.map(({ x }) => x);
+    const ys = corners.map(({ y }) => y);
+    const middle = {
+      x: (Math.min(...xs) + Math.max(...xs)) / 2,
+      y: (Math.min(...ys) + Math.max(...ys)) / 2,
+    };
+    const above = map.decks.filter(({ layer }) => layer > deck.layer);
+    const sides = map.walls
+      .filter(({ layer }) => layer === deck.layer)
+      .flatMap((wall) => wallToSegments(wall));
+    const candidates = [];
+    for (let x = Math.min(...xs); x <= Math.max(...xs); x += 20) {
+      for (let y = Math.min(...ys); y <= Math.max(...ys); y += 20) {
+        const point = { x, y };
+        if (
+          pointInShape(point, deck.footprint) &&
+          !above.some(({ footprint }) => pointInShape(point, footprint)) &&
+          sides.every((side) => distancePointToSegment(point, side) > RADIUS)
+        ) {
+          candidates.push(point);
+        }
+      }
+    }
+    const best = candidates.sort((a, b) => Vec.distance(a, middle) - Vec.distance(b, middle))[0];
+    if (best === undefined) throw new Error(`${deck.id} is covered`);
+    return best;
+  };
+  const places = [
+    ...map.decks.map((deck) => [deck.id, onDeck(deck), deck.layer, deck.switched] as const),
+    ...(map.switches ?? []).map(({ id, position, layer }) => [id, position, layer, null] as const),
+  ];
+
+  it.each(places)("lets every team walk onto %s", (_, to, layer, switched) => {
+    for (const finder of switched === null ? finders : [open]) {
+      for (const spawn of firstSpawns) {
+        const route = finder.find(spawn.position, spawn.layer, to, layer);
+        expect(route, `team ${String(spawn.team)}`).toBeDefined();
+        expect(route?.at(-1)).toMatchObject({ ...to, layer });
+      }
+    }
+  });
+
+  it.each(map.tunnels.map(({ id, footprint }) => [id, footprint] as const))(
+    "lets every team walk through %s",
+    (_, footprint) => {
+      const middle = {
+        x: footprint.x + footprint.width / 2,
+        y: footprint.y + footprint.height / 2,
+      };
+      for (const finder of finders) {
+        for (const spawn of firstSpawns) {
+          const route = finder.find(spawn.position, spawn.layer, middle, 0);
+          expect(route, `team ${String(spawn.team)}`).toBeDefined();
+          expect(route?.at(-1)).toMatchObject({ ...middle, layer: 0 });
+        }
+      }
+    },
+  );
+
+  // Every stair climbs straight from its foot to its head: no detour round
+  // a wall or prop, so its art and its collision agree.
+  const STEP = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0] } as const;
+  it.each(map.transitions.map((t) => [t.id, t] as const))("climbs %s straight", (_, t) => {
+    if (t.area.kind !== "rect") throw new Error(`${t.id} is not a rect`);
+    const [dx, dy] = STEP[t.uphill];
+    const { x, y, width, height } = t.area;
+    const centre = { x: x + width / 2, y: y + height / 2 };
+    const half = (dx === 0 ? height : width) / 2 + RADIUS + 10;
+    const foot = { x: centre.x - dx * half, y: centre.y - dy * half };
+    const head = { x: centre.x + dx * half, y: centre.y + dy * half };
+    const route = open.find(foot, t.from, head, t.to) ?? [];
+    let length = 0;
+    let from = foot;
+    for (const point of route) {
+      length += Math.hypot(point.x - from.x, point.y - from.y);
+      from = point;
+    }
+    expect(route.at(-1)).toMatchObject({ ...head, layer: t.to });
+    expect(length).toBeLessThanOrEqual(2 * half + 20);
+  });
+}
+
+describe("Moss Vale playthrough (#4687)", () => {
+  const vale = loadMap("moss-vale");
+  /** `point` reflected across the river, the map's west-east mirror line. */
+  const mirrored = (point: Vec2): Vec2 => ({ x: vale.width - point.x, y: point.y });
+  const twins = [
+    ["spring-west", "spring-east"],
+    ["bog-west", "bog-east"],
+    ["rill-west", "rill-east"],
+  ] as const;
+
+  it("gives each team the same spring, bog and rill: roughening had made the west spring 1.8 times the east one", () => {
+    const areas = [...(vale.zones ?? []), ...(vale.water ?? [])];
+    const outline = (id: string): readonly Vec2[] => {
+      const found = areas.find((area) => area.id === id);
+      if (found === undefined) throw new Error(`no ${id}`);
+      return shapeVertices(found.area);
+    };
+    for (const [west, east] of twins) {
+      const reflected = outline(west).map(mirrored);
+      const twin = outline(east);
+      expect(reflected, west).toHaveLength(twin.length);
+      for (const point of reflected) {
+        expect(
+          twin.some((other) => near(point, other)),
+          `${west} ${String(point.x)},${String(point.y)}`,
+        ).toBe(true);
+      }
+    }
+  });
+
+  it("lights each torch's twin across the river: the east arch had none", () => {
+    const lights = vale.lighting?.lights ?? [];
+    for (const light of lights) {
+      const at = mirrored(light.position);
+      expect(
+        lights.some((other) => other.layer === light.layer && near(other.position, at)),
+        light.id,
+      ).toBe(true);
+    }
+  });
+
+  itWalks(vale);
+});
+
+describe("Shiverpeak Pass playthrough (#4690)", () => {
+  const pass = loadMap("shiverpeak-pass");
+
+  it("ends the south ridge at the map's edge: it ran 108 past it into the void", () => {
+    if (pass.bounds.kind !== "outline") throw new Error("Shiverpeak Pass has no outline");
+    const edge = pass.bounds.outline;
+    /** How far `point` lies outside the outline; 0 inside it. */
+    const outside = (point: Vec2): number => {
+      if (pointInShape(point, { kind: "polygon", points: edge })) return 0;
+      return Math.min(
+        ...edge.map((a, index) => {
+          const b = edge[(index + 1) % edge.length] ?? a;
+          const along = Vec.sub(b, a);
+          const t = Math.max(
+            0,
+            Math.min(1, Vec.dot(Vec.sub(point, a), along) / Vec.dot(along, along)),
+          );
+          return Vec.distance(point, Vec.add(a, Vec.scale(along, t)));
+        }),
+      );
+    };
+    const ground = [...pass.walls, ...(pass.breakables ?? []).map(({ wall }) => wall)].filter(
+      ({ layer }) => layer === pass.groundLayer,
+    );
+    for (const [index, wall] of ground.entries()) {
+      for (const corner of shapeVertices(wall)) {
+        expect(
+          outside(corner),
+          `wall ${String(index)} ${String(corner.x)},${String(corner.y)}`,
+        ).toBeLessThanOrEqual(12);
+      }
+    }
+  });
+
+  itWalks(pass);
+});
+
 describe("Hall of Heroes (all three: capture, king, relic) playthrough (#4674)", () => {
   const halls = ["hall-of-heroes-capture", "hall-of-heroes-king", "hall-of-heroes-relic"].map(
     (id) => loadMap(id),
@@ -1703,29 +1946,6 @@ describe("Barrow Field playthrough (#4678)", () => {
   });
 });
 
-describe("Long Hall playthrough (#4676)", () => {
-  const hall = loadMap("arena-long-hall");
-  /** How far north of a raised deck its lip and top are drawn over the ground behind it. */
-  const LIP_SHADOW = 90;
-
-  it("leaves no ground prop behind a raised deck's lip, where the deck is drawn over it", () => {
-    const props = hall.decor.filter(({ layer }) => layer === hall.groundLayer);
-    for (const deck of hall.decks.filter(({ layer }) => layer > hall.groundLayer)) {
-      const corners = shapeVertices(deck.footprint);
-      const west = Math.min(...corners.map(({ x }) => x));
-      const east = Math.max(...corners.map(({ x }) => x));
-      const north = Math.min(...corners.map(({ y }) => y));
-      const behind = props.filter(
-        ({ at }) => at.x >= west && at.x <= east && at.y >= north - LIP_SHADOW && at.y < north,
-      );
-      expect(
-        behind.map(({ id }) => id),
-        deck.id,
-      ).toEqual([]);
-    }
-  });
-});
-
 describe("Canthan Terraces playthrough (#4681)", () => {
   const terraces = loadMap("canthan-terraces");
 
@@ -1739,6 +1959,430 @@ describe("Canthan Terraces playthrough (#4681)", () => {
           !above.some(({ footprint }) => pointInShape(at, footprint)),
       );
       expect(own.length, deck.id).toBeGreaterThanOrEqual(4);
+    }
+  });
+});
+
+describe("The Elite Zaishen Battle playthrough (#4683)", () => {
+  const zaishen = loadMap("elite-zaishen-battle");
+
+  // The four terraces were bare 3800-wide slabs: one prop each, or none.
+  it("dresses every terrace with floor props of its own", () => {
+    for (const deck of zaishen.decks.filter(({ look }) => look === "terrace")) {
+      const above = zaishen.decks.filter(({ layer }) => layer > deck.layer);
+      const own = zaishen.decor.filter(
+        ({ at, layer, kind }) =>
+          layer === deck.layer &&
+          !WALL_DECOR_KINDS.includes(kind) &&
+          pointInShape(at, deck.footprint) &&
+          !above.some(({ footprint }) => pointInShape(at, footprint)),
+      );
+      expect(own.length, deck.id).toBeGreaterThanOrEqual(5);
+    }
+  });
+
+  // The walk (#4683 step 2): each team, from its first spawn, onto every
+  // deck and lever, the portcullises open or shut, and into both undercrofts.
+  const shut = {
+    ...zaishen,
+    walls: [...zaishen.walls, ...zaishen.gates.map(({ wall }) => wall)],
+  };
+  const open = layeredFinder(zaishen, RADIUS);
+  const firstSpawns = [0, 1].map((team) => {
+    const spawn = zaishen.spawnPoints.find((point) => point.team === team);
+    if (spawn === undefined) throw new Error(`no spawn for team ${String(team)}`);
+    return spawn;
+  });
+  /** Inside `deck`, clear of every deck above it. */
+  const onDeck = (id: string): { x: number; y: number } => {
+    const deck = zaishen.decks.find((d) => d.id === id);
+    if (deck?.footprint.kind !== "rect") throw new Error(`no rect deck ${id}`);
+    const { x, y, width, height } = deck.footprint;
+    const above = zaishen.decks.filter(
+      ({ layer, footprint }) => layer > deck.layer && footprint.kind === "rect",
+    );
+    const ys = [0.5, 0.15, 0.85].map((share) => y + height * share);
+    const point = ys
+      .map((at) => ({ x: x + width / 2 + 60, y: at }))
+      .find((p) => !above.some(({ footprint }) => pointInShape(p, footprint)));
+    if (point === undefined) throw new Error(`${id} is covered`);
+    return point;
+  };
+  const places = [
+    ...zaishen.decks.map(({ id, layer }) => [id, onDeck(id), layer] as const),
+    ...(zaishen.switches ?? []).map(({ id, position, layer }) => [id, position, layer] as const),
+  ];
+
+  it.each(places)("lets every team walk onto %s, the portcullises open or shut", (_, to, layer) => {
+    for (const finder of [open, layeredFinder(shut, RADIUS)]) {
+      for (const spawn of firstSpawns) {
+        const route = finder.find(spawn.position, spawn.layer, to, layer);
+        expect(route, `team ${String(spawn.team)}`).toBeDefined();
+        expect(route?.at(-1)).toMatchObject({ ...to, layer });
+      }
+    }
+  });
+
+  it.each(zaishen.tunnels.map(({ id, footprint }) => [id, footprint] as const))(
+    "lets every team walk through %s",
+    (_, footprint) => {
+      const middle = {
+        x: footprint.x + footprint.width / 2,
+        y: footprint.y + footprint.height / 2,
+      };
+      for (const spawn of firstSpawns) {
+        const route = open.find(spawn.position, spawn.layer, middle, 0);
+        expect(route, `team ${String(spawn.team)}`).toBeDefined();
+        expect(route?.at(-1)).toMatchObject({ ...middle, layer: 0 });
+      }
+    },
+  );
+
+  // Every stair climbs straight from its foot to its head: no detour round
+  // a wall or prop, so its art and its collision agree.
+  const STEP = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0] } as const;
+  it.each(zaishen.transitions.map((t) => [t.id, t] as const))("climbs %s straight", (_, t) => {
+    if (t.area.kind !== "rect") throw new Error(`${t.id} is not a rect`);
+    const [dx, dy] = STEP[t.uphill];
+    const { x, y, width, height } = t.area;
+    const centre = { x: x + width / 2, y: y + height / 2 };
+    const half = (dx === 0 ? height : width) / 2 + RADIUS + 10;
+    const foot = { x: centre.x - dx * half, y: centre.y - dy * half };
+    const head = { x: centre.x + dx * half, y: centre.y + dy * half };
+    const route = open.find(foot, t.from, head, t.to) ?? [];
+    let length = 0;
+    let from = foot;
+    for (const point of route) {
+      length += Math.hypot(point.x - from.x, point.y - from.y);
+      from = point;
+    }
+    expect(route.at(-1)).toMatchObject({ ...head, layer: t.to });
+    expect(length).toBeLessThanOrEqual(2 * half + 20);
+  });
+});
+
+describe("Training Hall playthrough (#4693)", () => {
+  const hall = mapsIn("training").find((map) => map.id === "training-hall");
+  if (hall === undefined) throw new Error("no training-hall");
+  const walled = (point: Vec2): boolean => hall.walls.some((wall) => pointInShape(point, wall));
+  /** Where the hall's scenarios stand a body: every team-0 spawn and every dummy. */
+  const bodies = [
+    ...hall.spawnPoints.filter(({ team }) => team === 0).map(({ position }) => position),
+    ...TRAINING_SCENARIOS.filter(({ mapId }) => mapId === hall.id).flatMap(({ dummies }) =>
+      dummies.map(({ position }) => position),
+    ),
+  ];
+
+  it("walls its north, west and east edges: the floor no longer ends in the void", () => {
+    for (let x = 5; x < hall.width; x += 10)
+      expect(walled({ x, y: 5 }), `north ${String(x)}`).toBe(true);
+    for (let y = 5; y < hall.height; y += 10) {
+      expect(walled({ x: 5, y }), `west ${String(y)}`).toBe(true);
+      expect(walled({ x: hall.width - 5, y }), `east ${String(y)}`).toBe(true);
+    }
+  });
+
+  it("lights it indoors, a lamp in each quarter: it was unlit", () => {
+    const lighting = hall.lighting;
+    if (lighting === undefined) throw new Error("the hall is unlit");
+    expect(lighting.indoor.map(({ footprint }) => footprint)).toContainEqual({
+      kind: "rect",
+      x: 0,
+      y: 0,
+      width: hall.width,
+      height: hall.height,
+    });
+    for (const north of [true, false]) {
+      for (const west of [true, false]) {
+        const lamp = lighting.lights.some(
+          ({ position: { x, y } }) => x < hall.width / 2 === west && y < hall.height / 2 === north,
+        );
+        expect(lamp, `${north ? "north" : "south"}-${west ? "west" : "east"}`).toBe(true);
+      }
+    }
+  });
+
+  it("stands every scenario's body a body clear of the walls, and in sight of the player", () => {
+    expect(bodies.length).toBeGreaterThan(20);
+    const player = hall.spawnPoints.find(({ team }) => team === 0)?.position;
+    if (player === undefined) throw new Error("no team 0 spawn");
+    for (const body of bodies) {
+      for (const wall of hall.walls) {
+        const corners = shapeVertices(wall);
+        const apart = Math.min(
+          ...corners.map((a, i) =>
+            distancePointToSegment(body, { a, b: corners[(i + 1) % corners.length] ?? a }),
+          ),
+        );
+        expect(apart, JSON.stringify(body)).toBeGreaterThanOrEqual(RADIUS);
+      }
+      for (let t = 0; t <= 1; t += 0.02) {
+        const on = { x: player.x + (body.x - player.x) * t, y: player.y + (body.y - player.y) * t };
+        expect(walled(on), `sight of ${JSON.stringify(body)}`).toBe(false);
+      }
+    }
+  });
+});
+
+describe("Training Field playthrough (#4692)", () => {
+  const field = mapsIn("training").find((map) => map.id === "training-field");
+  if (field === undefined) throw new Error("no training-field");
+  const walled = (point: Vec2): boolean => field.walls.some((wall) => pointInShape(point, wall));
+
+  it("walls all four edges: the field no longer ends in the void", () => {
+    for (let x = 5; x < field.width; x += 10) {
+      expect(walled({ x, y: 5 }), `north ${String(x)}`).toBe(true);
+      expect(walled({ x, y: field.height - 5 }), `south ${String(x)}`).toBe(true);
+    }
+    for (let y = 5; y < field.height; y += 10) {
+      expect(walled({ x: 5, y }), `west ${String(y)}`).toBe(true);
+      expect(walled({ x: field.width - 5, y }), `east ${String(y)}`).toBe(true);
+    }
+  });
+
+  it("lights it outdoors under a sun, on outdoor ground: it was unlit, on a hall's floor", () => {
+    expect(field.biome).toBe("wilds");
+    const lighting = field.lighting;
+    if (lighting === undefined) throw new Error("the field is unlit");
+    expect(lighting.sun?.intensity).toBeGreaterThan(0);
+    expect(lighting.indoor).toEqual([]);
+  });
+
+  it("keeps every spawn, dummy and patrol waypoint a body clear of the walls", () => {
+    const points = [
+      ...field.spawnPoints.map(({ position }) => position),
+      ...TRAINING_SCENARIOS.filter(({ mapId }) => mapId === field.id).flatMap(({ dummies }) =>
+        dummies.flatMap((dummy) => [
+          dummy.position,
+          ...(dummy.behaviour.kind === "patrol" ? dummy.behaviour.waypoints : []),
+        ]),
+      ),
+    ];
+    expect(points.length).toBeGreaterThan(5);
+    for (const point of points) {
+      for (const wall of field.walls) {
+        const corners = shapeVertices(wall);
+        const apart = Math.min(
+          ...corners.map((a, i) =>
+            distancePointToSegment(point, { a, b: corners[(i + 1) % corners.length] ?? a }),
+          ),
+        );
+        expect(apart, JSON.stringify(point)).toBeGreaterThanOrEqual(RADIUS);
+      }
+    }
+  });
+});
+
+describe("Training Pillars playthrough (#4695)", () => {
+  const pillars = mapsIn("training").find((map) => map.id === "training-pillars");
+  if (pillars === undefined) throw new Error("no training-pillars");
+  const walled = (point: Vec2): boolean => pillars.walls.some((wall) => pointInShape(point, wall));
+  const player = pillars.spawnPoints.find(({ team }) => team === 0)?.position;
+  if (player === undefined) throw new Error("no team 0 spawn");
+  /** Whether the straight line from the player to `point` crosses no wall. */
+  const inSight = (point: Vec2): boolean => {
+    for (let t = 0; t <= 1; t += 0.01) {
+      if (
+        walled({ x: player.x + (point.x - player.x) * t, y: player.y + (point.y - player.y) * t })
+      )
+        return false;
+    }
+    return true;
+  };
+  const dummies = TRAINING_SCENARIOS.filter(({ mapId }) => mapId === pillars.id).flatMap(
+    ({ dummies }) => dummies,
+  );
+
+  it("walls its north, west and east edges: the floor no longer ends in the void", () => {
+    for (let x = 5; x < pillars.width; x += 10)
+      expect(walled({ x, y: 5 }), `north ${String(x)}`).toBe(true);
+    for (let y = 5; y < pillars.height; y += 10) {
+      expect(walled({ x: 5, y }), `west ${String(y)}`).toBe(true);
+      expect(walled({ x: pillars.width - 5, y }), `east ${String(y)}`).toBe(true);
+    }
+  });
+
+  it("lights it indoors, a lamp in each quarter: it was unlit", () => {
+    const lighting = pillars.lighting;
+    if (lighting === undefined) throw new Error("the pillars hall is unlit");
+    expect(lighting.indoor.map(({ footprint }) => footprint)).toContainEqual({
+      kind: "rect",
+      x: 0,
+      y: 0,
+      width: pillars.width,
+      height: pillars.height,
+    });
+    for (const north of [true, false]) {
+      for (const west of [true, false]) {
+        const lamp = lighting.lights.some(
+          ({ position: { x, y } }) =>
+            x < pillars.width / 2 === west && y < pillars.height / 2 === north,
+        );
+        expect(lamp, `${north ? "north" : "south"}-${west ? "west" : "east"}`).toBe(true);
+      }
+    }
+  });
+
+  it("stands every spawn and dummy a body clear of the walls; still hides only the hidden one", () => {
+    const bodies = [
+      ...pillars.spawnPoints.map(({ position }) => position),
+      ...dummies.map(({ position }) => position),
+    ];
+    for (const body of bodies) {
+      for (const wall of pillars.walls) {
+        const corners = shapeVertices(wall);
+        const apart = Math.min(
+          ...corners.map((a, i) =>
+            distancePointToSegment(body, { a, b: corners[(i + 1) % corners.length] ?? a }),
+          ),
+        );
+        expect(apart, JSON.stringify(body)).toBeGreaterThanOrEqual(RADIUS);
+      }
+    }
+    expect(dummies.map(({ id }) => id).sort()).toEqual(["far", "hidden"]);
+    for (const dummy of dummies)
+      expect(inSight(dummy.position), dummy.id).toBe(dummy.id !== "hidden");
+  });
+});
+
+describe("The Hollow Deep playthrough (#4686)", () => {
+  const deep = loadMap("hollow-deep");
+  /** `point` turned half a turn about the map's middle, its symmetry. */
+  const turned = (point: Vec2): Vec2 => ({ x: deep.width - point.x, y: deep.height - point.y });
+
+  it("gives each team the same shelf mire and glow pool: roughening had made the south-east mire 1.2 times and the east pool 1.25 times their twins", () => {
+    const areas = [...(deep.zones ?? []), ...(deep.water ?? [])];
+    const outline = (id: string): readonly Vec2[] => {
+      const found = areas.find((area) => area.id === id);
+      if (found === undefined) throw new Error(`no ${id}`);
+      return shapeVertices(found.area);
+    };
+    for (const [first, second] of [
+      ["north-west-shelf-mire", "south-east-shelf-mire"],
+      ["west-glow-pool", "east-glow-pool"],
+    ] as const) {
+      const twin = outline(second);
+      expect(outline(first), first).toHaveLength(twin.length);
+      for (const point of outline(first).map(turned)) {
+        expect(
+          twin.some((other) => near(point, other)),
+          `${first} ${String(point.x)},${String(point.y)}`,
+        ).toBe(true);
+      }
+    }
+  });
+
+  // The walk (#4686 step 2): each team, from its first spawn, onto every deck,
+  // switch and objective, with the gates open or shut.
+  const shut = { ...deep, walls: [...deep.walls, ...deep.gates.map(({ wall }) => wall)] };
+  const finders = [deep, shut].map((map) => layeredFinder(map, RADIUS));
+  const firstSpawns = [0, 1].map((team) => {
+    const spawn = deep.spawnPoints.find((point) => point.team === team);
+    if (spawn === undefined) throw new Error(`no spawn for team ${String(team)}`);
+    return spawn;
+  });
+  /** The point of `deck` nearest its middle that no deck above covers or crowds: the crown sits on the dais. */
+  const onDeck = (deck: MapData["decks"][number]): Vec2 => {
+    const corners = shapeVertices(deck.footprint);
+    const middle = Vec.scale(corners.reduce(Vec.add), 1 / corners.length);
+    const xs = corners.map(({ x }) => x);
+    const ys = corners.map(({ y }) => y);
+    const above = deep.decks.filter(({ layer }) => layer > deck.layer);
+    // Clear of the walls round a deck above, by more than a player.
+    const margin = RADIUS + 20;
+    const clear = [-margin, 0, margin].flatMap((x) => [-margin, 0, margin].map((y) => ({ x, y })));
+    const candidates = [];
+    for (let x = Math.min(...xs); x <= Math.max(...xs); x += 20) {
+      for (let y = Math.min(...ys); y <= Math.max(...ys); y += 20) {
+        const point = { x, y };
+        if (
+          pointInShape(point, deck.footprint) &&
+          !above.some(({ footprint }) =>
+            clear.some((offset) => pointInShape(Vec.add(point, offset), footprint)),
+          )
+        ) {
+          candidates.push(point);
+        }
+      }
+    }
+    const best = candidates.sort((c, d) => Vec.distance(c, middle) - Vec.distance(d, middle))[0];
+    if (best === undefined) throw new Error(`${deck.id} is covered`);
+    return best;
+  };
+  const places = [
+    ...deep.decks.map((deck) => [deck.id, onDeck(deck), deck.layer] as const),
+    ...(deep.switches ?? []).map(({ id, position, layer }) => [id, position, layer] as const),
+    ...deep.objectives.flatMap((objective) =>
+      objective.kind === "ghost-spawn"
+        ? [[`ghost spawn ${String(objective.team)}`, objective.position, objective.layer] as const]
+        : [],
+    ),
+  ];
+  it.each(places)("walks from each spawn to %s", (_, to, layer) => {
+    for (const finder of finders) {
+      for (const spawn of firstSpawns) {
+        expect(
+          finder.find(spawn.position, spawn.layer, to, layer),
+          `team ${String(spawn.team)}`,
+        ).toBeDefined();
+      }
+    }
+  });
+});
+
+describe("Sandstone Steps playthrough (#4689)", () => {
+  const steps = loadMap("sandstone-steps");
+  // The walk (#4689 step 2): each team, from each of its spawns, onto every
+  // deck, the plaza lever and each run of the under-pass, with the
+  // portcullises open or shut.
+  const shut = { ...steps, walls: [...steps.walls, ...steps.gates.map(({ wall }) => wall)] };
+  const finders = [steps, shut].map((map) => layeredFinder(map, RADIUS));
+  /** The point of `deck` nearest its middle that no deck above covers, by more than a player. */
+  const onDeck = (deck: MapData["decks"][number]): Vec2 => {
+    const corners = shapeVertices(deck.footprint);
+    const middle = Vec.scale(corners.reduce(Vec.add), 1 / corners.length);
+    const xs = corners.map(({ x }) => x);
+    const ys = corners.map(({ y }) => y);
+    const above = steps.decks.filter(({ layer }) => layer > deck.layer);
+    const margin = RADIUS + 20;
+    const clear = [-margin, 0, margin].flatMap((x) => [-margin, 0, margin].map((y) => ({ x, y })));
+    const candidates = [];
+    for (let x = Math.min(...xs); x <= Math.max(...xs); x += 20) {
+      for (let y = Math.min(...ys); y <= Math.max(...ys); y += 20) {
+        const point = { x, y };
+        if (
+          pointInShape(point, deck.footprint) &&
+          !above.some(({ footprint }) =>
+            clear.some((offset) => pointInShape(Vec.add(point, offset), footprint)),
+          )
+        ) {
+          candidates.push(point);
+        }
+      }
+    }
+    const best = candidates.sort((c, d) => Vec.distance(c, middle) - Vec.distance(d, middle))[0];
+    if (best === undefined) throw new Error(`${deck.id} is covered`);
+    return best;
+  };
+  const places = [
+    ...steps.decks.map((deck) => [deck.id, onDeck(deck), deck.layer] as const),
+    ...(steps.switches ?? []).map(({ id, position, layer }) => [id, position, layer] as const),
+    // The under-pass, each leg and each side of the portcullises: the cell
+    // between them is reached down the well shaft.
+    ["under-pass-west", { x: 800, y: 1200 }, 0] as const,
+    ["under-pass-north, west of the gates", { x: 1000, y: 1020 }, 0] as const,
+    ["under-pass-north, between the gates", { x: 1235, y: 1020 }, 0] as const,
+    ["under-pass-north, east of the gates", { x: 1550, y: 1020 }, 0] as const,
+    ["under-pass-east", { x: 1800, y: 1150 }, 0] as const,
+  ];
+  it.each(places)("walks from each spawn to %s", (_, to, layer) => {
+    for (const finder of finders) {
+      for (const spawn of steps.spawnPoints) {
+        expect(
+          finder.find(spawn.position, spawn.layer, to, layer),
+          `team ${String(spawn.team)} at ${JSON.stringify(spawn.position)}`,
+        ).toBeDefined();
+      }
     }
   });
 });
@@ -1812,3 +2456,222 @@ function pastEdge(wall: Segment, edge: Segment, outward: Vec2): Segment[] {
   };
   return [a >= 0 ? { a: wall.a, b: cut } : { a: cut, b: wall.b }];
 }
+
+describe("Mosslit Cairns playthrough (#4688)", () => {
+  const cairns = loadMap("mosslit-cairns");
+  /** `point` reflected west to east, the map's mirror line. */
+  const mirrored = (point: Vec2): Vec2 => ({ x: cairns.width - point.x, y: point.y });
+
+  it("gives each team the same spring and mire: roughening had made the east spring 1.6 times the west one, the west mire 1.5 times the east one", () => {
+    const outline = (id: string): readonly Vec2[] => {
+      const found = (cairns.zones ?? []).find((zone) => zone.id === id);
+      if (found === undefined) throw new Error(`no ${id}`);
+      return shapeVertices(found.area);
+    };
+    for (const [west, east] of [
+      ["west-spring", "east-spring"],
+      ["west-mire", "east-mire"],
+    ] as const) {
+      const reflected = outline(west).map(mirrored);
+      const twin = outline(east);
+      expect(reflected, west).toHaveLength(twin.length);
+      for (const point of reflected) {
+        expect(
+          twin.some((other) => near(point, other)),
+          `${west} ${String(point.x)},${String(point.y)}`,
+        ).toBe(true);
+      }
+    }
+  });
+
+  it("dresses each moss bank with floor props of its own: they were bare slabs, one prop each", () => {
+    for (const id of ["west-moss-bank", "east-moss-bank"]) {
+      const bank = cairns.decks.find((deck) => deck.id === id);
+      if (bank === undefined) throw new Error(`no ${id}`);
+      const own = cairns.decor.filter(
+        ({ at, layer }) => layer === bank.layer && pointInShape(at, bank.footprint),
+      );
+      expect(own.length, id).toBeGreaterThanOrEqual(4);
+    }
+  });
+
+  itWalks(cairns);
+});
+
+describe("Training Wilds playthrough (#4696)", () => {
+  const wilds = mapsIn("training").find((map) => map.id === "training-wilds");
+  if (wilds === undefined) throw new Error("no training-wilds");
+
+  it("stands no rock under the ridge's lip: drawn lifted, the ridge was painted over by it", () => {
+    for (const deck of wilds.decks) {
+      const corners = shapeVertices(deck.footprint);
+      const west = Math.min(...corners.map(({ x }) => x));
+      const east = Math.max(...corners.map(({ x }) => x));
+      const north = Math.min(...corners.map(({ y }) => y));
+      for (const wall of wilds.walls.filter(({ layer }) => layer < deck.layer)) {
+        const rise = (deck.layer - wall.layer) * ELEVATION_STEP;
+        const lip: Shape = {
+          kind: "rect",
+          x: west,
+          y: north - rise,
+          width: east - west,
+          height: rise,
+        };
+        expect(shapesOverlap(wall, lip), `${deck.id} ${JSON.stringify(wall)}`).toBe(false);
+      }
+    }
+  });
+});
+
+describe("Sunken Bastion playthrough (#4691)", () => {
+  const bastion = loadMap("sunken-bastion");
+
+  itWalks(bastion);
+  if (bastion.bounds.kind !== "outline") throw new Error("sunken-bastion has no outline");
+  const ground = { kind: "polygon", points: bastion.bounds.outline } as const;
+  const rim = wallToSegments(ground);
+  const fromRim = (at: Vec2): number =>
+    Math.min(...rim.map((edge) => distancePointToSegment(at, edge)));
+
+  // The east courtyard's flagstones were laid over the east cellar's
+  // stairwell, painting over its steps; now they stop round its mouth.
+  it("lays no paving over a cellar mouth", () => {
+    expect(bastion.pits.length).toBeGreaterThan(0);
+    for (const { id, area } of bastion.paving ?? []) {
+      for (const pit of bastion.pits) {
+        expect(shapesOverlap(area, pit.footprint), `${id} over ${pit.id}`).toBe(false);
+      }
+    }
+  });
+
+  // The south moat ran on past the rock rim to the edge of the map.
+  it("keeps the moat inside the cave", () => {
+    for (const { id, area } of bastion.water ?? []) {
+      for (const point of shapeVertices(area)) {
+        expect(pointInShape(point, ground), `${id} ${JSON.stringify(point)}`).toBe(true);
+      }
+    }
+  });
+
+  // A sword, a chain pile and a grave slab lay half out on the rock.
+  it("stands every floor prop clear of the rock rim", () => {
+    const floor = bastion.decor.filter(
+      (prop) => prop.layer === bastion.groundLayer && !WALL_DECOR_KINDS.includes(prop.kind),
+    );
+    expect(floor.length).toBeGreaterThan(0);
+    for (const prop of floor) {
+      expect(pointInShape(prop.at, ground), prop.id).toBe(true);
+      expect(fromRim(prop.at), prop.id).toBeGreaterThanOrEqual(40);
+    }
+  });
+});
+
+describe("Cinder Sanctum playthrough (#4682)", () => {
+  const sanctum = loadMap("cinder-sanctum");
+
+  itWalks(sanctum);
+
+  // A brazier stood with its legs across the cave wall, and cinders lay half
+  // out on the rock; each now stands wholly on the cave floor.
+  it("stands every floor prop and light clear of the cave wall", () => {
+    if (sanctum.bounds.kind !== "outline") throw new Error("cinder-sanctum has no outline");
+    const ground = { kind: "polygon", points: sanctum.bounds.outline } as const;
+    const rim = wallToSegments(ground);
+    const fromRim = (at: Vec2): number =>
+      Math.min(...rim.map((edge) => distancePointToSegment(at, edge)));
+    const floor = sanctum.decor.filter(
+      (prop) => prop.layer === sanctum.groundLayer && !WALL_DECOR_KINDS.includes(prop.kind),
+    );
+    expect(floor.length).toBeGreaterThan(0);
+    for (const prop of floor) {
+      expect(pointInShape(prop.at, ground), prop.id).toBe(true);
+      expect(fromRim(prop.at), prop.id).toBeGreaterThanOrEqual(40);
+    }
+    for (const light of sanctum.lighting?.lights ?? []) {
+      expect(fromRim(light.position), light.id).toBeGreaterThanOrEqual(30);
+    }
+  });
+
+  // The camps were twinned about the canvas centre, 12 px off the centre the
+  // spawns turn about, so the east camp sat short of its spawns.
+  it("lays the east camp as the west camp turned about the spawns' centre", () => {
+    const xs = sanctum.spawnPoints.map(({ position }) => position.x);
+    const ys = sanctum.spawnPoints.map(({ position }) => position.y);
+    const centre = {
+      x: (Math.min(...xs) + Math.max(...xs)) / 2,
+      y: (Math.min(...ys) + Math.max(...ys)) / 2,
+    };
+    const camp = (id: string): Vec2[] => {
+      const area = sanctum.paving?.find((paving) => paving.id === id)?.area;
+      if (area?.kind !== "polygon") throw new Error(`${id} is not a polygon`);
+      return area.points;
+    };
+    expect(camp("east-camp")).toEqual(
+      camp("west-camp").map(({ x, y }) => ({ x: 2 * centre.x - x, y: 2 * centre.y - y })),
+    );
+  });
+});
+
+describe("Training Heights playthrough (#4694)", () => {
+  const heights = mapDataSchema.parse(heightsData);
+
+  itWalks(heights);
+
+  // The ground ran to the map's rectangle and stopped at black: a third of
+  // the player's first screen was void. Now a cliff drops away past it.
+  it("drops to a cliff past every edge: the ground ended in the void", () => {
+    expect(heights.bounds).toEqual({
+      kind: "outline",
+      outline: [
+        { x: 0, y: 0 },
+        { x: heights.width, y: 0 },
+        { x: heights.width, y: heights.height },
+        { x: 0, y: heights.height },
+      ],
+      outside: "cliff",
+    });
+  });
+
+  // The walk (#4694 step 2): from the player's spawn to every dummy the
+  // heights scenario stands, and in at each hearth house's door.
+  const finder = layeredFinder(heights, RADIUS);
+  const player = heights.spawnPoints.find(({ team }) => team === 0);
+  if (player === undefined) throw new Error("no team 0 spawn");
+  const places = [
+    ...TRAINING_SCENARIOS.filter(({ mapId }) => mapId === heights.id).flatMap(({ dummies }) =>
+      dummies.map(({ id, position, layer }) => [id, position, layer] as const),
+    ),
+    ["the west hearth house", { x: 110, y: 680 }, heights.groundLayer] as const,
+    ["the east hearth house", { x: 1090, y: 90 }, heights.groundLayer] as const,
+  ];
+  it("walks to all five dummies and both houses", () => {
+    expect(places).toHaveLength(7);
+  });
+  it.each(places)("walks from the spawn to %s", (_, to, layer) => {
+    expect(finder.find(player.position, player.layer, to, layer)).toBeDefined();
+  });
+});
+
+describe("Frozen Crossing playthrough (#4685)", () => {
+  const crossing = loadMap("frozen-crossing");
+
+  itWalks(crossing);
+});
+
+describe("Frozen Crossing fog (#4859)", () => {
+  const crossing = loadMap("frozen-crossing");
+
+  // The ice's fog banks ran on under the snow banks, which drew their grey
+  // over the snow as dark smudges.
+  it("lays no fog bank on the river ice under a deck", () => {
+    const banks = crossing.atmosphere?.fog ?? [];
+    expect(banks.some(({ layer }) => layer === 0)).toBe(true);
+    for (const [i, bank] of banks.entries()) {
+      for (const deck of crossing.decks.filter(({ layer }) => layer > bank.layer)) {
+        expect(shapesOverlap(bank.area, deck.footprint), `bank ${String(i)} ${deck.id}`).toBe(
+          false,
+        );
+      }
+    }
+  });
+});

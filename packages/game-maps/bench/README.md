@@ -14,8 +14,8 @@ moves every map's ratio, so a pull request that changes it re-derives
 (#3444): one layer, its ground layer 0, no pits, tunnels, decks or
 transitions, the hall's biome, about The Hollow Deep's size. No player
 map stays flat, so the tutorial's e2e walks it too, as its flat map. An
-edit to it moves every follow ratio, so a pull request that changes it
-re-derives the follow gate, `BENCH_MAX_FOLLOW_RATIO` in `ci.yml`, in the
+edit to it, or any change to how it draws, moves every follow ratio, so a
+pull request that does either re-derives the follow gate, `BENCH_MAX_FOLLOW_RATIO` in `ci.yml`, in the
 same pull request.
 
 **Both are frozen.**

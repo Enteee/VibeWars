@@ -86,11 +86,11 @@ export function atObjective(
 }
 
 /**
- * Whether a deck stands between shooter and target (ADR-0051): the
- * shooter on it with the target strictly below under its footprint, or
- * the shooter strictly below under its footprint with the target on it.
- * Read on the bodies' layers alone: a ramp's double floor is for melee
- * and areas.
+ * Whether a deck stands between shooter and target (ADR-0051): any deck
+ * on a layer above the lower body's and at most the upper body's, with
+ * the lower body under its footprint. A bridge hides a tunnel two layers
+ * down as well as the ground just under it. Read on the bodies' layers
+ * alone: a ramp's double floor is for melee and areas.
  */
 export function deckBlocksSight(
   decks: readonly DeckFootprint[],
@@ -102,10 +102,13 @@ export function deckBlocksSight(
   if (fromLayer === toLayer) {
     return false;
   }
+  const [lower, lowerLayer, upperLayer] =
+    fromLayer < toLayer ? [from, fromLayer, toLayer] : [to, toLayer, fromLayer];
   for (const deck of decks) {
     if (
-      (deck.layer === fromLayer && toLayer < fromLayer && pointInPolygon(to, deck.footprint)) ||
-      (deck.layer === toLayer && fromLayer < toLayer && pointInPolygon(from, deck.footprint))
+      deck.layer > lowerLayer &&
+      deck.layer <= upperLayer &&
+      pointInPolygon(lower, deck.footprint)
     ) {
       return true;
     }

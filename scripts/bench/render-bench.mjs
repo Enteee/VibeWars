@@ -44,7 +44,7 @@
  * measures itself under `?frametiming`, and each map's p50 over the flat
  * baseline's, both walked.
  *   BENCH_FOLLOW_SECONDS=12  how long each map walks, measured.
- *   BENCH_MAX_FOLLOW_RATIO=12 exit 1 when a map walked is more than this
+ *   BENCH_MAX_FOLLOW_RATIO=3  exit 1 when a map walked is more than this
  *                      many times the flat baseline walked.
  *   BENCH_PROFILE=<mapId> record a CPU profile of that map's walk to
  *                      `bench-<mapId>.cpuprofile` and print its 15
@@ -376,8 +376,8 @@ function frameTimes(page, seconds = SECONDS) {
 /**
  * `--follow`'s flat baseline beside the layered maps: the frozen
  * `packages/game-maps/bench/flat-map.json` (#3444), offered only by the
- * build this script makes. An edit to it moves every follow ratio, so
- * re-derive `BENCH_MAX_FOLLOW_RATIO` in the same change.
+ * build this script makes. An edit to it, or any change to how it draws, moves every follow
+ * ratio, so re-derive `BENCH_MAX_FOLLOW_RATIO` in the same change.
  */
 const FLAT_BASELINE = "bench-flat";
 /** How long `--follow` walks its loop, measured. */

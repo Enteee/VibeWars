@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { STARTER_BUILDS } from "../packages/game-core/src/starter-builds.js";
-import { joinByCode, lobbyWindow, openRail, shutLobbyWindow } from "./helpers/menu.js";
+import { joinByCode, leaveVote, lobbyWindow, openRail, shutLobbyWindow } from "./helpers/menu.js";
 import { copyInvite, hostLobby, openPeers, openToFriends } from "./helpers/peers.js";
 
 /**
@@ -156,11 +156,11 @@ test("#1526: a guest joins from the title bar, follows the host's mode, and leav
     await expect(guest.locator("#topbar .lobby-find")).toBeDisabled();
 
     // The host picks the mode; the guest's rail and screen follow, its modes locked.
-    await openRail(host, "GvG");
-    await expect(guest.locator(".screen-gvg .lobby-panel")).toBeVisible();
-    const hosted = guest.locator(".mode-rail-entry[aria-label='Hosted Game']");
-    await expect(hosted).toHaveAttribute("aria-disabled", "true");
-    await expect(hosted).toHaveAttribute("title", "The host picks the mode");
+    await openRail(host, "Hosted Game");
+    await expect(guest.locator(".screen-hosted-game .lobby-panel")).toBeVisible();
+    const gvg = guest.locator(".mode-rail-entry[aria-label='GvG']");
+    await expect(gvg).toHaveAttribute("aria-disabled", "true");
+    await expect(gvg).toHaveAttribute("title", "The host picks the mode");
     // The builders are everyone's, and opening one leaves no lobby.
     await openRail(guest, "Team Builder");
     await lobbyWindow(guest);
@@ -449,25 +449,25 @@ test("#1525: the rail switches screens and keeps the last; each mode hosts on it
     "aria-pressed",
     "true",
   );
+  const vote = page.locator(".team-lobby-stage");
   await openRail(page, "GvG");
-  // No Record or Music in the bar: GvG's button is its party's (#1526, #1766).
-  await expect(page.locator("#topbar .topbar-queue-action").getByRole("button")).toHaveText([
-    "Find a match",
-  ]);
+  // GvG's party votes at once, with no Find a match in the bar (#1766, #4812).
+  await expect(vote).toHaveText("Choose a team build");
+  await expect(page.locator("#topbar .topbar-queue-action").getByRole("button")).toHaveCount(0);
+  // Reloaded, the rail kept GvG: its vote opens again.
   await page.reload();
-  await expect(page.locator(".mode-rail-entry[aria-label='GvG']")).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
-
+  await expect(vote).toHaveText("Choose a team build");
   // Outside a Hosted Game no screen shows the map: the match says it (#3925).
   await expect(page.locator(".lobby-map")).toHaveCount(0);
-  for (const mode of ["Heroes' Ascent", "Team Arena", "Random Arena"] as const) {
+  // Back leaves the vote for the rail (#4812).
+  await leaveVote(page);
+
+  for (const mode of ["Heroes' Ascent", "Team Arena"] as const) {
     await openRail(page, mode);
-    await expect(page.locator(`.mode-rail-entry[aria-label="${mode}"]`)).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    await expect(vote).toHaveText("Choose a team build");
     await expect(page.locator(".lobby-map")).toHaveCount(0);
+    await leaveVote(page);
   }
+  await openRail(page, "Random Arena");
+  await expect(page.locator(".lobby-map")).toHaveCount(0);
 });

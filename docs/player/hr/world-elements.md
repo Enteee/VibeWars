@@ -132,6 +132,8 @@ Neki prolazi vode ispod zemlje. Drži **Alt**, ili na zaslonu osjetljivom
 na dodir drži prst, da vidiš kuda vode. Svjetla na dva kraja tunela se
 podudaraju: siđeš li kod toplog svjetla, izlaziš kod toplog svjetla.
 
+Igrača u tunelu ili ispod mosta ne može se pogoditi ni odabrati kao metu odozgo, a ni on ne može pogoditi nikoga gore; na ulazu u tunel mogu obojica.
+
 ## Vrijeme i ugođaj
 
 Pramenovi magle, dim, para, kiša i snijeg samo su za oko. Nikad te ne

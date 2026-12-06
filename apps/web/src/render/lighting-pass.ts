@@ -327,17 +327,20 @@ export interface LightMapBox {
   readonly height: number;
 }
 
-/** The whole pixels round `points`, scaled to the light map and kept within `within`. */
-function pixelBox(points: readonly Vec2[], within: LightMapBox): LightMapBox {
+/**
+ * The whole pixels round `points`, scaled to the light map, grown by
+ * `margin` of them on every side and kept within `within`.
+ */
+function pixelBox(points: readonly Vec2[], within: LightMapBox, margin = 0): LightMapBox {
   if (points.length === 0) {
     return { x: within.x, y: within.y, width: 1, height: 1 };
   }
   const xs = points.map(({ x }) => x * LIGHT_MAP_SCALE);
   const ys = points.map(({ y }) => y * LIGHT_MAP_SCALE);
-  const left = Math.max(within.x, Math.floor(Math.min(...xs)));
-  const top = Math.max(within.y, Math.floor(Math.min(...ys)));
-  const right = Math.min(within.x + within.width, Math.ceil(Math.max(...xs)));
-  const bottom = Math.min(within.y + within.height, Math.ceil(Math.max(...ys)));
+  const left = Math.max(within.x, Math.floor(Math.min(...xs)) - margin);
+  const top = Math.max(within.y, Math.floor(Math.min(...ys)) - margin);
+  const right = Math.min(within.x + within.width, Math.ceil(Math.max(...xs)) + margin);
+  const bottom = Math.min(within.y + within.height, Math.ceil(Math.max(...ys)) + margin);
   // A light map is never empty: Phaser makes no texture of no pixels.
   return { x: left, y: top, width: Math.max(1, right - left), height: Math.max(1, bottom - top) };
 }
@@ -345,8 +348,9 @@ function pixelBox(points: readonly Vec2[], within: LightMapBox): LightMapBox {
 /**
  * What of an arena `width` by `height` the light map of `layer` covers
  * (#3157): the ground all of it, any other layer only the box round its
- * surfaces. Outside them it is erased, so a smaller map shows the same,
- * and costs a frame only the pixels it covers.
+ * surfaces, grown by `MARK_MARGIN` (#4843) so that its rim, which
+ * `clearRim` clears, lies past them. Outside them it is erased, so a
+ * smaller map shows the same, and costs a frame only the pixels it covers.
  */
 export function lightMapExtent(
   structure: MapStructure,
@@ -362,7 +366,7 @@ export function lightMapExtent(
   };
   return layer === structure.ground
     ? whole
-    : pixelBox(layerSurfaces(structure, layer).flat(), whole);
+    : pixelBox(layerSurfaces(structure, layer).flat(), whole, MARK_MARGIN);
 }
 
 /**
@@ -709,6 +713,20 @@ export function groundHoles(structure: MapStructure): readonly (readonly Vec2[])
   ];
 }
 
+/**
+ * Clears the outermost pixels of a light map erased outside its surfaces
+ * (#4843). The erase leaves that frame as it was drawn, and drawn
+ * multiplied over the ground under it, its tint was a dark seam along
+ * the box: its extent reaches past the surfaces, so nothing lit is lost.
+ */
+function clearRim(texture: Phaser.Textures.DynamicTexture): void {
+  const { width, height } = texture;
+  texture.clear(0, 0, width, 1);
+  texture.clear(0, height - 1, width, 1);
+  texture.clear(0, 0, 1, height);
+  texture.clear(width - 1, 0, 1, height);
+}
+
 interface LayerMap {
   readonly layer: number;
   readonly baseKey: string;
@@ -725,6 +743,11 @@ interface LayerMap {
   /** Of the ground's, the images over each tunnel's cover, by tunnel (#3329). */
   readonly tunnels: ReadonlyMap<number, readonly Phaser.GameObjects.Image[]>;
   readonly outsideKey: string | undefined;
+  /**
+   * Whether its outermost pixels are cleared after each erase (#4843): a
+   * layer off the ground, erased everywhere but on its surfaces.
+   */
+  readonly clearsRim: boolean;
   /** Of the tunnels' layer, the warm pools its lights add (#3350); none elsewhere. */
   readonly glowKey: string | undefined;
   /** What of the arena it covers, in light map pixels. */
@@ -1027,6 +1050,10 @@ export class LightingPass {
       // A texture drawn by key is centred on the point given.
       base.erase(outsideKey, base.width / 2, base.height / 2);
     }
+    const clearsRim = layer !== structure.ground;
+    if (clearsRim) {
+      clearRim(base);
+    }
     base.render();
     for (const painter of painters) {
       painter.destroy();
@@ -1104,6 +1131,7 @@ export class LightingPass {
       flat,
       tunnels,
       outsideKey,
+      clearsRim,
       glowKey,
       extent,
       lift,
@@ -1300,6 +1328,9 @@ export class LightingPass {
           y,
         );
       }
+    }
+    if (map.clearsRim) {
+      clearRim(map.shown);
     }
     map.shown.render();
     map.drawnAt = nowMs;

@@ -34,6 +34,7 @@ Ove su tipke fiksne:
 
 - **Esc** prekida ono što radiš: bacanje, napad, hodanje. Pritisnut
   ponovno, briše tvoju metu. Zatvara i Pomoć i Opcije.
+- Kad ti cilj umre, odabir se briše: sljedeći odaberi sam, tipkom **Tab** ili **C**. Palog saveznika i dalje možeš ciljati, da ga oživiš.
 - **Enter** otvara razgovor, ili klikni ikonu razgovora dolje lijevo;
   Enter šalje, a Esc zatvara. Započni redak s `!` da se obratiš
   svima ili s `#` samo svom timu. Zatvoren, razgovor prikazuje samo

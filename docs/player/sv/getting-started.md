@@ -175,20 +175,24 @@ för att ta en av dess karaktärer. Varje steg väntar tills alla spelare har
 gjort det.
 Platserna listar spelarna och deras yrken; en karaktärs namn syns i matchen.
 
-I **Lagarena** (2, 4 eller 8 per sida, värdens **Lagstorlek**),
+I **Lagarena** (2, 4 eller 8 per sida, värdens **Lagstorlek**, även i
+laglobbyns titelrad medan gruppen röstar),
 **Heroes' Ascent** och **GvG** (8 per sida)
-är din lobby en sida, din grupp, och det finns ingen Start eller
-bottantal: värden trycker på **Hitta match**. Laglobbyn kommer först, med
-bara lagbuilds av exakt den storleken; varje plats som ingen tar är en
-bot. Sedan köas gruppen, och samma snurrande ring till vänster om
+är din lobby en sida, din grupp, och det finns ingen Start, inget
+bottantal och ingen **Hitta match**: laglobbyn öppnas i samma stund som
+värden öppnar läget, för varje spelare i gruppen, med bara lagbuilds av
+exakt den storleken; varje plats som ingen tar är en bot. **Tillbaka**
+medan den röstar lämnar lobbyn för **Karaktärsbyggare**. Sökningen
+startar av sig själv när builden är vald och varje spelare har tagit en
+plats: gruppen köas, och samma snurrande ring till vänster om
 **Hjälp** visar det: dess fönster namnger kön (**Lagarena 2v2**, **Heroes'
 Ascent · runda 3**, **Gille mot gille**) med väntetiden, och i Lagarena
 hur många lag som söker, ert inräknat: `2 lag söker`. Bara värden har
 **Lämna kön** där. Stänger värden sin flik lämnar gruppen kön direkt. När
 ett annat köande lag i samma läge dyker upp spelar ni mot dem på en av
 lägets kartor, varje sida med sina egna builds, och kommer sedan tillbaka
-till er lobby. Värden kan lämna från ringens fönster när som helst; en
-gäst som lämnar tar hela gruppen ur kön. Så länge inget annat lag dyker
+till er lobby. Värden kan lämna från ringens fönster när som helst, och
+gruppen är tillbaka i laglobbyns omröstning; en gäst som lämnar tar hela gruppen ur kön. Så länge inget annat lag dyker
 upp räknar ringens fönster ner 30 s till en **uppvärmning**, på sin knapp **Starta uppvärmning nu**:
 en match i er egen lobby mot ett slumpat förvalt lag av bottar. Den räknas
 inte, ingen rating och ingen Matchhistorik, och ni står kvar i kön hela

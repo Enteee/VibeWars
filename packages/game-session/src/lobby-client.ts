@@ -90,6 +90,12 @@ const UNNAMED_SPEAKER = "Unnamed";
 /** How often a page back from a reload asks its host again (#4110). */
 export const REJOIN_RETRY_MS = 1000;
 /**
+ * How long a waiting party's guests wait for a host gone without a word
+ * before going where it said (#4803, Q291): a connection blip keeps the
+ * party, a closed tab hands it over this much late.
+ */
+export const HEIR_GRACE_MS = 5_000;
+/**
  * Shares a host relays to this player a second, at most (#2745): every
  * other member's one in ten seconds, with room for a full lobby's burst.
  * Past it, a share is dropped before it is parsed.
@@ -452,7 +458,7 @@ export function joinLobby(options: JoinLobbyOptions): Promise<LobbyConnection> {
   let queueing: { readonly nonce: string; readonly groupId: Promise<string> } | undefined;
   /** Until the join settles: how a refusal or the timeout ends it. */
   let failJoin: ((error: Error) => void) | undefined;
-  /** When the host's peer went mid-match, by `Date.now`, while waiting for it back. */
+  /** When the host's peer went, by `Date.now`, while waiting for it back. */
   let droppedAt: number | undefined;
   let closeTimer: unknown;
   let stopped = false;
@@ -679,6 +685,9 @@ export function joinLobby(options: JoinLobbyOptions): Promise<LobbyConnection> {
       handler(party);
     }
   };
+
+  /** The host said where to go if it is lost. */
+  const heirTold = (): boolean => heir?.code !== undefined && heir.code !== null;
 
   /**
    * Go where the host said, if it said (#4753, ADR-0064): its successor
@@ -1573,10 +1582,15 @@ export function joinLobby(options: JoinLobbyOptions): Promise<LobbyConnection> {
         }
         clearTimeout(closeTimer);
         // Measured on the clock: a hidden tab's timer may fire late.
-        const late = Date.now() - droppedAt >= RECONNECT_WINDOW_SECONDS * 1000;
+        const told = heirTold();
+        const late =
+          Date.now() - droppedAt >= (told ? HEIR_GRACE_MS : RECONNECT_WINDOW_SECONDS * 1000);
         droppedAt = undefined;
         if (late) {
-          close("connection-lost");
+          if (told) {
+            followHeir();
+          }
+          close(told ? "host-left" : "connection-lost");
           return;
         }
         sendJoin(hostId);
@@ -1592,14 +1606,17 @@ export function joinLobby(options: JoinLobbyOptions): Promise<LobbyConnection> {
         if (peerId !== hostId || droppedAt !== undefined || closed) {
           return;
         }
+        droppedAt = Date.now();
         // A waiting party's host gone (#4753, ADR-0064): a closed page's
-        // `host-left` may never arrive, so go where it said.
-        if (heir?.code !== undefined && heir.code !== null) {
-          followHeir();
-          close("host-left");
+        // `host-left` may never arrive, so go where it said, unless it is
+        // back within the grace (#4803).
+        if (heirTold()) {
+          closeTimer = setTimeout(() => {
+            followHeir();
+            close("host-left");
+          }, HEIR_GRACE_MS);
           return;
         }
-        droppedAt = Date.now();
         closeTimer = setTimeout(() => {
           close("connection-lost");
         }, RECONNECT_WINDOW_SECONDS * 1000);

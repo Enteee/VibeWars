@@ -177,12 +177,16 @@ napsauta sitten paikkaa ottaaksesi yhden sen hahmoista. Jokainen vaihe
 odottaa, kunnes jokainen pelaaja on tehnyt sen. Paikat luettelevat pelaajat ja heidän ammattinsa; hahmon nimi
 näkyy ottelussa.
 
-**Tiimiareenassa** (2, 4 tai 8 per puoli, isännän **Tiimin koko**),
+**Tiimiareenassa** (2, 4 tai 8 per puoli, isännän **Tiimin koko**, joka
+näkyy myös tiimiaulan otsikkopalkissa ryhmän äänestäessä),
 **Sankarien nousussa** ja **GvG:ssä** (8 per puoli)
-aulasi on yksi puoli, ryhmäsi, eikä siinä ole aloitusta tai bottien
-määrää: isäntä painaa **Etsi ottelu**. Ensin tulee tiimiaula, jossa on
-vain täsmälleen sen kokoisia tiimibuildeja; jokainen paikka, jota kukaan
-ei lunasta, on botti. Sitten ryhmä laitetaan jonoon, ja sama **Ohjeen**
+aulasi on yksi puoli, ryhmäsi, eikä siinä ole aloitusta, bottien
+määrää eikä **Etsi ottelu**: tiimiaula avautuu heti, kun isäntä avaa
+pelitilan, jokaiselle ryhmän pelaajalle, ja siinä on vain täsmälleen sen
+kokoisia tiimibuildeja; jokainen paikka, jota kukaan ei lunasta, on botti.
+**Takaisin** äänestyksen aikana poistuu aulasta **Hahmoeditoriin**. Haku
+alkaa itsestään, kun build on valittu ja jokainen pelaaja on ottanut
+paikan: ryhmä laitetaan jonoon, ja sama **Ohjeen**
 vasemmalla puolella pyörivä rengas näyttää sen: sen ikkuna nimeää jonon
 (**Tiimiareena 2v2**, **Sankarien nousu · kierros 3**, **Kilta vastaan
 kilta**) ja odotusajan, ja Tiimiareenassa sen, montako tiimiä hakee,
@@ -190,7 +194,8 @@ omasi mukaan lukien: `2 tiimiä etsii`. Vain isännällä on siellä
 **Poistu jonosta**. Isännän välilehden sulkeminen poistaa ryhmän jonosta
 heti. Kun toinen saman pelitilan jonottava tiimi ilmaantuu, pelaatte sitä
 vastaan yhdellä pelitilan kartoista, kumpikin puoli omilla
-buildeillaan, ja palaatte sen jälkeen aulaasi. Isäntä voi poistua renkaan ikkunasta milloin tahansa; vieras, joka poistuu, vie koko
+buildeillaan, ja palaatte sen jälkeen aulaasi. Isäntä voi poistua renkaan ikkunasta milloin tahansa, ja
+ryhmä palaa tiimiaulansa äänestykseen; vieras, joka poistuu, vie koko
 ryhmän pois jonosta. Niin kauan kuin muuta tiimiä ei tule, renkaan ikkuna
 laskee 30 s **lämmittelyyn** **Aloita lämmittely nyt** -painikkeessaan: ottelu omassa aulassasi
 satunnaista valmista bottitiimiä vastaan. Se ei vaikuta mihinkään, ei

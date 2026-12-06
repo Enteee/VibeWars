@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -29,6 +30,7 @@ import {
   songStart,
   wrap,
 } from "./plan.mjs";
+import { advances } from "./font-metrics.mjs";
 
 /**
  * @param {number} t
@@ -169,14 +171,16 @@ describe("captions (#3811)", () => {
     ]);
   });
 
-  it("fits the longest caption in a 16:9 frame at 0.6 em a glyph", () => {
+  it("fits the longest caption in a 16:9 frame in its font, with a margin (#4830)", () => {
+    const cinzel = fileURLToPath(new URL("fonts/Cinzel.ttf", import.meta.url));
     const box = captionBox(1080);
     /** @type {unknown} */
     const raw = JSON.parse(fs.readFileSync(new URL("captions.json", import.meta.url), "utf8"));
     const longest = /** @type {{ captions: { text: string }[] }} */ (raw);
     for (const { text } of longest.captions) {
       for (const line of wrap(text, box.maxChars)) {
-        expect(line.length * 0.6 * box.fontSize).toBeLessThanOrEqual(1920);
+        const ems = advances(cinzel, line).reduce((sum, w) => sum + w, 0);
+        expect(ems * box.fontSize).toBeLessThanOrEqual(1920 * 0.9);
       }
     }
   });
@@ -185,18 +189,25 @@ describe("captions (#3811)", () => {
 describe("the captions of the cut (#4627)", () => {
   /** @type {unknown} */
   const raw = JSON.parse(fs.readFileSync(new URL("captions.json", import.meta.url), "utf8"));
-  const file = /** @type {{ cold: string[], end: string[], captions: { scene: string }[] }} */ (
-    raw
-  );
+  const file =
+    /** @type {{ cold: string[], end: string[], captions: { scene: string, text: string }[] }} */ (
+      raw
+    );
 
   it("are keyed by exactly the shots the cut captions", () => {
     expect(file.captions.map(({ scene }) => scene)).toEqual(CAPTIONED);
   });
 
   it("open on black with the two lines, and end on the name and the address", () => {
-    expect(file.cold).toEqual(["You have been summoned", "Pick up your weapons"]);
+    expect(file.cold).toEqual(["You have been summoned", "Pick up your weapon"]);
     expect(file.end).toEqual(["VibeWars", "enteee.github.io/VibeWars"]);
     expect(file.end).not.toContain("Free. Open. Fun.");
+  });
+
+  it("climb on the operator's words (#4830)", () => {
+    expect(file.captions.find(({ scene }) => scene === "climb")?.text).toBe(
+      "… and raise to the top",
+    );
   });
 });
 
@@ -347,8 +358,8 @@ describe("musicPlan (#4699)", () => {
         10,
       ),
     ).toEqual([
-      { atS: 0, level: 0 },
-      { atS: 3.2, level: 1 },
+      { atS: 0, level: 0, scene: "cold" },
+      { atS: 3.2, level: 1, scene: "build" },
     ]);
   });
 
@@ -359,8 +370,8 @@ describe("musicPlan (#4699)", () => {
       { scene: "rush", at: 4.5 },
     ];
     expect(musicPlan(short, bar, 10)).toEqual([
-      { atS: 0, level: 0 },
-      { atS: 3 * bar, level: 2 },
+      { atS: 0, level: 0, scene: "cold" },
+      { atS: 3 * bar, level: 2, scene: "rush" },
     ]);
   });
 
@@ -374,24 +385,38 @@ describe("musicPlan (#4699)", () => {
         bar,
         10,
       ),
-    ).toEqual([{ atS: 0, level: 0 }]);
+    ).toEqual([{ atS: 0, level: 0, scene: "cold" }]);
     expect(() => musicPlan([{ scene: "outro", at: 0 }], bar, 10)).toThrow(/outro/);
   });
 });
 
 describe("musicParts (#4699)", () => {
   const switches = [
-    { atS: 0, level: 0 },
-    { atS: 6.4, level: 1 },
-    { atS: 16, level: 3 },
+    { atS: 0, level: 0, scene: "cold" },
+    { atS: 6.4, level: 1, scene: "build" },
+    { atS: 16, level: 3, scene: "legacy" },
   ];
   const takes = { 0: { origin: 10 }, 1: { origin: 11.2 }, 3: { origin: 9.5 } };
   const cut = { length: 30, beat: 0.4, lead: 1.6 };
   const parts = musicParts(switches, takes, cut);
+  const bar = 1.6;
 
-  it("comes in a beat before each switch, so it is full on the downbeat", () => {
+  it("comes in two bars before the build switch and a beat before the others, full on the downbeat", () => {
     expect(parts.map((p) => p.level)).toEqual([0, 1, 3]);
-    expect(parts[1]?.from).toBeCloseTo(11.2 + 1.6 + 6.4 - 0.4);
+    expect(parts.map((p) => p.fade)).toEqual([0, 2 * bar, 0.4]);
+    expect(parts[1]?.from).toBeCloseTo(11.2 + 1.6 + 6.4 - 2 * bar);
+    expect(parts[1]?.length).toBeCloseTo(16 - (6.4 - 2 * bar));
+    expect(parts[2]?.from).toBeCloseTo(9.5 + 1.6 + 16 - 0.4);
+  });
+
+  it("cuts a fade short to what fits after the previous switch", () => {
+    const early = [
+      { atS: 0, level: 0, scene: "cold" },
+      { atS: 2, level: 1, scene: "build" },
+    ];
+    const [, second] = musicParts(early, takes, cut);
+    expect(second?.fade).toBeCloseTo(2);
+    expect(second?.from).toBeCloseTo(11.2 + 1.6);
   });
 
   it("keeps the song's position across the takes", () => {
@@ -400,13 +425,13 @@ describe("musicParts (#4699)", () => {
     for (const [i, part] of parts.entries()) {
       const origin = [10, 11.2, 9.5][i] ?? 0;
       expect(part.from - origin - cut.lead).toBeCloseTo(at);
-      at += part.length - cut.beat;
+      at += part.length - (parts[i + 1]?.fade ?? 0);
     }
   });
 
-  it("fills the cut once each crossfade overlaps a beat", () => {
-    const sum = parts.reduce((total, p) => total + p.length, 0);
-    expect(sum - (parts.length - 1) * cut.beat).toBeCloseTo(cut.length);
+  it("fills the cut once each crossfade has overlapped its fade", () => {
+    const sum = parts.reduce((total, p) => total + p.length - p.fade, 0);
+    expect(sum).toBeCloseTo(cut.length);
   });
 
   it("refuses a level with no take", () => {

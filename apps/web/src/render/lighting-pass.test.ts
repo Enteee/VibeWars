@@ -169,7 +169,7 @@ describe("baseTint", () => {
 });
 
 describe("litStructurePalette", () => {
-  const palette = arenaPalette({ layerCount: 2, biome: "hall", ascentAct: null });
+  const palette = arenaPalette({ biome: "hall", ascentAct: null });
 
   it("leaves an unlit map's colours alone", () => {
     expect(litStructurePalette(palette, undefined, WALL, 0)).toBe(palette);
@@ -279,11 +279,27 @@ describe("layerSurfaces", () => {
   it("lights all of the ground and only the box round a raised layer's surfaces (#3157)", () => {
     expect(lightMapExtent(HEIGHTS, 0, 1200, 800)).toEqual({ x: 0, y: 0, width: 600, height: 400 });
     const raised = lightMapExtent(HEIGHTS, 1, 1200, 800);
-    expect(raised.x).toBe(150);
-    expect(raised.width).toBe(240);
+    expect(raised.x).toBe(148);
+    expect(raised.width).toBe(244);
     expect(raised.y).toBeLessThanOrEqual(125);
     expect(raised.y + raised.height).toBeGreaterThanOrEqual(225);
     expect(raised.y + raised.height).toBeLessThanOrEqual(400);
+  });
+
+  it("reaches a few pixels past a raised layer's surfaces, so its edge row is erased (#4843)", () => {
+    const points = layerSurfaces(HEIGHTS, 2).flat();
+    const xs = points.map(({ x }) => x * 0.5);
+    const ys = points.map(({ y }) => y * 0.5);
+    const extent = lightMapExtent(HEIGHTS, 2, 1200, 800);
+    expect(extent.x).toBeLessThanOrEqual(Math.min(...xs) - 2);
+    expect(extent.y).toBeLessThanOrEqual(Math.min(...ys) - 2);
+    expect(extent.x + extent.width).toBeGreaterThanOrEqual(Math.max(...xs) + 2);
+    expect(extent.y + extent.height).toBeGreaterThanOrEqual(Math.max(...ys) + 2);
+  });
+
+  it("keeps a raised layer's grown box within the map at its edge (#4843)", () => {
+    const edged = { ...HEIGHTS, decks: [deck(1, 0, 0, 1200, 200)], transitions: [] };
+    expect(lightMapExtent(edged, 1, 1200, 800)).toEqual({ x: 0, y: 0, width: 600, height: 102 });
   });
 
   it("keeps a layer with no surfaces a light map of one pixel", () => {
@@ -439,7 +455,7 @@ describe("layerSurfaces", () => {
   it("lights none of a raised layer a deck above it covers (#3671)", () => {
     const stacked: MapStructure = {
       ...HEIGHTS,
-      decks: [deck(1, 420, 250, 360, 200), deck(2, 500, 300, 160, 100)],
+      decks: [deck(1, 420, 250, 360, 200), deck(2, 480, 280, 240, 160)],
       transitions: [ramp(0, 1, [300, 250, 140, 200], "e")],
     };
     const extent = lightMapExtent(stacked, 1, 1200, 800);
@@ -452,18 +468,18 @@ describe("layerSurfaces", () => {
     const under = lightMapCover(stacked, [], 1, extent);
     const open = lightMapCover({ ...stacked, decks: [deck(1, 420, 250, 360, 200)] }, [], 1, extent);
     // The upper deck's middle, drawn a step above the layer's map.
-    expect(lit(open, 580, 350 - ELEVATION_STEP)).toBe(true);
-    expect(lit(under, 580, 350 - ELEVATION_STEP)).toBe(false);
+    expect(lit(open, 600, 360 - ELEVATION_STEP)).toBe(true);
+    expect(lit(under, 600, 360 - ELEVATION_STEP)).toBe(false);
     expect(lit(under, 440, 430)).toBe(true);
     // An arch fades over whoever walks under it, so what it stands over stays lit.
-    const arch = { ...deck(2, 500, 300, 160, 100), look: "arch" as const };
+    const arch = { ...deck(2, 480, 280, 240, 160), look: "arch" as const };
     const arched = lightMapCover(
       { ...stacked, decks: [deck(1, 420, 250, 360, 200), arch] },
       [],
       1,
       extent,
     );
-    expect(lit(arched, 580, 350 - ELEVATION_STEP)).toBe(true);
+    expect(lit(arched, 600, 360 - ELEVATION_STEP)).toBe(true);
   });
 
   it("lights a tunnel's floor under a deck over it, seen once it is cut away (#3671)", () => {
@@ -607,6 +623,8 @@ describe("LightingPass", () => {
     const drawn: { colour: number; alive: boolean }[] = [];
     const images: { key: string; alpha: number; blendMode: number; visible: boolean }[] = [];
     const flats: { colour: number; blendMode: number; rects: number }[] = [];
+    // Each light map made, by size, with its erases and clears in order.
+    const textures: { width: number; height: number; ops: string[] }[] = [];
     const graphics = () => {
       const painter = {
         colour: -1,
@@ -633,13 +651,21 @@ describe("LightingPass", () => {
     };
     const texture = (width: number, height: number) => {
       const queued: ReturnType<typeof graphics>[] = [];
+      const ops: string[] = [];
+      textures.push({ width, height, ops });
       const self = {
         width,
         height,
         fill: () => self,
         stamp: () => self,
-        erase: () => self,
-        clear: () => self,
+        erase() {
+          ops.push("erase");
+          return self;
+        },
+        clear(x: number, y: number, w: number, h: number) {
+          ops.push(`clear ${String(x)},${String(y)} ${String(w)}x${String(h)}`);
+          return self;
+        },
         draw(source: unknown) {
           if (typeof source === "object" && source !== null && "colour" in source) {
             queued.push(source as ReturnType<typeof graphics>);
@@ -704,7 +730,7 @@ describe("LightingPass", () => {
         },
       },
     };
-    return { scene: scene as unknown as Phaser.Scene, drawn, images, flats };
+    return { scene: scene as unknown as Phaser.Scene, drawn, images, flats, textures };
   }
 
   const STRUCTURE: MapStructure = {
@@ -749,6 +775,42 @@ describe("LightingPass", () => {
     };
     new LightingPass(scene).show(above, STRUCTURE, [{ ...WALL, layer: 0 }], 400, 400, false);
     expect(drawn).toEqual([{ colour: sunShadowTint(above), alive: true }]);
+  });
+
+  it("clears the rim of a raised layer's light map after its erase, not the ground's (#4843)", () => {
+    const { scene, textures } = fakeScene();
+    const raised: MapStructure = {
+      ...STRUCTURE,
+      layerCount: 2,
+      decks: [
+        {
+          layer: 1,
+          footprint: { kind: "rect", x: 100, y: 100, width: 100, height: 100 },
+          look: "platform",
+          switched: null,
+        },
+      ],
+    };
+    new LightingPass(scene).show(SUNLIT, raised, [], 400, 400, false);
+    const rim = (width: number, height: number) => [
+      `clear 0,0 ${String(width)}x1`,
+      `clear 0,${String(height - 1)} ${String(width)}x1`,
+      "clear 0,0 1x" + String(height),
+      `clear ${String(width - 1)},0 1x${String(height)}`,
+    ];
+    // The ground's base and shown map, then the raised layer's, 2 pixels past its deck.
+    const ground = textures.filter(({ width }) => width === 200);
+    const deck = textures.filter(({ width }) => width === 54);
+    expect(ground).toHaveLength(2);
+    expect(deck).toHaveLength(2);
+    for (const { ops } of ground) {
+      expect(ops.filter((op) => op.endsWith("x1") || op.includes(" 1x"))).toEqual([]);
+    }
+    for (const { width, height, ops } of deck) {
+      expect(height).toBe(54);
+      expect(ops.slice(-4)).toEqual(rim(width, height));
+    }
+    expect(deck[0]?.ops).toEqual(["erase", ...rim(54, 54)]);
   });
 
   it("fills the plain outdoor tint flat, multiplied, and textures the rest (#3524)", () => {

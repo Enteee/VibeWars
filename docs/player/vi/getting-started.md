@@ -169,11 +169,14 @@ bầu cho thẻ **Random**, rồi nhấn vào một chỗ để nhận một tro
 nhân vật của build đó. Mỗi bước chờ đến khi mọi người chơi đều làm xong. Các chỗ liệt
 kê người chơi và lớp của họ; tên nhân vật hiện trong trận.
 
-Ở **Đấu trường đội** (2, 4 hoặc 8 mỗi bên, theo **Cỡ đội** của chủ phòng),
+Ở **Đấu trường đội** (2, 4 hoặc 8 mỗi bên, theo **Cỡ đội** của chủ phòng,
+cũng hiện trên thanh tiêu đề của Sảnh Đội khi tổ đội bỏ phiếu),
 **Đỉnh Anh Hùng** và **GvG** (8 mỗi bên) sảnh của bạn là một bên, tổ đội
-của bạn, và không có nút Bắt đầu hay số lượng bot: chủ phòng nhấn **Tìm
-trận**. Sảnh Đội đến trước, chỉ với các Build đội đúng cỡ đó; mọi chỗ không
-ai nhận là bot. Sau đó tổ đội được xếp hàng, và cũng vòng xoay ở bên trái
+của bạn, và không có nút Bắt đầu, số lượng bot hay **Tìm trận**: Sảnh Đội
+mở ngay khi chủ phòng mở chế độ, cho mọi người chơi trong tổ đội, chỉ với
+các Build đội đúng cỡ đó; mọi chỗ không ai nhận là bot. **Quay lại** trong
+lúc bỏ phiếu rời sảnh về **Tạo Nhân Vật**. Việc tìm trận tự bắt đầu khi
+build đã được chọn và mọi người chơi đã nhận một chỗ: tổ đội được xếp hàng, và cũng vòng xoay ở bên trái
 **Hỗ trợ** đó hiển thị điều này: cửa sổ của nó ghi tên hàng chờ (**Đấu
 trường đội 2v2**, **Đỉnh Anh Hùng · vòng 3**, **Bang đấu Bang**) cùng thời
 gian đã chờ, và ở Đấu trường đội là số đội đang tìm, tính cả đội bạn:
@@ -181,7 +184,8 @@ gian đã chờ, và ở Đấu trường đội là số đội đang tìm, tí
 phòng sẽ đưa tổ đội ra khỏi hàng chờ ngay lập tức. Khi một đội khác cùng chế
 độ đang xếp hàng xuất hiện, các bạn đấu với họ trên một bản đồ của chế độ đó,
 mỗi bên với build riêng, rồi quay về sảnh của mình sau đó. Chủ phòng có thể
-rời hàng chờ từ cửa sổ của vòng xoay bất cứ lúc nào; khách rời đi sẽ kéo cả
+rời hàng chờ từ cửa sổ của vòng xoay bất cứ lúc nào, và tổ đội trở lại
+phần bỏ phiếu trong Sảnh Đội của mình; khách rời đi sẽ kéo cả
 tổ đội ra khỏi hàng chờ. Trong lúc chưa có đội nào khác tới, cửa sổ của
 vòng xoay đếm ngược 30 giây tới một trận **khởi động** trên nút **Khởi động ngay** của nó: một
 trận trong chính sảnh của bạn với một đội bot có sẵn ngẫu nhiên. Trận này

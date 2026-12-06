@@ -99,14 +99,16 @@ Measured on the lit floor at the torch's brightest (the worst case for a mark). 
 | -------- | ------------ | ----------- | ---------------------- | ------------------ | ---------------------- |
 | hall     | 0.022        | 0.048       | 4.1                    | 3.3                | 1.89                   |
 | heights  | 0.019        | 0.032       | 4.9                    | 4.0                | 1.94                   |
-| wilds    | 0.015        | 0.031       | 5.0                    | 4.0                | 2.13                   |
-| desert   | 0.032        | 0.065       | 3.5                    | 2.8                | 1.84                   |
+| wilds    | 0.028        | 0.042       | 4.4                    | 3.5                | 1.52                   |
+| desert   | 0.061        | 0.097       | 2.7                    | 2.2                | 1.11                   |
 | volcanic | 0.013        | 0.027       | 5.2                    | 4.2                | 1.51                   |
 | snow     | 0.041        | 0.068       | 3.4                    | 2.7                | 1.15                   |
 | marsh    | 0.013        | 0.023       | 5.5                    | 4.4                | 2.01                   |
 | jungle   | 0.022        | 0.049       | 4.1                    | 3.3                | 1.84                   |
 | coast    | 0.040        | 0.074       | 3.2                    | 2.6                | 1.76                   |
 | cavern   | 0.012        | 0.026       | 5.3                    | 4.3                | 1.93                   |
+
+Wilds and desert were re-measured for #4806, after their bare floor was lifted so a gap in the cover reads as earth or hardpan (caps: wilds 0.031 to 0.04, desert 0.065 to 0.097, the desert's set by the architect at no more than 0.10 so its wall top stays at least as bright as the floor). Before, at main's tones: wilds 0.018 / 0.028 / 5.2 / 4.2 / 1.74, desert 0.043 / 0.068 / 3.4 / 2.7 / 1.32. Dark zones (scorched, mire, rockfall, vents) part from these floors by being darker, not by a brighter rim, as they did under the old caps.
 
 Rules the set keeps: floor stays darker and lower in contrast than any zone edge, body or pickup; no texture glows (volcanic cracks are dark joints, never ember); marks, hazards, water and bodies are drawn after the grade and the light, as today. Snow and coast have bright biome ground tones (0x7d8a8e, 0x7d7358), which would put the marks near 1.2 to 1.6 contrast on a lit floor; their floor materials carry `lift` 0.42 and 0.62 so the textured floor sits near the other biomes. That is a proposed change to those two biomes, flagged for the operator.
 
@@ -122,7 +124,7 @@ The whole script (142 tiles, 9 sheets, 28 map cuts, quantising) ran in 44.0 s.
 
 - `paving-painter.ts` (flagstones, cobbles): **layer over** the new floor. The vignettes show paving as the wall-top material at 62 % brightness. The paving look keeps its shape; its texture becomes the biome's.
 - `wall-tops.ts`, `structure-art.ts` (wall top, wall face): **replace** the flat band with the `top` and `face` textures. The face is darkened by depth (50 % at its foot) and the 1 px `WALL_STROKE` outline stays.
-- Decks (`layer-surfaces.ts`): a `deck` variant of the top material at 50 % brightness with its own seed, so a deck top and the floor under it tell apart (shown on every map that has one).
+- Decks (`layer-surfaces.ts`): a stone deck is the top material's pattern in the deck's own stone tone with its own seed (#4799), lighter than the floor under it so the two tell apart (shown on every map that has one). On the Heroes' Ascent, decks are the act's deck stone (`ACT_DECK_STONE`); heavenly's a pale `#b0a58a` that reads lighter than what it stands on in game.
 - `outside-land.ts`: **leave**. The vignettes show the outside as the top texture at 40 %, a stand-in; the organic-edges study (#4251) owns that edge.
 - `arena-palette.ts` biome colours: **stay the source of the palette**. The textures are tinted from them, so a retinted biome retints its textures. They no longer fill a flat floor.
 - Water and zones: **redrawn** (see Natural grounds and zone materials above): no outline, organic edge. Decor: unchanged.
@@ -216,7 +218,7 @@ Copy-pasteable, one map:
 
 ## In the game: walls, decks and paving (#4310)
 
-The real renderer, wheeled in as close as it goes (zoom 0.78; a match starts at 0.45). Wall tops wear the biome's `top` stone, faces the `face` stone darkened to 50 % at their foot, stone decks the top at 50 % (seed + 3), and a paving's stones the top at 62 %. Wooden walks keep their planks. Snow holds its contrast: the dark stone top reads well against the pale floor, so its `lift` is unchanged. The worker bakes all seven tiles of a map in 162 to 328 ms in Chrome.
+The real renderer, wheeled in as close as it goes (zoom 0.78; a match starts at 0.45). Wall tops wear the biome's `top` stone, faces the `face` stone darkened to 50 % at their foot, stone decks the top's pattern in the deck's stone tone (seed + 3, #4799), and a paving's stones the top at 62 %. Wooden walks keep their planks. Snow holds its contrast: the dark stone top reads well against the pale floor, so its `lift` is unchanged. The worker bakes all seven tiles of a map in 162 to 328 ms in Chrome.
 
 ![frozen-crossing](texture-pack-2-frozen-crossing.webp)
 ![jungle-ruins](texture-pack-2-jungle-ruins.webp)

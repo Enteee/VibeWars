@@ -585,6 +585,13 @@ export const DECOR_SPAWN_CLEARANCE = 300;
 /** How far a floor prop stands from a stair, ramp or lift (#4733), so no tread hides it. */
 export const DECOR_STAIR_CLEARANCE = 30;
 
+/**
+ * How far past a raised deck's lip a floor prop stands (#4766). A deck is
+ * drawn lifted up the screen by its height, so it covers the ground just
+ * north of it, and a prop there is hidden or cut off on the lip.
+ */
+export const DECOR_LIP_CLEARANCE = 30;
+
 /** How near a lit piece its light stands (#4013), so art and light cannot drift. */
 export const BRAZIER_LIGHT_REACH = 40;
 
@@ -1177,10 +1184,24 @@ function nearArea(point: Vec2Data, area: Shape): boolean {
 }
 
 /**
+ * Whether a prop at `point` is hidden by `area`, a deck `rise` above it
+ * (#4766): the deck, lifted by its height, covers the band `rise` deep north
+ * of its footprint, so the segment from `point` down that far touches it.
+ */
+function underLip(point: Vec2Data, area: Shape, rise: number): boolean {
+  const foot = { x: point.x, y: point.y + rise };
+  return (
+    pointInShape(point, area) ||
+    pointInShape(foot, area) ||
+    wallToSegments(area).some((edge) => segmentsIntersect({ a: point, b: foot }, edge))
+  );
+}
+
+/**
  * Why a decor prop may not stand where it is (#4013), or undefined: off
  * its layer's floor (outside the bounds, in a pit, off every deck), in a
  * wall or deep water of its layer, within a spawn bubble or beside a stair
- * of its layer (#4733), a lit kind in
+ * of its layer (#4733), hidden behind a raised deck's lip (#4766), a lit kind in
  * any water of its layer (#4669: a fire never stands in a pool), or a lit
  * kind without its light beside it. A wall kind (#4297) hangs on a wall instead:
  * its `at` lies on a camera-facing edge of a wall of its layer, and it
@@ -1233,6 +1254,14 @@ export function decorRefusal(
     );
     if (stair !== undefined) {
       return `is within ${String(DECOR_STAIR_CLEARANCE)} of transition ${stair.id}`;
+    }
+    const lip = map.decks.find(
+      (deck) =>
+        deck.layer > layer &&
+        underLip(at, deck.footprint, (deck.layer - layer) * ELEVATION_STEP + DECOR_LIP_CLEARANCE),
+    );
+    if (lip !== undefined) {
+      return `is hidden behind deck ${lip.id}'s lip`;
     }
   }
   const prefix = LIT_DECOR[prop.kind];
@@ -1580,6 +1609,14 @@ export const mapDataSchema = z
     map.objectives.forEach((objective, index) => {
       if (objective.kind === "start-line") {
         offGround(objective.area, ["objectives", index], "the start line");
+      }
+    });
+    // A ground wall past the outline hangs its rock and collision in the
+    // void beyond the rim (#4815); a wall on an upper layer is a deck's or
+    // a bridge's and may overhang, as the deck does.
+    map.walls.forEach((wall, index) => {
+      if (wall.layer === map.groundLayer) {
+        offGround(wall, ["walls", index], `wall ${String(index)}`);
       }
     });
     map.walls.forEach((wall, index) => {

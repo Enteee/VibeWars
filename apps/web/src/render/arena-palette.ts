@@ -121,21 +121,6 @@ function gradePalette(palette: ArenaPalette): ArenaPalette {
   return { ...gradeAll(palette), wallStroke: WALL_STROKE };
 }
 
-const FLAT: ArenaPalette = gradePalette({
-  floor: undefined,
-  wallTop: 0x202836,
-  wallFace: 0x202836,
-  wallLit: 0x3b4759,
-  wallStroke: WALL_STROKE,
-  support: 0x202836,
-  deckTop: 0x2c3648,
-  plank: 0x2c3648,
-  slab: 0x151b26,
-  rampTop: 0x262f3f,
-  rampPanel: 0x262f3f,
-  rampChevron: 0x4a5a72,
-});
-
 /** Direction D: docs/art/art-direction.md, "2.5D: Graphic layers". */
 const GRAPHIC_LAYERS: ArenaPalette = {
   floor: 0x26303f,
@@ -152,9 +137,9 @@ const GRAPHIC_LAYERS: ArenaPalette = {
   rampChevron: 0x4b5a70,
 };
 
-/** The colours of a map: a map of one layer is drawn flat whatever its biome. */
-export function arenaPalette(map: MapLook & { readonly layerCount: number }): ArenaPalette {
-  return map.layerCount > 1 ? materialsOf(map).palette : FLAT;
+/** The colours of a map, of one layer or many (#4824): its biome's materials. */
+export function arenaPalette(map: MapLook): ArenaPalette {
+  return materialsOf(map).palette;
 }
 
 export const DECK_SHADOW = { colour: 0x080b10, alpha: 0.55, offset: 32 };
@@ -641,12 +626,12 @@ export const BIOME_TONES: Record<Biome, BiomeTones> = {
   /** Moss on dark earth (#3071): the hall's dressed stone and wood, built in a wood. */
   wilds: {
     ...HALL_TONES,
-    ground: 0x2a3328,
+    ground: 0x3b3f2a,
     rock: 0x5b5f58,
   },
   /** Warm sandstone, desaturated so danger orange and yellow stay the loudest warm things. */
   desert: {
-    ground: 0x574632,
+    ground: 0x5e5441,
     rock: 0x6e6252,
     stone: 0xc2b296,
     wood: 0x8a6a46,
@@ -763,6 +748,20 @@ export const ACT_TONES: Record<AscentAct, Pick<BiomeTones, "ground" | "rock">> =
   heavenly: { ground: 0xe8dfc8, rock: 0xb9ad92 },
 };
 
+/**
+ * The stone of an act's decks (#4799): its rock 30 %
+ * toward white, so they are of the act and lighter than its floor. Only
+ * decks take it; the act's other stone, treads too, stays the biome's.
+ * Heavenly's is its rock 5 % darker (#4801): a pale stone that in game
+ * reads lighter than what it stands on; its bake differs from heavenly's
+ * pale floor bake by at least 0.07, the lip carrying the height.
+ */
+export const ACT_DECK_STONE: Record<AscentAct, number> = {
+  volcanic: 0x807b79,
+  underworld: 0x747b80,
+  heavenly: 0xb0a58a,
+};
+
 /** What each colour of the arena is made of. */
 const PALETTE_MATERIAL: Record<keyof ArenaPalette, Material> = {
   floor: "ground",
@@ -863,29 +862,33 @@ export function mix(from: number, to: number, share: number): number {
 }
 
 /**
- * Each paving look in `tones` (#3210): a floor material, so each colour
- * is the ground moved part of the way to what it is laid in, never
- * brighter than the stone of a deck.
+ * Each paving look in `tones` laid on `base` (#3210): a floor material,
+ * so each colour is what it lies on, the ground or a deck's top (#4827),
+ * moved part of the way to what it is laid in, never brighter than the
+ * stone of a deck.
  */
-function pavingColours(tones: BiomeTones): Record<StonePavingLook, PavingLookColours> {
-  const rim = shade(tones.ground, 0.45);
+function pavingColours(
+  base: number,
+  tones: BiomeTones,
+): Record<StonePavingLook, PavingLookColours> {
+  const rim = shade(base, 0.45);
   return {
     cobbles: {
-      bed: shade(tones.ground, 0.25),
-      stone: mix(tones.ground, tones.stone, 0.32),
-      light: mix(tones.ground, tones.stone, 0.5),
+      bed: shade(base, 0.25),
+      stone: mix(base, tones.stone, 0.32),
+      light: mix(base, tones.stone, 0.5),
       rim,
     },
     flagstones: {
-      bed: shade(tones.ground, 0.3),
-      stone: mix(tones.ground, tones.rock, 0.6),
-      light: mix(tones.ground, tones.stone, 0.4),
+      bed: shade(base, 0.3),
+      stone: mix(base, tones.rock, 0.6),
+      light: mix(base, tones.stone, 0.4),
       rim,
     },
     dirt: {
-      bed: mix(tones.ground, tones.earth, 0.55),
-      stone: mix(tones.ground, tones.rock, 0.6),
-      light: mix(tones.ground, tones.earth, 0.75),
+      bed: mix(base, tones.earth, 0.55),
+      stone: mix(base, tones.rock, 0.6),
+      light: mix(base, tones.earth, 0.75),
       rim,
     },
   };
@@ -1092,7 +1095,7 @@ function tintedMaterials(biome: Biome, tones: BiomeTones): BiomeMaterials {
     palette: tintAll(GRAPHIC_LAYERS, (slot) => PALETTE_MATERIAL[slot], tones),
     deck: lookColours(DECK_LOOK, DECK_MATERIAL, tones),
     transition: lookColours(TRANSITION_LOOK, TRANSITION_MATERIAL, tones),
-    paving: pavingColours(tones),
+    paving: pavingColours(tones.ground, tones),
     overhang: overhangColours(tones),
     dressing: dressingTones(tones, ...GROUND_MARKS[biome](tones)),
     breakable: breakableLookOf(biome, tones),
@@ -1276,32 +1279,40 @@ function gradeBreakable(look: BreakableLook): BreakableLook {
   return { courses, glow, ...gradeAll(colours) };
 }
 
+/** The material a map's breakable walls are (#3370), under its Ascent act's rock (#3618). */
+export function breakableLook(map: MapLook): BreakableLook {
+  return materialsOf(map).breakable;
+}
+
+/** The colours a map's paving is drawn in, in its biome's materials. */
+export function pavingPalette(map: MapLook): Record<StonePavingLook, PavingLookColours> {
+  return materialsOf(map).paving;
+}
+
 /**
- * The material a map's breakable walls are (#3370), under its Ascent act's
- * rock (#3618): a map of one layer's are stone whatever its biome.
+ * The colours paving on a deck of map `map` is drawn in (#4827): mixed
+ * from `top`, that deck's top tone ungraded, not from the ground, so a
+ * square on a deck reads as laid on it rather than as a hole in it.
  */
-const FLAT_BREAKABLE = gradeBreakable(BREAKABLE_WALL_LOOK);
-
-export function breakableLook(map: MapLook & { readonly layerCount: number }): BreakableLook {
-  return map.layerCount > 1 ? materialsOf(map).breakable : FLAT_BREAKABLE;
-}
-
-/** Paving on a map of one layer (#3210): laid in the flat palette's tones, on the scene's background. */
-const FLAT_PAVING = pavingColours({
-  ground: ARENA_BACKGROUND,
-  rock: FLAT.wallTop,
-  stone: FLAT.deckTop,
-  wood: HALL_TONES.wood,
-  earth: shade(HALL_TONES.earth, 0.5),
-  plant: HALL_TONES.plant,
-});
-
-/** The colours a map's paving is drawn in: a map of one layer's are flat whatever its biome. */
-export function pavingPalette(
-  map: MapLook & { readonly layerCount: number },
+export function deckPavingColours(
+  map: MapLook,
+  top: number,
 ): Record<StonePavingLook, PavingLookColours> {
-  return map.layerCount > 1 ? materialsOf(map).paving : FLAT_PAVING;
+  const { cobbles, flagstones, dirt } = pavingColours(top, tonesOf(map.biome, map.ascentAct));
+  // A deck's top is lighter than the ground, so its bed and rim sit deeper
+  // under the stones, or a paved floor reads as a film on the deck.
+  const laid = { bed: shade(top, DECK_PAVING_BED), rim: shade(top, DECK_PAVING_RIM) };
+  return gradeEach({
+    cobbles: { ...cobbles, ...laid },
+    flagstones: { ...flagstones, ...laid },
+    dirt,
+  });
 }
+
+/** How much darker than a deck's top the bed between paving's stones on it is (#4827). */
+const DECK_PAVING_BED = 0.5;
+/** How much darker than a deck's top the rim round paving on it is (#4827). */
+const DECK_PAVING_RIM = 0.6;
 
 /**
  * The colours of each kind of land outside a map (#3066), from the study, in

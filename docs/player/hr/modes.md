@@ -321,10 +321,11 @@ više nikoga. 1v1 navodi sve tvoje likove, članove timova označene s
 njihovim timom, a tvog aktivnog označenog: klikni jednog da ga igraš.
 **Izađi** na tvom timu
 miče te s njega bez napuštanja sobe.
-Grupa u redu ([Pronađi meč](getting-started.md#budi-domaćin-ili-se-pridruži-meču)
-u Timskoj areni, Usponu heroja ili GvG-u) dobiva Timsku sobu samo svoje
-strane, veliku kao tim tog načina (odabrana veličina Timske arene, 8 za ostale),
-koliko god ih je u grupi; botovi igraju mjesta koja nitko ne uzme.
+Grupa u Timskoj areni, Usponu heroja ili GvG-u ([Budi domaćin ili se
+pridruži meču](getting-started.md#budi-domaćin-ili-se-pridruži-meču)) dobiva
+Timsku sobu samo svoje strane, veliku kao tim tog načina (odabrana veličina
+Timske arene, 8 za ostale), koliko god ih je u grupi, čim njezin domaćin otvori
+način; botovi igraju mjesta koja nitko ne uzme, a grupa ulazi u red kad soba završi.
 Dok je u redu, možeš pregledavati druge načine: grupa zadržava svoj
 način i veličinu dok ne napusti red.
 U Timskoj areni i GvG-u grupa koja je čekala 30 s igra zagrijavanja protiv

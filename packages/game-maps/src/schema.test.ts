@@ -15,6 +15,7 @@ import { allWallSegments } from "./geometry.js";
 import {
   DECK_LOOKS,
   DECOR_KINDS,
+  DECOR_LIP_CLEARANCE,
   DECOR_STAIR_CLEARANCE,
   ELEVATION_STEP,
   LIT_DECOR,
@@ -2234,6 +2235,63 @@ describe("decor beside a stair (#4733)", () => {
   });
 });
 
+describe("decor behind a deck's lip (#4766)", () => {
+  // layer-test's bridge deck, layer 1 over the ground, spans x 500 to 1100,
+  // y 300 to 500. No stair or spawn here, so neither hides the rule.
+  const map = { ...validateMapData(layerTest), spawnPoints: [], transitions: [] };
+  const [bridge] = map.decks;
+  if (bridge === undefined) throw new Error("layer-test has no deck");
+  const floor = (x: number, y: number) => ({
+    kind: "skull" as const,
+    at: { x, y },
+    layer: 0,
+    rotation: 0,
+  });
+
+  it("refuses a ground prop 40 north of a one-step deck, inside its x-span", () => {
+    expect(decorRefusal(map, floor(800, 260))).toBe("is hidden behind deck bridge's lip");
+    expect(decorRefusal(map, floor(800, 300 - ELEVATION_STEP - DECOR_LIP_CLEARANCE + 1))).toMatch(
+      /lip/,
+    );
+  });
+
+  it("takes a ground prop 100 north, 10 south, or past the deck's x-span", () => {
+    expect(decorRefusal(map, floor(800, 200))).toBeUndefined();
+    expect(decorRefusal(map, floor(800, 510))).toBeUndefined();
+    expect(decorRefusal(map, floor(1150, 260))).toBeUndefined();
+  });
+
+  it("refuses 130 north of a two-step deck, which stands twice as tall", () => {
+    const tall = { ...map, decks: [{ ...bridge, layer: 2 }] };
+    expect(decorRefusal(tall, floor(800, 170))).toMatch(/lip/);
+    expect(decorRefusal(map, floor(800, 170))).toBeUndefined();
+  });
+
+  it("follows a polygon deck's slanted north edge", () => {
+    const footprint = {
+      kind: "polygon" as const,
+      points: [
+        { x: 500, y: 500 },
+        { x: 800, y: 300 },
+        { x: 1100, y: 500 },
+      ],
+    };
+    const slanted = { ...map, decks: [{ ...bridge, footprint }] };
+    // The edge passes y 400 at x 650.
+    expect(decorRefusal(slanted, floor(650, 340))).toMatch(/lip/);
+    expect(decorRefusal(slanted, floor(650, 300))).toBeUndefined();
+  });
+
+  it("leaves a prop on the deck's own layer, and a wall piece, to their own rules", () => {
+    expect(decorRefusal(map, { ...floor(800, 320), layer: 1 })).toBeUndefined();
+    const wall = { kind: "rect" as const, layer: 0, x: 700, y: 180, width: 200, height: 80 };
+    const walled = { ...map, walls: [...map.walls, wall] };
+    expect(
+      decorRefusal(walled, { kind: "banner-torn", at: { x: 800, y: 260 }, layer: 0, rotation: 0 }),
+    ).toBeUndefined();
+  });
+});
+
 describe("wall decor (#4297)", () => {
   // The room's wall on layer 0 faces the camera along y = 1600, x 1400 to 1600.
   const room = {
@@ -2290,6 +2348,30 @@ describe("wall decor (#4297)", () => {
     );
     expect(check([hung({ at: { x: 1500, y: 1603 } })])).toThrow(/camera-facing wall edge/);
     expect(check([hung({ at: { x: 1000, y: 1000 } })])).toThrow(/camera-facing wall edge/);
+  });
+
+  it("refuses a wall piece on a side turned more than 75 degrees from the camera (#4685)", () => {
+    // Its west side runs from (520, 700) to (500, 500): outward, it points
+    // a tenth down the screen, a sliver to the camera.
+    const steep = {
+      walls: [
+        ...room.walls,
+        {
+          kind: "polygon",
+          layer: 0,
+          points: [
+            { x: 500, y: 500 },
+            { x: 600, y: 500 },
+            { x: 600, y: 700 },
+            { x: 520, y: 700 },
+          ],
+        },
+      ],
+    };
+    expect(check([hung({ at: { x: 560, y: 700 } })], steep)).not.toThrow();
+    expect(check([hung({ at: { x: 510, y: 600 } })], steep)).toThrow(
+      /decor banner is not within 2 of a camera-facing wall edge/,
+    );
   });
 
   it("refuses a wall piece on a wall's side along the map's frame (#4675)", () => {
@@ -2830,6 +2912,36 @@ describe("a ground outline (#3066)", () => {
       },
       /spawn 2 must be on its layer's walkable area/,
     );
+  });
+
+  it("refuses a ground wall past the outline, and takes one lying on it (#4815)", () => {
+    const past = { kind: "rect", layer: 0, x: 20, y: 300, width: 100, height: 60 };
+    refuses({ walls: [...outlineTest.walls, past] }, /wall 1 must be inside the ground's outline/);
+    // Its corners on the ground, its side across the L's inner corner.
+    const across = {
+      kind: "polygon",
+      layer: 0,
+      points: [
+        { x: 900, y: 500 },
+        { x: 1300, y: 500 },
+        { x: 900, y: 700 },
+      ],
+    };
+    refuses(
+      { walls: [...outlineTest.walls, across] },
+      /wall 1 must be inside the ground's outline/,
+    );
+    // A side along the top edge, a corner on each of its ends.
+    const along = {
+      kind: "polygon",
+      layer: 0,
+      points: [
+        { x: 40, y: 60 },
+        { x: 1540, y: 40 },
+        { x: 800, y: 300 },
+      ],
+    };
+    accepts({ walls: [...outlineTest.walls, along] });
   });
 });
 

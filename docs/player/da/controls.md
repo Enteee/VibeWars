@@ -34,6 +34,7 @@ Disse taster er faste:
 
 - **Esc** annullerer det, du er i gang med: et kast, et angreb, en gåtur.
   Trykker du igen, rydder den dit mål. Den lukker også Hjælp og Valg.
+- Når dit mål dør, ryddes det: vælg selv det næste, med **Tab** eller **C**. En falden allieret kan stadig vælges som mål, så du kan genoplive den.
 - **Enter** åbner chatten, eller klik på chatikonet nederst til venstre;
   Enter sender, og Esc lukker den. Start en linje med `!` for at tale til
   alle, eller `#` kun til dit hold. Når chatten er lukket, viser den kun

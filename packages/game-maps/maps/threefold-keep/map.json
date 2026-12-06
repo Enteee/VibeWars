@@ -4247,7 +4247,7 @@
       "kind": "banner",
       "at": {
         "x": 1819,
-        "y": 1250
+        "y": 1236
       },
       "layer": 1,
       "rotation": 49,
@@ -4511,7 +4511,7 @@
       "kind": "rune-circle",
       "at": {
         "x": 3032,
-        "y": 1135
+        "y": 1111
       },
       "layer": 1,
       "rotation": 337,
@@ -4523,7 +4523,7 @@
       "kind": "floor-crack",
       "at": {
         "x": 2811,
-        "y": 955
+        "y": 951
       },
       "layer": 1,
       "rotation": 166,
@@ -4774,8 +4774,8 @@
       "id": "wall-crack-1",
       "kind": "wall-crack",
       "at": {
-        "x": 1549,
-        "y": 2071
+        "x": 1377,
+        "y": 2424
       },
       "layer": 1,
       "rotation": 0,

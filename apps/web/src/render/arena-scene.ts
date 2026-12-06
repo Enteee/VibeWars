@@ -461,6 +461,7 @@ import {
   TRANSITION_ART,
   deckPalette,
   deckTile,
+  pavingColoursOf,
   stairLook,
   transitionPalette,
   type DeckFrame,
@@ -674,6 +675,8 @@ const BEACON_BOLT_GLOW = 0x79c0ff;
 const BEACON_BOLT_CORE = 0xf0f6ff;
 /** A heal's motes start this far out from the feet, in radii (#4662). */
 const HEAL_MOTE_SPREAD = 0.6;
+/** How much of a deck's stone colour washes over the paving tile on a deck (#4827): the rest is grain. */
+const PAVING_TINT = 0.75;
 /** A hex's shards fall in on the torso, this far up the figure (#4662). */
 const HEX_SHARD_HEIGHT = 0.55;
 /** A hex's shards start this far past the body's edge, px (#4662). */
@@ -2175,7 +2178,7 @@ export class ArenaScene extends Phaser.Scene {
 
   /** The graphics pair a body on `layer` draws into. */
   private bandOf(layer: number): (typeof this.bands)[number] | undefined {
-    return this.bands[characterBand(layer, this.snapshot.structure.layerCount)];
+    return this.bands[characterBand(layer)];
   }
 
   /**
@@ -2365,12 +2368,12 @@ export class ArenaScene extends Phaser.Scene {
     }
     // A shut gate is a wall of the map, and draws with them (#3061).
     if (gate.open) {
-      const { layerCount, ground } = this.snapshot.structure;
+      const { ground } = this.snapshot.structure;
       body.save();
       body.translateCanvas(0, -elevationOf(gate.layer, ground));
       const palette = arenaPalette(this.snapshot.structure);
       GATE_ART.open[gate.look](this.gatePainter(body), gate.wall, {
-        height: layerCount === 1 ? 0 : WALL_HEIGHT,
+        height: WALL_HEIGHT,
         line,
         palette: gatePalette(gate.look, palette),
         fold:
@@ -2435,9 +2438,9 @@ export class ArenaScene extends Phaser.Scene {
     opened: number | undefined,
     line: number,
   ): void {
-    const { layerCount, ground } = this.snapshot.structure;
+    const { ground } = this.snapshot.structure;
     const centre = gateCentre(gate.wall);
-    const height = layerCount === 1 || gate.open ? 0 : WALL_HEIGHT;
+    const height = gate.open ? 0 : WALL_HEIGHT;
     const reach =
       gate.wall.kind === "rect" ? Math.max(gate.wall.width, gate.wall.height) / 2 : WALL_HEIGHT;
     const lift = elevationOf(gate.layer, ground);
@@ -2454,16 +2457,15 @@ export class ArenaScene extends Phaser.Scene {
    * walls: sight passes it.
    */
   private drawBarrier(g: Phaser.GameObjects.Graphics, gate: RenderableGate, line: number): void {
-    const { layerCount, ground } = this.snapshot.structure;
-    const height = layerCount === 1 ? 0 : WALL_HEIGHT;
-    const frame = { height, line, time: this.reducedMotion ? 0 : this.now };
+    const { ground } = this.snapshot.structure;
+    const frame = { height: WALL_HEIGHT, line, time: this.reducedMotion ? 0 : this.now };
     const lift = -elevationOf(gate.layer, ground);
     g.save();
     g.translateCanvas(0, lift);
     if (gate.open) {
       BARRIER_ART.ghost(this.stonePainter(g), gate.wall, frame);
     }
-    BARRIER_ART.posts(this.stonePainter(g), gate.wall, height, !gate.open);
+    BARRIER_ART.posts(this.stonePainter(g), gate.wall, WALL_HEIGHT, !gate.open);
     g.restore();
     const curtain = this.barrierGraphics;
     if (!gate.open && curtain !== undefined) {
@@ -2834,7 +2836,7 @@ export class ArenaScene extends Phaser.Scene {
       this.shrines = {
         map: this.drawnMap,
         drawings: points.map((point) => {
-          const band = characterBand(point.layer, structure.layerCount);
+          const band = characterBand(point.layer);
           const tall = renderOrder({ kind: "decor", layer: point.layer, band, part: "tall" });
           const plinth = this.add.graphics().setDepth(tall);
           paintDecor(
@@ -3028,7 +3030,7 @@ export class ArenaScene extends Phaser.Scene {
   /** A place's three drawings on `layer`, its stone painted once. */
   private placeDrawing(position: Vec2, layer: number, base: readonly DecorCommand[]): PlaceDrawing {
     const { structure } = this.snapshot;
-    const band = characterBand(layer, structure.layerCount);
+    const band = characterBand(layer);
     const tall = renderOrder({ kind: "decor", layer, band, part: "tall" });
     const stone = this.add.graphics().setDepth(tall);
     paintDecor(stone, base, this.tintAt(position, layer), elevationOf(layer, structure.ground));
@@ -3328,7 +3330,7 @@ export class ArenaScene extends Phaser.Scene {
     const middle = lyingMiddle(actor, facing, 1);
     this.queueDropped(actor, lyingPose(middle.x, middle.y, r, facing).weapon);
     this.drawFigureBadge(band.badge, actor);
-    const figureBand = characterBand(actor.layer, this.snapshot.structure.layerCount);
+    const figureBand = characterBand(actor.layer);
     this.figures.push({
       actor,
       frame: lying,
@@ -3412,7 +3414,7 @@ export class ArenaScene extends Phaser.Scene {
       return body;
     }
     const accent = teamColour(actor.team);
-    const band = characterBand(actor.layer, this.snapshot.structure.layerCount);
+    const band = characterBand(actor.layer);
     const { x, y } = actor.position;
     const look = this.stackLook(actor);
     const arms = armLookOf(look);
@@ -3488,7 +3490,7 @@ export class ArenaScene extends Phaser.Scene {
         x: at.x,
         y: at.y,
         depthY: at.y,
-        band: characterBand(actor.layer, this.snapshot.structure.layerCount),
+        band: characterBand(actor.layer),
         front: false,
         alpha: 1,
         boost: HELD_DISPLAY_BOOST,
@@ -4407,7 +4409,7 @@ export class ArenaScene extends Phaser.Scene {
         this.figures.push({
           actor,
           frame: figure,
-          band: characterBand(actor.layer, this.snapshot.structure.layerCount),
+          band: characterBand(actor.layer),
           rise: -dip,
           alpha: 1,
           cape: this.figureCape(actor, heading),
@@ -4502,7 +4504,7 @@ export class ArenaScene extends Phaser.Scene {
       this.figures.push({
         actor,
         frame: figure,
-        band: characterBand(actor.layer, this.snapshot.structure.layerCount),
+        band: characterBand(actor.layer),
         rise: -bob,
         alpha: 1,
         cape: undefined,
@@ -5521,7 +5523,7 @@ export class ArenaScene extends Phaser.Scene {
       let glyph = this.bodyGlyphs.get(actor.id);
       const glyphDepth = renderOrder({
         kind: "character",
-        band: characterBand(actor.layer, this.snapshot.structure.layerCount),
+        band: characterBand(actor.layer),
         part: "glyph",
       });
       if (layout === undefined) {
@@ -5888,20 +5890,19 @@ export class ArenaScene extends Phaser.Scene {
       const base = elevationOf(wall.layer, ground);
       // What of a wall is over a tunnel fades with the tunnel's cover (#3418).
       const pieces =
-        next.structure.layerCount === 1 || held !== undefined || wall.layer < ground
+        held !== undefined || wall.layer < ground
           ? []
           : wallPieces(shapeOutline(wall), base, base + WALL_HEIGHT, covers);
       const over = pieces.find(({ tunnel }) => tunnel !== undefined)?.tunnel;
       // A shut secret passage (#3068) is the rock wall it hides in.
       if (isDoor(wall) && wall.look !== "secret") {
-        const flat = next.structure.layerCount === 1;
         const look = gatePalette(wall.look, palette);
         // A shut gate over a tunnel fades whole with its cover: it is small (#3418).
         const shut = over === undefined ? g : this.wallOverTunnel(over, wall.layer);
         shut.save();
         shut.translateCanvas(0, -base);
         GATE_ART.shut[wall.look](this.gatePainter(shut), wall, {
-          height: flat ? 0 : WALL_HEIGHT,
+          height: WALL_HEIGHT,
           line,
           palette: litStructurePalette(look, next.lighting, wall, wall.layer),
           fold: 1,
@@ -5909,13 +5910,7 @@ export class ArenaScene extends Phaser.Scene {
         shut.restore();
         // Its own art, under the layer's stone: it shuts the stone of a wall behind it.
         const lit = litStructurePalette(palette, next.lighting, wall, wall.layer);
-        const box = texturedWall(
-          wall,
-          flat ? 0 : base,
-          flat ? 0 : base + WALL_HEIGHT,
-          lit,
-          undefined,
-        );
+        const box = texturedWall(wall, base, base + WALL_HEIGHT, lit, undefined);
         drawn(wall.layer, { ...box, drawn: { ...box.drawn, group: over, textured: false } });
         continue;
       }
@@ -5923,22 +5918,12 @@ export class ArenaScene extends Phaser.Scene {
       // A rock wall is one rock (#4379), in its own art: it shuts the stone of a wall behind it.
       // Over a tunnel it draws built, as its pieces fade with the cover (no rock wall is over one).
       if (wall.rock === true && held === undefined && over === undefined) {
-        const flat = next.structure.layerCount === 1;
-        const box = texturedWall(
-          wall,
-          flat ? 0 : base,
-          flat ? 0 : base + WALL_HEIGHT,
-          lit,
-          undefined,
-        );
+        const box = texturedWall(wall, base, base + WALL_HEIGHT, lit, undefined);
         this.paintRockWall(g, box, index, line, next.lighting, materialsOf(next.structure).decor);
         drawn(wall.layer, box);
         continue;
       }
-      if (next.structure.layerCount === 1) {
-        this.drawFlatWall(g, wall, line, lit);
-        drawn(wall.layer, texturedWall(wall, 0, 0, lit, undefined));
-      } else if (held === undefined) {
+      if (held === undefined) {
         const top = base + WALL_HEIGHT;
         if (over !== undefined) {
           this.drawWallBoxOverTunnels(g, wall, base, line, lit, pieces);
@@ -5960,9 +5945,8 @@ export class ArenaScene extends Phaser.Scene {
     // Each breakable wall's material, cracks and fall, worked out once per
     // map drawn; `drawBreakables` draws it every frame it changes (#3370).
     const look = breakableLook(next.structure);
-    const height = next.structure.layerCount === 1 ? 0 : WALL_HEIGHT;
     this.breakableStyle = {
-      height,
+      height: WALL_HEIGHT,
       line,
       look,
       walls: new Map(
@@ -5978,15 +5962,15 @@ export class ArenaScene extends Phaser.Scene {
                 breakable.wall,
                 breakable.layer,
               ),
-              network: crackNetwork(seed, breakable.wall, height),
-              tumbles: tumbleChunks(seed, breakable.wall, height),
+              network: crackNetwork(seed, breakable.wall, WALL_HEIGHT),
+              tumbles: tumbleChunks(seed, breakable.wall, WALL_HEIGHT),
               tunnels:
                 breakable.layer < ground
                   ? []
                   : wallPieces(
                       shapeOutline(breakable.wall),
                       elevationOf(breakable.layer, ground),
-                      elevationOf(breakable.layer, ground) + height,
+                      elevationOf(breakable.layer, ground) + WALL_HEIGHT,
                       covers,
                     ).flatMap(({ tunnel }) => (tunnel === undefined ? [] : [tunnel])),
             },
@@ -6259,7 +6243,7 @@ export class ArenaScene extends Phaser.Scene {
     for (const prop of structure.decor) {
       const lift = elevationOf(prop.layer, structure.ground);
       const tint = this.tintAt(prop.at, prop.layer);
-      const band = characterBand(prop.layer, structure.layerCount);
+      const band = characterBand(prop.layer);
       if (wallDecor(prop.kind)) {
         this.hangDecor(prop, structure, walls, covers, colours, tint, bake);
         continue;
@@ -7668,6 +7652,39 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   /**
+   * `tile` as a pattern, washed over with `colour` (#4827): its grain kept
+   * faint, its tone that colour's.
+   */
+  private tintedPattern(
+    context: CanvasRenderingContext2D,
+    tile: SurfaceTile,
+    colour: number,
+  ): CanvasPattern {
+    const source = this.textures.get(tile.key).getSourceImage();
+    if (!(source instanceof HTMLCanvasElement)) {
+      throw new Error(`ground: could not tint ${tile.key}`);
+    }
+    const tinted = document.createElement("canvas");
+    tinted.width = source.width;
+    tinted.height = source.height;
+    const paint = tinted.getContext("2d");
+    if (paint === null) {
+      throw new Error(`ground: could not tint ${tile.key}`);
+    }
+    paint.drawImage(source, 0, 0);
+    paint.globalAlpha = PAVING_TINT;
+    paint.fillStyle = `#${colour.toString(16).padStart(6, "0")}`;
+    paint.fillRect(0, 0, tinted.width, tinted.height);
+    const pattern = context.createPattern(tinted, "repeat");
+    if (pattern === null) {
+      throw new Error(`ground: could not pattern ${tile.key}`);
+    }
+    const k = tile.scale / TILE;
+    pattern.setTransform(new DOMMatrix([k, 0, 0, k, 0, 0]));
+    return pattern;
+  }
+
+  /**
    * A quad of the map's baked ground (#4309) over the world box at (x, y).
    * A layered map without one is a bug: its ground was never loaded.
    */
@@ -7953,7 +7970,7 @@ export class ArenaScene extends Phaser.Scene {
       graphics.clear();
     }
     this.weatherGraphics?.clear();
-    const { atmosphere, ground, layerCount, ascentAct, lighting } = this.snapshot.structure;
+    const { atmosphere, ground, ascentAct, biome, lighting } = this.snapshot.structure;
     if (atmosphere === undefined) {
       this.atmosphereDrawn = undefined;
       return;
@@ -7972,7 +7989,7 @@ export class ArenaScene extends Phaser.Scene {
     for (const plume of atmosphere.plumes) {
       paintVent(this.fogAt(plume.layer), plume, elevationOf(plume.layer, ground), line);
     }
-    const tint = fogTintOf(ascentAct);
+    const tint = fogTintOf(ascentAct, biome);
     for (const art of fog) {
       paintFog(
         this.atmospherePainter(this.fogAt(art.layer), line),
@@ -7998,7 +8015,7 @@ export class ArenaScene extends Phaser.Scene {
     }
     for (const particle of particles.particles) {
       if (particle.kind === "smoke" || particle.kind === "steam") {
-        const band = characterBand(particle.layer, layerCount);
+        const band = characterBand(particle.layer);
         let g = this.plumeGraphics.get(band);
         if (g === undefined) {
           g = this.add.graphics().setDepth(renderOrder({ kind: "plume", band }));
@@ -8236,7 +8253,9 @@ export class ArenaScene extends Phaser.Scene {
     }
     this.dropPaving();
     const pavings = (structure.paving ?? []).filter(isStonePaving);
-    const drawings = pavings.map((paving) => pavingDrawing(paving, colours[paving.look]));
+    const drawings = pavings.map((paving) =>
+      pavingDrawing(paving, pavingColoursOf(structure, paving)[paving.look]),
+    );
     const sizes = pavingTextureSizes(drawings.map((drawing) => drawing.bounds));
     // Lava (#3245) is a molten zone's ground, painted by the zone painter at the paving's depth.
     const lava = (structure.paving ?? [])
@@ -8266,6 +8285,12 @@ export class ArenaScene extends Phaser.Scene {
         throw new Error("paving: a paving lost its drawing");
       }
       const { scale } = size;
+      // On a deck its stones are the paving's grain in the deck's tones (#4827): the ground's
+      // tile read as a pit there, and the deck's own tile ran its seams through every stone.
+      const deckStone =
+        paving.layer > structure.ground
+          ? pavingColoursOf(structure, paving)[paving.look].stone
+          : undefined;
       const x = drawing.bounds.x;
       const y = drawing.bounds.y - elevationOf(paving.layer, structure.ground);
       const depth = renderOrder({ kind: "paving", layer: paving.layer });
@@ -8288,7 +8313,12 @@ export class ArenaScene extends Phaser.Scene {
         if (texture === null) {
           throw new Error("paving: could not create a paving's texture");
         }
-        paint(texture.context, this.tilePattern(texture.context, this.surface().paving));
+        paint(
+          texture.context,
+          deckStone === undefined
+            ? this.tilePattern(texture.context, this.surface().paving)
+            : this.tintedPattern(texture.context, this.surface().paving, deckStone),
+        );
         texture.refresh();
         return {
           image: this.add

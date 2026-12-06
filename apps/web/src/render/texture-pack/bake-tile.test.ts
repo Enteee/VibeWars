@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   bakeCoverMask,
+  COVER_CELL,
   bakeNatural,
   bakeTile,
   noiseP,
@@ -16,8 +17,8 @@ import { NATURAL, TILE, material } from "./materials.js";
 const STUDY_P95: Record<Biome, number> = {
   hall: 0.048,
   heights: 0.032,
-  wilds: 0.031,
-  desert: 0.065,
+  wilds: 0.04,
+  desert: 0.097,
   volcanic: 0.027,
   snow: 0.068,
   marsh: 0.023,
@@ -28,6 +29,41 @@ const STUDY_P95: Record<Biome, number> = {
 
 const floorOf = (biome: Biome): TilePixels =>
   bakeTile(material(biome, "floor", mapVariant(`${biome}-test`), null));
+
+/** Every arena and training map's floor, as the cover mask reads it. */
+const MAPS = import.meta.glob<{
+  readonly id: string;
+  readonly biome: Biome;
+  readonly width: number;
+  readonly height: number;
+}>(
+  [
+    "../../../../../packages/game-maps/maps/*/map.json",
+    "../../../../../packages/game-maps/training/*/map.json",
+  ],
+  {
+    eager: true,
+    import: "default",
+  },
+);
+
+/** The widest square of the mask, in world units, that its first cover leaves wholly bare. */
+function widestBare({ data, w, h }: ReturnType<typeof bakeCoverMask>): number {
+  const side = new Uint16Array(w * h);
+  let widest = 0;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const at = y * w + x;
+      if ((data[at * 4] ?? 0) >= 128) continue;
+      const left = x === 0 ? 0 : (side[at - 1] ?? 0);
+      const up = y === 0 ? 0 : (side[at - w] ?? 0);
+      const corner = x === 0 || y === 0 ? 0 : (side[at - w - 1] ?? 0);
+      side[at] = 1 + Math.min(left, up, corner);
+      widest = Math.max(widest, side[at] ?? 0);
+    }
+  }
+  return widest * COVER_CELL;
+}
 
 /** Mean channel difference between texels (x0, y0) and (x1, y1). */
 function diff(t: TilePixels, x0: number, y0: number, x1: number, y1: number): number {
@@ -176,5 +212,33 @@ describe("bakeCoverMask (#4309)", () => {
     expect(take.some((v) => v === 0)).toBe(true);
     expect(take.some((v) => v === 255)).toBe(true);
     expect(pick.some((v) => v === 255)).toBe(true);
+  });
+
+  it("leaves a wilds or desert map's floor bare only in gaps, never a wide dark blob (#4806)", () => {
+    const floors = Object.values(MAPS).filter(
+      (map) => map.biome === "wilds" || map.biome === "desert",
+    );
+    expect(floors.length).toBeGreaterThan(0);
+    const blobs = floors
+      .map((map) => ({
+        id: map.id,
+        widest: widestBare(
+          bakeCoverMask(map.biome, mapVariant(map.id).seed, map.width, map.height),
+        ),
+      }))
+      .filter(({ widest }) => widest > 160);
+    expect(blobs).toEqual([]);
+  });
+
+  it("covers a snow map's floor whole: its river ice read as a smudge in any gap (#4859)", () => {
+    const snow = Object.values(MAPS).filter((map) => map.biome === "snow");
+    expect(snow.length).toBeGreaterThan(0);
+    for (const map of snow) {
+      const mask = bakeCoverMask(map.biome, mapVariant(map.id).seed, map.width, map.height);
+      expect(
+        mask.data.filter((_, i) => i % 4 === 0).every((v) => v === 255),
+        map.id,
+      ).toBe(true);
+    }
   });
 });

@@ -35,6 +35,7 @@ Tombol-tombol ini tetap:
 
 - **Esc** membatalkan apa yang sedang kamu lakukan: rapalan, serangan, berjalan. Ditekan
   lagi, ia menghapus targetmu. Esc juga menutup Bantuan dan Opsi.
+- Saat targetmu mati, pilihannya hilang: pilih sendiri target berikutnya, dengan **Tab** atau **C**. Sekutu yang gugur tetap bisa ditarget, untuk menghidupkannya kembali.
 - **Enter** membuka chat, atau klik ikon chat di kiri bawah;
   Enter mengirim, dan Esc menutupnya. Awali baris dengan `!` untuk bicara ke
   semua orang, atau `#` hanya untuk timmu. Saat tertutup, chat hanya menampilkan

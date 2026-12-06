@@ -327,10 +327,11 @@ neprijme. Pri 1v1 sú uvedené všetky tvoje postavy, členovia tímov označen�
 svojím tímom, tvoja aktívna označená: kliknutím si jednu vyberieš.
 **Odísť** pri tvojom tíme
 ťa z neho odstráni bez opustenia lobby.
-Družina vo fronte ([Nájsť zápas](getting-started.md#hostiť-zápas-alebo-sa-pripojiť)
-v Tímovej aréne, Výstupe hrdinov alebo GvG) dostane tímové lobby len svojej
+Družina v Tímovej aréne, Výstupe hrdinov alebo GvG ([Hostiť zápas alebo sa
+pripojiť](getting-started.md#hostiť-zápas-alebo-sa-pripojiť)) dostane tímové lobby len svojej
 strany, také veľké ako tím režimu (v Tímovej aréne vybraná veľkosť, inak 8),
-nech je v družine koľkokoľvek hráčov; miesta, ktoré nikto nezaberie, hrajú boti.
+nech je v družine koľkokoľvek hráčov, hneď ako jej hostiteľ otvorí režim; miesta,
+ktoré nikto nezaberie, hrajú boti, a keď hlasovanie skončí, družina sa zaradí do fronty.
 Kým je vo fronte, môžeš si prezerať ostatné režimy: družina si ponecháva
 režim a veľkosť, kým neopustí frontu. V Tímovej aréne a GvG hrá družina,
 ktorá čakala 30 s, rozcvičky proti botom, stále vo fronte, kým sa nenájde

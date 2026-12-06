@@ -1,6 +1,7 @@
 import {
   ADRENALINE_PER_STRIKE,
   MINIMAL_GW_INSPIRED_PVP_V1,
+  deckBlocksSight,
   distanceWithinRange,
   getSkill,
   hasLineOfSight,
@@ -18,6 +19,7 @@ import {
   targetRuleAllows,
   usableMidAction,
   wieldsFor,
+  type DeckFootprint,
   type Segment,
 } from "@vibewars/game-core";
 import type { CombatMessage, PlayerSnapshot, SkillSlot } from "@vibewars/game-session";
@@ -266,8 +268,8 @@ export function ownCompanion(
 
 /**
  * Which slots could not reach `target` from where `self` stands (#485):
- * too far, or a wall in the way. The same two game-core checks activation
- * makes, so the hint and the refusal cannot disagree. A hint, not a gate:
+ * too far, a wall in the way, or a deck of `decks` between your layers
+ * (#4836, ADR-0051). The same game-core checks activation makes, so the hint and the refusal cannot disagree. A hint, not a gate:
  * the press still goes to the host (brief §32).
  *
  * Nothing is out of range with no target, or for a skill that only targets
@@ -288,6 +290,7 @@ export function outOfRange(
   target: PlayerSnapshot | undefined,
   companion: PlayerSnapshot | undefined,
   walls: readonly Segment[],
+  decks: readonly DeckFootprint[],
 ): boolean[] {
   if (self === undefined) {
     return skillBar.map(() => false);
@@ -338,7 +341,9 @@ export function outOfRange(
     if (!distanceWithinRange(from, to, skill.range)) {
       return true;
     }
-    sight ??= hasLineOfSight(from, to, walls);
+    sight ??=
+      hasLineOfSight(from, to, walls) &&
+      !deckBlocksSight(decks, from, self.layer, to, target.layer);
     return !sight;
   });
 }

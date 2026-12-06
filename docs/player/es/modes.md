@@ -327,11 +327,12 @@ de jugadores de un bando, y un bando con tantos jugadores como el tamaño del eq
 no acepta a nadie más. Un 1v1 muestra todos tus personajes, con los miembros de
 equipo etiquetados con su equipo y tu activo marcado: haz clic en uno para jugarlo.
 **Salir** en tu equipo te saca de él sin salir de la sala. Un
-grupo en cola ([Buscar partida](getting-started.md#alojar-o-unirse-a-una-partida)
-en Arena por equipos, Ascenso de los Héroes o GvG) tiene una Sala de equipo solo de
+grupo en Arena por equipos, Ascenso de los Héroes o GvG ([Alojar o unirse a una
+partida](getting-started.md#alojar-o-unirse-a-una-partida)) tiene una Sala de equipo solo de
 su propio bando, tan grande como el equipo del modo (el tamaño elegido en Arena por
-equipos, 8 en los demás) aunque el grupo sea menor; los bots juegan los asientos
-que nadie reclama. Mientras está en cola puedes ver los otros modos: el grupo
+equipos, 8 en los demás) aunque el grupo sea menor, en cuanto su anfitrión abre el
+modo; los bots juegan los asientos que nadie reclama, y el grupo entra en la cola
+cuando termina. Mientras está en cola puedes ver los otros modos: el grupo
 conserva su modo y tamaño hasta salir de la cola. En Arena por equipos y GvG, un
 grupo que ha esperado 30 s juega calentamientos contra bots, todavía en cola,
 hasta que se encuentra un equipo

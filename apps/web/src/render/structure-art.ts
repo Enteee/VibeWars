@@ -1,20 +1,25 @@
 import type { Vec2 } from "@vibewars/game-core";
 import { pointInShape } from "@vibewars/game-maps/geometry";
-import type { DeckLook, TransitionLook } from "@vibewars/game-maps/schema";
+import type { DeckLook, MapPaving, TransitionLook } from "@vibewars/game-maps/schema";
 
 import {
+  deckPavingColours,
   GATE_DOOR_LOOK,
   grade,
   mix,
+  pavingPalette,
   shade,
   SWITCHED_DECK_LOOK,
   tonesOf,
   type ArenaPalette,
   type DeckLookColours,
+  type PavingLookColours,
+  type StonePavingLook,
   type TransitionLookColours,
 } from "./arena-palette.js";
 import type { MapStructure, RenderableShape } from "./arena-snapshot.js";
 import {
+  deckTopBody,
   treadBody,
   type DeckMaterial,
   type DeckTile,
@@ -29,6 +34,7 @@ import {
   plankLines,
   POST_HEIGHT,
   RUBBLE,
+  shapeOutline,
   southFacingEdges,
   STATUE_HEAD,
   STATUE_HEIGHT,
@@ -870,6 +876,35 @@ export function stairLook(
     mouth: descendsFromGround(structure, ramp) ? stairMouthBox(structure, ramp) : null,
     rim: grade(mix(tones.ground, 0xffffff, STAIR_RIM_LIFT)),
   };
+}
+
+/**
+ * The colours `paving` in `structure` is laid in (#4827): on the ground,
+ * the map's paving colours; on a deck, mixed from the top of the deck
+ * under its middle, so a square up there reads as laid on that deck, not
+ * as a hole cut into it.
+ */
+export function pavingColoursOf(
+  structure: MapStructure,
+  paving: MapPaving,
+): Record<StonePavingLook, PavingLookColours> {
+  if (paving.layer <= structure.ground) {
+    return pavingPalette(structure);
+  }
+  const outline = shapeOutline(paving.area);
+  const middle = {
+    x: outline.reduce((sum, { x }) => sum + x, 0) / outline.length,
+    y: outline.reduce((sum, { y }) => sum + y, 0) / outline.length,
+  };
+  const deck = structure.decks.find(
+    ({ layer, footprint }) => layer === paving.layer && pointInShape(middle, footprint),
+  );
+  const top = deckTopBody(
+    deck === undefined ? "stone" : DECK_TOP[deck.look],
+    structure.biome,
+    structure.ascentAct,
+  );
+  return deckPavingColours(structure, top);
 }
 
 export const DECK_ART: Record<DeckLook, DeckArt> = {

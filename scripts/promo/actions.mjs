@@ -18,9 +18,6 @@ const PLATE_STOP_UNITS = 12;
 /** Within this of the target `walkTo` steps one frame at a time, so it cannot jump a 30 u disc. */
 const FINE_UNITS = 120;
 
-/** @param {number | undefined} deadline */
-const passed = (deadline) => deadline !== undefined && Date.now() >= deadline;
-
 /** @param {import("@playwright/test").Page} page */
 export async function seenEvents(page) {
   return page.evaluate(
@@ -32,19 +29,18 @@ export async function seenEvents(page) {
 /**
  * Step the clock, `ms` at a time, until an event matches `predicate`,
  * `limitMs` of stepped time has passed (the time `between` steps counts
- * too), or the wall clock reaches `deadline`.
+ * too).
  *
  * @param {import("@playwright/test").Page} page
  * @param {Steps} stepper
  * @param {(event: Seen) => boolean} predicate
  * @param {number} limitMs
  * @param {() => Promise<void>} [between]  run before each wait: the scene's input
- * @param {number} [deadline]  `Date.now()` value after which the wait gives up
  * @returns {Promise<Seen | undefined>}
  */
-export async function waitEvent(page, stepper, predicate, limitMs, between, deadline) {
+export async function waitEvent(page, stepper, predicate, limitMs, between) {
   const from = stepper.seconds();
-  while ((stepper.seconds() - from) * 1000 < limitMs && !passed(deadline)) {
+  while ((stepper.seconds() - from) * 1000 < limitMs) {
     await between?.();
     await stepper.steps(frames(500));
     const hit = (await seenEvents(page)).find(predicate);
@@ -392,26 +388,22 @@ export async function actInFight(page, stepper, healRule, damages, castSeconds) 
  * @param {{ into: { x: number, y: number }, back: { x: number, y: number } }} way
  * @param {number} below  percent
  * @param {number} limitMs  for each of the three legs
- * @param {number} [deadline]  `Date.now()` value after which it gives up
  */
-export async function hurtSelf(page, stepper, way, below, limitMs, deadline) {
+export async function hurtSelf(page, stepper, way, below, limitMs) {
   /** @param {{ x: number, y: number }} to */
   const at = (to) => (/** @type {Awaited<ReturnType<typeof captureState>>} */ state) =>
     state.position !== null && Math.hypot(state.position.x - to.x, state.position.y - to.y) < 30;
   const health = async () =>
     (await readHud(page)).members.find((member) => member.self)?.health ?? 100;
   const hurt = async () => (await health()) <= below;
-  if (
-    !(await walkTo(page, stepper, way.into, at(way.into), limitMs, deadline)) &&
-    !(await hurt())
-  ) {
+  if (!(await walkTo(page, stepper, way.into, at(way.into), limitMs)) && !(await hurt())) {
     return "never reached the zone";
   }
   const from = stepper.seconds();
-  while (!(await hurt()) && (stepper.seconds() - from) * 1000 < limitMs && !passed(deadline)) {
+  while (!(await hurt()) && (stepper.seconds() - from) * 1000 < limitMs) {
     await stepper.steps(frames(250));
   }
-  await walkTo(page, stepper, way.back, at(way.back), limitMs, deadline);
+  await walkTo(page, stepper, way.back, at(way.back), limitMs);
   return `hurt to ${String(await health())} %`;
 }
 
@@ -450,7 +442,7 @@ export async function captureState(page) {
  * down the map), D east. Each key is held while the target lies that
  * way by more than a stride, and the position read back closes the
  * loop. Returns once `done` says so, `limitMs` of stepped time has
- * passed, or the wall clock reaches `deadline`. Near the target it steps
+ * passed. Near the target it steps
  * a frame at a time.
  *
  * @param {import("@playwright/test").Page} page
@@ -458,9 +450,8 @@ export async function captureState(page) {
  * @param {{ x: number, y: number }} target
  * @param {(state: Awaited<ReturnType<typeof captureState>>) => boolean} done
  * @param {number} limitMs
- * @param {number} [deadline]  `Date.now()` value after which the walk gives up
  */
-export async function walkTo(page, stepper, target, done, limitMs, deadline) {
+export async function walkTo(page, stepper, target, done, limitMs) {
   const held = /** @type {Set<string>} */ (new Set());
   /** @param {string} key @param {boolean} on */
   const hold = async (key, on) => {
@@ -475,7 +466,7 @@ export async function walkTo(page, stepper, target, done, limitMs, deadline) {
   try {
     const from = stepper.seconds();
     let logged = -1;
-    while ((stepper.seconds() - from) * 1000 < limitMs && !passed(deadline)) {
+    while ((stepper.seconds() - from) * 1000 < limitMs) {
       const waited = Math.round((stepper.seconds() - from) * 1000);
       const state = await captureState(page);
       if (Math.floor(waited / 2000) > logged) {

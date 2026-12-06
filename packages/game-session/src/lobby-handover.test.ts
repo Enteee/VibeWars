@@ -1,7 +1,7 @@
 import type { WireLobbyHandover } from "@vibewars/game-protocol";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { LobbyNoAnswerError, LobbyRefusedError } from "./lobby-client.js";
+import { HEIR_GRACE_MS, LobbyNoAnswerError, LobbyRefusedError } from "./lobby-client.js";
 import {
   CODE,
   openLobby,
@@ -12,7 +12,7 @@ import {
   type TestLobby,
 } from "./lobby-harness.test-support.js";
 import { HANDOVER_WAIT_MS, handoverSuccessor } from "./lobby-host.js";
-import { settle } from "./match-harness.test-support.js";
+import { settle, until } from "./match-harness.test-support.js";
 import { testPlayerKey, verifyTestHostProof } from "./player-key.test-support.js";
 import type { VerifyTicketSig } from "./queue-admission.js";
 
@@ -20,7 +20,8 @@ import type { VerifyTicketSig } from "./queue-admission.js";
  * A party host leaving hands its lobby over (#4753, ADR-0064): each
  * member is told `lobby-heir` ahead, the next human the lobby on a
  * fresh key, the rest that key and its host's player key; on the host's
- * `host-left`, or its leaving the room without a word, they go. A lobby
+ * `host-left` they go, or on its leaving the room without a word once it
+ * has not come back within `HEIR_GRACE_MS` (#4803). A lobby
  * searching, in a match or in its Team Lobby just closes.
  */
 
@@ -54,6 +55,10 @@ async function party(
   await settle();
   return { lobby, members };
 }
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 describe("the party host leaving (#4753)", () => {
   it("hands the lobby to the first other human, and sends the rest after it", async () => {
@@ -180,6 +185,7 @@ describe("the party host leaving (#4753)", () => {
   });
 
   it("sends its members where to go before it leaves, for a page closed without a word", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
     const { lobby, members } = await party(["Ann", "Bo"]);
     const [ann, bo] = members as [Member, Member];
     await seat([lobby.host, ann, bo], [0, 1, null]);
@@ -194,6 +200,11 @@ describe("the party host leaving (#4753)", () => {
     // Its room gone with nothing said, as a closed page's last frames
     // over a relay are lost.
     await lobby.room.leave();
+    await settle();
+    // Not before the grace (#4803): it may only have blipped.
+    vi.advanceTimersByTime(HEIR_GRACE_MS - 1);
+    expect([annHeard, boHeard, closed]).toEqual([[], [], []]);
+    vi.advanceTimersByTime(1);
     await settle();
 
     expect(annHeard).toEqual([`handover ${NEW_CODE}`]);
@@ -241,6 +252,89 @@ describe("the party host leaving (#4753)", () => {
     expect(handoverSuccessor([host, bot, ann, bo])?.name).toBe("Bo");
     expect(handoverSuccessor([host, bot, ann])?.name).toBe("Ann");
     expect(handoverSuccessor([host, bot])).toBeUndefined();
+  });
+});
+
+/**
+ * A host gone without a word is waited for (#4803, Q291): back within
+ * `HEIR_GRACE_MS` it keeps its party, later and its members go where it
+ * said, as a late timer would find it.
+ */
+describe("the party host's connection dropping (#4803)", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+  });
+
+  /** A seated party of Ann and Bo, its host cut off from both. */
+  async function dropped() {
+    const { lobby, members } = await party(["Ann", "Bo"]);
+    const [ann, bo] = members as [Member, Member];
+    await seat([lobby.host, ann, bo], [0, 1, null]);
+    const heard = [heardBy(ann), heardBy(bo)];
+    const closed: string[] = [];
+    for (const { connection } of [ann, bo]) {
+      connection.onClosed((reason) => closed.push(reason));
+    }
+    for (const { transport } of [ann, bo]) {
+      lobby.network.partition(lobby.room.selfId, transport.selfId);
+    }
+    await settle();
+    return { lobby, ann, bo, heard, closed };
+  }
+
+  it("keeps the party when the host is back within the grace", async () => {
+    const { lobby, ann, bo, heard, closed } = await dropped();
+
+    vi.advanceTimersByTime(HEIR_GRACE_MS - 1000);
+    // Changed while they cannot hear it, and heard once they are back.
+    lobby.host.connection.selectMode("hosted-game");
+    lobby.host.connection.selectMap("other-arena");
+    lobby.network.heal();
+    // Bo's rejoin lands on an async crypto turn: wait for both, or the
+    // grace can run out on Bo before it is back.
+    await until(() =>
+      [ann, bo].every(({ connection }) => connection.getSnapshot().mapId === "other-arena"),
+    );
+    vi.advanceTimersByTime(HEIR_GRACE_MS);
+    await settle();
+
+    expect(heard).toEqual([[], []]);
+    expect(closed).toEqual([]);
+  });
+
+  it("hands over once the grace runs out", async () => {
+    const { heard, closed } = await dropped();
+
+    vi.advanceTimersByTime(HEIR_GRACE_MS - 1);
+    expect(closed).toEqual([]);
+    vi.advanceTimersByTime(1);
+    await settle();
+
+    expect(heard).toEqual([[`handover ${NEW_CODE}`], [`move ${NEW_CODE}`]]);
+    expect(closed).toEqual(["host-left", "host-left"]);
+  });
+
+  it("hands over when the host is back only after the grace, as a late timer would find it", async () => {
+    const { lobby, heard, closed } = await dropped();
+
+    vi.setSystemTime(Date.now() + HEIR_GRACE_MS + 1000);
+    lobby.network.heal();
+    await until(() => closed.length === 2);
+
+    expect(heard).toEqual([[`handover ${NEW_CODE}`], [`move ${NEW_CODE}`]]);
+    expect(closed).toEqual(["host-left", "host-left"]);
+  });
+
+  it("hands over at once when the host leaves on purpose", async () => {
+    const { lobby, members } = await party(["Ann", "Bo"]);
+    const [ann, bo] = members as [Member, Member];
+    await seat([lobby.host, ann, bo], [0, 1, null]);
+    const heard = [heardBy(ann), heardBy(bo)];
+
+    await lobby.lobby.close();
+    await settle();
+
+    expect(heard).toEqual([[`handover ${NEW_CODE}`], [`move ${NEW_CODE}`]]);
   });
 });
 

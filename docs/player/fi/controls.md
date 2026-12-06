@@ -37,6 +37,7 @@ Nämä näppäimet ovat kiinteitä:
 - **Esc** peruu sen, mitä olet tekemässä: taidon käytön, hyökkäyksen,
   kävelyn. Uudelleen painettuna se poistaa kohteesi. Se myös sulkee
   Ohjeen ja Asetukset.
+- Kun kohteesi kuolee, valinta tyhjenee: valitse seuraava itse, **Tab**- tai **C**-näppäimellä. Kaatuneen liittolaisen voit yhä valita kohteeksi, jotta voit herättää sen henkiin.
 - **Enter** avaa chatin, tai napsauta chat-kuvaketta vasemmassa
   alakulmassa; Enter lähettää ja Esc sulkee sen. Aloita rivi merkillä `!`
   puhuaksesi kaikille tai merkillä `#` puhuaksesi vain tiimillesi.

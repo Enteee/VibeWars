@@ -147,6 +147,8 @@ doigt appuyé sur un écran tactile, pour voir par où ils passent. Les
 lumières aux deux bouts d'un tunnel sont assorties : descends près d'une
 lumière chaude et tu ressors près d'une lumière chaude.
 
+Un joueur dans un tunnel ou sous un pont ne peut pas être touché ni ciblé d'en haut, et ne peut toucher personne là-haut non plus ; à l'entrée d'un tunnel, les deux le peuvent.
+
 ## Météo et ambiance
 
 Les bancs de brouillard, la fumée, la vapeur, la pluie et la neige ne sont là

@@ -11,7 +11,7 @@ import { allWallSegments } from "@vibewars/game-maps/geometry";
 import { NO_GUILD } from "@vibewars/game-session";
 
 import { KnockdownLengths, gateWalls, toArenaSnapshot, toRenderableWall } from "../match-view.js";
-import { hostMap, mapStructure } from "../net/maps.js";
+import { fileMap, hostMapOf, mapStructure } from "../net/maps.js";
 import { createArenaViewport, type ArenaViewport } from "../render/arena-viewport.js";
 import { groundRequest } from "../render/texture-pack/ground-request.js";
 import { DEFAULT_STEP, NO_COVER, zoomFor } from "../render/camera-rig.js";
@@ -134,10 +134,11 @@ async function mountMap(
   seed: string,
   { participants, professions }: SceneSetup,
 ): Promise<MountedMap> {
-  const map = hostMap(mapId);
-  if (map === undefined) {
+  const file = fileMap(mapId);
+  if (file === undefined) {
     throw new Error(`${seed}: no map ${mapId}`);
   }
+  const map = hostMapOf(file);
   const simulation = new MatchSimulation({
     seed,
     ruleset: RULESET,

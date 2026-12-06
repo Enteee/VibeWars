@@ -320,10 +320,11 @@ sang bản đồ đầu tiên hợp. Nó không bao giờ xuống dưới số n
 bên, và bên có số người chơi bằng cỡ đội thì không nhận thêm ai. Trận 1v1
 liệt kê mọi nhân vật của bạn, các thành viên đội được gắn nhãn tên đội của
 họ, nhân vật đang dùng của bạn được đánh dấu: nhấn vào một nhân vật để chơi. **Rời** trên đội của bạn đưa bạn ra khỏi đội mà không rời sảnh. Tổ đội
-xếp hàng ([Tìm trận](getting-started.md#tạo-hoặc-vào-trận) ở Đấu trường
-đội, Đỉnh Anh Hùng hoặc GvG) nhận một Sảnh Đội chỉ của riêng bên mình, có cỡ
+ở Đấu trường đội, Đỉnh Anh Hùng hoặc GvG ([Tạo hoặc vào
+trận](getting-started.md#tạo-hoặc-vào-trận)) nhận một Sảnh Đội chỉ của riêng bên mình, có cỡ
 bằng đội của chế độ (cỡ đã chọn của Đấu trường đội, 8 với các chế độ khác)
-bất kể tổ đội có bao nhiêu người; bot chơi các chỗ không ai nhận. Trong lúc
+bất kể tổ đội có bao nhiêu người, ngay khi chủ phòng mở chế độ; bot chơi các
+chỗ không ai nhận, và tổ đội được xếp hàng khi sảnh kết thúc. Trong lúc
 xếp hàng, bạn có thể xem các chế độ khác: tổ đội giữ chế độ và cỡ của mình
 cho đến khi rời hàng chờ. Ở Đấu trường đội và GvG, một tổ đội đã chờ 30
 giây sẽ chơi các trận khởi động với bot, vẫn trong hàng chờ, cho đến khi

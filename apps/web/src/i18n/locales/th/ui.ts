@@ -749,7 +749,6 @@ export default {
   "lobby.findMatch": "หาแมตช์",
   "lobby.host": "(โฮสต์)",
   "lobby.hostHandedOver": "{name} ออกไปแล้ว ตอนนี้ {successor} เป็นโฮสต์",
-  "lobby.hostStartsMatchmaking": "โฮสต์เป็นคนเริ่มจับคู่",
   "lobby.joinTeam": "เข้าร่วม",
   "lobby.joinTeamLabel": "เข้าร่วมทีม {team}",
   "lobby.leaveTeam": "ออก",
@@ -1524,9 +1523,6 @@ export default {
   "tutorial.front.end": "ตอนนี้คุณรู้พื้นฐานแล้ว แล้วพบกันข้างนอก!",
   "tutorial.front.menu": "กลับเมนู",
   "tutorial.menu.arena.farewell": "คุณอยู่ในคิวแล้ว โชคดี",
-  "tutorial.menu.arena.find":
-    "กดหาแมตช์เพื่อลงชื่อ ปาร์ตี้ของคุณคือฝั่งหนึ่ง เพื่อนที่เข้ามาผ่านลิงก์เชิญของคุณจะได้ที่นั่ง และบอตเล่นที่เหลือ",
-  "tutorial.menu.arena.findDone": "หาแมตช์",
   "tutorial.menu.arena.open": "เปิดอารีนาทีม แล้วพาทีมที่คุณเพิ่งสร้างไปสู้",
   "tutorial.menu.arena.openDone": "เปิดอารีนาทีม",
   "tutorial.menu.arena.queue":

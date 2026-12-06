@@ -831,7 +831,6 @@ export default {
   "lobby.findMatch": "Pronađi meč",
   "lobby.host": "(domaćin)",
   "lobby.hostHandedOver": "{name} je otišao. {successor} je sada domaćin.",
-  "lobby.hostStartsMatchmaking": "Domaćin pokreće traženje meča",
   "lobby.joinTeam": "Uđi",
   "lobby.joinTeamLabel": "Uđi u tim {team}",
   "lobby.leaveTeam": "Izađi",
@@ -1691,9 +1690,6 @@ export default {
   "tutorial.front.end": "Sad znaš osnove. Vidimo se vani!",
   "tutorial.front.menu": "U izbornik",
   "tutorial.menu.arena.farewell": "U redu si čekanja. Sretno.",
-  "tutorial.menu.arena.find":
-    "Pritisni Pronađi meč za prijavu. Tvoja družina je jedna strana: suigrač koji se pridruži preko tvoje poveznice za poziv zauzima mjesto, a botovi igraju ostalo.",
-  "tutorial.menu.arena.findDone": "Pronađi meč",
   "tutorial.menu.arena.open": "Otvori Timsku arenu i povedi u borbu tim koji si upravo složio.",
   "tutorial.menu.arena.openDone": "Otvori Timsku arenu",
   "tutorial.menu.arena.queue":
