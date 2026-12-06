@@ -34,13 +34,13 @@ const ROOT = path.join(import.meta.dirname, "..", "..");
 const CAPTURE = path.join(ROOT, "out", "promo", "capture");
 const OUT = path.join(ROOT, "out", "promo");
 /**
- * The song bed's loudness target, LUFS, and where the finished cut must land (#4789).
- * Operator (Q289): half as loud as #4747 left it, so 10 LU down from -14.5 to -24.5.
- * The cut is the bed, gained linearly and AAC-encoded, and #4747 measured it 0.2 LU above
- * the bed (-14.7 -> -14.5); a linear gain keeps that offset, so the bed sits at -24.7.
+ * The song bed's loudness target, LUFS, and where the finished cut must land (#4829).
+ * Operator: back to the loudest the trailer ever was, before the cuts of #4747 and #4789.
+ * The cut is the bed, gained linearly and AAC-encoded; it measured 0.2 LU above the bed
+ * (-14.7 -> -14.5 in #4747), so a bed at -14.0 puts the cut at -13.8.
  */
-const BED_LUFS = -24.7;
-const CUT_LUFS = -24.5;
+const BED_LUFS = -14.0;
+const CUT_LUFS = -13.8;
 /** Peak ceiling of the bed, dBTP: the cut's AAC encode adds ~0.1 over it, and the cut must stay under -1 (#4747). */
 const BED_TP = -1.5;
 /** The action shots in cut order (#3982). */
