@@ -1298,8 +1298,21 @@ export function deckPavingColours(
   map: MapLook,
   top: number,
 ): Record<StonePavingLook, PavingLookColours> {
-  return gradeEach(pavingColours(top, tonesOf(map.biome, map.ascentAct)));
+  const { cobbles, flagstones, dirt } = pavingColours(top, tonesOf(map.biome, map.ascentAct));
+  // A deck's top is lighter than the ground, so its bed and rim sit deeper
+  // under the stones, or a paved floor reads as a film on the deck.
+  const laid = { bed: shade(top, DECK_PAVING_BED), rim: shade(top, DECK_PAVING_RIM) };
+  return gradeEach({
+    cobbles: { ...cobbles, ...laid },
+    flagstones: { ...flagstones, ...laid },
+    dirt,
+  });
 }
+
+/** How much darker than a deck's top the bed between paving's stones on it is (#4827). */
+const DECK_PAVING_BED = 0.5;
+/** How much darker than a deck's top the rim round paving on it is (#4827). */
+const DECK_PAVING_RIM = 0.6;
 
 /**
  * The colours of each kind of land outside a map (#3066), from the study, in

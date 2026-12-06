@@ -675,6 +675,8 @@ const BEACON_BOLT_GLOW = 0x79c0ff;
 const BEACON_BOLT_CORE = 0xf0f6ff;
 /** A heal's motes start this far out from the feet, in radii (#4662). */
 const HEAL_MOTE_SPREAD = 0.6;
+/** How much of a deck's stone colour washes over the paving tile on a deck (#4827): the rest is grain. */
+const PAVING_TINT = 0.75;
 /** A hex's shards fall in on the torso, this far up the figure (#4662). */
 const HEX_SHARD_HEIGHT = 0.55;
 /** A hex's shards start this far past the body's edge, px (#4662). */
@@ -7650,6 +7652,39 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   /**
+   * `tile` as a pattern, washed over with `colour` (#4827): its grain kept
+   * faint, its tone that colour's.
+   */
+  private tintedPattern(
+    context: CanvasRenderingContext2D,
+    tile: SurfaceTile,
+    colour: number,
+  ): CanvasPattern {
+    const source = this.textures.get(tile.key).getSourceImage();
+    if (!(source instanceof HTMLCanvasElement)) {
+      throw new Error(`ground: could not tint ${tile.key}`);
+    }
+    const tinted = document.createElement("canvas");
+    tinted.width = source.width;
+    tinted.height = source.height;
+    const paint = tinted.getContext("2d");
+    if (paint === null) {
+      throw new Error(`ground: could not tint ${tile.key}`);
+    }
+    paint.drawImage(source, 0, 0);
+    paint.globalAlpha = PAVING_TINT;
+    paint.fillStyle = `#${colour.toString(16).padStart(6, "0")}`;
+    paint.fillRect(0, 0, tinted.width, tinted.height);
+    const pattern = context.createPattern(tinted, "repeat");
+    if (pattern === null) {
+      throw new Error(`ground: could not pattern ${tile.key}`);
+    }
+    const k = tile.scale / TILE;
+    pattern.setTransform(new DOMMatrix([k, 0, 0, k, 0, 0]));
+    return pattern;
+  }
+
+  /**
    * A quad of the map's baked ground (#4309) over the world box at (x, y).
    * A layered map without one is a bug: its ground was never loaded.
    */
@@ -8250,9 +8285,12 @@ export class ArenaScene extends Phaser.Scene {
         throw new Error("paving: a paving lost its drawing");
       }
       const { scale } = size;
-      // On a deck its stones are the deck's stone (#4827): the ground's, dimmed, read as a pit there.
-      const stoneTile =
-        paving.layer > structure.ground ? this.surface().decks.stone : this.surface().paving;
+      // On a deck its stones are the paving's grain in the deck's tones (#4827): the ground's
+      // tile read as a pit there, and the deck's own tile ran its seams through every stone.
+      const deckStone =
+        paving.layer > structure.ground
+          ? pavingColoursOf(structure, paving)[paving.look].stone
+          : undefined;
       const x = drawing.bounds.x;
       const y = drawing.bounds.y - elevationOf(paving.layer, structure.ground);
       const depth = renderOrder({ kind: "paving", layer: paving.layer });
@@ -8275,7 +8313,12 @@ export class ArenaScene extends Phaser.Scene {
         if (texture === null) {
           throw new Error("paving: could not create a paving's texture");
         }
-        paint(texture.context, this.tilePattern(texture.context, stoneTile));
+        paint(
+          texture.context,
+          deckStone === undefined
+            ? this.tilePattern(texture.context, this.surface().paving)
+            : this.tintedPattern(texture.context, this.surface().paving, deckStone),
+        );
         texture.refresh();
         return {
           image: this.add
