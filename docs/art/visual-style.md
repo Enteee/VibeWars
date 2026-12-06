@@ -572,7 +572,9 @@ See §6. Acid green, soft body, hard edge.
 
 ### Mire
 
-See §4. Earth brown, noise, bubbles.
+See §4. Earth brown, noise, bubbles. On snow (#4813): slush, grey-blue meltwater
+over dirty snow with a pale wet sheen and a little grit, no bubbles, its edge
+darker than the snow (`SLUSH` in `arena-palette.ts`).
 
 ### Torch light
 

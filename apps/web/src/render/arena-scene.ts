@@ -8069,12 +8069,12 @@ export class ArenaScene extends Phaser.Scene {
     }
     this.dropZoneGrounds();
     const grounds = zones.map((zone, index) => {
-      const material = zoneMaterialOf(zone, index);
+      const material = zoneMaterialOf(zone, index, structure.biome);
       const bake = this.zoneBakes.get(zoneMaterialKey(material));
       if (bake === undefined) {
         return undefined;
       }
-      const art = zoneArtOf(zone, index);
+      const art = zoneArtOf(zone, index, structure.biome);
       const depth = renderOrder({ kind: "zone", layer: zone.layer, part: "ground" });
       const ground = this.materialGround(material, bake, depth);
       const caustics =
@@ -8083,7 +8083,7 @@ export class ArenaScene extends Phaser.Scene {
     });
     // A bank is still and stays where its water is: placed once, on its layer.
     const shores = water.flatMap((body, index) => {
-      const material = shoreMaterialOf(body, index);
+      const material = shoreMaterialOf(body, index, structure.biome);
       const bake =
         material === undefined ? undefined : this.zoneBakes.get(zoneMaterialKey(material));
       if (material === undefined || bake === undefined) {
@@ -8262,7 +8262,7 @@ export class ArenaScene extends Phaser.Scene {
       .filter((paving) => paving.look === "lava")
       .map((paving, index) =>
         this.paintGround(
-          groundArtOf("lava", paving.area, index),
+          groundArtOf("lava", paving.area, index, structure.biome),
           elevationOf(paving.layer, structure.ground),
           renderOrder({ kind: "paving", layer: paving.layer }),
         ),
