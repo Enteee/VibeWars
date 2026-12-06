@@ -2101,6 +2101,55 @@ describe("Training Hall playthrough (#4693)", () => {
   });
 });
 
+describe("Training Field playthrough (#4692)", () => {
+  const field = mapsIn("training").find((map) => map.id === "training-field");
+  if (field === undefined) throw new Error("no training-field");
+  const walled = (point: Vec2): boolean => field.walls.some((wall) => pointInShape(point, wall));
+
+  it("walls all four edges: the field no longer ends in the void", () => {
+    for (let x = 5; x < field.width; x += 10) {
+      expect(walled({ x, y: 5 }), `north ${String(x)}`).toBe(true);
+      expect(walled({ x, y: field.height - 5 }), `south ${String(x)}`).toBe(true);
+    }
+    for (let y = 5; y < field.height; y += 10) {
+      expect(walled({ x: 5, y }), `west ${String(y)}`).toBe(true);
+      expect(walled({ x: field.width - 5, y }), `east ${String(y)}`).toBe(true);
+    }
+  });
+
+  it("lights it outdoors under a sun, on outdoor ground: it was unlit, on a hall's floor", () => {
+    expect(field.biome).toBe("wilds");
+    const lighting = field.lighting;
+    if (lighting === undefined) throw new Error("the field is unlit");
+    expect(lighting.sun?.intensity).toBeGreaterThan(0);
+    expect(lighting.indoor).toEqual([]);
+  });
+
+  it("keeps every spawn, dummy and patrol waypoint a body clear of the walls", () => {
+    const points = [
+      ...field.spawnPoints.map(({ position }) => position),
+      ...TRAINING_SCENARIOS.filter(({ mapId }) => mapId === field.id).flatMap(({ dummies }) =>
+        dummies.flatMap((dummy) => [
+          dummy.position,
+          ...(dummy.behaviour.kind === "patrol" ? dummy.behaviour.waypoints : []),
+        ]),
+      ),
+    ];
+    expect(points.length).toBeGreaterThan(5);
+    for (const point of points) {
+      for (const wall of field.walls) {
+        const corners = shapeVertices(wall);
+        const apart = Math.min(
+          ...corners.map((a, i) =>
+            distancePointToSegment(point, { a, b: corners[(i + 1) % corners.length] ?? a }),
+          ),
+        );
+        expect(apart, JSON.stringify(point)).toBeGreaterThanOrEqual(RADIUS);
+      }
+    }
+  });
+});
+
 describe("The Hollow Deep playthrough (#4686)", () => {
   const deep = loadMap("hollow-deep");
   /** `point` turned half a turn about the map's middle, its symmetry. */
