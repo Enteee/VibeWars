@@ -214,9 +214,9 @@ describe("bakeCoverMask (#4309)", () => {
     expect(pick.some((v) => v === 255)).toBe(true);
   });
 
-  it("leaves a wilds, desert or snow map's floor bare only in gaps, never a wide dark blob (#4806, #4859)", () => {
+  it("leaves a wilds or desert map's floor bare only in gaps, never a wide dark blob (#4806)", () => {
     const floors = Object.values(MAPS).filter(
-      (map) => map.biome === "wilds" || map.biome === "desert" || map.biome === "snow",
+      (map) => map.biome === "wilds" || map.biome === "desert",
     );
     expect(floors.length).toBeGreaterThan(0);
     const blobs = floors
@@ -228,5 +228,17 @@ describe("bakeCoverMask (#4309)", () => {
       }))
       .filter(({ widest }) => widest > 160);
     expect(blobs).toEqual([]);
+  });
+
+  it("covers a snow map's floor whole: its river ice read as a smudge in any gap (#4859)", () => {
+    const snow = Object.values(MAPS).filter((map) => map.biome === "snow");
+    expect(snow.length).toBeGreaterThan(0);
+    for (const map of snow) {
+      const mask = bakeCoverMask(map.biome, mapVariant(map.id).seed, map.width, map.height);
+      expect(
+        mask.data.filter((_, i) => i % 4 === 0).every((v) => v === 255),
+        map.id,
+      ).toBe(true);
+    }
   });
 });

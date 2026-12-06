@@ -708,8 +708,10 @@ export const NATURAL: Record<NaturalKind, NaturalShape> = {
  * Which two natural covers a biome's floor wears, and how much of the
  * ground each takes. `fine` is the share of a fine field in where the
  * cover thins, and `fade` the width of its edge: wilds and desert open
- * in small soft gaps, not one dark blob hundreds of units across (#4806),
- * and so does snow, whose bare floor is grey river ice (#4859).
+ * in small soft gaps, not one dark blob hundreds of units across (#4806).
+ * Snow lies whole (an amount past 2.07 leaves no floor): its floor, river
+ * ice, is a tenth of the snow's luminance and read as a smudge in any gap
+ * (#4859).
  */
 export const COVER: Record<
   Biome,
@@ -726,7 +728,7 @@ export const COVER: Record<
   wilds: { a: "grass", b: "dirt", amount: 0.9, fine: 0.75, fade: 0.2 },
   desert: { a: "sand", b: "gravel", amount: 0.95, fine: 0.75, fade: 0.2 },
   volcanic: { a: "ash", b: "gravel", amount: 0.75, fine: 0, fade: 0.1 },
-  snow: { a: "snow", b: "frost", amount: 0.85, fine: 0.75, fade: 0.2 },
+  snow: { a: "snow", b: "frost", amount: 2.1, fine: 0, fade: 0.1 },
   marsh: { a: "mud", b: "grass", amount: 0.85, fine: 0, fade: 0.1 },
   jungle: { a: "leaves", b: "grass", amount: 0.85, fine: 0, fade: 0.1 },
   coast: { a: "sand", b: "grass", amount: 0.8, fine: 0, fade: 0.1 },
