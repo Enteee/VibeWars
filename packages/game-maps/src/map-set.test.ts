@@ -2550,6 +2550,8 @@ describe("Cinder Sanctum playthrough (#4682)", () => {
 describe("Training Heights playthrough (#4694)", () => {
   const heights = mapDataSchema.parse(heightsData);
 
+  itWalks(heights);
+
   // The ground ran to the map's rectangle and stopped at black: a third of
   // the player's first screen was void. Now a cliff drops away past it.
   it("drops to a cliff past every edge: the ground ended in the void", () => {
