@@ -71,7 +71,7 @@ describe("Brazen Causeway playthrough 2 (#4878)", () => {
   it("keeps its reed pools inside the outline, not over the rock past it", () => {
     const map = loadMap("brazen-causeway");
     const rim = outlineOf(map);
-    for (const water of map.water) {
+    for (const water of map.water ?? []) {
       for (const corner of shapeVertices(water.area)) {
         expect(
           outside(corner, rim),
@@ -86,7 +86,7 @@ describe("Jungle Ruins playthrough 2 (#4878)", () => {
   it("ends both rivers at the outline, not over the boulders past it", () => {
     const map = loadMap("jungle-ruins");
     const rim = outlineOf(map);
-    for (const water of map.water) {
+    for (const water of map.water ?? []) {
       for (const corner of shapeVertices(water.area)) {
         expect(
           outside(corner, rim),
