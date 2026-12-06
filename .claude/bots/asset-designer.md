@@ -1,5 +1,5 @@
 ---
-model: claude-sonnet-5-5
+model: claude-fable-5-1
 ---
 
 # Role: asset-designer
