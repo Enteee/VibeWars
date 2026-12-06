@@ -474,7 +474,8 @@ function assemble(plan, width, height, name, bed) {
 /**
  * The music under the whole cut (#4699), a wav in a temporary directory:
  * `last-stand` from its second bar, each level's part cut from that
- * level's take and crossfaded into the next over a beat (equal power),
+ * level's take and crossfaded into the next over a beat, or over the
+ * two bars `FADE_BARS` gives the switch into "Build your character" (equal power, #4790),
  * then normalised once over the whole, so level 0 stays quieter than 3,
  * and faded out over the end card's last 2 s.
  *
@@ -494,7 +495,10 @@ function songBed(plan) {
     checkTake(`level ${String(part.level)}`, seconds(file), part, bar);
   }
   console.log(
-    `music: bar ${bar.toFixed(3)} s, level ${switches.map((s) => `${String(s.level)} at ${s.atS.toFixed(1)} s`).join(", ")}`,
+    `music: bar ${bar.toFixed(3)} s, level ${switches.map((s) => `${String(s.level)} at ${s.atS.toFixed(1)} s`).join(", ")}; fades ${parts
+      .slice(1)
+      .map((part) => `${part.fade.toFixed(2)} s`)
+      .join(", ")}`,
   );
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "promo-song-"));
   const mixed = path.join(dir, "mixed.wav");
@@ -505,7 +509,7 @@ function songBed(plan) {
   let last = "p0";
   for (let i = 1; i < parts.length; i += 1) {
     graph.push(
-      `[${last}][p${String(i)}]acrossfade=d=${String(beat)}:c1=qsin:c2=qsin[x${String(i)}]`,
+      `[${last}][p${String(i)}]acrossfade=d=${String(parts[i]?.fade ?? beat)}:c1=qsin:c2=qsin[x${String(i)}]`,
     );
     last = `x${String(i)}`;
   }
