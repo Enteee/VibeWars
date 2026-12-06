@@ -1,4 +1,4 @@
-import type { AscentAct } from "@vibewars/game-maps/schema";
+import type { AscentAct, Biome } from "@vibewars/game-maps/schema";
 
 import { FOG_COLOUR, FOG_CROWN, type FogTint } from "./atmosphere.js";
 
@@ -17,7 +17,20 @@ const ACT_FOG: Record<AscentAct, FogTint> = {
   heavenly: { body: 0xf3e2b0, crown: 0xfff4d6 },
 };
 
-/** The fog tint of a map of `act`; a map off the Ascent keeps the plain cool grey. */
-export function fogTintOf(act: AscentAct | null): FogTint {
-  return act === null ? { body: FOG_COLOUR, crown: FOG_CROWN } : ACT_FOG[act];
+/**
+ * A biome whose ground is paler than the plain cool grey (#4859): there the
+ * grey laid over it reads as a dark smudge, so its fog is near-white mist.
+ */
+const BIOME_FOG: Partial<Record<Biome, FogTint>> = {
+  /** Cold mist over the snow, a breath of blue in it. */
+  snow: { body: 0xeef3f8, crown: 0xffffff },
+};
+
+/**
+ * The fog tint of a map of `act` in `biome`: the act's when it has one, else
+ * the biome's, else the plain cool grey.
+ */
+export function fogTintOf(act: AscentAct | null, biome: Biome): FogTint {
+  if (act !== null) return ACT_FOG[act];
+  return BIOME_FOG[biome] ?? { body: FOG_COLOUR, crown: FOG_CROWN };
 }

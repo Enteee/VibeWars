@@ -142,3 +142,23 @@ describe("a wilds or desert map's bare floor (#4806)", () => {
     expect(meanLuminance(top)).toBeGreaterThanOrEqual(meanLuminance(floor));
   });
 });
+
+describe("a snow map's cover (#4859)", () => {
+  // Its second cover patched the snow with umber dirt, blobs a few hundred
+  // units across that read as smudges; now it is paler, cooler snow.
+  it("patches the snow with something no darker and cool, never earth", () => {
+    const ground = bakeGround({
+      mapId: "snow-test",
+      biome: "snow",
+      ascentAct: null,
+      width: 256,
+      height: 256,
+      zones: [],
+    });
+    expect(meanLuminance(ground.coverB.pixels)).toBeGreaterThanOrEqual(
+      meanLuminance(ground.coverA.pixels),
+    );
+    const [r, , b] = meanColour(ground.coverB.pixels);
+    expect(b).toBeGreaterThan(r);
+  });
+});
