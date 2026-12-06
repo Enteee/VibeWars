@@ -89,6 +89,7 @@ let
       claude-llc reboot --abort  cancel a reboot the manager scheduled
       claude-llc hire <role> [reason] [--over-cap]  hire by hand: no cooldowns, --over-cap passes maxAgents
       claude-llc fire <employee> [reason]           fire by hand: no cooldowns
+      claude-llc clean [--apply]  what .bots holds that can go (dry run), or delete it (#4884)
       claude-llc lock         pin the checkout's HEAD as the commit the company runs (company.lock, #897)
       claude-llc --help
 
@@ -302,6 +303,11 @@ let
             # Signs in what doctor shows missing (#961); interactive.
             shift
             exec ${node} ${llcScripts}/auth.mjs "$@"
+            ;;
+          clean)
+            # A dry run unless --apply; the supervisor runs --apply every 6 h (#4884).
+            shift
+            exec ${node} ${llcScripts}/clean.mjs "$@"
             ;;
           doctor)
             # Read-only: what each company credential resolves to (#864).
