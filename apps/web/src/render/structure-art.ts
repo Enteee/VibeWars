@@ -143,8 +143,6 @@ export function transitionPalette(
   };
 }
 
-/** How far apart a platform's planks are, in world units. */
-const DECK_PLANK = 48;
 /** How far apart flagstones and paving are, in world units. */
 const PAVING = 20;
 /** A crenellation's merlon and gap, along the edge. */
@@ -265,16 +263,6 @@ function longAxis(shape: RenderableShape): "x" | "y" {
   const xs = shape.points.map(({ x }) => x);
   const ys = shape.points.map(({ y }) => y);
   return Math.max(...xs) - Math.min(...xs) >= Math.max(...ys) - Math.min(...ys) ? "x" : "y";
-}
-
-/** Lines across `shape`'s long axis, every `every`: planks, paving, a log's rings. */
-function acrossLong(shape: RenderableShape, every: number): readonly Segment[] {
-  return plankLines(shape, every, longAxis(shape));
-}
-
-/** Lines along `shape`'s long axis, every `every`: a log's grain, a terrace's furrows. */
-function alongLong(shape: RenderableShape, every: number): readonly Segment[] {
-  return plankLines(shape, every, longAxis(shape) === "x" ? "y" : "x");
 }
 
 /** A low wall on each open edge, in the top's frame: its face, then its lit top. */
@@ -909,41 +897,34 @@ export function pavingColoursOf(
 
 export const DECK_ART: Record<DeckLook, DeckArt> = {
   /**
-   * A raised block of built stone (#3484): planked north to south, a lit
-   * trim round its open edges, coursed masonry down its face, and no
+   * A raised block of built stone (#3484): its baked masonry on top
+   * (#4713), a lit trim round its open edges, coursed masonry down its face, and no
    * crenellations, which are a tower's.
    */
   platform: {
     side: (painter, deck) => {
       courses(painter, deck, true);
     },
-    top: (painter, { footprint, open, line, palette }) => {
-      painter.lineStyle(line, palette.plank, 1);
-      strokeSegments(painter, plankLines(footprint, DECK_PLANK));
+    top: (painter, { open, line, palette }) => {
       painter.lineStyle(line * 2, palette.wallLit, 1);
       strokeSegments(painter, open);
     },
   },
-  /** Flagstones on top, crenellations round it, coursed masonry all the way down. */
+  /** Its baked masonry on top (#4713), crenellations round it, coursed masonry all the way down. */
   tower: {
     side: (painter, deck) => {
       courses(painter, deck, true);
     },
     top: (painter, deck) => {
-      painter.lineStyle(deck.line, deck.palette.plank, 1);
-      strokeSegments(painter, plankLines(deck.footprint, PAVING));
-      strokeSegments(painter, plankLines(deck.footprint, PAVING, "y"));
       parapet(painter, deck, true);
     },
   },
-  /** A wall's top: paving across it, crenellations along it, the wall's courses under it. */
+  /** A wall's top: its baked masonry (#4713), crenellations along it, the wall's courses under it. */
   "wall-walk": {
     side: (painter, deck) => {
       courses(painter, deck, true);
     },
     top: (painter, deck) => {
-      painter.lineStyle(deck.line, deck.palette.plank, 1);
-      strokeSegments(painter, acrossLong(deck.footprint, PAVING));
       parapet(painter, deck, true);
     },
   },
@@ -1019,15 +1000,13 @@ export const DECK_ART: Record<DeckLook, DeckArt> = {
       brokenBrink(painter, deck);
     },
   },
-  /** A stone arch: the dark way under it in its face, a walkable top. */
+  /** A stone arch: the dark way under it in its face, a walkable top of baked masonry (#4713). */
   arch: {
     side: (painter, deck) => {
       courses(painter, deck, false);
       archway(painter, deck);
     },
     top: (painter, deck) => {
-      painter.lineStyle(deck.line, deck.palette.plank, 1);
-      strokeSegments(painter, alongLong(deck.footprint, PAVING));
       painter.lineStyle(deck.line * 2, deck.palette.wallLit, 1);
       strokeSegments(painter, southFacingEdges(deck.footprint));
     },
@@ -1066,15 +1045,13 @@ export const DECK_ART: Record<DeckLook, DeckArt> = {
       strokeSegments(painter, southFacingEdges(deck.footprint));
     },
   },
-  /** A statue on a stone base one step up, a brass capture ring round it on the ground. */
+  /** A statue on a stone base one step up (its baked top, #4713), a brass capture ring round it on the ground. */
   plinth: {
     side: (painter, deck) => {
       captureRing(painter, deck);
       courses(painter, deck, true);
     },
     top: (painter, deck) => {
-      painter.lineStyle(deck.line, deck.palette.plank, 1);
-      strokeSegments(painter, plankLines(deck.footprint, PAVING));
       statue(painter, deck);
     },
   },

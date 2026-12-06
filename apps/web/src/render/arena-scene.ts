@@ -6392,16 +6392,18 @@ export class ArenaScene extends Phaser.Scene {
     if (face === undefined) {
       return;
     }
-    const { lift, clip, wall, held } = face;
+    const { lift, clip, wall, held, side } = face;
     const item: RenderItem =
-      held === undefined
-        ? { kind: "decor", layer: prop.layer, band: 0, part: "wall" }
-        : { kind: "decor", layer: held.layer - 1, band: 0, part: "column" };
+      held !== undefined
+        ? { kind: "decor", layer: held.layer - 1, band: 0, part: "column" }
+        : side !== undefined
+          ? { kind: "decor", layer: side.layer - 1, band: 0, part: "side" }
+          : { kind: "decor", layer: prop.layer, band: 0, part: "wall" };
     const commands = clipDecor(decorCommands(prop, colours, 0, true), clip);
     const base = elevationOf(wall.layer, structure.ground);
     const middle = { x: prop.at.x, y: prop.at.y - base - WALL_HEIGHT / 2 };
     const over =
-      held !== undefined
+      held !== undefined || side !== undefined
         ? undefined
         : wallPieces(shapeOutline(wall), base, base + WALL_HEIGHT, covers).find(
             ({ tunnel, box }) =>

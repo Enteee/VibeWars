@@ -397,6 +397,18 @@ describe("deck tops and stairs (#4713)", () => {
     expect(deckTile("rooftop", rect(0, 0, 40, 200))).toBe("roof-tile");
   });
 
+  it.each(["platform", "tower", "wall-walk", "arch", "plinth"] as const)(
+    "strokes no seams over the baked stone top of a %s deck (#4886)",
+    (look) => {
+      if (towerDeck === undefined) throw new Error("no tower");
+      const deck = { ...towerDeck, look };
+      const frame = frameOf(deck, openEdges(STRUCTURE, deck));
+      const painter = recorder();
+      DECK_ART[look].top(painter, frame);
+      expect(painter.calls.filter(({ colour }) => colour === frame.palette.plank)).toEqual([]);
+    },
+  );
+
   const cellar = {
     from: 0,
     to: 1,
