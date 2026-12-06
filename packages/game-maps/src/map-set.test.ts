@@ -920,6 +920,28 @@ describe("the ramps of every layered map (ADR-0051)", () => {
       expect(withRamps - without).toBeGreaterThanOrEqual(2 * map.transitions.length);
     },
   );
+
+  // Pulling a deck in from the outline once left Ashen Courtyard's barbican
+  // stairs topping out into a gap (#4815).
+  const STEP = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0] } as const;
+  it.each(layered.map((map) => [map.id, map] as const))(
+    "%s tops every stair above the ground out onto a deck",
+    (_, map) => {
+      for (const { id, area, to, uphill } of map.transitions) {
+        if (area.kind !== "rect" || to <= map.groundLayer) continue;
+        const [dx, dy] = STEP[uphill];
+        const half = (dx === 0 ? area.height : area.width) / 2 + 4;
+        const head = {
+          x: area.x + area.width / 2 + dx * half,
+          y: area.y + area.height / 2 + dy * half,
+        };
+        const decked = map.decks.some(
+          (deck) => deck.layer === to && pointInShape(head, deck.footprint),
+        );
+        expect(decked, `${id} ${String(head.x)},${String(head.y)}`).toBe(true);
+      }
+    },
+  );
 });
 
 describe("the indoor shapes of every map (#4721)", () => {

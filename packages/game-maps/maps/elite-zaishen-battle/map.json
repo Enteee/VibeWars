@@ -2389,9 +2389,9 @@
     {
       "kind": "rect",
       "x": 800,
-      "y": 150,
+      "y": 191,
       "width": 3800,
-      "height": 550,
+      "height": 509,
       "layer": 1
     },
     {
@@ -2463,7 +2463,7 @@
       "x": 800,
       "y": 1700,
       "width": 3800,
-      "height": 550,
+      "height": 509,
       "layer": 1
     },
     {
@@ -3686,8 +3686,8 @@
       "id": "shield-plaque-1",
       "kind": "shield-plaque",
       "at": {
-        "x": 2381,
-        "y": 2250
+        "x": 2382,
+        "y": 2209
       },
       "layer": 1,
       "rotation": 0,
@@ -3698,8 +3698,8 @@
       "id": "hanging-chain-1",
       "kind": "hanging-chain",
       "at": {
-        "x": 4499,
-        "y": 2250
+        "x": 4496,
+        "y": 2209
       },
       "layer": 1,
       "rotation": 0,
@@ -3735,7 +3735,7 @@
       "kind": "banner-torn",
       "at": {
         "x": 1024,
-        "y": 2250
+        "y": 2209
       },
       "layer": 1,
       "rotation": 0,
@@ -3747,7 +3747,7 @@
       "kind": "creeping-vines",
       "at": {
         "x": 3819,
-        "y": 2250
+        "y": 2209
       },
       "layer": 1,
       "rotation": 0,

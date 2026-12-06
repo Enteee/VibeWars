@@ -2913,6 +2913,36 @@ describe("a ground outline (#3066)", () => {
       /spawn 2 must be on its layer's walkable area/,
     );
   });
+
+  it("refuses a ground wall past the outline, and takes one lying on it (#4815)", () => {
+    const past = { kind: "rect", layer: 0, x: 20, y: 300, width: 100, height: 60 };
+    refuses({ walls: [...outlineTest.walls, past] }, /wall 1 must be inside the ground's outline/);
+    // Its corners on the ground, its side across the L's inner corner.
+    const across = {
+      kind: "polygon",
+      layer: 0,
+      points: [
+        { x: 900, y: 500 },
+        { x: 1300, y: 500 },
+        { x: 900, y: 700 },
+      ],
+    };
+    refuses(
+      { walls: [...outlineTest.walls, across] },
+      /wall 1 must be inside the ground's outline/,
+    );
+    // A side along the top edge, a corner on each of its ends.
+    const along = {
+      kind: "polygon",
+      layer: 0,
+      points: [
+        { x: 40, y: 60 },
+        { x: 1540, y: 40 },
+        { x: 800, y: 300 },
+      ],
+    };
+    accepts({ walls: [...outlineTest.walls, along] });
+  });
 });
 
 describe("switched decks and gate looks (#3068)", () => {
