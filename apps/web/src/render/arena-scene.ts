@@ -6969,7 +6969,7 @@ export class ArenaScene extends Phaser.Scene {
     line: number,
   ): void {
     const face = this.structureAt({ kind: "deck", deckLayer: dropOff.layer });
-    const lip = brokenLip(dropOff.from, dropOff.to);
+    const lip = brokenLip(dropOff.from, dropOff.to, dropOff.deck);
     face.save();
     face.translateCanvas(0, -elevationOf(dropOff.layer, ground));
     face.lineStyle(line * DECK_LIP_WIDTH, DROP_OFF_CRACK, 1);

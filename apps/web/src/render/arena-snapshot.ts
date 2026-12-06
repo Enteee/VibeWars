@@ -323,11 +323,15 @@ export interface MapStructure {
   readonly overhangs: readonly MapOverhang[];
   /** Its braziers, crates, trees and ferns (#4013): scenery, walked through. */
   readonly decor: readonly MapDecor[];
-  /** Stretches of a raised edge you step off onto `layer - 1`, never climb (#3069). */
+  /**
+   * Stretches of a raised edge you step off onto `layer - 1`, never climb
+   * (#3069), each with `deck`, the unit vector from its edge onto its layer.
+   */
   readonly dropOffs: readonly {
     readonly layer: number;
     readonly from: Vec2;
     readonly to: Vec2;
+    readonly deck: Vec2;
   }[];
   /** Holes in the ground, their floor on `ground - 1` (#2973). */
   readonly pits: readonly { readonly footprint: RenderableShape }[];
