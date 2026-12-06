@@ -191,3 +191,35 @@ they read at a glance; the labels steered the content well. Not our style: the f
 a bevelled navy tile, not our icon frame, and the art is soft-shaded and ~109 px, so
 at our 32 to 48 px icon size they need `reduce`/redraw. Palette can be forced
 (`palette`), and `style_image_base64` of one of our icons would match the house look.
+
+### Skill icons v2 (amendment 2b)
+
+Prompts follow `hub wiki get`: Mystic Twister (spell, cold damage to nearby foes),
+Sand Shards (flash enchantment, scythe hits spray earth damage), Avatar of Balthazar
+(elite form, holy/fire). `create_ui_asset`, 344x192, one call, 10 generations, 61 s,
+id `97f3ae05-a97a-4ce5-8981-3564f40b31bc`, three labelled `rounded_rect` pieces
+(`icon mystic twister` and so on) and a description naming each pictogram: icy cyan
+whirlwind with a figure in the eye; a scythe slash with earth shards; a fiery winged
+figure with a halo. Result: `4891-pixellab-dervish/A6/skill-icons.png` (the sheet;
+the first try, a generic spiral, sun and shards, was replaced). Comparison with our
+badge and elite frame laid on, at the bar's 48 px and 2x, and in a bar with five current
+icons: [4891-pixellab-skill-icons.png](4891-pixellab-skill-icons.png), made by
+`scripts/assets/4891-pixellab-skill-icons.mjs`.
+
+Findings: **Mystic Twister usable**, **Avatar of Balthazar usable** (the one that reads
+best: a figure, flames and a halo, clear at 48 px), **Sand Shards touch-up** (at 48 px
+it is a dark disc with a pale crescent; the earth shards vanish). The three tell
+apart at a glance by colour alone: cyan, brown, orange. They do **not fit our
+bar**: ours are flat 2-colour glyphs on a profession tile, theirs are 109 px painted
+scenes with soft shading and a metal frame, so on the bar they are 5 flat tiles and 3
+paintings; they are also dull until 2x, and the detail is lost at 48 px (the figure in
+the twister is one dark pixel blob). To fit, give a `style_image` of one of our icons,
+a `palette`, and ask for fewer features; or keep our glyph system and use Pixellab only
+for a hero or tooltip art.
+
+Cost: 10 generations a sheet of three (the panel price is flat to 256x256, so a
+344x192 panel holds 3 icons). About 1,000 icons at 3 per sheet is 334 calls and
+3,340 generations, or 1,000 calls and 10,000 generations one by one, plus roughly 1
+re-roll in 3 (not measured: 2 sheets made here, 1 replaced). A wider panel (688x384 is
+25 generations) holds about 12, which is 2.1 generations an icon; at the hour's
+call limit that is about 85 sheets an hour. Time: 60 s a sheet.
