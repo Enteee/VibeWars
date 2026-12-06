@@ -129,8 +129,11 @@ describe("roughenMap (#4369)", () => {
 });
 
 describe("fitRoughened (#4411)", () => {
-  // The Heights as authored has 204 nodes; roughened, 209 at scale 1, 196 at 0.75 and 201 at 0.42.
+  // The Heights as authored has 204 nodes; roughened, 200 at scale 1, its fewest: below 1
+  // its outline cuts behind a rim wall (#4815) and stays as authored.
   const heights = mapDataSchema.parse(heightsData);
+  // Broken Tower roughened has 590 nodes at scale 1, 583 at 0.75 and 566 at 0.42.
+  const tower = loadMap("broken-tower");
 
   it("gives what roughenMap does when scale 1 passes", () => {
     const fit = fitRoughened(heights, { maxNodes: MAX_NAV_NODES, checks: [] });
@@ -139,11 +142,11 @@ describe("fitRoughened (#4411)", () => {
   });
 
   it("backs off to a lower scale when scale 1 goes over the node cap", () => {
-    const fit = fitRoughened(heights, { maxNodes: 200, checks: [] });
+    const fit = fitRoughened(tower, { maxNodes: 585, checks: [] });
     if (!fit.fits) throw new Error(JSON.stringify(fit.failures));
     expect(fit.scale).toBe(0.75);
-    expect(navNodeCount(fit.report.map)).toBeLessThanOrEqual(200);
-  });
+    expect(navNodeCount(fit.report.map)).toBeLessThanOrEqual(585);
+  }, 60_000);
 
   it("backs off when a balance check fails, and refuses when every scale fails one", () => {
     const tries: number[] = [];
@@ -166,11 +169,11 @@ describe("fitRoughened (#4411)", () => {
   });
 
   it("refuses a map no scale brings under the cap, naming the count", () => {
-    expect(fitRoughened(heights, { maxNodes: 190, checks: [] })).toEqual({
+    expect(fitRoughened(tower, { maxNodes: 560, checks: [] })).toEqual({
       fits: false,
-      failures: [{ check: "nav nodes", measured: "201, at most 190" }],
+      failures: [{ check: "nav nodes", measured: "566, at most 560" }],
     });
-  });
+  }, 60_000);
 });
 
 describe("roughening pits (#4703)", () => {
