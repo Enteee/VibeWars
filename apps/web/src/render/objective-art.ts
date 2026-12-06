@@ -173,7 +173,9 @@ export function burstRing(
 
 /**
  * The ring round `at` between `inner` and `outer`, from `from` to `to` of
- * the way round, clockwise from the top, as quads a few degrees each.
+ * the way round, clockwise from the top, as one polygon (#4900): the
+ * outer arc forwards and the inner arc back, so no pixel of it is filled
+ * twice. A whole ring closes on itself along a slit of no width.
  */
 export function annulus(
   at: Vec2,
@@ -189,25 +191,12 @@ export function annulus(
   }
   const steps = Math.max(1, Math.ceil((to - from) * ARC_STEPS));
   const angle = (share: number): number => -Math.PI / 2 + share * 2 * Math.PI;
-  const commands: DecorCommand[] = [];
-  for (let k = 0; k < steps; k += 1) {
-    const a = angle(from + ((to - from) * k) / steps);
-    const b = angle(from + ((to - from) * (k + 1)) / steps);
-    commands.push(
-      poly(
-        [
-          { x: at.x + Math.cos(a) * inner, y: at.y + Math.sin(a) * inner },
-          { x: at.x + Math.cos(a) * outer, y: at.y + Math.sin(a) * outer },
-          { x: at.x + Math.cos(b) * outer, y: at.y + Math.sin(b) * outer },
-          { x: at.x + Math.cos(b) * inner, y: at.y + Math.sin(b) * inner },
-        ],
-        colour,
-        alpha,
-        true,
-      ),
-    );
-  }
-  return commands;
+  const arc = (radius: number): Vec2[] =>
+    Array.from({ length: steps + 1 }, (_, k) => {
+      const a = angle(from + ((to - from) * k) / steps);
+      return { x: at.x + Math.cos(a) * radius, y: at.y + Math.sin(a) * radius };
+    });
+  return [poly([...arc(outer), ...arc(inner).reverse()], colour, alpha, true)];
 }
 
 /** The points of an ellipse's edge from angle `from` to `to`, radians clockwise from east. */

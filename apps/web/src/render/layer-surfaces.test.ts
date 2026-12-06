@@ -1337,13 +1337,48 @@ describe("drop-offs (#3069)", () => {
   const lip = { layer: 1, from: { x: 100, y: 200 }, to: { x: 200, y: 200 } };
   const cliff: MapStructure = { ...BRIDGE, dropOffs: [lip] };
 
-  it("breaks the lip into notches either side of the edge, its ends on it", () => {
-    const points = brokenLip(lip.from, lip.to);
-    expect(points).toHaveLength(11);
-    expect(points[0]).toEqual(lip.from);
-    expect(points.at(-1)).toEqual(lip.to);
-    expect(points.every((point) => Math.abs(point.y - 200) <= 3)).toBe(true);
-    expect(new Set(points.map((point) => point.y)).size).toBe(3);
+  it.each([
+    ["east", { x: 100, y: 200 }, { x: 280, y: 200 }],
+    ["south", { x: 2480, y: 1100 }, { x: 2480, y: 1280 }],
+    ["slanted", { x: -40, y: 10 }, { x: 104, y: 118 }],
+  ])("chips a 180-unit %s lip into the deck, straight between (#4900)", (_, from, to) => {
+    const points = brokenLip(from, to);
+    const chips = (points.length - 2) / 4;
+    expect(Number.isInteger(chips)).toBe(true);
+    expect(Math.abs(chips - 6)).toBeLessThanOrEqual(1);
+    expect(points[0]).toEqual(from);
+    expect(points.at(-1)).toEqual(to);
+    const length = Math.hypot(to.x - from.x, to.y - from.y);
+    const along = (point: Vec2): number =>
+      ((point.x - from.x) * (to.x - from.x) + (point.y - from.y) * (to.y - from.y)) / length;
+    const into = (point: Vec2): number =>
+      ((point.y - from.y) * (to.x - from.x) - (point.x - from.x) * (to.y - from.y)) / length;
+    for (const point of points) {
+      expect(into(point)).toBeGreaterThanOrEqual(-1e-9);
+      expect(into(point)).toBeLessThanOrEqual(4 + 1e-9);
+    }
+    const edges = Array.from({ length: chips }, (_, k) => ({
+      start: along(points[4 * k + 1] ?? from),
+      end: along(points[4 * k + 4] ?? to),
+    }));
+    expect(edges[0]?.start).toBeGreaterThanOrEqual(4 - 1e-9);
+    expect(length - (edges.at(-1)?.end ?? 0)).toBeGreaterThanOrEqual(4 - 1e-9);
+    edges.forEach(({ start, end }, k) => {
+      expect(end - start).toBeGreaterThanOrEqual(6 - 1e-9);
+      expect(end - start).toBeLessThanOrEqual(10 + 1e-9);
+      const next = edges[k + 1];
+      if (next !== undefined) {
+        expect(next.start - end).toBeGreaterThanOrEqual(10 - 1e-9);
+      }
+    });
+    expect(brokenLip(from, to)).toEqual(points);
+  });
+
+  it("leaves a lip too short to chip a straight line", () => {
+    expect(brokenLip({ x: 0, y: 0 }, { x: 12, y: 0 })).toEqual([
+      { x: 0, y: 0 },
+      { x: 12, y: 0 },
+    ]);
   });
 
   it("knows the ground just past a drop-off on its layer, and nowhere else", () => {
