@@ -428,9 +428,16 @@ export function runClean(options) {
       if (id === undefined) {
         continue;
       }
+      // The scan took minutes: ask again right before each deletion.
+      if (draining(root)) {
+        break;
+      }
       if (rest.length === 0) {
-        git(repo, ["worktree", "remove", "--force", path.join(wtRoot, id)]);
-      } else {
+        const fresh = readStaffFile(root);
+        if (fresh !== null && fresh.employees[id] === undefined) {
+          git(repo, ["worktree", "remove", "--force", path.join(wtRoot, id)]);
+        }
+      } else if (betweenTurns(root, [id]).length > 0) {
         removeInside(path.join(wtRoot, id), rest.join("/"));
       }
     }
@@ -518,7 +525,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     process.stderr.write("clean: VIBEWARS_BOT_ROOT is not set; claude-llc starts this\n");
     process.exit(2);
   }
-  if (apply && parseReboot(readJsonFile(path.join(root, "reboot.json"))) !== null) {
+  if (apply && draining(root)) {
     process.stderr.write("clean: a reboot drain is in progress; not cleaning\n");
     process.exit(1);
   }
@@ -534,6 +541,19 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   } finally {
     fs.rmSync(lock, { force: true });
   }
+}
+
+/**
+ * Whether a reboot is draining or under way: nothing is deleted then.
+ *
+ * @param {string} root
+ * @returns {boolean}
+ */
+function draining(root) {
+  return (
+    parseReboot(readJsonFile(path.join(root, "reboot.json"))) !== null ||
+    fs.existsSync(path.join(root, "rebooting.json"))
+  );
 }
 
 /**
