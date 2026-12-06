@@ -1,0 +1,151 @@
+{
+  "mapId": "arena-crossroads",
+  "unitsPerPx": 4,
+  "size": {
+    "width": 1100,
+    "height": 750
+  },
+  "classes": [
+    {
+      "name": "outside",
+      "letter": "F",
+      "colour": "#101810",
+      "what": "outside the outline: forest",
+      "px": 95169
+    },
+    {
+      "name": "ground",
+      "letter": "g",
+      "colour": "#3b3f2a",
+      "what": "walkable ground, layer 1 (wilds moss/earth)",
+      "px": 522890
+    },
+    {
+      "name": "cobbles",
+      "letter": "c",
+      "colour": "#6a6a60",
+      "what": "paving: cobbled streets",
+      "px": 56233
+    },
+    {
+      "name": "flagstones",
+      "letter": "f",
+      "colour": "#8a8a80",
+      "what": "paving: flagstone square",
+      "px": 17302
+    },
+    {
+      "name": "dirt",
+      "letter": "d",
+      "colour": "#5a4630",
+      "what": "paving: dirt track",
+      "px": 9426
+    },
+    {
+      "name": "grove",
+      "letter": "G",
+      "colour": "#208040",
+      "what": "zone: grove",
+      "px": 3687
+    },
+    {
+      "name": "spring",
+      "letter": "S",
+      "colour": "#40c0c0",
+      "what": "zone: spring (round the fountain)",
+      "px": 3952
+    },
+    {
+      "name": "foul",
+      "letter": "X",
+      "colour": "#60a030",
+      "what": "zone: foul water (cellar, layer 0)",
+      "px": 0
+    },
+    {
+      "name": "pit",
+      "letter": "p",
+      "colour": "#202838",
+      "what": "pit: open hole down to the cellar (layer 0)",
+      "px": 468
+    },
+    {
+      "name": "water",
+      "letter": "w",
+      "colour": "#3060c0",
+      "what": "water: the fountain basin",
+      "px": 876
+    },
+    {
+      "name": "wall",
+      "letter": "W",
+      "colour": "#e0e0e0",
+      "what": "wall, layer 1: a building's walls or a free wall",
+      "px": 38252
+    },
+    {
+      "name": "roof",
+      "letter": "R",
+      "colour": "#c08040",
+      "what": "deck, layer 2: a rooftop",
+      "px": 61661
+    },
+    {
+      "name": "bridge",
+      "letter": "B",
+      "colour": "#a07030",
+      "what": "deck, layer 2: a bridge",
+      "px": 4290
+    },
+    {
+      "name": "gatehouse",
+      "letter": "H",
+      "colour": "#d09060",
+      "what": "deck, layer 2: the gatehouse roof",
+      "px": 4440
+    },
+    {
+      "name": "tower",
+      "letter": "T",
+      "colour": "#ffd060",
+      "what": "deck, layer 3: the belfry",
+      "px": 756
+    },
+    {
+      "name": "stairs",
+      "letter": "s",
+      "colour": "#ff40ff",
+      "what": "transition: stairs",
+      "px": 4908
+    },
+    {
+      "name": "ladder",
+      "letter": "l",
+      "colour": "#ff80ff",
+      "what": "transition: ladder",
+      "px": 330
+    },
+    {
+      "name": "gate",
+      "letter": "x",
+      "colour": "#ff8000",
+      "what": "gate: the portcullis",
+      "px": 360
+    }
+  ],
+  "marks": {
+    "light": "#ffff00",
+    "switch": "#ff0000",
+    "spawn0": "#4080ff",
+    "spawn1": "#ff4040",
+    "decor": "#909090",
+    "plume": "#c0c0c0",
+    "counts": {
+      "light": 9,
+      "switch": 1,
+      "spawn": 16,
+      "decor": 82,
+      "plume": 2
+    }
+  }
+}
