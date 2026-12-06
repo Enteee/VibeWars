@@ -8,9 +8,10 @@
  * to `/<server>`; an unknown server, or one the role may not use, is 403.
  * It forwards only to that server's configured URL, never follows a
  * redirect, drops every credential the jail sends, and streams the answer
- * without buffering. A request budget per role per rolling hour is the only
- * cap on spend (429 over it). One line per request goes to the audit log:
- * never a header, a body or the key.
+ * without buffering. A budget of `tools/call` requests per role per rolling
+ * hour is the only cap on spend (429 over it); the handshake and the
+ * listings cost no credits and are not counted. One line per request goes
+ * to the audit log: never a header, a body or the key.
  *
  *     node mcp-proxy.mjs <bot root> <employee> <credentials>
  *
@@ -58,9 +59,9 @@ const DROPPED = new Set([
 ]);
 
 /**
- * Whether one more request fits in the hour's budget.
+ * Whether one more tool call fits in the hour's budget.
  *
- * @param {readonly number[]} admitted epoch ms of the requests admitted so far
+ * @param {readonly number[]} admitted epoch ms of the tool calls admitted so far
  * @param {number} now
  * @param {number} perHour
  * @returns {{ admit: boolean, admitted: number[] }}
@@ -142,7 +143,7 @@ export function describeBody(body) {
  * @property {() => string[] | null} setUp `company.json`'s set-up servers, read anew per request
  * @property {(employee: string) => boolean} hired whether `staff.json` has the employee, read anew
  * @property {(server: string) => string | null} readKey a server's key, read anew per request
- * @property {() => Record<string, number[]>} loadBudget requests admitted per role
+ * @property {() => Record<string, number[]>} loadBudget tool calls admitted per role
  * @property {(budget: Record<string, number[]>) => void} saveBudget
  * @property {() => number} now epoch ms
  * @property {(url: URL, options: https.RequestOptions) => http.ClientRequest} upstream
@@ -219,15 +220,6 @@ export function createMcpProxy(options) {
       refuse(503, `${server} is not set up: no key`);
       return;
     }
-    const budget = loadBudget();
-    const admission = admitRequest(budget[role] ?? [], now(), spec.requestsPerHour);
-    budget[role] = admission.admitted;
-    saveBudget(budget);
-    if (!admission.admit) {
-      refuse(429, `${server} paused: over ${String(spec.requestsPerHour)} requests this hour`);
-      return;
-    }
-
     /** @type {Buffer[]} */
     const chunks = [];
     let size = 0;
@@ -259,6 +251,21 @@ export function createMcpProxy(options) {
       if (req.method === "POST" && !what.single) {
         finish(400, "only one JSON-RPC object per request: one request, one budget unit");
         return;
+      }
+      // Only a tool call spends the server's credits, so only a tool call
+      // spends the budget: Claude's handshake on every start is free.
+      if (what.method === "tools/call") {
+        const budget = loadBudget();
+        const admission = admitRequest(budget[role] ?? [], now(), spec.toolCallsPerHour);
+        budget[role] = admission.admitted;
+        saveBudget(budget);
+        if (!admission.admit) {
+          finish(
+            429,
+            `${server} paused: over ${String(spec.toolCallsPerHour)} tool calls this hour`,
+          );
+          return;
+        }
       }
       const url = new URL(spec.url);
       const out = upstream(url, {

@@ -1026,7 +1026,9 @@ let
         # A role's MCP servers (#4865, ADR-0066): the servers the registry
         # gives this role and company.json says have a key. Their key stays on
         # the host in a proxy; the jail gets its socket and a stdio bridge to
-        # it, so mcp.json holds no secret, no header and no port.
+        # it, so mcp.json holds no secret, no header and no port. agent-turn,
+        # the host-side parent of this script, computes the same list itself
+        # from the registry: nothing the jail holds tells it what to allow.
         mcpBind=()
         mcpFlag=()
         mcpServers="$(${node} ${botScripts}/mcp-servers.mjs "$role" "$VIBEWARS_BOT_ROOT/company.json" 2>/dev/null || true)"
@@ -1044,7 +1046,7 @@ let
             --arg servers "$mcpServers" \
             '{mcpServers: ($servers | split(",") | map({key: ., value: {type: "stdio", command: $node, args: [$bridge, "/run/mcp-proxy/mcp.sock", .]}}) | from_entries)}' \
             > "$boxDir/config/mcp.json"
-          mcpBind=(--bind "$mcpDir" /run/mcp-proxy --setenv VIBEWARS_MCP_SERVERS "$mcpServers")
+          mcpBind=(--bind "$mcpDir" /run/mcp-proxy)
           mcpFlag=(--mcp-config "$HOME/.claude/mcp.json")
         fi
 
