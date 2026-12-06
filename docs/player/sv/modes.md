@@ -339,10 +339,11 @@ dina karaktärer, lagmedlemmar märkta med sitt lag, din aktiva markerad:
 klicka på en för att spela den.
 **Lämna** på ditt lag
 tar dig från det utan att lämna lobbyn.
-En köad grupp ([Hitta match](getting-started.md#var-värd-för-eller-gå-med-i-en-match)
-i Lagarena, Heroes' Ascent eller GvG) får en laglobby med bara sin egen
+En grupp i Lagarena, Heroes' Ascent eller GvG ([Var värd för eller gå med
+i en match](getting-started.md#var-värd-för-eller-gå-med-i-en-match)) får en laglobby med bara sin egen
 sida, lika stor som lägets lag (Lagarenas valda storlek, 8 för de andra)
-oavsett hur många som är i gruppen; bottar spelar platserna som ingen tar.
+oavsett hur många som är i gruppen, i samma stund som dess värd öppnar läget;
+bottar spelar platserna som ingen tar, och gruppen köas när omröstningen är klar.
 Medan den står i kö får du bläddra bland de andra lägena: gruppen behåller
 sitt läge och sin storlek tills den lämnar kön. I Lagarena och GvG spelar
 en grupp som har väntat 30 s uppvärmningar mot bottar, fortfarande i kön,

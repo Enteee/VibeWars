@@ -840,7 +840,6 @@ export default {
   "lobby.findMatch": "Trouver un match",
   "lobby.host": "(hôte)",
   "lobby.hostHandedOver": "{name} est parti. {successor} est maintenant l'hôte.",
-  "lobby.hostStartsMatchmaking": "L'hôte lance la recherche",
   "lobby.joinTeam": "Entrer",
   "lobby.joinTeamLabel": "Rejoindre l'équipe {team}",
   "lobby.leaveTeam": "Quitter",
@@ -1722,9 +1721,6 @@ export default {
   "tutorial.front.end": "Tu connais les bases maintenant. À tout à l'heure là-bas !",
   "tutorial.front.menu": "Retour au menu",
   "tutorial.menu.arena.farewell": "Tu es dans la file. Bonne chance.",
-  "tutorial.menu.arena.find":
-    "Appuie sur Trouver un match pour t'inscrire. Ton groupe est un camp : un coéquipier qui rejoint par ton lien d'invitation prend une place, et des bots jouent le reste.",
-  "tutorial.menu.arena.findDone": "Trouver un match",
   "tutorial.menu.arena.open":
     "Ouvre l'Arène d'équipe, et emmène au combat l'équipe que tu viens de bâtir.",
   "tutorial.menu.arena.openDone": "Ouvre l'Arène d'équipe",

@@ -345,11 +345,12 @@ holdstørrelsen, tager ikke flere ind. En 1v1 viser alle dine figurer,
 holdmedlemmer mærket med deres hold, din aktive markeret: klik på en for at
 spille den. **Forlad** på dit hold tager dig af det
 uden at forlade lobbyen.
-En gruppe i kø ([Find kamp](getting-started.md#vær-vært-for-eller-deltag-i-en-kamp)
-i Holdarena, Heltenes opstigning eller GvG) får en Holdlobby kun med sin
-egen side, lige så stor som spiltilstandens hold (Holdarenas valgte
-størrelse, 8 for de andre), uanset hvor mange der er i gruppen; bots
-spiller de pladser, ingen tager.
+En gruppe på Holdarena, Heltenes opstigning eller GvG ([Vær vært for
+eller deltag i en kamp](getting-started.md#vær-vært-for-eller-deltag-i-en-kamp))
+får en Holdlobby kun med sin egen side, lige så stor som spiltilstandens
+hold (Holdarenas valgte størrelse, 8 for de andre), uanset hvor mange der
+er i gruppen, i det øjeblik dens vært åbner spiltilstanden; bots spiller
+de pladser, ingen tager, og gruppen stilles i kø, når den er færdig.
 Mens den står i kø, kan du kigge på de andre spiltilstande: gruppen
 beholder sin spiltilstand og størrelse, indtil den forlader køen. I
 Holdarena og GvG spiller en gruppe, der har ventet 30 s, opvarmninger mod

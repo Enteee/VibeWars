@@ -9,7 +9,7 @@ import { t, type MessageKey } from "../i18n/index.js";
 import { keySignet } from "../identity/key-signet.js";
 import { LOBBY_FRAGMENT_KEY } from "../net/fragment.js";
 import { arenaMap } from "../net/maps.js";
-import { button, findMatchButton, h, readyButton, toast, type ShareLine } from "./kit.js";
+import { button, h, readyButton, toast, type ShareLine } from "./kit.js";
 import {
   SIGNET_ROW_PX,
   playerLabelElement,
@@ -30,16 +30,6 @@ export interface LobbyScreenCallbacks {
   readonly onStart: () => void;
   /** A member on no team, while the match runs (#480): watch it, late. */
   readonly onWatch: () => void;
-}
-
-/**
- * A team mode's matchmaking (#1766, ADR-0042): the party is one side,
- * and its host queues it for another instead of starting.
- */
-export interface LobbyMatchmaking {
-  /** How long the party has looked for a team; `null` while it is not queued. */
-  readonly queuedMs: number | null;
-  readonly onFindMatch: () => void;
 }
 
 /** The teams a player can pick. Two for now; the map decides capacity. */
@@ -191,7 +181,6 @@ export function mapLabel(map: LobbyMap): string {
 /** The lobby's part of a mode screen (#1526): the bar's buttons, and what goes under them. */
 export interface LobbyPanel {
   readonly actions: readonly HTMLElement[];
-  readonly queueAction: HTMLElement | undefined;
   readonly body: HTMLElement;
 }
 
@@ -199,14 +188,16 @@ export interface LobbyPanel {
  * The lobby on a mode screen (#1526, ADR-0041): Ready and Start for the
  * bar, and below, a Hosted Game's map above both team rosters (#3926),
  * with each player's character and ready state, and who Start is
- * waiting for. The code is the title bar's.
+ * waiting for. The code is the title bar's. A team mode's (`matchmaking`,
+ * #1766) is one side, the party, with no Ready, Start or Find a match:
+ * it queues by itself once its build is picked (#4812).
  */
 export function lobbyPanel(
   snapshot: LobbySnapshot,
   callbacks: LobbyScreenCallbacks,
   notice: string | undefined,
   availableMaps: readonly LobbyMap[] = [],
-  matchmaking?: LobbyMatchmaking,
+  matchmaking = false,
 ): LobbyPanel {
   const panel = h("div", "lobby-panel");
   const controls = lobbyControls(snapshot);
@@ -254,15 +245,11 @@ export function lobbyPanel(
   // can watch it (#480).
   const actions: HTMLElement[] = controls.canWatch
     ? [button(t("lobby.watch"), "primary lobby-watch", callbacks.onWatch)]
-    : matchmaking === undefined
-      ? [readyToggle]
-      : [];
-  let queueAction: HTMLElement | undefined;
-  if (matchmaking !== undefined) {
-    if (snapshot.isHost) {
-      queueAction = matchmakingButtons(matchmaking, controls).queueAction;
-    }
-  } else if (snapshot.isHost) {
+    : matchmaking
+      ? []
+      : [readyToggle];
+  // A team mode's party queues by itself once its build is picked (#4812).
+  if (!matchmaking && snapshot.isHost) {
     const start = button(t("lobby.startMatch"), ready ? "primary" : "", callbacks.onStart);
     start.disabled = controls.startDisabled;
     actions.push(start);
@@ -276,20 +263,16 @@ export function lobbyPanel(
     panel.appendChild(h("div", "screen-problem", notice));
   }
 
-  if (matchmaking !== undefined && !snapshot.isHost && matchmaking.queuedMs === null) {
-    // A guest's word on a team-mode screen: matchmaking is the host's.
-    panel.appendChild(h("div", "screen-info lobby-waiting", t("lobby.hostStartsMatchmaking")));
-  }
   // Everyone sees it, not only the host: a guest who is the one being
   // waited for should know. Nobody waits on Ready for matchmaking.
-  const waiting = matchmaking === undefined ? waitingFor(snapshot) : undefined;
+  const waiting = matchmaking ? undefined : waitingFor(snapshot);
   if (waiting !== undefined) {
     panel.appendChild(waitingLine(waiting));
   }
 
   const teams = h("div", "lobby-teams");
   // A team mode's lobby is one side, the party; its empty seats are bots.
-  for (const team of matchmaking === undefined ? SELECTABLE_TEAMS : ([0] as const)) {
+  for (const team of matchmaking ? ([0] as const) : SELECTABLE_TEAMS) {
     teams.appendChild(teamColumn(team, snapshot, controls, callbacks));
   }
   panel.appendChild(teams);
@@ -304,24 +287,7 @@ export function lobbyPanel(
     panel.appendChild(h("div", "screen-info lobby-running", controls.running));
   }
 
-  return { actions, queueAction, body: panel };
-}
-
-/**
- * The host's matchmaking buttons (#1766): Find a match, and none once
- * queued (#2980), when the spinner's flyout holds the way out and Start
- * warmup now (#3899).
- */
-export function matchmakingButtons(
-  matchmaking: LobbyMatchmaking,
-  controls: LobbyControls,
-): { readonly queueAction: HTMLElement | undefined } {
-  if (matchmaking.queuedMs !== null) {
-    return { queueAction: undefined };
-  }
-  const find = findMatchButton(matchmaking.onFindMatch);
-  find.disabled = controls.mapDisabled;
-  return { queueAction: find };
+  return { actions, body: panel };
 }
 
 /**

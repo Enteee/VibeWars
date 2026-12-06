@@ -343,11 +343,11 @@ oyuncusu olan bir taraf kimseyi daha almaz. 1v1, tüm karakterlerini,
 takım üyelerini takımlarıyla etiketlenmiş, etkin olanını işaretli olarak
 listeler: oynamak için birine tıkla. Takımındaki
 **Ayrıl** seni lobiden çıkarmadan takımdan çıkarır.
-Sıradaki bir grup (Takım Arenası, Kahramanların Yükselişi ya da GvG'de
-[Maç bul](getting-started.md#maç-kur-ya-da-katıl)), grupta kaç kişi
-olursa olsun, yalnızca kendi tarafının, modun takımı kadar büyük (Takım
-Arenası'nda seçilen boyut, diğerlerinde 8) bir Takım Lobisi alır;
-kimsenin almadığı yerleri botlar oynar. Sıradayken diğer modlara göz
+Takım Arenası, Kahramanların Yükselişi ya da GvG'deki bir grup ([Maç kur
+ya da katıl](getting-started.md#maç-kur-ya-da-katıl)), kurucusu modu
+açtığı anda, grupta kaç kişi olursa olsun, yalnızca kendi tarafının,
+modun takımı kadar büyük (Takım Arenası'nda seçilen boyut, diğerlerinde 8) bir Takım Lobisi alır; kimsenin almadığı yerleri botlar oynar ve lobi
+bitince grup sıraya girer. Sıradayken diğer modlara göz
 atabilirsin: grup sıradan çıkana kadar modunu ve boyutunu korur. Takım
 Arenası ve GvG'de 30 sn beklemiş bir grup, bir takım bulunana kadar hâlâ
 sıradayken botlara karşı ısınmalar oynar

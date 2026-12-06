@@ -842,7 +842,6 @@ export default {
   "lobby.findMatch": "Caută meci",
   "lobby.host": "(gazdă)",
   "lobby.hostHandedOver": "{name} a plecat. {successor} este acum gazda.",
-  "lobby.hostStartsMatchmaking": "Gazda pornește căutarea de meci",
   "lobby.joinTeam": "Intră",
   "lobby.joinTeamLabel": "Intră în echipa {team}",
   "lobby.leaveTeam": "Ieși",
@@ -1704,9 +1703,6 @@ export default {
   "tutorial.front.end": "Acum știi elementele de bază. Ne vedem acolo!",
   "tutorial.front.menu": "Înapoi la meniu",
   "tutorial.menu.arena.farewell": "Ești în coadă. Baftă!",
-  "tutorial.menu.arena.find":
-    "Apasă Caută meci ca să te înscrii. Grupul tău e o tabără: un coechipier care intră prin linkul tău de invitație ia un loc, iar boții joacă restul.",
-  "tutorial.menu.arena.findDone": "Caută meci",
   "tutorial.menu.arena.open":
     "Deschide Arena de echipe și du în luptă echipa pe care tocmai ai construit-o.",
   "tutorial.menu.arena.openDone": "Deschide Arena de echipe",

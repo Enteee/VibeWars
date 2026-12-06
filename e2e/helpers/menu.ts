@@ -31,14 +31,19 @@ async function railSettled(page: Page): Promise<void> {
 
 /**
  * The rail in view: on a phone held upright it is a drawer (#3924), which
- * its toggle opens; elsewhere it is always there. Whether it opened it.
+ * its toggle opens; elsewhere it is always there. A page that opened on a
+ * team mode, as its tabs last left it, is in that mode's vote (#4812),
+ * which it backs out of first. Whether it opened the drawer.
  */
 export async function showRail(page: Page): Promise<boolean> {
   const toggle = page.locator(".rail-drawer-toggle");
+  const railShown = page.locator(".mode-rail:visible, .rail-drawer-toggle:visible");
   // The screen drawn first: one or the other is in view.
-  await expect(
-    page.locator(".mode-rail:visible, .rail-drawer-toggle:visible").first(),
-  ).toBeVisible();
+  await expect(railShown.or(page.locator(".team-lobby-stage")).first()).toBeVisible();
+  if (!(await railShown.first().isVisible())) {
+    await leaveVote(page);
+    await expect(railShown.first()).toBeVisible();
+  }
   if (!(await toggle.isVisible()) || (await toggle.getAttribute("aria-expanded")) === "true") {
     return false;
   }
@@ -56,8 +61,29 @@ export async function openRail(page: Page, label: RailLabel): Promise<void> {
     .locator(".mode-rail")
     .getByRole("button", { name: label, exact: true, includeHidden: true });
   await entry.click();
-  await expect(entry).toHaveAttribute("aria-pressed", "true");
+  // A team mode's host is in its party's vote at once (#4812): the Team
+  // Lobby takes the screen, rail and all.
+  await expect
+    .poll(() =>
+      page.evaluate(
+        (name) =>
+          document.querySelector(".team-lobby-stage") !== null ||
+          document
+            .querySelector(`.mode-rail .mode-rail-entry[aria-label="${name}"]`)
+            ?.getAttribute("aria-pressed") === "true",
+        label,
+      ),
+    )
+    .toBe(true);
   await railSettled(page);
+}
+
+/** Back out of a team mode's vote (#4812): on Character Builder, rail and all. */
+export async function leaveVote(page: Page): Promise<void> {
+  const stage = page.locator(".team-lobby-stage");
+  await expect(stage).toHaveText("Choose a team build");
+  await page.locator(".topbar-back-button").click();
+  await expect(stage).toHaveCount(0);
 }
 
 /** The card of the character `name`, newest first should two share it. */

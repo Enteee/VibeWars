@@ -317,10 +317,11 @@ siapa pun lagi. Laga 1v1 menampilkan semua karaktermu, anggota tim diberi label 
 timnya, karakter aktifmu ditandai: klik salah satunya untuk memainkannya.
 **Keluar** di timmu
 mengeluarkanmu dari tim tanpa meninggalkan lobi.
-Party yang mengantre ([Cari lawan](getting-started.md#menjadi-host-atau-bergabung-ke-laga)
-di Arena Tim, Pendakian Pahlawan atau GvG) mendapat Lobi Tim hanya untuk sisinya
-sendiri, sebesar tim mode itu (ukuran pilihan di Arena Tim, 8 untuk yang lain)
-berapa pun jumlah orang di party; bot mengisi kursi yang tidak diklaim siapa pun.
+Party di Arena Tim, Pendakian Pahlawan atau GvG ([Menjadi host atau bergabung
+ke laga](getting-started.md#menjadi-host-atau-bergabung-ke-laga)) mendapat Lobi Tim
+hanya untuk sisinya sendiri, sebesar tim mode itu (ukuran pilihan di Arena Tim, 8
+untuk yang lain) berapa pun jumlah orang di party, begitu host-nya membuka mode itu;
+bot mengisi kursi yang tidak diklaim siapa pun, dan party masuk antrean begitu lobi itu selesai.
 Selama mengantre kamu boleh melihat-lihat mode lain: party mempertahankan
 mode dan ukurannya sampai keluar dari antrean.
 Di Arena Tim dan GvG, party yang sudah menunggu 30 detik memainkan pemanasan

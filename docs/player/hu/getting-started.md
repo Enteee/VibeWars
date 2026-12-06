@@ -191,11 +191,16 @@ Minden lépés megvárja, hogy minden játékos megtegye. A helyek a játékosok
 sorolják fel; a meccsen a karakter neve látszik.
 
 A **Csapatarénában** (oldalanként 2, 4 vagy 8, a házigazda
-**Csapatmérete** szerint), a **Hősök Útján** és a **GvG**-ben
-(oldalanként 8) a lobbid az egyik oldal, az osztagod, és nincs Indítás
-vagy botszám: a házigazda megnyomja a **Meccskeresés** gombot. Előbb a
-Csapatlobbi jön, csak pontosan ilyen méretű Csapatbuildekkel; minden
-hely, amelyet senki sem foglal el, bot. Aztán az osztag sorba áll, és
+**Csapatmérete** szerint, amelyet szavazás közben a Csapatlobbi
+címsora is mutat), a **Hősök Útján** és a **GvG**-ben
+(oldalanként 8) a lobbid az egyik oldal, az osztagod, és nincs Indítás,
+botszám vagy **Meccskeresés**: a Csapatlobbi abban a pillanatban
+megnyílik az osztag minden játékosának, amikor a házigazda megnyitja a
+módot, csak pontosan ilyen méretű Csapatbuildekkel; minden hely, amelyet
+senki sem foglal el, bot. A **Vissza** szavazás közben elhagyja a
+lobbit, és a **Karakterszerkesztőbe** visz. A keresés magától indul,
+amint a build ki van választva, és minden játékos elfoglalt egy helyet:
+az osztag sorba áll, és
 ugyanaz a forgó gyűrű mutatja a **Súgó**tól balra: az ablaka megnevezi a
 sort (**Csapataréna 2v2**, **Hősök Útja · 3. kör**, **Céh a céh
 ellen**) a várakozási idővel, a Csapatarénában pedig azt is, hány
@@ -205,7 +210,8 @@ lapját, az osztag azonnal kikerül a sorból. Amikor felbukkan egy másik,
 ugyanabban a módban sorban álló csapat, a mód valamelyik pályáján
 játszotok ellenük, mindkét oldal a saját buildjeivel, utána pedig
 visszatértek a lobbitokba. A házigazda bármikor kiléphet a sorból a
-gyűrű ablakából; a vendég, aki kilép, az egész osztagot kiveszi a
+gyűrű ablakából, és az osztag visszakerül a Csapatlobbija szavazásához;
+a vendég, aki kilép, az egész osztagot kiveszi a
 sorból. Amíg nem jön másik csapat, a gyűrű ablaka 30 mp-et
 számol vissza egy **bemelegítésig** a **Bemelegítés indítása most** gombján: egy meccs a saját lobbidban egy
 véletlen előre beállított botcsapat ellen. Semmibe nem számít, sem a

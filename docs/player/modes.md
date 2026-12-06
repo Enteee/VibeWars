@@ -328,10 +328,12 @@ nobody more. A 1v1 lists all your characters, team members labelled with
 their team, your active one marked: click one to play it.
 **Leave** on your team
 takes you off it without leaving the lobby.
-A queued party ([Find a match](getting-started.md#host-or-join-a-match)
-on Team Arena, Heroes' Ascent or GvG) gets a Team Lobby of its own side
-only, as big as the mode's team (Team Arena's picked size, 8 for the others)
-however many are in the party; bots play the seats nobody claims.
+A party on Team Arena, Heroes' Ascent or GvG ([Host or join a
+match](getting-started.md#host-or-join-a-match)) gets a Team Lobby of its
+own side only, as big as the mode's team (Team Arena's picked size, 8
+for the others) however many are in the party, the moment its host opens
+the mode; bots play the seats nobody claims, and the party is queued once
+it ends.
 While it is queued you may browse the other modes: the party keeps its
 mode and size until it leaves the queue. In Team Arena and GvG, a party
 that has waited 30 s plays warmups against bots, still in the queue, until

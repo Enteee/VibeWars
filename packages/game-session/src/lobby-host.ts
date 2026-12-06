@@ -870,6 +870,9 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
   let queuedDone = false;
   /** While `phase` is `"team-lobby"`. */
   let teamLobby: TeamLobby | undefined;
+  /** A team mode's party choosing its Team Build (#4812), not yet claiming. */
+  const inQueueVote = (): boolean =>
+    phase === "team-lobby" && teamLobby?.forQueue === true && teamLobby.stage === "vote";
   /**
    * A team mode's party, from its Team Lobby's end until it leaves the
    * queue (#1766): `phase` is `"queued"`, or a warmup's (#3899).
@@ -1160,8 +1163,10 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
   let heirCode: string | undefined;
   /**
    * What the host leaving hands over (#4753, ADR-0064): a coded lobby's
-   * waiting party, not queueing, to `handoverSuccessor` of its humans,
-   * on a fresh key, the same one each time; `undefined` with nothing to hand or nobody to take it.
+   * waiting party, or a team mode's party in its vote (#4812), its picks
+   * dropped, not queueing, to `handoverSuccessor` of its humans, on a
+   * fresh key, the same one each time; `undefined` with nothing to hand
+   * or nobody to take it.
    */
   const handoverOf = ():
     | {
@@ -1172,9 +1177,8 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
     if (
       options.newCode === undefined ||
       queued !== undefined ||
-      phase !== "waiting" ||
+      !(phase === "waiting" || inQueueVote()) ||
       match !== undefined ||
-      teamLobby !== undefined ||
       queueing !== undefined
     ) {
       return undefined;
@@ -1965,13 +1969,14 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
   };
 
   /**
-   * The leader picks a Team Arena's size (#2107) while its lobby waits,
-   * not queued: 2v2, 4v4 or 8v8, never below its party, which the leader
-   * is told. A map the size does not suit moves to the first that does.
+   * The leader picks a Team Arena's size (#2107) while its lobby waits
+   * or its party votes (#4812), not queued: 2v2, 4v4 or 8v8, never below
+   * its party, which the leader is told. A map the size does not suit
+   * moves to the first that does. In the vote, as `pickTeamSize`'s.
    * Everyone re-confirms.
    */
   const pickArenaSize = (member: Member, size: LobbyTeamSize): boolean => {
-    if (phase !== "waiting" || !isTeamArenaSize(size)) {
+    if (!(phase === "waiting" || inQueueVote()) || !isTeamArenaSize(size)) {
       refuse(member.id, "not-pickable");
       return false;
     }
@@ -1995,6 +2000,7 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
     if (!mapsOf(mode).includes(mapId)) {
       mapId = mapsOf(mode)[0] ?? mapId;
     }
+    resizeVote(size);
     clearReady();
     return true;
   };
@@ -2038,24 +2044,33 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
     if (!suits(mapId, size)) {
       mapId = hostedMaps()[0] ?? mapId;
     }
-    if (teamLobby !== undefined) {
-      for (const side of teamLobby.sides) {
-        side.size = size;
-        side.pending.clear();
-        for (const [proposerId, builds] of [...side.proposals]) {
-          if (builds.length !== size) {
-            dropProposal(side, proposerId);
-            note(
-              "notice",
-              `Team size is now ${String(size)}: your proposal was withdrawn`,
-              proposerId,
-            );
-          }
+    resizeVote(size);
+    clearReady();
+    return true;
+  };
+
+  /**
+   * In a vote, each side is `size` now: each proposal of another size is
+   * withdrawn, its proposer told, and the vote starts again.
+   */
+  const resizeVote = (size: LobbyTeamSize): void => {
+    if (teamLobby === undefined) {
+      return;
+    }
+    for (const side of teamLobby.sides) {
+      side.size = size;
+      side.pending.clear();
+      for (const [proposerId, builds] of [...side.proposals]) {
+        if (builds.length !== size) {
+          dropProposal(side, proposerId);
+          note(
+            "notice",
+            `Team size is now ${String(size)}: your proposal was withdrawn`,
+            proposerId,
+          );
         }
       }
     }
-    clearReady();
-    return true;
   };
 
   /** `member` has acted, so is ready (#2872). False when that ended the stage. */
@@ -2431,13 +2446,20 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
       refuse(from, "party-full");
       return;
     }
+    // A team mode's party votes from its arrival (#4812): a newcomer is on
+    // its side, which the vote then waits for, while the side has room.
+    const party = inQueueVote() ? teamLobby?.sides[0] : undefined;
+    if (party !== undefined && team === null && humansOn(0).length >= party.size) {
+      refuse(from, "party-full");
+      return;
+    }
     joined += 1;
     const rejoinToken = from === local.selfId ? null : newRejoinToken();
     members.set(from, {
       id: from,
       name: sanitizeName(join.name, `player-${String(joined)}`),
       ...sanitizeGuild(join),
-      team,
+      team: team ?? (party === undefined ? null : 0),
       ready: false,
       seatKey,
       rejoinToken,

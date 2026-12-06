@@ -341,11 +341,12 @@ autant de joueurs que la taille d'équipe n'accepte plus personne. Un 1v1 liste
 tous tes personnages, les membres d'équipe étiquetés avec leur équipe, ton actif
 marqué : clique sur l'un pour le jouer.
 **Quitter** sur ton équipe te retire de celle-ci sans quitter le salon.
-Un groupe en file ([Trouver un match](getting-started.md#héberger-ou-rejoindre-un-match)
-sur Arène d'équipe, Ascension des héros ou GvG) reçoit un Salon d'équipe de son
-seul camp, de la taille de l'équipe du mode (la taille choisie en Arène d'équipe,
-8 pour les autres) quel que soit le nombre de joueurs du groupe ; les bots jouent
-les places que personne ne prend. En file, tu peux parcourir les autres modes :
+Un groupe sur Arène d'équipe, Ascension des héros ou GvG ([Héberger ou rejoindre
+un match](getting-started.md#héberger-ou-rejoindre-un-match)) reçoit un Salon
+d'équipe de son seul camp, de la taille de l'équipe du mode (la taille choisie en
+Arène d'équipe, 8 pour les autres) quel que soit le nombre de joueurs du groupe,
+dès que son hôte ouvre le mode ; les bots jouent les places que personne ne
+prend, et le groupe entre dans la file une fois qu'il se termine. En file, tu peux parcourir les autres modes :
 le groupe garde son mode et sa taille jusqu'à ce qu'il quitte la file.
 En Arène d'équipe et en GvG, un groupe qui a attendu 30 s joue des
 échauffements contre des bots, toujours en file, jusqu'à ce qu'une équipe soit

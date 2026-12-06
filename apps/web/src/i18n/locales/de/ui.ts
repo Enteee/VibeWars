@@ -804,7 +804,6 @@ export default {
   "lobby.findMatch": "Match suchen",
   "lobby.host": "(Host)",
   "lobby.hostHandedOver": "{name} ist gegangen. {successor} ist jetzt der Host.",
-  "lobby.hostStartsMatchmaking": "Der Host startet das Matchmaking",
   "lobby.joinTeam": "Beitreten",
   "lobby.joinTeamLabel": "Team {team} beitreten",
   "lobby.leaveTeam": "Verlassen",
@@ -1647,9 +1646,6 @@ export default {
   "tutorial.front.end": "Jetzt kennst du dich aus. Wir sehen uns da draußen!",
   "tutorial.front.menu": "Zum Menü",
   "tutorial.menu.arena.farewell": "Du bist in der Warteschlange. Viel Glück.",
-  "tutorial.menu.arena.find":
-    "Drück Match suchen, um dich anzumelden. Deine Gruppe ist eine Seite: Wer über deinen Einladungslink beitritt, nimmt einen Platz, Bots spielen den Rest.",
-  "tutorial.menu.arena.findDone": "Match suchen",
   "tutorial.menu.arena.open":
     "Öffne die Teamarena und führ dein gerade gebautes Team in den Kampf.",
   "tutorial.menu.arena.openDone": "Öffne die Teamarena",

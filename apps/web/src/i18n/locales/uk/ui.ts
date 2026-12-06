@@ -863,7 +863,6 @@ export default {
   "lobby.findMatch": "Знайти матч",
   "lobby.host": "(хост)",
   "lobby.hostHandedOver": "{name} вийшов. Тепер хост — {successor}.",
-  "lobby.hostStartsMatchmaking": "Пошук матчу запускає хост",
   "lobby.joinTeam": "Увійти",
   "lobby.joinTeamLabel": "Приєднатися до команди {team}",
   "lobby.leaveTeam": "Вийти",
@@ -1748,9 +1747,6 @@ export default {
   "tutorial.front.end": "Тепер ти знаєш основи. Побачимось на полі бою!",
   "tutorial.front.menu": "До меню",
   "tutorial.menu.arena.farewell": "Ти в черзі. Щасти!",
-  "tutorial.menu.arena.find":
-    "Натисни Знайти матч, щоб записатися. Твоя група — одна сторона: товариш, що приєднався за твоїм посиланням-запрошенням, займе місце, а решту зіграють боти.",
-  "tutorial.menu.arena.findDone": "Знайти матч",
   "tutorial.menu.arena.open": "Відкрий Командну арену й поведи в бій щойно зібрану команду.",
   "tutorial.menu.arena.openDone": "Відкрий Командну арену",
   "tutorial.menu.arena.queue":

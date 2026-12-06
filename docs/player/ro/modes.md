@@ -316,11 +316,12 @@ lobby-ul la prima hartă potrivită. Nu coboară niciodată sub numărul de juc�
 părți, iar o parte cu atâția jucători câți spune mărimea echipei nu mai primește pe
 nimeni. Un 1v1 listează toate personajele tale, cu membrii de echipă etichetați cu echipa
 lor, cel activ marcat: dă clic pe unul ca să-l joci. **Ieși** din
-echipa ta te scoate din ea fără să părăsești lobby-ul. Un grup la coadă
-([Caută meci](getting-started.md#găzduiește-un-meci-sau-intră-într-unul) la Arenă de
-echipe, Ascensiunea Eroilor sau GvG) primește un Lobby de echipă doar al părții lui, de
+echipa ta te scoate din ea fără să părăsești lobby-ul. Un grup la Arenă de
+echipe, Ascensiunea Eroilor sau GvG ([Găzduiește un meci sau intră într-unul](getting-started.md#găzduiește-un-meci-sau-intră-într-unul))
+primește un Lobby de echipă doar al părții lui, de
 mărimea echipei modului (mărimea aleasă la Arenă de echipe, 8 la celelalte), indiferent
-câți sunt în grup; boții ocupă locurile pe care nu le revendică nimeni. Cât timp e la
+câți sunt în grup, în clipa în care gazda lui deschide modul; boții ocupă locurile pe
+care nu le revendică nimeni, iar grupul intră la coadă când votul se încheie. Cât timp e la
 coadă, poți răsfoi celelalte moduri: grupul își păstrează modul și mărimea până iese din
 coadă. La Arenă de echipe și GvG, un grup care a așteptat 30 s joacă încălziri contra
 boților, tot la coadă, până se găsește o echipă

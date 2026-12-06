@@ -899,7 +899,6 @@ export default {
   "lobby.findMatch": "ابحث عن مباراة",
   "lobby.host": "(المضيف)",
   "lobby.hostHandedOver": "غادر {name}. {successor} هو المضيف الآن.",
-  "lobby.hostStartsMatchmaking": "يبدأ المضيف البحث عن مباراة",
   "lobby.joinTeam": "انضمام",
   "lobby.joinTeamLabel": "الانضمام إلى الفريق {team}",
   "lobby.leaveTeam": "مغادرة",
@@ -1812,9 +1811,6 @@ export default {
   "tutorial.front.end": "أنت تعرف الأساسيات الآن. نراك هناك!",
   "tutorial.front.menu": "العودة إلى القائمة",
   "tutorial.menu.arena.farewell": "أنت في الطابور. حظًا موفقًا.",
-  "tutorial.menu.arena.find":
-    "اضغط ابحث عن مباراة للتسجيل. مجموعتك جانب واحد: زميل ينضم عبر رابط دعوتك يأخذ مقعدًا، والبوتات تلعب الباقي.",
-  "tutorial.menu.arena.findDone": "ابحث عن مباراة",
   "tutorial.menu.arena.open": "افتح ساحة الفرق، وخذ الفريق الذي بنيته للتو إلى القتال.",
   "tutorial.menu.arena.openDone": "افتح ساحة الفرق",
   "tutorial.menu.arena.queue":

@@ -798,7 +798,6 @@ export const en = {
   "lobby.findMatch": "Find a match",
   "lobby.host": "(host)",
   "lobby.hostHandedOver": "{name} left. {successor} is now the host.",
-  "lobby.hostStartsMatchmaking": "The host starts matchmaking",
   "lobby.joinTeam": "Join",
   "lobby.joinTeamLabel": "Join team {team}",
   "lobby.leaveTeam": "Leave",
@@ -1620,9 +1619,6 @@ export const en = {
   "tutorial.front.end": "You know the ropes now. See you out there!",
   "tutorial.front.menu": "Back to menu",
   "tutorial.menu.arena.farewell": "You're in the queue. Good luck.",
-  "tutorial.menu.arena.find":
-    "Press Find a match to sign up. Your party is one side: a teammate who joins by your invite link takes a seat, and bots play the rest.",
-  "tutorial.menu.arena.findDone": "Find a match",
   "tutorial.menu.arena.open": "Open Team Arena, and take your just built team to a fight.",
   "tutorial.menu.arena.openDone": "Open Team Arena",
   "tutorial.menu.arena.queue":

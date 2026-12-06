@@ -180,11 +180,14 @@ için bir yere tıkla. Her adım, her oyuncu onu yapana kadar bekler. Yerler oyu
 mesleklerini listeler; maçta karakterin adı görünür.
 
 **Takım Arenası**'nda (taraf başına 2, 4 ya da 8, kurucunun **Takım
-boyutu**), **Kahramanların Yükselişi** ve **GvG**'de (taraf başına 8)
-lobin bir taraftır, grubundur, ve Başlat ya da bot sayısı yoktur: kurucu
-**Maç bul**'a basar. Önce Takım Lobisi gelir, yalnızca tam o boyuttaki
-Takım Dizilimleriyle; kimsenin almadığı her yer bir bottur. Sonra grup
-sıraya girer ve **Yardım**'ın solundaki aynı dönen halka bunu gösterir:
+boyutu**, grup oy verirken Takım Lobisi'nin başlık çubuğunda da),
+**Kahramanların Yükselişi** ve **GvG**'de (taraf başına 8)
+lobin bir taraftır, grubundur, ve Başlat, bot sayısı ya da **Maç bul**
+yoktur: kurucu modu açtığı anda Takım Lobisi gruptaki her oyuncu için
+açılır, yalnızca tam o boyuttaki Takım Dizilimleriyle; kimsenin almadığı
+her yer bir bottur. Oylama sürerken **Geri** lobiden çıkıp **Karakter
+Oluşturucu**'ya döner. Dizilim seçilip her oyuncu bir yer aldığında arama
+kendiliğinden başlar: grup sıraya girer ve **Yardım**'ın solundaki aynı dönen halka bunu gösterir:
 penceresi sıranın adını (**Takım Arenası 2v2**, **Kahramanların
 Yükselişi · 3. tur**, **Lonca vs Lonca**) beklenen süreyle birlikte
 verir, Takım Arenası'nda da seninki dahil kaç takımın aradığını:
@@ -192,7 +195,8 @@ verir, Takım Arenası'nda da seninki dahil kaç takımın aradığını:
 sekmesini kapatmak grubu hemen sıradan çıkarır. Aynı modda sıradaki
 başka bir takım çıkınca, onlarla modun haritalarından birinde, her taraf
 kendi dizilimleriyle oynarsın ve ardından lobine dönersin. Kurucu
-halkanın penceresinden istediği an çıkabilir; çıkan bir misafir bütün
+halkanın penceresinden istediği an çıkabilir ve grup Takım Lobisi'nin
+oylamasına geri döner; çıkan bir misafir bütün
 grubu sıradan çıkarır. Başka bir takım gelmediği sürece halkanın penceresi
 **Isınmayı şimdi başlat** düğmesinde bir **ısınma** için 30 sn geri sayar: kendi lobinde rastgele hazır
 bir bot takımına karşı bir maç. Hiçbir şeye sayılmaz, ne puan ne Maç
