@@ -173,9 +173,9 @@ export function burstRing(
 
 /**
  * The ring round `at` between `inner` and `outer`, from `from` to `to` of
- * the way round, clockwise from the top, as one polygon (#4900): the
- * outer arc forwards and the inner arc back, so no pixel of it is filled
- * twice. A whole ring closes on itself along a slit of no width.
+ * the way round, clockwise from the top, as a strip of triangles that
+ * share their corners exactly (#4900), so no pixel of it is filled twice.
+ * A triangle is drawn as it is, not cut up every frame as a polygon is.
  */
 export function annulus(
   at: Vec2,
@@ -196,7 +196,14 @@ export function annulus(
       const a = angle(from + ((to - from) * k) / steps);
       return { x: at.x + Math.cos(a) * radius, y: at.y + Math.sin(a) * radius };
     });
-  return [poly([...arc(outer), ...arc(inner).reverse()], colour, alpha, true)];
+  const outside = arc(outer);
+  const inside = arc(inner);
+  return Array.from({ length: steps }, (_, k) => {
+    const [a, b, c, d] = [outside[k], outside[k + 1], inside[k + 1], inside[k]];
+    return a === undefined || b === undefined || c === undefined || d === undefined
+      ? []
+      : [poly([a, b, c], colour, alpha, true), poly([a, c, d], colour, alpha, true)];
+  }).flat();
 }
 
 /** The points of an ellipse's edge from angle `from` to `to`, radians clockwise from east. */

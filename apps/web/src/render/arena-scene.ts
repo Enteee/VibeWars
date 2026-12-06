@@ -8943,11 +8943,19 @@ export function paintDecor(
   g.translateCanvas(0, -lift);
   for (const command of commands) {
     switch (command.kind) {
-      case "poly":
+      case "poly": {
         g.fillStyle(lit(command.colour, command.glow), command.alpha);
-        tracePath(g, command.points);
-        g.fillPath();
+        // A triangle goes to the batch as it is (#4900): a path is cut into
+        // triangles again every frame, and a ring is a hundred of them.
+        const [a, b, c, ...more] = command.points;
+        if (a !== undefined && b !== undefined && c !== undefined && more.length === 0) {
+          g.fillTriangle(a.x, a.y, b.x, b.y, c.x, c.y);
+        } else {
+          tracePath(g, command.points);
+          g.fillPath();
+        }
         break;
+      }
       case "ellipse":
         g.fillStyle(lit(command.colour, command.glow), command.alpha);
         g.fillEllipse(command.at.x, command.at.y, command.rx * 2, command.ry * 2);
