@@ -883,4 +883,23 @@ describe("a bridge over a tunnel, two layers apart (#4834)", () => {
     run(sim, 1);
     expect(get(sim, "a").targetId).toBe("foe");
   });
+
+  it("walks down off the bridge to its only foe, hidden in the tunnel (#3353)", () => {
+    // A stair down from the bridge's north end to the ground, and the pit's
+    // ramp, each as long as a body needs to route over it (#2995).
+    const stair = { from: 1, to: 2, area: rect(1050, 50, 100, 120), uphill: UPHILL.s, pace: 1 };
+    const ramp = { from: 0, to: 1, area: rect(800, 350, 120, 100), uphill: UPHILL.w, pace: 1 };
+    const sim = arena(
+      [
+        fighter("a", 0, RANGER, bridge.at, { layer: 2, ...BOT, ...longbow() }),
+        spec("foe", 1, tunnel.at, tunnel.layer),
+      ],
+      { layers: { ...STACKED, transitions: [ramp, stair] } },
+    );
+    run(sim, 1);
+    expect(get(sim, "a").targetId).toBe("foe");
+    run(sim, 5);
+    expect(get(sim, "a").layer).not.toBe(2);
+    expect(hurt(sim, "foe", 10)).toBe(true);
+  });
 });
