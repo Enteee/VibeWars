@@ -41,7 +41,9 @@ import readline from "node:readline";
 
 import { isNear, NEAR_MARGIN } from "./context.mjs";
 import { withJailDir } from "./jail-fs.mjs";
+import { serversForRole, setUpServers } from "./mcp-servers.mjs";
 import { peekWriter } from "./peek.mjs";
+import { roleOf } from "./staff.mjs";
 import {
   backgroundedIdsOf,
   contextOf,
@@ -61,9 +63,33 @@ if (state === undefined || separator !== "--" || command === undefined) {
   process.exit(2);
 }
 const SESSION = path.join(state, "session-id");
-const ROLE = process.env.VIBEWARS_BOT_ROLE ?? path.basename(state);
 /** The employee id: the state directory is named for it (`qa-tester@2`). */
 const EMPLOYEE = path.basename(state);
+const ROLE = roleOf(EMPLOYEE) ?? EMPLOYEE;
+
+/**
+ * The MCP servers this role's jail may hold (#4865): the registry's, among
+ * those `company.json` says are set up. This runs on the host, outside the
+ * jail, so it computes the list the way claude-bot does instead of trusting
+ * anything from inside. No company.json means no servers.
+ *
+ * @returns {string[]}
+ */
+function allowedMcpServers() {
+  const root = process.env.VIBEWARS_BOT_ROOT;
+  if (root === undefined || root === "") {
+    return [];
+  }
+  try {
+    const company = /** @type {unknown} */ (
+      JSON.parse(fs.readFileSync(path.join(root, "company.json"), "utf8"))
+    );
+    return serversForRole(ROLE, setUpServers(company));
+  } catch {
+    return [];
+  }
+}
+const ALLOWED_MCP = allowedMcpServers();
 
 /**
  * What the manager's `peek` reads (#19): every line this prints, as the pane
@@ -323,11 +349,11 @@ lines.on("line", (line) => {
   }
   // The first init only: claude prints one, so a second is forged.
   const id = seen.init ? null : sessionIdOf(event);
-  const allowed = (process.env.VIBEWARS_MCP_SERVERS ?? "").split(",");
-  const mcp = id === null ? [] : mcpServersOf(event).filter((name) => !allowed.includes(name));
+  const mcp = id === null ? [] : mcpServersOf(event).filter((name) => !ALLOWED_MCP.includes(name));
   if (mcp.length > 0) {
     // An open channel to outside hub's checks: not one more call (#753). A
-    // server the role is given (#4865) goes through the host's proxy.
+    // server the role is given (#4865) goes through the host's proxy, and
+    // is known here from the registry, not from the jail.
     child.kill();
     show(
       `agent-turn: the jail has MCP servers (${mcp.join(", ")}); refusing to run: see #753`,

@@ -47,17 +47,19 @@ function recorder(): { readonly painter: ZoneMotionPainter; readonly calls: unkn
 
 describe("a zone's painted ground (#3052)", () => {
   it("paints no ground under a timed hazard: its mark is drawn instead (#3053)", () => {
-    expect(zoneArtOf(square("vent"), 0)).toBeUndefined();
-    expect(zoneArtOf(square("rockfall"), 0)).toBeUndefined();
+    expect(zoneArtOf(square("vent"), 0, "wilds")).toBeUndefined();
+    expect(zoneArtOf(square("rockfall"), 0, "wilds")).toBeUndefined();
   });
 
   it("scatters the same way every time, so every client sees the same ground", () => {
-    expect(zoneArtOf(square("scorched"), 3)).toEqual(zoneArtOf(square("scorched"), 3));
+    expect(zoneArtOf(square("scorched"), 3, "wilds")).toEqual(
+      zoneArtOf(square("scorched"), 3, "wilds"),
+    );
   });
 
   it("keeps what moves inside the edge: cracks, embers, bubbles and fog at its widest drift", () => {
     for (const kind of ["molten", "scorched", "mire", "spring", "toxic-fog"] as const) {
-      const art = zoneArtOf(square(kind), 0);
+      const art = zoneArtOf(square(kind), 0, "wilds");
       if (art === undefined) {
         throw new Error(kind);
       }
@@ -70,14 +72,14 @@ describe("a zone's painted ground (#3052)", () => {
         );
       }
     }
-    expect(zoneArtOf(square("molten"), 0)?.cracks.length).toBeGreaterThan(0);
-    expect(zoneArtOf(square("scorched"), 0)?.specks.length).toBeGreaterThan(0);
-    expect(zoneArtOf(square("toxic-fog"), 0)?.puffs.length).toBeGreaterThan(0);
-    expect(zoneArtOf(square("foul-water"), 0)?.ripples.length).toBeGreaterThan(0);
+    expect(zoneArtOf(square("molten"), 0, "wilds")?.cracks.length).toBeGreaterThan(0);
+    expect(zoneArtOf(square("scorched"), 0, "wilds")?.specks.length).toBeGreaterThan(0);
+    expect(zoneArtOf(square("toxic-fog"), 0, "wilds")?.puffs.length).toBeGreaterThan(0);
+    expect(zoneArtOf(square("foul-water"), 0, "wilds")?.ripples.length).toBeGreaterThan(0);
   });
 
   it("keeps a spring clear: no ripple lines and no sparkles, only its cells (#4062)", () => {
-    const art = zoneArtOf(square("spring"), 0);
+    const art = zoneArtOf(square("spring"), 0, "wilds");
     expect(art?.ripples).toEqual([]);
     expect(art?.specks).toEqual([]);
   });
@@ -91,7 +93,7 @@ describe("a zone's painted ground (#3052)", () => {
       "spring",
       "draining-spire",
     ] as const) {
-      const art = zoneArtOf(square(kind), 0);
+      const art = zoneArtOf(square(kind), 0, "wilds");
       if (art === undefined) {
         throw new Error(kind);
       }
@@ -108,7 +110,7 @@ describe("a zone's painted ground (#3052)", () => {
 
   it("moves when motion is allowed: lava flows, embers glow and fade", () => {
     for (const kind of ["molten", "scorched", "toxic-fog"] as const) {
-      const art = zoneArtOf(square(kind), 0);
+      const art = zoneArtOf(square(kind), 0, "wilds");
       if (art === undefined) {
         throw new Error(kind);
       }
@@ -130,7 +132,7 @@ describe("a zone's painted ground (#3052)", () => {
       ["molten", 24 * 2 * 2],
       ["scorched", 120 * 2],
     ] as const) {
-      const art = zoneArtOf(big(kind), 0);
+      const art = zoneArtOf(big(kind), 0, "wilds");
       if (art === undefined) {
         throw new Error(kind);
       }
@@ -144,7 +146,7 @@ describe("a zone's painted ground (#3052)", () => {
   });
 
   it("stands the spire's obelisk on its centroid", () => {
-    const art = zoneArtOf(square("draining-spire"), 0);
+    const art = zoneArtOf(square("draining-spire"), 0, "wilds");
     if (art === undefined) {
       throw new Error("spire");
     }
@@ -200,9 +202,9 @@ describe("a zone's drawn outline and relief (#4037)", () => {
   });
 
   it("paints a zone with a ground by its rounded outline, a hazard not at all", () => {
-    const art = zoneArtOf(square("grove"), 0);
+    const art = zoneArtOf(square("grove"), 0, "wilds");
     expect(art?.outline.length).toBeGreaterThan(4);
-    expect(zoneArtOf(square("rockfall"), 0)).toBeUndefined();
+    expect(zoneArtOf(square("rockfall"), 0, "wilds")).toBeUndefined();
   });
 });
 
@@ -210,7 +212,7 @@ describe("a liquid zone's cells (#4062)", () => {
   it("lays cells on every water zone, and on no lava, mud or other ground", () => {
     const liquids = new Set<string>();
     for (const kind of ZONE_KINDS) {
-      const art = zoneArtOf(square(kind), 0);
+      const art = zoneArtOf(square(kind), 0, "wilds");
       const liquid = art === undefined ? undefined : liquidOf(art.painter);
       if (liquid !== undefined) {
         liquids.add(liquid);
@@ -238,5 +240,24 @@ describe("a liquid zone's cells (#4062)", () => {
     const layers = [...CAUSTICS_FRAGMENT.matchAll(/voronoi\(uv[^;]*;/g)].map((m) => m[0]);
     expect(layers).toHaveLength(2);
     expect(layers[0]).not.toBe(layers[1]);
+  });
+});
+
+describe("mud on snow is slush (#4813)", () => {
+  it("has no bubbles on snow, and keeps them on every other biome", () => {
+    expect(zoneArtOf(square("mire"), 0, "snow")?.specks).toEqual([]);
+    for (const biome of ["wilds", "marsh", "hall"] as const) {
+      expect(zoneArtOf(square("mire"), 0, biome)?.specks.length).toBeGreaterThan(0);
+    }
+  });
+
+  it("draws nothing moving on snow: no bubble swells or pops", () => {
+    const art = zoneArtOf(square("mire"), 0, "snow");
+    if (art === undefined) {
+      throw new Error("a mire has art");
+    }
+    const painted = recorder();
+    paintZoneMotion(painted.painter, art, 1, 2.5, false);
+    expect(painted.calls.filter(([name]) => name === "fillCircle")).toEqual([]);
   });
 });

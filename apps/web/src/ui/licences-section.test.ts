@@ -63,3 +63,14 @@ describe("parseBundledLicences (#1242)", () => {
     expect(parseBundledLicences([null])).toBeUndefined();
   });
 });
+
+describe("THIRD_PARTY_LICENCES (#4862)", () => {
+  it("credits the three bundled fonts with their OFL texts", () => {
+    for (const name of ["Alegreya Sans", "Cinzel", "Cinzel Decorative"]) {
+      const font = THIRD_PARTY_LICENCES.find((entry) => entry.name === name);
+      expect(font?.spdx).toBe("OFL-1.1");
+      expect(font?.text).toContain("SIL Open Font License, Version 1.1");
+      expect(font?.text).toMatch(/^Copyright/);
+    }
+  });
+});

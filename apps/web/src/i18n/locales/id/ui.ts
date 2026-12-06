@@ -748,6 +748,7 @@ export default {
   "leaderboard.yourRating": "Ratingmu: {rating}",
   "licences.useBuilds": "build karakter dan tim bawaan",
   "licences.useMusic": "sampel musik",
+  "licences.useFonts": "fon",
   "licences.useSkillData": "data skill GW1",
 
   "lobby.copied": "Disalin",

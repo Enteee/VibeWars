@@ -33,14 +33,19 @@ an injected agent can paste what it can read into a public reply.
   host's network: a loopback port in one jail would be every jail's port.
   Claude starts it from an `mcp.json` that holds no secret and no header.
 - **Not hubd.** hubd is a request spool; MCP is a streaming HTTP session.
-- **The spend cap is requests per hour, per role** (pixellab bills credits
-  per call, and a login has no per-key limit). Over it: 429, and the tool
-  call fails with a plain error; the turn goes on.
+- **The spend cap is tool calls per hour, per role** (pixellab bills credits
+  per call, and a login has no per-key limit). Only `tools/call` counts: the
+  handshake and the listings Claude sends on every start spend no credits
+  and are free, so a restart never eats the budget. Over it: 429, and the
+  tool call fails with a plain error; the turn goes on.
 - **The audit log** has one line per request: time, employee, role, server,
   JSON-RPC method, tool name, status, bytes. Never a header, a body or the
   key.
 - **#753 becomes "only the role's MCP".** `agent-turn` still kills a turn
-  that starts with a server not named in `VIBEWARS_MCP_SERVERS`.
+  that starts with a server the role is not given. It runs on the host as
+  claude-bot's parent, so it computes the role's servers itself from the
+  registry and `company.json`: nothing set inside the jail reaches it, and
+  nothing the jail says is trusted.
 
 ## Consequences
 

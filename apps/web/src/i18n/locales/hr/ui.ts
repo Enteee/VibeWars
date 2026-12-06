@@ -823,6 +823,7 @@ export default {
   "leaderboard.yourRating": "Tvoj rejting: {rating}",
   "licences.useBuilds": "ugrađeni sastavi likova i timova",
   "licences.useMusic": "glazbeni uzorci",
+  "licences.useFonts": "fontovi",
   "licences.useSkillData": "GW1 podaci o vještinama",
 
   "lobby.copied": "Kopirano",

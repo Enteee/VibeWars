@@ -787,6 +787,7 @@ export default {
   "leaderboard.yourRating": "امتیاز تو: {rating}",
   "licences.useBuilds": "بیلدهای آمادهٔ شخصیت و تیم",
   "licences.useMusic": "نمونه‌های موسیقی",
+  "licences.useFonts": "فونت‌ها",
   "licences.useSkillData": "داده‌های مهارت GW1",
 
   "lobby.copied": "کپی شد",
