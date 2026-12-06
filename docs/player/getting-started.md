@@ -172,14 +172,15 @@ for one, or vote for the **Random** card, then click a seat to take
 one of its characters. Each step waits until every player has done it. Seats list the
 players and their professions; a character's name shows in the match.
 
-On **Team Arena** (2, 4 or 8 a side, the host's **Team size**, in the
-Team Lobby's title bar too while the party votes),
+On **Team Arena** (2, 4 or 8 a side, the host's **Team size** on the
+sidebar),
 **Heroes' Ascent** and **GvG** (8 a side)
 your lobby is one side, your party, and there is no Start, bot count or
 **Find a match**: the Team Lobby opens the moment the host opens the
 mode, for every player in the party, with only Team Builds of exactly
-that size; every seat nobody claims is a bot. **Back** while it votes
-leaves the lobby for **Character Builder**. The search starts by itself
+that size; every seat nobody claims is a bot. The sidebar stays beside
+it, and is the way out: click another of its entries to leave the lobby
+(the host's party leaves its search too) and open that one. The search starts by itself
 once the build is picked and every player has taken a seat:
 the party is queued, and the same turning ring left of **Help**
 shows it: its window names the queue (**Team Arena 2v2**, **Heroes'

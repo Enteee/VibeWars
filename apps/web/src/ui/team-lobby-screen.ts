@@ -1,5 +1,6 @@
 import { PROFESSIONS, STARTER_TEAMS, type StarterTeam } from "@vibewars/game-core";
 import type {
+  LobbyMode,
   WireProposalBuild,
   WireTeamChoice,
   WireTeamProposal,
@@ -10,7 +11,7 @@ import type { LobbyPlayerSnapshot, LobbySnapshot } from "@vibewars/game-session"
 import { ownBody } from "../cosmetics/view.js";
 import { formatList, locale, t } from "../i18n/index.js";
 import { validateBuild } from "../storage/build-validation.js";
-import type { StoredCharacter, StoredTeam, TeamCharacter, TeamSize } from "../storage/schema.js";
+import type { StoredCharacter, StoredTeam, TeamCharacter } from "../storage/schema.js";
 import {
   characterFigureCard,
   lookOfCharacter,
@@ -22,7 +23,7 @@ import {
 import { professionLabel } from "./character-preview.js";
 import { button, h, playCard, screenBar, syncList, wordmark } from "./kit.js";
 import { SIGNET_ROW_PX, signetElement, signetOf } from "./player-label.js";
-import { teamSizeStepper } from "./rail.js";
+import { railScreen, type RailEntry } from "./rail.js";
 import { memberCount, validateTeam } from "./team-builder.js";
 
 /**
@@ -44,12 +45,30 @@ export interface TeamLobbyCallbacks {
   readonly onClaim: (slot: number) => void;
   /** At 1v1 (#2387), play the character of the chooser's entry `key`. */
   readonly onPickSolo: (key: string) => void;
-  /** Back in the vote, or a guest's (#4812): out of the lobby. */
+  /** A Hosted Game's Back: out of the lobby. A team mode's leaves by its rail (#4894). */
   readonly onLeave: () => void;
-  /** The host's Back while its party claims or searches (#4751): out of the search, the party kept. */
-  readonly onLeaveQueue: () => void;
-  /** A Team Arena host's size step in the vote (#4812). */
-  readonly onTeamSize: (size: TeamSize) => void;
+}
+
+/**
+ * The rail a team mode's Team Selection stands beside (#4894): `entry` is
+ * its mode, and another entry is how the player leaves it.
+ */
+export interface TeamLobbyRail {
+  readonly entry: LobbyMode;
+  readonly onSwitch: (entry: RailEntry) => void;
+}
+
+/**
+ * What a rail click away from a team mode's Team Selection leaves first
+ * (#4894), as its Back did: a searching host's party the queue, then
+ * the player the lobby. A Hosted Game's leaves by its own Back.
+ */
+export function teamLobbyExit(snapshot: LobbySnapshot): readonly ("queue" | "lobby")[] {
+  const lobby = snapshot.teamLobby;
+  if (lobby?.forQueue !== true) {
+    return [];
+  }
+  return snapshot.isHost && lobby.stage !== "vote" ? ["queue", "lobby"] : ["lobby"];
 }
 
 /** One character a 1v1 can play (#2387): a saved one, or a Team Build's member. */
@@ -484,13 +503,21 @@ type Region = "spectating" | "vote" | "solo" | "claim" | "none";
  * Mount the Team Lobby on `root` (#3929, ADR-0030): the panel, the bar,
  * the drawer and the lists are built here once, and `update` changes in
  * place only what a lobby change changed, so a vote or a proposal
- * never drops the page's scroll, the drawer's, or the focus.
+ * never drops the page's scroll, the drawer's, or the focus. A team
+ * mode's, Team Selection, stands beside `rail` (#4894), which has its
+ * size and is its way out; a Hosted Game's has neither, and a Back.
  */
 export function mountTeamLobbyScreen(
   root: HTMLElement,
   callbacks: TeamLobbyCallbacks,
+  rail?: TeamLobbyRail,
 ): TeamLobbyScreen {
-  root.replaceChildren();
+  let into = root;
+  if (rail === undefined) {
+    root.replaceChildren();
+  } else {
+    into = railScreen(root, rail.entry, rail.onSwitch);
+  }
   const panel = h("div", "screen screen-team-lobby");
   panel.setAttribute("data-tutorial", "team-lobby");
   // The drawer and its tab hang just below the top bar, however tall it wraps.
@@ -539,18 +566,8 @@ export function mountTeamLobbyScreen(
   let region: Region | undefined;
   // Whether the shown bar has Join; undefined before the first.
   let barJoin: boolean | undefined;
-  let back: HTMLButtonElement | undefined;
-  // The host's party claims or searches (#4751): Back leaves the search, not
-  // the lobby. In the vote it leaves the lobby (#4812).
-  let searching = false;
-  // A Team Arena host's size in the vote (#4812): the sidebar's, stored and
-  // pointed at by the menu quest as that is; redrawn when the lobby's size
-  // changes, so it never shows a refused step.
-  const size = h("div", "team-lobby-size");
-  size.hidden = true;
-  let sizeShown: number | undefined;
   panel.appendChild(notice);
-  root.appendChild(panel);
+  into.appendChild(panel);
 
   const show = (next: Region): void => {
     if (next === region) {
@@ -578,8 +595,6 @@ export function mountTeamLobbyScreen(
     }
     const team = snapshot.players.find((p) => p.sessionId === snapshot.selfSessionId)?.team ?? null;
     const side = team === null || team === 2 ? null : lobby.sides[team];
-    searching = snapshot.isHost && lobby.forQueue && lobby.stage !== "vote";
-    const backLabel = t(searching ? "queue.leaveQueue" : "teamLobby.leave");
     // A team mode's vote is its mode screen (#4812): a friend's invite is
     // joined from it, as from the menu. Past it the party is on its way
     // to a queue, which nobody joins from (#2743).
@@ -588,45 +603,18 @@ export function mountTeamLobbyScreen(
     // once, and again only for Join.
     if (barJoin !== join) {
       barJoin = join;
-      back = screenBar({
+      screenBar({
         crumbs: [wordmark("topbar-wordmark"), t("teamLobby.crumb")],
-        back: {
-          label: backLabel,
-          onBack: () => {
-            if (searching) {
-              callbacks.onLeaveQueue();
-            } else {
-              callbacks.onLeave();
-            }
-          },
-        },
+        // A team mode's way out is its rail (#4894).
+        ...(rail === undefined
+          ? { back: { label: t("teamLobby.leave"), onBack: callbacks.onLeave } }
+          : {}),
         // Esc puts the builds drawer away before it leaves (#2116).
         putAway: drawer.putAway,
         status: [status],
-        actions: [size],
+        actions: [],
         join,
-      }).back;
-    } else if (back !== undefined && back.getAttribute("aria-label") !== backLabel) {
-      back.setAttribute("aria-label", backLabel);
-      const label = back.querySelector(".topbar-back-label");
-      if (label !== null) {
-        label.textContent = backLabel;
-      }
-    }
-    size.hidden = !(
-      snapshot.isHost &&
-      lobby.forQueue &&
-      lobby.stage === "vote" &&
-      snapshot.mode === "team-arena"
-    );
-    if (size.hidden) {
-      sizeShown = undefined;
-    } else if (sizeShown !== snapshot.teamSize) {
-      sizeShown = snapshot.teamSize;
-      size.replaceChildren(
-        h("span", "field-label", t("rail.teamSize")),
-        teamSizeStepper("team-arena", snapshot.teamSize, false, true, callbacks.onTeamSize),
-      );
+      });
     }
     stage.textContent = stageTitle(lobby.stage, side?.size);
     // Your side's humans the lobby still waits for (#4529); a 1v1 waits for you alone.
@@ -668,7 +656,8 @@ export function mountTeamLobbyScreen(
   return {
     update,
     putAway: drawer.putAway,
-    shown: () => panel.parentElement === root,
+    shown: () =>
+      panel.parentElement === into && (into === root || into.parentElement?.parentElement === root),
     dispose: () => {
       drawer.forget();
       topbarWatch?.disconnect();

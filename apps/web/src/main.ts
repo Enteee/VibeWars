@@ -163,6 +163,7 @@ import { hostMaps, lobbyPanel, type LobbyMap, type LobbyPanel } from "./ui/lobby
 import { setRelayStatus } from "./ui/relay-status.js";
 import {
   mountTeamLobbyScreen,
+  teamLobbyExit,
   proposableTeams,
   soloCharacterKey,
   soloEntries,
@@ -644,6 +645,9 @@ async function main(): Promise<void> {
   let followsLobby = false;
   /** Whether the Team Lobby screen is up (#1460). */
   let teamLobbyShown = false;
+  /** Whether the Team Lobby shown stands beside the rail (#4894), and what that rail drew. */
+  let teamLobbyRailed = false;
+  let teamLobbyRail = "";
   /** The Team Lobby, mounted once while it is up (#3929). */
   let teamLobbyScreen: TeamLobbyScreen | undefined;
   /** The party the rail was last drawn for: a builder's rail redraws only when its locks change. */
@@ -1268,6 +1272,17 @@ async function main(): Promise<void> {
   const switchTo = (entry: RailEntry): void => {
     shownEntry = entry;
     menuNotice = undefined;
+    // From a team mode's Team Selection the rail is the way out (#4894):
+    // it leaves as its Back did, and lands on the entry clicked, which
+    // opens no other mode by itself (#4812).
+    const exit = teamLobbyShown && lobby !== undefined ? teamLobbyExit(lobby.getSnapshot()) : [];
+    if (exit.length > 0) {
+      if (exit.includes("queue")) {
+        leaveAnyQueue();
+      }
+      void leaveLobby();
+      return;
+    }
     // Queued, a screen is only looked at: the queued lobby keeps its mode and size (#2781).
     const snapshot = inAnyQueue() ? undefined : lobby?.getSnapshot();
     if (isModeEntry(entry) && snapshot?.isHost === true && snapshot.mode !== entry) {
@@ -3084,6 +3099,12 @@ async function main(): Promise<void> {
     lobbyChanged();
   };
 
+  /** What the rail beside Team Selection draws from (#4894): its locks, and its size field. */
+  const railKey = (): string => {
+    const party = railParty();
+    return JSON.stringify([party?.mode, party?.isHost, party?.teamSize, party?.queuedMs === null]);
+  };
+
   /**
    * The Team Lobby screen (#1460). As it begins, the saved Team Builds
    * are read once, for its propose control; entering proposes nothing
@@ -3119,45 +3140,54 @@ async function main(): Promise<void> {
       teamPicks.proposed = undefined;
     }
     proposeSolo(joined, snapshot, teamPicks);
+    // A team mode's Team Selection stands beside the rail (#4894): its
+    // size is the rail's, and another entry its way out.
+    const railed = snapshot.teamLobby?.forQueue === true && isModeEntry(snapshot.mode);
     // Mounted once, then updated in place (ADR-0030); drawn again only
     // after another screen took the root.
-    if (teamLobbyScreen?.shown() !== true) {
+    if (teamLobbyScreen?.shown() !== true || teamLobbyRailed !== railed) {
       teamLobbyScreen?.dispose();
-      teamLobbyScreen = mountTeamLobbyScreen(screenRoot, {
-        onVote: (proposerId) => {
-          lobby?.vote(proposerId);
+      teamLobbyRailed = railed;
+      teamLobbyRail = railKey();
+      teamLobbyScreen = mountTeamLobbyScreen(
+        screenRoot,
+        {
+          onVote: (proposerId) => {
+            lobby?.vote(proposerId);
+          },
+          onPropose: proposeTeam,
+          // The seat stays (Q230): the editor's way out comes back to the lobby.
+          onEdit: (teamId) => {
+            void (async () => {
+              const [team, { characters: roster }] = await Promise.all([
+                teams.load(teamId),
+                characters.list(),
+              ]);
+              if (team !== undefined && lobby === joined) {
+                showTeamEditor(openedTeam(team, true), roster);
+              }
+            })();
+          },
+          onPickSolo: pickSolo,
+          onClaim: (slot) => {
+            lobby?.claim(slot);
+          },
+          onLeave: () => {
+            void leaveLobby();
+          },
         },
-        onPropose: proposeTeam,
-        // The seat stays (Q230): the editor's way out comes back to the lobby.
-        onEdit: (teamId) => {
-          void (async () => {
-            const [team, { characters: roster }] = await Promise.all([
-              teams.load(teamId),
-              characters.list(),
-            ]);
-            if (team !== undefined && lobby === joined) {
-              showTeamEditor(openedTeam(team, true), roster);
-            }
-          })();
-        },
-        onPickSolo: pickSolo,
-        onClaim: (slot) => {
-          lobby?.claim(slot);
-        },
-        onLeave: () => {
-          // Out of a team mode's vote (#4812): on Characters, where nothing
-          // opens another, so the player is out.
-          if (lobby?.getSnapshot().teamLobby?.forQueue === true) {
-            shownEntry = "characters";
-          }
-          void leaveLobby();
-        },
-        onLeaveQueue: leaveAnyQueue,
-        onTeamSize: (size) => {
+        railed ? { entry: snapshot.mode, onSwitch: switchTo } : undefined,
+      );
+      if (railed) {
+        onTeamSizeChange((size) => {
           lobby?.selectTeamSize(size);
           menuQuest?.event({ kind: "team-size", size });
-        },
-      });
+        });
+      }
+    } else if (railed && railKey() !== teamLobbyRail) {
+      // Its size, its queue and who hosts are the rail's to show (#4894).
+      teamLobbyRail = railKey();
+      redrawModeRail(screenRoot, snapshot.mode, switchTo);
     }
     teamLobbyScreen.update({
       snapshot,

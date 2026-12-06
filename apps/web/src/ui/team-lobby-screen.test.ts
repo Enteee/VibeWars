@@ -13,6 +13,7 @@ import type { StoredCharacter, StoredTeam, TeamBuildSize } from "../storage/sche
 import type { FigureLook } from "./character-card.js";
 import type * as Figure from "./character-figure.js";
 import type * as Kit from "./kit.js";
+import type * as Rail from "./rail.js";
 import {
   drawerRows,
   forcedOffered,
@@ -27,6 +28,7 @@ import {
   type TeamLobbyCallbacks,
   type TeamLobbyScreen,
   waitingFor,
+  teamLobbyExit,
   waitingLine,
 } from "./team-lobby-screen.js";
 
@@ -59,6 +61,22 @@ vi.mock("./kit.js", async (original) => ({
     bar.button = new FakeElement() as unknown as HTMLButtonElement;
     bar.button.setAttribute("aria-label", options.back?.label ?? "");
     return { back: bar.button, release: () => undefined };
+  },
+}));
+
+/** The rail a team mode's Team Selection was last mounted beside (#4894). */
+const railed = vi.hoisted(() => ({ entry: undefined as string | undefined }));
+
+vi.mock("./rail.js", async (original) => ({
+  ...(await original<typeof Rail>()),
+  // The rail screen's body, in its panel on `root`, as the real one puts it.
+  railScreen: (root: FakeElement, entry: string) => {
+    railed.entry = entry;
+    const panel = new FakeElement();
+    const body = new FakeElement();
+    panel.appendChild(body);
+    root.replaceChildren(panel);
+    return body;
   },
 }));
 
@@ -430,8 +448,6 @@ describe("the Team Lobby's body (#1460)", () => {
     onClaim: (slot) => sent.push({ kind: "claim", value: slot }),
     onPickSolo: (key) => sent.push({ kind: "pick", value: key }),
     onLeave: () => sent.push({ kind: "leave", value: undefined }),
-    onLeaveQueue: () => sent.push({ kind: "leave-queue", value: undefined }),
-    onTeamSize: (size) => sent.push({ kind: "size", value: size }),
   };
   /** The screen last mounted, which `refresh` updates as the next snapshot would. */
   let screen: TeamLobbyScreen | undefined;
@@ -555,55 +571,54 @@ describe("the Team Lobby's body (#1460)", () => {
     });
   });
 
-  it("has the claiming or searching host's Back leave the queue, everyone else's the lobby (#4751, #4812)", () => {
-    const backOf = (
-      self: string,
-      stage: WireTeamLobby["stage"],
-      forQueue: boolean,
-    ): string | undefined => {
-      body(lobby(self, stage, voteSide([]), PLAYERS, new Map(), forQueue));
-      bar.back?.onBack();
-      return bar.back?.label;
-    };
-    expect(backOf("aria", "claim", true)).toBe("Leave Queue");
-    expect(backOf("aria", "vote", true)).toBe("Leave");
-    expect(backOf("brann", "claim", true)).toBe("Leave");
-    expect(backOf("aria", "vote", false)).toBe("Leave");
-    expect(sent.map(({ kind }) => kind)).toEqual(["leave-queue", "leave", "leave", "leave"]);
-  });
-
-  it("relabels Back as the party's vote turns to its claim, and Back follows (#4812)", () => {
-    body(lobby("aria", "vote", voteSide([]), PLAYERS, new Map(), true));
-    expect(bar.button?.getAttribute("aria-label")).toBe("Leave");
-    refresh(lobby("aria", "claim", voteSide([]), PLAYERS, new Map(), true));
-    expect(bar.button?.getAttribute("aria-label")).toBe("Leave Queue");
+  it("gives a Hosted Game's lobby a Back that leaves it, and a team mode's none (#4894)", () => {
+    body(lobby("aria", "vote", voteSide([]), PLAYERS, new Map(), false));
+    expect(bar.back?.label).toBe("Leave");
     bar.back?.onBack();
-    // Handed the host, the bar keeps its place and only Back's label turns.
-    const shown = bar.shown;
-    refresh({ ...lobby("aria", "claim", voteSide([]), PLAYERS, new Map(), true), isHost: false });
-    expect(bar.shown).toBe(shown);
-    expect(bar.button?.getAttribute("aria-label")).toBe("Leave");
-    bar.back?.onBack();
-    expect(sent.map(({ kind }) => kind)).toEqual(["leave-queue", "leave"]);
-  });
-
-  it("puts a Team Arena host's size stepper in the bar in its vote, hidden after and for guests (#4812)", () => {
-    const arena = (self: string, stage: WireTeamLobby["stage"]): LobbySnapshot => ({
-      ...lobby(self, stage, voteSide([]), PLAYERS, new Map(), true),
-      mode: "team-arena",
+    expect(sent).toEqual([{ kind: "leave", value: undefined }]);
+    const root = new FakeElement();
+    screen?.dispose();
+    screen = mountTeamLobbyScreen(root as unknown as HTMLElement, callbacks, {
+      entry: "team-arena",
+      onSwitch: () => undefined,
     });
-    const size = (): FakeElement | undefined => bar.actions[0] as FakeElement | undefined;
-    body(arena("aria", "vote"));
-    expect(size()?.hidden).toBe(false);
-    expect(size()?.text()).toContain("4v4");
-    size()?.all("mode-rail-step")[1]?.click();
-    expect(sent).toEqual([{ kind: "size", value: 8 }]);
-    refresh(arena("aria", "claim"));
-    expect(size()?.hidden).toBe(true);
-    body(arena("brann", "vote"));
-    expect(size()?.hidden).toBe(true);
-    body({ ...arena("aria", "vote"), mode: "gvg" });
-    expect(size()?.hidden).toBe(true);
+    for (const stage of ["vote", "claim"] as const) {
+      for (const self of ["aria", "brann"]) {
+        refresh({
+          ...lobby(self, stage, voteSide([]), PLAYERS, new Map(), true),
+          mode: "team-arena",
+        });
+        expect(bar.back).toBeUndefined();
+        expect(bar.actions).toEqual([]);
+        expect(root.all("team-lobby-size")).toEqual([]);
+      }
+    }
+  });
+
+  it("stands a team mode's Team Selection beside its rail, shown until another screen takes the root (#4894)", () => {
+    const root = new FakeElement();
+    screen?.dispose();
+    screen = mountTeamLobbyScreen(root as unknown as HTMLElement, callbacks, {
+      entry: "heroes-ascent",
+      onSwitch: () => undefined,
+    });
+    expect(railed.entry).toBe("heroes-ascent");
+    expect(root.all("screen-team-lobby")).toHaveLength(1);
+    expect(screen.shown()).toBe(true);
+    root.replaceChildren(new FakeElement());
+    expect(screen.shown()).toBe(false);
+  });
+
+  it("leaves, from a team mode's rail, a searching host's queue then the lobby, anyone else's lobby (#4894)", () => {
+    const exit = (self: string, stage: WireTeamLobby["stage"], forQueue: boolean) =>
+      teamLobbyExit(lobby(self, stage, voteSide([]), PLAYERS, new Map(), forQueue));
+    expect(exit("aria", "claim", true)).toEqual(["queue", "lobby"]);
+    expect(exit("aria", "vote", true)).toEqual(["lobby"]);
+    expect(exit("brann", "claim", true)).toEqual(["lobby"]);
+    expect(exit("brann", "vote", true)).toEqual(["lobby"]);
+    // A Hosted Game's leaves by its Back, and no lobby by nothing.
+    expect(exit("aria", "vote", false)).toEqual([]);
+    expect(teamLobbyExit({ ...lobby("aria", "vote", voteSide([])), teamLobby: null })).toEqual([]);
   });
 
   it("puts no Team size in the bar's status, at any stage, host or guest (#2141)", () => {

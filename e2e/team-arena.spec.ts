@@ -7,13 +7,7 @@ import { STARTER_BUILDS } from "../packages/game-core/src/starter-builds.js";
 import { TICKET_TTL_MS } from "../packages/game-protocol/src/queue.js";
 import { hudCorner, hudMenuRow } from "./helpers/hud-menu.js";
 import { joinFriend, lobbyWindow, openRail, shutLobbyWindow } from "./helpers/menu.js";
-import {
-  copyInvite,
-  openPeers,
-  openToFriends,
-  proposeTeam,
-  setVoteTeamSize,
-} from "./helpers/peers.js";
+import { copyInvite, openPeers, openToFriends, proposeTeam, setTeamSize } from "./helpers/peers.js";
 import { namePlayer, ownPlayerKey } from "./helpers/player.js";
 
 /**
@@ -75,6 +69,11 @@ const HOLD_BOTS = "./?bots=hold";
  * `host` hosts Team Arena as `hostName`, and `guest` joins it as
  * `guestName`, both at `url`.
  */
+/** A party member's size steps, on the rail beside its vote (#4894): the ones locked. */
+function guestSizeSteps(page: Page): Locator {
+  return page.locator('.mode-rail [data-entry="team-size"] .mode-rail-step:disabled');
+}
+
 async function formParty(
   [host, guest]: readonly [Page, Page],
   [hostName, guestName]: readonly [string, string],
@@ -367,8 +366,8 @@ async function warmUp(ann: Page, bea: Page): Promise<void> {
   // warmup over, while a slow runner leaves it one human at a time.
   await formParty([ann, bea], ["Ann", "Bea"], HOLD_BOTS);
   await ann.bringToFront();
-  await setVoteTeamSize(ann, 2);
-  await expect(bea.locator(".team-lobby-size")).toBeHidden();
+  await setTeamSize(ann, 2);
+  await expect(guestSizeSteps(bea)).toHaveCount(2);
   await runTeamLobby([ann, bea], () => voteTeam(ann, bea, "Duo"), 2);
   await press(ann, ann.locator("#topbar .topbar-queue"));
   await press(
@@ -506,10 +505,11 @@ test("#2107: a Team Arena leader picks 2v2, and the party queues for Team Arena 
 
   try {
     await formParty([ann, bea], ["Ann", "Bea"]);
-    // The leader sets the size in the vote (#4812); a member has no stepper.
+    // The leader sets the size in the vote (#4812), on the rail beside it
+    // (#4894); a member's is locked.
     await ann.bringToFront();
-    await setVoteTeamSize(ann, 2);
-    await expect(bea.locator(".team-lobby-size")).toBeHidden();
+    await setTeamSize(ann, 2);
+    await expect(guestSizeSteps(bea)).toHaveCount(2);
     await runTeamLobby([ann, bea], undefined, 2);
     await ann.locator("#topbar .topbar-queue").click();
     await expect(ann.locator("#topbar .queue-window")).toContainText("Team Arena 2v2");
@@ -634,7 +634,7 @@ test("#3815: a Team Arena party that wins queues again with the same team, with 
     ] as const) {
       await formParty(party, names);
       await party[0].bringToFront();
-      await setVoteTeamSize(party[0], 2);
+      await setTeamSize(party[0], 2);
       await runTeamLobby(party, undefined, 2);
     }
     // Ann's party warms up while Cid's votes: its bar is the warmup's
@@ -680,7 +680,7 @@ test("#3815: a Team Arena party that wins queues again with the same team, with 
   }
 });
 
-test("#4812: Back in the vote leaves for Character Builder, where nothing queues; Team Arena opens a fresh vote", async ({
+test("#4894: the rail beside the vote leaves it for Character Builder, where nothing queues; Team Arena opens a fresh vote", async ({
   page,
 }) => {
   await page.goto("./");
@@ -688,8 +688,13 @@ test("#4812: Back in the vote leaves for Character Builder, where nothing queues
   await openRail(page, "Team Arena");
   const stage = page.locator(".team-lobby-stage");
   await expect(stage).toHaveText("Choose a team build");
-  await expect(page.locator(".topbar-back-button")).toHaveAccessibleName("Leave");
-  await page.locator(".topbar-back-button").click();
+  // Team Selection stands beside the rail (#4894), which is its way out: no Back.
+  const arena = page
+    .locator(".mode-rail")
+    .getByRole("button", { name: "Team Arena", exact: true, includeHidden: true });
+  await expect(arena).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".topbar-back-button")).toHaveCount(0);
+  await openRail(page, "Character Builder");
   const characters = page
     .locator(".mode-rail")
     .getByRole("button", { name: "Character Builder", exact: true, includeHidden: true });

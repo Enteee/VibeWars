@@ -490,9 +490,10 @@ test("queued, Team Arena stays browsable with no Find a match, and out of the qu
   // once, at a Team Arena size of its own (#4812).
   await expect(page.locator(".team-lobby-stage")).toHaveText("Choose a team build");
   await expect(find).toHaveCount(0);
-  const voteSize = page.locator(".team-lobby-size");
-  await expect(voteSize).toBeVisible();
-  await expect(voteSize).not.toContainText("1v1");
+  // Beside the rail, whose size is Team Arena's, free again (#4894).
+  await expect(page.locator(".mode-rail")).toBeVisible();
+  await expect(size).not.toContainText("1v1");
+  await expect(size).not.toHaveAttribute("title", "Leave the queue to change the team size");
 });
 
 test("deleting the queued character leaves the queue and says why (#2743)", async ({ page }) => {
