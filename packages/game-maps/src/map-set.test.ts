@@ -2523,6 +2523,49 @@ describe("Training Wilds playthrough (#4696)", () => {
   });
 });
 
+describe("Sunken Bastion playthrough (#4691)", () => {
+  const bastion = loadMap("sunken-bastion");
+
+  itWalks(bastion);
+  if (bastion.bounds.kind !== "outline") throw new Error("sunken-bastion has no outline");
+  const ground = { kind: "polygon", points: bastion.bounds.outline } as const;
+  const rim = wallToSegments(ground);
+  const fromRim = (at: Vec2): number =>
+    Math.min(...rim.map((edge) => distancePointToSegment(at, edge)));
+
+  // The east courtyard's flagstones were laid over the east cellar's
+  // stairwell, painting over its steps; now they stop round its mouth.
+  it("lays no paving over a cellar mouth", () => {
+    expect(bastion.pits.length).toBeGreaterThan(0);
+    for (const { id, area } of bastion.paving ?? []) {
+      for (const pit of bastion.pits) {
+        expect(shapesOverlap(area, pit.footprint), `${id} over ${pit.id}`).toBe(false);
+      }
+    }
+  });
+
+  // The south moat ran on past the rock rim to the edge of the map.
+  it("keeps the moat inside the cave", () => {
+    for (const { id, area } of bastion.water ?? []) {
+      for (const point of shapeVertices(area)) {
+        expect(pointInShape(point, ground), `${id} ${JSON.stringify(point)}`).toBe(true);
+      }
+    }
+  });
+
+  // A sword, a chain pile and a grave slab lay half out on the rock.
+  it("stands every floor prop clear of the rock rim", () => {
+    const floor = bastion.decor.filter(
+      (prop) => prop.layer === bastion.groundLayer && !WALL_DECOR_KINDS.includes(prop.kind),
+    );
+    expect(floor.length).toBeGreaterThan(0);
+    for (const prop of floor) {
+      expect(pointInShape(prop.at, ground), prop.id).toBe(true);
+      expect(fromRim(prop.at), prop.id).toBeGreaterThanOrEqual(40);
+    }
+  });
+});
+
 describe("Cinder Sanctum playthrough (#4682)", () => {
   const sanctum = loadMap("cinder-sanctum");
 
