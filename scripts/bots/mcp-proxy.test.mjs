@@ -61,11 +61,15 @@ describe("describeBody", () => {
       describeBody(
         '{"jsonrpc":"2.0","method":"tools/call","params":{"name":"create_character","arguments":{"x":1}}}',
       ),
-    ).toEqual({ method: "tools/call", tool: "create_character" });
+    ).toEqual({ method: "tools/call", tool: "create_character", batch: false });
   });
 
   it("says nothing of what is not JSON-RPC", () => {
-    expect(describeBody("nope")).toEqual({ method: null, tool: null });
+    expect(describeBody("nope")).toEqual({ method: null, tool: null, batch: false });
+  });
+
+  it("flags a batch", () => {
+    expect(describeBody('[{"method":"tools/call"},{"method":"tools/call"}]').batch).toBe(true);
   });
 });
 
@@ -225,6 +229,17 @@ describe("the proxy", () => {
 
     expect((await call("/pixellab")).status).toBe(429);
     expect(budget()["asset-designer"]).toHaveLength(120);
+  });
+
+  it("refuses a JSON-RPC batch, which would be many calls for one budget unit", async () => {
+    const { call, seen } = await setup();
+
+    const answer = await call("/pixellab", {
+      body: '[{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"x"}},{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"x"}}]',
+    });
+
+    expect(answer.status).toBe(400);
+    expect(seen).toHaveLength(0);
   });
 
   it("does not follow a redirect", async () => {

@@ -106,7 +106,7 @@ export function upstreamHeaders(incoming, key, host) {
  * for a tool call, the tool's name. Never arguments.
  *
  * @param {string} body
- * @returns {{ method: string | null, tool: string | null }}
+ * @returns {{ method: string | null, tool: string | null, batch: boolean }}
  */
 export function describeBody(body) {
   /** @type {unknown} */
@@ -116,9 +116,12 @@ export function describeBody(body) {
   } catch {
     /* not JSON: nothing to say */
   }
-  const first = Array.isArray(parsed) ? /** @type {unknown} */ (parsed[0]) : parsed;
+  if (Array.isArray(parsed)) {
+    return { method: null, tool: null, batch: true };
+  }
+  const first = parsed;
   if (typeof first !== "object" || first === null) {
-    return { method: null, tool: null };
+    return { method: null, tool: null, batch: false };
   }
   const method = "method" in first && typeof first.method === "string" ? first.method : null;
   const params = "params" in first ? first.params : null;
@@ -130,7 +133,7 @@ export function describeBody(body) {
     typeof params.name === "string"
       ? params.name
       : null;
-  return { method, tool };
+  return { method, tool, batch: false };
 }
 
 /**
@@ -160,8 +163,8 @@ export function createMcpProxy(options) {
 
   return http.createServer((req, res) => {
     const server = (req.url ?? "").split("?")[0]?.replace(/^\//, "") ?? "";
-    /** @type {{ method: string | null, tool: string | null }} */
-    let what = { method: null, tool: null };
+    /** @type {{ method: string | null, tool: string | null, batch: boolean }} */
+    let what = { method: null, tool: null, batch: false };
     let bytes = 0;
     let done = false;
     /**
@@ -244,6 +247,10 @@ export function createMcpProxy(options) {
       }
       const body = Buffer.concat(chunks);
       what = describeBody(body.toString("utf8"));
+      if (what.batch) {
+        finish(400, "a JSON-RPC batch is refused: one request, one budget unit");
+        return;
+      }
       const url = new URL(spec.url);
       const out = upstream(url, {
         method: req.method,
