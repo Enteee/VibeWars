@@ -484,13 +484,17 @@ describe("pavingColoursOf (#4827)", () => {
     const top = relativeLuminance(
       grade(deckTopBody(DECK_TOP[deck.look], structure.biome, structure.ascentAct)),
     );
-    const { bed, rim } = pavingColoursOf(structure, paving)[look];
+    const { bed, rim, stone } = pavingColoursOf(structure, paving)[look];
     const ground = pavingPalette(structure)[look];
-    // Darker than the deck, as mortar between its stones is, but of it: never a hole.
+    // Its stones of the deck, its mortar clearly darker, so it reads as paved, not as a film.
+    // A dirt track is no mortar: it only feathers into the deck, a shade under it.
+    const mortar = look === "dirt" ? top : top * 0.5;
     for (const colour of [bed, rim]) {
-      expect(relativeLuminance(colour)).toBeLessThan(top);
+      expect(relativeLuminance(colour)).toBeLessThan(mortar);
     }
-    expect(relativeLuminance(bed)).toBeGreaterThan(top * 0.35);
-    expect(relativeLuminance(ground.bed)).toBeLessThan(top * 0.35);
+    expect(relativeLuminance(stone)).toBeGreaterThan(top * 0.4);
+    // But never a hole: lighter than the ground's bed, and its stones than the ground's.
+    expect(relativeLuminance(bed)).toBeGreaterThan(relativeLuminance(ground.bed));
+    expect(relativeLuminance(stone)).toBeGreaterThan(relativeLuminance(ground.stone));
   });
 });
