@@ -571,7 +571,7 @@ function songBed(plan) {
   const type = /"normalization_type"\s*:\s*"(\w+)"/.exec(normalised.stderr.toString())?.[1];
   if (type !== "linear") {
     throw new Error(
-      `loudnorm could not reach ${String(BED_LUFS)} LUFS linearly under ${String(BED_TP)} dBTP (it ran "${String(type)}"): lower BED_LUFS`,
+      `loudnorm could not reach ${String(BED_LUFS)} LUFS linearly under ${String(BED_TP)} dBTP (it ran "${String(type)}"; the bed measured ${String(m.input_i)} LUFS, ${String(m.input_tp)} dBTP, LRA ${String(m.input_lra)}): lower BED_LUFS to at most ${String(Number(m.input_i) + BED_TP - Number(m.input_tp))}`,
     );
   }
   return bed;
