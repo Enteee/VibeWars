@@ -29,6 +29,7 @@ import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { setTimeout as sleep } from "node:timers/promises";
+import { fileURLToPath } from "node:url";
 
 import { HUBD_ALIVE, parseAlive } from "./hub-health.mjs";
 import { releaseLock, takeLock } from "./instance-lock.mjs";
@@ -49,10 +50,11 @@ import { parseStaff, withoutEmployees, withStaffLock, writeStaff } from "./staff
  * @typedef {{
  *   root: string, session: string, tmux: string, cwd: string,
  *   sampleMs: number, killGraceMs: number, holdoffMs: number,
- *   restarter: string | undefined,
+ *   restarter: string | undefined, cleanEveryMs?: number,
  * }} Config
  *   `root` is the company's state directory, `tmux` the binary, `cwd`
- *   where a started pane begins, `restarter` `claude-llc-restart`
+ *   where a started pane begins, `restarter` `claude-llc-restart`,
+ *   `cleanEveryMs` how often `clean.mjs --apply` runs (#4884); unset, never
  */
 
 /** @param {Config} cfg @returns {Record<"hub" | "lock" | "staff" | "reboot" | "rebooting" | "stopping" | "managerRestarts", string>} */
@@ -80,6 +82,9 @@ const RESTARTS_KEPT_MS = 24 * 60 * 60_000;
 
 /** How often to look at the reboot record and the agents. */
 const SAMPLE_MS = 5_000;
+
+/** How often the supervisor runs `clean.mjs --apply` (#4884). */
+const CLEAN_EVERY_MS = 6 * 3_600_000;
 
 /** How long a stopped pane's processes get to exit before they are killed. */
 const KILL_GRACE_MS = 15_000;
@@ -403,6 +408,29 @@ function restart(cfg) {
 }
 
 /**
+ * `clean.mjs --apply` as a child, never awaited: a clean takes minutes and
+ * must not hold the reconcile path. Its summary line goes to this log.
+ */
+function startClean() {
+  const child = spawn(
+    process.execPath,
+    [path.join(path.dirname(fileURLToPath(import.meta.url)), "clean.mjs"), "--apply"],
+    { stdio: ["ignore", "pipe", "inherit"] },
+  );
+  let out = "";
+  child.stdout.on("data", (/** @type {Buffer} */ chunk) => {
+    out += String(chunk);
+  });
+  child.on("close", (code) => {
+    const summary = out.trim().split("\n").pop() ?? "";
+    console.error(`supervisor: ${code === 0 ? summary : `clean exited ${String(code)}`}`);
+  });
+  child.on("error", (error) => {
+    console.error(`supervisor: clean failed to start: ${String(error)}`);
+  });
+}
+
+/**
  * The supervisor's loop: sample the panes and the reboot record until
  * `signal` aborts or the company is handed to the restarter.
  *
@@ -416,8 +444,17 @@ export async function supervise(cfg) {
   /** @type {Map<string, number>} */
   const started = new Map();
   const since = Date.now();
+  let cleanedAt = 0;
 
   while (cfg.signal?.aborted !== true) {
+    if (
+      cfg.cleanEveryMs !== undefined &&
+      drain === null &&
+      Date.now() - cleanedAt >= cfg.cleanEveryMs
+    ) {
+      cleanedAt = Date.now();
+      startClean();
+    }
     try {
       await reconcilePanes(cfg, started);
       keepManager(cfg, since);
@@ -480,6 +517,7 @@ async function main() {
     killGraceMs: KILL_GRACE_MS,
     holdoffMs: RESTART_HOLDOFF_MS,
     restarter: process.env.VIBEWARS_LLC_RESTART,
+    cleanEveryMs: CLEAN_EVERY_MS,
   };
   const { lock } = paths(cfg);
   // One supervisor: two would hand a reboot to the restarter twice (#23).

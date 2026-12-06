@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { loadLines } from "./company-load.mjs";
+import { loadLines, parseDiskReport } from "./company-load.mjs";
 import { hhmm } from "./dashboard-view.mjs";
 
 const NOW = new Date(2026, 9, 26, 23, 10).getTime();
@@ -65,6 +65,7 @@ const facts = () => ({
     todayOutput: 0,
   },
   kpis: null,
+  disk: null,
 });
 
 /** @type {import("./kpi.mjs").JobStats} */
@@ -81,7 +82,26 @@ describe("loadLines (#747)", () => {
       "qa-tester        1  qa-tester firing (ready)                             0",
       "asset-designer   0  -                                                    0",
       "CI      unknown (no KPI snapshot yet)",
+      "disk: no clean run yet",
     ]);
+  });
+
+  it("prints the disk line from clean's report, and ignores a malformed one (#4884)", () => {
+    const report = parseDiskReport(
+      JSON.stringify({
+        at: NOW - 2 * 3_600_000,
+        applied: true,
+        totalBytes: 49.1 * 2 ** 30,
+        freeBytes: 120 * 2 ** 30,
+        byArea: { wt: 41 * 2 ** 30, git: 5.2 * 2 ** 30, other: 2.9 * 2 ** 30 },
+        removed: [{ bytes: 6.3 * 2 ** 30 }],
+      }),
+    );
+    expect(loadLines({ ...facts(), disk: report }).at(-1)).toBe(
+      "disk: .bots 49.1G (wt 41.0G, git 5.2G, other 2.9G) · free 120.0G · cleaned 6.3G 2h00m ago",
+    );
+    expect(parseDiskReport('{"at":1}')).toBeNull();
+    expect(parseDiskReport("nope")).toBeNull();
   });
 
   it("says no turn yet for an employee with no peek record, and down or not running as the dashboard does", () => {
@@ -101,7 +121,7 @@ describe("loadLines (#747)", () => {
     expect(lines[0]).toMatch(/staff 4\/\?$/);
     expect(lines[1]).toBe("board   unknown (hubd has no copy of the board yet)");
     expect(lines[3]).toMatch(/manager in turn 0m\s+\?$/);
-    expect(lines.at(-2)).toBe("tokens  unknown (no usage logs)");
+    expect(lines.at(-3)).toBe("tokens  unknown (no usage logs)");
 
     const nobody = loadLines({ ...facts(), staff: null });
     expect(nobody[0]).toMatch(/staff unknown \(no staff\.json\)$/);
@@ -154,7 +174,7 @@ describe("loadLines (#747)", () => {
         errors: {},
       },
     });
-    expect(lines.slice(-5)).toEqual([
+    expect(lines.slice(-6, -1)).toEqual([
       "CI 24h  workflow                      wait p50/p90    run p50/p90  jobs",
       "        ci.yml (company)                  4s/1m15s    4m10s/1h06m    12",
       "        e2e-repeat.yml (hosted)                -/-            -/-     3",
@@ -169,7 +189,7 @@ describe("loadLines (#747)", () => {
       ...{ staff: null, webCache: null, ci: null, ciJobs: null, machine: null },
       errors: { ciJobs: "no history" },
     });
-    expect(loadLines({ ...facts(), kpis }).slice(-2)).toEqual([
+    expect(loadLines({ ...facts(), kpis }).slice(-3, -1)).toEqual([
       "CI      unknown (no history)",
       "host    unknown (not read)",
     ]);

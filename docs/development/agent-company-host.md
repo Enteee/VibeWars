@@ -275,3 +275,15 @@ window and computes the context after orientation (P), what orientation cost
 (R) and the growth per call (g). It then prints C\* and the modelled cost at
 C\* as a share of today's. It prints counts, never log text. To move the
 ceiling, change the constant in its own PR, citing the report.
+
+## Disk: `claude-llc clean`
+
+`.bots` only grows: fired employees' worktrees stay, and so does every
+build's output. `claude-llc clean` prints what it could shed and why, and what
+it keeps and why (a worktree with uncommitted changes or a `bot/<id>/*` tip
+not on GitHub; output of an employee mid-turn; anything git tracks). It is a
+dry run; `claude-llc clean --apply` deletes. The supervisor runs `--apply`
+at start and every 6 h, never during a reboot drain. Both write
+`.bots/disk-report.json`, which `company load` shows as its `disk:` line.
+It never runs `git gc`, `git prune` or `git worktree prune`. Each jail also
+runs `pnpm store prune` at most once a day.

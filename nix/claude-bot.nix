@@ -141,6 +141,17 @@ let
   jailInit = pkgs.writeShellScript "vibewars-jail-init" ''
     if ! pnpm install --frozen-lockfile --config.confirmModulesPurge=false; then
       echo "claude-bot: warning: pnpm install failed; this worktree has no usable node_modules." >&2
+    else
+      # The jail's own store only grows: prune it at most once a day (#4884).
+      # A failure warns and never blocks the start.
+      stamp="$(pnpm store path 2>/dev/null)/.last-prune"
+      if [ -z "$(find "$stamp" -mmin -1440 2>/dev/null)" ]; then
+        if pnpm store prune; then
+          touch "$stamp" 2>/dev/null || true
+        else
+          echo "claude-bot: warning: pnpm store prune failed." >&2
+        fi
+      fi
     fi
     exec "$@"
   '';
