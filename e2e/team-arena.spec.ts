@@ -363,7 +363,9 @@ async function warmUp(ann: Page, bea: Page): Promise<void> {
   await paste(ann.locator(".screen"), teamCode("Duo", QUAD.slice(0, 2)));
   await ann.getByRole("button", { name: "Save", exact: true }).click();
   await expect(ann.locator(".toast")).toHaveText("Saved");
-  await formParty([ann, bea], ["Ann", "Bea"]);
+  // Bots that stand still (#4146): an idle team is not wiped, and its
+  // warmup over, while a slow runner leaves it one human at a time.
+  await formParty([ann, bea], ["Ann", "Bea"], HOLD_BOTS);
   await ann.bringToFront();
   await setVoteTeamSize(ann, 2);
   await expect(bea.locator(".team-lobby-size")).toBeHidden();
@@ -469,21 +471,12 @@ test("#4480: a warmup both its humans left from ☰ is dropped, and Start warmup
       // Each in front in turn: Bea, behind Ann, gets no frames, and a
       // click on her "yes" never lands (as `press`).
       await page.bringToFront();
-      const ring = page.locator(".hud-menu-toggle .topbar-queue-ring");
-      // The question can shut under a slow click: ask again from wherever
-      // the row is, until the warmup is left.
-      await expect(async () => {
-        if ((await ring.count()) === 0) {
-          return;
-        }
-        const leave = await hudMenuRow(page, "leave");
-        const yes = leave.getByRole("button", { name: "yes" });
-        if (!(await yes.isVisible())) {
-          await leave.getByRole("button", { name: "leave match" }).click({ timeout: 5_000 });
-        }
-        await yes.click({ timeout: 5_000 });
-        await expect(ring).toHaveCount(0, { timeout: 10_000 });
-      }).toPass({ timeout: 45_000 });
+      const leave = await hudMenuRow(page, "leave");
+      await leave.getByRole("button", { name: "leave match" }).click();
+      await leave.getByRole("button", { name: "yes" }).click();
+      await expect(page.locator(".hud-menu-toggle .topbar-queue-ring")).toHaveCount(0, {
+        timeout: 15_000,
+      });
     }
     // Only bots were left in it: the lobby is the party's again, not a
     // match still running, and no warmup comes back on its own.
