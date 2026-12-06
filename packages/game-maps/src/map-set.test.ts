@@ -2546,3 +2546,26 @@ describe("Cinder Sanctum playthrough (#4682)", () => {
     );
   });
 });
+
+describe("Training Heights playthrough (#4694)", () => {
+  const heights = mapsIn("training").find((map) => map.id === "training-heights");
+  if (heights === undefined) throw new Error("no training-heights");
+
+  itWalks(heights);
+
+  // Each dummy is a lesson in reaching a height: on the bridge, under it, on
+  // the platform, in the pit, in the tunnel. The player walks to every one.
+  it("lets the player walk to every dummy, on its own layer", () => {
+    const spawn = heights.spawnPoints.find(({ team }) => team === 0);
+    if (spawn === undefined) throw new Error("no team 0 spawn");
+    const finder = layeredFinder(heights, RADIUS);
+    const dummies = TRAINING_SCENARIOS.filter(({ mapId }) => mapId === heights.id).flatMap(
+      ({ dummies }) => dummies,
+    );
+    expect(dummies.length).toBeGreaterThan(0);
+    for (const { id, position, layer } of dummies) {
+      const route = finder.find(spawn.position, spawn.layer, position, layer);
+      expect(route?.at(-1), id).toMatchObject({ ...position, layer });
+    }
+  });
+});
