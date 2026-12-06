@@ -27,7 +27,7 @@ export type WaterPart = "surface" | "cells" | "ripples" | "shore";
 /** An effect zone's parts (#3052): its painted ground, then its moving marks and edge. */
 export type ZonePart = "ground" | "cells" | "marks";
 /** A decor prop's parts (#4013): its shadow, its low strokes, then what stands tall. */
-export type DecorPart = "shadow" | "low" | "tall" | "wall" | "column";
+export type DecorPart = "shadow" | "low" | "tall" | "wall" | "column" | "side";
 /**
  * The ground grain's steps (#3484): the outline into the stencil, the
  * grain through it, the outline out, then the floor's edge over the
@@ -134,7 +134,8 @@ const GOAL_MARK = 0.9;
  * a wall piece (#4297) on its wall's face, right over the face and its
  * texture, under the wall's top and whatever lies on it; on a column
  * holding up a deck, right over the column, under the deck's side and top
- * (its `layer` the one under that deck, as the column's is).
+ * (its `layer` the one under that deck, as the column's is); on a deck's
+ * side that covers its wall's face (#4878), right over that side.
  */
 const DECOR: Record<DecorPart, number> = {
   shadow: 0.62,
@@ -142,6 +143,7 @@ const DECOR: Record<DecorPart, number> = {
   tall: 2.07,
   wall: 2.03,
   column: 3.03,
+  side: 4.03,
 };
 /**
  * A body's health bar over its band's marks, hit marks and swing arcs

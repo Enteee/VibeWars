@@ -628,7 +628,12 @@ export function sharedDeckEdge(
 
 /** Whether `wall`'s middle lies inside `shape`: a wall under a deck is a support. */
 export function shapeHoldsCentre(shape: RenderableShape, wall: RenderableShape): boolean {
-  return pointInPolygon(middleOf(shapeOutline(wall)), shapeOutline(shape));
+  const corners = shapeOutline(wall);
+  const sum = corners.reduce((at, c) => ({ x: at.x + c.x, y: at.y + c.y }), { x: 0, y: 0 });
+  return pointInPolygon(
+    { x: sum.x / corners.length, y: sum.y / corners.length },
+    shapeOutline(shape),
+  );
 }
 
 /**
@@ -652,6 +657,22 @@ function middleOf(corners: readonly Vec2[]): Vec2 {
     .sort((p, q) => p - q);
   const [left, right] = cuts;
   return left === undefined || right === undefined ? mean : { x: (left + right) / 2, y: mean.y };
+}
+
+/**
+ * The deck over `wall`, if one is: its side draws over the wall's face, so
+ * a piece hung there hangs on the side. Unlike `deckHeldBy` it finds the
+ * deck over a concave wall too, as Threefold Keep's ramparts (#4878),
+ * which still draw as walls, not as columns.
+ */
+export function deckOverWall(
+  wall: RenderableWall,
+  structure: Pick<MapStructure, "decks">,
+): MapStructure["decks"][number] | undefined {
+  const middle = middleOf(shapeOutline(wall));
+  return structure.decks.find(
+    (deck) => deck.layer > wall.layer && pointInPolygon(middle, shapeOutline(deck.footprint)),
+  );
 }
 
 /** The deck `wall` holds up, if it stands under one. */
