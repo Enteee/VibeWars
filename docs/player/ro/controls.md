@@ -34,6 +34,7 @@ Aceste taste sunt fixe:
 
 - **Esc** anulează ce faci: o lansare, un atac, un drum. Apăsată din nou, îți
   șterge ținta. Închide și Ajutorul și Opțiunile.
+- Când ținta ta moare, selecția se șterge: alege singur următoarea, cu **Tab** sau **C**. Un aliat căzut poate fi în continuare țintit, ca să-l învii.
 - **Enter** deschide chatul, sau dă clic pe pictograma de chat din stânga jos;
   Enter trimite, iar Esc îl închide. Începe un rând cu `!` ca să vorbești cu
   toată lumea sau cu `#` doar pentru echipa ta. Când e închis, chatul arată doar

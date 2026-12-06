@@ -34,6 +34,7 @@ Diese Tasten sind fest:
 
 - **Esc** bricht ab, was du gerade tust: ein Wirken, einen Angriff, einen Weg.
   Nochmal gedrückt, löscht es dein Ziel. Es schließt auch Hilfe und Optionen.
+- Stirbt dein Ziel, wird es abgewählt: Wähle das nächste selbst, mit **Tab** oder **C**. Einen gefallenen Verbündeten kannst du weiter anvisieren, um ihn wiederzubeleben.
 - **Enter** öffnet den Chat, oder klick auf das Chat-Symbol unten links; Enter
   sendet und Esc schließt ihn. Beginne eine Zeile mit `!`, um mit allen zu reden,
   oder mit `#` nur für dein Team. Geschlossen zeigt der Chat nur seine neuesten

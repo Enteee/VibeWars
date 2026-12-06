@@ -35,6 +35,7 @@ Estas teclas son fijas:
 - **Esc** cancela lo que estás haciendo: un lanzamiento, un ataque, una
   caminata. Si la pulsas otra vez, quita tu objetivo. También cierra Ayuda y
   Opciones.
+- Cuando tu objetivo muere, se borra: elige tú el siguiente, con **Tab** o **C**. A un aliado caído aún puedes seleccionarlo, para resucitarlo.
 - **Enter** abre el chat, o haz clic en el icono de chat abajo a la
   izquierda; Enter envía y Esc lo cierra. Empieza una línea con `!` para
   hablar con todos, o con `#` solo para tu equipo. Cerrado, el chat solo

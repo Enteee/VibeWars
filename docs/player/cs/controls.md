@@ -25,6 +25,7 @@ Výchozí předvolba je **Klasické**, pro ruce zvyklé na GW1. **VibeWars** ses
 Tyto klávesy jsou pevné:
 
 - **Esc** zruší, co právě děláš: sesílání, útok, chůzi. Dalším stisknutím zruší tvůj cíl. Zavírá také Nápovědu a Možnosti.
+- Když tvůj cíl zemře, výběr se zruší: další si vyber sám, klávesou **Tab** nebo **C**. Padlého spojence můžeš dál zaměřit, abys ho oživil.
 - **Enter** otevře chat, nebo klikni na ikonu chatu vlevo dole; Enter odešle a Esc ho zavře. Řádek začínající `!` jde všem, `#` jen tvému týmu. Zavřený chat ukazuje jen své nejnovější řádky, které po pár sekundách vyblednou, a kliknutí jím procházejí.
 - **F10** se zeptá, jestli chceš opustit zápas.
 
