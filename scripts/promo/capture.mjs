@@ -534,12 +534,25 @@ function stepper(page) {
         }
       }
     },
-    /** Steps unrecorded frames back to back, for the lobby; the returned stop waits for the last. */
+    /**
+     * Steps unrecorded frames back to back, for the lobby; the returned stop waits for the last.
+     * It stops stepping by itself the moment the match canvas exists, in the same evaluate that
+     * looked: the match's first tick is then the same frame count every run (#4863).
+     */
     pump() {
       const run = { on: true };
       const loop = (async () => {
         while (run.on) {
-          await page.evaluate("globalThis.__captureStep(1)");
+          const stepped = /** @type {boolean} */ (
+            await page.evaluate(
+              `document.querySelector("#viewport canvas:not(.compass)") === null ? globalThis.__captureStep(1).then(() => true) : false`,
+            )
+          );
+          if (!stepped) {
+            await new Promise((resolve) => {
+              setTimeout(resolve, 20);
+            });
+          }
         }
       })();
       return async () => {
