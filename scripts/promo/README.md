@@ -43,7 +43,10 @@ workspace packages built (`pnpm -r --filter "./packages/**" run build`).
   (`music-<level>.flac`, decoded from the recorder's webm, whose
   timestamps jitter too much to seek by). A second init script notes each
   track the host reports playing: the last must be `last-stand`, and
-  where it is first heard is near where the song starts in that take. The
+  where it is first heard is near where the song starts in that take. A
+  third drops every sting the game sends the host (#4830): a take is a
+  match, and a bot rezzing a teammate played `resurrected`'s harp into it,
+  heard over the end card. The
   takes are put on one downbeat by the sine heartbeat every level plays,
   correlated in its narrow band (`heartbeat.mjs`, `alignTakes`), and that
   is where the song starts (`song.json`). A take whose lag moves by more
@@ -54,8 +57,12 @@ workspace packages built (`pnpm -r --filter "./packages/**" run build`).
   recorder's webm header (`N/A` there); one too short for its part plus a bar
   fails the cut.
 - **Captions** are `captions.json`, English only, drawn by ffmpeg in the
-  system's bold monospace, the wordmark's face, in its blue (#59c2ff); the name
-  is blue "Vibe" and red "Wars". They are not `t()` strings.
+  game's fonts (#4862), vendored in `fonts/` with their OFL texts so every
+  machine draws the same: Cinzel for the captions, in the wordmark's blue
+  (#59c2ff); Alegreya Sans for the end card's address; the name is the
+  wordmark, Cinzel Decorative Bold spaced 0.08 em, blue "Vibe" and red
+  "Wars", set a letter at a time by the font's own widths
+  (`font-metrics.mjs`). They are not `t()` strings.
 - **Fixture.** Every scene starts in a fresh browser context: no real
   player's data.
 

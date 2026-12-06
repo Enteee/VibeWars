@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -26,6 +27,7 @@ import {
   songStart,
   wrap,
 } from "./plan.mjs";
+import { advances } from "./font-metrics.mjs";
 
 /**
  * @param {number} t
@@ -101,14 +103,16 @@ describe("captions (#3811)", () => {
     ]);
   });
 
-  it("fits the longest caption in a 16:9 frame at 0.6 em a glyph", () => {
+  it("fits the longest caption in a 16:9 frame in its font, with a margin (#4830)", () => {
+    const cinzel = fileURLToPath(new URL("fonts/Cinzel.ttf", import.meta.url));
     const box = captionBox(1080);
     /** @type {unknown} */
     const raw = JSON.parse(fs.readFileSync(new URL("captions.json", import.meta.url), "utf8"));
     const longest = /** @type {{ captions: { text: string }[] }} */ (raw);
     for (const { text } of longest.captions) {
       for (const line of wrap(text, box.maxChars)) {
-        expect(line.length * 0.6 * box.fontSize).toBeLessThanOrEqual(1920);
+        const ems = advances(cinzel, line).reduce((sum, w) => sum + w, 0);
+        expect(ems * box.fontSize).toBeLessThanOrEqual(1920 * 0.9);
       }
     }
   });
@@ -117,18 +121,25 @@ describe("captions (#3811)", () => {
 describe("the captions of the cut (#4627)", () => {
   /** @type {unknown} */
   const raw = JSON.parse(fs.readFileSync(new URL("captions.json", import.meta.url), "utf8"));
-  const file = /** @type {{ cold: string[], end: string[], captions: { scene: string }[] }} */ (
-    raw
-  );
+  const file =
+    /** @type {{ cold: string[], end: string[], captions: { scene: string, text: string }[] }} */ (
+      raw
+    );
 
   it("are keyed by exactly the shots the cut captions", () => {
     expect(file.captions.map(({ scene }) => scene)).toEqual(CAPTIONED);
   });
 
   it("open on black with the two lines, and end on the name and the address", () => {
-    expect(file.cold).toEqual(["You have been summoned", "Pick up your weapons"]);
+    expect(file.cold).toEqual(["You have been summoned", "Pick up your weapon"]);
     expect(file.end).toEqual(["VibeWars", "enteee.github.io/VibeWars"]);
     expect(file.end).not.toContain("Free. Open. Fun.");
+  });
+
+  it("climb on the operator's words (#4830)", () => {
+    expect(file.captions.find(({ scene }) => scene === "climb")?.text).toBe(
+      "… and raise to the top",
+    );
   });
 });
 

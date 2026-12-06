@@ -391,6 +391,24 @@ const AUDIO_TAP = `(() => {
 })();`;
 
 /**
+ * Runs in the music host before its scripts: every sting the game sends
+ * it is dropped (#4830). A song take is a match on its own, and the
+ * `resurrected` sting's harp gliss, played when a bot rezzes a teammate,
+ * was recorded into the bed and heard over the end card. Its listener
+ * comes first, so stopping the event keeps it from the host's.
+ */
+const STING_GATE = `(() => {
+  if (window === window.top) {
+    return;
+  }
+  addEventListener("message", (event) => {
+    if (event.data && event.data.type === "sting") {
+      event.stopImmediatePropagation();
+    }
+  });
+})();`;
+
+/**
  * Runs in the game's page: every track the music host reports playing
  * (#3983), with when its first beat is heard and its tempo: a song take
  * finds where its song starts from the last (#4699).
@@ -584,6 +602,7 @@ async function openScene(browser, name, url, mode = "video") {
   });
   await context.addInitScript(AUDIO_TAP);
   await context.addInitScript(SWITCH_TAP);
+  await context.addInitScript(STING_GATE);
   if (mode === "video") {
     await context.addInitScript(FRAME_LOG);
   }
