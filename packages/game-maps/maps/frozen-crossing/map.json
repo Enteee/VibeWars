@@ -3468,8 +3468,8 @@
       "id": "wall-crack-2",
       "kind": "wall-crack",
       "at": {
-        "x": 2450,
-        "y": 898
+        "x": 2090,
+        "y": 1680
       },
       "layer": 0,
       "rotation": 0,
@@ -3492,8 +3492,8 @@
       "id": "banner-torn-2",
       "kind": "banner-torn",
       "at": {
-        "x": 156,
-        "y": 1200
+        "x": 870,
+        "y": 1650
       },
       "layer": 0,
       "rotation": 0,
@@ -3504,8 +3504,8 @@
       "id": "torch-bracket-unlit-2",
       "kind": "torch-bracket-unlit",
       "at": {
-        "x": 2474,
-        "y": 774
+        "x": 2200,
+        "y": 1680
       },
       "layer": 0,
       "rotation": 0,
@@ -3552,8 +3552,8 @@
       "id": "shield-plaque-1",
       "kind": "shield-plaque",
       "at": {
-        "x": 2460,
-        "y": 852
+        "x": 1600,
+        "y": 1445
       },
       "layer": 0,
       "rotation": 0,
@@ -3564,8 +3564,8 @@
       "id": "carved-relief-3",
       "kind": "carved-relief",
       "at": {
-        "x": 2440,
-        "y": 1004
+        "x": 1700,
+        "y": 640
       },
       "layer": 0,
       "rotation": 0,
@@ -3576,8 +3576,8 @@
       "id": "torch-bracket-unlit-4",
       "kind": "torch-bracket-unlit",
       "at": {
-        "x": 132,
-        "y": 1074
+        "x": 450,
+        "y": 1650
       },
       "layer": 0,
       "rotation": 0,
@@ -3588,8 +3588,8 @@
       "id": "torch-bracket-unlit-5",
       "kind": "torch-bracket-unlit",
       "at": {
-        "x": 165,
-        "y": 1248
+        "x": 530,
+        "y": 1650
       },
       "layer": 0,
       "rotation": 0,
@@ -3600,8 +3600,8 @@
       "id": "torch-bracket-unlit-6",
       "kind": "torch-bracket-unlit",
       "at": {
-        "x": 2441,
-        "y": 970
+        "x": 1500,
+        "y": 1445
       },
       "layer": 0,
       "rotation": 0,
@@ -3612,8 +3612,8 @@
       "id": "torch-bracket-unlit-7",
       "kind": "torch-bracket-unlit",
       "at": {
-        "x": 169,
-        "y": 1269
+        "x": 960,
+        "y": 1650
       },
       "layer": 0,
       "rotation": 0,
@@ -3624,8 +3624,8 @@
       "id": "torch-bracket-unlit-8",
       "kind": "torch-bracket-unlit",
       "at": {
-        "x": 2475,
-        "y": 776
+        "x": 2000,
+        "y": 1680
       },
       "layer": 0,
       "rotation": 0,

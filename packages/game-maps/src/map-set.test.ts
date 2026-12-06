@@ -2523,6 +2523,49 @@ describe("Training Wilds playthrough (#4696)", () => {
   });
 });
 
+describe("Sunken Bastion playthrough (#4691)", () => {
+  const bastion = loadMap("sunken-bastion");
+
+  itWalks(bastion);
+  if (bastion.bounds.kind !== "outline") throw new Error("sunken-bastion has no outline");
+  const ground = { kind: "polygon", points: bastion.bounds.outline } as const;
+  const rim = wallToSegments(ground);
+  const fromRim = (at: Vec2): number =>
+    Math.min(...rim.map((edge) => distancePointToSegment(at, edge)));
+
+  // The east courtyard's flagstones were laid over the east cellar's
+  // stairwell, painting over its steps; now they stop round its mouth.
+  it("lays no paving over a cellar mouth", () => {
+    expect(bastion.pits.length).toBeGreaterThan(0);
+    for (const { id, area } of bastion.paving ?? []) {
+      for (const pit of bastion.pits) {
+        expect(shapesOverlap(area, pit.footprint), `${id} over ${pit.id}`).toBe(false);
+      }
+    }
+  });
+
+  // The south moat ran on past the rock rim to the edge of the map.
+  it("keeps the moat inside the cave", () => {
+    for (const { id, area } of bastion.water ?? []) {
+      for (const point of shapeVertices(area)) {
+        expect(pointInShape(point, ground), `${id} ${JSON.stringify(point)}`).toBe(true);
+      }
+    }
+  });
+
+  // A sword, a chain pile and a grave slab lay half out on the rock.
+  it("stands every floor prop clear of the rock rim", () => {
+    const floor = bastion.decor.filter(
+      (prop) => prop.layer === bastion.groundLayer && !WALL_DECOR_KINDS.includes(prop.kind),
+    );
+    expect(floor.length).toBeGreaterThan(0);
+    for (const prop of floor) {
+      expect(pointInShape(prop.at, ground), prop.id).toBe(true);
+      expect(fromRim(prop.at), prop.id).toBeGreaterThanOrEqual(40);
+    }
+  });
+});
+
 describe("Cinder Sanctum playthrough (#4682)", () => {
   const sanctum = loadMap("cinder-sanctum");
 
@@ -2567,6 +2610,52 @@ describe("Cinder Sanctum playthrough (#4682)", () => {
       camp("west-camp").map(({ x, y }) => ({ x: 2 * centre.x - x, y: 2 * centre.y - y })),
     );
   });
+});
+
+describe("Training Heights playthrough (#4694)", () => {
+  const heights = mapDataSchema.parse(heightsData);
+
+  itWalks(heights);
+
+  // The ground ran to the map's rectangle and stopped at black: a third of
+  // the player's first screen was void. Now a cliff drops away past it.
+  it("drops to a cliff past every edge: the ground ended in the void", () => {
+    expect(heights.bounds).toEqual({
+      kind: "outline",
+      outline: [
+        { x: 0, y: 0 },
+        { x: heights.width, y: 0 },
+        { x: heights.width, y: heights.height },
+        { x: 0, y: heights.height },
+      ],
+      outside: "cliff",
+    });
+  });
+
+  // The walk (#4694 step 2): from the player's spawn to every dummy the
+  // heights scenario stands, and in at each hearth house's door.
+  const finder = layeredFinder(heights, RADIUS);
+  const player = heights.spawnPoints.find(({ team }) => team === 0);
+  if (player === undefined) throw new Error("no team 0 spawn");
+  const places = [
+    ...TRAINING_SCENARIOS.filter(({ mapId }) => mapId === heights.id).flatMap(({ dummies }) =>
+      dummies.map(({ id, position, layer }) => [id, position, layer] as const),
+    ),
+    ["the west hearth house", { x: 110, y: 680 }, heights.groundLayer] as const,
+    ["the east hearth house", { x: 1090, y: 90 }, heights.groundLayer] as const,
+  ];
+  it("walks to all five dummies and both houses", () => {
+    expect(places).toHaveLength(7);
+  });
+  it.each(places)("walks from the spawn to %s", (_, to, layer) => {
+    expect(finder.find(player.position, player.layer, to, layer)).toBeDefined();
+  });
+});
+
+describe("Frozen Crossing playthrough (#4685)", () => {
+  const crossing = loadMap("frozen-crossing");
+
+  itWalks(crossing);
 });
 
 describe("Frozen Crossing fog (#4859)", () => {
