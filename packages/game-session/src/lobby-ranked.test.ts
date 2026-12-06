@@ -113,6 +113,7 @@ function fakeMatch(): FakeMatch {
   return {
     room: undefined,
     advance: () => undefined,
+    tick: 0,
     get phase() {
       return phase;
     },

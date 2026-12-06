@@ -19,3 +19,18 @@ describe("preMatchTimes (#3855)", () => {
     expect(preMatchTimes("short", "?lobby=x&pre-match=real")).toBe(PRE_MATCH);
   });
 });
+
+describe("preMatchTimes under ?capture=step (#4866)", () => {
+  it("does not wait for the players' first frames, and waits for them otherwise", () => {
+    expect(PRE_MATCH.waitForScenes).toBe(true);
+    expect(PRE_MATCH_E2E.waitForScenes).toBe(true);
+    expect(preMatchTimes(undefined, "?capture=step")).toEqual({
+      ...PRE_MATCH,
+      waitForScenes: false,
+    });
+    expect(preMatchTimes("short", "?capture=step")).toEqual({
+      ...PRE_MATCH_E2E,
+      waitForScenes: false,
+    });
+  });
+});
