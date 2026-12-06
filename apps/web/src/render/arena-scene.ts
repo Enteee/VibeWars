@@ -248,7 +248,14 @@ import {
   type Impact,
   type ParticleBurst,
 } from "./body-impacts.js";
-import { conditionMarks, cuePhase } from "./body-conditions.js";
+import {
+  conditionMarks,
+  cuePhase,
+  figureCueMarks,
+  isDiscCue,
+  placeFigureMark,
+  type FigureCue,
+} from "./body-conditions.js";
 import {
   addShoutMarks,
   chevronAlpha,
@@ -838,6 +845,11 @@ const CAST_BAR_FILL = 0xd7dee8;
 /** Marks the actor you control, inside its circle, in any team colour. */
 /** A condition cue's outline, and a bubble's stroke (#1138). */
 const CUE_EDGE_WIDTH = 1;
+/** A cracked armor's lines (#4661), and as they flash. */
+const CRACK_WIDTH = 1.5;
+const CRACK_FLASH_WIDTH = 2.5;
+/** How bright a weakened body's cast glows (#4661). */
+const WEAK_GLOW = 0.35;
 /** How opaque a weapon swing's number is at most: present, never louder than a skill (#160). */
 const LIGHT_TEXT_ALPHA = 0.8;
 /** A floating text's size by weight: a critical hit is the loudest number on screen (#533). */
@@ -3549,6 +3561,18 @@ export class ArenaScene extends Phaser.Scene {
     }
   }
 
+  /** The far end of what a standing body holds, where its cast glows; `undefined` holding nothing. */
+  private weaponTip(
+    actor: RenderableActor,
+    frame: AttackFrame,
+    held: HeldBody | undefined,
+  ): Vec2 | undefined {
+    const { x, y } = actor.position;
+    return held === undefined
+      ? weaponTipAt(x, y, actor.radius, actor.facing, actor.weaponId, frame)
+      : heldTip(HELD_ITEMS, held, this.heldFrameOf(actor), x, y, actor.radius);
+  }
+
   /**
    * The glow at a standing caster's weapon (#3320), at its far end, over
    * the weapon mark and under the bars: it grows with a spell cast, flashes
@@ -3557,28 +3581,20 @@ export class ArenaScene extends Phaser.Scene {
   private drawCastGlow(
     g: Phaser.GameObjects.Graphics,
     actor: RenderableActor,
-    frame: AttackFrame,
-    held: HeldBody | undefined,
+    tip: Vec2 | undefined,
   ): void {
     const beat = this.attackClocks.get(actor.id)?.castBeat(this.clock.read(this.now));
     const previous = this.lastCastBeats.get(actor.id);
     this.lastCastBeats.set(actor.id, beat);
     const glow = castGlow(beat, this.reducedMotion);
-    if (glow === undefined) {
+    if (glow === undefined || tip === undefined) {
       return;
     }
-    const { x, y } = actor.position;
-    const tip =
-      held === undefined
-        ? weaponTipAt(x, y, actor.radius, actor.facing, actor.weaponId, frame)
-        : heldTip(HELD_ITEMS, held, this.heldFrameOf(actor), x, y, actor.radius);
-    if (tip === undefined) {
-      return;
-    }
-    // The study's glow: a soft disc round a brighter core.
-    g.fillStyle(glow.colour, glow.alpha);
+    // The study's glow: a soft disc round a brighter core; dull, weakened (#4661).
+    const dull = actor.conditionCues.includes("weakened") ? WEAK_GLOW : 1;
+    g.fillStyle(glow.colour, glow.alpha * dull);
     g.fillCircle(tip.x, tip.y, glow.radius);
-    g.fillStyle(glow.colour, Math.min(1, glow.alpha + CAST_GLOW_CORE_LIFT));
+    g.fillStyle(glow.colour, Math.min(1, glow.alpha + CAST_GLOW_CORE_LIFT) * dull);
     g.fillCircle(tip.x, tip.y, glow.radius * CAST_GLOW_CORE);
     // Its motes (#4660): drawn in from a ring round the glow while it
     // grows, thrown out of it as the cast ends. None off screen.
@@ -4374,6 +4390,9 @@ export class ArenaScene extends Phaser.Scene {
       return;
     }
 
+    // A standing body's cues turn with its drawn heading and hang from its weapon (#4661).
+    let cueFacing = actor.facing;
+    let cueTip: Vec2 | undefined;
     if (actor.creatureLook !== undefined) {
       this.drawCreature(band, actor, actor.creatureLook);
     } else if (actor.knockedDown) {
@@ -4417,11 +4436,14 @@ export class ArenaScene extends Phaser.Scene {
         });
         held = this.queueHeld(actor, heading, pose, dip);
       }
-      this.drawCastGlow(marks, actor, frame, held);
+      const tip = this.weaponTip(actor, frame, held);
+      this.drawCastGlow(marks, actor, tip);
+      cueFacing = bucketFacing(heading);
+      cueTip = tip;
     }
     // On the body layer, after the body and its self rim: every mark draws over the rings.
     this.drawBodyRings(g, actor);
-    this.drawConditionCues(g, actor);
+    this.drawConditionCues(band, actor, cueFacing, cueTip);
 
     this.drawTargetRing(marks, actor);
     if (actor.id === this.snapshot.calledId) {
@@ -4743,15 +4765,27 @@ export class ArenaScene extends Phaser.Scene {
 
   /**
    * Flames, drops or bubbles on a burning, bleeding or poisoned body
-   * (#1138), over its rings, round its centre even lying down.
+   * (#1138), over its rings, round its centre even lying down; the other
+   * conditions' cues on its figure (#4661), turned to `facing`, a
+   * weakened one's at its weapon's `tip`.
    */
-  private drawConditionCues(g: Phaser.GameObjects.Graphics, actor: RenderableActor): void {
+  private drawConditionCues(
+    band: (typeof this.bands)[number],
+    actor: RenderableActor,
+    facing: number,
+    tip: Vec2 | undefined,
+  ): void {
     if (actor.conditionCues.length === 0) {
       return;
     }
+    const g = band.body;
     const { x, y } = actor.position;
     const phase = cuePhase(actor.id);
     for (const cue of actor.conditionCues) {
+      if (!isDiscCue(cue)) {
+        this.drawFigureCue(band, actor, cue, facing, tip, phase);
+        continue;
+      }
       for (const mark of conditionMarks(cue, actor.radius, this.now, phase, this.reducedMotion)) {
         if (mark.kind === "flame") {
           const [a, b, tip] = mark.points;
@@ -4770,6 +4804,55 @@ export class ArenaScene extends Phaser.Scene {
           g.strokeCircle(x + mark.x, y + mark.y, mark.radius);
           g.lineStyle(CUE_EDGE_WIDTH, mark.colour, mark.alpha);
           g.strokeCircle(x + mark.x, y + mark.y, mark.radius);
+        }
+      }
+    }
+  }
+
+  /**
+   * One of the figure's cues (#4661, docs/art/condition-cues-study.md):
+   * under the figure on the body layer where it passes behind, over it
+   * on the marks layer otherwise. A flat body's hangs on its disc.
+   */
+  private drawFigureCue(
+    band: (typeof this.bands)[number],
+    actor: RenderableActor,
+    cue: FigureCue,
+    facing: number,
+    tip: Vec2 | undefined,
+    phase: number,
+  ): void {
+    const { y } = actor.position;
+    const motion = this.bodyMotion.get(actor.id);
+    const moving = motion !== undefined && this.now - motion.movedAt <= MOVING_SECONDS;
+    const tall = bodyTall(actor);
+    const marks = figureCueMarks(cue, this.now, phase, this.reducedMotion, moving);
+    for (const mark of marks) {
+      const anchor = mark.anchor === "body" ? actor.position : tip;
+      if (anchor === undefined) {
+        continue;
+      }
+      const placed = placeFigureMark(mark, facing, actor.radius, tall, Math.max(y - anchor.y, 0));
+      if (placed === undefined) {
+        continue;
+      }
+      const g = placed.behind ? band.body : band.marks;
+      const points = placed.points.map(
+        (p) => new Phaser.Math.Vector2(anchor.x + p.x, anchor.y + p.y),
+      );
+      if (mark.shape === "crack") {
+        // Bright steel on a dark seam, so it reads on any team colour; wider as it flashes.
+        const width = mark.bright === true ? CRACK_FLASH_WIDTH : CRACK_WIDTH;
+        g.lineStyle(width + 2, BODY_EDGE, mark.alpha);
+        g.strokePoints(points, false);
+        g.lineStyle(width, mark.colour, mark.alpha);
+        g.strokePoints(points, false);
+      } else {
+        g.fillStyle(mark.colour, mark.alpha);
+        g.fillPoints(points, true);
+        if (mark.shape === "spark") {
+          g.lineStyle(CUE_EDGE_WIDTH, BODY_EDGE, mark.alpha);
+          g.strokePoints(points, true);
         }
       }
     }
