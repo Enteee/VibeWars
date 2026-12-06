@@ -341,7 +341,8 @@ recebe uma Sala de Equipe só do próprio lado, do tamanho da equipe do modo
 (o tamanho escolhido na Arena de Equipes, 8 nos outros), não importa
 quantos estejam no grupo, no momento em que o host dele abre o modo; os
 bots jogam nos assentos que ninguém pegar, e o grupo entra na fila quando
-ela termina.
+ela termina. A barra continua ao lado: outra das suas entradas sai da Sala
+de Equipe, e o host de um grupo que está buscando tira o grupo da fila antes.
 Enquanto está na fila, você pode ver os outros modos: o grupo mantém o
 modo e o tamanho até sair da fila. Em Arena de Equipes e GvG, um grupo
 que esperou 30 s joga aquecimentos contra bots, ainda na fila, até uma

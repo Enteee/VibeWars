@@ -169,14 +169,15 @@ votează cartea **Aleator**, apoi dă clic pe un loc ca să iei unul dintre
 personajele lui. Fiecare pas așteaptă până când toți jucătorii l-au făcut. Locurile listează jucătorii și
 clasele lor; numele unui personaj apare în meci.
 
-La **Arenă de echipe** (2, 4 sau 8 de fiecare parte, după **Mărime echipă** a gazdei,
-afișată și în bara de titlu a Lobby-ului de echipă cât timp grupul votează),
+La **Arenă de echipe** (2, 4 sau 8 de fiecare parte, după **Mărime echipă** a gazdei
+de pe bară),
 **Ascensiunea Eroilor** și **GvG** (8 de fiecare parte), lobby-ul tău este o parte,
 grupul tău, și nu există Pornește, număr de boți sau **Caută meci**: Lobby-ul de
 echipă se deschide în clipa în care gazda deschide modul, pentru fiecare jucător din
 grup, doar cu Builduri de echipă de exact acea mărime; fiecare loc pe care nu îl
-revendică nimeni e un bot. **Înapoi** în timpul votului părăsește lobby-ul spre
-**Constructor de personaje**. Căutarea pornește singură după ce buildul e ales și
+revendică nimeni e un bot. Bara rămâne alături și e calea de
+ieșire: dă clic pe altă intrare a ei ca să părăsești lobby-ul (grupul gazdei își
+părăsește și căutarea) și s-o deschizi. Căutarea pornește singură după ce buildul e ales și
 fiecare jucător și-a luat un loc: grupul intră la coadă, iar
 același cerc care se învârte în stânga lui **Ajutor** o arată: fereastra lui numește
 coada (**Arenă de echipe 2v2**, **Ascensiunea Eroilor · runda 3**, **Breaslă vs

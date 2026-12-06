@@ -179,14 +179,15 @@ silahlarını ve becerilerini gösteren bir karta tıkla ya da
 için bir yere tıkla. Her adım, her oyuncu onu yapana kadar bekler. Yerler oyuncuları ve
 mesleklerini listeler; maçta karakterin adı görünür.
 
-**Takım Arenası**'nda (taraf başına 2, 4 ya da 8, kurucunun **Takım
-boyutu**, grup oy verirken Takım Lobisi'nin başlık çubuğunda da),
+**Takım Arenası**'nda (taraf başına 2, 4 ya da 8, kurucunun şeritteki **Takım
+boyutu**),
 **Kahramanların Yükselişi** ve **GvG**'de (taraf başına 8)
 lobin bir taraftır, grubundur, ve Başlat, bot sayısı ya da **Maç bul**
 yoktur: kurucu modu açtığı anda Takım Lobisi gruptaki her oyuncu için
 açılır, yalnızca tam o boyuttaki Takım Dizilimleriyle; kimsenin almadığı
-her yer bir bottur. Oylama sürerken **Geri** lobiden çıkıp **Karakter
-Oluşturucu**'ya döner. Dizilim seçilip her oyuncu bir yer aldığında arama
+her yer bir bottur. Şerit yanında kalır ve çıkış
+yoludur: şeritteki başka bir girişe tıklarsan lobiden çıkar (kurucunun grubu
+aramasından da çıkar) ve o girişi açarsın. Dizilim seçilip her oyuncu bir yer aldığında arama
 kendiliğinden başlar: grup sıraya girer ve **Yardım**'ın solundaki aynı dönen halka bunu gösterir:
 penceresi sıranın adını (**Takım Arenası 2v2**, **Kahramanların
 Yükselişi · 3. tur**, **Lonca vs Lonca**) beklenen süreyle birlikte

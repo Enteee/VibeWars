@@ -967,8 +967,17 @@ async function main(): Promise<void> {
   const inAnyQueue = (): boolean => queue !== undefined || teamQueue !== undefined;
 
   const paintQueue = (): void => {
+    // Past its vote a team mode's party is on its way to the queue (#4751):
+    // the rail beside it locks its size as a queued one's (#4894).
+    const own = lobby?.getSnapshot();
+    const onItsWay =
+      own?.teamLobby?.forQueue === true && own.teamLobby.stage !== "vote"
+        ? own.teamSize
+        : undefined;
     setRailQueued(
-      queue !== undefined ? teamSizeOf(queue.mode) : teamQueue?.party.getSnapshot().teamSize,
+      queue !== undefined
+        ? teamSizeOf(queue.mode)
+        : (teamQueue?.party.getSnapshot().teamSize ?? onItsWay),
     );
     topbarView.setQueue(queueInput());
   };
@@ -3100,9 +3109,15 @@ async function main(): Promise<void> {
   };
 
   /** What the rail beside Team Selection draws from (#4894): its locks, and its size field. */
-  const railKey = (): string => {
+  const railKey = (snapshot: LobbySnapshot): string => {
     const party = railParty();
-    return JSON.stringify([party?.mode, party?.isHost, party?.teamSize, party?.queuedMs === null]);
+    return JSON.stringify([
+      party?.mode,
+      party?.isHost,
+      party?.teamSize,
+      party?.queuedMs === null,
+      snapshot.teamLobby?.stage,
+    ]);
   };
 
   /**
@@ -3148,7 +3163,7 @@ async function main(): Promise<void> {
     if (teamLobbyScreen?.shown() !== true || teamLobbyRailed !== railed) {
       teamLobbyScreen?.dispose();
       teamLobbyRailed = railed;
-      teamLobbyRail = railKey();
+      teamLobbyRail = railKey(snapshot);
       teamLobbyScreen = mountTeamLobbyScreen(
         screenRoot,
         {
@@ -3184,9 +3199,9 @@ async function main(): Promise<void> {
           menuQuest?.event({ kind: "team-size", size });
         });
       }
-    } else if (railed && railKey() !== teamLobbyRail) {
+    } else if (railed && railKey(snapshot) !== teamLobbyRail) {
       // Its size, its queue and who hosts are the rail's to show (#4894).
-      teamLobbyRail = railKey();
+      teamLobbyRail = railKey(snapshot);
       redrawModeRail(screenRoot, snapshot.mode, switchTo);
     }
     teamLobbyScreen.update({

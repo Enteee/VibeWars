@@ -163,14 +163,14 @@ kliknij miejsce, aby zająć jedną z jego postaci. Każdy krok czeka, aż zrobi
 wszyscy gracze. Miejsca wymieniają graczy i ich profesje; nazwa postaci pokazuje się
 w meczu.
 
-Na **Arenie drużynowej** (2, 4 lub 8 na stronę, według **Rozmiaru drużyny** hosta,
-widocznego też na pasku tytułu Lobby drużyny, gdy grupa głosuje),
+Na **Arenie drużynowej** (2, 4 lub 8 na stronę, według **Rozmiaru drużyny** hosta
+na pasku),
 **Szczycie Bohaterów** i **GvG** (8 na stronę)
 twoje lobby jest jedną stroną, twoją grupą, i nie ma przycisku Rozpocznij, liczby botów ani
 **Znajdź mecz**: Lobby drużyny otwiera się w chwili, gdy host otworzy tryb, dla każdego
 gracza w grupie, tylko z buildami drużyn dokładnie tego rozmiaru; każde miejsce, którego
-nikt nie zajmie, to bot. **Wstecz** podczas głosowania opuszcza lobby i przenosi do
-**Kreatora postaci**. Wyszukiwanie zaczyna się samo, gdy build jest wybrany, a każdy gracz
+nikt nie zajmie, to bot. Pasek zostaje obok i jest wyjściem: kliknij inną
+jego pozycję, by opuścić lobby (grupa hosta opuszcza też wyszukiwanie) i ją otworzyć. Wyszukiwanie zaczyna się samo, gdy build jest wybrany, a każdy gracz
 zajął miejsce: grupa staje w kolejce, co pokazuje ten sam obracający się pierścień po lewej od **Pomoc**:
 jego okno nazywa kolejkę (**Arena drużynowa 2v2**, **Szczyt Bohaterów · runda 3**,
 **Gildia kontra gildia**) z czasem oczekiwania, a na Arenie drużynowej także liczbę

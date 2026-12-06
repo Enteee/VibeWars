@@ -359,6 +359,8 @@ tiimiaulan vain omalle puolelleen, pelitilan tiimin kokoisena (Tiimiareenan
 valittu koko, muissa 8) riippumatta siitä, montako ryhmässä on, heti kun sen
 isäntä avaa pelitilan; botit pelaavat paikat, joita kukaan ei lunasta, ja
 ryhmä laitetaan jonoon, kun aula päättyy.
+Palkki pysyy sen vieressä: sen toinen kohta poistuu tiimiaulasta, ja
+hakevan ryhmän isäntä poistaa ensin ryhmän jonosta.
 Kun ryhmä on jonossa, voit selata muita pelitiloja: ryhmä säilyttää
 pelitilansa ja kokonsa, kunnes se poistuu jonosta.
 Tiimiareenassa ja GvG:ssä ryhmä, joka on odottanut 30 s, pelaa lämmittelyjä

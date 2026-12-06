@@ -291,6 +291,7 @@ Grupa na Arenie drużynowej, Szczycie Bohaterów lub w GvG ([Hostuj mecz lub
 dołącz](getting-started.md#hostuj-mecz-lub-dołącz)) dostaje Lobby drużyny tylko ze swoją stroną,
 o rozmiarze drużyny trybu (wybrany rozmiar Areny drużynowej, 8 dla pozostałych), niezależnie od liczby osób w grupie,
 w chwili, gdy jej host otworzy tryb; miejsca, których nikt nie zajmie, grają boty, a grupa staje w kolejce, gdy lobby się skończy.
+Pasek zostaje obok: inna jego pozycja opuszcza Lobby drużyny, a host szukającej grupy najpierw wyjmuje grupę z kolejki.
 W kolejce możesz przeglądać inne tryby: grupa zachowuje swój tryb i rozmiar, dopóki nie opuści kolejki. Na Arenie drużynowej i w GvG grupa, która czekała 30 s, gra rozgrzewki z botami, wciąż w kolejce, dopóki nie znajdzie się drużyna ([rozgrzewki](getting-started.md#hostuj-mecz-lub-dołącz)).
 Gdy wszyscy z grupy opuszczą rozgrzewkę, kończy się ona i nowa nie zaczyna się sama: host naciska **Zacznij rozgrzewkę teraz**, by zagrać kolejną.
 Każdy etap kończy się, gdy wszyscy w Lobby drużyny są gotowi, bez względu na to, ile to trwa: nie ma zegara. Głosowanie i zajęcie miejsca oznaczają gotowość.

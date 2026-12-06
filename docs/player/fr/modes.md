@@ -346,7 +346,9 @@ un match](getting-started.md#héberger-ou-rejoindre-un-match)) reçoit un Salon
 d'équipe de son seul camp, de la taille de l'équipe du mode (la taille choisie en
 Arène d'équipe, 8 pour les autres) quel que soit le nombre de joueurs du groupe,
 dès que son hôte ouvre le mode ; les bots jouent les places que personne ne
-prend, et le groupe entre dans la file une fois qu'il se termine. En file, tu peux parcourir les autres modes :
+prend, et le groupe entre dans la file une fois qu'il se termine. La colonne reste à
+côté : une autre de ses entrées quitte le Salon d'équipe, et l'hôte d'un groupe
+en recherche sort d'abord le groupe de la file. En file, tu peux parcourir les autres modes :
 le groupe garde son mode et sa taille jusqu'à ce qu'il quitte la file.
 En Arène d'équipe et en GvG, un groupe qui a attendu 30 s joue des
 échauffements contre des bots, toujours en file, jusqu'à ce qu'une équipe soit

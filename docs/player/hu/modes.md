@@ -373,6 +373,8 @@ Csapatarénában a választott méret, a többiben 8), akárhányan is vannak
 az osztagban, abban a pillanatban, amikor a házigazdája megnyitja a
 módot; a helyeket, amelyeket senki sem foglal el, botok játsszák, és az
 osztag sorba áll, amikor a lobbi véget ér.
+A sáv mellette marad: egy másik eleme elhagyja a Csapatlobbit, a kereső
+osztag házigazdája pedig előbb kiveszi az osztagot a sorból.
 Amíg sorban áll, böngészheted a többi módot: az osztag megtartja a
 módját és a méretét, amíg el nem hagyja a sort.
 A Csapatarénában és a GvG-ben az osztag, amely 30 mp-et várt, bemelegítő

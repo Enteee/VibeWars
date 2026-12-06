@@ -173,13 +173,14 @@ neurobia všetci hráči.
 Miesta uvádzajú hráčov a ich povolania; meno postavy sa zobrazí v zápase.
 
 V **Tímovej aréne** (2, 4 alebo 8 na stranu, podľa **Veľkosti tímu**
-hostiteľa, ktorá je počas hlasovania družiny aj v záhlaví tímového lobby),
+hostiteľa v lište),
 vo **Výstupe hrdinov** a v **GvG** (8 na stranu)
 je tvoje lobby jedna strana, tvoja družina, a nie je tu Spustiť, počet
 botov ani **Nájsť zápas**: tímové lobby sa otvorí hneď, ako hostiteľ otvorí
 režim, každému hráčovi v družine, len s tímovými buildmi presne tej
-veľkosti; každé miesto, ktoré nikto nezaberie, je bot. **Späť** počas
-hlasovania opustí lobby a prejde na obrazovku **Tvorba postáv**. Hľadanie sa začne
+veľkosti; každé miesto, ktoré nikto nezaberie, je bot. Lišta zostáva vedľa
+neho a je cestou von: klikni na inú jej položku, opustíš lobby (družina hostiteľa
+opustí aj svoje hľadanie) a otvoríš ju. Hľadanie sa začne
 samo, keď je build vybraný a každý hráč si zabral miesto: družina sa
 zaradí do fronty a ten istý točiaci sa krúžok
 vľavo od **Pomoc** to ukazuje: jeho okno pomenúva frontu (**Tímová aréna 2v2**,

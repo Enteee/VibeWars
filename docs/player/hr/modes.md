@@ -326,6 +326,8 @@ pridruži meču](getting-started.md#budi-domaćin-ili-se-pridruži-meču)) dobiv
 Timsku sobu samo svoje strane, veliku kao tim tog načina (odabrana veličina
 Timske arene, 8 za ostale), koliko god ih je u grupi, čim njezin domaćin otvori
 način; botovi igraju mjesta koja nitko ne uzme, a grupa ulazi u red kad soba završi.
+Traka ostaje uz nju: druga njezina stavka napušta Timsku sobu, a domaćin
+grupe koja traži najprije izvodi grupu iz reda.
 Dok je u redu, možeš pregledavati druge načine: grupa zadržava svoj
 način i veličinu dok ne napusti red.
 U Timskoj areni i GvG-u grupa koja je čekala 30 s igra zagrijavanja protiv

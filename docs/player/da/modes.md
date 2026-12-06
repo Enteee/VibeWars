@@ -351,6 +351,8 @@ får en Holdlobby kun med sin egen side, lige så stor som spiltilstandens
 hold (Holdarenas valgte størrelse, 8 for de andre), uanset hvor mange der
 er i gruppen, i det øjeblik dens vært åbner spiltilstanden; bots spiller
 de pladser, ingen tager, og gruppen stilles i kø, når den er færdig.
+Skinnen bliver ved siden af den: et andet af dens punkter forlader
+Holdlobbyen, og værten for en søgende gruppe tager først gruppen ud af køen.
 Mens den står i kø, kan du kigge på de andre spiltilstande: gruppen
 beholder sin spiltilstand og størrelse, indtil den forlader køen. I
 Holdarena og GvG spiller en gruppe, der har ventet 30 s, opvarmninger mod

@@ -332,7 +332,9 @@ partida](getting-started.md#alojar-o-unirse-a-una-partida)) tiene una Sala de eq
 su propio bando, tan grande como el equipo del modo (el tamaño elegido en Arena por
 equipos, 8 en los demás) aunque el grupo sea menor, en cuanto su anfitrión abre el
 modo; los bots juegan los asientos que nadie reclama, y el grupo entra en la cola
-cuando termina. Mientras está en cola puedes ver los otros modos: el grupo
+cuando termina. La barra sigue a su lado: otra de sus entradas sale de la Sala
+de equipo, y el anfitrión de un grupo que busca saca antes al grupo de la cola.
+Mientras está en cola puedes ver los otros modos: el grupo
 conserva su modo y tamaño hasta salir de la cola. En Arena por equipos y GvG, un
 grupo que ha esperado 30 s juega calentamientos contra bots, todavía en cola,
 hasta que se encuentra un equipo

@@ -177,14 +177,15 @@ napsauta sitten paikkaa ottaaksesi yhden sen hahmoista. Jokainen vaihe
 odottaa, kunnes jokainen pelaaja on tehnyt sen. Paikat luettelevat pelaajat ja heidän ammattinsa; hahmon nimi
 näkyy ottelussa.
 
-**Tiimiareenassa** (2, 4 tai 8 per puoli, isännän **Tiimin koko**, joka
-näkyy myös tiimiaulan otsikkopalkissa ryhmän äänestäessä),
+**Tiimiareenassa** (2, 4 tai 8 per puoli, isännän **Tiimin koko**
+palkissa),
 **Sankarien nousussa** ja **GvG:ssä** (8 per puoli)
 aulasi on yksi puoli, ryhmäsi, eikä siinä ole aloitusta, bottien
 määrää eikä **Etsi ottelu**: tiimiaula avautuu heti, kun isäntä avaa
 pelitilan, jokaiselle ryhmän pelaajalle, ja siinä on vain täsmälleen sen
 kokoisia tiimibuildeja; jokainen paikka, jota kukaan ei lunasta, on botti.
-**Takaisin** äänestyksen aikana poistuu aulasta **Hahmoeditoriin**. Haku
+Palkki pysyy sen vieressä ja on tie ulos: napsauta palkin toista kohtaa,
+niin poistut aulasta (isännän ryhmä poistuu myös hausta) ja se avautuu. Haku
 alkaa itsestään, kun build on valittu ja jokainen pelaaja on ottanut
 paikan: ryhmä laitetaan jonoon, ja sama **Ohjeen**
 vasemmalla puolella pyörivä rengas näyttää sen: sen ikkuna nimeää jonon

@@ -172,14 +172,15 @@ salah satunya, atau pilih kartu **Acak**, lalu klik sebuah kursi untuk mengambil
 karakternya. Setiap langkah menunggu sampai semua pemain melakukannya. Kursi menampilkan
 pemain dan profesi mereka; nama karakter tampil di dalam laga.
 
-Di **Arena Tim** (2, 4 atau 8 per sisi, sesuai **Ukuran tim** host, juga di
-bilah judul Lobi Tim selama party memilih),
+Di **Arena Tim** (2, 4 atau 8 per sisi, sesuai **Ukuran tim** host di
+rel),
 **Pendakian Pahlawan** dan **GvG** (8 per sisi)
 lobimu adalah satu sisi, party-mu, dan tidak ada tombol Mulai, jumlah bot atau
 **Cari lawan**: Lobi Tim terbuka begitu host membuka mode itu, untuk setiap
 pemain di party, hanya dengan Build Tim yang ukurannya persis itu; setiap kursi
-yang tidak diklaim siapa pun menjadi bot. **Kembali** selama pemilihan meninggalkan
-lobi menuju **Pembuat Karakter**. Pencarian mulai dengan sendirinya begitu build
+yang tidak diklaim siapa pun menjadi bot. Rel tetap di sampingnya dan
+menjadi jalan keluar: klik entri lain di rel itu untuk meninggalkan lobi (party
+host juga meninggalkan pencariannya) dan membukanya. Pencarian mulai dengan sendirinya begitu build
 dipilih dan setiap pemain sudah mengambil kursi:
 party dimasukkan ke antrean, dan cincin berputar yang sama di kiri **Info**
 menunjukkannya: jendelanya menyebut nama antrean (**Arena Tim 2v2**, **Pendakian

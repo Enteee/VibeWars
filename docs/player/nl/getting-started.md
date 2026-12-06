@@ -175,13 +175,14 @@ dan op een stoel om een van de personages te nemen. Elke stap wacht tot
 elke speler hem gedaan heeft. Stoelen tonen de spelers en
 hun klassen; de naam van een personage staat in de match.
 
-Op **Team Arena** (2, 4 of 8 per kant, de **Teamgrootte** van de host, ook in
-de titelbalk van de Teamlobby zolang de groep stemt),
+Op **Team Arena** (2, 4 of 8 per kant, de **Teamgrootte** van de host op
+de balk),
 **Heroes' Ascent** en **GvG** (8 per kant) is je lobby één kant, je groep, en
 is er geen start, botaantal of **Match zoeken**: de Teamlobby opent zodra de
 host de modus opent, voor elke speler in de groep, met alleen Teambuilds van
-precies die grootte; elke stoel die niemand claimt, is een bot. **Terug**
-tijdens de stemming verlaat de lobby naar de **Personagebouwer**. Het zoeken
+precies die grootte; elke stoel die niemand claimt, is een bot. De balk blijft
+ernaast staan en is de uitweg: klik op een ander item ervan om de lobby te verlaten
+(de groep van de host verlaat ook zijn zoektocht) en dat te openen. Het zoeken
 begint vanzelf zodra de build gekozen is en elke speler een stoel heeft
 genomen: de groep staat in de wachtrij, en dezelfde
 draaiende ring links van **Help** toont dat: het venster noemt de wachtrij
