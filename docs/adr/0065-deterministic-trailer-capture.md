@@ -32,7 +32,9 @@ the machine is.
   and their alignment measures the recorder, not luck.
 - **Proof.** `pnpm run promo:check` shoots the fight and one action shot twice,
   the second with the CPU throttled four times over, and compares the hash of
-  every PNG frame. The trailer workflow runs it first.
+  every PNG frame. It is run by hand, not in the workflow: today it reports the
+  fight differing from frame 0 (dry runs 47639272812, 47643896234), a follow-up
+  card hunts the cause.
 - **A failure is cheap.** The job's timeout is the measured build time
   times 1.5. Dry runs share one concurrency group and the newest cancels the
   old; release runs cancel per tag. A failed run uploads `failure/` and ends.

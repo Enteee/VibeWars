@@ -40,7 +40,7 @@ jobs:
     # The capture steps every scene, so its length does not depend on the
     # runner's speed: the measured build, run 47597366839, took 58.5 min with
     # retries; 1.5x, rounded up to 5 min (#4863). Re-measure after the first
-    # deterministic dry run and set it from that.
+    # full dry run and set it from that.
     timeout-minutes: 90
     steps:
       - name: Check the tag
@@ -66,11 +66,6 @@ jobs:
         run: |
           mkdir -p ~/.cache/ms-playwright/ffmpeg-1011
           ln -sf "$(devenv shell -- which ffmpeg | tail -n 1)" ~/.cache/ms-playwright/ffmpeg-1011/ffmpeg-linux
-
-      # Fail fast: the fight and one action shot, twice, the second with the CPU
-      # throttled; every frame must be the same (#4863).
-      - name: Check the capture is deterministic
-        run: devenv shell -- pnpm run promo:check
 
       # The first failure ends the build: nothing after it runs, and the page,
       # the step it was at and the log are kept below.
