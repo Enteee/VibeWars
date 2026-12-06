@@ -84,6 +84,33 @@ export async function castAt(page, slot) {
 const APPROACH_MS = 6000;
 /** Past a cast's activation, the aftercast before the next press, ms (#4646). */
 const AFTERCAST_MS = 750;
+/** How often a cast shows the player acting, ms (#4791). */
+const CAST_MARK_MS = 1000;
+
+/**
+ * Record the player acting now (casting, or attacking on order) as an event of their own, so the cut sees it (#4791):
+ * the page records no event for a cast under way, nor for a swing that has not landed.
+ *
+ * @param {import("@playwright/test").Page} page
+ */
+async function markAction(page) {
+  await page.evaluate(() => {
+    const log = /** @type {unknown} */ (Reflect.get(globalThis, "__capture"));
+    const clock = /** @type {unknown} */ (Reflect.get(globalThis, "__captureNow"));
+    const virtual = typeof clock === "function" ? /** @type {() => number} */ (clock) : undefined;
+    if (Array.isArray(log) && virtual !== undefined) {
+      log.push({
+        // The game's clock, virtual when frame-stepped: what the page's own events carry.
+        t: virtual(),
+        kind: "act",
+        skillId: "",
+        own: true,
+        layer: null,
+        range: null,
+      });
+    }
+  });
+}
 
 /**
  * Wait out a cast just pressed in `slot` (1 to 8) (#4646): until the HUD
@@ -103,7 +130,13 @@ async function castOut(page, stepper, slot, castSeconds) {
     started = (await readHud(page)).states[slot - 1]?.casting === true;
   }
   if (started) {
-    await stepper.steps(frames(castSeconds * 1000 + AFTERCAST_MS));
+    // The cast is on the film for its whole length: it counts as the player acting (#4791).
+    const total = castSeconds * 1000 + AFTERCAST_MS;
+    for (let spent = 0; spent < total; spent += CAST_MARK_MS) {
+      await markAction(page);
+      await stepper.steps(frames(Math.min(CAST_MARK_MS, total - spent)));
+    }
+    await markAction(page);
   }
   return started;
 }
@@ -120,10 +153,11 @@ async function castOut(page, stepper, slot, castSeconds) {
  * @param {(skillId: string) => boolean} damages  whether a skill damages its target on every use
  * @param {(skillId: string) => number} castSeconds  a skill's activation
  * @param {boolean} approach
+ * @param {string} [targetKey]  the key that takes the foe: Tab cycles to the next one each time, KeyC always the closest
  * @returns {Promise<string>}  what it did, for the try's log
  */
-export async function castOne(page, stepper, damages, castSeconds, approach) {
-  await page.keyboard.press("Tab");
+export async function castOne(page, stepper, damages, castSeconds, approach, targetKey = "Tab") {
+  await page.keyboard.press(targetKey);
   // A frame, so the HUD measures the range to the foe just taken.
   await stepper.steps(1);
   const hud = await readHud(page);
@@ -301,6 +335,47 @@ export async function healHurt(page, stepper, healRule, castSeconds) {
     return "no cast started";
   }
   return hurt.self ? "healed self" : "healed an ally";
+}
+
+/** Below this percent of health, self or an ally is healed before anything else (#4791). */
+const HEAL_BELOW = 60;
+
+/**
+ * One beat of a fight the player takes part in (#4791), real inputs only:
+ * a heal on self or an ally below `HEAL_BELOW` percent when one is ready,
+ * else a damage skill on the nearest foe, else a plain attack (Space), which
+ * also covers a spent bar. Says "dead" at once when the player has no row
+ * left in the party window. Lasts about a second of stepped time, a cast
+ * waited out.
+ *
+ * @param {import("@playwright/test").Page} page
+ * @param {Steps} stepper
+ * @param {(skillId: string) => string | undefined} healRule  a heal's target rule; undefined for any other skill
+ * @param {(skillId: string) => boolean} damages  whether a skill damages its target on every use
+ * @param {(skillId: string) => number} castSeconds  a skill's activation
+ * @returns {Promise<string>}  what it did, for the try's log
+ */
+export async function actInFight(page, stepper, healRule, damages, castSeconds) {
+  const hud = await readHud(page);
+  if (!hud.members.some((member) => member.self)) {
+    return "dead";
+  }
+  if (hud.members.some((member) => member.health < HEAL_BELOW)) {
+    const healed = await healHurt(page, stepper, healRule, castSeconds);
+    if (healed.startsWith("healed")) {
+      return healed;
+    }
+  }
+  const cast = await castOne(page, stepper, damages, castSeconds, true, "KeyC");
+  if (cast.startsWith("cast ")) {
+    return cast;
+  }
+  // An attack ordered on a foe is the player acting however the weapon times its swings (#4791).
+  await markAction(page);
+  await page.keyboard.press("Space");
+  await stepper.steps(frames(600));
+  await markAction(page);
+  return "attacked";
 }
 
 /**
