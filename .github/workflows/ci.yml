@@ -184,7 +184,7 @@ jobs:
         # The follow gate (#3488) catches what the ratio misses: a cost every
         # layered map shares cancels out of the ratio, because the reference
         # map is layered too, but it shows in a layered map's walked p50 over
-        # the flat baseline's. 3 is the highest p50 / flat seen (MAXV, MAXMAP, with
+        # the flat baseline's. 3 is the highest p50 / flat seen (2.36, hollow-deep, with
         # bench-flat's 2.5D walls, #4824; re-derived in #4855) x 1.15, rounded up.
         # A breach is a perf card, not a raise.
         # Exit 75 means the runner was too noisy to judge, even after the bench

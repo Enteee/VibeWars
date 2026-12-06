@@ -233,7 +233,7 @@ is over `BENCH_MAX_RATIO` times the reference's. It measures two cases:
   #3444, the highest was 8.60 (sandstone-steps), so 8.60 x 1.15 rounds up
   to 10 again. #4824 gave `bench-flat` 2.5D walls (walked p50 82 to 106 ms),
   which dropped every ratio by about a quarter: in CI's green run on #4855
-  the highest was MAXV (MAXMAP), so MAXV x 1.15 rounds up to 3. Re-derive
+  the highest was 2.36 (hollow-deep), so 2.36 x 1.15 = 2.71 rounds up to 3. Re-derive
   on an edit to `flat-map.json` or on any change to how `bench-flat` draws
   (a renderer change that alters the flat baseline). A breach is a perf card,
   not a raise.
