@@ -99,14 +99,16 @@ Measured on the lit floor at the torch's brightest (the worst case for a mark). 
 | -------- | ------------ | ----------- | ---------------------- | ------------------ | ---------------------- |
 | hall     | 0.022        | 0.048       | 4.1                    | 3.3                | 1.89                   |
 | heights  | 0.019        | 0.032       | 4.9                    | 4.0                | 1.94                   |
-| wilds    | 0.015        | 0.031       | 5.0                    | 4.0                | 2.13                   |
-| desert   | 0.032        | 0.065       | 3.5                    | 2.8                | 1.84                   |
+| wilds    | 0.028        | 0.042       | 4.4                    | 3.5                | 1.52                   |
+| desert   | 0.061        | 0.097       | 2.7                    | 2.2                | 1.11                   |
 | volcanic | 0.013        | 0.027       | 5.2                    | 4.2                | 1.51                   |
 | snow     | 0.041        | 0.068       | 3.4                    | 2.7                | 1.15                   |
 | marsh    | 0.013        | 0.023       | 5.5                    | 4.4                | 2.01                   |
 | jungle   | 0.022        | 0.049       | 4.1                    | 3.3                | 1.84                   |
 | coast    | 0.040        | 0.074       | 3.2                    | 2.6                | 1.76                   |
 | cavern   | 0.012        | 0.026       | 5.3                    | 4.3                | 1.93                   |
+
+Wilds and desert were re-measured for #4806, after their bare floor was lifted so a gap in the cover reads as earth or hardpan (caps: wilds 0.031 to 0.04, desert 0.065 to 0.097, the desert's set by the architect at no more than 0.10 so its wall top stays at least as bright as the floor). Before, at main's tones: wilds 0.018 / 0.028 / 5.2 / 4.2 / 1.74, desert 0.043 / 0.068 / 3.4 / 2.7 / 1.32. Dark zones (scorched, mire, rockfall, vents) part from these floors by being darker, not by a brighter rim, as they did under the old caps.
 
 Rules the set keeps: floor stays darker and lower in contrast than any zone edge, body or pickup; no texture glows (volcanic cracks are dark joints, never ember); marks, hazards, water and bodies are drawn after the grade and the light, as today. Snow and coast have bright biome ground tones (0x7d8a8e, 0x7d7358), which would put the marks near 1.2 to 1.6 contrast on a lit floor; their floor materials carry `lift` 0.42 and 0.62 so the textured floor sits near the other biomes. That is a proposed change to those two biomes, flagged for the operator.
 
