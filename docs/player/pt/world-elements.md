@@ -135,6 +135,8 @@ segure numa tela sensível ao toque, para ver por onde passam. As luzes
 das duas pontas de um túnel combinam: desça junto a uma luz quente e
 você sai junto a uma luz quente.
 
+Um jogador num túnel ou debaixo de uma ponte não pode ser atingido nem escolhido como alvo de cima, e também não pode atingir ninguém lá em cima; na boca do túnel, ambos podem.
+
 ## Pontes levadiças, pontes de corda e passagens secretas
 
 Algumas travessias mudam durante uma partida, para todos ao mesmo tempo.

@@ -138,6 +138,8 @@ dito su uno schermo touch, per vedere dove corrono. Le luci ai due capi
 di un tunnel si corrispondono: scendi accanto a una luce calda e risali
 accanto a una luce calda.
 
+Un giocatore in un tunnel o sotto un ponte non può essere colpito né preso di mira dall'alto, e non può colpire nessuno lassù; all'imbocco di un tunnel, entrambi possono.
+
 ## Ponti levatoi, ponti di corda e passaggi nascosti
 
 Alcuni attraversamenti cambiano durante una partita, per tutti insieme.

@@ -67,6 +67,20 @@ describe("the deck rule (ADR-0051)", () => {
     expect(blocked(150, 0, 120, 0)).toBe(false);
   });
 
+  it("stops a shot two layers apart through a deck between them, both ways (#4834)", () => {
+    // A tunnel's roof at the ground layer, a bridge two layers above the tunnel.
+    const stacked = [
+      { layer: 1, footprint: rect(100, 0, 100, 100) },
+      { layer: 2, footprint: rect(300, 0, 100, 100) },
+    ];
+    const across = (fromX: number, fromLayer: number, toX: number, toLayer: number): boolean =>
+      deckBlocksSight(stacked, vec2(fromX, 50), fromLayer, vec2(toX, 50), toLayer);
+    expect(across(350, 2, 150, 0)).toBe(true);
+    expect(across(150, 0, 350, 2)).toBe(true);
+    expect(across(350, 2, 30, 0)).toBe(false);
+    expect(across(30, 0, 350, 2)).toBe(false);
+  });
+
   it("does nothing on a map with no decks", () => {
     expect(deckBlocksSight([], vec2(150, 50), 1, vec2(120, 50), 0)).toBe(false);
   });

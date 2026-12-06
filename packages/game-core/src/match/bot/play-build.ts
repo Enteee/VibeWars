@@ -527,7 +527,9 @@ function attackTarget(
   ) {
     return targetId;
   }
-  const near = foes.filter((foe) => distance(foe.position, self.position) <= RANGE_SPELL);
+  const near = foes.filter(
+    (foe) => distance(foe.position, self.position) <= RANGE_SPELL && unhidden(context)(foe),
+  );
   const eligible = fightable([target, ...near]);
   const others = near.filter(
     (foe) =>
@@ -563,7 +565,8 @@ interface TeamTarget {
  * range, so a holding, flanking or escorting bot is not pulled across the map into its teammates' fight. With shrines to hold or a relic to run, the team's target only
  * in range. With two foe teams, all but the call and the ghost come from
  * the `front` team (#2685); a diver from any. Past the diver, only a foe
- * the team can hurt (#4269, `hurtable`).
+ * the team can hurt (#4269, `hurtable`). Past the call, never a foe a deck
+ * hides from the bot (#4834, `unhidden`).
  */
 function teamTarget(
   context: BehaviourContext,
@@ -576,17 +579,19 @@ function teamTarget(
   if (called !== undefined) {
     return { id: called.id, fixed: true };
   }
-  const ghost = foeGhostOnAltar(context, all);
+  // A new pick only among foes no deck hides from the bot (#4834).
+  const seen = all.filter(unhidden(context));
+  const ghost = foeGhostOnAltar(context, seen);
   if (ghost !== undefined) {
     return { id: ghost.id, fixed: true };
   }
-  const foes = front === undefined ? all : all.filter((foe) => foe.combatant.team === front);
+  const foes = front === undefined ? seen : seen.filter((foe) => foe.combatant.team === front);
   const self = context.self;
   const near = foes.filter((foe) => distance(foe.position, self.position) <= RANGE_SPELL);
   // None in spell range: those shooting at it from further are (#3150).
   const reach = (foe: Participant): number => foeReach(cursor.foeReach, foe);
   const inRange = near.length > 0 ? near : foes.filter((foe) => shoots(context, reach, foe, self));
-  const diver = peelTarget(context, cursor, all, inRange);
+  const diver = peelTarget(context, cursor, seen, inRange);
   if (diver !== undefined) {
     return { id: diver.id, fixed: false };
   }
@@ -743,6 +748,12 @@ function heldTarget(
     }
   }
   return undefined;
+}
+
+/** Whether no deck hides a foe from `context.self` (ADR-0051, #4834): one the bot can neither shoot nor cast at. */
+function unhidden(context: BehaviourContext): (foe: Participant) => boolean {
+  const self = context.self;
+  return (foe) => !context.deckHides(self.position, foe.position, self.layer, foe.layer);
 }
 
 /** Of `foes`, a creature only while none of them is a fighter. */

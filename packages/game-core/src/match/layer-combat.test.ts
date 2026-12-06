@@ -749,3 +749,136 @@ describe("a step away at a deck's edge (#4738)", () => {
     expect(a.position.y).toBeCloseTo(500, 5);
   });
 });
+
+describe("a bridge over a tunnel, two layers apart (#4834)", () => {
+  // The ground is layer 1. The pit and the tunnel east of it are layer 0,
+  // under the tunnel's roof on layer 1; a bridge on layer 2 stands north of the roof.
+  const STACKED: MatchLayers = {
+    count: 3,
+    ground: 1,
+    pits: [rect(800, 300, 200, 200)],
+    walls: [[], [], []],
+    decks: [
+      { layer: 1, footprint: rect(1000, 350, 200, 100) },
+      { layer: 2, footprint: rect(1050, 150, 100, 150) },
+    ],
+    transitions: [{ from: 0, to: 1, area: rect(800, 350, 60, 100), uphill: UPHILL.w, pace: 1 }],
+    outline: undefined,
+    deepWater: [[], [], []],
+    shallowWater: [[], [], []],
+    dropOffs: [],
+  };
+  interface Spot {
+    readonly at: Vec2;
+    readonly layer: number;
+  }
+  const bridge = { at: vec2(1100, 250), layer: 2 };
+  const tunnel = { at: vec2(1100, 400), layer: 0 };
+  const mouth = { at: vec2(830, 400), layer: 0 };
+  /** A bow reaching 400, dealing 80 a shot. */
+  const longbow = (): Partial<ParticipantSpec> => ({
+    equipment: wielding(
+      { ...WEAPONS.flatbow, range: 400, damageMin: 80, damageMax: 80 },
+      "ranger.marksmanship",
+    ),
+    attributeRanks: new Map([["ranger.marksmanship", 12]]),
+  });
+  const stacked = (participants: readonly ParticipantSpec[]): MatchSimulation =>
+    arena(participants, { layers: STACKED });
+
+  /** Whether an archer at `from` shooting at `to` hurts it within 3 s. */
+  function shoots(from: Spot, to: Spot): boolean {
+    const sim = stacked([
+      spec("a", 0, from.at, from.layer, longbow()),
+      spec("foe", 1, to.at, to.layer),
+    ]);
+    sim.requestAttack("a", "foe");
+    return hurt(sim, "foe", 3);
+  }
+
+  /** Whether a Fireball from `from` at `to` goes off at once. */
+  const casts = (from: Spot, to: Spot): boolean => {
+    const sim = stacked([
+      caster("a", 0, from.at, from.layer, FIREBALL),
+      spec("foe", 1, to.at, to.layer),
+    ]);
+    sim.setTarget("a", "foe");
+    sim.requestSkill("a", 0);
+    return get(sim, "a").combatant.cast.activeCast !== undefined;
+  };
+
+  it("hides the tunnel from the bridge: no shot and no spell goes down", () => {
+    expect(shoots(bridge, tunnel)).toBe(false);
+    expect(casts(bridge, tunnel)).toBe(false);
+  });
+
+  it("hides the bridge from the tunnel: none goes up", () => {
+    expect(shoots(tunnel, bridge)).toBe(false);
+    expect(casts(tunnel, bridge)).toBe(false);
+  });
+
+  it("lets the bridge and the tunnel's mouth shoot each other", () => {
+    expect(shoots(bridge, mouth)).toBe(true);
+    expect(shoots(mouth, bridge)).toBe(true);
+  });
+
+  it("strays an arrow whose target walks under the roof while it flies", () => {
+    const sim = stacked([
+      spec("a", 0, vec2(600, 400), 1, longbow()),
+      spec("foe", 1, vec2(995, 400), 0),
+    ]);
+    sim.requestAttack("a", "foe");
+    for (let t = 0; t < 4 && sim.projectiles.length === 0; t += DT) {
+      sim.step(DT);
+    }
+    expect(sim.projectiles.length).toBeGreaterThan(0);
+    sim.walkTo("foe", vec2(1060, 400), 0);
+    const before = health(sim, "foe");
+    const events: string[] = [];
+    for (let t = 0; t < 2 && sim.projectiles.length > 0; t += DT) {
+      for (const entry of sim.step(DT).log) {
+        events.push(...entry.events.map(({ kind }) => kind));
+      }
+    }
+    expect(get(sim, "foe").position.x).toBeGreaterThan(1000);
+    expect(events).toContain("attack-obstructed");
+    expect(health(sim, "foe")).toBe(before);
+  });
+
+  it("bursts a Fireball on the roof, sparing the tunnel under it", () => {
+    const sim = stacked([
+      caster("a", 0, vec2(1100, 650), 1, FIREBALL),
+      spec("foe", 1, vec2(1100, 400), 1),
+      spec("under", 1, vec2(1105, 400), 0),
+    ]);
+    sim.setTarget("a", "foe");
+    sim.requestSkill("a", 0);
+    run(sim, 3);
+    expect(health(sim, "foe")).toBeLessThan(get(sim, "foe").combatant.maxHealth);
+    expect(health(sim, "under")).toBe(get(sim, "under").combatant.maxHealth);
+  });
+
+  const BOT: Partial<ParticipantSpec> = {
+    behaviour: { kind: "play-build", reaction: { minSeconds: 0.25, maxSeconds: 0.25 } },
+    skillBar: [null, null, null, null, null, null, null, null],
+  };
+
+  it("leaves a bot on the bridge with no target while its only foe hides in the tunnel", () => {
+    const sim = stacked([
+      fighter("a", 0, RANGER, bridge.at, { layer: 2, ...BOT, ...longbow() }),
+      spec("foe", 1, tunnel.at, tunnel.layer),
+    ]);
+    run(sim, 1);
+    expect(get(sim, "a").targetId).toBeUndefined();
+  });
+
+  it("still takes that foe when the team calls it", () => {
+    const sim = stacked([
+      fighter("a", 0, RANGER, bridge.at, { layer: 2, ...BOT, ...longbow() }),
+      spec("foe", 1, tunnel.at, tunnel.layer),
+    ]);
+    sim.setCalledTarget(0, "foe");
+    run(sim, 1);
+    expect(get(sim, "a").targetId).toBe("foe");
+  });
+});

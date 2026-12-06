@@ -132,6 +132,8 @@ Một số lối đi chạy dưới mặt đất. Giữ **Alt**, hoặc nhấn g
 hình cảm ứng, để thấy chúng chạy qua đâu. Ánh đèn ở hai đầu một đường
 hầm khớp nhau: đi xuống bên ánh đèn ấm thì sẽ lên bên ánh đèn ấm.
 
+Người chơi trong đường hầm hoặc dưới cầu không thể bị đánh trúng hay bị chọn làm mục tiêu từ trên cao, và cũng không thể đánh trúng ai ở trên đó; ở miệng đường hầm, cả hai đều được.
+
 ## Cầu kéo, cầu dây và lối đi bí mật
 
 Một số lối băng qua thay đổi trong trận, cho mọi người cùng lúc.

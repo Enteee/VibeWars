@@ -136,6 +136,8 @@ dedo en una pantalla táctil, para ver por dónde van. Las luces de los
 dos extremos de un túnel coinciden: si bajas junto a una luz cálida,
 sales junto a una luz cálida.
 
+Un jugador en un túnel o bajo un puente no puede ser alcanzado ni fijado como objetivo desde arriba, y tampoco puede alcanzar a nadie allí arriba; en la boca del túnel, ambos pueden.
+
 ## Puentes levadizos, puentes de cuerda y pasadizos ocultos
 
 Algunos pasos cambian durante la partida, para todos a la vez. Un

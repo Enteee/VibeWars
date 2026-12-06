@@ -392,6 +392,8 @@ export interface BehaviourContext {
   sees(point: Vec2, layer?: number): boolean;
   /** Whether nothing blocks the line of sight from `from` to `to`, each on its layer (#2545, ADR-0051). */
   seesBetween(from: Vec2, to: Vec2, fromLayer: number, toLayer: number): boolean;
+  /** Whether a deck alone hides `to` from `from`, each on its layer (ADR-0051, #4834): walls aside. */
+  deckHides(from: Vec2, to: Vec2, fromLayer: number, toLayer: number): boolean;
   /** Whether `self` could walk straight to `point` and stand there (#2545). */
   walkable(point: Vec2): boolean;
   /** Any participant's current movement-speed factor by id, 1 at base (#4166). */
