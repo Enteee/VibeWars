@@ -6,6 +6,7 @@ import { captureClock } from "../capture-clock.js";
 import type { ArenaScene } from "./arena-scene.js";
 import type { Warmup } from "./warmup.js";
 import { ARENA_BACKGROUND } from "./arena-palette.js";
+import { loadCanvasFont } from "./canvas-font.js";
 import {
   WHEEL_IDLE,
   feedWheel,
@@ -160,10 +161,12 @@ export async function createArenaViewport(
   }
   // Loaded on first use, not at import: the build editor imports this
   // module through the training panel, and its pure functions are tested
-  // in node, where Phaser cannot even be imported.
+  // in node, where Phaser cannot even be imported. The canvas's font is
+  // loaded first, or the first labels keep the fallback (#4862).
   const [{ default: Phaser }, { ArenaScene }] = await Promise.all([
     import("phaser"),
     import("./arena-scene.js"),
+    loadCanvasFont(),
   ]);
   const game = new Phaser.Game({
     type: Phaser.WEBGL,

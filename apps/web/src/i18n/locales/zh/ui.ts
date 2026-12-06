@@ -736,6 +736,7 @@ export default {
   "leaderboard.yourRating": "你的等级分：{rating}",
   "licences.useBuilds": "内置角色和队伍配置",
   "licences.useMusic": "音乐采样",
+  "licences.useFonts": "字体",
   "licences.useSkillData": "GW1 技能数据",
 
   "lobby.copied": "已复制",

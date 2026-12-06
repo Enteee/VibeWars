@@ -795,6 +795,7 @@ export default {
   "leaderboard.yourRating": "Deine Wertung: {rating}",
   "licences.useBuilds": "mitgelieferte Charakter- und Team-Builds",
   "licences.useMusic": "Musik-Samples",
+  "licences.useFonts": "Schriftarten",
   "licences.useSkillData": "GW1-Skilldaten",
 
   "lobby.copied": "Kopiert",

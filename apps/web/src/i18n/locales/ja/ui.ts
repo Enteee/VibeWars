@@ -749,6 +749,7 @@ export default {
   "leaderboard.yourRating": "あなたのレート: {rating}",
   "licences.useBuilds": "内蔵のキャラクターおよびチームビルド",
   "licences.useMusic": "音楽サンプル",
+  "licences.useFonts": "フォント",
   "licences.useSkillData": "GW1スキルデータ",
 
   "lobby.copied": "コピーしました",
