@@ -623,6 +623,8 @@ describe("LightingPass", () => {
     const drawn: { colour: number; alive: boolean }[] = [];
     const images: { key: string; alpha: number; blendMode: number; visible: boolean }[] = [];
     const flats: { colour: number; blendMode: number; rects: number }[] = [];
+    // Each light map made, by size, with its erases and clears in order.
+    const textures: { width: number; height: number; ops: string[] }[] = [];
     const graphics = () => {
       const painter = {
         colour: -1,
@@ -649,13 +651,21 @@ describe("LightingPass", () => {
     };
     const texture = (width: number, height: number) => {
       const queued: ReturnType<typeof graphics>[] = [];
+      const ops: string[] = [];
+      textures.push({ width, height, ops });
       const self = {
         width,
         height,
         fill: () => self,
         stamp: () => self,
-        erase: () => self,
-        clear: () => self,
+        erase() {
+          ops.push("erase");
+          return self;
+        },
+        clear(x: number, y: number, w: number, h: number) {
+          ops.push(`clear ${String(x)},${String(y)} ${String(w)}x${String(h)}`);
+          return self;
+        },
         draw(source: unknown) {
           if (typeof source === "object" && source !== null && "colour" in source) {
             queued.push(source as ReturnType<typeof graphics>);
@@ -720,7 +730,7 @@ describe("LightingPass", () => {
         },
       },
     };
-    return { scene: scene as unknown as Phaser.Scene, drawn, images, flats };
+    return { scene: scene as unknown as Phaser.Scene, drawn, images, flats, textures };
   }
 
   const STRUCTURE: MapStructure = {
@@ -765,6 +775,42 @@ describe("LightingPass", () => {
     };
     new LightingPass(scene).show(above, STRUCTURE, [{ ...WALL, layer: 0 }], 400, 400, false);
     expect(drawn).toEqual([{ colour: sunShadowTint(above), alive: true }]);
+  });
+
+  it("clears the rim of a raised layer's light map after its erase, not the ground's (#4843)", () => {
+    const { scene, textures } = fakeScene();
+    const raised: MapStructure = {
+      ...STRUCTURE,
+      layerCount: 2,
+      decks: [
+        {
+          layer: 1,
+          footprint: { kind: "rect", x: 100, y: 100, width: 100, height: 100 },
+          look: "platform",
+          switched: null,
+        },
+      ],
+    };
+    new LightingPass(scene).show(SUNLIT, raised, [], 400, 400, false);
+    const rim = (width: number, height: number) => [
+      `clear 0,0 ${String(width)}x1`,
+      `clear 0,${String(height - 1)} ${String(width)}x1`,
+      "clear 0,0 1x" + String(height),
+      `clear ${String(width - 1)},0 1x${String(height)}`,
+    ];
+    // The ground's base and shown map, then the raised layer's, 2 pixels past its deck.
+    const ground = textures.filter(({ width }) => width === 200);
+    const deck = textures.filter(({ width }) => width === 54);
+    expect(ground).toHaveLength(2);
+    expect(deck).toHaveLength(2);
+    for (const { ops } of ground) {
+      expect(ops.filter((op) => op.endsWith("x1") || op.includes(" 1x"))).toEqual([]);
+    }
+    for (const { width, height, ops } of deck) {
+      expect(height).toBe(54);
+      expect(ops.slice(-4)).toEqual(rim(width, height));
+    }
+    expect(deck[0]?.ops).toEqual(["erase", ...rim(54, 54)]);
   });
 
   it("fills the plain outdoor tint flat, multiplied, and textures the rest (#3524)", () => {

@@ -348,11 +348,9 @@ function pixelBox(points: readonly Vec2[], within: LightMapBox, margin = 0): Lig
 /**
  * What of an arena `width` by `height` the light map of `layer` covers
  * (#3157): the ground all of it, any other layer only the box round its
- * surfaces, grown by `MARK_MARGIN` (#4843) so that the erased mask, not
- * the texture's filtered edge row, is what shows at a deck's rim: that
- * row, blended over the lit ground, drew a dark seam. Outside them it is
- * erased, so a smaller map shows the same, and costs a frame only the
- * pixels it covers.
+ * surfaces, grown by `MARK_MARGIN` (#4843) so that its rim, which
+ * `clearRim` clears, lies past them. Outside them it is erased, so a
+ * smaller map shows the same, and costs a frame only the pixels it covers.
  */
 export function lightMapExtent(
   structure: MapStructure,
@@ -715,6 +713,20 @@ export function groundHoles(structure: MapStructure): readonly (readonly Vec2[])
   ];
 }
 
+/**
+ * Clears the outermost pixels of a light map erased outside its surfaces
+ * (#4843). The erase leaves that frame as it was drawn, and drawn
+ * multiplied over the ground under it, its tint was a dark seam along
+ * the box: its extent reaches past the surfaces, so nothing lit is lost.
+ */
+function clearRim(texture: Phaser.Textures.DynamicTexture): void {
+  const { width, height } = texture;
+  texture.clear(0, 0, width, 1);
+  texture.clear(0, height - 1, width, 1);
+  texture.clear(0, 0, 1, height);
+  texture.clear(width - 1, 0, 1, height);
+}
+
 interface LayerMap {
   readonly layer: number;
   readonly baseKey: string;
@@ -731,6 +743,11 @@ interface LayerMap {
   /** Of the ground's, the images over each tunnel's cover, by tunnel (#3329). */
   readonly tunnels: ReadonlyMap<number, readonly Phaser.GameObjects.Image[]>;
   readonly outsideKey: string | undefined;
+  /**
+   * Whether its outermost pixels are cleared after each erase (#4843): a
+   * layer off the ground, erased everywhere but on its surfaces.
+   */
+  readonly clearsRim: boolean;
   /** Of the tunnels' layer, the warm pools its lights add (#3350); none elsewhere. */
   readonly glowKey: string | undefined;
   /** What of the arena it covers, in light map pixels. */
@@ -1033,6 +1050,10 @@ export class LightingPass {
       // A texture drawn by key is centred on the point given.
       base.erase(outsideKey, base.width / 2, base.height / 2);
     }
+    const clearsRim = layer !== structure.ground;
+    if (clearsRim) {
+      clearRim(base);
+    }
     base.render();
     for (const painter of painters) {
       painter.destroy();
@@ -1110,6 +1131,7 @@ export class LightingPass {
       flat,
       tunnels,
       outsideKey,
+      clearsRim,
       glowKey,
       extent,
       lift,
@@ -1306,6 +1328,9 @@ export class LightingPass {
           y,
         );
       }
+    }
+    if (map.clearsRim) {
+      clearRim(map.shown);
     }
     map.shown.render();
     map.drawnAt = nowMs;
