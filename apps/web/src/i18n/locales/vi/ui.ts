@@ -743,6 +743,7 @@ export default {
   "leaderboard.yourRating": "Điểm của bạn: {rating}",
   "licences.useBuilds": "build nhân vật và đội có sẵn",
   "licences.useMusic": "mẫu nhạc",
+  "licences.useFonts": "phông chữ",
   "licences.useSkillData": "dữ liệu kỹ năng GW1",
 
   "lobby.copied": "Đã chép",

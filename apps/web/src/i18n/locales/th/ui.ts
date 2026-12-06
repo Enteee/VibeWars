@@ -741,6 +741,7 @@ export default {
   "leaderboard.yourRating": "คะแนนของคุณ: {rating}",
   "licences.useBuilds": "บิลด์ตัวละครและทีมในตัวเกม",
   "licences.useMusic": "ตัวอย่างเพลง",
+  "licences.useFonts": "ฟอนต์",
   "licences.useSkillData": "ข้อมูลสกิล GW1",
 
   "lobby.copied": "คัดลอกแล้ว",

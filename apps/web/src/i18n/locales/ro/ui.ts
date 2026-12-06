@@ -834,6 +834,7 @@ export default {
   "leaderboard.yourRating": "Ratingul tău: {rating}",
   "licences.useBuilds": "builduri incluse de personaje și echipe",
   "licences.useMusic": "mostre muzicale",
+  "licences.useFonts": "fonturi",
   "licences.useSkillData": "date despre abilitățile GW1",
 
   "lobby.copied": "Copiat",

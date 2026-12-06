@@ -801,6 +801,7 @@ export default {
   "leaderboard.yourRating": "Luokituksesi: {rating}",
   "licences.useBuilds": "valmiit hahmo- ja tiimibuildit",
   "licences.useMusic": "musiikkinäytteet",
+  "licences.useFonts": "kirjasimet",
   "licences.useSkillData": "GW1:n taitotiedot",
 
   "lobby.copied": "Kopioitu",

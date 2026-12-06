@@ -789,6 +789,7 @@ export default {
   "leaderboard.yourRating": "Din rating: {rating}",
   "licences.useBuilds": "inbyggda karaktärs- och lagbuilds",
   "licences.useMusic": "musiksamplingar",
+  "licences.useFonts": "typsnitt",
   "licences.useSkillData": "GW1-förmågedata",
 
   "lobby.copied": "Kopierat",

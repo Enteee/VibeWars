@@ -790,6 +790,7 @@ export const en = {
   "leaderboard.yourRating": "Your rating: {rating}",
   "licences.useBuilds": "built-in character and team builds",
   "licences.useMusic": "music samples",
+  "licences.useFonts": "fonts",
   "licences.useSkillData": "GW1 skill data",
 
   "lobby.copied": "Copied",

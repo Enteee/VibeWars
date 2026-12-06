@@ -891,6 +891,7 @@ export default {
   "leaderboard.yourRating": "تصنيفك: {rating}",
   "licences.useBuilds": "بنى الشخصيات والفرق المدمجة",
   "licences.useMusic": "عينات موسيقية",
+  "licences.useFonts": "الخطوط",
   "licences.useSkillData": "بيانات مهارات GW1",
 
   "lobby.copied": "تم النسخ",

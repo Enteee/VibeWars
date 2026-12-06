@@ -648,6 +648,7 @@ import {
   type WornCape,
 } from "./body-painter.js";
 import type { Point } from "./weapon-mark-geometry.js";
+import { CANVAS_FONT } from "./canvas-font.js";
 import { uploadCanvasRect } from "./canvas-rect-upload.js";
 import { professionGlyphTint } from "./profession-colours.js";
 import type {
@@ -4791,7 +4792,7 @@ export class ArenaScene extends Phaser.Scene {
       let label = this.nameLabels.get(actor.id);
       if (label === undefined) {
         label = this.add
-          .text(0, 0, "", { fontSize: "11px", fontFamily: "ui-monospace, monospace", color: INK })
+          .text(0, 0, "", { fontSize: "11px", fontFamily: CANVAS_FONT, color: INK })
           .setOrigin(0.5, 1)
           .setDepth(OVERLAY_DEPTH);
         this.nameLabels.set(actor.id, label);
@@ -4914,7 +4915,7 @@ export class ArenaScene extends Phaser.Scene {
       line = this.add
         .text(0, 0, "", {
           fontSize: "9px",
-          fontFamily: "ui-monospace, monospace",
+          fontFamily: CANVAS_FONT,
           // A dark edge, so it reads on any stone.
           stroke: TEXT_EDGE,
           strokeThickness: 3,
@@ -4951,7 +4952,7 @@ export class ArenaScene extends Phaser.Scene {
     }
     if (lead === undefined) {
       lead = this.add
-        .text(0, 0, "", { fontSize: "11px", fontFamily: "ui-monospace, monospace", color })
+        .text(0, 0, "", { fontSize: "11px", fontFamily: CANVAS_FONT, color })
         .setOrigin(0.5, 1)
         .setDepth(OVERLAY_DEPTH);
       this.nameLeads.set(actor.id, lead);
@@ -5642,7 +5643,7 @@ export class ArenaScene extends Phaser.Scene {
         object = this.add.text(floating.position.x, floating.position.y, floating.text, {
           fontSize: FLOATING_FONT_SIZE[floating.weight],
           fontStyle: floating.weight === "critical" ? "bold" : "normal",
-          fontFamily: "ui-monospace, monospace",
+          fontFamily: CANVAS_FONT,
           color: `#${floating.colour.toString(16).padStart(6, "0")}`,
           stroke: TEXT_EDGE,
           strokeThickness: 3,

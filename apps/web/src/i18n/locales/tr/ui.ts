@@ -790,6 +790,7 @@ export default {
   "leaderboard.yourRating": "Puanın: {rating}",
   "licences.useBuilds": "yerleşik karakter ve takım dizilimleri",
   "licences.useMusic": "müzik örnekleri",
+  "licences.useFonts": "yazı tipleri",
   "licences.useSkillData": "GW1 beceri verileri",
 
   "lobby.copied": "Panoda",

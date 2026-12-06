@@ -851,6 +851,7 @@ export default {
   "leaderboard.yourRating": "Tvoje hodnotenie: {rating}",
   "licences.useBuilds": "vstavané buildy postáv a tímov",
   "licences.useMusic": "hudobné vzorky",
+  "licences.useFonts": "písma",
   "licences.useSkillData": "údaje o schopnostiach GW1",
 
   "lobby.copied": "Skopírované",

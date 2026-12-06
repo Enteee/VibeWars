@@ -836,6 +836,7 @@ export default {
   "leaderboard.yourRating": "Il tuo punteggio: {rating}",
   "licences.useBuilds": "build predefinite di personaggi e squadre",
   "licences.useMusic": "campioni musicali",
+  "licences.useFonts": "caratteri tipografici",
   "licences.useSkillData": "dati delle abilità di GW1",
 
   "lobby.copied": "Copiato",

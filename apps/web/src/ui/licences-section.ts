@@ -1,4 +1,7 @@
 import gwSkilldataLicence from "@vibewars/game-data/gw-skilldata/LICENSE?raw";
+import alegreyaSansLicence from "../assets/fonts/AlegreyaSans-OFL.txt?raw";
+import cinzelLicence from "../assets/fonts/Cinzel-OFL.txt?raw";
+import cinzelDecorativeLicence from "../assets/fonts/CinzelDecorative-OFL.txt?raw";
 
 import { t, type MessageKey } from "../i18n/index.js";
 import { h } from "./kit.js";
@@ -27,6 +30,27 @@ export interface ThirdPartyLicence {
  * not here: the build lists those (`BundledLicence`).
  */
 export const THIRD_PARTY_LICENCES: readonly ThirdPartyLicence[] = [
+  {
+    name: "Alegreya Sans",
+    use: "licences.useFonts",
+    url: "https://github.com/huertatipografica/Alegreya-Sans",
+    spdx: "OFL-1.1",
+    text: alegreyaSansLicence,
+  },
+  {
+    name: "Cinzel",
+    use: "licences.useFonts",
+    url: "https://github.com/NDISCOVER/Cinzel",
+    spdx: "OFL-1.1",
+    text: cinzelLicence,
+  },
+  {
+    name: "Cinzel Decorative",
+    use: "licences.useFonts",
+    url: "https://github.com/NDISCOVER/Cinzel",
+    spdx: "OFL-1.1",
+    text: cinzelDecorativeLicence,
+  },
   {
     name: "gw-skilldata",
     use: "licences.useSkillData",

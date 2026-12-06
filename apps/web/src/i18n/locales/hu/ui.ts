@@ -794,6 +794,7 @@ export default {
   "leaderboard.yourRating": "A pontszámod: {rating}",
   "licences.useBuilds": "beépített karakter- és csapatbuildek",
   "licences.useMusic": "zenei minták",
+  "licences.useFonts": "betűtípusok",
   "licences.useSkillData": "GW1 készségadatok",
 
   "lobby.copied": "Másolva",

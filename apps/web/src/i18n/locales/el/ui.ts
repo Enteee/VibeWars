@@ -800,6 +800,7 @@ export default {
   "leaderboard.yourRating": "Η βαθμολογία σου: {rating}",
   "licences.useBuilds": "ενσωματωμένες συνθέσεις χαρακτήρων και ομάδων",
   "licences.useMusic": "δείγματα μουσικής",
+  "licences.useFonts": "γραμματοσειρές",
   "licences.useSkillData": "δεδομένα ικανοτήτων GW1",
 
   "lobby.copied": "Αντιγράφηκε",
