@@ -3336,7 +3336,7 @@
       "kind": "cinders",
       "at": {
         "x": 2227,
-        "y": 1135
+        "y": 1123
       },
       "layer": 1,
       "rotation": 217,
@@ -3792,7 +3792,7 @@
       "kind": "rune-circle",
       "at": {
         "x": 3898,
-        "y": 456
+        "y": 366
       },
       "layer": 1,
       "rotation": 326,
@@ -3816,7 +3816,7 @@
       "kind": "rune-circle",
       "at": {
         "x": 3956,
-        "y": 482
+        "y": 412
       },
       "layer": 1,
       "rotation": 68,

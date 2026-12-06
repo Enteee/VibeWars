@@ -4191,7 +4191,7 @@
       "kind": "moss-patch",
       "at": {
         "x": 1730,
-        "y": 396
+        "y": 370
       },
       "layer": 1,
       "rotation": 239,
@@ -4203,7 +4203,7 @@
       "kind": "bone-scatter",
       "at": {
         "x": 1592,
-        "y": 362
+        "y": 344
       },
       "layer": 1,
       "rotation": 255,
@@ -4299,7 +4299,7 @@
       "kind": "roots",
       "at": {
         "x": 3379,
-        "y": 345
+        "y": 287
       },
       "layer": 1,
       "rotation": 46,
@@ -4311,7 +4311,7 @@
       "kind": "puddle",
       "at": {
         "x": 3559,
-        "y": 369
+        "y": 255
       },
       "layer": 1,
       "rotation": 278,
@@ -4322,8 +4322,8 @@
       "id": "broken-urn-2",
       "kind": "broken-urn",
       "at": {
-        "x": 3479,
-        "y": 356
+        "x": 3423,
+        "y": 282
       },
       "layer": 1,
       "rotation": 258,

@@ -620,9 +620,11 @@ export function mapRelicField(mapId: string, teamCount: number): RelicField | un
  */
 export function hostMap(mapId: string, teamCount?: WireTeamCount): HostMap | undefined {
   const map = arenaMap(mapId);
-  if (map === undefined) {
-    return undefined;
-  }
+  return map === undefined ? undefined : hostMapOf(map, teamCount);
+}
+
+/** `map` built for a `MatchHost` of `teamCount` teams, its file's unless told otherwise. */
+export function hostMapOf(map: MapData, teamCount?: WireTeamCount): HostMap {
   const seated = teamCount ?? map.teams;
   return {
     descriptor: {

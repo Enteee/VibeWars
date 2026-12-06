@@ -4458,7 +4458,7 @@
       "kind": "bone-scatter",
       "at": {
         "x": 5018,
-        "y": 806
+        "y": 716
       },
       "layer": 1,
       "rotation": 326,
@@ -4481,7 +4481,7 @@
       "id": "bone-scatter-3",
       "kind": "bone-scatter",
       "at": {
-        "x": 5076,
+        "x": 5104,
         "y": 832
       },
       "layer": 1,

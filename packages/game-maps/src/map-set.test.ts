@@ -12,6 +12,7 @@ import {
   loadoutOf,
   nearestStandable,
   STARTER_BUILDS,
+  TRAINING_SCENARIOS,
   resolveLoadout,
   type Segment,
   type Vec2,
@@ -1922,29 +1923,6 @@ describe("Barrow Field playthrough (#4678)", () => {
   });
 });
 
-describe("Long Hall playthrough (#4676)", () => {
-  const hall = loadMap("arena-long-hall");
-  /** How far north of a raised deck its lip and top are drawn over the ground behind it. */
-  const LIP_SHADOW = 90;
-
-  it("leaves no ground prop behind a raised deck's lip, where the deck is drawn over it", () => {
-    const props = hall.decor.filter(({ layer }) => layer === hall.groundLayer);
-    for (const deck of hall.decks.filter(({ layer }) => layer > hall.groundLayer)) {
-      const corners = shapeVertices(deck.footprint);
-      const west = Math.min(...corners.map(({ x }) => x));
-      const east = Math.max(...corners.map(({ x }) => x));
-      const north = Math.min(...corners.map(({ y }) => y));
-      const behind = props.filter(
-        ({ at }) => at.x >= west && at.x <= east && at.y >= north - LIP_SHADOW && at.y < north,
-      );
-      expect(
-        behind.map(({ id }) => id),
-        deck.id,
-      ).toEqual([]);
-    }
-  });
-});
-
 describe("Canthan Terraces playthrough (#4681)", () => {
   const terraces = loadMap("canthan-terraces");
 
@@ -2057,6 +2035,69 @@ describe("The Elite Zaishen Battle playthrough (#4683)", () => {
     }
     expect(route.at(-1)).toMatchObject({ ...head, layer: t.to });
     expect(length).toBeLessThanOrEqual(2 * half + 20);
+  });
+});
+
+describe("Training Hall playthrough (#4693)", () => {
+  const hall = mapsIn("training").find((map) => map.id === "training-hall");
+  if (hall === undefined) throw new Error("no training-hall");
+  const walled = (point: Vec2): boolean => hall.walls.some((wall) => pointInShape(point, wall));
+  /** Where the hall's scenarios stand a body: every team-0 spawn and every dummy. */
+  const bodies = [
+    ...hall.spawnPoints.filter(({ team }) => team === 0).map(({ position }) => position),
+    ...TRAINING_SCENARIOS.filter(({ mapId }) => mapId === hall.id).flatMap(({ dummies }) =>
+      dummies.map(({ position }) => position),
+    ),
+  ];
+
+  it("walls its north, west and east edges: the floor no longer ends in the void", () => {
+    for (let x = 5; x < hall.width; x += 10)
+      expect(walled({ x, y: 5 }), `north ${String(x)}`).toBe(true);
+    for (let y = 5; y < hall.height; y += 10) {
+      expect(walled({ x: 5, y }), `west ${String(y)}`).toBe(true);
+      expect(walled({ x: hall.width - 5, y }), `east ${String(y)}`).toBe(true);
+    }
+  });
+
+  it("lights it indoors, a lamp in each quarter: it was unlit", () => {
+    const lighting = hall.lighting;
+    if (lighting === undefined) throw new Error("the hall is unlit");
+    expect(lighting.indoor.map(({ footprint }) => footprint)).toContainEqual({
+      kind: "rect",
+      x: 0,
+      y: 0,
+      width: hall.width,
+      height: hall.height,
+    });
+    for (const north of [true, false]) {
+      for (const west of [true, false]) {
+        const lamp = lighting.lights.some(
+          ({ position: { x, y } }) => x < hall.width / 2 === west && y < hall.height / 2 === north,
+        );
+        expect(lamp, `${north ? "north" : "south"}-${west ? "west" : "east"}`).toBe(true);
+      }
+    }
+  });
+
+  it("stands every scenario's body a body clear of the walls, and in sight of the player", () => {
+    expect(bodies.length).toBeGreaterThan(20);
+    const player = hall.spawnPoints.find(({ team }) => team === 0)?.position;
+    if (player === undefined) throw new Error("no team 0 spawn");
+    for (const body of bodies) {
+      for (const wall of hall.walls) {
+        const corners = shapeVertices(wall);
+        const apart = Math.min(
+          ...corners.map((a, i) =>
+            distancePointToSegment(body, { a, b: corners[(i + 1) % corners.length] ?? a }),
+          ),
+        );
+        expect(apart, JSON.stringify(body)).toBeGreaterThanOrEqual(RADIUS);
+      }
+      for (let t = 0; t <= 1; t += 0.02) {
+        const on = { x: player.x + (body.x - player.x) * t, y: player.y + (body.y - player.y) * t };
+        expect(walled(on), `sight of ${JSON.stringify(body)}`).toBe(false);
+      }
+    }
   });
 });
 

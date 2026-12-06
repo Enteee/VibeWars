@@ -2710,8 +2710,8 @@
       "id": "puddle-1",
       "kind": "puddle",
       "at": {
-        "x": 1362,
-        "y": 1104
+        "x": 1454,
+        "y": 1102
       },
       "layer": 1,
       "rotation": 27,
@@ -2722,8 +2722,8 @@
       "id": "broken-urn-1",
       "kind": "broken-urn",
       "at": {
-        "x": 1420,
-        "y": 1126
+        "x": 1348,
+        "y": 968
       },
       "layer": 1,
       "rotation": 98,
@@ -3011,7 +3011,7 @@
       "kind": "skull",
       "at": {
         "x": 1358,
-        "y": 1132
+        "y": 1102
       },
       "layer": 1,
       "rotation": 235,
@@ -3022,8 +3022,8 @@
       "id": "broken-sword-5",
       "kind": "broken-sword",
       "at": {
-        "x": 1211,
-        "y": 1171
+        "x": 1203,
+        "y": 1103
       },
       "layer": 1,
       "rotation": 73,

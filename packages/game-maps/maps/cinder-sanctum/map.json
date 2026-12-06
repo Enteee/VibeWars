@@ -4036,7 +4036,7 @@
       "kind": "cinders",
       "at": {
         "x": 3554,
-        "y": 1267
+        "y": 1253
       },
       "layer": 1,
       "rotation": 129,
@@ -4540,7 +4540,7 @@
       "kind": "fallen-masonry",
       "at": {
         "x": 896,
-        "y": 982
+        "y": 942
       },
       "layer": 1,
       "rotation": 201,
