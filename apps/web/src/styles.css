@@ -4461,6 +4461,8 @@ body:has(> .splash) #menu-background::after {
 
 .roster-invalid-tag {
   align-self: flex-start;
+  flex-shrink: 0;
+  white-space: nowrap;
   padding: 0 0.35rem;
   border: 1px solid var(--damage);
   border-radius: 3px;
@@ -4474,6 +4476,8 @@ body:has(> .splash) #menu-background::after {
    only not yours; its card's outline is dashed, selected or not. */
 .roster-random-tag {
   align-self: flex-start;
+  flex-shrink: 0;
+  white-space: nowrap;
   padding: 0 0.35rem;
   border: 1px solid var(--ink-dim);
   border-radius: 3px;

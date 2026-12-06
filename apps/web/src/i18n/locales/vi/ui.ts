@@ -849,7 +849,7 @@ export default {
   "menu.noCharacterForQueue": "Hãy tạo nhân vật trước.",
   "menu.noCharacters": "Chưa có nhân vật nào.",
   "menu.partyCannotQueue": "Hãy rời tổ đội, hoặc chơi Trận tự tạo",
-  "menu.randomTag": "Random",
+  "menu.randomTag": "Ngẫu nhiên",
   "menu.reroll": "Đổi khác",
 
   "mood.action": "hành động",
@@ -1383,7 +1383,7 @@ export default {
   "teamPlay.noTeamBuilds": "Chưa có Build đội {size}.",
   "teamPlay.notPlayable": "Không chơi được: {problem}",
   "teamPlay.openingLobby": "Đang mở sảnh của bạn…",
-  "teamPlay.random": "Random",
+  "teamPlay.random": "Ngẫu nhiên",
   "teamPlay.reroll": "Đổi khác",
   "teamPlay.unnamedTeam": "Đội chưa đặt tên",
 
