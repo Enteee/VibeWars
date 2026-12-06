@@ -448,6 +448,25 @@ describe("deck tops and stairs (#4713)", () => {
     expect(onto("pier")).toBe(true);
     expect(onto("platform")).toBe(false);
   });
+
+  it.each([
+    "platform",
+    "tower",
+    "wall-walk",
+    "arch",
+    "plinth",
+    "bridge-plank",
+    "bridge-log",
+    "pier",
+    "gallery",
+  ] as const)("strokes no joint lines over the baked top of a %s deck (#4886)", (look) => {
+    if (towerDeck === undefined) throw new Error("no tower");
+    const deck = { ...towerDeck, look };
+    const frame = frameOf(deck, openEdges(STRUCTURE, deck));
+    const painter = recorder();
+    DECK_ART[look].top(painter, frame);
+    expect(painter.calls.filter(({ colour }) => colour === frame.palette.plank)).toEqual([]);
+  });
 });
 
 describe("pavingColoursOf (#4827)", () => {
