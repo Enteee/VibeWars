@@ -585,7 +585,7 @@ export interface NaturalShape {
 }
 
 export type NaturalKind =
-  "grass" | "dirt" | "sand" | "snow" | "gravel" | "mud" | "leaves" | "ash" | "moss";
+  "grass" | "dirt" | "sand" | "snow" | "frost" | "gravel" | "mud" | "leaves" | "ash" | "moss";
 
 export const NATURAL: Record<NaturalKind, NaturalShape> = {
   grass: {
@@ -630,6 +630,19 @@ export const NATURAL: Record<NaturalKind, NaturalShape> = {
     drift: 0.6,
     ripple: { waves: 3, amp: 0.06 },
     grains: 0.05,
+    scale: 256,
+  },
+  // Wind-scoured snow, paler and bluer than the drifts it patches: a snow
+  // floor varies in light, never in umber smudges (#4859).
+  frost: {
+    label: "wind-scoured snow",
+    base: 0xaebccb,
+    alt: 0xd0d9e2,
+    dark: 0x8494a8,
+    hi: 0xf4f7fa,
+    drift: 0.45,
+    ripple: { waves: 5, amp: 0.04 },
+    grains: 0.03,
     scale: 256,
   },
   gravel: {
@@ -712,7 +725,7 @@ export const COVER: Record<
   wilds: { a: "grass", b: "dirt", amount: 0.9, fine: 0.75, fade: 0.2 },
   desert: { a: "sand", b: "gravel", amount: 0.95, fine: 0.75, fade: 0.2 },
   volcanic: { a: "ash", b: "gravel", amount: 0.75, fine: 0, fade: 0.1 },
-  snow: { a: "snow", b: "dirt", amount: 0.85, fine: 0, fade: 0.1 },
+  snow: { a: "snow", b: "frost", amount: 0.85, fine: 0, fade: 0.1 },
   marsh: { a: "mud", b: "grass", amount: 0.85, fine: 0, fade: 0.1 },
   jungle: { a: "leaves", b: "grass", amount: 0.85, fine: 0, fade: 0.1 },
   coast: { a: "sand", b: "grass", amount: 0.8, fine: 0, fade: 0.1 },
