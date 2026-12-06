@@ -52,6 +52,31 @@ try {
         `promo:check: ${scene} differs at frame ${String(frame)} ` +
           `(${String(first.length)} frames, then ${String(second.length)} with the CPU throttled ${String(THROTTLE)}x)`,
       );
+      // Where the first frames differ: ffmpeg's bounding box of the nonzero difference.
+      const diff = spawnSync(
+        "ffmpeg",
+        [
+          "-loglevel",
+          "info",
+          "-i",
+          path.join(dir, `${scene}-1-0.png`),
+          "-i",
+          path.join(dir, `${scene}-2-0.png`),
+        ].concat([
+          "-filter_complex",
+          "blend=all_mode=difference,bbox=min_val=1",
+          "-f",
+          "null",
+          "-",
+        ]),
+        { encoding: "utf8" },
+      );
+      console.error(
+        diff.stderr
+          .split("\n")
+          .filter((line) => line.includes("bbox"))
+          .join("\n"),
+      );
       fs.mkdirSync("out/promo/failure", { recursive: true });
       for (const png of fs.readdirSync(dir).filter((name) => name.endsWith(".png"))) {
         fs.copyFileSync(path.join(dir, png), path.join("out/promo/failure", png));
