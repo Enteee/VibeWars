@@ -873,6 +873,23 @@ let
         # one real secret the jail gets, bound read-write because Claude rewrites
         # it on token refresh.
         # ----------------------------------------------------------------------
+        # A proxy of this employee's that was started from another build
+        # (#4865): the one whose command line names the script, but not this
+        # build's copy of it. It is stopped and waited for, so the start that
+        # follows finds nothing answering and brings up this build's.
+        replace_stale_proxy() {
+          local script="$1" pattern="$2" pid
+          for pid in $(${pkgs.procps}/bin/pgrep -f "$pattern" || true); do
+            if ! grep -aqF "${botScripts}/$script" "/proc/$pid/cmdline" 2>/dev/null; then
+              kill "$pid" 2>/dev/null || true
+              for _ in $(seq 20); do
+                [ -d "/proc/$pid" ] || break
+                sleep 0.1
+              done
+            fi
+          done
+        }
+
         boxDir="$HOME/${config.vibewars.claudeBot.boxes}/$employee"
         mkdir -p "$boxDir/config"
         [ -e "$boxDir/claude.json" ] || printf '{}' > "$boxDir/claude.json"
@@ -943,7 +960,9 @@ let
           supportBudget="$(${pkgs.jq}/bin/jq -r '.supportRequestsPerHour // ${toString supportRequestsPerHour}' \
             "$VIBEWARS_BOT_ROOT/company.json" 2>/dev/null || echo ${toString supportRequestsPerHour})"
           # One proxy serves every turn: a second start finds it answering
-          # and exits. setsid, so it outlives this turn.
+          # and exits. setsid, so it outlives this turn. One from another
+          # build is replaced first, or it would run the old rules forever.
+          replace_stale_proxy support-proxy.mjs "support-proxy.mjs $proxyDir/proxy.sock "
           ${pkgs.util-linux}/bin/setsid ${node} ${botScripts}/support-proxy.mjs \
             "$proxyDir/proxy.sock" "$creds" "$supportBudget" \
             >>"$VIBEWARS_BOT_ROOT/support-proxy/$employee.log" 2>&1 </dev/null &
@@ -1035,6 +1054,10 @@ let
         if [ -n "$mcpServers" ] && [ "$role" != "support" ]; then
           mcpDir="$VIBEWARS_BOT_ROOT/mcp-proxy/$employee"
           mkdir -p "$mcpDir" && chmod 700 "$VIBEWARS_BOT_ROOT/mcp-proxy" "$mcpDir"
+          # One proxy serves every turn, setsid so it outlives this one; one
+          # from another build is replaced first, or its old rules (what is
+          # counted, what is refused) would outlive every reboot.
+          replace_stale_proxy mcp-proxy.mjs "mcp-proxy.mjs $VIBEWARS_BOT_ROOT $employee "
           ${pkgs.util-linux}/bin/setsid ${node} ${botScripts}/mcp-proxy.mjs \
             "$VIBEWARS_BOT_ROOT" "$employee" "${config.vibewars.claudeBot.credentials}" \
             >>"$VIBEWARS_BOT_ROOT/mcp-proxy/$employee.log" 2>&1 </dev/null &
