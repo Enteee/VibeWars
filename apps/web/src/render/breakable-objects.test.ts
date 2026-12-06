@@ -82,10 +82,11 @@ describe("breakableAtPoint (#3031)", () => {
     expect(breakableAtPoint(standing, { x: 130, y: 140 }, FLAT_STRUCTURE)).toBeUndefined();
   });
 
-  it("picks its front face, drawn above its footprint, on a layered map", () => {
-    const layered = { ...FLAT_STRUCTURE, layerCount: 2 };
-    expect(breakableAtPoint(standing, { x: 130, y: 90 }, layered)).toBe("breakable-gap");
-    expect(breakableAtPoint(standing, { x: 130, y: 90 }, FLAT_STRUCTURE)).toBeUndefined();
+  it("picks its front face, drawn above its footprint, on a map of one layer or many (#4824)", () => {
+    for (const layerCount of [1, 2]) {
+      const structure = { ...FLAT_STRUCTURE, layerCount };
+      expect(breakableAtPoint(standing, { x: 130, y: 90 }, structure)).toBe("breakable-gap");
+    }
   });
 
   it("never picks rubble", () => {

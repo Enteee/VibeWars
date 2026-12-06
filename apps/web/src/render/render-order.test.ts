@@ -167,7 +167,7 @@ describe("renderOrder (#2810, section 8: 12)", () => {
       renderOrder({ kind: "goal-mark", layer: 1 }),
     );
     expect(renderOrder({ kind: "goal-mark", layer: 0 })).toBeLessThan(
-      renderOrder(character(characterBand(0, 1))),
+      renderOrder(character(characterBand(0))),
     );
   });
 
@@ -181,17 +181,14 @@ describe("renderOrder (#2810, section 8: 12)", () => {
     }
   });
 
-  it("leaves everyone in front of the walls on a map of one layer", () => {
-    expect(renderOrder(character(characterBand(0, 1)))).toBeGreaterThan(
-      renderOrder({ kind: "wall", layer: 0 }),
-    );
-    expect(characterBand(1, 2)).toBe(1);
-    expect(characterBand(0, 2)).toBe(0);
+  it("puts a body in its layer's band, on a map of one layer or many (#4824)", () => {
+    expect(characterBand(1)).toBe(1);
+    expect(characterBand(0)).toBe(0);
   });
 
   it("draws a lever, gate or portal end in its own layer's band, over its deck (#3409)", () => {
     const body = (layer: number): number =>
-      renderOrder({ kind: "character", band: characterBand(layer, 2), part: "body" });
+      renderOrder({ kind: "character", band: characterBand(layer), part: "body" });
     for (const under of [
       { kind: "deck", deckLayer: 1 },
       { kind: "paving", layer: 1 },
@@ -343,14 +340,14 @@ describe("a ground over pits (#2973)", () => {
     const items: readonly RenderItem[] = [
       { kind: "ground-grain", part: "floor" },
       { kind: "pit" },
-      { kind: "character", band: characterBand(0, 3), part: "body" },
+      { kind: "character", band: characterBand(0), part: "body" },
       { kind: "deck", deckLayer: 1 },
       { kind: "ramp", upperLayer: 1 },
       { kind: "water", layer: 1, part: "surface" },
       { kind: "water", layer: 1, part: "ripples" },
       { kind: "lighting", layer: 1 },
       { kind: "ground-effect", layer: 1 },
-      { kind: "character", band: characterBand(1, 3), part: "body" },
+      { kind: "character", band: characterBand(1), part: "body" },
       { kind: "wall", layer: 1 },
       { kind: "deck", deckLayer: 2 },
     ];
@@ -370,7 +367,7 @@ describe("an effect zone's place in the order (ADR-0053, #3024)", () => {
       { kind: "zone", layer: 0, part: "marks" },
       { kind: "lit-ground-effect" },
       { kind: "light-mark", layer: 0 },
-      { kind: "character", band: characterBand(0, 1), part: "body" },
+      { kind: "character", band: characterBand(0), part: "body" },
     ];
     const orders = items.map(renderOrder);
     expect(orders).toEqual([...orders].sort((a, b) => a - b));
@@ -402,7 +399,7 @@ describe("a ground cosmetic's place in the order (ADR-0056 §4, #3578)", () => {
       { kind: "lighting", layer: 0 },
       { kind: "zone", layer: 0, part: "ground" },
       { kind: "light-mark", layer: 0 },
-      { kind: "character", band: characterBand(0, 1), part: "body" },
+      { kind: "character", band: characterBand(0), part: "body" },
     ];
     const orders = items.map(renderOrder);
     expect(orders).toEqual([...orders].sort((a, b) => a - b));
@@ -411,14 +408,14 @@ describe("a ground cosmetic's place in the order (ADR-0056 §4, #3578)", () => {
 
   it("draws a deck's aura on its water, under its light, zones, wards and bodies, and over the stack below", () => {
     const items: readonly RenderItem[] = [
-      { kind: "character", band: characterBand(0, 2), part: "body" },
+      { kind: "character", band: characterBand(0), part: "body" },
       { kind: "deck", deckLayer: 1 },
       { kind: "water", layer: 1, part: "ripples" },
       { kind: "cosmetic-ground", layer: 1 },
       { kind: "lighting", layer: 1 },
       { kind: "zone", layer: 1, part: "ground" },
       { kind: "ground-effect", layer: 1 },
-      { kind: "character", band: characterBand(1, 2), part: "body" },
+      { kind: "character", band: characterBand(1), part: "body" },
     ];
     const orders = items.map(renderOrder);
     expect(orders).toEqual([...orders].sort((a, b) => a - b));
@@ -435,7 +432,7 @@ describe("atmosphere's place in the order (#3032)", () => {
       { kind: "fog", layer: 0 },
       { kind: "lit-ground-effect" },
       { kind: "light-mark", layer: 0 },
-      { kind: "character", band: characterBand(0, 1), part: "body" },
+      { kind: "character", band: characterBand(0), part: "body" },
     ];
     const orders = items.map(renderOrder);
     expect(orders).toEqual([...orders].sort((a, b) => a - b));

@@ -52,10 +52,7 @@ const FRAME = liftFrame(
   STRUCTURE,
   LIFT,
   1,
-  transitionPalette(
-    arenaPalette({ layerCount: 2, biome: "hall", ascentAct: null }),
-    BIOME.hall.transition.lift,
-  ),
+  transitionPalette(arenaPalette({ biome: "hall", ascentAct: null }), BIOME.hall.transition.lift),
 );
 const TOP = elevationOf(1, 0);
 /** Where a sun from the north-west, as every lift map has today, throws the platform's shadow from its top. */
@@ -94,10 +91,7 @@ describe("a lift's art (#3079)", () => {
           STRUCTURE,
           LIFT,
           1,
-          transitionPalette(
-            arenaPalette({ layerCount: 2, biome, ascentAct: null }),
-            BIOME[biome].transition.lift,
-          ),
+          transitionPalette(arenaPalette({ biome, ascentAct: null }), BIOME[biome].transition.lift),
         ),
       );
       for (const { name, colour } of painter.calls) {

@@ -127,14 +127,9 @@ describe("paving (#3210)", () => {
     },
   );
 
-  it("is laid in the biome's tones, and in the flat palette's on a map of one layer", () => {
+  it("is laid in its biome's tones, on a map of one layer or many (#4824)", () => {
     expect(BIOME.desert.paving.cobbles.stone).not.toBe(BIOME.hall.paving.cobbles.stone);
-    expect(pavingPalette({ layerCount: 2, biome: "desert", ascentAct: null })).toBe(
-      BIOME.desert.paving,
-    );
-    expect(pavingPalette({ layerCount: 1, biome: "desert", ascentAct: null })).not.toBe(
-      BIOME.desert.paving,
-    );
+    expect(pavingPalette({ biome: "desert", ascentAct: null })).toBe(BIOME.desert.paving);
   });
 
   it("is never brighter than a deck's stone: a floor material, not a decal", () => {

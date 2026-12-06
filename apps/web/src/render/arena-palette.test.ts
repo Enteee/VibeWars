@@ -59,16 +59,16 @@ const GRADED_STONE = {
 };
 
 describe("arenaPalette", () => {
-  it("leaves a map of one layer flat, in the gothic grade", () => {
-    expect(arenaPalette({ layerCount: 1, biome: "hall", ascentAct: null })).toMatchObject({
-      floor: undefined,
-      wallTop: grade(0x202836),
-      wallStroke: WALL_STROKE,
-    });
+  it("gives a map, of one layer or many, its biome's palette, not a flat fill (#4824)", () => {
+    for (const biome of BIOMES) {
+      expect(arenaPalette({ biome, ascentAct: null })).toEqual(
+        materialsOf({ biome, ascentAct: null }).palette,
+      );
+    }
   });
 
-  it("gives a layered map direction D, in the gothic grade", () => {
-    expect(arenaPalette({ layerCount: 3, biome: "hall", ascentAct: null })).toMatchObject({
+  it("gives the hall direction D, in the gothic grade", () => {
+    expect(arenaPalette({ biome: "hall", ascentAct: null })).toMatchObject({
       floor: grade(0x26303f),
       deckTop: grade(0xa0b2c7),
       wallFace: grade(shade(0x4b5a70, 0.4)),
@@ -263,9 +263,7 @@ describe("materialsOf (#3618)", () => {
         expect(Object.keys(palette), `${biome} ${act ?? "off the Ascent"}`).not.toContain("grid");
       }
     }
-    expect(
-      Object.keys(arenaPalette({ layerCount: 1, biome: "hall", ascentAct: null })),
-    ).not.toContain("grid");
+    expect(Object.keys(arenaPalette({ biome: "hall", ascentAct: null }))).not.toContain("grid");
   });
 
   it.each(BIOMES.flatMap((biome) => ASCENT_ACTS.map((act) => [biome, act] as const)))(
@@ -294,7 +292,7 @@ describe("breakableLook (#3370)", () => {
   it("makes each listed biome's breakable wall its own material, not the stone", () => {
     const looks = (
       ["volcanic", "desert", "snow", "wilds", "marsh", "jungle", "coast", "cavern"] as const
-    ).map((biome) => breakableLook({ layerCount: 2, biome, ascentAct: null }));
+    ).map((biome) => breakableLook({ biome, ascentAct: null }));
     for (const look of looks) {
       expect(look).not.toEqual(BREAKABLE_WALL_LOOK);
     }
@@ -312,25 +310,21 @@ describe("breakableLook (#3370)", () => {
   });
 
   it("glows only in the volcanic, and keeps the stone in the hall and heights", () => {
-    expect(breakableLook({ layerCount: 2, biome: "volcanic", ascentAct: null }).glow).toBeDefined();
+    expect(breakableLook({ biome: "volcanic", ascentAct: null }).glow).toBeDefined();
     for (const biome of ["desert", "snow", "wilds", "hall"] as const) {
-      expect(breakableLook({ layerCount: 2, biome, ascentAct: null }).glow).toBeUndefined();
+      expect(breakableLook({ biome, ascentAct: null }).glow).toBeUndefined();
     }
-    expect(breakableLook({ layerCount: 2, biome: "hall", ascentAct: null })).toEqual(GRADED_STONE);
-    expect(breakableLook({ layerCount: 2, biome: "heights", ascentAct: null })).toEqual(
-      GRADED_STONE,
-    );
+    expect(breakableLook({ biome: "hall", ascentAct: null })).toEqual(GRADED_STONE);
+    expect(breakableLook({ biome: "heights", ascentAct: null })).toEqual(GRADED_STONE);
   });
 
   it("is a patch of the act's rock on an Ascent map (#3618)", () => {
     for (const biome of ["hall", "marsh"] as const) {
-      const look = breakableLook({ layerCount: 2, biome, ascentAct: "heavenly" });
+      const look = breakableLook({ biome, ascentAct: "heavenly" });
       expect(look, biome).toEqual(materialsOf({ biome, ascentAct: "heavenly" }).breakable);
-      expect(look.face, biome).not.toBe(
-        breakableLook({ layerCount: 2, biome, ascentAct: null }).face,
-      );
+      expect(look.face, biome).not.toBe(breakableLook({ biome, ascentAct: null }).face);
     }
-    const hall = breakableLook({ layerCount: 2, biome: "hall", ascentAct: "heavenly" });
+    const hall = breakableLook({ biome: "hall", ascentAct: "heavenly" });
     // The hall's stone, tinted from its rock to the act's pale one.
     const sum = (colour: number): number =>
       ((colour >> 16) & 0xff) + ((colour >> 8) & 0xff) + (colour & 0xff);
@@ -338,9 +332,11 @@ describe("breakableLook (#3370)", () => {
     expect(hall.courses).toBe(BREAKABLE_WALL_LOOK.courses);
   });
 
-  it("is the stone on a map of one layer, whatever its biome", () => {
+  it("is its biome's material on a map of one layer too (#4824)", () => {
     for (const biome of BIOMES) {
-      expect(breakableLook({ layerCount: 1, biome, ascentAct: null })).toEqual(GRADED_STONE);
+      expect(breakableLook({ biome, ascentAct: null })).toEqual(
+        materialsOf({ biome, ascentAct: null }).breakable,
+      );
     }
   });
 });

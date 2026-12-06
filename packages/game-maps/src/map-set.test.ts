@@ -920,6 +920,28 @@ describe("the ramps of every layered map (ADR-0051)", () => {
       expect(withRamps - without).toBeGreaterThanOrEqual(2 * map.transitions.length);
     },
   );
+
+  // Pulling a deck in from the outline once left Ashen Courtyard's barbican
+  // stairs topping out into a gap (#4815).
+  const STEP = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0] } as const;
+  it.each(layered.map((map) => [map.id, map] as const))(
+    "%s tops every stair above the ground out onto a deck",
+    (_, map) => {
+      for (const { id, area, to, uphill } of map.transitions) {
+        if (area.kind !== "rect" || to <= map.groundLayer) continue;
+        const [dx, dy] = STEP[uphill];
+        const half = (dx === 0 ? area.height : area.width) / 2 + 4;
+        const head = {
+          x: area.x + area.width / 2 + dx * half,
+          y: area.y + area.height / 2 + dy * half,
+        };
+        const decked = map.decks.some(
+          (deck) => deck.layer === to && pointInShape(head, deck.footprint),
+        );
+        expect(decked, `${id} ${String(head.x)},${String(head.y)}`).toBe(true);
+      }
+    },
+  );
 });
 
 describe("the indoor shapes of every map (#4721)", () => {
@@ -2541,5 +2563,51 @@ describe("Sunken Bastion playthrough (#4691)", () => {
       expect(pointInShape(prop.at, ground), prop.id).toBe(true);
       expect(fromRim(prop.at), prop.id).toBeGreaterThanOrEqual(40);
     }
+  });
+});
+
+describe("Cinder Sanctum playthrough (#4682)", () => {
+  const sanctum = loadMap("cinder-sanctum");
+
+  itWalks(sanctum);
+
+  // A brazier stood with its legs across the cave wall, and cinders lay half
+  // out on the rock; each now stands wholly on the cave floor.
+  it("stands every floor prop and light clear of the cave wall", () => {
+    if (sanctum.bounds.kind !== "outline") throw new Error("cinder-sanctum has no outline");
+    const ground = { kind: "polygon", points: sanctum.bounds.outline } as const;
+    const rim = wallToSegments(ground);
+    const fromRim = (at: Vec2): number =>
+      Math.min(...rim.map((edge) => distancePointToSegment(at, edge)));
+    const floor = sanctum.decor.filter(
+      (prop) => prop.layer === sanctum.groundLayer && !WALL_DECOR_KINDS.includes(prop.kind),
+    );
+    expect(floor.length).toBeGreaterThan(0);
+    for (const prop of floor) {
+      expect(pointInShape(prop.at, ground), prop.id).toBe(true);
+      expect(fromRim(prop.at), prop.id).toBeGreaterThanOrEqual(40);
+    }
+    for (const light of sanctum.lighting?.lights ?? []) {
+      expect(fromRim(light.position), light.id).toBeGreaterThanOrEqual(30);
+    }
+  });
+
+  // The camps were twinned about the canvas centre, 12 px off the centre the
+  // spawns turn about, so the east camp sat short of its spawns.
+  it("lays the east camp as the west camp turned about the spawns' centre", () => {
+    const xs = sanctum.spawnPoints.map(({ position }) => position.x);
+    const ys = sanctum.spawnPoints.map(({ position }) => position.y);
+    const centre = {
+      x: (Math.min(...xs) + Math.max(...xs)) / 2,
+      y: (Math.min(...ys) + Math.max(...ys)) / 2,
+    };
+    const camp = (id: string): Vec2[] => {
+      const area = sanctum.paving?.find((paving) => paving.id === id)?.area;
+      if (area?.kind !== "polygon") throw new Error(`${id} is not a polygon`);
+      return area.points;
+    };
+    expect(camp("east-camp")).toEqual(
+      camp("west-camp").map(({ x, y }) => ({ x: 2 * centre.x - x, y: 2 * centre.y - y })),
+    );
   });
 });
