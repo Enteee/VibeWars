@@ -424,6 +424,7 @@ async function serve() {
       ...process.env,
       VITE_VIBEWARS_TRANSPORT: "broadcast",
       VITE_VIBEWARS_SPLASH: "off",
+      VITE_VIBEWARS_LOBBY_SEED: "4863",
     },
     detached: true,
   });
