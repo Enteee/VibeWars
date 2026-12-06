@@ -161,3 +161,33 @@ game, so it takes no light, goes behind no wall and has no stack depth. The real
 is the atlas override described above. It does show the figure at game scale on our
 floor: the saturated blue reads clearly on the dark stone, and the scythe tip swings
 well outside the figure.
+
+## Isometric map parts and skill icons (A6)
+
+**Map.** `create_tiles_pro`, isometric, 32 px, view angle 30 (2:1), six numbered tiles
+(cobble, mossy grass, wall block, raised deck, dirt, water), 10 generations, 71 s, group
+`7398ab8e-9440-4f91-924a-efe9f2cb660d` (16 tiles: the model fills the sheet, we used
+five). Then `create_map` with that tile group (free) and one `place_map_tiles` call
+(free; `view_map` does not draw tile layers, so
+`scripts/assets/4891-pixellab-iso-plaza.mjs` draws the same 12x12 grid):
+[4891-pixellab-iso-plaza.png](4891-pixellab-iso-plaza.png) (9 KB; tiles in
+`4891-pixellab-dervish/A6/tiles/`). Findings: the tiles are good looking, dark and
+readable, and the paint tool makes a plaza, path, water and two decks in minutes. But
+(1) it is **2:1 isometric**: a different projection from our top-down map renderer
+(ADR-0060 floors are drawn from above), so these cannot mix with our map or the sprite
+stacks, (2) the tiles are thin slabs: the "tall wall block" came out as another floor,
+so walls and cliffs need a building kit (`create_building_kit`), (3) each tile is
+drawn alone, so edges do not blend (grass to cobble is a hard step) unless a tileset
+(`tile_feature="tileset"`) is used, (4) a 32 px tile is half the width of our
+Dervish's 56 px figure, so they are not at one scale either.
+
+**Skill icons.** `create_ui_asset` (10 generations, 344x192) with three labelled
+rounded-rect pieces: whirlwind, sand shards, golden sun (for Mystic Twister, Sand
+Shards, Avatar of Balthazar):
+[A6/skill-icons.png](4891-pixellab-dervish/A6/skill-icons.png) (13 KB; `update_ui_asset
+split=True` would cut the three 109 px icons). Findings: **good**: each is a bold,
+distinct pictogram (cyan spiral, gold spikes, gold winged sun) with a dark navy frame, and
+they read at a glance; the labels steered the content well. Not our style: the frame is
+a bevelled navy tile, not our icon frame, and the art is soft-shaded and ~109 px, so
+at our 32 to 48 px icon size they need `reduce`/redraw. Palette can be forced
+(`palette`), and `style_image_base64` of one of our icons would match the house look.
