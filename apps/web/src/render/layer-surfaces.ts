@@ -470,13 +470,14 @@ const LIP_RUN_BETWEEN = 10;
 /**
  * A drop-off's edge as a broken lip (#3069, #4900): a line along it from
  * `from` to `to`, straight but for a chip bitten into the deck, the way
- * of the unit vector `deck`, about every `LIP_CHIP_EVERY`. Each chip's size and place
+ * of the unit vector `deck`, about every `LIP_CHIP_EVERY`. With no
+ * `deck`, a malformed drop-off, or one too short to chip, it is straight. Each chip's size and place
  * come from a hash of the edge's ends, so it is the same every frame and
  * in every client.
  */
-export function brokenLip(from: Vec2, to: Vec2, deck: Vec2): readonly Vec2[] {
+export function brokenLip(from: Vec2, to: Vec2, deck: Vec2 | undefined): readonly Vec2[] {
   const length = Math.hypot(to.x - from.x, to.y - from.y);
-  if (length < LIP_SHORTEST_CHIPPED) {
+  if (deck === undefined || length < LIP_SHORTEST_CHIPPED) {
     return [from, to];
   }
   const chips = Math.max(1, Math.round(length / LIP_CHIP_EVERY));

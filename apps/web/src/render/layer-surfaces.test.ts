@@ -1381,6 +1381,13 @@ describe("drop-offs (#3069)", () => {
     },
   );
 
+  it("leaves a malformed drop-off's lip, with no deck side, a straight line", () => {
+    expect(brokenLip({ x: 0, y: 0 }, { x: 180, y: 0 }, undefined)).toEqual([
+      { x: 0, y: 0 },
+      { x: 180, y: 0 },
+    ]);
+  });
+
   it("leaves a lip too short to chip a straight line", () => {
     expect(brokenLip({ x: 0, y: 0 }, { x: 12, y: 0 }, { x: 0, y: 1 })).toEqual([
       { x: 0, y: 0 },

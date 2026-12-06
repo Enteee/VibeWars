@@ -493,11 +493,12 @@ export function structureOf(map: MapData): LoadedStructure {
                   body.depth === "shallow" && body.layer === layer && pointInShape(at, body.area),
               ),
             })),
-            dropOffs: map.dropOffs.flatMap((dropOff) => {
+            dropOffs: map.dropOffs.map((dropOff) => {
               const outward = dropOffOutward(map, dropOff);
-              return outward === undefined
-                ? []
-                : [{ ...dropOff, deck: { x: -outward.x, y: -outward.y } }];
+              return {
+                ...dropOff,
+                deck: outward === undefined ? undefined : { x: -outward.x, y: -outward.y },
+              };
             }),
             pits: map.pits,
             tunnels: map.tunnels,
