@@ -2186,6 +2186,63 @@ describe("The Hollow Deep playthrough (#4686)", () => {
   });
 });
 
+describe("Sandstone Steps playthrough (#4689)", () => {
+  const steps = loadMap("sandstone-steps");
+  // The walk (#4689 step 2): each team, from each of its spawns, onto every
+  // deck, the plaza lever and each run of the under-pass, with the
+  // portcullises open or shut.
+  const shut = { ...steps, walls: [...steps.walls, ...steps.gates.map(({ wall }) => wall)] };
+  const finders = [steps, shut].map((map) => layeredFinder(map, RADIUS));
+  /** The point of `deck` nearest its middle that no deck above covers, by more than a player. */
+  const onDeck = (deck: MapData["decks"][number]): Vec2 => {
+    const corners = shapeVertices(deck.footprint);
+    const middle = Vec.scale(corners.reduce(Vec.add), 1 / corners.length);
+    const xs = corners.map(({ x }) => x);
+    const ys = corners.map(({ y }) => y);
+    const above = steps.decks.filter(({ layer }) => layer > deck.layer);
+    const margin = RADIUS + 20;
+    const clear = [-margin, 0, margin].flatMap((x) => [-margin, 0, margin].map((y) => ({ x, y })));
+    const candidates = [];
+    for (let x = Math.min(...xs); x <= Math.max(...xs); x += 20) {
+      for (let y = Math.min(...ys); y <= Math.max(...ys); y += 20) {
+        const point = { x, y };
+        if (
+          pointInShape(point, deck.footprint) &&
+          !above.some(({ footprint }) =>
+            clear.some((offset) => pointInShape(Vec.add(point, offset), footprint)),
+          )
+        ) {
+          candidates.push(point);
+        }
+      }
+    }
+    const best = candidates.sort((c, d) => Vec.distance(c, middle) - Vec.distance(d, middle))[0];
+    if (best === undefined) throw new Error(`${deck.id} is covered`);
+    return best;
+  };
+  const places = [
+    ...steps.decks.map((deck) => [deck.id, onDeck(deck), deck.layer] as const),
+    ...(steps.switches ?? []).map(({ id, position, layer }) => [id, position, layer] as const),
+    // The under-pass, each leg and each side of the portcullises: the cell
+    // between them is reached down the well shaft.
+    ["under-pass-west", { x: 800, y: 1200 }, 0] as const,
+    ["under-pass-north, west of the gates", { x: 1000, y: 1020 }, 0] as const,
+    ["under-pass-north, between the gates", { x: 1235, y: 1020 }, 0] as const,
+    ["under-pass-north, east of the gates", { x: 1550, y: 1020 }, 0] as const,
+    ["under-pass-east", { x: 1800, y: 1150 }, 0] as const,
+  ];
+  it.each(places)("walks from each spawn to %s", (_, to, layer) => {
+    for (const finder of finders) {
+      for (const spawn of steps.spawnPoints) {
+        expect(
+          finder.find(spawn.position, spawn.layer, to, layer),
+          `team ${String(spawn.team)} at ${JSON.stringify(spawn.position)}`,
+        ).toBeDefined();
+      }
+    }
+  });
+});
+
 describe("a ground outline's nav nodes (#3066)", () => {
   it("keeps the L-shaped test map's ground graph small", () => {
     const nodes = layeredFinder(mapDataSchema.parse(outlineTest), RADIUS).nodeCount;
