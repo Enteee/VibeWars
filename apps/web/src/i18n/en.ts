@@ -797,6 +797,7 @@ export const en = {
   "lobby.empty": "Empty",
   "lobby.findMatch": "Find a match",
   "lobby.host": "(host)",
+  "lobby.hostHandedOver": "{name} left. {successor} is now the host.",
   "lobby.hostStartsMatchmaking": "The host starts matchmaking",
   "lobby.joinTeam": "Join",
   "lobby.joinTeamLabel": "Join team {team}",

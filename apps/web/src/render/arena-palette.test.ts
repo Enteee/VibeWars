@@ -13,6 +13,7 @@ import {
   ARENA_BACKGROUND,
   arenaPalette,
   BIOME,
+  BIOME_TONES,
   BREAKABLE_WALL_LOOK,
   breakableLook,
   GOTHIC_GRADE,
@@ -25,6 +26,7 @@ import {
   ungradedMaterials,
   WALL_STROKE,
 } from "./arena-palette.js";
+import { relativeLuminance } from "./luminance.test-support.js";
 import { HAND, SIGNALS, wheelDistance } from "./signal-hues.test-support.js";
 
 /** Every colour of a biome's materials, under an Ascent act's if it has one. */
@@ -135,6 +137,12 @@ describe("BIOME", () => {
     expect(warm(deck.tower.top)).toBe(true);
     expect(deck.plinth.edgeTop).toBe(BIOME.hall.deck.plinth.edgeTop);
     expect(transition.lift.riser).toBe(BIOME.hall.transition.lift.riser);
+  });
+
+  it("shows sun-baked hardpan, not near-black, where the desert's sand thins (#4684)", () => {
+    // The floor tone shows through every gap in the sand cover: at 0x3b3226 those
+    // gaps read as black blotches all over Elonian Plateau, Sandstone Steps and Canyon.
+    expect(relativeLuminance(BIOME_TONES.desert.ground)).toBeGreaterThan(0.05);
   });
 
   it("sinks a pit in the biome's own tones, the hall's as they were (#3329)", () => {

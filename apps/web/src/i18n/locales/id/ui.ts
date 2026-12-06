@@ -755,6 +755,7 @@ export default {
   "lobby.empty": "Kosong",
   "lobby.findMatch": "Cari lawan",
   "lobby.host": "(host)",
+  "lobby.hostHandedOver": "{name} keluar. {successor} sekarang menjadi host.",
   "lobby.hostStartsMatchmaking": "Host yang memulai matchmaking",
   "lobby.joinTeam": "Gabung",
   "lobby.joinTeamLabel": "Gabung ke tim {team}",

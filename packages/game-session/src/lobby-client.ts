@@ -17,6 +17,7 @@ import {
   parseWirePartyProposal,
   parseWirePartySplit,
   parseWireLobbyMove,
+  parseWireLobbyHeir,
   parsePeerLobbySeat,
   parsePeerRelayAdmit,
   parsePeerRelayCredIn,
@@ -38,6 +39,8 @@ import {
   type PeerLobbyLeave,
   type PeerLobbyJoin,
   type WireCape,
+  type WireLobbyHandover,
+  type WireLobbyHeir,
   type WireCosmetics,
   type WireSeatCosmetics,
   type WireLobbyCommand,
@@ -75,7 +78,7 @@ import type {
 } from "./lobby-connection.js";
 import { wear } from "./wire.js";
 import { RECONNECT_WINDOW_SECONDS } from "./match-host.js";
-import type { PlayerKey } from "./player-key.js";
+import type { PlayerKey, VerifyHostProof } from "./player-key.js";
 import { claimsHold, type LeaderboardSource } from "./ranked-claims.js";
 import { sanitizeChatText, sanitizeName } from "./names.js";
 import { admissionDigest, partyGroupId, type QueuedSeat } from "./queue-admission.js";
@@ -86,6 +89,12 @@ const UNNAMED_SPEAKER = "Unnamed";
 
 /** How often a page back from a reload asks its host again (#4110). */
 export const REJOIN_RETRY_MS = 1000;
+/**
+ * How long a waiting party's guests wait for a host gone without a word
+ * before going where it said (#4803, Q291): a connection blip keeps the
+ * party, a closed tab hands it over this much late.
+ */
+export const HEIR_GRACE_MS = 5_000;
 /**
  * Shares a host relays to this player a second, at most (#2745): every
  * other member's one in ten seconds, with room for a full lobby's burst.
@@ -159,6 +168,12 @@ export interface JoinLobbyOptions {
   readonly timeoutMs: number;
   /** The queue's lobby, joined with this seat's ticket; not a coded one. */
   readonly queued?: QueuedSeat;
+  /**
+   * The host a handover names (#4753, ADR-0064): a coded lobby whose
+   * host is heard only once its welcome proves `pubkey` here, as a
+   * queued lobby's proves its ticket.
+   */
+  readonly heir?: { readonly pubkey: string; readonly verify: VerifyHostProof };
   /**
    * A coded lobby's derived room id (`deriveLobbyRoom`, #1766): its party
    * group is worked out from it, so this player consents to no other.
@@ -321,7 +336,7 @@ function isRefusal(reason: string): reason is LobbyRefusal {
 }
 
 export function joinLobby(options: JoinLobbyOptions): Promise<LobbyConnection> {
-  const { timeoutMs, queued } = options;
+  const { timeoutMs, queued, heir: pinned } = options;
   let hostId: string | undefined;
   /**
    * The host's token for this player's seat (#2157), sent back only to the
@@ -407,7 +422,10 @@ export function joinLobby(options: JoinLobbyOptions): Promise<LobbyConnection> {
   const noticeHandlers: ((text: string) => void)[] = [];
   const refusedHandlers: ((reason: LobbyRefusal) => void)[] = [];
   const closedHandlers: ((reason: LobbyClosedReason) => void)[] = [];
-  const moveHandlers: ((code: string) => void)[] = [];
+  const moveHandlers: ((code: string, successor: string | null) => void)[] = [];
+  const handoverHandlers: ((handover: WireLobbyHandover) => void)[] = [];
+  /** The host's last `lobby-heir` (#4753): where this player goes if the host is lost. */
+  let heir: WireLobbyHeir | undefined;
   const offersHandlers = new Set<(offers: PeerRelayOffers) => void>();
   /** The host's last `relay-offers`, for a handler added after it came. */
   let relayOffers: PeerRelayOffers | undefined;
@@ -440,7 +458,7 @@ export function joinLobby(options: JoinLobbyOptions): Promise<LobbyConnection> {
   let queueing: { readonly nonce: string; readonly groupId: Promise<string> } | undefined;
   /** Until the join settles: how a refusal or the timeout ends it. */
   let failJoin: ((error: Error) => void) | undefined;
-  /** When the host's peer went mid-match, by `Date.now`, while waiting for it back. */
+  /** When the host's peer went, by `Date.now`, while waiting for it back. */
   let droppedAt: number | undefined;
   let closeTimer: unknown;
   let stopped = false;
@@ -646,6 +664,7 @@ export function joinLobby(options: JoinLobbyOptions): Promise<LobbyConnection> {
     refusedHandlers.length = 0;
     closedHandlers.length = 0;
     moveHandlers.length = 0;
+    handoverHandlers.length = 0;
     offersHandlers.clear();
     credHandlers.clear();
     chatHandlers.length = 0;
@@ -664,6 +683,31 @@ export function joinLobby(options: JoinLobbyOptions): Promise<LobbyConnection> {
     partyAnswered = true;
     for (const handler of [...partyHandlers]) {
       handler(party);
+    }
+  };
+
+  /** The host said where to go if it is lost. */
+  const heirTold = (): boolean => heir?.code !== undefined && heir.code !== null;
+
+  /**
+   * Go where the host said, if it said (#4753, ADR-0064): its successor
+   * hosts the lobby handed over, and the rest follow it. Before a close.
+   */
+  const followHeir = (): void => {
+    const told = heir;
+    heir = undefined;
+    if (told === undefined || told.code === null || told.successor === null) {
+      return;
+    }
+    const { code: to, successor, handover } = told;
+    if (handover === null) {
+      for (const handler of [...moveHandlers]) {
+        handler(to, successor);
+      }
+    } else {
+      for (const handler of [...handoverHandlers]) {
+        handler(handover);
+      }
     }
   };
 
@@ -722,7 +766,7 @@ export function joinLobby(options: JoinLobbyOptions): Promise<LobbyConnection> {
       }
       return;
     }
-    if (queued === undefined) {
+    if (queued === undefined && pinned === undefined) {
       sendJoin(to);
     } else {
       transport.send("lobby-hello", {} satisfies PeerLobbyHello, to);
@@ -730,7 +774,8 @@ export function joinLobby(options: JoinLobbyOptions): Promise<LobbyConnection> {
   };
 
   /** Whether lobby messages from `from` count before the host is known. */
-  const mayHost = (from: string): boolean => queued === undefined || provenHosts.has(from);
+  const mayHost = (from: string): boolean =>
+    (queued === undefined && pinned === undefined) || provenHosts.has(from);
 
   /** What `id` wears, if the host's roster says so for the key it seated it with. */
   const wornBy = (id: string, playerPubkey: string | null): WireCosmetics | null => {
@@ -958,6 +1003,9 @@ export function joinLobby(options: JoinLobbyOptions): Promise<LobbyConnection> {
       onMove(handler) {
         moveHandlers.push(handler);
       },
+      onHandover(handler) {
+        handoverHandlers.push(handler);
+      },
       onRelayOffers(handler) {
         offersHandlers.add(handler);
         // The host sends it on admission, which can beat the handler here.
@@ -1073,6 +1121,21 @@ export function joinLobby(options: JoinLobbyOptions): Promise<LobbyConnection> {
         const welcome = parseWireLobbyWelcome(data);
         // A signature check costs milliseconds and an honest host welcomes
         // once, so one welcome per peer is checked; the rest are ignored.
+        if (
+          pinned !== undefined &&
+          welcome !== undefined &&
+          hostId === undefined &&
+          !checkedWelcomes.has(from)
+        ) {
+          checkedWelcomes.add(from);
+          const fields = { hostPeerId: from, joinerPeerId: selfId, roomId: code };
+          if (pinned.verify(pinned.pubkey, fields, welcome.hostSig)) {
+            // Proven the host it was handed to: the join goes to it alone.
+            provenHosts.add(from);
+            sendJoin(from);
+          }
+          return;
+        }
         if (
           queued === undefined ||
           proof === undefined ||
@@ -1196,6 +1259,9 @@ export function joinLobby(options: JoinLobbyOptions): Promise<LobbyConnection> {
             note.reason === "fell-through" ||
             note.reason === "removed"
           ) {
+            if (note.reason === "host-left") {
+              followHeir();
+            }
             close(note.reason);
           } else {
             for (const handler of [...refusedHandlers]) {
@@ -1332,9 +1398,19 @@ export function joinLobby(options: JoinLobbyOptions): Promise<LobbyConnection> {
       transport.on("lobby-move", (data, from) => {
         const move = parseWireLobbyMove(data);
         if (from === hostId && move !== undefined && !closed) {
+          // Its host goes on with its guests: no handover.
+          heir = undefined;
           for (const handler of [...moveHandlers]) {
-            handler(move.code);
+            handler(move.code, null);
           }
+        }
+      }),
+      // Where this player goes when the host leaves (#4753): from anyone
+      // else in the room, it is nothing.
+      transport.on("lobby-heir", (data, from) => {
+        const told = parseWireLobbyHeir(data);
+        if (from === hostId && told !== undefined && !closed) {
+          heir = told;
         }
       }),
       // A ranked start (#3573): signed only once checked against this
@@ -1506,10 +1582,15 @@ export function joinLobby(options: JoinLobbyOptions): Promise<LobbyConnection> {
         }
         clearTimeout(closeTimer);
         // Measured on the clock: a hidden tab's timer may fire late.
-        const late = Date.now() - droppedAt >= RECONNECT_WINDOW_SECONDS * 1000;
+        const told = heirTold();
+        const late =
+          Date.now() - droppedAt >= (told ? HEIR_GRACE_MS : RECONNECT_WINDOW_SECONDS * 1000);
         droppedAt = undefined;
         if (late) {
-          close("connection-lost");
+          if (told) {
+            followHeir();
+          }
+          close(told ? "host-left" : "connection-lost");
           return;
         }
         sendJoin(hostId);
@@ -1522,10 +1603,20 @@ export function joinLobby(options: JoinLobbyOptions): Promise<LobbyConnection> {
         }
         // A blip, in the lobby or a match (#1764): a host that goes on
         // purpose says `host-left` first, and that closes at once.
-        if (peerId !== hostId || droppedAt !== undefined) {
+        if (peerId !== hostId || droppedAt !== undefined || closed) {
           return;
         }
         droppedAt = Date.now();
+        // A waiting party's host gone (#4753, ADR-0064): a closed page's
+        // `host-left` may never arrive, so go where it said, unless it is
+        // back within the grace (#4803).
+        if (heirTold()) {
+          closeTimer = setTimeout(() => {
+            followHeir();
+            close("host-left");
+          }, HEIR_GRACE_MS);
+          return;
+        }
         closeTimer = setTimeout(() => {
           close("connection-lost");
         }, RECONNECT_WINDOW_SECONDS * 1000);

@@ -12,6 +12,7 @@ import {
   type LobbyTeamSize,
   type PeerHello,
   type QueueMode,
+  type WireLobbyHandover,
 } from "@vibewars/game-protocol";
 import {
   LobbyNoAnswerError,
@@ -93,7 +94,7 @@ import type { NostrQueue } from "./transport/nostr-queue.js";
 import { relayRoomsSwitch } from "./relay-room.js";
 import { clearRejoinRecord, type RejoinRecord, writeRejoinRecord } from "./rejoin-record.js";
 import type { RelayHold } from "./transport/relay-offer.js";
-import { receiptCrypto, verifyPlayerProof } from "./transport/player-key.js";
+import { receiptCrypto, verifyHostProof, verifyPlayerProof } from "./transport/player-key.js";
 import { rankedWork } from "./transport/ranked-work.js";
 import { loadRankedPrev, saveRankedPrev } from "./transport/ranked-prev.js";
 import { hostLeftAddress, partialAddress, receiptAddress } from "./transport/ranked-receipts.js";
@@ -327,7 +328,8 @@ export function holdInLobby(
  * message budget counts on it, and its match runs on it.
  *
  * `queued` hosts a Random Arena group's lobby (#880) in the group's room
- * instead of under a fresh code. `ranked`, for a ranked group (#3680), is
+ * instead of under a fresh code. `handover` hosts the lobby a leaving
+ * host handed this player (#4753, ADR-0064), under the key it minted. `ranked`, for a ranked group (#3680), is
  * how its own player plays it; the lobby runs the signing rounds with the
  * same build and curve code.
  */
@@ -339,10 +341,11 @@ export async function hostLobby(
   hostedTeamSize: LobbyTeamSize,
   queued?: Omit<QueuedPlan, "onDone">,
   ranked?: RankedPlay,
+  handover?: WireLobbyHandover,
 ): Promise<HostedLobby> {
   // A queued lobby meets in its group's room, which no lobby key can
   // name, and goes by the group's id, as every member of it knows it.
-  const code = queued?.group.groupId ?? generateLobbyCode(secureBytes);
+  const code = queued?.group.groupId ?? handover?.code ?? generateLobbyCode(secureBytes);
   const lobbyRoom =
     queued === undefined ? await deriveLobbyRoom(code) : publicRoom(queued.group.room);
   let settle: () => void = () => undefined;
@@ -382,9 +385,14 @@ export async function hostLobby(
     random: lobbyRandom(import.meta.env.VITE_VIBEWARS_LOBBY_SEED),
     verifyPlayerProof,
     ...(ranked === undefined ? {} : { ranked: rankedHost(ranked) }),
+    ...(handover === undefined ? {} : { handover, hostKey: playerKey }),
     ...(queued === undefined
-      ? // Its party queues for a team mode under a group its room id names (#1766).
-        { matchmaking: { roomId: lobbyRoom.roomId, verifyTicketSig, newNonce: newQueueNonce } }
+      ? // Its party queues for a team mode under a group its room id names
+        // (#1766), and its host leaving hands it over on a fresh key (#4753).
+        {
+          matchmaking: { roomId: lobbyRoom.roomId, verifyTicketSig, newNonce: newQueueNonce },
+          newCode: () => generateLobbyCode(secureBytes),
+        }
       : {
           queued: {
             ...queued,
@@ -520,7 +528,9 @@ export function forgetRejoin(lobby: LobbyConnection | undefined): void {
  * Join the lobby `code` names, hosted on another peer's browser; with
  * `queued`, a Random Arena group's lobby in the group's room, `code` the
  * group's id. With `rejoin`, a page back from a reload takes its seat
- * back (#4110), and gives up when the host's hold does.
+ * back (#4110), and gives up when the host's hold does. With `heir`, a
+ * player key, it follows a handover (#4753): only a host proving that
+ * key is joined.
  */
 export async function joinLobbyByCode(
   code: string,
@@ -530,6 +540,7 @@ export async function joinLobbyByCode(
   queued?: QueuedSeat,
   ranked?: RankedPlay,
   rejoin?: RejoinRecord,
+  heir?: string,
 ): Promise<LobbyConnection> {
   // Refused before any derivation or relay traffic.
   if (queued === undefined && !isLobbyCode(code)) {
@@ -580,6 +591,7 @@ export async function joinLobbyByCode(
         rejoin === undefined ? JOIN_TIMEOUT_MS : Math.max(0, rejoin.expiresAt - Date.now()),
       ...(queued === undefined ? { roomId: lobbyRoom.roomId } : { queued }),
       ...(ranked === undefined ? {} : { ranked }),
+      ...(heir === undefined ? {} : { heir: { pubkey: heir, verify: verifyHostProof } }),
       ...(rejoin === undefined
         ? {}
         : { rejoin: { hostId: rejoin.hostId, token: rejoin.lobbyToken } }),
@@ -1114,30 +1126,77 @@ export function joinFailureNotice(
 export interface HostMove {
   readonly code: string;
   readonly host: string;
+  /**
+   * The player keys of the lobby's other humans as it moved (#4753): a
+   * lobby whose host is one of them was handed over, not moved to.
+   */
+  readonly fellows: readonly string[];
+  /** The player key a handover names its host (#4753): `code` is joined only under it. */
+  readonly successor: string | null;
+  /** The lobby handed to this player (#4753): it hosts `code` on these. */
+  readonly handover: WireLobbyHandover | undefined;
+}
+
+/** A lobby member as `watchHostMove` and `handoverNotice` read it. */
+interface MovePlayer {
+  readonly name: string;
+  readonly isHost: boolean;
+  readonly playerPubkey: string | null;
 }
 
 /**
- * Note where `lobby`'s host goes if it moves on (#1553). The returned
- * function, called once the lobby has closed, says where to follow and
- * forgets it: a lobby that closed after a move gets no host-left notice,
- * since its guests are already on their way.
+ * Note where `lobby`'s host goes if it moves on (#1553), or hands this
+ * player the lobby (#4753). The returned function, called once the lobby
+ * has closed, says where to follow and forgets it: a lobby that closed
+ * after a move gets no host-left notice, since its guests are already on
+ * their way.
  */
 export function watchHostMove(lobby: {
-  onMove(handler: (code: string) => void): void;
-  getSnapshot(): {
-    readonly players: readonly { readonly name: string; readonly isHost: boolean }[];
-  };
+  onMove(handler: (code: string, successor: string | null) => void): void;
+  onHandover(handler: (handover: WireLobbyHandover) => void): void;
+  getSnapshot(): { readonly players: readonly MovePlayer[] };
 }): () => HostMove | undefined {
   let moved: HostMove | undefined;
-  lobby.onMove((code) => {
-    const host = lobby.getSnapshot().players.find((p) => p.isHost)?.name ?? "";
-    moved = { code, host };
+  const note = (
+    code: string,
+    successor: string | null,
+    handover: WireLobbyHandover | undefined,
+  ): void => {
+    const { players } = lobby.getSnapshot();
+    moved = {
+      code,
+      host: players.find((p) => p.isHost)?.name ?? "",
+      fellows: players.flatMap(({ isHost, playerPubkey }) =>
+        isHost || playerPubkey === null ? [] : [playerPubkey],
+      ),
+      successor,
+      handover,
+    };
+  };
+  lobby.onMove((code, successor) => {
+    note(code, successor, undefined);
+  });
+  lobby.onHandover((handover) => {
+    note(handover.code, null, handover);
   });
   return () => {
     const taken = moved;
     moved = undefined;
     return taken;
   };
+}
+
+/**
+ * What a follower of `move` is told once in the lobby of `players`
+ * (#4753): its host was one of the old lobby's own, so the lobby was
+ * handed over; `undefined` for a host followed elsewhere.
+ */
+export function handoverNotice(move: HostMove, players: readonly MovePlayer[]): string | undefined {
+  const host = players.find((p) => p.isHost);
+  const key = host?.playerPubkey;
+  return host !== undefined && key != null && move.fellows.includes(key)
+    ? t("lobby.hostHandedOver", { name: move.host, successor: host.name })
+    : undefined;
 }
 
 /** What following a host takes from the shell (#1553); `T` is a joined lobby. */

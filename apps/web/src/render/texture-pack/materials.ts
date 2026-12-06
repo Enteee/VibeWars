@@ -1,6 +1,13 @@
 import type { AscentAct, Biome } from "@vibewars/game-maps/schema";
 
-import { grade, mix as mixColour, shade, tonesOf, type BiomeTones } from "../arena-palette.js";
+import {
+  ACT_DECK_STONE,
+  grade,
+  mix as mixColour,
+  shade,
+  tonesOf,
+  type BiomeTones,
+} from "../arena-palette.js";
 
 /**
  * The gothic texture pack's materials (#4309, study #4291,
@@ -510,13 +517,37 @@ export function material(
 /**
  * `m` at `lift` of its brightness with its seed moved by `seed` (#4310):
  * its cells and their alt dimmed, its joints as they were, as `palette`
- * lifts. A deck is the top at 50 %, so a deck and the floor under it tell
- * apart; a paving's stones are the top at 62 %.
+ * lifts. A paving's stones are the top at 62 %.
  */
 export function dimmed(m: Material, lift: number, seed: number): Material {
   return {
     ...m,
     palette: { ...m.palette, base: mul(m.palette.base, lift), alt: mul(m.palette.alt, lift) },
+    seed: m.seed + seed,
+  };
+}
+
+/**
+ * `m`'s pattern in the ungraded tone `base`, its seed moved by `seed` (#4799):
+ * its cells take `base`, their alt keeps its ratio to the cells per
+ * channel, so the stone keeps its texture and contrast; its joints and
+ * moss stay. A stone deck is the top's pattern in the deck's stone.
+ */
+export function retoned(m: Material, base: number, seed: number): Material {
+  const cells = rgb(grade(base));
+  const ratio = (i: 0 | 1 | 2): number =>
+    m.palette.base[i] === 0 ? 1 : m.palette.alt[i] / m.palette.base[i];
+  return {
+    ...m,
+    palette: {
+      ...m.palette,
+      base: cells,
+      alt: [
+        clamp255(cells[0] * ratio(0)),
+        clamp255(cells[1] * ratio(1)),
+        clamp255(cells[2] * ratio(2)),
+      ],
+    },
     seed: m.seed + seed,
   };
 }
@@ -666,7 +697,7 @@ export const COVER: Record<
   hall: { a: "moss", b: "dirt", amount: 0.22 },
   heights: { a: "grass", b: "gravel", amount: 0.5 },
   wilds: { a: "grass", b: "dirt", amount: 0.7 },
-  desert: { a: "sand", b: "gravel", amount: 0.8 },
+  desert: { a: "sand", b: "gravel", amount: 0.95 },
   volcanic: { a: "ash", b: "gravel", amount: 0.75 },
   snow: { a: "snow", b: "dirt", amount: 0.85 },
   marsh: { a: "mud", b: "grass", amount: 0.85 },
@@ -723,6 +754,15 @@ export function deckBody(material: DeckMaterial, tones: BiomeTones): number {
   }
 }
 
+/** A stone deck's body in map `biome`, `ascentAct` (#4799), ungraded: its act's deck stone on the Heroes' Ascent. */
+export function stoneDeckBody(biome: Biome, ascentAct: AscentAct | null): number {
+  const tones = tonesOf(biome, ascentAct);
+  return deckBody(
+    "stone",
+    ascentAct === null ? tones : { ...tones, stone: ACT_DECK_STONE[ascentAct] },
+  );
+}
+
 /** What a stair's treads are made of: the stone or the wood of the deck it leads to. */
 export type TreadMaterial = "stone" | "wood";
 
@@ -758,12 +798,14 @@ export function deckNatural(material: "earth" | "snow", tones: BiomeTones): Natu
     ? {
         ...NATURAL.dirt,
         label: "packed earth",
-        base: shade(body, 0.08),
-        alt: lighter(body, 0.1),
-        dark: shade(body, 0.4),
-        hi: lighter(body, 0.3),
-        drift: 0.6,
-        stones: { n: 40, size: 2 },
+        base: shade(body, 0.12),
+        alt: lighter(body, 0.14),
+        dark: shade(body, 0.5),
+        hi: lighter(body, 0.35),
+        drift: 1,
+        sheen: 0.6,
+        stones: { n: 110, size: 3 },
+        grains: 0.09,
         scale: 192,
       }
     : {

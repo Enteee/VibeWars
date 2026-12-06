@@ -206,7 +206,7 @@ describe("the title bar's lobby and invite links (#1526, #2100)", () => {
     return { joined, left, opened, join, lobby, share, connecting, confirm };
   };
 
-  it("names this tab's own lobby without Leave, and a joined one with it; never its key", () => {
+  it("names this tab's own lobby without Leave while alone, and a joined one with it; never its key", () => {
     const { join, left, lobby } = mount();
     const [label, copy, , , leave] = lobby.children;
     expect(lobby.hidden).toBe(true);
@@ -217,6 +217,9 @@ describe("the title bar's lobby and invite links (#1526, #2100)", () => {
       "Copy invite link",
     ]);
     expect(leave?.hidden).toBe(true);
+    // With a party, its host may leave it, handing it on (#4753).
+    join.setLobby({ code: OWN, isHost: true, open: false, party: 2, joining: false });
+    expect(leave?.hidden).toBe(false);
     join.setLobby({ code: FRIEND, isHost: false, open: true, party: 1, joining: false });
     expect([label?.textContent, leave?.hidden]).toEqual([t("topbar.joinedLobby"), false]);
     leave?.fire("click");

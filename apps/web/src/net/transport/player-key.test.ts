@@ -13,7 +13,7 @@ import { describe, expect, it } from "vitest";
 
 import { STORAGE_NAMESPACE } from "../../storage/namespace.js";
 import * as playerKeyModule from "./player-key.js";
-import { loadPlayerKey, verifyPlayerProof } from "./player-key.js";
+import { loadPlayerKey, verifyHostProof, verifyPlayerProof } from "./player-key.js";
 
 /** The player key (#2706): one per browser, proving a lobby join. */
 
@@ -115,12 +115,14 @@ describe("the player key (#2706)", () => {
       "loadPlayerKey",
       "receiptCrypto",
       "verifyCosmetics",
+      "verifyHostProof",
       "verifyPlayerProof",
     ]);
     const key = loadPlayerKey(memoryStorage());
     expect(Object.keys(key).sort()).toEqual([
       "pubkey",
       "signCosmetics",
+      "signHostProof",
       "signLobbyProof",
       "signRankedResult",
       "signRankedStart",
@@ -144,6 +146,25 @@ describe("the player key (#2706)", () => {
       expect(verifyPlayerProof(key.pubkey, other, sig)).toBe(false);
     }
     expect(verifyPlayerProof(loadPlayerKey(memoryStorage()).pubkey, FIELDS, sig)).toBe(false);
+  });
+
+  it("proves a host for exactly the fields it names, and is no lobby proof (#4753)", () => {
+    const key = loadPlayerKey(memoryStorage());
+    const fields = { hostPeerId: "host-peer", joinerPeerId: "joiner-peer", roomId: "ACDEFG" };
+    const sig = key.signHostProof(fields);
+    expect(sig).toMatch(/^[0-9a-f]{128}$/);
+    expect(verifyHostProof(key.pubkey, fields, sig)).toBe(true);
+    for (const other of [
+      { ...fields, hostPeerId: "other-host" },
+      { ...fields, joinerPeerId: "other-joiner" },
+      { ...fields, roomId: "OTHERS" },
+      { ...fields, hostPeerId: "host-peerj", joinerPeerId: "oiner-peer" },
+    ]) {
+      expect(verifyHostProof(key.pubkey, other, sig)).toBe(false);
+    }
+    expect(verifyHostProof(loadPlayerKey(memoryStorage()).pubkey, fields, sig)).toBe(false);
+    expect(verifyPlayerProof(key.pubkey, FIELDS, key.signHostProof(FIELDS))).toBe(false);
+    expect(verifyHostProof(key.pubkey, FIELDS, key.signLobbyProof(FIELDS))).toBe(false);
   });
 
   it("signs a ranked start and result under their own tags, neither a lobby proof (ADR-0055)", () => {

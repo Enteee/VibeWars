@@ -750,6 +750,7 @@ export default {
   "lobby.empty": "Trống",
   "lobby.findMatch": "Tìm trận",
   "lobby.host": "(chủ phòng)",
+  "lobby.hostHandedOver": "{name} đã rời đi. {successor} giờ là chủ phòng.",
   "lobby.hostStartsMatchmaking": "Chủ phòng bắt đầu tìm trận",
   "lobby.joinTeam": "Vào",
   "lobby.joinTeamLabel": "Vào đội {team}",

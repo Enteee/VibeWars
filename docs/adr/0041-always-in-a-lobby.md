@@ -3,7 +3,9 @@
 ## Status
 
 Accepted (2026-10-30). Issue #1526, card 2 of the #1522 split (variant C,
-PR 1523).
+PR 1523). Amended by [ADR-0064](0064-host-handover.md): a party host
+leaving hands its lobby to the next member, on a fresh key (alternative B
+stays rejected for a host that drops without a word).
 
 ## Context
 

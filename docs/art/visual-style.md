@@ -34,7 +34,7 @@ layer draws flat whatever its biome, until its family card rebuilds it.
 | Hall     | `#26303f` | `#4b5a70` | none (stone and steel)                   |
 | Wilds    | `#2a3328` | `#5b5f58` | moss `#4f5e3c`, earth `#5a4630`          |
 | Heights  | `#26303f` | `#4b5a70` | none, decks `#a0b2c7`                    |
-| Desert   | `#3b3226` | `#6e6252` | earth `#6e5a40`, scrub `#6a6448`         |
+| Desert   | `#574632` | `#6e6252` | earth `#6e5a40`, scrub `#6a6448`         |
 | Volcanic | `#2b2421` | `#4a4340` | earth `#4a3426`, ash scrub `#5a5444`     |
 | Snow     | `#7d8a8e` | `#4d4a4a` | slush earth `#6a6050`, plant `#6a6a58`   |
 | Marsh    | `#2a3430` | `#54594f` | reed `#5c5a3a`, silt `#4a4034`           |
@@ -44,7 +44,9 @@ layer draws flat whatever its biome, until its family card rebuilds it.
 
 The heights still draw in the hall's tones. The wilds (#3071, Crossroads) keep
 the hall's dressed stone and wood, and its moss: a greener moss sits too near
-the allies' green. The desert's stone decks are `#c2b296`. The volcanic biome
+the allies' green. The desert's stone decks are `#c2b296`. Its ground is
+sun-baked hardpan, not near-black: it shows wherever the sand cover thins, and
+a darker tone read as black blotches on the sand (#4684). The volcanic biome
 (#3225, Ember Pits) is a cooling basalt crust, near black and a breath warm, its
 stone ash grey `#8c827a`, so lava is by far the hottest thing on its ground. The snow biome (#3286,
 Frozen Crossing) is neutral grey at low chroma: its ground is the river ice,
@@ -130,7 +132,7 @@ copy of any GW1 level, and it is render-only: play stays symmetric.
 | Underworld | `#1f2428` | `#38424a`   | `#4fd1b5` | `#2a3a44`, 0.25 to 0.4      | none, or weak moonlike  | `#3d5560` banks | none or rain  |
 | Heavenly   | `#e8dfc8` | `#b9ad92`   | `#ffcc4d` | `#fff1cc`, 0.7 to 0.9       | strong, high, `#fff4d6` | thin gold haze  | motes, shafts |
 
-The act's ground and wall / rock override the biome's; every other material of the map, its decks, stairs, paving, dressing and breakable walls, is tinted from them (#3618).
+The act's ground and wall / rock override the biome's; every other material of the map, its decks, stairs, paving, dressing and breakable walls, is tinted from them (#3618). A stone deck takes the act's own deck stone instead (#4799): volcanic and underworld their rock 30 % toward white, lighter than their floor; heavenly its rock 5 % darker, `#b0a58a`, a pale stone that in game reads lighter than what it stands on (the Hall of Heroes' dais on its terrace), the lip carrying the height. Its stair treads stay in the act's stone, so a stair stands out from the deck.
 
 - **Volcanic.** Basalt crust lit from below. Lava is the warm rim light; embers
   rise over the view as small, slow, flickering points, never larger than a

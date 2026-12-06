@@ -128,6 +128,7 @@ những ai đang ở trong; huy hiệu số của nó đếm số người.
   cửa sổ Sảnh, khi không trong trận. Họ được báo rằng chủ phòng đã mời họ ra,
   nhận một sảnh mới của riêng họ, và không thể vào lại sảnh của bạn chừng nào
   nó còn tồn tại.
+- **Khi chủ phòng rời đi:** nếu chủ phòng nhấn **Rời** khi nhóm đang ở sảnh, không tìm trận và không trong trận, người chơi kế tiếp trong danh sách trở thành chủ phòng và những người còn lại ở cùng nhau, giữ nguyên chế độ, bản đồ, đội và thiết lập Mở/Đóng. Bot không được giữ lại, và người chủ phòng cũ đã mời ra vẫn ở ngoài. Mọi người ở lại đều được báo ai đã rời và ai giờ là chủ phòng. Chủ phòng ở một mình trong sảnh thì chỉ rời đi.
 - **Chia sẻ relay của bạn:** một số bạn bè chỉ kết nối được với bạn qua một
   relay TURN. Khi một người bạn đang chạy relay gửi cho bạn link relay của
   họ, hãy mở nó và nhấn **Dùng**: nó trở thành relay của bạn, và được cung
