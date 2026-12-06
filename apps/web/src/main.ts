@@ -449,6 +449,14 @@ async function main(): Promise<void> {
       await showMapShot(requireElement("#viewport"), shotMap);
       return;
     }
+    // The character-sheet tool's stage (#4911): its looks on a map.
+    const sheetMap = search.get("character-sheet");
+    if (sheetMap !== null) {
+      const { showCharacterSheet } = await import("./dev/scene.js");
+      const looks = (search.get("looks") ?? "").split(",").filter((id) => id !== "");
+      await showCharacterSheet(requireElement("#viewport"), sheetMap, looks);
+      return;
+    }
   }
   // Before anything mounts or waits.
   const relayLink = takeRelayLink();

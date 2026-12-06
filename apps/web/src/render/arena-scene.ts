@@ -1559,6 +1559,9 @@ export class ArenaScene extends Phaser.Scene {
   private alt: AltTracker | undefined;
   /** Whether a finger has been held still long enough to pick the ground below (#3878). */
   private heldBelow: () => boolean = () => false;
+  /** The character-sheet tool's pose pins and silhouette fill (#4911); a match has none. */
+  private posePin: (id: string) => StackPose | undefined = () => undefined;
+  private figureFill: number | undefined;
   /** Where the wards draw: under the grid, or over the light. */
   private groundDepth = GROUND_DEPTH;
   /** Reused every body, every frame: the lighting allocates nothing per frame. */
@@ -1613,6 +1616,22 @@ export class ArenaScene extends Phaser.Scene {
   public setScreenVignette(allowed: boolean): void {
     this.screenVignette.allowed = allowed;
     this.vignette?.setShown(this.screenVignette.asked && allowed);
+  }
+
+  /**
+   * The character-sheet tool's pins (#4911): the pose a body's figure
+   * stands in whatever it does, by its id, or `undefined` to follow it.
+   */
+  public setPosePin(pin: (id: string) => StackPose | undefined): void {
+    this.posePin = pin;
+  }
+
+  /**
+   * Every figure, its cape and what it holds multiplied by `colour`
+   * instead of the light at its feet (#4911): black, the tool's silhouette.
+   */
+  public setFigureFill(colour: number | undefined): void {
+    this.figureFill = colour;
   }
 
   /** The arena's bounds, which the grid covers and the edge line traces. */
@@ -4416,7 +4435,7 @@ export class ArenaScene extends Phaser.Scene {
       };
       const heading = this.figureHeading(actor);
       const poseState = this.figurePoseState(actor, true);
-      const pose = stackPose(poseState);
+      const pose = this.posePin(actor.id) ?? stackPose(poseState);
       // Sinking onto its bad leg (#4728): the figure, its cape and what it
       // holds; not its ground, nor its badge and glyph, bar and name over it.
       const dip = limpDip(poseState, actor.radius);
@@ -5182,6 +5201,9 @@ export class ArenaScene extends Phaser.Scene {
 
   /** What the light at a body's feet multiplies it by; `undefined` on a map lit flat. */
   private bodyTint(actor: RenderableActor): number | undefined {
+    if (this.figureFill !== undefined) {
+      return this.figureFill;
+    }
     // Drawn lifted and eased; the light is where it stands, on its own layer.
     const { position, layer } = this.standing.get(actor.id) ?? actor;
     return this.tintAt(position, layer);
