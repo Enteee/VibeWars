@@ -19,6 +19,8 @@ import {
   telegramGroupIdentity,
   telegramIdentity,
 } from "./creds.mjs";
+import { hasKey } from "./mcp-keys.mjs";
+import { MCP_SERVERS } from "./mcp-servers.mjs";
 import { readRunnerCap, runnersOff } from "./runners-state.mjs";
 
 /** @typedef {import("./creds.mjs").Identity} Identity */
@@ -150,6 +152,18 @@ export async function collect(root, cap) {
 }
 
 /**
+ * One line per MCP server (#4865): whether its key is on disk, never the value.
+ *
+ * @param {string} root the credential home
+ * @returns {string[]}
+ */
+export function mcpLines(root) {
+  return Object.keys(MCP_SERVERS).map(
+    (server) => `${server} key: ${hasKey(root, server) ? "present" : "missing"}`,
+  );
+}
+
+/**
  * @param {string} root
  * @returns {string}
  */
@@ -178,4 +192,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   console.log(dirLine(root));
   console.log("");
   console.log(renderTable((await collect(root, readRunnerCap(botRoot))).rows));
+  console.log("");
+  console.log(mcpLines(root).join("\n"));
 }

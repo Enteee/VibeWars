@@ -8,7 +8,8 @@
  *
  * Runs on the host. Step 0 is the company's credentials (#864): its home,
  * its Claude account, and the GitHub account and push key everything the
- * company does on GitHub at runtime runs as (#866). Then, as the operator,
+ * company does on GitHub at runtime runs as (#866), then the key of each MCP
+ * server a role uses (#4865; `--mcp-key <server>` replaces one). Then, as the operator,
  * who has the admin rights, four things:
  *
  *  1. adopt (or create) the Projects v2 board and give its Status field the
@@ -18,13 +19,15 @@
  *     is public, and the one piece of enforcement that does not depend on our
  *     own code being correct
  *  4. write `.bots/company.json`, which hubd and the dashboard read, with
- *     the most employees the company may have (`maxAgents`) and the most
- *     CI runners on this machine (`maxRunners`), each asked once
+ *     the most employees the company may have (`maxAgents`), the most
+ *     CI runners on this machine (`maxRunners`), each asked once, and the
+ *     MCP servers that have a key (`mcpServers`)
  */
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
+import { Writable } from "node:stream";
 import { createInterface } from "node:readline/promises";
 
 import {
@@ -42,6 +45,8 @@ import { ROLES } from "./hub-policy.mjs";
 import { realRunnerDiskHost, setUpRunnerDisk } from "./runner-disk.mjs";
 import { diskCapRefusal, diskCapShared, runnerScratchDir } from "./runner-supervisor.mjs";
 import { askHibernate, realHibernateHost } from "./hub-sleep-init.mjs";
+import { setUpMcpKeys, verifyKey } from "./mcp-keys.mjs";
+import { MCP_SERVERS } from "./mcp-servers.mjs";
 import { askMaxRunners } from "./runners-state.mjs";
 
 /**
@@ -198,6 +203,41 @@ if (greeted.who?.toLowerCase() !== companyLogin.toLowerCase()) {
   process.exit(1);
 }
 say("github push key", `accepted as ${companyLogin}`);
+
+// The MCP servers' keys (#4865): asked without echo, kept in the credential
+// home, never in company.json or a log. `--mcp-key <server>` replaces one.
+const mcpFlag = process.argv.indexOf("--mcp-key");
+const replaceMcp = mcpFlag === -1 ? null : (process.argv[mcpFlag + 1] ?? "");
+if (replaceMcp !== null && !Object.hasOwn(MCP_SERVERS, replaceMcp)) {
+  console.error(`claude-llc-init: --mcp-key takes one of: ${Object.keys(MCP_SERVERS).join(", ")}`);
+  process.exit(2);
+}
+const mcpServers = await setUpMcpKeys({
+  credentials,
+  replace: replaceMcp,
+  ask: async (question) => {
+    process.stdout.write(question);
+    const prompt = createInterface({
+      input: process.stdin,
+      output: new Writable({
+        write(_chunk, _encoding, done) {
+          done();
+        },
+      }),
+      terminal: true,
+    });
+    try {
+      return await prompt.question("");
+    } finally {
+      prompt.close();
+      process.stdout.write("\n");
+    }
+  },
+  verify: async (server, key) => verifyKey(MCP_SERVERS[server]?.url ?? "", key),
+  say: (line) => {
+    console.log(line);
+  },
+});
 console.log("");
 
 /* 1. the operator, for the admin steps ------------------------------------ */
@@ -566,6 +606,7 @@ const config = {
   maxAgents,
   maxRunners,
   hibernate,
+  mcpServers,
 };
 fs.writeFileSync(path.join(ROOT, "company.json"), `${JSON.stringify(config, null, 2)}\n`);
 say("company.json", path.join(ROOT, "company.json"));

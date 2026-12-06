@@ -1,6 +1,10 @@
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+
 import { describe, expect, it } from "vitest";
 
-import { renderTable } from "./doctor.mjs";
+import { mcpLines, renderTable } from "./doctor.mjs";
 
 const SECRET = "value-that-must-never-be-printed";
 
@@ -78,5 +82,19 @@ describe("renderTable", () => {
     ]);
     expect(out).toContain("error: unreadable");
     expect(out).not.toContain(SECRET);
+  });
+});
+
+describe("mcpLines", () => {
+  it("says whether each server's key is there, never the key", () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "doctor-mcp-"));
+    try {
+      expect(mcpLines(root)).toEqual(["pixellab key: missing"]);
+      fs.mkdirSync(path.join(root, "mcp"));
+      fs.writeFileSync(path.join(root, "mcp", "pixellab.key"), "SECRET-VALUE\n");
+      expect(mcpLines(root)).toEqual(["pixellab key: present"]);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
   });
 });

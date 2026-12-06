@@ -120,7 +120,7 @@ let
     first time:
       claude-llc auth         sign the company's accounts in: Claude, GitHub,
                               push key, Telegram
-      claude-llc-init         create the board, protect main, write company.json
+      claude-llc-init         create the board, protect main, MCP keys, write company.json
       claude-llc doctor       the company's credentials: whose they are, expiry
                               (also: claude-llc-doctor). Writes nothing.
       CLAUDE_LLC_ROLES="..."  employ only these roles (default: all of them);
@@ -669,7 +669,7 @@ in
       };
 
       claude-llc-init = {
-        description = "One-time: create the kanban board, protect main, write company.json";
+        description = "One-time: create the kanban board, protect main, set up MCP keys, write company.json";
         exec = ''
           set -euo pipefail
           export VIBEWARS_BOT_ROOT="$DEVENV_ROOT/.bots"
