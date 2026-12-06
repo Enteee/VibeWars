@@ -145,6 +145,8 @@ layar sentuh, untuk melihat jalurnya. Cahaya di kedua ujung terowongan
 serasi: turun di dekat cahaya hangat, dan kamu keluar di dekat cahaya
 hangat.
 
+Pemain di dalam terowongan atau di bawah jembatan tidak bisa diserang atau dijadikan target dari atas, dan juga tidak bisa menyerang siapa pun di atas sana; di mulut terowongan, keduanya bisa.
+
 ## Cuaca dan suasana
 
 Gumpalan kabut, asap, uap, hujan dan salju hanya untuk dilihat. Semuanya

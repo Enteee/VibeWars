@@ -133,6 +133,8 @@ kosketusnäytöllä sormea painettuna, niin näet, missä ne kulkevat.
 Tunnelin kummankin pään valot ovat samanlaiset: menet alas lämpimän
 valon luota ja tulet ylös lämpimän valon luota.
 
+Tunnelissa tai sillan alla olevaa pelaajaa ei voi osua eikä valita kohteeksi ylhäältä, eikä hänkään voi osua kehenkään siellä ylhäällä; tunnelin suulla molemmat voivat.
+
 ## Sää ja tunnelma
 
 Sumuvallit, savu, höyry, sade ja lumi ovat vain silmälle. Ne eivät koskaan

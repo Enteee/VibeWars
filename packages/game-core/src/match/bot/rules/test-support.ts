@@ -138,6 +138,7 @@ export function contextFor(
     jammedGoal: undefined,
     sees: () => true,
     seesBetween: () => true,
+    deckHides: () => false,
     walkable: () => true,
     speedOf: (participantId) => sim.moveSpeedFactorOf(participantId),
     headingOf: (participantId) => sim.headingOf(participantId),

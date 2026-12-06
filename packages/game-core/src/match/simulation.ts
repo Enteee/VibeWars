@@ -5822,6 +5822,8 @@ export class MatchSimulation {
       sees: (point, layer = record.layer) =>
         this.#seesAcross(record.position, record.layer, point, layer),
       seesBetween: (from, to, fromLayer, toLayer) => this.#seesAcross(from, fromLayer, to, toLayer),
+      deckHides: (from, to, fromLayer, toLayer) =>
+        deckBlocksSight(this.#standingDecks, from, fromLayer, to, toLayer),
       walkable: (point) =>
         isStandable(this.#graphOn(record.layer), point) &&
         walkIsClear(this.#graphOn(record.layer), record.position, point),
@@ -9967,8 +9969,8 @@ export class MatchSimulation {
     const target = this.#participants.get(projectile.targetId);
     const { skillHit } = projectile;
     const attacker = this.#participants.get(projectile.attackerId);
-    if (projectile.obstructed) {
-      // It hit the wall; where the target is now has nothing to do with it.
+    if (projectile.obstructed || this.#strays(projectile, target)) {
+      // It hit the wall, or a deck now hides the target from where it left.
       const events: CombatEvent[] = [{ kind: "attack-obstructed", targetId: projectile.targetId }];
       if (skillHit?.kind !== "spell" && attacker !== undefined) {
         bearerMissed(attacker.combatant, events);
@@ -10028,6 +10030,25 @@ export class MatchSimulation {
     this.#recordKnockdowns(events);
     this.#logShot(projectile, events);
     this.#logFired(fired);
+  }
+
+  /**
+   * Whether a deck now stands between where `projectile` left and its
+   * living target (ADR-0051): the target walked under it while the shot
+   * flew, and the shot strays, as GW1's lost line of sight.
+   */
+  #strays(projectile: Projectile, target: ParticipantRecord | undefined): boolean {
+    return (
+      target !== undefined &&
+      !target.combatant.dead &&
+      deckBlocksSight(
+        this.#standingDecks,
+        projectile.from,
+        projectile.fromLayer,
+        target.position,
+        target.layer,
+      )
+    );
   }
 
   /**

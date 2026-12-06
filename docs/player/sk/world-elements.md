@@ -129,6 +129,8 @@ obrazovke podrž prst, a uvidíš, kade vedú. Svetlá na oboch koncoch
 tunela sa zhodujú: zídeš dolu pri teplom svetle a vyjdeš pri teplom
 svetle.
 
+Hráča v tuneli alebo pod mostom nemožno zhora zasiahnuť ani zamerať a ani on nemôže zasiahnuť nikoho hore; pri ústí tunela môžu obaja.
+
 ## Padacie mosty, lanové mosty a skryté chodby
 
 Niektoré cesty na druhú stranu sa počas zápasu menia, pre všetkých

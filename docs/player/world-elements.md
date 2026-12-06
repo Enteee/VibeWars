@@ -128,6 +128,8 @@ Some passages run under the ground. Hold **Alt**, or press and hold on a
 touch screen, to see where they run. The lights at a tunnel's two ends
 match: go down by a warm light and you come out by a warm light.
 
+A player in a tunnel or under a bridge cannot be hit or targeted from above, and cannot hit anyone up there either; at a tunnel's mouth, both can.
+
 ## Drawbridges, rope bridges and hidden passages
 
 Some ways across change during a match, for everyone at once. A
