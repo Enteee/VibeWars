@@ -46,6 +46,7 @@ import { closestTarget, nextTabTarget, selfTargetIntent } from "../input/tab-tar
 import {
   gateWalls,
   KnockdownLengths,
+  sightDecks,
   switchedStructure,
   toArenaSnapshot,
   toRenderableWall,
@@ -225,6 +226,8 @@ interface Session {
   readonly blocking: ReturnType<typeof gateWalls>;
   /** Its structure, its switched decks (#3068) as a snapshot says they stand. */
   readonly structure: ReturnType<typeof switchedStructure>;
+  /** The decks standing as a snapshot says (#4836): one between two layers hides a target. */
+  readonly decks: ReturnType<typeof sightDecks>;
   /** The map's resurrection shrines (#1199), as a match's. */
   readonly shrines: readonly MapShrine[];
   readonly sounds: MatchSounds;
@@ -635,6 +638,7 @@ export function createTrainingPanel(): TrainingPanel {
       target,
       ownCompanion(match.players, self),
       session?.blocking(match.gates, match.breakables).segments ?? [],
+      session?.decks(match.decks) ?? [],
     );
     const unwielded = wrongWeapon(slots, self);
     const barred = silenced(slots, self);
@@ -750,6 +754,7 @@ export function createTrainingPanel(): TrainingPanel {
         setup.map.breakables,
       ),
       structure: switchedStructure(setup.structure.structure),
+      decks: sightDecks(fileMap(setup.map.id)),
       shrines: mapShrines(setup.map.id, setup.map.teamCount),
       // The same sounds as a match (#112), muted by the same M.
       sounds: attachMatchSounds(

@@ -1,8 +1,9 @@
-import type { FlagField, RelicField, Segment, Vec2 } from "@vibewars/game-core";
+import type { DeckFootprint, FlagField, RelicField, Segment, Vec2 } from "@vibewars/game-core";
 import { ELITE_ZAISHEN_MAP, teamBubble } from "@vibewars/game-core";
 import { allWallSegments } from "@vibewars/game-maps/geometry";
+import { matchLayers, matchSwitchedDecks } from "@vibewars/game-maps/layers";
 import type { MapShrine } from "@vibewars/game-maps/match-fields";
-import type { GateLook } from "@vibewars/game-maps/schema";
+import type { GateLook, MapData } from "@vibewars/game-maps/schema";
 import type {
   BreakableDescriptor,
   GateDescriptor,
@@ -376,6 +377,35 @@ export function switchedStructure(
       known.set(key, set);
     }
     return set;
+  };
+}
+
+/**
+ * The deck footprints that hide one layer from another (#4836, ADR-0051),
+ * for how `decks` say the switched ones stand: the simulation's own list,
+ * so the skill bar's hint and the host's refusal agree. A map the client
+ * has no file for has none.
+ */
+export function sightDecks(
+  map: MapData | undefined,
+): (decks: readonly WireDeck[]) => readonly DeckFootprint[] {
+  if (map === undefined) {
+    return () => [];
+  }
+  const all = matchLayers(map).decks;
+  const switched = matchSwitchedDecks(map);
+  const known = new Map<string, readonly DeckFootprint[]>();
+  return (decks) => {
+    const key = decks.map(({ up }) => (up ? "u" : "d")).join("");
+    let standing = known.get(key);
+    if (standing === undefined) {
+      const down = new Set(
+        switched.filter((_, at) => decks[at]?.up === false).map(({ deck }) => deck),
+      );
+      standing = all.filter((_, at) => !down.has(at));
+      known.set(key, standing);
+    }
+    return standing;
   };
 }
 
@@ -822,6 +852,7 @@ export async function startMatchView(
     viewed.map.breakables,
   );
   const standing = switchedStructure(structure);
+  const decksInSight = sightDecks(fileMap(viewed.map.id));
   const mode = mapMode(viewed.map.id);
   const shrines = mapShrines(viewed.map.id, viewed.map.teamCount);
   viewport?.scene.setMatchMap(fileMap(viewed.map.id));
@@ -1597,6 +1628,7 @@ export async function startMatchView(
         null,
         () => undefined,
         blocking(match.gates, match.breakables).segments,
+        decksInSight(match.decks),
         viewed.timeLimitSeconds,
         mode,
         flagField?.beacon === true,
@@ -1622,6 +1654,7 @@ export async function startMatchView(
       seat.getAdrenalineLossIn(),
       (targetId) => seat.getChainMark(targetId),
       blocking(match.gates, match.breakables).segments,
+      decksInSight(match.decks),
       seat.timeLimitSeconds,
       mode,
       flagField?.beacon === true,

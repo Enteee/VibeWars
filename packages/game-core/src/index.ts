@@ -297,6 +297,7 @@ export {
   navRampRims,
   rampRims,
   UPHILL,
+  type DeckFootprint,
   type Uphill,
 } from "./match/layer-rules.js";
 export { sharedLayeredNavGraph } from "./match/nav-cache.js";

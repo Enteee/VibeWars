@@ -11,6 +11,7 @@ import {
   neededWeaponText,
   type ActivationRejection,
   type ChainRole,
+  type DeckFootprint,
   STAND_HOLD_SECONDS,
   STATUS_DEFINITIONS,
   type MatchMode,
@@ -2125,6 +2126,8 @@ export function updateHud(
   /** Your chain mark on a target, still running (#916). */
   chainMark: (targetId: string) => ChainRole | undefined,
   walls: readonly Segment[],
+  /** The decks standing (#4836): one between your layer and your target's hides it. */
+  decks: readonly DeckFootprint[],
   /** The match's length, from the host (#476); `null` for none. */
   timeLimitSeconds: number | null,
   /** The map's mode (#476), which decides what the scoreboard counts (#1200). */
@@ -2233,7 +2236,7 @@ export function updateHud(
   const reducedMotion = prefersReducedMotion();
   const fill = castFill(skillBar, self);
   const companion = match === undefined ? undefined : ownCompanion(match.players, self);
-  const far = outOfRange(skillBar, self, target, companion, walls);
+  const far = outOfRange(skillBar, self, target, companion, walls, decks);
   const unwielded = wrongWeapon(skillBar, self);
   const barred = silenced(skillBar, self);
   const lit = midAction(skillBar);

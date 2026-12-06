@@ -7,6 +7,7 @@ import {
   gateWalls,
   KnockdownLengths,
   outcomeArrived,
+  sightDecks,
   startingArena,
   switchedStructure,
   toArenaSnapshot,
@@ -21,6 +22,7 @@ import {
 } from "./render/arena-snapshot.js";
 import { atRest } from "./render/pick.test-support.js";
 import { escapeIntent } from "./input/attack-key.js";
+import { fileMap } from "./net/maps.js";
 
 function player(sessionId: string, knockdownRemaining: number): PlayerSnapshot {
   return {
@@ -609,5 +611,35 @@ describe("startingArena (#4462)", () => {
       ]),
     );
     expect(arena.actors).toEqual([]);
+  });
+});
+
+describe("sightDecks (#4836)", () => {
+  it("is the map's decks and tunnels, less each switched deck that is down", () => {
+    const map = fileMap("arena-long-hall");
+    if (map === undefined) throw new Error("no arena-long-hall");
+    const decks = sightDecks(map);
+    const up = decks([
+      { up: true, cracks: 0 },
+      { up: true, cracks: 0 },
+    ]);
+    expect(up).toHaveLength(map.decks.length + map.tunnels.length);
+    // The east dais fallen: the simulation's own list without it.
+    const fallen = decks([
+      { up: true, cracks: 0 },
+      { up: false, cracks: 8 },
+    ]);
+    expect(fallen).toEqual(up.filter((_, at) => at !== 5));
+    // The same standing, the same array: measured once per combination.
+    expect(
+      decks([
+        { up: true, cracks: 3 },
+        { up: true, cracks: 0 },
+      ]),
+    ).toBe(up);
+  });
+
+  it("is none on a map the client has no file for", () => {
+    expect(sightDecks(undefined)([])).toEqual([]);
   });
 });
