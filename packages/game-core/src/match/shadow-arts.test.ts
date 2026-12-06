@@ -163,15 +163,15 @@ describe("Heart of Shadow (#1326)", () => {
     expect(get(fromFar, "sin").position.y).toBeCloseTo(-SHADOW_STEP_AWAY_DISTANCE, 6);
   });
 
-  it("steps away from a selection that has died", () => {
+  it("steps away from a selected ally that has died (a dead foe can't be selected, #4833)", () => {
     const match = new MatchSimulation({
       seed: "heart",
-      participants: [assassin(vec2(0, 0)), body("foe", vec2(100, 0))],
+      participants: [assassin(vec2(0, 0)), body("pal", vec2(100, 0), { team: 0 })],
     });
-    const foe = get(match, "foe").combatant;
-    foe.health = 0;
-    foe.dead = true;
-    use(match, HEART_OF_SHADOW, "foe");
+    const pal = get(match, "pal").combatant;
+    pal.health = 0;
+    pal.dead = true;
+    use(match, HEART_OF_SHADOW, "pal");
     expect(get(match, "sin").position.x).toBeCloseTo(-SHADOW_STEP_AWAY_DISTANCE, 6);
   });
 
