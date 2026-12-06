@@ -247,3 +247,36 @@ row Pro Flash, bottom row v3.
 Verdict: if Pixellab characters are wanted, Pro Flash at 64x64 with a chibi big-head
 prompt is the route to continue with (animate via `animate_character`, recolour by
 script for the foe). True top-down still not reachable.
+
+## Map parts M1-M3 (A8)
+
+[4891-pixellab-map-parts.png](4891-pixellab-map-parts.png) (100 KB; pairs, today
+left, Pixellab right: floor 3x3, deck, brazier; raw in `4891-pixellab-dervish/M/`).
+"Today" is a crop of `map-shot.mjs hall-of-heroes-king` (full lighting; no desert map
+has a deck and a brazier, so these are the stone floor, a plinth stair and a brazier
+glow of that map, not the desert biome's own bake), so the pairs compare technique,
+not palette. 3 Pixellab calls, 12 s of waiting each, 10 + 0 + 0 generations plus the
+two map objects (not priced in the receipt).
+
+- **M1 floor**, `create_tiles_pro` square_topdown 32 px, `tile_view=top-down`,
+  `outline_mode=segmentation` (no grid), "seamless desert sand ground..." and "cracked
+  sandstone"; id `ddb1d767-b6fa-452c-8b55-7a370ea48006` (16 tiles, we kept 0). Truly
+  top-down and a warm sand that matches the desert. **Touch-up**: a wavy dune pattern
+  with a clear repeat at 3x3 and a few stray coloured pixels on the top edge; grain is
+  smaller than our one feature per 30 units, and it is flat lit (no light direction).
+  Our bake is richer; this is usable as a base for a per-biome tile if the repeat is
+  hidden by noise.
+- **M2 deck + stair**, `create_map_object` basic, 340x220, `view=high top-down`; id
+  `8d28dc74-e26e-4760-9c7a-54b646424e30`. **Unusable as is**: it drew a **2:1
+  isometric** block, the same projection problem as A6, with a lit coursed side face
+  and a stair that read well, but a diamond footprint inside a 340x220 canvas cannot
+  sit on our top-down plinth and has no 2.5D lift. Light is top-left as asked, outline
+  is dark, deck top reads apart from the sides.
+- **M3 brazier**, `create_map_object` 48x64, `high top-down`; id
+  `48025699-124c-4d5c-b0dc-e50ad093014e`. **Usable** (touch-up for the flame): a clear
+  dark bowl on a pedestal, a bright flame. Pedestal is seen side-on, so it stands taller
+  than our flat brazier; the flame would be dropped in-game for the `brazier-` light
+  and particles.
+
+Whole-biome estimate: M1 10 generations a terrain, M3 about 10 a prop; decks need a
+top-down way Pixellab does not have, so those stay baked by us.
