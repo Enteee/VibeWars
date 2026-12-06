@@ -37,10 +37,11 @@ const OUT = path.join(ROOT, "out", "promo");
  * The song bed's loudness target, LUFS, and where the finished cut must land (#4829).
  * Operator: back to the loudest the trailer ever was, before the cuts of #4747 and #4789.
  * The cut is the bed, gained linearly and AAC-encoded; it measured 0.2 LU above the bed
- * (-14.7 -> -14.5 in #4747), so a bed at -14.0 puts the cut at -13.8.
+ * (-14.7 -> -14.5 in #4747). -14.7 is the loudest bed that stays linear under BED_TP: at -14.0
+ * the bed peaks near -1.0 dBTP, so loudnorm would fall back to dynamic mode (songBed throws then).
  */
-const BED_LUFS = -14.0;
-const CUT_LUFS = -13.8;
+const BED_LUFS = -14.7;
+const CUT_LUFS = -14.5;
 /** Peak ceiling of the bed, dBTP: the cut's AAC encode adds ~0.1 over it, and the cut must stay under -1 (#4747). */
 const BED_TP = -1.5;
 /** The action shots in cut order (#3982). */
@@ -545,15 +546,14 @@ function songBed(plan) {
   const read = JSON.parse(json);
   const m = /** @type {Record<string, string>} */ (read);
   const bed = path.join(dir, "bed.wav");
-  execFileSync("ffmpeg", [
-    "-v",
-    "error",
+  const normalised = spawnSync("ffmpeg", [
+    "-hide_banner",
     "-y",
     "-i",
     mixed,
     "-af",
     [
-      `loudnorm=I=${String(BED_LUFS)}:TP=${String(BED_TP)}:linear=true:measured_I=${String(m.input_i)}:measured_TP=${String(m.input_tp)}:measured_LRA=${String(m.input_lra)}:measured_thresh=${String(m.input_thresh)}:offset=${String(m.target_offset)}`,
+      `loudnorm=I=${String(BED_LUFS)}:TP=${String(BED_TP)}:linear=true:measured_I=${String(m.input_i)}:measured_TP=${String(m.input_tp)}:measured_LRA=${String(m.input_lra)}:measured_thresh=${String(m.input_thresh)}:offset=${String(m.target_offset)}:print_format=json`,
       "afade=t=in:d=0.5",
       `afade=t=out:st=${String(plan.length - 2)}:d=2`,
     ].join(","),
@@ -563,6 +563,16 @@ function songBed(plan) {
     String(plan.length),
     bed,
   ]);
+  if (normalised.status !== 0) {
+    throw new Error(`ffmpeg failed on the song bed: ${normalised.stderr.toString().slice(-500)}`);
+  }
+  // loudnorm falls back to dynamic mode when the target can't be met linearly, and the loudness gate cannot tell (#4829).
+  const type = /"normalization_type"\s*:\s*"(\w+)"/.exec(normalised.stderr.toString())?.[1];
+  if (type !== "linear") {
+    throw new Error(
+      `loudnorm could not reach ${String(BED_LUFS)} LUFS linearly under ${String(BED_TP)} dBTP (it ran "${String(type)}"): lower BED_LUFS`,
+    );
+  }
   return bed;
 }
 
