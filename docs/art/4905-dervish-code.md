@@ -125,3 +125,56 @@ camera and the cheapest to rotate, but a hood seen from above is a brown drop an
 the robe behind it reads as a shell at 16 px. If one is chosen, the other nine
 professions follow the same parametric scheme (hood, mantle, weapon, hem are
 parameters), roughly one asset-designer day each.
+
+## Third round: three Dervishes in the game's own view (operator, 2026-12-06 22:01)
+
+The operator found the second round bad and in the wrong perspective: side-on chibi
+drawings where VibeWars is 2.5D, a stacked figure under a camera 55° over the ground.
+These three are stacks of slices placed by the stacker's exact projection, taken from
+`sprite-stack.ts` (`STACK_STEP`, `STACK_SQUASH`, `bucketFacing`, the feet-dark to
+cap-lit `STACK_CONTRAST`), scaled to the current figure's size (34x56 at the bake's
+radius; a Dervish a little taller and slimmer than the Warrior). What they add over
+the atlas bake, as a proposal for it: every slice is lit across its width from the
+north-west sun (visual-style §3) so each column reads as a cylinder, the 1 px outline
+is the silhouette's only, and a slice is any polygon (a pleated ring, a horseshoe
+hood, a crescent blade), not only an ellipse. Code only, no Pixellab:
+`node scripts/assets/4905-dervish-stack3.mjs`, about 6 s.
+
+- Sheet, the 9 baked headings, ally and foe rows per option:
+  [4905-dervish-stack3-sheet.png](4905-dervish-stack3-sheet.png).
+- Big, headings 4, 6, 8, 12 at 3x: [4905-dervish-stack3-big.png](4905-dervish-stack3-big.png).
+- On two real floors (the pale hall, the Hollow Deep chamber) at 2x, with the ground
+  shadow the game draws, left to right: current Warrior, current Dervish, then A, B,
+  C ally and A, B, C foe: [4905-dervish-stack3-match.png](4905-dervish-stack3-match.png).
+- A 16 px body, 4x point, current then A, B, C per team:
+  [4905-dervish-stack3-small.png](4905-dervish-stack3-small.png).
+
+| Option         | What it is                                                                                                                                                                                                                                                                                                                                 | Reads as, at match size                                                                                                                           |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **A Sunspear** | GW1's Elonian Dervish: bare arms, a round hood open on a lit face with two eyes, a team robe with ten pleats and a gold hem trailing 0.2 radii behind, a gold sash from the right hip to the left shoulder (half-lift steps, so it is a band, not a ladder), a tall scythe upright in the right hand, its blade curling back over the head | The closest to the game's Dervish; the pole and blade say "armed" from every heading; the face dot is the one new thing a player sees first       |
+| **B Veiled**   | A dark team wrap under a wide team mantle whose front point shows the facing, a face veil under a round hood with a gold brow band, steel bracers, the scythe slung across the back with the blade over the left shoulder                                                                                                                  | The mantle's point is the strongest heading cue of the three; the blade reads at 4 and 12 and hides behind the hood at 8, as a slung weapon would |
+| **C Reaper**   | Grim gothic (visual-style §1): a tattered team robe darkest at its nine-point hem, a chain belt with a bone clasp, a spiked steel pauldron on the left shoulder, a deep hood with a black hollow and two team-lit eyes, the great scythe held low in both hands across the front, blade forward right                                      | The most distinct silhouette at 16 px: a dark head over a team body with a hook in front; the eyes carry the team at Close zoom                   |
+
+**Honest judgement against the real floors** (the match sheet, before posting): all
+three sit in the world like the Warrior next to them, same size, same camera, same
+shadow, and all three are read as a hooded, armed, team-coloured figure where the
+current Dervish is a brown dome on a blue bell. The across-the-width light is what
+makes the difference: the current figure's flat slices look like a vase, these look
+like a body. What is still not good: the hoods are large for the body (0.5 radii,
+the game's own head size; a 0.45 head would look less like a doll), a stacked hood
+from this camera is always a smooth bulb, and A's blade is small next to its pole
+because a wider blade covers the badge spot on the head. None of the three is a
+hand-painted picture and none will be: this is what the stacker can do.
+
+**Recommendation: C for the art direction, A if the Dervish must stay GW1's.** C is
+the only one a player names from across the map. A's sash and pole are the cheapest
+to carry over to the live outfit tables. B's mantle is the idea worth stealing for
+every profession (a pointed shoulder layer tells the facing better than any tick).
+To ship any of them the atlas bake needs the per-slice gradient (one `linearGradient`
+per tone and light step, or a two-tone fill of each slice's left and right halves)
+and polygon slices; the frame stays 44x75 for B and C, A needs 48x80 for its pole.
+
+## Bytes, third round
+
+sheet 51 KB (648x600), big 89 KB (1728x900, 3x; the one big file, for judging),
+match 44 KB, small 5 KB; the six single frames under `4905-dervish-code/` 27 KB.
