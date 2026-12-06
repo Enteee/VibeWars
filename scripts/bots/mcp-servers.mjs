@@ -4,6 +4,9 @@
  * is a code change and is reviewed. Which servers are *set up* (have a key)
  * is `company.json`'s `mcpServers`, never this file.
  */
+import fs from "node:fs";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
 
 /**
  * @typedef {object} McpServer
@@ -57,4 +60,20 @@ export function setUpServers(company) {
     }
   }
   return known;
+}
+
+if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const [root, role] = process.argv.slice(2);
+  if (root === undefined || role === undefined) {
+    console.error("usage: mcp-servers.mjs <root> <role>");
+    process.exit(2);
+  }
+  /** @type {unknown} */
+  let company = null;
+  try {
+    company = JSON.parse(fs.readFileSync(path.join(root, "company.json"), "utf8"));
+  } catch {
+    // No company.json, or not JSON: none set up, so none for the role.
+  }
+  console.log(serversForRole(role, setUpServers(company)).join(","));
 }

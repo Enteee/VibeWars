@@ -970,6 +970,34 @@ let
         fi
 
         # ----------------------------------------------------------------------
+        # Role-scoped MCP servers (#4865, ADR-0066). A role the registry lists
+        # for a server company.json has set up gets a host-side proxy that holds
+        # the key; the jail gets only its socket and a stdio bridge to it.
+        # ----------------------------------------------------------------------
+        mcpServers="$(${node} ${botScripts}/mcp-servers.mjs "$VIBEWARS_BOT_ROOT" "$role" 2>/dev/null || true)"
+        mcpBind=()
+        mcpConfig=()
+        rm -f "$boxDir/config/mcp.json"
+        if [ -n "$mcpServers" ] && [ "$smoke" = "0" ]; then
+          mcpDir="$VIBEWARS_BOT_ROOT/mcp-proxy/$employee"
+          mkdir -p "$mcpDir" && chmod 700 "$VIBEWARS_BOT_ROOT/mcp-proxy" "$mcpDir"
+          ${pkgs.util-linux}/bin/setsid ${node} ${botScripts}/mcp-proxy.mjs \
+            "$VIBEWARS_BOT_ROOT" "${config.vibewars.claudeBot.credentials}" "$employee" \
+            >>"$VIBEWARS_BOT_ROOT/mcp-proxy/$employee.log" 2>&1 </dev/null &
+          for _ in $(seq 50); do
+            [ -S "$mcpDir/mcp.sock" ] && break
+            sleep 0.1
+          done
+          ${pkgs.jq}/bin/jq -n --arg bridge ${botScripts}/mcp-bridge.mjs --arg node ${node} \
+            --arg servers "$mcpServers" \
+            '{mcpServers: ($servers | split(",") | map({key: ., value: {command: $node,
+              args: [$bridge, "/run/mcp-proxy/mcp.sock", .]}}) | from_entries)}' \
+            > "$boxDir/config/mcp.json"
+          mcpBind=(--bind "$mcpDir" /run/mcp-proxy)
+          mcpConfig=(--mcp-config "$HOME/.claude/mcp.json")
+        fi
+
+        # ----------------------------------------------------------------------
         # Telegram. One sidecar for the whole company holds the one bot token
         # (docs/adr/0023-one-telegram-bot.md). Starting it is always safe: a
         # second one finds the lock and exits, so whichever claude-bot comes
@@ -1105,11 +1133,13 @@ let
           # worktrees, notebooks, remote triggers) each cost a long description on
           # every call and have no use here: hub schedule replaces cron, and
           # worktrees are the host's job. --strict-mcp-config with no --mcp-config
-          # leaves no MCP server, so no claude.ai connector can load.
+          # leaves only the servers of --mcp-config, which is
+          # the proxy bridge of a role that has one (#4865): no claude.ai
+          # connector can load.
           jailCommand=("''${init[@]}" claude
             -p --output-format stream-json --verbose
             --dangerously-skip-permissions
-            --strict-mcp-config
+            --strict-mcp-config "''${mcpConfig[@]}"
             --tools Bash Read Edit Write Agent SendMessage TaskStop Monitor Skill ToolSearch WebFetch WebSearch
             --model "$model"
             --append-system-prompt "$briefing"
@@ -1218,6 +1248,7 @@ let
           --ro-bind "$VIBEWARS_BOT_ROOT/hub" "$VIBEWARS_BOT_ROOT/hub" \
           --bind "$VIBEWARS_BOT_ROOT/hub/$employee" "$VIBEWARS_BOT_ROOT/hub/$employee" \
           --bind "$worktree" "$worktree" \
+          "''${mcpBind[@]}" \
           "''${skillsBind[@]}" \
           "''${peekBind[@]}" \
           --chdir "$worktree" \
@@ -1238,6 +1269,7 @@ let
           --setenv VIBEWARS_ACTING "$acting" \
           --setenv VIBEWARS_ENV "development" \
           --setenv ENABLE_CLAUDEAI_MCP_SERVERS false \
+          --setenv VIBEWARS_MCP_SERVERS "$mcpServers" \
           --setenv CLAUDE_CODE_DISABLE_BUNDLED_SKILLS 1 \
           --setenv GIT_CONFIG_GLOBAL /dev/null \
           --setenv GIT_CONFIG_COUNT "$((''${#gitConfig[@]} / 2))" \

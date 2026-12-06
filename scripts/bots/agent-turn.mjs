@@ -114,6 +114,8 @@ const FAILURE_LINES = 20;
 /** Past this many tokens of context, the next turn starts a new session (#321). */
 const CONTEXT_CEILING = 120_000;
 const CONTEXT_FILE = process.env.VIBEWARS_CONTEXT_FILE ?? "";
+/** The servers claude-bot set up for this role (#4865); any other is a channel nobody opened. */
+const ALLOWED_MCP = (process.env.VIBEWARS_MCP_SERVERS ?? "").split(",").filter((n) => n !== "");
 /** Where the last `rate_limit_event` goes, for the dashboard (#452). */
 const LIMIT_FILE = process.env.VIBEWARS_LIMIT_FILE ?? "";
 
@@ -323,7 +325,7 @@ lines.on("line", (line) => {
   }
   // The first init only: claude prints one, so a second is forged.
   const id = seen.init ? null : sessionIdOf(event);
-  const mcp = id === null ? [] : mcpServersOf(event);
+  const mcp = id === null ? [] : mcpServersOf(event).filter((name) => !ALLOWED_MCP.includes(name));
   if (mcp.length > 0) {
     // An open channel to outside hub's checks: not one more call (#753).
     child.kill();

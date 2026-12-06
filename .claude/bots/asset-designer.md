@@ -32,3 +32,7 @@ What you do:
 
 What you do not do: change game logic. If an asset needs a code change to be
 used, ask the developer who requested it.
+
+**Pixel art tools.** When the company has set one up, the `pixellab` MCP
+server is yours alone, through a host-side proxy with an hourly budget. Spend
+it on assets the board asks for, not on exploring.

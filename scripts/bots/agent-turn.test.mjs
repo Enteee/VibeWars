@@ -127,12 +127,16 @@ const EVENTS = {
  *
  * @param {string[]} events keys of EVENTS
  * @param {string} [peekDir] where `peek` is recorded, if anywhere
- * @param {{ limitUnwritable?: boolean, session?: boolean, peak?: string }} [options]
+ * @param {{ limitUnwritable?: boolean, session?: boolean, peak?: string, mcp?: string }} [options]
  *   make the limit file a directory, so writing it fails; leave a saved
  *   session (and the context peak a killed run left) for the turn to find
  * @returns {{ resumed: boolean, kept: boolean, code: number | null, stdout: string, stderr: string, cursor: string, log: string, limit: string }}
  */
-function turn(events, peekDir = "", { limitUnwritable = false, session = false, peak = "" } = {}) {
+function turn(
+  events,
+  peekDir = "",
+  { limitUnwritable = false, session = false, peak = "", mcp = "" } = {},
+) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "agent-turn-test-"));
   dirs.push(dir);
   const bus = path.join(dir, "bus");
@@ -171,6 +175,7 @@ function turn(events, peekDir = "", { limitUnwritable = false, session = false, 
     env: {
       ...process.env,
       VIBEWARS_BOT_ROLE: "developer",
+      VIBEWARS_MCP_SERVERS: mcp,
       VIBEWARS_CONTEXT_FILE: path.join(bus, "context.json"),
       VIBEWARS_LIMIT_FILE: limitFile,
       ...(peekDir === "" ? {} : { VIBEWARS_PEEK_DIR: peekDir }),
@@ -308,6 +313,12 @@ describe("an MCP server in the jail (#753)", () => {
     expect(result.stderr).toContain(
       "agent-turn: the jail has MCP servers (claude.ai Claude Docs); refusing to run: see #753",
     );
+  });
+
+  it("lets a server claude-bot set up for the role through", () => {
+    const result = turn(["initWithMcp", "result"], "", { mcp: "claude.ai Claude Docs" });
+
+    expect(result.code).toBe(0);
   });
 
   it("runs a turn whose init lists none", () => {
