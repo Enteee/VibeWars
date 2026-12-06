@@ -223,3 +223,27 @@ Cost: 10 generations a sheet of three (the panel price is flat to 256x256, so a
 re-roll in 3 (not measured: 2 sheets made here, 1 replaced). A wider panel (688x384 is
 25 generations) holds about 12, which is 2.1 generations an icon; at the hour's
 call limit that is about 85 sheets an hour. Time: 60 s a sheet.
+
+## A7, operator's wording retry (top-down wording, Pro Flash)
+
+Prompt: "Dervish, scythe-wielding holy warrior, viewed from directly above, 3D
+rendered, tiny feet, large hooded head and broad shoulders foreshortened, bright
+blue (#59c2ff) robe with tan sash, long curved scythe held in both hands", `view=high
+top-down`. Sheet: [4891-pixellab-dervish-a7.png](4891-pixellab-dervish-a7.png), top
+row Pro Flash, bottom row v3.
+
+- **A7a, `create_character_pro_flash`** 64x64, 8 directions, 6 generations, 90 s, id
+  `616d2911-d3ae-4069-a193-0a2ec7a0f52a`, raw in `A7flash/`. **Best so far for our
+  proportions**: big hooded head, tiny feet, robe in a bright blue that is near
+  `#59c2ff` (A2 was dark steel), tan sash, scythe reads. Still a 3/4 view (face and
+  front visible), not a view from above; the back views (N, NE, NW) do show hood top
+  and shoulders and are close to our top-down figure. Chibi style makes it quieter at
+  small size than A2.
+- **A7b, `create_character` v3** 80 px, 2 generations, 105 s, id
+  `d23cac63-7ae6-43f9-ab9f-9b79590af125`, raw in `A7v3/`. Prompt wording changed
+  nothing: same side-on realistic figure as A2/A3, robe dark again, scythe held low.
+  Wording does not steer the camera; view option and mode do.
+
+Verdict: if Pixellab characters are wanted, Pro Flash at 64x64 with a chibi big-head
+prompt is the route to continue with (animate via `animate_character`, recolour by
+script for the foe). True top-down still not reachable.
