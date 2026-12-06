@@ -29,7 +29,13 @@ workspace packages built (`pnpm -r --filter "./packages/**" run build`).
   clock pumped, and the video starts at the match canvas. The editor,
   team and matches scenes set their menus up in real time and are stepped
   from their first recorded frame, so their moves keep the shot's pace on
-  any host.
+  any host. A key pressed between two steps applies on the next host tick.
+  `window.__captureMatchTick()` says which sim tick the hosted match is
+  on, and whether it is `waiting`, in its `countdown` or the `match`
+  (`null` outside one). With `VITE_VIBEWARS_LOBBY_SEED` set, the match is
+  seeded from it, and under `?capture=step` its countdown does not wait
+  for a first drawn frame, so the same lobby gives the same match on every
+  run (#4866).
 - **Events.** `?capture` makes the match view list its combat events on
   `window.__capture` (`apps/web/src/capture-events.ts`); the cut slows and
   centres on the interrupt, the rez and the ward from it. The flag does

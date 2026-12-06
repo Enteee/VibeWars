@@ -17,6 +17,7 @@ import {
   lobbyClosedNotice,
   matchEndedNotice,
   lobbyRandom,
+  matchSeed,
   lobbyRefusalNotice,
   loopbackHint,
   matchFailureNotice,
@@ -319,6 +320,17 @@ describe("a Team Lobby's RNG (#2213)", () => {
     for (const seed of ["", "1.5", "-3", "eleven"]) {
       expect(() => lobbyRandom(seed)).toThrow(/decimal integer/);
     }
+  });
+});
+
+describe("a hosted match's seed (#4866)", () => {
+  it("is the host's id and the match's without a lobby seed", () => {
+    expect(matchSeed(undefined, "host-uuid", "m1")).toBe("host-uuid:m1");
+  });
+
+  it("is the lobby seed and the match's with one, so two runs seed the same sim", () => {
+    expect(matchSeed("16", "host-uuid", "m1")).toBe("16:m1");
+    expect(matchSeed("16", "another-uuid", "m1")).toBe(matchSeed("16", "host-uuid", "m1"));
   });
 });
 
