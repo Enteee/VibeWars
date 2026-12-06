@@ -96,14 +96,12 @@ export function breakableBarAnchor(
   return { x: centre.x, y: top - base - rise };
 }
 
-/** How high a wall on `layer` stands drawn: from its layer's lift, a wall's height up, or flat. */
+/** How high a wall on `layer` stands drawn: from its layer's lift, a wall's height up. */
 function drawnRise(
   layer: number,
-  { ground, layerCount }: Pick<MapStructure, "ground" | "layerCount">,
+  { ground }: Pick<MapStructure, "ground">,
 ): { readonly base: number; readonly rise: number } {
-  return layerCount === 1
-    ? { base: 0, rise: 0 }
-    : { base: elevationOf(layer, ground), rise: WALL_HEIGHT };
+  return { base: elevationOf(layer, ground), rise: WALL_HEIGHT };
 }
 
 /**

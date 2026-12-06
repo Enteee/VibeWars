@@ -36,18 +36,14 @@ export interface WallDecorFace {
  * The face `prop` hangs on: the camera-facing edge of a wall of its layer
  * nearest its `at`, within `WALL_DECOR_SNAP`. A wall holding up a deck
  * shows a column, as tall as the foot of the deck's side, and the piece
- * hangs under that side. `undefined` on a map of one layer, whose walls
- * are drawn flat and show no face, or with no such edge.
+ * hangs under that side. `undefined` with no such edge.
  */
 export function wallDecorFace(
   prop: MapDecor,
   walls: readonly RenderableWall[],
-  structure: Pick<MapStructure, "decks" | "ground" | "layerCount">,
+  structure: Pick<MapStructure, "decks" | "ground">,
 ): WallDecorFace | undefined {
   const { ground } = structure;
-  if (structure.layerCount === 1) {
-    return undefined;
-  }
   let best: { wall: RenderableWall; a: Vec2; b: Vec2; apart: number } | undefined;
   for (const wall of walls) {
     if (wall.layer !== prop.layer) {

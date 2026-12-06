@@ -384,13 +384,9 @@ export function renderOrder(item: RenderItem): number {
 /** How many character bands a scene keeps: one per layer a map can have. */
 export const CHARACTER_BANDS = 4;
 
-/**
- * The character band a body on `layer` draws in. On a map of one layer
- * nobody is under anything, so everyone stands in front of the walls, as
- * the arena has always drawn them.
- */
-export function characterBand(layer: number, layerCount: number): number {
-  return layerCount === 1 ? 1 : layer;
+/** The character band a body on `layer` draws in, on a map of one layer or many (#4824). */
+export function characterBand(layer: number): number {
+  return layer;
 }
 
 /** How long a body takes to settle at a new layer's height, in seconds. */

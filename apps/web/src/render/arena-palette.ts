@@ -121,21 +121,6 @@ function gradePalette(palette: ArenaPalette): ArenaPalette {
   return { ...gradeAll(palette), wallStroke: WALL_STROKE };
 }
 
-const FLAT: ArenaPalette = gradePalette({
-  floor: undefined,
-  wallTop: 0x202836,
-  wallFace: 0x202836,
-  wallLit: 0x3b4759,
-  wallStroke: WALL_STROKE,
-  support: 0x202836,
-  deckTop: 0x2c3648,
-  plank: 0x2c3648,
-  slab: 0x151b26,
-  rampTop: 0x262f3f,
-  rampPanel: 0x262f3f,
-  rampChevron: 0x4a5a72,
-});
-
 /** Direction D: docs/art/art-direction.md, "2.5D: Graphic layers". */
 const GRAPHIC_LAYERS: ArenaPalette = {
   floor: 0x26303f,
@@ -152,9 +137,9 @@ const GRAPHIC_LAYERS: ArenaPalette = {
   rampChevron: 0x4b5a70,
 };
 
-/** The colours of a map: a map of one layer is drawn flat whatever its biome. */
-export function arenaPalette(map: MapLook & { readonly layerCount: number }): ArenaPalette {
-  return map.layerCount > 1 ? materialsOf(map).palette : FLAT;
+/** The colours of a map, of one layer or many (#4824): its biome's materials. */
+export function arenaPalette(map: MapLook): ArenaPalette {
+  return materialsOf(map).palette;
 }
 
 export const DECK_SHADOW = { colour: 0x080b10, alpha: 0.55, offset: 32 };
@@ -1290,31 +1275,14 @@ function gradeBreakable(look: BreakableLook): BreakableLook {
   return { courses, glow, ...gradeAll(colours) };
 }
 
-/**
- * The material a map's breakable walls are (#3370), under its Ascent act's
- * rock (#3618): a map of one layer's are stone whatever its biome.
- */
-const FLAT_BREAKABLE = gradeBreakable(BREAKABLE_WALL_LOOK);
-
-export function breakableLook(map: MapLook & { readonly layerCount: number }): BreakableLook {
-  return map.layerCount > 1 ? materialsOf(map).breakable : FLAT_BREAKABLE;
+/** The material a map's breakable walls are (#3370), under its Ascent act's rock (#3618). */
+export function breakableLook(map: MapLook): BreakableLook {
+  return materialsOf(map).breakable;
 }
 
-/** Paving on a map of one layer (#3210): laid in the flat palette's tones, on the scene's background. */
-const FLAT_PAVING = pavingColours({
-  ground: ARENA_BACKGROUND,
-  rock: FLAT.wallTop,
-  stone: FLAT.deckTop,
-  wood: HALL_TONES.wood,
-  earth: shade(HALL_TONES.earth, 0.5),
-  plant: HALL_TONES.plant,
-});
-
-/** The colours a map's paving is drawn in: a map of one layer's are flat whatever its biome. */
-export function pavingPalette(
-  map: MapLook & { readonly layerCount: number },
-): Record<StonePavingLook, PavingLookColours> {
-  return map.layerCount > 1 ? materialsOf(map).paving : FLAT_PAVING;
+/** The colours a map's paving is drawn in, in its biome's materials. */
+export function pavingPalette(map: MapLook): Record<StonePavingLook, PavingLookColours> {
+  return materialsOf(map).paving;
 }
 
 /**

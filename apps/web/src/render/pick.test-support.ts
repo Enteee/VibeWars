@@ -15,7 +15,7 @@ export function atRest(arena: Omit<ArenaSnapshot, "drawn">): ArenaSnapshot {
   const band = (layer: number): number =>
     renderOrder({
       kind: "character",
-      band: characterBand(layer, structure.layerCount),
+      band: characterBand(layer),
       part: "body",
     });
   const drawn: DrawnClickable[] = [];

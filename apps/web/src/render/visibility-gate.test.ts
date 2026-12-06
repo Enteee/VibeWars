@@ -198,7 +198,7 @@ function standingBodies(map: MapData, structure: MapStructure): GateBody[] {
           layer: drawn.layer,
           depth: renderOrder({
             kind: "character",
-            band: characterBand(drawn.layer, structure.layerCount),
+            band: characterBand(drawn.layer),
             part: "body",
           }),
         });
@@ -242,7 +242,7 @@ function bodyOn(layer: number): GateBody {
     y: 150,
     r: RADIUS,
     layer,
-    depth: renderOrder({ kind: "character", band: characterBand(layer, 2), part: "body" }),
+    depth: renderOrder({ kind: "character", band: characterBand(layer), part: "body" }),
   };
 }
 

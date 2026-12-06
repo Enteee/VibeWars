@@ -2435,6 +2435,47 @@ function pastEdge(wall: Segment, edge: Segment, outward: Vec2): Segment[] {
   return [a >= 0 ? { a: wall.a, b: cut } : { a: cut, b: wall.b }];
 }
 
+describe("Mosslit Cairns playthrough (#4688)", () => {
+  const cairns = loadMap("mosslit-cairns");
+  /** `point` reflected west to east, the map's mirror line. */
+  const mirrored = (point: Vec2): Vec2 => ({ x: cairns.width - point.x, y: point.y });
+
+  it("gives each team the same spring and mire: roughening had made the east spring 1.6 times the west one, the west mire 1.5 times the east one", () => {
+    const outline = (id: string): readonly Vec2[] => {
+      const found = (cairns.zones ?? []).find((zone) => zone.id === id);
+      if (found === undefined) throw new Error(`no ${id}`);
+      return shapeVertices(found.area);
+    };
+    for (const [west, east] of [
+      ["west-spring", "east-spring"],
+      ["west-mire", "east-mire"],
+    ] as const) {
+      const reflected = outline(west).map(mirrored);
+      const twin = outline(east);
+      expect(reflected, west).toHaveLength(twin.length);
+      for (const point of reflected) {
+        expect(
+          twin.some((other) => near(point, other)),
+          `${west} ${String(point.x)},${String(point.y)}`,
+        ).toBe(true);
+      }
+    }
+  });
+
+  it("dresses each moss bank with floor props of its own: they were bare slabs, one prop each", () => {
+    for (const id of ["west-moss-bank", "east-moss-bank"]) {
+      const bank = cairns.decks.find((deck) => deck.id === id);
+      if (bank === undefined) throw new Error(`no ${id}`);
+      const own = cairns.decor.filter(
+        ({ at, layer }) => layer === bank.layer && pointInShape(at, bank.footprint),
+      );
+      expect(own.length, id).toBeGreaterThanOrEqual(4);
+    }
+  });
+
+  itWalks(cairns);
+});
+
 describe("Training Wilds playthrough (#4696)", () => {
   const wilds = mapsIn("training").find((map) => map.id === "training-wilds");
   if (wilds === undefined) throw new Error("no training-wilds");
@@ -2457,6 +2498,52 @@ describe("Training Wilds playthrough (#4696)", () => {
         expect(shapesOverlap(wall, lip), `${deck.id} ${JSON.stringify(wall)}`).toBe(false);
       }
     }
+  });
+});
+
+describe("Cinder Sanctum playthrough (#4682)", () => {
+  const sanctum = loadMap("cinder-sanctum");
+
+  itWalks(sanctum);
+
+  // A brazier stood with its legs across the cave wall, and cinders lay half
+  // out on the rock; each now stands wholly on the cave floor.
+  it("stands every floor prop and light clear of the cave wall", () => {
+    if (sanctum.bounds.kind !== "outline") throw new Error("cinder-sanctum has no outline");
+    const ground = { kind: "polygon", points: sanctum.bounds.outline } as const;
+    const rim = wallToSegments(ground);
+    const fromRim = (at: Vec2): number =>
+      Math.min(...rim.map((edge) => distancePointToSegment(at, edge)));
+    const floor = sanctum.decor.filter(
+      (prop) => prop.layer === sanctum.groundLayer && !WALL_DECOR_KINDS.includes(prop.kind),
+    );
+    expect(floor.length).toBeGreaterThan(0);
+    for (const prop of floor) {
+      expect(pointInShape(prop.at, ground), prop.id).toBe(true);
+      expect(fromRim(prop.at), prop.id).toBeGreaterThanOrEqual(40);
+    }
+    for (const light of sanctum.lighting?.lights ?? []) {
+      expect(fromRim(light.position), light.id).toBeGreaterThanOrEqual(30);
+    }
+  });
+
+  // The camps were twinned about the canvas centre, 12 px off the centre the
+  // spawns turn about, so the east camp sat short of its spawns.
+  it("lays the east camp as the west camp turned about the spawns' centre", () => {
+    const xs = sanctum.spawnPoints.map(({ position }) => position.x);
+    const ys = sanctum.spawnPoints.map(({ position }) => position.y);
+    const centre = {
+      x: (Math.min(...xs) + Math.max(...xs)) / 2,
+      y: (Math.min(...ys) + Math.max(...ys)) / 2,
+    };
+    const camp = (id: string): Vec2[] => {
+      const area = sanctum.paving?.find((paving) => paving.id === id)?.area;
+      if (area?.kind !== "polygon") throw new Error(`${id} is not a polygon`);
+      return area.points;
+    };
+    expect(camp("east-camp")).toEqual(
+      camp("west-camp").map(({ x, y }) => ({ x: 2 * centre.x - x, y: 2 * centre.y - y })),
+    );
   });
 });
 
