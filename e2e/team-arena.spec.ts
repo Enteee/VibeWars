@@ -466,16 +466,24 @@ test("#4480: a warmup both its humans left from ☰ is dropped, and Start warmup
   try {
     await warmUp(ann, bea);
     for (const page of [bea, ann]) {
-      // Bea leaving can remount Ann's match view between "leave match" and
-      // "yes", which shuts the question: ask again until it is answered.
+      // Each in front in turn: Bea, behind Ann, gets no frames, and a
+      // click on her "yes" never lands (as `press`).
+      await page.bringToFront();
+      const ring = page.locator(".hud-menu-toggle .topbar-queue-ring");
+      // The question can shut under a slow click: ask again from wherever
+      // the row is, until the warmup is left.
       await expect(async () => {
+        if ((await ring.count()) === 0) {
+          return;
+        }
         const leave = await hudMenuRow(page, "leave");
-        await leave.getByRole("button", { name: "leave match" }).click({ timeout: 5_000 });
-        await leave.getByRole("button", { name: "yes" }).click({ timeout: 5_000 });
-        await expect(page.locator(".hud-menu-toggle .topbar-queue-ring")).toHaveCount(0, {
-          timeout: 10_000,
-        });
-      }).toPass({ timeout: 40_000 });
+        const yes = leave.getByRole("button", { name: "yes" });
+        if (!(await yes.isVisible())) {
+          await leave.getByRole("button", { name: "leave match" }).click({ timeout: 5_000 });
+        }
+        await yes.click({ timeout: 5_000 });
+        await expect(ring).toHaveCount(0, { timeout: 10_000 });
+      }).toPass({ timeout: 45_000 });
     }
     // Only bots were left in it: the lobby is the party's again, not a
     // match still running, and no warmup comes back on its own.
