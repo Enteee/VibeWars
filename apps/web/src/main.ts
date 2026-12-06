@@ -3308,12 +3308,21 @@ async function main(): Promise<void> {
       }
     });
     let joinedInMatch = false;
+    let joinedPhase = joined.getSnapshot().phase;
     // A lobby this tab has left says nothing more to it; a party lobby
     // out of sight while its match is up still queues (#1766).
     joined.onChange(() => {
       const { phase } = joined.getSnapshot();
-      // Queued or playing: the next arrival in `waiting` opens the vote again (#4812).
-      if ((phase === "queued" || phase === "in-match") && foundOnArrival?.lobby === joined) {
+      // Into the queue or a match: the next arrival in `waiting` opens the
+      // vote again (#4812). Only on the way in: a change while still
+      // queued must not re-arm it under a winners' requeue (#3815).
+      const arrived = phase !== joinedPhase;
+      joinedPhase = phase;
+      if (
+        arrived &&
+        (phase === "queued" || phase === "in-match") &&
+        foundOnArrival?.lobby === joined
+      ) {
         foundOnArrival = undefined;
       }
       const inMatch = phase === "in-match";

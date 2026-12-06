@@ -603,6 +603,13 @@ describe("lobbyPanel: the map (#1994)", () => {
     }
   });
 
+  it("shows a team mode's refused find-match: no button retries it, so the notice must (#4812)", () => {
+    const shown = { ...snapshot("waiting"), mode: "team-arena" } as const;
+    const { body } = lobbyPanel(shown, callbacks, "No matchmaking here.", maps, true);
+    const notices = (body as unknown as FakeElement).all("screen-problem");
+    expect(notices.map((notice) => notice.textContent)).toEqual(["No matchmaking here."]);
+  });
+
   it("lists only the maps made for a Hosted Game's team size (#2104)", () => {
     const [select] = selects(mapPart("hosted-game"));
     expect(select?.children.map((option) => option.value)).toEqual([
