@@ -863,20 +863,22 @@ describe("a bridge over a tunnel, two layers apart (#4834)", () => {
     skillBar: [null, null, null, null, null, null, null, null],
   };
 
-  it("leaves a bot on the bridge with no target while its only foe hides in the tunnel", () => {
-    const sim = stacked([
+  /** A bot on the bridge, the nearer foe in the tunnel, the other on the ground in sight. */
+  const overTunnel = (): MatchSimulation =>
+    stacked([
       fighter("a", 0, RANGER, bridge.at, { layer: 2, ...BOT, ...longbow() }),
       spec("foe", 1, tunnel.at, tunnel.layer),
+      spec("seen", 1, vec2(1300, 250), 1),
     ]);
+
+  it("passes over the nearer foe in the tunnel for the one in sight", () => {
+    const sim = overTunnel();
     run(sim, 1);
-    expect(get(sim, "a").targetId).toBeUndefined();
+    expect(get(sim, "a").targetId).toBe("seen");
   });
 
-  it("still takes that foe when the team calls it", () => {
-    const sim = stacked([
-      fighter("a", 0, RANGER, bridge.at, { layer: 2, ...BOT, ...longbow() }),
-      spec("foe", 1, tunnel.at, tunnel.layer),
-    ]);
+  it("still takes the foe in the tunnel when the team calls it", () => {
+    const sim = overTunnel();
     sim.setCalledTarget(0, "foe");
     run(sim, 1);
     expect(get(sim, "a").targetId).toBe("foe");
