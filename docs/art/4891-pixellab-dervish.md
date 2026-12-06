@@ -49,6 +49,11 @@ stacker. Recolour (team colour) works.
      everywhere; soft anti-aliased shading; no dark-to-light feet-to-top ramp; the
      scythe blade reaches past the 44 px frame (clipped in a bake unless the frame
      widens); no profession glyph disc fits, since there is no head disc.
+   - **A3, high top-down** (operator request; same as A2 but `view=high top-down`, no
+     outline hint). 2 generations, 103 s. id `c0a4eac9-0f92-4370-b791-ab1194313831`,
+     south-west preview in `A3/` (2x). Result: **does not fix the perspective.** Still a
+     3/4 figure seen nearly side-on, head and feet far apart, no visible shoulders/top of
+     head; the view option shifts it only slightly. Hood, scythe and sash read as in A2.
 4. **Route B.** One try, `create_image_pixflux` 48x48, no_background, view high
    top-down, "top-down horizontal cross-section slice of a hooded robed warrior at chest
    height... single layer of a voxel stack" (1 generation, 12 s,
