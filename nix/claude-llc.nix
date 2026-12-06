@@ -218,13 +218,20 @@ let
           ${node} ${llcScripts}/start-employee.mjs "$1"
         }
 
-        # The loops first, so stopping a daemon does not restart it.
+        # The loops first, so stopping a daemon does not restart it. The
+        # per-employee proxies (support's, ADR-0025; MCP's, ADR-0066) are
+        # started with setsid so they outlive a turn, which means they also
+        # outlive a stop unless stopped here: a company brought back up on a
+        # new build would keep the old build's proxy, since claude-bot leaves
+        # a proxy that already answers alone (#4865).
         stop_daemons() {
           pkill -f run-forever.mjs 2>/dev/null || true
           pkill -f hubd.mjs 2>/dev/null || true
           pkill -f supervisor.mjs 2>/dev/null || true
           pkill -f runner-supervisor.mjs 2>/dev/null || true
           pkill -f runner-panes.mjs 2>/dev/null || true
+          pkill -f support-proxy.mjs 2>/dev/null || true
+          pkill -f mcp-proxy.mjs 2>/dev/null || true
         }
 
         # The build the running company was started from, against the

@@ -17,7 +17,9 @@ an injected agent can paste what it can read into a public reply.
 - **A proxy on the host, like support's (ADR-0025).** `mcp-proxy.mjs` runs
   once per employee on a unix socket in a 0700 directory, and only that
   employee's jail has the directory bound in. **The socket is the
-  identity**: nothing a request says selects the employee or the role.
+  identity**: nothing a request says selects the employee or the role. It
+  outlives a turn, not a build: `claude-llc stop` stops it, and claude-bot
+  replaces one started from another build before it starts its own.
 - **It forwards to one URL per server and nowhere else.** The path is
   `/<server>`; an unknown server or a role not on the server's list is 403,
   a server without a key is 503. It drops any `Authorization` or `Cookie`
