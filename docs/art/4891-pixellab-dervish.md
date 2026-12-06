@@ -146,3 +146,18 @@ differently, and the 6-frame cycle is subtle (small leg swing, near-still upper 
 so at 56 px tall it reads as a glide. The view is still side-on, per the A2 findings.
 Template walk did not follow our prompt (no "bowed" head). Fix per heading with `v3` +
 `direction_prompts` if the scythe pose must hold.
+
+## On a real map
+
+[4891-pixellab-dervish-map-walk.webp](4891-pixellab-dervish-map-walk.webp) (still:
+[4891-pixellab-dervish-map-walk.png](4891-pixellab-dervish-map-walk.png)): the A2 walk
+on **Arena Crossroads' plaza**, 1:1 on the real renderer's picture of the map
+(`map-shot.mjs`, full lighting), a soft shadow under the feet, looping an eight-leg
+circuit through every heading (S, SE, E, NE, N, NW, W, SW; 12 fps, 12 s, shown 2x).
+`scripts/assets/4891-pixellab-dervish-map-walk.mjs` makes it.
+
+What it is not: the sprite is pasted over a still of the map, not drawn by the
+game, so it takes no light, goes behind no wall and has no stack depth. The real test
+is the atlas override described above. It does show the figure at game scale on our
+floor: the saturated blue reads clearly on the dark stone, and the scythe tip swings
+well outside the figure.
