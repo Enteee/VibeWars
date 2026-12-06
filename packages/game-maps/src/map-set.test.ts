@@ -2459,3 +2459,9 @@ describe("Training Wilds playthrough (#4696)", () => {
     }
   });
 });
+
+describe("Frozen Crossing playthrough (#4685)", () => {
+  const crossing = loadMap("frozen-crossing");
+
+  itWalks(crossing);
+});

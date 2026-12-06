@@ -2350,6 +2350,30 @@ describe("wall decor (#4297)", () => {
     expect(check([hung({ at: { x: 1000, y: 1000 } })])).toThrow(/camera-facing wall edge/);
   });
 
+  it("refuses a wall piece on a side turned more than 75 degrees from the camera (#4685)", () => {
+    // Its west side runs from (520, 700) to (500, 500): outward, it points
+    // a tenth down the screen, a sliver to the camera.
+    const steep = {
+      walls: [
+        ...room.walls,
+        {
+          kind: "polygon",
+          layer: 0,
+          points: [
+            { x: 500, y: 500 },
+            { x: 600, y: 500 },
+            { x: 600, y: 700 },
+            { x: 520, y: 700 },
+          ],
+        },
+      ],
+    };
+    expect(check([hung({ at: { x: 560, y: 700 } })], steep)).not.toThrow();
+    expect(check([hung({ at: { x: 510, y: 600 } })], steep)).toThrow(
+      /decor banner is not within 2 of a camera-facing wall edge/,
+    );
+  });
+
   it("refuses a wall piece on a wall's side along the map's frame (#4675)", () => {
     const framed = {
       walls: [...room.walls, { kind: "rect", layer: 0, x: 100, y: 1800, width: 200, height: 200 }],

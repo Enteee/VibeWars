@@ -3233,8 +3233,8 @@
       "id": "torch-bracket-unlit-1",
       "kind": "torch-bracket-unlit",
       "at": {
-        "x": 2223,
-        "y": 1209
+        "x": 2094,
+        "y": 1228
       },
       "layer": 1,
       "rotation": 0,
@@ -3353,8 +3353,8 @@
       "id": "banner-torn-2",
       "kind": "banner-torn",
       "at": {
-        "x": 2230,
-        "y": 1338
+        "x": 2034,
+        "y": 1222
       },
       "layer": 1,
       "rotation": 0,

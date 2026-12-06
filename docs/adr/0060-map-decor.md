@@ -28,7 +28,7 @@ The populate survey found large stretches of empty floor on most maps: walls, fl
 
 The gothic set of the decor study (#4252, `docs/art/map-decor-study.md`) adds 14 ground and 12 wall kinds, drawn as stacked slices from a dark base to a lit top.
 
-- **Wall pieces are kinds, not a new field.** `WALL_DECOR_KINDS` lists them; the entry shape is unchanged. A wall piece's `at` sits within `WALL_DECOR_SNAP` = 2 u of a camera-facing edge (outward normal with y > 0) of a wall on its layer, and its `rotation` is 0: it mirrors through `variant`, it never turns. The "inside a wall", spawn-clearance, stair-clearance and deck-lip checks do not apply to it.
+- **Wall pieces are kinds, not a new field.** `WALL_DECOR_KINDS` lists them; the entry shape is unchanged. A wall piece's `at` sits within `WALL_DECOR_SNAP` = 2 u of a camera-facing edge (outward unit normal with y ≥ `CAMERA_FACING_MIN` = 0.25, turned at most about 75° from the camera, #4685) of a wall on its layer, and its `rotation` is 0: it mirrors through `variant`, it never turns. The "inside a wall", spawn-clearance, stair-clearance and deck-lip checks do not apply to it.
 - **Lit kinds share one rule.** `LIT_DECOR` maps a lit kind to the light-id prefix it needs within 40 u: `brazier-` for the brazier, `torch-` for the lit torch bracket and the candle niche.
 - **The stacked look still bakes into the decor bake.** None of the new kinds animates or is tall, so they draw with the still decor, with no new atlas. A wall piece draws in its wall's depth band right after the face, clipped to it, and fades with its wall under a tunnel's cover. On a wall holding up a deck (a wall-walk), the face is the column under the deck's side: the piece hangs under that side, right after the column and under the deck.
 
