@@ -37,6 +37,7 @@ Ces touches sont fixes :
 - **Esc** annule ce que tu fais : une incantation, une attaque, une marche.
   Pressée à nouveau, elle retire ta cible. Elle ferme aussi l'Aide et les
   Options.
+- Quand ta cible meurt, elle est effacée : choisis toi-même la suivante, avec **Tab** ou **C**. Un allié tombé peut toujours être ciblé, pour le ressusciter.
 - **Enter** ouvre le chat, ou clique sur l'icône de chat en bas à gauche ;
   Enter envoie, et Esc le ferme. Commence une ligne par `!` pour parler à
   tout le monde, ou par `#` pour ton équipe seulement. Fermé, le chat

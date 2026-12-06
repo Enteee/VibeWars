@@ -38,6 +38,7 @@ Ezek a billentyűk rögzítettek:
 - Az **Esc** megszakítja, amit éppen csinálsz: varázslást, támadást,
   sétát. Még egyszer megnyomva törli a célpontodat. A Súgót és az
   Opciókat is bezárja.
+- Ha a célpontod meghal, a kijelölés törlődik: a következőt magad válaszd ki, **Tab**-bal vagy **C**-vel. Egy elesett szövetségest továbbra is kijelölhetsz, hogy feltámaszd.
 - Az **Enter** megnyitja a csevegést, vagy kattints a bal alsó sarokban
   lévő csevegés ikonra; az Enter elküldi, az Esc bezárja. Kezdd a sort
   `!` jellel, ha mindenkihez szólsz, vagy `#` jellel, ha csak a

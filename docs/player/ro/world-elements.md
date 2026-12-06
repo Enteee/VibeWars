@@ -135,6 +135,8 @@ pe un ecran tactil, ca să vezi pe unde trec. Luminile de la cele două
 capete ale unui tunel se potrivesc: cobori lângă o lumină caldă și ieși
 lângă o lumină caldă.
 
+Un jucător dintr-un tunel sau de sub un pod nu poate fi lovit sau țintit de sus și nici nu poate lovi pe cineva de acolo; la gura tunelului, amândoi pot.
+
 ## Poduri mobile, poduri de frânghie și pasaje ascunse
 
 Unele treceri se schimbă în timpul unui meci, pentru toată lumea deodată.

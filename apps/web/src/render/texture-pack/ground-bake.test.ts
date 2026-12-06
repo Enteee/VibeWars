@@ -2,7 +2,7 @@ import { ASCENT_ACTS, BIOMES, type AscentAct, type Biome } from "@vibewars/game-
 import { describe, expect, it } from "vitest";
 
 import { grade } from "../arena-palette.js";
-import type { TilePixels } from "./bake-tile.js";
+import { bakeTile, type TilePixels } from "./bake-tile.js";
 import { bakeGround } from "./ground-bake.js";
 import { mapVariant } from "./map-variant.js";
 import { material, rgb, stoneDeckBody } from "./materials.js";
@@ -112,5 +112,33 @@ describe("a packed-earth deck top (#4809)", () => {
     expect(Math.abs(meanLuminance(ground.decks.earth.pixels) - flat.mean)).toBeLessThanOrEqual(
       0.02,
     );
+  });
+});
+
+describe("a wilds or desert map's bare floor (#4806)", () => {
+  // Where the cover thins, the floor shows: wilds earth at no less than 60 %
+  // of its covers' luminance, desert hardpan a step darker than its sand
+  // (40 %), so a gap reads as earth or hardpan, not a hole.
+  const share = { wilds: 0.6, desert: 0.4 } as const;
+  it.each(["wilds", "desert"] as const)("is a step below its covers' luminance: %s", (biome) => {
+    const ground = bakeGround({
+      mapId: `${biome}-test`,
+      biome,
+      ascentAct: null,
+      width: 256,
+      height: 256,
+      zones: [],
+    });
+    const cover = (meanLuminance(ground.coverA.pixels) + meanLuminance(ground.coverB.pixels)) / 2;
+    expect(meanLuminance(ground.floor.pixels)).toBeGreaterThanOrEqual(share[biome] * cover);
+  });
+
+  // A wall's top is never darker than the ground it stands on (visual-style
+  // §6), however far the bare floor was lifted.
+  it.each(["wilds", "desert"] as const)("is no brighter than a wall's top: %s", (biome) => {
+    const variant = mapVariant(`${biome}-test`);
+    const floor = bakeTile(material(biome, "floor", variant, null));
+    const top = bakeTile(material(biome, "top", variant, null));
+    expect(meanLuminance(top)).toBeGreaterThanOrEqual(meanLuminance(floor));
   });
 });

@@ -111,13 +111,14 @@ describe("Restore Life in a match (#812)", () => {
     expect(ally.position).toEqual(fell);
   });
 
-  it("refuses a living ally, and a dead foe", () => {
+  it("refuses a living ally, and a dead foe can't be selected for it (#4833)", () => {
     const sim = match();
     sim.setTarget("m", "w");
     expect(sim.requestSkill("m", 0)?.check).toEqual({ ok: false, reason: "invalid-target-alive" });
     kill(sim, "foe");
-    sim.setTarget("m", "foe");
-    expect(sim.requestSkill("m", 0)?.check).toEqual({ ok: false, reason: "invalid-target-enemy" });
+    sim.setTarget("m", undefined);
+    expect(sim.setTarget("m", "foe")).toBe(false);
+    expect(sim.requestSkill("m", 0)?.check).toEqual({ ok: false, reason: "no-target" });
   });
 
   it("two on one corpse in the same tick: the first brings them back, the second does nothing", () => {

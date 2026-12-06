@@ -35,6 +35,7 @@ Các phím sau là cố định:
 - **Esc** hủy việc bạn đang làm: một lần thi triển, một đòn tấn công, một
   lần đi bộ. Nhấn lần nữa, nó bỏ mục tiêu của bạn. Nó cũng đóng Hỗ trợ và
   Tùy chọn.
+- Khi mục tiêu của bạn chết, lựa chọn bị xóa: tự chọn mục tiêu tiếp theo, bằng **Tab** hoặc **C**. Đồng minh đã ngã vẫn có thể được chọn làm mục tiêu, để hồi sinh.
 - **Enter** mở khung chat, hoặc nhấn biểu tượng chat ở góc dưới bên trái;
   Enter gửi, và Esc đóng nó. Bắt đầu một dòng bằng `!` để nói với mọi người,
   hoặc `#` để chỉ nói với đội bạn. Khi đóng, khung chat chỉ hiện các dòng mới

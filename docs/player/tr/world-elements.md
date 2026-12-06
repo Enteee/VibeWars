@@ -139,6 +139,8 @@ Bazı geçitler yerin altından geçer. Nereden geçtiklerini görmek için
 Bir tünelin iki ucundaki ışıklar eşleşir: sıcak bir ışığın yanından
 inersen sıcak bir ışığın yanından çıkarsın.
 
+Tünelde ya da köprünün altında olan bir oyuncu yukarıdan vurulamaz ya da hedef alınamaz, o da yukarıdaki kimseyi vuramaz; tünelin ağzında ikisi de mümkündür.
+
 ## Kaldırmalı köprüler, halat köprüler ve gizli geçitler
 
 Karşıya geçmenin bazı yolları maç sırasında, herkes için aynı anda

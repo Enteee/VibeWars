@@ -135,6 +135,8 @@ przytrzymaj palec na ekranie dotykowym, aby zobaczyć, którędy biegną.
 Światła na obu końcach tunelu do siebie pasują: zejdź przy ciepłym
 świetle, a wyjdziesz przy ciepłym świetle.
 
+Gracza w tunelu lub pod mostem nie można trafić ani namierzyć z góry, a on też nie może trafić nikogo na górze; u wylotu tunelu obaj mogą.
+
 ## Mosty zwodzone, mosty linowe i ukryte przejścia
 
 Niektóre przeprawy zmieniają się w trakcie meczu, dla wszystkich naraz.

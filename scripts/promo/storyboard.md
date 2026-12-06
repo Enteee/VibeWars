@@ -45,7 +45,8 @@ level plays, and that one on the heartbeat's bar. A take that drifts by
 more than 20 ms within itself has the set shot again. The cut starts a bar
 into the song, after its switch's fade-in, and takes each part from its
 level's take at the same song time, crossfading into it over the beat
-before the downbeat (equal power), so the song never jumps and the new
+before the downbeat (equal power; the switch into "Build your character"
+fades in over two bars, `FADE_BARS`), so the song never jumps and the new
 level is full on the bar (`musicParts`). The whole bed is normalised once,
 two-pass linear, so level 0 stays quieter than 3, and fades out over the
 end card's last 2 s.

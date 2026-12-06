@@ -27,8 +27,8 @@ The game cannot show a bridge, a platform or anyone standing on one, and the ope
 | Melee                        | Same layer only (a body on a transition counts as on both).                                                           |
 | Area effect                  | Only the layer it belongs to, see below (a body on a transition counts as on both).                                   |
 | Ranged or spell, same layer  | That layer's walls, as today.                                                                                         |
-| Ranged or spell, upper→lower | Upper-layer walls. A target under a deck's footprint can't be hit from that deck.                                     |
-| Ranged or spell, lower→upper | Lower-layer walls. A target on a deck can't be hit by a shooter under that deck's footprint.                          |
+| Ranged or spell, upper→lower | Upper-layer walls. A target under the footprint of any deck between the two layers can't be hit (#4834).              |
+| Ranged or spell, lower→upper | Lower-layer walls. A shooter under the footprint of any deck between the two layers can't hit up (#4834).             |
 | Bow or spear, upper→lower    | +15% range and +10% non-critical damage.                                                                              |
 | Bow or spear, lower→upper    | −15% range and −10% non-critical damage.                                                                              |
 | Objective presence           | On the objective's layer only (a body on a transition counts as on both). A dropped bundle takes its dropper's layer. |
@@ -39,7 +39,7 @@ Everything else is a plain 2D line-of-sight check. Heights are never computed: n
 
 ### Who owns what on a boundary
 
-**A shot in flight belongs to the moment it was released.** `skills/projectile.ts` fixes a shot's path at release, and the layers join that decision: which walls apply, and whether the deck rule forbids the shot, are read once from the shooter's and the target's layers at release and never again. A target that changes layer in flight is treated as today's target that moved: the shot hits if they are still within reach of its aim point in 2D, whichever layer they are on now. A shot needs no layer of its own: what it hits is its target, and an area it carries asks the target for a layer when it lands.
+**A shot in flight belongs to the moment it was released.** `skills/projectile.ts` fixes a shot's path at release, and the layers join that decision: which walls apply, and whether the deck rule forbids the shot, are read once from the shooter's and the target's layers at release. A target that changes layer in flight is treated as today's target that moved: the shot hits if they are still within reach of its aim point in 2D, whichever layer they are on now. One exception (#4834, GW1's lost line of sight): a shot whose target now stands where the deck rule hides it from the release point, read with the target's current layer, lands as obstructed, as on a wall. A cast that is not a shot completes, as sight is read when it starts. A shot needs no layer of its own: what it hits is its target, and an area it carries asks the target for a layer when it lands.
 
 **An area effect belongs to the layer of what it is centred on.** One centred on a target, like Fireball, or a ground effect anchored at one, takes that target's layer when it resolves: on landing for a shot, so a blast follows a target who climbed in flight, and at placement for a ground effect. One centred on the caster, or placed where the caster stands, takes the caster's layer at placement, also on a transition or a deck's edge. Spells cross layers, so a ground caster's Fireball at a foe on a deck bursts on the deck, and spares whoever is underneath. A ground effect's layer is fixed for its life; `GroundEffect` carries it, next to `position`. A body inside a transition area is reached from either side, as above.
 

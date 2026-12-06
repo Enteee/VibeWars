@@ -136,6 +136,8 @@ op een touchscreen je vinger op het scherm, om te zien waar ze lopen. De
 lichten aan de twee uiteinden van een tunnel horen bij elkaar: ga naar
 beneden bij een warm licht en je komt boven bij een warm licht.
 
+Een speler in een tunnel of onder een brug kan van bovenaf niet geraakt of als doelwit gekozen worden, en kan daar boven ook niemand raken; bij de ingang van een tunnel kan het allebei.
+
 ## Ophaalbruggen, touwbruggen en geheime doorgangen
 
 Sommige oversteken veranderen tijdens een match, voor iedereen tegelijk.

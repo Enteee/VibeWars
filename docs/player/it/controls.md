@@ -25,6 +25,7 @@ Il preset predefinito è **Classico**, per chi viene da GW1. **VibeWars** lancia
 Questi tasti sono fissi:
 
 - **Esc** annulla ciò che stai facendo: un lancio, un attacco, una camminata. Premuto di nuovo, toglie il bersaglio. Chiude anche Aiuto e Opzioni.
+- Quando il tuo bersaglio muore, viene deselezionato: scegli tu il prossimo, con **Tab** o **C**. Un alleato caduto si può ancora selezionare, per resuscitarlo.
 - **Enter** apre la chat, oppure clicca sull'icona della chat in basso a sinistra; Enter invia, Esc chiude. Inizia una riga con `!` per parlare a tutti, o con `#` solo alla tua squadra. Da chiusa, la chat mostra solo le righe più recenti, che svaniscono dopo qualche secondo, e i clic la attraversano.
 - **F10** chiede se vuoi uscire dalla partita.
 

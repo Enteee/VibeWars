@@ -35,6 +35,7 @@ Dessa tangenter är fasta:
 
 - **Esc** avbryter det du gör: en kastning, en attack, en promenad.
   Trycker du igen rensas ditt mål. Den stänger också Hjälp och Alternativ.
+- När ditt mål dör rensas det: välj själv nästa, med **Tab** eller **C**. En fallen bundsförvant kan fortfarande väljas som mål, så att du kan återuppliva den.
 - **Enter** öppnar chatten, eller klicka på chattikonen nere till vänster;
   Enter skickar, och Esc stänger den. Börja en rad med `!` för att prata
   med alla, eller `#` för bara ditt lag. Stängd visar chatten bara sina
