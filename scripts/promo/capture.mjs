@@ -19,6 +19,7 @@
  *
  * Browser: VIBEWARS_CHROMIUM (as for e2e), else Playwright's own.
  */
+import { createHash } from "node:crypto";
 import { execFileSync, spawn } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
@@ -51,6 +52,7 @@ import {
   walkTo,
 } from "./actions.mjs";
 import { CLIMB_MATCHES, CLIMB_SECRET, climbPubkey, climbRecords } from "./climb.mjs";
+import { CAPTURE_AT_MS, determinismScript } from "./determinism.mjs";
 import { HEARTBEAT_STEP, heartbeat } from "./heartbeat.mjs";
 import {
   CLASH_RANGE,
@@ -81,8 +83,6 @@ const TEAM = [
 ];
 /** The pace of the builders' shots, ms between moves: a viewer sees each one (#4627). */
 const HUMAN_MS = 600;
-/** A fight is tried this often before the run fails: an interrupt is not certain. */
-const FIGHT_TRIES = 5;
 /** The longest a fight is watched for its interrupt, ms. */
 const FIGHT_MS = 150_000;
 /** The longest a fight is watched for its clash, ms: past it the take is given up. */
@@ -97,17 +97,17 @@ const SONG_MS = 72_000;
 const SONG_MAP = "wardens-gallery";
 /** How much of each take after its song starts the takes are aligned on, seconds. */
 const ALIGN_TAKE_SECONDS = 40;
+/**
+ * The song takes are audio, recorded in real time (audio cannot be stepped), and
+ * their alignment jitters with the host: this is the one place a set of takes is
+ * shot again, and what it measures is the recorder, not luck in the game.
+ */
+const SONG_TRIES = 3;
+/** A scene that has not ended in this long is hung: the one wall-clock guard, a deadlock catcher and never an outcome. */
+const HANG_MS = 40 * 60_000;
 /** The Matches list's scroll, px a second, and how long it runs, ms. */
 const CLIMB_SPEED = 170;
 const CLIMB_MS = 6000;
-/** A shot is tried this often before the run fails (#3982). */
-const SCENE_TRIES = 5;
-/**
- * A drawn bar that cannot make an action shot is redrawn without costing
- * one of its tries, this often before the run fails (#4646): drawing a
- * build is cheap next to a try.
- */
-const BAR_DRAWS = 12;
 /** @typedef {{ id: string, opener: { kind: string, plate?: { x: number, y: number } } }} GateDef */
 /** @type {unknown} */
 const towerMap = JSON.parse(
@@ -164,31 +164,6 @@ const CASTER_SEAT = (labels) => labels.findIndex((label) => /Elementalist|\(E\/|
  * @param {string[]} labels
  */
 const HEALER_SEAT = (labels) => labels.findLastIndex((label) => /Monk|\(Mo\/|\/Mo\)/.test(label));
-/**
- * The wall time one try of a scene may take once its match is live: 35 s of
- * match time is about 7 min at 12x on a slow runner. Setup before that (a
- * draw, the lobby, loading) does not count against it (#4646).
- */
-const TRY_WALL_MS = 8 * 60_000;
-/** The wall time all tries of one scene may take together, setup included. */
-const SCENE_WALL_MS = 35 * 60_000;
-/**
- * A scene's wall budget: `next(tries)` throws once it is spent, before a try
- * starts; `next.deadline()` is the deadline of a try whose match just went
- * live; `next.end` is the budget's end.
- *
- * @param {string} id
- */
-function sceneBudget(id) {
-  const end = Date.now() + SCENE_WALL_MS;
-  const next = (/** @type {number} */ tries) => {
-    if (Date.now() >= end) {
-      throw new Error(`${id}: out of time after ${String(tries)} tries`);
-    }
-  };
-  const deadline = () => Math.min(Date.now() + TRY_WALL_MS, end);
-  return Object.assign(next, { deadline, end });
-}
 /** The longest an action shot waits for its event, ms. */
 const ACTION_MS = 35_000;
 /** @typedef {{ kind: string, skillId: string, own: boolean, layer: number | null }} Combat */
@@ -310,7 +285,7 @@ const HURT_BELOW = 95;
  * the waits (`prepare`) and presses between them (each says what it did,
  * for the try's log), the event that starts each, and whether the seat's
  * bar can make it at all.
- * @type {Record<string, { map: string, stair?: string, seat: typeof CASTER_SEAT, prepare?: (page: import("@playwright/test").Page, stepper: Steps, deadline: number) => Promise<string>, play: typeof castAhead, wanted: (event: Combat) => boolean, can: (bar: string[]) => boolean }>}
+ * @type {Record<string, { map: string, stair?: string, seat: typeof CASTER_SEAT, prepare?: (page: import("@playwright/test").Page, stepper: Steps) => Promise<string>, play: typeof castAhead, wanted: (event: Combat) => boolean, can: (bar: string[]) => boolean }>}
  */
 const ACTIONS = {
   cast: {
@@ -325,11 +300,11 @@ const ACTIONS = {
     seat: HEALER_SEAT,
     // Early on nobody is hurt: the healer burns in the lava first, so they
     // have themselves to heal, always in range.
-    prepare: async (page, stepper, deadline) => {
+    prepare: async (page, stepper) => {
       const from = (await captureState(page)).position;
       return from === null
         ? "no position"
-        : hurtSelf(page, stepper, lavaWay(from), HURT_BELOW, ACTION_MS, deadline);
+        : hurtSelf(page, stepper, lavaWay(from), HURT_BELOW, ACTION_MS);
     },
     play: (page, stepper) => healHurt(page, stepper, healRule, castSeconds),
     wanted: (e) => e.own && e.kind === "heal" && e.skillId !== "",
@@ -445,6 +420,14 @@ const FRAME_LOG = `(() => {
 
 let step = "start";
 
+/**
+ * The sha256 of every PNG frame recorded, in order: `promo:check` compares two
+ * runs' (PROMO_FRAME_HASHES, #4863).
+ *
+ * @type {string[]}
+ */
+const frameHashes = [];
+
 /** @returns {Promise<{ url: string, stop: () => void }>} */
 async function serve() {
   const url = `http://127.0.0.1:${String(PORT)}/`;
@@ -459,6 +442,7 @@ async function serve() {
       ...process.env,
       VITE_VIBEWARS_TRANSPORT: "broadcast",
       VITE_VIBEWARS_SPLASH: "off",
+      VITE_VIBEWARS_LOBBY_SEED: "4863",
     },
     detached: true,
   });
@@ -522,7 +506,19 @@ function stepper(page) {
         "ffmpeg",
         ["-y", "-loglevel", "error", "-f", "image2pipe", "-framerate", String(FPS), "-i", "-"]
           .concat(["-c:v", "libvpx-vp9", "-b:v", "0", "-crf", "32", "-deadline", "realtime"])
-          .concat(["-cpu-used", "8", "-pix_fmt", "yuv420p", file]),
+          .concat([
+            "-cpu-used",
+            "8",
+            "-threads",
+            "1",
+            "-pix_fmt",
+            "yuv420p",
+            "-fflags",
+            "+bitexact",
+            "-flags",
+            "+bitexact",
+            file,
+          ]),
         { stdio: ["pipe", "ignore", "inherit"] },
       );
       const child = ffmpeg;
@@ -543,6 +539,11 @@ function stepper(page) {
         const child = ffmpeg;
         if (child !== undefined) {
           const png = await page.screenshot({ type: "png" });
+          frameHashes.push(createHash("sha256").update(png).digest("hex"));
+          const dump = process.env.PROMO_FRAME_DUMP;
+          if (dump !== undefined && frameHashes.length <= 3) {
+            fs.writeFileSync(`${dump}-${String(frameHashes.length - 1)}.png`, png);
+          }
           await new Promise((resolve, reject) => {
             child.stdin.write(png, (error) => {
               if (error) {
@@ -556,12 +557,25 @@ function stepper(page) {
         }
       }
     },
-    /** Steps unrecorded frames back to back, for the lobby; the returned stop waits for the last. */
+    /**
+     * Steps unrecorded frames back to back, for the lobby; the returned stop waits for the last.
+     * It stops stepping by itself the moment the match canvas exists, in the same evaluate that
+     * looked: the match's first tick is then the same frame count every run (#4863).
+     */
     pump() {
       const run = { on: true };
       const loop = (async () => {
         while (run.on) {
-          await page.evaluate("globalThis.__captureStep(1)");
+          const stepped = /** @type {boolean} */ (
+            await page.evaluate(
+              `document.querySelector("#viewport canvas:not(.compass)") === null ? globalThis.__captureStep(1).then(() => true) : false`,
+            )
+          );
+          if (!stepped) {
+            await new Promise((resolve) => {
+              setTimeout(resolve, 20);
+            });
+          }
         }
       })();
       return async () => {
@@ -600,6 +614,7 @@ async function openScene(browser, name, url, mode = "video") {
       : {}),
     permissions: ["clipboard-read", "clipboard-write"],
   });
+  await context.addInitScript(determinismScript(`${name}:0`, { stepped }));
   await context.addInitScript(AUDIO_TAP);
   await context.addInitScript(SWITCH_TAP);
   await context.addInitScript(STING_GATE);
@@ -609,7 +624,13 @@ async function openScene(browser, name, url, mode = "video") {
   const startedAt = Date.now();
   const page = await context.newPage();
   page.setDefaultTimeout(20_000);
-  await page.goto(`${url}?capture${stepped ? "=step" : ""}`);
+  // `promo:check` slows the page down to show that no frame depends on its speed.
+  const throttle = Number(process.env.PROMO_CPU_THROTTLE ?? 1);
+  if (throttle > 1) {
+    const cdp = await context.newCDPSession(page);
+    await cdp.send("Emulation.setCPUThrottlingRate", { rate: throttle });
+  }
+  await page.goto(`${url}?capture${stepped ? `=step&capture-at=${String(CAPTURE_AT_MS)}` : ""}`);
   await page.locator(".mode-rail").waitFor();
   /** @type {Record<string, number>} */
   const marks = {};
@@ -827,83 +848,71 @@ async function pageEvents(page) {
  * alone into the first clash near them, and the fight is watched on until
  * an interrupt after it, and a little more (`fightPlan`). Frame-stepped
  * (#4006), so the video is smooth; the music is the `song` scene's.
- * Retried: a take with no clash or no interrupt is no use to the cut.
+ * Seeded (`determinism.mjs`): the same bots do the same every run, so there is one take, no retry.
  *
  * @param {import("@playwright/test").Browser} browser
  * @param {string} url
  */
 async function fight(browser, url) {
-  const budget = sceneBudget("fight");
-  for (let attempt = 1; attempt <= FIGHT_TRIES; attempt += 1) {
-    budget(attempt - 1);
-    const scene = await openScene(browser, "fight", url, "stepped");
-    const frame = stepper(scene.page);
-    scene.stepper = frame;
-    await startMatch(scene.page, "ember-pits", {
-      stepper: frame,
-      name: "fight",
-      unrecorded: true,
-    });
-    step = "fight";
-    // Heroes are held for the countdown, stepped but not recorded: no shot uses
-    // it, and a slow host spends a try's wall time on the fight instead.
-    await frame.steps(frames(12_000));
-    await frame.start(path.join(OUT, "fight.webm"));
-    // Due east, at the foes: no lava on that line from any west spawn.
-    // Space takes the nearest foe on and keeps at it.
-    const moved = scene.now();
-    scene.marks.fightStart = moved;
-    await walk(scene.page, "KeyD", 3000, frame);
-    // Event times as `closeScene` writes them: seconds of the video.
-    // A take is given up in match time, never wall time: a slow host (half a
-    // frame a second) spends a try's wall budget before the clash comes.
-    const watch = async () => {
-      const { events } = await pageEvents(scene.page);
-      const timed = events.map((e) => ({ ...e, t: (e.t - frame.origin()) / 1000 }));
-      return {
-        clashed: fightClash(timed, moved) !== undefined,
-        found: fightPlan(timed, moved, Number.POSITIVE_INFINITY) !== undefined,
-      };
+  const scene = await openScene(browser, "fight", url, "stepped");
+  const frame = stepper(scene.page);
+  scene.stepper = frame;
+  await startMatch(scene.page, "ember-pits", {
+    stepper: frame,
+    name: "fight",
+    unrecorded: true,
+  });
+  step = "fight";
+  // Heroes are held for the countdown, stepped but not recorded: no shot uses it.
+  await frame.steps(frames(12_000));
+  await frame.start(path.join(OUT, "fight.webm"));
+  // Due east, at the foes: no lava on that line from any west spawn.
+  // Space takes the nearest foe on and keeps at it.
+  const moved = scene.now();
+  scene.marks.fightStart = moved;
+  await walk(scene.page, "KeyD", 3000, frame);
+  // Event times as `closeScene` writes them: seconds of the video.
+  // The take is watched for a fixed number of steps, never for wall time.
+  const watch = async () => {
+    const { events } = await pageEvents(scene.page);
+    const timed = events.map((e) => ({ ...e, t: (e.t - frame.origin()) / 1000 }));
+    return {
+      clashed: fightClash(timed, moved) !== undefined,
+      found: fightPlan(timed, moved, Number.POSITIVE_INFINITY) !== undefined,
     };
-    let watched = 0;
-    let state = await watch();
-    while (
-      watched < FIGHT_MS &&
-      (state.clashed || watched < CLASH_MS) &&
-      Date.now() < budget.end &&
-      !state.found
-    ) {
-      await scene.page.keyboard.press("Space");
-      await frame.steps(frames(2000));
-      watched += 2000;
-      state = await watch();
-    }
-    const { found } = state;
-    // The interrupt's aftermath and the battle after it: `friends` ends 7 s past it.
-    await frame.steps(frames(10_000));
-    const seen = await pageEvents(scene.page);
-    await closeScene(scene, "fight", seen.events, seen.timeOrigin);
-    if (found) {
-      return;
-    }
-    // Which half failed: no damage with a range, none near, or no interrupt after.
-    const timed = seen.events.map((e) => ({ ...e, t: (e.t - frame.origin()) / 1000 }));
-    const ranged = timed.filter((e) => e.kind === "damage" && typeof e.range === "number");
-    const near = ranged.find((e) => e.t >= moved && Number(e.range) <= CLASH_RANGE);
-    console.error(
-      `fight try ${String(attempt)}: no clash near the player with an interrupt after it` +
-        ` (damage with a range: ${String(ranged.length)},` +
-        ` nearest ${String(Math.min(...ranged.map((e) => Number(e.range))))},` +
-        ` first clash at ${String(near?.t)} s,` +
-        ` interrupts at ${
-          timed
-            .filter((e) => e.kind === "interrupted")
-            .map((e) => e.t.toFixed(1))
-            .join(" ") || "none"
-        } s)`,
-    );
+  };
+  let watched = 0;
+  let state = await watch();
+  while (watched < FIGHT_MS && (state.clashed || watched < CLASH_MS) && !state.found) {
+    await scene.page.keyboard.press("Space");
+    await frame.steps(frames(2000));
+    watched += 2000;
+    state = await watch();
   }
-  throw new Error(`no fight with a clash and an interrupt in ${String(FIGHT_TRIES)} tries`);
+  const { found } = state;
+  // The interrupt's aftermath and the battle after it: `friends` ends 7 s past it.
+  await frame.steps(frames(10_000));
+  const seen = await pageEvents(scene.page);
+  await closeScene(scene, "fight", seen.events, seen.timeOrigin);
+  if (found) {
+    return;
+  }
+  // Which half failed: no damage with a range, none near, or no interrupt after.
+  const timed = seen.events.map((e) => ({ ...e, t: (e.t - frame.origin()) / 1000 }));
+  const ranged = timed.filter((e) => e.kind === "damage" && typeof e.range === "number");
+  const near = ranged.find((e) => e.t >= moved && Number(e.range) <= CLASH_RANGE);
+  throw new Error(
+    `fight: no clash near the player with an interrupt after it` +
+      ` (damage with a range: ${String(ranged.length)},` +
+      ` nearest ${String(Math.min(...ranged.map((e) => Number(e.range))))},` +
+      ` first clash at ${String(near?.t)} s,` +
+      ` interrupts at ${
+        timed
+          .filter((e) => e.kind === "interrupted")
+          .map((e) => e.t.toFixed(1))
+          .join(" ") || "none"
+      } s)`,
+  );
 }
 
 /**
@@ -922,7 +931,7 @@ async function fight(browser, url) {
  * @param {string} url
  */
 async function song(browser, url) {
-  for (let attempt = 1; attempt <= FIGHT_TRIES; attempt += 1) {
+  for (let attempt = 1; attempt <= SONG_TRIES; attempt += 1) {
     /** @type {{ level: number, origin: number, file: string }[]} */
     const taken = [];
     /** @type {Set<number>} */
@@ -964,7 +973,7 @@ async function song(browser, url) {
     );
     return;
   }
-  throw new Error(`no aligned song takes in ${String(FIGHT_TRIES)} tries`);
+  throw new Error(`no aligned song takes in ${String(SONG_TRIES)} tries`);
 }
 
 /**
@@ -1145,7 +1154,7 @@ async function waitLiveStepped(page, stepper) {
  * An action shot (#3982): the match is fast-forwarded past the countdown,
  * the player advances and casts until `wanted` shows among the combat
  * events, and the shot's start (`marks.action`) is that event's time.
- * Retried like `fight`: bots are random, so a run may never produce it.
+ * Seeded (`determinism.mjs`): one run, no retry.
  *
  * @param {import("@playwright/test").Browser} browser
  * @param {string} url
@@ -1154,172 +1163,119 @@ async function waitLiveStepped(page, stepper) {
  */
 async function actionScene(browser, url, name, shot) {
   const id = `act-${name}`;
-  const budget = sceneBudget(id);
-  let draws = 0;
-  for (let attempt = 1; attempt <= SCENE_TRIES; attempt += 1) {
-    budget(attempt - 1);
-    // A seat or a bar that cannot make the shot is a redraw, not a try.
-    const redraw = async (/** @type {string} */ why) => {
-      draws += 1;
-      console.error(`${id} draw ${String(draws)}: ${why}`);
-      await scene.context.close();
-      fs.rmSync(scene.dir, { recursive: true, force: true });
-      if (draws >= BAR_DRAWS) {
-        throw new Error(`${id}: no seat with a bar for it in ${String(BAR_DRAWS)} draws`);
-      }
-      attempt -= 1;
-    };
-    const scene = await openScene(browser, id, url, "stepped");
-    const frame = stepper(scene.page);
-    scene.stepper = frame;
-    try {
-      await startMatch(scene.page, shot.map, { stepper: frame, name: id }, shot.seat);
-    } catch (error) {
-      if (!(error instanceof NoSeatError)) {
-        throw error;
-      }
-      await redraw(error.message);
-      continue;
-    }
-    scene.marks.matchStart = scene.now();
-    step = id;
-    await waitLiveStepped(scene.page, frame);
-    const deadline = budget.deadline();
-    await scene.page.mouse.move(960, 540);
-    // Closer, so the bodies are more than a smudge.
-    await scene.page.mouse.wheel(0, -500);
-    const bar = (await readHud(scene.page)).slots;
-    const heals = bar.filter((skillId) => healRule(skillId) !== undefined);
-    console.log(
-      `${id} try ${String(attempt)}: bar ${JSON.stringify(bar)}, heals ${JSON.stringify(heals)}`,
-    );
-    if (!shot.can(bar)) {
-      await redraw("the bar cannot make the shot");
-      continue;
-    }
-    if (shot.stair !== undefined) {
-      const { foot, top } = stairWay(shot.stair);
-      const at =
-        (/** @type {{ x: number, y: number }} */ to) =>
-        (/** @type {Awaited<ReturnType<typeof captureState>>} */ state) =>
-          state.position !== null &&
-          Math.hypot(state.position.x - to.x, state.position.y - to.y) < 80;
-      // The foot first, so the way up is the stair and not a cliff edge; then up it.
-      const atFoot = await walkTo(scene.page, frame, foot, at(foot), ACTION_MS, deadline);
-      const up =
-        atFoot &&
-        (await walkTo(scene.page, frame, top, (state) => state.layer === 2, ACTION_MS, deadline));
-      if (!up) {
-        console.error(
-          `${id} try ${String(attempt)}: no ramp (${atFoot ? "up the stair" : "to its foot"}); ${await describeTry(scene.page)}`,
-        );
-        const { events, timeOrigin } = await pageEvents(scene.page);
-        await closeScene(scene, id, events, timeOrigin);
-        continue;
-      }
-    }
-    if (shot.prepare !== undefined) {
-      console.log(
-        `${id} try ${String(attempt)}: ${await shot.prepare(scene.page, frame, deadline)}`,
+  const scene = await openScene(browser, id, url, "stepped");
+  const frame = stepper(scene.page);
+  scene.stepper = frame;
+  // Seeded (`determinism.mjs`): the seat and the bar are the same every run,
+  // so one that cannot make the shot is a bug in the shot, not bad luck.
+  try {
+    await startMatch(scene.page, shot.map, { stepper: frame, name: id }, shot.seat);
+  } catch (error) {
+    throw error instanceof NoSeatError ? new Error(`${id}: ${error.message}`) : error;
+  }
+  scene.marks.matchStart = scene.now();
+  step = id;
+  await waitLiveStepped(scene.page, frame);
+  await scene.page.mouse.move(960, 540);
+  // Closer, so the bodies are more than a smudge.
+  await scene.page.mouse.wheel(0, -500);
+  const bar = (await readHud(scene.page)).slots;
+  const heals = bar.filter((skillId) => healRule(skillId) !== undefined);
+  console.log(`${id}: bar ${JSON.stringify(bar)}, heals ${JSON.stringify(heals)}`);
+  if (!shot.can(bar)) {
+    throw new Error(`${id}: the bar cannot make the shot: ${JSON.stringify(bar)}`);
+  }
+  if (shot.stair !== undefined) {
+    const { foot, top } = stairWay(shot.stair);
+    const at =
+      (/** @type {{ x: number, y: number }} */ to) =>
+      (/** @type {Awaited<ReturnType<typeof captureState>>} */ state) =>
+        state.position !== null &&
+        Math.hypot(state.position.x - to.x, state.position.y - to.y) < 80;
+    // The foot first, so the way up is the stair and not a cliff edge; then up it.
+    const atFoot = await walkTo(scene.page, frame, foot, at(foot), ACTION_MS);
+    const up =
+      atFoot && (await walkTo(scene.page, frame, top, (state) => state.layer === 2, ACTION_MS));
+    if (!up) {
+      throw new Error(
+        `${id}: no ramp (${atFoot ? "up the stair" : "to its foot"}); ${await describeTry(scene.page)}`,
       );
     }
-    /** @type {Record<string, number>} */
-    const played = {};
-    const hit = await waitEvent(
-      scene.page,
-      frame,
-      shot.wanted,
-      ACTION_MS,
-      async () => {
-        const did = await shot.play(scene.page, frame);
-        played[did] = (played[did] ?? 0) + 1;
-      },
-      deadline,
-    );
-    if (hit !== undefined) {
-      const seen = await pageEvents(scene.page);
-      // The shot opens where the cast starts: the hit lands when the cast time is up.
-      const castSeconds = getSkill(hit.skillId)?.activationSeconds ?? 0;
-      scene.marks.action = (hit.t - frame.origin()) / 1000 - castSeconds;
-      // The shot's two seconds, played out.
-      await frame.steps(frames(2000));
-      const after = await pageEvents(scene.page);
-      await closeScene(scene, id, after.events, seen.timeOrigin);
-      return;
-    }
-    console.error(
-      `${id} try ${String(attempt)}: no event; ${await describeTry(scene.page)}; played ${JSON.stringify(played)}`,
-    );
-    const { events, timeOrigin } = await pageEvents(scene.page);
-    await closeScene(scene, id, events, timeOrigin);
   }
-  throw new Error(`${id}: no event in ${String(SCENE_TRIES)} tries`);
+  if (shot.prepare !== undefined) {
+    console.log(`${id}: ${await shot.prepare(scene.page, frame)}`);
+  }
+  /** @type {Record<string, number>} */
+  const played = {};
+  const hit = await waitEvent(scene.page, frame, shot.wanted, ACTION_MS, async () => {
+    const did = await shot.play(scene.page, frame);
+    played[did] = (played[did] ?? 0) + 1;
+  });
+  if (hit === undefined) {
+    throw new Error(
+      `${id}: no event; ${await describeTry(scene.page)}; played ${JSON.stringify(played)}`,
+    );
+  }
+  const seen = await pageEvents(scene.page);
+  // The shot opens where the cast starts: the hit lands when the cast time is up.
+  const castSeconds = getSkill(hit.skillId)?.activationSeconds ?? 0;
+  scene.marks.action = (hit.t - frame.origin()) / 1000 - castSeconds;
+  // The shot's two seconds, played out.
+  await frame.steps(frames(2000));
+  const after = await pageEvents(scene.page);
+  await closeScene(scene, id, after.events, seen.timeOrigin);
 }
 
 /**
  * The gate shot (#3982, scene 5): the plate nearest the player's spawn on
  * Broken Tower, found by the map's gate ids, not by position in the list. The player
  * walks onto it and the portcullis beside it opens; the shot starts
- * there (`marks.action`). Retried like `actionScene`.
+ * there (`marks.action`)..
  *
  * @param {import("@playwright/test").Browser} browser
  * @param {string} url
  */
 async function gateScene(browser, url) {
   const id = "act-gate";
-  const budget = sceneBudget(id);
-  for (let attempt = 1; attempt <= SCENE_TRIES; attempt += 1) {
-    budget(attempt - 1);
-    const scene = await openScene(browser, id, url, "stepped");
-    const frame = stepper(scene.page);
-    scene.stepper = frame;
-    await startMatch(scene.page, "broken-tower", { stepper: frame, name: id });
-    scene.marks.matchStart = scene.now();
-    step = id;
-    await waitLiveStepped(scene.page, frame);
-    const deadline = budget.deadline();
-    const start = (await captureState(scene.page)).position;
-    const plates = TOWER_GATES.flatMap((gate, index) =>
-      gate.opener.kind === "plate" && gate.opener.plate !== undefined
-        ? [{ index, plate: gate.opener.plate }]
-        : [],
-    );
-    const own =
-      start === null
-        ? undefined
-        : plates.sort(
-            (a, b) =>
-              Math.hypot(a.plate.x - start.x, a.plate.y - start.y) -
-              Math.hypot(b.plate.x - start.x, b.plate.y - start.y),
-          )[0];
-    if (own === undefined) {
-      const nobody = await pageEvents(scene.page);
-      await closeScene(scene, id, nobody.events, nobody.timeOrigin);
-      console.error(`${id} try ${String(attempt)}: no player or no plate`);
-      continue;
-    }
-    const opened = await walkTo(
-      scene.page,
-      frame,
-      own.plate,
-      (s) => s.gatesOpen[own.index] === true,
-      ACTION_MS,
-      deadline,
-    );
-    const seen = await pageEvents(scene.page);
-    if (opened) {
-      scene.marks.action = scene.now();
-      // The shot's two seconds, played out.
-      await frame.steps(frames(2000));
-      await closeScene(scene, id, seen.events, seen.timeOrigin);
-      return;
-    }
-    console.error(
-      `${id} try ${String(attempt)}: the gate stayed shut; ${await describeTry(scene.page)}`,
-    );
-    await closeScene(scene, id, seen.events, seen.timeOrigin);
+  const scene = await openScene(browser, id, url, "stepped");
+  const frame = stepper(scene.page);
+  scene.stepper = frame;
+  await startMatch(scene.page, "broken-tower", { stepper: frame, name: id });
+  scene.marks.matchStart = scene.now();
+  step = id;
+  await waitLiveStepped(scene.page, frame);
+  const start = (await captureState(scene.page)).position;
+  const plates = TOWER_GATES.flatMap((gate, index) =>
+    gate.opener.kind === "plate" && gate.opener.plate !== undefined
+      ? [{ index, plate: gate.opener.plate }]
+      : [],
+  );
+  const own =
+    start === null
+      ? undefined
+      : plates.sort(
+          (a, b) =>
+            Math.hypot(a.plate.x - start.x, a.plate.y - start.y) -
+            Math.hypot(b.plate.x - start.x, b.plate.y - start.y),
+        )[0];
+  if (own === undefined) {
+    throw new Error(`${id}: no player or no plate`);
   }
-  throw new Error(`${id}: no open gate in ${String(SCENE_TRIES)} tries`);
+  const opened = await walkTo(
+    scene.page,
+    frame,
+    own.plate,
+    (s) => s.gatesOpen[own.index] === true,
+    ACTION_MS,
+  );
+  const seen = await pageEvents(scene.page);
+  if (!opened) {
+    throw new Error(`${id}: the gate stayed shut; ${await describeTry(scene.page)}`);
+  }
+  scene.marks.action = scene.now();
+  // The shot's two seconds, played out.
+  await frame.steps(frames(2000));
+  await closeScene(scene, id, seen.events, seen.timeOrigin);
 }
 
 /**
@@ -1450,7 +1406,7 @@ async function matches(browser, url) {
       });
       db.close();
     },
-    { secret: CLIMB_SECRET, records: climbRecords(climbPubkey(), Date.now()) },
+    { secret: CLIMB_SECRET, records: climbRecords(climbPubkey(), CAPTURE_AT_MS) },
   );
   await page.reload();
   await page.locator(".mode-rail").waitFor();
@@ -1500,10 +1456,9 @@ const SCENES = {
   ),
 };
 
-/** A scene's hard cap: its tries' budget plus a try's slack; a hung try fails here, not at the job's 2 h cancel (#4373). */
-const SCENE_TIMEOUT_MS = SCENE_WALL_MS + 5 * 60_000;
-
 /**
+ * Fails a scene that never ends: `HANG_MS` is a deadlock catcher, and the message names the last step reached (#4863).
+ *
  * @param {string} name
  * @param {Promise<void> | undefined} run
  */
@@ -1515,8 +1470,12 @@ async function withSceneTimeout(name, run) {
       run,
       new Promise((_, reject) => {
         timer = setTimeout(() => {
-          reject(new Error(`scene ${name} ran past ${String(SCENE_TIMEOUT_MS / 60_000)} min`));
-        }, SCENE_TIMEOUT_MS);
+          reject(
+            new Error(
+              `scene ${name} hung: no end in ${String(HANG_MS / 60_000)} min, last step "${step}"`,
+            ),
+          );
+        }, HANG_MS);
       }),
     ]);
   } finally {
@@ -1547,7 +1506,11 @@ try {
 } catch (error) {
   console.error(`promo capture failed at "${step}":`);
   console.error(error);
-  const shot = path.join(os.tmpdir(), "promo-capture-failure.png");
+  // `failure/` is what the workflow uploads: the page, the step, nothing else runs after.
+  const failure = path.join(ROOT, "out", "promo", "failure");
+  fs.mkdirSync(failure, { recursive: true });
+  fs.writeFileSync(path.join(failure, "step.txt"), `${step}\n${String(error)}\n`);
+  const shot = path.join(failure, "page.png");
   await browser
     ?.contexts()
     .at(-1)
@@ -1560,6 +1523,9 @@ try {
   console.error(`the page at the failure: ${shot}`);
   process.exitCode = 1;
 } finally {
+  if (process.env.PROMO_FRAME_HASHES !== undefined) {
+    fs.writeFileSync(process.env.PROMO_FRAME_HASHES, `${frameHashes.join("\n")}\n`);
+  }
   await browser?.close();
   served?.stop();
   // A failed stepped scene leaves its ffmpeg open on a pipe: leaving ends it.

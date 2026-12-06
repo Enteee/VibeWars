@@ -34,6 +34,8 @@ import { advances } from "./font-metrics.mjs";
 const ROOT = path.join(import.meta.dirname, "..", "..");
 const CAPTURE = path.join(ROOT, "out", "promo", "capture");
 const OUT = path.join(ROOT, "out", "promo");
+/** x264 on one thread and without an encoder tag: the same frames give the same bytes where ffmpeg allows (#4863). */
+const BITEXACT = ["-threads", "1", "-fflags", "+bitexact", "-flags", "+bitexact"];
 /**
  * The song bed's loudness target, LUFS, and where the finished cut must land (#4829).
  * Operator: back to the loudest the trailer ever was, before the cuts of #4747 and #4789.
@@ -196,6 +198,7 @@ function renderCut(cut, width, height, file) {
     "-an",
     "-c:v",
     "libx264",
+    ...BITEXACT,
     "-preset",
     "veryfast",
     "-crf",
@@ -240,6 +243,7 @@ function renderCard(lines, length, width, height, file, dir) {
     filters.join(","),
     "-c:v",
     "libx264",
+    ...BITEXACT,
     "-preset",
     "veryfast",
     "-crf",
@@ -295,6 +299,7 @@ function renderCold(length, width, height, file, dir) {
     filters.join(","),
     "-c:v",
     "libx264",
+    ...BITEXACT,
     "-preset",
     "veryfast",
     "-crf",
@@ -469,6 +474,7 @@ function assemble(plan, width, height, name, bed) {
       String(at),
       "-c:v",
       "libx264",
+      ...BITEXACT,
       "-preset",
       "medium",
       "-crf",

@@ -24,6 +24,7 @@
     "music:check": "pnpm --filter @vibewars/web run music:check",
     "readme:shots": "node scripts/readme-shots.mjs",
     "promo:capture": "node scripts/promo/capture.mjs",
+    "promo:check": "node scripts/promo/check.mjs",
     "promo:assemble": "node scripts/promo/assemble.mjs",
     "share:image": "node scripts/share-image.mjs",
     "test:e2e": "playwright test",
