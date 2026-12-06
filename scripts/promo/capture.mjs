@@ -104,7 +104,7 @@ const ALIGN_TAKE_SECONDS = 40;
  */
 const SONG_TRIES = 3;
 /** A scene that has not ended in this long is hung: the one wall-clock guard, a deadlock catcher and never an outcome. */
-const HANG_MS = 10 * 60_000;
+const HANG_MS = 40 * 60_000;
 /** The Matches list's scroll, px a second, and how long it runs, ms. */
 const CLIMB_SPEED = 170;
 const CLIMB_MS = 6000;
