@@ -744,6 +744,7 @@ export default {
   "leaderboard.yourRating": "내 레이팅: {rating}",
   "licences.useBuilds": "기본 제공 캐릭터 및 팀 빌드",
   "licences.useMusic": "음악 샘플",
+  "licences.useFonts": "글꼴",
   "licences.useSkillData": "GW1 스킬 데이터",
 
   "lobby.copied": "복사됨",

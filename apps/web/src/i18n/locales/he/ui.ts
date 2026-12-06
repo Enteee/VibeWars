@@ -826,6 +826,7 @@ export default {
   "leaderboard.yourRating": "הדירוג שלך: {rating}",
   "licences.useBuilds": "מבני דמות וקבוצה מובנים",
   "licences.useMusic": "דגימות מוזיקה",
+  "licences.useFonts": "גופנים",
   "licences.useSkillData": "נתוני מיומנויות GW1",
 
   "lobby.copied": "הועתק",

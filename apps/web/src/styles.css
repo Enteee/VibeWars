@@ -1,5 +1,37 @@
 /* Minimalist tactical-arena look: dark field, high-contrast geometry,
    no decorative imagery. Readability at a glance beats realism (brief §20). */
+/* The game's two families and its wordmark's face (#4862, ADR-0067), bundled. */
+@font-face {
+  font-family: "Alegreya Sans";
+  src: url("./assets/fonts/AlegreyaSans-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Alegreya Sans";
+  src: url("./assets/fonts/AlegreyaSans-Medium.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Alegreya Sans";
+  src: url("./assets/fonts/AlegreyaSans-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Cinzel";
+  src: url("./assets/fonts/Cinzel[wght].woff2") format("woff2");
+  font-weight: 400 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Cinzel Decorative";
+  src: url("./assets/fonts/CinzelDecorative-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+
 :root {
   --bg: #0e1116;
   /* Over the menu background's fight (#3119): --bg, most of the way. */
@@ -39,11 +71,51 @@
   --kind-heroes-ascent: #e3b341;
   --kind-gvg: #d2a8ff;
   --kind-hosted-game: #7ee787;
-  /* No fonts are bundled: a script the monospace fonts lack takes a system one (#2655). */
-  font-family:
-    ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace, system-ui, "Noto Sans",
-    "Noto Sans Arabic", "Noto Sans Hebrew", "Noto Sans Thai", "Noto Sans CJK SC",
-    "Noto Sans CJK KR", sans-serif;
+  /* What is read quickly is Alegreya Sans, identity is Cinzel, the name is Cinzel
+     Decorative (#4862): a script they lack takes a system font (#2655). New rules pick
+     a token, never a family. */
+  --font-system:
+    system-ui, "Noto Sans", "Noto Sans Arabic", "Noto Sans Hebrew", "Noto Sans Thai",
+    "Noto Sans CJK SC", "Noto Sans CJK KR", sans-serif;
+  --font-read: "Alegreya Sans", var(--font-system);
+  --font-identity: "Cinzel", "Alegreya Sans", var(--font-system);
+  --font-wordmark: "Cinzel Decorative", "Cinzel", var(--font-system);
+  --font-code: ui-monospace, "SF Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+  font-family: var(--font-read);
+}
+
+/* Cinzel covers too little of Vietnamese: letters would mix inside a word. */
+:lang(vi) {
+  --font-identity: "Alegreya Sans", var(--font-system);
+}
+
+/* Identity, sparingly: names, titles, headings (#4862). */
+.screen-title,
+.rail-title,
+.flyout-rail-title,
+.menu-column-title,
+.topbar-crumb.is-place:not(.wordmark),
+.play-card-name,
+.editor-name,
+.editor-profession-name,
+.editor-subheader,
+.profession-cell-name,
+.skill-group-header,
+.lobby-window-title,
+.queue-window-title,
+.matches-hall-title,
+.leaderboard-window-title,
+.versus-team-title,
+.lobby-team-title,
+.team-member-name,
+.match-player-name,
+.hud-target-header,
+.tip-title,
+button.primary,
+h1,
+h2,
+h3 {
+  font-family: var(--font-identity);
 }
 
 * {
@@ -153,6 +225,10 @@ body {
 /* The game's name (#3636): its two colours wherever it is shown, on one line. */
 .wordmark {
   white-space: nowrap;
+  font-family: var(--font-wordmark);
+  font-weight: 700;
+  /* Enough to keep the W's swash off the E. */
+  letter-spacing: 0.04em;
 }
 .wordmark-vibe {
   color: var(--friend);
@@ -1152,6 +1228,7 @@ body {
 }
 
 .hud-bar-label {
+  font-variant-numeric: tabular-nums;
   color: var(--ink-dim);
 }
 
@@ -1332,6 +1409,7 @@ body {
 }
 
 .hud-bar-label {
+  font-variant-numeric: tabular-nums;
   position: relative;
   display: block;
   text-align: center;
@@ -4557,7 +4635,7 @@ body:has(> .splash) #menu-background::after {
   background: var(--panel);
   border: 1px solid var(--line);
   color: var(--ink);
-  font-family: ui-monospace, "SFMono-Regular", "Menlo", monospace;
+  font-family: var(--font-code);
   font-size: 0.8rem;
 }
 
@@ -5654,6 +5732,7 @@ body:has(> .splash) #menu-background::after {
 }
 
 .hud-scoreboard {
+  font-variant-numeric: tabular-nums;
   display: flex;
   align-items: center;
   gap: 0.7rem;
@@ -6614,6 +6693,7 @@ body.has-expanded-training #screens {
 
 /* The seconds left, centred on the slot's icon (#185, #719). */
 .recharge-seconds {
+  font-variant-numeric: tabular-nums;
   position: absolute;
   color: var(--ink);
   font-weight: 700;
@@ -6855,6 +6935,7 @@ body.has-expanded-training #screens {
 }
 
 .training-log-time {
+  font-variant-numeric: tabular-nums;
   color: var(--ink-dim);
 }
 
@@ -6943,6 +7024,7 @@ body.has-expanded-training #screens {
 
 .skill-slot-cost,
 .skill-box-cost {
+  font-variant-numeric: tabular-nums;
   color: var(--ink-dim);
   font-size: 0.72rem;
 }
@@ -7514,6 +7596,7 @@ button.skill-group-header > .skill-group-rank {
 }
 
 .tip-stat-value {
+  font-variant-numeric: tabular-nums;
   min-width: 0;
   text-align: end;
   overflow-wrap: anywhere;
@@ -8600,7 +8683,7 @@ button.skill-group-header > .skill-group-rank {
   background: var(--panel);
   border: 1px solid var(--accent);
   color: var(--ink);
-  font-family: ui-monospace, "SFMono-Regular", "Menlo", monospace;
+  font-family: var(--font-code);
 }
 
 .beat-editor-status {
@@ -8628,7 +8711,7 @@ button.skill-group-header > .skill-group-rank {
 }
 
 .beat-editor-code .cm-scroller {
-  font-family: ui-monospace, "SFMono-Regular", "Menlo", monospace;
+  font-family: var(--font-code);
 }
 
 /* drawSelection() hides the native caret and draws its own, black by default. */
@@ -9507,6 +9590,7 @@ button.skill-group-header > .skill-group-rank {
 }
 
 .queue-scores {
+  font-variant-numeric: tabular-nums;
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
@@ -10161,6 +10245,9 @@ body:has(> .splash) #app {
   margin: 0;
   font-size: clamp(3.5rem, 12vw, 9rem);
   line-height: 1;
+}
+.splash-wordmark .wordmark {
+  letter-spacing: 0.08em;
 }
 .splash-wordmark .wordmark-vibe,
 .splash-wordmark .wordmark-wars {

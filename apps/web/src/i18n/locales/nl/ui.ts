@@ -790,6 +790,7 @@ export default {
   "leaderboard.yourRating": "Je rating: {rating}",
   "licences.useBuilds": "ingebouwde personage- en teambuilds",
   "licences.useMusic": "muzieksamples",
+  "licences.useFonts": "lettertypen",
   "licences.useSkillData": "GW1-skilldata",
 
   "lobby.copied": "Gekopieerd",
