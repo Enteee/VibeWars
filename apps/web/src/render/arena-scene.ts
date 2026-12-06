@@ -7971,7 +7971,7 @@ export class ArenaScene extends Phaser.Scene {
       graphics.clear();
     }
     this.weatherGraphics?.clear();
-    const { atmosphere, ground, ascentAct, lighting } = this.snapshot.structure;
+    const { atmosphere, ground, ascentAct, biome, lighting } = this.snapshot.structure;
     if (atmosphere === undefined) {
       this.atmosphereDrawn = undefined;
       return;
@@ -7990,7 +7990,7 @@ export class ArenaScene extends Phaser.Scene {
     for (const plume of atmosphere.plumes) {
       paintVent(this.fogAt(plume.layer), plume, elevationOf(plume.layer, ground), line);
     }
-    const tint = fogTintOf(ascentAct);
+    const tint = fogTintOf(ascentAct, biome);
     for (const art of fog) {
       paintFog(
         this.atmospherePainter(this.fogAt(art.layer), line),

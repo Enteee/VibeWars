@@ -323,9 +323,11 @@ lines.on("line", (line) => {
   }
   // The first init only: claude prints one, so a second is forged.
   const id = seen.init ? null : sessionIdOf(event);
-  const mcp = id === null ? [] : mcpServersOf(event);
+  const allowed = (process.env.VIBEWARS_MCP_SERVERS ?? "").split(",");
+  const mcp = id === null ? [] : mcpServersOf(event).filter((name) => !allowed.includes(name));
   if (mcp.length > 0) {
-    // An open channel to outside hub's checks: not one more call (#753).
+    // An open channel to outside hub's checks: not one more call (#753). A
+    // server the role is given (#4865) goes through the host's proxy.
     child.kill();
     show(
       `agent-turn: the jail has MCP servers (${mcp.join(", ")}); refusing to run: see #753`,

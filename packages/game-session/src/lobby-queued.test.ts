@@ -130,6 +130,7 @@ function fakeMatch(): FakeMatch {
   let winner: 0 | 1 | null = null;
   return {
     advance: () => undefined,
+    tick: 0,
     get phase() {
       return phase;
     },

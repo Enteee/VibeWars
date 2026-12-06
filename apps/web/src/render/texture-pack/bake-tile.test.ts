@@ -229,4 +229,16 @@ describe("bakeCoverMask (#4309)", () => {
       .filter(({ widest }) => widest > 160);
     expect(blobs).toEqual([]);
   });
+
+  it("covers a snow map's floor whole: its river ice read as a smudge in any gap (#4859)", () => {
+    const snow = Object.values(MAPS).filter((map) => map.biome === "snow");
+    expect(snow.length).toBeGreaterThan(0);
+    for (const map of snow) {
+      const mask = bakeCoverMask(map.biome, mapVariant(map.id).seed, map.width, map.height);
+      expect(
+        mask.data.filter((_, i) => i % 4 === 0).every((v) => v === 255),
+        map.id,
+      ).toBe(true);
+    }
+  });
 });

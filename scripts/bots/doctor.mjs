@@ -19,6 +19,7 @@ import {
   telegramGroupIdentity,
   telegramIdentity,
 } from "./creds.mjs";
+import { keyFile, MCP_SERVERS } from "./mcp-servers.mjs";
 import { readRunnerCap, runnersOff } from "./runners-state.mjs";
 
 /** @typedef {import("./creds.mjs").Identity} Identity */
@@ -145,6 +146,18 @@ export async function collect(root, cap) {
       operators: null,
       applicable: false,
     },
+    // Never the value, only whether the file is there (#4865).
+    ...Object.keys(MCP_SERVERS).map((server) => ({
+      name: `${server} key`,
+      identity: /** @type {Identity} */ (
+        fs.existsSync(keyFile(root, server))
+          ? { state: "ok", who: "key present", expiry: null, scopes: null }
+          : { state: "not set up", who: null, expiry: null, scopes: null }
+      ),
+      stored: keyFile(root, server),
+      operators: null,
+      applicable: false,
+    })),
   ];
   return { rows, dir: root };
 }
