@@ -99,8 +99,8 @@ Measured on the lit floor at the torch's brightest (the worst case for a mark). 
 | -------- | ------------ | ----------- | ---------------------- | ------------------ | ---------------------- |
 | hall     | 0.022        | 0.048       | 4.1                    | 3.3                | 1.89                   |
 | heights  | 0.019        | 0.032       | 4.9                    | 4.0                | 1.94                   |
-| wilds    | 0.015        | 0.04 \*     | 5.0                    | 4.0                | 2.13                   |
-| desert   | 0.032        | 0.15 \*     | 3.5                    | 2.8                | 1.84                   |
+| wilds    | 0.028        | 0.042       | 4.4                    | 3.5                | 1.52                   |
+| desert   | 0.097        | 0.155       | 2.0                    | 1.6                | 0.84                   |
 | volcanic | 0.013        | 0.027       | 5.2                    | 4.2                | 1.51                   |
 | snow     | 0.041        | 0.068       | 3.4                    | 2.7                | 1.15                   |
 | marsh    | 0.013        | 0.023       | 5.5                    | 4.4                | 2.01                   |
@@ -108,7 +108,7 @@ Measured on the lit floor at the torch's brightest (the worst case for a mark). 
 | coast    | 0.040        | 0.074       | 3.2                    | 2.6                | 1.76                   |
 | cavern   | 0.012        | 0.026       | 5.3                    | 4.3                | 1.93                   |
 
-\* Wilds' and desert's floor p95 caps were raised for #4806, wilds from 0.031 to 0.04 and desert from 0.065 to 0.15. Their floors show where the cover thins, and at the old caps that bare ground sat at a half (wilds) or a quarter (desert) of the cover's luminance, so every gap read as a hole or a stain. The bare floor is now at least 0.6 of its covers' mean luminance (lit p95: wilds 0.042, desert 0.155), as dark earth or a pebbled hardpan. The other columns are this study's measurements at the old caps. A mark on these maps mostly stands on the cover, which is brighter than these floors.
+Wilds and desert were re-measured for #4806, after their bare floor was lifted to at least 0.6 of their covers' luminance (caps: wilds 0.031 to 0.04, desert 0.065 to 0.15). Before, at main's tones: wilds 0.018 / 0.028 / 5.2 / 4.2 / 1.74, desert 0.043 / 0.068 / 3.4 / 2.7 / 1.32. The desert's bare floor is now brighter than its wall top and gives a mark less contrast. Its sand cover, which is most of the ground, was already brighter still (p95 0.30). Dark zones (scorched, mire, rockfall, vents) are darker than both floors, old and new, so they part from the floor by being darker, not by a brighter rim.
 
 Rules the set keeps: floor stays darker and lower in contrast than any zone edge, body or pickup; no texture glows (volcanic cracks are dark joints, never ember); marks, hazards, water and bodies are drawn after the grade and the light, as today. Snow and coast have bright biome ground tones (0x7d8a8e, 0x7d7358), which would put the marks near 1.2 to 1.6 contrast on a lit floor; their floor materials carry `lift` 0.42 and 0.62 so the textured floor sits near the other biomes. That is a proposed change to those two biomes, flagged for the operator.
 

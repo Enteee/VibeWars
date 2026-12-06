@@ -691,21 +691,32 @@ export const NATURAL: Record<NaturalKind, NaturalShape> = {
   },
 };
 
-/** Which two natural covers a biome's floor wears, and how much of the ground each takes. */
+/**
+ * Which two natural covers a biome's floor wears, and how much of the
+ * ground each takes. `fine` is the share of a fine field in where the
+ * cover thins, and `fade` the width of its edge: wilds and desert open
+ * in small soft gaps, not one dark blob hundreds of units across (#4806).
+ */
 export const COVER: Record<
   Biome,
-  { readonly a: NaturalKind; readonly b: NaturalKind; readonly amount: number }
+  {
+    readonly a: NaturalKind;
+    readonly b: NaturalKind;
+    readonly amount: number;
+    readonly fine: number;
+    readonly fade: number;
+  }
 > = {
-  hall: { a: "moss", b: "dirt", amount: 0.22 },
-  heights: { a: "grass", b: "gravel", amount: 0.5 },
-  wilds: { a: "grass", b: "dirt", amount: 0.9 },
-  desert: { a: "sand", b: "gravel", amount: 0.95 },
-  volcanic: { a: "ash", b: "gravel", amount: 0.75 },
-  snow: { a: "snow", b: "dirt", amount: 0.85 },
-  marsh: { a: "mud", b: "grass", amount: 0.85 },
-  jungle: { a: "leaves", b: "grass", amount: 0.85 },
-  coast: { a: "sand", b: "grass", amount: 0.8 },
-  cavern: { a: "gravel", b: "dirt", amount: 0.6 },
+  hall: { a: "moss", b: "dirt", amount: 0.22, fine: 0, fade: 0.1 },
+  heights: { a: "grass", b: "gravel", amount: 0.5, fine: 0, fade: 0.1 },
+  wilds: { a: "grass", b: "dirt", amount: 0.9, fine: 0.75, fade: 0.2 },
+  desert: { a: "sand", b: "gravel", amount: 0.95, fine: 0.75, fade: 0.2 },
+  volcanic: { a: "ash", b: "gravel", amount: 0.75, fine: 0, fade: 0.1 },
+  snow: { a: "snow", b: "dirt", amount: 0.85, fine: 0, fade: 0.1 },
+  marsh: { a: "mud", b: "grass", amount: 0.85, fine: 0, fade: 0.1 },
+  jungle: { a: "leaves", b: "grass", amount: 0.85, fine: 0, fade: 0.1 },
+  coast: { a: "sand", b: "grass", amount: 0.8, fine: 0, fade: 0.1 },
+  cavern: { a: "gravel", b: "dirt", amount: 0.6, fine: 0, fade: 0.1 },
 };
 
 /**
