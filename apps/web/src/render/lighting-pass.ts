@@ -327,17 +327,20 @@ export interface LightMapBox {
   readonly height: number;
 }
 
-/** The whole pixels round `points`, scaled to the light map and kept within `within`. */
-function pixelBox(points: readonly Vec2[], within: LightMapBox): LightMapBox {
+/**
+ * The whole pixels round `points`, scaled to the light map, grown by
+ * `margin` of them on every side and kept within `within`.
+ */
+function pixelBox(points: readonly Vec2[], within: LightMapBox, margin = 0): LightMapBox {
   if (points.length === 0) {
     return { x: within.x, y: within.y, width: 1, height: 1 };
   }
   const xs = points.map(({ x }) => x * LIGHT_MAP_SCALE);
   const ys = points.map(({ y }) => y * LIGHT_MAP_SCALE);
-  const left = Math.max(within.x, Math.floor(Math.min(...xs)));
-  const top = Math.max(within.y, Math.floor(Math.min(...ys)));
-  const right = Math.min(within.x + within.width, Math.ceil(Math.max(...xs)));
-  const bottom = Math.min(within.y + within.height, Math.ceil(Math.max(...ys)));
+  const left = Math.max(within.x, Math.floor(Math.min(...xs)) - margin);
+  const top = Math.max(within.y, Math.floor(Math.min(...ys)) - margin);
+  const right = Math.min(within.x + within.width, Math.ceil(Math.max(...xs)) + margin);
+  const bottom = Math.min(within.y + within.height, Math.ceil(Math.max(...ys)) + margin);
   // A light map is never empty: Phaser makes no texture of no pixels.
   return { x: left, y: top, width: Math.max(1, right - left), height: Math.max(1, bottom - top) };
 }
@@ -345,8 +348,11 @@ function pixelBox(points: readonly Vec2[], within: LightMapBox): LightMapBox {
 /**
  * What of an arena `width` by `height` the light map of `layer` covers
  * (#3157): the ground all of it, any other layer only the box round its
- * surfaces. Outside them it is erased, so a smaller map shows the same,
- * and costs a frame only the pixels it covers.
+ * surfaces, grown by `MARK_MARGIN` (#4843) so that the erased mask, not
+ * the texture's filtered edge row, is what shows at a deck's rim: that
+ * row, blended over the lit ground, drew a dark seam. Outside them it is
+ * erased, so a smaller map shows the same, and costs a frame only the
+ * pixels it covers.
  */
 export function lightMapExtent(
   structure: MapStructure,
@@ -362,7 +368,7 @@ export function lightMapExtent(
   };
   return layer === structure.ground
     ? whole
-    : pixelBox(layerSurfaces(structure, layer).flat(), whole);
+    : pixelBox(layerSurfaces(structure, layer).flat(), whole, MARK_MARGIN);
 }
 
 /**
