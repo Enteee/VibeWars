@@ -34,6 +34,7 @@ Tieto klávesy sú pevné:
 
 - **Esc** zruší to, čo práve robíš: zosielanie, útok, chôdzu. Po ďalšom
   stlačení zruší cieľ. Zatvára aj Pomoc a Nastavenia.
+- Keď tvoj cieľ zomrie, výber sa zruší: ďalší si vyber sám, klávesom **Tab** alebo **C**. Padlého spojenca môžeš stále zamerať, aby si ho oživil.
 - **Enter** otvorí chat, alebo klikni na ikonu chatu vľavo dole;
   Enter odosiela a Esc ho zatvorí. Začni riadok znakom `!`, ak chceš hovoriť so
   všetkými, alebo `#` len pre svoj tím. Zatvorený chat ukazuje len svoje

@@ -34,6 +34,7 @@ Te klawisze są stałe:
 
 - **Esc** anuluje to, co właśnie robisz: rzucanie, atak, marsz. Wciśnięty
   ponownie usuwa cel. Zamyka też Pomoc i Opcje.
+- Gdy twój cel zginie, wybór znika: następny wybierz sam, klawiszem **Tab** lub **C**. Poległego sojusznika wciąż możesz wybrać na cel, by go wskrzesić.
 - **Enter** otwiera czat, tak jak kliknięcie ikony czatu w lewym dolnym rogu;
   Enter wysyła, a Esc zamyka. Zacznij wiersz od `!`, aby mówić do wszystkich, albo
   od `#`, aby mówić tylko do swojej drużyny. Zamknięty czat pokazuje tylko

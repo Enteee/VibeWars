@@ -34,6 +34,7 @@ Deze toetsen liggen vast:
 
 - **Esc** annuleert wat je aan het doen bent: een cast, een aanval, een
   looppad. Nog een keer indrukken wist je doelwit. Het sluit ook Help en Opties.
+- Als je doelwit sterft, wordt het gewist: kies zelf het volgende, met **Tab** of **C**. Een gevallen bondgenoot kun je nog steeds als doelwit kiezen, om hem te laten herrijzen.
 - **Enter** opent de chat, of klik op het chatpictogram linksonder; Enter
   verstuurt en Esc sluit. Begin een regel met `!` om tegen iedereen te praten,
   of `#` voor alleen je team. Gesloten toont de chat alleen de nieuwste regels,
