@@ -2485,4 +2485,23 @@ describe("Cinder Sanctum playthrough (#4682)", () => {
       expect(fromRim(light.position), light.id).toBeGreaterThanOrEqual(30);
     }
   });
+
+  // The camps were twinned about the canvas centre, 12 px off the centre the
+  // spawns turn about, so the east camp sat short of its spawns.
+  it("lays the east camp as the west camp turned about the spawns' centre", () => {
+    const xs = sanctum.spawnPoints.map(({ position }) => position.x);
+    const ys = sanctum.spawnPoints.map(({ position }) => position.y);
+    const centre = {
+      x: (Math.min(...xs) + Math.max(...xs)) / 2,
+      y: (Math.min(...ys) + Math.max(...ys)) / 2,
+    };
+    const camp = (id: string): Vec2[] => {
+      const area = sanctum.paving?.find((paving) => paving.id === id)?.area;
+      if (area?.kind !== "polygon") throw new Error(`${id} is not a polygon`);
+      return area.points;
+    };
+    expect(camp("east-camp")).toEqual(
+      camp("west-camp").map(({ x, y }) => ({ x: 2 * centre.x - x, y: 2 * centre.y - y })),
+    );
+  });
 });
