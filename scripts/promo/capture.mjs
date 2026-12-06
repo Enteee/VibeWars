@@ -521,6 +521,10 @@ function stepper(page) {
         if (child !== undefined) {
           const png = await page.screenshot({ type: "png" });
           frameHashes.push(createHash("sha256").update(png).digest("hex"));
+          const dump = process.env.PROMO_FRAME_DUMP;
+          if (dump !== undefined && frameHashes.length <= 3) {
+            fs.writeFileSync(`${dump}-${String(frameHashes.length - 1)}.png`, png);
+          }
           await new Promise((resolve, reject) => {
             child.stdin.write(png, (error) => {
               if (error) {

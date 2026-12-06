@@ -26,7 +26,12 @@ const THROTTLE = 4;
 function shoot(scene, file, throttle) {
   const run = spawnSync("node", [CAPTURE, "--scene", scene], {
     stdio: ["ignore", "inherit", "inherit"],
-    env: { ...process.env, PROMO_FRAME_HASHES: file, PROMO_CPU_THROTTLE: String(throttle) },
+    env: {
+      ...process.env,
+      PROMO_FRAME_HASHES: file,
+      PROMO_FRAME_DUMP: file.replace(/\.txt$/, ""),
+      PROMO_CPU_THROTTLE: String(throttle),
+    },
   });
   if (run.status !== 0) {
     console.error(`promo:check: the ${scene} capture failed (throttle ${String(throttle)})`);
@@ -47,6 +52,10 @@ try {
         `promo:check: ${scene} differs at frame ${String(frame)} ` +
           `(${String(first.length)} frames, then ${String(second.length)} with the CPU throttled ${String(THROTTLE)}x)`,
       );
+      fs.mkdirSync("out/promo/failure", { recursive: true });
+      for (const png of fs.readdirSync(dir).filter((name) => name.endsWith(".png"))) {
+        fs.copyFileSync(path.join(dir, png), path.join("out/promo/failure", png));
+      }
       process.exit(1);
     }
     console.log(`promo:check: ${scene}: ${String(first.length)} frames, all the same`);
