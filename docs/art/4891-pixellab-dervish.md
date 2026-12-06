@@ -124,3 +124,24 @@ heading (`direction_prompts`, 8 keys), so 5 animations x 5 baked directions (the
 mirror gives W-side and E-side) = 25 further calls (1 generation each, pixminimax), plus
 retries: about 40 calls and 25 generations, and 40 to 60 minutes of job time, inside
 the hour's 120 calls. For ten professions: about 400 calls, 4 hours of the limit.
+
+## Walk, all 8 headings (A2)
+
+Operator chose A2 (v3, text). One `animate_character` call on A2 (`afdef1f7-…`),
+**template mode** `walking` (6 frames, all 8 headings, 1 generation per heading = 8,
+about 90 s, group `e4667196-d891-4f97-a0a3-c4b21c5cfa6a`). Frames (80x80) in
+`4891-pixellab-dervish/walk/<heading>/0..5.png`. Every heading is its own drawing, so
+no mirroring is needed. Preview: all 8 headings walked round a plain floor, 12 fps
+loop, 2x: [4891-pixellab-dervish-walk.webp](4891-pixellab-dervish-walk.webp); the 48
+frames as a sheet (one row per heading: S, SE, E, NE, N, NW, W, SW):
+[4891-pixellab-dervish-walk-sheet.png](4891-pixellab-dervish-walk-sheet.png).
+Made by `scripts/assets/4891-pixellab-dervish-walk.mjs`. The floor is a stand-in, not a
+game map.
+
+Findings: the gait reads in every heading and the robe, hood and sash hold; the colours
+stay put. But the figure is **not consistent between headings**: the scythe is held
+differently in each (over the shoulder, trailing, blade up or down), the face shows
+differently, and the 6-frame cycle is subtle (small leg swing, near-still upper body),
+so at 56 px tall it reads as a glide. The view is still side-on, per the A2 findings.
+Template walk did not follow our prompt (no "bowed" head). Fix per heading with `v3` +
+`direction_prompts` if the scythe pose must hold.
