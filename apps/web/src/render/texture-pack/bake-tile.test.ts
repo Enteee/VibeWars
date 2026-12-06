@@ -214,9 +214,9 @@ describe("bakeCoverMask (#4309)", () => {
     expect(pick.some((v) => v === 255)).toBe(true);
   });
 
-  it("leaves a wilds or desert map's floor bare only in gaps, never a wide dark blob (#4806)", () => {
+  it("leaves a wilds, desert or snow map's floor bare only in gaps, never a wide dark blob (#4806, #4859)", () => {
     const floors = Object.values(MAPS).filter(
-      (map) => map.biome === "wilds" || map.biome === "desert",
+      (map) => map.biome === "wilds" || map.biome === "desert" || map.biome === "snow",
     );
     expect(floors.length).toBeGreaterThan(0);
     const blobs = floors
