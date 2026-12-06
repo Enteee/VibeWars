@@ -466,12 +466,16 @@ test("#4480: a warmup both its humans left from ☰ is dropped, and Start warmup
   try {
     await warmUp(ann, bea);
     for (const page of [bea, ann]) {
-      const leave = await hudMenuRow(page, "leave");
-      await leave.getByRole("button", { name: "leave match" }).click();
-      await leave.getByRole("button", { name: "yes" }).click();
-      await expect(page.locator(".hud-menu-toggle .topbar-queue-ring")).toHaveCount(0, {
-        timeout: 15_000,
-      });
+      // Bea leaving can remount Ann's match view between "leave match" and
+      // "yes", which shuts the question: ask again until it is answered.
+      await expect(async () => {
+        const leave = await hudMenuRow(page, "leave");
+        await leave.getByRole("button", { name: "leave match" }).click({ timeout: 5_000 });
+        await leave.getByRole("button", { name: "yes" }).click({ timeout: 5_000 });
+        await expect(page.locator(".hud-menu-toggle .topbar-queue-ring")).toHaveCount(0, {
+          timeout: 10_000,
+        });
+      }).toPass({ timeout: 40_000 });
     }
     // Only bots were left in it: the lobby is the party's again, not a
     // match still running, and no warmup comes back on its own.
