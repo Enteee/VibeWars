@@ -967,8 +967,17 @@ async function main(): Promise<void> {
   const inAnyQueue = (): boolean => queue !== undefined || teamQueue !== undefined;
 
   const paintQueue = (): void => {
+    // Past its vote a team mode's party is on its way to the queue (#4751):
+    // the host refuses a new size, so the rail locks it as a queued one's (#4894).
+    const own = lobby?.getSnapshot();
+    const onItsWay =
+      own?.teamLobby?.forQueue === true && own.teamLobby.stage !== "vote"
+        ? own.teamSize
+        : undefined;
     setRailQueued(
-      queue !== undefined ? teamSizeOf(queue.mode) : teamQueue?.party.getSnapshot().teamSize,
+      queue !== undefined
+        ? teamSizeOf(queue.mode)
+        : (teamQueue?.party.getSnapshot().teamSize ?? onItsWay),
     );
     topbarView.setQueue(queueInput());
   };
@@ -3143,7 +3152,7 @@ async function main(): Promise<void> {
     // A team mode's Team Selection sits beside the rail, as its mode's
     // screen does (#4894); the rail follows the lobby's size and locks.
     const railFor = forQueue
-      ? `${snapshot.mode}:${String(snapshot.isHost)}:${String(snapshot.teamSize)}:${String(queuedMsOf(snapshot) !== null)}`
+      ? `${snapshot.mode}:${String(snapshot.isHost)}:${String(snapshot.teamSize)}:${String(queuedMsOf(snapshot) !== null)}:${snapshot.teamLobby.stage}`
       : "";
     if (teamLobbyScreen?.shown() !== true) {
       teamLobbyScreen?.dispose();

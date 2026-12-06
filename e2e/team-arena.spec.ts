@@ -153,6 +153,8 @@ async function runTeamLobby(
     // Team Arena's side is four, unless its leader picked another size.
     await expect(page.locator(".team-lobby-seat")).toHaveCount(seats);
   }
+  // Past the vote the size is the queue's: the leader's rail locks it too (#4894).
+  await expectTeamSize(host.locator(".mode-rail"), seats === 2 ? 2 : 4, { locked: true });
   await press(host, host.locator(".team-lobby-seat").nth(0));
   await expect(guest.locator(".team-lobby-seat").nth(0)).toBeDisabled();
   // The last seat taken ends the stage.
