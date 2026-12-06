@@ -84,34 +84,6 @@ export async function castAt(page, slot) {
 const APPROACH_MS = 6000;
 /** Past a cast's activation, the aftercast before the next press, ms (#4646). */
 const AFTERCAST_MS = 750;
-/** How often a cast shows the player acting, ms (#4791). */
-const CAST_MARK_MS = 1000;
-
-/**
- * Record the player acting now (casting, or attacking on order) as an event of their own, so the cut sees it (#4791):
- * the page records no event for a cast under way, nor for a swing that has not landed.
- *
- * @param {import("@playwright/test").Page} page
- */
-async function markAction(page) {
-  await page.evaluate(() => {
-    const log = /** @type {unknown} */ (Reflect.get(globalThis, "__capture"));
-    const clock = /** @type {unknown} */ (Reflect.get(globalThis, "__captureNow"));
-    const virtual = typeof clock === "function" ? /** @type {() => number} */ (clock) : undefined;
-    if (Array.isArray(log) && virtual !== undefined) {
-      log.push({
-        // The game's clock, virtual when frame-stepped: what the page's own events carry.
-        t: virtual(),
-        kind: "act",
-        skillId: "",
-        own: true,
-        layer: null,
-        range: null,
-      });
-    }
-  });
-}
-
 /**
  * Wait out a cast just pressed in `slot` (1 to 8) (#4646): until the HUD
  * shows it casting, at most `APPROACH_MS` while the player walks into
@@ -130,13 +102,7 @@ async function castOut(page, stepper, slot, castSeconds) {
     started = (await readHud(page)).states[slot - 1]?.casting === true;
   }
   if (started) {
-    // The cast is on the film for its whole length: it counts as the player acting (#4791).
-    const total = castSeconds * 1000 + AFTERCAST_MS;
-    for (let spent = 0; spent < total; spent += CAST_MARK_MS) {
-      await markAction(page);
-      await stepper.steps(frames(Math.min(CAST_MARK_MS, total - spent)));
-    }
-    await markAction(page);
+    await stepper.steps(frames(castSeconds * 1000 + AFTERCAST_MS));
   }
   return started;
 }
@@ -370,11 +336,8 @@ export async function actInFight(page, stepper, healRule, damages, castSeconds) 
   if (cast.startsWith("cast ")) {
     return cast;
   }
-  // An attack ordered on a foe is the player acting however the weapon times its swings (#4791).
-  await markAction(page);
   await page.keyboard.press("Space");
   await stepper.steps(frames(600));
-  await markAction(page);
   return "attacked";
 }
 

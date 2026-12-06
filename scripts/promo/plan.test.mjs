@@ -23,7 +23,7 @@ import {
   fightDoomed,
   fightOutcome,
   fightPlan,
-  isOwnAction,
+  ownActions,
   lagOf,
   musicParts,
   musicPlan,
@@ -474,12 +474,22 @@ describe("slow motion is interpolated (#4743)", () => {
   });
 });
 
-describe("isOwnAction (#4791)", () => {
-  it("counts a swing of the player's own that was blocked or missed, not a foe's, not a cast's end", () => {
-    const own = (/** @type {string} */ kind) => ({ ...hit(1), kind });
-    expect(isOwnAction(own("attack-missed"))).toBe(true);
-    expect(isOwnAction(own("attack-blocked"))).toBe(true);
-    expect(isOwnAction({ ...own("attack-missed"), own: false })).toBe(false);
-    expect(isOwnAction(own("interrupted"))).toBe(false);
+describe("ownActions (#4791)", () => {
+  const own = (/** @type {string} */ kind, /** @type {number} */ t = 1) => ({ ...hit(t), kind });
+
+  it("counts a swing of the player's own that was blocked or missed, a skill used, not a foe's, not a cast's end", () => {
+    expect(
+      ownActions([own("attack-missed"), own("attack-blocked"), own("skill-used")]),
+    ).toHaveLength(3);
+    expect(ownActions([{ ...own("attack-missed"), own: false }, own("interrupted")])).toEqual([]);
+  });
+
+  it("does not count a key pressed (`act`)", () => {
+    expect(ownActions([own("act")])).toEqual([]);
+  });
+
+  it("counts the first of a run of per-frame condition ticks, not the rest", () => {
+    const ticks = Array.from({ length: 60 }, (_, i) => hit(12 + i / 20));
+    expect(ownActions([...ticks, hit(17.05)]).map((e) => e.t)).toEqual([12, 17.05]);
   });
 });

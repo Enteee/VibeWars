@@ -33,17 +33,34 @@ export function firstOf(events, kind, after = 0) {
 }
 
 /** The events that show the filmed player acting (#4791). */
-const ACTION_KINDS = new Set(["damage", "heal", "act", "attack-blocked", "attack-missed"]);
+const ACTION_KINDS = new Set(["damage", "heal", "skill-used", "attack-blocked", "attack-missed"]);
+
+/** A condition ticks its damage every frame; a weapon never hits twice this close, seconds. */
+const TICK_SECONDS = 0.3;
 
 /**
- * Whether an event is the filmed player acting (#4791): a hit or a heal of
- * theirs landing, by a skill or a weapon, or a weapon swing of theirs that was
- * blocked or missed: it is on the film all the same.
+ * The filmed player acting (#4791): a hit or a heal of theirs landing, a
+ * skill of theirs used, or a weapon swing of theirs that was blocked or
+ * missed. A key pressed is not an action, and nor is the damage of a
+ * condition on them: own `damage` within `TICK_SECONDS` of the one before it
+ * is a tick, and only the first of such a run counts.
  *
- * @param {CaptureEvent} event
+ * @param {readonly CaptureEvent[]} events  in time order
+ * @returns {CaptureEvent[]}
  */
-export function isOwnAction(event) {
-  return event.own === true && ACTION_KINDS.has(event.kind);
+export function ownActions(events) {
+  let lastDamage = -Infinity;
+  return events.filter((event) => {
+    if (event.own !== true || !ACTION_KINDS.has(event.kind)) {
+      return false;
+    }
+    if (event.kind !== "damage") {
+      return true;
+    }
+    const tick = event.t - lastDamage < TICK_SECONDS;
+    lastDamage = event.t;
+    return !tick;
+  });
 }
 
 /**
@@ -82,7 +99,9 @@ export function actionGap(events, cuts) {
     );
   const marks = [
     first.from,
-    ...events.filter((e) => isOwnAction(e) && e.t > first.from && e.t < last.to).map((e) => e.t),
+    ...ownActions(events)
+      .filter((e) => e.t > first.from && e.t < last.to)
+      .map((e) => e.t),
     last.to,
   ];
   let worst = { gap: 0, at: first.from };

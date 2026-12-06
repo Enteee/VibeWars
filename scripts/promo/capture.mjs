@@ -63,7 +63,7 @@ import {
   fightClash,
   fightDoomed,
   fightOutcome,
-  isOwnAction,
+  ownActions,
   fightPlan,
   songStart,
 } from "./plan.mjs";
@@ -882,7 +882,7 @@ async function fight(browser, url) {
   const watch = async () => {
     const { events } = await pageEvents(scene.page);
     const timed = events.map((e) => ({ ...e, t: (e.t - frame.origin()) / 1000 }));
-    const lastOwn = timed.filter(isOwnAction).at(-1)?.t ?? moved;
+    const lastOwn = ownActions(timed).at(-1)?.t ?? moved;
     return {
       clashed: fightClash(timed, moved) !== undefined,
       // Dead or stuck: no action of their own for this long, so the take is no use (#4791).
