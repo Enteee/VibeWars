@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/restrict-template-expressions, @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-misused-spread, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/restrict-plus-operands -- an SVG generator: numbers and untyped args go into strings everywhere. */
+/* eslint-disable @typescript-eslint/restrict-template-expressions, @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-misused-spread, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/restrict-plus-operands, @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unsafe-assignment -- an SVG generator: numbers and untyped args go into strings everywhere. */
 // Study for #4837 (scope extension): Cinzel Decorative for identity text,
 // Alegreya Sans for everything read quickly, against today's monospace UI.
 //   node scripts/assets/4837-ui-font-study.mjs <out-dir>   (needs inkscape, fc-query)
@@ -133,7 +133,7 @@ function smalls(x, y, p) {
 }
 
 const W = 1500;
-let svg = `<rect width="${W}" height="1900" fill="#0b0e13"/>`;
+let svg = `<rect width="${W}" height="3000" fill="#0b0e13"/>`;
 const rowsHead = (y, s) => label(20, y, s);
 let y = 24;
 for (const [name, fn, h] of [
@@ -173,6 +173,45 @@ for (const line of [
   svg += label(20, y, line);
   y += 20;
 }
+// 6. one real UI string per locale, in the face the fallback chain gives it
+const FALL = {
+  ar: "DejaVu Sans",
+  fa: "DejaVu Sans",
+  he: "DejaVu Sans",
+  th: "FreeSerif",
+  ja: "Noto Sans CJK JP",
+  ko: "Noto Sans CJK KR",
+  zh: "Noto Sans CJK SC",
+};
+const esc = (x) => x.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+svg += rowsHead(
+  y,
+  "6. one real UI string per locale (app.lostMatch): reading face on top, identity face (bold, gold) below, as the fallback chain draws it",
+);
+y += 14;
+const sampleCols = 3;
+cov.forEach((c, i) => {
+  const text = readFileSync(join(localeDir, c.l, "ui.ts"), "utf8");
+  const m = new RegExp(`"app\\.lostMatch":\\s*"([^"]*)"`).exec(text);
+  const str = esc(m ? m[1] : "?");
+  const cx = 20 + (i % sampleCols) * 490;
+  const cy = y + Math.floor(i / sampleCols) * 44;
+  const rtl = ["ar", "fa", "he"].includes(c.l);
+  const fb = FALL[c.l];
+  const readFace = fb ?? ALE_F;
+  const idFace = fb ?? (c.cin <= 8 ? CIN_F : ALE_F);
+  const pos = rtl ? `text-anchor="start" direction="rtl" x="${cx + 470}"` : `x="${cx + 28}"`;
+  svg += `<text x="${cx}" y="${cy + 14}" font-family="DejaVu Sans Mono" font-size="11" fill="${DIM}">${c.l}</text>`;
+  svg += `<text ${pos} y="${cy + 14}" font-family="${readFace}" font-size="14" fill="${TEXT}">${str}</text>`;
+  svg += `<text ${pos} y="${cy + 34}" font-family="${idFace}" font-weight="700" font-size="13" fill="${GOLD}">${str}</text>`;
+});
+y += Math.ceil(cov.length / sampleCols) * 44 + 20;
+svg += label(
+  20,
+  y,
+  "ar fa he draw in DejaVu Sans and th in FreeSerif only because this sandbox has no Noto Arabic, Hebrew or Thai; the game falls back to the player's system Noto. Shaping and direction are the point here.",
+);
+y += 30;
 const H = y + 10;
 const doc = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">${svg}</svg>`;
 const base = join(out, "4837-ui-font-study");
