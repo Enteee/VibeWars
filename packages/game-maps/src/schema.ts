@@ -1611,6 +1611,14 @@ export const mapDataSchema = z
         offGround(objective.area, ["objectives", index], "the start line");
       }
     });
+    // A ground wall past the outline hangs its rock and collision in the
+    // void beyond the rim (#4815); a wall on an upper layer is a deck's or
+    // a bridge's and may overhang, as the deck does.
+    map.walls.forEach((wall, index) => {
+      if (wall.layer === map.groundLayer) {
+        offGround(wall, ["walls", index], `wall ${String(index)}`);
+      }
+    });
     map.walls.forEach((wall, index) => {
       layerInRange(wall.layer, ["walls", index, "layer"]);
     });

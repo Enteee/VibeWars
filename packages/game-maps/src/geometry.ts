@@ -108,6 +108,29 @@ function sidesNear(points: readonly Vec2[], y: number): readonly number[] | unde
   return bands.sides[Math.floor((y - bands.top) / bands.height)] ?? [];
 }
 
+/** Each polygon's bounding box, by its points: most points asked of a wall are nowhere near it. */
+const boxOf = new WeakMap<
+  readonly Vec2[],
+  { left: number; top: number; right: number; bottom: number }
+>();
+
+/** Whether `point` is outside the bounding box of the polygon `points` (#4815). */
+function outsideBox(points: readonly Vec2[], point: Vec2): boolean {
+  let box = boxOf.get(points);
+  if (box === undefined) {
+    const xs = points.map(({ x }) => x);
+    const ys = points.map(({ y }) => y);
+    box = {
+      left: Math.min(...xs),
+      top: Math.min(...ys),
+      right: Math.max(...xs),
+      bottom: Math.max(...ys),
+    };
+    boxOf.set(points, box);
+  }
+  return point.x < box.left || point.x > box.right || point.y < box.top || point.y > box.bottom;
+}
+
 /** Whether `point` is inside `shape`, its outline included. */
 export function pointInShape(point: Vec2, shape: WallShape): boolean {
   if (shape.kind === "rect") {
@@ -119,6 +142,9 @@ export function pointInShape(point: Vec2, shape: WallShape): boolean {
     );
   }
   const { points } = shape;
+  if (outsideBox(points, point)) {
+    return false;
+  }
   let inside = false;
   const near = sidesNear(points, point.y);
   const count = near?.length ?? points.length;
