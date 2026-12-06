@@ -82,14 +82,6 @@ describe("waitEvent (#4365)", () => {
     expect(w.stepper.seconds()).toBeLessThan(14);
     expect(w.stepper.seconds()).toBeGreaterThanOrEqual(10);
   });
-
-  it("gives up at the wall deadline", async () => {
-    const w = world({ x: 0, y: 0 }, { x: 0, y: 0 });
-    const page = /** @type {never} */ ({ evaluate: () => Promise.resolve([]) });
-    const hit = await waitEvent(page, w.stepper, () => true, 10_000, undefined, Date.now() - 1);
-    expect(hit).toBeUndefined();
-    expect(w.stepper.seconds()).toBe(0);
-  });
 });
 
 /**

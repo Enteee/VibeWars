@@ -2,9 +2,10 @@
 
 One row per shot, in cut order (`timeline()` in `assemble.mjs`). Every
 shot starts in the action: a builder shot at its first move, a map shot
-at its event (`window.__capture`), never after a fixed sleep. Bots are
-random, so each map scene retries on its event and fails loudly after its
-tries.
+at its event (`window.__capture`), never after a fixed sleep. The capture
+is deterministic (ADR-0065): bots and page randomness are seeded, so a map
+scene reaches its event the same way every run, and fails on the first
+run that does not.
 
 All cuts are 16x9. On a map the camera follows the
 player, so the action is at the centre. The editor's attributes and skill

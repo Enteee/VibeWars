@@ -33,7 +33,18 @@ workspace packages built (`pnpm -r --filter "./packages/**" run build`).
 - **Events.** `?capture` makes the match view list its combat events on
   `window.__capture` (`apps/web/src/capture-events.ts`); the cut slows and
   centres on the interrupt, the rez and the ward from it. The flag does
-  nothing else. The fight is retried up to five times until it has an interrupt.
+  nothing else. Nothing is retried (ADR-0065): the fight and the action shots are seeded
+  and stepped, so they work every time or never.
+- **Determinism.** `determinism.mjs` is an init script in every scene: `Math.random`,
+  `crypto.getRandomValues` and `crypto.randomUUID` are one generator seeded from the
+  scene name, and in a stepped scene `Date.now` and `performance.now` read the
+  capture clock, which starts at a fixed `?capture-at`. Waits count stepped frames,
+  never wall time; one `HANG_MS` per scene is the only wall clock, a deadlock catcher.
+  `pnpm run promo:check` (`company heavy` locally) shoots the fight and one action shot
+  twice, the second with the CPU throttled 4x, and compares every PNG frame's hash. The
+  song takes are the exception: audio, in real time, so they are shot again (`SONG_TRIES`)
+  when their alignment disagrees. A failed run keeps `out/promo/failure/` (the page, the
+  step, the console log).
 - **Music.** Playwright records no sound. An init script, in every frame
   including the sandboxed music host, tees the music bus into a
   `MediaRecorder`, no game code involved. The `song` scene takes
