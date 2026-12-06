@@ -54,6 +54,7 @@ stacker. Recolour (team colour) works.
      south-west preview in `A3/` (2x). Result: **does not fix the perspective.** Still a
      3/4 figure seen nearly side-on, head and feet far apart, no visible shoulders/top of
      head; the view option shifts it only slightly. Hood, scythe and sash read as in A2.
+   - **A4, pro and standard, high top-down** (same prompt). pro 96 px, 15 generations, 107 s, id `efcae9ae-fdb3-48b5-9d9c-a5f39dbe98c2`; standard 64 px, 1 generation, 41 s, id `cf48f73d-789c-4045-843a-d6201e8cda16`; south-west previews in `A4/`. **pro is the better top-down**: a big hooded head and a shorter body, closer to our chibi proportions than v3, hood, scythe, sash and bracers still read, and it takes a palette (`palette`, `max_colors`) so #08080a and the blue could be forced. Costs 15 generations against v3's 2. **standard** is cheap but crude: the scythe is a few pixels and the robe a flat blue slab.
 4. **Route B.** One try, `create_image_pixflux` 48x48, no_background, view high
    top-down, "top-down horizontal cross-section slice of a hooded robed warrior at chest
    height... single layer of a voxel stack" (1 generation, 12 s,
