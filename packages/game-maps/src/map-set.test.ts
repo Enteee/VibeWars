@@ -39,6 +39,7 @@ import structuresData from "../test-maps/structures/map.json" with { type: "json
 import heightsData from "../training/training-heights/map.json" with { type: "json" };
 import canyonData from "../tutorial/tutorial-canyon/map.json" with { type: "json" };
 import {
+  ELEVATION_STEP,
   MAX_OUTLINE_NAV_POINTS,
   MAX_OUTLINE_POINTS,
   OUTSIDE_KINDS,
@@ -2312,3 +2313,28 @@ function pastEdge(wall: Segment, edge: Segment, outward: Vec2): Segment[] {
   };
   return [a >= 0 ? { a: wall.a, b: cut } : { a: cut, b: wall.b }];
 }
+
+describe("Training Wilds playthrough (#4696)", () => {
+  const wilds = mapsIn("training").find((map) => map.id === "training-wilds");
+  if (wilds === undefined) throw new Error("no training-wilds");
+
+  it("stands no rock under the ridge's lip: drawn lifted, the ridge was painted over by it", () => {
+    for (const deck of wilds.decks) {
+      const corners = shapeVertices(deck.footprint);
+      const west = Math.min(...corners.map(({ x }) => x));
+      const east = Math.max(...corners.map(({ x }) => x));
+      const north = Math.min(...corners.map(({ y }) => y));
+      for (const wall of wilds.walls.filter(({ layer }) => layer < deck.layer)) {
+        const rise = (deck.layer - wall.layer) * ELEVATION_STEP;
+        const lip: Shape = {
+          kind: "rect",
+          x: west,
+          y: north - rise,
+          width: east - west,
+          height: rise,
+        };
+        expect(shapesOverlap(wall, lip), `${deck.id} ${JSON.stringify(wall)}`).toBe(false);
+      }
+    }
+  });
+});
