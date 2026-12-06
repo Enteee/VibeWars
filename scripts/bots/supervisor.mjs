@@ -52,9 +52,9 @@ import { parseStaff, withoutEmployees, withStaffLock, writeStaff } from "./staff
  *   sampleMs: number, killGraceMs: number, holdoffMs: number,
  *   restarter: string | undefined, cleanEveryMs?: number,
  * }} Config
+ *   `cleanEveryMs` runs `clean.mjs --apply` that often (#4884), never if unset;
  *   `root` is the company's state directory, `tmux` the binary, `cwd`
- *   where a started pane begins, `restarter` `claude-llc-restart`,
- *   `cleanEveryMs` how often `clean.mjs --apply` runs (#4884); unset, never
+ *   where a started pane begins, `restarter` `claude-llc-restart`
  */
 
 /** @param {Config} cfg @returns {Record<"hub" | "lock" | "staff" | "reboot" | "rebooting" | "stopping" | "managerRestarts", string>} */
@@ -80,11 +80,11 @@ const BOOT_GRACE_MS = 30_000;
 /** How long the restarts are kept, for the dashboard. */
 const RESTARTS_KEPT_MS = 24 * 60 * 60_000;
 
+/** How often the running company cleans `.bots` (#4884). */
+const CLEAN_EVERY_MS = 6 * 60 * 60_000;
+
 /** How often to look at the reboot record and the agents. */
 const SAMPLE_MS = 5_000;
-
-/** How often the supervisor runs `clean.mjs --apply` (#4884). */
-const CLEAN_EVERY_MS = 6 * 3_600_000;
 
 /** How long a stopped pane's processes get to exit before they are killed. */
 const KILL_GRACE_MS = 15_000;
@@ -408,25 +408,34 @@ function restart(cfg) {
 }
 
 /**
- * `clean.mjs --apply` as a child, never awaited: a clean takes minutes and
- * must not hold the reconcile path. Its summary line goes to this log.
+ * Run `clean.mjs --apply` in the background (#4884): the loop never waits for
+ * it, and its last line, the summary, goes to this log.
+ *
+ * @param {Config} cfg
+ * @param {{ running: boolean }} state
  */
-function startClean() {
+function startClean(cfg, state) {
+  state.running = true;
   const child = spawn(
     process.execPath,
-    [path.join(path.dirname(fileURLToPath(import.meta.url)), "clean.mjs"), "--apply"],
-    { stdio: ["ignore", "pipe", "inherit"] },
+    [fileURLToPath(new URL("./clean.mjs", import.meta.url)), "--apply"],
+    {
+      env: { ...process.env, VIBEWARS_BOT_ROOT: cfg.root },
+      stdio: ["ignore", "pipe", "inherit"],
+    },
   );
   let out = "";
-  child.stdout.on("data", (/** @type {Buffer} */ chunk) => {
+  child.stdout.on("data", (chunk) => {
     out += String(chunk);
   });
-  child.on("close", (code) => {
-    const summary = out.trim().split("\n").pop() ?? "";
-    console.error(`supervisor: ${code === 0 ? summary : `clean exited ${String(code)}`}`);
-  });
   child.on("error", (error) => {
+    state.running = false;
     console.error(`supervisor: clean failed to start: ${String(error)}`);
+  });
+  child.on("close", (code) => {
+    state.running = false;
+    const last = out.trim().split("\n").at(-1) ?? "";
+    console.error(`supervisor: clean exited ${String(code)}: ${last}`);
   });
 }
 
@@ -444,17 +453,10 @@ export async function supervise(cfg) {
   /** @type {Map<string, number>} */
   const started = new Map();
   const since = Date.now();
-  let cleanedAt = 0;
+  const clean = { running: false };
+  let nextClean = 0;
 
   while (cfg.signal?.aborted !== true) {
-    if (
-      cfg.cleanEveryMs !== undefined &&
-      drain === null &&
-      Date.now() - cleanedAt >= cfg.cleanEveryMs
-    ) {
-      cleanedAt = Date.now();
-      startClean();
-    }
     try {
       await reconcilePanes(cfg, started);
       keepManager(cfg, since);
@@ -468,6 +470,16 @@ export async function supervise(cfg) {
       drain = null;
     } else if (drain?.requestedAt !== reboot.requestedAt) {
       drain = { requestedAt: reboot.requestedAt, drainedAt: null };
+    }
+
+    if (
+      cfg.cleanEveryMs !== undefined &&
+      reboot === null &&
+      !clean.running &&
+      Date.now() >= nextClean
+    ) {
+      nextClean = Date.now() + cfg.cleanEveryMs;
+      startClean(cfg, clean);
     }
 
     if (drain !== null && reboot !== null) {

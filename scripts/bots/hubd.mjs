@@ -176,7 +176,8 @@ import {
   wallClockJumped,
 } from "./hub-sleep.mjs";
 import { SLEEP_REQUEST } from "./hub-sleep-units.mjs";
-import { loadLines, parseDiskReport } from "./company-load.mjs";
+import { loadLines } from "./company-load.mjs";
+import { parseDiskReport } from "./disk-report.mjs";
 import { peekRows } from "./peek.mjs";
 import {
   hostRoomRefusal,
@@ -3462,7 +3463,9 @@ async function flushHints(cfg) {
 function serveLoad(cfg) {
   const readDiskReport = () => {
     try {
-      return parseDiskReport(fs.readFileSync(path.join(ROOT, "disk-report.json"), "utf8"));
+      return parseDiskReport(
+        JSON.parse(fs.readFileSync(path.join(ROOT, "disk-report.json"), "utf8")),
+      );
     } catch {
       return null;
     }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { loadLines, parseDiskReport } from "./company-load.mjs";
+import { loadLines } from "./company-load.mjs";
 import { hhmm } from "./dashboard-view.mjs";
 
 const NOW = new Date(2026, 9, 26, 23, 10).getTime();
@@ -72,6 +72,26 @@ const facts = () => ({
 const stats = { count: 0, waitP50S: null, waitP90S: null, durationP50S: null, durationP90S: null };
 
 describe("loadLines (#747)", () => {
+  it("prints the disk line from the last clean report (#4884)", () => {
+    const at = NOW - 120 * MIN;
+    const G = 2 ** 30;
+    /** @type {import("./disk-report.mjs").DiskReport} */
+    const disk = {
+      at,
+      applied: true,
+      totalBytes: 49.1 * G,
+      freeBytes: 120 * G,
+      byArea: { wt: 41 * G, git: 5.2 * G, other: 2.9 * G },
+      perWorktree: {},
+      removed: [{ path: ".bots/wt/x", bytes: 6.3 * G, why: "w" }],
+      kept: [],
+      large: [],
+    };
+    expect(loadLines({ ...facts(), disk }).at(-1)).toBe(
+      "disk: .bots 49.1G (wt 41.0G, git 5.2G, other 2.9G) · free 120G · cleaned 6.3G 2h00m ago",
+    );
+  });
+
   it("prints the board's queues, each employee's activity and each role's tokens", () => {
     expect(loadLines(facts())).toEqual([
       `LOAD  as of ${hhmm(NOW)}   staff 4/12`,
@@ -84,24 +104,6 @@ describe("loadLines (#747)", () => {
       "CI      unknown (no KPI snapshot yet)",
       "disk: no clean run yet",
     ]);
-  });
-
-  it("prints the disk line from clean's report, and ignores a malformed one (#4884)", () => {
-    const report = parseDiskReport(
-      JSON.stringify({
-        at: NOW - 2 * 3_600_000,
-        applied: true,
-        totalBytes: 49.1 * 2 ** 30,
-        freeBytes: 120 * 2 ** 30,
-        byArea: { wt: 41 * 2 ** 30, git: 5.2 * 2 ** 30, other: 2.9 * 2 ** 30 },
-        removed: [{ bytes: 6.3 * 2 ** 30 }],
-      }),
-    );
-    expect(loadLines({ ...facts(), disk: report }).at(-1)).toBe(
-      "disk: .bots 49.1G (wt 41.0G, git 5.2G, other 2.9G) · free 120.0G · cleaned 6.3G 2h00m ago",
-    );
-    expect(parseDiskReport('{"at":1}')).toBeNull();
-    expect(parseDiskReport("nope")).toBeNull();
   });
 
   it("says no turn yet for an employee with no peek record, and down or not running as the dashboard does", () => {
@@ -189,9 +191,10 @@ describe("loadLines (#747)", () => {
       ...{ staff: null, webCache: null, ci: null, ciJobs: null, machine: null },
       errors: { ciJobs: "no history" },
     });
-    expect(loadLines({ ...facts(), kpis }).slice(-3, -1)).toEqual([
+    expect(loadLines({ ...facts(), kpis }).slice(-3)).toEqual([
       "CI      unknown (no history)",
       "host    unknown (not read)",
+      "disk: no clean run yet",
     ]);
   });
 

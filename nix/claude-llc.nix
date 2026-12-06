@@ -89,6 +89,7 @@ let
       claude-llc reboot --abort  cancel a reboot the manager scheduled
       claude-llc hire <role> [reason] [--over-cap]  hire by hand: no cooldowns, --over-cap passes maxAgents
       claude-llc fire <employee> [reason]           fire by hand: no cooldowns
+      claude-llc clean [--apply]  what .bots holds that can go (dry run), or delete it (#4884)
       claude-llc lock         pin the checkout's HEAD as the commit the company runs (company.lock, #897)
       claude-llc --help
 
@@ -124,8 +125,6 @@ let
                               ask for the MCP keys (--mcp-key <server>: again)
       claude-llc doctor       the company's credentials: whose they are, expiry
                               (also: claude-llc-doctor). Writes nothing.
-      claude-llc clean        what .bots could shed: dead worktrees, build output,
-                              loose objects. Dry run; --apply deletes (#4884).
       CLAUDE_LLC_ROLES="..."  employ only these roles (default: all of them);
                               later boots start who .bots/staff.json employs
 
@@ -306,7 +305,7 @@ let
             exec ${node} ${llcScripts}/auth.mjs "$@"
             ;;
           clean)
-            # Dry run unless --apply; the supervisor also runs it every 6 h (#4884).
+            # A dry run unless --apply; the supervisor runs --apply every 6 h (#4884).
             shift
             exec ${node} ${llcScripts}/clean.mjs "$@"
             ;;

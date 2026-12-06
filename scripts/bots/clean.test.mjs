@@ -1,115 +1,249 @@
-import { describe, expect, it } from "vitest";
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 
-import { cleanPlan, targetKind } from "./clean.mjs";
+import { afterEach, describe, expect, it } from "vitest";
 
-const DAY = 24 * 3_600_000;
-const NOW = 10 * DAY;
+import { cleanPlan, removeInside, runClean, scanWorktree, SCRATCH_AGE_MS } from "./clean.mjs";
+import { parseDiskReport } from "./disk-report.mjs";
 
-/** @param {Partial<import("./clean.mjs").WorktreeFacts>} over */
-const wt = (over = {}) => ({
-  id: "x",
+const NOW = 1_800_000_000_000;
+const DAY = 24 * 60 * 60_000;
+
+/**
+ * @param {string} id
+ * @param {Partial<import("./clean.mjs").WorktreeFacts>} [change]
+ * @returns {import("./clean.mjs").WorktreeFacts}
+ */
+const tree = (id, change = {}) => ({
+  id,
   bytes: 100,
+  isWorktree: true,
   dirty: false,
-  unpushed: [],
-  candidates: [],
-  ...over,
+  branches: [],
+  ...change,
 });
 
-/** @param {Partial<import("./clean.mjs").Facts>} over */
-const facts = (over = {}) => ({
+/**
+ * @param {Partial<import("./clean.mjs").Facts>} [change]
+ * @returns {import("./clean.mjs").Facts}
+ */
+const facts = (change = {}) => ({
   now: NOW,
-  staff: [],
-  panes: [],
-  between: [],
+  staff: new Set(["developer"]),
+  panes: new Set(),
+  between: new Set(["developer"]),
+  remoteShas: new Set(["pushed"]),
   worktrees: [],
+  candidates: [],
   looseBytes: 0,
-  ...over,
+  ...change,
 });
 
-describe("targetKind", () => {
-  it("names output directories, but not inside node_modules", () => {
-    expect(targetKind("dist")).toBe("output");
-    expect(targetKind("apps/web/test-results")).toBe("output");
-    expect(targetKind("out/promo")).toBe("output");
-    expect(targetKind("node_modules/foo/dist")).toBeNull();
-    expect(targetKind("src")).toBeNull();
-  });
-
-  it("names scratch only at the top level", () => {
-    expect(targetKind(".scratch-a")).toBe("scratch");
-    expect(targetKind(".shots2")).toBe("scratch");
-    expect(targetKind("a/.scratch-a")).toBeNull();
-  });
+/**
+ * @param {Partial<import("./clean.mjs").Candidate>} change
+ * @returns {import("./clean.mjs").Candidate}
+ */
+const candidate = (change) => ({
+  id: "developer",
+  rel: "dist",
+  bytes: 50,
+  newestMs: NOW,
+  scratch: false,
+  tracked: false,
+  ...change,
 });
 
-describe("cleanPlan: worktrees", () => {
-  it("removes a clean worktree of nobody", () => {
-    const plan = cleanPlan(facts({ worktrees: [wt()] }));
+describe("cleanPlan (#4884): worktrees of employees who are gone", () => {
+  it("removes a clean, pushed worktree of an unknown employee", () => {
+    const plan = cleanPlan(
+      facts({ worktrees: [tree("ghost", { branches: [{ name: "bot/ghost/x", sha: "pushed" }] })] }),
+    );
     expect(plan.remove).toEqual([
-      { path: ".bots/wt/x", bytes: 100, why: "employee no longer exists" },
+      { path: ".bots/wt/ghost", bytes: 100, why: "employee no longer exists" },
     ]);
   });
 
-  it("keeps a dirty one, and one with an unpushed branch, saying why", () => {
-    const plan = cleanPlan(
-      facts({
-        worktrees: [wt({ id: "a", dirty: true }), wt({ id: "b", unpushed: ["bot/b/foo"] })],
+  it("keeps one with uncommitted changes, an unpushed branch, a pane, or no way to ask GitHub", () => {
+    const keep = (
+      /** @type {Partial<import("./clean.mjs").Facts>} */ change,
+      /** @type {string} */ why,
+    ) => {
+      expect(cleanPlan(facts(change)).keep).toEqual([{ path: ".bots/wt/ghost", why }]);
+    };
+    keep({ worktrees: [tree("ghost", { dirty: true })] }, "uncommitted changes");
+    keep(
+      { worktrees: [tree("ghost", { branches: [{ name: "bot/ghost/wip", sha: "local" }] })] },
+      "unpushed bot/ghost/wip",
+    );
+    keep({ worktrees: [tree("ghost")], panes: new Set(["ghost"]) }, "has a tmux pane");
+    keep({ worktrees: [tree("ghost")], remoteShas: null }, "GitHub unreachable");
+    keep({ worktrees: [tree("ghost", { isWorktree: false })] }, "not a worktree");
+    keep({ worktrees: [tree("ghost")], staff: null }, "staff.json cannot be read");
+  });
+
+  it("never removes a hired or firing employee's worktree", () => {
+    const plan = cleanPlan(facts({ worktrees: [tree("developer")] }));
+    expect(plan.remove).toEqual([]);
+    expect(plan.keep).toEqual([]);
+  });
+});
+
+describe("cleanPlan (#4884): output inside worktrees", () => {
+  const worktrees = [tree("developer")];
+
+  it("targets a between-turns employee's output, not a mid-turn one's", () => {
+    const c = [candidate({})];
+    expect(cleanPlan(facts({ worktrees, candidates: c })).remove).toEqual([
+      { path: ".bots/wt/developer/dist", bytes: 50, why: "build output" },
+    ]);
+    expect(cleanPlan(facts({ worktrees, candidates: c, between: new Set() })).keep).toEqual([
+      { path: ".bots/wt/developer/dist", why: "employee is in a turn" },
+    ]);
+  });
+
+  it("removes scratch older than 3 days and keeps newer", () => {
+    const old = candidate({ rel: ".scratch-a", scratch: true, newestMs: NOW - SCRATCH_AGE_MS - 1 });
+    const fresh = candidate({ rel: ".scratch-b", scratch: true, newestMs: NOW - 2 * DAY });
+    const plan = cleanPlan(facts({ worktrees, candidates: [old, fresh] }));
+    expect(plan.remove.map((r) => r.path)).toEqual([".bots/wt/developer/.scratch-a"]);
+    expect(plan.keep.map((k) => k.path)).toEqual([".bots/wt/developer/.scratch-b"]);
+  });
+
+  it("never targets a path git tracks", () => {
+    const plan = cleanPlan(facts({ worktrees, candidates: [candidate({ tracked: true })] }));
+    expect(plan.remove).toEqual([]);
+    expect(plan.keep).toEqual([{ path: ".bots/wt/developer/dist", why: "tracked by git" }]);
+  });
+
+  it("repacks only past 1 GiB of loose objects", () => {
+    expect(cleanPlan(facts({ looseBytes: 2 ** 30 })).repack).toBe(false);
+    expect(cleanPlan(facts({ looseBytes: 2 ** 30 + 1 })).repack).toBe(true);
+  });
+});
+
+describe("on disk (#4884)", () => {
+  /** @type {string[]} */
+  const dirs = [];
+  afterEach(() => {
+    for (const dir of dirs.splice(0)) {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+  /** @returns {string} */
+  const tmp = () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "clean-test-"));
+    dirs.push(dir);
+    return dir;
+  };
+
+  it("removeInside unlinks a symlink and never touches its target", () => {
+    const base = tmp();
+    const wt = path.join(base, "wt");
+    const outside = path.join(base, "outside");
+    fs.mkdirSync(wt);
+    fs.mkdirSync(outside);
+    fs.writeFileSync(path.join(outside, "keep"), "x");
+    fs.symlinkSync(outside, path.join(wt, "test-results"));
+    removeInside(wt, "test-results");
+    expect(fs.existsSync(path.join(wt, "test-results"))).toBe(false);
+    expect(fs.existsSync(path.join(outside, "keep"))).toBe(true);
+  });
+
+  it("removeInside refuses a parent that is a symlink out of the worktree", () => {
+    const base = tmp();
+    const wt = path.join(base, "wt");
+    const outside = path.join(base, "outside");
+    fs.mkdirSync(wt);
+    fs.mkdirSync(path.join(outside, "dist"), { recursive: true });
+    fs.symlinkSync(outside, path.join(wt, "sub"));
+    expect(() => {
+      removeInside(wt, "sub/dist");
+    }).toThrow(/outside/);
+    expect(fs.existsSync(path.join(outside, "dist"))).toBe(true);
+  });
+
+  it("scanWorktree finds output and scratch, but not inside node_modules", () => {
+    const wt = tmp();
+    for (const dir of [
+      "apps/web/dist",
+      "test-results",
+      "node_modules/pkg/dist",
+      "out/promo",
+      "out/other",
+      ".scratch-x",
+    ]) {
+      fs.mkdirSync(path.join(wt, dir), { recursive: true });
+    }
+    fs.writeFileSync(path.join(wt, "test-results", "a"), "x");
+    const { found } = scanWorktree(wt, "developer");
+    expect(found.map((f) => f.rel).sort()).toEqual(
+      [".scratch-x", "apps/web/dist", "out/promo", "test-results"].sort(),
+    );
+  });
+
+  it("a dry run deletes nothing and --apply deletes exactly the plan", () => {
+    const repo = tmp();
+    /** @param {string[]} args */
+    const git = (args) =>
+      execFileSync("git", ["-C", repo, "-c", "user.name=t", "-c", "user.email=t@t", ...args], {
+        stdio: "pipe",
+      });
+    git(["init", "-q", "-b", "main"]);
+    git(["commit", "-q", "--allow-empty", "-m", "init"]);
+    const bots = path.join(repo, ".bots");
+    fs.mkdirSync(path.join(bots, "wt"), { recursive: true });
+    fs.writeFileSync(
+      path.join(bots, "staff.json"),
+      JSON.stringify({
+        employees: {
+          developer: {
+            role: "developer",
+            hiredAt: 1,
+            by: "manager",
+            reason: "x",
+            state: "working",
+            readyAt: null,
+          },
+        },
+        recent: [],
       }),
     );
-    expect(plan.remove).toEqual([]);
-    expect(plan.keep.map((k) => k.why)).toEqual(["uncommitted changes", "unpushed bot/b/foo"]);
-  });
+    fs.mkdirSync(path.join(bots, "agents", "developer"), { recursive: true });
+    fs.writeFileSync(path.join(bots, "agents", "developer", "between-turns"), "");
+    git(["worktree", "add", "-q", "--detach", path.join(bots, "wt", "developer")]);
+    git(["worktree", "add", "-q", "--detach", path.join(bots, "wt", "ghost")]);
+    // .bots is untracked in this repo: ignore it so the worktrees are not dirty.
+    fs.writeFileSync(path.join(repo, ".git", "info", "exclude"), ".bots/\n");
+    const dist = path.join(bots, "wt", "developer", "dist");
+    fs.mkdirSync(dist);
+    fs.writeFileSync(path.join(dist, "bundle.js"), "x".repeat(10_000));
 
-  it("keeps a hired employee's, and one with a pane", () => {
-    const plan = cleanPlan(
-      facts({ staff: ["x"], worktrees: [wt(), wt({ id: "y" })], panes: ["y"] }),
-    );
-    expect(plan.remove).toEqual([]);
-  });
-});
+    const options = { repo, now: NOW, panes: new Set([]), remote: () => new Set(["x"]) };
+    const dry = runClean({ ...options, apply: false });
+    expect(fs.existsSync(dist)).toBe(true);
+    expect(fs.existsSync(path.join(bots, "wt", "ghost"))).toBe(true);
+    expect(dry.removed.map((r) => r.path).sort()).toEqual([
+      ".bots/wt/developer/dist",
+      ".bots/wt/ghost",
+    ]);
+    expect(
+      parseDiskReport(JSON.parse(fs.readFileSync(path.join(bots, "disk-report.json"), "utf8"))),
+    ).not.toBeNull();
 
-describe("cleanPlan: output", () => {
-  const out = { path: "dist", bytes: 5, newestMs: NOW, tracked: false };
-
-  it("removes output while the employee is between turns", () => {
-    const plan = cleanPlan(
-      facts({ staff: ["x"], panes: ["x"], between: ["x"], worktrees: [wt({ candidates: [out] })] }),
-    );
-    expect(plan.remove.map((r) => r.path)).toEqual([".bots/wt/x/dist"]);
-  });
-
-  it("never touches a worktree mid-turn", () => {
-    const plan = cleanPlan(
-      facts({ staff: ["x"], panes: ["x"], worktrees: [wt({ candidates: [out] })] }),
-    );
-    expect(plan.remove).toEqual([]);
-    expect(plan.keep[0]?.why).toBe("its employee is mid-turn");
-  });
-
-  it("never removes a path git tracks", () => {
-    const plan = cleanPlan(
-      facts({ staff: ["x"], worktrees: [wt({ candidates: [{ ...out, tracked: true }] })] }),
-    );
-    expect(plan.remove).toEqual([]);
-  });
-
-  it("removes scratch only once it is 3 days old", () => {
-    const scratch = (/** @type {number} */ days) => ({
-      path: ".shots",
-      bytes: 1,
-      newestMs: NOW - days * DAY,
-      tracked: false,
-    });
-    const run = (/** @type {number} */ days) =>
-      cleanPlan(facts({ staff: ["x"], worktrees: [wt({ candidates: [scratch(days)] })] }));
-    expect(run(2).remove).toEqual([]);
-    expect(run(4).remove).toHaveLength(1);
+    const applied = runClean({ ...options, apply: true });
+    expect(applied.applied).toBe(true);
+    expect(fs.existsSync(dist)).toBe(false);
+    expect(fs.existsSync(path.join(bots, "wt", "ghost"))).toBe(false);
+    expect(fs.existsSync(path.join(bots, "wt", "developer"))).toBe(true);
+    expect(fs.existsSync(path.join(repo, ".git", "worktrees", "ghost"))).toBe(false);
   });
 });
 
-describe("cleanPlan: repack", () => {
-  it("repacks above 1 GiB of loose objects only", () => {
-    expect(cleanPlan(facts({ looseBytes: 2 * 1024 ** 3 })).repack).toBe(true);
-    expect(cleanPlan(facts({ looseBytes: 1024 ** 3 })).repack).toBe(false);
+describe("parseDiskReport", () => {
+  it("rejects a report that is not the current shape", () => {
+    expect(parseDiskReport({ at: 1 })).toBeNull();
+    expect(parseDiskReport(null)).toBeNull();
   });
 });

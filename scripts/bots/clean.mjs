@@ -1,87 +1,99 @@
+#!/usr/bin/env node
 /**
- * `claude-llc clean` (#4884): what `.bots` can shed, and the report of it.
+ * `clean.mjs [--apply]` — clean `.bots` (#4884). Nothing else in the company
+ * removes anything there: fired employees' worktrees stay, and agents leave
+ * build output and scratch behind. A dry run (the default) prints every target
+ * with its size and why, and every kept item with the reason; `--apply`
+ * deletes. Either writes `.bots/disk-report.json`. `claude-llc clean` runs
+ * it for the operator, the supervisor every 6 h.
  *
- * Nothing else in the company removes anything there: a fired employee's
- * worktree stays, and so does every build's output. `cleanPlan` is pure: it
- * takes facts and says what to remove, what to keep and why, and whether to
- * repack. The CLI gathers the facts, applies the plan on `--apply` (a dry run
- * otherwise) and writes `.bots/disk-report.json` for `company load`.
+ * What goes, in order:
+ *   a. a `.bots/wt/<id>` whose id is not in `staff.json` and has no tmux pane,
+ *      unless it has uncommitted changes or a `bot/<id>/*` branch whose tip is
+ *      not on GitHub (or GitHub cannot be asked);
+ *   b. regenerable output in every worktree whose employee is between turns
+ *      (`test-results/`, `dist/`, ..., and `.scratch-*` / `.shots*` untouched
+ *      for 3 days), never a path git tracks;
+ *   c. loose objects in the main repo, repacked once they pass 1 GiB (never
+ *      `git gc`, `git prune`, `git worktree prune`);
+ *   d. reported, never deleted: big files directly in `.bots/`.
  *
- * Never `git gc`, `git prune` or `git worktree prune` (jail-git): only
- * `git worktree remove` of a tree the host knows is dead, and `git repack`.
+ * `.bots/wt/<id>` is the agent's to write. Nothing is followed through a
+ * symlink (sizes use lstat, deletes unlink the link), and every delete
+ * target is checked to sit inside its own worktree.
+ *
+ * `cleanPlan` is pure; the rest gathers facts, applies and reports.
  */
-
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 
+import { freeBytes } from "./disk.mjs";
 import { GIT_ENV, GIT_HARDENING } from "./git-hardening.mjs";
+import { readStaffFile } from "./company-facts.mjs";
 import { obj } from "./protocol.mjs";
-import { parseStaff } from "./staff.mjs";
+import { betweenTurns, parseReboot } from "./reboot.mjs";
 
-const GIB = 1024 ** 3;
 const MIB = 1024 ** 2;
+const GIB = 1024 ** 3;
+const DAY_MS = 24 * 60 * 60_000;
 
-/** A scratch directory untouched this long is regenerable output. */
-export const SCRATCH_AGE_MS = 3 * 24 * 3_600_000;
+/** A scratch directory untouched for this long is clean-able. */
+export const SCRATCH_AGE_MS = 3 * DAY_MS;
 
-/** Loose objects above this are repacked. */
-export const REPACK_ABOVE = GIB;
+/** Loose objects past this many bytes are repacked. */
+export const LOOSE_LIMIT = GIB;
 
-/** Files directly in `.bots/` above this are reported. */
+/** A file directly in `.bots/` this big is listed. */
 export const LARGE_FILE = 100 * MIB;
 
-/** Directory names that are build or test output wherever they sit. */
-export const OUTPUT_DIRS = [
+/** A lock older than this is stale. */
+const LOCK_STALE_MS = 60 * 60_000;
+
+/** Directory names that are regenerable output, anywhere in a worktree. */
+const OUTPUT_DIRS = new Set([
   "test-results",
   "playwright-report",
   "dist",
   "dist-types",
   "dist-static",
-];
+]);
 
 /**
- * Whether a path inside a worktree (relative, `/`-separated) is a target by
- * its name: output directories outside `node_modules`, `out/promo`, and the
- * top-level `.scratch-*` and `.shots*`.
+ * @typedef {object} Candidate
+ * @property {string} id the employee
+ * @property {string} rel path inside the worktree
+ * @property {number} bytes
+ * @property {number} newestMs newest mtime in it
+ * @property {boolean} scratch a `.scratch-*` or `.shots*`, which must also be old
+ * @property {boolean} tracked git tracks something under it
  *
- * @param {string} rel
- * @returns {"output" | "scratch" | null}
- */
-export function targetKind(rel) {
-  const parts = rel.split("/");
-  if (parts.includes("node_modules")) {
-    return null;
-  }
-  if (parts.length === 1 && (rel.startsWith(".scratch-") || rel.startsWith(".shots"))) {
-    return "scratch";
-  }
-  const last = parts[parts.length - 1] ?? "";
-  if (OUTPUT_DIRS.includes(last) || rel.endsWith("out/promo")) {
-    return "output";
-  }
-  return null;
-}
-
-/**
- * @typedef {{
- *   id: string, bytes: number, dirty: boolean, unpushed: string[],
- *   candidates: { path: string, bytes: number, newestMs: number, tracked: boolean }[],
- * }} WorktreeFacts
- *   `candidates` are paths relative to the worktree, named by `targetKind`.
+ * @typedef {object} WorktreeFacts
+ * @property {string} id
+ * @property {number} bytes
+ * @property {boolean} isWorktree has a `.git` file and an admin dir
+ * @property {boolean} dirty `git status --porcelain` is not empty
+ * @property {{ name: string, sha: string }[]} branches local `bot/<id>/*`
  *
- * @typedef {{
- *   now: number, staff: string[], panes: string[], between: string[],
- *   worktrees: WorktreeFacts[], looseBytes: number,
- * }} Facts
+ * @typedef {object} Facts
+ * @property {number} now
+ * @property {ReadonlySet<string> | null} staff ids in `staff.json`, null when it cannot be read
+ * @property {ReadonlySet<string>} panes employees with a tmux pane
+ * @property {ReadonlySet<string>} between hired employees between turns
+ * @property {ReadonlySet<string> | null} remoteShas tips of GitHub's `bot/*`, null when unreachable
+ * @property {readonly WorktreeFacts[]} worktrees
+ * @property {readonly Candidate[]} candidates
+ * @property {number} looseBytes
  *
  * @typedef {{ path: string, bytes: number, why: string }} Removal
  * @typedef {{ path: string, why: string }} Kept
  */
 
 /**
+ * What to clean, from the facts alone.
+ *
  * @param {Facts} facts
  * @returns {{ remove: Removal[], keep: Kept[], repack: boolean }}
  */
@@ -90,48 +102,150 @@ export function cleanPlan(facts) {
   const remove = [];
   /** @type {Kept[]} */
   const keep = [];
-  for (const wt of facts.worktrees) {
-    const root = `.bots/wt/${wt.id}`;
-    const hired = facts.staff.includes(wt.id);
-    const live = facts.panes.includes(wt.id);
-    if (!hired && !live) {
-      if (wt.dirty) {
-        keep.push({ path: root, why: "uncommitted changes" });
-      } else if (wt.unpushed.length > 0) {
-        keep.push({ path: root, why: `unpushed ${wt.unpushed.join(", ")}` });
+  /** @type {Set<string>} */
+  const gone = new Set();
+
+  for (const tree of facts.worktrees) {
+    const rel = `.bots/wt/${tree.id}`;
+    if (facts.staff === null) {
+      keep.push({ path: rel, why: "staff.json cannot be read" });
+    } else if (facts.staff.has(tree.id)) {
+      continue;
+    } else if (facts.panes.has(tree.id)) {
+      keep.push({ path: rel, why: "has a tmux pane" });
+    } else if (!tree.isWorktree) {
+      keep.push({ path: rel, why: "not a worktree" });
+    } else if (tree.dirty) {
+      keep.push({ path: rel, why: "uncommitted changes" });
+    } else if (facts.remoteShas === null) {
+      keep.push({ path: rel, why: "GitHub unreachable" });
+    } else {
+      const unpushed = tree.branches.find((b) => !facts.remoteShas?.has(b.sha));
+      if (unpushed === undefined) {
+        remove.push({ path: rel, bytes: tree.bytes, why: "employee no longer exists" });
+        gone.add(tree.id);
       } else {
-        remove.push({ path: root, bytes: wt.bytes, why: "employee no longer exists" });
-        continue;
-      }
-    }
-    // Regenerable output, only while its employee is between turns: a build
-    // or a Playwright run is never pulled from under an agent.
-    const mid = live && !facts.between.includes(wt.id);
-    for (const c of wt.candidates) {
-      const kind = targetKind(c.path);
-      const at = `${root}/${c.path}`;
-      if (kind === null) {
-        continue;
-      }
-      if (c.tracked) {
-        keep.push({ path: at, why: "tracked by git" });
-      } else if (mid) {
-        keep.push({ path: at, why: "its employee is mid-turn" });
-      } else if (kind === "scratch" && facts.now - c.newestMs < SCRATCH_AGE_MS) {
-        keep.push({ path: at, why: "touched in the last 3 days" });
-      } else {
-        remove.push({
-          path: at,
-          bytes: c.bytes,
-          why: kind === "scratch" ? "stale scratch" : "build or test output",
-        });
+        keep.push({ path: rel, why: `unpushed ${unpushed.name}` });
       }
     }
   }
-  return { remove, keep, repack: facts.looseBytes > REPACK_ABOVE };
+
+  for (const c of facts.candidates) {
+    const rel = `.bots/wt/${c.id}/${c.rel}`;
+    const tree = facts.worktrees.find((t) => t.id === c.id);
+    if (gone.has(c.id) || tree?.isWorktree !== true) {
+      continue;
+    }
+    if (facts.staff?.has(c.id) !== true) {
+      continue;
+    }
+    if (c.tracked) {
+      keep.push({ path: rel, why: "tracked by git" });
+    } else if (!facts.between.has(c.id)) {
+      keep.push({ path: rel, why: "employee is in a turn" });
+    } else if (c.scratch && facts.now - c.newestMs < SCRATCH_AGE_MS) {
+      keep.push({ path: rel, why: "touched in the last 3 days" });
+    } else {
+      remove.push({ path: rel, bytes: c.bytes, why: c.scratch ? "old scratch" : "build output" });
+    }
+  }
+
+  return { remove, keep, repack: facts.looseBytes > LOOSE_LIMIT };
 }
 
-/* -------------------------------------------------------------------------- */
+/**
+ * Bytes and newest mtime under `target`, without following symlinks.
+ *
+ * @param {string} target
+ * @returns {{ bytes: number, newestMs: number }}
+ */
+export function sizeOf(target) {
+  let bytes = 0;
+  let newestMs = 0;
+  /** @type {string[]} */
+  const todo = [target];
+  for (let next = todo.pop(); next !== undefined; next = todo.pop()) {
+    const stat = fs.lstatSync(next, { throwIfNoEntry: false });
+    if (stat === undefined) {
+      continue;
+    }
+    bytes += stat.blocks * 512;
+    newestMs = Math.max(newestMs, stat.mtimeMs);
+    if (stat.isDirectory()) {
+      try {
+        for (const name of fs.readdirSync(next)) {
+          todo.push(path.join(next, name));
+        }
+      } catch {
+        // Unreadable: counted as the directory entry only.
+      }
+    }
+  }
+  return { bytes, newestMs };
+}
+
+/**
+ * Size a worktree and find its clean-able directories: output directories
+ * anywhere outside `node_modules` and `.git`, and top-level scratch.
+ *
+ * @param {string} dir the worktree
+ * @param {string} id
+ * @returns {{ bytes: number, found: Omit<Candidate, "tracked">[] }}
+ */
+export function scanWorktree(dir, id) {
+  let bytes = 0;
+  /** @type {Omit<Candidate, "tracked">[]} */
+  const found = [];
+  /** @type {string[]} */
+  const todo = [""];
+  for (let rel = todo.pop(); rel !== undefined; rel = todo.pop()) {
+    const full = path.join(dir, rel);
+    /** @type {fs.Dirent[]} */
+    let entries;
+    try {
+      entries = fs.readdirSync(full, { withFileTypes: true });
+    } catch {
+      continue;
+    }
+    for (const entry of entries) {
+      const childRel = path.join(rel, entry.name);
+      const scratch = rel === "" && /^\.(scratch-|shots)/.test(entry.name);
+      const output =
+        entry.isDirectory() &&
+        (OUTPUT_DIRS.has(entry.name) || childRel === path.join("out", "promo"));
+      const opaque =
+        entry.isDirectory() && (entry.name === "node_modules" || entry.name === ".git");
+      if (scratch || output || opaque || !entry.isDirectory()) {
+        const size = sizeOf(path.join(dir, childRel));
+        bytes += size.bytes;
+        if (scratch || output) {
+          found.push({ id, rel: childRel, scratch, ...size });
+        }
+      } else {
+        bytes += fs.lstatSync(path.join(dir, childRel)).blocks * 512;
+        todo.push(childRel);
+      }
+    }
+  }
+  return { bytes, found };
+}
+
+/**
+ * Remove `rel` from the worktree `wt`, only if its parent really is inside
+ * it. A symlink at `rel` is unlinked, never followed.
+ *
+ * @param {string} wt
+ * @param {string} rel
+ */
+export function removeInside(wt, rel) {
+  const root = fs.realpathSync(wt);
+  const target = path.join(wt, rel);
+  const parent = fs.realpathSync(path.dirname(target));
+  if (parent !== root && !parent.startsWith(root + path.sep)) {
+    throw new Error(`${target} is outside ${wt}`);
+  }
+  fs.rmSync(path.join(parent, path.basename(target)), { recursive: true, force: true });
+}
 
 /**
  * @param {string} cwd
@@ -143,244 +257,293 @@ function git(cwd, args) {
     env: { ...process.env, ...GIT_ENV },
     encoding: "utf8",
   });
-  return { code: result.status ?? 1, stdout: result.stdout };
+  return {
+    code: result.status ?? 1,
+    stdout: typeof result.stdout === "string" ? result.stdout : "",
+  };
 }
 
 /**
- * Bytes under `target`, as `du` counts them (0 when it cannot say).
+ * Tips of GitHub's `bot/*` branches, or null when GitHub cannot be asked.
  *
- * @param {string} target
- * @returns {number}
+ * @param {string} url
+ * @returns {Set<string> | null}
  */
-function du(target) {
-  const out = spawnSync("du", ["-sk", "--", target], { encoding: "utf8" }).stdout;
-  return (Number.parseInt(out, 10) || 0) * 1024;
-}
-
-/**
- * @param {string} target
- * @returns {number} the newest mtime under `target`, ms
- */
-function newest(target) {
-  const out = spawnSync("find", [target, "-printf", "%T@\\n"], {
+function lsRemoteShas(url) {
+  const result = spawnSync("git", [...GIT_HARDENING, "ls-remote", url, "refs/heads/bot/*"], {
+    env: { ...process.env, ...GIT_ENV },
     encoding: "utf8",
-    maxBuffer: 1 << 28,
-  }).stdout;
-  let max = 0;
-  for (const line of out.split("\n")) {
-    max = Math.max(max, Number(line) * 1000 || 0);
+    timeout: 60_000,
+  });
+  if (result.status !== 0 || typeof result.stdout !== "string") {
+    return null;
   }
-  return max;
+  return new Set(
+    result.stdout.split("\n").flatMap((line) => (line === "" ? [] : [line.split("\t")[0] ?? ""])),
+  );
 }
 
 /**
- * Candidate directories in a worktree, relative to it: found by name, never
- * descending into `node_modules` or `.git`.
+ * Where GitHub's main is fetched from, as `worktree.mjs` finds it.
  *
- * @param {string} wt
- * @returns {string[]}
+ * @param {string} repo
+ * @returns {string}
  */
-function findCandidates(wt) {
-  const names = OUTPUT_DIRS.flatMap((n, i) => [...(i > 0 ? ["-o"] : []), "-name", n]);
-  const out = spawnSync(
-    "find",
+function remoteUrl(repo) {
+  const company = path.join(repo, ".bots", "company.json");
+  const slug = fs.existsSync(company)
+    ? obj(JSON.parse(fs.readFileSync(company, "utf8"))).repo
+    : undefined;
+  return (
+    process.env.VIBEWARS_GIT_REMOTE ??
+    (typeof slug === "string" && slug !== "" ? `git@github.com:${slug}.git` : "")
+  );
+}
+
+/**
+ * Employees with a tmux pane.
+ *
+ * @returns {Set<string>}
+ */
+function tmuxPanes() {
+  const result = spawnSync(
+    process.env.VIBEWARS_TMUX ?? "tmux",
     [
-      wt,
-      ...["(", "-name", "node_modules", "-o", "-name", ".git", ")", "-prune", "-o"],
-      ...["-type", "d", "(", ...names, "-o", "-path", "*/out/promo", ")", "-print", "-prune"],
+      "list-panes",
+      "-s",
+      "-t",
+      `=${process.env.VIBEWARS_LLC_SESSION ?? "vibewars-llc"}`,
+      "-F",
+      "#{@employee}",
     ],
-    { encoding: "utf8", maxBuffer: 1 << 26 },
-  ).stdout;
-  const top = fs
-    .readdirSync(wt)
-    .filter((n) => targetKind(n) === "scratch")
-    .map((n) => path.join(wt, n));
-  return [...out.split("\n").filter((l) => l !== ""), ...top]
-    .map((p) => path.relative(wt, p).split(path.sep).join("/"))
-    .filter((p) => targetKind(p) !== null);
+    { encoding: "utf8" },
+  );
+  return new Set(
+    typeof result.stdout === "string" ? result.stdout.split("\n").filter((l) => l !== "") : [],
+  );
 }
 
 /**
- * @param {string} repo
- * @param {string} id
- * @param {string[]} remote lines of `git ls-remote`: `<sha>\trefs/heads/…`
- * @returns {WorktreeFacts}
+ * @typedef {object} Options
+ * @property {string} repo the operator's checkout
+ * @property {boolean} apply
+ * @property {number} [now]
+ * @property {ReadonlySet<string>} [panes] test seam
+ * @property {() => ReadonlySet<string> | null} [remote] test seam
  */
-function worktreeFacts(repo, id, remote) {
-  const wt = path.join(repo, ".bots", "wt", id);
-  const shas = new Set(remote.map((l) => l.split("\t")[0]));
-  const dirty = git(wt, ["status", "--porcelain"]).stdout.trim() !== "";
-  const branches = git(repo, [
-    "for-each-ref",
-    "--format=%(objectname) %(refname:short)",
-    `refs/heads/bot/${id}/`,
-  ]).stdout;
-  const unpushed = branches
-    .split("\n")
-    .flatMap((l) => (l === "" || shas.has(l.split(" ")[0]) ? [] : [l.split(" ")[1] ?? l]));
-  const candidates = findCandidates(wt).map((rel) => {
-    const abs = path.join(wt, rel);
-    return {
-      path: rel,
-      bytes: du(abs),
-      newestMs: newest(abs),
-      tracked: git(wt, ["ls-files", "--", rel]).stdout.trim() !== "",
-    };
-  });
-  return { id, bytes: du(wt), dirty, unpushed, candidates };
-}
 
 /**
- * @param {string} root `.bots`
- * @param {string} repo
- * @returns {string} the remote URL
+ * Gather the facts, plan, optionally apply, and write the report.
+ *
+ * @param {Options} options
+ * @returns {import("./disk-report.mjs").DiskReport}
  */
-function remoteUrl(root, repo) {
-  const slug = obj(JSON.parse(fs.readFileSync(path.join(root, "company.json"), "utf8"))).repo;
-  if (process.env.VIBEWARS_GIT_REMOTE !== undefined) {
-    return process.env.VIBEWARS_GIT_REMOTE;
-  }
-  if (typeof slug !== "string" || slug === "") {
-    throw new Error(`no repo in ${path.join(root, "company.json")} (${repo})`);
-  }
-  return `git@github.com:${slug}.git`;
-}
+export function runClean(options) {
+  const { repo, apply } = options;
+  const root = path.join(repo, ".bots");
+  const now = options.now ?? Date.now();
+  const wtRoot = path.join(root, "wt");
+  const staffFile = readStaffFile(root);
+  const staff = staffFile === null ? null : new Set(Object.keys(staffFile.employees));
+  const ids = fs.existsSync(wtRoot) ? fs.readdirSync(wtRoot) : [];
+  const between = new Set(betweenTurns(root, [...(staff ?? [])]));
 
-/**
- * @param {string} dir
- * @returns {string[]}
- */
-function listDir(dir) {
-  try {
-    return fs.readdirSync(dir);
-  } catch {
-    return [];
+  /** @type {WorktreeFacts[]} */
+  const worktrees = [];
+  /** @type {Candidate[]} */
+  const candidates = [];
+  /** @type {Record<string, number>} */
+  const perWorktree = {};
+  for (const id of ids) {
+    const dir = path.join(wtRoot, id);
+    if (!fs.lstatSync(dir).isDirectory()) {
+      continue;
+    }
+    const scan = scanWorktree(dir, id);
+    perWorktree[id] = scan.bytes;
+    const dotGit = fs.lstatSync(path.join(dir, ".git"), { throwIfNoEntry: false });
+    const isWorktree =
+      dotGit?.isFile() === true &&
+      fs
+        .lstatSync(path.join(repo, ".git", "worktrees", id), { throwIfNoEntry: false })
+        ?.isDirectory() === true;
+    const dirty = isWorktree ? git(dir, ["status", "--porcelain"]).stdout.trim() !== "" : false;
+    const refs = isWorktree
+      ? git(repo, [
+          "for-each-ref",
+          "--format=%(refname:short) %(objectname)",
+          `refs/heads/bot/${id}/`,
+        ]).stdout
+      : "";
+    worktrees.push({
+      id,
+      bytes: scan.bytes,
+      isWorktree,
+      dirty,
+      branches: refs
+        .split("\n")
+        .filter((l) => l !== "")
+        .map((l) => ({ name: l.split(" ")[0] ?? "", sha: l.split(" ")[1] ?? "" })),
+    });
+    for (const found of scan.found) {
+      const tracked = isWorktree && git(dir, ["ls-files", "--", found.rel]).stdout.trim() !== "";
+      candidates.push({ ...found, tracked });
+    }
   }
-}
 
-/** @param {string} bytes @returns {string} */
-const gib = (bytes) => (Number(bytes) / GIB).toFixed(1);
-
-function main() {
-  const apply = process.argv.includes("--apply");
-  const root = process.env.VIBEWARS_BOT_ROOT;
-  const repo = process.env.DEVENV_ROOT;
-  if (root === undefined || repo === undefined) {
-    throw new Error("VIBEWARS_BOT_ROOT and DEVENV_ROOT are not set; claude-llc sets them");
-  }
-  // An unreadable roster means nobody can be called dead: stop.
-  const staff = Object.keys(
-    parseStaff(fs.readFileSync(path.join(root, "staff.json"), "utf8")).employees,
-  );
-  const tmux = process.env.VIBEWARS_TMUX ?? "tmux";
-  const session = process.env.VIBEWARS_LLC_SESSION ?? "vibewars-llc";
-  const listing = spawnSync(tmux, ["list-panes", "-s", "-t", `=${session}`, "-F", "#{@employee}"], {
-    encoding: "utf8",
-  });
-  const panes = listing.stdout.split("\n").filter((l) => l !== "");
-  const between = listDir(path.join(root, "agents")).filter((id) =>
-    fs.existsSync(path.join(root, "agents", id, "between-turns")),
-  );
-  const ls = spawnSync(
-    "git",
-    [...GIT_HARDENING, "ls-remote", remoteUrl(root, repo), "refs/heads/bot/*"],
-    {
-      env: { ...process.env, ...GIT_ENV },
-      encoding: "utf8",
-    },
-  );
-  if (ls.status !== 0) {
-    throw new Error(`git ls-remote failed: ${ls.stderr.trim()}`);
-  }
-  const remote = ls.stdout.split("\n").filter((l) => l !== "");
-  const worktrees = listDir(path.join(root, "wt")).map((id) => worktreeFacts(repo, id, remote));
-  const count = git(repo, ["count-objects", "-v"]).stdout;
-  const looseKib = Number(/^size: (\d+)/m.exec(count)?.[1] ?? 0);
+  const needRemote = staff !== null && worktrees.some((t) => t.isWorktree && !staff.has(t.id));
+  const remoteShas = needRemote
+    ? (options.remote ?? (() => lsRemoteShas(remoteUrl(repo))))()
+    : null;
+  const loose = /size: (\d+)/.exec(git(repo, ["count-objects", "-v"]).stdout);
   const plan = cleanPlan({
-    now: Date.now(),
+    now,
     staff,
-    panes,
+    panes: options.panes ?? tmuxPanes(),
     between,
+    remoteShas,
     worktrees,
-    looseBytes: looseKib * 1024,
+    candidates,
+    looseBytes: loose === null ? 0 : Number(loose[1]) * 1024,
   });
 
-  const removed = [];
-  for (const item of plan.remove) {
-    const abs = path.join(repo, item.path);
-    if (apply) {
-      if (item.path.split("/").length === 3) {
-        const id = item.path.split("/")[2] ?? "";
-        const done = git(repo, ["worktree", "remove", "--force", abs]);
-        if (done.code !== 0) {
-          continue;
-        }
-        fs.rmSync(path.join(repo, ".git", "worktrees", id), { recursive: true, force: true });
+  const topLevel = fs.readdirSync(root).filter((name) => name !== "wt");
+  /** @type {{ path: string, bytes: number }[]} */
+  const large = [];
+  let other = 0;
+  for (const name of topLevel) {
+    const stat = fs.lstatSync(path.join(root, name));
+    const size = stat.isDirectory() ? sizeOf(path.join(root, name)).bytes : stat.blocks * 512;
+    other += size;
+    if (stat.isFile() && size > LARGE_FILE) {
+      large.push({ path: `.bots/${name}`, bytes: size });
+    }
+  }
+  const wt = Object.values(perWorktree).reduce((a, b) => a + b, 0);
+  const gitBytes = sizeOf(path.join(repo, ".git")).bytes;
+
+  if (apply) {
+    for (const item of plan.remove) {
+      const [, , id, ...rest] = item.path.split("/");
+      if (id === undefined) {
+        continue;
+      }
+      if (rest.length === 0) {
+        git(repo, ["worktree", "remove", "--force", path.join(wtRoot, id)]);
       } else {
-        fs.rmSync(abs, { recursive: true, force: true });
+        removeInside(path.join(wtRoot, id), rest.join("/"));
       }
     }
-    removed.push(item);
-  }
-  if (apply && plan.repack) {
-    git(repo, ["repack", "-d", "-l", "-q"]);
-    git(repo, ["prune-packed"]);
+    if (plan.repack) {
+      git(repo, ["repack", "-d", "-l", "-q"]);
+      git(repo, ["prune-packed"]);
+    }
   }
 
-  const large = listDir(root).flatMap((name) => {
-    const file = path.join(root, name);
-    const stat = fs.statSync(file, { throwIfNoEntry: false });
-    return stat?.isFile() === true && stat.size > LARGE_FILE
-      ? [{ path: `.bots/${name}`, bytes: stat.size }]
-      : [];
-  });
-  const fsStat = fs.statfsSync(root);
-  const perWorktree = Object.fromEntries(worktrees.map((w) => [w.id, w.bytes]));
-  const wtBytes = worktrees.reduce((sum, w) => sum + w.bytes, 0);
-  const gitBytes = du(path.join(repo, ".git"));
-  const totalBytes = du(root);
+  /** @type {import("./disk-report.mjs").DiskReport} */
   const report = {
-    at: Date.now(),
+    at: now,
     applied: apply,
-    totalBytes,
-    freeBytes: fsStat.bavail * fsStat.bsize,
-    byArea: { wt: wtBytes, git: gitBytes, other: Math.max(0, totalBytes - wtBytes) },
+    totalBytes: wt + gitBytes + other,
+    freeBytes: freeBytes(root),
+    byArea: { wt, git: gitBytes, other },
     perWorktree,
-    removed: removed.map((r) => ({ path: r.path, bytes: r.bytes, why: r.why })),
+    removed: plan.remove,
     kept: plan.keep,
     large,
   };
   const file = path.join(root, "disk-report.json");
   fs.writeFileSync(`${file}.tmp`, `${JSON.stringify(report, null, 2)}\n`);
   fs.renameSync(`${file}.tmp`, file);
+  return report;
+}
 
-  const freed = removed.reduce((sum, r) => sum + r.bytes, 0);
-  for (const r of removed) {
-    process.stdout.write(
-      `${apply ? "removed" : "would remove"} ${r.path} (${gib(String(r.bytes))}G): ${r.why}\n`,
-    );
+/**
+ * @param {number} bytes
+ * @returns {string}
+ */
+function size(bytes) {
+  return bytes >= GIB ? `${(bytes / GIB).toFixed(1)}G` : `${String(Math.round(bytes / MIB))}M`;
+}
+
+/**
+ * The report as the lines the operator reads.
+ *
+ * @param {import("./disk-report.mjs").DiskReport} report
+ * @returns {string[]}
+ */
+export function reportLines(report) {
+  const freed = report.removed.reduce((sum, r) => sum + r.bytes, 0);
+  return [
+    ...report.removed.map(
+      (r) =>
+        `${report.applied ? "removed" : "would remove"} ${size(r.bytes).padStart(6)}  ${r.path}  (${r.why})`,
+    ),
+    ...report.kept.map((k) => `kept            ${k.path}  (${k.why})`),
+    ...report.large.map((l) => `large  ${size(l.bytes).padStart(6)}  ${l.path}`),
+    `${report.applied ? "freed" : "would free"} ${size(freed)} of ${size(report.totalBytes)} (wt ${size(report.byArea.wt)}, git ${size(report.byArea.git)}, other ${size(report.byArea.other)}); ${size(report.freeBytes)} free`,
+  ];
+}
+
+/**
+ * Take `.bots/clean.lock`, or say another run holds it.
+ *
+ * @param {string} lock
+ * @param {number} now
+ * @returns {boolean}
+ */
+function takeLock(lock, now) {
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      fs.writeFileSync(lock, String(process.pid), { flag: "wx" });
+      return true;
+    } catch {
+      const stat = fs.statSync(lock, { throwIfNoEntry: false });
+      if (stat === undefined || now - stat.mtimeMs <= LOCK_STALE_MS) {
+        if (stat !== undefined) {
+          return false;
+        }
+        continue;
+      }
+      fs.rmSync(lock, { force: true });
+    }
   }
-  for (const k of plan.keep) {
-    process.stdout.write(`kept ${k.path}: ${k.why}\n`);
-  }
-  for (const l of large) {
-    process.stdout.write(`large ${l.path} (${gib(String(l.bytes))}G)\n`);
-  }
-  if (plan.repack) {
-    process.stdout.write(
-      `${apply ? "repacked" : "would repack"} loose objects (${gib(String(looseKib * 1024))}G)\n`,
-    );
-  }
-  process.stdout.write(
-    `clean: ${apply ? "freed" : "would free"} ${gib(String(freed))}G of ${gib(String(totalBytes))}G\n`,
-  );
+  return false;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  try {
-    main();
-  } catch (error) {
-    process.stderr.write(`clean: ${error instanceof Error ? error.message : String(error)}\n`);
+  const apply = process.argv.includes("--apply");
+  const root = process.env.VIBEWARS_BOT_ROOT;
+  if (root === undefined || root === "") {
+    process.stderr.write("clean: VIBEWARS_BOT_ROOT is not set; claude-llc starts this\n");
+    process.exit(2);
+  }
+  if (apply && parseReboot(readJsonFile(path.join(root, "reboot.json"))) !== null) {
+    process.stderr.write("clean: a reboot drain is in progress; not cleaning\n");
     process.exit(1);
+  }
+  const lock = path.join(root, "clean.lock");
+  if (!takeLock(lock, Date.now())) {
+    process.stdout.write("clean: a clean is already running\n");
+    process.exit(0);
+  }
+  try {
+    for (const line of reportLines(runClean({ repo: path.dirname(root), apply }))) {
+      process.stdout.write(`${line}\n`);
+    }
+  } finally {
+    fs.rmSync(lock, { force: true });
+  }
+}
+
+/**
+ * @param {string} file
+ * @returns {unknown}
+ */
+function readJsonFile(file) {
+  try {
+    return JSON.parse(fs.readFileSync(file, "utf8"));
+  } catch {
+    return null;
   }
 }

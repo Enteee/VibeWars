@@ -7,7 +7,7 @@
  */
 import { formatCount } from "./claude-usage.mjs";
 import { hhmm, staffNote } from "./dashboard-view.mjs";
-import { obj, visible } from "./protocol.mjs";
+import { visible } from "./protocol.mjs";
 
 /** The columns a staffing review weighs; Backlog and Done are not load. */
 export const LOAD_COLUMNS = ["Ready", "In Progress", "In Review", "QA", "Blocked"];
@@ -28,63 +28,8 @@ const STATE_TEXT = { turn: "in turn", between: "between", limited: "usage limit"
  * @property {readonly import("./peek.mjs").PeekRow[]} peek every employee's last turn state
  * @property {import("./claude-usage.mjs").UsageSummary | null} usage null with no usage logs
  * @property {import("./kpi.mjs").Kpis | null} kpis hubd's last KPI snapshot, null before its first
- * @property {DiskReport | null} disk `.bots/disk-report.json`, null while missing or malformed
+ * @property {import("./disk-report.mjs").DiskReport | null} disk the last `clean.mjs` report, null with none
  */
-
-/**
- * @typedef {{
- *   at: number, totalBytes: number, freeBytes: number, applied: boolean,
- *   byArea: { wt: number, git: number, other: number },
- *   removed: { bytes: number }[],
- * }} DiskReport
- */
-
-/**
- * `clean.mjs`'s report (#4884), strictly: null when it does not parse or lacks
- * a field, never adapted.
- *
- * @param {string} json
- * @returns {DiskReport | null}
- */
-export function parseDiskReport(json) {
-  try {
-    const r = obj(JSON.parse(json));
-    const num = (/** @type {unknown} */ v) => typeof v === "number" && Number.isFinite(v);
-    const area = obj(r.byArea);
-    const { removed } = r;
-    if (
-      num(r.at) &&
-      num(r.totalBytes) &&
-      num(r.freeBytes) &&
-      typeof r.applied === "boolean" &&
-      num(area.wt) &&
-      num(area.git) &&
-      num(area.other) &&
-      Array.isArray(removed) &&
-      removed.every((x) => num(obj(x).bytes))
-    ) {
-      return /** @type {DiskReport} */ (/** @type {unknown} */ (r));
-    }
-    return null;
-  } catch {
-    return null;
-  }
-}
-
-/**
- * @param {DiskReport | null} report
- * @param {number} now
- * @returns {string}
- */
-function diskLine(report, now) {
-  if (report === null) {
-    return "disk: no clean run yet";
-  }
-  const g = (/** @type {number} */ bytes) => `${(bytes / 2 ** 30).toFixed(1)}G`;
-  const freed = report.removed.reduce((sum, x) => sum + x.bytes, 0);
-  const { wt, git, other } = report.byArea;
-  return `disk: .bots ${g(report.totalBytes)} (wt ${g(wt)}, git ${g(git)}, other ${g(other)}) · free ${g(report.freeBytes)} · ${report.applied ? "cleaned" : "could clean"} ${g(freed)} ${since(now - report.at)} ago`;
-}
 
 /**
  * A duration as `0m`, `34m` or `2h10m`.
@@ -164,6 +109,26 @@ function ciLines(kpis) {
       ? `host    unknown (${kpis.errors.machine ?? "not read"})`
       : `host    ${String(machine.cpus)} CPUs  load ${[machine.load1, machine.load5, machine.load15].map((n) => n.toFixed(2)).join(" ")}  mem free ${gib(machine.memAvailableBytes)}/${gib(machine.memTotalBytes)} GiB`,
   ];
+}
+
+/**
+ * `disk: .bots 49.1G (wt 41.0G, git 5.2G, other 2.9G) · free 120G · cleaned 6.3G 2h ago` (#4884).
+ *
+ * @param {import("./disk-report.mjs").DiskReport | null} disk
+ * @param {number} now
+ * @returns {string}
+ */
+function diskLine(disk, now) {
+  if (disk === null) {
+    return "disk: no clean run yet";
+  }
+  const g = (/** @type {number} */ bytes) => `${(bytes / 2 ** 30).toFixed(1)}G`;
+  const freed = disk.removed.reduce((sum, r) => sum + r.bytes, 0);
+  const last = disk.applied
+    ? `cleaned ${g(freed)} ${since(now - disk.at)} ago`
+    : `dry run ${since(now - disk.at)} ago would free ${g(freed)}`;
+  const { wt, git, other } = disk.byArea;
+  return `disk: .bots ${g(disk.totalBytes)} (wt ${g(wt)}, git ${g(git)}, other ${g(other)}) · free ${String(Math.floor(disk.freeBytes / 2 ** 30))}G · ${last}`;
 }
 
 /**
