@@ -59,6 +59,18 @@ const EVENTS = {
     session_id: SESSION_ID,
     mcp_servers: [],
   }),
+  initWithPixellab: JSON.stringify({
+    type: "system",
+    subtype: "init",
+    session_id: SESSION_ID,
+    mcp_servers: [{ name: "pixellab", status: "connected" }],
+  }),
+  initWithPixellabFailed: JSON.stringify({
+    type: "system",
+    subtype: "init",
+    session_id: SESSION_ID,
+    mcp_servers: [{ name: "pixellab", status: "failed" }],
+  }),
   wait: JSON.stringify({
     type: "assistant",
     message: {
@@ -127,22 +139,33 @@ const EVENTS = {
  *
  * @param {string[]} events keys of EVENTS
  * @param {string} [peekDir] where `peek` is recorded, if anywhere
- * @param {{ limitUnwritable?: boolean, session?: boolean, peak?: string, mcp?: string }} [options]
- *   `mcp`: the servers the role is given, as claude-bot sets them
+ * @param {{ limitUnwritable?: boolean, session?: boolean, peak?: string, employee?: string, company?: unknown }} [options]
  *   make the limit file a directory, so writing it fails; leave a saved
- *   session (and the context peak a killed run left) for the turn to find
+ *   session (and the context peak a killed run left) for the turn to find;
+ *   `employee` names the state directory (`asset-designer@2`), and `company`
+ *   is written as the bot root's `company.json`, which says which MCP
+ *   servers are set up (#4865); `null` leaves no company.json at all
  * @returns {{ resumed: boolean, kept: boolean, code: number | null, stdout: string, stderr: string, cursor: string, log: string, limit: string }}
  */
 function turn(
   events,
   peekDir = "",
-  { limitUnwritable = false, session = false, peak = "", mcp = "" } = {},
+  {
+    limitUnwritable = false,
+    session = false,
+    peak = "",
+    employee = "developer",
+    company = /** @type {unknown} */ ({ mcpServers: ["pixellab"] }),
+  } = {},
 ) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "agent-turn-test-"));
   dirs.push(dir);
   const bus = path.join(dir, "bus");
-  const state = path.join(dir, "developer");
+  const state = path.join(dir, employee);
   fs.mkdirSync(bus);
+  if (company !== null) {
+    fs.writeFileSync(path.join(dir, "company.json"), JSON.stringify(company));
+  }
   fs.writeFileSync(path.join(bus, "cursor"), "100\n");
   const limitFile = path.join(bus, "limit.json");
   if (limitUnwritable) {
@@ -175,8 +198,7 @@ function turn(
     encoding: "utf8",
     env: {
       ...process.env,
-      VIBEWARS_BOT_ROLE: "developer",
-      VIBEWARS_MCP_SERVERS: mcp,
+      VIBEWARS_BOT_ROOT: dir,
       VIBEWARS_CONTEXT_FILE: path.join(bus, "context.json"),
       VIBEWARS_LIMIT_FILE: limitFile,
       ...(peekDir === "" ? {} : { VIBEWARS_PEEK_DIR: peekDir }),
@@ -316,14 +338,36 @@ describe("an MCP server in the jail (#753)", () => {
     );
   });
 
+  // The role's servers are known from the registry and company.json on the
+  // host: agent-turn is claude-bot's parent, so nothing set in the jail can
+  // reach it. The first build of #4865 read an env var only the jail had,
+  // and every asset-designer turn died here.
   it("lets through a server the role is given (#4865), connected or not", () => {
-    expect(turn(["initWithMcp", "result"], "", { mcp: "claude.ai Claude Docs" }).code).toBe(0);
+    const given = { employee: "asset-designer" };
+
+    expect(turn(["initWithPixellab", "result"], "", given).code).toBe(0);
+    expect(turn(["initWithPixellabFailed", "result"], "", given).code).toBe(0);
+  });
+
+  it("knows the role of a second employee of it", () => {
+    expect(turn(["initWithPixellab", "result"], "", { employee: "asset-designer@2" }).code).toBe(0);
   });
 
   it("still stops at a server that is not the role's", () => {
-    const result = turn(["initWithMcp", "result"], "", { mcp: "pixellab" });
+    expect(turn(["initWithMcp", "result"], "", { employee: "asset-designer" }).code).toBe(1);
+    expect(turn(["initWithPixellab", "result"], "", { employee: "developer" }).code).toBe(1);
+  });
 
-    expect(result.code).toBe(1);
+  it("stops at the role's server when company.json does not set it up", () => {
+    const designer = "asset-designer";
+
+    expect(
+      turn(["initWithPixellab", "result"], "", { employee: designer, company: { mcpServers: [] } })
+        .code,
+    ).toBe(1);
+    expect(
+      turn(["initWithPixellab", "result"], "", { employee: designer, company: null }).code,
+    ).toBe(1);
   });
 
   it("runs a turn whose init lists none", () => {

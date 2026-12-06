@@ -1,6 +1,7 @@
 import { pointInPolygon, type Vec2 } from "@vibewars/game-core";
+import type { Biome } from "@vibewars/game-maps/schema";
 
-import { WATER_LOOK } from "./arena-palette.js";
+import { SLUSH, WATER_LOOK } from "./arena-palette.js";
 import type { MapZone, RenderableShape } from "./arena-snapshot.js";
 import { shapeOutline } from "./layer-surfaces.js";
 import { paintRipples } from "./water-painter.js";
@@ -183,6 +184,8 @@ export interface ZoneArt {
     readonly height: number;
   };
   readonly centroid: Vec2;
+  /** The map's biome: mud on snow is slush, still and grey-blue (#4813). */
+  readonly biome: Biome;
   /** Lava's hot cracks, as polylines inside the outline. */
   readonly cracks: readonly (readonly Vec2[])[];
   /** Embers, sparkles or bubbles, by painter. */
@@ -305,10 +308,15 @@ export function drawnOutline(area: RenderableShape): RenderableShape {
   return { kind: "polygon", points };
 }
 
-/** `zone`'s art, the `index`th on its map; `undefined` for a hazard, which is its mark. */
-export function zoneArtOf(zone: MapZone, index: number): ZoneArt | undefined {
+/**
+ * `zone`'s art, the `index`th on its map, in `biome`; `undefined` for a
+ * hazard, which is its mark.
+ */
+export function zoneArtOf(zone: MapZone, index: number, biome: Biome): ZoneArt | undefined {
   const painter = ZONE_LOOK[zone.kind].painter;
-  return painter === "hazard" ? undefined : groundArtOf(painter, drawnOutline(zone.area), index);
+  return painter === "hazard"
+    ? undefined
+    : groundArtOf(painter, drawnOutline(zone.area), index, biome);
 }
 
 /**
@@ -319,6 +327,7 @@ export function groundArtOf(
   painter: Exclude<ZonePainterId, "hazard">,
   shape: RenderableShape,
   index: number,
+  biome: Biome,
 ): ZoneArt {
   const outline = shapeOutline(shape);
   const xs = outline.map((corner) => corner.x);
@@ -343,6 +352,7 @@ export function groundArtOf(
     outline,
     bounds,
     centroid,
+    biome,
     seed,
     cracks:
       painter === "lava"
@@ -355,7 +365,7 @@ export function groundArtOf(
         ? scatter(random, outline, bounds, Math.round(area / 260), 3).map((at) =>
             speck(at, 1 + random() * 1.4, 2 + random() * 2.5),
           )
-        : painter === "mud"
+        : painter === "mud" && biome !== "snow"
           ? scatter(random, outline, bounds, Math.round(area / 1300), 6).map((at) =>
               speck(at, 2.5 + random() * 1.5, 3 + random() * 2.5),
             )
@@ -471,6 +481,9 @@ function flecks(
   canvas.globalAlpha = 1;
 }
 
+/** `colour`, 0xrrggbb, as a canvas colour. */
+const css = (colour: number): string => `#${colour.toString(16).padStart(6, "0")}`;
+
 /**
  * The still part of `art`'s ground, onto `canvas` at `scale` pixels per
  * world unit, the canvas's corner on the zone's bounds' corner. Clipped by
@@ -544,6 +557,31 @@ export function paintZoneGround(canvas: ZoneCanvas, art: ZoneArt, scale: number)
       break;
     }
     case "mud": {
+      if (art.biome === "snow") {
+        // Slush: grey-blue meltwater over dirty snow, its pools catching a pale sheen, grit in it.
+        fillAll(css(SLUSH.light), 1);
+        mottle(canvas, random, art, css(SLUSH.dark), Math.round(area / 110), [5, 14], 0.6);
+        for (let at = 0; at < Math.max(2, Math.round(area / 1200)); at += 1) {
+          const x = left + random() * width;
+          const y = top + random() * height;
+          const rx = 5 + random() * 7;
+          canvas.fillStyle = css(SLUSH.dark);
+          canvas.globalAlpha = 0.8;
+          canvas.beginPath();
+          canvas.ellipse(x, y, rx, rx * 0.45, 0, 0, Math.PI * 2);
+          canvas.fill();
+          canvas.strokeStyle = css(SLUSH.sheen);
+          canvas.globalAlpha = 0.5;
+          canvas.lineWidth = 0.8;
+          canvas.beginPath();
+          canvas.ellipse(x, y, rx, rx * 0.45, 0, Math.PI * 0.1, Math.PI * 0.9);
+          canvas.stroke();
+        }
+        canvas.globalAlpha = 1;
+        flecks(canvas, random, art, css(SLUSH.grit), Math.round(area / 400), 0.6, 0.5);
+        flecks(canvas, random, art, css(SLUSH.sheen), Math.round(area / 300), 0.7, 0.2);
+        break;
+      }
       // Wet brown mud with darker pools, each catching a little light on its far lip.
       fillAll(palette.base, 1);
       mottle(canvas, random, art, palette.mid, Math.round(area / 110), [5, 14], 0.6);

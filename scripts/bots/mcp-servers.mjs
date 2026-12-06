@@ -17,7 +17,9 @@ import { pathToFileURL } from "node:url";
  * @typedef {object} McpServer
  * @property {string} url the one upstream the proxy forwards to
  * @property {readonly string[]} roles the roles that may use it
- * @property {number} requestsPerHour the budget of all those roles together
+ * @property {number} toolCallsPerHour the budget of all those roles together:
+ *   `tools/call` requests, which spend the server's credits; the handshake
+ *   (`initialize`, `tools/list`, …) is free
  */
 
 /** @type {Readonly<Record<string, McpServer>>} */
@@ -25,7 +27,7 @@ export const MCP_SERVERS = {
   pixellab: {
     url: "https://api.pixellab.ai/mcp",
     roles: ["asset-designer"],
-    requestsPerHour: 120,
+    toolCallsPerHour: 120,
   },
 };
 

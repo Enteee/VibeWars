@@ -13,6 +13,9 @@ import { admitRequest, createMcpProxy, describeBody, upstreamHeaders } from "./m
 
 const NOW = 1_700_000_000_000;
 
+/** One tool call, the one kind of request that spends the budget. */
+const TOOL_CALL = '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"x"}}';
+
 /** @type {Array<{ close: () => void }>} */
 const closers = [];
 /** @type {string[]} */
@@ -221,14 +224,49 @@ describe("the proxy", () => {
     expect((await (await setup({ key: null })).call("/pixellab")).status).toBe(503);
   });
 
-  it("answers 429 over the hour's budget, counting the role", async () => {
-    const { call, budget } = await setup();
+  it("answers 429 over the hour's budget of tool calls, counting the role", async () => {
+    const { call, budget, seen } = await setup();
     for (let i = 0; i < 120; i++) {
-      expect((await call("/pixellab")).status).toBe(200);
+      expect((await call("/pixellab", { body: TOOL_CALL })).status).toBe(200);
     }
 
-    expect((await call("/pixellab")).status).toBe(429);
+    expect((await call("/pixellab", { body: TOOL_CALL })).status).toBe(429);
     expect(budget()["asset-designer"]).toHaveLength(120);
+    expect(seen).toHaveLength(120);
+  });
+
+  it("does not count the handshake or a listing, which spend no credits (#4865)", async () => {
+    const { call, budget, seen } = await setup();
+    for (const method of [
+      "initialize",
+      "notifications/initialized",
+      "prompts/list",
+      "resources/list",
+      "tools/list",
+    ]) {
+      const answer = await call("/pixellab", {
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method }),
+      });
+      expect(answer.status).toBe(200);
+    }
+    expect((await call("/pixellab", { method: "GET", body: "" })).status).toBe(200);
+
+    expect(budget()["asset-designer"]).toBeUndefined();
+    expect(seen).toHaveLength(6);
+  });
+
+  it("still lets a new session start when the tool calls are used up", async () => {
+    const { call, seen } = await setup();
+    for (let i = 0; i < 120; i++) {
+      await call("/pixellab", { body: TOOL_CALL });
+    }
+
+    const answer = await call("/pixellab", {
+      body: '{"jsonrpc":"2.0","id":1,"method":"initialize"}',
+    });
+
+    expect(answer.status).toBe(200);
+    expect(seen).toHaveLength(121);
   });
 
   it("refuses a JSON-RPC batch, which would be many calls for one budget unit", async () => {
