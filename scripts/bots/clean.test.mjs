@@ -238,6 +238,64 @@ describe("on disk (#4884)", () => {
     expect(fs.existsSync(path.join(bots, "wt", "ghost"))).toBe(false);
     expect(fs.existsSync(path.join(bots, "wt", "developer"))).toBe(true);
     expect(fs.existsSync(path.join(repo, ".git", "worktrees", "ghost"))).toBe(false);
+    expect(applied.removed.map((r) => r.path).sort()).toEqual([
+      ".bots/wt/developer/dist",
+      ".bots/wt/ghost",
+    ]);
+  });
+
+  it("deletes and reports nothing of an employee whose turn began after the plan", () => {
+    const repo = tmp();
+    /** @param {string[]} args */
+    const git = (args) =>
+      execFileSync("git", ["-C", repo, "-c", "user.name=t", "-c", "user.email=t@t", ...args], {
+        stdio: "pipe",
+      });
+    git(["init", "-q", "-b", "main"]);
+    git(["commit", "-q", "--allow-empty", "-m", "init"]);
+    const bots = path.join(repo, ".bots");
+    fs.mkdirSync(path.join(bots, "wt"), { recursive: true });
+    fs.writeFileSync(
+      path.join(bots, "staff.json"),
+      JSON.stringify({
+        employees: {
+          developer: {
+            role: "developer",
+            hiredAt: 1,
+            by: "manager",
+            reason: "x",
+            state: "working",
+            readyAt: null,
+          },
+        },
+        recent: [],
+      }),
+    );
+    const marker = path.join(bots, "agents", "developer", "between-turns");
+    fs.mkdirSync(path.dirname(marker), { recursive: true });
+    fs.writeFileSync(marker, "");
+    git(["worktree", "add", "-q", "--detach", path.join(bots, "wt", "developer")]);
+    fs.writeFileSync(path.join(repo, ".git", "info", "exclude"), ".bots/\n");
+    const dist = path.join(bots, "wt", "developer", "dist");
+    fs.mkdirSync(dist);
+    fs.writeFileSync(path.join(dist, "bundle.js"), "x");
+
+    const report = runClean({
+      repo,
+      now: NOW,
+      apply: true,
+      panes: new Set([]),
+      remote: () => new Set(["x"]),
+      beforeApply: () => {
+        fs.rmSync(marker);
+      },
+    });
+    expect(fs.existsSync(dist)).toBe(true);
+    expect(report.removed).toEqual([]);
+    expect(report.kept).toContainEqual({
+      path: ".bots/wt/developer/dist",
+      why: "employee is in a turn",
+    });
   });
 });
 
