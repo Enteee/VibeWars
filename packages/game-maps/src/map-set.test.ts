@@ -2568,3 +2568,21 @@ describe("Cinder Sanctum playthrough (#4682)", () => {
     );
   });
 });
+
+describe("Frozen Crossing fog (#4859)", () => {
+  const crossing = loadMap("frozen-crossing");
+
+  // The ice's fog banks ran on under the snow banks, which drew their grey
+  // over the snow as dark smudges.
+  it("lays no fog bank on the river ice under a deck", () => {
+    const banks = crossing.atmosphere?.fog ?? [];
+    expect(banks.some(({ layer }) => layer === 0)).toBe(true);
+    for (const [i, bank] of banks.entries()) {
+      for (const deck of crossing.decks.filter(({ layer }) => layer > bank.layer)) {
+        expect(shapesOverlap(bank.area, deck.footprint), `bank ${String(i)} ${deck.id}`).toBe(
+          false,
+        );
+      }
+    }
+  });
+});
