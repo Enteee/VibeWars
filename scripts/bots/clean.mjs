@@ -330,6 +330,7 @@ function tmuxPanes() {
  * @property {number} [now]
  * @property {ReadonlySet<string>} [panes] test seam
  * @property {() => ReadonlySet<string> | null} [remote] test seam
+ * @property {() => void} [beforeApply] test seam: runs between the plan and the deletions
  */
 
 /**
@@ -422,25 +423,41 @@ export function runClean(options) {
   const wt = Object.values(perWorktree).reduce((a, b) => a + b, 0);
   const gitBytes = sizeOf(path.join(repo, ".git")).bytes;
 
+  let removed = plan.remove;
+  let kept = plan.keep;
   if (apply) {
+    options.beforeApply?.();
+    /** @type {Removal[]} */
+    const done = [];
+    /** @type {Kept[]} */
+    const skipped = [];
+    let drain = false;
     for (const item of plan.remove) {
       const [, , id, ...rest] = item.path.split("/");
       if (id === undefined) {
         continue;
       }
       // The scan took minutes: ask again right before each deletion.
-      if (draining(root)) {
-        break;
-      }
-      if (rest.length === 0) {
-        const fresh = readStaffFile(root);
+      drain = drain || draining(root);
+      const fresh = readStaffFile(root);
+      if (drain) {
+        skipped.push({ path: item.path, why: "a reboot drain began" });
+      } else if (rest.length === 0) {
         if (fresh !== null && fresh.employees[id] === undefined) {
           git(repo, ["worktree", "remove", "--force", path.join(wtRoot, id)]);
+          done.push(item);
+        } else {
+          skipped.push({ path: item.path, why: "employee was hired meanwhile" });
         }
       } else if (betweenTurns(root, [id]).length > 0) {
         removeInside(path.join(wtRoot, id), rest.join("/"));
+        done.push(item);
+      } else {
+        skipped.push({ path: item.path, why: "employee is in a turn" });
       }
     }
+    removed = done;
+    kept = [...plan.keep, ...skipped];
     if (plan.repack) {
       git(repo, ["repack", "-d", "-l", "-q"]);
       git(repo, ["prune-packed"]);
@@ -455,8 +472,8 @@ export function runClean(options) {
     freeBytes: freeBytes(root),
     byArea: { wt, git: gitBytes, other },
     perWorktree,
-    removed: plan.remove,
-    kept: plan.keep,
+    removed,
+    kept,
     large,
   };
   const file = path.join(root, "disk-report.json");
