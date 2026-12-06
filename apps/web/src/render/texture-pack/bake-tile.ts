@@ -588,6 +588,9 @@ export const COVER_CELL = 8;
 /** Cover-mask texels between two samples of its fields. */
 const FIELD_STEP = 2;
 
+/** The feature size of `take`'s fine field, in world units, where a biome has one (`COVER.fine`). */
+const TAKE_FINE_FEATURE = 96;
+
 /** A map's cover mask: `w` x `h` RGBA texels, one per COVER_CELL world units. */
 export interface CoverMask {
   readonly data: Uint8ClampedArray<ArrayBuffer>;
@@ -608,12 +611,15 @@ export function bakeCoverMask(
   width: number,
   height: number,
 ): CoverMask {
-  const amount = COVER[biome].amount;
+  const { amount, fine, fade } = COVER[biome];
+  // Spreads the mixed field back to one field's spread, so the cover share stays.
+  const spread = 1 / Math.hypot(1 - fine, fine);
   const w = Math.ceil(width / COVER_CELL);
   const h = Math.ceil(height / COVER_CELL);
-  // The fields are slow (their finest cell is 95 units), so they are
-  // sampled every FIELD_STEP texels and interpolated between: a quarter of
-  // the noise for the same edge, which the smoothstep after draws.
+  // The fields are smooth (only the finest octave of `take`'s fine field,
+  // 24 units, is finer than two samples, and that one only softens), so they
+  // are sampled every FIELD_STEP texels and interpolated between: a quarter
+  // of the noise for the same edge, which the smoothstep after draws.
   const gw = Math.ceil(w / FIELD_STEP) + 1;
   const gh = Math.ceil(h / FIELD_STEP) + 1;
   const take = new Float32Array(gw * gh);
@@ -622,7 +628,12 @@ export function bakeCoverMask(
     for (let i = 0; i < gw; i++) {
       const wx = (i * FIELD_STEP + 0.5) * COVER_CELL;
       const wy = (j * FIELD_STEP + 0.5) * COVER_CELL;
-      take[j * gw + i] = wfbm(seed + 1, wx, wy, 520);
+      const slow = wfbm(seed + 1, wx, wy, 520);
+      take[j * gw + i] =
+        fine === 0
+          ? slow
+          : 0.5 +
+            (slow * (1 - fine) + wfbm(seed + 3, wx, wy, TAKE_FINE_FEATURE) * fine - 0.5) * spread;
       pick[j * gw + i] = wfbm(seed + 2, wx, wy, 380);
     }
   }
@@ -639,7 +650,11 @@ export function bakeCoverMask(
   const data = new Uint8ClampedArray(w * h * 4);
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
-      const k = smoothstep(0.52 - amount * 0.3, 0.62 - amount * 0.3, at(take, x, y));
+      const k = smoothstep(
+        0.57 - fade / 2 - amount * 0.3,
+        0.57 + fade / 2 - amount * 0.3,
+        at(take, x, y),
+      );
       const kb = k <= 0 ? 0 : smoothstep(0.46, 0.58, at(pick, x, y));
       const o = (y * w + x) * 4;
       data[o] = Math.round(255 * k);

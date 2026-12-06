@@ -35,6 +35,7 @@ Estas teclas são fixas:
 - **Esc** cancela o que você está fazendo: uma conjuração, um ataque, uma
   caminhada. Pressionada de novo, limpa seu alvo. Ela também fecha a Ajuda
   e as Opções.
+- Quando o seu alvo morre, ele é limpo: escolha você mesmo o próximo, com **Tab** ou **C**. Um aliado caído ainda pode ser selecionado, para ressuscitá-lo.
 - **Enter** abre o chat, ou clique no ícone do chat no canto inferior
   esquerdo; Enter envia, e Esc fecha. Comece a linha com `!` para falar
   com todos, ou `#` só para sua equipe. Fechado, o chat mostra só as

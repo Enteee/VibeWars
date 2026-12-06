@@ -133,6 +133,8 @@ på en berøringsskærm, for at se hvor de løber. Lyset i en tunnels to
 ender passer sammen: går du ned ved et varmt lys, kommer du op ved et
 varmt lys.
 
+En spiller i en tunnel eller under en bro kan ikke rammes eller tages som mål ovenfra og kan heller ikke ramme nogen deroppe; ved tunnelens munding kan begge.
+
 ## Vindebroer, rebbroer og skjulte gange
 
 Nogle veje over ændrer sig under en kamp, for alle på én gang. En

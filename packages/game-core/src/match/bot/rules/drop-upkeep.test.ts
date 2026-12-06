@@ -47,6 +47,7 @@ describe("play-build ends its own upkeep when Energy-starved (#2492)", () => {
       jammedGoal: undefined,
       sees: () => true,
       seesBetween: () => true,
+      deckHides: () => false,
       walkable: () => true,
       speedOf: () => 1,
       headingOf: () => ZERO,

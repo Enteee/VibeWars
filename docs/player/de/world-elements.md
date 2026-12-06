@@ -140,6 +140,8 @@ Lichter an den beiden Enden eines Tunnels passen zusammen: Gehst du bei
 einem warmen Licht hinunter, kommst du bei einem warmen Licht wieder
 heraus.
 
+Wer in einem Tunnel oder unter einer Brücke steht, kann von oben weder getroffen noch anvisiert werden und trifft auch niemanden dort oben; am Eingang eines Tunnels geht beides.
+
 ## Zugbrücken, Seilbrücken und verborgene Durchgänge
 
 Manche Wege hinüber ändern sich während eines Matches, für alle

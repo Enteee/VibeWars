@@ -283,14 +283,18 @@ describe("the party host's connection dropping (#4803)", () => {
   }
 
   it("keeps the party when the host is back within the grace", async () => {
-    const { lobby, ann, heard, closed } = await dropped();
+    const { lobby, ann, bo, heard, closed } = await dropped();
 
     vi.advanceTimersByTime(HEIR_GRACE_MS - 1000);
     // Changed while they cannot hear it, and heard once they are back.
     lobby.host.connection.selectMode("hosted-game");
     lobby.host.connection.selectMap("other-arena");
     lobby.network.heal();
-    await until(() => ann.connection.getSnapshot().mapId === "other-arena");
+    // Bo's rejoin lands on an async crypto turn: wait for both, or the
+    // grace can run out on Bo before it is back.
+    await until(() =>
+      [ann, bo].every(({ connection }) => connection.getSnapshot().mapId === "other-arena"),
+    );
     vi.advanceTimersByTime(HEIR_GRACE_MS);
     await settle();
 

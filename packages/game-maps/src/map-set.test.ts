@@ -39,6 +39,7 @@ import structuresData from "../test-maps/structures/map.json" with { type: "json
 import heightsData from "../training/training-heights/map.json" with { type: "json" };
 import canyonData from "../tutorial/tutorial-canyon/map.json" with { type: "json" };
 import {
+  ELEVATION_STEP,
   MAX_OUTLINE_NAV_POINTS,
   MAX_OUTLINE_POINTS,
   OUTSIDE_KINDS,
@@ -2123,6 +2124,127 @@ describe("Training Hall playthrough (#4693)", () => {
   });
 });
 
+describe("Training Field playthrough (#4692)", () => {
+  const field = mapsIn("training").find((map) => map.id === "training-field");
+  if (field === undefined) throw new Error("no training-field");
+  const walled = (point: Vec2): boolean => field.walls.some((wall) => pointInShape(point, wall));
+
+  it("walls all four edges: the field no longer ends in the void", () => {
+    for (let x = 5; x < field.width; x += 10) {
+      expect(walled({ x, y: 5 }), `north ${String(x)}`).toBe(true);
+      expect(walled({ x, y: field.height - 5 }), `south ${String(x)}`).toBe(true);
+    }
+    for (let y = 5; y < field.height; y += 10) {
+      expect(walled({ x: 5, y }), `west ${String(y)}`).toBe(true);
+      expect(walled({ x: field.width - 5, y }), `east ${String(y)}`).toBe(true);
+    }
+  });
+
+  it("lights it outdoors under a sun, on outdoor ground: it was unlit, on a hall's floor", () => {
+    expect(field.biome).toBe("wilds");
+    const lighting = field.lighting;
+    if (lighting === undefined) throw new Error("the field is unlit");
+    expect(lighting.sun?.intensity).toBeGreaterThan(0);
+    expect(lighting.indoor).toEqual([]);
+  });
+
+  it("keeps every spawn, dummy and patrol waypoint a body clear of the walls", () => {
+    const points = [
+      ...field.spawnPoints.map(({ position }) => position),
+      ...TRAINING_SCENARIOS.filter(({ mapId }) => mapId === field.id).flatMap(({ dummies }) =>
+        dummies.flatMap((dummy) => [
+          dummy.position,
+          ...(dummy.behaviour.kind === "patrol" ? dummy.behaviour.waypoints : []),
+        ]),
+      ),
+    ];
+    expect(points.length).toBeGreaterThan(5);
+    for (const point of points) {
+      for (const wall of field.walls) {
+        const corners = shapeVertices(wall);
+        const apart = Math.min(
+          ...corners.map((a, i) =>
+            distancePointToSegment(point, { a, b: corners[(i + 1) % corners.length] ?? a }),
+          ),
+        );
+        expect(apart, JSON.stringify(point)).toBeGreaterThanOrEqual(RADIUS);
+      }
+    }
+  });
+});
+
+describe("Training Pillars playthrough (#4695)", () => {
+  const pillars = mapsIn("training").find((map) => map.id === "training-pillars");
+  if (pillars === undefined) throw new Error("no training-pillars");
+  const walled = (point: Vec2): boolean => pillars.walls.some((wall) => pointInShape(point, wall));
+  const player = pillars.spawnPoints.find(({ team }) => team === 0)?.position;
+  if (player === undefined) throw new Error("no team 0 spawn");
+  /** Whether the straight line from the player to `point` crosses no wall. */
+  const inSight = (point: Vec2): boolean => {
+    for (let t = 0; t <= 1; t += 0.01) {
+      if (
+        walled({ x: player.x + (point.x - player.x) * t, y: player.y + (point.y - player.y) * t })
+      )
+        return false;
+    }
+    return true;
+  };
+  const dummies = TRAINING_SCENARIOS.filter(({ mapId }) => mapId === pillars.id).flatMap(
+    ({ dummies }) => dummies,
+  );
+
+  it("walls its north, west and east edges: the floor no longer ends in the void", () => {
+    for (let x = 5; x < pillars.width; x += 10)
+      expect(walled({ x, y: 5 }), `north ${String(x)}`).toBe(true);
+    for (let y = 5; y < pillars.height; y += 10) {
+      expect(walled({ x: 5, y }), `west ${String(y)}`).toBe(true);
+      expect(walled({ x: pillars.width - 5, y }), `east ${String(y)}`).toBe(true);
+    }
+  });
+
+  it("lights it indoors, a lamp in each quarter: it was unlit", () => {
+    const lighting = pillars.lighting;
+    if (lighting === undefined) throw new Error("the pillars hall is unlit");
+    expect(lighting.indoor.map(({ footprint }) => footprint)).toContainEqual({
+      kind: "rect",
+      x: 0,
+      y: 0,
+      width: pillars.width,
+      height: pillars.height,
+    });
+    for (const north of [true, false]) {
+      for (const west of [true, false]) {
+        const lamp = lighting.lights.some(
+          ({ position: { x, y } }) =>
+            x < pillars.width / 2 === west && y < pillars.height / 2 === north,
+        );
+        expect(lamp, `${north ? "north" : "south"}-${west ? "west" : "east"}`).toBe(true);
+      }
+    }
+  });
+
+  it("stands every spawn and dummy a body clear of the walls; still hides only the hidden one", () => {
+    const bodies = [
+      ...pillars.spawnPoints.map(({ position }) => position),
+      ...dummies.map(({ position }) => position),
+    ];
+    for (const body of bodies) {
+      for (const wall of pillars.walls) {
+        const corners = shapeVertices(wall);
+        const apart = Math.min(
+          ...corners.map((a, i) =>
+            distancePointToSegment(body, { a, b: corners[(i + 1) % corners.length] ?? a }),
+          ),
+        );
+        expect(apart, JSON.stringify(body)).toBeGreaterThanOrEqual(RADIUS);
+      }
+    }
+    expect(dummies.map(({ id }) => id).sort()).toEqual(["far", "hidden"]);
+    for (const dummy of dummies)
+      expect(inSight(dummy.position), dummy.id).toBe(dummy.id !== "hidden");
+  });
+});
+
 describe("The Hollow Deep playthrough (#4686)", () => {
   const deep = loadMap("hollow-deep");
   /** `point` turned half a turn about the map's middle, its symmetry. */
@@ -2334,3 +2456,28 @@ function pastEdge(wall: Segment, edge: Segment, outward: Vec2): Segment[] {
   };
   return [a >= 0 ? { a: wall.a, b: cut } : { a: cut, b: wall.b }];
 }
+
+describe("Training Wilds playthrough (#4696)", () => {
+  const wilds = mapsIn("training").find((map) => map.id === "training-wilds");
+  if (wilds === undefined) throw new Error("no training-wilds");
+
+  it("stands no rock under the ridge's lip: drawn lifted, the ridge was painted over by it", () => {
+    for (const deck of wilds.decks) {
+      const corners = shapeVertices(deck.footprint);
+      const west = Math.min(...corners.map(({ x }) => x));
+      const east = Math.max(...corners.map(({ x }) => x));
+      const north = Math.min(...corners.map(({ y }) => y));
+      for (const wall of wilds.walls.filter(({ layer }) => layer < deck.layer)) {
+        const rise = (deck.layer - wall.layer) * ELEVATION_STEP;
+        const lip: Shape = {
+          kind: "rect",
+          x: west,
+          y: north - rise,
+          width: east - west,
+          height: rise,
+        };
+        expect(shapesOverlap(wall, lip), `${deck.id} ${JSON.stringify(wall)}`).toBe(false);
+      }
+    }
+  });
+});

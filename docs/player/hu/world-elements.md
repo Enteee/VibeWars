@@ -134,6 +134,8 @@ vagy érintőképernyőn tartsd rajta az ujjad, hogy lásd, merre futnak. Az
 alagút két végén lévő fények egyeznek: ha meleg fénynél mész le, meleg
 fénynél jössz fel.
 
+Az alagútban vagy híd alatt álló játékost felülről nem lehet eltalálni vagy célba venni, és ő sem találhat el senkit odafent; az alagút bejáratánál mindkettő lehetséges.
+
 ## Időjárás és hangulat
 
 A ködpadok, a füst, a gőz, az eső és a hó csak a szemnek szólnak. Soha nem

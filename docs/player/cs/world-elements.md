@@ -76,6 +76,8 @@ obrazovce podrž prst, a uvidíš, kudy vedou. Světla na obou koncích
 tunelu se shodují: sejdeš-li dolů u teplého světla, vyjdeš u teplého
 světla.
 
+Hráče v tunelu nebo pod mostem nelze shora zasáhnout ani zaměřit a ani on nemůže zasáhnout nikoho nahoře; u ústí tunelu mohou oba.
+
 ## Padací mosty, provazové mosty a skryté průchody
 
 Některé přechody se během zápasu mění, pro všechny naráz. **Padací most** se zvedá a spouští pákou. Zvednutý stojí u svého závěsu vzpřímeně jako dubová deska a nikdo nemůže přejít; kdo na něm je, když se zvedá, je odstrčen z jeho bližšího konce. **Provazový most** může jeho páka přeseknout, jednou: jeho dvě poloviny visí ze svých kotev a kdo na něm byl, spadne na zem nebo do jámy pod ním. **Drolící se podlaha** popraská o něco víc pokaždé, když na ni někdo šlápne, a po daném počtu kroků se propadne; kdo na ní pak je, spadne jako z přeseknutého mostu.

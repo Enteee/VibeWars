@@ -36,6 +36,7 @@ Bu tuşlar sabittir:
 - **Esc** yaptığın şeyi iptal eder: bir beceri yapımını, bir saldırıyı,
   bir yürüyüşü. Tekrar basılınca hedefini temizler. Yardım'ı ve
   Ayarlar'ı da kapatır.
+- Hedefin ölünce seçim kalkar: sonrakini kendin seç, **Tab** ya da **C** ile. Düşmüş bir müttefiki diriltmek için onu yine hedef alabilirsin.
 - **Enter** sohbeti açar, ya da sol alttaki sohbet simgesine tıkla;
   Enter gönderir, Esc kapatır. Herkesle konuşmak için satıra `!` ile,
   yalnızca takımınla konuşmak için `#` ile başla. Kapalıyken sohbet

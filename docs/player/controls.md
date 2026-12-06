@@ -35,6 +35,7 @@ These keys are fixed:
 
 - **Esc** cancels what you are doing: a cast, an attack, a walk. Pressed
   again, it clears your target. It also closes Help and Options.
+- When your target dies, it clears: pick the next one yourself, with **Tab** or **C**. A fallen ally can still be targeted, to resurrect it.
 - **Enter** opens the chat, or click the chat icon at the bottom left;
   Enter sends, and Esc closes it. Start a line with `!` to talk to
   everyone, or `#` for your team only. Closed, the chat shows only its
