@@ -8,7 +8,7 @@
   "height": 900,
   "bounds": { "kind": "rect" },
   "layers": 1,
-  "biome": "hall",
+  "biome": "wilds",
   "ascentAct": null,
   "groundLayer": 0,
   "pits": [],
@@ -17,14 +17,490 @@
   "overhangs": [],
   "transitions": [],
   "dropOffs": [],
-  "walls": [],
-  "decor": [],
+  "walls": [
+    {
+      "kind": "rect",
+      "layer": 0,
+      "x": 0,
+      "y": 0,
+      "width": 1400,
+      "height": 24
+    },
+    {
+      "kind": "rect",
+      "layer": 0,
+      "x": 0,
+      "y": 24,
+      "width": 20,
+      "height": 852
+    },
+    {
+      "kind": "rect",
+      "layer": 0,
+      "x": 1380,
+      "y": 24,
+      "width": 20,
+      "height": 852
+    },
+    {
+      "kind": "rect",
+      "layer": 0,
+      "x": 0,
+      "y": 876,
+      "width": 1400,
+      "height": 24
+    }
+  ],
+  "decor": [
+    {
+      "id": "moss-patch-1",
+      "kind": "moss-patch",
+      "at": {
+        "x": 88,
+        "y": 91
+      },
+      "layer": 0,
+      "rotation": 350,
+      "scale": 0.94,
+      "variant": 1
+    },
+    {
+      "id": "moss-patch-2",
+      "kind": "moss-patch",
+      "at": {
+        "x": 711,
+        "y": 768
+      },
+      "layer": 0,
+      "rotation": 125,
+      "scale": 0.77,
+      "variant": 2
+    },
+    {
+      "id": "moss-patch-3",
+      "kind": "moss-patch",
+      "at": {
+        "x": 111,
+        "y": 155
+      },
+      "layer": 0,
+      "rotation": 264,
+      "scale": 0.89,
+      "variant": 3
+    },
+    {
+      "id": "moss-patch-4",
+      "kind": "moss-patch",
+      "at": {
+        "x": 133,
+        "y": 873
+      },
+      "layer": 0,
+      "rotation": 143,
+      "scale": 0.76,
+      "variant": 3
+    },
+    {
+      "id": "moss-patch-5",
+      "kind": "moss-patch",
+      "at": {
+        "x": 877,
+        "y": 242
+      },
+      "layer": 0,
+      "rotation": 74,
+      "scale": 1.23,
+      "variant": 2
+    },
+    {
+      "id": "moss-patch-6",
+      "kind": "moss-patch",
+      "at": {
+        "x": 1034,
+        "y": 140
+      },
+      "layer": 0,
+      "rotation": 321,
+      "scale": 0.84,
+      "variant": 1
+    },
+    {
+      "id": "moss-patch-7",
+      "kind": "moss-patch",
+      "at": {
+        "x": 216,
+        "y": 806
+      },
+      "layer": 0,
+      "rotation": 36,
+      "scale": 0.84,
+      "variant": 1
+    },
+    {
+      "id": "moss-patch-8",
+      "kind": "moss-patch",
+      "at": {
+        "x": 424,
+        "y": 832
+      },
+      "layer": 0,
+      "rotation": 192,
+      "scale": 1.01,
+      "variant": 0
+    },
+    {
+      "id": "fern-1",
+      "kind": "fern",
+      "at": {
+        "x": 965,
+        "y": 60
+      },
+      "layer": 0,
+      "rotation": 60,
+      "scale": 0.84,
+      "variant": 3
+    },
+    {
+      "id": "fern-2",
+      "kind": "fern",
+      "at": {
+        "x": 1016,
+        "y": 95
+      },
+      "layer": 0,
+      "rotation": 61,
+      "scale": 1,
+      "variant": 1
+    },
+    {
+      "id": "fern-3",
+      "kind": "fern",
+      "at": {
+        "x": 1101,
+        "y": 54
+      },
+      "layer": 0,
+      "rotation": 69,
+      "scale": 0.86,
+      "variant": 1
+    },
+    {
+      "id": "fern-4",
+      "kind": "fern",
+      "at": {
+        "x": 689,
+        "y": 119
+      },
+      "layer": 0,
+      "rotation": 41,
+      "scale": 1.01,
+      "variant": 0
+    },
+    {
+      "id": "fern-5",
+      "kind": "fern",
+      "at": {
+        "x": 1339,
+        "y": 40
+      },
+      "layer": 0,
+      "rotation": 263,
+      "scale": 1.17,
+      "variant": 0
+    },
+    {
+      "id": "fern-6",
+      "kind": "fern",
+      "at": {
+        "x": 800,
+        "y": 101
+      },
+      "layer": 0,
+      "rotation": 242,
+      "scale": 0.92,
+      "variant": 2
+    },
+    {
+      "id": "fern-7",
+      "kind": "fern",
+      "at": {
+        "x": 593,
+        "y": 808
+      },
+      "layer": 0,
+      "rotation": 67,
+      "scale": 0.94,
+      "variant": 2
+    },
+    {
+      "id": "fern-8",
+      "kind": "fern",
+      "at": {
+        "x": 88,
+        "y": 769
+      },
+      "layer": 0,
+      "rotation": 350,
+      "scale": 0.94,
+      "variant": 1
+    },
+    {
+      "id": "fern-9",
+      "kind": "fern",
+      "at": {
+        "x": 711,
+        "y": 861
+      },
+      "layer": 0,
+      "rotation": 125,
+      "scale": 0.77,
+      "variant": 2
+    },
+    {
+      "id": "fern-10",
+      "kind": "fern",
+      "at": {
+        "x": 362,
+        "y": 838
+      },
+      "layer": 0,
+      "rotation": 225,
+      "scale": 0.96,
+      "variant": 3
+    },
+    {
+      "id": "fern-11",
+      "kind": "fern",
+      "at": {
+        "x": 839,
+        "y": 841
+      },
+      "layer": 0,
+      "rotation": 18,
+      "scale": 1.02,
+      "variant": 1
+    },
+    {
+      "id": "rock-1",
+      "kind": "rock",
+      "at": {
+        "x": 48,
+        "y": 145
+      },
+      "layer": 0,
+      "rotation": 57,
+      "scale": 1,
+      "variant": 0
+    },
+    {
+      "id": "rock-2",
+      "kind": "rock",
+      "at": {
+        "x": 123,
+        "y": 46
+      },
+      "layer": 0,
+      "rotation": 233,
+      "scale": 1.06,
+      "variant": 3
+    },
+    {
+      "id": "rock-3",
+      "kind": "rock",
+      "at": {
+        "x": 1133,
+        "y": 99
+      },
+      "layer": 0,
+      "rotation": 301,
+      "scale": 0.83,
+      "variant": 2
+    },
+    {
+      "id": "rock-4",
+      "kind": "rock",
+      "at": {
+        "x": 1223,
+        "y": 71
+      },
+      "layer": 0,
+      "rotation": 355,
+      "scale": 0.82,
+      "variant": 3
+    },
+    {
+      "id": "rock-5",
+      "kind": "rock",
+      "at": {
+        "x": 239,
+        "y": 759
+      },
+      "layer": 0,
+      "rotation": 225,
+      "scale": 1.14,
+      "variant": 2
+    },
+    {
+      "id": "rock-6",
+      "kind": "rock",
+      "at": {
+        "x": 76,
+        "y": 857
+      },
+      "layer": 0,
+      "rotation": 289,
+      "scale": 1.15,
+      "variant": 3
+    },
+    {
+      "id": "creeping-vines-1",
+      "kind": "creeping-vines",
+      "at": {
+        "x": 919,
+        "y": 24
+      },
+      "layer": 0,
+      "rotation": 0,
+      "scale": 0.83,
+      "variant": 0
+    },
+    {
+      "id": "creeping-vines-2",
+      "kind": "creeping-vines",
+      "at": {
+        "x": 415,
+        "y": 24
+      },
+      "layer": 0,
+      "rotation": 0,
+      "scale": 0.84,
+      "variant": 3
+    },
+    {
+      "id": "creeping-vines-3",
+      "kind": "creeping-vines",
+      "at": {
+        "x": 94,
+        "y": 24
+      },
+      "layer": 0,
+      "rotation": 0,
+      "scale": 0.77,
+      "variant": 1
+    },
+    {
+      "id": "creeping-vines-4",
+      "kind": "creeping-vines",
+      "at": {
+        "x": 207,
+        "y": 24
+      },
+      "layer": 0,
+      "rotation": 0,
+      "scale": 0.95,
+      "variant": 3
+    },
+    {
+      "id": "roots-1",
+      "kind": "roots",
+      "at": {
+        "x": 1294,
+        "y": 158
+      },
+      "layer": 0,
+      "rotation": 55,
+      "scale": 1.03,
+      "variant": 2
+    },
+    {
+      "id": "roots-2",
+      "kind": "roots",
+      "at": {
+        "x": 982,
+        "y": 220
+      },
+      "layer": 0,
+      "rotation": 90,
+      "scale": 0.96,
+      "variant": 1
+    },
+    {
+      "id": "roots-3",
+      "kind": "roots",
+      "at": {
+        "x": 437,
+        "y": 706
+      },
+      "layer": 0,
+      "rotation": 226,
+      "scale": 1.25,
+      "variant": 1
+    },
+    {
+      "id": "roots-4",
+      "kind": "roots",
+      "at": {
+        "x": 1310,
+        "y": 343
+      },
+      "layer": 0,
+      "rotation": 150,
+      "scale": 1.08,
+      "variant": 0
+    }
+  ],
   "gates": [],
   "objectives": [],
   "spawnPoints": [
-    { "team": 0, "layer": 0, "position": { "x": 200, "y": 450 } },
-    { "team": 1, "layer": 0, "position": { "x": 400, "y": 250 } },
-    { "team": 1, "layer": 0, "position": { "x": 650, "y": 450 } },
-    { "team": 1, "layer": 0, "position": { "x": 1200, "y": 700 } }
-  ]
+    {
+      "team": 0,
+      "layer": 0,
+      "position": {
+        "x": 200,
+        "y": 450
+      }
+    },
+    {
+      "team": 1,
+      "layer": 0,
+      "position": {
+        "x": 400,
+        "y": 250
+      }
+    },
+    {
+      "team": 1,
+      "layer": 0,
+      "position": {
+        "x": 650,
+        "y": 450
+      }
+    },
+    {
+      "team": 1,
+      "layer": 0,
+      "position": {
+        "x": 1200,
+        "y": 700
+      }
+    }
+  ],
+  "lighting": {
+    "ambient": {
+      "colour": 8357544,
+      "intensity": 0.5
+    },
+    "indoorAmbient": {
+      "colour": 5924488,
+      "intensity": 0.3
+    },
+    "indoor": [],
+    "lights": [],
+    "sun": {
+      "directionDeg": 315,
+      "elevationDeg": 40,
+      "colour": 16758906,
+      "intensity": 0.55
+    }
+  }
 }
