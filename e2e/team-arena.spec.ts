@@ -397,7 +397,7 @@ async function expectWarmup(page: Page, title: RegExp): Promise<void> {
 async function expectLanded(page: Page): Promise<void> {
   await expect(page.locator("#viewport")).toBeHidden();
   await expect(page.locator("#screens")).toBeVisible();
-  await expect(page.locator("#screens .screen")).toBeVisible();
+  await expect(page.locator("#screens .screen").first()).toBeVisible();
   await expect(page.locator("#topbar")).toBeVisible();
 }
 
