@@ -81,4 +81,42 @@ be `animate_character` per heading set (cost not measured here) and are out of s
 ## Raw outputs
 
 `docs/art/4891-pixellab-dervish/`: `A/` (route A1), `A2/` (route A2), `B/` (route B),
-`template-*`, `frames-A2-*` (the placed 9 frames). Total bytes: see the PR.
+`template-*`, `frames-A2-*` (the placed 9 frames), `anim/` (the 45 animation frames). Total bytes: see the PR.
+
+## Animations (operator addition)
+
+Route A, so A2 (the text-made Dervish, `afdef1f7-…`), **south-west only**, with
+`animate_character(mode="pixminimax", frame_count=8, directions=["south-west"])`: 1
+generation each, about 45 to 80 s, a 112x112 canvas, 9 frames (the reference as frame 0
+plus 8). No seed exists. Raw frames: `anim/<W1|W2|S1|S2|S3>/0..8.png`. Placed on the game
+frame (44x75, feet y=63, same scale as the sheet) by
+`node scripts/assets/4891-pixellab-dervish-anim.mjs`: sheet
+[4891-pixellab-dervish-anim.png](4891-pixellab-dervish-anim.png), loop (all five at
+game size on a map floor, 2x, 8 fps) [4891-pixellab-dervish-anim.webp](4891-pixellab-dervish-anim.webp).
+Ally on W1 and S1, foe (hue recolour) on W2, S2, S3.
+
+Prompts (`action_description`, one call each; calls here: 5 `animate_character`, 1
+`wait_for_jobs` pair, 1 `get_character`):
+
+| #   | prompt                                                                                                                  | group                                  | finding                                                                                                                                                                                                                                                                       |
+| --- | ----------------------------------------------------------------------------------------------------------------------- | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| W1  | holds the scythe two-handed, blade up behind the head, calm breathing idle, bowed hooded head, slight sway of the robe  | `37a79c74-7bdb-4421-82c6-9f5e5fadaf30` | **Usable as-is** as a stand, but nearly still: a faint sway, no visible breath. Loops (frame 8 is frame 0 again).                                                                                                                                                             |
+| W2  | swings the scythe in a wide horizontal arc in front of the body, striking sweep from right to left, then recovers       | `283c6b0e-694a-4c35-b78e-e21463b366ca` | **Usable, needs touch-up.** Reads as a swing: wind-up, arc, follow-through; the blade stretches and warps mid-swing (frames 3 to 5) and the arc is not "in front" but to the side. The scythe reaches 10 px past the 44 px frame.                                             |
+| S1  | casts a wind spell: raises both arms, a whirl of wind spirals around the body, robe billowing                           | `97ce9a2e-d21b-4bc7-9d13-2767028de78e` | **Usable as a body pose; the effect would be dropped.** Arms up and robe flare read well; the cyan wind rings round the body duplicate the VFX layer (#4661) and would be removed. Reaches 7 px out.                                                                          |
+| S2  | casts an earth blessing on self: kneels slightly, hands open low, sand gathers at the hands and feet and rises round it | `8add0742-17df-4944-a752-ac709c87d74a` | **Needs touch-up.** The kneel and open hands read; the effect is gold spikes growing to twice the figure's height, not sand, and hides the body in the last 3 frames (VFX duplicate, dropped). The scythe lowers to the ground, 10 px out.                                    |
+| S3  | transforms into a god-form: the body lifts off the ground, arms spread wide, flares with golden divine light            | `df716c0a-098f-42c2-b2b6-4735a3163d42` | **Not usable.** The figure stands unchanged for 7 frames, then jumps to an orange silhouette and a burst in the last two: no lift and no build-up. Retry with `end_frame` (a god-form pose) or `skeleton-v3` `power_up`/`leap`; the glow is VFX and would be dropped in game. |
+
+Frame overhang: W1 7 px, S1 7 px, W2 10 px, S2 10 px, S3 13 px, past the 44 px
+frame, mostly the scythe blade; the figure itself fits. An atlas frame of about 64 px
+wide (+10 px each side) would hold them all, as ours is 44 (a heavy build 54).
+
+Effects that duplicate `combat-particles` and would be dropped in game: S1's wind rings,
+S2's sand spikes, S3's burst and orange glow. What stays in the body: arms up (S1),
+kneel (S2), lift (S3, not delivered).
+
+Estimate, all 9 baked headings: the 5 animations come from one prompt each in
+`south-west`; the other headings go in with `animation_group_id` and need a prompt per
+heading (`direction_prompts`, 8 keys), so 5 animations x 5 baked directions (the
+mirror gives W-side and E-side) = 25 further calls (1 generation each, pixminimax), plus
+retries: about 40 calls and 25 generations, and 40 to 60 minutes of job time, inside
+the hour's 120 calls. For ten professions: about 400 calls, 4 hours of the limit.
