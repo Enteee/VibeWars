@@ -8,6 +8,7 @@ import {
   paintZoneMaterial,
   ZONE_MATERIAL_REACH,
   zoneMaterialField,
+  zoneMaterialKey,
 } from "./zone-material.js";
 import { shoreMaterialOf, zoneMaterialOf } from "./zone-material-art.js";
 
@@ -29,7 +30,7 @@ const SCALE = 1;
 
 describe("zone materials (#4311)", () => {
   it("covers its polygon and a reach past it, no more", () => {
-    const art = zoneMaterialOf(zone("scorched"), 0);
+    const art = zoneMaterialOf(zone("scorched"), 0, "wilds");
     expect(art.bounds.left).toBe(100 - ZONE_MATERIAL_REACH);
     expect(art.bounds.width).toBe(150 + 2 * ZONE_MATERIAL_REACH);
   });
@@ -37,7 +38,7 @@ describe("zone materials (#4311)", () => {
   it.each(ZONE_KINDS)(
     "%s ends in a soft edge: nothing past 12 u, whole at its centroid",
     (kind) => {
-      const art = zoneMaterialOf(zone(kind), 3);
+      const art = zoneMaterialOf(zone(kind), 3, "wilds");
       const { width, height, field } = zoneMaterialField(art, SCALE);
       const { data } = paintZoneMaterial(art, SCALE);
       const at = (wx: number, wy: number): number =>
@@ -55,15 +56,15 @@ describe("zone materials (#4311)", () => {
   );
 
   it("is deterministic per zone, and differs between zones", () => {
-    const one = paintZoneMaterial(zoneMaterialOf(zone("mire"), 2), SCALE).data;
-    const again = paintZoneMaterial(zoneMaterialOf(zone("mire"), 2), SCALE).data;
-    const other = paintZoneMaterial(zoneMaterialOf(zone("mire"), 5), SCALE).data;
+    const one = paintZoneMaterial(zoneMaterialOf(zone("mire"), 2, "wilds"), SCALE).data;
+    const again = paintZoneMaterial(zoneMaterialOf(zone("mire"), 2, "wilds"), SCALE).data;
+    const other = paintZoneMaterial(zoneMaterialOf(zone("mire"), 5, "wilds"), SCALE).data;
     expect(again).toEqual(one);
     expect(other).not.toEqual(one);
   });
 
   it("draws no ring in its edge colour: its rim is no brighter than its middle", () => {
-    const art = zoneMaterialOf(zone("grove"), 1);
+    const art = zoneMaterialOf(zone("grove"), 1, "wilds");
     const { width, field } = zoneMaterialField(art, SCALE);
     const { data } = paintZoneMaterial(art, SCALE);
     let rim = 0;
@@ -92,7 +93,7 @@ describe("a shallow water's bank (#4311)", () => {
     area: { kind: "rect", x: 100, y: 100, width: 300, height: 200 },
   });
   const bank = (index: number): ReturnType<typeof paintZoneMaterial> => {
-    const art = shoreMaterialOf(water("shallow"), index);
+    const art = shoreMaterialOf(water("shallow"), index, "wilds");
     if (art === undefined) {
       throw new Error("shallow water has a bank");
     }
@@ -100,7 +101,7 @@ describe("a shallow water's bank (#4311)", () => {
   };
 
   it("is deep water's lip, not a bank: deep water has none", () => {
-    expect(shoreMaterialOf(water("deep"), 0)).toBeUndefined();
+    expect(shoreMaterialOf(water("deep"), 0, "wilds")).toBeUndefined();
   });
 
   it("is deterministic per water, and differs between waters", () => {
@@ -119,5 +120,46 @@ describe("a shallow water's bank (#4311)", () => {
       foam = Math.max(foam, alphaAt(x, 102), alphaAt(x, 298));
     }
     expect(foam).toBeGreaterThan(100);
+  });
+});
+
+describe("a mire on snow is slush (#4813)", () => {
+  /** The mean colour of a material's fully painted pixels. */
+  const meanOf = (data: Uint8ClampedArray): readonly [number, number, number] => {
+    let [r, g, b, count] = [0, 0, 0, 0];
+    for (let at = 0; at < data.length; at += 4) {
+      if ((data[at + 3] ?? 0) > 200) {
+        r += data[at] ?? 0;
+        g += data[at + 1] ?? 0;
+        b += data[at + 2] ?? 0;
+        count += 1;
+      }
+    }
+    expect(count).toBeGreaterThan(0);
+    return [r / count, g / count, b / count];
+  };
+  const mire = (biome: "snow" | "wilds" | "marsh" | "hall"): Uint8ClampedArray =>
+    paintZoneMaterial(zoneMaterialOf(zone("mire"), 2, biome), SCALE).data;
+
+  it("is grey-blue, never green", () => {
+    const [r, g, b] = meanOf(mire("snow"));
+    expect(g).toBeLessThanOrEqual(r + 12);
+    expect(b).toBeGreaterThan(g);
+    expect(b).toBeGreaterThan(r);
+  });
+
+  it("leaves mire on every other biome as it was: green mud, the same in each", () => {
+    const wilds = mire("wilds");
+    expect(mire("marsh")).toEqual(wilds);
+    expect(mire("hall")).toEqual(wilds);
+    const [r, g, b] = meanOf(wilds);
+    expect(g).toBeGreaterThan(b + 10);
+    expect(g).toBeGreaterThan(r);
+  });
+
+  it("is a bake of its own: its key tells it from the same mire's elsewhere", () => {
+    expect(zoneMaterialKey(zoneMaterialOf(zone("mire"), 2, "snow"))).not.toBe(
+      zoneMaterialKey(zoneMaterialOf(zone("mire"), 2, "wilds")),
+    );
   });
 });

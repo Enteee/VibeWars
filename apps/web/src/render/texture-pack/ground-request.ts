@@ -24,8 +24,8 @@ export function groundRequest(
     width: size.width,
     height: size.height,
     zones: [
-      ...look.zones.map(zoneMaterialOf),
-      ...look.water.flatMap((water, index) => shoreMaterialOf(water, index) ?? []),
+      ...look.zones.map((zone, index) => zoneMaterialOf(zone, index, look.biome)),
+      ...look.water.flatMap((water, index) => shoreMaterialOf(water, index, look.biome) ?? []),
     ],
   };
 }

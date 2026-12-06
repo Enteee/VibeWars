@@ -1,4 +1,5 @@
 import type { Vec2 } from "@vibewars/game-core";
+import type { Biome } from "@vibewars/game-maps/schema";
 
 import type { MapWater, MapZone, RenderableShape } from "./arena-snapshot.js";
 import { shapeOutline } from "./layer-surfaces.js";
@@ -39,14 +40,15 @@ const MATERIAL: Record<MapZone["kind"], ZoneMaterial> = {
 const SPOUT_HOT: Rgb = [154, 214, 42];
 const SPOUT_CORE: Rgb = [230, 255, 106];
 
-/** `zone`'s material, the `index`th on its map. */
-export function zoneMaterialOf(zone: MapZone, index: number): ZoneMaterialArt {
+/** `zone`'s material, the `index`th on its map, drawn in `biome`. */
+export function zoneMaterialOf(zone: MapZone, index: number, biome: Biome): ZoneMaterialArt {
   const spout = zone.kind === "gas-spout";
   return materialArt(
     MATERIAL[zone.kind],
     shapeOutline(drawnOutline(zone.area)),
     zone.area,
     index,
+    biome,
     spout ? SPOUT_HOT : VENT_HOT,
     spout ? SPOUT_CORE : VENT_CORE,
   );
@@ -57,18 +59,23 @@ export function zoneMaterialOf(zone: MapZone, index: number): ZoneMaterialArt {
  * shallow water's edge is foam over wet ground (#4311). Deep water keeps
  * its stone lip, which is the wall it is sunk behind, not a line.
  */
-export function shoreMaterialOf(water: MapWater, index: number): ZoneMaterialArt | undefined {
+export function shoreMaterialOf(
+  water: MapWater,
+  index: number,
+  biome: Biome,
+): ZoneMaterialArt | undefined {
   return water.depth === "shallow"
-    ? materialArt("shore", shapeOutline(water.area), water.area, index, VENT_HOT, VENT_CORE)
+    ? materialArt("shore", shapeOutline(water.area), water.area, index, biome, VENT_HOT, VENT_CORE)
     : undefined;
 }
 
-/** `material` over `outline`, drawn from `area`, seeded by its `index` and where it is. */
+/** `material` over `outline` in `biome`, drawn from `area`, seeded by its `index` and where it is. */
 function materialArt(
   material: ZoneMaterial,
   outline: readonly Vec2[],
   area: RenderableShape,
   index: number,
+  biome: Biome,
   hot: Rgb,
   core: Rgb,
 ): ZoneMaterialArt {
@@ -82,6 +89,7 @@ function materialArt(
     Math.max(1, outline.length);
   return {
     material,
+    biome,
     outline,
     bounds: {
       left,

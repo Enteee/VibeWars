@@ -1,5 +1,7 @@
 import type { Vec2 } from "@vibewars/game-core";
+import type { Biome } from "@vibewars/game-maps/schema";
 
+import { SLUSH } from "./arena-palette.js";
 import { lattice, smoothstep } from "./texture-pack/bake-tile.js";
 
 /**
@@ -38,6 +40,21 @@ const HALO: Record<ZoneMaterial, { readonly colour: Rgb; readonly strength: numb
   spire: { colour: [16, 12, 22], strength: 0.4 },
   shore: { colour: [12, 16, 16], strength: 0.45 },
 };
+
+/** `colour`, 0xrrggbb, as channels. */
+const rgbOf = (colour: number): Rgb => [(colour >> 16) & 0xff, (colour >> 8) & 0xff, colour & 0xff];
+
+/** A mire on snow is slush (#4813): its halo is the snow trodden dark. */
+const SLUSH_HALO = { colour: rgbOf(SLUSH.halo), strength: 0.45 };
+const SLUSH_DARK = rgbOf(SLUSH.dark);
+const SLUSH_LIGHT = rgbOf(SLUSH.light);
+const SLUSH_SHEEN = rgbOf(SLUSH.sheen);
+const SLUSH_GRIT = rgbOf(SLUSH.grit);
+
+/** What the ground just outside `art` turns into. */
+function haloOf(art: ZoneMaterialArt): { readonly colour: Rgb; readonly strength: number } {
+  return art.material === "mire" && art.biome === "snow" ? SLUSH_HALO : HALO[art.material];
+}
 
 /** A vent's hot mouth. */
 export const VENT_HOT: Rgb = [255, 120, 30];
@@ -82,6 +99,8 @@ function wfbm(seed: number, wx: number, wy: number, feat: number, octaves: numbe
 /** Everything a zone's material needs, worked out once per map. */
 export interface ZoneMaterialArt {
   readonly material: ZoneMaterial;
+  /** The map's biome: a mire on snow is slush, not mud (#4813). */
+  readonly biome: Biome;
   readonly outline: readonly Vec2[];
   /** The outline's box grown by `ZONE_MATERIAL_REACH` on every side: what the texture covers. */
   readonly bounds: {
@@ -365,6 +384,14 @@ function materialPixel(
       return [mul(col, stone), Math.max(chunk * 0.95, 0.6 * smoothstep(0.4, 0.8, d))];
     }
     case "mire": {
+      if (art.biome === "snow") {
+        // Slush: grey-blue meltwater, a pale wet sheen, sparse grit, no bubbles.
+        let col = mix(SLUSH_DARK, SLUSH_LIGHT, n1);
+        const sheen = smoothstep(0.6, 0.76, read(noise.sheen, wx, wy));
+        col = mix(col, SLUSH_SHEEN, Math.min(1, sheen * 0.4 * lit()));
+        col = mix(col, SLUSH_GRIT, smoothstep(0.95, 0.985, read(noise.bubble, wx, wy)) * 0.7);
+        return [col, 0.92];
+      }
       // Wet mud: a sheen, slow bubbles, a creeping rim.
       let col = mix([34, 38, 22], [56, 58, 30], n1);
       const sheen = smoothstep(0.62, 0.75, read(noise.sheen, wx, wy));
@@ -425,7 +452,7 @@ function materialPixel(
 export function paintZoneMaterial(art: ZoneMaterialArt, scale: number): MaterialPixels {
   const { width, height, field } = zoneMaterialField(art, scale);
   const data = new Uint8ClampedArray(width * height * 4);
-  const halo = HALO[art.material];
+  const halo = haloOf(art);
   const noise = materialNoise(art);
   const { left, top } = art.bounds;
   for (let y = 0; y < height; y += 1) {
@@ -484,5 +511,5 @@ export function bakeZoneMaterial(art: ZoneMaterialArt): ZoneBake {
 
 /** What tells `art`'s bake from any other zone's: the scene finds a zone's bake by it. */
 export function zoneMaterialKey(art: ZoneMaterialArt): string {
-  return `${art.material}:${String(art.seed)}:${JSON.stringify(art.outline)}`;
+  return `${art.material}:${art.biome}:${String(art.seed)}:${JSON.stringify(art.outline)}`;
 }
