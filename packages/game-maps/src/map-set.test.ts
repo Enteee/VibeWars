@@ -2611,3 +2611,43 @@ describe("Cinder Sanctum playthrough (#4682)", () => {
     );
   });
 });
+
+describe("Training Heights playthrough (#4694)", () => {
+  const heights = mapDataSchema.parse(heightsData);
+
+  itWalks(heights);
+
+  // The ground ran to the map's rectangle and stopped at black: a third of
+  // the player's first screen was void. Now a cliff drops away past it.
+  it("drops to a cliff past every edge: the ground ended in the void", () => {
+    expect(heights.bounds).toEqual({
+      kind: "outline",
+      outline: [
+        { x: 0, y: 0 },
+        { x: heights.width, y: 0 },
+        { x: heights.width, y: heights.height },
+        { x: 0, y: heights.height },
+      ],
+      outside: "cliff",
+    });
+  });
+
+  // The walk (#4694 step 2): from the player's spawn to every dummy the
+  // heights scenario stands, and in at each hearth house's door.
+  const finder = layeredFinder(heights, RADIUS);
+  const player = heights.spawnPoints.find(({ team }) => team === 0);
+  if (player === undefined) throw new Error("no team 0 spawn");
+  const places = [
+    ...TRAINING_SCENARIOS.filter(({ mapId }) => mapId === heights.id).flatMap(({ dummies }) =>
+      dummies.map(({ id, position, layer }) => [id, position, layer] as const),
+    ),
+    ["the west hearth house", { x: 110, y: 680 }, heights.groundLayer] as const,
+    ["the east hearth house", { x: 1090, y: 90 }, heights.groundLayer] as const,
+  ];
+  it("walks to all five dummies and both houses", () => {
+    expect(places).toHaveLength(7);
+  });
+  it.each(places)("walks from the spawn to %s", (_, to, layer) => {
+    expect(finder.find(player.position, player.layer, to, layer)).toBeDefined();
+  });
+});
