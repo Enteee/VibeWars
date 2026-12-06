@@ -2982,7 +2982,7 @@
       "kind": "bone-scatter",
       "at": {
         "x": 2127,
-        "y": 1276
+        "y": 1238
       },
       "layer": 1,
       "rotation": 318,
@@ -3029,7 +3029,7 @@
       "id": "ash-drift-2",
       "kind": "ash-drift",
       "at": {
-        "x": 1403,
+        "x": 1387,
         "y": 738
       },
       "layer": 1,
@@ -3066,7 +3066,7 @@
       "kind": "broken-sword",
       "at": {
         "x": 2174,
-        "y": 735
+        "y": 749
       },
       "layer": 1,
       "rotation": 144,
@@ -3077,7 +3077,7 @@
       "id": "broken-sword-5",
       "kind": "broken-sword",
       "at": {
-        "x": 2071,
+        "x": 2059,
         "y": 709
       },
       "layer": 1,
@@ -3089,8 +3089,8 @@
       "id": "chain-pile-1",
       "kind": "chain-pile",
       "at": {
-        "x": 604,
-        "y": 1358
+        "x": 648,
+        "y": 1284
       },
       "layer": 1,
       "rotation": 203,
@@ -3101,8 +3101,8 @@
       "id": "chain-pile-2",
       "kind": "chain-pile",
       "at": {
-        "x": 630,
-        "y": 1320
+        "x": 794,
+        "y": 1230
       },
       "layer": 1,
       "rotation": 186,
@@ -3161,7 +3161,7 @@
       "id": "floor-crack-3",
       "kind": "floor-crack",
       "at": {
-        "x": 991,
+        "x": 1043,
         "y": 706
       },
       "layer": 1,

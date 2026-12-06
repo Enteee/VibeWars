@@ -2573,7 +2573,7 @@
       "kind": "roots",
       "at": {
         "x": 2198,
-        "y": 1305
+        "y": 1275
       },
       "layer": 1,
       "rotation": 93,
@@ -2585,7 +2585,7 @@
       "kind": "puddle",
       "at": {
         "x": 2333,
-        "y": 1206
+        "y": 1182
       },
       "layer": 1,
       "rotation": 144,
@@ -2597,7 +2597,7 @@
       "kind": "broken-urn",
       "at": {
         "x": 2436,
-        "y": 1252
+        "y": 1136
       },
       "layer": 1,
       "rotation": 151,
@@ -2669,7 +2669,7 @@
       "kind": "skull",
       "at": {
         "x": 4036,
-        "y": 534
+        "y": 532
       },
       "layer": 1,
       "rotation": 274,
@@ -2681,7 +2681,7 @@
       "kind": "ash-drift",
       "at": {
         "x": 3995,
-        "y": 571
+        "y": 533
       },
       "layer": 1,
       "rotation": 33,
@@ -2813,7 +2813,7 @@
       "kind": "puddle",
       "at": {
         "x": 3179,
-        "y": 1726
+        "y": 1732
       },
       "layer": 1,
       "rotation": 49,
@@ -2825,7 +2825,7 @@
       "kind": "moss-patch",
       "at": {
         "x": 1577,
-        "y": 2209
+        "y": 2321
       },
       "layer": 2,
       "rotation": 32,

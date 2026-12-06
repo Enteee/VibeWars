@@ -3984,7 +3984,7 @@
       "kind": "brazier",
       "at": {
         "x": 1629,
-        "y": 785
+        "y": 761
       },
       "layer": 1,
       "rotation": 358,
@@ -4368,7 +4368,7 @@
       "kind": "fallen-masonry",
       "at": {
         "x": 1494,
-        "y": 825
+        "y": 809
       },
       "layer": 1,
       "rotation": 300,

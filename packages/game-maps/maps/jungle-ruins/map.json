@@ -4851,7 +4851,7 @@
       "kind": "skull",
       "at": {
         "x": 1966,
-        "y": 277
+        "y": 273
       },
       "layer": 1,
       "rotation": 96,
@@ -4971,7 +4971,7 @@
       "kind": "moss-patch",
       "at": {
         "x": 3041,
-        "y": 1030
+        "y": 976
       },
       "layer": 1,
       "rotation": 326,
@@ -4983,7 +4983,7 @@
       "kind": "roots",
       "at": {
         "x": 2801,
-        "y": 855
+        "y": 833
       },
       "layer": 1,
       "rotation": 134,
