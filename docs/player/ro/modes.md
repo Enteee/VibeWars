@@ -321,7 +321,9 @@ echipe, Ascensiunea Eroilor sau GvG ([Găzduiește un meci sau intră într-unul
 primește un Lobby de echipă doar al părții lui, de
 mărimea echipei modului (mărimea aleasă la Arenă de echipe, 8 la celelalte), indiferent
 câți sunt în grup, în clipa în care gazda lui deschide modul; boții ocupă locurile pe
-care nu le revendică nimeni, iar grupul intră la coadă când votul se încheie. Cât timp e la
+care nu le revendică nimeni, iar grupul intră la coadă când votul se încheie. Bara rămâne alături, cu
+Mărime echipă: orice altă intrare de pe ea părăsește Lobby-ul de echipă și
+deschide acea intrare. Cât timp e la
 coadă, poți răsfoi celelalte moduri: grupul își păstrează modul și mărimea până iese din
 coadă. La Arenă de echipe și GvG, un grup care a așteptat 30 s joacă încălziri contra
 boților, tot la coadă, până se găsește o echipă

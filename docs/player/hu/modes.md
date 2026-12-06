@@ -372,7 +372,9 @@ csak a saját oldalának kap Csapatlobbit, akkorát, mint a mód csapata (a
 Csapatarénában a választott méret, a többiben 8), akárhányan is vannak
 az osztagban, abban a pillanatban, amikor a házigazdája megnyitja a
 módot; a helyeket, amelyeket senki sem foglal el, botok játsszák, és az
-osztag sorba áll, amikor a lobbi véget ér.
+osztag sorba áll, amikor a lobbi véget ér. A sáv mellette marad a
+Csapatmérettel: a sáv bármely másik eleme elhagyja a Csapatlobbit, és
+megnyitja azt az elemet.
 Amíg sorban áll, böngészheted a többi módot: az osztag megtartja a
 módját és a méretét, amíg el nem hagyja a sort.
 A Csapatarénában és a GvG-ben az osztag, amely 30 mp-et várt, bemelegítő

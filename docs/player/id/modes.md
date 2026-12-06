@@ -322,6 +322,8 @@ ke laga](getting-started.md#menjadi-host-atau-bergabung-ke-laga)) mendapat Lobi 
 hanya untuk sisinya sendiri, sebesar tim mode itu (ukuran pilihan di Arena Tim, 8
 untuk yang lain) berapa pun jumlah orang di party, begitu host-nya membuka mode itu;
 bot mengisi kursi yang tidak diklaim siapa pun, dan party masuk antrean begitu lobi itu selesai.
+Rel tetap ada di sampingnya, beserta Ukuran tim: entri lain mana pun di rel
+meninggalkan Lobi Tim dan membuka entri itu.
 Selama mengantre kamu boleh melihat-lihat mode lain: party mempertahankan
 mode dan ukurannya sampai keluar dari antrean.
 Di Arena Tim dan GvG, party yang sudah menunggu 30 detik memainkan pemanasan
