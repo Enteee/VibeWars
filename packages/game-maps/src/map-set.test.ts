@@ -2500,3 +2500,49 @@ describe("Training Wilds playthrough (#4696)", () => {
     }
   });
 });
+
+describe("Cinder Sanctum playthrough (#4682)", () => {
+  const sanctum = loadMap("cinder-sanctum");
+
+  itWalks(sanctum);
+
+  // A brazier stood with its legs across the cave wall, and cinders lay half
+  // out on the rock; each now stands wholly on the cave floor.
+  it("stands every floor prop and light clear of the cave wall", () => {
+    if (sanctum.bounds.kind !== "outline") throw new Error("cinder-sanctum has no outline");
+    const ground = { kind: "polygon", points: sanctum.bounds.outline } as const;
+    const rim = wallToSegments(ground);
+    const fromRim = (at: Vec2): number =>
+      Math.min(...rim.map((edge) => distancePointToSegment(at, edge)));
+    const floor = sanctum.decor.filter(
+      (prop) => prop.layer === sanctum.groundLayer && !WALL_DECOR_KINDS.includes(prop.kind),
+    );
+    expect(floor.length).toBeGreaterThan(0);
+    for (const prop of floor) {
+      expect(pointInShape(prop.at, ground), prop.id).toBe(true);
+      expect(fromRim(prop.at), prop.id).toBeGreaterThanOrEqual(40);
+    }
+    for (const light of sanctum.lighting?.lights ?? []) {
+      expect(fromRim(light.position), light.id).toBeGreaterThanOrEqual(30);
+    }
+  });
+
+  // The camps were twinned about the canvas centre, 12 px off the centre the
+  // spawns turn about, so the east camp sat short of its spawns.
+  it("lays the east camp as the west camp turned about the spawns' centre", () => {
+    const xs = sanctum.spawnPoints.map(({ position }) => position.x);
+    const ys = sanctum.spawnPoints.map(({ position }) => position.y);
+    const centre = {
+      x: (Math.min(...xs) + Math.max(...xs)) / 2,
+      y: (Math.min(...ys) + Math.max(...ys)) / 2,
+    };
+    const camp = (id: string): Vec2[] => {
+      const area = sanctum.paving?.find((paving) => paving.id === id)?.area;
+      if (area?.kind !== "polygon") throw new Error(`${id} is not a polygon`);
+      return area.points;
+    };
+    expect(camp("east-camp")).toEqual(
+      camp("west-camp").map(({ x, y }) => ({ x: 2 * centre.x - x, y: 2 * centre.y - y })),
+    );
+  });
+});
