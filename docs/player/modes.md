@@ -333,7 +333,8 @@ match](getting-started.md#host-or-join-a-match)) gets a Team Lobby of its
 own side only, as big as the mode's team (Team Arena's picked size, 8
 for the others) however many are in the party, the moment its host opens
 the mode; bots play the seats nobody claims, and the party is queued once
-it ends.
+it ends. The rail stays beside it, with the Team size: any other entry
+on it leaves the Team Lobby and opens that entry.
 While it is queued you may browse the other modes: the party keeps its
 mode and size until it leaves the queue. In Team Arena and GvG, a party
 that has waited 30 s plays warmups against bots, still in the queue, until
