@@ -757,7 +757,6 @@ export default {
   "lobby.findMatch": "Cari lawan",
   "lobby.host": "(host)",
   "lobby.hostHandedOver": "{name} keluar. {successor} sekarang menjadi host.",
-  "lobby.hostStartsMatchmaking": "Host yang memulai matchmaking",
   "lobby.joinTeam": "Gabung",
   "lobby.joinTeamLabel": "Gabung ke tim {team}",
   "lobby.leaveTeam": "Keluar",
@@ -1552,9 +1551,6 @@ export default {
   "tutorial.front.end": "Sekarang kamu tahu dasarnya. Sampai jumpa di luar sana!",
   "tutorial.front.menu": "Ke menu",
   "tutorial.menu.arena.farewell": "Kamu sudah di antrean. Semoga beruntung.",
-  "tutorial.menu.arena.find":
-    "Tekan Cari lawan untuk mendaftar. Rombonganmu adalah satu sisi: rekan yang bergabung lewat tautan undanganmu mengambil satu kursi, dan bot memainkan sisanya.",
-  "tutorial.menu.arena.findDone": "Cari lawan",
   "tutorial.menu.arena.open": "Buka Arena Tim, dan bawa tim yang baru kamu bangun ke pertarungan.",
   "tutorial.menu.arena.openDone": "Buka Arena Tim",
   "tutorial.menu.arena.queue":

@@ -1,6 +1,6 @@
 /* Minimalist tactical-arena look: dark field, high-contrast geometry,
    no decorative imagery. Readability at a glance beats realism (brief §20). */
-/* The game's two families and its wordmark's face (#4862, ADR-0065), bundled. */
+/* The game's two families and its wordmark's face (#4862, ADR-0067), bundled. */
 @font-face {
   font-family: "Alegreya Sans";
   src: url("./assets/fonts/AlegreyaSans-Regular.woff2") format("woff2");
@@ -5383,6 +5383,11 @@ body:has(> .splash) #menu-background::after {
   gap: 0.5rem;
   color: var(--ink-dim);
   white-space: nowrap;
+}
+
+/* A member's, and a host's past the vote: its flex would show it. */
+.team-lobby-size[hidden] {
+  display: none;
 }
 
 /* The bar's button padding is wider than the rail's, so the stepper takes

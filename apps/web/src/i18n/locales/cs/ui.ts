@@ -858,7 +858,6 @@ export default {
   "lobby.findMatch": "Najít zápas",
   "lobby.host": "(hostitel)",
   "lobby.hostHandedOver": "{name} odešel. Hostitelem je teď {successor}.",
-  "lobby.hostStartsMatchmaking": "Hledání zápasu spouští hostitel",
   "lobby.joinTeam": "Přidat se",
   "lobby.joinTeamLabel": "Přidat se k týmu {team}",
   "lobby.leaveTeam": "Opustit",
@@ -1738,9 +1737,6 @@ export default {
   "tutorial.front.end": "Teď už víš, jak na to. Uvidíme se venku!",
   "tutorial.front.menu": "Zpět do menu",
   "tutorial.menu.arena.farewell": "Jsi ve frontě. Hodně štěstí.",
-  "tutorial.menu.arena.find":
-    "Stiskni Najít zápas a přihlas se. Tvoje parta je jedna strana: spoluhráč, který se připojí přes tvůj zvací odkaz, zabere místo a zbytek hrají boti.",
-  "tutorial.menu.arena.findDone": "Najít zápas",
   "tutorial.menu.arena.open": "Otevři Týmovou arénu a vezmi svůj právě postavený tým do boje.",
   "tutorial.menu.arena.openDone": "Otevři Týmovou arénu",
   "tutorial.menu.arena.queue":

@@ -231,7 +231,12 @@ is over `BENCH_MAX_RATIO` times the reference's. It measures two cases:
   `flat-map.json` re-derives the gate in the same pull request, as an edit
   to the reference map does. Against `bench-flat`, in CI's green run on
   #3444, the highest was 8.60 (sandstone-steps), so 8.60 x 1.15 rounds up
-  to 10 again. A breach is a perf card, not a raise.
+  to 10 again. #4824 gave `bench-flat` 2.5D walls (walked p50 82 to 106 ms),
+  which dropped every ratio by about a quarter: in CI's green run on #4855
+  the highest was 2.54 (brazen-causeway), so 2.54 x 1.15 = 2.92 rounds up to 3. Re-derive
+  on an edit to `flat-map.json` or on any change to how `bench-flat` draws
+  (a renderer change that alters the flat baseline). A breach is a perf card,
+  not a raise.
 
 The crowd case (`--crowd` runs only it, #4171) is not part of CI's
 run and no gate judges it. It draws the bench scene `creature-crowd`

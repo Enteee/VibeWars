@@ -758,7 +758,6 @@ export default {
   "lobby.findMatch": "マッチを探す",
   "lobby.host": "(ホスト)",
   "lobby.hostHandedOver": "{name}が退出しました。{successor}が新しいホストです。",
-  "lobby.hostStartsMatchmaking": "ホストがマッチングを開始します",
   "lobby.joinTeam": "参加",
   "lobby.joinTeamLabel": "チーム{team}に参加",
   "lobby.leaveTeam": "離脱",
@@ -1554,9 +1553,6 @@ export default {
   "tutorial.front.end": "これで基本は身についた。戦場で会おう!",
   "tutorial.front.menu": "メニューへ戻る",
   "tutorial.menu.arena.farewell": "キューに入った。健闘を祈る。",
-  "tutorial.menu.arena.find":
-    "マッチを探すを押してエントリーしよう。パーティーが片方の陣営になる。招待リンクで参加した仲間が席に着き、残りはボットが戦う。",
-  "tutorial.menu.arena.findDone": "マッチを探す",
   "tutorial.menu.arena.open": "チームアリーナを開いて、組んだばかりのチームで戦いに出よう。",
   "tutorial.menu.arena.openDone": "チームアリーナを開く",
   "tutorial.menu.arena.queue":

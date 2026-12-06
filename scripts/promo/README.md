@@ -39,7 +39,18 @@ workspace packages built (`pnpm -r --filter "./packages/**" run build`).
 - **Events.** `?capture` makes the match view list its combat events on
   `window.__capture` (`apps/web/src/capture-events.ts`); the cut slows and
   centres on the interrupt, the rez and the ward from it. The flag does
-  nothing else. The fight is retried up to five times until it has an interrupt.
+  nothing else. Nothing is retried (ADR-0065): the fight and the action shots are seeded
+  and stepped, so they work every time or never.
+- **Determinism.** `determinism.mjs` is an init script in every scene: `Math.random`,
+  `crypto.getRandomValues` and `crypto.randomUUID` are one generator seeded from the
+  scene name, and in a stepped scene `Date.now` and `performance.now` read the
+  capture clock, which starts at a fixed `?capture-at`. Waits count stepped frames,
+  never wall time; one `HANG_MS` per scene is the only wall clock, a deadlock catcher.
+  `pnpm run promo:check` (`company heavy` locally) shoots the fight and one action shot
+  twice, the second with the CPU throttled 4x, and compares every PNG frame's hash. The
+  song takes are the exception: audio, in real time, so they are shot again (`SONG_TRIES`)
+  when their alignment disagrees. A failed run keeps `out/promo/failure/` (the page, the
+  step, the console log).
 - **Music.** Playwright records no sound. An init script, in every frame
   including the sandboxed music host, tees the music bus into a
   `MediaRecorder`, no game code involved. The `song` scene takes
@@ -49,7 +60,10 @@ workspace packages built (`pnpm -r --filter "./packages/**" run build`).
   (`music-<level>.flac`, decoded from the recorder's webm, whose
   timestamps jitter too much to seek by). A second init script notes each
   track the host reports playing: the last must be `last-stand`, and
-  where it is first heard is near where the song starts in that take. The
+  where it is first heard is near where the song starts in that take. A
+  third drops every sting the game sends the host (#4830): a take is a
+  match, and a bot rezzing a teammate played `resurrected`'s harp into it,
+  heard over the end card. The
   takes are put on one downbeat by the sine heartbeat every level plays,
   correlated in its narrow band (`heartbeat.mjs`, `alignTakes`), and that
   is where the song starts (`song.json`). A take whose lag moves by more
@@ -60,8 +74,12 @@ workspace packages built (`pnpm -r --filter "./packages/**" run build`).
   recorder's webm header (`N/A` there); one too short for its part plus a bar
   fails the cut.
 - **Captions** are `captions.json`, English only, drawn by ffmpeg in the
-  system's bold monospace, the wordmark's face, in its blue (#59c2ff); the name
-  is blue "Vibe" and red "Wars". They are not `t()` strings.
+  game's fonts (#4862), vendored in `fonts/` with their OFL texts so every
+  machine draws the same: Cinzel for the captions, in the wordmark's blue
+  (#59c2ff); Alegreya Sans for the end card's address; the name is the
+  wordmark, Cinzel Decorative Bold spaced 0.08 em, blue "Vibe" and red
+  "Wars", set a letter at a time by the font's own widths
+  (`font-metrics.mjs`). They are not `t()` strings.
 - **Fixture.** Every scene starts in a fresh browser context: no real
   player's data.
 

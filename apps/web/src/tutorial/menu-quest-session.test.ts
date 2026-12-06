@@ -239,9 +239,10 @@ describe("the menu quest session", () => {
     // The lobby redrawn, nothing changed: the coach is not shown anew.
     quest.event({ kind: "team-size", size: 4 });
     expect(shown).toHaveLength(views);
-    quest.event({ kind: "team-size", size: 2 });
-    expect(shown.at(-1)?.target).toBe("find-match");
+    // The vote is open from the start (#4812): 2v2 goes on to its builds.
     quest.event({ kind: "screen-shown", screen: "team-lobby" });
+    expect(shown.at(-1)?.target).toBe("team-size");
+    quest.event({ kind: "team-size", size: 2 });
     expect(shown.at(-1)?.target).toBe("team-builds");
     quest.event({ kind: "team-picked", teamId: "duo", offered: ["duo"] });
     expect(shown.at(-1)?.target).toBe("team-lobby");
@@ -274,9 +275,9 @@ describe("the menu quest session", () => {
     const filled = teamOf("t1", 2, [teamCharacter(mine, "m1"), teamCharacter(mine, "m2")]);
     quest.event({ kind: "team-saved", team: filled, isNew: true });
     quest.event({ kind: "screen-shown", screen: "team-arena" });
-    quest.event({ kind: "team-size", size: 2 });
-    expect(quest.forcedTeamId()).toBeUndefined();
     quest.event({ kind: "screen-shown", screen: "team-lobby" });
+    expect(quest.forcedTeamId()).toBeUndefined();
+    quest.event({ kind: "team-size", size: 2 });
     expect(quest.forcedTeamId()).toBe("t1");
     quest.event({ kind: "team-picked", teamId: "t1", offered: ["t1"] });
     expect(quest.forcedTeamId()).toBeUndefined();

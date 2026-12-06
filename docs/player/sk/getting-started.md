@@ -173,18 +173,22 @@ neurobia všetci hráči.
 Miesta uvádzajú hráčov a ich povolania; meno postavy sa zobrazí v zápase.
 
 V **Tímovej aréne** (2, 4 alebo 8 na stranu, podľa **Veľkosti tímu**
-hostiteľa), vo **Výstupe hrdinov** a v **GvG** (8 na stranu)
-je tvoje lobby jedna strana, tvoja družina, a nie je tu Spustiť ani počet
-botov: hostiteľ stlačí **Nájsť zápas**. Najprv prichádza tímové lobby, len s
-tímovými buildmi presne tej veľkosti; každé miesto, ktoré nikto nezaberie,
-je bot. Potom sa družina zaradí do fronty a ten istý točiaci sa krúžok
+hostiteľa, ktorá je počas hlasovania družiny aj v záhlaví tímového lobby),
+vo **Výstupe hrdinov** a v **GvG** (8 na stranu)
+je tvoje lobby jedna strana, tvoja družina, a nie je tu Spustiť, počet
+botov ani **Nájsť zápas**: tímové lobby sa otvorí hneď, ako hostiteľ otvorí
+režim, každému hráčovi v družine, len s tímovými buildmi presne tej
+veľkosti; každé miesto, ktoré nikto nezaberie, je bot. **Späť** počas
+hlasovania opustí lobby a prejde na obrazovku **Tvorba postáv**. Hľadanie sa začne
+samo, keď je build vybraný a každý hráč si zabral miesto: družina sa
+zaradí do fronty a ten istý točiaci sa krúžok
 vľavo od **Pomoc** to ukazuje: jeho okno pomenúva frontu (**Tímová aréna 2v2**,
 **Výstup hrdinov · kolo 3**, **Cech proti cechu**) s časom čakania a v
 Tímovej aréne aj počtom hľadajúcich tímov vrátane tvojho: `2 tímy hľadajú`.
 **Opustiť frontu** tam má len hostiteľ. Zatvorením karty hostiteľa družina
 okamžite opustí frontu. Keď sa objaví iný tím vo fronte toho istého režimu,
 hráte proti nemu na jednej z máp režimu, každá strana so svojimi buildmi, a
-potom sa vrátite do svojho lobby. Hostiteľ môže kedykoľvek opustiť frontu v okne krúžku; hosť, ktorý odíde, vyradí z fronty celú družinu. Kým
+potom sa vrátite do svojho lobby. Hostiteľ môže kedykoľvek opustiť frontu v okne krúžku a družina je späť v hlasovaní svojho tímového lobby; hosť, ktorý odíde, vyradí z fronty celú družinu. Kým
 nepríde žiadny iný tím, okno krúžku odpočítava 30 s do
 **rozcvičky** na svojom tlačidle **Začať rozcvičku hneď**: zápasu vo vlastnom lobby proti náhodnému prednastavenému
 tímu botov. Nič sa za ňu nezapočítava, žiadne hodnotenie ani História

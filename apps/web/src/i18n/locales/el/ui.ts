@@ -810,7 +810,6 @@ export default {
   "lobby.findMatch": "Βρες αγώνα",
   "lobby.host": "(οικοδεσπότης)",
   "lobby.hostHandedOver": "Ο/Η {name} έφυγε. Οικοδεσπότης είναι πλέον ο/η {successor}.",
-  "lobby.hostStartsMatchmaking": "Ο οικοδεσπότης ξεκινά την αναζήτηση",
   "lobby.joinTeam": "Είσοδος",
   "lobby.joinTeamLabel": "Είσοδος στην ομάδα {team}",
   "lobby.leaveTeam": "Έξοδος",
@@ -1649,9 +1648,6 @@ export default {
   "tutorial.front.end": "Τώρα ξέρεις τα βασικά. Τα λέμε εκεί έξω!",
   "tutorial.front.menu": "Πίσω στο μενού",
   "tutorial.menu.arena.farewell": "Είσαι στην ουρά. Καλή τύχη.",
-  "tutorial.menu.arena.find":
-    "Πάτα Βρες αγώνα για να δηλώσεις συμμετοχή. Η παρέα σου είναι η μία πλευρά: ένας συμπαίκτης που μπαίνει με τον σύνδεσμο πρόσκλησής σου παίρνει μια θέση, και τα bots παίζουν τις υπόλοιπες.",
-  "tutorial.menu.arena.findDone": "Βρες αγώνα",
   "tutorial.menu.arena.open":
     "Άνοιξε την Αρένα Ομάδων και πάρε στη μάχη την ομάδα που μόλις έφτιαξες.",
   "tutorial.menu.arena.openDone": "Άνοιξε την Αρένα Ομάδων",

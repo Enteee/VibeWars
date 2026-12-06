@@ -273,10 +273,11 @@ fällt nie unter die Spielerzahl einer Seite, und eine Seite mit so vielen Spiel
 auf. Ein 1v1 listet alle deine Charaktere auf, Teammitglieder mit ihrem Team beschriftet, dein aktiver markiert: Klick auf
 einen, um ihn zu spielen.
 **Verlassen** auf deinem Team nimmt dich heraus, ohne die Lobby zu verlassen.
-Eine Gruppe in der Warteschlange ([Match suchen](getting-started.md#match-hosten-oder-beitreten) in der Teamarena, im
-Aufstieg der Helden oder in GvG) bekommt eine Team-Lobby nur für ihre eigene Seite, so groß wie das Team des Modus
-(die gewählte Größe der Teamarena, 8 bei den anderen), egal wie viele in der Gruppe sind; Bots spielen die Plätze, die
-niemand nimmt.
+Eine Gruppe in der Teamarena, im Aufstieg der Helden oder in GvG ([Match hosten oder
+beitreten](getting-started.md#match-hosten-oder-beitreten)) bekommt eine Team-Lobby nur für ihre eigene Seite, so groß wie das Team des Modus
+(die gewählte Größe der Teamarena, 8 bei den anderen), egal wie viele in der Gruppe sind, in dem Moment, in dem ihr
+Host den Modus öffnet; Bots spielen die Plätze, die niemand nimmt, und die Gruppe kommt in die Warteschlange, sobald
+sie endet.
 Während sie wartet, kannst du die anderen Modi ansehen: Die Gruppe behält ihren Modus und ihre Größe, bis sie die
 Warteschlange verlässt. In der Teamarena und in GvG spielt eine Gruppe, die 30 s gewartet hat, Aufwärmmatches gegen
 Bots, weiter in der Warteschlange, bis ein Team gefunden ist ([Aufwärmen](getting-started.md#match-hosten-oder-beitreten)).

@@ -799,7 +799,6 @@ export default {
   "lobby.findMatch": "Match zoeken",
   "lobby.host": "(host)",
   "lobby.hostHandedOver": "{name} is vertrokken. {successor} is nu de host.",
-  "lobby.hostStartsMatchmaking": "De host start het matchmaken",
   "lobby.joinTeam": "Meedoen",
   "lobby.joinTeamLabel": "Team {team} joinen",
   "lobby.leaveTeam": "Weg",
@@ -1633,9 +1632,6 @@ export default {
   "tutorial.front.end": "Nu ken je de basis. Tot daarbuiten!",
   "tutorial.front.menu": "Naar menu",
   "tutorial.menu.arena.farewell": "Je staat in de wachtrij. Veel succes.",
-  "tutorial.menu.arena.find":
-    "Druk op Match zoeken om je in te schrijven. Je groep is één kant: een teamgenoot die via je uitnodigingslink meedoet neemt een plek, en bots spelen de rest.",
-  "tutorial.menu.arena.findDone": "Match zoeken",
   "tutorial.menu.arena.open":
     "Open de Team Arena en neem je net gebouwde team mee naar een gevecht.",
   "tutorial.menu.arena.openDone": "Open de Team Arena",

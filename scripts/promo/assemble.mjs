@@ -29,10 +29,13 @@ import {
   musicPlan,
   wrap,
 } from "./plan.mjs";
+import { advances } from "./font-metrics.mjs";
 
 const ROOT = path.join(import.meta.dirname, "..", "..");
 const CAPTURE = path.join(ROOT, "out", "promo", "capture");
 const OUT = path.join(ROOT, "out", "promo");
+/** x264 on one thread and without an encoder tag: the same frames give the same bytes where ffmpeg allows (#4863). */
+const BITEXACT = ["-threads", "1", "-fflags", "+bitexact", "-flags", "+bitexact"];
 /**
  * The song bed's loudness target, LUFS, and where the finished cut must land (#4829).
  * Operator: back to the loudest the trailer ever was, before the cuts of #4747 and #4789.
@@ -107,45 +110,68 @@ function streamSeconds(file, stream) {
 const FRIEND = "0x59c2ff";
 const FOE = "0xff7b72";
 
+const FONTS = path.join(import.meta.dirname, "fonts");
+/** The captions' face: Cinzel, the game's identity font (#4830, #4862). */
+const CAPTION_FONT = path.join(FONTS, "Cinzel.ttf");
+/** The end card's address: Alegreya Sans, the game's font for what is read at a glance. */
+const ADDRESS_FONT = path.join(FONTS, "AlegreyaSans-Regular.ttf");
+/** The wordmark's face, as the splash's (#4862, variant B). */
+const WORDMARK_FONT = path.join(FONTS, "CinzelDecorative-Bold.ttf");
+/** The wordmark's letter-spacing, ems, as the splash's. */
+const WORDMARK_SPACING = 0.08;
+
 /**
- * The bold monospace the system has: the game's own font stack starts with
- * `ui-monospace`, so this is the face its wordmark has on Linux.
+ * Where each letter of the wordmark starts, and how wide it is, in ems:
+ * drawtext has no letter-spacing, so it is set a letter at a time.
  */
-function fontFile() {
-  // Without fc-match, spawnSync reports an error and leaves stdout null.
-  const match = spawnSync("fc-match", ["-f", "%{file}", "monospace:bold"]);
-  const found = match.error === undefined ? match.stdout.toString() : "";
-  const file = found === "" ? "/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf" : found;
-  if (!fs.existsSync(file)) {
-    throw new Error(`no bold monospace font at ${file}: install the dejavu-fonts package`);
-  }
-  return file;
+function wordmarkLayout() {
+  const widths = advances(WORDMARK_FONT, "VibeWars");
+  const starts = widths.map(
+    (_, i) => widths.slice(0, i).reduce((sum, w) => sum + w, 0) + i * WORDMARK_SPACING,
+  );
+  return { starts, width: (starts.at(-1) ?? 0) + (widths.at(-1) ?? 0) };
 }
 
 /**
- * The drawtext filters for one centred line. The name, exactly `VibeWars`,
- * is two-coloured like the game's wordmark: all of it in the foe's red, then
- * "Vibe" in the friend's blue over the same glyphs (monospace, so "Vibe" is
- * half the width and ends at the middle).
+ * How wide `text` is set in `font`, ems.
  *
- * @param {{ file: string, text: string, size: number, y: number, color: string, border?: number, enable?: string, alpha?: string }} line
+ * @param {string} text
+ * @param {string} font
  */
-function drawLine({ file, text, size, y, color, border = 0, enable, alpha }) {
-  fs.writeFileSync(file, text);
-  const base = `fontfile=${fontFile()}:fontsize=${String(size)}:y=${String(y)}`;
+function ems(text, font) {
+  return text === "VibeWars"
+    ? wordmarkLayout().width
+    : advances(font, text).reduce((sum, w) => sum + w, 0);
+}
+
+/**
+ * The drawtext filters for one centred line in `font`. The name, exactly
+ * `VibeWars`, is the game's wordmark instead: "Vibe" in the friend's blue,
+ * "Wars" in the foe's red, each letter drawn on its own so it can be spaced.
+ *
+ * @param {{ file: string, text: string, font?: string, size: number, y: number, color: string, border?: number, enable?: string, alpha?: string }} line
+ */
+function drawLine({ file, text, font = CAPTION_FONT, size, y, color, border = 0, enable, alpha }) {
   const outline = border > 0 ? `:borderw=${String(border)}:bordercolor=0x0b0f14` : "";
   const when =
     (enable === undefined ? "" : `:enable='${enable}'`) +
     (alpha === undefined ? "" : `:alpha='${alpha}'`);
   if (text !== "VibeWars") {
+    fs.writeFileSync(file, text);
+    const base = `fontfile=${font}:fontsize=${String(size)}:y=${String(y)}`;
     return [`drawtext=${base}:textfile=${file}:fontcolor=${color}${outline}:x=(w-text_w)/2${when}`];
   }
-  const vibe = `${file}.vibe`;
-  fs.writeFileSync(vibe, "Vibe");
-  return [
-    `drawtext=${base}:textfile=${file}:fontcolor=${FOE}${outline}:x=(w-text_w)/2${when}`,
-    `drawtext=${base}:textfile=${vibe}:fontcolor=${FRIEND}:x=w/2-text_w${when}`,
-  ];
+  const { starts, width } = wordmarkLayout();
+  // One letter's box is only as tall as the letter: they share a baseline, a cap height (0.7 em) down.
+  const baseline = y + Math.round(size * 0.7);
+  const base = `fontfile=${WORDMARK_FONT}:fontsize=${String(size)}:y=${String(baseline)}:y_align=baseline`;
+  return Array.from("VibeWars", (letter, i) => {
+    const one = `${file}.${String(i)}`;
+    fs.writeFileSync(one, letter);
+    const x = Math.round((starts[i] ?? 0) * size - (width * size) / 2);
+    const tone = i < 4 ? FRIEND : FOE;
+    return `drawtext=${base}:textfile=${one}:fontcolor=${tone}${outline}:x=w/2+${String(x)}${when}`;
+  });
 }
 
 /**
@@ -172,6 +198,7 @@ function renderCut(cut, width, height, file) {
     "-an",
     "-c:v",
     "libx264",
+    ...BITEXACT,
     "-preset",
     "veryfast",
     "-crf",
@@ -196,12 +223,13 @@ function renderCard(lines, length, width, height, file, dir) {
   const box = captionBox(height);
   const filters = lines.flatMap((line, i) => {
     const textfile = path.join(dir, `card-${path.basename(file)}-${String(i)}.txt`);
-    // A glyph is 0.6 em wide: shrink a line that would not fit the frame.
+    const font = i === 1 ? ADDRESS_FONT : CAPTION_FONT;
+    // Shrink a line that would not fit the frame.
     const wanted = Math.round(box.fontSize * (i === 0 ? 2.2 : 1));
-    const size = Math.min(wanted, Math.floor((width * 0.9) / (0.6 * line.length)));
-    const y = Math.round(height * 0.38 + i * box.fontSize * 2.2);
+    const size = Math.min(wanted, Math.floor((width * 0.9) / ems(line, font)));
+    const y = Math.round(height * 0.38 + i * box.fontSize * 2.8);
     const color = i === 0 ? FRIEND : i === 1 ? "white" : FOE;
-    return drawLine({ file: textfile, text: line, size, y, color });
+    return drawLine({ file: textfile, text: line, font, size, y, color });
   });
   execFileSync("ffmpeg", [
     "-v",
@@ -215,6 +243,7 @@ function renderCard(lines, length, width, height, file, dir) {
     filters.join(","),
     "-c:v",
     "libx264",
+    ...BITEXACT,
     "-preset",
     "veryfast",
     "-crf",
@@ -243,7 +272,7 @@ function renderCold(length, width, height, file, dir) {
     const textfile = path.join(dir, `cold-${path.basename(file)}-${String(i)}.txt`);
     const size = Math.min(
       Math.round(box.fontSize * 1.3),
-      Math.floor((width * 0.9) / (0.6 * line.length)),
+      Math.floor((width * 0.9) / ems(line, CAPTION_FONT)),
     );
     // On a quarter second into its turn, off a quarter second before its end.
     const on = i * each + 0.25;
@@ -270,6 +299,7 @@ function renderCold(length, width, height, file, dir) {
     filters.join(","),
     "-c:v",
     "libx264",
+    ...BITEXACT,
     "-preset",
     "veryfast",
     "-crf",
@@ -444,6 +474,7 @@ function assemble(plan, width, height, name, bed) {
       String(at),
       "-c:v",
       "libx264",
+      ...BITEXACT,
       "-preset",
       "medium",
       "-crf",

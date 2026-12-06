@@ -6,7 +6,7 @@ import { openLobby, type Member, type TestLobby } from "./lobby-harness.test-sup
 import type { MatchPlan } from "./lobby-host.js";
 import type { MatchHost } from "./match-host.js";
 import { PARTY_CONSENT_MS, WARMUP_AFTER_MS, WARMUP_GAP_MS } from "./lobby-host.js";
-import { settle } from "./match-harness.test-support.js";
+import { settle, starterBuild } from "./match-harness.test-support.js";
 import { admissionDigest, partyGroupId, type VerifyTicketSig } from "./queue-admission.js";
 import type { TicketKey } from "./queue-client.js";
 
@@ -213,6 +213,26 @@ describe("a party lobby's matchmaking (#1766)", () => {
     }
   });
 
+  it("seats a newcomer to its vote on its side, and the vote waits for it (#4812)", async () => {
+    const { lobby } = await partyLobby([]);
+    lobby.host.connection.findMatch(null, false);
+    await settle();
+    const late = await lobby.join("Late");
+
+    const shown = late.connection.getSnapshot();
+    expect(shown.teamLobby?.stage).toBe("vote");
+    expect(shown.players.map((player) => [player.name, player.team])).toEqual([
+      ["Host", 0],
+      ["Late", 0],
+    ]);
+    lobby.host.connection.vote(null);
+    await settle();
+    expect(late.connection.getSnapshot().teamLobby?.stage).toBe("vote");
+    late.connection.vote(null);
+    await settle();
+    expect(late.connection.getSnapshot().teamLobby?.stage).toBe("claim");
+  });
+
   it("is the host's alone, and Start is not how a team mode plays", async () => {
     const { lobby, party } = await partyLobby(["Ann"]);
     const [, ann] = party as [Member, Member];
@@ -266,6 +286,52 @@ describe("a party lobby's matchmaking (#1766)", () => {
         4,
       ]);
     }
+  });
+
+  it("lets the host change a Team Arena's size in the vote, withdrawing each proposal of another (#4812)", async () => {
+    const { party } = await partyLobby(["Ann"]);
+    const [host, ann] = party as [Member, Member];
+    host.connection.findMatch(null, false);
+    await settle();
+    const build = starterBuild("Warrior/Monk");
+    ann.connection.propose([build, build, build, build]);
+    await settle();
+    const told: string[] = [];
+    ann.connection.onNotice((text) => told.push(text));
+
+    host.connection.selectTeamSize(2);
+    await settle();
+
+    expect(told).toEqual(["Team size is now 2: your proposal was withdrawn"]);
+    for (const who of party) {
+      const shown = who.connection.getSnapshot();
+      expect([shown.phase, shown.teamSize, shown.teamLobby?.stage]).toEqual([
+        "team-lobby",
+        2,
+        "vote",
+      ]);
+      expect(shown.teamLobby?.sides[0]).toMatchObject({ size: 2, proposals: [] });
+    }
+  });
+
+  it("refuses a Team Arena size change once its party claims seats (#4812)", async () => {
+    const { party } = await partyLobby(["Ann"]);
+    const [host, ann] = party as [Member, Member];
+    host.connection.findMatch(null, false);
+    await settle();
+    for (const who of party) {
+      who.connection.vote(null);
+    }
+    await settle();
+    expect(ann.connection.getSnapshot().teamLobby?.stage).toBe("claim");
+    const refused: string[] = [];
+    host.connection.onRefused((reason) => refused.push(reason));
+
+    host.connection.selectTeamSize(2);
+    await settle();
+
+    expect(refused).toEqual(["not-pickable"]);
+    expect(ann.connection.getSnapshot().teamSize).toBe(4);
   });
 
   it("gathers each member's key, the host's first, and forms the party once each consented", async () => {

@@ -184,16 +184,16 @@ jobs:
         # The follow gate (#3488) catches what the ratio misses: a cost every
         # layered map shares cancels out of the ratio, because the reference
         # map is layered too, but it shows in a layered map's walked p50 over
-        # the flat baseline's. 10 is the highest p50 / flat seen (7.87, with the flat
-        # baseline on hollow-deep, #3436) x 1.15, rounded up. A breach is a perf
-        # card, not a raise.
+        # the flat baseline's. 3 is the highest p50 / flat seen (2.54, brazen-causeway, with
+        # bench-flat's 2.5D walls, #4824; re-derived in #4855) x 1.15, rounded up.
+        # A breach is a perf card, not a raise.
         # Exit 75 means the runner was too noisy to judge, even after the bench
         # re-measured the unstable maps (#3503): a rerun is the remedy. Exit 1 is a
         # breach or a crash. Both are red.
         timeout-minutes: 20
         env:
           BENCH_SHARD: ${{ matrix.shard }}/4
-        run: BENCH_MAX_RATIO=2.65 BENCH_MAX_FOLLOW_RATIO=10 devenv shell -- pnpm run bench:render
+        run: BENCH_MAX_RATIO=2.65 BENCH_MAX_FOLLOW_RATIO=3 devenv shell -- pnpm run bench:render
 
   # Green only if every shard succeeded, as `e2e` below; a skipped shard step
   # (the bench does not apply) still succeeds. On a main push a cancelled shard

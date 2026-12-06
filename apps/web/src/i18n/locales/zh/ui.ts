@@ -745,7 +745,6 @@ export default {
   "lobby.findMatch": "寻找对局",
   "lobby.host": "（房主）",
   "lobby.hostHandedOver": "{name} 已离开。{successor} 现在是房主。",
-  "lobby.hostStartsMatchmaking": "由房主开始匹配",
   "lobby.joinTeam": "加入",
   "lobby.joinTeamLabel": "加入 {team} 队",
   "lobby.leaveTeam": "离开",
@@ -1507,9 +1506,6 @@ export default {
   "tutorial.front.end": "你已经掌握了基础。战场上见!",
   "tutorial.front.menu": "返回菜单",
   "tutorial.menu.arena.farewell": "你已在队列中。祝你好运。",
-  "tutorial.menu.arena.find":
-    "点击寻找对局来报名。你的小队是一方：通过你的邀请链接加入的队友会占一个位置，其余由机器人来打。",
-  "tutorial.menu.arena.findDone": "寻找对局",
   "tutorial.menu.arena.open": "打开团队竞技场，带上你刚组建的队伍去战斗。",
   "tutorial.menu.arena.openDone": "打开团队竞技场",
   "tutorial.menu.arena.queue": "选择你想玩的角色。所有人选完后游戏立即开始；空座由机器人补上。",

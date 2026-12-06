@@ -1,4 +1,4 @@
-# ADR-0065: Two bundled fonts, Alegreya Sans to read and Cinzel for identity
+# ADR-0067: Two bundled fonts, Alegreya Sans to read and Cinzel for identity
 
 ## Status
 

@@ -198,7 +198,9 @@ test.describe("the menu quest (#3540)", () => {
     const target = (id: string): Locator => page.locator(`[data-tutorial~="${id}"]`);
     await expect(panel).toContainText("Prove your team in a 2v2 Team Arena match.");
 
+    // Team Arena opens its party's vote at once, its size in the bar (#4812).
     await target("rail-team-arena").click();
+    await expect(page.locator(".team-lobby-stage")).toHaveText("Choose a team build");
     const stepper = page.locator('.mode-rail-stepper[data-tutorial~="team-size"]');
     await expect(stepper).toHaveClass(/tutorial-pulse/);
     await expect(bubble).toContainText("Only teams of the same size are matched");
@@ -207,12 +209,6 @@ test.describe("the menu quest (#3540)", () => {
       await smaller.click();
     }
     await expect(stepper).toContainText("2v2");
-
-    const find = page.locator("#topbar .lobby-find");
-    await expect(find).toHaveClass(/tutorial-pulse/);
-    await expect(bubble).toContainText("a teammate who joins by your invite link");
-    await find.click();
-    await expect(page.locator(".team-lobby-stage")).toHaveText("Choose a team build");
 
     // The Team Lobby's builds drawer: the duo is the one it offers at 2v2.
     const tab = page.getByRole("button", { name: "Your Team Builds", exact: true });
@@ -258,16 +254,14 @@ test.describe("the menu quest (#3540)", () => {
     const panel = page.locator(".coach-panel");
     const target = (id: string): Locator => page.locator(`[data-tutorial~="${id}"]`);
     await target("rail-team-arena").click();
+    await expect(page.locator(".team-lobby-stage")).toHaveText("Choose a team build");
     const stepper = page.locator('.mode-rail-stepper[data-tutorial~="team-size"]');
     await expect(stepper).toHaveClass(/tutorial-pulse/);
     const smaller = stepper.getByRole("button", { name: "Smaller team" });
     while (!(await smaller.isDisabled())) {
       await smaller.click();
     }
-    const find = page.locator("#topbar .lobby-find");
-    await expect(find).toHaveClass(/tutorial-pulse/);
-    await find.click();
-    await expect(page.locator(".team-lobby-stage")).toHaveText("Choose a team build");
+    await expect(stepper).toContainText("2v2");
     await expect(target("team-builds").first()).toHaveClass(/tutorial-pulse/);
 
     // Nothing proposed: the only vote, for a random preset team, ends the

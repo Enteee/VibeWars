@@ -169,18 +169,23 @@ votează cartea **Aleator**, apoi dă clic pe un loc ca să iei unul dintre
 personajele lui. Fiecare pas așteaptă până când toți jucătorii l-au făcut. Locurile listează jucătorii și
 clasele lor; numele unui personaj apare în meci.
 
-La **Arenă de echipe** (2, 4 sau 8 de fiecare parte, după **Mărime echipă** a gazdei),
+La **Arenă de echipe** (2, 4 sau 8 de fiecare parte, după **Mărime echipă** a gazdei,
+afișată și în bara de titlu a Lobby-ului de echipă cât timp grupul votează),
 **Ascensiunea Eroilor** și **GvG** (8 de fiecare parte), lobby-ul tău este o parte,
-grupul tău, și nu există Pornește sau număr de boți: gazda apasă **Caută meci**.
-Lobby-ul de echipă vine primul, doar cu Builduri de echipă de exact acea mărime;
-fiecare loc pe care nu îl revendică nimeni e un bot. Apoi grupul intră la coadă, iar
+grupul tău, și nu există Pornește, număr de boți sau **Caută meci**: Lobby-ul de
+echipă se deschide în clipa în care gazda deschide modul, pentru fiecare jucător din
+grup, doar cu Builduri de echipă de exact acea mărime; fiecare loc pe care nu îl
+revendică nimeni e un bot. **Înapoi** în timpul votului părăsește lobby-ul spre
+**Constructor de personaje**. Căutarea pornește singură după ce buildul e ales și
+fiecare jucător și-a luat un loc: grupul intră la coadă, iar
 același cerc care se învârte în stânga lui **Ajutor** o arată: fereastra lui numește
 coada (**Arenă de echipe 2v2**, **Ascensiunea Eroilor · runda 3**, **Breaslă vs
 breaslă**) cu timpul de așteptare, iar la Arenă de echipe câte echipe caută, inclusiv
 a ta: `2 echipe caută`. Doar gazda are acolo **Ieși din coadă**. Dacă închide gazda
 fila, grupul iese imediat din coadă. Când apare altă echipă la coada aceluiași mod,
 joci cu ea pe una dintre hărțile modului, fiecare parte cu buildurile ei, și te
-întorci apoi în lobby. Gazda poate ieși oricând din coadă, din fereastra cercului; un invitat care
+întorci apoi în lobby. Gazda poate ieși oricând din coadă, din fereastra cercului, iar grupul
+revine la votul din Lobby-ul lui de echipă; un invitat care
 pleacă scoate tot grupul din ea. Cât timp nu vine altă echipă, fereastra cercului
 numără invers 30 s până la o **încălzire**, pe butonul ei **Începe încălzirea acum**: un meci în propriul lobby
 contra unei echipe presetate aleatorii de boți. Nu contează pentru nimic, nici rating,

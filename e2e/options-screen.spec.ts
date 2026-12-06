@@ -359,7 +359,8 @@ test("closing Options leaves the menu as it was, and a press outside lands where
   const team = page.locator(".mode-rail").getByRole("button", { name: "Team Arena", exact: true });
   await team.click({ delay: 150 });
   await expect(options).toHaveCount(0);
-  await expect(team).toHaveAttribute("aria-pressed", "true");
+  // Team Arena opens its party's vote at once (#4812).
+  await expect(page.locator(".team-lobby-stage")).toHaveText("Choose a team build");
 });
 
 test("a key still being rebound keeps Options open through a press outside; Esc cancels only it (#2386)", async ({

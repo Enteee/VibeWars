@@ -671,7 +671,7 @@ Every SVG here is made by `scripts/assets/visual-style.mjs`; regenerate with
 
 ## 7b. Typography
 
-Two families (#4862, [ADR-0065](../adr/0065-bundled-fonts.md)), bundled
+Two families (#4862, [ADR-0067](../adr/0067-bundled-fonts.md)), bundled
 in `apps/web/src/assets/fonts/`:
 
 - **Alegreya Sans** (`--font-read`): everything read quickly, such as

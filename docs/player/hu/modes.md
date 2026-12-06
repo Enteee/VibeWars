@@ -366,11 +366,13 @@ amekkora a csapatméret, senkit sem fogad be többet. Az 1v1 minden
 karakteredet felsorolja, a csapattagokat a csapatuk nevével, az aktívat
 megjelölve: kattints egyre, hogy azzal játssz. A csapatodnál lévő **Kilép** kivesz belőle anélkül, hogy
 elhagynád a lobbit.
-A sorban álló osztag ([Meccskeresés](getting-started.md#meccs-indítása-vagy-csatlakozás)
-a Csapatarénában, a Hősök Útján vagy a GvG-ben) csak a saját oldalának
-kap Csapatlobbit, akkorát, mint a mód csapata (a Csapatarénában a
-választott méret, a többiben 8), akárhányan is vannak az osztagban; a
-helyeket, amelyeket senki sem foglal el, botok játsszák.
+Az osztag a Csapatarénában, a Hősök Útján vagy a GvG-ben ([Meccs
+indítása vagy csatlakozás](getting-started.md#meccs-indítása-vagy-csatlakozás))
+csak a saját oldalának kap Csapatlobbit, akkorát, mint a mód csapata (a
+Csapatarénában a választott méret, a többiben 8), akárhányan is vannak
+az osztagban, abban a pillanatban, amikor a házigazdája megnyitja a
+módot; a helyeket, amelyeket senki sem foglal el, botok játsszák, és az
+osztag sorba áll, amikor a lobbi véget ér.
 Amíg sorban áll, böngészheted a többi módot: az osztag megtartja a
 módját és a méretét, amíg el nem hagyja a sort.
 A Csapatarénában és a GvG-ben az osztag, amely 30 mp-et várt, bemelegítő

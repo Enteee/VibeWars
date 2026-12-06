@@ -835,7 +835,6 @@ export default {
   "lobby.findMatch": "מצא משחק",
   "lobby.host": "(מארח)",
   "lobby.hostHandedOver": "{name} עזב. {successor} הוא עכשיו המארח.",
-  "lobby.hostStartsMatchmaking": "המארח מתחיל את החיפוש",
   "lobby.joinTeam": "הצטרף",
   "lobby.joinTeamLabel": "הצטרף לקבוצה {team}",
   "lobby.leaveTeam": "עזוב",
@@ -1683,9 +1682,6 @@ export default {
   "tutorial.front.end": "עכשיו אתה מכיר את הבסיס. נתראה שם!",
   "tutorial.front.menu": "חזרה לתפריט",
   "tutorial.menu.arena.farewell": "אתם בתור. בהצלחה.",
-  "tutorial.menu.arena.find":
-    "לחצו מצא משחק כדי להירשם. החבורה שלכם היא צד אחד: חבר שמצטרף דרך קישור ההזמנה שלכם תופס מקום, ובוטים משחקים את השאר.",
-  "tutorial.menu.arena.findDone": "מצא משחק",
   "tutorial.menu.arena.open": "פתחו את זירת קבוצות וקחו לקרב את הקבוצה שבניתם זה עתה.",
   "tutorial.menu.arena.openDone": "פתחו את זירת קבוצות",
   "tutorial.menu.arena.queue":

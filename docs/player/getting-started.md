@@ -172,12 +172,16 @@ for one, or vote for the **Random** card, then click a seat to take
 one of its characters. Each step waits until every player has done it. Seats list the
 players and their professions; a character's name shows in the match.
 
-On **Team Arena** (2, 4 or 8 a side, the host's **Team size**),
+On **Team Arena** (2, 4 or 8 a side, the host's **Team size**, in the
+Team Lobby's title bar too while the party votes),
 **Heroes' Ascent** and **GvG** (8 a side)
-your lobby is one side, your party, and there is no Start or bot count:
-the host presses **Find a match**. The Team Lobby comes first, with only
-Team Builds of exactly that size; every seat nobody claims is a bot.
-Then the party is queued, and the same turning ring left of **Help**
+your lobby is one side, your party, and there is no Start, bot count or
+**Find a match**: the Team Lobby opens the moment the host opens the
+mode, for every player in the party, with only Team Builds of exactly
+that size; every seat nobody claims is a bot. **Back** while it votes
+leaves the lobby for **Character Builder**. The search starts by itself
+once the build is picked and every player has taken a seat:
+the party is queued, and the same turning ring left of **Help**
 shows it: its window names the queue (**Team Arena 2v2**, **Heroes'
 Ascent · round 3**, **Guild vs Guild**) with the time waited, and in
 Team Arena how many teams are searching, yours included: `2 teams
@@ -185,7 +189,8 @@ searching`. Only the host has **Leave Queue** there. Closing the
 host's tab takes the party out of the queue at once. When another
 queued team of the same mode turns up, you play them on one of the
 mode's maps, each side with its own builds, and come back to your lobby
-afterwards. The host can leave from the ring's window at any time; a guest who leaves takes the whole
+afterwards. The host can leave from the ring's window at any time, and
+the party is back in its Team Lobby's vote; a guest who leaves takes the whole
 party out of it. While no other team comes, the ring's window counts
 down 30 s to a **warmup**, shown on its **Start warmup now** button: a
 match in your own lobby against

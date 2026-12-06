@@ -845,7 +845,6 @@ export default {
   "lobby.findMatch": "Trova partita",
   "lobby.host": "(host)",
   "lobby.hostHandedOver": "{name} è uscito. Ora l'host è {successor}.",
-  "lobby.hostStartsMatchmaking": "L'host avvia il matchmaking",
   "lobby.joinTeam": "Entra",
   "lobby.joinTeamLabel": "Entra nella squadra {team}",
   "lobby.leaveTeam": "Esci",
@@ -1706,9 +1705,6 @@ export default {
   "tutorial.front.end": "Ora conosci le basi. Ci vediamo là fuori!",
   "tutorial.front.menu": "Torna al menu",
   "tutorial.menu.arena.farewell": "Sei in coda. Buona fortuna.",
-  "tutorial.menu.arena.find":
-    "Premi Trova partita per iscriverti. Il tuo gruppo è uno schieramento: un compagno che entra con il tuo link d'invito prende un posto, e i bot giocano il resto.",
-  "tutorial.menu.arena.findDone": "Trova partita",
   "tutorial.menu.arena.open":
     "Apri l'Arena a squadre e porta in combattimento la squadra che hai appena creato.",
   "tutorial.menu.arena.openDone": "Apri l'Arena a squadre",

@@ -176,12 +176,15 @@ for at tage en af dets figurer. Hvert trin venter, til alle spillere har
 gjort det. Pladserne viser spillerne og deres klasser; en figurs navn vises
 i kampen.
 
-På **Holdarena** (2, 4 eller 8 på hver side, værtens **Holdstørrelse**),
+På **Holdarena** (2, 4 eller 8 på hver side, værtens **Holdstørrelse**, også
+i Holdlobbyens titellinje, mens gruppen stemmer),
 **Heltenes opstigning** og **GvG** (8 på hver side) er din lobby én side,
-din gruppe, og der er ingen Start eller antal bots: værten trykker på
-**Find kamp**. Holdlobbyen kommer først, kun med Holdbuilds af præcis den
-størrelse; hver plads, som ingen tager, er en bot. Derefter stilles
-gruppen i kø, og den samme roterende ring til venstre for **Hjælp** viser
+din gruppe, og der er ingen Start, antal bots eller **Find kamp**:
+Holdlobbyen åbner i det øjeblik, værten åbner spiltilstanden, for hver
+spiller i gruppen, kun med Holdbuilds af præcis den størrelse; hver
+plads, som ingen tager, er en bot. **Tilbage**, mens der stemmes, forlader
+lobbyen til **Figureditor**. Søgningen starter af sig selv, når buildet
+er valgt, og hver spiller har taget en plads: gruppen stilles i kø, og den samme roterende ring til venstre for **Hjælp** viser
 det: dens vindue nævner køen (**Holdarena 2v2**, **Heltenes opstigning ·
 runde 3**, **Laug mod laug**) med ventetiden og i Holdarena, hvor mange
 hold der søger, dit eget medregnet: `2 hold søger`. Kun værten har
@@ -189,7 +192,8 @@ hold der søger, dit eget medregnet: `2 hold søger`. Kun værten har
 samme. Når et andet hold i kø i samme spiltilstand dukker op, spiller I
 mod dem på en af spiltilstandens baner, hver side med sine egne builds,
 og vender tilbage til jeres lobby bagefter. Værten kan til enhver tid
-forlade køen fra ringens vindue; en gæst, der forlader den, tager hele
+forlade køen fra ringens vindue, og gruppen er tilbage i sin Holdlobbys
+afstemning; en gæst, der forlader den, tager hele
 gruppen ud af den. Så længe intet andet hold kommer, tæller ringens vindue
 30 s ned til en **opvarmning**, vist på dets knap **Start opvarmning nu**: en kamp i jeres egen lobby
 mod et tilfældigt forudindstillet hold af bots. Den tæller ikke for noget,
