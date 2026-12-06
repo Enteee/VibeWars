@@ -877,29 +877,33 @@ export function mix(from: number, to: number, share: number): number {
 }
 
 /**
- * Each paving look in `tones` (#3210): a floor material, so each colour
- * is the ground moved part of the way to what it is laid in, never
- * brighter than the stone of a deck.
+ * Each paving look in `tones` laid on `base` (#3210): a floor material,
+ * so each colour is what it lies on, the ground or a deck's top (#4827),
+ * moved part of the way to what it is laid in, never brighter than the
+ * stone of a deck.
  */
-function pavingColours(tones: BiomeTones): Record<StonePavingLook, PavingLookColours> {
-  const rim = shade(tones.ground, 0.45);
+function pavingColours(
+  base: number,
+  tones: BiomeTones,
+): Record<StonePavingLook, PavingLookColours> {
+  const rim = shade(base, 0.45);
   return {
     cobbles: {
-      bed: shade(tones.ground, 0.25),
-      stone: mix(tones.ground, tones.stone, 0.32),
-      light: mix(tones.ground, tones.stone, 0.5),
+      bed: shade(base, 0.25),
+      stone: mix(base, tones.stone, 0.32),
+      light: mix(base, tones.stone, 0.5),
       rim,
     },
     flagstones: {
-      bed: shade(tones.ground, 0.3),
-      stone: mix(tones.ground, tones.rock, 0.6),
-      light: mix(tones.ground, tones.stone, 0.4),
+      bed: shade(base, 0.3),
+      stone: mix(base, tones.rock, 0.6),
+      light: mix(base, tones.stone, 0.4),
       rim,
     },
     dirt: {
-      bed: mix(tones.ground, tones.earth, 0.55),
-      stone: mix(tones.ground, tones.rock, 0.6),
-      light: mix(tones.ground, tones.earth, 0.75),
+      bed: mix(base, tones.earth, 0.55),
+      stone: mix(base, tones.rock, 0.6),
+      light: mix(base, tones.earth, 0.75),
       rim,
     },
   };
@@ -1106,7 +1110,7 @@ function tintedMaterials(biome: Biome, tones: BiomeTones): BiomeMaterials {
     palette: tintAll(GRAPHIC_LAYERS, (slot) => PALETTE_MATERIAL[slot], tones),
     deck: lookColours(DECK_LOOK, DECK_MATERIAL, tones),
     transition: lookColours(TRANSITION_LOOK, TRANSITION_MATERIAL, tones),
-    paving: pavingColours(tones),
+    paving: pavingColours(tones.ground, tones),
     overhang: overhangColours(tones),
     dressing: dressingTones(tones, ...GROUND_MARKS[biome](tones)),
     breakable: breakableLookOf(biome, tones),
@@ -1301,7 +1305,7 @@ export function breakableLook(map: MapLook & { readonly layerCount: number }): B
 }
 
 /** Paving on a map of one layer (#3210): laid in the flat palette's tones, on the scene's background. */
-const FLAT_PAVING = pavingColours({
+const FLAT_PAVING = pavingColours(ARENA_BACKGROUND, {
   ground: ARENA_BACKGROUND,
   rock: FLAT.wallTop,
   stone: FLAT.deckTop,
@@ -1315,6 +1319,18 @@ export function pavingPalette(
   map: MapLook & { readonly layerCount: number },
 ): Record<StonePavingLook, PavingLookColours> {
   return map.layerCount > 1 ? materialsOf(map).paving : FLAT_PAVING;
+}
+
+/**
+ * The colours paving on a deck of map `map` is drawn in (#4827): mixed
+ * from `top`, that deck's top tone ungraded, not from the ground, so a
+ * square on a deck reads as laid on it rather than as a hole in it.
+ */
+export function deckPavingColours(
+  map: MapLook,
+  top: number,
+): Record<StonePavingLook, PavingLookColours> {
+  return gradeEach(pavingColours(top, tonesOf(map.biome, map.ascentAct)));
 }
 
 /**

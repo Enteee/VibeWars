@@ -461,6 +461,7 @@ import {
   TRANSITION_ART,
   deckPalette,
   deckTile,
+  pavingColoursOf,
   stairLook,
   transitionPalette,
   type DeckFrame,
@@ -8236,7 +8237,9 @@ export class ArenaScene extends Phaser.Scene {
     }
     this.dropPaving();
     const pavings = (structure.paving ?? []).filter(isStonePaving);
-    const drawings = pavings.map((paving) => pavingDrawing(paving, colours[paving.look]));
+    const drawings = pavings.map((paving) =>
+      pavingDrawing(paving, pavingColoursOf(structure, paving)[paving.look]),
+    );
     const sizes = pavingTextureSizes(drawings.map((drawing) => drawing.bounds));
     // Lava (#3245) is a molten zone's ground, painted by the zone painter at the paving's depth.
     const lava = (structure.paving ?? [])
@@ -8266,6 +8269,9 @@ export class ArenaScene extends Phaser.Scene {
         throw new Error("paving: a paving lost its drawing");
       }
       const { scale } = size;
+      // On a deck its stones are the deck's stone (#4827): the ground's, dimmed, read as a pit there.
+      const stoneTile =
+        paving.layer > structure.ground ? this.surface().decks.stone : this.surface().paving;
       const x = drawing.bounds.x;
       const y = drawing.bounds.y - elevationOf(paving.layer, structure.ground);
       const depth = renderOrder({ kind: "paving", layer: paving.layer });
@@ -8288,7 +8294,7 @@ export class ArenaScene extends Phaser.Scene {
         if (texture === null) {
           throw new Error("paving: could not create a paving's texture");
         }
-        paint(texture.context, this.tilePattern(texture.context, this.surface().paving));
+        paint(texture.context, this.tilePattern(texture.context, stoneTile));
         texture.refresh();
         return {
           image: this.add

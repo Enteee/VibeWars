@@ -776,6 +776,17 @@ export function stoneDeckBody(biome: Biome, ascentAct: AscentAct | null): number
   );
 }
 
+/** The body of a deck top of `material` in map `biome`, `ascentAct` (#4827), ungraded: a stone one in its act's deck stone. */
+export function deckTopBody(
+  material: DeckMaterial,
+  biome: Biome,
+  ascentAct: AscentAct | null,
+): number {
+  return material === "stone"
+    ? stoneDeckBody(biome, ascentAct)
+    : deckBody(material, tonesOf(biome, ascentAct));
+}
+
 /** What a stair's treads are made of: the stone or the wood of the deck it leads to. */
 export type TreadMaterial = "stone" | "wood";
 

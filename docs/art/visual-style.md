@@ -239,7 +239,10 @@ a lit top edge, a darker front face, a shadow thrown south-east.
 Recipe (now): every wall top is its biome's baked `top` stone and every face
 the `face` stone, darkened to 50 % at its foot (`wall-tops.ts`,
 `texture-pack/`, #4310); a deck top is the top stone at 50 %, seed + 3, and
-a paving's stones the top stone at 62 %. Lit edge and stroke stay as drawn.
+a paving's stones the top stone at 62 %. Paving on a deck is mixed from the
+deck's surface, not the ground (#4827): its stones are the deck's stone, its
+bed and rim that deck's top shaded, so it reads as laid on the deck, never as
+a hole in it. Lit edge and stroke stay as drawn.
 A wall marked `rock` is one rock, never a tiled texture: the boulder's faceted
 stone fitted to its outline, faces in upright facets (`rock-wall.ts`, #4379).
 **Target**: irregular outlines.
