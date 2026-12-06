@@ -261,6 +261,25 @@ describe("the proxy", () => {
     expect(seen).toHaveLength(0);
   });
 
+  it("refuses a body on a GET or a DELETE", async () => {
+    const { call, seen } = await setup();
+
+    const big = "x".repeat(5000);
+    const get = await call("/pixellab", {
+      method: "GET",
+      headers: { "content-length": String(big.length) },
+      body: big,
+    });
+    const del = await call("/pixellab", {
+      method: "DELETE",
+      headers: { "content-length": "2" },
+      body: "[]",
+    });
+
+    expect([get.status, del.status]).toEqual([400, 400]);
+    expect(seen).toHaveLength(0);
+  });
+
   it("does not follow a redirect", async () => {
     const { call } = await setup({
       answer: (_req, res) => {

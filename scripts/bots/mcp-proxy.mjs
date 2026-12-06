@@ -252,6 +252,10 @@ export function createMcpProxy(options) {
         finish(400, "a content-encoding is refused: the body must be readable to count");
         return;
       }
+      if (req.method !== "POST" && body.length > 0) {
+        finish(400, "only a POST carries a body");
+        return;
+      }
       if (req.method === "POST" && !what.single) {
         finish(400, "only one JSON-RPC object per request: one request, one budget unit");
         return;
