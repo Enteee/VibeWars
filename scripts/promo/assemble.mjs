@@ -37,12 +37,12 @@ const OUT = path.join(ROOT, "out", "promo");
  * The song bed's loudness target, LUFS, and where the finished cut must land (#4829).
  * Operator: back to the loudest the trailer ever was, before the cuts of #4747 and #4789.
  * The cut is the bed, gained linearly and AAC-encoded; it measured 0.2 LU above the bed (#4747).
- * -17.2 is the loudest bed that stays linear under BED_TP on today's mix: the cut peaks at -9.0 dBTP
- * at -24.6 LUFS, so +7.5 dB is all the headroom there is. Louder, loudnorm falls back to dynamic
+ * -18.0 is the loudest bed that stays linear under BED_TP on today's mix: the bed measures -27.63 LUFS at -11.19 dBTP,
+ * so +9.7 dB is all the headroom there is (-17.94). Louder, loudnorm falls back to dynamic
  * mode and songBed throws.
  */
-const BED_LUFS = -17.2;
-const CUT_LUFS = -17.0;
+const BED_LUFS = -18.0;
+const CUT_LUFS = -17.8;
 /** Peak ceiling of the bed, dBTP: the cut's AAC encode adds ~0.1 over it, and the cut must stay under -1 (#4747). */
 const BED_TP = -1.5;
 /** The action shots in cut order (#3982). */
@@ -554,7 +554,7 @@ function songBed(plan) {
     mixed,
     "-af",
     [
-      `loudnorm=I=${String(BED_LUFS)}:TP=${String(BED_TP)}:linear=true:measured_I=${String(m.input_i)}:measured_TP=${String(m.input_tp)}:measured_LRA=${String(m.input_lra)}:measured_thresh=${String(m.input_thresh)}:offset=${String(m.target_offset)}:print_format=json`,
+      `loudnorm=I=${String(BED_LUFS)}:TP=${String(BED_TP)}:LRA=15:linear=true:measured_I=${String(m.input_i)}:measured_TP=${String(m.input_tp)}:measured_LRA=${String(m.input_lra)}:measured_thresh=${String(m.input_thresh)}:offset=${String(m.target_offset)}:print_format=json`,
       "afade=t=in:d=0.5",
       `afade=t=out:st=${String(plan.length - 2)}:d=2`,
     ].join(","),
