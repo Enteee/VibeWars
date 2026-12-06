@@ -1,11 +1,11 @@
 {
-  "cold": ["You have been summoned", "Pick up your weapons"],
+  "cold": ["You have been summoned", "Pick up your weapon"],
   "end": ["VibeWars", "enteee.github.io/VibeWars"],
   "captions": [
     { "scene": "build", "text": "Build your character" },
     { "scene": "team", "text": "Build your Team" },
     { "scene": "legacy", "text": "and your legacy" },
     { "scene": "friends", "text": "Play with friends." },
-    { "scene": "climb", "text": "… and raise together to the top" }
+    { "scene": "climb", "text": "… and raise to the top" }
   ]
 }
