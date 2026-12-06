@@ -1266,8 +1266,8 @@ const PROFESSION_GLYPH_GAP = 2;
 /** A player's signet on its name plate (#2805), screen px, and the gap after it. */
 export const NAMEPLATE_SIGNET_SIZE = 16;
 const NAMEPLATE_SIGNET_GAP = 2;
-/** After a name's lead (#3252), screen px: a space's width in the plate's 11 px monospace. */
-const NAMEPLATE_LEAD_GAP = 7;
+/** After a name's lead (#3252), screen px: a space's width in the plate's 11 px Alegreya Sans, rounded up. */
+const NAMEPLATE_LEAD_GAP = 3;
 
 /** The arena's texture for `bits`' signet (#2805), one per bits. */
 export function signetTextureKey(bits: number): string {

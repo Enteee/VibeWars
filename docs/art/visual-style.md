@@ -669,6 +669,26 @@ depth of the spawn's layer, over the floor and under every body.
 Every SVG here is made by `scripts/assets/visual-style.mjs`; regenerate with
 `node scripts/assets/visual-style.mjs`.
 
+## 7b. Typography
+
+Two families (#4862, [ADR-0067](../adr/0067-bundled-fonts.md)), bundled
+in `apps/web/src/assets/fonts/`:
+
+- **Alegreya Sans** (`--font-read`): everything read quickly, such as
+  skill text, tooltips, stats, chat, the HUD, menus and the canvas's
+  names and numbers (`CANVAS_FONT`).
+- **Cinzel** (`--font-identity`): identity only, sparingly. Use it for
+  screen and window titles, names, headings and primary buttons, never
+  for a sentence or a number read in combat.
+- **Cinzel Decorative Bold** (`--font-wordmark`): the "VibeWars"
+  wordmark only, spaced 0.08 em on the splash and 0.04 em in the top bar.
+- `--font-code` (monospace) is for code editors only.
+
+A new selector picks a token, never a family name. Numbers that must line
+up (timers, scores, costs) take `font-variant-numeric: tabular-nums`.
+Vietnamese drops Cinzel (`:lang(vi)`). Scripts neither font has fall to
+the system Noto stack.
+
 ## 8. Review checklist
 
 A reviewer or QA ticks these on a map or world-art PR, from a screenshot.

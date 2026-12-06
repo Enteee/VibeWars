@@ -832,6 +832,7 @@ export default {
   "leaderboard.yourRating": "Ta cote : {rating}",
   "licences.useBuilds": "builds de personnages et d'équipes intégrés",
   "licences.useMusic": "samples musicaux",
+  "licences.useFonts": "polices de caractères",
   "licences.useSkillData": "données de compétences GW1",
 
   "lobby.copied": "Copié",

@@ -72,3 +72,4 @@ rewriting history.
 | [0064](0064-host-handover.md)                 | A party host leaving hands its lobby to the next member                      |
 | [0065](0065-deterministic-trailer-capture.md) | The trailer capture is deterministic: seeded, stepped, no retries            |
 | [0066](0066-role-scoped-mcp.md)               | Role-scoped MCP servers go through a host proxy; the key never enters a jail |
+| [0067](0067-bundled-fonts.md)                 | Two bundled fonts: Alegreya Sans to read, Cinzel for identity                |

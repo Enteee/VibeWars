@@ -795,6 +795,7 @@ export default {
   "leaderboard.yourRating": "Твоят рейтинг: {rating}",
   "licences.useBuilds": "вградени билдове за герои и отбори",
   "licences.useMusic": "музикални семпли",
+  "licences.useFonts": "шрифтове",
   "licences.useSkillData": "данни за умения от GW1",
 
   "lobby.copied": "Копирано",
