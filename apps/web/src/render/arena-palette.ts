@@ -641,7 +641,7 @@ export const BIOME_TONES: Record<Biome, BiomeTones> = {
   /** Moss on dark earth (#3071): the hall's dressed stone and wood, built in a wood. */
   wilds: {
     ...HALL_TONES,
-    ground: 0x3e3d2d,
+    ground: 0x3b3f2a,
     rock: 0x5b5f58,
   },
   /** Warm sandstone, desaturated so danger orange and yellow stay the loudest warm things. */
