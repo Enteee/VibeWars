@@ -5,7 +5,7 @@
  */
 
 /**
- * @typedef {{ t: number, kind: string, skillId: string, range?: number | null }} CaptureEvent  `t` in seconds of the video; `range` from the player to the nearer of caster and target
+ * @typedef {{ t: number, kind: string, skillId: string, own?: boolean, onSelf?: boolean, range?: number | null }} CaptureEvent  `t` in seconds of the video; `own`: the player caused it; `onSelf`: it hit the player; `range` from the player to the nearer of caster and target
  * @typedef {{ scene: string, from: number, to: number, speed: number }} Cut  a slice of a scene video, played at `speed`
  */
 
@@ -20,6 +20,17 @@ export const CLASH_RANGE = 400;
 export const RUSH_MIN_SECONDS = 2;
 export const RUSH_SECONDS = 4.5;
 export const LEGACY_SECONDS = 3;
+/** The longest the filmed player may go without a visible action in a shot, film seconds (#4791). */
+export const MAX_IDLE_SECONDS = 1.5;
+/** The event kinds that are the player acting: a hit, a heal, a skill going off, a swing that missed. */
+const ACTIONS = new Set([
+  "damage",
+  "heal",
+  "skill-used",
+  "attack-missed",
+  "attack-blocked",
+  "attack-dodged",
+]);
 
 /**
  * The first event of `kind` at or after `after`, or `undefined`.
@@ -33,8 +44,19 @@ export function firstOf(events, kind, after = 0) {
 }
 
 /**
- * The fight's clash (#4627): the first `damage` within `CLASH_RANGE` of the
- * player, at least `RUSH_MIN_SECONDS` after their first move.
+ * Whether `event` is the player acting (#4791): their own hit, heal, skill
+ * or swing.
+ *
+ * @param {CaptureEvent} event
+ */
+export function isAction(event) {
+  return event.own === true && ACTIONS.has(event.kind);
+}
+
+/**
+ * The fight's clash (#4791): the player's own first `damage` or cast, at
+ * least `RUSH_MIN_SECONDS` after their first move. A foe's or an ally's hit
+ * near them is not it.
  *
  * @param {readonly CaptureEvent[]} events
  * @param {number} moved seconds of the video the player first moved
@@ -42,18 +64,64 @@ export function firstOf(events, kind, after = 0) {
 export function fightClash(events, moved) {
   return events.find(
     (event) =>
-      event.kind === "damage" &&
       event.t >= moved + RUSH_MIN_SECONDS &&
-      typeof event.range === "number" &&
-      event.range <= CLASH_RANGE,
+      event.own === true &&
+      (event.kind === "damage" || event.kind === "skill-used"),
   );
+}
+
+/**
+ * What is wrong with a shot, or `undefined`: the player's own actions
+ * leave a gap over `MAX_IDLE_SECONDS` of film time (a slowed cut counts
+ * at its slowed length), or the player dies in it.
+ *
+ * @param {readonly CaptureEvent[]} events
+ * @param {Cut} cut
+ */
+function shotFlaw(events, cut) {
+  const dead = events.find(
+    (event) =>
+      event.kind === "death" && event.onSelf === true && event.t >= cut.from && event.t < cut.to,
+  );
+  if (dead !== undefined) {
+    return `${cut.scene} covers the player's death at ${dead.t.toFixed(1)} s`;
+  }
+  const marks = [
+    cut.from,
+    ...events.filter((e) => isAction(e) && e.t > cut.from && e.t < cut.to).map((e) => e.t),
+    cut.to,
+  ];
+  for (let i = 1; i < marks.length; i += 1) {
+    const gap = ((marks[i] ?? 0) - (marks[i - 1] ?? 0)) / cut.speed;
+    if (gap > MAX_IDLE_SECONDS) {
+      return `${cut.scene} has the player idle for ${gap.toFixed(1)} s from ${String(marks[i - 1])} s`;
+    }
+  }
+  return undefined;
+}
+
+/**
+ * What is wrong with a fight plan's shots (#4791), or `undefined`. The
+ * rush is the run in, up to the player's first action, and is not held to it.
+ *
+ * @param {readonly CaptureEvent[]} events
+ * @param {{ rush: Cut, legacy: Cut, fight: Cut[], friends: Cut }} plan
+ */
+export function planFlaw(events, plan) {
+  for (const cut of [plan.legacy, ...plan.fight, plan.friends]) {
+    const flaw = shotFlaw(events, cut);
+    if (flaw !== undefined) {
+      return flaw;
+    }
+  }
+  return undefined;
 }
 
 /**
  * The fight video's shots (#4627), in cut order:
  *
  * - `rush`: the player's lone run, from their first move to the first
- *   `damage` within `CLASH_RANGE` of them, at least `RUSH_MIN_SECONDS` and
+ *   own first `damage` or cast, at least `RUSH_MIN_SECONDS` and
  *   at most `RUSH_SECONDS`;
  * - `legacy`: that clash, `LEGACY_SECONDS`, where the music picks up;
  * - `fight`: the first interrupt after it, the run-up at full speed, the
@@ -69,26 +137,51 @@ export function fightClash(events, moved) {
  * @returns {{ rush: Cut, legacy: Cut, fight: Cut[], friends: Cut } | undefined}
  */
 export function fightPlan(events, moved, sceneSeconds) {
+  return fightTry(events, moved, sceneSeconds).plan;
+}
+
+/**
+ * `fightPlan`, and when there is none, why not (#4791): the first interrupt
+ * whose shots all keep the player acting wins.
+ *
+ * @param {readonly CaptureEvent[]} events
+ * @param {number} moved
+ * @param {number} sceneSeconds
+ * @returns {{ plan?: { rush: Cut, legacy: Cut, fight: Cut[], friends: Cut }, flaw?: string }}
+ */
+export function fightTry(events, moved, sceneSeconds) {
   const clash = fightClash(events, moved);
   if (clash === undefined) {
-    return undefined;
+    return { flaw: "no clash: the player has no hit or cast of their own yet" };
   }
   const legacyEnd = clash.t + LEGACY_SECONDS;
+  /** @type {string | undefined} */
+  let flaw = "no interrupt after the clash";
   // The interrupt's run-up starts after the clash's shot: no frame twice.
-  const hit = firstOf(events, "interrupted", legacyEnd + 2);
-  if (hit === undefined || hit.t + 7 > sceneSeconds) {
-    return undefined;
+  for (const hit of events) {
+    if (hit.kind !== "interrupted" || hit.t < legacyEnd + 2) {
+      continue;
+    }
+    if (hit.t + 7 > sceneSeconds) {
+      flaw = "the video ends too soon after the interrupt";
+      break;
+    }
+    const plan = {
+      rush: { scene: "rush", from: Math.max(moved, clash.t - RUSH_SECONDS), to: clash.t, speed: 1 },
+      legacy: { scene: "legacy", from: clash.t, to: legacyEnd, speed: 1 },
+      fight: [
+        { scene: "montage", from: hit.t - 2, to: hit.t - 0.4, speed: 1 },
+        { scene: "montage", from: hit.t - 0.4, to: hit.t + 0.6, speed: 0.5 },
+        { scene: "montage", from: hit.t + 0.6, to: hit.t + 3, speed: 1 },
+      ],
+      friends: { scene: "friends", from: hit.t + 3, to: hit.t + 7, speed: 1 },
+    };
+    flaw = planFlaw(events, plan);
+    if (flaw === undefined) {
+      return { plan };
+    }
   }
-  return {
-    rush: { scene: "rush", from: Math.max(moved, clash.t - RUSH_SECONDS), to: clash.t, speed: 1 },
-    legacy: { scene: "legacy", from: clash.t, to: legacyEnd, speed: 1 },
-    fight: [
-      { scene: "montage", from: hit.t - 2, to: hit.t - 0.4, speed: 1 },
-      { scene: "montage", from: hit.t - 0.4, to: hit.t + 0.6, speed: 0.5 },
-      { scene: "montage", from: hit.t + 0.6, to: hit.t + 3, speed: 1 },
-    ],
-    friends: { scene: "friends", from: hit.t + 3, to: hit.t + 7, speed: 1 },
-  };
+  return { flaw };
 }
 
 /**

@@ -13,6 +13,8 @@ export interface CaptureEvent {
   readonly skillId: string;
   /** Whether the local seat caused it: the trailer shoots its own player, not any bot. */
   readonly own: boolean;
+  /** Whether the local seat is whom it hit: the trailer's shots must not cover its death (#4791). */
+  readonly onSelf: boolean;
   /** The layer the local seat stood on then; `null` when it had no position. */
   readonly layer: number | null;
   /**

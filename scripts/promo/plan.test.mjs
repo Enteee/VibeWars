@@ -21,6 +21,7 @@ import {
   RUSH_SECONDS,
   fightClash,
   fightPlan,
+  fightTry,
   lagOf,
   musicParts,
   musicPlan,
@@ -36,15 +37,28 @@ import { advances } from "./font-metrics.mjs";
 const event = (t, kind) => ({ t, kind, skillId: "" });
 
 /**
+ * The player's own hit at `t`; `range` is how near its foe stood.
+ *
  * @param {number} t
- * @param {number | null} range
+ * @param {number | null} [range]
  */
-const hit = (t, range) => ({ t, kind: "damage", skillId: "", range });
+const hit = (t, range = 100) => ({ t, kind: "damage", skillId: "", own: true, range });
 
-describe("fightPlan (#4627)", () => {
-  const events = [hit(12, 900), hit(13.5, 380), event(19, "interrupted")];
+/**
+ * The player's own actions every `step` seconds from `from` to `to`.
+ *
+ * @param {number} from
+ * @param {number} to
+ * @param {number} [step]
+ */
+const acts = (from, to, step = 1) =>
+  Array.from({ length: Math.floor((to - from) / step) + 1 }, (_, i) => hit(from + i * step));
 
-  it("runs from the first move and lands on the first clash near the player", () => {
+describe("fightPlan (#4627, #4791)", () => {
+  // The player acts every 0.7 s from the clash on, so each shot, slowed or not, has one in 1.4 film s; the interrupt lands at 19.
+  const events = [...acts(13.5, 30, 0.7), event(19, "interrupted")];
+
+  it("runs from the first move and lands on the player's first own hit", () => {
     const plan = fightPlan(events, 10, 40);
     expect(plan?.rush).toMatchObject({ from: 10, to: 13.5 });
     expect(plan?.legacy).toMatchObject({ from: 13.5, to: 13.5 + LEGACY_SECONDS });
@@ -54,15 +68,26 @@ describe("fightPlan (#4627)", () => {
     expect(fightPlan(events, 2, 40)?.rush).toMatchObject({ from: 13.5 - RUSH_SECONDS, to: 13.5 });
   });
 
-  it("runs at least RUSH_MIN_SECONDS: a clash at the first move is no run", () => {
-    const plan = fightPlan([hit(10.5, 100), ...events], 10, 40);
+  it("runs at least RUSH_MIN_SECONDS: a hit at the first move is no run", () => {
+    const plan = fightPlan([hit(10.5), ...events], 10, 40);
     expect(plan?.rush).toMatchObject({ from: 10, to: 13.5 });
     expect(RUSH_MIN_SECONDS).toBeGreaterThan(0.5);
   });
 
+  it("clashes on the player's own first hit, not a foe's or an ally's nearby", () => {
+    const foes = [{ t: 11, kind: "damage", skillId: "", own: false, range: 50 }];
+    expect(fightClash([...foes, ...events], 10)).toMatchObject({ t: 13.5 });
+    expect(fightClash(foes, 10)).toBeUndefined();
+  });
+
+  it("clashes on a cast of the player's too", () => {
+    const cast = { t: 12.5, kind: "skill-used", skillId: "x", own: true };
+    expect(fightClash([cast, ...events], 10)).toMatchObject({ t: 12.5 });
+  });
+
   it("finds the clash before its interrupt has come", () => {
     expect(fightClash(events.slice(0, 2), 10)).toMatchObject({ t: 13.5 });
-    expect(fightPlan(events.slice(0, 2), 10, 40)).toBeUndefined();
+    expect(fightPlan(acts(13.5, 30, 0.7), 10, 40)).toBeUndefined();
   });
 
   it("slows the interrupt after the clash, then goes on with the battle", () => {
@@ -72,18 +97,67 @@ describe("fightPlan (#4627)", () => {
     expect(plan?.friends).toMatchObject({ from: 22, to: 26 });
   });
 
-  it("fails with no damage near the player, so the take is shot again", () => {
-    expect(
-      fightPlan([hit(12, 900), hit(13, null), event(19, "interrupted")], 10, 40),
-    ).toBeUndefined();
+  it("fails with no hit of the player's own, so the take is shot again", () => {
+    expect(fightPlan([event(19, "interrupted")], 10, 40)).toBeUndefined();
   });
 
   it("fails with no interrupt clear of the clash's shot", () => {
-    expect(fightPlan([hit(13.5, 300), event(17, "interrupted")], 10, 40)).toBeUndefined();
+    expect(fightPlan([...acts(13.5, 30, 0.7), event(17, "interrupted")], 10, 40)).toBeUndefined();
   });
 
   it("fails when the video ends too soon after the interrupt", () => {
     expect(fightPlan(events, 10, 25)).toBeUndefined();
+  });
+
+  it("rejects a 2 s gap in the player's actions, naming the shot", () => {
+    const gappy = [
+      ...acts(13.5, 14.5, 0.5),
+      hit(18.7),
+      ...acts(19.4, 30, 0.7),
+      event(19, "interrupted"),
+    ];
+    const { plan, flaw } = fightTry(gappy, 10, 40);
+    expect(plan).toBeUndefined();
+    expect(flaw).toMatch(/^legacy has the player idle for 2\.0 s from 14\.5 s/);
+  });
+
+  it("accepts the player acting every 1 s in the shots at full speed", () => {
+    const slowed = [
+      ...acts(13.5, 18, 1),
+      hit(18.7),
+      ...acts(19.4, 30, 0.7),
+      event(19, "interrupted"),
+    ];
+    expect(fightTry(slowed, 10, 40).flaw).toBeUndefined();
+  });
+
+  it("counts the slow motion as film time: 0.8 s of it is 1.6 s on the film", () => {
+    // Actions at 18.2 and 19: a 0.8 s gap inside the slowed cut (18.6 to 19.6).
+    const slow = [
+      ...acts(13.5, 18, 0.5),
+      hit(18.7),
+      ...acts(19.5, 30, 0.5),
+      event(19, "interrupted"),
+    ];
+    expect(fightTry(slow, 10, 40).flaw).toMatch(
+      /^montage has the player idle for 1\.6 s from 18\.7 s/,
+    );
+  });
+
+  it("takes a later interrupt when the first one's shots have a gap", () => {
+    const later = [
+      ...acts(13.5, 20, 0.7),
+      ...acts(24, 40, 0.7),
+      event(19, "interrupted"),
+      event(30, "interrupted"),
+    ];
+    expect(fightTry(later, 10, 50).plan?.legacy).toBeDefined();
+    expect(fightTry(later, 10, 50).plan?.friends.from).toBe(33);
+  });
+
+  it("rejects a shot that covers the player's death", () => {
+    const dies = [...events, { t: 20, kind: "death", skillId: "", onSelf: true }];
+    expect(fightTry(dies, 10, 40).flaw).toMatch(/death at 20\.0 s/);
   });
 
   it("counts a slow cut at its slowed length", () => {
@@ -391,7 +465,7 @@ describe("slow motion is interpolated (#4743)", () => {
   });
 
   it("interpolates exactly the slowed cuts of the fight", () => {
-    const plan = fightPlan([hit(13.5, 380), event(19, "interrupted")], 10, 40);
+    const plan = fightPlan([...acts(13.5, 30, 0.7), event(19, "interrupted")], 10, 40);
     const cuts = plan === undefined ? [] : [plan.rush, plan.legacy, ...plan.fight, plan.friends];
     expect(cuts.length).toBeGreaterThan(0);
     for (const cut of cuts) {

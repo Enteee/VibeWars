@@ -55,13 +55,13 @@ import { CLIMB_MATCHES, CLIMB_SECRET, climbPubkey, climbRecords } from "./climb.
 import { CAPTURE_AT_MS, determinismScript } from "./determinism.mjs";
 import { HEARTBEAT_STEP, heartbeat } from "./heartbeat.mjs";
 import {
-  CLASH_RANGE,
   LEVELS,
   ALIGN_SECONDS,
   SONG,
   alignTakes,
   fightClash,
-  fightPlan,
+  isAction,
+  fightTry,
   songStart,
 } from "./plan.mjs";
 
@@ -878,15 +878,13 @@ async function fight(browser, url) {
     const timed = events.map((e) => ({ ...e, t: (e.t - frame.origin()) / 1000 }));
     return {
       clashed: fightClash(timed, moved) !== undefined,
-      found: fightPlan(timed, moved, Number.POSITIVE_INFINITY) !== undefined,
+      found: fightTry(timed, moved, Number.POSITIVE_INFINITY).plan !== undefined,
     };
   };
   let watched = 0;
   let state = await watch();
   while (watched < FIGHT_MS && (state.clashed || watched < CLASH_MS) && !state.found) {
-    await scene.page.keyboard.press("Space");
-    await frame.steps(frames(2000));
-    watched += 2000;
+    watched += await act(scene.page, frame);
     state = await watch();
   }
   const { found } = state;
@@ -897,15 +895,13 @@ async function fight(browser, url) {
   if (found) {
     return;
   }
-  // Which half failed: no damage with a range, none near, or no interrupt after.
+  // Which half failed: no hit of the player's own, a shot with the player idle, or no interrupt after.
   const timed = seen.events.map((e) => ({ ...e, t: (e.t - frame.origin()) / 1000 }));
-  const ranged = timed.filter((e) => e.kind === "damage" && typeof e.range === "number");
-  const near = ranged.find((e) => e.t >= moved && Number(e.range) <= CLASH_RANGE);
+  const { flaw } = fightTry(timed, moved, Number.POSITIVE_INFINITY);
   throw new Error(
-    `fight: no clash near the player with an interrupt after it` +
-      ` (damage with a range: ${String(ranged.length)},` +
-      ` nearest ${String(Math.min(...ranged.map((e) => Number(e.range))))},` +
-      ` first clash at ${String(near?.t)} s,` +
+    `fight: no shot list in which the player acts throughout (${String(flaw)};` +
+      ` own actions ${String(timed.filter(isAction).length)},` +
+      ` first clash at ${String(fightClash(timed, moved)?.t)} s,` +
       ` interrupts at ${
         timed
           .filter((e) => e.kind === "interrupted")
@@ -913,6 +909,36 @@ async function fight(browser, url) {
           .join(" ") || "none"
       } s)`,
   );
+}
+
+/** Below this share of health the player heals first (#4791). */
+const HEAL_BELOW = 60;
+
+/**
+ * One beat of the filmed player acting (#4791), in real game inputs: heal
+ * a hurt self or ally, else cast a damage skill on the nearest foe, else
+ * swing. Steps the stepped clock, and says how many ms it took.
+ *
+ * @param {import("@playwright/test").Page} page
+ * @param {Stepper} frame
+ * @returns {Promise<number>}
+ */
+async function act(page, frame) {
+  const hud = await readHud(page);
+  if (hud.members.some((member) => member.health < HEAL_BELOW)) {
+    const done = await healHurt(page, frame, healRule, castSeconds);
+    if (done.startsWith("healed")) {
+      return 1000;
+    }
+  }
+  const done = await castOne(page, frame, damages, castSeconds, true);
+  if (done.startsWith("cast")) {
+    return 1000;
+  }
+  // castOne gave half a second to a skill that was not ready: attack, which counts.
+  await page.keyboard.press("Space");
+  await frame.steps(frames(300));
+  return 800;
 }
 
 /**

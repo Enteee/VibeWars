@@ -24,7 +24,7 @@ import {
   checkTake,
   cutSeconds,
   decodedSeconds,
-  fightPlan,
+  fightTry,
   musicParts,
   musicPlan,
   wrap,
@@ -341,10 +341,10 @@ function timeline() {
   // The lone run, the clash, and the interrupt, from one fight.
   const fight = scene("fight");
   const fightFile = path.join(CAPTURE, "fight.webm");
-  const plan = fightPlan(fight.events, fight.marks.fightStart ?? 0, seconds(fightFile));
+  const { plan, flaw } = fightTry(fight.events, fight.marks.fightStart ?? 0, seconds(fightFile));
   if (plan === undefined) {
     throw new Error(
-      "the fight capture has no clash near the player or no interrupt after it; shoot it again",
+      `the fight capture has no shot list in which the player acts throughout (${String(flaw)}); shoot it again`,
     );
   }
   pieces.push({ ...plan.rush, src: fightFile });

@@ -15,17 +15,17 @@ The builder, team and Matches scenes are frame-stepped from their first
 recorded frame (#4006), like the map scenes: a busy host cannot stretch
 their moves past the shot.
 
-| #   | Shot    | The viewer sees                                                                                        | Source                                                                           | Length        | Caption                             |
-| --- | ------- | ------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------- | ------------- | ----------------------------------- |
-| 0   | cold    | Black only. "You have been summoned" fades in and out, then "Pick up your weapon", then fade to shot 1 | rendered by `assemble`                                                           | 5 s           | the two lines                       |
-| 1   | build   | The Character Builder in action: skills dragged into the bar, Strength raised, a Monk secondary        | `editor`: Playwright drives the builder, one move per 600 ms                     | 5 s           | Build your character                |
-| 2   | team    | The Team Builder: four saved characters dropped into a new 4v4 team's slots, one by one                | `team`                                                                           | 4 s           | Build your Team                     |
-| 3   | rush    | Back on a map: one character runs from the spawn toward the fight, the camera on them. On Ember Pits   | `fight`, from the player's first move to the first `damage` within 400 u of them | up to 4.5 s   | none                                |
-| 4   | legacy  | The battle: the cut lands on the first clash, and the music goes full on its next bar                  | `fight`, from that `damage`                                                      | 3 s           | and your legacy                     |
-| 5   | montage | The interrupt, slow-mo at the hit, then the four action shots (`cast`, `gate`, `heal`, `ramp`)         | `fight`, `act-*`                                                                 | 6 s + 4 x 2 s | none                                |
-| 6   | friends | More battle, no lobby                                                                                  | `fight`, after the interrupt                                                     | 4 s           | Play with friends.                  |
-| 7   | climb   | The Matches page scrolling slowly down a long list of the player's matches                             | `matches`: 50 seeded records of the current type (`climb.mjs`)                   | 5 s           | … and raise to the top              |
-| 8   | end     | End card                                                                                               | rendered by `assemble`                                                           | 10 s          | VibeWars, enteee.github.io/VibeWars |
+| #   | Shot    | The viewer sees                                                                                        | Source                                                                      | Length        | Caption                             |
+| --- | ------- | ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------- | ------------- | ----------------------------------- |
+| 0   | cold    | Black only. "You have been summoned" fades in and out, then "Pick up your weapon", then fade to shot 1 | rendered by `assemble`                                                      | 5 s           | the two lines                       |
+| 1   | build   | The Character Builder in action: skills dragged into the bar, Strength raised, a Monk secondary        | `editor`: Playwright drives the builder, one move per 600 ms                | 5 s           | Build your character                |
+| 2   | team    | The Team Builder: four saved characters dropped into a new 4v4 team's slots, one by one                | `team`                                                                      | 4 s           | Build your Team                     |
+| 3   | rush    | Back on a map: one character runs from the spawn toward the fight, the camera on them. On Ember Pits   | `fight`, from the player's first move to the player's own first hit or cast | up to 4.5 s   | none                                |
+| 4   | legacy  | The battle: the cut lands on the first clash, and the music goes full on its next bar                  | `fight`, from that hit                                                      | 3 s           | and your legacy                     |
+| 5   | montage | The interrupt, slow-mo at the hit, then the four action shots (`cast`, `gate`, `heal`, `ramp`)         | `fight`, `act-*`                                                            | 6 s + 4 x 2 s | none                                |
+| 6   | friends | More battle, no lobby                                                                                  | `fight`, after the interrupt                                                | 4 s           | Play with friends.                  |
+| 7   | climb   | The Matches page scrolling slowly down a long list of the player's matches                             | `matches`: 50 seeded records of the current type (`climb.mjs`)              | 5 s           | … and raise to the top              |
+| 8   | end     | End card                                                                                               | rendered by `assemble`                                                      | 10 s          | VibeWars, enteee.github.io/VibeWars |
 
 ## Music
 
@@ -74,13 +74,14 @@ Operator, Q267-Q274 and the 20:21 addendum (#4627):
    transition into the Character Builder.
 3. The builders are shown in action, things moving, no paste-and-wait.
 4. Shot 2's caption is "Build your Team".
-5. One hero runs to the fight in calm music; the music picks up with "and your legacy" at the first clash
+5. One hero runs to the fight in calm music; the music picks up with "and your legacy" at the first clash, the player's own first hit or cast
    (one song since #4699: it goes to level 3 on the first bar of that shot).
 6. "Play with friends." runs over battle footage, not a lobby.
 7. The Matches list scrolls under "… and raise to the top".
 8. The music is whole: no silent tail.
-9. No toast, tooltip or countdown in a kept shot (Q274); which other on-screen text the operator meant is
-   still open, and the PR lists what each shot shows.
+9. In every shot cut from `fight` after the run in (legacy, the interrupt, friends) the filmed player acts at least every 1.5 s of film time: a cast, a swing or a heal. A take with a longer gap, or one covering the death, is rejected and shot again (#4791).
+10. No toast, tooltip or countdown in a kept shot (Q274); which other on-screen text the operator meant is
+    still open, and the PR lists what each shot shows.
 
 Operator, Q279 and Q282 (#4699):
 

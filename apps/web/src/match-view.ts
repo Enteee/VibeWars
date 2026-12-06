@@ -1372,6 +1372,7 @@ export async function startMatchView(
           kind: event.kind,
           skillId: message.skillId,
           own: message.casterSessionId === viewed.selfSessionId,
+          onSelf: event.targetId === viewed.selfSessionId,
           layer: self?.layer ?? null,
           range: Number.isFinite(range) ? range : null,
         });
