@@ -2651,3 +2651,9 @@ describe("Training Heights playthrough (#4694)", () => {
     expect(finder.find(player.position, player.layer, to, layer)).toBeDefined();
   });
 });
+
+describe("Frozen Crossing playthrough (#4685)", () => {
+  const crossing = loadMap("frozen-crossing");
+
+  itWalks(crossing);
+});

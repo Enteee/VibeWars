@@ -234,13 +234,24 @@ export function shapeInBounds(shape: WallShape, width: number, height: number): 
 }
 
 /**
+ * How far down the screen a side's outward unit normal must point for it to
+ * face the camera (#4685): turned at most about 75 degrees from it. A side
+ * turned further shows as a sliver, and a piece hung on it reads as floating.
+ */
+export const CAMERA_FACING_MIN = 0.25;
+
+/**
  * The sides of `shape` that face the camera (#4297): those whose outward
- * normal points down the screen (`y > 0`), the faces a 2.5D wall shows.
- * Either winding: the outward side follows from the signed area.
+ * normal points down the screen by at least `CAMERA_FACING_MIN`, the faces
+ * a 2.5D wall shows. Either winding: the outward side follows from the
+ * signed area.
  */
 export function cameraFacingEdges(shape: WallShape): Segment[] {
   const sides = wallToSegments(shape);
   const area = sides.reduce((sum, { a, b }) => sum + a.x * b.y - b.x * a.y, 0);
   // With y down, a positive area winds clockwise on screen: outward is (dy, -dx).
-  return sides.filter(({ a, b }) => (area > 0 ? a.x - b.x : b.x - a.x) > 0);
+  return sides.filter(({ a, b }) => {
+    const down = area > 0 ? a.x - b.x : b.x - a.x;
+    return down > 0 && down >= CAMERA_FACING_MIN * Math.hypot(b.x - a.x, b.y - a.y);
+  });
 }
