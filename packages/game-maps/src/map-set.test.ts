@@ -2459,3 +2459,30 @@ describe("Training Wilds playthrough (#4696)", () => {
     }
   });
 });
+
+describe("Cinder Sanctum playthrough (#4682)", () => {
+  const sanctum = loadMap("cinder-sanctum");
+
+  itWalks(sanctum);
+
+  // A brazier stood with its legs across the cave wall, and cinders lay half
+  // out on the rock; each now stands wholly on the cave floor.
+  it("stands every floor prop and light clear of the cave wall", () => {
+    if (sanctum.bounds.kind !== "outline") throw new Error("cinder-sanctum has no outline");
+    const ground = { kind: "polygon", points: sanctum.bounds.outline } as const;
+    const rim = wallToSegments(ground);
+    const fromRim = (at: Vec2): number =>
+      Math.min(...rim.map((edge) => distancePointToSegment(at, edge)));
+    const floor = sanctum.decor.filter(
+      (prop) => prop.layer === sanctum.groundLayer && !WALL_DECOR_KINDS.includes(prop.kind),
+    );
+    expect(floor.length).toBeGreaterThan(0);
+    for (const prop of floor) {
+      expect(pointInShape(prop.at, ground), prop.id).toBe(true);
+      expect(fromRim(prop.at), prop.id).toBeGreaterThanOrEqual(40);
+    }
+    for (const light of sanctum.lighting?.lights ?? []) {
+      expect(fromRim(light.position), light.id).toBeGreaterThanOrEqual(30);
+    }
+  });
+});
