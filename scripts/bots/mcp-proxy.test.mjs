@@ -61,15 +61,15 @@ describe("describeBody", () => {
       describeBody(
         '{"jsonrpc":"2.0","method":"tools/call","params":{"name":"create_character","arguments":{"x":1}}}',
       ),
-    ).toEqual({ method: "tools/call", tool: "create_character", batch: false });
+    ).toEqual({ method: "tools/call", tool: "create_character", single: true });
   });
 
   it("says nothing of what is not JSON-RPC", () => {
-    expect(describeBody("nope")).toEqual({ method: null, tool: null, batch: false });
+    expect(describeBody("nope")).toEqual({ method: null, tool: null, single: false });
   });
 
-  it("flags a batch", () => {
-    expect(describeBody('[{"method":"tools/call"},{"method":"tools/call"}]').batch).toBe(true);
+  it("is not single for a batch", () => {
+    expect(describeBody('[{"method":"tools/call"},{"method":"tools/call"}]').single).toBe(false);
   });
 });
 
@@ -239,6 +239,25 @@ describe("the proxy", () => {
     });
 
     expect(answer.status).toBe(400);
+    expect(seen).toHaveLength(0);
+  });
+
+  it("refuses a body in a content-encoding, which the proxy cannot count", async () => {
+    const { call, seen } = await setup();
+
+    const answer = await call("/pixellab", {
+      headers: { "content-encoding": "gzip" },
+      body: "not really gzip",
+    });
+
+    expect(answer.status).toBe(400);
+    expect(seen).toHaveLength(0);
+  });
+
+  it("refuses a POST body that is not one JSON object", async () => {
+    const { call, seen } = await setup();
+
+    expect((await call("/pixellab", { body: "garbage" })).status).toBe(400);
     expect(seen).toHaveLength(0);
   });
 

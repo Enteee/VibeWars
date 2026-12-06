@@ -106,7 +106,7 @@ export function upstreamHeaders(incoming, key, host) {
  * for a tool call, the tool's name. Never arguments.
  *
  * @param {string} body
- * @returns {{ method: string | null, tool: string | null, batch: boolean }}
+ * @returns {{ method: string | null, tool: string | null, single: boolean }}
  */
 export function describeBody(body) {
   /** @type {unknown} */
@@ -117,11 +117,11 @@ export function describeBody(body) {
     /* not JSON: nothing to say */
   }
   if (Array.isArray(parsed)) {
-    return { method: null, tool: null, batch: true };
+    return { method: null, tool: null, single: false };
   }
   const first = parsed;
   if (typeof first !== "object" || first === null) {
-    return { method: null, tool: null, batch: false };
+    return { method: null, tool: null, single: false };
   }
   const method = "method" in first && typeof first.method === "string" ? first.method : null;
   const params = "params" in first ? first.params : null;
@@ -133,7 +133,7 @@ export function describeBody(body) {
     typeof params.name === "string"
       ? params.name
       : null;
-  return { method, tool, batch: false };
+  return { method, tool, single: true };
 }
 
 /**
@@ -163,8 +163,8 @@ export function createMcpProxy(options) {
 
   return http.createServer((req, res) => {
     const server = (req.url ?? "").split("?")[0]?.replace(/^\//, "") ?? "";
-    /** @type {{ method: string | null, tool: string | null, batch: boolean }} */
-    let what = { method: null, tool: null, batch: false };
+    /** @type {{ method: string | null, tool: string | null, single: boolean }} */
+    let what = { method: null, tool: null, single: false };
     let bytes = 0;
     let done = false;
     /**
@@ -247,8 +247,13 @@ export function createMcpProxy(options) {
       }
       const body = Buffer.concat(chunks);
       what = describeBody(body.toString("utf8"));
-      if (what.batch) {
-        finish(400, "a JSON-RPC batch is refused: one request, one budget unit");
+      const encoding = req.headers["content-encoding"];
+      if (encoding !== undefined && encoding !== "identity") {
+        finish(400, "a content-encoding is refused: the body must be readable to count");
+        return;
+      }
+      if (req.method === "POST" && !what.single) {
+        finish(400, "only one JSON-RPC object per request: one request, one budget unit");
         return;
       }
       const url = new URL(spec.url);
