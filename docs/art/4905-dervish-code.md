@@ -90,3 +90,38 @@ each at headings 6 and 10).
 
 sheet 82 KB (796x450, 255-colour PNG), match 19 KB, poses 18 KB, small 8 KB, the
 13 single frames and the A7 reference under `4905-dervish-code/` 54 KB together.
+
+## Second round: three Dervishes from scratch (operator, 2026-12-06 21:49)
+
+The operator found V1-V4 as bad as the current figure. These three are not the
+stacker: each is an SVG drawing parametrised by the facing, code only, one function
+per option giving all 16 headings. `node scripts/assets/4905-dervish-rethink.mjs`,
+about 8 s. Frame 56x88, feet at y=78.
+
+- Sheet, 9 headings, ally and foe rows per option:
+  [4905-dervish-rethink-sheet.png](4905-dervish-rethink-sheet.png) (53 KB).
+- Big, headings 4, 6, 8, 12 at 1.75x:
+  [4905-dervish-rethink-big.png](4905-dervish-rethink-big.png) (44 KB).
+- On a map floor at 3x, left to right: current Warrior, current Dervish, then A, B,
+  C ally and A, B, C foe:
+  [4905-dervish-rethink-match.png](4905-dervish-rethink-match.png) (30 KB).
+
+| Option          | What it is                                                                                                                                                                                                                                                                                                                                                         | Headings                                                                                                                                                           | Reads as                                                                                       |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
+| **A "ink"**     | A true top-down figure: a wide teardrop hood with its dark opening at the front, lit shoulders with a gold sash, sleeves and hands holding the scythe across the chest, the blade forward of the right shoulder, the robe trailing behind in a smooth teardrop with a gold hem and three folds. 2 px ink, cel bands.                                               | One drawing rotated: any of the 16 for free, no mirroring                                                                                                          | A hooded figure seen from above, as the camera is; the robe always trails away from the facing |
+| **B "lantern"** | A chibi three-quarter figure: a bell robe with a gold hem trim and front folds, a sash from the right shoulder, sleeves with steel bracers, a big hood whose peak leans back and whose hollow holds a lit face with team-coloured eyes, feet under the hem, an upright scythe in the right hand with a large blade curling toward the facing. Soft radial shading. | Features placed by azimuth on the body: face, sash, folds and scythe swing round with the facing; the scythe passes behind the body when the right side turns away | The nearest to Pixellab's A7, drawn by us: friendly, round, very readable                      |
+| **C "gothic"**  | Tall and pointed: a long hood with a black hollow and two team-coloured eyes, a ragged dark mantle with a bone clasp, a slim robe flaring into a tattered nine-point hem, long pointed sleeves, a great scythe held high across the body, the blade over the left shoulder. Darkness pools at the hem; a team-coloured rim light along the hood.                   | Same azimuth placement as B                                                                                                                                        | Grim gothic (visual-style §1): a reaper, unmistakably armed                                    |
+
+All three keep §4's rules that matter: 1.5-2 px `#08080a` outline, the robe in team
+colour and dark at the feet, no texture noise (not needed at this size). None has
+the glyph badge drawn; it sits over the head as today.
+
+**Recommendation of the three: B for play, C for the art direction.** B is the one
+a player reads fastest at Default zoom (hood, face, blade, team) and is the only
+one that stays friendly next to the current Warrior; C is the strongest picture
+and the one that says "VibeWars" rather than "any chibi game", but its slim body
+is a smaller click target and its black hollow loses the face. A is honest to the
+camera and the cheapest to rotate, but a hood seen from above is a brown drop and
+the robe behind it reads as a shell at 16 px. If one is chosen, the other nine
+professions follow the same parametric scheme (hood, mantle, weapon, hem are
+parameters), roughly one asset-designer day each.
