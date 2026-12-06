@@ -736,6 +736,21 @@ export const BIOME_TONES: Record<Biome, BiomeTones> = {
 };
 
 /**
+ * A mire on snow (#4813, docs/art/4813-slush-swatch.png): trampled
+ * meltwater over dirty snow, grey-blue, with a pale wet sheen and a little
+ * grit. Never green and never bubbling: bubbles are warm mud's.
+ */
+export const SLUSH = {
+  /** Its body, dark to light. */
+  dark: 0x6b777e,
+  light: 0x8a959b,
+  sheen: 0xf2f8fc,
+  grit: 0x4a4238,
+  /** What the snow turns into just outside it: darker, so its edge reads. */
+  halo: 0x3a4248,
+} as const;
+
+/**
  * Each act's ground and wall rock (#3618, §1b), laid over the biome's own
  * tones: the rest of a map's materials are tinted from them as from a biome's.
  */
