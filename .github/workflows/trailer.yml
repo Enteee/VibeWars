@@ -38,10 +38,9 @@ jobs:
     name: build
     runs-on: ubuntu-latest
     # The capture steps every scene, so its length does not depend on the
-    # runner's speed: the measured build, run 47597366839, took 58.5 min with
-    # retries; 1.5x, rounded up to 5 min (#4863). Re-measure after the first
-    # full dry run and set it from that.
-    timeout-minutes: 90
+    # runner's speed: the measured build, dry run 47652212351, took 53 min;
+    # 1.5x, rounded up (#4863).
+    timeout-minutes: 80
     steps:
       - name: Check the tag
         run: |

@@ -36,13 +36,15 @@ const OUT = path.join(ROOT, "out", "promo");
 /** x264 on one thread and without an encoder tag: the same frames give the same bytes where ffmpeg allows (#4863). */
 const BITEXACT = ["-threads", "1", "-fflags", "+bitexact", "-flags", "+bitexact"];
 /**
- * The song bed's loudness target, LUFS, and where the finished cut must land (#4789).
- * Operator (Q289): half as loud as #4747 left it, so 10 LU down from -14.5 to -24.5.
- * The cut is the bed, gained linearly and AAC-encoded, and #4747 measured it 0.2 LU above
- * the bed (-14.7 -> -14.5); a linear gain keeps that offset, so the bed sits at -24.7.
+ * The song bed's loudness target, LUFS, and where the finished cut must land (#4829).
+ * Operator: back to the loudest the trailer ever was, before the cuts of #4747 and #4789.
+ * The cut is the bed, gained linearly and AAC-encoded; it measured 0.2 LU above the bed (#4747).
+ * -18.0 is the loudest bed that stays linear under BED_TP on today's mix: the bed measures -27.63 LUFS at -11.19 dBTP,
+ * so +9.7 dB is all the headroom there is (-17.94). Louder, loudnorm falls back to dynamic
+ * mode and songBed throws.
  */
-const BED_LUFS = -24.7;
-const CUT_LUFS = -24.5;
+const BED_LUFS = -18.0;
+const CUT_LUFS = -17.8;
 /** Peak ceiling of the bed, dBTP: the cut's AAC encode adds ~0.1 over it, and the cut must stay under -1 (#4747). */
 const BED_TP = -1.5;
 /** The action shots in cut order (#3982). */
@@ -551,15 +553,14 @@ function songBed(plan) {
   const read = JSON.parse(json);
   const m = /** @type {Record<string, string>} */ (read);
   const bed = path.join(dir, "bed.wav");
-  execFileSync("ffmpeg", [
-    "-v",
-    "error",
+  const normalised = spawnSync("ffmpeg", [
+    "-hide_banner",
     "-y",
     "-i",
     mixed,
     "-af",
     [
-      `loudnorm=I=${String(BED_LUFS)}:TP=${String(BED_TP)}:linear=true:measured_I=${String(m.input_i)}:measured_TP=${String(m.input_tp)}:measured_LRA=${String(m.input_lra)}:measured_thresh=${String(m.input_thresh)}:offset=${String(m.target_offset)}`,
+      `loudnorm=I=${String(BED_LUFS)}:TP=${String(BED_TP)}:LRA=15:linear=true:measured_I=${String(m.input_i)}:measured_TP=${String(m.input_tp)}:measured_LRA=${String(m.input_lra)}:measured_thresh=${String(m.input_thresh)}:offset=${String(m.target_offset)}:print_format=json`,
       "afade=t=in:d=0.5",
       `afade=t=out:st=${String(plan.length - 2)}:d=2`,
     ].join(","),
@@ -569,6 +570,16 @@ function songBed(plan) {
     String(plan.length),
     bed,
   ]);
+  if (normalised.status !== 0) {
+    throw new Error(`ffmpeg failed on the song bed: ${normalised.stderr.toString().slice(-500)}`);
+  }
+  // loudnorm falls back to dynamic mode when the target can't be met linearly, and the loudness gate cannot tell (#4829).
+  const type = /"normalization_type"\s*:\s*"(\w+)"/.exec(normalised.stderr.toString())?.[1];
+  if (type !== "linear") {
+    throw new Error(
+      `loudnorm could not reach ${String(BED_LUFS)} LUFS linearly under ${String(BED_TP)} dBTP (it ran "${String(type)}"; the bed measured ${String(m.input_i)} LUFS, ${String(m.input_tp)} dBTP, LRA ${String(m.input_lra)}): lower BED_LUFS to at most ${String(Number(m.input_i) + BED_TP - Number(m.input_tp))}`,
+    );
+  }
   return bed;
 }
 

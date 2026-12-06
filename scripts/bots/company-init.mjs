@@ -19,7 +19,10 @@
  *     own code being correct
  *  4. write `.bots/company.json`, which hubd and the dashboard read, with
  *     the most employees the company may have (`maxAgents`) and the most
- *     CI runners on this machine (`maxRunners`), each asked once
+ *     CI runners on this machine (`maxRunners`), each asked once, and the
+ *     MCP servers that have a key (`mcpServers`, #4865): each key is asked
+ *     once without echo and kept in the credential home, not here
+ *     (`--mcp-key <server>` replaces one)
  */
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
@@ -42,6 +45,7 @@ import { ROLES } from "./hub-policy.mjs";
 import { realRunnerDiskHost, setUpRunnerDisk } from "./runner-disk.mjs";
 import { diskCapRefusal, diskCapShared, runnerScratchDir } from "./runner-supervisor.mjs";
 import { askHibernate, realHibernateHost } from "./hub-sleep-init.mjs";
+import { askHidden, setUpMcpKeys, verifyKey } from "./mcp-key.mjs";
 import { askMaxRunners } from "./runners-state.mjs";
 
 /**
@@ -501,6 +505,24 @@ const maxRunners = await askMaxRunners({
 });
 prompt.close();
 
+/**
+ * The keys of the MCP servers the registry lists (#4865, ADR-0066), asked
+ * without echo and kept on the host only. `--mcp-key <server>` asks again
+ * for a key that is already there; a re-run without it never does.
+ */
+const rotate = process.argv.flatMap((arg, at) =>
+  arg === "--mcp-key" && process.argv[at + 1] !== undefined ? [String(process.argv[at + 1])] : [],
+);
+const mcpServers = await setUpMcpKeys({
+  credentials,
+  rotate,
+  ask: askHidden,
+  verify: verifyKey,
+  say: (line) => {
+    console.log(line);
+  },
+});
+
 await setUpRunnerDisk({
   cap: maxRunners,
   scratch: runnerScratchDir(process.env),
@@ -566,6 +588,7 @@ const config = {
   maxAgents,
   maxRunners,
   hibernate,
+  mcpServers,
 };
 fs.writeFileSync(path.join(ROOT, "company.json"), `${JSON.stringify(config, null, 2)}\n`);
 say("company.json", path.join(ROOT, "company.json"));

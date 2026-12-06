@@ -3182,8 +3182,8 @@
       "id": "moss-run-1",
       "kind": "moss-run",
       "at": {
-        "x": 2299,
-        "y": 984
+        "x": 2293,
+        "y": 1183
       },
       "layer": 1,
       "rotation": 0,
@@ -3206,8 +3206,8 @@
       "id": "iron-grating-1",
       "kind": "iron-grating",
       "at": {
-        "x": 2312,
-        "y": 1144
+        "x": 2233,
+        "y": 1196
       },
       "layer": 1,
       "rotation": 0,

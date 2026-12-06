@@ -486,6 +486,8 @@ let
       "$(test -e "$HOME/.claude/.credentials.json" && echo present)" ""
     check "no credential in the environment" \
       "$(env | grep -E '^(ANTHROPIC_API_KEY|CLAUDE_CODE_OAUTH_TOKEN|GH_TOKEN|GITHUB_TOKEN|TELEGRAM_[A-Z_]+)=' | cut -d= -f1)" ""
+    check "no MCP key or Authorization header in the box" \
+      "$(grep -il 'authorization\|bearer' "$HOME/.claude/mcp.json" 2>/dev/null)" ""
     check "Claude's token is the proxy's placeholder" "$ANTHROPIC_AUTH_TOKEN" "support-proxy"
     check "no other employee's bus" "$(others "$VIBEWARS_BOT_BUS")" ""
     check "no other employee's hub spool" "$(others "$(dirname "$VIBEWARS_HUB")")" ""
@@ -1021,6 +1023,31 @@ let
           peekBind=(--ro-bind "$VIBEWARS_BOT_ROOT/peek" "$VIBEWARS_BOT_ROOT/peek" --setenv VIBEWARS_PEEK_DIR "$VIBEWARS_BOT_ROOT/peek")
         fi
 
+        # A role's MCP servers (#4865, ADR-0066): the servers the registry
+        # gives this role and company.json says have a key. Their key stays on
+        # the host in a proxy; the jail gets its socket and a stdio bridge to
+        # it, so mcp.json holds no secret, no header and no port.
+        mcpBind=()
+        mcpFlag=()
+        mcpServers="$(${node} ${botScripts}/mcp-servers.mjs "$role" "$VIBEWARS_BOT_ROOT/company.json" 2>/dev/null || true)"
+        if [ -n "$mcpServers" ] && [ "$role" != "support" ]; then
+          mcpDir="$VIBEWARS_BOT_ROOT/mcp-proxy/$employee"
+          mkdir -p "$mcpDir" && chmod 700 "$VIBEWARS_BOT_ROOT/mcp-proxy" "$mcpDir"
+          ${pkgs.util-linux}/bin/setsid ${node} ${botScripts}/mcp-proxy.mjs \
+            "$VIBEWARS_BOT_ROOT" "$employee" "${config.vibewars.claudeBot.credentials}" \
+            >>"$VIBEWARS_BOT_ROOT/mcp-proxy/$employee.log" 2>&1 </dev/null &
+          for _ in $(seq 50); do
+            [ -S "$mcpDir/mcp.sock" ] && break
+            sleep 0.1
+          done
+          ${pkgs.jq}/bin/jq -n --arg node "${node}" --arg bridge "${botScripts}/mcp-bridge.mjs" \
+            --arg servers "$mcpServers" \
+            '{mcpServers: ($servers | split(",") | map({key: ., value: {type: "stdio", command: $node, args: [$bridge, "/run/mcp-proxy/mcp.sock", .]}}) | from_entries)}' \
+            > "$boxDir/config/mcp.json"
+          mcpBind=(--bind "$mcpDir" /run/mcp-proxy --setenv VIBEWARS_MCP_SERVERS "$mcpServers")
+          mcpFlag=(--mcp-config "$HOME/.claude/mcp.json")
+        fi
+
         # ----------------------------------------------------------------------
         # dev.tty.legacy_tiocsti is 0 on this kernel, so terminal injection is
         # already blocked and --new-session can be omitted; omitting it keeps the
@@ -1105,11 +1132,12 @@ let
           # worktrees, notebooks, remote triggers) each cost a long description on
           # every call and have no use here: hub schedule replaces cron, and
           # worktrees are the host's job. --strict-mcp-config with no --mcp-config
-          # leaves no MCP server, so no claude.ai connector can load.
+          # leaves no MCP server, so no claude.ai connector can load; a role
+          # with servers (#4865) gets only its own, through the host's proxy.
           jailCommand=("''${init[@]}" claude
             -p --output-format stream-json --verbose
             --dangerously-skip-permissions
-            --strict-mcp-config
+            --strict-mcp-config "''${mcpFlag[@]}"
             --tools Bash Read Edit Write Agent SendMessage TaskStop Monitor Skill ToolSearch WebFetch WebSearch
             --model "$model"
             --append-system-prompt "$briefing"
@@ -1220,6 +1248,7 @@ let
           --bind "$worktree" "$worktree" \
           "''${skillsBind[@]}" \
           "''${peekBind[@]}" \
+          "''${mcpBind[@]}" \
           --chdir "$worktree" \
           --setenv HOME "$HOME" \
           --setenv USER "$USER" \
