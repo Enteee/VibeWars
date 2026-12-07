@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (2026-10-23)
+Accepted (2026-10-23). Amended by ADR-0069: env2 draws map art as authored vector paths baked into tiles.
 
 ## Context
 

@@ -14,7 +14,7 @@ Beacon's deck (2709, 1370):
 
 ## What env2 is
 
-- `render/environment/map-interpretation.ts` reads `MapData` into a scene
+- `render/environment/composition/map-interpretation.ts` reads `MapData` into a scene
   description: floors with materials, paving boundaries, walls (footprint,
   lifted top, a face per side, corners, sun shadow), decks with cliff
   edges, stairs with treads and risers, pits, water, props, lights. Pure,

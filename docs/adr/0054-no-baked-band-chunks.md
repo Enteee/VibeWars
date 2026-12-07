@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (2026-11-17). Issue #3522, following #3506. Builds on ADR-0051 (discrete layers) and ADR-0052 (map lighting).
+Accepted (2026-11-17). Issue #3522, following #3506. Builds on ADR-0051 (discrete layers) and ADR-0052 (map lighting). Amended by ADR-0069: env2's baked map tiles answer to this benchmark (#4932), not to "stays live".
 
 ## Context
 
