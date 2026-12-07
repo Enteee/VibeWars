@@ -61,7 +61,6 @@ import {
   SONG,
   alignTakes,
   fightClash,
-  fightDoomed,
   fightOutcome,
   ownActions,
   fightPlan,
@@ -888,7 +887,6 @@ async function fight(browser, url) {
       // Dead or stuck: no action of their own for this long, so the take is no use (#4791).
       stalled:
         fightClash(timed, moved) !== undefined && scene.now() - lastOwn > IDLE_GIVE_UP_SECONDS,
-      doomed: fightDoomed(timed, moved, scene.now()),
       found: fightPlan(timed, moved, Number.POSITIVE_INFINITY) !== undefined,
     };
   };
@@ -900,7 +898,6 @@ async function fight(browser, url) {
     watched < FIGHT_MS &&
     (state.clashed || watched < CLASH_MS) &&
     !state.stalled &&
-    !state.doomed &&
     !state.found
   ) {
     // A heal, a cast or an attack about every second of stepped time (#4791).

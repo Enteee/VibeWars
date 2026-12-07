@@ -20,7 +20,6 @@ import {
   RUSH_MIN_SECONDS,
   RUSH_SECONDS,
   fightClash,
-  fightDoomed,
   fightOutcome,
   fightPlan,
   ownActions,
@@ -137,13 +136,17 @@ describe("fightPlan (#4627)", () => {
     expect(problemOf(slow)).toContain("of fight");
   });
 
-  it("gives a take up as soon as a shot that has played out has a gap", () => {
-    const idle = [hit(13.5), hit(16.5), ...acting(17, 26.5, 0.5), event(19, "interrupted")];
-    // Legacy runs 13.5 to 16.5: not over at 15, a gap once it is.
-    expect(fightDoomed(idle, 10, 15)).toBe(false);
-    expect(fightDoomed(idle, 10, 16.6)).toBe(true);
-    expect(fightDoomed(idle, 10, 30)).toBe(true);
-    expect(fightDoomed(events, 10, 30)).toBe(false);
+  it("searches the take for a clash and an interrupt that clear the gap", () => {
+    // The first hit is followed by 3 s of nothing; the second, at 20, by action every half second.
+    const take = [
+      hit(13.5),
+      ...acting(20, 40, 0.5),
+      event(19, "interrupted"),
+      event(27, "interrupted"),
+    ];
+    const outcome = fightOutcome(take, 10, 40);
+    expect(outcome).toHaveProperty("plan");
+    expect("plan" in outcome && outcome.plan.legacy.from).toBe(20);
   });
 
   it("counts a heal as an action, an enemy's hit as none", () => {
