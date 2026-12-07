@@ -357,7 +357,8 @@ navrhneš taký, aký je teraz. Esc zatvorí panel. Uvedené sú len tvoje tímo
 bez problémov; panel povie, koľko buildov iných veľkostí vynecháva. Každý môže
 hlasovať za jeden z návrhov svojej
 strany, aj za vlastný, alebo za kartu **Náhodný**, vždy poslednú,
-aj keď nikto nič nenavrhol. Každý návrh je karta
+aj keď nikto nič nenavrhol. Za ňou karta **Nehlasovali** ukazuje, kto
+na tvojej strane ešte nehlasoval. Každý návrh je karta
 ukazujúca každého člena s jeho zbraňami a schopnosťami a
 iniciály toho, kto zaň hlasoval: kliknutím na kartu hlasuješ, kliknutím na inú
 zmeníš hlas; hlas sa nedá vziať späť. Nič sa nenavrhuje za teba: menu len
@@ -374,7 +375,7 @@ otvorení zápasu. Každá strana si losuje vlastný, takže obe môžu hrať te
 
 **Zabratie.** Postavy vybraného buildu sú miesta, každé s postavou
 držiacou zbrane nad svojimi schopnosťami: kliknutím na voľné miesto
-si ho zaberieš, alebo na iné voľné, aby si sa presunul, kto prv príde, ten prv berie, každý jedno. Zaberanie čaká, kým každý hráč nemá miesto, a
+si ho zaberieš, alebo na iné voľné, aby si sa presunul, kto prv príde, ten prv berie, každý jedno. Karta **Nevybrali** za miestami ukazuje, kto ešte nemá miesto. Zaberanie čaká, kým každý hráč nemá miesto, a
 ostatné hrajú boti, pod menom svojej postavy. Potom sa zápas spustí alebo družina
 vo fronte sa zaradí do fronty.
 

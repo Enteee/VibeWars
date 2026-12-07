@@ -356,7 +356,8 @@ que propusiste la vuelve a proponer tal como está ahora. Esc cierra el panel. S
 problemas; el panel indica cuántas de otros tamaños deja fuera. Cualquiera puede
 votar una de las propuestas de su bando, incluida la suya, o
 la carta **Aleatorio**, siempre la última, aunque nadie haya
-propuesto nada. Cada propuesta es una
+propuesto nada. Tras ella, una carta **Sin votar** muestra quién de tu
+bando aún no ha votado. Cada propuesta es una
 carta que muestra a cada miembro con sus armas, con sus habilidades, y las iniciales
 de quien la votó: haz clic en una carta para votar, o en otra para cambiar tu voto; no puedes retirarlo.
 Nada se propone por ti: el menú solo crea y edita builds de equipo. Una propuesta
@@ -372,7 +373,8 @@ bando ve las propuestas, los votos ni la elección del otro.
 
 **Reclamar.** Los personajes de la build elegida son asientos, cada uno con el
 personaje sosteniendo sus armas sobre sus habilidades: haz clic en un asiento libre
-para tomarlo, o en otro libre para cambiar, por orden de llegada, uno cada uno. La
+para tomarlo, o en otro libre para cambiar, por orden de llegada, uno cada uno. Una carta
+**Sin elegir** tras los asientos muestra quién aún no tiene asiento. La
 reclamación espera a que cada jugador tenga un asiento, y los bots juegan el resto, con el nombre
 de su personaje. Entonces empieza la partida, o un grupo en cola entra en la cola.
 

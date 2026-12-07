@@ -350,7 +350,8 @@ về sảnh, và lưu build bạn đã đề xuất sẽ đề xuất lại nó 
 ngăn kéo. Chỉ Build đội của bạn có cỡ đó và không có vấn đề mới được liệt kê; ngăn
 kéo cho biết nó bỏ qua bao nhiêu build cỡ khác. Ai cũng có thể bầu cho một
 trong các đề xuất của bên mình, kể cả đề xuất của chính mình, hoặc cho thẻ **Random**, luôn nằm
-cuối cùng, kể cả khi không ai đề xuất. Mỗi đề xuất là
+cuối cùng, kể cả khi không ai đề xuất. Sau nó, thẻ **Chưa bình chọn** liệt kê
+những ai bên bạn chưa bầu. Mỗi đề xuất là
 một thẻ hiển thị từng thành viên cầm vũ khí của mình, cùng kỹ năng, và chữ
 cái đầu tên của những người đã bầu cho nó: nhấn vào một thẻ để bầu, hoặc thẻ
 khác để đổi phiếu; phiếu không thể rút lại. Không có gì được đề xuất thay
@@ -368,7 +369,7 @@ Không bên nào thấy đề xuất, phiếu bầu hay lựa chọn của bên 
 **Nhận chỗ.** Các nhân vật của build được chọn là các chỗ, mỗi chỗ là nhân
 vật cầm vũ khí phía trên các kỹ năng của mình: nhấn vào một chỗ trống để
 nhận, hoặc một chỗ trống khác để chuyển, ai đến trước được trước, mỗi người
-một chỗ. Việc nhận chỗ chờ đến khi mọi người chơi đều có chỗ, và bot chơi phần còn
+một chỗ. Thẻ **Chưa chọn** sau các chỗ liệt kê những ai chưa có chỗ. Việc nhận chỗ chờ đến khi mọi người chơi đều có chỗ, và bot chơi phần còn
 lại, dưới tên nhân vật của chúng. Sau đó trận bắt đầu, hoặc tổ đội xếp hàng
 vào hàng chờ.
 

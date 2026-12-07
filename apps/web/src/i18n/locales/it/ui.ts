@@ -1494,9 +1494,7 @@ export default {
   "teamLobby.captain": "Capitano",
   "teamLobby.captainLabel": "capitano",
   "teamLobby.captainMark": "C",
-  "teamLobby.claimTitle": "Prendi un personaggio",
   "teamLobby.closeBuildsDrawer": "Chiudi Le tue Build di squadra",
-  "teamLobby.crumb": "Selezione squadra",
   "teamLobby.drawerShowing": "Build da {size} giocatori",
   "teamLobby.drawerShowingHidden": {
     one: "Build da {size} giocatori · {count} altra nascosta",
@@ -1514,9 +1512,10 @@ export default {
   "teamLobby.noTeamBuildOf":
     "Nessuna Build di squadra da {size} giocatori: creane una nell'Editor squadre.",
   "teamLobby.noTeamBuilds": "Non hai Build di squadra. Creane una nell'Editor squadre.",
+  "teamLobby.notChosen": "Non hanno scelto",
+  "teamLobby.notVoted": "Non hanno votato",
   "teamLobby.openSeat": "Libero: build {professions}",
   "teamLobby.presetVote": "Squadra predefinita casuale",
-  "teamLobby.proposals": "Proposte",
   "teamLobby.proposeBuild": "Proponi {name}",
   "teamLobby.proposeForced": "Proponi la squadra che hai appena creato",
   "teamLobby.proposed": "proposta",
@@ -1529,9 +1528,6 @@ export default {
   "teamLobby.soloTitle": "Scegli il personaggio",
   "teamLobby.spectating": "Le squadre stanno scegliendo le build",
   "teamLobby.teamNote": "Squadra: {team}",
-  "teamLobby.voteTitle": "Scegli una build di squadra",
-  "teamLobby.waitingFor": "In attesa di: {names}",
-  "teamLobby.waitingMore": "+{count} altri",
   "teamLobby.withdrawProposal": "Ritira la proposta: {name}",
   "teamLobby.yourVote": "Il tuo voto ✓",
 

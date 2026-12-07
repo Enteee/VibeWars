@@ -26,6 +26,14 @@ const FIRST_PROFESSIONS = [FOUR[0]?.primaryProfession, FOUR[0]?.secondaryProfess
   .flatMap((id) => (id === undefined ? [] : [PROFESSIONS[id].name]))
   .join(" / ");
 
+/** The vote's build cards: the proposals and Random, not Not Voted (#4939). */
+const BUILD_CARDS = ".team-lobby-proposals .play-card:not(.team-lobby-waiting-card)";
+
+/** Who a stage's Not Voted or Not Chosen card lists (#4939). */
+function waitingNames(page: Page): Locator {
+  return page.locator(".team-lobby-waiting-card .team-lobby-waiting-name");
+}
+
 /** `text` as a regular expression that matches it literally. */
 function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -106,12 +114,18 @@ test("#1460: two players and a bot propose, vote, take seats and play the claime
     // the guest votes for the host's.
     for (const page of [host, guest]) {
       await expect(page.locator(".screen-team-lobby")).toBeVisible();
-      await expect(page.locator(".team-lobby-stage")).toHaveText("Choose a team build");
+      await expect(page.locator(".team-lobby-proposals")).toBeVisible();
     }
     // No clock (#4447); nobody proposed, so the one card is the random preset team.
     await expect(host.locator(".team-lobby-clock")).toHaveCount(0);
-    await expect(host.locator(".team-lobby-proposals .play-card")).toHaveCount(1);
+    await expect(host.locator(BUILD_CARDS)).toHaveCount(1);
     await expect(host.getByRole("button", { name: "Random preset team" })).toBeVisible();
+    // Nobody voted yet: the Not Voted card, last, lists both (#4939).
+    await expect(host.locator(".team-lobby-proposals .play-card").last()).toHaveAttribute(
+      "aria-label",
+      "Not Voted",
+    );
+    await expect(waitingNames(host)).toHaveText(["Host", "Guest"]);
     // Proposing is from the Your Team Builds drawer (#2116): open it,
     // and click the Four's row (#4383).
     for (const page of [host, guest]) {
@@ -129,7 +143,7 @@ test("#1460: two players and a bot propose, vote, take seats and play the claime
     await expect(drawer).toBeHidden();
     await expect(host.locator(".screen-team-lobby")).toBeVisible();
     for (const page of [host, guest]) {
-      await expect(page.locator(".team-lobby-proposals .play-card")).toHaveCount(3);
+      await expect(page.locator(BUILD_CARDS)).toHaveCount(3);
     }
 
     // Edit opens it in Team Builder, and the seat stays (#4383, Q230):
@@ -138,10 +152,10 @@ test("#1460: two players and a bot propose, vote, take seats and play the claime
     await drawer.getByRole("button", { name: "Edit Four", exact: true }).click();
     await expect(host.locator(".team-editor")).toBeVisible();
     await host.keyboard.press("Escape");
-    await expect(host.locator(".team-lobby-stage")).toHaveText("Choose a team build");
+    await expect(host.locator(".team-lobby-proposals")).toBeVisible();
     await expect(drawer).toBeHidden();
     for (const page of [host, guest]) {
-      await expect(page.locator(".team-lobby-proposals .play-card")).toHaveCount(3);
+      await expect(page.locator(BUILD_CARDS)).toHaveCount(3);
     }
     // Edited and saved, the proposed build is proposed again, as it is now:
     // the guest's card of it shows the skill put on its first member's bar.
@@ -166,14 +180,14 @@ test("#1460: two players and a bot propose, vote, take seats and play the claime
         .first()
         .locator(".mini-skill-bar"),
     ).toHaveAttribute("aria-label", new RegExp(`(^|, )${escapeRegExp(addedName)}$`));
-    await expect(host.locator(".team-lobby-stage")).toHaveText("Choose a team build");
+    await expect(host.locator(".team-lobby-proposals")).toBeVisible();
     await tab.click();
     await expect(drawer.locator(".team-lobby-drawer-row.is-proposed")).toContainText(
       "Four Renamed",
     );
     await host.keyboard.press("Escape");
     for (const page of [host, guest]) {
-      await expect(page.locator(".team-lobby-proposals .play-card")).toHaveCount(3);
+      await expect(page.locator(BUILD_CARDS)).toHaveCount(3);
     }
     // Each card shows its members holding their weapons, with their
     // skills, sent once it stands (#1811, #1864).
@@ -190,12 +204,13 @@ test("#1460: two players and a bot propose, vote, take seats and play the claime
       host.getByRole("button", { name: "Host's team build" }).locator(".team-lobby-token"),
     ).toHaveText(["G"]);
     // One of two voted: the vote waits for the other, with no clock to end it (#4447).
-    await expect(guest.locator(".team-lobby-stage")).toHaveText("Choose a team build");
+    await expect(guest.locator(".team-lobby-proposals")).toBeVisible();
+    await expect(waitingNames(guest)).toHaveText(["Host"]);
 
     // The last vote ends the stage.
     await host.getByRole("button", { name: "Host's team build" }).click();
     for (const page of [host, guest]) {
-      await expect(page.locator(".team-lobby-stage")).toHaveText("Take a character");
+      await expect(page.locator(".team-lobby-seats")).toBeVisible();
       await expect(page.locator(".team-lobby-seat")).toHaveCount(4);
     }
 
@@ -209,8 +224,11 @@ test("#1460: two players and a bot propose, vote, take seats and play the claime
     await expect(guest.locator(".team-lobby-seat").nth(0)).toBeDisabled();
     // The other seats are nobody's yet: bots are made for them at the end, unmarked here.
     await expect(host.locator(".screen-team-lobby .bot-tag")).toHaveCount(0);
-    // The guest has no seat yet, so the claim waits for it (#4447).
-    await expect(host.locator(".team-lobby-stage")).toHaveText("Take a character");
+    // The guest has no seat yet, so the claim waits for it (#4447), and says so (#4939).
+    await expect(host.locator(".team-lobby-seats")).toBeVisible();
+    await expect(
+      host.getByRole("group", { name: "Not Chosen" }).locator(".team-lobby-waiting-name"),
+    ).toHaveText(["Guest"]);
     // The last human seated ends the stage.
     await guest.locator(".team-lobby-seat").nth(1).click();
 
@@ -263,7 +281,7 @@ test("#3929: on a phone, someone's proposal keeps the open drawer where it was s
     await host.bringToFront();
     await host.getByRole("button", { name: "start match" }).click();
     for (const page of [host, guest]) {
-      await expect(page.locator(".team-lobby-stage")).toHaveText("Choose a team build");
+      await expect(page.locator(".team-lobby-proposals")).toBeVisible();
     }
 
     // The host opens the drawer and scrolls down its list of builds.
@@ -289,7 +307,7 @@ test("#3929: on a phone, someone's proposal keeps the open drawer where it was s
     await guest.bringToFront();
     await proposeTeam(guest, "Four 1");
     await host.bringToFront();
-    await expect(host.locator(".team-lobby-proposals .play-card")).toHaveCount(2);
+    await expect(host.locator(BUILD_CARDS)).toHaveCount(2);
     await expect(drawer).toBeVisible();
     const after = await body.evaluate((element) => element.scrollTop);
     expect(Math.abs(after - scrolled)).toBeLessThanOrEqual(1);
@@ -298,7 +316,7 @@ test("#3929: on a phone, someone's proposal keeps the open drawer where it was s
     await drawer.getByRole("button", { name: "Propose Four 10", exact: true }).click();
     await expect(drawer).toBeHidden();
     for (const page of [host, guest]) {
-      await expect(page.locator(".team-lobby-proposals .play-card")).toHaveCount(3);
+      await expect(page.locator(BUILD_CARDS)).toHaveCount(3);
     }
   } finally {
     await context.close();

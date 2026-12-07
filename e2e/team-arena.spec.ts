@@ -92,7 +92,7 @@ async function formParty(
   // The party is the side from the start (#4812): both are in its vote,
   // with no Find a match, no second team and no Start.
   for (const page of [host, guest]) {
-    await expect(page.locator(".team-lobby-stage")).toHaveText("Choose a team build");
+    await expect(page.locator(".team-lobby-proposals")).toBeVisible();
     await expect(page.getByRole("button", { name: "Find a match", exact: true })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "start match" })).toHaveCount(0);
   }
@@ -144,12 +144,12 @@ async function runTeamLobby(
   seats = 4,
 ): Promise<void> {
   for (const page of [host, guest]) {
-    await expect(page.locator(".team-lobby-stage")).toHaveText("Choose a team build");
+    await expect(page.locator(".team-lobby-proposals")).toBeVisible();
   }
   await vote();
   // Both votes end the stage.
   for (const page of [host, guest]) {
-    await expect(page.locator(".team-lobby-stage")).toHaveText("Take a character");
+    await expect(page.locator(".team-lobby-seats")).toBeVisible();
     // Team Arena's side is four, unless its leader picked another size.
     await expect(page.locator(".team-lobby-seat")).toHaveCount(seats);
   }
@@ -430,7 +430,7 @@ test("#3899: over a warmup, ☰'s Leave Queue leaves the queue, and the party is
       );
       await expectLanded(page);
       // Out of the queue, the party is back in its vote (#4812).
-      await expect(page.locator(".team-lobby-stage")).toHaveText("Choose a team build");
+      await expect(page.locator(".team-lobby-proposals")).toBeVisible();
     }
   } finally {
     await context.close();
@@ -663,14 +663,14 @@ test("#3815: a Team Arena party that wins queues again with the same team, with 
     // Cid's party is back in its vote by itself (#4812); Ann's queues on
     // its own, past the result's 20 s, with no Team Lobby, and meets it.
     for (const page of [cid, dot]) {
-      await expect(page.locator(".team-lobby-stage")).toHaveText("Choose a team build");
+      await expect(page.locator(".team-lobby-proposals")).toBeVisible();
     }
     for (const page of [ann, bea]) {
       await expect(page.locator("#topbar .topbar-queue")).toBeVisible({ timeout: 30_000 });
-      await expect(page.locator(".team-lobby-stage")).toHaveCount(0);
+      await expect(page.locator(".screen-team-lobby")).toHaveCount(0);
     }
     await votePreset(cid, dot);
-    await expect(cid.locator(".team-lobby-stage")).toHaveText("Take a character");
+    await expect(cid.locator(".team-lobby-seats")).toBeVisible();
     await press(cid, cid.locator(".team-lobby-seat").nth(0));
     await press(dot, dot.locator(".team-lobby-seat").nth(1));
 
@@ -690,8 +690,8 @@ test("#4894: the vote keeps the rail, its way out: Character Builder leaves, whe
   await page.goto("./");
   await namePlayer(page, "Ann");
   await openRail(page, "Team Arena");
-  const stage = page.locator(".team-lobby-stage");
-  await expect(stage).toHaveText("Choose a team build");
+  const vote = page.locator(".team-lobby-proposals");
+  await expect(vote).toBeVisible();
   // The rail is there, Team Arena pressed; the bar has no Back.
   const rail = page.locator(".mode-rail");
   await expect(
@@ -710,8 +710,8 @@ test("#4894: the vote keeps the rail, its way out: Character Builder leaves, whe
   await expect(characters).toHaveAttribute("aria-pressed", "true");
   // No find-match was sent there: no vote, and no queue, comes after.
   await page.waitForTimeout(2_000);
-  await expect(stage).toHaveCount(0);
+  await expect(page.locator(".screen-team-lobby")).toHaveCount(0);
   await expect(page.locator("#topbar .topbar-queue")).toBeHidden();
   await openRail(page, "Team Arena");
-  await expect(stage).toHaveText("Choose a team build");
+  await expect(vote).toBeVisible();
 });

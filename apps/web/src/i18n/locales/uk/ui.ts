@@ -1534,9 +1534,7 @@ export default {
   "teamLobby.captain": "Капітан",
   "teamLobby.captainLabel": "капітан",
   "teamLobby.captainMark": "К",
-  "teamLobby.claimTitle": "Візьми персонажа",
   "teamLobby.closeBuildsDrawer": "Закрити «Твої командні білди»",
-  "teamLobby.crumb": "Вибір команди",
   "teamLobby.drawerShowing": "Показано білди розміру {size}",
   "teamLobby.drawerShowingHidden": {
     one: "Показано білди розміру {size} · {count} інший приховано",
@@ -1555,9 +1553,10 @@ export default {
   "teamLobby.noTeamBuildOf":
     "Немає командних білдів розміру {size} — створи один у Редакторі команд.",
   "teamLobby.noTeamBuilds": "У тебе немає командних білдів. Створи один у Редакторі команд.",
+  "teamLobby.notChosen": "Не обрали",
+  "teamLobby.notVoted": "Не проголосували",
   "teamLobby.openSeat": "Вільно: білд {professions}",
   "teamLobby.presetVote": "Випадкова готова команда",
-  "teamLobby.proposals": "Пропозиції",
   "teamLobby.proposeBuild": "Запропонувати {name}",
   "teamLobby.proposeForced": "Запропонувати щойно зібрану команду",
   "teamLobby.proposed": "запропоновано",
@@ -1570,9 +1569,6 @@ export default {
   "teamLobby.soloTitle": "Вибери персонажа",
   "teamLobby.spectating": "Команди вибирають білди",
   "teamLobby.teamNote": "Команда: {team}",
-  "teamLobby.voteTitle": "Вибери командний білд",
-  "teamLobby.waitingFor": "Чекаємо на: {names}",
-  "teamLobby.waitingMore": "ще +{count}",
   "teamLobby.withdrawProposal": "Відкликати пропозицію: {name}",
   "teamLobby.yourVote": "Твій голос ✓",
 

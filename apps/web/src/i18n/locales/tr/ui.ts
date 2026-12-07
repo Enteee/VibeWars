@@ -1415,9 +1415,7 @@ export default {
   "teamLobby.captain": "Kaptan",
   "teamLobby.captainLabel": "kaptan",
   "teamLobby.captainMark": "K",
-  "teamLobby.claimTitle": "Bir karakter al",
   "teamLobby.closeBuildsDrawer": "Takım Dizilimlerini kapat",
-  "teamLobby.crumb": "Takım Seçimi",
   "teamLobby.drawerShowing": "{size} oyunculuk dizilimler gösteriliyor",
   "teamLobby.drawerShowingHidden": {
     one: "{size} oyunculuk dizilimler gösteriliyor · {count} gizli",
@@ -1434,9 +1432,10 @@ export default {
   "teamLobby.noTeamBuildOf":
     "{size} oyunculuk Takım Dizilimi yok — Takım Oluşturucu'da bir tane yap.",
   "teamLobby.noTeamBuilds": "Takım Dizilimin yok. Takım Oluşturucu'da bir tane yap.",
+  "teamLobby.notChosen": "Seçmeyenler",
+  "teamLobby.notVoted": "Oy Vermeyenler",
   "teamLobby.openSeat": "Boş: {professions} dizilimi",
   "teamLobby.presetVote": "Rastgele hazır takım",
-  "teamLobby.proposals": "Öneriler",
   "teamLobby.proposeBuild": "{name} öner",
   "teamLobby.proposeForced": "Az önce kurduğun takımı öner",
   "teamLobby.proposed": "önerildi",
@@ -1449,9 +1448,6 @@ export default {
   "teamLobby.soloTitle": "Karakterini seç",
   "teamLobby.spectating": "Takımlar dizilimlerini seçiyor",
   "teamLobby.teamNote": "Takım: {team}",
-  "teamLobby.voteTitle": "Bir takım dizilimi seç",
-  "teamLobby.waitingFor": "Beklenenler: {names}",
-  "teamLobby.waitingMore": "+{count} kişi daha",
   "teamLobby.withdrawProposal": "Öneriyi geri çek: {name}",
   "teamLobby.yourVote": "Oyun ✓",
 

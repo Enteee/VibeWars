@@ -387,7 +387,8 @@ sellaisena kuin se nyt on. Esc sulkee laatikon. Vain sen kokoiset ja
 ongelmattomat tiimibuildisi luetellaan; laatikko kertoo, montako muun
 kokoista se jättää pois. Kuka tahansa voi äänestää yhtä oman puolensa
 ehdotuksista, omansa mukaan lukien, tai **Arvottu**-korttia,
-joka on aina viimeinen, vaikka kukaan ei olisi ehdottanut mitään.
+joka on aina viimeinen, vaikka kukaan ei olisi ehdottanut mitään. Sen jälkeen
+**Ei äänestänyt** -kortti luettelee, ketkä puolellasi eivät ole vielä äänestäneet.
 Jokainen ehdotus on kortti, joka
 näyttää jokaisen jäsenen aseineen ja taitoineen sekä sitä äänestäneiden
 nimikirjaimet: napsauta korttia äänestääksesi tai toista vaihtaaksesi
@@ -409,7 +410,8 @@ ei näe toisen ehdotuksia, ääniä eikä valintaa.
 **Lunasta.** Valitun buildin hahmot ovat paikkoja, joista kukin näyttää
 hahmon aseineen taitojensa yllä: napsauta vapaata paikkaa
 ottaaksesi sen tai toista vapaata siirtyäksesi, ensin tullutta palvellaan
-ensin, yksi kullekin. Lunastus odottaa, kunnes jokaisella pelaajalla on
+ensin, yksi kullekin. Paikkojen jälkeinen **Ei valinnut** -kortti
+luettelee, keillä ei ole vielä paikkaa. Lunastus odottaa, kunnes jokaisella pelaajalla on
 paikka, ja botit pelaavat loput hahmonsa nimellä. Sitten ottelu alkaa,
 tai jonossa oleva ryhmä liittyy jonoon.
 

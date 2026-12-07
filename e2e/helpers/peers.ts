@@ -182,8 +182,8 @@ export async function saveSoloTeam(page: Page, size: 2 | 4 | 8): Promise<string>
   return teamName;
 }
 
-/** The vote's title: a 1v1 chooses a character, not a Team Build (#2387). */
-export const VOTE_STAGE = /^(Choose a team build|Choose your character)$/;
+/** The vote: a 1v1 chooses a character, not a Team Build (#2387). */
+export const VOTE_STAGE = ".team-lobby-proposals, .team-lobby-solo";
 
 const SOLO_PICK = '.team-lobby-solo .play-card-open[aria-pressed="true"]';
 
@@ -192,15 +192,14 @@ const PRESET_VOTE = '.team-lobby-proposals .play-card-open[aria-label="Random pr
 
 /** Take seat `seat` of the claim stage, which readies the player (#2872). */
 async function takeSeat(page: Page, seat: number): Promise<void> {
-  await expect(page.locator(".team-lobby-stage")).toHaveText("Take a character");
+  await expect(page.locator(".team-lobby-seats")).toBeVisible();
   await page.locator(".team-lobby-seat").nth(seat).click();
 }
 
 /** Whether `page` is a 1v1's: its click ends both stages, with no seat to take (#2387). */
 async function isSolo(page: Page): Promise<boolean> {
-  const stage = page.locator(".team-lobby-stage");
-  await expect(stage).toHaveText(VOTE_STAGE);
-  return (await stage.textContent()) === "Choose your character";
+  await expect(page.locator(VOTE_STAGE)).toBeVisible();
+  return (await page.locator(".team-lobby-solo").count()) === 1;
 }
 
 /**
@@ -239,7 +238,7 @@ export async function enterOwnTeams(
   }[],
 ): Promise<void> {
   for (const { page, team } of players) {
-    await expect(page.locator(".team-lobby-stage")).toHaveText(VOTE_STAGE);
+    await expect(page.locator(VOTE_STAGE)).toBeVisible();
     if (team === undefined) {
       await expect(
         page.locator('.team-lobby-solo .play-card-open[aria-pressed="true"]'),
@@ -285,7 +284,7 @@ export async function enterHouseTeams(
   seats: readonly number[] = [],
 ): Promise<void> {
   for (const page of pages) {
-    await expect(page.locator(".team-lobby-stage")).toHaveText(VOTE_STAGE);
+    await expect(page.locator(VOTE_STAGE)).toBeVisible();
   }
   const solo = pages[0] !== undefined && (await isSolo(pages[0]));
   for (const page of pages) {

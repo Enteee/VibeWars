@@ -200,7 +200,7 @@ test.describe("the menu quest (#3540)", () => {
 
     // Team Arena opens its party's vote at once, its size in the bar (#4812).
     await target("rail-team-arena").click();
-    await expect(page.locator(".team-lobby-stage")).toHaveText("Choose a team build");
+    await expect(page.locator(".team-lobby-proposals")).toBeVisible();
     const stepper = page.locator('.mode-rail-stepper[data-tutorial~="team-size"]');
     await expect(stepper).toHaveClass(/tutorial-pulse/);
     await expect(bubble).toContainText("Only teams of the same size are matched");
@@ -220,7 +220,7 @@ test.describe("the menu quest (#3540)", () => {
     await expect(target("team-lobby")).toHaveClass(/tutorial-pulse/);
     // The only vote ends the stage, the only seat taken the next.
     await page.locator(".team-lobby-proposals .play-card-open").first().click();
-    await expect(page.locator(".team-lobby-stage")).toHaveText("Take a character");
+    await expect(page.locator(".team-lobby-seats")).toBeVisible();
     await expect(bubble.locator(".coach-bubble-line")).toHaveText(
       "Pick the character you want to play. The game starts as soon as everybody has picked; free seats are filled with bots.",
     );
@@ -254,7 +254,7 @@ test.describe("the menu quest (#3540)", () => {
     const panel = page.locator(".coach-panel");
     const target = (id: string): Locator => page.locator(`[data-tutorial~="${id}"]`);
     await target("rail-team-arena").click();
-    await expect(page.locator(".team-lobby-stage")).toHaveText("Choose a team build");
+    await expect(page.locator(".team-lobby-proposals")).toBeVisible();
     const stepper = page.locator('.mode-rail-stepper[data-tutorial~="team-size"]');
     await expect(stepper).toHaveClass(/tutorial-pulse/);
     const smaller = stepper.getByRole("button", { name: "Smaller team" });
@@ -269,7 +269,7 @@ test.describe("the menu quest (#3540)", () => {
     await page
       .locator('.team-lobby-proposals .play-card-open[aria-label="Random preset team"]')
       .click();
-    await expect(page.locator(".team-lobby-stage")).toHaveText("Take a character");
+    await expect(page.locator(".team-lobby-seats")).toBeVisible();
     await expect(target("team-lobby")).toHaveClass(/tutorial-pulse/);
     await page.locator(".team-lobby-seat").first().click();
     await expect(panel).toHaveText(/You're in the queue\. Good luck\./);
