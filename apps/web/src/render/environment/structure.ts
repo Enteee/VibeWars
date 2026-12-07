@@ -361,7 +361,11 @@ export function stair(out: Placed[], flight: Stair, random: Random): void {
     }
     shaded(out, path, tone, lighter(tone, 0.35), darker(tone, 0.45), 1.1, inner);
   });
-  const [box] = [boxOfPoints(flight.treads.flat())];
+  if (flight.uphill === "e" || flight.uphill === "w") {
+    // Across the view, the treads' box is wider than the slope: no ink round it.
+    return;
+  }
+  const box = boxOfPoints(flight.treads.flat());
   put(
     out,
     stroke(
