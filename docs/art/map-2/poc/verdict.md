@@ -90,6 +90,9 @@ legacy art.
 - Whether side faces should take the per-layer tint or the light map is
   not settled; the shots show the tint.
 - Bake time and memory are not benched (#4932).
+- Side stairs are still ribbed ramps: no treads, no cheeks.
+- The inner deck top is not laid in larger, paler slabs, and its north
+  and west edges have no lit lip.
 
 No **worse** in gameplay readability. The gate is the operator's: is the
 improvement immediately obvious?
