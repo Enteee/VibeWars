@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 import jungleRuins from "@vibewars/game-maps/maps/jungle-ruins/map.json" with { type: "json" };
 import { validateMapData } from "@vibewars/game-maps/schema";
 import { describe, expect, it } from "vitest";
@@ -264,5 +266,59 @@ describe("transitions on Jungle Ruins", () => {
         }
       }
     }
+  });
+});
+
+/** Every arena map's JSON, by id. */
+const MAPS: Readonly<Record<string, unknown>> = import.meta.glob<unknown>(
+  "../../../../../../packages/game-maps/maps/*/map.json",
+  { eager: true, import: "default" },
+);
+
+/** Its scene, or null for a map env2 has no material for yet (#4934). */
+function sceneOf(raw: unknown): EnvironmentScene | null {
+  try {
+    return interpretMap(validateMapData(structuredClone(raw)));
+  } catch (error) {
+    if (error instanceof Error && error.message.startsWith("env2 has no material")) {
+      return null;
+    }
+    throw error;
+  }
+}
+
+/** `count` camps on one jungle floor, ten to a row, with a wall and a pool beside them. */
+const camps = (count: number): EnvironmentScene =>
+  scene(rect(0, 0, 1000, 1000), {
+    pavings: Array.from({ length: count }, (_, i) =>
+      paving(
+        `camp-${String(i)}`,
+        rect(40 + (i % 10) * 90, 40 + Math.floor(i / 10) * 90, 50, 50),
+        "camp-dirt",
+      ),
+    ),
+    walls: [wall("wall", rect(40, 900, 400, 20))],
+    water: [water("pool", rect(600, 880, 300, 80))],
+  });
+
+describe("transitions on every map (#4993)", () => {
+  it("lays the same bands as before they were indexed, byte for byte", () => {
+    const digests = Object.fromEntries(
+      Object.entries(MAPS).map(([path, raw]) => {
+        const id = path.replace(/^.*maps\/([^/]+)\/map\.json$/, "$1");
+        const scene = sceneOf(raw);
+        if (scene === null) {
+          return [id, "not on env2"];
+        }
+        const bands = transitions(scene);
+        const digest = createHash("sha256").update(JSON.stringify(bands)).digest("hex");
+        return [id, `${String(bands.length)} ${digest}`];
+      }),
+    );
+    const bands = transitions(camps(80));
+    digests["eighty camps"] =
+      `${String(bands.length)} ${createHash("sha256").update(JSON.stringify(bands)).digest("hex")}`;
+    expect(Object.keys(digests)).toContain("jungle-ruins");
+    expect(digests).toMatchSnapshot();
   });
 });
