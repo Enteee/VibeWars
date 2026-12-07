@@ -641,7 +641,14 @@ describe("ArenaScene figures over the map (#4323)", () => {
       occluders: occludersOf([wall], structure),
       bodyFigures: images,
       drawnActors: [behind, front],
-      figures: [behind, front].map((each) => ({ actor: each, frame, band: 0, rise: 0, alpha: 1 })),
+      figures: [behind, front].map((each) => ({
+        actor: each,
+        frame,
+        texture: "stack",
+        band: 0,
+        rise: 0,
+        alpha: 1,
+      })),
       bodyTint: () => undefined,
     }) as unknown as { updateBodyFigures(): void };
 
