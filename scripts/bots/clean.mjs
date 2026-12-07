@@ -250,7 +250,7 @@ export function removeInside(wt, rel) {
 /**
  * @param {string} cwd
  * @param {string[]} args
- * @returns {{ code: number, stdout: string }}
+ * @returns {{ code: number, stdout: string, stderr: string }}
  */
 function git(cwd, args) {
   const env = { ...process.env, ...GIT_ENV };
@@ -268,6 +268,7 @@ function git(cwd, args) {
   return {
     code: result.status ?? 1,
     stdout: typeof result.stdout === "string" ? result.stdout : "",
+    stderr: typeof result.stderr === "string" ? result.stderr : "",
   };
 }
 
@@ -376,7 +377,9 @@ export function runClean(options) {
       fs
         .lstatSync(path.join(repo, ".git", "worktrees", id), { throwIfNoEntry: false })
         ?.isDirectory() === true;
-    const dirty = isWorktree ? git(dir, ["status", "--porcelain"]).stdout.trim() !== "" : false;
+    const dirty = isWorktree
+      ? git(dir, ["status", "--porcelain", "--ignore-submodules=all"]).stdout.trim() !== ""
+      : false;
     const refs = isWorktree
       ? git(repo, [
           "for-each-ref",
@@ -452,14 +455,24 @@ export function runClean(options) {
         skipped.push({ path: item.path, why: "a reboot drain began" });
       } else if (rest.length === 0) {
         if (fresh !== null && fresh.employees[id] === undefined) {
-          git(repo, ["worktree", "remove", "--force", path.join(wtRoot, id)]);
-          done.push(item);
+          const result = git(repo, ["worktree", "remove", "--force", path.join(wtRoot, id)]);
+          if (result.code === 0) {
+            done.push(item);
+          } else {
+            const line = result.stderr.trim().split("\n")[0] ?? "";
+            skipped.push({ path: item.path, why: `git worktree remove failed: ${line}` });
+          }
         } else {
           skipped.push({ path: item.path, why: "employee was hired meanwhile" });
         }
       } else if (betweenTurns(root, [id]).length > 0) {
-        removeInside(path.join(wtRoot, id), rest.join("/"));
-        done.push(item);
+        try {
+          removeInside(path.join(wtRoot, id), rest.join("/"));
+          done.push(item);
+        } catch (error) {
+          const why = error instanceof Error ? error.message : String(error);
+          skipped.push({ path: item.path, why: `not removed: ${why}` });
+        }
       } else {
         skipped.push({ path: item.path, why: "employee is in a turn" });
       }

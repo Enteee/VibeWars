@@ -324,6 +324,70 @@ describe("on disk (#4884)", () => {
     runClean({ repo, now: NOW, apply: false, panes: new Set([]), remote: () => new Set(["x"]) });
     expect(fs.existsSync(marker)).toBe(false);
   });
+
+  it("reports a worktree that git could not remove as kept, and a swapped parent likewise, and carries on", () => {
+    const repo = tmp();
+    /** @param {string[]} args */
+    const git = (args) =>
+      execFileSync("git", ["-C", repo, "-c", "user.name=t", "-c", "user.email=t@t", ...args], {
+        stdio: "pipe",
+      });
+    git(["init", "-q", "-b", "main"]);
+    git(["commit", "-q", "--allow-empty", "-m", "init"]);
+    const bots = path.join(repo, ".bots");
+    fs.mkdirSync(path.join(bots, "wt"), { recursive: true });
+    fs.writeFileSync(
+      path.join(bots, "staff.json"),
+      JSON.stringify({
+        employees: {
+          developer: {
+            role: "developer",
+            hiredAt: 1,
+            by: "manager",
+            reason: "x",
+            state: "working",
+            readyAt: null,
+          },
+        },
+        recent: [],
+      }),
+    );
+    const marker = path.join(bots, "agents", "developer", "between-turns");
+    fs.mkdirSync(path.dirname(marker), { recursive: true });
+    fs.writeFileSync(marker, "");
+    const dev = path.join(bots, "wt", "developer");
+    git(["worktree", "add", "-q", "--detach", dev]);
+    const ghost = path.join(bots, "wt", "ghost");
+    git(["worktree", "add", "-q", "--detach", ghost]);
+    git(["worktree", "lock", ghost]);
+    fs.writeFileSync(path.join(repo, ".git", "info", "exclude"), ".bots/\n");
+    fs.mkdirSync(path.join(dev, "pkg", "dist"), { recursive: true });
+    fs.writeFileSync(path.join(dev, "pkg", "dist", "a.js"), "x");
+    fs.mkdirSync(path.join(dev, "dist"));
+    fs.writeFileSync(path.join(dev, "dist", "b.js"), "x");
+    const outside = path.join(repo, "outside");
+    fs.mkdirSync(path.join(outside, "dist"), { recursive: true });
+
+    const report = runClean({
+      repo,
+      now: NOW,
+      apply: true,
+      panes: new Set([]),
+      remote: () => new Set(["x"]),
+      beforeApply: () => {
+        fs.rmSync(path.join(dev, "pkg"), { recursive: true });
+        fs.symlinkSync(outside, path.join(dev, "pkg"));
+      },
+    });
+    expect(fs.existsSync(path.join(outside, "dist"))).toBe(true);
+    expect(fs.existsSync(ghost)).toBe(true);
+    expect(fs.existsSync(path.join(dev, "dist"))).toBe(false);
+    expect(report.removed.map((r) => r.path)).toEqual([".bots/wt/developer/dist"]);
+    const why = new Map(report.kept.map((k) => [k.path, k.why]));
+    expect(why.get(".bots/wt/ghost")).toMatch(/^git worktree remove failed: /);
+    expect(why.get(".bots/wt/developer/pkg/dist")).toMatch(/^not removed: /);
+    expect(fs.existsSync(path.join(bots, "disk-report.json"))).toBe(true);
+  });
 });
 
 describe("parseDiskReport", () => {
