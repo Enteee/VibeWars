@@ -3,24 +3,24 @@ import { h } from "./kit.js";
 
 /**
  * Help's Trailer page (#3835): the promo cut, drawn by code like the
- * licences. Both cuts live on the v0.12.0 release, uploaded there by
- * `.github/workflows/trailer.yml` (#3922); a re-cut replaces the files, so
- * these never change.
+ * licences. `.github/workflows/trailer.yml` (#3922) attaches a fresh cut to
+ * each release; this page is pinned to one release's asset (#4987), so the
+ * length and size it states stay true. Moving to a newer cut changes the
+ * URL, `TRAILER_SECONDS`, `TRAILER_MB` and the poster together.
  */
 export const TRAILER_URL =
-  "https://github.com/Enteee/VibeWars/releases/download/v0.12.0/vibewars-trailer-16x9.mp4";
+  "https://github.com/Enteee/VibeWars/releases/download/v0.18.0/vibewars-trailer-16x9.mp4";
 
 /**
- * The length of the file at `TRAILER_URL`, `ffprobe`'s duration rounded to whole
- * seconds. That is the v0.12.0 release asset (44 s), not what a build makes today
- * (54.5 s, #4742); move this with the URL.
+ * The length of the file at `TRAILER_URL`, `ffprobe`'s duration rounded to
+ * whole seconds: the v0.18.0 release asset, 54.5 s.
  */
-export const TRAILER_SECONDS = 44;
+export const TRAILER_SECONDS = 55;
 
-/** The 16:9 cut's size: 7,475,807 bytes, in MB to one decimal place. */
-export const TRAILER_MB = 7.5;
+/** The v0.18.0 16:9 cut's size: 15,426,291 bytes, in MB to one decimal place. */
+export const TRAILER_MB = 15.4;
 
-/** A still of a fight from the 16:9 cut, shown until Play. */
+/** A still of a fight from the v0.18.0 16:9 cut (at 29 s), shown until Play. */
 const POSTER_URL = `${import.meta.env.BASE_URL}promo/trailer-poster.webp`;
 
 /**

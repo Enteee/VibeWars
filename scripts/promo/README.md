@@ -93,11 +93,13 @@ the release, so the URL 404s until then:
 
 `https://github.com/Enteee/VibeWars/releases/download/<tag>/vibewars-trailer-16x9.mp4`
 
-The game's Help > Trailer page (#3835) plays the cuts on **v0.12.0**,
-uploaded there by `trailer.yml` (#3922). A re-cut re-runs the workflow for
-that tag, so the page's URLs never change. Its length, size and poster
-(`apps/web/public/promo/trailer-poster.webp`) are read from the 16:9 cut by
-hand: update `apps/web/src/ui/trailer-section.ts` when a re-cut changes them.
+The game's Help > Trailer page (#3835) is pinned to one release's 16:9 cut,
+**v0.18.0** (#4987), not `releases/latest`: a release whose trailer job
+failed would break it, and the length and size it states would drift. Its
+length, size and poster (`apps/web/public/promo/trailer-poster.webp`) are
+read from that file by hand. To move to a newer cut, change the URL,
+`TRAILER_SECONDS` and `TRAILER_MB` in `apps/web/src/ui/trailer-section.ts`,
+the URL in `e2e/help.spec.ts`, and the poster, together.
 
 ## Playwright's video encoder
 

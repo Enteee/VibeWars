@@ -44,4 +44,13 @@ describe("mountTrailer (#3835)", () => {
     expect(page.querySelector(".trailer-offline")?.textContent).toBe(t("help.trailerOffline"));
     expect(page.querySelector(".trailer-download")?.getAttribute("href")).toBe(TRAILER_URL);
   });
+
+  // Measured off the release asset (#4987): `ffprobe` 54.5 s, 15,426,291 bytes.
+  it("is pinned to the v0.18.0 cut, with that file's length and size", () => {
+    expect(TRAILER_URL).toBe(
+      "https://github.com/Enteee/VibeWars/releases/download/v0.18.0/vibewars-trailer-16x9.mp4",
+    );
+    expect(TRAILER_SECONDS).toBe(55);
+    expect(TRAILER_MB).toBe(15.4);
+  });
 });

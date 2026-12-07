@@ -211,7 +211,7 @@ test("Help's Trailer page, first after the docs, fetches nothing from GitHub unt
   await expect(video).toBeVisible();
   await expect(video).toHaveAttribute("preload", "none");
   const url =
-    "https://github.com/Enteee/VibeWars/releases/download/v0.12.0/vibewars-trailer-16x9.mp4";
+    "https://github.com/Enteee/VibeWars/releases/download/v0.18.0/vibewars-trailer-16x9.mp4";
   await expect(video).toHaveAttribute("src", url);
   await expect(help.getByRole("link", { name: "Download" })).toHaveAttribute("href", url);
   await expect(help.locator("a.trailer-vertical")).toHaveCount(0);
