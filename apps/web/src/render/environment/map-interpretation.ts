@@ -129,10 +129,9 @@ export interface Stair {
   readonly side: readonly Point[];
 }
 
-/** A hole in a floor: a pit open to the sky, or a tunnel's opening. */
+/** A hole in a floor: a pit, open to the sky or a tunnel's way in. */
 export interface Opening {
   readonly id: string;
-  readonly kind: "pit" | "tunnel";
   readonly outline: readonly Point[];
 }
 
@@ -340,13 +339,10 @@ export function interpretMap(map: MapData): EnvironmentScene {
           "the map",
         );
 
-  const openings: Opening[] = [
-    ...map.pits.map((pit): Opening => ({
-      id: pit.id,
-      kind: "pit",
-      outline: outlineOf(map, pit.footprint, `pit ${pit.id}`),
-    })),
-  ];
+  const openings = map.pits.map((pit): Opening => ({
+    id: pit.id,
+    outline: outlineOf(map, pit.footprint, `pit ${pit.id}`),
+  }));
   const tunnels = map.tunnels.map((tunnel) =>
     outlineOf(map, tunnel.footprint, `tunnel ${tunnel.id}`),
   );
