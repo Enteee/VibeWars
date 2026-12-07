@@ -183,5 +183,5 @@ A modular character or an editor (concept §12). Three views were drawn
 by hand; the 16-heading sheet needs the direction system of #4916, and
 until then the sheet hook can show the front view for the headings
 nearest south (towards the camera), the rear for north, and the side
-for east, mirrored for west. Materials beyond the gradient table are
-#4914; anchors and components #4913.
+for east, mirrored for west. Materials beyond the gradient table belong
+to #4914; anchors and components to #4913.
