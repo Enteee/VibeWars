@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { EXIT_TOO_NOISY, exitCode, settled, shardOf, verdict } from "./verdict.mjs";
+import { EXIT_TOO_NOISY, exitCode, flatBaseline, settled, shardOf, verdict } from "./verdict.mjs";
 
 /**
  * Maps in a row, each bracketed by the windows either side of it.
@@ -167,5 +167,28 @@ describe("shardOf", () => {
 
   it("throws on a shard with no map", () => {
     expect(() => shardOf(["a", "b"], "3/3")).toThrow(/no map/);
+  });
+});
+
+describe("flatBaseline", () => {
+  it("is the median of two samples that agree", () => {
+    expect(flatBaseline([100, 110], 0.2)).toEqual({ p50: 105 });
+  });
+
+  it("takes the median across a fast first read and agreeing re-measures", () => {
+    const base = flatBaseline([70, 130, 128, 126], 0.2);
+    expect(base).toEqual({ p50: 127 });
+    // sunken-bastion's 187.8 ms: 2.69 against the lone 69.8 ms read, about 1.48 here.
+    expect(187.8 / 69.8).toBeGreaterThan(2.6);
+    expect(187.8 / ("p50" in base ? base.p50 : Number.NaN)).toBeLessThan(1.5);
+  });
+
+  it("is noisy when the last two never agree", () => {
+    expect(flatBaseline([70, 130, 90, 140], 0.2)).toEqual({ noisy: true });
+  });
+
+  it("throws on fewer than two samples", () => {
+    expect(() => flatBaseline([100], 0.2)).toThrow();
+    expect(() => flatBaseline([], 0.2)).toThrow();
   });
 });

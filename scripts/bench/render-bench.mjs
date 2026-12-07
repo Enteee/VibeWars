@@ -33,7 +33,8 @@
  *   --follow           only the follow case (#3240), below.
  *   --crowd            only the crowd case (#4171), below.
  *
- * Then the follow case: on every map measured and `FLAT_BASELINE`, a Hosted
+ * Then the follow case: on every map measured and `FLAT_BASELINE` (walked before them
+ * and after, median of the p50s, #4879), a Hosted
  * 1v1 whose body walks `followLoop` while the camera follows it and the
  * pointer hovers the ground, uncapped, and the wheel zooms all the way out
  * and in again and again (#3545). Its rows join the table, outside
@@ -78,7 +79,7 @@ import { UNHOSTED_MAPS } from "../ci/perf-plan.mjs";
 import { serveClient } from "../lib/serve-client.mjs";
 
 import { BENCH_CEILINGS } from "./ceilings.mjs";
-import { exitCode, settled, shardOf, verdict } from "./verdict.mjs";
+import { exitCode, settled, shardOf, verdict, flatBaseline } from "./verdict.mjs";
 
 /* global document, requestAnimationFrame, window -- in page.evaluate, which runs in the page */
 
@@ -806,7 +807,8 @@ try {
     timed("still", stillStart);
     const followStart = Date.now();
     const followed = [];
-    for (const mapId of noisy ? [] : [...mapsToMeasure(), FLAT_BASELINE]) {
+    /** @param {string} mapId */
+    const followOne = async (mapId) => {
       const match = await browser.newPage({ viewport });
       try {
         await match.goto(`${url}${FULL_LIGHTING}&frametiming`);
@@ -816,7 +818,7 @@ try {
         /** @type {(times: number[]) => number[]} */
         const sorted = (times) => [...times].sort((a, b) => a - b);
         const mean = sum(run.snapshots) / run.snapshots.length;
-        followed.push({
+        return {
           mapId: `${mapId} (follow)`,
           frames: run.frames.length,
           p50: percentile(run.frames, 50),
@@ -833,9 +835,49 @@ try {
           hostP50: percentile(sorted(run.host), 50),
           hostP95: percentile(sorted(run.host), 95),
           passes: run.passes,
-        });
+        };
       } finally {
         await match.close();
+      }
+    };
+    // The flat is followed before the maps and after them, as the still phase
+    // brackets its maps in calibration windows, so one fast read cannot skew
+    // every ratio in the shard (#4879).
+    const flats = [];
+    if (!noisy) {
+      flats.push(await followOne(FLAT_BASELINE));
+      for (const mapId of mapsToMeasure()) {
+        followed.push(await followOne(mapId));
+      }
+      flats.push(await followOne(FLAT_BASELINE));
+      for (;;) {
+        const settledFlat = flatBaseline(
+          flats.map((row) => row.p50),
+          MAX_CALIBRATION_SPREAD,
+        );
+        if (!("noisy" in settledFlat) || flats.length >= 2 + MAX_REMEASURES) break;
+        const last = flats.at(-1)?.p50 ?? NaN;
+        const prior = flats.at(-2)?.p50 ?? NaN;
+        const spread = Math.abs(prior - last) / ((prior + last) / 2);
+        console.log(`re-measure ${FLAT_BASELINE} (spread ${(spread * 100).toFixed(0)} %)`);
+        flats.push(await followOne(FLAT_BASELINE));
+      }
+      console.log(`flat samples: ${flats.map((row) => row.p50.toFixed(1)).join(", ")} ms`);
+      const base = flatBaseline(
+        flats.map((row) => row.p50),
+        MAX_CALIBRATION_SPREAD,
+      );
+      if ("noisy" in base) {
+        console.error(
+          `${FLAT_BASELINE} does not hold still (${flats.map((row) => row.p50.toFixed(1)).join(", ")} ms): the runner is too noisy to judge the follow ratios`,
+        );
+        noisy = true;
+        followed.length = 0;
+      } else {
+        const nearest = flats.reduce((best, row) =>
+          Math.abs(row.p50 - base.p50) < Math.abs(best.p50 - base.p50) ? row : best,
+        );
+        followed.push({ ...nearest, p50: base.p50 });
       }
     }
     timed("follow", followStart);

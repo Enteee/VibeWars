@@ -238,6 +238,15 @@ is over `BENCH_MAX_RATIO` times the reference's. It measures two cases:
   (a renderer change that alters the flat baseline). A breach is a perf card,
   not a raise.
 
+  The baseline is bracketed (#4879): `bench-flat` is walked before the maps
+  and after them, and when those two p50s differ by more than 0.2 of their
+  mean (the calibration's rule) it is walked again, up to twice more. The
+  baseline is the median of the flat p50s taken, printed as one
+  `bench-flat (follow)` row beside a `flat samples: a, b ms` line. A flat
+  that still does not hold still after the re-measures leaves no map judged:
+  the run exits 75, as an unsettled calibration does. One fast read of the
+  flat can no longer inflate every ratio in its shard.
+
 The crowd case (`--crowd` runs only it, #4171) is not part of CI's
 run and no gate judges it. It draws the bench scene `creature-crowd`
 (`apps/web/src/dev/diagram-scenes.ts`, which the bench's build serves):

@@ -78,6 +78,37 @@ export function verdict({ maps, maxRatio, maxSpread, ceilings = [] }) {
   });
 }
 
+/**
+ * The flat baseline the follow gate divides by, from the p50s of the flat map's
+ * follows, in the order taken. The first and the last bracket the maps (as the
+ * calibration windows bracket the still ones, #3503): when they, the last two
+ * taken, differ by more than `spread` of their mean, the runner moved under
+ * them and the baseline is not to be trusted. When they agree it is the median
+ * of every sample taken, so one fast or slow read cannot skew every ratio in
+ * the shard (#4879).
+ *
+ * @param {readonly number[]} samples p50 ms of each flat follow, in run order
+ * @param {number} spread the largest `|a - b| / mean` the last two may have
+ * @returns {{ p50: number } | { noisy: true }}
+ */
+export function flatBaseline(samples, spread) {
+  const last = samples.at(-1);
+  const before = samples.at(-2);
+  if (last === undefined || before === undefined) {
+    throw new Error("flatBaseline needs at least two samples");
+  }
+  if (Math.abs(before - last) / ((before + last) / 2) > spread) {
+    return { noisy: true };
+  }
+  const sorted = [...samples].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  const p50 =
+    sorted.length % 2 === 1
+      ? (sorted[mid] ?? NaN)
+      : ((sorted[mid - 1] ?? NaN) + (sorted[mid] ?? NaN)) / 2;
+  return { p50 };
+}
+
 /** EX_TEMPFAIL: the runner was too noisy to judge, and a rerun is the remedy. */
 export const EXIT_TOO_NOISY = 75;
 
