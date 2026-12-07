@@ -1651,6 +1651,11 @@ export class ArenaScene extends Phaser.Scene {
     return this.clickables;
   }
 
+  /** Whether a figure or held item is still queued to bake: the map-shot tool waits for it (#4923). */
+  public baking(): boolean {
+    return this.stackAtlas?.baking === true || this.heldAtlas?.baking === true;
+  }
+
   /** Replace the snapshot to draw on the next frame. */
   public setSnapshot(snapshot: ArenaSnapshot): void {
     this.snapshot = snapshot;
