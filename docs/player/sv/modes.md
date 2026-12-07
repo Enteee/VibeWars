@@ -369,7 +369,8 @@ lådan. Bara dina lagbuilds av den
 storleken och utan problem listas; lådan säger hur många av andra
 storlekar den utelämnar. Vem som helst får rösta på ett av sin
 sidas förslag, sitt eget inräknat, eller på kortet **Slump**, alltid
-det sista, även när ingen har föreslagit något. Varje förslag är ett kort
+det sista, även när ingen har föreslagit något. Efter det visar ett
+**Har inte röstat**-kort vem på din sida som inte har röstat än. Varje förslag är ett kort
 som visar varje medlem med sina vapen, med sina förmågor, och initialerna
 för dem som röstat på det: klicka på ett kort för att rösta, eller på ett
 annat för att ändra din röst; en röst kan inte tas tillbaka. Inget föreslås åt dig: menyn bara
@@ -386,7 +387,7 @@ Ingen sida ser den andras förslag, röster eller val.
 
 **Ta plats.** Den valda buildens karaktärer är platser, var och en
 karaktären med sina vapen över sina förmågor: klicka på en ledig plats
-för att ta den, eller på en annan ledig för att flytta, först till kvarn, en var. Att ta plats väntar tills varje spelare har en plats, och
+för att ta den, eller på en annan ledig för att flytta, först till kvarn, en var. Ett **Har inte valt**-kort efter platserna visar vem som ännu inte har en plats. Att ta plats väntar tills varje spelare har en plats, och
 bottar spelar resten, under sin karaktärs namn. Sedan startar matchen,
 eller så ställer sig en köad grupp i kön.
 

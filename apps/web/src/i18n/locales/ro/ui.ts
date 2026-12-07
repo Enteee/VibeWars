@@ -1494,9 +1494,7 @@ export default {
   "teamLobby.captain": "Căpitan",
   "teamLobby.captainLabel": "căpitan",
   "teamLobby.captainMark": "C",
-  "teamLobby.claimTitle": "Ia un personaj",
   "teamLobby.closeBuildsDrawer": "Închide Buildurile tale de echipă",
-  "teamLobby.crumb": "Selecția echipei",
   "teamLobby.drawerShowing": "Se afișează builduri de {size} jucători",
   "teamLobby.drawerShowingHidden": {
     one: "Se afișează builduri de {size} jucători · încă {count} ascuns",
@@ -1514,9 +1512,10 @@ export default {
   "teamLobby.noTeamBuildOf":
     "Niciun build de echipă de {size} jucători — creează unul în Constructorul de echipe.",
   "teamLobby.noTeamBuilds": "Nu ai builduri de echipă. Creează unul în Constructorul de echipe.",
+  "teamLobby.notChosen": "Nu au ales",
+  "teamLobby.notVoted": "Nu au votat",
   "teamLobby.openSeat": "Liber: build {professions}",
   "teamLobby.presetVote": "Echipă presetată aleatorie",
-  "teamLobby.proposals": "Propuneri",
   "teamLobby.proposeBuild": "Propune {name}",
   "teamLobby.proposeForced": "Propune echipa pe care tocmai ai construit-o",
   "teamLobby.proposed": "propus",
@@ -1529,9 +1528,6 @@ export default {
   "teamLobby.soloTitle": "Alege-ți personajul",
   "teamLobby.spectating": "Echipele își aleg buildurile",
   "teamLobby.teamNote": "Echipă: {team}",
-  "teamLobby.voteTitle": "Alege un build de echipă",
-  "teamLobby.waitingFor": "Se așteaptă: {names}",
-  "teamLobby.waitingMore": "+{count} în plus",
   "teamLobby.withdrawProposal": "Retrage propunerea: {name}",
   "teamLobby.yourVote": "Votul tău ✓",
 

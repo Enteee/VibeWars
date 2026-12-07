@@ -378,7 +378,8 @@ skuffen. Kun dine Holdbuilds af den størrelse og uden
 problemer vises; skuffen siger, hvor mange af andre størrelser den
 udelader. Alle kan stemme på et af deres sides forslag, også deres eget,
 eller på kortet **Tilfældig**, altid det sidste, også når ingen
-har foreslået noget.
+har foreslået noget. Efter det viser et **Ikke stemt**-kort, hvem på
+din side der ikke har stemt endnu.
 Hvert forslag er et kort, der viser hvert medlem med sine våben, med sine
 evner, og initialerne på dem, der stemte på det: klik på et kort for at
 stemme, eller på et andet for at ændre din stemme; en stemme kan ikke
@@ -398,7 +399,8 @@ andens forslag, stemmer eller valg.
 **Tag en plads.** Det valgte builds figurer er pladser, hver af dem
 figuren med sine våben over sine evner: klik på en ledig plads for at
 tage den, eller på en anden ledig for at flytte, først til mølle, én
-hver. Pladsvalget venter, til alle spillere har en plads, og bots spiller
+hver. Et **Ikke valgt**-kort efter pladserne viser, hvem der endnu ikke
+har en plads. Pladsvalget venter, til alle spillere har en plads, og bots spiller
 resten under deres figurs navn. Så starter kampen, eller en gruppe i kø
 stiller sig i køen.
 

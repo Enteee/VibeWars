@@ -372,7 +372,8 @@ build que tu proposes le propose de nouveau tel qu'il est maintenant. Esc ferme 
 problème sont listés ; le panneau indique combien il en masque d'autres tailles.
 Chacun peut voter pour l'une des propositions de son camp, la sienne comprise,
 ou pour la carte **Aléatoire**, toujours la dernière, même quand
-personne n'a rien proposé.
+personne n'a rien proposé. Après elle, une carte **Pas voté** liste qui,
+dans ton camp, n'a pas encore voté.
 Chaque proposition est une carte montrant chaque membre tenant ses armes, avec
 ses compétences, et les initiales de ceux qui ont voté pour elle : clique sur une
 carte pour voter, ou sur une autre pour changer ton vote ; tu ne peux pas le retirer. Rien n'est proposé
@@ -392,7 +393,8 @@ camp ne voit les propositions, les votes ou le choix de l'autre.
 **Choix des places.** Les personnages du build choisi sont des places, chacune le
 personnage tenant ses armes au-dessus de ses compétences : clique sur une place
 libre pour la prendre, ou sur une autre place libre pour changer, premier arrivé premier
-servi, une chacun. Le choix attend que chaque joueur ait une place, et les
+servi, une chacun. Une carte **Pas choisi** après les places liste qui n'a
+pas encore de place. Le choix attend que chaque joueur ait une place, et les
 bots jouent le reste, sous le nom de leur personnage. Ensuite le match commence,
 ou un groupe en file entre dans la file.
 

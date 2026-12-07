@@ -1482,9 +1482,7 @@ export default {
   "teamLobby.captain": "Kapetan",
   "teamLobby.captainLabel": "kapetan",
   "teamLobby.captainMark": "K",
-  "teamLobby.claimTitle": "Uzmi lika",
   "teamLobby.closeBuildsDrawer": "Zatvori timske sastave",
-  "teamLobby.crumb": "Odabir tima",
   "teamLobby.drawerShowing": "Prikazani sastavi za {size} igrača",
   "teamLobby.drawerShowingHidden": {
     one: "Prikazani sastavi za {size} igrača · {count} drugi skriven",
@@ -1502,9 +1500,10 @@ export default {
   "teamLobby.noTeamBuildOf":
     "Nema timskih sastava za {size} igrača — napravi jedan u Uređivaču timova.",
   "teamLobby.noTeamBuilds": "Nemaš timskih sastava. Napravi jedan u Uređivaču timova.",
+  "teamLobby.notChosen": "Nisu odabrali",
+  "teamLobby.notVoted": "Nisu glasali",
   "teamLobby.openSeat": "Slobodno: sastav {professions}",
   "teamLobby.presetVote": "Nasumični unaprijed složeni tim",
-  "teamLobby.proposals": "Prijedlozi",
   "teamLobby.proposeBuild": "Predloži {name}",
   "teamLobby.proposeForced": "Predloži tim koji si upravo složio",
   "teamLobby.proposed": "predloženo",
@@ -1517,9 +1516,6 @@ export default {
   "teamLobby.soloTitle": "Odaberi lika",
   "teamLobby.spectating": "Timovi biraju sastave",
   "teamLobby.teamNote": "Tim: {team}",
-  "teamLobby.voteTitle": "Odaberi timski sastav",
-  "teamLobby.waitingFor": "Čeka se: {names}",
-  "teamLobby.waitingMore": "+{count} još",
   "teamLobby.withdrawProposal": "Povuci prijedlog: {name}",
   "teamLobby.yourVote": "Tvoj glas ✓",
 

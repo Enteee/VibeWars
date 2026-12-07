@@ -73,10 +73,9 @@ export async function openRail(page: Page, label: RailLabel): Promise<void> {
 
 /** Out of a team mode's vote by its rail (#4894): on Character Builder. */
 export async function leaveVote(page: Page): Promise<void> {
-  const stage = page.locator(".team-lobby-stage");
-  await expect(stage).toHaveText("Choose a team build");
+  await expect(page.locator(".team-lobby-proposals")).toBeVisible();
   await openRail(page, "Character Builder");
-  await expect(stage).toHaveCount(0);
+  await expect(page.locator(".screen-team-lobby")).toHaveCount(0);
 }
 
 /** The card of the character `name`, newest first should two share it. */

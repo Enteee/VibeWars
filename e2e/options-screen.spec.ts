@@ -360,7 +360,7 @@ test("closing Options leaves the menu as it was, and a press outside lands where
   await team.click({ delay: 150 });
   await expect(options).toHaveCount(0);
   // Team Arena opens its party's vote at once (#4812).
-  await expect(page.locator(".team-lobby-stage")).toHaveText("Choose a team build");
+  await expect(page.locator(".team-lobby-proposals")).toBeVisible();
 });
 
 test("a key still being rebound keeps Options open through a press outside; Esc cancels only it (#2386)", async ({

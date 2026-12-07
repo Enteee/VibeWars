@@ -296,7 +296,7 @@ Speichern oder Zurück bringt dich in die Lobby zurück, und speicherst du deine
 vorgeschlagen. Esc schließt das Fenster.
 Nur deine Team-Builds dieser Größe und ohne Probleme werden gezeigt; das Fenster sagt, wie viele anderer Größen es
 weglässt. Jeder darf für einen der Vorschläge seiner Seite stimmen, auch den eigenen, oder für
-die Karte **Zufall**, immer die letzte, auch wenn niemand etwas vorgeschlagen hat. Jeder Vorschlag ist eine Karte,
+die Karte **Zufall**, immer die letzte, auch wenn niemand etwas vorgeschlagen hat. Danach zeigt eine Karte **Nicht abgestimmt**, wer auf deiner Seite noch nicht abgestimmt hat. Jeder Vorschlag ist eine Karte,
 die jedes Mitglied mit seinen Waffen zeigt, mit seinen Skills und den Initialen derer, die dafür gestimmt haben: Klick
 auf eine Karte, um zu stimmen, oder auf eine andere, um deine Stimme zu ändern; zurücknehmen kannst du sie nicht. Nichts wird für dich vorgeschlagen: Das
 Menü erstellt und bearbeitet nur Team-Builds. Ein neuer Vorschlag ersetzt deinen alten, und seine Stimmen gehen auf null
@@ -310,7 +310,7 @@ Stimmen oder die Wahl der anderen.
 
 **Nehmen.** Die Charaktere des gewählten Builds sind Plätze, jeder der Charakter mit seinen Waffen über seinen Skills: Klick
 auf einen freien Platz, um ihn zu nehmen, oder auf einen anderen freien, um zu wechseln, wer zuerst kommt, mahlt zuerst, einer pro
-Spieler. Das Nehmen wartet, bis jeder Spieler einen Platz hat, und Bots spielen den Rest unter dem Namen ihres Charakters.
+Spieler. Eine Karte **Nicht gewählt** nach den Plätzen zeigt, wer noch keinen Platz hat. Das Nehmen wartet, bis jeder Spieler einen Platz hat, und Bots spielen den Rest unter dem Namen ihres Charakters.
 Dann startet das Match, oder eine wartende Gruppe kommt in die Warteschlange.
 
 Wer während der Team-Lobby geht, überlässt seinen Charakter einem Bot, sodass die Seite ihre Größe behält, und die

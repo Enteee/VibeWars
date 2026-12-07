@@ -1529,9 +1529,7 @@ export default {
   "teamLobby.captain": "Kapitán",
   "teamLobby.captainLabel": "kapitán",
   "teamLobby.captainMark": "K",
-  "teamLobby.claimTitle": "Vezmi si postavu",
   "teamLobby.closeBuildsDrawer": "Zavrieť tímové buildy",
-  "teamLobby.crumb": "Výber tímu",
   "teamLobby.drawerShowing": "Zobrazené buildy pre {size} hráčov",
   "teamLobby.drawerShowingHidden": {
     one: "Zobrazené buildy pre {size} hráčov · {count} ďalší skrytý",
@@ -1550,9 +1548,10 @@ export default {
   "teamLobby.noTeamBuildOf":
     "Žiadne tímové buildy pre {size} hráčov — vytvor si jeden v Tvorbe tímov.",
   "teamLobby.noTeamBuilds": "Nemáš žiadne tímové buildy. Vytvor si jeden v Tvorbe tímov.",
+  "teamLobby.notChosen": "Nevybrali",
+  "teamLobby.notVoted": "Nehlasovali",
   "teamLobby.openSeat": "Voľné: build {professions}",
   "teamLobby.presetVote": "Náhodný prednastavený tím",
-  "teamLobby.proposals": "Návrhy",
   "teamLobby.proposeBuild": "Navrhnúť {name}",
   "teamLobby.proposeForced": "Navrhnúť tím, ktorý si práve postavil",
   "teamLobby.proposed": "navrhnuté",
@@ -1565,9 +1564,6 @@ export default {
   "teamLobby.soloTitle": "Vyber si postavu",
   "teamLobby.spectating": "Tímy si vyberajú buildy",
   "teamLobby.teamNote": "Tím: {team}",
-  "teamLobby.voteTitle": "Vyber tímový build",
-  "teamLobby.waitingFor": "Čaká sa na: {names}",
-  "teamLobby.waitingMore": "+{count} ďalší",
   "teamLobby.withdrawProposal": "Stiahnuť návrh: {name}",
   "teamLobby.yourVote": "Tvoj hlas ✓",
 

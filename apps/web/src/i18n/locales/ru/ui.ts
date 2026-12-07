@@ -1529,9 +1529,7 @@ export default {
   "teamLobby.captain": "Капитан",
   "teamLobby.captainLabel": "капитан",
   "teamLobby.captainMark": "К",
-  "teamLobby.claimTitle": "Возьми персонажа",
   "teamLobby.closeBuildsDrawer": "Закрыть твои командные билды",
-  "teamLobby.crumb": "Выбор команды",
   "teamLobby.drawerShowing": "Билды на {size} игроков",
   "teamLobby.drawerShowingHidden": {
     one: "Билды на {size} игроков · ещё {count} скрыт",
@@ -1550,9 +1548,10 @@ export default {
   "teamLobby.noTeamBuildOf":
     "Нет командных билдов на {size} игроков — создай в Конструкторе команд.",
   "teamLobby.noTeamBuilds": "У тебя нет командных билдов. Создай в Конструкторе команд.",
+  "teamLobby.notChosen": "Не выбрали",
+  "teamLobby.notVoted": "Не проголосовали",
   "teamLobby.openSeat": "Свободно: билд {professions}",
   "teamLobby.presetVote": "Случайная готовая команда",
-  "teamLobby.proposals": "Предложения",
   "teamLobby.proposeBuild": "Предложить {name}",
   "teamLobby.proposeForced": "Предложить только что собранную команду",
   "teamLobby.proposed": "предложен",
@@ -1565,9 +1564,6 @@ export default {
   "teamLobby.soloTitle": "Выбери персонажа",
   "teamLobby.spectating": "Команды выбирают билды",
   "teamLobby.teamNote": "Команда: {team}",
-  "teamLobby.voteTitle": "Выбери командный билд",
-  "teamLobby.waitingFor": "Ждём: {names}",
-  "teamLobby.waitingMore": "ещё +{count}",
   "teamLobby.withdrawProposal": "Отозвать предложение: {name}",
   "teamLobby.yourVote": "Твой голос ✓",
 

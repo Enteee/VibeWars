@@ -358,7 +358,8 @@ again as it is now. Esc closes the drawer. Only your Team Builds of that size an
 no problems are listed; the drawer says how many of other sizes it
 leaves out. Anyone may vote for one of their
 side's proposals, their own included, or for the **Random** card,
-always the last, even when nobody proposed. Each proposal is a card
+always the last, even when nobody proposed. After it, a **Not Voted**
+card lists who on your side has not voted yet. Each proposal is a card
 showing each member holding its weapons, with its skills, and the
 initials of who voted for it: click a card to vote, or another to
 change your vote; a vote cannot be taken back. Nothing is proposed for you: the menu only
@@ -375,7 +376,7 @@ Neither side sees the other's proposals, votes or choice.
 
 **Claim.** The chosen build's characters are seats, each the character
 holding its weapons over its skills: click a free seat
-to take it, or another free one to move, first come, first served, one each. The claim waits until every player has a seat, and
+to take it, or another free one to move, first come, first served, one each. A **Not Chosen** card after the seats lists who has no seat yet. The claim waits until every player has a seat, and
 bots play the rest, under their character's name. Then the match starts, or a queued party
 joins the queue.
 

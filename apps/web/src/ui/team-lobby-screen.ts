@@ -8,7 +8,7 @@ import type {
 import type { LobbyPlayerSnapshot, LobbySnapshot } from "@vibewars/game-session";
 
 import { ownBody } from "../cosmetics/view.js";
-import { formatList, locale, t } from "../i18n/index.js";
+import { locale, t } from "../i18n/index.js";
 import { validateBuild } from "../storage/build-validation.js";
 import type { StoredCharacter, StoredTeam, TeamCharacter } from "../storage/schema.js";
 import {
@@ -296,6 +296,46 @@ function lockedHint(node: HTMLElement, locked: boolean): void {
   }
 }
 
+/** The token of the player at `sessionId`: their signet and initial, yours marked. */
+function token(sessionId: string, snapshot: LobbySnapshot): HTMLElement {
+  const person = personOf(snapshot.players, sessionId);
+  const node = h("span", "team-lobby-token", initial(person.name));
+  if (person.signet !== undefined) {
+    node.prepend(signetElement(person.signet, SIGNET_ROW_PX));
+  }
+  node.title = person.name;
+  node.classList.toggle("is-self", sessionId === snapshot.selfSessionId);
+  return node;
+}
+
+/**
+ * Who the stage still waits for (#4939), as a card after the vote's or
+ * the seats': "Not Voted" or "Not Chosen" in the Random tag's look, then
+ * a row each, token and name. Nothing to press.
+ */
+export function waitingCard(
+  stage: "vote" | "claim",
+  waiting: readonly LobbyPlayerSnapshot[],
+  snapshot: LobbySnapshot,
+): HTMLElement {
+  const title = t(stage === "vote" ? "teamLobby.notVoted" : "teamLobby.notChosen");
+  const rows = h("span", "team-lobby-waiting");
+  for (const player of waiting) {
+    const name = h("span", "team-lobby-waiting-name", player.name);
+    name.title = player.name;
+    // A player typed it: it reads, and is cut at its end, in its own direction (#2655).
+    name.dir = "auto";
+    const row = h("span", "team-lobby-waiting-row");
+    row.append(token(player.sessionId, snapshot), name);
+    rows.appendChild(row);
+  }
+  const card = playCard({ name: h("span", "roster-random-tag", title), content: [rows] });
+  card.classList.add("team-lobby-waiting-card");
+  card.setAttribute("role", "group");
+  card.setAttribute("aria-label", title);
+  return card;
+}
+
 /** A card of the vote: what is voted for, its voters' tokens and count, pressed to vote. */
 function voteCard(
   shown: Pick<TeamFigureCardOptions, "title" | "members" | "label" | "disabled">,
@@ -307,14 +347,7 @@ function voteCard(
   const votes = h("span", "team-lobby-votes");
   const tokens = h("span", "team-lobby-tokens");
   for (const voterId of voterIds) {
-    const voter = personOf(snapshot.players, voterId);
-    const token = h("span", "team-lobby-token", initial(voter.name));
-    if (voter.signet !== undefined) {
-      token.prepend(signetElement(voter.signet, SIGNET_ROW_PX));
-    }
-    token.title = voter.name;
-    token.classList.toggle("is-self", voterId === snapshot.selfSessionId);
-    tokens.appendChild(token);
+    tokens.appendChild(token(voterId, snapshot));
   }
   votes.append(tokens, h("span", "team-lobby-count", String(voterIds.length)));
   const card = teamFigureCard({
@@ -530,11 +563,9 @@ export function mountTeamLobbyScreen(
   }
   const notice = h("div", "screen-problem");
   notice.hidden = true;
+  // Only a 1v1 titles its stage (#4939): a team's cards say what it waits for.
   const stage = h("span", "team-lobby-stage");
-  const waiting = h("span", "team-lobby-waiting");
-  waiting.hidden = true;
-  const status = h("div", "team-lobby-status");
-  status.append(stage, waiting);
+  stage.hidden = true;
 
   const drawer = buildsDrawer(callbacks.onPropose, callbacks.onEdit);
   const proposals = h("div", "play-cards team-lobby-proposals");
@@ -542,12 +573,7 @@ export function mountTeamLobbyScreen(
   const seats = h("div", "team-lobby-seats");
   const regions: Readonly<Record<Region, readonly HTMLElement[]>> = {
     spectating: [h("div", "screen-info team-lobby-spectating", t("teamLobby.spectating"))],
-    vote: [
-      drawer.tab,
-      drawer.element,
-      h("h3", "menu-column-title", t("teamLobby.proposals")),
-      proposals,
-    ],
+    vote: [drawer.tab, drawer.element, proposals],
     solo: [soloCards],
     claim: [seats],
     none: [],
@@ -593,7 +619,7 @@ export function mountTeamLobbyScreen(
     if (barJoin !== join) {
       barJoin = join;
       screenBar({
-        crumbs: [wordmark("topbar-wordmark"), t("teamLobby.crumb")],
+        crumbs: [wordmark("topbar-wordmark")],
         // A team mode's Team Selection has no Back: its rail is the way
         // out, and holds its team size (#4894). A Hosted Game's has one.
         ...(lobby.forQueue
@@ -601,14 +627,18 @@ export function mountTeamLobbyScreen(
           : { back: { label: t("teamLobby.leave"), onBack: callbacks.onLeave } }),
         // Esc puts the builds drawer away before it leaves (#2116).
         putAway: drawer.putAway,
-        status: [status],
+        status: [stage],
         actions: [],
         join,
       });
     }
-    stage.textContent = stageTitle(lobby.stage, side?.size);
+    stage.textContent =
+      side?.size === 1
+        ? t(lobby.stage === "vote" ? "teamLobby.soloTitle" : "teamLobby.soloStarting")
+        : "";
+    stage.hidden = stage.textContent === "";
     // Your side's humans the lobby still waits for (#4529); a 1v1 waits for you alone.
-    const names =
+    const waiting =
       side === null || side.size === 1
         ? []
         : waitingFor(
@@ -616,8 +646,6 @@ export function mountTeamLobbyScreen(
             side,
             snapshot.players.filter((p) => p.team === team),
           );
-    waiting.textContent = waitingLine(names);
-    waiting.hidden = names.length === 0;
     notice.textContent = problem ?? "";
     notice.hidden = problem === undefined;
     // The bar's content changed just now.
@@ -633,13 +661,13 @@ export function mountTeamLobbyScreen(
       show("vote");
       const forced = forcedOffered(teams, side.size, forcedTeamId);
       drawer.update(teams, side.size, proposedTeamId, forced);
-      syncProposals(proposals, side, snapshot, callbacks.onVote, forced !== undefined);
+      syncProposals(proposals, side, snapshot, callbacks.onVote, forced !== undefined, waiting);
     } else if (side.chosen === null || side.size === 1) {
       // A 1v1 takes its one seat itself (#2387), so has none to show.
       show("none");
     } else {
       show("claim");
-      syncSeats(seats, side, side.chosen, snapshot, callbacks.onClaim);
+      syncSeats(seats, side, side.chosen, snapshot, callbacks.onClaim, waiting);
     }
   };
 
@@ -654,48 +682,67 @@ export function mountTeamLobbyScreen(
   };
 }
 
-/** The vote's cards, one per proposal, by proposer, then the random preset team's (#4447). */
+/**
+ * The vote's cards, one per proposal, by proposer, then the random
+ * preset team's (#4447), then Not Voted while anyone has not (#4939).
+ */
 function syncProposals(
   cards: HTMLElement,
   side: WireTeamSide,
   snapshot: LobbySnapshot,
   onVote: (proposerId: string | null) => void,
   presetLocked: boolean,
+  waiting: readonly LobbyPlayerSnapshot[],
 ): void {
-  syncDrawn<WireTeamProposal | null>(
+  syncDrawn<WireTeamProposal | null | "waiting">(
     cards,
-    [...side.proposals, null],
-    // A session id is never empty.
-    (proposal) => proposal?.proposerId ?? "",
+    [...side.proposals, null, ...(waiting.length > 0 ? (["waiting"] as const) : [])],
+    // A session id is never empty, nor has a space.
+    (proposal) => (proposal === "waiting" ? " waiting" : (proposal?.proposerId ?? "")),
     (proposal) =>
-      proposal === null
-        ? JSON.stringify([
-            presetLocked,
-            side.presetVoterIds,
-            snapshot.selfSessionId,
-            side.presetVoterIds.map((id) => personOf(snapshot.players, id)),
-          ])
-        : JSON.stringify([
-            proposal,
-            proposal.proposerId === side.captainId,
-            snapshot.selfSessionId,
-            [proposal.proposerId, ...proposal.voterIds].map((id) => personOf(snapshot.players, id)),
-            snapshot.proposalBuilds.get(proposal.proposerId),
-          ]),
+      proposal === "waiting"
+        ? waitingLook(waiting, snapshot)
+        : proposal === null
+          ? JSON.stringify([
+              presetLocked,
+              side.presetVoterIds,
+              snapshot.selfSessionId,
+              side.presetVoterIds.map((id) => personOf(snapshot.players, id)),
+            ])
+          : JSON.stringify([
+              proposal,
+              proposal.proposerId === side.captainId,
+              snapshot.selfSessionId,
+              [proposal.proposerId, ...proposal.voterIds].map((id) =>
+                personOf(snapshot.players, id),
+              ),
+              snapshot.proposalBuilds.get(proposal.proposerId),
+            ]),
     (proposal) =>
-      proposal === null
-        ? presetCard(side, snapshot, onVote, presetLocked)
-        : proposalCard(proposal, side, snapshot, onVote),
+      proposal === "waiting"
+        ? waitingCard("vote", waiting, snapshot)
+        : proposal === null
+          ? presetCard(side, snapshot, onVote, presetLocked)
+          : proposalCard(proposal, side, snapshot, onVote),
   );
 }
 
-/** The claim's seats, one per member of the chosen build. */
+/** Whatever a waiting card draws from. */
+function waitingLook(waiting: readonly LobbyPlayerSnapshot[], snapshot: LobbySnapshot): string {
+  return JSON.stringify([
+    snapshot.selfSessionId,
+    waiting.map((player) => [player.sessionId, personOf(snapshot.players, player.sessionId)]),
+  ]);
+}
+
+/** The claim's seats, one per member of the chosen build, then Not Chosen while anyone is (#4939). */
 function syncSeats(
   seats: HTMLElement,
   side: WireTeamSide,
   choice: WireTeamChoice,
   snapshot: LobbySnapshot,
   onClaim: (slot: number) => void,
+  waiting: readonly LobbyPlayerSnapshot[],
 ): void {
   // Whatever a seat draws from, but the slot: who sits where, and the build.
   const drawnFrom = JSON.stringify([
@@ -707,12 +754,18 @@ function syncSeats(
     snapshot.players.map((player) => personOf(snapshot.players, player.sessionId)),
     choiceBuilds(choice, snapshot),
   ]);
-  syncDrawn(
+  syncDrawn<number | "waiting">(
     seats,
-    choice.members.map((_, slot) => slot),
+    [
+      ...choice.members.map((_, slot) => slot),
+      ...(waiting.length > 0 ? (["waiting"] as const) : []),
+    ],
     String,
-    () => drawnFrom,
-    (slot) => seat(slot, choice, side, snapshot, onClaim),
+    (slot) => (slot === "waiting" ? waitingLook(waiting, snapshot) : drawnFrom),
+    (slot) =>
+      slot === "waiting"
+        ? waitingCard("claim", waiting, snapshot)
+        : seat(slot, choice, side, snapshot, onClaim),
   );
 }
 
@@ -946,7 +999,7 @@ function buildsDrawer(
 }
 
 /**
- * The names of `members`, one side's players in join order, the lobby
+ * Those of `members`, one side's players in join order, the lobby
  * still waits for at `stage` (#4529): in the vote, each human who voted
  * for nothing; in the claim, each without a seat while one is free, the
  * host's own rule. Bots and the away never hold it up (#4447).
@@ -955,39 +1008,14 @@ export function waitingFor(
   stage: "vote" | "claim",
   side: WireTeamSide,
   members: readonly LobbyPlayerSnapshot[],
-): readonly string[] {
+): readonly LobbyPlayerSnapshot[] {
   const done =
     stage === "vote"
       ? new Set([...side.proposals.flatMap((p) => p.voterIds), ...side.presetVoterIds])
       : side.claims.includes(null)
         ? new Set(side.claims)
         : undefined;
-  return members
-    .filter((m) => !m.bot && !m.away && done !== undefined && !done.has(m.sessionId))
-    .map((m) => m.name);
-}
-
-/** `names` as the waiting line (#4529): past 4, the first 3 and how many more; "" for none. */
-export function waitingLine(names: readonly string[]): string {
-  if (names.length === 0) {
-    return "";
-  }
-  const shown =
-    names.length > 4
-      ? [...names.slice(0, 3), t("teamLobby.waitingMore", { count: names.length - 3 })]
-      : names;
-  return t("teamLobby.waitingFor", { names: formatList(shown, "and") });
-}
-
-/**
- * The title of `stage` (#2387): a 1v1 chooses a character, every one of
- * the player's, one click plays one, then starts.
- */
-function stageTitle(stage: "vote" | "claim", size: number | undefined): string {
-  if (size === 1) {
-    return t(stage === "vote" ? "teamLobby.soloTitle" : "teamLobby.soloStarting");
-  }
-  return t(stage === "vote" ? "teamLobby.voteTitle" : "teamLobby.claimTitle");
+  return members.filter((m) => !m.bot && !m.away && done !== undefined && !done.has(m.sessionId));
 }
 
 /**

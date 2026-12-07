@@ -244,17 +244,17 @@ test("a party's Team Lobby and its Team Arena queue fit the phone (#3776)", asyn
   // The tabs share the leader's Team Arena, so the member's opens on its
   // own vote (#4812), whose bar joins the invite.
   await member.goto("./");
-  await expect(member.locator(".team-lobby-stage")).toHaveText("Choose a team build");
+  await expect(member.locator(".team-lobby-proposals")).toBeVisible();
   await namePlayer(member, "Member");
   await joinFriend(member, invite);
   // The vote opens on arrival (#4812); the ranking rules are Help's
   // Ranking page (#3787), not a note here.
   for (const page of [leader, member]) {
-    await expect(page.locator(".team-lobby-stage")).toHaveText("Choose a team build");
+    await expect(page.locator(".team-lobby-proposals")).toBeVisible();
     await expect(page.locator(".screen-team-lobby")).not.toContainText(/ranked/i);
   }
   for (const page of [leader, member]) {
-    await expect(page.locator(".team-lobby-stage")).toHaveText("Choose a team build");
+    await expect(page.locator(".team-lobby-proposals")).toBeVisible();
     await page.bringToFront();
     await expectFitsPhone(page, "Team Lobby, vote");
   }
@@ -272,7 +272,7 @@ test("a party's Team Lobby and its Team Arena queue fit the phone (#3776)", asyn
   await expect(leader.locator(preset)).toHaveAttribute("aria-pressed", "true");
   await press(member, member.locator(preset));
   for (const page of [leader, member]) {
-    await expect(page.locator(".team-lobby-stage")).toHaveText("Take a character");
+    await expect(page.locator(".team-lobby-seats")).toBeVisible();
     await page.bringToFront();
     await expectFitsPhone(page, "Team Lobby, seats");
   }
@@ -374,7 +374,7 @@ for (const viewport of [PIXEL_8A_PORTRAIT.viewport, { width: 360, height: 800 }]
       await showRail(page);
       await page.locator('.mode-rail [data-entry="team-arena"]').click();
       // A team mode opens on its vote (#4812), the rail and all.
-      await expect(page.locator(".team-lobby-stage")).toBeVisible();
+      await expect(page.locator(".team-lobby-proposals")).toBeVisible();
       await expectTwoRowTopbar(page, `Team Arena, ${size}`, false);
       await context.close();
     });

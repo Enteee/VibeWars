@@ -351,7 +351,8 @@ sastava ponovno ga predlaže onakvog kakav je sada. Esc zatvara ladicu. Navedeni
 bez problema; ladica kaže koliko ih je drugih veličina
 izostavila. Svatko može glasati za jedan od prijedloga
 svoje strane, uključujući vlastiti, ili za karticu **Nasumično**,
-uvijek zadnju, čak i kad nitko ništa nije predložio. Svaki je prijedlog kartica
+uvijek zadnju, čak i kad nitko ništa nije predložio. Iza nje kartica **Nisu glasali**
+navodi tko na tvojoj strani još nije glasao. Svaki je prijedlog kartica
 koja prikazuje svakog člana s njegovim oružjem, s njegovim vještinama, i
 inicijale onih koji su glasali za njega: klikni karticu da glasaš ili drugu da
 promijeniš glas; glas se ne može povući. Ništa se ne predlaže umjesto tebe: izbornik samo
@@ -368,7 +369,7 @@ Nijedna strana ne vidi tuđe prijedloge, glasove ili izbor.
 
 **Uzimanje.** Likovi odabranog sastava su mjesta, svaki lik
 drži svoje oružje iznad svojih vještina: klikni slobodno mjesto
-da ga uzmeš ili drugo slobodno da se premjestiš, tko prvi njegov, svakome jedno. Uzimanje čeka dok svaki igrač ne dobije mjesto, a
+da ga uzmeš ili drugo slobodno da se premjestiš, tko prvi njegov, svakome jedno. Kartica **Nisu odabrali** iza mjesta navodi tko još nema mjesto. Uzimanje čeka dok svaki igrač ne dobije mjesto, a
 botovi igraju ostala, pod imenom svog lika. Zatim meč počinje ili grupa u redu
 ulazi u red.
 

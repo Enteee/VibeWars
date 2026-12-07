@@ -1538,9 +1538,7 @@ export default {
   "teamLobby.captain": "Kapitan",
   "teamLobby.captainLabel": "kapitan",
   "teamLobby.captainMark": "K",
-  "teamLobby.claimTitle": "Wybierz postać",
   "teamLobby.closeBuildsDrawer": "Zamknij Twoje buildy drużyn",
-  "teamLobby.crumb": "Wybór drużyny",
   "teamLobby.drawerShowing": "Buildy dla {size} graczy",
   "teamLobby.drawerShowingHidden": {
     one: "Buildy dla {size} graczy · {count} inny ukryty",
@@ -1559,9 +1557,10 @@ export default {
   "teamLobby.noTeamBuildOf":
     "Brak buildów drużyn dla {size} graczy — stwórz je w Kreatorze drużyn.",
   "teamLobby.noTeamBuilds": "Nie masz buildów drużyn. Stwórz je w Kreatorze drużyn.",
+  "teamLobby.notChosen": "Nie wybrali",
+  "teamLobby.notVoted": "Nie głosowali",
   "teamLobby.openSeat": "Wolne: build {professions}",
   "teamLobby.presetVote": "Losowa gotowa drużyna",
-  "teamLobby.proposals": "Propozycje",
   "teamLobby.proposeBuild": "Zaproponuj {name}",
   "teamLobby.proposeForced": "Zaproponuj drużynę, którą właśnie zbudowałeś",
   "teamLobby.proposed": "zaproponowano",
@@ -1574,9 +1573,6 @@ export default {
   "teamLobby.soloTitle": "Wybierz postać",
   "teamLobby.spectating": "Drużyny wybierają buildy",
   "teamLobby.teamNote": "Drużyna: {team}",
-  "teamLobby.voteTitle": "Wybierz build drużyny",
-  "teamLobby.waitingFor": "Czekamy na: {names}",
-  "teamLobby.waitingMore": "+{count} więcej",
   "teamLobby.withdrawProposal": "Wycofaj propozycję: {name}",
   "teamLobby.yourVote": "Twój głos ✓",
 

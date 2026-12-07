@@ -347,7 +347,8 @@ din nou pe cel propus de tine ca să-l retragi. **Editează**, lângă fiecare, 
 listate doar Buildurile tale de echipă de acea mărime și fără probleme; sertarul spune
 câte de alte mărimi lasă deoparte. Oricine poate vota una dintre propunerile părții lui,
 inclusiv pe a sa, sau cartea **Aleator**, mereu ultima, chiar și când
-nu a propus nimeni nimic. Fiecare propunere este o carte care arată fiecare membru cu armele în
+nu a propus nimeni nimic. După ea, o carte **Nu au votat** arată cine din
+partea ta nu a votat încă. Fiecare propunere este o carte care arată fiecare membru cu armele în
 mâini, cu abilitățile lui, și inițialele celor care au votat-o: dă clic pe o carte ca să
 votezi sau pe alta ca să-ți schimbi votul; un vot nu poate fi retras. Nu se propune nimic
 în locul tău: meniul doar creează și editează Builduri de echipă. O propunere nouă o
@@ -363,7 +364,8 @@ Nicio parte nu vede propunerile, voturile sau alegerea celeilalte.
 
 **Revendicare.** Personajele buildului ales sunt locuri, fiecare fiind personajul cu
 armele deasupra abilităților: dă clic pe un loc liber ca să-l iei sau pe altul liber ca
-să te muți, primul venit, primul servit, câte unul de persoană. Revendicarea așteaptă până
+să te muți, primul venit, primul servit, câte unul de persoană. O carte **Nu au ales** după locuri arată
+cine nu are încă un loc. Revendicarea așteaptă până
 când fiecare jucător are un loc, iar boții le joacă pe celelalte, sub numele
 personajului lor. Apoi meciul pornește sau un grup de la coadă intră la coadă.
 

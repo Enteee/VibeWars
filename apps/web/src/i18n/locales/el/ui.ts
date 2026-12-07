@@ -1437,9 +1437,7 @@ export default {
   "teamLobby.captain": "Αρχηγός",
   "teamLobby.captainLabel": "αρχηγός",
   "teamLobby.captainMark": "Α",
-  "teamLobby.claimTitle": "Πάρε χαρακτήρα",
   "teamLobby.closeBuildsDrawer": "Κλείσιμο: Οι Συνθέσεις ομάδας σου",
-  "teamLobby.crumb": "Επιλογή ομάδας",
   "teamLobby.drawerShowing": "Συνθέσεις για {size} παίκτες",
   "teamLobby.drawerShowingHidden": {
     one: "Συνθέσεις για {size} παίκτες · {count} ακόμη κρυφή",
@@ -1456,9 +1454,10 @@ export default {
   "teamLobby.noTeamBuildOf":
     "Καμία Σύνθεση ομάδας για {size} παίκτες — φτιάξε μία στη Δημιουργία ομάδας.",
   "teamLobby.noTeamBuilds": "Δεν έχεις Συνθέσεις ομάδας. Φτιάξε μία στη Δημιουργία ομάδας.",
+  "teamLobby.notChosen": "Δεν επέλεξαν",
+  "teamLobby.notVoted": "Δεν ψήφισαν",
   "teamLobby.openSeat": "Ελεύθερη: σύνθεση {professions}",
   "teamLobby.presetVote": "Τυχαία έτοιμη ομάδα",
-  "teamLobby.proposals": "Προτάσεις",
   "teamLobby.proposeBuild": "Πρότεινε {name}",
   "teamLobby.proposeForced": "Πρότεινε την ομάδα που μόλις έφτιαξες",
   "teamLobby.proposed": "προτάθηκε",
@@ -1471,9 +1470,6 @@ export default {
   "teamLobby.soloTitle": "Διάλεξε χαρακτήρα",
   "teamLobby.spectating": "Οι ομάδες διαλέγουν συνθέσεις",
   "teamLobby.teamNote": "Ομάδα: {team}",
-  "teamLobby.voteTitle": "Διάλεξε σύνθεση ομάδας",
-  "teamLobby.waitingFor": "Αναμονή για: {names}",
-  "teamLobby.waitingMore": "+{count} ακόμη",
   "teamLobby.withdrawProposal": "Απόσυρση πρότασης: {name}",
   "teamLobby.yourVote": "Η ψήφος σου ✓",
 
