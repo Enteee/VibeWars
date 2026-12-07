@@ -77,11 +77,6 @@ export async function setTeamSize(page: Page, size: 1 | 2 | 4 | 8): Promise<void
   }
 }
 
-/** A Team Arena host's size in its party's vote (#4812): the Team Lobby bar's stepper. */
-export async function setVoteTeamSize(page: Page, size: 2 | 4 | 8): Promise<void> {
-  await stepTo(teamSizeStepper(page.locator(".team-lobby-size")), size);
-}
-
 /** Step `stepper` towards `size`, one size at a time, until it shows (#2141). */
 async function stepTo(stepper: Locator, size: 1 | 2 | 4 | 8): Promise<void> {
   const shown = stepper.locator(".mode-rail-size-value");

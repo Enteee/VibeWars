@@ -490,8 +490,9 @@ test("queued, Team Arena stays browsable with no Find a match, and out of the qu
   // once, at a Team Arena size of its own (#4812).
   await expect(page.locator(".team-lobby-stage")).toHaveText("Choose a team build");
   await expect(find).toHaveCount(0);
-  const voteSize = page.locator(".team-lobby-size");
-  await expect(voteSize).toBeVisible();
+  // Its size is the rail's, beside the vote (#4894), and not the queue's.
+  const voteSize = page.locator(".mode-rail .mode-rail-size");
+  await expect(voteSize).toContainText(/[248]v[248]/);
   await expect(voteSize).not.toContainText("1v1");
 });
 

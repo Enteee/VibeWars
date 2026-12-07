@@ -169,13 +169,13 @@ bầu cho thẻ **Random**, rồi nhấn vào một chỗ để nhận một tro
 nhân vật của build đó. Mỗi bước chờ đến khi mọi người chơi đều làm xong. Các chỗ liệt
 kê người chơi và lớp của họ; tên nhân vật hiện trong trận.
 
-Ở **Đấu trường đội** (2, 4 hoặc 8 mỗi bên, theo **Cỡ đội** của chủ phòng,
-cũng hiện trên thanh tiêu đề của Sảnh Đội khi tổ đội bỏ phiếu),
+Ở **Đấu trường đội** (2, 4 hoặc 8 mỗi bên, theo **Cỡ đội** của chủ phòng
+trên thanh dọc),
 **Đỉnh Anh Hùng** và **GvG** (8 mỗi bên) sảnh của bạn là một bên, tổ đội
 của bạn, và không có nút Bắt đầu, số lượng bot hay **Tìm trận**: Sảnh Đội
 mở ngay khi chủ phòng mở chế độ, cho mọi người chơi trong tổ đội, chỉ với
-các Build đội đúng cỡ đó; mọi chỗ không ai nhận là bot. **Quay lại** trong
-lúc bỏ phiếu rời sảnh về **Tạo Nhân Vật**. Việc tìm trận tự bắt đầu khi
+các Build đội đúng cỡ đó; mọi chỗ không ai nhận là bot. Thanh dọc vẫn ở bên cạnh và
+là lối ra: bất kỳ mục nào khác trên đó sẽ rời sảnh và mở mục đó. Việc tìm trận tự bắt đầu khi
 build đã được chọn và mọi người chơi đã nhận một chỗ: tổ đội được xếp hàng, và cũng vòng xoay ở bên trái
 **Hỗ trợ** đó hiển thị điều này: cửa sổ của nó ghi tên hàng chờ (**Đấu
 trường đội 2v2**, **Đỉnh Anh Hùng · vòng 3**, **Bang đấu Bang**) cùng thời
