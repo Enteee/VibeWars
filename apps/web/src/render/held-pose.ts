@@ -15,7 +15,8 @@ import {
   type ArmClass,
 } from "./arm-geometry.js";
 import { anchorOn, heldItems, type HeldItems, type HeldPhysique } from "./held-item-geometry.js";
-import { STACK_SQUASH, STACK_STEP } from "./sprite-stack.js";
+import { STACK_STEP } from "./sprite-stack.js";
+import { VIEW_SQUASH } from "./camera.js";
 import { weaponPose } from "./weapon-pose.js";
 import { WEAPON_MARK_GEOMETRY, type Point } from "./weapon-mark-geometry.js";
 
@@ -149,7 +150,7 @@ function project(
 ): { readonly dx: number; readonly dy: number; readonly ground: number } {
   const wx = x * Math.cos(facing) - y * Math.sin(facing);
   const wy = x * Math.sin(facing) + y * Math.cos(facing);
-  return { dx: wx, dy: wy * STACK_SQUASH - z - STACK_STEP, ground: wy };
+  return { dx: wx, dy: wy * VIEW_SQUASH - z - STACK_STEP, ground: wy };
 }
 
 /**
@@ -244,7 +245,7 @@ export function heldTip(
       const wx = (u * cos - v * sin) * HELD_DISPLAY_BOOST;
       const wy = (u * sin + v * cos) * HELD_DISPLAY_BOOST;
       const px = sprite.dx + wx;
-      const py = sprite.dy + wy * STACK_SQUASH - slice.z * HELD_DISPLAY_BOOST;
+      const py = sprite.dy + wy * VIEW_SQUASH - slice.z * HELD_DISPLAY_BOOST;
       const d = px * px + py * py;
       if (best === undefined || d > best.d) {
         best = { px, py, d };

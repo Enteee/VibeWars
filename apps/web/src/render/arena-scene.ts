@@ -83,7 +83,6 @@ import {
   STACK_BADGE_FILL,
   STACK_BADGE_RIM,
   STACK_SHADOW_ALPHA,
-  STACK_SQUASH,
   bucketFacing,
   knockdownBlend,
   lyingShadow,
@@ -97,6 +96,7 @@ import {
   type StackPose,
   type StackTurn,
 } from "./sprite-stack.js";
+import { VIEW_SQUASH } from "./camera.js";
 import {
   STACK_BAKE_RADIUS,
   STACK_BAKE_SCALE,
@@ -5584,7 +5584,7 @@ export class ArenaScene extends Phaser.Scene {
         const facing = bucketFacing(headingBucket(actor.facing));
         at = lyingMiddle(actor, facing, lying.stretch);
         // Longer along its length on screen, the feet kept where they are.
-        const along = Math.atan2(Math.sin(facing) * STACK_SQUASH, Math.cos(facing));
+        const along = Math.atan2(Math.sin(facing) * VIEW_SQUASH, Math.cos(facing));
         width *= 1 + (lying.stretch - 1) * Math.abs(Math.cos(along));
         height *= 1 + (lying.stretch - 1) * Math.abs(Math.sin(along));
       }

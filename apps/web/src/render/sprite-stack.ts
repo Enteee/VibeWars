@@ -3,6 +3,7 @@ import type { FigureBody, Height } from "@vibewars/game-protocol";
 
 import type { CapeLook } from "./cape-shape.js";
 import { mixColour } from "./body-reactions.js";
+import { VIEW_SQUASH } from "./camera.js";
 import { AVERAGE_BODY, HEIGHT_SCALE, shapeParts, type BodyRegion } from "./figure-body.js";
 import {
   bladesSlices,
@@ -122,9 +123,6 @@ export const STACK_SHADOW_ALPHA = 0.5;
 /** The silhouette's outline: 1 px of near black (ADR-0057, Shading). */
 export const STACK_OUTLINE = 0x08080a;
 export const STACK_OUTLINE_WIDTH = 1;
-
-/** How much a slice's depth is squashed on screen: the preset's 0.82. */
-export const STACK_SQUASH = 0.82;
 
 /** The preset's fixed tones; the team's and the cape's come from the look. */
 const BOOT = 0x1c1a1a;
@@ -874,7 +872,7 @@ export function lyingShadow(x: number, y: number, r: number, facing: number): Po
   const sin = Math.sin(facing);
   return ellipse(-1.2 * r, 0, 1.5 * r, 0.65 * r, STACK_SEGMENTS).map((p) => ({
     x: x + p.x * cos - p.y * sin,
-    y: y + (p.x * sin + p.y * cos) * STACK_SQUASH,
+    y: y + (p.x * sin + p.y * cos) * VIEW_SQUASH,
   }));
 }
 
@@ -1002,7 +1000,7 @@ function placeSlices<Tone>(
       layers.push({
         points: part.map((p) => ({
           x: (p.x * cos - p.y * sin) * r,
-          y: (p.x * sin + p.y * cos) * r * STACK_SQUASH - lift - rise,
+          y: (p.x * sin + p.y * cos) * r * VIEW_SQUASH - lift - rise,
         })),
         colour,
         alpha: slice.alpha,
@@ -1114,8 +1112,8 @@ export function stackBounds(slices: readonly StackSlice[], r: number, height: He
       for (const p of part) {
         const reach = Math.hypot(p.x, p.y) * r;
         across = Math.max(across, reach);
-        top = Math.min(top, -reach * STACK_SQUASH - up);
-        bottom = Math.max(bottom, reach * STACK_SQUASH - up);
+        top = Math.min(top, -reach * VIEW_SQUASH - up);
+        bottom = Math.max(bottom, reach * VIEW_SQUASH - up);
       }
     }
   }

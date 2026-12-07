@@ -21,7 +21,6 @@ import {
   STACK_HEIGHT,
   STACK_POSES,
   STACK_SLICES,
-  STACK_SQUASH,
   STACK_STEP,
   LIMP_DIP,
   STACK_STRIDE_UNITS,
@@ -56,6 +55,7 @@ import {
   type StackSlice,
   type StackTone,
 } from "./sprite-stack.js";
+import { VIEW_SQUASH } from "./camera.js";
 import {
   PROFESSION_OUTFITS,
   WARRIOR_OUTFIT,
@@ -1226,10 +1226,10 @@ describe("a figure lying on its back (#4286)", () => {
     const ys = shadow.map((p) => p.y);
     expect((Math.min(...xs) + Math.max(...xs)) / 2).toBeCloseTo(88);
     expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(30);
-    expect(Math.max(...ys) - Math.min(...ys)).toBeLessThanOrEqual(13 * STACK_SQUASH);
+    expect(Math.max(...ys) - Math.min(...ys)).toBeLessThanOrEqual(13 * VIEW_SQUASH);
     // Facing the camera, it lies up the screen, squashed onto the ground.
     const down = lyingShadow(100, 50, 10, Math.PI / 2).map((p) => p.y);
-    expect((Math.min(...down) + Math.max(...down)) / 2).toBeCloseTo(50 - 12 * STACK_SQUASH);
+    expect((Math.min(...down) + Math.max(...down)) / 2).toBeCloseTo(50 - 12 * VIEW_SQUASH);
   });
 });
 

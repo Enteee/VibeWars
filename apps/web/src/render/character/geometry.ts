@@ -6,8 +6,8 @@
  * to the figure's screen right, `y` runs **up**, and 1 unit is the body
  * radius. Nothing here is a pixel: a renderer multiplies by its own
  * scale, so the same definition bakes at 1× and 2× with exactly scaled
- * bounds. The camera is the game's high-angle view: heights are drawn
- * 1:1, a round cross-section is an ellipse `STACK_SQUASH` as tall as it
+ * bounds. The camera is the game's (`../camera.ts`): heights are drawn
+ * 1:1, a round cross-section is an ellipse `VIEW_SQUASH` as tall as it
  * is wide.
  *
  * Pure TS: no DOM, no Phaser, so tests, Node scripts and a future 3D
@@ -21,6 +21,7 @@ import {
   type Bounds,
   type PathCommand,
 } from "../vector/path.js";
+import { VIEW_SQUASH } from "../camera.js";
 
 /**
  * A named colour of the character. `team` is the side's colour; the rest
@@ -75,13 +76,6 @@ export interface ShapeGroup {
 
 /** Where the light comes from, as a screen angle: 315° is the upper left (visual-style.md §2). */
 export const LIGHT_AZIMUTH_DEG = 315;
-
-/**
- * How much a round cross-section is squashed on screen, the stacker's
- * `STACK_SQUASH`: the same camera, so a vector figure stands beside a
- * stacked one.
- */
-export const VIEW_SQUASH = 0.82;
 
 /** The bounds of every shape of every group together. */
 export function groupsBounds(groups: readonly ShapeGroup[]): Bounds {

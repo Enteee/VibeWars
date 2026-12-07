@@ -1,6 +1,7 @@
 import type { Vec2 } from "@vibewars/game-core";
 
-import { STACK_SQUASH, ellipse } from "./sprite-stack.js";
+import { ellipse } from "./sprite-stack.js";
+import { VIEW_SQUASH } from "./camera.js";
 
 /**
  * The cues a burning, bleeding or poisoned body shows (#1138,
@@ -653,7 +654,7 @@ export function placeFigureMark(
     near += depth;
     out += p.x;
     const rise = mark.anchor === "body" ? p.lift * tall : (p.lift - 1) * tipRise;
-    return { x: (p.x * cos - p.y * sin) * r, y: depth * r * STACK_SQUASH - rise };
+    return { x: (p.x * cos - p.y * sin) * r, y: depth * r * VIEW_SQUASH - rise };
   });
   // Toward the camera is down the screen: the points' middle, nearer or farther than the axis.
   const towards = near / Math.max(mark.points.length, 1);

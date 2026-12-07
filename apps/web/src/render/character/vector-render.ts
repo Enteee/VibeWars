@@ -1,5 +1,6 @@
 import type { BakeContext } from "../stack-atlas.js";
-import { ellipsePath, pathBounds, type PathCommand } from "../vector/path.js";
+import { ring } from "../camera.js";
+import { pathBounds, type PathCommand } from "../vector/path.js";
 import {
   LIGHT_AZIMUTH_DEG,
   MATERIAL_SHADING,
@@ -37,8 +38,11 @@ export const OUTLINE_PX = 2;
 /** The seam round every solid part, device px, and its opacity. */
 export const SEAM_PX = 0.6;
 export const SEAM_ALPHA = 0.3;
-/** The contact shadow under the feet, character units, and its opacity. */
-const SHADOW = { x: 0.18, y: -0.02, rx: 0.95, ry: 0.32, alpha: 0.28 } as const;
+/**
+ * The contact shadow under the feet: a ring on the ground as the camera
+ * sees it, the hem's radius, so the hem stands on it. Character units.
+ */
+const SHADOW = { r: 1, alpha: 0.28 } as const;
 
 /** Towards the light, character units (y up): 315° on screen is the upper left. */
 const LIGHT = (() => {
@@ -104,7 +108,7 @@ export function drawCharacter(
     context.globalAlpha = SHADOW.alpha;
     context.fillStyle = tones.ink;
     context.beginPath();
-    trace(ellipsePath(SHADOW.x, SHADOW.y, SHADOW.rx, SHADOW.ry));
+    trace(ring(0, 0, SHADOW.r));
     context.fill();
   }
   // One outline round the whole silhouette: the union filled and stroked in ink.

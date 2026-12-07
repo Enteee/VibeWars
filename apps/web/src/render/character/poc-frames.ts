@@ -15,10 +15,12 @@ import type { PocPoseId, PocViewId } from "./poc-dervish.js";
  * A PoC frame, px at the bake's 21 px per body radius. The design asks
  * for 54×80 (design.md, Findings), but the side view's cast sweeps its
  * crescent 29.4 px ahead of the feet, and a frame mirrors about its
- * feet: 62 wide holds it with the outline's pixel. 80 high holds the
- * lifted blade. Frame sizing for the game is #4918.
+ * feet: 62 wide holds it with the outline's pixel. 68 above the feet
+ * holds the lifted blade; 20 below holds the hem's near half and the
+ * contact shadow, seen from the map's camera (#4971). Frame sizing for
+ * the game is #4918.
  */
-export const POC_FRAME = { width: 62, height: 80, feetX: 31, feetY: 68 } as const;
+export const POC_FRAME = { width: 62, height: 88, feetX: 31, feetY: 68 } as const;
 
 /** What a stacker heading bucket shows: a view, and whether mirrored. */
 export function pocView(

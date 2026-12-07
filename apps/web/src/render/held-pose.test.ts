@@ -12,7 +12,7 @@ import {
   type HeldBody,
 } from "./held-pose.js";
 import { REST_CLIP } from "./weapon-pose.js";
-import { STACK_SQUASH } from "./sprite-stack.js";
+import { VIEW_SQUASH } from "./camera.js";
 
 const BODY: HeldBody = {
   weaponId: "sword",
@@ -198,7 +198,7 @@ describe("the hand holds the grip (#4349)", () => {
             const w = part?.slices.at(-1)?.z ?? 0;
             const hx = (arm?.dx ?? 0) + u * Math.cos(facing) - v * Math.sin(facing);
             const hy =
-              (arm?.dy ?? 0) + (u * Math.sin(facing) + v * Math.cos(facing)) * STACK_SQUASH - w;
+              (arm?.dy ?? 0) + (u * Math.sin(facing) + v * Math.cos(facing)) * VIEW_SQUASH - w;
             expect(Math.hypot(hx - sprite.dx, hy - sprite.dy)).toBeLessThan(0.1);
             checked++;
           }

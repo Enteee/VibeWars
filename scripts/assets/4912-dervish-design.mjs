@@ -18,6 +18,7 @@ import { join } from "node:path";
 const geometry = await import("../../apps/web/src/render/character/geometry.ts");
 const { LIGHT_AZIMUTH_DEG, MATERIAL_SHADING, assertClosed, groupsBounds } = geometry;
 const { pathBounds } = await import("../../apps/web/src/render/vector/path.ts");
+const { VIEW_SQUASH } = await import("../../apps/web/src/render/camera.ts");
 const { DERVISH_TONES, POC_POSES, POC_VIEWS, dervishPoc } =
   await import("../../apps/web/src/render/character/poc-dervish.ts");
 
@@ -102,7 +103,7 @@ function figure(groups, tones, px, mode = "lit") {
   // Ground shadow: the renderer's, not the definition's.
   if (mode === "lit") {
     parts.push(
-      `<ellipse cx="0.18" cy="-0.02" rx="0.95" ry="0.32" fill="${tones.ink}" fill-opacity="0.28"/>`,
+      `<ellipse cx="0" cy="0" rx="1" ry="${VIEW_SQUASH}" fill="${tones.ink}" fill-opacity="0.28"/>`,
     );
   }
   // One outline round the whole silhouette: every outlined path stroked 2 device px wide, under the fills.
