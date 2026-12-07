@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { assertClosed, groupsBounds, path, pathBounds, type ShapeGroup } from "./geometry.js";
+import { STACK_SQUASH } from "../sprite-stack.js";
+import {
+  VIEW_SQUASH,
+  assertClosed,
+  groupsBounds,
+  path,
+  pathBounds,
+  type ShapeGroup,
+} from "./geometry.js";
 import { DERVISH_TONES, POC_POSES, POC_VIEWS, dervishPoc } from "./poc-dervish.js";
 import { POC_FRAME, pocPose, pocView } from "./poc-frames.js";
 import { drawCharacter, tint, type VectorContext } from "./vector-render.js";
@@ -225,5 +233,11 @@ describe("pocView and pocPose", () => {
         expect(POC_FRAME.feetY - b.minY * 21 + 1).toBeLessThanOrEqual(POC_FRAME.height);
       }
     }
+  });
+});
+
+describe("the view's squash", () => {
+  it("is the stacker's, so the PoC stands on the same ground as every other figure", () => {
+    expect(VIEW_SQUASH).toBe(STACK_SQUASH);
   });
 });
