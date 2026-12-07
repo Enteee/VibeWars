@@ -14,7 +14,7 @@ import {
   type WallPiece,
   type WaterRegion,
 } from "./map-interpretation.js";
-import { transitions, type TransitionBand } from "./transitions.js";
+import { blockersBuilt, transitions, type TransitionBand } from "./transitions.js";
 
 const rect = (x: number, y: number, width: number, height: number): Point[] => [
   { x, y },
@@ -224,6 +224,19 @@ describe("transitions", () => {
     const others = (bands: TransitionBand[]) => bands.filter(({ id }) => !id.startsWith("pond:"));
     expect(others(transitions(moved))).toEqual(others(transitions(fixture)));
     expect(transitions(moved)).not.toEqual(transitions(fixture));
+  });
+
+  it("builds blockers in linear, not quadratic, proportion to the pavings (#4993)", () => {
+    const builds = (n: number): number => {
+      const before = blockersBuilt();
+      transitions(pavingField(n));
+      return blockersBuilt() - before;
+    };
+    const [few, many] = [builds(20), builds(80)];
+    expect(few).toBeGreaterThan(20);
+    // Four times the pavings: about four times the builds, where every hard edge
+    // rebuilding every shape and band would be sixteen.
+    expect(many / few).toBeLessThan(5);
   });
 
   it("keeps a pair with no rule hard: no band", () => {

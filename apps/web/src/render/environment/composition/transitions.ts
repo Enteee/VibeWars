@@ -23,6 +23,7 @@ import {
   type Point,
 } from "../../vector/path.js";
 import { TRANSITION_RULES, transitionRule, type TransitionRule } from "../materials/transitions.js";
+import { CELL } from "./compose.js";
 import type { EnvironmentScene, FloorRegion } from "./map-interpretation.js";
 
 /** One generated border, along one side of a hard shape. */
@@ -85,8 +86,22 @@ export function transitions(scene: EnvironmentScene): TransitionBand[] {
   ruled.sort((a, b) => TRANSITION_RULES.indexOf(a.rule) - TRANSITION_RULES.indexOf(b.rule));
 
   const laid: TransitionBand[] = [];
+  const statics = new Map<string, { shapes: BlockerIndex; edge: Rows }>();
+  const bandsOn = new Map<number, BlockerIndex>();
   for (const { hard, floor, rule } of ruled) {
-    const blockers = blockersOn(scene, floor, hard, laid);
+    let on = statics.get(floor.id);
+    if (on === undefined) {
+      on = { shapes: indexOf(blockersOn(scene, floor)), edge: rowsOf(floor.outline) };
+      statics.set(floor.id, on);
+    }
+    const { shapes, edge } = on;
+    let bands = bandsOn.get(floor.layer);
+    if (bands === undefined) {
+      bands = indexOf([]);
+      bandsOn.set(floor.layer, bands);
+    }
+    const own = blocker(hard.outline, false);
+    const lain = laid.length;
     const outward = outwardNormals(hard.outline);
     hard.outline.forEach((from, index) => {
       const to = hard.outline[(index + 1) % hard.outline.length] ?? from;
@@ -97,8 +112,16 @@ export function transitions(scene: EnvironmentScene): TransitionBand[] {
       const before = outward[(index + outward.length - 1) % outward.length] ?? normal;
       const after = outward[(index + 1) % outward.length] ?? normal;
       const reach = grownBox(boxOfPoints([from, to]), rule.width / REACH);
-      const near = blockers.filter(({ box }) => boxesMeet(box, reach));
-      const segments = near.flatMap(({ segments: s }) => s);
+      const near = [
+        ...lookup(shapes, reach),
+        ...(boxesMeet(own.box, reach) ? [own] : []),
+        ...lookup(bands, reach),
+      ];
+      // A side out of `reach` is met, if at all, past the rule's width, which a band never passes.
+      const within = grownBox(reach, NUDGE + 1);
+      const segments = near.flatMap(({ segments: s }) =>
+        s.filter(({ a, b }) => sideMeets(a, b, within)),
+      );
       const count = Math.max(1, Math.ceil(Math.hypot(to.x - from.x, to.y - from.y) / STEP));
       const boundary: Point[] = [];
       const far: Point[] = [];
@@ -108,7 +131,7 @@ export function transitions(scene: EnvironmentScene): TransitionBand[] {
         const n = k === 0 ? bisect(before, normal) : k === count ? bisect(normal, after) : normal;
         const start = { x: at.x + n.x * NUDGE, y: at.y + n.y * NUDGE };
         const clear =
-          insidePolygon(start, floor.outline) &&
+          insideRows(start, edge) &&
           !near.some(({ polygon }) => polygon !== null && insidePolygon(start, polygon));
         const width = clear ? Math.min(rule.width, REACH * firstHit(start, n, segments)) : 0;
         boundary.push(at);
@@ -126,6 +149,10 @@ export function transitions(scene: EnvironmentScene): TransitionBand[] {
         rule,
       });
     });
+    // A band stops at those laid before its hard shape, not at its own shape's other sides.
+    for (const { band } of laid.slice(lain)) {
+      add(bands, blocker(band));
+    }
   }
   return laid;
 }
@@ -149,24 +176,78 @@ interface Blocker {
   readonly box: Box;
 }
 
-const blocker = (polygon: readonly Point[], solid = true): Blocker => ({
-  polygon: solid ? polygon : null,
-  segments: sidesOf(polygon),
-  box: boxOfPoints(polygon),
-});
+let built = 0;
+
+/** How many blockers `transitions` has built since the module loaded: a test reads its growth. */
+export const blockersBuilt = (): number => built;
+
+function blocker(polygon: readonly Point[], solid = true): Blocker {
+  built += 1;
+  return { polygon: solid ? polygon : null, segments: sidesOf(polygon), box: boxOfPoints(polygon) };
+}
+
+/** Blockers, and for each `CELL` square the ones whose box meets it, by index. */
+interface BlockerIndex {
+  readonly blockers: Blocker[];
+  readonly cells: Map<string, number[]>;
+}
+
+const cellsOf = (box: Box): string[] => {
+  const keys: string[] = [];
+  for (let cy = Math.floor(box.top / CELL); cy <= Math.floor(box.bottom / CELL); cy += 1) {
+    for (let cx = Math.floor(box.left / CELL); cx <= Math.floor(box.right / CELL); cx += 1) {
+      keys.push(`${String(cx)},${String(cy)}`);
+    }
+  }
+  return keys;
+};
+
+function indexOf(blockers: readonly Blocker[]): BlockerIndex {
+  const index: BlockerIndex = { blockers: [], cells: new Map() };
+  for (const one of blockers) {
+    add(index, one);
+  }
+  return index;
+}
+
+function add(index: BlockerIndex, one: Blocker): void {
+  const at = index.blockers.length;
+  index.blockers.push(one);
+  for (const key of cellsOf(one.box)) {
+    const listed = index.cells.get(key);
+    if (listed === undefined) {
+      index.cells.set(key, [at]);
+    } else {
+      listed.push(at);
+    }
+  }
+}
+
+/** The blockers of `index` whose box meets `box`, once each, in the order they were added. */
+function lookup(index: BlockerIndex, box: Box): Blocker[] {
+  const found = new Set<number>();
+  for (const key of cellsOf(box)) {
+    for (const at of index.cells.get(key) ?? []) {
+      found.add(at);
+    }
+  }
+  return [...found]
+    .sort((a, b) => a - b)
+    .flatMap((at) => {
+      const one = index.blockers[at];
+      return one !== undefined && boxesMeet(one.box, box) ? [one] : [];
+    });
+}
 
 /**
- * Everything a band of `hard` on `floor` stops at: the floor's own edge
- * and holes, every other shape on it (water, walls, pavings, the stairs up
- * from it, the decks over it and their faces, which are drawn in place on
- * the floor), its own shape, and the bands laid before it there.
+ * The shapes every band on `floor` stops at, built once per floor: the
+ * floor's own edge and holes, and every other shape on it (water, walls,
+ * pavings, the stairs up from it, the decks over it and their faces, which
+ * are drawn in place on the floor). A band also stops at its own hard
+ * shape and at the bands laid before it on the layer, which `transitions`
+ * adds.
  */
-function blockersOn(
-  scene: EnvironmentScene,
-  floor: FloorRegion,
-  hard: Hard,
-  laid: readonly TransitionBand[],
-): Blocker[] {
+function blockersOn(scene: EnvironmentScene, floor: FloorRegion): Blocker[] {
   const layer = floor.layer;
   const above = scene.decks.filter((deck) => deck.layer === layer + 1);
   return [
@@ -193,8 +274,6 @@ function blockersOn(
     ...above.flatMap(({ edges }) =>
       edges.map(({ face }) => blocker(face.map(({ x, y }) => ({ x, y: y + floor.lift })))),
     ),
-    blocker(hard.outline, false),
-    ...laid.filter((band) => band.layer === layer).map(({ band }) => blocker(band)),
   ];
 }
 
@@ -234,6 +313,50 @@ function firstHit(from: Point, direction: Point, segments: readonly Segment[]): 
   }
   return best;
 }
+
+/** A polygon's sides by the `CELL` row their height spans, for an even-odd test of one row. */
+type Rows = ReadonlyMap<number, readonly (readonly [Point, Point])[]>;
+
+function rowsOf(polygon: readonly Point[]): Rows {
+  const rows = new Map<number, [Point, Point][]>();
+  for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i, i += 1) {
+    const [a, b] = [polygon[i], polygon[j]];
+    if (a === undefined || b === undefined) {
+      continue;
+    }
+    const last = Math.floor(Math.max(a.y, b.y) / CELL);
+    for (let row = Math.floor(Math.min(a.y, b.y) / CELL); row <= last; row += 1) {
+      const sides = rows.get(row);
+      if (sides === undefined) {
+        rows.set(row, [[a, b]]);
+      } else {
+        sides.push([a, b]);
+      }
+    }
+  }
+  return rows;
+}
+
+/** `insidePolygon`, reading only the sides in `point`'s row: a side out of it never crosses. */
+function insideRows(point: Point, rows: Rows): boolean {
+  let inside = false;
+  for (const [a, b] of rows.get(Math.floor(point.y / CELL)) ?? []) {
+    if (
+      a.y > point.y !== b.y > point.y &&
+      point.x < ((b.x - a.x) * (point.y - a.y)) / (b.y - a.y) + a.x
+    ) {
+      inside = !inside;
+    }
+  }
+  return inside;
+}
+
+/** Whether the box round side `a`-`b` meets `box`. */
+const sideMeets = (a: Point, b: Point, box: Box): boolean =>
+  Math.max(a.x, b.x) >= box.left &&
+  Math.min(a.x, b.x) <= box.right &&
+  Math.max(a.y, b.y) >= box.top &&
+  Math.min(a.y, b.y) <= box.bottom;
 
 function sidesOf(polygon: readonly Point[]): Segment[] {
   return polygon.map((a, i) => ({ a, b: polygon[(i + 1) % polygon.length] ?? a }));
