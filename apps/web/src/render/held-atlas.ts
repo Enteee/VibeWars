@@ -187,6 +187,11 @@ export class HeldAtlas {
     return this.bakes;
   }
 
+  /** Whether frames are still queued to be baked (#4923). */
+  public get baking(): boolean {
+    return this.queue.length > 0;
+  }
+
   /**
    * Bake every key frame of `looks` not baked yet, a frame a task. The
    * roster's items in the menu fight's warmup, so the splash never stalls.

@@ -444,11 +444,17 @@ async function main(): Promise<void> {
         return;
       }
     }
-    // The map-shot tool's whole map, nobody on it (#4664).
+    // The map-shot tool's whole map (#4664), nobody on it, or a fight
+    // played to `?combat=<tick>` (#4923).
     const shotMap = search.get("map-shot");
     if (shotMap !== null) {
       const { showMapShot } = await import("./dev/scene.js");
-      await showMapShot(requireElement("#viewport"), shotMap);
+      const combat = search.get("combat");
+      await showMapShot(
+        requireElement("#viewport"),
+        shotMap,
+        combat === null ? undefined : Number(combat),
+      );
       return;
     }
   }

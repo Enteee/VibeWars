@@ -41,18 +41,19 @@ import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 
-import { FILTER_KEYS, GIT_ENV, GIT_HARDENING, filterPins } from "./git-hardening.mjs";
+import { FILTER_LIST, GIT_ENV, GIT_HARDENING, filterPins } from "./git-hardening.mjs";
 import { obj } from "./protocol.mjs";
 import { roleOf } from "./staff.mjs";
 
 /**
  * @param {string} cwd
  * @param {string[]} args
+ * @param {Record<string, string>} [pins] filter pins, as `filterPins` returns
  * @returns {{ code: number, stdout: string, stderr: string }}
  */
-function run(cwd, args) {
+function run(cwd, args, pins = {}) {
   const result = spawnSync("git", [...GIT_HARDENING, "-C", cwd, ...args], {
-    env: { ...process.env, ...GIT_ENV },
+    env: { ...process.env, ...GIT_ENV, ...pins },
     encoding: "utf8",
   });
   return {
@@ -65,10 +66,11 @@ function run(cwd, args) {
 /**
  * @param {string} cwd
  * @param {string[]} args
+ * @param {Record<string, string>} [pins] filter pins, as `filterPins` returns
  * @returns {string} stdout
  */
-function git(cwd, args) {
-  const result = run(cwd, args);
+function git(cwd, args, pins = {}) {
+  const result = run(cwd, args, pins);
   if (result.code !== 0) {
     throw new Error(`git ${args.join(" ")}: ${result.stderr.trim()}`);
   }
@@ -210,7 +212,7 @@ export function ensureWorktree(repo, employee, options = {}) {
   const worktree = path.join(repo, ".bots", "wt", employee);
   const dotGit = path.join(worktree, ".git");
   const admin = path.join(repo, ".git", "worktrees", employee);
-  const pins = filterPins(run(repo, ["config", "--get-regexp", FILTER_KEYS]).stdout);
+  const pins = filterPins(run(repo, FILTER_LIST).stdout);
   /** @type {string[]} */
   const done = [];
   /**
@@ -227,7 +229,7 @@ export function ensureWorktree(repo, employee, options = {}) {
     // An admin dir whose worktree is gone is a registered-but-missing
     // worktree, which `add` refuses without -f. -f reuses the name.
     const force = fs.existsSync(admin) ? ["-f"] : [];
-    git(repo, [...pins, "worktree", "add", "-q", ...force, "--detach", worktree, base]);
+    git(repo, ["worktree", "add", "-q", ...force, "--detach", worktree, base], pins);
     done.push(`created ${worktree} at ${base.slice(0, 7)}`);
     return withHookConfig(done);
   }
@@ -253,7 +255,7 @@ export function ensureWorktree(repo, employee, options = {}) {
     writeFresh(path.join(admin, "HEAD"), `${head}\n`);
     writeFresh(path.join(admin, "gitdir"), `${dotGit}\n`);
     writeFresh(dotGit, `gitdir: ${admin}\n`);
-    git(worktree, [...pins, "reset", "-q"]);
+    git(worktree, ["reset", "-q"], pins);
     done.push(
       `re-created the admin dir of ${worktree}, HEAD ${head.replace(/^ref: refs\/heads\//, "")}`,
     );

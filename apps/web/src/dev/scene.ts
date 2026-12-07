@@ -1,29 +1,52 @@
 import {
+  BOT_REACTION,
   MINIMAL_GW_INSPIRED_PVP_V1 as RULESET,
   MatchSimulation,
   STARTER_BUILDS,
+  type PlayerBuild,
   loadoutOf,
   loadoutSpec,
   resolveLoadout,
+  spawnFacing,
   type ParticipantSpec,
 } from "@vibewars/game-core";
 import { allWallSegments } from "@vibewars/game-maps/geometry";
+import { mapMatchRules, mapSimulationFields } from "@vibewars/game-maps/match-fields";
+import type { MapData } from "@vibewars/game-maps/schema";
 import { NO_GUILD } from "@vibewars/game-session";
 
-import { KnockdownLengths, gateWalls, toArenaSnapshot, toRenderableWall } from "../match-view.js";
-import { fileMap, hostMapOf, mapStructure } from "../net/maps.js";
+import {
+  KnockdownLengths,
+  gateWalls,
+  switchedStructure,
+  toArenaSnapshot,
+  toRenderableWall,
+} from "../match-view.js";
+import {
+  fileMap,
+  hostMapOf,
+  mapAltarLayer,
+  mapFlagField,
+  mapRelicField,
+  mapShrines,
+  mapStructure,
+} from "../net/maps.js";
 import { createArenaViewport, type ArenaViewport } from "../render/arena-viewport.js";
+import { showCombatFeedback } from "../render/combat-feedback.js";
 import { groundRequest } from "../render/texture-pack/ground-request.js";
-import { DEFAULT_STEP, NO_COVER, zoomFor } from "../render/camera-rig.js";
+import { NO_COVER, VIEW_STEPS, zoomFor } from "../render/camera-rig.js";
 import {
   NO_PROFESSIONS,
+  TICK_SECONDS,
   createLocalConnection,
+  type LocalMatchConnection,
   type Professions,
 } from "../training/local-connection.js";
 import { SPLASH_RULES } from "../ui/splash-fight.js";
 import { CREATURE_DRAWN_RADIUS } from "../render/creature-shape.js";
 import type { ArenaSnapshot } from "../render/arena-snapshot.js";
 import { IMPACT_SECONDS } from "../render/body-impacts.js";
+import { fightFrame, fullFrame, type FightFrame } from "./fight-frame.js";
 import { BENCH_SCENES, DIAGRAM_SCENES, type DiagramScene } from "./diagram-scenes.js";
 
 /** The scene `?scene=<id>` names, or undefined for none: an unknown id does nothing. */
@@ -120,42 +143,55 @@ interface MountedMap {
   readonly viewport: ArenaViewport;
   readonly width: number;
   readonly height: number;
-  /** The sim's one frame, as the renderer draws it. */
+  /** The sim, as a match's connection: a fight steps it. */
+  readonly connection: LocalMatchConnection;
+  /** The map's ground layer, for its combat feedback. */
+  readonly ground: number;
+  /** The sim's frame as it stands, as the renderer draws it. */
   readonly snapshot: () => ArenaSnapshot;
 }
 
 /**
- * Mounts map `mapId` into `parent` with `setup`'s bodies standing on it,
- * its ground and zones loaded. Local, no network; the menus are hidden.
+ * Map `file`'s sim with `setup`'s bodies on it, as a match's connection,
+ * at tick 0. A `fight` plays the map's own match rules and objectives.
  */
-async function mountMap(
-  parent: HTMLElement,
-  mapId: string,
+function localMatch(
+  file: MapData,
   seed: string,
   { participants, professions }: SceneSetup,
-): Promise<MountedMap> {
-  const file = fileMap(mapId);
-  if (file === undefined) {
-    throw new Error(`${seed}: no map ${mapId}`);
-  }
+  fight: boolean,
+): LocalMatchConnection {
   const map = hostMapOf(file);
-  const simulation = new MatchSimulation({
-    seed,
-    ruleset: RULESET,
-    matchRules: SPLASH_RULES,
-    teamCount: map.descriptor.teamCount,
-    walls: map.walls,
-    gates: map.gates,
-    switches: map.switches,
-    teleports: map.teleports,
-    breakables: map.breakables,
-    switchedDecks: map.switchedDecks,
-    bounds: map.bounds,
-    layers: map.layers,
-    zones: map.zones,
-    participants: [...participants],
-  });
-  const connection = createLocalConnection({
+  const teamCount = map.descriptor.teamCount;
+  // A fight plays the map's own match, its objectives and their guards in it.
+  const simulation = new MatchSimulation(
+    fight
+      ? {
+          seed,
+          ruleset: RULESET,
+          matchRules: mapMatchRules(file, file.mode),
+          teamCount,
+          ...mapSimulationFields(file, teamCount),
+          participants: [...participants],
+        }
+      : {
+          seed,
+          ruleset: RULESET,
+          matchRules: SPLASH_RULES,
+          teamCount,
+          walls: map.walls,
+          gates: map.gates,
+          switches: map.switches,
+          teleports: map.teleports,
+          breakables: map.breakables,
+          switchedDecks: map.switchedDecks,
+          bounds: map.bounds,
+          layers: map.layers,
+          zones: map.zones,
+          participants: [...participants],
+        },
+  );
+  return createLocalConnection({
     simulation,
     selfId: "scene-nobody",
     map: map.descriptor,
@@ -163,6 +199,27 @@ async function mountMap(
     guildOf: () => NO_GUILD,
     professionsOf: (id) => professions.get(id) ?? NO_PROFESSIONS,
   });
+}
+
+/**
+ * Mounts map `mapId` into `parent` with `setup`'s bodies standing on it,
+ * its ground and zones loaded. Local, no network; the menus are hidden.
+ * A `fight` plays the map's own match rules, with its objectives drawn.
+ */
+async function mountMap(
+  parent: HTMLElement,
+  mapId: string,
+  seed: string,
+  { participants, professions }: SceneSetup,
+  fight = false,
+): Promise<MountedMap> {
+  const file = fileMap(mapId);
+  if (file === undefined) {
+    throw new Error(`${seed}: no map ${mapId}`);
+  }
+  const map = hostMapOf(file);
+  const teamCount = map.descriptor.teamCount;
+  const connection = localMatch(file, seed, { participants, professions }, fight);
   // Nothing but the map in the frame: the menus' room goes to the viewport.
   document.querySelector<HTMLElement>("#screens")?.style.setProperty("display", "none");
   document.querySelector<HTMLElement>("#topbar")?.style.setProperty("display", "none");
@@ -201,22 +258,25 @@ async function mountMap(
   // A still shot is taken with its zones' materials (#4311), which come after the floor.
   await viewport.scene.zonesLoaded();
   const knockdowns = new KnockdownLengths();
+  const standing = switchedStructure(structure);
   return {
     viewport,
     width: map.descriptor.width,
     height: map.descriptor.height,
+    connection,
+    ground: structure.ground,
     snapshot: () => {
       const match = connection.getSnapshot();
       return toArenaSnapshot(
         match,
         knockdowns,
         blocking(match.gates, match.breakables).walls,
-        [],
-        undefined,
-        undefined,
-        undefined,
+        fight ? mapShrines(mapId, teamCount) : [],
+        fight ? mapFlagField(mapId) : undefined,
+        fight ? mapRelicField(mapId, teamCount) : undefined,
+        fight ? mapAltarLayer(mapId) : undefined,
         gated,
-        structure,
+        fight ? standing(match.decks) : structure,
       );
     },
   };
@@ -279,35 +339,193 @@ export async function showScene(parent: HTMLElement, scene: DiagramScene): Promi
 export interface MapShotHook {
   readonly width: number;
   readonly height: number;
-  /** CSS px per world unit: the default camera's, as a match starts. */
-  readonly zoom: number;
-  /** Centres the camera on `x`, `y`; the next frame draws through it. */
-  lookAt(x: number, y: number): void;
+  /**
+   * The camera's steps (#4923), closest first: each one's name, lower
+   * case, and its CSS px per world unit at this window. A match starts at
+   * `near`.
+   */
+  readonly zooms: readonly { readonly name: string; readonly zoom: number }[];
+  /** Centres the camera on `x`, `y` at `zoom`; the next frame draws through it. */
+  lookAt(x: number, y: number, zoom: number): void;
   /** Draws the screen vignette, as in game, or leaves it off for a stitched overview. */
   setScreenVignette(shown: boolean): void;
+  /** Frames to step after it loads for its fight to stand at its tick (#4923): 0 for none. */
+  readonly lead: number;
+  /**
+   * Whether the figure and held-item atlases still have bakes queued: a
+   * shot waits for them, or a weapon shows on one run and not the next.
+   */
+  baking(): boolean;
+  /**
+   * Where the fight is (#4923), the tick it stands at and what its frame
+   * holds: `undefined` on a map with nobody on it, or nobody near a foe.
+   */
+  fight(): (FightFrame & { readonly tick: number }) | undefined;
 }
 
 /**
- * Draws map `mapId` with nobody on it and hands its camera to the map-shot
- * tool through `window.__mapShot` (#4664). The tool loads it with
- * `?capture=step`, so it decides when frames, and the map's time, move.
+ * A fight's team (#4923), by its bots' primary professions: a front line,
+ * a bow, a caster and a healer, so the fight has shots in the air, casts
+ * and heals. Its length is Jungle Ruins' and most maps' match size.
  */
-export async function showMapShot(parent: HTMLElement, mapId: string): Promise<void> {
-  const { viewport, width, height, snapshot } = await mountMap(parent, mapId, `map-shot-${mapId}`, {
-    participants: [],
-    professions: new Map(),
-  });
-  const zoom = zoomFor(DEFAULT_STEP, viewport.size());
+const FIGHT_PROFESSIONS: readonly PlayerBuild["primaryProfession"][] = [
+  "warrior",
+  "ranger",
+  "elementalist",
+  "monk",
+];
+
+/**
+ * Bots for a fight on `map` (#4923), a `FIGHT_PROFESSIONS` team a side,
+ * as the host seats them: each on its team's next spawn, facing the foe,
+ * on its profession's starter builds in turn, the first team the first.
+ * Pure: the same map always gets the same bots.
+ */
+export function fightSetup(map: MapData): SceneSetup {
+  const professions = new Map<string, Professions>();
+  const participants = Array.from({ length: map.teams }, (_, team) => {
+    const spawns = map.spawnPoints.filter((spawn) => spawn.team === team);
+    const others = map.spawnPoints.filter((spawn) => spawn.team !== team);
+    return FIGHT_PROFESSIONS.map((profession, index) => {
+      const spawn = spawns[index % spawns.length];
+      const builds = STARTER_BUILDS.filter((one) => one.primaryProfession === profession);
+      const build = builds[team % builds.length];
+      if (spawn === undefined) {
+        throw new Error(`${map.id} has no spawn for team ${String(team)}`);
+      }
+      if (build === undefined) {
+        throw new Error(`no ${profession} starter build`);
+      }
+      const loadout = loadoutOf(build);
+      const resolved = resolveLoadout(
+        {
+          primaryProfession: loadout.primaryProfession,
+          secondaryProfession: loadout.secondaryProfession,
+          allocatedRanks: loadout.attributeRanks,
+          equipment: loadout.equipment,
+        },
+        RULESET.combat,
+      );
+      const id = `fight-${String(team)}-${String(index)}`;
+      professions.set(id, {
+        primary: loadout.primaryProfession,
+        secondary: loadout.secondaryProfession,
+      });
+      return {
+        id,
+        team,
+        skillBar: loadout.skillBar,
+        ...loadoutSpec(resolved),
+        spawn: spawn.position,
+        layer: spawn.layer,
+        facing: spawnFacing(
+          spawn.position,
+          others.map((point) => point.position),
+          map.spawnPoints.map((point) => point.position),
+        ),
+        behaviour: { kind: "play-build", reaction: BOT_REACTION },
+      } satisfies ParticipantSpec;
+    });
+  }).flat();
+  return { participants, professions };
+}
+
+/** Ticks a fight plays frame by frame before its shot: its sparks and numbers are on screen. */
+export const FIGHT_LEAD_TICKS = 20;
+
+/** Ticks past its `fightTick` a fight is searched for a full frame (#4923): two minutes. */
+export const FIGHT_SEARCH_TICKS = 2400;
+
+/** The share of the closest camera's view a full frame's contents keep inside, off its edges. */
+const FRAME_MARGIN = 0.9;
+
+/**
+ * Draws map `mapId` and hands its camera to the map-shot tool through
+ * `window.__mapShot` (#4664). The tool loads it with `?capture=step`, so
+ * it decides when frames, and the map's time, move. With `fightTick`
+ * (#4923), a seeded bot match on it is searched from that tick for the
+ * first one whose fight has a shot in the air, a telegraph and an
+ * objective within the closest camera's view, or played to the search's
+ * end or the match's. Then it is played to `FIGHT_LEAD_TICKS` short of that tick at
+ * once, a tick a frame up to it, where it stops: the same seed draws the
+ * same frame. Without, nobody is on it.
+ */
+export async function showMapShot(
+  parent: HTMLElement,
+  mapId: string,
+  fightTick: number | undefined,
+): Promise<void> {
+  const file = fileMap(mapId);
+  const fight = fightTick !== undefined && file !== undefined;
+  const seed = `map-shot-${mapId}`;
+  const setup = fight ? fightSetup(file) : { participants: [], professions: new Map() };
+  const { viewport, width, height, connection, ground, snapshot } = await mountMap(
+    parent,
+    mapId,
+    seed,
+    setup,
+    fight,
+  );
+  const size = viewport.size();
+  const zooms = VIEW_STEPS.map((step, at) => ({
+    name: step.name.toLowerCase(),
+    zoom: zoomFor(at, size),
+  }));
+  const closest = zooms[0]?.zoom ?? 1;
+  const half = {
+    x: (size.width / closest / 2) * FRAME_MARGIN,
+    y: (size.height / closest / 2) * FRAME_MARGIN,
+  };
+  const objectives = file?.objectives ?? [];
+  let shotTick = 0;
+  if (fight) {
+    // Searched on a sim of its own: the drawn one plays up to it with its sparks.
+    const search = localMatch(file, seed, setup, true);
+    for (; shotTick < fightTick; shotTick += 1) {
+      search.advance(TICK_SECONDS);
+    }
+    // Up to the match's end: a won match's bodies stand about.
+    for (; shotTick < fightTick + FIGHT_SEARCH_TICKS; shotTick += 1) {
+      const now = search.getSnapshot();
+      if (now.phase !== "active" || fullFrame(fightFrame(now, objectives, half))) {
+        break;
+      }
+      search.advance(TICK_SECONDS);
+    }
+    let ticks = 0;
+    // A tick at a time: one long step would be cut to the clock's catch-up.
+    for (; ticks < shotTick - FIGHT_LEAD_TICKS; ticks += 1) {
+      connection.advance(TICK_SECONDS);
+    }
+    connection.onCombat((message) => {
+      showCombatFeedback(viewport.scene, message, connection.getSnapshot(), ground);
+    });
+    viewport.onFrame(() => {
+      if (ticks < shotTick) {
+        connection.advance(TICK_SECONDS);
+        ticks += 1;
+        viewport.scene.setSnapshot(snapshot());
+      }
+    });
+  }
   viewport.scene.setSnapshot(snapshot());
   window.__mapShot = {
     width,
     height,
-    zoom,
-    lookAt(x, y) {
+    zooms,
+    lookAt(x, y, zoom) {
       viewport.setCamera({ x, y, zoom }, NO_COVER);
     },
     setScreenVignette(shown) {
       viewport.scene.setScreenVignette(shown);
+    },
+    baking() {
+      return viewport.scene.baking();
+    },
+    lead: fight ? shotTick - Math.max(0, shotTick - FIGHT_LEAD_TICKS) : 0,
+    fight() {
+      const frame = fight ? fightFrame(connection.getSnapshot(), objectives, half) : undefined;
+      return frame === undefined ? undefined : { ...frame, tick: shotTick };
     },
   };
 }
