@@ -1,11 +1,18 @@
 import { describe, expect, it } from "vitest";
 
 import { pointInShape } from "@vibewars/game-maps/geometry";
-import { DECK_LOOKS, TRANSITION_LOOKS } from "@vibewars/game-maps/schema";
+import { ASCENT_ACTS, BIOMES, DECK_LOOKS, TRANSITION_LOOKS } from "@vibewars/game-maps/schema";
 
 import { arenaMap, mapStructure } from "../net/maps.js";
 
-import { arenaPalette, BIOME, grade, pavingPalette, SWITCHED_DECK_LOOK } from "./arena-palette.js";
+import {
+  arenaPalette,
+  BIOME,
+  grade,
+  materialsOf,
+  pavingPalette,
+  SWITCHED_DECK_LOOK,
+} from "./arena-palette.js";
 import { FLAT_STRUCTURE, type MapStructure } from "./arena-snapshot.js";
 import {
   DECK_SLAB,
@@ -28,6 +35,7 @@ import {
   SWITCHED_DECK_ART,
   archPassage,
   TRANSITION_ART,
+  deckLookColours,
   deckPalette,
   deckTile,
   pavingColoursOf,
@@ -459,6 +467,28 @@ describe("deck tops and stairs (#4713)", () => {
       stairLook({ ...STRUCTURE, decks: [{ ...platformDeck, look }] }, rampUp).wood;
     expect(onto("pier")).toBe(true);
     expect(onto("platform")).toBe(false);
+  });
+});
+
+describe("a terrace's lip on the Heroes' Ascent (#4963)", () => {
+  const acts = ASCENT_ACTS.flatMap((ascentAct) => BIOMES.map((biome) => ({ biome, ascentAct })));
+  it.each(acts)("is lighter than its baked top, over its face: $biome, $ascentAct", (map) => {
+    const { edgeTop, side } = deckLookColours(map, "terrace");
+    const top = grade(deckTopBody(DECK_TOP.terrace, map.biome, map.ascentAct));
+    expect(relativeLuminance(edgeTop)).toBeGreaterThan(relativeLuminance(top));
+    expect(relativeLuminance(top)).toBeGreaterThan(relativeLuminance(side));
+  });
+
+  it("leaves every look off the Ascent, and every other look on it, as its biome's", () => {
+    for (const biome of BIOMES) {
+      for (const look of DECK_LOOKS) {
+        expect(deckLookColours({ biome, ascentAct: null }, look)).toBe(BIOME[biome].deck[look]);
+        if (look !== "terrace") {
+          const map = { biome, ascentAct: "heavenly" } as const;
+          expect(deckLookColours(map, look)).toBe(materialsOf(map).deck[look]);
+        }
+      }
+    }
   });
 });
 

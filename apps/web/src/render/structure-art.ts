@@ -6,6 +6,7 @@ import {
   deckPavingColours,
   GATE_DOOR_LOOK,
   grade,
+  materialsOf,
   mix,
   pavingPalette,
   shade,
@@ -13,6 +14,7 @@ import {
   tonesOf,
   type ArenaPalette,
   type DeckLookColours,
+  type MapLook,
   type PavingLookColours,
   type StonePavingLook,
   type TransitionLookColours,
@@ -114,6 +116,27 @@ export interface StairLook {
 
 /** How one transition look draws over its slope's fill, once per map. */
 export type TransitionArt = (painter: StructurePainter, ramp: TransitionFrame) => void;
+
+/**
+ * How far an Ascent terrace's lip is lifted from its baked top toward
+ * white (#4963): its grass lip would draw no lighter than the earth it
+ * edges, and over the deck's white lip, so the height would go untold.
+ */
+const ACT_TERRACE_LIP_LIFT = 0.45;
+
+/**
+ * A deck look's colours in map `look`: its biome's, or on the Heroes'
+ * Ascent a terrace with its lip lifted off its own baked top (#4963), so
+ * the lip is the lightest line on its edge, over a top over its face.
+ */
+export function deckLookColours(map: MapLook, look: DeckLook): DeckLookColours {
+  const colours = materialsOf(map).deck[look];
+  if (map.ascentAct === null || look !== "terrace") {
+    return colours;
+  }
+  const top = deckTopBody(DECK_TOP[look], map.biome, map.ascentAct);
+  return { ...colours, edgeTop: grade(mix(top, 0xffffff, ACT_TERRACE_LIP_LIFT)) };
+}
 
 /** `palette` with its deck colours turned into a look's `colours`, for `litStructurePalette` to light. */
 export function deckPalette(palette: ArenaPalette, colours: DeckLookColours): ArenaPalette {

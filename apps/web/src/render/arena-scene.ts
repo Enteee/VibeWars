@@ -467,6 +467,7 @@ import {
   FADING_TOP_LOOKS,
   SWITCHED_DECK_ART,
   TRANSITION_ART,
+  deckLookColours,
   deckPalette,
   deckTile,
   pavingColoursOf,
@@ -6199,7 +6200,7 @@ export class ArenaScene extends Phaser.Scene {
         next.walls,
         line,
         litStructurePalette(
-          deckPalette(palette, materialsOf(next.structure).deck[deck.look]),
+          deckPalette(palette, deckLookColours(next.structure, deck.look)),
           next.lighting,
           deck.footprint,
           deck.layer,
