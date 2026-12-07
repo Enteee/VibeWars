@@ -237,6 +237,9 @@ function percentile(frames, p) {
   return NaN;
 }
 
+// The helpers below drive the menus by selector and English name. A selector
+// on another file means adding that file to the bench filter in
+// .github/workflows/ci.yml ("the bench's scripted path", #4951).
 /**
  * Open the Hosted Game lobby and pick `mapId` as its map. The lobby offers
  * only the maps of the team size on the rail, so for a map the size shown
