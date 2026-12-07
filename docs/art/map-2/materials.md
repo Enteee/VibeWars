@@ -82,12 +82,12 @@ override them, and the override is the exception the comment on it explains.
 | Family | Materials | Patterns                | Body Δ (max) | Roughness | Cracks   | Specks   |
 | ------ | --------- | ----------------------- | ------------ | --------- | -------- | -------- |
 | stone  | 31        | slabs, fieldstone       | 0.12         | 0.05–0.1  | 0.15–0.5 | 0.5–0.6  |
-| dirt   | 14        | trodden, patches        | 0.30         | 0.05–0.06 | 0–0.35   | 0.2–1    |
-| grass  | 10        | patches                 | 0.20         | 0.04–0.06 | 0        | 0.2      |
+| dirt   | 14        | trodden, patches        | 0.18         | 0.05–0.06 | 0–0.35   | 0.2–1    |
+| grass  | 10        | patches                 | 0.16         | 0.04–0.06 | 0        | 0.2      |
 | water  | 2         | ripples                 | 0.18         | 0.03–0.04 | 0        | 0.5–0.8  |
 | lava   | 3         | slabs                   | 0.22         | 0.06–0.08 | 0.35–0.6 | 0.15–0.6 |
 | wood   | 11        | logs                    | 0.08         | 0.06      | 0.2–0.35 | 0.1–0.3  |
-| snow   | 4         | patches, slabs, trodden | 0.27         | 0.03–0.06 | 0–0.6    | 0.2–0.6  |
+| snow   | 4         | patches, slabs, trodden | 0.22         | 0.03–0.06 | 0–0.6    | 0.2–0.6  |
 
 ## What lies under a character (§9)
 
@@ -95,10 +95,13 @@ The ground under a fight must not compete with the figures, the telegraphs
 or the team colours (research.md, Readability). The rule, per material:
 
 - **The body is low contrast.** Only `base` and `secondary` cover area.
-  Their luminance spread (Rec. 709, 0..1) is the number Δ on the sheet. Stone
-  and wood stay at or under 0.12; the covers, whose patches are large and
-  soft, at or under 0.30. The library's test (#4927) holds each material under
-  its family's ceiling, so a new tone cannot quietly widen it.
+  Between the lightest and the darkest of them the WCAG contrast ratio stays
+  at or under 2:1, below the 3:1 a signal needs, so nothing under a figure
+  reads as one. The library's test (#4927) holds every material to it; the
+  one exempt is `molten-lava`, whose glow is the hazard's own signal. The
+  number Δ on the sheet is the same spread as a plain luminance difference
+  (Rec. 709, 0..1): stone and wood sit at or under 0.12, the soft covers at
+  or under 0.22.
 - **Highlights and shadows are marks.** `highlight`, `shadow` and `seam`
   may be far from the body, because they draw edges, specks, cracks and
   joints: a hairline or a 3-unit mark, never a plate (research.md rule 1).
