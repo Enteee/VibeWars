@@ -16,9 +16,10 @@ trustPolicy: no-downgrade
 
 # minimatch 10.2.6 has a medium advisory, fixed in 11.0.1 (GHSA-g3hv-75wg-m249,
 # #2416). Dev-only: eslint, @eslint/config-array and typescript-eslint pull it
-# in. Drop this once all three depend on minimatch ^11 themselves.
+# in. 11.0.10 fixes GHSA-3924-r96c-gp9w. Drop this once all three depend on
+# minimatch ^11 themselves.
 overrides:
-  minimatch: ^11.0.8
+  minimatch: ^11.0.10
   # cross-spawn <7.1 has a command injection on Windows (GHSA-ghv9-86vm-4v8m, #4546).
   # Dev-only: eslint. Exact pin: the 7.1.2 tarball is the one that was reviewed.
   cross-spawn: 7.1.2
