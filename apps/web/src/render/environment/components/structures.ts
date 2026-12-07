@@ -41,6 +41,8 @@ const SHADOW_ALPHA = 0.55;
 
 /** How much light a deck's top gains per level above the ground. */
 const LEVEL_LIGHT = 0.07;
+/** How much larger a deck's slabs are per level it stands over the first: a deck on a deck reads as nearer (#4950 review). */
+const LEVEL_GROWTH = 0.25;
 
 const lifted = (points: readonly Point[], by: number): readonly Point[] =>
   points.map(({ x, y }) => ({ x, y: y - by }));
@@ -408,7 +410,14 @@ function deck(built: Built, platform: DeckPlatform, floorLift: number, random: R
   if (bridge) {
     timberTop(built.top, top, material, random);
   } else {
-    slabFloor(built.top, top, material, random, platform.look === "ruin");
+    const grown = 1 + LEVEL_GROWTH * Math.max(0, platform.lift / ELEVATION_STEP - 1);
+    slabFloor(
+      built.top,
+      top,
+      { ...material, detailScale: material.detailScale * grown },
+      random,
+      platform.look === "ruin",
+    );
   }
   const path = polygonPath(top);
   // Each level up is a little brighter, so a deck over a deck reads as higher.
@@ -422,7 +431,7 @@ function deck(built: Built, platform: DeckPlatform, floorLift: number, random: R
   );
   if (material.edge.lip === "round") {
     // Its back edges lit too, so the top reads raised from every side (#4950 review).
-    put(built.top, clip(path, [placed(stroke(path, lighter(material.highlight, 0.15), 3.2, 0.6))]));
+    put(built.top, clip(path, [placed(stroke(path, lighter(material.highlight, 0.15), 4, 0.85))]));
   }
   for (const edge of platform.edges) {
     const [from, to] = [edge.face[0], edge.face[1]];

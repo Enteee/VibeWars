@@ -144,7 +144,7 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
     edge: { ...SLAB_EDGE, lip: "round" },
     wear: STONE_WEAR,
     detailScale: 1.5,
-    lighting: STONE_LIGHT,
+    lighting: { ...STONE_LIGHT, rise: 2 },
   },
   "ruin-stone": {
     family: "stone",
