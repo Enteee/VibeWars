@@ -28,11 +28,11 @@ import {
 } from "../../vector/path.js";
 import type { WaterRegion } from "../composition/map-interpretation.js";
 import { defineComponent, LIFE_SIZE, UPRIGHT } from "./component.js";
-import { SHARED } from "./materials.js";
+import { SHARED } from "../materials/library.js";
 import { boulder, reeds } from "./nature.js";
 import { pebble } from "./details.js";
 import { wanderingOutline } from "./ground.js";
-import { mixTone } from "./tones.js";
+import { mixTone } from "../materials/tones.js";
 
 /** Its bands, from the shore in: how far in each starts, and its tone. Deep water has all, a ford the first. */
 const BANDS: readonly { readonly from: number; readonly tone: number }[] = [

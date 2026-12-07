@@ -30,10 +30,11 @@ import {
   type Layering,
 } from "./component.js";
 import { crack, pebble } from "./details.js";
-import { MATERIALS, SHARED, type Material } from "./materials.js";
+import { MATERIALS, SHARED } from "../materials/library.js";
+import type { Material } from "../materials/material.js";
 import { fern, hangingRoot, vine } from "./nature.js";
 import { shaded, slabFloor } from "./ground.js";
-import { darker, lighter } from "./tones.js";
+import { darker, lighter } from "../materials/tones.js";
 
 /** How dark the sun's shadow falls: research.md's 55 % of the shadow tone. */
 const SHADOW_ALPHA = 0.55;
@@ -76,7 +77,7 @@ function spanAcross(
  * across the outline's span, so a long diagonal wall costs its length,
  * not its box's area.
  */
-function fieldstone(
+export function fieldstone(
   outline: readonly Point[],
   tone: number,
   mortar: number,
@@ -294,7 +295,7 @@ export const wallTop = wallPart("wall-top", ["top"], (built, piece, random) => {
   const top = polygonPath(piece.top);
   const topBox = boxOfPoints(piece.top);
   put(built.top, fill(top, SHARED.rockTop));
-  put(built.top, clip(top, fieldstone(piece.top, SHARED.rockTop, material.bed, 10, random)));
+  put(built.top, clip(top, fieldstone(piece.top, SHARED.rockTop, material.seam, 10, random)));
   // The lip: lit along the north and west edges of the top, a hairline along the others.
   for (const segment of piece.segments) {
     const [from, to] = segment.top;
@@ -339,7 +340,7 @@ export const ruinedWall = composite("ruined-wall", "structures", [
 ]);
 
 /** Timber decking over `outline`: logs side by side across the span, each lit on its crest, ends dark. */
-function timberTop(
+export function timberTop(
   out: Placed[],
   outline: readonly Point[],
   material: Material,
@@ -353,13 +354,14 @@ function timberTop(
   const across = along ? box.bottom - box.top : box.right - box.left;
   for (let at = 0; at < span; at += between(random, 9, 12)) {
     const log = between(random, 8, 11);
-    const tone = material.shades[Math.floor(random() * material.shades.length)] ?? material.base;
+    const tone =
+      material.secondary[Math.floor(random() * material.secondary.length)] ?? material.base;
     const rect = along
       ? { x: box.left + at, y: box.top - 2, w: log, h: across + 4 }
       : { x: box.left - 2, y: box.top + at, w: across + 4, h: log };
     const logPath = polygonPath(slabPoints(rect.x, rect.y, rect.w, rect.h, random, 0.8));
     put(inner, fill(logPath, tone));
-    put(inner, stroke(logPath, material.bed, 1));
+    put(inner, stroke(logPath, material.seam, 1));
     const crest = along
       ? [
           { x: rect.x + rect.w * 0.3, y: rect.y + 3 },
@@ -371,7 +373,7 @@ function timberTop(
         ];
     put(inner, stroke(polylinePath(crest), lighter(tone, 0.25), 1.6, 0.7));
   }
-  put(out, fill(path, material.bed));
+  put(out, fill(path, material.seam));
   put(out, clip(path, inner));
 }
 
@@ -384,7 +386,7 @@ function timberTop(
 function deck(built: Built, platform: DeckPlatform, floorLift: number, random: Random): void {
   const material = MATERIALS[platform.material];
   shadowOn(built.floor, platform.shadow, floorLift);
-  const bridge = material.kind === "timber";
+  const bridge = material.pattern === "logs";
   for (const edge of platform.edges) {
     face(built.side, edge.face, material, random, bridge ? 5 : 9);
     const length = Math.hypot(edge.to.x - edge.from.x, edge.to.y - edge.from.y);
@@ -406,11 +408,22 @@ function deck(built: Built, platform: DeckPlatform, floorLift: number, random: R
   if (bridge) {
     timberTop(built.top, top, material, random);
   } else {
-    slabFloor(built.top, top, material, random, { missing: platform.look === "ruin", scale: 1.25 });
+    slabFloor(built.top, top, material, random, platform.look === "ruin");
   }
   const path = polygonPath(top);
   // Each level up is a little brighter, so a deck over a deck reads as higher.
-  put(built.top, fill(path, material.lit, LEVEL_LIGHT * (platform.lift / ELEVATION_STEP)));
+  put(
+    built.top,
+    fill(
+      path,
+      material.highlight,
+      LEVEL_LIGHT * material.lighting.rise * (platform.lift / ELEVATION_STEP),
+    ),
+  );
+  if (material.edge.lip === "round") {
+    // Its back edges lit too, so the top reads raised from every side (#4950 review).
+    put(built.top, clip(path, [placed(stroke(path, lighter(material.highlight, 0.15), 3.2, 0.6))]));
+  }
   for (const edge of platform.edges) {
     const [from, to] = [edge.face[0], edge.face[1]];
     if (from !== undefined && to !== undefined) {
@@ -421,7 +434,7 @@ function deck(built: Built, platform: DeckPlatform, floorLift: number, random: R
             { x: from.x, y: from.y - 1.5 },
             { x: to.x, y: to.y - 1.5 },
           ]),
-          lighter(material.lit, 0.15),
+          lighter(material.highlight, 0.15),
           3.2,
           0.95,
         ),

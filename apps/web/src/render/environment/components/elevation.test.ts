@@ -4,8 +4,8 @@ import type { Placed } from "../../vector/display-list.js";
 import { seededRandom } from "../../vector/path.js";
 import { type Stair, stairShape } from "../composition/map-interpretation.js";
 import { flightOutline, stairs, steppedCheek } from "./elevation.js";
-import { MATERIALS, SHARED } from "./materials.js";
-import { darker } from "./tones.js";
+import { MATERIALS, SHARED } from "../materials/library.js";
+import { darker } from "../materials/tones.js";
 
 /**
  * A flight the way `interpretMap` lays one, through the same `stairShape`:

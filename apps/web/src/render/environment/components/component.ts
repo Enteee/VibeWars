@@ -11,7 +11,7 @@
 import type { Paint, Placed } from "../../vector/display-list.js";
 import { placed } from "../../vector/display-list.js";
 import { mapPath, seededRandom, type Point, type Random } from "../../vector/path.js";
-import { MATERIALS, type MaterialId } from "./materials.js";
+import { MATERIALS, type MaterialId } from "../materials/library.js";
 
 /** Where a raised element's art goes: the floor under it, its sides, and its top. */
 export interface Built {

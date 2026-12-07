@@ -19,9 +19,9 @@ import {
   type Random,
 } from "../../vector/path.js";
 import { defineComponent, UPRIGHT, type Component } from "./component.js";
-import { SHARED } from "./materials.js";
+import { SHARED } from "../materials/library.js";
 import { shaded, tuft } from "./ground.js";
-import { darker, lighter, mixTone } from "./tones.js";
+import { darker, lighter, mixTone } from "../materials/tones.js";
 
 /** Whether a leaf pointing `a` radians faces the north-west sun. */
 const sunward = (a: number): boolean => Math.cos(a - Math.PI * 1.25) > 0;
