@@ -127,13 +127,15 @@ then **underworld**, then **heavenly**. The act belongs to the map, set by
 map looks the same in every mode. It is a palette and atmosphere arc, not a
 copy of any GW1 level, and it is render-only: play stays symmetric.
 
-| Act        | Ground    | Wall / rock | Accent    | Ambient (colour, intensity) | Sun                     | Fog             | View particle |
-| ---------- | --------- | ----------- | --------- | --------------------------- | ----------------------- | --------------- | ------------- |
-| Volcanic   | `#2b2320` | `#4a4340`   | `#ff6a1a` | `#5a3a2a`, 0.35 to 0.5      | warm, low, `#ffb070`    | none, ash haze  | embers        |
-| Underworld | `#1f2428` | `#38424a`   | `#4fd1b5` | `#2a3a44`, 0.25 to 0.4      | none, or weak moonlike  | `#3d5560` banks | none or rain  |
-| Heavenly   | `#e8dfc8` | `#b9ad92`   | `#ffcc4d` | `#fff1cc`, 0.7 to 0.9       | strong, high, `#fff4d6` | thin gold haze  | motes, shafts |
+| Act        | Ground    | Wall / rock | Deck stone | Accent    | Ambient (colour, intensity) | Sun                     | Fog             | View particle |
+| ---------- | --------- | ----------- | ---------- | --------- | --------------------------- | ----------------------- | --------------- | ------------- |
+| Volcanic   | `#2b2320` | `#4a4340`   | `#807b79`  | `#ff6a1a` | `#5a3a2a`, 0.35 to 0.5      | warm, low, `#ffb070`    | none, ash haze  | embers        |
+| Underworld | `#1f2428` | `#38424a`   | `#747b80`  | `#4fd1b5` | `#2a3a44`, 0.25 to 0.4      | none, or weak moonlike  | `#3d5560` banks | none or rain  |
+| Heavenly   | `#e8dfc8` | `#b9ad92`   | `#b0a58a`  | `#ffcc4d` | `#fff1cc`, 0.7 to 0.9       | strong, high, `#fff4d6` | thin gold haze  | motes, shafts |
 
-The act's ground and wall / rock override the biome's; every other material of the map, its decks, stairs, paving, dressing and breakable walls, is tinted from them (#3618). A stone deck takes the act's own deck stone instead (#4799): volcanic and underworld their rock 30 % toward white, lighter than their floor; heavenly its rock 5 % darker, `#b0a58a`, a pale stone that in game reads lighter than what it stands on (the Hall of Heroes' dais on its terrace), the lip carrying the height. Its stair treads stay in the act's stone, so a stair stands out from the deck.
+The act's ground and wall / rock override the biome's; every other material of the map, its decks, stairs, paving, dressing and breakable walls, is tinted from them (#3618). A stone deck takes the act's own deck stone instead (#4799): volcanic and underworld their rock 30 % toward white, lighter than their floor; heavenly its rock 5 % darker, `#b0a58a`. Its stair treads stay in the act's stone, so a stair stands out from the deck.
+
+**Heavenly's decks are the exception to the lightest top (Q292).** Its cream floor bakes lighter than any stone top can, so on heavenly a stone deck is the darker plane on most biomes (lighter on snow and coast). It tells apart from the floor by at least 0.07 mean luminance, and its bright lip and darker face carry the height. This is the rule, not a stopgap: `ground-bake.test.ts` holds it on every heavenly biome.
 
 - **Volcanic.** Basalt crust lit from below. Lava is the warm rim light; embers
   rise over the view as small, slow, flickering points, never larger than a
@@ -224,8 +226,9 @@ never darkens.
   47 units, south-east). Hard edge, no blur, 55 % `#080b10` on the ground.
 - **A contact shadow** (target): every body, pillar and prop has a small offset
   shadow at 35 % black, 5 right and 6 down at body size.
-- **Height is told in this order:** the top is the lightest plane; its edge
-  carries a bright lip; its front face is darker; its shadow lands on the
+- **Height is told in this order:** the top is the lightest plane (on
+  heavenly a stone deck may be the darker one, §1b); its edge carries a
+  bright lip; its front face is darker; its shadow lands on the
   ground. A **pit** is the reverse: the floor goes 45 % darker (`pitFloor`),
   and its rim carries the lip. Ramp, wall and deck numbers are in
   [`art-direction.md`](art-direction.md#25d-graphic-layers-direction-d).
