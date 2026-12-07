@@ -135,88 +135,92 @@ function transitionEdge(out: Placed[], band: TransitionBand, random: Random): vo
   }
   // Part 1: the edge shape, along the boundary.
   switch (rule.edge) {
-    case "ragged":
-      // Tongues of the hard side's own tone reaching out of the boundary,
-      // so the boundary itself does not show, and a fainter one past some.
-      for (let k = 0; k < across.length; k += 2) {
+    case "ragged": {
+      // Fewer, bigger tongues of the hard side's own tone, so the boundary
+      // itself does not show, their reach wandering slowly along the edge,
+      // and loose bits of it out by the band's far edge.
+      const phase = random() * Math.PI * 2;
+      for (let k = 0; k < across.length; k += 4) {
         const w = widthAt(k);
-        const r = w * between(random, 0.3, 0.65);
+        const reach = 0.5 + 0.35 * Math.sin(phase + (k * 2 * Math.PI) / 18);
+        const r = w * reach * between(random, 0.45, 0.6);
         put(
           inner,
-          fill(blobPath(out_(k, 0), r, r * between(random, 0.5, 0.9), random, 8, 0.45), tone, 1),
+          fill(blobPath(out_(k, 0), r * between(random, 1, 1.25), r, random, 9, 0.45), tone, 1),
         );
-        if (random() < 0.4) {
-          const far = between(random, 0.35, 0.55);
-          const small = w * (1 - far) * 0.5;
-          put(
-            inner,
-            fill(
-              blobPath(out_(k, far), small, small * 0.7, random, 7, 0.45),
-              mixTone(tone, soft.base, 0.4),
-              0.6,
-            ),
-          );
+      }
+      for (let i = many(4); i > 0; i -= 1) {
+        const k = Math.floor(random() * across.length);
+        const w = widthAt(k);
+        if (w < 8) {
+          continue;
         }
+        const r = between(random, 2, 5);
+        put(
+          inner,
+          fill(
+            blobPath(out_(k, between(random, 0.6, 0.85)), r * 1.4, r, random, 7, 0.45),
+            mixTone(tone, soft.base, 0.25),
+            0.8,
+          ),
+        );
       }
       break;
-    case "broken-slab":
-      // The paving's lip: slabs broken out of its edge, a dark seam
-      // round them, then its bits half buried further out.
+    }
+    case "broken-slab": {
+      // The paving's lip, a dark seam along it, its edge stones broken
+      // out except at a few bites, and at each bite the bits that came
+      // out of it in two or three sizes.
       for (let k = 0; k < across.length; k += 2) {
         const w = widthAt(k);
         put(
           inner,
           fill(blobPath(out_(k, 0), w * 0.4, w * 0.22, random, 7, 0.45), soft.shadow, 0.5),
         );
-        if (w < 6 || random() < 0.35) {
-          continue;
-        }
-        const at = out_(k, between(random, 0, 0.12));
-        const [sw, sh] = [w * between(random, 0.3, 0.5), w * between(random, 0.25, 0.4)];
-        const stone = slabTone(rule.hard);
+      }
+      const stone = slabTone(rule.hard);
+      const slab = (at: Point, sw: number, sh: number, buried: number): void => {
         shaded(
           inner,
           polygonPath(slabPoints(at.x - sw / 2, at.y - sh / 2, sw, sh, random, 1.4)),
-          stone,
+          mixTone(stone, soft.base, buried),
           lighter(stone, 0.25),
           darker(stone, 0.4),
           1,
         );
-      }
-      for (let i = many(2.5); i > 0; i -= 1) {
-        const k = Math.floor(random() * across.length);
+      };
+      const bites = Array.from({ length: many(0.8) }, () => Math.floor(random() * across.length));
+      for (let k = 0; k < across.length; k += 2) {
         const w = widthAt(k);
-        if (w < 6) {
+        if (w < 6 || random() < 0.3 || bites.some((bite) => Math.abs(bite - k) < 4)) {
           continue;
         }
-        const at = out_(k, between(random, 0.25, 0.85));
-        const bit = polygonPath(
-          slabPoints(
-            at.x,
-            at.y,
-            Math.min(w * 0.5, between(random, 7, 16)),
-            Math.min(w * 0.35, between(random, 5, 10)),
-            random,
-            1.2,
-          ),
-        );
-        const stone = slabTone(rule.hard);
-        shaded(
-          inner,
-          bit,
-          mixTone(stone, soft.base, 0.3),
-          lighter(stone, 0.3),
-          darker(stone, 0.4),
-          0.9,
-        );
-        put(
-          inner,
-          fill(blobPath({ x: at.x + 6, y: at.y + 5 }, 7, 3.5, random, 7, 0.4), soft.base, 0.4),
+        slab(
+          out_(k, between(random, 0, 0.1)),
+          w * between(random, 0.3, 0.5),
+          w * between(random, 0.25, 0.4),
+          0,
         );
       }
+      for (const bite of bites) {
+        const w = widthAt(bite);
+        if (w < 8) {
+          continue;
+        }
+        for (const size of [0.45, 0.3, 0.3, 0.18, 0.18].slice(0, 3 + Math.floor(random() * 3))) {
+          const k = Math.max(
+            0,
+            Math.min(across.length - 1, bite + Math.round(between(random, -4, 4))),
+          );
+          const s = w * size * between(random, 0.8, 1.2);
+          slab(out_(k, between(random, 0.2, 0.7)), s * 1.3, s, 0.3);
+        }
+      }
       break;
+    }
     case "rocky":
-      // The wet line the water leaves, then the stones of the bank.
+      // The wet line the water leaves, then the stones of the bank in its
+      // own tone, lit along their top.
       for (let k = 0; k < across.length; k += 2) {
         const w = widthAt(k);
         put(
@@ -224,7 +228,7 @@ function transitionEdge(out: Placed[], band: TransitionBand, random: Random): vo
           fill(blobPath(out_(k, 0.1), w * 0.4, w * 0.22, random, 8, 0.4), SHARED.wet, 0.5),
         );
       }
-      for (let i = many(7); i > 0; i -= 1) {
+      for (let i = many(1.5); i > 0; i -= 1) {
         const k = Math.floor(random() * across.length);
         const w = widthAt(k);
         if (w < 4) {
@@ -235,10 +239,10 @@ function transitionEdge(out: Placed[], band: TransitionBand, random: Random): vo
         shaded(
           inner,
           polygonPath(slabPoints(at.x, at.y, r * 1.4, r, random, 1.6)),
+          lighter(soft.base, 0.1),
           SHARED.rockTop,
-          SHARED.rockLit,
-          darker(SHARED.rockTop, 0.45),
-          0.8,
+          darker(soft.base, 0.35),
+          0.9,
         );
       }
       break;

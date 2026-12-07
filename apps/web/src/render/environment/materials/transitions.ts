@@ -8,6 +8,8 @@
  * shares it. Snow gathering on a structure's edge (`drift`) and lava
  * cracks in volcanic ground (`crack`) have drawers but no row yet: no
  * env2 map stands on them, and the map that first does (#4934) adds them.
+ * A wall's foot (`wall-foot`) has no row: its face and cast shadow cover
+ * any band there, and the wall draws the moss at its own foot.
  */
 
 import type { MaterialId } from "./library.js";
@@ -43,7 +45,7 @@ export interface TransitionRule {
 const grassIntoDirt = (soft: MaterialId, hard: MaterialId): TransitionRule => ({
   soft,
   hard,
-  width: 34,
+  width: 48,
   edge: "ragged",
   details: [
     { kind: "tuft", density: 5 },
@@ -60,23 +62,10 @@ const brokenPaving = (soft: MaterialId, hard: MaterialId): TransitionRule => ({
   details: [{ kind: "tuft", density: 1.5 }],
 });
 
-/** Moss along a stone wall's foot, rubble heaped where it broke. */
-const wallFoot = (soft: MaterialId): TransitionRule => ({
-  soft,
-  hard: "wall-foot",
-  width: 26,
-  edge: "ragged",
-  details: [
-    { kind: "moss", density: 3 },
-    { kind: "pebble", density: 2 },
-  ],
-  decor: [{ kind: "rubble", density: 0.5 }],
-});
-
 /**
  * Every pair, in the order its bands are laid: a band is clipped by the
  * bands of the rows above it, so where three materials meet the earlier
- * row wins the corner. Water first, then walls, then pavings.
+ * row wins the corner. Water first, then pavings.
  */
 export const TRANSITION_RULES: readonly TransitionRule[] = [
   {
@@ -85,14 +74,11 @@ export const TRANSITION_RULES: readonly TransitionRule[] = [
     width: 30,
     edge: "rocky",
     details: [
-      { kind: "pebble", density: 4 },
+      { kind: "pebble", density: 2 },
       { kind: "tuft", density: 1.5 },
     ],
     decor: [{ kind: "reeds", density: 0.35 }],
   },
-  wallFoot("jungle-floor"),
-  wallFoot("ruin-stone"),
-  wallFoot("terrace-stone"),
   grassIntoDirt("jungle-floor", "camp-dirt"),
   grassIntoDirt("meadow", "hall-earth"),
   brokenPaving("jungle-floor", "limestone-slabs"),

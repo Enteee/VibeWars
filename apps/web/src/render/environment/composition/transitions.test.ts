@@ -148,14 +148,15 @@ describe("transitions", () => {
     const hard = new Map([
       ["camp", dirt.outline],
       ["pond", rect(100, 100, 150, 150)],
-      ["wall", rect(380, 300, 240, 20)],
     ]);
+    // A wall has no row: it borders nothing, but no band runs into it.
     expect(new Set(bands.map(({ id }) => id.split(":")[0]))).toEqual(new Set(hard.keys()));
     for (const band of bands) {
       const outline = hard.get(band.id.split(":")[0] ?? "") ?? [];
       for (const point of farPoints(band)) {
         expect(distanceToLine(point, band.boundary)).toBeLessThanOrEqual(band.rule.width + 1e-6);
         expect(insidePolygon(point, outline)).toBe(false);
+        expect(insidePolygon(point, rect(380, 300, 240, 20))).toBe(false);
       }
     }
   });
@@ -223,9 +224,9 @@ describe("transitions on Jungle Ruins", () => {
   const scene = interpretMap(validateMapData(structuredClone(jungleRuins)));
   const bands = transitions(scene);
 
-  it("borders the shore, the walls, the camps and the forecourts", () => {
+  it("borders the shore, the camps and the forecourts", () => {
     const hards = new Set(bands.map(({ rule }) => rule.hard));
-    expect(hards).toEqual(new Set(["shore", "wall-foot", "camp-dirt", "limestone-slabs"]));
+    expect(hards).toEqual(new Set(["shore", "camp-dirt", "limestone-slabs"]));
   });
 
   it("never crosses a hard gameplay edge: no band point in a pit, a wall, a deck or its face", () => {
