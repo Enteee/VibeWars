@@ -657,6 +657,9 @@ import {
 } from "./body-painter.js";
 import type { Point } from "./weapon-mark-geometry.js";
 import { CANVAS_FONT } from "./canvas-font.js";
+import { compose } from "./environment/compose.js";
+import { BAKE_BUDGET_MS, EnvironmentLayer } from "./environment/environment-layer.js";
+import { drawsStair, ENV2_DECOR, type EnvironmentScene } from "./environment/map-interpretation.js";
 import { uploadCanvasRect } from "./canvas-rect-upload.js";
 import { professionGlyphTint } from "./profession-colours.js";
 import type {
@@ -1078,6 +1081,15 @@ export class ArenaScene extends Phaser.Scene {
   private outside: OutsideLand | undefined;
   /** What `mapGraphics` shows; `undefined` until it is first drawn. */
   private drawnMap: MapLayer | undefined;
+  /**
+   * Map Rendering 2.0's scene (#4925), when the bench's `renderer=env2`
+   * asks for it: it draws the floors, water, walls, decks and stairs, and
+   * the props it has components for, instead of the legacy art.
+   */
+  private environmentScene: EnvironmentScene | undefined;
+  private environment: EnvironmentLayer | undefined;
+  /** How long a frame may spend baking Map 2.0's tiles, ms. */
+  private environmentBudget = BAKE_BUDGET_MS;
   /** The camera's zoom at the last `drawMap`, to tell a settled zoom from an easing one (#3545). */
   private lastViewZoom: number | undefined;
   /** What hides a body on the drawn map (#2831). */
@@ -1651,9 +1663,27 @@ export class ArenaScene extends Phaser.Scene {
     return this.clickables;
   }
 
-  /** Whether a figure or held item is still queued to bake: the map-shot tool waits for it (#4923). */
+  /** Whether a figure, a held item or a Map 2.0 tile is still queued to bake: the map-shot tool waits for it (#4923). */
   public baking(): boolean {
-    return this.stackAtlas?.baking === true || this.heldAtlas?.baking === true;
+    return (
+      this.stackAtlas?.baking === true ||
+      this.heldAtlas?.baking === true ||
+      this.environment?.baking() === true
+    );
+  }
+
+  /**
+   * Draws the map with Map Rendering 2.0's renderer (#4925), from `scene`,
+   * from the next frame, each frame baking its tiles for at most `budget`
+   * ms: the map-shot tool, stepping frames, has every tile in view baked
+   * in the frame it is shot.
+   */
+  public setEnvironment(scene: EnvironmentScene, budget = BAKE_BUDGET_MS): void {
+    this.environment?.destroy();
+    this.environment = undefined;
+    this.environmentScene = scene;
+    this.environmentBudget = budget;
+    this.drawnMap = undefined;
   }
 
   /** Replace the snapshot to draw on the next frame. */
@@ -2048,6 +2078,9 @@ export class ArenaScene extends Phaser.Scene {
     decayShoutMarks(this.shoutMarks, dt);
     this.updateGroundEffects();
     this.drawMap();
+    if (this.environment !== undefined) {
+      this.environment.update(this.cameraView(), this.view?.zoom ?? this.cameras.main.zoom, 1);
+    }
     if (this.warmup === "now" && this.snapshot !== EMPTY_SNAPSHOT) {
       this.markWarmedUp();
     }
@@ -5867,10 +5900,31 @@ export class ArenaScene extends Phaser.Scene {
     const line = 1 / next.zoom;
     const palette = arenaPalette(next.structure);
     const { ground } = next.structure;
+    const env2 = this.environmentScene;
     this.drawFloor(line);
-    this.drawGrain(next.structure, palette);
+    if (env2 === undefined) {
+      this.drawGrain(next.structure, palette);
+    } else {
+      this.dropGrain();
+      this.environment ??= new EnvironmentLayer(
+        this,
+        compose(env2),
+        {
+          left: 0,
+          top: 0,
+          right: this.arena.width,
+          bottom: this.arena.height,
+        },
+        this.environmentBudget,
+      );
+      this.environment.setTint(
+        next.lighting === undefined ? 0xffffff : baseTint(next.lighting, false),
+      );
+    }
     this.drawOutside(next.structure.bounds, next.lighting);
-    this.drawPaving(next.structure);
+    if (env2 === undefined) {
+      this.drawPaving(next.structure);
+    }
     paintDeckShadows(
       {
         save: () => g.save(),
@@ -5881,7 +5935,7 @@ export class ArenaScene extends Phaser.Scene {
           this.fillShape(g, shape);
         },
       },
-      next.structure,
+      env2 === undefined ? next.structure : { ...next.structure, decks: [] },
       next.lightShadows,
     );
     for (const graphics of this.structureGraphics.values()) {
@@ -5896,7 +5950,7 @@ export class ArenaScene extends Phaser.Scene {
         this.waterOverTunnels.delete(at);
       }
     }
-    for (const { shape, pieces } of this.waterShapes) {
+    for (const { shape, pieces } of env2 === undefined ? this.waterShapes : []) {
       for (const piece of pieces) {
         const surface =
           piece.tunnel === undefined
@@ -5913,11 +5967,16 @@ export class ArenaScene extends Phaser.Scene {
         surface.restore();
       }
     }
-    this.buildWaterCells(ground);
+    if (env2 === undefined) {
+      this.buildWaterCells(ground);
+    }
     this.drawPits(next.structure, line, palette);
     const lifts: { readonly frame: LiftFrame; readonly upperLayer: number }[] = [];
     this.dropLiftPads();
     for (const transition of next.structure.transitions) {
+      if (env2 !== undefined && drawsStair(transition, ground)) {
+        continue;
+      }
       const lit = litStructurePalette(
         transitionPalette(palette, materialsOf(next.structure).transition[transition.look]),
         next.lighting,
@@ -5975,8 +6034,8 @@ export class ArenaScene extends Phaser.Scene {
           ? { kind: "wall", layer: wall.layer }
           : { kind: "support", deckLayer: held.layer },
       );
-      // A breakable wall draws on its own (#3370), set up below.
-      if (isBreakableWall(wall)) {
+      // A breakable wall draws on its own (#3370), set up below. Map 2.0 draws every wall but a gate.
+      if (isBreakableWall(wall) || (env2 !== undefined && !isDoor(wall))) {
         continue;
       }
       const base = elevationOf(wall.layer, ground);
@@ -6084,7 +6143,10 @@ export class ArenaScene extends Phaser.Scene {
         g.restore();
       }
     }
-    for (const deck of [...next.structure.decks, ...next.structure.downDecks]) {
+    for (const deck of [
+      ...(env2 === undefined ? next.structure.decks : []),
+      ...next.structure.downDecks,
+    ]) {
       this.drawDeck(
         next.structure,
         deck,
@@ -6333,6 +6395,10 @@ export class ArenaScene extends Phaser.Scene {
     };
     const covers = tunnelCoverBoxes(structure);
     for (const prop of structure.decor) {
+      // Map 2.0 draws these itself (#4925).
+      if (this.environmentScene !== undefined && ENV2_DECOR.has(prop.kind)) {
+        continue;
+      }
       const lift = elevationOf(prop.layer, structure.ground);
       const tint = this.tintAt(prop.at, prop.layer);
       const band = characterBand(prop.layer);

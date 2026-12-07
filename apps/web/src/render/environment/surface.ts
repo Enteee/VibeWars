@@ -1,0 +1,476 @@
+/**
+ * Map 2.0's floor components (#4925): the ground's bed, slab floors,
+ * packed dirt, and where one material meets another. Each is #4924's
+ * study (docs/art/map-2/research.md, elements 1 and 2) given gameplay
+ * geometry: large forms first, edges authored, light telling height,
+ * materials lapping rather than abutting.
+ */
+
+import { clip, fill, put, stroke, type Paint, type Placed } from "../vector/display-list.js";
+import {
+  between,
+  blobPath,
+  boxOfPoints,
+  ellipsePath,
+  insidePolygon,
+  polygonPath,
+  polylinePath,
+  slabPoints,
+  smoothPath,
+  translatePath,
+  type Box,
+  type Path,
+  type Point,
+  type Random,
+} from "../vector/path.js";
+import { SHARED, type Material } from "./materials.js";
+import { darker, lighter, mixTone } from "./tones.js";
+
+/**
+ * A raised plane's edge light (research.md rule 3): the shape, then inside
+ * it a copy of its outline pushed south-east drawn lit, so its north-west
+ * edge lights up, and one pushed north-west drawn dark.
+ */
+export function shaded(
+  out: Placed[],
+  path: Path,
+  tone: number,
+  lit: number,
+  dark: number,
+  width: number,
+  inner: readonly Paint[] = [],
+): void {
+  put(out, fill(path, tone));
+  put(
+    out,
+    clip(path, [
+      ...inner,
+      stroke(translatePath(path, width, width), lit, width * 2, 1, false),
+      stroke(translatePath(path, -width, -width), dark, width * 2, 1, false),
+    ]),
+  );
+}
+
+/** A pebble: an oval lit north-west, dark under, on its contact shadow. */
+export function pebble(out: Placed[], at: Point, r: number, random: Random, tone: number): void {
+  const ry = r * between(random, 0.6, 0.9);
+  const turn = (random() - 0.5) * (Math.PI / 3);
+  put(
+    out,
+    fill(
+      ellipsePath({ x: at.x + r * 0.35, y: at.y + ry * 0.45 }, r, ry, turn),
+      SHARED.shadow,
+      0.35,
+    ),
+    true,
+  );
+  put(out, fill(ellipsePath(at, r, ry, turn), darker(tone, 0.35)), true);
+  put(
+    out,
+    fill(ellipsePath({ x: at.x - r * 0.18, y: at.y - ry * 0.22 }, r * 0.72, ry * 0.6, turn), tone),
+    true,
+  );
+  put(
+    out,
+    fill(
+      ellipsePath({ x: at.x - r * 0.35, y: at.y - ry * 0.4 }, r * 0.3, ry * 0.22, turn),
+      lighter(tone, 0.45),
+    ),
+    true,
+  );
+}
+
+/** A grass tuft: four to six tapered blades from one root, the sunward ones lit. */
+export function tuft(out: Placed[], at: Point, r: number, random: Random): void {
+  const n = 4 + Math.floor(random() * 3);
+  for (let i = 0; i < n; i += 1) {
+    const a = -Math.PI / 2 + (i / (n - 1) - 0.5) * 1.9 + (random() - 0.5) * 0.3;
+    const length = r * between(random, 0.7, 1.3);
+    const tip = { x: at.x + Math.cos(a) * length, y: at.y + Math.sin(a) * length };
+    const bend = {
+      x: at.x + Math.cos(a) * length * 0.5 + (random() - 0.5) * 2,
+      y: at.y + Math.sin(a) * length * 0.5,
+    };
+    put(
+      out,
+      stroke(
+        [
+          { kind: "move", to: at },
+          { kind: "quad", control: bend, to: tip },
+        ],
+        a < -Math.PI / 2 ? SHARED.plantLit : SHARED.plant,
+        1.1,
+      ),
+      true,
+    );
+  }
+}
+
+/** A crack: a wandering hairline, with a faint lit twin south-east of it. */
+export function crack(
+  out: Placed[],
+  at: Point,
+  length: number,
+  direction: number,
+  random: Random,
+  dark: number,
+  light: number,
+): void {
+  const points: Point[] = [at];
+  let [x, y, a] = [at.x, at.y, direction];
+  const n = 3 + Math.floor(random() * 4);
+  for (let i = 0; i < n; i += 1) {
+    a += (random() - 0.5) * 1.1;
+    const step = (length / n) * between(random, 0.6, 1.4);
+    x += Math.cos(a) * step;
+    y += Math.sin(a) * step;
+    points.push({ x, y });
+  }
+  const line = polylinePath(points);
+  put(out, stroke(translatePath(line, 0.7, 0.7), light, 0.8, 0.35), true);
+  put(out, stroke(line, dark, 0.9), true);
+}
+
+/**
+ * `outline` walked every `step` units with each point pushed up to
+ * `jitter` off it, smoothed: a boundary that wanders rather than ruled.
+ */
+export function wanderingOutline(
+  outline: readonly Point[],
+  step: number,
+  jitter: number,
+  random: Random,
+): readonly Point[] {
+  const points: Point[] = [];
+  outline.forEach((from, i) => {
+    const to = outline[(i + 1) % outline.length] ?? from;
+    const length = Math.hypot(to.x - from.x, to.y - from.y);
+    const count = Math.max(1, Math.round(length / step));
+    for (let k = 0; k < count; k += 1) {
+      const t = k / count;
+      points.push({
+        x: from.x + (to.x - from.x) * t + (random() - 0.5) * 2 * jitter,
+        y: from.y + (to.y - from.y) * t + (random() - 0.5) * 2 * jitter,
+      });
+    }
+  });
+  return points;
+}
+
+/**
+ * The ground's low-contrast patches over `box` (research.md "Jungle
+ * floor"): one blob every 1 800 square units, a shade lighter or darker.
+ */
+export function groundPatches(out: Placed[], box: Box, material: Material, random: Random): void {
+  const [w, h] = [box.right - box.left, box.bottom - box.top];
+  const count = Math.round((w * h) / 1800);
+  for (let i = 0; i < count; i += 1) {
+    const at = { x: box.left + random() * w, y: box.top + random() * h };
+    const tone = random() < 0.5 ? material.lit : material.dark;
+    put(
+      out,
+      fill(
+        blobPath(at, between(random, 18, 44), between(random, 10, 26), random, 8, 0.35),
+        tone,
+        0.7,
+      ),
+    );
+  }
+}
+
+/** One slab of a floor laid in running bond. */
+interface Slab {
+  readonly x: number;
+  readonly y: number;
+  readonly w: number;
+  readonly h: number;
+  readonly points: readonly Point[];
+}
+
+/** Slabs in running bond over `box`: rows 26 to 42 deep, slabs 34 to 60 wide, one in six a double. */
+function slabsOver(box: Box, random: Random, scale: number): readonly Slab[] {
+  const slabs: Slab[] = [];
+  let [y, row] = [box.top - 6, 0];
+  while (y < box.bottom) {
+    const h = between(random, 26, 42) * scale;
+    let x = box.left - 8 - (row % 2) * between(random, 16, 30) * scale;
+    while (x < box.right) {
+      const w = (random() < 0.15 ? between(random, 70, 90) : between(random, 34, 60)) * scale;
+      slabs.push({ x, y, w, h, points: slabPoints(x + 1.3, y + 1.3, w - 2.6, h - 2.6, random) });
+      x += w;
+    }
+    y += h;
+    row += 1;
+  }
+  return slabs;
+}
+
+/**
+ * A slab floor inside `outline` (research.md element 1): slabs in four
+ * shades and one warm in eight, each mottled, lit north-west and dark
+ * south-east so it reads as a plate; cracks, chipped corners, specks,
+ * moss in the shaded seams, and, when `missing`, one slab gone to the
+ * bed. A slab the outline cuts is clipped to it; the rest are not.
+ */
+export function slabFloor(
+  out: Placed[],
+  outline: readonly Point[],
+  material: Material,
+  random: Random,
+  options: { readonly missing: boolean; readonly scale: number },
+): void {
+  const outlinePath = polygonPath(outline);
+  put(out, fill(outlinePath, material.bed));
+  const slabs = slabsOver(boxOfPoints(outline), random, options.scale);
+  const gone = options.missing ? Math.floor(slabs.length * 0.55) : -1;
+  const warm = mixTone(material.base, SHARED.earthLit, 0.35);
+  slabs.forEach((slab, index) => {
+    const corners = [
+      { x: slab.x, y: slab.y },
+      { x: slab.x + slab.w, y: slab.y },
+      { x: slab.x + slab.w, y: slab.y + slab.h },
+      { x: slab.x, y: slab.y + slab.h },
+    ];
+    const inside = corners.filter((corner) => insidePolygon(corner, outline)).length;
+    const centre = { x: slab.x + slab.w / 2, y: slab.y + slab.h / 2 };
+    if (inside === 0 && !insidePolygon(centre, outline)) {
+      return;
+    }
+    const drawn: Placed[] = [];
+    const path = polygonPath(slab.points);
+    if (index === gone) {
+      // The bed shows: packed earth, pebbles and a tuft.
+      put(drawn, fill(path, mixTone(material.bed, SHARED.earth, 0.45)));
+      for (let k = 0; k < 5; k += 1) {
+        pebble(
+          drawn,
+          { x: slab.x + 6 + random() * (slab.w - 12), y: slab.y + 5 + random() * (slab.h - 10) },
+          between(random, 1.6, 3.2),
+          random,
+          SHARED.rockTop,
+        );
+      }
+      tuft(drawn, { x: slab.x + slab.w * 0.6, y: slab.y + slab.h * 0.5 }, 5, random);
+    } else {
+      const tone =
+        random() < 0.12
+          ? warm
+          : (material.shades[Math.floor(random() * material.shades.length)] ?? material.base);
+      const mottle = [0, 1].map(() =>
+        fill(
+          blobPath(
+            { x: slab.x + random() * slab.w, y: slab.y + random() * slab.h },
+            between(random, 8, 18),
+            between(random, 5, 11),
+            random,
+            7,
+            0.4,
+          ),
+          random() < 0.5 ? lighter(tone, 0.07) : darker(tone, 0.08),
+        ),
+      );
+      shaded(drawn, path, tone, lighter(tone, 0.38), darker(tone, 0.42), 1.1, mottle);
+      if (random() < 0.35) {
+        crack(
+          drawn,
+          { x: slab.x + 4 + random() * (slab.w - 8), y: slab.y + 3 + random() * (slab.h - 6) },
+          between(random, 10, 24),
+          random() * Math.PI * 2,
+          random,
+          darker(tone, 0.6),
+          lighter(tone, 0.4),
+        );
+      }
+      if (random() < 0.3) {
+        // A chip off a corner: the bed shows.
+        const at = {
+          x: random() < 0.5 ? slab.x + 1.5 : slab.x + slab.w - 1.5,
+          y: random() < 0.5 ? slab.y + 1.5 : slab.y + slab.h - 1.5,
+        };
+        const [r, turn] = [between(random, 3, 6), random() * Math.PI * 2];
+        const turned = (x: number, y: number): Point => ({
+          x: at.x + x * Math.cos(turn) - y * Math.sin(turn),
+          y: at.y + x * Math.sin(turn) + y * Math.cos(turn),
+        });
+        put(
+          drawn,
+          fill(polygonPath([at, turned(r, 0), turned(-r * 0.3 + r, r * 0.8)]), material.bed),
+        );
+      }
+      for (let k = 0; k < 2; k += 1) {
+        if (random() < 0.6) {
+          put(
+            drawn,
+            fill(
+              ellipsePath(
+                {
+                  x: slab.x + 3 + random() * (slab.w - 6),
+                  y: slab.y + 3 + random() * (slab.h - 6),
+                },
+                1.3,
+                0.8,
+              ),
+              lighter(tone, 0.55),
+              0.7,
+            ),
+            true,
+          );
+        }
+      }
+      if (random() < 0.3) {
+        // Moss in the shaded seam, in the lee of its north or west neighbour.
+        const along = random() < 0.5;
+        const at = along
+          ? { x: slab.x + 4 + random() * (slab.w - 14), y: slab.y + 0.6 }
+          : { x: slab.x + 0.5, y: slab.y + 4 + random() * (slab.h - 12) };
+        put(
+          drawn,
+          fill(
+            blobPath(
+              at,
+              along ? between(random, 6, 12) : 1.6,
+              along ? 1.7 : between(random, 4, 9),
+              random,
+              7,
+              0.35,
+            ),
+            SHARED.moss,
+            0.85,
+          ),
+        );
+      }
+    }
+    if (inside === 4) {
+      out.push(...drawn);
+    } else {
+      put(
+        out,
+        clip(
+          outlinePath,
+          drawn.map(({ paint }) => paint),
+        ),
+      );
+    }
+  });
+}
+
+/**
+ * Packed dirt inside `outline` (research.md element 2): clay with
+ * low-contrast patches and trodden dark marks, pebbles, and a grass patch
+ * thinning out with tufts, its edge wandering into the floor round it.
+ */
+export function dirtFloor(
+  out: Placed[],
+  outline: readonly Point[],
+  material: Material,
+  random: Random,
+): void {
+  const edge = smoothPath(wanderingOutline(outline, 30, 9, random), true);
+  const box = boxOfPoints(outline);
+  const [w, h] = [box.right - box.left, box.bottom - box.top];
+  const inner: Paint[] = [];
+  const add: Placed[] = [];
+  put(add, fill(edge, material.base));
+  for (let i = 0; i < (w * h) / 900; i += 1) {
+    const at = { x: box.left + random() * w, y: box.top + random() * h };
+    inner.push(
+      fill(
+        blobPath(at, between(random, 14, 36), between(random, 8, 20), random, 8, 0.4),
+        random() < 0.5 ? material.lit : material.dark,
+        0.65,
+      ),
+    );
+  }
+  for (let i = 0; i < (w * h) / 4000; i += 1) {
+    const at = { x: box.left + random() * w, y: box.top + random() * h };
+    inner.push(
+      fill(
+        blobPath(at, between(random, 6, 14), between(random, 2.5, 5.5), random, 7, 0.4),
+        material.dark,
+        0.5,
+      ),
+    );
+  }
+  // Grass on its north-west side, thinning toward the middle.
+  const grass = { x: box.left + w * 0.22, y: box.top + h * 0.25 };
+  inner.push(fill(blobPath(grass, w * 0.26, h * 0.3, random, 11, 0.3), SHARED.plant, 0.3));
+  put(add, clip(edge, inner));
+  for (let i = 0; i < (w * h) / 1600; i += 1) {
+    const at = { x: box.left + 4 + random() * (w - 8), y: box.top + 4 + random() * (h - 8) };
+    const near = Math.hypot((at.x - grass.x) / w, (at.y - grass.y) / h);
+    if (random() > 0.9 - near * 1.4) {
+      continue;
+    }
+    tuft(add, at, between(random, 3.5, 6.5), random);
+  }
+  for (let i = 0; i < (w * h) / 2200; i += 1) {
+    const at = { x: box.left + 4 + random() * (w - 8), y: box.top + 4 + random() * (h - 8) };
+    pebble(
+      add,
+      at,
+      between(random, 1.4, 3.2),
+      random,
+      random() < 0.5 ? SHARED.rockTop : material.lit,
+    );
+  }
+  out.push(...add);
+}
+
+/**
+ * Where a paving meets the floor round it (research.md rule 4): tongues of
+ * the outer material lap over the paving's edge, and loose bits of the
+ * paving lie half buried in the outer one, up to 30 units out.
+ */
+export function pavingEdge(
+  out: Placed[],
+  outline: readonly Point[],
+  paving: Material,
+  outer: Material,
+  random: Random,
+): void {
+  const edge = wanderingOutline(outline, 22, 4, random);
+  edge.forEach((at, i) => {
+    if (i % 2 === 1) {
+      return;
+    }
+    put(
+      out,
+      fill(
+        blobPath(at, between(random, 9, 18), between(random, 5, 10), random, 8, 0.45),
+        outer.base,
+        0.55,
+      ),
+    );
+    if (random() < 0.45) {
+      put(
+        out,
+        fill(
+          blobPath(at, between(random, 4, 8), between(random, 3, 5), random, 7, 0.45),
+          outer.dark,
+          0.5,
+        ),
+      );
+    }
+  });
+  const box = boxOfPoints(outline);
+  const perimeter = 2 * (box.right - box.left + (box.bottom - box.top));
+  for (let i = 0; i < perimeter / 40; i += 1) {
+    const from = edge[Math.floor(random() * edge.length)];
+    if (from === undefined) {
+      continue;
+    }
+    const centre = { x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2 };
+    const away = Math.hypot(from.x - centre.x, from.y - centre.y) || 1;
+    const out_ = between(random, 8, 32);
+    const at = {
+      x: from.x + ((from.x - centre.x) / away) * out_,
+      y: from.y + ((from.y - centre.y) / away) * out_,
+    };
+    const tone = paving.shades[2] ?? paving.base;
+    const bit = polygonPath(
+      slabPoints(at.x, at.y, between(random, 7, 16), between(random, 5, 10), random, 1.2),
+    );
+    shaded(out, bit, mixTone(tone, outer.base, 0.3), lighter(tone, 0.3), darker(tone, 0.4), 0.9);
+    put(out, fill(blobPath({ x: at.x + 6, y: at.y + 5 }, 7, 3.5, random, 7, 0.4), outer.base, 0.4));
+  }
+}

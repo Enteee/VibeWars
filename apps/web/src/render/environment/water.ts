@@ -1,0 +1,169 @@
+/**
+ * Map 2.0's water (#4925, #4924's element 3): no shore line is drawn, yet
+ * the edge is distinct, because the tone steps: wet ground outside it,
+ * then a lap, shallow, mid and deep bands, each the shore's own curve
+ * moved further in. The bed's pebbles show through the shallow, boulders
+ * wade at the shore with foam where they meet it, short pale dashes lie
+ * on open water and reeds grow on the bank.
+ */
+
+import { clip, fill, put, stroke, type Paint, type Placed } from "../vector/display-list.js";
+import {
+  between,
+  boxOfPoints,
+  ellipsePath,
+  insidePolygon,
+  polylinePath,
+  smoothPath,
+  type Point,
+  type Random,
+} from "../vector/path.js";
+import type { WaterRegion } from "./map-interpretation.js";
+import { SHARED } from "./materials.js";
+import { boulder, reeds } from "./plants.js";
+import { pebble, wanderingOutline } from "./surface.js";
+import { mixTone } from "./tones.js";
+
+/** Its bands, from the shore in: how far in each starts, and its tone. Deep water has all, a ford the first. */
+const BANDS: readonly { readonly from: number; readonly tone: number }[] = [
+  { from: 3, tone: SHARED.shallow },
+  { from: 16, tone: SHARED.mid },
+  { from: 40, tone: SHARED.deep },
+];
+
+/** Draws `water`, lifted to its layer. */
+export function water(out: Placed[], body: WaterRegion, random: Random): void {
+  const outline = body.outline.map(({ x, y }) => ({ x, y: y - body.lift }));
+  const shore = smoothPath(outline, true);
+  const lap = mixTone(SHARED.wet, SHARED.shallow, 0.35);
+  // Wet ground, 9 units out from the shore.
+  put(out, stroke(shore, SHARED.wet, 18, 0.85));
+  put(out, fill(shore, lap));
+  const bands = body.depth === "deep" ? BANDS : BANDS.slice(0, 1);
+  const inner: Paint[] = [];
+  // Each band is the water inside it: the colour beyond fills, the band's own is a wide stroke on the shore.
+  const deepest = bands[bands.length - 1];
+  if (deepest !== undefined) {
+    inner.push(fill(shore, deepest.tone));
+  }
+  for (let i = bands.length - 2; i >= 0; i -= 1) {
+    const band = bands[i];
+    const next = bands[i + 1];
+    if (band === undefined || next === undefined) {
+      continue;
+    }
+    const curve = smoothPath(wanderingOutline(outline, 40, next.from * 0.15, random), true);
+    inner.push(stroke(curve, band.tone, next.from * 2));
+  }
+  inner.push(stroke(shore, lap, 6));
+  // The bed's pebbles through the shallow, dimmed.
+  const box = boxOfPoints(outline);
+  const pebbles: Placed[] = [];
+  outline.forEach((at, i) => {
+    if (i % 2 === 1) {
+      return;
+    }
+    for (let k = 0; k < 3; k += 1) {
+      pebble(
+        pebbles,
+        { x: at.x + (random() - 0.5) * 20, y: at.y + (random() - 0.5) * 20 },
+        between(random, 1.2, 2.6),
+        random,
+        0x5a5c52,
+      );
+    }
+  });
+  inner.push(...pebbles.map(({ paint }) => withAlpha(paint, 0.4)));
+  // Highlights on the open water: short pale dashes, tilted toward the sun.
+  const [w, h] = [box.right - box.left, box.bottom - box.top];
+  for (let i = 0; i < (w * h) / 5000; i += 1) {
+    const at = { x: box.left + random() * w, y: box.top + random() * h };
+    if (!insidePolygon(at, outline)) {
+      continue;
+    }
+    inner.push(
+      stroke(
+        polylinePath([
+          at,
+          { x: at.x + between(random, 4, 11), y: at.y - between(random, 0.5, 1.5) },
+        ]),
+        mixTone(SHARED.foam, SHARED.shallow, 0.3),
+        0.9,
+        between(random, 0.25, 0.6),
+      ),
+    );
+  }
+  put(out, clip(shore, inner));
+  // Boulders along the shore, wading, foam where the water meets them.
+  outline.forEach((at, i) => {
+    if (i % 9 !== 4 || random() < 0.35) {
+      return;
+    }
+    const r = between(random, 7, 14);
+    const stone = { x: at.x + (random() - 0.5) * 6, y: at.y + (random() - 0.5) * 6 };
+    boulder(out, stone, r, random, r * 0.8);
+    put(out, clip(shore, [fill(ellipsePath(stone, r * 1.1, r * 0.9), SHARED.shallow, 0.55)]));
+    for (let k = 0; k < 4; k += 1) {
+      const a = Math.PI * between(random, 0.1, 0.7);
+      put(
+        out,
+        fill(
+          ellipsePath(
+            { x: stone.x + Math.cos(a) * r * 1.1, y: stone.y + Math.sin(a) * r * 0.9 },
+            between(random, 1.5, 3.5),
+            0.9,
+          ),
+          SHARED.foam,
+          between(random, 0.45, 0.75),
+        ),
+        true,
+      );
+    }
+    put(
+      out,
+      clip(shore, [
+        stroke(
+          ellipsePath({ x: stone.x + 2, y: stone.y + 2 }, r * 1.5, r * 1.1),
+          SHARED.ripple,
+          0.9,
+          0.45,
+        ),
+        stroke(
+          ellipsePath({ x: stone.x + 3, y: stone.y + 3 }, r * 2, r * 1.45),
+          SHARED.ripple,
+          0.8,
+          0.28,
+        ),
+      ]),
+    );
+  });
+  // Reeds on the bank, just outside the shore.
+  const centre = { x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2 };
+  outline.forEach((at, i) => {
+    if (i % 5 !== 2 || random() < 0.4) {
+      return;
+    }
+    const away = Math.hypot(at.x - centre.x, at.y - centre.y) || 1;
+    const bank: Point = {
+      x: at.x + ((at.x - centre.x) / away) * between(random, 10, 18),
+      y: at.y + ((at.y - centre.y) / away) * between(random, 10, 18),
+    };
+    reeds(out, bank, between(random, 0.8, 1.15), random);
+  });
+}
+
+/** `paint` at `alpha` of its own opacity. */
+function withAlpha(paint: Paint, alpha: number): Paint {
+  switch (paint.kind) {
+    case "fill":
+    case "stroke":
+      return { ...paint, alpha: paint.alpha * alpha };
+    case "gradient":
+      return {
+        ...paint,
+        stops: paint.stops.map((stop) => ({ ...stop, alpha: stop.alpha * alpha })),
+      };
+    case "clip":
+      return { ...paint, paints: paint.paints.map((inner) => withAlpha(inner, alpha)) };
+  }
+}

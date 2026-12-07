@@ -46,6 +46,7 @@ import { SPLASH_RULES } from "../ui/splash-fight.js";
 import { CREATURE_DRAWN_RADIUS } from "../render/creature-shape.js";
 import type { ArenaSnapshot } from "../render/arena-snapshot.js";
 import { IMPACT_SECONDS } from "../render/body-impacts.js";
+import { interpretMap } from "../render/environment/map-interpretation.js";
 import { fightFrame, fullFrame, type FightFrame } from "./fight-frame.js";
 import { BENCH_SCENES, DIAGRAM_SCENES, type DiagramScene } from "./diagram-scenes.js";
 
@@ -448,12 +449,14 @@ const FRAME_MARGIN = 0.9;
  * objective within the closest camera's view, or played to the search's
  * end or the match's. Then it is played to `FIGHT_LEAD_TICKS` short of that tick at
  * once, a tick a frame up to it, where it stops: the same seed draws the
- * same frame. Without, nobody is on it.
+ * same frame. Without, nobody is on it. `renderer` draws the map: today's,
+ * or Map Rendering 2.0's (#4925).
  */
 export async function showMapShot(
   parent: HTMLElement,
   mapId: string,
   fightTick: number | undefined,
+  renderer: "legacy" | "env2",
 ): Promise<void> {
   const file = fileMap(mapId);
   const fight = fightTick !== undefined && file !== undefined;
@@ -466,6 +469,13 @@ export async function showMapShot(
     setup,
     fight,
   );
+  if (renderer === "env2") {
+    if (file === undefined) {
+      throw new Error(`${seed}: no map ${mapId}`);
+    }
+    // Every tile in view baked in the frame it is shot: the tool steps frames.
+    viewport.scene.setEnvironment(interpretMap(file), Infinity);
+  }
   const size = viewport.size();
   const zooms = VIEW_STEPS.map((step, at) => ({
     name: step.name.toLowerCase(),

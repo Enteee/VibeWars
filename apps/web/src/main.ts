@@ -445,7 +445,7 @@ async function main(): Promise<void> {
       }
     }
     // The map-shot tool's whole map (#4664), nobody on it, or a fight
-    // played to `?combat=<tick>` (#4923).
+    // played to `?combat=<tick>` (#4923), drawn by `?renderer=` (#4925).
     const shotMap = search.get("map-shot");
     if (shotMap !== null) {
       const { showMapShot } = await import("./dev/scene.js");
@@ -454,6 +454,7 @@ async function main(): Promise<void> {
         requireElement("#viewport"),
         shotMap,
         combat === null ? undefined : Number(combat),
+        search.get("renderer") === "env2" ? "env2" : "legacy",
       );
       return;
     }
