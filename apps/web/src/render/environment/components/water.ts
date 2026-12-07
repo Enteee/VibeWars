@@ -27,9 +27,11 @@ import {
   type Random,
 } from "../../vector/path.js";
 import type { WaterRegion } from "../composition/map-interpretation.js";
+import { defineComponent, LIFE_SIZE, UPRIGHT } from "./component.js";
 import { SHARED } from "./materials.js";
 import { boulder, reeds } from "./nature.js";
-import { pebble, wanderingOutline } from "./ground.js";
+import { pebble } from "./details.js";
+import { wanderingOutline } from "./ground.js";
 import { mixTone } from "./tones.js";
 
 /** Its bands, from the shore in: how far in each starts, and its tone. Deep water has all, a ford the first. */
@@ -40,7 +42,7 @@ const BANDS: readonly { readonly from: number; readonly tone: number }[] = [
 ];
 
 /** Draws `water`, lifted to its layer. */
-export function water(out: Placed[], body: WaterRegion, random: Random): void {
+function water(out: Placed[], body: WaterRegion, random: Random): void {
   const outline = body.outline.map(({ x, y }) => ({ x, y: y - body.lift }));
   const shore = smoothPath(outline, true);
   const lap = mixTone(SHARED.wet, SHARED.shallow, 0.35);
@@ -179,3 +181,18 @@ function withAlpha(paint: Paint, alpha: number): Paint {
       };
   }
 }
+
+export const pool = defineComponent<WaterRegion>({
+  id: "water",
+  category: "water",
+  material: null,
+  origin: { x: 0, y: 0 },
+  dimensions: { width: 0, height: 0 },
+  variants: ["still"],
+  rotation: UPRIGHT,
+  scale: LIFE_SIZE,
+  layers: ["floor"],
+  build: (built, body, _variant, random) => {
+    water(built.floor, body, random);
+  },
+});

@@ -9,6 +9,7 @@ import { between, blobPath, boxOfPoints, polygonPath, type Random } from "../../
 import type { Stair } from "../composition/map-interpretation.js";
 import { shaded } from "./ground.js";
 import { MATERIALS, SHARED } from "./materials.js";
+import { defineComponent, LIFE_SIZE, UPRIGHT } from "./component.js";
 import { face } from "./structures.js";
 import { darker, lighter } from "./tones.js";
 
@@ -18,7 +19,7 @@ import { darker, lighter } from "./tones.js";
  * lit along its north-west edges, a shade darker toward the foot, moss on
  * the lowest.
  */
-export function stair(out: Placed[], flight: Stair, random: Random): void {
+function stair(out: Placed[], flight: Stair, random: Random): void {
   const material = MATERIALS[flight.material];
   if (flight.side.length > 0) {
     face(out, flight.side, material, random, 8);
@@ -87,3 +88,18 @@ export function stair(out: Placed[], flight: Stair, random: Random): void {
     ),
   );
 }
+
+export const stairs = defineComponent<Stair>({
+  id: "stairs",
+  category: "elevation",
+  material: null,
+  origin: { x: 0, y: 0 },
+  dimensions: { width: 0, height: 0 },
+  variants: ["stairs"],
+  rotation: UPRIGHT,
+  scale: LIFE_SIZE,
+  layers: ["side"],
+  build: (built, flight, _variant, random) => {
+    stair(built.side, flight, random);
+  },
+});

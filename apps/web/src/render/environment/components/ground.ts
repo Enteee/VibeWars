@@ -15,7 +15,6 @@ import {
   insidePolygon,
   polygonPath,
   path,
-  polylinePath,
   slabPoints,
   smoothPath,
   translatePath,
@@ -24,7 +23,9 @@ import {
   type Point,
   type Random,
 } from "../../vector/path.js";
-import { SHARED, type Material } from "./materials.js";
+import { crack, pebble } from "./details.js";
+import { defineComponent, LIFE_SIZE, UPRIGHT, type Component } from "./component.js";
+import { MATERIALS, SHARED, type Material, type MaterialId } from "./materials.js";
 import { darker, lighter, mixTone } from "./tones.js";
 
 /**
@@ -52,31 +53,6 @@ export function shaded(
   );
 }
 
-/** A pebble: an oval lit north-west, dark under, on its contact shadow. */
-export function pebble(out: Placed[], at: Point, r: number, random: Random, tone: number): void {
-  const ry = r * between(random, 0.6, 0.9);
-  const turn = (random() - 0.5) * (Math.PI / 3);
-  put(
-    out,
-    fill(ellipsePath(at.x + r * 0.35, at.y + ry * 0.45, r, ry, turn), SHARED.shadow, 0.35),
-    true,
-  );
-  put(out, fill(ellipsePath(at.x, at.y, r, ry, turn), darker(tone, 0.35)), true);
-  put(
-    out,
-    fill(ellipsePath(at.x - r * 0.18, at.y - ry * 0.22, r * 0.72, ry * 0.6, turn), tone),
-    true,
-  );
-  put(
-    out,
-    fill(
-      ellipsePath(at.x - r * 0.35, at.y - ry * 0.4, r * 0.3, ry * 0.22, turn),
-      lighter(tone, 0.45),
-    ),
-    true,
-  );
-}
-
 /** A grass tuft: four to six tapered blades from one root, the sunward ones lit. */
 export function tuft(out: Placed[], at: Point, r: number, random: Random): void {
   const n = 4 + Math.floor(random() * 3);
@@ -98,31 +74,6 @@ export function tuft(out: Placed[], at: Point, r: number, random: Random): void 
       true,
     );
   }
-}
-
-/** A crack: a wandering hairline, with a faint lit twin south-east of it. */
-export function crack(
-  out: Placed[],
-  at: Point,
-  length: number,
-  direction: number,
-  random: Random,
-  dark: number,
-  light: number,
-): void {
-  const points: Point[] = [at];
-  let [x, y, a] = [at.x, at.y, direction];
-  const n = 3 + Math.floor(random() * 4);
-  for (let i = 0; i < n; i += 1) {
-    a += (random() - 0.5) * 1.1;
-    const step = (length / n) * between(random, 0.6, 1.4);
-    x += Math.cos(a) * step;
-    y += Math.sin(a) * step;
-    points.push({ x, y });
-  }
-  const line = polylinePath(points);
-  put(out, stroke(translatePath(line, 0.7, 0.7), light, 0.8, 0.35), true);
-  put(out, stroke(line, dark, 0.9), true);
 }
 
 /**
@@ -348,7 +299,7 @@ export function slabFloor(
  * low-contrast patches and trodden dark marks, pebbles, and a grass patch
  * thinning out with tufts, its edge wandering into the floor round it.
  */
-export function dirtFloor(
+function dirtFloor(
   out: Placed[],
   outline: readonly Point[],
   material: Material,
@@ -412,7 +363,7 @@ export function dirtFloor(
  * the outer material lap over the paving's edge, and loose bits of the
  * paving lie half buried in the outer one, up to 30 units out.
  */
-export function pavingEdge(
+function pavingEdge(
   out: Placed[],
   outline: readonly Point[],
   paving: Material,
@@ -465,3 +416,52 @@ export function pavingEdge(
     put(out, fill(blobPath({ x: at.x + 6, y: at.y + 5 }, 7, 3.5, random, 7, 0.4), outer.base, 0.4));
   }
 }
+
+/** A paved floor: its outline on the floor, and the material it is laid in. */
+export interface PavingSpec {
+  readonly outline: readonly Point[];
+  readonly material: MaterialId;
+}
+
+const floorComponent = <Spec>(
+  id: string,
+  build: (out: Placed[], spec: Spec, random: Random) => void,
+): Component<Spec> =>
+  defineComponent<Spec>({
+    id,
+    category: "ground",
+    material: null,
+    origin: { x: 0, y: 0 },
+    dimensions: { width: 0, height: 0 },
+    variants: ["laid"],
+    rotation: UPRIGHT,
+    scale: LIFE_SIZE,
+    layers: ["floor"],
+    build: (built, spec, _variant, random) => {
+      build(built.floor, spec, random);
+    },
+  });
+
+/** Paving: slabs, some missing, or trodden dirt, as its material is. */
+export const paving = floorComponent<PavingSpec>("paving", (out, { outline, material }, random) => {
+  const laid = MATERIALS[material];
+  if (laid.kind === "dirt") {
+    dirtFloor(out, outline, laid, random);
+  } else {
+    slabFloor(out, outline, laid, random, { missing: true, scale: 1 });
+  }
+});
+
+/** Where paving meets the floor round it. */
+export interface EdgeSpec {
+  readonly outline: readonly Point[];
+  readonly inner: MaterialId;
+  readonly outer: MaterialId;
+}
+
+export const pavingBorder = floorComponent<EdgeSpec>(
+  "paving-edge",
+  (out, { outline, inner, outer }, random) => {
+    pavingEdge(out, outline, MATERIALS[inner], MATERIALS[outer], random);
+  },
+);

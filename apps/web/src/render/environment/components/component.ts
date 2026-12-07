@@ -1,0 +1,238 @@
+/**
+ * Map 2.0's component (#4926, ADR-0069): one reusable piece of
+ * environment art, authored once and placed many times. It draws into a
+ * raised element's three planes (floor, side, top) in its own local
+ * space, and is placed by a controlled transform: a rotation and a scale
+ * its definition allows, and a variant it has. A definition that names
+ * an unknown material or no variant throws when its module loads: that
+ * is an authoring error, not something a map can cause.
+ */
+
+import type { Paint, Placed } from "../../vector/display-list.js";
+import { placed } from "../../vector/display-list.js";
+import { mapPath, seededRandom, type Point, type Random } from "../../vector/path.js";
+import { MATERIALS, type MaterialId } from "./materials.js";
+
+/** Where a raised element's art goes: the floor under it, its sides, and its top. */
+export interface Built {
+  readonly floor: Placed[];
+  readonly side: Placed[];
+  readonly top: Placed[];
+}
+
+/** A plane of `Built`, in the order they paint. */
+export type Layering = keyof Built;
+export const LAYER_ORDER: readonly Layering[] = ["floor", "side", "top"];
+
+/** The library's shelves (#4915 §Stage 3). */
+export type Category = "ground" | "structures" | "elevation" | "nature" | "details" | "water";
+
+/** An inclusive range. */
+export interface Span {
+  readonly min: number;
+  readonly max: number;
+}
+
+/** No turning: art lit from the north-west stays lit from the north-west. */
+export const UPRIGHT: Span = { min: 0, max: 0 };
+/** No scaling: geometry the map gives in world units. */
+export const LIFE_SIZE: Span = { min: 1, max: 1 };
+
+/** Where and how one placement of a component goes. */
+export interface Transform {
+  readonly at: Point;
+  /** Degrees, clockwise from east, as the map's decor has them. */
+  readonly rotation: number;
+  readonly scale: number;
+  readonly variant: string;
+}
+
+/** A component's definition, before it is checked. */
+export interface ComponentDefinition<Spec> {
+  readonly id: string;
+  readonly category: Category;
+  /** The material it is drawn in; null when the placement's spec names one, or it draws in shared tones. */
+  readonly material: MaterialId | null;
+  /** Its anchor in local space: where `Transform.at` puts it. */
+  readonly origin: Point;
+  /** Its rough size at scale one, world units; zero for one that takes its outline from the map. */
+  readonly dimensions: { readonly width: number; readonly height: number };
+  readonly variants: readonly string[];
+  readonly rotation: Span;
+  readonly scale: Span;
+  /** The planes it draws into. */
+  readonly layers: readonly Layering[];
+  /** Draws one placement in local space, about `origin`. */
+  readonly build: (built: Built, spec: Spec, variant: string, random: Random) => void;
+}
+
+/** A checked component. */
+export type Component<Spec> = ComponentDefinition<Spec> & { readonly kind: "component" };
+
+function spanOk({ min, max }: Span): boolean {
+  return Number.isFinite(min) && Number.isFinite(max) && min <= max;
+}
+
+/** Checks `definition`: throws on an unknown material, no or repeated variants, or an empty range. */
+export function defineComponent<Spec>(definition: ComponentDefinition<Spec>): Component<Spec> {
+  const fail = (why: string): never => {
+    throw new Error(`env2 component ${definition.id}: ${why}`);
+  };
+  if (definition.material !== null && !Object.hasOwn(MATERIALS, definition.material)) {
+    fail(`unknown material ${definition.material}`);
+  }
+  if (definition.variants.length === 0) {
+    fail("no variants");
+  }
+  if (new Set(definition.variants).size !== definition.variants.length) {
+    fail("a variant twice");
+  }
+  if (!spanOk(definition.rotation) || !spanOk(definition.scale) || definition.scale.min <= 0) {
+    fail("an empty rotation or scale range");
+  }
+  if (definition.layers.length === 0) {
+    fail("no layers");
+  }
+  return { ...definition, kind: "component" };
+}
+
+/**
+ * A composite (#4915 §5: ruined wall = foundation + face + broken top +
+ * cracks + debris): its parts drawn in order on one spec, each seeded by
+ * its own id, so a composite draws exactly what its parts draw.
+ */
+export function composite<Spec>(
+  id: string,
+  category: Category,
+  parts: readonly Component<Spec>[],
+): Component<Spec> {
+  const ranks = parts.map((part) => LAYER_ORDER.indexOf(part.layers[0] ?? "floor"));
+  if (ranks.some((rank, i) => i > 0 && rank < (ranks[i - 1] ?? 0))) {
+    throw new Error(`env2 component ${id}: parts out of layer order`);
+  }
+  const first = parts[0];
+  if (first === undefined) {
+    throw new Error(`env2 component ${id}: no parts`);
+  }
+  return defineComponent<Spec>({
+    id,
+    category,
+    material: null,
+    origin: first.origin,
+    dimensions: first.dimensions,
+    variants: first.variants,
+    rotation: first.rotation,
+    scale: first.scale,
+    layers: LAYER_ORDER.filter((layer) => parts.some((part) => part.layers.includes(layer))),
+    build: (built, spec, variant, random) => {
+      const seed = random();
+      for (const part of parts) {
+        part.build(built, spec, variant, partRandom(seed, part.id));
+      }
+    },
+  });
+}
+
+/** A part's own stream, from its composite's draw and its id. */
+export const partRandom = (seed: number, id: string): Random =>
+  seededRandom(`${String(seed)}:${id}`);
+
+const clamp = (value: number, { min, max }: Span): number => Math.min(max, Math.max(min, value));
+
+/**
+ * The placement `component` takes for what was asked: rotation and scale
+ * held to its ranges (a fern lit from the north-west is never turned),
+ * the variant by index. This is where map data meets a component.
+ */
+export function within<Spec>(
+  component: Component<Spec>,
+  at: Point,
+  asked: { readonly rotation: number; readonly scale: number; readonly variant: number },
+): Transform {
+  const { variants } = component;
+  return {
+    at,
+    rotation: clamp(asked.rotation, component.rotation),
+    scale: clamp(asked.scale, component.scale),
+    variant: variants[asked.variant % variants.length] ?? variants[0] ?? "",
+  };
+}
+
+/** A placement at `at` with no turn, life size, first variant: what map geometry takes. */
+export const asIs = <Spec>(component: Component<Spec>, at: Point = { x: 0, y: 0 }): Transform => ({
+  at,
+  rotation: 0,
+  scale: 1,
+  variant: component.variants[0] ?? "",
+});
+
+/**
+ * Draws `component` into `built` at `transform`. Throws on an unknown
+ * variant, a rotation or scale out of its ranges, or art drawn into a
+ * plane it did not declare.
+ */
+export function place<Spec>(
+  built: Built,
+  component: Component<Spec>,
+  spec: Spec,
+  transform: Transform,
+  random: Random,
+): void {
+  const fail = (why: string): never => {
+    throw new Error(`env2 component ${component.id}: ${why}`);
+  };
+  if (!component.variants.includes(transform.variant)) {
+    fail(`unknown variant ${transform.variant}`);
+  }
+  if (clamp(transform.rotation, component.rotation) !== transform.rotation) {
+    fail(`rotation ${String(transform.rotation)} out of range`);
+  }
+  if (clamp(transform.scale, component.scale) !== transform.scale) {
+    fail(`scale ${String(transform.scale)} out of range`);
+  }
+  const local: Built = { floor: [], side: [], top: [] };
+  component.build(local, spec, transform.variant, random);
+  const move = mover(component.origin, transform);
+  for (const layer of LAYER_ORDER) {
+    if (local[layer].length > 0 && !component.layers.includes(layer)) {
+      fail(`drew into ${layer}, which it does not declare`);
+    }
+    built[layer].push(...(move === undefined ? local[layer] : local[layer].map(move)));
+  }
+}
+
+/** Maps a local paint to the world: about `origin`, scaled, turned, then put at `at`. None when that changes nothing. */
+function mover(
+  origin: Point,
+  { at, rotation, scale }: Transform,
+): ((p: Placed) => Placed) | undefined {
+  const [dx, dy] = [at.x - origin.x, at.y - origin.y];
+  if (rotation === 0 && scale === 1 && dx === 0 && dy === 0) {
+    return undefined;
+  }
+  const a = (rotation * Math.PI) / 180;
+  const [cos, sin] = [Math.cos(a) * scale, Math.sin(a) * scale];
+  const point = (x: number, y: number): readonly [number, number] => {
+    const [lx, ly] = [x - origin.x, y - origin.y];
+    return [at.x + lx * cos - ly * sin, at.y + lx * sin + ly * cos];
+  };
+  const xy = ({ x, y }: Point): Point => {
+    const [px, py] = point(x, y);
+    return { x: px, y: py };
+  };
+  const paint = (p: Paint): Paint => {
+    const path = mapPath(p.path, point);
+    switch (p.kind) {
+      case "fill":
+        return { ...p, path };
+      case "stroke":
+        return { ...p, path, width: p.width * scale };
+      case "gradient":
+        return { ...p, path, from: xy(p.from), to: xy(p.to) };
+      case "clip":
+        return { ...p, path, paints: p.paints.map(move) };
+    }
+  };
+  const move = (p: Placed): Placed => placed(paint(p.paint), p.fine);
+  return move;
+}
