@@ -28,6 +28,7 @@ const STATE_TEXT = { turn: "in turn", between: "between", limited: "usage limit"
  * @property {readonly import("./peek.mjs").PeekRow[]} peek every employee's last turn state
  * @property {import("./claude-usage.mjs").UsageSummary | null} usage null with no usage logs
  * @property {import("./kpi.mjs").Kpis | null} kpis hubd's last KPI snapshot, null before its first
+ * @property {import("./disk-report.mjs").DiskReport | null} disk the last `clean.mjs` report, null with none
  */
 
 /**
@@ -108,6 +109,26 @@ function ciLines(kpis) {
       ? `host    unknown (${kpis.errors.machine ?? "not read"})`
       : `host    ${String(machine.cpus)} CPUs  load ${[machine.load1, machine.load5, machine.load15].map((n) => n.toFixed(2)).join(" ")}  mem free ${gib(machine.memAvailableBytes)}/${gib(machine.memTotalBytes)} GiB`,
   ];
+}
+
+/**
+ * `disk: .bots 49.1G (wt 41.0G, git 5.2G, other 2.9G) · free 120G · cleaned 6.3G 2h ago` (#4884).
+ *
+ * @param {import("./disk-report.mjs").DiskReport | null} disk
+ * @param {number} now
+ * @returns {string}
+ */
+function diskLine(disk, now) {
+  if (disk === null) {
+    return "disk: no clean run yet";
+  }
+  const g = (/** @type {number} */ bytes) => `${(bytes / 2 ** 30).toFixed(1)}G`;
+  const freed = disk.removed.reduce((sum, r) => sum + r.bytes, 0);
+  const last = disk.applied
+    ? `cleaned ${g(freed)} ${since(now - disk.at)} ago`
+    : `dry run ${since(now - disk.at)} ago would free ${g(freed)}`;
+  const { wt, git, other } = disk.byArea;
+  return `disk: .bots ${g(disk.totalBytes)} (wt ${g(wt)}, git ${g(git)}, other ${g(other)}) · free ${String(Math.floor(disk.freeBytes / 2 ** 30))}G · ${last}`;
 }
 
 /**
@@ -196,5 +217,6 @@ export function loadLines(facts) {
     ),
     ...(usage === null ? ["tokens  unknown (no usage logs)"] : []),
     ...ciLines(facts.kpis),
+    diskLine(facts.disk, facts.now),
   ].map(visible);
 }

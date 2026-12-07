@@ -111,32 +111,46 @@ export const GIT_ENV = {
 export const FILTER_KEYS = "^filter\\..*\\.(smudge|clean|process|required)$";
 
 /**
+ * The `git config` arguments that list those settings' names, NUL-separated
+ * and without their values: a value is the repository's own text and can
+ * imitate a name (`... #.smudge x`), so it must never be parsed.
+ */
+export const FILTER_LIST = ["config", "-z", "--name-only", "--get-regexp", FILTER_KEYS];
+
+/**
  * Pins for the filter drivers a repository configures. A driver is named by
  * the repository itself (`filter.<name>.smudge`), so it cannot be pinned in
- * advance like the settings above: list them with `FILTER_KEYS`, then pin
+ * advance like the settings above: list them with `FILTER_LIST`, then pin
  * each one's commands empty. `git config --get-regexp` follows
  * `include.path` the way every other command does, and runs nothing.
  *
- * @param {string} configList the output of `git config --get-regexp FILTER_KEYS`
- * @returns {string[]} `-c` arguments
+ * Environment, not `-c`: `-c name=value` splits at the first `=`, so a name
+ * containing one would pin some other key. Merge the result into the env.
+ *
+ * @param {string} configList the output of `git ...FILTER_LIST`: NUL-separated names
+ * @returns {Record<string, string>} `GIT_CONFIG_COUNT` and its keys and values
  */
 export function filterPins(configList) {
   /** @type {Set<string>} */
   const names = new Set();
-  for (const line of configList.split("\n")) {
-    const match = /^filter\.(.+)\.(?:smudge|clean|process|required) /.exec(line);
+  for (const key of configList.split("\0")) {
+    const match = /^filter\.(.+)\.(?:smudge|clean|process|required)$/.exec(key);
     if (match?.[1] !== undefined) {
       names.add(match[1]);
     }
   }
-  return [...names].flatMap((name) => [
-    "-c",
-    `filter.${name}.smudge=`,
-    "-c",
-    `filter.${name}.clean=`,
-    "-c",
-    `filter.${name}.process=`,
-    "-c",
-    `filter.${name}.required=false`,
+  /** @type {[string, string][]} */
+  const pairs = [...names].flatMap((name) => [
+    [`filter.${name}.smudge`, ""],
+    [`filter.${name}.clean`, ""],
+    [`filter.${name}.process`, ""],
+    [`filter.${name}.required`, "false"],
   ]);
+  /** @type {Record<string, string>} */
+  const env = { GIT_CONFIG_COUNT: String(pairs.length) };
+  pairs.forEach(([key, value], i) => {
+    env[`GIT_CONFIG_KEY_${String(i)}`] = key;
+    env[`GIT_CONFIG_VALUE_${String(i)}`] = value;
+  });
+  return env;
 }
