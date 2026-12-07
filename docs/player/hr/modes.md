@@ -353,7 +353,7 @@ izostavila. Svatko može glasati za jedan od prijedloga
 svoje strane, uključujući vlastiti, ili za karticu **Nasumično**,
 uvijek zadnju, čak i kad nitko ništa nije predložio. Iza nje kartica **Nisu glasali**
 navodi tko na tvojoj strani još nije glasao. Svaki je prijedlog kartica
-koja prikazuje svakog člana s njegovim oružjem, s njegovim vještinama, i
+koja prikazuje njegov naziv, tko ga je predložio, svakog člana s njegovim oružjem, s njegovim vještinama, i
 inicijale onih koji su glasali za njega: klikni karticu da glasaš ili drugu da
 promijeniš glas; glas se ne može povući. Ništa se ne predlaže umjesto tebe: izbornik samo
 stvara i uređuje timske sastave. Novi prijedlog zamjenjuje tvoj stari, a

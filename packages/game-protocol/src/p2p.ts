@@ -143,6 +143,12 @@ export const MAX_WIRE_STRING = 64;
 /** The longest sentence a player is shown, such as a refusal's `message`. */
 export const MAX_WIRE_TEXT = 256;
 
+/**
+ * The longest Team Build name a proposal carries (#4941), in UTF-16
+ * units: a ranked seat's name's length. The sender cuts it.
+ */
+export const MAX_TEAM_BUILD_NAME_WIRE = 40;
+
 /** The highest hero rank (#2702). */
 export const MAX_HERO_RANK = 15;
 
@@ -1867,6 +1873,8 @@ export interface WireTeamChoice {
  */
 export interface WireTeamProposalBuilds {
   readonly proposerId: string;
+  /** The Team Build's name, as its author named it (#4941): see `isTeamBuildName`. */
+  readonly name: string;
   /** By slot, as the proposal's `members`. */
   readonly builds: readonly WireProposalBuild[];
 }
@@ -1921,12 +1929,15 @@ export type WireLobbyCommand =
    * In a Team Lobby's vote (#1458): slot `slot` of a Team Build of `size`,
    * its build opaque here. One build a message, so a side of large builds
    * still fits: the host collects them, and the proposal stands once all
-   * `size` are in. `slot: null` withdraws it.
+   * `size` are in, named as the last one says (#4941). `slot: null`
+   * withdraws it.
    */
   | {
       readonly kind: "propose";
       readonly slot: number;
       readonly size: number;
+      /** The Team Build's name: see `isTeamBuildName`. */
+      readonly name: string;
       readonly build: JsonValue;
     }
   | { readonly kind: "propose"; readonly slot: null }
@@ -2048,6 +2059,16 @@ function fields(value: unknown): Fields | undefined {
 
 function isString(value: unknown, max = MAX_WIRE_STRING): value is string {
   return typeof value === "string" && value.length <= max;
+}
+
+/** A Team Build's name (#4941): 1 to `MAX_TEAM_BUILD_NAME_WIRE` units, no control character. */
+function isTeamBuildName(value: unknown): value is string {
+  return (
+    typeof value === "string" &&
+    value.length > 0 &&
+    value.length <= MAX_TEAM_BUILD_NAME_WIRE &&
+    !/\p{Cc}/u.test(value)
+  );
 }
 
 function isNumber(value: unknown): value is number {
@@ -4348,8 +4369,9 @@ export function parseWireLobbyCommand(value: unknown): WireLobbyCommand | undefi
         isCount(raw.size) &&
         raw.size <= MAX_TEAM_LOBBY_SIDE &&
         raw.slot < raw.size &&
+        isTeamBuildName(raw.name) &&
         build !== undefined
-        ? { kind: "propose", slot: raw.slot, size: raw.size, build }
+        ? { kind: "propose", slot: raw.slot, size: raw.size, name: raw.name, build }
         : undefined;
     }
     case "vote":
@@ -4431,8 +4453,11 @@ function parseProposalBuild(value: unknown): WireProposalBuild | undefined {
 export function parseWireTeamProposalBuilds(value: unknown): WireTeamProposalBuilds | undefined {
   const raw = fields(value);
   const builds = parseArray(raw?.builds, MAX_TEAM_LOBBY_SIDE, parseProposalBuild);
-  return raw !== undefined && isString(raw.proposerId) && builds !== undefined
-    ? { proposerId: raw.proposerId, builds }
+  return raw !== undefined &&
+    isString(raw.proposerId) &&
+    isTeamBuildName(raw.name) &&
+    builds !== undefined
+    ? { proposerId: raw.proposerId, name: raw.name, builds }
     : undefined;
 }
 

@@ -62,6 +62,7 @@ function snapshot(phase: LobbySnapshot["phase"]): LobbySnapshot {
     ascentLock: null,
     teamKept: null,
     proposalBuilds: new Map(),
+    proposalNames: new Map(),
   };
 }
 

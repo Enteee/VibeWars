@@ -348,7 +348,7 @@ listate doar Buildurile tale de echipă de acea mărime și fără probleme; ser
 câte de alte mărimi lasă deoparte. Oricine poate vota una dintre propunerile părții lui,
 inclusiv pe a sa, sau cartea **Aleator**, mereu ultima, chiar și când
 nu a propus nimeni nimic. După ea, o carte **Nu au votat** arată cine din
-partea ta nu a votat încă. Fiecare propunere este o carte care arată fiecare membru cu armele în
+partea ta nu a votat încă. Fiecare propunere este o carte care arată numele ei, cine a propus-o, fiecare membru cu armele în
 mâini, cu abilitățile lui, și inițialele celor care au votat-o: dă clic pe o carte ca să
 votezi sau pe alta ca să-ți schimbi votul; un vot nu poate fi retras. Nu se propune nimic
 în locul tău: meniul doar creează și editează Builduri de echipă. O propunere nouă o

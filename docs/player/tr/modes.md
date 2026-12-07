@@ -374,7 +374,7 @@ Takım Dizilimlerin listelenir; çekmece diğer boyutlardan kaçını dışarıd
 bıraktığını söyler. Herkes kendi tarafının önerilerinden birine, kendi
 önerisi dahil, ya da kimse önermemiş olsa bile hep sonda olan
 **Rastgele** kartına oy verebilir. Ondan sonra gelen **Oy Vermeyenler**
-kartı, tarafında henüz oy vermemiş olanları listeler. Her öneri, her üyeyi silahlarını tutarken,
+kartı, tarafında henüz oy vermemiş olanları listeler. Her öneri, adını, kimin önerdiğini, her üyeyi silahlarını tutarken,
 becerileriyle birlikte ve ona oy verenlerin baş harfleriyle gösteren bir
 karttır: oy vermek için bir karta, oyunu değiştirmek için başka birine
 tıkla; oy geri alınamaz. Senin için hiçbir şey önerilmez: menü yalnızca

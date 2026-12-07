@@ -151,7 +151,11 @@ describe("lobby host against hostile peers", () => {
     const guest = await lobby.join();
     const peer = await stranger(lobby);
     // A state on the wire, so without what only a connection keeps (#1811).
-    const { proposalBuilds: _kept, ...state } = guest.connection.getSnapshot();
+    const {
+      proposalBuilds: _kept,
+      proposalNames: _named,
+      ...state
+    } = guest.connection.getSnapshot();
     const forged = {
       ...structuredClone(state),
       hostId: peer.selfId,

@@ -767,6 +767,7 @@
     "MAX_REPLAY_PARTS": { "literal": 6400 },
     "MAX_SNAPSHOT_PARTS": { "literal": 12 },
     "MAX_STROKE_POINTS": { "literal": 16 },
+    "MAX_TEAM_BUILD_NAME_WIRE": { "literal": 40 },
     "MAX_TEAM_LOBBY_SIDE": { "literal": 8 },
     "MAX_TEMPLATE_LENGTH": { "literal": 64 },
     "MAX_WIRE_BREAKABLES": { "literal": 6 },
@@ -8132,6 +8133,7 @@
               }
             },
             { "name": "kind", "optional": false, "type": { "literal": "propose" } },
+            { "name": "name", "optional": false, "type": "string" },
             { "name": "size", "optional": false, "type": "number" },
             { "name": "slot", "optional": false, "type": "number" }
           ]
@@ -11054,6 +11056,7 @@
             }
           }
         },
+        { "name": "name", "optional": false, "type": "string" },
         { "name": "proposerId", "optional": false, "type": "string" }
       ]
     },

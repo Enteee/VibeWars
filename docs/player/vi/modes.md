@@ -352,7 +352,7 @@ kéo cho biết nó bỏ qua bao nhiêu build cỡ khác. Ai cũng có thể b�
 trong các đề xuất của bên mình, kể cả đề xuất của chính mình, hoặc cho thẻ **Random**, luôn nằm
 cuối cùng, kể cả khi không ai đề xuất. Sau nó, thẻ **Chưa bình chọn** liệt kê
 những ai bên bạn chưa bầu. Mỗi đề xuất là
-một thẻ hiển thị từng thành viên cầm vũ khí của mình, cùng kỹ năng, và chữ
+một thẻ hiển thị tên của nó, người đề xuất, từng thành viên cầm vũ khí của mình, cùng kỹ năng, và chữ
 cái đầu tên của những người đã bầu cho nó: nhấn vào một thẻ để bầu, hoặc thẻ
 khác để đổi phiếu; phiếu không thể rút lại. Không có gì được đề xuất thay
 bạn: menu chỉ tạo và sửa Build đội. Đề xuất mới thay thế đề xuất cũ của bạn,
