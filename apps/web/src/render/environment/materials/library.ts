@@ -646,7 +646,7 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
   }),
 
   // ---- Grass: each biome's plant tone.
-  "moss-grass": grass(0x4f5e3c),
+  "moss-grass": grass(0x545e3a),
   scrub: grass(0x6a6448, { wear: { ...NO_WEAR, warm: 0.2 } }),
   "ash-scrub": grass(0x5a5444, { roughness: 0.04 }),
   "frost-grass": grass(0x6a6a58, { lighting: { sheen: 0.4, rise: 1 } }),
