@@ -14,7 +14,7 @@ import {
   type WallPiece,
   type WaterRegion,
 } from "./map-interpretation.js";
-import { transitions, type TransitionBand } from "./transitions.js";
+import { layTransitions, transitions, type TransitionBand } from "./transitions.js";
 
 const rect = (x: number, y: number, width: number, height: number): Point[] => [
   { x, y },
@@ -320,5 +320,15 @@ describe("transitions on every map (#4993)", () => {
       `${String(bands.length)} ${createHash("sha256").update(JSON.stringify(bands)).digest("hex")}`;
     expect(Object.keys(digests)).toContain("jungle-ruins");
     expect(digests).toMatchSnapshot();
+  });
+});
+
+describe("transitions' cost (#4993)", () => {
+  it("builds blockers in proportion to the camps, not to their square", () => {
+    const [twenty, eighty] = [20, 80].map((count) => layTransitions(camps(count)));
+    expect(twenty?.bands.length).toBeGreaterThan(20);
+    // Four times the camps: about four times the builds. Rebuilt per camp, it was about sixteen.
+    expect(eighty?.blockers).toBeLessThan(4.5 * (twenty?.blockers ?? 0));
+    expect(eighty?.blockers).toBeLessThan(8 * 80);
   });
 });
