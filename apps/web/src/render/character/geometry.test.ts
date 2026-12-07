@@ -1,14 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { STACK_SQUASH } from "../sprite-stack.js";
-import {
-  VIEW_SQUASH,
-  assertClosed,
-  groupsBounds,
-  path,
-  pathBounds,
-  type ShapeGroup,
-} from "./geometry.js";
+import { path, pathBounds } from "../vector/path.js";
+import { VIEW_SQUASH, assertClosed, groupsBounds, type ShapeGroup } from "./geometry.js";
 import { DERVISH_TONES, POC_POSES, POC_VIEWS, dervishPoc } from "./poc-dervish.js";
 import { POC_FRAME, pocPose, pocView } from "./poc-frames.js";
 import { drawCharacter, tint, type VectorContext } from "./vector-render.js";
